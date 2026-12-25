@@ -4,6 +4,7 @@
 import { PLAYER } from '../events.js';
 import { CONFIG } from '../config.js';
 import { CONTENT } from '../content.js';
+import { juice } from '../juice.js';
 import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx.js';
 import { ACTS } from '../saltwright-life.js';
 import { EVERY_ATTACK, G, V, checkAttack, fresh, ok, record, salty, saltSpot, shownWarnings, startSalty, step, story, stub, tp, noChests } from './kit.js';
@@ -125,6 +126,31 @@ swStory('holds-at-any-frame-rate', 'At 24, 30 and 50 frames a second it fights a
   return ok(Object.values(at).every((r) => r.got === at[60].got && r.far < 0.45), say(at));
 });
 
+// where the middle of its back and the end of its tail are, over the ground it stands on
+const spine = (B) => { const M = B.model; return [6, 10].map((i) => M.F[i].p.y); };
+
+swStory('moves-with-its-whole-body', "Its body moves as one: a blow of its fists sends a hump down its back that is at its tail after its middle; its back swings aside with its steps; a hit throws its head back; and none of it is a jolt where one move takes over from another. On Reduce effects its steps and hits don't rock it.", () => {
+  const out = {};
+  // the hump: from when its fists land, how high its middle and its tail come, and when
+  let e = startSalty('lift', { at: [0, 0.55] }), B = e.brain; const S = SK().lift, high = [[0, 0], [0, 0]]; step(300, () => B.move === 'lift' && B.t >= S.windup);
+  for (let i = 1; i < 28; i++) { step(1); spine(B).forEach((y, k) => { if (y > high[k][0]) high[k] = [y, i / 60]; }); } out.hump = high;
+  // round it: its back swings from one side to the other, and it is never put anywhere: the most it speeds up in a frame, between two moves and in them
+  const jolt = (at, was) => { let most = 0; at.forEach((p, i) => { const w = was[i]; if (w.n > 1) most = Math.max(most, Math.hypot(p.x - 2 * w.x + w.a, p.y - 2 * w.y + w.b, p.z - 2 * w.z + w.c) * 60); w.a = w.x; w.b = w.y; w.c = w.z; w.x = p.x; w.y = p.y; w.z = p.z; w.n++; }); return most; };
+  const fresh0 = () => [0, 1].map(() => ({ n: 0 }));
+  e = startSalty(null, { at: [0, 0.4] }); B = e.brain; let was = fresh0(), left = 9, right = -9; out.walk = 0;
+  for (let i = 0; i < 240; i++) { around(e, 0.62, 0.02); step(1); out.walk = Math.max(out.walk, jolt([B.model.headAt, B.model.backAt], was)); left = Math.min(left, B.pose.sway); right = Math.max(right, B.pose.sway); } out.sway = [left, right];
+  out.over = 0; for (const name of ['jabs', 'lift', 'twice']) { const f = startSalty(name, { at: [0, 0.45] }), b = f.brain; let m = b.move, n = 9; was = fresh0(); whole(f, () => { const j = jolt([b.model.headAt], was); if (b.move !== m) { m = b.move; n = 0; } if (n++ < 3) out.over = Math.max(out.over, j); }); }
+  // hit: how far its front is thrown up, without and with Reduce effects
+  const calm = juice.calm; out.hit = [false, true].map((quiet) => { juice.calm = quiet; const f = startSalty(null, { at: [0, 0.36] }), M = f.brain.model; step(60); const y0 = M.pose.rear; let most = 0; f.damage(5); step(20, () => { most = Math.max(most, Math.abs(M.pose.rear - y0)); return false; }); return most; }); juice.calm = calm;
+  return ok(high[1][1] > high[0][1] + 0.05 && left < -0.12 && right > 0.12 && out.walk < 0.6 && out.over < 0.55 && out.hit[0] > 0.12 && out.hit[1] < 0.05, say(out));
+});
+
+swStory('a-hit-after-a-restart-only-rocks-it', 'Hit late in one run and then early in the next, it is rocked the same small way: nothing it remembers from the last run throws it about.', () => {
+  const hit = (late) => { const e = startSalty(null, { at: [0, 0.4] }), B = e.brain; B.clock += late; step(60); const O = B.pose, x = B.x, z = B.z; let far = 0, most = 0; e.damage(5); step(30, () => { far = Math.max(far, Math.hypot(B.x - x, B.z - z)); most = Math.max(most, Math.abs(O.roll), Math.abs(O.rear), Math.abs(O.perk)); return false; }); return [most, far]; };
+  const out = { late: hit(90), next: hit(0) };
+  return ok(out.next[0] < 1.5 && out.next[1] < 0.15 && Math.abs(out.next[0] - out.late[0]) < 0.4, say(out));
+});
+
 swStory('its-warnings-lie-on-the-ground', 'Every Warning it makes (a lane, both circles, the plate) follows the bumps of the salt, so no part of it is hidden under the ground.', () => {
   const sunk = {}, look = (B, key, w) => {
     const m = w[0], p = m.geometry.attributes.position, ix = m.geometry.index.array, land = B.jungle.land, v = m.position.clone(), c = v.clone(); let worst = 0; m.updateMatrixWorld();
@@ -207,14 +233,15 @@ swStory('real-bubbles-reach-it', "The jelly's own Bubbles find it and take its H
   return ok(after < hp, { hp, after });
 });
 
-swStory('its-sounds-are-recordings', 'Every sound role in its pack plays a real recording when its cue is called, and its fight plays its cocked arm, jab, crack, pound, run, lift, fall, stuck hammer and its coming free.', async () => {
+swStory('its-sounds-are-recordings', 'Every sound role in its pack plays a real recording when its cue is called, and its fight plays its cocked arm, jab, crack, pound, run, lift, fall, stuck hammer, its coming free, and its cry when it is hit.', async () => {
   unlockAudio(); const loaded = await loadPack('elite-saltwright'), packs = await (await fetch('/assets/audio/packs.json')).json(), wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await wait(1500); const missing = [];
   for (const [role, r] of Object.entries(packs['elite-saltwright'].roles)) { freeVoices(); const log = cueLog(() => 0); sfx[r.cue[0]](...r.cue.slice(1)); cueLog(null); if (!log.some((c) => c.cue === role && c.recorded)) missing.push(role); await wait(350); }
   const log = cueLog(() => 0);
   // (the steps run far faster than the audio clock, so no take would ever end: each step's voices are let go, else they fill up and the plate's fall goes unheard)
   whole(startSalty('jabs', { at: [0, 0.4] }), freeVoices); whole(startSalty('lift', { at: [0, 0.5] }), freeVoices); whole(startSalty('twice', { at: [0, 0.5] }), freeVoices);
-  cueLog(null); const seen = new Set(log.map((c) => c.cue)), want = ['salt-cock', 'salt-jab', 'salt-crack', 'salt-pound', 'salt-run', 'salt-lift', 'salt-fall', 'salt-stuck', 'salt-free', 'salt-step'].filter((c) => !seen.has(c));
+  const hit = startSalty(null, { at: [0, 0.4] }); freeVoices(); hit.damage(5); step(5);
+  cueLog(null); const seen = new Set(log.map((c) => c.cue)), want = ['salt-cock', 'salt-jab', 'salt-crack', 'salt-pound', 'salt-run', 'salt-lift', 'salt-fall', 'salt-stuck', 'salt-free', 'salt-step', 'salt-hurt'].filter((c) => !seen.has(c));
   return ok(loaded && !missing.length && !want.length, { loaded, missing, want, seen: [...seen] });
 });
 

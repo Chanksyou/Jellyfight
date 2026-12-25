@@ -24,7 +24,8 @@ const hash = (n) => { const s = sin(n * 127.1 + 311.7) * 43758.5453; return s - 
 export const REST = {
   x: 0, z: 0, yaw: 0, y: 0.045, pitch: 0, roll: 0, squash: 0, shake: 0,   // its chest: where, which way, how far its underside is off the ground, nose up, left side up, pressed flat, a shudder
   rear: 0.35, bend: 0, curl: 0, fan: 0.35,                             // its front third raised; its back curled aside (+ its tail to its left); its tail tucked under (- thrown up); its tail fan spread
-  hyaw: 0, hp: 0, htilt: 0,                                            // its head: turned, nodding, cocked
+  twist: 0, arch: 0, long: 0, sway: 0,                                 // its front turned on its hips (+ to its left); its back humped (- hollow, its tail up), a wave that runs down it; its body drawn out (- bunched up); its back swung aside by its steps
+  hyaw: 0, hp: 0, htilt: 0, perk: 0,                                   // its head: turned, nodding, cocked; its eyes and paddles stood up and out (- tucked in)
   cl: 0, cr: 0, wide: 0,                                               // each big arm: -1 drawn back, 0 folded, 1 its hammer on `hits`; both thrown wide to show the eyes painted on them
   fuss: 0.2, scan: 0.6, feel: 0.3, hot: 0,                             // small arms busy; its eyes wandering (0 both on `look`); its feelers reaching; its hammers glowing
 };
@@ -159,10 +160,12 @@ const FEELS = [[0.80, 1.05, 0.62, 0.20], [1.30, 0.42, 0.72, 0.17], [0.42, 0.62, 
 const SHROWS = NR + 5, SHCOLS = 7;
 const frame = () => ({ p: V(), X: V(), Y: V(), Z: V() });
 const _a = V(), _b = V(), _c = V(), _d = V(), _e = V(), _p = V(), _q = V(), _x = V(), _y = V(), _z = V(), _n = V(), _f = V(), _r = V(), _gF = V(), _gU = V(), _gR = V(), _S = V(), _E = V(), _W = V(), _H = V(), _T = V(), _m = V(), _k = V(), _l = V();
-const _past = { x: 0, z: 0, yaw: 0, bend: 0, roll: 0, curl: 0, fan: 0 };
-const wrap = (a) => a - TAU * floor((a + PI) / TAU);
+const TRAILS = ['x', 'z', 'bend', 'roll', 'curl', 'fan', 'arch', 'long', 'sway'], _past = Object.fromEntries(['t', 'yaw', ...TRAILS].map((k) => [k, 0]));   // what its back does a moment after its chest
+const XYZ = ['x', 'y', 'z'], wrap = (a) => a - TAU * floor((a + PI) / TAU);
 // a spring that never overshoots or breaks, whatever the frame took: `at` goes to `to`, `vel` its speed, w how quick
-function follow(at, vel, to, w, dt) { const e = exp(-w * dt); for (const k of ['x', 'y', 'z']) { const d = at[k] - to[k], t = vel[k] + w * d; at[k] = to[k] + (d + t * dt) * e; vel[k] = (vel[k] - w * t * dt) * e; } }
+function follow(at, vel, to, w, dt) { const e = exp(-w * dt); for (const k of XYZ) { const d = at[k] - to[k], t = vel[k] + w * d; at[k] = to[k] + (d + t * dt) * e; vel[k] = (vel[k] - w * t * dt) * e; } }
+// and one that swings past and settles: z how soon (1 never swings)
+export function swing(s, to, w, z, dt) { for (let n = Math.ceil(dt / 0.01), h = dt / n; n > 0; n--) { s.v += (w * w * (to - s.x) - 2 * z * w * s.v) * h; s.x += s.v * h; } return s.x; }
 // b turned as little as it takes to stand square on unit z; if they point the same way, `or` is used
 function square(b, z, or) { b.addScaledVector(z, -b.dot(z)); if (b.lengthSq() < 1e-6) b.copy(or).addScaledVector(z, -or.dot(z)); if (b.lengthSq() < 1e-8) b.set(z.y, z.z, z.x).addScaledVector(z, -(z.y * z.x + z.z * z.y + z.x * z.z)); return b.normalize(); }
 
@@ -172,7 +175,7 @@ export class SaltwrightModel {
     this.home = home.clone(); this.land = world.land; this.t = 0;
     this.pose = { ...REST }; this.feet = STANCE.map(([x, z]) => ({ x, z, up: 0 })); this.hits = [0, 1].map((i) => ({ x: i ? -0.05 : 0.05, z: 0.25, y: 0.02 })); this.look = home.clone().add(new THREE.Vector3(0, 0.05, 1));
     this.sick = 1; this.line = -1; this.hope = 0; this.rage = 0; this.salt = 1;
-    this.past = Array.from({ length: HIST }, () => ({ t: -1, x: 0, z: 0, yaw: 0, bend: 0, roll: 0, curl: 0, fan: 0 })); this.head = 0; this.turned = 0; this.lastYaw = 0;
+    this.past = Array.from({ length: HIST }, () => ({ ..._past, t: -1 })); this.head = 0; this.turned = 0; this.lastYaw = 0;
     this.F = Array.from({ length: BONES.count }, frame);               // each bone this frame: where it begins and its axes, from its spot (y: over `home`)
     const c = (n, d) => ({ value: lit('saltwright-' + n, d) }), U0 = world.uniforms;
     const U = this.uniforms = { ...U0, ...markUniforms(U0), uGround: { value: home.y }, uSick: { value: 1 }, uLine: { value: -1 }, uHope: { value: 0 }, uFlash: { value: 0 }, uRage: { value: 0 }, uSalt: { value: 1 }, uHeat: { value: 0 }, uSwim: { value: 0.5 }, uRimK: { value: LOOK.num('saltwright-rim', 0.7) },
@@ -189,7 +192,7 @@ export class SaltwrightModel {
     this.shade = mesh(shade(), SHADEV, SHADEF, 'saltwright shade', { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); this.shade.renderOrder = -1;
     // what moves by itself: its eyes (which way, how rolled, when they jump next), its paddles, the middle and the end of each feeler
     this.eyes = [0, 1].map((s) => ({ az: 0, el: 0, roll: 0, a: 0, e: 0, r: 0, next: 0, n: s * 57 + 3, dir: V() }));
-    this.paddles = [0, 1].map(() => ({ d: V(), v: V() })); this.whip = Array.from({ length: 6 }, () => ({ m: V(), mv: V(), e: V(), ev: V() }));
+    this.paddles = [0, 1].map(() => ({ d: V(), v: V() })); this.heft = [0, 1].map(() => ({ p: V(), v: V() })); this.whip = Array.from({ length: 6 }, () => ({ m: V(), mv: V(), e: V(), ev: V() }));
     this.headAt = V(); this.chest = V(); this.backAt = V(); this.fists = [V(), V()];                // where those are in the world (its fight aims with them)
     this.reset();
   }
@@ -199,13 +202,13 @@ export class SaltwrightModel {
   ground(x, z) { return this.land.at(this.home.x + x, this.home.z + z) - this.home.y; }
   world(p, to) { return to.addVectors(this.home, p); }
 
-  note(p) { const o = this.pose; p.x = o.x; p.z = o.z; p.yaw = this.turned; p.bend = o.bend; p.roll = o.roll; p.curl = o.curl; p.fan = o.fan; }
+  note(p) { const o = this.pose; p.yaw = this.turned; for (const c of TRAILS) p[c] = o[c]; }
   // what it was doing `lag` seconds ago
   ago(lag) {
     const want = this.t - lag; let i = this.head, a = this.past[i], b = a;
     for (let n = 1; n < HIST && a.t > want; n++) { b = a; i = (i + HIST - 1) % HIST; a = this.past[i]; if (a.t > b.t) { a = b; break; } }
     const k = b.t > a.t ? clamp((want - a.t) / (b.t - a.t)) : 0, o = _past;
-    o.x = mix(a.x, b.x, k); o.z = mix(a.z, b.z, k); o.yaw = mix(a.yaw, b.yaw, k); o.bend = mix(a.bend, b.bend, k); o.roll = mix(a.roll, b.roll, k); o.curl = mix(a.curl, b.curl, k); o.fan = mix(a.fan, b.fan, k); return o;
+    o.yaw = mix(a.yaw, b.yaw, k); for (const c of TRAILS) o[c] = mix(a[c], b[c], k); return o;
   }
   // bone i: its frame, `sx`, `sy`, `sz` how far it is stretched each way, sent to the shader so that its joint in the rest pose lies at its beginning
   send(i, sx = 1, sy = 1, sz = 1) {
@@ -227,33 +230,33 @@ export class SaltwrightModel {
     this.turned += wrap(o.yaw - this.lastYaw); this.lastYaw = o.yaw;
     if (t - this.past[this.head].t > 0.008) this.head = (this.head + 1) % HIST; { const p = this.past[this.head]; p.t = t; this.note(p); }
     U.uSick.value = this.sick; U.uLine.value = this.line; U.uHope.value = this.hope; U.uRage.value = this.rage; U.uSalt.value = this.salt; U.uHeat.value = clamp(o.hot, 0, 1.5);
-    const out = max(0, o.cl, o.cr), twist = (max(0, o.cr) - max(0, o.cl)) * 0.20 - (min(0, o.cr) - min(0, o.cl)) * -0.12, shake = o.shake * 0.05 * sin(t * 47), sq = clamp(o.squash, -1, 1), flat = 1 - 0.28 * sq, broad = 1 + 0.10 * sq, breath = 1 + 0.010 * sin(t * 1.7);
+    const out = max(0, o.cl, o.cr), twist = o.twist + (max(0, o.cr) - max(0, o.cl)) * 0.20 - (min(0, o.cr) - min(0, o.cl)) * -0.12, shake = o.shake * 0.05 * sin(t * 47), sq = clamp(o.squash, -1, 1), flat = 1 - 0.28 * sq, broad = 1 + 0.10 * sq, breath = 1 + 0.016 * sin(t * 2.1);
     // --- its chest, over the ground its legs stand on, leaning with it
     const yaw = this.turned, cy = cos(yaw), sy = sin(yaw), g = (a, b) => this.ground(o.x + cy * a + sy * b, o.z - sy * a + cy * b), gf = g(0, 0.075), gb = g(0, -0.075), gl = g(0.07, 0), gr = g(-0.07, 0), g0 = g(0, 0);
     const lie = max(g0, (max(gf, g0 - 0.03) + max(gb, g0 - 0.03) + max(gl, g0 - 0.03) + max(gr, g0 - 0.03) + g0 * 2) / 6), slope = clamp((max(gf, g0 - 0.05) - max(gb, g0 - 0.05)) / 0.15, -0.4, 0.4), side = clamp((max(gl, g0 - 0.05) - max(gr, g0 - 0.05)) / 0.14, -0.4, 0.4);
-    const P0 = slope * 0.8 + o.pitch + shake * 0.5, R0 = side * 0.7 + o.roll + shake, lift = lie + o.y + 0.036 * flat;
+    const up = clamp(o.rear, -0.2, 1.2), raise = (up < 0 ? up : 0.08 + 1.28 * Math.pow(up, 0.8)) * (1 - (0.42 + 0.12 * smooth(0.5, 1, up)) * smooth(0, 1, out)), high = max(0, raise - 0.62), drawn = 1 + 0.12 * o.long;   // (reared high, its chest tips up too)
+    const P0 = slope * 0.8 + o.pitch + 0.26 * high + shake * 0.5, R0 = side * 0.7 + o.roll + shake, lift = lie + o.y + 0.012 * high + 0.036 * flat;
     const chest = this.aim(F[CHEST], yaw, P0, R0); chest.p.set(o.x, lift, o.z).addScaledVector(chest.Z, 0.012);
     // --- ahead of it: two rings, then the shield, each raised more than the last
-    const up = clamp(o.rear, -0.2, 1.2), raise = (up < 0 ? up : 0.08 + 1.28 * Math.pow(up, 0.8)) * (1 - (0.42 + 0.12 * smooth(0.5, 1, up)) * smooth(0, 1, out));
-    for (let i = CHEST - 1; i >= 0; i--) { const f = this.aim(F[i], yaw + twist * (i ? 0.2 : 0.55), P0 + raise * (i ? 0.16 : 0.52), R0 * 0.9); f.p.copy(F[i + 1].p).addScaledVector(f.Z, RINGS[i].l); }
+    for (let i = CHEST - 1; i >= 0; i--) { const f = this.aim(F[i], yaw + twist * (i ? 0.3 : 0.65), P0 + raise * (i ? 0.22 : 0.58), R0 * 0.9); f.p.copy(F[i + 1].p).addScaledVector(f.Z, RINGS[i].l * drawn); }
     const S = BONES.shield, shield = this.aim(F[S], yaw + twist + o.hyaw * 0.22, P0 + raise + o.hp * 0.15, R0 * 0.8 + o.htilt * 0.15); shield.p.copy(F[0].p).addScaledVector(shield.Z, 0.022 * out);
     // --- behind it: each ring goes the way its chest went a moment before, and lies along the ground
-    { let y = F[CHEST].p.y, tilt = P0, x, z; const c = RINGS[CHEST]; _a.copy(F[CHEST].p).addScaledVector(F[CHEST].Z, -c.l);
+    { let y = F[CHEST].p.y, tilt = P0, x, z; const c = RINGS[CHEST]; _a.copy(F[CHEST].p).addScaledVector(F[CHEST].Z, -c.l * drawn);
       for (let i = CHEST + 1; i <= NR; i++) {
-        const tail = i === NR, r = tail ? TAIL : RINGS[i], q = (i - CHEST) / (NR - CHEST), p = this.ago(0.03 + 0.045 * (i - CHEST)), f = F[tail ? BONES.tail : i], back = 0.012 + 0.032 * (i - CHEST);
+        const tail = i === NR, r = tail ? TAIL : RINGS[i], q = (i - CHEST) / (NR - CHEST), p = this.ago(0.03 + 0.045 * (i - CHEST)), f = F[tail ? BONES.tail : i], back = 0.012 + 0.032 * (i - CHEST), k = 1 + (tail ? 0.04 : 0.12) * p.long, l = r.l * k;
         // which way: as its chest pointed then, leaning over to where its chest was then, and curled aside
-        const dx = p.x - o.x, dz = p.z - o.z, off = dx * cos(p.yaw) - dz * sin(p.yaw), h = p.yaw - clamp(off * 0.8 / (back + 0.05), -0.7, 0.7) - p.bend * 1.35 * q * q ** 0.2;
+        const dx = p.x - o.x, dz = p.z - o.z, off = dx * cos(p.yaw) - dz * sin(p.yaw), h = p.yaw - clamp(off * 0.8 / (back + 0.05), -0.7, 0.7) - (p.bend * 1.35 + p.sway) * q * q ** 0.2;
         x = -sin(h); z = -cos(h);
         // how steep: to the height its underside is carried at over the ground there, never turning far from the ring before
-        const w = tail ? 0.030 : r.h * 0.76, gx = this.ground(_a.x + x * r.l, _a.z + z * r.l), want = gx + (CLEAR[i] * (o.y / STANDING) + w) * flat;
-        let a = asin(clamp((_a.y - want) / r.l, -0.8, 0.8)); a = clamp(clamp(a, tilt - 0.30, tilt + 0.30), -0.65, 0.65); tilt = a;
+        const w = tail ? 0.030 : r.h * 0.76, gx = this.ground(_a.x + x * l, _a.z + z * l), want = gx + (CLEAR[i] * (o.y / STANDING) + w) * flat + 0.036 * p.arch * (1 - 0.35 * q) * sin(3.6 * q);
+        let a = asin(clamp((_a.y - want) / l, -0.8, 0.8)); a = clamp(clamp(a, tilt - 0.34, tilt + 0.34), -0.65, 0.65); tilt = a;
         a += p.curl < 0 ? p.curl * 2.0 * q * q : p.curl * (2.2 * smooth(0.45, 1, q) - 0.55 * exp(-(((q - 0.35) / 0.22) ** 2))); a = clamp(a, -2.4, 2.4);
         this.aim(f, atan2(-x, -z), a, mix(R0, p.roll + shake * 1.5 * sin(i), q) * (1 - 0.55 * q)); f.p.copy(_a);
-        _b.copy(_a).addScaledVector(f.Z, -r.l); const low = this.ground(_b.x, _b.z) + w * 0.92 * flat + 0.004; if (_b.y < low) { _b.y = low; f.Z.subVectors(_a, _b).normalize(); square(f.X, f.Z, UP); f.Y.crossVectors(f.Z, f.X); _b.copy(_a).addScaledVector(f.Z, -r.l); _b.y = max(_b.y, low); }
-        _a.copy(_b); y = _a.y;
+        _b.copy(_a).addScaledVector(f.Z, -l); const low = this.ground(_b.x, _b.z) + w * 0.92 * flat + 0.004; if (_b.y < low) { _b.y = low; f.Z.subVectors(_a, _b).normalize(); square(f.X, f.Z, UP); f.Y.crossVectors(f.Z, f.X); _b.copy(_a).addScaledVector(f.Z, -l); _b.y = max(_b.y, low); }
+        this.send(tail ? BONES.tail : i, broad, flat * (tail ? 1 : breath), k); _a.copy(_b); y = _a.y;
       } }
-    for (let i = 0; i < NR; i++) this.send(i, broad, flat * breath); this.send(BONES.tail, broad, flat); this.send(S, broad, flat * breath);
-    this.fan(o); this.face(o, dt, now, raise); this.arms(o, raise); this.legs(o); this.dark(o);
+    for (let i = 0; i <= CHEST; i++) this.send(i, broad, flat * breath, drawn); this.send(S, broad, flat * breath);
+    this.fan(o); this.face(o, dt, now, raise); this.arms(o, raise, dt); this.legs(o); this.dark(o);
     U.uSwim.value = 0.35 + 0.45 * this.hope; this.still = false;
     this.world(this.on(S, 0, 0, SHIELD.z + 0.045, _p), this.chest); this.world(this.on(5, 0, RINGS[5].h + 0.012, RINGS[5].z - 0.016, _p), this.backAt);
     this.world(F[CHEST].p, this.body.geometry.boundingSphere.center); this.whips.geometry.boundingSphere.center.copy(this.shade.geometry.boundingSphere.center.copy(this.body.geometry.boundingSphere.center));
@@ -283,11 +286,11 @@ export class SaltwrightModel {
       _d.copy(h.X).multiplyScalar(sin(az) * ce).addScaledVector(h.Y, sin(E.e + 0.1)).addScaledVector(h.Z, cos(az) * ce);
       _e.subVectors(this.look, this.home).sub(h.p); if (_e.lengthSq() < 1e-6) _e.copy(h.Z); _e.normalize(); { const d = _e.dot(h.Z); if (d < -0.1) _e.addScaledVector(h.Z, -0.1 - d).normalize(); }
       _d.multiplyScalar(w).addScaledVector(_e, 1 - w); if (_d.lengthSq() < 1e-4) _d.copy(h.Z); _d.normalize(); if (this.still || E.dir.lengthSq() < 0.5) E.dir.copy(_d); else E.dir.lerp(_d, 1 - exp(-dt * 30)); if (E.dir.lengthSq() < 0.05) E.dir.copy(_d); E.dir.normalize();
-      this.on(B, EYE[0] * m, EYE[1], EYE[2], f.p).addScaledVector(E.dir, 0.0055).addScaledVector(h.Y, 0.0016 * sin(t * 1.9 + s * 2));
+      this.on(B, EYE[0] * m, EYE[1], EYE[2], f.p).addScaledVector(E.dir, 0.0055).addScaledVector(h.Y, 0.0016 * sin(t * 1.9 + s * 2) + 0.005 * o.perk).addScaledVector(h.X, 0.003 * m * o.perk);
       const roll = E.r * w * 0.8 - m * 0.42; f.Z.copy(E.dir); f.Y.copy(h.Y).multiplyScalar(cos(roll)).addScaledVector(h.X, sin(roll)); square(f.Y, f.Z, h.X); f.X.crossVectors(f.Y, f.Z); this.send(b);
       // a paddle: held out and up beside its face, trailing it, flicking now and then
       const q = this.paddles[s], pb = BONES.paddle(s), pf = F[pb], flick = 0.22 * max(0, sin(t * 0.9 + s * 2.1)) ** 24 * sin(t * 26); this.on(B, PADDLE[0] * m, PADDLE[1], PADDLE[2], pf.p);
-      _d.copy(h.X).multiplyScalar(m * (1.15 - 0.45 * o.feel)).addScaledVector(h.Y, 0.22 + 0.10 * sin(t * 1.1 + s) + flick).addScaledVector(h.Z, 0.45 + 0.8 * o.feel).normalize(); if (this.still) { q.d.copy(_d); q.v.set(0, 0, 0); } else follow(q.d, q.v, _d, 17, dt);
+      _d.copy(h.X).multiplyScalar(m * (1.15 - 0.45 * o.feel + 0.3 * o.perk)).addScaledVector(h.Y, 0.22 + 0.55 * o.perk + 0.10 * sin(t * 1.1 + s) + flick).addScaledVector(h.Z, 0.45 + 0.8 * o.feel).normalize(); if (this.still) { q.d.copy(_d); q.v.set(0, 0, 0); } else follow(q.d, q.v, _d, 17, dt);
       pf.Z.copy(q.d); if (pf.Z.lengthSq() < 1e-4) pf.Z.copy(_d); pf.Z.normalize(); pf.X.copy(h.X).multiplyScalar(0.55).addScaledVector(h.Y, -m * 0.55).addScaledVector(h.Z, -m * 0.4); square(pf.X, pf.Z, h.Y); pf.Y.crossVectors(pf.Z, pf.X); this.send(pb);
       // its small arms picking at one another, one after the next
       for (let j = 0; j < 3; j++) { const a = BONES.small(s, j), g = F[a], T = t * (5.0 + 1.3 * j) + s * 2.4 + j * 1.9, busy = o.fuss, up = 0.10 * sin(t * 1.4 + j) * (1 - busy) + busy * 0.75 * sin(T) * (0.6 + 0.4 * sin(T * 0.31)), in_ = -m * (0.15 + busy * (0.35 + 0.35 * cos(T * 0.8)));
@@ -304,7 +307,7 @@ export class SaltwrightModel {
 
   // its big arms. Four ways to hold one, each as the ways its three parts point: folded (a boxer's guard under its chin), drawn back, thrown wide, and struck
   // out so that the hammer's face lies on `hits`. On the way out the elbow opens first and the fist comes last and fastest, as the real blow does
-  arms(o, raise) {
+  arms(o, raise, dt) {
     const S = BONES.shield, sh = this.F[S], h = this.F[BONES.head], show = smooth(0, 1, o.wide);
     _gR.copy(sh.X); _gF.copy(sh.Z).multiplyScalar(cos(-raise * 0.62)).addScaledVector(sh.Y, sin(-raise * 0.62)).normalize(); _gU.crossVectors(_gF, _gR).normalize();   // (its guard keeps level as its chest rises)
     for (let s = 0; s < 2; s++) {
@@ -313,6 +316,9 @@ export class SaltwrightModel {
       const way = (to, x0, y0, z0, x1, y1, z1, x2, y2, z2) => { const x = mix(mix(x0, x1, back), x2, show), y = mix(mix(y0, y1, back), y2, show), z = mix(mix(z0, z1, back), z2, show); return to.copy(_gR).multiplyScalar(m * x).addScaledVector(_gU, y).addScaledVector(_gF, z).normalize(); };
       const sway = 0.03 * sin(this.t * 1.7 + s);
       way(A.Z, 0.62, -0.62, 0.05, 0.80, -0.30, -0.62, 0.95, 0.16 + sway, 0.18); way(B.Z, 0.10, -0.12, 1, 0.55, 0.42, 0.45, 0.70, 0.62, 0.25); way(D.Z, -0.26, 0.62 + sway, 0.74, 0.05, 0.98, -0.10, 0.18, 1, 0.16 + sway);
+      // its hammers are heavy: they hang back as it goes, and swing on when it stops
+      { const W = this.heft[s], loose = 1 - smooth(0, 0.35, c); if (this.still) { W.p.copy(_S); W.v.set(0, 0, 0); } for (let n = Math.ceil(dt / 0.01), h = dt / n; n > 0 && !this.still; n--) for (const q of XYZ) { W.v[q] += (210 * (_S[q] - W.p[q]) - 11 * W.v[q]) * h; W.p[q] += W.v[q] * h; }
+        _p.subVectors(W.p, _S); const l = _p.length(); if (l > 0.03) { _p.multiplyScalar(0.03 / l); W.p.addVectors(_S, _p); } B.Z.addScaledVector(_p, 6 * loose).normalize(); D.Z.addScaledVector(_p, 11 * loose).normalize(); }
       if (c > 0) {
         const H = this.hits[s]; _T.set(H.x, this.ground(H.x, H.z) + H.y, H.z); _d.subVectors(_T, _S); const far = max(1e-4, _d.length()), all = ARM.upper + ARM.mid + ARM.fist, long = all * 1.10; if (far > long) _T.copy(_S).addScaledVector(_d, long / far); const D0 = min(far, long); _d.multiplyScalar(1 / far);
         const grow = max(1, D0 / (all * 0.985)), l1 = ARM.upper * grow, l2 = ARM.mid * grow, l3 = ARM.fist * grow;
@@ -336,9 +342,12 @@ export class SaltwrightModel {
 
   // its six legs: each foot stays where it was put, the knee up and out over it
   legs(o) {
+    const paw = smooth(0.72, 1, o.rear) * (1 - smooth(0, 0.5, max(o.cl, o.cr)));
     for (let i = 0; i < 6; i++) {
       const m = i % 2 ? -1 : 1, g = this.F[HIP[i]], T = this.feet[i], a = BONES.leg(i, 0), b = BONES.leg(i, 1), A = this.F[a], B = this.F[b], r = RINGS[HIP[i]];
-      this.on(HIP[i], m * SEATS[0], SEATS[1], r.z + SEATS[2], A.p); _T.set(T.x, this.ground(T.x, T.z) + T.up, T.z); _d.subVectors(_T, A.p);
+      this.on(HIP[i], m * SEATS[0], SEATS[1], r.z + SEATS[2], A.p); _T.set(T.x, this.ground(T.x, T.z) + T.up, T.z);
+      if (i < 2 && paw > 0) { _T.lerp(_q.copy(A.p).addScaledVector(g.X, m * (0.055 + 0.008 * sin(this.t * 9 + i * 2))).addScaledVector(g.Z, 0.05 + 0.014 * sin(this.t * 11 + i * 2.6)).addScaledVector(g.Y, -0.045), paw); }   // (reared right up, its front pair comes off the ground and paws)
+      _d.subVectors(_T, A.p);
       const far = max(1e-4, _d.length()), l = LEG.upper + LEG.lower, e = clamp(far / (l * 0.985), 1, 1.25), l1 = LEG.upper * e, l2 = LEG.lower * e, D = clamp(far, abs(l1 - l2) + 0.002, (l1 + l2) * 0.999); _d.multiplyScalar(1 / far);
       const x = (l1 * l1 - l2 * l2 + D * D) / (2 * D), y = sqrt(max(0, l1 * l1 - x * x)); _n.copy(UP).addScaledVector(g.X, m * 0.45).addScaledVector(g.Z, (i < 2 ? 0.12 : i > 3 ? -0.12 : 0)); square(_n, _d, g.Y);
       B.p.copy(A.p).addScaledVector(_d, x).addScaledVector(_n, y); _e.copy(A.p).addScaledVector(_d, D);

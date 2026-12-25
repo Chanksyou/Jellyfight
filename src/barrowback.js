@@ -87,7 +87,7 @@ export class Barrowback {
   }
   reset() {
     Object.assign(this.base, STAND); this.x = this.z = 0; this.yaw = this.face; this.speed = 0; this.turning = 0;
-    this.met = this.healed = false; this.gaze = 0; this.voice = 9; this.sick = 0.85; this.line = -1; this.clock = 0; this.count = 0; this.force = null; this.due = false; this.vx = this.vz = 0;
+    this.met = this.healed = false; this.gaze = 0; this.voice = 9; this.sick = 0.85; this.line = -1; this.clock = 0; this.hurtAt = -9; this.count = 0; this.force = null; this.due = false; this.vx = this.vz = 0;
     this.jig = this.jigV = 0; this.owed = this.skip = 0; this.rage = 0; this.moss = 1; this.lastPair = 0;
     this.lane = this.cone = this.ring = this.aim = null; this.marks = []; this.mote = null;
     this.clearPrints(); this.life.reset(); this.play('alone', ALONE.secs, ALONE.keys); this.t = 1.6;
@@ -467,7 +467,7 @@ export class Barrowback {
     if (still) { O.hp += 0.03 * sin(c * 0.7) * calm; O.jaw += 0.04 * smooth(0.6, 1, sin(c * 0.37)); O.lure += 0.2 * smooth(0.5, 1, sin(c * 0.5)); O.ty += 0.15 * sin(c * 0.6); }
     this.jigV += (-150 * this.jig - 10 * this.jigV) * min(dt, 0.04); this.jig += this.jigV * min(dt, 0.04); O.squash += clamp(this.jig * 0.05, -0.3, 0.3) * calm;
     const pop = e?.dead ? 0 : e?.hitPop || 0; O.roll += (e?.flinch || 0) * 0.4 * (e?.dead ? 0 : 1); O.pitch += (e?.tilt || 0) * 0.3 * (e?.dead ? 0 : 1); O.squash += pop * 0.2; O.neck -= pop * 0.15; O.eye *= 1 - pop * 0.5;
-    if (pop > 0.9 && (this.hurtAt ?? -9) < c - 0.25 && this.near) { this.hurtAt = c; sfx.barrowHurt(); }
+    if (pop > 0.5 && this.hurtAt < c - 0.55 && this.near) { this.hurtAt = c; sfx.barrowHurt(); }   // (0.55 s apart: every hit at the Fire rate you start with, and never a drone at a fast one)
     this.voice += dt; if (this.voice < 1) O.jaw = max(O.jaw, smooth(0.02, 0.12, this.voice) * smooth(1, 0.5, this.voice) * 0.8);
     // its head keeps you in sight
     const want = clamp(wrap(toward - this.yaw), -1.2, 1.2) * O.look; this.gaze += (want - this.gaze) * (1 - Math.exp(-5 * dt));

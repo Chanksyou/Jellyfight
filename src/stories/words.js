@@ -419,7 +419,7 @@ story('words/evade', {
   },
 });
 story('words/whirlwind', {
-  about: 'The dragonfly holds still while a four-blade rotor, about two and a half jelly radii across, grows in front of its head, then flings it at the jelly and two more in a row along the same line, 0.4 s apart: slow Shots, the first hit for 3.',
+  about: 'The dragonfly holds still while a four-blade rotor, about two and a half jelly radii across, grows in front of its head, then flings it at the jelly: one slow Shot and no more, which hits for 3.',
   setup() { fresh({ hurt: true, elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); const e = spawn('dragonfly', near(0.4, 0, 0.06)); e.whirlCd = 0; },
   play() {
     const { enemies, player } = G(), e = enemies.list[0], log = record('damage_taken'), P = player.position;
@@ -428,17 +428,17 @@ story('words/whirlwind', {
     let moved = 0, frame = 0, across = 0;
     enemies.whirlFling = (...a) => { across = across || a[0].whirl.size; flung.push(frame); fling(...a); };
     step(60 * 2, () => { if (e.state === 'whirl') { grew.push(e.whirlK); moved = Math.max(moved, e.pos.distanceTo(at)); } return e.state !== 'whirl'; });
-    step(60 * 2, () => { frame++; return flung.length >= 3; });
-    const gaps = flung.slice(1).map((f, i) => (f - flung[i]) / 60);
-    const seen = flung.length;
+    step(60 * 2, () => { frame++; return flung.length >= 1; });
     const rotors = enemies.whirls.filter((w) => w.live && !w.held);
     const phases = rotors.map((w) => w.top.rotation.y);
     step(1);
-    const spinning = rotors.length >= 2 && rotors.every((w, i) => w.top.rotation.y - phases[i] > 0.2);
+    const spinning = rotors.length === 1 && rotors.every((w, i) => w.top.rotation.y - phases[i] > 0.2);
     const growing = grew.length > 20 && grew[0] < 0.1 && grew[grew.length - 1] > 0.9 && grew.every((k, i) => !i || k >= grew[i - 1]);
     step(60 * 4, () => log.some((d) => d.source === 'dragonfly'));
     const hit = log.find((d) => d.source === 'dragonfly');
-    return ok(growing && moved < 0.005 && Math.abs(across - 0.075) < 0.003 && spinning && seen === 3 && gaps.every((g) => Math.abs(g - 0.4) < 0.05) && hit?.amount === 3, { growing, moved: +moved.toFixed(4), across: +across.toFixed(3), seen, spinning, gaps, hit: hit?.amount });
+    step(60 * 2, () => e.state !== 'whirl-rest');
+    const seen = flung.length, rested = e.state !== 'whirl-rest';   // the whole attack, to the end of its rest
+    return ok(growing && moved < 0.005 && Math.abs(across - 0.075) < 0.003 && spinning && seen === 1 && rested && hit?.amount === 3, { growing, moved: +moved.toFixed(4), across: +across.toFixed(3), seen, rested, spinning, hit: hit?.amount });
   },
 });
 story('enemies/dragonfly-whirlwind-dodge', {
