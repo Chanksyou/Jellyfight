@@ -1276,7 +1276,7 @@
   --shore-dawn-a: #ffa45c;       --shore-dawn-b: #d9805c;        /* the line of dawn that comes up along the edge of the world as the shore wakes */
   --haze-shore: 0.2;             --haze-color-shore: #41526a;    --shore-mist: 0.5;  --shore-mist-color: #6f8098;  --shore-mist-wade: 0.24 0.74;
   --shore-salt-a: #4a515f;       --shore-salt-b: #a2a9b6;        --shore-salt-dust: #777273;   /* the salt: in its hollows, along its raised edges, and the dust blown over it */
-  --shore-crack: #12151e;        --shore-peat: #241d17;          --shore-moss: #4a5138;        /* down in a crack; and what the bog has left on it */
+  --shore-crack: #12151e;        --shore-peat: #241d17;          --shore-moss: #5e6e5a;        /* down in a crack; and what the bog has left on it */
   --shore-crack-light: 1.5 0.55 0.5 2.3;   /* how bright a crack is under a pulse, where the jelly has just been, along a trail, and by a bug */
   --shore-pulse: #63cdb9;        --shore-trail: #63cdb9;         /* the light in the cracks, and in the trails to the high grounds */
   --shore-film: 0.85;             --shore-glint: 0.5;             /* how much of a mirror the water standing on woken plates is; how much the crystals glint (0 none) */
@@ -1302,7 +1302,7 @@
   --shore-pools-rimling: #a8a08c #8fa39a #5d6a6c #9fd8c4;      --shore-pools-glassfry: #a9c9c4 #c9c3a4 #26323c #e6d79a;      --shore-pools-saltskip: #b9b29a #93a8a0 #1d262e #d9e6b8;
   --shore-wood-a: #46464a;       --shore-wood-b: #c4c1ba;      --shore-wood-weed: #7d7a66;     /* the dead trees, ash to bone, and the rags of old river weed caught in some (shore-trees.js) */
   --shore-root-a: #2a211c;       --shore-root-b: #8b8177;        /* the Elderbell's deep root: its skin by the bog, and where the salt has dried it */
-  --shore-root-earth: #4b4438;   --shore-root-ground: 0.7 0.8;   --shore-root-foot: 0.011 0.03 0.4 0.12;   /* where plants come out of the salt: the damp earth under the crust; how much of it shows round them, and how broken the crust is there; how high the salt creeps up a stem and up a dead one (m), how much of what creeps is earth, and how many are dead (0..1) */
+  --shore-root-earth: #5c564b;   --shore-root-ground: 0.7 0.8;   --shore-root-foot: 0.011 0.03 0.4 0.12;   /* where plants come out of the salt: the damp earth under the crust; how much of it shows round them, and how broken the crust is there; how high the salt creeps up a stem and up a dead one (m), how much of what creeps is earth, and how many are dead (0..1) */
   --shore-plant-dusk: 0.84 0.98 1.24 0.42;   --shore-plant-light: 0.5 1.1 0.4;   --shore-plant-quiet: 0.45 0.17 3 1.33;   /* the plants: what sleep does to their colours (red, green, blue), and how much of it (0 none); how bright they stand asleep and awake, and how strong their own light is awake; and what keeps them behind the bugs: how much of their colour they take from the ground under them, how light one may be before it is held back, how hard, and how much lighter than its body its tips may be */
   /* the reef (src/shore-reef.js): each kind's pairs of colours, its flesh and then its tips and their light. Never pink or red-violet, which is the corruption's; and what is warm stays pale, as a hot orange is a Warning's */
   --shore-reef-bone: #d8cfbd;    --shore-reef-bone-dark: #6b665f;   --shore-reef-look: 0.8 1.4;   --shore-reef-light: #3fae9f;   /* its skeletons, and in their hollows; how deep its skin is cut, and how bright its own light; and what of that lies on the ground about it */
