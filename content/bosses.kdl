@@ -219,7 +219,7 @@ boss "tanglecrown" name="The Tanglecrown" icon="🐍" hp=1400 contact=0 test=#tr
 }
 
 // The Underbell: the Sourmere's Boss (?mire=1), a jelly as old as the Elderbell (src/underbell.js). test=#true: it lives only in the test world, so no book lists it.
-boss "underbell" name="The Underbell" icon="🔔" hp=1400 contact=0 test=#true tip="Everything she lets out, she takes back. When she lies open, swim in and hit her; when she pulls, get on a glowing root." proof="mire/underbell-arrives" {
+boss "underbell" name="The Underbell" icon="🔔" hp=1400 contact=0 test=#true tip="Everything she lets out, she takes back. A glowing root holds you still when she pulls." proof="mire/underbell-arrives" {
     // how long one breath of hers is (s) in each part of the fight: every attack goes out on the first half of it and comes home on the second
     breath  first=6 second=5 third=4
     // the water she breathes carries the jelly at `speed` m/s (it swims at 0.42), out and in; how far from her middle it can go while she hangs (`bank`)
