@@ -69,7 +69,7 @@ export function makeShore(seed, thin = true) {
   const { H, roads, deepRoot, channels, sinks, thins, fingers, terrace, soft, springs, firm, heap } = made, { at, slope, read } = surface(H);
 
   // the water that stands
-  const bed = channels.near, W = fill(H, bed, firm), shoreMap = shoreline(W), shore = read(shoreMap);
+  const bed = channels.near, W = fill(H, bed, firm, springs), shoreMap = shoreline(W), shore = read(shoreMap);
   const levelAt = (x, z) => W[cell(x, z)];
   // thirds: how much of a spot is each high ground's to wake, by whose channel is nearest (they run into one another along a wandering line, and never across a
   // channel: it would leave a gap in the river), and when the river's coming reaches it, 0..1
@@ -200,11 +200,17 @@ function shape(random, tops, home, plates, places, own) {
 
   // the sinkholes: one as wide as a pond, just out from the way in, for the first spring; the rest wherever there is room
   const sinks = [], room = (x, z, r) => toRoad(x, z) > r + 0.2 && Math.hypot(x, z) > 1.25 + r && channels.every((c) => c.line.every((p, i) => i % 4 || Math.hypot(p.x - x, p.z - z) > r + p.half + 0.22)) && Math.max(Math.abs(x), Math.abs(z)) < PLAY - r - 0.1 && tops.every((t) => Math.hypot(t.x - x, t.z - z) > 1.55 + r) && fingers.every((l) => l.every((p, i) => i % 3 || Math.hypot(p[0] - x, p[1] - z) > r + 0.24)) && sinks.every((p) => Math.hypot(p.x - x, p.z - z) > p.r + r + 0.2) && places.every((p) => Math.hypot(p.x - x, p.z - z) > p.r + r + 0.05);
-  for (const [n, r0, r1, far] of [[1, 0.36, 0.46, 0.75], [1, 0.3, 0.4, 1.5], [3, 0.26, 0.4, 9], [6, 0.13, 0.22, 9]]) for (let t = 0, k = 0; t < 700 && k < n; t++) {
-    const x = (random() * 2 - 1) * PLAY, z = (random() * 2 - 1) * PLAY, r = r0 + (r1 - r0) * random();
-    if (Math.hypot(x - home.sx * 1.62, z - home.sz * 1.62) > far || !room(x, z, r) || terrace[cell(x, z)] > 0.1) continue;
-    const a1 = random() * TAU, a2 = random() * TAU, long = 0.1 + 0.18 * random(); k++;
-    sinks.push({ x, z, r, deep: r > 0.45 ? 0.05 : 0.055 + 0.03 * random(), edge: (a) => r * (1 + long * Math.cos(2 * (a - a1)) + 0.12 * Math.sin(3 * a + a2) + 0.06 * Math.sin(5 * a - a1)) });
+  // (the two widest take the most level spot there is, and lie in a rim of their own: on a slope they would run out)
+  for (const [n, r0, r1, far] of [[1, 0.36, 0.46, 0.75], [1, 0.3, 0.4, 1.5], [3, 0.26, 0.4, 9], [6, 0.13, 0.22, 9]]) {
+    let best = null;
+    for (let t = 0, k = 0; t < 700 && k < n; t++) {
+      const x = (random() * 2 - 1) * PLAY, z = (random() * 2 - 1) * PLAY, r = r0 + (r1 - r0) * random();
+      if (Math.hypot(x - home.sx * 1.62, z - home.sz * 1.62) > far || !room(x, z, r) || terrace[cell(x, z)] > 0.1) continue;
+      let low = 9, high = -9; if (n === 1) { round(x, z, r + 0.12, (q) => { low = Math.min(low, H[q]); high = Math.max(high, H[q]); }); if (best && high - low >= best.rough) continue; }
+      const a1 = random() * TAU, a2 = random() * TAU, long = 0.1 + 0.18 * random(), p = { x, z, r, deep: r > 0.45 ? 0.05 : 0.055 + 0.03 * random(), edge: (a) => r * (1 + long * Math.cos(2 * (a - a1)) + 0.12 * Math.sin(3 * a + a2) + 0.06 * Math.sin(5 * a - a1)) };
+      if (n === 1) best = Object.assign(p, { rough: high - low, y: low + (high - low) * 0.4, rim: 0.08 }); else { k++; sinks.push(p); }
+    }
+    if (best) sinks.push(best);
   }
   // the springs: in that pond, on top of the stacked pools, in the lagoon, down the crater, and in whichever sinkhole is furthest from all of those
   const springs = [sinks[0], place.pools, place.reef, place.crystals].filter(Boolean).map((p, i) => ({ x: p.x, z: p.z, r: p.kind === 'crystals' ? 0.5 : p.kind ? p.r - 0.05 : p.r + 0.42 })), lone = sinks.slice(1).map((p) => [Math.min(...springs.map((q) => Math.hypot(q.x - p.x, q.z - p.z) - q.r)), p]).sort((a, b) => b[0] - a[0])[0]; if (lone) springs.push({ x: lone[1].x, z: lone[1].z, r: lone[1].r + 0.3 });
@@ -213,9 +219,9 @@ function shape(random, tops, home, plates, places, own) {
   // and beside one of those, level ground left open for a heap of shells (its Elite's to be), 0.4 m across
   let heap = null; { const t = tops.find((q) => q.make === 'steps'), by = sinks.filter((p) => Math.hypot(p.x - t.x, p.z - t.z) < 0.9);
     for (let q = 0, best = -1; q < 400; q++) { const a = random() * TAU, d = 0.5 + 0.4 * random(), x = t.x + Math.cos(a) * d, z = t.z + Math.sin(a) * d; if (Math.max(Math.abs(x), Math.abs(z)) > PLAY - 0.26 || H[cell(x, z)] < t.y - 0.05 || by.some((p) => Math.hypot(p.x - x, p.z - z) < p.r + 0.25)) continue; const room = Math.min(0.3, toRoad(x, z) - 0.2, ...channels.map((c) => Math.min(...c.line.map((p) => Math.hypot(p.x - x, p.z - z) - p.half)) - 0.22)) - 0.4 * Math.max(0, Math.min(9, ...by.map((p) => Math.hypot(p.x - x, p.z - z) - p.r)) - 0.3); if (room > best) { best = room; heap = { x, z, r: 0.22 }; } } }
-  for (const p of sinks) { const y = H[cell(p.x, p.z)]; each((h, x, z) => {
-    const d = Math.hypot(x - p.x, z - p.z); if (d > p.r * 1.5 + 0.25) return h;
-    const e = d - p.edge(Math.atan2(z - p.z, x - p.x)), lip = y + (h - y) * smooth(0, 0.22, e);
+  for (const p of sinks) { const y = p.y ?? H[cell(p.x, p.z)], rim = p.rim ?? 0; each((h, x, z) => {
+    const d = Math.hypot(x - p.x, z - p.z); if (d > p.r * 1.5 + 0.25 + rim) return h;
+    const e = d - p.edge(Math.atan2(z - p.z, x - p.x)), lip = y + (h - y) * smooth(rim, 0.22 + rim * 1.5, e);
     return e < 0 ? y - 0.012 - p.deep * smooth(0, 0.16, -e) - 0.012 * n4(x / 0.12, z / 0.12) : lip - 0.012 * smooth(0.06, 0, e);
   }); }
 
@@ -323,7 +329,8 @@ function settle(H, line) { for (let i = 1; i < line.length - 1; i++) line[i].fal
 
 // How high water stands over each square, -9 where none does. It is let in from wherever it could run out (past the edge, or into a square of `not`),
 // always over the lowest ground next, so every hollow is found full to where it would spill, however uneven its bed. None stands on `firm` squares
-function fill(H, not, firm) {
+function fill(H, not, firm, springs) {
+  const early = new Uint8Array(N * N); for (const p of springs) for (let k = 0; k < N * N; k++) if ((mid(k % N) - p.x) ** 2 + (mid((k / N) | 0) - p.z) ** 2 < p.r * p.r) early[k] = 1;   // (the springs have their water before any other pool)
   const W = new Float32Array(N * N).fill(-9), full = new Float32Array(N * N).fill(-9), SIDE = [1, -1, N, -N, N + 1, N - 1, 1 - N, -1 - N], heap = [], up = (k) => full[k];
   const push = (k) => { let i = heap.push(k) - 1; while (i) { const p = (i - 1) >> 1; if (up(heap[p]) <= up(k)) break; heap[i] = heap[p]; i = p; } heap[i] = k; };
   const pop = () => { const top = heap[0], k = heap.pop(), n = heap.length; if (n) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= n) break; if (c + 1 < n && up(heap[c + 1]) < up(heap[c])) c++; if (up(heap[c]) >= up(k)) break; heap[i] = heap[c]; i = c; } heap[i] = k; } return top; };
@@ -333,13 +340,20 @@ function fill(H, not, firm) {
   const seen = new Uint8Array(N * N), used = new Uint8Array(N * N);
   for (let k0 = 0; k0 < N * N; k0++) {
     if (seen[k0] || full[k0] - DRIED <= H[k0] || !inPlay(k0 % N, (k0 / N) | 0) || not[k0]) continue;
-    const from = [k0], hollow = full[k0]; let low = H[k0], dry = 9; seen[k0] = 1;
-    for (let q = 0; q < from.length; q++) for (const d of SIDE) { const k = from[q] + d; if (seen[k] || not[k] || Math.abs(full[k] - hollow) > 1e-5) continue; seen[k] = 1; low = Math.min(low, H[k]); if (firm[k]) dry = Math.min(dry, H[k]); from.push(k); }
-    // (what lies under it now may be several pools: each stands no deeper than DEEPEST over its own lowest square)
-    const rest = from.filter((k) => H[k] < hollow - DRIED).sort((a, b) => H[a] - H[b]);
-    for (const k1 of rest) { if (used[k1]) continue; const top = Math.min(hollow - DRIED, H[k1] + DEEPEST, dry - 0.012), pool = [k1]; used[k1] = 1; if (top - H[k1] < 0.012) continue;
-      for (let q = 0; q < pool.length; q++) for (const d of SIDE) { const k = pool[q] + d; if (!used[k] && !not[k] && Math.abs(full[k] - hollow) < 1e-5 && H[k] < top) { used[k] = 1; pool.push(k); } }
-      if (pool.length >= 7) for (const k of pool) W[k] = top; }
+    const from = [k0], hollow = full[k0]; seen[k0] = 1;
+    for (let q = 0; q < from.length; q++) for (const d of SIDE) { const k = from[q] + d; if (seen[k] || not[k] || Math.abs(full[k] - hollow) > 1e-5) continue; seen[k] = 1; from.push(k); }
+    // (what lies under it now may be several pools: each stands no deeper than DEEPEST over its own lowest square, and clear of any other and of `firm`
+    // squares. One that would lie against another at another height, as down a long slope, is let down till it doesn't, or there is none)
+    const rest = from.filter((k) => H[k] < hollow - DRIED).sort((a, b) => early[b] - early[a] || H[a] - H[b]);
+    for (const k1 of rest) {
+      if (used[k1]) continue; used[k1] = 1;
+      for (const much of [1, 0.75, 0.55, 0.4, 0.25]) {
+        const top = Math.min(hollow - DRIED, H[k1] + DEEPEST * much), pool = [k1], mine = new Set(pool); let clear = true; if (top - H[k1] < 0.012) break;
+        for (let q = 0; q < pool.length && clear; q++) for (const d of SIDE) { const k = pool[q] + d; if (W[k] > -1 || firm[k] && H[k] < top + 0.012) { clear = false; break; } if (!mine.has(k) && !not[k] && Math.abs(full[k] - hollow) < 1e-5 && H[k] < top) { mine.add(k); pool.push(k); } }
+        if (!clear) continue;
+        for (const k of pool) { used[k] = 1; if (pool.length >= 7) W[k] = top; } break;
+      }
+    }
   }
   return W;
 }
