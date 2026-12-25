@@ -46,7 +46,7 @@ import { buildSound } from './shore-sound.js';
 const TAU = Math.PI * 2, TILE = 22, ROOM = 90000;   // (ROOM: triangles for the plants)
 const COMING = 15;                                   // s the river takes to come all the way down its channel and out over its third
 const SLEEP = 12;                                    // s from one breath of the sleeper under the hill to the next
-const SICK = new THREE.Vector3();
+const SICK = new THREE.Vector3(), PLACE_SIDE = { pools: 'poolsSide', reef: 'reefSide', crystals: 'crystalsSide', bones: 'bonesSide' };
 // The parts of the shore that live in files of their own. Each is built before the plants, in this order, from one `ctx` (buildShore), and stands clear of
 // what is in `ctx.rooted` ([{ x, z, r }]), adding its own there, and puts where a bird may land in `ctx.perches` ([{ x, y, z }]). What it gives back may have, all of them optional:
 //   shade(q, px, m)     draws its shadow, and the dark at its foot, on the ground's shade: canvas `q`, `px(x)` metres to pixels, `m` pixels to a metre; green, added
@@ -223,16 +223,19 @@ class Shore {
   //   awake, woke           how far this spot has woken, and the whole shore
   //   water, side           the nearest river that has come, as far as it has got
   //   rush, rushSide        a river on its way: it grows for 12 s, from its high ground in toward the middle      held   the breath held before it
+  //   spring, springSide    the nearest spring that never slept        pools, reef, crystals, bones (+ Side)     how far into that place it is: 1 well in, 0 from 0.8 m outside it
   hears(p) {
-    const H = this.heard ||= { bog: 0, bogSide: 0, calm: 1, gust: 0, tree: 0, treeSide: 0, tower: 0, towerSide: 0, her: 0, herSide: 0, breath: 0, lap: 0, lapSide: 0, awake: 0, woke: 0, water: 0, side: 0, rush: 0, rushSide: 0, held: 0, t: this.t }, { land, weave: W, awake, t } = this, { x, z } = p;
+    const H = this.heard ||= { bog: 0, bogSide: 0, calm: 1, gust: 0, tree: 0, treeSide: 0, tower: 0, towerSide: 0, her: 0, herSide: 0, breath: 0, lap: 0, lapSide: 0, awake: 0, woke: 0, water: 0, side: 0, rush: 0, rushSide: 0, held: 0, spring: 0, springSide: 0, pools: 0, poolsSide: 0, reef: 0, reefSide: 0, crystals: 0, crystalsSide: 0, bones: 0, bonesSide: 0, t: this.t }, { land, weave: W, awake, t } = this, { x, z } = p;
     const bx = land.home.sx * 3.3 - x, bz = land.home.sz * 3.3 - z, off = Math.hypot(bx, bz);
-    H.bog = off < 2.15 ? smooth(2.15, 1.2, off) * (0.4 + 0.6 * this.stain(x, z)) : 0; H.bogSide = this.aside(bx, bz);
+    H.bog = smooth(2.15, 0.75, off); H.bogSide = this.aside(bx, bz);
     H.gust = this.wind.at(x, z);
     for (const q of land.tops) if (q.make !== 'steps') { const u = q.x - x, v = q.z - z, near = 1 / (1 + 0.5 * (u * u + v * v)), side = this.aside(u, v); if (q.make === 'towers') { H.tower = near; H.towerSide = side; } else { H.tree = near; H.treeSide = side; } }
     H.her = smooth(1.9, 0.5, Math.hypot(x, z)) ** 1.5; H.herSide = this.aside(-x, -z); H.breath = Math.cos(t / SLEEP * TAU);
-    const e = 0.06, by = smooth(0.42, 0, land.shore(x, z)), u = land.shore(x - e, z) - land.shore(x + e, z), v = land.shore(x, z - e) - land.shore(x, z + e), l = Math.hypot(u, v) || 1;
+    const e = 0.06, by = smooth(0.7, 0, land.shore(x, z)), u = land.shore(x - e, z) - land.shore(x + e, z), v = land.shore(x, z - e) - land.shore(x, z + e), l = Math.hypot(u, v) || 1;
     H.awake = this.awakeAt(x, z); H.woke = (awake.x + awake.y + awake.z) / 3;
     H.lap = Math.max(by, 0.5 * H.awake); H.lapSide = by * this.aside(u / l, v / l);
+    for (const q of land.places) { H[q.kind] = smooth(q.r + 0.8, q.r * 0.3, Math.hypot(q.x - x, q.z - z)); H[PLACE_SIDE[q.kind]] = this.aside(q.x - x, q.z - z); }
+    H.spring = H.springSide = 0; for (const q of land.springs) { const near = smooth(q.r + 0.8, 0.1, Math.hypot(q.x - x, q.z - z)); if (near > H.spring) { H.spring = near; H.springSide = this.aside(q.x - x, q.z - z); } }
     H.water = H.side = H.rush = H.rushSide = H.held = 0;
     for (let i = 0; i < 3; i++) {
       const a = awake.getComponent(i); if (a <= 0) continue;
