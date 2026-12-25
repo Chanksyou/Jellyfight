@@ -48,7 +48,7 @@ ${SHARED}
 ${SKY}
 ${SWELL}
 ${RIPPLE}
-uniform sampler2D uPaint, uRock;     // uPaint r: the trails' light, g: shade
+uniform sampler2D uPaint, uRock;     // uPaint r: the trails' light, g: shade, b: where the sand gives way (coast-sinks.js)
 uniform vec3 uSandA, uSandB, uSandC, uBlack, uStone, uStoneB, uSaltA, uTrail, uFireLow, uFoamLow;
 uniform vec4 uSandLook; uniform vec2 uWindWay, uStair;
 varying vec3 vAt, vN;
@@ -73,6 +73,7 @@ void main() {
   float ago = h < 0.16 && tide.a < 1.5 ? sinceAt(tide, h + 0.003 * (c.g - 0.5) + 0.006 * (b.g - 0.5)) : 99.0, under = smoothstep(0.05, 0.004, h + 0.012 * (b.r - 0.5)) * smoothstep(1.4, 0.2, tide.a);
   float wet = max(max(exp(-max(0.0, ago) * 0.11), under * 0.8), smoothstep(0.02, -0.02, tide.a)), full = max(smoothstep(4.5, 0.4, ago), 0.55 * under);
   float pressed = smoothstep(0.1, 0.7, w.a) * sand; full *= 1.0 - 0.8 * pressed;
+  float gives = paint.b > 0.004 ? smoothstep(0.22, 0.95, paint.b + 1.3 * ragged + 0.7 * (a.r - 0.5)) * sand : 0.0; wet = max(wet, 0.62 * gives); full = max(full, gives * (0.25 + 0.75 * smoothstep(0.4, 0.56, b.r * 0.6 + c.r * 0.4 + 0.12 * gives)));      // (sand that gives way holds its water: no ripples, dark, and it shines)
   #ifdef RUN
     wet *= 0.25; full = 0.0;
   #endif
@@ -80,7 +81,7 @@ void main() {
   vec2 bump = vec2(0.0); float tone = 0.0, crest = 0.0;
   if (sand > 0.01) {
     // blown: ripples across the wind, forking as they wander; long low ones between the dunes, close ones up their backs. A face sand has run down has none
-    vec2 along = uWindWay; float u = dot(p, along) + 0.09 * (a.r - 0.5) + 0.034 * (b.g - 0.5) + 0.004 * (c.g - 0.5), blown = smoothstep(0.05, 0.11, h) * (0.35 + 0.65 * loose) * (1.0 - 0.9 * wet) * smoothstep(0.62, 0.9, n0.y) * smoothstep(0.3, 0.6, a.g * 0.6 + b.a * 0.4 + 0.25 * loose);
+    vec2 along = uWindWay; float u = dot(p, along) + 0.09 * (a.r - 0.5) + 0.034 * (b.g - 0.5) + 0.004 * (c.g - 0.5), blown = smoothstep(0.05, 0.11, h) * (0.35 + 0.65 * loose) * (1.0 - 0.9 * wet) * (1.0 - gives) * smoothstep(0.62, 0.9, n0.y) * smoothstep(0.3, 0.6, a.g * 0.6 + b.a * 0.4 + 0.25 * loose);
     float r1 = ridge(u * 25.0, 0.7), up1 = (r1 - 0.5) * blown * fine, face = (fract(u * 25.0) - 0.84) / 0.11; bump += along * (exp(-face * face) * 2.1 - 0.42) * 0.17 * blown * fine * uSandLook.x; crest += up1;
     // and under the tide: across the waves, even on both sides, broken up into short tongues
     float t = tide.r * 5.2 + 0.7 * (b.r - 0.5) * 2.0 + 0.25 * (c.r - 0.5) * 2.0, washed = smoothstep(0.55, 0.05, abs(tide.a + 0.25)) * smoothstep(0.07, 0.03, h) * smoothstep(0.35, 0.6, a.a * 0.5 + b.g * 0.5 + 0.1) * smoothstep(0.012, 0.003, px);
@@ -123,7 +124,7 @@ void main() {
   // --- what the wet of it holds of the sky, and the jelly in that
   float film = full * smoothstep(0.9, 0.985, n0.y) * uSandLook.w, sheen = max(film, max(0.22 * wet * sand, gloss * 0.35));
   if (sheen > 0.01) {
-    vec3 wave = rippleAt(p), nw = normalize(mix(n, vec3((b.g - 0.5) * 0.03 - wave.x * 0.3, 1.0, (b.a - 0.5) * 0.03 - wave.y * 0.3), film * 0.94)), r = reflect(-v, nw); r.y = abs(r.y); float glance = 0.045 + 0.955 * pow(1.0 - clamp(dot(nw, v), 0.0, 1.0), 4.2);
+    vec3 wave = rippleAt(p) * (1.0 + 2.0 * gives), nw = normalize(mix(n, vec3((b.g - 0.5) * 0.03 - wave.x * 0.3, 1.0, (b.a - 0.5) * 0.03 - wave.y * 0.3), film * 0.94)), r = reflect(-v, nw); r.y = abs(r.y); float glance = 0.045 + 0.34 * gives * film + 0.955 * pow(1.0 - clamp(dot(nw, v), 0.0, 1.0), 4.2 - 1.8 * gives);
     vec3 to = uJ + vec3(0.0, 0.05, 0.0) - vAt; float miss = length(to - r * max(0.0, dot(to, r))); col = mix(col, col * 0.55, film * 0.6) + skyAt(r) * glance * sheen * (1.0 - 0.5 * dark) + uJellyColor * (smoothstep(0.05, 0.012, miss) * 0.16 + exp(-miss * 24.0) * 0.1) * film;
   }
   // grains that catch the light, each only from where it faces
