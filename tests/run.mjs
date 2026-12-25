@@ -128,6 +128,7 @@ let crashed = false, hangs = 0;
 const pageTask = (P, played) => async (e) => {
   const names = [...played.filter((n) => readback.has(n)), ...played.filter((n) => !readback.has(n))];
   let got = reuse(P) || await boot(e, P.opts);
+  if (LIVE) console.log(`Page ${P.key} is open`);   // (tools/story-times.mjs: the time before this line isn't a story's)
   const out = [];
   while (out.length < names.length) {
     try { await playAll(got.page, got.errors, names.slice(out.length), out); }
