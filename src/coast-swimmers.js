@@ -41,10 +41,10 @@ export class Life {
     this.posts = [];                            // [x, z, how wide]: what stands in the lagoon, for the rays to go round (`plants`)
     this.near = []; this.start();
   }
-  // a piece of water: where it is deep enough to be in (`spots`), its deepest place, and its creek as far up as that is still deep
+  // a piece of water, up to the bar at its mouth: where it is deep enough to be in (`spots`), its deepest place, and its creek as far up as that is still deep
   water(p, least) {
     const { land } = this, spots = [], c = 0.06; let most = 0;
-    for (let x = -p.r * 1.2; x <= p.r * 1.2; x += c) for (let z = -p.r * 1.2; z <= p.r * 1.2; z += c) { const X = p.x + x, Z = p.z + z, d = land.water(X, Z); if (Math.hypot(x, z) < p.r * 1.2 && d > least && Math.max(Math.abs(X), Math.abs(Z)) < HALF - 0.2) { spots.push({ x: X, z: Z, d }); most = Math.max(most, d); } }
+    for (let x = -p.r * 1.2; x <= p.r * 1.2; x += c) for (let z = -p.r * 1.2; z <= p.r * 1.2; z += c) { const X = p.x + x, Z = p.z + z, d = land.water(X, Z); if (Math.hypot(x, z) < p.r * 1.2 && d > least && Math.max(Math.abs(X), Math.abs(Z)) < PLAY - 0.2) { spots.push({ x: X, z: Z, d }); most = Math.max(most, d); } }
     const low = spots.filter((s) => s.d > most - 0.003), mx = low.reduce((n, s) => n + s.x, 0) / low.length, mz = low.reduce((n, s) => n + s.z, 0) / low.length, hole = low.reduce((a, b) => (Math.hypot(b.x - mx, b.z - mz) < Math.hypot(a.x - mx, a.z - mz) ? b : a));
     const line = land.guts.find((g) => g.to === p.kind).line, dry = line.findIndex(([x, z]) => land.water(x, z) < 0.034), creek = line.slice(0, Math.min(32, dry < 0 ? 32 : dry)).filter((_, i) => i % 4 === 0).map(([x, z]) => ({ x, z }));
     return { kind: p.kind, x: p.x, z: p.z, r: p.r, spots, hole, creek, shade: [] };
@@ -78,11 +78,14 @@ export class Life {
       const a = B(0, TAU), r = 4.9 + 8.4 * R() ** 1.5, x = Math.cos(a) * r, z = Math.sin(a) * r, u = x * land.m[0] + z * land.m[1]; if (u > -0.4 || Math.max(Math.abs(x), Math.abs(z)) < 4.9 || list.some((o) => Math.hypot(o.hx - x, o.hz - z) < (t < 500 ? 1.5 : 0.8))) continue;
       list.push({ hx: x, hz: z, x, z, up: 0, yaw: B(0, TAU), size: B(0.042, 0.062), own: R(), p: B(0, TAU), q: B(0, TAU), bay: null, in: 0, show: 1 });
     }
-    // those two go in and out by the bay's mouth, where the rocks stand furthest apart
+    // those two go in and out by the bay's mouth, the way that keeps clearest of the rocks and has most water over the bar
     const { kelp } = this.places, v0 = kelp.x * land.b[0] + kelp.z * land.b[1] > 0 ? 1 : -1, along = kelp.x * land.m[0] + kelp.z * land.m[1], ways = [];
-    for (let k = -0.7; k <= 0.7; k += 0.1) { const from = land.put(along + k, 5.3 * v0), to = land.put(along + k * 0.8, 3.36 * v0); let room = 1; for (const q of land.teeth) for (let i = 0; i <= 8; i++) room = Math.min(room, Math.hypot(mix(from[0], to[0], i / 8) - q.x, mix(from[1], to[1], i / 8) - q.z) - q.r); if (land.water(...to) > 0.08) ways.push({ from, to, room, k }); }
+    for (let k = -0.8; k <= 0.8; k += 0.1) for (let h = -0.3; h <= 0.31; h += 0.2) {
+      const from = land.put(along + k, 5.3 * v0), to = land.put(along + h, 3.05 * v0); let room = 0.25, bar = 0.06; for (let i = 0; i <= 14; i++) { const x = mix(from[0], to[0], i / 14), z = mix(from[1], to[1], i / 14); for (const q of land.teeth) room = Math.min(room, Math.hypot(x - q.x, z - q.z) - q.r); if (Math.max(Math.abs(x), Math.abs(z)) < HALF - 0.1) bar = Math.min(bar, land.water(x, z)); }
+      ways.push({ from, to, room: room + 3 * bar + Math.min(0.1, land.water(...to)), k });
+    }
     ways.sort((a, b) => b.room - a.room); const two = [ways[0], ways.find((w) => Math.abs(w.k - ways[0].k) > 0.35) || ways[0]];
-    two.forEach((bay, i) => list.push({ hx: 0, hz: 0, x: bay.to[0], z: bay.to[1], up: -0.05, yaw: 0, size: B(0.042, 0.055), own: R(), p: B(0, TAU), q: B(0, TAU), bay, in: i ? 0 : 1, goes: i ? 0 : 1, wait: i ? B(60, 110) : B(30, 60), show: 1 }));
+    two.forEach((bay, i) => list.push({ hx: 0, hz: 0, x: bay.to[0], z: bay.to[1], up: -0.05, yaw: 0, size: B(0.042, 0.055), own: R(), p: B(0, TAU), q: B(0, TAU), bay, dive: 0, in: i ? 0 : 1, goes: i ? 0 : 1, wait: i ? B(60, 110) : B(30, 60), show: 1 }));
   }
 
   // w: { P: where the jelly is, bugs, fear(x, z), dawn: 0..1, look: which way the camera looks (an angle) }
@@ -122,7 +125,9 @@ export class Life {
     if (!was && random() < 0.5) { const q = shade.length ? shade[(random() * shade.length) | 0] : spots[(random() * spots.length) | 0]; s.gx = q.x; s.gz = q.z; s.hang = true; s.t = B(12, 22); return; }
     for (let i = 0; i < 12; i++) { const q = spots[(random() * spots.length) | 0], d = Math.hypot(q.x - s.x, q.z - s.z); s.gx = q.x; s.gz = q.z; if (d > 0.35 && d < 1.1 && fear(q.x, q.z) < 0.15) break; }
   }
+  // how much water there is over the bed now; and for a fish, no more than there will be when the wave that brought it has gone
   cover(x, z) { return this.swell.level(x, z) - this.land.at(x, z); }
+  stays(x, z) { return Math.min(this.cover(x, z), this.land.water(x, z)); }
 
   swim(s, dt, { P, low, fear }) {
     const { land } = this, L = s.list; let x = 0, z = 0; for (const g of L) { x += g.x; z += g.z; } s.x = x / L.length; s.z = z / L.length; s.t -= dt; s.since += dt;
@@ -139,9 +144,9 @@ export class Life {
       for (const o of L) { const ax = g.x - o.x, az = g.z - o.z, d2 = ax * ax + az * az; if (d2 < 0.00123 && o !== g) { const d = Math.sqrt(d2) + 1e-5, k = 0.085 * (1 - d / 0.035) / d; vx += ax * k; vz += az * k; } }
       const jx = g.x - P.x, jz = g.z - P.z, j = Math.hypot(jx, jz) + 1e-5; if (low && j < room) { const k = (1 - j / room) * 0.75 / j, side = Math.sign(jx * Math.sin(g.head) - jz * Math.cos(g.head)) || 1; vx += jx * k + jz * k * side * 0.35; vz += jz * k - jx * k * side * 0.35; quick = 9; }
       if (g.bolt > 0) { g.bolt -= dt; const k = 0.8 * smooth(-0.05, 0.3, g.bolt); vx += g.bx * k; vz += g.bz * k; quick = 16; }
-      const d = land.water(g.x, g.z), deep = this.cover(g.x, g.z), dry = deep < COVER + 0.004; if (d < s.least || dry) { const e = 0.05, a = land.water(g.x + e, g.z) - land.water(g.x - e, g.z), b = land.water(g.x, g.z + e) - land.water(g.x, g.z - e), l = Math.hypot(a, b) + 1e-6, k = dry ? 0.35 : 0.24 * (1 - d / s.least) + 0.03; vx += a / l * k; vz += b / l * k; if (dry) quick = 12; }
+      const d = land.water(g.x, g.z), deep = this.stays(g.x, g.z), dry = deep < COVER + 0.004; if (d < s.least || dry) { const e = 0.05, a = land.water(g.x + e, g.z) - land.water(g.x - e, g.z), b = land.water(g.x, g.z + e) - land.water(g.x, g.z - e), l = Math.hypot(a, b) + 1e-6, k = dry ? 0.35 : 0.24 * (1 - d / s.least) + 0.03; vx += a / l * k; vz += b / l * k; if (dry) quick = 12; }
       const e = ease(quick, dt); g.vx += (vx - g.vx) * e; g.vz += (vz - g.vz) * e;
-      let X = g.x + g.vx * dt, Z = g.z + g.vz * dt; const may = Math.min(deep, COVER); if (this.cover(X, Z) < may) { if (this.cover(X, g.z) >= may) { Z = g.z; g.vz *= -0.3; } else if (this.cover(g.x, Z) >= may) { X = g.x; g.vx *= -0.3; } else { X = g.x; Z = g.z; g.vx *= -0.3; g.vz *= -0.3; } } g.x = X; g.z = Z;
+      let X = g.x + g.vx * dt, Z = g.z + g.vz * dt; const may = Math.min(deep, COVER); if (this.stays(X, Z) < may) { if (this.stays(X, g.z) >= may) { Z = g.z; g.vz *= -0.3; } else if (this.stays(g.x, Z) >= may) { X = g.x; g.vx *= -0.3; } else { X = g.x; Z = g.z; g.vx *= -0.3; g.vz *= -0.3; } } g.x = X; g.z = Z;
       // how high in the water: its own place in it, and down when it is frightened; up to touch the top when it flicks
       const bed = land.at(X, Z), top = this.swell.level(X, Z), want = g.flick > 0 ? top - 0.004 : bed + 0.006 + Math.max(0, top - bed - 0.02) * g.up * (g.bolt > 0 ? 0.6 : 1), was = g.y; g.flick -= dt; g.y = clamp(g.y + (want - g.y) * ease(g.flick > 0 ? 14 : 4, dt), Math.min(bed + 0.005, top - 0.007), top - (g.flick > 0 ? 0.003 : 0.007));
       // it goes where it looks; leaning over as it turns, which shows its side
@@ -181,10 +186,11 @@ export class Life {
     const t = this.t, x0 = l.x, z0 = l.z; l.up = -0.05 + 0.052 * Math.sin(t * (0.13 + 0.05 * l.own) + l.p) + 0.018 * Math.sin(t * 0.31 + l.q);
     if (!l.bay) {
       const k = 1 - 0.15 * dawn; let x = (l.hx + 0.5 * Math.sin(t * 0.023 + l.p) + 0.2 * Math.sin(t * 0.061 + l.q)) * k, z = (l.hz + 0.5 * Math.cos(t * 0.019 + l.q) + 0.2 * Math.sin(t * 0.053 + l.p)) * k; const m = Math.max(Math.abs(x), Math.abs(z)); if (m < 4.72) { x *= 4.72 / m; z *= 4.72 / m; } l.x = x; l.z = z;
-    } else {      // in by the bay's mouth, a while there, and out; and out, sinking, well before the jelly is near
-      const { from, to } = l.bay, d = Math.hypot(P.x - l.x, P.z - l.z), shy = smooth(1.5, 0.8, d); l.wait -= dt; if (l.wait <= 0 && (l.goes ? l.in >= 1 : l.in <= 0)) { l.goes = 1 - l.goes; l.wait = this.B(30, 70); } if (Math.hypot(P.x - to[0], P.z - to[1]) < 1.7) { l.goes = 0; l.wait = Math.max(l.wait, 12); }
-      l.in = clamp(l.in + dt * (l.goes ? 0.017 : -0.017 - 0.45 * shy), 0, 1); if (d < 0.6) l.in = 0;      // (the last: the jelly was put down beside it)
-      l.dive = (l.dive || 0) + (shy - (l.dive || 0)) * ease(1.5, dt); const k = smooth(0, 1, l.in); l.x = mix(from[0], to[0], k) + 0.1 * Math.sin(t * 0.05 + l.p); l.z = mix(from[1], to[1], k) + 0.1 * Math.sin(t * 0.043 + l.q); l.up -= 0.07 * l.dive; l.show = 1 - 0.8 * l.dive;
+    } else {      // in by the bay's mouth, a while there, and out; when the jelly comes it goes down and dims to nothing, and is next seen outside
+      const { from, to } = l.bay, d = Math.hypot(P.x - l.x, P.z - l.z), shy = smooth(2.1, 1.4, d); l.wait -= dt; if (l.wait <= 0 && (l.goes ? l.in >= 1 : l.in <= 0)) { l.goes = 1 - l.goes; l.wait = this.B(30, 70); } if (Math.hypot(P.x - to[0], P.z - to[1]) < 1.7) { l.goes = 0; l.wait = Math.max(l.wait, 12); }
+      l.in = clamp(l.in + dt * (l.goes ? 0.017 : -0.017), 0, 1); l.dive += (shy - l.dive) * ease(2.5, dt); if (l.dive > 0.96 || d < 0.6) l.in = 0;      // (the last: the jelly was put down beside it)
+      const k = smooth(0, 1, l.in); l.x = mix(from[0], to[0], k) + 0.07 * Math.sin(t * 0.05 + l.p); l.z = mix(from[1], to[1], k) + 0.07 * Math.sin(t * 0.043 + l.q); l.up -= 0.07 * l.dive; l.show = 1 - l.dive;
+      if (Math.max(Math.abs(l.x), Math.abs(l.z)) < HALF) l.up = Math.max(l.up, 0.02 - this.cover(l.x, l.z));      // (over the bar there is little water: it rides up)
     }
     if (Math.hypot(l.x - x0, l.z - z0) < 0.1 && l.x !== x0) l.yaw += wrap(Math.atan2(l.z - z0, l.x - x0) - l.yaw) * ease(0.4, dt);
   }
@@ -230,7 +236,7 @@ const FRAGMENT = /* glsl */`
 // how much of what is at w gets here: the water over it takes some (red first), and where its top throws the sky back less comes out
 vec3 seen(vec3 w, vec3 v) {
   float d = max(0.0, vTop - w.y), look = max(0.2, abs(v.y)); vec2 s = w.xz + v.xz / look * d, tilt = (texture2D(uNoise, s * 0.83 + uT * vec2(0.021, 0.013)).ga - 0.5) * 0.3 + (texture2D(uNoise, s * 2.7 - uT * vec2(0.031, -0.024)).gb - 0.5) * 0.3 - rippleAt(s).xy * 0.42;
-  return exp(-d / look * uSeaLook.x * vec3(2.1, 1.0, 0.82)) * (1.0 - 0.97 * pow(1.0 - max(0.0, dot(normalize(vec3(tilt.x, 1.0, tilt.y)), v)), 4.6));
+  return exp(-d / look * uSeaLook.x * vec3(2.1, 1.0, 0.82)) * (1.0 - 0.97 * pow(1.0 - clamp(dot(normalize(vec3(tilt.x, 1.0, tilt.y)), v), 0.0, 1.0), 4.6));
 }
 vec3 lightAt(vec3 n) { vec3 j = uJ + vec3(0.0, 0.06, 0.0) - vW; float d = dot(j, j); return mix(uUnder, uSky, n.y * 0.5 + 0.5) * uNight + uMoon * max(0.0, dot(n, uMoonDir)) * 0.7 + uJellyColor * uJellyLight * 1.3 / (d + uJellySoft.x + 0.004) * (0.35 + 0.65 * max(0.0, dot(j / sqrt(d + 1e-6), n))); }
 float airAt(float far) { return 1.0 - (1.0 - hazeAt(min(far, 4.5))) * exp(-max(0.0, far - 4.5) * 0.028); }      // (as the ocean has it)
@@ -294,8 +300,8 @@ void main() {
   vec3 col = uRay * (0.62 + 0.75 * a.g + 0.35 * (b.g - 0.5)); col = mix(col, uSandA * 1.5, 0.5 * smoothstep(0.6, 0.72, b.b * 0.6 + b.r * 0.4)); col *= 1.0 - 0.3 * smoothstep(0.05, 0.0, abs(vOn.z)) * step(rim, 0.9); col = mix(col, uSandA * 1.25, 0.45 * smoothstep(0.86, 0.98, rim));
   float edge = smoothstep(1.0, 0.95, rim), solid = 0.96 * edge;
   // buried: the sand over it lies a little proud along its edge, light on one side and dark on the other, broken where it has run together; and its eyes are out
-  float line = smoothstep(0.5, 0.82, rim) * smoothstep(1.0, 0.8, rim) * smoothstep(0.36, 0.6, a.r * 0.6 + b.g * 0.5), hump = dot(normalize(vN).xz, uMoonDir.xz);
-  if (vRay.y > 2.5) { col = vec3(0.012); solid = 0.95; } else if (vRay.y > 1.5) solid *= 1.0 - 0.9 * bury; else { col = mix(col, uSandA * mix(0.12, 1.7, smoothstep(-0.3, 0.3, hump)), bury * line); solid = mix(solid, 0.75 * line + 0.22 * smoothstep(1.0, 0.7, rim) * a.g, bury); }
+  float line = smoothstep(0.5, 0.86, rim) * smoothstep(1.0, 0.86, rim) * smoothstep(0.34, 0.56, a.r * 0.6 + b.g * 0.5), hump = dot(normalize(vN).xz, uMoonDir.xz);
+  if (vRay.y > 2.5) { col = vec3(0.012); solid = 0.95; } else if (vRay.y > 1.5) solid *= 1.0 - 0.9 * bury; else { col = mix(col, uSandA * mix(0.05, 2.0, smoothstep(-0.3, 0.3, hump)), bury * line); solid = mix(solid, 0.95 * line + 0.25 * smoothstep(1.0, 0.7, rim) * a.g, bury); }
   under(col * L, v, far, solid);
 }`;
 
@@ -318,7 +324,7 @@ attribute vec4 aAt; attribute vec3 aGo; attribute vec3 aPart;      // aPart: wha
 varying vec3 vN; varying vec4 vHow; varying vec2 vOn;
 void main() {
   float own = aGo.z, kind = aPart.x, u = aPart.y, beat = fract(uT / (4.6 + 2.4 * own) + own), draw = smoothstep(0.0, 0.13, beat) * (1.0 - smoothstep(0.13, 0.72, beat)); vec3 p = position; vec2 at = aAt.xz; vTop = topAt(at); vOn = p.xz; vHow = vec4(kind, u, aGo.y, draw);
-  if (kind > 1.5) { p = vec3(p.x, 0.0, p.z) * aAt.w * 3.4; vHow.y = max(0.0, -aAt.y); vN = vec3(0.0, 1.0, 0.0); vec3 w = vec3(at.x + p.x, vTop + 0.002, at.y + p.z); put(w, 0.05); return; }
+  if (kind > 1.5) { p = vec3(p.x, 0.0, p.z) * aAt.w * 4.4; vHow.y = max(0.0, -aAt.y); vN = vec3(0.0, 1.0, 0.0); vec3 w = vec3(at.x + p.x, vTop + 0.002, at.y + p.z); put(w, 0.05); return; }
   vec3 n = normal;
   if (kind > 0.5) { float a = aPart.z * 6.2832, sway = uT * 0.55 + own * 9.0 + aPart.z * 5.0 - u * 2.6; p = vec3(cos(a) * 0.5, -0.12 - 1.75 * u * (0.7 + 0.3 * fract(aPart.z * 7.3 + own)), sin(a) * 0.5) + vec3(-sin(a), 0.0, cos(a)) * position.x * 0.07 * (1.0 - 0.7 * u) + vec3(sin(sway), 0.0, cos(sway * 0.8)) * 0.2 * u; p.x -= 0.8 * u * u; p.xz *= 1.0 - 0.2 * draw * (1.0 - u); n = vec3(0.0, 1.0, 0.0); }
   else { p.xz *= 1.0 - 0.24 * draw * u; p.y += 0.12 * draw * (1.0 - u) - 0.05 * u * sin(aPart.z * 6.2832 * 7.0); }
@@ -332,8 +338,10 @@ void main() {
   vec3 e = cameraPosition - vW; float far = length(e), come = 0.75 + 0.45 * uDawn; vec3 v = e / far;
   // its light in the water round it: broken up by the water's top, and less of it the deeper it is
   if (vHow.x > 1.5) { float r = length(vOn), w = texture2D(uNoise, vW.xz * 2.1 + uT * vec2(0.03, 0.02)).g * 0.6 + texture2D(uNoise, vW.xz * 5.3 - uT * 0.04).b * 0.4; if (r > 1.0) discard; lay(uLoosed * uSwimLook.y * come * (0.55 + 0.45 * vHow.w) * vHow.z * exp(-vHow.y * 9.0) * pow(1.0 - r, 2.2) * smoothstep(0.3, 0.68, w + 0.2 * (1.0 - r)), 0.6, far, 1.0); return; }
-  vec3 n = normalize(vN); if (dot(n, v) < 0.0) n = -n; float rim = pow(1.0 - max(0.0, dot(n, v)), 2.2), out_ = smoothstep(-0.004, 0.005, vW.y - vTop + 0.006 * (texture2D(uNoise, vW.xz * 9.0).b - 0.5)), thin = vHow.x > 0.5 ? 0.35 * (1.0 - vHow.y) : 0.34 + 0.5 * rim;
-  vec3 col = uLoosed * (lightAt(n) * 0.55 + uSwimLook.y * come * (0.16 + 0.22 * rim + 0.3 * vHow.w * (1.0 - vHow.y))); vec3 k = seen(vW, v); float a = mix(dot(k, vec3(0.2, 0.45, 0.35)), 1.0, out_);
+  vec3 n = normalize(vN); if (dot(n, v) < 0.0) n = -n; float rim = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 2.2), out_ = smoothstep(-0.004, 0.005, vW.y - vTop + 0.006 * (texture2D(uNoise, vW.xz * 9.0).b - 0.5)), bell = 1.0 - step(0.5, vHow.x);
+  // (the four rings a moon jelly has in it, as the ones in the Well: coast-well.js)
+  vec2 four = abs(vec2(vOn.x + vOn.y, vOn.x - vOn.y)) * 0.7071; float rings = bell * smoothstep(0.1, 0.0, abs(length((four.x > four.y ? vec2(four.x - 0.36, four.y) : vec2(four.y - 0.36, four.x)) * vec2(1.0, 0.8)) - 0.17)), thin = mix(0.35 * (1.0 - vHow.y), 0.26 + 0.5 * rim + 0.2 * rings, bell);
+  vec3 col = uLoosed * (lightAt(n) * 0.5 + uSwimLook.y * come * (0.12 + 0.2 * rim + 0.22 * rings + 0.24 * vHow.w * (1.0 - vHow.y))); vec3 k = seen(vW, v); float a = mix(dot(k, vec3(0.2, 0.45, 0.35)), 1.0, out_);
   lay(mix(col * k / (a + 1e-3), col, out_), a * thin * vHow.z, far, 0.0);
 }`;
 
@@ -344,8 +352,8 @@ uniform vec4 uBack, uBirds; uniform vec2 uBlow; uniform float uSpan; attribute v
 varying vec3 vN; varying vec4 vHow; varying vec2 vOn;
 void main() {
   float kind = aPart.x, u = aPart.y; vec3 p = position; vTop = 0.0; vOn = p.xy; vN = normal; vHow = vec4(kind, 1.0, 0.0, aPart.z); vec2 way = vec2(cos(uBack.z), sin(uBack.z));
-  if (kind < 0.5) {      // it goes over in an arch, head first: each part of it comes up where the last did
-    float X = uBack.w + u * ${f(BACK.half)}, o = X / ${f(BACK.over)}, y = ${f(BACK.tall)} * (1.0 - o * o), down = -2.0 * ${f(BACK.tall)} * o / ${f(BACK.over)}; vec2 t = normalize(vec2(1.0, down));
+  if (kind < 0.5) {      // it goes over in an arch, head first: each part of it comes up where the last did; but its two ends stay under
+    float X = uBack.w + u * ${f(BACK.half)}, o = X / ${f(BACK.over)}, y = ${f(BACK.tall)} * (1.0 - o * o - 1.05 * u * u), down = -2.0 * ${f(BACK.tall)} * (o / ${f(BACK.over)} + 1.05 * u / ${f(BACK.half)}); vec2 t = normalize(vec2(1.0, down));
     vec3 w = vec3(X, y, 0.0) + vec3(-t.y, t.x, 0.0) * p.y; vN = vec3(-t.y * normal.y, t.x * normal.y, normal.z); if (uBack.w > 90.0) w.y = -50.0;
     vec3 q = vec3(w.x * way.x - p.z * way.y, w.y, w.x * way.y + p.z * way.x); vN = vec3(vN.x * way.x - vN.z * way.y, vN.y, vN.x * way.y + vN.z * way.x); put(vec3(uBack.x, 0.0, uBack.y) + q, 0.0); return;
   }
@@ -366,7 +374,7 @@ void main() {
   if (vHow.x > 1.5) { lay(uFarDark, vHow.y * 0.9, far, 0.0); return; }
   if (vHow.x > 0.5) { float r = length(vOn), a = texture2D(uNoise, vOn * 0.1 + vHow.z * 0.37 + uT * 0.004).r * 0.6 + texture2D(uNoise, vOn * 0.31 + vHow.z * 0.71 - uT * 0.01).g * 0.4, k = towardSun(normalize(-v.xz)); vec3 col = mix(hazeOf(-v) * 1.15, mix(uRose, uApricot, 0.5 * k), 0.55 * k * k * (0.7 + 0.5 * uDawn)); lay(col, vHow.y * 0.42 * smoothstep(1.0, 0.0, r + 1.1 * (a - 0.5)), min(far, 9.0), 0.0); return; }
   // wet and dark, with the sky along the top of it; the sea breaks a little where it goes under
-  vec3 n = normalize(vN); float h = vW.y + 0.05 * (texture2D(uNoise, vW.xz * 0.6 + uT * 0.02).g - 0.5); if (h < 0.0) discard; float glance = 0.04 + 0.6 * pow(1.0 - max(0.0, dot(n, v)), 3.0); vec3 r = reflect(-v, n);
+  vec3 n = normalize(vN); if (vHow.w < 0.5 && dot(n, v) < 0.0) discard; float h = vW.y + 0.05 * (texture2D(uNoise, vW.xz * 0.6 + uT * 0.02).g - 0.5); if (h < 0.0) discard; float glance = 0.04 + 0.6 * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0); vec3 r = reflect(-v, n);
   vec3 col = uFarDark * (0.7 + 0.6 * texture2D(uNoise, vOn * vec2(0.35, 0.12)).g) + mix(hazeOf(r), uAirHigh, clamp(r.y, 0.0, 1.0)) * glance * 0.5; col = mix(col, uFoam * uSky * 0.55, 0.5 * smoothstep(0.075, 0.0, h) * smoothstep(0.35, 0.6, texture2D(uNoise, vW.xz * 1.9 - uT * 0.05).g)); lay(col, 0.96 * smoothstep(0.0, 0.03, h), far, 0.0);
 }`;
 
@@ -405,7 +413,7 @@ function loosedShape() {
 function farShape() {
   const S = new Shape(3), rows = 26, round = 8, fat = (u) => 0.95 * Math.max(0, 1 - Math.abs(u) ** (u > 0 ? 3.2 : 1.7)) ** 0.62 + 0.03;
   for (let i = 0; i <= rows; i++) { const u = i / rows * 2 - 1, r = fat(u); for (let j = 0; j <= round; j++) { const a = j / round * 2.6 - 1.3, y = Math.cos(a) * r - r * (j % round ? 1 : 3), z = Math.sin(a) * r * 0.92; S.put(u, y, z, 0, Math.cos(a), Math.sin(a), 0, u, 0); } } S.net(0, rows, round);
-  const fin = [[-0.33, -0.06], [-0.43, 0.09], [-0.51, 0.135], [-0.49, 0.05], [-0.53, -0.06]].map(([u, y]) => S.put(u, y, 0, 0, 0.4, 0.9, 0, u, 0)); for (let i = 1; i < 4; i++) S.tri(fin[0], fin[i], fin[i + 1]);
+  const fin = [[-0.33, -0.06], [-0.43, 0.09], [-0.51, 0.135], [-0.49, 0.05], [-0.53, -0.06]].map(([u, y]) => S.put(u, y, 0, 0, 0.4, 0.9, 0, u, 1)); for (let i = 1; i < 4; i++) S.tri(fin[0], fin[i], fin[i + 1]);
   for (let i = 0; i < 8; i++) { const from = S.at.length / 3; for (const y of [-1, 1]) for (const x of [-1, 1]) S.put(x, y, 0, 0, 1, 0, 1, 0, i / 8); S.net(from, 1, 1); }
   // (a bird: x the way it goes, z out along its wings)
   for (let i = 0; i < BIRDS; i++) for (const s of [-1, 1]) {
@@ -421,7 +429,7 @@ export class Swimmers {
     this.grains = Array.from({ length: GRAINS }, () => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, t: 1, life: 1, size: 0, sand: 0, own: 0 })); this.grain = 0;
     this.life = new Life(land, swell, seed, (kind, x, y, z, size) => { if (kind === 'flick') ripples.push(x, z, 0.016, 0.55); if (kind === 'ray') ripples.push(x, z, 0.05, 0.5); bus.emit('coast_sound', { kind, pos: { x, y, z }, size }); }, (x, y, z, sand, ox, oz) => this.shed(x, y, z, sand, ox, oz));
     this.life.often = LOOK.nums('coast-swim-back-every', [90, 150]); for (const b of this.life.beds) ctx.rooted.push({ x: b.x, z: b.z, r: 0.06, tall: 0.01 });      // (nothing grows where a ray lies)
-    const own = { ...uniforms, uSwimLook: { value: new THREE.Vector4(...LOOK.nums('coast-swim-look', [0.5, 0.3, 0.8, 0.4])) }, uWay: { value: new THREE.Vector2(way.x, way.z) }, uFrom: { value: HALF * (Math.abs(way.x) + Math.abs(way.z)) }, uFishBack: c('back', '#1c2a33'), uFishSide: c('side', '#9fb2bd'), uRay: c('ray', '#57504a'), uLoosed: c('loosed', '#a9bdd8'), uFarDark: c('far', '#141b2c'), uBack: { value: new THREE.Vector4(0, 0, 0, 99) }, uBlow: { value: new THREE.Vector2(-1, 0) }, uBirds: { value: new THREE.Vector4() }, uSpan: { value: 0 } };
+    const own = { ...uniforms, uSwimLook: { value: new THREE.Vector4(...LOOK.nums('coast-swim-look', [0.5, 0.3, 0.8, 0.4])) }, uWay: { value: new THREE.Vector2(way.x, way.z) }, uFrom: { value: HALF * (Math.abs(way.x) + Math.abs(way.z)) }, uFishBack: c('back', '#1c2a33'), uFishSide: c('side', '#9fb2bd'), uRay: c('ray', '#57504a'), uLoosed: { value: lit('coast-well-loosed', '#b9d8e2') }, uFarDark: c('far', '#141b2c'), uBack: { value: new THREE.Vector4(0, 0, 0, 99) }, uBlow: { value: new THREE.Vector2(-1, 0) }, uBirds: { value: new THREE.Vector4() }, uSpan: { value: 0 } };
     this.own = own; this.triangles = 0;
     const add = (name, shape, many, atts, order, vertexShader, fragmentShader, more) => {
       const g = shape.geometry(), live = {}; for (const [k, n] of Object.entries(atts)) { live[k] = new THREE.InstancedBufferAttribute(new Float32Array(many * n), n).setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, live[k]); }
