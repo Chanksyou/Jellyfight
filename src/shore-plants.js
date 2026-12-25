@@ -1,11 +1,10 @@
 // The Paleshore's garden: entries of the same kind as jungle-plants.js PLANTS, drawn and grown by it.
 //
-// Salt kills what is thin-skinned, so what grows here is fat, waxy, bristly or bone dry, and each has its own ground: glasswort down the cracks and round the
-// pools, amberwort and bulrushes where a spring runs, sea lavender in drifts over the pan, squills and holly on the dunes, thrift on the terraces, fringes
-// off the lips of the stacked pools, pads and eelgrass in the water, rings of crust and frost flowers where nothing else can stand it.
+// Salt kills what is thin-skinned, so what grows here is fat, waxy, bristly or bone dry. It grows where the land gives it shelter: in drifts along the foot of the cliffs, round the pools, down the river's banks and the
+// roads' shoulders (`drifts`), tied together by moss, and each place has a garden of its own (`GARDENS`): it is there to show the land, not itself.
 //
 // Asleep it is dusk to them: their colours are there but quiet, they stand shut and lean, and hardly move. Awake (shore-salt.js `awakeAt`; round the springs from
-// the first night) they open one by one, brighten and stir. A pulse opens even a sleeping one for a moment, and its light runs up them from the root; they shut
+// the first night) they open, brighten and stir, as one soft wave along the drift. A pulse opens even a sleeping one for a moment, and its light runs up them from the root; they shut
 // as a corrupted bug goes by; and a landing near them goes through them as a jolt and shakes their seed loose (`shaken`). `suitShore` is all of that.
 //
 // None is pink, red or violet-red, and none a hot orange: those are the corruption's and the Warnings'. Warm here is apricot, straw, sand gold and wine brown.
@@ -42,23 +41,23 @@ const daisy = (S, P, R, n, glow = 0.25) => S.sheet(1, n * 2, (u, v, k) => { cons
 
 // --- where ------------------------------------------------------------------------------
 // Each place has a garden of its own: one kind that leads it (the first), and two or three that go with it, each with its share. Everywhere else has the garden of the place that is nearest, and one goes over into the
-// next where they meet (`gardens`). `cushion` lies under all of them
+// next where they meet (`drifts`). `cushion` lies under all of them
 export const GARDENS = {
   bog: { glasswort: 5, starmoss: 2, bulrush: 1 },                  // the bog's end, and the springs that have no place to them
   reef: { lavender: 5, bulrush: 1, iceplant: 0.8 },                // the lagoon
-  pools: { thrift: 5, saltgrass: 1.4, amberwort: 0.4 },              // the stacked pools
+  pools: { thrift: 5, saltgrass: 1.4, amberwort: 0.4 },            // the stacked pools
   bones: { saltgrass: 5, ringcrust: 0.8, squill: 1 },
-  crystals: { iceplant: 5, ringcrust: 0.8, saltbloom: 0.4 },         // the crater
-  mirror: { saltbloom: 5, ringcrust: 0.8, lavender: 0.8 },           // the Wrackhound's glass
-  towers: { ringcrust: 4, holly: 3, saltbloom: 0.4 },               // the Saltwright's
-  steps: { amberwort: 5, iceplant: 1, thrift: 0.5 },                 // the Shellwarden's
+  crystals: { iceplant: 5, ringcrust: 0.8, saltbloom: 0.4 },       // the crater
+  mirror: { saltbloom: 5, ringcrust: 0.8, lavender: 0.8 },         // the Wrackhound's glass
+  towers: { ringcrust: 4, holly: 3, saltbloom: 0.4 },              // the Saltwright's
+  steps: { amberwort: 5, iceplant: 1, thrift: 0.5 },               // the Shellwarden's
 };
 // how near to its drift's edge a kind keeps: the taller, the closer up against what stands there
 const back = (k, b) => { const from = Math.min(0.7, Math.max(-0.2, (k.tall - 0.03) * 5)); return smooth(from - 0.14, from + 0.14, b); };
 const wet = (S) => (S.pool < -0.02 && S.stain < 0.3 && S.her > 1.15 ? S.room : 0), drift = (S, own, wide = 0.5) => smooth(0.02, 0.24, S.patch(own, wide));
 const bog = (kind, more) => ({ ...kind, bog: true, ...more });
 export const SHORE_PLANTS = {
-  // Glasswort: fat little jointed fingers that come up along the cracks and lever the plates apart. Green, and brown as wine at the tips, with a light in each
+  // Glasswort: fat little jointed fingers, blunt at their ends, that lever the plates apart where the bog's water still comes. Grey green, and brown at the tips
   glasswort: {
     size: [0.45, 1.0], foot: 0.016, tall: 0.05, far: [2.1, 3.1], shade: 0.018, gap: 0.02, lies: 0.8, tilt: 0.25, sway: [0.45, 0.5, 0, 0.05], ring: [14, 0.3],
     cut: 'fern', fingers: true, pairs: 3, tint: ['#40695c', '#5a6d48'], pale: '#6f6049', glow: '#9ff0c8', skin: ['blade', 'blade'], open: [0.1, 0.6, 0, 1.6], veins: [0.25, 0.1], bend: 0.5, sheen: 1.1,
@@ -73,10 +72,10 @@ export const SHORE_PLANTS = {
       for (const s of [-1, 1]) { const u = 0.35 + 0.2 * r(), [x, y, z] = turn(yaw, 0.004 + h * l * u ** 1.6, h * u * (1 - 0.22 * l * u), 0); S.sheet(2, 1, (t, v, k) => { const a = yaw + s * 0.9, g = h * 0.5, w = (v * 2 - 1) * g * 0.52 * (0.7 + 0.4 * t), q = turn(a, g * t * 0.6 * mix(0.6, 1, k), g * t * 0.85, w); return [x + q[0], y + q[1], z + q[2]]; }, (t) => [u + (1 - u) * t, 0.85 - 0.5 * t * t, 0.25 * t * t]); }
     }, 0.5); crust(S, r, 2, 0.006, 0.02); },
   },
-  // Sea lavender: a haze of small slate-blue stars held up on wire, in drifts over the open pan
+  // Sea lavender: a haze of small slate-blue stars held up on wire, round the lagoon
   lavender: {
     size: [0.6, 1.25], foot: 0.024, tall: 0.095, far: [2.6, 3.7], shade: 0.03, gap: 0.05, tilt: 0.25, sway: [0.8, 0.7, 0.2, 0], ring: [8, 0.5],
-    cut: 'star', pairs: 5, tint: ['#6275a6', '#7c8fb6'], pale: '#4f6a5a', glow: '#b7d4ff', skin: ['cap', 'blade'], open: [0.1, 0.8, 0, 1.6], veins: [0.2, 0.3], bend: 1.2, sheen: 0.2,
+    cut: 'star', pairs: 5, tint: ['#4e5f88', '#5f7094'], pale: '#4c6556', glow: '#b7d4ff', skin: ['cap', 'blade'], open: [0.1, 0.8, 0, 1.6], veins: [0.2, 0.3], bend: 1.2, sheen: 0.2,
     shape: (S, r) => {
       ring(S, 5, r, (yaw) => {
         const h = 0.066 + 0.03 * r(), out = 0.02 + 0.026 * r(), P = (u, k) => turn(yaw, out * u * u * mix(0.7, 1.1, k) + 0.002, h * Math.sin(u * 1.45) * mix(0.9, 1, k), 0);
@@ -84,7 +83,7 @@ export const SHORE_PLANTS = {
         for (let i = 0; i < 6; i++) {
           const u = 0.6 + 0.4 * i / 5, a = yaw + i * 2.4 + r(), g = (0.007 + 0.012 * r()) * (1.25 - 0.6 * (i / 5)), at = (k) => { const p = P(u, k); return [p[0] + Math.cos(a) * g, p[1] + 0.004 + 0.0035 * (i % 3), p[2] + Math.sin(a) * g]; };
           if (i === 1) S.sheet(1, 1, (t, v, k) => { const p = P(u - 0.12, k), q = at(k), w = (v - 0.5) * 0.0012; return [mix(p[0], q[0], t) - Math.sin(a) * w, mix(p[1], q[1], t), mix(p[2], q[2], t) + Math.cos(a) * w]; }, (t) => [u, 0, 0]);
-          card(S, at, (k) => mix(0.0032, 0.0058, k) * (0.8 + 0.2 * (i % 3)), [Math.cos(a) * 0.7, 1, Math.sin(a) * 0.7], { mat: () => [u, 1, 0.16] });
+          card(S, at, (k) => mix(0.0027, 0.0041, k) * (0.8 + 0.2 * (i % 3)), [Math.cos(a) * 0.7, 1, Math.sin(a) * 0.7], { mat: () => [u, 1, 0.16] });
         }
       }, 0.8);
       ring(S, 4, r, (yaw) => leaf(S, { yaw: yaw + 0.5, len: 0.028 + 0.01 * r(), wid: 0.0058, rise: [0.5, 0.35], droop: [0.25, 0.3], nu: 3, nv: 1, base: 0.002 }));
@@ -94,10 +93,10 @@ export const SHORE_PLANTS = {
   },
   // Saltgrass: tussocks gone to straw at the ends, with nodding heads the wind goes over in waves
   saltgrass: {
-    size: [0.45, 1.2], foot: 0.014, tall: 0.12, far: [2.9, 4.1], shade: 0.05, gap: 0.05, tilt: 0.25, sway: [0.8, 0.8, 0.15, 0], ring: [6, 0.5],
-    cut: 'fern', pairs: 9, tint: ['#6f8a5c', '#9a8f58'], pale: '#e0c98c', glow: '#f4e6b0', skin: ['blade', 'blade'], open: [0.05, 0.5, 0, 0.8], veins: [0.2, 0.1], bend: 1.7, sheen: 0.3,
+    size: [0.45, 1.2], foot: 0.014, tall: 0.12, far: [2.9, 4.1], shade: 0.05, gap: 0.059, tilt: 0.25, sway: [0.8, 0.8, 0.15, 0], ring: [6, 0.5],
+    cut: 'fern', pairs: 9, tint: ['#6b8259', '#8f8656'], pale: '#c4b07c', glow: '#f4e6b0', skin: ['blade', 'blade'], open: [0.05, 0.5, 0, 0.8], veins: [0.2, 0.1], bend: 1.7, sheen: 0.3,
     shape: (S, r) => {
-      ring(S, 9, r, (yaw, i) => { const l = 0.07 + 0.045 * r(), out = l * (0.35 + 0.45 * r()), own = (r() - 0.5) * 0.03; ribbon(S, (u, k) => turn(yaw, 0.003 + out * u ** 1.7 * mix(1.35, 0.9, k), l * (1.25 * Math.sin(u * mix(2.0, 1.55, k)) - 0.28 * u * u * mix(1.6, 0.6, k)), own * u * u), (u) => 0.0019 * (1 - u ** 3), yaw + 0.9, 3, (u) => [u, 1 - 0.6 * u * u, 0], true); }, 0.9);
+      ring(S, 8, r, (yaw, i) => { const l = 0.07 + 0.045 * r(), out = l * (0.35 + 0.45 * r()), own = (r() - 0.5) * 0.03; ribbon(S, (u, k) => turn(yaw, 0.003 + out * u ** 1.7 * mix(1.35, 0.9, k), l * (1.25 * Math.sin(u * mix(2.0, 1.55, k)) - 0.28 * u * u * mix(1.6, 0.6, k)), own * u * u), (u) => 0.0019 * (1 - u ** 3), yaw + 0.9, 3, (u) => [u, 1 - 0.6 * u * u, 0], true); }, 0.9);
       ring(S, 3, r, (yaw) => {
         const h = 0.11 + 0.035 * r(), out = 0.03 + 0.025 * r(), P = (u, k) => turn(yaw, 0.002 + out * u * u * mix(1.5, 1, k), h * Math.sin(u * mix(2.05, 1.75, k)), 0);
         ribbon(S, (u, k) => P(u * 0.76, k), () => 0.0009, yaw, 3, (u) => [u * 0.76, 0.45, 0], true);
@@ -127,7 +126,7 @@ export const SHORE_PLANTS = {
   // Ice-plant: low glassy rosettes, crowded into mats, beaded with what looks like dew and is salt, a straw heart in the oldest
   iceplant: {
     size: [0.6, 1.35], foot: 0.024, tall: 0.014, far: [2.2, 3.2], shade: 0.024, gap: 0.02, lies: 0.95, tilt: 0.15, sway: [0.1, 0.3, 0, 0.4], ring: [9, 0.12],
-    cut: 'star', pairs: 9, tint: ['#47766b', '#5d775d'], pale: '#8f8a6c', glow: '#bff2e2', skin: ['leaf', 'leaf'], dew: 1, open: [0.1, 0.7, 0, 1.6], veins: [0.1, 0.1], bend: 0.1, sheen: 1.3,
+    cut: 'star', pairs: 9, tint: ['#3c645a', '#4c624c'], pale: '#636a52', glow: '#bff2e2', skin: ['leaf', 'leaf'], dew: 1, open: [0.1, 0.7, 0, 1.6], veins: [0.1, 0.1], bend: 0.1, sheen: 1.3,
     shape: (S, r) => {
       ring(S, 6, r, (yaw, i) => {
         const R = (i ? 0.012 : 0.0155) + 0.004 * r(), [x, , z] = turn(yaw, i ? 0.016 + 0.009 * r() : 0, 0, 0), y = 0.003 + 0.002 * r(), up = [x * 12, 1, z * 12];
@@ -168,10 +167,10 @@ export const SHORE_PLANTS = {
       crust(S, r, 2, 0.006, 0.022);
     },
   },
-  // Thrift: tight green cushions on the terraces, each with its handful of apricot heads on wires
+  // Thrift: tight green cushions about the stacked pools, each with its handful of ochre heads on wires
   thrift: {
     size: [0.6, 1.35], foot: 0.026, tall: 0.05, far: [2.5, 3.6], shade: 0.012, gap: 0.035, lies: 0.8, tilt: 0.15, sway: [0.6, 0.8, 0, 0], ring: [10, 0.45],
-    cut: 'star', pairs: 27, tint: ['#c99a74', '#cdb688'], pale: '#64806a', glow: '#ffe3b8', skin: ['cap', 'cap'], open: [0.1, 0.8, 0, 1.6], veins: [0.15, 0.15], bend: 1.1, sheen: 0.15,
+    cut: 'star', pairs: 27, tint: ['#b48a66', '#b8a279'], pale: '#5e7863', glow: '#ffe3b8', skin: ['cap', 'cap'], open: [0.1, 0.8, 0, 1.6], veins: [0.15, 0.15], bend: 1.1, sheen: 0.15,
     shape: (S, r) => {
       card(S, () => [0, 0.0135, 0], () => 0.021, [0, 1, 0], { cup: () => -0.6, nu: 3, mat: () => [0, 0, 0] });
       ring(S, 6, r, (yaw, i) => { const c = Math.cos(yaw), s = Math.sin(yaw), d = i % 2 ? 0.012 : 0.007; card(S, () => [c * d, i % 2 ? 0.0085 : 0.013, s * d], () => 0.0125, [c, i % 2 ? 0.8 : 2, s], { mat: () => [0.1, 0, 0] }); });
@@ -259,32 +258,34 @@ export function stoneOver({ at }, solids = [], spikes = []) {
   return { inside: (x, z) => inside[k(x, z)] === 1, room: (x, z) => room[k(x, z)] };
 }
 
-// How far it is from anywhere to the nearest thing that stands up out of the salt (m; the foot of a cliff, a rock, a trunk, a bone), and to the brink of what falls away: where the drifts lie
-function edges({ at }, stone) {
-  const n = 220, step = 2 * HALF / n, mid = (i) => (i + 0.5) * step - HALF, seed = new Int32Array(n * n).fill(-1), far = new Float32Array(n * n).fill(9), e = 0.06;
-  for (let k = 0; k < n * n; k++) { const x = mid(k % n), z = mid((k / n) | 0); if (stone.inside(x, z) || Math.hypot(at(x + e, z) - at(x - e, z), at(x, z + e) - at(x, z - e)) > 1.7 * e) { seed[k] = k; far[k] = 0; } }
+// How far it is from anywhere to the nearest place that `is` so (m), and where that is: [distance, x, z]
+function nearest(is) {
+  const n = 220, step = 2 * HALF / n, mid = (i) => (i + 0.5) * step - HALF, seed = new Int32Array(n * n).fill(-1), far = new Float32Array(n * n).fill(9), k_ = (v) => Math.max(0, Math.min(n - 1, Math.floor((v + HALF) / step)));
+  for (let k = 0; k < n * n; k++) if (is(mid(k % n), mid((k / n) | 0))) { seed[k] = k; far[k] = 0; }
   const from = (k, i, j) => { if (i < 0 || j < 0 || i >= n || j >= n) return; const s = seed[j * n + i]; if (s < 0) return; const d = Math.hypot((s % n) - (k % n), ((s / n) | 0) - ((k / n) | 0)) * step; if (d < far[k]) { far[k] = d; seed[k] = s; } };
   for (const way of [1, -1]) for (let q = 0; q < n * n; q++) { const k = way > 0 ? q : n * n - 1 - q, i = k % n, j = (k / n) | 0; from(k, i - way, j); from(k, i, j - way); from(k, i - way, j - way); from(k, i + way, j - way); }
-  return (x, z) => { const s = seed[Math.max(0, Math.min(n - 1, Math.floor((z + HALF) / step))) * n + Math.max(0, Math.min(n - 1, Math.floor((x + HALF) / step)))]; if (s < 0) return [9, 9]; const X = mid(s % n), Z = mid((s / n) | 0), d = Math.max(0, Math.hypot(X - x, Z - z) - step / 2); return stone.inside(X, Z) || at(X, Z) > at(x, z) ? [d, 9] : [9, d]; };
+  return (x, z) => { const s = seed[k_(z) * n + k_(x)]; if (s < 0) return [9, x, z]; const X = mid(s % n), Z = mid((s / n) | 0); return [Math.max(0, Math.hypot(X - x, Z - z) - step / 2), X, Z]; };
 }
 
 // Drifts: the growth lies along the edges of the land, as a band that is thick and tall up against them and low and thin further out, and is gone within a hand and a half; it swells, narrows and gives out for a while along its
 // way (`wide`), and follows a crack out a little. How deep in one a place is, 0..1 (1 at the edge itself)
 export function drifts(land, here, random, stone) {
-  const { at } = land, near = edges(land, stone), names = Object.keys(SHORE_PLANTS), spots = Object.fromEntries(names.map((n) => [n, []])), river = land.river.filter((_, i) => i % 2 === 0);
-  const bank = (S) => (S.bed > 0.02 || river.some((p) => Math.abs(p.x - S.x) < 0.5 && Math.hypot(p.x - S.x, p.z - S.z) < p.half + 0.32) ? river.reduce((d, p) => Math.min(d, Math.hypot(p.x - S.x, p.z - S.z) - p.half), 9) : 9);
+  const { at } = land, names = Object.keys(SHORE_PLANTS), spots = Object.fromEntries(names.map((n) => [n, []])), e = 0.06;
+  // what stands up out of the salt (a cliff, a rock, a trunk, a bone), and the river's bed
+  const wall = nearest((x, z) => stone.inside(x, z) || Math.hypot(at(x + e, z) - at(x - e, z), at(x, z + e) - at(x, z - e)) > 1.7 * e), river = nearest((x, z) => here(x, z).bed > 0.5);
   const deep = (S) => {
-    const wide = S.patch(31, 1.05) + 0.45 * S.patch(32, 0.42), [foot, lip] = near(S.x, S.z), along = 1 - 0.45 * smooth(0.035, 0.01, S.crack); let b = 0;
-    const by = (d, likes, reach, most = 1) => { const R = reach * smooth(-0.3, 0.32, wide + likes); if (d < R && R > 0.03) b = Math.max(b, most * (1 - Math.max(0, d * along) / R)); };   // (most: a brink or a road's shoulder has nothing for what is tall to stand against)
-    by(foot, 0.14, 0.25); by(S.pool, 0.1, 0.2); by(lip, -0.16, 0.12, 0.4); by(S.road - 0.2, -0.16, 0.18, 0.5); if (b < 0.9) by(bank(S), 0, 0.18, 0.75);
+    const wide = S.patch(31, 1.05) + 0.45 * S.patch(32, 0.42), [d, X, Z] = wall(S.x, S.z), along = 1 - 0.45 * smooth(0.035, 0.01, S.crack); let b = 0;
+    const by = (far, likes, reach, most = 1) => { const R = reach * smooth(-0.3, 0.32, wide + likes); if (far < R && R > 0.03) b = Math.max(b, most * (1 - Math.max(0, far * along) / R)); };   // (most: a brink or a road's shoulder has nothing for what is tall to stand against)
+    if (stone.inside(X, Z) || at(X, Z) > at(S.x, S.z)) by(d, 0.14, 0.25); else by(d, -0.16, 0.12, 0.4);   // (its foot, or its brink)
+    by(S.pool, 0.1, 0.2); by(S.road - 0.2, -0.16, 0.18, 0.5); by(river(S.x, S.z)[0], 0, 0.18, 0.75);
     return S.calm < 1 ? Math.max(b, 0.4 * (1 - S.calm) * smooth(0.12, 0.3, S.patch(20, 0.62))) : b;   // (where an Elite fights there are no edges: what is flat lies there in patches)
   };
   const middles = [...land.places.map((p) => [p.kind, p.x, p.z, p.r]), ...land.tops.map((t) => [t.make, t.x, t.z, 1.2]), ['bog', land.home.sx * 2.8, land.home.sz * 2.8, 0.9], ...land.springs.filter((p) => land.places.every((q) => Math.hypot(q.x - p.x, q.z - p.z) > 0.1)).map((p) => ['bog', p.x, p.z, p.r])];
   const garden = (S) => { const x = S.x + 0.5 * S.patch(41, 0.7) + 0.09 * (random() - 0.5), z = S.z + 0.5 * S.patch(42, 0.7) + 0.09 * (random() - 0.5); let best = 9, name; for (const [n, a, c, r] of middles) { const d = Math.hypot(a - x, c - z) - r; if (d < best) { best = d; name = n; } } return GARDENS[name]; };
   const put = (name, x, z, much) => { const k = SHORE_PLANTS[name]; spots[name].push(x, at(x, z), z, mix(k.size[0], k.size[1], Math.max(0, Math.min(1, much))) * (0.93 + 0.14 * random()), random() * TAU, 0, 0, random()); };
-  const STEP_ = 0.026, most = HALF - 0.06;
-  for (let i = -most; i < most; i += STEP_) for (let j = -most; j < most; j += STEP_) {
-    const x = i + (random() - 0.5) * STEP_, z = j + (random() - 0.5) * STEP_, S = here(x, z);
+  const every = 0.026, most = HALF - 0.06;
+  for (let i = -most; i < most; i += every) for (let j = -most; j < most; j += every) {
+    const x = i + (random() - 0.5) * every, z = j + (random() - 0.5) * every, S = here(x, z);
     if (S.pool < -0.036) { for (const n of ['pads', 'eelgrass']) if (random() < 0.4 * SHORE_PLANTS[n].where(S)) put(n, x, z, random()); continue; }
     if (S.worn > 0.9) continue;
     // over a brink hang the fringes
@@ -294,14 +295,14 @@ export function drifts(land, here, random, stone) {
     if (random() < 0.22 * (0.06 + 0.94 * thick)) put('cushion', x, z, much);
     // whose turn it is: each kind has its own stretches of the drift
     const G = garden(S), flat = S.calm < 0.6; let all = 0; const turn_ = Object.entries(G).map(([n, share], q) => { const k = SHORE_PLANTS[n]; const w = (flat && k.tall >= 0.03) || (k.shallows ? S.pool > 0.16 || S.her < 1.25 : S.pool < 0.015) ? 0 : share * back(k, b) * (0.15 + smooth(-0.12, 0.3, S.patch(50 + names.indexOf(n), 0.38)) * (q ? 1 : 1.2)); all += w; return [n, w]; });
-    let pick = random() * all; for (const [n, w] of turn_) if ((pick -= w) < 0 && w > 0) { const k = SHORE_PLANTS[n], room = Math.max(0.031, 1.7 * (k.foot || 0), 0.65 * (k.gap || 0)); if (random() < Math.min(1, all / 2.5) * 1.5 * (STEP_ / room) ** 2 * (0.05 + 0.95 * thick)) put(n, x, z, much); break; }
+    let pick = random() * all; for (const [n, w] of turn_) if ((pick -= w) < 0 && w > 0) { const k = SHORE_PLANTS[n], room = Math.max(0.031, 1.7 * (k.foot || 0), 0.65 * (k.gap || 0)); if (random() < Math.min(1, all / 2.5) * 1.5 * (every / room) ** 2 * (0.05 + 0.95 * thick)) put(n, x, z, much); break; }
   }
   return spots;
 }
 
-// Once they are grown, each settles where it would have taken root: a little way over, to the nearest crack, hollow, water's edge or foot of a rock; smaller where it stands alone at the edge of
-// its kind, or on broken ground; leaning as the ground does under all of its foot; one in six half buried. What floats stands at the height of its pool, not on the bed under it (brine never
-// rises). None is left inside a rock or under one it has no room for, on a face too steep for it, on a road or in a river's bed, on another's middle, on dry ground if it wants water, or tall where an Elite fights
+// Once they are laid out, each settles: smaller on broken ground; leaning as the ground does under all of its foot; one in six half buried. A fringe goes to the lip it hangs over, and what floats stands at the height
+// of its pool, not on the bed under it (brine never rises). None is left inside a rock or under one it has no room for, on a face too steep for it, on a road or in a river's bed, on another's middle (out of moss they may
+// come up), on dry ground if it wants water, tall where an Elite fights, or by itself
 export const STEEP = 0.72;
 export function settled(spots, land, here, stone, taken) {
   const { at, level, slope } = land, roots = new Map(), square = (x, z) => Math.floor((x + HALF) / 0.08) * 512 + Math.floor((z + HALF) / 0.08);

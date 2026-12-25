@@ -101,31 +101,23 @@ export function buildShore(scene, seed) {
   for (const line of ways) for (const [a, b] of line) { const q = 12, ci = Math.floor((a + HALF) / CELL), cj = Math.floor((b + HALF) / CELL); for (let j = Math.max(0, cj - q); j <= Math.min(N - 1, cj + q); j++) for (let i = Math.max(0, ci - q); i <= Math.min(N - 1, ci + q); i++) off[j * N + i] = Math.min(off[j * N + i], Math.hypot((i + 0.5) * CELL - HALF - a, (j + 0.5) * CELL - HALF - b)); }
   const grounds = Object.fromEntries([...land.places.map((p) => [p.kind, p]), ...land.tops.map((t) => [t.make, { x: t.x, z: t.z, r: 1.35 }])]);
   const bedAt = (x, z) => { let d = 9; for (let i = 0; i < land.river.length; i += 3) d = Math.min(d, Math.hypot(land.river[i].x - x, land.river[i].z - z) - land.river[i].half); return smooth(0.06, -0.03, d); };
-  // (each worked out only when it is asked for: a hundred thousand spots are looked at, and most of what is asked is the first thing)
+  // (each worked out only when it is asked for: a hundred thousand spots are looked at)
   class Spot {
     constructor(x, z) { this.x = x; this.z = z; this.k = Math.max(0, Math.min(N - 1, Math.floor((z + HALF) / CELL))) * N + Math.max(0, Math.min(N - 1, Math.floor((x + HALF) / CELL))); }
-    get y() { return at(this.x, this.z); }
     get pool() { return shore(this.x, this.z); }
-    get wet() { return smooth(0.25, 0, this.pool); }
     get slope() { return slope(this.x, this.z); }
     get stain() { return marks[this.k * 4 + 2] / 255; }
     get crack() { return crack(this.x, this.z); }
-    get steps() { return land.terrace(this.x, this.z); }
     get bed() { return marks[this.k * 4 + 3] / 255; }
     get road() { return off[this.k]; }                                            // how far to a road (m)
-    get soft() { return land.soft(this.x, this.z); }                              // 1 where the salt lies loose
     get spring() { return land.springAt(this.x, this.z); }                        // how awake it is from the first
     get her() { return Math.hypot(this.x, this.z); }
-    get thick() { return Math.min(1, Math.max(0, 0.46 + 0.95 * nThick(this.x / 0.95, this.z / 0.95))); }
     get worn() { return Math.max(weave.read(bare, this.x, this.z), smooth(0.26, 0.17, this.road), this.bed); }
-    get thread() { return weave.read(weave.thread, this.x, this.z); }
-    get edge() { const { x, z } = this, wall = Math.max(at(x + 0.16, z), at(x - 0.16, z), at(x, z + 0.16), at(x, z - 0.16)) - this.y; return Math.max(smooth(0.12, 0.22, wall), smooth(-0.35, -0.05, Math.max(Math.abs(x), Math.abs(z)) - PLAY)); }
     get calm() { let q = 9; for (const t of land.tops) q = Math.min(q, Math.hypot(t.x - this.x, t.z - this.z)); return smooth(0.72, 0.95, q); }   // 0 where an Elite fights
     get room() { return taken(this.x, this.z, 0.02) ? 0 : 1; }                    // 0 where something stands
     near(name) { const p = grounds[name]; return smooth(p.r + 0.35, p.r - 0.1, Math.hypot(p.x - this.x, p.z - this.z)); }   // how far in it is on one of the seven places (land.places' kinds, land.tops' makes), 0..1
     patch(own, wide) { return nThick(this.x / wide + own * 7.3, this.z / wide - own * 3.1); }                              // -0.7..0.7: a drift of one kind's own
   }
-  Object.assign(Spot.prototype, { low: 0, home: 0, sour: 9 });
   const here = (x, z) => new Spot(x, z);
   const rooted = land.thins.map((p) => ({ x: p.x, z: p.z, r: p.r * 1.25, tall: 0 })); if (land.heap) rooted.push({ ...land.heap, tall: 0 });   // (nothing stands on thin salt, or where the Shellwarden heaps its shells)
   const taken = (x, z, r) => Math.hypot(start.x - x, start.z - z) < 0.2 + r || rooted.some((p) => Math.abs(p.x - x) < 0.4 && Math.hypot(p.x - x, p.z - z) < p.r + r);
