@@ -10,14 +10,14 @@ const mire = () => G().APT.jungle, r3 = (v) => +v.toFixed(3);
 const stand = (x, z, yaw = 0) => { tp(x, mire().land.at(x, z) + 0.01, z, yaw); step(2); };
 
 story('mire/off-unless-asked', {
-  about: 'The Sourmere is there only when the address asks for it, and a run in it is a dev run: Treasure spots to find, its own two Elites, no Boss when the clock runs out, and no kept run left behind.',
+  about: 'The Sourmere is there only when the address asks for it, and a run in it is a dev run: Treasure spots to find, its own three Elites, no Boss when the clock runs out, and no kept run left behind.',
   mire: true,
   setup() { fresh(); },
   play() {
     const { run } = G(), read = ['', '?mire=1', '?mire=x', '?jungle=1'].map((q) => readExperiments(q).mire);
     step(30); run.t = run.duration + 1; step(120);
     const kept = localStorage.getItem('jellyrun.run');
-    return ok(read[0] === null && read[1] === 1 && read[2] === null && read[3] === null && run.dev && run.phase === 'explore' && run.stage.elites.length === 2 && run.stage.spots.length >= 8 && kept === null, { read, dev: run.dev, phase: run.phase, spots: run.stage.spots.length, kept });
+    return ok(read[0] === null && read[1] === 1 && read[2] === null && read[3] === null && run.dev && run.phase === 'explore' && run.stage.elites.length === 3 && run.stage.spots.length >= 8 && kept === null, { read, dev: run.dev, phase: run.phase, spots: run.stage.spots.length, kept });
   },
 });
 
@@ -143,6 +143,53 @@ story('mire/its-corruption-is-violet', {
     const is = { ground: U.uCorrupt.value.clone().convertLinearToSRGB(), veins: U.uCorruptEdge.value.clone().convertLinearToSRGB(), halo: M.corrupt, shadow: G().shadows.u.bugTint.value, bug: of('jungle-corrupt'), rim: of('jungle-corrupt-edge') };
     for (const k in is) { const c = is[k].getHSL({}); is[k] = [Math.round(c.h * 360), +c.s.toFixed(2)]; }
     return ok(Object.values(is).every(([h, s]) => h > 250 && h < web - 25 && s > 0.6), { ...is, web });
+  },
+});
+
+story('mire/the-jungle-ends-at-its-fall', {
+  about: "What is left of the jungle is a patch round its stream and the foot of its fall: three seconds' walk from the start none of its plants grow within a step of the way, the bog's own do, and they already stand on the first metre. The bog plays the act 2 hallway's music.",
+  mire: true,
+  setup() { fresh({ bubbles: false, elites: false }); },
+  play() {
+    const M = mire(), { land, spots } = M, [X, , Z] = M.stage.start, from = ['veilfern', 'tripling', 'lantern'], own = Object.keys(spots).filter((k) => !from.includes(k)), walk = land.deepRoot.map(([x, z]) => [x, z, Math.hypot(x - X, z - Z)]);
+    const by = (names, near, far) => { const way = walk.filter(([, , d]) => d > near && d < far); let n = 0; for (const k of names) for (let i = 0; i < spots[k].length; i += 8) n += way.some(([x, z]) => Math.hypot(spots[k][i] - x, spots[k][i + 2] - z) < 0.5); return n; };
+    const jungle = { all: from.reduce((n, k) => n + spots[k].length / 8, 0), after: by(from, 1.2, 3) }, bog = { first: by(own, 0, 1), after: by(own, 1.2, 3) }, { music, track } = G().run.musicState();
+    return ok(jungle.all > 20 && jungle.after === 0 && bog.first > 40 && bog.after > 200 && track === 'act2' && music !== 'drift', { jungle, bog, track });
+  },
+});
+
+story('mire/no-two-dead-trees-alike', {
+  about: 'The dead trees come in four builds, all in every bog, from stumps to spires many times as tall, thick and thin, upright and leaning; each stands on the ground, stops the jelly, and keeps off the causeways.',
+  mire: true,
+  setup() { fresh({ bubbles: false, elites: false }); },
+  play() {
+    const M = mire(), S = M.snags, ways = {}, range = (f) => { const v = S.map(f); return r3(Math.max(...v) / Math.max(0.01, Math.min(...v))); };
+    for (const s of S) ways[s.way] = (ways[s.way] || 0) + 1;
+    const most = { tall: range((s) => s.tall), thick: range((s) => s.thick), lean: range((s) => s.lean) }, near = r3(Math.min(...S.map((s) => M.here(s.x, s.z).way - s.thick)));
+    // into one from in front, over level ground
+    const s = S.find((t) => t.way !== 'bowed' && [0, 0.1, 0.2, 0.3].every((d) => M.land.slope(t.x, t.z + d) < 0.4 && !M.hazards.near(t.x, t.z + d, 0.05))), P = G().player.position; let closest = 9;
+    stand(s.x, s.z + 0.3); for (let i = 0; i < 12; i++) { sim(0.1, ['KeyW']); closest = Math.min(closest, Math.hypot(P.x - s.x, P.z - s.z)); }
+    return ok(Object.keys(ways).length === 4 && S.length > 18 && most.tall > 4 && most.thick > 2.5 && most.lean > 5 && near > 0.2 && closest > s.thick * 0.75 && closest < 0.25, { ways, most, near, stopped: [r3(closest), r3(s.thick)] });
+  },
+});
+
+story('mire/no-ring-round-the-jelly', {
+  about: "The moss drawn close by the jelly is as light as the ground it runs out into, so no disc shows round the jelly, and the mist it wades in is thinned rather than wiped away.",
+  mire: true, readback: true,
+  setup() { fresh({ bubbles: false, elites: false, lash: false }); },
+  play() {
+    const { APT, GAME, player } = G(), M = mire(), L = M.land, U = M.uniforms, gl = APT.renderer.getContext(), C = APT.camera, w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, light = U.uJellyLight.value, seen = [];
+    const flat = []; for (let i = 0; i < 4000 && flat.length < 3; i++) { const a = i * 2.399, d = 1.1 + 2.2 * (i * 0.618 % 1), x = Math.cos(a) * d, z = Math.sin(a) * d; if (L.at(x, z) > 0.06 && [[0, 0], [0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]].every(([X, Z]) => L.slope(x + X, z + Z) < 0.45) && flat.every((p) => Math.hypot(p[0] - x, p[1] - z) > 1)) flat.push([x, z]); }
+    const mean = () => { GAME.render(); const px = new Uint8Array(w * h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); let sum = 0, n = 0; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const r = Math.hypot(i - w / 2, j - h / 2) / h; if (r > 0.08 && r < 0.25) { const o = (j * w + i) * 4; for (let c = 0; c < 3; c++) sum += (px[o + c] / 255) ** 2.2; n++; } } return sum / n; };
+    const group = player.group ?? player.root, kinds = M.meadow.kinds.map((K) => K.mesh), was = kinds.map((m) => m.visible);
+    try {
+      for (const [x, z] of flat) {
+        stand(x, z); step(5); U.uJellyLight.value = 0; if (group) group.visible = false; kinds.forEach((m) => { m.visible = false; }); M.floor.things.visible = false;
+        C.position.set(x, L.at(x, z) + 1.7, z + 0.01); C.lookAt(x, L.at(x, z), z); C.updateMatrixWorld(); M.floor.mid.set(x, z);
+        const moss = mean(); M.floor.moss.visible = false; const bare = mean(); M.floor.moss.visible = true; seen.push(+(moss / bare).toFixed(2));
+      }
+    } finally { U.uJellyLight.value = light; if (group) group.visible = true; kinds.forEach((m, i) => { m.visible = was[i]; }); M.floor.moss.visible = M.floor.things.visible = true; }
+    return ok(seen.length === 3 && seen.every((v) => v > 0.85 && v < 1.15) && U.uWade.value.y > 0.6, { seen, left: U.uWade.value.y });
   },
 });
 

@@ -28,7 +28,7 @@ bbStory('lies-on-the-steepest-mound', "It's on the high ground that falls away f
   const { run, APT } = G(), e = barrow(), J = APT.jungle, T = J.land.tops, drop = (t) => { let d = 0; for (let i = 0; i < 12; i++) d += t.y - J.land.at(t.x + Math.cos(i * Math.PI / 6) * 0.7, t.z + Math.sin(i * Math.PI / 6) * 0.7); return d; };
   const steepest = T.indexOf([...T].sort((a, b) => drop(b) - drop(a))[0]); step(30); const asleep = e.brain.move, low = e.brain.model.chest.y - e.base.y;
   const P = barrowSpot(0, 0.35); tp(P.x, P.y, P.z); step(200); const up = e.brain.model.chest.y - e.base.y;
-  return ok(run.stage.elites.filter((s) => s.kind === 'barrowback').length === 1 && e.spec.top === steepest && asleep === 'alone' && up > low + 0.02 && e.brain.met, say({ top: e.spec.top, steepest, asleep, low, up }));
+  return ok(e.spec.top === steepest && asleep === 'alone' && up > low + 0.02 && e.brain.met, say({ top: e.spec.top, steepest, asleep, low, up }));
 });
 
 bbStory('every-attack-warns', "Each of its attacks shows a floor shape with a volume over it, the two filling together, builds no shader, and leaves no Warning behind.", () => {

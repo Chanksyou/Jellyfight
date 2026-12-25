@@ -63,7 +63,7 @@ export class Gloamwing {
     this.jungle = spec.jungle; this.home = new THREE.Vector3(...spec.at); this.face = spec.face ?? 0;
     this.model = new GloamwingModel(this.jungle, this.home, spec.stands);
     this.pose = { ...FLY }; this.base = { ...FLY }; this.from = { ...FLY };
-    this.puffs = []; this.below = 0.08;                 // (it is hit under its chest: as low as a new jelly's Bubbles fly)
+    this.puffs = []; this.below = 0.08; this.aloft = true;                 // (it is hit under its chest: as low as a new jelly's Bubbles fly)
     const ph = IS_TOUCH ? '-phone' : ''; this.camera = { distance: LOOK.num('gloamwing-camera-distance' + ph, 1), pitch: LOOK.num('gloamwing-camera-tilt' + ph, 0.85), ahead: LOOK.num('gloamwing-camera-ahead' + ph, 0.15) };   // its fight view (elites.js `view`): back a little, so its whole circle is in it
     this.life = new Life(this);
     this.reset();
@@ -87,13 +87,16 @@ export class Gloamwing {
   spot(x, z, to = new THREE.Vector3(), h = 0) { return to.set(this.home.x + x, this.jungle.land.at(this.home.x + x, this.home.z + z) + h, this.home.z + z); }
   // the nearest place to (x, z) it may be: near its spot, and inside the bog's wall
   inside(x, z, to, roam = ROAM) { const d = hypot(x, z), k = d > roam ? roam / d : 1, E = PLAY - 0.2; to.x = clamp(x * k, -E - this.home.x, E - this.home.x); to.z = clamp(z * k, -E - this.home.z, E - this.home.z); return to; }
-  // is a circle r wide at (x, z) all on its high ground? No Warning hangs down the side of it, and it never comes down there
-  level(x, z, r) { let lo = 9, hi = -9; for (let i = 0; i < 9; i++) { const a = i * TAU / 8, d = i < 8 ? r : 0, y = this.model.ground(x + sin(a) * d, z + cos(a) * d); lo = min(lo, y); hi = max(hi, y); } return hi - lo < 0.045 + 0.15 * r; }
-  // you at (to.x, to.z) on the brink: the nearest place a circle r wide lies whole on top, still over you (homeward first)
+  // how far the ground falls across a circle r wide at (x, z); level: it's all on its high ground. No Warning hangs down the side of it, and it never comes down there
+  drops(x, z, r) { let lo = 9, hi = -9; for (let i = 0; i < 17; i++) { const a = i * TAU / 16, d = i < 16 ? r : 0, y = this.model.ground(x + sin(a) * d, z + cos(a) * d); lo = min(lo, y); hi = max(hi, y); } return hi - lo; }
+  level(x, z, r) { return this.drops(x, z, r) < 0.045 + 0.15 * r; }
+  // you at (to.x, to.z) on the brink: the nearest place a circle r wide lies whole on top, still over you (homeward first), or else the flattest
   landing(to, r) {
-    if (this.level(to.x, to.z, r)) return; const { x, z } = to, a = atan2(-x, -z);
-    for (let d = 0.04; d < r; d += 0.035) for (let i = 0; i < 8; i++) { const b = a + (i & 1 ? 1 : -1) * ((i + 1) >> 1) * TAU / 8; to.x = x + sin(b) * d; to.z = z + cos(b) * d; if (this.level(to.x, to.z, r)) return; }
-    to.x = x + sin(a) * r * 0.9; to.z = z + cos(a) * r * 0.9;
+    if (this.level(to.x, to.z, r)) return; const { x, z } = to, a = atan2(-x, -z); let best = 9;
+    for (let d = 0.04; d < r; d += 0.035) for (let i = 0; i < 8; i++) {
+      const b = a + (i & 1 ? 1 : -1) * ((i + 1) >> 1) * TAU / 8, X = x + sin(b) * d, Z = z + cos(b) * d, q = this.drops(X, Z, r); if (q < best) { best = q; to.x = X; to.z = Z; }
+      if (q < 0.045 + 0.15 * r) { to.x = X; to.z = Z; return; }
+    }
   }
   turnTo(yaw, rate, dt, most = 9) { this.yaw += clamp(wrap(yaw - this.yaw) * (1 - exp(-rate * dt)), -most * dt, most * dt); }
   // flying to (x, z): it speeds up and slows down, never stops dead or turns on the spot

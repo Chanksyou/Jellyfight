@@ -650,6 +650,7 @@ export const sfx = {
     if (kind === 'gloamwing') return sfx.gloamTwitch(0.7);
     if (kind === 'lampback') return sfx.lampCall('fear');
     if (kind === 'loomwalker') return sfx.loomCall('alarm');
+    if (kind === 'wickmother') return sfx.wickCall('wake');
     tone('triangle', 390, 210, 0.18, 0.035);
   },
   roomDetail(vol = 1) {
@@ -3244,6 +3245,149 @@ export const sfx = {
     swell('noise', [3000, 1800, 900], 1.2, 0.03, { peak: 0.2, q: 1 });
     for (const [m, v, d] of [[1, 0.07, 1.8], [2, 0.06, 1.8], [3, 0.03, 1.4]]) tone('sine', f * m, f * m * 0.999, d, v, 0.25);
     [4, 5, 6, 8].forEach((m, i) => swell('triangle', [f * m * 0.99, f * m], 2.4 - i * 0.2, 0.035 - i * 0.005, { delay: 0.45 + i * 0.2, peak: 0.3 }));
+  },
+  // the Wickmother (elites.js): a giant black salamander in the dark bog, a mother and a lamplighter with flames for eggs on her back.
+  // Wet and low in her voice, hot and hissing in her fire: marsh gas catching with a soft whoomp, never an explosion. Her takes are
+  // real frogs, hisses, mud, slime, a gas leak, torches and glass (pack elite-wickmother); her voice, telegraphs and big hits keep
+  // these synthesized sounds as a light top (under), the rest play recorded alone.
+  // her voice: wake is a low wet creaking croak rising as she notices you, angry a hissing screech-croak, well a soft low warble
+  wickCall(mood) {
+    if (!ready() || !gap('wickCall', 300)) return;
+    const before = taken;
+    if (mood === 'well') { if (sample('wick-well')) return; } else if (mood === 'angry') { if (sample('wick-angry', { urgent: true })) return; } else if (sample('wick-call')) return;
+    const j = jitter(0.05);
+    under(before, () => { if (mood === 'well') {
+      const warble = tremolo(now(), now() + 0.75, 11, 0.5); warble.out.connect(sfxBus);
+      swell('triangle', [430 * j, 540 * j, 460 * j, 520 * j, 420 * j], 0.7, 0.05, { peak: 0.3, out: warble.out });
+    } else if (mood === 'angry') {
+      const rasp = tremolo(now(), now() + 0.8, 38, 0.75); rasp.out.connect(sfxBus);
+      swell('sawtooth', [760 * j, 1050 * j, 560 * j], 0.75, 0.045, { peak: 0.12, out: rasp.out });
+      swell('noise', [4200 * j, 6200 * j, 3400 * j], 0.8, 0.11, { peak: 0.1, q: 0.8 });
+    } else {
+      const creak = tremolo(now(), now() + 1.05, 18, 0.8); creak.lfo.frequency.linearRampToValueAtTime(30, now() + 1); creak.out.connect(sfxBus);
+      swell('sawtooth', [420 * j, 470 * j, 720 * j], 1, 0.045, { peak: 0.65, out: creak.out });
+      swell('noise', [900 * j, 1100 * j, 1700 * j], 1, 0.05, { peak: 0.6, q: 2.5, out: creak.out });
+    } });
+  },
+  // a hit on her: a short wet yelp with a hiss
+  wickHurt() {
+    if (!ready() || !gap('wickHurt', 80)) return; const j = jitter(0.09), before = taken;
+    if (sample('wick-hurt', { soft: true, max: 1 })) return;
+    under(before, () => { tone('triangle', 980 * j, 520 * j, 0.12, 0.09); noise(1700 * j, 2, 0.06, 0.07, 'bandpass', 0, 900 * j); noise(5200 * j, 1, 0.16, 0.04, 'bandpass', 0.02); });
+  },
+  // a small wet padded foot on mud (k: how hard)
+  wickStep(k = 1) {
+    if (!ready() || !gap('wickStep', 60)) return; const j = jitter(0.12);
+    quieter(Math.max(0.05, Math.min(1.2, k)), () => {
+      if (sample('wick-step', { soft: true, max: 2 })) return;
+      tone('sine', 190 * j, 90, 0.07, 0.07); noise(1300 * j, 1.8, 0.06, 0.06, 'bandpass', 0, 700 * j); swell('noise', [2200 * j, 1300 * j], 0.09, 0.03, { delay: 0.02, peak: 0.2, q: 2 });
+    });
+  },
+  // she starts to walk her line: a wet slither with marsh gas hissing out under it (about 1.2 s)
+  wickSlick() {
+    if (!ready() || !gap('wickSlick', 400)) return; const j = jitter(0.05), before = taken;
+    if (sample('wick-slick', { urgent: true })) return;
+    under(before, () => {
+      const slither = tremolo(now(), now() + 1.22, 6, 0.55); slither.out.connect(sfxBus);
+      swell('noise', [1100 * j, 1900 * j, 1300 * j, 1700 * j, 900 * j], 1.2, 0.1, { peak: 0.3, q: 1.6, out: slither.out });
+      swell('noise', [4200 * j, 5600 * j, 4600 * j], 1.2, 0.05, { peak: 0.5, q: 1 });
+    });
+  },
+  // her long tongue snapping out to a flame: a quick wet flick
+  wickLick() {
+    if (!ready() || !gap('wickLick', 80)) return; if (sample('wick-lick')) return; const j = jitter(0.1);
+    swell('noise', [1200 * j, 3600 * j], 0.09, 0.08, { peak: 0.8, q: 1.4 }); tone('sine', 520 * j, 1150 * j, 0.04, 0.07, 0.075); noise(2400 * j, 1.8, 0.05, 0.08, 'bandpass', 0.08, 1100 * j);
+  },
+  // the line catches: a soft whoomp as it lights, then the flame racing away along it, gone at secs (0.6 to 0.9)
+  wickRun(secs = 0.75) {
+    if (!ready() || !gap('wickRun', 150)) return; const j = jitter(0.06), d = Math.max(0.3, secs), before = taken;
+    if (sample('wick-run', { urgent: true, steady: true, secs: d })) return;
+    under(before, () => {
+      tone('sine', 170 * j, 62, 0.22, 0.17); noise(900 * j, 0.7, 0.2, 0.17, 'bandpass', 0, 420 * j);
+      swell('noise', [900 * j, 1700 * j, 3400 * j], d, 0.13, { peak: 0.14, q: 0.8 }); patter(Math.round(d * 7), 0.08, d - 0.12, 0.025);
+    });
+  },
+  // the wind-up of her breath: a gulp of air and gas drawn in (about 0.6 s)
+  wickInhale() {
+    if (!ready() || !gap('wickInhale', 200)) return; const j = jitter(0.05), before = taken;
+    if (sample('wick-inhale', { urgent: true })) return;
+    under(before, () => {
+      swell('noise', [700 * j, 1500 * j, 2900 * j], 0.55, 0.1, { peak: 0.85, q: 1.5 }); swell('noise', [4600 * j, 6400 * j], 0.55, 0.04, { peak: 0.85, q: 1 });
+      tone('sine', 820 * j, 420 * j, 0.08, 0.09, 0.5);
+    });
+  },
+  // the breath of gas catching in front of her: a hard whoosh of fire
+  wickBreath() {
+    if (!ready() || !gap('wickBreath', 200)) return; const j = jitter(0.06), before = taken;
+    if (sample('wick-breath', { urgent: true })) return;
+    under(before, () => {
+      noise(2600 * j, 0.8, 0.06, 0.16, 'bandpass'); tone('sine', 180 * j, 58, 0.3, 0.2);
+      swell('noise', [1500 * j, 2600 * j, 800 * j], 0.65, 0.2, { peak: 0.08, q: 0.6 }); swell('noise', [5200 * j, 3600 * j], 0.5, 0.06, { peak: 0.1, q: 0.8 }); patter(5, 0.12, 0.4, 0.03);
+    });
+  },
+  // her tail flinging an egg of flame: a hard whip whoosh
+  wickWhip() {
+    if (!ready() || !gap('wickWhip', 150)) return; const j = jitter(0.07), before = taken;
+    if (sample('wick-whip', { urgent: true })) return;
+    under(before, () => {
+      swell('noise', [800 * j, 3400 * j, 1500 * j], 0.24, 0.2, { peak: 0.45, q: 1.1 }); noise(4200 * j, 1, 0.03, 0.12, 'bandpass', 0.11);
+      swell('noise', [1600 * j, 700 * j], 0.22, 0.07, { delay: 0.12, peak: 0.15, q: 0.7 });
+    });
+  },
+  // the thrown flame landing: a short fiery burst with a wet splat for its body
+  wickBurst() {
+    if (!ready() || !gap('wickBurst', 70)) return; const j = jitter(0.09), before = taken;
+    if (sample('wick-burst', { urgent: true })) return;
+    under(before, () => {
+      noise(1500 * j, 1.4, 0.1, 0.17, 'bandpass', 0, 600 * j); tone('sine', 190 * j, 66, 0.18, 0.18);
+      swell('noise', [2200 * j, 1000 * j], 0.36, 0.13, { peak: 0.06, q: 0.7 }); patter(4, 0.04, 0.25, 0.03);
+    });
+  },
+  // the kit's biggest: the whole ring of gas round the jelly going up at once, a deep whoomp and a tall roar of fire (about 1.2 s)
+  wickVigil() {
+    if (!ready() || !gap('wickVigil', 400)) return; const j = jitter(0.05), before = taken;
+    if (sample('wick-vigil', { urgent: true })) return;
+    under(before, () => {
+      tone('sine', 150 * j, 38, 0.6, 0.26); tone('triangle', 300 * j, 90 * j, 0.25, 0.14); noise(1000 * j, 0.7, 0.22, 0.2, 'bandpass', 0, 450 * j);
+      const roar = tremolo(now(), now() + 1.22, 13, 0.3); roar.out.connect(sfxBus);
+      swell('noise', [700 * j, 1900 * j, 2600 * j, 900 * j], 1.2, 0.2, { peak: 0.22, q: 0.6, out: roar.out }); swell('noise', [3800 * j, 5600 * j, 3600 * j], 1.1, 0.06, { peak: 0.3, q: 0.8 });
+      patter(6, 0.2, 0.8, 0.03);
+    });
+  },
+  // spent, her opening: every flame gutters and dies down with a wavering puff, then a long tired wet sigh (about 1.3 s)
+  wickGutter() {
+    if (!ready() || !gap('wickGutter', 400)) return; const j = jitter(0.05), before = taken;
+    if (sample('wick-gutter')) return;
+    under(before, () => {
+      const waver = tremolo(now(), now() + 0.62, 9, 0.7); waver.out.connect(sfxBus);
+      swell('noise', [1900 * j, 1100 * j, 600 * j], 0.6, 0.12, { peak: 0.1, q: 0.8, out: waver.out });
+      swell('noise', [1500 * j, 1000 * j, 650 * j], 0.9, 0.08, { delay: 0.4, peak: 0.25, q: 1.6 }); swell('triangle', [520 * j, 470 * j, 360 * j], 0.8, 0.03, { delay: 0.45, peak: 0.25 });
+    });
+  },
+  // frenzy: every flame on her flaring up hot and sizzling
+  wickFlare() {
+    if (!ready() || !gap('wickFlare', 300)) return; const j = jitter(0.06), before = taken;
+    if (sample('wick-flare', { urgent: true })) return;
+    const sizzle = tremolo(now(), now() + 0.75, 41, 0.6); sizzle.out.connect(sfxBus);
+    under(before, () => {
+      swell('noise', [900 * j, 2400 * j, 3200 * j], 0.7, 0.15, { peak: 0.35, q: 0.7 }); swell('noise', [5200 * j, 6800 * j], 0.7, 0.07, { peak: 0.4, q: 1, out: sizzle.out });
+      patter(6, 0.1, 0.5, 0.03);
+    });
+  },
+  // an egg opening and a little flame drifting off: a tiny airy pop with a shimmer
+  wickHatch() {
+    if (!ready() || !gap('wickHatch', 90)) return; if (sample('wick-hatch')) return; const j = jitter(0.06);
+    tone('sine', 620 * j, 1250 * j, 0.05, 0.05); swell('noise', [2600 * j, 4200 * j], 0.2, 0.02, { delay: 0.02, peak: 0.2, q: 1.2 });
+    [1760, 2637].forEach((f, i) => tone('sine', f * j, f * j, 0.35, 0.012, 0.05 + i * 0.07));
+  },
+  // beaten, the sickness drains out of her (played in place of boom): a soft swelling glassy shimmer over a breath
+  wickHeal() {
+    if (!ready() || !gap('wickHeal', 500)) return; const j = jitter(0.015), f = 220 * j, before = taken;
+    if (sample('wick-heal')) return;
+    under(before, () => {
+      swell('noise', [1000, 2200, 3600], 1.5, 0.025, { peak: 0.5, q: 1.3 });
+      [2, 3, 5, 6, 8].forEach((m, i) => swell('sine', [f * m * 0.98, f * m], 1.9 - i * 0.15, 0.045 - i * 0.007, { delay: i * 0.18, peak: 0.45 }));
+    });
   },
   // the Mushroom Pillow: a long soft breath in, the spores puffed out (a plush pff, a sparkle as they
   // scatter, the whoosh they drift on), spores settling (soft ticks), the spots bursting as columns

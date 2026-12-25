@@ -145,7 +145,7 @@ function shape(random, tops, shelf, side) {
   each((h) => (h < -0.02 || h > 0.08 ? h : -0.02 + 10 * (h + 0.02) ** 2));
 
   // pools gone sour: basins between the ridges, each with a lip of its own round it
-  const sours = [], room = (x, z, r) => toRoad(x, z) > r + 0.24 && Math.hypot(x - shelf.x, z - shelf.z) > 2.2 + r && river.every((p, i) => i % 4 || Math.hypot(p.x - x, p.z - z) > r + 0.34) && Math.max(Math.abs(x), Math.abs(z)) < PLAY - r - 0.12 && Math.hypot(x, z) > 1.12 + r;
+  const sours = [], room = (x, z, r) => toRoad(x, z) > r + 0.24 && Math.hypot(x - shelf.x, z - shelf.z) > 1.8 + r && river.every((p, i) => i % 4 || Math.hypot(p.x - x, p.z - z) > r + 0.34) && Math.max(Math.abs(x), Math.abs(z)) < PLAY - r - 0.12 && Math.hypot(x, z) > 1.12 + r;
   for (let t = 0; t < 900 && sours.length < 11; t++) {
     const x = (random() * 2 - 1) * (PLAY - 0.3), z = (random() * 2 - 1) * (PLAY - 0.3), r = 0.18 + 0.22 * random(), h = H[cell(x, z)];
     if (h > (t < 500 ? -0.012 : 0.03) || !room(x, z, r) || sours.some((p) => Math.hypot(p.x - x, p.z - z) < p.r + r + 0.3)) continue;

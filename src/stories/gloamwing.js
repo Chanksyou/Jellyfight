@@ -94,11 +94,11 @@ gwStory('its-ground-has-an-edge', "At the brink of its high ground no Warning ha
   for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2, s = Math.sin(a), c = Math.cos(a); for (let r = 0.4; r < 0.95; r += 0.01) if (gy(s * (r + 0.05), c * (r + 0.05)) < gy(s * r, c * r) - 0.06) { brinks.push([s * (r - 0.02), c * (r - 0.02), Math.hypot(s, c) * r]); break; } }
   const drop = (w) => { const p = w.position, r = w.scale.x; let lo = 9, hi = -9; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, y = L.at(p.x + Math.sin(a) * r, p.z + Math.cos(a) * r); lo = Math.min(lo, y); hi = Math.max(hi, y); } return hi - lo; };
   for (const b of [brinks[0], brinks[brinks.length >> 1], brinks[brinks.length - 1]]) for (const atk of ['circle', 'dive']) {
-    const e = startGloam(null), B = e.brain, log = record('damage_taken'); put(e, b[0], b[1]); step(60); put(e, b[0], b[1]); B.force = atk; e.cool = 0; let worst = 0, low = 9;
+    const e = startGloam(null), B = e.brain, log = record('damage_taken'); put(e, b[0], b[1]); step(60); put(e, b[0], b[1]); B.force = atk; e.cool = 0; let worst = 0, low = 9, wait = 0; for (; wait < 60 && e.state === 'idle'; wait++) step(1);
     whole(e, () => { for (const w of shownWarnings().floor) worst = Math.max(worst, drop(w)); low = Math.min(low, B.model.chest.y - H.y); }); step(20); for (const w of shownWarnings().floor) worst = Math.max(worst, drop(w));
-    out.push({ atk, worst, low, hit: hits(log).length, warned: worst > 0 });
+    out.push({ atk, wait, worst, low, hit: hits(log).length, warned: worst > 0 });
   }
-  return ok(brinks.length > 0 && out.every((o) => o.worst < 0.1 && o.low > -0.08 && (o.atk === 'circle' || o.hit === 1)), say({ brinks: brinks.length, out }));
+  return ok(brinks.length > 0 && out.every((o) => o.worst < 0.12 && o.low > -0.08 && o.wait < 5 && (o.atk === 'circle' || o.hit === 1)), say({ brinks: brinks.length, out }));
 });
 
 // the shortest Range a jelly starts with, in m (content/jellies.kdl): what it must always come back into

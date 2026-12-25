@@ -150,6 +150,8 @@
 //               it picks its own attack by where you stand (`brain.pick`), and every third is its lure.
 //   gloamwing   the Gloamwing on the wider of the Sourmere's other two (gloamwing.js), a brain the same way: it circles you, then
 //               dives; it claps if you're close in front. A dive that misses leaves it on the ground: the opening.
+//   wickmother  the Wickmother on the last of the Sourmere's high grounds (wickmother.js), a brain the same way: it picks by
+//               where you are, and every third is its vigil.
 //   lampback    the Lampback on another of the jungle's high grounds, a brain like the Veilcrane's (lampback.js):
 //               it picks its own attack by where you stand (`brain.pick`), and every third is its roll.
 //   loomwalker  the Loomwalker on another (loomwalker.js), a brain the same way: it picks by where you stand and
@@ -189,7 +191,7 @@ export const ATTACKS = {
   croc: ['volley', 'tail-slam', 'pounce'], bull: ['rush', 'spiral', 'minis'], coffer: ['accordion', 'tongue', 'jewels'],
   bowl: ['ring', 'hum'], pillow: ['spores', 'fairy'], headphones: ['shove', 'stereo'],
   veilcrane: ['steps', 'reach', 'turn', 'leap'], lampback: ['slam', 'lob', 'tail', 'roll'], loomwalker: ['spear', 'snap', 'pluck', 'drop'],
-  barrowback: ['snap', 'heave', 'spit', 'lure'], gloamwing: ['circle', 'dive', 'clap'],
+  barrowback: ['snap', 'heave', 'spit', 'lure'], gloamwing: ['circle', 'dive', 'clap'], wickmother: ['wick', 'breath', 'toss', 'vigil'],
 };
 
 const DOWN = new THREE.Vector3(0, -1, 0);
@@ -677,6 +679,11 @@ function gloamwingModel(spec) {
   const brain = new spec.brain(spec);
   return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.12, 0), r: 0.13, barY: 0.3, hitAt: new THREE.Vector3(0, 0.05, 0) };
 }
+// the Wickmother (wickmother-model.js): the same, low and long
+function wickmotherModel(spec) {
+  const brain = new spec.brain(spec);
+  return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.05, 0), r: 0.13, barY: 0.2, hitAt: new THREE.Vector3(0, 0.04, 0) };
+}
 // the Lampback (lampback-model.js): the same, low to the ground
 function lampbackModel(spec) {
   const brain = new spec.brain(spec);
@@ -717,6 +724,7 @@ const KINDS = {
   veilcrane: { name: 'The Veilcrane', build: veilcraneModel, down: 'craneHeal' },
   barrowback: { name: 'The Barrowback', build: barrowbackModel, down: 'barrowHeal' },
   gloamwing: { name: 'The Gloamwing', build: gloamwingModel, down: 'gloamHeal' },
+  wickmother: { name: 'The Wickmother', build: wickmotherModel, down: 'wickHeal' },
   lampback: { name: 'The Lampback', build: lampbackModel, down: 'lampHeal' },
   loomwalker: { name: 'The Loomwalker', build: loomwalkerModel, down: 'loomHeal' },
 };
@@ -1621,7 +1629,8 @@ export class Elites {
         if (awake || e.state !== 'idle') this.view = e.brain.camera;
         e.base.set(e.brain.home.x + e.brain.x, 0, e.brain.home.z + e.brain.z); e.base.y = e.brain.jungle.land.at(e.base.x, e.base.z);
         e.holder.position.copy(e.base); e.holder.rotation.y = e.brain.yaw;
-        e.model.hitAt.set(0, Math.max(0.03, e.brain.model.chest.y - e.base.y - (e.brain.below ?? 0.08)), 0); e.bar.position.y = e.model.barY + Math.max(0, e.model.hitAt.y - 0.16);
+        e.model.hitAt.set(0, Math.max(0.03, e.brain.model.chest.y - e.base.y - (e.brain.below ?? 0.08)), 0); if (e.brain.aloft) e.model.muzzle.y = e.model.hitAt.y + 0.07;   // (one that flies sees you from where it is, even out past the brink of its ground)
+        e.bar.position.y = e.model.barY + Math.max(0, e.model.hitAt.y - 0.16);
         if (e.state === 'idle' && awake && e.cool <= 0 && this.canSee(e, pc, cfg.radius)) {
           e.attack = e.next++ % ATTACKS[e.kind].length; e.state = 'windup'; e.stateT = 0;
           if (e.brain.pick) e.attack = ATTACKS[e.kind].indexOf(e.brain.pick());   // (one that picks its own, by where you are)
