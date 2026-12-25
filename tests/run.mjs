@@ -153,7 +153,7 @@ const pageTask = (P, played) => async (e) => {
   await quit(got.page.close());
   return out;
 };
-// What each task costs, in CI seconds: a boot about 80 s, a story its time in the last measured run
+// What each task costs, in CI seconds: a boot its page's time (about 80 s if it was never measured), a story its time in the last measured run
 // (tests/story-times.json, refreshed by tools/story-times.mjs), or if it's new the mean of its page's
 // measured stories (an act 3 story costs far more than an act 1 one, so a flat guess under-deals new acts)
 const BOOT_COST = 80;
@@ -164,6 +164,7 @@ for (const { names } of byPage) {
   const known = names.filter((n) => n in TIMES), mean = known.length ? known.reduce((t, n) => t + TIMES[n], 0) / known.length : 0.45;
   for (const n of names) if (!(n in TIMES)) guess.set(n, mean);
 }
+const bootSecs = (P) => TIMES[`boot ${P.key}`] ?? BOOT_COST;
 const secs = (n) => TIMES[n] ?? guess.get(n) ?? 0.45;
 if (shardArg && guess.size > all.length / 10) {
   const note = `${guess.size} of ${all.length} stories have no time in tests/story-times.json, so the shards are dealt by guesses: refresh it from a green run (node tools/story-times.mjs <shard logs>)`;
@@ -190,7 +191,7 @@ if (shardArg) {
       return out.filter((p) => p.names.length);
     })].sort((a, b) => b.n - a.n);
     const load = Array(shardCount).fill(0), plays = Array.from({ length: shardCount }, () => new Set());
-    const cost = (j, s) => j.n + (plays[s].has(j.P) ? 0 : BOOT_COST);
+    const cost = (j, s) => j.n + (plays[s].has(j.P) ? 0 : bootSecs(j.P));
     const put = (j, s) => { load[s] += cost(j, s); plays[s].add(j.P); j.shard = s; };
     for (let s = 0; s < shardCount; s++) { const j = js.find((j) => j.shard == null && j.P.key === firstKey(s)); if (j) put(j, s); }
     for (const j of js) if (j.shard == null) { let best = 0; for (let s = 1; s < shardCount; s++) if (load[s] + cost(j, s) < load[best] + cost(j, best)) best = s; put(j, best); }
@@ -215,7 +216,7 @@ if (shardArg) {
   if (args.includes('--plan')) {
     for (let s = 0; s < shardCount; s++) {
       const js = best.js.filter((j) => j.shard === s), boots = new Set(js.map((j) => j.P)).size + (js.some((j) => j.P === FIRST_RUN) ? 2 : 0);
-      console.log(`shard ${s + 1}: about ${Math.round(js.reduce((t, j) => t + j.n, 0) + new Set(js.map((j) => j.P)).size * BOOT_COST)} s, ${boots} boots, ${js.reduce((t, j) => t + (j.names?.length || 0), 0)} stories, ${js.map((j) => j.run ? j.label : `${j.P.key} ${j.names.length}`).join(', ')}`);
+      console.log(`shard ${s + 1}: about ${Math.round(js.reduce((t, j) => t + j.n, 0) + [...new Set(js.map((j) => j.P))].reduce((t, P) => t + bootSecs(P), 0))} s, ${boots} boots, ${js.reduce((t, j) => t + (j.names?.length || 0), 0)} stories, ${js.map((j) => j.run ? j.label : `${j.P.key} ${j.names.length}`).join(', ')}`);
     }
     await env.close(); process.exit(0);
   }
