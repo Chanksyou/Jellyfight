@@ -52,7 +52,7 @@ export const ATTACKS = {
   // ---------------------------------------------------------------- Fall
   fall(dt, P) {
     const S = this.skill('fall'), n = S.times, first = S.windup, last = first + (n - 1) * S.next, drag = last + S.rest, end = this.skill('breath').first;
-    if (this.now(dt)) { this.falls = []; sfx.underRise(1); this.wide = null; }
+    if (this.was === 0) { this.falls = []; sfx.underRise(1); this.wide = null; }
     this.air = this.st < drag ? 0.55 : -0.8;
     for (let i = 0; i < n; i++) {
       const hit = first + i * S.next, up = i * 0.16; let F = this.falls[i];
@@ -82,7 +82,7 @@ export const ATTACKS = {
 
   // ---------------------------------------------------------------- Toll
   toll(dt) {
-    const S = this.skill('toll'), end = this.breath; if (this.now(dt)) this.ring_ = null;
+    const S = this.skill('toll'), end = this.breath; if (this.was === 0) this.ring_ = null;
     this.air = this.st < S.windup + S.reach / S.speed ? 0.5 : -0.6; this.ringUp(this.st, S.windup, this.breaths > 3 ? S.more : S.times);
     if (this.st >= end) this.next();
   },
@@ -122,7 +122,7 @@ export const ATTACKS = {
   // ---------------------------------------------------------------- Close
   close(dt, P) {
     const S = this.skill('close'), W = this.want, out = S.out, shut = out + S.windup;
-    if (this.now(dt)) { sfx.underOut(out); this.shutHit = false; }
+    if (this.was === 0) { sfx.underOut(out); this.shutHit = false; }
     if (this.st < out) { this.air = 1; this.gust = S.gust; W.curl = mix(0.1, -0.12, smooth(0, out, this.st)); W.lamps = 0.35; if (this.st > out - S.early && !this.edge) this.edge = this.sign('ring', 0, 0, { r: S.reach, inner: S.safe, height: S.height }); }
     else if (this.st < shut) { const k = (this.st - out) / S.windup; if (this.now(out)) sfx.underIn(S.windup); this.air = -1; this.gust = 1.1; W.curl = 0.25 + 1.0 * k; W.lamps = 0.35 + 0.9 * k; W.y = this.rest.y + 0.02 * k; if (k > 0.72) { W.shut = 1; W.shutRate = 9; } }
     if (this.edge) this.refloor(this.edge);
@@ -135,7 +135,7 @@ export const ATTACKS = {
   // ---------------------------------------------------------------- 65%: she tears loose, tips the jelly off, and turns over
   tear(dt, P) {
     const S = this.skill('turnover'), M = this.model, W = this.want, t = this.st, pull = S.tears, tip = pull + S.tip, all = tip + S.roll;
-    if (this.now(dt)) { this.clearAll(); this.tore = this.heardTear = 0; this.rolled = this.rang = false; sfx.underIn(pull); }
+    if (this.was === 0) { this.clearAll(); this.tore = this.heardTear = 0; this.rolled = this.rang = false; sfx.underIn(pull); }
     W.lamps = 1; W.view_distance = 2.2; W.view_pitch = 0.25; W.view_ahead = 0.85; this.look(P, dt, 2.2);
     if (t < pull) {                                          // a long breath in, everything drawn tight; and one after another the roots let go
       const k = t / pull, n = Math.floor((t - 0.5) / S.next) + 1; for (; this.heardTear < min(4, Math.floor(t / S.next) + 1); this.heardTear++) sfx.underTear(this.heardTear); this.air = -0.5; W.curl = 0.4 + 0.7 * k; W.rate = 14; W.y = this.rest.y + 0.05 * k + 0.006 * sin(this.t * 41) * k;
@@ -165,7 +165,7 @@ export const ATTACKS = {
   // ---------------------------------------------------------------- Turn
   spokes(dt, P) {
     const S = this.skill('spokes'), W = this.want, t = this.st, n = S.arms, a0 = this.a0, on = S.windup + S.time, back = on + S.rest, end = back + S.back + 0.5;
-    if (this.now(dt)) { this.a0 = this.bearing(P) + PI / n; this.way_ = Math.random() < 0.5 ? 1 : -1; this.at_ = 0; this.set = Array.from({ length: n }, (_, i) => { const a = this.a0 + i / n * TAU, k = this.armFor(a), h = this.hand[k] = { at: 'lie', a, from: S.from, to: S.reach, up: 0.3, w: 9, lag: 0.4, hot: 0, run: 0, light: 1 }; return { a, h, m: this.sign('strip', sin(a) * S.from * 0.8, cos(a) * S.from * 0.8, { width: S.width, len: S.reach - S.from * 0.8, yaw: a, height: S.height }) }; }); for (let k = 0; k < ARMS; k++) this.hand[k] ||= { at: 'coiled', w: 6 }; return; }
+    if (this.was === 0) { this.a0 = this.bearing(P) + PI / n; this.way_ = Math.random() < 0.5 ? 1 : -1; this.at_ = 0; this.set = Array.from({ length: n }, (_, i) => { const a = this.a0 + i / n * TAU, k = this.armFor(a), h = this.hand[k] = { at: 'lie', a, from: S.from, to: S.reach, up: 0.3, w: 9, lag: 0.4, hot: 0, run: 0, light: 1 }; return { a, h, m: this.sign('strip', sin(a) * S.from * 0.8, cos(a) * S.from * 0.8, { width: S.width, len: S.reach - S.from * 0.8, yaw: a, height: S.height }) }; }); for (let k = 0; k < ARMS; k++) this.hand[k] ||= { at: 'coiled', w: 6 }; return; }
     if (!this.set || a0 === undefined) return;
     W.y = this.rest.y - S.low * smooth(0, S.windup, t) * smooth(end, back + S.back, t); this.air = t < on ? 0.5 : -0.7;
     const spin = t < S.windup ? 0 : t < on ? ease((t - S.windup) / S.time) * S.sweep : t < back ? S.sweep : t < back + S.back ? S.sweep * (1 - ease((t - back) / S.back)) : 0, by = spin * this.way_, was = this.at_; this.at_ = by;
@@ -183,7 +183,7 @@ export const ATTACKS = {
   // ---------------------------------------------------------------- Drop
   drop(dt, P) {
     const S = this.skill('drop'), W = this.want, t = this.st, down = S.windup, lift = down + S.stay, snap = lift + S.lift;
-    if (this.now(dt)) { this.edge = this.sign('ring', 0, 0, { r: S.reach, inner: S.inner, height: S.height }); this.mid_ = null; sfx.underIn(S.windup * 0.8); }
+    if (this.was === 0) { this.edge = this.sign('ring', 0, 0, { r: S.reach, inner: S.inner, height: S.height }); this.mid_ = null; sfx.underIn(S.windup * 0.8); }
     if (t < down) { const k = t / S.windup, fall = smooth(0, 1, (t - down + S.falls) / S.falls); this.air = -0.6; this.edge?.set(k); W.rate = 5; W.y = this.rest.y + 0.30 * smooth(0, 0.7, k); W.clench = 0.75 * smooth(0, 0.75, k); if (fall > 0) { W.drop = true; const f = (t - down + S.falls) / S.falls; W.y = mix(this.rest.y + 0.30, this.y0 + S.under, f * f); W.clench = -0.2; } else W.drop = false; for (let k_ = 0; k_ < ARMS; k_++) (this.hand[k_] ||= { at: 'coiled', w: 9 }); return; }
     W.drop = t < down + 0.06; W.rate = 6;
     if (this.now(down)) { this.edge = this.unsign(this.edge); sfx.underDrop(); juice.shake(LOOK.num('underbell-drop-shake', 0.34)); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; this.thud(_b.set(cos(a) * 0.79, 0, sin(a) * 0.79), 0.9); } if (this.inRing(P, S.inner, S.reach, S.height)) this.struck(S.dmg, _b.set(P.x * 0.8, P.y, P.z * 0.8), S.knock, 'drop', P); }
@@ -201,7 +201,7 @@ export const ATTACKS = {
 
   // ---------------------------------------------------------------- Reach
   reach(dt, P) {
-    const S = this.skill('reach'), t = this.st, n = min(ARMS, S.times + (this.breaths > 3 ? S.more : 0)), W = this.want; if (this.now(dt)) { this.stabs = []; sfx.underRise(1); }
+    const S = this.skill('reach'), t = this.st, n = min(ARMS, S.times + (this.breaths > 3 ? S.more : 0)), W = this.want; if (this.was === 0) { this.stabs = []; sfx.underRise(1); }
     const out = S.windup + (n - 1) * S.next + S.rest; W.y = this.rest.y - 0.06; this.air = t < out ? 0.4 : -0.7;
     for (let i = 0; i < n; i++) {
       const hit = S.windup + i * S.next, left = hit - t; let s = this.stabs[i];
@@ -225,7 +225,7 @@ export const ATTACKS = {
 
   // ---------------------------------------------------------------- 30%: her bell comes down over the jelly
   settle(dt, P) {
-    const S = this.skill('settle'), W = this.want, t = this.st, k = t / S.time; if (this.now(dt)) { this.clearAll(); sfx.underIn(S.time * 0.5); }
+    const S = this.skill('settle'), W = this.want, t = this.st, k = t / S.time; if (this.was === 0) { this.clearAll(); sfx.underIn(S.time * 0.5); }
     W.rate = 2.2; W.spread = mix(1, S.spread, smooth(0.2, 0.7, k)); W.lamps = mix(0.7, 1, k); this.air = -1; this.gust = 1.5; W.clench = 0.6 * smooth(0, 0.3, k) * smooth(0.5, 0.35, k); W.y = k < 0.42 ? this.rest.y + 0.22 : this.y0 + S.high; W.arms = 'short'; W.view_distance = k < 0.5 ? 1.45 : undefined;
     const d = hypot(P.x, P.z); if (d > S.inside - 0.12) { const go = min(d - S.inside + 0.12, 0.9 * dt); P.x -= P.x / d * go; P.z -= P.z / d * go; }     // (nobody is left outside)
     this.dim(smooth(0.35, 0.95, k)); this.model.uniforms.uInside.value = smooth(0.45, 0.8, k); if (this.now(S.time * 0.62)) { sfx.underDrop(); juice.shake(0.12); this.wash(1); }
@@ -240,7 +240,7 @@ export const ATTACKS = {
   // ---------------------------------------------------------------- the Kept
   keep(dt, P) {
     const S = this.skill('kept'), t = this.st, W = this.want, n = min(S.most, this.breaths < 3 ? 1 : this.breaths < 6 ? 2 : 3), end = this.breath; W.arms = 'short';
-    if (this.now(dt)) { this.kept.call(n, S); sfx.underKept(); } this.air = t < end * 0.5 ? 0.5 : -0.7; if (this.now(end * 0.55)) this.kept.back(S);
+    if (this.was === 0) { this.kept.call(n, S); sfx.underKept(); } this.air = t < end * 0.5 ? 0.5 : -0.7; if (this.now(end * 0.55)) this.kept.back(S);
     if (this.kept.tick(dt, P, S, this.body)) this.struck(S.dmg, _b.copy(this.kept.where), S.knock, 'kept', P);
     if (t >= end && !this.kept.busy) this.next();
   },
@@ -248,7 +248,7 @@ export const ATTACKS = {
   // ---------------------------------------------------------------- the Held breath
   hold(dt, P) {
     const S = this.skill('held'), W = this.want, t = this.st, hush = S.hush, all = hush + S.time; W.arms = 'short';
-    if (this.now(dt)) { this.clearAll(); this.snuffed = 0; sfx.underHold(hush); this.scatter(S.count, S.edge, this.model.roots.filter((A) => A.lives).map((A) => { A.point(11, _b); return atan2(_b.z, _b.x); })); this.kept.stand(S.kept, S.wide); }
+    if (this.was === 0) { this.clearAll(); this.snuffed = 0; sfx.underHold(hush); this.scatter(S.count, S.edge, this.model.roots.filter((A) => A.lives).map((A) => { A.point(11, _b); return atan2(_b.z, _b.x); })); this.kept.stand(S.kept, S.wide); }
     if (t < hush) {                                          // nothing moves but her lamps, going out
       this.air = 0; W.clench = 0.35 + 0.1 * sin(t * 2); const k = Math.floor(t / hush * (ARMS + 0.5)); for (; this.snuffed < min(k, ARMS); this.snuffed++) { sfx.underLampOff(this.snuffed); }
       for (let i = 0; i < ARMS; i++) this.hand[i] = i < this.snuffed ? { at: 'coiled', w: 3, light: 0.02 } : null; if (t > hush - S.shown) { this.mid_ ||= this.sign('disc', 0, 0, { r: S.middle, height: 0.4 }); this.mid_.set((t - hush + S.shown) / (S.shown + S.time * 0.8)); this.kept.shown((t - hush + S.shown) / S.shown); }

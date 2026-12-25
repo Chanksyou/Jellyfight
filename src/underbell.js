@@ -125,10 +125,10 @@ export class Underbell {
 
   // ---------------------------------------------------------------- the fight
   update(dt, player) {
-    const P = player.position, U = this.model.uniforms, S = this.def.skills; this.dt = dt; this.t += dt; this.st += dt; this.hurtT -= dt; this.P = P; this.player = player; this.body ||= { radius: player.cfg.radius, height: player.cfg.height };
+    const P = player.position, U = this.model.uniforms, S = this.def.skills; this.dt = dt; this.t += dt; this.was = this.st; this.st += dt; this.hurtT -= dt; this.P = P; this.player = player; this.body ||= { radius: player.cfg.radius, height: player.cfg.height };
     U.uState.value.z = max(0, U.uState.value.z - dt * 5);
     // how she holds herself when nothing else is asked: her breath runs through her
-    const W = this.want, out = max(0, this.flow), in_ = max(0, -this.flow), one = this.part === 1; W.y = this.rest.y + (one ? 0 : 0.035 * out - 0.03 * in_); W.curl = one ? 0.22 - 0.12 * out + 0.32 * in_ : 0.25; W.shut = 0; W.clench = one ? 0 : 0.55 * out - 0.12 * in_; W.dome = one ? 0 : 1; W.spread = this.part === 3 ? S.settle.spread : 1; W.rate = 3; W.arms = null; W.lamps = 0.7; this.air = 0; this.gust = 1; this.swell = null;
+    const W = this.want, out = max(0, this.flow), in_ = max(0, -this.flow), one = this.part === 1; W.y = this.rest.y + (one ? 0 : 0.035 * out - 0.03 * in_); W.curl = one ? 0.22 - 0.12 * out + 0.32 * in_ : 0.25; W.shut = 0; W.clench = one ? 0 : 0.55 * out - 0.12 * in_; W.dome = one ? 0 : 1; W.spread = this.part === 3 ? S.settle.spread : 1; W.rate = 3; W.arms = null; W.lamps = 0.7; W.drop = false; this.air = 0; this.gust = 1; this.swell = null;
     if (one && !this.off && !this.dead) { const y = this.floorAt(P.x, P.z); if (P.y < y - 0.03) { P.y = y + 0.003; player.velocity.y = max(0, player.velocity.y); } }   // (never under what it stands on)
     this.kept.remember(dt, P, player.facing);
     this[this.state](dt, P);
@@ -147,7 +147,7 @@ export class Underbell {
     const eye = this.mire.ctx?.camera?.position; if (!eye || this.part === 1 && !this.off) return 0; const dx = eye.x - P.x, dz = eye.z - P.z, l = hypot(dx, dz) || 1, x = dx / l, z = dz / l; let up = 0;
     for (let s = 0.08; s < far; s *= 1.35) for (let w = -1; w <= 1; w++) up = max(up, Math.atan2(this.mire.land.at(P.x + x * s - z * w * 0.08, P.z + z * s + x * w * 0.08) - P.y + 0.03, s)); return min(1.15, up);
   }
-  now(t) { return this.st >= t && this.st - this.dt < t; }
+  now(t) { return this.st >= t && this.was < t; }      // (`was` is 0 on a state's first frame, and only there: frames are never all as long as each other)
   go(state) { for (const w of this.signs) this.unmark(w); this.signs.length = 0; this.hand.fill(null); this.state = state; this.st = 0; this.open = false; this.over = null; }
   sign(...a) { const w = this.mark(...a); this.signs.push(w); return w; }
   unsign(w) { const i = this.signs.indexOf(w); if (i >= 0) this.signs.splice(i, 1); this.unmark(w); return null; }
