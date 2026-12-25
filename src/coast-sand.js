@@ -20,7 +20,8 @@ export function rockPicture(land) {
   const d = new Uint8Array(N * N * 4), wander = noise(rng(land.seed + 71)), { m, b } = land; for (let k = 0; k < d.length; k++) d[k] = 255 * Math.max(0, Math.min(1, land.rock[k]));
   // (along the old cliff one rock goes over into the next in bays and tongues: the land has it change on a line)
   for (let k = 0; k < N * N; k++) {
-    const x = (k % N + 0.5) * CELL - HALF, z = (((k / N) | 0) + 0.5) * CELL - HALF, up = Math.max(Math.abs(x), Math.abs(z)) > PLAY ? land.wall(x, z) : 0; if (up <= 0) continue;
+    const x = (k % N + 0.5) * CELL - HALF, z = (((k / N) | 0) + 0.5) * CELL - HALF, o = Math.max(Math.abs(x), Math.abs(z)) - PLAY; let up = o > 0 ? land.wall(x, z) : 0; if (up <= 0) continue; up *= smooth(0.08, 0.16, o);      // (sand lies against its foot)
+   
     const v = x * b[0] + z * b[1] + 0.8 * wander(x / 0.7, z / 0.7) + 0.3 * wander(x / 0.21 + 9, z / 0.21), salty = smooth(1.7, 2.5, v), black = smooth(-1.6, -2, v); d[k * 4] = 255 * up * black; d[k * 4 + 1] = 255 * up * (1 - black); d[k * 4 + 2] = 255 * up * salty;
   }
   return Object.assign(new THREE.DataTexture(d, N, N, THREE.RGBAFormat), { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, needsUpdate: true });
@@ -101,19 +102,13 @@ uniform vec4 uSandLook; uniform vec2 uWindWay;
 varying vec3 vAt, vN;
 // a ripple of sand, 0..1 over one: a long back and a short steep front
 float ridge(float u, float sharp) { float x = fract(u); return smoothstep(0.0, sharp, x) * smoothstep(1.0, sharp, x); }
-// the last of the salt: plates. Where there is less of it (much, 0..1) they shrink, stand apart and go under the sand. x: how much of a plate this is, y: its number, zw: how it leans
-vec4 platesAt(vec2 p, vec2 bend, float much) {
-  vec2 q = p * 4.6 + bend, i = floor(q), u = fract(q), va = vec2(0.0), vb = vec2(0.0); float d1 = 9.0, d2 = 9.0, own = 0.0;
-  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 o = vec2(float(x), float(y)), r = o + 0.12 + 0.76 * vec2(dice(i + o), dice(i + o + 17.0)) - u; float d = dot(r, r); if (d < d1) { d2 = d1; vb = va; d1 = d; va = r; own = dice(i + o + 5.0); } else if (d < d2) { d2 = d; vb = r; } }
-  vec2 to = normalize(vb - va + 1e-5); float edge = dot(0.5 * (va + vb), to), gap = mix(0.5, 0.012, smoothstep(0.12, 0.85, much + 0.35 * (own - 0.5)));      // (edge: how far to the side it shares with the next, in plates)
-  return vec4(smoothstep(gap, gap + 0.022, edge), own, to * (smoothstep(gap - 0.02, gap + 0.02, edge) * smoothstep(gap + 0.16, gap + 0.03, edge) * 0.9 - smoothstep(gap + 0.05, gap + 0.14, edge) * smoothstep(gap + 0.3, gap + 0.14, edge) * 0.35));
-}
 void main() {
   #include <logdepthbuf_fragment>
   vec2 p = vAt.xz, m = onMap(p); vec3 eye = cameraPosition - vAt, n0 = normalize(vN); float far = length(eye), px = max(length(dFdx(vAt)), length(dFdy(vAt)));
   vec4 w = texture2D(uWeave, m), ground = texture2D(uGlowMap, m), paint = texture2D(uPaint, m), rock = texture2D(uRock, m), tide = swellAt(p);
   vec4 a = texture2D(uNoise, p * 0.43 + 0.3), b = texture2D(uNoise, p * 1.9), c = texture2D(uNoise, p * 8.3), g = texture2D(uNoise, p * 27.0);
-  float ragged = 0.7 * (b.g - 0.5) + 0.35 * (c.g - 0.5), black = smoothstep(0.42, 0.58, rock.r + 0.5 * ragged), stone = smoothstep(0.42, 0.58, rock.g + 0.5 * ragged) * (1.0 - black), salt = smoothstep(0.16, 0.24, rock.b + 0.4 * ragged) * (1.0 - black) * (1.0 - stone), sand = 1.0 - max(black, max(stone, salt)), loose = rock.a * sand;
+  float ragged = 0.7 * (b.g - 0.5) + 0.35 * (c.g - 0.5), black = smoothstep(0.42, 0.58, rock.r + 0.5 * ragged), stone = max(smoothstep(0.42, 0.58, rock.g + 0.5 * ragged), smoothstep(0.7, 0.58, n0.y + 0.2 * ragged) * smoothstep(0.05, 0.1, vAt.y) * (1.0 - rock.a)) * (1.0 - black),      // (what stands steeper than sand can lie is stone)
+    sand = 1.0 - max(black, stone), loose = rock.a * sand;
   float level = smoothstep(0.72, 0.94, n0.y), sheer = 1.0 - smoothstep(0.45, 0.75, n0.y), fine = smoothstep(0.016, 0.003, px), h = vAt.y;
   // --- how wet it is. The sea has just been here (s ago), or the water under the sand is near
   float ago = h < 0.16 && tide.a < 1.5 ? sinceAt(tide, h + 0.003 * (c.g - 0.5) + 0.006 * (b.g - 0.5)) : 99.0, under = smoothstep(0.05, 0.004, h + 0.012 * (b.r - 0.5)) * smoothstep(1.4, 0.2, tide.a);
@@ -138,11 +133,6 @@ void main() {
   col *= 1.0 - 0.3 * smoothstep(0.55, 0.75, c.a * 0.5 + g.g * 0.5) * smoothstep(0.1, -0.4, crest) * fine; col = mix(col, uFoamLow * 0.42, 0.35 * smoothstep(0.66, 0.78, g.b * 0.55 + b.a * 0.45) * smoothstep(0.02, 0.09, h) * (1.0 - loose) * fine * sand);
   // the three rocks, where they lie bare: what stands up of them is coast-rocks.js
   vec3 rn = n0, w3 = facesOf(n0); float hole = 0.0;
-  if (salt > 0.01) {
-    float flat_ = smoothstep(0.55, 0.8, n0.y), dusty = smoothstep(0.42, 0.7, b.a * 0.6 + c.g * 0.4 + 0.4 * (0.75 - rock.b)); vec4 plate = platesAt(p, (a.ra - 0.5) * 0.9 + (b.ra - 0.5) * 0.17, rock.b - 0.5 * max(0.0, c.r - 0.5) - 0.7 * max(0.0, 0.46 - b.g)); vec3 tn = n0, crust = crustAt(vAt, tn, w3, px) * (0.8 + 0.3 * plate.y);
-    float on = mix(1.0, plate.x, flat_); crust = mix(crust, uSaltB * 1.05, 0.5 * clamp(length(plate.zw), 0.0, 1.0) * flat_); rn = mix(rn, normalize(tn + (vec3(plate.z, 0.0, plate.w) * 0.6 + vec3(plate.y - 0.5, 0.0, fract(plate.y * 7.0) - 0.5) * 0.12) * flat_), salt * on);
-    col = mix(col, mix(crust, col * 0.92, 0.65 * dusty * flat_), salt * on); col *= 1.0 - 0.6 * salt * flat_ * (1.0 - on) * smoothstep(0.3, 0.8, rock.b); gloss = max(gloss, salt * on * 0.25);
-  }
   if (black > 0.01) {
     vec3 tn = n0, dark = basaltAt(vAt, tn, w3, 0.5, 0.0, 0.0, px); dark = mix(dark, vec3(0.022, 0.03, 0.014) * (0.6 + 1.2 * c.r), 0.75 * smoothstep(0.075, 0.02, h + 0.05 * (b.r - 0.5)));      // (weed, as high as the tide keeps it wet)
     col = mix(col, dark, black); rn = mix(rn, tn, black); gloss = max(gloss, black * (0.3 + 0.7 * wet));
@@ -155,13 +145,13 @@ void main() {
   vec3 j = uJ + vec3(0.0, 0.07, 0.0) - vAt; float dj = dot(j, j), glow = uJellyLight * 1.25 / (dj + uJellySoft.x); L += uJellyColor * glow * mix(uJellySoft.y, 1.0, max(0.0, dot(j / sqrt(dj + 1e-6), n))); L += ground.rgb * 2.2 * uEmit;
   col *= L;
   // --- what the wet of it holds of the sky, and the jelly in that
-  float film = full * (1.0 - 0.7 * salt) * smoothstep(0.9, 0.985, n0.y) * uSandLook.w, sheen = max(film, max(0.22 * wet * sand, gloss * 0.35));
+  float film = full * smoothstep(0.9, 0.985, n0.y) * uSandLook.w, sheen = max(film, max(0.22 * wet * sand, gloss * 0.35));
   if (sheen > 0.01) {
     vec3 wave = rippleAt(p), nw = normalize(mix(n, vec3((b.g - 0.5) * 0.03 - wave.x * 0.3, 1.0, (b.a - 0.5) * 0.03 - wave.y * 0.3), film * 0.94)), r = reflect(-v, nw); r.y = abs(r.y); float glance = 0.045 + 0.955 * pow(1.0 - clamp(dot(nw, v), 0.0, 1.0), 4.2);
     vec3 to = uJ + vec3(0.0, 0.05, 0.0) - vAt; float miss = length(to - r * max(0.0, dot(to, r))); col = mix(col, col * 0.55, film * 0.6) + skyAt(r) * glance * sheen * (1.0 - 0.5 * dark) + uJellyColor * (smoothstep(0.05, 0.012, miss) * 0.16 + exp(-miss * 24.0) * 0.1) * film;
   }
   // grains that catch the light, each only from where it faces
-  if (far < 1.3 && uSandLook.z > 0.0) { vec2 at = floor(p * 520.0), in_ = fract(p * 520.0) - 0.5; float own = dice(at); vec3 face = normalize(n + 1.1 * (vec3(own, dice(at + 7.0), dice(at + 19.0)) - 0.5)); col += step(0.86, dice(at + 3.0)) * smoothstep(0.4, 0.1, length(in_)) * smoothstep(0.0013, 0.0005, px) * smoothstep(1.3, 0.7, far) * uSandLook.z * (sand + 0.5 * salt) * (1.0 - film) * (uMoon * (1.0 - dark) * pow(max(0.0, dot(face, normalize(v + uMoonDir))), 60.0) + uJellyColor * min(glow, 0.8) * pow(max(0.0, dot(face, normalize(v + normalize(j)))), 50.0)); }
+  if (far < 1.3 && uSandLook.z > 0.0) { vec2 at = floor(p * 520.0), in_ = fract(p * 520.0) - 0.5; float own = dice(at); vec3 face = normalize(n + 1.1 * (vec3(own, dice(at + 7.0), dice(at + 19.0)) - 0.5)); col += step(0.86, dice(at + 3.0)) * smoothstep(0.4, 0.1, length(in_)) * smoothstep(0.0013, 0.0005, px) * smoothstep(1.3, 0.7, far) * uSandLook.z * sand * (1.0 - film) * (uMoon * (1.0 - dark) * pow(max(0.0, dot(face, normalize(v + uMoonDir))), 60.0) + uJellyColor * min(glow, 0.8) * pow(max(0.0, dot(face, normalize(v + normalize(j)))), 50.0)); }
   // --- what each wave leaves at the top of its reach: a thread of foam that sinks in, and of the sea's own light. A bug's tread puts that out
   float sick = w.b * w.b, sparks = smoothstep(0.52, 0.72, g.g * 0.6 + c.b * 0.4), hem = 0.0, blue = 0.0;
   if (h < 0.09 && h > -0.004 && tide.a < 1.3 && tide.g > 0.004) {

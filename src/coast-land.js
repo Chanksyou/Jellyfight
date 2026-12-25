@@ -1,7 +1,7 @@
 // The Morrowstrand's land (?coast: experiments.js): the last of it, low sand with the sea coming in, a new one from every seed.
 //
-// One side of it is land still: the old sea cliff (`wall`), with the corner where the Paleshore's salt breaks up and goes under the sand (`home`, where the
-// jelly starts) at one end and the Black Stair at the other. The other sides are sea. The swell comes in from where the sun will rise (`sun`), out
+// One side of it is land still: the old sea cliff (`wall`) with sand heaped against its foot, the Black Stair at one end and at the other the rise of sand the
+// jelly comes in on (`home`, `shelf`), where the last broken plates of the Paleshore's salt lie. The other three sides are open sea. The swell comes in from where the sun will rise (`sun`), out
 // over the far corner from the way in, so the whole strand lies between the jelly and the dawn.
 // Three of the corners are high grounds (`tops`): `columns`, a headland of six-sided black columns the river comes over; `dune`, one great dune; and `comb`,
 // sandstone the wind has eaten into cells. Along the sides lie four places (`places`): `quills`, a still lagoon under the old cliff; `flats`, the open
@@ -31,7 +31,7 @@ export function makeCoast(seed) {
   const m = turned ? [hx, 0] : [0, hz], b = turned ? [0, hz] : [hx, 0], put = (u, v) => [m[0] * u + b[0] * v, m[1] * u + b[1] * v];
   const home = { sx: hx, sz: hz }, swap = random() < 0.5, make = ['columns', swap ? 'dune' : 'comb', swap ? 'comb' : 'dune'];
   const tops = [[1, -1], [-1, 1], [-1, -1]].map(([u, v], i) => { const [sx, sz] = put(u, v); return { sx, sz, x: sx * 2.8, z: sz * 2.8, make: make[i], y: { columns: 0.6, dune: 0.52, comb: 0.54 }[make[i]] + 0.1 * random(), wide: { columns: 1.62, dune: 1.78, comb: 1.66 }[make[i]] + 0.16 * random() }; });
-  const shelf = { ...home, x: hx * 2.8, z: hz * 2.8, y: 0.3, wide: 1.52, make: 'salt' };
+  const shelf = { ...home, x: hx * 2.8, z: hz * 2.8, y: 0.3, wide: 1.52, make: 'rise' };
   const turn = 0.3 + 0.4 * random(), [sx, sz] = put(-Math.cos(turn), -Math.sin(turn)), sun = { x: sx, z: sz };            // (which way the sun will come up, and the swell comes from: over the beach, a little toward the far corner)
   let made, tries = 0;
   for (; tries < 12 && !made; tries++) made = shape(random, { tops, shelf, m, b, put, sun });
@@ -42,7 +42,7 @@ export function makeCoast(seed) {
 
 function shape(random, { tops, shelf, m, b, put, sun }) {
   const n1 = noise(random), n2 = noise(random), n3 = noise(random), n4 = noise(random), H = new Float32Array(N * N), corners = [...tops, shelf], W = new Float32Array(N * N).fill(-9);
-  const rock = new Float32Array(N * N * 4);                // what a square is made of besides sand: black rock, sandstone, salt, and how loose its sand lies (dunes)
+  const rock = new Float32Array(N * N * 4);                // what a square is made of besides sand: black rock, sandstone, salt (only in the old cliff's face), and how loose its sand lies (dunes)
   const each = (f) => { for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i; H[k] = f(H[k], mid(i), mid(j), k); } };
   const uOf = (x, z) => x * m[0] + z * m[1], vOf = (x, z) => x * b[0] + z * b[1], way = (l) => Math.hypot(...l) || 1;
 
@@ -57,16 +57,17 @@ function shape(random, { tops, shelf, m, b, put, sun }) {
   const at_ = (u, v) => { const [x, z] = put(u, v); return { x, z, a: Math.atan2(-z, -x) }; }, off = () => 0.24 * (random() - 0.5);
   const places = [{ kind: 'quills', ...at_(2.55, 0.12 + off()), r: 0.86 }, { kind: 'flats', ...at_(-2.62, off()), r: 1.15 }, { kind: 'kelp', ...at_(-0.25 + off(), 2.72), r: 0.98 }, { kind: 'pools', ...at_(0.1 + off(), -2.62), r: 0.95 }], [quills, flats, kelp, pools] = places;
 
-  // --- how far inland a spot is from the sea's edge (m, below 0 in the sea). The sea takes three of the sides, and stops short of the way in and of the old cliff
+  // --- how far inland a spot is from the sea's edge (m, below 0 in the sea). The sea takes three of the sides, and stops short of the old cliff
   const inset = [0.9 + 0.2 * random(), 0.4, 0.36], soft = (p, q) => { const k = Math.max(0, 0.5 - Math.abs(p - q)) / 0.5; return Math.min(p, q) - k * k * 0.125; };
   const inland = (x, z) => {
     const u = uOf(x, z), v = vOf(x, z), w = 0.5 * n1(x / 1.05 + 70, z / 1.05) + 0.13 * n2(x / 0.4 + 9, z / 0.4);
-    const c = PLAY + u - inset[0] + w, s = PLAY - v - inset[1] + w + 3 * smooth(0.75, 1.9, u), d = PLAY + v - inset[2] + w + 3 * smooth(1.2, 2, u);
+    const c = PLAY + u - inset[0] + w, s = PLAY - v - inset[1] + w + 3 * smooth(2.2, 3.2, u), d = PLAY + v - inset[2] + w + 3 * smooth(1.2, 2, u);
     return soft(soft(c, s), d);
   };
 
   // --- the sand: long smooth hills, never down to the water by themselves
   each((_, x, z) => { const h = 0.19 + 0.62 * (n1(x / 3.1, z / 3.1) + 0.32 * n1(x / 1.3 + 9, z / 1.3 + 31)); return h < 0.1 ? 0.1 + 0.25 * Math.max(-0.12, h - 0.1) : h; });
+  each((h, x, z) => h + (0.05 + 0.13 * smooth(-0.35, 0.4, n2(vOf(x, z) / 0.8, 7.7))) * smooth(0.65, 0.03, PLAY - uOf(x, z)));      // (and heaped against the foot of the old cliff)
 
   // --- the dunes the wind has heaped: each a crescent, its long back to the sea and its steep face to the land, horns downwind
   const wind = { x: -sun.x, z: -sun.z }, dunes = [], heap = (x, z, tall, wide) => dunes.push({ x, z, tall, wide, back: tall / (0.24 + 0.05 * random()), bow: 0.4 / wide, turn: Math.atan2(wind.z, wind.x) + (random() - 0.5) * 0.5 });
@@ -115,11 +116,11 @@ function shape(random, { tops, shelf, m, b, put, sun }) {
     return y;
   });
 
-  // --- the high grounds, and the ledge of salt where the jelly comes in
+  // --- the high grounds, and the rise of sand where the jelly comes in
   const columns = [];
   for (const t of corners) {
     const kind = t.make, lee = [-t.sx * Math.SQRT1_2, -t.sz * Math.SQRT1_2];
-    const out = (x, z) => { const u = PLAY + 0.2 - x * t.sx, v = PLAY + 0.2 - z * t.sz, across = Math.cbrt(Math.max(0, u) ** 3 + Math.max(0, v) ** 3), rough = { columns: 0.42, dune: 0.36, comb: 0.62, salt: 0.4 }[kind]; return Math.min(across - t.wide - 0.3 + rough * n3(x / 1.05 + 3, z / 1.05 + 9) + (kind === 'dune' ? 0.03 : 0.12) * n3(x / 0.36, z / 0.36 + 5), Math.max(u, v, across * 0.9) - 1.5); };
+    const out = (x, z) => { const u = PLAY + 0.2 - x * t.sx, v = PLAY + 0.2 - z * t.sz, across = Math.cbrt(Math.max(0, u) ** 3 + Math.max(0, v) ** 3), rough = { columns: 0.42, dune: 0.36, comb: 0.62, rise: 0.4 }[kind]; return Math.min(across - t.wide - 0.3 + rough * n3(x / 1.05 + 3, z / 1.05 + 9) + (kind === 'dune' ? 0.03 : 0.12) * n3(x / 0.36, z / 0.36 + 5), Math.max(u, v, across * 0.9) - 1.5); };
     t.out = out;
     if (kind === 'columns') {                       // its edge in six-sided steps, three or four down to the sand, no two the same height
       const dx = HEX * Math.sqrt(3), dz = HEX * 1.5, near = new Map();
@@ -142,10 +143,10 @@ function shape(random, { tops, shelf, m, b, put, sun }) {
         const lean = smooth(-0.04, 0.14, n2(x / 1.4 + 81, z / 1.4 + 23)), under = Math.min(h, t.y - 0.4), top = t.y + 0.018 * n4(x / 0.4, z / 0.4) + 0.006 * n3(x / 0.2, z / 0.2), side = under + (h - under) * smooth(0.3, 0.9, d);
         rock[k * 4 + 1] = Math.max(rock[k * 4 + 1], smooth(0.34, 0.16, d)); return top + (side - top) * smooth(0.0, 0.11 + 0.62 * lean, d);
       }
-      // the salt: great plates in a step or two, tipping down to the sand they go under
-      const plate = Math.floor((d + 0.14 * n2(x / 0.3, z / 0.3)) / 0.24), q = (d + 0.14 * n2(x / 0.3, z / 0.3)) / 0.24 - plate, step = plate < 0 ? t.y : t.y - 0.115 * (plate + smooth(0.0, 0.3, q)) + 0.05 * q;
-      rock[k * 4 + 2] = Math.max(rock[k * 4 + 2], smooth(0.75, 0.3, d + 0.2 * n4(x / 0.3, z / 0.3)));
-      return d < 0 ? t.y + 0.01 * n3(x / 0.25, z / 0.25) : Math.max(h, mix(step, Math.min(step, h), smooth(0.5, 0.9, d)));
+      // the rise: smooth, blown against the old cliff, and down to a beach on the side of the sea
+      const swell = 0.022 * n1(x / 0.8 + 40, z / 0.8) + 0.09 * smooth(0.5, 0.02, PLAY - uOf(x, z)) * (0.6 + 0.8 * n2(vOf(x, z) / 0.6, 3.1)), y = Math.min(t.y - 0.4 * Math.max(0, d) + 0.05 * smooth(0.12, 0, Math.abs(d)), Math.max(-0.12, 0.75 * (PLAY - vOf(x, z) - 0.16 - 0.14 * n1(uOf(x, z) / 0.6 + 12, 5.5)))) + swell * smooth(0.12, 0.45, PLAY - vOf(x, z));
+      const to = mix(y, Math.min(y, h), smooth(0.7, 1.1, d)), near = Math.max(0, 0.14 - Math.abs(to - h));
+      return d < 0 ? mix(Math.max(h, y), y, smooth(0, -0.25, d)) + near * near / 0.56 * smooth(-0.25, 0, d) : Math.max(h, to) + near * near / 0.56 * smooth(1.1, 0.7, d);      // (one runs into the other: no crease)
     });
   }
 
@@ -210,9 +211,9 @@ function shape(random, { tops, shelf, m, b, put, sun }) {
   }
   for (const p of sinks) each((h, x, z) => { const d = Math.hypot(x - p.x, z - p.z); if (d > p.r * 1.8) return h; return mix(p.y - 0.012 * smooth(1, 0.4, d / p.r), h, smooth(p.r * 0.95, p.r * 1.8, d)); });
 
-  // --- where the way ends. On the land's side the old cliff stands up; at the way in, slabs of salt; and everywhere else the ground goes down into the sea, sheer under a high ground, past
+  // --- where the way ends. On the land's side the old cliff stands up, and runs on past the corner into the sea; everywhere else the ground goes down into the sea, sheer under a high ground, past
   // a line of half-drowned black teeth that the waves break on
-  const inside = (l) => Math.max(-PLAY + CELL / 2, Math.min(PLAY - CELL / 2, l)), was = H.slice(), teeth = [], wall = (x, z) => { const u = uOf(x, z), v = vOf(x, z); return Math.max(u > PLAY ? 1 - smooth(0.05, 0.4, -v - PLAY) : 0, v > PLAY ? smooth(1.0, 1.7, u) : 0); };
+  const inside = (l) => Math.max(-PLAY + CELL / 2, Math.min(PLAY - CELL / 2, l)), was = H.slice(), teeth = [], wall = (x, z) => { const u = uOf(x, z), v = vOf(x, z); return u > PLAY ? (1 - smooth(0.05, 0.4, -v - PLAY)) * (1 - smooth(0.35, 0.75, v - PLAY)) : 0; };
   for (const side of [0, 1, 2]) for (let l = -PLAY - 0.4; l < PLAY + 0.4; l += 0.2 + 0.3 * random()) {
     const o = PLAY + 0.17 + 0.42 * random() ** 1.4, r = 0.07 + 0.13 * random() ** 1.6, [x, z] = side === 0 ? put(-o, l) : put(l, side === 1 ? o : -o); if (Math.max(Math.abs(x), Math.abs(z)) > HALF - 0.1 || wall(x, z) > 0) continue;
     if (tops.some((t) => t.make !== 'columns' && t.out(x, z) < -0.3) && random() < 0.4) continue;

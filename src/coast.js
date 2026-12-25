@@ -115,7 +115,7 @@ export function buildCoast(scene, seed) {
     get edge() { const { x, z } = this, wall = Math.max(at(x + 0.16, z), at(x - 0.16, z), at(x, z + 0.16), at(x, z - 0.16)) - this.y; return Math.max(smooth(0.12, 0.22, wall), smooth(-0.35, -0.05, Math.max(Math.abs(x), Math.abs(z)) - PLAY)); }
     get calm() { let q = 9; for (const t of land.tops) q = Math.min(q, Math.hypot(t.x - this.x, t.z - this.z)); return smooth(0.72, 0.95, q); }   // 0 where an Elite fights
     get room() { return taken(this.x, this.z, 0.02) ? 0 : 1; }                    // 0 where something stands
-    near(name) { const p = grounds[name]; return smooth(p.r + 0.35, p.r - 0.1, Math.hypot(p.x - this.x, p.z - this.z)); }   // how far in it is on one of its places (land.places' kinds, land.tops' makes, or `salt`), 0..1
+    near(name) { const p = grounds[name]; return smooth(p.r + 0.35, p.r - 0.1, Math.hypot(p.x - this.x, p.z - this.z)); }   // how far in it is on one of its places (land.places' kinds, land.tops' makes, or `salt`: the rise the jelly comes in on), 0..1
     patch(own, wide) { return nThick(this.x / wide + own * 7.3, this.z / wide - own * 3.1); }                              // -0.7..0.7: a drift of one kind's own
   }
   Object.assign(Spot.prototype, { low: 0, home: 0, sour: 9 });
@@ -233,7 +233,7 @@ class Coast {
       bed: 'coast', hears: (p) => this.hears(p),   // its own sound (ambience.js)
       night: 4,                            // act 4's bugs come out here, at this stage's own `toughness` (run.js nightOf)
       ground: at, hills: at,
-      start: [start.x, at(start.x, start.z) + 0.002, start.z], face: Math.atan2(-start.x, -start.z),   // on the last of the salt, the whole strand before it and the dawn over that
+      start: [start.x, at(start.x, start.z) + 0.002, start.z], face: Math.atan2(-start.x, -start.z),   // on a rise of sand under the old cliff, the whole strand before it and the dawn over that
       openEnd: true, boss: { name: 'No Boss yet', kind: null, walls: [] },   // (the night runs on past its end until it has one)
       vents: [], climbs: [], walls: [], spots, elites: this.elites(),
       exits: Array.from({ length: 26 }, () => { for (;;) { const x = (random() * 2 - 1) * (PLAY - 0.3), z = (random() * 2 - 1) * (PLAY - 0.3); if (at(x, z) > 0.05 && slope(x, z) < 0.4 && Math.hypot(x, z) > 1 && !this.taken(x, z, 0.05)) return [x, z, shore(x, z) < 0.3 ? 'floor damp' : 'floor shade']; } }),

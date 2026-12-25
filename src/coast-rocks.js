@@ -8,7 +8,7 @@
 //   the old stone     a face (`face`) hung along the edge of the Comb and along the foot of the old cliff. Its beds (`layBeds`) lie at the same height everywhere, hard ones standing out and
 //                     soft ones eaten back into holes. The Comb has an arch, wide and tall enough to walk under; blocks have come down along both
 //   the teeth         in the surf: worn stumps of the same columns, and crags of what they were
-//   the last salt     a crust over the end of the cliff, and broken slabs of it half under the sand
+//   the last salt     all that is left of the Paleshore: a crust over the end of the cliff, and by its foot a few broken plates half under the sand
 //
 // Costs: a draw for each of the five, and 28,000 triangles or so in all. Nothing here moves, so nothing is worked out once it is made.
 import * as THREE from 'three';
@@ -180,9 +180,9 @@ export function buildRocks(ctx) {
   const inC = land.read(F), round_ = edgeOf(F), far = round_.reduce((q, p, i) => (p[0] * C.sx + p[1] * C.sz > round_[q][0] * C.sx + round_[q][1] * C.sz ? i : q), 0), turned = [...round_.slice(far), ...round_.slice(0, far)], cut = (step) => along(turned, (x, z) => (over(x, z) > 0.25 ? 0.085 : step), inC), edge = cut(max(0.03, 0.03 * cut(0.03).filter((p) => over(p.x, p.z) < 0.25).length / 118));      // (a long edge is cut coarser, so that it costs no more)
   for (const p of edge) {
     const g = (d) => at(p.x + p.nx * d, p.z + p.nz * d), top = max(g(-0.1), g(-0.14)), bare = smooth(0.05, 0.15, top - g(0.05)); p.ground = min(g(0.05), g(0.1)); p.foot = max(-0.07, min(p.ground, g(0.16)) - 0.045); p.bare = bare; p.o = over(p.x, p.z); p.falls = Array.from({ length: 11 }, (_, q) => g(q * 0.02));
-    p.top = mix(min(g(0), g(0.05)) - 0.035, top + 0.002, bare); p.back = [0.035, 0.08, 0.13].map((d, q) => [d, g(-d) + mix(-0.04, [0.003, 0.002, -0.012][q], bare)]);
+    p.top = mix(min(g(0), g(0.05)) - 0.035, top + 0.002, bare); p.back = [0.035, 0.09, 0.17].map((d, q) => [d, mix(g(-d) - 0.04, (q < 2 ? max(g(-d), top) : g(-d)) + [0.003, 0.003, -0.012][q], bare)]);      // (level with its lip as far back as the ground is high: the step down is the face's)
   }
-  for (let k = 0; k < N * N; k++) if (abs(F[k]) < 0.17 && F[k] < 0.12 && land.slope(mid(k % N), mid((k / N) | 0), 0.05) > 1.7) drawn[k] = min(drawn[k], lowest(H, k) + 0.002);
+  for (let k = 0; k < N * N; k++) if (F[k] > -0.08 && F[k] < 0.12 && land.slope(mid(k % N), mid((k / N) | 0), 0.05) > 1.7) drawn[k] = min(drawn[k], lowest(H, k) + 0.002);
   const reach = (p, y) => { let d = 0; for (let i = max(0, p.i - 1); i <= min(edge.length - 1, p.i + 1); i++) { const f = edge[i].falls; let q = 0; while (q < 11 && f[q] > y) q++; d = max(d, q > 8 ? 0 : q * 0.02); } return d; };      // (how far out of the line the ground is still as high as y: past 16 cm it is sand laid against the rock)
   edge.forEach((p, i) => { p.i = i; });
   const worn = (p, y, much) => 0.036 * (beds.hard(y) - 0.5) * (0.5 + 0.9 * smooth(-0.3, 0.3, wild2(p.s / 0.5 + 20, y / 0.3))) + 0.05 * wild(p.s / 0.42, y / 0.5) + 0.022 * wild2(p.s / 0.12, y / 0.16) - 0.045 * smooth(0.1, 0.0, y - p.ground) * much;
@@ -213,13 +213,13 @@ export function buildRocks(ctx) {
     comb.hard(first, 'arch'); comb.clear = 0; rooted.push({ x: best.fx, z: best.fz, r: 0.15 }); arch = { x: best.hx, z: best.hz, nx: p.nx, nz: p.nz, foot: { x: best.fx, z: best.fz }, y: best.Y };
   }
 
-  // --- the old cliff: along the landward side, and round the corner the jelly comes in by. It stands higher than the ground behind it, in two steps, with gullies down it
-  const ends = (l) => PLAY + 0.075, bay = 0.34, side = []; for (let v = -2.6; v < PLAY - bay; v += 0.03) side.push(put(ends(), v)); for (let a = 0; a <= 8; a++) { const w = a / 8 * TAU / 4; side.push(put(ends() - bay + bay * cos(w), ends() - bay + bay * sin(w))); } for (let u = PLAY - bay; u > 0.9; u -= 0.03) side.push(put(u, ends()));
-  const uv = (x, z) => [x * m[0] + z * m[1], x * b[0] + z * b[1]], behind = standing.filter((q) => q.up > 0.5), kept = along(side, () => 0.066, (x, z) => (over(x, z) > 0.075 ? -1 : 1)).filter((p) => land.wall(p.x + 0.0 * p.nx, p.z) > 0.04 && behind.filter((q) => hypot(q.x - p.x, q.z - p.z) < 0.24).length < 4);
+  // --- the old cliff: along the landward side, and on past the corner the jelly comes in by, into the sea. It stands higher than the ground behind it, in two steps, with gullies down it
+  const side = []; for (let v = -2.6; v < HALF - 0.05; v += 0.03) side.push(put(PLAY + 0.075, v));
+  const uv = (x, z) => [x * m[0] + z * m[1], x * b[0] + z * b[1]], behind = standing.filter((q) => q.up > 0.5), kept = along(side, () => 0.066, (x, z) => (over(x, z) > 0.075 ? -1 : 1)).filter((p) => land.wall(p.x, p.z) > 0.04 && behind.filter((q) => hypot(q.x - p.x, q.z - p.z) < 0.24).length < 4);
   for (const p of kept) {
     const g = (d) => at(p.x + p.nx * d, p.z + p.nz * d), [u, v] = uv(p.x, p.z), up = land.wall(p.x - p.nx * 0.1, p.z - p.nz * 0.1); p.v = v; p.u = u; p.in = max(0.26 * smooth(0.36, 0.14, behind.reduce((d, q) => min(d, hypot(q.x - p.x, q.z - p.z)), 9)), 0.2 * smooth(0.5, 0.12, up));      // (it goes in behind the columns; and where the cliff runs out, into the ground)
    
-    p.gully = smooth(0.12, 0.34, wild2(p.s / 0.42 + 50, 3.3)) * smooth(0.2, 0.6, up); p.ground = max(-0.05, g(0.1)); p.foot = p.ground - 0.05; p.edge = g(-0.34); p.top = p.edge + (0.1 + 0.2 * smooth(-0.35, 0.35, wild(p.s / 0.8 + 11, 7.7)) - 0.1 * p.gully) * up; p.salty = 0.92 * smooth(1.2, 2.9, v + (u < 3.2 && v > 3.4 ? 1 : 0)); const q = beds.at(p.top); p.top = mix(p.top - q.y0 < q.y1 - p.top ? q.y0 : q.y1, p.top, max(p.salty, 1 - up));
+    p.gully = smooth(0.12, 0.34, wild2(p.s / 0.42 + 50, 3.3)) * smooth(0.2, 0.6, up); p.ground = max(-0.05, g(0.1)); p.foot = p.ground - 0.05; p.edge = g(-0.34); p.top = p.edge + (0.1 + 0.2 * smooth(-0.35, 0.35, wild(p.s / 0.8 + 11, 7.7)) - 0.1 * p.gully) * up; p.salty = 0.92 * smooth(1.2, 2.9, v); const q = beds.at(p.top); p.top = mix(p.top - q.y0 < q.y1 - p.top ? q.y0 : q.y1, p.top, max(p.salty, 1 - up));
     p.back = [[0.05, p.top - 0.006], [0.15, mix(p.top, g(-0.42), 0.3)], [0.33, g(-0.48) - 0.02]];
   }
   for (let k = 0; k < N * N; k++) { const x = mid(k % N), z = mid((k / N) | 0), o = over(x, z); if (o <= 0 || o > 0.34 || wet.has(k) || land.wall(x, z) < 0.05) continue; if (kept.some((p) => hypot(p.x - x, p.z - z) < 0.31)) drawn[k] = min(drawn[k], mix(H[k], at(clamp(x, -PLAY + 0.03, PLAY - 0.03), clamp(z, -PLAY + 0.03, PLAY - 0.03)), smooth(0.2, 0.55, land.wall(x, z)))); }
@@ -241,19 +241,18 @@ export function buildRocks(ctx) {
     if (near) {
       const r = clamp(t.r * 0.66, 0.055, 0.09), DX = r * sqrt(3), DZ = r * 1.5, all = []; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const X = (i + (j & 1) * 0.5) * DX, Z = j * DZ, d = hypot(X, Z) / t.r; if (d < 1.0 + 0.25 * hash(i + t.a, j)) all.push([t.x + X * cos(t.a) - Z * sin(t.a), t.z + X * sin(t.a) + Z * cos(t.a), tall * (1.15 - 0.75 * d * d) + 0.07 * (hash(j + t.a, i) - 0.5), hash(i, j + t.a)]); }
       for (const [x, z, y, own] of all) { const corners = [0, 1, 2, 3, 4, 5].map((k) => { const a = (30 + 60 * k) * TAU / 360 + t.a; return [x + cos(a) * r, z + sin(a) * r]; }); column(teeth, x, z, corners, max(0.004, y), Array(6).fill(-0.13), { own, open: Array(6).fill(1), film: 0.3, tilt: [0.5 * (hash(own, 3) - 0.5), 0.5 * (hash(own, 8) - 0.5)] }); }
-    } else crag(teeth, { x: t.x, y: tall * 0.25 - 0.05, z: t.z, s: [t.r * R(0.95, 1.2), tall * 0.95 + 0.07, t.r * R(0.8, 1.05)], lie: [t.a, R(-0.15, 0.15), R(-0.15, 0.15)], kind: BLACK, random, cuts: 11, rows: over(t.x, t.z) > 0.45 ? 7 : 9, sides: over(t.x, t.z) > 0.45 ? 8 : 12, rough: 0.2, fine: 0.3, flatly: 0.7, square: 2.15, wild, notch: 0.015 });
+    } else crag(teeth, { x: t.x, y: tall * 0.25 - 0.05, z: t.z, s: [t.r * R(0.95, 1.2), tall * 0.95 + 0.07, t.r * R(0.8, 1.05)], lie: [t.a, R(-0.15, 0.15), R(-0.15, 0.15)], kind: BLACK, random, cuts: 11, rows: over(t.x, t.z) > 0.4 ? 6 : 8, sides: over(t.x, t.z) > 0.4 ? 8 : 11, rough: 0.2, fine: 0.3, flatly: 0.7, square: 2.15, wild, notch: 0.015 });
     if (tall > 0.07) ctx.perches.push({ x: t.x, y: tall, z: t.z });
   }
 
-  // --- the last of the salt: slabs broken off the shelf's edge, tipped, their low ends under the sand
-  const shelf = tops.length && land.shelf;
-  for (let i = 0, n = 0; i < 500 && n < 34; i++) {
-    const x = shelf.x + R(-2, 2), z = shelf.z + R(-2, 2), much = land.rockAt[SALT](x, z), r = R(0.035, 0.1) * (0.6 + 0.6 * much); if (over(x, z) > -0.12 || much < 0.08 || much > 0.85 || !tidy(x, z, r) || blocks.some((q) => hypot(q.x - x, q.z - z) < q.r + r) || land.slope(x, z, 0.05) > 0.6) continue;
-    const sides = 5 + (random() * 3 | 0), thick = R(0.012, 0.024), y = at(x, z), tip = R(0.04, 0.3), way = R(0, TAU), turn = R(0, TAU), own = random(), rim = Array.from({ length: sides }, (_, k) => { const a = turn + (k + R(-0.3, 0.3)) / sides * TAU, q = r * R(0.75, 1.1); return [cos(a) * q, sin(a) * q]; }), Y = (X, Z) => y + 0.004 + tip * (X * cos(way) + Z * sin(way)) + thick * 0.25, first = crust.ix.length, nx = -tip * cos(way), nz = -tip * sin(way);
-    const mid_ = crust.put(x, Y(0, 0), z, nx, 1, nz, SALT, own, 1), ring = (q, down, w, o) => rim.map(([X, Z]) => crust.put(x + X * q, Y(X * q, Z * q) - down, z + Z * q, nx + X / r * w, 1 - w * 0.6, nz + Z / r * w, SALT, own, o)), a = ring(0.86, 0, 0.1, 1), c = ring(1, 0.005, 0.8, 0.9), d = ring(0.97, thick + 0.02, 0.95, 0.4);
+  // --- the last of the salt: a few plates of it in twos and threes by the foot of the cliff, tipped, more than half of each under the sand
+  for (let t = 0, groups = 0; t < 300 && groups < 4; t++) { const [cx, cz] = put(PLAY - R(0.22, 0.6), R(0.9, 3.4)), was = crust.n; for (let i = 0; i < 4; i++) {
+    const x = cx + (i ? R(-0.22, 0.22) : 0), z = cz + (i ? R(-0.22, 0.22) : 0), r = R(0.05, 0.085) * (i ? 0.75 : 1.25); if (over(x, z) > -0.1 || !tidy(x, z, r) || rooted.some((q) => hypot(q.x - x, q.z - z) < q.r + r * 0.7) || land.slope(x, z, 0.05) > 0.7) { if (i) continue; break; }
+    const sides = 7 + (random() * 4 | 0), thick = R(0.012, 0.024), tip = R(0.12, 0.45), y = at(x, z) - tip * r * R(0, 0.35) - thick * 0.3, way = R(0, TAU), turn = R(0, TAU), own = random(), rim = Array.from({ length: sides }, (_, k) => { const a = turn + (k + R(-0.35, 0.35)) / sides * TAU, q = r * R(0.68, 1.12); return [cos(a) * q, sin(a) * q]; }), Y = (X, Z) => y + 0.004 + tip * (X * cos(way) + Z * sin(way)) + thick * 0.25, first = crust.ix.length, nx = -tip * cos(way), nz = -tip * sin(way), under = (X, Y_, Z) => smooth(0.022, 0, Y_ - at(X, Z));      // (under: how much sand has blown over it there, handed on as `worn`)
+    const mid_ = crust.put(x, Y(0, 0), z, nx, 1, nz, SALT, own, 1, 0, under(x, Y(0, 0), z)), ring = (q, down, w, o) => rim.map(([X, Z]) => crust.put(x + X * q, Y(X * q, Z * q) - down, z + Z * q, nx + X / r * w, 1 - w * 0.6, nz + Z / r * w, SALT, own, o, 0, under(x + X * q, Y(X * q, Z * q) - down, z + Z * q))), a = ring(0.86, 0, 0.1, 1), c = ring(1, 0.005, 0.8, 0.9), d = ring(0.97, thick + 0.02, 0.95, 0.4);
     for (let k = 0; k < sides; k++) { const q = (k + 1) % sides; crust.ix.push(mid_, a[q], a[k], a[k], a[q], c[k], c[k], a[q], c[q], c[k], c[q], d[k], d[k], c[q], d[q]); }
-    crust.hard(first); rooted.push({ x, z, r }); n++;
-  }
+    crust.hard(first); rooted.push({ x, z, r });
+  } if (crust.n > was) groups++; }
 
   // --- all that, lit (whether the low light gets to a corner, over the land as it stands), and put up
   const flat = hypot(from.x, from.z), lx = from.x / flat, lz = from.z / flat, rise = from.y / flat;
@@ -316,6 +315,7 @@ void main() {
     float cave, much = clamp(vRock.x - 1.0, 0.0, 1.0), salt = much > 0.97 ? 1.0 : smoothstep(0.34, 0.44, 0.24 * much + 0.7 * (b.r - 0.5) + 0.35 * (c.g - 0.5) + 0.22 * smoothstep(0.3, 0.8, n0.y)); vec3 ns = n0; col = bleached(stoneAt(vOn, n, w, -0.02 - 0.05 * much, px, cave), much) * (1.0 - 0.62 * cave); open_ *= 1.0 - 0.35 * cave;
     col = mix(col, uSandB * (0.7 + 0.5 * b.g), 0.55 * smoothstep(0.8, 0.95, n0.y) * smoothstep(0.5, 0.64, b.a * 0.6 + c.g * 0.4));      // (sand lies on what is level)
     if (salt > 0.01) { vec3 crust = crustAt(vOn, ns, w, px) * (0.85 + 0.3 * vRock.y); col = mix(col, crust, salt); n = normalize(mix(n, ns, salt)); gloss = mix(gloss, 0.2, salt); }
+    if (much > 0.97) { float sand = smoothstep(0.5, 0.75, vLit.z + 0.8 * (b.g - 0.5) + 0.7 * (c.g - 0.5)); col = mix(col, uSandB * (0.7 + 0.5 * b.g), sand); n = normalize(mix(n, n0, sand)); gloss *= 1.0 - 0.8 * sand; }      // (a plate goes under the sand, not into it)
   }
   // the sea: what it has just been over is dark and shines, and as high as it always comes there is weed, with a pale line of what lives in shells over that
   float ago = h < 0.16 && tide.a < 1.5 ? sinceAt(tide, h + 0.012 * (c.g - 0.5)) : 99.0, wet = max(exp(-max(0.0, ago) * 0.1), smoothstep(0.07, 0.015, h + 0.03 * (b.g - 0.5)) * smoothstep(1.2, 0.1, tide.a));

@@ -1,10 +1,10 @@
-// Stories: the Morrowstrand's rocks: the black columns, the old stone and its arch, the teeth in the surf, the face of the old cliff (src/coast-rocks.js), played on coast number 7. Shared helpers are in ./kit.js and ./coast.js; src/stories.js imports this file in order.
+// Stories: the Morrowstrand's rocks: the black columns, the old stone and its arch, the teeth in the surf, the face of the old cliff, and the sand and the sea round them (src/coast-rocks.js), played on coast number 7. Shared helpers are in ./kit.js and ./coast.js; src/stories.js imports this file in order.
 import * as THREE from 'three';
 import { Crawl } from '../bug-crawl.js';
 import { lightFrom } from '../coast-horizon.js';
 import { makeCoast } from '../coast-land.js';
 import { buildRocks } from '../coast-rocks.js';
-import { HALF } from '../jungle-land.js';
+import { HALF, PLAY } from '../jungle-land.js';
 import { G, V, fresh, ok, sim, step, story } from './kit.js';
 import { coast, r3, stand } from './coast.js';
 
@@ -42,6 +42,20 @@ story('coast/no-rock-stands-on-a-trail', {
       return { seed, shut: shut.length, first: shut[0], start: r3(Math.max(ring(start.x, start.z, 0.2), ring(start.x, start.z, 0.4))), blocks: rocks.blocks.length, up: rocks.blocks.filter((b) => b.low > land.at(b.x, b.z) - 0.005).length };
     });
     return ok(maps.every((m) => !m.shut && m.start < 0.03 && m.blocks > 3 && !m.up), { maps });
+  },
+});
+
+story('coast/the-jelly-comes-in-on-sand', {
+  about: 'On five coasts the start and the whole of the way in are sand, on a rise well over the beach, with no plate of salt within half a metre of the start. Behind it the old cliff stands along the land side; along the other three sides the map ends in sea, but for the black teeth in it.',
+  coast: true,
+  setup: quiet,
+  play() {
+    const maps = SEEDS.map((seed) => {
+      const { land, start, rocks, free } = rocksOf(seed), { m, b } = land, at = (u, v) => land.at(u * m[0] + v * b[0], u * m[1] + v * b[1]), deep = (u, v) => (land.rockAt[0](u * m[0] + v * b[0], u * m[1] + v * b[1]) > 0.1 ? -9 : at(u, v)), along = Array.from({ length: 41 }, (_, i) => -3.4 + i * 0.17), salt = rocks.seen[4].geometry.attributes.position.array; free();
+      let near = 9; for (let k = 0; k < salt.length; k += 3) near = Math.min(near, Math.hypot(salt[k] - start.x, salt[k + 2] - start.z));
+      return { seed, rock: r3(Math.max(...land.wayIn.map(([x, z]) => Math.max(...[0, 1, 2].map((c) => land.rockAt[c](x, z)))))), high: r3(land.at(start.x, start.z)), slope: r3(land.slope(start.x, start.z, 0.1)), near: r3(near), cliff: r3(Math.min(...along.filter((v) => v > -2.3).map((v) => at(HALF - 0.15, v) - at(PLAY - 0.2, v)))), sea: r3(Math.max(...along.flatMap((l) => [deep(0.15 - HALF, l), ...(l < 3 ? [deep(l, HALF - 0.15), deep(l, 0.15 - HALF)] : [])]))) };
+    });
+    return ok(maps.every((c) => c.rock < 0.2 && c.high > 0.2 && c.slope < 0.5 && c.near > 0.5 && c.cliff > 0.25 && c.sea < 0), { maps });
   },
 });
 
