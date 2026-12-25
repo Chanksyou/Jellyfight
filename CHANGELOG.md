@@ -2,6 +2,10 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1176 makes the Wickmother (`?mire=1`) more of an act 2 fight: her line is wider and she runs it faster, her breath reaches further, she tosses two flames (three when angry) with bigger circles, her ring is a fifth bigger, and she waits less between attacks. Each can still be walked out of without a dash, and the breath stops following you sooner. She no longer runs down the bank or jams at the edge of her ground: she swings round in front of you and runs back, and her ring closes there too.
+
+v1175 adds the Gloamwing, the test bog's third Elite (`?mire=1`): a pale moth that takes you for its lamp. It darts round you, closer each time, shaking dust that bursts where it fell, then climbs and dives onto you; leave the circle and it lies dazed on the ground, open to hits. Close in front of it, it claps a gust with its wings. Under 65% Health its wings tear, and it dives three times running. Beaten, the violet drains out of it, and it lives on about its high ground, never on a fixed loop.
+
 v1174 - In the bog (test only) a bug walks round a Sourpool even when the way round is hardly longer than the straight line. It used to cut through the pool's edge.
 
 v1173 in the hidden bog test world (`?mire=1`), the jungle is now only a small patch by its waterfall and the bog begins a metre in; the dead trees come in four builds, from stumps to tall spires; no circle of darker moss or cleared mist follows the jelly any more; and it plays the act 2 hallway's music.

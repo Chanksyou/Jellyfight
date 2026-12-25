@@ -7,7 +7,7 @@
 // Its story, which can be watched going round: the river carries down what the jungle drops; the Sourpools rot it into gas; the gas fills
 // the Swells, and when one bursts a Wisp is lit; the Wisps draw the Sootwings to the plants that eat them; what those eat they give back
 // as sap, and the moss opens on it and cleans the water; the Underbell in the middle draws the clean light in with every breath, and
-// sends it back up the deep root to the jungle.
+// sends it back up the deep root to the jungle. Every few breaths she lets a deep one go, and the whole bog stirs as it rolls over it (mire-air.js).
 //
 //   ?mire=1   a new bog each load      ?mire=7   always bog number 7 (stories use this)
 import * as THREE from 'three';
@@ -37,7 +37,9 @@ import { placeHazards } from './mire-beds.js';
 import { Hazards } from './mire-hazards.js';
 import { Underbell } from './mire-underbell.js';
 import { MireAnimals } from './mire-animals.js';
+import { Sigh, Vapour } from './mire-air.js';
 import { Barrowback } from './barrowback.js';
+import { Gloamwing } from './gloamwing.js';
 import { Wickmother } from './wickmother.js';
 
 const TAU = Math.PI * 2, TILE = 22;
@@ -217,15 +219,16 @@ class Mire {
     for (const K of this.meadow.kinds) suit(K.mesh.material, K.kind);
     this.corrupt = new THREE.Color(LOOK.color('jungle-corrupt', '#ff1a0c')); this.halo = LOOK.num('jungle-corrupt-halo', 0.1); this.trail = LOOK.nums('jungle-corrupt-trail', [0.02, 0.6]);
     this.t = 0;              // s into the night
-    this.makeAir();
+    this.makeAir(); this.sigh = new Sigh(uniforms.uSigh.value); this.vapour = new Vapour(this);
     this.bell = new Underbell(this); this.hazards = new Hazards(this); this.animals = new MireAnimals(this);
     this.stage = this.makeStage();
     this.plan = [['Mire', [[-PLAY, -PLAY], [PLAY, -PLAY], [PLAY, PLAY], [-PLAY, PLAY]]]];
     this.last = new THREE.Vector3(...this.stage.start); this.stepped = 0; this.slow = 0; this.drip = 0; this.touch = 0; this.size = new THREE.Vector2();
     bus.on('land', ({ pos, drop }) => { this.ripples.push(pos.x, pos.z, 0.045, Math.min(1.4, 0.6 + drop * 4)); weave.pulse(pos.x, pos.z, Math.min(1.1, 0.55 + drop * 2)); weave.spot(weave.press, pos.x, pos.z, 0.14, 1); });
     bus.on('impact', ({ pos }) => weave.spot(weave.press, pos.x, pos.z, 0.2, 0.8));
-    // cotton: when light reaches a clump it lets a little go
-    const C = spots.cottonstar; for (let i = 0; i < C.length; i += 8) { const x = C[i], y = C[i + 1], z = C[i + 2], tall = 0.075 * C[i + 3]; let ready = 0; weave.listen(x, z, (strength) => { if (strength < 0.3 || this.t < ready) return; ready = this.t + 7 + 6 * C[i + 7]; this.spark(x, y + tall, z, 0.014, 2); this.spark(x, y + tall, z, 0.02, 2); }); }
+    // cotton: when light reaches a clump, or a deep breath, it lets a little go
+    this.cotton = [];
+    const C = spots.cottonstar; for (let i = 0; i < C.length; i += 8) { const x = C[i], y = C[i + 1], z = C[i + 2], tall = 0.075 * C[i + 3]; let ready = 0; const go = (strength) => { if (strength < 0.3 || this.t < ready) return; ready = this.t + 7 + 6 * C[i + 7]; this.spark(x, y + tall, z, 0.014, 2); this.spark(x, y + tall, z, 0.02, 2); }; weave.listen(x, z, go); this.cotton.push({ x, z, go }); }
     this.land.sours.forEach((p) => { p.gas = 0.3 + 0.5 * this.random(); });
   }
 
@@ -260,14 +263,14 @@ class Mire {
   }
 
   // Its own Elites, each on a high ground (land.tops): the Barrowback lies on the steepest, where the mound falls away
-  // fastest on every side (its lure and its lunge want a hill to come down). Of the two left, the wider is kept for the
-  // Gloamwing (still to come) and the Wickmother has the last.
+  // fastest on every side (its lure and its lunge want a hill to come down). Of the two left, the Gloamwing flies
+  // over the wider (its circles want the room; `stands`: where its reeds are) and the Wickmother has the last.
   elites() {
     const { at, tops } = this.land, drop = (t) => { let d = 0; for (let i = 0; i < 12; i++) d += t.y - at(t.x + Math.cos(i * TAU / 12) * 0.7, t.z + Math.sin(i * TAU / 12) * 0.7); return d; };
-    const [steep, ...rest] = [...tops].sort((a, b) => drop(b) - drop(a)), [, last] = rest.sort((a, b) => b.wide - a.wide), near = 2.15, low = 0.15, box = (s) => (s > 0 ? [near, 3.5] : [-3.5, -near]);
-    return [['barrowback', Barrowback, steep], ['wickmother', Wickmother, last]].map(([kind, brain, t]) => {
+    const [steep, ...rest] = [...tops].sort((a, b) => drop(b) - drop(a)), [wide, last] = rest.sort((a, b) => b.wide - a.wide), near = 2.15, low = 0.15, box = (s) => (s > 0 ? [near, 3.5] : [-3.5, -near]);
+    return [['barrowback', Barrowback, steep], ['gloamwing', Gloamwing, wide], ['wickmother', Wickmother, last]].map(([kind, brain, t]) => {
       const [x0, x1] = box(t.sx), [z0, z1] = box(t.sz);
-      return { kind, brain, jungle: this, top: tops.indexOf(t), at: [t.x, at(t.x, t.z), t.z], face: Math.atan2(-t.x, -t.z), area: `${t.sx > 0 ? 'east' : 'west'} ${t.sz > 0 ? 'south' : 'north'} high ground`, wake: { min: [x0, t.y - low, z0], max: [x1, t.y + 0.9, z1] } };
+      return { kind, brain, jungle: this, stands: [[0, 0], [0.5 * t.sx, 0.12 * t.sz], [-0.1 * t.sx, 0.52 * t.sz]], top: tops.indexOf(t), at: [t.x, at(t.x, t.z), t.z], face: Math.atan2(-t.x, -t.z), area: `${t.sx > 0 ? 'east' : 'west'} ${t.sz > 0 ? 'south' : 'north'} high ground`, wake: { min: [x0, t.y - low, z0], max: [x1, t.y + 0.9, z1] } };
     });
   }
 
@@ -276,8 +279,9 @@ class Mire {
   //   sour, sourSide, gas   the nearest Sourpool: 1 at its edge, and how full of gas it is
   //   wade                  in clean water
   //   her, herSide          how near the Underbell is                  breath  -1 drawing in .. 1 letting go
+  //   deep, sigh            she is drawing in a deep one                       and how strongly it blows here as it goes by
   hears(p) {
-    const H = this.heard ||= { water: 0, side: 0, calm: 1, sour: 0, sourSide: 0, gas: 0, wade: 0, her: 0, herSide: 0, breath: 0, t: this.t }, W = this.weave, { t } = this;
+    const H = this.heard ||= { water: 0, side: 0, calm: 1, sour: 0, sourSide: 0, gas: 0, wade: 0, her: 0, herSide: 0, breath: 0, deep: 0, sigh: 0, t: this.t }, W = this.weave, { t } = this;
     let near = 1e9, x = 0, z = 0;
     for (const q of this.land.river) { if (q.y < 0.02 && q.fall < 1) break; const d = (q.x - p.x) ** 2 + (q.z - p.z) ** 2 - (q.fall > 1 ? 0.3 : 0); if (d < near) { near = d; x = q.x - p.x; z = q.z - p.z; } }   // (the rest of the river is still)
     H.water = 1 / (1 + Math.max(0, near) * 2.2); H.side = this.aside(x, z);
@@ -285,7 +289,7 @@ class Mire {
     for (const q of this.land.sours) { const u = q.x - p.x, v = q.z - p.z, d = Math.hypot(u, v) - q.edge(Math.atan2(-v, -u)); if (d < near) { near = d; x = u; z = v; H.gas = q.gas; } }
     H.sour = Math.max(smooth(1.2, 0, near), this.sour(p.x, p.z)); H.sourSide = this.aside(x, z);
     H.her = 1 / (1 + Math.max(0, Math.hypot(p.x, p.z) - 0.6) ** 2 * 0.9); H.herSide = this.aside(-p.x, -p.z);
-    H.breath = Math.cos(t / BREATH * TAU); H.wade = this.stage.wading(p) ? 1 : 0;
+    H.sigh = this.sigh.at(p.x, p.z); H.deep = this.sigh.deep; H.breath = Math.cos(t / BREATH * TAU); H.wade = this.stage.wading(p) ? 1 : 0;
     let fear = 0; for (let k = 0; k < 6; k++) fear = Math.max(fear, W.read(W.fear, p.x + Math.cos(k) * 0.3, p.z + Math.sin(k) * 0.3));
     H.calm += ((fear > 0.25 ? 0 : 1) - H.calm) * (1 - Math.exp(Math.min(0, H.t - t) * 1.8)); H.t = t;
     return H;
@@ -297,7 +301,7 @@ class Mire {
   update(dt, { player, bugs, camera, color, low, renderer, glow }) {
     const W = this.weave, P = player.position, U = this.uniforms, R = this.ripples;
     this.t += dt;
-    U.uT.value = this.t; this.wind.set(this.t); U.uJ.value.copy(P); wake(U, P, dt); U.uJellyColor.value.copy(color);
+    U.uT.value = this.t; this.wind.set(this.t); this.sigh.update(this.t, dt); U.uJ.value.copy(P); wake(U, P, dt); U.uJellyColor.value.copy(color);
     renderer.getDrawingBufferSize(this.size); this.scale.value = this.size.y;
     if (dt > 0) {
       const step = Math.hypot(P.x - this.last.x, P.z - this.last.z), near = P.y - this.land.at(P.x, P.z) < 0.03;
@@ -310,7 +314,7 @@ class Mire {
       if ((this.slow -= dt) <= 0) {        // the slower things, ten times a second
         this.slow = 0.1;
         for (const e of bugs) if (!e.dead && !e.proxy && Math.abs(e.pos.x - P.x) < 2.2 && Math.abs(e.pos.z - P.z) < 2.2) W.spot(W.fear, e.pos.x, e.pos.z, this.trail[0] + e.r, 0.4, e.T.fly ? 0.35 : this.trail[1]);
-        this.seep();
+        this.seep(); this.blow(P); this.vapour.update(bugs, camera.position);
       }
       this.stirWater(dt, P, step / dt, bugs);
       const ctx = this.ctx ||= {}; ctx.player = player; ctx.P = P; ctx.speed = step / dt; ctx.bugs = bugs; ctx.glow = glow; ctx.camera = camera; ctx.low = low;
@@ -322,12 +326,20 @@ class Mire {
     this.floor.update(dt, P, camera, ROOM - this.meadow.triangles);
   }
 
-  // gas gathers in the Sourpools, and a little of it is always coming up
+  // gas gathers in the Sourpools, and a little of it is always coming up: a deep breath going over one fetches up a lot more
   seep() {
     for (const p of this.land.sours) {
-      p.gas = Math.min(1, p.gas + 0.0012);
-      if (this.random() < 0.05 + 0.12 * p.gas) { const a = this.random() * TAU, r = p.r * 0.8 * Math.sqrt(this.random()), x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r; this.spark(x, this.level(x, z) + 0.004, z, 0.006, 1); this.ripples.push(x, z, 0.012, 0.25); }
+      const blow = this.sigh.at(p.x, p.z); p.gas = Math.min(1, p.gas + 0.0012 + 0.006 * blow);
+      for (let n = this.random() < 0.05 + 0.12 * p.gas ? 1 : 0, k = n + (this.random() < blow ? 1 : 0) + (this.random() < blow ? 1 : 0); k > 0; k--) { const a = this.random() * TAU, r = p.r * 0.8 * Math.sqrt(this.random()), x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r; this.spark(x, this.level(x, z) + 0.004, z, 0.006, 1); this.ripples.push(x, z, 0.012, 0.25); }
     }
+  }
+
+  // a deep breath's front, where it goes by near the jelly: it roughens the water and takes the cotton with it
+  blow(P) {
+    const r = this.sigh.now.x, a = Math.atan2(P.z, P.x), l = Math.hypot(P.x, P.z);
+    if (this.sigh.now.y <= 0 || Math.abs(r - l) > 1) return;
+    for (let i = 0; i < 5; i++) { const b = a + (this.random() - 0.5) * 1.2 / Math.max(l, 0.6), d = r + (this.random() - 0.5) * 0.3, x = Math.cos(b) * d, z = Math.sin(b) * d; if (this.deep(x, z) > 0.004) this.ripples.push(x, z, 0.02 + 0.02 * this.random(), 0.7); }
+    for (const c of this.cotton) if ((c.x - P.x) ** 2 + (c.z - P.z) ** 2 < 4 && this.sigh.at(c.x, c.z) > 0.6 && this.random() < 0.05) c.go(1);
   }
 
   stirWater(dt, P, speed, bugs) {
@@ -339,33 +351,43 @@ class Mire {
     R.update(dt);
   }
 
-  reset(P) { this.ripples.clear(); this.weave.clear(); this.stepped = 0; for (const part of [this.bell, this.hazards, this.animals]) part.reset(P); }
+  reset(P) { this.ripples.clear(); this.weave.clear(); this.sigh.still(); this.stepped = 0; for (const part of [this.bell, this.hazards, this.animals]) part.reset(P); }
 
-  // --- what floats: ash and spores everywhere, and what things throw (a ring of slots; the shader flies each from its birth)
+  // --- what floats: spores everywhere, a little ash going up here and there (off the dead trees, and off her), and what things throw (a ring of slots; the shader flies each from its birth)
   makeAir() {
     const n = SPORES + PUFFS, g = new THREE.BufferGeometry(), from = new Float32Array(n * 4), way = new Float32Array(n * 4), kind = new Float32Array(n), random = this.random, land = this.land;
     const foot = land.river.find((p, i, R) => p.fall > 1 && !(R[i + 1]?.fall > 1));
     for (let i = 0; i < SPORES; i++) { let x = (random() * 2 - 1) * PLAY, z = (random() * 2 - 1) * PLAY, y = Math.max(0, land.at(x, z)) + 0.03 + random() * 0.34; if (i < 60 && foot) { const a = random() * TAU, d = 0.24 * Math.sqrt(random()); x = foot.x + Math.cos(a) * d; z = foot.z + Math.sin(a) * d; y = 0.02 + 0.24 * random() ** 2; } from.set([x, y, z, -1], i * 4); way.set([0, 0, 0, random()], i * 4); kind[i] = i < 60 || random() < 0.4 ? 3 : 2; }
+    const [some, bright] = LOOK.nums('mire-ash-drift', [0.3, 1.3]), ash = Math.round(SPORES * some);
+    for (let i = 60; i < Math.min(SPORES, 60 + ash); i++) {      // (how far it goes up, how fast, how it turns)
+      const s = i % 3 ? this.snags[i % this.snags.length] : null, a = random() * TAU, d = s ? 0.05 + 0.4 * random() : 0.7 + 0.8 * random(), x = (s ? s.x : 0) + Math.cos(a) * d, z = (s ? s.z : 0) + Math.sin(a) * d;
+      from.set([x, Math.max(0, land.at(x, z)) + 0.01, z, -1], i * 4); way.set([0.4 + 0.35 * random(), 0.02 + 0.022 * random(), 1.2 + 2 * random(), random()], i * 4); kind[i] = 4;
+    }
     for (let i = SPORES; i < n; i++) from[i * 4 + 3] = -100;
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
     g.setAttribute('aFrom', this.from = new THREE.BufferAttribute(from, 4).setUsage(THREE.DynamicDrawUsage));   // where, and when it was thrown (-1: a spore, always there)
     g.setAttribute('aWay', this.way = new THREE.BufferAttribute(way, 4).setUsage(THREE.DynamicDrawUsage));
-    g.setAttribute('aKind', this.kind = new THREE.BufferAttribute(kind, 1).setUsage(THREE.DynamicDrawUsage));   // 0 sap, 1 gas (sour, rises), 2 fluff (pale, drifts far), 3 teal
+    g.setAttribute('aKind', this.kind = new THREE.BufferAttribute(kind, 1).setUsage(THREE.DynamicDrawUsage));   // 0 sap, 1 gas (sour, rises), 2 fluff (pale, drifts far), 3 teal, 4 ash (a flake, always there)
     this.scale = { value: 400 };
     const m = new THREE.Points(g, new THREE.ShaderMaterial({
-      name: 'mire air', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...this.uniforms, uScale: this.scale, uFluff: { value: lit('mire-fluff', '#d8dccb') } },
+      name: 'mire air', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...this.uniforms, uScale: this.scale, uFluff: { value: lit('mire-fluff', '#d8dccb') }, uAsh: { value: lit('mire-ash', '#cfc4b6').multiplyScalar(bright) } },
       vertexShader: `#include <common>
         #include <logdepthbuf_pars_vertex>
-        uniform float uT, uScale; uniform vec3 uJ, uPulse, uNectar, uSour, uFluff; attribute vec4 aFrom, aWay; attribute float aKind; varying vec3 vC;
+        uniform float uT, uScale; uniform vec2 uSigh; uniform vec3 uJ, uPulse, uNectar, uSour, uFluff, uAsh; attribute vec4 aFrom, aWay; attribute float aKind; varying vec3 vC; varying vec4 vFlake;
         void main() {
         float s = aWay.w * 6.283, age = uT - aFrom.w, gas = step(0.5, aKind) * step(aKind, 1.5), fluff = step(1.5, aKind) * step(aKind, 2.5); vec3 p = aFrom.xyz; float on, size;
-        vC = aKind < 0.5 ? uNectar : aKind < 1.5 ? uSour : aKind < 2.5 ? uFluff * 0.6 : uPulse;
-        if (aFrom.w == -1.0) { p += vec3(sin(uT * (0.2 + aWay.w * 0.7) + s) + 0.6 * sin(uT * 0.11 + s * 3.0), sin(uT * (0.4 + aWay.w * 0.5) + s * 2.0) * 0.6, cos(uT * (0.2 + aWay.w * 0.6) + s)) * 0.07; on = 0.1 + 0.3 * pow(0.5 + 0.5 * sin(uT * (0.7 + aWay.w) + s * 3.0), 2.0); size = 0.003; }
+        vC = aKind < 0.5 ? uNectar : aKind < 1.5 ? uSour : aKind < 2.5 ? uFluff * 0.6 : aKind < 3.5 ? uPulse : uAsh; vFlake = vec4(1.0, 0.0, 1.0, 0.0);
+        if (aKind > 3.5) {      // ash: slowly up, turning over as it goes, so it shows now flat and now edge on; only beyond the jelly, never across it
+          float u = fract(uT * aWay.y / aWay.x + aWay.w), a = uT * aWay.z * 0.4 + s;
+          p += vec3(0.05 * sin(u * 9.0 + s) + 0.05 * u, u * aWay.x, 0.05 * cos(u * 7.0 + s * 2.0)); size = 0.009 + 0.008 * fract(aWay.w * 7.3);
+          on = 0.6 * smoothstep(0.0, 0.12, u) * smoothstep(1.0, 0.7, u) * smoothstep(-0.05, 0.25, distance(p, cameraPosition) - distance(uJ, cameraPosition)); vFlake = vec4(cos(a), sin(a), 0.22 + 0.78 * abs(sin(uT * aWay.z + s)), 1.0);
+        } else if (aFrom.w == -1.0) { p += vec3(sin(uT * (0.2 + aWay.w * 0.7) + s) + 0.6 * sin(uT * 0.11 + s * 3.0), sin(uT * (0.4 + aWay.w * 0.5) + s * 2.0) * 0.6, cos(uT * (0.2 + aWay.w * 0.6) + s)) * 0.07; on = 0.1 + 0.3 * pow(0.5 + 0.5 * sin(uT * (0.7 + aWay.w) + s * 3.0), 2.0); size = 0.003; }
         else {
           float life = 2.6 + 3.4 * fluff + 0.8 * gas, k = clamp(age / life, 0.0, 1.0);
           p += aWay.xyz * (1.0 - exp(-age * 2.2)) + vec3(0.05, 0.03 * sin(s + age * 2.0), 0.03) * age * (0.5 + fluff) + vec3(0.02 * sin(age * 3.0 + s), 0.055 * age, 0.02 * cos(age * 2.6 + s)) * gas;
           on = age >= 0.0 && age < life ? (1.0 - k) * (1.0 - k) * mix(1.3, 0.8, fluff) : 0.0; size = mix(0.0075, 0.0055, max(gas, fluff)) * (1.0 + gas * k * 1.4);
         }
+        float r = length(p.xz) - uSigh.x; p += vec3(normalize(p.xz + 1e-4), 0.25).xzy * 0.13 * uSigh.y * smoothstep(0.25, -0.1, r) * smoothstep(-1.5, -0.2, r);   // a deep breath takes them along
         vec3 d = p - uJ - vec3(0.0, 0.04, 0.0); p += normalize(d + 1e-4) * smoothstep(0.18, 0.0, length(d)) * 0.08;   // they part round the jelly
         vC *= on;
         vec4 mvPosition = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mvPosition; gl_PointSize = on > 0.0 ? max(1.5, size * uScale / -mvPosition.z) : 0.0;
@@ -373,11 +395,11 @@ class Mire {
         }`,
       fragmentShader: `#include <common>
         #include <logdepthbuf_pars_fragment>
-        uniform float uEmit; varying vec3 vC;
+        uniform float uEmit; varying vec3 vC; varying vec4 vFlake;
         void main() {
         #include <logdepthbuf_fragment>
-        float d = length(gl_PointCoord - 0.5) * 2.0;
-        gl_FragColor = vec4(vC * max(0.0, exp(-d * d * 4.0) - 0.018) * 1.6 * uEmit, 1.0);
+        vec2 q = gl_PointCoord - 0.5; q = vec2(q.x * vFlake.x + q.y * vFlake.y, (q.y * vFlake.x - q.x * vFlake.y) / vFlake.z); float d = length(q) * 2.0;
+        gl_FragColor = vec4(vC * mix(max(0.0, exp(-d * d * 4.0) - 0.018) * 1.6 * uEmit, smoothstep(0.85, 0.35, d), vFlake.w), 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         }`,

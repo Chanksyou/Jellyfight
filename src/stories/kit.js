@@ -89,6 +89,7 @@ export function fresh({ waves = false, treasures = false, hurt = false, levels =
   if (!bubbles) stub(run.bubbles, 'update', () => {});
   if (!lash) stub(run.lash, 'update', () => {});
   const shower = G().APT.jungle?.rain; if (shower) { shower.clear(); shower.wait = Infinity; }   // (it rains only in the stories about rain)
+  const sigh = G().APT.jungle?.sigh; if (sigh) { sigh.still(); sigh.wait = Infinity; }     // (nor does the bog's Underbell let a deep breath go: mire-air.js)
   enemies.clear();
   if (!elites) run.elites.clear();
   else run.elites.start(run.stage.elites);
@@ -681,6 +682,19 @@ export function startBarrow(atk, { at = [0, 0.3], angry = false, hold = true, bu
   e.brain.force = atk; e.cool = atk ? 0 : 1e9;
   return e;
 }
+// the Gloamwing on the wider of the bog's other high grounds (gloamwing.js): `at` as for the Veilcrane. It picks its own attacks; `atk` makes the next one that
+export const gloam = () => G().run.elites.list.find((e) => e.kind === 'gloamwing');
+export const gloamSpot = (x, z) => topSpot(gloam().spec.top, x, z);
+export function startGloam(atk, { at = [0, 0.4], angry = false, hold = true, bubbles = false } = {}) {
+  fresh({ bubbles, lash: false });
+  const e = gloam(), P = gloamSpot(...at);
+  tp(P.x, P.y, P.z, Math.atan2(P.x - e.base.x, P.z - e.base.z));
+  if (hold) holdJelly();
+  e.cool = 1e9; step(200);                                             // it has seen you, and is off its reeds
+  if (angry) { e.hp = e.maxHp * 0.6; step(200); }
+  e.brain.force = atk; e.cool = atk ? 0 : 1e9;
+  return e;
+}
 // the Wickmother on the last of the Sourmere's high grounds (wickmother.js): `at` as for the Veilcrane. It picks its own attacks; `atk` makes the next one that
 export const wick = () => G().run.elites.list.find((e) => e.kind === 'wickmother');
 export const wickSpot = (x, z) => topSpot(wick().spec.top, x, z);
@@ -828,9 +842,10 @@ export const EVERY_ATTACK = {
     headphones: { shove: { is: 'volume', scene: 1, start: () => startHeadphones(0, { hold: true }) }, stereo: { is: 'volume', scene: 1, start: () => startHeadphones(1, { hold: true }) } },
   },
 };
-// the Sourmere's own (src/mire.js; checked by mire/barrowback-every-attack-warns)
+// the Sourmere's own (src/mire.js; checked by mire/<kind>-every-attack-warns)
 EVERY_ATTACK.mire = {
   barrowback: Object.fromEntries(ELITE_ATTACKS.barrowback.map((name) => [name, { is: 'volume', start: () => startBarrow(name) }])),
+  gloamwing: Object.fromEntries(ELITE_ATTACKS.gloamwing.map((name) => [name, { is: 'volume', start: () => startGloam(name) }])),
   wickmother: Object.fromEntries(ELITE_ATTACKS.wickmother.map((name) => [name, { is: 'volume', start: () => startWick(name) }])),
 };
 // the test jungle's own Elites (src/jungle.js; checked by veilcrane/every-attack-warns and lampback/every-attack-warns)

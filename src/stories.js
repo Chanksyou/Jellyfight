@@ -152,8 +152,10 @@ import './stories/loomwalker.js';
 import './stories/mire.js';
 import './stories/mire-hazards.js';
 import './stories/mire-animals.js';
+import './stories/mire-air.js';
 import './stories/mire-sound.js';
 import './stories/barrowback.js';
+import './stories/gloamwing.js';
 import './stories/wickmother.js';
 export { STORIES, fresh, tp } from './stories/kit.js';
 

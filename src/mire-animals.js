@@ -283,13 +283,14 @@ void main() {
 
 const WET = 0.007;                  // m: the shallowest a Skater stands on or an Inklet swims in
 const GUESTS = 3;                   // the most Sootwings round the jelly at once
+const ROOST = 7;                    // how many of them sit up in the dead trees
 const _grad = new THREE.Vector2(), _view = new THREE.Frustum(), _vp = new THREE.Matrix4(), _ball = new THREE.Sphere(new THREE.Vector3(), 0.12);
 
 export class MireAnimals {
   constructor(mire) {
     this.mire = mire; this.t = 0; this.frame = 0;
     this.random = rng(mire.seed * 131 + 61);
-    this.visits = 0; this.taken = 0; this.strokes = 0; this.caught = 0; this.fed = 0; this.passes = 0;   // (stories count these)
+    this.visits = 0; this.taken = 0; this.strokes = 0; this.caught = 0; this.fed = 0; this.passes = 0; this.flushed = 0;   // (stories count these)
     this.places();
     this.spine = Array.from({ length: SPINE }, () => new THREE.Vector4());
     this.herds = NAMES.map((name) => {
@@ -319,6 +320,11 @@ export class MireAnimals {
     }
     // a plant with a `perch` (how far up it, 0..1) is one a Sootwing will sit on (mire-plants.js)
     for (const [name, kind] of Object.entries(MIRE_PLANTS)) if (kind.perch) { const s = spots[name] || []; for (let i = 0; i < s.length; i += 8) if (s[i + 3] > 0.6 && Math.hypot(s[i], s[i + 2]) > 0.8) this.perches.push({ x: s[i], y: s[i + 1] + kind.tall * s[i + 3] * kind.perch, z: s[i + 2] }); }
+    // the dead trees, and where a Sootwing can sit in each: on its arms, where the lichen hangs from them
+    this.trees = this.mire.snags.map((s) => ({ x: s.x, y: s.y, z: s.z, tall: s.tall, up: 0, sits: [] })); const B = spots.beardlichen;
+    for (let i = 0; i < B.length; i += 8) { let near = 0.7, tree = null; for (const s of this.trees) { const d = Math.hypot(B[i] - s.x, B[i + 2] - s.z); if (d < near) { near = d; tree = s; } } if (tree && B[i + 1] - tree.y > 0.1) tree.sits.push({ x: B[i], y: B[i + 1] + 0.012, z: B[i + 2], tree }); }
+    for (const s of this.trees) { const low = s.sits.filter((p) => p.y - s.y < 0.5); if (low.length > 1) s.sits = low; }      // (low enough to be seen from over the jelly)
+    this.trees = this.trees.filter((s) => s.sits.length > 1);
     if (this.perches.length < 40) for (const p of this.banks) this.perches.push(p);
   }
   // one of a list, at least `near` and at most `far` from (x, z); the nearest it tried if none is
@@ -338,6 +344,13 @@ export class MireAnimals {
     this.markAt.array.fill(0, this.trailFrom * 8); for (let i = 0; i < TRAIL; i++) this.markAt.array[(this.trailFrom + i) * 8 + 6] = 1e6;
     this.markAt.needsUpdate = true;
   }
+  // the dead tree nearest (x, z) that nothing has just put them up from, within `far`
+  tree(x, z, far) { let got = null; for (const s of this.trees) { const d = Math.hypot(s.x - x, s.z - z); if (d < far && s.up <= 0) { far = d; got = s; } } return got; }
+  // something has disturbed a dead tree: everything that sat in it goes up at once, round it and round it, and off to another
+  flush(s) {
+    if (s.up > 0) return; s.up = 9;
+    for (const a of this.byName.sootwing) if (a.tree === s && a.mode === 'rest') { a.mode = 'flush'; a.left = 1.6 + 1.4 * a.seed; a.turn = a.seed < 0.5 ? -1 : 1; a.c = Math.atan2(a.z - s.z, a.x - s.x); a.vy = 0.3; this.flushed++; }
+  }
   gather(s, x, z, near) { const p = this.pick(this.pools, x, z, near, KINDS.skater.far * 0.85); if (p) { s.x = p.x; s.z = p.z; } }
   // a new place for it, `near` (m) or more from (x, z). It grows in there (`show`)
   settle(a, x, z, near = KINDS[a.name].far * 0.64) {
@@ -345,8 +358,9 @@ export class MireAnimals {
     let p = W || this.pick(a.name === 'inklet' ? this.pools : a.name === 'siltback' ? this.banks : this.perches, x, z, near, KINDS[a.name].far * 0.93) || { x, y: 0, z };
     a.x = p.x; a.z = p.z;
     if (W) for (let i = 0; i < 8; i++) { const b = this.random() * TAU, d = 0.04 + 0.16 * this.random(); if (this.wet(p.x + Math.cos(b) * d, p.z + Math.sin(b) * d) > WET) { a.x = p.x + Math.cos(b) * d; a.z = p.z + Math.sin(b) * d; break; } }
-    a.px = p.x; a.pz = p.z; a.tx = a.x; a.tz = a.z; a.ty = a.y = p.y; a.vx = a.vz = a.vy = a.air = a.scare = a.calm = a.down = a.left = 0; a.prey = a.lure = null; a.mode = a.name === 'sootwing' ? 'rest' : 'swim'; a.show = 0; a.wait = 1 + this.random() * 5;
+    a.px = p.x; a.pz = p.z; a.tx = a.x; a.tz = a.z; a.ty = a.y = p.y; a.vx = a.vz = a.vy = a.air = a.scare = a.calm = a.down = a.left = 0; a.prey = a.lure = a.tree = null; a.mode = a.name === 'sootwing' ? 'rest' : 'swim'; a.show = 0; a.wait = 1 + this.random() * 5;
     if (a.name === 'siltback') a.pose = 1;
+    const s = a.name === 'sootwing' && a.i < ROOST && this.tree(x, z, KINDS.sootwing.far * 0.93); if (s) { p = s.sits[(this.random() * s.sits.length) | 0]; a.tree = s; a.x = a.tx = p.x; a.y = a.ty = p.y; a.z = a.tz = p.z; }
   }
 
   floorAt(x, z) { return this.mire.land.at(x, z); }
@@ -375,6 +389,7 @@ export class MireAnimals {
       a.wait -= dt; a.vx = a.vz = a.vy = 0; a.x = a.tx; a.y = a.ty; a.z = a.tz;
       a.pose += (0 - a.pose) * ease(5, dt); a.a *= Math.exp(-6 * dt); a.roll *= Math.exp(-8 * dt); a.pitch *= Math.exp(-8 * dt);
       a.lit += ((near < 0.45 ? 0.45 : 0.1) - a.lit) * ease(1.5, dt);
+      const s = a.tree; if (s && (a.scare > 0 || (Math.hypot(s.x - J.x, s.z - J.z) < 0.6 && ctx.speed > 0.05) || M.sigh.at(a.x, a.z) > 0.55)) { this.flush(s); if (a.mode !== 'rest') return; }
       if (a.scare > 0) this.perch(a, a.x + (a.x - a.sx) * 4, a.z + (a.z - a.sz) * 4, 0.5);
       else if (a.calm <= 0 && this.guests < GUESTS && (near < 0.34 || (near < 1 && this.random() < dt * 0.07))) { a.mode = 'guest'; a.left = 7 + this.random() * 8; a.turn = this.random() < 0.5 ? -1 : 1; a.c = Math.atan2(dz, dx); this.guests++; this.visits++; }
       else if (near < 0.13) this.perch(a, a.x + dx * 3, a.z + dz * 3, 0.45);
@@ -387,6 +402,10 @@ export class MireAnimals {
       const r = 0.125 + 0.035 * Math.sin(this.t * 1.3 + a.seed * 20);
       tx = J.x + Math.cos(a.c) * r; tz = J.z + Math.sin(a.c) * r; ty = J.y + 0.085 + 0.035 * Math.sin(this.t * 1.9 + a.seed * 50); most = 0.42;
       if (a.left <= 0 || a.scare > 0 || near > 1.2) { a.calm = 14 + this.random() * 10; this.perch(a, a.x + dx * 2, a.z + dz * 2, 0.6); }
+    } else if (a.mode === 'flush') {
+      const s = a.tree, r = 0.16 + 0.16 * a.seed + 0.04 * Math.sin(this.t * 2 + a.seed * 30); a.left -= dt; a.c += a.turn * dt * (2.6 + a.seed);
+      tx = s.x + Math.cos(a.c) * r; tz = s.z + Math.sin(a.c) * r; ty = Math.max(s.y, 0) + 0.2 + 0.24 * a.seed; most = 0.62;
+      if (a.left <= 0) this.perch(a, a.x, a.z, 0.9);
     } else if (a.mode === 'lure') {
       const L = a.lure, over = L.bites ? 0.02 : 0.04, r = L.bites ? Math.max(0.012, 0.07 - a.left * 0.02) : 0.05; a.c += a.turn * dt * 2.6; a.wait -= dt;
       tx = L.at.x + Math.cos(a.c) * r; tz = L.at.z + Math.sin(a.c) * r; ty = (L.at.y ?? this.floorAt(L.at.x, L.at.z)) + (L.bites ? (L.at.size || 1) * 0.05 : 0) + over;
@@ -402,10 +421,10 @@ export class MireAnimals {
     // wings: a few strong beats, then a moment's glide
     const glide = smooth(0.55, 0.8, Math.sin(this.t * 2.1 + a.seed * 70)) * land; a.b += dt * (46 + 10 * a.seed); a.a += ((0.3 + 0.95 * Math.sin(a.b)) * (1 - glide) + 0.32 * glide - a.a) * ease(40, dt); a.y -= Math.cos(a.b) * 0.05 * dt * (1 - glide);
     a.pose += (1 - a.pose) * ease(10, dt); a.roll += (clamp(-this.face(a, Math.atan2(a.vx, a.vz), 6, dt) * 0.8, -0.7, 0.7) - a.roll) * k; a.pitch += (0.25 + a.vy - a.pitch) * k;
-    a.lit += ((a.mode === 'fly' ? 0.25 : 1) - a.lit) * ease(1.6, dt);
+    a.lit += ((a.mode === 'fly' ? 0.25 : a.mode === 'flush' ? 1.7 : 1) - a.lit) * ease(a.mode === 'flush' ? 5 : 1.6, dt);
   }
   // off to rest somewhere about `far` from (x, z), away from the jelly
-  perch(a, x, z, far) { const p = this.pick(this.perches, x, z, 0.12, far); if (p) { a.mode = 'fly'; a.tx = p.x; a.ty = p.y; a.tz = p.z; a.lure = null; } }
+  perch(a, x, z, far) { const s = a.i < ROOST && this.tree(x, z, 1.3), p = s ? s.sits[(this.random() * s.sits.length) | 0] : this.pick(this.perches, x, z, 0.12, far); a.tree = s || null; if (p) { a.mode = 'fly'; a.tx = p.x; a.ty = p.y; a.tz = p.z; a.lure = null; } }
   // a light within its sight: a Wisp, or a plant that shines so it will come
   lureBy(a) {
     const M = this.mire; let best = 1.1, got = null, bites = false;
@@ -429,6 +448,7 @@ export class MireAnimals {
       return;
     }
     if (deep < WET * 0.5) { this.leap(a); return; }
+    const blow = M.sigh.at(a.x, a.z); if (blow > 0) { const l = Math.hypot(a.x, a.z) + 1e-4; a.vx += a.x / l * blow * 0.4 * dt; a.vz += a.z / l * blow * 0.4 * dt; }     // her deep breath slides them along
     const drag = Math.exp(-2.6 * dt), x = a.x + a.vx * dt, z = a.z + a.vz * dt, still = this.hush(a.x, a.z);
     if (this.wet(x, z) > WET || this.wet(x, z) > deep) { a.x = x; a.z = z; a.vx *= drag; a.vz *= drag; } else { a.vx *= -0.35; a.vz *= -0.35; a.wait = Math.min(a.wait, 0.12); }
     a.y = M.level(a.x, a.z) + 0.0003; a.a = Math.min(1, Math.hypot(a.vx, a.vz) / 0.3);
@@ -587,6 +607,9 @@ export class MireAnimals {
     this.t += dt; this.frame++;
     this.guests = 0; for (const a of this.byName.sootwing) if (a.mode === 'guest') this.guests++;
     for (const s of this.shoals) if (Math.hypot(s.x - P.x, s.z - P.z) > KINDS.skater.far) this.gather(s, P.x, P.z, 1.1);
+    // a light low over the water draws the Skaters near it in under it, and along with it
+    for (const s of this.shoals) for (const w of this.mire.hazards.wisps) if (!w.out && w.k > 0.5 && Math.hypot(w.x - s.x, w.z - s.z) < 0.7 && this.wet(w.x, w.z) > WET * 2) { s.x += (w.x - s.x) * ease(1.5, dt); s.z += (w.z - s.z) * ease(1.5, dt); break; }
+    for (const s of this.trees) s.up = Math.max(0, s.up - dt);
     this.lull(dt, P, ctx);
     for (const h of this.herds) {
       const step = this[h.name], far = KINDS[h.name].far, arr = h.data.array, more = h.more.array; let n = h.name === 'lull' && this.eel.shown > 0.05 ? 1 : 0;
@@ -632,11 +655,12 @@ export class MireAnimals {
       for (let q = 1; q <= 2; q++) { const o = G[(i + q * 7 + (this.t * 10 | 0)) % n]; if ((o.x - g.x) ** 2 + (o.z - g.z) ** 2 < 0.35) pull += Math.sin(o.phase - g.phase); }
       g.phase = (g.phase + (g.rate + pull * 1.3) * dt) % TAU;
       const w = this.t * (0.35 + 0.6 * g.seed) + g.seed * 90, far = Math.hypot(g.hx, g.hz), hers = gather * smooth(1.9, 1.2, far), b = Math.atan2(g.hz, g.hx) + 0.35 * Math.sin(w * 0.5), r = 0.74 + 0.1 * g.seed;
-      let tx = g.hx + Math.sin(w) * 0.07 + (Math.cos(b) * r - g.hx) * hers, tz = g.hz + Math.cos(w * 0.9) * 0.07 + (Math.sin(b) * r - g.hz) * hers, ty = Math.max(M.level(g.x, g.z), this.floorAt(g.x, g.z)) + (g.hy + Math.sin(w * 1.7) * 0.014) * (1 - 0.55 * hers);
+      const blow = M.sigh.at(g.x, g.z); let tx = g.hx + Math.sin(w) * 0.07 + (Math.cos(b) * r - g.hx) * hers, tz = g.hz + Math.cos(w * 0.9) * 0.07 + (Math.sin(b) * r - g.hz) * hers, ty = Math.max(M.level(g.x, g.z), this.floorAt(g.x, g.z)) + (g.hy + Math.sin(w * 1.7) * 0.014) * (1 - 0.55 * hers);
+      if (blow > 0) { tx += g.hx / (far + 1e-4) * 0.22 * blow; tz += g.hz / (far + 1e-4) * 0.22 * blow; ty += 0.05 * blow; }
       const dx = g.x - P.x, dy = g.y - P.y - 0.04, dz = g.z - P.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-4; if (d < 0.17) { const k = (0.17 - d) / d; tx += dx * k; ty += Math.max(0, dy) * k; tz += dz * k; }
       const k = ease(1.5, dt); g.x += (tx - g.x) * k; g.y += (ty - g.y) * k; g.z += (tz - g.z) * k;
       const sap = W.read(W.nectar, g.x, g.z), was = g.fed; g.fed += (Math.min(1, sap * 2) - g.fed) * ease(0.8, dt); if (was < 0.5 && g.fed >= 0.5) this.fed++;
-      const blink = Math.max(0, Math.cos(g.phase)), on = (0.12 + 0.88 * blink ** 3 + 0.5 * g.fed + 0.2 * hers) * (1 - 0.85 * M.sour(g.x, g.z)) * (1 - 0.9 * Math.min(1, 2 * W.read(W.fear, g.x, g.z)));
+      const blink = Math.max(0, Math.cos(g.phase)), on = (0.12 + 0.88 * blink ** 3 + 0.5 * g.fed + 0.2 * hers + 0.5 * blow) * (1 - 0.85 * M.sour(g.x, g.z)) * (1 - 0.9 * Math.min(1, 2 * W.read(W.fear, g.x, g.z)));
       g.on += (on - g.on) * ease(12, dt);
       for (let o = i * 4; o < n * 8; o += n * 4) { arr[o] = g.x; arr[o + 1] = g.y; arr[o + 2] = g.z; arr[o + 3] = g.on; }
     }
