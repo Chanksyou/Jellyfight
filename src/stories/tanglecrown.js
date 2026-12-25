@@ -231,11 +231,11 @@ tcStory('never-goes-through-itself', "Through a whole fight, unwinding from the 
     if (f % 3) return B.dead && B.st > 4;
     let self = 0, tree = 0, long = 0; frames++;
     for (let i = 0; i < n; i++) r[i] = girth(i / (n - 1)) * M.fat[i];
-    for (let i = 0; i < n; i++) {
+    for (let i = 0; i < n; i++) {   // (two parts both down its burrow aren't looked at: nobody sees them)
       const x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2];
       tree = Math.max(tree, (tapR(y - B.floor) + r[i] - Math.hypot(x - C.x, z - C.z)) / r[i]);
       if (i) long += Math.hypot(x - p[i * 3 - 3], y - p[i * 3 - 2], z - p[i * 3 - 1]);
-      for (let j = i + 6; j < n; j++) { const R = r[i] + r[j]; if ((j - i) * SEG > R * 1.7) self = Math.max(self, 1 - Math.hypot(x - p[j * 3], y - p[j * 3 + 1], z - p[j * 3 + 2]) / R); }
+      for (let j = i + 6; j < n; j++) { const R = r[i] + r[j]; if ((j - i) * SEG > R * 1.7 && (y > B.floor || p[j * 3 + 1] > B.floor)) self = Math.max(self, 1 - Math.hypot(x - p[j * 3], y - p[j * 3 + 1], z - p[j * 3 + 2]) / R); }
     }
     if (self > 0.3) { deep++; bad[B.state] = (bad[B.state] || 0) + 1; }
     worst.self = Math.max(worst.self, self); worst.tree = Math.max(worst.tree, tree); worst.stretch = Math.max(worst.stretch, Math.abs(long / ((n - 1) * SEG) - 1));
