@@ -1152,6 +1152,8 @@
   --wickmother-rim: 1.4;           /* how brightly her outline burns in the bog's mark (--mire-corrupt-edge) while she is sick */
   --wickmother-flash: 0.14;        /* (how white she goes when hit) */
   --wickmother-sparks: #ff5a1a #ffd98a; --wickmother-mud: #2a2418 #3d3a22 #4a3a24; --wickmother-gas: #5a5a48; --wickmother-scorch: #1c1410;   /* what flies off her fire, the mud she throws, the gas before it is lit, the burnt ground */
+  --wrackhound-camera-distance: 0.95;  --wrackhound-camera-tilt: 0.68;  --wrackhound-camera-ahead: 0.28;   /* its fight view: back, flatter and aimed ahead, so its face, you and a whole lane are in it */
+  --wrackhound-camera-distance-phone: 0.92;  --wrackhound-camera-tilt-phone: 0.62;  --wrackhound-camera-ahead-phone: 0.34;
   /* the dead the Wrackhound stands up in salt (wrackhound-dead.js): the salt where it is worn white and where it is deep, a beetle's shell */
   --wrackhound-dead-salt: #b9c6d8; --wrackhound-dead-deep: #4a5a74; --wrackhound-dead-beetle: #241a18;
   --wrackhound-dead-cloud: 0.42 0.86 0.5 0.8;     /* how thick the salt is at its clearest and its cloudiest (0 to 1), how much of the light inside comes out through it, how it sparkles */

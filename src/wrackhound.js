@@ -27,6 +27,7 @@ import { juice } from './juice.js';
 import { sfx } from './sfx.js';
 import { Life } from './wrackhound-life.js';
 import { read } from './barrowback.js';
+import { IS_TOUCH } from './touch.js';
 
 const TAU = Math.PI * 2, { sin, cos, hypot, atan2, abs, PI, max, min } = Math;
 const clamp = THREE.MathUtils.clamp, mix = THREE.MathUtils.lerp, wrap = (a) => atan2(sin(a), cos(a));
@@ -65,7 +66,8 @@ export class Wrackhound {
     this.model = new WrackhoundModel(this.jungle, this.home); this.dead = new Dead(this.jungle, this.home); this.jungle.root.add(this.dead.holder);
     this.pose = { ...STAND }; this.base = { ...STAND }; this.from = { ...STAND };
     this.feet = this.model.feet.map((f, i) => Object.assign(f, { i, t: 1, long: 1, x0: 0, z0: 0, x1: 0, z1: 0, high: 0 }));
-    this.camera = null; this.below = 0.12;                            // (fought in the player's own view; hit low in the chest, in a new jelly's Range)
+    const ph = IS_TOUCH ? '-phone' : ''; this.camera = { distance: LOOK.num('wrackhound-camera-distance' + ph, 0.85), pitch: LOOK.num('wrackhound-camera-tilt' + ph, 0.72), ahead: LOOK.num('wrackhound-camera-ahead' + ph, 0.15) };   // its fight view (elites.js `view`): back and lower, so it, you and a whole lane are in it
+    this.below = 0.12;                                                // (hit low in the chest, in a new jelly's Range)
     // the beads it shakes off, in flight: one draw
     this.beads = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: LOOK.color('wrackhound-bead', '#dfe9f4') }), 96); this.beads.frustumCulled = false; this.beads.visible = false;
     this.beads.userData.noCollide = this.beads.userData.noCameraFade = true; this.jungle.root.add(this.beads); this.flying = [];
@@ -341,26 +343,29 @@ export class Wrackhound {
     const t = this.t, { lands } = this.when, O = this.owner;
     lands.forEach((at, i) => {
       const near = i % 2, n = near ? S.inners : S.outers, R = near ? S.inner : S.outer, spin = this.y1 + (near ? PI / n : 0) + (i > 1 ? PI / n : 0), from = at - S.tell;
-      if (this.now(from)) { this.rings[i] = this.warn('disc', this.x1, this.z1, this.beadGeo(n, R, S.radius), this.tele('circle'), _a.set(1, 1, 1), _c.set(R + S.radius, S.height, R + S.radius), spin); for (let k = 0; k < n; k++) for (let b = 0; b < 4; b++) this.flying.push({ t: -Math.random() * 0.1, long: S.tell - 0.02, a: spin + k * TAU / n, r: R, dx: (Math.random() - 0.5) * S.radius * 1.3, dz: (Math.random() - 0.5) * S.radius * 1.3, high: 0.12 + 0.16 * Math.random(), size: 0.007 + 0.009 * Math.random(), spin: Math.random() * 9 }); }
+      if (this.now(from)) { this.rings[i] = this.warn('disc', this.x1, this.z1, this.beadGeo(i, n, R, S.radius, spin), this.tele('circle'), _a.set(1, 1, 1), _c.set(R + S.radius, S.height, R + S.radius), spin); for (let k = 0; k < n; k++) if (this.bead(spin + k * TAU / n, R)) for (let b = 0; b < 4; b++) this.flying.push({ t: -Math.random() * 0.1, long: S.tell - 0.02, a: spin + k * TAU / n, r: R, dx: (Math.random() - 0.5) * S.radius * 1.3, dz: (Math.random() - 0.5) * S.radius * 1.3, high: 0.12 + 0.16 * Math.random(), size: 0.007 + 0.009 * Math.random(), spin: Math.random() * 9 }); }
       const w = this.rings[i]; if (!w) return;
       if (t < at - 1e-7) { this.fill(w, (t - from) / S.tell); return; }
       this.drop(w); this.rings[i] = null; juice.feel('impact'); this.quake(this.x1, this.z1, 0.9);
       let hit = false;
       for (let k = 0; k < n; k++) {
-        const a = spin + k * TAU / n, x = this.x1 + sin(a) * R, z = this.z1 + cos(a) * R, c = this.spot(x, z, _w), P = this.P;
+        const a = spin + k * TAU / n; if (!this.bead(a, R)) continue; const x = this.x1 + sin(a) * R, z = this.z1 + cos(a) * R, c = this.spot(x, z, _w), P = this.P;
         if (k % 2 === 0) O.fx.impact(_c.copy(c).setY(c.y + 0.012), this.color, 0.022, 5); this.splash(x, z, 3, 0.35); if (k < 3) sfx.wrackBead();
         if (!hit && hypot(P.x - c.x, P.z - c.z) < S.radius + this.jelly.radius && P.y < c.y + S.height && P.y + this.jelly.height > c.y) { hit = true; this.struck(S.dmg, this.spot(x, z, new THREE.Vector3()), S.knock); }
       }
     });
     return t >= this.secs;
   }
-  // a ring of circles in one shape, each finely ringed: one draw
-  beadGeo(n, R, r) {
-    return (this.geos ||= {})[`beads${n},${R},${r}`] ||= (() => {
-      const P = [], U = [], ix = []; for (let k = 0; k < n; k++) { const g = new THREE.RingGeometry(0, r, 20, 4).rotateX(-PI / 2), p = g.attributes.position, u = g.attributes.uv, at = P.length / 3, a = k * TAU / n; for (let i = 0; i < p.count; i++) { P.push(p.getX(i) + sin(a) * R, 0, p.getZ(i) + cos(a) * R); U.push(u.getX(i), u.getY(i)); } for (const i of g.index.array) ix.push(i + at); g.dispose(); }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => +(i % 3 === 1)), 3)); g.setIndex(ix); return g;   // (with normals, as every other Warning's shape has, it is the same shader)
-    })();
+  // a ring of circles in one shape, each finely ringed: one draw. Where one would lie past the edge of its ground there is none (`bead`)
+  beadGeo(i, n, R, r, spin) {
+    const at = (k) => k * TAU / n, g = (this.geos ||= {})['beads' + i] ||= (() => {
+      const P = [], U = [], N = [], ix = []; for (let k = 0; k < n; k++) { const c = new THREE.RingGeometry(0, r, 20, 4), u = c.attributes.uv, from = P.length / 3; for (let q = 0; q < u.count; q++) { P.push(0, 0, 0); N.push(0, 1, 0); U.push(u.getX(q), u.getY(q)); } for (const q of c.index.array) ix.push(q + from); c.dispose(); }
+      const G = new THREE.BufferGeometry(); for (const [name, a, size] of [['position', P, 3], ['normal', N, 3], ['uv', U, 2]]) G.setAttribute(name, new THREE.Float32BufferAttribute(a, size)); G.setIndex(ix); return G;   // (with normals, as every other Warning's shape has, it is the same shader)
+    })(), p = g.attributes.position, u = g.attributes.uv, each = p.count / n;
+    for (let k = 0; k < n; k++) { const a = at(k), on = this.bead(spin + a, R) ? 2 * r : 0; for (let q = k * each; q < (k + 1) * each; q++) p.setXYZ(q, sin(a) * R + (u.getX(q) - 0.5) * on, 0, cos(a) * R - (u.getY(q) - 0.5) * on); }
+    p.needsUpdate = true; g.computeBoundingSphere(); return g;
   }
+  bead(a, R, r = this.e.def.skills.shake.radius) { const X = this.home.x + this.x1, Z = this.home.z + this.z1, L = this.jungle.land; for (const [q, w] of [[0, 0], [r, 0], [-r, 0], [0, r / R], [0, -r / R]]) if (abs(L.at(X + sin(a + w) * (R + q), Z + cos(a + w) * (R + q)) - this.home.y) > 0.1) return false; return true; }
   // the beads in the air
   fly(dt) {
     const B = this.beads; let n = 0; if (!this.flying.length) { B.visible = false; return; }
