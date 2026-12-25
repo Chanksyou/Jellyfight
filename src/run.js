@@ -2815,7 +2815,7 @@ export class Run {
     const still = juice.calm || this.fx.reducedMotion?.matches;   // the device asks for reduced motion: no slow motion or shake
     if (impact) { sfx.bossDefeat(); juice.feel('boss-kill'); juice.bloomPulse(LOOK.num('bloom-pulse-boss', 0.65)); if (!still) juice.slow(...LOOK.list('boss-kill-slow', [0.7, 0.25]).map(Number)); sfx.boom(); }
     const c = this.boss.center();
-    this.fx.puff(c, 0x5a4030, 0.12, 0.8);
+    if (!this.boss.outro) this.fx.puff(c, 0x5a4030, 0.12, 0.8);      // (one with an ending of its own has no need of it)
     this.xpDrops.drop(c, 1, 30);
     this.feedTreasures(this.mods.bossLevels);
     for (const e of this.enemies.list) if (!e.dead && !e.proxy) this.enemies.kill(e, true);
