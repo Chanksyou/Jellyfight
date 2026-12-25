@@ -29,7 +29,7 @@ import { Floor } from './jungle-floor.js';
 import { Crawl } from './bug-crawl.js';
 import { corruption, hills } from './vfx.js';
 import { BREATH, fallen, leans, makeMire, tide } from './mire-land.js';
-import { MIRE, SOAK, SPILL, Sheet, mireUniforms } from './mire-water.js';
+import { ASIDE, MIRE, SOAK, SPILL, Sheet, mireUniforms } from './mire-water.js';
 import { buildSky, moonOver, skyUniforms } from './mire-horizon.js';
 import { JUNGLE_CAST, MIRE_PLANTS, MIRE_REGIONS } from './mire-plants.js';
 import { Snags, bankRoots, bark, placeSnags, tube } from './mire-wood.js';
@@ -209,7 +209,7 @@ export function buildMire(scene, seed) {
 // floats ride on the water (`tide`), or lie on the ground where there is none; and where the Underbell clears her ground (uHer) none stands
 function suit(material, { tall, floats }) {
   const [head, body] = material.vertexShader.split('void main() {');
-  material.vertexShader = `${head}${floats ? `#define LIVING\n${MIRE}` : 'uniform float uHer;\n'}void main() { vec4 root = aRoot; if (uHer > 0.0) root.w *= smoothstep(uHer - 0.04, uHer + 0.14, length(root.xz)); ${floats ? 'root.y = max(tide(length(root.xz)), root.y);' : tall < 0.06 ? '' : 'root.w *= smoothstep(0.16, 0.42, distance(root.xyz + vec3(0.0, uTall * root.w * 0.6, 0.0), cameraPosition));'}${body.replaceAll('aRoot', 'root')}`;
+  material.vertexShader = `${head}${floats ? `#define LIVING\n${MIRE}` : 'uniform float uHer;\n'}${tall < 0.04 ? '' : ASIDE}\nvoid main() { vec4 root = aRoot; if (uHer > 0.0) root.w *= smoothstep(uHer - 0.04, uHer + 0.14, length(root.xz))${tall < 0.04 ? '' : ' * aside(root.xyz)'}; ${floats ? 'root.y = max(tide(length(root.xz)), root.y);' : tall < 0.06 ? '' : 'root.w *= smoothstep(0.16, 0.42, distance(root.xyz + vec3(0.0, uTall * root.w * 0.6, 0.0), cameraPosition));'}${body.replaceAll('aRoot', 'root')}`;
 }
 
 class Mire {

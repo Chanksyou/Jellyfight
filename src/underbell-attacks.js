@@ -134,7 +134,7 @@ export const ATTACKS = {
   tear(dt, P) {
     const S = this.skill('turnover'), M = this.model, W = this.want, t = this.st, pull = S.tears, tip = pull + S.tip, all = tip + S.roll;
     if (this.now(dt)) { this.clearAll(); this.tore = this.heardTear = 0; this.rolled = this.rang = false; sfx.underIn(pull); }
-    W.lamps = 1; W.view_distance = 2.05; W.view_pitch = 0.29; W.view_ahead = 0.8;
+    W.lamps = 1; W.view_distance = 2.2; W.view_pitch = 0.25; W.view_ahead = 0.85;
     if (t < pull) {                                          // a long breath in, everything drawn tight; and one after another the roots let go
       const k = t / pull, n = Math.floor((t - 0.5) / S.next) + 1; for (; this.heardTear < min(4, Math.floor(t / S.next) + 1); this.heardTear++) sfx.underTear(this.heardTear); this.air = -0.5; W.curl = 0.4 + 0.7 * k; W.rate = 14; W.y = this.rest.y + 0.05 * k + 0.006 * sin(this.t * 41) * k;
       for (; this.tore < min(4, n); this.tore++) { const A = M.roots[this.tore]; A.w = 16; A.going = 1; juice.shake(0.12); A.point(9, _b); this.thud(_b, 1.2); }
@@ -145,7 +145,7 @@ export const ATTACKS = {
     if (this.taken) {
       const T = this.taken, u = clamp((t - pull) / S.tip), v = clamp((t - tip) / S.roll), lean = 0.95 * smooth(0, 1, u) ** 1.25, a = lean + (PI - 0.95) * smooth(0, 0.86, v), high = this.y0 + LIES, wide = M.skin.wide;
       // over she goes about the way she tips: her low side stays just clear of the ground, then she swims up and over, and settles
-      _x.set(sin(T.a), 0, -cos(T.a)); M.q.setFromAxisAngle(_x, a); const clear = this.y0 + 0.05 + max(0, wide * sin(min(a, PI / 2)) - 0.03), swim = this.y0 + HANGS + 0.30 * sin(PI * smooth(0.05, 1, v)); M.at.y += (mix(max(high, clear), swim, smooth(0.0, 0.42, v)) - M.at.y) * (1 - exp(-14 * dt));
+      _x.set(sin(T.a), 0, -cos(T.a)); M.q.setFromAxisAngle(_x, a); const clear = this.y0 + 0.05 + max(0, wide * sin(min(a, PI / 2)) - 0.03), swim = this.y0 + HANGS + 0.22 * sin(PI * smooth(0.05, 1, v)); M.at.y += (mix(max(high, clear), swim, smooth(0.0, 0.42, v)) - M.at.y) * (1 - exp(-14 * dt));
       const K = M.skin; W.rate = 4; W.dome = v > 0.05 ? 1 : 0; W.curl = mix(0.6, 0.2, u); W.clench = v > 0 ? 1.1 * sin(PI * smooth(0.0, 0.42, v)) ** 2 + 0.8 * sin(PI * smooth(0.55, 0.95, v)) ** 2 : 0; this.swimming = true;
       if (v > 0.16 && !this.rang) { this.rang = true; sfx.underSnap(); juice.shake(0.2); for (let i = 0; i < 8; i++) this.thud(_b.set(cos(i / 8 * TAU) * 0.8, 0, sin(i / 8 * TAU) * 0.8), 0.7); this.wash(1.2); }
       // the jelly slides down her as she tips, and is on the mud when she goes over

@@ -23,6 +23,9 @@ import { HAZE, SKY } from './mire-horizon.js';
 const TAU = Math.PI * 2, f = (x) => x.toFixed(5);
 export const SPILL = 0.55;                // how sour a spot has to be to burn
 
+// In the fight nothing tall stands between the eye and her (as wide as she is there, narrow here): 1 it stays .. 0 it is gone. Asked of a plant's foot, or of a point of a tree
+export const ASIDE = /* glsl */`
+float aside(vec3 at) { if (uHer <= 0.0) return 1.0; vec2 c = cameraPosition.xz; float l = length(c), k = dot(at.xz, c) / (l * l), w = mix(uHer * 0.95, 0.2, clamp((k * l - uHer) / max(0.1, l - uHer), 0.0, 1.0)); return max(1.0 - smoothstep(0.25, 0.6, k * l), smoothstep(w, w + 0.14, length(at.xz - c * k))); }`;
 export const MIRE = /* glsl */`
 uniform sampler2D uWays; uniform vec3 uSour;
 uniform vec4 uFall;     // the Underbell drinks the bog (mire-hush.js): how far along (0..1), how clear it is (0..1), how hard it streams to her, and how far it has (m)
