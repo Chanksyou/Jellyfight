@@ -652,6 +652,7 @@ export const sfx = {
     if (kind === 'loomwalker') return sfx.loomCall('alarm');
     if (kind === 'wickmother') return sfx.wickCall('wake');
     if (kind === 'wrackhound') return sfx.wrackCall('wake');
+    if (kind === 'saltwright') return sfx.saltCall('wake');
     tone('triangle', 390, 210, 0.18, 0.035);
   },
   roomDetail(vol = 1) {
@@ -3624,6 +3625,135 @@ export const sfx = {
   wrackSet() {
     if (!ready() || !gap('wrackSet', 150)) return; if (sample('wrack-set')) return; const j = jitter(0.07);
     tone('triangle', 420 * j, 250 * j, 0.05, 0.08); noise(2400 * j, 2, 0.025, 0.06, 'bandpass'); swell('noise', [1300 * j, 1900 * j, 1200 * j], 0.28, 0.06, { delay: 0.05, peak: 0.6, q: 1.4 });
+  },
+  // the Saltwright (elites.js): a mantis shrimp that hammers the salt flat, the shore's mason. Stone, shell and salt: dry clicks, hammer
+  // cracks (each a hard snap, then its bubble falling in, a second lower thud), crystals splitting, grains running, never a roar. Its takes are
+  // real rock, ice, seashells, sand, a cat's purr and a small creature (pack elite-saltwright); its voice, telegraphs and big hits keep
+  // these synthesized sounds as a light top (under), the rest play recorded alone.
+  // its voice: wake is a low rattling purr and a chitter as it notices you, angry the purr racing under a hard chitter, well a soft purr
+  saltCall(mood) {
+    if (!ready() || !gap('saltCall', 300)) return;
+    const before = taken;
+    if (mood === 'well') { if (sample('salt-well')) return; } else if (mood === 'angry') { if (sample('salt-angry', { urgent: true })) return; } else if (sample('salt-call')) return;
+    const j = jitter(0.05), d = mood === 'well' ? 0.8 : 1, purr = tremolo(now(), now() + d + 0.02, mood === 'angry' ? 38 : mood === 'well' ? 20 : 25, 0.85); purr.out.connect(sfxBus);
+    under(before, () => {
+      swell('noise', mood === 'well' ? [1500 * j, 1900 * j, 1300 * j] : [2100 * j, 2900 * j, 2300 * j], d, mood === 'well' ? 0.07 : mood === 'angry' ? 0.17 : 0.11, { peak: 0.35, q: 1.8, out: purr.out });
+      swell('sawtooth', [430 * j, 480 * j, 410 * j], d, 0.022, { peak: 0.35, out: purr.out });
+      const n = mood === 'angry' ? 9 : mood === 'well' ? 3 : 5;                                                    // the chitter: short pips, each a little off the last
+      for (let i = 0; i < n; i++) { const f = (mood === 'well' ? 1300 : 2100) * j * (1 + 0.16 * Math.sin(i * 2.4)); tone('triangle', f, f * 1.25, 0.035, mood === 'well' ? 0.025 : mood === 'angry' ? 0.09 : 0.05, (mood === 'angry' ? 0.05 : 0.3) + i * (mood === 'angry' ? 0.07 : 0.09)); }
+    });
+  },
+  // one hard pointed foot on salt (k: how hard): a dry tick and a few grains
+  saltStep(k = 1) {
+    if (!ready() || !gap('saltStep', 50)) return; const j = jitter(0.14);
+    quieter(Math.max(0.05, Math.min(1.2, k)), () => {
+      if (sample('salt-step', { soft: true, max: 2 })) return;
+      noise(3600 * j, 2.2, 0.025, 0.17, 'bandpass'); tone('triangle', 1500 * j, 900 * j, 0.03, 0.09); noise(6200 * j, 1.2, 0.05, 0.035, 'bandpass', 0.012);
+    });
+  },
+  // an arm drawn back to strike: three dry clicks up its joint, the last one locks (at 0.12 s)
+  saltCock() {
+    if (!ready() || !gap('saltCock', 80)) return; const j = jitter(0.08), before = taken;
+    if (sample('salt-cock', { urgent: true })) return;
+    under(before, () => [[0, 1900, 0.1], [0.055, 2400, 0.13], [0.12, 1500, 0.26]].forEach(([at, f, v]) => { noise(f * 1.8 * j, 2, 0.02, v, 'bandpass', at); tone('triangle', f * j, f * 0.7 * j, 0.03, v * 0.6, at); }));
+  },
+  // a jab, the fastest punch there is: it snaps out and lands `hit` s from now, its small thud straight after
+  saltJab(hit = 0.05) {
+    if (!ready() || !gap('saltJab', 60)) return; const j = jitter(0.07), before = taken, h = Math.max(0, hit);
+    if (sample('salt-jab', { urgent: true, peakAt: now() + h })) return;
+    under(before, () => {
+      if (h > 0.02) swell('noise', [1600 * j, 5200 * j], h, 0.07, { peak: 0.95, q: 1 });
+      noise(4600 * j, 0.9, 0.02, 0.26, 'bandpass', h); tone('triangle', 2300 * j, 900 * j, 0.025, 0.14, h);
+      tone('sine', 420 * j, 130, 0.1, 0.14, h + 0.035); noise(900 * j, 1.2, 0.07, 0.08, 'bandpass', h + 0.035, 450 * j);
+    });
+  },
+  // a hammer on the salt. k 1, the first strike: a hard snap, then its bubble falling in, a lower thud. From 1.3 up (the second strike, 1.6)
+  // a far heavier one: lower, a deeper and later collapse, the salt splitting outward for near a second
+  saltCrack(k = 1) {
+    if (!ready() || !gap('saltCrack', 90)) return; const j = jitter(0.05), before = taken, big = k >= 1.3;
+    if (big) { if (sample('salt-crack-big', { urgent: true })) return; } else if (sample('salt-crack', { urgent: true })) return;
+    under(before, () => {
+      const r = big ? 0.66 : 1, at = big ? 0.1 : 0.065, v = big ? 1 : 0.72;
+      noise(4400 * j * r, 0.8, big ? 0.05 : 0.025, 0.3 * v, 'bandpass'); tone('triangle', 2100 * j * r, 700 * j * r, 0.04, 0.17 * v);
+      tone('sine', 330 * j * r, big ? 42 : 80, big ? 0.5 : 0.18, 0.24 * v, at); noise(1000 * j * r, 1, big ? 0.3 : 0.12, 0.27 * v, 'bandpass', at, 380 * j * r);
+      patter(big ? 6 : 4, at + 0.06, big ? 0.7 : 0.25, 0.045 * v);
+      if (big) for (const t of [0.24, 0.38, 0.55]) noise(2600 * j, 1.6, 0.05, 0.09, 'bandpass', t, 1300 * j);
+    });
+  },
+  // both fists pounding the ground: two blows a breath apart, all weight
+  saltPound() {
+    if (!ready() || !gap('saltPound', 150)) return; const j = jitter(0.06), before = taken;
+    if (sample('salt-pound', { urgent: true })) return;
+    under(before, () => {
+      for (const [at, v] of [[0, 0.75], [0.032, 1]]) { noise(2400 * j, 0.9, 0.035, 0.18 * v, 'bandpass', at); tone('triangle', 700 * j, 260 * j, 0.09, 0.14 * v, at); }
+      tone('sine', 170 * j, 46, 0.32, 0.22, 0.03); noise(850 * j, 0.8, 0.2, 0.13, 'bandpass', 0.05, 380 * j); patter(5, 0.1, 0.35, 0.03);
+    });
+  },
+  // light and cracking running through the salt to you for secs (0.4 to 1.4): small splits, faster and higher, there exactly at secs
+  saltRun(secs = 0.8) {
+    if (!ready() || !gap('saltRun', 150)) return; const j = jitter(0.05), d = Math.max(0.2, secs), before = taken;
+    if (sample('salt-run', { urgent: true, steady: true, secs: d })) return;
+    under(before, () => {
+      swell('noise', [1800 * j, 3000 * j, 5200 * j], d, 0.13, { peak: 0.85, q: 1.2 });
+      for (let i = 0, n = Math.max(5, Math.round(d * 14)); i < n; i++) { const u = Math.sqrt(i / n); noise((2200 + 2600 * u) * j * jitter(0.15), 3, 0.025, 0.1 + 0.12 * u, 'bandpass', u * (d - 0.03)); }
+    });
+  },
+  // the plate under you kicked up: its edges snap, stone tears loose, grains thrown
+  saltLift() {
+    if (!ready() || !gap('saltLift', 150)) return; const j = jitter(0.06), before = taken;
+    if (sample('salt-lift', { urgent: true })) return;
+    under(before, () => {
+      noise(3400 * j, 0.9, 0.04, 0.24, 'bandpass'); tone('sine', 190 * j, 62, 0.24, 0.2); tone('triangle', 900 * j, 380 * j, 0.06, 0.12);
+      swell('noise', [900 * j, 2000 * j, 3600 * j], 0.32, 0.16, { peak: 0.4, q: 1.3 }); swell('noise', [5600 * j, 4200 * j], 0.5, 0.05, { delay: 0.06, peak: 0.25, q: 0.9 }); patter(5, 0.2, 0.35, 0.03);
+    });
+  },
+  // it drops back in pieces: a slab's slap, then bits of it knocking and settling
+  saltFall() {
+    if (!ready() || !gap('saltFall', 150)) return; const j = jitter(0.07), before = taken;
+    if (sample('salt-fall')) return;
+    under(before, () => {
+      noise(1500 * j, 0.9, 0.09, 0.17, 'bandpass', 0, 700 * j); tone('triangle', 480 * j, 190 * j, 0.12, 0.12); tone('sine', 150 * j, 60, 0.18, 0.12);
+      for (const [at, f, v] of [[0.13, 1900, 0.1], [0.21, 1400, 0.08], [0.33, 2300, 0.06], [0.47, 1700, 0.04]]) { noise(f * j, 2, 0.04, v, 'bandpass', at); tone('triangle', f * 0.5 * j, f * 0.36 * j, 0.04, v * 0.5, at); }
+      patter(6, 0.15, 0.55, 0.03);
+    });
+  },
+  // tugging at a stuck hammer: stone grinds on stone, gives a little and catches
+  saltStuck() {
+    if (!ready() || !gap('saltStuck', 120)) return; if (sample('salt-stuck')) return; const j = jitter(0.09);
+    const grind = tremolo(now(), now() + 0.28, 31, 0.8); grind.out.connect(sfxBus);
+    swell('noise', [900 * j, 1500 * j, 1100 * j], 0.26, 0.13, { peak: 0.6, q: 2.2, out: grind.out }); noise(2200 * j, 2, 0.03, 0.1, 'bandpass', 0.25); tone('triangle', 620 * j, 430 * j, 0.05, 0.07, 0.25);
+  },
+  // it comes loose: a last scrape and a clean stony pop (at 0.13 s), crumbs after
+  saltFree() {
+    if (!ready() || !gap('saltFree', 200)) return; if (sample('salt-free')) return; const j = jitter(0.07);
+    swell('noise', [1000 * j, 2600 * j], 0.13, 0.1, { peak: 0.85, q: 2 }); noise(2800 * j, 1.1, 0.035, 0.2, 'bandpass', 0.13); tone('triangle', 520 * j, 1050 * j, 0.05, 0.13, 0.13);
+    tone('sine', 210 * j, 90, 0.12, 0.11, 0.135); patter(5, 0.17, 0.3, 0.035);
+  },
+  // the crust of salt breaking off its back: brittle cracks, pieces falling, grains running down
+  saltShed() {
+    if (!ready() || !gap('saltShed', 150)) return; if (sample('salt-shed')) return; const j = jitter(0.08);
+    for (const [at, v] of [[0, 0.16], [0.045, 0.1], [0.12, 0.12]]) noise(3200 * j * jitter(0.2), 1.8, 0.03, v, 'bandpass', at);
+    swell('noise', [5400 * j, 6400 * j, 4200 * j], 0.7, 0.07, { delay: 0.03, peak: 0.2, q: 0.9 }); patter(6, 0.1, 0.5, 0.045);
+  },
+  // a hit on it: a knock on hard shell with a tick of its voice
+  saltHurt() {
+    if (!ready() || !gap('saltHurt', 80)) return; const j = jitter(0.09), before = taken;
+    if (sample('salt-hurt', { soft: true, max: 1 })) return;
+    under(before, () => { tone('triangle', 1250 * j, 820 * j, 0.05, 0.12); noise(2900 * j, 2, 0.025, 0.08, 'bandpass'); tone('triangle', 1900 * j, 2400 * j, 0.05, 0.03, 0.03); });
+  },
+  // beaten, it heals (played in place of boom): salt running off it, and crystals ringing one above another
+  saltHeal() {
+    if (!ready() || !gap('saltHeal', 500)) return; const j = jitter(0.015), f = 164.8 * j, before = taken;
+    if (sample('salt-heal')) return;
+    under(before, () => {
+      swell('noise', [5200, 4200, 3000], 1.5, 0.025, { peak: 0.3, q: 1 });
+      [4, 6, 8, 12].forEach((m, i) => { tone('sine', f * m, f * m * 0.999, 1.5 - i * 0.15, 0.06 - i * 0.01, 0.05 + i * 0.25); tone('triangle', f * m * 2.01, f * m * 2, 0.35, 0.012, 0.05 + i * 0.25); });
+    });
+  },
+  // healed, at work: one small warm tap of a mason's chisel
+  saltTap() {
+    if (!ready() || !gap('saltTap', 70)) return; if (sample('salt-tap')) return; const j = jitter(0.12);
+    tone('triangle', 1050 * j, 860 * j, 0.07, 0.08); tone('sine', 1720 * j, 1700 * j, 0.09, 0.024); noise(2400 * j, 2, 0.018, 0.05, 'bandpass'); noise(4200 * j, 1.5, 0.05, 0.008, 'bandpass', 0.02);
   },
   // the Mushroom Pillow: a long soft breath in, the spores puffed out (a plush pff, a sparkle as they
   // scatter, the whoosh they drift on), spores settling (soft ticks), the spots bursting as columns

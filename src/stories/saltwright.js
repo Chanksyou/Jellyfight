@@ -1,0 +1,227 @@
+// Stories: the Saltwright (src/saltwright.js, src/saltwright-model.js, src/saltwright-plates.js, src/saltwright-life.js), the
+// Paleshore's own Elite, on shore number 7. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
+
+import { PLAYER } from '../events.js';
+import { CONFIG } from '../config.js';
+import { CONTENT } from '../content.js';
+import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx.js';
+import { ACTS } from '../saltwright-life.js';
+import { EVERY_ATTACK, G, V, checkAttack, fresh, ok, record, salty, saltSpot, shownWarnings, startSalty, step, story, stub, tp, noChests } from './kit.js';
+
+const WALK = CONFIG.player.walkSpeed;   // m/s: a new jelly's own pace
+const SK = () => CONTENT.elites.saltwright.skills;
+const hits = (log) => log.filter((d) => d.source === 'saltwright' && d.targetId === PLAYER);
+const say = (o) => JSON.parse(JSON.stringify(o, (_, v) => (typeof v === 'number' ? +v.toFixed(3) : v)));
+const swStory = (name, about, play, more = {}) => story('shore/saltwright-' + name, { about, shore: true, setup() { fresh({ bubbles: false, lash: false }); }, play, ...more });
+// put the held jelly `d` m from its middle, `a` rad round from straight ahead of it
+function around(e, d, a = 0) {
+  const { player, APT } = G(), P = player.position, B = e.brain, y = B.yaw + a;
+  P.x = B.home.x + B.x + Math.sin(y) * d; P.z = B.home.z + B.z + Math.cos(y) * d; P.y = APT.jungle.land.at(P.x, P.z) + 0.001;
+}
+
+// play one attack to its end (its hammer's stuck time included); each(i) runs before every frame, `fps` of them a second
+function whole(e, each = () => {}, fps = 60, most = 12) {
+  let began = false, n = 0;
+  for (; n < most * fps; n++) { each(n); if (fps === 60) step(1); else G().GAME.step(1 / fps); began ||= e.state === 'windup'; if (began && e.state === 'idle' && e.brain.move !== 'stuck') break; }
+  e.cool = 1e9;
+  return n / fps;
+}
+// put the held jelly at (x, z) from its spot, standing
+function put(e, x, z, up = 0) { const P = G().player.position, B = e.brain; P.x = B.home.x + x; P.z = B.home.z + z; P.y = G().APT.jungle.land.at(P.x, P.z) + 0.001 + up; }
+
+swStory('waits-among-its-plates', "It's on the high ground of loose dry plates, low on the salt and knocking at its cracks until you come up onto it; then it rears, both eyes on you.", () => {
+  fresh({ bubbles: false, lash: false });
+  const e = salty(), B = e.brain, T = G().APT.jungle.land.tops; step(30); const asleep = B.move, low = B.model.headAt.y - e.base.y, P = saltSpot(0, 0.4); tp(P.x, P.y, P.z); let high = 0; step(130, () => { high = Math.max(high, B.model.headAt.y - e.base.y); return false; });
+  return ok(T[e.spec.top].make === 'towers' && asleep === 'alone' && high > low + 0.05 && B.met && B.model.pose.scan < 0.9, say({ make: T[e.spec.top].make, asleep, low, high }));
+});
+
+swStory('every-attack-warns', 'Each of its attacks shows a floor shape with a volume over it, the two filling together, builds no shader, and leaves no Warning behind.', () => {
+  const out = {}, bad = [];
+  for (const [name, a] of Object.entries(EVERY_ATTACK.shore.saltwright)) { const r = out[name] = checkAttack('saltwright', name, a); if (!(r.shown && r.filling && r.gone && r.newShaders === 0)) bad.push(name); }
+  return ok(!bad.length, { bad, ...out });
+});
+
+swStory('picks-by-where-you-stand', 'Close it jabs, but never twice running; further off it lifts the salt under you; and every third attack is its double strike, wherever you are.', () => {
+  const e = startSalty(null), B = e.brain, row = (d) => { around(e, d); step(1); B.count = 0; B.did = null; return Array.from({ length: 6 }, () => B.pick()).join(); };
+  const near = row(0.35), far = row(1);
+  return ok(near === 'jabs,lift,twice,jabs,lift,twice' && far === 'lift,lift,twice,lift,lift,twice', { near, far });
+});
+
+swStory('jabs-follow-you', "Its jabs go where you are when each one locks: stand still and all of them hit, keep swimming round it and none does. Angry it jabs with both arms at once, the second lane ahead of you: swim on, from standing still or already going, and you slip between the two; stop once you're out of the first and you're safe too.", () => {
+  const S = SK().jabs, e = startSalty('jabs', { at: [0, 0.4] }), a = record('damage_taken'); const secs = whole(e, () => around(e, 0.4)), stood = hits(a).map((d) => d.amount);
+  const f = startSalty('jabs', { at: [0, 0.4] }), b = record('damage_taken'); let way = f.brain.yaw; whole(f, () => { way += WALK / 60 / 0.42; put(f, f.brain.x + Math.sin(way) * 0.42, f.brain.z + Math.cos(way) * 0.42); });
+  const g = startSalty('jabs', { at: [0, 0.4], angry: true }); let lanes = 0; whole(g, () => { lanes = Math.max(lanes, shownWarnings().floor.length); });
+  // a new jelly swimming round it while it's angry, `d` m from its middle; `stop` s after each pair of lanes locks it holds still until they land
+  const angry = (d, stop) => {
+    const h = startSalty('jabs', { at: [0, d], angry: true }), B = h.brain, P = G().player.position, log = record('damage_taken'); let x = P.x - B.home.x, z = P.z - B.home.z;
+    whole(h, () => { const m = B.marks.find((q) => !q.done && B.t >= q.from), w = Math.atan2(x - B.x, z - B.z), v = m && B.t > m.h - (m.h - m.from) * (1 - S.lock) + stop ? 0 : WALK / 60; x += Math.cos(w) * v; z -= Math.sin(w) * v; put(h, x, z); });
+    return hits(log).length;
+  };
+  const on = [0.3, 0.45, 0.6].map((d) => angry(d, 9)), halted = [0.3, 0.45, 0.6].map((d) => angry(d, 0.25)), still = angry(0.4, -9);
+  return ok(stood.length === S.blows && stood.every((d) => d === S.dmg) && !hits(b).length && lanes === 2 && secs < 2.2 && !Math.max(...on, ...halted) && still === S.angryBlows, say({ stood, moving: hits(b).length, lanes, secs, on, halted, still }));
+});
+
+swStory('the-warning-is-the-plate', "It pounds the ground, and the plate of salt you stand on is the Warning: its own shape, crack to crack. Then that plate is kicked up. On it you're hit and thrown up; step over the crack, or be in the air over it, and you aren't.", () => {
+  const S = SK().lift, L = G().APT.jungle.land, out = {}; let match = 0, all = 0, up = 0, flew = 0;
+  for (const how of ['on', 'off', 'over']) {
+    const e = startSalty('lift', { at: [0, 0.55] }), B = e.brain, log = record('damage_taken'), thrown = record('knockback'), P = G().player.position; let seen = null;
+    whole(e, () => {
+      const m = B.marks.find((q) => q.plates?.length && !q.down); if (!m || seen === m) { if (how === 'over' && m && Math.abs(B.t - m.at) < 0.08) put(e, P.x - B.home.x, P.z - B.home.z, S.height + 0.02); return; }
+      seen = m; const q = m.plates[0].q;
+      if (how === 'on') { put(e, q.x - B.home.x, q.z - B.home.z); for (let i = 0; i < 300; i++) { const a = i * 2.4, r = q.r * Math.sqrt(i / 300), x = q.x + Math.sin(a) * r, z = q.z + Math.cos(a) * r, is = B.plates.hits(m.plates[0].o, V(x, L.at(x, z), z), B.jelly, S.height); all++; if (is === (B.plates.under(x, z) === m.plates[0].o)) match++; } }
+      if (how === 'off') { const a = Math.atan2(q.x - B.home.x - B.x, q.z - B.home.z - B.z) + 1.57; put(e, q.x - B.home.x + Math.sin(a) * (q.r + 0.03), q.z - B.home.z + Math.cos(a) * (q.r + 0.03)); }
+    });
+    out[how] = hits(log).length; if (how === 'on') { flew = Math.max(0, ...thrown.filter((k) => k.targetId === PLAYER).map((k) => k.launch || 0)); }
+  }
+  const e = startSalty('lift', { at: [0, 0.55] }); whole(e, () => { for (const v of e.brain.plates.own.uLift.value) up = Math.max(up, v.x); });
+  return ok(out.on >= 2 && !out.off && !out.over && match / all > 0.93 && up > S.up * 0.8 && flew === S.launch, say({ ...out, shape: match / all, up, flew }));
+});
+
+swStory('never-the-same-plate-while-it-flies', "Stand where you are and the next plate it marks is another one beside you: one that's on its way up or down is never marked again. Angry it kicks up two at a time.", () => {
+  const S = SK().lift, rows = [false, true].map((angry) => { const e = startSalty('lift', { at: [0, 0.55], angry }), B = e.brain; let got = []; whole(e, () => { if (B.marks.length && B.move === 'lift') got = B.marks.map((m) => m.plates.map((p) => p.o)); }); return got; });
+  const one = rows.every((r) => new Set(r.flat()).size === r.flat().length);
+  return ok(one && rows[0].length === S.lifts && rows[0].every((r) => r.length === 1) && rows[1].filter((r) => r.length === 2).length >= S.lifts - 1, { rows });
+});
+
+swStory('the-second-hit-sticks', "The double strike: it darts to you and hits one circle, and hits the same spot again, harder. Stand in it and both hit; swim out at a new jelly's own pace once the circle locks and neither does; step back in after the first and the second does. Then its hammer is stuck, and hits on it do their normal damage.", () => {
+  const S = SK().twice, out = [];
+  for (const how of ['stay', 'leave', 'return']) {
+    const e = startSalty('twice', { at: [0, 0.55] }), B = e.brain, log = record('damage_taken'); let n = 0, spot = null, ring = 0;
+    for (; n < 600 && B.move !== 'stuck'; n++) {
+      if (B.aim) { spot ||= { ...B.aim }; ring = Math.max(ring, B.marks[1]?.w?.[0].scale.x || 0); const inside = how === 'stay' || (how === 'return' && B.t > B.when.h + 0.05), d = inside ? 0.05 : how === 'leave' ? WALK * (B.t - S.windup * S.lock) : S.radius * S.grow + 0.12; put(e, spot.x + Math.sin(spot.a + 1.57) * d, spot.z + Math.cos(spot.a + 1.57) * d); }
+      step(1);
+    }
+    const H = B.model.fists[B.hammer], at = Math.hypot(H.x - B.home.x - spot.x, H.z - B.home.z - spot.z), hp = e.hp; let held = 0, shift = 0; step(6); e.damage(10); const took = hp - e.hp, x = B.x, z = B.z;
+    for (n = 6; n < 400 && B.move === 'stuck'; n++) { step(1); if (B.move !== 'stuck') break; if (n < 80) held = Math.max(held, Math.hypot(H.x - B.home.x - spot.x, H.z - B.home.z - spot.z)); shift = Math.max(shift, Math.hypot(B.x - x, B.z - z)); if (shownWarnings().floor.length) break; }
+    out.push({ how, hits: hits(log).map((d) => d.amount).join(), at, held, shift, ring, secs: n / 60, took });
+  }
+  return ok(out[0].hits === `${S.dmg},${S.dmg2}` && out[1].hits === '' && out[2].hits === `${S.dmg2}` && out.every((o) => o.at < 0.03 && o.held < 0.04 && o.shift < 1e-6 && Math.abs(o.ring - S.radius * S.grow) < 1e-3 && Math.abs(o.secs - S.stuck) < 0.08 && o.took === 10), say(out));
+});
+
+swStory('angry-it-strikes-two-places', "Under 65% Health it rears up with its arms thrown wide, the painted eyes on you, and the salt breaks off its back. Then its double strike goes for two places before a hammer sticks.", () => {
+  const S = SK().twice, e = startSalty(null), B = e.brain, M = B.model; e.hp = e.maxHp * 0.6; let wide = 0, high = 0; const salt0 = B.salt; step(60 * 4, () => { wide = Math.max(wide, M.pose.wide); high = Math.max(high, M.headAt.y - e.base.y); return B.move === 'stand' && B.t > 0.2 && e.angry; });
+  const salt = B.salt, rage = M.rage, f = startSalty('twice', { at: [0, 0.5], angry: true }); let spots = 0, was = null, stuck = 0; whole(f, () => { if (f.brain.aim && f.brain.aim !== was) spots++; was = f.brain.aim; if (f.brain.move === 'stuck' && !stuck) stuck = spots; });
+  // hurt that much while its hammer is stuck, it changes as soon as the hammer is free, before any other attack
+  const h = startSalty('twice', { at: [0, 0.5] }); step(60 * 6, () => h.brain.move === 'stuck'); h.hp = h.maxHp * 0.6; let next = 'stuck'; step(60 * 4, () => { next = h.brain.move; return next !== 'stuck' && next !== 'stand'; });
+  return ok(next === 'show' && wide > 0.95 && high > 0.17 && salt0 === 1 && salt === 0 && rage === 1 && spots === S.angryDoubles && stuck === S.angryDoubles, say({ next, wide, high, salt0, salt, rage, spots, stuck }));
+});
+
+swStory('never-goes-over-the-edge', 'Its high ground ends in drops. Whichever way it darts, calm or angry, and wherever you stand, it keeps ground under all six feet, and it never jumps: outside a dart it moves no more than a step a frame.', () => {
+  let drop = 0, out = 0, darted = 0, jump = 0;
+  for (let i = 0; i < 10; i++) {
+    const a = i / 10 * Math.PI * 2, e = startSalty('twice', { at: [Math.sin(a) * 0.62, Math.cos(a) * 0.62], angry: i % 2 === 1 }), B = e.brain, L = B.jungle.land; let far = 0, x = B.x, z = B.z;
+    whole(e, () => {
+      const X = B.home.x + B.x, Z = B.home.z + B.z, y = L.at(X, Z); far = Math.max(far, Math.hypot(B.x, B.z)); if (B.move !== 'twice') jump = Math.max(jump, Math.hypot(B.x - x, B.z - z)); x = B.x; z = B.z; if (B.aim && i % 2) put(e, -Math.sin(a) * 0.62, -Math.cos(a) * 0.62);
+      for (let k = 0; k < 8; k++) drop = Math.max(drop, Math.abs(L.at(X + Math.sin(k * Math.PI / 4) * 0.14, Z + Math.cos(k * Math.PI / 4) * 0.14) - y));
+    });
+    if (far > 0.1) darted++; out = Math.max(out, far);
+  }
+  return ok(drop < 0.085 && out < 0.66 && darted >= 8 && jump < 0.012, say({ drop, out, darted, jump }));
+});
+
+swStory('holds-at-any-frame-rate', 'At 24, 30 and 50 frames a second it fights as it does at 60: the same hits, its hammers on their mark, and it never comes apart.', () => {
+  const run = (fps) => { const got = []; let far = 0; for (const [name, angry] of [['jabs', false], ['lift', true], ['twice', true]]) { const e = startSalty(name, { at: [0, 0.45], angry }), B = e.brain, M = B.model, log = record('damage_taken'); whole(e, () => { for (const p of [M.headAt, M.backAt, ...M.fists]) { const d = Math.hypot(p.x - M.chest.x, p.y - M.chest.y, p.z - M.chest.z); far = Number.isFinite(d) ? Math.max(far, d) : 9; } }, fps); got.push(hits(log).length); } return { got: got.join(), far }; };
+  const at = Object.fromEntries([60, 50, 30, 24].map((f) => [f, run(f)]));
+  return ok(Object.values(at).every((r) => r.got === at[60].got && r.far < 0.45), say(at));
+});
+
+swStory('its-warnings-lie-on-the-ground', 'Every Warning it makes (a lane, both circles, the plate) follows the bumps of the salt, so no part of it is hidden under the ground.', () => {
+  const sunk = {}, look = (B, key, w) => {
+    const m = w[0], p = m.geometry.attributes.position, ix = m.geometry.index.array, land = B.jungle.land, v = m.position.clone(), c = v.clone(); let worst = 0; m.updateMatrixWorld();
+    for (let t = 0; t < ix.length; t += 3) { let y = 0; c.set(0, 0, 0); for (let k = 0; k < 3; k++) { v.fromBufferAttribute(p, ix[t + k]).applyMatrix4(m.matrixWorld); y += land.at(v.x, v.z) / 3; c.addScaledVector(v, 1 / 3); } worst = Math.max(worst, land.at(c.x, c.z) - y); }
+    sunk[key] = worst;
+  };
+  let B = startSalty('jabs', { at: [0, 0.4] }).brain; step(300, () => B.marks[0]?.w?.[0] && B.t > 0.3); look(B, 'lane', B.marks[0].w[0]);
+  B = startSalty('twice', { at: [0, 0.4] }).brain; step(300, () => B.aim); look(B, 'circle', B.marks[0].w); step(300, () => B.marks[1]?.w); look(B, 'wider', B.marks[1].w);
+  B = startSalty('lift', { at: [0, 0.5] }).brain; step(300, () => B.marks[0]?.plates?.[0]?.w); look(B, 'plate', B.marks[0].plates[0].w);
+  return ok(Object.values(sunk).every((s) => s < 0.012), say(sunk));
+});
+
+// beat it, and wait till it's well and walking about
+function healed(at = [0, 0.35]) { const e = startSalty(null, { at }); e.damage(1e6); step(60 * 14, () => e.brain.healed && e.brain.move !== 'heal'); noChests(); return e; }
+
+swStory('beaten-it-heals', "Beaten, it isn't broken: the corruption drains out of it from its tail to its nose, its own colours come up, it looks at you, and hurts nobody.", () => {
+  const { run } = G(), e = startSalty(null), B = e.brain, log = record('damage_taken');
+  e.damage(1e6); step(60); const lying = B.move, sick = B.model.sick; step(60 * 12, () => B.move !== 'heal');
+  return ok(lying === 'heal' && sick > 0.5 && B.model.sick === 0 && B.model.rage === 0 && !hits(log).length && !run.elites.alive.includes(e), say({ lying, sick, now: B.model.sick, move: B.move }));
+});
+
+swStory('well-it-never-does-the-same-thing-on-the-same-spot', 'Well again, it wanders its high ground in little runs and does something else wherever it stops: never either of the last two things, never two in one place. It keeps to its ground and hurts nobody.', () => {
+  const J = G().APT.jungle, e = healed(), B = e.brain, away = saltSpot(0, 1.6), log = record('damage_taken'), did = [], bad = []; tp(away.x, away.y, away.z); let was = B.move, out = 0, broken = 0, fastest = 0, x = B.x, z = B.z;
+  for (let k = 0; k < 60 * 150; k++) {
+    step(1); const m = B.move;
+    if (m !== was && m !== 'stroll') did.push({ m, x: B.x, z: B.z }); was = m;
+    if (Math.hypot(B.x, B.z) > 0.5 || Math.abs(J.land.at(B.home.x + B.x, B.home.z + B.z) - B.home.y) > 0.08) out++;
+    fastest = Math.max(fastest, Math.hypot(B.x - x, B.z - z) * 60); x = B.x; z = B.z;
+    const c = B.model.chest; if (!Number.isFinite(c.x + c.y + c.z)) broken++;
+  }
+  const acts = did.filter((d) => d.m !== 'greet');
+  acts.forEach((d, i) => { const before = acts.slice(Math.max(0, i - 2), i); if (before.some((p) => p.m === d.m)) bad.push('again: ' + d.m); if (before.some((p) => Math.hypot(d.x - p.x, d.z - p.z) < 0.1)) bad.push('same spot: ' + d.m); });
+  return ok(!bad.length && new Set(acts.map((d) => d.m)).size >= 5 && !out && !broken && fastest < 0.2 && !hits(log).length, say({ bad, did: did.map((d) => d.m + ' ' + d.x.toFixed(2) + ',' + d.z.toFixed(2)), out, broken, fastest }));
+});
+
+swStory('well-its-knocks-let-the-light-out', 'It knocks along a crack it once sealed, listens, and knocks again: at each knock its hammer is down on the salt, and at the last one light runs out along the cracks, a hand and more from where it knocked.', () => {
+  const J = G().APT.jungle, W = J.weave, e = healed(), B = e.brain, M = B.model, away = saltSpot(0, 1.4); tp(away.x, away.y, away.z); step(120); B.life.begin('open');
+  const knocks = []; stub(W, 'pulse', function (X, Z, k) { knocks.push({ t: B.t, X, Z, k, off: Math.min(...M.fists.map((f) => Math.hypot(f.x - X, f.z - Z))), high: Math.min(...M.fists.map((f) => f.y - J.land.at(f.x, f.z))) }); return W.constructor.prototype.pulse.call(this, X, Z, k); });
+  let far = 0;
+  for (let k = 0; k < 60 * 20 && B.move === 'open'; k++) {
+    step(1); const l = knocks.find((q) => q.k > 1); if (!l) continue;
+    for (let a = 0; a < 24; a++) for (const d of [0.25, 0.4]) if (W.read(W.glow, l.X + Math.sin(a * Math.PI / 12) * d, l.Z + Math.cos(a * Math.PI / 12) * d) > 0.15) far = Math.max(far, d);
+  }
+  const last = knocks.findIndex((q) => q.k > 1), own = knocks.slice(0, last + 1);
+  return ok(own.length >= 2 && own[last].t - own[0].t > 1.2 && own.every((q) => q.off < 0.05 && q.high < 0.05) && far >= 0.25, say({ own: own.map((q) => [q.t, q.k, q.off, q.high]), far }));
+});
+
+swStory('well-nothing-it-does-hurts-you', "Stand right beside it through every single thing it does once it's well, at 24 frames a second: no Warning is shown, nothing hits you, and it never comes apart.", () => {
+  const e = healed(), B = e.brain, log = record('damage_taken'), warned = [], bad = []; B.life.shy = 1e9;
+  for (const name of Object.keys(ACTS)) {
+    B.life.begin(name); let far = 0;
+    for (let k = 0; k < 24 * 22 && B.move === name; k++) { around(e, 0.24, k % 48 < 24 ? 0.5 : -0.5); G().GAME.step(1 / 24); for (const p of [B.model.headAt, ...B.model.fists]) { const l = Math.hypot(p.x - B.model.chest.x, p.y - B.model.chest.y, p.z - B.model.chest.z); far = Number.isFinite(l) ? Math.max(far, l) : 9; } }
+    const w = shownWarnings(); if (w.floor.length || w.volume.length) warned.push(name); if (far > 0.4 || B.move === name) bad.push([name, far, B.move]);
+  }
+  return ok(!hits(log).length && !warned.length && !bad.length, say({ hits: hits(log).length, warned, bad }));
+});
+
+swStory('well-it-greets-you', "Come up to it after a while away and it stops what it's doing: both its eyes stop on you, its feelers come out to you, and it knocks on the salt, once.", () => {
+  const J = G().APT.jungle, e = healed(), B = e.brain, P = G().player.position; around(e, 0.95); step(60 * 6); let met = null, knocks = 0, stare = 1, feel = 0;
+  for (let k = 0; k < 60 * 40 && met === null; k++) { const a = Math.atan2(P.x - B.home.x - B.x, P.z - B.home.z - B.z); P.x = B.home.x + B.x + Math.sin(a) * 0.36; P.z = B.home.z + B.z + Math.cos(a) * 0.36; P.y = J.land.at(P.x, P.z) + 0.001; step(1); if (B.move === 'greet') met = k / 60; }
+  const W = J.weave; stub(W, 'pulse', function (X, Z, k) { if (Math.hypot(X - B.home.x - B.x, Z - B.home.z - B.z) < 0.25) knocks++; return W.constructor.prototype.pulse.call(this, X, Z, k); });
+  for (let k = 0; k < 60 * 8 && B.move === 'greet'; k++) { step(1); stare = Math.min(stare, B.model.pose.scan); feel = Math.max(feel, B.model.pose.feel); }
+  const off = Math.abs(Math.atan2(Math.sin(Math.atan2(P.x - B.home.x - B.x, P.z - B.home.z - B.z) - B.yaw), Math.cos(Math.atan2(P.x - B.home.x - B.x, P.z - B.home.z - B.z) - B.yaw)));
+  return ok(met !== null && knocks === 1 && stare < 0.05 && feel > 0.9 && off < 0.5, say({ met, knocks, stare, feel, off }));
+});
+
+swStory('beaten-its-river-comes', 'Beat it and the water comes down the channel it kept shut; the other two stay dry.', () => {
+  const M = G().APT.jungle, e = startSalty(null), top = e.spec.top, line = M.land.channels.map((c) => c.line[4]), awake = () => line.map((p) => +M.awakeAt(p.x, p.z).toFixed(2)), before = awake(); e.damage(1e6); step(60 * 8); const after = awake();
+  return ok(before.every((k) => k === 0) && after.every((k, i) => (i === top ? k > 0.9 : k < 0.1)), { top, before, after });
+});
+
+swStory('it-gives-up-when-you-leave', 'Swim off its high ground in the middle of an attack and it stops: its Warnings go, and it walks back to its spot and settles down to its cracks again.', () => {
+  const e = startSalty('lift', { at: [0, 0.5] }), B = e.brain; step(300, () => shownWarnings().floor.length); const shown = shownWarnings().floor.length, P = saltSpot(0, 2.2); tp(P.x, P.y, P.z); step(60); const w = shownWarnings(); step(60 * 9);
+  const home = Math.hypot(B.x, B.z);
+  return ok(shown === 1 && !w.floor.length && !w.volume.length && e.state === 'idle' && B.move === 'alone' && home < 0.02, say({ shown, left: w.floor.length, move: B.move, home }));
+});
+
+swStory('real-bubbles-reach-it', "The jelly's own Bubbles find it and take its Health.", () => {
+  const e = startSalty(null, { at: [0, 0.4], bubbles: true }), hp = e.hp; step(60 * 4); const after = e.hp;
+  return ok(after < hp, { hp, after });
+});
+
+swStory('its-sounds-are-recordings', 'Every sound role in its pack plays a real recording when its cue is called, and its fight plays its cocked arm, jab, crack, pound, run, lift, fall, stuck hammer and its coming free.', async () => {
+  unlockAudio(); const loaded = await loadPack('elite-saltwright'), packs = await (await fetch('/assets/audio/packs.json')).json(), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  await wait(1500); const missing = [];
+  for (const [role, r] of Object.entries(packs['elite-saltwright'].roles)) { freeVoices(); const log = cueLog(() => 0); sfx[r.cue[0]](...r.cue.slice(1)); cueLog(null); if (!log.some((c) => c.cue === role && c.recorded)) missing.push(role); await wait(350); }
+  const log = cueLog(() => 0);
+  whole(startSalty('jabs', { at: [0, 0.4] })); whole(startSalty('lift', { at: [0, 0.5] })); whole(startSalty('twice', { at: [0, 0.5] }));
+  cueLog(null); const seen = new Set(log.map((c) => c.cue)), want = ['salt-cock', 'salt-jab', 'salt-crack', 'salt-pound', 'salt-run', 'salt-lift', 'salt-fall', 'salt-stuck', 'salt-free', 'salt-step'].filter((c) => !seen.has(c));
+  return ok(loaded && !missing.length && !want.length, { loaded, missing, want, seen: [...seen] });
+});
+
+swStory('it-is-cheap-to-draw', 'A whole fight, its change and its healing build no shader, and its head, back and hammers stay one connected animal whatever it does.', () => {
+  const { APT } = G(), e = startSalty(null, { at: [0, 0.4] }), B = e.brain, M = B.model; G().GAME.render(); const built = APT.renderer.info.programs.length; let far = 0, bad = 0; const moves = new Set();
+  const look = () => { moves.add(B.move); for (const p of [M.headAt, M.backAt, ...M.fists]) { const l = Math.hypot(p.x - M.chest.x, p.y - M.chest.y, p.z - M.chest.z); if (!Number.isFinite(l)) bad++; else far = Math.max(far, l); } };
+  e.cool = 0; for (let k = 0; k < 60 * 14; k++) { step(1); look(); if (k % 240 === 0) G().GAME.render(); }
+  e.hp = e.maxHp * 0.5; for (let k = 0; k < 60 * 14; k++) { step(1); look(); if (k % 240 === 0) G().GAME.render(); }
+  e.damage(1e6); for (let k = 0; k < 60 * 12; k++) { step(1); look(); if (k % 240 === 0) G().GAME.render(); }
+  return ok(!bad && far < 0.45 && APT.renderer.info.programs.length === built && ['jabs', 'lift', 'twice', 'stuck', 'show', 'heal', 'stroll'].every((m) => moves.has(m)), say({ far, bad, built, now: APT.renderer.info.programs.length, moves: [...moves] }));
+});
