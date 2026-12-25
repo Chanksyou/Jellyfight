@@ -8,7 +8,7 @@
 //   reach(q, ux, uz)     how far it goes from its middle along (ux, uz) and across it: { along, across }
 //   hit(ax, az, bx, bz, wide)   the first piece the line a..b runs into, { q, t (0..1 along it), x, z }, or null
 //   near(x, z)           [the nearest piece, how far from its face (m, below 0 inside it)]
-//   hold(P, r, dt, was)  puts P outside every piece it stands in, on the side it came from (`was`: where it was a moment ago); the piece it touched, or null
+//   hold(P, r, dt, was)  puts P outside every piece it stands in, on the side it came from (`was`: where it was a moment ago); the last piece it touched, or null (`met`: all of them)
 //   spikes(k)            the whole floor but its middle bristles, k 0..1 (the Offer)
 import * as THREE from 'three';
 import { LOOK } from './look.js';
@@ -74,7 +74,7 @@ export function slabs(shore, most, name) {
 
 export class Salt {
   constructor(scene, shore, fight, most = 6) {
-    this.scene = scene; this.shore = shore; this.fight = fight; this.most = most; this.list = []; this.bits = []; this.bristle = 0; this.at_ = {}; this.to_ = {}; this.near_ = [null, 9];
+    this.scene = scene; this.shore = shore; this.fight = fight; this.most = most; this.list = []; this.bits = []; this.bristle = 0; this.at_ = {}; this.to_ = {}; this.near_ = [null, 9]; this.met = [];
     this.dust = LOOK.list('stillclaw-bits', ['#d5dee8', '#9fb0c2', '#f2f6fa']); this.mesh = slabs(shore, MANY + FIELD, 'salt the Stillclaw left'); scene.add(this.mesh);
     const r = rng(41); this.field = Array.from({ length: FIELD }, (_, i) => { const a = i * 2.39996, d = 0.27 + 1.03 * Math.sqrt((i + 0.5) / FIELD); return { x: sin(a) * d, z: cos(a) * d, h: 0.09 + 0.13 * r(), w: 0.035 + 0.03 * r(), a: r() * TAU, own: r() * 50, late: 0.3 * r() }; });
   }
@@ -115,12 +115,14 @@ export class Salt {
   near(x, z, but = null) { const o = this.near_; o[0] = null; o[1] = 9; for (const q of this.list) if (q.on && q !== but) { const l = this.from(q, x, z).d - q.r; if (l < o[1]) { o[1] = l; o[0] = q; } } return o; }
   hit(ax, az, bx, bz, wide = 0) { const l = hypot(bx - ax, bz - az), n = Math.ceil(l / 0.02); for (let i = 1; i <= n; i++) { const t = i / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t, [q, d] = this.near(x, z); if (q && d < wide) return { q, t, x, z }; } return null; }
   hold(P, r, dt = 1, was = null) {
-    const { x: sx, z: sz } = P; let on = null, back = false; for (const q of this.list) {
-      if (!q.on || P.y > this.y(q.mid) + q.h * q.k) continue; const o = this.from(q, P.x, P.z), by = q.r + r - o.d; if (by <= 0) continue; on = q; let nx = o.d ? (P.x - o.x) / o.d : 1, nz = o.d ? (P.z - o.z) / o.d : 0, go = by;
+    const { x: sx, z: sz } = P, met = this.met; met.length = 0; let on = null, back = false; for (const q of this.list) {
+      if (!q.on || P.y > this.y(q.mid) + q.h * q.k) continue; const o = this.from(q, P.x, P.z), by = q.r + r - o.d; if (by <= 0) continue; on = q; met.push(q); let nx = o.d ? (P.x - o.x) / o.d : 1, nz = o.d ? (P.z - o.z) / o.d : 0, go = by;
       if (q.k < 1 || q.fast) go = min(by, 2.2 * dt);                                                                  // still coming up: it shoves aside what stands there
       else if (was) { const { x, z, d } = o, w = this.from(q, was.x, was.z, this.was_ ||= {}); if (w.d > q.r + r - 0.015) { const wx = (was.x - w.x) / w.d, wz = (was.z - w.z) / w.d; if (nx * wx + nz * wz < 0) { nx = wx; nz = wz; go = q.r + r + d; back = true; } } o.x = x; o.z = z; }   // (so quick that it is past the middle: back it goes)
       P.x += nx * go; P.z += nz * go;
     }
+    // (where two pieces meet, what the second did may have put it back in the first)
+    if (met.length > 1) for (let n = 0; n < 3; n++) for (const q of met) if (q.k >= 1 && !q.fast) { const o = this.from(q, P.x, P.z), by = q.r + r - o.d; if (by > 0 && o.d) { P.x += (P.x - o.x) / o.d * by; P.z += (P.z - o.z) / o.d * by; } }
     // (two pieces shoving at once are no harder than one: never a jump. But as far as it came in one frame it can be put back)
     const l = hypot(P.x - sx, P.z - sz), most = max(2.6 * dt, was ? hypot(sx - was.x, sz - was.z) : 0); if (l > most && !back) { P.x = sx + (P.x - sx) / l * most; P.z = sz + (P.z - sz) / l * most; }
     return on;

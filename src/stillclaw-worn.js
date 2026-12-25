@@ -53,7 +53,10 @@ export class Worn {
     const c = this.cast; if (c) { c.was = c.t; c.t += dt; CASTS[c.name].call(this, c, dt, P); if (c.over) this.stop(); }
     this.lie(dt, P); this.looks.update(dt);
   }
-  next() { if (!this.bag.some((i) => !this.jellies[i].dead)) { this.bag = [0, 1, 2].sort(() => Math.random() - 0.5); if (this.bag[0] === this.last && this.alive > 1) this.bag.push(this.bag.shift()); } let i; do i = this.bag.shift(); while (this.jellies[i].dead); this.last = i; return this.jellies[i]; }
+  next() {   // (never the same one twice running while another is left)
+    const up = (i) => !this.jellies[i].dead; if (!this.bag.some(up)) this.bag = [0, 1, 2].sort(() => Math.random() - 0.5);
+    const on = this.bag.filter(up), i = on.find((i) => i !== this.last) ?? on[0]; this.bag.splice(this.bag.indexOf(i), 1); this.last = i; return this.jellies[i];
+  }
   begin(name, j = this.jellies[0]) {
     this.stop(); const F = this.fight, c = this.cast = { name, j, S: this.S[name], t: 0, was: 0, marks: [], orbs: [], lines: [], from: V().set(F.at.x, F.y0, F.at.z), aim: atan2(this.was.x - F.at.x, this.was.z - F.at.z) };
     c.now = (t) => c.t >= t && c.was < t; c.mark = (...a) => { const w = F.mark(...a); c.marks.push(w); return w; }; c.unmark = (w) => { const i = c.marks.indexOf(w); if (i >= 0) { c.marks.splice(i, 1); F.unmark(w); } return null; };
