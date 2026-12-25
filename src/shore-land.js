@@ -105,7 +105,16 @@ function placesOf(random, home, tops) {
   return [...near, ...near.map(([a, b]) => [-a, -b])].map(([sx, sz], i) => {
     const kind = kinds[i], t = past[i], off = t ? -Math.sign(sx * t.sz - sz * t.sx) : 0, out = 2.42 + 0.12 * random(), by = 0.42 * off + 0.16 * (random() - 0.5); if (t) t.side = Math.abs(sx * (t.sz + t.sx * 0.5) - sz * (t.sx - t.sz * 0.5)) < 1 ? 1 : -1; const r = { pools: 1.0, reef: 0.9, crystals: 0.84, bones: 1.05 }[kind], p = { kind, x: sx * out - sz * by, z: sz * out + sx * by, r, a: Math.atan2(-sz, -sx) };
     if (kind === 'reef') { p.knolls = []; for (let t = 0; t < 400 && p.knolls.length < 9; t++) { const a = random() * TAU, d = Math.sqrt(random()) * (r - 0.14), q = { x: p.x + Math.cos(a) * d, z: p.z + Math.sin(a) * d, r: 0.085 + 0.1 * random() ** 1.5, tall: 0 }; q.tall = 0.05 + q.r * (0.5 + 0.5 * random()); if (Math.max(Math.abs(q.x), Math.abs(q.z)) < PLAY - q.r - 0.05 && p.knolls.every((o) => Math.hypot(o.x - q.x, o.z - q.z) > o.r + q.r + 0.12)) p.knolls.push(q); } }
+    if (kind === 'bones') p.line = lying(p, off);
     return p;
+  });
+}
+// How the bones lie, from the middle of the skull to the tail: 41 points [x, z]. The skull looks in toward the middle; the rest curves off, away from the channel on that side (`off`)
+function lying(p, off) {
+  const K = [[0.96, -0.2], [0.66, -0.08], [0.36, 0.06], [0.08, 0.32], [-0.2, 0.62], [-0.4, 0.85], [-0.52, 1.04], [-0.6, 1.2]], c = Math.cos(p.a), s = Math.sin(p.a);
+  return Array.from({ length: 41 }, (_, i) => {
+    const t = i / 40 * (K.length - 3), n = Math.min(K.length - 4, Math.floor(t)), f = t - n, [u, w] = [0, 1].map((k) => { const [a, b, d, e] = [K[n][k], K[n + 1][k], K[n + 2][k], K[n + 3][k]]; return b + 0.5 * f * (d - a + f * (2 * a - 5 * b + 4 * d - e + f * (3 * (b - d) + e - a))); }), v = -off * w;
+    return [p.x + c * u - s * v, p.z + s * u + c * v];
   });
 }
 
@@ -161,11 +170,13 @@ function shape(random, tops, home, plates, places) {
     const rim = (0.24 + 0.1 * n2(x / 0.4, z / 0.4 + 44)) * (1 - 0.92 * gap) * smooth(p.r + 0.25, p.r - 0.22, d) * smooth(0.4, 0.58, d); soft[k] = Math.max(soft[k], smooth(0.62, 0.5, d)); if (rim > 0.1) stand[k] = 1;
     return h + (PAN - 0.05 - h) * smooth(0.6, 0.38, d) * (1 - 0.6 * gap * smooth(0.3, 0.5, d)) + rim;
   }); }
-  // dunes: salt as fine as flour, blown into ridges with a long back and a steep lee, one behind another
+  // dunes: salt as fine as flour, blown into ridges with a long back and a steep lee, one behind another. Round the bones' head and chest the wind has scoured
+  // it away, and heaped it up over their loins
   { const p = place.bones, c = Math.cos(p.a + 0.5), s = Math.sin(p.a + 0.5); each((h, x, z, k) => {
     const d = Math.hypot(x - p.x, z - p.z) + 0.25 * n3(x / 0.6 + 15, z / 0.6), on = smooth(p.r + 0.15, p.r - 0.35, d); if (!on) return h;
     const u = (x - p.x) * c + (z - p.z) * s, v = (z - p.z) * c - (x - p.x) * s, w = (u + 0.22 * n2(v / 0.7 + 7, u / 1.4) + 0.16 * v * v) / 0.62 + 10.3, f = w - Math.floor(w); soft[k] = Math.max(soft[k], smooth(0.05, 0.4, on));
-    return h + (PAN + 0.02 + (0.2 + 0.09 * n1(v / 0.6 + 80, Math.floor(w) * 3.1)) * smooth(0, 0.72, f) * smooth(1, 0.74, f) - h) * on;
+    let by = 9, t = 0; p.line.forEach(([a, b], i) => { const q = Math.hypot(a - x, b - z); if (q < by) { by = q; t = i / 40; } }); const heap = p.line[26], bare = smooth(0.46, 0.27, by) * smooth(0.62, 0.52, t);
+    return h + (PAN + 0.02 + (0.2 + 0.09 * n1(v / 0.6 + 80, Math.floor(w) * 3.1)) * smooth(0, 0.72, f) * smooth(1, 0.74, f) * (1 - 0.85 * bare) + 0.13 * smooth(0.34, 0.04, Math.hypot(x - heap[0], z - heap[1])) - h) * on;
   }); }
   // where the bog ends: a ledge of peat over the whole shore, its edge gone down into the salt
   each((h, x, z) => { const u = PLAY + 0.2 - x * home.sx, v = PLAY + 0.2 - z * home.sz, across = Math.cbrt(Math.max(0, u) ** 3 + Math.max(0, v) ** 3), d = across - 1.15 + 0.5 * n3(x / 0.8 + 3, z / 0.8 + 9); return h + (PAN + 0.19 + 0.05 * n4(x / 0.35, z / 0.35) - h) * smooth(0.75, -0.1, d); });

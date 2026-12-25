@@ -52,6 +52,7 @@ const EMBER = new THREE.Vector3();
 //   tick(run, dt)       once a step of the game, for what it does to the jelly and the bugs
 //   wake(i), sleep()    high ground `i` has let its river go (how far that has come: ctx.awakeAt(x, z), 0..1); and a new night: all as it was
 //   reset(P)            the jelly has been put somewhere else
+//   solids              meshes no one sees, already in the scene, that stop the jelly (userData.noCollide, as main.js adds them itself); with userData.crawl a bug climbs them
 const PARTS = [buildReef, buildCrystals, buildBones, buildSalts, buildTrees, buildBirds, buildShells, buildCrust, buildSound];
 
 export function buildShore(scene, seed) {
@@ -139,6 +140,8 @@ export function buildShore(scene, seed) {
     return m;
   });
 
+  solids.push(...parts.flatMap((p) => p.solids || []));
+
   // --- the water, and the sky it shows
   buildSky(root, uniforms);
   const brine = new Brine(root, uniforms, land, ripples), channels = land.channels.map((c, i) => new Channel(root, uniforms, land, ripples, c, rng(seed + 80 + i)));
@@ -147,7 +150,7 @@ export function buildShore(scene, seed) {
   const moon = new THREE.DirectionalLight(LOOK.color('jungle-actor-moon', '#dbe8f2'), LOOK.num('jungle-actor-key', 1.6));
   moon.position.copy(moonAt); root.add(sky, moon);
 
-  return new Shore({ parts, scene, root, seed, land, weave, random, uniforms, wind, spots, solids, here, ripples, start, ways, stain, bed, brine, channels, crawl: new Crawl(at, [], HALF) });
+  return new Shore({ parts, scene, root, seed, land, weave, random, uniforms, wind, spots, solids, here, ripples, start, ways, stain, bed, brine, channels, crawl: new Crawl(at, solids.filter((m) => m.userData.crawl), HALF) });
 }
 
 // which step of a channel a square lies in, if any
