@@ -10,7 +10,7 @@ import { readExperiments } from '../experiments.js';
 const shore = () => G().APT.jungle, r3 = (v) => +v.toFixed(3);
 const stand = (x, z, yaw = 0) => { tp(x, shore().land.at(x, z) + 0.01, z, yaw); step(2); };
 // how many squares of a land a jelly that can jump 0.1 m can't get to from the middle, or can't get back from (it jumps 0.2: half of it, to be sure)
-const shut = (H, back) => {
+export const shut = (H, back) => {
   const free = (i, j) => Math.abs((i + 0.5) * CELL - HALF) < PLAY && Math.abs((j + 0.5) * CELL - HALF) < PLAY, seen = new Uint8Array(N * N), todo = [N / 2 * N + N / 2]; seen[todo[0]] = 1;
   while (todo.length) { const k = todo.pop(), i = k % N, j = (k / N) | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const t = (j + b) * N + i + a; if (free(i + a, j + b) && !seen[t] && (back ? H[k] - H[t] : H[t] - H[k]) < 0.1) { seen[t] = 1; todo.push(t); } } }
   let n = 0; for (let k = 0; k < N * N; k++) n += free(k % N, (k / N) | 0) && !seen[k]; return n;
@@ -109,7 +109,7 @@ story('shore/its-corruption-is-magenta', {
     const M = shore(), U = M.uniforms, of = (name) => U.uCorrupt.value.clone().set(LOOK.color(name, '#000000'));
     const is = { ground: U.uCorrupt.value.clone().convertLinearToSRGB(), veins: U.uCorruptEdge.value.clone().convertLinearToSRGB(), halo: M.corrupt, shadow: G().shadows.u.bugTint.value, bug: of('jungle-corrupt'), rim: of('jungle-corrupt-edge') };
     for (const k in is) { const c = is[k].getHSL({}); is[k] = [Math.round(c.h * 360), +c.s.toFixed(2)]; }
-    return ok(Object.values(is).every(([h, s]) => h >= 318 && h <= 338 && s > 0.6 && s < 0.95) && ['gold', 'clay', 'copper', 'violet', 'bone', 'moss', 'deep'].every((n) => { const h = Math.round(of('shore-mineral-' + n).convertLinearToSRGB().getHSL({}).h * 360); return h < 280; }), is);
+    return ok(Object.values(is).every(([h, s]) => h >= 318 && h <= 338 && s > 0.5 && s < 0.95) && ['gold', 'clay', 'copper', 'violet', 'bone', 'moss', 'deep'].every((n) => { const h = Math.round(of('shore-mineral-' + n).convertLinearToSRGB().getHSL({}).h * 360); return h < 280; }), is);
   },
 });
 

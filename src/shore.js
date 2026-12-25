@@ -35,7 +35,7 @@ import { buildSalts } from './shore-salts.js';
 import { buildTrees } from './shore-trees.js';
 import { buildBirds } from './shore-birds.js';
 import { buildShells } from './shore-shells.js';
-import { buildCrust } from './shore-crust.js';
+import { THIN, buildCrust } from './shore-crust.js';
 import { buildReef } from './shore-reef.js';
 import { buildCrystals } from './shore-crystals.js';
 import { buildBones } from './shore-bones.js';
@@ -45,10 +45,10 @@ import { buildSound } from './shore-sound.js';
 import { Wrackhound } from './wrackhound.js';
 import { loadWrackhound } from './wrackhound-model.js';
 
-const TAU = Math.PI * 2, TILE = 22, ROOM = 90000;   // (ROOM: triangles for the plants)
+const TAU = Math.PI * 2, TILE = 44, ROOM = 90000;   // (TILE: squares a side of one piece of ground, a draw each: nearly all of them are in view at once; ROOM: triangles for the plants)
 const COMING = 15;                                   // s the river takes to come all the way down its channel and out over its third
 const SLEEP = 12;                                    // s from one breath of the sleeper under the hill to the next
-const SICK = new THREE.Vector3();
+const SICK = new THREE.Vector3(), PLACE_SIDE = { pools: 'poolsSide', reef: 'reefSide', crystals: 'crystalsSide', bones: 'bonesSide' };
 // The parts of the shore that live in files of their own. Each is built before the plants, in this order, from one `ctx` (buildShore), and stands clear of
 // what is in `ctx.rooted` ([{ x, z, r }]), adding its own there, and puts where a bird may land in `ctx.perches` ([{ x, y, z }]). What it gives back may have, all of them optional:
 //   shade(q, px, m)     draws its shadow, and the dark at its foot, on the ground's shade: canvas `q`, `px(x)` metres to pixels, `m` pixels to a metre; green, added
@@ -56,6 +56,8 @@ const SICK = new THREE.Vector3();
 //   tick(run, dt)       once a step of the game, for what it does to the jelly and the bugs
 //   wake(i), sleep()    high ground `i` has let its river go (how far that has come: ctx.awakeAt(x, z), 0..1); and a new night: all as it was
 //   reset(P)            the jelly has been put somewhere else
+//   soften(run, amount) a hit is landing on the jelly: gives back what is left of it
+//   solids              meshes no one sees, already in the scene, that stop the jelly (userData.noCollide, as main.js adds them itself); with userData.crawl a bug climbs them
 const PARTS = [buildReef, buildCrystals, buildBones, buildPools, buildSalts, buildTrees, buildBirds, buildShells, buildCrust, buildAir, buildSound];
 // Its own Elites, a row each: { kind, brain, make, load }, `load` what must have come down before the shore is built (loadShore), `make` the high ground made for it (land.tops): 'mirror' the Wrackhound's, 'towers' the Saltwright's,
 // 'steps' the Shellwarden's. Beaten, each lets its own river go (`spec.top`, wake).
@@ -66,7 +68,7 @@ export const loadShore = () => Promise.all(ELITES.map((e) => e.load?.()));
 
 export function buildShore(scene, seed) {
   LOOK.vars = { ...LOOK.vars, ...Object.fromEntries(Object.entries(LOOK.vars).filter(([k]) => k.includes('shore')).map(([k, v]) => [k.replace('shore', 'jungle'), v])) };
-  const random = rng(seed * 7919 + 31), land = makeShore(seed), { at, slope, shore, roads, deepRoot, home } = land, weave = new Weave();
+  const random = rng(seed * 7919 + 31), land = makeShore(seed, THIN.on), { at, slope, shore, roads, deepRoot, home } = land, weave = new Weave();
   const root = new THREE.Group(); root.name = 'The Paleshore'; scene.add(root);
   const ways = [...roads, deepRoot], start = { x: home.sx * 2.78, z: home.sz * 2.78 };
 
@@ -96,7 +98,7 @@ export function buildShore(scene, seed) {
       get edge() { const wall = Math.max(at(x + 0.16, z), at(x - 0.16, z), at(x, z + 0.16), at(x, z - 0.16)) - y; return Math.max(smooth(0.12, 0.22, wall), smooth(-0.35, -0.05, Math.max(Math.abs(x), Math.abs(z)) - PLAY)); },
     };
   };
-  const crowded = new Float32Array(SIZE * SIZE), crowd = { near: (x, z) => weave.read(crowded, x, z), add: (x, z, r) => weave.spot(crowded, x, z, r, 0.9) }; const rooted = land.heap ? [land.heap] : [];
+  const crowded = new Float32Array(SIZE * SIZE), crowd = { near: (x, z) => weave.read(crowded, x, z), add: (x, z, r) => weave.spot(crowded, x, z, r, 0.9) }; const rooted = land.thins.map((p) => ({ x: p.x, z: p.z, r: p.r * 1.25 })); if (land.heap) rooted.push(land.heap);   // (nothing stands on thin salt, or where the Shellwarden heaps its shells)
   const taken = (x, z, r) => Math.hypot(start.x - x, start.z - z) < 0.2 + r || rooted.some((p) => Math.abs(p.x - x) < 0.4 && Math.hypot(p.x - x, p.z - z) < p.r + r);
   const ctx = { root, land, weave, uniforms, here, start, stain, seed, moonAt, rooted, taken, ways, scene, perches: [], awakeAt: (x, z) => awakeAt(land, uniforms.uAwake.value, x, z) }, parts = PARTS.map((build) => build(ctx));
   const spots = grow(random, here, at, taken, crowd, SHORE_PLANTS);
@@ -148,6 +150,7 @@ export function buildShore(scene, seed) {
     m.name = 'shore edge'; m.position.set(x * (PLAY + 0.1), 2, z * (PLAY + 0.1)); m.userData.noCollide = m.userData.noCameraFade = true; root.add(m);
     return m;
   });
+  for (const p of parts) solids.push(...p.solids || []);
 
   // --- the water, and the sky it shows
   buildSky(root, uniforms);
@@ -157,7 +160,7 @@ export function buildShore(scene, seed) {
   const moon = new THREE.DirectionalLight(LOOK.color('jungle-actor-moon', '#dbe8f2'), LOOK.num('jungle-actor-key', 1.6));
   moon.position.copy(moonAt); root.add(sky, moon);
 
-  return new Shore({ parts, scene, root, seed, land, weave, random, uniforms, wind, spots, solids, here, ripples, start, ways, stain, bed, brine, channels, crawl: new Crawl(at, [], HALF) });
+  return new Shore({ parts, scene, root, seed, land, weave, random, uniforms, wind, spots, solids, here, ripples, start, ways, stain, bed, brine, channels, crawl: new Crawl(at, solids.filter((m) => m.userData.crawl), HALF) });
 }
 
 // which step of a channel a square lies in, if any
@@ -209,6 +212,7 @@ class Shore {
       id, duration, clock, music, track, treasures, toughness, power, xpMult, eliteHp,
       name: 'The Paleshore', subtitle: 'A test world', rooms: ['Shore'], parts: [],
       tick: (run, dt) => { if (run.t < this.ran) this.sleep(); this.ran = run.t; for (const p of this.parts) p.tick?.(run, dt); },   // (a new night: it is all asleep again)
+      soften: (run, amount) => this.parts.reduce((a, p) => p.soften?.(run, a) ?? a, amount),
       test: true,                          // never saved, never scored: every run here is a dev run (run.js)
       wading: (p) => { const d = this.deep(p.x, p.z); return d > 0.012 && p.y < this.level(p.x, p.z) - 0.008; },
       downstream: (p, v) => { const c = this.bed.at(p.x, p.z), q = c && this.bed.next(c); if (!c || c === q) return 0; const l = Math.hypot(q.x - c.x, q.z - c.z) || 1, s = Math.hypot(v.x, v.z); return s > 0.05 ? Math.max(0, ((q.x - c.x) * v.x + (q.z - c.z) * v.z) / (l * s)) : 0; },   // 1 going down with the river (run.js)
@@ -237,19 +241,22 @@ class Shore {
   //   tree, tower (+ Side)  the high ground dead trees stand on, and the one of salt towers: each gives the wind a note
   //   her, herSide          how near the sleeper under the hill is                         breath  1 breathing in .. -1 out
   //   lap, lapSide          standing water: the brine, or what lies on woken plates
-  //   awake, woke           how far this spot has woken, and the whole shore
+  //   awake, woke           how far the ground round this spot has woken (it ends sharply about a spring: the ear must not), and the whole shore
   //   water, side           the nearest river that has come, as far as it has got
   //   rush, rushSide        a river on its way: it grows for 12 s, from its high ground in toward the middle      held   the breath held before it
+  //   spring, springSide    the nearest spring that never slept        pools, reef, crystals, bones (+ Side)     how far into that place it is: 1 well in, 0 from 0.8 m outside it
   hears(p) {
-    const H = this.heard ||= { bog: 0, bogSide: 0, calm: 1, gust: 0, tree: 0, treeSide: 0, tower: 0, towerSide: 0, her: 0, herSide: 0, breath: 0, lap: 0, lapSide: 0, awake: 0, woke: 0, water: 0, side: 0, rush: 0, rushSide: 0, held: 0, t: this.t }, { land, weave: W, awake, t } = this, { x, z } = p;
+    const H = this.heard ||= { bog: 0, bogSide: 0, calm: 1, gust: 0, tree: 0, treeSide: 0, tower: 0, towerSide: 0, her: 0, herSide: 0, breath: 0, lap: 0, lapSide: 0, awake: 0, woke: 0, water: 0, side: 0, rush: 0, rushSide: 0, held: 0, spring: 0, springSide: 0, pools: 0, poolsSide: 0, reef: 0, reefSide: 0, crystals: 0, crystalsSide: 0, bones: 0, bonesSide: 0, t: this.t }, { land, weave: W, awake, t } = this, { x, z } = p;
     const bx = land.home.sx * 3.3 - x, bz = land.home.sz * 3.3 - z, off = Math.hypot(bx, bz);
-    H.bog = off < 2.15 ? smooth(2.15, 1.2, off) * (0.4 + 0.6 * this.stain(x, z)) : 0; H.bogSide = this.aside(bx, bz);
+    H.bog = smooth(2.15, 0.75, off); H.bogSide = this.aside(bx, bz);
     H.gust = this.wind.at(x, z);
     for (const q of land.tops) if (q.make !== 'steps') { const u = q.x - x, v = q.z - z, near = 1 / (1 + 0.5 * (u * u + v * v)), side = this.aside(u, v); if (q.make === 'towers') { H.tower = near; H.towerSide = side; } else { H.tree = near; H.treeSide = side; } }
     H.her = smooth(1.9, 0.5, Math.hypot(x, z)) ** 1.5; H.herSide = this.aside(-x, -z); H.breath = Math.cos(t / SLEEP * TAU);
-    const e = 0.06, by = smooth(0.42, 0, land.shore(x, z)), u = land.shore(x - e, z) - land.shore(x + e, z), v = land.shore(x, z - e) - land.shore(x, z + e), l = Math.hypot(u, v) || 1;
-    H.awake = this.awakeAt(x, z); H.woke = (awake.x + awake.y + awake.z) / 3;
+    const e = 0.06, by = smooth(0.7, 0, land.shore(x, z)), u = land.shore(x - e, z) - land.shore(x + e, z), v = land.shore(x, z - e) - land.shore(x, z + e), l = Math.hypot(u, v) || 1;
+    H.awake = (this.awakeAt(x - 0.14, z) + this.awakeAt(x + 0.14, z) + this.awakeAt(x, z - 0.14) + this.awakeAt(x, z + 0.14)) / 4; H.woke = (awake.x + awake.y + awake.z) / 3;
     H.lap = Math.max(by, 0.5 * H.awake); H.lapSide = by * this.aside(u / l, v / l);
+    for (const q of land.places) { H[q.kind] = smooth(q.r + 0.8, q.r * 0.3, Math.hypot(q.x - x, q.z - z)); H[PLACE_SIDE[q.kind]] = this.aside(q.x - x, q.z - z); }
+    H.spring = H.springSide = 0; for (const q of land.springs) { const near = smooth(q.r + 0.8, 0.1, Math.hypot(q.x - x, q.z - z)); if (near > H.spring) { H.spring = near; H.springSide = this.aside(q.x - x, q.z - z); } }
     H.water = H.side = H.rush = H.rushSide = H.held = 0;
     for (let i = 0; i < 3; i++) {
       const a = awake.getComponent(i); if (a <= 0) continue;
