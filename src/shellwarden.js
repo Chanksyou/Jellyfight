@@ -6,7 +6,8 @@
 // What she does depends on where you are (`pick`), and every third time it is the long Reach:
 //   reach   all eight arms go up, then come down one after another, all the way round her: a ripple. Each has a lane of its own, and several
 //           fill at once. Where an arm has just come down is safe: step in behind it. The long one goes round twice, the second time between
-//           the lanes of the first, and leaves all eight arms flat on the salt, stuck by their own suckers, her head down among them: hit her then
+//           the lanes of the first, and leaves all eight arms flat on the salt, stuck by their own suckers, her head down among them: hit her then.
+//           Each slap sends a ripple on past the end of its arm (shellwarden-ripples.js), out over her ground: close by you step aside, farther off you jump
 //   shell   an arm takes a shell off the heap and throws it where you are. It stays there; then a lane fills from it to her, another arm
 //           shoots out, takes hold and drags it home through whatever stands between
 //   cloak   she gathers, leaps, and comes down with the skin between her arms spread, flat over one big circle
@@ -20,7 +21,8 @@ import * as THREE from 'three';
 import { ShellwardenModel, REST } from './shellwarden-model.js';
 import { ARMS, Arms, azimuth } from './shellwarden-arms.js';
 import { Shells, Shellkin } from './shellwarden-shells.js';
-import { TeleMaterial, hostile, blastHits, laneHits } from './vfx.js';
+import { SlapRipples } from './shellwarden-ripples.js';
+import { TeleMaterial, CRESCENT_OUT, hostile, blastHits, laneHits } from './vfx.js';
 import { LOOK } from './look.js';
 import { IS_TOUCH } from './touch.js';
 import { juice } from './juice.js';
@@ -87,7 +89,7 @@ export class Shellwarden {
     this.jungle = spec.jungle; this.home = new THREE.Vector3(...spec.at); this.face = spec.face ?? 0;
     this.model = new ShellwardenModel(this.jungle, this.home); this.arms = new Arms(this.model);
     this.shells = new Shells(this.jungle, this.home, this.model.holder); this.kin = new Shellkin(this.jungle, this.home, this.model.holder);
-    const H = this.jungle.land.heap; this.hoard = H ? { x: H.x - this.home.x, z: H.z - this.home.z, r: H.r } : { x: 0, z: 0.7, r: 0.22 }; this.shells.heap(this.hoard);
+    const H = this.jungle.land.heap; this.hoard = H ? { x: H.x - this.home.x, z: H.z - this.home.z, r: H.r } : { x: 0, z: 0.7, r: 0.22 }; this.shells.heap(this.hoard); this.ripples = new SlapRipples(this.jungle.land, this.model.holder, this.color);
     this.room = this.survey();
     this.pose = { ...STAND }; this.base = { ...STAND }; this.from = { ...STAND };
     this.lanes = Array.from({ length: 4 * ARMS }, () => ({ at: 0, born: 0, arm: 0, yaw: 0, len: 0, w: null, done: false })); this.laid = 0;   // one Reach: each strike of it, in order
@@ -107,8 +109,8 @@ export class Shellwarden {
     this.model.t = 0; this.model.rage = 0; this.stance(); this.arms.reset(); this.arms.loose(); this.model.reset(); this.gather(); for (let i = 0; i < 30; i++) this.arms.update(1 / 30); this.model.update(0);
   }
   // nothing of an attack left lying about: shells back on the heap, her Warnings forgotten
-  clearPrints() { for (const s of this.flings) this.stow(s); this.laid = 0; this.circle = null; }
-  dispose() { this.life.leave(); this.clearPrints(); this.shells.dispose(); this.kin.dispose(); this.model.dispose(); }
+  clearPrints() { for (const s of this.flings) this.stow(s); this.laid = 0; this.circle = null; this.ripples.clear(); }
+  dispose() { this.life.leave(); this.clearPrints(); this.ripples.dispose(); this.shells.dispose(); this.kin.dispose(); this.model.dispose(); }
   meet(owner, e) { this.owner = owner; this.e = e; }
 
   play(move, secs, keys) { Object.assign(this.from, this.base); this.move = move; this.t = 0; this.secs = secs; this.keys = keys; this.fade = 0.16; }
@@ -162,15 +164,15 @@ export class Shellwarden {
     }
     this.turning += (wrap(this.yaw - yaw0) / max(dt, 1e-4) - this.turning) * (1 - exp(-10 * dt));
     this.sick += ((e.angry ? 1 : this.met ? 0.85 : 0.7) - this.sick) * (1 - exp(-3 * dt));
-    this.fly(dt); this.draw(dt, toward);
+    this.fly(dt); this.ripples.update(dt, P, body, (w) => this.rippled(w), (w, x, z) => this.stir(w, x, z)); this.draw(dt, toward);
   }
   // Which attack, by where you are (elites.js asks, then calls begin). Every third is the long Reach; the one before it is never a Reach, and nothing
-  // comes twice running (but for a short Reach after the long one: you had your opening between). Far off she throws; close by she reaches; in between she leaps. (`force`: a story names it, 'long' for the long Reach)
+  // comes twice running (but for a short Reach after the long one: you had your opening between). Past where an arm can throw she sends ripples; far off she throws; close by she reaches; in between she leaps. (`force`: a story names it, 'long' for the long Reach)
   pick() {
     const n = this.count++, f = this.force; this.force = null;
     if (f) { this.long = f === 'long'; return (this.last = this.long ? 'reach' : f); }
     this.long = n % 3 === 2; if (this.long) return (this.last = 'reach');
-    const order = this.far > 0.5 ? FAR : this.far < 0.1 ? UNDER : this.far < 0.34 ? CLOSE : MID;
+    const order = this.far > 0.85 ? OUT : this.far > 0.5 ? FAR : this.far < 0.1 ? UNDER : this.far < 0.34 ? CLOSE : MID;
     for (const p of order) if (p !== (this.last === 'reach' ? '' : this.last) && !(p === 'reach' && n % 3 === 1)) return (this.last = p);
     return (this.last = 'cloak');
   }
@@ -236,6 +238,7 @@ export class Shellwarden {
     return [f, v];
   }
   round(x, z, r) { return this.warn('dome', x, z, this.owner.flat, this.tele('circle'), _a.set(r, r, r), _c.set(r, r, r)); }
+  crescent(x, z, yaw, r, height) { return this.warn('crescent', x, z, crescentGeo(), this.tele('strip'), _a.set(r, 1, r), _c.set(r, height, r), yaw); }
   lane(x, z, yaw, len, width, height) { return this.warn('lane', x, z, this.owner.stripGeo, this.tele('strip'), _a.set(width, 1, len), _c.set(width, height, len), yaw); }
   fill(w, k) { for (const m of w) m.material.progress = clamp(k, 0, 1); }
   drop(w) { if (w) this.owner.dropTele(this.e, w); }
@@ -272,6 +275,15 @@ export class Shellwarden {
       puff: [[0, 0], [r * 0.4, -0.5], [r, 1.1, 'out'], [first, 0.9], [last, 0.2]], wart: [[0, 0.6], [r, 1.15, 'out'], [last, 0.9], [end, 0.6]], pitch: [[0, 0], [r * 0.4, -0.1], [r, 0.14, 'back'], [last, 0.02], [end, 0]], bagz: [[0, 0], [r * 0.4, 0.15], [r, -0.25, 'out'], [last, 0]], eye: [[0, 1], [r, 1.35, 'out'], [end, 1]], slit: [[0, 1], [r, 0.5], [end, 1]], web: [[0, 0], [r, 0.25], [first, 0.12], [last, 0]] });
     sfx.shellRear();
   }
+  // a ripple of hers has met you
+  rippled(w) {
+    const S = this.e.def.skills.reach; if (this.gap > 0) return; this.gap = S.gap; this.hits++;
+    this.struck(S.rippleDmg, _c.copy(this.P).add(_w.set(-sin(w.yaw), 0, -cos(w.yaw)).multiplyScalar(0.1)), S.rippleKnock); juice.feel('impact');
+  }
+  // what one does to her ground on its way: the grass bends, the pools ring, salt jumps
+  stir(w, x, z) {
+    const J = this.jungle, W = J.weave, X = x - this.home.x, Z = z - this.home.z; W.spot(W.press, x, z, 0.06, 1); J.ripples?.push(x, z, 0.03, 0.5); this.dust(X, Z, 2); this.streak(this.spot(X, Z, _c, w.high * w.up), sin(w.yaw) * 0.5, cos(w.yaw) * 0.5, 0.012);
+  }
   // how far a lane runs that way before the ground leaves it: a bank, or a drop
   laneLen(yaw, most) { const M = this.model; let r = 0.2, y = M.ground(this.x + sin(yaw) * r, this.z + cos(yaw) * r); for (; r < most; r += 0.03) { const h = M.ground(this.x + sin(yaw) * (r + 0.03), this.z + cos(yaw) * (r + 0.03)); if (abs(h - y) > 0.05 || abs(h - this.up) > 0.1) break; y = h; } return min(r, most); }
   reach(S) {
@@ -279,12 +291,13 @@ export class Shellwarden {
     for (let i = 0; i < n; i++) {
       const q = L[i]; if (q.done || t < q.born) continue;
       const dx = sin(q.yaw), dz = cos(q.yaw), x = this.x + dx * INNER, z = this.z + dz * INNER;
-      if (t < q.at) { q.w ||= this.lane(x, z, q.yaw, q.len - INNER, S.width, S.height); this.fill(q.w, (t - q.born) / S.warn); continue; }
+      if (t < q.at) { q.w ||= [...this.lane(x, z, q.yaw, q.len - INNER, S.width, S.height), ...this.crescent(this.x, this.z, q.yaw, q.len, S.rippleHeight)]; this.fill(q.w, (t - q.born) / S.warn); continue; }
       this.drop(q.w); q.w = null; q.done = true;
       const O = this.owner, far = i / n;
       sfx.shellSlam(0.55 + 0.25 * hash(i + this.clock)); juice.feel(i === n - 1 ? 'impact-big' : 'hit-big'); this.bounce(1.6); this.roll = (q.arm < 4 ? -1 : 1) * 0.06 * (1 - far * 0.3);
       for (const k of [0.45, 0.75, 1]) { const px = this.x + dx * q.len * k, pz = this.z + dz * q.len * k; this.press(px, pz, S.width * 0.5); this.dust(px, pz, 2); for (const side of [1, -1]) this.streak(this.spot(px, pz, _c, 0.012), dz * side * 0.6 + dx * 0.2, -dx * side * 0.6 + dz * 0.2); }
       O.fx.impact(this.spot(this.x + dx * q.len * 0.9, this.z + dz * q.len * 0.9, _c, 0.014), this.color, 0.024, 7); this.quake(this.x + dx * q.len * 0.7, this.z + dz * q.len * 0.7, 0.7);
+      this.ripples.send(this.home.x + this.x, this.home.z + this.z, q.yaw, SEG / 2, q.len, S.ripple, S.rippleSpeed, S.rippleHeight); if (this.near) sfx.shellRipple();
       _dir.set(dx, 0, dz); const from = this.spot(x, z, _a); from.y = min(from.y, this.P.y + 0.03);   // (the ground is uneven: a jelly standing a step below her is under the arm all the same)
       if (this.gap <= 0 && laneHits(from, _dir, q.len - INNER, S.width, S.height, this.P, this.jelly)) { this.gap = S.gap; this.hits++; const side = (this.px - this.x) * dz - (this.pz - this.z) * dx < 0 ? -1 : 1; this.struck(S.dmg, _c.copy(this.P).add(_w.set(-dz * side - dx * 0.3, 0, dx * side - dz * 0.3).multiplyScalar(0.1)), S.knock); juice.feel('impact-big'); }
     }
@@ -484,4 +497,12 @@ export class Shellwarden {
   }
 }
 const WELL = { wart: [[0, 0.15]], slit: [[0, 1.2]] };                    // how she stands, once well
-const FAR = ['shell', 'cloak'], MID = ['cloak', 'shell', 'reach'], CLOSE = ['reach', 'cloak', 'shell'], UNDER = ['cloak', 'reach', 'shell'];
+const OUT = ['reach', 'cloak', 'shell'], FAR = ['shell', 'cloak'], MID = ['cloak', 'shell', 'reach'], CLOSE = ['reach', 'cloak', 'shell'], UNDER = ['cloak', 'reach', 'shell'];
+// the Warning at the end of an arm's lane, where its ripple rises: a piece of a ring as wide as that arm's share of the way round, radius 1 at the arm's tip. (uv as a strip's: it fills outward, its two ends outlined as thin as its long edges)
+let CRESCENT = null;
+function crescentGeo() {
+  if (CRESCENT) return CRESCENT;
+  const at = [], uv = [], ix = [], across = [0, 0.02, 0.04, ...Array.from({ length: 13 }, (_, i) => 0.1 + i / 12 * 0.8), 0.96, 0.98, 1], m = 5;
+  across.forEach((q, i) => { const a = (q * 2 - 1) * SEG * 0.47, e = min(q, 1 - q), v = e < 0.04 ? e * 3 : 0.12 + (e - 0.04) * 0.38 / 0.46; for (let j = 0; j <= m; j++) { const r = 0.98 + (CRESCENT_OUT - 0.98) * j / m; at.push(sin(a) * r, 0, cos(a) * r); uv.push(q < 0.5 ? v : 1 - v, 1 - j / m); if (i && j) { const k = i * (m + 1) + j; ix.push(k - m - 2, k - 1, k, k - m - 2, k, k - m - 1); } } });
+  CRESCENT = new THREE.BufferGeometry(); CRESCENT.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); CRESCENT.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); CRESCENT.setIndex(ix); CRESCENT.computeVertexNormals(); return CRESCENT;
+}

@@ -3588,6 +3588,12 @@ export const sfx = {
       under(before, () => { noise(1500 * j, 1, 0.09, 0.3, 'bandpass', 0, 620 * j); tone('sine', 170 * j, 62, 0.16, 0.2); noise(4300 * j, 1.8, 0.05, 0.16, 'bandpass', 0.004); patter(2, 0.03, 0.14, 0.04); });
     });
   },
+  // the ripple a slap sends out: a low roll of salt and shallow water, going away
+  shellRipple() {
+    if (!ready() || !gap('shellRipple', 120)) return; const j = jitter(0.12), before = taken;
+    if (sample('shell-ripple', { rate: j, soft: true, max: 3 })) return;
+    under(before, () => { swell('noise', [1300 * j, 900 * j, 520 * j], 0.55, 0.1, { peak: 0.2, q: 0.9 }); swell('noise', [3600 * j, 3000 * j, 2200 * j], 0.45, 0.035, { peak: 0.25, q: 1.4 }); });
+  },
   // an arm whipping a big shell away: a whoosh with weight
   shellThrow() {
     if (!ready() || !gap('shellThrow', 120)) return; const j = jitter(0.07), before = taken;
