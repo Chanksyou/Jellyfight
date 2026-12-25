@@ -405,13 +405,13 @@ export const cameraInCorners = (corners) => ({
   },
 });
 // On open hills: a whole turn at the foot of every steep bank there is room at, at the lowest tilt, at the usual one and in a fight's view,
-// then a walk into some of them with the view turning. `world`: the test world it plays in ('jungle' or 'mire')
+// then a walk into some of them with the view turning. (On the shore the ground alone counts: its towers fade before the lens.) `world`: the test world it plays in ('jungle', 'mire' or 'shore')
 export const cameraOnHills = (world) => ({
   about: 'Turning all the way round at the foot of a bank, beside a Heartroot or against the map\'s edge, at the lowest tilt, the usual one and in a fight\'s view, and walking into banks as the view turns: the lens is never under the ground (from beneath it isn\'t drawn, and the whole map is seen through), no piece of the ground stops being drawn, and the view never tilts more than 0.3 rad in a frame.',
   [world]: true,
   setup() { fresh({ bubbles: false, elites: false }); },
   play() {
-    const { APT, tpc, player, input } = G(), J = APT.jungle, { at, slope } = J.land, top = (x, z) => J.crawl.at(x, z), rise = (x, z) => J.crawl.rise(x, z), lens = tpc.camera.position, own = tpc.pitch, none = { x: 0, y: 0, wheel: 0 };
+    const { APT, tpc, player, input } = G(), J = APT.jungle, { at, slope } = J.land, top = (x, z) => (world === 'shore' ? at(x, z) : J.crawl.at(x, z)), rise = (x, z) => J.crawl.rise(x, z), lens = tpc.camera.position, own = tpc.pitch, none = { x: 0, y: 0, wheel: 0 };
     const feet = [], seen = { feet: 0, roots: 0, turns: 0, under: 0, holes: 0, tilted: 0, jump: 0 }, ring = (r, f) => Array.from({ length: 16 }, (_, i) => f(Math.cos(i * Math.PI / 8) * r, Math.sin(i * Math.PI / 8) * r));
     for (let x = -3.52; x <= 3.53; x += 0.32) for (let z = -3.52; z <= 3.53; z += 0.32) {
       if (slope(x, z) <= 0.8 && Math.max(...ring(0.045, (a, b) => rise(x + a, z + b))) < 0.004 && Math.max(...ring(0.2, (a, b) => at(x + a, z + b))) - at(x, z) > 0.2) feet.push([x, z]);
@@ -433,7 +433,7 @@ export const cameraOnHills = (world) => ({
         step(90, (i) => { tpc.yaw += 0.05; if (i % 30 === 0) input.jumpQueued = true; was = look(was); });
       }
       seen.feet = feet.length;
-      return ok(feet.length > 12 && (seen.roots > 12 || world === 'mire') && seen.tilted > 0.3 && !seen.under && !seen.holes && seen.jump < 0.3, seen);
+      return ok(feet.length > 12 && (seen.roots > 12 || world !== 'jungle') && seen.tilted > 0.3 && !seen.under && !seen.holes && seen.jump < 0.3, seen);
     } finally { input.keys = new Set(); tpc.endFight(); tpc.pitch = own; }
   },
 });
