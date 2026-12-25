@@ -1,6 +1,7 @@
 // Stories: the Underbell's fight (src/underbell.js), the Sourmere's Boss, on bog number 7. How the night comes to it is in ./mire-hush.js. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 import { PLAYER, bus } from '../events.js';
 import { CONTENT } from '../content.js';
+import { sfx } from '../sfx.js';
 import { EVERY_ATTACK, G, checkAttack, fresh, holdJelly, ok, record, shownWarnings, startUnder, step, story, tp, underFight, underHold } from './kit.js';
 
 const SK = () => CONTENT.bosses.underbell.skills, r3 = (v) => +v.toFixed(3), { sin, cos, hypot, abs, max, min, PI } = Math;
@@ -134,6 +135,29 @@ ubStory('whole-fight-at-any-frame-rate', 'Played from the first breath to the la
     step(60 * 6, () => run.phase !== 'boss');
   }
   return ok(!bad.length, { bad: bad.length, ...out });
+});
+
+ubStory('starts-an-attack-once', 'However uneven the frames, each attack and change of hers starts once: with a second frame longer than the first she makes the same marks, seeds and sounds as with even ones.', () => {
+  const { GAME } = G(), bad = {}, starts = ['underRise', 'underOut', 'underIn', 'underKept', 'underHold'];
+  for (const [name, part] of [['fall', 1], ['toll', 1], ['close', 1], ['tear', 1], ['spokes', 2], ['drop', 2], ['reach', 2], ['settle', 2], ['keep', 3], ['hold', 3]]) {
+    const seen = [1 / 60, 1 / 50].map((second) => {
+      const B = underFight({ part }), real = starts.map((f) => sfx[f]); let heard = 0, most = 0, seeds = 0; underHold(B, [0.62, 0.9, 0.5][part - 1], 0.4);
+      starts.forEach((f, i) => { sfx[f] = (...a) => { heard++; return real[i].apply(sfx, a); }; });
+      try { B.go(name); for (const dt of [1 / 60, second, 1 / 60, 1 / 45, 1 / 60, 1 / 60]) { GAME.step(dt); most = max(most, B.warn.length); seeds = max(seeds, B.seeds.length); } } finally { starts.forEach((f, i) => { sfx[f] = real[i]; }); }
+      return [most, seeds, heard].join();
+    });
+    if (seen[0] !== seen[1]) bad[name] = seen;
+  }
+  return ok(!Object.keys(bad).length, { bad });
+});
+
+ubStory('comes-down-from-drop', 'Beaten to 30% Health at any moment of Drop, in the middle of her fall too, she goes on to the last part without a jump.', () => {
+  const S = SK().drop, out = {}; let most = 0;
+  for (const at of [S.windup * 0.5, S.windup - 0.1, S.windup - 0.03, S.windup + 0.03]) {
+    const B = startUnder('drop'), M = B.model; step(600, () => B.st >= at); const from = B.state; let jump = 0, y = M.at.y; B.damage(B.maxHp); const to = B.state;
+    step(60 * 3, () => { jump = max(jump, abs(M.at.y - y)); y = M.at.y; return false; }); out[r3(at)] = [from, to, r3(jump)]; most = max(most, from === 'drop' && to === 'settle' ? jump : 9);
+  }
+  return ok(most < 0.06, { most: r3(most), ...out });
 });
 
 ubStory('fits-a-phone', 'On a phone she never fills the screen: through each part, wherever round her the jelly is, it stays on it and clear of the edges and the thumbs, nothing tall stands between, and some of her is in view.', () => {
