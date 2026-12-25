@@ -267,7 +267,7 @@ void main() {
     p.xz -= uMoonDir.xz / max(0.3, uMoonDir.y) * uLift[s].x; p.y = texture2D(uLand, p.xz * ${MAP} + 0.5).r;
   } else { vec3 d = p - cameraPosition; p = cameraPosition + d * min(1.0, dot(base.xyz - cameraPosition, uLean[s]) / min(-1e-4, dot(d, uLean[s]))); }
   if (vShow.x <= 0.0) p = cameraPosition;
-  vec4 mvPosition = viewMatrix * vec4(p, 1.0); mvPosition.xyz *= aKind.y < 0.5 ? 0.996 : uBase[s].w > 0.1 && uLift[s].x < 0.02 ? 0.998 : 0.992;   // (once the slab is back, it is under that)
+  vec4 mvPosition = viewMatrix * vec4(p, 1.0); mvPosition.xyz *= aKind.y < 0.5 ? 0.996 - 0.03 * smoothstep(0.03, 0.09, uLift[s].x) : uBase[s].w > 0.1 && uLift[s].x < 0.02 ? 0.998 : 0.992;   // (its shadow well over the bumps it lies on, once the slab is clear of it; the hole under the slab, once that is back)
   gl_Position = projectionMatrix * mvPosition;
   #include <logdepthbuf_vertex>
 }`;
