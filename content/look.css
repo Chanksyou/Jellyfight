@@ -1369,6 +1369,7 @@
 
 
   /* the coast: its Well (coast-well.js) */
+  --coast-well-light: #3f94c8;   --coast-well-loosed: #b9d8e2;   --coast-well-mist: 0.5;   /* the light from far below, the pale jellies in it, and how much mist stands up off it */
 
 
   /* the coast: its hazards (coast-hazards.js) */

@@ -62,7 +62,7 @@ export class Swell {
     }
     // on dry land it goes on up the sand, from whichever water it leaves first; and it washes there as high as it does at the nearest
     for (let k = 0; k < n; k++) if (done[k]) put(T[k], k);
-    while (heap.length) { const [v, k] = take(), i = k % N, j = (k / N) | 0; if (v > T[k]) continue; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { const t = k + b * N + a, w = v + CELL * UP * Math.hypot(a, b); if (i + a >= 0 && i + a < N && j + b >= 0 && j + b < N && !done[t] && w < T[t]) { T[t] = w; put(w, t); } } }
+    while (heap.length) { const [v, k] = take(), i = k % N, j = (k / N) | 0; if (v > T[k]) continue; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { const t = k + b * N + a, w = Math.fround(v + CELL * UP * Math.hypot(a, b)); if (i + a >= 0 && i + a < N && j + b >= 0 && j + b < N && !done[t] && w < T[t]) { T[t] = w; put(w, t); } } }
     const from = Int32Array.from({ length: n }, (_, k) => (done[k] ? k : -1)), off = (k, q) => Math.hypot(k % N - q % N, ((k / N) | 0) - ((q / N) | 0));
     for (let go = 0; go < 2; go++) for (const [s, a, b] of [[1, 0, N], [-1, N - 1, -1]]) for (let j = a; j !== b; j += s) for (let i = a; i !== b; i += s) { const k = j * N + i; if (done[k]) continue; for (const [p, q] of [[-s, 0], [0, -s], [-s, -s], [s, -s]]) { const I = i + p, J = j + q; if (I < 0 || J < 0 || I >= N || J >= N) continue; const o = from[J * N + I]; if (o >= 0 && (from[k] < 0 || off(k, o) < off(k, from[k]))) from[k] = o; } }
     // (how high: from the most there is a little way out)
