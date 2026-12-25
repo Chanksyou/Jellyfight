@@ -6,7 +6,7 @@ import { sfx } from '../sfx.js';
 
 const mire = () => G().APT.jungle;
 const RATE = 16000, HERE = { x: 0, z: 0, rx: 1, rz: 0 }, ROOM = { off: false, boss: false, intensity: 0, paused: false, dawn: 0 };
-const QUIET = { water: 0.05, side: 0, calm: 1, gust: 0.2, rain: 0, sour: 0, sourSide: 0, gas: 0.5, wade: 0, her: 0.2, herSide: 0, breath: 0 };
+const QUIET = { water: 0.05, side: 0, calm: 1, gust: 0.2, rain: 0, sour: 0, sourSide: 0, gas: 0.5, wade: 0, her: 0.2, herSide: 0, breath: 0, deep: 0, sigh: 0 };
 // `act`'s bed on its own, hearing `hears` for 6 s: how loud the last 4 are, in all and round 5600 Hz (fizz) and 1390 Hz (one toad)
 async function render(act, hears) {
   const c = new OfflineAudioContext(3, RATE * 6, RATE), A = new Ambience(c, c.destination), merge = c.createChannelMerger(3);

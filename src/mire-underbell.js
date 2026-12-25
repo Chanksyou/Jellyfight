@@ -470,7 +470,7 @@ export class Underbell {
     const off = camera.position.distanceTo(U.uMid.value) > FAR ? 1 : 0; for (const g of this.shapes) g.index = g.userData.both[off];
     // her breath: `now` s into it, drawing in while the water by her falls (tide: sin(t / BREATH * TAU))
     const now = (((t / BREATH - 0.25) % 1) + 1) % 1 * BREATH, was = B.x;
-    B.set(now, 0.5 - 0.5 * Math.sin(t / BREATH * TAU), B.z + (this.heal - B.z) * Math.min(1, dt * 0.8));
+    B.set(now, (0.5 - 0.5 * Math.sin(t / BREATH * TAU)) * (1 + 0.8 * this.mire.sigh.deep), B.z + (this.heal - B.z) * Math.min(1, dt * 0.8));
     // the light on its way along her roots wakes what grows by them
     for (let i = 0; i < 4; i++) {
       const L = this.lines[i], k = Math.round((HOLD - now) * IN / STEP);

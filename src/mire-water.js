@@ -105,8 +105,8 @@ void main() {
   // it drifts: the same noise read twice, each carried off a little way and faded back in while the other is out
   float a0 = fract(uT * 0.16), a1 = fract(uT * 0.16 + 0.5), turn = abs(1.0 - 2.0 * a0); vec2 go = way.xy * mix(0.5, 0.22, sour);
   vec4 a = mix(texture2D(uNoise, (p - go * (a0 - 0.5)) * 0.9), texture2D(uNoise, (p - go * (a1 - 0.5)) * 0.9 + 0.37), turn), b = mix(texture2D(uNoise, (p - go * (a0 - 0.5)) * 2.7 + 0.2), texture2D(uNoise, (p - go * (a1 - 0.5)) * 2.7 + 0.61), turn);
-  vec3 wave = rippleAt(p) * inside; float calm = exp(-away * 0.22);
-  vec3 n = normalize(vec3((a.g - b.r) * 0.1 * calm + (b.g - 0.5) * 0.05 * calm - wave.x * 0.42, 1.0, (a.r - b.g) * 0.1 * calm + (b.a - 0.5) * 0.05 * calm - wave.y * 0.42));
+  vec3 wave = rippleAt(p) * inside; float calm = exp(-away * 0.22), blow = sighAt(p) * inside;      // (blow: her deep breath going by)
+  vec3 n = normalize(vec3((a.g - b.r) * 0.1 * calm + (b.g - 0.5) * 0.05 * calm - wave.x * 0.42, 1.0, (a.r - b.g) * 0.1 * calm + (b.a - 0.5) * 0.05 * calm - wave.y * 0.42) + blow * calm * vec3(b.r - 0.5, 0.0, b.a - 0.5) * 0.3);
   // where the river lands: it heaves, and carries its foam out in strings until the last of it comes apart
   vec2 from = p - uFoot.xy, along = normalize(vec2(-uFoot.w, uFoot.z)); float foam = 0.0, half_ = length(uFoot.zw) * 0.85, beat = distance(from, along * clamp(dot(from, along), -half_, half_)) + 0.2 * (a.r - 0.5) + 0.1 * (b.b - 0.5);
   if (beat < 0.45) {
@@ -116,7 +116,7 @@ void main() {
     n = normalize(n + boil * vec3(f2.x - 0.5 + b.r - 0.5, 0.0, f2.y - 0.5 + a.g - 0.5) * 0.7);
   }
   vec3 fizz = vec3(0.0);
-  if (sour > 0.02 && away < 2.6) { fizz = bubbles(p + 0.02 * vec2(a.r, b.r), 0.062, 0.5) + bubbles(p + 0.7, 0.027, 0.35) * vec3(1.0, 1.0, 0.8); fizz *= sour * smoothstep(0.006, 0.02, deep) * smoothstep(2.6, 1.8, away); n = normalize(n + vec3(fizz.x, 0.0, fizz.y) * 0.5); }
+  if (sour > 0.02 && away < 2.6) { fizz = bubbles(p + 0.02 * vec2(a.r, b.r), 0.062, 0.5 + 0.5 * blow) + bubbles(p + 0.7, 0.027, 0.35 + 0.65 * blow) * vec3(1.0, 1.0, 0.8); fizz *= sour * smoothstep(0.006, 0.02, deep) * smoothstep(2.6, 1.8, away); n = normalize(n + vec3(fizz.x, 0.0, fizz.y) * 0.5); }
   vec3 v = normalize(cameraPosition - vW), r = reflect(-v, n); r.y = abs(r.y);
   float look = max(0.22, abs(v.y)), facing = max(0.0, dot(n, v)), glance = 0.05 + 0.95 * pow(1.0 - facing, 3.6);
   // what it swallows: clear brown tea over the shallows, black a finger down
