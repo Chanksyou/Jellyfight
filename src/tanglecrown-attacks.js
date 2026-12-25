@@ -20,7 +20,7 @@ import { laneHits, floorShapeHits, blastHits, ringHits, shotTarget } from './vfx
 import { juice } from './juice.js';
 import { sfx } from './sfx.js';
 
-const TAU = Math.PI * 2, { sin, cos, atan2, hypot, max, min, abs, exp, PI, sqrt } = Math;
+const TAU = Math.PI * 2, { sin, cos, atan2, hypot, max, min, abs, exp, PI, sqrt, floor } = Math;
 const clamp = (v, a = 0, b = 1) => max(a, min(b, v)), mix = (a, b, k) => a + (b - a) * k;
 const turn = (a) => atan2(sin(a), cos(a));                 // an angle brought to -PI..PI
 export const NECK = 1.15;                                  // m of it that stands up to rear and strike, at the most
@@ -265,7 +265,7 @@ export const ATTACKS = {
       const u = min(1, this.st / 0.2); T.shake = 0; T.up = 1.06 * (1 - u * u * (0.35 + 0.65 * u));
       if (u < 1) return;
       this.bite(L, L.len, S, 'fell', P); this.unsign(L); this.lane = null; this.nth++; this.sub = 2; this.st = 0;
-      for (let i = 0; i < 4; i++) { _a.copy(L.from).addScaledVector(L.dir, L.len * (0.15 + 0.27 * i)); if (i === 3) this.slam(_a, 1.3); else { this.fx.impact(_a.setY(this.floor + 0.01), this.color, 0.04, 10); this.hollow.dust(_a, 0.17, 7, 0.75); this.bits(_a, 10, 0.011, 0.8); } }
+      for (let i = 0; i < 4; i++) { _a.copy(L.from).addScaledVector(L.dir, L.len * (0.15 + 0.27 * i)); this.slam(_a, i === 3 ? 1.5 : 0.95); }
       juice.shake(LOOK.num('tanglecrown-slam-shake', 0.22)); juice.feel('impact-big'); sfx.tangleSqueeze();
       for (let i = 0; i < S.pods; i++) this.throwPod(P, i, _e.copy(L.from).addScaledVector(L.dir, L.len));
       return;
@@ -374,7 +374,7 @@ export const ATTACKS = {
       this.poise(dt, 0.30 + 0.44 * up + 0.05 * top, 0.70, 7, 0); this.ease('pitch', 0.10 + 0.35 * top, 6, dt); this.ease('jaw', 0.4 + 0.6 * up, 5, dt); this.flare = max(this.flare * (1 - 5 * dt), smooth(0.15, 0.4, k)); this.heat(k);
       for (let i = 0; i < NB; i++) this.model.sap[i] = smooth(1 - k, 1.05 - k, i / NB) * 1.2;
       const a = this.way, far = (P.x - G.x) * sin(a) + (P.z - G.z) * cos(a); if (this.st < wind - S.lock) this.shove = clamp(min(far - 0.15, this.toWall(G, a) - HEAD - 0.12), 0, 0.4);
-      const n = this.along(this.neck * 0.6, _e) && 0.6 * this.neck, x = G.x - sin(a) * n, z = G.z - cos(a) * n;
+      const n = 0.8 * this.neck, x = G.x - sin(a) * n, z = G.z - cos(a) * n;
       this.lay(x, z, a, S.width, n + this.shove + HEAD * 0.95, S.height).set(k); this.reveal(this.lane);
       if (this.st >= wind) { this.sub = 1; this.st = 0; this.lunged = 0; this.poised = null; this.h0.copy(this.hd); this.h1.copy(G).setY(this.floor + 0.07); this.yaw = a; }
       return;
@@ -392,13 +392,24 @@ export const ATTACKS = {
     this.cool(dt, 2);                                       // it lies there a moment, its jaw in the soil: an opening
     if (this.st < S.rest) { this.hd.copy(this.h1); this.jaw = 0.6; } else { this.ease('jaw', 0.05, 5, dt); this.ease('pitch', -0.2, 5, dt); this.ease('flare', 0.1, 5, dt); this.poise(dt, 0.26, 0.8, 5); if (this.st > S.rest + 0.35) this.go('stalk'); }
   },
+  // the ring a shock is drawn with: a hot broken edge, the ground glowing out behind it (made with the Boss, so its shader is warmed up)
+  shock() {
+    if (!RING) {
+      const bands = [[0.70, 0], [0.86, 0.22], [0.955, 0.55], [0.975, 1], [0.995, 1], [1, 0]], N = 120; RING = new THREE.RingGeometry(0.7, 1, N, bands.length - 1).rotateX(-PI / 2);
+      const p = RING.attributes.position, c = new Float32Array(p.count * 4), hot = this.color.clone().lerp(new THREE.Color('#ffd9a0'), 0.35).multiplyScalar(1.6);
+      for (let i = 0; i < p.count; i++) {
+        const [q, k] = bands[floor(i / (N + 1))], a = i % (N + 1) / N * TAU, rough = 0.72 + 0.16 * sin(a * 7 + 1) + 0.12 * sin(a * 23 + 4 * sin(a * 3)), col = k === 1 ? hot : this.color;
+        p.setXYZ(i, cos(a) * q, 0, sin(a) * q); c.set([col.r, col.g, col.b, k * (k === 1 ? 0.55 + 0.45 * rough : rough)], i * 4);
+      }
+      RING.setAttribute('color', new THREE.BufferAttribute(c, 4));
+    }
+    const m = new THREE.Mesh(RING, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+    m.renderOrder = 3; m.name = 'tanglecrown shock'; m.userData.noCollide = true; m.visible = false; this.scene.add(m);
+    const w = { m, v: this.fx.volume(this.color, 'ring', this.pos, V().set(1, 1, 1)), at: V(), on: false }; w.v.material.progress = 1; w.v.visible = false; this.quakes.push(w); return w;
+  },
   // a shock rolling out from `at`, `wait` s from now: a low glowing ring, to jump
   quake(at, wait) {
-    let w = this.quakes.find((q) => !q.on);
-    if (!w) {
-      const m = new THREE.Mesh(RING ||= new THREE.RingGeometry(0.93, 1, 64).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: this.color.clone().multiplyScalar(1.8), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
-      m.renderOrder = 3; m.name = 'tanglecrown shock'; m.userData.noCollide = true; this.scene.add(m); this.quakes.push(w = { m, v: this.fx.volume(this.color, 'ring', at, V().set(1, 1, 1)), at: V() }); w.v.material.progress = 1;
-    }
+    const w = this.quakes.find((q) => !q.on) || this.shock();
     w.on = true; w.wait = wait; w.r = 0; w.hit = false; w.at.copy(at).setY(this.floor); w.m.visible = w.v.visible = false;
   },
   tickQuakes(dt, P) {
@@ -406,7 +417,7 @@ export const ATTACKS = {
     for (const w of this.quakes) if (w.on && (w.wait -= dt) <= 0) {
       const was = w.r, k = (w.r += dt * S.ringSpeed) / S.ring; w.m.visible = w.v.visible = k < 1; if (k >= 1) { w.on = false; continue; }
       if (!was) { sfx.tangleSqueeze(); juice.shake(0.08); }
-      w.m.position.copy(w.at).setY(this.floor + 0.006); w.m.scale.setScalar(w.r); w.m.material.opacity = 1 - k * k; w.v.position.copy(w.at); w.v.scale.set(w.r, S.ringHeight, w.r); w.v.material.opacity = 1 - k;
+      w.m.position.copy(w.at).setY(this.floor + 0.012); w.m.scale.setScalar(w.r); w.m.material.opacity = 1 - k * k * k; w.v.position.copy(w.at); w.v.scale.set(w.r, S.ringHeight, w.r); w.v.material.opacity = 1 - k;
       r = max(r, w.r / RAD); bright = max(bright, 1 - k);
       if ((w.puff = (w.puff || 0) - dt) <= 0) { w.puff = 0.05; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + w.r * 9; if (hypot(w.at.x + sin(a) * w.r - this.C.x, w.at.z + cos(a) * w.r - this.C.z) < RAD) this.hollow.dust(_a.set(w.at.x + sin(a) * w.r, this.floor + 0.01, w.at.z + cos(a) * w.r), 0.07, 1, 0.25); } }
       if (!w.hit && ringHits(w.at, max(0, was - 0.03), w.r, S.ringHeight, P, this.body)) { w.hit = true; this.struck(S.ringDmg, w.at, 0.6, 'quake', { position: P }); }

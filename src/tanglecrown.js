@@ -85,7 +85,7 @@ export class Tanglecrown {
     this.outro = LOOK.num('tanglecrown-outro', 5200);   // ms: the run waits, and keeps this view, while it falls and climbs home
     this.camera = { distance: LOOK.num('tanglecrown-camera-distance' + ph, IS_TOUCH ? 1.35 : 1.6), pitch: LOOK.num('tanglecrown-camera-tilt' + ph, 0.6), ahead: LOOK.num('tanglecrown-camera-ahead', 0.35), wide: LOOK.num('tanglecrown-camera-wide', 8), rise: LOOK.num('tanglecrown-camera-rise', 0.06), blur: LOOK.num('tanglecrown-camera-blur', 0.25) };
     this.view = { ...this.camera };                         // (the camera's own, eased from per attack: `look`)
-    this.pose(0);
+    this.pose(0); this.shock(); this.shock();
   }
 
   get position() { return this.pos; }
@@ -119,6 +119,7 @@ export class Tanglecrown {
     this.quick = this.poised === null;
     this.raise(N, Hd, dt); const up = this.stood, X = this.stand;
     let tx = 0, ty = 0, tz = 0, hx = 0, hz = 1, s = 0, py = NaN, lx_ = 0, ly_ = 0, lz_ = 0;
+    const club = T.long > TAIL ? 0.9 * T.k : 0;           // (the tail it strikes with swells into a club)
     const idle = this.sliding ?? 1, foot = this.tailFoot(pivot), R = this.r_, C = this.C, soft = this.soft, up_ = 1 - exp(-6 * dt);
     if (dt > 0) this.trail.ease(3);
     for (let i = 0; i < NB; i++) soft[i] += (this.lift[i] - soft[i]) * up_;
@@ -145,7 +146,7 @@ export class Tanglecrown {
       P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = z; this.air[i] = air;
       if (i > 2) hug(P, i, g, C, this.floor);
       // muscle bunching along it as it goes, and its scales on end in a wave from the tail when it is roused
-      M.fat[i] = (this.swell?.[i] ?? 1) * (1 + 0.035 * idle * sin(this.phase * 1.7 + u * 11));
+      M.fat[i] = (this.swell?.[i] ?? 1) * (1 + club * smooth(0.70, 0.88, u / LONG)) * (1 + 0.035 * idle * sin(this.phase * 1.7 + u * 11));
       M.lift[i] = this.ruffle * (0.55 + 0.45 * sin(u * 7 + t * 11));
     }
     over(P, R, NB, SEG, 0, T.k > 0 ? foot : NB, this.lift, this.own, this.husk, this.inSkin(), this.air);
