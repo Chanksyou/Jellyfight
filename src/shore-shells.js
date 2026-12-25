@@ -289,7 +289,8 @@ export class Shellkin {
   chart() {
     const { land, rooted, ways, start } = this.ctx, map = new Uint8Array(N * N);
     const spot = (x, z, r, v) => { const q = Math.ceil(r / CELL), i0 = Math.floor((x + HALF) / CELL), j0 = Math.floor((z + HALF) / CELL); for (let j = Math.max(0, j0 - q); j <= Math.min(N - 1, j0 + q); j++) for (let i = Math.max(0, i0 - q); i <= Math.min(N - 1, i0 + q); i++) if (Math.hypot(mid(i) - x, mid(j) - z) < r) map[j * N + i] = Math.min(map[j * N + i], v); };
-    for (let k = 0; k < N * N; k++) { const x = mid(k % N), z = mid((k / N) | 0); map[k] = Math.max(Math.abs(x), Math.abs(z)) > PLAY - 0.12 || land.shore(x, z) < 0.012 || land.slope(x, z) > 0.62 ? 0 : 2; }
+    const e = CELL / 2, wet = (x, z) => land.shore(x, z) < 0.012 || Math.min(land.shore(x - e, z - e), land.shore(x + e, z - e), land.shore(x - e, z + e), land.shore(x + e, z + e)) < 0;     // (a square is dry to its corners)
+    for (let k = 0; k < N * N; k++) { const x = mid(k % N), z = mid((k / N) | 0); map[k] = Math.max(Math.abs(x), Math.abs(z)) > PLAY - 0.12 || wet(x, z) || land.slope(x, z) > 0.62 ? 0 : 2; }
     for (const line of ways) for (const [x, z] of line) spot(x, z, 0.26, 1);
     for (const t of land.tops) spot(t.x, t.z, 0.78, 1);
     spot(start.x, start.z, 0.42, 1);
