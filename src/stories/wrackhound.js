@@ -36,11 +36,11 @@ whStory('every-attack-warns', 'Each of its attacks shows a flat floor shape in i
   return ok(!bad.length, { bad, ...out });
 });
 
-whStory('picks-by-where-you-stand', 'Far off, it runs; close in front, it bites, but never twice running; close anywhere else, it shakes; and every third attack it runs until it slips.', () => {
+whStory('picks-by-where-you-stand', 'Far off, it runs; close in front, it bites; close anywhere else, it shakes; but it never does the same of those two twice running; and every third attack it runs until it slips.', () => {
   const e = startHound(null), B = e.brain, out = [];
-  for (const [d, a, last] of [[0.9, 0], [0.3, 0], [0.3, 0, 'bites'], [0.3, PI], [0.3, PI / 2]]) { around(e, d, a); step(1); around(e, d, a); B.toward = B.yaw + a; B.far = d; B.count = 0; B.last = last; B.ran = 0; out.push(B.pick() + (B.last === 'forerun' ? B.many : '')); }
+  for (const [d, a, last] of [[0.9, 0], [0.3, 0], [0.3, 0, 'bites'], [0.3, PI], [0.3, PI, 'shake'], [0.5, PI / 2], [0.5, PI / 2, 'shake']]) { around(e, d, a); step(1); around(e, d, a); B.toward = B.yaw + a; B.far = d; B.count = 0; B.last = last; B.ran = 0; out.push(B.pick() + (B.last === 'forerun' ? B.many : '')); }
   B.count = 2; B.ran = 1; out.push(B.pick() + B.many);
-  return ok(out.join() === 'forerun1,bites,shake,shake,shake,forerun2', { out });
+  return ok(out.join() === 'forerun1,bites,shake,shake,bites,shake,forerun1,forerun2', { out });
 });
 
 whStory('its-reflection-runs-first', "Its reflection breaks loose and runs the lane, the Warning filling with it, while the body waits with nothing under its feet; only when it's full does the body come, down the same lane.", () => {

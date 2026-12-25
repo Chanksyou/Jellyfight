@@ -10,7 +10,7 @@
 //            keeps running, aiming anew each time, until it slips
 //   bites    close in front: three quick snaps of the jaws, each turned to where you are, the last one reaching further.
 //            It turns slower than you do
-//   shake    close, but not in front (and never bites twice running): it shakes its coat out like a wet dog and the salt flies.
+//   shake    close, but not in front (it never does either of these two twice running): it shakes its coat out like a wet dog and the salt flies.
 //            The outer ring of beads lands first, then the inner: start close, step out through the ring that has landed
 // Under angry= of its Health it makes its own company: three reflections run three lanes, each from where the last one ended,
 // overlapping, and the body runs them all in that order; it bites once more, and shakes a third ring out.
@@ -159,14 +159,16 @@ export class Wrackhound {
     if (this.move !== 'stand' || (abs(off) > 1.2 && this.far < 0.6)) { this.turnTo(toward, 3, dt); return; }
     this.turnTo(way, 2.2, dt, TURN * 0.8); if (!this.amble(STROLL * (this.e.angry ? 1.35 : 1), dt)) { this.turnTo(home, 4, dt); this.turns = -this.turns; }
   }
-  // which attack, by where you are (elites.js asks, then calls begin): every third it runs until it slips; close in front it bites, but not twice
-  // running; close anywhere else it shakes; far off, one run
+  // which attack, by where you are (elites.js asks, then calls begin): every third it runs until it slips; close in front it bites, close anywhere else it
+  // shakes, but neither twice running; far off, one run
   pick() {
     if (this.force) { const f = this.force; this.force = null; this.count++; this.many = f === 'forerun' ? this.toSlip() : 0; return (this.last = f); }
     const S = this.e.def.skills, n = this.count++, a = abs(wrap(this.toward - this.yaw));
     if (n % 3 === 2) { this.many = this.toSlip(); return (this.last = 'forerun'); }
     if (this.far > 0.55) { this.many = this.e.angry ? this.toSlip() : 1; return (this.last = 'forerun'); }
-    return (this.last = this.far < S.bites.reach + APEX + 0.05 && a < 1.1 && this.last !== 'bites' ? 'bites' : 'shake');
+    const near = this.far < S.bites.reach + APEX + 0.05, want = near && a < 1.1 ? 'bites' : 'shake';
+    if (want === this.last) { const other = want === 'bites' ? 'shake' : near ? 'bites' : 'forerun'; if (other === 'forerun') this.many = this.e.angry ? this.toSlip() : 1; return (this.last = other); }
+    return (this.last = want);
   }
   // how many runs till the one that slips. Angry, it is always the whole pack
   toSlip() { if (this.e.angry) this.ran = 0; return this.e.angry ? this.e.def.skills.forerun.pack : 3 - this.ran % 3; }
@@ -309,7 +311,7 @@ export class Wrackhound {
   }
   bites(S) {
     const { w, h } = this.when, t = this.t, R = S.reach * this.big, dir = _dir;
-    if (t < w * S.lock) this.turnTo(this.toward, 12, this.dt, S.turn);
+    if (t < w * S.lock) this.turnTo(this.toward, 12, this.dt, S.turn * (this.round ? 1 : 2));   // (it whips round for the first)
     dir.set(sin(this.yaw), 0, cos(this.yaw)); const f = this.front(APEX), ax = f.x, az = f.z;
     if (t < h - 1e-7) {
       this.cone ||= this.warn('cone', ax, az, this.wedgeGeo(S.half), this.tele('wedge', S.half), _a.set(R, 1, R), _c.set(R * Math.tan(S.half), R * Math.tan(S.half), R), this.yaw);

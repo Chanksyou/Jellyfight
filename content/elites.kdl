@@ -225,10 +225,10 @@ elite "barrowback" name="The Barrowback" icon="🐢" hp=320 aggro=1.2 angry=0.65
 //            speed= m/s. Its feet go from under it on every third run, for slip= s (angrySlip=), sliding on slide= m: hit it. When
 //            it keeps running, the next aim starts again= s after. Angry: always pack= reflections, one every every= s, each lane
 //            from the end of the last, and it slips at the end of the last one
-//   bites:   close in front, never twice running. bites= snaps (angryBites=), each a wedge half= its half-angle, reach= long,
-//            filling for windup= s (angryWindup=; each after the first again= of that), turning after you at turn= rad/s until
-//            lock= of it, then striking in strike= s with step= m of a lunge. The last reaches last= times as far
-//   shake:   close, but not in front. For windup= s it winds up, then shakes out waves= rings of salt beads (angryWaves=), every= s
+//   bites:   close in front (or close anywhere, right after a shake). bites= snaps (angryBites=), each a wedge half= its half-angle, reach= long,
+//            filling for windup= s (angryWindup=; each after the first again= of that), turning after you at turn= rad/s (the first
+//            twice as fast) until lock= of it, then striking in strike= s with step= m of a lunge. The last reaches last= times as far
+//   shake:   close, but not in front (or in front, right after bites). For windup= s it winds up, then shakes out waves= rings of salt beads (angryWaves=), every= s
 //            apart: outers= domes outer= m out, then inners= inner= m out. Each dome is radius= wide, height= tall, and shows tell= s
 // settle= is how long each takes to come to rest, rest= the breath before the next
 elite "wrackhound" name="The Wrackhound" icon="🐺" hp=340 aggro=1.2 angry=0.65 test=#true tip="Watch the floor, not the Wrackhound. Its reflection runs first. Hit it when its feet slip." proof="shore/wrackhound-third-run-slips" {
