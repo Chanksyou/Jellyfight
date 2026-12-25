@@ -68,7 +68,7 @@ export class Life {
       return s;
     });
     this.fish = this.shoals.flatMap((s) => s.list);
-    this.rays = this.beds.slice(0, RAYS).map((b, i) => ({ x: b.x, z: b.z, y: land.at(b.x, b.z), yaw: B(0, TAU), bed: i, lies: true, bury: 1, roll: 0, beat: B(0, 9), stir: 0, pace: 0, t: B(25, 70), wide: B(0.034, 0.042), own: R(), scare: false }));
+    this.rays = this.beds.slice(0, RAYS).map((b, i) => ({ x: b.x, z: b.z, y: land.at(b.x, b.z), yaw: B(0, TAU), bed: i, lies: true, bury: 1, roll: 0, beat: B(0, 9), stir: 0, pace: 0, t: B(25, 70), wide: B(0.021, 0.025), own: R(), scare: false }));
     this.letGo(R, B); this.back = { wait: B(45, 80), t: -1, blown: false, x: 0, z: 0, yaw: 0 }; this.birds = { wait: B(90, 150), t: -1, x: 0, z: 0, yaw: 0, whole: 1 };
   }
   // the Loosed: all but two keep to the open sea, never on the old cliff's side of it, and apart from each other
