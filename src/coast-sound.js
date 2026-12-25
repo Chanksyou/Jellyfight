@@ -1,2 +1,74 @@
-// The Morrowstrand's small sounds.
-export function buildSound(ctx) { return {}; }
+// The Morrowstrand's small sounds: what its crabs, birds and fish do, its two hazards as they come, and the sand and the water under the jelly. (What is always there, the sea
+// and the wind, is the bed: ambience.js `COAST`, `ONCE.coast`.) All of it is worked out here; there are no recordings. It plays as the shore's does, and through the same player (shore-sound.js).
+//
+//   bus.emit('coast_sound', { kind, pos, size })   kind: a name in SOUNDS; pos: where; size: 0..1, how hard, how big. A name it does not know is ignored
+import { ambienceLevel, aside, plink, tone } from './ambience.js';
+import { bus } from './events.js';
+import { audio, isMuted } from './sfx.js';
+import { hiss, knock, outlet, rnd, sound } from './shore-sound.js';
+
+// a whistle that slides through `path` (Hz) in `dur` s
+const pipe = (c, out, t, path, dur, k) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(path[0], t); path.slice(1).forEach((f, i) => o.frequency.exponentialRampToValueAtTime(f, t + dur * (i + 1) / (path.length - 1))); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(k, t + dur * 0.3); g.gain.linearRampToValueAtTime(0, t + dur); o.connect(g).connect(out); o.start(t); o.stop(t + dur + 0.02); };
+const bubbles = (c, out, t, k, dur, lo, hi, level) => { for (let i = 0; i < k; i++) { const f = rnd(lo, hi); tone(c, aside(c, out, rnd(-0.5, 0.5)), t + dur * (i + Math.random()) / k, f, f * 1.6, 0.05, level * (1 - 0.5 * i / k)); } };
+
+// level, reach, gap, takes, own, long: as in shore-sound.js SOUNDS
+export const SOUNDS = {
+  // the sea goes off, all of it, and takes the small stones with it: a long breath in, going away; and then there is nothing to hear
+  'sea-draws-off': { level: 0.085, reach: 12, gap: 3, long: 4, takes: 2, own: true, play(c, out, t, n, hard, take) {
+    hiss(c, out, n, t, 3400, 700, 0.6, 4, 0.55, 1.2); hiss(c, out, n, t + 0.3, 900, 210, 0.7, 3.6, 0.6, 1.4);
+    for (let i = 0, k = 34 + take * 8; i < k; i++) { const u = (i / k) ** 0.8; hiss(c, aside(c, out, rnd(-0.8, 0.8)), n, t + 3.2 * u, rnd(1800, 4200), 1500, 3, 0.014, 0.5 * (1 - u)); }
+  } },
+  // it has turned: a low weight that grows, from out there
+  'long-wave-comes': { level: 0.12, reach: 14, gap: 3, long: 3.4, takes: 2, own: true, play(c, out, t, n, hard, take) {
+    hiss(c, out, n, t, 130, 420, 0.6, 3.4, 1, 2.8, 'lowpass'); hiss(c, out, n, t + 0.8, 500, 1500, 0.6, 2.6, 0.32, 2.2); tone(c, out, t, 62 + 4 * take, 88, 3, 0.35, 'triangle'); tone(c, out, t, 124 + 8 * take, 176, 3, 0.2);
+  } },
+  // and it is here: the fall of it, the roar going up the sand, and the spray coming down after
+  'long-wave-lands': { level: 0.13, reach: 12, gap: 1.2, long: 3, takes: 3, own: true, play(c, out, t, n, hard, take) {
+    const k = 0.6 + 0.4 * hard; tone(c, out, t, rnd(120, 140), 38, 0.6, 0.9 * k); hiss(c, out, n, t, 900, 160, 0.5, 0.9, 1 * k, 0.03, 'lowpass'); hiss(c, out, n, t + 0.04, 2600, 900, 0.5, 2.6, 0.6 * k, 0.12); hiss(c, out, n, t + 0.5, 4600, 2800, 0.6, 2.4, 0.22 * k, 0.7);
+    for (let i = 0; i < 9 + 3 * take; i++) hiss(c, aside(c, out, rnd(-0.8, 0.8)), n, t + 0.4 + rnd(0, 1.2), 5200, 3200, 1.2, 0.03, 0.2 * k);
+  } },
+  // a small claw on a small claw
+  'crab-click': { level: 0.03, reach: 2.4, gap: 0.12, takes: 3, play(c, out, t, n, hard, take) { const f = [1150, 1420, 1700][take] * rnd(0.93, 1.07); for (let i = 0; i < 1 + take; i++) knock(c, out, n, t + i * rnd(0.06, 0.1), f * (1 + 0.08 * i), 0.7 - 0.15 * i); } },
+  // eight feet over damp sand, quick, and stopped
+  'crab-scuttle': { level: 0.026, reach: 2.2, gap: 0.2, takes: 3, play(c, out, t, n, hard, take) { for (let i = 0, k = 7 + 2 * take + Math.round(5 * hard), at = t; i < k; i++, at += rnd(0.018, 0.034)) hiss(c, out, n, at, rnd(2600, 3900), 2100, 2.4, 0.012, 0.8 * Math.sin(Math.PI * (i + 1) / (k + 1))); } },
+  // the flock keeping together: a thin double note, and one or two others answering from beside it
+  'runners-pipe': { level: 0.022, reach: 5, gap: 0.5, long: 0.8, takes: 3, play(c, out, t, n, hard, take) {
+    const f = rnd(2300, 2700); for (let i = 0; i < 2 + take + Math.round(2 * hard); i++) { const at = t + i * rnd(0.07, 0.15), to = i ? aside(c, out, rnd(-0.6, 0.6)) : out, g = f * rnd(0.92, 1.1), k = 0.6 / (1 + 0.35 * i); pipe(c, to, at, [g, g * 1.16, g * 0.94], 0.075, k); if (i % 2 === 0) pipe(c, to, at + 0.095, [g * 0.96, g * 1.1, g * 0.9], 0.06, k * 0.8); }
+  } },
+  // the sand under the jelly: dry and loose (a hush), or damp and packed (a small firm press); and water
+  'sand-step': { level: 0.024, reach: 2, gap: 0.1, takes: 3, own: true, play(c, out, t, n, hard, take) { hiss(c, out, n, t, rnd(1900, 2500), 1300, 0.6, 0.08 + 0.02 * take, 0.55, 0.022); hiss(c, out, n, t + 0.03, 4800, 3600, 0.8, 0.07, 0.18, 0.02); } },
+  'damp-step': { level: 0.02, reach: 2, gap: 0.1, takes: 3, own: true, play(c, out, t, n, hard, take) { const f = [300, 350, 410][take] * rnd(0.94, 1.06); tone(c, out, t, f, f * 0.7, 0.03, 0.3); hiss(c, out, n, t, 1500, 800, 0.8, 0.045, 0.7, 0.006); } },
+  'wade-step': { level: 0.018, reach: 2, gap: 0.1, takes: 3, own: true, play(c, out, t, n, hard, take) { const f = [480, 590, 700][take] * rnd(0.92, 1.08) / (1 + 0.5 * hard); tone(c, out, t, f, f * 1.7, 0.05, 0.55); hiss(c, out, n, t, 2400 - 900 * hard, 1000, 0.7, 0.09 + 0.05 * hard, 0.5, 0.015); } },
+  'sand-land': { level: 0.05, reach: 2, gap: 0.12, takes: 3, own: true, play(c, out, t, n, hard, take) { const k = 0.5 + 0.5 * hard; hiss(c, out, n, t, 1200, 380, 0.5, 0.12 + 0.06 * hard, 0.65 * k, 0.01); tone(c, out, t, 190, 96, 0.08, 0.4 * k); hiss(c, out, n, t + 0.06, rnd(4200, 5200), 3200, 0.8, 0.2 + 0.07 * take + 0.15 * hard, 0.13 * k, 0.06); } },
+  'water-land': { level: 0.045, reach: 2, gap: 0.12, takes: 2, own: true, play(c, out, t, n, hard, take) { const k = 0.5 + 0.5 * hard, f = rnd(320, 390); hiss(c, out, n, t, 2400, 600, 0.6, 0.16 + 0.1 * hard, 0.6 * k, 0.006); tone(c, out, t, f, f * 0.4, 0.1, 0.6 * k); bubbles(c, out, t + 0.07, 3 + take, 0.22, 600, 1200, 0.3 * k); } },
+  // an Elite lets go, and the light comes up the Well: the deep note, and one after another the ones above it, each a step up as it goes
+  'well-breath': { level: 0.06, reach: 60, gap: 2, long: 6, takes: 2, sure: true, play(c, out, t, n, hard, take) {
+    tone(c, out, t, 58.27, 116.5, 6, 0.8); hiss(c, out, n, t, 180, 900, 0.8, 6, 0.55, 2.6); [116.5, 174.6, 233.1, 349.2, 466.2, 698.5].forEach((f, i) => { const at = t + 0.5 + 0.55 * i; tone(c, aside(c, out, ((i + take) % 2 ? 1 : -1) * 0.12 * i), at, f, f * 1.122, 2.6, 0.32 / (1 + 0.3 * i)); }); for (let i = 0; i < 5; i++) plink(c, aside(c, out, rnd(-0.6, 0.6)), t + 3.4 + i * rnd(0.2, 0.4), 932 * [1, 1.122, 1.335, 1.5, 1.68][i], 0.08, 0.5);
+  } },
+};
+
+export function buildSound({ land }) {
+  const ear = { x: 0, z: 0, rx: 1, rz: 0 };         // where the jelly is, and which way is right
+  let own = null, run = null, coast = null, was = 0, since = 0, within = true;   // (since: s since the last step was heard; within: it is in water)
+  const S = {
+    name: 'sound',
+    // (none while sound is locked, muted or off: then nothing is made at all)
+    outlet() { const A = audio(); return !A || A.ctx.state !== 'running' || isMuted() ? null : own ||= outlet(A.ctx, A.master); },
+    play(what, pos, hard) { const A = S.outlet(), quiet = A && run ? ambienceLevel(run.ambienceState()) : 1; return !!A && quiet > 0 && sound(A, what, pos ?? ear, hard, ear, quiet, 0, SOUNDS); },
+    // what is under it here: in water, on sand the sea has packed, or on dry loose sand
+    under(p) { const deep = coast ? coast.deep(p.x, p.z) : -1; return deep > 0.004 ? 'water' : land.at(p.x, p.z) < 0.05 || deep > -0.02 ? 'damp' : 'sand'; },
+    tick(r) { run = r; },
+    update(dt, view) {
+      const P = view.player.position, m = view.camera.matrixWorld.elements; coast = view.coast;
+      ear.x = P.x; ear.z = P.z; ear.rx = m[0]; ear.rz = m[2];
+      const low = P.y - land.at(P.x, P.z) < 0.03, wet = low && S.under(P) === 'water', into = wet && !within && since > 0.15; since += dt;      // a step is where its light runs out over the sand (coast.js), and where it goes into water
+      if (coast.stepped < was || into) { const u = S.under(P); S.play(u === 'water' ? 'wade-step' : `${u}-step`, P, u === 'water' ? Math.min(1, coast.deep(P.x, P.z) / 0.05) : 0.5); since = 0; }
+      was = coast.stepped; within = wet;
+    },
+    wake() { S.play('well-breath', { x: 0, z: 0 }, 1); },
+    reset() { was = 0; within = true; },
+  };
+  bus.on('coast_sound', ({ kind, pos, size }) => S.play(kind, pos, size));
+  bus.on('land', ({ pos, drop }) => S.play(S.under(pos) === 'water' ? 'water-land' : 'sand-land', pos, Math.min(1, drop / 0.3)));
+  return S;
+}

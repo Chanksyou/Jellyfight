@@ -81,9 +81,14 @@ ${SWELL}
 ${SURFACE}`;
 
 const NEAR = /* glsl */`${PARS}
+// the ground's height, drawn through its squares as a curve (a plain look-up is a plane in each, and the water's edge on it a string of straight lines)
+float bedAt(vec2 p) {
+  vec2 t = onMap(p) * ${f(N)} - 0.5, f = fract(t), u = 1.0 - f; t += 0.5 - f; vec2 a = u * u * u / 6.0, d = f * f * f / 6.0, b = 0.6666667 - 0.5 * f * f * (2.0 - f), lo = a + b, hi = 1.0 - lo, l = (t + b / lo - 1.0) / ${f(N)}, h = (t + d / hi + 1.0) / ${f(N)};
+  return lo.y * (lo.x * texture2D(uLand, l).r + hi.x * texture2D(uLand, vec2(h.x, l.y)).r) + hi.y * (lo.x * texture2D(uLand, vec2(l.x, h.y)).r + hi.x * texture2D(uLand, h).r);
+}
 void main() {
   #include <logdepthbuf_fragment>
-  vec2 p = vW.xz; vec4 w = swellAt(p); float still = step(-0.5, vStill), far = distance(cameraPosition, vW), bed = texture2D(uLand, onMap(p)).r;
+  vec2 p = vW.xz; vec4 w = swellAt(p); float still = step(-0.5, vStill), far = distance(cameraPosition, vW), bed = bedAt(p);
   float level = still > 0.5 ? vStill : seaAt(w); vec2 g = vec2(0.0);
   if (still < 0.5) { const float e = 0.022; g = vec2(seaAt(swellAt(p + vec2(e, 0.0))), seaAt(swellAt(p + vec2(0.0, e)))) - level; g = g / e * smoothstep(0.02, -0.12, w.a); }
   float deep = level - bed + 0.002 * (texture2D(uNoise, p * 6.1).g - 0.5); if (deep < 0.0) discard;
