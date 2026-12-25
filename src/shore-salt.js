@@ -3,10 +3,12 @@
 //   saltPicture   how far every spot is from the nearest crack, great (between plates) and small (within one), and which plate it is on. Distances, not
 //                 a drawing of the cracks, so a crack stays sharp however near the camera comes
 //   kindPicture   what the salt is like here: built up in steps by running water, near brine, stained by the bog, or a channel's bed
-//   thirdPicture  whose Elite keeps this spot asleep (rgb), and when the river's coming reaches it (a). `uAwake`: how far each one's waking has come
+//   thirdPicture  whose Elite keeps this spot asleep (rgb, adding up to less than 1 where a spring has never let it sleep), and when the river's coming
+//                 reaches it (a). `uAwake`: how far each one's waking has come
+//   tintPicture   what is in the salt here (rgb, times what it is: half is as it is), and how loose it lies (a): in dunes and beds there are no plates
 //   shadePicture  what lies in the moon's shadow. The moon never moves here, so a slab's long shadow costs nothing
 //
-// Salt keeps things. Its cracks hold light the way dry channels hold water: the jelly's steps run out along them in teal, a corrupted bug's in ember, so
+// Salt keeps things. Its cracks hold light the way dry channels hold water: the jelly's steps run out along them in teal, a corrupted bug's in a gritty magenta, so
 // one is seen coming; and where the river has been, water stands on the plates a finger's breadth deep and the sky lies in it.
 // It stays a night-time grey-blue: a white floor would swallow the jelly and every shot.
 import * as THREE from 'three';
@@ -26,7 +28,7 @@ const picture = (d, n, more) => Object.assign(new THREE.DataTexture(d, n, n, THR
 // r: how far to a great crack, g: to a small one, b: the plate's own number, a: how high it stands. `near(x, z)` reads the first back (m)
 export function saltPicture(land, n = 1024) {
   const P = land.plates, d = new Uint8Array(n * n * 4), step = 2 * HALF / n, list = [], random = rng(land.seed + 61), S = 128, Q = Float32Array.from({ length: S * S * 2 }, () => 0.1 + 0.8 * random());
-  const squares = Math.ceil(2 * HALF / GRID);
+  const squares = Math.ceil(2 * HALF / GRID), { soft } = land;
   for (let cj = 0; cj < squares; cj++) for (let ci = 0; ci < squares; ci++) {
     platesNear(P, ci + 3, cj + 3, list);
     const i0 = Math.ceil(ci * GRID / step - 0.5), i1 = Math.min(n - 1, Math.ceil((ci + 1) * GRID / step - 0.5) - 1), j0 = Math.ceil(cj * GRID / step - 0.5), j1 = Math.min(n - 1, Math.ceil((cj + 1) * GRID / step - 0.5) - 1);
@@ -39,7 +41,7 @@ export function saltPicture(land, n = 1024) {
       const X = (x + HALF) / SMALL, Z = (z + HALF) / SMALL, I = Math.floor(X), J = Math.floor(Z); let bx = 0, bz = 0, fine = FINE / SMALL; best = 1e9;
       for (let m = 0; m < 9; m++) { const s = I + m % 3 - 1, t = J + (m / 3 | 0) - 1, o = ((t & 127) * S + (s & 127)) * 2, u = s + Q[o] - X, v = t + Q[o + 1] - Z, q = u * u + v * v; if (q < best) { best = q; bx = u; bz = v; } }
       for (let m = 0; m < 9; m++) { const s = I + m % 3 - 1, t = J + (m / 3 | 0) - 1, o = ((t & 127) * S + (s & 127)) * 2, u = s + Q[o] - X, v = t + Q[o + 1] - Z, p = u - bx, r = v - bz, l = p * p + r * r; if (l > 1e-6) { const q = ((u + bx) * p + (v + bz) * r) / 2 / Math.sqrt(l); if (q < fine) fine = q; } }
-      d[k] = 255 * edge / WIDE; d[k + 1] = 255 * fine * SMALL / FINE; d[k + 2] = 255 * P[a + 5]; d[k + 3] = 127.5 + 127 * P[a + 2];
+      const loose = soft(x, z); d[k] = 255 * Math.max(edge / WIDE, loose); d[k + 1] = 255 * Math.max(fine * SMALL / FINE, loose); d[k + 2] = 255 * P[a + 5]; d[k + 3] = 127.5 + 127 * P[a + 2];
     }
   }
   const t = picture(d, n, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 2 });
@@ -68,9 +70,33 @@ function kindPicture(land, stain) {
 }
 function thirdPicture(land) {
   const d = new Uint8Array(N * N * 4);
-  for (let k = 0; k < N * N; k++) { for (let c = 0; c < 3; c++) d[k * 4 + c] = 255 * land.third[k * 3 + c]; d[k * 4 + 3] = 255 * land.when[k]; }
+  for (let k = 0; k < N * N; k++) { for (let c = 0; c < 3; c++) d[k * 4 + c] = 255 * land.third[k * 3 + c] * (1 - land.spring[k]); d[k * 4 + 3] = 255 * land.when[k]; }
   return picture(d, N);
 }
+// What the water has left in the salt, spring by spring: each of the places has colours of its own, every pool rings of them as it has dried back, and veins of
+// them run through the pan. All of them dusty: a bright one would pass for a Warning, and pink is the corruption's
+export function tintPicture(land, seed = land.seed) {
+  const n = 2 * N, d = new Uint8Array(n * n * 4), n1 = noise(rng(seed + 63)), n2 = noise(rng(seed + 64)), { places, tops, shore, soft, level, terrace } = land;
+  const hue = (name, or) => { const c = new THREE.Color(LOOK.color('shore-mineral-' + name, or)), m = (c.r + c.g + c.b) / 3 || 1; return [c.r / m, c.g / m, c.b / m]; };
+  const gold = hue('gold', '#b59a62'), clay = hue('clay', '#b9805e'), copper = hue('copper', '#5c9c90'), violet = hue('violet', '#8179a8'), bone = hue('bone', '#b8ad9a'), moss = hue('moss', '#7f8f5c'), deep = hue('deep', '#5a78a0');
+  const at = (list, u) => { for (let i = 1; i < list.length; i++) if (u < list[i][0]) { const [a, p, s] = list[i - 1], [b, q, t] = list[i], k = smooth(a, b, u); return [p, q, k, s + (t - s) * k]; } const [, p, s] = list[list.length - 1]; return [p, p, 0, s]; };
+  // from a place's middle (0) out to its edge (1) and a little past it: which mineral, and how much
+  const of = { pools: [[0, copper, 1], [0.3, copper, 0.9], [0.48, bone, 0.9], [0.66, gold, 1], [0.86, clay, 1], [1.05, clay, 0.6], [1.35, gold, 0]], reef: [[0, bone, 0.8], [0.5, clay, 0.55], [0.8, bone, 0.9], [1.05, violet, 0.7], [1.3, violet, 0]], crystals: [[0, violet, 1], [0.5, violet, 1], [0.75, deep, 0.9], [1, copper, 0.8], [1.35, copper, 0]], bones: [[0, bone, 1], [0.8, bone, 1], [1.05, gold, 0.6], [1.3, gold, 0]],
+    steps: [[0, bone, 0.5], [0.45, clay, 0.75], [0.8, gold, 0.8], [1.1, clay, 0.6], [1.4, clay, 0]], towers: [[0, moss, 0.65], [0.6, bone, 0.6], [1, moss, 0.6], [1.3, moss, 0]], mirror: [[0, deep, 0.7], [0.8, deep, 0.7], [1.2, violet, 0.4], [1.4, violet, 0]] };
+  const all = [...places.map((p) => ({ x: p.x, z: p.z, r: p.r, of: of[p.kind] })), ...tops.map((t) => ({ x: t.sx * 3.4, z: t.sz * 3.4, r: t.wide + 0.4 * t.run, of: of[t.make] }))], own = new Map(land.springs.map((p) => [level(p.x, p.z), copper]));      // (a living spring's water is copper green, wherever it is)
+  for (let k = 0; k < n * n; k++) {
+    const x = (k % n + 0.5) * CELL / 2 - HALF, z = (((k / n) | 0) + 0.5) * CELL / 2 - HALF, a = n1(x / 0.9, z / 0.9), b = n2(x / 0.32, z / 0.32), c = [1, 1, 1], lay = (m, s) => { for (let i = 0; i < 3; i++) c[i] += (m[i] - c[i]) * s; };
+    lay(gold, 0.6 * smooth(0.02, 0.3, a + 0.4 * b)); lay(copper, 0.5 * smooth(0.02, 0.28, n2(x / 1.1 + 40, z / 1.1) + 0.35 * b)); lay(clay, 0.55 * smooth(0.06, 0.3, n1(x / 1.2 + 30, z / 1.2 + 30) - 0.35 * b));
+    for (const p of all) { const u = Math.hypot(p.x - x, p.z - z) / p.r + 0.32 * a + 0.16 * b; if (u < 1.4) { const [m, q, s, much] = at(p.of, Math.max(0, u)); lay([0, 1, 2].map((i) => m[i] + (q[i] - m[i]) * s), much); } }
+    // round water: a pale hem, then a ring for each time it stood higher. A pool's own colour lies on its bed
+    const w = shore(x, z), wet = level(x, z);
+    if (wet > -1) { if (!own.has(wet)) own.set(wet, [copper, deep, copper][own.size % 3]); lay(own.get(wet), 0.95); }
+    else if (w < 0.34) { const y = w + 0.05 * b; lay(gold, 0.85 * smooth(0.03, 0.07, y) * smooth(0.15, 0.1, y)); lay(clay, 0.7 * smooth(0.13, 0.17, y) * smooth(0.27, 0.21, y)); lay(bone, 0.6 * smooth(0.05, 0.02, y)); }
+    for (let i = 0; i < 3; i++) d[k * 4 + i] = Math.min(255, 127.5 * c[i]); d[k * 4 + 3] = 255 * soft(x, z) * (1 - terrace(x, z));
+  }
+  return picture(d, n);
+}
+
 // the moon's shadows, and the dark at the foot of what stands up. Drawn on to a canvas (`q`, its side `n` pixels), so whatever else throws one can be drawn over it
 export function shadePicture(land, moon, q, n) {
   const m = 2 * N, d = q.createImageData(m, m), l = Math.hypot(moon.x, moon.z), dx = moon.x / l, dz = moon.z / l, up = moon.y / l, { at } = land;
@@ -88,18 +114,18 @@ export function shadePicture(land, moon, q, n) {
 export function saltUniforms(land, stain) {
   const c = (n, d) => ({ value: lit(n, d) }), glass = land.tops.find((t) => t.make === 'mirror');
   return {
-    uSalt: { value: saltPicture(land) }, uKind: { value: kindPicture(land, stain) }, uThirds: { value: thirdPicture(land) }, uAwake: { value: new THREE.Vector3() }, uMirror: { value: new THREE.Vector3(glass.x, glass.z, MIRROR) },
+    uSalt: { value: saltPicture(land) }, uKind: { value: kindPicture(land, stain) }, uThirds: { value: thirdPicture(land) }, uTint: { value: tintPicture(land) }, uAwake: { value: new THREE.Vector3() }, uMirror: { value: new THREE.Vector3(glass.x, glass.z, MIRROR) },
     uSaltA: c('shore-salt-a', '#3b4658'), uSaltB: c('shore-salt-b', '#8794a8'), uSaltC: c('shore-salt-dust', '#6d6a6c'), uCrack: c('shore-crack', '#10141f'), uPeat: c('shore-peat', '#17130f'), uMossy: c('shore-moss', '#4a5138'),
-    uBrine: c('shore-brine', '#0b1a33'), uRose: c('shore-rose', '#e8567f'), uRoot: c('shore-trail', '#63cdb9'), uCrackLit: { value: new THREE.Vector4(...LOOK.nums('shore-crack-light', [1.5, 0.55, 0.3, 1.25])) }, uFilm: { value: LOOK.num('shore-film', 0.6) }, uGlint: { value: LOOK.num('shore-glint', 0.5) },
+    uBrine: c('shore-brine', '#0b1a33'), uRoot: c('shore-trail', '#63cdb9'), uCrackLit: { value: new THREE.Vector4(...LOOK.nums('shore-crack-light', [1.5, 0.55, 0.3, 1.25])) }, uFilm: { value: LOOK.num('shore-film', 0.6) }, uGlint: { value: LOOK.num('shore-glint', 0.5) }, uMineral: { value: LOOK.num('shore-mineral', 1.7) }, uGritty: { value: LOOK.num('shore-corrupt-grit', 0.8) },
   };
 }
 
 // what any of the shore's shaders may ask
 export const SALT = /* glsl */`
-uniform sampler2D uSalt, uKind, uThirds; uniform vec3 uAwake;
+uniform sampler2D uSalt, uKind, uThirds, uTint; uniform vec3 uAwake;
 uniform vec3 uMirror;             // the high ground that lies under water all the time: where, and how far round
 // how awake this spot is, 0..1: whose it is, and whether the river's coming has reached it yet
-float awakeAt(vec2 p) { vec4 t = texture2D(uThirds, onMap(p)); return clamp(dot(t.rgb, smoothstep(vec3(t.a), vec3(t.a + 0.07), uAwake * 1.07)), 0.0, 1.0); }
+float awakeAt(vec2 p) { vec4 t = texture2D(uThirds, onMap(p)); return smoothstep(0.02, 0.98, 1.0 - dot(t.rgb, 1.0 - smoothstep(vec3(t.a), vec3(t.a + 0.07), uAwake * 1.07))); }
 // that high ground's film: how much of a mirror it is here
 float sheetAt(vec2 p) { return smoothstep(uMirror.z, uMirror.z - 0.05, distance(p, uMirror.xy) + 0.5 * (texture2D(uNoise, p * 0.43 + 0.3).g - 0.5) + 0.25 * (texture2D(uNoise, p * 1.9).g - 0.5)); }
 // how much of a mirror anything is here: a pool of brine, that film, and what stands on woken plates
@@ -129,7 +155,7 @@ ${RIPPLE}
 uniform sampler2D uPaint;         // r: the trails' light, g: shade
 uniform vec3 uSaltA, uSaltB, uSaltC, uCrack, uPeat, uMossy, uRoot;
 uniform vec4 uCrackLit;           // how bright a crack is under a pulse, where the jelly has just been, along a trail, and by a bug
-uniform float uFilm, uGlint;      // how much of a mirror the standing water is; how much the crystals glint
+uniform float uFilm, uGlint, uMineral, uGritty;      // how much of a mirror the standing water is; how much the crystals glint; how strong its colours are; how grainy the corruption
 varying vec3 vAt, vN;
 // how high the salt stands over the ground's own shape (m): each great plate has a trench round it and a lip of crystals pushed up along that; the small ones only a seam
 float relief(vec4 s, float lip, float small, float wide) {
@@ -143,6 +169,12 @@ void main() {
   float far = length(eye), px = max(length(dFdx(vAt)), length(dFdy(vAt)));
   vec4 w = texture2D(uWeave, m), ground = texture2D(uGlowMap, m), paint = texture2D(uPaint, m), kind = texture2D(uKind, m);
   vec4 a = texture2D(uNoise, p * 0.43 + 0.3), b = texture2D(uNoise, p * 1.9), c = texture2D(uNoise, p * 8.3);
+  // (up a face the pictures are laid on from the side: from above they would be drawn out into threads)
+  float turned = smoothstep(0.35, 0.65, abs(n0.x) / (abs(n0.x) + abs(n0.z) + 1e-5)), up = smoothstep(0.86, 0.62, n0.y); vec3 gx = dFdx(vAt), gy = dFdy(vAt);
+  if (up > 0.0) {
+    b = mix(b, mix(textureGrad(uNoise, vAt.xy * 1.9, gx.xy * 1.9, gy.xy * 1.9), textureGrad(uNoise, vAt.zy * 1.9 + 0.4, gx.zy * 1.9, gy.zy * 1.9), turned), up);
+    c = mix(c, mix(textureGrad(uNoise, vAt.xy * 8.3, gx.xy * 8.3, gy.xy * 8.3), textureGrad(uNoise, vAt.zy * 8.3 + 0.4, gx.zy * 8.3, gy.zy * 8.3), turned), up);
+  }
   float awake = awakeAt(p), level = smoothstep(0.7, 0.94, n0.y), sheer = 1.0 - smoothstep(0.45, 0.72, n0.y), steps = kind.r, stain = kind.b, bed = kind.a;
   // --- the cracks. They wander a little, and give out where running water has built the salt up smooth, on a face, and under peat
   vec2 q = p + (b.rg - 0.5) * 0.034 + (c.rg - 0.5) * 0.007; float plates = level * (1.0 - 0.85 * smoothstep(0.35, 0.8, steps)) * (1.0 - smoothstep(0.45, 0.8, stain)) * (1.0 - bed);
@@ -159,16 +191,22 @@ void main() {
     float y = vAt.y * 46.0 + 3.4 * b.r + 1.5 * a.g + 0.5 * c.g, on = steps * smoothstep(0.004, 0.03, slope) * (1.0 - sheer), k = fract(y); rims = on * smoothstep(0.0, 0.25, k) * smoothstep(1.0, 0.55, k) * smoothstep(0.02, 0.005, px);
     bump -= n0.xz * (smoothstep(0.75, 1.0, k) - 0.45 * smoothstep(0.0, 0.5, k)) * on * 1.1 * smoothstep(0.012, 0.003, px);
   }
-  float turned = smoothstep(0.35, 0.65, abs(n0.x) / (abs(n0.x) + abs(n0.z) + 1e-5)), high = vAt.y + 0.05 * (a.r - 0.5);
-  vec4 hang = mix(texture2D(uNoise, vec2(p.x * 2.6, high * 0.7 + 0.3)), texture2D(uNoise, vec2(p.y * 2.6, high * 0.7 + 0.3)), turned), band = mix(texture2D(uNoise, vec2(p.x * 0.4 + 0.2, high * 4.2)), texture2D(uNoise, vec2(p.y * 0.4 + 0.2, high * 4.2)), turned);
-  bump += vec2(-n0.z, n0.x) * (hang.g - 0.5) * 1.6 * sheer;
+  // (beds of salt, that sag and swell and are cut off; and where it dripped, here and there)
+  float high = vAt.y + 0.07 * (a.r - 0.5) + 0.11 * (b.g - 0.5) + 0.022 * (c.r - 0.5), sway = 0.09 * (b.r - 0.5) + 0.02 * (c.b - 0.5), drip = smoothstep(0.42, 0.62, a.b * 0.5 + b.a * 0.5);
+  vec4 hang = mix(texture2D(uNoise, vec2((p.x + sway) * 2.6, vAt.y * 0.9 + 0.3)), texture2D(uNoise, vec2((p.y + sway) * 2.6, vAt.y * 0.9 + 0.3)), turned), band = mix(texture2D(uNoise, vec2(p.x * 0.4 + 0.2, high * 4.2)), texture2D(uNoise, vec2(p.y * 0.4 + 0.2, high * 4.2)), turned);
+  bump += vec2(-n0.z, n0.x) * ((hang.g - 0.5) * 1.5 * drip + (c.g - 0.5) * 0.8) * sheer - n0.xz * ((band.r - 0.5) * 1.3 + (b.b - 0.5) * 0.7) * sheer;
   bump += (c.ga - 0.5) * 0.22 * (1.0 - 0.6 * steps) + (texture2D(uNoise, p * 23.0).gb - 0.5) * 0.34 * smoothstep(0.004, 0.0012, px);        // (its grain)
   vec3 n = normalize(n0 - vec3(bump.x, 0.0, bump.y));
   // --- what colour it is
   float tone = 0.34 + 0.34 * (s.b - 0.5) + 0.75 * (b.g - 0.5) + 0.5 * (a.g - 0.5) + 0.3 * (c.b - 0.5);
   vec3 col = mix(uSaltA, uSaltB, clamp(tone + 0.42 * raised + 0.25 * steps + 0.2 * rims, 0.0, 1.0));
   col = mix(col, uSaltC * (0.6 + 0.9 * c.g), 0.55 * smoothstep(0.52, 0.72, a.a + 0.3 * (b.b - 0.5)) * (1.0 - 0.7 * steps) * (1.0 - raised));      // dust, blown into drifts
-  col = mix(col, mix(uSaltA * 0.6, uSaltB, band.g * 0.65 + 0.35 * hang.r), sheer * 0.8);
+  col = mix(col, mix(uSaltA * 0.6, uSaltB, clamp(band.g * 0.75 + 0.3 * mix(0.5, hang.r, drip) + 0.35 * (c.g - 0.5), 0.0, 1.0)), sheer * 0.8);
+  // what is in it: a face shows it in bands, and it is richest where the shore is awake
+  vec4 tint = texture2D(uTint, onMap(p + (b.gb - 0.5) * 0.09 + (c.gb - 0.5) * 0.03)); float loose = tint.a; vec3 mineral = pow(tint.rgb * 2.0, vec3(uMineral));
+  col *= mix(vec3(1.0), mineral, (0.66 + 0.34 * awake) * (0.72 + 0.4 * sheer * band.r + 0.28 * c.g) * (1.0 - 0.5 * raised));
+  // blown salt lies in ripples across the wind, a hand's breadth apart and less
+  if (loose > 0.02) { float along = dot(p, vec2(0.83, 0.56)) + 0.03 * b.r + 0.055 * a.g, r1 = along * 24.0, s1 = fract(r1), k1 = loose * smoothstep(0.02, 0.004, px) * smoothstep(0.75, 0.95, n0.y); bump += vec2(0.83, 0.56) * (smoothstep(0.0, 0.7, s1) * smoothstep(1.0, 0.7, s1) - 0.5) * 0.5 * k1; col *= 1.0 + 0.16 * k1 * (smoothstep(0.5, 0.75, s1) * smoothstep(1.0, 0.8, s1) - 0.3); n = normalize(n0 - vec3(bump.x, 0.0, bump.y)); }
   // by the brine it is caked: a pale hem where the water ends, then rings, one for each time it has sunk
   float by = kind.g * 0.5 - 0.1, ring = by + 0.016 * (b.r - 0.5) + 0.007 * (c.g - 0.5);
   if (by < 0.3) { float cake = smoothstep(0.2, 0.0, abs(ring - 0.015)); col = mix(col, uSaltB * 1.15, 0.55 * cake * (0.5 + c.g)); col *= 1.0 - 0.34 * smoothstep(0.0, -0.05, ring); col *= 1.0 + 0.2 * smoothstep(0.75, 1.0, sin(ring * 260.0)) * smoothstep(0.14, 0.04, ring) * smoothstep(0.015, 0.004, px); }
@@ -214,7 +252,9 @@ void main() {
   col += uPulse * uEmit * calm * ((thread + halo) * held * (uCrackLit.x * w.r + uCrackLit.y * w.a + 0.55 * wash) + w.r * 0.035);
   col += uRoot * uEmit * calm * ways * (uCrackLit.z + 1.6 * w.r);
   float sick = w.b * w.b; col = mix(col, col * vec3(0.62, 0.56, 0.55), min(0.8, w.b) * (1.0 - stain));
-  col += uCorrupt * uBlight * (thread * 1.2 + halo * 1.6) * held * sick * uCrackLit.w;
+  // (the corruption's light is not clean: it comes up in grains, some of them flung out on the salt)
+  float grit = texture2D(uNoise, p * 27.0).g * 0.6 + texture2D(uNoise, p * 61.0).b * 0.4, coarse = mix(1.0, 0.2 + 1.7 * smoothstep(0.4, 0.62, grit), uGritty);
+  col += uCorrupt * uBlight * ((thread * 1.2 + halo * 1.6) * coarse + uGritty * 0.35 * smoothstep(0.62, 0.7, grit) * (0.25 + smoothstep(0.03, 0.004, d1))) * held * sick * uCrackLit.w;
   col = mix(col, mistLit(ground.rgb * 3.0 * uEmit), mistAt(vAt, 0.3 * smoothstep(0.92, 0.6, n0.y), ground.a));
   gl_FragColor = vec4(mix(col, hazeOf(-eye), hazeAt(far)), 1.0);
   #include <tonemapping_fragment>

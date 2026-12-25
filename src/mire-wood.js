@@ -51,18 +51,20 @@ export function placeSnags({ at, here, start, rooted, random }) {
   return out;
 }
 
-// one that stands between the camera and the jelly (or, in her fight, the Underbell), or right against the camera, thins out to a fine sieve
-const CLEAR = /* glsl */`
+// one that stands between the camera and the jelly, or right against the camera, thins out to a fine sieve (`also`: or for a reason of its land's own, 0..1)
+const clear = (also) => /* glsl */`
   {
     vec3 to = uJ + vec3(0.0, 0.05, 0.0) - cameraPosition, from = vAt - cameraPosition; float t = clamp(dot(from, to) / dot(to, to), 0.0, 1.0);
-    float thin = max(smoothstep(0.17, 0.07, distance(from, to * t)) * step(t, 0.93), max(smoothstep(0.5, 0.3, length(from)), 1.0 - aside(vAt))); ivec2 c = ivec2(gl_FragCoord.xy) & 1;
+    float thin = max(smoothstep(0.17, 0.07, distance(from, to * t)) * step(t, 0.93), max(smoothstep(0.5, 0.3, length(from)), ${also})); ivec2 c = ivec2(gl_FragCoord.xy) & 1;
     if (thin * 0.9 > (float(c.x ^ c.y) * 2.0 + float(c.y) + 0.5) * 0.25) discard;
   }`;
+export const CLEAR = clear('0.0');
+const CLEAR_HER = clear('1.0 - aside(vAt)');   // (in her fight, what stands before the Underbell too)
 
 export class Snags {
   // likenesses: other tall things the water should show ([{ x, y, z, size }]: Gulpers)
   constructor(root, uniforms, snags, likenesses, solids, random) {
-    const quarters = [[], [], [], []], all = [], material = landMaterial(uniforms, { ...SOAK, head: SOAK.head + ASIDE, last: CLEAR + SOAK.last }); this.beards = [];
+    const quarters = [[], [], [], []], all = [], material = landMaterial(uniforms, { ...SOAK, head: SOAK.head + ASIDE, last: CLEAR_HER + SOAK.last }); this.beards = [];
     for (const s of snags) {
       const parts = this.tree(s, random);
       quarters[(s.x > 0) + 2 * (s.z > 0)].push(...parts); all.push(...parts.filter((g) => g.big));   // (the water shows no twigs)
