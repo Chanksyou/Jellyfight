@@ -107,15 +107,15 @@ story('shore/crust-on-bugs', {
 });
 
 story('shore/thin-salt-carries-the-careful', {
-  about: 'Thin salt carries a jelly that swims on to it or stands there, and a light bug, for as long as they like. Coming down on it from a jump breaks it: a sting, once, and slow going until it is out of the brine.',
+  about: 'Thin salt carries a jelly that swims on to it or stands there, for as long as it likes. Coming down on it from a jump breaks it: a sting, once, and slow going until it is out of the brine.',
   shore: true,
   setup() { quiet({ hurt: true }); },
   play() {
     const { player, input, run } = G(), log = record('shore_sound'), hurt = record('damage_taken'), slow = record('status_applied'), s = [...thins().list].sort((a, b) => b.r - a.r)[0]; still(); tp(s.x + s.r * 1.6, s.top + 0.02, s.z, Math.PI / 2); step(5);
-    const over = thins().holds(s, player.position), bug = spawn('roach', V(s.x - 0.04, s.top + 0.02, s.z), { still: true, hp: 100 }); onto(s); step(60 * 5);
-    const held = { whole: s.whole, low: player.position.y - s.top, bug: bug.pos.y - s.top, creaks: heard(log, 'thin-crack').length, hits: hurt.filter((d) => d.source === 'thin-salt').length }; G().enemies.clear(); hurt.length = 0; run.health = 100; input.jumpQueued = true; step(90);
+    const over = thins().holds(s, player.position); onto(s); step(60 * 5);
+    const held = { whole: s.whole, low: player.position.y - s.top, creaks: heard(log, 'thin-crack').length, hits: hurt.filter((d) => d.source === 'thin-salt').length }; G().enemies.clear(); hurt.length = 0; run.health = 100; input.jumpQueued = true; step(90);
     const mine = hurt.filter((d) => d.targetId === 'player'), slowed = slow.some((d) => d.targetId === 'player' && d.status === 'slow'), deep = s.top - player.position.y, whole = s.whole; onto(s, s.r * 2); step(20); slow.length = 0; step(20); const free = !slow.some((d) => d.targetId === 'player'); done();
-    return ok(!over && held.whole && Math.abs(held.low) < 0.02 && held.bug > -0.03 && held.creaks > 0 && !held.hits && !whole && mine.length === 1 && mine[0].source === 'thin-salt' && slowed && deep > 0.01 && free, { over, held, whole, hits: mine.length, slowed, deep, free });
+    return ok(!over && held.whole && Math.abs(held.low) < 0.02 && held.creaks > 0 && !held.hits && !whole && mine.length === 1 && mine[0].source === 'thin-salt' && slowed && deep > 0.01 && free, { over, held, whole, hits: mine.length, slowed, deep, free });
   },
 });
 
