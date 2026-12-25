@@ -47,6 +47,9 @@ const EMBER = new THREE.Vector3();
 //   wake(i), sleep()    high ground `i` has let its river go (how far that has come: ctx.awakeAt(x, z), 0..1); and a new night: all as it was
 //   reset(P)            the jelly has been put somewhere else
 const PARTS = [buildSalts, buildTrees, buildBirds, buildShells, buildCrust];
+// Its own Elites, a row each: { kind, brain, make }, `make` the high ground made for it (land.tops): 'mirror' the Wrackhound's, 'towers' the Saltwright's,
+// 'steps' the Shellwarden's. Beaten, each lets its own river go (`spec.top`, wake).
+const ELITES = [];
 
 export function buildShore(scene, seed) {
   LOOK.vars = { ...LOOK.vars, ...Object.fromEntries(Object.entries(LOOK.vars).filter(([k]) => k.includes('shore')).map(([k, v]) => [k.replace('shore', 'jungle'), v])) };
@@ -199,9 +202,18 @@ class Shore {
       openEnd: true, ground: at, hills: at,
       start: [start.x, at(start.x, start.z) + 0.002, start.z], face: Math.atan2(-start.x, -start.z),   // at the bog's edge, the whole shore before it
       boss: { name: 'No Boss yet', kind: null, walls: [] },
-      vents: [], climbs: [], walls: [], spots, elites: [],
+      vents: [], climbs: [], walls: [], spots, elites: this.elites(),
       exits: Array.from({ length: 26 }, () => { for (;;) { const x = (random() * 2 - 1) * (PLAY - 0.3), z = (random() * 2 - 1) * (PLAY - 0.3); if (shore(x, z) > 0.04 && slope(x, z) < 0.4 && Math.hypot(x, z) > 1) return [x, z, shore(x, z) < 0.3 ? 'floor damp' : 'floor shade']; } }),
     };
+  }
+
+  // where each of ELITES waits: in the middle of its own high ground, awake once the jelly is up there with it (as in mire.js)
+  elites() {
+    const { at, tops } = this.land, near = 2.15, low = 0.15, box = (s) => (s > 0 ? [near, 3.5] : [-3.5, -near]);
+    return ELITES.map(({ kind, brain, make }) => {
+      const t = tops.find((q) => q.make === make), y = at(t.x, t.z), [x0, x1] = box(t.sx), [z0, z1] = box(t.sz);
+      return { kind, brain, jungle: this, top: tops.indexOf(t), at: [t.x, y, t.z], face: Math.atan2(-t.x, -t.z), area: `${t.sx > 0 ? 'east' : 'west'} ${t.sz > 0 ? 'south' : 'north'} high ground`, wake: { min: [x0, y - low, z0], max: [x1, y + 0.9, z1] } };
+    });
   }
 
   // What of the shore reaches the jelly, for its sound (ambience.js)
