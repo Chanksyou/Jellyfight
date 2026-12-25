@@ -36,6 +36,9 @@ import { buildTrees } from './shore-trees.js';
 import { buildBirds } from './shore-birds.js';
 import { buildShells } from './shore-shells.js';
 import { buildCrust } from './shore-crust.js';
+import { buildReef } from './shore-reef.js';
+import { buildCrystals } from './shore-crystals.js';
+import { buildBones } from './shore-bones.js';
 import { buildSound } from './shore-sound.js';
 
 const TAU = Math.PI * 2, TILE = 22, ROOM = 90000;   // (ROOM: triangles for the plants)
@@ -43,13 +46,13 @@ const COMING = 15;                                   // s the river takes to com
 const SLEEP = 12;                                    // s from one breath of the sleeper under the hill to the next
 const EMBER = new THREE.Vector3();
 // The parts of the shore that live in files of their own. Each is built before the plants, in this order, from one `ctx` (buildShore), and stands clear of
-// what is in `ctx.rooted` ([{ x, z, r }]), adding its own there. What it gives back may have, all of them optional:
+// what is in `ctx.rooted` ([{ x, z, r }]), adding its own there, and puts where a bird may land in `ctx.perches` ([{ x, y, z }]). What it gives back may have, all of them optional:
 //   shade(q, px, m)     draws its shadow, and the dark at its foot, on the ground's shade: canvas `q`, `px(x)` metres to pixels, `m` pixels to a metre; green, added
 //   update(dt, view)    once a frame, after the camera has moved. view: { shore, player, bugs, elites, camera, color, low, high, glow, renderer }
 //   tick(run, dt)       once a step of the game, for what it does to the jelly and the bugs
 //   wake(i), sleep()    high ground `i` has let its river go (how far that has come: ctx.awakeAt(x, z), 0..1); and a new night: all as it was
 //   reset(P)            the jelly has been put somewhere else
-const PARTS = [buildSalts, buildTrees, buildBirds, buildShells, buildCrust, buildSound];
+const PARTS = [buildReef, buildCrystals, buildBones, buildSalts, buildTrees, buildBirds, buildShells, buildCrust, buildSound];
 
 export function buildShore(scene, seed) {
   LOOK.vars = { ...LOOK.vars, ...Object.fromEntries(Object.entries(LOOK.vars).filter(([k]) => k.includes('shore')).map(([k, v]) => [k.replace('shore', 'jungle'), v])) };
@@ -85,7 +88,7 @@ export function buildShore(scene, seed) {
   };
   const crowded = new Float32Array(SIZE * SIZE), crowd = { near: (x, z) => weave.read(crowded, x, z), add: (x, z, r) => weave.spot(crowded, x, z, r, 0.9) }; const rooted = [];
   const taken = (x, z, r) => Math.hypot(start.x - x, start.z - z) < 0.2 + r || rooted.some((p) => Math.abs(p.x - x) < 0.4 && Math.hypot(p.x - x, p.z - z) < p.r + r);
-  const ctx = { root, land, weave, uniforms, here, start, stain, seed, moonAt, rooted, taken, ways, scene, awakeAt: (x, z) => awakeAt(land, uniforms.uAwake.value, x, z) }, parts = PARTS.map((build) => build(ctx));
+  const ctx = { root, land, weave, uniforms, here, start, stain, seed, moonAt, rooted, taken, ways, scene, perches: [], awakeAt: (x, z) => awakeAt(land, uniforms.uAwake.value, x, z) }, parts = PARTS.map((build) => build(ctx));
   const spots = grow(random, here, at, taken, crowd, SHORE_PLANTS);
 
   uniforms.uGlowMap.value = glowMap(); uniforms.uCast.value = castMap(); uniforms.uPaint.value = paint();
