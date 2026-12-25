@@ -61,19 +61,19 @@ export const ACTS = {
       const last = i === P.length - 1, hear = roll(1.1, 2.4);
       S.go('hyaw', t - 0.1, 0.4, p.a * 0.75); S.go('roll', t, 0.5, p.hand ? 0.05 : -0.05); S.go('feel', t, 0.3, 0.35);
       t = tap(S, cues, p, t, some(1, 3), last ? 1.25 : 0.3, last ? 0.5 : 0.1);
-      if (last) { P.slice(0, -1).reverse().forEach((q, j) => cues.push([t + 0.12 + j * 0.13, (m) => light(m, q, 1.1)])); return; }
+      if (last) { P.slice(0, -1).reverse().forEach((q, j) => cues.push([t + 0.12 + j * 0.13, (m) => light(m, q, 1.1)])); cues.push([t + 1.8, (m) => light(m, p, 0.9)]); return; }   // (and once more: it goes on running)
       // listening: feelers down on the salt, head cocked, not a leg moving
       S.go('feel', t + 0.15, 0.4, 1); S.go('htilt', t + 0.25, 0.45, 0.32 * (p.hand ? 1 : -1)); S.go('hp', t + 0.3, 0.5, -0.42); S.go('fuss', t, 0.2, 0); S.go('scan', t + 0.2, 0.2, 0);
       S.go('htilt', t + hear * 0.75, 0.4, roll(-0.1, 0.1)); S.go('hp', t + hear * 0.8, 0.35, -0.26); S.go('scan', t + hear * 0.8, 0.2, 0.2); t += hear;
     });
     // up, to watch it go
     S.go('hp', t + 0.3, 0.7, 0.08); S.go('rear', t + 0.25, 1, 0.62); S.go('feel', t + 0.35, 0.8, 0.8); S.go('fan', t + 0.2, 0.7, 0.9); S.go('scan', t + 0.4, 0.4, 1); S.go('ahead', t + 0.3, 0.8, 0);
-    S.drift('hyaw', t + 0.5, t + 2, 0, 0.3); const e = t + roll(1.8, 3); return { secs: S.rest(e) + 0.1, keys: S.K, cues };
+    S.drift('hyaw', t + 0.5, t + 2, 0, 0.3); const e = t + roll(2.1, 3.4); return { secs: S.rest(e) + 0.1, keys: S.K, cues };
   } },
   // sat up, its small arms go over its eyes and draw its feelers down, one side and then the other
   groom: { odds: 3, make() {
     const S = score(), n = some(3, 5); let t = 0.6, s = side();
-    S.go('rear', 0, 1, 0.7); S.go('scan', 0.3, 0.5, 0.35); S.go('curl', 0.2, 1.2, 0.18); S.go('fan', 0.3, 1, 0.12);
+    S.go('rear', 0, 1, 0.7); S.go('scan', 0.3, 0.5, 0.35); S.go('curl', 0.2, 1.2, 0.18); S.go('fan', 0.3, 1, 0.12); S.go('wide', 0.2, 1.1, roll(0.22, 0.32));   // (its big arms held out of the way)
     for (let i = 0; i < n; i++) {
       const w = roll(1, 2.1); S.busy(t + 0.1, t + w - 0.25);
       S.go('hp', t, 0.35, roll(-0.62, -0.42)); S.go('htilt', t + 0.06, 0.45, roll(0.25, 0.5) * s); S.go('hyaw', t + 0.03, 0.4, roll(0.08, 0.25) * s); S.go('bend', t + 0.1, 0.8, -0.1 * s);
@@ -117,13 +117,13 @@ export const ACTS = {
     cues.push([t + 0.5, (b) => light(b, from(b, -0.3, 0), 0.7)]);      // (what lay in the cracks is out of them)
     return { secs: S.rest(t + roll(1, 1.9)) + 0.1, keys: S.K, cues, walk: { from: 0.5, to: t, pace: roll(0.018, 0.03), turn: roll(-0.12, 0.12) } };
   } },
-  // folded in half: the end of its tail brought under and round to its mouth, and seen to
+  // folded in half: the end of its tail brought round under its eyes, and seen to
   tidy: { odds: 2, still: true, make() {
-    const S = score(), s = side(), n = some(2, 4); let t = 1.7;
-    S.go('curl', 0.1, 1.5, 0.95); S.go('bend', 0.25, 1.4, 0.35 * s); S.go('rear', 0, 1.3, 0.72); S.go('y', 0.1, 1.2, STANDING + 0.012); S.go('hp', 0.5, 0.9, -0.6); S.go('hyaw', 0.6, 0.9, 0.22 * s); S.go('scan', 0.8, 0.6, 0.1); S.go('feel', 0.4, 0.9, 0.15); S.go('fan', 0.9, 0.7, 0.8);
-    for (let i = 0; i < n; i++) { const w = roll(1.1, 2.2); S.busy(t, t + w - 0.2); S.go('fan', t + 0.1, 0.4, roll(0.55, 1)); S.go('fan', t + w * 0.6, 0.35, roll(0.2, 0.5)); S.go('htilt', t, 0.5, roll(-0.35, 0.35)); S.drift('hp', t, t + w, -0.6, 0.09, 0.4); S.drift('curl', t + 0.1, t + w, 0.92, 0.07, 0.7); t += w; }
-    S.go('curl', t + 0.1, 1.4, -0.12); S.go('fan', t + 0.8, 0.5, 1); S.go('bend', t + 0.15, 1.2, -0.12 * s); S.go('shake', t + 1.35, 0.12, 0.3); S.go('shake', t + 1.55, 0.35, 0); S.go('hp', t, 0.8, 0.1); S.go('y', t + 0.2, 1, STANDING);
-    return { secs: S.rest(t + 1.6) + 0.1, keys: S.K };
+    const S = score(), s = side(), n = some(2, 4), k = roll(2.15, 2.4); let t = 2.1;
+    S.go('bend', 0.15, 2, k * s); S.go('curl', 0.5, 1.3, 0.3); S.go('rear', 0, 1.1, 0.55); S.go('rear', 1.15, 0.7, 0.22); S.go('hyaw', 0.4, 1.3, 1.05 * s); S.go('hp', 0.8, 0.9, -0.4); S.go('roll', 0.5, 1.2, -0.08 * s); S.go('scan', 0.8, 0.6, 0.15); S.go('feel', 0.4, 0.9, 0.3); S.go('fan', 0.9, 0.7, 0.8); S.go('aside', 0.4, 1.4, -0.012 * s);
+    for (let i = 0; i < n; i++) { const w = roll(1.1, 2.2); S.busy(t, t + w - 0.2); S.go('fan', t + 0.1, 0.4, roll(0.55, 1)); S.go('fan', t + w * 0.6, 0.35, roll(0.2, 0.5)); S.go('htilt', t, 0.5, roll(-0.3, 0.3)); S.drift('hp', t, t + w, -0.42, 0.1, 0.4); S.drift('hyaw', t + 0.1, t + w, 1.05 * s, 0.12, 0.5); S.drift('bend', t + 0.1, t + w, k * s, 0.08, 0.8); t += w; }
+    S.go('bend', t + 0.1, 1.8, -0.2 * s); S.go('hyaw', t, 0.9, -0.1 * s); S.go('curl', t + 0.4, 1.2, -0.12); S.go('fan', t + 0.8, 0.5, 1); S.go('hp', t, 0.8, 0.1); S.go('rear', t + 0.2, 1, 0.5); S.go('shake', t + 1.45, 0.12, 0.3); S.go('shake', t + 1.65, 0.35, 0);
+    return { secs: S.rest(t + 1.7) + 0.1, keys: S.K };
   } },
   // low in front, one arm out along the salt and then the other, its tail up and spread; a shudder, and it gathers itself
   stretch: { odds: 1.5, still: true, make(b) {
@@ -131,7 +131,7 @@ export const ACTS = {
     S.go('rear', 0, 1, 0); S.go('ahead', 0.1, 1.2, -0.012); S.go('ahead', 1.4, w, 0.004); S.go('hp', 0.2, 1, 0.22); S.go('pitch', 0.1, 1.1, -0.05); S.go('curl', 0.3, 1.3, -0.65); S.go('fan', 0.8, 0.9, 1); S.go('feel', 0.4, 1, 1); S.go('fuss', 0.1, 0.4, 0);
     S.go(arm[i], 0.35, 1.2, 0.72); S.go(arm[1 - i], 0.95, 1.2, 0.68); S.go(arm[i], e - 0.1, 0.9, 0); S.go(arm[1 - i], e + 0.25, 0.9, 0);
     S.go('scan', 0.9, 0.5, 0.2); S.go('curl', e - 0.5, 0.45, -0.8); S.go('shake', e - 0.4, 0.2, 0.4); S.go('shake', e - 0.05, 0.4, 0); S.go('bend', 0.8, 0.8, 0.1); S.go('bend', 1.7, 0.9, -0.1);
-    return { secs: S.rest(e + 0.1, 1) + 0.1, keys: S.K, cues: [[0, (m) => far.forEach((p, k) => Object.assign(m.model.hits[k], { x: p.x, z: p.z, y: 0.012 }))]] };
+    return { secs: S.rest(e + 0.1, 1) + 0.1, keys: S.K, cues: [[0.01, (m) => far.forEach((p, k) => Object.assign(m.model.hits[k], { x: p.x, z: p.z, y: 0.012 }))]] };
   } },
   // both fists pat the salt down before it, and it lets itself down there and sits; its breath sends rings out over the water, once the water is back
   soak: { odds: 1.8, still: true, make(b) {
