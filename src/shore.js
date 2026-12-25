@@ -154,7 +154,7 @@ function channelMap(land) {
   return { at: (x, z) => { const i = Math.floor((x + HALF) / CELL), j = Math.floor((z + HALF) / CELL), p = i < 0 || j < 0 || i >= N || j >= N ? -1 : map[j * N + i]; return p < 0 ? null : all[p]; }, next: (p) => all[Math.min(all.length - 1, all.indexOf(p) + 3)] };
 }
 
-function awakeAt({ thirdAt, whenAt }, awake, x, z) { if (!awake.x && !awake.y && !awake.z) return 0; const w = whenAt(x, z); let sum = 0; for (let i = 0; i < 3; i++) sum += thirdAt[i](x, z) * smooth(w, w + 0.07, awake.getComponent(i) * 1.07); return Math.min(1, sum); }
+function awakeAt({ thirdAt, whenAt, springAt }, awake, x, z) { const never = springAt(x, z); if (!awake.x && !awake.y && !awake.z) return never; const w = whenAt(x, z); let sum = 0; for (let i = 0; i < 3; i++) sum += thirdAt[i](x, z) * smooth(w, w + 0.07, awake.getComponent(i) * 1.07); return Math.min(1, never + (1 - never) * sum); }
 
 class Shore {
   constructor(parts) {

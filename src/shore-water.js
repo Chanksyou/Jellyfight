@@ -40,8 +40,9 @@ void main() {
   vec3 light = uSky * 0.6 + uMoon * 0.45 + uJellyColor * uJellyLight / (near * near + 0.006);
   // what has hatched drifts in clouds: rose where they are thick, deeper where the water is
   float swarm = smoothstep(0.25, 0.8, texture2D(uNoise, p * 1.3 + uT * vec2(0.006, 0.004)).r * 0.4 + b.r * 0.35 + c.r * 0.25);
-  float shallow = exp(-deep * 34.0); vec3 blush = mix(uRose * vec3(0.8, 0.86, 0.82), uRose * vec3(1.0, 1.5, 1.2), shallow) * (0.42 + 0.26 * swarm);      // (palest where it is thin. A dusty rose: a hot pink pool would pass for a Warning)
-  vec3 body = mix(uBrine * (0.7 + 0.6 * b.r), blush, awake * 0.85) * light + uRose * uEmit * awake * (0.012 + 0.02 * swarm);
+  float shallow = exp(-deep * 34.0); vec3 own = texture2D(uTint, onMap(p)).rgb * 2.0, live = mix(uRose, own * own * 0.42, smoothstep(0.05, 0.3, own.g - own.r * 0.9)), blush = mix(live * vec3(0.8, 0.86, 0.82), live * vec3(1.0, 1.5, 1.2), shallow) * (0.42 + 0.26 * swarm);      // (a pool of copper salts wakes green, the rest rose)
+  // (palest where it is thin. A dusty rose: a hot pink pool would pass for a Warning)
+  vec3 body = mix(uBrine * (0.7 + 0.6 * b.r), blush, awake * 0.85) * light + live * uEmit * awake * (0.012 + 0.02 * swarm);
   body = mix(body, vec3(0.006, 0.007, 0.006), bog);
   vec3 col = body * take;
   // the mirror: the sky along the way the light comes off it, the lights round about, and the jelly
