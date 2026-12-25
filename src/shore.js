@@ -30,10 +30,23 @@ import { MIRROR, saltMaterial, saltUniforms, shadePicture, stainOf } from './sho
 import { buildSky, moonOver, skyUniforms } from './shore-horizon.js';
 import { Brine, Channel } from './shore-water.js';
 import { SHORE_PLANTS, suitShore } from './shore-plants.js';
+import { buildSalts } from './shore-salts.js';
+import { buildTrees } from './shore-trees.js';
+import { buildBirds } from './shore-birds.js';
+import { buildShells } from './shore-shells.js';
+import { buildCrust } from './shore-crust.js';
 
 const TAU = Math.PI * 2, TILE = 22, ROOM = 90000;   // (ROOM: triangles for the plants)
 const COMING = 15;                                   // s the river takes to come all the way down its channel and out over its third
 const EMBER = new THREE.Vector3();
+// The parts of the shore that live in files of their own. Each is built before the plants, in this order, from one `ctx` (buildShore), and stands clear of
+// what is in `ctx.rooted` ([{ x, z, r }]), adding its own there. What it gives back may have, all of them optional:
+//   shade(q, px, m)     draws its shadow, and the dark at its foot, on the ground's shade: canvas `q`, `px(x)` metres to pixels, `m` pixels to a metre; green, added
+//   update(dt, view)    once a frame, after the camera has moved. view: { shore, player, bugs, elites, camera, color, low, high, glow, renderer }
+//   tick(run, dt)       once a step of the game, for what it does to the jelly and the bugs
+//   wake(i), sleep()    high ground `i` has let its river go (how far that has come: ctx.awakeAt(x, z), 0..1); and a new night: all as it was
+//   reset(P)            the jelly has been put somewhere else
+const PARTS = [buildSalts, buildTrees, buildBirds, buildShells, buildCrust];
 
 export function buildShore(scene, seed) {
   LOOK.vars = { ...LOOK.vars, ...Object.fromEntries(Object.entries(LOOK.vars).filter(([k]) => k.includes('shore')).map(([k, v]) => [k.replace('shore', 'jungle'), v])) };
@@ -67,8 +80,9 @@ export function buildShore(scene, seed) {
       get edge() { const wall = Math.max(at(x + 0.16, z), at(x - 0.16, z), at(x, z + 0.16), at(x, z - 0.16)) - y; return Math.max(smooth(0.12, 0.22, wall), smooth(-0.35, -0.05, Math.max(Math.abs(x), Math.abs(z)) - PLAY)); },
     };
   };
-  const crowded = new Float32Array(SIZE * SIZE), crowd = { near: (x, z) => weave.read(crowded, x, z), add: (x, z, r) => weave.spot(crowded, x, z, r, 0.9) }, rooted = [];
+  const crowded = new Float32Array(SIZE * SIZE), crowd = { near: (x, z) => weave.read(crowded, x, z), add: (x, z, r) => weave.spot(crowded, x, z, r, 0.9) }; const rooted = [];
   const taken = (x, z, r) => Math.hypot(start.x - x, start.z - z) < 0.2 + r || rooted.some((p) => Math.abs(p.x - x) < 0.4 && Math.hypot(p.x - x, p.z - z) < p.r + r);
+  const ctx = { root, land, weave, uniforms, here, start, stain, seed, moonAt, rooted, taken, ways, scene, awakeAt: (x, z) => awakeAt(land, uniforms.uAwake.value, x, z) }, parts = PARTS.map((build) => build(ctx));
   const spots = grow(random, here, at, taken, crowd, SHORE_PLANTS);
 
   uniforms.uGlowMap.value = glowMap(); uniforms.uCast.value = castMap(); uniforms.uPaint.value = paint();
@@ -87,6 +101,7 @@ export function buildShore(scene, seed) {
     const blob = document.createElement('canvas'), b = blob.getContext('2d'); blob.width = blob.height = 32;
     const g = b.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, '#008000'); g.addColorStop(1, '#000'); b.fillStyle = g; b.fillRect(0, 0, 32, 32);
     for (const [name, kind] of Object.entries(SHORE_PLANTS)) if (kind.shade) { const s = spots[name]; for (let i = 0; i < s.length; i += 8) { const r = kind.shade * s[i + 3]; q.drawImage(blob, px(s[i]) - r * m, px(s[i + 2]) - r * m, r * m * 2, r * m * 2); } }
+    for (const part of parts) part.shade?.(q, px, m);
     // a trail is a stretch of the salt whose cracks are alight (shore-salt.js): a soft band that wanders, swells and thins, with a stray or two leaving it
     q.lineCap = q.lineJoin = 'round'; q.filter = 'blur(5px)';
     ways.forEach((line, w) => { for (let s = 0; s < 3; s++) { const own = s * 7.3 + w * 31; line.forEach(([x, z], i) => { if (!i) return; const [X, Z] = line[i - 1], l = Math.hypot(x - X, z - Z) || 1, go = s ? smooth(0.1, 0.35, wander(i / 8 + own, own)) : 0.75 + 0.25 * wander(i / 6 + own, own), o = (s ? 0.13 * (s * 2 - 3) : 0) + 0.12 * wander(i / 7 + own, 3.3), p = -(z - Z) / l * o, r = (x - X) / l * o; if (go < 0.03) return; q.strokeStyle = `rgb(${Math.round((s ? 90 : 165) * go)},0,0)`; q.lineWidth = m * (s ? 0.035 : 0.075 + 0.05 * wander(i / 5 + own, 8)); q.beginPath(); q.moveTo(px(X + p), px(Z + r)); q.lineTo(px(x + p), px(z + r)); q.stroke(); }); } });
@@ -125,7 +140,7 @@ export function buildShore(scene, seed) {
   const moon = new THREE.DirectionalLight(LOOK.color('jungle-actor-moon', '#dbe8f2'), LOOK.num('jungle-actor-key', 1.6));
   moon.position.copy(moonAt); root.add(sky, moon);
 
-  return new Shore({ scene, root, seed, land, weave, random, uniforms, wind, spots, solids, here, ripples, start, ways, stain, bed, brine, channels, crawl: new Crawl(at, [], HALF) });
+  return new Shore({ parts, scene, root, seed, land, weave, random, uniforms, wind, spots, solids, here, ripples, start, ways, stain, bed, brine, channels, crawl: new Crawl(at, [], HALF) });
 }
 
 // which step of a channel a square lies in, if any
@@ -155,7 +170,7 @@ class Shore {
   }
 
   // --- waking. High ground `i` (land.tops) lets its river go: it comes down in COMING seconds, and that third of the shore with it
-  wake(i, at_ = 0) { if (this.waking[i]) return; this.waking[i] = true; this.awake.setComponent(i, Math.max(this.awake.getComponent(i), at_)); this.channels[i].on = true; bus.emit('shore_wakes', { top: i }); }
+  wake(i, at_ = 0) { if (this.waking[i]) return; this.waking[i] = true; this.awake.setComponent(i, Math.max(this.awake.getComponent(i), at_)); this.channels[i].on = true; for (const p of this.parts) p.wake?.(i); bus.emit('shore_wakes', { top: i }); }
   // how awake a spot is, 0..1 (the shader's own sum: shore-salt.js `awakeAt`)
   awakeAt(x, z) { return awakeAt(this.land, this.awake, x, z); }
 
@@ -175,7 +190,7 @@ class Shore {
     return {
       id, duration, clock, music, track, treasures, toughness, power, xpMult, eliteHp,
       name: 'The Paleshore', subtitle: 'A test world', rooms: ['Shore'], parts: [],
-      tick: (run) => { if (run.t < this.ran) this.sleep(); this.ran = run.t; },   // (a new night: it is all asleep again)
+      tick: (run, dt) => { if (run.t < this.ran) this.sleep(); this.ran = run.t; for (const p of this.parts) p.tick?.(run, dt); },   // (a new night: it is all asleep again)
       test: true,                          // never saved, never scored: every run here is a dev run (run.js)
       wading: (p) => { const d = this.deep(p.x, p.z); return d > 0.012 && p.y < this.level(p.x, p.z) - 0.008; },
       downstream: (p, v) => { const c = this.bed.at(p.x, p.z), q = c && this.bed.next(c); if (!c || c === q) return 0; const l = Math.hypot(q.x - c.x, q.z - c.z) || 1, s = Math.hypot(v.x, v.z); return s > 0.05 ? Math.max(0, ((q.x - c.x) * v.x + (q.z - c.z) * v.z) / (l * s)) : 0; },   // 1 going down with the river (run.js)
@@ -193,7 +208,8 @@ class Shore {
   hears() { return this.heard ||= { water: 0, side: 0, calm: 1, sour: 0, sourSide: 0, gas: 0, wade: 0, her: 0, herSide: 0, breath: 0, deep: 0, sigh: 0 }; }
 
   // Once a frame, after the camera has moved (the jungle's `update`, and called as it is: main.js)
-  update(dt, { player, bugs, camera, color, low, renderer, glow }) {
+  update(dt, view) {
+    const { player, bugs, camera, color, low, glow } = view; view.shore = this;
     const W = this.weave, P = player.position, U = this.uniforms, R = this.ripples;
     this.t += dt;
     U.uT.value = this.t; this.wind.set(this.t); U.uJ.value.copy(P); wakeMist(U, P, dt); U.uJellyColor.value.copy(color);
@@ -216,6 +232,7 @@ class Shore {
     }
     this.yaw = Math.atan2(camera.matrixWorld.elements[8], camera.matrixWorld.elements[10]);
     this.meadow.update(camera, dt, low ? 0.45 : 1, ROOM);
+    for (const p of this.parts) p.update?.(dt, view);
   }
 
   stirWater(dt, P, speed, bugs) {
@@ -226,6 +243,6 @@ class Shore {
     R.update(dt);
   }
 
-  reset() { this.ripples.clear(); this.weave.clear(); this.stepped = 0; }
-  sleep() { this.awake.set(0, 0, 0); this.uniforms.uDawn.value = 0; this.waking.fill(false); for (const c of this.channels) c.on = false; }
+  reset(P) { this.ripples.clear(); this.weave.clear(); this.stepped = 0; for (const p of this.parts) p.reset?.(P); }
+  sleep() { this.awake.set(0, 0, 0); this.uniforms.uDawn.value = 0; this.waking.fill(false); for (const c of this.channels) c.on = false; for (const p of this.parts) p.sleep?.(); }
 }

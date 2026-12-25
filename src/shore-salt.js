@@ -97,8 +97,16 @@ export function saltUniforms(land, stain) {
 // what any of the shore's shaders may ask
 export const SALT = /* glsl */`
 uniform sampler2D uSalt, uKind, uThirds; uniform vec3 uAwake;
+uniform vec3 uMirror;             // the high ground that lies under water all the time: where, and how far round
 // how awake this spot is, 0..1: whose it is, and whether the river's coming has reached it yet
 float awakeAt(vec2 p) { vec4 t = texture2D(uThirds, onMap(p)); return clamp(dot(t.rgb, smoothstep(vec3(t.a), vec3(t.a + 0.07), uAwake * 1.07)), 0.0, 1.0); }
+// that high ground's film: how much of a mirror it is here
+float sheetAt(vec2 p) { return smoothstep(uMirror.z, uMirror.z - 0.05, distance(p, uMirror.xy) + 0.5 * (texture2D(uNoise, p * 0.43 + 0.3).g - 0.5) + 0.25 * (texture2D(uNoise, p * 1.9).g - 0.5)); }
+// how much of a mirror anything is here: a pool of brine, that film, and what stands on woken plates
+float glassAt(vec2 p) {
+  vec4 k = texture2D(uKind, onMap(p)); float brine = smoothstep(0.2, 0.19, k.g), a = texture2D(uNoise, p * 0.43 + 0.3).g, plates = awakeAt(p) * (1.0 - smoothstep(0.3, 0.6, k.r)) * smoothstep(0.012, 0.022, texture2D(uSalt, onMap(p)).r * 0.064) * smoothstep(0.62, 0.5, texture2D(uSalt, onMap(p)).a * 0.55 + a * 0.5);
+  return max(brine, max(sheetAt(p), plates * 0.8)) * (1.0 - k.b) * (1.0 - k.a);
+}
 `;
 
 const VERTEX = /* glsl */`
@@ -118,7 +126,6 @@ ${SHARED}
 ${SKY}
 ${SALT}
 ${RIPPLE}
-uniform vec3 uMirror;             // the high ground that lies under water all the time: where, and how far round
 uniform sampler2D uPaint;         // r: the trails' light, g: shade
 uniform vec3 uSaltA, uSaltB, uSaltC, uCrack, uPeat, uMossy, uRoot;
 uniform vec4 uCrackLit;           // how bright a crack is under a pulse, where the jelly has just been, along a trail, and by a bug
@@ -186,7 +193,7 @@ void main() {
   float damp = max(awake * (1.0 - 0.5 * steps), smoothstep(0.03, -0.01, ring)) * (1.0 - bed);
   col *= 1.0 - 0.3 * damp * (1.0 - raised);
   float film = awake * level * (1.0 - stain) * (1.0 - bed) * smoothstep(0.97, 0.995, n0.y) * smoothstep(0.012, 0.022, d1 + 0.012 * (b.g - 0.5)) * smoothstep(0.62, 0.5, s.a * 0.55 + a.g * 0.5 + 0.12 * (c.g - 0.5)) * (1.0 - smoothstep(0.3, 0.6, steps));
-  float glass = level * smoothstep(0.985, 0.996, n0.y) * (1.0 - bed) * smoothstep(uMirror.z, uMirror.z - 0.05, distance(p, uMirror.xy) + 0.5 * (a.g - 0.5) + 0.25 * (b.g - 0.5) + 0.04 * (c.g - 0.5));
+  float glass = level * smoothstep(0.985, 0.996, n0.y) * (1.0 - bed) * sheetAt(p);
   film = max(film, glass * (1.0 - 0.35 * line));
   vec3 v = eye / far;
   if (film > 0.01) {
