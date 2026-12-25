@@ -45,7 +45,7 @@ story('shore/plants-keep-off-the-ways', {
       if (big > 0.075 && L.tops.some((t) => Math.hypot(t.x - x, t.z - z) < 0.7)) bad.tall++;
       if (K.kind.floats && Math.abs(L.level(x, z) - y) > 0.004) bad.sunk++;
     });
-    return ok(n > 4500 && Object.values(bad).every((v) => v === 0), { n, ...bad });
+    return ok(n > 7000 && Object.values(bad).every((v) => v === 0), { n, ...bad });
   },
 });
 
