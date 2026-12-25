@@ -17,14 +17,14 @@ export const shut = (H, back) => {
 };
 
 story('shore/off-unless-asked', {
-  about: 'The Paleshore is there only when the address asks for it, and a run on it is a dev run: Treasure spots to find, no Boss when the clock runs out, and no kept run left behind.',
+  about: 'The Paleshore is there only when the address asks for it, and a run on it is a dev run: Treasure spots to find, its own Boss when the clock runs out, and no kept run left behind.',
   shore: true,
   setup() { fresh(); },
   play() {
     const { run } = G(), read = ['', '?shore=1', '?shore=x', '?mire=1'].map((q) => readExperiments(q).shore);
     step(30); run.t = run.duration + 1; step(120);
     const kept = localStorage.getItem('jellyrun.run');
-    return ok(read[0] === null && read[1] === 1 && read[2] === null && read[3] === null && run.dev && run.phase === 'explore' && run.stage.spots.length >= 8 && kept === null, { read, dev: run.dev, phase: run.phase, spots: run.stage.spots.length, kept });
+    return ok(read[0] === null && read[1] === 1 && read[2] === null && read[3] === null && run.dev && run.phase === 'intro' && run.stage.boss.kind === 'stillclaw' && run.stage.spots.length >= 8 && kept === null, { read, dev: run.dev, phase: run.phase, spots: run.stage.spots.length, kept });
   },
 });
 
