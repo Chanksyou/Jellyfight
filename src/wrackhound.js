@@ -383,10 +383,11 @@ export class Wrackhound {
   // ---- beaten: it isn't broken, it's well
   beaten() {
     this.clearPrints(); this.healed = true; this.lanes.length = 0; this.cone = this.rings = null; this.slipping = false; this.run = this.tense = 0; this.plant(); this.thawed = 0;
-    this.play('heal', HEAL.secs, HEAL.keys);
+    this.play('heal', HEAL.secs, HEAL.keys); this.show = HEAL.secs;   // (s its fight view stays, to see it get well)
   }
   // for the rest of the run (elites.js decor): it lives on its high ground (wrackhound-life.js)
   after(dt, P, quiet) {
+    const W = this.e.spec.wake; this.show = max(this.show - dt, P.y > W.min[1] && P.x > W.min[0] && P.x < W.max[0] && P.z > W.min[2] && P.z < W.max[2] ? 1 : 0);   // on its ground with it, you still see all of it; off it, a second later, the view is your own
     this.sense(dt, P, quiet); this.speed = 0; this.jelly ||= { height: 0.1 }; const yaw0 = this.yaw;
     let free = true;
     if (this.move === 'heal') {

@@ -154,6 +154,13 @@ whStory('beaten-it-heals', "Beaten, it isn't broken: it lies down, the magenta g
   return ok(lying === 'heal' && sick > 0.5 && later > line && B.model.sick === 0 && B.model.rage === 0 && B.model.own > 0.9 && !hits(log).length && !run.elites.alive.includes(e) && woke.length === 1 && woke[0].top === e.spec.top, say({ lying, sick, line, later, now: B.model.sick, own: B.model.own, woke }));
 });
 
+whStory('you-see-it-get-well', "The fight's view stays while it gets well and while you're up there with it; go down, and a second later the view is your own.", () => {
+  const { run } = G(), e = startHound(null, {}), B = e.brain, kept = () => run.elites.view === B.camera; let lost = 0;
+  e.damage(1e6); step(2); while (B.move === 'heal') { step(1); if (!kept()) lost++; } step(90); noChests(); const up = kept();
+  const W = e.spec.wake; tp(W.max[0] + 0.3, W.min[1] - 0.1, B.home.z); step(30); const still = kept(); step(60); const off = !run.elites.view;
+  return ok(!lost && up && still && off, say({ lost, up, still, off }));
+});
+
 whStory('its-dead-swim-away', 'Once it is well the salt round its dead thins, and one after another they leave.', () => {
   const e = healed(), D = e.brain.dead; step(60 * 55);
   return ok(D.thaw > 0.95, say({ thaw: D.thaw }));
