@@ -35,6 +35,7 @@ import { buildSalts } from './shore-salts.js';
 import { buildTrees } from './shore-trees.js';
 import { buildBirds } from './shore-birds.js';
 import { buildShells } from './shore-shells.js';
+import { buildBolt } from './shore-bolt.js';
 import { THIN, buildThins } from './shore-thin.js';
 import { buildReef } from './shore-reef.js';
 import { buildCrystals } from './shore-crystals.js';
@@ -62,7 +63,7 @@ const SICK = new THREE.Vector3(), PLACE_SIDE = { pools: 'poolsSide', reef: 'reef
 //   reset(P)            the jelly has been put somewhere else
 //   solids              meshes no one sees, already in the scene, that stop the jelly (userData.noCollide, as main.js adds them itself); with userData.crawl a bug climbs them
 //   over                meshes a bug climbs over that stop nobody
-const PARTS = [buildReef, buildCrystals, buildBones, buildPools, buildSalts, buildTrees, buildBirds, buildShells, buildThins, buildAir, buildSound];
+const PARTS = [buildReef, buildCrystals, buildBones, buildPools, buildSalts, buildTrees, buildBirds, buildShells, buildThins, buildBolt, buildAir, buildSound];
 // Its own Elites, a row each: { kind, brain, make, load }, `load` what must have come down before the shore is built (loadShore), `make` the high ground made for it (land.tops): 'mirror' the Wrackhound's, 'towers' the Saltwright's,
 // 'steps' the Shellwarden's. Beaten, each lets its own river go (`spec.top`, wake).
 const ELITES = [
