@@ -6021,9 +6021,9 @@
   "for": [
    "elite shellwarden"
   ],
-  "bytes": 156045,
+  "bytes": 156525,
   "native24": true,
-  "seconds": 15.53,
+  "seconds": 15.59,
   "roles": {
    "shell-call": {
     "cue": [
@@ -6065,7 +6065,7 @@
     "takes": [
      {
       "start": 2.1289,
-      "length": 0.937,
+      "length": 0.7299,
       "peak": 0.1783
      }
     ]
@@ -6078,12 +6078,12 @@
     "mode": "layer",
     "takes": [
      {
-      "start": 3.121,
+      "start": 2.9139,
       "length": 0.1506,
       "peak": 0.0589
      },
      {
-      "start": 3.3265,
+      "start": 3.1194,
       "length": 0.1512,
       "peak": 0.0094
      }
@@ -6098,17 +6098,17 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 3.5327,
+      "start": 3.3256,
       "length": 0.115,
       "peak": 0.0268
      },
      {
-      "start": 3.7027,
+      "start": 3.4956,
       "length": 0.1228,
       "peak": 0.021
      },
      {
-      "start": 3.8805,
+      "start": 3.6734,
       "length": 0.131,
       "peak": 0.0264
      }
@@ -6122,7 +6122,7 @@
     "mode": "layer",
     "takes": [
      {
-      "start": 4.0665,
+      "start": 3.8594,
       "length": 0.8073,
       "peak": 0.4323
      }
@@ -6137,19 +6137,33 @@
     "mode": "layer",
     "takes": [
      {
-      "start": 4.9288,
+      "start": 4.7217,
       "length": 0.2518,
       "peak": 0.0094
      },
      {
-      "start": 5.2356,
+      "start": 5.0285,
       "length": 0.2304,
       "peak": 0.0079
      },
      {
-      "start": 5.521,
+      "start": 5.3139,
       "length": 0.2723,
       "peak": 0.009
+     }
+    ]
+   },
+   "shell-ripple": {
+    "cue": [
+     "shellRipple"
+    ],
+    "vol": 0.11,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 5.6412,
+      "length": 0.5595,
+      "peak": 0.1138
      }
     ]
    },
@@ -6161,7 +6175,7 @@
     "mode": "layer",
     "takes": [
      {
-      "start": 5.8483,
+      "start": 6.2557,
       "length": 0.4083,
       "peak": 0.1157
      }
@@ -6175,12 +6189,12 @@
     "mode": "layer",
     "takes": [
      {
-      "start": 6.3115,
+      "start": 6.719,
       "length": 0.4094,
       "peak": 0.0113
      },
      {
-      "start": 6.776,
+      "start": 7.1834,
       "length": 0.548,
       "peak": 0.0106
      }
@@ -6194,12 +6208,12 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 7.3789,
+      "start": 7.7864,
       "length": 0.2038,
       "peak": 0.0116
      },
      {
-      "start": 7.6378,
+      "start": 8.0452,
       "length": 0.194,
       "peak": 0.0101
      }
@@ -6214,7 +6228,7 @@
     "mode": "layer",
     "takes": [
      {
-      "start": 7.8867,
+      "start": 8.2941,
       "length": 0.407,
       "peak": 0.2534
      }
@@ -6228,19 +6242,14 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 8.3487,
+      "start": 8.7562,
       "length": 0.1439,
       "peak": 0.0054
      },
      {
-      "start": 8.5476,
+      "start": 8.9551,
       "length": 0.1632,
       "peak": 0.005
-     },
-     {
-      "start": 8.7659,
-      "length": 0.1467,
-      "peak": 0.0051
      }
     ]
    },
@@ -6252,7 +6261,7 @@
     "mode": "layer",
     "takes": [
      {
-      "start": 8.9676,
+      "start": 9.1733,
       "length": 0.6495,
       "peak": 0.0393
      }
@@ -6266,7 +6275,7 @@
     "mode": "layer",
     "takes": [
      {
-      "start": 9.6721,
+      "start": 9.8778,
       "length": 0.8904,
       "peak": 0.0106
      }
@@ -6280,7 +6289,7 @@
     "mode": "layer",
     "takes": [
      {
-      "start": 10.6175,
+      "start": 10.8232,
       "length": 1.4474,
       "peak": 0.9751
      }
@@ -6294,7 +6303,7 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 12.1199,
+      "start": 12.3256,
       "length": 0.4953,
       "peak": 0.3428
      }
@@ -6308,7 +6317,7 @@
     "mode": "layer",
     "takes": [
      {
-      "start": 12.6701,
+      "start": 12.8758,
       "length": 0.9416,
       "peak": 0.121
      }
@@ -6322,8 +6331,8 @@
     "mode": "layer",
     "takes": [
      {
-      "start": 13.6668,
-      "length": 1.8115,
+      "start": 13.8725,
+      "length": 1.6664,
       "peak": 0.8246
      }
     ]
