@@ -52,7 +52,7 @@ export function placeSnags({ at, here, start, rooted, random }) {
 }
 
 // one that stands between the camera and the jelly, or right against the camera, thins out to a fine sieve
-const CLEAR = /* glsl */`
+export const CLEAR = /* glsl */`
   {
     vec3 to = uJ + vec3(0.0, 0.05, 0.0) - cameraPosition, from = vAt - cameraPosition; float t = clamp(dot(from, to) / dot(to, to), 0.0, 1.0);
     float thin = max(smoothstep(0.17, 0.07, distance(from, to * t)) * step(t, 0.93), smoothstep(0.5, 0.3, length(from))); ivec2 c = ivec2(gl_FragCoord.xy) & 1;
