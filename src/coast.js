@@ -42,7 +42,7 @@ import { buildWalkers } from './coast-walkers.js';
 import { buildSwimmers } from './coast-swimmers.js';
 import { buildSound } from './coast-sound.js';
 
-const TAU = Math.PI * 2, TILE = 44, ROOM = 76000;    // (TILE: squares a side of one piece of ground, a draw each; ROOM: triangles for the plants)
+const TAU = Math.PI * 2, TILE = 44, ROOM = 66000;    // (TILE: squares a side of one piece of ground, a draw each; ROOM: triangles for the plants)
 const COMING = 9;                                    // s the light takes to come up its third once an Elite falls
 const SICK = new THREE.Vector3();
 // The parts of the coast that live in files of their own. Each is built before the plants, in this order, from one `ctx` (buildCoast), and stands clear of
@@ -88,6 +88,8 @@ export function spotter({ land, swell, weave, seed, ways, taken }) {
     get stream() { let d = 9; for (const p of river) d = Math.min(d, Math.hypot(p.x - this.x, p.z - this.z) - p.half); return d; }   // how far to the river (m)
     get road() { return off[this.k]; }                                            // how far to a road (m)
     get her() { return Math.hypot(this.x, this.z); }
+    get entry() { return Math.hypot(land.home.sx * 2.78 - this.x, land.home.sz * 2.78 - this.z); }      // how far to where the jelly comes in (m)
+    get foot() { const { x, z } = this, e = 0.45; return Math.max(land.wall(x - e, z), land.wall(x + e, z), land.wall(x, z - e), land.wall(x, z + e)); }   // 1 at the foot of the old cliff
     get thick() { return Math.min(1, Math.max(0, 0.46 + 0.95 * nThick(this.x / 0.95, this.z / 0.95))); }
     get worn() { return Math.max(weave.read(bare, this.x, this.z), smooth(0.26, 0.17, this.road)); }
     get thread() { return weave.read(weave.thread, this.x, this.z); }
