@@ -15,6 +15,13 @@ uniform vec4 uWind;     // which way it blows (x, z), how hard, and 1 / (8 x a g
 uniform vec2 uWindAt;   // how far the gusts have slid (m)
 // how strong it blows at p, 0..1 (the picture is read back and forth, mirrored, so it has no seam)
 float wind(vec2 p) { vec2 m = 1.0 - abs(1.0 - mod((p - uWindAt) * uWind.w, 2.0)); return uWind.z * smoothstep(${CALM}, ${GUST}, texture2D(uNoise, (0.5 + 127.0 * m) / 128.0).r); }
+uniform vec2 uSigh;     // a breath let go in the middle of the land, rolling out over it (the bog's Underbell: mire-air.js): how far it has come (m), how strong (0: none)
+// how strongly that breath blows at p, 0..1: its front is ragged, and it trails off behind
+float sighAt(vec2 p) {
+  if (uSigh.y <= 0.0) return 0.0;
+  float d = length(p) - uSigh.x + 0.9 * (texture2D(uNoise, p * 0.11).r - 0.5);
+  return uSigh.y * smoothstep(0.25, -0.1, d) * smoothstep(-1.5, -0.2, d);
+}
 `;
 
 const mirrored = (v) => 127 * (1 - Math.abs(1 - (v - 2 * Math.floor(v / 2))));   // (the picture is read back and forth)
@@ -25,7 +32,7 @@ export class Wind {
     const [size, speed] = LOOK.nums('jungle-wind-gusts', [0.5, 0.35]);
     this.data = noise.image.data; this.k = LOOK.num('jungle-wind', 1); this.speed = speed; this.turn = LOOK.num('jungle-wind-turn', 0.03);
     this.w = 1 / (8 * size); this.x = 0; this.z = 0; this.ox = 0; this.oz = 0;
-    this.uniforms = { uWind: { value: new THREE.Vector4(0, 0, this.k, this.w) }, uWindAt: { value: new THREE.Vector2() } };
+    this.uniforms = { uWind: { value: new THREE.Vector4(0, 0, this.k, this.w) }, uWindAt: { value: new THREE.Vector2() }, uSigh: { value: new THREE.Vector2() } };
     this.set(0);
   }
   // the wind at time t (s): its way (x, z) and how far its gusts have slid, for everything at once
