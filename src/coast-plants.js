@@ -48,7 +48,7 @@ export const COAST_PLANTS = {
         const u = q < 2 ? 0.16 + 0.13 * q : UP + 0.02 + (1 - UP) * (q - 2) / 8.2, s = q % 2 ? 1 : -1, l = (0.07 + 0.036 * r()) * (1.12 - 0.42 * u), w = 0.0058 + 0.0028 * r(), lift = 0.0012 + 0.0016 * r(), wave = r() * 6, drop = q < 2, last = q === 10;
         const way = (k) => yaw + s * (drop ? 0.8 : mix(0.22, 0.6, k) * (1.2 - 0.7 * u)) + (last ? 0 : 0.2 * Math.sin(wave));
         S.sheet([0, 0.28, 0.62, 1], 2, (t, v, k) => { const [x, y, z] = P(u, k), a = way(k), b = v * 2 - 1, g = l * t, e = b * w * Math.sin(Math.PI * Math.min(1, 0.1 + 0.9 * t ** 0.8)) ** 0.8 * (1 + 0.25 * Math.sin(t * 13 + wave + b)) + 0.011 * Math.sin(t * 3.4 + wave) * t; return [x + Math.cos(a) * g - Math.sin(a) * e, y + (drop ? -0.03 * t * t : lift + 0.0026 * Math.sin(t * 7 + wave) * t) + 0.0016 * Math.abs(b) * Math.sin(t * 11 + wave * b), z + Math.sin(a) * g + Math.cos(a) * e]; }, (t) => [Math.min(1, u + 0.3 * t), 1, 0.05 * t]);
-        if (!drop && !last) { const p = P(u, 0.7), a = way(0.7); pod(S, [p[0] + Math.cos(a) * 0.005, p[1] - 0.002, p[2] + Math.sin(a) * 0.005], { r: (t) => 0.0027 * Math.sin(Math.PI * Math.min(1, 0.02 + 0.96 * t)), tall: () => 0.005, nu: 2, sides: 4, tinted: 0, bend: u }); }
+        if (!drop && q % 2) { const p = P(u, 0.7), a = way(0.7); pod(S, [p[0] + Math.cos(a) * 0.005, p[1] - 0.002, p[2] + Math.sin(a) * 0.005], { r: (t) => 0.0031 * Math.sin(Math.PI * Math.min(1, 0.02 + 0.96 * t)), tall: () => 0.0058, nu: 2, sides: 4, tinted: 0, bend: u }); }
       }
     }),
   },
@@ -111,7 +111,7 @@ export const COAST_PLANTS = {
     holds: (S) => S.black > 0.5 && S.pool < 0.09 && S.slope < 1.4 && S.near('pools') > 0,
     shape: (S, r) => ring(S, 3, r, (yaw, i) => {
       const R = (i ? 0.0062 : 0.0085) * (0.85 + 0.3 * r()), [x, , z] = turn(yaw, i ? 0.012 + 0.006 * r() : 0, 0, 0), h = (k) => R * mix(0.95, 1.25, k);
-      pod(S, [x, 0, z], { r: (u, k) => R * mix(Math.sqrt(Math.max(0, 1 - u ** 2.6)), u < 1 ? 0.92 - 0.12 * Math.sin(u * 3) : 0.86, k) * (u ? 1 : 1.12), tall: h, nu: 4, sides: 8, bend: 0.2 });
+      pod(S, [x, 0, z], { r: (u, k) => R * mix(Math.sqrt(Math.max(0, 1 - u ** 2.6)), u < 1 ? 0.92 - 0.12 * Math.sin(u * 3) : 0.86, k) * (u ? 1 : 1.12), tall: h, nu: 3, sides: 7, bend: 0.2 });
       for (const q of [1, 0.62]) card(S, (k) => [x, h(k) * mix(0.7, 1, k) + 0.0004 / q, z], (k) => R * 1.75 * q * mix(0.2, 1, smooth(0.1, 0.9, k)), [0, 1, 0], { cup: (k) => mix(0.2, 0.42, k) / q, nu: 2, mat: () => [0.5, 0, 0.08] });
     }, 0.9),
   },
@@ -122,10 +122,10 @@ export const COAST_PLANTS = {
     tint: ['#34372d', '#433e34'], pale: '#5c5749', glow: '#1f4152', skin: ['blade', 'blade'], open: [0.3, 0.2, 0, 0.4], veins: [0.3, 0.05], bend: 1.6, sheen: 0.45, dew: 0,
     where: (S) => S.near('pools') && S.black > 0.5 && S.y < 0.16 && S.y > -0.05 && 22 * drift(S, 7, 0.34) * smooth(0.17, 0.08, S.y),
     holds: (S) => S.black > 0.4 && S.slope < 1.6 && S.y > -0.06,
-    shape: (S, r) => ring(S, 7, r, (_, i) => {
-      const yaw = (i - 3) * 0.27 + (r() - 0.5) * 0.4, L = 0.032 + 0.022 * r(), base = 0.003 * (i % 3), own = r() * 6, high = 0.0045 + 0.0035 * (i % 3);
+    shape: (S, r) => ring(S, 6, r, (_, i) => {
+      const yaw = (i - 2.5) * 0.31 + (r() - 0.5) * 0.4, L = 0.032 + 0.022 * r(), base = 0.003 * (i % 3), own = r() * 6, high = 0.0045 + 0.0035 * (i % 3);
       // a strap that bends as it goes, forked, and each fork with a lobe of its own; every end is round
-      const strap = (from, a, turned, u0, u1, w, end) => { const l = L * (u1 - u0), on = (u) => { const b = a + turned * u * 0.5; return [from[0] + Math.cos(b) * l * u, from[1] + Math.sin(b) * l * u]; }, Y = (u, k) => high * Math.sin(Math.min(1, u * 1.6) * 1.57) * mix(0.75, 1.25, k) + 0.0026 * Math.sin(u * 8 + own); S.sheet(end ? [0, 0.55, 0.88, 1] : 2, 1, (u, v, k) => { const U = mix(u0, u1, u), [x, z] = on(u), c = a + turned * u, b = v * 2 - 1, o = b * w * (end ? [0.75, 1.15, 0.95, 0.3][Math.round(u * 3)] : 0.8 + 0.4 * u); return [base + x - Math.sin(c) * o, Y(U, k) + 0.0014 * b * Math.sin(own + U * 9), z + Math.cos(c) * o]; }, (u) => [mix(u0, u1, u), 1 - (end ? 0.6 * u : 0), 0]); return [...on(1), a + turned]; };
+      const strap = (from, a, turned, u0, u1, w, end) => { const l = L * (u1 - u0), on = (u) => { const b = a + turned * u * 0.5; return [from[0] + Math.cos(b) * l * u, from[1] + Math.sin(b) * l * u]; }, Y = (u, k) => high * Math.sin(Math.min(1, u * 1.6) * 1.57) * mix(0.75, 1.25, k) + 0.0026 * Math.sin(u * 8 + own); S.sheet(end ? [0, 0.6, 1] : 2, 1, (u, v, k) => { const U = mix(u0, u1, u), [x, z] = on(u), c = a + turned * u, b = v * 2 - 1, o = b * w * (end ? [0.75, 1.2, 0.35][Math.round(u * 2)] : 0.8 + 0.4 * u); return [base + x - Math.sin(c) * o, Y(U, k) + 0.0014 * b * Math.sin(own + U * 9), z + Math.cos(c) * o]; }, (u) => [mix(u0, u1, u), 1 - (end ? 0.6 * u : 0), 0]); return [...on(1), a + turned]; };
       const bend = (r() - 0.5) * 0.9, one = strap([0, 0], yaw, bend, 0, 0.4, 0.0019); for (const s of [-1, 1]) { const a = one[2] + s * (0.16 + 0.14 * r()), l = 0.8 + 0.2 * r(), t = s * (0.35 + 0.5 * r()); strap(one, a, t, 0.4, l, 0.0025, true); strap([one[0] + Math.cos(a + t * 0.2) * L * 0.2, one[1] + Math.sin(a + t * 0.2) * L * 0.2], a - s * 0.35, -t * 0.7, 0.6, 0.95 * l, 0.002, true); }
     }),
   },
@@ -138,21 +138,21 @@ export const COAST_PLANTS = {
     holds: (S) => S.black > 0.55 && S.slope < 1.1 && S.near('pools') > 0,
     shape: (S, r) => {
       ring(S, 5, r, (yaw, i) => { const [x, , z] = turn(yaw, i ? 0.014 + 0.01 * r() : 0, 0, 0), R = (i ? 0.012 : 0.02) * (0.75 + 0.5 * r()); S.sheet([0, 0.5, 1], 6, (u, v) => { const a = v * TAU, q = R * u * (1 + 0.16 * Math.sin(a * 2 + yaw) + 0.1 * Math.sin(a * 3 - yaw)); return [x + Math.cos(a) * q, 0.0045 + 0.0032 * (1 - u * u) + 0.0004 * i, z + Math.sin(a) * q]; }, (u) => [0.5 * (1 - u), 1, 0], (u, v) => [Math.cos(v * TAU) * u, 0.5 + 0.5 * Math.sin(v * TAU) * u]); }, 0.9);
-      ring(S, 5, r, (yaw, i) => { const [x, , z] = turn(i * 2.4 + r(), 0.004 + 0.0032 * i, 0, 0), h = 0.0035 + 0.0045 * r(), R = 0.0036 + 0.0016 * r(); S.sheet([0, 0.5, 1], 5, (u, v) => { const t = v * TAU, q = R * (1 - 0.78 * u ** 0.6) * (1 + 0.15 * Math.sin(t * 2 + yaw)); return [x + Math.cos(t) * q + 0.0012 * u, 0.004 + h * u, z + Math.sin(t) * q]; }, (u) => [0.4, 0, u === 1 ? 0.1 : 0]); }, 0.7);
+      ring(S, 3, r, (yaw, i) => { const [x, , z] = turn(i * 2.4 + r(), 0.004 + 0.0032 * i, 0, 0), h = 0.0035 + 0.0045 * r(), R = 0.0036 + 0.0016 * r(); S.sheet([0, 0.5, 1], 5, (u, v) => { const t = v * TAU, q = R * (1 - 0.78 * u ** 0.6) * (1 + 0.15 * Math.sin(t * 2 + yaw)); return [x + Math.cos(t) * q + 0.0012 * u, 0.004 + h * u, z + Math.sin(t) * q]; }, (u) => [0.4, 0, u === 1 ? 0.1 : 0]); }, 0.7);
     },
   },
   // Marram: it holds the dunes together. Every blade lies over the way the wind has always blown, and carries what the mist has left on it
   marram: {
-    many: 700, per: 15, size: [0.6, 1.25], tall: 0.1, far: [2.9, 4.2], shade: 0.05, gap: 0.02, clump: 0.17, tilt: 0.2, lies: 0.35, sway: [0.8, 0.8, 0.15, 0], ring: [7, 0.4],
+    many: 780, per: 15, size: [0.6, 1.25], tall: 0.1, far: [2.9, 4.2], shade: 0.05, gap: 0.02, clump: 0.17, tilt: 0.2, lies: 0.35, sway: [0.8, 0.8, 0.15, 0], ring: [7, 0.4],
     lives: [0, 0, 0, 0], combed: ['wind', 0.8],
     tint: ['#5f6f64', '#727468'], pale: '#a3adb2', glow: '#b4cfe6', skin: ['blade', 'blade'], open: [0.45, 0.3, 0, 0.8], veins: [0.12, 0.03], bend: 1.7, sheen: 0.25, dew: 0,
-    where: (S) => dry(S) && 42 * blown(S) * shoulder(S) * drift(S, 9, 0.75) ** 2 * (0.25 + 0.75 * S.calm),
+    where: (S) => dry(S) && 60 * blown(S) * shoulder(S) * drift(S, 9, 0.75) ** 2 * (0.25 + 0.75 * S.calm),
     holds: (S) => dry(S) && S.black < 0.4,
     grows: (S) => 0.55 + 0.5 * smooth(0.02, 0.3, S.patch(9, 0.75)),
     shape: (S, r) => {
-      ring(S, 22, r, (yaw, i) => {
-        const l = 0.05 + 0.085 * r(), own = r(), foot = 0.004 + 0.022 * r(), side = Math.sin(yaw), fro = Math.cos(yaw), low = 0.2 + 0.6 * own;
-        const P = (u, k) => [foot * fro + l * (0.32 * fro * u + (0.4 + 0.45 * own) * u ** 1.8 * mix(1.35, 1, k)), l * (Math.sin(u * mix(1.9, 1.7, k)) - low * u ** 2.6), foot * side + l * (0.45 * side * u + 0.14 * (own - 0.5) * u * u) * mix(0.6, 1, k)];
+      ring(S, 18, r, (yaw, i) => {
+        const l = 0.05 + 0.085 * r(), own = r(), foot = 0.004 + 0.022 * r(), side = Math.sin(yaw), fro = Math.cos(yaw), low = 0.12 + 0.45 * own;
+        const P = (u, k) => [foot * fro + l * (0.32 * fro * u + (0.4 + 0.45 * own) * u ** 1.8 * mix(1.35, 1, k)), l * (Math.sin(u * mix(1.9, 1.7, k)) - low * u ** 2.2), foot * side + l * (0.45 * side * u + 0.14 * (own - 0.5) * u * u) * mix(0.6, 1, k)];
         ribbon(S, P, (u) => 0.0012 * (1 - u ** 2.6), (r() - 0.5) * 2.6, 4, (u) => [u, 1 - 0.25 * u * u, 0]);
         if (i % 4 === 0) bead(S, P, 0.72 + 0.2 * r());
       }, 0.8);
@@ -160,10 +160,10 @@ export const COAST_PLANTS = {
   },
   // Sea oats gone to seed: the tall thing on the skyline, bowed over with what is left in its heads
   seaoats: {
-    many: 130, per: 3, size: [0.65, 1.15], tall: 0.2, far: [3.4, 4.4], shade: 0.05, gap: 0.05, clump: 0.2, tilt: 0.14, lies: 0, sway: [0.5, 0.7, 0.1, 0], ring: [4.4, 0.5],
+    many: 130, per: 4.5, size: [0.65, 1.15], tall: 0.2, far: [3.4, 4.4], shade: 0.05, gap: 0.05, clump: 0.15, tilt: 0.14, lies: 0, sway: [0.5, 0.7, 0.1, 0], ring: [4.4, 0.5],
     lives: [0, 0, 0, 0], combed: ['wind', 0.6],
     tint: ['#6f7365', '#7c776b'], pale: '#948a7f', glow: '#c6cfd6', skin: ['blade', 'blade'], open: [0.5, 0.3, 0, 0.5], veins: [0.1, 0.1], bend: 2, sheen: 0.3, dew: 0,
-    where: (S) => dry(S) && 26 * blown(S) * shoulder(S) * smooth(0.16, 0.36, S.patch(9, 0.75)) * S.calm,
+    where: (S) => dry(S) && 18 * blown(S) * shoulder(S) * smooth(0.16, 0.36, S.patch(9, 0.75)) * S.calm,
     holds: (S) => dry(S) && S.black < 0.4 && S.calm > 0.4,
     shape: (S, r) => {
       ring(S, 7, r, (yaw) => { const l = 0.07 + 0.04 * r(), side = Math.sin(yaw), fro = Math.cos(yaw), own = r(); ribbon(S, (u, k) => [l * (0.25 * fro * u + 0.6 * u * u * mix(1.3, 1, k)), l * (1.1 * Math.sin(u * 1.7) - (0.2 + 0.3 * own) * u ** 3), l * 0.4 * side * u], (u) => 0.002 * (1 - u ** 2.4), (r() - 0.5) * 2, 3, (u) => [0.6 * u, 1, 0]); }, 0.8);
@@ -185,7 +185,7 @@ export const COAST_PLANTS = {
     where: (S) => dry(S) && S.slope < 0.5 && S.y < 0.3 && 14 * S.sand * drift(S, 10, 0.6) * smooth(0.95, 0.4, S.pool) * (S.near('salt') ? 0.4 : 1),
     holds: (S) => dry(S) && S.slope < 0.6 && S.sand > 0.6,
     shape: (S, r) => ring(S, 3, r, (_, i) => {
-      const yaw = (i - 1) * 0.75 + (r() - 0.5) * 0.5, L = 0.12 + 0.07 * r(), own = r() * 6, P = (u) => turn(yaw, L * u, 0.0025 + 0.0014 * Math.sin(u * 14 + own), 0.02 * Math.sin(u * 4.5 + own) - 0.02 * Math.sin(own));
+      const yaw = (i - 1) * 0.75 + (r() - 0.5) * 0.5, L = 0.095 + 0.055 * r(), own = r() * 6, P = (u) => turn(yaw, L * u, 0.0025 + 0.0014 * Math.sin(u * 14 + own), 0.02 * Math.sin(u * 4.5 + own) - 0.02 * Math.sin(own));
       S.sheet(7, 1, (u, v) => { const p = P(u), w = (v * 2 - 1) * 0.0008 * (1.2 - 0.5 * u); return [p[0] - Math.sin(yaw) * w, p[1], p[2] + Math.cos(yaw) * w]; }, (u) => [0.3 * u, 0, 0], () => [0.1, 0.5]);
       for (let q = 0; q < 12; q++) {
         const u = 0.06 + 0.94 * q / 11, s = q % 2 ? 1 : -1, p = P(u), a = yaw + s * (1.15 - 0.6 * (q / 11) ** 3) + (r() - 0.5) * 0.7, R = (0.0135 + 0.005 * r()) * (1.1 - 0.55 * u ** 3), up = 0.3 + 0.5 * r();
@@ -195,9 +195,9 @@ export const COAST_PLANTS = {
   },
   // --- what the Paleshore has let go of: the same plants, on the last ground that will have them
   holly: {
-    ...SHORE_PLANTS.holly, many: 90, per: 2.6, clump: 0.13, gap: 0.05, rare: false, size: [0.55, 1.15], dew: 0, lives: [0, 0, 0, 0], combed: ['wind', 6],
+    ...SHORE_PLANTS.holly, many: 90, per: 5, clump: 0.12, gap: 0.03, rare: false, size: [0.5, 0.95], dew: 0, lives: [0, 0, 0, 0], combed: ['wind', 6],
     tint: ['#5f7684', '#71878f'], pale: '#5a7272', glow: '#5f7f94', open: [0.25, 0.3, 0, 1.2], sheen: 0.5,
-    where: (S) => dry(S) && 7 * blown(S) * S.calm * smooth(0.02, 0.1, S.patch(9, 0.75)) * smooth(0.24, 0.14, S.patch(9, 0.75)),
+    where: (S) => dry(S) && 7 * blown(S) * S.calm * smooth(0.06, 0.16, S.patch(9, 0.75)) * smooth(0.34, 0.24, S.patch(9, 0.75)),
     holds: (S) => dry(S) && S.black < 0.4 && S.calm > 0.3,
     // (lower than the shore's, and its leaves lobed: a skirt of them on the sand, and a few heads close over it)
     shape: (S, r) => {
@@ -224,7 +224,7 @@ export const COAST_PLANTS = {
   },
   glasswort: {
     ...SHORE_PLANTS.glasswort, many: 620, per: 8, clump: 0.12, rare: false, size: [0.45, 1.2], dew: 0, lives: [0, 0, 0, 0], combed: ['wind', 6],
-    tint: ['#426a64', '#4f6a5c'], pale: '#65564f', glow: '#9fdcc8', open: [0.25, 0.3, 0, 1.2],
+    tint: ['#426a64', '#4f6a5c'], pale: '#58605a', glow: '#9fdcc8', open: [0.25, 0.3, 0, 1.2],
     where: (S) => S.slope < 0.8 && S.pool > 0.02 && S.y > 0.015 && S.wash < 0.3 && (18 * S.near('salt') * S.salt * smooth(0.0, 0.2, S.patch(13, 0.4)) + 20 * S.near('quills') * smooth(0.2, 0.05, S.pool) * smooth(-0.05, 0.15, S.patch(14, 0.45)) * S.sand),
     holds: (S) => S.slope < 0.9 && S.pool > 0.015 && S.y > 0.012 && S.wash < 0.5,
   },
@@ -232,13 +232,18 @@ export const COAST_PLANTS = {
 // a bead of dew under a blade P(u, open), at u along it: nothing but its glint (LIFE)
 function bead(S, P, u) { S.petal = [-3, 0, 0]; S.sheet([0, 0.5, 1], 1, (t, v, k) => { const p = P(u, k), w = (v * 2 - 1) * 0.001 * (t === 0.5 ? 1 : 0); return [p[0] + w, p[1] + 0.0006 - 0.0022 * t, p[2] + w * 0.6]; }, () => [u, 0, 1], () => [0.5, 0.5]); S.petal = [0, 0, 0]; }
 
-// COAST_PLANTS with where the groups of each stand (`middles`): every square of the land is asked once
+// COAST_PLANTS with where the groups of each stand (`middles`): every square of the land is asked once. A kind that comes out with hardly any has the few squares it would like best, too
+const FEW = 6;
 export function placed(here, random) {
-  const kinds = Object.fromEntries(Object.entries(COAST_PLANTS).map(([n, k]) => [n, { ...k, middles: [] }])), all = Object.entries(kinds), least = CELL * CELL;
+  const kinds = Object.fromEntries(Object.entries(COAST_PLANTS).map(([n, k]) => [n, { ...k, middles: [], best: [] }])), all = Object.entries(kinds), least = CELL * CELL;
   for (let i = 0; i < N * N; i++) {
     const x = (i % N + 0.5) * CELL - HALF, z = (((i / N) | 0) + 0.5) * CELL - HALF, S = here(x, z), rim = Math.max(Math.abs(x), Math.abs(z)) > PLAY + 0.05;
-    for (const [n, k] of all) { const many = rim && !k.wades ? S.likes(n) && 9 * S.likes(n) * (0.25 + drift(S, 15, 0.6)) : k.where(S); if (many && random() < many * least) k.middles.push([x + (random() - 0.5) * CELL, z + (random() - 0.5) * CELL]); }
+    for (const [n, k] of all) { const many = rim && !k.wades ? S.likes(n) && 9 * S.likes(n) * (0.25 + drift(S, 15, 0.6)) : k.where(S); if (!many) continue;
+      if (random() < many * least) k.middles.push([x + (random() - 0.5) * CELL, z + (random() - 0.5) * CELL]);
+      if (!rim) { const v = many * (0.3 + random()), b = k.best; if (b.length < FEW || v > b[FEW - 1][2]) { b.push([x, z, v]); b.sort((p, q) => q[2] - p[2]); b.length = Math.min(FEW, b.length); } }
+    }
   }
+  for (const [, k] of all) if (k.middles.filter(([x, z]) => Math.max(Math.abs(x), Math.abs(z)) < PLAY).length < FEW) k.middles.push(...k.best);
   for (const [, k] of all) k.many = Math.min(k.many, Math.round(k.middles.length * k.per));
   return kinds;
 }
@@ -257,6 +262,11 @@ export function settled(spots, { land, swell, here, taken }) {
     }
     spots[name] = s.subarray(0, n);
   }
+  // and none by itself: with fewer than two others within a hand of it, it goes (but for the kelp, each of which is a wood)
+  const A = 0.16, near = new Map(), key = (x, z) => Math.floor(x / A) * 1000 + Math.floor(z / A);
+  for (const s of Object.values(spots)) for (let i = 0; i < s.length; i += 8) { const k = key(s[i], s[i + 2]); if (!near.has(k)) near.set(k, []); near.get(k).push(s[i], s[i + 2]); }
+  const others = (x, z) => { let n = -1; for (const a of [-A, 0, A]) for (const b of [-A, 0, A]) { const l = near.get(key(x + a, z + b)); if (l) for (let i = 0; i < l.length; i += 2) if (Math.hypot(l[i] - x, l[i + 1] - z) < A) n++; } return n; };
+  for (const [name, s] of Object.entries(spots)) { if (COAST_PLANTS[name].floats) continue; let n = 0; for (let i = 0; i < s.length; i += 8) if (others(s[i], s[i + 2]) > 1) { s.copyWithin(n, i, i + 8); n += 8; } spots[name] = s.subarray(0, n); }
   return spots;
 }
 
@@ -291,7 +301,7 @@ export function suitCoast(material, kind, name) {
   cut('p *= leaf > 1.5 && dice(seed + 0.11, leaf) < 0.2 ? 0.0 : 0.72 + 0.5 * bigger;', 'grown = leaf > 1.5 && dice(seed + 0.11, leaf) < 0.2 ? 0.0 : 0.72 + 0.5 * bigger; p *= grown;');
   cut('mix(0.13, 1.0, clamp(high', 'mix(0.42, 1.0, clamp(high');            // (out here no other leaves stand over their feet)
   cut('canopy(at.xz)', 'lowLight(at.xz)');
-  cut('float size = aRoot.w;', 'float size = aRoot.w * mix(1.0, smoothstep(0.16, 0.42, distance(aRoot.xyz + vec3(0.0, uTall * aRoot.w * 0.6, 0.0), cameraPosition)), step(0.06, uTall)) * smoothstep(0.1, 0.3, distance(aRoot.xyz, cameraPosition));');   // (one right against the camera isn't there)
+  cut('float size = aRoot.w;', 'float size = aRoot.w * mix(1.0, smoothstep(0.16, 0.42, distance(aRoot.xyz + vec3(0.0, uTall * aRoot.w * 0.6, 0.0), cameraPosition)), step(0.06, uTall)) * smoothstep(0.22, 0.5, distance(aRoot.xyz, cameraPosition));');   // (one right against the camera isn't there)
   // the wind here has always come the one way; and under water there is none, but the swell
   cut('gust = wind(aRoot.xz)', 'gust = wind(aRoot.xz) * (1.0 - uLives.z)'); cut('b * (uWind.xy *', 'b * (uWindWay * (1.0 - uLives.z) *');
   cut('// it answers the jelly beside it', `#ifdef WADES
@@ -304,7 +314,7 @@ export function suitCoast(material, kind, name) {
       // what is low lies on the ground under it, not on the plane of the ground at its root
       { float off = texture2D(uLand, onMap(at.xz)).r - texture2D(uLand, onMap(aRoot.xz)).r + dot(aTurn.yz, at.xz - aRoot.xz);
       #ifdef STANDS
-        off = min(off, 0.0);
+        off = min(off, 0.0) * smoothstep(0.35, 0.1, aMat.x);      // (only the foot of what stands: a tip that hangs low is not drawn out to reach the sand)
       #endif
       at.y += clamp(off, -0.08, 0.06) * smoothstep(0.05, 0.015, abs(up)); }
     #endif

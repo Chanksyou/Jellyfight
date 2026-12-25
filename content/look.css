@@ -1373,7 +1373,7 @@
   --coast-plant-marram: #5f6f64 #727468 #a3adb2 #b4cfe6;    --coast-plant-seaoats: #6f7365 #7c776b #948a7f #c6cfd6;
   --coast-plant-goatsfoot: #46645a #587060 #75695c #9fcfc4; --coast-plant-holly: #5f7684 #71878f #5a7272 #5f7f94;
   --coast-plant-thrift: #827c88 #938b87 #5f7a64 #c2cddb;    --coast-plant-samphire: #3f5f5c #4f6a55 #5f6f55 #5f8f86;
-  --coast-plant-glasswort: #426a64 #4f6a5c #65564f #9fdcc8;
+  --coast-plant-glasswort: #426a64 #4f6a5c #58605a #9fdcc8;
   --coast-plant-dusk: 0.86 0.98 1.2 0.5;   --coast-plant-light: 0.85 1.12 0.45;   /* what the dark before the dawn does to their colours (red, green, blue), and how much of it; how bright they stand before the dawn and after it, and how much further open */
   --coast-leaf-age: 0.1;   /* brown tips and flecks */
 
