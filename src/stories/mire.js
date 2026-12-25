@@ -1,5 +1,5 @@
 // Stories: the Sourmere itself (src/mire.js, its land, plants, water and the Underbell), played on bog number 7. What bites is in ./mire-hazards.js. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
-import { G, V, fresh, ok, record, sim, spawn, step, story, tp } from './kit.js';
+import { G, V, cameraOnHills, fresh, ok, record, sim, spawn, step, story, tp } from './kit.js';
 import { PLAYER } from '../events.js';
 import { CORRUPT_LOOKS } from '../enemies.js';
 import { LOOK } from '../look.js';
@@ -55,6 +55,8 @@ story('mire/the-camera-looks-over-a-hag', {
     } finally { tpc.pitch = own; }
   },
 });
+
+story('mire/the-camera-stays-out-of-the-ground', cameraOnHills('mire'));
 
 story('mire/wading-slows-you', {
   about: 'Wading in the bog\'s clean water slows the jelly by a quarter; the causeways stay dry through her whole breath.',
