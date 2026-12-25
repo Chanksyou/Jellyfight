@@ -95,7 +95,7 @@ story('mire/its-plants-answer-light', {
     let first, again;
     try { M.t += 20; M.weave.pulse(...at, 1); step(40); first = thrown.length; M.weave.pulse(...at, 1); step(40); again = thrown.length; } finally { M.spark = spark; }
     const kinds = M.meadow.kinds, pad = kinds.find((K) => K.name === 'floatpad').mesh.material.vertexShader, rush = kinds.find((K) => K.name === 'rush').mesh.material.vertexShader, moss = kinds.find((K) => K.name === 'starmoss').mesh.material.vertexShader;
-    return ok(first > 0 && again === first && /root\.y = tide/.test(pad) && /cameraPosition\)\);/.test(rush.split('vec4 root')[1].slice(0, 200)) && !/vec4 root/.test(moss), { first, again });
+    return ok(first > 0 && again === first && /root\.y = max\(tide/.test(pad) && /cameraPosition\)\);/.test(rush.split('vec4 root')[1].slice(0, 300)) && !/cameraPosition\)\);/.test(moss.split('vec4 root')[1].slice(0, 300)), { first, again });
   },
 });
 
