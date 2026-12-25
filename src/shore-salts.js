@@ -1,3 +1,704 @@
-// What the salt has made, and what it keeps: the towers on the driest high ground, the Stopped in their blocks, the sleeper under the hill in the middle.
-// (Not made yet. A part of the shore, as shore.js `PARTS` has them.)
-export function buildSalts() { return {}; }
+// What the salt has made, and what it keeps: the Stillclaw asleep under the hill in the middle of the Paleshore (shore.js), the towers on the driest of
+// its high grounds, and the Stopped in their blocks.
+//
+// The Stillclaw is a crab as old as the shore. It covers things in salt, and believes that this saves them. It has never shed its shell, only added to it,
+// and the salt hill is its back: three rings of plates lie over it, worn flat into the ground where a road runs up, two claws lie folded in the brine on
+// either side of the way from the bog, and its legs go down into the moat behind. It breathes once in about 12 s: the plates lift a few millimetres, the salt
+// in their seams opens on a light a long way down, and the barnacles on it draw their lids in and put out a plume. A landing on its back runs through those
+// seams. For each river let go it stirs, once the water has come to it: a claw settles, an eye opens a slit, looks, and shuts. It never wakes.
+//   To pose it: `salts.sleeper.parts`, one Object3D a part (bigArm, big, bigThumb, smallArm, small, smallThumb, leg0…, eyeA, eyeALid, eyeAUnder, eyeB…), each
+//   at its joint and at rest while it is unturned: x lifts and dips it, y swings it, z rolls it. An arm carries its claw, a claw its thumb, a stalk its eye's
+//   lids, and `sleeper.body` all of them. Then `sleeper.pose()`.
+//
+// The towers have come up round old springs, in twos and threes, some grown together into an arch. In their holes sit small crystals, or one of the Shy, which is
+// in before the jelly gets there and out again when it has gone.
+//
+// The Stopped are jellies like the player's, caught mid-swim in blocks of clear salt. There is no jelly in there to draw: the block's shader bends the eye's
+// ray at the face it goes in by, and follows it (STOPPED), so what is inside shifts against the surface as the camera moves. Come close to one, and a light
+// answers once in the jelly's own colour. Nothing explains them.
+//
+// Drawing: one shader for all that is made of salt (STONE: the crab, the towers, what grows at the foot of the blocks), one for the blocks, and what stands by
+// still water once more in it (shore-mirror.js). Shade is worked out once, here: `light` for a corner, `shade` for the ground.
+import * as THREE from 'three';
+import { bus } from './events.js';
+import { LOOK } from './look.js';
+import { Crawl } from './bug-crawl.js';
+import { HALF, PLAY, noise, rng, smooth } from './jungle-land.js';
+import { SHARED, lit } from './jungle-shader.js';
+import { LIKENESS, LIKENESS_FRAGMENT, LIKENESS_VERTEX } from './shore-mirror.js';
+import { SALT } from './shore-salt.js';
+import { SKY } from './shore-horizon.js';
+
+const TAU = Math.PI * 2, SALTED = 0, CRYSTAL = 1, EYE = 2, ALIVE = 3;    // what a corner is made of
+const ROAD = 0.25;                                          // m either side of a road's middle that nothing here stands in
+const { min, max, abs, cos, sin, hypot, PI } = Math;
+
+// --- shapes: a growing pile of corners. aSkin: how far along it has grown (m: its layers lie across this), how much bare shell shows (0..1), light of its own
+// (a seam; below 0: how deep in a hole it is), what it is made of. What is alive is softer: how far along (0..1), 1 for a black bead of an eye, and 0 weed .. 1 flesh. aPart: which part of the crab moves it, how far it lifts with a breath (m), which ring of plates it is on
+class Pile {
+  constructor() { this.at = []; this.skin = []; this.part = []; this.ix = []; this.now = [0, 0, 0]; }
+  get n() { return this.at.length / 3; }
+  corner(x, y, z, run = 0, bare = 0, light = 0, made = SALTED) { this.at.push(x, y, z); this.skin.push(run, bare, light, made); this.part.push(this.now[0], this.now[1], this.now[2]); return this.n - 1; }
+  // rows of corners joined one to the next, each row a closed loop: point(row, k, round 0..1) puts one down. The last row is drawn together
+  loft(rows, sides, point, inward = false) {
+    const from = this.n, first = this.ix.length;
+    for (let j = 0; j < rows; j++) for (let i = 0; i < sides; i++) point(j, i, i / sides);
+    for (let j = 1; j < rows; j++) for (let i = 0; i < sides; i++) { const a = from + (j - 1) * sides + i, b = from + (j - 1) * sides + (i + 1) % sides, c = a + sides, d = b + sides; this.ix.push(a, b, c, b, d, c); }
+    // (whichever way round it was put down, it faces out: away from the middle of its own row; or `inward`, as a hole does halfway down it)
+    const P = this.at, row = from + (rows >> 1) * sides, m = [0, 0, 0]; for (let i = 0; i < sides; i++) for (let k = 0; k < 3; k++) m[k] += P[(row + i) * 3 + k] / sides;
+    let out = 0; const u = new THREE.Vector3(), v = new THREE.Vector3(), a = row * 3; for (let i = 0; i < sides; i++) { const p = (row + i) * 3, q = (row + (i + 1) % sides) * 3, up = (row + sides + i) * 3; u.set(P[q] - P[p], P[q + 1] - P[p + 1], P[q + 2] - P[p + 2]); v.set(P[up] - P[p], P[up + 1] - P[p + 1], P[up + 2] - P[p + 2]); u.cross(v); out += u.x * (P[p] - m[0]) + u.y * (P[p + 1] - m[1]) + u.z * (P[p + 2] - m[2]); }
+    if (out < 0 !== inward) for (let k = first; k < this.ix.length; k += 3) { const t = this.ix[k]; this.ix[k] = this.ix[k + 1]; this.ix[k + 1] = t; }
+    return a / 3;
+  }
+  // a crystal: `sides` flat faces and a skew point. From p, along d (a unit), so long and so thick
+  crystal(p, d, long, r, random, sides = 5 + (random() * 2 | 0)) {
+    const u = new THREE.Vector3(abs(d.y) > 0.9 ? 1 : 0, abs(d.y) > 0.9 ? 0 : 1, 0).cross(d).normalize(), v = new THREE.Vector3().crossVectors(d, u), turn = random() * TAU, tip = 0.62 + 0.2 * random(), skew = [random() - 0.5, random() - 0.5];
+    const at = (k, s, w) => { const a = turn + (k + 0.25 * sin(k * 5 + turn)) / sides * TAU, c = cos(a) * r * w, e = sin(a) * r * w; return [p.x + d.x * long * s + u.x * c + v.x * e, p.y + d.y * long * s + u.y * c + v.y * e, p.z + d.z * long * s + u.z * c + v.z * e]; };
+    const top = [0, 1, 2].map((k) => [p.x, p.y, p.z][k] + [d.x, d.y, d.z][k] * long + ([u.x, u.y, u.z][k] * skew[0] + [v.x, v.y, v.z][k] * skew[1]) * r);
+    const face = (...q) => { const k = q.map(([a, s]) => this.corner(...a, s, 0, 0, CRYSTAL)); for (let i = 2; i < k.length; i++) this.ix.push(k[0], k[i - 1], k[i]); };
+    for (let k = 0; k < sides; k++) { const a = at(k, 0, 0.92), b = at(k + 1, 0, 0.92), c = at(k + 1, tip + 0.1 * sin(k * 3 + 3 + turn), 1), e = at(k, tip + 0.1 * sin(k * 3 + turn), 1); face([a, 0], [b, 0], [c, 0.8], [e, 0.8]); face([e, 0.8], [c, 0.8], [top, 1]); }
+  }
+  // a tuft of something soft, `many` strands of it out of one spot: each so long, going `d` and then hanging. `hue`: 0 weed .. 1 flesh
+  strands(p, d, long, many, thick, spread, droop, hue, random) {
+    for (let i = 0; i < many; i++) {
+      const w = (i + random() * 0.6) / many * TAU, l = long * (0.65 + 0.5 * random()), x = d.x + cos(w) * spread, z = d.z + sin(w) * spread;
+      this.loft(4, 3, (j, _, v) => { const u = j / 3, q = thick * (1 - u * u) + 0.0002; this.corner(p.x + x * l * u + cos(v * TAU) * q, p.y + (d.y * u - droop * u * u) * l, p.z + z * l * u + sin(v * TAU) * q, u, 0, hue, ALIVE); });
+    }
+  }
+  // several of them, out of one spot, leaning off `d`
+  cluster(p, d, long, many, random) {
+    const e = new THREE.Vector3(), q = new THREE.Vector3();
+    for (let i = 0; i < many; i++) { const l = long * (i ? 0.3 + 0.55 * random() : 1), r = l * (0.09 + 0.06 * random()) + 0.003; e.set(random() - 0.5, (random() - 0.5) * 0.6, random() - 0.5).multiplyScalar(i ? 1.1 : 0.35).add(d).normalize(); q.set(random() - 0.5, 0, random() - 0.5).multiplyScalar(i ? long * 0.42 : 0).add(p); this.crystal(q.addScaledVector(e, -0.012), e, l, r, random); }
+  }
+  geometry(ix = this.ix) {
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.at, 3)); g.setAttribute('aSkin', new THREE.Float32BufferAttribute(this.skin, 4)); g.setAttribute('aPart', new THREE.Float32BufferAttribute(this.part, 3)); g.setIndex(ix); g.computeVertexNormals();
+    return g;
+  }
+}
+// aLit: how open to the sky each corner is, whether the moon reaches it, and how high the brine lies that it is to be seen in. `tall`: how high everything here
+// stands (a Crawl); `moon`: the way to it
+function light(g, tall, moon, brine) {
+  const P = g.attributes.position.array, N = g.attributes.normal.array, n = P.length / 3, out = new Float32Array(n * 3), l = hypot(moon.x, moon.z), dx = moon.x / l, dz = moon.z / l, up = moon.y / l;
+  for (let k = 0; k < n; k++) {
+    const x = P[k * 3] + N[k * 3] * 0.012, y = P[k * 3 + 1] + N[k * 3 + 1] * 0.012, z = P[k * 3 + 2] + N[k * 3 + 2] * 0.012; let shut = 0, dark = 0;
+    for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + k % 3 * 0.35, d = i % 2 ? 0.035 : 0.09; shut += min(1, max(0, (tall.at(x + cos(a) * d, z + sin(a) * d) - y) / d)); }
+    for (let s = 0.02; s < 1 && dark < 1; s *= 1.32) dark = max(dark, (tall.at(x + dx * s, z + dz * s) - y - up * s) / (0.004 + 0.04 * s));
+    out[k * 3] = 1 - 0.72 * min(1, shut / 5 + 0.7 * max(0, (tall.at(x, z) - y) / 0.06 - 0.2)); out[k * 3 + 1] = 1 - smooth(-0.3, 0.7, dark); out[k * 3 + 2] = brine;
+  }
+  g.setAttribute('aLit', new THREE.Float32BufferAttribute(out, 3));
+  return g;
+}
+
+// --- salt that has grown. BODY (how many parts it has): the crab. GLASS: seen in the brine
+const STONE_VERTEX = /* glsl */`
+#include <common>
+#include <logdepthbuf_pars_vertex>
+attribute vec4 aSkin; attribute vec3 aLit;
+varying vec3 vAt, vN, vOn; varying vec4 vSkin; varying vec2 vLit;
+#ifdef BODY
+attribute vec3 aPart; uniform mat4 uPose[BODY];
+#endif
+#ifdef SHY
+attribute vec2 aOut;      // how far out of its hole it is (0..1), and a number of its own
+#endif
+#ifdef GLASS
+${LIKENESS_VERTEX}
+#endif
+${SHARED}
+void main() {
+  vec3 p = position; vN = normal; vOn = position; vSkin = aSkin; vLit = aLit.xy; float soft = step(2.5, aSkin.w);
+  #ifdef SHY
+  // (it looks about, slowly, and its gills never keep still)
+  float t = uT * 1.1 + aOut.y * 40.0; p *= 0.55 + 0.45 * aOut.x; p.xy += vec2(sin(t * 0.63), 0.6 * sin(t * 0.41)) * 0.16 * max(0.0, p.z) * aOut.x; p.xy *= 1.0 + 0.16 * aSkin.x * sin(uT * 2.3 + aOut.y * 9.0 + position.y * 300.0); p.z += 0.036 * (aOut.x - 1.0);
+  p = (instanceMatrix * vec4(p, 1.0)).xyz; vN = mat3(instanceMatrix) * vN;
+  #else
+  p.xz += vec2(sin(uT * 0.9 + p.x * 31.0 + p.z * 17.0), cos(uT * 0.7 + p.z * 29.0)) * 0.005 * soft * aSkin.x;
+  #endif
+  #ifdef BODY
+  mat4 m = uPose[int(aPart.x + 0.5)]; p = (m * vec4(p, 1.0)).xyz; vN = mat3(m) * vN;
+  // its breath: it draws in while cos(uT / 12 s) is above 0, as its sound does. The inner plates begin, and the outer ones follow
+  float breath = smoothstep(0.0, 1.0, 0.5 + 0.5 * sin((uT - aPart.z * 0.5) * ${(TAU / 12).toFixed(6)})); p.y += aPart.y * breath; vSkin.z *= mix(breath, 1.0, max(soft, step(aSkin.z, 0.0)));
+  #endif
+  vAt = p;
+  vec4 mvPosition = viewMatrix * vec4(p, 1.0);
+  gl_Position = projectionMatrix * mvPosition;
+  #include <logdepthbuf_vertex>
+  #ifdef GLASS
+  likeness(p, aLit.z);
+  #endif
+}`;
+// what stands between the camera and the jelly thins out, dot by dot (mire-wood.js does so too)
+const CLEAR = /* glsl */`
+{ vec3 to = uJ + vec3(0.0, 0.05, 0.0) - cameraPosition, from = vAt - cameraPosition; float t = clamp(dot(from, to) / dot(to, to), 0.0, 1.0);
+  float thin = max(smoothstep(0.15, 0.06, distance(from, to * t)) * step(t, 0.93), smoothstep(0.42, 0.25, length(from))); ivec2 c = ivec2(gl_FragCoord.xy) & 1;
+  if (thin * 0.9 > (float(c.x ^ c.y) * 2.0 + float(c.y) + 0.5) * 0.25) discard; }`;
+const STONE_FRAGMENT = /* glsl */`
+${SHARED}
+#include <common>
+#include <logdepthbuf_pars_fragment>
+${SKY}
+#ifdef GLASS
+${LIKENESS_FRAGMENT}
+#else
+${SALT}
+#endif
+uniform vec3 uSaltA, uSaltB, uSaltC, uShellA, uShellB, uDeep, uWeed, uFlesh; uniform float uGlint; uniform highp sampler2D uLand;
+#ifdef TINTED
+uniform float uMineral;
+#endif
+#ifdef BODY
+uniform vec4 uKnock;      // a landing on its back: where, how far it has run, how strong
+uniform float uMoat;      // how high the brine round it lies
+#define LAID 1.0
+#define CRUMBS 0.0095
+#else
+#define LAID 1.2
+#define CRUMBS 0.006
+#endif
+varying vec3 vAt, vN, vOn; varying vec4 vSkin; varying vec2 vLit;
+vec4 grain(vec3 p, vec3 w) { return texture2D(uNoise, p.xz) * w.y + texture2D(uNoise, p.xy + 0.37) * w.z + texture2D(uNoise, p.zy + 0.71) * w.x; }
+float dice(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+void main() {
+  #ifdef GLASS
+  float seen = mirrored(); if (seen < 0.02) discard;
+  #else
+  ${CLEAR}
+  #endif
+  #include <logdepthbuf_fragment>
+  vec3 eye = cameraPosition - vAt, v = normalize(eye), n0 = normalize(vN); float far = length(eye), px = max(length(dFdx(vOn)), length(dFdy(vOn))), up = n0.y;
+  vec3 w = pow(abs(n0), vec3(4.0)); w /= w.x + w.y + w.z;
+  vec4 a = grain(vOn * 0.9, w), b = grain(vOn * 3.3, w), c = grain(vOn * 11.0, w), d = grain(vOn * 31.0, w);
+  vec3 j = uJ + vec3(0.0, 0.07, 0.0) - vAt; float dj = dot(j, j), glow = uJellyLight * 1.25 / (dj + uJellySoft.x), open_ = vLit.x, lit_ = vLit.y, fine = smoothstep(0.004, 0.0012, px);
+  #ifndef GLASS
+  if (vSkin.w < 0.5 && vAt.y - texture2D(uLand, onMap(vAt.xz)).r < 0.011 * (b.g + c.g) - CRUMBS) discard;      // (it runs out into the ground in crumbs, not in a line)
+  #endif
+  vec3 n = n0, col, toJ = j / sqrt(dj + 1e-6), shine = vec3(0.0);
+  if (vSkin.w > 2.5) {
+    // --- something alive: grey, or no more than a breath of colour, until the water comes; and light comes through it
+    float woken = awakeAt(vAt.xz), hue = vSkin.z;
+    col = mix(mix(uSaltA, uWeed, 0.4) * 1.3, uSaltB * vec3(0.92, 0.98, 1.0), hue); col = mix(col, mix(uWeed * (0.9 + 0.8 * vSkin.x), uFlesh * (0.75 + 0.4 * vSkin.x), hue), 0.34 * hue + 0.6 * woken) * (0.72 + 0.45 * vSkin.x);
+    shine += col * (uMoon * lit_ * pow(max(0.0, dot(-v, uMoonDir)), 2.0) * 0.5 + uEmit * (0.02 + 0.1 * woken) * hue * vSkin.x);
+    if (vSkin.y > 0.5) { col = vec3(0.012, 0.016, 0.022); shine = uSky * 0.7 * smoothstep(0.86, 0.95, dot(n0, normalize(v + vec3(0.0, 0.7, 0.0)))); }
+  } else if (vSkin.w > 1.5) {
+    // --- an eye: sea-glass gone pale, a dark slit across it, and wet. It looks at the jelly
+    vec3 way = normalize(vec3(toJ.x, toJ.y * 0.4, toJ.z)), side = normalize(cross(vec3(0.0, 1.0, 0.0), way)); vec2 on = vec2(dot(n0, side), dot(n0, cross(way, side))); float r = length(on), ray = atan(on.y, on.x);
+    col = mix(uDeep * 1.6, uSaltB * vec3(0.9, 1.15, 1.1), smoothstep(0.75, 0.2, r)) * (0.75 + 0.5 * texture2D(uNoise, vec2(ray * 0.6, r * 0.25)).b);
+    col *= 1.0 - 0.96 * smoothstep(1.0, 0.8, length(on * vec2(1.6, 6.0))) * step(0.0, dot(n0, way)); shine += (uSky * 0.35 + uDeep * uEmit * 0.35 * smoothstep(1.0, 0.0, r)) * (1.0 - 0.6 * r) * 0.35;
+    shine += uMoon * pow(max(0.0, dot(n0, normalize(v + uMoonDir))), 160.0) * 1.2 + uJellyColor * pow(max(0.0, dot(n0, normalize(v + toJ))), 120.0) * 0.5;
+  } else if (vSkin.w > 0.5) {
+    // --- a crystal: flat faces, dark and clear at its foot, clouded at its point, and the moon goes a little way through
+    n = normalize(n0 + (c.rgb - 0.5) * 0.1); float rim = pow(1.0 - max(0.0, dot(n, v)), 3.0);
+    col = mix(uSaltA * vec3(0.55, 0.68, 0.85), uSaltB * 1.02, clamp(vSkin.x * 0.75 + 0.7 * (b.g - 0.35) + 0.3 * (c.b - 0.5), 0.0, 1.0));
+    shine += hazeOf(reflect(-v, n)) * rim * 0.9 + uSaltB * uMoon * lit_ * pow(max(0.0, dot(-v, uMoonDir)), 4.0) * 0.35 * vSkin.x + uMoon * lit_ * pow(max(0.0, dot(n, normalize(v + uMoonDir))), 90.0) * 0.6;
+  } else {
+    // --- salt, laid down in rims one over another; and where it has come off, the shell under it
+    float y = vSkin.x * 46.0 + 3.4 * b.r + 1.5 * a.g + 0.5 * c.g, k = fract(y), crisp = smoothstep(0.012, 0.003, px), turned = smoothstep(0.35, 0.65, abs(n0.x) / (abs(n0.x) + abs(n0.z) + 1e-5)), sheer = 1.0 - smoothstep(0.3, 0.75, up);
+    float some_ = LAID * (0.15 + 0.85 * smoothstep(0.45, 0.65, a.a + 0.4 * (b.a - 0.5))), rims = some_ * smoothstep(0.0, 0.25, k) * smoothstep(1.0, 0.55, k) * smoothstep(0.02, 0.005, px), hang = mix(texture2D(uNoise, vec2(vOn.x * 2.6, vOn.y * 0.7 + 0.3)), texture2D(uNoise, vec2(vOn.z * 2.6, vOn.y * 0.7 + 0.3)), turned).g;
+    float flake = vSkin.y - 0.42 * smoothstep(0.15, 0.9, up) + 1.1 * (b.g - 0.5) + 0.5 * (a.r - 0.5) + 0.35 * (c.g - 0.5), bare = smoothstep(0.42, 0.47 + px * 6.0, flake), lip = bare * smoothstep(0.6, 0.45, flake);
+    n.y -= (smoothstep(0.75, 1.0, k) - 0.45 * smoothstep(0.0, 0.5, k)) * 0.4 * some_ * crisp * (1.0 - 0.7 * bare);
+    n = normalize(n + (c.rgb - 0.5) * 0.55 * (1.0 - 0.6 * bare) + (d.gbr - 0.5) * 0.75 * fine * (1.0 - 0.55 * bare));
+    float tone = 0.36 + 0.75 * (b.g - 0.5) + 0.5 * (a.g - 0.5) + 0.3 * (c.b - 0.5) + 0.2 * rims + 0.16 * max(0.0, up) + 0.3 * sheer * (hang - 0.5);
+    col = mix(uSaltA, uSaltB, clamp(tone, 0.0, 1.0));
+    col = mix(col, uSaltC * (0.6 + 0.9 * c.g), 0.5 * smoothstep(0.52, 0.72, a.a + 0.3 * (b.b - 0.5)) * smoothstep(0.3, 0.8, up));
+    #ifdef TINTED
+    col *= mix(vec3(1.0), pow(texture2D(uTint, onMap(vAt.xz + (b.gb - 0.5) * 0.09)).rgb * 2.0, vec3(uMineral)), 0.6 + 0.4 * rims);      // (and what the water has left in it here)
+    #endif
+    // (its shell: slate, mottled, a line across it for every age it lay still, and the pits where its hairs were)
+    vec3 shell = mix(uShellA, uShellB, clamp(0.3 + 1.1 * (b.b - 0.42) + 0.5 * (a.g - 0.5) + 0.35 * rims, 0.0, 1.0)) * (1.0 - 0.45 * smoothstep(0.62, 0.72, d.b) * fine);
+    col = mix(col, shell, bare); col *= 1.0 - 0.5 * lip * (1.0 - smoothstep(0.0, 0.006, px));
+    shine += bare * (hazeOf(reflect(-v, n)) * (0.1 + 0.6 * pow(1.0 - max(0.0, dot(n, v)), 4.0)) + uMoon * lit_ * pow(max(0.0, dot(n, normalize(v + uMoonDir))), 24.0) * 0.12) * open_;
+    #ifdef BODY
+    // (round it the brine has left its rings: dark where it is wet, then a pale hem)
+    float over = vAt.y - uMoat + 0.012 * (b.r - 0.5) + 0.006 * (c.g - 0.5); col = mix(col, uSaltB * 1.12, 0.6 * smoothstep(0.022, 0.006, abs(over - 0.014)) * (0.5 + c.g)); col *= 1.0 - 0.45 * smoothstep(0.005, -0.004, over);
+    #endif
+    if (far < 1.3 && uGlint > 0.0) {
+      vec2 g = (w.y > 0.5 ? vOn.xz : w.x > w.z ? vOn.zy : vOn.xy) * 480.0, at = floor(g), in_ = fract(g) - 0.5; float own = dice(at); vec3 face = normalize(n + 1.1 * (vec3(own, dice(at + 7.0), dice(at + 19.0)) - 0.5));
+      float some = step(0.8, dice(at + 3.0)) * smoothstep(0.34, 0.08, length(in_)) * smoothstep(0.0013, 0.0005, px) * smoothstep(1.3, 0.7, far) * (1.0 - bare) * (0.35 + rims);
+      shine += some * uGlint * (uMoon * lit_ * pow(max(0.0, dot(face, normalize(v + uMoonDir))), 70.0) + uJellyColor * min(glow, 0.8) * pow(max(0.0, dot(face, normalize(v + toJ))), 50.0));
+    }
+  }
+  vec3 L = mix(uUnder, uSky, n.y * 0.5 + 0.5) * uNight * open_ + uMoon * max(0.0, dot(n, uMoonDir)) * lit_ * (0.35 + 0.65 * open_);
+  L += uJellyColor * glow * mix(uJellySoft.y, 1.0, max(0.0, dot(toJ, n))) * (0.4 + 0.6 * open_);
+  vec4 ground = texture2D(uGlowMap, onMap(vAt.xz)); L += ground.rgb * 2.2 * uEmit;
+  col = col * L + shine;
+  if (vSkin.w < 2.5) col *= 1.0 + min(0.0, vSkin.z);
+  #ifdef BODY
+  // --- its light, down in the seams: with a breath, and after a landing
+  float ran = distance(vAt.xz, uKnock.xy) - uKnock.z, knock = uKnock.w * exp(-ran * ran * 90.0);
+  if (vSkin.w < 2.5 && vSkin.z > 0.0) col += uDeep * uEmit * (vSkin.z * vSkin.z * (1.1 + b.r) + knock * vSkin.z * 2.2);
+  #endif
+  col = mix(col, mistLit(ground.rgb * 3.0 * uEmit), mistAt(vAt, max(0.0, vAt.y - 0.09), ground.a));
+  gl_FragColor = vec4(mix(col, hazeOf(-eye), hazeAt(far)), 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  #ifdef GLASS
+  gl_FragColor.a = seen;
+  #endif
+}`;
+const stone = (uniforms, defines = {}) => new THREE.ShaderMaterial({ name: 'grown salt', vertexShader: STONE_VERTEX, fragmentShader: STONE_FRAGMENT, uniforms, defines: { ...defines, ...(uniforms.uTint && !defines.GLASS ? { TINTED: 1 } : {}) }, ...(defines.GLASS ? { transparent: LIKENESS.transparent, depthWrite: LIKENESS.depthWrite, side: THREE.BackSide } : {}) });      // (turned over, it shows its other side)
+
+// --- the Stillclaw
+const LIMBS = 24;        // the most parts it may have
+class Stillclaw {
+  constructor(ctx, toWay, toBed) {
+    const { land, uniforms } = ctx, random = rng(ctx.seed + 401), own = noise(rng(ctx.seed + 402)), pile = this.pile = new Pile(), { at } = land, R = (a, b) => a + (b - a) * random();
+    this.body = new THREE.Group(); this.parts = {}; this.list = [this.body];
+    const P = (a, r) => [cos(a) * r, sin(a) * r], root_ = land.deepRoot.find(([x, z]) => hypot(x, z) > 0.85), front = Math.atan2(root_[1], root_[0]), way = this.way = { x: cos(front), z: sin(front) };
+    let moat = 0; for (let a = 0; a < TAU; a += 0.1) for (const r of [0.8, 0.9]) moat = max(moat, land.level(...P(a, r))); this.moat = moat;
+    // a part, turning at p, facing along (x, z). Everything put down until the next belongs to it
+    const part = (name, p, x, z, of = this.body) => { const joint = new THREE.Group(), frame = new THREE.Group(); frame.position.set(...p); frame.rotation.y = Math.atan2(x, z); frame.add(joint); this.body.add(frame); frame.updateMatrixWorld(true); of.attach(frame); this.parts[name] = joint; this.list.push(joint); pile.now = [this.list.length - 1, 0, 0]; return joint; };
+
+    // --- its back. Three rings of plates over the hill, each reaching out over the next. Where a road runs they lie flat in the ground, worn down to it (under a Warning,
+    // which is drawn 4 mm up), and stop no one
+    const worn = [], NA = 144, seams = [0, 1, 2].map((t) => { const l = [], many = [7, 11, 16][t]; for (let i = 0; i < many; i++) l.push((i + R(-0.24, 0.24)) / many * TAU); return l; });
+    const plate = (t, a) => { const l = seams[t]; let i = l.findIndex((s) => s > a); const hi = i < 0 ? l[0] + TAU : l[i], lo = i <= 0 ? l[l.length - 1] - (i < 0 ? 0 : TAU) : l[i - 1], u = (a - lo) / (hi - lo); return { u, wide: hi - lo, edge: min(a - lo, hi - a), own: sin(lo * 37 + t * 5) }; };
+    const rise = at(0, 0) - moat, RING = [[0.02, 0.36, 1.13, 1.06], [0.31, 0.55, 1.05, 0.88], [0.48, 0.71, 0.86, 0.53]].map(([a, b, c, d]) => [a, b, moat + c * rise, moat + d * rise]), turned = (a) => abs(Math.atan2(sin(a - front), cos(a - front)));
+    // (how far out a ring reaches at `a`: each plate's edge is bowed, and the foremost of its rim run out into teeth)
+    const reach = (t, a) => { const q = plate(t, a), arch = 1 - (2 * q.u - 1) ** 2, tooth = t === 2 ? smooth(1.9, 0.7, turned(a)) : 0; return RING[t][1] + 0.012 * q.own + (0.045 + 0.012 * q.own) * (arch - 0.5) + tooth * 0.05 * max(0, 1 - abs(q.u - 0.62) * 2.6) ** 1.6 + 0.014 * own(a * 6, t * 9); };
+    RING.forEach(([r0, , high, low], t) => {
+      const from = pile.n, rows = [0, 0.2, 0.42, 0.6, 0.76, 0.88, 0.96, 1, 1.01, 0.985, 0.93], lip = rows.length - 4;
+      const covered = [];
+      rows.forEach((k, j) => {
+        for (let i = 0; i < NA; i++) {
+          const a = i / NA * TAU, q = plate(t, a), arch = 1 - (2 * q.u - 1) ** 2, tooth = t === 2 ? smooth(1.9, 0.7, turned(a)) : 0;
+          const r = r0 + (reach(t, a) - r0) * k, past = t ? r - reach(t - 1, a) : -1, shut = past > -0.01 ? 0.75 * smooth(0.05, 0.004, past) : 0, [x, z] = P(a, r), road = toWay(x, z), cover = smooth(ROAD - 0.02, ROAD + 0.17, road - 0.07 * max(0, own(x * 5 + 7, z * 5)));      // (the salt has drifted up its sides)
+          const g = at(x, z), dome = high + (low - high) * k * k + 0.012 * arch * smooth(0.1, 0.8, k) + 0.012 * own(x * 9, z * 9) + tooth * 0.024 * k ** 4;
+          const seam = smooth(0.02 / r, 0.004 / r, q.edge), under = j > lip ? [0.012, 0.026, 0.034][j - lip - 1] * (t === 2 ? 1.5 : 1) : 0, flat = g + 0.0038 - 0.0004 * t - 0.0018 * smooth(0.6, 0.72, r) - (j > lip ? 0.01 : 0);
+          const y = flat + (max(g + 0.004, dome) - seam * 0.012 * smooth(0.4, 0.9, cover) - under - flat) * cover; covered.push(cover);
+          pile.now = [0, 0.0045 * cover * (0.3 + 0.7 * k), t];
+          // (salt has gathered along its edge; and it is dark just under the edge of the one before)
+          pile.corner(x, y, z, r + 0.02 * own(x * 7, z * 7), j > lip ? 1.1 : 1.04 + 0.1 * q.own - 0.75 * smooth(0.8, 0.98, k), (0.12 + 0.88 * cover ** 3) * max(seam * smooth(0.15, 0.4, k), j > lip + 1 ? 0.36 : j > lip ? 0.16 : 0) - shut);
+        }
+        if (j) for (let i = 0; i < NA; i++) { const n = (i + 1) % NA, q = [(j - 1) * NA + i, (j - 1) * NA + n, j * NA + i, j * NA + n]; (max(...q.map((c) => covered[c])) > 0.15 ? pile.ix : worn).push(...[q[0], q[1], q[2], q[1], q[3], q[2]].map((c) => c + from)); }
+      });
+    });
+    const shell = this.shell = pile.ix.length;
+
+    // --- its claws. How far one may reach is found out: clear of the roads, and of the bed its river comes down
+    const clear = (x, z, more = 0) => toWay(x, z) > ROAD + more && (hypot(x, z) < 0.86 || toBed(x, z) > 0.015 + more) && max(abs(x), abs(z)) < 1.3;
+    const fit = (s, most) => {
+      let best = null;
+      // (best of all it lies across the front, its point to the road, as a sleeper's hands do; else it reaches out)
+      for (let t = 0.26; t < 1.3; t += 0.04) for (const r of [1.02, 0.95, 0.88, 0.83]) for (const rw of [0.74, 0.8, 0.86]) for (const long of [1, 0.92, 0.84, 0.76, 0.68, 0.6].map((k) => k * most)) {
+        const [tx, tz] = P(front + s * t, r), c = min(1, max(-1, (r * r + rw * rw - long * long) / (2 * r * rw))), w = front + s * (t + Math.acos(c)), [wx, wz] = P(w, rw), l = hypot(tx - wx, tz - wz);
+        if (abs(l - long) > 0.02) continue;
+        const ux = (tx - wx) / l, uz = (tz - wz) / l, wide = long * 0.235, across = abs(ux * sin(w + s * -0.3) - uz * cos(w + s * -0.3)), score = 2.4 * long / most - 1.1 * t + 3 * across; if (best && best.score >= score) continue;
+        const vx = uz * s, vz = -ux * s, bow = across * long * long / 1.75;      // (v: across it, toward the hill and the road. It bows the other way, round the hill)
+        let free = true; for (let i = 0; i <= 8 && free; i++) for (const e of [-1, 0, 1]) { const k = i / 8, o = e * wide * min(1, 0.45 + i / 5, (8.6 - i) / 4) - bow * k * (1 - k), x = wx + ux * l * k + vx * o, z = wz + uz * l * k + vz * o; if (!clear(x, z) || (hypot(x, z) < 0.7 && i > 2)) { free = false; break; } }
+        if (free) best = { score, s, t, w, long, wx, wz, ux, uz, vx, vz, bow };
+      }
+      return best;
+    };
+    const sides = [1, -1].map((s) => fit(s, 0.6)).filter(Boolean).sort((a, b) => b.score - a.score); this.claws = sides;
+    sides.forEach((c, i) => { if (i) Object.assign(c, fit(c.s, 0.46) || c); let most = -9; for (let k = 0; k < 0.7; k += 0.04) { const w = c.w - c.s * k, room = min(ROAD + 0.095, ...[0.46, 0.58, 0.7].map((r) => toWay(...P(w, r)))) - 0.02 * k; if (room > most) { most = room; c.from = w; } } this.claw(i ? 'small' : 'big', c, part, own); });
+
+    // --- its legs, folded: up from under the shell to the knee and down into the moat
+    this.legs = [];
+    for (const s of [1, -1]) {
+      const from = (sides.find((c) => c.s === s)?.w ?? front + s * 0.9) - front; let last = abs(from) - 0.02;
+      for (const [far, turn] of [[0.99, 0.2], [0.85, 0.12]]) for (let a = abs(from) + 0.3; a < PI - 0.1 && this.legs.filter((l) => l.s === s).length < 3; a += 0.03) {
+        const pts = [[0, 0.62], [0.25, 0.7], [0.55, 0.8], [0.8, 0.8 + (far - 0.8) * 0.6], [1, far]].map(([k, r]) => [front + s * (a + turn * k), r]);
+        if (a - last < 0.33 || this.legs.some((l) => l.s === s && abs(l.a - a) < 0.33) || !pts.every(([q, r]) => clear(...P(q, r), 0.035))) continue;
+        last = far > 0.9 ? a : last; this.legs.push({ s, a, far, turn });
+      }
+    }
+    this.legs.forEach((l, i) => this.leg(i, l, front, part, own, P));
+
+    // --- its eyes: two stalks folded down along the front of its shell, shut
+    const limbs = this.list.length; this.eyes = [1, -1].map((s, i) => {
+      let o = 0.29, x = 0, z = 0; for (; o < 0.7; o += 0.01) { x = way.x * 0.45 - way.z * s * o; z = way.z * 0.45 + way.x * s * o; if (toWay(x, z) > ROAD + 0.07) break; }
+      const r = 0.045, l = hypot(x, z), ox = x / l * 0.25 + way.x * 0.75, oz = z / l * 0.25 + way.z * 0.75, y = this.top(x, z) + 0.03, name = 'eye' + 'AB'[i], bx = x - ox * 0.17 - way.z * s * 0.03, bz = z - oz * 0.17 + way.x * s * 0.03, by = max(y - 0.01, this.top(bx, bz) + 0.004);
+      const joint = part(name, [bx, by, bz], x - bx, z - bz);
+      pile.loft(9, 10, (j, _, v) => { const u = j / 8, w = v * TAU, t = [bx + (x - bx) * u, by + (y - by) * u + 0.02 * sin(PI * u), bz + (z - bz) * u], q = 0.019 + 0.008 * (1 - u) ** 2 + 0.006 * u + 0.0022 * sin(u * 26), k = hypot(x - bx, z - bz); pile.corner(t[0] - (z - bz) / k * cos(w) * q, t[1] + sin(w) * q, t[2] + (x - bx) / k * cos(w) * q, u * 0.3, 0.95); });
+      const ball = (n, m, size, from, to, made, bare) => pile.loft(n, m, (j, _, v) => { const e = from + (to - from) * j / (n - 1), w = v * TAU, k = size * (made === EYE ? 1 : 1 + 0.03 * own(cos(w) * 3 + j * 0.4, sin(w) * 3)); pile.corner(x + cos(w) * cos(e) * k, y + sin(e) * k, z + sin(w) * cos(e) * k, 0.2 + e * 0.02, bare, 0, made); });
+      ball(8, 12, r, -PI / 2, PI / 2, EYE, 0);
+      // (its lids: two caps that meet a little under its middle. Turned about the eye, they part)
+      part(name + 'Lid', [x, y, z], ox, oz, joint); ball(7, 14, r * 1.1, PI / 2, -0.14, SALTED, 0.86); ball(3, 14, r * 1.1, -0.14, -0.2, SALTED, 1);
+      part(name + 'Under', [x, y, z], ox, oz, joint); ball(5, 14, r * 1.07, -PI / 2, -0.12, SALTED, 0.9);
+      ctx.rooted.push({ x, z, r: 0.07 });
+      return { name, x, y, z, joint };
+    });
+
+    // --- crystals crown it: along the crests of its plates and on the knuckles of its claws
+    const crown = [];
+    const up = new THREE.Vector3(), p = new THREE.Vector3(), solid = this.solid = pile.ix.length; pile.now = [0, 0.003, 2]; pile.ix.push(...worn);
+    for (let i = 0, many = 0; i < 900 && many < 24; i++) {
+      const a = R(0, TAU), r = R(0.42, 0.62), [x, z] = P(a, r); if (toWay(x, z) < ROAD + 0.1 || crown.some((c) => hypot(c[0] - x, c[1] - z) < 0.1)) continue;
+      const y = this.top(x, z); crown.push([x, z]); up.set(x / r * 0.35, 1, z / r * 0.35).normalize(); pile.cluster(p.set(x, y, z), up, R(0.035, 0.07) * (many % 4 ? 1 : 1.8), 3 + (random() * 4 | 0), random); many++;
+    }
+    // and where brine has run off its edge for an age, the salt hangs from it
+    for (let k = 0, many = 0; k < shell && many < 44; k += 3 * (7 + (random() * 40 | 0))) {
+      const c = pile.ix[k], [x, y, z] = pile.at.slice(c * 3, c * 3 + 3), r = hypot(x, z); if (r < 0.68 || pile.part[c * 3 + 2] !== 2 || pile.skin[c * 4 + 2] < 0.28 || y < at(x, z) + 0.02) continue;
+      const long = R(0.015, 0.06), thick = 0.004 + long * 0.12; many++; pile.loft(4, 4, (j, _, v) => { const u = j / 3, q = thick * (1 - u) ** 0.8 + 0.0008; pile.corner(x + cos(v * TAU) * q, y + 0.008 - u * long, z + sin(v * TAU) * q, u * long, 0); });
+    }
+    for (const k of this.knuckles) { pile.now = [k.part, 0, 0]; pile.cluster(p.set(k.x, k.y, k.z), up.set(k.nx, 1, k.nz).normalize(), k.long, 4, random); }
+    for (let r = 0.1; r < 0.72; r += 0.16) ctx.rooted.push(...Array.from({ length: Math.ceil(r * 14) }, (_, i, { length } = { length: Math.ceil(r * 14) }) => { const [x, z] = P(i / length * TAU, r); return { x, z, r: 0.12 }; }));
+
+    // --- and what lives on it. Barnacles, a few together on whatever lies flat enough: as it breathes in, each draws its lid down and a little plume comes up;
+    // and weed in its seams, and hanging in the brine from its edge
+    const alive = pile.ix.length; pile.now = [0, 0, 0]; const e = new THREE.Vector3(), g = new THREE.Vector3(), homes = [];
+    for (let i = 0; i < 6000 && homes.length < 40; i++) {
+      const k = (random() * solid / 3 | 0) * 3, [a, b, c] = [0, 1, 2].map((o) => pile.ix[k + o] * 3), A = pile.at; if (pile.skin[a / 3 * 4 + 3] !== SALTED || pile.skin[a / 3 * 4 + 2] > 0.28 || pile.part[a] >= limbs) continue;
+      e.set(A[b] - A[a], A[b + 1] - A[a + 1], A[b + 2] - A[a + 2]); g.set(A[c] - A[a], A[c + 1] - A[a + 1], A[c + 2] - A[a + 2]); e.cross(g).normalize(); p.set(A[a], A[a + 1], A[a + 2]);
+      const near = homes.filter((h) => h.distanceTo(p) < 0.055).length; if (e.y < 0.62 || p.y < moat + 0.025 || p.y < at(p.x, p.z) + 0.03 || (homes.length % 6 ? !near : near) || homes.some((h) => h.distanceTo(p) < 0.016)) continue;
+      const r = R(0.006, 0.0125), h = r * R(0.8, 1.2), x = p.x, y = p.y, z = p.z, [who, lift, ring_] = pile.part.slice(a, a + 3); homes.push(p.clone()); pile.now = [who, lift, ring_];
+      const ring = (rows, light_) => pile.loft(rows.length, 7, (j, m, v) => { const [q, up_] = rows[j], w = v * TAU, s = q * r * (1 + (m % 2 ? 0.1 : -0.08) * (q > 0.6 ? 1 : 0)); pile.corner(x + cos(w) * s + e.x * up_ * h, y + e.y * up_ * h, z + sin(w) * s + e.z * up_ * h, 0.3 + up_ * h, 0, light_, SALTED); });
+      ring([[1.35, -0.3], [0.95, 0.5], [0.64, 1], [0.5, 0.3]], 0); pile.now = [who, lift - 0.5 * h, ring_]; ring([[0.52, 0.86], [0.02, 0.98]], 0);
+      pile.now = [who, lift + 1.25 * h, ring_]; pile.strands(p.set(x, y - 0.2 * h, z), g.set(0, 1, 0), r * 1.35, 3, r * 0.15, 0.45, 0.05, 1, random);
+    }
+    for (let i = 0, many = 0; i < 9000 && many < 20; i++) {
+      const c = pile.ix[random() * shell | 0], x = pile.at[c * 3], y = pile.at[c * 3 + 1], z = pile.at[c * 3 + 2], r = hypot(x, z); if (pile.skin[c * 4 + 2] < 0.7 || r < 0.35 || y < at(x, z) + 0.025) continue;
+      pile.now = [0, pile.part[c * 3 + 1], pile.part[c * 3 + 2]]; many++; pile.strands(p.set(x, y, z), g.set(x / r * 0.55, 0.45, z / r * 0.55), R(0.025, 0.055), 4, 0.0022, 0.35, r > 0.68 ? 1.5 : 0.75, 0, random);
+    }
+
+    // --- all of it, once as it is and once more in the brine: of that, only what lies out in it
+    const mine = { uPose: { value: Array.from({ length: LIMBS }, () => new THREE.Matrix4()) }, uKnock: { value: new THREE.Vector4(0, 0, 0, 0) }, uMoat: { value: moat } };
+    this.uniforms = mine; this.rest = this.list.map((o) => { o.updateWorldMatrix(true, false); return o.matrixWorld.clone().invert(); });
+    this.all = { ...uniforms, ...mine }; this.geometry = pile.geometry();
+    const ix = []; for (let k = 0; k < alive; k += 3) { if (k === solid) k += worn.length; const q = pile.ix[k] * 3; if (hypot(pile.at[q], pile.at[q + 2]) > 0.55 && pile.at[q + 1] > moat - 0.02 && pile.skin[pile.ix[k] * 4 + 3] < EYE) ix.push(pile.ix[k], pile.ix[k + 1], pile.ix[k + 2]); }
+    this.glassy = ix; this.sleep();
+  }
+  // the top of its shell at (x, z), from the corners put down so far
+  top(x, z) { let y = -9, best = 1e-3; const A = this.pile.at; for (let k = 0; k < A.length; k += 3) { const d = (A[k] - x) ** 2 + (A[k + 2] - z) ** 2; if (d < best && A[k + 1] > y - 0.02) { if (A[k + 1] > y) y = A[k + 1]; } } return y; }
+
+  claw(name, c, part, own) {
+    const { pile, moat } = this, { long: L, ux, uz, vx, vz, wx, wz, bow } = c, hw = L * 0.25, hh = L * 0.2, big = name === 'big';
+    const lay = (rows, sides, t0, t1, edges, made) => pile.loft(rows, sides, (j, i, v) => {
+      const k = j / (rows - 1), t = t0 + (t1 - t0) * k, [o, n, h, y] = edges(t, k), w = v * TAU, C = cos(w), S = sin(w), lat = (o + n) / 2 + (n - o) / 2 * Math.sign(C) * abs(C) ** 0.9, off = -0.6 * bow * t * (1 - t), x0 = wx + ux * t * L + vx * off, z0 = wz + uz * t * L + vz * off;
+      // (lumps, a keel along the top, and warts of salt)
+      const lump = 0.09 * own(t * 7 + (big ? 3 : 9), v * 6) + 0.16 * max(0, own(t * 16, v * 14 + 5) - 0.12) + (S > 0 ? 0.12 * max(0, 1 - abs(C) * 3) : 0), H = h * (S > 0 ? 1 : 0.8) * Math.sign(S) * abs(S) ** 0.85 * (1 + lump), X = lat * hw * (1 + 0.5 * lump);
+      pile.corner(x0 + vx * X, moat + y * hh + H * hh + 0.1 * X * (big ? 1 : -0.6), z0 + vz * X, t * L + 0.012 * own(t * 9, v * 5), made + 0.25 * abs(C) + 0.6 * smooth(0.62, 0.86, t));      // (the ends of its fingers are worn bare, and dark)
+    });
+    // the arm it hangs from: out of the shell, a knob, and the wrist
+    const ox = cos(c.from), oz = sin(c.from), bx = ox * 0.5 - ux * 0.05, bz = oz * 0.5 - uz * 0.05, by = moat + 0.015, arm = part(name + 'Arm', [bx, by, bz], wx - bx, wz - bz), turn = new THREE.Vector3();
+    pile.loft(10, 11, (j, i, v) => {
+      const k = j / 9, w = v * TAU, m = 1 - k, x = m * m * bx + 2 * m * k * (bx + ox * 0.17) + k * k * (wx + ux * 0.04), z = m * m * bz + 2 * m * k * (bz + oz * 0.17) + k * k * (wz + uz * 0.04), y = by + 0.03 * sin(PI * k) - 0.03 * k, q = hw * (0.4 + 0.2 * Math.exp(-(((k - 0.62) / 0.17) ** 2)) - 0.1 * k) * (1 + 0.14 * own(k * 9, v * 7));
+      turn.set(wx + ux * 0.04 - bx, 0, wz + uz * 0.04 - bz).normalize(); pile.corner(x - turn.z * cos(w) * q, y + sin(w) * q * 0.92, z + turn.x * cos(w) * q, k * 0.3, 0.55);
+    });
+    const hand = part(name, [wx, moat + 0.02, wz], ux, uz, arm), at = this.list.length - 1;
+    // the palm, going on into the finger that does not move: [its outer edge, its inner, half its height, where its middle lies]
+    lay(34, 18, -0.02, 1, (t) => {
+      const back = 0.42 + 0.58 * smooth(-0.02, 0.2, t), tip = smooth(0.46, 1, t), web = smooth(0.42, 0.5, t), o = -back * (1 - 0.8 * tip ** 1.7), n = (0.5 + 0.5 * smooth(0, 0.2, t)) * (1 - web) + web * (-0.34 + 0.24 * tip ** 2 + 0.06 * abs(sin(t * 40)) * smooth(1, 0.8, t)), end = t > 0.95 ? 0.25 + 0.75 * (1 - t) / 0.05 : 1;
+      return [o, max(o + 0.05, n), (0.55 + 0.5 * smooth(0, 0.2, t)) * (1 - 0.5 * smooth(0.36, 0.56, t)) * (1 - 0.6 * smooth(0.6, 1, t)) * end, 0.26 - 0.42 * smooth(0.55, 1, t)];
+    }, 0.72);
+    // and the one that does
+    part(name + 'Thumb', [wx + ux * 0.44 * L + vx * hw * 0.5, moat + 0.02, wz + uz * 0.44 * L + vz * hw * 0.5], ux, uz, hand);
+    lay(20, 12, 0.4, 0.98, (t, k) => {
+      const end = k > 0.93 ? 0.2 + 0.8 * (1 - k) / 0.07 : 1, o = 0.2 + 0.4 * sin(PI * min(1, k * 1.08)) - 0.12 * k ** 2, n = 0.92 + 0.36 * sin(PI * min(1, k * 1.25)) - 0.72 * k ** 2.2;
+      return [o - 0.06 * abs(sin(t * 37)) * k * (1 - k) * 3, max(o + 0.07, n), (0.62 - 0.34 * k) * end * (0.7 + 0.3 * smooth(0, 0.15, k)), 0.34 + 0.16 * sin(PI * k) - 0.5 * k * k];
+    }, 0.8);
+    (this.knuckles ||= []).push({ part: at, x: wx + ux * L * 0.2 - vx * hw * 0.3, y: moat + hh * 1.05, z: wz + uz * L * 0.2 - vz * hw * 0.3, nx: -ux * 0.4, nz: -uz * 0.4, long: L * 0.13 }, { part: at, x: wx + ux * L * 0.34 + vx * hw * 0.35, y: moat + hh * 1.02, z: wz + uz * L * 0.34 + vz * hw * 0.35, nx: vx * 0.3, nz: vz * 0.3, long: L * 0.08 });
+  }
+
+  leg(i, { s, a, far, turn }, front, part, own, P) {
+    const { pile, moat } = this, g = far - 0.85, line = new THREE.CatmullRomCurve3([[0, 0.5, 0], [0.1, 0.64, 0.01], [0.38, 0.755 + 0.15 * g, 0.125], [0.43, 0.77 + 0.2 * g, 0.142], [0.48, 0.782 + 0.25 * g, 0.143], [0.63, 0.81 + 0.42 * g, 0.108], [0.67, 0.818 + 0.5 * g, 0.092], [1, far, -0.05]].map(([k, r, y]) => { const [x, z] = P(front + s * (a + turn * k), r); return new THREE.Vector3(x, moat + y, z); }), false, 'chordal'), p = new THREE.Vector3(), t = new THREE.Vector3(), n = new THREE.Vector3(), b = new THREE.Vector3(), [hx, hz] = P(front + s * a, 0.6), [kx, kz] = P(front + s * (a + turn), far);
+    part('leg' + i, [hx, moat + 0.1, hz], kx - hx, kz - hz);
+    pile.loft(22, 9, (j, _, v) => {
+      const k = j / 21, w = v * TAU, q = 0.039 * (0.8 + 0.4 * sin(PI * min(1, k * 1.9))) * (1 - 0.35 * smooth(0.46, 0.5, k)) * (1 - 0.8 * smooth(0.66, 1, k)) * (1 + 0.3 * Math.exp(-(((k - 0.5) / 0.03) ** 2)) + 0.28 * Math.exp(-(((k - 0.68) / 0.025) ** 2))) * (1 + 0.12 * own(k * 9 + i * 3, v * 6));      // (a knob at each joint)
+      line.getPoint(k, p); line.getTangent(k, t); n.set(-t.z, 0, t.x).normalize(); b.crossVectors(n, t).normalize(); if (b.y < 0) b.negate();
+      p.addScaledVector(n, cos(w) * q * 0.72).addScaledVector(b, sin(w) * q * (sin(w) > 0 ? 1.25 : 1)); pile.corner(p.x, p.y, p.z, k * 0.42, 0.52 + 0.2 * abs(cos(w)));
+    });
+  }
+
+  // the shape it has now, for its shader
+  pose() { this.body.updateMatrixWorld(true); this.list.forEach((o, i) => this.uniforms.uPose.value[i].multiplyMatrices(o.matrixWorld, this.rest[i])); }
+  sleep() { this.t = 0; this.stirs = []; this.uniforms.uKnock.value.set(0, 0, 0, 0); this.act(); }
+  // it stirs, once more than before
+  stir() { this.stirs.push(this.t); }
+  act() {
+    const { parts } = this, eased = (from, to, t) => smooth(from, to, t), held = (t, up, stay, down) => eased(0, up, t) * (1 - eased(up + stay, up + stay + down, t));
+    for (const o of this.list) { o.rotation.set(0, 0, 0); o.position.set(0, 0, 0); }
+    this.open = 0;
+    this.stirs.forEach((from, i) => {
+      const t = this.t - from, big = i % 2 === 0 ? 'big' : 'small', eyes = i === 0 ? ['eyeA'] : i === 1 ? ['eyeB'] : ['eyeA', 'eyeB'];
+      // the claw lifts a little, slides in, and lies down heavier than it lay
+      const lift = held(t, 1.4, 0.2, 1.1), down = eased(1.6, 2.9, t);
+      for (const n of i < 2 ? [big] : ['big', 'small']) if (parts[n]) { parts[n].rotation.x -= 0.09 * lift - 0.035 * down; parts[n].rotation.z += 0.05 * down; parts[n].position.y += 0.012 * lift - 0.006 * down; parts[n].position.z -= 0.012 * down; parts[n + 'Thumb'].rotation.x -= 0.1 * held(t - 0.5, 0.8, 0.1, 0.7); }
+      this.legs.forEach((l, k) => { parts['leg' + k].rotation.x -= 0.03 * held(t - 0.25 * k, 0.9, 0.1, 1.2) * (i === 2 ? 1.6 : 0.6); });
+      eyes.forEach((e, k) => { const o = held(t - 2.2 - 0.35 * k, 1.5, 2.2 + 0.6 * i, 1.1); this.open = max(this.open, o); parts[e + 'Lid'].rotation.x -= (0.42 + 0.08 * i) * o; parts[e + 'Under'].rotation.x += 0.2 * o; parts[e].position.y += 0.004 * o; });
+    });
+    this.pose();
+  }
+  update(dt) {
+    const { uKnock } = this.uniforms;
+    this.t += dt;
+    uKnock.value.z += dt * 0.55; uKnock.value.w *= Math.exp(-dt * 1.5);
+    if (this.stirs.length && this.t - this.stirs[this.stirs.length - 1] < 9) this.act();
+  }
+  knock(p, hard) { this.uniforms.uKnock.value.set(p.x, p.z, 0, min(1.2, 0.5 + hard * 3)); }
+}
+
+// --- the towers: salt that has come up round a spring, a lump on a lump, wide at its foot and leaning
+// where the skin of one is, `y` up it and `w` round it (its holes left out: `holes` [{ y, w }] draw it in)
+function skinOf(at, own, { x, z, h, r, lx = 0, lz = 0, cap = 0, n, hug = 0.05 }, y, w, holes) {
+  const y0 = at(x, z), layer = 0.034 + 0.03 * h, u = min(1, y / h), c = cos(w), s = sin(w), k = ((y / layer + 0.9 * own(c * 0.8 + n, s * 0.8 + y * 3) + 9) % 1), round = u > 0.86 ? Math.sqrt(max(0.0004, 1 - ((u - 0.86) / 0.14) ** 2)) : 1;
+  let q = r * round * (1 - 0.5 * u ** 1.3 + 0.62 * own(c * 1.3 + y * 7 + n * 3, s * 1.3 - y * 4) + 0.3 * own(c * 3.1 + n, s * 3.1 + y * 23) + 0.3 * own(y * 6 + n * 7, n) + 0.24 * (k * k - 0.4) + cap * Math.exp(-(((u - 0.84) / 0.1) ** 2)) + 1.25 * Math.exp(-y / (0.022 + 0.09 * h)));
+  if (holes) for (const o of holes) q -= 0.04 * Math.exp(-((Math.atan2(sin(w - o.w), cos(w - o.w)) * r / 0.03) ** 2) - ((y - o.y) / 0.03) ** 2);
+  const X = x + lx * u ** 1.4 + r * 0.7 * own(y * 5 + n, 4) + c * q, Z = z + lz * u ** 1.4 + r * 0.7 * own(y * 5 + n, 9) + s * q;
+  return [X, y0 + y + (at(X, Z) - 0.02 - y0) * Math.exp(-y / hug), Z, y * 1.3 + 0.03 * own(c + n, s)];
+}
+// `sides` round it, a row every `step` m
+function tower(pile, at, own, t, sides, step) { const rows = Math.ceil(t.h / step) + 2; pile.loft(rows, sides, (j, _, v) => pile.corner(...skinOf(at, own, t, t.h * j / (rows - 1), v * TAU, t.holes))); }
+// what has grown together over the gap between two of them, from p to q
+function bridge(pile, own, p, q, r, sides, rows) {
+  const x = q[0] - p[0], z = q[2] - p[2], l = hypot(x, z);
+  pile.loft(rows, sides, (j, _, v) => { const u = j / (rows - 1), w = v * TAU, k = r * (0.8 + 1.1 * (2 * u - 1) ** 2) * (1 + 0.5 * own(cos(w) + u * 5, sin(w) + p[0] * 9)), up = p[1] + (q[1] - p[1]) * u + l * 0.3 * (1 - (2 * u - 1) ** 2), tip = -(2 * u - 1) * 1.2, c = cos(w) * k, s = sin(w) * k, m = hypot(1, tip); pile.corner(p[0] + x * u - z / l * c - x / l * s * tip / m, up + s / m, p[2] + z * u + x / l * c - z / l * s * tip / m, up * 1.3, 0); });
+}
+
+// --- the Shy: small pale things that live in the holes of the towers. Each stands a little way out of its own with its gills spread, and looks about; whatever comes
+// by, the jelly or a bug, or lands near, and it is gone. When all has been quiet a while it puts its face out, thinks about it, and comes the rest of the way
+class Shy {
+  constructor(root, material, homes, random) {
+    const pile = new Pile(), n = homes.length, p = new THREE.Vector3(), d = new THREE.Vector3(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), m = new THREE.Matrix4();
+    const body = [[-0.022, 0.006], [-0.002, 0.0085], [0.01, 0.0108], [0.0185, 0.0104], [0.0245, 0.0068], [0.0268, 0.0004]];
+    pile.loft(body.length, 9, (j, _, v) => pile.corner(cos(v * TAU) * body[j][1] * 1.12, sin(v * TAU) * body[j][1], body[j][0], j / 14, 0, 0.8, ALIVE));
+    // (three leaves of gill either side, standing up like a crown, and two black beads of eyes)
+    for (const s of [1, -1]) {
+      for (let i = 0; i < 3; i++) { const a = 0.3 + 0.52 * i; pile.loft(5, 3, (j, _, v) => { const u = j / 4, l = 0.0185 - 0.0025 * abs(i - 1), r = 0.0046 * sin(PI * min(1, u * 0.86 + 0.14)) ** 0.8, q = [cos(v * TAU) * r, sin(v * TAU) * r * 0.35]; pile.corner(s * (0.0075 + cos(a) * l * u - sin(a) * q[0]), 0.002 + sin(a) * l * u + cos(a) * q[0], 0.012 - 0.011 * u * u + q[1], 0.35 + 0.65 * u, 0, 1, ALIVE); }); }
+      pile.loft(4, 5, (j, _, v) => { const e = PI * (j / 3 - 0.5), r = 0.0034; pile.corner(s * 0.0062 + cos(v * TAU) * cos(e) * r, 0.003 + sin(e) * r, 0.02 + sin(v * TAU) * cos(e) * r, 0, 1, 1, ALIVE); });
+    }
+    const g = pile.geometry(); g.deleteAttribute('aPart'); g.setAttribute('aLit', new THREE.Float32BufferAttribute(Array.from({ length: pile.n * 3 }, (_, i) => [0.9, 0.5, 0][i % 3]), 3));
+    this.out = new THREE.InstancedBufferAttribute(Float32Array.from({ length: n * 2 }, () => random()), 2); this.out.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aOut', this.out);
+    this.mesh = new THREE.InstancedMesh(g, material, n); this.mesh.name = 'the Shy'; this.mesh.userData.noCollide = this.mesh.userData.noCameraFade = true; root.add(this.mesh);
+    this.homes = homes; this.wait = new Float32Array(n); this.turn = 0;
+    homes.forEach((h, i) => { d.set(...h.d); m.lookAt(d, p.set(0, 0, 0), THREE.Object3D.DEFAULT_UP); q.setFromRotationMatrix(m); this.mesh.setMatrixAt(i, m.compose(p.set(...h.p), q, one)); this.out.array[i * 2] = 1; });
+  }
+  update(dt, p, bugs) {
+    const { homes, wait, out } = this, n = homes.length, o = out.array; this.turn = (this.turn + 1) % 6;
+    for (let i = 0; i < n; i++) {
+      const h = homes[i].p; let near = (p.x - h[0]) ** 2 + (p.y + 0.05 - h[1]) ** 2 + (p.z - h[2]) ** 2 < 0.1;
+      if (!near && i % 6 === this.turn) for (const e of bugs) if (!e.dead && (e.pos.x - h[0]) ** 2 + (e.pos.y - h[1]) ** 2 + (e.pos.z - h[2]) ** 2 < 0.04) near = true;
+      if (near) wait[i] = 1.6 + 3 * o[i * 2 + 1]; else wait[i] -= dt;
+      const to = wait[i] > 0 ? 0 : wait[i] > -1.4 ? 0.55 : 1; o[i * 2] += (to - o[i * 2]) * min(1, dt * (to ? 3.5 : 16));
+    }
+    out.needsUpdate = true;
+  }
+  scare(p, r) { this.homes.forEach((h, i) => { if (hypot(p.x - h.p[0], p.y - h.p[1], p.z - h.p[2]) < r) this.wait[i] = 1.6 + 3 * this.out.array[i * 2 + 1]; }); }
+}
+
+// --- the Stopped. Each block is a handful of flat faces (PLANES at most); the shader is told where they lie, and all the rest it works out
+const BLOCKS = 4, PLANES = 12, AGAIN = 20;      // (AGAIN: s before one will answer again)
+const STOPPED_VERTEX = /* glsl */`
+#include <common>
+#include <logdepthbuf_pars_vertex>
+attribute float aBlock; uniform vec4 uHeart[${BLOCKS}]; uniform float uWorn[${BLOCKS}];
+varying vec3 vAt, vN; flat varying int vBlock;
+void main() {
+  vBlock = int(aBlock + 0.5); vec4 h = uHeart[vBlock];
+  // (once its third is awake, water has gone over it: a little is gone from its sides, and more from its top)
+  vAt = position; vAt.xz = mix(vAt.xz, h.xz, 0.07 * uWorn[vBlock]); vAt.y -= 0.05 * uWorn[vBlock] * max(0.0, vAt.y - h.w); vN = normal;
+  vec4 mvPosition = viewMatrix * vec4(vAt, 1.0);
+  gl_Position = projectionMatrix * mvPosition;
+  #include <logdepthbuf_vertex>
+}`;
+const STOPPED = /* glsl */`
+${SHARED}
+#include <common>
+#include <logdepthbuf_pars_fragment>
+${SKY}
+uniform vec3 uSaltA, uSaltB, uIce;
+uniform vec4 uPlane[${BLOCKS * PLANES}];      // each face: which way it looks, how far out it lies
+uniform vec4 uHeart[${BLOCKS}];                // the middle of the jelly's bell, and how high the ground is there
+uniform mat4 uInto[${BLOCKS}];                 // from the shore to the jelly: its bell is 1 across its half
+uniform vec4 uMake[${BLOCKS}], uHang[${BLOCKS}]; uniform vec3 uTint[${BLOCKS}];   // how tall its bell, how long its arms, how square it is, how many threads; how its arms trail (x, z), how big its eyes, its own number
+uniform float uWorn[${BLOCKS}], uAnswer[${BLOCKS}], uPer[${BLOCKS}];              // how worn, how bright its answer, and metres to a jelly's own measure
+varying vec3 vAt, vN; flat varying int vBlock;
+vec4 grain(vec3 p, vec3 w) { return texture2D(uNoise, p.xz) * w.y + texture2D(uNoise, p.xy + 0.37) * w.z + texture2D(uNoise, p.zy + 0.71) * w.x; }
+float hash(float a) { return fract(sin(a * 91.17) * 4375.5); }
+// how far p is from the jelly: x, and what of it is nearest: y (0 bell, 1 arm, 2 thread)
+vec2 jelly(vec3 p, vec4 k, vec4 g) {
+  float low = max(0.0, -p.y); p.xz -= g.xy * low * low;
+  float square = pow(pow(abs(p.x), 4.0) + pow(abs(p.z), 4.0), 0.25), rad = mix(length(p.xz), square, k.z), ang = atan(p.z, p.x);
+  float out_ = (length(vec2(rad * (1.0 + 0.4 * low), p.y / k.x)) - 1.0) * 0.75, in_ = (length(vec2(rad, (p.y + 0.14) / (k.x * 0.9))) - 0.88) * 0.75, bell = max(max(out_, -in_), -p.y - 0.2 - 0.06 * cos(ang * 12.0));
+  float a = mod(ang + 0.7854, 1.5708) - 0.7854, len = length(p.xz), s = clamp(low / k.y, 0.0, 1.0); vec2 f = len * vec2(cos(a), sin(a));
+  float arm = length(vec2(f.x - 0.2 - 0.12 * sin(p.y * 1.9 + g.w), f.y + 0.05 * sin(p.y * 6.0))) - (0.17 * (1.0 - s) + 0.02) * (1.0 + 0.38 * sin(p.y * 13.0 + a * 5.0)); arm = max(arm * 0.6, max(p.y - 0.45, -p.y - k.y));
+  float turn = 6.28318 / k.w, id = floor(ang / turn + 0.5); a = ang - id * turn; f = len * vec2(cos(a), sin(a)); float run = k.y * (0.75 + 0.5 * hash(id + g.w));
+  float thread = length(vec2(f.x - 0.84 + 0.1 * low - 0.09 * sin(p.y * 2.6 + id * 2.1), f.y - 0.1 * sin(p.y * 2.1 + id * 4.0) * min(1.0, low))) - 0.03 * (1.0 - 0.5 * low / run); thread = max(thread * 0.7, max(p.y + 0.05, -p.y - run));
+  return bell < arm && bell < thread ? vec2(bell, 0.0) : arm < thread ? vec2(arm, 1.0) : vec2(thread, 2.0);
+}
+void main() {
+  ${CLEAR}
+  #include <logdepthbuf_fragment>
+  int b = vBlock, from = b * ${PLANES}; vec3 eye = cameraPosition - vAt, v = normalize(eye), n0 = normalize(vN); float far = length(eye), px = max(length(dFdx(vAt)), length(dFdy(vAt))), worn = uWorn[b], up = vAt.y - uHeart[b].w;
+  vec3 w = pow(abs(n0), vec3(4.0)); w /= w.x + w.y + w.z; vec4 a = grain(vAt * 2.3, w), c = grain(vAt * 9.0, w), d = grain(vAt * 29.0, w);
+  // --- how near the next face is: its edges are rounded, and rounder where water has been
+  float edge = 1.0; vec3 next = n0;
+  for (int i = 0; i < ${PLANES}; i++) { vec4 q = uPlane[from + i]; float k = dot(q.xyz, n0); if (k > 0.995 || dot(q.xyz, q.xyz) < 0.5) continue; float gap = (q.w - dot(q.xyz, vAt)) / sqrt(1.0 - k * k); if (gap < edge) { edge = gap; next = q.xyz; } }
+  float round_ = 0.0045 + 0.012 * worn + 0.004 * (c.g - 0.5); vec3 n = normalize(mix(n0 + next, n0, 0.5 + 0.5 * smoothstep(0.0, round_, edge)) + (c.rgb - 0.5) * 0.13 + (a.rgb - 0.5) * 0.16);
+  // (its answer is in the player's own colour, but nothing here is ever pink, which is what the corruption is: a pink jelly is answered in bone)
+  vec3 reply = mix(uJellyColor, vec3(0.8, 0.76, 0.66) * max(uJellyColor.r, uJellyColor.b), smoothstep(0.02, 0.2, min(uJellyColor.r, uJellyColor.b) - uJellyColor.g));
+  // --- into it: the ray bends at the face, and goes on to whichever face is behind
+  vec3 r = refract(-v, n, 0.76), back = n0; float t1 = 9.0, t2 = 9.0;
+  for (int i = 0; i < ${PLANES}; i++) { vec4 q = uPlane[from + i]; float k = dot(q.xyz, r); if (k < 0.001) continue; float t = max(0.0, q.w - dot(q.xyz, vAt)) / k; if (t < t1) { t2 = t1; t1 = t; back = q.xyz; } else t2 = min(t2, t); }
+  vec3 light = mix(uUnder, uSky, 0.75) * uNight + uMoon * 0.55, floor_ = uSaltA * light * 0.55, on = dot(back, r) < 0.65 ? reflect(r, back) : r;      // (a face met too flatly throws it back in)
+  vec3 inside = mix(floor_, hazeOf(on) * 1.15 + uIce * 0.02, smoothstep(-0.25, 0.25, on.y)) * (0.75 + 0.5 * hash(dot(back, vec3(3.1, 7.7, 5.3)))); inside += light * 0.1 * smoothstep(0.004 + px, 0.0, t2 - t1);
+  // --- the jelly
+  vec3 o = (uInto[b] * vec4(vAt, 1.0)).xyz, dir = normalize(mat3(uInto[b]) * r); float per = uPer[b], end = t1 / per, mid = dot(vec3(0.0, -0.7, 0.0) - o, dir), miss = length(o + dir * mid - vec3(0.0, -0.7, 0.0)), t = end, answer = uAnswer[b];
+  if (miss < 2.7) {
+    float s = max(0.0, mid - sqrt(7.3 - miss * miss)); vec2 k = vec2(1.0); vec4 make = uMake[b], hang = uHang[b];
+    for (int i = 0; i < 34; i++) { k = jelly(o + dir * s, make, hang); if (k.x < 0.012 || s > end) break; s += k.x; }
+    if (k.x < 0.03 && s < end) {
+      vec3 p = o + dir * s; const vec2 e = vec2(0.02, 0.0); vec3 g = normalize(vec3(jelly(p + e.xyy, make, hang).x, jelly(p + e.yxy, make, hang).x, jelly(p + e.yyx, make, hang).x) - k.x + 1e-5); t = s;
+      float ang = atan(p.z, p.x), thin = 1.0 - abs(dot(g, dir)), lit_ = 0.35 + 0.5 * g.y + 0.25 * thin; vec3 col = uTint[b];
+      if (k.y < 0.5) {
+        col *= 0.62 + 0.5 * smoothstep(0.35, 0.95, abs(sin(ang * 8.0))) * smoothstep(1.0, 0.75, p.y / make.x) + 0.7 * smoothstep(0.02, -0.12, p.y);
+        // (its eyes, half shut)
+        float side = abs(ang) - 0.44, high = p.y - make.x * 0.42; vec2 q = vec2(side * length(p.xz), high) / hang.z; float r2 = dot(q, q); if (r2 < 1.0) col = q.y > -0.04 ? col * 0.8 : mix(vec3(0.012, 0.02, 0.035), vec3(0.3, 0.36, 0.42), smoothstep(0.12, 0.05, length(q - vec2(-0.3, -0.26))));
+      } else col *= k.y < 1.5 ? 0.95 + 0.4 * sin(p.y * 13.0) : 0.8;
+      inside = col * light * lit_ * 1.5 + reply * answer * (0.1 + 0.5 * thin);
+    }
+  }
+  float heart = max(0.0, dot(vec3(0.0, 0.25, 0.0) - o, dir)), by = length(o + dir * min(heart, t) - vec3(0.0, 0.25, 0.0)); t *= per;
+  // --- what else is in there: veils of cloud, a crack or two, and the bubbles it let go
+  float veil = 0.0; for (int i = 0; i < 3; i++) { vec3 p = vAt + r * t * (0.2 + 0.3 * float(i)); veil += smoothstep(0.52, 0.8, texture2D(uNoise, p.xy * 3.1 + p.z * 2.3).r * 0.6 + texture2D(uNoise, p.zy * 7.0 + p.x * 3.0).g * 0.4); }
+  vec3 ice = uIce * light; inside = mix(inside, ice * 0.6, (1.0 - exp(-t * 3.2)) * 0.8); inside = mix(inside, ice * 1.25, min(0.6, veil * 0.3));
+  for (int i = 0; i < 2; i++) {
+    float own = float(b * 2 + i); vec3 m = normalize(vec3(hash(own + 1.0) - 0.5, hash(own + 5.0) * 0.5 - 0.1, hash(own + 9.0) - 0.5)); float k = dot(m, r), s = (dot(m, uHeart[b].xyz - vAt) + (hash(own + 3.0) - 0.5) * 0.09) / (abs(k) < 1e-3 ? 1e-3 : k); if (s < 0.0 || s > t) continue;
+    vec3 p = vAt + r * s; float over = texture2D(uNoise, p.xy * 2.1 + p.z + own * 0.3).r + 0.25 * (texture2D(uNoise, p.zy * 9.0).g - 0.5) - 0.56; inside += ice * smoothstep(0.0, 0.02, over) * (0.12 + 1.1 * pow(1.0 - abs(k), 4.0)) + light * 0.16 * smoothstep(0.012, 0.0, abs(over));
+  }
+  for (int i = 0; i < 8; i++) {
+    float own = float(b * 8 + i), size = 0.0011 + 0.0028 * pow(hash(own + 2.0), 3.0); vec3 at = uHeart[b].xyz + vec3((hash(own) - 0.5) * 0.09, 0.02 + 0.085 * hash(own + 7.0), (hash(own + 4.0) - 0.5) * 0.09) - vAt; float s = dot(at, r), q = length(at - r * s) / size;
+    if (s > 0.0 && s < t && q < 1.0) inside = mix(inside, ice * (0.4 + 2.6 * smoothstep(0.55, 1.0, q)), 0.75) + light * 0.5 * smoothstep(0.45, 0.2, length((at - r * s) / size + vec3(0.0, 0.4, 0.0)));
+  }
+  inside += reply * uEmit * answer * (exp(-by * by * 1.1) * 0.3 + 0.05 * exp(-by * 0.9));
+  // --- the face of it: frost at its foot, along its edges and in patches; and the sky in what is left clear
+  float rim = 0.05 + 0.95 * pow(1.0 - max(0.0, dot(n, v)), 5.0), frost = smoothstep(0.5, 0.78, a.g * 0.55 + c.g * 0.45 + 0.42 * smoothstep(0.075, 0.0, up + 0.05 * (a.r - 0.5)) + 0.3 * smoothstep(0.014, 0.0, edge) * (1.0 - 0.6 * worn) - 0.1 * worn + 0.12 * smoothstep(0.7, 1.0, n0.y));
+  vec3 j = uJ + vec3(0.0, 0.07, 0.0) - vAt; float dj = dot(j, j), glow = uJellyLight * 1.25 / (dj + uJellySoft.x); vec3 toJ = j / sqrt(dj + 1e-6), nf = normalize(n + (d.rgb - 0.5) * 0.9 * smoothstep(0.004, 0.001, px));
+  vec3 col = mix(inside, skyAt(reflect(-v, n)), rim) + uMoon * pow(max(0.0, dot(n, normalize(v + uMoonDir))), 180.0) * 0.8 + uJellyColor * min(glow, 1.0) * pow(max(0.0, dot(n, normalize(v + toJ))), 60.0) * 0.35;
+  vec3 L = mix(uUnder, uSky, nf.y * 0.5 + 0.5) * uNight + uMoon * max(0.0, dot(nf, uMoonDir)) + uJellyColor * glow * mix(uJellySoft.y, 1.0, max(0.0, dot(toJ, nf)));
+  col = mix(col, mix(uSaltA, uSaltB, clamp(0.45 + 0.9 * (c.b - 0.5) + 0.6 * (d.g - 0.5), 0.0, 1.0)) * L, frost * 0.88) + uIce * uJellyColor * glow * 0.12;
+  vec4 ground = texture2D(uGlowMap, onMap(vAt.xz)); col = mix(col, mistLit(ground.rgb * 3.0 * uEmit), mistAt(vAt, up, ground.a));
+  gl_FragColor = vec4(mix(col, hazeOf(-eye), hazeAt(far)), 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+// the kinds of jelly that got this far (content/jellies.kdl): how tall a bell, how long its arms, how square, how many threads, how big its eyes, and what colour it was
+const SOLDIERS = [[1.25, 2.5, 0, 9, 0.24, '#5fd6c0'], [0.62, 1.5, 0, 14, 0.17, '#8fc4ec'], [1.1, 2.0, 0.75, 4, 0.22, '#e2cf96'], [1.45, 2.9, 0.1, 7, 0.21, '#a6d8b4']];
+
+export function buildSalts(ctx) {
+  const { land, root, uniforms, ways, moonAt, rooted, start } = ctx, { at } = land, c = (n, d) => ({ value: lit(n, d) }), mats = { ...uniforms, uShellA: c('shore-shell-a', '#17283a'), uShellB: c('shore-shell-b', '#4f7288'), uDeep: c('shore-deep-light', '#3f86b8'), uIce: c('shore-ice', '#7fa6cf'), uWeed: c('shore-weed', '#4d8a63'), uFlesh: c('shore-flesh', '#d9b48c') };
+  // how far it is to the nearest road, and to the nearest bed (every fourth point of the lines, then those round the best)
+  const near = (line) => (x, z) => { let d = 99, k = 0; const ask = (i) => { const p = line[i], q = Math.sqrt((p.x - x) ** 2 + (p.z - z) ** 2) - p.half; if (q < d) { d = q; k = i; } }; for (let i = 0; i < line.length; i += 4) ask(i); for (let i = max(0, k - 4), to = min(line.length, k + 5); i < to; i++) ask(i); return d; };
+  const toWay = near(ways.flat().map(([x, z]) => ({ x, z, half: 0 }))), toBed = near(land.river);
+  const random = rng(ctx.seed + 411), own = noise(rng(ctx.seed + 412)), R = (a, b) => a + (b - a) * random(), P = new THREE.Vector3(), D = new THREE.Vector3();
+  // where a thing `r` across may stand: off the roads and the beds, off the ground where the fighting is, on the map, and not on another
+  const taken_ = [...land.tops.map((t) => ({ ...t, r: 0.76 })), ...(land.places || []), ...(land.springs || [])];      // (the pools, the reef, the crater and the dunes have things of their own)
+  const standing = (x, z, r, most) => max(abs(x), abs(z)) < most && hypot(x, z) > 1.15 + r && hypot(x - start.x, z - start.z) > 0.42 + r && taken_.every((t) => hypot(t.x - x, t.z - z) > t.r + r) && rooted.every((p) => hypot(p.x - x, p.z - z) > p.r + r) && toWay(x, z) > ROAD + r && toBed(x, z) > 0.04 + r, free = (x, z, r) => standing(x, z, r, PLAY - 0.06 - r);
+  const sleeper = new Stillclaw({ ...ctx, uniforms: mats }, toWay, toBed), forest = new Pile(), strays = new Pile(), rough = new Pile(), inBrine = new Pile(), levels = []; let grown = forest;
+  // one more tower: to be seen, to be bumped into, and if there is water by it, to be seen in that. Into its holes go small crystals, or one of the Shy
+  const towers = [], shy = [], build = (t) => {
+    const r = t.r * 1.5; towers.push(t); if (t.h > 0.12) ctx.perches?.push({ x: t.x + t.lx, y: at(t.x, t.z) + t.h, z: t.z + t.lz }); tower(grown, at, own, t, t.h > 0.5 ? 15 : t.h > 0.25 ? 13 : 10, t.h > 0.25 ? 0.03 : 0.019); tower(rough, at, own, t, 9, 0.05); if (!t.with) rooted.push({ x: t.x, z: t.z, r });
+    for (const o of t.holes || []) {
+      const p = skinOf(at, own, t, o.y, o.w), d = [cos(o.w) * 0.97, 0.24, sin(o.w) * 0.97], U = [-sin(o.w), 0, cos(o.w)], V = [-d[1] * U[2], d[0] * U[2] - d[2] * U[0], d[1] * U[0]], out = (k) => [0, 1, 2].map((i) => p[i] + d[i] * k);
+      grown.loft(7, 9, (j, _, v) => { const [q, k, dark] = [[0.044, -0.028, 0], [0.033, 0.01, 0], [0.0245, 0.026, 0], [0.019, 0.022, -0.3], [0.0175, 0.008, -0.85], [0.013, -0.005, -0.97], [0.0004, -0.007, -1]][j], w = v * TAU, s = q * (1 + 0.5 * own(cos(w) * 1.4 + o.y * 90, sin(w) * 1.4)), a = out(k + 0.004 * own(w * 0.9, o.y * 50)); grown.corner(a[0] + (U[0] * cos(w) + V[0] * sin(w)) * s, a[1] + (U[1] * cos(w) + V[1] * sin(w)) * s, a[2] + (U[2] * cos(w) + V[2] * sin(w)) * s, 0.2 + k, 0, dark); }, true);
+      if (o.shy && shy.length < 14) shy.push({ p: out(0.016), d }); else grown.cluster(P.set(...out(0.004)), D.set(...d), 0.034, 5, random);
+    }
+    let level = -9; for (let a = 0; a < TAU; a += 0.5) for (const d of [0.12, 0.26]) level = max(level, land.level(t.x + cos(a) * d, t.z + sin(a) * d)); if (level > -1) { const n = inBrine.n; tower(inBrine, at, own, t, 9, 0.024); for (let k = n; k < inBrine.n; k++) { levels.push(level); inBrine.at[k * 3 + 1] = max(inBrine.at[k * 3 + 1], level); } }      // (what is under the water is not seen in it)
+  };
+
+  // --- the towers, in twos and threes round the edge of their high ground, the tallest furthest out; and a few strays
+  const T = land.tops.find((t) => t.make === 'towers'), away = Math.atan2(T.sz, T.sx);
+  // (holes: on the side of the high ground's middle, or of whoever comes up to it)
+  const holes = (x, z, h, many) => Array.from({ length: many }, (_, k) => ({ y: min(0.46, h * 0.8) * (k + R(0.55, 0.95)) / many, w: Math.atan2(T.z - z, T.x - x) + (hypot(T.x - x, T.z - z) > 1.15 && !(max(abs(x), abs(z)) > PLAY) ? PI : 0) + R(-1.1, 1.1), shy: random() < 0.72 }));
+  for (let i = 0, groups = 0, archs = 0; i < 3000 && groups < 9; i++) {
+    const far = groups < 4, a = away + (far ? R(-1.5, 1.5) : R(1.2, TAU - 1.2)), d = far ? R(0.92, 1.4) : R(0.86, 1.55), x = T.x + cos(a) * d, z = T.z + sin(a) * d, arch = !far && archs < 3, h = groups === 0 ? R(0.84, 0.9) : far ? R(0.5, 0.78) : arch ? R(0.34, 0.46) : R(0.2, 0.36), r = 0.04 + 0.055 * h; if (!standing(x, z, r * 1.6, HALF - 0.4) || towers.some((t) => hypot(t.x - x, t.z - z) < 0.36)) continue;
+    // (and one or two smaller that have fallen against it; or, as tall, one that stands off and leans to it, with the gap between them grown over)
+    const others = []; for (let k = 0, many = arch ? 1 : 1 + groups % 2, q = 0; k < many && q < 40; q++) {
+      const w = R(0, TAU), H = h * (arch ? R(0.8, 0.95) : R(0.35, 0.72)), r1 = 0.03 + 0.05 * H, gap = arch ? R(0.25, 0.32) : (r + r1) * R(1.35, 1.75), X = x + cos(w) * gap, Z = z + sin(w) * gap, lean = arch ? gap * 0.18 : gap - r * 0.75 - r1 * 0.4; if (land.tops.some((t) => hypot(t.x - X, t.z - Z) < 0.78 + r1) || (arch && abs(at(X, Z) - at(x, z)) > 0.1) || toWay(X, Z) < ROAD + r1 * 1.6 || toBed(X, Z) < 0.04 + r1) continue;
+      others.push({ x: X, z: Z, h: H, r: r1, lx: -cos(w) * lean, lz: -sin(w) * lean, cap: random() < 0.3 ? 0.35 : 0, n: i + 50 + k, with: true, holes: H > 0.2 ? holes(X, Z, H, 1) : null }); k++;
+    }
+    if (arch && !others.length) continue;
+    const first = { x, z, h, r, lx: arch ? (others[0].x - x) * 0.18 : R(-0.08, 0.08) * h, lz: arch ? (others[0].z - z) * 0.18 : R(-0.08, 0.08) * h, cap: arch || random() < 0.5 ? 0 : R(0.25, 0.6), n: i, holes: holes(x, z, h, h > 0.3 ? 2 : 1) };
+    groups++; build(first); for (const t of others) { build(t); rooted.push({ x: t.x, z: t.z, r: t.r * 1.6 }); }
+    if (arch) { archs++; const o = others[0], end = (t) => { const u = 0.8 ** 1.4; return [t.x + t.lx * u, at(t.x, t.z) + t.h * 0.8, t.z + t.lz * u]; }; bridge(grown, own, end(first), end(o), 0.03, 11, 13); bridge(rough, own, end(first), end(o), 0.03, 6, 7); }
+  }
+  grown = strays;
+  for (let i = 0, many = 0; i < 1500 && many < 6; i++) {
+    const wet = many < 3, x = R(-3.4, 3.4), z = R(-3.4, 3.4), d = land.shore(x, z), h = R(0.07, 0.19), r = 0.022 + 0.09 * h; if ((wet ? d < 0.03 || d > 0.09 : d < 0.12) || land.slope(x, z) > 0.35 || !free(x, z, r * 2) || hypot(T.x - x, T.z - z) < 1.5 || towers.some((t) => hypot(t.x - x, t.z - z) < 0.7)) continue;
+    build({ x, z, h, r, lx: R(-0.3, 0.3) * h, lz: R(-0.3, 0.3) * h, cap: random() < 0.5 ? 0.5 : 0, n: i }); many++;
+  }
+
+  // --- the Stopped: one in sight of the way in, one on a slope, one half sunk at a pool's edge, one far off
+  const l = hypot(start.x, start.z), sx = -start.x / l, sz = -start.z / l, pick = (tries, spot, likes) => { let best = null, most = 0; for (let i = 0; i < tries; i++) { const [x, z] = spot(i), k = likes(x, z); if (stopped.some((b) => hypot(b.x - x, b.z - z) < 1.1)) continue; if (k > most && free(x, z, 0.13)) { most = k; best = { x, z }; } } return best; };
+  const stopped = [], anywhere = () => [R(-3.4, 3.4), R(-3.4, 3.4)];
+  const spots = [
+    () => pick(1500, anywhere, (x, z) => { const u = x - start.x, v = z - start.z, d = hypot(u, v); return d > 0.85 && u * sx + v * sz > 0.5 * d && land.shore(x, z) > 0.1 && land.slope(x, z) < 0.3 ? max(0.01, 3 - d) : 0; }),
+    () => pick(1500, anywhere, (x, z) => (land.shore(x, z) > 0.1 && at(x, z) > 0.14 && land.slope(x, z) < 0.75 ? smooth(0.2, 0.45, land.slope(x, z)) : 0)),
+    () => pick(2500, anywhere, (x, z) => { const d = land.shore(x, z); return d < 0.03 && d > -0.03 ? 1 + min(0.3, land.level(x, z)) - abs(d) * 9 : 0; }),
+    () => pick(900, anywhere, (x, z) => (land.shore(x, z) > 0.08 && land.slope(x, z) < 0.3 && at(x, z) < 0.2 ? hypot(x - start.x, z - start.z) : 0)),
+  ];
+  const plane = [], heart = [], into = [], make = [], hang = [], tint = [], per = [], corners = { at: [], nor: [], block: [] };
+  spots.forEach((find, b) => {
+    const { x, z } = find() || { x: 0, z: -9 }, y = at(x, z), tall = [0.27, 0.23, 0.32, 0.29][b], wide = tall * 0.4, S = SOLDIERS[(b + ctx.seed) % 4], size = R(0.043, 0.047), faces = [], sides = 6 + (random() * 2 | 0), turn = R(0, TAU);
+    const face = (nx, ny, nz, d) => { const k = hypot(nx, ny, nz); faces.push([nx / k, ny / k, nz / k, d / k + (nx * x + ny * y + nz * z) / k]); };
+    for (let i = 0; i < sides; i++) { const a = turn + (i + R(-0.28, 0.28)) / sides * TAU; face(cos(a), R(-0.02, 0.2), sin(a), wide * R(0.8, 1)); }
+    for (let i = 0; i < 3; i++) { const a = turn + (i + R(-0.3, 0.3)) / 3 * TAU, q = R(0.45, 1.1); face(cos(a) * q, 1, sin(a) * q, tall * R(0.84, 1) + wide * 0.25 * q); }
+    face(0, -1, 0, 0.09);
+    // (each face: a great square laid in its plane, cut back by all the others)
+    const u = new THREE.Vector3(), v = new THREE.Vector3(), glassy = land.level(x, z) > -1 || land.shore(x, z) < 0.12; let level = -9; for (let a = 0; a < TAU; a += 0.4) level = max(level, land.level(x + cos(a) * 0.14, z + sin(a) * 0.14));
+    for (const f of faces) {
+      D.set(f[0], f[1], f[2]); u.set(abs(D.y) > 0.9 ? 1 : 0, abs(D.y) > 0.9 ? 0 : 1, 0).cross(D).normalize(); v.crossVectors(D, u); const mid = f[3] - D.dot(P.set(x, y, z)); P.addScaledVector(D, mid);
+      let poly = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([s, t]) => [P.x + u.x * s + v.x * t, P.y + u.y * s + v.y * t, P.z + u.z * s + v.z * t]);
+      for (const g of faces) if (g !== f) { const over = (q) => q[0] * g[0] + q[1] * g[1] + q[2] * g[2] - g[3], cut = []; poly.forEach((q, i) => { const r = poly[(i + 1) % poly.length], a = over(q), e = over(r); if (a <= 0) cut.push(q); if (a * e < 0) { const k = a / (a - e); cut.push([0, 1, 2].map((m) => q[m] + (r[m] - q[m]) * k)); } }); poly = cut; }
+      for (let i = 2; i < poly.length; i++) for (const q of [poly[0], poly[i - 1], poly[i]]) { corners.at.push(...q); corners.nor.push(D.x, D.y, D.z); corners.block.push(b); }
+      if (glassy && level > -1) { const k = poly.map((q) => { levels.push(level); return inBrine.corner(q[0], max(q[1], level), q[2], 0.35, 0, 0, CRYSTAL); }); for (let i = 2; i < k.length; i++) inBrine.ix.push(k[0], k[i - 1], k[i]); }
+    }
+    while (faces.length < PLANES) faces.push([0, 0, 0, 1]);
+    for (const f of faces) plane.push(new THREE.Vector4(...f));
+    // the jelly in it, in the middle of a stroke, its face half turned to the way the player comes; its arms still trailing
+    const face_ = Math.atan2(-(start.z - z), start.x - x) + R(-0.7, 0.7), h = new THREE.Vector4(x, y + tall * 0.56, z, y), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(R(-0.3, 0.3), face_, R(0.05, 0.4), 'XYZ')), a = R(0, TAU);
+    heart.push(h); into.push(new THREE.Matrix4().compose(new THREE.Vector3(h.x, h.y, h.z), q, new THREE.Vector3(size, size, size)).invert());
+    make.push(new THREE.Vector4(S[0], S[1], S[2], S[3])); hang.push(new THREE.Vector4(cos(a) * 0.13, sin(a) * 0.13, S[4], R(0, 9))); per.push(size);
+    tint.push(new THREE.Color(S[5]).convertSRGBToLinear().lerp(mats.uSaltB.value, LOOK.num('shore-stopped-pale', 0.7)));
+    stopped.push({ x, y: h.y, z, t: 9, rest: 0, armed: true, r: wide }); rooted.push({ x, z, r: wide + 0.03 });
+    // salt has gathered round its foot, and grown there
+    build({ x, z, h: 0.03, r: wide * 0.8, n: b * 3 + 1, with: true, hug: 9 });
+    for (let i = 0; i < 7; i++) { const w = R(0, TAU), d = wide * R(0.98, 1.3), X = x + cos(w) * d, Z = z + sin(w) * d; if (toWay(X, Z) > ROAD) grown.cluster(P.set(X, at(X, Z), Z), D.set(cos(w) * 0.6, 1, sin(w) * 0.6).normalize(), R(0.02, 0.06), 2 + (random() * 3 | 0), random); }
+  });
+
+  // --- all that, put together: what is seen, and what is bumped into (and climbed, by a bug)
+  const worn = Float32Array.from({ length: BLOCKS }), answer = Float32Array.from({ length: BLOCKS }), ice = new THREE.BufferGeometry();
+  ice.setAttribute('position', new THREE.Float32BufferAttribute(corners.at, 3)); ice.setAttribute('normal', new THREE.Float32BufferAttribute(corners.nor, 3)); ice.setAttribute('aBlock', new THREE.Float32BufferAttribute(corners.block, 1));
+  const put = (name, g, material, order = 0) => { const m = new THREE.Mesh(g, material); m.name = name; m.renderOrder = order; m.userData.noCollide = m.userData.noCameraFade = true; root.add(m); if (material.visible) drawn.push(m); return m; }, drawn = [], unseen = new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide });
+  const salt = [forest, strays].map((p) => p.geometry()), solid = sleeper.geometry.clone(); solid.setIndex(sleeper.pile.ix.slice(0, sleeper.solid));
+  const solids = [solid, rough.geometry(), ice].map((g) => { const m = put('salt', g, unseen); m.userData.noCameraFade = false; m.userData.crawl = true; return m; });
+  const tall = new Crawl(at, [...solids, ...salt.map((geometry) => ({ geometry, matrixWorld: root.matrixWorld, updateMatrixWorld() {} }))], HALF), moat = sleeper.moat;
+  put('the Stillclaw', light(sleeper.geometry, tall, moonAt, moat), stone(sleeper.all, { BODY: LIMBS }));
+  const under = sleeper.geometry.clone(); under.setIndex(sleeper.glassy); put('the Stillclaw in the brine', under, stone(sleeper.all, { BODY: LIMBS, GLASS: 1 }), LIKENESS.renderOrder);
+  const plain = stone(mats); for (const g of salt) put('salt towers', light(g, tall, moonAt, 0), plain);
+  const folk = new Shy(root, stone(mats, { SHY: 1 }), shy, random);
+  const g = light(inBrine.geometry(), tall, moonAt, 0); levels.forEach((y, i) => g.attributes.aLit.setZ(i, y)); put('salt towers in the brine', g, stone(mats, { GLASS: 1 }), LIKENESS.renderOrder).frustumCulled = false;
+  put('the Stopped', ice, new THREE.ShaderMaterial({ name: 'the Stopped', vertexShader: STOPPED_VERTEX, fragmentShader: STOPPED, uniforms: { ...mats, uPlane: { value: plane }, uHeart: { value: heart }, uInto: { value: into }, uMake: { value: make }, uHang: { value: hang }, uTint: { value: tint }, uPer: { value: per }, uWorn: { value: worn }, uAnswer: { value: answer } } }));
+
+  // a river let go is felt when its water comes in round the hill
+  const coming = [false, false, false], mouths = land.tops.map((_, i) => land.channels.find((o) => o.top === i).line.at(-1)), [ANSWER, KEPT] = LOOK.nums('shore-stopped-light', [0.4, 0.2]);
+  bus.on('land', ({ pos, drop }) => { if (drop < 0.04) return; folk.scare(pos, 0.8); if (hypot(pos.x, pos.z) < 0.85) sleeper.knock(pos, drop); });
+  drawn.push(folk.mesh);
+  return {
+    sleeper, towers, stopped, folk, solids, answer, drawn,
+    // the moon's shadow of all of it, long over the salt, and the dark at its foot
+    shade(q, px, m) {
+      const n = tall.n, step = 2 * HALF / (n - 1), len = hypot(moonAt.x, moonAt.z), dx = -moonAt.x / len, dz = -moonAt.z / len, up = moonAt.y / len, d = q.createImageData(n, n), foot = q.createImageData(n, n);
+      for (let k = 0; k < n * n; k++) {
+        d.data[k * 4 + 3] = foot.data[k * 4 + 3] = 255; const rise = tall.over[k]; if (rise < 0.012) continue;
+        const x = (k % n) * step - HALF, z = ((k / n) | 0) * step - HALF, y = at(x, z) + rise; foot.data[k * 4 + 1] = 120;
+        for (let s = step; s < 1.6; s += step * 0.8) { const X = x + dx * s, Z = z + dz * s, i = Math.round((X + HALF) / step), j = Math.round((Z + HALF) / step); if (i < 0 || j < 0 || i >= n || j >= n || at(X, Z) > y - up * s) break; d.data[(j * n + i) * 4 + 1] = 205; }
+      }
+      const lay = (data, blur) => { const e = document.createElement('canvas'); e.width = e.height = n; e.getContext('2d').putImageData(data, 0, 0); q.filter = `blur(${blur}px)`; q.drawImage(e, px(-HALF - step / 2), px(-HALF - step / 2), n * step * m, n * step * m); q.filter = 'none'; };
+      lay(d, 1.6); lay(foot, 5);
+
+    },
+    update(dt, view) {
+      const p = view.player.position; sleeper.update(dt); folk.update(dt, p, view.bugs);
+      for (let i = 0; i < 3; i++) if (coming[i] && ctx.awakeAt(mouths[i].x, mouths[i].z) > 0.6) { coming[i] = false; sleeper.stir(); }
+      for (let i = 0; i < stopped.length; i++) {
+        const b = stopped[i], near = hypot(p.x - b.x, p.y + 0.05 - b.y, p.z - b.z), awake = ctx.awakeAt(b.x, b.z);
+        b.t += dt; b.rest -= dt; if (near > 0.85 && b.rest <= 0) b.armed = true;
+        if (b.armed && near < 0.42) { b.armed = false; b.rest = AGAIN; b.t = 0; bus.emit('shore_sound', { what: 'block-hum', pos: P.set(b.x, b.y, b.z).clone(), hard: 0.4 }); }
+        worn[i] = awake; answer[i] = ANSWER * smooth(0, 1.2, b.t) * (1 - smooth(1.4, 3.8, b.t)) + KEPT * awake * (0.85 + 0.15 * sin(sleeper.t * 0.9 + i * 2));
+      }
+    },
+    wake(i) { coming[i] = true; },
+    sleep() { sleeper.sleep(); coming.fill(false); for (const b of stopped) { b.t = 9; b.rest = 0; b.armed = true; } },
+  };
+}
