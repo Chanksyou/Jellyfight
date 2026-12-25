@@ -57,8 +57,8 @@ export class Underbell {
   shapes(mire) {
     const S = new Skin(); for (let i = 0; i < 240; i++) S.step(1 / 60); this.lies = S;
     const line = []; for (let i = 0; i <= 40; i++) { const q = i / 40 * 1.0; line.push(new THREE.Vector2(max(1e-4, q), S.high(q))); } line.push(new THREE.Vector2(1.03, 0.02), new THREE.Vector2(1.0, -0.12), new THREE.Vector2(1e-4, -0.12));
-    const g = new THREE.LatheGeometry(line, 72), m = this.solid_ = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide }));
-    m.name = 'what she is to stand on'; m.userData.noCameraFade = true; m.position.set(0, this.y0 + LIES, 0); this.scene.add(m); this.world?.addCollider(m);
+    let m = mire.herSolid; if (!m) { m = mire.herSolid = new THREE.Mesh(new THREE.LatheGeometry(line, 72), new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide })); m.name = 'what she is to stand on'; m.userData.noCameraFade = true; this.scene.add(m); this.world?.addCollider(m); }      // (one, for every fight of this bog)
+    this.solid_ = m; m.position.set(0, this.y0 + LIES, 0); m.updateMatrixWorld(true);
     const n = 128, w = this.floorWide = 1.4, d = new Uint16Array(n * n);
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = ((i + 0.5) / n * 2 - 1) * w, z = ((j + 0.5) / n * 2 - 1) * w, q = hypot(x, z); d[j * n + i] = THREE.DataUtils.toHalfFloat(q < 1.02 ? this.y0 + LIES + S.high(min(q, 0.99)) : mire.land.at(x, z)); }
     this.flat = d.slice(); const t = this.floorMap = new THREE.DataTexture(d, n, n, THREE.RedFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
@@ -138,9 +138,14 @@ export class Underbell {
     if (this.dead) this.lamps = W.lamps; else this.lamps += (W.lamps - this.lamps) * (1 - exp(-3 * dt));
     this.flow += (this.air - this.flow) * (1 - exp(-4 * dt)); this.blow(dt);
     this.stance(dt); this.nearest(P);
-    const V_ = this.views[this.part - 1], C = this.camera, k = 1 - exp(-1.6 * dt); for (const n of ['distance', 'pitch', 'ahead']) C[n] += ((W['view_' + n] ?? V_[n]) - C[n]) * k; W.view_distance = W.view_pitch = W.view_ahead = undefined;
+    const V_ = this.views[this.part - 1], C = this.camera, k = 1 - exp(-1.6 * dt); for (const n of ['distance', 'pitch', 'ahead']) C[n] += ((W['view_' + n] ?? V_[n]) - C[n]) * k; const over = this.lookOver(P, C.distance); if (over > C.pitch) C.pitch += (over - C.pitch) * (1 - exp(-9 * dt)); W.view_distance = W.view_pitch = W.view_ahead = undefined;
     if (!this.dead || this.st < 0.5) bus.emit('boss_health', { name: this.B.name, hp: max(0, this.hp), maxHp: this.maxHp, shielded: this.immune && !this.dead, shieldText: this.state === 'hold' ? 'HOLDING HER BREATH' : 'CHANGING' });
     return { push: this.carry(player) };
+  }
+  // how far up the eye has to go for the ground behind the jelly not to stand in its way (rad)
+  lookOver(P, far) {
+    const eye = this.mire.ctx?.camera?.position; if (!eye || this.part === 1 && !this.off) return 0; const dx = eye.x - P.x, dz = eye.z - P.z, l = hypot(dx, dz) || 1, x = dx / l, z = dz / l; let up = 0;
+    for (let s = 0.08; s < far; s *= 1.35) for (let w = -1; w <= 1; w++) up = max(up, Math.atan2(this.mire.land.at(P.x + x * s - z * w * 0.08, P.z + z * s + x * w * 0.08) - P.y + 0.03, s)); return min(1.15, up);
   }
   now(t) { return this.st >= t && this.st - this.dt < t; }
   go(state) { for (const w of this.signs) this.unmark(w); this.signs.length = 0; this.hand.fill(null); this.state = state; this.st = 0; this.open = false; this.over = null; }
@@ -225,7 +230,7 @@ export class Underbell {
     }
   }
 
-  warm() { this.warmed = [this.mark('disc', 0, 0.4, { r: 0.1 }), this.mark('strip', 0, 0.4, { width: 0.1, len: 0.3 })]; this.kept.warm(); this.model.awake(); this.model.holder.visible = true; }
+  warm() { this.warmed = [this.mark('disc', 0, 0.4, { r: 0.1 }), this.mark('strip', 0, 0.4, { width: 0.1, len: 0.3 })]; this.wave(0.4, 1, 0, 1); this.kept.warm(); this.model.awake(); this.model.holder.visible = true; }
   dispose() {
     this.clearWarnings(); this.dropSeeds(); for (const w of this.waves) { w.m.removeFromParent(); w.m.material.dispose(); } this.waves.length = 0; this.kept.dispose(); this.floorMap.dispose(); this.solid_.position.y = AWAY; this.solid_.updateMatrixWorld(true); this.dim?.(0);
     this.model.sleep();

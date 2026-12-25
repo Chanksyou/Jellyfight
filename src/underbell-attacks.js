@@ -64,7 +64,7 @@ export const ATTACKS = {
       }
       if (!F.down) {
         F.down = true; F.mark = this.unsign(F.mark); H.tilt = PI / 2; juice.shake(LOOK.num('underbell-fall-shake', 0.16)); way(F.a, _d);
-        for (const r of [0.3, 0.58, 0.86]) this.thud(_b.copy(_d).multiplyScalar(r), 0.8); if (laneHits(this.mid(-0.01), _d, S.reach, S.width, S.height + 0.02, P, this.body)) this.struck(S.dmg, _b.copy(_d).multiplyScalar(max(0.1, hypot(P.x, P.z) - 0.1)).setY(P.y), S.knock, 'fall', P);
+        for (const r of [0.3, 0.58, 0.86]) this.thud(_b.copy(_d).multiplyScalar(r), 0.8); if (laneHits(this.mid(-0.01), _d, S.reach, S.width, S.height + 0.02, P, this.body)) this.struck(S.dmg, _b.copy(_d).multiplyScalar(max(0.1, hypot(P.x, P.z) - 0.1)).setY(P.y), S.knock, 'fall', P, 0.06, 0.4);
       }
       H.w = 26; H.hot = max(0.25, 1 - (this.st - hit) * 2); if (i < n - 1 && this.st > drag + 0.1 * i) this.hand[F.k] = null;
     }
@@ -145,11 +145,11 @@ export const ATTACKS = {
     if (this.taken) {
       const T = this.taken, u = clamp((t - pull) / S.tip), v = clamp((t - tip) / S.roll), lean = 0.95 * smooth(0, 1, u) ** 1.25, a = lean + (PI - 0.95) * smooth(0, 0.86, v), high = this.y0 + LIES, wide = M.skin.wide;
       // over she goes about the way she tips: her low side stays just clear of the ground, then she swims up and over, and settles
-      _x.set(sin(T.a), 0, -cos(T.a)); M.q.setFromAxisAngle(_x, a); const clear = this.y0 + 0.05 + max(0, wide * sin(min(a, PI / 2)) - 0.03), swim = this.y0 + HANGS + 0.22 * sin(PI * smooth(0.05, 1, v)); M.at.y += (mix(max(high, clear), swim, smooth(0.0, 0.42, v)) - M.at.y) * (1 - exp(-14 * dt));
+      _x.set(sin(T.a), 0, -cos(T.a)); M.q.setFromAxisAngle(_x, a); const clear = this.y0 + 0.09 + max(0, wide * sin(min(a, PI / 2)) - 0.03), swim = this.y0 + HANGS + 0.22 * sin(PI * smooth(0.05, 1, v)); M.at.y += (mix(max(high, clear), swim, smooth(0.0, 0.42, v)) - M.at.y) * (1 - exp(-14 * dt));
       const K = M.skin; W.rate = 4; W.dome = v > 0.05 ? 1 : 0; W.curl = mix(0.6, 0.2, u); W.clench = v > 0 ? 1.1 * sin(PI * smooth(0.0, 0.42, v)) ** 2 + 0.8 * sin(PI * smooth(0.55, 0.95, v)) ** 2 : 0; this.swimming = true;
       if (v > 0.16 && !this.rang) { this.rang = true; sfx.underSnap(); juice.shake(0.2); for (let i = 0; i < 8; i++) this.thud(_b.set(cos(i / 8 * TAU) * 0.8, 0, sin(i / 8 * TAU) * 0.8), 0.7); this.wash(1.2); }
       // the jelly slides down her as she tips, and is on the mud when she goes over
-      if (v < 0.12) { const s = u * u, r = mix(T.r, 1.13, smooth(0.12, 1, u)); if (!T.sled) { T.sled = true; this.off = true; this.solid_.position.y = -60; this.solid_.updateMatrixWorld(true); } M.floorOn(T.a, min(r, wide - 0.01), _d); const g = this.mire.land.at(cos(T.a) * r, sin(T.a) * r) + 0.002; P.set(r < wide ? _d.x : cos(T.a) * r, max(g, r < wide ? _d.y + 0.004 : g), r < wide ? _d.z : sin(T.a) * r); this.player.velocity.set(0, 0, 0); this.player.syncMesh?.(); }
+      if (v < 0.12) { const s = u * u, r = mix(T.r, 1.13, smooth(0.12, 1, u)); if (!T.sled) { T.sled = true; this.off = true; this.solid_.position.y = -60; this.solid_.updateMatrixWorld(true); } M.floorOn(T.a, min(r, wide - 0.01), _d); const g = this.mire.land.at(cos(T.a) * r, sin(T.a) * r) + 0.002; const fall = T.y === undefined ? 9 : T.y - (T.fast = (T.fast || 0) + 3 * dt) * dt, floor = max(g, r < wide ? _d.y + 0.004 : g); if (fall <= floor) T.fast = 0; P.set(cos(T.a) * r, T.y === undefined ? floor : max(floor, fall), sin(T.a) * r); T.y = P.y; this.player.velocity.set(0, 0, 0); this.player.syncMesh?.(); }
       else if (!T.free) { T.free = true; }
       if (t > pull + S.tip * 0.6 && (this.mudT = (this.mudT || 0) - dt) < 0 && v < 0.5) { this.mudT = 0.03; const w = T.a + (Math.random() - 0.5) * 2.4; M.floorOn(w, wide * (0.75 + 0.25 * Math.random()), _b); this.fx.burst(_b, LOOK.list('underbell-mud-bits', ['#2a211a', '#4a3a2c', '#14100d']), 2, 0.009, 0.25, this.y0); }
     }
@@ -209,7 +209,7 @@ export const ATTACKS = {
         if (left > S.lock) { this.ahead(P, S.lead * left / S.shown, _b); p.x += clamp(_b.x - p.x, -S.follow * dt, S.follow * dt); p.z += clamp(_b.z - p.z, -S.follow * dt, S.follow * dt); s.m.move(p.x, p.z); }
         const k = 1 - left / S.shown, y = this.floorAt(p.x, p.z), strike = smooth(0.13, 0, left); s.m.set(k); h.p.set(p.x, y + mix(0.42 + 0.1 * k, -0.01, strike), p.z); h.w = left < 0.13 ? 60 : 9; h.lag = left < 0.13 ? 0.1 : 0.45; h.hot = smooth(0, 0.7, k); h.run = k * 1.3; continue;
       }
-      if (!s.down) { s.down = true; s.m = this.unsign(s.m); h.p.y = this.floorAt(p.x, p.z) - 0.015; h.w = 40; sfx.underStab(0.7 + 0.3 * i / n); juice.shake(0.07); this.thud(_b.copy(p), 0.9); if (blastHits(_c.set(p.x, this.floorAt(p.x, p.z), p.z), S.radius, P, this.body)) this.struck(S.dmg, _c, S.knock, 'reach', P); }
+      if (!s.down) { s.down = true; s.m = this.unsign(s.m); h.p.y = this.floorAt(p.x, p.z) - 0.015; h.w = 40; sfx.underStab(0.7 + 0.3 * i / n); juice.shake(0.07); this.thud(_b.copy(p), 0.9); if (blastHits(_c.set(p.x, this.floorAt(p.x, p.z), p.z), S.radius, P, this.body)) this.struck(S.dmg, _c, S.knock, 'reach', P, 0.06, 0.3); }
       h.hot = max(0.15, h.hot - dt * 2);
       // and out again in the order they went in, the hole they leave filling
       const pull = out + i * S.pull, go = pull + S.fuse;
@@ -275,7 +275,7 @@ export const ATTACKS = {
     this.swell = this.part === 1 ? best : null;
     for (let i = this.seeds.length - 1; i >= 0; i--) {
       const s = this.seeds[i], p = s.m.position; s.t += dt;
-      if (!s.home) { s.r += (s.edge - s.r) * (1 - exp(-S.out * dt)); s.a += 0.05 * dt * (s.own - 0.5); } else if (s.t > s.wait) { s.v = min(s.speed, s.v + 1.6 * dt * s.speed); s.r -= s.v * dt; s.a += s.spin * dt * s.v / max(0.25, s.r) * 0.5; } else s.r += 0.05 * dt;
+      if (!s.home) { s.r += (s.edge - s.r) * (1 - exp(-S.out * dt)); if (this.state !== 'hold') s.a += 0.05 * dt * (s.own - 0.5); } else if (s.t > s.wait) { s.v = min(s.speed, s.v + 1.6 * dt * s.speed); s.r -= s.v * dt; s.a += s.spin * dt * s.v / max(0.25, s.r) * 0.5; } else s.r += 0.05 * dt;
       const x = cos(s.a) * s.r, z = sin(s.a) * s.r, y = this.floorAt(x, z) + S.high + 0.008 * sin(this.t * 3 + s.own * 9); s.y0 += (y - s.y0) * (1 - exp(-3.5 * dt)); p.set(x, s.y0, z); this.fx.orbTick(s.m, dt, s.home && s.t < s.wait ? 1.5 : 1);
       if (blastHits(p, S.size, P, this.body)) { this.struck(S.dmg, _b.copy(p), S.knock, 'sting', P, 0.03, 0.25); this.fx.impact(p, this.color, 0.02, 8); s.r = -1; }
       if (s.r <= 0.12) { this.fx.free(s.m); this.seeds.splice(i, 1); }
