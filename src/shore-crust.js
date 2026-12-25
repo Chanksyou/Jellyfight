@@ -189,7 +189,8 @@ void main() {
 class Crust {
   constructor(root, uniforms) {
     const U = this.U = { uGrow: { value: 0 }, uPop: { value: 0 }, uGone: { value: -1 }, uHard: { value: 0 }, uFloor: { value: 0 }, uLeft: { value: 0 }, uTop: { value: 1 }, uR: { value: 1 }, uUnit: { value: 0.12 }, uFoot: { value: new THREE.Vector4() }, bellFlex: { value: { x: 0, y: 0, z: 1 } }, uCrust: { value: new THREE.Vector4(...LOOK.nums('shore-crust-look', [1.9, 0.8, 0.2, 0.55])) } };
-    const m = this.mesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ name: 'shore crust', transparent: true, uniforms: { ...uniforms, ...U }, vertexShader: CRUST_VERTEX, fragmentShader: CRUST_FRAGMENT, side: THREE.DoubleSide, forceSinglePass: true }));
+    // (corners with normals from the start: three.js builds another shader for a shape without, and the one it needs would then be built in play)
+    const m = this.mesh = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(9, 3)).setAttribute('normal', new THREE.Float32BufferAttribute(9, 3)), new THREE.ShaderMaterial({ name: 'shore crust', transparent: true, uniforms: { ...uniforms, ...U }, vertexShader: CRUST_VERTEX, fragmentShader: CRUST_FRAGMENT, side: THREE.DoubleSide, forceSinglePass: true }));
     m.name = 'the crust on the jelly'; m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = 2.5; m.visible = false; m.userData.noCollide = m.userData.noCameraFade = true; root.add(m);   // (after its bell, before its face)
     this.dust = [LOOK.color('shore-salt-b', '#a2a9b6'), LOOK.color('shore-rim', '#aab6c6'), LOOK.color('shore-salt-a', '#4a515f')];
     this.slow = { targetId: PLAYER, status: 'slow', duration: 0, strength: 0 }; this.on = { targetId: 0, status: 'crust', more: CRUST.bug.more, slow: CRUST.bug.slower };

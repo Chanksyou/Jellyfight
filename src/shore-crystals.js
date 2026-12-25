@@ -178,6 +178,7 @@ void main() {
   float hop = 0.0, sunk = 0.0;
   if (cube > 0.5) { vec3 h = abs(vec3(vIn.x, vIn.y * 2.0 - 1.0, vIn.z)); float m = max(min(h.x, h.y), max(min(h.y, h.z), min(h.x, h.z))); edge = (1.0 - m) * size.x; float s = (1.0 - m) * 5.0 + 0.25 * (g.r - 0.5); hop = fract(s); sunk = floor(s) / 5.0; }
   else n = normalize(n + wide * ((g.g - 0.5) * 0.22 + (g.b - 0.5) * 0.1) * smoothstep(1.6, 0.5, far));
+  edge = max(edge, 0.0);      // (smoothed edges ask for points a little off the face, and what is less than nothing here would blaze)
   // --- into it: bent at the face, through what is flawed in there, and out by whichever face it comes to
   vec3 d = refract(-v, n, 0.66), o = clamp(vIn, vec3(-1.0, 0.0, -1.0), vec3(1.0)), l = turned(back_, d) / size, face; vec2 way = leave(o, l, top, vSize.w, cube, face);
   vec3 q = vAt + d * way.x, in_ = o + l * way.x, n2 = normalize(turned(vQuat, face / size)), out_ = refract(d, -n2, 1.45); float shut = step(dot(out_, out_), 0.1); out_ = shut > 0.5 ? reflect(d, -n2) : out_;

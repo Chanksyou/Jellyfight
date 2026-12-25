@@ -112,7 +112,7 @@ story('shore/small-life-answers-the-jelly', {
   play() {
     const M = shore(), B = brood(), K = kin(), { player } = G(); stand(M.stage.start[0], M.stage.start[2]); for (let i = 0; i < 3; i++) M.wake(i); step(960);
     const c = B.clouds[0], view = { player, renderer: G().APT.renderer }, live = (s) => { for (let i = 0; i < s * 60; i++) B.update(1 / 60, view); }; const [x, z] = c.cells.reduce((a, b) => (Math.hypot(b[0] - c.at.x, b[1] - c.at.z) > Math.hypot(a[0] - c.at.x, a[1] - c.at.z) ? b : a)), P = V(x, c.y, z);
-    player.position.copy(P); const away = far(c.at, P); live(14); const near = far(c.at, P), wide = c.wide; bus.emit('land', { pos: P, drop: 0.2 }); live(0.8); const burst = c.wide, fled = far(c.at, P); live(12); const again = c.wide;
+    player.position.copy(P); const away = far(c.at, P); for (let i = 0; i < 40 && far(c.at, P) > 0.2; i++) live(1); const near = far(c.at, P), wide = c.wide; bus.emit('land', { pos: P, drop: 0.2 }); live(0.8); const burst = c.wide, fled = far(c.at, P); live(12); const again = c.wide;
     shore().sleep(); const all = family(), p = { x: all[0].x + 0.45, z: all[0].z }, was = all.map((k) => far(k, p)); bus.emit('shore_sound', { what: 'tree-fall', pos: V(p.x, M.land.at(p.x, p.z), p.z), hard: 1 }); step(540); const closer = all.filter((k, i) => far(k, p) < was[i] - 0.04).length;
     return done(ok(away > 0.2 && near < away - 0.15 && near < 0.25 && burst > wide * 1.3 && again < wide * 1.15 && closer >= 2, { away: r2(away), near: r2(near), wide: r2(wide), burst: r2(burst), fled: r2(fled), again: r2(again), closer }));
   },

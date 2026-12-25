@@ -34,7 +34,7 @@ float land(vec2 p) { return texture2D(uLand, onMap(p)).r; }
 // it thins out before the jelly, and between it and the camera
 float clearOf(vec3 at) {
   vec3 mid = at - uJ - vec3(0.0, 0.05, 0.0), look = cameraPosition - uJ; float along = clamp(dot(mid, look) / dot(look, look), 0.0, 1.0);
-  return (1.0 - 0.85 * smoothstep(0.02, 0.1, along) * smoothstep(0.2, 0.07, distance(mid, look * along))) * smoothstep(0.12, 0.4, distance(at, cameraPosition));
+  return (1.0 - 0.85 * smoothstep(0.02, 0.1, along) * smoothstep(0.2, 0.07, distance(mid, look * along))) * smoothstep(0.25, 0.85, distance(at, cameraPosition));
 }
 // the light on dust at a point: brightest looking toward the moon through it, and dull in the shade of what stands up
 vec3 dustLit(vec3 at) {
