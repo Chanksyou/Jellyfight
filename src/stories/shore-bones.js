@@ -2,6 +2,8 @@
 import { G, fresh, ok, record, sim, step, story, tp } from './kit.js';
 import { bus } from '../events.js';
 import { makeShore } from '../shore-land.js';
+import { PLAY } from '../jungle-land.js';
+import { GONE } from '../shore-crystals.js';
 
 const shore = () => G().APT.jungle, bones = () => shore().parts.find((p) => p.bones).bones, r2 = (v) => +v.toFixed(2);
 const stand = (x, z, yaw = 0) => { tp(x, shore().land.at(x, z) + 0.01, z, yaw); step(2); };
@@ -75,9 +77,9 @@ story('shore/bones-budget', {
   shore: true,
   setup() { fresh({ bubbles: false, elites: false }); },
   play() {
-    const B = bones(), M = shore(), { gfx } = G(), mine = [B.bones, B.dust, B.ridge, B.hoppers.mesh, B.eyes.mesh, B.sprouts.mesh], cost = () => { gfx.render(); const a = { ...gfx.frameInfo }, was = mine.map((m) => m.visible); mine.forEach((m) => { m.visible = false; }); gfx.render(); const b = { ...gfx.frameInfo }; mine.forEach((m, i) => { m.visible = was[i]; }); return [a.calls - b.calls, a.triangles - b.triangles]; };
+    const B = bones(), M = shore(), { gfx, tpc: { camera } } = G(), mine = [B.bones, B.dust, B.ridge, B.hoppers.mesh, B.eyes.mesh, B.sprouts.mesh], cost = () => { gfx.render(); const a = { ...gfx.frameInfo }, was = mine.map((m) => m.visible); mine.forEach((m) => { m.visible = false; }); gfx.render(); const b = { ...gfx.frameInfo }; mine.forEach((m, i) => { m.visible = was[i]; }); return [a.calls - b.calls, a.triangles - b.triangles]; };
     for (let i = 0; i < 3; i++) M.wake(i); M.awake.set(1, 1, 1); const o = off(), c = B.line(0.72), p = B.place; stand(o.x, o.z, face(o, p)); bus.emit('land', { pos: { x: c.x, y: 0, z: c.z }, drop: 0.2 }); step(300); const far = cost(); stand(c.x, c.z, face(c, B.foot)); step(300); const under = cost();
-    stand(-p.x, -p.z, face({ x: -p.x, z: -p.z }, p)); step(20); const away = cost(); M.sleep();
-    return ok([far, under].every(([d, t]) => d <= 6 && t <= 28000) && far[0] > 2 && away[0] === 0, { far, under, away });
+    const k = -(PLAY - 0.2) / Math.max(Math.abs(p.x), Math.abs(p.z)), f = { x: p.x * k, z: p.z * k }; stand(f.x, f.z, face(f, p)); step(20); const away = cost(), from = Math.hypot(camera.position.x - p.x, camera.position.z - p.z) - p.r; M.sleep();
+    return ok([far, under].every(([d, t]) => d <= 6 && t <= 28000) && far[0] > 2 && from > GONE && away[0] === 0, { far, under, away, from });
   },
 });
