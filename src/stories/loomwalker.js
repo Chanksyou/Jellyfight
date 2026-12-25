@@ -100,6 +100,21 @@ lwStory('it-walks-on-its-feet', "Walking and turning, every planted foot stays p
   return ok(slid < 1e-6 && most <= 3 && !mixed && a >= 12 && b >= 12 && Math.abs(a - b) < 0.35 * Math.max(a, b) && taps >= 6, say({ slid, most, mixed, per, taps }));
 });
 
+lwStory('it-rides-its-steps', "Walking, its body dips and rises and rocks from side to side with its steps, each set's back leg leaves the ground before its front one, and its feelers reach to new places instead of waving in one.", () => {
+  const e = startLoom(null), B = e.brain, F = B.feet; e.damage(1e6); for (let k = 0; k < 60 * 12 && !B.life; k++) step(1);
+  let n = 0, dips = 0, last = 0, dir = 0, side = [9, -9], back = 0, front = 0; const spots = new Set(), was = F.map((f) => f.t), left = F.map(() => 0);
+  for (let k = 0; k < 60 * 40 && n < 60 * 6; k++) {
+    step(1); const o = B.pose, a = (o.x - B.x) * Math.cos(B.yaw) - (o.z - B.z) * Math.sin(B.yaw);
+    for (const q of B.probes) spots.add(Math.round(q.a * 12));
+    F.forEach((f, i) => { if (f.t > 0 && was[i] <= 0) left[i] = k; was[i] = f.t; });
+    if (B.vel < 0.08) continue;
+    n++; const d = o.y - last; if (Math.abs(d) > 1e-4 && Math.sign(d) !== dir) { dir = Math.sign(d); dips++; } last = o.y;
+    side = [Math.min(side[0], a), Math.max(side[1], a)];
+    for (const [r, f] of [[6, 0], [7, 1]]) if (left[f] === k && k - left[r] < 20) { back++; if (left[r] < k) front++; }
+  }
+  return ok(n > 120 && dips / (n / 60) > 3 && side[1] - side[0] > 0.012 && back >= 4 && front === back && spots.size >= 6, say({ n, dips, side, back, front, spots: spots.size }));
+});
+
 lwStory('it-bobs-and-sways-when-still', "Standing, it is never quite still: its body sways and breathes on its legs and now and then one leg shifts; seeing the jelly first, it bobs fast up and down.", () => {
   const e = startLoom(null), B = e.brain; let lo = 9, hi = -9, sx = 9, SX = -9, shifts = 0; const was = B.feet.map((f) => f.t);
   for (let k = 0; k < 60 * 6; k++) { e.cool = 1e9; step(1); const o = B.pose; lo = Math.min(lo, o.y); hi = Math.max(hi, o.y); sx = Math.min(sx, o.x - B.x); SX = Math.max(SX, o.x - B.x); B.feet.forEach((f, i) => { if (i !== 2 && i !== 3 && f.t < 1 && was[i] >= 1) shifts++; was[i] = f.t; }); }
@@ -150,13 +165,13 @@ lwStory('it-is-cheap-to-draw', 'Three draws and nothing built for it in a whole 
   return ok(draws === 3 && !bad && far < 0.62 && APT.renderer.info.programs.length === built, say({ draws, bad, far, built, now: APT.renderer.info.programs.length }));
 });
 
-lwStory('its-face-is-on-its-front', 'Its eye turret stands on the front of its body with both eyes looking ahead, and its fangs hang under the middle of its brow, in a fight and after it.', async () => {
+lwStory('its-face-is-on-its-front', 'Its eyes sit in a mound on the front of its body, both looking ahead, and its fangs hang under the middle of its brow, in a fight and after it.', async () => {
   const e = startLoom(null), M = e.brain.model; let side = 0, n = 0, back = 0, blind = 0;
   const look = () => {
     const c = M.chest, y = M.pose.yaw, p = M.pose.pitch, fx = Math.sin(y), fz = Math.cos(y), m = M.mouth, h = M.headAt;
     side += (m.x - c.x) * fz - (m.z - c.z) * fx; n++;
     if (((h.x - c.x) * fx + (h.z - c.z) * fz) * Math.cos(p) + (h.y - c.y) * Math.sin(p) < 0.025) back++;
-    for (const d of M.eyeDir) if (d.x * fx + d.z * fz < 0.4) blind++;
+    for (const d of M.eyeDir) if ((d.x * fx + d.z * fz) * Math.cos(p) + d.y * Math.sin(p) < 0.4) blind++;
   };
   e.cool = 0; for (let k = 0; k < 60 * 16; k++) { step(1); if (k % 5 === 0) look(); }
   e.damage(1e6); for (let k = 0; k < 60 * 8; k++) { step(1); if (k % 5 === 0) look(); }

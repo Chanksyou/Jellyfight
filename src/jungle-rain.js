@@ -7,7 +7,6 @@ import * as THREE from 'three';
 import { LOOK } from './look.js';
 import { PLAY, smooth } from './jungle-land.js';
 
-const DROPS = 800, LOW = 350;    // how many fall round the jelly at once, and on Low
 const SPEED = 0.55;              // how fast the shower crosses (m/s)
 const LONG = 18;                 // from its front to its end (m)
 const DRY = 60;                  // the ground is dry once its end is this far past (m)
@@ -27,6 +26,7 @@ export class Rain {
   // shared: jungleUniforms; shader: the jungle's SHARED; wind: jungle-wind.js
   constructor(root, shared, shader, wind) {
     [this.every, this.first] = LOOK.nums('jungle-rain', [150, 40]);
+    this.drops = Math.max(0, Math.round(LOOK.num('jungle-rain-drops', 480)));   // how many fall round the jelly at once
     this.wind = wind; this.way = shared.uRain.value; this.clear();
     const g = new THREE.InstancedBufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));   // (one triangle round the square a drop needs: half the count, and the pixels past it stay clear)
@@ -40,18 +40,18 @@ export class Rain {
         float h(float a, float b) { return fract(sin(a * 12.9898 + b * 78.233) * 43758.5453); }
         void main() {
         float id = float(gl_InstanceID / 2), ring = float(gl_InstanceID % 2), t = uT * (1.0 + 0.25 * h(id, 1.0)) + h(id, 2.0), turn = mod(floor(t), 89.0), f = fract(t);
-        const float WIDE = 2.8;   // the square round the jelly it falls in (m); a drop belongs to a spot on the ground, so none slides along with the jelly
+        const float WIDE = 3.6;   // the square round the jelly it falls in (m); a drop belongs to a spot on the ground, so none slides along with the jelly
         vec2 p = uJ.xz + mod(vec2(h(id, turn + 3.0), h(id, turn + 101.0)) * WIDE - uJ.xz + WIDE * 0.5, WIDE) - WIDE * 0.5, off = abs(p - uJ.xz);
-        float on = step(h(id, 5.0) + 0.02, rainAt(p)) * smoothstep(WIDE * 0.5, WIDE * 0.4, max(off.x, off.y)) * smoothstep(0.045, 0.07, length(p - uJ.xz)) * uRainLight;
+        float on = step(h(id, 5.0) + 0.02, rainAt(p)) * smoothstep(WIDE * 0.5, WIDE * 0.4, max(off.x, off.y)) * smoothstep(0.4, 0.65, length(p - uJ.xz)) * uRainLight, gone = distance(uJ, cameraPosition);   // (none lands where the jelly fights)
         vec3 foot = vec3(p.x, texture2D(uLand, onMap(p)).r + 0.007, p.y), at;
         float fall = f / 0.4, after = (f - 0.4) / 0.35;
         if (ring < 0.5) {   // falling, slanted by the wind
           on *= step(fall, 1.0);
           vec3 line = normalize(vec3(-uWind.xy * (0.12 + 0.3 * wind(p)), 1.0).xzy), side = normalize(cross(line, cameraPosition - foot));
-          at = foot + line * ((1.0 - fall) * 0.85 + (position.y * 0.5 + 0.5) * 0.1) + side * position.x * max(0.0009, distance(foot, cameraPosition) * 0.0011);
-          on *= 1.5 * smoothstep(0.3, 0.6, distance(at, cameraPosition));
+          at = foot + line * ((1.0 - fall) * 0.85 + (position.y * 0.5 + 0.5) * 0.06) + side * position.x * max(0.0009, distance(foot, cameraPosition) * 0.0011);
+          on *= smoothstep(gone + 0.15, gone + 0.6, distance(at, cameraPosition));   // (only beyond the jelly and what it fights: nothing falls across them)
         } else {            // and the ring it leaves
-          on *= step(0.0, after) * step(after, 1.0) * (1.0 - after) * 1.6;
+          on *= step(0.0, after) * step(after, 1.0) * (1.0 - after) * 0.8 * smoothstep(gone * 0.6, gone, distance(foot, cameraPosition));   // (nor any big one near the eye)
           at = foot + vec3(position.x, 0.0, position.y) * (0.002 + 0.0085 * sqrt(clamp(after, 0.0, 1.0)));
         }
         vec3 j = uJ + vec3(0.0, 0.07, 0.0) - at;
@@ -95,7 +95,7 @@ export class Rain {
     }
     this.here = this.at(P.x, P.z);
     const a = this.along(P.x, P.z);
-    this.mesh.visible = W.z > a - 3 && W.w < a + 5;   // (its ragged edge has reached what falls round the jelly)
-    this.mesh.geometry.instanceCount = 2 * (low ? LOW : DROPS);
+    this.mesh.visible = W.z > a - 3.4 && W.w < a + 5.4;   // (its ragged edge has reached what falls round the jelly)
+    this.mesh.geometry.instanceCount = 2 * (low ? this.drops >> 1 : this.drops);
   }
 }

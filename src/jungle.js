@@ -518,7 +518,7 @@ class Jungle {
     const room = this.meadow.rich ? RICH.room : ROOM;
     this.meadow.update(camera, dt, low ? 0.45 : 1, room);
     this.floor.update(this.meadow.jumped ? 9 : dt, P, camera, room - this.meadow.triangles);
-    this.beams.update(dt, P, camera, bugs, low);
+    this.beams.update(dt, P, camera, low);
   }
 
   // whatever moves in the water near the jelly pushes it about
