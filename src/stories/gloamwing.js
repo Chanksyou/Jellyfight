@@ -141,13 +141,13 @@ gwStory('well-it-goes-round-you-once', "Come up to it after a while away and it 
   return ok(met !== null && near > 0.15, say({ met, near }));
 });
 
-gwStory('well-it-turns-back-at-the-rim', 'Greet it from the rim of its high ground, on any side: where the way round you would leave its ground it turns back, a few times at most, or hangs facing you if no way is open, and never slides through you.', () => {
-  const out = [], turns = [];
-  for (const [a, r] of [[0, 0.75], [Math.PI / 4, 0.75], [Math.PI / 2, 0.75], [Math.PI * 0.75, 0.45], [Math.PI * 1.25, 0.45], [Math.PI * 1.75, 0.45], [0, 0.95]]) {   // (the last boxes it in: it hangs there)
+gwStory('well-it-turns-back-at-the-rim', 'Greet it from the rim of its high ground, on any side: where the way round you would leave its ground it turns back, a few times at most, or hangs facing you for a second if no way is open and flies on, and never slides through you.', () => {
+  const out = [], turns = []; let secs = 0;
+  for (const [a, r] of [[0, 0.75], [Math.PI / 4, 0.75], [Math.PI / 2, 0.75], [Math.PI * 0.75, 0.45], [Math.PI * 1.25, 0.45], [Math.PI * 1.75, 0.45], [0, 0.95]]) {   // (the last boxes it in)
     const e = healed(), B = e.brain, x = Math.sin(a) * r, z = Math.cos(a) * r; put(e, x + Math.sin(a) * 0.35, z + Math.cos(a) * 0.35); step(1);
-    B.x = x; B.z = z; B.vx = B.vz = 0; B.life.begin('greet'); let near = 9, n = 0, way = B.life.act.round; for (let k = 0; k < 260 && B.move === 'greet'; k++) { step(1); if (B.move === 'greet' && B.life.act.round !== way) { way = -way; n++; } if (B.t > 0.8) near = Math.min(near, B.far); } out.push(+near.toFixed(3)); turns.push(n);
+    B.x = x; B.z = z; B.vx = B.vz = 0; B.life.begin('greet'); let near = 9, n = 0, way = B.life.act.round; secs = 0; for (let k = 0; k < 260 && B.move === 'greet'; k++) { step(1); secs += 1 / 60; if (B.move === 'greet' && B.life.act.round !== way) { way = -way; n++; } if (B.t > 0.8) near = Math.min(near, B.far); } out.push(+near.toFixed(3)); turns.push(n);
   }
-  return ok(out.every((n) => n > 0.15 && n < 9) && turns.every((n) => n < 11), say({ near: out, turns }));
+  return ok(out.every((n) => n > 0.15 && n < 9) && turns.every((n) => n < 11) && secs > 0.9 && secs < 1.3, say({ near: out, turns, boxedIn: secs }));
 });
 
 gwStory('it-gives-up-when-you-leave', 'Swim off its high ground in the middle of an attack and it stops: its Warnings go, and it flies back to its reeds and folds up on them.', () => {
