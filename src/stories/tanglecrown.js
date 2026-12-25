@@ -121,12 +121,13 @@ tcStory('coil-squeezes-who-stays', "Coil: it races round the jelly and squeezes 
   return ok(stayed === S.times && escaped === 0 && jumped === 0, { stayed, escaped, jumped });
 });
 
-tcStory('its-tail-falls-like-a-tree', "Treefall: its tail stands up tall and comes down along a lane, `times` in a row, turning after the jelly; held still, the jelly is hit by each, and fig pods burst round it. Out of the lane, it misses.", () => {
+tcStory('its-tail-falls-like-a-tree', "Treefall: its tail stands up tall and comes down along a lane, `times` in a row, turning after the jelly; held still, the jelly is hit by each, and fig pods burst round it. Out of the lane, it misses. When it is done the tail stays where it fell, and never swings back.", () => {
   const S = SK().fell, B = tangleFight(), a = record('damage_taken'); startTangle('fell', B);
-  let pods = 0, tall = 0; through(B, 60 * 12, () => { pods = Math.max(pods, B.pods.length); tall = Math.max(tall, B.model.points[125 * 3 + 1] - B.floor); }); step(60 * 2);
+  let pods = 0, tall = 0, lay = null, moved = 0; const tip = () => { const p = B.model.points; return [p[110 * 3], p[110 * 3 + 2]]; };
+  through(B, 60 * 12, () => { pods = Math.max(pods, B.pods.length); tall = Math.max(tall, B.model.points[125 * 3 + 1] - B.floor); if (B.sub === 3) { const [x, z] = tip(); lay ||= [x, z]; moved = Math.max(moved, Math.hypot(x - lay[0], z - lay[1])); } }); step(60 * 2);
   const felled = hits(a, 'fell').length, burst = hits(a, 'pod').length;
   const b = record('damage_taken'); startTangle('fell', B); const dodged = sidestep(B, () => B.lane, 0.17), aside = hits(b, 'fell').length;
-  return ok(felled >= S.times - 1 && pods >= S.pods && burst >= 1 && tall > 0.7 && dodged >= 1 && aside === 0 && !B.pods.some((q) => q.t > S.podDelay + 1), { felled, pods, burst, tall: r3(tall), dodged, aside });
+  return ok(felled >= S.times - 1 && pods >= S.pods && burst >= 1 && tall > 0.7 && lay && moved < 0.1 && dodged >= 1 && aside === 0 && !B.pods.some((q) => q.t > S.podDelay + 1), { felled, pods, burst, tall: r3(tall), moved: r3(moved), dodged, aside });
 });
 
 tcStory('its-tail-sweeps-low', "Sweep: the tail goes low across the wedge it marked behind it: the jelly on the floor in it is hit as the tail gets to it, one up in a jump over it isn't; once it has shed, the tail comes back again, marked as long. A hand past either edge of the wedge nothing is hit.", () => {
@@ -221,7 +222,7 @@ tcStory('its-body-is-solid', "Its body stops the jelly: swimming into it pushes 
 tcStory('never-goes-through-itself', "Through a whole fight, unwinding from the taproot, every attack, the shed and the climb home, no part of its body is inside another part of it or the taproot, and it keeps its own length: it lies over itself where it crosses.", () => {
   fresh({ bubbles: false, lash: false, elites: false, hurt: false });
   const { run, player } = G(); run.startBossIntro(); step(60 * 4, () => run.phase === 'boss' && run.boss);
-  const B = run.boss, M = B.model, p = M.points, n = p.length / 3, r = new Float32Array(n), C = B.C, seen = {}, worst = { self: 0, tree: 0, stretch: 0, high: 0, gap: 0 }, bad = {};
+  const B = run.boss, M = B.model, p = M.points, n = p.length / 3, r = new Float32Array(n), C = B.C, seen = {}, worst = { self: 0, tree: 0, stretch: 0, high: 0 }, bad = {};
   let frames = 0, deep = 0, a = B.look;
   step(60 * 90, (f) => {
     // the jelly swims round it, now nearer, now further
@@ -235,7 +236,7 @@ tcStory('never-goes-through-itself', "Through a whole fight, unwinding from the 
     for (let i = 0; i < n; i++) {   // (what is down its burrow isn't looked at, unless it cuts into a part that isn't: nobody sees it)
       const x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2];
       if (y > B.floor) tree = Math.max(tree, (tapR(y - B.floor) + r[i] - Math.hypot(x - C.x, z - C.z)) / r[i]);
-      if (i) { const g = Math.hypot(x - p[i * 3 - 3], y - p[i * 3 - 2], z - p[i * 3 - 1]); long += g; if (y > B.floor && g / SEG > worst.gap) { worst.gapAt = B.state + B.sub + ' ' + i + ' ' + f + ' foot ' + B.tail.foot + ' k ' + r3(B.tail.k) + ' n' + B.nth; worst.gap = g / SEG; } }
+      if (i) long += Math.hypot(x - p[i * 3 - 3], y - p[i * 3 - 2], z - p[i * 3 - 1]);
       if (i > B.stood) worst.high = Math.max(worst.high, B.lift[i]);   // (how far it is lifted over itself: a loop or two, never a heap)
       for (let j = i + 6; j < n; j++) { const R = r[i] + r[j]; if ((j - i) * SEG > R * 1.7 && (y > B.floor || p[j * 3 + 1] > B.floor)) self = Math.max(self, 1 - Math.hypot(x - p[j * 3], y - p[j * 3 + 1], z - p[j * 3 + 2]) / R - (j - i < 12 ? 0.1 : 0)); }
     }
@@ -244,7 +245,7 @@ tcStory('never-goes-through-itself', "Through a whole fight, unwinding from the 
     return B.dead && B.st > 4;
   });
   const all = ['rise', 'stalk', 'shed', 'death'].every((s) => seen[s]) && Object.keys(seen).length >= 9;
-  return ok(all && deep / frames < 0.015 && worst.tree < 0.35 && worst.stretch < 0.25 && worst.high < 0.65, { frames, deep, bad, selfWorst: r3(worst.self), treeWorst: r3(worst.tree), stretchWorst: r3(worst.stretch), gap: r3(worst.gap), gapAt: worst.gapAt, highWorst: r3(worst.high), seen });
+  return ok(all && deep / frames < 0.015 && worst.tree < 0.35 && worst.stretch < 0.25 && worst.high < 0.65, { frames, deep, bad, selfWorst: r3(worst.self), treeWorst: r3(worst.tree), stretchWorst: r3(worst.stretch), highWorst: r3(worst.high), seen });
 });
 
 tcStory('beaten-climbs-the-taproot', "Beaten, the fight ends at once; it climbs the Elderbell's taproot and coils round it, the Elderbell's light running up it from the tail, and no Warning is left. The run then ends as a test world's does: it never carries into act 2 and is never kept.", async () => {
