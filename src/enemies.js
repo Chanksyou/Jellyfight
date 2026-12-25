@@ -507,10 +507,11 @@ export class Enemies {
   }
 
   // bug-guard (Brush-Off, a Pressure): the bug blocks its next `n` direct hits. It wears a pale pearl shell with a thin
-  // ring for each guard, kept on its pooled body (drawn instanced with the other bugs' parts, batch.js)
-  guard(e, n) {
+  // ring for each guard, kept on its pooled body (drawn instanced with the other bugs' parts, batch.js). `bare`: whoever guards it draws the shell itself (stillclaw-crust.js)
+  guard(e, n, bare = false) {
     e.guards = n;
     let G = e.root.userData.guard;
+    if (bare) { if (G) G.visible = false; return; }
     if (!G) {
       this.guardGeo ||= new THREE.IcosahedronGeometry(1, 1);
       this.guardRingGeo ||= new THREE.TorusGeometry(1.06, 0.022, 4, 32);
@@ -577,7 +578,7 @@ export class Enemies {
       e.root.add(e.frost);
     }
     if (e.frost) e.frost.visible = e.freezeT > 0;
-    if (e.guards > 0) e.root.userData.guard.rotation.y += dt * 0.9;   // a guarded bug's rings turn slowly
+    if (e.guards > 0 && e.root.userData.guard) e.root.userData.guard.rotation.y += dt * 0.9;   // a guarded bug's rings turn slowly
     const slowed = e.slowT > 0 && !(e.freezeT > 0);
     // slowed: frost drifts up off it while the slow lasts (no floor ring: those are for Warnings and area reach)
     if (slowed && !e.dead && Math.random() < dt * 6) this.fx.glow.emit(S.spot.copy(this.center(e, S.o)).add(S.ray.randomDirection().multiplyScalar(e.r)), SLOWED, e.r * 0.35, e.r * 0.2, 0.6, 0.8, S.want.set(0, 0.03, 0), 0.1);

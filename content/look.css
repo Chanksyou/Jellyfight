@@ -1268,7 +1268,10 @@
   /* the Stillclaw awake, the Paleshore's Boss (src/stillclaw*.js): what flies up where it strikes; its camera; how hard Set Down shakes; ms from its last blow to the end of the night */
   --stillclaw-bits: #d5dee8 #9fb0c2 #f2f6fa;
   --stillclaw-camera-distance: 1.25;  --stillclaw-camera-distance-phone: 1.25;  --stillclaw-camera-tilt: 0.55;  --stillclaw-camera-ahead: 0.35;  --stillclaw-camera-wide: 6;  --stillclaw-camera-blur: 0.25;
-  --stillclaw-set-shake: 0.2;  --stillclaw-outro: 9500;
+  --stillclaw-outro: 9500;
+  /* its salt (src/stillclaw-salt.js): white where it is broken off, blue inside, its edges against the light, what shines in its cracks; and how hard the screen shakes for each blow (0-1) */
+  --stillclaw-salt-pale: #e4edf5;  --stillclaw-salt-deep: #3f6687;  --stillclaw-salt-rim: #a9cfe8;  --stillclaw-salt-hot: #ffb000;
+  --stillclaw-set-shake: 0.22;  --stillclaw-flick-shake: 0.1;  --stillclaw-sidle-shake: 0.14;  --stillclaw-smash-shake: 0.16;  --stillclaw-burst-shake: 0.12;  --stillclaw-step-shake: 0.08;  --stillclaw-offer-shake: 0.34;
 
   /* --- the Paleshore (?shore=1, src/shore.js), the salt after the bog. As above: a `--shore-…` value stands in for the `--jungle-…` one of the
      same name there, and the rest are its own. Salt stays a night-time grey-blue: a white floor would swallow the jelly and every shot --- */
@@ -1639,7 +1642,7 @@
   --hostile-lampback: #ff6a1a;   /* the Lampback's slam, lobbed buds, tail and roll: ember orange, its Lantern buds gone sick (redder than the Veilcrane's amber, apart from the corruption's red) */
   --hostile-loomwalker: #ff4d6d; /* the Loomwalker's spears, snaps, plucked threads and drop: hot rose, its threads' light gone sour (redder than the soaps' pink, pinker than the Mosquito's red) */
   --hostile-shellwarden: #7a18f0;   /* the Shellwarden's arms, thrown shells and Cloak: purple; a Warning is drawn brighter, so this deep one comes out clear of the shore's magenta */
-  --hostile-stillclaw: #ffb000;   /* everything of the Stillclaw's, and of the jellies it wears: gold (measure it on the salt: the picture brightens a Warning) */
+  --hostile-stillclaw: #ff7a00;   /* everything of the Stillclaw's, and of the jellies it wears: gold (measure it on the salt: the picture brightens a Warning) */
   --headphones-shove: #f4f8ff;   /* the Headphones' shove waves: white (they shove, they don't hurt) */
   --headphones-wave-warning: 0.15; /* how strongly a shove wave's white floor strip shows (white blooms on the glass table: kept faint; it shoves, never hurts, so it stays under the hurting Warnings), */
   --headphones-wave-volume: 0.15; /* and the lane over it (was 0.35), */

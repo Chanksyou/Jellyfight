@@ -4,6 +4,7 @@
 //   at (Vector3: the ground under its middle), face (rad, as rotation.y goes: it looks along (sin, cos)); set them straight, they are not eased
 //   want { high (m its middle stands over the ground), pitch (nose down +), roll (its left side down +), lids 0..1 open, mouth 0..1 open, growl 0..1 shaking, look (Vector3 or null), cracks 0..1 (its own cracks showing), split 0..1 (the seam across its back opening), rate (1/s) }
 //   claws [big (its left), small]: { to (Vector3: where the tip of it is to be), way (unit Vector3: the way it points), open 0..1, w (how hard it is driven, 1/s: 7 easy .. 60 a blow), hot 0..1 (lit before it hits), guard (true: it holds itself in front, `to` and `way` are its own business) }
+//   legs[i].to (Vector3 or null): the fight carries that foot itself (Walk Over), and it is exactly there; null, and it steps by itself
 //   flash 0..1 (hurt; it fades by itself)
 // What it gives back: claws[i].tip, .wrist, .elbow (where they are, Vector3); legs [4] { foot (Vector3), down (true: planted), hot }, and onStep(i, foot) as one is put down;
 //   seats [3] { at (Vector3), up (Vector3) } on its back, where the jellies it wears sit; points: [{ p (Vector3), r }] the round lumps its body is made of, for what hits it and what it stops
@@ -44,7 +45,8 @@ export class StillclawModel {
       const bone = (m, p, q, r) => { m.position.lerpVectors(p, q, 0.5); m.scale.set(r, r, p.distanceTo(q) / 2 + r * 0.3); m.lookAt(q); }; bone(c.arm[0], S, c.elbow, 0.05); bone(c.arm[1], c.elbow, c.wrist, 0.045); bone(c.arm[2], c.wrist, c.tip, c.long * 0.17);
     }
     this.legs.forEach((l, i) => {
-      if (l.k >= 1) { const g = this.home(l, _a); if (g.distanceTo(l.foot) > 0.10 && this.legs.every((o, j) => j === i || o.k >= 1 || (j % 2 === i % 2) !== ((j < 2) === (i < 2)))) { l.from.copy(l.foot); l.k = 0; l.down = false; } }
+      if (l.to) { l.foot.copy(l.to); l.k = 1; l.down = true; }
+      if (l.k >= 1 && !l.to) { const g = this.home(l, _a); if (g.distanceTo(l.foot) > 0.10 && this.legs.every((o, j) => j === i || o.k >= 1 || (j % 2 === i % 2) !== ((j < 2) === (i < 2)))) { l.from.copy(l.foot); l.k = 0; l.down = false; } }
       if (l.k < 1) { l.k = min(1, l.k + dt / 0.16); this.home(l, l.goal); l.foot.lerpVectors(l.from, l.goal, smooth(0, 1, l.k)); l.foot.y += 0.08 * sin(Math.PI * l.k); if (l.k >= 1) { l.foot.copy(l.goal); l.down = true; this.onStep?.(i, l.foot); } }
       const h = this.out(l.side * 0.28, -0.04, l.fore * 0.06, _a); l.mesh.position.lerpVectors(h, l.foot, 0.5); l.mesh.scale.z = h.distanceTo(l.foot) / 2; l.mesh.lookAt(l.foot); this.points[11 + i].p.copy(l.foot).lerp(h, 0.35);
     });

@@ -265,10 +265,33 @@ boss "underbell" name="The Underbell" icon="🔔" hp=1400 contact=0 test=#true t
 boss "stillclaw" name="The Stillclaw" icon="🦀" hp=1400 contact=0 test=#true tip="What it puts down, stays. Bait its charge to break the walls." proof="shore/stillclaw-arrives" {
     // `most` pieces of salt stand at once: over that, the oldest crumbles
     salt    most=6
+    // it waits `start` s before the first attack, and between two of them `one`, `two`, `three` s in each part, keeping `near` m off at `speed` m/s; in the last part it winds up `quicker` times as long
+    rest    start=1.0 one=0.95 two=0.75 three=0.55 near=0.7 speed=0.3 quicker=0.88
+    // how much more a hit does: on its belly (tripped, spent, or from right under it), on its face in the Offer, on the bare shell once all three jellies are broken off it
+    soft    belly=0.3 face=0.5 bare=0.5
     // In every attack below: it is wound up for `windup` s, and stops following the jelly `lock` s before it hits; Warnings are `height` m high.
-    // Set Down: the big claw comes down along a lane `width` m wide, `reach` m long, and lies there `stay` s; a wall stands on it from `from` m out
-    set     windup=1.15 lock=0.4 width=0.2 reach=0.95 from=0.42 height=0.3 stay=0.7 dmg=8 knock=1.0
-    // the second part begins `at` this much of its Health, the third at `grip`
-    wear    at=0.65
-    grip    at=0.3
+    // Set Down: the big claw comes down (`falls` s) along a lane `width` m wide, `reach` m long, and lies there `stay` s; a wall stands on it from `from` m out
+    set     windup=1.15 lock=0.4 falls=0.16 width=0.2 reach=0.95 from=0.42 height=0.3 stay=0.7 dmg=8 knock=1.0
+    // Flick: the small claw shoots a standing piece at least `least` m from the jelly down a lane, `speed` m/s; `rest` s after it stops
+    flick   windup=1.2 lock=0.35 width=0.16 height=0.24 least=0.3 speed=2.6 dmg=6 knock=0.9 rest=0.4
+    // Sidle: it runs across the pan at `speed` m/s along a lane `width` m wide. If it broke a wall it lies on its back for `tripped` s, else it is out of breath for `bare` s
+    sidle   windup=1.45 lock=0.4 width=0.52 height=0.3 speed=2.2 dmg=9 knock=1.2 tripped=2.3 bare=0.9 bugDmg=60
+    // Growl: every piece bursts, `past` m beyond its own ends (`least` m of it at least), one every `apart` s, nearest first
+    growl   windup=1.6 past=0.1 least=0.08 apart=0.09 height=0.3 dmg=6 knock=0.8 rest=0.7
+    // Gate: both claws swing in over `half` rad to either side, `reach` m out, in `shuts` s, `height` m high: hop it; a wall `bent` rad to either side stands there
+    gate    windup=1.25 lock=0.35 half=0.95 reach=0.9 shuts=0.2 height=0.15 bent=0.62 dmg=7 knock=0.9 stay=0.55
+    // Walk Over: it stands `high` m tall in `rise` s, then takes `steps` steps, one every `beat` s, over `far` m; each foot is shown for `shown` s, lands `lead` s ahead of where the jelly is
+    // going, `radius` m round, never within `inner` m of under its middle
+    over    rise=0.8 steps=8 beat=0.4 shown=0.8 lock=0.3 far=1.0 high=0.44 lead=0.25 radius=0.13 inner=0.24 height=0.13 dmg=5 knock=0.6
+    // the Offer: it stands `back` m from the middle; the whole floor bristles but for a circle `safe` m round between its claws. They shut after `open` s, shown for `shown` s
+    offer   windup=2.4 back=0.72 safe=0.21 open=2.5 shown=1.15 dmg=10 shutDmg=10 knock=1.1 stay=0.8
+    // the salt that grows on a jelly standing still in there: whole after `whole` s; it is `slower`, and the next hit does `more`
+    crust   whole=1.5 slower=0.4 more=0.5
+    // Throw Everything, once, `at` this much of its Health: `count` pieces, one every `apart` s, `flies` s in the air, `radius` m round where they land; then it is spent for `spent` s
+    throwing at=0.1 windup=1.0 count=5 apart=0.6 flies=0.95 lock=0.3 radius=0.19 dmg=7 knock=0.9 spent=2.6
+    // the second part begins `at` this much of its Health, the third at `grip`; each change takes `time` s, and nothing can hurt it meanwhile
+    wear    at=0.65 time=2.4
+    grip    at=0.3 time=1.8
+    // at each of these shares of its Health bugs climb in from all sides, `tough` Health each, in shells of salt that take the first hit
+    swarm   first=0.75 second=0.45 third=0.2 roach=5 mantis=3 tough=26
 }
