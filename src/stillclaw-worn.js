@@ -27,7 +27,7 @@ const toRim = (x, z, dx, dz, r = PAN) => { const b = x * dx + z * dz; return max
 
 export class Worn {
   constructor(scene, shore, fight) {
-    this.scene = scene; this.shore = shore; this.fight = fight; this.S = fight.def.skills; this.looks = new WornLooks(scene); this.size = LOOK.num('stillclaw-worn-size', 1.7);
+    this.scene = scene; this.shore = shore; this.fight = fight; this.S = fight.def.skills; this.looks = new WornLooks(scene, shore.uniforms.uJ); this.size = LOOK.num('stillclaw-worn-size', 1.7);
     this.t = 0; this.lit = false; this.push = V(); this.cast = null; this.wait = this.S.worn.first; this.bag = []; this.left = []; this.bit = {}; this.was = V(); this.going = V();
     this.jellies = [0, 1, 2].map((i) => new Bell(this, i)); this.deal(this.draw()); this.place(0);
   }

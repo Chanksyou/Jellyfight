@@ -106,7 +106,7 @@ void main() {
   if (made < 1.5) { col = shoreMark(col, vOn * 0.9, 2.3, sick * awake_ * (1.0 - 0.5 * vSkin.y) * smoothstep(0.40, 0.62, texture2D(uNoise, vOn.xz * 1.9 + vOn.y * 1.3 + 0.2).a), rim * 0.35); }
   // about to strike: its worn edges and every streak on it burn in its Warning's own colour, from the tip back
   if (hot > 0.0) { float tip = smoothstep(0.05, 0.95, max(vSkin.z, vWhat.w * 1.6)), vein = markAt(vOn * 1.7, 5.1).y; col = mix(col, col * 0.5, hot * 0.5) + uHot * hot * (0.55 * tip * tip + 0.75 * vein * (0.3 + 0.7 * tip) + 0.55 * rim); }
-  col += own; col = mix(col, vec3(1.0, 0.97, 0.9), uFlare * (0.30 + 0.5 * rim));
+  col += own; col = mix(col, vec3(1.0, 0.97, 0.9), uFlare * (0.12 + 0.45 * rim));
   col = mix(col, mistLit(ground.rgb * 3.0 * uEmit), 0.7 * mistAt(vAt, max(0.0, vAt.y - 0.09), ground.a));
   gl_FragColor = vec4(mix(col, hazeOf(-eye), hazeAt(far)), 1.0);
   #include <tonemapping_fragment>

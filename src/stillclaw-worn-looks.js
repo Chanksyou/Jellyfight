@@ -24,12 +24,12 @@ function bells() {
 }
 
 export class WornLooks {
-  constructor(scene) {
+  constructor(scene, uJ) {
     this.t = 0; const uT = this.uT = { value: 0 }, each = (g, name, n, w) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * w), w); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, a); return a; };
     const g = bells(); this.tint = each(g, 'iTint', 3, 3); this.how = each(g, 'iHow', 3, 4); this.more = each(g, 'iMore', 3, 2); this.end = each(g, 'iEnd', 3, 3);
     // iHow: shown, lit, straining, struck; iMore: broken, its own number
     this.bells = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({
-      name: 'the jellies the Stillclaw wears', ...OVER, depthWrite: true, uniforms: { uT, uSalt: { value: new THREE.Color(LOOK.color('stillclaw-worn-salt', '#cfd8e2')) }, uPale: { value: new THREE.Color(LOOK.color('stillclaw-worn-pale', '#aebbd0')) }, uGlow: { value: LOOK.num('stillclaw-worn-glow', 1.1) } },
+      name: 'the jellies the Stillclaw wears', ...OVER, depthWrite: true, uniforms: { uT, uJ, uSalt: { value: new THREE.Color(LOOK.color('stillclaw-worn-salt', '#cfd8e2')) }, uPale: { value: new THREE.Color(LOOK.color('stillclaw-worn-pale', '#aebbd0')) }, uGlow: { value: LOOK.num('stillclaw-worn-glow', 1.1) } },
       vertexShader: `#include <common>\n#include <logdepthbuf_pars_vertex>\nattribute vec2 aPart, iMore; attribute vec3 iTint, iEnd; attribute vec4 iHow; uniform float uT; varying vec3 vN, vEye, vOwn, vTint; varying vec4 vHow; varying vec2 vPart, vRib; varying float vBroken;
         void main() {
           float lit = iHow.y, k = aPart.x, u = aPart.y, beat = sin(uT * mix(1.6, 4.5, lit) + iMore.y * 2.1), gone = iMore.x; vec3 p = position, at;
@@ -49,7 +49,7 @@ export class WornLooks {
           vec4 mvPosition = viewMatrix * vec4(at, 1.0); gl_Position = iHow.x > 0.01 ? projectionMatrix * mvPosition : vec4(2.0, 2.0, 2.0, 1.0);
           #include <logdepthbuf_vertex>
         }`,
-      fragmentShader: `#include <common>\n#include <logdepthbuf_pars_fragment>\n${NOISE}\nuniform vec3 uSalt, uPale; uniform float uGlow, uT; varying vec3 vN, vEye, vOwn, vTint; varying vec4 vHow; varying vec2 vPart, vRib; varying float vBroken;
+      fragmentShader: `#include <common>\n#include <logdepthbuf_pars_fragment>\n${NOISE}\nuniform vec3 uSalt, uPale, uJ; uniform float uGlow, uT; varying vec3 vN, vEye, vOwn, vTint; varying vec4 vHow; varying vec2 vPart, vRib; varying float vBroken;
         void main() {
           #include <logdepthbuf_fragment>
           vec3 e = normalize(vEye), n = normalize(vN); if (dot(n, e) < 0.0) n = -n; float rim = 1.0 - dot(n, e), lit = vHow.y, day = 0.24 + 0.5 * max(0.0, dot(n, normalize(vec3(-0.5, 0.8, -0.35)))), a; vec3 c;
@@ -63,7 +63,9 @@ export class WornLooks {
           c = mix(c, uSalt * day * 1.7 * (0.75 + 0.5 * noise3(vOwn * 13.0)), salt); a = max(a, salt * 0.97);
           // broken: dark lines right through it
           float crack = smoothstep(0.045, 0.012, abs(noise3(vOwn * 1.7 + 3.0) - 0.5)) * vBroken * step(vPart.x, 0.5); c = mix(c * (1.0 - 0.45 * vBroken), vec3(0.01, 0.015, 0.025), crack); a = max(a, crack);
-          c += vec3(1.0) * vHow.w * 0.7; a *= vHow.x; gl_FragColor = vec4(c * uGlow * a, a);
+          c += vec3(1.0) * vHow.w * 0.7; a *= vHow.x;
+          { vec3 to = uJ + vec3(0.0, 0.05, 0.0) - cameraPosition; float t = clamp(dot(-vEye, to) / dot(to, to), 0.0, 1.0); ivec2 q = ivec2(gl_FragCoord.xy) & 1; if (0.8 * smoothstep(0.15, 0.07, distance(-vEye, to * t)) * step(t, 0.95) > (float(q.x ^ q.y) * 2.0 + float(q.y) + 0.5) * 0.25) discard; }      // (what stands before the jelly thins out, as the shell does)
+          gl_FragColor = vec4(c * uGlow * a, a);
           ${END}` }), 3);
     // on the ground. iAt: x, y, z, yaw; iBig: half as wide, half as long, how far it has run out (0..1), how much of it is left (0..1); iKind: which, its own number
     const quad = () => { const q = new THREE.PlaneGeometry(2, 2, 1, 14).rotateX(-Math.PI / 2); return q; }, f = quad(); this.fAt = each(f, 'iAt', FLOORS, 4); this.fBig = each(f, 'iBig', FLOORS, 4); this.fKind = each(f, 'iKind', FLOORS, 2); this.fTint = each(f, 'iTint', FLOORS, 3);

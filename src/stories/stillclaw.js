@@ -131,3 +131,8 @@ scStory('starts-an-attack-once', 'However uneven the frames, each attack starts 
   }
   return ok(!Object.keys(bad).length, bad);
 });
+
+scStory('eye-goes-over-it', 'When it stands between the eye and the jelly the eye goes up and out to look over it, and comes back down once it is out of the way.', () => {
+  const B = stillFight(), low = B.view.pitch, yaw = B.shore.yaw || 0, at = (d) => { tp(B.at.x + sin(yaw) * d, B.y0 + 0.01, B.at.z + cos(yaw) * d); holdJelly(); step(180); return r3(B.camera.pitch); };
+  const front = at(0.6), behind = at(-0.6), again = at(0.6); return ok(abs(front - low) < 0.02 && behind > low + 0.08 && abs(again - low) < 0.05, { low, front, behind, again });
+});

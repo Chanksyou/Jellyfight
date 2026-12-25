@@ -23,7 +23,7 @@ import { TeleMaterial, hostile } from './vfx.js';
 import { juice } from './juice.js';
 import { sfx } from './sfx.js';
 
-const { sin, cos, hypot, max, min, atan2, PI } = Math, smooth = (a, b, x) => { x = max(0, min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, clamp = (x) => max(0, min(1, x));
+const { sin, cos, hypot, max, min, abs, exp, atan2, PI } = Math, smooth = (a, b, x) => { x = max(0, min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, clamp = (x) => max(0, min(1, x));
 const V = () => new THREE.Vector3(), _a = V(), _b = V(), _c = V(), _d = V(), _dir = V(), _push = V();
 export const turn = (a) => atan2(sin(a), cos(a));                  // an angle, -PI..PI
 
@@ -36,7 +36,7 @@ export class Stillclaw {
     this.kind = 'stillclaw'; this.def = CONTENT.bosses.stillclaw; this.hp = this.maxHp = this.def.hp; this.color = hostile('stillclaw'); this.y0 = B.rise.pan.y;
     this.model = B.rise.crab; this.model.at.y = this.y0; this.model.awake(); this.pos = V(); this.r = 0.1; this.t = this.st = this.was = this.dt = 0; this.state = 'first'; this.part = 1; this.lately = []; this.since = {}; this.hurtT = this.swarms = this.pinned = 0; this.A = {}; this.queue = []; this.open = this.belly = this.face_ = this.thrown = false;
     this.warn = []; this.signs = []; this.last = {}; this.salt = new Salt(scene, B.shore, this, this.def.skills.salt.most); this.crust = new Crust(scene, B.shore, this); this.worn = new Worn(scene, B.shore, this);
-    this.camera = { ...B.view }; this.outro = LOOK.num('stillclaw-outro', 9500); this.model.onStep = (i, foot) => this.stepped(i, foot); this.P = V(); this.before = V();
+    this.camera = { ...B.view }; this.view = { ...B.view }; this.outro = LOOK.num('stillclaw-outro', 9500); this.model.onStep = (i, foot) => this.stepped(i, foot); this.P = V(); this.before = V();
     this.nearest(_a.set(0, this.y0, 0.6));
   }
   get position() { return this.pos; }
@@ -55,7 +55,7 @@ export class Stillclaw {
   get soft() { const S = this.def.skills.soft; return 1 + (this.open ? S.belly : this.belly ? S.belly : 0) + (this.face_ ? S.face : 0) + (this.part > 1 ? S.bare * (3 - (this.worn.alive ?? 3)) / 3 : 0); }
   damage(amount, color = '#fff', feedback = {}) {
     if (this.immune) return; const S = this.def.skills, H = this.maxHp; amount *= this.soft;
-    this.hp -= amount; this.model.flash = 1; this.fx.number(_a.copy(this.pos).setY(this.pos.y + 0.07), amount, color, this.soft > 1.2 ? 19 : 16, feedback); if (this.face_) sfx.stillFace(); else if (this.hurtT <= 0 && amount >= 8) { this.hurtT = 0.7; sfx.stillHurt(); }
+    this.hp -= amount; this.model.flash = max(this.model.flash, amount >= 8 ? 1 : 0.6); this.fx.number(_a.copy(this.pos).setY(this.pos.y + 0.07), amount, color, this.soft > 1.2 ? 19 : 16, feedback); if (this.face_) sfx.stillFace(); else if (this.hurtT <= 0 && amount >= 8) { this.hurtT = 0.7; sfx.stillHurt(); }
     if (this.part === 1 && this.hp <= H * S.wear.at) { this.hp = max(this.hp, H * S.wear.at * 0.96); this.go('wear'); }
     else if (this.part === 2 && this.hp <= H * S.grip.at) { this.hp = max(this.hp, H * S.grip.at * 0.92); this.go('grip'); }
     if (this.hp <= 0) { if (this.thrown || this.maxHp <= 0) { this.hp = 0; this.die(); } else { this.hp = 1; } }          // (it always has its last throw)
@@ -95,9 +95,15 @@ export class Stillclaw {
     const P = player.position, W = this.model.want; this.dt = dt; this.t += dt; this.was = this.st; this.st += dt; this.hurtT -= dt; this.P = P; this.player = player; this.body ||= { radius: player.cfg.radius, height: player.cfg.height };
     this.model.reset(); W.look = P; W.cracks = [0.15, 0.55, 1][this.part - 1]; W.brows = 0.3 * (this.part - 1); this.open = this.belly = this.face_ = false;
     this[this.state](dt, P); if (!this.dead) this.swarm(dt); if (this.state !== 'offer') this.crust.grow(dt, P, false, this.def.skills.crust);
-    this.worn.update(dt, P); this.salt.update(dt); this.crust.update(dt, P); this.model.update(dt); this.nearest(P);
+    this.worn.update(dt, P); this.salt.update(dt); this.crust.update(dt, P); this.model.update(dt); this.nearest(P); if (!this.dead) this.lookOver(dt, P);
     if (!this.dead || this.st < 1.6) bus.emit('boss_health', { name: this.dead && this.st > 1.2 ? null : this.B.name, hp: max(0, this.hp), maxHp: this.maxHp, shielded: this.immune && !this.dead, shieldText: 'CHANGING' });
     return { push: this.carry(player, dt) };
+  }
+  // where it stands between the eye and the jelly, the eye goes up and out over it; and back, slower, once it is out of the way
+  lookOver(dt, P) {
+    const C = this.camera, V_ = this.view, a = this.shore.yaw || 0, x = sin(a), z = cos(a); let up = 0;
+    for (const { p, r } of this.model.points) { const dx = p.x - P.x, dz = p.z - P.z, s = dx * x + dz * z; if (s > 0.06 && s < V_.distance && abs(dx * z - dz * x) < r + 0.07) up = max(up, atan2(p.y + r + 0.03 - P.y, s)); }
+    const pitch = min(1.05, max(V_.pitch, up)), k = 1 - exp(-(pitch > C.pitch ? 5 : 1.2) * dt); C.pitch += (pitch - C.pitch) * k; C.distance += (V_.distance * (1 + pitch - V_.pitch) - C.distance) * k;
   }
   now(t) { return this.st >= t && this.was < t; }                  // (`was` is 0 on a state's first frame, and only there: frames are never all as long as each other)
   go(state) { for (const w of this.signs) this.unmark(w); this.signs.length = 0; this.salt.spikes(0); for (const l of this.model.legs) { l.to = null; l.hot = 0; } for (const q of this.salt.list.slice()) if (!q.on) this.salt.crumble(q); else { q.crack = 0; q.fast = false; } this.A = {}; this.state = state; this.st = this.was = 0; }
