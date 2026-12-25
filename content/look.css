@@ -1209,6 +1209,25 @@
   --mire-bell-ash-a: #4b4652;    --mire-bell-ash-b: #b3adb8;   /* the Underbell: her ash, dark to light; what is under it and comes back as she heals; her lamps */
   --mire-bell-mauve: #8d5583;    --mire-bell-pink: #f0a9c6;    --mire-bell-lamp: #7fe0d0;    --mire-bell-aura: 0.1;   /* (and how much of her light hangs in the air) */
 
+  /* --- the Paleshore (?shore=1, src/shore.js), the salt after the bog. As above: a `--shore-…` value stands in for the `--jungle-…` one of the
+     same name there, and the rest are its own. Salt stays a night-time grey-blue: a white floor would swallow the jelly and every shot --- */
+  --shore-sky-light: #8b95a8;    --shore-under-light: #353a46;   /* what falls from the open sky, and what comes back up off the salt */
+  --shore-night: 0.78;  --shore-mist-lit: 1 0;  --shore-jelly-light: 0.02;  --shore-jelly-soft: 0.012 0.3;  --shore-glow: 1;  --shore-leaf-through: 1;  --shore-leaf-wax: 1;  --grade-split-shore: 0;  --grade-grain-shore: 0;  --dof-far-shore: 2.5;  --dof-far-ramp-shore: 1.5;  --dof-far-blur-shore: 0.8;
+  --shore-moon: #c6ccd8;         --shore-moon-up: 0.42;          /* the moon's light on the ground, and how high it comes from (rise over run) */
+  --shore-moon-hangs: 0.16;      --shore-moon-glow: #e6ebf2;     /* how high the moon is seen, and its face */
+  --shore-air-low: #4a5d7a;      --shore-air-high: #121b36;      --shore-bog-air: #0f1a18;   /* the sky near the horizon, overhead, and over the bog it has come out of */
+  --shore-dawn-a: #ff9a52;       --shore-dawn-b: #d2567a;        /* the line of dawn that comes up along the edge of the world as the shore wakes */
+  --haze-shore: 0.2;             --haze-color-shore: #3d495c;    --shore-mist: 0.5;  --shore-mist-color: #6f8098;  --shore-mist-wade: 0.24 0.74;
+  --shore-salt-a: #4a515f;       --shore-salt-b: #a2a9b6;        --shore-salt-dust: #777273;   /* the salt: in its hollows, along its raised edges, and the dust blown over it */
+  --shore-crack: #12151e;        --shore-peat: #241d17;          --shore-moss: #4a5138;        /* down in a crack; and what the bog has left on it */
+  --shore-crack-light: 1.5 0.55 0.5 1.6;   /* how bright a crack is under a pulse, where the jelly has just been, along a trail, and by a bug */
+  --shore-pulse: #63cdb9;        --shore-trail: #63cdb9;         /* the light in the cracks, and in the trails to the high grounds */
+  --shore-film: 0.85;             --shore-glint: 0.5;             /* how much of a mirror the water standing on woken plates is; how much the crystals glint (0 none) */
+  --shore-brine: #102244;        --shore-rose: #ee88a2;          --shore-rim: #aab6c6;         /* the pools: asleep, awake, and the salt along their edge */
+  --shore-river-shoal: #4f86a0;  --shore-river-deep: #0a1c38;    --shore-river-foam: #d3dee8;  --shore-river-alive: #62f0e0;  --shore-river-caustics: 0.4;
+  --shore-corrupt: #ff5a10;      --shore-corrupt-edge: #ff6c18;  --shore-corrupt-body: 0.5;  --shore-corrupt-size: 1;  --shore-corrupt-halo: 0.1;   /* the corruption here: ember, a fire kept in */
+  --shore-actor-sky: #b4c4de;    --shore-actor-under: #3e4452;   --shore-actor-fill: 1.5;  --shore-actor-moon: #dfe8f6;  --shore-actor-key: 1.7;
+
   /* --- the dawn (act 4's living room): each value at 6:00 AM, then "-late" at 8:00 AM; the look moves between
      them across the 3 minutes. A bit brighter than the night but still dim, so cool friendly and hot hostile
      attacks read. The window is the bright thing: an unlit card on the window wall. */

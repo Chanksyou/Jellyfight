@@ -247,6 +247,13 @@ export const ATTACKS = {
   },
   // the way nearest to `a` a tail `long` m of it can fall from p
   fallWay(p, a, long) { return this.openWay(p, a, long * 0.8); },
+  // the way nearest to `a` its tail can come down without its own raised neck under it
+  pastNeck(a) { for (let k = 0; k < 25; k++) { const w = a + (k & 1 ? -0.1 : 0.1) * ((k + 1) >> 1); if (this.neckClear(w) && this.fallWay(this.tail.at, w, this.tail.long) === w) return w; } return a; },
+  neckClear(a) {
+    const p = this.model.points, T = this.tail, sx = sin(a), sz = cos(a);
+    for (let i = 0; i < this.stood; i += 2) { const x = p[i * 3] - T.at.x, z = p[i * 3 + 2] - T.at.z, on = x * sx + z * sz; if (on > -0.1 && on < T.long && abs(x * sz - z * sx) < 0.17) return false; }
+    return true;
+  },
   // which way its tail lies, from where it is raised
   tailWay(a = Math.floor((LONG - this.tail.long) / SEG)) { const p = this.model.points, b = a - 3; return atan2(p[a * 3] - p[b * 3], p[a * 3 + 2] - p[b * 3 + 2]); },
   // where its raised tail will lie once it is down, swung `sweep` round from `T.dir`: its place `j` of the way to its tip
@@ -259,7 +266,11 @@ export const ATTACKS = {
   // from its foot to the jelly
   tailTo(P, from = this.tail.at) { return atan2(P.x - from.x, P.z - from.z); },
   tailDown(dt) { const T = this.tail; T.shake = 0; T.up = max(0, T.up - dt * 3); T.k = max(0, T.k - dt * 3); this.ease('flare', 0.1, 6, dt); this.ease('jaw', 0.04, 6, dt); this.cool(dt, 2); if (T.k <= 0) this.go('stalk'); },
-  overShoulder(dt, P) { this.poise(dt, 0.34, 0.76, 5); this.ease('neck', 1, 4, dt); this.face(dt, P.x, P.z, 3.2); this.ease('pitch', -0.2, 5, dt); },
+  // its head up and on the jelly, but never in its own tail's way: it swings aside from where that comes down
+  overShoulder(dt, P) {
+    const T = this.tail, h = this.pos0(), sx = sin(T.dir), sz = cos(T.dir), x = h.x - T.at.x, z = h.z - T.at.z, on = x * sx + z * sz, off = x * sz - z * sx, aside = T.k > 0 && on > -0.2 && on < T.long && abs(off) < 0.26 ? (off < 0 ? -1 : 1) : 0;
+    this.poise(dt, 0.34, 0.76, 5); this.ease('neck', 1, 4, dt); if (aside) this.face(dt, h.x + sz * aside, h.z - sx * aside, 5); else this.face(dt, P.x, P.z, 3.2); this.ease('pitch', -0.2, 5, dt);
+  },
 
   // its whole length races past the jelly until its tail is there to raise; if it never is, it does something else
   pass(dt, P) {
@@ -277,7 +288,7 @@ export const ATTACKS = {
     if (this.sub === 0) {
       if (this.st < dt * 1.5) { sfx.tangleRattle(wind); if (!this.nth) sfx.tangleRise(); this.hitDone = false; }
       const k = this.st / wind; T.k = min(1, T.k + dt * 5); T.up = mix(T.up, 1.06, 1 - exp(-dt * (this.nth ? 11 : 6))); T.shake = 1.4; this.heat(k);
-      if (this.st < wind - S.lock) { const w = T.own + clamp(turn(this.fallWay(T.at, this.tailTo(P, this.lane ? this.lane.from : T.at), T.long) - T.own), -2.4, 2.4), by = this.st < dt * 3 ? PI : S.turn * dt; T.dir += clamp(turn(w - T.dir), -by, by); }
+      if (this.st < wind - S.lock) { const w = T.own + clamp(turn(this.pastNeck(this.fallWay(T.at, this.tailTo(P, this.lane ? this.lane.from : T.at), T.long)) - T.own), -2.4, 2.4), by = this.st < dt * 3 ? PI : S.turn * dt; T.dir += clamp(turn(w - T.dir), -by, by); }
       T.sweep = 0; T.lag = 0; this.ease('flare', 0.55, 6, dt); this.ease('jaw', 0.3, 6, dt); this.look_(dt, 1.15, 0.06, 0);
       if (T.k < 1) return;
       this.tailLies(T.bends, 0, _a); this.tailLies(1, 0, _b); this.lay(_a.x, _a.z, atan2(_b.x - _a.x, _b.z - _a.z), S.width, hypot(_b.x - _a.x, _b.z - _a.z), S.height).set(k);

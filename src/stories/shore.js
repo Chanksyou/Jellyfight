@@ -1,0 +1,147 @@
+// Stories: the Paleshore itself (src/shore.js, its land, salt, brine and the river's coming), played on shore number 7. Its parts have files of their own (./shore-*.js). Shared helpers are in ./kit.js; src/stories.js imports this file in order.
+import { G, V, fresh, ok, record, sim, spawn, step, story, tp } from './kit.js';
+import { PLAYER } from '../events.js';
+import { LOOK } from '../look.js';
+import { CELL, HALF, N, PLAY, rng } from '../jungle-land.js';
+import { makeShore } from '../shore-land.js';
+import { moonOver, skyUniforms } from '../shore-horizon.js';
+import { readExperiments } from '../experiments.js';
+
+const shore = () => G().APT.jungle, r3 = (v) => +v.toFixed(3);
+const stand = (x, z, yaw = 0) => { tp(x, shore().land.at(x, z) + 0.01, z, yaw); step(2); };
+// how many squares of a land a jelly that can jump 0.1 m can't get to from the middle, or can't get back from (it jumps 0.2: half of it, to be sure)
+const shut = (H, back) => {
+  const free = (i, j) => Math.abs((i + 0.5) * CELL - HALF) < PLAY && Math.abs((j + 0.5) * CELL - HALF) < PLAY, seen = new Uint8Array(N * N), todo = [N / 2 * N + N / 2]; seen[todo[0]] = 1;
+  while (todo.length) { const k = todo.pop(), i = k % N, j = (k / N) | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const t = (j + b) * N + i + a; if (free(i + a, j + b) && !seen[t] && (back ? H[k] - H[t] : H[t] - H[k]) < 0.1) { seen[t] = 1; todo.push(t); } } }
+  let n = 0; for (let k = 0; k < N * N; k++) n += free(k % N, (k / N) | 0) && !seen[k]; return n;
+};
+
+story('shore/off-unless-asked', {
+  about: 'The Paleshore is there only when the address asks for it, and a run on it is a dev run: Treasure spots to find, no Boss when the clock runs out, and no kept run left behind.',
+  shore: true,
+  setup() { fresh(); },
+  play() {
+    const { run } = G(), read = ['', '?shore=1', '?shore=x', '?mire=1'].map((q) => readExperiments(q).shore);
+    step(30); run.t = run.duration + 1; step(120);
+    const kept = localStorage.getItem('jellyrun.run');
+    return ok(read[0] === null && read[1] === 1 && read[2] === null && read[3] === null && run.dev && run.phase === 'explore' && run.stage.spots.length >= 8 && kept === null, { read, dev: run.dev, phase: run.phase, spots: run.stage.spots.length, kept });
+  },
+});
+
+story('shore/every-shore-can-be-played', {
+  about: 'Seven shores from seven seeds: three high grounds in three corners, one stepped, one of dry plates, one flat enough to be a mirror 1.4 m across; every square can be got to and got away from with half a jump; and no two are the same.',
+  shore: true,
+  setup() { fresh(); },
+  play() {
+    const maps = Array.from({ length: 7 }, (_, i) => {
+      const L = makeShore(300 + i), T = Object.fromEntries(L.tops.map((t) => [t.make, t])), m = T.mirror, lies = [];
+      for (let x = -0.7; x <= 0.7; x += 0.07) for (let z = -0.7; z <= 0.7; z += 0.07) if (Math.hypot(x, z) < 0.7) lies.push(Math.abs(L.at(m.x + x, m.z + z) - m.y) < 0.02);
+      return { shut: shut(L.H) + shut(L.H, true), corners: new Set(L.tops.map((t) => `${t.x > 0}${t.z > 0}`)).size, makes: Object.keys(T).sort().join(), low: r3(Math.min(...L.tops.map((t) => L.at(t.x, t.z)))), flat: r3(lies.filter(Boolean).length / lies.length), pools: L.sinks.length, wet: L.W.filter((w) => w > -1).length };
+    });
+    return ok(maps.every((m) => m.shut === 0 && m.corners === 3 && m.makes === 'mirror,steps,towers' && m.low > 0.3 && m.flat > 0.95 && m.pools > 5) && new Set(maps.map((m) => m.wet)).size > 5, { maps });
+  },
+});
+
+story('shore/every-sky-gets-drawn', {
+  about: 'The skies of shores 1 to 24 are drawn, each to its end: a tower on the skyline is never heaped out of more lumps than it takes. (Its lumps used to dwindle to nothing before they reached its top, and 4 shores in 10 never opened.)',
+  shore: true,
+  setup() { fresh(); },
+  play() {
+    const { land } = shore(), pen = CanvasRenderingContext2D.prototype, { ellipse } = pen, stuck = []; let lumps = 0, most = 0;
+    pen.ellipse = function (...a) { if (++lumps > 5000) throw new Error('stuck'); return ellipse.apply(this, a); };
+    try { for (let seed = 1; seed <= 24; seed++) { lumps = 0; try { const u = skyUniforms(land, rng(seed + 7), moonOver(land, rng(seed + 12))); for (const k of ['uSkyline', 'uStars']) u[k].value.dispose(); most = Math.max(most, lumps); } catch (e) { if (e.message !== 'stuck') throw e; stuck.push(seed); } } } finally { pen.ellipse = ellipse; }
+    return ok(!stuck.length && most > 20, { stuck, most });
+  },
+});
+
+story('shore/brine-slows-you', {
+  about: 'Wading in a pool of brine slows the jelly by a quarter; the trails to the high grounds are dry.',
+  shore: true,
+  setup() { fresh({ bubbles: false, elites: false }); },
+  play() {
+    const M = shore(), L = M.land, find = (is) => { for (let r = 0.9; r < 3.2; r += 0.05) for (let a = 0; a < 6.3; a += 0.05) { const x = Math.cos(a) * r, z = Math.sin(a) * r; if ([0, 0.1, 0.2].every((d) => is(x, z - d) && L.slope(x, z - d) < 0.35)) return [x, z]; } return null; };
+    const walk = (at) => { stand(...at); sim(0.25, ['KeyW']); const p = G().player.position.clone(); sim(0.1, ['KeyW']); return p.distanceTo(G().player.position); };
+    const dry = walk(find((x, z) => L.shore(x, z) > 0.1)), wet = walk(find((x, z) => M.deep(x, z) > 0.016)), damp = L.roads.flat().filter(([x, z]) => M.deep(x, z) > 0.012).length;
+    return ok(wet < dry * 0.85 && wet > dry * 0.6 && damp === 0, { dry: r3(dry), wet: r3(wet), damp });
+  },
+});
+
+story('shore/a-river-wakes-its-third', {
+  about: "When a high ground lets its river go, water comes down that one channel within 16 seconds and wakes the third of the shore round it, the high end first; the other two thirds sleep on. All three awake bring the line of dawn, and a new night puts everything back to sleep.",
+  shore: true,
+  setup() { fresh({ bubbles: false, elites: false }); },
+  play() {
+    const M = shore(), { run } = G(), mid = M.land.channels.map((c) => c.line[(c.line.length * 0.6) | 0]), top = M.land.channels.map((c) => c.line[4]), look = (list) => list.map((p) => r3(M.awakeAt(p.x, p.z))), wet = () => mid.map((p) => M.level(p.x, p.z) > -1);
+    stand(M.stage.start[0], M.stage.start[2]); step(5); const before = [look(mid), wet()];
+    M.wake(1); step(60 * 5); const early = [look(top)[1], look(mid)[1]]; step(60 * 11); const one = [look(mid), wet()];
+    M.wake(0); M.wake(2); step(60 * 20); const all = look(mid), dawn = r3(M.uniforms.uDawn.value);
+    run.t = 0; run.stage.tick(run, 0); M.ran = 5; run.stage.tick(run, 0); step(2); const again = [look(mid), wet(), r3(M.uniforms.uDawn.value)];
+    const none = (v) => v.every((x) => !x);
+    return ok(none(before[0]) && none(before[1]) && early[0] > 0.9 && early[1] < 0.2 && one[0][1] > 0.95 && one[1][1] && !one[1][0] && !one[1][2] && one[0][0] < 0.5 && one[0][2] < 0.5 && Math.min(...all) > 0.95 && dawn > 0.9 && none(again[0]) && none(again[1]) && again[2] === 0, { before, early, one, all, dawn, again });
+  },
+});
+
+story('shore/act-3s-bugs-cope-with-the-ground', {
+  about: "Act 3's bugs come out here and no others; each of them reaches a jelly up on the stepped high ground from every side, never sinks into the salt on the way, and hits it there.",
+  shore: true,
+  setup() { fresh({ waves: true, bubbles: false, lash: false, elites: false, hurt: true }); },
+  play() {
+    const { run, enemies } = G(), L = shore().land, top = L.tops.find((t) => t.make === 'steps'), act3 = ['dragonfly', 'mantis', 'beetle'], out = new Set(), seen = {}; run.health = run.maxHealth = 1e5;
+    stand(...L.roads[0][30]); run.t = 100; for (let i = 0; i < 6 && out.size < 3; i++) { enemies.clear(); step(60 * 10, () => { for (const e of enemies.list) if (!e.dead) out.add(e.type); }); }
+    run.t = 1; run.spawnWaves = () => {};
+    for (const type of act3) {
+      enemies.clear(); stand(top.x, top.z);
+      const log = record('damage_taken'), es = [0.4, 2.5, 4.6].map((a) => { const x = top.x + Math.cos(a) * 0.7, z = top.z + Math.sin(a) * 0.7; return spawn(type, V(x, L.at(x, z) + 0.01, z), { hp: 1e5 }); });
+      let sunk = 0; const near = es.map(() => 9);
+      step(60 * 12, () => es.forEach((e, i) => { if (!e.T.fly) sunk = Math.max(sunk, enemies.crawl.at(e.pos.x, e.pos.z) - e.pos.y); near[i] = Math.min(near[i], Math.hypot(e.pos.x - top.x, e.pos.z - top.z)); }));
+      seen[type] = { sunk: r3(sunk), near: near.map(r3), hits: log.filter((d) => d.targetId === PLAYER).length };
+    }
+    delete run.spawnWaves; enemies.clear(); G().GAME.render();
+    return ok([...out].every((t) => act3.includes(t)) && out.size === 3 && Object.values(seen).every((s) => s.sunk < 0.012 && Math.max(...s.near) < 0.6 && s.hits > 0), { out: [...out], ...seen });
+  },
+});
+
+story('shore/its-corruption-is-ember', {
+  about: 'On the shore the corruption is ember orange: on the bugs, their shadows and their halo, and in the cracks they cross. It stays yellower than any red or pink Warning.',
+  shore: true,
+  setup() { fresh({ bubbles: false, lash: false, elites: false }); },
+  play() {
+    const M = shore(), U = M.uniforms, of = (name) => U.uCorrupt.value.clone().set(LOOK.color(name, '#000000'));
+    const is = { ground: U.uCorrupt.value.clone().convertLinearToSRGB(), veins: U.uCorruptEdge.value.clone().convertLinearToSRGB(), halo: M.corrupt, shadow: G().shadows.u.bugTint.value, bug: of('jungle-corrupt'), rim: of('jungle-corrupt-edge') };
+    for (const k in is) { const c = is[k].getHSL({}); is[k] = [Math.round(c.h * 360), +c.s.toFixed(2)]; }
+    return ok(Object.values(is).every(([h, s]) => h >= 15 && h <= 35 && s > 0.6), is);
+  },
+});
+
+story('shore/the-salt-is-never-white', {
+  about: "The salt stays a night-time grey-blue, asleep and awake: seen from the play camera the ground is never brighter than a third of white, and the jelly stands out at least three times as bright.",
+  shore: true, readback: true,
+  setup() { fresh({ bubbles: false, elites: false, lash: false }); },
+  play() {
+    const { APT, GAME } = G(), M = shore(), L = M.land, gl = APT.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, seen = [];
+    const look = () => {
+      GAME.render(); const px = new Uint8Array(w * h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      const at = G().player.position.clone().setY(G().player.position.y + 0.07).project(APT.camera), X = (at.x + 1) / 2 * w, Y = (at.y + 1) / 2 * h, light = (o) => 0.2126 * (px[o] / 255) ** 2.2 + 0.7152 * (px[o + 1] / 255) ** 2.2 + 0.0722 * (px[o + 2] / 255) ** 2.2;
+      let ground = 0, n = 0; const bright = []; for (let j = 0; j < h * 0.55; j++) for (let i = 0; i < w; i++) { const d = Math.hypot(i - X, j - Y) / h, l = light((j * w + i) * 4); if (d > 0.2) { ground += l; n++; } else if (d < 0.05) bright.push(l); }
+      bright.sort((a, b) => b - a); return [r3(ground / n), r3(bright[(bright.length * 0.3) | 0])];
+    };
+    const spots = [L.roads[0][30], L.roads[1][40], [L.tops[1].x, L.tops[1].z]];
+    for (const p of spots) { stand(...p); step(20); seen.push(look()); }
+    M.wake(0, 1); M.wake(1, 1); M.wake(2, 1); for (const p of spots) { stand(...p); step(20); seen.push(look()); } M.sleep(); GAME.render();
+    return ok(seen.every(([g, j]) => g > 0.005 && g < 0.33 && j > g * 3), { seen });
+  },
+});
+
+story('shore/a-phone-can-draw-it', {
+  about: 'From four places, one of them a high ground with the whole shore in view, asleep and awake, the picture stays under 160 draws and 400,000 triangles (320,000 on the way there), and nothing is built while it plays, not even as the rivers come down.',
+  shore: true,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT, gfx, GAME } = G(), M = shore(), L = M.land, seen = [], built = () => APT.renderer.info.programs.length;
+    stand(2.4, 2.4); step(30); gfx.render(); const first = built();
+    const round = () => { for (const [x, z] of [[M.stage.start[0], M.stage.start[2]], L.roads[1][30], L.roads[2][45], [L.tops[0].x * 0.85, L.tops[0].z * 0.85]]) { stand(x, z, Math.atan2(x, z)); step(20); gfx.render(); seen.push([gfx.frameInfo.calls, gfx.frameInfo.triangles, M.meadow.drawn]); } };
+    round(); for (let i = 0; i < 3; i++) M.wake(i, 0.9); step(60 * 3); round();
+    const more = built() - first; M.sleep(); GAME.render();
+    return ok(seen.every(([d, t, n], i) => d <= 160 && t < (i % 4 < 3 ? 320000 : 400000) && n > 100) && more === 0, { seen, more });
+  },
+});

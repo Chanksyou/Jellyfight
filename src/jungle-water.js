@@ -94,13 +94,16 @@ export class Ripples {
 // the numbers a water surface's shader needs besides the jungle's own (one set, shared by the river and the pools)
 export const waterUniforms = (shared, ripples) => ({ ...shared, uRipple: { value: ripples.texture }, uSheet: { value: ripples.middle }, uBent: { value: LOOK.num('jungle-river-caustics', 1) }, uShoal: { value: lit('jungle-river-shoal', '#4f9d96') }, uDeep: { value: lit('jungle-river-deep', '#0c2a3f') }, uFoam: { value: lit('jungle-river-foam', '#cfe9e4') }, uAlive: { value: lit('jungle-river-alive', '#62f0e0') } });
 
-export const WATER = /* glsl */`
-uniform sampler2D uRipple; uniform vec2 uSheet; uniform float uBent; uniform vec3 uShoal, uDeep, uFoam, uAlive;
+export const RIPPLE = /* glsl */`
+uniform sampler2D uRipple; uniform vec2 uSheet;
 // how the waves tilt the water here (x, z), and how high they stand
 vec3 rippleAt(vec2 p) {
   vec2 off = abs(p - uSheet);
   return (texture2D(uRipple, p * ${(1 / SHEET).toFixed(6)}).rgb * 255.0 - 128.0) / 127.0 * smoothstep(${(SHEET * 0.49).toFixed(4)}, ${(SHEET * 0.38).toFixed(4)}, max(off.x, off.y));
 }
+`;
+export const WATER = /* glsl */`${RIPPLE}
+uniform float uBent; uniform vec3 uShoal, uDeep, uFoam, uAlive;
 // deep: m of water; n: its surface; wave: the ripples there; a, b: the drifting noise; foam: 0..1; alive: how much light lives in it.
 // Gives what it throws back, and how much of the bed it hides
 vec4 water(vec3 at, float deep, vec3 n, vec3 wave, vec4 a, vec4 b, float foam, float alive, float still) {

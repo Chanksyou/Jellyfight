@@ -27,6 +27,23 @@ export const tide = (d, t) => SWELL * Math.sin((t - d * SPREAD) / BREATH * TAU);
 // edge of a hag runs along the folds; one way everywhere would cut it into teeth
 export const leans = (H, k) => Math.abs(H[k] - H[k + N + 1]) < Math.abs(H[k + 1] - H[k + N]);
 
+// Reading a map of heights: `at` the height under a point, on the very triangles the ground is drawn and stood on; `slope`; and `read`, any other map of the same squares, evened out
+export function surface(H) {
+  const at = (x, z) => {
+    x = Math.min(N - 1.001, Math.max(0, (x + HALF) / CELL - 0.5)); z = Math.min(N - 1.001, Math.max(0, (z + HALF) / CELL - 0.5));
+    const i = x | 0, j = z | 0, u = x - i, v = z - j, k = j * N + i, a = H[k], b = H[k + 1], c = H[k + N], d = H[k + N + 1];
+    if (leans(H, k)) return u > v ? a + (b - a) * u + (d - b) * v : a + (c - a) * v + (d - c) * u;
+    return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
+  };
+  const slope = (x, z, d = 0.03) => Math.hypot(at(x + d, z) - at(x - d, z), at(x, z + d) - at(x, z - d)) / (2 * d);
+  const read = (map) => (x, z) => {
+    x = Math.min(N - 1.001, Math.max(0, (x + HALF) / CELL - 0.5)); z = Math.min(N - 1.001, Math.max(0, (z + HALF) / CELL - 0.5));
+    const i = x | 0, j = z | 0, u = x - i, v = z - j, k = j * N + i;
+    return (map[k] * (1 - u) + map[k + 1] * u) * (1 - v) + (map[k + N] * (1 - u) + map[k + N + 1] * u) * v;
+  };
+  return { at, slope, read };
+}
+
 export function makeMire(seed) {
   const random = rng(seed * 31 + 5), corners = [[1, 1], [1, -1], [-1, -1], [-1, 1]], without = Math.floor(random() * 4);
   const home = { sx: corners[without][0], sz: corners[without][1] }, side = random() < 0.5 ? 1 : -1;   // (side: which side of the great causeway the river comes down)
@@ -36,20 +53,9 @@ export function makeMire(seed) {
   for (let go = 0; go < 12; go++) { made = shape(random, tops, shelf, side); if (made) break; }
   const { H, roads, river, sours, hags, deepRoot } = made;
 
-  // the height under a point, on the very triangles the ground is drawn and stood on
-  const at = (x, z) => {
-    x = Math.min(N - 1.001, Math.max(0, (x + HALF) / CELL - 0.5)); z = Math.min(N - 1.001, Math.max(0, (z + HALF) / CELL - 0.5));
-    const i = x | 0, j = z | 0, u = x - i, v = z - j, k = j * N + i, a = H[k], b = H[k + 1], c = H[k + N], d = H[k + N + 1];
-    if (leans(H, k)) return u > v ? a + (b - a) * u + (d - b) * v : a + (c - a) * v + (d - c) * u;
-    return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
-  };
-  const slope = (x, z, d = 0.03) => Math.hypot(at(x + d, z) - at(x - d, z), at(x, z + d) - at(x, z - d)) / (2 * d);
+  const { at, slope, read } = surface(H);
   // how far to the water's edge at its usual height (below 0: in it), and what the stream on the shelf stands at
-  const near = shoreline(H, river), read = (map) => (x, z) => {
-    x = Math.min(N - 1.001, Math.max(0, (x + HALF) / CELL - 0.5)); z = Math.min(N - 1.001, Math.max(0, (z + HALF) / CELL - 0.5));
-    const i = x | 0, j = z | 0, u = x - i, v = z - j, k = j * N + i;
-    return (map[k] * (1 - u) + map[k + 1] * u) * (1 - v) + (map[k + N] * (1 - u) + map[k + N + 1] * u) * v;
-  };
+  const near = shoreline(H, river);
   const shore = read(near), stream = river.filter((p) => p.y > 0.02);
   const water = (x, z) => { const y = at(x, z); if (y < 0) return -y; for (const p of stream) if ((p.x - x) ** 2 + (p.z - z) ** 2 < p.half * p.half) return Math.max(0, p.y - y); return 0; };   // how deep it stands here, at its usual height
   // how sour the water is here, 0..1
@@ -197,10 +203,10 @@ function shape(random, tops, shelf, side) {
 }
 
 // soften wherever is shut off from the rest on foot (jungle-land.js has the same rule), away from the causeways
-function openUp(H, firm) {
-  for (let go = 0; go < 60; go++) {
-    const joins = [], near = new Set(), bad = cut(H, null, joins);
-    if (!bad.length) bad.push(...lost(H));
+export function openUp(H, firm, solid = null, most = 60) {   // solid: squares that needn't be reached; most: how many times it may try
+  for (let go = 0; go < most; go++) {
+    const joins = [], near = new Set(), bad = cut(H, solid, joins);
+    if (!bad.length) bad.push(...lost(H, solid));
     if (!bad.length) return true;
     const r = 2 + (go >> 3);
     for (const k of joins.length ? joins.flat() : bad) for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) if (a * a + b * b <= r * r + 1) near.add(k + b * N + a);
