@@ -105,21 +105,22 @@ void main() {
   gl_FragColor *= mix(c.a, 1.0, air * step(0.0035, deep));
 }`;
 
-// the ocean: the same, over deep water; and past the land's edge on the side of the old cliff, the land going on: dunes, and then the salt
+// the ocean: the same, over deep water; and past the land's edge on the side of the old cliff, the land going on: dune behind dune
 const FAR = /* glsl */`#define FAR
 ${PARS}
-uniform vec4 uSide; uniform vec3 uSandA, uSandB, uSaltFar; uniform vec2 uWay; uniform float uFrom;
+uniform vec4 uSide; uniform vec3 uSandA, uSandB; uniform vec2 uWay; uniform float uFrom;
 void main() {
   #include <logdepthbuf_fragment>
   vec2 p = vW.xz; float far = distance(cameraPosition, vW), T = (dot(p, uWay) + uFrom) / ${f(SPEED)}, up = dot(p, uSide.xy), along = dot(p, uSide.zw);
   vec4 big = texture2D(uNoise, p * 0.043), small = texture2D(uNoise, p * 0.31);
-  float inland = up - mix(4.6, 1.5, smoothstep(-1.0, 4.4, along)) + 2.2 * (big.r - 0.5) + 0.5 * (small.g - 0.5), off = max(0.0, -inland);
+  float inland = up - 4.6 - 0.5 * max(0.0, abs(along) - 4.0) + 2.2 * (big.r - 0.5) + 0.5 * (small.g - 0.5), off = max(0.0, -inland);
   T += 1.6 * (texture2D(uNoise, p * 0.07).r - 0.5); float beach = exp(-off * 1.1); vec4 w = vec4(T, ${f(TALL)} * (1.0 + 0.4 * (big.g - 0.5)), beach * 0.8, -1.0 - off); surge = vec2(T * ${f(LONG.pace)}, 1.0);
   const float e = 0.05; vec2 g = uWay * (seaAt(w + vec4(e / ${f(SPEED)}, 0.0, 0.0, 0.0)) - seaAt(w)) / e * smoothstep(26.0, 4.0, far);
   vec3 col = sea(vW, 0.3 + off, w, g, 0.0, far).rgb;
   if (inland > -0.3) {
-    vec3 n = normalize(vec3((small.g - 0.5) * 1.1 + (big.r - 0.5) * 1.6, 1.0, (small.a - 0.5) * 1.1 + (big.a - 0.5) * 1.6)); float wet = smoothstep(0.5, 0.0, inland);
-    vec3 land = mix(mix(uSandA, uSandB, clamp(0.5 + (small.b - 0.5) * 0.8 + 0.4 * (big.g - 0.5), 0.0, 1.0)), uSaltFar, smoothstep(5.0, 11.0, inland + 3.0 * (big.b - 0.5))) * (1.0 - 0.45 * wet) * (mix(uUnder, uSky, 0.8) * uNight + uMoon * max(0.0, dot(n, uMoonDir)));
+    float ridge = fract(inland * 0.21 + 1.7 * (big.g - 0.5) + 0.12 * (small.r - 0.5)), lee = smoothstep(0.62, 0.72, ridge) * (1.0 - smoothstep(0.86, 1.0, ridge)), wet = smoothstep(0.5, 0.0, inland);      // (their steep sides are to the land, away from the light: long dark bands, one behind another)
+    vec3 n = normalize(vec3((small.g - 0.5) * 1.1 + (big.r - 0.5) * 1.6, 1.0, (small.a - 0.5) * 1.1 + (big.a - 0.5) * 1.6));
+    vec3 land = mix(uSandA, uSandB, clamp(0.5 + (small.b - 0.5) * 0.8 + 0.4 * (big.g - 0.5) + 0.5 * smoothstep(0.1, 0.62, ridge), 0.0, 1.0)) * (1.0 - 0.45 * wet) * (1.0 - 0.6 * lee * smoothstep(0.8, 2.5, inland)) * (mix(uUnder, uSky, 0.8) * uNight + uMoon * max(0.0, dot(n, uMoonDir)));
     col = mix(col, land, smoothstep(-0.02, 0.05, inland - 0.1 * sin(uSea * ${f(Math.PI * 2 / PERIOD)} + along * 1.3)));
   }
   float air = 1.0 - (1.0 - hazeAt(min(far, 4.5))) * exp(-max(0.0, far - 4.5) * 0.028);
@@ -152,7 +153,7 @@ export class Sea {
     const E = HALF - CELL / 2, rings = 22, M = 48, pos = [], tri = [];
     for (let q = 0; q <= rings; q++) { const r = E - 0.02 + (Math.exp(q / rings * 3.4) - 1) * 2.1; for (let s = 0; s < 4 * M; s++) { const u = (s % M) / M * 2 - 1, k = (s / M) | 0, [x, z] = [[u, -1], [1, u], [-u, 1], [-1, -u]][k], round = smoothRing(q / rings), l = Math.hypot(x, z); pos.push(r * x * (1 + (1 / l - 1) * round), 0, r * z * (1 + (1 / l - 1) * round)); if (q < rings) { const a = q * 4 * M + s, b = q * 4 * M + (s + 1) % (4 * M); tri.push(a, b, a + 4 * M, b, b + 4 * M, a + 4 * M); } } }
     const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setIndex(tri);
-    const { way } = swell, look = { uSide: { value: new THREE.Vector4(...land.m, ...land.b) }, uSandA: { value: lit('coast-sand-low', '#6d6762') }, uSandB: { value: lit('coast-sand', '#a89d8e') }, uSaltFar: { value: lit('coast-salt', '#9aa3b4') }, uWay: { value: new THREE.Vector2(way.x, way.z) }, uFrom: { value: HALF * (Math.abs(way.x) + Math.abs(way.z)) } };
+    const { way } = swell, look = { uSide: { value: new THREE.Vector4(...land.m, ...land.b) }, uSandA: { value: lit('coast-sand-low', '#6d6762') }, uSandB: { value: lit('coast-sand', '#a89d8e') }, uWay: { value: new THREE.Vector2(way.x, way.z) }, uFrom: { value: HALF * (Math.abs(way.x) + Math.abs(way.z)) } };
     this.ocean = this.add(root, o, 'coast ocean', -3, new THREE.ShaderMaterial({ name: 'coast ocean', side: THREE.DoubleSide, uniforms: Object.assign({}, shared, look), fragmentShader: FAR,
       vertexShader: `#include <common>
         #include <logdepthbuf_pars_vertex>
