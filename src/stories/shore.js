@@ -145,6 +145,18 @@ story('shore/a-phone-can-draw-it', {
     return ok(seen.every(([d, t, n]) => d <= 160 && t < 400000 && n > 100) && more === 0, { seen, more });
   },
 });
+story('shore/a-phone-can-draw-it-with-its-elites', {
+  about: 'With the rivers down and all three Elites on their grounds, from ten places, each looked at six ways round, the whole picture stays under 160 draws and 500,000 triangles.',
+  shore: true,
+  setup() { fresh({ bubbles: false, lash: false }); },
+  play() {
+    const { gfx, tpc, run } = G(), M = shore(), L = M.land, seen = [], kinds = run.stage.elites.map((e) => e.kind), spots = [[M.stage.start[0], M.stage.start[2]], L.roads[1][30], L.roads[2][45], ...L.tops.map((t) => [t.x * 0.85, t.z * 0.85]), ...L.places.map((p) => [p.x * 0.8, p.z * 0.8])];
+    for (let i = 0; i < 3; i++) M.wake(i, 1); step(60);
+    for (const [x, z] of spots) for (let k = 0; k < 6; k++) { stand(x, z, k / 6 * Math.PI * 2); tpc.pitch = 0.45; step(3); gfx.render(); seen.push({ draws: gfx.frameInfo.calls, tris: gfx.frameInfo.triangles, at: [r3(x), r3(z), k] }); }
+    M.sleep(); const most = seen.reduce((a, b) => b.tris > a.tris ? b : a), draws = Math.max(...seen.map((s) => s.draws));
+    return ok(kinds.length === 3 && draws <= 160 && most.tris < 500000, { kinds, draws, most, over400: seen.filter((s) => s.tris > 400000).length, of: seen.length });
+  },
+});
 story('shore/the-camera-stays-out-of-the-ground', cameraOnHills('shore'));
 story('shore/what-stands-there-does-not-pull-the-camera-in', {
   about: 'With a dead tree, coral or a crystal between the jelly and the camera, the camera stays as far off as it was: what is in the way thins out instead.',
