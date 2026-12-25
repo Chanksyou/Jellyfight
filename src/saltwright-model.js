@@ -35,6 +35,7 @@ const VARY = 'varying vec3 vN, vV, vL, vP, vA; varying vec4 vFx, vSick, vWell; v
 const LIGHT = `vec4 w = texture2D(uWeave, onMap(at.xz)), g = texture2D(uGlowMap, onMap(at.xz));
   vec3 j = uJ + vec3(0.0, 0.07, 0.0) - at; float d2 = dot(j, j);
   vL = uJellyColor * uJellyLight * 1.5 / (d2 + 0.006) * (0.3 + 0.7 * max(0.0, dot(j / sqrt(d2 + 1e-6), n))) + (g.rgb * 1.6 + uPulse * w.r * 1.2) * exp(-max(0.0, at.y - uGround) * 7.0);
+  vL /= 1.0 + 1.1 * max(vL.g, max(vL.r, vL.b));      // (up close its light doesn't wash the bone out)
   vMoon = 0.45 + 0.55 * canopy(at.xz); vN = n; vV = cameraPosition - at;
   vec4 mv = viewMatrix * vec4(at, 1.0); gl_Position = projectionMatrix * mv; vHaze = hazeAt(-mv.z);`;
 const BODYV = `${SHARED}
@@ -75,17 +76,13 @@ const BODYF = `#include <common>
 #include <logdepthbuf_pars_fragment>
 uniform sampler2D uNoise, uCrust; uniform vec3 uHaze, uMoon, uMoonDir, uSky, uUnder, uPulse, uRot, uRotEdge, uHot, uSaltC, uGold, uSpot; uniform float uT, uSick, uLine, uHope, uFlash, uRage, uRimK, uSalt, uHeat;
 ${VARY}
-float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 bool is(float k) { return abs(vFx.z - k) < 0.1; }
 // The shore's mark: long streaks over its own colours, broken into grains that caught light, a few loose ones beside them
-float grains(vec2 q, float n) {
-  vec2 g = q * n, id = floor(g), o = vec2(hash2(id), hash2(id + 5.1)) - 0.5; float big = hash2(id + 9.7);
-  return mix(0.42, smoothstep(0.50, 0.24, length(fract(g) - 0.5 - o * 0.4) / (0.45 + 0.75 * big)) * (0.75 + 0.4 * sin(uT * (1.5 + 3.0 * big) + big * 40.0)), smoothstep(0.95, 0.4, max(fwidth(g.x), fwidth(g.y))));
-}
 float mark(vec2 q, float rage) {
-  vec2 w = texture2D(uNoise, q * 0.11 + 0.4).rg - 0.5; float n = texture2D(uNoise, q * vec2(0.115, 0.045) + w * 0.09 + 0.21).g, patchy = smoothstep(0.50, 0.64, texture2D(uNoise, q * vec2(0.06, 0.045) + vec2(0.31, uT * 0.004)).r + 0.13 * rage);
-  float d = abs(n - 0.5), core = smoothstep(0.040, 0.006, d), halo = smoothstep(0.12, 0.03, d), grit = grains(q, 44.0) * 0.8 + grains(q + 3.7, 19.0) * 0.6;
-  return patchy * (core * (0.18 + 1.15 * grit) + halo * 0.55 * grit * grit);
+  vec2 w = texture2D(uNoise, q * 0.11 + 0.4).rg - 0.5; float n = texture2D(uNoise, q * vec2(0.115, 0.045) + w * 0.09 + 0.21).g, patchy = smoothstep(0.55, 0.66, texture2D(uNoise, q * vec2(0.06, 0.045) + vec2(0.31, uT * 0.004)).r + 0.10 * rage);
+  float d = abs(n - 0.5), core = smoothstep(0.034, 0.004, d), halo = smoothstep(0.10, 0.02, d); vec2 p = q + w * 0.4; float a = texture2D(uNoise, p * 0.83).b, b = texture2D(uNoise, p.yx * 0.41 + 0.3).b;
+  float grit = smoothstep(0.50, 0.66, a) * (0.7 + 0.5 * sin(uT * 2.3 + b * 40.0)) + 0.7 * smoothstep(0.54, 0.70, b);      // grains, small and larger
+  return patchy * (core * (0.16 + 1.25 * grit) + halo * 0.45 * grit * grit);
 }
 void main() {
   #include <logdepthbuf_fragment>
@@ -100,19 +97,19 @@ void main() {
     vec3 p2 = cross(dpy, n), p1 = cross(n, dpx), T = p2 * dux.x + p1 * duy.x, B = p2 * dux.y + p1 * duy.y; float len = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-24));
     vec2 lean = ((big.rg - 0.5) * 1.25 + (small.rg - 0.5) * 0.85) * rough; n = normalize(n - (T * lean.x + B * lean.y) * len * 1.35);
     smoothN = normalize(mix(smoothN, n, 0.55));
-    float pit = smoothstep(0.34, 0.12, big.a), worn = smoothstep(0.62, 0.86, big.a);
-    base *= mix(1.0, 0.55 + 0.75 * big.b + 0.45 * (small.a - 0.3), rough); base = mix(base, base * 0.25, pit * rough); base = mix(base, base * 1.5 + 0.03, worn * 0.5 * rough); open *= mix(1.0, 0.65 + 0.5 * big.b, rough);
+    float pit = smoothstep(0.30, 0.02, big.a) * smoothstep(0.35, 0.6, far.r), worn = smoothstep(0.62, 0.86, big.a);
+    base *= mix(1.0, 0.55 + 0.75 * big.b + 0.45 * (small.a - 0.3), rough); base = mix(base, base * 0.35, pit * rough); base = mix(base, base * 1.5 + 0.03, worn * 0.5 * rough); open *= mix(1.0, 0.65 + 0.5 * big.b, rough);
     base *= 0.72 + 0.56 * far.g;
     // salt dried on it, in tide lines; it goes as the crust does
-    if (is(${KIND.shell}.0) || is(${KIND.arm}.0)) { float tide = smoothstep(0.03, 0.0, abs(fract(texture2D(uNoise, q * 0.16).r * 5.0) - 0.5) - 0.02) * smoothstep(0.35, 0.6, small.a), dust = smoothstep(0.60, 0.74, far.r * 0.75 + 0.35 * small.b + 0.05) * smoothstep(0.1, 0.7, smoothN.y), k = max(tide * 0.35, dust * 0.8) * smoothstep(0.0, 0.5, uSalt) * s; base = mix(base, uSaltC * 0.62, k); shine *= 1.0 - 0.7 * k; }
+    if (is(${KIND.shell}.0) || is(${KIND.arm}.0)) { float tide = smoothstep(0.03, 0.0, abs(fract(texture2D(uNoise, q * 0.16).r * 5.0) - 0.5) - 0.02) * smoothstep(0.35, 0.6, small.a), dust = smoothstep(0.66, 0.80, far.r * 0.75 + 0.35 * small.b + 0.05) * smoothstep(0.1, 0.7, smoothN.y), k = max(tide * 0.35, dust * 0.8) * smoothstep(0.0, 0.5, uSalt) * s; base = mix(base, uSaltC * 0.62, k); shine *= 1.0 - 0.7 * k; }
   }
   if (is(${KIND.arm}.0)) {                                             // the eye painted on the inside of each upper arm: a white ring, a red-violet one, a black heart
     vec2 d = (vP.xz - vec2(0.0, ${SPOT.z.toFixed(4)})) * vec2(1.0, 0.86) / ${SPOT.r.toFixed(4)}; float r = length(d) + 0.10 * (far.g - 0.5) + 0.05 * (small.b - 0.5), on = smoothstep(0.004, 0.008, vP.y);
     base = mix(base, vec3(0.62, 0.58, 0.50) * (0.7 + 0.5 * small.b), on * smoothstep(1.0, 0.93, r)); base = mix(base, uSpot * (0.75 + 0.5 * big.b), on * smoothstep(0.74, 0.67, r)); base = mix(base, vec3(0.012, 0.006, 0.016), on * smoothstep(0.34, 0.28, r));
     float ring = on * smoothstep(1.0, 0.9, r); own += uSpot * 0.10 * ring * smoothstep(0.76, 0.66, r) * smoothstep(0.28, 0.36, r); glow -= ring;
   }
-  if (bone) { float web = abs(texture2D(uNoise, q * 0.33 + 0.1).g - 0.5), split = smoothstep(0.022, 0.004, web); base *= 1.0 - 0.65 * split; float heat = uHeat * (0.35 + 0.65 * vFx.w); own += uHot * heat * (0.55 + 2.4 * split + 1.0 * smoothstep(0.35, 0.1, big.a)) * (0.85 + 0.15 * sin(uT * 23.0)); base = mix(base, uHot * 0.5, 0.45 * heat); }
-  if (is(${KIND.blade}.0)) { float x = abs(fract(q.x * 3.0) - 0.5) * 2.0; base *= 0.8 + 0.35 * smoothstep(0.25, 0.9, x); own += base * uMoon * 0.35 * max(0.0, dot(-smoothN, uMoonDir)); }   // (thin: the moon comes through)
+  if (bone) { vec2 bent = q + (far.rg - 0.5) * 0.25; float split = smoothstep(0.020, 0.002, abs(texture2D(uNoise, bent * 0.23 + 0.1).g - 0.5)) * smoothstep(0.48, 0.62, texture2D(uNoise, q * 0.17 + 0.6).r), hole = smoothstep(0.62, 0.74, texture2D(uNoise, q * 0.52 + 0.7).g); base *= mix(vec3(1.0), vec3(0.42, 0.33, 0.27), hole * (0.5 + 0.5 * small.b)); float heat = uHeat * (0.35 + 0.65 * vFx.w); own += uHot * heat * (0.55 + 2.4 * split + 1.0 * smoothstep(0.35, 0.1, big.a)) * (0.85 + 0.15 * sin(uT * 23.0)); base = mix(base, uHot * 0.5, 0.45 * heat); }
+  if (is(${KIND.blade}.0)) { float x = abs(fract(q.x * 9.0 + 0.12 * far.r) - 0.5) * 2.0; base *= 0.72 + 0.5 * smoothstep(0.1, 0.8, x); own += base * uMoon * 0.35 * max(0.0, dot(-smoothN, uMoonDir)); }   // (thin: the moon comes through)
   if (grain) { base = uSaltC; shine = 1.0; }
   // the light: the sky and what comes back off the salt, the moon, the jelly
   float moon = dot(n, uMoonDir); vec3 light = (mix(uUnder, uSky, n.y * 0.5 + 0.5) * (0.35 + 0.65 * open) + uMoon * vMoon * max(0.0, (moon + 0.22) / 1.22) * mix(0.25, 1.0, open)) * 0.62 + vL * (0.4 + 0.6 * open);
@@ -124,7 +121,7 @@ void main() {
   if (eye) {
     // an egg of facets with a bright band about its middle, six rows deep; and three dark false pupils, over, on and under the band, that point at whoever looks at it
     vec3 A = normalize(vA), e = normalize(vN); float up = dot(e, A), vu = clamp(dot(v, A), -0.7, 0.7); vec3 e1 = normalize(e - A * up), v1 = normalize(v - A * vu); float side = acos(clamp(dot(e1, v1), -1.0, 1.0)) * sqrt(max(1e-5, 1.0 - up * up)), y0 = up - vu * 0.55;
-    float band = smoothstep(0.155, 0.135, abs(up)), rows = 0.55 + 0.45 * cos(up * 125.0), fine = smoothstep(0.9, 0.3, fwidth(q.x * 74.0)); vec2 f = vec2(q.x * 74.0, q.y * 34.0); f.x += 0.5 * floor(mod(f.y, 2.0)); float cell = mix(0.75, smoothstep(0.62, 0.25, length(fract(f) - 0.5)), fine);
+    float band = smoothstep(0.155, 0.135, abs(up)), rows = 0.72 + 0.28 * cos(up * 125.0), fine = smoothstep(0.9, 0.3, fwidth(q.x * 74.0)); vec2 f = vec2(q.x * 74.0, q.y * 34.0); f.x += 0.5 * floor(mod(f.y, 2.0)); float cell = mix(0.75, smoothstep(0.62, 0.25, length(fract(f) - 0.5)), fine);
     vec3 dome = mix(vWell.rgb, vSick.rgb, s) * (0.55 + 0.7 * cell) * (0.8 + 0.5 * far.r); dome += mix(uPulse, uRotEdge, s) * 0.05 * pow(turned, 2.0);
     vec3 belt = mix(uGold * 0.9, uRot * 1.25, s) * rows * (0.75 + 0.5 * cell);
     float pupil = max(smoothstep(0.17, 0.12, length(vec2(side, (y0 - 0.46) * 0.72))), max(smoothstep(0.17, 0.12, length(vec2(side, (y0 + 0.46) * 0.72))), smoothstep(0.15, 0.10, side) * smoothstep(0.24, 0.2, abs(up))));
@@ -132,8 +129,8 @@ void main() {
     col += sky * fres * 1.3 + uSky * smoothstep(0.86, 0.93, dot(e, normalize(v * 0.6 + vec3(0.10, 0.85, 0.0)))) * 0.55 + uMoon * pow(max(0.0, dot(e, h)), 420.0) * 3.0; glow = -1.0;
   }
   // the mark, and an outline of it that shows from far off
-  float rim = smoothstep(0.62, 0.96, turned) * smoothstep(0.35, 0.8, open0) * (grain ? 0.0 : 1.0) * (hair ? 0.25 : 1.0), k = grain || hair ? 0.0 : s * max(0.0, 1.0 + glow) * mark(q, uRage) * (0.95 + 0.9 * uRage) * (bone ? 0.35 : 1.0);
-  col = mix(col, col * 0.35, clamp(k * 1.5, 0.0, 0.8)); col += mix(uRotEdge * 0.7, uRot, smoothstep(0.1, 0.8, k)) * k * 1.25 + uRotEdge * s * rim * uRimK * (0.55 + 0.75 * small.b) * (eye ? 0.35 : is(0.0) ? 1.0 - 0.75 * vFx.w : 1.0);
+  float rim = smoothstep(0.70, 0.97, turned) * smoothstep(0.35, 0.8, open0) * (grain ? 0.0 : 1.0) * (hair ? 0.25 : 1.0), k = grain || hair ? 0.0 : s * max(0.0, 1.0 + glow) * mark(q, uRage) * (0.9 + 0.6 * uRage) * (bone ? 0.3 : is(9.0) ? 0.0 : is(10.0) ? 0.5 : vFx.y > 0.965 ? 0.55 : 1.0);
+  col = mix(col, col * 0.35, clamp(k * 1.5, 0.0, 0.8)); col += mix(uRotEdge * 0.7, uRot, smoothstep(0.1, 0.8, k)) * k * 1.25 + uRotEdge * s * rim * uRimK * (0.55 + 0.75 * small.b) * (eye ? 0.35 : is(7.0) || is(3.0) ? 0.3 : is(0.0) ? 1.0 - 0.75 * vFx.w : 1.0);
   col += own + (1.0 - s) * uPulse * turned * turned * 0.10 * uHope + healing * (uPulse + 0.25) * 0.8 + uFlash * vec3(1.0);
   gl_FragColor = vec4(mix(col, uHaze, vHaze), 1.0);
   #include <tonemapping_fragment>
@@ -250,7 +247,7 @@ export class SaltwrightModel {
         // how steep: to the height its underside is carried at over the ground there, never turning far from the ring before
         const w = tail ? 0.030 : r.h * 0.76, gx = this.ground(_a.x + x * r.l, _a.z + z * r.l), want = gx + (CLEAR[i] * (o.y / STANDING) + w) * flat;
         let a = asin(clamp((_a.y - want) / r.l, -0.8, 0.8)); a = clamp(clamp(a, tilt - 0.30, tilt + 0.30), -0.65, 0.65); tilt = a;
-        a -= p.curl < 0 ? -p.curl * 2.0 * q * q * -1 * -1 : 0; a += p.curl > 0 ? p.curl * (-0.55 * bellAt(q, 0.35) + 2.2 * smooth(0.45, 1, q)) : 0; a = clamp(a, -2.4, 2.4);
+        a += p.curl < 0 ? p.curl * 2.0 * q * q : p.curl * (2.2 * smooth(0.45, 1, q) - 0.55 * exp(-(((q - 0.35) / 0.22) ** 2))); a = clamp(a, -2.4, 2.4);
         this.aim(f, atan2(-x, -z), a, mix(R0, p.roll + shake * 1.5 * sin(i), q) * (1 - 0.55 * q)); f.p.copy(_a);
         _b.copy(_a).addScaledVector(f.Z, -r.l); const low = this.ground(_b.x, _b.z) + w * 0.92 * flat + 0.004; if (_b.y < low) { _b.y = low; f.Z.subVectors(_a, _b).normalize(); square(f.X, f.Z, UP); f.Y.crossVectors(f.Z, f.X); _b.copy(_a).addScaledVector(f.Z, -r.l); _b.y = max(_b.y, low); }
         _a.copy(_b); y = _a.y;
@@ -287,7 +284,7 @@ export class SaltwrightModel {
       _e.subVectors(this.look, this.home).sub(h.p); if (_e.lengthSq() < 1e-6) _e.copy(h.Z); _e.normalize(); { const d = _e.dot(h.Z); if (d < -0.1) _e.addScaledVector(h.Z, -0.1 - d).normalize(); }
       _d.multiplyScalar(w).addScaledVector(_e, 1 - w); if (_d.lengthSq() < 1e-4) _d.copy(h.Z); _d.normalize(); if (this.still || E.dir.lengthSq() < 0.5) E.dir.copy(_d); else E.dir.lerp(_d, 1 - exp(-dt * 30)); if (E.dir.lengthSq() < 0.05) E.dir.copy(_d); E.dir.normalize();
       this.on(B, EYE[0] * m, EYE[1], EYE[2], f.p).addScaledVector(E.dir, 0.0055).addScaledVector(h.Y, 0.0016 * sin(t * 1.9 + s * 2));
-      const roll = E.r * w * 0.8 - m * 0.30; f.Z.copy(E.dir); f.Y.copy(h.Y).multiplyScalar(cos(roll)).addScaledVector(h.X, sin(roll)); square(f.Y, f.Z, h.X); f.X.crossVectors(f.Y, f.Z); this.send(b);
+      const roll = E.r * w * 0.8 - m * 0.42; f.Z.copy(E.dir); f.Y.copy(h.Y).multiplyScalar(cos(roll)).addScaledVector(h.X, sin(roll)); square(f.Y, f.Z, h.X); f.X.crossVectors(f.Y, f.Z); this.send(b);
       // a paddle: held out and up beside its face, trailing it, flicking now and then
       const q = this.paddles[s], pb = BONES.paddle(s), pf = F[pb], flick = 0.22 * max(0, sin(t * 0.9 + s * 2.1)) ** 24 * sin(t * 26); this.on(B, PADDLE[0] * m, PADDLE[1], PADDLE[2], pf.p);
       _d.copy(h.X).multiplyScalar(m * (1.15 - 0.45 * o.feel)).addScaledVector(h.Y, 0.22 + 0.10 * sin(t * 1.1 + s) + flick).addScaledVector(h.Z, 0.45 + 0.8 * o.feel).normalize(); if (this.still) { q.d.copy(_d); q.v.set(0, 0, 0); } else follow(q.d, q.v, _d, 17, dt);
@@ -361,7 +358,6 @@ export class SaltwrightModel {
     p.needsUpdate = a.needsUpdate = true;
   }
 }
-const bellAt = (q, c) => exp(-(((q - c) / 0.22) ** 2));
 // a moved to `long` from b, the way it lay; and no farther than `long`
 function stretch(a, b, long) { _q.subVectors(a, b); const l = _q.length() || 1e-6; a.copy(b).addScaledVector(_q, long / l); }
 function keep(a, b, long) { _q.subVectors(a, b); const l = _q.length(); if (l > long) a.copy(b).addScaledVector(_q, long / l); }
