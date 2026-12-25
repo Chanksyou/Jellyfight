@@ -37,6 +37,7 @@ import { Hazards } from './mire-hazards.js';
 import { Underbell } from './mire-underbell.js';
 import { MireAnimals } from './mire-animals.js';
 import { Barrowback } from './barrowback.js';
+import { Wickmother } from './wickmother.js';
 
 const TAU = Math.PI * 2, TILE = 22;
 const SPORES = 520, PUFFS = 380, ROOM = 116000;   // (ROOM: triangles for the plants and what lies on the ground)
@@ -256,11 +257,15 @@ class Mire {
   }
 
   // Its own Elites, each on a high ground (land.tops): the Barrowback lies on the steepest, where the mound falls away
-  // fastest on every side (its lure and its lunge want a hill to come down). The other two are still to come.
+  // fastest on every side (its lure and its lunge want a hill to come down). Of the two left, the wider is kept for the
+  // Gloamwing (still to come) and the Wickmother has the last.
   elites() {
-    const { at } = this.land, drop = (t) => { let d = 0; for (let i = 0; i < 12; i++) d += t.y - at(t.x + Math.cos(i * TAU / 12) * 0.7, t.z + Math.sin(i * TAU / 12) * 0.7); return d; };
-    const t = [...this.land.tops].sort((a, b) => drop(b) - drop(a))[0], near = 2.15, low = 0.15, box = (s) => (s > 0 ? [near, 3.5] : [-3.5, -near]), [x0, x1] = box(t.sx), [z0, z1] = box(t.sz);
-    return [{ kind: 'barrowback', brain: Barrowback, jungle: this, top: this.land.tops.indexOf(t), at: [t.x, at(t.x, t.z), t.z], face: Math.atan2(-t.x, -t.z), area: `${t.sx > 0 ? 'east' : 'west'} ${t.sz > 0 ? 'south' : 'north'} high ground`, wake: { min: [x0, t.y - low, z0], max: [x1, t.y + 0.9, z1] } }];
+    const { at, tops } = this.land, drop = (t) => { let d = 0; for (let i = 0; i < 12; i++) d += t.y - at(t.x + Math.cos(i * TAU / 12) * 0.7, t.z + Math.sin(i * TAU / 12) * 0.7); return d; };
+    const [steep, ...rest] = [...tops].sort((a, b) => drop(b) - drop(a)), [, last] = rest.sort((a, b) => b.wide - a.wide), near = 2.15, low = 0.15, box = (s) => (s > 0 ? [near, 3.5] : [-3.5, -near]);
+    return [['barrowback', Barrowback, steep], ['wickmother', Wickmother, last]].map(([kind, brain, t]) => {
+      const [x0, x1] = box(t.sx), [z0, z1] = box(t.sz);
+      return { kind, brain, jungle: this, top: tops.indexOf(t), at: [t.x, at(t.x, t.z), t.z], face: Math.atan2(-t.x, -t.z), area: `${t.sx > 0 ? 'east' : 'west'} ${t.sz > 0 ? 'south' : 'north'} high ground`, wake: { min: [x0, t.y - low, z0], max: [x1, t.y + 0.9, z1] } };
+    });
   }
 
   // What of the bog reaches the jelly, for its sound (ambience.js): 0..1, but the sides (-1 left..1 right) and `breath`.
@@ -279,7 +284,7 @@ class Mire {
     H.her = 1 / (1 + Math.max(0, Math.hypot(p.x, p.z) - 0.6) ** 2 * 0.9); H.herSide = this.aside(-p.x, -p.z);
     H.breath = Math.cos(t / BREATH * TAU); H.wade = this.stage.wading(p) ? 1 : 0;
     let fear = 0; for (let k = 0; k < 6; k++) fear = Math.max(fear, W.read(W.fear, p.x + Math.cos(k) * 0.3, p.z + Math.sin(k) * 0.3));
-    H.calm += ((fear > 0.25 ? 0 : 1) - H.calm) * (1 - Math.exp((H.t - t) * 1.8)); H.t = t;
+    H.calm += ((fear > 0.25 ? 0 : 1) - H.calm) * (1 - Math.exp(Math.min(0, H.t - t) * 1.8)); H.t = t;
     return H;
   }
   // which side of the picture (x, z) m from the jelly is on: -1 left..1 right, 0 right under it
