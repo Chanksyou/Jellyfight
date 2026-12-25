@@ -1361,6 +1361,16 @@
 
 
   /* the coast: its plants (coast-plants.js) */
+  --coast-plant-kelp: #4b4630 #5b4a30 #6f6547 #27566f;      --coast-plant-eelgrass: #33564a #46603f #66744f #27566f;   /* each kind: its two tints, what of it is pale, and its own light */
+  --coast-plant-seapen: #76859f #8d8896 #8c8890 #4a9cf0;    --coast-plant-fanworm: #6f8794 #93887c #5c5851 #4a9cf0;
+  --coast-plant-tubestar: #7f8b9c #6f888a #4c4742 #4a9cf0;  --coast-plant-beadlet: #2c4038 #4a3b2f #3f4b44 #4a9cf0;
+  --coast-plant-wrackweed: #38392a #4a4130 #6a6148 #1f4152; --coast-plant-reefcrust: #465252 #55524d #48605e #7fb8c8;
+  --coast-plant-marram: #66745f #7c795f #a3adb2 #b4cfe6;    --coast-plant-seaoats: #7b7a5e #8b7f64 #a1917a #c6cfd6;
+  --coast-plant-goatsfoot: #46645a #587060 #75695c #9fcfc4; --coast-plant-holly: #566d80 #68808e #4a626a #5f7f94;
+  --coast-plant-thrift: #827c88 #938b87 #5f7a64 #c2cddb;    --coast-plant-samphire: #3f5f5c #4f6a55 #5f6f55 #5f8f86;
+  --coast-plant-glasswort: #467064 #5a7052 #6f4f44 #9fdcc8;
+  --coast-plant-dusk: 0.86 0.98 1.2 0.5;   --coast-plant-light: 0.85 1.12 0.45;   /* what the dark before the dawn does to their colours (red, green, blue), and how much of it; how bright they stand before the dawn and after it, and how much further open */
+  --coast-leaf-age: 0.4;   /* brown tips and flecks */
 
 
   /* the coast: its Well (coast-well.js) */
