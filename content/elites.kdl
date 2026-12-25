@@ -256,8 +256,8 @@ elite "wickmother" name="The Wickmother" icon="🕯️" hp=310 aggro=1.2 angry=0
 
 // the Paleshore's mason: the Saltwright, a mantis shrimp that was told to shut every crack in the salt (src/saltwright.js; s are
 // real s, m). test=#true like the Barrowback. It picks by where you are, and every third attack is its double strike:
-//   jabs:   close. blows= punches (angry: angryBlows=, both arms at once, the second lane lead= s ahead of you, or apart= rad beside
-//           you), the first after windup= s, then every= s apart (angryEvery=). Each goes down a lane width= wide, height= tall and
+//   jabs:   close. blows= punches (angry: angryBlows=, both arms at once, the second lane ahead of you, lead= times as far round as
+//           you'll get by the blow, so swim on and you're between the two; or apart= rad beside you if you're still), the first after windup= s, then every= s apart (angryEvery=). Each goes down a lane width= wide, height= tall and
 //           length= long from start= before it, that follows you until lock= of its time; it comes on at press= m/s between them
 //   lift:   further off. lifts= times, every= s apart after windup=, it pounds the ground and marks the plate of salt you stand on
 //           (angry: the next one over too); light gets there in run= s, and fuse= s after the pound the plate is kicked up= m high
@@ -267,7 +267,7 @@ elite "wickmother" name="The Wickmother" icon="🕯️" hp=310 aggro=1.2 angry=0
 //           angryDoubles=, each next one again= as long). Then its hammer is stuck for stuck= s (angry: angryStuck=): hit it
 // settle= is how long each takes to come to rest, rest= the breath before the next
 elite "saltwright" name="The Saltwright" icon="🔨" hp=330 aggro=1.25 angry=0.65 test=#true tip="The Saltwright hits the same spot twice, then its hammer sticks. Hit it while it's stuck." proof="shore/saltwright-the-second-hit-sticks" {
-    jabs dmg=3 blows=3 angryBlows=3 windup=0.55 every=0.38 angryEvery=0.52 lock=0.3 lead=0.35 apart=0.42 start=0.1 width=0.13 length=0.66 height=0.14 press=0.22 knock=0.6 settle=0.3 rest=0.2
+    jabs dmg=3 blows=3 angryBlows=3 windup=0.55 every=0.38 angryEvery=0.56 lock=0.3 lead=2.4 apart=0.42 start=0.1 width=0.13 length=0.66 height=0.14 press=0.22 knock=0.6 settle=0.3 rest=0.2
     lift dmg=4 lifts=3 windup=0.6 every=0.6 fuse=0.8 run=0.35 up=0.13 air=0.42 height=0.12 launch=1.1 knock=0.7 settle=0.5 rest=0.2
     twice dmg=4 dmg2=6 doubles=1 angryDoubles=2 windup=0.9 angryWindup=0.8 again=1 lock=0.4 second=0.52 radius=0.16 grow=1.3 dart=0.42 knock=1.1 settle=0.22 stuck=2.0 angryStuck=1.6
 }

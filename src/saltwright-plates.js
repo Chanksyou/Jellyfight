@@ -84,6 +84,8 @@ export class Plates {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); this.covers.set(o, g);
     return g;
   }
+  // the covers of the plates within `far` m of (x, z), one a call: worked out as it wakes, so none is while you fight
+  ready(x, z, far) { const P = this.land.plates; for (let i = 0; i < P.length; i += 6) if (!this.covers.has(i) && hypot(P[i] - x, P[i + 1] - z) < far) { this.cover(i); return; } }
   // is the jelly's middle on it, its feet lower than `height` over the ground? (body: kept for the hit rules' shape; a plate hits what stands on it)
   hits(o, feet, body, height) { return feet.y - this.land.at(feet.x, feet.z) < height && within(this.outline(o).points, feet.x, feet.z); }
 

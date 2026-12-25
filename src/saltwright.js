@@ -11,7 +11,7 @@
 //   twice  every third: one circle on you. It darts in and hits it, and hits the same spot again, harder and wider: don't step
 //          back in. The second blow drives its hammer into the salt, where it stays stuck for stuck= s. Your moment to hit it
 // Under angry= of its Health it rears up, throws its arms wide to show the eyes painted on them, and the salt breaks off its
-// back. From then on everything comes in pairs: both arms jab at once, one where you're going; two plates go up; it goes for
+// back. From then on everything comes in pairs: both arms jab at once, one ahead of you as you go; two plates go up; it goes for
 // two places before a hammer sticks. Beaten, it heals, and lives on its high ground, opening cracks (saltwright-life.js).
 //
 // Every move is a set of `keys` (channel: [[time, value, ease], …], times in s) read over STAND, blended in from whatever
@@ -144,9 +144,9 @@ export class Saltwright {
       if (!this.met) { this.met = true; this.kneel(); this.play('wake', WAKE.secs, WAKE.keys); e.cool = max(e.cool, WAKE.secs - 0.2); }
       else if (this.move === 'alone') this.play('stand', 9e9, {});
       if (!e.angry && e.hp < e.maxHp * e.def.angry && this.move !== 'wake' && this.move !== 'stuck') { e.angry = true; e.cool = max(e.cool, SHOW.secs); this.play('show', SHOW.secs, SHOW.keys); }
-      if (this.move === 'wake') { free = this.t > 0.9; if (this.now(0.35)) this.crumbs(8, 0.3); if (this.now(WAKE.up)) this.say('wake'); if (this.t < 1.2) { this.turnTo(you, 6, dt); this.kneel(); } if (this.now(WAKE.knock)) this.pound(1); }
+      if (this.move === 'wake') { this.plates.ready(this.home.x, this.home.z, 0.8); free = this.t > 0.9; if (this.now(0.35)) this.crumbs(8, 0.3); if (this.now(WAKE.up)) this.say('wake'); if (this.t < 1.2) { this.turnTo(you, 6, dt); this.kneel(); } if (this.now(WAKE.knock)) this.pound(1); }
       if (this.move === 'show') { free = false; this.show(you); }
-      if (this.move === 'stuck') { free = false; this.stuck(); }
+      if (this.move === 'stuck') { free = false; this.stuck(); if (!e.angry && e.hp < e.maxHp * e.def.angry) e.cool = max(e.cool, 0.1); }   // (hurt enough to change: that comes before its next attack)
       if (this.t > this.secs) this.play('stand', 9e9, {});
       if (this.move === 'stand') {
         this.turnTo(you, 5, dt);
@@ -247,7 +247,7 @@ export class Saltwright {
   }
 
   // Jabs: blow after blow, one arm and then the other, each down a lane of its own at where you are as its aim locks. Angry: both
-  // arms at once, the second lane where you're going (or beside you, if you're going nowhere)
+  // arms at once, the second lane ahead of you, so that you slip between the two if you keep going (or beside you, if you're going nowhere)
   jabsStart(S) {
     const angry = this.e.angry, n = angry ? S.angryBlows : S.blows, every = angry ? S.angryEvery : S.every, K = { cl: [[0, 0]], cr: [[0, 0]], hot: [[0, 0]], ahead: [[0, 0]], squash: [[0, 0]], hp: [[0, 0]], rear: [[0, 0.35], [S.windup * 0.6, 0.6]], scan: [[0, 0]], feel: [[0, 0]], fan: [[0, 0.2]], roll: [[0, 0]], bend: [[0, 0]] };
     for (let i = 0; i < n; i++) {
@@ -266,9 +266,9 @@ export class Saltwright {
       if (m.done || t < m.from) continue;
       const lock = m.h - (m.h - m.from) * (1 - S.lock), n = angry ? 2 : 1;
       if (t < lock || !m.yaws.length) {
-        const at = atan2(this.px - this.x, this.pz - this.z), led = atan2(this.px + this.vx * S.lead - this.x, this.pz + this.vz * S.lead - this.z), off = wrap(led - at);
+        const at = atan2(this.px - this.x, this.pz - this.z), off = (this.vx * cos(at) - this.vz * sin(at)) * (m.h - lock) * S.lead / max(this.far, 0.1);   // how far round it you'll be when the blow lands, lead= times over: swim on and you're between the two
         this.turnTo(at, 14, this.dt, TURN * 3); const best = clamp(wrap(at - this.yaw), -0.6, 0.6) + this.yaw;
-        m.yaws[0] = best; if (n > 1) m.yaws[1] = best + (abs(off) > S.apart * 0.6 ? clamp(off, -0.8, 0.8) : S.apart * (m.arm ? -1 : 1));
+        m.yaws[0] = best; if (n > 1) m.yaws[1] = best + (abs(off) > S.apart * 0.6 ? clamp(off, -1.2, 1.2) : S.apart * (m.arm ? -1 : 1));
         m.x = this.x; m.z = this.z;
       }
       for (let i = 0; i < n; i++) {

@@ -6,7 +6,7 @@ import { CONFIG } from '../config.js';
 import { CONTENT } from '../content.js';
 import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx.js';
 import { ACTS } from '../saltwright-life.js';
-import { EVERY_ATTACK, G, V, checkAttack, fresh, ok, record, salty, saltSpot, shownWarnings, startSalty, step, story, stub, tp } from './kit.js';
+import { EVERY_ATTACK, G, V, checkAttack, fresh, ok, record, salty, saltSpot, shownWarnings, startSalty, step, story, stub, tp, noChests } from './kit.js';
 
 const WALK = CONFIG.player.walkSpeed;   // m/s: a new jelly's own pace
 const SK = () => CONTENT.elites.saltwright.skills;
@@ -47,11 +47,18 @@ swStory('picks-by-where-you-stand', 'Close it jabs, but never twice running; fur
   return ok(near === 'jabs,lift,twice,jabs,lift,twice' && far === 'lift,lift,twice,lift,lift,twice', { near, far });
 });
 
-swStory('jabs-follow-you', 'Its jabs go where you are when each one locks: stand still and all of them hit, keep swimming round it and none does. Angry it jabs with both arms at once, the second lane beside you.', () => {
+swStory('jabs-follow-you', "Its jabs go where you are when each one locks: stand still and all of them hit, keep swimming round it and none does. Angry it jabs with both arms at once, the second lane ahead of you: swim on, from standing still or already going, and you slip between the two; stop once you're out of the first and you're safe too.", () => {
   const S = SK().jabs, e = startSalty('jabs', { at: [0, 0.4] }), a = record('damage_taken'); const secs = whole(e, () => around(e, 0.4)), stood = hits(a).map((d) => d.amount);
   const f = startSalty('jabs', { at: [0, 0.4] }), b = record('damage_taken'); let way = f.brain.yaw; whole(f, () => { way += WALK / 60 / 0.42; put(f, f.brain.x + Math.sin(way) * 0.42, f.brain.z + Math.cos(way) * 0.42); });
   const g = startSalty('jabs', { at: [0, 0.4], angry: true }); let lanes = 0; whole(g, () => { lanes = Math.max(lanes, shownWarnings().floor.length); });
-  return ok(stood.length === S.blows && stood.every((d) => d === S.dmg) && !hits(b).length && lanes === 2 && secs < 2.2, say({ stood, moving: hits(b).length, lanes, secs }));
+  // a new jelly swimming round it while it's angry, `d` m from its middle; `stop` s after each pair of lanes locks it holds still until they land
+  const angry = (d, stop) => {
+    const h = startSalty('jabs', { at: [0, d], angry: true }), B = h.brain, P = G().player.position, log = record('damage_taken'); let x = P.x - B.home.x, z = P.z - B.home.z;
+    whole(h, () => { const m = B.marks.find((q) => !q.done && B.t >= q.from), w = Math.atan2(x - B.x, z - B.z), v = m && B.t > m.h - (m.h - m.from) * (1 - S.lock) + stop ? 0 : WALK / 60; x += Math.cos(w) * v; z -= Math.sin(w) * v; put(h, x, z); });
+    return hits(log).length;
+  };
+  const on = [0.3, 0.45, 0.6].map((d) => angry(d, 9)), halted = [0.3, 0.45, 0.6].map((d) => angry(d, 0.25)), still = angry(0.4, -9);
+  return ok(stood.length === S.blows && stood.every((d) => d === S.dmg) && !hits(b).length && lanes === 2 && secs < 2.2 && !Math.max(...on, ...halted) && still === S.angryBlows, say({ stood, moving: hits(b).length, lanes, secs, on, halted, still }));
 });
 
 swStory('the-warning-is-the-plate', "It pounds the ground, and the plate of salt you stand on is the Warning: its own shape, crack to crack. Then that plate is kicked up. On it you're hit and thrown up; step over the crack, or be in the air over it, and you aren't.", () => {
@@ -94,7 +101,9 @@ swStory('the-second-hit-sticks', "The double strike: it darts to you and hits on
 swStory('angry-it-strikes-two-places', "Under 65% Health it rears up with its arms thrown wide, the painted eyes on you, and the salt breaks off its back. Then its double strike goes for two places before a hammer sticks.", () => {
   const S = SK().twice, e = startSalty(null), B = e.brain, M = B.model; e.hp = e.maxHp * 0.6; let wide = 0, high = 0; const salt0 = B.salt; step(60 * 4, () => { wide = Math.max(wide, M.pose.wide); high = Math.max(high, M.headAt.y - e.base.y); return B.move === 'stand' && B.t > 0.2 && e.angry; });
   const salt = B.salt, rage = M.rage, f = startSalty('twice', { at: [0, 0.5], angry: true }); let spots = 0, was = null, stuck = 0; whole(f, () => { if (f.brain.aim && f.brain.aim !== was) spots++; was = f.brain.aim; if (f.brain.move === 'stuck' && !stuck) stuck = spots; });
-  return ok(wide > 0.95 && high > 0.17 && salt0 === 1 && salt === 0 && rage === 1 && spots === S.angryDoubles && stuck === S.angryDoubles, say({ wide, high, salt0, salt, rage, spots, stuck }));
+  // hurt that much while its hammer is stuck, it changes as soon as the hammer is free, before any other attack
+  const h = startSalty('twice', { at: [0, 0.5] }); step(60 * 6, () => h.brain.move === 'stuck'); h.hp = h.maxHp * 0.6; let next = 'stuck'; step(60 * 4, () => { next = h.brain.move; return next !== 'stuck' && next !== 'stand'; });
+  return ok(next === 'show' && wide > 0.95 && high > 0.17 && salt0 === 1 && salt === 0 && rage === 1 && spots === S.angryDoubles && stuck === S.angryDoubles, say({ next, wide, high, salt0, salt, rage, spots, stuck }));
 });
 
 swStory('never-goes-over-the-edge', 'Its high ground ends in drops. Whichever way it darts, calm or angry, and wherever you stand, it keeps ground under all six feet, and it never jumps: outside a dart it moves no more than a step a frame.', () => {
@@ -129,7 +138,7 @@ swStory('its-warnings-lie-on-the-ground', 'Every Warning it makes (a lane, both 
 });
 
 // beat it, and wait till it's well and walking about
-function healed(at = [0, 0.35]) { const e = startSalty(null, { at }); e.damage(1e6); step(60 * 14, () => e.brain.healed && e.brain.move !== 'heal'); return e; }
+function healed(at = [0, 0.35]) { const e = startSalty(null, { at }); e.damage(1e6); step(60 * 14, () => e.brain.healed && e.brain.move !== 'heal'); noChests(); return e; }
 
 swStory('beaten-it-heals', "Beaten, it isn't broken: the corruption drains out of it from its tail to its nose, its own colours come up, it looks at you, and hurts nobody.", () => {
   const { run } = G(), e = startSalty(null), B = e.brain, log = record('damage_taken');
