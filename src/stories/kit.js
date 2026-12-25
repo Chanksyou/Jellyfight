@@ -987,7 +987,7 @@ export const encoreFight = ({ beat = 0, guard = false, opens = false, ...opts } 
   fresh({ hurt: true, bubbles: false, lash: false, elites: false, ...opts });
   const { run } = G();
   step(60 * 3, () => run.phase === 'boss' && run.boss);
-  if (run.boss) run.boss.clock = beat;
+  if (run.boss) { run.boss.song = null; run.boss.clock = beat; }   // (its own tempo clock: a recording that happens to be playing in the page keeps real time, not the story's)
   if (run.boss && !opens) { run.boss.opens = {}; run.boss.hold = null; }
   if (run.boss && !guard) { run.boss.guardT = 0; run.boss.opening = false; }
   return run.boss;
