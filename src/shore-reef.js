@@ -19,7 +19,7 @@ import { CELL, HALF, PLAY, noise, rng, smooth } from './jungle-land.js';
 import { SHARED, SOFT_EDGE, lit } from './jungle-shader.js';
 import { SALT } from './shore-salt.js';
 import { SKY } from './shore-horizon.js';
-import { LIKENESS, LIKENESS_FRAGMENT, LIKENESS_VERTEX, mostly } from './shore-mirror.js';
+import { LIKENESS, LIKENESS_FRAGMENT, LIKENESS_VERTEX, mostlyBy } from './shore-mirror.js';
 import { CLEAR } from './mire-wood.js';
 import { upload } from './batch.js';
 
@@ -289,24 +289,21 @@ function skins() {
 const STAND = /* glsl */`
 #include <common>
 #include <logdepthbuf_pars_vertex>
-uniform sampler2D uPaint; uniform float uTide;       // how high the brine stands in the lagoon
+uniform sampler2D uPaint;
 centroid varying vec3 vAt, vN;
 ${SHARED}
-#ifdef LIKE
-${LIKENESS_VERTEX}
-#endif
 void stand(vec3 at) {
   vAt = at; vec4 mvPosition = viewMatrix * vec4(at, 1.0); gl_Position = projectionMatrix * mvPosition;
   #include <logdepthbuf_vertex>
-  #ifdef LIKE
-  likeness(at, uTide);
-  #endif
 }`;
 const VERTEX = /* glsl */`
 uniform sampler2D uItems, uMood, uLand; uniform vec4 uBay;       // the lagoon's middle, how wide the map of moods is (one over), and how far off the last of it is gone
 attribute vec4 aShut, aOut, aSkin, aUv;
 centroid varying vec3 vUv3; centroid varying vec4 vFlesh, vTip, vLit;
 ${STAND}
+#ifdef LIKE
+${LIKENESS_VERTEX}
+#endif
 void main() {
   int i = int(aUv.z + 0.5); vec4 root = texelFetch(uItems, ivec2(i, 0), 0), flesh = texelFetch(uItems, ivec2(i, 1), 0), tip = texelFetch(uItems, ivec2(i, 2), 0), pose = texelFetch(uItems, ivec2(i, 3), 0);
   float awake = tip.a, seed = root.w; vec3 open = position * ${f(REACH)}, shut = aShut.xyz * ${f(REACH)};
@@ -325,6 +322,9 @@ void main() {
   vTip = vec4(tip.rgb, awake * (1.0 - sick) * pose.w * (0.3 + 0.9 * exp(-light * light * 12.0) + 1.1 * mood.g)); vTip.rgb *= aSkin.g * (1.0 - 0.75 * k);
   vLit = vec4(aSkin.b, texture2D(uPaint, onMap(root.xz)).g * smoothstep(0.24, 0.02, p.y), clamp(mistAt(w, max(0.0, p.y), texture2D(uGlowMap, onMap(root.xz)).a), 0.0, 1.0), sick);
   vUv3 = vec3(aUv.xy / 1024.0, aOut.w); vN = n; stand(w);
+  #ifdef LIKE
+  likeness(w, flesh.a);      // (how high the brine about it stands)
+  #endif
 }`;
 const LIGHT = /* glsl */`
 #include <common>
@@ -471,8 +471,8 @@ const _view = new THREE.Frustum(), _vp = new THREE.Matrix4(), _ball = new THREE.
 class Reef {
   constructor(ctx, p) {
     const R = this.random = rng(ctx.seed * 131 + 409), { land, root } = ctx; Object.assign(this, { name: 'reef', ctx, p, land, B: between(R) });
-    const spots = []; for (let x = -p.r; x <= p.r; x += CELL) for (let z = -p.r; z <= p.r; z += CELL) if (Math.hypot(x, z) < p.r) spots.push([p.x + x, p.z + z]); this.tide = mostly(land, spots);
-    const all = this.items = plant(ctx, R, p);
+    const tide = this.tide = mostlyBy(land, p.x, p.z, p.r), all = this.items = plant(ctx, R, p);
+    for (const it of all) { const own = mostlyBy(land, it.x, it.z, 0.25); it.tide = own > -1 ? own : tide; }      // (each stands in the water about it: a pool of the reef's may lie higher than the lagoon)
     this.draw(); this.stand();
     this.shut = new Float32Array(MOOD * MOOD); this.hold = new Float32Array(MOOD * MOOD); this.front = new Float32Array(MOOD * MOOD); this.sick = new Float32Array(MOOD * MOOD); this.own = Float32Array.from({ length: MOOD * MOOD }, R);
     this.waves = Array.from({ length: WAVES }, () => ({ x: 0, z: 0, r: 0, reach: 0, speed: 1, hold: 0, on: false }));
@@ -494,9 +494,9 @@ class Reef {
     for (const q of [2, 1, 0]) items.forEach((it, i) => { S.piece = i; S.lean = it.lean; const from = S.m; it.make(S, q); it.grades[q] = { from, count: S.m - from }; });
     this.corners = S.n; this.all = S.ix.slice(0, S.m); const n = S.n;
     this.table = new Float32Array(items.length * 16); const T = this.table, t = this.rows = new THREE.DataTexture(T, items.length, 4, THREE.RGBAFormat, THREE.FloatType); t.minFilter = t.magFilter = THREE.NearestFilter;
-    items.forEach((it, i) => { const o = i * 4, w = items.length * 4; T.set([it.x, it.y, it.z, it.own], o); T.set([it.flesh.r, it.flesh.g, it.flesh.b, 0], w + o); T.set([it.tip.r, it.tip.g, it.tip.b, 1], 2 * w + o); T.set([it.yaw, it.shut, it.lies, it.shine], 3 * w + o); }); t.needsUpdate = true;
+    items.forEach((it, i) => { const o = i * 4, w = items.length * 4; T.set([it.x, it.y, it.z, it.own], o); T.set([it.flesh.r, it.flesh.g, it.flesh.b, it.tide], w + o); T.set([it.tip.r, it.tip.g, it.tip.b, 1], 2 * w + o); T.set([it.yaw, it.shut, it.lies, it.shine], 3 * w + o); }); t.needsUpdate = true;
     this.mood = new Uint8Array(MOOD * MOOD * 4); const m = this.moodMap = new THREE.DataTexture(this.mood, MOOD, MOOD, THREE.RGBAFormat); m.minFilter = m.magFilter = THREE.LinearFilter; m.needsUpdate = true;
-    const own = { ...uniforms, uItems: { value: t }, uMood: { value: m }, uCoral: { value: skins() }, uTide: { value: this.tide }, uBay: { value: new THREE.Vector4(p.x, p.z, 0.5 / WIDE, FAR) }, uBoneA: { value: lit('shore-reef-bone-dark', '#6b665f') }, uBoneB: { value: lit('shore-reef-bone', '#d8cfbd') }, uLook: { value: new THREE.Vector2(...LOOK.nums('shore-reef-look', [0.8, 1.4])) } };
+    const own = { ...uniforms, uItems: { value: t }, uMood: { value: m }, uCoral: { value: skins() }, uBay: { value: new THREE.Vector4(p.x, p.z, 0.5 / WIDE, FAR) }, uBoneA: { value: lit('shore-reef-bone-dark', '#6b665f') }, uBoneB: { value: lit('shore-reef-bone', '#d8cfbd') }, uLook: { value: new THREE.Vector2(...LOOK.nums('shore-reef-look', [0.8, 1.4])) } };
     // (uPaint, uGlowMap and uLand get their pictures later, so the shaders share the shore's own holders of them)
     const put = { position: new THREE.BufferAttribute(S.at.slice(0, n * 4), 4, true), aShut: new THREE.BufferAttribute(S.shut.slice(0, n * 4), 4, true), aOut: new THREE.BufferAttribute(S.out.slice(0, n * 4), 4), aSkin: new THREE.BufferAttribute(S.skin.slice(0, n * 4), 4, true), aUv: new THREE.BufferAttribute(S.uv.slice(0, n * 4), 4) };
     const make = (name, most, more) => {
@@ -506,7 +506,7 @@ class Reef {
     };
     const { renderOrder, ...clearly } = LIKENESS; this.mesh = make('reef', MOST, SOFT_EDGE); this.like = make('reef in the brine', 6000, { ...clearly, forceSinglePass: true, defines: { LIKE: '' } }); this.like.renderOrder = renderOrder;
     this.seen = new Int8Array(items.length * 2).fill(-2); this.now = new Int8Array(items.length * 2); this.dist = new Float32Array(items.length);
-    for (const it of items) it.wet = this.far(it) < p.r + 0.05 && it.kind !== 'rubble' && it.kind !== 'crust' && it.kind !== 'starfish' && it.y + it.tall > this.tide + 0.02;
+    for (const it of items) it.wet = this.far(it) < p.r + 0.05 && it.kind !== 'rubble' && it.kind !== 'crust' && it.kind !== 'starfish' && it.y + it.tall > it.tide + 0.02;
     const live = (names, n) => { const o = {}; for (const k of names) { o[k] = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage); } return o; }, small = (name, g, atts, vertexShader, fragmentShader, more) => { for (const [k, a] of Object.entries(atts)) g.setAttribute(k, a); g.instanceCount = 0; const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ name, uniforms: { ...own, ...more.uniforms }, vertexShader, fragmentShader, side: THREE.DoubleSide, ...more.look })); m.name = name; m.frustumCulled = false; m.userData.noCollide = m.userData.noCameraFade = true; root.add(m); return m; }, four = (k, d) => ({ value: LOOK.list('shore-reef-fish-' + k, d).map((c) => new THREE.Color(c).convertSRGBToLinear()) });
     this.fishAt = live(['aAt', 'aGo', 'aTint'], FISH); this.fishMesh = small('reef fish', fishShape(), this.fishAt, FISH_VERTEX, FISH_FRAGMENT, { uniforms: { uBack: four('back', ['#2f6f78', '#46618f', '#8a7a5a', '#3f7d63']), uBelly: four('belly', ['#d8cf9f', '#cfd3cf', '#e6cfab', '#d9d7b8']), uMark: four('mark', ['#e3cf8c', '#1f2c4a', '#48658f', '#e0c98f']) } });
     const quad = new THREE.InstancedBufferGeometry(); quad.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3)); quad.setIndex([0, 1, 2, 2, 1, 3]);

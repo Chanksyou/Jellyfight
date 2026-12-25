@@ -145,9 +145,9 @@ void main() {
   col = mix(col, col * vec3(0.6, 0.55, 0.57), 0.7 * pool.y);
   // the lip is crimped and pitted
   vec3 side = normalize(vec3(n.z, 0.0, -n.x) + 1e-4); vec4 pit = texture2D(uNoise, vec2(s * 7.0, vAt.y * 9.0 + over * 2.2)); float lip = smoothstep(0.42, 0.05, abs(vStone.x + 0.02)) * (1.0 - hung) * smoothstep(0.012, 0.003, px); col *= 1.0 - 0.4 * lip * smoothstep(0.52, 0.36, pit.g);
-  // a film of water always runs down it
-  vec2 film = texture2D(uNoise, vec2(s * 11.0, vAt.y * 3.6 + uT * (0.16 + 0.3 * pool.x))).gb - 0.5, film2 = texture2D(uNoise, vec2(s * 27.0, vAt.y * 9.0 + uT * 0.3)).gb - 0.5;
-  vec3 wet = normalize(n + (side * (film.x + film2.x * 0.7) + vec3(0.0, film.y + film2.y * 0.5, 0.0)) * 0.55); n = normalize(n + side * (2.2 * lip * (pit.r - 0.5) + (grain.b - 0.5) * 0.35) + vec3(0.0, (layer - 0.5) * 0.3 * smoothstep(0.008, 0.002, px), 0.0));
+  // a film of water always runs down it, always as fast; it stands thicker while the basin is stirred
+  vec2 film = texture2D(uNoise, vec2(s * 11.0, vAt.y * 3.6 + uT * 0.24)).gb - 0.5, film2 = texture2D(uNoise, vec2(s * 27.0, vAt.y * 9.0 + uT * 0.3)).gb - 0.5;
+  vec3 wet = normalize(n + (side * (film.x + film2.x * 0.7) + vec3(0.0, film.y + film2.y * 0.5, 0.0)) * (0.5 + 0.25 * pool.x)); n = normalize(n + side * (2.2 * lip * (pit.r - 0.5) + (grain.b - 0.5) * 0.35) + vec3(0.0, (layer - 0.5) * 0.3 * smoothstep(0.008, 0.002, px), 0.0));
   // what light gets to it. It is dark up under the lip, behind the fringe
   float under = mix(mix(0.26, 0.62, hung), 1.0, max(smoothstep(0.1, 0.0, t), smoothstep(0.12, 0.7, t))) * mix(0.55, 1.0, max(fold, smoothstep(0.12, 0.05, t))); vec3 L = (mix(uUnder, uSky, n.y * 0.5 + 0.5) * uNight * (1.0 - 0.35 * dark) + uMoon * max(0.0, dot(n, uMoonDir) * 0.85 + 0.15) * (1.0 - 0.9 * dark)) * under + ground.rgb * 2.2 * uEmit;
   vec3 j = uJ + vec3(0.0, 0.07, 0.0) - vAt; float dj = dot(j, j), glow = uJellyLight * 1.25 / (dj + uJellySoft.x); j /= sqrt(dj + 1e-6); L += uJellyColor * glow * (0.3 + 0.7 * max(0.0, dot(j, n)));
