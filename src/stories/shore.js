@@ -87,7 +87,7 @@ story('shore/act-3s-bugs-cope-with-the-ground', {
   setup() { fresh({ waves: true, bubbles: false, lash: false, elites: false, hurt: true }); },
   play() {
     const { run, enemies } = G(), L = shore().land, top = L.tops.find((t) => t.make === 'steps'), act3 = ['dragonfly', 'mantis', 'beetle'], out = new Set(), seen = {}; run.health = run.maxHealth = 1e5;
-    stand(...L.roads[0][30]); run.t = 100; for (let i = 0; i < 6 && out.size < 3; i++) { enemies.clear(); step(60 * 10, () => { for (const e of enemies.list) if (!e.dead) out.add(e.type); }); }
+    stand(...L.roads[0][30]); run.t = 100; for (let i = 0; i < 20 && out.size < 3; i++) {      /* (a Stag beetle comes in 4 of 10) */ enemies.clear(); step(60 * 10, () => { for (const e of enemies.list) if (!e.dead) out.add(e.type); }); }
     run.t = 1; run.spawnWaves = () => {};
     for (const type of act3) {
       enemies.clear(); stand(top.x, top.z);
