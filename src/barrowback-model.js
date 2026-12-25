@@ -459,6 +459,7 @@ export class BarrowbackModel {
     U.uLure.value.copy(this.lureSick).lerp(this.lureWell, 1 - clamp(this.sick * (this.line < 0 ? 1 : smooth(0.95, 0.75, this.line))));
     const X = this.home.x + o.x, Z = this.home.z + o.z, Ld = this.land;
     this.g0 = Ld.at(X, Z) - this.home.y; this.gx = (Ld.at(X + 0.1, Z) - Ld.at(X - 0.1, Z)) / 0.2; this.gz = (Ld.at(X, Z + 0.1) - Ld.at(X, Z - 0.1)) / 0.2;
+    { const steep = Math.hypot(this.gx, this.gz); if (steep > 0.5) { this.gx *= 0.5 / steep; this.gz *= 0.5 / steep; } }   // (it leans with the ground, never up on end beside a drop)
     const shake = o.shake * 0.04 * sin(t * 47), shk = { ...o };
     shk.roll = o.roll + shake; shk.pitch = o.pitch + shake * 0.5;
     const A = frame(shk, _F), breath = 1 + 0.012 * sin(t * 1.6), sq = 1 - o.squash * 0.25;

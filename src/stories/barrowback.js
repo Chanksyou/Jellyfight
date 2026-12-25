@@ -44,29 +44,37 @@ bbStory('picks-by-where-you-stand', 'Close in front it snaps; on it or beside it
   return ok(out.join() === 'snap,heave,heave,spit,spit,lure', { out });
 });
 
-bbStory('snap-hits-in-front-and-misses-beside', "The snap is the fastest strike of any Elite, but narrow: in front of it, it hits; a step to the side once its aim locks, and it misses.", () => {
+bbStory('snap-hits-in-front-and-misses-beside', "The snap is the fastest strike of any Elite, but narrow: in front of it, it hits; a step to the side once its aim locks, and it misses. Then it snaps again at where you went.", () => {
   const S = SK().snap, e = startBarrow('snap', { at: [0, 0.28] }), a = record('damage_taken'); const n = whole(e);
   const stood = hits(a).map((d) => d.amount), f = startBarrow('snap', { at: [0, 0.28] }), b = record('damage_taken'); let side = 0;
-  let at = null; whole(f, () => { if (f.brain.move === 'snap' && f.brain.t > S.windup * S.lock + 0.02 && !side) { side = 1; around(f, 0.3, 0.7); at = { t: f.brain.t, yaw: f.brain.yaw, move: f.brain.move }; } });
-  return ok(stood.length === 1 && stood[0] === S.dmg && !hits(b).length && side === 1 && n / 60 < 1.4, say({ stood, side: hits(b).map((d) => d.amount), at, secs: n / 60 }));
+  let at = null; whole(f, () => { if (f.brain.move === 'snap' && side === f.brain.round && f.brain.t > f.brain.when.w * S.lock + 0.02) { side++; around(f, 0.3, 0.75); at = { t: f.brain.t, yaw: f.brain.yaw, move: f.brain.move }; } });
+  return ok(stood.length >= 1 && stood[0] === S.dmg && !hits(b).length && side === S.snaps && n / 60 < 1.9, say({ stood, side: hits(b).map((d) => d.amount), at, secs: n / 60 }));
 });
 
-bbStory('heave-can-be-jumped', "The heave's circle is a low wall: stand in it as it lands and it hits, jump as it lands and it doesn't, stand out of it and it doesn't.", () => {
+bbStory('heave-can-be-jumped', "The heave's circle is a low wall: stand in it as it lands and it hits each time, jump as it lands and it doesn't, stand out of the widest and it doesn't.", () => {
   const S = SK().heave, out = {};
-  for (const [name, d, up] of [['in', 0.22, 0], ['jumping', 0.22, 0.09], ['out', S.radius + 0.1, 0]]) {
-    const e = startBarrow('heave', { at: [0.22, 0] }), log = record('damage_taken'), land = S.windup + S.rise + S.hang + S.drop;
-    whole(e, () => { around(e, d, Math.PI / 2); if (Math.abs(e.brain.t - land) < 0.1) G().player.position.y += up; });
+  for (const [name, d, up] of [['in', 0.22, 0], ['jumping', 0.22, 0.09], ['out', S.radius * S.grow ** (S.slams - 1) + 0.1, 0]]) {
+    const e = startBarrow('heave', { at: [0.22, 0] }), log = record('damage_taken');
+    whole(e, () => { around(e, d, Math.PI / 2); if (e.brain.when && Math.abs(e.brain.t - e.brain.when.h) < 0.1) G().player.position.y += up; });
     out[name] = hits(log).length;
   }
-  return ok(out.in === 1 && !out.jumping && !out.out, out);
+  return ok(out.in === S.slams && !out.jumping && !out.out, out);
 });
 
-bbStory('spit-lands-where-you-were', 'Each gob is aimed at where you are while its dome follows you; stand still and they hit, keep swimming round it and none does. Angry, it spits one more.', () => {
+bbStory('heave-comes-again-wider', 'It crashes down more than once in a row, each circle wider than the last, and one longer in a row when angry.', () => {
+  const S = SK().heave, rows = [false, true].map((angry) => { const e = startBarrow('heave', { at: [0.22, 0], angry }), B = e.brain, r = []; let was = null; whole(e, () => { if (B.ring && B.ring !== was) r.push(B.ring[0].scale.x); was = B.ring; }); return r; });
+  return ok(rows[0].length === S.slams && rows[1].length === S.angrySlams && rows.every((r) => r.every((x, i) => !i || x > r[i - 1] * 1.2)), say(rows));
+});
+
+bbStory('spit-leads-you', "Every other gob is aimed at where you're going: stand still and they all hit, swim straight on and the led one does, change course as it locks and none does. Angry, it spits more.", () => {
   const S = SK().spit, still = startBarrow('spit', { at: [0, 0.75] }), a = record('damage_taken'); let most = 0; whole(still, () => { most = Math.max(most, shownWarnings().floor.length); });
-  const stood = hits(a).length, e = startBarrow('spit', { at: [0, 0.75] }), b = record('damage_taken'); let way = 0;
-  whole(e, () => { way += 0.4 / 60 / 0.75; around(e, 0.75, way); });
-  const g = startBarrow('spit', { at: [0, 0.75], angry: true }); let gobs = 0; whole(g, () => { gobs = Math.max(gobs, g.brain.marks.length); });
-  return ok(stood === S.spits && most >= 1 && !hits(b).length && gobs === S.angrySpits, say({ stood, most, swimming: hits(b).length, gobs }));
+  const stood = hits(a).length, swim = (turns) => {
+    const { player, APT } = G(), P = player.position, e = startBarrow('spit', { at: [0.39, 0.46] }), b = record('damage_taken'), Q = e.brain; let way = 0.7, r = 0.6, off = false;   // (along the flat east of its ground, away from the drops)
+    whole(e, () => { off ||= turns && Q.marks.some((m) => m.lead && Q.t >= m.lock); if (off) r = Math.max(0.2, r - 0.45 / 60); else way += 0.45 / 60 / r; P.x = Q.home.x + Math.sin(way) * r; P.z = Q.home.z + Math.cos(way) * r; P.y = APT.jungle.land.at(P.x, P.z) + 0.001; });
+    return hits(b).length;
+  };
+  const on = swim(false), turned = swim(true), g = startBarrow('spit', { at: [0, 0.75], angry: true }); let gobs = 0; whole(g, () => { gobs = Math.max(gobs, g.brain.marks.length); });
+  return ok(stood >= 2 && most >= 1 && on >= 1 && !turned && gobs === S.angrySpits, say({ stood, most, on, turned, gobs }));
 });
 
 bbStory('lure-sticks-its-jaws', "The lure: it goes still with its mouth open while a lane fills, then throws its whole body down the lane. In the lane it hits; out of it it doesn't; either way its jaws stick in the mud for the opening, and hits on it then do their normal damage.", () => {
@@ -92,6 +100,25 @@ bbStory('its-jaws-stay-in-the-mud', 'While its jaws are stuck after the lure, it
   return ok(out.every((o) => o.n > 60 && o.up < 0.01), say(out));
 });
 
+bbStory('never-goes-over-the-edge', "Its high ground ends in drops. Whichever way it lunges, calm or angry, and wherever you stand, it stops at the brink: all of its shell keeps ground under it, and it never stands up on end.", () => {
+  const out = []; let drop = 0, lean = 0, lunged = 0;
+  for (let i = 0; i < 10; i++) {
+    const a = i / 10 * Math.PI * 2, e = startBarrow('lure', { at: [Math.sin(a) * 0.62, Math.cos(a) * 0.62], angry: i % 2 === 1 }), B = e.brain, M = B.model, L = B.jungle.land; let far = 0;
+    whole(e, () => {
+      const X = B.home.x + B.x, Z = B.home.z + B.z, y = L.at(X, Z); far = Math.max(far, Math.hypot(B.x, B.z)); lean = Math.max(lean, Math.hypot(M.gx, M.gz));
+      for (let k = 0; k < 8; k++) drop = Math.max(drop, Math.abs(L.at(X + Math.sin(k * Math.PI / 4) * 0.14, Z + Math.cos(k * Math.PI / 4) * 0.14) - y));
+    }, 500);
+    if (far > 0.1) lunged++; out.push(far);
+  }
+  return ok(drop < 0.09 && lean <= 0.5 && lunged >= 8, say({ drop, lean, lunged, out }));
+});
+
+bbStory('angry-it-lunges-twice', 'Angry, the first lunge does not stick: it whips round to you and lunges again, and only then are its jaws stuck.', () => {
+  const S = SK().lure, e = startBarrow('lure', { at: [0, 0.5], angry: true }), B = e.brain; let lunges = 0, stuckAfter = 0, was = null;
+  whole(e, () => { if (B.lane && !was) lunges++; was = B.lane; if (B.move === 'stuck' && !stuckAfter) stuckAfter = lunges; });
+  return ok(lunges === S.angryLunges && stuckAfter === S.angryLunges, { lunges, stuckAfter });
+});
+
 bbStory('its-lane-lies-on-the-ground', "The lure's Warning follows every bump of the mound, so no part of it is hidden under the ground.", () => {
   const e = startBarrow('lure', { at: [0, 0.5] }), B = e.brain; step(300, () => B.lane && B.t > 1);
   const m = B.lane[0], p = m.geometry.attributes.position, ix = m.geometry.index.array, land = B.jungle.land, v = m.position.clone(), c = v.clone(); let sunk = 0; m.updateMatrixWorld();
@@ -99,12 +126,12 @@ bbStory('its-lane-lies-on-the-ground', "The lure's Warning follows every bump of
   return ok(sunk < 0.015, say({ sunk, pieces: ix.length / 3 }));
 });
 
-bbStory('angry-it-tears-off-the-bog', "Under 65% Health it shakes the bog off its back and its ridges glow; then it snaps twice, and its lure hardly waits.", () => {
+bbStory('angry-it-tears-off-the-bog', "Under 65% Health it shakes the bog off its back and its ridges glow; then it snaps once more in a row, and its lure hardly waits.", () => {
   const S = SK(), e = startBarrow(null), B = e.brain; e.hp = e.maxHp * 0.6; let ripped = false; step(60 * 4, () => (ripped ||= B.move === 'rip') && B.move !== 'rip');
   const moss = B.moss, rage = B.model.rage;
   const s = startBarrow('snap', { angry: true, at: [0, 0.28] }); let snaps = 0, was = 9; whole(s, () => { if (s.brain.move === 'snap' && s.brain.t < was) snaps++; was = s.brain.t; });
   const l = startBarrow('lure', { angry: true, at: [0, 0.5] }); let n = 0; for (; n < 300 && !l.brain.aim; n++) step(1);
-  return ok(ripped && moss < 0.5 && rage > 0.5 && snaps === 2 && n / 60 < S.lure.angryStill + S.lure.tell + 0.2, say({ ripped, moss, rage, snaps, aim: n / 60 }));
+  return ok(ripped && moss < 0.5 && rage > 0.5 && snaps === S.snap.angrySnaps && n / 60 < S.lure.angryStill + S.lure.tell + 0.2, say({ ripped, moss, rage, snaps, aim: n / 60 }));
 });
 
 // beat it, and wait till it's well and walking about

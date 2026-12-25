@@ -7,14 +7,15 @@
 // brightest thing that has ever come near its mouth: it isn't angry, it's hungry, and patient.
 // What it does depends on where you are (`pick`), and every third time it lures:
 //   snap   close in front: the lure flares, the head draws back, and the neck shoots out much further than you'd think.
-//          A narrow wedge, the fastest strike of any Elite
+//          A narrow wedge, the fastest strike of any Elite, and a second straight after at where you went
 //   heave  on it or beside it: it rises out of the mound on all four legs, the bog on its back sliding, and crashes down.
-//          A low ring round it: jump it as it lands, or be off it
-//   spit   further off: it gulps bog water and spits a gob in an arc where you're going, one dome each, spits= in a row
+//          A low ring round it: jump it as it lands, or be off it. Then again, wider
+//   spit   further off: it gulps bog water and spits gobs in quick arcs, one dome each: one at you, one where you're going
+//          (change course), and so on
 //   lure   every third: it goes still, mouth wide, the lure wriggling, a lane before it filling. Then it lunges the whole
-//          body down the lane and can't stop: its jaws bury in the mud and stay stuck for stuck= s. Your moment to hit it
-// Under angry= of its Health it shakes the bog off its back, and its shell's ridges glow from inside: it snaps twice,
-// spits angrySpits=, lures with hardly a pause and pulls free after angryStuck= s.
+//          body down the lane, to the brink of its ground at most, and can't stop: its jaws bury in the mud and stay stuck for stuck= s. Your moment to hit it
+// Under angry= of its Health it shakes the bog off its back, and its shell's ridges glow from inside: every row
+// gets one longer or more, and its lure hardly waits and lunges twice, whipping round between; only the last one sticks.
 // Beaten, it heals, and for the rest of the run lives on its high ground (barrowback-life.js).
 //
 // Every move is a set of `keys` (channel: [[time, value, ease], …], times in s) read over STAND, blended in from
@@ -30,7 +31,7 @@ import { Life } from './barrowback-life.js';
 const TAU = Math.PI * 2, { sin, cos, hypot, atan2, abs, PI, max, min, sign } = Math;
 const clamp = THREE.MathUtils.clamp, mix = THREE.MathUtils.lerp, wrap = (a) => atan2(sin(a), cos(a));
 export const STAND = { ...REST, ahead: 0, aside: 0, look: 1 }, CH = Object.keys(STAND);   // ahead, aside: the shell off its feet; look: how much its head follows you
-const ROAM = 0.32, LUNGEROAM = 0.75, STROLL = 0.07, TURN = 1.3, FRONT = SHELL.L * 0.8;   // how far from its spot it walks, and lunges; how fast it walks (m/s) and turns (rad/s); its neck's root ahead of its middle
+const ROAM = 0.32, LUNGEROAM = 0.75, STROLL = 0.11, TURN = 1.6, STEP = 0.07, FRONT = SHELL.L * 0.8;   // how far from its spot it walks, and lunges; how fast it walks (m/s) and turns (rad/s); its neck's root ahead of its middle; STEP: the most the ground may rise or fall under it (m)
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _s = new THREE.Vector3(), _dir = new THREE.Vector3(), _hot = new THREE.Color(), _w = new THREE.Vector3();
 
 const EASE = { in: (u) => u * u * u, out: (u) => 1 - (1 - u) ** 3, lin: (u) => u, back: (u) => 1 + 2.4 * (u - 1) ** 3 + 1.4 * (u - 1) ** 2 };
@@ -86,7 +87,7 @@ export class Barrowback {
   }
   reset() {
     Object.assign(this.base, STAND); this.x = this.z = 0; this.yaw = this.face; this.speed = 0; this.turning = 0;
-    this.met = this.healed = false; this.gaze = 0; this.voice = 9; this.sick = 0.85; this.line = -1; this.clock = 0; this.count = 0; this.force = null;
+    this.met = this.healed = false; this.gaze = 0; this.voice = 9; this.sick = 0.85; this.line = -1; this.clock = 0; this.count = 0; this.force = null; this.due = false; this.vx = this.vz = 0;
     this.jig = this.jigV = 0; this.owed = this.skip = 0; this.rage = 0; this.moss = 1; this.lastPair = 0;
     this.lane = this.cone = this.ring = this.aim = null; this.marks = []; this.mote = null;
     this.clearPrints(); this.life.reset(); this.play('alone', ALONE.secs, ALONE.keys); this.t = 1.6;
@@ -100,7 +101,11 @@ export class Barrowback {
   play(move, secs, keys) { Object.assign(this.from, this.base); this.move = move; this.t = 0; this.secs = secs; this.keys = keys; this.fade = 0.16; }
   now(at) { at -= 1e-7; return this.t >= at && this.t - this.dt < at; }   // (slack: an `at` on a frame boundary still fires once)
   spot(x, z, to = new THREE.Vector3(), h = 0) { return to.set(this.home.x + x, this.jungle.land.at(this.home.x + x, this.home.z + z) + h, this.home.z + z); }
-  keepIn(x, z, roam = ROAM) { const d = hypot(x, z), k = d > roam ? roam / d : 1; this.x = x * k; this.z = z * k; }
+  // is there ground under all of it at (x, z)? Its high ground ends in drops, and it never goes over one
+  firm(x, z, r = FRONT) { const L = this.jungle.land, X = this.home.x + x, Z = this.home.z + z, y = L.at(X, Z); for (let i = 0; i < 8; i++) if (abs(L.at(X + sin(i * PI / 4) * r, Z + cos(i * PI / 4) * r) - y) > STEP) return false; return true; }
+  // how far it can lunge that way from where it stands, `most` at the furthest, with ground under its body and its jaws
+  runway(dx, dz, most) { let d = 0; for (; d < most; d += 0.02) { const x = this.x + dx * (d + 0.02), z = this.z + dz * (d + 0.02); if (hypot(x, z) > LUNGEROAM || !this.firm(x, z) || !this.firm(x + dx * FRONT * 1.7, z + dz * FRONT * 1.7, 0.04)) break; } return min(d, most); }
+  keepIn(x, z, roam = ROAM) { const d = hypot(x, z), k = d > roam ? roam / d : 1; if (!this.firm(x * k, z * k) && this.firm(this.x, this.z)) return; this.x = x * k; this.z = z * k; }
   turnTo(yaw, rate, dt, most = TURN * (this.e?.angry ? 1.4 : 1)) { const d = wrap(yaw - this.yaw), step = clamp(d * (1 - Math.exp(-rate * dt)), -most * dt, most * dt); this.yaw += step; }
   say(mood) { this.voice = 0; if (this.near) sfx.barrowCall(mood); }
   // where its neck leaves the shell, from its spot
@@ -135,7 +140,8 @@ export class Barrowback {
   update(dt, P, body, awake, hit, knock, quiet) {
     const e = this.e, S = e.def.skills;
     this.dt = dt; this.t += dt; this.clock += dt; this.P = P; this.jelly = body; this.hit = hit; this.knock = knock; this.quiet = quiet;
-    this.px = P.x - this.home.x; this.pz = P.z - this.home.z;
+    const ox = this.px ?? 0, oz = this.pz ?? 0; this.px = P.x - this.home.x; this.pz = P.z - this.home.z;
+    if (dt > 0) { const k = 1 - Math.exp(-8 * dt), v = hypot(this.px - ox, this.pz - oz) / dt, c = v > 1.5 ? 0 : 1 / dt; this.vx += ((this.px - ox) * c - this.vx) * k; this.vz += ((this.pz - oz) * c - this.vz) * k; }   // which way you're going (a gob leads you); a teleport isn't going anywhere
     const dx = this.px - this.x, dz = this.pz - this.z, toward = atan2(dx, dz), yaw0 = this.yaw;
     this.far = hypot(dx, dz); this.near = this.far < 2;
     let free = true;
@@ -168,7 +174,8 @@ export class Barrowback {
   pick() {
     if (this.force) { const f = this.force; this.force = null; this.count++; return f; }
     const S = this.e.def.skills, n = this.count++, a = abs(wrap(atan2(this.px - this.x, this.pz - this.z) - this.yaw));
-    if (n % 3 === 2) return 'lure';
+    if (n % 3 === 2) this.due = true;                                  // (at the brink with you beyond it, it waits for a better moment)
+    if (this.due) { const to = atan2(this.px - this.x, this.pz - this.z); if (this.runway(sin(to), cos(to), 0.2) >= 0.2) { this.due = false; return 'lure'; } }
     if (this.far < S.heave.radius && (a > 0.8 || this.far < SHELL.L)) return 'heave';
     return this.far < S.snap.reach + FRONT + 0.03 && a < 0.8 ? 'snap' : 'spit';
   }
@@ -255,7 +262,7 @@ export class Barrowback {
 
   // Snap: the lure flares, the head draws back and up with the jaws wide, and the neck shoots out its whole length
   snapStart(S) {
-    const w = this.e.angry ? S.angryWindup : S.windup, h = w + S.strike, end = h + S.settle;
+    const more = this.round + 1 < (this.e.angry ? S.angrySnaps : S.snaps), w = (this.e.angry ? S.angryWindup : S.windup) * (this.round ? S.again : 1), h = w + S.strike, end = h + S.settle * (more ? 0.5 : 1);
     this.when = { w, h }; this.aim = null; this.caught = false;
     this.play('snap', end, { look: [[0, 1], [w * S.lock, 1], [w, 0.3]],
       neck: [[0, 0.4], [w * 0.7, 0.12, 'out'], [w, 0.1], [h, 1, 'out'], [h + 0.12, 0.95], [end, 0.45]], hp: [[0, 0], [w * 0.7, 0.32], [w, 0.34], [h, -0.12, 'in'], [h + 0.15, -0.05], [end, 0]],
@@ -282,7 +289,7 @@ export class Barrowback {
       this.quake(ax + dir.x * R * 0.6, az + dir.z * R * 0.6, 1.2);
     }
     if (t < this.secs) return false;
-    if (this.e.angry && !this.round) { this.round = 1; this.snapStart({ ...S, angryWindup: S.angryWindup * 0.85 }); return false; }   // angry: a second snap straight after
+    if (++this.round < (this.e.angry ? S.angrySnaps : S.snaps)) { this.snapStart(S); return false; }   // and again straight after, at where you went
     return true;
   }
   wedgeGeo(half) { return (this.geos ||= {})[half] ||= new THREE.CircleGeometry(1, 24, -half, 2 * half).rotateX(-PI / 2).rotateY(-PI / 2); }
@@ -290,7 +297,7 @@ export class Barrowback {
   // Heave: it braces, shudders, and rises right up out of the mound on straight legs, the bog on its back sliding;
   // hangs, and crashes down. The ring round it is low: jump it as it lands
   heaveStart(S) {
-    const w = S.windup, r = w + S.rise, h = r + S.hang + S.drop, end = h + S.settle;
+    const more = this.round + 1 < (this.e.angry ? S.angrySlams : S.slams), w = S.windup * (this.round ? S.again : 1), r = w + S.rise, h = r + S.hang + S.drop, end = h + S.settle * (more ? 0.35 : 1);
     this.when = { w, r, h }; this.ring = null;
     this.play('heave', end, { look: [[0, 1], [w, 0.5], [h, 0.2], [end, 1]],
       y: [[0, STANDING], [w * 0.8, STANDING - 0.018, 'in'], [w, STANDING - 0.02], [r, STANDING + 0.07, 'out'], [r + S.hang, STANDING + 0.075], [h, MOUND, 'in'], [h + 0.12, MOUND + 0.006], [end, STANDING]],
@@ -301,7 +308,7 @@ export class Barrowback {
     sfx.barrowHeave();
   }
   heave(S) {
-    const { w, r, h } = this.when, t = this.t, R = S.radius;
+    const { w, r, h } = this.when, t = this.t, R = S.radius * S.grow ** this.round;
     if (t < h) {
       this.ring ||= this.warn('disc', this.x, this.z, this.owner.flat, this.tele('circle'), _a.set(R, R, R), _c.set(R, S.height, R));
       this.place(this.ring, this.x, this.z, 0); this.fill(this.ring, t / h);
@@ -317,17 +324,19 @@ export class Barrowback {
       O.fx.impact(c.setY(c.y + 0.02), this.color, 0.045, 18); this.mossBits(12, 0.5);
       this.quake(this.x, this.z, 2.0); this.foul(this.x, this.z, R * 0.7);
     }
-    return t >= this.secs;
+    if (t < this.secs) return false;
+    if (++this.round < (this.e.angry ? S.angrySlams : S.slams)) { this.heaveStart(S); return false; }   // and again, wider
+    return true;
   }
 
   // Spit: it lifts its head, gulps bog water (its throat swells), and spits a gob in an arc where you are going
   spitStart(S) {
     const n = this.spits = this.e.angry ? S.angrySpits : S.spits, K = { look: [[0, 1]], neck: [[0, 0.4]], nlift: [[0, 0]], hp: [[0, 0]], jaw: [[0, 0.1]], squash: [[0, 0]], eye: [[0, 1.15]], ahead: [[0, 0]], lure: [[0, 0.2]] };
     for (let i = 0; i < n; i++) {
-      const h = S.windup + i * S.every;
-      K.neck.push([h - 0.5, 0.55], [h - 0.12, 0.3], [h, 0.85, 'out'], [h + 0.3, 0.5]); K.nlift.push([h - 0.5, 0.45], [h - 0.15, 0.5], [h, 0.15, 'out'], [h + 0.3, 0.2]);
-      K.hp.push([h - 0.5, 0.25], [h - 0.2, 0.35], [h, -0.1, 'out'], [h + 0.3, 0]); K.jaw.push([h - 0.55, 0.1], [h - 0.4, 0.5], [h - 0.3, 0], [h - 0.05, 0], [h, 0.7, 'out'], [h + 0.25, 0.1]);
-      K.squash.push([h - 0.4, 0.15], [h - 0.2, 0.25], [h, -0.15, 'out'], [h + 0.25, 0]); K.ahead.push([h - 0.3, -0.012], [h, 0.012, 'out'], [h + 0.3, 0]);
+      const h = S.windup + i * S.every, q = min(1, S.every / 0.86);          // (q: a quick spitter gulps quicker, so one gob's keys end before the next one's start)
+      K.neck.push([h - 0.5 * q, 0.55], [h - 0.12 * q, 0.3], [h, 0.85, 'out'], [h + 0.3 * q, 0.5]); K.nlift.push([h - 0.5 * q, 0.45], [h - 0.15 * q, 0.5], [h, 0.15, 'out'], [h + 0.3 * q, 0.2]);
+      K.hp.push([h - 0.5 * q, 0.25], [h - 0.2 * q, 0.35], [h, -0.1, 'out'], [h + 0.3 * q, 0]); K.jaw.push([h - 0.55 * q, 0.1], [h - 0.4 * q, 0.5], [h - 0.3 * q, 0], [h - 0.05 * q, 0], [h, 0.7, 'out'], [h + 0.25 * q, 0.1]);
+      K.squash.push([h - 0.4 * q, 0.15], [h - 0.2 * q, 0.25], [h, -0.15, 'out'], [h + 0.25 * q, 0]); K.ahead.push([h - 0.3 * q, -0.012], [h, 0.012, 'out'], [h + 0.3 * q, 0]);
     }
     this.play('spit', S.windup + (n - 1) * S.every + S.flight + S.settle, K); this.marks = [];
   }
@@ -335,12 +344,12 @@ export class Barrowback {
     const M = this.marks;
     if (M.length < this.spits && this.t >= M.length * S.every) {   // the next one's dome comes up as it starts to gulp
       const at = S.windup + M.length * S.every;
-      M.push({ at, born: this.t, w: null, x: 0, z: 0, lock: at - S.windup * (1 - S.lock) });
+      M.push({ at, born: this.t, w: null, x: 0, z: 0, lock: at - S.windup * (1 - S.lock), lead: M.length % 2 });   // (every other one goes where you're going, not where you are)
     }
     for (const m of M) {
       if (m.done) continue;
       if (this.t < m.lock || !m.w) {
-        const dx = this.px - this.x, dz = this.pz - this.z, d = max(1e-4, hypot(dx, dz)), k = min(d, S.reach) / d; m.x = this.x + dx * k; m.z = this.z + dz * k;
+        const lead = m.lead * S.lead, dx = this.px + this.vx * lead - this.x, dz = this.pz + this.vz * lead - this.z, d = max(1e-4, hypot(dx, dz)), k = min(d, S.reach) / d; m.x = this.x + dx * k; m.z = this.z + dz * k;
         m.w ||= this.warn('dome', m.x, m.z, this.owner.flat, this.tele('circle'), _a.set(S.radius, S.radius, S.radius), _c.set(S.radius, S.radius, S.radius));
         this.place(m.w, m.x, m.z, 0);
       }
@@ -362,7 +371,7 @@ export class Barrowback {
   // The lure: it goes still, settles low, mouth wide, the lure wriggling, while a lane before it fills; then it
   // bunches up and lunges its whole body down the lane. It can't stop: its jaws bury in the mud (rest: stuck)
   lureStart(S) {
-    const still = this.e.angry ? S.angryStill : S.still, w = still + S.tell;
+    const still = this.round ? S.again : this.e.angry ? S.angryStill : S.still, w = still + S.tell;
     this.when = { still, w }; this.lane = null; this.aim = null; this.caught = false; this.dist = 0; this.swept = 0;
     this.play('lure', 9e9, { look: [[0, 1], [still * 0.3, 0.2]],
       y: [[0, STANDING], [min(0.5, still * 0.5), STANDING - 0.02], [still, STANDING - 0.02], [w, STANDING - 0.006, 'out'], [w + 0.15, STANDING + 0.008]], squash: [[still, 0], [w - 0.05, 0.35], [w + 0.05, -0.3, 'out'], [w + 0.25, -0.1]],
@@ -374,13 +383,12 @@ export class Barrowback {
   }
   lure(S) {
     const t = this.t, { still, w } = this.when;
-    if (!this.aim && t >= still + S.tell * S.lock) {                   // where it goes, and how far before it would leave its ground
-      const a = this.yaw, dx = sin(a), dz = cos(a), f = this.front(); let len = S.length;
-      const along = this.x * dx + this.z * dz, c2 = this.x * this.x + this.z * this.z - LUNGEROAM * LUNGEROAM; len = min(len, max(0.25, -along + Math.sqrt(max(0, along * along - c2))));
+    if (!this.aim && t >= still + S.tell * S.lock) {                   // where it goes, and how far before the ground ends
+      const a = this.yaw, dx = sin(a), dz = cos(a), f = this.front(), len = max(0.02, this.runway(dx, dz, S.length));
       this.aim = { dx, dz, len, x: this.x, z: this.z, fx: f.x, fz: f.z, yaw: a };
-    } else if (!this.aim) this.turnTo(atan2(this.px - this.x, this.pz - this.z), 3, this.dt, TURN * 0.8);
+    } else if (!this.aim) this.turnTo(atan2(this.px - this.x, this.pz - this.z), this.round ? 9 : 3, this.dt, TURN * (this.round ? 3 : 0.9));
     const A = this.aim, f = this.front();
-    if (!this.lane && t > min(0.25, still * 0.3)) this.lane = this.warn('lane', f.x, f.z, this.owner.stripGeo, this.tele('strip'), _a.set(S.width, 1, S.length), _c.set(S.width, S.height, S.length), this.yaw);
+    if (!this.lane && t < w - 1e-7 && t > min(0.25, still * 0.3)) this.lane = this.warn('lane', f.x, f.z, this.owner.stripGeo, this.tele('strip'), _a.set(S.width, 1, S.length), _c.set(S.width, S.height, S.length), this.yaw);
     if (t < w - 1e-7) {                                               // (the same slack as now(): the lunge starts on the frame now(w) fires)
       if (this.lane) { const L = A ? A.len : S.length; this.place(this.lane, A ? A.fx : f.x, A ? A.fz : f.z, A ? A.yaw : this.yaw); for (const m of this.lane) m.scale.z = L + 0.1; this.fill(this.lane, t / w); }
       // the motes of the bog drift to its lure while it waits
@@ -404,6 +412,7 @@ export class Barrowback {
     const m = this.front(1.7), O = this.owner;
     sfx.barrowBite(); juice.feel('impact-big'); this.bounce(4); this.quake(m.x, m.z, 1.6); this.dust(m.x, m.z, 10, 0.005, 0.55); this.foul(m.x, m.z, 0.1);
     O.fx.impact(this.spot(m.x, m.z, _c, 0.015), this.color, 0.04, 14); O.fx.splat(this.spot(m.x, m.z), LOOK.color('barrowback-scar', '#1e1810'), 0.05, 'dust');
+    if (++this.round < (this.e.angry ? S.angryLunges : S.lunges)) { this.lureStart(S); return false; }   // angry: it tears straight out, whips round and comes again; the last one sticks
     return true;
   }
 
