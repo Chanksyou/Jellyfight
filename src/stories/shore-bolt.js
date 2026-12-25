@@ -6,7 +6,7 @@ import { juice } from '../juice.js';
 
 const shore = () => G().APT.jungle, bolt = () => shore().parts.find((p) => p.bolt).bolt, tide = () => shore().parts.find((p) => p.thins).tide;      // (the reef has a `tide` of its own)
 const clock = (t) => { shore().t = TIDE.every * 30 + t; shore().uniforms.uT.value = shore().t; tide().clear(); bolt().clear(); };
-const quiet = (opts = {}) => { fresh({ bubbles: false, lash: false, elites: false, ...opts }); clock(BOLT.at + 5); step(2); };      // (nothing comes by itself for 7 s)
+const quiet = (opts = {}) => { fresh({ bubbles: false, lash: false, elites: false, weather: true, ...opts }); clock(BOLT.at + 5); step(2); };      // (nothing comes by itself for 7 s)
 const done = () => { G().enemies.clear(); shore().sleep(); bolt().clear(); G().GAME.render(); };
 const dry = (x, z) => shore().land.level(x, z) - shore().land.at(x, z) < 0.002;
 // a tree that may be struck and has water by it; and spots round it

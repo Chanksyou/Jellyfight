@@ -10,7 +10,7 @@ const shore = () => G().APT.jungle, part = () => shore().parts.find((p) => p.thi
 const still = () => { shore().t = 24 * 30 + 4; shore().uniforms.uT.value = shore().t; tide().clear(); };      // 23 s till the next swell
 const stand = (x, z, yaw = 0) => { tp(x, shore().land.at(x, z) + 0.01, z, yaw); step(2); };
 const open = () => { const r = shore().land.roads[0]; stand(...r[Math.floor(r.length * 0.42)]); };      // out on the pan, on a road: nothing thin near
-const quiet = (opts = {}) => fresh({ bubbles: false, lash: false, elites: false, ...opts });
+const quiet = (opts = {}) => fresh({ bubbles: false, lash: false, elites: false, weather: true, ...opts });
 const heard = (log, what) => log.filter((s) => s.what === what);
 const done = () => { G().enemies.clear(); shore().sleep(); G().GAME.render(); };
 const onto = (s, dx = 0, dz = 0) => { tp(s.x + dx, s.top + 0.01, s.z + dz, 0); step(2); };
