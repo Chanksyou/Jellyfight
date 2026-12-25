@@ -14,7 +14,7 @@
 // (Not `dying` for any method here: main.js starts the cat's finish on a Boss's `dying`)
 import * as THREE from 'three';
 import { UnderbellModel } from './underbell-model.js';
-import { ARMS, NODES, RINGS, Skin, girth } from './underbell-body.js';
+import { ARMS, HANGS, LIES, NODES, Skin, clamp, girth, mix, smooth } from './underbell-body.js';
 import { ATTACKS } from './underbell-attacks.js';
 import { Kept } from './underbell-kept.js';
 import { CONTENT } from './content.js';
@@ -25,12 +25,10 @@ import { juice } from './juice.js';
 import { sfx } from './sfx.js';
 import { IS_TOUCH } from './touch.js';
 
-const TAU = Math.PI * 2, { sin, cos, atan2, hypot, max, min, abs, exp, PI } = Math;
-export const clamp = (v, a = 0, b = 1) => max(a, min(b, v)), mix = (a, b, k) => a + (b - a) * k, turn = (a) => atan2(sin(a), cos(a));
-export const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const TAU = Math.PI * 2, { sin, cos, hypot, max, min, abs, exp, PI } = Math;
 const V = () => new THREE.Vector3(), _a = V(), _b = V(), _c = V(), _d = V(), _b2 = V(), _dir = V(), _push = V(), _q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
-export const LIES = 0.13, HANGS = 0.98;                    // how high the middle of her is over the ground on her back, and hanging (m)
-export const EDGE = 0.92;                                  // how far out on her the jelly can stand
+const EDGE = 0.92;                                  // how far out on her the jelly can stand
+const LOUD = new Set(['close', 'tear', 'drop', 'settle', 'hold', 'home']);   // what breathes out loud by itself
 const AWAY = -60;                                          // where what the jelly stands on is put when it isn't there
 const bits = () => LOOK.list('underbell-bits', ['#b9a3c9', '#5d3d6b', '#7fe0d0']);
 
@@ -63,12 +61,21 @@ export class Underbell {
     m.name = 'what she is to stand on'; m.userData.noCameraFade = true; m.position.set(0, this.y0 + LIES, 0); this.scene.add(m); this.world?.addCollider(m);
     const n = 128, w = this.floorWide = 1.4, d = new Uint16Array(n * n);
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = ((i + 0.5) / n * 2 - 1) * w, z = ((j + 0.5) / n * 2 - 1) * w, q = hypot(x, z); d[j * n + i] = THREE.DataUtils.toHalfFloat(q < 1.02 ? this.y0 + LIES + S.high(min(q, 0.99)) : mire.land.at(x, z)); }
-    const t = this.floorMap = new THREE.DataTexture(d, n, n, THREE.RedFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
+    this.flat = d.slice(); const t = this.floorMap = new THREE.DataTexture(d, n, n, THREE.RedFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
+  }
+
+  // and the same as she curls, for the ring that lies on her then: its outer edge comes in with her rim
+  refloor(w_) {
+    const p = (w_.floor.userData.own ? w_.floor.geometry : (w_.floor.geometry = w_.floor.geometry.clone(), w_.floor.userData.own = true, w_.floor.geometry)).attributes.position, uv = w_.floor.geometry.attributes.uv, far = min(1, (this.model.skin.wide - 0.03) / w_.r), inner = w_.inner / w_.r;
+    for (let i = 0; i < p.count; i++) { const x = uv.getX(i) - 0.5, y = uv.getY(i) - 0.5, k = hypot(x, y) * 2, r = inner + (far - inner) * (k - 0.4) / 0.6; p.setX(i, x * 2 / k * r); p.setZ(i, -y * 2 / k * r); } p.needsUpdate = true;
+    const n = 128, w = this.floorWide, d = this.floorMap.image.data, K = this.model.skin, top = this.model.at.y, H = this.heights ||= new Uint16Array(182); if (!this.outs) { this.outs = new Uint8Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) this.outs[j * n + i] = Math.round(hypot(i - 63.5, j - 63.5) * 2); }
+    for (let i = 0; i < 182; i++) { const q = i / n * w; H[i] = THREE.DataUtils.toHalfFloat(top + K.high(min(q, K.wide - 0.01))); } for (let i = 0; i < n * n; i++) d[i] = H[this.outs[i]]; this.floorMap.needsUpdate = true;
   }
 
   get position() { return this.pos; }
   center(out = new THREE.Vector3()) { return out.copy(this.pos); }
   get stompTop() { return this.pos.y + this.r; }
+  get shots() { return this.seeds; }                       // (what flies: the stories count these)
   get changing() { return this.state === 'tear' || this.state === 'settle'; }
   get immune() { return this.dead || this.changing || this.state === 'hold' && !this.open; }
   get angry() { return this.part > 1; }
@@ -79,7 +86,7 @@ export class Underbell {
     if (this.immune) return;
     this.hp -= amount; this.model.uniforms.uState.value.z = 1;
     this.fx.number(_a.copy(this.pos).setY(this.pos.y + 0.07), amount, color, 16, feedback);
-    if (this.hurtT <= 0 && amount >= 8) { this.hurtT = 0.7; sfx.underHurt?.(); }
+    if (this.hurtT <= 0 && amount >= 8) { this.hurtT = 0.7; sfx.underHurt(); }
     const S = this.def.skills, H = this.maxHp;
     // (each part begins as soon as it is due, whatever she is in the middle of; and nothing carries her past one in a single blow)
     if (this.part === 1 && this.hp <= H * S.turnover.at) { this.hp = max(this.hp, H * S.turnover.at * 0.96); this.go('tear'); }
@@ -87,7 +94,7 @@ export class Underbell {
     else if (this.part === 3 && !this.heldOnce && this.hp <= H * S.held.at) { this.hp = max(this.hp, H * S.held.at * 0.7); this.heldOnce = true; this.go('hold'); }
     if (this.hp <= 0) { this.hp = 0; this.die(); }
   }
-  heal(share) { if (this.dead) return; this.hp = min(this.maxHp, this.hp + this.maxHp * share); sfx.underHeal?.(); }
+  heal(share) { if (this.dead) return; this.hp = min(this.maxHp, this.hp + this.maxHp * share); sfx.underHeal(); }
 
   // ---------------------------------------------------------------- Warnings
   // the floor under (x, z): hers in part 1, else the bog's
@@ -100,7 +107,7 @@ export class Underbell {
     if (this.part === 1 && !this.off && m.material.uniforms.uHills) { m.material.uniforms.uHills = { value: this.floorMap }; m.material.uniforms.uHillsMap = { value: new THREE.Vector2(0.5 / this.floorWide, 0.5) }; }
     this.scene.add(m);
     const v = this.fx.volume(this.color, kind || { disc: 'dome', ring: 'annulus', wedge: 'cone', strip: 'lane' }[shape], _c.set(x, y, z), shape === 'strip' ? _d.set(width, height, len) : shape === 'wedge' ? _d.set(r * Math.tan(min(1.3, half)), height, r) : shape === 'disc' && !kind ? r : _d.set(r, height, r)); v.rotation.y = yaw;
-    const w = { floor: m, vol: v, x, z, yaw, len, width, height, r, set: (k) => { m.material.progress = v.material.progress = clamp(k); }, turn: (a) => { w.yaw = m.rotation.y = v.rotation.y = a; }, fade: (k) => { m.material.opacity = k; }, move: (X, Z) => { w.x = X; w.z = Z; const y = this.floorAt(X, Z); m.position.set(X, y + 0.003, Z); v.position.set(X, y, Z); }, done: () => { m.removeFromParent(); m.material.dispose(); v.removeFromParent(); v.material.dispose(); } };
+    const w = { floor: m, vol: v, inner, x, z, yaw, len, width, height, r, set: (k) => { m.material.progress = v.material.progress = clamp(k); }, turn: (a) => { w.yaw = m.rotation.y = v.rotation.y = a; }, fade: (k) => { m.material.opacity = k; }, move: (X, Z) => { w.x = X; w.z = Z; const y = this.floorAt(X, Z); m.position.set(X, y + 0.003, Z); v.position.set(X, y, Z); }, done: () => { m.removeFromParent(); m.material.dispose(); if (m.userData.own) m.geometry.dispose(); v.removeFromParent(); v.material.dispose(); } };
     this.warn.push(w); return w;
   }
   unmark(w) { if (!w) return null; w.done(); const i = this.warn.indexOf(w); if (i >= 0) this.warn.splice(i, 1); return null; }
@@ -125,6 +132,8 @@ export class Underbell {
     if (one && !this.off && !this.dead) { const y = this.floorAt(P.x, P.z); if (P.y < y - 0.03) { P.y = y + 0.003; player.velocity.y = max(0, player.velocity.y); } }   // (never under what it stands on)
     this.kept.remember(dt, P, player.facing);
     this[this.state](dt, P);
+    // she can be heard to breathe (what empties her or fills her at a stroke says so itself)
+    const way = this.air > 0.25 ? 1 : this.air < -0.25 ? -1 : 0; if (way && way !== this.heard && !this.dead) { this.heard = way; if (!LOUD.has(this.state)) way > 0 ? sfx.underOut(this.breath * 0.42) : sfx.underIn(this.breath * 0.42); }
     this.tick(dt, P); this.sleepers(dt, P);
     if (this.dead) this.lamps = W.lamps; else this.lamps += (W.lamps - this.lamps) * (1 - exp(-3 * dt));
     this.flow += (this.air - this.flow) * (1 - exp(-4 * dt)); this.blow(dt);
@@ -138,13 +147,14 @@ export class Underbell {
   sign(...a) { const w = this.mark(...a); this.signs.push(w); return w; }
   unsign(w) { const i = this.signs.indexOf(w); if (i >= 0) this.signs.splice(i, 1); this.unmark(w); return null; }
 
-  first(dt, P) { this.want.lamps = 1; this.air = 0.6 * sin(min(1, this.st / 1.2) * PI); if (this.now(dt)) sfx.underOut?.(1); if (this.st > 1.2) this.next(); }
-  // What next: in part 1 every third breath closes; never the same twice running. In part 2 the old ones are laid over the new
+  first(dt, P) { this.want.lamps = 1; this.air = 0.6 * sin(min(1, this.st / 1.2) * PI); if (this.st > 1.2) this.next(); }
+  // What next: in parts 1 and 2 every third breath is the big one, that leaves her open after it (Close, Drop); in between never the same twice running.
+  // From the fourth breath on, and all through part 3, one of the first ones is laid over it (`over`), Toll and Sting by turns
   next() {
     this.breaths++; const n = this.breaths, late = this.lately, pick = (list) => { const can = list.filter((x) => x !== late[0]); return can[Math.floor(Math.random() * can.length)]; }; let what, over = null;
-    if (this.part === 1) what = n % 3 === 0 ? 'close' : n === 1 ? 'fall' : n === 2 ? 'toll' : pick(['fall', 'toll', 'sting']);
-    else if (this.part === 2) { what = n === 1 ? 'spokes' : n === 2 ? 'reach' : n === 3 ? 'drop' : pick(['spokes', 'reach', 'drop']); if (n > 3 && what !== 'drop') over = n % 2 ? 'sting' : 'toll'; }
-    else { what = n % 4 === 0 ? this.heldOnce ? 'hold' : 'limp' : 'keep'; if (what === 'keep' && n > 1) over = n % 2 ? 'toll' : 'sting'; }
+    if (this.part === 1) { what = n % 3 === 0 ? 'close' : n === 1 ? 'fall' : n === 2 ? 'toll' : pick(['fall', 'toll', 'sting']); if (n > 3) over = what === 'toll' ? 'sting' : what === 'sting' ? 'toll' : null; }
+    else if (this.part === 2) { what = n % 3 === 0 ? 'drop' : n === 1 ? 'spokes' : n === 2 ? 'reach' : pick(['spokes', 'reach']); if (n > 3 && what !== 'drop') over = this.laid = this.laid === 'toll' ? 'sting' : 'toll'; }
+    else { what = n % 4 === 0 ? this.heldOnce ? 'hold' : 'limp' : 'keep'; if (what === 'keep' && n > 1) over = this.laid = this.laid === 'toll' ? 'sting' : 'toll'; }
     late.unshift(what); late.length = min(3, late.length); this.go(what); this.over = over;
   }
   // spent: she lies open, her lamps low
@@ -157,10 +167,10 @@ export class Underbell {
   // which way it carries the jelly, and whether something living holds it there; and her body, solid to it
   carry(player) {
     const P = player.position, S = this.skill('current'), d = hypot(P.x, P.z) || 1e-4, x = P.x / d, z = P.z / d, one = this.part === 1, R = player.cfg.radius; _push.set(0, 0, 0); if (this.taken) return _push;
-    const hold = this.dead ? 0 : this.holding(P); if (hold > 0.5 && this.held <= 0.5 && abs(this.flow) > 0.3) sfx.underHold?.(0.4); this.held += (hold - this.held) * (1 - exp(-14 * this.dt));
+    const hold = this.dead ? 0 : this.holding(P); if (hold > 0.5 && this.held <= 0.5 && abs(this.flow) > 0.3) sfx.underLampOn(2); this.held += (hold - this.held) * (1 - exp(-14 * this.dt));
     const v = this.dead ? 0 : this.flow * S.speed * this.gust * (1 - this.held); _push.set(x * v, 0, z * v); if (one && v > 0) _push.multiplyScalar(smooth(EDGE, EDGE - 0.1, d)); if (v < 0) _push.multiplyScalar(smooth(0.2, 0.32, d));
     // the edge of where they fight: her rim, or (hanging) the bog's own bank, or the skirt that hangs round it
-    const edge = this.dead ? 9 : one ? this.off ? 9 : EDGE : this.part === 2 ? S.bank : S.inside, by = d - edge; if (by > 0) { const k = min(1.6, by * 22); _push.x -= x * k; _push.z -= z * k; if (by > 0.07) { P.x = x * (edge + 0.07); P.z = z * (edge + 0.07); } }
+    const edge = this.dead ? 9 : one ? this.off ? 9 : min(EDGE, this.model.skin.wide - 0.09) : this.part === 2 ? S.bank : S.inside, by = d - edge; if (by > 0) { const k = min(1.6, by * 22); _push.x -= x * k; _push.z -= z * k; if (by > 0.07) { P.x = x * (edge + 0.07); P.z = z * (edge + 0.07); } }
     // her arms
     if (!this.dead && !this.changing) for (const A of this.model.arms) for (let n = 1; n < NODES; n++) {
       const o = n * 3, y = A.x[o + 1], g = girth(n / (NODES - 1)) * A.thin * 0.85 + R; if (P.y > y + g * 0.8 || P.y + 0.09 < y - g) continue; const dx = P.x - A.x[o], dz = P.z - A.x[o + 2], q = dx * dx + dz * dz; if (q >= g * g) continue;
@@ -204,7 +214,7 @@ export class Underbell {
   }
 
   // ---------------------------------------------------------------- the ones who walk to her asleep
-  wake8() { const S = this.skill('sleepers'); sfx.underSleepers?.(); for (let i = 0; i < S.count; i++) this.queue.push({ a: (i + 0.3 * Math.random()) / S.count * TAU, t: 0.2 + i * 0.12 }); }
+  wake8() { const S = this.skill('sleepers'); sfx.underSleepers(); for (let i = 0; i < S.count; i++) this.queue.push({ a: (i + 0.3 * Math.random()) / S.count * TAU, t: 0.2 + i * 0.12 }); }
   sleepers(dt, P) {
     const S = this.skill('sleepers'), D = this.lure ||= { position: V(), center: V(), range: 9 };
     for (let i = this.queue.length - 1; i >= 0; i--) { const q = this.queue[i]; if ((q.t -= dt) > 0) continue; this.queue.splice(i, 1); const x = cos(q.a) * S.from, z = sin(q.a) * S.from, e = this.enemies.spawn('roach', V().set(x, this.mire.land.at(x, z) + 0.004, z), S.tough); if (e) this.walkers.push(e); }

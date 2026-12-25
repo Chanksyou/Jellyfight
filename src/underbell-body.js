@@ -10,6 +10,7 @@ import * as THREE from 'three';
 
 const { sin, cos, max, min, exp, sqrt, hypot, abs } = Math;
 export const ARMS = 8, ROOTS = 4, NODES = 16, RINGS = 25;
+export const LIES = 0.13, HANGS = 0.98;                    // how high the middle of her is over the ground on her back, and hanging (m)
 export const clamp = (v, a = 0, b = 1) => max(a, min(b, v)), mix = (a, b, k) => a + (b - a) * k;
 export const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 // what a spring of `w` rad/s damped `z` does in dt: [how much of the offset stays, how much of the speed is added to it, ...and the same for the speed]

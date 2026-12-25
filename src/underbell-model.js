@@ -149,7 +149,7 @@ ${SHARED}${HAZE}${BODY}${SIGHT}${INSIDE}${SKINLIT}
 float line(float d, float wide, float px) { return smoothstep(wide + px, wide * 0.35, d) * wide / (wide + px * 0.5); }
 void main() {
   #include <logdepthbuf_fragment>
-  float see = clearOf(vAt), s = vOn.x, a = vOn.y, out_ = step(0.5, vOn.z), r = s * uLean.w; see = mix(1.0, see, max(out_, uDomed)) * within(vAt); if (see < 0.02) discard;
+  float see = clearOf(vAt), s = vOn.x, a = vOn.y, out_ = step(0.5, vOn.z), r = s * uLean.w; see = mix(1.0, see, max(max(out_, uDomed), smoothstep(0.03, 0.09, vAt.y - uJ.y))) * within(vAt); if (see < 0.02) discard;
   vec3 eye = cameraPosition - vAt; float far = length(eye), px = far * 0.0016; eye /= far; vec3 n = normalize(vN); if (dot(n, eye) < 0.0) n = -n;
   float turn_ = a * ${f(1 / TAU)}, wide = fwidth(turn_); if (wide > 0.5) wide = 0.001;
   vec4 broad = grain(vec2(turn_ * 5.0, s * 0.8), wide * 5.0), fine = grain(vec2(turn_ * 18.0, s * 2.7 + 0.3), wide * 18.0), dust = texture2D(uNoise, vAt.xz * 2.3 + vAt.y);
@@ -161,8 +161,8 @@ void main() {
     // the eight pockets between her arms, each a pale horseshoe under the skin
     float p = (fract(turn_ * 8.0 + 0.0) - 0.5) / 8.0 * ${f(TAU)} * r, q = length(vec2(p * 1.15, r - 0.315)); pocket = smoothstep(0.022, 0.0, abs(q - 0.062 - 0.006 * (fine.g - 0.5))) * smoothstep(-0.06, -0.015, r - 0.315 + 0.02 * broad.r) + 0.35 * smoothstep(0.075, 0.03, q);
     // rings of muscle, fine as thread
-    float rings = r / 0.0085 + 1.6 * broad.r + 0.6 * fine.g, thread = sin(rings * ${f(TAU)}), keep = smoothstep(0.34, 0.12, fwidth(r) / 0.0085) * smoothstep(0.38, 0.55, s) * smoothstep(1.0, 0.86, s);
-    n = normalize(n + turned(uTurn, vec3(cos(a), 0.0, sin(a))) * (0.17 * cos(rings * ${f(TAU)}) * keep) + (vec3(fine.r, broad.b, fine.a) - 0.5) * 0.22);
+    float rings = r / 0.0085 + 1.6 * broad.r + 0.6 * fine.g, thread = sin(rings * ${f(TAU)}), keep = smoothstep(0.24, 0.08, fwidth(r) / 0.0085) * smoothstep(0.38, 0.55, s) * smoothstep(1.0, 0.86, s);
+    n = normalize(n + turned(uTurn, vec3(cos(a), 0.0, sin(a))) * (0.13 * cos(rings * ${f(TAU)}) * keep) + (vec3(fine.r, broad.b, fine.a) - 0.5) * 0.22);
     deep = clamp(0.95 - 0.62 * smoothstep(0.35, 1.0, s) + 0.18 * (broad.r - 0.5), 0.0, 1.0); tone = 0.42 + 0.55 * (broad.g - 0.5) + 0.34 * (fine.g - 0.5) + 0.09 * thread * keep + 0.28 * vein * (1.0 - 0.6 * uState.w); sheen = 0.75;
   } else {
     // the outer side: sixteen pale stripes that widen to the rim, freckles thick over her crown and thinning down, the deep of her showing through between
@@ -330,12 +330,13 @@ export class UnderbellModel {
   // on the ground where they fell
   grip() {
     const land = this.mire.land.at, wide = this.skin.wide, on = this.held += ((this.up > 0.93 ? 1 : 0) - this.held) * (this.dt ? 1 - exp(-3 * this.dt) : 1);   // (on: how far they have hold of her)
+    const rise = max(0, this.skin.high(wide - 0.005) - 0.05), ramp = 0.14 + 0.9 * rise;      // (the higher her rim, the longer the slope up to it)
     for (const A of this.roots) {
       const L = A.line, back = A.loose, X = L.x, Z = L.z, n = X.length - 1;
       A.trace((t, p) => {
         const r = 1.62 - 1.16 * t, i = clamp((max(r, 0.32) - 0.3) / 0.055, 0, n - 1), j = Math.floor(i), g = i - j; p.x = mix(X[j], X[min(n, j + 1)], g); p.z = mix(Z[j], Z[min(n, j + 1)], g);
         const q = Math.hypot(p.x - this.at.x, p.z - this.at.z), low = land(p.x, p.z), g_ = rootGirth(t); p.y = low + g_ * 0.35;
-        if (on > 0.01 && q < wide + 0.16) p.y = mix(p.y, max(p.y, mix(this.at.y + this.skin.high(min(q, wide)) + g_ * 0.8 + 0.055 * smooth(wide - 0.2, wide, q), low + 0.02, smooth(wide + 0.02, wide + 0.16, q))), on);
+        if (on > 0.01 && q < wide + 0.02 + ramp) p.y = mix(p.y, max(p.y, mix(this.at.y + this.skin.high(min(q, wide)) + g_ * 0.8 + 0.055 * smooth(wide - 0.2, wide, q), low + 0.02, smooth(wide + 0.02, wide + 0.02 + ramp, q))), on);
         if (back > 0) { const u = smooth(0.25, 1, t) * back, out = 0.55 * u, d = Math.hypot(p.x, p.z) || 1; p.x += p.x / d * out; p.z += p.z / d * out; p.y = mix(p.y, low + 0.30 * sin(PI * smooth(0.25, 1.1, t)) + 0.05, u); }
       });
     }
