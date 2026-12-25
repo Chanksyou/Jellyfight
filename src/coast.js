@@ -320,5 +320,6 @@ class Coast {
   }
 
   reset(P) { this.ripples.clear(); this.weave.clear(); this.stepped = 0; for (const p of this.parts) p.reset?.(P); }
+  holdBack(on) { for (const p of this.parts) p.hold?.(on); }          // its hazards stay away, or come again (kit.js fresh)
   sleep() { this.freed.fill(0); this.freeing.fill(false); this.uniforms.uDawn.value = 0; for (const p of this.parts) p.sleep?.(); for (let i = 0; i < EXPERIMENTS.awake; i++) this.wake(i, 1); }
 }
