@@ -265,38 +265,46 @@ boss "underbell" name="The Underbell" icon="🔔" hp=1400 contact=0 test=#true t
 boss "stillclaw" name="The Stillclaw" icon="🦀" hp=1400 contact=0 test=#true tip="What it puts down, stays. Bait its charge to break the walls." proof="shore/stillclaw-arrives" {
     // `most` pieces of salt stand at once: over that, the oldest crumbles
     salt    most=6
-    // it waits `start` s before the first attack, and between two of them `one`, `two`, `three` s in each part, keeping `near` m off at `speed` m/s; in the last part it winds up `quicker` times as long
-    rest    start=1.0 one=0.95 two=0.75 three=0.55 near=0.7 speed=0.3 quicker=0.88
-    // how much more a hit does: on its belly (tripped, spent, or from right under it), on its face in the Offer, on the bare shell once all three jellies are broken off it
+    // it shows itself for `start` s before the first attack. Between two attacks it stands dead still, bursts round the jelly, or makes as if to strike: `still` s is one stillness in the first part (shorter
+    // in the next), `burst` m/s how fast it bursts on average, `speed` how fast it prowls; it keeps its middle `near` m off. In the last part it winds up `quicker` times as long (half of that sooner in the second), and `on` is how often it goes straight on
+    // from one attack to the next (a third and two thirds as often in the first two)
+    rest    start=2.2 still=0.27 near=0.98 burst=1.6 speed=0.34 quicker=0.86 on=0.75
+    // how much more a hit does: on its belly (tripped, spent, stuck, or from right under it), on its face in the Offer, on the bare shell once all three jellies are broken off it
     soft    belly=0.3 face=0.5 bare=0.5
-    // In every attack below: it is wound up for `windup` s, and stops following the jelly `lock` s before it hits; Warnings are `height` m high.
-    // Set Down: the big claw comes down (`falls` s) along a lane `width` m wide, `reach` m long, and lies there `stay` s; a wall stands on it from `from` m out
-    set     windup=1.15 lock=0.4 falls=0.16 width=0.2 reach=0.95 from=0.42 height=0.3 stay=0.7 dmg=8 knock=1.0
+    // In every attack below: it is wound up for `windup` s, and stops following the jelly `lock` s before it hits, long enough to walk out from its middle (0.42 m/s); Warnings are `height` m high.
+    // Set Down: a claw comes down (`falls` s) along a lane `width` m wide, `reach` m long, and is stuck there `stay` s; a wall stands on it from `from` m out. In the second part the small claw follows
+    // `next` s after (stuck `stay2`); in the third both at once `wideNext` s after that, `wide` m, following till `wideLock` s before (stuck `stay3`), and
+    // a wave runs out from where they land, `after` s later, as Drop In's does
+    set     windup=1.1 lock=0.54 falls=0.15 width=0.26 reach=1.3 from=0.66 height=0.3 stay=0.75 next=0.9 stay2=1.2 wide=0.5 wideLock=0.8 wideNext=1.25 stay3=1.7 after=0.35 dmg=8 knock=1.2
     // Flick: the small claw shoots a standing piece at least `least` m from the jelly down a lane, `speed` m/s; `rest` s after it stops
-    flick   windup=1.2 lock=0.35 width=0.16 height=0.24 least=0.3 speed=2.6 dmg=6 knock=0.9 rest=0.4
-    // Sidle: it runs across the pan at `speed` m/s along a lane `width` m wide. If it broke a wall it lies on its back for `tripped` s, else it is out of breath for `bare` s
-    sidle   windup=1.45 lock=0.4 width=0.52 height=0.3 speed=2.2 dmg=9 knock=1.2 tripped=2.3 bare=0.9 bugDmg=60
-    // Growl: every piece bursts, `past` m beyond its own ends (`least` m of it at least), one every `apart` s, nearest first
-    growl   windup=1.6 past=0.1 least=0.08 apart=0.09 height=0.3 dmg=6 knock=0.8 rest=0.7
-    // Gate: both claws swing in over `half` rad to either side, `reach` m out, in `shuts` s, `height` m high: hop it; a wall `bent` rad to either side stands there
-    gate    windup=1.25 lock=0.35 half=0.95 reach=0.9 shuts=0.2 height=0.15 bent=0.62 dmg=7 knock=0.9 stay=0.55
+    flick   windup=1.1 lock=0.4 falls=0.12 width=0.16 height=0.24 least=0.3 speed=2.8 dmg=6 knock=1.0 rest=0.35
+    // Sidle: it rocks `back` m back and runs across the pan at `speed` m/s along a lane `width` m wide. In the second part it may turn and come back, in the third once or twice, wound up `again` s each time.
+    // If it broke a wall it lies on its back for `tripped` s, else it is out of breath for `bare` s, and `tired` more for each time it came back
+    sidle   windup=1.5 lock=0.95 width=0.62 height=0.3 back=0.14 speed=2.7 again=1.25 dmg=9 knock=1.4 tripped=2.3 bare=0.6 tired=0.35 bugDmg=60
+    // Growl: every piece bursts, `past` m beyond itself all round (a stump `least` m more), one every `apart` s, nearest first
+    growl   windup=1.6 past=0.1 least=0.03 apart=0.09 height=0.3 dmg=6 knock=0.9 rest=0.4
+    // Gate: both claws swing in over `half` rad to either side, `reach` m out, in `shuts` s, `height` m high: hop it; a wall `bent` rad to either side stands there, and they are stuck `stay` s
+    gate    windup=1.4 lock=0.96 half=0.85 reach=1.16 shuts=0.18 height=0.13 bent=0.5 dmg=7 knock=1.1 stay=0.7
     // Walk Over: it stands `high` m tall in `rise` s, then takes `steps` steps, one every `beat` s, over `far` m; each foot is shown for `shown` s, lands `lead` s ahead of where the jelly is
     // going, `radius` m round, never within `inner` m of under its middle
-    over    rise=0.8 steps=8 beat=0.4 shown=0.8 lock=0.3 far=1.0 high=0.44 lead=0.25 radius=0.13 inner=0.24 height=0.13 dmg=5 knock=0.6
-    // the Offer: it stands `back` m from the middle; the whole floor bristles but for a circle `safe` m round between its claws. They shut after `open` s, shown for `shown` s
-    offer   windup=2.4 back=0.72 safe=0.21 open=2.5 shown=1.15 dmg=10 shutDmg=10 knock=1.1 stay=0.8
+    over    rise=0.9 steps=8 beat=0.38 shown=1.0 lock=0.55 far=1.0 high=0.46 lead=0.08 radius=0.15 inner=0.34 height=0.13 dmg=5 knock=0.7
+    // Drop In: it sinks for `windup` s and is up and away in `rises` s, `high` m; its shadow comes after the jelly for `hunts` s (`hunts3` in the last part), `fast` m/s and at the end `follow`, its circle from `loose`
+    // times down to `radius` m; it stops `lock` s before it lands, falling for `falls` s. A wave runs out from under it `after` s later, `ringSpeed` m/s, `ringHeight` m high: hop it. It is stuck for `stuck` s
+    leap    windup=0.9 rises=0.35 high=2.4 hunts=1.0 hunts3=0.7 fast=1.7 follow=0.33 loose=1.5 lock=1.2 falls=0.24 radius=0.4 dmg=10 knock=1.5 after=0.2 ringSpeed=0.95 ringHeight=0.055 ringDmg=4 ringKnock=0.5 stuck=1.6
+    // the Offer: it stands `back` m from the middle; the whole floor bristles but for a circle `safe` m round between its claws. They shut (`shuts` s) after `open` s, shown for `shown` s
+    offer   windup=2.7 back=0.94 safe=0.25 open=2.3 shown=1.1 shuts=0.14 dmg=10 shutDmg=10 knock=1.2 stay=0.95
     // the salt that grows on a jelly standing still in there: whole after `whole` s; it is `slower`, and the next hit does `more`
     crust   whole=1.5 slower=0.4 more=0.5
     // Throw Everything, once, `at` this much of its Health: `count` pieces, one every `apart` s, `flies` s in the air, `radius` m round where they land; then it is spent for `spent` s
-    throwing at=0.1 windup=1.0 count=5 apart=0.6 flies=0.95 lock=0.3 radius=0.19 dmg=7 knock=0.9 spent=2.6
+    throwing at=0.1 windup=1.1 count=5 apart=0.62 flies=1.15 lock=0.68 radius=0.2 dmg=7 knock=1.0 spent=2.6
     // the second part begins `at` this much of its Health, the third at `grip`; each change takes `time` s, and nothing can hurt it meanwhile
     wear    at=0.65 time=2.4
-    grip    at=0.3 time=1.8
+    grip    at=0.3 time=2.3
     // at each of these shares of its Health bugs climb in from all sides, `tough` Health each, in shells of salt that take the first hit
     swarm   first=0.75 second=0.45 third=0.2 roach=5 mantis=3 tough=26
     // The jellies it wears: three of the six below, dealt anew each fight, lit from the second part on. Each has `hp` of its Health; one of them starts its attack `every` s
     // (the first after `first`; `faster` of that in the third part; `fewer` times as long for each one broken)
-    worn    hp=0.07 every=3.2 first=1.6 faster=0.8 fewer=1.2
+    worn    hp=0.07 every=2.3 first=1.2 faster=0.8 fewer=1.2
     // Wind: a gust `time` s long over a fan `half` rad to each side, that shoves at `speed` m/s; none of it gets past standing salt
     wind    windup=1.9 half=0.62 time=1.5 speed=0.75 dmg=3 knock=0.3
     // Lightning: from piece to piece of the salt, `most` of them, along lanes `width` m wide, for `on` s; with fewer than two standing, from the crab (or the one) through the jelly
