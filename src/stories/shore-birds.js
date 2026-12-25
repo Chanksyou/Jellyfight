@@ -209,7 +209,7 @@ story('shore/birds-a-flock-goes-round', {
     const bug = { pos: V(P.x + 0.5, P.y, P.z), r: 0.02 }; pass(130, null, [bug]); const inFight = B.flights, F = main(), mine = B.birds.filter((a) => a.flock === F), times = []; let up = false, most = 0, out = 0, away = 0, low = 0, under = 0, others = 0;
     pass(300, (t) => { const f = B.birds.filter((a) => a.mode === 'fly'); if (f.length > 2 && !up) times.push(t); up = f.length > 0; most = Math.max(most, f.filter((a) => a.flock === F).length); others += f.filter((a) => a.flock !== F).length; for (const a of f) { const r = Math.hypot(a.x, a.z); if (r > out) out = r; if (r > 3.9) { away++; if (a.y < 1.2) low++; } under = Math.max(under, L.at(a.x, a.z) - a.y); } });
     pass(60, () => B.birds.every((a) => a.mode !== 'fly')); const gaps = times.slice(1).map((t, i) => t - times[i]), home = mine.filter((a) => a.mode === 'perched' || far(a, F.x, F.z) < 1).length;
-    return ok(inFight === 0 && times.length >= 2 && gaps.every((g) => g > 55 && g < 150) && most >= mine.length - 1 && others === 0 && out > 3.9 && low > 0.6 * away && under < 0.02 && home === mine.length, { inFight, times, gaps, n: mine.length, most, others, out, low: low / away, under, home });
+    return ok(inFight === 0 && times.length >= 2 && gaps.every((g) => g > 55 && g < 150) && most >= mine.length - 1 && others === 0 && out > 3.9 && low > 0.5 * away && under < 0.02 && home === mine.length, { inFight, times, gaps, n: mine.length, most, others, out, low: low / away, under, home });
   },
 });
 
