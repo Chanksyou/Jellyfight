@@ -4,9 +4,9 @@ import { G, V, fresh, ok, record, step, story, stub, tp } from './kit.js';
 import { bus } from '../events.js';
 import { rng } from '../jungle-land.js';
 import { makeShore } from '../shore-land.js';
-import { AT, rangeOf, roosts } from '../shore-birds.js';
+import { AT, BIG, PACE, hides, rangeOf, roosts } from '../shore-birds.js';
 
-const shore = () => G().APT.jungle, birds = () => shore().parts.find((p) => p.flocks), far = (a, x, z) => Math.hypot(a.x - x, a.z - z), modes = (all = birds().birds) => all.map((a) => a.mode);
+const r2 = (v) => +v.toFixed(2), shore = () => G().APT.jungle, birds = () => shore().parts.find((p) => p.flocks), far = (a, x, z) => Math.hypot(a.x - x, a.z - z), modes = (all = birds().birds) => all.map((a) => a.mode);
 const stand = (x, z) => { tp(x, shore().land.at(x, z) + 0.01, z, 0); step(2); };
 // the night begun again and the birds with it, the jelly at the way in and the same dice every time. `lives`: a place that is awake from the start ({ x, z, r }), as if there were a living spring
 // (and nowhere else, whatever springs the land has: these are about how the birds take it)
@@ -18,14 +18,14 @@ const head = (a) => (a.joints[49] - 0.226) * a.size, wet = (a) => (a.joints[49] 
 const main = () => birds().flocks.reduce((a, F) => (F.n > a.n ? F : a));                                                                                  // the flock with the most birds in it
 
 story('shore/birds-sleep-on-one-leg', {
-  about: 'The Rosewades where the ground is asleep: six to nine on a shore, no two the same size, in two or more flocks, grey, on one leg with the head laid down on the back. They stay where they stand, and breathe and change legs there.',
+  about: 'The Rosewades where the ground is asleep: two or three flocks of four or five close together, no two the same size, a dusty grey, on one leg with the head laid down on the back. They stay where they stand, and breathe and change legs there.',
   shore: true,
   setup() { night(); },
   play() {
     const B = birds(), all = B.birds; pass(3); const from = all.map((a) => [a.x, a.z]), legs = all.map((a) => a.leg), breath = new Set(); let slept = true, low = true, one = 0, n = 0, eye = 0;
-    pass(60, () => { for (const a of all) { slept &&= a.mode === 'asleep'; low &&= head(a) < 0.09; one += Math.max(a.v[AT.lift0], a.v[AT.lift1]) > 0.8 ? 1 : 0; n++; eye = Math.max(eye, a.v[AT.lid]); } breath.add(B.data[2 * 4 + 3].toFixed(1)); });
+    pass(60, () => { for (const a of all) { slept &&= a.mode === 'asleep'; low &&= head(a) < 0.09 * BIG; one += Math.max(a.v[AT.lift0], a.v[AT.lift1]) > 0.8 ? 1 : 0; n++; eye = Math.max(eye, a.v[AT.lid]); } breath.add(B.data[2 * 4 + 3].toFixed(1)); });
     const sizes = all.map((a) => a.size * 0.485).sort((a, b) => a - b), apart = Math.min(...sizes.slice(1).map((s, i) => s - sizes[i])), moved = Math.max(...all.map((a, i) => far(a, ...from[i]))), changed = all.filter((a, i) => a.leg !== legs[i]).length;
-    return ok(all.length >= 6 && all.length <= 9 && new Set(all.map((a) => a.flock)).size >= 2 && slept && low && moved < 0.01 && one / n > 0.85 && changed > 0 && eye > 0.2 && breath.size > 8 && sizes[0] > 0.34 && sizes.at(-1) < 0.54 && apart > 0.001 && all.every((a) => a.colour === 0 && a.salt > 0.7), { n: all.length, slept, low, moved, one: one / n, changed, eye, breath: breath.size, sizes, apart });
+    return ok(B.flocks.length >= 2 && B.flocks.length <= 3 && B.flocks.every((F) => { const mine = all.filter((a) => a.flock === F); return mine.length >= 4 && mine.length <= 5 && mine.every((a) => far(a, F.x, F.z) < 0.9 * BIG); }) && slept && low && moved < 0.01 && one / n > 0.85 && changed > 0 && eye > 0.2 && breath.size > 8 && sizes[0] > 0.34 * BIG && sizes.at(-1) < 0.54 * BIG && apart > 0.001 && all.every((a) => a.colour === 0 && a.salt > 0.7), { n: all.length, slept, low, moved, one: one / n, changed, eye, breath: breath.size, sizes, apart });
   },
 });
 
@@ -39,7 +39,7 @@ story('shore/birds-look-up-at-a-heavy-landing', {
     const at = new Map(); let up = 0, turned = 0; bus.emit('land', { pos, drop: 0.3 });
     pass(3, (t) => { for (const a of B.birds) if (a.mode === 'look') { if (!at.has(a)) at.set(a, t); if (a.flock === F) { up = Math.max(up, head(a)); turned = Math.max(turned, Math.abs(a.v[AT.headAside])); } } });
     const others = [...at.keys()].filter((a) => far(a, pos.x, pos.z) > 2.05).length, times = new Set([...at.values()].map((t) => t.toFixed(2))); pass(9);
-    return ok(light === 0 && mine.every((a) => at.has(a)) && others === 0 && times.size > 1 && up > 0.12 && turned > 0.15 && modes().every((m) => m === 'asleep') && B.birds.every((a) => head(a) < 0.09), { light, looked: at.size, mine: mine.length, others, times: [...times], up, turned, after: modes() });
+    return ok(light === 0 && mine.every((a) => at.has(a)) && others === 0 && times.size > 1 && up > 0.12 * BIG && turned > 0.15 && modes().every((m) => m === 'asleep') && B.birds.every((a) => head(a) < 0.09 * BIG), { light, looked: at.size, mine: mine.length, others, times: [...times], up, turned, after: modes() });
   },
 });
 
@@ -64,13 +64,13 @@ story('shore/birds-keep-clear-of-what-is-solid', {
         }
       });
     }
-    const crowded = B.birds.filter((a) => a.mode !== 'fly' && a.mode !== 'perched' && B.range.gap(a.x, a.z) < 0.08).length;
+    const crowded = B.birds.filter((a) => a.mode !== 'fly' && a.mode !== 'perched' && B.range.gap(a.x, a.z) < 0.02 + 0.06 * BIG).length;
     return ok(B.moved > 25 && seen > 12000 && cut / seen < 0.002 && !crowded, { moved: B.moved, seen, cut, into, crowded });
   },
 });
 
 story('shore/birds-step-away-from-the-jelly', {
-  about: 'A Rosewade the jelly walks right up to steps away on its long legs, no faster than a walk and with its standing foot planted, to somewhere clear of the jelly, and goes back to sleep there.',
+  about: 'A Rosewade the jelly walks right up to steps away on its thin legs, no faster than a walk and with its standing foot planted, to somewhere clear of the jelly, and goes back to sleep there.',
   shore: true,
   setup() { night(); },
   play() {
@@ -80,12 +80,12 @@ story('shore/birds-step-away-from-the-jelly', {
       pass(16, () => { fast = Math.max(fast, far(a, x, z) * 30); x = a.x; z = a.z; a.feet.forEach((p, i) => { if (p.t >= 1 && feet[i][2] >= 1 && Math.max(a.v[AT.lift0 + i], a.v[AT.reach0 + i]) < 0.4) slid = Math.max(slid, far(p, feet[i][0], feet[i][1])); feet[i] = [p.x, p.z, p.t]; }); });
       out.push({ away: far(a, J.x, J.z), fast, slid, mode: a.mode });
     }
-    return ok(out.length > 1 && out.every((o) => o.away > 0.24 && o.fast < 0.25 && o.slid < 0.004 && o.mode === 'asleep') && B.moved >= out.length, { out, moved: B.moved });
+    return ok(out.length > 1 && out.every((o) => o.away > 0.24 && o.fast < 0.25 * PACE && o.slid < 0.004 && o.mode === 'asleep') && B.moved >= out.length, { out, moved: B.moved });
   },
 });
 
 story('shore/birds-feed-and-turn', {
-  about: 'When the river has come to their third the birds there wake each in its own time, stretch, and feed with the bill in the water, and what they eat turns them from grey to a warm apricot over a minute or so. Those where it has not come sleep on, grey.',
+  about: 'When the river has come to their third the birds there wake each in its own time, stretch, and feed with the bill in the water, and what they eat turns them from grey to a pale sand colour over a minute or so. Those where it has not come sleep on, grey.',
   shore: true,
   setup() { night(); },
   play() {
@@ -98,15 +98,15 @@ story('shore/birds-feed-and-turn', {
 });
 
 story('shore/birds-at-a-living-spring', {
-  about: 'Where the ground is awake from the first second of a night (a living spring) the birds are up, apricot and feeding there as it opens, and they go where a cloud of shrimp is; the others sleep.',
+  about: 'Where the ground is awake from the first second of a night (a living spring) the birds are up, in colour and feeding there as it opens, and they go where a cloud of shrimp is; the others sleep.',
   shore: true,
   setup() { night(); },
   play() {
     const F = main(); night({ x: F.x, z: F.z, r: 0.75 }); const B = birds(), mine = B.birds.filter((a) => a.flock === F), rest = B.birds.filter((a) => a.flock !== F), first = modes(mine), colour = Math.min(...mine.map((a) => a.colour)); B.next = 1e9; F.rest = 1e9;
-    pass(1); const a = mine[0]; let best = null; for (let i = 0; i < 90; i++) { const r = 0.5 - i * 0.004, p = { x: a.x + Math.sin(i * 2.4) * r, z: a.z + Math.cos(i * 2.4) * r }; if (!best && B.wet(p.x, p.z) > 0.01 && B.canGo(a.x, a.z, p.x, p.z) && far(F, p.x, p.z) < 0.55) best = p; }      // (no further out than a flock strays from its middle)
+    pass(1); const a = mine[0]; let best = null; for (let i = 0; i < 90; i++) { const r = 0.3 - i * 0.0024, p = { x: a.x + Math.sin(i * 2.4) * r, z: a.z + Math.cos(i * 2.4) * r }; if (!best && B.wet(p.x, p.z) > 0.01 && B.canGo(a.x, a.z, p.x, p.z) && far(F, p.x, p.z) < 0.4) best = p; }      // (no further out than a flock strays from its middle)
     best ||= mine.at(-1).home; stub(B, 'clouds', () => [best]); let fed = 0, n = 0; const before = far(a, best.x, best.z);
     pass(40, () => { for (const b of mine) if (b.mode === 'feed') { n++; if (wet(b)) fed++; } }); const near = Math.min(...mine.map((b) => far(b, best.x, best.z)));
-    return ok(first.every((m) => m === 'feed') && colour === 1 && near < 0.25 && fed / n > 0.35 && rest.length > 0 && rest.every((b) => b.mode === 'asleep' && b.colour === 0), { first, colour, before, near, fed: fed / n, rest: modes(rest) });
+    return ok(first.every((m) => m === 'feed') && colour === 1 && near < 0.15 && fed / n > 0.35 && rest.length > 0 && rest.every((b) => b.mode === 'asleep' && b.colour === 0), { first, colour, before, near, fed: fed / n, rest: modes(rest) });
   },
 });
 
@@ -162,12 +162,12 @@ story('shore/birds-asleep-again-at-nightfall', {
   setup() { night(); },
   play() {
     const B = birds(); wake(0, 1, 2); pass(20); for (const a of B.birds) a.fed = 60; B.together(); pass(4); const flying = modes().filter((m) => m === 'fly').length; shore().uniforms.uAwake.value.set(0, 0, 0); B.sleep(); pass(1);
-    return ok(flying > 0 && B.birds.every((a) => a.mode === 'asleep' && a.colour === 0 && a.salt > 0.7 && far(a, a.home.x, a.home.z) < 0.01 && head(a) < 0.09 && a.v[AT.open0] < 0.01) && !B.flown, { flying, modes: modes(), colour: B.birds.map((a) => a.colour) });
+    return ok(flying > 0 && B.birds.every((a) => a.mode === 'asleep' && a.colour === 0 && a.salt > 0.7 && far(a, a.home.x, a.home.z) < 0.01 && head(a) < 0.09 * BIG && a.v[AT.open0] < 0.01) && !B.flown, { flying, modes: modes(), colour: B.birds.map((a) => a.colour) });
   },
 });
 
 story('shore/birds-keep-off-roads-and-grounds', {
-  about: 'On any shore the flocks stand by shallow water, off the roads and the fighting grounds, apart from one another, and never fewer than five birds in all.',
+  about: 'On any shore the flocks stand by shallow water, half a metre and more off the roads and well off the fighting grounds, two or three of them on a shore with four or five birds in each, none on another\'s feet.',
   shore: true,
   setup() { fresh({ elites: false, bubbles: false }); },
   play() {
@@ -175,9 +175,41 @@ story('shore/birds-keep-off-roads-and-grounds', {
     for (let seed = 1; seed <= 6; seed++) {
       const land = makeShore(seed), springs = land.springs || [], flocks = roosts(land, rangeOf(land, { x: land.home.sx * 2.78, z: land.home.sz * 2.78 }, []), rng(seed), (x, z) => (springs.some((q) => far(q, x, z) < q.r) ? 1 : 0)), all = flocks.flatMap((F) => F.stands); let road = 9, top = 9, apart = 9, dry = 0;
       for (const p of all) { for (const line of [...land.roads, land.deepRoot]) for (const q of line) road = Math.min(road, Math.hypot(q[0] - p.x, q[1] - p.z)); for (const t of land.tops) top = Math.min(top, far(t, p.x, p.z)); for (const q of all) if (q !== p) apart = Math.min(apart, far(q, p.x, p.z)); if (land.shore(p.x, p.z) > 0.16) dry++; }
-      out.push({ seed, n: flocks.reduce((n, F) => n + F.n, 0), flocks: flocks.length, road, top, apart, dry });
+      out.push({ seed, each: flocks.map((F) => F.n), road, top, apart, dry });
     }
-    return ok(out.every((o) => o.n >= 5 && o.n <= 9 && o.flocks >= 2 && o.road > 0.18 && o.top > 0.8 && o.apart > 0.13 && o.dry === 0), { out });
+    return ok(out.every((o) => o.each.every((n) => n >= 4 && n <= 5) && o.each.length >= 2 && o.each.length <= 3 && o.road > 0.45 && o.top > 1.1 && o.apart > 0.2 * BIG && o.dry === 0), { out });
+  },
+});
+
+story('shore/birds-in-sight-of-the-roads', {
+  about: 'Life in the background: from the roads, wherever a flock is within two and a half metres, whoever looks its way sees it, paler than what is behind it, and it takes hardly any of the picture. Counted in the picture itself, drawn with the birds and without. Nothing tall grows between a flock and the nearest stretch of road.',
+  shore: true, readback: true,
+  setup() { fresh({ elites: false, bubbles: false }); },
+  play() {
+    const { GAME, player, tpc, APT } = G(), M = shore(), L = M.land, B = birds(), was = tpc.pitch, gl = APT.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, flocks = B.flocks.filter((F) => F.n), out = [];
+    const look = (on) => { B.near.m.visible = on && B.near.g.instanceCount > 0; B.far.m.visible = on && B.far.g.instanceCount > 0; GAME.render(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); const px = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
+    for (const [x, z] of L.roads.flatMap((l) => l.filter((_, i) => i % 40 === 9))) {
+      const F = flocks.reduce((a, q) => (far(q, x, z) < far(a, x, z) ? q : a)); if (far(F, x, z) > 2.5) continue;
+      const yaw = Math.atan2(F.x - x, F.z - z); tp(x, L.at(x, z) + 0.01, z, yaw + Math.PI); player.facing = yaw; tpc.pitch = 0.45; step(12);
+      const a = look(true), b = look(false); let all = 0, pale = 0; for (let i = 0; i < a.length; i += 4) { const d = a[i] + a[i + 1] + a[i + 2] - b[i] - b[i + 1] - b[i + 2]; if (Math.abs(d) > 24) all++; if (d > 24) pale++; }
+      out.push([r2(far(F, x, z)), r2(all / w / h * 1000), r2(pale / w / h * 1000)]);      // (how far off, and thousandths of the picture)
+    }
+    tpc.pitch = was; const seen = out.filter(([, , p]) => p > 0.15).length, most = Math.max(...out.map(([, a]) => a));
+    let plants = 0, over = 0; for (const { kind, sorted } of M.meadow.kinds) for (let i = 0; i < sorted.length; i += 8) { const [x, , z, size] = sorted.subarray(i, i + 4), tall = kind.tall * size; if (tall > 0.05) { plants++; if (hides(L, flocks, x, L.at(x, z) + tall, z)) over++; } }
+    return ok(out.length > 4 && seen >= 0.75 * out.length && most < 4 && plants > 100 && over === 0, { spots: out.length, seen, most, plants, over, out });
+  },
+});
+
+story('shore/birds-a-flock-goes-round', {
+  about: 'Every minute or two one flock that is awake lifts off, all of it together, goes once round far out over the brine, most of the way low enough for the camera, which looks down, and comes down in its own pool. Never with a bug near the jelly.',
+  shore: true,
+  setup() { night(); },
+  play() {
+    const B = birds(), L = shore().land, P = G().player.position; night({ x: main().x, z: main().z, r: 0.75 }); B.flocks.forEach((F) => { F.rest = 1e9; });
+    const bug = { pos: V(P.x + 0.5, P.y, P.z), r: 0.02 }; pass(130, null, [bug]); const inFight = B.flights, F = main(), mine = B.birds.filter((a) => a.flock === F), times = []; let up = false, most = 0, out = 0, away = 0, low = 0, under = 0, others = 0;
+    pass(300, (t) => { const f = B.birds.filter((a) => a.mode === 'fly'); if (f.length > 2 && !up) times.push(t); up = f.length > 0; most = Math.max(most, f.filter((a) => a.flock === F).length); others += f.filter((a) => a.flock !== F).length; for (const a of f) { const r = Math.hypot(a.x, a.z); if (r > out) out = r; if (r > 3.9) { away++; if (a.y < 1.2) low++; } under = Math.max(under, L.at(a.x, a.z) - a.y); } });
+    pass(60, () => B.birds.every((a) => a.mode !== 'fly')); const gaps = times.slice(1).map((t, i) => t - times[i]), home = mine.filter((a) => a.mode === 'perched' || far(a, F.x, F.z) < 1).length;
+    return ok(inFight === 0 && times.length >= 2 && gaps.every((g) => g > 55 && g < 150) && most >= mine.length - 1 && others === 0 && out > 3.9 && low > 0.5 * away && under < 0.02 && home === mine.length, { inFight, times, gaps, n: mine.length, most, others, out, low: low / away, under, home });
   },
 });
 

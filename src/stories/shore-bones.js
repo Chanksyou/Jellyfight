@@ -1,5 +1,5 @@
 // Stories for the Paleshore: what lies in the dunes (src/shore-bones.js), played on shore number 7. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
-import { G, fresh, ok, record, sim, step, story, tp } from './kit.js';
+import { G, V, fresh, ok, record, sim, spawn, step, story, tp } from './kit.js';
 import { bus } from '../events.js';
 import { makeShore } from '../shore-land.js';
 import { PLAY } from '../jungle-land.js';
@@ -50,18 +50,18 @@ story('shore/bones-hoppers-flee-and-come-back', {
   },
 });
 
-story('shore/bones-mole-eel-looks-from-behind', {
-  about: 'The Mole-eel follows the jelly under the salt and, when it has stopped, puts its eyes up behind it, looking at it. Walked up to, it is gone. With the skull between them it comes round it.',
+story('shore/bones-mole-eel-looks-from-afar', {
+  about: 'The Mole-eel goes its own way under the salt, never up to the jelly. When the jelly has stopped it puts its eyes up where it is, well off, and looks at it. Walked up to, it is gone; and with a bug about it stays down.',
   shore: true,
   setup() { fresh({ bubbles: false, elites: false }); },
   play() {
-    const B = bones(), P = G().player.position, a = B.line(1.0), b = B.line(0.6), side = -a.w * Math.cos(B.place.a) + a.u * Math.sin(B.place.a) < 0 ? 1 : -1, A = { x: a.x + a.w * 0.36 * side, z: a.z - a.u * 0.36 * side }, C = { x: b.x + b.w * 0.36 * side, z: b.z - b.u * 0.36 * side };
-    stand(A.x, A.z, face(A, C)); B.reset(); sim(1.2, ['KeyW']); let jump = 0, x = B.eel.x, z = B.eel.z; const E = B.eel; step(60 * 9, () => { jump = Math.max(jump, Math.hypot(E.x - x, E.z - z)); x = E.x; z = E.z; });
-    const way = Math.atan2(P.x - E.x, P.z - E.z), d = Math.hypot(P.x - E.x, P.z - E.z), looks = Math.cos(way - E.yaw), behind = Math.cos(way - B.way), up = E.up, seen = B.eyes.mesh.geometry.instanceCount;
-    tp(E.x + 0.1, shore().land.at(E.x + 0.1, E.z) + 0.01, E.z, 0); step(45); const gone = E.up;
-    // from right behind the skull, the jelly on its other side: on six sides of it
-    const F = B.foot, L = shore().land; let tried = 0, came = 0; for (let k = 0; k < 24 && tried < 6; k++) { const q = k * 2.4, s = Math.sin(q), c = Math.cos(q), x = F.x + s * 0.27, z = F.z + c * 0.27, X = F.x - s * 0.55, Z = F.z - c * 0.55; if (!B.fit(x, z) || !B.fit(X, Z) || !B.near(X, Z, -0.1)) continue; tried++; stand(X, Z, q); B.reset(); Object.assign(B.eel, { x, z }); step(60 * 9); came += B.eel.up > 0.9; }
-    return ok(up > 0.9 && seen === 1 && d > 0.2 && d < 0.65 && looks > 0.85 && behind > 0.3 && jump < 0.02 && gone < 0.1 && tried > 2 && came === tried, { tried, came, up: r2(up), d: r2(d), looks: r2(looks), behind: r2(behind), jump: +jump.toFixed(3), gone: r2(gone) });
+    const B = bones(), L = shore().land, P = G().player.position, c = B.line(0.95); let E = B.eel; const gap = () => Math.hypot(P.x - E.x, P.z - E.z); stand(c.x + 0.25, c.z); B.reset(); E = B.eel; let jump = 0, near = 9, x = E.x, z = E.z, first = gap();
+    const watch = () => { jump = Math.max(jump, Math.hypot(E.x - x, E.z - z)); x = E.x; z = E.z; first = Math.max(first, gap()); if (first > 0.45) near = Math.min(near, gap()); };
+    step(60 * 12, () => { watch(); return E.up > 0.95; }); step(60); const up = E.up, d = gap(), looks = Math.cos(Math.atan2(P.x - E.x, P.z - E.z) - E.yaw), seen = B.eyes.mesh.geometry.instanceCount;
+    // up to it in short steps: put down over 0.6 m away, the shore takes it for a new run and deals another eel
+    const way = Math.atan2(P.x - E.x, P.z - E.z); for (const k of [2, 1.6, 1.2, 0.8, 0.4, 0.1]) if (k < d) { const X = E.x + Math.sin(way) * k, Z = E.z + Math.cos(way) * k; tp(X, L.at(X, Z) + 0.01, Z, 0); step(1); } step(45); const gone = E === B.eel ? E.up : 1;
+    stand(c.x + 0.25, c.z); B.reset(); E = B.eel; spawn('roach', V(P.x + 0.4, L.at(P.x + 0.4, P.z) + 0.01, P.z), { still: true, hp: 1e5 }); let out = 0; step(60 * 12, () => { out = Math.max(out, E.up); }); G().enemies.clear();
+    return ok(up > 0.9 && seen === 1 && d > 0.45 && looks > 0.85 && near > 0.35 && jump < 0.02 && gone < 0.1 && out < 0.1, { up: r2(up), d: r2(d), looks: r2(looks), near: r2(near), jump: +jump.toFixed(3), gone: r2(gone), out: r2(out) });
   },
 });
 

@@ -5,7 +5,7 @@
 // It rings. A step beside a crystal lights it from the foot up in the jelly's colour, and it hands the light on to its neighbours, a little less each time,
 // until it is gone (`ring`, `pass`). A landing sets off the whole crater, in a wave going out from where it was. A bug sets them off too, in the corruption's
 // colour, so one is seen coming. Stand still, and they breathe light, all in time.
-// Glasswings rest on the crystals like petals. One that rings throws them off: they go round, over the jelly if it is near, and settle on another. A few slow
+// Glasswings rest on the crystals like petals. One that rings throws them off: they go round over the pool, on the side the jelly is not, and settle on another. A few slow
 // Lapidaries graze the crystals' feet, points of their own on their backs, and what they rasp rings very faintly; a landing makes them draw in.
 //
 // Drawing: every crystal is one box of the same mesh, bent into a prism, a blade or a cube by four attributes. There is no second look at the scene: a pixel
@@ -29,6 +29,32 @@ export const GONE = 4.5;                 // m: no nearer than this, nothing of a
 const RUN = 0.85, HAND = 0.6;            // m/s that the light climbs; and how much of it is handed on
 const PRISM = 0, CUBE = 1;
 const between = (r, a, b) => a + (b - a) * r();
+
+// What a crystal is like: all of one family, and no two the same. How often; how its faces shine, how finely they are lined along it, how far it grew in layers, how rusty its foot is (0..1 each); how milky and how clear,
+// the least and the most; and its colour: between these two, and how pale
+const TONES = { clear: ['shore-crystal-clear', '#cfdbe2'], smoke: ['shore-crystal-smoke', '#56749a'], deep: ['shore-crystal-deep', '#14608a'], brown: ['shore-crystal-brown', '#6b6056'], straw: ['shore-crystal-straw', '#a99e84'], dust: ['shore-salt-dust', '#777273'] };
+const HABITS = [
+  { often: 0.18, shine: 1, lines: 0, layers: 0.1, rust: 0.05, milk: [0, 0.1], see: [0.9, 1], of: ['smoke', 'dust'], tone: 0.42 },            // dark and clear as water, and it catches the light
+  { often: 0.18, shine: 0.45, lines: 1, layers: 0.1, rust: 0.2, milk: [0.1, 0.3], see: [0.2, 0.35], of: ['smoke', 'clear'], tone: 0.62 },   // lined, like satin
+  { often: 0.15, shine: 0.7, lines: 0.2, layers: 1, rust: 0.2, milk: [0.1, 0.3], see: [0.6, 0.8], of: ['deep', 'smoke'], tone: 0.7 },       // in layers, with the ghost of the smaller one it was
+  { often: 0.17, shine: 0.35, lines: 0.15, layers: 0.2, rust: 0.15, milk: [0.7, 1], see: [0, 0], of: ['smoke', 'clear'], tone: 0.7 },       // milk, from the foot up
+  { often: 0.15, shine: 0, lines: 0.1, layers: 0.1, rust: 0.4, milk: [0.05, 0.25], see: [0, 0], of: ['dust', 'smoke'], tone: 0.85 },        // worn dull
+  { often: 0.17, shine: 0.6, lines: 0.2, layers: 0.3, rust: 0.6, milk: [0.05, 0.25], see: [0.4, 0.6], of: ['brown', 'straw'], tone: 0.8, clay: true },  // smoky brown to straw, from the clay it grew in (prisms only: a brown cube looks like wood, and a brown fan like a leaf)
+];
+// Which of them each is. The great ones never the same as those beside them (but what grew out of one root is all alike: `like`), the small ones round and round
+function deal(list) {
+  const dealt = HABITS.map(() => 0), roots = {}, done = [];
+  return list.map((k, i) => {
+    let kind = roots[k.like]; const big = k.great || k.kind === CUBE, at = [0, 1, 2].map((m) => [k.x, k.y, k.z][m] + k.d[m] * k.long * 0.5);
+    if (kind === undefined && big) { const by = done.map((o) => [hypot(...at.map((v, m) => v - o.at[m])), o.kind]).sort((a, b) => a[0] - b[0]).slice(0, 4).map((o) => o[1]), due = HABITS.map((h, n) => (by.includes(n) ? 1e3 : 0) + (h.clay && (k.kind === CUBE || k.like !== undefined) ? 1e4 : 0) + (dealt[n] + 1) / h.often); kind = due.indexOf(min(...due)); dealt[kind]++; }
+    if (kind === undefined) { let u = k.like ?? (i * 0.618034) % 1; kind = 0; while (kind < HABITS.length - 1 && (u -= HABITS[kind].often) >= 0) kind++; }
+    if (big) done.push({ at, kind }); if (k.like !== undefined) roots[k.like] = kind; return kind;
+  });
+}
+function habitOf({ own, milk }, kind) {
+  const own_ = (k) => (own * k) % 1, near = (v, k) => min(1, max(0, v + 0.24 * (own_(k) - 0.5))), h = HABITS[kind];
+  return { see: between(() => own_(11.9), ...h.see), milk: between(() => milk, ...h.milk), tone: h.tone * (0.8 + 0.4 * own_(5.3)), habit: [near(h.shine, 19.1), near(h.lines, 43.7), near(h.layers, 29.9), near(h.rust, 57.3)] };
+}
 
 // --- where they stand ----------------------------------------------------------------
 // { list: [{ x, y, z, d (which way it grows), turn, long, rx, rz, tip, kind, hue, milk, own, bell }], the greatest first; bells: [{ x, y, z, d, long }]; nodules: [{ x, y, z, r, d }] }
@@ -67,7 +93,7 @@ export function growCrystals(land, place, random) {
     const a = place.a + (k < 2 ? (k ? 1 : -1) * R(0.5, 0.8) : R(0.9, 5.4)), [x, z] = on(a, R(0.42, 0.62)), way = random() * TAU, n = 9 + (random() * 5 | 0), l = R(0.09, 0.19), hue = R(0, 1), into = R(0.1, 0.6); let first = null;
     for (let i = 0; i < n; i++) {
       const f = (i / (n - 1) - 0.5) * 2.3 + R(-0.06, 0.06), d = unit(cos(way) * sin(f) - cos(a) * into * 0.6, cos(f), sin(way) * sin(f) - sin(a) * into * 0.6), long = l * (0.72 + 0.4 * cos(f)) * R(0.85, 1.1);
-      const c = put(x, z, d, long, long * R(0.11, 0.17), 0.0028, { turn: 'flat', way: way + TAU / 4, hue, milk: R(0, 0.35), great: long > 0.1 }); if (first) c.bell = first.bell; else first = bell(c);
+      const c = put(x, z, d, long, long * R(0.11, 0.17), 0.0028, { turn: 'flat', way: way + TAU / 4, hue, like: hue, milk: R(0, 0.35), great: long > 0.1 }); if (first) c.bell = first.bell; else first = bell(c);
     }
   }
   // nodules, broken open toward the middle
@@ -78,7 +104,7 @@ export function growCrystals(land, place, random) {
     const X = new THREE.Vector3().crossVectors(UP, new THREE.Vector3(...d)).normalize(), Y = new THREE.Vector3().crossVectors(new THREE.Vector3(...d), X);
     for (let i = 0, n = 84; i < n; i++) {           // (points all over the inside of it, each toward the middle of the hollow)
       const h = 0.06 + 0.92 * (i + 0.5) / n, w = Math.sqrt(1 - h * h) * r * 0.76, b2 = i * 2.4 + k, q = [0, 1, 2].map((m) => X.getComponent(m) * cos(b2) * w + Y.getComponent(m) * sin(b2) * w - d[m] * h * r * 0.74), l = r * R(0.16, 0.4), g = unit(-q[0] + d[0] * r * 0.3, -q[1] + d[1] * r * 0.3, -q[2] + d[2] * r * 0.3);
-      list.push({ x: x + q[0], y: y + q[1], z: z + q[2], d: g, long: l, rx: l * R(0.24, 0.36), rz: l * R(0.24, 0.36), turn: random() * TAU, tip: R(0.35, 0.6), kind: PRISM, hue: R(0.55, 1), milk: R(0, 0.3), own: random(), bell: b });
+      list.push({ x: x + q[0], y: y + q[1], z: z + q[2], d: g, long: l, rx: l * R(0.24, 0.36), rz: l * R(0.24, 0.36), turn: random() * TAU, tip: R(0.35, 0.6), kind: PRISM, hue: R(0.55, 1), milk: R(0, 0.3), own: random(), like: 0.3 + k * 0.2, bell: b });
     }
   }
   // small ones round every foot, thick where the great ones come up and few further off; and a scatter that leads in from outside
@@ -93,6 +119,10 @@ export function growCrystals(land, place, random) {
   return { list, bells, nodules };
 }
 
+// its point leans its own way, and one in four has broken off low. Said twice: as it is drawn, and as it stops the jelly
+const TOP = 'vec3 topOf(float own, float shoulder, float cube) { return cube > 0.5 ? vec3(0.0, 1.0, 0.0) : vec3((fract(own * 7.31) - 0.5) * 1.1, 1.0 - (1.0 - shoulder) * 0.62 * step(0.75, fract(own * 23.1)), (fract(own * 13.7) - 0.5) * 1.1); }';
+const part = (v) => v - Math.floor(v), topOf = (k) => (k.kind ? [0, 1, 0] : [(part(k.own * 7.31) - 0.5) * 1.1, 1 - (1 - k.tip) * 0.62 * (part(k.own * 23.1) >= 0.75 ? 1 : 0), (part(k.own * 13.7) - 0.5) * 1.1]);
+
 // --- drawing them --------------------------------------------------------------------
 const VERTEX = /* glsl */`
 ${SHARED}
@@ -100,26 +130,29 @@ ${SALT}
 #include <common>
 #include <logdepthbuf_pars_vertex>
 // position: which of its six faces, which end of that (0, 1), and how far up: its foot, its shoulder, its point · normal.x: 1 on the faces of its point
-attribute vec4 aFoot, aQuat, aSize, aLook;   // where it stands, how long · which way it grows · half as wide, as deep, where its shoulder is, cube or prism · its bell, colour, milk, a number of its own
+attribute vec4 aFoot, aQuat, aSize, aLook, aHabit; attribute vec3 aBody;   // where it stands, how long · which way it grows · half as wide, as deep, where its shoulder is, cube or prism · its bell, how clear, how milky, a number of its own · what it is like (HABITS): its shine, lines, layers, rust · its colour
 uniform vec4 uBells[${BELLS}];     // when each was last rung, how hard, and by whom (1: a bug)
 uniform float uSmall;              // m: how far off the small ones are gone
-varying vec3 vAt, vN, vIn, vTall; varying vec4 vQuat, vSize, vLook, vBell; varying vec2 vFace;
+varying vec3 vAt, vN, vIn, vTall; varying vec4 vQuat, vSize, vLook, vBell, vHabit, vFace; varying vec3 vBody, vFate;   // vFace: across a face (-1..1), half as wide as it is (m), 1 on those of its point (a cube's lid), how far up its point · vFate: three numbers of this face's own
 #ifdef GLASS
 uniform float uPool;
 ${LIKENESS_VERTEX}
 #endif
 vec3 turned(vec4 q, vec3 p) { return p + 2.0 * cross(q.xyz, cross(q.xyz, p) + q.w * p); }
 vec2 corner(float k, float cube) { float a = cube > 0.5 ? (min(k, 4.0) + 0.5) * 1.5707963 : k * 1.0471976; return vec2(cos(a), sin(a)) * (cube > 0.5 ? 1.4142136 : 1.0); }
+${TOP}
 void main() {
-  float cube = aSize.w, own = aLook.w; vec3 skew = vec3(fract(own * 7.31) - 0.5, 0.0, fract(own * 13.7) - 0.5) * 1.1 * (1.0 - cube);
-  vec2 a = corner(position.x, cube), b = corner(position.x + 1.0, cube), c = position.y > 0.5 ? b : a; vec3 top = vec3(skew.x, 1.0, skew.z);
+  float cube = aSize.w, own = aLook.w;
+  vec2 a = corner(position.x, cube), b = corner(position.x + 1.0, cube), c = position.y > 0.5 ? b : a; vec3 top = topOf(own, aSize.z, cube);
   vec3 p = position.z > 1.5 ? top : vec3(c.x, position.z * aSize.z, c.y), size = vec3(aSize.x, aFoot.w, aSize.y);
   vec2 m = normalize(a + b + 1e-5); vec3 tip = cube > 0.5 ? vec3(0.0, 1.0, 0.0) : cross(top - vec3(a.x, aSize.z, a.y), vec3(b.x - a.x, 0.0, b.y - a.y));
   vec3 n = normal.x > 0.5 ? tip : vec3(m.x, 0.0, m.y);
   float far = distance(aFoot.xyz, cameraPosition), small = 1.0 - smoothstep(0.03, 0.1, aFoot.w); size *= 1.0 - small * smoothstep(uSmall * 0.7, uSmall, far);
   vIn = p; vAt = aFoot.xyz + turned(aQuat, p * size); vN = turned(aQuat, normalize(n / max(size, 1e-5)));
   vTall = vec3(p.y * aFoot.w, aFoot.w, awakeAt(aFoot.xz)); vQuat = aQuat; vSize = vec4(max(size, 1e-5), aSize.z); vLook = vec4(cube, aLook.yzw); vBell = uBells[int(aLook.x + 0.5)];
-  vFace = vec2(position.y * 2.0 - 1.0, length(b - a) * 0.5 * mix(aSize.x, aSize.y, abs(m.y)));
+  vHabit = aHabit;
+  vFace = vec4(position.y * 2.0 - 1.0, length(b - a) * 0.5 * mix(aSize.x, aSize.y, abs(m.y)), normal.x, max(0.0, position.z - 1.0));
+  vFate = fract(sin((position.x * (1.0 - cube * normal.x) + 6.0 * normal.x + 1.0) * vec3(12.99, 78.23, 37.72) + own * vec3(311.7, 74.7, 191.3)) * 437.58); vBody = aBody * (0.82 + 0.36 * vFate.y);
   vec4 mvPosition = viewMatrix * vec4(vAt, 1.0); gl_Position = projectionMatrix * mvPosition;
   #include <logdepthbuf_vertex>
   #ifdef GLASS
@@ -134,11 +167,13 @@ ${SKY}
 #ifdef GLASS
 ${LIKENESS_FRAGMENT}
 #endif
-uniform vec3 uSaltA, uSaltB, uClear, uSmoke, uDeep, uGold; uniform float uBreath, uFloor;
+uniform vec3 uSaltA, uSaltB, uClear, uGold, uRust; uniform float uBreath, uFloor;
 uniform vec4 uShine;               // how bright: a ring, a breath, the edges, what the spring gives them
-varying vec3 vAt, vN, vIn, vTall; varying vec4 vQuat, vSize, vLook, vBell; varying vec2 vFace;
+uniform vec2 uSheen;               // how bright: the face of a clear one that is turned to the moon, the band across a lined one
+varying vec3 vAt, vN, vIn, vTall; varying vec4 vQuat, vSize, vLook, vBell, vHabit, vFace; varying vec3 vBody, vFate;   // vFace: across a face (-1..1), half as wide as it is (m), 1 on those of its point (a cube's lid), how far up its point · vFate: three numbers of this face's own
 const vec2 FACES[6] = vec2[6](vec2(0.8660254, 0.5), vec2(0.0, 1.0), vec2(-0.8660254, 0.5), vec2(-0.8660254, -0.5), vec2(0.0, -1.0), vec2(0.8660254, -0.5));
 vec3 turned(vec4 q, vec3 p) { return p + 2.0 * cross(q.xyz, cross(q.xyz, p) + q.w * p); }
+${TOP}
 // From o the way d (both as the crystal has them: a unit wide, 1 long): how far to the face it leaves by, which that is, and how much further the next would have been
 vec2 leave(vec3 o, vec3 d, vec3 top, float shoulder, float cube, out vec3 face) {
   float t = 1e3, u = 1e3, q; face = vec3(0.0, -1.0, 0.0);
@@ -170,47 +205,66 @@ void main() {
   ${CLEAR}
   if (far > ${(GONE - 0.5).toFixed(2)}) { ivec2 c = ivec2(gl_FragCoord.xy) & 1; if ((far - ${(GONE - 0.5).toFixed(2)}) * 2.0 > (float(c.x ^ c.y) * 2.0 + float(c.y) + 0.5) * 0.25) discard; }
   #endif
-  float cube = vLook.x, hue = vLook.y, milk = vLook.z, own = vLook.w, px = fwidth(vTall.x) + 1e-5;
-  vec4 back_ = vec4(-vQuat.xyz, vQuat.w); vec3 size = vSize.xyz, top = vec3((fract(own * 7.31) - 0.5) * 1.1, 1.0, (fract(own * 13.7) - 0.5) * 1.1);
-  // its face: fine lines of growth the long way, and across a cube's, steps going down to the middle
-  float edge = (1.0 - abs(vFace.x)) * vFace.y, tall = vTall.x; vec4 g = texture2D(uNoise, vec2(vFace.x * vFace.y * 9.0 + own * 5.0, tall * 1.3 + own * 3.0));
-  vec3 along = turned(vQuat, vec3(0.0, 1.0, 0.0)), wide = normalize(cross(along, n) + 1e-5);
-  float hop = 0.0, sunk = 0.0;
-  if (cube > 0.5) { vec3 h = abs(vec3(vIn.x, vIn.y * 2.0 - 1.0, vIn.z)); float m = max(min(h.x, h.y), max(min(h.y, h.z), min(h.x, h.z))); edge = (1.0 - m) * size.x; float s = (1.0 - m) * 5.0 + 0.25 * (g.r - 0.5); hop = fract(s); sunk = floor(s) / 5.0; }
-  else n = normalize(n + wide * ((g.g - 0.5) * 0.22 + (g.b - 0.5) * 0.1) * smoothstep(1.6, 0.5, far));
-  edge = max(edge, 0.0);      // (smoothed edges ask for points a little off the face, and what is less than nothing here would blaze)
-  // --- into it: bent at the face, through what is flawed in there, and out by whichever face it comes to
-  vec3 d = refract(-v, n, 0.66), o = clamp(vIn, vec3(-1.0, 0.0, -1.0), vec3(1.0)), l = turned(back_, d) / size, face; vec2 way = leave(o, l, top, vSize.w, cube, face);
-  vec3 q = vAt + d * way.x, in_ = o + l * way.x, n2 = normalize(turned(vQuat, face / size)), out_ = refract(d, -n2, 1.45); float shut = step(dot(out_, out_), 0.1); out_ = shut > 0.5 ? reflect(d, -n2) : out_;
-  float thick = min(way.x / (size.x * 1.6), 2.2), slim = smoothstep(0.0125, 0.004, min(size.x, size.z)), deep = thick * 0.95 + way.x * 6.0 + slim * 1.5;
-  // milky at its root and clear toward its point; blue where the light has come a long way through it
-  float root = smoothstep(0.75, 0.0, vIn.y), cloud = texture2D(uNoise, (o.xz + l.xz * way.x * 0.5) * 0.2 + vec2(own * 9.0, (o.y + l.y * way.x * 0.5) * size.y * 3.0)).g, veil = clamp((0.08 + 0.6 * milk) * (0.18 + root) * (0.3 + 1.4 * cloud), 0.0, 1.0);
-  vec3 stone = mix(uSmoke, uDeep, smoothstep(0.2, 0.8, hue)), through = exp(-deep * (1.0 - stone) * (0.55 + 0.75 * smoothstep(0.1, 0.5, hue)));
-  vec3 j = uJ + vec3(0.0, 0.06, 0.0) - vAt; float dj = dot(j, j), glow = uJellyLight / (dj + uJellySoft.x);
-  vec3 light = mix(uUnder, uSky, 0.5 + 0.5 * n.y) * uNight * 0.8 + uMoon * (0.18 + 0.5 * max(0.0, dot(n, uMoonDir))) + uJellyColor * glow * (0.55 + 0.45 * max(0.0, dot(n, j / sqrt(dj + 1e-6))));
-  vec3 col = beyond(q, out_) * through * (1.0 - 0.3 * shut);
-  col += stone * light * 0.45 * (1.0 - exp(-deep)); col = mix(col, mix(uClear, stone, 0.5 + 0.2 * thick) * light, veil * 0.85);
-  // two old breaks across the inside, healed in gold; they are only seen where the ray goes through them
-  float flaw = 0.0, shine = 0.0;
-  for (int i = 0; i < 2; i++) {
-    float f = float(i), a = fract(own * (17.3 + 31.0 * f)) * 6.2831853; vec3 k = normalize(vec3(cos(a), (fract(own * (5.1 + f * 3.3)) - 0.3) * 1.6, sin(a))); float e = dot(k, l), s = (dot(k, vec3(0.0, 0.25 + 0.38 * f + 0.2 * fract(own * 41.0), 0.0) - o)) / (abs(e) < 1e-4 ? 1e-4 : e);
-    if (s > 0.0 && s < way.x) { vec3 at = o + l * s; vec2 u = vec2(dot(at.xz, vec2(-k.z, k.x)), at.y * size.y / size.x) * 0.05 + own * vec2(7.0, 11.0) + f * 0.4; vec4 w = texture2D(uNoise, u), w2 = texture2D(uNoise, u * 0.5 + 0.3); float r = (smoothstep(0.028, 0.0, abs(w.r - 0.5)) + 0.12) * smoothstep(0.42, 0.6, w2.g) * smoothstep(1.0, 0.7, length(at.xz)); flaw += r; shine += r * pow(abs(dot(normalize(turned(vQuat, k / size)), normalize(v + uMoonDir))), 6.0); }
+  float cube = vLook.x, milk = vLook.z, own = vLook.w, tall = vTall.x, up = vFace.w, lid = vFace.z, close = smoothstep(1.7, 0.5, far), px = length(fwidth(vAt)) * 0.6 + 1e-5;
+  vec3 size = vSize.xyz, along = turned(vQuat, vec3(0.0, 1.0, 0.0)), wide = normalize(cross(along, n) + 1e-5), fate = vFate, flat_ = n;
+  // its face. No two of one crystal are alike (fate); two looks at the noise, one drawn out along it (lines) and one not (what is worn, clouded and stained)
+  vec2 skin = (cube * lid > 0.5 ? vIn.xz * size.xz : vec2(vFace.x * vFace.y, tall)) + fate.yz * 3.0; vec4 g = texture2D(uNoise, skin * vec2(9.0, 0.5)), w = texture2D(uNoise, skin * vec2(5.0, 4.0));
+  float lines = vHabit.y * (1.0 - cube), gloss = clamp(vHabit.x * (0.6 + 0.6 * fate.x), 0.0, 1.0) * (1.0 - 0.6 * fate.z * smoothstep(0.46, 0.62, w.r)), edge = max(0.0, (1.0 - abs(vFace.x) - up) * vFace.y), pit = 0.0;
+  n += (wide * ((g.r - 0.5) * 0.1 + (g.b + 0.6 * g.g - 0.8) * (0.02 + 0.28 * lines)) + (vec3(w.g, g.g, w.r) - 0.5) * 0.3 * (1.0 - gloss)) * close;
+  if (cube > 0.5) {      // salt: some faces hollowed out in steps, off the middle, uneven, and broken away here and there
+    vec3 h = vec3(vIn.x, vIn.y * 2.0 - 1.0, vIn.z), a = abs(h), across = lid < 0.5 && a.x > a.z ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0), down = lid > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
+    edge = (1.0 - max(min(a.x, a.y), max(min(a.y, a.z), min(a.x, a.z)))) * size.x;
+    vec2 off = (fate.yz - 0.5) * 0.9, c = vec2(dot(h, across), dot(h, down)) - off; c /= 1.0 - off * sign(c); float s = max(abs(c.x), abs(c.y)), t = (1.0 - s) * (2.2 + 2.6 * fate.z) + 0.7 * (w.r - 0.5) + 0.5 * (w.g - 0.5); t += 0.3 * sin(t * 2.3 + own * 40.0);
+    float has = step(0.4, fract(fate.x * 7.0 + own)) * smoothstep(0.3, 0.46, w.a) * smoothstep(1.3, 0.6, far), wall = smoothstep(0.55, 0.85, abs(fract(t) - 0.5) * 2.0) * (1.0 - smoothstep(0.25, 0.7, fwidth(t))) * step(0.5, t);
+    pit = has * min(1.0, floor(max(t, 0.0) + 0.5) * 0.34); n -= turned(vQuat, abs(c.x) > abs(c.y) ? across * sign(c.x) : down * sign(c.y)) * wall * has * 0.8;
   }
-  col += uGold * flaw * (light + shine * 0.5 * uMoon);
-  // the edges: the near ones, that take the light in; and the far ones, seen through it, where two faces of its back meet
-  float line = smoothstep(0.0022 + px, 0.0004, edge), rim = exp(-edge * 260.0) * (1.0 - 0.9 * slim), behind = smoothstep(0.0032 + px * 1.5, 0.0, way.y) * (1.0 - veil) * (1.0 - 0.9 * slim) * step(0.02, in_.y);
-  col += (uClear * light * (0.75 * line + 0.28 * rim) + mix(uClear, stone, 0.4) * light * behind * 0.6) * uShine.z;
-  if (cube > 0.5) { float lip = smoothstep(0.0, 0.16, hop) * smoothstep(0.42, 0.16, hop); col = mix(col, col * (0.62 + 0.55 * smoothstep(0.2, 1.0, hop)), 0.75); col += uClear * light * lip * (0.5 - 0.3 * sunk); }
-  // its skin: what stands round about in it, the moon and the jelly on it
-  float turn_ = 1.0 - max(0.0, dot(n, v)), glance = 0.045 + 0.955 * turn_ * turn_ * turn_ * turn_ * turn_; vec3 r = reflect(-v, n);
-  col = mix(col, hazeOf(r) * 1.1 + uMoonGlow * 0.12 * smoothstep(0.55, 1.0, dot(r, uMoonDir)), glance * 0.85);
-  col += uMoon * pow(max(0.0, dot(n, normalize(v + uMoonDir))), 90.0) * 1.1 + uJellyColor * min(glow, 0.9) * pow(max(0.0, dot(n, normalize(v + normalize(j)))), 60.0) * 0.7;
-  // --- light of its own. The jelly's goes in beside it and comes out at the edges and the point; a ring climbs from the foot; and it breathes
-  float held = glow / (glow + 0.55), at = tall / vTall.y, where = 0.13 + 1.1 * line + 0.42 * rim + 0.5 * behind + 0.55 * flaw + 0.35 * smoothstep(0.72, 1.0, at) + 0.3 * veil;
+  // where an edge has been knocked, a small rough bite is out of it; and it is rounder the duller it is
+  float worn = 1.0 - vHabit.x, bite = 0.008 * max(0.0, w.g * 0.9 + w.r * 0.6 - 0.9 + 0.17 * worn) * close, chip = smoothstep(0.0, 0.0006 + px * 0.5, bite - edge * 0.3);
+  n = normalize(n + wide * sign(vFace.x) * smoothstep(0.001 + 0.004 * worn, 0.0, edge) * 0.5 * (1.0 - cube) * close + (w.arg - 0.5) * chip * 1.4); gloss *= 1.0 - 0.8 * chip;
+  vec3 j = uJ + vec3(0.0, 0.06, 0.0) - vAt, half_ = normalize(v + uMoonDir); float dj = dot(j, j), glow = uJellyLight / (dj + uJellySoft.x), slim = smoothstep(0.0125, 0.004, min(size.x, size.z));
+  vec3 light = mix(uUnder, uSky, 0.5 + 0.5 * n.y) * uNight * 0.8 + uMoon * (0.18 + 0.36 * max(0.0, dot(n, uMoonDir))) + uJellyColor * glow * (0.55 + 0.45 * max(0.0, dot(n, j / sqrt(dj + 1e-6))));
+  // --- into it, if it is clear: bent at the face, through what is flawed in there, and out by whichever face it comes to
+  float see = vLook.y * (0.5 + 0.5 * gloss), flaw = 0.0, behind = 0.0; vec3 mid = vIn, col = vBody * light;
+  if (see > 0.03) {
+    vec4 back_ = vec4(-vQuat.xyz, vQuat.w); vec3 top = topOf(own, vSize.w, cube), d = refract(-v, n, 0.66), o = clamp(vIn, vec3(-1.0, 0.0, -1.0), vec3(1.0)), l = turned(back_, d) / size, face; vec2 way = leave(o, l, top, vSize.w, cube, face);
+    vec3 n2 = normalize(turned(vQuat, face / size)), out_ = refract(d, -n2, 1.45); float shut = step(dot(out_, out_), 0.1); out_ = shut > 0.5 ? reflect(d, -n2) : out_; mid = o + l * way.x * 0.45;
+    float thick = min(way.x / (size.x * 1.6), 2.2), deep = thick * 0.95 + way.x * 6.0 + slim * 1.5; vec3 through = exp(-deep * (1.0 - min(vBody * 1.6, 0.95)) * 0.7);
+    vec3 in_ = (beyond(vAt + d * way.x, out_) * (0.75 - 0.25 * shut) + mix(uClear, vBody, 0.5) * (uMoon * max(0.0, dot(n2, uMoonDir)) + uUnder * uNight * max(0.0, -n2.y)) * 0.35) * through + col * (0.55 * (1.0 - exp(-deep)) + 0.4 * exp(-thick * 3.5));      // (where it is thin the light comes through)
+    behind = smoothstep(0.0032 + px * 1.5, 0.0, way.y) * (1.0 - 0.9 * slim) * step(0.02, o.y + l.y * way.x) * gloss;      // where two faces of its back meet
+    // an old break across the inside of one in three, healed again: a wisp of cloud, seen only where the ray goes through it, that lights up as it turns to the moon. In a very few it healed in gold
+    if (cube < 0.5 && fract(own * 61.0) < 0.35) {
+      float a = fract(own * 17.3) * 6.2831853; vec3 k = normalize(vec3(cos(a), (fract(own * 5.1) - 0.3) * 1.6, sin(a))); float e = dot(k, l), s = dot(k, vec3(0.0, 0.3 + 0.4 * fract(own * 41.0), 0.0) - o) / (abs(e) < 1e-4 ? 1e-4 : e); vec3 at = o + l * s;
+      flaw = 0.7 * smoothstep(0.46, 0.85, textureLod(uNoise, vec2(dot(at.xz, vec2(-k.z, k.x)), at.y * size.y / size.x) * 0.06 + own * vec2(7.0, 11.0), 0.0).g) * smoothstep(1.0, 0.6, length(at.xz)) * step(0.0, s) * step(s, way.x);
+      in_ += mix(uClear, uGold, step(0.93, fract(own * 87.0))) * flaw * (light * 0.3 + uMoon * 0.5 * pow(abs(dot(normalize(turned(vQuat, k / size)), half_)), 6.0));
+    }
+    col = mix(col, in_, see);
+  }
+  // milk: thick at the foot, and gone this far up in one and that far in another. One that grew by fits has it in layers, each the shape its point had then; the clearest of those is a ghost, with dust settled on it
+  vec3 m_ = abs(vec3(mid.x, mid.y * 2.0 - 1.0, mid.z)); float layers = vHabit.z, grown = cube > 0.5 ? max(m_.x, max(m_.y, m_.z)) * 0.5 : mid.y + (1.0 - vSize.w) * 0.9 * length(mid.xz), reach = 0.25 + 0.7 * milk + 0.8 * fract(own * 29.3), root = smoothstep(reach, reach * 0.1, mid.y);
+  vec4 c4 = texture2D(uNoise, vec2(mid.x, mid.z) * mix(0.22, 0.02, layers) + vec2(own * 9.0, mix(mid.y * 3.0, grown * 6.0, layers) * size.y)); float cloud = mix(c4.g, 0.2 + 0.55 * smoothstep(0.4, 0.62, c4.r) * smoothstep(0.3, 0.6, c4.a), layers), ghost = 0.0;
+  if (layers > 0.5) { float was = (grown - 0.5 - 0.35 * fract(own * 53.0)) * size.y; ghost = smoothstep(0.5, 0.8, layers) * (0.4 * exp(-was * was * 1.2e5) + 0.3 * smoothstep(-0.035, 0.0, was) * step(was, 0.0)); }
+  float veil = clamp(milk * (0.2 + 1.1 * root) * (0.35 + 1.4 * cloud) + layers * 0.3 * max(0.0, cloud - 0.35) + ghost * c4.a * 1.6, 0.0, 1.0);
+  col = mix(col, mix(uClear, vBody, 0.4) * light * 0.85, veil * 0.75);
+  // its skin: what is worn is dusty; salt in a chip, rust and clay drawn up from the ground, and a crust of the ground itself at the very foot
+  float dull = (1.0 - gloss) * (1.0 - gloss) * (0.35 + 0.8 * w.g), ground = tall - 0.012 - vSize.x * 0.6 * (1.0 - cube), rust = vHabit.w * smoothstep(min(0.035 + 0.16 * vHabit.w, 0.4 * vTall.y), 0.0, ground + 0.12 * (w.r - 0.5) + 0.06 * (g.g - 0.5));
+  col *= 1.0 + 0.35 * worn * worn * close * (w.r + w.g - 1.0); col = mix(col, (vBody + 0.12 * uClear) * light, chip * 0.7); col *= (1.0 - 0.28 * pit) * (1.0 + 0.5 * lines * close * (g.b * 0.6 + g.g * 0.4 - 0.5)); col = mix(col, mix(uRust, uClear, 0.25 * cube) * light * (0.6 + 0.8 * w.g), rust * (0.75 - 0.35 * cube));
+  // its edges take the light in, here and there: what is seen of them far off is no wider and only dimmer. Those behind show through it
+  float thin = 0.0014 / (0.0014 + px), line = smoothstep(0.0014 + px, 0.0, edge) * thin, rim = exp(-edge * 260.0) * (1.0 - 0.9 * slim), struck = smoothstep(0.3, 0.9, fate.x) * smoothstep(0.42, 0.62, g.r); behind *= 1.0 - veil;
+  col += (uClear * light * (0.9 * line * struck + 0.2 * rim * gloss) + mix(uClear, vBody, 0.4) * light * behind * 0.35) * uShine.z;
+  // and it shines: what stands round about in it, the moon and the jelly on it. A clear one has one whole face alight, toward the bright side of the sky (always a little to the right of whoever looks: with the moon alone most
+  // would have none), a lined one a broad soft band across it, that slides as one goes by, and a worn one nothing
+  float turn_ = 1.0 - max(0.0, dot(n, v)), glance = 0.045 + 0.95 * turn_ * turn_ * turn_ * turn_ * turn_, tight = mix(7.0, 90.0, gloss), glass = smoothstep(0.55, 0.95, vHabit.x), at = tall / vTall.y; vec3 r = reflect(-v, n);
+  col = mix(col, hazeOf(r) * 1.1 + uMoonGlow * 0.12 * smoothstep(0.55, 1.0, dot(r, uMoonDir)), glance * 0.85 * (0.15 + 0.85 * gloss));
+  col += (uMoon * pow(max(0.0, dot(n, half_)), tight) * (1.0 - 0.65 * cube) + uJellyColor * min(glow, 0.9) * pow(max(0.0, dot(n, normalize(v + normalize(j)))), tight * 0.7)) * 0.6 * gloss;
+  if (glass > 0.0) { vec3 b = normalize(v + 0.8 * vec3(viewMatrix[0].x, viewMatrix[1].x, viewMatrix[2].x)); b = normalize(b - along * dot(along, b) * (1.0 - lid)); col += uMoon * uClear * glass * smoothstep(0.82, 0.97, dot(flat_, b)) * (0.36 + 0.2 * fate.x) * uSheen.x; }
+  if (lines > 0.4) { float over = dot(along, v) - 0.6 + (at - 0.5) * 0.9 + 0.1 * (g.b - 0.5); col += uClear * light * lines * exp(-over * over * 18.0) * max(0.0, dot(n, v)) * (0.45 + 0.55 * fate.x) * uSheen.y; }
+  col = mix(col, mix(uSaltA, uSaltB, w.g) * light * 0.8, smoothstep(0.013, 0.002, ground - 0.02 * (w.g - 0.5)) * 0.8 * smoothstep(0.03, 0.12, vTall.y));
+  // --- light of its own. The jelly's goes in beside it and comes out where it is milky and at the point; a ring climbs from the foot, along every edge; and it breathes
+  float held = glow / (glow + 0.55), point = smoothstep(0.72, 1.0, at), rest = 0.13 + 0.3 * rim * gloss + 0.3 * point + 0.4 * veil + 0.4 * flaw, where = 0.13 + 1.1 * line + 0.42 * rim + 0.5 * behind + 0.35 * point + 0.3 * veil + 0.4 * flaw + 0.1 * dull;
   float since = uT - vBell.x - tall / ${RUN.toFixed(2)}, rung = vBell.y * smoothstep(-0.06, 0.1, since) * (0.5 * exp(-max(since, 0.0) * 1.35) + 0.7 * exp(-since * since * 30.0));
   float breath = uBreath * (0.5 - 0.5 * cos(uT * 1.15 - tall * 3.0)) * (0.4 + 0.6 * at);
-  col += uJellyColor * where * (held * 0.2 * exp(-tall * 2.0) + rung * uShine.x * (1.0 - vBell.z) + breath * uShine.y) + uCorrupt * where * rung * uShine.x * 0.8 * vBell.z
-    + mix(stone, uClear, 0.3) * where * uShine.w * 0.22 * (0.65 + 0.35 * sin(uT * 0.6 + own * 6.3 - tall * 9.0)) * uEmit * vTall.z;
+  col += uJellyColor * (rest * held * 0.2 * exp(-tall * 2.0) + where * (rung * uShine.x * (1.0 - vBell.z) + breath * uShine.y)) + uCorrupt * where * rung * uShine.x * 0.8 * vBell.z
+    + mix(vBody, uClear, 0.3) * rest * uShine.w * 0.22 * (0.65 + 0.35 * sin(uT * 0.6 + own * 6.3 - tall * 9.0)) * uEmit * vTall.z;
   col *= 1.0 - 0.45 * smoothstep(0.03, 0.0, tall - 0.012 - vSize.x * 0.6);
   #ifdef GLASS
   col *= 0.75;
@@ -248,12 +302,12 @@ void main() {
   if (far > ${(GONE - 0.5).toFixed(2)}) { ivec2 c = ivec2(gl_FragCoord.xy) & 1; if ((far - ${(GONE - 0.5).toFixed(2)}) * 2.0 > (float(c.x ^ c.y) * 2.0 + float(c.y) + 0.5) * 0.25) discard; }
   vec4 a = texture2D(uNoise, vAt.xz * 1.7 + vAt.y), b = texture2D(uNoise, vAt.xz * 7.0 + vAt.y * 5.0); vec3 n = normalize(vN + (b.rgb - 0.5) * 0.9);
   float u = vBand.x + 0.05 * (a.g - 0.5) + 0.02 * (b.g - 0.5), cut_ = smoothstep(0.4, 0.415, u), hollow = smoothstep(0.6, 0.64, u), k = (u - 0.41) * 30.0 + vBand.z * 4.0, px = fwidth(k), s = fract(k), one = floor(k);
-  float pick = fract(sin(one * 12.9898 + vBand.z * 40.0) * 437.5); vec3 band = pick < 0.35 ? uClear : pick < 0.5 ? mix(uGold, uClear, 0.35) : pick < 0.8 ? uSmoke : mix(uDeep, uSmoke, 0.4); band = mix(band, uClear, smoothstep(0.75, 0.95, s) * 0.6);
+  float pick = fract(sin(one * 12.9898 + vBand.z * 40.0) * 437.5); vec3 band = pick < 0.35 ? uClear : pick < 0.5 ? mix(uGold, uClear, 0.35) : pick < 0.8 ? uSmoke : mix(uDeep, uSmoke, 0.4); band = mix(mix(band, uClear, smoothstep(0.75, 0.95, s) * 0.6), mix(uSmoke, uClear, 0.4), 0.55) * (0.6 + 0.5 * a.g);
   vec3 col = mix(mix(uSaltA, uSaltB, 0.2 + 0.9 * b.g * a.g) * vec3(0.86, 0.9, 0.86), mix(band, mix(uSmoke, uClear, 0.5), smoothstep(0.4, 1.2, px)), cut_); col = mix(col, uDeep * 0.5, hollow);
   vec3 j = uJ + vec3(0.0, 0.06, 0.0) - vAt; float dj = dot(j, j), glow = uJellyLight * 1.25 / (dj + uJellySoft.x);
   vec3 light = mix(uUnder, uSky, n.y * 0.5 + 0.5) * uNight * (1.0 - 0.6 * hollow) + uMoon * max(0.0, dot(n, uMoonDir)) * (1.0 - 0.7 * hollow) + uJellyColor * glow * mix(uJellySoft.y, 1.0, max(0.0, dot(n, j / sqrt(dj + 1e-6))));
   col *= light;
-  col += cut_ * (1.0 - hollow) * (uMoon * pow(max(0.0, dot(normalize(vN), normalize(v + uMoonDir))), 50.0) * 0.4 + uJellyColor * min(glow, 0.8) * pow(max(0.0, dot(normalize(vN), normalize(v + normalize(j)))), 40.0) * 0.6);
+  col += cut_ * (1.0 - hollow) * (uMoon * pow(max(0.0, dot(normalize(vN), normalize(v + uMoonDir))), 50.0) * 0.12 + uJellyColor * min(glow, 0.8) * pow(max(0.0, dot(normalize(vN), normalize(v + normalize(j)))), 40.0) * 0.6);
   float since = uT - vBell.x, rung = since > 0.0 ? vBell.y * (0.7 * exp(-since * 1.35) + exp(-since * since * 40.0)) : 0.0;
   col += (mix(uJellyColor, uCorrupt, vBell.z) * rung * uShine.x + uDeep * 0.12) * (hollow * 0.5 + cut_ * (1.0 - hollow) * step(0.8, pick) * 0.35);
   gl_FragColor = vec4(mix(col, hazeOf(-eye), hazeAt(far)), 1.0);
@@ -303,7 +357,7 @@ function glassy(m) { m.transparent = true; m.depthWrite = false; m.fragmentShade
 const LAPIDARY = { tint: ['#6f8c97', '#7f9a98'], pale: '#b9b094', glow: '#9fdcd8', sheen: 1.4, tall: 0.025, skin: ['cap', 'moss'], veins: [0.1, 0.1], posed: true, shape: lapidaryShape };
 const WINGS = 16, SLOW = 6;
 
-const ease = (rate, dt) => 1 - Math.exp(-rate * dt), _q = new THREE.Quaternion(), _p = new THREE.Quaternion(), _v = new THREE.Vector3(), _w = new THREE.Vector3();
+const ease = (rate, dt) => 1 - Math.exp(-rate * dt), _q = new THREE.Quaternion(), _p = new THREE.Quaternion(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _c = new THREE.Color();
 
 export class Crater {
   constructor(ctx, place) {
@@ -312,19 +366,19 @@ export class Crater {
     this.pool = land.level(place.x, place.z); this.great = list.findIndex((c) => !c.great); if (this.great < 0) this.great = list.length;
     this.rings = Array.from({ length: BELLS }, () => new THREE.Vector4(-1e3, 0, 0, 0));
     const c = (n, d) => ({ value: lit(n, d) });
-    this.u = { ...uniforms, uBells: { value: this.rings }, uSmall: { value: LOOK.num('shore-crystal-far', 2.6) }, uBreath: { value: 0 }, uPool: { value: this.pool }, uFloor: { value: land.at(place.x, place.z) }, uShine: { value: new THREE.Vector4(...LOOK.nums('shore-crystal-shine', [1.1, 0.5, 1, 1])) },
-      uClear: c('shore-crystal-clear', '#cfdbe2'), uSmoke: c('shore-crystal-smoke', '#56749a'), uDeep: c('shore-crystal-deep', '#14608a'), uGold: c('shore-crystal-gold', '#d9a552') };
+    this.u = { ...uniforms, uBells: { value: this.rings }, uSmall: { value: LOOK.num('shore-crystal-far', 2.6) }, uBreath: { value: 0 }, uPool: { value: this.pool }, uFloor: { value: land.at(place.x, place.z) }, uShine: { value: new THREE.Vector4(...LOOK.nums('shore-crystal-shine', [1.1, 0.5, 1, 1])) }, uSheen: { value: new THREE.Vector2(...LOOK.nums('shore-crystal-sheen', [1, 1])) },
+      uClear: c(...TONES.clear), uSmoke: c(...TONES.smoke), uDeep: c(...TONES.deep), uGold: c('shore-crystal-gold', '#d9a552'), uRust: c('shore-crystal-rust', '#7a5a2c') };
     // six faces: each a side and a side of the point
     const at = [], nor = [], ix = [], g = new THREE.InstancedBufferGeometry();
     for (let f = 0; f < 6; f++) { const o = at.length / 3; at.push(f, 0, 0, f, 1, 0, f, 1, 1, f, 0, 1, f, 0, 1, f, 1, 1, f, 0.5, 2); nor.push(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0); ix.push(o, o + 2, o + 1, o, o + 3, o + 2, o + 4, o + 6, o + 5); }
     g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(ix);
-    const foot = [], quat = [], size = [], look = [];
-    for (const k of list) {
+    const foot = [], quat = [], size = [], look = [], habits = [], body = [], kinds = deal(list), tones = HABITS.map((h) => h.of.map((n) => lit(...TONES[n])));
+    for (const [i, k] of list.entries()) {
       _v.set(...k.d); _q.setFromUnitVectors(UP, _v);
       if (k.turn === 'flat') { _w.set(cos(k.way), 0, sin(k.way)).applyQuaternion(_p.copy(_q).invert()); k.turn = Math.atan2(_w.x, _w.z); }          // (a blade of a fan: its thin side the way the fan is thin)
-      _q.multiply(_p.setFromAxisAngle(UP, k.turn)); foot.push(k.x, k.y, k.z, k.long); quat.push(_q.x, _q.y, _q.z, _q.w); size.push(k.rx, k.rz, k.tip, k.kind); look.push(k.bell, k.hue, k.milk, k.own);
+      _q.multiply(_p.setFromAxisAngle(UP, k.turn)); foot.push(k.x, k.y, k.z, k.long); quat.push(_q.x, _q.y, _q.z, _q.w); size.push(k.rx, k.rz, k.tip, k.kind); const { see, milk, tone, habit } = habitOf(k, kinds[i]); look.push(k.bell, see, milk, k.own); habits.push(...habit); body.push(..._c.lerpColors(...tones[kinds[i]], k.hue).multiplyScalar(tone).toArray());
     }
-    for (const [n, a] of [['aFoot', foot], ['aQuat', quat], ['aSize', size], ['aLook', look]]) g.setAttribute(n, new THREE.InstancedBufferAttribute(new Float32Array(a), 4));
+    for (const [n, a] of [['aFoot', foot], ['aQuat', quat], ['aSize', size], ['aLook', look], ['aHabit', habits]]) g.setAttribute(n, new THREE.InstancedBufferAttribute(new Float32Array(a), 4)); g.setAttribute('aBody', new THREE.InstancedBufferAttribute(new Float32Array(body), 3));
     const ball = g.boundingSphere = new THREE.Sphere(new THREE.Vector3(place.x, 0.25, place.z), 1.35), material = (defines) => new THREE.ShaderMaterial({ name: 'crystals', vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: this.u, defines, ...(defines.GLASS && { transparent: LIKENESS.transparent, depthWrite: LIKENESS.depthWrite }) });
     const add = (name, geometry, m, order = 0) => { const o = new THREE.Mesh(geometry, m); o.name = name; o.renderOrder = order; o.userData.noCollide = o.userData.noCameraFade = true; root.add(o); return o; };
     this.crystals = add('crystals', g, material({}));
@@ -343,7 +397,7 @@ export class Crater {
     const P = [], v = [];
     for (const k of this.list) {
       if (!k.great || k.rx < 0.012 || k.rz < 0.01) continue;
-      _q.setFromUnitVectors(UP, _v.set(...k.d)).multiply(_p.setFromAxisAngle(UP, k.turn)); const n = k.kind ? 4 : 6, ring = (h, w) => Array.from({ length: n }, (_, i) => { const a = (i + (k.kind ? 0.5 : 0)) / n * TAU, m = k.kind ? Math.SQRT2 : 1; _v.set(cos(a) * k.rx * m * w, h * k.long, sin(a) * k.rz * m * w).applyQuaternion(_q); return [k.x + _v.x, k.y + _v.y, k.z + _v.z]; }), a = ring(0, 1), b = ring(k.tip, 1), t = ring(1, 0)[0];
+      _q.setFromUnitVectors(UP, _v.set(...k.d)).multiply(_p.setFromAxisAngle(UP, k.turn)); const n = k.kind ? 4 : 6, ring = (h) => Array.from({ length: n }, (_, i) => { const a = (i + (k.kind ? 0.5 : 0)) / n * TAU, m = k.kind ? Math.SQRT2 : 1; _v.set(cos(a) * k.rx * m, h * k.long, sin(a) * k.rz * m).applyQuaternion(_q); return [k.x + _v.x, k.y + _v.y, k.z + _v.z]; }), a = ring(0), b = ring(k.tip), [u, h, w] = topOf(k); _v.set(u * k.rx, h * k.long, w * k.rz).applyQuaternion(_q); const t = [k.x + _v.x, k.y + _v.y, k.z + _v.z];
       for (let i = 0; i < n; i++) { const j = (i + 1) % n; P.push(...a[i], ...b[j], ...a[j], ...a[i], ...b[i], ...b[j], ...b[i], ...t, ...b[j]); }
     }
     for (const s of this.nodules) { const g = new THREE.SphereGeometry(s.r * 0.95, 8, 6).toNonIndexed().attributes.position; for (let i = 0; i < g.count; i++) { v[0] = g.getX(i); v[1] = g.getY(i); v[2] = g.getZ(i); P.push(s.x - s.d[0] * s.r * 0.35 + v[0], s.y - s.d[1] * s.r * 0.35 + v[1], s.z - s.d[2] * s.r * 0.35 + v[2]); } }
@@ -352,10 +406,10 @@ export class Crater {
     return m;
   }
 
-  // where a Glasswing may sit: on the upper side of a great prism, its head toward the point: [{ x, y, z, yaw, nose, bell }]
+  // where a Glasswing may sit: on the upper side of a great prism, below its point, its head toward the point: [{ x, y, z, yaw, nose, bell }]
   seatsOf() {
     const out = [];
-    for (const k of this.list) if (k.great && !k.kind && k.long > 0.14 && k.rz > 0.008) for (const f of [0.62, 0.86]) {
+    for (const k of this.list) if (k.great && !k.kind && k.long > 0.14 && k.rz > 0.008) for (const f of [0.62, min(0.86, k.tip)]) {
       const [a, b, c] = k.d, up = hypot(a, c) || 1e-3, o = max(k.rx, k.rz) * 0.86, x = k.x + a * k.long * f, y = k.y + b * k.long * f, z = k.z + c * k.long * f;
       out.push({ x: x - a * b / up * o, y: y + up * o + 0.001, z: z - c * b / up * o, yaw: Math.atan2(a, c), nose: Math.asin(b), bell: k.bell, taken: null });
     }
@@ -364,9 +418,9 @@ export class Crater {
   // as they are when a night begins
   settle() {
     const { random: r } = this; for (const s of this.seats) s.taken = null;
-    this.flock = Array.from({ length: min(WINGS, this.seats.length) }, (_, i) => { let s; do s = this.seats[(r() * this.seats.length) | 0]; while (s.taken); const m = { x: s.x, y: s.y, z: s.z, vx: 0, vy: 0, vz: 0, yaw: s.yaw, nose: s.nose, roll: 0, seat: s, up: false, left: 0, way: r() < 0.5 ? 1 : -1, far: between(r, 0.1, 0.2), high: between(r, 0.1, 0.24), phase: r() * TAU, own: (i + 0.5) / WINGS, size: between(r, 0.85, 1.3), open: 0.6 }; s.taken = m; return m; });
+    this.flock = Array.from({ length: min(WINGS, this.seats.length) }, (_, i) => { let s; do s = this.seats[(r() * this.seats.length) | 0]; while (s.taken); const m = { x: s.x, y: s.y, z: s.z, vx: 0, vy: 0, vz: 0, yaw: s.yaw, nose: s.nose, roll: 0, seat: s, up: false, left: 0, way: r() < 0.5 ? 1 : -1, far: between(r, 0.1, 0.2), high: between(r, 0.1, 0.24), phase: r() * TAU, own: (i + 0.5) / WINGS, size: between(r, 0.6, 0.92), open: 0.6 }; s.taken = m; return m; });
     const { at, slope, water } = this.land, fit = this.bells.map((b, i) => i).filter((i) => { const b = this.bells[i]; return slope(b.x, b.z) < 1 && water(b.x, b.z) <= 0 && hypot(b.x - this.place.x, b.z - this.place.z) < 0.8; }); this.meals = fit;
-    this.herd = Array.from({ length: fit.length ? SLOW : 0 }, (_, i) => { const b = fit[Math.floor((i + r()) / SLOW * fit.length)], a = r() * TAU, B = this.bells[b], o = B.thick + 0.035; return { bell: b, a, way: r() < 0.5 ? 1 : -1, x: B.x + cos(a) * o, z: B.z + sin(a) * o, yaw: a, shy: 0, k: 1, t: r() * 9, meal: 3 + r() * 8, own: r(), size: between(r, 0.8, 1.25), y: at(B.x, B.z), nose: 0, roll: 0 }; });
+    this.herd = Array.from({ length: fit.length ? SLOW : 0 }, (_, i) => { const b = fit[Math.floor((i + r()) / SLOW * fit.length)], a = r() * TAU, B = this.bells[b], o = B.thick + 0.035; return { bell: b, a, way: r() < 0.5 ? 1 : -1, x: B.x + cos(a) * o, z: B.z + sin(a) * o, yaw: a, shy: 0, k: 1, t: r() * 9, meal: 3 + r() * 8, own: r(), size: between(r, 0.5, 0.72), y: at(B.x, B.z), nose: 0, roll: 0 }; });
   }
 
   // --- ringing. Bell i is rung, now or `wait` s from now: how hard, and by whom (1: a bug). `on`: it hands it on
@@ -389,12 +443,12 @@ export class Crater {
 
   lift(m) { m.seat.taken = null; m.up = true; m.left = between(this.random, 2.6, 5.5); m.vy = 0.35; m.goal = null; }
   fly(m, dt, P, close) {
-    // round the jelly's light if that is close by, or over the pool; then down on a crystal that isn't ringing
+    // round over the pool, or off to the side the jelly is not on; then down on a crystal that isn't ringing
     m.left -= dt; m.phase += dt * m.way * 2.1; let gx, gy, gz;
     if (m.left < 0 && (!m.goal || (m.goal.taken && m.goal.taken !== m))) { const s = this.seats[(this.random() * this.seats.length) | 0]; if (!s.taken && this.t - this.bells[s.bell].rung > 1.5 && hypot(s.x - P.x, s.z - P.z) > 0.16) { m.goal = s; s.taken = m; } }
     const to = m.left < 0 ? m.goal : null;
     if (to) { const off = hypot(to.x - m.x, to.z - m.z); gx = to.x; gz = to.z; gy = to.y + min(0.06, off * 0.5); }
-    else { const c = close ? P : this.place, o = m.far * (close ? 1 : 1.5); gx = c.x + cos(m.phase) * o; gz = c.z + sin(m.phase) * o; gy = (close ? P.y : max(this.pool, this.u.uFloor.value)) + m.high + 0.03 * sin(m.phase * 2.3 + m.own * 9); }
+    else { const c = this.place, l = hypot(c.x - P.x, c.z - P.z) || 1, away = close ? max(0, 0.55 - l) : 0, o = m.far * 1.5; gx = c.x + (c.x - P.x) / l * away + cos(m.phase) * o; gz = c.z + (c.z - P.z) / l * away + sin(m.phase) * o; gy = max(this.pool, this.u.uFloor.value) + m.high + 0.03 * sin(m.phase * 2.3 + m.own * 9); }
     const dx = gx - m.x, dy = gy - m.y, dz = gz - m.z, d = hypot(dx, dy, dz) || 1, want = min(0.55, d * 3.2), k = ease(5, dt), jig = 0.12 * min(1, d * 6);
     m.vx += (dx / d * want + jig * sin(this.t * 7 + m.own * 60) - m.vx) * k; m.vy += (dy / d * want + jig * sin(this.t * 9.3 + m.own * 40) - m.vy) * k; m.vz += (dz / d * want + jig * cos(this.t * 6.1 + m.own * 50) - m.vz) * k;
     // over a wall it climbs before it gets there: what is under it is never what lifts it
@@ -432,7 +486,7 @@ export class Crater {
     const by = this.near(P.x, P.z, 0.1);
     for (const m of this.flock) {
       if (m.up) { this.fly(m, dt, P, by); continue; }
-      if (hypot(m.x - P.x, m.y - P.y - 0.06, m.z - P.z) < 0.1) this.lift(m); else { const a = this.t * 0.9 + m.own * 40; m.open += (0.62 + 0.3 * Math.max(0, sin(a)) ** 6 - m.open) * ease(5, dt); m.roll *= 1 - ease(8, dt); m.nose += (m.seat.nose - m.nose) * ease(8, dt); }
+      if (hypot(m.x - P.x, m.y - P.y - 0.06, m.z - P.z) < 0.2) this.lift(m); else { const a = this.t * 0.9 + m.own * 40; m.open += (0.62 + 0.3 * Math.max(0, sin(a)) ** 6 - m.open) * ease(5, dt); m.roll *= 1 - ease(8, dt); m.nose += (m.seat.nose - m.nose) * ease(8, dt); }
     }
     for (const s of this.herd) this.graze(s, dt);
     this.lay(this.wings, this.flock, 1); this.lay(this.slow, this.herd, 1);
