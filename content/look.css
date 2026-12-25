@@ -1133,7 +1133,7 @@
   --gloamwing-camera-tilt-phone: 0.86;
   --gloamwing-camera-ahead-phone: 0.32;
   --gloamwing-flash: 0.12;       /* (how white it goes when hit) */
-  --gloamwing-dust: #efe6d2, #cfc0dc, #b08ad0;   /* the dust off its wings */
+  --gloamwing-dust: #efe6d2 #cfc0dc #b08ad0;   /* the dust off its wings */
   /* the Barrowback (barrowback-model.js): its hide, belly and horn; the bog grown on its back; its mouth inside; its lure sick and well; its eyes; the bog's little lights */
   --barrowback-hide: #54483a;    --barrowback-belly: #6a604a;   --barrowback-horn: #2c2620;
   --barrowback-moss: #3d5a22;    --barrowback-sedge: #7a7a3a;   --barrowback-flesh: #c97a80;
