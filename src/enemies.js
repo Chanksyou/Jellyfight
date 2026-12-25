@@ -1951,6 +1951,7 @@ export class Enemies {
           if (d && q <= d.range ** 2 && q < best && !(d.takes && q >= you)) { best = q; lure = d; }
         }
       }
+      if (e.drawn) lure = e.drawn;            // drawn to one place whatever is nearer (the Underbell's sleepers): a decoy of its own
       const aim = lure ? lure.center : pc;
       const toP = this._d.copy(aim).sub(this.center(e, tmp));
       const dist = toP.length();

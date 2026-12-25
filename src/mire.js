@@ -39,6 +39,7 @@ import { Underbell } from './mire-underbell.js';
 import { MireAnimals } from './mire-animals.js';
 import { Sigh, Vapour } from './mire-air.js';
 import { Hush } from './mire-hush.js';
+import { UnderbellModel } from './underbell-model.js';
 import { Barrowback } from './barrowback.js';
 import { Gloamwing } from './gloamwing.js';
 import { Wickmother } from './wickmother.js';
@@ -222,6 +223,7 @@ class Mire {
     this.makeAir(); this.sigh = new Sigh(uniforms.uSigh.value); this.vapour = new Vapour(this);
     this.bell = new Underbell(this); this.hazards = new Hazards(this); this.animals = new MireAnimals(this);
     this.hush = new Hush(this);
+    this.her = new UnderbellModel(this); root.add(this.her.holder); this.her.sleep();      // (the body she fights with, made here so its shaders are ready: underbell.js)
     this.stage = this.makeStage();
     this.plan = [['Mire', [[-PLAY, -PLAY], [PLAY, -PLAY], [PLAY, PLAY], [-PLAY, PLAY]]]];
     this.last = new THREE.Vector3(...this.stage.start); this.stepped = 0; this.slow = 0; this.drip = 0; this.touch = 0; this.size = new THREE.Vector2();

@@ -30,7 +30,7 @@ const f = (x) => x.toFixed(4), AURA = new THREE.Vector3();
 // --- shapes: a growing pile of corners. aWay: how far along (0..1 from her middle out, or m along a root), which part (an arm 0..7, -1 her
 // bell, -2 the glass of its rim, 10 the ground's light), the way round it, and how much of a lamp it is (or, on a frill, how near its edge);
 // aSoft: how loosely it hangs, and a number of its own
-class Pile {
+export class Pile {
   constructor() { this.at = []; this.nor = []; this.way = []; this.soft = []; this.ix = []; this.less = []; }
   get n() { return this.at.length / 3; }
   corner(x, y, z, nx, ny, nz, way, soft) { this.at.push(x, y, z); this.nor.push(nx, ny, nz); this.way.push(...way); this.soft.push(...soft); }
@@ -65,7 +65,7 @@ class Pile {
 }
 
 // a line of points { p, r, s } with, at each, the way it runs (t) and two ways across it (n, b), carried along so nothing twists
-function rail(points) {
+export function rail(points) {
   const n = new THREE.Vector3(), q = new THREE.Vector3();
   return points.map((o, i) => {
     const t = new THREE.Vector3().subVectors(points[Math.min(points.length - 1, i + 1)].p, points[Math.max(0, i - 1)].p).normalize();
@@ -75,7 +75,7 @@ function rail(points) {
   });
 }
 // a tube along a rail; put(point, how far round 0..1) gives its corner's own numbers
-function tube(pile, R, sides, put) {
+export function tube(pile, R, sides, put) {
   const from = pile.n, d = new THREE.Vector3();
   R.forEach((o, i) => {
     const a = R[Math.max(0, i - 1)], b = R[Math.min(R.length - 1, i + 1)], slope = (b.r - a.r) / Math.max(1e-5, a.p.distanceTo(b.p));   // (a club's round end faces along it)
@@ -234,17 +234,8 @@ vec3 moved(vec3 p, float who, vec2 soft) {
   p.xz *= 1.0 - A.z * 0.42 * smoothstep(0.0, 0.5, k); p.y -= h * A.z * 0.3;
   return p;
 }`;
-// where the light in her is , and keeping out of the jelly's sight
-const LIGHT = /* glsl */`
-// light on its way: a bright front with a tail behind it, d metres (or lengths) past it
-float front(float d, float tail) { return smoothstep(-0.05, 0.03, d) * exp(-max(0.0, d) * tail); }
-// up an arm, s of the way: with every breath once the light is in, and whenever something lands beside her
-float rising(float s) { return front((uBreath.x - ${f(HOLD + 0.1)}) * 0.85 - s, 2.6) * 0.75 * smoothstep(${f(BREATH)}, ${f(BREATH - 0.6)}, uBreath.x) + front(uFelt.w * 1.5 - s, 3.4) * uThud * exp(-uFelt.w * 0.9); }
-// along a root, s metres from her: in to her with each breath; and up the great one after it
-float running(float s, float who) {
-  float t = uBreath.x, great = step(2.5, who);
-  return front(s - (${f(HOLD)} - t) * ${f(IN)}, 2.6) * 0.55 * smoothstep(0.0, 0.5, t) + great * 1.5 * front((t - ${f(SEND)}) * ${f(UP)} - s, 1.7) * smoothstep(${f(BREATH)}, ${f(BREATH - 0.5)}, t);
-}
+// keeping out of the jelly's sight, and drawing with the noise (underbell-model.js too)
+export const SIGHT = /* glsl */`
 // 0 where it would stand between the camera and the jelly, or right in front of the camera
 float clearOf(vec3 at) {
   vec3 j = uJ + vec3(0.0, 0.05, 0.0), e = cameraPosition - j; float l = length(e), k = clamp(dot(at - j, e) / (l * l), 0.0, 1.0);
@@ -255,6 +246,18 @@ float clearOf(vec3 at) {
 vec4 grain(vec2 p, float wide) { return textureLod(uNoise, p, max(0.0, log2(wide * 128.0))); }
 float net(vec2 p, float band, float wide) { return mix(smoothstep(band, 0.0, abs(grain(p, wide).r - 0.5)), band * 2.2, smoothstep(band * 0.15, band * 0.42, wide)); }
 float speck(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }`;
+// where the light in her is
+const LIGHT = /* glsl */`
+// light on its way: a bright front with a tail behind it, d metres (or lengths) past it
+float front(float d, float tail) { return smoothstep(-0.05, 0.03, d) * exp(-max(0.0, d) * tail); }
+// up an arm, s of the way: with every breath once the light is in, and whenever something lands beside her
+float rising(float s) { return front((uBreath.x - ${f(HOLD + 0.1)}) * 0.85 - s, 2.6) * 0.75 * smoothstep(${f(BREATH)}, ${f(BREATH - 0.6)}, uBreath.x) + front(uFelt.w * 1.5 - s, 3.4) * uThud * exp(-uFelt.w * 0.9); }
+// along a root, s metres from her: in to her with each breath; and up the great one after it
+float running(float s, float who) {
+  float t = uBreath.x, great = step(2.5, who);
+  return front(s - (${f(HOLD)} - t) * ${f(IN)}, 2.6) * 0.55 * smoothstep(0.0, 0.5, t) + great * 1.5 * front((t - ${f(SEND)}) * ${f(UP)} - s, 1.7) * smoothstep(${f(BREATH)}, ${f(BREATH - 0.5)}, t);
+}
+${SIGHT}`;
 const HEAD = '#include <common>\n#include <logdepthbuf_pars_vertex>\n', TAIL = '\n#include <logdepthbuf_vertex>\n}';
 const PIXEL = '#include <common>\n#include <logdepthbuf_pars_fragment>\n', OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
 // (centroid: an arm's twigs are thin, and read a little outside themselves they would flash)
@@ -344,7 +347,7 @@ export class Underbell {
     bark.less = bark.ix;
     put(bark.geometry(), {
       vertexShader: `${HEAD}attribute vec4 aWay; ${ROUND} uniform float uHer;
-        void main() { vAt = position; if (uHer > 0.0) vAt.y -= 0.2 * smoothstep(uHer + 0.16, uHer - 0.04, length(position.xz)); vN = normal; vWay = aWay; vOwn = vec3(0.0); vec4 mvPosition = viewMatrix * vec4(vAt, 1.0); gl_Position = projectionMatrix * mvPosition;${TAIL}`,
+        void main() { vAt = position; if (uHer > 0.0) vAt.y -= 0.2 * smoothstep(${f(1.44)} * uHer + 0.12, ${f(1.44)} * uHer - 0.06, length(position.xz)); vN = normal; vWay = aWay; vOwn = vec3(0.0); vec4 mvPosition = viewMatrix * vec4(vAt, 1.0); gl_Position = projectionMatrix * mvPosition;${TAIL}`,
       fragmentShader: `${PIXEL}${ROUND} uniform vec3 uWoodA, uWoodB, uMossA, uMossB;
         ${SHARED}${MIRE}${HAZE}${HER}${LIGHT}${FLESH}
         void main() {
@@ -394,7 +397,7 @@ export class Underbell {
           float g = texture2D(uNoise, vAt.xz * 1.9).g, soft, on;
           if (who > 19.0) { soft = smoothstep(1.0, 0.0, s) * smoothstep(0.0, 0.12, s); soft *= soft; on = 0.07 + 0.04 * uBreath.y + 0.14 * front((uBreath.x - ${f(HOLD)}) * 0.7, 1.4); }
           else { float great = step(12.5, who); soft = max(0.0, exp(-vWay.z * vWay.z * 4.5) - 0.012) * smoothstep(0.1, 0.35, s) * smoothstep(0.02, 0.7, vWay.w - s - 0.4 * vWay.z * vWay.z - 0.5 * (g - 0.4)); on = 0.05 + 0.02 * great + 0.3 * running(s, who - 10.0); }
-          if (uHer > 0.0) soft *= smoothstep(uHer - 0.05, uHer + 0.2, length(vAt.xz));
+          if (uHer > 0.0) soft *= smoothstep(${f(1.44)} * uHer - 0.1, ${f(1.44)} * uHer + 0.1, length(vAt.xz));
           c = uLamp * on * soft * (0.45 + 1.1 * g) * uEmit * (0.45 + 0.6 * well) * (1.0 - 0.7 * vAir);
         } else {
           float see = who < 0.0 ? 1.0 : clearOf(vAt); if (see < 0.02) discard;

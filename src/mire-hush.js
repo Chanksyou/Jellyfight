@@ -8,7 +8,7 @@
 //
 // All of it is worked out from how many seconds in it is (`at`), so it is the same at any frame rate.
 //
-//   mire.her    her fight body: wake(k) as she gets up, 0..1; floorAt(x, z) how high she is there (m), or nothing where she isn't. Both optional
+// Her fight body is mire.her (underbell-model.js): `wake(k)` brings her up, 0..1, and the jelly, standing on her by then, is lifted with her (`floorAt`).
 import * as THREE from 'three';
 import { LOOK } from './look.js';
 import { PLAY, smooth } from './jungle-land.js';
@@ -17,9 +17,11 @@ import { HAZE } from './mire-horizon.js';
 import { Dust } from './jungle-hollow.js';
 import { FROM, STEP } from './mire-underbell.js';
 import { Underbell } from './underbell.js';
+import { IS_TOUCH } from './touch.js';
 
 const { PI, atan2, exp, hypot, max, min, sin, cos, sqrt } = Math, TAU = PI * 2, clamp = (x) => max(0, min(1, x)), mix = (a, b, k) => a + (b - a) * k;
 export const FOOT = 0.62, HERS = 1.08;        // m from the middle: where it puts the jelly down, and how much of the ground is hers in the fight
+const ASIDE = 0.27;                           // rad round her from the root it came by: clear of it
 const N = 72, CELL = 2 * PLAY / N, M = 160;   // squares across the map of ways to her roots; points along the way
 const SEG = 110, WIDE = 0.2, TAIL = 1.5;      // the stream that runs with the jelly: how many pieces long, half its width, how far it trails behind (m)
 const _p = new THREE.Vector3();
@@ -62,12 +64,12 @@ export class Hush {
   }
 
   block() {
-    const { mire } = this, { land, bell } = mire, y = land.at(0, 0), L = bell.lines[3], i = L.x.findIndex((x, k) => hypot(x, L.z[k]) >= FOOT), R = HERS + 0.27;
+    const { mire } = this, { land, bell } = mire, y = land.at(0, 0), L = bell.lines[3], i = L.x.findIndex((x, k) => hypot(x, L.z[k]) >= FOOT), R = HERS + 0.27, look = (n, d) => LOOK.num('underbell-camera-' + n, d);
     return {
       name: 'The Underbell', kind: 'underbell', brain: Underbell, line: 'She holds her breath.', mire,
       arenaMin: [-R, y, -R], arenaMax: [R, y + 2, R], walls: [],
-      playerStart: [L.x[i], land.at(L.x[i], L.z[i]) + 0.002, L.z[i]],
-      view: { distance: 1, pitch: 0.75, ahead: 0.25, wide: 0, rise: 0, blur: 0.25 },      // (how the ride is seen: what the fight's own camera starts from)
+      playerStart: [L.x[i], y + 0.24, L.z[i]],
+      view: { distance: look(`distance-1${IS_TOUCH ? '-phone' : ''}`, 0.95), pitch: look('tilt-1', 0.75), ahead: look('ahead-1', 0.25), wide: look('wide', 4), rise: 0, blur: look('blur', 0.25) },      // (how the ride is seen: as the fight is at first, so its camera only goes on: underbell.js)
       silent: true, sleeps: (x, z) => 0.9 + 0.35 * hypot(x, z),      // (those by her go under first, and all of them by the time the fight begins)
       pullSecs: this.to + 0.1, pull: (P, t, dt, player) => this.ride(P, t, dt, player), carried: () => this.there,
       enter: () => { this.on = true; this.at(this.to + 1); this.there = false; this.stream.visible = false; },
@@ -93,7 +95,7 @@ export class Hush {
     this.t = t; F.x = clamp((t - this.drinks) / (this.dry - this.drinks)); F.y = 0; F.z = smooth(this.drinks, this.drinks + 0.6, t) * smooth(this.dry + 0.3, this.dry - 0.5, t); F.w = 0.9 * t + 0.55 * t * t;
     U.uHer.value = t > to - this.clears ? HERS * mix(0.36, 1, smooth(to - this.clears, to, t)) : 0;
     this.lean = 1 + smooth(0, 0.8, t) * smooth(to + 0.9, to, t); mire.sigh.draw(clamp(t / this.dry), 1.25);
-    this.k = clamp((t - (to - this.wakes)) / this.wakes); mire.her?.wake?.(this.k);
+    this.k = clamp((t - (to - this.wakes)) / this.wakes); if (this.k > 0) { mire.her.wakes = this.wakes; mire.her.wake(this.k); }
   }
 
   // the ride: P (player.position) is moved along; what it returns is how the jelly holds itself (character.js update). The same way every time from
@@ -101,11 +103,11 @@ export class Hush {
   ride(P, t, dt, player) {
     const first = !this.way || t < this.t; if (first) this.start(P, player);
     const { mire, way: W, from, to, swims } = this, { land, bell } = mire, gone = bell.gone; this.on = true; this.at(t);
-    // drawn off slowly, faster and faster, and set down
-    const u = clamp((t - from) / (to - from)), s = W.long * (u * u / 2 - u ** 5 / 5) / 0.3, v = W.long * u * (1 - u ** 3) / 0.3 / (to - from), q = s / W.long * (M - 1), i = min(M - 2, q | 0), g = q - i;
+    const u = clamp((t - from) / (to - from)), [s, v] = this.gone(t), q = s / W.long * (M - 1), i = min(M - 2, q | 0), g = q - i;
     const dx = W.x[i + 1] - W.x[i], dz = W.z[i + 1] - W.z[i], l = hypot(dx, dz) || 1, free = sin(PI * min(1, u * 1.06)) ** 0.6 || 0, side = this.sway * free * sin(t * 3.7 + W.odd);
     P.x = mix(W.x[i], W.x[i + 1], g) - dz / l * side; P.z = mix(W.z[i], W.z[i + 1], g) + dx / l * side;
-    const floor = max(land.at(P.x, P.z), mire.her?.floorAt?.(P.x, P.z) ?? -9), was = P.y;
+    const was = P.y; let floor = land.at(P.x, P.z);
+    if (this.k > 0) for (let n = -2; n <= 2; n++) floor = max(floor, mire.her.floorAt(P.x * (1 + 0.08 * n), P.z * (1 + 0.08 * n)) + 0.004 - 0.07 * Math.abs(n));      // (up and over her rim, not into it)
     P.y = max(floor, mix(W.y0, mix(W.y[i], W.y[i + 1], g) + this.lift * free * (1 + 0.45 * sin(t * 5.3 + W.odd)), smooth(0, 0.75, t)));
     // it faces the way it goes, then her
     const ahead = atan2(dx, dz) + 0.35 * free * sin(t * 3.7 + W.odd + 1.2), turn = (a, b, k) => a + atan2(sin(b - a), cos(b - a)) * k;
@@ -120,11 +122,18 @@ export class Hush {
     this.there = u >= 1;
     return swims;
   }
+  // how far along it is `t` s in (m), and how fast (m/s): drawn off slowly, faster and faster, till it is inside her ring; and there set down
+  gone(t) {
+    const { long } = this.way, last = min(long, HERS - FOOT - 0.04), far = long - last, slow = 0.8, T = this.to - this.from - slow, over = min(2 * last / slow, 2.7 * far / T), a = clamp((t - this.from) / T), b = clamp((t - this.to + slow) / slow), R = this.where ||= [0, 0];
+    if (b <= 0) { R[0] = far * (3 * a * a - 2 * a ** 3) + over * T * (a ** 3 - a * a); R[1] = far / T * 6 * a * (1 - a) + over * (3 * a * a - 2 * a); }
+    else { R[0] = far + last * (3 * b * b - 2 * b ** 3) + over * slow * (b ** 3 - 2 * b * b + b); R[1] = last / slow * 6 * b * (1 - b) + over * (3 * b * b - 4 * b + 1); }
+    return R;
+  }
   start(P, player) {
     const { mire, ways: { next, root, square, mid, things } } = this, { land, bell } = mire, X = [P.x], Z = [P.z];
     let k = square(P.x, P.z); while (next[k] >= 0 && X.length < 400) { k = next[k]; X.push(mid(k % N)); Z.push(mid(k / N | 0)); }
     const L = bell.lines[Math.floor(root[k] / 1000)] || bell.lines[3], from = X.length; for (let i = max(0, root[k] % 1000); i >= 0 && hypot(L.x[i], L.z[i]) > FOOT; i--) { X.push(L.x[i]); Z.push(L.z[i]); }
-    const end = hypot(X[X.length - 1], Z[X.length - 1]) || 1; X.push(X[X.length - 1] / end * FOOT); Z.push(Z[Z.length - 1] / end * FOOT);
+    const last = X.length - 1, a = atan2(X[last], Z[last]), by = a + ASIDE * (sin(atan2(P.x, P.z) - a) < 0 ? -1 : 1); if (from < last) X.length = Z.length = max(from, last - 3); X.push(sin(by) * FOOT); Z.push(cos(by) * FOOT);
     const wide = L === bell.lines[3] ? 0.036 : 0.016; let { x, z } = even(X, Z, X.length);
     // its corners worn off, and never through what stands there
     for (let go = 0; go < 130; go++) {
@@ -148,7 +157,7 @@ export class Hush {
 
   reset() {
     const { mire } = this, U = mire.uniforms; this.on = this.there = false; this.t = this.k = this.lean = 0; this.way = null; this.stream.visible = false;
-    U.uFall.value.set(0, 0, 0, 0); U.uHer.value = 0; mire.sigh.still(); mire.bell.drink = null; mire.bell.away(false); mire.her?.wake?.(0);
+    U.uFall.value.set(0, 0, 0, 0); U.uHer.value = 0; mire.sigh.still(); mire.bell.drink = null; mire.bell.away(false); mire.her.sleep();
     for (const p of mire.land.sours) p.gas = 0.3 + 0.5 * mire.random();
   }
 
