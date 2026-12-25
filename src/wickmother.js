@@ -82,6 +82,7 @@ export class Wickmother {
     this.jungle = spec.jungle; this.home = new THREE.Vector3(...spec.at); this.face = spec.face ?? 0;
     this.model = new WickmotherModel(this.jungle, this.home);
     this.room = this.survey();
+    this.plate = new THREE.RingGeometry(0, 1, 48, 8).rotateX(-PI / 2);        // her round Warnings (ringed, so they lie on the bumps)
     this.pose = { ...STAND }; this.base = { ...STAND }; this.from = { ...STAND };
     this.feet = this.model.feet.map((f, i) => Object.assign(f, { i, t: 1, long: 1, x0: 0, z0: 0, x1: 0, z1: 0, high: 0 }));
     this.trail = Array.from({ length: MOST }, () => ({ x: 0, z: 0, mx: 0, mz: 0, nx: 0, nz: 0, at: 9e9 })); this.laid = 0;   // the line she is laying: where, the smoothed line that is drawn (mx, mz) and the way across it (nx, nz), and when each piece of it catches
@@ -420,7 +421,7 @@ export class Wickmother {
       if (m.done) continue;
       if (this.t < m.lock || !m.w) {
         const dx = this.px - this.x, dz = this.pz - this.z, d = max(1e-4, hypot(dx, dz)), k = min(d, S.reach) / d; m.x = this.x + dx * k; m.z = this.z + dz * k;
-        m.w ||= this.warn('dome', m.x, m.z, this.owner.flat, this.tele('circle'), _a.set(S.radius, S.radius, S.radius), _c.set(S.radius, S.radius, S.radius)); this.place(m.w, m.x, m.z, 0);
+        m.w ||= this.warn('dome', m.x, m.z, this.plate, this.tele('circle'), _a.set(S.radius, S.radius, S.radius), _c.set(S.radius, S.radius, S.radius)); this.place(m.w, m.x, m.z, 0);
       }
       this.fill(m.w, (this.t - m.born) / (m.at + S.flight - m.born));
       if (this.now(m.scoop)) {                                          // the flame goes from the egg onto the tip of her tail
@@ -473,7 +474,7 @@ export class Wickmother {
   vigil(S) {
     const { g, w, h } = this.when, t = this.t + 1e-7, dt = this.dt, C = this.ring, R = S.radius, O = this.owner, run = R + 0.05;
     if (t < h) {
-      this.disc ||= this.warn('dome', C.x, C.z, this.plate ||= new THREE.RingGeometry(0, 1, 48, 8).rotateX(-PI / 2), this.tele('circle'), _a.set(R, R, R), _c.set(R, R, R));
+      this.disc ||= this.warn('dome', C.x, C.z, this.plate, this.tele('circle'), _a.set(R, R, R), _c.set(R, R, R));
       this.fill(this.disc, t / h);
     }
     const a = atan2(this.x - C.x, this.z - C.z), far = hypot(this.x - C.x, this.z - C.z);
