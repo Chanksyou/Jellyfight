@@ -476,6 +476,8 @@ export function buildPools(ctx) {
   const draw = (g, material, name, order) => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ name, uniforms: own, ...material })); m.name = name; m.renderOrder = order; m.frustumCulled = false; m.userData.noCollide = m.userData.noCameraFade = true; root.add(m); return m; };
   const stone = draw(S.g, { vertexShader: STONE_VERTEX, fragmentShader: STONE_FRAGMENT, side: THREE.DoubleSide }, 'stacked pools', 0), water = draw(R.g, { vertexShader: WATER_VERTEX, fragmentShader: WATER_FRAGMENT, side: THREE.DoubleSide, ...ADDED }, 'the pools\' running water', -1), springs = draw(feedSprings(land, basins, random), { vertexShader: SPRING_VERTEX, fragmentShader: SPRING_FRAGMENT, ...ADDED }, 'living springs', 2);
 
+  for (const m of [stone, water]) { m.geometry.computeBoundingSphere(); m.geometry.boundingSphere.radius += 0.15; m.frustumCulled = true; }      // (not drawn behind the camera; 0.15: how far a drip falls from where it hangs)
+
   // where each basin's water goes; and which basin a square of the land lies in
   const flow = basins.map((_, i) => [...new Set(R.falls.filter((f) => f.i === i && f.into >= 0).map((f) => f.into))]), whose = new Int8Array(N * N).fill(-1), at = (x, z) => { const i = Math.floor((x + HALF) / CELL), j = Math.floor((z + HALF) / CELL); return i < 0 || j < 0 || i >= N || j >= N ? -1 : whose[j * N + i]; };
   for (let k = 0; k < N * N; k++) { const x = (k % N + 0.5) * CELL - HALF, z = (((k / N) | 0) + 0.5) * CELL - HALF; if (Math.hypot(x - place.x, z - place.z) < place.r + 0.1) whose[k] = basins.findIndex((b) => outOf(b, x, z) < 0); }

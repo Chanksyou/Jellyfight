@@ -10,7 +10,7 @@
 // things come up along it. They fall one after another, never on the jelly, and hurt no one. A new night stands them up again.
 //
 // Drawing: one mesh for all the trees and one for their likenesses in still water (shore-mirror.js); a tree's fall is worked out in the vertex shader
-// (`stood`) from four numbers. Their shadows are the same shapes laid on the ground along the moon's light, drawn from above into a picture of their own that
+// (`stood`) from four numbers. Only the trees in view are in it, and one whose nearest twig is far off has fewer sides (`look`). Their shadows are the same shapes laid on the ground along the moon's light, drawn from above into a picture of their own that
 // the salt reads (shore-salt.js `uTrees`), and only while a tree moves: as shapes in the world their arms, crossing one another, would be dark twice over.
 //
 // The deep root (`buildRoot`) runs from the bog's corner to the hill in low arcs, up out of the salt and down into it again. It is walked over, by jelly and bugs.
@@ -183,6 +183,11 @@ class Skin {
       const A = j / nv * TAU, R = r[i] * (1 + lobes * (Math.sin(3 * A + s[i] * 9 + own) + 0.55 * Math.sin(2 * A - s[i] * 13 + own * 3))), c = Math.cos(A) * R, d = Math.sin(A) * R; _p[0] = C[i].x + N[i].x * c + B[i].x * d; _p[1] = C[i].y + N[i].y * c + B[i].y * d; _p[2] = C[i].z + N[i].z * c + B[i].z * d; return _p;
     }, (i, j) => { _p[0] = own + s[i]; _p[1] = j / nv; _p[2] = r[i]; _p[3] = r0; return _p; }, (i) => limb(i / nu));
   }
+  // another's corners after its own; where they begin
+  join(o) {
+    const { n, m } = this; for (const [k, w] of [['at', 3], ['nor', 3], ['skin', 4], ['limb', 4]]) { this.room(k, (n + o.n) * w); this[k].set(o[k].subarray(0, o.n * w), n * w); }
+    this.room('ix', m + o.m); for (let i = 0; i < o.m; i++) this.ix[m + i] = o.ix[i] + n; this.n += o.n; this.m += o.m; return m;
+  }
   geometry() {
     const g = new THREE.BufferGeometry(), f = (a, n) => new THREE.BufferAttribute(a.slice(0, this.n * n), n);
     g.setAttribute('position', f(this.at, 3)); g.setAttribute('normal', f(this.nor, 3)); g.setAttribute('aSkin', f(this.skin, 4)); g.setAttribute('aLimb', f(this.limb, 4)); g.setIndex(new THREE.BufferAttribute(this.ix.slice(0, this.m), 1));
@@ -345,6 +350,8 @@ class Dust {
   add(x, y, z, vx, vy, vz, size) { const i = this.next; this.next = (i + 1) % GRAINS; this.from.setXYZ(i, x, y, z); this.go.setXYZW(i, vx, vy, vz, size); this.born.setX(i, this.t.value); this.from.needsUpdate = this.go.needsUpdate = this.born.needsUpdate = true; }
 }
 
+const PLAIN = 1.6;                      // m from the camera to the nearest a tree reaches: beyond this it has fewer sides
+const _seen = new THREE.Frustum(), _view = new THREE.Matrix4(), _ball = new THREE.Sphere();
 const _w = new THREE.Vector3(), _black = new THREE.Color(0), _was = new THREE.Color();
 
 export function buildTrees(ctx) { return new Trees(ctx); }
@@ -355,20 +362,21 @@ class Trees {
     const deep = buildRoot(ctx);
     this.trees = placeTrees({ land, start, moonAt, awakeAt, rooted, random: rng(seed + 210) }); this.open = [false, false, false]; this.perches = ctx.perches ||= []; for (const t of this.trees) rooted.push({ x: t.x, z: t.z, r: t.thick * 2.4 });
     const four = () => new Float32Array(MOST * 4), foot = four(), water = new Float32Array(MOST); this.fell = four(); this.fed = new Float32Array(MOST);
-    const fine = new Skin(18000), rough = new Skin(7000), glass = new Skin(7000), hidden = new THREE.MeshBasicMaterial({ visible: false });
+    const fine = new Skin(18000), plain = new Skin(12000), rough = new Skin(7000), glass = new Skin(7000), hidden = new THREE.MeshBasicMaterial({ visible: false });
     this.trees.forEach((t, i) => {
-      const own = random() * 40, near = land.channels.map((c) => Math.min(...c.line.map((p) => Math.hypot(p.x - t.x, p.z - t.z)))); t.i = i; t.by = near.indexOf(Math.min(...near)); if (t.lives = awakeAt(t.x, t.z) > 0.6) t.falls = []; t.turn = t.thick * 1.25; foot.set([t.x, t.y, t.z, t.turn], i * 4); water[i] = t.water; const limbs = grow(t, random), hung = t.way === 'crown' || t.water !== t.y ? 0.5 : t.bed < 0.5 || random() < 0.2 ? 0.25 : 0; t.bones = []; t.perches = [];
+      const own = random() * 40, near = land.channels.map((c) => Math.min(...c.line.map((p) => Math.hypot(p.x - t.x, p.z - t.z)))); t.i = i; t.by = near.indexOf(Math.min(...near)); if (t.lives = awakeAt(t.x, t.z) > 0.6) t.falls = []; t.turn = t.thick * 1.25; foot.set([t.x, t.y, t.z, t.turn], i * 4); water[i] = t.water; const limbs = grow(t, random), hung = t.way === 'crown' || t.water !== t.y ? 0.5 : t.bed < 0.5 || random() < 0.2 ? 0.25 : 0; t.bones = []; t.perches = []; t.reach = 0; const begun = [fine.m, plain.m, glass.m];
       const mirrored = t.bed < 1.3 || t.water !== t.y || Math.abs(land.shore(t.x, t.z)) < 0.3 || Math.hypot(t.x - uniforms.uMirror.value.x, t.z - uniforms.uMirror.value.y) < MIRROR + 0.1;
       limbs.forEach(({ line, trail, size }, k) => {
         const flare = size === 0 ? line.map((p) => ({ ...p, r: p.r * (1 + 0.42 * Math.exp(-Math.max(0, p.y) / 0.04)) })) : line, placed = flare.map((p) => ({ x: t.x + p.x, y: t.y + p.y, z: t.z + p.z, r: p.r })), side = random() < 0.5 ? -1 : 1, bend = side * (0.45 + 0.5 * random()), limb = (u) => [mix(trail[0], trail[1], u), bend, i, 0], o = { own: own + k * 3.7, lobes: [0.12, 0.09, 0.06, 0, 0][size], limb };
-        fine.tube(placed, [10, 6, 4, 2, 2][size], [8, 5, 4, 3, 3][size], o);
+        fine.tube(placed, [10, 6, 4, 2, 2][size], [8, 5, 4, 3, 3][size], o); plain.tube(placed, [6, 4, 3, 1, 1][size], [6, 4, 3, 3, 3][size], o);
+        for (const q of line) t.reach = Math.max(t.reach, Math.hypot(q.x, q.y, q.z) + 0.2);      // (0.2: what hangs from it, and how far its arms swing)
         if (size < 3) for (const s of mirrored ? [rough, glass] : [rough]) s.tube(placed, [6, 4, 3][size], [5, 4, 3][size], o);
         const on = (u) => { const f = u * (line.length - 1.001), q = Math.floor(f), p = placed.bent(u, _v); return { x: p.x, y: p.y, z: p.z, r: mix(placed[q].r, placed[q + 1].r, f - q) }; };     // (where its middle is, and how thick: as `tube` draws it)
         // what hangs from an arm: salt, dripped off it drop by drop, or weed the last flood left there
         if (hung && (size === 1 || size === 2) && line[0].y > 0.1) for (let n = Math.floor((hung > 0.4 ? [0, 5, 2][size] : 2) * random()); n > 0; n--) {
           const f = 0.1 + 0.85 * random(); for (let m = hung > 0.4 ? 1 + 2 * random() : 2 + 2 * random(); m > 0; m--) {
             const u = Math.min(1, f + (m - 1.5) * 0.02), { x, y, z, r } = on(u), l = hung > 0.4 ? 0.02 + 0.055 * random() ** 2 : 0.05 + 0.12 * random(), c = (random() - 0.5) * 0.03, R = hung > 0.4 ? 0.0035 + 0.05 * l : 0.0032;
-            fine.tube([[0, 1], [0.55, 0.55], [1, 0.08]].map(([d, k]) => ({ x: x + c * d * d, y: y - r * 0.55 - l * d, z: z + c * d, r: R * k })), hung > 0.4 ? 1 : 2, 3, { own: 0, lobes: 0, limb: () => [mix(trail[0], trail[1], u), bend, i, hung] });
+            const down = [[0, 1], [0.55, 0.55], [1, 0.08]].map(([d, k]) => ({ x: x + c * d * d, y: y - r * 0.55 - l * d, z: z + c * d, r: R * k })), how = { own: 0, lobes: 0, limb: () => [mix(trail[0], trail[1], u), bend, i, hung] }; fine.tube(down, hung > 0.4 ? 1 : 2, 3, how); plain.tube(down, 1, 3, how);
           }
         }
         // a flat, steady place on a thick arm: something could land there
@@ -379,7 +387,8 @@ class Trees {
       while (t.perches.length > 3) t.perches.splice(Math.floor(random() * t.perches.length), 1);
       // the salt its foot is cased in: a lumpy collar, higher on one side
       const h = 0.03 + 0.035 * random(), prof = [[2.5, 0.03, -0.02], [2, 0.018, 0.22], [1.6, 0.01, 0.55], [1.36, 0.005, 0.88], [1.16, 0.002, 1], [0.8, 0, 0.7]], lump = (A, k) => 1 + 0.17 * Math.sin(2 * A + own + k) + 0.1 * Math.sin(3 * A - own * 2 + k * 2) + 0.05 * Math.sin(5 * A + own * 5 + k * 3);
-      fine.sheet(5, 16, (k, j) => { const A = -j / 16 * TAU, [m, more, up] = prof[k], r = (t.thick * m + more) * (k < 3 ? lump(A, k * 0.5) : 1 + 0.4 * (lump(A, 1) - 1)), x = t.x + Math.cos(A) * r, z = t.z + Math.sin(A) * r; return [x, (k < 5 ? land.at(x, z) : t.y) + (k ? h * up * (0.75 + 0.4 * Math.sin(A + own)) * lump(A, 0.3) : -0.006), z]; }, (k, j) => [own + k * 0.02, j / 16, 0.02, 0.03], () => [0, 0, i, 1]);
+      for (const [skin, n] of [[fine, 16], [plain, 9]]) skin.sheet(5, n, (k, j) => { const A = -j / n * TAU, [m, more, up] = prof[k], r = (t.thick * m + more) * (k < 3 ? lump(A, k * 0.5) : 1 + 0.4 * (lump(A, 1) - 1)), x = t.x + Math.cos(A) * r, z = t.z + Math.sin(A) * r; return [x, (k < 5 ? land.at(x, z) : t.y) + (k ? h * up * (0.75 + 0.4 * Math.sin(A + own)) * lump(A, 0.3) : -0.006), z]; }, (k, j) => [own + k * 0.02, j / n, 0.02, 0.03], () => [0, 0, i, 1]);
+      t.fine = [begun[0], fine.m]; t.plain = [begun[1], plain.m]; t.glass = [begun[2], glass.m]; t.as = 'plain'; t.reach += 2 * Math.abs(t.water - t.y);      // (its likeness hangs as far under the water as it stands over it)
       // what stops the jelly and the bugs: its trunk
       const line = limbs[0].line.filter((p, k, L) => k < 2 || (p.y < 0.55 && k < L.length)), post = new Skin(); post.tube(line.map((p) => ({ ...p, r: p.r * 1.06 })), line.length * 2, 8, { own: 0, lobes: 0, limb: () => [0, 0, 0, 0] });
       const m = t.post = new THREE.Mesh(post.geometry(), hidden); m.name = 'a dead tree'; m.position.set(t.x, t.y, t.z); m.userData.noCollide = true; m.userData.noCameraFade = false; root.add(m);      // (the camera goes through it: what is in the way thins out, CLEAR)
@@ -391,9 +400,12 @@ class Trees {
 
     const own = Object.assign(uniforms, { uFoot: { value: foot }, uFell: { value: this.fell }, uFed: { value: this.fed }, uWater: { value: water }, uWoodA: { value: lit('shore-wood-a', '#4d4a4a') }, uWoodB: { value: lit('shore-wood-b', '#d8d2c6') }, uWeed: { value: lit('shore-wood-weed', '#7d7a66') } });
     const put = (g, m, name) => { const M = new THREE.Mesh(g, m); M.name = name; M.frustumCulled = false; M.userData.noCollide = M.userData.noCameraFade = true; root.add(M); return M; };
+    const after = fine.join(plain); for (const t of this.trees) t.plain = t.plain.map((k) => k + after);
     this.mesh = put(fine.geometry(), new THREE.ShaderMaterial({ name: 'dead trees', vertexShader: TREE_VERTEX, fragmentShader: TREE_FRAGMENT, uniforms: own }), 'dead trees');
     const { renderOrder, ...laid } = LIKENESS;
     this.glass = put(glass.geometry(), new THREE.ShaderMaterial({ name: 'dead trees in the water', defines: { GLASS: 1 }, vertexShader: TREE_VERTEX, fragmentShader: TREE_FRAGMENT, uniforms: own, side: THREE.BackSide, ...laid }), 'dead trees in the water'); this.glass.renderOrder = renderOrder;
+    // (what is drawn is laid out of all there is: at most every tree fine)
+    this.all = [this.mesh, this.glass].map((m, k) => { const g = m.geometry, all = g.index.array; g.setIndex(new THREE.BufferAttribute(new Uint16Array(k ? all.length : after), 1).setUsage(THREE.DynamicDrawUsage)); return all; }); this.redraw();
     // their shadows, in a scene of their own
     this.shades = new THREE.WebGLRenderTarget(1024, 1024, { format: THREE.RedFormat, depthBuffer: false, samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); uniforms.uTrees.value = this.shades.texture;
     const s = new THREE.Mesh(rough.geometry(), new THREE.ShaderMaterial({ name: 'dead trees\' shadows', vertexShader: SHADE_VERTEX, fragmentShader: 'varying float vFar; void main() { gl_FragColor = vec4(1.0 - 0.4 * smoothstep(0.0, 1.2, vFar)); }', uniforms: own, side: THREE.DoubleSide, depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor }));
@@ -404,6 +416,19 @@ class Trees {
     this.t = 0; this.wait = 0; this.breeze = 5; this.bare = null; this.sleep();   // (`bare`: what the bugs crawl over with every tree standing)
     bus.on('land', ({ pos, drop }) => { if (drop > 0.08) this.shake(pos, Math.min(1, drop * 4)); });
     bus.on('impact', ({ pos }) => { if (!this.landing) this.shake(pos, 0.5); });
+  }
+
+  // which trees the camera sees, and how finely; one goes over a little later than it came, so that it does not go to and fro
+  look(camera) {
+    camera.updateMatrixWorld(); _seen.setFromProjectionMatrix(_view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth); let turned = false;
+    for (const t of this.trees) { _ball.center.set(t.x, t.y, t.z); _ball.radius = t.reach; const as = !_seen.intersectsSphere(_ball) ? '' : _ball.distanceToPoint(camera.position) < PLAIN + (t.as === 'fine' ? 0.15 : 0) ? 'fine' : 'plain'; if (as !== t.as) { t.as = as; turned = true; } }
+    if (turned) this.redraw();
+  }
+  redraw() {
+    [this.mesh, this.glass].forEach((m, k) => {
+      const { index } = m.geometry; let n = 0; for (const t of this.trees) if (t.as) { const [a, b] = k ? t.glass : t[t.as]; index.array.set(this.all[k].subarray(a, b), n); n += b - a; }
+      index.clearUpdateRanges(); index.addUpdateRange(0, n); index.needsUpdate = true; m.geometry.setDrawRange(0, n); m.visible = n > 0;
+    });
   }
 
   // the dark at their feet, and either side of the root
@@ -484,7 +509,7 @@ class Trees {
       this.stale = false; const was = renderer.getRenderTarget(), a = renderer.getClearAlpha(), auto = renderer.autoClear; renderer.getClearColor(_was);
       renderer.setRenderTarget(this.shades); renderer.setClearColor(_black, 0); renderer.autoClear = true; renderer.render(this.dark, this.eye); renderer.setRenderTarget(was); renderer.setClearColor(_was, a); renderer.autoClear = auto; this.drawn = renderer.info.render.frame;
     }
-    const C = camera.matrixWorld.elements;
+    this.look(camera); const C = camera.matrixWorld.elements;
     for (const L of this.life) {
       let n = 0; const A = L.data.array;
       for (const s of L.spots) {

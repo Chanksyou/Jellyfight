@@ -1,4 +1,5 @@
 // Stories: the Paleshore's dead trees and the deep root (src/shore-trees.js), played on shore number 7 (`shore: true`). Shared helpers are in ./kit.js; src/stories.js imports this file in order.
+import * as THREE from 'three';
 import { G, V, fresh, ok, record, sim, spawn, step, story, tp } from './kit.js';
 import { PLAYER } from '../events.js';
 import { PLAY, rng } from '../jungle-land.js';
@@ -107,6 +108,26 @@ story('shore/deep-root-walked-over', {
   },
 });
 
+story('shore/dead-trees-are-drawn-where-they-are-seen', {
+  about: 'Only the dead trees in the camera\'s view are drawn, with nothing of one in view left out; a near one is drawn finer than a far one, and one that has fallen is still drawn.',
+  shore: true,
+  setup() { fresh({ elites: false, bubbles: false }); },
+  play() {
+    const { tpc } = G(), T = trees(), L = shore().land, g = T.mesh.geometry, P = g.attributes.position, eye = new THREE.Vector3(), bad = [], most = [];
+    const range = (t) => t[t.as || 'plain'], sum = () => T.trees.reduce((n, t) => n + (t.as ? range(t)[1] - range(t)[0] : 0), 0);
+    for (let k = 0; k < 24; k++) {
+      const r = 0.6 + 2.6 * (k % 4) / 3, a = k * 2.4, x = Math.cos(a) * r, z = Math.sin(a) * r; tp(x, L.at(x, z) + 0.01, z, k * 1.7); step(3); let drawn = 0;
+      for (const t of T.trees) {
+        let seen = false; for (let i = t.fine[0]; i < t.fine[1] && !seen; i += 5) { const v = T.all[0][i]; seen = eye.set(P.getX(v), P.getY(v), P.getZ(v)).applyMatrix4(tpc.camera.matrixWorldInverse).z < 0 && Math.abs(eye.applyMatrix4(tpc.camera.projectionMatrix).x) < 1 && Math.abs(eye.y) < 1; }
+        if (seen && !t.as) bad.push([k, t.i]); if (t.as) drawn++;
+        const d = tpc.camera.position.distanceTo(eye.set(t.x, t.y, t.z)) - t.reach; if (t.as === 'fine' ? d > 1.8 : t.as && d < 1.55) bad.push([k, t.i, t.as, +d.toFixed(2)]);
+      }
+      if (g.drawRange.count !== sum()) bad.push([k, g.drawRange.count, sum()]); most.push(drawn);
+    }
+    const t = T.fallers[0]; let lain = true; if (t) { shore().wake(t.by, 1); for (let i = 0; i < 90 && t.state !== 'lies'; i++) step(30); tp(t.x + 0.5, L.at(t.x + 0.5, t.z) + 0.01, t.z, Math.PI / 2); step(5); lain = t.state === 'lies' && t.as === 'fine'; }
+    shore().sleep(); return ok(!bad.length && Math.min(...most) < T.trees.length / 2 && P.count < 65536 && lain, { bad: bad.slice(0, 5), most: Math.max(...most), least: Math.min(...most), trees: T.trees.length, lain });
+  },
+});
 story('shore/dead-trees-budget', {
   about: 'The dead trees, their likenesses, everything that comes up along them and the deep root together keep to 8 draws and 45,000 triangles.',
   shore: true,

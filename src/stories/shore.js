@@ -133,15 +133,15 @@ story('shore/the-salt-is-never-white', {
 });
 
 story('shore/a-phone-can-draw-it', {
-  about: 'From four places, one of them a high ground with the whole shore in view, looking in and looking out, asleep and awake, the shore without its Elites stays under 160 draws and 400,000 triangles, and nothing is built while it plays, not even as the rivers come down.',
+  about: 'From four places, one of them a high ground with the whole shore in view, looking in and looking out, asleep and awake, the shore and what its Elites keep on the ground stay under 160 draws and 400,000 triangles, and nothing is built while it plays, not even as the rivers come down.',
   shore: true,
   setup() { fresh({ elites: false }); },
   play() {
-    const { APT, gfx, GAME, tpc, run } = G(), M = shore(), L = M.land, seen = [], theirs = M.root.children.filter((o) => run.stage.elites.some((e) => o.name.startsWith(e.kind))), built = () => APT.renderer.info.programs.length;
-    stand(2.4, 2.4); step(30); gfx.render(); const first = built(); for (const o of theirs) o.visible = false;      // (what an Elite keeps on its ground is there without it: the Wrackhound's dead)
+    const { APT, gfx, GAME, tpc } = G(), M = shore(), L = M.land, seen = [], built = () => APT.renderer.info.programs.length;
+    stand(2.4, 2.4); step(30); gfx.render(); const first = built();
     const round = () => { for (const [x, z] of [[M.stage.start[0], M.stage.start[2]], L.roads[1][30], L.roads[2][45], [L.tops[0].x * 0.85, L.tops[0].z * 0.85]]) for (const turn of [0, Math.PI]) { stand(x, z, Math.atan2(x, z) + turn); tpc.pitch = 0.45; step(20); gfx.render(); seen.push([gfx.frameInfo.calls, gfx.frameInfo.triangles, M.meadow.drawn]); } };
     round(); for (let i = 0; i < 3; i++) M.wake(i, 0.9); step(60 * 3); round();
-    const more = built() - first; M.sleep(); for (const o of theirs) o.visible = true; GAME.render();
+    const more = built() - first; M.sleep(); GAME.render();
     return ok(seen.every(([d, t, n]) => d <= 160 && t < 400000 && n > 100) && more === 0, { seen, more });
   },
 });
