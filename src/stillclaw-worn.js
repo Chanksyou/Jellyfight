@@ -130,10 +130,10 @@ const CASTS = {
   // ---------------------------------------------------------------- Wind: the whole of a fan, but for what stands behind salt
   wind(c, dt, P) {
     const S = c.S, F = this.fight, k = c.t / S.windup, on = c.t - S.windup;
-    if (!c.w) {                                                                 // one Warning of its own shape: every ray of it ends where the wind does
+    if (!c.w) {                                                                 // one Warning of its own shape: every ray of it ends where the wind does (normals only so that the shader the other Warnings built fits it)
       sfx.stillGustUp(S.windup); c.reach = new Float32Array(RAYS + 1); const w = c.w = c.mark('wedge', c.from.x, c.from.z, { r: PAN, half: S.half, yaw: c.aim, height: 0.3 }), at = new Float32Array((RAYS + 1) * 9 * 3), uv = [], ix = [];
       for (let i = 0; i <= RAYS; i++) for (let q = 0; q <= 8; q++) { uv.push(i / RAYS, 1 - q / 8); if (i && q) { const o = i * 9 + q; ix.push(o - 10, o - 9, o, o - 10, o, o - 1); } }
-      const g = c.geo = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(at, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); w.floor.geometry = g; w.floor.material.dispose(); w.floor.material = new TeleMaterial(F.color, 'strip'); w.floor.scale.setScalar(1); w.wind = c; const done = w.done; w.done = () => { done(); g.dispose(); };
+      const g = c.geo = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(at, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(at.length), 3)); g.setIndex(ix); w.floor.geometry = g; w.floor.material.dispose(); w.floor.material = new TeleMaterial(F.color, 'strip'); w.floor.scale.setScalar(1); w.wind = c; const done = w.done; w.done = () => { done(); g.dispose(); };
     }
     let sum = 0; for (const q of F.salt.list) if (q.on) sum += 1 + q.mid.x * 3.7 + q.mid.z * 7.1;
     if (sum !== c.sum) { c.sum = sum; feel(this, c); }

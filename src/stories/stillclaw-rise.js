@@ -62,3 +62,8 @@ scStory('ends', 'Beaten, it stops, turns its back and opens; the small crab in i
   return ok(order.every((v, i) => v < 99 && (!i || v >= order[i - 1])) && !warned && !inside && T('stillSmall') < t.out && heard.filter(([n]) => n === 'stillGo').length > 15 && stay.length === 3 && left.length < 6 && stay.every((l) => hypot(l.p.x - s.x, l.p.z - s.z) < 0.7)
     && goes > 0.25 && M.holder.visible && hypot(B.at.x - at.x, B.at.z - at.z) < 0.01 && G().run.phase === 'boss', round({ order, t, warned, inside, left: left.length, stay: stay.length, small: s.toArray(), goes, said: heard.filter(([n]) => n === 'stillGo').length, near: stay.map((l) => hypot(l.p.x - s.x, l.p.z - s.z)), phase: G().run.phase }));
 });
+
+scStory('every-shader-builds', 'Every shader of the shore, dressed for the pan, and of the fight in it builds: one that does not is only not drawn, and nothing else says so.', () => {
+  const { APT, GAME } = G(), broken = () => { GAME.render(); const gl = APT.renderer.getContext(); return APT.renderer.info.programs.filter((p) => !gl.getProgramParameter(p.program, gl.LINK_STATUS)).map((p) => (gl.getAttachedShaders(p.program) || []).map((s) => gl.getShaderInfoLog(s)).join(' ') || 'no link'); };
+  fresh({ bubbles: false, lash: false, elites: false }); const shore = broken(), B = stillFight({ part: 3 }); B.worn.warm(); const fight = broken(); return ok(!shore.length && !fight.length, { shore, fight });
+});

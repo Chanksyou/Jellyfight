@@ -87,19 +87,19 @@ export class Pan {
   // --- a few lines more in the shore's shaders
   dress() {
     const { shore } = this, done = new Set(), first = /void main\(\)\s*\{/;
-    const own = (m) => { m.uniforms.uPan = this.u; };
+    const own = (m) => { m.uniforms.uPan = this.u; if (!m.vertexShader.includes('uniform vec4 uPan;')) m.vertexShader = `uniform vec4 uPan;\n${m.vertexShader}`; };      // (said once: twice, and the shader does not build)
     const swap = (m, key, a, b) => { if (!m[key].includes(a)) throw new Error(`stillclaw-pan: ${m.name} has no ${a}`); m[key] = m[key].replace(a, () => b); };
     this.dressed = [];
     shore.root.traverse((o) => {
       const m = o.material; if (!m?.vertexShader || done.has(m) || STAY.test(o.name) || !m.vertexShader.includes(PUT)) return; done.add(m); own(m); this.dressed.push(o.name);
-      m.vertexShader = `uniform vec4 uPan;\n${m.vertexShader.replace(PUT, () => CLEAR)}`;
+      m.vertexShader = m.vertexShader.replace(PUT, () => CLEAR);
     });
     // (what stood there has no likeness in its brine either: shore-mirror.js)
-    shore.root.traverse((o) => { const m = o.material, a = 'if (vUnder.y > y) return 0.0;'; if (!m?.fragmentShader?.includes(a)) return; own(m); if (!m.vertexShader.includes('uniform vec4 uPan;')) m.vertexShader = `uniform vec4 uPan;\n${m.vertexShader}`; m.fragmentShader = m.fragmentShader.replace('float mirrored() {', 'uniform vec4 uPan;\nfloat mirrored() {').replace(a, `if (vUnder.y > y || length(vGlass.xz) < uPan.x) return 0.0;`); });
+    shore.root.traverse((o) => { const m = o.material, a = 'if (vUnder.y > y) return 0.0;'; if (!m?.fragmentShader?.includes(a)) return; own(m); m.fragmentShader = m.fragmentShader.replace('float mirrored() {', 'uniform vec4 uPan;\nfloat mirrored() {').replace(a, `if (vUnder.y > y || length(vGlass.xz) < uPan.x) return 0.0;`); });
     // (and what the wind draws out over the ground lies down: it holds its breath)
-    for (const name of ['shore streamers', 'shore devil']) { const m = shore.root.children.find((o) => o.name === name).material; own(m); m.vertexShader = `uniform vec4 uPan;\n${m.vertexShader.replace(PUT, () => `vOn.w *= smoothstep(0.9, 0.2, uPan.x); ${PUT}`)}`; }
+    for (const name of ['shore streamers', 'shore devil']) { const m = shore.root.children.find((o) => o.name === name).material; own(m); swap(m, 'vertexShader', PUT, `vOn.w *= smoothstep(0.9, 0.2, uPan.x); ${PUT}`); }
     // the trees: those near it are out of it by the time they are down
-    const wood = shore.root.children.find((o) => o.name === 'dead trees')?.material; if (wood) { own(wood); wood.vertexShader = `uniform vec4 uPan;\n${wood.vertexShader}`; swap(wood, 'vertexShader', PUT, `{ vec2 foot = uFoot[i].xz; float r = length(foot); mvPosition.xyz += mat3(viewMatrix) * vec3(foot.x, 0.0, foot.y) / r * max(0.0, ${TREES.toFixed(2)} - r) * uPan.y; } ${PUT}`); }
+    const wood = shore.root.children.find((o) => o.name === 'dead trees')?.material; if (wood) { own(wood); swap(wood, 'vertexShader', PUT, `{ vec2 foot = uFoot[i].xz; float r = length(foot); mvPosition.xyz += mat3(viewMatrix) * vec3(foot.x, 0.0, foot.y) / r * max(0.0, ${TREES.toFixed(2)} - r) * uPan.y; } ${PUT}`); }
     // the ground: dry, pale and level, its cracks as ever; at the end, under a skin of water
     const salt = this.shore.root.children.find((o) => o.name === 'jungle ground').material; own(salt); swap(salt, 'fragmentShader', 'varying vec3 vAt, vN;', 'uniform vec4 uPan;\nvarying vec3 vAt, vN;');
     swap(salt, 'fragmentShader', 'float awake = awakeAt(p),', `float pan = uPan.x > 0.0 ? smoothstep(uPan.x + 0.02, uPan.x - 0.06, length(p) + 0.1 * (b.g - 0.5) + 0.05 * (c.g - 0.5)) : 0.0; kind = mix(kind, vec4(0.0, 1.0, 0.0, 0.0), pan); paint.rg *= 1.0 - pan; a.r = mix(a.r, 0.3 + 0.4 * a.r, pan);
