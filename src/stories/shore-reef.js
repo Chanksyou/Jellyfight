@@ -36,7 +36,10 @@ story('shore/reef-fish-hide-and-come-to-look', {
   about: 'When the jelly wades in, the fish near it dive into the coral. When it stands still they come out a few at a time and look at it from a way off, never more than four. None of them ever jumps, and none leaves the lagoon.',
   shore: true, setup,
   play() {
-    const R = reef(), P = G().player.position, was = R.fish.map((f) => [f.x, f.y, f.z]); let jump = 0, off = 0, most = 0, near = 9; stand(R.p.r + 0.55, 0, 60);
+    const R = reef(), P = G().player.position, { p } = R; let jump = 0, off = 0, most = 0, near = 9; stand(p.r + 0.55, 0, 60);
+    // (four of them are on this side of the lagoon, wherever the rest have got to)
+    R.fish.slice(0, 4).forEach((f, i) => { f.x = f.gx = p.x + Math.cos(p.a + (i - 1.5) * 0.3) * p.r * 0.6; f.z = f.gz = p.z + Math.sin(p.a + (i - 1.5) * 0.3) * p.r * 0.6; f.y = f.gy = Math.max(shore().land.at(f.x, f.z), R.tide) + 0.15; f.vx = f.vy = f.vz = 0; f.state = 'roam'; f.t = 4; });
+    const was = R.fish.map((f) => [f.x, f.y, f.z]);
     const watch = () => R.fish.forEach((f, i) => { const w = was[i]; jump = Math.max(jump, Math.hypot(f.x - w[0], f.y - w[1], f.z - w[2])); w[0] = f.x; w[1] = f.y; w[2] = f.z; off = Math.max(off, R.far(f)); }); watch(); jump = 0;
     let hid = 0; for (let i = 0; i < 240 && R.far(P) > R.p.r - 0.35; i++) { sim(1 / 60, ['KeyW']); watch(); hid = Math.max(hid, R.fish.filter((f) => f.state === 'hide').length); }
     step(600, () => { watch(); const out = R.fish.filter((f) => f.state === 'look'); most = Math.max(most, out.length); for (const f of out) near = Math.min(near, Math.hypot(f.x - P.x, f.z - P.z)); });

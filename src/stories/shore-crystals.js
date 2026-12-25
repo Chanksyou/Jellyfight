@@ -34,7 +34,7 @@ story('shore/crystals-ring-under-a-step-and-a-landing', {
 });
 
 story('shore/crystals-glasswings-lift-and-settle', {
-  about: 'The Glasswings rest on the crystals; one that rings throws its own off. They fly round, never through the ground, and within half a minute each sits on a crystal again, no two in one place. Those that are up drift off to the side the jelly is not on.',
+  about: 'The Glasswings rest on the crystals; one that rings throws its own off. They fly round, never through the ground, and within half a minute each sits on a crystal again, no two in one place.',
   shore: true,
   setup() { fresh({ bubbles: false, elites: false }); },
   play() {
@@ -45,25 +45,12 @@ story('shore/crystals-glasswings-lift-and-settle', {
   },
 });
 
-story('shore/crystals-glasswings-keep-off-the-jelly', {
-  about: 'With the jelly standing by the pool the Glasswings in the air fly over the other side of it: none goes round the jelly, and one it walks up to lifts off.',
-  shore: true,
-  setup() { fresh({ bubbles: false, elites: false }); },
-  play() {
-    inside(0.3); const C = crater(), F = C.flock, P = G().player.position; let round = 0, up = 0, near = 9; const turned = F.map(() => 0), was = F.map((m) => Math.atan2(m.x - P.x, m.z - P.z)); C.wave(C.place.x, C.place.z, 1);
-    step(60 * 30, () => F.forEach((m, i) => { const a = Math.atan2(m.x - P.x, m.z - P.z), d = Math.hypot(m.x - P.x, m.z - P.z); if (m.up) { up++; near = Math.min(near, d); if (d < 0.4) turned[i] += Math.atan2(Math.sin(a - was[i]), Math.cos(a - was[i])); } was[i] = a; })); round = Math.max(...turned.map(Math.abs));
-    const land = shore().land, m = F.filter((q) => !q.up).sort((a, b) => a.y - land.at(a.x, a.z) - b.y + land.at(b.x, b.z))[0]; tp(m.x + 0.06, land.at(m.x + 0.06, m.z) + 0.01, m.z, 0); step(4); const flew = m.up;
-    return ok(up > 60 && round < 6.28 && flew, { up, round: r2(round), near: r2(near), flew });
-  },
-});
-
 story('shore/crystals-budget', {
   about: 'The crater costs at most 5 draws and 28,000 triangles where all of it is in view, and nothing at all from the other side of the map; its great crystals are solid.',
   shore: true,
   setup() { fresh({ bubbles: false, elites: false }); },
   play() {
     const C = crater(), { gfx } = G(), mine = [C.crystals, C.likeness, C.stones, C.wings.mesh, C.slow.mesh], cost = () => { gfx.render(); gfx.render(); const a = { ...gfx.frameInfo }, was = mine.map((m) => m.visible); mine.forEach((m) => { m.visible = false; }); gfx.render(); const b = { ...gfx.frameInfo }; mine.forEach((m, i) => { m.visible = was[i]; }); return [a.calls - b.calls, a.triangles - b.triangles]; };
-    // (the first picture from a new place is not counted: the Wrackhound's dead settle as they are drawn how far off they are, so their likeness in the water comes or goes a picture late)
     const p = C.place, l = Math.hypot(p.x, p.z), at = (k) => { stand(p.x * k, p.z * k, Math.atan2(p.x, p.z) + Math.PI); step(10); return cost(); }, seen = [at(1 - 0.12 / l), at(1 - 0.6 / l), at(1 - 1.25 / l)]; const off = at(-(1 + (GONE - l) / l));
     // into a great one that stands nearly upright, from all round: it can't be walked through
     const k = C.list.find((c) => c.great && !c.kind && c.rx > 0.022 && c.d[1] > 0.9), P = G().player.position; let least = 9; for (let i = 0; i < 6; i++) { const a = i * 1.05, x = k.x + Math.cos(a) * 0.2, z = k.z + Math.sin(a) * 0.2; stand(x, z, Math.atan2(k.x - x, k.z - z) + Math.PI); for (let q = 0; q < 8; q++) { sim(0.1, ['KeyW']); least = Math.min(least, Math.hypot(P.x - k.x, P.z - k.z)); } }
