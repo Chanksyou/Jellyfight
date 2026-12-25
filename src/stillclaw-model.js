@@ -19,7 +19,7 @@ import { ARM, BACK, BROW, DOOR, EYEBALL, HORN, LEG, LID, PALP, STALK, Shade, UND
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), { sin, cos, exp, min, max, sqrt, abs, hypot, PI } = Math, clamp = (x, a = 0, b = 1) => max(a, min(b, x)), mix = (a, b, k) => a + (b - a) * k;
 const _a = V(), _b = V(), _c = V(), _d = V(), _e = V(), _x = V(), _y = V(), _z = V(), _t = V(), _u = V(), UP = V(0, 1, 0), _q = new THREE.Quaternion(), _r = new THREE.Euler();
-const ARMS = [0.30, 0.20], HAND = [0.43, 0.36], LEGS = [0.27, 0.245, 0.165], TIP = [1.02, 1.02];
+const ARMS = [0.30, 0.20], HAND = [0.43, 0.36], LEGS = [0.27, 0.245, 0.165], GRIP = [0.22, 0.13, 0.125];
 // the legs folded up over its back: hip, knee, ankle, end, from its middle (its left ones; mirrored for the right); and where they go to be out of the way of its shell
 const FOLD = [[[0.22, -0.025, -0.13], [0.335, 0.145, -0.235], [0.275, 0.228, -0.145], [0.21, 0.185, -0.045]], [[0.135, -0.02, -0.185], [0.175, 0.17, -0.315], [0.115, 0.25, -0.245], [0.072, 0.21, -0.155]]];
 const SPREAD = [[[0.22, -0.025, -0.13], [0.42, 0.05, -0.24], [0.52, -0.04, -0.28], [0.60, -0.14, -0.30]], [[0.135, -0.02, -0.185], [0.28, 0.03, -0.36], [0.35, -0.06, -0.44], [0.40, -0.16, -0.50]]];
@@ -48,7 +48,7 @@ class Crab {
   }
   settle() { Object.assign(this.want, { high: 0.26, pitch: 0, roll: 0, lids: 1, brows: 0.25, mouth: 0, growl: 0, look: null, cracks: 0, split: 0, lift: 0, tipped: 0, dim: 0, rate: 6 }); for (const c of this.claws) Object.assign(c, { guard: true, open: 0.3, w: 7, hot: 0 }); for (const l of this.legs) { l.hot = 0; l.hold = null; } }
   // set down where it is, at rest at once
-  stand() { this.was.copy(this.at); this.wasFace = this.face; this.go.set(0, 0, 0); for (const s of [...Object.values(this.sway), ...Object.values(this.tilt), this.lidUp, this.wince]) s.set(0); for (const q in this.now) this.now[q] = this.want[q]; this.frame(0); for (const l of this.legs) { this.home(l, l.foot); l.k = 1; l.down = true; l.at.copy(l.foot); } for (const c of this.claws) { this.guard(c); c.tip.copy(c.to); c.was.copy(c.to); c.dir.copy(c.way); c.v.set(0, 0, 0); } }
+  stand() { this.was.copy(this.at); this.wasFace = this.face; this.go.set(0, 0, 0); for (const s of [...Object.values(this.sway), ...Object.values(this.tilt), this.lidUp, this.wince]) s.set(0); for (const q in this.now) this.now[q] = this.want[q]; this.frame(0); for (const l of this.legs) { this.home(l, l.foot); l.k = 1; l.down = true; l.at.copy(l.foot); } for (const c of this.claws) { this.guard(c); c.tip.copy(c.to); c.was.copy(c.to); c.dir.copy(c.way); c.v.set(0, 0, 0); c.hold?.set(0, 0, 0); c.primed = false; } }
 
   // a point of its own (x its left, y up, z ahead, m) out in the world; `shell`: of the shell on its back, which can come off
   out(x, y, z, o, shell = false) { const s = this.size * this.big; o.set(x * s, y * s, z * s); return shell ? o.applyQuaternion(this.lidQ).add(this.lidAt) : o.applyQuaternion(this.shellQ).add(this.mid); }
@@ -126,13 +126,19 @@ class Crab {
     if (c.guard) this.guard(c); const k = 1 - exp(-c.w * dt), kd = 1 - exp(-c.w * 0.8 * dt); _t.subVectors(c.to, c.tip); c.tip.addScaledVector(_t, k);
     // (its hand comes round behind its wrist: it points a little back along the way it is going)
     c.dir.lerp(_b.copy(c.way).addScaledVector(c.v, c.w < 18 ? -0.10 / this.size : 0).normalize(), kd); if (c.dir.lengthSq() < 1e-4) c.dir.copy(c.way); c.dir.normalize();
-    c.wrist.copy(c.tip).addScaledVector(c.dir, -c.long * this.big); const hint = _y.copy(this.up).multiplyScalar(1).addScaledVector(this.right, s * 0.75).addScaledVector(this.ahead, -0.25); _t.copy(hint);
-    this.bend(from, c.wrist, ARMS[0] * z, ARMS[1] * z, _t, c.elbow); _b.copy(c.tip); c.tip.copy(c.wrist).addScaledVector(c.dir, c.long * this.big);
+    c.wrist.copy(c.tip).addScaledVector(c.dir, -c.long * this.big); 
+    // (its shoulder only turns so far: its wrist stays before its shell, and never goes by its own shoulder)
+    const far = _t.subVectors(c.wrist, from).dot(this.ahead) / z; c.wrist.addScaledVector(this.ahead, (0.08 + 0.03 * Math.log(1 + exp((far - 0.08) / 0.03)) - far) * z);
+    // its elbow is held up and out; and where the arm itself lies that way it stays on the side it was on, so it never snaps over
+    const hint = c.hold ||= V(), line = _c.subVectors(c.wrist, from).normalize(); _t.copy(this.up).addScaledVector(this.right, s * 0.75).addScaledVector(this.ahead, -0.25); _t.addScaledVector(line, -_t.dot(line)); if (ride && spun) hint.applyAxisAngle(UP, spun);
+    hint.lerp(_t, dt > 0 && hint.lengthSq() > 0 ? 1 - exp(-11 * dt) : 1).addScaledVector(line, -hint.dot(line)); if (hint.lengthSq() < 0.01) hint.copy(_t); if (hint.lengthSq() > 1) hint.normalize(); _t.copy(hint);
+    this.bend(from, c.wrist, ARMS[0] * z, ARMS[1] * z, _t, c.elbow); const flat = (c.flat ||= V()).subVectors(c.wrist, from).cross(hint).negate();      // (which way is across its arm: the arm bends about this)
+    c.tip.copy(c.wrist).addScaledVector(c.dir, c.long * this.big);
     // what it is doing throws the rest of it the other way: the big one the more
     if (dt > 0) { _b.subVectors(c.tip, c.was).multiplyScalar(1 / dt); if (_b.length() > 7) _b.setLength(7); _c.subVectors(_b, c.v); c.v.copy(_b); if (c.primed) this.shove(_c, c.tip, (c.i ? 0.55 : 1) / this.size * this.big); c.primed = true; if (_c.length() > 2.5 && _b.length() < 1.2) c.thumb.v -= 9; } c.was.copy(c.tip);
     c.snip = max(-9, c.snip); const snap = c.guard && c.snip > 0 ? sin(PI * 2 * min(1, (0.42 - c.snip) / 0.21)) : 0, live = 1 - this.now.dim, open = c.guard ? 0.34 + 0.10 * noise1(this.t * 1.2, c.i * 7) + 0.22 * snap * live : 0.05 + 0.85 * c.open; const a = c.thumb.to(open, 26, 0.42, dt), op = max(0.0, a);
     c.lit += (c.hot - c.lit) * (1 - exp(-20 * dt)); const hot = c.lit, row = ARM + c.i * 4;
-    this.put(row, from, _b.subVectors(c.elbow, from), _c.copy(this.up).addScaledVector(this.ahead, 0.2), hot * 0.25); this.put(row + 1, c.elbow, _b.subVectors(c.wrist, c.elbow), _c.subVectors(c.elbow, from).addScaledVector(this.up, 0.1), hot * 0.5);
+    this.put(row, from, _b.subVectors(c.elbow, from), _c.crossVectors(_b, flat), hot * 0.25); this.put(row + 1, c.elbow, _b.subVectors(c.wrist, c.elbow), _c.crossVectors(_b, flat), hot * 0.5);
     // the hand, its thumb up and inward
     const top = _c.copy(this.up).addScaledVector(this.right, -s * 0.72); this.put(row + 2, c.wrist, c.dir, top, hot); const long = c.long * this.big, bulk = c.i ? 0.92 : 1.15; _t.copy(c.wrist).addScaledVector(_z, 0.43 * long).addScaledVector(_y, 0.120 * bulk * long); _u.copy(_x); _e.copy(_z).multiplyScalar(cos(op)).addScaledVector(_y, sin(op)); _d.copy(_y).multiplyScalar(cos(op)).addScaledVector(_z, -sin(op)); this.lay(row + 3, _t, _u, _d, _e, hot);
   }
@@ -143,9 +149,9 @@ class Crab {
     if (l.hold) { l.k = 1; l.foot.lerp(l.hold, 1 - exp(-l.w * dt)); l.down = l.foot.y < land.at(l.foot.x, l.foot.z) + 0.012; if (l.down && !was) this.landed(l, i); }
     else {
       if (l.k >= 1) {
-        // a foot is lifted when it is left behind, never beside one already in the air, unless it is left so far behind that it must
-        const g = this.home(l, _a), off = hypot(g.x - l.foot.x, g.z - l.foot.z) / size, free = others.every((o, j) => j === i || o.k >= 1 || (j % 2 === i % 2) !== ((j < 2) === (i < 2)));
-        if (tip < 0.05 && ((off > 0.075 + 0.02 * (i % 3) && free) || off > 0.24)) { l.from.copy(l.foot); l.k = 0; l.down = false; l.long = clamp(0.19 - 0.055 * speed, 0.085, 0.19); }
+        // a foot is lifted when it is left behind, and only with the one across from it, unless it is left so far behind that it must
+        const g = this.home(l, _a), off = hypot(g.x - l.foot.x, g.z - l.foot.z) / size, free = others.every((o, j) => j === i || o.k >= 1 || (j % 2 !== i % 2 && o.side !== l.side));
+        if (tip < 0.05 && ((off > 0.055 + 0.015 * (i % 3) && free) || off > 0.28)) { l.from.copy(l.foot); l.k = 0; l.down = false; l.long = clamp(0.19 - 0.055 * speed, 0.085, 0.19); }
       }
       if (l.k < 1) {
         l.k = min(1, l.k + dt / l.long); this.home(l, l.goal); const ahead = min(0.13 * size, 0.5 * l.long * speed * size + 0.02 * size * min(1, speed * 4)), q = speed > 0.02 ? ahead / (speed * size) : 0; l.goal.x += v.x * q; l.goal.z += v.z * q; l.goal.y = land.at(l.goal.x, l.goal.z);
@@ -165,8 +171,13 @@ class Crab {
     const n = this.now, go = smooth(0, 0.45, n.lift), t = this.t, w = clamp(this.wince.x, -0.5, 1), tip = abs(n.tipped);
     for (let i = 0; i < 4; i++) {
       const s = i < 2 ? 1 : -1, F = FOLD[i % 2], G = SPREAD[i % 2], J = (this.folds ||= Array.from({ length: 4 }, () => [V(), V(), V(), V()]))[i], tap = max(0, sin(t * 0.7 + i * 1.7) - 0.93) * 9 * sin(t * 13);
-      for (let q = 0; q < 4; q++) { const a = F[q], b = G[q], free = q / 3, x = mix(a[0], b[0], go) + free * (0.008 * noise1(t * 1.1, i * 3 + q) - 0.03 * w + 0.05 * tip * sin(t * 8 + i)), y = mix(a[1], b[1], go) + free * (0.007 * noise1(t * 1.3, i * 5 + q) - 0.025 * w + 0.012 * tap * (q === 3 ? 1 : 0) + this.sway.y.v * -0.03), z = mix(a[2], b[2], go) + free * 0.006 * noise1(t, i + q * 2); this.out(s * x, y, z, J[q]); }
-      for (let q = 0; q < 3; q++) this.put(BACK + i * 3 + q, J[q], _b.subVectors(J[q + 1], J[q]), q ? _c.subVectors(J[q], J[q - 1]) : _c.copy(this.right).multiplyScalar(s).addScaledVector(this.ahead, -0.6));
+      this.out(s * F[0][0], F[0][1], F[0][2], J[0]);
+      for (let q = 0; q < 3; q++) {
+        // each length of it as it lies, or as it has let go: over the top from one to the other, and restless
+        const free = (q + 1) / 3, d = (k) => mix(F[q + 1][k] - F[q][k], G[q + 1][k] - G[q][k], go), over = sin(PI * go) * 0.10;
+        this.turnOut(s * (d(0) + over * 0.5) + s * free * (0.008 * noise1(t * 1.1, i * 3 + q) - 0.03 * w + 0.05 * tip * sin(t * 8 + i)), d(1) + over + free * (0.007 * noise1(t * 1.3, i * 5 + q) - 0.025 * w + 0.012 * tap * (q === 2 ? 1 : 0) - 0.03 * this.sway.y.v), d(2) + free * 0.006 * noise1(t, i + q * 2), _b).setLength(GRIP[q] * this.size * this.big);
+        J[q + 1].copy(J[q]).add(_b); this.put(BACK + i * 3 + q, J[q], _b, _c.copy(this.right).multiplyScalar(s).addScaledVector(this.ahead, -0.8));
+      }
     }
   }
 

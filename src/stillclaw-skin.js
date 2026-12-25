@@ -57,7 +57,7 @@ ${SHARED}
 #include <common>
 #include <logdepthbuf_pars_fragment>
 ${SKY}
-uniform vec3 uSaltA, uSaltB, uSaltC, uShellA, uShellB, uDeep, uWarm, uMeat, uIris, uHot, uPale, uPaleB; uniform float uFlare, uDim, uCracks, uSplit, uSoft, uSick;
+uniform vec3 uSaltA, uSaltB, uSaltC, uShellA, uShellB, uDeep, uWarm, uMeat, uIris, uHot, uPale, uPaleB; uniform float uFlare, uDim, uCracks, uSplit, uSoft, uSick, uLight;
 varying vec3 vAt, vN, vOn; varying vec4 vSkin; varying vec4 vWhat; varying float vSeam;
 ${MARK}
 vec4 grain(vec3 p, vec3 w) { return texture2D(uNoise, p.xz) * w.y + texture2D(uNoise, p.xy + 0.37) * w.z + texture2D(uNoise, p.zy + 0.71) * w.x; }
@@ -77,7 +77,7 @@ void main() {
   } else if (made == 1.0) {
     // --- a block of salt grown on it: dark and clear at its foot, clouded at its point
     vec3 c = texture2D(uNoise, vOn.xz * 9.0 + vOn.y * 7.0).rgb; n = normalize(n0 + (c - 0.5) * 0.12);
-    col = mix(uSaltA * vec3(0.6, 0.72, 0.9), uSaltB * 1.08, clamp(vWhat.w * 0.8 + 0.5 * (c.g - 0.4), 0.0, 1.0)); shine = hazeOf(reflect(-v, n)) * rim * 0.8 + uMoon * lit_ * pow(max(0.0, dot(n, normalize(v + uMoonDir))), 70.0) * 0.6;
+    col = mix(uSaltA * vec3(0.6, 0.72, 0.9), uSaltB * 1.08, clamp(vWhat.w * 0.8 + 0.5 * (c.g - 0.4), 0.0, 1.0)); shine = hazeOf(reflect(-v, n)) * (0.25 + rim) * 0.8 + uSaltB * uMoon * (0.10 + 0.16 * vWhat.w) + uMoon * lit_ * pow(max(0.0, dot(n, normalize(v + uMoonDir))), 70.0) * 0.6;
   } else {
     vec3 w = pow(abs(n0), vec3(4.0)); w /= w.x + w.y + w.z; float up = n0.y, fine = smoothstep(0.004, 0.0012, px);
     vec4 a = grain(vOn * 1.1, w), b = grain(vOn * 4.0, w), c = grain(vOn * 13.0, w), d = grain(vOn * 34.0, w);
@@ -101,7 +101,7 @@ void main() {
   vec3 L = mix(uUnder, uSky, n.y * 0.5 + 0.5) * uNight * open_ + uMoon * max(0.0, dot(n, uMoonDir)) * lit_ * (0.35 + 0.65 * open_);
   L += uJellyColor * glow * mix(uJellySoft.y, 1.0, max(0.0, dot(toJ, n))) * (0.4 + 0.6 * open_);
   vec4 ground = texture2D(uGlowMap, onMap(vAt.xz)); L += ground.rgb * 2.2 * uEmit * mix(1.0, 0.6, n.y);
-  col = col * L * (1.0 - 0.35 * uDim) + shine;
+  col = col * L * uLight * (1.0 - 0.35 * uDim) + shine;
   float sick = uSick * (1.0 - uSoft);
   if (made < 1.5) { col = shoreMark(col, vOn * 0.9, 2.3, sick * awake_ * (1.0 - 0.5 * vSkin.y) * smoothstep(0.40, 0.62, texture2D(uNoise, vOn.xz * 1.9 + vOn.y * 1.3 + 0.2).a), rim * 0.35); }
   // about to strike: its worn edges and every streak on it burn in its Warning's own colour, from the tip back
@@ -116,7 +116,7 @@ void main() {
 // one body of it: { mesh, uniforms, bones (a Float32Array, 16 numbers a piece: three rows of a matrix, and how hot it is), moved() }
 export function stillclawMesh(world, name) {
   const bones = new Float32Array(PIECES.length * 16), picture = new THREE.DataTexture(bones, 4, PIECES.length, THREE.RGBAFormat, THREE.FloatType); picture.needsUpdate = true;
-  const c = (n, d) => ({ value: lit(n, d) }), v = (x) => ({ value: x }), uniforms = { ...world.uniforms, ...markUniforms(world.uniforms), uBones: v(picture), uShell: v(new THREE.Vector4()), uShellX: v(new THREE.Vector3(1, 0, 0)), uShellZ: v(new THREE.Vector3(0, 0, 1)), uFlare: v(0), uDim: v(0), uCracks: v(0), uSplit: v(0), uSoft: v(0), uSick: v(1),
+  const c = (n, d) => ({ value: lit(n, d) }), v = (x) => ({ value: x }), uniforms = { ...world.uniforms, ...markUniforms(world.uniforms), uBones: v(picture), uShell: v(new THREE.Vector4()), uShellX: v(new THREE.Vector3(1, 0, 0)), uShellZ: v(new THREE.Vector3(0, 0, 1)), uFlare: v(0), uDim: v(0), uCracks: v(0), uSplit: v(0), uSoft: v(0), uSick: v(1), uLight: v(LOOK.num('stillclaw-light', 1.4)),
     uSaltA: c('shore-salt-a', '#4a515f'), uSaltB: c('shore-salt-b', '#a2a9b6'), uSaltC: c('shore-salt-dust', '#777273'), uShellA: c('shore-shell-a', '#17283a'), uShellB: c('stillclaw-shell', '#5b8aa6'), uDeep: c('shore-deep-light', '#3f86b8'), uWarm: c('stillclaw-salt-warm', '#c08a62'), uMeat: c('stillclaw-joint', '#7a3f2a'), uIris: c('stillclaw-eye', '#ffb02e'), uHot: c('hostile-stillclaw', '#ffb000'), uPale: c('stillclaw-soft', '#e8c4b8'), uPaleB: c('stillclaw-soft-dark', '#b8776c') };
   const mesh = new THREE.Mesh(geometry, new THREE.ShaderMaterial({ name: 'the Stillclaw', vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms })); mesh.name = name; mesh.frustumCulled = false; mesh.userData.noCollide = mesh.userData.noCameraFade = true;
   return { mesh, uniforms, bones, moved: () => { picture.needsUpdate = true; } };
