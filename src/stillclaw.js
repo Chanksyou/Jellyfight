@@ -11,6 +11,7 @@
 // (Not `dying` for any method here: main.js starts the cat's finish on a Boss's `dying`)
 import * as THREE from 'three';
 import { ATTACKS } from './stillclaw-attacks.js';
+import { ENDING } from './stillclaw-end.js';
 import { PAN } from './stillclaw-pan.js';
 import { Salt } from './stillclaw-salt.js';
 import { Worn } from './stillclaw-worn.js';
@@ -119,4 +120,4 @@ function flatShape(shape, inner, half) {
   if (shape === 'ring') { const p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), r = hypot(x, y), k = (0.4 + 0.6 * (r - inner) / (1 - inner)) / r * 0.5; uv.setXY(i, x * k + 0.5, y * k + 0.5); } }
   return g.rotateX(-PI / 2);
 }
-Object.assign(Stillclaw.prototype, ATTACKS);
+Object.assign(Stillclaw.prototype, ATTACKS, ENDING);

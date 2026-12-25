@@ -21,11 +21,11 @@ const mid = (i) => (i + 0.5) * CELL - HALF, { hypot, max, min } = Math;
 
 // in a vertex shader of the shore, in place of its last line: whatever is inside the pan goes down into it
 const PUT = 'gl_Position = projectionMatrix * mvPosition;', CLEAR = `{ vec3 inPan = cameraPosition + mvPosition.xyz * mat3(viewMatrix); mvPosition.xyz -= mat3(viewMatrix)[1] * clamp((uPan.x - length(inPan.xz)) * 2.0, 0.0, 1.0) * 3.0; } ${PUT}`;
-const STAY = /^(jungle ground|shore edge|shore sky|dead trees.*|shore puffs|shore streamers|shore devil|shore drift|shore moths|the crust on the jelly)$/;      // (what is drawn there as ever: the ground has its own lines, and dust and moths fly over it)
+const STAY = /^(jungle ground|shore edge|shore sky|dead trees.*|shore puffs|shore streamers|shore devil|shore drift|shore moths|shellkin.*|the crust on the jelly)$/;      // (what is drawn there as ever: the ground has its own lines, dust and moths fly over it, and the Shellkin walk off it: stillclaw-end.js)
 
 export class Pan {
   constructor(shore) {
-    const { land, root } = shore; this.shore = shore; this.land = land; this.y = 0.062; this.k = 0; this.was = Float32Array.from(land.H); this.squares = []; this.tips = []; this.u = { value: new THREE.Vector4() };
+    const { land, root } = shore; this.shore = shore; this.land = land; this.y = 0.062; this.k = 0; this.was = Float32Array.from(land.H); this.squares = []; this.tips = []; this.u = { value: new THREE.Vector4(0, 0, 0, 0) };
     const near = Math.ceil(OUT / CELL) + 1, c = N / 2, plates = new Map();
     for (let j = c - near; j < c + near; j++) for (let i = c - near; i < c + near; i++) {
       const d = hypot(mid(i), mid(j)); if (d >= OUT) continue;

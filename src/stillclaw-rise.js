@@ -17,6 +17,7 @@ import { PAN, Pan } from './stillclaw-pan.js';
 import { DOWN, Ride } from './stillclaw-ride.js';
 import { StillclawModel } from './stillclaw-model.js';
 import { Stillclaw } from './stillclaw.js';
+import { End } from './stillclaw-end.js';
 
 const { sin, cos, hypot, atan2, max, min, floor, abs, PI } = Math, TAU = PI * 2, clamp = (x) => max(0, min(1, x)), mix = (a, b, k) => a + (b - a) * k, wrap = (a) => atan2(sin(a), cos(a));
 const BREATH = 12;                          // s from one breath of the sleeper to the next, all night (shore-salts.js)
@@ -29,8 +30,8 @@ export class Rise {
   constructor(shore) {
     this.shore = shore; this.pan = new Pan(shore); this.crab = new StillclawModel(shore); this.on = this.there = false; this.t = this.was = 0; this.long = LOOK.num('stillclaw-rise', 3.4); this.last = LOOK.num('stillclaw-rise-last', 60);
     const part = (key) => shore.parts.find((p) => p[key]); this.salts = part('sleeper'); this.wood = part('trees'); this.air = part('puff'); this.birds = part('birds');
-    this.ride = new Ride(shore, [0.4, this.long - 0.12]); this.breath = this.near = 0; this.falls = []; this.wet = LOOK.list('stillclaw-rise-brine', ['#a9ccd4', '#6f97a2', '#46574a', '#dfe9ee']); this.bits = LOOK.list('stillclaw-bits', ['#d5dee8', '#9fb0c2', '#f2f6fa']);
-    this.u = { value: new THREE.Vector4() };                      // for the hill: x its breath (s), y drawn in beyond any breath of the night's (0..1), z s since it began to come apart
+    this.end = new End(this); this.ride = new Ride(shore, [0.4, this.long - 0.12]); this.breath = this.near = 0; this.falls = []; this.wet = LOOK.list('stillclaw-rise-brine', ['#a9ccd4', '#6f97a2', '#46574a', '#dfe9ee']); this.bits = LOOK.list('stillclaw-bits', ['#d5dee8', '#9fb0c2', '#f2f6fa']);
+    this.u = { value: new THREE.Vector4(0, 0, 0, 0) };                      // for the hill: x its breath (s), y drawn in beyond any breath of the night's (0..1), z s since it began to come apart
     const { list } = this.salts.sleeper; this.salts.sleeper.body.updateMatrixWorld(true); this.limbs = { value: Array.from({ length: 24 }, (_, i) => { list[i]?.getWorldPosition(_p) ?? _p.set(0, 0, 0); return new THREE.Vector2(_p.x || 0.01, _p.z); }) };      // (where each of its limbs turns)
     this.hill = shore.root.children.filter((m) => m.name === 'the Stillclaw' || m.name === 'the Stillclaw in the brine'); for (const m of this.hill) this.loosen(m.material);
   }
@@ -86,6 +87,7 @@ export class Rise {
       const n = floor(this.breath / BREATH + 0.25); if (dt > 0 && n !== floor(was / BREATH + 0.25)) this.stir(this.near);      // (it begins to draw in)
     }
     u.value.x = this.breath; for (const m of this.hill) if (this.on && this.t > GONE) m.visible = false;      // (its own part puts it back in the picture whenever the camera comes nearer: shore-salts.js `look`)
+    if (this.end.t) this.end.paint();
   }
   // what salt lies loose on it trickles off
   stir(k) {
@@ -118,6 +120,7 @@ export class Rise {
       if (k >= 1 && !F.down) { F.down = true; T.swung += 1.2; if (t < long) { wood.landing = true; wood.say('tree-fall', T, 0.6); for (let i = 1; i < 7; i++) this.air?.puff(0, T.x * (1 + (1.62 / hypot(T.x, T.z) - 1) * (hypot(T.x, T.z) < 1.62)) + T.dx * T.tall * i / 7, this.shore.land.at(T.x, T.z) + 0.03, T.z + T.dz * T.tall * i / 7, -T.dz * 0.2 * (i % 2 ? 1 : -1), 0.1, T.dx * 0.2 * (i % 2 ? 1 : -1), 0.02, 0.12, 0.9, 0.5); wood.landing = false; } }
     }
     if (t > 0.5 && !pan.bare) { pan.empty(true); this.clearLogs(); }
+    if (t > 1.2) this.end.settle();
     if (t >= long && !this.settled) { this.settled = true; pan.settle(); }
     this.stand(t);
   }
@@ -164,7 +167,7 @@ export class Rise {
   reset() {
     this.near = 0; this.going = []; if (!this.on) return; this.on = this.there = this.settled = false; this.t = this.was = 0; this.pan.shut(); this.u.value.set(this.shore.t, 0, 0, 0); this.crab.sleep(); this.falls.length = 0; for (const t of this.wood?.trees || []) t.lay = false;
     for (const m of this.hill) m.visible = true;      // (and its trees stand up again by themselves: shore-trees.js `sleep`)
-    this.end?.reset();
+    this.end.reset();
   }
 }
 const long_ = (R) => R.long - APART;
