@@ -1541,6 +1541,7 @@
   --hostile-wickmother: #ff3408; /* the Wickmother's flames, lit lines, breath and vigil: a hot ember orange, the fire on her back (redder than the bog's honey, apart from the violet corruption and the sour water's green) */
   --hostile-lampback: #ff6a1a;   /* the Lampback's slam, lobbed buds, tail and roll: ember orange, its Lantern buds gone sick (redder than the Veilcrane's amber, apart from the corruption's red) */
   --hostile-loomwalker: #ff4d6d; /* the Loomwalker's spears, snaps, plucked threads and drop: hot rose, its threads' light gone sour (redder than the soaps' pink, pinker than the Mosquito's red) */
+  --hostile-shellwarden: #7a18f0;   /* the Shellwarden's arms, thrown shells and Cloak: purple; a Warning is drawn brighter, so this deep one comes out clear of the shore's magenta */
   --headphones-shove: #f4f8ff;   /* the Headphones' shove waves: white (they shove, they don't hurt) */
   --headphones-wave-warning: 0.15; /* how strongly a shove wave's white floor strip shows (white blooms on the glass table: kept faint; it shoves, never hurts, so it stays under the hurting Warnings), */
   --headphones-wave-volume: 0.15; /* and the lane over it (was 0.35), */
