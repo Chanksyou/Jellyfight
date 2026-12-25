@@ -2,10 +2,11 @@
 import { G, V, fresh, ok, record, spawn, step, story, tp } from './kit.js';
 import { BOLT } from '../shore-bolt.js';
 import { TIDE } from '../shore-tide.js';
+import { juice } from '../juice.js';
 
 const shore = () => G().APT.jungle, bolt = () => shore().parts.find((p) => p.bolt).bolt, tide = () => shore().parts.find((p) => p.thins).tide;      // (the reef has a `tide` of its own)
 const clock = (t) => { shore().t = TIDE.every * 30 + t; shore().uniforms.uT.value = shore().t; tide().clear(); bolt().clear(); };
-const quiet = (opts = {}) => { fresh({ bubbles: false, lash: false, elites: false, ...opts }); clock(BOLT.at + 5); step(2); };      // (nothing comes by itself for 7 s)
+const quiet = (opts = {}) => { fresh({ bubbles: false, lash: false, elites: false, weather: true, ...opts }); clock(BOLT.at + 5); step(2); };      // (nothing comes by itself for 7 s)
 const done = () => { G().enemies.clear(); shore().sleep(); bolt().clear(); G().GAME.render(); };
 const dry = (x, z) => shore().land.level(x, z) - shore().land.at(x, z) < 0.002;
 // a tree that may be struck and has water by it; and spots round it
@@ -47,6 +48,30 @@ story('shore/lightning-strikes-fair-ground', {
     const T = shore().parts.find((p) => p.fallers), t = T.trees[0], all = B.tall().length; t.state = 'down'; const fewer = B.tall().length < all; t.state = '';
     const c = fair[0], phase = run.phase; B.begin(c); run.phase = 'boss'; B.tick(run, 0.02); const boss = !B.on; run.phase = phase; for (let i = 0; i < 3; i++) shore().wake(i, 1); step(3); const awake = B.tall().filter((q) => B.fair(q)).length; done(); step(2);
     return ok(fair.length > 8 && !bad && fewer && boss && !awake, { all, fair: fair.length, bad, fewer, boss, awake });
+  },
+});
+
+story('shore/lightning-asks-again-before-it-strikes', {
+  about: 'If the tree has come down while it sparked, or a river has reached it, nothing is struck and nobody is hurt.',
+  shore: true,
+  setup() { quiet({ hurt: true }); },
+  play() {
+    const { run } = G(), B = bolt(), c = tree(), T = shore().parts.find((p) => p.fallers).trees.find((t) => Math.hypot(t.x - c.foot.x, t.z - c.foot.z) < 0.01), log = record('shore_sound'), hurt = record('damage_taken'), r = { tree: !!T };
+    const go = (name, change) => { clock(BOLT.at + 5); step(2); tp(c.foot.x + 0.14, shore().land.at(c.foot.x + 0.14, c.foot.z) + 0.01, c.foot.z, 0); run.health = 100; log.length = hurt.length = 0; B.begin(c); B.on.t = -0.02; change(); for (let i = 0; i < 5; i++) B.tick(run, 0.02); r[name] = log.filter((s) => s.what === 'bolt-strike').length + hurt.filter((d) => d.source === 'lightning').length; };
+    go('stands', () => {}); if (T) { go('down', () => { T.state = 'down'; }); T.state = ''; } go('river', () => { for (let i = 0; i < 3; i++) shore().wake(i, 1); }); done();
+    return ok(r.tree && r.stands === 2 && r.down === 0 && r.river === 0, r);
+  },
+});
+
+story('shore/lightning-does-not-flicker-when-calm', {
+  about: 'With Reduce effects on, the bolt is one stroke that only fades. Without it there are three.',
+  shore: true,
+  setup() { quiet(); },
+  play() {
+    const B = bolt(), c = tree(), was = juice.calm, line = B.line, seen = {};
+    for (const calm of [false, true]) { juice.calm = calm; const bright = []; B.begin(c); B.on.t = 0; B.on.path = null; B.line = function (l, wide, b, ...more) { if (wide === 0.05) bright.push(b); return line.call(this, l, wide, b, ...more); }; for (let t = 0; t < 0.4; t += 0.02) { B.on.t = t; B.spark(B.on); } delete B.line; B.clear(); seen[calm ? 'calm' : 'plain'] = bright.filter((b, i) => i && b > bright[i - 1] + 1e-6).length; }
+    juice.calm = was; done();
+    return ok(seen.plain === 2 && seen.calm === 0, seen);      // (how often it grows brighter again)
   },
 });
 
