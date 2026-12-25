@@ -119,7 +119,8 @@ const whole = (dt) => () => {
     far = max(far, hypot(P.x, P.z)); at = max(at, hypot(B.at.x, B.at.z)); most = max(most, B.salt.standing.length); if (![P.x, P.y, P.z, B.at.x, B.at.z, B.model.face].every(isFinite)) wrong++; let held = false; for (const q of B.salt.list) if (q.on && q.k >= 1 && !q.fast && P.y < B.y0 + q.h && B.salt.from(q, P.x, P.z).d < q.r + player.cfg.radius - 0.02) { held = true; break; } stuck = held ? stuck + dt : 0; inside = max(inside, stuck);
   }
   input.keys = new Set(); batcher.sync(); GAME.compile(); const more = APT.renderer.info.programs.filter((p) => !built.has(p)), r = { secs: r3(t), parts, states: [...states].join(' '), dead: B.dead, far: r3(far), at: r3(at), most, jump: r3(jump), inside: r3(inside), wrong, marks: B.warn.length, built: more.map((p) => p.name) };
-  return ok(B.dead && parts.join() === '1,2,3' && ['set', 'flick', 'sidle', 'growl', 'gate', 'over', 'offer', 'throwing'].filter((s) => states.has(s)).length >= 7 && states.has('throwing') && far < 1.46 && at < 0.98 && most <= 6 && jump < 0.15 && inside < 0.45 && !wrong && !B.warn.length && !more.length, r);
+  // (a short fight's dice may leave two of the eight out: every-attack-warns plays each one)
+  return ok(B.dead && parts.join() === '1,2,3' && ['set', 'flick', 'sidle', 'growl', 'gate', 'over', 'offer', 'throwing'].filter((s) => states.has(s)).length >= 6 && states.has('throwing') && far < 1.46 && at < 0.98 && most <= 6 && jump < 0.15 && inside < 0.45 && !wrong && !B.warn.length && !more.length, r);
 };
 for (const fps of [24, 30, 60]) scStory(`whole-fight-at-${fps}`, `Played from the first blow to the last at ${fps} steps a second by a jelly that swims anywhere and hops: all three parts, no blow carries it past one, the jelly is never lost, stuck in salt or moved in a jump, no more than six pieces stand, nothing is left behind, and no shader is built on the way.`, whole(1 / fps));
 
