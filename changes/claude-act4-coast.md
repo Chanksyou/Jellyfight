@@ -1,0 +1,3 @@
+Short: A hidden test shore of sand and open sea. Nothing changes in play.
+
+adds the Morrowstrand, the start of a last act of sand and open sea, as a hidden test world (`?coast=1`, `?coast=7` for the same strand each time, or from dev mode). It is the hour before sunrise. Waves roll in from the open sea, break where the water shallows, wash up the sand and draw back. In the middle is the Well, a lit shaft in the wet sand with small pale jellies drifting up it and mist coming off it. Three high grounds stand round it: black stone columns with a river over them, a great dune, and a head of eaten sandstone.

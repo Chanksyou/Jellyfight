@@ -95,7 +95,8 @@ function shape(random, { tops, shelf, m, b, put, sun }) {
   // --- the bay the kelp stands in, and the lagoon
   const edges = new Map(places.map((p) => { const a1 = random() * TAU, a2 = random() * TAU; return [p, (a) => 1 + 0.12 * Math.cos(2 * (a - a1)) + 0.08 * Math.sin(3 * a + a2) + 0.05 * Math.sin(5 * a - a1)]; }));
   const within = (p, x, z) => Math.hypot(x - p.x, z - p.z) / (p.r * edges.get(p)(Math.atan2(z - p.z, x - p.x))) + 0.1 * n2(x / 0.3, z / 0.3 + 40);
-  const dig = (p, deep, bank) => each((h, x, z) => { const q = within(p, x, z); if (q > 1.9) return h; const y = q < 1 ? -deep * smooth(1, 0.35, q) - 0.004 : bank * (q - 1); return q < 1 ? Math.min(h, y) : Math.min(h, y + (Math.max(h, y) - y) * smooth(0, 0.8, q - 1)); });
+  const dig = (p, deep, bank) => each((h, x, z) => { const q = within(p, x, z); if (q > 1.9) return h; const y = q < 1 ? -deep * smooth(1, 0.35, q) - 0.05 * (1 - q) : bank * (q - 1);      // (it goes through the water's height at a slope: at a step, the edge would be the ground's squares)
+    return q < 1 ? Math.min(h, y) : Math.min(h, y + (Math.max(h, y) - y) * smooth(0, 0.8, q - 1)); });
   dig(kelp, 0.155, 0.16); dig(quills, 0.062, 0.13);
 
   // --- the creeks: from each water in to the wet sand, winding. A creek is shallow enough to wade, and the tide runs in it
@@ -103,7 +104,7 @@ function shape(random, { tops, shelf, m, b, put, sun }) {
   const inward = (p, r) => [p.x + Math.cos(p.a) * r, p.z + Math.sin(p.a) * r], middle = (p) => [-Math.cos(p.a) * 0.6, -Math.sin(p.a) * 0.6];
   const guts = [[flats, 0.1], [kelp, 0.4], [quills, 0.4]].map(([p, r]) => ({ to: p.kind, half: 0.12 + 0.05 * random(), line: bend(inward(p, r), middle(p), 0.34) }));
   const gutAt = (x, z) => { let best = 9; for (const g of guts) for (const [a, c] of g.line) best = Math.min(best, Math.hypot(a - x, c - z) - g.half); return best + 0.07 * n1(x / 0.6 + 21, z / 0.6); };
-  each((h, x, z) => { const d = gutAt(x, z) + 0.05 * n3(x / 0.25, z / 0.25); if (d > 0.5 || Math.hypot(x, z) < 0.55) return h; const bed = -0.036 * smooth(0, -0.1, d) - 0.006 * smooth(0.02, -0.02, d); return d < 0 ? Math.min(h, bed) : Math.min(h, mix(0.012 + 0.1 * d, Math.max(h, 0.01), smooth(0.04, 0.5, d))); });
+  each((h, x, z) => { const d = gutAt(x, z) + 0.05 * n3(x / 0.25, z / 0.25); if (d > 0.5 || Math.hypot(x, z) < 0.55) return h; const bed = -0.034 * smooth(0, -0.1, d) + 0.08 * Math.max(-0.1, d); return d < 0 ? Math.min(h, bed) : Math.min(h, mix(0.16 * d, Math.max(h, 0.01), smooth(0.04, 0.5, d))); });
 
   // --- the reef: a sill of black rock at the sea's edge, broken into blocks with clefts between them, and pools on it that the tide has left at heights of their own
   const ledge = []; { const q = pools; for (let t = 0; t < 700 && ledge.length < 22; t++) { const a = random() * TAU, d = Math.sqrt(random()) * q.r * 1.02, r = 0.12 + 0.14 * random(), o = { x: q.x + Math.cos(a) * d, z: q.z + Math.sin(a) * d, r, y: 0.07 + 0.12 * random() * (1 - 0.4 * d / q.r), p1: random() * TAU, pool: null }; if (Math.max(Math.abs(o.x), Math.abs(o.z)) > PLAY - 0.03 || gutAt(o.x, o.z) < r + 0.1 || toRoad(o.x, o.z) < r + 0.3 || ledge.some((e) => Math.hypot(e.x - o.x, e.z - o.z) < (e.r + r) * 0.8)) continue; if (r > 0.17) o.pool = { x: o.x, z: o.z, r: r * 0.6, y: o.y - 0.006, deep: 0.035 + 0.02 * random() }; ledge.push(o); } }
@@ -173,8 +174,10 @@ function shape(random, { tops, shelf, m, b, put, sun }) {
   // --- sand stands no steeper than it can: where a creek or a pool has cut into a hill, the hill has come down to meet it
   const loose = (k) => Math.max(rock[k * 4], rock[k * 4 + 1], rock[k * 4 + 2]) < 0.3, lie = Float32Array.from({ length: N * N }, (_, k) => CELL * (0.6 + 0.24 * n1(mid(k % N) / 0.7 + 50, mid((k / N) | 0) / 0.7))), kept = (k) => Math.max(Math.abs(mid(k % N)), Math.abs(mid((k / N) | 0))) < PLAY;
   const lies = Float32Array.from(H, (h, k) => (kept(k) ? h : 9));      // (worked out from inside the map only: at its edge the sea has cut the sand sheer)
-  for (let go = 0; go < 2; go++) for (const way of [1, -1]) for (let i = 0; i < N * N; i++) { const k = way > 0 ? i : N * N - 1 - i, x = k % N; for (const [a, b, l] of [[1, 0, 1], [0, 1, 1], [1, 1, Math.SQRT2], [-1, 1, Math.SQRT2]]) { const q = k - way * (b * N + a), c = x - way * a; if (q >= 0 && q < N * N && c >= 0 && c < N) lies[k] = Math.min(lies[k], lies[q] + lie[k] * l); } }
-  for (let k = 0; k < N * N; k++) if (loose(k)) H[k] = Math.min(H[k], lies[k]); else if (Math.hypot(mid(k % N) - pools.x, mid((k / N) | 0) - pools.z) < pools.r + 0.5) H[k] = Math.min(H[k], Math.max(lies[k], 0.2));   // (the reef keeps its ledges, but no hill stands on it)
+  for (let go = 0; go < 2; go++) for (const way of [1, -1]) for (let i = 0; i < N * N; i++) { const k = way > 0 ? i : N * N - 1 - i, x = k % N; for (const [a, b] of [[1, 0], [0, 1], [1, 1], [-1, 1], [2, 1], [1, 2], [-1, 2], [-2, 1]]) { const l = Math.hypot(a, b), q = k - way * (b * N + a), c = x - way * a; if (q >= 0 && q < N * N && c >= 0 && c < N) lies[k] = Math.min(lies[k], lies[q] + lie[k] * l); } }
+  // (how much of it has come down, evened out: worked out square by square, its slopes meet in edges)
+  let down = Float32Array.from(H, (h, k) => (loose(k) ? Math.max(0, h - lies[k]) : 0)); for (let go = 0; go < 7; go++) { const was = down; down = was.slice(); for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const k = j * N + i; if (loose(k)) down[k] = (4 * was[k] + 2 * (was[k - 1] + was[k + 1] + was[k - N] + was[k + N]) + was[k - N - 1] + was[k - N + 1] + was[k + N - 1] + was[k + N + 1]) / 16; } }
+  for (let k = 0; k < N * N; k++) if (loose(k)) H[k] -= down[k] * smooth(-0.004, 0.03, H[k]); else if (Math.hypot(mid(k % N) - pools.x, mid((k / N) | 0) - pools.z) < pools.r + 0.5) H[k] = Math.min(H[k], Math.max(lies[k], 0.2));   // (the reef keeps its ledges, but no hill stands on it)
 
   // --- the roads, through all that: off the wet sand and up to their high grounds
   const firm = new Uint8Array(N * N);
@@ -235,7 +238,7 @@ function shape(random, { tops, shelf, m, b, put, sun }) {
 
   if (!openUp(H, firm)) return null;
   for (let k = 0; k < N * N; k++) if (W[k] === 0 && H[k] >= 0) W[k] = -9;
-  return { H, W, rock, roads: roads.slice(0, 3), wayIn: roads[3], river, strands: 14, still: river.still, places, dunes, guts, gutAt, reef: ledge, columns, sinks, teeth, wind, wall, inland, firm };
+  return { H, W, rock, roads: roads.slice(0, 3), wayIn: roads[3], river, strands: 14, still: river.still, melts: 16, places, dunes, guts, gutAt, reef: ledge, columns, sinks, teeth, wind, wall, inland, firm };
 }
 
 // over each square, how far it is to the edge of still water: below 0 in it, up to 1.6 m out on dry land
