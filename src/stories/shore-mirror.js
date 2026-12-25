@@ -2,12 +2,12 @@
 import * as THREE from 'three';
 import { G, fresh, ok, step, story, stub, tp } from './kit.js';
 import { rng } from '../jungle-land.js';
-import { LIKENESS } from '../shore-mirror.js';
+import { LIKENESS, mostly } from '../shore-mirror.js';
 
 const shore = () => G().APT.jungle, W = 240, H = 136;
 
 story('shore/nothing-is-mirrored-out-of-water', {
-  about: 'Whatever is mirrored on the shore (trees, birds, crystals, coral, salt, Shellkin) shows only in brine that stands at the height it is mirrored at, or in the film on ground that high: never on a hillside or in the air, and never nearer than that water, so nothing in front of it is drawn over. From forty places, many of them low down.',
+  about: 'Whatever is mirrored on the shore (trees, birds, crystals, coral, salt, Shellkin) shows only in brine that stands at the height it is mirrored at, or in the film on ground that high: never on a hillside or in the air, and never nearer than that water, so nothing in front of it is drawn over. From forty places, many of them low down. The reef is mirrored at the height of its lagoon, not of a small pool higher up in it.',
   shore: true, readback: true,
   setup() { fresh({ bubbles: false }); },
   play() {
@@ -30,6 +30,8 @@ story('shore/nothing-is-mirrored-out-of-water', {
       });
     }
     R.setRenderTarget(null); to.dispose(); probes.forEach((p) => p.dispose());
-    return ok(all.length >= 6 && lit > 2000 && Object.values(out).every((o) => o.dry <= o.n * 0.002 && o.over === 0), { kinds: all.length, lit, out });
+    const low = 0.08, tide = mostly({ level: (x, z) => (x > 3 ? -9 : x > 2 ? 0.21 : low) }, Array.from({ length: 50 }, (_, i) => [i / 10, 0]));
+    // (a pixel or two may lie half over the edge of the water)
+    return ok(all.length >= 6 && lit > 2000 && tide === low && out['reef in the brine']?.n > 300 && Object.values(out).every((o) => o.dry <= Math.max(2, o.n * 0.002) && o.over === 0), { kinds: all.length, lit, tide, out });
   },
 });

@@ -6,6 +6,12 @@
 // alpha times `seen` (`vGlass`: where in the water it is). It is transparent, writes no depth, and is drawn after the ground and the brine and before all else (`LIKENESS`).
 import { SALT } from './shore-salt.js';
 
+// how high most of the water stands among these spots ([x, z]): one small pool higher up would have all of it seen hanging over the rest
+export function mostly(land, spots) {
+  const n = new Map(); for (const [x, z] of spots) { const y = land.level(x, z); if (y > -1) n.set(y, (n.get(y) || 0) + 1); }
+  return [...n].reduce((a, b) => (b[1] > a[1] ? b : a), [-9, 0])[0];
+}
+
 export const LIKENESS = { transparent: true, depthWrite: false, renderOrder: -1 };
 export const LIKENESS_VERTEX = /* glsl */`
 varying vec4 vUnder;               // where the point seems to stand, under the water, and how high the water lies
