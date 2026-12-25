@@ -4,7 +4,7 @@
 import { PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
 import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx.js';
-import { EVERY_ATTACK, G, checkAttack, fresh, ok, record, shownWarnings, startWick, step, story, tp, wick, wickSpot, noChests } from './kit.js';
+import { EVERY_ATTACK, G, checkAttack, fresh, ok, record, shownWarnings, startWick, step, story, tp, wick, wickSpot, noChests, hurtCues } from './kit.js';
 
 const SK = () => CONTENT.elites.wickmother.skills;
 const hits = (log) => log.filter((d) => d.source === 'wickmother' && d.targetId === PLAYER);
@@ -138,6 +138,10 @@ wmStory('she-gives-up-when-you-leave', 'Swim off her high ground in the middle o
 wmStory('real-bubbles-reach-her', "The jelly's own Bubbles find her and take her Health, from as far as a new jelly can reach.", () => {
   const e = startWick(null, { at: [0, 0.3], bubbles: true }), hp = e.hp; step(60 * 4); const after = e.hp;
   return ok(after < hp, { hp, after });
+});
+
+wmStory('cries-out-when-hit', "She cries out when a hit lands, at 60 and at 30 frames a second and in a second fight, but under a hit every few frames at most about twice a second, never one long noise.", () => {
+  const r = hurtCues(startWick, 'wickHurt'); return ok(r.good, r);
 });
 
 wmStory('her-sounds-are-recordings', 'Every sound role in her pack plays a real recording when its cue is called, and her fight plays its line, lick, run of fire, breath, whip, burst, vigil and guttering.', async () => {

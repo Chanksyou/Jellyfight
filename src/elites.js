@@ -1663,7 +1663,7 @@ export class Elites {
         e.holder.position.copy(e.base); e.holder.rotation.y = e.brain.yaw;
         e.model.hitAt.set(0, Math.max(0.03, e.brain.model.chest.y - e.base.y - (e.brain.below ?? 0.08)), 0); if (e.brain.aloft) e.model.muzzle.y = e.model.hitAt.y + 0.07;   // (one that flies sees you from where it is, even out past the brink of its ground)
         e.bar.position.y = e.model.barY + Math.max(0, e.model.hitAt.y - 0.16);
-        if (e.state === 'idle' && awake && e.cool <= 0 && this.canSee(e, pc, cfg.radius)) {
+        if (e.state === 'idle' && awake && e.cool <= 0 && (e.def.sight === false || this.canSee(e, pc, cfg.radius))) {
           e.attack = e.next++ % ATTACKS[e.kind].length; e.state = 'windup'; e.stateT = 0;
           if (e.brain.pick) e.attack = ATTACKS[e.kind].indexOf(e.brain.pick());   // (one that picks its own, by where you are)
           e.brain.begin(ATTACKS[e.kind][e.attack]);
