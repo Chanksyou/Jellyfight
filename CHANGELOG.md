@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1188 makes the reader of `content/look.css` lists take commas as well as spaces. Eleven colour lists were written with commas, so most of their pieces kept the colour of whatever burst before them, or came out white: the moss, mud, litter and sparks off the test jungle's and bog's Elites, and the pieces that fly when the cat bats the Vacuum.
+
 v1187 ends the healed Gloamwing's greeting after a second where it has no way round the jelly, so it no longer hangs in front of the view when the jelly is down the drop beside its high ground.
 
 v1186 gives the Gloamwing's dust its three own colours: two of them were written with a comma the game can't read, so they came out white.
