@@ -68,7 +68,8 @@ const BALL_AT = { y: 0.72, z: 1.86 };                                 // where t
 // made with). Random strokes, each starting, thinning out and ending on its own. spawn deals CORRUPT_LOOKS ways they lie in turn, so a crowd is mixed.
 // vLook: which one (whole part), and where this bug's own streaks fall and how they throb (the rest).
 export const CORRUPT_LOOKS = 6;
-const CORRUPT_LOOK = /* glsl */`
+// grit: 0 the streaks are smooth; up to 1 they are frayed and grainy, as if rubbed on in salt (the shore: --shore-corrupt-grit)
+const corruptLook = (grit) => /* glsl */`
         float own = fract(vLook);
         // how they lie: the turn from head-to-tail (radians), strokes per body, how short they are, how wide
         vec4 lie = vLook < 1.0 ? vec4(0.15, 4.2, 1.7, 1.0)    // long, head to tail
@@ -77,7 +78,8 @@ const CORRUPT_LOOK = /* glsl */`
           : vLook < 4.0 ? vec4(-0.6, 6.0, 3.4, 0.8)           // many short scratches
           : vLook < 5.0 ? vec4(0.5, 3.6, 1.3, 1.2)            // a few wide gashes
           : vec4(-1.0, 5.4, 1.5, 0.65);                       // fine and long
-        float streak = 0.0, haze = 0.0;
+        float streak = 0.0, haze = 0.0;${grit ? `
+        float lump = fract(sin(dot(floor(vCorrupt * 9.0), vec3(12.99, 78.23, 37.72))) * 437.58), grain = fract(sin(dot(floor(vCorrupt * 21.0), vec3(39.35, 11.14, 83.16))) * 437.58);` : ''}
         for (int i = 0; i < 2; i++) {   // the strokes, then a few finer ones that cross them
           float k = float(i), turn = lie.x + (own - 0.5) * 0.7 + k * 0.9, much = lie.y * (1.0 + 0.3 * k);
           vec3 q = vCorrupt + own * vec3(3.1, 5.3, 7.7) + k * 2.3;
@@ -85,12 +87,13 @@ const CORRUPT_LOOK = /* glsl */`
           float at = over * much + 0.9 * sin(along * 1.9 + q.y) + 0.28 * sin(along * 7.0 + over * 3.0) + 0.1 * sin(along * 19.0);
           float line = floor(at / PI + 0.5), roll = fract(sin(line * 12.99 + k * 78.2 + floor(own * 97.0)) * 437.58);
           float off = abs(at - line * PI) / much, on = smoothstep(-0.6 + 0.6 * k, 0.4 + 0.3 * k, sin(along * lie.z + roll * 6.28 + 0.6 * q.y));   // (on: tapers it to a point at both ends)
-          float wide = uCorruptK.w * lie.w * (1.0 - 0.45 * k) * on, blur = fwidth(at) / much;   // (never thinner than a pixel can show)
+          float wide = uCorruptK.w * lie.w * (1.0 - 0.45 * k) * on, blur = fwidth(at) / much;   // (never thinner than a pixel can show)${grit ? `
+          off += (lump * 0.6 + grain * 0.4 - 0.42) * wide * ${(1.7 * grit).toFixed(2)};` : ''}
           streak = max(streak, on * (1.0 - smoothstep(wide * 0.4, wide + blur, off)));
           haze = max(haze, on * exp(-off / (wide * 2.5 + 0.01)));
         }
         float throb = 0.8 + 0.2 * sin(uCorruptT * (2.5 + 2.0 * own) - vCorrupt.z * 3.0 + own * 40.0);
-        float bruise = 1.0 - max(streak, 0.75 * haze);   // the flesh round a streak goes dark, so the streak keeps its hue on a red bug too
+${grit ? `        streak *= mix(1.0, 0.3 + 1.25 * smoothstep(0.2, 0.75, grain), ${grit.toFixed(2)}); haze *= mix(1.0, 0.4 + 2.6 * step(0.78, grain), ${grit.toFixed(2)});\n` : ''}        float bruise = 1.0 - max(streak, 0.75 * haze);   // the flesh round a streak goes dark, so the streak keeps its hue on a red bug too
         diffuseColor.rgb *= uCorruptK.z * bruise;
         totalEmissiveRadiance = totalEmissiveRadiance * bruise + (uCorrupt * streak + uCorruptEdge * 0.2 * haze) * uCorruptK.x * throb + uCorruptEdge * uCorruptK.y * soRim * (0.3 + haze);`;
 
@@ -123,7 +126,7 @@ export function standOut(target, { base = 0.28, rim = 0.75, tint = true, sheen =
           totalEmissiveRadiance += mix(diffuseColor.rgb, vec3(0.85, 0.92, 1.0), 0.15) * soChitin;
         }
         ${corrupt ? `
-        ${CORRUPT_LOOK}` : ''}`);
+        ${corruptLook(LOOK.num('jungle-corrupt-grit', 0))}` : ''}`);
       if (!corrupt) return;
       Object.assign(sh.uniforms, { uCorruptT: corruption.uT, uCorrupt: { value: new THREE.Color(LOOK.color('jungle-corrupt', '#ff1a0c')) }, uCorruptEdge: { value: new THREE.Color(LOOK.color('jungle-corrupt-edge', '#ff1a0c')) }, uCorruptK: { value: new THREE.Vector4(LOOK.num('jungle-corrupt-streaks', 1.7), LOOK.num('jungle-corrupt-rim', 0.8), LOOK.num('jungle-corrupt-body', 0.85), LOOK.num('jungle-corrupt-wide', 0.04)) } });
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCorrupt; varying float vLook;').replace('#include <begin_vertex>', `#include <begin_vertex>
