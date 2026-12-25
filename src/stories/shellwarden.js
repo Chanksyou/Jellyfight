@@ -161,6 +161,27 @@ swStory('same-on-a-slow-phone', 'At 24, 30 and 60 frames a second each attack ta
   return ok(!bad.length, say({ bad, ...out }));
 });
 
+swStory('soft-from-end-to-end', "Nothing of her moves in one piece. When you go round her, her eyes find you first, then her head turns, then the rest of her; she crawls in surges, not at one speed; a hit throws her head away from you; as her arms come down her head draws back from each and goes after it; and through every attack, at 24 and at 60 frames a second, her head never jumps.", () => {
+  const e = startWarden(null, { at: [0, 0.4] }), B = e.brain, P = B.model.pose; step(60);
+  // you are suddenly off to one side: when each has come half of its way
+  const side = (a) => put(e, B.x + 0.4 * sin(a), B.z + 0.4 * cos(a)), a = B.yaw + 1.1, was = { eyes: B.gazeX, head: P.twist, body: B.yaw }, find = { eyes: 0, head: 0, body: 0 };
+  for (let i = 1; i < 90; i++) { side(a); step(1); if (B.gazeX - was.eyes > 0.4) find.eyes ||= i; if (P.twist - was.head > 0.25) find.head ||= i; if (B.yaw - was.body > 0.55) find.body ||= i; }
+  // on her way: how fast, at her slowest and her fastest once she is going
+  const v = []; B.bout.go = false; B.bout.left = 0; for (let i = 0; i < 70; i++) { side(B.yaw); step(1); if (i > 15) v.push(B.speed); }
+  const surge = max(...v) / max(0.01, min(...v));
+  // hit: how far her head goes back, away from you
+  step(60, () => side(B.yaw)); const lean = P.leanz; let back = 0; e.damage(5); for (let i = 0; i < 20; i++) { side(B.yaw); step(1); back = max(back, lean - P.leanz); }
+  // through each attack: how far her head goes after an arm, and the most its speed changes in a sixtieth of a second (a leap and its landing do that)
+  const jump = {}, bad = []; let after = 0, before = 0;
+  for (const fps of [60, 24]) for (const name of ['long', 'shell', 'cloak']) {
+    const f = startWarden(name, { at: [0, 0.45] }), C = f.brain, M = C.model, now = V(), old = V(), go = V(), went = V(); let most = 0, n = 0; f.cool = 0;
+    whole(f, () => { M.spot(0, 0.12, 0.03, now); go.subVectors(now, old).multiplyScalar(fps / 60); if (n++ > 1) most = max(most, go.distanceTo(went) * fps / 60); went.copy(go); old.copy(now);
+      if (fps === 60 && name === 'long' && C.move === 'reach') { const q = C.lanes[0], w = M.pose.leanx * sin(q.yaw - C.yaw) + M.pose.leanz * cos(q.yaw - C.yaw); if (C.t < q.at - 0.05 && C.t > q.at - 0.25) before = min(before, w); if (C.t > q.at && C.t < q.at + 0.2) after = max(after, w); } }, fps * 12, fps);
+    jump[`${name} ${fps}`] = most; if (most > (name === 'cloak' ? 0.12 : 0.02)) bad.push(`${name} ${fps}`);
+  }
+  return ok(find.eyes && find.eyes < find.head && find.head < find.body && surge > 1.4 && back > 0.06 && before < -0.03 && after > 0.1 && !bad.length, say({ find, surge, back, before, after, bad, ...jump }));
+});
+
 swStory('stays-on-her-ground', 'More than a minute of fighting a jelly that swims all round her high ground, calm and then angry: she never leaves her level ground, never runs into her heap, uses every attack, gets no new shader, and is never quite still.', () => {
   const { APT } = G(), e = startWarden(null, { at: [0, 0.4] }), B = e.brain, M = B.model, R = rng(11), did = {}; e.cool = 0; let off = 0, heap = 9, still = 0, worst = 0, x = 0, z = 0.4, gx = 0, gz = 0.4, was = null, bad = 0, py = 0; G().GAME.render(); const built = APT.renderer.info.programs.length;
   for (let k = 0; k < 60 * 75; k++) {
