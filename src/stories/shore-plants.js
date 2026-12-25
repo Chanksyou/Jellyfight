@@ -62,7 +62,8 @@ story('shore/plants-stand-on-the-ground', {
       const inside = (x, y, z) => { let odd = false; for (const [a, b, c] of over.get(key(x, z)) || []) { const D = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z), g = ((b.z - c.z) * (x - c.x) + (c.x - b.x) * (z - c.z)) / D, h = ((c.z - a.z) * (x - c.x) + (a.x - c.x) * (z - c.z)) / D; if (g >= 0 && h >= 0 && g + h <= 1 && g * a.y + h * b.y + (1 - g - h) * c.y > y) odd = !odd; } return odd; };
       for (const K of M.meadow.kinds) {
         // the lowest corner of each of its leaves that comes from the ground
-        const g = K.mesh.geometry.attributes, by = new Map(); for (let i = 0; i < g.aOpen.count; i++) { const y = g.aOpen.getY(i), l = g.aPart.getZ(i), was = by.get(l); if (g.aPart.getW(i) > -0.5 && y < 0.004 && (!was || y < was[1])) by.set(l, [g.aOpen.getX(i), y, g.aOpen.getZ(i)]); }
+        const g = K.mesh.geometry.attributes, by = new Map(); for (let i = 0; i < g.aOpen.count; i++) { const y = g.aOpen.getY(i), l = g.aPart.getZ(i), was = by.get(l); if (g.aPart.getW(i) > -0.5 && (!was || y < was[1])) by.set(l, [g.aOpen.getX(i), y, g.aOpen.getZ(i)]); }
+        const low = [...by.values()].sort((a, b) => a[1] - b[1]), feet = low.filter((f, i) => i < 2 || f[1] < 0.004);
         for (let i = 0; i < K.sorted.length; i += 8) {
           const [x, y, z, size, yaw, tx, tz] = K.sorted.subarray(i, i + 8), y0 = K.kind.floats ? level(x, z) : at(x, z), s = Math.sin(yaw), c = Math.cos(yaw); n++;
           if (inside(x, Math.max(y, y0) + 0.004, z)) bad.inside++;
@@ -70,7 +71,7 @@ story('shore/plants-stand-on-the-ground', {
           if (slope(x, z) > STEEP + 0.02) bad.steep++;
           if (y < y0 - 0.02) bad.buried++;
           if (K.kind.floats) { if (Math.abs(y - y0) > 0.004) bad.floats++; continue; }
-          let up = 0; for (const [a, h, b] of by.values()) { const X = x + (a * c + b * s) * size, Z = z + (b * c - a * s) * size, off = at(X, Z) - y0, lean = -tx * (X - x) - tz * (Z - z); up = Math.max(up, y + h * size + lean + (K.mesh.material.uniforms.uFoot ? clamp(off - lean, -0.08, K.kind.gap >= 0.07 ? 0 : 0.06) * (1 - soft(h * size, 0.015, 0.05)) : 0) - at(X, Z)); }
+          let up = 0; for (const [a, h, b] of feet) { const X = x + (a * c + b * s) * size, Z = z + (b * c - a * s) * size, off = at(X, Z) - y0, lean = -tx * (X - x) - tz * (Z - z); up = Math.max(up, y + h * size + lean + (K.mesh.material.uniforms.uFoot ? clamp(off - lean, -0.08, K.kind.gap >= 0.07 ? 0 : 0.06) * (1 - soft(h * size, 0.015, 0.05)) : 0) - at(X, Z)); }
           if (up > 0.006) bad.floats++;
         }
       }

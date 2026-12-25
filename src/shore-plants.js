@@ -318,7 +318,7 @@ export function settled(spots, land, here, { solids, spikes, taken = () => false
 export const DROP = 0.06;
 function lipBy(at, x, z, yaw) {
   const c = Math.cos(yaw), e = -Math.sin(yaw), y = (d) => at(x + c * d, z + e * d);
-  for (let d = 0.05; d > -0.14; d -= 0.01) if ((y(d) - y(d + 0.03)) / 0.03 > 0.8 && Math.abs(y(d - 0.035) - y(d)) / 0.035 < 0.5 && y(d) - y(d + 0.09) > DROP) return [x + c * (d - 0.008), z + e * (d - 0.008)];
+  for (let d = 0.05; d > -0.14; d -= 0.01) if ((y(d) - y(d + 0.03)) / 0.03 > 0.8 && Math.abs(y(d - 0.043) - y(d - 0.008)) / 0.035 < 0.5 && y(d - 0.008) - y(d + 0.082) > DROP) return [x + c * (d - 0.008), z + e * (d - 0.008)];
   return null;
 }
 
