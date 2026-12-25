@@ -1275,6 +1275,9 @@
   /* its salt (src/stillclaw-salt.js): white where it is broken off, blue inside, its edges against the light, what shines in its cracks; and how hard the screen shakes for each blow (0-1) */
   --stillclaw-salt-pale: #e4edf5;  --stillclaw-salt-deep: #3f6687;  --stillclaw-salt-rim: #a9cfe8;  --stillclaw-salt-hot: #ffb000;
   --stillclaw-set-shake: 0.22;  --stillclaw-flick-shake: 0.1;  --stillclaw-sidle-shake: 0.14;  --stillclaw-smash-shake: 0.16;  --stillclaw-burst-shake: 0.12;  --stillclaw-step-shake: 0.08;  --stillclaw-offer-shake: 0.34;
+  /* the dead jellies it wears (src/stillclaw-worn*.js): the salt on them, their skin and how bright it is; each one's light. No gold among them, which is the crab's Warnings: Lightning is violet */
+  --stillclaw-worn-salt: #cfd8e2;  --stillclaw-worn-pale: #aebbd0;  --stillclaw-worn-glow: 0.85;  --stillclaw-worn-size: 1.7;
+  --stillclaw-worn-wind: #bff0e0;  --stillclaw-worn-lightning: #b8a4ff;  --stillclaw-worn-fire: #ff6428;  --stillclaw-worn-ice: #62c6ff;  --stillclaw-worn-poison: #6fe05a;  --stillclaw-worn-prism: #ffa8ea;
 
   /* --- the Paleshore (?shore=1, src/shore.js), the salt after the bog. As above: a `--shore-…` value stands in for the `--jungle-…` one of the
      same name there, and the rest are its own. Salt stays a night-time grey-blue: a white floor would swallow the jelly and every shot --- */

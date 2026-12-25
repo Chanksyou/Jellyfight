@@ -163,6 +163,7 @@ import './stories/stillclaw-sounds.js';
 import './stories/stillclaw.js';
 import './stories/stillclaw-body.js';
 import './stories/stillclaw-rise.js';
+import './stories/stillclaw-worn.js';
 import './stories/shore.js';
 import './stories/shore-plants.js';
 import './stories/shore-salts.js';

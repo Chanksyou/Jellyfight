@@ -158,14 +158,14 @@ export class Stillclaw {
 
   // the pan's edge, its salt and its own body: solid to the jelly. Never two of them at once for long: salt that pins the jelly against anything gives way
   carry(player, dt) {
-    const P = player.position, R = player.cfg.radius, d = hypot(P.x, P.z), out = d - (PAN - R); _push.set(0, 0, 0); if (out > 0) { P.x -= P.x / d * out; P.z -= P.z / d * out; }
+    const P = player.position, R = player.cfg.radius, d = hypot(P.x, P.z), out = d - (PAN - R); _push.copy(this.worn.push); if (out > 0) { P.x -= P.x / d * out; P.z -= P.z / d * out; }
     const wall = this.salt.hold(P, R, dt, this.before.lengthSq() ? this.before : null); let tight = wall && (hypot(P.x, P.z) > PAN - R + 0.01 || this.salt.near(P.x, P.z)[1] < R - 0.012); this.before.copy(P);
     if (!this.dead) for (const { p, r } of this.model.points) { if (P.y > p.y + r || P.y + player.cfg.height < p.y - r) continue; const dx = P.x - p.x, dz = P.z - p.z, l = hypot(dx, dz) || 1e-4, by = r + R - l; if (by > 0) { _push.x += dx / l * by * 20; _push.z += dz / l * by * 20; tight ||= by > 0.015; } }
     this.pinned = tight && wall ? this.pinned + dt : 0; if (this.pinned > 0.3) { this.salt.crumble(wall); sfx.stillCrumble(0.5); this.pinned = 0; }
     const l = _push.length(); if (l > 1.6) _push.multiplyScalar(1.6 / l); return _push;
   }
   // the nearest of it to the jelly: what its attacks aim at
-  nearest(P) { let best = 1e9; for (const { p, r } of this.model.points) { const d = hypot(p.x - P.x, (p.y - P.y - 0.04) * 0.7, p.z - P.z) - r; if (d < best) { best = d; this.pos.copy(p); this.r = r; } } this.near = best; }
+  nearest(P) { let best = 1e9; for (const { p, r } of this.model.points) { const d = hypot(p.x - P.x, (p.y - P.y - 0.04) * 0.7, p.z - P.z) - r; if (d < best) { best = d; this.pos.copy(p); this.r = r; } } this.near = best; this.worn.aside(P); }
 
   warm() { this.warmed = [this.mark('disc', 0, 0.4, { r: 0.1 }), this.mark('strip', 0, 0.4, { width: 0.1, len: 0.3 }), this.mark('ring', 0, 0.4, { r: 0.1, inner: 0.02 }), this.mark('wedge', 0, 0.4, { r: 0.1, half: this.skill('gate').half })]; this.salt.warm(); this.crust.mesh.count = 1; this.worn.warm?.(); this.model.awake(); }
   dispose() { this.clearWarnings(); this.salt.dispose(); this.crust.dispose(); this.worn.dispose(); this.model.onStep = null; this.model.sleep(); }
