@@ -5,7 +5,7 @@
 //   the shy     anemones, feather worms, tree worms and daisy coral. They snap shut where the jelly goes, one after another outward, and open again one by one. Where it
 //               stands still they come to trust it. A heavy landing sends it through the whole reef; a bug shuts them, and leaves them pale
 //   clams       breathe with a light inside; stepped by, they shut with a puff. Three starfish creep about; one goes from clam to clam, and they shut for it too
-//   fish        hide in the branching coral when the jelly wades in, come out again in ones and twos to look at it, and go along with it if it is slow. They eat the spawn
+//   fish        hide in the branching coral when the jelly wades in, come out again in ones and twos to look at it from a way off. They eat the spawn
 //   spawn       beads the coral lets go, a string at a time, that rise and drift off
 // Round the lagoon stands more of it, dead. When the river reaches it, it takes its colour back and opens (ctx.awakeAt), and all of it spawns at once.
 //
@@ -584,7 +584,7 @@ class Reef {
   loose(x, y, z, vx, vy, vz, life, size, dust = 0) { const b = this.beads[this.bead = (this.bead + 1) % BEADS]; b.x = x; b.y = y; b.z = z; b.vx = vx; b.vy = vy; b.vz = vz; b.t = 0; b.life = life; b.size = size; b.dust = dust; }
   spawn(it, n) { const { B } = this; for (let i = 0; i < n; i++) { const a = B(0, TAU), d = it.wide * 0.8 * Math.sqrt(this.random()); this.loose(it.x + Math.cos(a) * d, it.y + it.tall * B(0.7, 1.02), it.z + Math.sin(a) * d, B(-0.008, 0.008), B(0.02, 0.05), B(-0.008, 0.008), B(4, 8.5), B(0.0019, 0.0032)); } }
   shoal() {
-    const { B, p } = this; this.fish = Array.from({ length: FISH }, (_, i) => { const a = B(0, TAU), d = p.r * Math.sqrt(this.random()) * 0.8, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d, y = Math.max(this.land.at(x, z), this.tide) + B(0.1, 0.3); return { x, y, z, vx: 0, vy: 0, vz: 0, yaw: a, pitch: 0, beat: B(0, 9), bend: 0, long: [0.052, 0.04, 0.046, 0.036][i % 4] * B(0.88, 1.15), tint: i % 4, own: this.random(), state: 'roam', t: B(0, 3), gx: x, gy: y, gz: z, den: null, sick: 0 }; });
+    const { B, p } = this; this.fish = Array.from({ length: FISH }, (_, i) => { const a = B(0, TAU), d = p.r * Math.sqrt(this.random()) * 0.8, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d, y = Math.max(this.land.at(x, z), this.tide) + B(0.1, 0.3); return { x, y, z, vx: 0, vy: 0, vz: 0, yaw: a, pitch: 0, beat: B(0, 9), bend: 0, long: [0.04, 0.031, 0.036, 0.029][i % 4] * B(0.88, 1.15), tint: i % 4, own: this.random(), state: 'roam', t: B(0, 3), gx: x, gy: y, gz: z, den: null, sick: 0 }; });
   }
   // what is near dives into the coral, each into the best place away from it
   scare(x, z, r) { for (const f of this.fish) if (Math.hypot(f.x - x, f.z - z) < r) this.hide(f, x, z); }
@@ -594,7 +594,7 @@ class Reef {
     if (!best) return; const a = Math.atan2(best.z - z, best.x - x) + this.B(-0.7, 0.7), w = best.wide * 0.5; Object.assign(f, { state: 'hide', den: best, t: this.B(1.6, 4.5), gx: best.x + Math.cos(a) * w, gz: best.z + Math.sin(a) * w }); f.gy = Math.max(this.land.at(f.gx, f.gz), this.tide) + Math.min(0.06, best.tall * 0.4);
   }
   swim(dt, P, speed) {
-    const { fish, p, land, B, tide } = this, D = this.far(P), here = D < p.r + 0.3; this.calm = speed > 0.22 ? 0 : this.calm + dt; let out = 0; for (const f of fish) if (f.state === 'look' || f.state === 'follow') out++;
+    const { fish, p, land, B, tide } = this, D = this.far(P), here = D < p.r + 0.3; this.calm = speed > 0.22 ? 0 : this.calm + dt; let out = 0; for (const f of fish) if (f.state === 'look') out++;
     if (here && !this.inside) this.scare(P.x, P.z, 1.1); this.inside = here;      // (it has waded in)
     for (const f of fish) {
       const dx = f.x - P.x, dz = f.z - P.z, d = Math.hypot(dx, dz) || 1e-3; f.t -= dt; let quick = 0.13, look = false;
@@ -602,10 +602,8 @@ class Reef {
       if (f.state === 'hide') {
         quick = 0.95; if (f.t <= 0 && (!here || this.calm > 0.9)) { if (here && out < Math.min(4, 1 + this.calm * 0.7)) { f.state = 'look'; f.t = B(3, 6.5); out++; } else if (here) f.t = B(0.3, 0.9); else { f.state = 'roam'; f.t = 0; } }
       } else if (f.state === 'look') {
-        const a = Math.atan2(dz, dx) + 0.25 * Math.sin(f.t * 0.7 + f.own * 9), r = 0.2 + 0.1 * f.own; f.gx = P.x + Math.cos(a) * r; f.gz = P.z + Math.sin(a) * r; f.gy = P.y + 0.05 + 0.09 * f.own + 0.012 * Math.sin(f.t * 1.7); quick = 0.16; look = d < r + 0.12;
-        if (f.t <= 0 || !here) { f.state = here && f.own < 0.7 ? 'follow' : 'roam'; f.t = B(4, 9); }
-      } else if (f.state === 'follow') {
-        const a = Math.atan2(-Math.sin(this.heading), -Math.cos(this.heading)) + (f.own * 2 - 0.7) * 1.5, r = 0.27 + 0.16 * f.own; f.gx = P.x + Math.cos(a) * r; f.gz = P.z + Math.sin(a) * r; f.gy = P.y + 0.06 + 0.12 * ((f.own * 5) % 1); quick = 0.24; look = speed < 0.03 && d < r + 0.1; if (f.t <= 0 || !here) { f.state = 'roam'; f.t = 0; }
+        const a = Math.atan2(dz, dx) + 0.25 * Math.sin(f.t * 0.7 + f.own * 9), r = 0.42 + 0.12 * f.own, X = P.x + Math.cos(a) * r, Z = P.z + Math.sin(a) * r, k = Math.min(1, p.r / Math.hypot(X - p.x, Z - p.z)); f.gx = p.x + (X - p.x) * k; f.gz = p.z + (Z - p.z) * k; f.gy = P.y + 0.05 + 0.09 * f.own + 0.012 * Math.sin(f.t * 1.7); quick = 0.16; look = d < r + 0.12;
+        if (f.t <= 0 || !here) { f.state = 'roam'; f.t = 0; }
       } else if (f.t <= 0) {      // about its own business: from coral to coral, or to a bead that has been let go
         f.t = B(2.5, 6); const b = this.beads[Math.floor(this.random() * BEADS)], i = this.dens[Math.floor(this.random() * this.dens.length)], a = B(0, TAU), w = (i?.wide ?? 0.1) + B(0.03, 0.1); if (b.t < b.life * 0.6 && !b.dust && Math.hypot(b.x - f.x, b.z - f.z) < 0.6) { f.gx = b.x; f.gy = b.y + 0.04; f.gz = b.z; } else if (i) { f.gx = i.x + Math.cos(a) * w; f.gz = i.z + Math.sin(a) * w; f.gy = i.y + i.tall * B(0.5, 1.3) + 0.02; }
         if (here && D < p.r && this.calm > 1.2 && f.own > 0.35 && out < 4 && d < 0.9) { f.state = 'look'; f.t = B(3, 6); out++; }
@@ -647,9 +645,9 @@ class Reef {
     this.pick(camera, low); this.show(view, dt, smooth(p.r + 3.4, p.r + 2.8, off));
   }
   live(dt, view, P, away) {
-    const step = Math.hypot(P.x - this.last.x, P.z - this.last.z), speed = step > 0.4 ? 0 : step / dt, here = this.far(P) < this.p.r + 0.25; if (step > 0.002 && step < 0.4) this.heading = Math.atan2(P.z - this.last.z, P.x - this.last.x); this.last.copy(P);
+    const step = Math.hypot(P.x - this.last.x, P.z - this.last.z), speed = step > 0.4 ? 0 : step / dt, here = this.far(P) < this.p.r + 0.25; this.last.copy(P);
     if ((this.slow -= dt) <= 0) {
-      this.slow = 0.1; for (const e of view.bugs) if (!e.dead && !e.proxy && this.far(e.pos) < this.p.r + 0.9) { this.hit(e.pos.x, e.pos.z, 0.24 + e.r, 1.6, 0.35); this.scare(e.pos.x, e.pos.z, 0.38); for (const c of this.clams) if (Math.hypot(c.it.x - e.pos.x, c.it.z - e.pos.z) < 0.2) this.snap(c); }
+      this.slow = 0.1; for (const e of view.bugs) if (!e.dead && !e.proxy && this.far(e.pos) < this.p.r + 0.9) { this.hit(e.pos.x, e.pos.z, 0.24 + e.r, 1.6, 0.35); this.scare(e.pos.x, e.pos.z, 0.38); this.calm = 0; for (const c of this.clams) if (Math.hypot(c.it.x - e.pos.x, c.it.z - e.pos.z) < 0.2) this.snap(c); }
       if (this.woken) for (const it of this.items) if (it.awake < 1) { const a = this.ctx.awakeAt(it.x, it.z); if (it.awake < 0.5 && a >= 0.5) this.spawn(it, 7); it.awake = a; }
     }
     if (away) return;

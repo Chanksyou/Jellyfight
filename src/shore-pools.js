@@ -368,19 +368,19 @@ const NOSE = (up) => TAU * Math.round(up * 50);          // (how livingMesh take
 const turnTo = (a, to, most) => { const d = Math.atan2(Math.sin(to - a), Math.cos(to - a)); return a + clamp(d, -most, most); };
 
 // Limpets creep along the lips; fry swim in the pools; skippers sit on the edge. The jelly wading in sends the fry over the lip into the next basin down, and once it is quiet
-// again they climb back up the wet stone, one at a time. A jelly that keeps still they come and look at. The skippers keep a few hops away from it, and come home one by one
+// again they climb back up the wet stone, one at a time. From a jelly that keeps still they hold off on the far side. The skippers keep a few hops away from it, and come home one by one
 class Life {
   constructor(root, uniforms, stack, random) {
     Object.assign(this, stack); this.random = random; this.t = 0; this.still = 0; this.gap = 0; this.home = 0; this.climb = 0; this.last = { x: 0, z: 0 }; this.near = Array.from({ length: 6 }, () => ({ x: 0, z: 0 })); this.bugs = 0; this.p = {};
     const { runs, basins, falls } = this;
     this.M = Object.fromEntries(Object.entries(LIFE).map(([name, kind]) => { const [a, b, pale, glow] = LOOK.list(...kind.colours), M = livingMesh({ ...kind, tint: [a, b], pale, glow, posed: true, bend: 0, veins: [0, 0] }, uniforms, kind.many, random); M.mesh.name = name; root.add(M.mesh); return [name, M]; }));
     const long = runs.filter(({ run }) => run.length > 12);
-    this.rimlings = Array.from({ length: LIFE.rimling.many }, (_, n) => { const { i, run } = long[n % long.length], s0 = run[0].s + 0.03, s1 = run[run.length - 1].s - 0.03; return { i, run, s0, s1, s: s0 + (s1 - s0) * random(), way: random() < 0.5 ? -1 : 1, shut: 0, k: 1, size: 0.75 + 0.75 * random() ** 1.5, seed: random(), x: 0, z: 0 }; });
+    this.rimlings = Array.from({ length: LIFE.rimling.many }, (_, n) => { const { i, run } = long[n % long.length], s0 = run[0].s + 0.03, s1 = run[run.length - 1].s - 0.03; return { i, run, s0, s1, s: s0 + (s1 - s0) * random(), way: random() < 0.5 ? -1 : 1, shut: 0, k: 1, size: 0.75 + 0.55 * random() ** 1.5, seed: random(), x: 0, z: 0 }; });
     this.exits = basins.map((_, i) => falls.filter((f) => f.i === i && f.into >= 0));
     const rooms = basins.map((b, i) => i).filter((i) => i && basins[i].r > 0.12 && this.exits[i].length), shoals = rooms.filter((_, k) => k % Math.max(1, Math.floor(rooms.length / 5)) === 0).slice(0, 5);
-    this.fry = Array.from({ length: shoals.length ? LIFE.glassfry.many : 0 }, (_, n) => ({ home: shoals[n % shoals.length], b: 0, x: 0, y: 0, z: 0, a: 0, mode: 0, t: 0, fall: null, via: [], wait: 0, nose: 0, beat: random() * 9, size: 0.7 + 0.55 * random(), seed: random() }));
+    this.fry = Array.from({ length: shoals.length ? LIFE.glassfry.many : 0 }, (_, n) => ({ home: shoals[n % shoals.length], b: 0, x: 0, y: 0, z: 0, a: 0, mode: 0, t: 0, fall: null, via: [], wait: 0, nose: 0, beat: random() * 9, size: 0.6 + 0.38 * random(), seed: random() }));
     this.seats = runs.flatMap(({ i, run }) => run.filter((p, k) => k % 4 === 2 && p.drop > 0.02 && Math.max(Math.abs(p.x), Math.abs(p.z)) < 3.5).map((p) => ({ i, x: p.x, y: p.y + 0.004, z: p.z, a: Math.atan2(p.ox, p.oz), who: null })));
-    this.skips = Array.from({ length: Math.min(LIFE.saltskip.many, this.seats.length >> 2) }, (_, n) => ({ home: this.seats[Math.floor((n + 0.5 * random()) / 8 * this.seats.length)], seat: null, from: null, t: 1, T: 1, x: 0, y: 0, z: 0, a: 0, k: 0, look: 0, wait: 0, idle: 2 + 6 * random(), size: 0.85 + 0.4 * random(), seed: random() }));
+    this.skips = Array.from({ length: Math.min(LIFE.saltskip.many, this.seats.length >> 2) }, (_, n) => ({ home: this.seats[Math.floor((n + 0.5 * random()) / 8 * this.seats.length)], seat: null, from: null, t: 1, T: 1, x: 0, y: 0, z: 0, a: 0, k: 0, look: 0, wait: 0, idle: 2 + 6 * random(), size: 0.5 + 0.17 * random(), seed: random() }));
     for (const [M, all] of this.all = [[this.M.rimling, this.rimlings], [this.M.glassfry, this.fry], [this.M.saltskip, this.skips]]) M.mesh.geometry.instanceCount = all.length;
     this.settle();
     bus.on('land', ({ pos, drop }) => this.landed(pos, drop));
@@ -433,8 +433,8 @@ class Life {
           if (far < 9) { tx = f.fall.lip[0]; tz = f.fall.lip[2]; near = 1; if (Math.hypot(tx - f.x, tz - f.z) < 0.075) { f.mode = 1; f.t = 0; } } else { tx = 2 * b.x - P.x; tz = 2 * b.z - P.z; }
         } else if (f.via.length && f.wait < 0 && this.pool[f.via[f.via.length - 1].i].y < 0.15 && !(inIt === f.via[f.via.length - 1].i && this.still < 2.2)) {
           f.fall = f.via[f.via.length - 1]; tx = f.fall.x; tz = f.fall.z; speed = 0.08; near = 1; if (Math.hypot(tx - f.x, tz - f.z) < 0.05 && this.climb < 0) { f.mode = 2; f.t = 0; this.climb = 0.55 + 0.5 * random(); }
-        } else {      // round and round, a shoal; round the jelly, if it keeps still
-          const look = inIt === f.b, cx = look ? P.x : b.x, cz = look ? P.z : b.z, R = look ? 0.075 + 0.02 * f.seed : b.r * (0.34 + 0.22 * f.seed + 0.1 * Math.sin(t * 0.7 + f.seed * 9)), a = Math.atan2(f.z - cz, f.x - cx) + (f.home % 2 ? 0.7 : -0.7); tx = cx + Math.cos(a) * R; tz = cz + Math.sin(a) * R; speed = 0.03 + 0.02 * Math.sin(t * 1.3 + f.seed * 30) + (look ? 0.02 : 0);
+        } else {      // round and round, a shoal; close together on the far side of the basin, if the jelly is in it
+          const look = inIt === f.b, cx = look ? 1.5 * b.x - 0.5 * P.x : b.x, cz = look ? 1.5 * b.z - 0.5 * P.z : b.z, R = look ? b.r * (0.14 + 0.1 * f.seed) : b.r * (0.34 + 0.22 * f.seed + 0.1 * Math.sin(t * 0.7 + f.seed * 9)), a = Math.atan2(f.z - cz, f.x - cx) + (f.home % 2 ? 0.7 : -0.7); tx = cx + Math.cos(a) * R; tz = cz + Math.sin(a) * R; speed = 0.03 + 0.02 * Math.sin(t * 1.3 + f.seed * 30) + (look ? 0.02 : 0);
         }
         f.a = turnTo(f.a, Math.atan2(tx - f.x, tz - f.z), dt * (speed > 0.1 ? 11 : 3.2)); const go = Math.min(speed * dt, Math.hypot(tx - f.x, tz - f.z)); f.x += Math.sin(f.a) * go; f.z += Math.cos(f.a) * go;
         const e = outOf(b, f.x, f.z) + (near ? 0.02 : 0.05); if (e > 0) { const l = Math.hypot(b.x - f.x, b.z - f.z) || 1, back = Math.min(e, 0.3 * dt) / l; f.x += (b.x - f.x) * back; f.z += (b.z - f.z) * back; }

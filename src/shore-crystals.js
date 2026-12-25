@@ -5,7 +5,7 @@
 // It rings. A step beside a crystal lights it from the foot up in the jelly's colour, and it hands the light on to its neighbours, a little less each time,
 // until it is gone (`ring`, `pass`). A landing sets off the whole crater, in a wave going out from where it was. A bug sets them off too, in the corruption's
 // colour, so one is seen coming. Stand still, and they breathe light, all in time.
-// Glasswings rest on the crystals like petals. One that rings throws them off: they go round, over the jelly if it is near, and settle on another. A few slow
+// Glasswings rest on the crystals like petals. One that rings throws them off: they go round over the pool, on the side the jelly is not, and settle on another. A few slow
 // Lapidaries graze the crystals' feet, points of their own on their backs, and what they rasp rings very faintly; a landing makes them draw in.
 //
 // Drawing: every crystal is one box of the same mesh, bent into a prism, a blade or a cube by four attributes. There is no second look at the scene: a pixel
@@ -364,9 +364,9 @@ export class Crater {
   // as they are when a night begins
   settle() {
     const { random: r } = this; for (const s of this.seats) s.taken = null;
-    this.flock = Array.from({ length: min(WINGS, this.seats.length) }, (_, i) => { let s; do s = this.seats[(r() * this.seats.length) | 0]; while (s.taken); const m = { x: s.x, y: s.y, z: s.z, vx: 0, vy: 0, vz: 0, yaw: s.yaw, nose: s.nose, roll: 0, seat: s, up: false, left: 0, way: r() < 0.5 ? 1 : -1, far: between(r, 0.1, 0.2), high: between(r, 0.1, 0.24), phase: r() * TAU, own: (i + 0.5) / WINGS, size: between(r, 0.85, 1.3), open: 0.6 }; s.taken = m; return m; });
+    this.flock = Array.from({ length: min(WINGS, this.seats.length) }, (_, i) => { let s; do s = this.seats[(r() * this.seats.length) | 0]; while (s.taken); const m = { x: s.x, y: s.y, z: s.z, vx: 0, vy: 0, vz: 0, yaw: s.yaw, nose: s.nose, roll: 0, seat: s, up: false, left: 0, way: r() < 0.5 ? 1 : -1, far: between(r, 0.1, 0.2), high: between(r, 0.1, 0.24), phase: r() * TAU, own: (i + 0.5) / WINGS, size: between(r, 0.6, 0.92), open: 0.6 }; s.taken = m; return m; });
     const { at, slope, water } = this.land, fit = this.bells.map((b, i) => i).filter((i) => { const b = this.bells[i]; return slope(b.x, b.z) < 1 && water(b.x, b.z) <= 0 && hypot(b.x - this.place.x, b.z - this.place.z) < 0.8; }); this.meals = fit;
-    this.herd = Array.from({ length: fit.length ? SLOW : 0 }, (_, i) => { const b = fit[Math.floor((i + r()) / SLOW * fit.length)], a = r() * TAU, B = this.bells[b], o = B.thick + 0.035; return { bell: b, a, way: r() < 0.5 ? 1 : -1, x: B.x + cos(a) * o, z: B.z + sin(a) * o, yaw: a, shy: 0, k: 1, t: r() * 9, meal: 3 + r() * 8, own: r(), size: between(r, 0.8, 1.25), y: at(B.x, B.z), nose: 0, roll: 0 }; });
+    this.herd = Array.from({ length: fit.length ? SLOW : 0 }, (_, i) => { const b = fit[Math.floor((i + r()) / SLOW * fit.length)], a = r() * TAU, B = this.bells[b], o = B.thick + 0.035; return { bell: b, a, way: r() < 0.5 ? 1 : -1, x: B.x + cos(a) * o, z: B.z + sin(a) * o, yaw: a, shy: 0, k: 1, t: r() * 9, meal: 3 + r() * 8, own: r(), size: between(r, 0.5, 0.72), y: at(B.x, B.z), nose: 0, roll: 0 }; });
   }
 
   // --- ringing. Bell i is rung, now or `wait` s from now: how hard, and by whom (1: a bug). `on`: it hands it on
@@ -389,12 +389,12 @@ export class Crater {
 
   lift(m) { m.seat.taken = null; m.up = true; m.left = between(this.random, 2.6, 5.5); m.vy = 0.35; m.goal = null; }
   fly(m, dt, P, close) {
-    // round the jelly's light if that is close by, or over the pool; then down on a crystal that isn't ringing
+    // round over the pool, or off to the side the jelly is not on; then down on a crystal that isn't ringing
     m.left -= dt; m.phase += dt * m.way * 2.1; let gx, gy, gz;
     if (m.left < 0 && (!m.goal || (m.goal.taken && m.goal.taken !== m))) { const s = this.seats[(this.random() * this.seats.length) | 0]; if (!s.taken && this.t - this.bells[s.bell].rung > 1.5 && hypot(s.x - P.x, s.z - P.z) > 0.16) { m.goal = s; s.taken = m; } }
     const to = m.left < 0 ? m.goal : null;
     if (to) { const off = hypot(to.x - m.x, to.z - m.z); gx = to.x; gz = to.z; gy = to.y + min(0.06, off * 0.5); }
-    else { const c = close ? P : this.place, o = m.far * (close ? 1 : 1.5); gx = c.x + cos(m.phase) * o; gz = c.z + sin(m.phase) * o; gy = (close ? P.y : max(this.pool, this.u.uFloor.value)) + m.high + 0.03 * sin(m.phase * 2.3 + m.own * 9); }
+    else { const c = this.place, l = hypot(c.x - P.x, c.z - P.z) || 1, away = close ? max(0, 0.55 - l) : 0, o = m.far * 1.5; gx = c.x + (c.x - P.x) / l * away + cos(m.phase) * o; gz = c.z + (c.z - P.z) / l * away + sin(m.phase) * o; gy = max(this.pool, this.u.uFloor.value) + m.high + 0.03 * sin(m.phase * 2.3 + m.own * 9); }
     const dx = gx - m.x, dy = gy - m.y, dz = gz - m.z, d = hypot(dx, dy, dz) || 1, want = min(0.55, d * 3.2), k = ease(5, dt), jig = 0.12 * min(1, d * 6);
     m.vx += (dx / d * want + jig * sin(this.t * 7 + m.own * 60) - m.vx) * k; m.vy += (dy / d * want + jig * sin(this.t * 9.3 + m.own * 40) - m.vy) * k; m.vz += (dz / d * want + jig * cos(this.t * 6.1 + m.own * 50) - m.vz) * k;
     // over a wall it climbs before it gets there: what is under it is never what lifts it
@@ -432,7 +432,7 @@ export class Crater {
     const by = this.near(P.x, P.z, 0.1);
     for (const m of this.flock) {
       if (m.up) { this.fly(m, dt, P, by); continue; }
-      if (hypot(m.x - P.x, m.y - P.y - 0.06, m.z - P.z) < 0.1) this.lift(m); else { const a = this.t * 0.9 + m.own * 40; m.open += (0.62 + 0.3 * Math.max(0, sin(a)) ** 6 - m.open) * ease(5, dt); m.roll *= 1 - ease(8, dt); m.nose += (m.seat.nose - m.nose) * ease(8, dt); }
+      if (hypot(m.x - P.x, m.y - P.y - 0.06, m.z - P.z) < 0.2) this.lift(m); else { const a = this.t * 0.9 + m.own * 40; m.open += (0.62 + 0.3 * Math.max(0, sin(a)) ** 6 - m.open) * ease(5, dt); m.roll *= 1 - ease(8, dt); m.nose += (m.seat.nose - m.nose) * ease(8, dt); }
     }
     for (const s of this.herd) this.graze(s, dt);
     this.lay(this.wings, this.flock, 1); this.lay(this.slow, this.herd, 1);

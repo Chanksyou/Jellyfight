@@ -54,15 +54,14 @@ story('shore/a-salt-devil-wanders-and-breaks-up', {
   },
 });
 
-story('shore/moths-come-in-the-quiet', {
-  about: "Left in peace by a spring, the jelly's light draws moths off it, never more than three; the first bug to come near sends them all away.",
+story('shore/moths-keep-to-their-springs', {
+  about: 'The moths fly about over the springs. When the jelly comes to stand by one they drift off to its other side: none comes round the jelly, and none goes far.',
   shore: true,
   setup() { fresh({ bubbles: false, elites: false, lash: false }); },
   play() {
-    const M = shore(), A = air(), s = M.land.springs[4], { enemies, GAME } = G(), P = G().player.position; let x = s.x, z = s.z; for (let a = 0; a < 6.28; a += 0.3) { const u = s.x + Math.cos(a) * 0.5, v = s.z + Math.sin(a) * 0.5; if (M.land.level(u, v) < -1 && M.land.slope(u, v) < 0.4) { x = u; z = v; break; } }
-    stand(x, z); let most = 0; step(60 * 12, () => { most = Math.max(most, A.round); }); const near = () => A.moths.filter((m) => Math.hypot(m.x - P.x, m.z - P.z) < 0.4 && m.near).length, came = near();
-    spawn('roach', V(x + 0.4, M.land.at(x + 0.4, z) + 0.01, z), { still: true, hp: 1e5 }); step(60 * 2); const left = near(); enemies.clear(); GAME.render();
-    return ok(came >= 1 && most <= 3 && left === 0, { came, most, left });
+    const M = shore(), A = air(), P = G().player.position, s = A.moths[0].home, mine = A.moths.filter((m) => m.home === s), far = (m) => Math.hypot(m.x - s.x, m.z - s.z); let x = s.x, z = s.z; for (let a = 0; a < 6.28; a += 0.3) { const u = s.x + Math.cos(a) * 0.4, v = s.z + Math.sin(a) * 0.4; if (M.land.level(u, v) < -1 && M.land.slope(u, v) < 0.4) { x = u; z = v; break; } }
+    stand(x, z); step(60 * 3); let near = 9, off = 0, moved = 0; const was = mine.map((m) => [m.x, m.z]); step(60 * 15, () => { for (const m of mine) { near = Math.min(near, Math.hypot(m.x - P.x, m.z - P.z)); off = Math.max(off, far(m)); } }); moved = Math.max(...mine.map((m, i) => Math.hypot(m.x - was[i][0], m.z - was[i][1])));
+    return ok(mine.length > 0 && near > 0.16 && off < s.r + 0.8 && moved > 0.03, { mine: mine.length, near: r3(near), off: r3(off), r: r3(s.r), moved: r3(moved) });
   },
 });
 

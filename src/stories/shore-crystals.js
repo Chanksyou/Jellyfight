@@ -34,7 +34,7 @@ story('shore/crystals-ring-under-a-step-and-a-landing', {
 });
 
 story('shore/crystals-glasswings-lift-and-settle', {
-  about: 'The Glasswings rest on the crystals; one that rings throws its own off. They fly round, never through the ground, and within half a minute each sits on a crystal again, no two in one place.',
+  about: 'The Glasswings rest on the crystals; one that rings throws its own off. They fly round, never through the ground, and within half a minute each sits on a crystal again, no two in one place. Those that are up drift off to the side the jelly is not on.',
   shore: true,
   setup() { fresh({ bubbles: false, elites: false }); },
   play() {
@@ -42,6 +42,18 @@ story('shore/crystals-glasswings-lift-and-settle', {
     C.wave(C.place.x, C.place.z, 1); let up = 0; step(60 * 30, () => { up = Math.max(up, F.filter((m) => m.up).length); F.forEach((m, i) => { jump = Math.max(jump, Math.hypot(m.x - was[i][0], m.y - was[i][1], m.z - was[i][2])); was[i] = [m.x, m.y, m.z]; low = Math.min(low, m.y - land.at(m.x, m.z)); away = Math.max(away, Math.hypot(m.x - C.place.x, m.z - C.place.z)); }); });
     const down = F.filter((m) => !m.up), moved = F.filter((m, i) => m.seat !== at[i]).length;
     return ok(before === 0 && up >= F.length - 2 && down.length === F.length && new Set(F.map((m) => m.seat)).size === F.length && moved > F.length / 2 && jump < 0.03 && low > 0 && away < 1.5, { before, up, down: down.length, of: F.length, moved, jump: r2(jump), low: +low.toFixed(3), away: r2(away) });
+  },
+});
+
+story('shore/crystals-glasswings-keep-off-the-jelly', {
+  about: 'With the jelly standing by the pool the Glasswings in the air fly over the other side of it: none goes round the jelly, and one it walks up to lifts off.',
+  shore: true,
+  setup() { fresh({ bubbles: false, elites: false }); },
+  play() {
+    inside(0.3); const C = crater(), F = C.flock, P = G().player.position; let round = 0, up = 0, near = 9; const turned = F.map(() => 0), was = F.map((m) => Math.atan2(m.x - P.x, m.z - P.z)); C.wave(C.place.x, C.place.z, 1);
+    step(60 * 30, () => F.forEach((m, i) => { const a = Math.atan2(m.x - P.x, m.z - P.z), d = Math.hypot(m.x - P.x, m.z - P.z); if (m.up) { up++; near = Math.min(near, d); if (d < 0.4) turned[i] += Math.atan2(Math.sin(a - was[i]), Math.cos(a - was[i])); } was[i] = a; })); round = Math.max(...turned.map(Math.abs));
+    const land = shore().land, m = F.filter((q) => !q.up).sort((a, b) => a.y - land.at(a.x, a.z) - b.y + land.at(b.x, b.z))[0]; tp(m.x + 0.06, land.at(m.x + 0.06, m.z) + 0.01, m.z, 0); step(4); const flew = m.up;
+    return ok(up > 60 && round < 6.28 && flew, { up, round: r2(round), near: r2(near), flew });
   },
 });
 
