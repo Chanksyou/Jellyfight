@@ -240,8 +240,60 @@ const SHORE = [
   grains(20, 1500, 5200, 0.0009, 0, 5200, 0.12, (h, t) => h.reef * still(h) * (0.2 + 0.8 * h.calm) * (0.75 + 0.25 * Math.sin(t * 0.37)), (h) => h.reefSide * 0.5),   // a reef at night: hundreds of small claws and mouths (and fewer with a bug close by)
   GLASS, DUNES,
 ];
+// The strand where it all runs out (coast.js): the sea, at last, and it is never still. What is heard is what is seen: each wave is loud when it breaks beside you, hisses as it runs
+// up the sand, and draws back with the small stones. Its `hears`, 0..1 but the sides: sea (how near the open water is), surf + surfSide (a beach that waves break on, close by),
+// crash, wash, back (a wave there breaking, running up, and going), drawn + surge (the long wave: the sea gone off, and coming in), water + side and fall + fallSide (the river, and where it comes over),
+// lap + lapSide (still water close by), gust, calm, well + wellSide + breath (the Well, and the light going up it), dawn (how far it has come), the three high grounds (columns, comb, dune) and the four
+// places (quills, flats, kelp, pools), each with its side.
+const gone = (h) => 1 - 0.85 * h.drawn, inWell = (h) => h.well * (0.6 + 0.4 * h.dawn + 0.5 * h.breath);
+// the wind off the sea, wide and soft; and as it swells it finds the high ground's own voice: the black columns hollow and low, the eaten rock many thin notes, close together
+const SEA_WIND = (c, out, n) => {
+  const src = c.createBufferSource(); src.buffer = n; src.loop = true; src.start(0, 1.1);
+  const way = (q, hz = 900) => { const f = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner?.(); f.type = 'bandpass'; f.Q.value = q; f.frequency.value = hz; g.gain.value = 0; src.connect(f).connect(g); if (p) g.connect(p).connect(out); else g.connect(out); return { f, g, p }; };
+  const flat = way(0.6), pipes = [175, 233, 262].map((hz) => way(30, hz)), cells = [932, 1047, 1397].map((hz) => way(48, hz));
+  return {
+    stop: (at) => src.stop(at),
+    listen(p, t, powered, h) {
+      if (!h) return;
+      const set = (param, v, k = 0.5) => param.setTargetAtTime(v, t, k), swell = swells(h, t), high = Math.max(h.columns, h.comb, h.dune);
+      set(flat.g.gain, (0.05 + 0.95 * swell * swell) * (0.075 + 0.075 * high)); set(flat.f.frequency, (560 + 420 * high) * (0.75 + 0.5 * swell)); if (flat.p) set(flat.p.pan, 0.45 * Math.sin(t * 0.08));
+      pipes.forEach((r, i) => { set(r.g.gain, h.columns * swell * swell * Math.max(0, Math.sin(t * (0.31 + 0.07 * i) + i * 2.1)) * 0.5, 0.6); if (r.p) set(r.p.pan, h.columnsSide * 0.5 + 0.3 * (i - 1)); });
+      cells.forEach((r, i) => { set(r.g.gain, h.comb * swell * swell * Math.max(0, Math.sin(t * (0.43 + 0.09 * i) + i * 1.7)) * 0.8, 0.4); set(r.f.frequency, [932, 1047, 1397][i] * (0.985 + 0.03 * swell), 0.8); if (r.p) set(r.p.pan, h.combSide * 0.5 + 0.35 * (i - 1)); });
+    },
+  };
+};
+// The Well: a breath that does not end, and in it a few long notes, each of which comes up out of nothing, holds, lets itself up one step, and is gone. More of them as the dawn comes
+const WELL_SONG = asNeeded((c, out) => {
+  const v = [[13, 0, 0.0065], [17.3, 2, 0.0055], [21.7, 4, 0.004], [11.9, 6, 0.003]].map(([turn, from, k], i) => { const o = c.createOscillator(), g = c.createGain(), p = c.createStereoPanner?.(); o.frequency.value = SCALE[from] / 2; g.gain.value = 0; o.connect(g); if (p) { p.pan.value = [-0.3, 0.3, -0.55, 0.55][i]; g.connect(p).connect(out); } else g.connect(out); o.start(); return { o, g, turn, from, k, now: -1 }; });
+  return {
+    stop: (at) => v.forEach((q) => q.o.stop(at)),
+    listen(p, t, powered, h) {
+      const on = h ? inWell(h) : 0;
+      v.forEach((q, i) => {
+        const u = t / q.turn, now = Math.floor(u), a = u - now, up = Math.min(8, q.from + Math.floor(nth(now * 7 + q.from) * 3));
+        if (now !== q.now) { q.now = now; q.o.frequency.cancelScheduledValues(t); q.o.frequency.setValueAtTime(SCALE[up] / 2, t); q.o.frequency.setValueAtTime(SCALE[up] / 2, t + q.turn * Math.max(0, 0.55 - a)); q.o.frequency.exponentialRampToValueAtTime(SCALE[up + 1] / 2, t + q.turn * Math.max(0.05, 0.78 - a)); }
+        q.g.gain.setTargetAtTime(on * q.k * Math.sin(Math.PI * a) ** 2 * (i < 2 ? 1 : Math.min(1, h ? 0.25 + h.dawn + h.breath : 0)), t, 0.4);
+      });
+    },
+  };
+}, (h) => h.well);
+const COAST = [
+  SEA_WIND,
+  heard(air('lowpass', 210, 0.5, 0.2, 0.061, 0.3), (h) => (0.35 + 0.65 * h.sea) * (1 - 0.6 * h.surf) * gone(h), () => 0), heard(air('bandpass', 420, 0.5, 0.07, 0.083, 0.45), (h) => (0.25 + 0.75 * h.sea) * (1 - 0.6 * h.surf) * gone(h), (h) => h.surfSide * 0.5),   // all of it, a long way out: more felt than heard, and what of it a phone can play
+  near(air('lowpass', 620, 0.7, 0.62), (h) => h.crash ** 1.5, (h) => h.surfSide), near(air('bandpass', 1500, 0.5, 0.3), (h) => h.crash * h.crash, (h) => h.surfSide),   // a wave falling: its weight, and its foam
+  near(air('bandpass', 3100, 0.45, 0.2, 7.3, 0.12), (h) => h.wash, (h) => h.surfSide * 0.7), near(air('bandpass', 5400, 0.7, 0.13, 3.1, 0.25), (h) => h.back, (h) => h.surfSide * 0.6),       // running up the sand; and drawing back through it
+  grains(34, 1500, 4800, 0.0014, 0, 5600, 0.1, (h) => h.back, (h) => h.surfSide * 0.8),                                                                                                      // with all the small stones and shells
+  near(air('lowpass', 340, 0.6, 0.42, 0.9, 0.2), (h) => h.surge, (h) => h.surfSide), near(air('bandpass', 1900, 0.4, 0.26, 2.3, 0.2), (h) => h.surge * h.surge, (h) => h.surfSide),             // the long one, coming in
+  ...RIVER.map((layer) => asNeeded(layer, (h) => h.water)), near(air('lowpass', 1000, 0.5, 0.17, 1.3, 0.12), (h) => h.fall, (h) => h.fallSide), near(air('bandpass', 2700, 0.5, 0.09, 2.7, 0.15), (h) => h.fall, (h) => h.fallSide),   // the river the shore let go; and where it comes down
+  near(air('bandpass', 640, 1.1, 0.065, 0.31, 0.95), (h) => h.lap, (h) => h.lapSide), near(air('bandpass', 1150, 1.4, 0.05, 0.47, 0.95), (h) => h.lap * h.lap, (h) => h.lapSide * 0.4),        // still water turning over at an edge
+  near(hum(58.27, 0.03, [1, 2.003, 3.01, 4.02], 0.35), (h) => inWell(h) * 0.9, (h) => h.wellSide), near(air('bandpass', 350, 1.4, 0.1, 0.09, 0.6), inWell, (h) => h.wellSide), WELL_SONG,
+  near(hum(77.8, 0.02, [1, 2.01, 3.02, 5.03], 0.3), (h, t) => h.dune * Math.max(0, swells(h, t) - 0.55) * 2.2, (h) => h.duneSide * 0.5), near(air('bandpass', 4300, 0.6, 0.18), (h, t) => h.dune * swells(h, t) ** 3 * 0.8, (h, p) => h.duneSide * 0.6),   // a great dune, humming under its breath while the wind has hold of it, and the sand going over its crest
+  grains(9, 1100, 3600, 0.0012, 0.3, 5200, 0.09, (h) => h.flats * (0.3 + 0.7 * h.calm), () => 0),                                                                                             // the flats, letting the water go: ticks, everywhere, very small
+  grains(16, 1500, 5200, 0.0009, 0, 5200, 0.09, (h, t) => h.pools * (0.2 + 0.8 * h.calm) * (0.75 + 0.25 * Math.sin(t * 0.37)), (h) => h.poolsSide * 0.5),                                     // the reef: shells shutting, small claws
+  grains(12, 240, 620, 0.03, 0.7, 1500, 0.07, (h) => h.kelp, (h) => h.kelpSide * 0.6),                                                                                                        // the kelp: water let in and out between the straps
+];
 export const BEDS = {
-  jungle: JUNGLE, mire: MIRE, shore: SHORE,
+  jungle: JUNGLE, mire: MIRE, shore: SHORE, coast: COAST,
   1: [...LIVING_ROOM, ...RAIN],
   2: [air('bandpass', 700, 0.6, 0.05, 0.05, 0.3), placed(hum(120, 0.012, [1, 2], 0.2), 1.4, 5.6, 2, 0, (p) => p.x > 1.68), air('lowpass', 300, 0.5, 0.05, 0.03, 0.4)],
   3: [placed(air('bandpass', 5200, 0.7, 0.05, 0.14, 0.3), -1.28, 11.03, 2.6, 0, null, 'mist'), air('lowpass', 230, 0.5, 0.1, 0.02, 0.2), placed(hum(96, 0.012, [1, 2], 0.1), -1.52, 9.78, 2, 0, null, 'fan')],
@@ -395,7 +447,21 @@ const SAND_RUN = { name: 'sand-run', every: [6, 17], at: null, reach: 1, level: 
   const dur = 0.9 + 0.9 * Math.random(), s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = n; s.loop = true; f.type = 'bandpass'; f.Q.value = 0.9; f.frequency.setValueAtTime(5200, t); f.frequency.exponentialRampToValueAtTime(2700, t + dur);
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(3, t + dur * 0.3); g.gain.linearRampToValueAtTime(0, t + dur); s.connect(f).connect(g).connect(across(c, out, t, dur)); s.start(t, Math.random() * 2); s.stop(t + dur + 0.02);
 } };
+// --- the coast's (coast.js)
+const light = (s) => s.hears?.dawn ?? 0;
+const CURLEW = { name: 'curlew', every: [11, 30], at: null, reach: 1, level: 0.016, when: (s) => (0.45 + 0.55 * light(s)) * calm(s), play(c, out, t) {   // one bird, somewhere down the strand, saying the same thing to nobody: two long notes that bend up, and a run that bubbles and dies
+  const f = 1050 + 180 * Math.random(), to = aside(c, out, either()); let at = t;
+  const say = (hz, end, dur, k) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(hz, at); o.frequency.linearRampToValueAtTime(hz * 1.02, at + dur * 0.45); o.frequency.exponentialRampToValueAtTime(end, at + dur); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(k, at + dur * 0.4); g.gain.linearRampToValueAtTime(0, at + dur); o.connect(g).connect(to); o.start(at); o.stop(at + dur + 0.02); at += dur * 1.12; };
+  for (let i = 0, k = 1 + Math.floor(Math.random() * 2.4); i < k; i++) say(f, f * 1.42, 0.42 + 0.1 * Math.random(), 0.55 + 0.15 * i);
+  if (Math.random() < 0.6) for (let i = 0, k = 6 + Math.floor(Math.random() * 6); i < k; i++) say(f * (1.3 - 0.022 * i), f * (1.5 - 0.03 * i), 0.1 + 0.006 * i, 0.6 * (1 - i / (k + 1)));
+} };
+const FAR_SONG = { name: 'far-song', every: [31, 78], at: null, reach: 1, level: 0.026, when: (s) => (s.hears ? 0.4 + 0.6 * s.hears.sea : 0), play(c, out, t) {   // something very large, a very long way out, that is not coming in
+  const to = across(c, out, t, 6), f = [116.5, 130.8, 155.6][Math.floor(Math.random() * 3)], notes = [[1, 1.335, 2.6], [1.335, 1.12, 1.9], [0.89, 0.75, 2.4]].slice(0, 2 + Math.round(Math.random())); let at = t;
+  for (const [a, b, dur] of notes) for (const [m, k] of [[1, 0.7], [2, 0.42], [3.01, 0.13]]) { const o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(f * a * m, at); o.frequency.exponentialRampToValueAtTime(f * b * m, at + dur); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(k, at + dur * 0.35); g.gain.linearRampToValueAtTime(0, at + dur); o.connect(g).connect(to); o.start(at); o.stop(at + dur + 0.02); if (m > 3) at += dur * 0.8; }
+} };
+const BLADDER = { name: 'weed-pop', every: [1.6, 6], at: null, reach: 1, level: 0.018, when: (s) => Math.max(amid('kelp')(s), 0.6 * amid('pools')(s)), play(c, out, t) { const f = 360 + 260 * Math.random(), to = aside(c, out, either()); for (let i = 0, k = 1 + Math.floor(Math.random() * 3), u = t; i < k; i++, u += 0.07 + 0.12 * Math.random()) tone(c, to, u, f, f * 1.9, 0.045, 0.8 - 0.2 * i); } };   // a bladder of weed letting go of its air
 export const ONCE = {
+  coast: [CURLEW, FAR_SONG, BLADDER, { ...PLINK, name: 'rock-plink', every: [1.8, 6] }, { ...REEF_POP, when: (s) => amid('pools')(s) * calm(s) }, { ...SAND_RUN, name: 'dune-run', when: amid('dune') }],
   jungle: [PEEP, CALL, LEAF_DRIP],
   mire: [PEEPER, CROAK, BOOM, MUD, GAS],
   shore: [SALT_TICK, SALT_CREAK, PING, LAST_DRIP, LAST_PEEPER, POOL, FAR_BIRDS, PLINK, REEF_POP, SAND_RUN],
