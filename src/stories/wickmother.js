@@ -176,6 +176,7 @@ wmStory('can-be-walked-out-of', 'A jelly swimming at four fifths of its ordinary
   for (const atk of ['wick', 'breath', 'toss', 'vigil']) for (const angry of [false, true]) {
     const e = startWick(atk, { at: [0, atk === 'toss' ? 0.55 : 0.3], angry }), B = e.brain, log = record('damage_taken'); let n = 0, x = B.px, z = B.pz;
     whole(e, () => {
+      if (B.move === 'spent') e.cool = 1e9;                                    // (this attack alone, not the one after her rest)
       if (B.move !== atk || ++n < 20) return;
       let dx = z - B.z, dz = B.x - x;                                       // round her; out of the ring; away from the line
       if (atk === 'vigil') { dx = x - B.ring.x; dz = z - B.ring.z; if (Math.hypot(dx, dz) > SK().vigil.radius + 0.06) return; if (Math.hypot(dx, dz) < 0.02) { dx = 0; dz = 1; } }
