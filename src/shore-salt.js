@@ -223,7 +223,7 @@ void main() {
   if (by < 0.3) { float cake = smoothstep(0.2, 0.0, abs(ring - 0.015)); col = mix(col, uSaltB * 1.15, 0.55 * cake * (0.5 + c.g)); col *= 1.0 - 0.34 * smoothstep(0.0, -0.05, ring); col *= 1.0 + 0.2 * smoothstep(0.75, 1.0, sin(ring * 260.0)) * smoothstep(0.14, 0.04, ring) * smoothstep(0.015, 0.004, px); }
   col = mix(col, mix(uSaltA * vec3(0.72, 0.7, 0.72), uSaltC * 0.8, b.g), 0.75 * bed);      // silt
   if (flaked + grown > 0.0) {
-    vec3 stuff = mix(vec3(1.0), mineral, 0.6); float on = uGrown.x * (1.0 - stain); col = mix(col * (1.0 - 0.5 * flaked * (1.0 - flake) * on), uSaltB * stuff * (0.6 + 0.7 * c.b), 0.6 * flaked * flake * on);
+    vec3 stuff = mix(vec3(1.0), mineral, 0.6); float on = uGrown.x * (1.0 - stain); col = mix(col * (1.0 - 0.5 * flaked * (1.0 - flake) * on), uSaltB * stuff * (0.6 + 0.7 * c.b), 0.4 * flaked * flake * on);
     col = mix(col, mix(uEarth * stuff * (0.5 + 1.1 * c.g), uMossy * (0.5 + 1.4 * c.b), smoothstep(0.5, 0.66, 0.6 * b.a + 0.4 * c.r)), grown * on);
   }
   col = mix(col, uCrack, max(line, 0.55 * seam) * (1.0 - 0.75 * stain));

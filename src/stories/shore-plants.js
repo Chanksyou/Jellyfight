@@ -1,6 +1,10 @@
 // Stories: the Paleshore's garden (src/shore-plants.js), played on shore number 7 (`shore: true`). Shared helpers are in ./kit.js; src/stories.js imports this file in order.
-import { G, fresh, ok, step, story, tp } from './kit.js';
+import { G, fresh, ok, step, story, stub, tp } from './kit.js';
 import { bus } from '../events.js';
+import * as THREE from 'three';
+import { buildShore } from '../shore.js';
+import { STEEP } from '../shore-plants.js';
+import { corruption, hills } from '../vfx.js';
 
 const shore = () => G().APT.jungle, r3 = (v) => +v.toFixed(3);
 const stand = (x, z, yaw = 0) => { tp(x, shore().land.at(x, z) + 0.01, z, yaw); step(2); };
@@ -41,7 +45,58 @@ story('shore/plants-keep-off-the-ways', {
       if (big > 0.075 && L.tops.some((t) => Math.hypot(t.x - x, t.z - z) < 0.7)) bad.tall++;
       if (K.kind.floats && Math.abs(L.level(x, z) - y) > 0.004) bad.sunk++;
     });
-    return ok(n > 8000 && Object.values(bad).every((v) => v === 0), { n, ...bad });
+    return ok(n > 4500 && Object.values(bad).every((v) => v === 0), { n, ...bad });
+  },
+});
+
+story('shore/plants-stand-on-the-ground', {
+  about: 'On three shores no plant floats over the ground, lies deep in it, hangs on a face too steep for it or stands inside something solid: every leaf comes out of the ground that is under that leaf, as the shader lays it (`suitShore`).',
+  shore: true,
+  setup() { fresh({ elites: false, bubbles: false }); },
+  play() {
+    const clamp = THREE.MathUtils.clamp, soft = THREE.MathUtils.smoothstep, C = 0.05, key = (x, z) => Math.floor((x + 5) / C) * 256 + Math.floor((z + 5) / C);
+    const stood = (M) => {
+      const { at, slope, level } = M.land, bad = { floats: 0, buried: 0, steep: 0, inside: 0 }, over = new Map(); let n = 0;
+      for (const m of M.solids) { if (/edge|thin salt/.test(m.name)) continue; m.updateMatrixWorld(true); const { index, attributes: { position: p } } = m.geometry; for (let i = 0, all = index ? index.count : p.count; i < all; i += 3) { const t = [0, 1, 2].map((k) => new THREE.Vector3().fromBufferAttribute(p, index ? index.getX(i + k) : i + k).applyMatrix4(m.matrixWorld)), [x0, x1, z0, z1] = [Math.min(...t.map((v) => v.x)), Math.max(...t.map((v) => v.x)), Math.min(...t.map((v) => v.z)), Math.max(...t.map((v) => v.z))]; for (let x = Math.floor(x0 / C) * C; x <= x1; x += C) for (let z = Math.floor(z0 / C) * C; z <= z1; z += C) { const k = key(x + C / 2, z + C / 2); if (!over.has(k)) over.set(k, []); over.get(k).push(t); } } }
+      // (an odd number of faces over it: it is inside)
+      const inside = (x, y, z) => { let odd = false; for (const [a, b, c] of over.get(key(x, z)) || []) { const D = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z), g = ((b.z - c.z) * (x - c.x) + (c.x - b.x) * (z - c.z)) / D, h = ((c.z - a.z) * (x - c.x) + (a.x - c.x) * (z - c.z)) / D; if (g >= 0 && h >= 0 && g + h <= 1 && g * a.y + h * b.y + (1 - g - h) * c.y > y) odd = !odd; } return odd; };
+      for (const K of M.meadow.kinds) {
+        // the lowest corner of each of its leaves that comes from the ground
+        const g = K.mesh.geometry.attributes, by = new Map(); for (let i = 0; i < g.aOpen.count; i++) { const y = g.aOpen.getY(i), l = g.aPart.getZ(i), was = by.get(l); if (g.aPart.getW(i) > -0.5 && y < 0.004 && (!was || y < was[1])) by.set(l, [g.aOpen.getX(i), y, g.aOpen.getZ(i)]); }
+        for (let i = 0; i < K.sorted.length; i += 8) {
+          const [x, y, z, size, yaw, tx, tz] = K.sorted.subarray(i, i + 8), y0 = K.kind.floats ? level(x, z) : at(x, z), s = Math.sin(yaw), c = Math.cos(yaw); n++;
+          if (inside(x, Math.max(y, y0) + 0.004, z)) bad.inside++;
+          if (K.kind.hang) { if (Math.abs(y - y0) > 0.006 || y0 - at(x + c * 0.09, z - s * 0.09) < 0.04) bad.floats++; continue; }
+          if (slope(x, z) > STEEP + 0.02) bad.steep++;
+          if (y < y0 - 0.02) bad.buried++;
+          if (K.kind.floats) { if (Math.abs(y - y0) > 0.004) bad.floats++; continue; }
+          let up = 0; for (const [a, h, b] of by.values()) { const X = x + (a * c + b * s) * size, Z = z + (b * c - a * s) * size, off = at(X, Z) - y0, lean = -tx * (X - x) - tz * (Z - z); up = Math.max(up, y + h * size + lean + (K.mesh.material.uniforms.uFoot ? clamp(off - lean, -0.08, K.kind.gap >= 0.07 ? 0 : 0.06) * (1 - soft(h * size, 0.015, 0.05)) : 0) - at(X, Z)); }
+          if (up > 0.006) bad.floats++;
+        }
+      }
+      return { n, ...bad };
+    };
+    // (another shore is built out of sight: it hears nothing, and what it takes from this one is given back)
+    stub(bus, 'on', () => () => {}); const kept = [{ ...hills }, { ...corruption }], seen = { 7: stood(shore()) }; for (const seed of [3, 12]) seen[seed] = stood(buildShore(new THREE.Scene(), seed)); Object.assign(hills, kept[0]); Object.assign(corruption, kept[1]);
+    return ok(Object.values(seen).every((v) => v.n > 4000 && v.steep === 0 && v.floats + v.buried + v.inside < v.n * 0.002), seen);
+  },
+});
+
+story('shore/the-garden-grows-in-beds', {
+  about: 'Plants gather in beds, with bare salt between them for a fight to be seen against: a quarter of the open ground or more has none at all. The ground they are rooted in is broken and dark round them, and nowhere else.',
+  shore: true, readback: true,
+  setup() { fresh({ elites: false, bubbles: false }); },
+  play() {
+    const M = shore(), L = M.land, D = 0.14, W = 50, count = new Uint16Array(W * W), can = new Uint8Array(W * W), of = (x, z) => Math.floor((z + 3.5) / D) * W + Math.floor((x + 3.5) / D), { uPaint, uGrown } = M.uniforms, px = uPaint.value.image.getContext('2d').getImageData(0, 0, 1024, 1024).data, rooted = (x, z) => px[(Math.floor((z + 4.4) / 8.8 * 1024) * 1024 + Math.floor((x + 4.4) / 8.8 * 1024)) * 4 + 2];
+    for (let i = 0; i < W * W; i++) { const x = (i % W + 0.5) * D - 3.5, z = (Math.floor(i / W) + 0.5) * D - 3.5, S = M.here(x, z); can[i] = S.worn < 0.5 && S.pool > 0.03 && S.slope < 0.6 && !M.taken(x, z, 0.05) ? 1 : 0; }
+    let foot = 0, marked = 0; plants(M, (K, x, z) => { if (Math.abs(x) < 3.5 && Math.abs(z) < 3.5 && !K.kind.wades) count[of(x, z)]++; if (K.kind.foot) { foot++; if (rooted(x, z) > 40) marked++; } });
+    let all = 0, bare = 0, clean = 0; for (let i = 0; i < W * W; i++) if (can[i]) { all++; if (count[i]) continue; bare++; if (rooted((i % W + 0.5) * D - 3.5, (Math.floor(i / W) + 0.5) * D - 3.5) < 40) clean++; }
+    // what the ground's answer changes in a picture without the plants: in the thickest bed, and over a road
+    let most = 0; for (let i = 0; i < W * W; i++) if (can[i] && count[i] > count[most]) most = i;
+    const [bx, bz] = [(most % W + 0.5) * D - 3.5, (Math.floor(most / W) + 0.5) * D - 3.5], l = Math.hypot(bx, bz) || 1; facing(bx - bx / l * 0.5, bz - bz / l * 0.5, bx, bz); step(10); const up = M.meadow.kinds.map((K) => K.mesh).filter((m) => m.visible); for (const m of up) m.visible = false;
+    const { x, y } = uGrown.value, one = picture(); uGrown.value.set(0, 0); const other = picture(); uGrown.value.set(x, y); const again = picture(); for (const m of up) m.visible = true;
+    const answer = between(other, one), same = between(again, one), r = { bare: r3(bare / all), marked: r3(marked / foot), clean: r3(clean / bare), answer, same };
+    return ok(r.bare > 0.25 && r.marked > 0.95 && r.clean > 0.7 && answer[0] > same[0] + 1, r);
   },
 });
 

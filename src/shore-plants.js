@@ -46,6 +46,8 @@ const drift = (S, own, wide = 0.5) => smooth(0.02, 0.24, S.patch(own, wide));   
 const bank = (S, far = 0.22) => smooth(far, far * 0.35, S.pool);                                // 1 at the water's edge
 const verge = (S) => smooth(0.5, 0.32, S.road);                                                // 1 along a road, where the way is told by what grows beside it
 const wet = (S) => (S.pool < -0.02 && S.stain < 0.3 && S.her > 1.15 ? S.room : 0);
+// Beds: all the kinds gather in the same ones, by the springs, the pools, the foot of a cliff, about the bones and wherever a slow drift lies thick, and the salt between them is left bare, for a fight to be seen against. 1 in a bed, 0 out of it
+export const bedAt = (S) => smooth(-0.02, 0.12, S.patch(20, 0.62) + 0.14 * S.spring + 0.16 * smooth(0.1, 0.03, S.pool) + 0.1 * S.edge + 0.09 * Math.max(S.near('bones'), S.near('pools')));
 const bog = (kind, more) => ({ ...kind, bog: true, ...more });
 // what grows up on the bank of slabs round it all, against the sky, and how thickly
 const RIM = { saltgrass: 0.8, amberwort: 0.7, saltbloom: 0.8, squill: 0.35, lavender: 0.45, ashmoss: 0.3, holly: 0.3 };
@@ -205,7 +207,7 @@ export const SHORE_PLANTS = {
   },
   // Pads: rosettes of small round leaves adrift on the pools, a straw-white star open in the middle of some
   pads: {
-    many: 420, size: [0.6, 1.5], tall: 0.02, far: [2.5, 3.6], shade: 0, tilt: 0, rare: true, clump: 0.04, lies: 0, wades: true, floats: true, sway: [0.35, 0, 0.5, 0], ring: [2, 0.5],
+    many: 260, size: [0.6, 1.5], tall: 0.02, far: [2.5, 3.6], shade: 0, tilt: 0, rare: true, clump: 0.04, lies: 0, wades: true, floats: true, sway: [0.35, 0, 0.5, 0], ring: [2, 0.5],
     cut: 'palm', pairs: 13, tint: ['#5f9a84', '#7f9c62'], pale: '#efe2ba', glow: '#a6f0dc', skin: ['leaf', 'blade'], open: [0.05, 0.8, 0, 1.6], veins: [0.7, 0.5], bend: 0, sheen: 1.5,
     where: (S) => wet(S) * (0.15 + 0.6 * drift(S, 13, 0.3)) * (0.3 + 0.7 * S.spring),
     shape: (S, r) => {
@@ -222,10 +224,10 @@ export const SHORE_PLANTS = {
   },
   // Ringcrust: lichen, in frilled rounds that have run into one another
   ringcrust: {
-    many: 1600, size: [0.45, 1.6], foot: 0.012, tall: 0.012, far: [2.1, 3.1], shade: 0, lichen: true, lies: 1, tilt: 0.05, sway: [0, 0, 0, 0.1], ring: [6, 0], clump: 0.26,
+    many: 900, size: [0.5, 1.5], foot: 0.012, tall: 0.012, far: [2.1, 3.1], shade: 0, lichen: true, lies: 1, tilt: 0.05, sway: [0, 0, 0, 0.1], ring: [6, 0], clump: 0.26,
     cut: 'star', pairs: 31, tint: ['#8d9c8c', '#7d959a'], pale: '#b5b2a2', glow: '#c9ead8', skin: ['cap', 'cap'], dew: 0, open: [0.1, 0.4, 0, 0.8], veins: [0.1, 0.45], bend: 0, sheen: 0.1,
     where: (S) => (S.pool > 0.03 && S.slope < 1.3 ? 1 : 0) * salt(S) * (1 - S.soft) * smooth(0.006, 0.014, S.crack) * (0.75 * S.near('towers') + 0.4 * S.near('crystals') + 0.3 * drift(S, 15, 0.5) + 0.25 * S.edge),
-    shape: (S, r) => ring(S, 5, r, (yaw, i) => { const d = i ? 0.014 + 0.009 * r() : 0, R = (i ? 0.009 : 0.017) * (0.75 + 0.6 * r()), [x, , z] = turn(yaw, d, 0, 0), y = 0.0022 + 0.0006 * (i % 3); card(S, () => [x, y, z], () => R * 1.25, [-x * 2, 1, -z * 2], { cup: () => 0.03, mat: () => [0, 1, 0] }); }, 0.9),
+    shape: (S, r) => ring(S, 5, r, (yaw, i) => { const d = i ? 0.014 + 0.009 * r() : 0, R = (i ? 0.009 : 0.017) * (0.75 + 0.6 * r()), [x, , z] = turn(yaw, d, 0, 0), y = 0.0009 + 0.0004 * (i % 3); card(S, () => [x, y, z], () => R * 1.25, [-x * 2, 1, -z * 2], { cup: () => 0.03, mat: () => [0, 1, 0] }); }, 0.9),
   },
   // Saltbloom: frost flowers, grown where brine has dried: rosettes of thin curled blades, brittle as ash. They stand there and glint, and hold a little of any light that goes by
   saltbloom: {
@@ -280,23 +282,24 @@ export function settled(spots, land, here, { solids, spikes, taken = () => false
   };
   const fits = (k, x, z, S) => S.worn <= 0.9 && S.pool >= (k.shallows ? -0.035 : 0.015) && slope(x, z) <= STEEP && !taken(x, z, (k.gap || 0.01) * 0.5);
   for (const [name, k] of Object.entries(SHORE_PLANTS).sort(([, a], [, b]) => b.tall - a.tall)) {
-    const s = spots[name], out = [], near = new Map(); let n = 0;
+    let s = spots[name], n = 0; const near = new Map(), tooTall = (x, z, size) => k.tall * size > 0.07 && here(x, z).calm < 0.1;
+    if (!k.wades && !k.trails) { for (let i = 0; i < s.length; i += 8) if (s[i + 7] * 31.7 % 1 < bedAt(here(s[i], s[i + 2]))) { s.copyWithin(n, i, i + 8); n += 8; } s = s.subarray(0, n); n = 0; }
     for (let i = 0; i < s.length; i += 8) { const q = square(s[i], s[i + 2]); near.set(q, (near.get(q) || 0) + 1); }
     for (let i = 0; i < s.length; i += 8) {
       let x = s[i], z = s[i + 2], size = s[i + 3]; const own = s[i + 7], S = here(x, z), own2 = own * 53.7 % 1;
-      if (k.trails) { const p = lipBy(at, x, z, s[i + 4]); if (!p || S.worn > 0.9 || taken(...p, 0.005) || stone.inside(...p)) continue; [x, z] = p; s[i + 1] = at(x, z) - 0.002; }
-      else if (k.wades) { const y = level(x, z); if (S.worn > 0.9 || y < at(x, z) + 0.006 || slope(x, z) > STEEP || stone.inside(x, z)) continue; if (k.floats) s[i + 1] = y - 0.0005; }
+      if (k.trails) { const p = lipBy(at, x, z, s[i + 4]); if (!p || S.worn > 0.9 || taken(...p, 0.005) || stone.inside(...p) || tooTall(...p, size)) continue; [x, z] = p; s[i + 1] = at(x, z) - 0.002; }
+      else if (k.wades) { const y = level(x, z); if (S.worn > 0.9 || y < at(x, z) + 0.006 || slope(x, z) > STEEP || stone.inside(x, z) || tooTall(x, z, size)) continue; if (k.floats) s[i + 1] = y - 0.0005; }
       else {
         if (k.lies !== 0 && k.gap !== 0.075) { let best = fits(k, x, z, S) ? shelter(x, z, (k.gap || 0) / 2) : -9; const a0 = x, c0 = z; for (let q = 1; q < 7; q++) { const d = 0.008 + 0.006 * q, a = own * 40 + q * 2.4, X = a0 + Math.cos(a) * d, Z = c0 + Math.sin(a) * d; if (Math.max(Math.abs(X), Math.abs(Z)) > HALF - 0.05 || !fits(k, X, Z, here(X, Z))) continue; const w = shelter(X, Z, (k.gap || 0) / 2) - 9 * d; if (w > best) { best = w; x = X; z = Z; } } if (best < -8) continue; }
         else if (!fits(k, x, z, S)) continue;
         // (the more of its kind about it, the bigger it has grown)
         let crowd = 0; const q0 = square(x, z); for (const d of [0, 1, -1, 512, -512]) crowd += near.get(q0 + d) || 0;
-        size = Math.max(k.size[0] * 0.8, size * (0.62 + 0.45 * smooth(1, 7, crowd)));
+        size = Math.max(k.size[0] * 0.8, size * (0.65 + 0.55 * smooth(1, 6, crowd)));
         let foot = (k.foot || 0.02) * size, gx = 0, gz = 0, rough = 9;
         for (let t = 0; t < 3; t++) { const f = Math.max(0.012, foot), y = at(x, z); gx = (at(x + f, z) - at(x - f, z)) / (2 * f); gz = (at(x, z + f) - at(x, z - f)) / (2 * f); rough = 0; for (let q = 0; q < 6; q++) { const c = Math.cos(q * TAU / 6) * f, e = Math.sin(q * TAU / 6) * f; rough = Math.max(rough, Math.abs(at(x + c, z + e) - y - gx * c - gz * e), stone.inside(x + c * 0.7, z + e * 0.7) ? 9 : 0); } if (rough < 0.012) break; size *= 0.7; foot *= 0.7; }
         if (rough >= 0.012 || size < k.size[0] * 0.55 || stone.inside(x, z)) continue;
         const over = stone.room(x, z); if (k.tall * size > over) { size = over / k.tall; if (size < k.size[0] * 0.7) continue; }
-        if (k.tall * size > 0.07 && here(x, z).calm < 0.1) continue;
+        if (tooTall(x, z, size)) continue;
         // (none comes up through another's middle)
         foot = Math.min(0.04, (k.foot || 0.02) * size); const c = square(x, z); let hit = false;
         for (let a = -1; a <= 1 && !hit; a++) for (let b = -1; b <= 1 && !hit; b++) for (const r of roots.get(c + a * 512 + b) || []) if (Math.hypot(r[0] - x, r[1] - z) < 0.42 * (r[2] + foot)) { hit = true; break; }
@@ -360,13 +363,13 @@ vec3 salts(vec2 p) {
 }
 `;
 const FOOT_FRAGMENT = /* glsl */`
-centroid varying vec4 vFoot;
+centroid varying vec4 vFoot; uniform vec3 uQuiet;   // uQuiet: how much of its colour each gives up, how light one may be before it is held back, and how hard
 `;
 // what the shore asks of a plant besides the jungle's shader
 export function suitShore(material, kind) {
   const cut = (a, b) => { if (!material.vertexShader.includes(a)) throw new Error(`shore-plants: the jungle's plants have no ${a}`); material.vertexShader = material.vertexShader.replace(a, () => b); };
   if (kind.fingers) { if (!material.fragmentShader.includes(FERN)) throw new Error('shore-plants: the jungle\'s ferns are cut another way'); material.fragmentShader = material.fragmentShader.replace(FERN, () => FINGERS); material.defines.CUT = 8; }
-  material.uniforms.uFoot = { value: new THREE.Vector4(...LOOK.nums('shore-root-foot', [0.007, 0.03, 0.5, 0.12])) };
+  material.uniforms.uFoot = { value: new THREE.Vector4(...LOOK.nums('shore-root-foot', [0.007, 0.03, 0.5, 0.12])) }; material.uniforms.uQuiet = { value: new THREE.Vector3(...LOOK.nums('shore-plant-quiet', [0.25, 0.22, 2])) };
   cut('void main() {', `${SALT}${FOOT_VERTEX}void main() {`);
   const paint = (a, b) => { if (!material.fragmentShader.includes(a)) throw new Error(`shore-plants: the jungle's plants have no ${a}`); material.fragmentShader = material.fragmentShader.replace(a, () => b); };
   if (kind.trails) cut('vec3 at = aRoot.xyz + p;', `vec3 at = aRoot.xyz + p;
@@ -385,7 +388,7 @@ export function suitShore(material, kind) {
     at.y += clamp(under + clamp(up * 0.3, 0.0008, 0.003) - at.y, 0.0, aPart.w < -1.5 ? 0.0 : max(clamp((up - sunk) * 3.0, 0.0, 0.03), 0.06 * smoothstep(0.2, 0.5, aMat.x)));`);
   cut('  n = normalize(n);\n', `  n = normalize(n);
   float dead = smoothstep(uFoot.w, uFoot.w * 0.8, dice(aTurn.w, 5.0)), creep = mix(uFoot.x, uFoot.y, dead) * (0.6 + 0.8 * dice(aTurn.w, 9.0));
-  vFoot = vec4(mix(salts(aRoot.xz), uSaltB * 1.1, 0.7 * dead * step(-1.5, aPart.w)), aPart.w < -1.5 ? -1.0 : ${kind.floats ? '9.0' : kind.trails ? 'position.x / 0.012' : `max(0.0, at.y - texture2D(uLand, onMap(at.xz)).r) / creep`});
+  vFoot = vec4(mix(salts(aRoot.xz), uSaltB * 1.1, aPart.w < -1.5 ? 0.1 : 0.55 * dead), aPart.w < -1.5 ? -1.0 : ${kind.floats ? '9.0' : kind.trails ? 'position.x / 0.012' : `max(0.0, at.y - texture2D(uLand, onMap(at.xz)).r) / creep`});
 `);
   cut('vWet = uPosed', `if (aPart.w < -1.5) vLit.xy = vec2(0.75, 0.75 * canopy(at.xz)); vTint = mix(vTint, dot(vTint, vec3(0.4, 0.45, 0.15)) * vec3(1.18, 1.0, 0.74), 0.8 * dead); vWet = uPosed`);
   paint('void main() {', `${FOOT_FRAGMENT}void main() {`);
@@ -393,13 +396,14 @@ export function suitShore(material, kind) {
   if (vFoot.a < 1.6) {
     vec2 at = (cameraPosition - vV).xz * 8.3; vec4 grain = textureLod(uNoise, at, max(0.0, log2(max(length(px), length(py)) * 8.3 * 128.0)));
     salted = vFoot.a < -0.5 ? 1.0 : smoothstep(1.0, 0.25, vFoot.a + 1.3 * (grain.g - 0.5)); crust *= (0.55 + 0.9 * grain.g) * (0.86 + 0.28 * grain.b);
-    if (vFoot.a < -0.5) { vec4 bits = textureLod(uNoise, at * 2.7, max(0.0, log2(max(length(px), length(py)) * 22.4 * 128.0))); vec2 q = vec2(vUv2.x, vUv2.y * 2.0 - 1.0); solid = step(length(q) + 0.8 * (bits.r - 0.5) + 1.3 * (bits.g - 0.5) + 0.8 * (bits.b - 0.5), 0.82); crust *= (0.9 + 0.9 * bits.b) * smoothstep(-0.2, 0.4, vUv2.y); }
+    if (vFoot.a < -0.5) { vec4 bits = textureLod(uNoise, at * 2.7, max(0.0, log2(max(length(px), length(py)) * 22.4 * 128.0))); vec2 q = vec2(vUv2.x, vUv2.y * 2.4 - 1.0); solid = step(length(q) + (0.8 * (bits.r - 0.5) + 1.2 * (bits.g - 0.5) + 0.6 * (bits.b - 0.5)) * (1.0 - smoothstep(0.4, 0.9, max(abs(q.x), abs(q.y)))), 0.8); crust *= (0.75 + 0.8 * bits.b) * smoothstep(-0.2, 0.4, vUv2.y); }
   }
 ${kind.lichen ? `  { vec2 q = vec2(vUv2.x, vUv2.y * 2.0 - 1.0), at = (cameraPosition - vV).xz; float fuzz = max(0.0, log2(max(length(px), length(py)) * 14.0 * 128.0)), l = length(q); vec4 lobes = textureLod(uNoise, at * 14.0 + vLife.w, fuzz);
-    float rim = 0.74 + 0.5 * (lobes.g - 0.5) + 0.35 * (lobes.r - 0.5) - l, gone = 0.42 + 0.3 * vLife.w - 0.9 * lobes.a + 0.5 * (lobes.b - 0.5) - l * 0.5;   // (its edge runs out in lobes, and the oldest of it, in the middle, has flaked away)
-    solid = step(max(-rim, gone), 0.0); salted = max(salted, max(smoothstep(0.16, 0.0, rim) * 0.6, 0.35 + 0.5 * (lobes.b - 0.5))); }
+    float rim = 0.78 + 0.55 * (lobes.g - 0.5) + 0.3 * (lobes.r - 0.5) - l, gone = 0.2 + 0.25 * vLife.w - 0.9 * lobes.a - l * 0.6;   // (its edge runs out in lobes, and the oldest of it, in the middle, has flaked away)
+    solid = step(max(-rim, gone), 0.0); salted = max(salted, clamp(0.25 + 1.2 * (lobes.b - 0.5) + 0.35 * smoothstep(0.35, 0.05, rim), 0.0, 1.0)); }
 ` : ''}  if (solid < 0.4) discard;`);
-  paint('vec3 col = tint * mix(1.0, 0.25 + 1.5 * skin.b, 0.5 + 0.5 * near) * (0.75 + 0.5 * mark.g);', `vec3 col = mix(tint * mix(1.0, 0.25 + 1.5 * skin.b, 0.5 + 0.5 * near) * (0.75 + 0.5 * mark.g), crust, salted); n = normalize(mix(n, vec3(0.0, 1.0, 0.0), 0.6 * salted));`);
+  paint('vec3 col = tint * mix(1.0, 0.25 + 1.5 * skin.b, 0.5 + 0.5 * near) * (0.75 + 0.5 * mark.g);', `{ float light = dot(tint, vec3(0.3, 0.55, 0.15)); tint = mix(tint, vec3(light), uQuiet.x) / (1.0 + uQuiet.z * max(0.0, light - uQuiet.y)); }
+  vec3 col = mix(tint * mix(1.0, 0.25 + 1.5 * skin.b, 0.5 + 0.5 * near) * (0.75 + 0.5 * mark.g), crust, salted); n = normalize(mix(n, vec3(0.0, 1.0, 0.0), 0.6 * salted));`);
   paint('float gloss = uSheen * uWax', 'float gloss = (1.0 - salted) * uSheen * uWax');
   paint('col += uGlow * uEmit * (', 'col += (1.0 - salted) * uGlow * uEmit * (');
   if (kind.stone) return;
@@ -410,7 +414,7 @@ ${kind.lichen ? `  { vec2 q = vec2(vUv2.x, vUv2.y * 2.0 - 1.0), at = (cameraPosi
   cut('mix(0.13, 1.0, clamp(high', 'mix(0.42, 1.0, clamp(high');   // (out on the salt no other leaves stand over their feet)
   cut('float size = aRoot.w;', 'float size = aRoot.w * mix(1.0, smoothstep(0.16, 0.42, distance(aRoot.xyz + vec3(0.0, uTall * aRoot.w * 0.6, 0.0), cameraPosition)), step(0.06, uTall));');
   cut('clamp(uOpen.x + ', 'clamp(uOpen.x + 0.9 * woke + ');
-  cut('float b = aMat.x * aMat.x * uBend', 'float b = (0.45 + 0.65 * woke) * aMat.x * aMat.x * uBend');
+  cut('float b = aMat.x * aMat.x * uBend', 'float b = (0.4 + 0.4 * woke) * mix(0.35, 1.0, smoothstep(0.2, 1.4, distance(aRoot.xz, uJ.xz))) * aMat.x * aMat.x * uBend');   // (the wind hardly stirs them near the jelly, where a bug has to be seen coming)
   cut('// and whatever it is, it lies down', `p.xz += (away * 0.3 + 0.25 * vec2(sin(seed * 50.0), cos(seed * 50.0))) * abs(up) * jolt; p.y *= 1.0 - 0.18 * jolt;
     p.xz += vec2(sin(seed * 71.0), cos(seed * 71.0)) * up * up / (uTall * aRoot.w + 0.01) * 0.45 * (1.0 - woke);   // (asleep it hangs over to one side)
     // and whatever it is, it lies down`);
