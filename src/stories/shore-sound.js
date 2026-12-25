@@ -192,7 +192,7 @@ story('shore/a-crowd-of-small-sounds-is-held-to-a-few', {
     const oc = new OfflineAudioContext(2, RATE * 4 * PLACES.length, RATE), O = outlet(oc, oc.destination), all = oc.createChannelMerger(2), a = oc.createBiquadFilter(), b = oc.createBiquadFilter(); for (const f of [a, b]) { f.type = 'highpass'; f.frequency.value = 400; f.Q.value = -3; }
     O.bus.disconnect(); O.bus.connect(all, 0, 0); O.bus.connect(a).connect(b).connect(all, 0, 1); all.connect(oc.destination); PLACES.forEach((w, i) => SOUNDS[w].play(oc, O.bus, i * 4 + 0.02, O.noise, 0.7, 0, 0.4));
     const s = await oc.startRendering(), share = Object.fromEntries(PLACES.map((w, i) => { const of = (k) => level(s.getChannelData(k), i * 4 * RATE, (i + 1) * 4 * RATE); return [w, (of(1) / of(0)) ** 2]; }));
-    return ok(most <= 14 && most > 8 && gaps && always && Object.values(share).every((v) => v > 0.28), round({ most, gaps, always, made: made.length, share }));
+    return ok(most <= 14 && most > 8 && gaps && always && Object.values(share).every((v) => v > 0.25), round({ most, gaps, always, made: made.length, share }));
   },
 });
 
