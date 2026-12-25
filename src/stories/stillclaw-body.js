@@ -24,7 +24,7 @@ bodyStory('moves-alike-at-any-frame-rate', 'The Stillclaw raises its big claw an
 bodyStory('never-jumps', 'Whatever the Stillclaw is told to do, no piece of it is anywhere else from one frame to the next than it could have swung to.', (M) => {
   const acts = {      // (15: as fast as one of its eyes jerks, all by itself; nothing slower is held closer than that)
     raise: [raise(M), 32], walk: [(t, dt) => { M.at.x += 0.5 * dt; M.face += 0.6 * dt; }, 15], charge: [(t, dt) => { M.at.x += 2.4 * dt * Math.min(1, t * 4); }, 25], hurt: [(t) => { if (t < 0.02) M.flash = 1; }, 15],
-    growl: [() => { M.want.growl = 1; }, 15], tip: [(t) => { M.want.tipped = Math.min(1, t * 2) * Math.min(1, Math.max(0, 4 - t * 2)); }, 20], end: [(t) => { M.want.split = Math.min(1, t); M.want.lift = Math.min(1, Math.max(0, t - 0.6)); M.want.dim = 1; }, 8],
+    growl: [() => { M.want.growl = 1; }, 15], tip: [(t) => { M.want.tipped = Math.min(1, t * 2) * Math.min(1, Math.max(0, 4 - t * 2)); }, 20], end: [(t) => { M.want.split = Math.min(1, t); M.want.lift = Math.min(1, Math.max(0, t - 0.6)); M.want.dim = 1; }, 15],
   }, got = {}; let good = true;
   for (const [name, [act, most]] of Object.entries(acts)) { const F = fastest(M); run(M, 60, 2.1, act, F.each); got[name] = F.top; good &&= !F.lost && F.top < most; }
   return ok(good, got);

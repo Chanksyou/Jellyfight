@@ -1,6 +1,7 @@
 // Stories: the Stillclaw's fight (src/stillclaw.js), the Paleshore's Boss, on shore number 7. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 import { PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
+import { juice } from '../juice.js';
 import { LOOK } from '../look.js';
 import { EVERY_ATTACK, G, checkAttack, holdJelly, ok, record, startStill, step, stillFight, stillHold, story, tp } from './kit.js';
 
@@ -207,7 +208,7 @@ scStory('eye-comes-round', 'With the crab behind the view, the view comes round 
   const B = stillFight(), turned = (a, b) => Math.atan2(sin(a - b), cos(a - b)), P = G().player.position, off = () => abs(turned(Math.atan2(P.x - B.at.x, P.z - B.at.z), tpc.yaw)), most = LOOK.num('stillclaw-camera-turn', 0) / 60;
   const back = () => { step(30); tp(B.at.x + sin(tpc.yaw + PI * 0.9) * 0.7, B.y0 + 0.01, B.at.z + cos(tpc.yaw + PI * 0.9) * 0.7); holdJelly(); tpc.snapTo(P); };
   back(); const from = off(); let was = tpc.yaw, go = 0, top = 0, jerk = 0; step(240, () => { const v = turned(tpc.yaw, was); was = tpc.yaw; jerk = max(jerk, abs(v - go)); go = v; top = max(top, abs(v)); return false; }); const to = off();
-  back(); let yaw = tpc.yaw; step(60, () => { tpc._hands = 0; return false; }); const hands = abs(turned(tpc.yaw, yaw)); document.body.classList.add('calm'); step(5); yaw = tpc.yaw; step(60); const calm = abs(turned(tpc.yaw, yaw)); document.body.classList.remove('calm');
+  back(); tpc._hands = 0; let yaw = tpc.yaw; step(60, () => { tpc._hands = 0; return false; }); const hands = abs(turned(tpc.yaw, yaw)); juice.calm = true; step(5); yaw = tpc.yaw; step(60); const calm = abs(turned(tpc.yaw, yaw)); juice.calm = false;
   return ok(from > 2 && to < 0.7 && top <= most + 1e-6 && jerk < most * 0.15 && hands < 1e-6 && calm < 1e-6, { from: r3(from), to: r3(to), top: r3(top * 60), jerk: r3(jerk * 60), hands: r3(hands), calm: r3(calm) });
 });
 
