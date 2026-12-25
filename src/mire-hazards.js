@@ -380,15 +380,15 @@ export class Hazards {
   }
   drawWisps(dt, ctx) {
     const { P, player, glow } = ctx, M = this.mire, t = this.t;
-    if ((this.wispT -= dt) <= 0) {              // a full pool near the jelly lights one by itself
+    if ((this.wispT -= dt) <= 0 && !M.hush.on) {              // a full pool near the jelly lights one by itself
       this.wispT = 2.5 + 3 * Math.random();
       const p = M.land.sours[Math.floor(Math.random() * M.land.sours.length)], d = p ? flat(p.x, p.z, P.x, P.z) : 9;
       if (d > 0.5 && d < 2.4 && p.gas > 0.45 && this.wisps.filter((w) => w.life > 0 && !w.marsh).length < 4) { const a = Math.random() * TAU, r = p.r * 0.6 * Math.random(); this.light(p.x + Math.cos(a) * r, 0.05, p.z + Math.sin(a) * r, p); p.gas -= 0.1; }
     }
-    if ((this.marshT -= dt) <= 0) { this.marshT = 3 + 5 * Math.random(); this.marsh(P, ctx.camera); }
+    if ((this.marshT -= dt) <= 0 && !M.hush.on) { this.marshT = 3 + 5 * Math.random(); this.marsh(P, ctx.camera); }
     for (const w of this.wisps) {
       if (w.life <= 0) { w.out = true; continue; }
-      w.life -= dt; w.wait -= dt; const jx = w.x - P.x, jz = w.z - P.z, j = Math.hypot(jx, jz) + 1e-5;
+      w.life -= dt; w.wait -= dt; if (M.hush.k > 0.4) w.life = Math.min(w.life, 1.2); const jx = w.x - P.x, jz = w.z - P.z, j = Math.hypot(jx, jz) + 1e-5;
       if (j > 3.6) w.life = 0;
       if (w.marsh) {      // near it, it goes on ahead; caught up with, led to its end, or with a bug about, it goes under
         const over = j < 0.2 || M.weave.read(M.weave.fear, w.x, w.z) > 0.3 || (j < 0.75 && w.wait <= 0 && flat(w.x, w.z, w.tx, w.tz) < 0.12 && (w.steps > 5 || !this.onward(w, P)));
@@ -399,8 +399,8 @@ export class Hazards {
       if (w.follow > 0) { const f = player.facing || 0, a = f + (w.seed - 0.5) * 1.6 + 0.5 * Math.sin(t * 0.6 + w.seed * 9); gx = P.x - Math.sin(a) * 0.42 - w.x; gz = P.z - Math.cos(a) * 0.42 - w.z; }
       else { if (w.wait <= 0 && !w.marsh) { w.wait = 2 + 3 * Math.random(); const p = w.pool; if (p) { const a = Math.random() * TAU, r = p.r * 0.9 * Math.sqrt(Math.random()); w.tx = p.x + Math.cos(a) * r; w.tz = p.z + Math.sin(a) * r; } } gx = w.tx - w.x; gz = w.tz - w.z; }
       const l = Math.hypot(gx, gz) + 1e-5, go = Math.min(1, l * 4) * (w.follow > 0 || w.steps ? 0.3 : 0.075), shy = smooth(0.42, 0.14, j) * 0.5, round = shy * 0.8 * (w.seed > 0.5 ? 1 : -1), k = 1 - Math.exp(-2.6 * dt), far = Math.hypot(w.x, w.z) + 1e-5, blow = M.sigh.at(w.x, w.z);
-      const bows = w.marsh ? 1.5 * smooth(0.95, 0.35, j) : 0, bx = jx / j * bows + w.x / far * blow * 1.6, bz = jz / j * bows + w.z / far * blow * 1.6;      // (it leans away from the jelly, and before her deep breath)
-      w.vx += (gx / l * go + jx / j * shy - jz / j * round + w.x / far * blow * 0.12 + 0.03 * Math.sin(t * 1.3 + w.seed * 50) - w.vx) * k; w.vz += (gz / l * go + jz / j * shy + jx / j * round + w.z / far * blow * 0.12 + 0.03 * Math.cos(t * 1.1 + w.seed * 37) - w.vz) * k;
+      const to = M.hush.lean, bows = (w.marsh ? 1.5 * smooth(0.95, 0.35, j) : 0) * (1 - Math.min(1, to)), bx = jx / j * bows + w.x / far * (blow * 1.6 - to * 1.7), bz = jz / j * bows + w.z / far * (blow * 1.6 - to * 1.7);      // (it leans away from the jelly, and before her deep breath; late in the night, to her)
+      w.vx += (gx / l * go + jx / j * shy - jz / j * round + w.x / far * (blow * 0.12 - to * to * 0.3) + 0.03 * Math.sin(t * 1.3 + w.seed * 50) - w.vx) * k; w.vz += (gz / l * go + jz / j * shy + jx / j * round + w.z / far * (blow * 0.12 - to * to * 0.3) + 0.03 * Math.cos(t * 1.1 + w.seed * 37) - w.vz) * k;
       w.x = Math.max(-PLAY, Math.min(PLAY, w.x + w.vx * dt)); w.z = Math.max(-PLAY, Math.min(PLAY, w.z + w.vz * dt));
       const low = Math.max(M.land.at(w.x, w.z), M.level(w.x, w.z)); w.y += (low + 0.055 + 0.016 * Math.sin(t * 1.7 + w.seed * 20) - w.y) * (1 - Math.exp(-3 * dt));
       // over a pool that is full of gas it flares
