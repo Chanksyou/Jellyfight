@@ -34,7 +34,7 @@ import { buildSalts } from './shore-salts.js';
 import { buildTrees } from './shore-trees.js';
 import { buildBirds } from './shore-birds.js';
 import { buildShells } from './shore-shells.js';
-import { buildCrust } from './shore-crust.js';
+import { THIN, buildCrust } from './shore-crust.js';
 
 const TAU = Math.PI * 2, TILE = 22, ROOM = 90000;   // (ROOM: triangles for the plants)
 const COMING = 15;                                   // s the river takes to come all the way down its channel and out over its third
@@ -46,11 +46,13 @@ const EMBER = new THREE.Vector3();
 //   tick(run, dt)       once a step of the game, for what it does to the jelly and the bugs
 //   wake(i), sleep()    high ground `i` has let its river go (how far that has come: ctx.awakeAt(x, z), 0..1); and a new night: all as it was
 //   reset(P)            the jelly has been put somewhere else
+//   soften(run, amount) a hit is landing on the jelly: gives back what is left of it
+//   solids              colliders no one sees (main.js adds them to the collision world)
 const PARTS = [buildSalts, buildTrees, buildBirds, buildShells, buildCrust];
 
 export function buildShore(scene, seed) {
   LOOK.vars = { ...LOOK.vars, ...Object.fromEntries(Object.entries(LOOK.vars).filter(([k]) => k.includes('shore')).map(([k, v]) => [k.replace('shore', 'jungle'), v])) };
-  const random = rng(seed * 7919 + 31), land = makeShore(seed), { at, slope, shore, roads, deepRoot, home } = land, weave = new Weave();
+  const random = rng(seed * 7919 + 31), land = makeShore(seed, THIN.on), { at, slope, shore, roads, deepRoot, home } = land, weave = new Weave();
   const root = new THREE.Group(); root.name = 'The Paleshore'; scene.add(root);
   const ways = [...roads, deepRoot], start = { x: home.sx * 2.78, z: home.sz * 2.78 };
 
@@ -80,7 +82,7 @@ export function buildShore(scene, seed) {
       get edge() { const wall = Math.max(at(x + 0.16, z), at(x - 0.16, z), at(x, z + 0.16), at(x, z - 0.16)) - y; return Math.max(smooth(0.12, 0.22, wall), smooth(-0.35, -0.05, Math.max(Math.abs(x), Math.abs(z)) - PLAY)); },
     };
   };
-  const crowded = new Float32Array(SIZE * SIZE), crowd = { near: (x, z) => weave.read(crowded, x, z), add: (x, z, r) => weave.spot(crowded, x, z, r, 0.9) }; const rooted = [];
+  const crowded = new Float32Array(SIZE * SIZE), crowd = { near: (x, z) => weave.read(crowded, x, z), add: (x, z, r) => weave.spot(crowded, x, z, r, 0.9) }; const rooted = land.thins.map((p) => ({ x: p.x, z: p.z, r: p.r * 1.25 }));   // (nothing stands on thin salt)
   const taken = (x, z, r) => Math.hypot(start.x - x, start.z - z) < 0.2 + r || rooted.some((p) => Math.abs(p.x - x) < 0.4 && Math.hypot(p.x - x, p.z - z) < p.r + r);
   const ctx = { root, land, weave, uniforms, here, start, stain, seed, moonAt, rooted, taken, ways, scene, awakeAt: (x, z) => awakeAt(land, uniforms.uAwake.value, x, z) }, parts = PARTS.map((build) => build(ctx));
   const spots = grow(random, here, at, taken, crowd, SHORE_PLANTS);
@@ -131,6 +133,7 @@ export function buildShore(scene, seed) {
     m.name = 'shore edge'; m.position.set(x * (PLAY + 0.1), 2, z * (PLAY + 0.1)); m.userData.noCollide = m.userData.noCameraFade = true; root.add(m);
     return m;
   });
+  for (const p of parts) solids.push(...p.solids || []);
 
   // --- the water, and the sky it shows
   buildSky(root, uniforms);
@@ -191,6 +194,7 @@ class Shore {
       id, duration, clock, music, track, treasures, toughness, power, xpMult, eliteHp,
       name: 'The Paleshore', subtitle: 'A test world', rooms: ['Shore'], parts: [],
       tick: (run, dt) => { if (run.t < this.ran) this.sleep(); this.ran = run.t; for (const p of this.parts) p.tick?.(run, dt); },   // (a new night: it is all asleep again)
+      soften: (run, amount) => this.parts.reduce((a, p) => p.soften?.(run, a) ?? a, amount),
       test: true,                          // never saved, never scored: every run here is a dev run (run.js)
       wading: (p) => { const d = this.deep(p.x, p.z); return d > 0.012 && p.y < this.level(p.x, p.z) - 0.008; },
       downstream: (p, v) => { const c = this.bed.at(p.x, p.z), q = c && this.bed.next(c); if (!c || c === q) return 0; const l = Math.hypot(q.x - c.x, q.z - c.z) || 1, s = Math.hypot(v.x, v.z); return s > 0.05 ? Math.max(0, ((q.x - c.x) * v.x + (q.z - c.z) * v.z) / (l * s)) : 0; },   // 1 going down with the river (run.js)
