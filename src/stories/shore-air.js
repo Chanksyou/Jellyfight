@@ -72,11 +72,11 @@ story('shore/a-star-falls-in-the-water', {
   setup() { fresh({ bubbles: false, elites: false, lash: false }); },
   play() {
     const { APT, GAME, tpc } = G(), M = shore(), A = air(), sky = A.sky, t = M.land.tops.find((q) => q.make === 'mirror'), gl = APT.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
-    stand(t.x, t.z, 0); tpc.pitch = 0.6; step(30); sky.next = [99, 99, 99]; sky.still(); sky.next = [99, 99, 99];
+    const pitch = tpc.pitch; stand(t.x, t.z, 0); tpc.pitch = 0.6; step(30); sky.next = [99, 99, 99]; sky.still(); sky.next = [99, 99, 99];
     const look = () => { GAME.render(); const px = new Uint8Array(w * h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; }, set = M.uniforms.uMeteor.value;
     // (the same moment with the star, and without)
     sky.fall(M.yaw + Math.PI, 0.75); step(22); const on = set.w, lit = look(); set.w = 0; const dark = look(); let more = 0; for (let k = 0; k < lit.length; k += 4) if (lit[k + 1] - dark[k + 1] > 16) more++;
-    step(60); return ok(on > 0.5 && more > 6 && set.w === 0 && !sky.star, { on: r3(on), more });
+    step(60); tpc.pitch = pitch; return ok(on > 0.5 && more > 6 && set.w === 0 && !sky.star, { on: r3(on), more });
   },
 });
 
