@@ -268,7 +268,7 @@ export class Saltwright {
       if (t < lock || !m.yaws.length) {
         const at = atan2(this.px - this.x, this.pz - this.z), off = (this.vx * cos(at) - this.vz * sin(at)) * (m.h - lock) * S.lead / max(this.far, 0.1);   // how far round it you'll be when the blow lands, lead= times over: swim on and you're between the two
         this.turnTo(at, 14, this.dt, TURN * 3); const best = clamp(wrap(at - this.yaw), -0.6, 0.6) + this.yaw;
-        m.yaws[0] = best; if (n > 1) m.yaws[1] = best + (abs(off) > S.apart * 0.6 ? clamp(off, -1.2, 1.2) : S.apart * (m.arm ? -1 : 1));
+        m.yaws[0] = best; if (n > 1) m.yaws[1] = best + (abs(off) > S.apart * 0.6 ? clamp(off, -2.2, 2.2) : S.apart * (m.arm ? -1 : 1));
         m.x = this.x; m.z = this.z;
       }
       for (let i = 0; i < n; i++) {
