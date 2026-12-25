@@ -1275,7 +1275,7 @@
   --stillclaw-night: 0.58 0.74 0.74 0.62 0.4 0.35;   /* at its darkest, how much is gone (0-1) of: the sky's light, the moon's on the land, the haze, the sky, the light in the trails, what falls on the jelly and the bugs */
   --stillclaw-pan-a: #2e333d;  --stillclaw-pan-b: #979da8;  --stillclaw-pan-stain: #3a2f2a;  --stillclaw-heart: #e0288c;  --stillclaw-storm: #8d94a3;  --stillclaw-storm-thick: 0.95;  --stillclaw-rubble-pale: #a4abb6;  --stillclaw-rubble-deep: #333c48;   /* the pan's salt, in its hollows and on its edges, and what has stained it; the light its heart sends through the cracks (the corruption's: --shore-corrupt); the storm, and how thick it is; the slabs of the floor it throws up */
   /* how it gets up (src/stillclaw-rise.js), and how it ends (stillclaw-end.js): s from 5:00 to the fight; s before 5:00 that its breaths begin to shorten; what pours off it */
-  --stillclaw-rise: 3.4;  --stillclaw-rise-last: 60;  --stillclaw-rise-brine: #a9ccd4 #6f97a2 #46574a #dfe9ee;  --stillclaw-soul: #c9d6f2;
+  --stillclaw-rise: 4.2;  --stillclaw-rise-last: 60;  --stillclaw-rise-brine: #a9ccd4 #6f97a2 #46574a #dfe9ee;  --stillclaw-soul: #c9d6f2;
   /* its salt (src/stillclaw-salt.js): white where it is broken off, blue inside, its edges against the light, what shines in its cracks; and how hard the screen shakes for each blow (0-1) */
   --stillclaw-salt-pale: #e4edf5;  --stillclaw-salt-deep: #3f6687;  --stillclaw-salt-rim: #a9cfe8;  --stillclaw-salt-hot: #ffb000;
   --stillclaw-set-shake: 0.22;  --stillclaw-flick-shake: 0.1;  --stillclaw-sidle-shake: 0.14;  --stillclaw-smash-shake: 0.16;  --stillclaw-burst-shake: 0.12;  --stillclaw-step-shake: 0.08;  --stillclaw-offer-shake: 0.34;
