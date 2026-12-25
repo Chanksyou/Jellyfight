@@ -161,9 +161,9 @@ export class Crabs {
     if (c.mode === 'back') { to[TALL] = 0.75; to[EYES] = 0.6; if (this.go(c, c.tx, c.tz, SPRINT * 0.85, dt) < 0.01 || c.stuck > 0.7) { c.stuck = 0; c.mode = 'pick'; c.t = 0.6 + r(); } return; }
     // down behind the wave: up on its toes a moment, and then after it
     if (c.mode === 'ready') { to[TALL] = 1.25; this.still(c, dt); if (c.t <= 0) { c.mode = 'down'; this.trips++; } return; }
-    if (c.mode === 'down') { if (this.wet(c, 1)) return this.back(c); if (G.deep(c.x + clamp(c.tx - c.x, -0.05, 0.05), c.z + clamp(c.tz - c.z, -0.05, 0.05)) > 0.001) this.still(c, dt); else if (this.go(c, c.tx, c.tz, TROT * (1 + c.own), dt) < 0.012 || c.stuck > 0.7) { c.stuck = 0; c.mode = 'hem'; c.t = 5 + 6 * r(); c.hold = 0.8; } if (c.stay < -8) this.back(c); return; }
+    if (c.mode === 'down') { if (G.soon(c.x, c.z, SPRINT * 0.7)) return this.back(c); if (G.deep(c.x + clamp(c.tx - c.x, -0.05, 0.05), c.z + clamp(c.tz - c.z, -0.05, 0.05)) > 0.001) this.still(c, dt); else if (this.go(c, c.tx, c.tz, TROT * (1 + c.own), dt) < 0.012 || c.stuck > 0.7) { c.stuck = 0; c.mode = 'hem'; c.t = 5 + 6 * r(); c.hold = 0.8; } if (c.stay < -8) this.back(c); return; }
     if (c.mode === 'hem') {      // along the lit hem, picking, a few side-steps at a time
-      if (this.wet(c, 0.75) || c.t <= 0) return this.back(c);
+      if (G.soon(c.x, c.z, SPRINT * 0.7) || c.t <= 0) return this.back(c);
       to[FEED] = 1; to[TALL] = 0.7; to[EYES] = 0.9; if ((c.hold -= dt) < 0) { const low = h.low, p = low[(r() * low.length) | 0], d = Math.hypot(p.x - c.x, p.z - c.z), k = Math.min(1, 0.05 / (d + 1e-3)); c.tx = c.x + (p.x - c.x) * k; c.tz = c.z + (p.z - c.z) * k; c.hold = 1 + 1.5 * r(); } if (c.hold > 0.7) this.go(c, c.tx, c.tz, STEP, dt); else this.still(c, dt); return;
     }
     if (c.mode === 'greet') { this.still(c, dt); const o = c.mate; to[WAVE] = c.t > 0.3 ? 1 : 0; to[TALL] = 1.1; if (o) this.face(c, o.x, o.z, dt); if (c.t <= 0) { c.mode = 'pick'; c.mate = null; c.t = 1 + r(); } return; }

@@ -23,14 +23,19 @@ export class Ground {
     for (const p of land.river) spot(p.x, p.z, p.half + 0.04, 0);
     for (const p of rooted) spot(p.x, p.z, p.r + 0.03, 0);
     for (let k = 0; k < N * N; k++) washed[k] = map[k] === 2 && H[k] < swell.A[k] * 0.98 ? 1 : 0;      // (a common wave runs over it)
+    // how far it is from each square up to sand no common wave reaches (m)
+    const up = this.up = new Float32Array(N * N); for (let k = 0; k < N * N; k++) up[k] = map[k] === 2 && !washed[k] ? 0 : 9; for (const s of [1, -1]) for (let i = N + 1; i < N * N - N - 1; i++) { const k = s > 0 ? i : N * N - 1 - i; up[k] = Math.min(up[k], up[k - s] + CELL, up[k - s * N] + CELL, up[k - s * (N + 1)] + CELL * 1.414, up[k - s * (N - 1)] + CELL * 1.414); }
     this.spots = this.beaches();
   }
   may(x, z) { return this.map[square(x, z)]; }
   at(x, z) { return this.land.at(x, z); }
+  square(x, z) { return square(x, z); }
   // can it go straight from here to there?
   clear(x, z, X, Z, least = 1) { const n = Math.ceil(Math.hypot(X - x, Z - z) / 0.025); for (let i = 1; i <= n; i++) if (this.may(x + (X - x) * i / n, z + (Z - z) * i / n) < least) return false; return true; }
   // how deep the sea will lie here `s` seconds from now (m; below 0: how far under the sand it is). The swell's own clock, put on
   deep(x, z, s = 0) { const S = this.swell, L = S.uniforms.uLong.value; S.time += s; L.x += s; const y = S.level(x, z); S.time -= s; L.x -= s; return y - this.land.at(x, z); }
+  // will the sea be here before one that runs at `fast` (m/s) could be up out of its way, were it to start `s` seconds from now?
+  soon(x, z, fast, s = 0, spare = 0.3) { const all = spare + Math.min(1.6, this.up[square(x, z)] / fast); for (let i = 0; i < 4; i++) if (this.deep(x, z, s + all * i / 3) > -0.0006) return true; return false; }
   // which way is inland (the way out of still water), into `out`
   inland(x, z, out) { const e = 0.07, { shore } = this.land, a = shore(x + e, z) - shore(x - e, z), b = shore(x, z + e) - shore(x, z - e), l = Math.hypot(a, b) + 1e-6; out.x = a / l; out.z = b / l; return out; }
   // the beaches: places where a good patch of sand is washed by common waves, the best first: { x, z, n, sea: which way that is, wet: [the washed squares near by], dry: a place to rest above them }

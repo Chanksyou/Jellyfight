@@ -7,14 +7,14 @@
 // (`uLong`: coast-hazards.js) is there they are up, and stay up until it has drawn off.
 import { bus } from './events.js';
 import * as juice from './juice.js';
-import { rng, smooth } from './jungle-land.js';
+import { CELL, HALF, N, rng, smooth } from './jungle-land.js';
 import { lit } from './jungle-shader.js';
 import { FOOT, HEAD, LIGHT, Shape, TAU, clamp, ease, many, mix, springs, wrap } from './coast-walk.js';
 import { laid } from './coast-crabs.js';
 
 const TALL = 0.029;                                  // m from its feet to its crown
 const NEAR = 0.5, BUG = 0.6, WARY = 0.85;            // m: the jelly, or a bug, this close and they are off; and from here on they look up and edge away
-const RUN = 0.5, CHASE = 0.3, WALK = 0.09, FLY = 1.15;      // m/s
+const RUN = 0.58, CHASE = 0.32, WALK = 0.09, FLY = 1.15;      // m/s
 const DOWN = 0.46;                                   // how much of the time a foot is down
 const HIGH = 0.12;                                   // m over the surf
 const STEP = 0.02, KEPT = 64;                        // s: how finely the leader's way is kept, and how much of it
@@ -96,10 +96,10 @@ export class Runners {
 
   // a new night: the first flock asleep on the high sand, the other at the waves
   sleep() {
-    const r = this.random = rng(this.seed * 211 + 3); this.lifts = 0; this.t = 0; let id = 0;
+    const r = this.random = rng(this.seed * 211 + 3); this.lifts = this.hops = this.t = 0; let id = 0;
     this.flocks = this.homes.map(([beach, n], i) => {
       const f = { beach, x: beach.x, z: beach.z, aim: beach, mode: i ? 'feed' : 'rest', t: 20 + 14 * r(), from: { x: 9, z: 9 }, air: { x: 0, y: 0, z: 0, yaw: 0, turn: 0, bank: 0, v: 0, way: [], t: 0, left: 0 }, was: new Float32Array(KEPT * 6), n: 0, birds: [] };
-      for (let k = 0; k < n; k++) { const p = beach.roost[k], b = { id: id++, i: k, f, own: r(), S: TALL * (0.9 + 0.1 * r()), x: p.x, z: p.z, y: 0, up: 0, vx: 0, vz: 0, vy: 0, yaw: this.wind + (r() - 0.5) * 0.9, bank: 0, pitch: 0, go: r(), step: 0, gx: 0, gz: 0, tx: p.x, tz: p.z, fast: WALK, mode: i ? 'feed' : 'rest', t: r() * 3, think: r() * 0.2, lag: 0, beat: r() * TAU, wide: 0, off: [(k % 3 - 1) * 0.075 + 0.05 * (r() - 0.5), 0.035 * (r() - 0.5), 0.05 * (r() - 0.5)], x0: 0, y0: 0, z0: 0, place: p, v: new Float32Array(QUICK.length), s: new Float32Array(QUICK.length), to: new Float32Array(QUICK.length), sea: -9 }; if (!i) { b.v[SLEEP] = b.v[LEG] = 1; b.t = 9; } b.y = this.ground.at(b.x, b.z); f.birds.push(b); }
+      for (let k = 0; k < n; k++) { const p = beach.roost[k], b = { id: id++, i: k, f, own: r(), S: TALL * (0.9 + 0.1 * r()), x: p.x, z: p.z, y: 0, up: 0, vx: 0, vz: 0, vy: 0, yaw: this.wind + (r() - 0.5) * 0.9, bank: 0, pitch: 0, go: r(), step: 0, gx: 0, gz: 0, tx: p.x, tz: p.z, fast: WALK, mode: i ? 'feed' : 'rest', t: r() * 3, think: r() * 0.2, lag: 0, beat: r() * TAU, wide: 0, off: [(k % 3 - 1) * 0.075 + 0.05 * (r() - 0.5), 0.035 * (r() - 0.5), 0.05 * (r() - 0.5)], x0: 0, y0: 0, z0: 0, place: p, v: new Float32Array(QUICK.length), s: new Float32Array(QUICK.length), to: new Float32Array(QUICK.length), sea: -9 }; if (!i) { b.v[SLEEP] = b.v[LEG] = 1; b.t = 9; } b.y = this.ground.at(b.x, b.z) + STANDS * b.S; f.birds.push(b); }
       return f;
     });
   }
@@ -123,8 +123,8 @@ export class Runners {
     else {
       a.v += (FLY - a.v) * ease(3, dt); if (!last && d < 0.34) a.way.shift();
       if (last && d < 0.62) {      // is it fit to come down on? Else once more round
-        const to = f.next, off = Math.hypot(to.dry.x - J.x, to.dry.z - J.z), sea = Math.max(G.deep(to.dry.x, to.dry.z, 1), G.deep(to.dry.x, to.dry.z, 3)), long = G.swell.uniforms.uLong.value, coming = long.y > 0 && this.until(to) > -6 && this.until(to) < 9;
-        if (off < 0.8 || sea > -0.002 || coming) { if (off < 0.8) { f.from.x = J.x; f.from.z = J.z; f.next = this.elsewhere(f, a.x, a.z); } const n = f.next, s = a.way0; a.way = [[a.x + n.sea.x * 0.5 - n.sea.z * s * 0.7, a.z + n.sea.z * 0.5 + n.sea.x * s * 0.7], [n.dry.x + n.sea.x * 1.5, n.dry.z + n.sea.z * 1.5], [n.dry.x + n.sea.x * 0.95, n.dry.z + n.sea.z * 0.95], [n.dry.x, n.dry.z]]; }
+        const to = f.next, off = Math.hypot(to.dry.x - J.x, to.dry.z - J.z), sea = Math.max(G.deep(to.dry.x, to.dry.z, 1), G.deep(to.dry.x, to.dry.z, 2.5)), long = G.swell.uniforms.uLong.value, coming = long.y > 0 && this.until(to) > -6 && this.until(to) < 9;
+        if (off < 0.8 || sea > -0.001 || coming) { if (off < 0.8) { f.from.x = J.x; f.from.z = J.z; f.next = this.elsewhere(f, a.x, a.z); } const n = f.next, s = a.way0; a.way = [[a.x + n.sea.x * 0.5 - n.sea.z * s * 0.7, a.z + n.sea.z * 0.5 + n.sea.x * s * 0.7], [n.dry.x + n.sea.x * 1.5, n.dry.z + n.sea.z * 1.5], [n.dry.x + n.sea.x * 0.95, n.dry.z + n.sea.z * 0.95], [n.dry.x, n.dry.z]]; }
         else { f.down = true; f.birds.forEach((b, i) => { b.place = to.roost[i]; }); }
       }
     }
@@ -157,7 +157,7 @@ export class Runners {
 
   // --- one bird
   live(b, f, dt, J) {
-    const G = this.ground, r = this.random, { to } = b; to.fill(0); b.t -= dt; const wary = f.mode !== 'air' && (f.near < WARY || f.bug);
+    const G = this.ground, r = this.random, { to } = b; to.fill(0); if (b.mode !== 'fly' && b.mode !== 'land') b.t -= dt; const wary = f.mode !== 'air' && (f.near < WARY || f.bug);
     if (b.mode === 'alert') { b.vx *= Math.exp(-14 * dt); b.vz *= Math.exp(-14 * dt); b.x += b.vx * dt; b.z += b.vz * dt; to[UP] = b.t > 0.13 ? 1 : 0.2; to[LOW] = b.t < 0.13 ? 1 : 0; to[OPEN] = b.t < 0.07 ? 1 : 0; if (b.t <= 0) { b.mode = 'fly'; b.t = 0; b.x0 = b.x; b.y0 = b.y; b.z0 = b.z; b.beat = 1.3; } return; }
     if (b.mode === 'fly' || b.mode === 'land') return this.fly(b, f, dt);
     if (b.t <= 0 && b.mode !== f.mode && f.mode !== 'air') { b.mode = f.mode; if (f.mode === 'rest') { b.place = f.beach.roost[b.i]; b.t = 0; } }
@@ -170,14 +170,21 @@ export class Runners {
     b.think -= dt; if (b.think <= 0) { b.think = 0.07 + 0.09 * b.own; this.choose(b, f, J); }
     if (b.fast > 0) { if (this.go(b, b.tx, b.tz, dt) < 0.008) b.fast = 0; to[TIP] = -0.12 * smooth(0.1, 0.4, b.fast); }
     else { this.stop(b, dt); const beat = (this.t * (0.9 + 0.5 * b.own) + b.own * 9) % 1; to[PROBE] = !wary && beat < 0.66 ? 1 : 0; to[TIP] = to[PROBE] * -0.42; to[UP] = wary ? 0.8 : 0; }
-    if (b.sea - b.y > 0.0045) this.lift(f, { x: b.x + f.beach.sea.x, z: b.z + f.beach.sea.z }, b);      // (caught by one after all: up and away)
+    if (G.deep(b.x, b.z) > 0.0035) this.hop(b);      // (caught by one after all)
   }
+  // a flutter up out of the water by itself, to the nearest sand that is out of its reach
+  hop(b) {
+    const G = this.ground; let k = G.square(b.x, b.z); for (let i = 0; i < 16 && G.up[k] > 0; i++) { let best = k; for (const o of [1, -1, N, -N, N + 1, N - 1, 1 - N, -1 - N]) if (G.up[k + o] < G.up[best]) best = k + o; if (best === k) break; k = best; }
+    b.place = { x: (k % N + 0.5) * CELL - HALF + (b.own - 0.5) * 0.03, z: (((k / N) | 0) + 0.5) * CELL - HALF + (b.own * 7 % 1 - 0.5) * 0.03 }; this.touchDown(b, clamp(Math.hypot(b.place.x - b.x, b.place.z - b.z) * 2.2, 0.45, 0.9), 0.055); b.beat = 1.3; this.hops++;
+  }
+  // from here, going as it goes, to a standstill at its `place` in `s` seconds; `over`: how high it goes on the way
+  touchDown(b, s, over = 0) { b.mode = 'land'; b.t = 0; b.for = s; b.over = over; b.wait = 0; b.x0 = b.x; b.y0 = b.y; b.z0 = b.z; b.vx0 = b.vx; b.vz0 = b.vz; b.vy0 = Math.min(0, b.vy); }
   // where next: near the edge of the water, never where that will be; by the others, but not too near; not toward what worries it
   choose(b, f, J) {
-    const G = this.ground, here = G.deep(b.x, b.z), hurry = Math.max(G.deep(b.x, b.z, 0.25), G.deep(b.x, b.z, 0.5), here) > -0.0004; let most = -1e9, X = b.x, Z = b.z, still = true; const turn = b.own * 0.8;
-    for (let i = 0; i <= 16; i++) {
-      const d = i === 0 ? 0 : i <= 8 ? 0.05 : 0.13, a = turn + i * TAU / 8, x = b.x + Math.cos(a) * d, z = b.z + Math.sin(a) * d, may = G.may(x, z); if (i && !may) continue; const s = d / RUN;
-      const wet = Math.max(G.deep(x, z, s), G.deep(x, z, s + 0.3), G.deep(x, z, s + 0.6)), home = Math.hypot(x - f.x, z - f.z), out = G.land.shore(x, z); let v = (i ? 0 : 0.05) - (may < 2 ? 1 : 0) - Math.max(0, home - 0.17) * 4 - Math.abs(out) * 2.4; if (wet > -0.0006) v -= 3 + 500 * Math.max(0, wet);
+    const G = this.ground, hurry = G.soon(b.x, b.z, RUN * 0.9, 0, 0.2); let most = -1e9, X = b.x, Z = b.z, still = true; const turn = b.own * 0.8;
+    for (let i = 0; i <= (hurry ? 24 : 16); i++) {
+      const d = i === 0 ? 0 : i <= 8 ? 0.05 : i <= 16 ? 0.13 : 0.26, a = turn + i * TAU / 8, x = b.x + Math.cos(a) * d, z = b.z + Math.sin(a) * d, may = G.may(x, z); if (i && !may) continue; const s = d / RUN;
+      const home = Math.hypot(x - f.x, z - f.z), out = G.land.shore(x, z); let v = (i ? 0 : 0.05) - (may < 2 ? 1 : 0) - Math.max(0, home - 0.17) * 4 - Math.abs(out) * 2.4; if (G.soon(x, z, RUN * 0.9, s) || (d > 0.1 && G.deep((x + b.x) / 2, (z + b.z) / 2, s / 2) > 0)) v -= 3 + 9 * G.up[G.square(x, z)] + 300 * Math.max(0, G.deep(x, z, s));
       for (const o of f.birds) if (o !== b) { const q = Math.hypot(o.x + o.vx * s - x, o.z + o.vz * s - z); if (q < 0.045) v -= (0.045 - q) * 16; } const w = Math.hypot(x - J.x, z - J.z); if (w < WARY) v -= (WARY - w) * 5; if (f.bug) { const q = Math.hypot(x - f.bug.pos.x, z - f.bug.pos.z); if (q < WARY) v -= (WARY - q) * 5; }
       if (v > most) { most = v; X = x; Z = z; still = i === 0; }
     }
@@ -188,12 +195,12 @@ export class Runners {
 
   // in the air: where the leader was `lag` ago, and beside that
   fly(b, f, dt) {
-    const G = this.ground, { to, off } = b, { was, n } = f, q = clamp(n - 1 + f.air.left / STEP - b.lag / STEP, Math.max(0, n - KEPT + 1), n - 1), i = Math.floor(q), k = q - i, o = (i % KEPT) * 6, p = (Math.min(i + 1, n - 1) % KEPT) * 6, W = (c) => was[o + c] + (was[p + c] - was[o + c]) * k, yaw = was[o + 3] + wrap(was[p + 3] - was[o + 3]) * k, bank = W(4), wob = this.t * 2.3 + b.own * 30; b.t += dt; if (b.lift !== f.air) { b.lift = f.air; }
+    const G = this.ground, { to, off } = b, { was } = f, n = Math.max(1, f.n), q = clamp(n - 1 + f.air.left / STEP - b.lag / STEP, Math.max(0, n - KEPT + 1), n - 1), i = Math.floor(q), k = q - i, o = (i % KEPT) * 6, p = (Math.min(i + 1, n - 1) % KEPT) * 6, W = (c) => was[o + c] + (was[p + c] - was[o + c]) * k, yaw = was[o + 3] + wrap(was[p + 3] - was[o + 3]) * k, bank = W(4), wob = this.t * 2.3 + b.own * 30; b.t += dt;
     let x = W(0) + Math.cos(yaw) * (off[0] + 0.018 * Math.sin(wob)), z = W(2) - Math.sin(yaw) * (off[0] + 0.018 * Math.sin(wob)), y = W(1) + off[1] + 0.012 * Math.sin(wob * 1.3) - off[0] * Math.sin(bank) * 0.5; const e = b.mode === 'fly' ? smooth(0, 0.85, b.t) : 1; let open_ = 1, wide = 0.8, tuck = smooth(0.12, 0.45, b.t), flare = 0;
-    if (e < 1) { x = mix(b.x0 + b.vx * 0, x, e); z = mix(b.z0, z, e); y = mix(b.y0 + 0.07 * smooth(0, 0.4, b.t), y, e); }
-    if (b.mode === 'fly' && f.down && b.t > 0.9) { const d = Math.hypot(b.place.x - b.x, b.place.z - b.z); if (d < 0.5 || (b.wait = (b.wait || 0) + dt) > 0.9 + b.lag) { b.mode = 'land'; b.t = 0; b.wait = 0; b.x0 = b.x; b.y0 = b.y; b.z0 = b.z; b.vx0 = b.vx; b.vz0 = b.vz; b.vy0 = b.vy; b.for = clamp(d * 1.9, 0.6, 1.2); } }
+    if (e < 1) { x = mix(b.x0, x, e); z = mix(b.z0, z, e); y = mix(b.y0 + 0.07 * smooth(0, 0.4, b.t), y, e); }
+    if (b.mode === 'fly' && f.down && b.t > 0.9) { const d = Math.hypot(b.place.x - b.x, b.place.z - b.z); if (d < 0.5 || (b.wait = (b.wait || 0) + dt) > 0.9 + b.lag) this.touchDown(b, clamp(d * 1.9, 0.6, 1.2)); }
     if (b.mode === 'land') {      // in to its own place: from as fast as it flew to a standstill
-      const T = b.for, u = Math.min(1, b.t / T), h1 = 2 * u ** 3 - 3 * u * u + 1, h2 = (u ** 3 - 2 * u * u + u) * T, h3 = 1 - h1, { place } = b, ground = G.at(place.x, place.z) + STANDS * b.S; x = h1 * b.x0 + h2 * b.vx0 + h3 * place.x; z = h1 * b.z0 + h2 * b.vz0 + h3 * place.z; y = h1 * b.y0 + h2 * Math.min(0, b.vy0) + h3 * ground; flare = smooth(0.35, 0.8, u); tuck = 1 - smooth(0.4, 0.85, u); wide = 0.8 + 0.3 * flare;
+      const T = b.for, u = Math.min(1, b.t / T), h1 = 2 * u ** 3 - 3 * u * u + 1, h2 = (u ** 3 - 2 * u * u + u) * T, h3 = 1 - h1, { place } = b, ground = G.at(place.x, place.z) + STANDS * b.S; x = h1 * b.x0 + h2 * b.vx0 + h3 * place.x; z = h1 * b.z0 + h2 * b.vz0 + h3 * place.z; y = h1 * b.y0 + h2 * b.vy0 + h3 * ground + b.over * 4 * u * (1 - u); flare = smooth(0.35, 0.8, u); tuck = 1 - smooth(0.4, 0.85, u); wide = 0.8 + 0.3 * flare;
       if (u >= 1) { b.mode = 'feed'; b.t = 0.35 + 0.4 * b.own; b.x = place.x; b.z = place.z; b.vx *= 0.3; b.vz *= 0.3; b.up = 0; b.fast = 0; b.think = 0.5 + b.own * 0.6; to[OPEN] = 1; return; }
     }
     const nx = (x - b.x) / dt, ny = (y - b.y) / dt, nz = (z - b.z) / dt, w = ease(16, dt); if (dt > 0) { b.vx += (nx - b.vx) * w; b.vy += (ny - b.vy) * w; b.vz += (nz - b.vz) * w; } b.x = x; b.z = z; b.y = Math.max(y, G.at(x, z) + 0.4 * b.S);
@@ -203,7 +210,7 @@ export class Runners {
   settle(b, dt) {
     const G = this.ground, flying = b.mode === 'fly' || b.mode === 'land', v = flying ? 0 : Math.hypot(b.vx, b.vz), e = 0.014, k = ease(12, dt); if (dt > 0) springs(b, QUICK, dt, flying ? 1.6 : 1);
     b.step += ((v > 0.006 ? clamp(0.3 + v * 1.5, 0.3, 0.95) : 0) - b.step) * ease(v > 0.006 ? 22 : 12, dt); b.go += v * dt * DOWN / (Math.max(b.step, 0.25) * b.S);
-    if (flying) { b.gx *= 1 - k; b.gz *= 1 - k; } else { b.gx += ((G.at(b.x + e, b.z) - G.at(b.x - e, b.z)) / (2 * e) - b.gx) * k; b.gz += ((G.at(b.x, b.z + e) - G.at(b.x, b.z - e)) / (2 * e) - b.gz) * k; b.bank *= 1 - ease(12, dt); b.pitch *= 1 - ease(12, dt); b.stand = STANDS - 0.16 * b.v[LOW] - 0.05 * b.v[SLEEP] + 0.012 * Math.sin(b.go * TAU * 2) * Math.min(1, b.step * 2); b.y = G.at(b.x, b.z) + b.stand * b.S; b.vy = 0; b.wide *= 1 - ease(6, dt); }
+    if (flying) { b.gx *= 1 - k; b.gz *= 1 - k; } else { b.gx += ((G.at(b.x + e, b.z) - G.at(b.x - e, b.z)) / (2 * e) - b.gx) * k; b.gz += ((G.at(b.x, b.z + e) - G.at(b.x, b.z - e)) / (2 * e) - b.gz) * k; b.bank *= 1 - ease(12, dt); b.pitch *= 1 - ease(12, dt); b.stand = STANDS - 0.16 * b.v[LOW] - 0.05 * b.v[SLEEP] + 0.012 * Math.sin(b.go * TAU * 2) * Math.min(1, b.step * 2); b.y = Math.max(G.at(b.x, b.z) + b.stand * b.S, b.y - 0.5 * dt); b.vy = 0; b.wide *= 1 - ease(6, dt); }
     b.sea = G.deep(b.x, b.z) + G.at(b.x, b.z); if (!flying && b.mode !== 'alert') b.sea = Math.min(b.sea, G.at(b.x, b.z) + 0.02);
   }
   draw(seen) {
