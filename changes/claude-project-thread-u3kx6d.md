@@ -1,3 +1,3 @@
-Short: The hill in the middle of the Paleshore wakes up.
+Short: Bugs walk on thin salt again after a new night.
 
-adds the Paleshore's Boss, the Stillclaw (still only in the test world, `?shore=1`): at 5:00 the hill you walked over all night stands up and slides you into its pan. What it puts down, stays: its claw leaves walls of salt, and it flicks them, bursts them and charges through them. It wears three dead jellies, picked at random from six, and each keeps its own Element's attack until you break it.
+After a new night on the Paleshore, a sheet of thin salt that had broken the night before could be missing for the bugs, which then waded through it. Every sheet now lays itself afresh each night. In the Stillclaw's fight, a jelly squeezed between the crab and a standing piece of salt is let go sooner.

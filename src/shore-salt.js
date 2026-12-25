@@ -114,7 +114,7 @@ export function shadePicture(land, moon, q, n) {
 export function saltUniforms(land, stain) {
   const c = (n, d) => ({ value: lit(n, d) }), glass = land.tops.find((t) => t.make === 'mirror');
   return {
-    uSalt: { value: saltPicture(land) }, uKind: { value: kindPicture(land, stain) }, uThirds: { value: thirdPicture(land) }, uTint: { value: tintPicture(land) }, uAwake: { value: new THREE.Vector3() }, uMirror: { value: new THREE.Vector3(glass.x, glass.z, MIRROR) },
+    uSalt: { value: saltPicture(land) }, uKind: { value: kindPicture(land, stain) }, uThirds: { value: thirdPicture(land) }, uTint: { value: tintPicture(land) }, uAwake: { value: new THREE.Vector3() }, uSwell: { value: new THREE.Vector2() }, uSwellLit: { value: lit('shore-tide', '#dcecff').multiplyScalar(LOOK.num('shore-tide-light', 2.6)) }, uMirror: { value: new THREE.Vector3(glass.x, glass.z, MIRROR) },
     uTrees: { value: null },   // (what stands and can fall draws its own shadow: shore-trees.js)
     uSaltA: c('shore-salt-a', '#3b4658'), uSaltB: c('shore-salt-b', '#8794a8'), uSaltC: c('shore-salt-dust', '#6d6a6c'), uCrack: c('shore-crack', '#10141f'), uPeat: c('shore-peat', '#17130f'), uMossy: c('shore-moss', '#4a5138'),
     uBrine: c('shore-brine', '#0b1a33'), uRoot: c('shore-trail', '#63cdb9'), uCrackLit: { value: new THREE.Vector4(...LOOK.nums('shore-crack-light', [1.5, 0.55, 0.3, 1.25])) }, uFilm: { value: LOOK.num('shore-film', 0.6) }, uGlint: { value: LOOK.num('shore-glint', 0.5) }, uMineral: { value: LOOK.num('shore-mineral', 1.7) }, uGritty: { value: LOOK.num('shore-corrupt-grit', 0.8) },
@@ -157,6 +157,7 @@ uniform sampler2D uPaint;         // r: the trails' light, g: shade
 uniform sampler2D uTrees;         // r: the dead trees' shadows
 uniform vec3 uSaltA, uSaltB, uSaltC, uCrack, uPeat, uMossy, uRoot;
 uniform vec4 uCrackLit;           // how bright a crack is under a pulse, where the jelly has just been, along a trail, and by a bug
+uniform vec2 uSwell; uniform vec3 uSwellLit;      // the swell under the salt (shore-tide.js): how far out from the hill it has got, how strong
 uniform float uFilm, uGlint, uMineral, uGritty;      // how much of a mirror the standing water is; how much the crystals glint; how strong its colours are; how grainy the corruption
 varying vec3 vAt, vN;
 // how high the salt stands over the ground's own shape (m): each great plate has a trench round it and a lip of crystals pushed up along that; the small ones only a seam
@@ -252,6 +253,8 @@ void main() {
   float calm = 1.0 - 0.85 * smoothstep(0.05, 0.4, w.b), wash = awake * (0.42 + 0.3 * sin(a.r * 26.0 - uT * 0.7));
   float way = paint.r * (0.75 + 0.35 * sin(a.g * 30.0 - uT * 0.9)), ways = way * ((deep + halo * 1.6) * 1.25 + (0.75 * fine + 0.1 * exp(-d2 * 190.0) * level) * held);      // (a trail: every crack along it alight, to the finest)
   col += uPulse * uEmit * calm * ((thread + halo) * held * (uCrackLit.x * w.r + uCrackLit.y * w.a + 0.55 * wash) + w.r * 0.035);
+  // the swell going by underneath: sharp in front, a tail behind, and none under a third that is awake
+  if (uSwell.y > 0.0) { float off = uSwell.x - length(p) + 0.05 * (a.g - 0.5), by_ = smoothstep(-0.05, 0.02, off) * exp(-max(0.0, off) * 5.5) * uSwell.y * (1.0 - awake); col += uSwellLit * uEmit * by_ * ((thread + halo * 1.7) * held + 0.012); }
   col += uRoot * uEmit * calm * ways * (uCrackLit.z + 1.6 * w.r);
   float sick = w.b * w.b; col = mix(col, col * vec3(0.62, 0.56, 0.55), min(0.8, w.b) * (1.0 - stain));
   // (the corruption's light is not clean: it comes up in grains, some of them flung out on the salt)
