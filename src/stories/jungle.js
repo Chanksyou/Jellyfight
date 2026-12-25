@@ -397,7 +397,7 @@ story('jungle/open-ground-grows-low', {
 });
 
 story('jungle/bugs-carry-the-corruption', {
-  about: "The jungle's bugs are built charred and burning red. The plants and ground a bug walks over sicken behind it and heal within seconds of it falling.",
+  about: "The jungle's bugs are built with red streaks of corruption. The plants and ground a bug walks over sicken behind it and heal within seconds of it falling.",
   jungle: true,
   setup() { fresh({ bubbles: false, lash: false }); stand(0, 0); },
   play() {
@@ -434,7 +434,7 @@ story('jungle/corruption-looks-different-on-each-bug', {
 });
 
 story('jungle/bugs-stand-out', {
-  about: "The jungle's bugs are 25% bigger than the apartment's, drawn, hit and shadowed alike, with the Health and damage they have there. Whichever corruption it wears, a bug burns bright enough round its edge to be told from the ground at a glance, on ground an Elite has reddened too.",
+  about: "The jungle's bugs are 25% bigger than the apartment's, drawn, hit and shadowed alike, with the Health and damage they have there. However its corruption's streaks lie, a bug burns bright enough to be told from the ground at a glance, on ground an Elite has reddened too.",
   jungle: true, readback: true,
   setup() { fresh({ bubbles: false, lash: false }); stand(0, 0.9); },
   async play() {

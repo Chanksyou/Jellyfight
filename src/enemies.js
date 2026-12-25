@@ -64,47 +64,42 @@ const BURROW = { crack: LOOK.color('burrow-crack', '#1a120c'), floor: [0x3a2a1e,
 const STAG_CORE = 0.24; // visible radius between the teeth, in beetle radii; shot collision stays unchanged
 const BALL_AT = { y: 0.72, z: 1.86 };                                 // where that ball sits, between its mandibles (radius units, critters.js buildBeetle)   // a missile's flame glow (glow.hold takes a THREE.Color, not a number)   // a hit glancing off armour
 
-// The ways a jungle bug's corruption shows, one shader for all of them. spawn deals them out in turn, so a crowd is mixed.
-// vLook: which one (whole part), and where this bug's own pattern sits and how it throbs (the rest). lit: where it burns;
-// edge: how much of the hot rim it keeps; coal: how black the rest of it is.
+// A wild bug's corruption: glowing streaks torn across its own colours (Chan, Dec 25: a bug must still be told by the colours it was
+// made with). Random strokes, each starting, thinning out and ending on its own. spawn deals CORRUPT_LOOKS ways they lie in turn, so a crowd is mixed.
+// vLook: which one (whole part), and where this bug's own streaks fall and how they throb (the rest).
 export const CORRUPT_LOOKS = 6;
 const CORRUPT_LOOK = /* glsl */`
-        float own = fract(vLook), throb = 0.75 + 0.25 * sin(uCorruptT * (3.5 + 3.0 * own) - vCorrupt.z * 3.0 + own * 40.0);
-        vec3 q = vCorrupt + own * vec3(3.1, 5.3, 7.7);
-        float lit = 0.0, edge = 0.3, coal = 0.55;
-        if (vLook < 1.0) {          // cracks: a net of fine glowing lines
-          vec2 cr = abs(vec2(sin(q.x * 7.0 + 1.7 * sin(q.z * 5.0)) + sin(q.z * 6.0 + 1.3 * sin(q.y * 7.0)), sin(q.y * 8.0 + 2.0 * sin(q.x * 4.0)) + sin(q.z * 9.0)));
-          lit = max(smoothstep(0.3, 0.02, cr.x), 0.6 * smoothstep(0.22, 0.02, cr.y));
-        } else if (vLook < 2.0) {   // embers: round sparks in black coal, each glowing up and dying down by itself
-          vec3 c = q * 4.5, cell = floor(c);
-          float h = fract(sin(dot(cell, vec3(12.99, 78.23, 37.72))) * 437.58);
-          lit = 1.5 * smoothstep(0.46, 0.2, length(fract(c) - 0.5)) * step(0.35, h) * (0.6 + 0.4 * sin(uCorruptT * 3.0 + h * 40.0));
-          coal = 0.35;
-        } else if (vLook < 3.0) {   // bands: burning rings from head to tail
-          lit = 1.1 * smoothstep(0.35, 0.8, sin(q.z * 8.0 + 0.9 * sin(q.x * 4.0)));
-          coal = 0.45;
-        } else if (vLook < 4.0) {   // sores: a few big raw patches with a brighter lip, the rest its own colours
-          float n = sin(q.x * 3.1 + 1.4 * sin(q.z * 2.3)) + sin(q.z * 3.7 + 1.2 * sin(q.y * 3.0)) ;
-          lit = 0.7 * smoothstep(0.35, 0.6, n) + 0.8 * smoothstep(0.2, 0.0, abs(n - 0.45));
-          coal = 1.0;
-        } else if (vLook < 5.0) {   // husk: burnt right out, only its edge still glows
-          edge = 1.0; coal = 0.1;
-        } else {                    // molten: lit from underneath, running up its sides in tongues
-          lit = 1.3 * smoothstep(0.85, 0.4, soUp + 0.2 * sin(q.z * 11.0) + 0.1 * sin(q.x * 13.0));
-          coal = 0.35;
+        float own = fract(vLook);
+        // how they lie: the turn from head-to-tail (radians), strokes per body, how short they are, how wide
+        vec4 lie = vLook < 1.0 ? vec4(0.15, 4.2, 1.7, 1.0)    // long, head to tail
+          : vLook < 2.0 ? vec4(1.45, 4.2, 1.9, 1.0)           // slashed across
+          : vLook < 3.0 ? vec4(0.8, 4.6, 2.0, 0.9)            // slantwise
+          : vLook < 4.0 ? vec4(-0.6, 6.0, 3.4, 0.8)           // many short scratches
+          : vLook < 5.0 ? vec4(0.5, 3.6, 1.3, 1.2)            // a few wide gashes
+          : vec4(-1.0, 5.4, 1.5, 0.65);                       // fine and long
+        float streak = 0.0, haze = 0.0;
+        for (int i = 0; i < 2; i++) {   // the strokes, then a few finer ones that cross them
+          float k = float(i), turn = lie.x + (own - 0.5) * 0.7 + k * 0.9, much = lie.y * (1.0 + 0.3 * k);
+          vec3 q = vCorrupt + own * vec3(3.1, 5.3, 7.7) + k * 2.3;
+          float along = q.z * cos(turn) + q.x * sin(turn), over = q.x * cos(turn) - q.z * sin(turn) + 0.6 * q.y;
+          float at = over * much + 0.9 * sin(along * 1.9 + q.y) + 0.28 * sin(along * 7.0 + over * 3.0) + 0.1 * sin(along * 19.0);
+          float line = floor(at / PI + 0.5), roll = fract(sin(line * 12.99 + k * 78.2 + floor(own * 97.0)) * 437.58);
+          float off = abs(at - line * PI) / much, on = smoothstep(-0.6 + 0.6 * k, 0.4 + 0.3 * k, sin(along * lie.z + roll * 6.28 + 0.6 * q.y));   // (on: tapers it to a point at both ends)
+          float wide = uCorruptK.w * lie.w * (1.0 - 0.45 * k) * on, blur = fwidth(at) / much;   // (never thinner than a pixel can show)
+          streak = max(streak, on * (1.0 - smoothstep(wide * 0.4, wide + blur, off)));
+          haze = max(haze, on * exp(-off / (wide * 2.5 + 0.01)));
         }
-        // the outline: whatever its look, its whole edge burns, and wider, so it reads at a glance against the dark and against ground as red as itself
-        edge = max(edge, uCorruptK.w); soRim = mix(soRim, pow(1.0 - soNdotV, 1.7), uCorruptK.w);
-        totalEmissiveRadiance = totalEmissiveRadiance * 0.45 * coal + mix(uCorruptEdge, uCorrupt, smoothstep(0.2, 0.8, lit)) * uCorruptK.x * throb * lit + uCorruptEdge * uCorruptK.y * soRim * edge;
-        diffuseColor.rgb = mix(diffuseColor.rgb, uCorruptStain * (0.25 + 1.5 * dot(diffuseColor.rgb, vec3(0.4, 0.45, 0.15))), step(0.001, uCorruptStain.g) * 0.7) * uCorruptK.z * coal;
-        roughnessFactor = max(roughnessFactor, 0.75);   // char is matt: a glossy back would wash the pattern out`;
+        float throb = 0.8 + 0.2 * sin(uCorruptT * (2.5 + 2.0 * own) - vCorrupt.z * 3.0 + own * 40.0);
+        float bruise = 1.0 - max(streak, 0.75 * haze);   // the flesh round a streak goes dark, so the streak keeps its hue on a red bug too
+        diffuseColor.rgb *= uCorruptK.z * bruise;
+        totalEmissiveRadiance = totalEmissiveRadiance * bruise + (uCorrupt * streak + uCorruptEdge * 0.2 * haze) * uCorruptK.x * throb + uCorruptEdge * uCorruptK.y * soRim * (0.3 + haze);`;
 
 // The apartment is dark at night, so enemies stand out from it: each lit material gets a little
 // glow in its own colors plus a warm rim light along its silhouette. Pass a material or a whole
 // model (every lit material in it is patched once). It also takes a little of the baked light where the bug
 // stands (baked-light.js tintShader), unless `tint: false` (a bug drawn outside the apartment: the pick screen).
 // `ground` (0 to 1) dims the glow on faces turned down, so a bug's flanks and belly sit dark on the floor (bugs pass it; 0 = even glow).
-// `corrupt`: the jungle's bugs (vfx.js corruption): a charred body that burns in one of CORRUPT_LOOKS ways (red in the jungle, violet in the Sourmere).
+// `corrupt`: the jungle's bugs (vfx.js corruption): its own colours, torn by glowing streaks that lie in one of CORRUPT_LOOKS ways (red in the jungle, violet in the Sourmere).
 export function standOut(target, { base = 0.28, rim = 0.75, tint = true, sheen = 0, ground = 0, corrupt = false } = {}) {
   const rc = new THREE.Color(LOOK.color('rim-color', '#ffcc9e'));
   const patch = (m) => {
@@ -130,13 +125,13 @@ export function standOut(target, { base = 0.28, rim = 0.75, tint = true, sheen =
         ${corrupt ? `
         ${CORRUPT_LOOK}` : ''}`);
       if (!corrupt) return;
-      Object.assign(sh.uniforms, { uCorruptT: corruption.uT, uCorrupt: { value: new THREE.Color(LOOK.color('jungle-corrupt', '#ff1a0c')) }, uCorruptEdge: { value: new THREE.Color(LOOK.color('jungle-corrupt-edge', '#ff1a0c')) }, uCorruptStain: { value: new THREE.Color(LOOK.color('jungle-corrupt-stain', '#000000')) }, uCorruptK: { value: new THREE.Vector4(LOOK.num('jungle-corrupt-cracks', 1), LOOK.num('jungle-corrupt-rim', 1.2), LOOK.num('jungle-corrupt-body', 0.5), LOOK.num('jungle-corrupt-outline', 0)) } });
+      Object.assign(sh.uniforms, { uCorruptT: corruption.uT, uCorrupt: { value: new THREE.Color(LOOK.color('jungle-corrupt', '#ff1a0c')) }, uCorruptEdge: { value: new THREE.Color(LOOK.color('jungle-corrupt-edge', '#ff1a0c')) }, uCorruptK: { value: new THREE.Vector4(LOOK.num('jungle-corrupt-streaks', 1.7), LOOK.num('jungle-corrupt-rim', 0.8), LOOK.num('jungle-corrupt-body', 0.85), LOOK.num('jungle-corrupt-wide', 0.04)) } });
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCorrupt; varying float vLook;').replace('#include <begin_vertex>', `#include <begin_vertex>
         vCorrupt = position; vLook = 0.5;
         #ifdef USE_INSTANCING_COLOR
         vLook = fract(instanceColor.r * 256.0) * ${CORRUPT_LOOKS}.0;   // (spawn hides it in the bug's shade: no buffer of its own)
         #endif`);
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCorrupt; varying float vLook; uniform vec3 uCorrupt, uCorruptEdge, uCorruptStain; uniform vec4 uCorruptK; uniform float uCorruptT;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCorrupt; varying float vLook; uniform vec3 uCorrupt, uCorruptEdge; uniform vec4 uCorruptK; uniform float uCorruptT;');
     };
     m.customProgramCacheKey = () => `standOut${tint ? ':tint' : ''}${corrupt ? ':corrupt' : ''}`;
     m.needsUpdate = true;
