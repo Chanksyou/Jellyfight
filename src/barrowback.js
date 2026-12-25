@@ -292,7 +292,7 @@ export class Barrowback {
     if (++this.round < (this.e.angry ? S.angrySnaps : S.snaps)) { this.snapStart(S); return false; }   // and again straight after, at where you went
     return true;
   }
-  wedgeGeo(half) { return (this.geos ||= {})[half] ||= new THREE.CircleGeometry(1, 24, -half, 2 * half).rotateX(-PI / 2).rotateY(-PI / 2); }
+  wedgeGeo(half) { return (this.geos ||= {})[half] ||= new THREE.RingGeometry(0, 1, 20, 9, -half, 2 * half).rotateX(-PI / 2).rotateY(-PI / 2); }   // (ringed, so it lies on the bumps)
 
   // Heave: it braces, shudders, and rises right up out of the mound on straight legs, the bog on its back sliding;
   // hangs, and crashes down. The ring round it is low: jump it as it lands

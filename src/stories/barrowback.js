@@ -119,11 +119,16 @@ bbStory('angry-it-lunges-twice', 'Angry, the first lunge does not stick: it whip
   return ok(lunges === S.angryLunges && stuckAfter === S.angryLunges, { lunges, stuckAfter });
 });
 
-bbStory('its-lane-lies-on-the-ground', "The lure's Warning follows every bump of the mound, so no part of it is hidden under the ground.", () => {
-  const e = startBarrow('lure', { at: [0, 0.5] }), B = e.brain; step(300, () => B.lane && B.t > 1);
-  const m = B.lane[0], p = m.geometry.attributes.position, ix = m.geometry.index.array, land = B.jungle.land, v = m.position.clone(), c = v.clone(); let sunk = 0; m.updateMatrixWorld();
-  for (let t = 0; t < ix.length; t += 3) { let y = 0; c.set(0, 0, 0); for (let k = 0; k < 3; k++) { v.fromBufferAttribute(p, ix[t + k]).applyMatrix4(m.matrixWorld); y += land.at(v.x, v.z) / 3; c.addScaledVector(v, 1 / 3); } sunk = Math.max(sunk, land.at(c.x, c.z) - y); }
-  return ok(sunk < 0.015, say({ sunk, pieces: ix.length / 3 }));
+bbStory('its-warnings-lie-on-the-ground', "Every Warning it makes on the mound (the snap's wedge, both of the heave's circles, the lure's lane) follows the bumps, so no part of it is hidden under the ground.", () => {
+  const sunk = {}, look = (B, key, w) => {
+    const m = w[0], p = m.geometry.attributes.position, ix = m.geometry.index.array, land = B.jungle.land, v = m.position.clone(), c = v.clone(); let worst = 0; m.updateMatrixWorld();
+    for (let t = 0; t < ix.length; t += 3) { let y = 0; c.set(0, 0, 0); for (let k = 0; k < 3; k++) { v.fromBufferAttribute(p, ix[t + k]).applyMatrix4(m.matrixWorld); y += land.at(v.x, v.z) / 3; c.addScaledVector(v, 1 / 3); } if (Math.hypot(c.x - B.home.x, c.z - B.home.z) < 0.38) worst = Math.max(worst, land.at(c.x, c.z) - y); }   // (past that lie the drops, which a Warning hangs down)
+    sunk[key] = worst;
+  };
+  let B = startBarrow('lure', { at: [0, 0.5] }).brain; step(300, () => B.lane && B.t > 0.8); look(B, 'lane', B.lane);
+  B = startBarrow('snap', { at: [0, 0.28] }).brain; step(300, () => B.cone && B.t > 0.3); look(B, 'snap', B.cone);
+  B = startBarrow('heave', { at: [0.22, 0] }).brain; step(300, () => B.ring && B.t > 0.3); look(B, 'heave', B.ring); step(300, () => B.round === 1 && B.ring && B.t > 0.3); look(B, 'wider', B.ring);
+  return ok(Object.values(sunk).every((s) => s < 0.015), say(sunk));
 });
 
 bbStory('angry-it-tears-off-the-bog', "Under 65% Health it shakes the bog off its back and its ridges glow; then it snaps once more in a row, and its lure hardly waits.", () => {
