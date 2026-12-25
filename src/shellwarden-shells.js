@@ -12,6 +12,7 @@
 import * as THREE from 'three';
 import { SHARED, lit } from './jungle-shader.js';
 import { LOOK } from './look.js';
+import { drawByEye } from './shellwarden-model.js';
 
 const TAU = Math.PI * 2, { sin, cos, exp, log, sqrt, abs, min, max, floor, ceil, PI, pow, hypot, atan2 } = Math;
 const clamp = (v, a = 0, b = 1) => max(a, min(b, v)), mix = (a, b, k) => a + (b - a) * k;
@@ -102,6 +103,9 @@ function grown(K) {
 }
 let made = null;
 const kinds = () => (made ||= PROFILE.map(grown));
+// each kind three times over, with fewer points to a turn and down its line: near, from the play camera, from far off
+let cut = null;
+const cuts = () => (cut ||= [kinds(), ...[[0.5, 0.6], [0.28, 0.4]].map(([u, v]) => PROFILE.map((K) => grown({ ...K, round: K.round.map((n) => max(4, Math.round(n * u))), down: K.down.map((n) => max(3, Math.round(n * v))) })))]);
 
 // ------------------------------------------------------------------ their skins
 // one picture a kind, one turn wide and the profile high: how the surface tilts along its growth and down its line (rg), how high it stands (b), its stripes (a)
@@ -263,12 +267,12 @@ const COATS = [[0, 1, 5, 2, 0, 3], [3, 4, 0, 5, 6, 2], [1, 2, 6, 0]];   // the d
 // shells drawn together: an instanced mesh of `room` of one kind, or (kind -1) of any
 class Bed {
   constructor(material, kind, room, name) {
-    const g = new THREE.BufferGeometry(), P = [], N = [], T = [], S = [], K = [], ix = [];
-    for (const k of kind < 0 ? [0, 1, 2] : [kind]) { const s = kinds()[k], k0 = P.length / 3; for (const [to, from] of [[P, s.P], [N, s.N], [T, s.T], [S, s.S]]) for (const v of from) to.push(v); for (let i = 0; i < s.P.length / 3; i++) K.push(k); for (const i of s.ix) ix.push(i + k0); }
+    const g = new THREE.BufferGeometry(), P = [], N = [], T = [], S = [], K = [], ix = [], ends = [0, 0, 0];
+    cuts().forEach((all, c) => { for (const k of kind < 0 ? [0, 1, 2] : [kind]) { const s = all[k], k0 = P.length / 3; for (const [to, from] of [[P, s.P], [N, s.N], [T, s.T], [S, s.S]]) for (const v of from) to.push(v); for (let i = 0; i < s.P.length / 3; i++) K.push(k); for (const i of s.ix) ix.push(i + k0); ends[c] += s.ix.length; } });
     const f = (a, n) => new THREE.BufferAttribute(new Float32Array(a), n), each = (n) => new THREE.InstancedBufferAttribute(new Float32Array(room * n), n).setUsage(THREE.DynamicDrawUsage);
     g.setAttribute('position', f(P, 3)); g.setAttribute('normal', f(N, 3)); g.setAttribute('aTan', f(T, 3)); g.setAttribute('aSkin', f(S, 4)); g.setAttribute('aKind', f(K, 1)); g.setIndex(ix);
     g.setAttribute('aLook', this.look = each(4)); g.setAttribute('aBase', this.base = each(3)); g.setAttribute('aBand', this.band = each(3));
-    const m = this.mesh = new THREE.InstancedMesh(g, material, room); keepOut(m, name); this.room = room; for (let i = 0; i < room; i++) m.setMatrixAt(i, NONE);
+    const m = this.mesh = new THREE.InstancedMesh(g, material, room); keepOut(m, name); this.room = room; for (let i = 0; i < room; i++) m.setMatrixAt(i, NONE); drawByEye(m, ends);
   }
   put(i, at, turn, size) { this.mesh.setMatrixAt(i, _m.compose(at, turn, _s.setScalar(size))); this.mesh.instanceMatrix.needsUpdate = true; }
   hide(i) { this.mesh.setMatrixAt(i, NONE); this.mesh.instanceMatrix.needsUpdate = true; }

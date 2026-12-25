@@ -1213,6 +1213,7 @@
   --shellwarden-grit: #a9b0bc #6d7686 #4a515f; --shellwarden-jet: #7f8a9c; --shellwarden-scar: #3a4150; --shellwarden-flash: 0.14;
   --shellwarden-camera-distance: 1;          --shellwarden-camera-tilt: 0.72;       --shellwarden-camera-ahead: 0.2;
   --shellwarden-camera-distance-phone: 1.04; --shellwarden-camera-tilt-phone: 0.74; --shellwarden-camera-ahead-phone: 0.3;
+  --shellwarden-detail-near: 760; --shellwarden-detail-far: 260;   /* pixels to a metre of her: her skin and shells are drawn whole from the first up, and at their plainest under the second */
 
   /* --- the Sourmere (?mire=1, src/mire.js), the bog after the jungle. A `--mire-…` value stands in for the `--jungle-…` one of the
      same name there (so any jungle value above can be given here too), and the rest are its own --- */
