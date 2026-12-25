@@ -141,6 +141,15 @@ gwStory('well-it-goes-round-you-once', "Come up to it after a while away and it 
   return ok(met !== null && near > 0.15, say({ met, near }));
 });
 
+gwStory('well-it-turns-back-at-the-rim', 'Greet it from the rim of its high ground, on any side: where the way round you would leave its ground it turns back, and never slides through you.', () => {
+  const out = [];
+  for (const [a, r] of [[0, 0.75], [Math.PI / 4, 0.75], [Math.PI / 2, 0.75], [Math.PI * 0.75, 0.45], [Math.PI * 1.25, 0.45], [Math.PI * 1.75, 0.45]]) {
+    const e = healed(), B = e.brain, x = Math.sin(a) * r, z = Math.cos(a) * r; put(e, x + Math.sin(a) * 0.35, z + Math.cos(a) * 0.35); step(1);
+    B.x = x; B.z = z; B.vx = B.vz = 0; B.life.begin('greet'); let near = 9; for (let k = 0; k < 260 && B.move === 'greet'; k++) { step(1); if (B.t > 0.8) near = Math.min(near, B.far); } out.push(+near.toFixed(3));
+  }
+  return ok(out.every((n) => n > 0.15 && n < 9), say({ near: out }));
+});
+
 gwStory('it-gives-up-when-you-leave', 'Swim off its high ground in the middle of an attack and it stops: its Warnings go, and it flies back to its reeds and folds up on them.', () => {
   const e = startGloam('circle'); step(60); const shown = shownWarnings().floor.length, P = gloamSpot(0, 2.4); tp(P.x, P.y, P.z); step(60); const w = shownWarnings(); step(60 * 10); const H = e.brain.model.perches[0];
   return ok(shown >= 1 && !w.floor.length && !w.volume.length && e.state === 'idle' && e.brain.move === 'perch' && Math.hypot(e.brain.x - H.x, e.brain.z - H.z) < 0.01, say({ shown, left: w.floor.length, move: e.brain.move }));
