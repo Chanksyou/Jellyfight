@@ -4,7 +4,7 @@
 import { PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
 import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx.js';
-import { EVERY_ATTACK, G, checkAttack, loom, loomSpot, fresh, ok, record, shownWarnings, startLoom, step, story, tp, volumePairs } from './kit.js';
+import { EVERY_ATTACK, G, checkAttack, loom, loomSpot, fresh, ok, record, shownWarnings, startLoom, step, story, tp, volumePairs, noChests } from './kit.js';
 
 const SK = () => CONTENT.elites.loomwalker.skills;
 const hits = (log) => log.filter((d) => d.source === 'loomwalker' && d.targetId === PLAYER);
@@ -206,7 +206,7 @@ lwStory('its-sounds-are-recordings', 'Every sound role in its pack plays a real 
 // beaten after a real fight (a Spear, its legs stuck, a hit or two), up again and off about its business
 function healed(at = [0, 0.3]) {
   const e = startLoom('spear', { at }); whole(e); e.damage(30); step(60); e.damage(1e6);
-  step(60 * 30, () => e.brain.life && e.brain.move !== 'mend' && e.brain.move !== 'heal'); return e;
+  step(60 * 30, () => e.brain.life && e.brain.move !== 'mend' && e.brain.move !== 'heal'); noChests(); return e;
 }
 const tipTo = (B, i, p) => Math.hypot(B.model.tips[i].x - p.x, B.model.tips[i].z - p.z);
 
