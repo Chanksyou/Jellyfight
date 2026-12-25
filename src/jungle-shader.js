@@ -146,7 +146,7 @@ float mistAt(vec3 p, float above, float hollow) {
     off += 0.16 * along + 0.9 * (drift - 0.5) + 0.35 * curl.x + 0.25 * curl.y * (1.0 - along * 0.5);
     drift *= mix(uWade.y, 1.0, smoothstep(-0.05, uWade.x, off) * smoothstep(0.02, 0.16, length(q)));   // (it thins the wisps rather than wiping them out, so what is left keeps their shapes)
   }
-  return min(0.9, uMistK * (1.0 + 0.45 * wetAt(p.xz))) * hollow * smoothstep(0.38, 0.68, drift) * exp(-above * 14.0);   // (it thickens after rain)
+  return min(0.9, uMistK * (1.0 + 0.2 * wetAt(p.xz))) * hollow * smoothstep(0.38, 0.68, drift) * exp(-above * 14.0);   // (it thickens after rain)
 }
 vec3 mistLit(vec3 below) { return uMist * uMistLit.x + below * uMistLit.y; }
 float hazeAt(float d) { float k = d * uHazeK; return 1.0 - exp(-k * k); }

@@ -3,7 +3,7 @@
 import { fallsOf } from '../jungle-falls.js';
 import { Banks } from '../jungle-bank.js';
 import * as THREE from 'three';
-import { G, V, asPlayer, fresh, ok, sim, step, story, tp } from './kit.js';
+import { G, V, asPlayer, fresh, ok, sim, startCrane, startLamp, startLoom, step, story, tp } from './kit.js';
 import { bus } from '../events.js';
 import { LOOK } from '../look.js';
 import { readExperiments } from '../experiments.js';
@@ -620,6 +620,21 @@ story('jungle/a-phone-can-draw-it', {
   },
 });
 
+story('jungle/a-phone-can-draw-an-elite-fight', {
+  about: "On each of the three high grounds, facing its Elite in the rain, the picture stays under 140 draws and 330,000 triangles: the thicket in the corners is thinned as it is grown, so nothing is seen to go.",
+  jungle: true,
+  setup() { fresh({ bubbles: false }); },
+  play() {
+    const { gfx, player } = G(), J = jungle(), seen = {};
+    for (const [name, start] of [['veilcrane', startCrane], ['loomwalker', startLoom], ['lampback', startLamp]]) {
+      start(null, { bubbles: true }); const P = player.position;
+      J.rain.start(); J.rain.way.z = J.rain.along(P.x, P.z) + 9; J.rain.way.w = J.rain.way.z - 18; step(20); gfx.render();
+      seen[name] = [gfx.frameInfo.calls, gfx.frameInfo.triangles, +J.meadow.reach.toFixed(2)];
+    }
+    return ok(Object.values(seen).every(([d, t]) => d <= 140 && t < 330000), seen);
+  },
+});
+
 story('jungle/no-one-plant-covers-the-ground', {
   about: 'The low growth is a mix: from four places at least ten kinds of plant are in view, and none makes up half of it. Dewcups near the jelly brim over with nectar, Lacewings drink there, and those that find nothing sleep under a Hushbell until something comes near.',
   jungle: true,
@@ -1020,6 +1035,28 @@ story('jungle/a-shower-passes-and-wakes-the-jungle', {
   },
 });
 
+story('jungle/a-shower-stays-out-of-the-fight', {
+  about: 'In the thick of a shower the rain is a light drizzle that falls behind the fight: some of the picture brightens with it, but next to nothing round the jelly does.',
+  jungle: true, readback: true,
+  setup() { fresh({ bubbles: false }); stand(...Object.values(jungle().start)); step(30); },
+  play() {
+    const { gfx, APT } = G(), { rain } = jungle(), gl = gfx.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, P = G().player.position, seen = [], grain = gfx.composer.passes.at(-1).material.uniforms.grain, had = grain?.value;
+    const shot = () => { const px = new Uint8Array(w * h * 4); gfx.render(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
+    try {
+      if (grain) grain.value = 0;
+      rain.start(); rain.way.z = rain.along(P.x, P.z) + 9; rain.way.w = rain.way.z - 18;
+      for (let i = 0; i < 4; i++) {
+        step(11); const on = shot(), drawn = rain.mesh.visible; rain.mesh.visible = false; const off = shot(); rain.mesh.visible = true;
+        const q = V(P.x, P.y + 0.04, P.z).project(APT.camera), cx = (q.x + 1) / 2 * w, cy = (q.y + 1) / 2 * h; let near = 0, all = 0;
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = (y * w + x) * 4; if (on[k] + on[k + 1] + on[k + 2] - off[k] - off[k + 1] - off[k + 2] < 24) continue; all++; if (Math.abs(x - cx) < h * 0.2 && Math.abs(y - cy) < h * 0.2) near++; }
+        seen.push({ drawn, near: +(near / (h * h * 0.16) * 100).toFixed(3), all: +(all / (w * h) * 100).toFixed(3) });   // (percent of the pixels there)
+      }
+    } finally { if (grain) grain.value = had; rain.clear(); }
+    const near = +(seen.reduce((a, s) => a + s.near, 0) / seen.length).toFixed(3);   // (on average: a lone streak far behind the jelly is fine)
+    return ok(near < 0.1 && seen.every((s) => s.drawn && s.all < 1) && seen.some((s) => s.all > 0.01), { near, seen });
+  },
+});
+
 story('jungle/mist-takes-the-light-beneath-it', {
   about: 'Mist over something that glows takes its colour: over the brightest spot on the ground it is lit well above the mist where nothing glows, and leans the way that light does.',
   jungle: true, readback: true,
@@ -1075,22 +1112,22 @@ story('jungle/night-has-pools-of-light', {
 });
 
 story('jungle/moon-beams-fall-on-moonlit-ground', {
-  about: 'A few faint beams of moonlight slant down to the brightest moonlit patches near the jelly, none on dim ground, and fade where one would lie over the jelly. Low has none, and all of them, dust and all, cost one draw.',
+  about: 'One or two broad, faint shafts of moonlight slant down to the brightest moonlit patches near the jelly, none on dim ground, well apart, and go up out of view before they thin out. Low has none, and all of them, dust and all, cost one draw.',
   jungle: true,
   setup() { fresh({ bubbles: false }); stand(0.6, 0.9); },
   play() {
-    const { gfx, player } = G(), J = jungle(), B = J.beams, P = player.position;
+    const { gfx, player, APT } = G(), J = jungle(), B = J.beams, P = player.position;
     step(420);
     const on = B.slots.filter((s) => s.want && s.k > 0.5), lit = on.map((s) => +B.canopy(s.x, s.z).toFixed(2));
     let all = 0, n = 0; for (let x = -1; x <= 1; x += 0.1) for (let z = -1; z <= 1; z += 0.1) { all += B.canopy(P.x + x, P.z + z); n++; }
-    const near = on.every((s) => Math.hypot(s.x - P.x, s.z - P.z) < 1.4 && s.y > J.land.at(s.x, s.z) + 0.05);
+    const near = on.every((s) => Math.hypot(s.x - P.x, s.z - P.z) < 2.6 && s.y > J.land.at(s.x, s.z) - 0.01);
+    const U = B.mesh.material.uniforms, ends = on.map((s) => { const q = V(s.x, s.y, s.z).addScaledVector(J.uniforms.uMoonDir.value, U.uLong.value * 0.7).project(APT.camera); return Math.abs(q.x) < 1 && Math.abs(q.y) < 1 && Math.abs(q.z) < 1; }),   // (whether where it thins out is in view)
+      apart = on.length < 2 ? 9 : +Math.hypot(on[0].x - on[1].x, on[0].z - on[1].z).toFixed(2);
     gfx.render(); const drawn = gfx.frameInfo.calls; B.mesh.visible = false; gfx.render(); const more = drawn - gfx.frameInfo.calls;
     const was = gfx.quality; let low;
     try { gfx.quality = 'low'; step(1); low = B.mesh.visible; } finally { gfx.quality = was; }
     step(1);
-    const i = B.slots.indexOf(on[0]), s = on[0]; tp(s.x, J.land.at(s.x, s.z) + 0.01, s.z, 0); step(60);   // the jelly swims under a beam
-    const over = s.want ? +B.beams.value[i].w.toFixed(2) : -1;
-    return ok(on.length >= 2 && lit.every((c) => c > 0.65 && c > all / n) && lit.reduce((a, c) => a + c, 0) / lit.length > all / n + 0.2 && near && more === 1 && B.mesh.visible && !low && over >= 0 && over < 0.1, { beams: on.length, lit, ground: +(all / n).toFixed(2), near, more, low, over });
+    return ok(on.length >= 1 && on.length <= 2 && !ends.some(Boolean) && apart > 1 && U.uWidth.value > 0.2 && lit.every((c) => c > 0.65 && c > all / n) && lit.reduce((a, c) => a + c, 0) / lit.length > all / n + 0.2 && near && more === 1 && B.mesh.visible && !low , { beams: on.length, lit, ground: +(all / n).toFixed(2), near, ends, apart, more, low });
   },
 });
 

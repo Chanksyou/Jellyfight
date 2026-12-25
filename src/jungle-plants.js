@@ -584,3 +584,20 @@ export function grow(random, here, at, taken, crowd, kinds = PLANTS) {
   }
   return spots;
 }
+
+// Where the most grows (the thicket in a corner, behind a high ground), every kind gives up some of its plants, so that a fight there costs a phone no
+// more than one elsewhere. most: triangles a patch may hold, with the patches round it; worked out here, so nothing is seen to go
+export function thin(spots, most = 6000) {
+  const load = new Float32Array(PATCHES * PATCHES), keep = load.slice(), patch = (s, i) => Math.floor((s[i + 2] + HALF) / PATCH) * PATCHES + Math.floor((s[i] + HALF) / PATCH);
+  for (const [name, s] of Object.entries(spots)) {
+    const S = new Shape(); PLANTS[name].shape(S, rng(1)); const triangles = S.index.length / 3;
+    for (let i = 0; i < s.length; i += 8) load[patch(s, i)] += triangles;
+  }
+  for (let p = 0; p < load.length; p++) {
+    let sum = 0, n = 0;
+    for (let z = Math.max(0, ((p / PATCHES) | 0) - 2); z < Math.min(PATCHES, ((p / PATCHES) | 0) + 3); z++) for (let x = Math.max(0, p % PATCHES - 2); x < Math.min(PATCHES, p % PATCHES + 3); x++, n++) sum += load[z * PATCHES + x];
+    keep[p] = Math.min(1, most * n / sum);
+  }
+  for (const [name, s] of Object.entries(spots)) { let i = 0; spots[name] = s.filter((_, q) => { if (q % 8 === 0) i++; return i * 0.618034 % 1 < keep[patch(s, q - q % 8)]; }); }
+  return spots;
+}
