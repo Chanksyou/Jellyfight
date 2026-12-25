@@ -183,7 +183,7 @@ story('look/wardrobe-draft-and-gift', {
   setup() {},
   async play() {
     const { bank, FEATS_KEY, PEARLS_KEY, claim, GOAL } = await import('../cosmetics.js');
-    const keys = [FEATS_KEY,PEARLS_KEY,GOAL,'jellyrun.outfit.0','jellyrun.look.v2','jf.wardrobeCounts'];
+    const keys = [FEATS_KEY,PEARLS_KEY,GOAL,'jellyrun.outfit.0','jellyrun.look.v2','jf.wardrobeCounts','jellyrun.found','jellyrun.best'];
     const was = keys.map(k=>localStorage.getItem(k));
     const over = document.querySelector('#g-over'), hidden = over.hidden, panel = document.querySelector('#creator');
     const tap = s => panel.querySelector(s).click(), act = a => tap('[data-act="'+a+'"]');
@@ -193,7 +193,8 @@ story('look/wardrobe-draft-and-gift', {
     try {
       localStorage.setItem(FEATS_KEY,JSON.stringify({runs:1}));
       localStorage.setItem(PEARLS_KEY,JSON.stringify({pearls:0,bought:['pattern:rings']}));
-      localStorage.removeItem('jellyrun.outfit.0');
+      // (a player who has beaten nobody: a Boss an earlier story beat gives the headset, and then it can't be tracked)
+      for (const k of ['jellyrun.outfit.0','jellyrun.found','jellyrun.best']) localStorage.removeItem(k);
       const original = JSON.stringify(avatar());
       over.hidden=false; over.querySelector('[data-act=creator]').click();
       act('gift');

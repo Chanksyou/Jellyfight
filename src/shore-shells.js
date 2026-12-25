@@ -18,6 +18,7 @@ import * as THREE from 'three';
 import { LOOK } from './look.js';
 import { bus } from './events.js';
 import { CELL, HALF, N, PLAY, rng, smooth } from './jungle-land.js';
+import { past } from './shore-land.js';
 import { SHARED, lit } from './jungle-shader.js';
 import { SKY } from './shore-horizon.js';
 import { LIKENESS, LIKENESS_FRAGMENT, LIKENESS_VERTEX } from './shore-mirror.js';
@@ -394,7 +395,7 @@ export class Shellkin {
     if (c.line) return;                                                 // (the chain says where it goes: `queue`)
     if (c.call > 0 && (c.call -= dt) <= 0) this.come(c);
     if (this.may(c.x, c.z) < 2 && c.mode !== 'home') { c.mode = 'home'; c.after = null; const h = this.nearest(c); c.tx = h.x; c.tz = h.z; }     // (never for long on a road)
-    if (c.mode === 'home') { if (this.to(c, c.tx, c.tz, 0.05, dt, 1) < 0.006 || (this.may(c.x, c.z) === 2 && c.stuck > 1)) { c.mode = 'rest'; c.stuck = 0; } return; }
+    if (c.mode === 'home') { if (this.to(c, c.tx, c.tz, 0.05, dt, 1) < 0.006 || c.stuck > (this.may(c.x, c.z) === 2 ? 1 : 4)) { c.mode = 'rest'; c.stuck = 0; } return; }
     if (c.after) {                                                      // one after another, close behind
       const a = c.after, back = 0.62 * a.shell.q + 0.62 * c.S, x = a.x - Math.sin(a.yaw) * back, z = a.z - Math.cos(a.yaw) * back;
       if (c.wait <= 0 || Math.hypot(a.x - c.x, a.z - c.z) > 0.5 || c.stuck > 2) { c.after = null; c.mode = 'rest'; c.wait = 1 + 3 * r(); c.stuck = 0; return; }
@@ -411,7 +412,15 @@ export class Shellkin {
     } else if (r() < 0.62) { c.mode = 'peek'; c.wait = 1.2 + 1.8 * r(); } else if (this.course(c, 0.02, 0.07)) c.mode = 'walk'; else c.wait = 5;
     c.lookTo = (r() - 0.5) * 2.4;
   }
-  nearest(c) { for (let d = 0.05; d < 0.9; d += 0.05) for (let a = 0; a < 16; a++) { const x = c.x + Math.cos(a * TAU / 16 + c.own) * d, z = c.z + Math.sin(a * TAU / 16 + c.own) * d; if (this.may(x, z) === 2 && this.clear(c.x, c.z, x, z)) return { x, z }; } return c.home; }
+  // the nearest it may stay, or as far along the way there, round whatever stands in it, as it can go straight
+  nearest(c) {
+    const from = square(c.x, c.z), was = new Map([[from, from]]), next = [from], at = (k) => ({ x: mid(k % N), z: mid((k / N) | 0) });
+    for (const k of next) {
+      if (this.map[k] === 2) { let p = k; for (; was.get(p) !== from; p = was.get(p)) { const q = at(p); if (this.clear(c.x, c.z, q.x, q.z)) break; } return at(p); }
+      for (const q of [k - 1, k + 1, k - N, k + N]) if (this.map[q] && !was.has(q)) { was.set(q, k); next.push(q); }
+    }
+    return c.home;
+  }
 
   // its body follows: out and in, a hop, how the ground lies under it
   body(c, dt) {
@@ -701,7 +710,7 @@ export class Brood {
     return out.sort((a, b) => b.n - a.n).slice(0, CLOUDS);
   }
   // a new night: all dust again, but where a spring keeps the ground awake they are up, and its sparks soon rise. `out`: where the middles of the clouds that are up are
-  sleep() { this.answered = this.shows = this.out.length = 0; for (const c of this.clouds) { Object.assign(c, { at: { x: c.x, z: c.z }, yaw: this.random() * TAU, gx: c.x, gz: c.z, hatch: +this.awake(c), show: -1, dark: 2 + 9 * this.random(), burst: 0, wide: c.spread, own: this.random() }); if (c.hatch) this.out.push(c.at); } }
+  sleep() { this.answered = this.shows = this.out.length = 0; for (const c of this.clouds) { Object.assign(c, { at: { x: c.x, z: c.z }, yaw: this.random() * TAU, gx: c.x, gz: c.z, hatch: +this.awake(c), show: -1, dark: 2 + 9 * this.random(), burst: 0, wide: c.spread, round: 0, side: 1, own: this.random() }); if (c.hatch) this.out.push(c.at); } }
   awake(c) { return this.ctx.awakeAt(c.x, c.z) > 0.6; }
   // the jelly has come down hard: those near scatter from it, and drift together again after
   scatter(pos) { for (const c of this.clouds) { const dx = c.at.x - pos.x, dz = c.at.z - pos.z, d = Math.hypot(dx, dz) + 1e-4; if (d > c.wide + 0.3 || Math.abs(pos.y - c.y) > 0.25) continue; c.burst = 1; let far = -1; for (const [x, z] of c.cells) { const on = (x - pos.x) * dx / d + (z - pos.z) * dz / d; if (on > far) { far = on; c.gx = x; c.gz = z; } } } }
@@ -743,8 +752,6 @@ export class Brood {
       for (const b of [aAt, aHow]) { b.addUpdateRange(o * 4, 8); b.needsUpdate = true; }
     }
   }
-  // is there water all the way from `p` straight to (x, z)? (or a cloud would push into the bank between for good)
-  open(p, x, z) { const dx = x - p.x, dz = z - p.z, n = Math.ceil(Math.hypot(dx, dz) / 0.02); for (let i = 1; i <= n; i++) if (this.land.water(p.x + dx * i / n, p.z + dz * i / n) <= 0.012) return false; return true; }
   update(dt, { player, renderer }) {
     renderer.getDrawingBufferSize(this.size); this.scale.value = this.size.y;
     if (dt > 0) {
@@ -754,9 +761,9 @@ export class Brood {
         if (c.hatch < 1 && this.awake(c)) { if (!c.hatch) this.out.push(c.at); c.hatch = Math.min(1, c.hatch + dt / HATCH); }
         // the cloud goes from place to place in its pool, and turns as it goes; and to one side of the jelly, in its light, when that is near and quiet
         const p = c.at, gx = c.gx - p.x, gz = c.gz - p.z; c.burst = Math.max(0, c.burst - dt / 4); c.wide += (c.spread * (1 + 0.9 * c.burst) * (c.lit ? 0.72 : 1) - c.wide) * ease(c.burst > 0.7 ? 5 : 0.8, dt);
-        if ((this.frame + i) % 12 === 0 && c.burst < 0.4) { let near = 0.2; c.lit = false; if (Math.hypot(P.x - p.x, P.z - p.z) < 1.1 && P.y < c.y + 0.3) for (const [x, z] of c.cells) { const l = Math.abs(Math.hypot(P.x - x, P.z - z) - 0.12); if (l < near && this.open(p, x, z)) { near = l; c.lit = true; c.gx = x; c.gz = z; } } }
-        if (!c.lit && c.burst < 0.4 && (Math.hypot(gx, gz) < 0.05 || c.held || this.random() < dt * 0.06)) for (let k = 0; k < 12; k++) { [c.gx, c.gz] = c.cells[(this.random() * c.cells.length) | 0] || [c.x, c.z]; if (this.open(p, c.gx, c.gz)) break; }
-        c.held = false; const quick = 1 + 3 * c.burst + (c.lit ? 0.8 : 0), l = 0.03 * quick * smooth(0, 0.05, Math.hypot(gx, gz)) * dt; c.yaw += clamp(wrap(Math.atan2(gx, gz) - c.yaw) * 0.9, -0.55, 0.55) * quick * dt; const X = p.x + Math.sin(c.yaw) * l, Z = p.z + Math.cos(c.yaw) * l; if (L.water(X, Z) > 0.012) { p.x = X; p.z = Z; } else if (L.water(X, p.z) > 0.012) p.x = X; else if (L.water(p.x, Z) > 0.012) p.z = Z; else c.held = true;      // (along the bank, where that is in the way; in a corner of it, somewhere else)
+        if ((this.frame + i) % 12 === 0 && c.burst < 0.4) { let near = 0.2; c.lit = false; if (Math.hypot(P.x - p.x, P.z - p.z) < 1.1 && P.y < c.y + 0.3) for (const [x, z] of c.cells) { const l = Math.abs(Math.hypot(P.x - x, P.z - z) - 0.12); if (l < near) { near = l; c.lit = true; c.gx = x; c.gz = z; } } }
+        if (!c.lit && c.burst < 0.4 && (Math.hypot(gx, gz) < 0.05 || this.random() < dt * 0.06)) [c.gx, c.gz] = c.cells[(this.random() * c.cells.length) | 0] || [c.x, c.z];
+        const quick = 1 + 3 * c.burst + (c.lit ? 0.8 : 0), l = 0.03 * quick * smooth(0, 0.05, Math.hypot(gx, gz)) * dt; c.round -= dt; const way = past(c, p, Math.atan2(gx, gz), this.may ||= (x, z) => L.water(x, z) > 0.012); c.yaw += clamp(wrap(way - c.yaw) * 0.9, -0.55, 0.55) * quick * dt; const X = p.x + Math.sin(c.yaw) * l, Z = p.z + Math.cos(c.yaw) * l; if (L.water(X, Z) > 0.012) { p.x = X; p.z = Z; } else if (L.water(X, p.z) > 0.012) p.x = X; else if (L.water(p.x, Z) > 0.012) p.z = Z;      // (along the bank, where that is in the way)
         // its sparks: dark a good while, and then every string on one beat
         if (c.show >= 0) { if ((c.show += dt) > c.beats * BEAT + STAYS) { c.show = -1; c.dark = 11 + 12 * this.random(); } } else if (c.hatch >= 1 && (c.dark -= dt) <= 0) { c.show = 0; this.shows++; }
         this.at[i].set(p.x, c.y, p.z, c.yaw); this.how[i].set(c.hatch, c.wide, c.show, c.own);

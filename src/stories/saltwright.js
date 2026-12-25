@@ -162,7 +162,7 @@ swStory('well-it-never-does-the-same-thing-on-the-same-spot', 'Well again, it wa
 
 swStory('well-its-knocks-let-the-light-out', 'It knocks along a crack it once sealed, listens, and knocks again: at each knock its hammer is down on the salt, and at the last one light runs out along the cracks, a hand and more from where it knocked.', () => {
   const J = G().APT.jungle, W = J.weave, e = healed(), B = e.brain, M = B.model, away = saltSpot(0, 1.4); tp(away.x, away.y, away.z); step(120); B.life.begin('open');
-  const knocks = []; stub(W, 'pulse', function (X, Z, k) { knocks.push({ t: B.t, X, Z, k, off: Math.min(...M.fists.map((f) => Math.hypot(f.x - X, f.z - Z))), high: Math.min(...M.fists.map((f) => f.y - J.land.at(f.x, f.z))) }); return W.constructor.prototype.pulse.call(this, X, Z, k); });
+  const knocks = []; stub(W, 'pulse', function (X, Z, k) { const off = Math.min(...M.fists.map((f) => Math.hypot(f.x - X, f.z - Z))); if (off < 0.4) knocks.push({ t: B.t, X, Z, k, off, high: Math.min(...M.fists.map((f) => f.y - J.land.at(f.x, f.z))) }); return W.constructor.prototype.pulse.call(this, X, Z, k); });      // (its own knocks: a dead tree coming down by its river sends a pulse too)
   let far = 0;
   for (let k = 0; k < 60 * 20 && B.move === 'open'; k++) {
     step(1); const l = knocks.find((q) => q.k > 1); if (!l) continue;

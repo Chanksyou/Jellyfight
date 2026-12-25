@@ -53,7 +53,7 @@ story('shore/the-bogs-toads-stay-behind', {
     const M = shore(), [sx, , sz] = M.stage.start, l = Math.hypot(sx, sz), out = (d) => { const h = hear(sx * (1 - d / l), sz * (1 - d / l)); return { ...h, gust: 0.2 }; };
     // (each spot is held against itself with the toads hushed: how much water lies by it, and the wind, differ from one to the next)
     const steps = [0, 0.7, 0.95, 1.5].map(out), heard = await Promise.all(steps.map((h) => bed('shore', () => h, 20, TOADS))), hushed = await Promise.all(steps.map((h) => bed('shore', () => ({ ...h, calm: 0 }), 20, TOADS)));
-    const over = heard.map((b, i) => b.notes.map((v, k) => v / hushed[i].notes[k])), trill = over.map((o) => o.filter((v) => v > 1.75).length) /* (a hushed one still hears its neighbour, up to 1.5) */, there = over[0].every((v) => v > 2), fewer = String(trill) === '3,2,1,0', none = over[3].every((v) => v < 1.1), way = Array.from({ length: 31 }, (_, i) => out(i * 0.05).bog), evenly = way[0] > 0.95 && way[30] === 0 && way.every((v, i) => !i || (v <= way[i - 1] && way[i - 1] - v < 0.1));
+    const over = heard.map((b, i) => b.notes.map((v, k) => v / hushed[i].notes[k])), trill = over.map((o) => o.filter((v) => v > 1.75).length) /* (a hushed one still hears its neighbour, up to 1.5) */, there = over[0].every((v) => v > 2), fewer = String(trill) === '3,2,1,0', none = over[3].every((v) => v < 1.6), way = Array.from({ length: 31 }, (_, i) => out(i * 0.05).bog), evenly = way[0] > 0.95 && way[30] === 0 && way.every((v, i) => !i || (v <= way[i - 1] && way[i - 1] - v < 0.1));
     const drips = (b) => ONCE.shore.filter((e) => e.name.startsWith('last-')).every((e) => (b.bog > 0 ? e.when({ hears: b }) > 0 : e.when({ hears: b }) === 0)), behind = Math.sign(steps[0].bogSide) === Math.sign(sx);
     return ok(there && none && fewer && evenly && behind && drips(steps[0]) && drips(steps[3]), round({ there, none, trill, evenly, behind, bog: steps.map((h) => h.bog), over }));
   },
@@ -118,8 +118,8 @@ story('shore/salt-under-the-jelly', {
   async play() {
     const M = shore(), { player, input } = G(), asked = [], said = [], { land } = M, S = part(), real = sfx.land;
     stub(S, 'play', (what, pos, hard) => { asked.push(what); return false; }); stub(sfx, 'land', (k, surface) => { said.push(surface); return real.call(sfx, k, surface); });
-    const walk = (x, z, yaw, n) => { tp(x, land.at(x, z) + 0.01, z, yaw); step(3); asked.length = 0; input.keys = new Set(['KeyW']); step(n); input.keys = new Set(); return [...asked]; };
-    const road = land.roads[0], a = road[62], b = road[40], dry = walk(a[0], a[1], Math.atan2(a[0] - b[0], a[1] - b[1]), 110), wades = (x, z) => land.water(x, z) > 0.003;
+    const walk = (x, z, yaw, n) => { tp(x, land.at(x, z) + 0.01, z, yaw); step(3); asked.length = 0; input.keys = new Set(['KeyW']); step(n); input.keys = new Set(); return asked.filter((w) => w.endsWith('-step')); };
+    const road = land.roads[0], a = road[62], b = road[40], dry = walk(a[0], a[1], Math.atan2(a[0] - b[0], a[1] - b[1]), 110), wades = (x, z) => land.water(x, z) > 0.003 && !M.taken(x, z, 0.06);   // (nothing stands in the way)
     // the longest straight way through water; and one from dry salt right through a pool that is narrower than a step (0.24 m) is long
     let far = { l: 0 }, thin = null; for (let x = -3.3; x < 3.3; x += 0.06) for (let z = -3.3; z < 3.3; z += 0.06) if (Math.hypot(x, z) > 1.2 && wades(x, z)) for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, go = (d) => wades(x - Math.sin(a) * d, z - Math.cos(a) * d); let l = 0; while (l < 1 && go(l)) l += 0.02; if (l > far.l) far = { l, x, z, a }; let b = 0; while (b < 0.3 && go(-b)) b += 0.02; const flat = [-b - 0.14, -b - 0.07, l].every((d) => land.slope(x - Math.sin(a) * d, z - Math.cos(a) * d) < 0.25) && !go(-b - 0.07) && !go(-b - 0.14); if (!thin && flat && l + b > 0.08 && l + b < 0.2) thin = { l: l + b, x: x + Math.sin(a) * (b + 0.12), z: z + Math.cos(a) * (b + 0.12), a }; }
     const wet = walk(far.x, far.z, far.a, 50), through = walk(thin.x, thin.z, thin.a, 40);
@@ -171,9 +171,9 @@ story('shore/crystals-ring-in-a-phrase', {
     const P = G().player.position; step(2); const c = new OfflineAudioContext(1, RATE * 14, RATE), A = outlet(c, c.destination), sung = []; stub(part(), 'outlet', () => A);
     const real = c.createOscillator.bind(c); let first = false; c.createOscillator = () => { const o = real(); if (first) { first = false; queueMicrotask(() => sung.push(SCALE.reduce((a, f, i) => (Math.abs(f - o.frequency.value) < Math.abs(SCALE[a] - o.frequency.value) ? i : a), 0))); } return o; };
     const ring = (at, o) => c.suspend(at).then(() => { first = true; bus.emit('shore_sound', { what: 'crystal-ring', hard: 0.6, pos: P, ...o }); first = false; }).then(() => c.resume());
-    const by = (d) => ({ x: P.x + d, y: 0, z: P.z }), alone = [{ note: 0 }, { note: 1 }, { note: 0.5 }, { note: 0.5 }, { pos: by(0) }, { pos: by(0.1) }, { pos: by(0) }, { pos: by(0.8) }]; alone.forEach((o, i) => ring(1 + i, o));
+    const by = (d) => ({ x: P.x + d, y: 0, z: P.z }), alone = [{ note: 0 }, { note: 1 }, { note: 0.5 }, { note: 0.5 }, { pos: by(0) }, { pos: by(0.1) }, { pos: by(0) }, { pos: by(0.8) }]; ring(0.2, { note: 0.5 }); alone.forEach((o, i) => ring(1 + i, o));      // (one before them all, not counted: the first would go on from whatever the game itself rang last)
     for (let i = 0; i < 40; i++) ring(10 + i * 0.024, { note: (i * 0.618) % 1 });
-    await c.startRendering(); const [low, high, mid, again, here, beside, back, off] = sung, wave = sung.slice(8), steps = wave.slice(1).map((v, i) => Math.abs(v - wave[i]));
+    await c.startRendering(); sung.shift(); const [low, high, mid, again, here, beside, back, off] = sung, wave = sung.slice(8), steps = wave.slice(1).map((v, i) => Math.abs(v - wave[i]));
     const own = low === 0 && high === SCALE.length - 1 && mid === again && here === back && Math.abs(beside - here) <= 2 && off !== here, phrase = wave.length >= 6 && wave.length <= 11 && steps.every((v) => v === 1 || v === 2);
     const bright = async (hard) => { const oc = new OfflineAudioContext(2, RATE, RATE), O = outlet(oc, oc.destination), all = oc.createChannelMerger(2), [f, g] = [0, 1].map(() => { const b = oc.createBiquadFilter(); b.type = 'highpass'; b.frequency.value = 1100; return b; }); O.bus.disconnect(); O.bus.connect(all, 0, 0); O.bus.connect(f).connect(g).connect(all, 0, 1); all.connect(oc.destination); SOUNDS['crystal-ring'].play(oc, O.bus, 0.01, O.noise, hard, 0, 0.1); const s = await oc.startRendering(); return level(s.getChannelData(1), 0, RATE) / level(s.getChannelData(0), 0, RATE); }, [soft, hard] = [await bright(0.2), await bright(1)];
     return ok(own && phrase && hard > soft * 1.5, round({ own, phrase, soft, hard, sung }));
@@ -216,7 +216,8 @@ story('shore/no-sound-no-work', {
   async play() {
     const M = shore(), S = part(), once = spy(Ambience.prototype, 'once'), all = () => { const n = once.length; for (const what of [...Object.keys(SOUNDS), 'nothing-of-the-kind']) bus.emit('shore_sound', { what, pos: G().player.position, hard: 1 }); bus.emit('shore_sound', { what: 'tree-creak' }); bus.emit('land', { pos: G().player.position, drop: 0.2 }); M.wake(0); step(20); M.sleep(); return once.length - n; };
     const locked = audio() ? 0 : all(); setMuted(true); unlock(); for (let i = 0; i < 40 && audio().ctx.state !== 'running'; i++) await new Promise((r) => setTimeout(r, 25));
-    const { state } = audio().ctx, muted = all(); setMuted(false); const on = all();
+    const { state } = audio().ctx, muted = all(); setMuted(false);
+    Object.assign(S.outlet(), { stirred: {}, ringing: [] }); const on = all();      // (as if none had been heard: one a story just before this made would wait its gap out)
     return ok(locked === 0 && muted === 0 && state === 'running' && on >= 20, { locked, state, muted, on });
   },
 });

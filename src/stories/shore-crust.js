@@ -175,8 +175,8 @@ story('shore/crust-costs-little', {
   play() {
     const { APT, GAME, player } = G(), info = APT.renderer.info, made = info.programs.filter((p) => p.name === 'shore crust').length, count = () => { GAME.render(); return [info.render.calls, info.render.triangles]; }, C = crust(), T = thins(); open(); grow(); step(2);
     const all = count(); C.mesh.visible = T.mesh.visible = false; const none = count(); T.mesh.visible = true; const tris = (C.mesh.geometry.attributes.position.count + T.mesh.geometry.attributes.position.count) / 3;
-    C.clear(); step(2); const p = player.position, bugs = Array.from({ length: 30 }, (_, i) => { const a = i / 30 * 6.28, x = p.x + Math.cos(a) * 0.6, z = p.z + Math.sin(a) * 0.6; return spawn('roach', V(x, shore().land.at(x, z) + 0.01, z), { still: true, hp: 100 }); });
-    step(40); const plain = count()[0]; bugs.forEach((e) => C.crusted(e)); step(20); const salted = count()[0]; done();
+    C.clear(); shore().root.visible = false; step(2); const p = player.position, bugs = Array.from({ length: 30 }, (_, i) => { const a = i / 30 * 6.28, x = p.x + Math.cos(a) * 0.6, z = p.z + Math.sin(a) * 0.6; return spawn('roach', V(x, shore().land.at(x, z) + 0.01, z), { still: true, hp: 100 }); });
+    step(40); const plain = count()[0]; bugs.forEach((e) => C.crusted(e)); step(20); const salted = count()[0]; shore().root.visible = true; done();      // (the shore's own life comes and goes meanwhile, so it isn't counted)
     const now = info.programs.filter((p) => p.name === 'shore crust').length;
     return ok(all[0] - none[0] <= 2 && tris < 12000 && salted === plain && made === 1 && now === 1, { draws: all[0] - none[0], tris, plain, salted, made, now });
   },

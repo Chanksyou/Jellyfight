@@ -103,8 +103,8 @@ export class Channel {
   constructor(root, shared, land, ripples, channel, random) {
     const own = this.root = new THREE.Group(); own.name = 'a channel\'s river'; own.visible = false; root.add(own);
     const last = channel.line.findIndex((p) => Math.hypot(p.x, p.z) < 0.8);                  // (from there on it is the brine's)
-    new River(own, waterUniforms(shared, ripples), { ...land, river: channel.line, still: last < 0 ? channel.line.length : last }, random);
-    own.traverse((m) => { if (m.isMesh) arrive(m.material); });
+    new River(own, waterUniforms(shared, ripples), { ...land, strands: 12, river: channel.line, still: last < 0 ? channel.line.length : last }, random);
+    own.traverse((m) => { if (!m.isMesh) return; arrive(m.material); m.geometry.computeBoundingSphere(); m.geometry.boundingSphere.radius += 0.15; m.frustumCulled = true; });   // (0.15: the falls' water swings that far)
   }
   set on(v) { this.root.visible = v; }
 }

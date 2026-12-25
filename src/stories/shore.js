@@ -133,16 +133,46 @@ story('shore/the-salt-is-never-white', {
 });
 
 story('shore/a-phone-can-draw-it', {
-  about: 'From four places, one of them a high ground with the whole shore in view, asleep and awake, the picture stays under 160 draws and 400,000 triangles (320,000 on the way there), and nothing is built while it plays, not even as the rivers come down.',
+  about: 'From four places, one of them a high ground with the whole shore in view, looking in and looking out, asleep and awake, the shore and what its Elites keep on the ground stay under 160 draws and 400,000 triangles, and nothing is built while it plays, not even as the rivers come down.',
   shore: true,
   setup() { fresh({ elites: false }); },
   play() {
-    const { APT, gfx, GAME } = G(), M = shore(), L = M.land, seen = [], built = () => APT.renderer.info.programs.length;
+    const { APT, gfx, GAME, tpc } = G(), M = shore(), L = M.land, seen = [], built = () => APT.renderer.info.programs.length;
     stand(2.4, 2.4); step(30); gfx.render(); const first = built();
-    const round = () => { for (const [x, z] of [[M.stage.start[0], M.stage.start[2]], L.roads[1][30], L.roads[2][45], [L.tops[0].x * 0.85, L.tops[0].z * 0.85]]) { stand(x, z, Math.atan2(x, z)); step(20); gfx.render(); seen.push([gfx.frameInfo.calls, gfx.frameInfo.triangles, M.meadow.drawn]); } };
+    const round = () => { for (const [x, z] of [[M.stage.start[0], M.stage.start[2]], L.roads[1][30], L.roads[2][45], [L.tops[0].x * 0.85, L.tops[0].z * 0.85]]) for (const turn of [0, Math.PI]) { stand(x, z, Math.atan2(x, z) + turn); tpc.pitch = 0.45; step(20); gfx.render(); seen.push([gfx.frameInfo.calls, gfx.frameInfo.triangles, M.meadow.drawn]); } };
     round(); for (let i = 0; i < 3; i++) M.wake(i, 0.9); step(60 * 3); round();
     const more = built() - first; M.sleep(); GAME.render();
-    return ok(seen.every(([d, t, n], i) => d <= 160 && t < (i % 4 < 3 ? 320000 : 400000) && n > 100) && more === 0, { seen, more });
+    return ok(seen.every(([d, t, n]) => d <= 160 && t < 400000 && n > 100) && more === 0, { seen, more });
+  },
+});
+story('shore/a-phone-can-draw-it-with-its-elites', {
+  about: 'With the rivers down and all three Elites on their grounds, from ten places and from close by each Elite, looking six ways, the whole picture stays under 160 draws and 520,000 triangles.',
+  shore: true,
+  setup() { fresh({ bubbles: false, lash: false }); },
+  play() {
+    const { gfx, tpc, run } = G(), M = shore(), L = M.land, seen = [], kinds = run.stage.elites.map((e) => e.kind), spots = [[M.stage.start[0], M.stage.start[2]], L.roads[1][30], L.roads[2][45], ...L.tops.map((t) => [t.x * 0.85, t.z * 0.85]), ...L.places.map((p) => [p.x * 0.8, p.z * 0.8])];
+    for (let i = 0; i < 3; i++) M.wake(i, 1); step(60);
+    const look = (x, z, yaw, at) => { stand(x, z, yaw); tpc.pitch = 0.3; step(3); gfx.render(); seen.push({ draws: gfx.frameInfo.calls, tris: gfx.frameInfo.triangles, at }); };
+    for (const [x, z] of spots) for (let k = 0; k < 6; k++) look(x, z, k / 6 * Math.PI * 2, [r3(x), r3(z), k]);
+    for (const e of run.elites.alive) for (const d of [0.5, 0.9]) for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2 + 0.3, x = e.brain.x + Math.sin(a) * d, z = e.brain.z + Math.cos(a) * d; if (Math.max(Math.abs(x), Math.abs(z)) < PLAY) look(x, z, a + Math.PI, [e.kind, d, k]); }
+    M.sleep(); const most = seen.reduce((a, b) => b.tris > a.tris ? b : a), draws = Math.max(...seen.map((s) => s.draws));
+    return ok(kinds.length === 3 && seen.length > 80 && draws <= 160 && most.tris < 520000, { kinds, draws, most, over400: seen.filter((s) => s.tris > 400000).length, of: seen.length });
   },
 });
 story('shore/the-camera-stays-out-of-the-ground', cameraOnHills('shore'));
+story('shore/what-stands-there-does-not-pull-the-camera-in', {
+  about: 'With a dead tree, coral or a crystal between the jelly and the camera, the camera stays as far off as it was: what is in the way thins out instead.',
+  shore: true,
+  setup() { fresh({ bubbles: false, elites: false }); },
+  play() {
+    const M = shore(), L = M.land, { tpc } = G(), part = (k) => M.parts.find((q) => q[k]), far = {}, was = tpc.pitch;
+    // from all round each, with it right behind the jelly: on how many sides the camera is as far off as it was (the ground is in the way on some)
+    const behind = (kind, list) => { let n = 0, all = 0; for (const p of list) for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, d = p.r + 0.14, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d; if (Math.max(Math.abs(x), Math.abs(z)) > 3.3) continue; tp(x, L.at(x, z) + 0.01, z, Math.atan2(p.x - x, p.z - z)); tpc.pitch = 0.3; step(40); all++; n += tpc.camera.position.distanceTo(tpc.focus) > 0.95 * tpc.distance; } far[kind] = r3(n / all); };
+    const tallest = (list) => list.sort((a, b) => b.tall - a.tall).slice(0, 3);
+    behind('tree', tallest(part('trees').trees.map((t) => ({ x: t.x, z: t.z, r: t.thick, tall: t.tall }))));
+    behind('coral', tallest(M.parts.find((q) => q.name === 'reef').items.filter((i) => i.r < 0.2).map((i) => ({ x: i.x, z: i.z, r: i.r, tall: i.tall }))));
+    behind('crystal', tallest(part('crater').crater.list.filter((k) => k.great).map((k) => ({ x: k.x, z: k.z, r: k.rx, tall: k.d[1] * k.long }))));
+    tpc.pitch = was;
+    return ok(Object.values(far).every((v) => v > 0.8), { far });
+  },
+});

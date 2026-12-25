@@ -160,6 +160,7 @@ import './stories/mire-hush.js';
 import './stories/underbell.js';
 import './stories/underbell-sounds.js';
 import './stories/shore.js';
+import './stories/shore-plants.js';
 import './stories/shore-salts.js';
 import './stories/shore-trees.js';
 import './stories/shore-birds.js';
