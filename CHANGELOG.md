@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1211 makes the Wrackhound move and fight far more fluidly. Its body bends now: turning, its head goes first, its chest after it and its hips last. Its walk rolls from the feet up, it pushes off into a run and brakes out of it, and its ears and tail swing and settle by themselves. Before a bite it coils back on its haunches and bares its teeth; the bite carries its whole body past you and rocks back, each one from the other side, and it rears up for the last. Its howl, its shake and its slip never freeze. Hit it and it flinches away from you, with a yelp that never played before. It breathes, blinks and turns an ear. Damage and Warnings are the same.
+
 v1210 lets the Barrowback, the Gloamwing and the Wickmother be heard when hit: their hurt sounds waited for a flash that never got bright enough at 60 frames a second. At most about twice a second, however fast you hit.
 
 v1209 makes the Shellwarden (the Paleshore's octopus Elite) move softly from end to end. Its head bends on a soft neck, its mantle trails and wobbles, and no two parts of it stop at once. It crawls in surges as each arm takes hold, and when you go round it its eyes find you first, then its head turns, then the rest. In each attack it winds up and throws its whole weight: it swings round with the slams, rocks back and lashes a shell at you, hauls it home, and shifts from side to side before it leaps. It squints, winces, blinks and glances about, and a hit knocks its head back. The slams' first round now comes down on where you are, not beside it.

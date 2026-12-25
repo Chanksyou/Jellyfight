@@ -19,7 +19,7 @@ import { CELL, HALF, PLAY, noise, rng, smooth } from './jungle-land.js';
 import { SHARED, SOFT_EDGE, lit } from './jungle-shader.js';
 import { SALT } from './shore-salt.js';
 import { SKY } from './shore-horizon.js';
-import { LIKENESS, LIKENESS_FRAGMENT, LIKENESS_VERTEX } from './shore-mirror.js';
+import { LIKENESS, LIKENESS_FRAGMENT, LIKENESS_VERTEX, mostly } from './shore-mirror.js';
 import { CLEAR } from './mire-wood.js';
 import { upload } from './batch.js';
 
@@ -471,7 +471,7 @@ const _view = new THREE.Frustum(), _vp = new THREE.Matrix4(), _ball = new THREE.
 class Reef {
   constructor(ctx, p) {
     const R = this.random = rng(ctx.seed * 131 + 409), { land, root } = ctx; Object.assign(this, { name: 'reef', ctx, p, land, B: between(R) });
-    this.tide = -9; for (let x = -p.r; x <= p.r; x += CELL) for (let z = -p.r; z <= p.r; z += CELL) if (Math.hypot(x, z) < p.r) this.tide = Math.max(this.tide, land.level(p.x + x, p.z + z));
+    const spots = []; for (let x = -p.r; x <= p.r; x += CELL) for (let z = -p.r; z <= p.r; z += CELL) if (Math.hypot(x, z) < p.r) spots.push([p.x + x, p.z + z]); this.tide = mostly(land, spots);
     const all = this.items = plant(ctx, R, p);
     this.draw(); this.stand();
     this.shut = new Float32Array(MOOD * MOOD); this.hold = new Float32Array(MOOD * MOOD); this.front = new Float32Array(MOOD * MOOD); this.sick = new Float32Array(MOOD * MOOD); this.own = Float32Array.from({ length: MOOD * MOOD }, R);
