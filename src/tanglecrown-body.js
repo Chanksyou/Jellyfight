@@ -11,6 +11,7 @@ import { tapR } from './jungle-hollow.js';
 const { hypot, max, min, sqrt, abs, cos, PI, floor } = Math;
 const STEP = 0.01;                                         // m between the points of the path as they are laid
 const REACH = 8, TIGHT = 0.21;                             // points to either side a bend is measured over; its smallest radius (m), about twice as wide as the body is thick
+const CLEAR = tapR(0) + 0.09;                              // how far from the taproot's middle the path keeps on the floor: its body lies against it
 const RISE = 0.40;                                         // m of it to either side of a crossing that rise to it
 const smooth = (a, b, v) => { const k = max(0, min(1, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
 
@@ -63,8 +64,8 @@ export class Trail {
     const f = this.index(s), i = min(this.n - 2, floor(f)), w = f - i, a = this.at(i), b = this.at(i + 1);
     return out.set(p[a] + (p[b] - p[a]) * w, p[a + 1] + (p[b + 1] - p[a + 1]) * w, p[a + 2] + (p[b + 2] - p[a + 2]) * w);
   }
-  // bends tighter than its body can take open out; and its points spread evenly along it again
-  ease(rounds = 2) {
+  // bends tighter than its body can take open out, clear of the taproot (its middle at C, standing on `y0`); and its points spread evenly along it again
+  ease(rounds, C, y0) {
     const p = this.p, A = this.arc, end = min(this.n - 1, Math.ceil(this.index(this.body)) + REACH);
     for (let r = 0; r < rounds; r++) for (let i = 1; i < end; i++) {
       const h = min(r & 1 ? REACH >> 1 : REACH, i, this.n - 1 - i), k = this.at(i), a = this.at(i - h), b = this.at(i + h), half = (A[i + h] - A[i - h]) / 2, most = half * half / (2 * TIGHT);
@@ -72,6 +73,7 @@ export class Trail {
       const tx = p[b] - p[a], ty = p[b + 1] - p[a + 1], tz = p[b + 2] - p[a + 2], t = (dx * tx + dy * ty + dz * tz) / (tx * tx + ty * ty + tz * tz + 1e-9), ux = dx - tx * t, uy = dy - ty * t, uz = dz - tz * t;   // (along it, and across it)
       const d = sqrt(ux * ux + uy * uy + uz * uz), f = d > most ? 0.6 * (d - most) / d : 0, g = 0.5 * max(-0.4, min(0.4, t));
       p[k] += ux * f + tx * g; p[k + 1] += uy * f + ty * g; p[k + 2] += uz * f + tz * g;
+      if (abs(p[k + 1] - y0) < 0.05) { const x = p[k] - C.x, z = p[k + 2] - C.z, o = hypot(x, z) || 1e-6; if (o < CLEAR) { p[k] = C.x + x / o * CLEAR; p[k + 2] = C.z + z / o * CLEAR; } }
     }
     this.measure();
   }
@@ -120,7 +122,7 @@ function sweep() {
   const { P, r, lift, old, span, seg } = Q;
   for (let i = span - 1; i >= Q.neck; i--) {
     let up = lift[i];
-    if (!Q.air[i]) for (let j = i + Math.ceil(r[i] * 3.6 / seg) + 1; j < span; j++) if (!wound(j, i)) up = max(up, need(i, P[j * 3], P[j * 3 + 1] + lift[j], P[j * 3 + 2], r[i] + r[j], lift[j]));
+    if (!Q.air[i]) for (let j = i + Math.ceil(r[i] * 3.6 / seg) + 1; j < span; j++) if (!wound(j, i) && !(Q.air[j] && j - i < 24)) up = max(up, need(i, P[j * 3], P[j * 3 + 1] + lift[j], P[j * 3 + 2], r[i] + r[j], lift[j]));
     if (old && i < Q.inside) for (let j = 0; j < old.length; j += 8) up = max(up, need(i, old[j], old[j + 1], old[j + 2], r[i] + old[j + 3], 0));
     if (up > lift[i]) raise(i, up);
   }
