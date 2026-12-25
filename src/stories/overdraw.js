@@ -31,7 +31,10 @@ const CEILING = {   // [moment, see-through ceiling, all-pieces figure (printed 
   arena: [['Encore disco', 0.8, 5.0], ['Encore Pyro, six lanes', 1.55, 5.2]],
 };
 const budget = (page) => () => {
-  const rows = CEILING[page].map(([name, see, all]) => ({ name, see, all, got: stack(page, name) }));
+  const { gfx } = G(), { ratio, top } = gfx;
+  gfx.setRatio(0.25);   // (layers per pixel don't need a sharp picture, and headless drawing is slow)
+  let rows;
+  try { rows = CEILING[page].map(([name, see, all]) => ({ name, see, all, got: stack(page, name) })); } finally { gfx.setRatio(ratio, top); }
   return ok(rows.every((r) => r.got.avg <= r.see), { rows: rows.map((r) => `${r.name}: see-through ${r.got.avg} (max ${r.see}), all ${r.got.all} (max ${r.all}), worst ${r.got.worst}`) });
 };
 

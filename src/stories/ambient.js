@@ -402,6 +402,7 @@ story('ambient/ajar-doors-drift-in-the-wake', {
     const door = joints('hinge').find((j) => j.drift);
     if (!door) return ok(false, { ajar });
     const moved0 = moves;
+    for (const j of joints('hinge')) j.amp = 0;   // (a shiver an earlier story's hit left fades but never reaches 0)
     return moving((ambient) => {
       const g = ambient.uniforms.ambientGust.value;
       drive(3);   // (any shiver from before settled)
