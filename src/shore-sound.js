@@ -10,9 +10,9 @@ import { Ambience, SCALE, ambienceLevel, aside, plink, tone } from './ambience.j
 import { bus } from './events.js';
 import { audio, isMuted } from './sfx.js';
 
-const rnd = (a, b) => a + (b - a) * Math.random();
+export const rnd = (a, b) => a + (b - a) * Math.random();
 // noise let through a filter that slides f0 → f1: up to `level` in `rise` s, gone at `dur`
-function hiss(c, out, n, t, f0, f1, q, dur, level, rise = 0.003, type = 'bandpass') {
+export function hiss(c, out, n, t, f0, f1, q, dur, level, rise = 0.003, type = 'bandpass') {
   const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
   s.buffer = n; s.loop = true; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(level, t + rise); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
@@ -35,7 +35,7 @@ const chirp = (c, out, t, f, k, dur = rnd(0.16, 0.34)) => {
   const o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.36, t + dur * 0.16); o.frequency.exponentialRampToValueAtTime(f * rnd(0.13, 0.18), t + dur);
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(k, t + 0.003); g.gain.exponentialRampToValueAtTime(k * 0.4, t + dur * 0.2); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g).connect(out); o.start(t); o.stop(t + dur + 0.02);
 };
-const knock = (c, out, n, t, f, k) => { tone(c, out, t, f, f * 0.72, 0.028, k); tone(c, out, t, f * 2.4, f * 2, 0.012, k * 0.4); hiss(c, out, n, t, f * 2.6, f * 2, 2, 0.01, k * 0.5); };                  // one small shell on another
+export const knock = (c, out, n, t, f, k) => { tone(c, out, t, f, f * 0.72, 0.028, k); tone(c, out, t, f * 2.4, f * 2, 0.012, k * 0.4); hiss(c, out, n, t, f * 2.6, f * 2, 2, 0.01, k * 0.5); };                  // one small shell on another
 const TOP = SCALE.length - 1, SUNG = { at: -9, i: 0, way: 1 };
 // the note of a spot, 0..1: it climbs and comes down again over the shore, so that what stands side by side is a step apart (10 to 20 cm to a step)
 const lies = ({ x, z }) => { const u = (0.5 * x + 0.35 * z) / 2; return Math.abs(2 * (u - Math.floor(u)) - 1); };
@@ -49,7 +49,7 @@ function phrase(t, note) {
 
 // level, reach (m: as far as it carries), gap (s: asked for again sooner, it is not made), takes (how many shapes it has), own (it is of the jelly itself),
 // long (s: how long it goes on, if that is over half a second: of the scenery's no more than MANY sound at once, but for what is `sure`)
-const MANY = 14;
+export const MANY = 14;
 export const SOUNDS = {
   // long dry wood: it climbs and catches; or goes twice, the second shorter; or lets itself down slowly and ticks
   'tree-creak': { level: 0.12, reach: 5, gap: 0.6, long: 1.6, takes: 3, play(c, out, t, n, hard, take) {
@@ -237,8 +237,8 @@ export function outlet(ctx, master) {
 }
 
 const last = {};                                    // each sound's last shape
-export function sound(A, what, pos, hard = 0.5, ear = null, quiet = 1, note = lies(pos)) {
-  const e = Object.hasOwn(SOUNDS, what) ? SOUNDS[what] : null, now = A.ctx.currentTime;
+export function sound(A, what, pos, hard = 0.5, ear = null, quiet = 1, note = lies(pos), from = SOUNDS) {
+  const e = Object.hasOwn(from, what) ? from[what] : null, now = A.ctx.currentTime;
   if (!e || now < (A.stirred[what] ?? -9) + e.gap) return false;
   A.ringing = A.ringing.filter((end) => end > now); if (!e.own && !e.sure && A.ringing.length >= MANY) return false;
   let take = Math.floor(Math.random() * (what in last ? e.takes - 1 : e.takes)); if (take >= last[what]) take++;

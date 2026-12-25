@@ -29,7 +29,7 @@ import { corruption, hills } from './vfx.js';
 import { leans } from './mire-land.js';
 import { shadePicture } from './shore-salt.js';
 import { FLAT, makeCoast } from './coast-land.js';
-import { Swell } from './coast-swell.js';
+import { PERIOD, Swell } from './coast-swell.js';
 import { sandMaterial, sandUniforms } from './coast-sand.js';
 import { buildSky, lightFrom, skyUniforms } from './coast-horizon.js';
 import { Sea, seaUniforms } from './coast-sea.js';
@@ -236,7 +236,7 @@ class Coast {
       test: true,                          // never saved, never scored: every run here is a dev run (run.js)
       wading: (p) => { const d = this.deep(p.x, p.z); return d > 0.012 && p.y < this.level(p.x, p.z) - 0.008; },
       downstream: (p, v) => { const c = this.stream(p.x, p.z), { river } = this.land, q = c && river[Math.min(this.land.still, river.indexOf(c) + 3)]; if (!c || c === q) return 0; const l = Math.hypot(q.x - c.x, q.z - c.z) || 1, s = Math.hypot(v.x, v.z); return s > 0.05 ? Math.max(0, ((q.x - c.x) * v.x + (q.z - c.z) * v.z) / (l * s)) : 0; },   // 1 going down with the river (run.js)
-      bed: 'shore', hears: null,
+      bed: 'coast', hears: (p) => this.hears(p),   // its own sound (ambience.js)
       night: 4,                            // act 4's bugs come out here, at this stage's own `toughness` (run.js nightOf)
       ground: at, hills: at,
       start: [start.x, at(start.x, start.z) + 0.002, start.z], face: Math.atan2(-start.x, -start.z),   // on the last of the salt, the whole strand before it and the dawn over that
@@ -253,6 +253,38 @@ class Coast {
       const t = tops.find((q) => q.make === make), y = at(t.x, t.z), [x0, x1] = box(t.sx, near), [z0, z1] = box(t.sz, near);
       return { kind, brain, jungle: this, top: tops.indexOf(t), at: [t.x, y, t.z], face: Math.atan2(-t.x, -t.z), area: `${t.sx > 0 ? 'east' : 'west'} ${t.sz > 0 ? 'south' : 'north'} high ground`, wake: { min: [x0, y - low, z0], max: [x1, y + 0.9, z1] } };
     });
+  }
+
+  // What reaches the jelly at p, for its bed of sound (ambience.js COAST says what each is)
+  hears(p) {
+    const { land, swell, weave: W, uniforms: U, t } = this, { x, z } = p, H = this.heard ||= { calm: 1, t }, E = this.earshot ||= this.listenTo();
+    H.gust = this.wind.at(x, z); H.dawn = U.uDawn.value; H.sea = smooth(3.4, 0.2, land.inland(x, z));
+    // the waves are the ones that are seen: each stretch of beach is asked how long ago the last one got there (coast-swell.js), and how far the long one has it now
+    let all = 1e-9, most = 0, side = 0, crash = 0, wash = 0, back = 0, long = 0;
+    for (const q of E.surf) {
+      const u = q.x - x, v = q.z - z, d = u * u + v * v, k = q.tall / (1 + 12 * d) ** 2, since = swell.since(q.x, q.z), comes = Math.max(0, 1 - (PERIOD - since) / 0.5);
+      all += k; most = Math.max(most, q.tall / (1 + 2.2 * d) ** 2);      // (what is right beside it counts for most: a wave gets to one end of a beach well before the other)
+      side += k * this.aside(u, v); long += k * swell.longAt(q.x, q.z);
+      crash += k * Math.max(comes * comes, Math.exp(-since * 1.7)); wash += k * smooth(0, 0.5, since) * smooth(2.9, 0.9, since); back += k * smooth(1.6, 2.7, since) * smooth(4.7, 3.4, since);
+    }
+    H.surf = Math.sqrt(most); H.surfSide = side / all; H.drawn = Math.min(1, Math.max(0, -long / all / 0.045)); H.surge = Math.min(1, Math.max(0, long / all / 0.07)) * (0.3 + 0.7 * H.surf);
+    const here = H.surf / all * (1 - H.drawn); H.crash = crash * here; H.wash = wash * here; H.back = back * here;
+    // the river, where it comes over, and still water close by
+    const by = (list, k) => { let near = 1e9, at = null; for (const c of list) { const d = (c.x - x) ** 2 + (c.z - z) ** 2; if (d < near) { near = d; at = c; } } return at ? [1 / (1 + k * near), this.aside(at.x - x, at.z - z)] : [0, 0]; };
+    [H.water, H.side] = by(land.river, 4); H.water *= 0.8; [H.fall, H.fallSide] = by(E.falls, 3);
+    const e = 0.06, u = land.shore(x - e, z) - land.shore(x + e, z), v = land.shore(x, z - e) - land.shore(x, z + e), l = Math.hypot(u, v);
+    H.lap = smooth(0.7, 0, land.shore(x, z)) * (1 - 0.85 * H.surf); H.lapSide = this.aside(u, v) * Math.min(1, l * 9);
+    const d = Math.hypot(x, z), breath = U.uBreath.value; H.well = smooth(1.9, 0.35, d) ** 1.4; H.wellSide = this.aside(-x, -z); H.breath = breath ? Math.sin(Math.PI * breath) : 0;
+    for (const q of E.places) { H[q.kind] = smooth(q.r + 0.8, q.r * 0.3, Math.hypot(q.x - x, q.z - z)); H[q.side] = this.aside(q.x - x, q.z - z); }
+    let fear = 0; for (let k = 0; k < 6; k++) fear = Math.max(fear, W.read(W.fear, x + Math.cos(k) * 0.3, z + Math.sin(k) * 0.3));
+    H.calm += ((fear > 0.25 ? 0 : 1) - H.calm) * (1 - Math.exp(Math.min(0, H.t - t) * 1.8)); H.t = t;
+    return H;
+  }
+  // what there is to be heard, found once: a point every so often along each beach the waves break on, the steep of the river, and the middles of the places
+  listenTo() {
+    const { land, swell } = this, surf = [], places = [...land.tops.map(({ make, x, z }) => ({ kind: make, x, z, r: 1.15 })), ...land.places].map(({ kind, x, z, r }) => ({ kind, x, z, r, side: `${kind}Side` }));
+    for (let x = -PLAY; x < PLAY; x += 0.24) for (let z = -PLAY; z < PLAY; z += 0.24) { const tall = swell.tall(x, z); if (Math.abs(land.shore(x, z)) < 0.13 && tall > 0.02 && !this.stream(x, z)) surf.push({ x, z, tall: Math.min(1, tall / 0.04) }); }
+    return { surf, places, falls: land.river.filter((c) => c.fall > 0.8) };
   }
 
   // which side of the picture (x, z) m from the jelly is on: -1 left..1 right, 0 right under it
@@ -294,5 +326,6 @@ class Coast {
   }
 
   reset(P) { this.ripples.clear(); this.weave.clear(); this.stepped = 0; for (const p of this.parts) p.reset?.(P); }
+  holdBack(on) { for (const p of this.parts) p.hold?.(on); }          // its hazards stay away, or come again (kit.js fresh)
   sleep() { this.freed.fill(0); this.freeing.fill(false); this.uniforms.uDawn.value = 0; for (const p of this.parts) p.sleep?.(); for (let i = 0; i < EXPERIMENTS.awake; i++) this.wake(i, 1); }
 }
