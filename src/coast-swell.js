@@ -6,36 +6,54 @@
 // the game ask that same clock, so the foam, the wet sand and what a crab runs from are one thing.
 // On dry land T and A are those of the nearest water, and A is how high up the sand it washes.
 //
-// Now and then one comes that is longer than the others (`long`: coast-wave.js): the sea draws off first, then all of it comes in.
+// Now and then one comes that is longer than the others (`long`: coast-wave.js): the sea goes quiet and draws off, then all of it comes in, and is gone again in a few
+// seconds. It fades out up the creeks and inland, so it never gets to a trail, to the middle or on to high ground.
 import * as THREE from 'three';
 import { CELL, HALF, N, noise, rng, smooth } from './jungle-land.js';
 
 export const PERIOD = 5.6, DEEP = 0.36, SPEED = 0.42, TALL = 0.034;   // s from one wave to the next; the open sea: how deep (m), how fast a wave goes there (m/s) and how tall
 const PULL = SPEED * SPEED / DEEP, SLOWEST = 0.09;                    // (a wave's speed squared, over the depth)
 const WASH = 0.8;                                                     // of that time the wash is up the sand
-const LONG = 0.5, DRAWN = 0.05, SURGE = 0.082;                        // the long wave: its time from the sea is this much of T; how far the sea draws off first, and how high it comes (m)
+// The long wave, all first guesses. s here is counted at each place from when its front gets there
+export const LONG = {
+  pace: 0.4, inland: 0.9,          // its time from the sea is this much of T, and past the water's edge this much more for each m (s)
+  quiet: 9, out: 4.5, drawn: 0.05, // s before it the sea begins to draw off and has done so, and how far down it goes (m)
+  high: 0.066, crest: 0.03,        // how high it comes (a trail's lowest is 0.072), and how much its front stands over that while it is in the water (m)
+  stays: 1.1, drains: 0.95,        // s it stands, and how fast it runs off after that (of what is left, per s)
+  begins: -12, ends: 38,           // s on its own clock: before the first of it is at the edge of the world, after the last of it has drained
+};
 const f = (x) => x.toFixed(5), mid = (i) => (i + 0.5) * CELL - HALF;
 
 // how strong wave number k is, 0.62..1 (the shader has the same sum)
-const own = (k) => 0.62 + 0.38 * (((k * 0.618034) % 1) + 1) % 1;
-// the long wave's lift, s seconds after it got here
-const lift = (s) => -DRAWN * smooth(-9, -4.5, s) * (1 - smooth(-0.35, 0.05, s)) + SURGE * smooth(-0.35, 0.1, s) * Math.exp(-Math.max(0, s - 1.4) * 0.42);
+const own = (k) => 0.62 + 0.38 * ((((k * 0.618034) % 1) + 1) % 1);
+// the long wave at a place, s seconds after its front got there: how far it lifts the sea (`edge`: how far to still water, m), and how much it has hushed the other waves
+const lift = (s, edge) => -LONG.drawn * smooth(-LONG.quiet, -LONG.out, s) * (1 - smooth(-0.35, 0.05, s)) + LONG.high * smooth(-0.35, 0.1, s) * Math.exp(-Math.max(0, s - LONG.stays) * LONG.drains) + LONG.crest * Math.exp(-(((s - 0.02) / 0.16) ** 2)) * smooth(0.2, -0.1, edge);
+const hush = (s) => smooth(-LONG.quiet, -LONG.quiet + 3, s) * (1 - smooth(3, 7, s));
+// how much of it gets to a place, by how far that is from the middle and from still water (m): none at the trails' inner ends (r 1.15), none far inland
+const NEAR = [1.05, 1.75], INLAND = [1.25, 0.7];
 
 export const SWELL = /* glsl */`
 uniform sampler2D uSwell; uniform float uSea; uniform vec2 uLong;     // uSea: s the sea has been going; uLong: s since the long wave left the open sea, and how much of one there is
 float ownWave(float k) { return 0.62 + 0.38 * fract(k * 0.618034); }
-vec4 swellAt(vec2 p) { return texture2D(uSwell, onMap(p)); }           // T, A, B, and how far to the edge of still water (m, below 0 in it)
-float longAt(float T) { if (uLong.y <= 0.0) return 0.0; float s = uLong.x - T * ${f(LONG)}; return uLong.y * (-${f(DRAWN)} * smoothstep(-9.0, -4.5, s) * (1.0 - smoothstep(-0.35, 0.05, s)) + ${f(SURGE)} * smoothstep(-0.35, 0.1, s) * exp(-max(0.0, s - 1.4) * 0.42)); }
+float longHere = 1.0;                                                  // how much of the long wave gets as far in as the last place asked of swellAt
+vec4 swellAt(vec2 p) { longHere = smoothstep(${f(NEAR[0])}, ${f(NEAR[1])}, length(p)); return texture2D(uSwell, onMap(p)); }           // T, A, B, and how far to the edge of still water (m, below 0 in it)
+// the long wave at a place with this swell: s since its front got here, and how much of one it is here
+vec2 longAt(vec4 w) { return vec2(uLong.x - w.r * ${f(LONG.pace)} - max(0.0, w.a) * ${f(LONG.inland)}, uLong.y * longHere * smoothstep(${f(INLAND[0])}, ${f(INLAND[1])}, w.a)); }
+float hushAt(vec4 w) { if (uLong.y <= 0.0) return 0.0; vec2 l = longAt(w); return l.y * smoothstep(${f(-LONG.quiet)}, ${f(-LONG.quiet + 3)}, l.x) * smoothstep(7.0, 3.0, l.x); }
+float liftAt(vec4 w) {
+  if (uLong.y <= 0.0) return 0.0; vec2 l = longAt(w); float s = l.x, c = (s - 0.02) / 0.16;
+  return l.y * (-${f(LONG.drawn)} * smoothstep(${f(-LONG.quiet)}, ${f(-LONG.out)}, s) * (1.0 - smoothstep(-0.35, 0.05, s)) + ${f(LONG.high)} * smoothstep(-0.35, 0.1, s) * exp(-max(0.0, s - ${f(LONG.stays)}) * ${f(LONG.drains)}) + ${f(LONG.crest)} * exp(-c * c) * smoothstep(0.2, -0.1, w.a));
+}
 // how high the sea stands at a place with this swell
 float seaAt(vec4 w) {
   float f = (uSea - w.r) / ${f(PERIOD)}, k = floor(f), x = f - k, y = clamp(x / ${f(WASH)}, 0.0, 1.0);
   float wave = ownWave(k) * exp(-x * mix(4.6, 6.0, w.b)) + ownWave(k + 1.0) * exp((x - 1.0) * mix(6.0, 15.0, w.b)) - 0.2, wash = ownWave(k) * 4.0 * y * (1.0 - y);
-  return w.g * mix(wash, wave, smoothstep(0.02, -0.28, w.a)) + longAt(w.r);
+  return w.g * mix(wash, wave, smoothstep(0.02, -0.28, w.a)) * (1.0 - hushAt(w)) + liftAt(w);
 }
 // s since the sea last lay on ground this high (h, m), at a place with this swell: under 0 now, 99 if it hasn't for a while
 float sinceAt(vec4 w, float h) {
   float f = (uSea - w.r) / ${f(PERIOD)}, k = floor(f), x = f - k, out_ = 99.0;
-  if (uLong.y > 0.0) { float s = uLong.x - w.r * ${f(LONG)}; if (s > -0.2 && h < ${f(SURGE)} * uLong.y) out_ = s - 1.4 - log(${f(SURGE)} * uLong.y / max(h, 0.004)) * 2.38; }
+  if (uLong.y > 0.0) { vec2 l = longAt(w); float top = ${f(LONG.high)} * l.y; if (l.x > -0.2 && h < top) out_ = l.x - ${f(LONG.stays)} - log(top / max(h, 0.004)) * ${f(1 / LONG.drains)} + 16.0 * smoothstep(0.7 * top, top, h); }      // (and less and less wet to the top of its reach)
   for (int i = 0; i < 3; i++) { float up = w.g * ownWave(k - float(i)); if (h < up) { float r = sqrt(max(0.0, 1.0 - max(h, 0.0) / up)), from = 0.5 * (1.0 - r) * ${f(WASH)}, to = 0.5 * (1.0 + r) * ${f(WASH)}, at = x + float(i); if (at > from) { out_ = min(out_, (at - to) * ${f(PERIOD)}); break; } } }
   return out_;
 }
@@ -80,12 +98,15 @@ export class Swell {
   T_(x, z) { return this.read[0](x, z); }
   tall(x, z) { return this.read[1](x, z); }
   broken(x, z) { return this.read[2](x, z); }
-  longAt(x, z) { const L = this.uniforms.uLong.value; return L.y > 0 ? L.y * lift(L.x - this.T_(x, z) * LONG) : 0; }
+  // the long wave here: s from when it left the open sea till its front is here; and how much of one it is here (0..1)
+  longTime(x, z) { return this.T_(x, z) * LONG.pace + Math.max(0, this.land.shore(x, z)) * LONG.inland; }
+  longShare(x, z) { return smooth(...NEAR, Math.hypot(x, z)) * smooth(...INLAND, this.land.shore(x, z)); }
   // s since the last wave got here, and how strong it is
   since(x, z) { const v = (this.time - this.T_(x, z)) / PERIOD; return (v - Math.floor(v)) * PERIOD; }
   // how high the sea stands here now (m), whether or not the ground is higher (the shader's seaAt)
   level(x, z) {
-    const v = (this.time - this.T_(x, z)) / PERIOD, k = Math.floor(v), a = v - k, y = Math.min(1, a / WASH), b = this.broken(x, z), at = smooth(0.02, -0.28, this.land.shore(x, z)), wave = own(k) * Math.exp(-a * (4.6 + 1.4 * b)) + own(k + 1) * Math.exp((a - 1) * (6 + 9 * b)) - 0.2, wash = own(k) * 4 * y * (1 - y);
-    return this.tall(x, z) * (wash + (wave - wash) * at) + this.longAt(x, z);
+    const v = (this.time - this.T_(x, z)) / PERIOD, k = Math.floor(v), a = v - k, y = Math.min(1, a / WASH), b = this.broken(x, z), edge = this.land.shore(x, z), at = smooth(0.02, -0.28, edge), wave = own(k) * Math.exp(-a * (4.6 + 1.4 * b)) + own(k + 1) * Math.exp((a - 1) * (6 + 9 * b)) - 0.2, wash = own(k) * 4 * y * (1 - y);
+    const L = this.uniforms.uLong.value, y0 = this.tall(x, z) * (wash + (wave - wash) * at); if (L.y <= 0) return y0;
+    const s = L.x - this.longTime(x, z), much = L.y * this.longShare(x, z); return y0 * (1 - much * hush(s)) + much * lift(s, edge);
   }
 }

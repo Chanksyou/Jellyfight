@@ -30,7 +30,7 @@ vec3 skyAt(vec3 d) {
   // toward the light: apricot on the sea's edge, rose over it, and a thin clear green-blue before the indigo
   col = mix(col, uRose, 0.62 * min(1.0, k2 * k2 * come) * exp(-up * up * 42.0)); col = mix(col, uApricot, min(0.9, k6 * k6 * come) * exp(-up * 15.0)); col += vec3(0.01, 0.05, 0.06) * k6 * come * exp(-pow((up - 0.3) * 6.0, 2.0));
   // and across from it the earth's shadow, with its rose hem
-  float away = pow(1.0 - k, 1.6); col = mix(col, uBelt, 0.5 * away * exp(-pow((up - 0.17) * 11.0, 2.0)) * (1.0 - 0.4 * uDawn));
+  float away = pow(max(0.0, 1.0 - k), 1.6); col = mix(col, uBelt, 0.5 * away * exp(-pow((up - 0.17) * 11.0, 2.0)) * (1.0 - 0.4 * uDawn));
   // cloud: long thin bars low over the sea, and a rippled sheet higher up. Lit from below
   float bars = texture2D(uNoise, vec2(dot(d.xz, vec2(-uSunWay.y, uSunWay.x)) * 0.55 + uCloud.z * 0.2, up * 5.2 + 0.1)).r * 0.7 + texture2D(uNoise, vec2(dot(d.xz, vec2(-uSunWay.y, uSunWay.x)) * 1.7, up * 13.0)).g * 0.3;
   vec2 q = d.xz / (up + 0.2); q = vec2(dot(q, uCloud.xy) - uCloud.z, dot(q, vec2(-uCloud.y, uCloud.x))); float sheet = texture2D(uNoise, q * vec2(0.07, 0.16)).r * 0.55 + texture2D(uNoise, q * vec2(0.5, 0.21) + 0.3).g * 0.45;

@@ -14,7 +14,7 @@ import { CELL, HALF, N } from './jungle-land.js';
 import { leans } from './mire-land.js';
 import { SHARED, lit } from './jungle-shader.js';
 import { RIPPLE } from './jungle-water.js';
-import { PERIOD, SPEED, SWELL, TALL } from './coast-swell.js';
+import { LONG, PERIOD, SPEED, SWELL, TALL } from './coast-swell.js';
 import { SKY } from './coast-horizon.js';
 
 const f = (x) => x.toFixed(5), mid = (i) => (i + 0.5) * CELL - HALF, REACH = 0.15;      // (REACH: no wave comes up on ground higher than this, m)
@@ -26,7 +26,7 @@ uniform vec3 uShoal, uDeepSea, uFoam, uFire; uniform vec4 uSeaLook;    // uSeaLo
 float laceAt(vec2 p, float much) { vec4 a = texture2D(uNoise, p * 2.3), b = texture2D(uNoise, p * 5.9 + 0.37); float web = min(abs(a.r + 0.35 * (b.g - 0.5) - 0.5), abs(a.g + 0.3 * (b.r - 0.5) - 0.5) * 1.1); return smoothstep(0.02 + 0.2 * much, 0.004 + 0.1 * much, web * (1.0 + 0.9 * b.b)) * smoothstep(0.0, 0.14, much); }
 // p: where; deep: m of water; w: the swell there; g: how the swell tilts it; still: 1 for a rock pool. Gives the colour, and how much of the bed it hides
 vec4 sea(vec3 at, float deep, vec4 w, vec2 g, float still, float far) {
-  vec2 p = at.xz; vec3 eye = cameraPosition - at, v = eye / far; float near = distance(at, uJ), look = max(0.2, abs(v.y));
+  vec2 p = at.xz; vec3 eye = cameraPosition - at, v = normalize(eye); float near = distance(at, uJ), look = max(0.2, abs(v.y));
   vec4 weave = texture2D(uWeave, onMap(p));
   #ifdef FAR
     weave = vec4(0.0); vec3 wave = vec3(0.0);
@@ -38,7 +38,7 @@ vec4 sea(vec3 at, float deep, vec4 w, vec2 g, float still, float far) {
   vec2 s1 = texture2D(uNoise, p * 0.83 + uT * vec2(0.021, 0.013)).ga - 0.5, s2 = texture2D(uNoise, p * 2.7 - uT * vec2(0.031, -0.024)).gb - 0.5, s3 = texture2D(uNoise, p * 0.17 + uT * vec2(0.006, 0.004)).ra - 0.5;
   vec2 rough = (s1 * 0.42 + s2 * 0.34 * calm + s3 * 0.3) * uSeaLook.w * (0.16 + 0.84 * open_) * smoothstep(0.0, 0.03, deep);
   vec3 n = normalize(vec3(rough.x - wave.x * 0.42 - g.x, 1.0, rough.y - wave.y * 0.42 - g.y)), r = reflect(-v, n); r.y = abs(r.y);
-  float facing = max(0.0, dot(n, v)), glance = 0.03 + 0.97 * pow(1.0 - facing, 4.6);
+  float facing = max(0.0, dot(n, v)), glance = 0.03 + 0.97 * pow(max(0.0, 1.0 - facing), 4.6);
   // what it takes of the light: red first, so the shallows are glass, then sea green, then the dark
   vec3 take = 1.0 - exp(-deep / look * uSeaLook.x * vec3(2.1, 1.0, 0.82)); float hide = dot(take, vec3(0.3, 0.4, 0.3));
   vec3 light = uSky * 0.62 + uMoon * 0.42 + uJellyColor * uJellyLight / (near * near + uJellySoft.x + 0.002);
@@ -56,12 +56,14 @@ vec4 sea(vec3 at, float deep, vec4 w, vec2 g, float still, float far) {
   // foam: on the crest as it goes over, torn into lace behind it, and along the edge of the wash
   float f_ = (uSea - w.r) / ${f(PERIOD)}, x = fract(f_), strong = ownWave(floor(f_)), age = x * ${f(PERIOD)}; vec2 drift = p + 0.02 * vec2(sin(uT * 0.4 + p.y * 5.0), cos(uT * 0.33 + p.x * 5.0)) - normalize(g + 1e-5) * age * 0.012;
   float crest = w.b * strong * (exp(-age * 2.6) + 0.9 * exp((x - 1.0) * 34.0)), behind = w.b * strong * exp(-age * 0.55) * (1.0 - still), edge = smoothstep(0.013, 0.002, deep) * open_ * smoothstep(-0.5, -0.1, w.a);
+  // (the long wave's front is white water all through, torn along both sides, and what it leaves is long in going)
+  float blaze = 0.0; if (uLong.y > 0.0) { vec2 l = longAt(w); float s = l.x + 0.3 * (texture2D(uNoise, p * 1.7).r - 0.5) + 0.12 * (s2.y + 0.5), c = (s - 0.05) / (s < 0.05 ? 0.13 : 0.34); l.y *= 1.0 - still; crest = crest * (1.0 - hushAt(w)) + 1.15 * l.y * exp(-c * c); blaze = l.y * smoothstep(-0.5, -0.05, s) * exp(-max(0.0, s) * 1.6); behind = max(behind * (1.0 - hushAt(w)), l.y * smoothstep(0.0, 0.25, s) * exp(-max(0.0, s) * 0.8) * 0.85); edge = max(edge, smoothstep(0.013, 0.002, deep) * l.y * smoothstep(-0.2, 0.1, s) * smoothstep(5.0, 3.0, s)); }
   float much = clamp(uSeaLook.y * (behind * 0.95 + edge * 0.55), 0.0, 1.0), froth = texture2D(uNoise, p * 13.0 + uT * 0.03).b * 0.6 + texture2D(uNoise, p * 31.0).g * 0.4;
   float foam = max(laceAt(drift, much) * (0.35 + 0.6 * much), smoothstep(0.25, 0.8, crest * uSeaLook.y + 0.7 * (froth - 0.5)) * 0.95) * smoothstep(0.0, 0.0022, deep);
   col = mix(col, uFoam * (light * 0.8 + 0.02) * (0.72 + 0.5 * froth), foam);
   // the sea-fire: where it is torn. A bug fouls it, and it goes out
   vec4 c = texture2D(uNoise, p * 8.7 + uT * vec2(0.006, -0.004)), c2 = texture2D(uNoise, p * 21.0); float specks = smoothstep(0.56, 0.74, c.b * 0.6 + c2.g * 0.4), lit_ = 1.0 - 0.85 * weave.b;
-  float torn = crest * (0.3 + 0.7 * c.r) + 0.3 * edge * exp(-age * 0.8), stir = min(1.0, length(wave.xy) * 1.4) * 0.5 + weave.r * 0.7 + weave.a * 0.22 * smoothstep(0.004, 0.02, deep);
+  float torn = crest * (0.3 + 0.7 * c.r) + 0.3 * edge * exp(-age * 0.8) + 0.9 * blaze, stir = min(1.0, length(wave.xy) * 1.4) * 0.5 + weave.r * 0.7 + weave.a * 0.22 * smoothstep(0.004, 0.02, deep);
   col += uFire * uEmit * uSeaLook.z * lit_ * (torn * (0.16 + 0.85 * specks) + stir * (0.05 + 0.8 * specks) + 0.035 * specks * smoothstep(0.03, 0.12, deep) * (1.0 - still));
   col = mix(col, col * 0.62, weave.b * 0.8) + uCorrupt * uBlight * weave.b * weave.b * (0.05 + 0.3 * specks);
   return vec4(col, clamp(max(max(hide, glance), foam), 0.0, 1.0));
@@ -85,7 +87,7 @@ void main() {
   vec2 p = vW.xz; vec4 w = swellAt(p); float still = step(-0.5, vStill), far = distance(cameraPosition, vW), bed = texture2D(uLand, onMap(p)).r;
   float level = still > 0.5 ? vStill : seaAt(w); vec2 g = vec2(0.0);
   if (still < 0.5) { const float e = 0.022; g = vec2(seaAt(swellAt(p + vec2(e, 0.0))), seaAt(swellAt(p + vec2(0.0, e)))) - level; g = g / e * smoothstep(0.02, -0.12, w.a); }
-  float deep = level - bed + 0.002 * (texture2D(uNoise, p * 6.1).g - 0.5); if (deep < 0.0) discard;
+  float deep = level - bed + (0.002 + 0.014 * hushAt(w) * smoothstep(0.02, 0.04, bed)) * (texture2D(uNoise, p * 6.1).g - 0.5); if (deep < 0.0) discard;
   vec4 c = sea(vec3(p.x, level, p.y), deep, w, g, still, far);
   c.a *= smoothstep(0.0, 0.0035, deep); float fog = clamp(mistAt(vW, 0.0, texture2D(uGlowMap, onMap(p)).a), 0.0, 1.0); c.rgb = mix(c.rgb, uMist * 0.8, fog * 0.6); c.a = max(c.a, fog * smoothstep(0.0, 0.004, deep) * 0.6);
   float air = hazeAt(far); gl_FragColor = vec4(mix(c.rgb, hazeOf(vW - cameraPosition), air), 1.0);
@@ -123,7 +125,7 @@ export class Sea {
   // shared: every uniform of the coast (seaUniforms' in them)
   constructor(root, shared, land, swell) {
     const { H, W } = land, at = [], still = [], ix = [], id = new Int32Array(N * N).fill(-1);
-    const may = (k) => W[k] > -1 || (H[k] < REACH && swell.A[k] * 1.02 + 0.005 > H[k]) || H[k] < 0.09;      // (the last: the long wave)
+    const may = (k) => W[k] > -1 || (H[k] < REACH && swell.A[k] * 1.02 + 0.005 > H[k]) || H[k] < LONG.high + 0.006;      // (the last: the long wave)
     const put = (k) => { if (id[k] < 0) { id[k] = at.length / 3; at.push(mid(k % N), H[k], mid((k / N) | 0)); let y = -1; for (const q of [k, k + 1, k - 1, k + N, k - N, k + N + 1, k + N - 1, k - N + 1, k - N - 1]) if (W[q] > 0.001) y = Math.max(y, W[q]); still.push(y); } return id[k]; };
     for (let j = 0; j < N - 1; j++) for (let i = 0; i < N - 1; i++) { const k = j * N + i, four = [k, k + N, k + 1, k + N + 1]; if (!four.some(may)) continue; const [a, b, c, d] = four.map(put); ix.push(...(leans(H, k) ? [a, b, d, a, d, c] : [a, b, c, c, b, d])); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('aStill', new THREE.Float32BufferAttribute(still, 1)); g.setIndex(ix); this.triangles = ix.length / 3;
