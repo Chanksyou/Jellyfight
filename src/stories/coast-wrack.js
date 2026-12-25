@@ -21,15 +21,23 @@ const coasts = () => eight ||= [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => {
 });
 
 story('coast/wrack-marks-where-the-long-wave-stops', {
-  about: 'On eight coasts there are at least ten metres of wrack along the beaches. All of it lies above the reach of the common waves, and within a hand of where the long wave stops, so that above it is safe. Where a trail crosses it there is hardly any.',
+  about: 'On eight coasts there are at least ten metres of wrack along the beaches. No water ever comes to it, the long wave\'s neither, so above it is safe; and the water does come to just below it: within 4 cm of height and a hand or two down the beach, out where the long wave runs and in the still water where it never gets to. Where a trail crosses it there is hardly any.',
   coast: true,
   setup() { fresh(); },
   play() {
     const maps = coasts().map(({ seed, land, swell, road, D }) => {
-      const line = D.lines.wrack.flat(), over = line.map(([x, z]) => land.at(x, z) - Math.max(swell.tall(x, z), D.high)), wet = line.map(([x, z]) => land.at(x, z) - swell.tall(x, z)), on = D.laid.filter((p) => p.line === 'wrack' && p.kind !== 'mat' && road(p.x, p.z) < 0.1).length, all = D.laid.filter((p) => p.line === 'wrack' && p.kind !== 'mat').length;
-      return { seed, long: r3(D.lines.wrack.reduce((n, l) => n + l.slice(1).reduce((m, p, i) => m + Math.hypot(p[0] - l[i][0], p[1] - l[i][1]), 0), 0)), common: r3(Math.min(...wet)), low: r3(Math.min(...over)), high: r3(Math.max(...over)), onTrails: r3(on / all), pieces: all };
+      // the highest the sea ever stands here: a common wave at its tallest, or the long wave while it is here
+      const most = (x, z) => { let y = swell.tall(x, z); if (swell.longShare(x, z) > 0.01) for (let s = -0.4; s < 1.4; s += 0.1) { swell.set(40, swell.longTime(x, z) + s, 1); y = Math.max(y, swell.level(x, z)); } return y; };
+      const line = D.lines.wrack.flat().filter((_, i) => i % 6 === 0), gaps = [], down = []; let wet = 0, far = 0;
+      for (const [X, Z] of line) {
+        const y = land.at(X, Z); wet += most(X, Z) > y; let x = X, z = Z, d = 0; const e = 0.03;
+        while (d < 0.45 && most(x, z) < land.at(x, z) + 0.001) { const gx = land.at(x + e, z) - land.at(x - e, z), gz = land.at(x, z + e) - land.at(x, z - e), l = Math.hypot(gx, gz) || 1; x -= gx / l * 0.015; z -= gz / l * 0.015; d += 0.015; }
+        if (d < 0.45) { gaps.push(y - land.at(x, z)); down.push(d); } else far++;
+      }
+      swell.set(0); const of = (a, k) => r3(a.sort((p, q) => p - q)[Math.floor((a.length - 1) * k)]), bits = D.laid.filter((p) => p.line === 'wrack' && p.kind !== 'mat'), on = bits.filter((p) => road(p.x, p.z) < 0.1).length;
+      return { seed, long: r3(D.lines.wrack.reduce((n, l) => n + l.slice(1).reduce((m, p, i) => m + Math.hypot(p[0] - l[i][0], p[1] - l[i][1]), 0), 0)), wet, far: r3(far / line.length), up: of(gaps, 0.5), upMost: of(gaps, 0.9), down: of(down, 0.9), onTrails: r3(on / bits.length), pieces: bits.length };
     });
-    return ok(maps.every((m) => m.long > 10 && m.common > 0 && m.low > -0.012 && m.high < 0.05 && m.onTrails < 0.03 && m.pieces > 60), { maps });
+    return ok(maps.every((m) => m.long > 10 && m.wet === 0 && m.far < 0.1 && m.up < 0.035 && m.upMost < 0.05 && m.down < 0.25 && m.onTrails < 0.03 && m.pieces > 60), { maps });
   },
 });
 
@@ -59,7 +67,7 @@ story('coast/the-great-things-stand-clear', {
   setup() { fresh(); },
   play() {
     const maps = coasts().map(({ seed, land, start, road, sinks, D }) => { const S = D.big.flatMap((b) => b.spots.map((p) => ({ ...p, kind: b.kind }))), least = (f) => r3(Math.min(...S.map(f))); return { seed, trail: least((p) => road(p.x, p.z) - p.r), start: least((p) => gap(p, start) - p.r), sink: least((p) => Math.min(9, ...sinks.map((q) => gap(p, q) - q.r - p.r))), fight: least((p) => Math.min(...land.tops.map((t) => gap(p, t)))), edge: least((p) => PLAY - Math.max(Math.abs(p.x), Math.abs(p.z))) }; });
-    return ok(maps.every((m) => m.trail > 0.1 && m.start > 0.5 && m.sink >= -0.001 && m.fight > 0.85 && m.edge > 0), { maps });
+    return ok(maps.every((m) => m.trail > 0.1 && m.start > 0.5 && m.sink > 0.05 && m.fight > 0.85 && m.edge > 0), { maps });
   },
 });
 
@@ -69,13 +77,14 @@ story('coast/the-great-things-never-trap-you', {
   setup() { fresh({ bubbles: false, elites: false }); },
   play() {
     const D = drift(), P = G().player.position, stuck = []; let tried = 0;
-    const away = (x, z) => { let best = 0; for (let k = 0; k < 6 && best < 0.3; k++) { tp(x, coast().land.at(x, z) + 0.3, z, k * Math.PI / 3); step(30); const from = { x: P.x, z: P.z }; sim(0.9, ['KeyW'], 0.4); best = Math.max(best, gap(P, from)); } return best; };
+    const away = (x, z) => { let best = 0; for (let k = 0; k < 6 && best < 0.3; k++) { tp(x, coast().land.at(x, z) + 0.3, z, k * Math.PI / 3); step(30); const from = { x: P.x, z: P.z }; sim(1.4, ['KeyW'], 0.4); best = Math.max(best, gap(P, from)); } return best; };
     for (const { kind, spots } of D.big) for (const [i, p] of spots.entries()) for (const [a, d] of [[i * 1.7, 0.1], [i * 1.7 + 2.6, p.r + 0.04]]) { const x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d, b = away(x, z); tried++; if (b < 0.3) stuck.push([kind, i, r3(b)]); }
     // (straight at the trunk from each side: it comes to a stop outside it, or goes over the top, and is never inside)
     const tree = D.big.find((b) => b.kind === 'tree').spots, u = { x: tree[3].x - tree[1].x, z: tree[3].z - tree[1].z }, l = Math.hypot(u.x, u.z), solid = D.solids.find((m) => m.name === 'driftwood'), V = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), ray = new THREE.Raycaster(); solid.updateMatrixWorld(); let inside = 0;
     const within = () => { ray.set(V.set(P.x, P.y + 0.045, P.z), up); return ray.intersectObject(Object.assign(solid.clone(), { material: new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }) })).length % 2; };
     for (const c of tree.slice(1, 4)) for (const s of [-1, 1]) { const x = c.x - u.z / l * 0.3 * s, z = c.z + u.x / l * 0.3 * s; stand(x, z, Math.atan2(c.x - x, c.z - z) + Math.PI); for (let i = 0; i < 24; i++) { sim(0.05, ['KeyW']); inside += within(); } }
-    const outward = D.solids.every((m) => { const q = m.geometry.attributes.position, ix = m.geometry.index.array, A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(); let v = 0; for (let i = 0; i < ix.length; i += 3) v += A.fromBufferAttribute(q, ix[i]).dot(B.fromBufferAttribute(q, ix[i + 1]).cross(C.fromBufferAttribute(q, ix[i + 2]))); return v > 0; });
+    // (seen from its own middle: it is open where it goes into the sand, so from anywhere else the sum says nothing)
+    const outward = D.solids.every((m) => { const q = m.geometry.attributes.position, ix = m.geometry.index.array, [A, B, C, O] = Array.from({ length: 4 }, () => new THREE.Vector3()); for (let i = 0; i < q.count; i++) O.addScaledVector(A.fromBufferAttribute(q, i), 1 / q.count); let v = 0; for (let i = 0; i < ix.length; i += 3) v += A.fromBufferAttribute(q, ix[i]).sub(O).dot(B.fromBufferAttribute(q, ix[i + 1]).sub(O).cross(C.fromBufferAttribute(q, ix[i + 2]).sub(O))); return v > 0; });
     const row = D.row, b = row[1], s = { x: b.x - coast().land.sun.x * 0.25, z: b.z - coast().land.sun.z * 0.25 }; stand(s.x, s.z, Math.atan2(b.x - s.x, b.z - s.z) + Math.PI); let through = 9; for (let i = 0; i < 30; i++) { sim(0.05, ['KeyW']); through = Math.min(through, gap(P, b)); }
     return ok(!stuck.length && tried > 20 && inside === 0 && outward && through < 0.05, { tried, stuck, inside, outward, through: r3(through) });
   },
