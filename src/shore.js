@@ -84,7 +84,7 @@ export function buildShore(scene, seed) {
   hills.map = new THREE.DataTexture(rise, N, N, THREE.RGFormat, THREE.HalfFloatType);
   hills.map.minFilter = hills.map.magFilter = THREE.LinearFilter; hills.map.unpackAlignment = 2; hills.map.needsUpdate = true;
   hills.scale = 1 / (2 * HALF); hills.offset = 0.5;
-  const moonAt = moonOver(land, rng(seed + 12)), stain = stainOf(land), uniforms = Object.assign(jungleUniforms(weave), saltUniforms(land, stain), skyUniforms(land, rng(seed + 7), moonAt), { uLand: { value: hills.map }, uHush: { value: LOOK.num('shore-quiet', 0.2) } }), wind = new Wind(uniforms.uNoise.value);
+  const moonAt = moonOver(land, rng(seed + 12)), stain = stainOf(land), uniforms = Object.assign(jungleUniforms(weave), saltUniforms(land, stain), skyUniforms(land, rng(seed + 7), moonAt), { uLand: { value: hills.map }, uHush: { value: LOOK.num('shore-quiet', 0.25) } }), wind = new Wind(uniforms.uNoise.value);
   Object.assign(uniforms, wind.uniforms);
   uniforms.uMoonDir.value.copy(moonAt);
   corruption.on = true; corruption.uT = uniforms.uT;   // (before any bug is built)
