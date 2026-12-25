@@ -73,11 +73,11 @@ export class ShoreRiver {
     for (let l = 0.035; l <= MOUTH; l += 0.035) { const u = l / MOUTH; rows.push({ x: last.x + last.dx * l, z: last.z + last.dz * l, y: last.y, dx: last.dx, dz: last.dz, half: last.half + WIDER + (OPENS - last.half - WIDER) * smooth(0, 0.6, u), steep: 0, film: 0, churn: 0, tight: 0, begins: smooth(1, 0.7, u), step: 0.035 * (1 + 3 * u) }); }
     let time = 0;
     rows.forEach((p, i) => {
-      time += p.step / (DRIFT + (RUN - DRIFT) * max(p.steep, p.churn * 0.25));
+      const bed = land.at(p.x, p.z); time += p.step / (DRIFT + (RUN - DRIFT) * max(p.steep, p.churn * 0.25));
       for (let j = 0; j <= ACROSS; j++) {
         const v = j / ACROSS * 2 - 1, off = v * p.half, x = p.x - p.dz * off, z = p.z + p.dx * off, g = land.at(x, z), pool = land.level(x, z) > -1, lies = max(p.steep, smooth(0.05, 0.075, p.y - g)), brim = p.tight ? (off < 0 ? p.by.left : p.by.right) : 0, even = lies ? (2 * g + land.at(x + 0.035, z) + land.at(x - 0.035, z) + land.at(x, z + 0.035) + land.at(x, z - 0.035)) / 6 : g;
         at.push(x, p.y + (max(max(even, g) + 0.004, min(p.y - 0.014, even + 0.02)) - p.y) * lies, z); flow.push(off, time, max(p.film, lies), p.churn);      // (lies: how much of it lies on the rock: down a face, and where the ground has gone from under it at the side)
-        deep.push(p.y - g, v, p.begins * (pool ? 0 : 1) * (1 - lies * (1 - p.steep)) * (1 - p.tight * smooth(brim, brim + 0.035, abs(off))));      // (none where a pool stands, nor on what it would only hang over at the side of a lip)
+        deep.push(p.y - g + (max(p.y - g, 0.024 + min(0, bed - g)) - (p.y - g)) * p.steep, v, p.begins * (pool ? 0 : 1) * (1 - lies * (1 - p.steep)) * (1 - p.tight * smooth(brim, brim + 0.035, abs(off))));      // (down a face its depth is a film's on that rock, though the rock may stand higher than the line the river was laid along. None where a pool stands, nor on what it would only hang over at the side of a lip)
         if (i && j) { const k = i * W + j; ix.push(k, k - 1, k - W, k - 1, k - W - 1, k - W); }
       }
     });
