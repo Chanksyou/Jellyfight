@@ -217,3 +217,9 @@ boss "tanglecrown" name="The Tanglecrown" icon="🐍" hp=1400 contact=0 test=#tr
     // at each of these shares of its Health the walls split and `roaches` roaches pour out
     swarm   roaches=8 first=0.75 second=0.5 third=0.25
 }
+
+// The Underbell: the Sourmere's Boss (?mire=1), a jelly as old as the Elderbell (src/underbell.js). test=#true: it lives only in the test world, so no book lists it.
+boss "underbell" name="The Underbell" icon="🪼" hp=1400 contact=0 test=#true tip="Everything she lets out, she takes back." proof="mire/underbell-arrives" {
+    // how long one breath of hers is (s) in each part of the fight
+    breath  first=6 second=5 third=4
+}
