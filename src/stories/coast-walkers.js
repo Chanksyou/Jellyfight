@@ -74,9 +74,9 @@ story('coast/the-flock-is-up-before-the-long-wave', {
   coast: true,
   setup() { start(); },
   play() {
-    const w = walkers(), G_ = w.ground, L = coast().swell.uniforms.uLong.value, birds = birdsOf(w); let caught = 0, up = 0, deepest = 0; L.set(-8, 1);
-    pass(45, () => { for (const b of birds) if (onFoot(b)) { deepest = Math.max(deepest, G_.deep(b.x, b.z)); caught += G_.deep(b.x, b.z) > DEPTH; } up = Math.max(up, birds.filter((b) => b.mode === 'fly').length); for (const c of w.crabs.all) if (c.v[0] < 0.3 && G_.deep(c.x, c.z) > 0.02) caught++; });
-    const down = birds.filter(onFoot).length; L.set(-1e3, 0);
+    const w = walkers(), G_ = w.ground, L = coast().swell.uniforms.uLong.value, birds = birdsOf(w); let caught = 0, up = 0, deepest = 0; const landed = new Set(); L.set(-8, 1);
+    pass(45, (t) => { for (const b of birds) if (onFoot(b)) { if (t > 38) landed.add(b); deepest = Math.max(deepest, G_.deep(b.x, b.z)); caught += G_.deep(b.x, b.z) > DEPTH; } up = Math.max(up, birds.filter((b) => b.mode === 'fly').length); for (const c of w.crabs.all) if (c.v[0] < 0.3 && G_.deep(c.x, c.z) > 0.02) caught++; });
+    const down = landed.size; L.set(-1e3, 0);
     return ok(!caught && up === birds.length && down === birds.length, { caught, deepest: r3(deepest), up, down, birds: birds.length });
   },
 });

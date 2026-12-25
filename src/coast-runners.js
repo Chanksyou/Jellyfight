@@ -6,7 +6,7 @@
 // that leads (`air`: where it was a moment ago is where each now wants to be), turn together, so their pale undersides show, and come down on another beach. Before the long wave
 // (`uLong`: coast-hazards.js) is there they are up, and stay up until it has drawn off.
 import { bus } from './events.js';
-import * as juice from './juice.js';
+import { juice } from './juice.js';
 import { CELL, HALF, N, rng, smooth } from './jungle-land.js';
 import { lit } from './jungle-shader.js';
 import { FOOT, HEAD, LIGHT, Shape, TAU, clamp, ease, many, mix, springs, wrap } from './coast-walk.js';
