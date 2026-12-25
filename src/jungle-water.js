@@ -8,6 +8,7 @@
 //
 // Costs: one pass over 9,216 squares and one 36 KB upload a frame, and only while something stirs the water near the jelly.
 import * as THREE from 'three';
+import { LOOK } from './look.js';
 import { HALF, smooth } from './jungle-land.js';
 import { SHARED, lit } from './jungle-shader.js';
 import { livingMesh } from './jungle-plants.js';
@@ -91,10 +92,10 @@ export class Ripples {
 }
 
 // the numbers a water surface's shader needs besides the jungle's own (one set, shared by the river and the pools)
-export const waterUniforms = (shared, ripples) => ({ ...shared, uRipple: { value: ripples.texture }, uSheet: { value: ripples.middle }, uShoal: { value: lit('jungle-river-shoal', '#4f9d96') }, uDeep: { value: lit('jungle-river-deep', '#0c2a3f') }, uFoam: { value: lit('jungle-river-foam', '#cfe9e4') }, uAlive: { value: lit('jungle-river-alive', '#62f0e0') } });
+export const waterUniforms = (shared, ripples) => ({ ...shared, uRipple: { value: ripples.texture }, uSheet: { value: ripples.middle }, uBent: { value: LOOK.num('jungle-river-caustics', 1) }, uShoal: { value: lit('jungle-river-shoal', '#4f9d96') }, uDeep: { value: lit('jungle-river-deep', '#0c2a3f') }, uFoam: { value: lit('jungle-river-foam', '#cfe9e4') }, uAlive: { value: lit('jungle-river-alive', '#62f0e0') } });
 
 export const WATER = /* glsl */`
-uniform sampler2D uRipple; uniform vec2 uSheet; uniform vec3 uShoal, uDeep, uFoam, uAlive;
+uniform sampler2D uRipple; uniform vec2 uSheet; uniform float uBent; uniform vec3 uShoal, uDeep, uFoam, uAlive;
 // how the waves tilt the water here (x, z), and how high they stand
 vec3 rippleAt(vec2 p) {
   vec2 off = abs(p - uSheet);
@@ -112,7 +113,7 @@ vec4 water(vec3 at, float deep, vec3 n, vec3 wave, vec4 a, vec4 b, float foam, f
   // light bent on to the bed, seen where the bed is, not where the surface is
   vec2 bed = at.xz - v.xz / look * deep * 0.75 + n.xz * 0.012;
   float bent = max(0.0, 1.0 - abs(texture2D(uNoise, bed * 2.1 + vec2(uT * 0.013, 0.0)).g - texture2D(uNoise, bed * 2.3 - vec2(0.0, uT * 0.017)).g) * 7.0);
-  c += light * uShoal * bent * (bent + max(0.0, wave.z) * 2.0) * 0.36 * exp(-deep * 14.0) * smoothstep(0.004, 0.02, deep) * still;
+  c += light * uShoal * bent * (bent + max(0.0, wave.z) * 2.0) * uBent * exp(-deep * 14.0) * smoothstep(0.004, 0.02, deep) * still;
   // the canopy upside down: gaps of sky between dark leaves, bent by every wave
   float glance = 0.03 + 0.97 * pow(1.0 - max(0.0, dot(n, v)), 4.0);
   vec4 over = texture2D(uNoise, (at.xz + r.xz / max(0.3, r.y) * 0.9) * 0.42);
