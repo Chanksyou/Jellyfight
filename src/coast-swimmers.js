@@ -336,8 +336,8 @@ uniform vec3 uLoosed; varying vec3 vN; varying vec4 vHow; varying vec2 vOn;
 void main() {
   #include <logdepthbuf_fragment>
   vec3 e = cameraPosition - vW; float far = length(e), come = 0.75 + 0.45 * uDawn; vec3 v = e / far;
-  // its light in the water round it: broken up by the water's top, and less of it the deeper it is
-  if (vHow.x > 1.5) { float r = length(vOn), w = texture2D(uNoise, vW.xz * 2.1 + uT * vec2(0.03, 0.02)).g * 0.6 + texture2D(uNoise, vW.xz * 5.3 - uT * 0.04).b * 0.4; if (r > 1.0) discard; lay(uLoosed * vec3(0.5, 0.8, 1.0) * uSwimLook.y * come * (0.55 + 0.45 * vHow.w) * vHow.z * exp(-vHow.y * 9.0) * pow(1.0 - r, 2.2) * smoothstep(0.3, 0.68, w + 0.2 * (1.0 - r)), 0.6, far, 1.0); return; }
+  // its light in the water round it: broken up by the water's top, and less of it the deeper it is (and more of it far off, where the sky on the water would drown it)
+  if (vHow.x > 1.5) { float r = length(vOn), w = texture2D(uNoise, vW.xz * 2.1 + uT * vec2(0.03, 0.02)).g * 0.6 + texture2D(uNoise, vW.xz * 5.3 - uT * 0.04).b * 0.4; if (r > 1.0) discard; lay(uLoosed * vec3(0.5, 0.8, 1.0) * uSwimLook.y * come * (0.55 + 0.45 * vHow.w) * vHow.z * exp(-vHow.y * 6.0) * (1.0 + 0.9 * smoothstep(2.5, 6.0, far)) * pow(1.0 - r, 2.2) * smoothstep(0.3, 0.68, w + 0.2 * (1.0 - r)), 0.6, far, 1.0); return; }
   vec3 n = normalize(vN); if (dot(n, v) < 0.0) n = -n; float rim = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 2.2), out_ = smoothstep(-0.004, 0.005, vW.y - vTop + 0.006 * (texture2D(uNoise, vW.xz * 9.0).b - 0.5)), bell = 1.0 - step(0.5, vHow.x);
   // (the four rings a moon jelly has in it, as the ones in the Well: coast-well.js)
   vec2 four = abs(vec2(vOn.x + vOn.y, vOn.x - vOn.y)) * 0.7071; float rings = bell * smoothstep(0.1, 0.0, abs(length((four.x > four.y ? vec2(four.x - 0.36, four.y) : vec2(four.y - 0.36, four.x)) * vec2(1.0, 0.8)) - 0.17)), thin = mix(0.35 * (1.0 - vHow.y), 0.26 + 0.5 * rim + 0.2 * rings, bell);
