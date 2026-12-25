@@ -1268,6 +1268,7 @@
   /* the Stillclaw awake, the Paleshore's Boss (src/stillclaw*.js): what flies up where it strikes; its camera; how hard Set Down shakes; ms from its last blow to the end of the night */
   --stillclaw-bits: #d5dee8 #9fb0c2 #f2f6fa;
   --stillclaw-camera-distance: 1.25;  --stillclaw-camera-distance-phone: 1.25;  --stillclaw-camera-tilt: 0.55;  --stillclaw-camera-ahead: 0.35;  --stillclaw-camera-wide: 6;  --stillclaw-camera-blur: 0.25;
+  --stillclaw-shell: #5b8aa6;  --stillclaw-salt-warm: #c08a62;  --stillclaw-joint: #7a3f2a;  --stillclaw-eye: #ffb02e;  --stillclaw-soft: #e8c4b8;  --stillclaw-soft-dark: #b8776c;  --stillclaw-shade: 0.62;  --stillclaw-light: 1.4;   /* its body (src/stillclaw-skin.js): its shell where the light falls (its dark is --shore-shell-a), the orange patches in its salt, its joints and mouth, its eyes, the soft crab inside it, how dark the ground is under it, and how much more light it takes than the ground does, so it stands out from it */
   --stillclaw-set-shake: 0.2;  --stillclaw-outro: 9500;
 
   /* --- the Paleshore (?shore=1, src/shore.js), the salt after the bog. As above: a `--shore-…` value stands in for the `--jungle-…` one of the
