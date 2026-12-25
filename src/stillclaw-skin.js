@@ -116,7 +116,8 @@ void main() {
     vec3 w = pow(abs(n0), vec3(4.0)); w /= w.x + w.y + w.z; float tip = smoothstep(0.05, 0.95, max(vSkin.z, vWhat.w * 1.6)), heat = hot * (0.45 + 0.55 * tip); vec4 a = grain(vOn * 0.62 + 0.2, w), b = grain(vOn * 1.7 + 0.4, w), c = grain(vOn * 5.0, w); float line = min(abs(a.g + 0.22 * (b.r - 0.5) + 0.06 * (c.g - 0.5) - 0.5), abs(b.b + 0.10 * (c.r - 0.5) - 0.5) * 0.8 + 0.035 - 0.030 * heat), crack = smoothstep(0.004 + 0.022 * heat, 0.002, line), near_ = exp(-line * (30.0 - 12.0 * heat)), throb = 0.84 + 0.16 * sin(uT * 11.0 + vOn.z * 14.0);
     col *= 1.0 - 0.80 * hot; own += (mix(vec3(0.75, 0.03, 0.0), uHot, smoothstep(0.3, 0.9, heat)) * (0.65 * near_ * near_ + 0.45 * tip * tip * hot + 0.45 * rim) * heat + (uHot * 1.7 + vec3(0.6, 0.42, 0.12) * heat) * crack * heat * 1.6) * throb;
   }
-  col += own; col = mix(col, vec3(1.0, 0.97, 0.9), uFlare * (0.12 + 0.45 * rim));
+  // hurt, it stays black: what burns in its cracks and its eyes blazes up, and its edge catches the light
+  col += own * (1.0 + 0.9 * uFlare); col = mix(col, vec3(1.0, 0.97, 0.9), uFlare * (0.015 + 0.16 * rim));
   col = mix(col, mistLit(ground.rgb * 3.0 * uEmit), 0.7 * mistAt(vAt, max(0.0, vAt.y - 0.09), ground.a));
   gl_FragColor = vec4(mix(col, hazeOf(-eye), hazeAt(far)), 1.0);
   #include <tonemapping_fragment>

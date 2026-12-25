@@ -121,8 +121,8 @@ export class Salt {
       else if (was) { const { x, z, d } = o, w = this.from(q, was.x, was.z, this.was_ ||= {}); if (w.d > q.r + r - 0.015) { const wx = (was.x - w.x) / w.d, wz = (was.z - w.z) / w.d; if (nx * wx + nz * wz < 0) { nx = wx; nz = wz; go = q.r + r + d; back = true; } } o.x = x; o.z = z; }   // (so quick that it is past the middle: back it goes)
       P.x += nx * go; P.z += nz * go;
     }
-    // (two pieces shoving at once are no harder than one: never a jump)
-    const l = hypot(P.x - sx, P.z - sz), most = 2.6 * dt; if (l > most && !back) { P.x = sx + (P.x - sx) / l * most; P.z = sz + (P.z - sz) / l * most; }
+    // (two pieces shoving at once are no harder than one: never a jump. But as far as it came in one frame it can be put back)
+    const l = hypot(P.x - sx, P.z - sz), most = max(2.6 * dt, was ? hypot(sx - was.x, sz - was.z) : 0); if (l > most && !back) { P.x = sx + (P.x - sx) / l * most; P.z = sz + (P.z - sz) / l * most; }
     return on;
   }
   // where slab s of piece q stands now

@@ -119,6 +119,8 @@ export class Stillclaw {
   }
   // the eye stays low, and it towers. Only when its body itself (never a claw in the air, or a blow coming down) has hidden the jelly for more than a moment does the eye go up over it, no higher than `over`, and quickly back
   lookOver(dt, P) {
+    // (and by itself it comes round, till the crab stands before the jelly: camera.js `toward`)
+    this.camera.toward = juice.calm ? null : this.at; this.camera.turn = LOOK.num('stillclaw-camera-turn', 1.5);
     const C = this.camera, V_ = this.view, a = this.shore.yaw || 0, x = sin(a), z = cos(a); let up = 0;
     for (let i = 0; i < 5; i++) { const { p, r } = this.model.points[i], dx = p.x - P.x, dz = p.z - P.z, s = dx * x + dz * z, sees = P.y + 0.05 + s * Math.tan(V_.pitch); if (s > 0.08 && s < V_.distance && abs(dx * z - dz * x) < r + 0.03 && sees < p.y + r && sees > p.y - r) up = max(up, atan2(p.y + r + 0.03 - P.y, s)); }
     this.hid = up ? min(0.6, (this.hid || 0) + dt) : max(0, (this.hid || 0) - 2 * dt); const pitch = this.hid > 0.25 ? min(LOOK.num('stillclaw-camera-over', 0.7), max(V_.pitch, up || C.pitch)) : V_.pitch, k = 1 - exp(-(pitch > C.pitch ? 5 : 3.5) * dt); C.pitch += (pitch - C.pitch) * k; C.distance += (V_.distance * (1 + pitch - V_.pitch) - C.distance) * k;
@@ -152,6 +154,8 @@ export class Stillclaw {
   }
   beats(S) {
     const n = this.part - 1, q = Math.random(), still = S.still * [1, 0.95, 0.9][n], wait = ['freeze', still], run = ['scuttle', 0.45], end = ['freeze', 0.6 * still], sham = [this.near > 0.2 ? 'feint' : 'threaten', 0.65];
+    // (between the eye and the jelly it is only a back: it does not stay there)
+    if (((this.at.x - this.P.x) * sin(this.shore.yaw || 0) + (this.at.z - this.P.z) * cos(this.shore.yaw || 0)) / (hypot(this.at.x - this.P.x, this.at.z - this.P.z) || 1) > 0.2) return n ? [run, ['scuttle', 0.45], end] : [run, run.slice(), end];
     if (this.idle > 1.2) return [run, end]; if (n === 2) return q < 0.5 ? [run, end] : q < 0.75 ? [run, ['scuttle', 0.45], end] : [end, sham];
     return q < 0.4 ? [wait, run, end] : q < 0.65 ? [wait, sham, end] : q < 0.85 ? [['prowl', 0.6], end] : [['threaten', 0.6], run, end];
   }
@@ -199,8 +203,9 @@ export class Stillclaw {
     const A = this.A, at = this.at, S = this.def.skills.rest; this.drove = true;
     if (!A.arc) {
       const x = at.x - P.x, z = at.z - P.z, d = hypot(x, z) || 1e-3, a = atan2(x, z); let best = 0; A.arc = { a, d, to: a, off: d, x: P.x, z: P.z, secs: 0.05 };
-      for (let i = 0; i < 14; i++) { const w = a + (i % 2 ? 1 : -1) * (0.35 + 0.07 * i), off = S.near * (0.92 + 0.2 * Math.random()); let X = P.x + sin(w) * off, Z = P.z + cos(w) * off; const l = hypot(X, Z); if (l > 0.72) { X *= 0.72 / l; Z *= 0.72 / l; }
-        const u = X - P.x, v = Z - P.z, o = hypot(u, v), go = hypot(X - at.x, Z - at.z); if (go < 0.25 || go > 0.9 || o < min(0.72, d - 0.02) || this.salt.near(X, Z)[1] < 0.34 || this.salt.near((X + at.x) / 2, (Z + at.z) / 2)[1] < 0.3) continue; const good = go + 0.5 * Math.random(); if (good > best) { best = good; Object.assign(A.arc, { to: a + turn(atan2(u, v) - a), off: o, secs: max(0.18, go / S.burst) }); } }
+      // (rather to where you see all of it, beyond the jelly from the eye, than between the two)
+      const ex = sin(this.shore.yaw || 0), ez = cos(this.shore.yaw || 0); for (let i = 0; i < 18; i++) { const w = a + (i % 2 ? 1 : -1) * (0.35 + 0.07 * i), off = S.near * (0.92 + 0.2 * Math.random()); let X = P.x + sin(w) * off, Z = P.z + cos(w) * off; const l = hypot(X, Z); if (l > 0.72) { X *= 0.72 / l; Z *= 0.72 / l; }
+        const u = X - P.x, v = Z - P.z, o = hypot(u, v), go = hypot(X - at.x, Z - at.z); if (go < 0.25 || go > 1.15 || o < min(0.72, d - 0.02) || this.salt.near(X, Z)[1] < 0.34 || this.salt.near((X + at.x) / 2, (Z + at.z) / 2)[1] < 0.3) continue; const good = go + 0.3 * Math.random() - 1.4 * (u * ex + v * ez) / o + 1.4; if (good > best) { best = good; Object.assign(A.arc, { to: a + turn(atan2(u, v) - a), off: o, secs: max(0.18, go / S.burst) }); } }
       if (best) { sfx.stillScuttle?.(A.arc.secs); this.fx.burst(_b.copy(at).setY(this.y0 + 0.01), this.salt.dust, 8, 0.005, 0.6, this.y0); }
     }
     const { arc } = A, u = min(1, t / arc.secs), k = u < 0.4 ? u * u / 0.4 : 1 - (1 - u) ** 2 / 0.6, c = 1 - exp(-8 * dt), W = this.model.want; arc.x += (P.x - arc.x) * c; arc.z += (P.z - arc.z) * c;       // (off like a shot, and down to nothing)
