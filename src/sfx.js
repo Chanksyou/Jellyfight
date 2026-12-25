@@ -631,7 +631,7 @@ function shatter(v, rate = 1) {
 function feet(secs, v) {
   const before = taken, takes = Math.ceil(secs / 1.3), n = Math.min(11, Math.max(4, Math.round(secs * 16)));
   for (let i = 0; i < takes; i++) if (sample('still-scuttle', { urgent: true, steady: true, secs: secs / takes, delay: i * secs / takes, vol: v })) return;
-  under(before, () => { for (let i = 0; i < n; i++) noise((i % 4 ? 2500 : 1300) * jitter(0.18), 2.4, 0.024, v * (i % 4 ? 1 : 1.5) * jitter(0.25), 'bandpass', (secs - 0.06) * (i / n) ** 0.85 + Math.random() * 0.4 * secs / n); });
+  under(before, () => { for (let i = 0; i < n; i++) noise((i % 4 ? 2500 : 1300) * jitter(0.18), 2.4, 0.024, v * (i % 4 ? 1 : 1.5) * jitter(0.25), 'bandpass', (secs - 0.045) * (i / (n - 1)) ** 0.85 * (1 - 0.3 * Math.random() * (1 - i / (n - 1)))); });   // (the last lands just before secs, however short)
 }
 
 // Damage events are synchronous. Fold ordinary deaths from one update into a single cue

@@ -3,7 +3,6 @@
   "packs": {
     "elite-controller": {
       "for": ["act 1"],
-      "gap": 0.055,
       "roles": {
         "controller-charge": { "cue": ["controllerCharge", false, 1.0], "vol": 0.12, "mode": "layer", "cap": 1.0, "takes": ["elite-controller/low-pitch-synth-sweep.wav"] },
         "controller-click": { "cue": ["controllerFire"], "vol": 0.25, "mode": "layer", "cap": 0.3, "takes": ["elite-controller/plastic-button-off.wav"] },
@@ -14,7 +13,6 @@
     },
     "elite-mug": {
       "for": ["act 1"],
-      "gap": 0.055,
       "roles": {
         "mug-lob": { "cue": ["mugLob"], "vol": 0.25, "mode": "layer", "cap": 0.9, "takes": ["elite-mug/deep-bottle-slosh.wav"] },
         "mug-splash": { "cue": ["mugSplash", true], "vol": 0.25, "mode": "layer", "cap": 0.4, "takes": ["elite-mug/slime-7.wav"] },
@@ -24,7 +22,6 @@
     },
     "elite-kettle": {
       "for": ["act 1"],
-      "gap": 0.055,
       "roles": {
         "kettle-charge": { "cue": ["kettleCharge"], "vol": 0.12, "mode": "layer", "cap": 0.9, "takes": ["elite-kettle/tiny-rocket-whistle.wav"] },
         "kettle-blast": { "cue": ["kettleBlast"], "vol": 0.2, "mode": "layer", "cap": 0.9, "takes": ["elite-kettle/pneumatic-air-release.wav"] },
@@ -35,7 +32,6 @@
     },
     "elite-soap": {
       "for": ["act 2"],
-      "gap": 0.055,
       "roles": {
         "soap-pump": { "cue": ["soapPump"], "vol": 0.2, "mode": "layer", "cap": 0.5, "takes": ["elite-soap/spray-bottle-gore-hit.wav"] },
         "soap-bubbles": { "cue": ["soapBubbles"], "vol": 0.2, "mode": "layer", "cap": 0.45, "takes": ["elite-soap/single-bubble-cluster.wav"] },
@@ -45,7 +41,6 @@
     },
     "elite-clock": {
       "for": ["act 2"],
-      "gap": 0.055,
       "roles": {
         "clock-sweep": { "cue": ["clockSweep"], "vol": 0.18, "mode": "layer", "cap": 0.5, "takes": ["elite-clock/fast-cable-whoosh.wav"] },
         "clock-strike": { "cue": ["clockStrike", true], "vol": 0.25, "mode": "layer", "cap": 0.45, "takes": ["elite-clock/ringing-metal.wav"] },
@@ -56,7 +51,6 @@
     },
     "elite-whipper": {
       "for": ["act 2"],
-      "gap": 0.055,
       "roles": {
         "balloon-fill": { "cue": ["balloonFill", 1.0], "vol": 0.1, "mode": "layer", "cap": 1.0, "takes": ["elite-whipper/balloon-inflation.wav"] },
         "balloon-loose": { "cue": ["balloonLoose"], "vol": 0.2, "mode": "layer", "cap": 0.6, "takes": ["elite-whipper/balloon-rub-squeak.wav"] },
