@@ -84,7 +84,8 @@ export class Life {
     this.stick = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: LOOK.color('wrackhound-wood', '#7d7264'), roughness: 0.95, vertexColors: true })); this.stick.userData.noCollide = this.stick.userData.noCameraFade = true; this.stick.name = 'wrackhound driftwood'; hound.jungle.root.add(this.stick);
     this.reset();
   }
-  reset() { this.last = []; this.act = null; this.to = null; this.shy = 4; this.apart = true; this.wait = 0; this.pace = 0; this.holds = false; this.fetch = null; const b = this.b; for (let q = 0; q < 24; q++) { const a = b.face + 2.2 + q * 0.6, r = 0.62 - q * 0.012; if (this.level(sin(a) * r, cos(a) * r, 0.7)) { this.lay(sin(a) * r, cos(a) * r, a); return; } } this.lay(0.3, 0.3, 0); }
+  reset() { this.last = []; this.did = { x: 9, z: 9 };   // (did: where it did the last of them)
+    this.act = null; this.to = null; this.shy = 4; this.apart = true; this.wait = 0; this.pace = 0; this.holds = false; this.fetch = null; const b = this.b; for (let q = 0; q < 24; q++) { const a = b.face + 2.2 + q * 0.6, r = 0.62 - q * 0.012; if (this.level(sin(a) * r, cos(a) * r, 0.7)) { this.lay(sin(a) * r, cos(a) * r, a); return; } } this.lay(0.3, 0.3, 0); }
   lay(x, z, yaw) { const b = this.b, X = b.home.x + x, Z = b.home.z + z; this.wood = { x, z }; this.stick.position.set(X, b.jungle.land.at(X, Z) + 0.007, Z); this.stick.rotation.set(0, yaw, 0); }
   start() { this.stroll(); }
   level(x, z, roam = ROAM) { return hypot(x, z) < roam && this.b.firm(x, z, 0.13); }
@@ -95,19 +96,19 @@ export class Life {
     const u = max(0, min(1, ((b.px - b.x) * dx + (b.pz - b.z) * dz) / (d * d || 1)));
     return hypot(b.x + dx * u - b.px, b.z + dz * u - b.pz) > ROOM;
   }
-  // somewhere else to be, rather ahead of it than behind (or to its driftwood); with nowhere to go it does something where it is
+  // somewhere else to be, rather ahead of it than behind (or to its driftwood), and not back where it last did something; with nowhere to go it does something where it is
   stroll() {
     const b = this.b; let best = null, most = -1; this.fetch = null;
     if (!this.holds && random() < 0.28) { const W = this.wood, d = hypot(W.x - b.x, W.z - b.z) || 1, k = max(0, d - 0.25) / d, x = b.x + (W.x - b.x) * k, z = b.z + (W.z - b.z) * k; if (this.clear(x, z)) { best = { x, z }; this.fetch = atan2(W.x - x, W.z - z); } }
     for (let i = 0; i < 24 && this.fetch === null; i++) {
-      const a = roll(-PI, PI), d = roll(0.2, 0.65), x = b.x + sin(a) * d, z = b.z + cos(a) * d; if (!this.clear(x, z)) continue;
+      const a = roll(-PI, PI), d = roll(0.2, 0.65), x = b.x + sin(a) * d, z = b.z + cos(a) * d; if (hypot(x - this.did.x, z - this.did.z) < 0.18 || !this.clear(x, z)) continue;
       const v = random() + 0.5 * cos(wrap(a - b.yaw)); if (v > most) { most = v; best = { x, z }; }
     }
     if (!best) { this.some(); return; }
     this.to = best; this.wait = 0; this.act = null; b.play('stroll', 9e9, { ...WELL, ...(this.holds && { neck: [[0, 0.15]], jaw: [[0, 0.18]] }) }); b.fade = 0.5;
   }
   begin(name) {
-    const b = this.b, A = ACTS[name].make(); this.act = A; if (!ACTS[name].faces && name !== 'wood') this.last = [name, this.last[0]];
+    const b = this.b, A = ACTS[name].make(); this.act = A; if (!ACTS[name].faces && name !== 'wood') { this.last = [name, this.last[0]]; this.did.x = b.x; this.did.z = b.z; }
     b.play(name, A.secs, { ...WELL, ...(this.holds && { jaw: [[0, 0.18]] }), ...A.keys }); b.fade = 0.4;
   }
   // any of its acts but the last two, the likelier ones more often
