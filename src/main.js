@@ -1005,7 +1005,7 @@ function updateMusic(dt) {
   const synthSong = synthFor(st, ready);   // a bed's drums on its beat, or the act's song while it loads
   if (!music && synthSong) music = new Music(A.ctx, A.music);
   if (music) {
-    music.play(synthSong, undefined, bed && ready ? rec.track.zero() : undefined);   // a recorded song is never swapped for a synthesized one
+    music.play(synthSong, st.fade, bed && ready ? rec.track.zero() : undefined);   // a recorded song is never swapped for a synthesized one
     music.duck(menuOpen() || run.paused || !!st.hush);
     music.suck(!!st.suck);   // the Vacuum sucking drags the music through a dub filter
     music.update(dt, st.intensity);

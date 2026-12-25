@@ -2,7 +2,8 @@
 //
 //   Sigh     every few breaths the Underbell lets a deep one go, and it rolls out over the whole bog as one slow, ragged front. Whatever it
 //            passes answers in its own way, and nothing is told to: the mist and the plants read it in their shaders (`sighAt`, jungle-wind.js),
-//            and here `at(x, z)` says the same to the pools, the plants that eat, the small animals, the flames and the sound
+//            and here `at(x, z)` says the same to the pools, the plants that eat, the small animals, the flames and the sound. Near the end of
+//            the night they come one after another, and stronger (`near`); at the end of it she draws one in from the whole bog (`draw`: mire-hush.js)
 //   Vapour   thin and pale, curling up off sour water and nowhere else, so it marks what hurts and does nothing itself. The more gas a pool
 //            holds the more of it there is. It thins out before the jelly and before every bug: it never hides a fight
 import * as THREE from 'three';
@@ -17,16 +18,19 @@ const FAR = 5.2;       // m: from the middle to the corners of the way
 
 export class Sigh {
   // now: the shaders' `uSigh` (jungle-wind.js)
-  constructor(now) { this.now = now; [this.every, this.speed, this.strong] = LOOK.nums('mire-sigh', [6, 0.6, 1]); this.breath = null; this.wait = 2; this.count = 0; this.deep = 0; }
+  constructor(now) { this.now = now; [this.every, this.speed, this.strong] = LOOK.nums('mire-sigh', [6, 0.6, 1]); this.breath = null; this.wait = 2; this.count = 0; this.deep = 0; this.near = 0; this.held = false; }
   // t: the bog's own time. She lets a breath go halfway through it (mire-underbell.js)
   update(t, dt) {
+    if (this.held) return;
     const S = this.now, breath = Math.floor(t / BREATH - 0.75);
-    if (breath !== this.breath) { if (this.breath !== null && --this.wait <= 0) this.go(); this.breath = breath; }
+    if (breath !== this.breath) { this.wait = Math.min(this.wait, 1 + Math.round((this.every - 1) * (1 - this.near))); if (this.breath !== null && --this.wait <= 0) this.go(); this.breath = breath; }
     this.deep += ((this.wait === 1 && (t / BREATH + 0.25) % 1 > 0.4 ? 1 : 0) - this.deep) * Math.min(1, dt * 1.2);   // (the breath before it, she draws in deep)
-    if (S.y > 0) { S.x += this.speed * dt; S.y = this.strong * smooth(FAR + 1.6, FAR - 1.4, S.x); }
+    if (S.y > 0) { S.x += this.speed * (1 + 0.35 * this.near) * dt; S.y = this.strong * (1 + 0.35 * this.near) * smooth(FAR + 1.6, FAR - 1.4, S.x); }
   }
+  // she draws breath: a front that starts at the far corners and comes in, bowing everything to her as it passes. u: how far along (0..1)
+  draw(u, strong) { this.held = true; this.now.set(FAR * 1.15 * (1 - u), -strong * smooth(0, 0.12, u) * smooth(1, 0.82, u)); this.deep = 0; }
   go() { this.now.set(0.35, this.strong); this.wait = this.every; this.count++; }
-  still() { this.now.set(0, 0); this.deep = 0; }
+  still() { this.now.set(0, 0); this.deep = this.near = 0; this.held = false; }
   // how strongly it blows at (x, z), 0..1: the shader's sighAt, but for its ragged edge
   at(x, z) { const S = this.now; if (S.y <= 0) return 0; const d = Math.sqrt(x * x + z * z) - S.x; return d > 0.25 || d < -1.5 ? 0 : S.y * smooth(0.25, -0.1, d) * smooth(-1.5, -0.2, d); }
 }

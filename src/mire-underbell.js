@@ -6,7 +6,8 @@
 // and one bright pulse goes back up the great root.
 //
 // She feels what is near: arms lean to the jelly and light up, her rim flinches where it is touched, a landing beside her runs up her arms,
-// and they fold where there are bugs. `heal` (0..1) takes her from ash to mauve, pink and teal.
+// and they fold where there are bugs. `heal` (0..1) takes her from ash to mauve, pink and teal. When the night ends she drinks the bog (`drink`), and
+// this body makes way for the one she fights with (`away`): mire-hush.js.
 //
 // Drawing: four draws (her body; her four roots, her glass frills and the light all of it throws on the ground; the
 // picture of her in the black water), no lamps. Everything moves in the shaders, from a few numbers set here once a frame.
@@ -20,15 +21,16 @@ import { MIRE } from './mire-water.js';
 import { HAZE, SKY } from './mire-horizon.js';
 
 const TAU = Math.PI * 2, ARMS = 8, LAPS = 32, WIDE = 0.4;     // LAPS: how many lobes her rim has; WIDE: how far it reaches (m)
+export const FROM = 0.3, STEP = 0.055;   // where her roots begin (m from the middle), and m between their points
 const FAR = 2.1;   // further off than this she is drawn with half her corners (m)
-const FROM = 0.3, STEP = 0.055, IN = 1.15, UP = 1.7;          // where her roots begin (m from the middle), m between their points; how fast light runs in along them, and up the great one (m/s)
+const IN = 1.15, UP = 1.7;          // how fast light runs in along her roots, and up the great one (m/s)
 const HOLD = BREATH / 2, SEND = HOLD + 0.55;                  // s into a breath: when the light has come in, and when it is sent up the great root
 const f = (x) => x.toFixed(4), AURA = new THREE.Vector3();
 
 // --- shapes: a growing pile of corners. aWay: how far along (0..1 from her middle out, or m along a root), which part (an arm 0..7, -1 her
 // bell, -2 the glass of its rim, 10 the ground's light), the way round it, and how much of a lamp it is (or, on a frill, how near its edge);
 // aSoft: how loosely it hangs, and a number of its own
-class Pile {
+export class Pile {
   constructor() { this.at = []; this.nor = []; this.way = []; this.soft = []; this.ix = []; this.less = []; }
   get n() { return this.at.length / 3; }
   corner(x, y, z, nx, ny, nz, way, soft) { this.at.push(x, y, z); this.nor.push(nx, ny, nz); this.way.push(...way); this.soft.push(...soft); }
@@ -63,7 +65,7 @@ class Pile {
 }
 
 // a line of points { p, r, s } with, at each, the way it runs (t) and two ways across it (n, b), carried along so nothing twists
-function rail(points) {
+export function rail(points) {
   const n = new THREE.Vector3(), q = new THREE.Vector3();
   return points.map((o, i) => {
     const t = new THREE.Vector3().subVectors(points[Math.min(points.length - 1, i + 1)].p, points[Math.max(0, i - 1)].p).normalize();
@@ -73,7 +75,7 @@ function rail(points) {
   });
 }
 // a tube along a rail; put(point, how far round 0..1) gives its corner's own numbers
-function tube(pile, R, sides, put) {
+export function tube(pile, R, sides, put) {
   const from = pile.n, d = new THREE.Vector3();
   R.forEach((o, i) => {
     const a = R[Math.max(0, i - 1)], b = R[Math.min(R.length - 1, i + 1)], slope = (b.r - a.r) / Math.max(1e-5, a.p.distanceTo(b.p));   // (a club's round end faces along it)
@@ -232,17 +234,8 @@ vec3 moved(vec3 p, float who, vec2 soft) {
   p.xz *= 1.0 - A.z * 0.42 * smoothstep(0.0, 0.5, k); p.y -= h * A.z * 0.3;
   return p;
 }`;
-// where the light in her is , and keeping out of the jelly's sight
-const LIGHT = /* glsl */`
-// light on its way: a bright front with a tail behind it, d metres (or lengths) past it
-float front(float d, float tail) { return smoothstep(-0.05, 0.03, d) * exp(-max(0.0, d) * tail); }
-// up an arm, s of the way: with every breath once the light is in, and whenever something lands beside her
-float rising(float s) { return front((uBreath.x - ${f(HOLD + 0.1)}) * 0.85 - s, 2.6) * 0.75 * smoothstep(${f(BREATH)}, ${f(BREATH - 0.6)}, uBreath.x) + front(uFelt.w * 1.5 - s, 3.4) * uThud * exp(-uFelt.w * 0.9); }
-// along a root, s metres from her: in to her with each breath; and up the great one after it
-float running(float s, float who) {
-  float t = uBreath.x, great = step(2.5, who);
-  return front(s - (${f(HOLD)} - t) * ${f(IN)}, 2.6) * 0.55 * smoothstep(0.0, 0.5, t) + great * 1.5 * front((t - ${f(SEND)}) * ${f(UP)} - s, 1.7) * smoothstep(${f(BREATH)}, ${f(BREATH - 0.5)}, t);
-}
+// keeping out of the jelly's sight, and drawing with the noise (underbell-model.js too)
+export const SIGHT = /* glsl */`
 // 0 where it would stand between the camera and the jelly, or right in front of the camera
 float clearOf(vec3 at) {
   vec3 j = uJ + vec3(0.0, 0.05, 0.0), e = cameraPosition - j; float l = length(e), k = clamp(dot(at - j, e) / (l * l), 0.0, 1.0);
@@ -253,6 +246,18 @@ float clearOf(vec3 at) {
 vec4 grain(vec2 p, float wide) { return textureLod(uNoise, p, max(0.0, log2(wide * 128.0))); }
 float net(vec2 p, float band, float wide) { return mix(smoothstep(band, 0.0, abs(grain(p, wide).r - 0.5)), band * 2.2, smoothstep(band * 0.15, band * 0.42, wide)); }
 float speck(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }`;
+// where the light in her is
+const LIGHT = /* glsl */`
+// light on its way: a bright front with a tail behind it, d metres (or lengths) past it
+float front(float d, float tail) { return smoothstep(-0.05, 0.03, d) * exp(-max(0.0, d) * tail); }
+// up an arm, s of the way: with every breath once the light is in, and whenever something lands beside her
+float rising(float s) { return front((uBreath.x - ${f(HOLD + 0.1)}) * 0.85 - s, 2.6) * 0.75 * smoothstep(${f(BREATH)}, ${f(BREATH - 0.6)}, uBreath.x) + front(uFelt.w * 1.5 - s, 3.4) * uThud * exp(-uFelt.w * 0.9); }
+// along a root, s metres from her: in to her with each breath; and up the great one after it
+float running(float s, float who) {
+  float t = uBreath.x, great = step(2.5, who);
+  return front(s - (${f(HOLD)} - t) * ${f(IN)}, 2.6) * 0.55 * smoothstep(0.0, 0.5, t) + great * 1.5 * front((t - ${f(SEND)}) * ${f(UP)} - s, 1.7) * smoothstep(${f(BREATH)}, ${f(BREATH - 0.5)}, t);
+}
+${SIGHT}`;
 const HEAD = '#include <common>\n#include <logdepthbuf_pars_vertex>\n', TAIL = '\n#include <logdepthbuf_vertex>\n}';
 const PIXEL = '#include <common>\n#include <logdepthbuf_pars_fragment>\n', OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
 // (centroid: an arm's twigs are thin, and read a little outside themselves they would flash)
@@ -287,7 +292,7 @@ export class Underbell {
 
     // --- her body: solid, so there is no seeing into her
     const flesh = body.geometry(); flesh.boundingSphere = ball;
-    put(flesh, {
+    this.body = put(flesh, {
       vertexShader: `${HEAD}attribute vec4 aWay; attribute vec2 aSoft; ${PARTS} centroid varying vec2 vAir; centroid varying float vGlim;
         ${SHARED}${HER}
         void main() {
@@ -341,8 +346,8 @@ export class Underbell {
     // --- her roots: her own flesh where they leave her, drowned wood further off, moss creeping over them (never halved: the jelly walks beside them)
     bark.less = bark.ix;
     put(bark.geometry(), {
-      vertexShader: `${HEAD}attribute vec4 aWay; ${ROUND}
-        void main() { vAt = position; vN = normal; vWay = aWay; vOwn = vec3(0.0); vec4 mvPosition = viewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;${TAIL}`,
+      vertexShader: `${HEAD}attribute vec4 aWay; ${ROUND} uniform float uHer;
+        void main() { vAt = position; if (uHer > 0.0) vAt.y -= 0.2 * smoothstep(${f(1.44)} * uHer + 0.12, ${f(1.44)} * uHer - 0.06, length(position.xz)); vN = normal; vWay = aWay; vOwn = vec3(0.0); vec4 mvPosition = viewMatrix * vec4(vAt, 1.0); gl_Position = projectionMatrix * mvPosition;${TAIL}`,
       fragmentShader: `${PIXEL}${ROUND} uniform vec3 uWoodA, uWoodB, uMossA, uMossB;
         ${SHARED}${MIRE}${HAZE}${HER}${LIGHT}${FLESH}
         void main() {
@@ -356,7 +361,7 @@ export class Underbell {
         vec3 col = mix(flesh(tone + 0.15 * smoothstep(0.0, 0.9, up), 0.7, 0.0) * 0.72, mix(uWoodA, uWoodB, clamp(tone, 0.0, 1.0)), old * 0.8);
         float moss = smoothstep(0.62, 0.8, up * 0.42 + 0.6 * a.r + 0.25 * (c.b - 0.5)) * smoothstep(0.5, 1.6, s); col = mix(col, mix(uMossA, uMossB, c.b * 0.9 + 0.3 * b.r), moss * 0.85);
         // wet where the water has been
-        float over = vAt.y - tide(length(vAt.xz)), damp = smoothstep(0.05, 0.0, over); col *= 1.0 - 0.45 * damp;
+        float over = vAt.y - brim(length(vAt.xz)), damp = smoothstep(0.05, 0.0, over); col *= 1.0 - 0.45 * damp;
         float open = smoothstep(-0.7, 0.5, up) * 0.85 + 0.15, m = dot(n, uMoonDir), rim = 1.0 - max(0.0, dot(n, eye));
         vec4 w = texture2D(uWeave, onMap(vAt.xz)), ground = texture2D(uGlowMap, onMap(vAt.xz));
         vec3 moon = uMoon * canopy(vAt.xz) * open, j = uJ + vec3(0.0, 0.07, 0.0) - vAt; float d2 = dot(j, j), jn = dot(n, j) * inversesqrt(d2 + 1e-6); vec3 jelly = uJellyColor * uJellyLight * 1.2 / (d2 + 0.004);
@@ -373,7 +378,8 @@ export class Underbell {
 
     // --- her glass, and the light on the ground (drawn with it: added to what is there, where the glass also dims it)
     const both = new Pile(); for (const p of [light, glass]) { const n = both.n; for (const k of ['at', 'nor', 'way', 'soft']) for (const v of p[k]) both[k].push(v); for (const i of p.ix) both.ix.push(i + n); for (const i of p === light ? p.ix : p.less) both.less.push(i + n); }
-    put(both.geometry(), {
+    this.lamplight = light.ix.length;
+    this.glass = put(both.geometry(), {
       transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
       vertexShader: `${HEAD}attribute vec4 aWay; attribute vec2 aSoft; ${PARTS} centroid varying float vAir;
         ${SHARED}${HER}
@@ -391,6 +397,7 @@ export class Underbell {
           float g = texture2D(uNoise, vAt.xz * 1.9).g, soft, on;
           if (who > 19.0) { soft = smoothstep(1.0, 0.0, s) * smoothstep(0.0, 0.12, s); soft *= soft; on = 0.07 + 0.04 * uBreath.y + 0.14 * front((uBreath.x - ${f(HOLD)}) * 0.7, 1.4); }
           else { float great = step(12.5, who); soft = max(0.0, exp(-vWay.z * vWay.z * 4.5) - 0.012) * smoothstep(0.1, 0.35, s) * smoothstep(0.02, 0.7, vWay.w - s - 0.4 * vWay.z * vWay.z - 0.5 * (g - 0.4)); on = 0.05 + 0.02 * great + 0.3 * running(s, who - 10.0); }
+          if (uHer > 0.0) soft *= smoothstep(${f(1.44)} * uHer - 0.1, ${f(1.44)} * uHer + 0.1, length(vAt.xz));
           c = uLamp * on * soft * (0.45 + 1.1 * g) * uEmit * (0.45 + 0.6 * well) * (1.0 - 0.7 * vAir);
         } else {
           float see = who < 0.0 ? 1.0 : clearOf(vAt); if (see < 0.02) discard;
@@ -412,13 +419,13 @@ export class Underbell {
           c *= 1.0 - vAir; a *= 1.0 - 0.6 * vAir; c += hazeOf(-eye) * a * vAir;
         }
         gl_FragColor = vec4(c, 1.0);${OUT}gl_FragColor.a = a; }`,
-    }, 'the Underbell\'s glass', 2).frustumCulled = false;
+    }, 'the Underbell\'s glass', 2); this.glass.frustumCulled = false;
 
     // --- how she looks in the water: her body again, upside down. Each corner is put on screen where its reflection goes, but at the depth
     // of the water's surface there, so the mud, the plants and whatever stands in the water cover it as they cover the water. (That depth is a hair
     // further off for what is further off, so her near arms still cover her far ones)
     const twin = new THREE.BufferGeometry(); for (const k of ['position', 'aWay', 'aSoft', 'normal']) twin.setAttribute(k, flesh.attributes[k]); twin.setIndex(far); twin.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 1.1);
-    put(twin, {
+    this.twin = put(twin, {
       transparent: true, side: THREE.BackSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
       vertexShader: `${HEAD}attribute vec4 aWay; attribute vec2 aSoft; ${PARTS} varying vec3 vOn; varying float vAir;
         ${SHARED}${MIRE}${HER}
@@ -456,10 +463,13 @@ export class Underbell {
     // thick of her arms. The camera looks past it
     const wall = new THREE.LatheGeometry([[0, -0.1], [0.385, -0.1], [0.405, 0.02], [0.402, 0.085], [0.385, 0.085], [0.345, 0.05], [0.3, 0.038], [0.2, 0.038], [0.12, 0.065], [0.095, 0.13], [0.1, 0.28], [0.03, 0.52], [0, 0.53]].map(([x, y]) => new THREE.Vector2(x, y)), 40);
     const solid = new THREE.Mesh(wall, new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide }));
-    solid.name = 'the Underbell\'s shape'; solid.position.y = y0; solid.userData.noCollide = true; root.add(solid); solids.push(solid);
+    this.solid = solid; solid.name = 'the Underbell\'s shape'; solid.position.y = y0; solid.userData.noCollide = true; root.add(solid); solids.push(solid);
 
     bus.on('land', ({ pos, drop }) => { const d = Math.hypot(pos.x, pos.z); if (d > 1 || pos.y > y0 + 0.4) return; U.uFelt.value.w = 0; U.uThud.value = Math.min(1.3, 0.45 + drop * 3) * smooth(1, 0.5, d); if (d < WIDE + 0.12) this.touch(Math.atan2(pos.z, pos.x), 1); });
   }
+
+  // she is not lying here any more (or is again): her roots, and the light on the ground along them, stay
+  away(on) { this.gone = on; this.body.visible = this.twin.visible = this.solid.visible = !on; this.glass.geometry.setDrawRange(0, on ? this.lamplight : Infinity); }
 
   // something has touched her rim, that way round it
   touch(a, hard) { this.uniforms.uFelt.value.x = a; this.uniforms.uFelt.value.y = 0; this.uniforms.uFelt.value.z = hard; this.quiet = 1.1; }
@@ -469,8 +479,8 @@ export class Underbell {
     // far off, half the corners show the same shape
     const off = camera.position.distanceTo(U.uMid.value) > FAR ? 1 : 0; for (const g of this.shapes) g.index = g.userData.both[off];
     // her breath: `now` s into it, drawing in while the water by her falls (tide: sin(t / BREATH * TAU))
-    const now = (((t / BREATH - 0.25) % 1) + 1) % 1 * BREATH, was = B.x;
-    B.set(now, (0.5 - 0.5 * Math.sin(t / BREATH * TAU)) * (1 + 0.8 * this.mire.sigh.deep), B.z + (this.heal - B.z) * Math.min(1, dt * 0.8));
+    const D = this.drink, now = D ? HOLD - D.s / IN : (((t / BREATH - 0.25) % 1) + 1) % 1 * BREATH, was = B.x;   // (drinking: the light comes in with the stream, D.s m from her)
+    B.set(now, D ? 1 + 0.8 * D.k : (0.5 - 0.5 * Math.sin(t / BREATH * TAU)) * (1 + 0.8 * this.mire.sigh.deep), B.z + (this.heal - B.z) * Math.min(1, dt * 0.8));
     // the light on its way along her roots wakes what grows by them
     for (let i = 0; i < 4; i++) {
       const L = this.lines[i], k = Math.round((HOLD - now) * IN / STEP);
@@ -478,6 +488,7 @@ export class Underbell {
     }
     const up = Math.round((now - SEND) * UP / STEP), G = this.lines[3];
     if (up > 3 && up < G.x.length && Math.abs(up - this.sent) > 3) { this.sent = up; W.pulse(G.x[up], G.z[up], 0.6); }
+    if (this.gone) return;
     // sparks off her lamps as the light reaches them
     const loose = now > HOLD + 0.8 && now < HOLD + 1.9 ? 6 : 0;
     this.dribble += loose * dt;
@@ -506,6 +517,6 @@ export class Underbell {
 
   reset() {
     for (const A of this.arms) A.lx = A.lz = A.vx = A.vz = A.fold = A.wake = 0;
-    this.uniforms.uFelt.value.set(0, 99, 0, 99); this.uniforms.uThud.value = 0; this.dribble = 0;
+    this.uniforms.uFelt.value.set(0, 99, 0, 99); this.uniforms.uThud.value = 0; this.dribble = 0; this.drink = null; this.away(false);
   }
 }

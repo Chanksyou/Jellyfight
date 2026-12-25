@@ -895,7 +895,23 @@ EVERY_ATTACK.mire = {
   barrowback: Object.fromEntries(ELITE_ATTACKS.barrowback.map((name) => [name, { is: 'volume', start: () => startBarrow(name) }])),
   gloamwing: Object.fromEntries(ELITE_ATTACKS.gloamwing.map((name) => [name, { is: 'volume', start: () => startGloam(name) }])),
   wickmother: Object.fromEntries(ELITE_ATTACKS.wickmother.map((name) => [name, { is: 'volume', start: () => startWick(name) }])),
+  // and its Boss, the Underbell (underbell.js; checked by mire/underbell-every-attack-warns). Sting's seeds are Shots; the Kept mark the way they will swim themselves (mire/underbell-kept-swim-your-way)
+  underbell: { ...Object.fromEntries(['fall', 'toll', 'sting', 'close', 'spokes', 'drop', 'reach', 'hold'].map((name) => [name, { is: name === 'sting' ? 'shot' : 'volume', start: () => startUnder(name) }])), keep: { is: 'none' } },
 };
+// The Underbell's fight (the Sourmere's Boss), the night's end played through to it, and on to its second or third part; then she waits for the story to pick
+export function underFight({ hurt = false, part = 1, ...more } = {}) {
+  fresh({ bubbles: false, lash: false, elites: false, hurt, ...more }); const { run } = G(); run.t = run.duration - 0.001; step(60 * 6, () => run.phase === 'boss' && run.boss);
+  const B = run.boss; B.wait = () => {}; const next = B.next; B.next = () => B.go('wait'); step(60 * 3, () => B.state === 'wait');
+  for (const [n, way] of [[2, 'tear'], [3, 'settle']]) if (part >= n) { B.go(way); step(60 * 12, () => B.part === n && B.state === 'wait'); B.queue.length = 0; for (const e of B.walkers.splice(0)) G().enemies.kill(e, true); }
+  B.goOn = () => { delete B.next; if (B.next !== next) B.next = next; B.next(); };
+  return B;
+}
+// one of her attacks begun, the jelly held `d` m from her middle on bearing `a` (0: +z), as in the part of the fight it belongs to
+export function startUnder(name, { d, a = 0.4, ...more } = {}) {
+  const part = ['spokes', 'drop', 'reach'].includes(name) ? 2 : ['keep', 'hold'].includes(name) ? 3 : 1, B = underFight({ part, ...more });
+  underHold(B, d ?? [0.62, 0.9, 0.5][part - 1], a); B.go(name); return B;
+}
+export function underHold(B, d, a = 0) { const x = Math.sin(a) * d, z = Math.cos(a) * d; tp(x, B.floorAt(x, z) + 0.01, z); return holdJelly(); }
 // the Paleshore's own (src/shore.js; checked by shore/<kind>-every-attack-warns)
 EVERY_ATTACK.shore = {
   saltwright: Object.fromEntries(ELITE_ATTACKS.saltwright.map((name) => [name, { is: 'volume', start: () => startSalty(name) }])),
@@ -941,7 +957,7 @@ export function startTangle(name, B = tangleFight()) {
   return B;
 }
 // which Boss this act has (run.js BOSSES: the Clog's kind is 'hair')
-const bossKind = () => ({ vacuum: 'vacuum', shark: 'shark', encore: 'encore', tanglecrown: 'tanglecrown' })[G().run.stage.boss.kind] || 'clog';
+const bossKind = () => ({ vacuum: 'vacuum', shark: 'shark', encore: 'encore', tanglecrown: 'tanglecrown', underbell: 'underbell' })[G().run.stage.boss.kind] || 'clog';
 // the attacks the game has this act: each fighting Elite's, and the Boss's (calm and angry)
 function attacksInGame(act) {
   const { run } = G(), out = {}, boss = bossKind(), A = { vacuum: VACUUM_ATTACKS, clog: CLOG_ATTACKS, shark: SHARK_ATTACKS, encore: ENCORE_ATTACKS }[boss];

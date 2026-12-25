@@ -28,8 +28,8 @@ import { Meadow, grow } from './jungle-plants.js';
 import { Floor } from './jungle-floor.js';
 import { Crawl } from './bug-crawl.js';
 import { corruption, hills } from './vfx.js';
-import { BREATH, leans, makeMire, tide } from './mire-land.js';
-import { MIRE, SOAK, SPILL, Sheet, mireUniforms } from './mire-water.js';
+import { BREATH, fallen, leans, makeMire, tide } from './mire-land.js';
+import { ASIDE, MIRE, SOAK, SPILL, Sheet, mireUniforms } from './mire-water.js';
 import { buildSky, moonOver, skyUniforms } from './mire-horizon.js';
 import { JUNGLE_CAST, MIRE_PLANTS, MIRE_REGIONS } from './mire-plants.js';
 import { Snags, bankRoots, bark, placeSnags, tube } from './mire-wood.js';
@@ -38,6 +38,8 @@ import { Hazards } from './mire-hazards.js';
 import { Underbell } from './mire-underbell.js';
 import { MireAnimals } from './mire-animals.js';
 import { Sigh, Vapour } from './mire-air.js';
+import { Hush } from './mire-hush.js';
+import { UnderbellModel } from './underbell-model.js';
 import { Barrowback } from './barrowback.js';
 import { Gloamwing } from './gloamwing.js';
 import { Wickmother } from './wickmother.js';
@@ -203,12 +205,11 @@ export function buildMire(scene, seed) {
   return new Mire({ scene, root, seed, land, weave, random, uniforms, wind, spots, threads, trails, solids, here, share, regions, ripples, start, floor, ways, beds, snags, crawl: new Crawl(at, [], HALF) });
 }
 
-// what the bog asks of a plant besides the jungle's shader: a tall one right against the camera isn't there, and the roots of a kind that
-// floats ride on the water (`tide`), wherever the ground under it lies
+// what the bog asks of a plant besides the jungle's shader: a tall one right against the camera isn't there; the roots of a kind that
+// floats ride on the water (`tide`), or lie on the ground where there is none; and where the Underbell clears her ground (uHer) none stands
 function suit(material, { tall, floats }) {
-  if (!floats && tall < 0.06) return;
   const [head, body] = material.vertexShader.split('void main() {');
-  material.vertexShader = `${head}${floats ? `#define LIVING\n${MIRE}` : ''}void main() { vec4 root = aRoot; ${floats ? 'root.y = tide(length(root.xz));' : 'root.w *= smoothstep(0.16, 0.42, distance(root.xyz + vec3(0.0, uTall * root.w * 0.6, 0.0), cameraPosition));'}${body.replaceAll('aRoot', 'root')}`;
+  material.vertexShader = `${head}${floats ? `#define LIVING\n${MIRE}` : 'uniform float uHer;\n'}${tall < 0.04 ? '' : ASIDE}\nvoid main() { vec4 root = aRoot; if (uHer > 0.0) root.w *= smoothstep(uHer - 0.04, uHer + 0.14, length(root.xz))${tall < 0.04 ? '' : ' * aside(root.xyz)'}; ${floats ? 'root.y = max(tide(length(root.xz)), root.y);' : tall < 0.06 ? '' : 'root.w *= smoothstep(0.16, 0.42, distance(root.xyz + vec3(0.0, uTall * root.w * 0.6, 0.0), cameraPosition));'}${body.replaceAll('aRoot', 'root')}`;
 }
 
 class Mire {
@@ -221,6 +222,8 @@ class Mire {
     this.t = 0;              // s into the night
     this.makeAir(); this.sigh = new Sigh(uniforms.uSigh.value); this.vapour = new Vapour(this);
     this.bell = new Underbell(this); this.hazards = new Hazards(this); this.animals = new MireAnimals(this);
+    this.hush = new Hush(this);
+    this.her = new UnderbellModel(this); root.add(this.her.holder); this.her.sleep();      // (the body she fights with, made here so its shaders are ready: underbell.js)
     this.stage = this.makeStage();
     this.plan = [['Mire', [[-PLAY, -PLAY], [PLAY, -PLAY], [PLAY, PLAY], [-PLAY, PLAY]]]];
     this.last = new THREE.Vector3(...this.stage.start); this.stepped = 0; this.slow = 0; this.drip = 0; this.touch = 0; this.size = new THREE.Vector2();
@@ -233,9 +236,9 @@ class Mire {
   }
 
   // --- the water: how high it stands here now, how deep it is (below 0: how far over it the ground is), and how sour, 0..1
-  level(x, z) { return tide(Math.hypot(x, z), this.t); }
+  level(x, z) { const d = Math.hypot(x, z); return tide(d, this.t) - fallen(d, this.uniforms.uFall.value.x); }
   deep(x, z) { return this.level(x, z) - this.land.at(x, z); }
-  sour(x, z) { return this.deep(x, z) > 0 ? smooth(SPILL - 0.12, SPILL + 0.12, this.land.sour(x, z)) : 0; }
+  sour(x, z) { return this.deep(x, z) > 0 ? smooth(SPILL - 0.12, SPILL + 0.12, this.land.sour(x, z) * (1 - this.uniforms.uFall.value.y)) : 0; }
 
   makeStage() {
     const { at, slope, shore } = this.land, spots = [], random = this.random, { music, track } = STAGE2, { id, duration, clock, treasures, toughness, power, xpMult, eliteHp } = STAGE1, { start } = this;
@@ -249,14 +252,14 @@ class Mire {
       id, duration, clock, music, track, treasures, toughness, power, xpMult, eliteHp,
       name: 'The Sourmere', subtitle: 'A test world', rooms: ['Mire'], parts: [],
       test: true,                          // never saved, never scored: every run here is a dev run (run.js)
-      wading: (p) => { const d = this.deep(p.x, p.z); return (d > 0.012 && p.y < this.level(p.x, p.z) - 0.008 && this.sour(p.x, p.z) < 0.3) || (d <= 0 && this.land.water(p.x, p.z) > 0.012); },   // slower in clean water; never in sour, which hurts instead
+      wading: (p) => { const d = this.deep(p.x, p.z); return (d > 0.012 && p.y < this.level(p.x, p.z) - 0.008 && this.sour(p.x, p.z) < 0.3) || (d <= 0 && at(p.x, p.z) > 0 && this.land.water(p.x, p.z) > 0.012); },   // slower in clean water; never in sour, which hurts instead
       downstream: () => 0,                 // still water carries nobody (run.js)
       bed: 'mire', hears: (p) => this.hears(p),   // its own sound (ambience.js)
       night: 2,                            // act 2's bugs come out here, at this stage's own `toughness` (run.js nightOf)
-      openEnd: true, ground: at, hills: at,   // (hills: what the camera looks over, camera.js)
-      tick: (run, dt) => this.hazards.tick(run, dt), shun: (x, z) => this.hazards.shun(x, z),   // what it does to whoever is in it, and where bugs won't go (run.js, bug-nav.js)
+      ground: at, hills: at,   // (hills: what the camera looks over, camera.js)
+      tick: (run, dt) => { this.hush.tick(run); this.hazards.tick(run, dt); }, shun: (x, z) => this.hazards.shun(x, z),   // what it does to whoever is in it, and where bugs won't go (run.js, bug-nav.js)
       start: [start.x, at(start.x, start.z) + 0.002, start.z], face: Math.atan2(-start.x, -start.z),   // on the shelf, the whole bog before it
-      boss: { name: 'No Boss yet', kind: null, walls: [] },
+      boss: this.hush.block(),
       vents: [], climbs: [], walls: [], spots, elites: this.elites(),
       exits: Array.from({ length: 26 }, () => { for (;;) { const x = (random() * 2 - 1) * (PLAY - 0.3), z = (random() * 2 - 1) * (PLAY - 0.3); if (at(x, z) > 0.03 && slope(x, z) < 0.4 && Math.hypot(x, z) > 1) return [x, z, shore(x, z) < 0.3 ? 'floor damp' : 'floor shade']; } }),
     };
@@ -287,7 +290,7 @@ class Mire {
     H.water = 1 / (1 + Math.max(0, near) * 2.2); H.side = this.aside(x, z);
     near = 9;
     for (const q of this.land.sours) { const u = q.x - p.x, v = q.z - p.z, d = Math.hypot(u, v) - q.edge(Math.atan2(-v, -u)); if (d < near) { near = d; x = u; z = v; H.gas = q.gas; } }
-    H.sour = Math.max(smooth(1.2, 0, near), this.sour(p.x, p.z)); H.sourSide = this.aside(x, z);
+    const F = this.uniforms.uFall.value; H.sour = Math.max(smooth(1.2, 0, near) * (1 - F.x) * (1 - F.y), this.sour(p.x, p.z)); H.sourSide = this.aside(x, z);      // (a pool she has drunk makes no sound)
     H.her = 1 / (1 + Math.max(0, Math.hypot(p.x, p.z) - 0.6) ** 2 * 0.9); H.herSide = this.aside(-p.x, -p.z);
     H.sigh = this.sigh.at(p.x, p.z); H.deep = this.sigh.deep; H.breath = Math.cos(t / BREATH * TAU); H.wade = this.stage.wading(p) ? 1 : 0;
     let fear = 0; for (let k = 0; k < 6; k++) fear = Math.max(fear, W.read(W.fear, p.x + Math.cos(k) * 0.3, p.z + Math.sin(k) * 0.3));
@@ -310,7 +313,7 @@ class Mire {
       if (near) { W.spot(W.press, P.x, P.z, 0.075, 5 * dt); this.stepped += step; if (this.stepped > 0.24) { this.stepped = 0; W.pulse(P.x, P.z, 0.62); } }
       const edge = Math.max(Math.abs(P.x), Math.abs(P.z));
       if (edge > PLAY - 0.09 && (this.touch -= dt) <= 0) { this.touch = 0.9; const q = (PLAY + 0.04) / edge; W.pulse(P.x * q, P.z * q, 0.8); }
-      for (const e of bugs) if (!e.dead && !e.proxy && Math.abs(e.pos.x - P.x) < 2.4 && Math.abs(e.pos.z - P.z) < 2.4) glow.hold(EMBER.set(e.pos.x, e.pos.y + e.r * 0.6, e.pos.z), this.corrupt, e.r * 5, this.halo * (0.85 + 0.15 * Math.sin(this.t * 5 + e.pos.x * 9)));
+      for (const e of bugs) if (!e.dead && !e.proxy && Math.abs(e.pos.x - P.x) < 2.4 && Math.abs(e.pos.z - P.z) < 2.4) glow.hold(EMBER.set(e.pos.x, e.pos.y + e.r * 0.6, e.pos.z), this.corrupt, e.r * 5, this.halo * (1 - 0.9 * (e.sleep || 0)) * (0.85 + 0.15 * Math.sin(this.t * 5 + e.pos.x * 9)));
       if ((this.slow -= dt) <= 0) {        // the slower things, ten times a second
         this.slow = 0.1;
         for (const e of bugs) if (!e.dead && !e.proxy && Math.abs(e.pos.x - P.x) < 2.2 && Math.abs(e.pos.z - P.z) < 2.2) W.spot(W.fear, e.pos.x, e.pos.z, this.trail[0] + e.r, 0.4, e.T.fly ? 0.35 : this.trail[1]);
@@ -318,7 +321,7 @@ class Mire {
       }
       this.stirWater(dt, P, step / dt, bugs);
       const ctx = this.ctx ||= {}; ctx.player = player; ctx.P = P; ctx.speed = step / dt; ctx.bugs = bugs; ctx.glow = glow; ctx.camera = camera; ctx.low = low;
-      this.bell.update(dt, ctx); this.hazards.update(dt, ctx); this.animals.update(dt, ctx);
+      this.hush.update(glow); this.bell.update(dt, ctx); this.hazards.update(dt, ctx); this.animals.update(dt, ctx);
       W.update(dt);
     }
     this.yaw = Math.atan2(camera.matrixWorld.elements[8], camera.matrixWorld.elements[10]);
@@ -328,7 +331,9 @@ class Mire {
 
   // gas gathers in the Sourpools, and a little of it is always coming up: a deep breath going over one fetches up a lot more
   seep() {
+    const { x: gone, y: clear } = this.uniforms.uFall.value;
     for (const p of this.land.sours) {
+      if (gone > 0 || clear > 0) { p.gas = Math.max(0, p.gas - 0.09); continue; }      // (nothing to rot in: mire-hush.js)
       const blow = this.sigh.at(p.x, p.z); p.gas = Math.min(1, p.gas + 0.0012 + 0.006 * blow);
       for (let n = this.random() < 0.05 + 0.12 * p.gas ? 1 : 0, k = n + (this.random() < blow ? 1 : 0) + (this.random() < blow ? 1 : 0); k > 0; k--) { const a = this.random() * TAU, r = p.r * 0.8 * Math.sqrt(this.random()), x = p.x + Math.cos(a) * r, z = p.z + Math.sin(a) * r; this.spark(x, this.level(x, z) + 0.004, z, 0.006, 1); this.ripples.push(x, z, 0.012, 0.25); }
     }
@@ -352,6 +357,9 @@ class Mire {
   }
 
   reset(P) { this.ripples.clear(); this.weave.clear(); this.sigh.still(); this.stepped = 0; for (const part of [this.bell, this.hazards, this.animals]) part.reset(P); }
+
+  // Once she is beaten the bog fills again, k of the way (0..1), from her out: the same water, clear now and never sour (the boss fight calls it)
+  refill(k) { this.uniforms.uFall.value.set(1 - k, 1, 0, 0); }
 
   // --- what floats: spores everywhere, a little ash going up here and there (off the dead trees, and off her), and what things throw (a ring of slots; the shader flies each from its birth)
   makeAir() {

@@ -10,6 +10,7 @@
 // Clasps, Dewhands and Gulpers are drawn by the jungle's own shader for what is alive (livingMesh, `posed`) with a few lines put in (`tune`).
 import * as THREE from 'three';
 import { SHARED, lit } from './jungle-shader.js';
+import { ASIDE } from './mire-water.js';
 import { leaf, livingMesh, mix, ring, turn } from './jungle-plants.js';
 import { smooth } from './jungle-land.js';
 import { upload } from './batch.js';
@@ -154,14 +155,14 @@ export const ARM_LONG = REACH;
 // a swaying in the wind, what swallows, and a clear view of the jelly through what stands before it
 function tune(material, { arm, stands }) {
   const swap = (where, from, to) => { if (!material[where].includes(from)) throw new Error(`mire-traps.js: jungle-shader.js no longer has "${from}"`); material[where] = material[where].replace(from, () => to); };
-  swap('vertexShader', 'void main() {', `attribute vec4 aLit; varying float vClear; ${arm ? ARMS : ''}\nvoid main() {`);
+  swap('vertexShader', 'void main() {', `attribute vec4 aLit; varying float vClear; uniform float uHer; ${ASIDE} ${arm ? ARMS : ''}\nvoid main() {`);
   if (arm) swap('vertexShader', 'vec3 p = mix(position, aOpen, k), n = normal;', `vec3 p = vec3(-position.x, position.yz), n = vec3(-normal.x, normal.yz);
   if (position.x >= 0.0) { vec2 q; float way; armAt(position.x, k, seed, q, way); vec2 on = vec2(cos(way), sin(way)), off = vec2(-on.y, on.x); p = vec3(q + position.y * off, position.z); n = vec3(normal.x * on + normal.y * off, normal.z); }`);
   swap('vertexShader', 'vec3 at = aRoot.xyz + p;', `float gulp = 0.0;
   if (aLit.z > 0.0) { float d = (position.y / uTall - aLit.z) / 0.085; gulp = exp(-d * d) * step(0.004, position.y); p.xz += normalize(p.xz + 1e-5) * gulp * 0.011 * size; }
   vec3 at = aRoot.xyz + p;`);
   swap('vertexShader', 'vec4 mvPosition = viewMatrix * vec4(at, 1.0);', `vLife.y = aMat.z * (aMat.z > 1.5 ? aLit.y : aLit.x) + gulp * 0.55;
-  { vec3 j = uJ + vec3(0.0, 0.05, 0.0), e = cameraPosition - j; float q = clamp(dot(at - j, e) / dot(e, e), 0.0, 1.0); vClear = ${stands ? 'max(smoothstep(0.05, 0.11, distance(at, j + e * q)), smoothstep(0.02, 0.0, q))' : '1.0'}; }
+  { vec3 j = uJ + vec3(0.0, 0.05, 0.0), e = cameraPosition - j; float q = clamp(dot(at - j, e) / dot(e, e), 0.0, 1.0); vClear = ${stands ? 'max(smoothstep(0.05, 0.11, distance(at, j + e * q)), smoothstep(0.02, 0.0, q))' : '1.0'}; vClear *= aside(aRoot.xyz); }
   vec4 mvPosition = viewMatrix * vec4(at, 1.0);`);
   swap('fragmentShader', 'void main() {', 'varying float vClear;\nvoid main() {');
   swap('fragmentShader', 'vec2 uv = vUv2, on = vSkin.xy; float solid = 1.0;', 'if (vClear < 0.99) { ivec2 c = ivec2(gl_FragCoord.xy) & 1; if (vClear < (float(c.x ^ c.y) * 2.0 + float(c.y) + 0.5) * 0.25) discard; }\n  vec2 uv = vUv2, on = vSkin.xy; float solid = 1.0;');
@@ -193,12 +194,12 @@ export function dropsOf(root, shared, herd, scale) {
   for (const k of ['aRoot', 'aTurn', 'aLit']) g.setAttribute(k, herd.mesh.geometry.attributes[k]);
   return draw(root, new THREE.Points(g, new THREE.ShaderMaterial({
     name: 'mire dew', transparent: true, depthWrite: false, uniforms: { ...shared, uScale: scale, uHoney: { value: lit('mire-honey', '#ffae3d') } }, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-    vertexShader: `${HEAD}attribute vec4 aDrop, aRoot, aTurn, aLit; uniform float uScale; varying vec3 vAt, vRight, vUp; varying vec2 vMore;
-      ${SHARED}${ARMS}
+    vertexShader: `${HEAD}attribute vec4 aDrop, aRoot, aTurn, aLit; uniform float uScale, uHer; varying vec3 vAt, vRight, vUp; varying vec2 vMore;
+      ${SHARED}${ASIDE}${ARMS}
       void main() {
         vec2 q; float way; armAt(aDrop.x, aTurn.y, aTurn.w, q, way); vec3 p = vec3(q + aDrop.y * vec2(-sin(way), cos(way)), aDrop.z) * aRoot.w; float s = sin(aTurn.x), c = cos(aTurn.x); p.xz = mat2(c, -s, s, c) * p.xz;
         vAt = aRoot.xyz + p; vRight = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]); vUp = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
-        vec3 j = uJ + vec3(0.0, 0.05, 0.0), e = cameraPosition - j; float k = clamp(dot(vAt - j, e) / dot(e, e), 0.0, 1.0), clear = max(smoothstep(0.04, 0.09, distance(vAt, j + e * k)), smoothstep(0.02, 0.0, k));
+        vec3 j = uJ + vec3(0.0, 0.05, 0.0), e = cameraPosition - j; float k = clamp(dot(vAt - j, e) / dot(e, e), 0.0, 1.0), clear = max(smoothstep(0.04, 0.09, distance(vAt, j + e * k)), smoothstep(0.02, 0.0, k)) * aside(aRoot.xyz);
         vec4 mvPosition = viewMatrix * vec4(vAt, 1.0); gl_Position = projectionMatrix * mvPosition; float size = aDrop.w * (0.85 + 0.3 * fract(aTurn.w * 7.0 + aDrop.x * 99.0)) * min(1.0, aRoot.w * 1.2);
         vMore = vec2(aLit.x * (0.7 + 0.6 * fract(aTurn.w * 3.0 + aDrop.z * 777.0)), clear * (1.0 - hazeAt(-mvPosition.z))); gl_PointSize = max(2.0, size * uScale * projectionMatrix[1][1] / -mvPosition.z) * step(0.02, clear);${TAIL}`,
     fragmentShader: `${PIXEL}varying vec3 vAt, vRight, vUp; varying vec2 vMore; uniform vec3 uHoney;
