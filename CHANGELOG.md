@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1191 keeps the camera out of the ground in the jungle and Sourmere test worlds: turning it at the foot of a bank or against the edge tilts the view over the land, where the lens used to end up under a hill, or a whole square of ground stopped being drawn, and showed the black beneath the map.
+
 v1190 - A new hidden test world, the Paleshore (`?shore=1`): the bog's black water runs out over a cracked salt flat under a low moon. Light runs in the cracks where you step, and in ember orange where a corrupted bug does. There are stepped terraces, still brine that shows the moon and stars, a stepped ground with pools, a dry one of loose plates and one that lies under a thin mirror of water. Each high ground can let its river go, and that third of the shore wakes: teal cracks, rose pools, green and red glasswort. No Elites or Boss there yet. The normal game is unchanged.
 
 v1189 the Tanglecrown (test jungle) uses all of its attacks in a fight: the longer it hasn't done one, the likelier it is to come next. Its raised tail no longer folds as it goes up or down, comes down beside its own neck instead of on it, and its body lies against the taproot instead of folding there.
