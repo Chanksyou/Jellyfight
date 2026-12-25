@@ -2069,6 +2069,7 @@ function sharpenTitle(title) {
 // One animation frame. The governor's pixel-ratio change goes in before the frame is drawn:
 // resizing the canvas clears it, so a change made after drawing showed as a whole black frame.
 GAME.frame = (now) => {
+  input.frameAt = performance.now();
   if (warming) return;
   const covered = !overlay.hidden || menus.open || kit.open;
   const title = titleView();
