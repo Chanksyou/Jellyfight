@@ -169,6 +169,12 @@ void main() {
   float far = length(eye), px = max(length(dFdx(vAt)), length(dFdy(vAt)));
   vec4 w = texture2D(uWeave, m), ground = texture2D(uGlowMap, m), paint = texture2D(uPaint, m), kind = texture2D(uKind, m);
   vec4 a = texture2D(uNoise, p * 0.43 + 0.3), b = texture2D(uNoise, p * 1.9), c = texture2D(uNoise, p * 8.3);
+  // (up a face the pictures are laid on from the side: from above they would be drawn out into threads)
+  float turned = smoothstep(0.35, 0.65, abs(n0.x) / (abs(n0.x) + abs(n0.z) + 1e-5)), up = smoothstep(0.86, 0.62, n0.y); vec3 gx = dFdx(vAt), gy = dFdy(vAt);
+  if (up > 0.0) {
+    b = mix(b, mix(textureGrad(uNoise, vAt.xy * 1.9, gx.xy * 1.9, gy.xy * 1.9), textureGrad(uNoise, vAt.zy * 1.9 + 0.4, gx.zy * 1.9, gy.zy * 1.9), turned), up);
+    c = mix(c, mix(textureGrad(uNoise, vAt.xy * 8.3, gx.xy * 8.3, gy.xy * 8.3), textureGrad(uNoise, vAt.zy * 8.3 + 0.4, gx.zy * 8.3, gy.zy * 8.3), turned), up);
+  }
   float awake = awakeAt(p), level = smoothstep(0.7, 0.94, n0.y), sheer = 1.0 - smoothstep(0.45, 0.72, n0.y), steps = kind.r, stain = kind.b, bed = kind.a;
   // --- the cracks. They wander a little, and give out where running water has built the salt up smooth, on a face, and under peat
   vec2 q = p + (b.rg - 0.5) * 0.034 + (c.rg - 0.5) * 0.007; float plates = level * (1.0 - 0.85 * smoothstep(0.35, 0.8, steps)) * (1.0 - smoothstep(0.45, 0.8, stain)) * (1.0 - bed);
@@ -185,16 +191,17 @@ void main() {
     float y = vAt.y * 46.0 + 3.4 * b.r + 1.5 * a.g + 0.5 * c.g, on = steps * smoothstep(0.004, 0.03, slope) * (1.0 - sheer), k = fract(y); rims = on * smoothstep(0.0, 0.25, k) * smoothstep(1.0, 0.55, k) * smoothstep(0.02, 0.005, px);
     bump -= n0.xz * (smoothstep(0.75, 1.0, k) - 0.45 * smoothstep(0.0, 0.5, k)) * on * 1.1 * smoothstep(0.012, 0.003, px);
   }
-  float turned = smoothstep(0.35, 0.65, abs(n0.x) / (abs(n0.x) + abs(n0.z) + 1e-5)), high = vAt.y + 0.05 * (a.r - 0.5);
-  vec4 hang = mix(texture2D(uNoise, vec2(p.x * 2.6, high * 0.7 + 0.3)), texture2D(uNoise, vec2(p.y * 2.6, high * 0.7 + 0.3)), turned), band = mix(texture2D(uNoise, vec2(p.x * 0.4 + 0.2, high * 4.2)), texture2D(uNoise, vec2(p.y * 0.4 + 0.2, high * 4.2)), turned);
-  bump += vec2(-n0.z, n0.x) * (hang.g - 0.5) * 1.6 * sheer;
+  // (beds of salt, that sag and swell and are cut off; and where it dripped, here and there)
+  float high = vAt.y + 0.07 * (a.r - 0.5) + 0.11 * (b.g - 0.5) + 0.022 * (c.r - 0.5), sway = 0.09 * (b.r - 0.5) + 0.02 * (c.b - 0.5), drip = smoothstep(0.42, 0.62, a.b * 0.5 + b.a * 0.5);
+  vec4 hang = mix(texture2D(uNoise, vec2((p.x + sway) * 2.6, vAt.y * 0.9 + 0.3)), texture2D(uNoise, vec2((p.y + sway) * 2.6, vAt.y * 0.9 + 0.3)), turned), band = mix(texture2D(uNoise, vec2(p.x * 0.4 + 0.2, high * 4.2)), texture2D(uNoise, vec2(p.y * 0.4 + 0.2, high * 4.2)), turned);
+  bump += vec2(-n0.z, n0.x) * ((hang.g - 0.5) * 1.5 * drip + (c.g - 0.5) * 0.8) * sheer - n0.xz * ((band.r - 0.5) * 1.3 + (b.b - 0.5) * 0.7) * sheer;
   bump += (c.ga - 0.5) * 0.22 * (1.0 - 0.6 * steps) + (texture2D(uNoise, p * 23.0).gb - 0.5) * 0.34 * smoothstep(0.004, 0.0012, px);        // (its grain)
   vec3 n = normalize(n0 - vec3(bump.x, 0.0, bump.y));
   // --- what colour it is
   float tone = 0.34 + 0.34 * (s.b - 0.5) + 0.75 * (b.g - 0.5) + 0.5 * (a.g - 0.5) + 0.3 * (c.b - 0.5);
   vec3 col = mix(uSaltA, uSaltB, clamp(tone + 0.42 * raised + 0.25 * steps + 0.2 * rims, 0.0, 1.0));
   col = mix(col, uSaltC * (0.6 + 0.9 * c.g), 0.55 * smoothstep(0.52, 0.72, a.a + 0.3 * (b.b - 0.5)) * (1.0 - 0.7 * steps) * (1.0 - raised));      // dust, blown into drifts
-  col = mix(col, mix(uSaltA * 0.6, uSaltB, band.g * 0.65 + 0.35 * hang.r), sheer * 0.8);
+  col = mix(col, mix(uSaltA * 0.6, uSaltB, clamp(band.g * 0.75 + 0.3 * mix(0.5, hang.r, drip) + 0.35 * (c.g - 0.5), 0.0, 1.0)), sheer * 0.8);
   // what is in it: a face shows it in bands, and it is richest where the shore is awake
   vec4 tint = texture2D(uTint, onMap(p + (b.gb - 0.5) * 0.09 + (c.gb - 0.5) * 0.03)); float loose = tint.a; vec3 mineral = pow(tint.rgb * 2.0, vec3(uMineral));
   col *= mix(vec3(1.0), mineral, (0.66 + 0.34 * awake) * (0.72 + 0.4 * sheer * band.r + 0.28 * c.g) * (1.0 - 0.5 * raised));

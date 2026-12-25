@@ -2,14 +2,15 @@
 import { G, V, fresh, ok, record, sim, spawn, step, story, tp } from './kit.js';
 import { PLAYER } from '../events.js';
 import { LOOK } from '../look.js';
-import { CELL, HALF, N, PLAY } from '../jungle-land.js';
+import { CELL, HALF, N, PLAY, rng } from '../jungle-land.js';
 import { makeShore } from '../shore-land.js';
+import { moonOver, skyUniforms } from '../shore-horizon.js';
 import { readExperiments } from '../experiments.js';
 
 const shore = () => G().APT.jungle, r3 = (v) => +v.toFixed(3);
 const stand = (x, z, yaw = 0) => { tp(x, shore().land.at(x, z) + 0.01, z, yaw); step(2); };
 // how many squares of a land a jelly that can jump 0.1 m can't get to from the middle, or can't get back from (it jumps 0.2: half of it, to be sure)
-const shut = (H, back) => {
+export const shut = (H, back) => {
   const free = (i, j) => Math.abs((i + 0.5) * CELL - HALF) < PLAY && Math.abs((j + 0.5) * CELL - HALF) < PLAY, seen = new Uint8Array(N * N), todo = [N / 2 * N + N / 2]; seen[todo[0]] = 1;
   while (todo.length) { const k = todo.pop(), i = k % N, j = (k / N) | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const t = (j + b) * N + i + a; if (free(i + a, j + b) && !seen[t] && (back ? H[k] - H[t] : H[t] - H[k]) < 0.1) { seen[t] = 1; todo.push(t); } } }
   let n = 0; for (let k = 0; k < N * N; k++) n += free(k % N, (k / N) | 0) && !seen[k]; return n;
@@ -38,6 +39,18 @@ story('shore/every-shore-can-be-played', {
       return { shut: shut(L.H) + shut(L.H, true), corners: new Set(L.tops.map((t) => `${t.x > 0}${t.z > 0}`)).size, makes: Object.keys(T).sort().join(), low: r3(Math.min(...L.tops.map((t) => L.at(t.x, t.z)))), flat: r3(lies.filter(Boolean).length / lies.length), pools: L.sinks.length, wet: L.W.filter((w) => w > -1).length };
     });
     return ok(maps.every((m) => m.shut === 0 && m.corners === 3 && m.makes === 'mirror,steps,towers' && m.low > 0.3 && m.flat > 0.95 && m.pools > 5) && new Set(maps.map((m) => m.wet)).size > 5, { maps });
+  },
+});
+
+story('shore/every-sky-gets-drawn', {
+  about: 'The skies of shores 1 to 24 are drawn, each to its end: a tower on the skyline is never heaped out of more lumps than it takes. (Its lumps used to dwindle to nothing before they reached its top, and 4 shores in 10 never opened.)',
+  shore: true,
+  setup() { fresh(); },
+  play() {
+    const { land } = shore(), pen = CanvasRenderingContext2D.prototype, { ellipse } = pen, stuck = []; let lumps = 0, most = 0;
+    pen.ellipse = function (...a) { if (++lumps > 5000) throw new Error('stuck'); return ellipse.apply(this, a); };
+    try { for (let seed = 1; seed <= 24; seed++) { lumps = 0; try { const u = skyUniforms(land, rng(seed + 7), moonOver(land, rng(seed + 12))); for (const k of ['uSkyline', 'uStars']) u[k].value.dispose(); most = Math.max(most, lumps); } catch (e) { if (e.message !== 'stuck') throw e; stuck.push(seed); } } } finally { pen.ellipse = ellipse; }
+    return ok(!stuck.length && most > 20, { stuck, most });
   },
 });
 

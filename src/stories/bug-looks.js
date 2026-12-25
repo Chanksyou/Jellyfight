@@ -3,6 +3,17 @@ import { LOOK } from '../look.js';
 import { G, fresh, near, ok, spawn, story, tp } from './kit.js';
 import { mats } from '../critters.js';
 
+story('content/look-lists-take-commas', {
+  about: 'A list in look.css may be split by spaces or commas (not those inside rgb(…)), and every list there that starts with a hex colour holds only hex colours and plain values: one that can\'t be read leaves a piece in the colour of the last thing that burst.',
+  setup() {},
+  play() {
+    const read = (v) => LOOK.list.call({ vars: { v } }, 'v', null).join('|');
+    const reads = read('#fff, #abc') === '#fff|#abc' && read('#fff #abc ,#123') === '#fff|#abc|#123' && read('rgb(1, 2, 3), #fff rgba(0,0,0,.5)') === 'rgb(1, 2, 3)|#fff|rgba(0,0,0,.5)' && LOOK.nums.call({ vars: { v: '1, 2 3' }, list: LOOK.list }, 'v', null).join() === '1,2,3';
+    const bad = Object.keys(LOOK.vars).filter((k) => LOOK.vars[k].startsWith('#') && LOOK.list(k).some((c) => c[0] === '#' && !/^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(c)));
+    return ok(reads && !bad.length, { reads, bad });
+  },
+});
+
 const glowOf = (root) => { const out = []; root.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) if (m.userData.standOut) out.push(m); }); return out; };
 
 story('bugs/glow-is-dimmer-underneath', {

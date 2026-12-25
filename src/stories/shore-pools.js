@@ -40,8 +40,10 @@ story('shore/a-basin-waded-in-spills-on-to-the-next', {
   about: "The jelly wading in a basin sends more water over its lip for a moment, that sets off the basins it runs into, and so on down, each after the one above; and it all settles again.",
   shore: true, setup,
   play() {
-    const Q = part(), i = Q.flow.findIndex((f, k) => k && f.some((c) => Q.flow[c].length)), b = Q.basins[i], next = Q.flow[i].find((c) => Q.flow[c].length), last = Q.flow[next][0], when = {};
-    stand(b.x + 0.5, b.z); step(30); const before = Math.max(...Q.pool.map((p) => p.x));
+    // (it comes from a dry spot beside that basin, in none of the others)
+    const Q = part(), dry = (b) => Array.from({ length: 24 }, (_, k) => ({ x: b.x + Math.cos(k * 0.262) * (b.r + 0.12), z: b.z + Math.sin(k * 0.262) * (b.r + 0.12) })).find((q) => Q.basins.every((c) => outOf(c, q.x, q.z) > 0.02));
+    const i = Q.flow.findIndex((f, k) => k && f.some((c) => Q.flow[c].length) && dry(Q.basins[k])), b = Q.basins[i], from = dry(b), next = Q.flow[i].find((c) => Q.flow[c].length), last = Q.flow[next][0], when = {};
+    stand(from.x, from.z); step(30); const before = Math.max(...Q.pool.map((p) => p.x));
     walk(b.x, b.z, 30); for (let n = 1; n <= 90; n++) { step(1); for (const k of [i, next, last]) if (Q.pool[k].x > 0.3) when[k] ??= n; }
     const most = Q.pool[i].x; step(360); const after = Q.pool[i].x;
     return ok(before < 0.35 && when[i] < when[next] && when[next] < when[last] && after < 0.05, { basins: [i, next, last], before: r3(before), when, most: r3(most), after: r3(after) });
