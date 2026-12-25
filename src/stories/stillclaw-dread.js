@@ -45,8 +45,8 @@ scStory('dread-builds-nothing', 'Broken floor, flying slabs, dust, the storm and
 });
 
 scStory('eye-stays-low', 'The camera stays low, so that it towers. A claw in the air or a blow coming down does not lift it; its body between the eye and the jelly does, after a moment and never over --stillclaw-camera-over; and it is quickly down again.', () => {
-  const B = stillFight(), low = B.view.pitch, out = {}, look = (n) => { let most = 0; step(n, () => { most = max(most, B.camera.pitch); return false; }); return r4(most); };
+  const B = stillFight(), low = B.view.pitch, out = {}, look = (n) => { let most = 0; step(n, () => { tpc._hands = 0; most = max(most, B.camera.pitch); return false; }); return r4(most); };      // (a hand on the view, so that it does not come round by itself)
   stillHold(B, 0.75); step(60); B.go('set'); out.blow = look(100); B.go('wait');
-  const yaw = shoreOf().yaw || 0; tp(B.at.x - sin(yaw) * 0.55, B.y0 + 0.01, B.at.z - cos(yaw) * 0.55); holdJelly(); out.soon = look(9); out.behind = look(120); tp(B.at.x + sin(yaw) * 0.9, B.y0 + 0.01, B.at.z + cos(yaw) * 0.9); holdJelly(); step(75); out.back = r4(B.camera.pitch);
+  const yaw = shoreOf().yaw || 0; tp(B.at.x - sin(yaw) * 0.55, B.y0 + 0.01, B.at.z - cos(yaw) * 0.55); holdJelly(); out.soon = look(9); out.behind = look(120); tp(B.at.x + sin(yaw) * 0.9, B.y0 + 0.01, B.at.z + cos(yaw) * 0.9); holdJelly(); look(75); out.back = r4(B.camera.pitch);
   return ok(out.blow < low + 0.02 && out.soon < low + 0.02 && out.behind > low + 0.2 && out.behind <= 0.7001 && out.back < low + 0.03, { low, ...out });
 });

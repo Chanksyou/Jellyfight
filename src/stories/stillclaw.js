@@ -1,6 +1,7 @@
 // Stories: the Stillclaw's fight (src/stillclaw.js), the Paleshore's Boss, on shore number 7. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 import { PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
+import { LOOK } from '../look.js';
 import { EVERY_ATTACK, G, checkAttack, holdJelly, ok, record, startStill, step, stillFight, stillHold, story, tp } from './kit.js';
 
 const SK = () => CONTENT.bosses.stillclaw.skills, r3 = (v) => +v.toFixed(3), { sin, cos, hypot, abs, max, min, atan2, PI } = Math;
@@ -202,7 +203,15 @@ scStory('starts-an-attack-once', 'However uneven the frames, each attack starts 
   return ok(!Object.keys(bad).length, bad);
 });
 
+scStory('eye-comes-round', 'With the crab behind the view, the view comes round by itself till it stands beyond the jelly, no faster than its limit and without a jerk. Turned by the player it is theirs for a second; with Reduce effects it never turns by itself; after the fight it is left alone.', () => {
+  const B = stillFight(), turned = (a, b) => Math.atan2(sin(a - b), cos(a - b)), P = G().player.position, off = () => abs(turned(Math.atan2(P.x - B.at.x, P.z - B.at.z), tpc.yaw)), most = LOOK.num('stillclaw-camera-turn', 0) / 60;
+  const back = () => { step(30); tp(B.at.x + sin(tpc.yaw + PI * 0.9) * 0.7, B.y0 + 0.01, B.at.z + cos(tpc.yaw + PI * 0.9) * 0.7); holdJelly(); tpc.snapTo(P); };
+  back(); const from = off(); let was = tpc.yaw, go = 0, top = 0, jerk = 0; step(240, () => { const v = turned(tpc.yaw, was); was = tpc.yaw; jerk = max(jerk, abs(v - go)); go = v; top = max(top, abs(v)); return false; }); const to = off();
+  back(); let yaw = tpc.yaw; step(60, () => { tpc._hands = 0; return false; }); const hands = abs(turned(tpc.yaw, yaw)); document.body.classList.add('calm'); step(5); yaw = tpc.yaw; step(60); const calm = abs(turned(tpc.yaw, yaw)); document.body.classList.remove('calm');
+  return ok(from > 2 && to < 0.7 && top <= most + 1e-6 && jerk < most * 0.15 && hands < 1e-6 && calm < 1e-6, { from: r3(from), to: r3(to), top: r3(top * 60), jerk: r3(jerk * 60), hands: r3(hands), calm: r3(calm) });
+});
+
 scStory('eye-goes-over-it', 'When it stands between the eye and the jelly the eye goes up and out to look over it, and comes back down once it is out of the way.', () => {
-  const B = stillFight(), low = B.view.pitch, yaw = B.shore.yaw || 0, at = (d) => { tp(B.at.x + sin(yaw) * d, B.y0 + 0.01, B.at.z + cos(yaw) * d); holdJelly(); step(180); return r3(B.camera.pitch); };
+  const B = stillFight(), low = B.view.pitch, yaw = B.shore.yaw || 0, at = (d) => { tp(B.at.x + sin(yaw) * d, B.y0 + 0.01, B.at.z + cos(yaw) * d); holdJelly(); step(180, () => { tpc._hands = 0; return false; }); return r3(B.camera.pitch); };      // (a hand on the view, so that it does not come round by itself)
   const front = at(0.6), behind = at(-0.6), again = at(0.6); return ok(abs(front - low) < 0.02 && behind > low + 0.08 && abs(again - low) < 0.05, { low, front, behind, again });
 });
