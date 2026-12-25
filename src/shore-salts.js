@@ -24,7 +24,7 @@ import { bus } from './events.js';
 import { LOOK } from './look.js';
 import { CELL, HALF, N, PLAY, noise, rng, smooth } from './jungle-land.js';
 import { SHARED, lit } from './jungle-shader.js';
-import { LIKENESS, LIKENESS_FRAGMENT, LIKENESS_VERTEX } from './shore-mirror.js';
+import { LIKENESS, LIKENESS_FRAGMENT, LIKENESS_VERTEX, mostly } from './shore-mirror.js';
 import { SALT } from './shore-salt.js';
 import { SKY } from './shore-horizon.js';
 
@@ -350,7 +350,7 @@ class Stillclaw {
     const { land, uniforms } = ctx, random = rng(ctx.seed + 401), own = noise(rng(ctx.seed + 402)), pile = this.pile = new Pile(), { at } = land, R = (a, b) => a + (b - a) * random();
     this.body = new THREE.Group(); this.parts = {}; this.list = [this.body];
     const P = (a, r) => [cos(a) * r, sin(a) * r], root_ = land.deepRoot.find(([x, z]) => hypot(x, z) > 0.85), front = Math.atan2(root_[1], root_[0]), way = this.way = { x: cos(front), z: sin(front) };
-    let moat = 0; for (let a = 0; a < TAU; a += 0.1) for (const r of [0.8, 0.9]) moat = max(moat, land.level(...P(a, r))); this.moat = moat;
+    const ring = []; for (let a = 0; a < TAU; a += 0.1) for (const r of [0.8, 0.9]) ring.push(P(a, r)); const moat = this.moat = max(0, mostly(land, ring));
     // a part, turning at p, facing along (x, z). Everything put down until the next belongs to it, and is a piece of the crab
     const part = (name, p, x, z, of = this.body) => { const joint = new THREE.Group(), frame = new THREE.Group(); frame.position.set(...p); frame.rotation.y = Math.atan2(x, z); frame.add(joint); this.body.add(frame); frame.updateMatrixWorld(true); of.attach(frame); this.parts[name] = joint; this.list.push(joint); pile.now = [this.list.length - 1, 0, 0]; pile.mark(this.list.length - 1); return joint; };
     // (what grows on its back goes with the piece of that which it is on: its crest, or one of twelve sides)
