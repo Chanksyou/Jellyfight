@@ -14,7 +14,7 @@ export const DOWN = 1.0;                      // m from the middle: where it com
 const square = (x, z) => max(0, min(N - 1, floor((z + PLAY) / CELL))) * N + max(0, min(N - 1, floor((x + PLAY) / CELL))), mid = (i) => (i + 0.5) * CELL - PLAY, _v = new THREE.Vector3();
 
 export class Ride {
-  constructor(shore, [from, to]) { this.shore = shore; this.from = from; this.to = to; this.next = null; this.there = false; this.swims = { speed: 0, walkSpeed: 0.6, grounded: false, vy: 0, swim: 0, vel: new THREE.Vector3() }; }
+  constructor(shore, [from, to]) { this.shore = shore; this.set = [from, to]; this.from = from; this.to = to; this.next = null; this.there = false; this.swims = { speed: 0, walkSpeed: 0.6, grounded: false, vy: 0, swim: 0, vel: new THREE.Vector3() }; }
   // which squares have something standing in them that a jelly going by would touch, and from each square the next on the way in
   ways() {
     const { shore } = this, { land } = shore, hard = this.hard = new Uint8Array(N * N), sleeper = shore.parts.find((p) => p.sleeper).solids[0], p = [0, 1, 2].map(() => new THREE.Vector3());
@@ -50,7 +50,7 @@ export class Ride {
       for (let i = 1; i < M - 1; i++) { x[i] += ((x[i - 1] + x[i + 1]) / 2 - x[i]) * 0.8; z[i] += ((z[i - 1] + z[i + 1]) / 2 - z[i]) * 0.8; }
       if (go % 10 === 9) for (const o of stands) for (let i = 4; i < M - 1; i++) { const u = x[i] - o.x, v = z[i] - o.z, d = hypot(u, v); if (d < o.r && hypot(x[i], z[i]) > PAN) { x[i] = o.x + u / (d || 1) * o.r; z[i] = o.z + v / (d || 1) * o.r; } }
     }
-    const W = this.way = even(x, z, M), y = W.y = new Float32Array(M), step = W.long / (M - 1); W.long = max(W.long, 1e-3); W.y0 = P.y; W.face = player.facing; W.odd = (P.x * 7.3 + P.z * 3.1) % (2 * PI); W.off = smooth(0.9, 0.6, r0);      // (off: how far up it is thrown, off the hill's back)
+    const W = this.way = even(x, z, M), y = W.y = new Float32Array(M), step = W.long / (M - 1); W.long = max(W.long, 1e-3); W.y0 = P.y; W.face = player.facing; W.odd = (P.x * 7.3 + P.z * 3.1) % (2 * PI); W.off = smooth(0.9, 0.6, r0); this.from = mix(this.set[0], 0.62, W.off); this.to = mix(this.set[1], 2.1, W.off);      // (off: thrown off the hill's back, up and out, and sooner there)
     // how high it goes by: over the ground, pouring down a face rather than dropping off it
     for (let i = 0; i < M; i++) { const u = W.x[i], v = W.z[i]; y[i] = hypot(u, v) < PAN + 0.4 ? -9 : max(land.at(u, v), land.level(u, v), land.at(u + 0.04, v), land.at(u - 0.04, v), land.at(u, v + 0.04), land.at(u, v - 0.04)) + 0.006; }
     for (let i = 1; i < M; i++) y[i] = max(y[i], y[i - 1] - 0.75 * step);
@@ -75,7 +75,7 @@ export class Ride {
     const { shore: { land }, way: W, from, to, swims } = this, u = clamp((t - from) / (to - from)), [s, v] = this.gone(t), q = s / W.long * (M - 1), i = min(M - 2, q | 0), g = q - i, dx = W.x[i + 1] - W.x[i], dz = W.z[i + 1] - W.z[i], l = hypot(dx, dz) || 1, free = sin(PI * u) ** 0.6 || 0;
     P.x = mix(W.x[i], W.x[i + 1], g); P.z = mix(W.z[i], W.z[i + 1], g); const was = P.y, floor_ = max(land.at(P.x, P.z), W.y[i] > -1 && W.y[i + 1] > -1 ? mix(W.y[i], W.y[i + 1], g) : -9) + 0.004;
     // (it rides over the edges of plates, and is thrown up a little by each)
-    const up = W.off * 0.3 * sin(PI * smooth(0.02, 0.8, u)); this.y += (floor_ - this.y) * (1 - Math.exp(-dt * (floor_ > this.y ? 26 : 9))); this.y = max(this.y, floor_); P.y = max(floor_, mix(W.y0, this.y, smooth(from - 0.1, from + 0.35, t)) + up);
+    const up = W.off * 0.3 * sin(PI * smooth(0.02, 0.8, u)); this.y += floor_ > this.y ? (floor_ - this.y) * (1 - Math.exp(-dt * 26)) : max((floor_ - this.y) * (1 - Math.exp(-dt * 9)), -2.2 * dt); this.y = max(this.y, floor_); P.y = max(floor_, mix(W.y0, this.y, smooth(from - 0.1, from + 0.35, t)) + up);
     player.facing = turn(turn(W.face, atan2(dx, dz) + 0.25 * free * sin(t * 4.1 + W.odd), smooth(from - 0.1, from + 0.5, t)), atan2(-P.x, -P.z), smooth(0.62, 0.95, u)); player.spin = 0.35 * free * sin(t * 5.2 + W.odd);
     swims.speed = v; swims.vel.set(dx / l * v, dt > 0 ? (P.y - was) / dt : 0, dz / l * v); swims.vy = max(-1, min(1, swims.vel.y)); swims.swim = (t * 0.7) % 1;
     for (; this.told < this.tips.length && this.tips[this.told].t <= t; this.told++) onTip?.(this.told, this.tips[this.told]);

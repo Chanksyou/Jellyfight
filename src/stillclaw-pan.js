@@ -20,7 +20,7 @@ export const OPENS = [0.7, 0.42, 0.55];     // the floor sinks level from this s
 const mid = (i) => (i + 0.5) * CELL - HALF, { hypot, max, min } = Math;
 
 // in a vertex shader of the shore, in place of its last line: whatever is inside the pan goes down into it
-const PUT = 'gl_Position = projectionMatrix * mvPosition;', CLEAR = `{ vec3 inPan = cameraPosition + mvPosition.xyz * mat3(viewMatrix); mvPosition.xyz -= mat3(viewMatrix)[1] * clamp((uPan.x - length(inPan.xz)) * 6.0, 0.0, 0.9); } ${PUT}`;
+const PUT = 'gl_Position = projectionMatrix * mvPosition;', CLEAR = `{ vec3 inPan = cameraPosition + mvPosition.xyz * mat3(viewMatrix); mvPosition.xyz -= mat3(viewMatrix)[1] * clamp((uPan.x - length(inPan.xz)) * 2.0, 0.0, 1.0) * 3.0; } ${PUT}`;
 const STAY = /^(jungle ground|shore edge|shore sky|dead trees.*|shore puffs|shore streamers|shore devil|shore drift|shore moths|the crust on the jelly)$/;      // (what is drawn there as ever: the ground has its own lines, and dust and moths fly over it)
 
 export class Pan {
@@ -94,6 +94,8 @@ export class Pan {
       const m = o.material; if (!m?.vertexShader || done.has(m) || STAY.test(o.name) || !m.vertexShader.includes(PUT)) return; done.add(m); own(m); this.dressed.push(o.name);
       m.vertexShader = `uniform vec4 uPan;\n${m.vertexShader.replace(PUT, () => CLEAR)}`;
     });
+    // (and what the wind draws out over the ground lies down: it holds its breath)
+    for (const name of ['shore streamers', 'shore devil']) { const m = shore.root.children.find((o) => o.name === name).material; own(m); m.vertexShader = `uniform vec4 uPan;\n${m.vertexShader.replace(PUT, () => `vOn.w *= smoothstep(0.9, 0.2, uPan.x); ${PUT}`)}`; }
     // the trees: those near it are out of it by the time they are down
     const wood = shore.root.children.find((o) => o.name === 'dead trees')?.material; if (wood) { own(wood); wood.vertexShader = `uniform vec4 uPan;\n${wood.vertexShader}`; swap(wood, 'vertexShader', PUT, `{ vec2 foot = uFoot[i].xz; float r = length(foot); mvPosition.xyz += mat3(viewMatrix) * vec3(foot.x, 0.0, foot.y) / r * max(0.0, ${TREES.toFixed(2)} - r) * uPan.y; } ${PUT}`); }
     // the ground: dry, pale and level, its cracks as ever; at the end, under a skin of water
@@ -101,7 +103,7 @@ export class Pan {
     swap(salt, 'fragmentShader', 'float awake = awakeAt(p),', `float pan = uPan.x > 0.0 ? smoothstep(uPan.x + 0.02, uPan.x - 0.06, length(p) + 0.1 * (b.g - 0.5) + 0.05 * (c.g - 0.5)) : 0.0; kind = mix(kind, vec4(0.0, 1.0, 0.0, 0.0), pan); paint.rg *= 1.0 - pan; a.r = mix(a.r, 0.3 + 0.4 * a.r, pan);
   float awake = mix(awakeAt(p), uPan.w, pan),`);
     swap(salt, 'fragmentShader', '// blown salt lies in ripples', `loose *= 1.0 - pan;
-  col = mix(col, mix(uSaltA, uSaltB, clamp(0.76 + 0.24 * (s.b - 0.5) + 0.3 * (b.g - 0.5) + 0.2 * (c.b - 0.5) + 0.25 * raised, 0.0, 1.0)), 0.9 * pan) * (1.0 + 0.3 * pan);
+  col = mix(col, mix(uSaltA, uSaltB, clamp(0.76 + 0.24 * (s.b - 0.5) + 0.3 * (b.g - 0.5) + 0.2 * (c.b - 0.5) + 0.25 * raised, 0.0, 1.0)), 0.9 * pan) * (1.0 + 0.45 * pan);
   // blown salt lies in ripples`);
     swap(salt, 'fragmentShader', 'float tree = texture2D(uTrees, m).r,', 'float tree = texture2D(uTrees, m).r * (1.0 - pan),');
     swap(salt, 'fragmentShader', 'float calm = 1.0 -', 'float calm = 1.0 - 0.72 * pan -');      // (and what light there is in its cracks is not to be mistaken for a Warning, or hide one)

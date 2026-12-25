@@ -54,13 +54,13 @@ export class Rise {
     put('vertexShader', '(uT - aPart.z * 0.5)', '(uRise.x - aPart.z * 0.5)');
     put('vertexShader', 'p.y += aPart.y * breath;', `p.y += aPart.y * (breath + uRise.y * 3.5) + 0.022 * uRise.y * smoothstep(0.95, 0.2, length(position.xz));
   float r = length(position.xz), side = atan(position.z, position.x) / 6.28319 + 0.5, many = r < 0.26 ? 3.0 : r < 0.52 ? 8.0 : 13.0; vPiece = aPart.x > 0.5 ? 60.0 + aPart.x : (r < 0.26 ? 0.0 : r < 0.52 ? 10.0 : 30.0) + min(many - 1.0, floor(side * many + 0.35 * sin(r * 17.0 + side * 25.0)));
-  if (uRise.z > 0.0) {
-    float n = own_(vPiece + 3.0), at_ = aPart.x > 0.5 ? length(uLimb[int(aPart.x + 0.5)]) : (r < 0.26 ? 0.13 : r < 0.52 ? 0.4 : 0.72), dir = aPart.x > 0.5 ? atan(uLimb[int(aPart.x + 0.5)].y, uLimb[int(aPart.x + 0.5)].x) : (floor(side * many) + 0.5) / many * 6.28319 - 3.14159, go = max(0.0, uRise.z - 0.38 * n - 0.32 * smoothstep(0.0, 0.8, at_)), k = min(go, 0.3) / 0.3;
+  if (uRise.z > 0.0) { p.y = max(p.y, -0.3);      // (what it stands on goes a long way down)
+    float n = own_(vPiece + 3.0), at_ = aPart.x > 0.5 ? length(uLimb[int(aPart.x + 0.5)]) : (r < 0.26 ? 0.13 : r < 0.52 ? 0.4 : 0.72), dir = aPart.x > 0.5 ? atan(uLimb[int(aPart.x + 0.5)].y, uLimb[int(aPart.x + 0.5)].x) : (mod(vPiece, 10.0) + (vPiece > 39.5 ? 10.0 : 0.0) + 0.5) / many * 6.28319 - 3.14159, go = max(0.0, uRise.z - 0.38 * n - 0.32 * smoothstep(0.0, 0.8, at_)), k = min(go, 0.3) / 0.3;
     vec3 out_ = vec3(cos(dir), 0.0, sin(dir)), mid = out_ * at_ + vec3(0.0, 0.1, 0.0), q = p - mid; float a = -(1.0 + 1.8 * n) * go * go * 2.2 - 0.25 * k, c = cos(a), s = sin(a), w = dot(q, out_);
     q += out_ * (w * c + q.y * s - w) + vec3(0.0, q.y * c - w * s - q.y, 0.0);
     p = mid + q + out_ * (0.55 + 0.5 * n) * go + vec3(0.0, (1.15 - 0.8 * smoothstep(0.1, 0.8, at_)) * go - 2.4 * go * go, 0.0); vN += out_ * (dot(vN, out_) * (c - 1.0) + vN.y * s) + vec3(0.0, vN.y * (c - 1.0) - dot(vN, out_) * s, 0.0);
   }`);
-    m.fragmentShader = m.fragmentShader.replace(first, 'uniform vec4 uRise; varying float vPiece;\n$&\n  if (uRise.z > 0.0 && fwidth(vPiece) > 0.0002) discard;      // (where it has torn)\n');
+    m.fragmentShader = m.fragmentShader.replace(first, 'uniform vec4 uRise; varying float vPiece;\n$&\n  if (uRise.z > 0.0 && fwidth(vPiece) > 0.002) discard;      // (where it has torn)\n');
   }
 
   // --- the night's last minute (stage.tick: once a step, whatever the run is doing)
@@ -97,13 +97,14 @@ export class Rise {
   // the jelly is at P: what will fall, and which way, is settled now
   begin(P, player) {
     this.on = true; this.t = this.was = 0; this.fled = false; const { wood, pan } = this, tips = player ? this.ride.start(P, player) : [], way = player && this.ride.way; pan.with(tips); this.falls.length = 0;
-    this.face = atan2(this.salts.sleeper.way.x, this.salts.sleeper.way.z); this.to = way ? atan2(way.x.at(-1), way.z.at(-1)) : 0;
+    this.face = atan2(this.salts.sleeper.way.x, this.salts.sleeper.way.z); this.to = way ? atan2(way.x.at(-1), way.z.at(-1)) : 0; this.face = this.to + max(-0.9, min(0.9, wrap(this.face - this.to)));
     // the dead trees that stand on it, or lie across it, go over (or round) till they lie outward, and off the way in
     for (const t of wood?.trees || []) {
       const lies = t.state === 'lies' || t.state === 'falls', far = hypot(t.x, t.z), d = lies ? wood.off(t, t.dx, t.dz, 0, 0) : far; if (far > FELL && d > PAN + 0.25) continue;
       const a = atan2(t.z, t.x), push = max(0, 1.62 - far), X = t.x * (1 + push / far), Z = t.z * (1 + push / far); let best = -1, to = a;
       for (const o of [0, 0.35, -0.35, 0.7, -0.7, 1, -1]) { let clear = 9; if (way) for (let i = 0; i < way.x.length; i += 4) { const c = cos(a + o), s = sin(a + o), u = max(0, min(t.tall, (way.x[i] - X) * c + (way.z[i] - Z) * s)); clear = min(clear, hypot(X + c * u - way.x[i], Z + s * u - way.z[i])); } if (min(clear, 0.35) > best + 0.02) { best = min(clear, 0.35); to = a + o; } }
-      const F = { t, from: lies ? atan2(t.dz, t.dx) : to, over: t.over, to, at: 0.55 + 0.3 * far + 0.15 * sin(t.i * 7), rest: 0, down: false }; F.from = to + wrap(F.from - to); t.dx = cos(to); t.dz = sin(to); F.rest = lies ? t.over : wood.rest(t); t.dx = cos(F.from); t.dz = sin(F.from); t.lay = lies; F.drew = [t.x, t.z]; t.state = 'lies'; t.since = -1e9; t.down = true; t.speed = 0; this.falls.push(F);
+      const F = { t, from: lies ? atan2(t.dz, t.dx) : to, over: t.over, to, at: 0.55 + 0.3 * far + 0.15 * sin(t.i * 7), rest: 0, down: false }; F.from = to + wrap(F.from - to); t.dx = cos(to); t.dz = sin(to); F.rest = lies ? t.over : wood.rest(t); t.dx = cos(F.from); t.dz = sin(F.from); t.lay = lies; t.state = 'lies'; t.since = -1e9; t.down = true; t.speed = 0; this.falls.push(F);
+      for (const L of wood.life) L.spots = L.spots.filter((s) => hypot(s.x - t.x, s.z - t.z) > t.reach);      // (what grew on it)
     }
     if (wood) wood.wait = Infinity;      // (and no other comes down while it fights)
   }
@@ -127,10 +128,10 @@ export class Rise {
   stand(t) {
     const { crab: M, pan, long } = this, W = M.want, [big, small] = M.claws, y = pan.y; if (t < 0.45) { M.holder.visible = false; return; } if (!M.holder.visible) { M.at.set(0, y - 0.55, 0); M.face = this.face; M.awake(); }
     M.reset(); M.face = this.face + wrap(this.to - this.face) * smooth(1.5, long - 0.25, t); const f = M.face, heave = smooth(0.7, 1.35, t) * 0.35 + smooth(1.55, 2.6, t) * 0.65; M.at.set(0, y - 0.55 * (1 - heave), 0); if (t >= long) return;
-    const put = (c, side, out, up, way, w) => { c.guard = false; c.w = w; const g = (this.shoves ||= [_p.clone(), _p.clone()])[c === big ? 0 : 1]; c.to.set(sin(f) * out + cos(f) * side, y + up, cos(f) * out - sin(f) * side); c.way.copy(way(g)).normalize(); c.open = 0.15; };
+    const put = (c, side, out, up, way, w, f = M.face) => { c.guard = false; c.w = w; const g = (this.shoves ||= [_p.clone(), _p.clone()])[c === big ? 0 : 1]; c.to.set(sin(f) * out + cos(f) * side, y + up, cos(f) * out - sin(f) * side); c.way.copy(way(g)).normalize(); c.open = 0.15; };
     // the big claw comes up through the crest, and comes down in front of it; then the small one; it hauls itself out by them
-    if (t < 2.55) { if (t < 1.42) put(big, 0.16, 0.10, 0.05 + 0.75 * smooth(0.75, 1.15, t), (g) => g.set(cos(f) * 0.15, 1, -sin(f) * 0.15), 26); else put(big, 0.34, 0.66, 0.02, (g) => g.set(sin(f), -0.25, cos(f)), 20); }
-    if (t < 2.7) { if (t < 1.75) put(small, -0.24, 0.12, 0.62 * smooth(1.1, 1.45, t) - 0.05, (g) => g.set(-cos(f) * 0.3, 1, sin(f) * 0.3), 24); else put(small, -0.42, 0.6, 0.02, (g) => g.set(sin(f), -0.25, cos(f)), 20); }
+    if (t < 2.55) { if (t < 1.42) put(big, 0.16, 0.10, 0.05 + 0.75 * smooth(0.75, 1.15, t), (g) => g.set(cos(f) * 0.15, 1, -sin(f) * 0.15), 26); else put(big, 0.34, 0.66, 0.02, (g) => g.set(sin(this.to), -0.25, cos(this.to)), 20, this.to); }
+    if (t < 2.7) { if (t < 1.75) put(small, -0.24, 0.12, 0.62 * smooth(1.1, 1.45, t) - 0.05, (g) => g.set(-cos(f) * 0.3, 1, sin(f) * 0.3), 24); else put(small, -0.42, 0.6, 0.02, (g) => g.set(sin(this.to), -0.25, cos(this.to)), 20, this.to); }
     W.rate = 9; W.lids = t < 2.65 ? 0 : 1; W.brows = smooth(2.9, 3.2, t) * smooth(long + 0.6, long, t); W.high = 0.26 - 0.10 * smooth(2.5, 1.7, t) + 0.05 * sin(PI * clamp((t - 2.45) / 0.6)); W.pitch = -0.34 * sin(PI * clamp((t - 1.45) / 1.2)); W.roll = 0.13 * sin((t - 1.5) * 5.2) * smooth(1.4, 1.8, t) * smooth(3, 2.4, t);
     const shake = smooth(2.85, 2.95, t) * smooth(3.3, 3.1, t); W.growl = shake; W.roll += 0.05 * shake * sin(t * 46); W.mouth = 0.5 * shake;
   }
