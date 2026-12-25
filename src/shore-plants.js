@@ -46,8 +46,12 @@ const drift = (S, own, wide = 0.5) => smooth(0.02, 0.24, S.patch(own, wide));   
 const bank = (S, far = 0.22) => smooth(far, far * 0.35, S.pool);                                // 1 at the water's edge
 const verge = (S) => smooth(0.5, 0.32, S.road);                                                // 1 along a road, where the way is told by what grows beside it
 const wet = (S) => (S.pool < -0.02 && S.stain < 0.3 && S.her > 1.15 ? S.room : 0);
-// Beds: all the kinds gather in the same ones, by the springs, the pools, the foot of a cliff, about the bones and wherever a slow drift lies thick, and the salt between them is left bare, for a fight to be seen against. 1 in a bed, 0 out of it
-export const bedAt = (S) => smooth(-0.02, 0.12, S.patch(20, 0.62) + 0.14 * S.spring + 0.16 * smooth(0.1, 0.03, S.pool) + 0.1 * S.edge + 0.09 * Math.max(S.near('bones'), S.near('pools')));
+// Beds: all the kinds gather in the same ones, at the foot of a cliff, round the pools and springs, about the bones and the reef, and wherever many of any kind have come up together (`crowd`: how many within a hand's breadth); what stands alone, the middles of the plates and
+// the grounds where an Elite fights are left nearly bare, for a fight to be seen against. How many of those that came up there stay, 0..1
+const bedAt = (S, crowd) => {
+  const heart = Math.max(smooth(0.02, 0.3, S.edge), smooth(0.24, 0.08, S.pool), smooth(0.05, 0.35, S.spring), smooth(0, 0.3, S.near('bones')), smooth(0, 0.3, S.near('pools')), 0.85 * S.near('reef'), 0.6 * Math.max(S.near('towers'), S.near('crystals'), S.near('mirror'), S.near('steps')));
+  return Math.max(0.93 * heart, smooth(8, 20, crowd) * (S.crack > 0.045 ? 0.7 : 0.93)) * (0.15 + 0.85 * S.calm);
+};
 const bog = (kind, more) => ({ ...kind, bog: true, ...more });
 // what grows up on the bank of slabs round it all, against the sky, and how thickly
 const RIM = { saltgrass: 0.8, amberwort: 0.7, saltbloom: 0.8, squill: 0.35, lavender: 0.45, ashmoss: 0.3, holly: 0.3 };
@@ -69,7 +73,7 @@ export const SHORE_PLANTS = {
     shape: (S, r) => { ring(S, 7, r, (yaw, i) => {
       const h = 0.075 + 0.03 * r(), l = 0.35 + 0.35 * r(); sprig(S, yaw, 0.004, h, l, 0.3, 3, 0.7, 0.22);
       for (const s of [-1, 1]) { const u = 0.35 + 0.2 * r(), [x, y, z] = turn(yaw, 0.004 + h * l * u ** 1.6, h * u * (1 - 0.22 * l * u), 0); S.sheet(2, 1, (t, v, k) => { const a = yaw + s * 0.9, g = h * 0.5, w = (v * 2 - 1) * g * 0.52 * (0.7 + 0.4 * t), q = turn(a, g * t * 0.6 * mix(0.6, 1, k), g * t * 0.85, w); return [x + q[0], y + q[1], z + q[2]]; }, (t) => [u + (1 - u) * t, 0.85 - 0.5 * t * t, 0.25 * t * t]); }
-    }, 0.5); crust(S, r, 4, 0.006, 0.02); },
+    }, 0.5); crust(S, r, 3, 0.006, 0.02); },
   },
   // Sea lavender: a haze of small slate-blue stars held up on wire, in drifts over the open pan
   lavender: {
@@ -104,7 +108,7 @@ export const SHORE_PLANTS = {
         S.sheet(2, 1, (u, v, k) => { const p = P(0.72 + 0.28 * u, k), w = (v * 2 - 1) * 0.0085 * (0.5 + 1.2 * u - 1.3 * u * u); return [p[0] - Math.sin(yaw) * w, p[1] - 0.004 * u * u, p[2] + Math.cos(yaw) * w]; }, (u) => [0.76 + 0.24 * u, 0.1, 0.12]);
       }, 0.8);
       for (let i = 0; i < 2; i++) seed(S, turn(i * 3 + 0.5, 0.03, 0.11, 0));
-      crust(S, r, 4, 0.004, 0.02);
+      crust(S, r, 3, 0.004, 0.02);
     },
   },
   // Sea holly: all spikes, blue as steel, its ruffs shut round their cones like fists until it wakes
@@ -122,7 +126,7 @@ export const SHORE_PLANTS = {
       }, 0.7);
       ring(S, 5, r, (yaw) => leaf(S, { yaw, len: 0.036 + 0.01 * r(), wid: 0.0085, rise: [0.75, 0.42], droop: [0.3, 0.32], fold: [0, 0], nu: 4, nv: 1, base: 0.002, teeth: 0.42 }));
       seed(S, [0.002, 0.06, 0]);
-      crust(S, r, 4, 0.006, 0.02);
+      crust(S, r, 3, 0.006, 0.02);
     },
   },
   // Ice-plant: mats of fat fingers, beaded all over with what looks like dew and is salt, straw daisies open among them
@@ -131,12 +135,12 @@ export const SHORE_PLANTS = {
     tint: ['#6fae9c', '#8fae78'], pale: '#e9d3a0', glow: '#bff2e2', skin: ['leaf', 'blade'], dew: 1, open: [0.1, 0.7, 0, 1.6], veins: [0.3, 0.35], bend: 0.15, sheen: 1.8,
     where: (S) => dry(S) * salt(S) * (0.55 * S.near('bones') * drift(S, 8, 0.4) + 0.55 * S.near('steps') * S.calm + 0.7 * S.spring * drift(S, 8, 0.4) + 0.4 * S.near('reef') + 0.22 * drift(S, 8, 0.4) + 0.3 * verge(S) * drift(S, 9, 0.6)),
     shape: (S, r) => {
-      for (let q = 0; q < 3; q++) { const way = q * 2.2 + r(), run = q ? 0.017 + 0.007 * r() : 0, [x, , z] = turn(way, run, 0, 0), bow = (r() - 0.5) * 0.012; ring(S, 6, r, (yaw) => {
+      for (let q = 0; q < 3; q++) { const way = q * 2.2 + r(), run = q ? 0.017 + 0.007 * r() : 0, [x, , z] = turn(way, run, 0, 0), bow = (r() - 0.5) * 0.012; ring(S, 5, r, (yaw) => {
         const l = 0.0135 + 0.005 * r(), up = 0.5 + 0.7 * r(), P = (u, k) => { const a = mix(up + 0.55, up, k); return turn(yaw, 0.002 + l * u * Math.cos(a), 0.002 + l * u * Math.sin(a), 0); };
         S.sheet([0, 0.62, 1], 2, (u, v, k) => { const a = v * 2 - 1, p = P(u - (u === 1) * 0.1 * Math.abs(a), k), R = [0.002, 0.0032, 0.0029][Math.ceil(u * 1.5)]; return [x + p[0] - Math.sin(yaw) * a * R, p[1] + (1 - Math.abs(a)) * R * 1.1, z + p[2] + Math.cos(yaw) * a * R]; }, (u) => [u, 1 - 0.45 * u * u, 0.05 * u]);
-      }, 0.8); if (q) S.sheet(3, 2, (u, v) => turn(way, (run + 0.001) * u, 0.0004 + 0.0018 * (1 - Math.abs(v * 2 - 1)), (v * 2 - 1) * 0.0011 + bow * Math.sin(u * Math.PI)), () => [0, 0.55, 0]); }   // (the runner that joins its sprigs)
+      }, 0.8); if (q) S.sheet(2, 2, (u, v) => turn(way, (run + 0.001) * u, 0.0004 + 0.0018 * (1 - Math.abs(v * 2 - 1)), (v * 2 - 1) * 0.0011 + bow * Math.sin(u * Math.PI)), () => [0, 0.55, 0]); }   // (the runner that joins its sprigs)
       const f = turn(r() * 6, 0.008, 0, 0); daisy(S, () => [f[0], 0.0125, f[2]], 0.0115, 7);
-      crust(S, r, 4, 0.016, 0.0085);
+      crust(S, r, 3, 0.016, 0.0085);
     },
   },
   // Bulrushes: the tall things of the springs, in stands you go round. Their brown heads hold down that flies when something lands by them
@@ -152,7 +156,7 @@ export const SHORE_PLANTS = {
         pod(S, q, { r: (u) => 0.0056 * Math.min(1, 2.6 * Math.sin(Math.PI * Math.min(1, 0.03 + 0.95 * u))), tall: () => 0.034, nu: 3, sides: 4, tinted: 0, bend: 0.85 });
         seed(S, [q[0], q[1] + 0.02, q[2]]); seed(S, [q[0] + 0.002, q[1] + 0.03, q[2]]);
       }, 0.9);
-      crust(S, r, 4, 0.007, 0.02);
+      crust(S, r, 3, 0.007, 0.02);
     },
   },
   // Squills: they put up one bare spire each, out of blown salt, and open it star by star from the bottom
@@ -169,7 +173,7 @@ export const SHORE_PLANTS = {
       }, 0.9);
       ring(S, 5, r, (yaw) => leaf(S, { yaw, len: 0.075 + 0.02 * r(), wid: 0.0062, rise: [0.8, 0.6], droop: [0.6, 0.62], fold: [0.7, 0.4], nu: 4, nv: 1, base: 0.003, outline: (u) => (0.8 + 0.5 * u) * (1 - u ** 2.6) }));
       for (let i = 0; i < 2; i++) seed(S, [0.008, 0.11 + 0.05 * i, 0.004]);
-      crust(S, r, 4, 0.006, 0.022);
+      crust(S, r, 3, 0.006, 0.022);
     },
   },
   // Thrift: tight green cushions on the terraces, each with its handful of apricot heads on wires
@@ -186,7 +190,7 @@ export const SHORE_PLANTS = {
         for (const [x, y, z] of [[Math.cos(yaw), 0.25, Math.sin(yaw)], [-Math.sin(yaw), 0.25, Math.cos(yaw)], [0, 1, 0]]) card(S, () => top, R, [x, y, z], { mat: () => [1, 1, 0.14] });
       }, 0.9);
       seed(S, [0.008, 0.045, 0]);
-      crust(S, r, 4, 0.018, 0.013);
+      crust(S, r, 3, 0.018, 0.013);
     },
   },
   // Fringes: rooted in the salt behind a lip, over it and down the rock, jointed like glasswort, a bead of light at the end of some. (x is how far along itself a
@@ -198,7 +202,7 @@ export const SHORE_PLANTS = {
     shape: (S, r) => {
       ring(S, 7, r, (_, i) => {
         const from = (i - 3) * 0.009 + (r() - 0.5) * 0.008, len = 0.035 + 0.1 * r() ** 1.4, own = r() * 6, P = (u) => [len * u, 0.0035 + 0.004 * Math.sin(u * 3.1) - 0.0045 * u, from + (0.004 + 0.008 * u) * Math.sin(u * 5 + own)];
-        S.sheet(6, 1, (u, v) => { const p = P(u); return [p[0], p[1], p[2] + (v * 2 - 1) * 0.0048 * (1.1 - 0.45 * u)]; }, (u) => [u, 1 - 0.5 * u * u, 0.25 * u * u]);
+        S.sheet(5, 1, (u, v) => { const p = P(u); return [p[0], p[1], p[2] + (v * 2 - 1) * 0.0048 * (1.1 - 0.45 * u)]; }, (u) => [u, 1 - 0.5 * u * u, 0.25 * u * u]);
         if (i % 2) { const p = P(1); S.sheet([0, 0.35, 1], 3, (u, v, k) => { const a = v * TAU, R = Math.sin(Math.PI * (0.06 + 0.9 * u)) * mix(0.0018, 0.0028, k); return [p[0] + 0.0065 * u, p[1] + 0.001 + Math.cos(a) * R, p[2] + Math.sin(a) * R]; }, () => [1, 0, 0.7], () => [0, 0.4]); }
       });
       ring(S, 4, r, (yaw, i) => sprig(S, yaw, 0.004 + 0.008 * r(), 0.014 + 0.01 * r(), 0.6, 0.4, 2, 0.6, 0.2), 0.8);
@@ -281,9 +285,11 @@ export function settled(spots, land, here, { solids, spikes, taken = () => false
     return smooth(0.018, 0.003, S.crack) * (1 - S.soft) + Math.max(-1, Math.min(1, low / 0.008)) * 0.9 + 0.5 * smooth(0.07, 0.02, S.pool) + (taken(x, z, gap + 0.03) ? 0.7 : 0) - 1.2 * S.slope;
   };
   const fits = (k, x, z, S) => S.worn <= 0.9 && S.pool >= (k.shallows ? -0.035 : 0.015) && slope(x, z) <= STEEP && !taken(x, z, (k.gap || 0.01) * 0.5);
+  const all = new Map(), count = (map, q) => { let n = 0; for (const a of [0, 1, -1]) for (const b of [0, 512, -512]) n += map.get(q + a + b) || 0; return n; };
+  for (const [name, k] of Object.entries(SHORE_PLANTS)) if (!k.wades) for (let i = 0; i < spots[name].length; i += 8) { const q = square(spots[name][i], spots[name][i + 2]); all.set(q, (all.get(q) || 0) + 1); }
   for (const [name, k] of Object.entries(SHORE_PLANTS).sort(([, a], [, b]) => b.tall - a.tall)) {
     let s = spots[name], n = 0; const near = new Map(), tooTall = (x, z, size) => k.tall * size > 0.07 && here(x, z).calm < 0.1;
-    if (!k.wades && !k.trails) { for (let i = 0; i < s.length; i += 8) if (s[i + 7] * 31.7 % 1 < bedAt(here(s[i], s[i + 2]))) { s.copyWithin(n, i, i + 8); n += 8; } s = s.subarray(0, n); n = 0; }
+    if (!k.wades && !k.trails) { for (let i = 0; i < s.length; i += 8) { const bed = bedAt(here(s[i], s[i + 2]), count(all, square(s[i], s[i + 2]))); if (s[i + 7] * 31.7 % 1 < (k.tall > 0.07 ? smooth(0.3, 0.8, bed) : bed)) { s.copyWithin(n, i, i + 8); s[n + 3] *= 0.75 + 0.25 * smooth(0.2, 0.9, bed); n += 8; } } s = s.subarray(0, n); n = 0; }
     for (let i = 0; i < s.length; i += 8) { const q = square(s[i], s[i + 2]); near.set(q, (near.get(q) || 0) + 1); }
     for (let i = 0; i < s.length; i += 8) {
       let x = s[i], z = s[i + 2], size = s[i + 3]; const own = s[i + 7], S = here(x, z), own2 = own * 53.7 % 1;
