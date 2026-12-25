@@ -60,8 +60,8 @@ export function sculpt(c) {
   const spin = (u, w, p) => [w, p[2] * 15];
   // the coat of a plate: ink going to a black green, rust along its back edge and its keels, salt dried on its knobs; well, teal and green with orange edges and pale spots low on its sides
   const coat = (p, edge, side, seed) => {
-    const n1 = clouds(p, 34, seed), n2 = clouds(p, 90, seed + 5), n3 = clouds(p, 21, seed + 31), rust = clamp(edge * (0.45 + 1.0 * n2) + 0.5 * smooth(0.60, 0.74, n3));
-    let s = rgb(c.ink, c.shell, smooth(0.36, 0.64, n1)); s = rgb(s, c.cream, 0.4 * smooth(0.58, 0.72, n2)); s = rgb(s, dim(c.rust, 0.6 + 0.8 * n1), rust);
+    const n1 = clouds(p, 34, seed), n2 = clouds(p, 90, seed + 5), n3 = clouds(p, 21, seed + 31), rust = clamp(edge * (0.30 + 0.9 * n2) + 0.22 * smooth(0.60, 0.74, n3));
+    let s = rgb(c.ink, c.shell, smooth(0.36, 0.64, n1)); s = rgb(s, c.cream, 0.22 * smooth(0.60, 0.74, n2)); s = rgb(s, dim(c.rust, 0.6 + 0.8 * n1), rust);
     let w = rgb(c.teal, c.green, smooth(0.42, 0.6, n3)); w = rgb(w, dim(c.teal, 0.45), 0.6 * smooth(0.55, 0.4, n1)); w = rgb(w, c.orange, clamp(edge * 1.25 + 0.55 * smooth(0.62, 0.74, n1))); w = rgb(w, c.pale, 0.75 * side * smooth(0.63, 0.68, clouds(p, 120, seed + 2)));
     return [s, w];
   };
@@ -108,7 +108,7 @@ export function sculpt(c) {
   const order = [BONES.tail, ...RINGS.map((_, i) => L - 1 - i), BONES.shield], ends = [TAIL.z, ...RINGS.map((r) => r.z).reverse()];   // the bones from the back, and the joint after each
   const softBone = (z) => { let i = 0; while (i < ends.length && z > ends[i]) i++; const a = order[i], half = 0.009; if (i < ends.length && z > ends[i] - half) return [a, order[i + 1], 0.5 * smooth(-half, 0, z - ends[i])]; if (i > 0 && z < ends[i - 1] + half) return [a, order[i - 1], 0.5 * smooth(half, 0, z - ends[i - 1])]; return [a, a, 0]; };
   const BW = curve([[-0.24, 0.030], [-0.19, 0.042], [-0.10, 0.050], [-0.02, 0.046], [0.05, 0.038], [0.10, 0.034], [0.142, 0.027]]), BB = curve([[-0.24, -0.016], [-0.19, -0.025], [-0.10, -0.031], [-0.02, -0.034], [0.05, -0.034], [0.10, -0.034], [0.142, -0.026]]);
-  C.sheet(60, 16, (u, w) => {
+  C.sheet(66, 26, (u, w) => {
     const z = u < 0.36 ? mix(-0.24, 0.0, u / 0.36) : mix(0.0, 0.146, (u - 0.36) / 0.64), a = w * TAU, W = BW(z), T = W * 0.70, B = BB(z), y = -cos(a), near = min(...ends.map((e) => abs(e - z))), fold = -0.0030 * smooth(0.006, 0, near);
     // under its chest the ribs its small arms hang from, a furrow down the middle
     const chest = smooth(0.004, 0.024, z) * smooth(0.146, 0.134, z) * smooth(0.25, -0.35, y), rib = chest * (0.0030 * pow(abs(sin((z - 0.002) * PI / 0.0165)), 0.6) - 0.0032 * bell(sin(a), 0, 0.20) - 0.0012);
@@ -155,7 +155,7 @@ export function sculpt(c) {
   for (let i = 0; i < 6; i++) {
     const a = BONES.leg(i, 0), b = BONES.leg(i, 1), all = LEG.upper + LEG.lower, seed = i * 9 + 3;
     const wide = curve([[-0.10, 0.0100], [0.02, 0.0122], [0.16, 0.0100], [0.30, 0.0076], [0.385, 0.0098], [0.44, 0.0082], [0.54, 0.0078], [0.66, 0.0060], [0.70, 0.0068], [0.76, 0.0050], [0.90, 0.0030], [1, 0.0004]]);
-    C.sheet(27, 8, (u, w) => { const q = -0.10 + 1.10 * u, t = w * TAU, r = wide(q), z = q * all, crook = 0.0028 * bell(q, 0.40, 0.06); return [cos(t) * r * 0.86, sin(t) * r * 1.12 + crook - 0.010 * smooth(0.72, 1, q) * (q - 0.72) * 3, z]; },
+    C.sheet(28, 11, (u, w) => { const q = -0.10 + 1.10 * u, t = w * TAU, r = wide(q), z = q * all, crook = 0.0028 * bell(q, 0.40, 0.06); return [cos(t) * r * 0.86, sin(t) * r * 1.12 + crook - 0.010 * smooth(0.72, 1, q) * (q - 0.72) * 3, z]; },
       (u, w, p) => { const q = -0.10 + 1.10 * u, joint = clamp(bell(q, 0.39, 0.05) + 0.8 * bell(q, 0.69, 0.035) + smooth(0.82, 0.9, q) * 0.6), [s, k] = limb(p, joint, seed); return paint(mix(0.45, 1, smooth(-0.05, 0.2, q)) * (0.75 + 0.25 * sin(w * TAU)), noseAt(0.02 - 0.02 * (i >> 1)), KIND.shell, 0.4, smooth(0.93, 0.98, q) ? c.bone : s, 0.8, k, 0.7); }, (u, w, p) => [w * 0.6 + i * 0.2, p[2] * 15], (p) => [a, b, smooth(LEG.upper - 0.005, LEG.upper + 0.005, p[2])], true, 0.25);
     for (let h = 0; h < 72; h++) { const q = 0.10 + 0.80 * hash(h * 3.1 + i), t = hash(h * 5.3 + i * 2) * TAU, r = wide(q); hair([cos(t) * r * 0.8, sin(t) * r, q * all], [cos(t), sin(t), 0.9 + 0.4 * hash(h)], 0.007 + 0.007 * hash(h * 1.9), 0.0008, q * all < LEG.upper ? [a, a, 0] : [b, b, 0], 0.6); }
     for (const q of [0.48, 0.56, 0.64]) C.spike([0, -wide(q), q * all], [0, -0.9, 1], 0.0065, 0.0017, [b, b, 0], () => paint(0.8, 0.6, KIND.shell, 1, c.cream, 0.6, c.pale, 0.2), [0, 0, 0.4], 1, 3, 4);
@@ -177,16 +177,19 @@ export function sculpt(c) {
       (u, w, p) => { const [k, q] = limb(p, 0.85, 33 + s); return paint(mix(0.4, 1, smooth(0.05, 0.3, u)), nose, KIND.shell, 0.8, k, 0.85, q, 0.9); }, spin, (p) => [b, d, 0.6 * smooth(z2 - 0.002, z2 + 0.006, p[2])], true, 0.75);
     C.spike([0, -0.012, z1 + 0.018], [m * 0.25, -1, 0.5], 0.013, 0.0042, [b, b, 0], (k) => paint(1, nose, KIND.shell, 1, rgb(c.rust, c.bone, 0.2 + 0.7 * k), 0.8, rgb(c.orange, c.pale, k), 0.3), [0, 0.1, 0.5]);
     // the forearm, keeled down its back, thorns along it
-    const FR = curve([[-0.005, 0.0060], [0.004, 0.0108], [0.018, 0.0138], [0.036, 0.0150], [0.055, 0.0136], [0.070, 0.0122], [0.082, 0.0128], [0.090, 0.0090]]);
-    C.sheet(24, 18, (u, w) => { const z = mix(-0.005, 0.090, u), t = w * TAU, r = FR(z), p = [cos(t) * r, sin(t) * r, z], back = bell(sin(t), -1, 0.25), e = 0.0026 * back * abs(sin(z * 260)) + 0.0020 * bell(abs(cos(t)), 0.9, 0.12) + 0.0020 * smooth(0.52, 0.7, clouds(p, 130, 17 + s)) - 0.0018 * bell(sin(t), 0.55, 0.12) + 0.0020 * smooth(0.072, 0.080, z); return [cos(t) * (r * 0.92 + e), sin(t) * (r * 1.06 + e) + 0.0030 * sin(z * 34), z2 + z]; },
-      (u, w, p) => { const z = p[2] - z2, end = clamp(smooth(0.014, 0.002, z) + 0.8 * smooth(0.066, 0.078, z)), [k, q] = limb(p, end * 0.9, 41 + s); return paint(mix(0.45, 1, smooth(0, 0.014, z)), nose, KIND.shell, 0.6, k, 0.9, q, 0.9); }, spin, () => [d, d, 0], true, 0.75);
-    // the hammer: bone, battered: its face worn flat, chips broken out round the edge of that, dents and old holes everywhere
-    C.sheet(27, 26, (u, w) => {
-      const th = PI * u, t = w * TAU, z = -cos(th), r = pow(sin(th), 0.82), n = [cos(t) * r, sin(t) * r, z], p = n.map((v) => v * 0.022 + (s ? 3 : 0)), rim = bell(z, 0.80, 0.10);
-      let e = 0.17 * (clouds(p, 60, 3) - 0.5) - 0.17 * smooth(0.56, 0.70, clouds(p, 85, 15)) - 0.10 * smooth(0.58, 0.68, clouds(p, 170, 31)) - 0.16 * rim * smooth(0.48, 0.62, clouds(p, 120, 44)) + 0.05 * rim; const flat = smooth(0.70, 0.96, z) * 0.17;
-      return [n[0] * 0.0205 * (1 + e), 0.0030 + n[1] * 0.0250 * (1 + e) + 0.004 * smooth(-0.2, 0.8, z), z2 + 0.0865 + z * 0.0272 * (1 + e * (z > 0 ? 0.6 : 1) - flat)];
-    }, (u, w, p) => { const t = w * TAU, th = PI * u, o = [cos(t) * sin(th) * 0.022 + (s ? 3 : 0), sin(t) * sin(th) * 0.022 + (s ? 3 : 0), -cos(th) * 0.022 + (s ? 3 : 0)], n = clouds(p, 95, 15 + s), hole = max(smooth(0.56, 0.70, clouds(o, 85, 15)), smooth(0.58, 0.68, clouds(o, 170, 31))), k = rgb(c.bone, dim(c.rust, 0.55), clamp(0.62 * hole + 0.35 * smooth(0.55, 0.7, clouds(p, 60, 71)) + 0.8 * smooth(0.24, 0.10, u))); return paint((0.5 + 0.5 * smooth(0.05, 0.3, u)) * (1 - 0.45 * hole), nose, KIND.bone, smooth(0.15, 0.4, u), dim(k, 0.72 + 0.5 * n), 0.45, dim(rgb(c.boneWell, c.orange, clamp(0.35 * hole + 0.5 * smooth(0.22, 0.10, u))), 0.75 + 0.45 * n), 1); },
-    (u, w) => [cos(w * TAU) * (1 - u) * 1.15 + s * 0.4, sin(w * TAU) * (1 - u) * 1.15], () => [d, d, 0]);
+    const FR = curve([[-0.005, 0.0060], [0.004, 0.0108], [0.018, 0.0138], [0.034, 0.0146], [0.046, 0.0146], [0.056, 0.0162], [0.062, 0.0158], [0.067, 0.0118]]);
+    C.sheet(24, 18, (u, w) => { const z = mix(-0.005, 0.067, u), t = w * TAU, r = FR(z), p = [cos(t) * r, sin(t) * r, z], back = bell(sin(t), -1, 0.25), e = 0.0026 * back * abs(sin(z * 260)) + 0.0020 * bell(abs(cos(t)), 0.9, 0.12) + 0.0020 * smooth(0.52, 0.7, clouds(p, 130, 17 + s)) - 0.0018 * bell(sin(t), 0.55, 0.12) + 0.0016 * smooth(0.050, 0.058, z) * (0.6 + 0.6 * abs(sin(t * 3.5))); return [cos(t) * (r * 0.96 + e), sin(t) * (r * 1.08 + e) + 0.0030 * sin(z * 34) * smooth(0.066, 0.045, z), z2 + z + 0.004 * smooth(0.048, 0.062, z) * sin(t * 3 + s)]; },
+      (u, w, p) => { const z = p[2] - z2, end = clamp(smooth(0.014, 0.002, z) + 0.8 * smooth(0.046, 0.058, z)), [k, q] = limb(p, end * 0.9, 41 + s); return paint(mix(0.45, 1, smooth(0, 0.014, z)), nose, KIND.shell, 0.6, k, 0.9, q, 0.9); }, spin, () => [d, d, 0], true, 0.75);
+    // the hammer: the swollen heel of that finger. It comes out of the arm's collar as thick as the arm is, swells (most to its outer side) and ends in a face worn blunt;
+    // bone, battered: growth lines round its neck, chips broken out round the edge of its face, dents and old holes everywhere
+    const HZ = curve([[0, 0.040], [0.12, 0.052], [0.25, 0.0635], [0.40, 0.0765], [0.55, 0.0890], [0.68, 0.0995], [0.80, 0.1078], [0.90, 0.1120], [1, 0.113]]), HR = curve([[0, 0.0118], [0.12, 0.0142], [0.25, 0.0160], [0.40, 0.0196], [0.55, 0.0226], [0.68, 0.0220], [0.80, 0.0170], [0.90, 0.0095], [1, 0.0004]]);
+    const dent = (p) => { const o = p.map((v) => v + (s ? 3 : 0)); return [clouds(o, 60, 3) - 0.5, smooth(0.54, 0.70, clouds(o, 85, 15)), smooth(0.58, 0.68, clouds(o, 170, 31)), smooth(0.46, 0.66, clouds(o, 100, 44))]; };
+    C.sheet(34, 30, (u, w) => {
+      const t = w * TAU, r = HR(u), z = HZ(u), neck = smooth(0.50, 0.25, u), [soft, hole, pock, chip] = dent([cos(t) * r, sin(t) * r, z]), rim = bell(u, 0.76, 0.07);
+      const e = r * (0.12 * soft * (1 - neck) - 0.16 * hole * (1 - 0.7 * neck) - 0.08 * pock - 0.11 * rim * chip + 0.05 * rim + neck * (0.035 * abs(sin(t * 4 + 2 * soft))));
+      return [cos(t) * (r * 0.92 + e), sin(t) * (r * 1.12 + e) - 0.0042 * bell(u, 0.56, 0.24), z2 + z];
+    }, (u, w, p) => { const t = w * TAU, r = HR(u), n = clouds(p, 95, 15 + s), [, hole, pock] = dent([cos(t) * r, sin(t) * r, HZ(u)]), pit = max(hole, 0.8 * pock), skin = smooth(0.46, 0.30, u + 0.30 * (clouds(p, 70, 71) - 0.5)); return paint((0.5 + 0.5 * smooth(0.18, 0.34, u)) * (1 - 0.5 * pit), nose, KIND.bone, smooth(0.15, 0.45, u), dim(rgb(c.bone, dim(c.rust, 0.6), clamp(0.6 * pit + 0.25 * smooth(0.55, 0.7, clouds(p, 60, 71)) + 0.85 * skin)), 0.72 + 0.5 * n), 0.45, dim(rgb(c.boneWell, c.orange, clamp(0.3 * pit + 0.8 * skin)), 0.75 + 0.45 * n), 1); },
+    (u, w) => [cos(w * TAU) * (1 - u) * 0.9 + s * 0.4, sin(w * TAU) * (1 - u) * 0.9], () => [d, d, 0]);
     // the finger's spear, folded back down the inside of the arm, three barbs on it
     const SP = (u) => [m * -0.004, 0.0165 + 0.0035 * sin(PI * u) - 0.001 * u, z2 + 0.080 - 0.052 * u];
     C.sheet(12, 9, (u, w) => { const p = SP(u), t = w * TAU, r = 0.0062 * pow(1 - u, 0.6) + 0.0003; return [p[0] + cos(t) * r * 0.8, p[1] + sin(t) * r, p[2]]; }, (u) => paint(0.8, nose, KIND.bone, 0.3, rgb(c.bone, c.rust, 0.5 - 0.4 * u), 0.8, c.boneWell, 0.4), (u, w) => [w * 0.4, u * 0.7], () => [d, d, 0]);
@@ -252,8 +255,8 @@ export function sculpt(c) {
   { const G = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]], white = [c.salt, 0.9];
     for (let n = 0, t = 0; n < 260 && t < 9000; t++) {
       const ringN = floor(hash(t * 1.3 + 2) * 12.99), sh = ringN > 9, r = RINGS[min(9, ringN)], q = hash(t * 2.9), a = (hash(t * 4.7) - 0.5) * 2.3, k = sh ? 0.12 + 0.8 * hash(t * 5.1) : 0.45 + 0.42 * q, z = sh ? SHIELD.z + SHIELD.l * (1 - k) : mix(r.z + 0.007, r.z - r.l - 0.0095, k), W = sh ? SW(k) : r.w, H = sh ? SH(k) : r.h, p = [W * sign(a) * pow(abs(sin(a)), 0.9), H * pow(cos(a), 0.86), z], patch = clouds(p, 30, 17);
-      if (patch < 0.575) continue; n++;
-      const size = 0.0011 + 0.0026 * hash(t * 7.7) ** 2.2 * (0.5 + 2.2 * (patch - 0.5) * 2), e = [hash(t * 3.3) * TAU, hash(t * 6.1) * TAU, hash(t * 8.3) * TAU].map((v) => v * 0.35), E = new THREE.Euler(...e), v = new THREE.Vector3(), own = clamp(0.08 + 0.80 * cloud(p[0] * 26 + 5, p[1] * 26, p[2] * 26) + 0.12 * hash(t), 0.05, 0.98), bone = sh ? BONES.shield : ringN;
+      if (patch < 0.60) continue; n++;
+      const size = 0.0010 + 0.0021 * hash(t * 7.7) ** 2.2 * (0.5 + 2.2 * (patch - 0.5) * 2), e = [hash(t * 3.3) * TAU, hash(t * 6.1) * TAU, hash(t * 8.3) * TAU].map((v) => v * 0.35), E = new THREE.Euler(...e), v = new THREE.Vector3(), own = clamp(0.08 + 0.80 * cloud(p[0] * 26 + 5, p[1] * 26, p[2] * 26) + 0.12 * hash(t), 0.05, 0.98), bone = sh ? BONES.shield : ringN;
       const nx = sin(a), ny = cos(a), c0 = [p[0] + nx * (size * 0.6 + 0.0022), p[1] + ny * (size * 0.6 + 0.0022), z], stretch = [1, 0.7 + 0.7 * hash(t * 9.1), 1];
       for (const f of G.slice(0, 5)) { const u = [f[1], f[2], f[0]], w = [f[2], f[0], f[1]], k0 = C.P.length / 3; for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { v.set(...[0, 1, 2].map((q) => (f[q] + u[q] * i + w[q] * j) * size * stretch[q])).applyEuler(E); C.P.push(c0[0] + v.x, c0[1] + v.y, c0[2] + v.z); v.set(...f).applyEuler(E); C.N.push(v.x, v.y, v.z); C.F.push(...paint(1, noseAt(z), KIND.grain, own, white[0], white[1], white[0], 0)); C.UV.push(i, j); C.B.push(bone, bone, 0); } C.ix.push(k0, k0 + 1, k0 + 2, k0, k0 + 2, k0 + 3); }
     }

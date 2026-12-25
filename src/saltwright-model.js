@@ -36,7 +36,7 @@ const VARY = 'varying vec3 vN, vV, vL, vP, vA; varying vec4 vFx, vSick, vWell; v
 const LIGHT = `vec4 w = texture2D(uWeave, onMap(at.xz)), g = texture2D(uGlowMap, onMap(at.xz));
   vec3 j = uJ + vec3(0.0, 0.07, 0.0) - at; float d2 = dot(j, j);
   vL = uJellyColor * uJellyLight * 1.5 / (d2 + 0.006) * (0.3 + 0.7 * max(0.0, dot(j / sqrt(d2 + 1e-6), n))) + (g.rgb * 1.6 + uPulse * w.r * 1.2) * exp(-max(0.0, at.y - uGround) * 7.0);
-  vL /= 1.0 + 1.1 * max(vL.g, max(vL.r, vL.b));      // (up close its light doesn't wash the bone out)
+  vL /= 1.0 + 1.1 * max(vL.g, max(vL.r, vL.b)); vL = mix(vL, vec3(dot(vL, vec3(0.3, 0.5, 0.2))), 0.35);      // (up close its light doesn't wash the bone out, or turn it all green)
   vMoon = 0.45 + 0.55 * canopy(at.xz); vN = n; vV = cameraPosition - at;
   vec4 mv = viewMatrix * vec4(at, 1.0); gl_Position = projectionMatrix * mv; vHaze = hazeAt(-mv.z);`;
 const BODYV = `${SHARED}
@@ -124,9 +124,10 @@ void main() {
     col += sky * fres * 1.3 + uSky * smoothstep(0.86, 0.93, dot(e, normalize(v * 0.6 + vec3(0.10, 0.85, 0.0)))) * 0.55 + uMoon * pow(max(0.0, dot(e, h)), 420.0) * 3.0; glow = -1.0;
   }
   // the shore's mark, and its outline: wider from as far off as play is, or it is lost; not on a ring's own back edge, or it would be striped with it
-  float off = smoothstep(0.45, 0.85, length(vV)), rim = smoothstep(0.70 - 0.20 * off, 0.97 - 0.10 * off, turned) * smoothstep(0.35, 0.8, open0) * uRimK * (0.55 + 0.75 * small.b) * (hair ? 0.25 : eye ? 0.35 : is(7.0) || is(3.0) ? 0.3 : is(0.0) ? 1.0 - 0.75 * vFx.w : 1.0);
+  float off = smoothstep(0.45, 0.85, length(vV)), rim = smoothstep(0.72 - 0.10 * off, 0.96 - 0.08 * off, turned) * smoothstep(0.35, 0.8, open0) * uRimK * (0.55 + 0.75 * small.b) * (hair ? 0.25 : eye ? 0.35 : is(7.0) || is(3.0) ? 0.3 : is(0.0) ? 0.85 - 0.70 * vFx.w : 1.0);
   float much = grain || hair || eye || is(9.0) ? 0.0 : (1.0 + glow) * (bone ? 0.35 : is(10.0) ? 0.5 : vFx.y > 0.965 ? 0.6 : 1.0);
-  if (!grain && s > 0.0) col = mix(col, shoreMark(col, vP, vOwn, s, 0.0), clamp(much * (1.0 + 0.3 * uRage), 0.0, 1.3)) + uMarkEdge * rim * s;
+  much *= smoothstep(0.50, 0.62, texture2D(uNoise, vP.xz * 1.3 + vP.y * vec2(0.9, -0.7) + vOwn * 0.37 + 0.21).r + 0.05 * uRage);      // (in places: most of it keeps its own colours)
+  if (!grain && s > 0.0) col = mix(col, shoreMark(col, vP * 2.3, vOwn, s, 0.0), clamp(much * (1.0 + 0.3 * uRage), 0.0, 1.3)) + uMarkEdge * rim * s;   // (a small animal: its streaks and their grain are finer)
   col += own + (1.0 - s) * uPulse * turned * turned * 0.10 * uHope + healing * (uPulse * 1.3 + 0.06) + uFlash * vec3(1.0);
   gl_FragColor = vec4(mix(col, uHaze, vHaze), 1.0);
   #include <tonemapping_fragment>
@@ -172,7 +173,7 @@ export class SaltwrightModel {
     this.F = Array.from({ length: BONES.count }, frame);               // each bone this frame: where it begins and its axes, from its spot (y: over `home`)
     const c = (n, d) => ({ value: lit('saltwright-' + n, d) }), U0 = world.uniforms;
     const U = this.uniforms = { ...U0, ...markUniforms(U0), uGround: { value: home.y }, uSick: { value: 1 }, uLine: { value: -1 }, uHope: { value: 0 }, uFlash: { value: 0 }, uRage: { value: 0 }, uSalt: { value: 1 }, uHeat: { value: 0 }, uSwim: { value: 0.5 }, uRimK: { value: LOOK.num('saltwright-rim', 0.7) },
-      uHot: { value: lit('hostile-saltwright', '#ff6a10') }, uSaltC: c('salt', '#d9e2ea'), uGold: c('eye-band', '#ffb63a'), uSpot: c('spot', '#c0168c'), uRust: c('rust', '#a8431c'), uOrange: c('orange', '#e07a24'),
+      uHot: { value: lit('hostile-saltwright', '#ff4000') }, uSaltC: c('salt', '#d9e2ea'), uGold: c('eye-band', '#ffb63a'), uSpot: c('spot', '#c0168c'), uRust: c('rust', '#a8431c'), uOrange: c('orange', '#e07a24'),
       uCrust: { value: crust() }, uBones: { value: new Float32Array(N3 * 4) }, uFeel: { value: Array.from({ length: 24 }, V) }, uShade: { value: lit('saltwright-shade', '#05080d') } };
     const P = (n, d) => { const k = lit('saltwright-' + n, d); return [k.r, k.g, k.b]; };
     const paints = { ink: P('ink', '#1c2226'), shell: P('shell', '#46513c'), rust: P('rust', '#a8431c'), limb: P('limb', '#7c3a22'), cream: P('cream', '#b8a486'), soft: P('soft', '#6e5146'), bone: P('bone', '#ded2bd'), salt: P('salt', '#d9e2ea'), eye: P('eye', '#4c5236'),
