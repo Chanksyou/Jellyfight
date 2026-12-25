@@ -49,7 +49,7 @@ story('shore/bones-hoppers-flee-and-come-back', {
 });
 
 story('shore/bones-mole-eel-looks-from-behind', {
-  about: 'The Mole-eel follows the jelly under the salt and, when it has stopped, puts its eyes up behind it, looking at it. Walked up to, it is gone.',
+  about: 'The Mole-eel follows the jelly under the salt and, when it has stopped, puts its eyes up behind it, looking at it. Walked up to, it is gone. With the skull between them it comes round it.',
   shore: true,
   setup() { fresh({ bubbles: false, elites: false }); },
   play() {
@@ -57,7 +57,9 @@ story('shore/bones-mole-eel-looks-from-behind', {
     stand(A.x, A.z, face(A, C)); B.reset(); sim(1.2, ['KeyW']); let jump = 0, x = B.eel.x, z = B.eel.z; const E = B.eel; step(60 * 9, () => { jump = Math.max(jump, Math.hypot(E.x - x, E.z - z)); x = E.x; z = E.z; });
     const way = Math.atan2(P.x - E.x, P.z - E.z), d = Math.hypot(P.x - E.x, P.z - E.z), looks = Math.cos(way - E.yaw), behind = Math.cos(way - B.way), up = E.up, seen = B.eyes.mesh.geometry.instanceCount;
     tp(E.x + 0.1, shore().land.at(E.x + 0.1, E.z) + 0.01, E.z, 0); step(45); const gone = E.up;
-    return ok(up > 0.9 && seen === 1 && d > 0.2 && d < 0.65 && looks > 0.85 && behind > 0.3 && jump < 0.02 && gone < 0.1, { up: r2(up), d: r2(d), looks: r2(looks), behind: r2(behind), jump: +jump.toFixed(3), gone: r2(gone) });
+    // from right behind the skull, the jelly on its other side: on six sides of it
+    const F = B.foot, L = shore().land; let tried = 0, came = 0; for (let k = 0; k < 24 && tried < 6; k++) { const q = k * 2.4, s = Math.sin(q), c = Math.cos(q), x = F.x + s * 0.27, z = F.z + c * 0.27, X = F.x - s * 0.55, Z = F.z - c * 0.55; if (!B.fit(x, z) || !B.fit(X, Z) || !B.near(X, Z, -0.1)) continue; tried++; stand(X, Z, q); B.reset(); Object.assign(B.eel, { x, z }); step(60 * 9); came += B.eel.up > 0.9; }
+    return ok(up > 0.9 && seen === 1 && d > 0.2 && d < 0.65 && looks > 0.85 && behind > 0.3 && jump < 0.02 && gone < 0.1 && tried > 2 && came === tried, { tried, came, up: r2(up), d: r2(d), looks: r2(looks), behind: r2(behind), jump: +jump.toFixed(3), gone: r2(gone) });
   },
 });
 
