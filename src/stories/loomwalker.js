@@ -78,9 +78,9 @@ lwStory('pluck-whips-the-thread-you-are-on', "Pluck: on one of its threads, it d
   return ok(out.on.hits.length === 1 && out.on.hits[0] === S.dmg && out.on.thread === 0 && out.on.wall > S.height * 0.5 && !out.off.hits.length, say(out));
 });
 
-lwStory('its-body-stays-with-it-on-a-slow-phone', "At 24, 30 and 50 frames a second its body stays over its feet through every attack, calm and frenzied: it never flies off while its attacks go on.", () => {
+lwStory('its-body-stays-with-it-on-a-slow-phone', "At 24, 30, 50 and 56.7 frames a second its body stays over its feet through every attack, calm and frenzied: it never flies off while its attacks go on.", () => {
   const out = {}, bad = [];
-  for (const fps of [24, 30, 50]) for (const angry of [false, true]) for (const [name, at] of [['spear', [0, 0.3]], ['snap', [0, 0.16]], ['pluck', [0, 0.3]], ['drop', [0, 0.65]]]) {
+  for (const fps of [24, 30, 50, 56.7]) for (const angry of [false, true]) for (const [name, at] of [['spear', [0, 0.3]], ['snap', [0, 0.16]], ['pluck', [0, 0.3]], ['drop', [0, 0.65]]]) {
     const e = startLoom(name, { at }), B = e.brain, M = B.model; e.angry = angry; let off = 0, began = false;
     for (let i = 0; i < fps * 6; i++) {
       G().GAME.step(1 / fps); began ||= e.state === 'windup'; if (began && e.state === 'idle') e.cool = 1e9;

@@ -493,8 +493,8 @@ export class Loomwalker {
     const pop = e?.dead ? 0 : e?.hitPop || 0; O.roll += (e?.flinch || 0) * 0.5 * (e?.dead ? 0 : 1); O.pitch += (e?.tilt || 0) * 0.4 * (e?.dead ? 0 : 1); O.puff += pop * 0.6; O.y -= pop * 0.012;
     this.voice += dt; if (this.voice < 0.8) O.chel = max(O.chel, smooth(0.02, 0.1, this.voice) * smooth(0.8, 0.4, this.voice));
     // its body hangs on its legs like on springs: height, pitch and roll follow a little late and overshoot a little
-    // (in steps short enough for how stiff it is: a stiff spring in one long step, below 60 frames a second, flings the body out of the world)
-    const wn = 17 * this.stiff, z = 0.55, n = Math.ceil(wn * min(dt, 0.033) / 1.2), h = min(dt, 0.033) / n;
+    // (in steps short enough for how stiff it is: with this z, one of 1.18 / wn s or longer flings the body out of the world)
+    const wn = 17 * this.stiff, z = 0.55, n = Math.ceil(wn * min(dt, 0.033) / 1.15), h = min(dt, 0.033) / n;
     const spring = (s, to) => { for (let i = 0; i < n; i++) { s.v += ((to - s.y) * wn * wn - 2 * z * wn * s.v) * h; s.y += s.v * h; } return s.y; };
     O.y = spring(this.sy, O.y); O.pitch = spring(this.sp, O.pitch); O.roll = spring(this.sr, O.roll);
     O.hyaw += clamp(wrap(toward - this.yaw), -0.45, 0.45) * O.look;
