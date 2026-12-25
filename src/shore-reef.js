@@ -601,13 +601,13 @@ class Reef {
       const dx = f.x - P.x, dz = f.z - P.z, d = Math.hypot(dx, dz) || 1e-3; f.t -= dt; let quick = 0.13, look = false;
       if (speed > 0.3 && d < 0.34) this.hide(f, P.x, P.z);
       if (f.state === 'hide') {
-        quick = 0.95; if (f.t <= 0 && (!here || this.calm > 0.9)) { if (here && out < Math.min(4, 1 + this.calm * 0.7)) { f.state = 'look'; f.t = B(3, 6.5); out++; } else if (here) f.t = B(0.3, 0.9); else { f.state = 'roam'; f.t = 0; } }
+        quick = 0.95; if (f.t <= 0 && (!here || this.calm > 0.9)) { if (here && d > 0.3 && out < Math.min(4, 1 + this.calm * 0.7)) { f.state = 'look'; f.t = B(3, 6.5); out++; } else if (here) f.t = B(0.3, 0.9); else { f.state = 'roam'; f.t = 0; } }
       } else if (f.state === 'look') {
         const a = Math.atan2(dz, dx) + 0.25 * Math.sin(f.t * 0.7 + f.own * 9), r = 0.42 + 0.12 * f.own, X = P.x + Math.cos(a) * r, Z = P.z + Math.sin(a) * r, k = Math.min(1, p.r / Math.hypot(X - p.x, Z - p.z)); f.gx = p.x + (X - p.x) * k; f.gz = p.z + (Z - p.z) * k; f.gy = P.y + 0.05 + 0.09 * f.own + 0.012 * Math.sin(f.t * 1.7); quick = 0.16; look = d < r + 0.12;
         if (f.t <= 0 || !here) { f.state = 'roam'; f.t = 0; }
       } else if (f.t <= 0) {      // about its own business: from coral to coral, or to a bead that has been let go
         f.t = B(2.5, 6); const b = this.beads[Math.floor(this.random() * BEADS)], i = this.dens[Math.floor(this.random() * this.dens.length)], a = B(0, TAU), w = (i?.wide ?? 0.1) + B(0.03, 0.1); if (b.t < b.life * 0.6 && !b.dust && Math.hypot(b.x - f.x, b.z - f.z) < 0.6) { f.gx = b.x; f.gy = b.y + 0.04; f.gz = b.z; } else if (i) { f.gx = i.x + Math.cos(a) * w; f.gz = i.z + Math.sin(a) * w; f.gy = i.y + i.tall * B(0.5, 1.3) + 0.02; }
-        if (here && D < p.r && this.calm > 1.2 && f.own > 0.35 && out < 4 && d < 0.9) { f.state = 'look'; f.t = B(3, 6); out++; }
+        if (here && D < p.r && this.calm > 1.2 && f.own > 0.35 && out < 4 && d < 0.9 && d > 0.3) { f.state = 'look'; f.t = B(3, 6); out++; }
       }
       // toward where it is going, round the coral and each other
       let wx = f.gx - f.x, wy = f.gy - f.y, wz = f.gz - f.z; const l = Math.hypot(wx, wy, wz) || 1e-4, want = Math.min(quick * (0.8 + 0.4 * f.own), l * (f.state === 'hide' ? 7 : 1.6)); wx *= want / l; wy *= want / l; wz *= want / l;
