@@ -41,7 +41,7 @@ wmStory('picks-by-where-you-are', 'Close in front she breathes fire; further off
   return ok(out.join() === 'breath,wick,wick,toss,wick,wick,vigil', { out });
 });
 
-wmStory('what-she-has-walked-burns', 'She runs past you laying a line of gas, licks a flame, and the line goes up. Stand still and it catches you; swim off and it does not. It burns just what its Warning covered: a jelly touching the edge is caught, one just past it is not.', () => {
+wmStory('what-she-has-walked-burns', 'She runs past you laying a line of gas, licks a flame, and the line goes up. Stand still and it catches you; swim off and it does not. It burns just what its Warning covered: a jelly touching its edge or either end is caught, one just past the edge or 5 cm past an end is not.', () => {
   const S = SK().wick, still = startWick('wick', { at: [0, 0.35] }), a = record('damage_taken'); whole(still);
   const stood = hits(a).map((d) => d.amount), off = startWick('wick', { at: [0, 0.35] }), b = record('damage_taken'), left = {};
   whole(off, () => { const B = off.brain; if (B.move === 'wick' && B.t > B.when.w) put(off, -1.1, -1.1); });
@@ -54,7 +54,16 @@ wmStory('what-she-has-walked-burns', 'She runs past you laying a line of gas, li
     });
     left[name] = hits(log).length;
   }
-  return ok(stood.length === 1 && stood[0] === S.dmg && !hits(b).length && left.edge === 1 && left.past === 0, say({ stood, swam: hits(b).length, ...left }));
+  for (const [name, last, gap] of [['startIn', 0, -0.012], ['startPast', 0, 0.05], ['endIn', 1, -0.012], ['endPast', 1, 0.05]]) {   // straight on from each of its two ends
+    const e = startWick('wick', { at: [0, 0.35] }), B = e.brain, log = record('damage_taken'), r = G().player.cfg?.radius ?? 0.0306; let at = null;
+    whole(e, () => {
+      if (B.move !== 'wick' || B.t < B.when.h - 0.05) return;
+      if (!at) { const p = B.trail[last ? B.laid - 1 : 0], q = B.trail[last ? B.laid - 5 : 4], d = Math.hypot(p.mx - q.mx, p.mz - q.mz); at = [p.mx + (p.mx - q.mx) / d * (r + gap), p.mz + (p.mz - q.mz) / d * (r + gap)]; }
+      put(e, ...at);
+    });
+    left[name] = hits(log).length;
+  }
+  return ok(stood.length === 1 && stood[0] === S.dmg && !hits(b).length && left.edge === 1 && left.past === 0 && left.startIn === 1 && left.startPast === 0 && left.endIn === 1 && left.endPast === 0, say({ stood, swam: hits(b).length, ...left }));
 });
 
 wmStory('breath-burns-in-front-only', "Her breath burns the cone before her: in front of her it hits, and behind her it doesn't.", () => {

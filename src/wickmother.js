@@ -83,7 +83,7 @@ export class Wickmother {
     this.model = new WickmotherModel(this.jungle, this.home);
     this.pose = { ...STAND }; this.base = { ...STAND }; this.from = { ...STAND };
     this.feet = this.model.feet.map((f, i) => Object.assign(f, { i, t: 1, long: 1, x0: 0, z0: 0, x1: 0, z1: 0, high: 0 }));
-    this.trail = Array.from({ length: MOST }, () => ({ x: 0, z: 0, mx: 0, mz: 0, at: 9e9 })); this.laid = 0;   // the line she is laying: where, the smoothed line that is drawn (mx, mz), and when each piece of it catches
+    this.trail = Array.from({ length: MOST }, () => ({ x: 0, z: 0, mx: 0, mz: 0, nx: 0, nz: 0, at: 9e9 })); this.laid = 0;   // the line she is laying: where, the smoothed line that is drawn (mx, mz) and the way across it (nx, nz), and when each piece of it catches
     this.fires = Array.from({ length: 96 }, () => Object.assign(new THREE.Vector3(), { size: 0, t: 9, secs: 1, seed: 0 })); this.nextFire = 0;   // flames on the ground: born at t 0, each burns for secs
     this.shots = []; this.camera = null; this.below = 0.03;                   // (low enough to fight in the player's own view; hit at her chest)
     this.life = new Life(this);
@@ -313,16 +313,22 @@ export class Wickmother {
         this.owner.fx.glow.emit(this.spot(p.x, p.z, _c, 0.02), _hot.copy(this.color), 0.06, 0.02, 0.3, 0.9, _w.set(0, 0.25, 0), -0.2);
         if (i % 4 === 0) { this.owner.fx.burst(_c, LOOK.list('wickmother-sparks', ['#ff5a1a', '#ffd98a']), 2, 0.003, 0.4, _c.y - 0.02); this.scorch(p.x, p.z, S.width * 0.55); }
       }
-      if (!this.caught && t < p.at + S.burn && i > 0 && t >= T[i - 1].at - 0.02 && this.burns(p, T[i - 1], S, i === n - 1, i === 1)) {
+      if (!this.caught && t < p.at + S.burn && i > 0 && t >= T[i - 1].at - 0.02 && this.burns(p, T[i - 1], S)) {
         const dx = T[i - 1].mx - p.mx, dz = T[i - 1].mz - p.mz, d = hypot(dx, dz) || 1, s = (this.px - p.mx) * -dz + (this.pz - p.mz) * dx < 0 ? -1 : 1;
         this.caught = true; this.struck(S.dmg, _c.copy(this.P).add(_w.set(-dz / d, 0, dx / d).multiplyScalar(-0.1 * s)), S.knock); juice.feel('impact-big');
       }
     }
   }
-  // is any of the jelly over this piece of the ribbon? What it covered burns, no more: round between pieces, cut off square at its two ends
-  burns(p, q, S, first, last) {
-    const dx = q.mx - p.mx, dz = q.mz - p.mz, d = hypot(dx, dz) || 1e-4, x = this.px - p.mx, z = this.pz - p.mz, u = (x * dx + z * dz) / d, k = clamp(u, 0, d) / d, r = this.jelly.radius, y = this.home.y + this.model.ground(p.mx, p.mz);
-    return hypot(x - dx * k, z - dz * k) < S.width / 2 + r && !(first && u < -r) && !(last && u > d + r) && this.P.y < y + S.height && this.P.y + this.jelly.height > y;
+  // is any of the jelly over this piece of the ribbon, from its corners as they were drawn? What the Warning covered burns, no more
+  burns(p, q, S) {
+    const y = this.home.y + this.model.ground(p.mx, p.mz), half = S.width / 2; if (this.P.y >= y + S.height || this.P.y + this.jelly.height <= y) return false;
+    const X = (i) => { const o = i % 3 ? q : p; return o.mx + o.nx * (i < 2 ? half : -half) - this.px; }, Z = (i) => { const o = i % 3 ? q : p; return o.mz + o.nz * (i < 2 ? half : -half) - this.pz; };   // its corners in turn, from the jelly
+    let inside = false, near = 9;
+    for (let i = 0; i < 4; i++) {                                         // round its four sides: how near each comes, and whether the jelly's middle is between them
+      const x = X(i), z = Z(i), dx = X((i + 1) % 4) - x, dz = Z((i + 1) % 4) - z, u = clamp(-(x * dx + z * dz) / (dx * dx + dz * dz || 1), 0, 1);
+      near = min(near, hypot(x + dx * u, z + dz * u)); if (z > 0 !== z + dz > 0 && x - z * dx / dz > 0) inside = !inside;
+    }
+    return inside || near < this.jelly.radius;
   }
   // the ribbon's two meshes: on the ground, and the wall over it (hidden, like every Warning's volume). Points are laid from her spot
   ribbons() {
@@ -340,7 +346,7 @@ export class Wickmother {
     for (let i = 0; i < n; i++) {
       // (each point is the middle of its neighbours and the way across is taken over a few, so the edges run smooth)
       let x = 0, z = 0; for (let q = -2; q <= 2; q++) { const k = (3 - abs(q)) / 9, m = min(abs(q), i, n - 1 - i) * Math.sign(q); x += at(i + m).x * k; z += at(i + m).z * k; }
-      T[i].mx = x; T[i].mz = z; const a = at(i - 4), b = at(i + 4), dx = b.x - a.x, dz = b.z - a.z, d = hypot(dx, dz) || 1, nx = -dz / d, nz = dx / d, v = 1 - i / (n - 1);
+      T[i].mx = x; T[i].mz = z; const a = at(i - 4), b = at(i + 4), dx = b.x - a.x, dz = b.z - a.z, d = hypot(dx, dz) || 1, nx = -dz / d, nz = dx / d, v = 1 - i / (n - 1); T[i].nx = nx; T[i].nz = nz;
       for (let j = 0; j < ACROSS; j++) { const u = j / (ACROSS - 1), k = (u * 2 - 1) * half, px = x + nx * k, pz = z + nz * k; P.setXYZ(i * ACROSS + j, px, this.model.ground(px, pz) + this.home.y - DEEP + 0.006, pz); U.setXY(i * ACROSS + j, u, v); }
       for (const q of [0, 1]) { const k = (q * 2 - 1) * half, px = x + nx * k, pz = z + nz * k, y = this.model.ground(px, pz); W.setXYZ(i * 4 + q, px, y, pz); W.setXYZ(i * 4 + 3 - q, px, y + height, pz); }
     }
@@ -521,7 +527,7 @@ export class Wickmother {
       if (f.t >= f.secs) continue; f.t += dt; if (f.t < 0) continue;
       const u = f.t / f.secs, on = smooth(0, 0.07, f.t) * smooth(1, 0.55, u), s = f.size * (0.35 + 0.65 * smooth(0, 0.1, f.t)) * (1 - 0.45 * u * u);
       M.fires.push(FLARE(f, s, 0, 0, on * 0.8, f.seed, s));
-      if (G && this.nextFire % 1 === 0 && f.seed < 0.3) G.hold(_a.set(f.x, f.y + s * 1.5, f.z), M.glow, s * 5, 0.22 * on);
+      if (G && f.seed < 0.3) G.hold(_a.set(f.x, f.y + s * 1.5, f.z), M.glow, s * 5, 0.22 * on);
     }
     this.owed += dt; if (this.far > 2.6 && e?.state !== 'windup' && ++this.skip % 4) { M.fires.length = 0; return; }
     if (G && M.eggs[4].at.y) G.hold(_a.copy(M.eggs[4].at).setY(M.eggs[4].at.y + 0.02), M.glow, 0.17, 0.16 * M.uniforms.uLit.value);
