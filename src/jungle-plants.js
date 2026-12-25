@@ -108,7 +108,7 @@ export const ring = (S, n, random, f, wobble = 0.5) => { for (let i = 0; i < n; 
 // --- the plants ----------------------------------------------------------------------
 // many: how many grow · size: [least, most] · where: how much it likes a spot, 0..1 (S: thick, wet, slope, `edge` 1 where a tall plant hides nothing, thread, `trail` 1 on the open ways along the main threads, the distance to the nearest Heartroot and pool)
 // wades: grows at the water's edge, and in it (S.bar: 1 on the river's gravel, by the water) ·
-// hang: grows on the lip of a drop, this far back from its face (m), facing out
+// hang: grows on the lip of a drop, this far back from its face (m), facing out · middles: those of its clumps, if they are known already ([x, z] each)
 // tall: its height (m), over which it bows out of the jelly's way · far: how far off they begin to thin out, and how far off the last is gone (m; each shrinks away at a distance of its own) ·
 // cut: how its leaves are cut out of their sheets (jungle-shader.js CUTS; a fern's `pairs` of leaflets) · sway: how it answers the jelly beside it: [how far it bows, how much leaf by leaf (the near ones first), how far its leaves swing aside, how far it is pressed down] · ring: how it settles again [how fast it swings, how far] · petals: 1 where a leaf's petals stand in a star round its stalk: the shader deals each leaf two to four · shape(S, random)
 // Each corner of a jungle is one of these, dealt anew every time, and they run together in the middle. likes: how well a plant
@@ -551,10 +551,10 @@ export function grow(random, here, at, taken, crowd, kinds = PLANTS) {
   const spots = {}, tallOnes = [], big = (k) => k.gap >= 0.07;
   for (const [name, k] of Object.entries(kinds).sort(([, a], [, b]) => big(b) - big(a))) {
     const likes = (S, x, z) => k.where(S) * S.likes(k.like ?? name) * (big(k) || k.hang ? 1 : 0.8 + crowd.near(x, z));
-    const out = [], clumps = k.clump && Array.from({ length: Math.ceil(k.many / 9) }, () => {
+    const out = [], clumps = k.middles ?? (k.clump && Array.from({ length: Math.ceil(k.many / 9) }, () => {
       for (let t = 0; t < 40; t++) { const x = (random() * 2 - 1) * (HALF - 0.1), z = (random() * 2 - 1) * (HALF - 0.1); if (random() < likes(here(x, z), x, z)) return [x, z]; }
       return [0, 9];
-    });
+    }));
     for (let t = 0; t < k.many * 7 && out.length < k.many * 8; t++) {
       let x = (random() * 2 - 1) * (HALF - 0.05), z = (random() * 2 - 1) * (HALF - 0.05);
       if (clumps) { const c = clumps[(random() * clumps.length) | 0], a = random() * TAU, d = Math.sqrt(random()) * k.clump; x = c[0] + Math.cos(a) * d; z = c[1] + Math.sin(a) * d; }

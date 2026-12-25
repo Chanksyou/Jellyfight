@@ -27,7 +27,8 @@ async function bed(act, hears, secs, notes = []) {
   return { left, right, loud: left.map((v, i) => Math.hypot(v, right[i])), all: Math.hypot(mean(left), mean(right)), notes: notes.map((_, i) => mean(each(i + 2))), peak, sources };
 }
 // the middle of the widest pool of brine
-const brine = (land) => { let best = { d: 9 }; for (let x = -3.4; x < 3.4; x += 0.05) for (let z = -3.4; z < 3.4; z += 0.05) { const d = Math.hypot(x, z) > 1.2 ? land.shore(x, z) : 9; if (d < best.d) best = { x, z, d }; } return best; };
+// the middle of the widest pool that sleeps (no spring's)
+const brine = (land) => { let best = { d: 9 }; for (let x = -3.4; x < 3.4; x += 0.05) for (let z = -3.4; z < 3.4; z += 0.05) { const d = Math.hypot(x, z) > 1.2 && land.springs.every((p) => Math.hypot(p.x - x, p.z - z) > p.r + 0.6) ? land.shore(x, z) : 9; if (d < best.d) best = { x, z, d }; } return best; };
 const TOADS = [[1390, 40], [1120, 40], [1455, 40]], round = (o) => JSON.parse(JSON.stringify(o, (k, v) => (typeof v === 'number' ? +v.toPrecision(3) : v)));
 
 story('shore/it-has-its-own-sound', {
@@ -52,7 +53,7 @@ story('shore/the-bogs-toads-stay-behind', {
     const M = shore(), [sx, , sz] = M.stage.start, l = Math.hypot(sx, sz), out = (d) => { const h = hear(sx * (1 - d / l), sz * (1 - d / l)); return { ...h, gust: 0.2 }; };
     // (each spot is held against itself with the toads hushed: how much water lies by it, and the wind, differ from one to the next)
     const steps = [0, 0.7, 0.95, 1.5].map(out), heard = await Promise.all(steps.map((h) => bed('shore', () => h, 20, TOADS))), hushed = await Promise.all(steps.map((h) => bed('shore', () => ({ ...h, calm: 0 }), 20, TOADS)));
-    const over = heard.map((b, i) => b.notes.map((v, k) => v / hushed[i].notes[k])), trill = over.map((o) => o.filter((v) => v > 1.4).length), there = over[0].every((v) => v > 2), fewer = String(trill) === '3,2,1,0', none = over[3].every((v) => v < 1.1), way = Array.from({ length: 31 }, (_, i) => out(i * 0.05).bog), evenly = way[0] > 0.95 && way[30] === 0 && way.every((v, i) => !i || (v <= way[i - 1] && way[i - 1] - v < 0.1));
+    const over = heard.map((b, i) => b.notes.map((v, k) => v / hushed[i].notes[k])), trill = over.map((o) => o.filter((v) => v > 1.75).length) /* (a hushed one still hears its neighbour, up to 1.5) */, there = over[0].every((v) => v > 2), fewer = String(trill) === '3,2,1,0', none = over[3].every((v) => v < 1.1), way = Array.from({ length: 31 }, (_, i) => out(i * 0.05).bog), evenly = way[0] > 0.95 && way[30] === 0 && way.every((v, i) => !i || (v <= way[i - 1] && way[i - 1] - v < 0.1));
     const drips = (b) => ONCE.shore.filter((e) => e.name.startsWith('last-')).every((e) => (b.bog > 0 ? e.when({ hears: b }) > 0 : e.when({ hears: b }) === 0)), behind = Math.sign(steps[0].bogSide) === Math.sign(sx);
     return ok(there && none && fewer && evenly && behind && drips(steps[0]) && drips(steps[3]), round({ there, none, trill, evenly, behind, bog: steps.map((h) => h.bog), over }));
   },
@@ -182,7 +183,7 @@ story('shore/crystals-ring-in-a-phrase', {
 story('shore/a-crowd-of-small-sounds-is-held-to-a-few', {
   about: 'With everything on the shore going off at once, no more than 14 of the scenery\'s sounds are ever going together, and none sooner than its gap; the jelly\'s own, and a river let go, are always made. What the four places ask for can all be heard on a phone\'s speaker, which has little under 400 Hz.',
   shore: true,
-  setup() { fresh({ bubbles: false, elites: false }); },
+  setup() { fresh({ bubbles: false, elites: false }); step(2); },     // (so that the ear is where the jelly is)
   async play() {
     const P = G().player.position, c = new OfflineAudioContext(1, RATE * 4, RATE), A = outlet(c, c.destination), made = [], once = A.once.bind(A); stub(part(), 'outlet', () => A); A.once = (e, ...a) => { const did = once(e, ...a); if (did) made.push({ what: e.name, at: c.currentTime }); return did; };
     for (let i = 0; i < 60; i++) c.suspend(0.05 + i * 0.05).then(() => { for (const what of WHATS) bus.emit('shore_sound', { what, pos: P, hard: 0.8 }); if (i === 30) for (const what of ['river-crack', 'salt-land']) bus.emit('shore_sound', { what, pos: P, hard: 1 }); c.resume(); });

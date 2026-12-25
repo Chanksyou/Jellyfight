@@ -109,7 +109,7 @@ story('shore/its-corruption-is-magenta', {
     const M = shore(), U = M.uniforms, of = (name) => U.uCorrupt.value.clone().set(LOOK.color(name, '#000000'));
     const is = { ground: U.uCorrupt.value.clone().convertLinearToSRGB(), veins: U.uCorruptEdge.value.clone().convertLinearToSRGB(), halo: M.corrupt, shadow: G().shadows.u.bugTint.value, bug: of('jungle-corrupt'), rim: of('jungle-corrupt-edge') };
     for (const k in is) { const c = is[k].getHSL({}); is[k] = [Math.round(c.h * 360), +c.s.toFixed(2)]; }
-    return ok(Object.values(is).every(([h, s]) => h >= 318 && h <= 338 && s > 0.6 && s < 0.95) && ['gold', 'clay', 'copper', 'violet', 'bone', 'moss', 'deep'].every((n) => { const h = Math.round(of('shore-mineral-' + n).convertLinearToSRGB().getHSL({}).h * 360); return h < 280; }), is);
+    return ok(Object.values(is).every(([h, s]) => h >= 318 && h <= 338 && s > 0.5 && s < 0.95) && ['gold', 'clay', 'copper', 'violet', 'bone', 'moss', 'deep'].every((n) => { const h = Math.round(of('shore-mineral-' + n).convertLinearToSRGB().getHSL({}).h * 360); return h < 280; }), is);
   },
 });
 

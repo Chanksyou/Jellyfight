@@ -1213,11 +1213,11 @@
      same name there, and the rest are its own. Salt stays a night-time grey-blue: a white floor would swallow the jelly and every shot --- */
   --shore-sky-light: #8b95a8;    --shore-under-light: #353a46;   /* what falls from the open sky, and what comes back up off the salt */
   --shore-night: 0.78;  --shore-mist-lit: 1 0;  --shore-jelly-light: 0.02;  --shore-jelly-soft: 0.012 0.3;  --shore-glow: 1;  --shore-leaf-through: 1;  --shore-leaf-wax: 1;  --grade-split-shore: 0;  --grade-grain-shore: 0;  --dof-far-shore: 2.5;  --dof-far-ramp-shore: 1.5;  --dof-far-blur-shore: 0.8;
-  --shore-moon: #c6ccd8;         --shore-moon-up: 0.42;          /* the moon's light on the ground, and how high it comes from (rise over run) */
-  --shore-moon-hangs: 0.16;      --shore-moon-glow: #e6ebf2;     /* how high the moon is seen, and its face */
+  --shore-moon: #e6e2d8;         --shore-moon-up: 0.42;          /* the moon's light on the ground, and how high it comes from (rise over run) */
+  --shore-moon-hangs: 0.12;      --shore-moon-glow: #e6ebf2;     /* how high the moon is seen, and its face */
   --shore-air-low: #4a5d7a;      --shore-air-high: #121b36;      --shore-bog-air: #0f1a18;   /* the sky near the horizon, overhead, and over the bog it has come out of */
-  --shore-dawn-a: #ff9a52;       --shore-dawn-b: #d2567a;        /* the line of dawn that comes up along the edge of the world as the shore wakes */
-  --haze-shore: 0.2;             --haze-color-shore: #3d495c;    --shore-mist: 0.5;  --shore-mist-color: #6f8098;  --shore-mist-wade: 0.24 0.74;
+  --shore-dawn-a: #ffa45c;       --shore-dawn-b: #d9805c;        /* the line of dawn that comes up along the edge of the world as the shore wakes */
+  --haze-shore: 0.2;             --haze-color-shore: #41526a;    --shore-mist: 0.5;  --shore-mist-color: #6f8098;  --shore-mist-wade: 0.24 0.74;
   --shore-salt-a: #4a515f;       --shore-salt-b: #a2a9b6;        --shore-salt-dust: #777273;   /* the salt: in its hollows, along its raised edges, and the dust blown over it */
   --shore-crack: #12151e;        --shore-peat: #241d17;          --shore-moss: #4a5138;        /* down in a crack; and what the bog has left on it */
   --shore-crack-light: 1.5 0.55 0.5 2.3;   /* how bright a crack is under a pulse, where the jelly has just been, along a trail, and by a bug */
@@ -1244,6 +1244,28 @@
   --shore-pools-shine: 1;       --shore-pools-thin: 0.3;       --shore-pools-spring: #4fc9ae;    --shore-pools-spring-warm: #d8c98a;
   /* what lives in them: from this colour to this one, their soft or dark parts, their light. Limpets on the lips, glass fry, skippers */
   --shore-pools-rimling: #a8a08c #8fa39a #5d6a6c #9fd8c4;      --shore-pools-glassfry: #a9c9c4 #c9c3a4 #26323c #e6d79a;      --shore-pools-saltskip: #b9b29a #93a8a0 #1d262e #d9e6b8;
+  --shore-wood-a: #46464a;       --shore-wood-b: #c4c1ba;      --shore-wood-weed: #7d7a66;     /* the dead trees, ash to bone, and the rags of old river weed caught in some (shore-trees.js) */
+  --shore-root-a: #2a211c;       --shore-root-b: #8b8177;        /* the Elderbell's deep root: its skin by the bog, and where the salt has dried it */
+  --shore-plant-dusk: 0.84 0.98 1.24 0.42;   --shore-plant-light: 0.8 1.15 0.6;   /* the plants: what sleep does to their colours (red, green, blue), and how much of it (0 none); how bright they stand asleep and awake, and how strong their own light is awake */
+  /* the reef (src/shore-reef.js): each kind's pairs of colours, its flesh and then its tips and their light. Never pink or red-violet, which is the corruption's; and what is warm stays pale, as a hot orange is a Warning's */
+  --shore-reef-bone: #d8cfbd;    --shore-reef-bone-dark: #6b665f;   --shore-reef-look: 0.8 1.4;   --shore-reef-light: #3fae9f;   /* its skeletons, and in their hollows; how deep its skin is cut, and how bright its own light; and what of that lies on the ground about it */
+  --shore-reef-staghorn: #5aa89c #b6f2e0 #6f8dbd #c0d6ff #b99a62 #f0dfae;   --shore-reef-elkhorn: #b89b66 #f2e2b4 #5d9a86 #baf0d2;   --shore-reef-table: #4f8f76 #a9ecc6 #5f7fae #b4d0ff #b08f5c #ecd7a0;
+  --shore-reef-head: #5c9a72 #a6f0c0 #7d6a55 #8fe0cc #5877a4 #9fd0ff #6c7f72 #a9dcc4;   --shore-reef-lettuce: #4f9a92 #a4f0e6 #8a7458 #e2cfa0 #5a74a2 #b2ccff;   --shore-reef-fan: #6a4436 #e2c08c #3f7f8c #9ce6ea #a98450 #f0d9a2;
+  --shore-reef-whips: #b8955e #f3dfae #3f8f86 #a2f0de;   --shore-reef-sponge: #b39c7c #ecd6ae #5e7fa8 #a8d4f4 #5b9484 #b4efd8;   --shore-reef-fingers: #4f93a0 #a8ecf0 #c2a06a #f2e0b0 #6a80b4 #bccfff;   --shore-reef-cups: #a87a4c #f2d08e #3f8a7e #9cf0da;
+  --shore-reef-daisies: #6fa08a #d4f2c0 #c8a878 #f6e4b8 #5a83ac #b6dcff;   --shore-reef-anemone: #d0a47c #9ff0de #5fa99c #e8f2b8 #7d93c4 #d0e4ff;   --shore-reef-feathers: #8a5a44 #f0dcb8 #4a8ea0 #bff2f0 #c79c6c #f6e6c0;
+  --shore-reef-treeworms: #dcb888 #f6deaa #4fb0a8 #b0fff0 #6c8cd0 #c4d8ff;   --shore-reef-clam: #2f8f9c #8ff0e0 #4468a8 #9cc8ff;   --shore-reef-starfish: #b8936c #e4cfa6 #5f7ca8 #b0ccf0;   --shore-reef-rubble: #8f9a80 #c8d4b0;   --shore-reef-crust: #5b8a7c #a8e8cc #8a8068 #d6cca4 #546d94 #a0c0ea #5c4d46 #b3a68c;
+  --shore-reef-fish-back: #2f6f78 #46618f #8a7a5a #3f7d63;   --shore-reef-fish-belly: #d8cf9f #cfd3cf #e6cfab #d9d7b8;   --shore-reef-fish-mark: #e3cf8c #1f2c4a #48658f #e0c98f;   /* the four kinds of fish: along the back, below, and their stripes and fins */
+  --shore-reef-spawn: #e2c98a;   --shore-reef-dust: #b9b4a6;   --shore-reef-clam-light: #7fd8cc;   /* the beads the coral lets go, what a clam blows out, and the light in it */
+  --shore-crystal-clear: #cfdbe2;  --shore-crystal-smoke: #56749a;  --shore-crystal-deep: #14608a;  --shore-crystal-gold: #d9a552;   /* the crater's crystals: where they are milky and along their edges; the paler and the deeper of them; the old breaks healed in gold */
+  --shore-crystal-shine: 1.1 0.5 1 1;  --shore-crystal-far: 2.6;   /* how bright: a ring, a breath while the jelly stands still, their edges, what the spring gives them; and how far off the small ones are gone (m) */
+  --shore-bone: #d8cfb8;         --shore-bone-old: #7d7360;      --shore-bone-stain: #4f7a72;  --shore-bone-light: 1.1;   /* the bones in the dunes: where the wind has had them, in their hollows, what has run down them; how bright the light along the spine is */
+  --shore-rag: #7a6a4c;          --shore-rag-awake: #5f8a5a;     /* the weed on the bones: dry, and once the river has come */
+  --shore-air-dust: #b4bac6;     --shore-air-streamers: 44 1.35;  /* what the wind carries (src/shore-air.js): the colour of blown salt; how many ropes of it at most, and how thick (0 none) */
+  --shore-air-devil: 38 0.34;    /* the salt devil: about how long from one to the next (s), and how tall (m) */
+  --shore-air-seed: #d9d4c4;     --shore-air-moth: #56749f #a3b6d2;   --shore-air-glimmer: #7fe6c6 #f2dc9e;   /* drifting seeds and threads; a moth's wings, root to edge; what goes up over a spring */
+  --shore-air-spring-light: 20 15 7;   /* the warmth a spring throws on the salt round it (r g b, of 255) */
+  --shore-air-cloud: 0.75;       --shore-air-cloud-speed: 0.05;  --shore-air-dim: 0.22;   /* thin cloud: how much it hides, how fast it slides, and how much of the moon's light on the land it takes as it passes over it */
+  --shore-air-turn: 0.0016;      --shore-air-dawn-held: 0.12;    --shore-air-sky-every: 34 70 60;   /* how fast the stars go round (rad/s); how much dawn is held under the edge asleep; about how long between shooting stars, skeins of birds, and far lightnings (s) */
 
   /* --- the dawn (act 4's living room): each value at 6:00 AM, then "-late" at 8:00 AM; the look moves between
      them across the 3 minutes. A bit brighter than the night but still dim, so cool friendly and hot hostile

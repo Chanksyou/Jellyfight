@@ -181,8 +181,9 @@ ${SKY}
 ${LIKENESS_FRAGMENT}
 #else
 ${SALT}
+uniform highp sampler2D uLand;
 #endif
-uniform vec3 uSaltA, uSaltB, uSaltC, uShellA, uShellB, uDeep, uWeed, uFlesh; uniform float uGlint; uniform highp sampler2D uLand;
+uniform vec3 uSaltA, uSaltB, uSaltC, uShellA, uShellB, uDeep, uWeed, uFlesh; uniform float uGlint;
 #ifdef TINTED
 uniform float uMineral;
 #endif
