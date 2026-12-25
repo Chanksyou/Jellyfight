@@ -275,9 +275,9 @@ export function stoneOver({ at }, solids = [], spikes = []) {
 
 // Once they are grown, each settles where it would have taken root: a little way over, to the nearest crack, hollow, water's edge or foot of a rock; smaller where it stands alone at the edge of
 // its kind, or on broken ground; leaning as the ground does under all of its foot; one in six half buried. What floats stands at the height of its pool, not on the bed under it (brine never
-// rises). None is left inside a rock or under one it has no room for, on a face too steep for it, on a road or in a river's bed, on another's middle, on dry ground if it wants water, or tall where an Elite fights
+// rises). None is left inside a rock or under one it has no room for, on a face too steep for it, on a road or in a river's bed, on another's middle, on dry ground if it wants water, or tall where an Elite fights or between the road and the birds (`hides`)
 export const STEEP = 0.72;
-export function settled(spots, land, here, { solids, spikes, taken = () => false } = {}) {
+export function settled(spots, land, here, { solids, spikes, taken = () => false, hides = () => false } = {}) {
   const { at, level, slope } = land, stone = stoneOver(land, solids, spikes), roots = new Map(), square = (x, z) => Math.floor((x + HALF) / 0.08) * 512 + Math.floor((z + HALF) / 0.08);
   // how much a root would like it here: down in a crack, in a hollow, by water, against something that stands
   const shelter = (x, z, gap) => {
@@ -288,7 +288,7 @@ export function settled(spots, land, here, { solids, spikes, taken = () => false
   const all = new Map(), count = (map, q) => { let n = 0; for (const a of [0, 1, -1]) for (const b of [0, 512, -512]) n += map.get(q + a + b) || 0; return n; };
   for (const [name, k] of Object.entries(SHORE_PLANTS)) if (!k.wades) for (let i = 0; i < spots[name].length; i += 8) { const q = square(spots[name][i], spots[name][i + 2]); all.set(q, (all.get(q) || 0) + 1); }
   for (const [name, k] of Object.entries(SHORE_PLANTS).sort(([, a], [, b]) => b.tall - a.tall)) {
-    let s = spots[name], n = 0; const near = new Map(), tooTall = (x, z, size) => k.tall * size > 0.07 && here(x, z).calm < 0.1;
+    let s = spots[name], n = 0; const near = new Map(), tooTall = (x, z, size) => k.tall * size > 0.045 && ((k.tall * size > 0.07 && here(x, z).calm < 0.1) || hides(x, at(x, z) + k.tall * size, z));
     if (!k.wades && !k.trails) { for (let i = 0; i < s.length; i += 8) { const bed = bedAt(here(s[i], s[i + 2]), count(all, square(s[i], s[i + 2])), k.tall < 0.03); if (s[i + 7] * 31.7 % 1 < (k.tall > 0.07 ? smooth(0.3, 0.8, bed) : bed)) { s.copyWithin(n, i, i + 8); s[n + 3] *= 0.75 + 0.25 * smooth(0.2, 0.9, bed); n += 8; } } s = s.subarray(0, n); n = 0; }
     for (let i = 0; i < s.length; i += 8) { const q = square(s[i], s[i + 2]); near.set(q, (near.get(q) || 0) + 1); }
     for (let i = 0; i < s.length; i += 8) {
