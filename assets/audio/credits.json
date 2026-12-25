@@ -1479,6 +1479,119 @@
   ],
   "licence": "Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own"
  },
+ "elite-shellwarden.mp3": {
+  "from": [
+   {
+    "role": "shell-call",
+    "soundza": "Breath Blow Whoosh (cmx5lqxhjmi5i01oxo2ux6gca, https://soundza.com/sound/breath-blow-whoosh); Heavy Exhale Breath (cmw9p8qi51q5poca4ozw9gexc, https://soundza.com/sound/heavy-exhale-breath); Prehispanic Seashell Blow (cmukecm19jypcd9ppt1yizl8a, https://soundza.com/sound/prehispanic-seashell-blow); Squelch 4 (cmv5swsdk00yx06l6ey7qv83x, https://soundza.com/sound/squelch-4)",
+    "date": "2026-12-25",
+    "edits": "a real conch slowed to about 0.8 with overtones brought out, a breath blown over it slowed to 0.65, a heavy exhale, a squelch at the start, the whole gurgling at 6 to 10 Hz; most of the sound under 400 Hz taken out for phone speakers; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "shell-angry",
+    "soundza": "Breath Blow Whoosh (cmx5lqxhjmi5i01oxo2ux6gca, https://soundza.com/sound/breath-blow-whoosh); Heavy Exhale Breath (cmw9p8qi51q5poca4ozw9gexc, https://soundza.com/sound/heavy-exhale-breath); Prehispanic Seashell Blow (cmukecm19jypcd9ppt1yizl8a, https://soundza.com/sound/prehispanic-seashell-blow); Squelch 4 (cmv5swsdk00yx06l6ey7qv83x, https://soundza.com/sound/squelch-4)",
+    "date": "2026-12-25",
+    "edits": "the conch bent up and down and overdriven, chopped at 27 to 38 Hz into a tear, a torn breath and exhale over it, a squelch at the start; most of the sound under 400 Hz taken out for phone speakers; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "shell-well",
+    "soundza": "Breath Blow Whoosh (cmx5lqxhjmi5i01oxo2ux6gca, https://soundza.com/sound/breath-blow-whoosh); Plastic Bottle Blow (cmx8bjwxqpx37goc3yttibsmm, https://soundza.com/sound/plastic-bottle-blow); Prehispanic Seashell Blow (cmukecm19jypcd9ppt1yizl8a, https://soundza.com/sound/prehispanic-seashell-blow); Small Shells Clacking (cmukedb5qmiuuumkk01y16nor, https://soundza.com/sound/small-shells-clacking)",
+    "date": "2026-12-25",
+    "edits": "a breath across a bottle and a slowed conch, darkened, a slowed breath behind them, one shell set down at the end; most of the sound under 400 Hz taken out for phone speakers; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "shell-hurt",
+    "soundza": "Fish Slapping Ground (cmv0gn0c0pwyp1fd62fermoue, https://soundza.com/sound/fish-slapping-ground); Heavy Exhale Breath (cmw9p8qi51q5poca4ozw9gexc, https://soundza.com/sound/heavy-exhale-breath); Squelch 4 (cmv5swsdk00yx06l6ey7qv83x, https://soundza.com/sound/squelch-4); Wet Impact Flesh Hit (cmviabb3h3e5vea48zzxxee4g, https://soundza.com/sound/wet-impact-flesh-hit)",
+    "date": "2026-12-25",
+    "edits": "a wet hit sped up with a fish slap and a squelch, a breath knocked out behind it; two takes; most of the sound under 400 Hz taken out for phone speakers; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "shell-step",
+    "soundza": "Footstep in Snow Crunch (cmvfe00ifowsoy87en7lw2htm, https://soundza.com/sound/footstep-in-snow-crunch); Plunger Pop Hit (cmx8cingm2n6wcjbtk4pnkfzb, https://soundza.com/sound/plunger-pop-hit); Plunger Pop Loop (cmx8cic8y36gk9u7o7yjobeuw, https://soundza.com/sound/plunger-pop-loop); Plunger Suction Pop (cmx8bjlryb34e4qs04yc9yshl, https://soundza.com/sound/plunger-suction-pop); Squelch 4 (cmv5swsdk00yx06l6ey7qv83x, https://soundza.com/sound/squelch-4)",
+    "date": "2026-12-25",
+    "edits": "two plunger pops sped up to about twice their speed, a squelch between them and a touch of snow crunch, darkened above 6.5 kHz; three takes; most of the sound under 400 Hz taken out for phone speakers; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "shell-rear",
+    "soundza": "Breath Blow Whoosh (cmx5lqxhjmi5i01oxo2ux6gca, https://soundza.com/sound/breath-blow-whoosh); Breath Inhale (cmx8c9rbws6iun8v4mzok0518, https://soundza.com/sound/breath-inhale); Leather Belt Stretching (cmvr5c7riuj3s4mxjibdhp79b, https://soundza.com/sound/leather-belt-stretching); Plunger Pop Loop (cmx8cic8y36gk9u7o7yjobeuw, https://soundza.com/sound/plunger-pop-loop)",
+    "date": "2026-12-25",
+    "edits": "leather stretching, a breath drawn in and a blown breath reversed so it rises, eight plunger pops running up in pitch; most of the sound under 400 Hz taken out for phone speakers; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "shell-slam",
+    "soundza": "Fish Slapping Ground (cmv0gn0c0pwyp1fd62fermoue, https://soundza.com/sound/fish-slapping-ground); Fish Slaps on Snow (cmv0gnuyo15h1qz9v53ecny5v, https://soundza.com/sound/fish-slaps-on-snow); Footstep in Snow Crunch (cmvfe00ifowsoy87en7lw2htm, https://soundza.com/sound/footstep-in-snow-crunch); Ice Cracking (cmv0gieta8byq357houxah5wv, https://soundza.com/sound/ice-cracking); Wet Impact Flesh Hit (cmviabb3h3e5vea48zzxxee4g, https://soundza.com/sound/wet-impact-flesh-hit); Wet Towel Floor Impact (cmviacabaxa18ks0h2otqo2io, https://soundza.com/sound/wet-towel-floor-impact)",
+    "date": "2026-12-25",
+    "edits": "a wet hit, a fish slapped down and a wet towel landing together, cracking ice and a snow crunch for the salt crust; three takes cut to a third of a second; most of the sound under 400 Hz taken out for phone speakers; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "shell-throw",
+    "soundza": "Bullwhip Swing Whoosh (cmvcm9es8mfbi000dnzmjb01u, https://soundza.com/sound/bullwhip-swing-whoosh); Fast Cloth Flap (cmujfhap2aiejj9o2z1c1h9ty, https://soundza.com/sound/fast-cloth-flap); Low Whoosh Bamboo Swing (cmw7nfpdm8t9yws9auj2vtnzm, https://soundza.com/sound/low-whoosh-bamboo-swing); Plunger Pop Loop (cmx8cic8y36gk9u7o7yjobeuw, https://soundza.com/sound/plunger-pop-loop)",
+    "date": "2026-12-25",
+    "edits": "a bamboo swing sped up, a slowed whoosh rung at a shell's notes, a cloth flap and one plunger pop as it lets go; most of the sound under 400 Hz taken out for phone speakers; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "shell-land",
+    "soundza": "Beach Rocks Percussion One Shots Textures 4 (cmv5stwbz009206l6fbope13p, https://soundza.com/sound/beach-rocks-percussion-one-shots-textures-4); Coconut Falling Impact (cmv0gs8m0eanioquu4xknnpjz, https://soundza.com/sound/coconut-falling-impact); Footstep in Snow Crunch (cmvfe00ifowsoy87en7lw2htm, https://soundza.com/sound/footstep-in-snow-crunch); Ice Cracking (cmv0gieta8byq357houxah5wv, https://soundza.com/sound/ice-cracking); Seashells Jamming Impact (cmukecyxxrx25b4ckunkz9pqq, https://soundza.com/sound/seashells-jamming-impact); Small Shells Clacking (cmukedb5qmiuuumkk01y16nor, https://soundza.com/sound/small-shells-clacking); Wood Bowl Drop Grain 4 (cmv5mx2p200al06l4a14ujylu, https://soundza.com/sound/wood-bowl-drop-grain-4)",
+    "date": "2026-12-25",
+    "edits": "a coconut, a wooden bowl and slowed shells rung at 520 to 1500 Hz into one big hollow shell, cracking ice, beach rocks and snow, small shells after; two takes; most of the sound under 400 Hz taken out for phone speakers; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "shell-grab",
+    "soundza": "Coconut Falling Impact (cmv0gs8m0eanioquu4xknnpjz, https://soundza.com/sound/coconut-falling-impact); Fish Slapping Ground (cmv0gn0c0pwyp1fd62fermoue, https://soundza.com/sound/fish-slapping-ground); Plunger Pop Loop (cmx8cic8y36gk9u7o7yjobeuw, https://soundza.com/sound/plunger-pop-loop); Small Shells Clacking (cmukedb5qmiuuumkk01y16nor, https://soundza.com/sound/small-shells-clacking); Squelch 4 (cmv5swsdk00yx06l6ey7qv83x, https://soundza.com/sound/squelch-4); Wet Impact Flesh Hit (cmviabb3h3e5vea48zzxxee4g, https://soundza.com/sound/wet-impact-flesh-hit); Wood Bowl Drop Grain 4 (cmv5mx2p200al06l4a14ujylu, https://soundza.com/sound/wood-bowl-drop-grain-4)",
+    "date": "2026-12-25",
+    "edits": "a wet hit and a fish slap on the hollow shell, four quick plunger pops and a squelch; two takes; most of the sound under 400 Hz taken out for phone speakers; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "shell-drag",
+    "soundza": "Ice Cracking (cmv0gieta8byq357houxah5wv, https://soundza.com/sound/ice-cracking); Sand Pouring (cmvl8isy2fy6fpvplxkaqioah, https://soundza.com/sound/sand-pouring); Stone Scrape Drag (cmvl83dkl5j1ozubuhqwx39x0, https://soundza.com/sound/stone-scrape-drag)",
+    "date": "2026-12-25",
+    "edits": "stone scraped over stone speeding up from 0.75 to 1.5, rung at a shell's notes, with cracking ice and sand; most of the sound under 400 Hz taken out for phone speakers; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "shell-clack",
+    "soundza": "Seashells Jamming Impact (cmukecyxxrx25b4ckunkz9pqq, https://soundza.com/sound/seashells-jamming-impact); Small Shells Clacking (cmukedb5qmiuuumkk01y16nor, https://soundza.com/sound/small-shells-clacking)",
+    "date": "2026-12-25",
+    "edits": "two seashells tapped together, slowed to 0.62 to 0.78 and rung at about 1 and 1.7 kHz, a smaller tap after; three takes; most of the sound under 400 Hz taken out for phone speakers; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "shell-cloak",
+    "soundza": "Breath Blow Whoosh (cmx5lqxhjmi5i01oxo2ux6gca, https://soundza.com/sound/breath-blow-whoosh); Fast Cloth Flap (cmujfhap2aiejj9o2z1c1h9ty, https://soundza.com/sound/fast-cloth-flap); Fish Slaps on Snow (cmv0gnuyo15h1qz9v53ecny5v, https://soundza.com/sound/fish-slaps-on-snow); Heavy Exhale Breath (cmw9p8qi51q5poca4ozw9gexc, https://soundza.com/sound/heavy-exhale-breath); Leather Belt Stretching (cmvr5c7riuj3s4mxjibdhp79b, https://soundza.com/sound/leather-belt-stretching); Squelch 4 (cmv5swsdk00yx06l6ey7qv83x, https://soundza.com/sound/squelch-4); Wet Impact Flesh Hit (cmviabb3h3e5vea48zzxxee4g, https://soundza.com/sound/wet-impact-flesh-hit)",
+    "date": "2026-12-25",
+    "edits": "leather squeezed, a wet hit and slap as she springs, cloth snapping open, a blown breath and an exhale sped up for the jet of air; most of the sound under 400 Hz taken out for phone speakers; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "shell-drop",
+    "soundza": "Fish Slapping Ground (cmv0gn0c0pwyp1fd62fermoue, https://soundza.com/sound/fish-slapping-ground); Fish Slaps on Snow (cmv0gnuyo15h1qz9v53ecny5v, https://soundza.com/sound/fish-slaps-on-snow); Footstep in Snow Crunch (cmvfe00ifowsoy87en7lw2htm, https://soundza.com/sound/footstep-in-snow-crunch); Heavy Body Fall on Dirt (cmukcyxhoiokay0h72tcs8yav, https://soundza.com/sound/heavy-body-fall-on-dirt); Ice Cracking (cmv0gieta8byq357houxah5wv, https://soundza.com/sound/ice-cracking); Plunger Pop Loop (cmx8cic8y36gk9u7o7yjobeuw, https://soundza.com/sound/plunger-pop-loop); Sand Pouring (cmvl8isy2fy6fpvplxkaqioah, https://soundza.com/sound/sand-pouring); Seashells Jamming Impact (cmukecyxxrx25b4ckunkz9pqq, https://soundza.com/sound/seashells-jamming-impact); Wet Impact Flesh Hit (cmviabb3h3e5vea48zzxxee4g, https://soundza.com/sound/wet-impact-flesh-hit); Wet Towel Floor Impact (cmviacabaxa18ks0h2otqo2io, https://soundza.com/sound/wet-towel-floor-impact)",
+    "date": "2026-12-25",
+    "edits": "a body fall, wet towels, a slowed wet hit and fish slaps landing together with more slaps after, three pieces of cracking ice, a snow crunch, small shells and sand; most of the sound under 400 Hz taken out for phone speakers; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "shell-stuck",
+    "soundza": "Fish Slaps on Snow (cmv0gnuyo15h1qz9v53ecny5v, https://soundza.com/sound/fish-slaps-on-snow); Leather Belt Stretching (cmvr5c7riuj3s4mxjibdhp79b, https://soundza.com/sound/leather-belt-stretching); Plunger Pop Hit (cmx8cingm2n6wcjbtk4pnkfzb, https://soundza.com/sound/plunger-pop-hit); Plunger Suction Pop (cmx8bjlryb34e4qs04yc9yshl, https://soundza.com/sound/plunger-suction-pop); Prehispanic Seashell Blow (cmukecm19jypcd9ppt1yizl8a, https://soundza.com/sound/prehispanic-seashell-blow); Squelch 4 (cmv5swsdk00yx06l6ey7qv83x, https://soundza.com/sound/squelch-4)",
+    "date": "2026-12-25",
+    "edits": "eight plunger pops falling in pitch in a run, then leather creaking at 0.6 to 0.95 speed over a long slowed squelch and a strained, slowed conch; most of the sound under 400 Hz taken out for phone speakers; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "shell-free",
+    "soundza": "Plunger Pop Hit (cmx8cingm2n6wcjbtk4pnkfzb, https://soundza.com/sound/plunger-pop-hit); Plunger Pop Loop (cmx8cic8y36gk9u7o7yjobeuw, https://soundza.com/sound/plunger-pop-loop); Plunger Suction Pop (cmx8bjlryb34e4qs04yc9yshl, https://soundza.com/sound/plunger-suction-pop); Squelch 4 (cmv5swsdk00yx06l6ey7qv83x, https://soundza.com/sound/squelch-4)",
+    "date": "2026-12-25",
+    "edits": "eight plunger pops, quicker and higher each time, a squelch under them; most of the sound under 400 Hz taken out for phone speakers; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "shell-rage",
+    "soundza": "Heavy Exhale Breath (cmw9p8qi51q5poca4ozw9gexc, https://soundza.com/sound/heavy-exhale-breath); Leather Belt Stretching (cmvr5c7riuj3s4mxjibdhp79b, https://soundza.com/sound/leather-belt-stretching); Prehispanic Seashell Blow (cmukecm19jypcd9ppt1yizl8a, https://soundza.com/sound/prehispanic-seashell-blow); Seashells Falling (cmukehqwz7fysnx3150acrkn0, https://soundza.com/sound/seashells-falling); Seashells Jamming Impact (cmukecyxxrx25b4ckunkz9pqq, https://soundza.com/sound/seashells-jamming-impact)",
+    "date": "2026-12-25",
+    "edits": "seashells shaken and chopped at 17 to 25 Hz, leather and an exhale over them, a torn conch behind; most of the sound under 400 Hz taken out for phone speakers; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "shell-heal",
+    "soundza": "Breath Blow Whoosh (cmx5lqxhjmi5i01oxo2ux6gca, https://soundza.com/sound/breath-blow-whoosh); Plastic Bottle Blow (cmx8bjwxqpx37goc3yttibsmm, https://soundza.com/sound/plastic-bottle-blow); Sand Pouring (cmvl8isy2fy6fpvplxkaqioah, https://soundza.com/sound/sand-pouring); Seashells Falling (cmukehqwz7fysnx3150acrkn0, https://soundza.com/sound/seashells-falling); Small Shells Clacking (cmukedb5qmiuuumkk01y16nor, https://soundza.com/sound/small-shells-clacking)",
+    "date": "2026-12-25",
+    "edits": "sand pouring away to nothing with a few seashells, then breaths blown across a bottle at two pitches and a soft breath, one shell set down at the end; most of the sound under 400 Hz taken out for phone speakers; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   }
+  ],
+  "licence": "Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own"
+ },
  "elite-wickmother.mp3": {
   "from": [
    {

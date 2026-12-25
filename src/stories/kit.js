@@ -795,6 +795,19 @@ export function startLoom(atk, { at = [0, 0.3], angry = false, hold = true, bubb
   e.brain.force = atk; e.cool = atk ? 0 : 1e9;
   return e;
 }
+// the Shellwarden on the Paleshore's stepped high ground (shellwarden.js): `at` as for the Veilcrane. It picks its own attacks; `atk` makes the next one that ('long': the long Reach)
+export const warden = () => G().run.elites.list.find((e) => e.kind === 'shellwarden');
+export const wardenSpot = (x, z) => topSpot(warden().spec.top, x, z);
+export function startWarden(atk, { at = [0, 0.4], angry = false, hold = true, bubbles = false } = {}) {
+  fresh({ bubbles, lash: false });
+  const e = warden(), P = wardenSpot(...at);
+  tp(P.x, P.y, P.z, Math.atan2(P.x - e.base.x, P.z - e.base.z));
+  if (hold) holdJelly();
+  e.cool = 1e9; step(170);                                             // she has seen you, and is up on her arms
+  if (angry) { e.hp = e.maxHp * 0.6; step(160); }
+  e.brain.force = atk; e.cool = atk ? 0 : 1e9;
+  return e;
+}
 export const clogFight = () => {
   fresh({ hurt: true, bubbles: false, lash: false });
   const { run, menus } = G();
@@ -929,6 +942,7 @@ export function underHold(B, d, a = 0) { const x = Math.sin(a) * d, z = Math.cos
 EVERY_ATTACK.shore = {
   wrackhound: Object.fromEntries(ELITE_ATTACKS.wrackhound.map((name) => [name, { is: 'volume', start: () => startHound(name) }])),
   saltwright: Object.fromEntries(ELITE_ATTACKS.saltwright.map((name) => [name, { is: 'volume', start: () => startSalty(name) }])),
+  shellwarden: Object.fromEntries(ELITE_ATTACKS.shellwarden.map((name) => [name, { is: 'volume', start: () => startWarden(name) }])),
 };
 // the test jungle's own Elites (src/jungle.js; checked by veilcrane/every-attack-warns and lampback/every-attack-warns)
 EVERY_ATTACK.jungle = { veilcrane: Object.fromEntries(ELITE_ATTACKS.veilcrane.map((name) => [name, { is: 'volume', start: () => startCrane(name) }])),

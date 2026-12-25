@@ -14,6 +14,7 @@ import { LIKENESS, LIKENESS_FRAGMENT, LIKENESS_VERTEX } from './shore-mirror.js'
 const TAU = Math.PI * 2, { sin, cos, hypot, atan2, abs, min, max } = Math;
 const clamp = (v, a = 0, b = 1) => max(a, min(b, v)), smooth = (a, b, v) => { const k = clamp((v - a) / (b - a)); return k * k * (3 - 2 * k); };
 const NEAR = 0.8, FAR = 1.3, ROAD = 0.27;                             // m from its spot they stand between, and how clear of the way up
+const CLOSE = LOOK.num('wrackhound-dead-close', 0.9), GONE = LOOK.num('wrackhound-glass-gone', 5);                 // m from the eye: how near one is for them to be drawn whole, how far off their likeness in the water has faded out
 const OWN = 0.36, MELT = 0.5;                                         // how much of `thaw` one of them takes, and how much of that its salt does
 const _v = new THREE.Vector3();
 
@@ -163,6 +164,7 @@ ${SHARED}
 #include <common>
 #include <logdepthbuf_pars_fragment>
 #ifdef LIKENESS_OF
+uniform float uSeen;
 ${LIKENESS_FRAGMENT}
 #endif
 uniform vec3 uSaltCol, uSaltDeep; uniform vec4 uCloud;   // how thick it is at its clearest and its cloudiest, how much of the light inside comes out through it, its sparkle
@@ -171,7 +173,7 @@ varying vec3 vL, vN, vV, vHue, vP, vEye; varying vec4 vSalt; varying float vHaze
 void main() {
   #include <logdepthbuf_fragment>
   #ifdef LIKENESS_OF
-  float seen = mirrored(); if (seen < 0.02) discard;
+  float seen = mirrored() * uSeen; if (seen < 0.02) discard;
   #endif
   vec3 flat_ = normalize(cross(dFdx(vV), dFdy(vV))), v = normalize(vV); if (dot(flat_, v) < 0.0) flat_ = -flat_;
   vec3 w = abs(flat_); w /= w.x + w.y + w.z;
@@ -196,36 +198,40 @@ void main() {
   gl_FragColor = vec4(mix(col, uHaze, vHaze), thick);${OUT}`;
 
 // ------------------------------------------------------------------ shapes
-function geometry(P, N, extra, ix) {
+function geometry(P, N, extra, ix, few) {
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); if (N) g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
-  for (const [name, a, n] of extra) g.setAttribute(name, new THREE.Float32BufferAttribute(a, n)); g.setIndex(ix); return g;
+  for (const [name, a, n] of extra) g.setAttribute(name, new THREE.Float32BufferAttribute(a, n)); g.setIndex([...ix, ...few]); g.userData = { all: ix.length, few: few.length }; return g;
 }
+// `ix`, the triangles close by, and `few`, those from further off or in the water: the same points, only some of the rows and the columns of them
+const some = (n, k) => Array.from({ length: k + 1 }, (_, i) => Math.round(i * n / k)), every = (n) => some(n, n);
+function sheet(ix, k0, s, rows, cols) { for (let i = 0; i + 1 < rows.length; i++) for (let j = 0; j + 1 < cols.length; j++) { const a = k0 + rows[i] * (s + 1) + cols[j], b = k0 + rows[i] * (s + 1) + cols[j + 1], c = k0 + rows[i + 1] * (s + 1) + cols[j], d = k0 + rows[i + 1] * (s + 1) + cols[j + 1]; ix.push(a, b, c, b, d, c); } }
 function innerShape() {
-  const P = [], N = [], S = [], ix = [], grid = (n, s, put) => { const k0 = P.length / 3; for (let i = 0; i <= n; i++) for (let j = 0; j <= s; j++) put(i / n, j / s); for (let i = 0; i < n; i++) for (let j = 0; j < s; j++) { const k = k0 + i * (s + 1) + j; ix.push(k, k + 1, k + s + 1, k + 1, k + s + 2, k + s + 1); } };
+  const P = [], N = [], S = [], ix = [], few = [], grid = (n, s, put, rows, cols) => { const k0 = P.length / 3; for (let i = 0; i <= n; i++) for (let j = 0; j <= s; j++) put(i / n, j / s); sheet(ix, k0, s, every(n), every(s)); sheet(few, k0, s, some(n, rows), some(s, cols)); };
   const point = (part, a, t, e) => { P.push(0, 0, 0); N.push(0, 1, 0); S.push(part, a, t, e); };
-  grid(9, 32, (t, a) => point(0, a * TAU, t, 0));
-  for (let k = 0; k < 15; k++) grid(9, 1, (t, e) => point(1, (k + 0.3 * sin(k * 7)) / 15 * TAU, t, e * 2 - 1));
-  for (let k = 0; k < 4; k++) grid(10, 1, (t, e) => point(2, (k + 0.5) / 4 * TAU, t, e * 2 - 1));
+  grid(9, 32, (t, a) => point(0, a * TAU, t, 0), 5, 16);
+  for (let k = 0; k < 15; k++) grid(9, 1, (t, e) => point(1, (k + 0.3 * sin(k * 7)) / 15 * TAU, t, e * 2 - 1), 4, 1);
+  for (let k = 0; k < 4; k++) grid(10, 1, (t, e) => point(2, (k + 0.5) / 4 * TAU, t, e * 2 - 1), 4, 1);
   // a stag beetle, stood up on its tail with its legs drawn in: each piece an egg [middle, half sizes, tipped] or a limb [through points, how thick]
-  const egg = (c, r, n = 9, s = 12, shape = (x) => x) => grid(n, s, (u, w) => { const a = u * Math.PI, b = w * TAU, q = [sin(a) * cos(b), cos(a), sin(a) * sin(b)], p = shape(q.map((v, i) => v * r[i])); P.push(p[0] + c[0], p[1] + c[1], p[2] + c[2]); const l = hypot(q[0] / r[0], q[1] / r[1], q[2] / r[2]); N.push(q[0] / r[0] / l, q[1] / r[1] / l, q[2] / r[2] / l); S.push(3, 0, 0, 0); });
-  const limb = (pts, r) => { const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), F = c.computeFrenetFrames(8), at = new THREE.Vector3(); grid(8, 5, (u, w) => { const i = Math.round(u * 8), a = w * TAU, q = r * (1 - 0.65 * u); c.getPoint(u, at); const n = [0, 1, 2].map((k) => cos(a) * F.normals[i].getComponent(k) + sin(a) * F.binormals[i].getComponent(k)); P.push(at.x + n[0] * q, at.y + n[1] * q, at.z + n[2] * q); N.push(...n); S.push(3, 0, 0, 0); }); };
-  for (const s of [-1, 1]) egg([s * 0.062, 0.34, -0.015], [0.078, 0.215, 0.088], 9, 12);   // wing cases, a seam between
+  const egg = (c, r, n = 6, s = 10) => grid(n, s, (u, w) => { const a = u * Math.PI, b = w * TAU, q = [sin(a) * cos(b), cos(a), sin(a) * sin(b)], p = q.map((v, i) => v * r[i]); P.push(p[0] + c[0], p[1] + c[1], p[2] + c[2]); const l = hypot(q[0] / r[0], q[1] / r[1], q[2] / r[2]); N.push(q[0] / r[0] / l, q[1] / r[1] / l, q[2] / r[2] / l); S.push(3, 0, 0, 0); }, 4, 5);
+  const limb = (pts, r) => { const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), F = c.computeFrenetFrames(6), at = new THREE.Vector3(); grid(6, 4, (u, w) => { const i = Math.round(u * 6), a = w * TAU, q = r * (1 - 0.65 * u); c.getPoint(u, at); const n = [0, 1, 2].map((k) => cos(a) * F.normals[i].getComponent(k) + sin(a) * F.binormals[i].getComponent(k)); P.push(at.x + n[0] * q, at.y + n[1] * q, at.z + n[2] * q); N.push(...n); S.push(3, 0, 0, 0); }, 2, 3); };
+  for (const s of [-1, 1]) egg([s * 0.062, 0.34, -0.015], [0.078, 0.215, 0.088], 8, 12);   // wing cases, a seam between
   egg([0, 0.565, 0], [0.128, 0.072, 0.075]); egg([0, 0.655, 0.012], [0.088, 0.05, 0.05]);
   for (const s of [-1, 1]) {
     limb([[s * 0.045, 0.69, 0.02], [s * 0.115, 0.76, 0.03], [s * 0.115, 0.85, 0.035], [s * 0.035, 0.90, 0.04]], 0.021); limb([[s * 0.112, 0.80, 0.03], [s * 0.075, 0.825, 0.035], [s * 0.055, 0.83, 0.036]], 0.012);
     for (const [y, o, d] of [[0.53, 0.20, 0.13], [0.42, 0.21, -0.05], [0.30, 0.17, -0.12]]) limb([[s * 0.05, y, 0.05], [s * o, y + 0.03, 0.10], [s * (o - 0.03), y + d * 0.6, 0.155], [s * 0.05, y + d, 0.14]], 0.017);
   }
-  return geometry(P, N, [['aShape', S, 4]], ix);
+  return geometry(P, N, [['aShape', S, 4]], ix, few);
 }
 function saltShape() {
-  const P = [], C = [], F = [], ix = [], n = 20, s = 34;
+  const P = [], C = [], F = [], ix = [], few = [], n = 20, s = 34;
   for (let i = 0; i <= n; i++) for (let j = 0; j <= s; j++) { const a = i / n * Math.PI, b = j / s * TAU; P.push(sin(a) * cos(b), cos(a), sin(a) * sin(b)); C.push(0, 0, 0, 0); F.push(0, 1, 0); }
   for (let i = 0; i < n; i++) for (let j = 0; j < s; j++) { const k = i * (s + 1) + j; if (i) ix.push(k, k + 1, k + s + 1); if (i < n - 1) ix.push(k + 1, k + s + 2, k + s + 1); }
+  sheet(few, 0, s, some(n, 10), some(s, 17));
   // salt grows in cubes: round the foot
   const box = new THREE.BoxGeometry(2, 2, 2), bp = box.attributes.position.array, bn = box.attributes.normal.array, random = rng(5);
-  for (let k = 0; k < 38; k++) { const k0 = P.length / 3, a = k * 2.399963, up = -0.95 - 0.5 * random(), big = 0.022 + 0.055 * random() ** 2; for (let i = 0; i < 24; i++) { P.push(bp[i * 3], bp[i * 3 + 1], bp[i * 3 + 2]); F.push(bn[i * 3], bn[i * 3 + 1], bn[i * 3 + 2]); C.push(1, a, up, big); } for (const i of box.index.array) ix.push(k0 + i); }
+  for (let k = 0; k < 38; k++) { const k0 = P.length / 3, a = k * 2.399963, up = -0.95 - 0.5 * random(), big = 0.022 + 0.055 * random() ** 2; for (let i = 0; i < 24; i++) { P.push(bp[i * 3], bp[i * 3 + 1], bp[i * 3 + 2]); F.push(bn[i * 3], bn[i * 3 + 1], bn[i * 3 + 2]); C.push(1, a, up, big); } for (const i of box.index.array) { ix.push(k0 + i); if (big > 0.04) few.push(k0 + i); } }
   box.dispose();
-  return geometry(P, null, [['aCube', C, 4], ['aFace', F, 3]], ix);
+  return geometry(P, null, [['aCube', C, 4], ['aFace', F, 3]], ix, few);
 }
 
 export class Dead {
@@ -246,9 +252,14 @@ export class Dead {
     for (const g of [inner, salt]) { g.instanceCount = n; for (const k of ['iAt', 'iTurn', 'iState', 'iHue', 'iPose']) g.setAttribute(k, this[k]); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(home.x, home.y + 0.5, home.z), 2.2); }
     add(inner, new THREE.ShaderMaterial({ name: 'wrackhound dead inside', uniforms: U, vertexShader: INNER_VERTEX, fragmentShader: INNER_FRAGMENT, side: THREE.DoubleSide }), 'wrackhound dead', 0);
     this.salt = add(salt, new THREE.ShaderMaterial({ name: 'wrackhound dead salt', uniforms: U, vertexShader: SALT_VERTEX, fragmentShader: SALT_FRAGMENT, transparent: true, depthWrite: false }), 'wrackhound dead salt', 1);
-    this.likeness = add(salt, new THREE.ShaderMaterial({ name: 'wrackhound dead likeness', uniforms: U, vertexShader: SALT_VERTEX, fragmentShader: SALT_FRAGMENT, defines: { LIKENESS_OF: 1 }, transparent: LIKENESS.transparent, depthWrite: LIKENESS.depthWrite, side: THREE.BackSide }), 'wrackhound dead likeness', LIKENESS.renderOrder);
+    this.likeness = add(salt, new THREE.ShaderMaterial({ name: 'wrackhound dead likeness', uniforms: { ...U, uSeen: this.seen = { value: 1 } }, vertexShader: SALT_VERTEX, fragmentShader: SALT_FRAGMENT, defines: { LIKENESS_OF: 1 }, transparent: LIKENESS.transparent, depthWrite: LIKENESS.depthWrite, side: THREE.BackSide }), 'wrackhound dead likeness', LIKENESS.renderOrder);
+    // how fine each is drawn, asked as it is drawn: whole with one of them near the eye, lighter further off and always in the water
+    const near = (eye) => this.list.some((d) => hypot(eye.x - home.x - d.x, eye.y - d.y, eye.z - home.z - d.z) < CLOSE), range = (g, whole) => (whole ? g.setDrawRange(0, g.userData.all) : g.setDrawRange(g.userData.all, g.userData.few));
+    for (const o of this.holder.children) o.onBeforeRender = (_r, _s, camera, g) => { range(g, o !== this.likeness && near(camera.position)); this.fade(camera); };
     this.reset();
   }
+  // their likeness in the water goes with how far off they are, and past that it isn't drawn
+  fade(camera) { const d = camera.position.distanceTo(this.home); this.seen.value = clamp(GONE - d); this.distant = d > GONE; this.likeness.visible = this.salt.visible && !this.distant; }
   // where they stand: on level, dry, firm ground at the edge of its high ground, off the way up and the river's bed, near one another in twos and threes
   find(random) {
     const { land: L, start } = this.jungle, { x: X, y: Y, z: Z } = this.home, out = [], lines = [...(L.roads || []), L.river || []];
@@ -305,7 +316,7 @@ export class Dead {
     }
     this.was = this.thaw;
     if (wrote) iAt.needsUpdate = iTurn.needsUpdate = iState.needsUpdate = true;
-    this.salt.visible = this.likeness.visible = many > 0 && this.thaw < 1; this.holder.children[0].visible = many > 0 && this.thaw < 1;
+    this.salt.visible = many > 0 && this.thaw < 1; this.likeness.visible = this.salt.visible && !this.distant; this.holder.children[0].visible = many > 0 && this.thaw < 1;
   }
   // a lean on a spring, toward (tx, tz)
   rock(d, dt, tx, tz, k, c) { const n = Math.ceil(dt / 0.01); for (let q = 0; q < n; q++) { const s = dt / n; d.vx += ((tx - d.lx) * k - d.vx * c) * s; d.vz += ((tz - d.lz) * k - d.vz * c) * s; d.lx += d.vx * s; d.lz += d.vz * s; } }

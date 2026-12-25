@@ -2,6 +2,16 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1202 draws the Wrackhound, its reflection and the dead it keeps in salt more lightly the further off they are, and not at all when they are out of the picture: about 187,000 triangles from anywhere becomes about 146,000 right beside it, 37,000 from 3 m and none behind you. It should look the same.
+
+v1201 draws the Shellwarden (the hidden shore's octopus Elite) and its shells in fewer triangles the smaller they are on screen: about 33,700 from the play camera on a phone, down from 76,600, and about 13,800 from a little over two metres off.
+
+v1200 The Saltwright's body is drawn in fewer triangles the smaller it is on the screen: on a phone 26,000 or 13,000 in its fight and 7,000 from across the shore, where it was always 52,600.
+
+v1199 makes the Tanglecrown's tail swing round to its next lane between two blows of a Treefall, where it used to snap there in one frame by up to 2 m; it also no longer twitches as it is picked up, and a tail raised when the shed begins comes down.
+
+v1198 - The Paleshore, the hidden test world (`?shore=1`), has its first Elite: the Shellwarden, an octopus asleep beside a heap of shells on the stepped high ground. She strikes with her long arms, throws a shell and drags it back through whatever stands between, and leaps to come down flat with the skin between her arms spread. Beat her and she is well again, and stays: she gives her shells away to three little hermit crabs that trade up one after another, hides among the stones with one gold eye on you, tries shells on, naps with the crabs climbing over her arms, and lays an arm on you if you come close and wait. The normal game is unchanged.
+
 v1197 keeps the Tanglecrown's tail where it came down after a Treefall or a Sweep, instead of swinging it back 1 m through whatever stood between, the taproot too; a Treefall only picks lanes the tail can turn to clear of the taproot; and a Coil goes slack before it lets go, so the ring no longer folds up into a heap.
 
 v1196 The Paleshore's first Elite (`?shore=1`, still hidden): the Wrackhound, a brown hyena that keeps the shore's dead in salt. Its reflection breaks loose and runs a lane before the body does, it snaps three times in front of it, and it shakes the salt off its coat in rings, the far ring first. Every third run it slips and lies there for 2 seconds. Under 65% Health three reflections run at once. Beaten, the magenta leaves it, its dead swim away, its river comes down, and it lives on its high ground.

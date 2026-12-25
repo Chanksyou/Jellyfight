@@ -1,9 +1,9 @@
 // The last 5 versions in one short sentence each, newest first, for the title screen's version (main.js `.ver-log`).
 // The build bot rewrites this file (tools/number-build.mjs) from each note's `Short:` line (changes/README.md).
 export const VERSIONS = [
-  ["v1197", "The Tanglecrown's tail stays where it falls and never swings back."],
-  ["v1196", "Test shore: the Wrackhound hunts there, and its reflection runs first."],
-  ["v1195", "In the test bog, the Underbell wakes at 5:00: a new Boss."],
-  ["v1194", "Test world: a mantis shrimp Elite, the Saltwright, on the Paleshore."],
-  ["v1193", "The Tanglecrown no longer heaps up on itself or falls through roots."]
+  ["v1202", "Behind-the-scenes: the test shore's Wrackhound is cheaper to draw."],
+  ["v1201", "The Shellwarden is easier for phones to draw. It looks the same."],
+  ["v1200", "The Saltwright is lighter to draw on phones. It looks the same."],
+  ["v1199", "The Tanglecrown's tail swings round between blows, never snaps."],
+  ["v1198", "Test world: a giant octopus guards the Paleshore's high ground."]
 ];

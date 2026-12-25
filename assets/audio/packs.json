@@ -6016,6 +6016,320 @@
    }
   }
  },
+ "elite-shellwarden": {
+  "file": "elite-shellwarden.mp3",
+  "for": [
+   "elite shellwarden"
+  ],
+  "bytes": 156045,
+  "native24": true,
+  "seconds": 15.53,
+  "roles": {
+   "shell-call": {
+    "cue": [
+     "shellCall",
+     "wake"
+    ],
+    "vol": 0.22,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 0.055,
+      "length": 1.0906,
+      "peak": 0.4046
+     }
+    ]
+   },
+   "shell-angry": {
+    "cue": [
+     "shellCall",
+     "angry"
+    ],
+    "vol": 0.3,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 1.2006,
+      "length": 0.8734,
+      "peak": 0.1029
+     }
+    ]
+   },
+   "shell-well": {
+    "cue": [
+     "shellCall",
+     "well"
+    ],
+    "vol": 0.14,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 2.1289,
+      "length": 0.937,
+      "peak": 0.1783
+     }
+    ]
+   },
+   "shell-hurt": {
+    "cue": [
+     "shellHurt"
+    ],
+    "vol": 0.13,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 3.121,
+      "length": 0.1506,
+      "peak": 0.0589
+     },
+     {
+      "start": 3.3265,
+      "length": 0.1512,
+      "peak": 0.0094
+     }
+    ]
+   },
+   "shell-step": {
+    "cue": [
+     "shellStep",
+     1
+    ],
+    "vol": 0.12,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 3.5327,
+      "length": 0.115,
+      "peak": 0.0268
+     },
+     {
+      "start": 3.7027,
+      "length": 0.1228,
+      "peak": 0.021
+     },
+     {
+      "start": 3.8805,
+      "length": 0.131,
+      "peak": 0.0264
+     }
+    ]
+   },
+   "shell-rear": {
+    "cue": [
+     "shellRear"
+    ],
+    "vol": 0.26,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 4.0665,
+      "length": 0.8073,
+      "peak": 0.4323
+     }
+    ]
+   },
+   "shell-slam": {
+    "cue": [
+     "shellSlam",
+     1
+    ],
+    "vol": 0.38,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 4.9288,
+      "length": 0.2518,
+      "peak": 0.0094
+     },
+     {
+      "start": 5.2356,
+      "length": 0.2304,
+      "peak": 0.0079
+     },
+     {
+      "start": 5.521,
+      "length": 0.2723,
+      "peak": 0.009
+     }
+    ]
+   },
+   "shell-throw": {
+    "cue": [
+     "shellThrow"
+    ],
+    "vol": 0.4,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 5.8483,
+      "length": 0.4083,
+      "peak": 0.1157
+     }
+    ]
+   },
+   "shell-land": {
+    "cue": [
+     "shellLand"
+    ],
+    "vol": 0.48,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 6.3115,
+      "length": 0.4094,
+      "peak": 0.0113
+     },
+     {
+      "start": 6.776,
+      "length": 0.548,
+      "peak": 0.0106
+     }
+    ]
+   },
+   "shell-grab": {
+    "cue": [
+     "shellGrab"
+    ],
+    "vol": 0.24,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 7.3789,
+      "length": 0.2038,
+      "peak": 0.0116
+     },
+     {
+      "start": 7.6378,
+      "length": 0.194,
+      "peak": 0.0101
+     }
+    ]
+   },
+   "shell-drag": {
+    "cue": [
+     "shellDrag",
+     0.4
+    ],
+    "vol": 0.32,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 7.8867,
+      "length": 0.407,
+      "peak": 0.2534
+     }
+    ]
+   },
+   "shell-clack": {
+    "cue": [
+     "shellClack"
+    ],
+    "vol": 0.12,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 8.3487,
+      "length": 0.1439,
+      "peak": 0.0054
+     },
+     {
+      "start": 8.5476,
+      "length": 0.1632,
+      "peak": 0.005
+     },
+     {
+      "start": 8.7659,
+      "length": 0.1467,
+      "peak": 0.0051
+     }
+    ]
+   },
+   "shell-cloak": {
+    "cue": [
+     "shellCloak"
+    ],
+    "vol": 0.36,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 8.9676,
+      "length": 0.6495,
+      "peak": 0.0393
+     }
+    ]
+   },
+   "shell-drop": {
+    "cue": [
+     "shellDrop"
+    ],
+    "vol": 0.58,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 9.6721,
+      "length": 0.8904,
+      "peak": 0.0106
+     }
+    ]
+   },
+   "shell-stuck": {
+    "cue": [
+     "shellStuck"
+    ],
+    "vol": 0.32,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 10.6175,
+      "length": 1.4474,
+      "peak": 0.9751
+     }
+    ]
+   },
+   "shell-free": {
+    "cue": [
+     "shellFree"
+    ],
+    "vol": 0.22,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 12.1199,
+      "length": 0.4953,
+      "peak": 0.3428
+     }
+    ]
+   },
+   "shell-rage": {
+    "cue": [
+     "shellRage"
+    ],
+    "vol": 0.32,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 12.6701,
+      "length": 0.9416,
+      "peak": 0.121
+     }
+    ]
+   },
+   "shell-heal": {
+    "cue": [
+     "shellHeal"
+    ],
+    "vol": 0.15,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 13.6668,
+      "length": 1.8115,
+      "peak": 0.8246
+     }
+    ]
+   }
+  }
+ },
  "boss-tanglecrown": {
   "file": "boss-tanglecrown.mp3",
   "for": [

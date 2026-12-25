@@ -664,6 +664,7 @@ export const sfx = {
     if (kind === 'gloamwing') return sfx.gloamTwitch(0.7);
     if (kind === 'lampback') return sfx.lampCall('fear');
     if (kind === 'loomwalker') return sfx.loomCall('alarm');
+    if (kind === 'shellwarden') return sfx.shellCall('wake');
     if (kind === 'wickmother') return sfx.wickCall('wake');
     if (kind === 'wrackhound') return sfx.wrackCall('wake');
     if (kind === 'saltwright') return sfx.saltCall('wake');
@@ -3533,6 +3534,153 @@ export const sfx = {
     swell('noise', [3000, 1800, 900], 1.2, 0.03, { peak: 0.2, q: 1 });
     for (const [m, v, d] of [[1, 0.07, 1.8], [2, 0.06, 1.8], [3, 0.03, 1.4]]) tone('sine', f * m, f * m * 0.999, d, v, 0.25);
     [4, 5, 6, 8].forEach((m, i) => swell('triangle', [f * m * 0.99, f * m], 2.4 - i * 0.2, 0.035 - i * 0.005, { delay: 0.45 + i * 0.2, peak: 0.3 }));
+  },
+  // the Shellwarden (elites.js): a big land-walking octopus on a moonlit salt shore, a hoarder of shells. Wet skin, suckers and breath
+  // against big hollow shells and salt crust breaking. Her takes are a real conch, breaths blown and drawn, plungers, wet cloth and
+  // fish slapped down, leather, seashells, ice for the salt crust and pouring sand (pack elite-shellwarden); her voice, telegraphs and
+  // big hits keep these synthesized sounds as a light top (under), the rest play recorded alone.
+  // her voice: wake is a wet, deep, hollow breath blown through a big shell, angry the same torn open, well soft, low and contented
+  shellCall(mood) {
+    if (!ready() || !gap('shellCall', 300)) return;
+    const before = taken;
+    if (mood === 'well') { if (sample('shell-well')) return; } else if (mood === 'angry') { if (sample('shell-angry', { urgent: true })) return; } else if (sample('shell-call')) return;
+    const j = jitter(0.05);
+    under(before, () => { if (mood === 'well') {
+      swell('triangle', [233 * j, 247 * j, 220 * j], 0.95, 0.045, { peak: 0.3 }); swell('sine', [466 * j, 494 * j, 440 * j], 0.9, 0.03, { peak: 0.35 });
+      swell('noise', [700 * j, 860 * j, 620 * j], 0.95, 0.03, { peak: 0.4, q: 4 });
+    } else if (mood === 'angry') {
+      const torn = tremolo(now(), now() + 0.87, 27, 0.75); torn.lfo.frequency.linearRampToValueAtTime(38, now() + 0.8); torn.out.connect(sfxBus);
+      swell('sawtooth', [330 * j, 495 * j, 392 * j], 0.85, 0.07, { peak: 0.2, out: torn.out }); swell('noise', [1300 * j, 2400 * j, 1100 * j], 0.85, 0.17, { peak: 0.15, q: 1.4 });
+    } else {
+      const wet = tremolo(now(), now() + 1.12, 6, 0.35); wet.lfo.frequency.linearRampToValueAtTime(10, now() + 1); wet.out.connect(sfxBus);
+      for (const [m, v] of [[1, 0.055], [2, 0.03], [3, 0.018]]) swell('triangle', [238 * m * j, 284 * m * j, 257 * m * j], 1.1, v, { peak: 0.35, out: wet.out });
+      swell('noise', [540 * j, 760 * j, 600 * j], 1.1, 0.12, { peak: 0.35, q: 5, out: wet.out }); swell('noise', [1500 * j, 2100 * j, 1300 * j], 1, 0.03, { peak: 0.4, q: 2 });
+    } });
+  },
+  // a hit on her: a short wet flinch, the breath knocked out
+  shellHurt() {
+    if (!ready() || !gap('shellHurt', 80)) return; const j = jitter(0.09), before = taken;
+    if (sample('shell-hurt', { soft: true, max: 1 })) return;
+    under(before, () => { noise(1300 * j, 1.6, 0.08, 0.1, 'bandpass', 0, 600 * j); tone('sine', 340 * j, 170, 0.09, 0.08); noise(2600 * j, 0.9, 0.13, 0.05, 'bandpass', 0.02, 1500 * j); });
+  },
+  // a sucker or two planting and peeling (k: how hard): a very quiet wet pop, played often
+  shellStep(k = 1) {
+    if (!ready() || !gap('shellStep', 60)) return; const j = jitter(0.15);
+    quieter(Math.max(0.05, Math.min(1.2, k)), () => {
+      if (sample('shell-step', { soft: true, max: 2 })) return;
+      tone('sine', 380 * j, 620 * j, 0.03, 0.045); noise(1500 * j, 2, 0.04, 0.03, 'bandpass', 0, 800 * j); tone('sine', 520 * j, 900 * j, 0.025, 0.03, 0.065);
+    });
+  },
+  // the wind-up of her slam: eight arms go up, skin sliding, suckers peeling one after another, a breath drawn in (about 0.8 s)
+  shellRear() {
+    if (!ready() || !gap('shellRear', 200)) return; const j = jitter(0.05), before = taken;
+    if (sample('shell-rear', { urgent: true })) return;
+    under(before, () => {
+      swell('noise', [700 * j, 1200 * j, 2300 * j], 0.82, 0.12, { peak: 0.85, q: 1.4 }); swell('noise', [500 * j, 740 * j, 980 * j], 0.8, 0.1, { peak: 0.7, q: 4 });
+      [0.04, 0.17, 0.28, 0.38, 0.47, 0.55, 0.62, 0.69].forEach((t, i) => tone('sine', (420 + i * 35) * j, (760 + i * 60) * j, 0.035, 0.08, t));
+    });
+  },
+  // one heavy wet arm slapped flat on salt (k: how hard): the crack of the crust, a thud, a slap. Eight or more come within 1.5 s, so it is short
+  shellSlam(k = 1) {
+    if (!ready() || !gap('shellSlam', 50)) return; const j = jitter(0.12), before = taken;
+    quieter(Math.max(0.05, Math.min(1.2, k)), () => {
+      if (sample('shell-slam', { urgent: true, max: 4 })) return;
+      under(before, () => { noise(1500 * j, 1, 0.09, 0.3, 'bandpass', 0, 620 * j); tone('sine', 170 * j, 62, 0.16, 0.2); noise(4300 * j, 1.8, 0.05, 0.16, 'bandpass', 0.004); patter(2, 0.03, 0.14, 0.04); });
+    });
+  },
+  // an arm whipping a big shell away: a whoosh with weight
+  shellThrow() {
+    if (!ready() || !gap('shellThrow', 120)) return; const j = jitter(0.07), before = taken;
+    if (sample('shell-throw', { urgent: true })) return;
+    under(before, () => {
+      swell('noise', [420 * j, 1500 * j, 700 * j], 0.4, 0.28, { peak: 0.35, q: 1.1 }); swell('noise', [620 * j, 940 * j, 560 * j], 0.42, 0.12, { peak: 0.4, q: 6 });   // the air over its mouth
+      tone('sine', 210 * j, 90, 0.2, 0.1, 0.06);
+    });
+  },
+  // a big hollow shell cracking down on salt and rocks
+  shellLand() {
+    if (!ready() || !gap('shellLand', 100)) return; const j = jitter(0.07), before = taken;
+    if (sample('shell-land', { urgent: true })) return;
+    under(before, () => {
+      noise(3600 * j, 1.2, 0.06, 0.18, 'bandpass'); tone('sine', 180 * j, 60, 0.22, 0.2);
+      for (const [f, v] of [[520, 0.09], [890, 0.05], [1500, 0.03]]) { tone('triangle', f * j, f * 0.97 * j, 0.16, v); tone('triangle', f * 1.12 * j, f * 1.1 * j, 0.09, v * 0.35, 0.14); }   // the hollow of it, and its bounce
+      noise(1300 * j, 0.8, 0.2, 0.1, 'bandpass', 0.01, 700 * j); patter(5, 0.05, 0.35, 0.035);
+    });
+  },
+  // an arm smacking on to the shell and gripping: suckers taking hold
+  shellGrab() {
+    if (!ready() || !gap('shellGrab', 100)) return; if (sample('shell-grab')) return; const j = jitter(0.08);
+    noise(1400 * j, 1.2, 0.07, 0.19, 'bandpass', 0, 700 * j); tone('triangle', 640 * j, 610 * j, 0.09, 0.075); for (let i = 0; i < 4; i++) tone('sine', (520 + i * 60) * j, (300 + i * 30) * j, 0.028, 0.05 - i * 0.006, 0.05 + i * 0.032);
+  },
+  // the shell scraped back fast over the salt, rising all the way, gone at secs
+  shellDrag(secs = 0.4) {
+    if (!ready() || !gap('shellDrag', 150)) return; const j = jitter(0.05), d = Math.max(0.15, secs), before = taken;
+    if (sample('shell-drag', { urgent: true, steady: true, secs: d })) return;
+    under(before, () => {
+      const grit = tremolo(now(), now() + d + 0.02, 47, 0.45); grit.out.connect(sfxBus);
+      swell('noise', [900 * j, 1700 * j, 3300 * j], d, 0.17, { peak: 0.85, q: 1.1, out: grit.out }); swell('noise', [600 * j, 860 * j, 1250 * j], d, 0.1, { peak: 0.85, q: 6 });
+    });
+  },
+  // a shell put down on a heap of shells: light, hollow and pretty (her peaceful life too)
+  shellClack() {
+    if (!ready() || !gap('shellClack', 70)) return; if (sample('shell-clack')) return; const j = jitter(0.1);
+    tone('triangle', 1080 * j, 1040 * j, 0.07, 0.05); tone('sine', 1780 * j, 1740 * j, 0.09, 0.03); noise(3400 * j, 3, 0.015, 0.05, 'bandpass'); tone('triangle', 1420 * j, 1390 * j, 0.05, 0.022, 0.06);
+  },
+  // she squeezes and springs: her skin opening like a wet sail over a jet of air
+  shellCloak() {
+    if (!ready() || !gap('shellCloak', 200)) return; const j = jitter(0.05), before = taken;
+    if (sample('shell-cloak', { urgent: true })) return;
+    under(before, () => {
+      noise(1000 * j, 1.2, 0.09, 0.12, 'bandpass', 0, 520 * j); swell('noise', [600 * j, 1900 * j, 1100 * j], 0.62, 0.21, { delay: 0.08, peak: 0.25, q: 0.9 });
+      const sail = tremolo(now(), now() + 0.72, 15, 0.5); sail.out.connect(sfxBus); swell('noise', [420 * j, 760 * j, 480 * j], 0.55, 0.14, { delay: 0.12, peak: 0.3, q: 1.2, out: sail.out });
+      tone('sine', 120 * j, 240 * j, 0.25, 0.1, 0.06);
+    });
+  },
+  // her whole body down from 35 cm, the biggest hit she has: weight, a wide wet slap, the salt breaking up, her arms coming down after
+  shellDrop() {
+    if (!ready() || !gap('shellDrop', 200)) return; const j = jitter(0.05), before = taken;
+    if (sample('shell-drop', { urgent: true })) return;
+    under(before, () => {
+      tone('sine', 150 * j, 36, 0.55, 0.28); tone('triangle', 290 * j, 85 * j, 0.22, 0.14); noise(1100 * j, 0.7, 0.2, 0.24, 'bandpass', 0, 460 * j); noise(4200 * j, 1.2, 0.1, 0.14, 'bandpass', 0.003);
+      for (const t of [0.1, 0.17, 0.26]) { noise(1600 * j, 1.2, 0.07, 0.08, 'bandpass', t, 700 * j); noise(5000 * j, 2, 0.03, 0.05, 'bandpass', t + 0.01); }
+      swell('noise', [3000 * j, 1700 * j], 0.6, 0.06, { delay: 0.05, peak: 0.1, q: 0.8 }); patter(6, 0.1, 0.6, 0.04);
+    });
+  },
+  // stuck, her opening: eight arms' suckers clamp in a run, then won't let go, a strained creak and a long wet pull (about 1.4 s)
+  shellStuck() {
+    if (!ready() || !gap('shellStuck', 400)) return; const j = jitter(0.05), before = taken;
+    if (sample('shell-stuck', { urgent: true })) return;
+    under(before, () => {
+      for (let i = 0; i < 8; i++) tone('sine', (640 - i * 30) * j, (330 - i * 14) * j, 0.035, 0.07 - i * 0.004, i * 0.034);
+      const creak = tremolo(now(), now() + 1.47, 13, 0.85); creak.lfo.frequency.linearRampToValueAtTime(29, now() + 1.3); creak.out.connect(sfxBus);
+      swell('sawtooth', [260 * j, 330 * j, 520 * j], 1.15, 0.062, { delay: 0.28, peak: 0.75, out: creak.out }); swell('noise', [800 * j, 1100 * j, 1900 * j], 1.15, 0.14, { delay: 0.28, peak: 0.75, q: 2.2, out: creak.out });
+      swell('noise', [520 * j, 640 * j, 900 * j], 1.1, 0.07, { delay: 0.3, peak: 0.7, q: 5 });
+    });
+  },
+  // the suckers coming loose: pop, pop, pop, quicker and higher
+  shellFree() {
+    if (!ready() || !gap('shellFree', 200)) return; if (sample('shell-free')) return; const j = jitter(0.06);
+    [0, 0.085, 0.155, 0.22, 0.275, 0.325, 0.37, 0.41].forEach((t, i) => { tone('sine', (300 + i * 40) * j, (640 + i * 85) * j, 0.04, 0.11, t); noise((1300 + i * 120) * j, 2, 0.025, 0.04, 'bandpass', t); });
+  },
+  // rage, under 65% Health: skin bristling, a hard rattle of shells, a torn breath
+  shellRage() {
+    if (!ready() || !gap('shellRage', 300)) return; const j = jitter(0.05), before = taken;
+    if (sample('shell-rage', { urgent: true })) return;
+    under(before, () => {
+      const rattle = tremolo(now(), now() + 0.95, 17, 0.8); rattle.lfo.frequency.linearRampToValueAtTime(25, now() + 0.9); rattle.out.connect(sfxBus);
+      swell('noise', [3600 * j, 4800 * j, 4000 * j], 0.92, 0.12, { peak: 0.25, q: 2.5, out: rattle.out }); for (let i = 0; i < 9; i++) tone('triangle', (1250 + (i * 7 % 5) * 170) * j, (1200 + (i * 7 % 5) * 165) * j, 0.035, 0.035, 0.03 + i * 0.09);
+      swell('noise', [900 * j, 1700 * j, 800 * j], 0.9, 0.1, { peak: 0.2, q: 1.2 }); swell('sawtooth', [240 * j, 300 * j, 220 * j], 0.85, 0.03, { peak: 0.2, out: rattle.out });
+    });
+  },
+  // beaten, the mark leaves her (played in place of boom): grains of salt running off, then a calm low breath through a shell (about 2 s)
+  shellHeal() {
+    if (!ready() || !gap('shellHeal', 500)) return; const j = jitter(0.015), f = 247 * j, before = taken;
+    if (sample('shell-heal')) return;
+    under(before, () => {
+      swell('noise', [5200, 3800, 2600], 1.5, 0.04, { peak: 0.15, q: 0.9 }); patter(6, 0.05, 0.9, 0.025);
+      [1, 2, 3, 4, 6].forEach((m, i) => swell(i ? 'sine' : 'triangle', [f * m * 0.98, f * m], 1.6 - i * 0.15, 0.05 - i * 0.008, { delay: 0.4 + i * 0.12, peak: 0.45 }));
+      swell('noise', [620 * j, 820 * j, 640 * j], 1.3, 0.035, { delay: 0.65, peak: 0.4, q: 5 });
+    });
   },
   // the Wickmother (elites.js): a giant black salamander in the dark bog, a mother and a lamplighter with flames for eggs on her back.
   // Wet and low in her voice, hot and hissing in her fire: marsh gas catching with a soft whoomp, never an explosion. Her takes are
