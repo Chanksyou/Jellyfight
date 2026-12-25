@@ -85,8 +85,8 @@ export class ShoreRiver {
     for (const F of falls) { const lines = strandsOf(land, F, R, levelAt, 1); F.steps = [-1, 1].map((way) => lines.some((l) => l.gone && l.v * way > 0 && abs(l.v) < 0.7)); F.lanes = lines.every((l) => abs(l.v) > 0.7 || (!l.gone && F.y - l.foot.y > F.high * 0.7)) && lines.map((l) => l.foot.y); }
     const free = (F, off, y) => { if (!F.lanes) return 0; const v = max(-1, min(1, off / (off < 0 ? F.left : F.right))); let k = 1; while (k < STRANDS && DIRS[k] < v) k++; const lands = F.lanes[k - 1] + (F.lanes[k] - F.lanes[k - 1]) * (v - DIRS[k - 1]) / (DIRS[k] - DIRS[k - 1]); return smooth(F.y - 0.02, F.y - 0.05, y) * smooth(lands + 0.02, lands + 0.06, y); };
     const lipAt = (F, off) => { const u = max(0, min(15.999, (off / (off < 0 ? F.left : F.right) + 1) * 8)), k = u | 0; return F.lips[k] + (F.lips[k + 1] - F.lips[k]) * (u - k); };
-    const off = (F, s) => max(0, R[F.i].s - s, s - R[F.e].s);      // (how far along from the nearest fall. Down that, what runs on the rock is no wider than what falls)
-    R.forEach((p) => { p.by = falls.reduce((m, F) => (!m || off(F, p.s) < off(m, p.s) ? F : m), null); p.tight = p.by ? smooth(0.16, 0.05, off(p.by, p.s)) : 0; p.pull = p.by && p.y > p.by.y - 0.03 ? smooth(PULLED, 0.02, R[p.by.i].s - p.s) : 0; });
+    const away = (F, s) => max(0, R[F.i].s - s, s - R[F.e].s);      // (how far along from the nearest fall. Down that, what runs on the rock is no wider than what falls)
+    R.forEach((p) => { p.by = falls.reduce((m, F) => (!m || away(F, p.s) < away(m, p.s) ? F : m), null); p.tight = p.by ? smooth(0.16, 0.05, away(p.by, p.s)) : 0; p.pull = p.by && p.y > p.by.y - 0.03 ? smooth(PULLED, 0.02, R[p.by.i].s - p.s) : 0; });
     R.forEach((p, i) => { p.film = 0; for (let k = max(0, i - 5); k <= i; k++) p.film = max(p.film, smooth(0.2, 0.75, R[k].fall) * smooth(6, 0, i - k)); });      // (how much of a film it is: below a face that gives out over a hand's breadth, so no seam shows where one ends)
     R.forEach((p, i) => {
       const q = R[i - 1], many = q ? Math.ceil(max(1, abs(q.y - p.y) / FINE)) : 1;
@@ -99,8 +99,9 @@ export class ShoreRiver {
       const bed = land.at(p.x, p.z); time += p.step / (DRIFT + (RUN - DRIFT) * max(p.steep, p.churn * 0.25, p.pull * 0.4)); this.clock.push([p.s, time]);
       for (let j = 0; j <= ACROSS; j++) {
         const v = j / ACROSS * 2 - 1, off = v * p.half, x = p.x - p.dz * off, z = p.z + p.dx * off, g = land.at(x, z), pool = land.level(x, z) > -1, lies = max(p.steep, smooth(0.05, 0.075, p.y - g)), top = p.pull ? max(p.y - bendAt(p.by, off, R[p.by.i].s + lipAt(p.by, off) - p.s), min(p.y, g + 0.006)) : p.y, begins = p.rises < 14 ? smooth(0, 3, p.rises - v * v - 1 - 1.2 * sin(v * 5.3 + last.s * 7)) : p.begins, even = lies ? (2 * g + land.at(x + 0.035, z) + land.at(x - 0.035, z) + land.at(x, z + 0.035) + land.at(x, z - 0.035)) / 6 : g;
-        const y = top + (max(max(even, g) + 0.004, min(p.y - 0.014, even + 0.02)) - top) * lies, brim = p.tight ? (off < 0 ? p.by.left : p.by.right) * (1 + (p.by.steps[off < 0 ? 0 : 1] ? -0.45 : p.by.splay[off < 0 ? 0 : 1] - 1) * min(1, max(0, p.by.y - y) / p.by.high)) : 0;
-        const none = p.tight ? 1 - (1 - p.tight * smooth(brim - 0.01, brim + 0.02, abs(off))) * (1 - free(p.by, off, y)) : 0; at.push(x, y, z); flow.push(off, time, max(p.film, lies), p.churn);      // (lies: how much of it lies on the rock: down a face, and where the ground has gone from under it at the side)
+        const y = top + (max(max(even, g) + 0.004, min(p.y - 0.014, even + 0.02)) - top) * lies, brim = p.tight ? (off < 0 ? p.by.left : p.by.right) * (1 + (p.by.steps[off < 0 ? 0 : 1] ? -0.45 : p.by.splay[off < 0 ? 0 : 1] - 1) * min(1, max(0, p.by.y - y) / p.by.high)) : 0;      // (brim: how far to this side the fall reaches at this height; where that side runs over a step, it draws in as it goes down)
+        const none = p.tight ? 1 - (1 - p.tight * smooth(brim - 0.01, brim + 0.02, abs(off))) * (1 - free(p.by, off, y)) : 0;      // (none: 1 where nothing of it may show)
+        at.push(x, y, z); flow.push(off, time, max(p.film, lies), p.churn);      // (lies: how much of it lies on the rock: down a face, and where the ground has gone from under it at the side)
         deep.push(top - g + (max(p.y - g, 0.024 + min(0, bed - g)) - (top - g)) * p.steep, v, begins * (pool ? 0 : 1) * (1 - lies * (1 - p.steep)) * (1 - none) - none, p.pull);      // (down a face its depth is a film's on that rock, though the rock may stand higher than the line the river was laid along. None where a pool stands, nor on what it would only hang over at the side of a lip)
         { const a = rows[max(0, i - 4)], b = rows[min(rows.length - 1, i + 4)], turn = (a.dx * b.dz - a.dz * b.dx) / 0.28, tight = (a.half - b.half) / 0.28, out = land.at(x - p.dz * sign(v) * 0.03, z + p.dx * sign(v) * 0.03) - g; rub.push(smooth(0.45, 0.95, abs(v)) * min(1, smooth(0.5, 2.2, -turn * sign(v)) + smooth(0.06, 0.25, tight) + smooth(0.015, 0.035, out) * 0.8)); }      // (where it turns, on the outside of the bend; where it narrows; where a steep bank stands in its way)
         if (i && j) { const k = i * W + j; ix.push(k, k - 1, k - W, k - 1, k - W - 1, k - W); }
@@ -156,7 +157,7 @@ vec3 lightOn(vec3 at) { float near = distance(at, uJ); return uSky * mix(uNight,
 const RIVER_VERTEX = /* glsl */`
 #include <common>
 #include <logdepthbuf_pars_vertex>
-attribute vec4 aFlow, aDeep; attribute float aRub;      // m across, s from its spring, how steep, how churned; m deep, side to side -1..1, how much of it is here, how far a lip draws it; how hard it runs against its edge
+attribute vec4 aFlow, aDeep; attribute float aRub;      // m across, s from its spring, how steep, how churned; m deep, side to side -1..1, how much of it is here (below 0: none, however deep), how far a lip draws it; how hard it runs against its edge
 varying vec4 vFlow, vDeep; varying vec3 vW; varying float vAir, vRub;
 ${SHARED}
 void main() {
