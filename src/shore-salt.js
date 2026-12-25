@@ -1,0 +1,208 @@
+// The Paleshore's ground: salt. Its pictures (worked out once, from the land) and its shader, which draws the pan, the steps, the slabs and the rim.
+//
+//   saltPicture   how far every spot is from the nearest crack, great (between plates) and small (within one), and which plate it is on. Distances, not
+//                 a drawing of the cracks, so a crack stays sharp however near the camera comes
+//   kindPicture   what the salt is like here: built up in steps by running water, near brine, stained by the bog, or a channel's bed
+//   thirdPicture  whose Elite keeps this spot asleep (rgb), and when the river's coming reaches it (a). `uAwake`: how far each one's waking has come
+//   shadePicture  what lies in the moon's shadow. The moon never moves here, so a slab's long shadow costs nothing
+//
+// Salt keeps things. Its cracks hold light the way dry channels hold water: the jelly's steps run out along them in teal, a corrupted bug's in ember, so
+// one is seen coming; and where the river has been, water stands on the plates a finger's breadth deep and the sky lies in it.
+// It stays a night-time grey-blue: a white floor would swallow the jelly and every shot.
+import * as THREE from 'three';
+import { LOOK } from './look.js';
+import { CELL, HALF, N, noise, rng, smooth } from './jungle-land.js';
+import { SHARED, lit } from './jungle-shader.js';
+import { GRID, platesNear } from './shore-land.js';
+import { SKY } from './shore-horizon.js';
+
+const WIDE = 0.064, FINE = 0.024, SMALL = 0.075;   // m: the furthest from a great crack and from a small one that is told apart; how far apart the small plates lie
+const f = (x) => x.toFixed(5);
+
+const picture = (d, n, more) => Object.assign(new THREE.DataTexture(d, n, n, THREE.RGBAFormat), { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, needsUpdate: true, ...more });
+
+// r: how far to a great crack, g: to a small one, b: the plate's own number, a: how high it stands. `near(x, z)` reads the first back (m)
+export function saltPicture(land, n = 1024) {
+  const P = land.plates, d = new Uint8Array(n * n * 4), step = 2 * HALF / n, list = [], random = rng(land.seed + 61), S = 128, Q = Float32Array.from({ length: S * S * 2 }, () => 0.1 + 0.8 * random());
+  const squares = Math.ceil(2 * HALF / GRID);
+  for (let cj = 0; cj < squares; cj++) for (let ci = 0; ci < squares; ci++) {
+    platesNear(P, ci + 3, cj + 3, list);
+    const i0 = Math.ceil(ci * GRID / step - 0.5), i1 = Math.min(n - 1, Math.ceil((ci + 1) * GRID / step - 0.5) - 1), j0 = Math.ceil(cj * GRID / step - 0.5), j1 = Math.min(n - 1, Math.ceil((cj + 1) * GRID / step - 0.5) - 1);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const x = (i + 0.5) * step - HALF, z = (j + 0.5) * step - HALF, k = (j * n + i) * 4;
+      let a = 0, best = 1e9, edge = WIDE;
+      for (const o of list) { const u = P[o] - x, v = P[o + 1] - z, q = u * u + v * v; if (q < best) { best = q; a = o; } }
+      for (const o of list) if (o !== a) { const u = P[o] - P[a], v = P[o + 1] - P[a + 1], q = (((P[o] + P[a]) / 2 - x) * u + ((P[o + 1] + P[a + 1]) / 2 - z) * v) / Math.sqrt(u * u + v * v); if (q < edge) edge = q; }
+      // the small ones, from points of their own
+      const X = (x + HALF) / SMALL, Z = (z + HALF) / SMALL, I = Math.floor(X), J = Math.floor(Z); let bx = 0, bz = 0, fine = FINE / SMALL; best = 1e9;
+      for (let m = 0; m < 9; m++) { const s = I + m % 3 - 1, t = J + (m / 3 | 0) - 1, o = ((t & 127) * S + (s & 127)) * 2, u = s + Q[o] - X, v = t + Q[o + 1] - Z, q = u * u + v * v; if (q < best) { best = q; bx = u; bz = v; } }
+      for (let m = 0; m < 9; m++) { const s = I + m % 3 - 1, t = J + (m / 3 | 0) - 1, o = ((t & 127) * S + (s & 127)) * 2, u = s + Q[o] - X, v = t + Q[o + 1] - Z, p = u - bx, r = v - bz, l = p * p + r * r; if (l > 1e-6) { const q = ((u + bx) * p + (v + bz) * r) / 2 / Math.sqrt(l); if (q < fine) fine = q; } }
+      d[k] = 255 * edge / WIDE; d[k + 1] = 255 * fine * SMALL / FINE; d[k + 2] = 255 * P[a + 5]; d[k + 3] = 127.5 + 127 * P[a + 2];
+    }
+  }
+  const t = picture(d, n, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 2 });
+  t.near = (x, z) => { const i = Math.floor((x + HALF) / step), j = Math.floor((z + HALF) / step); return i < 0 || j < 0 || i >= n || j >= n ? WIDE : d[(j * n + i) * 4] / 255 * WIDE; };
+  return t;
+}
+
+// how much of the bog lies on a spot, 0..1: whole where it ends, and down the fingers its water has run out in
+export function stainOf(land) {
+  const n = noise(rng(land.seed + 62)), { home, fingers } = land;
+  return (x, z) => {
+    const d = Math.hypot(x - home.sx * 3.3, z - home.sz * 3.3) + 0.5 * n(x / 0.5, z / 0.5) + 0.16 * n(x / 0.16 + 9, z / 0.16); let k = smooth(1.35, 0.35, d);
+    if (d < 3) for (const l of fingers) for (const [a, b, r] of l) { const q = Math.hypot(a - x, b - z) + 0.03 * n(x / 0.09, z / 0.09 + 5); if (q < r * 2.6) k = Math.max(k, 0.82 * smooth(r * 2.6, r * 0.7, q)); }
+    return k;
+  };
+}
+
+function kindPicture(land, stain) {
+  const d = new Uint8Array(N * N * 4), beds = land.river;
+  for (let k = 0; k < N * N; k++) {
+    const x = (k % N + 0.5) * CELL - HALF, z = (((k / N) | 0) + 0.5) * CELL - HALF; let bed = 9;
+    for (let i = 0; i < beds.length; i += 2) bed = Math.min(bed, Math.hypot(beds[i].x - x, beds[i].z - z) - beds[i].half);
+    d[k * 4] = 255 * land.terraceMap[k]; d[k * 4 + 1] = 255 * Math.max(0, Math.min(1, (land.shoreMap[k] + 0.1) / 0.5)); d[k * 4 + 2] = 255 * stain(x, z); d[k * 4 + 3] = 255 * smooth(0.1, -0.04, bed);
+  }
+  return picture(d, N);
+}
+function thirdPicture(land) {
+  const d = new Uint8Array(N * N * 4);
+  for (let k = 0; k < N * N; k++) { for (let c = 0; c < 3; c++) d[k * 4 + c] = 255 * land.third[k * 3 + c]; d[k * 4 + 3] = 255 * land.when[k]; }
+  return picture(d, N);
+}
+// the moon's shadows, and the dark at the foot of what stands up. Drawn on to a canvas (`q`, its side `n` pixels), so whatever else throws one can be drawn over it
+export function shadePicture(land, moon, q, n) {
+  const m = 2 * N, d = q.createImageData(m, m), l = Math.hypot(moon.x, moon.z), dx = moon.x / l, dz = moon.z / l, up = moon.y / l, { at } = land;
+  for (let j = 0, o = 0; j < m; j++) for (let i = 0; i < m; i++, o += 4) {
+    const x = (i + 0.5) * CELL / 2 - HALF, z = (j + 0.5) * CELL / 2 - HALF, y = at(x, z); let over = -1;
+    for (let s = 0.03; s < 1.1; s *= 1.28) { const h = (at(x + dx * s, z + dz * s) - y - up * s) / (0.012 + 0.05 * s); if (h > over) over = h; }
+    const round = (at(x + 0.06, z) + at(x - 0.06, z) + at(x, z + 0.06) + at(x, z - 0.06)) / 4 - y;
+    d.data[o + 1] = 255 * Math.min(1, 0.85 * smooth(-0.6, 0.8, over) + smooth(0.004, 0.05, round) * 0.4); d.data[o + 3] = 255;
+  }
+  const c = document.createElement('canvas'); c.width = c.height = m; c.getContext('2d').putImageData(d, 0, 0);
+  q.imageSmoothingEnabled = true; q.drawImage(c, 0, 0, n, n);
+}
+
+// what every shader of the shore shares besides the jungle's own (jungleUniforms): put in the same object, before any material is made of it
+export function saltUniforms(land, stain) {
+  const c = (n, d) => ({ value: lit(n, d) });
+  return {
+    uSalt: { value: saltPicture(land) }, uKind: { value: kindPicture(land, stain) }, uThirds: { value: thirdPicture(land) }, uAwake: { value: new THREE.Vector3() },
+    uSaltA: c('shore-salt-a', '#3b4658'), uSaltB: c('shore-salt-b', '#8794a8'), uSaltC: c('shore-salt-dust', '#6d6a6c'), uCrack: c('shore-crack', '#10141f'), uPeat: c('shore-peat', '#17130f'), uMossy: c('shore-moss', '#4a5138'),
+    uBrine: c('shore-brine', '#0b1a33'), uRose: c('shore-rose', '#e8567f'), uRoot: c('shore-trail', '#63cdb9'), uCrackLit: { value: new THREE.Vector4(...LOOK.nums('shore-crack-light', [1.5, 0.55, 0.3, 1.25])) }, uFilm: { value: LOOK.num('shore-film', 0.6) }, uGlint: { value: LOOK.num('shore-glint', 0.5) },
+  };
+}
+
+// what any of the shore's shaders may ask
+export const SALT = /* glsl */`
+uniform sampler2D uSalt, uKind, uThirds; uniform vec3 uAwake;
+// how awake this spot is, 0..1: whose it is, and whether the river's coming has reached it yet
+float awakeAt(vec2 p) { vec4 t = texture2D(uThirds, onMap(p)); return clamp(dot(t.rgb, smoothstep(vec3(t.a), vec3(t.a + 0.07), uAwake * 1.07)), 0.0, 1.0); }
+`;
+
+const VERTEX = /* glsl */`
+#include <common>
+#include <logdepthbuf_pars_vertex>
+varying vec3 vAt, vN;
+void main() {
+  vAt = position; vN = normal;
+  vec4 mvPosition = viewMatrix * vec4(position, 1.0);
+  gl_Position = projectionMatrix * mvPosition;
+  #include <logdepthbuf_vertex>
+}`;
+const FRAGMENT = /* glsl */`
+${SHARED}
+#include <common>
+#include <logdepthbuf_pars_fragment>
+${SKY}
+${SALT}
+uniform sampler2D uPaint;         // r: the trails' light, g: shade
+uniform vec3 uSaltA, uSaltB, uSaltC, uCrack, uPeat, uMossy, uRoot;
+uniform vec4 uCrackLit;           // how bright a crack is under a pulse, where the jelly has just been, along a trail, and by a bug
+uniform float uFilm, uGlint;      // how much of a mirror the standing water is; how much the crystals glint
+varying vec3 vAt, vN;
+// how high the salt stands over the ground's own shape (m): each great plate has a trench round it and a lip of crystals pushed up along that; the small ones only a seam
+float relief(vec4 s, float lip, float small) {
+  float d = s.r * ${f(WIDE)}, e = s.g * ${f(FINE)}, a = (d - 0.0125) / 0.0085;
+  return 0.0052 * lip * exp(-a * a) - 0.0075 * smoothstep(0.0075, 0.001, d) - (0.0022 * smoothstep(0.0036, 0.0004, e) - 0.0008 * smoothstep(0.003, 0.012, e)) * small;
+}
+float dice(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+void main() {
+  #include <logdepthbuf_fragment>
+  vec2 p = vAt.xz, m = onMap(p); vec3 eye = cameraPosition - vAt, n0 = normalize(vN);
+  float far = length(eye), px = max(length(dFdx(vAt)), length(dFdy(vAt)));
+  vec4 w = texture2D(uWeave, m), ground = texture2D(uGlowMap, m), paint = texture2D(uPaint, m), kind = texture2D(uKind, m);
+  vec4 a = texture2D(uNoise, p * 0.43 + 0.3), b = texture2D(uNoise, p * 1.9), c = texture2D(uNoise, p * 8.3);
+  float awake = awakeAt(p), level = smoothstep(0.7, 0.94, n0.y), sheer = 1.0 - smoothstep(0.45, 0.72, n0.y), steps = kind.r, stain = kind.b, bed = kind.a;
+  // --- the cracks. They wander a little, and give out where running water has built the salt up smooth, on a face, and under peat
+  vec2 q = p + (b.rg - 0.5) * 0.034 + (c.rg - 0.5) * 0.007; float plates = level * (1.0 - 0.85 * smoothstep(0.35, 0.8, steps)) * (1.0 - smoothstep(0.45, 0.8, stain)) * (1.0 - bed);
+  float small = smoothstep(0.42, 0.62, a.r + 0.25 * (b.a - 0.5)) * (1.0 - 0.7 * steps) * (1.0 - stain) + bed, lip = plates * (0.35 + 1.1 * b.g + 0.5 * c.b), e = max(0.0042, px * 1.2);
+  vec4 s = texture2D(uSalt, onMap(q)); float d1 = s.r * ${f(WIDE)}, d2 = s.g * ${f(FINE)}, h = relief(s, lip, small * level);
+  vec2 bump = vec2(relief(texture2D(uSalt, onMap(q + vec2(e, 0.0))), lip, small * level), relief(texture2D(uSalt, onMap(q + vec2(0.0, e))), lip, small * level)) - h;
+  bump = bump / e * smoothstep(0.03, 0.006, px);
+  float line = smoothstep(0.0055 + px, 0.0012, d1) * plates, seam = smoothstep(0.0024 + px, 0.0003, d2) * small * level * smoothstep(0.012, 0.003, px), raised = exp(-pow((d1 - 0.0125) / 0.0095, 2.0)) * lip;
+  // --- running water left it in rims, one over another, on whatever slopes; and in curtains down a face
+  float rims = 0.0, slope = 1.0 - n0.y;
+  if (steps > 0.02 || sheer > 0.0) {
+    float y = vAt.y * 95.0 + 2.4 * b.r + 0.7 * c.g, on = steps * smoothstep(0.004, 0.03, slope) * (1.0 - sheer), k = fract(y); rims = on * smoothstep(0.0, 0.25, k) * smoothstep(1.0, 0.55, k) * smoothstep(0.02, 0.005, px);
+    bump -= n0.xz * (smoothstep(0.75, 1.0, k) - 0.45 * smoothstep(0.0, 0.5, k)) * on * 1.5 * smoothstep(0.02, 0.005, px);
+  }
+  float side = dot(p, normalize(vec2(-n0.z, n0.x) + 1e-5)); vec4 hang = texture2D(uNoise, vec2(side * 3.1, vAt.y * 0.75 + 0.3)), band = texture2D(uNoise, vec2(side * 0.35 + 0.2, vAt.y * 5.5));
+  bump += vec2(-n0.z, n0.x) * (hang.g - 0.5) * 2.2 * sheer;
+  bump += (c.ga - 0.5) * 0.22 * (1.0 - 0.6 * steps) + (texture2D(uNoise, p * 23.0).gb - 0.5) * 0.34 * smoothstep(0.004, 0.0012, px);        // (its grain)
+  vec3 n = normalize(n0 - vec3(bump.x, 0.0, bump.y));
+  // --- what colour it is
+  float tone = 0.34 + 0.34 * (s.b - 0.5) + 0.75 * (b.g - 0.5) + 0.5 * (a.g - 0.5) + 0.3 * (c.b - 0.5);
+  vec3 col = mix(uSaltA, uSaltB, clamp(tone + 0.42 * raised + 0.3 * steps + 0.35 * rims, 0.0, 1.0));
+  col = mix(col, uSaltC * (0.6 + 0.9 * c.g), 0.55 * smoothstep(0.52, 0.72, a.a + 0.3 * (b.b - 0.5)) * (1.0 - 0.7 * steps) * (1.0 - raised));      // dust, blown into drifts
+  col = mix(col, mix(uSaltA * 0.6, uSaltB, band.g * 0.65 + 0.35 * hang.r), sheer * 0.8);
+  // by the brine it is caked: a pale hem where the water ends, then rings, one for each time it has sunk
+  float by = kind.g * 0.5 - 0.1, ring = by + 0.016 * (b.r - 0.5) + 0.007 * (c.g - 0.5);
+  if (by < 0.3) { float cake = smoothstep(0.2, 0.0, abs(ring - 0.015)); col = mix(col, uSaltB * 1.15, 0.55 * cake * (0.5 + c.g)); col *= 1.0 - 0.34 * smoothstep(0.0, -0.05, ring); col *= 1.0 + 0.2 * smoothstep(0.75, 1.0, sin(ring * 260.0)) * smoothstep(0.14, 0.04, ring) * smoothstep(0.015, 0.004, px); }
+  col = mix(col, mix(uSaltA * vec3(0.72, 0.7, 0.72), uSaltC * 0.8, b.g), 0.75 * bed);      // silt
+  col = mix(col, uCrack, max(line, 0.55 * seam) * (1.0 - 0.75 * stain));
+  col *= 1.0 - 0.3 * smoothstep(0.012, 0.0, d1) * plates * (1.0 - line);
+  // where the bog lies on it: moss, then black silt, and a bloom of white where that has dried out
+  if (stain > 0.01) {
+    float over = stain + 0.34 * (c.g - 0.5) + 0.3 * (b.b - 0.5), peat = smoothstep(0.34, 0.56, over), moss = smoothstep(0.78, 0.98, over + 0.12 * (c.b - 0.5)) * smoothstep(0.6, 0.85, n0.y);
+    col = mix(col, uSaltB * 1.05, 0.5 * smoothstep(0.1, 0.3, over) * (1.0 - peat) * smoothstep(0.45, 0.7, c.g + 0.3 * b.g));
+    col = mix(col, uPeat * (0.6 + 1.5 * c.g), peat * 0.93); col = mix(col, uMossy * (0.3 + 1.7 * c.b * c.b + 0.4 * b.g), moss);
+    bump *= 1.0 - peat;
+  }
+  // --- the light on it
+  float dark = paint.g, jag = 0.5 + 0.5 * dot(n, uMoonDir); vec3 L = mix(uUnder, uSky, n.y * 0.5 + 0.5) * uNight * (1.0 - 0.35 * dark) + uMoon * max(0.0, dot(n, uMoonDir)) * (1.0 - 0.9 * dark);
+  vec3 j = uJ + vec3(0.0, 0.07, 0.0) - vAt; float dj = dot(j, j), glow = uJellyLight * 1.25 / (dj + uJellySoft.x);
+  L += uJellyColor * glow * mix(uJellySoft.y, 1.0, max(0.0, dot(j / sqrt(dj + 1e-6), n)));
+  L += ground.rgb * 2.2 * uEmit;
+  col *= L * (1.0 - 0.45 * smoothstep(0.009, 0.0, d1) * plates);
+  col += uSaltB * uJellyColor * glow * raised * 0.35;                      // (light goes a little way into the crystals)
+  // where the river has been: water stands on the plates a finger's breadth deep, held in by their lips, and the sky lies in it
+  float damp = max(awake * (1.0 - 0.5 * steps), smoothstep(0.03, -0.01, ring)) * (1.0 - bed);
+  col *= 1.0 - 0.3 * damp * (1.0 - raised);
+  float film = awake * level * (1.0 - stain) * (1.0 - bed) * smoothstep(0.97, 0.995, n0.y) * smoothstep(0.012, 0.022, d1 + 0.012 * (b.g - 0.5)) * smoothstep(0.62, 0.5, s.a * 0.55 + a.g * 0.5 + 0.12 * (c.g - 0.5)) * (1.0 - smoothstep(0.3, 0.6, steps));
+  vec3 v = eye / far;
+  if (film > 0.01) {
+    vec3 nw = normalize(vec3((b.r - 0.5) * 0.05 + (texture2D(uNoise, p * 0.9 + uT * vec2(0.012, 0.007)).g - 0.5) * 0.05, 1.0, (b.a - 0.5) * 0.05)), r = reflect(-v, nw); r.y = abs(r.y);
+    vec3 to = uJ + vec3(0.0, 0.05, 0.0) - vAt; float miss = length(to - r * max(0.0, dot(to, r))), glance = 0.3 + 0.7 * pow(1.0 - max(0.0, v.y), 2.5);
+    col = mix(col, col * 0.45 + skyAt(r) * glance * uFilm + uJellyColor * (smoothstep(0.05, 0.014, miss) * 0.3 + exp(-miss * 24.0) * 0.12), film);
+  }
+  // crystals catch the moon and the jelly, each only from where it faces
+  if (far < 1.3 && uGlint > 0.0) {
+    vec2 at = floor(p * 330.0); float own = dice(at); vec3 face = normalize(n + 1.1 * (vec3(own, dice(at + 7.0), dice(at + 19.0)) - 0.5));
+    float some = step(0.86, dice(at + 3.0)) * smoothstep(1.3, 0.7, far) * (1.0 - film) * (1.0 - stain) * (0.35 + raised + rims);
+    col += some * uGlint * (uMoon * (1.0 - dark) * pow(max(0.0, dot(face, normalize(v + uMoonDir))), 70.0) + uJellyColor * min(glow, 0.8) * pow(max(0.0, dot(face, normalize(v + normalize(j)))), 50.0));
+  }
+  // --- light in the cracks: a thread down the middle of each, and a little of it on the salt either side
+  float thread = (smoothstep(0.0042 + px, 0.0006, d1) * plates + 0.3 * smoothstep(0.002 + px, 0.0002, d2) * small * level * (1.0 - bed)) * (1.0 - stain), halo = exp(-d1 * 95.0) * plates * 0.16, held = 0.55 + 0.9 * c.r;
+  float calm = 1.0 - 0.85 * smoothstep(0.05, 0.4, w.b), wash = awake * (0.42 + 0.3 * sin(a.r * 26.0 - uT * 0.7));
+  float ways = paint.r * (0.45 + 0.9 * smoothstep(0.09, 0.0, abs(c.g - 0.5)));      // (the trails: many fine threads, not one band)
+  col += uPulse * uEmit * calm * ((thread + halo) * held * (uCrackLit.x * w.r + uCrackLit.y * w.a + 0.55 * wash) + w.r * 0.035);
+  col += uRoot * uEmit * calm * ways * (uCrackLit.z + 1.6 * w.r);
+  float sick = w.b * w.b; col = mix(col, col * vec3(0.62, 0.56, 0.55), min(0.8, w.b) * (1.0 - stain));
+  col += uCorrupt * uBlight * (thread * 1.2 + halo * 1.6) * held * sick * uCrackLit.w;
+  col = mix(col, mistLit(ground.rgb * 3.0 * uEmit), mistAt(vAt, 0.0, ground.a));
+  gl_FragColor = vec4(mix(col, hazeOf(-eye), hazeAt(far)), 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+
+export const saltMaterial = (shared) => new THREE.ShaderMaterial({ name: 'shore salt', vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: shared });

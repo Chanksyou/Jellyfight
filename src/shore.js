@@ -1,0 +1,224 @@
+// The Paleshore (?shore=1): a hidden test world in place of act 1's apartment, the salt the bog runs out into. The jungle gives light, the bog takes
+// it, and the shore keeps it: nothing here has been let end.
+//
+// It is built out of the jungle's parts, as the bog is (the Weave, the plants, the ripples, the river: jungle-*.js), on a land of its own
+// (shore-land.js) with a ground (shore-salt.js), water (shore-water.js) and sky (shore-horizon.js) of its own. `--shore-…` values in look.css stand
+// in for their `--jungle-…` ones here, so everything shared takes the shore's colours by itself.
+//
+// Its story, which can be watched going round: light runs in the cracks where water used to. The jelly's steps send it out in teal, and a corrupted bug's in
+// ember. Each of the three high grounds keeps a dry channel shut; when its Elite falls (`wake`) the river comes down through that third
+// of the map, and what has stood still there for an age goes on: brine blushes rose, grey stubs turn green, water lies on the plates and the sky in it.
+//
+//   ?shore=1   a new shore each load      ?shore=7   always shore number 7 (stories use this)
+import * as THREE from 'three';
+import { LOOK } from './look.js';
+import { bus } from './events.js';
+import { STAGE1 } from './stage1.js';
+import { STAGE3 } from './stage3.js';
+import { CELL, HALF, N, PLAY, noise, rng, smooth } from './jungle-land.js';
+import { Weave, SIZE } from './jungle-weave.js';
+import { Wind } from './jungle-wind.js';
+import { jungleUniforms, wake as wakeMist } from './jungle-shader.js';
+import { Ripples } from './jungle-water.js';
+import { rimLine } from './jungle-rim.js';
+import { Meadow, grow } from './jungle-plants.js';
+import { Crawl } from './bug-crawl.js';
+import { corruption, hills } from './vfx.js';
+import { leans } from './mire-land.js';
+import { makeShore } from './shore-land.js';
+import { saltMaterial, saltUniforms, shadePicture, stainOf } from './shore-salt.js';
+import { buildSky, moonOver, skyUniforms } from './shore-horizon.js';
+import { Brine, Channel } from './shore-water.js';
+import { SHORE_PLANTS, suitShore } from './shore-plants.js';
+
+const TAU = Math.PI * 2, TILE = 22, ROOM = 90000;   // (ROOM: triangles for the plants)
+const COMING = 15;                                   // s the river takes to come all the way down its channel and out over its third
+const EMBER = new THREE.Vector3();
+
+export function buildShore(scene, seed) {
+  LOOK.vars = { ...LOOK.vars, ...Object.fromEntries(Object.entries(LOOK.vars).filter(([k]) => k.includes('shore')).map(([k, v]) => [k.replace('shore', 'jungle'), v])) };
+  const random = rng(seed * 7919 + 31), land = makeShore(seed), { at, slope, shore, roads, deepRoot, home } = land, weave = new Weave();
+  const root = new THREE.Group(); root.name = 'The Paleshore'; scene.add(root);
+  const ways = [...roads, deepRoot], start = { x: home.sx * 2.78, z: home.sz * 2.78 };
+
+  // the ground's height as a picture: for the water, the plants and the Warnings (vfx.js)
+  hills.map = new THREE.DataTexture(Uint16Array.from(land.H, (y) => THREE.DataUtils.toHalfFloat(y)), N, N, THREE.RedFormat, THREE.HalfFloatType);
+  hills.map.minFilter = hills.map.magFilter = THREE.LinearFilter; hills.map.unpackAlignment = 2; hills.map.needsUpdate = true;
+  hills.scale = 1 / (2 * HALF); hills.offset = 0.5;
+  const moonAt = moonOver(land, rng(seed + 12)), stain = stainOf(land), uniforms = Object.assign(jungleUniforms(weave), saltUniforms(land, stain), skyUniforms(land, rng(seed + 7), moonAt), { uLand: { value: hills.map } }), wind = new Wind(uniforms.uNoise.value);
+  Object.assign(uniforms, wind.uniforms);
+  uniforms.uMoonDir.value.copy(moonAt);
+  corruption.on = true; corruption.uT = uniforms.uT;   // (before any bug is built)
+
+  // --- the Weave's threads: light runs along the cracks between the plates, and a long way down the trails to the high grounds
+  const crack = uniforms.uSalt.value.near, edge = 2 * HALF / SIZE;
+  for (let k = 0; k < SIZE * SIZE; k++) { const x = (k % SIZE + 0.5) * edge - HALF, z = (((k / SIZE) | 0) + 0.5) * edge - HALF; weave.thread[k] = crack(x, z) < edge * 0.55 ? 0.52 : 0.08; }
+  for (const line of ways) for (const [x, z] of line) weave.spot(weave.thread, x, z, 0.085, 1.4);
+  for (const [x, z] of rimLine()) weave.spot(weave.thread, x, z, 0.1, 1.4);
+
+  // --- what a spot is like, for the plants to choose by
+  const bare = new Float32Array(SIZE * SIZE); for (const line of ways) for (const [x, z] of line) weave.spot(bare, x, z, 0.12, 0.6);
+  const nThick = noise(rng(seed + 1)), bedAt = (x, z) => { let d = 9; for (let i = 0; i < land.river.length; i += 3) d = Math.min(d, Math.hypot(land.river[i].x - x, land.river[i].z - z) - land.river[i].half); return smooth(0.06, -0.03, d); };
+  const here = (x, z) => {
+    const y = at(x, z), d = shore(x, z);
+    return {
+      likes: () => 1, y, pool: d, slope: slope(x, z), stain: stain(x, z), crack: crack(x, z), steps: land.terrace(x, z), bed: bedAt(x, z), her: Math.hypot(x, z), low: 0,
+      thick: Math.min(1, Math.max(0, 0.46 + 0.95 * nThick(x / 0.95, z / 0.95))), worn: weave.read(bare, x, z), wet: smooth(0.25, 0, d), home: 0, sour: 9, thread: weave.read(weave.thread, x, z),
+      get edge() { const wall = Math.max(at(x + 0.16, z), at(x - 0.16, z), at(x, z + 0.16), at(x, z - 0.16)) - y; return Math.max(smooth(0.12, 0.22, wall), smooth(-0.35, -0.05, Math.max(Math.abs(x), Math.abs(z)) - PLAY)); },
+    };
+  };
+  const crowded = new Float32Array(SIZE * SIZE), crowd = { near: (x, z) => weave.read(crowded, x, z), add: (x, z, r) => weave.spot(crowded, x, z, r, 0.9) }, rooted = [];
+  const taken = (x, z, r) => Math.hypot(start.x - x, start.z - z) < 0.2 + r || rooted.some((p) => Math.abs(p.x - x) < 0.4 && Math.hypot(p.x - x, p.z - z) < p.r + r);
+  const spots = grow(random, here, at, taken, crowd, SHORE_PLANTS);
+
+  uniforms.uGlowMap.value = glowMap(); uniforms.uCast.value = castMap(); uniforms.uPaint.value = paint();
+  function castMap() { const t = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1, THREE.RGBAFormat); t.needsUpdate = true; return t; }   // (its plants take no colour from where they stand)
+  // the light things throw on what is round them (rgb), and where the mist lies (alpha): off the bog, and thin in the channels
+  function glowMap() {
+    const n = N, out = new Uint8Array(n * n * 4), drift = noise(rng(seed + 15));
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = (i + 0.5) * CELL - HALF, z = (j + 0.5) * CELL - HALF; out[(j * n + i) * 4 + 3] = 255 * Math.min(1, 0.9 * smooth(0.25, 0.8, stain(x, z)) + 0.35 * smooth(0.03, -0.01, at(x, z)) + 0.3 * bedAt(x, z)) * (0.35 + 0.65 * smooth(-0.25, 0.25, drift(x / 0.9, z / 0.9))); }
+    const t = new THREE.DataTexture(out, n, n, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
+    return t;
+  }
+  // red: the trails' light, green: shade
+  function paint() {
+    const n = 1024, c = document.createElement('canvas'), q = c.getContext('2d'), px = (v) => (v + HALF) / (2 * HALF) * n, m = n / (2 * HALF), wander = noise(rng(seed + 5));
+    c.width = c.height = n; shadePicture(land, moonAt, q, n); q.globalCompositeOperation = 'lighter';
+    const blob = document.createElement('canvas'), b = blob.getContext('2d'); blob.width = blob.height = 32;
+    const g = b.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, '#008000'); g.addColorStop(1, '#000'); b.fillStyle = g; b.fillRect(0, 0, 32, 32);
+    for (const [name, kind] of Object.entries(SHORE_PLANTS)) if (kind.shade) { const s = spots[name]; for (let i = 0; i < s.length; i += 8) { const r = kind.shade * s[i + 3]; q.drawImage(blob, px(s[i]) - r * m, px(s[i + 2]) - r * m, r * m * 2, r * m * 2); } }
+    // each trail is a few cracks that keep to one another: they part, cross and give out, and others take over
+    q.lineCap = q.lineJoin = 'round';
+    ways.forEach((line, w) => { for (let s = 0; s < 5; s++) { const own = s * 7.3 + w * 31; for (const [wide, color] of [[6, '#200000'], [2.6, '#600000'], [1.1, '#a00000']]) { q.strokeStyle = color; q.lineWidth = wide * (s < 2 ? 1 : 0.7); let on = false; q.beginPath(); line.forEach(([x, z], i) => { const go = wander(i / 9 + own, own) > (s < 2 ? -0.32 : 0.02), o = 0.05 * (s - 2) + 0.16 * wander(i / 7 + own, 3.3) + 0.03 * wander(i * 0.9 + own, 9), p = line[Math.min(line.length - 1, i + 1)], r = line[Math.max(0, i - 1)], l = Math.hypot(p[0] - r[0], p[1] - r[1]) || 1, X = px(x - (p[1] - r[1]) / l * o), Z = px(z + (p[0] - r[0]) / l * o); if (go) q[on ? 'lineTo' : 'moveTo'](X, Z); on = go; }); q.stroke(); } } });
+    const t = new THREE.CanvasTexture(c); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
+    return t;
+  }
+
+  // --- the ground, in tiles: drawn, stood on, and kept in front of by the camera
+  const salt = saltMaterial(uniforms), H = (i, j) => land.H[Math.max(0, Math.min(N - 1, j)) * N + Math.max(0, Math.min(N - 1, i))];
+  for (let b = 0; b < N / TILE; b++) for (let a = 0; a < N / TILE; a++) {
+    const w = Math.min(TILE, N - 1 - a * TILE), d = Math.min(TILE, N - 1 - b * TILE), pos = [], nor = [], ix = [], v = new THREE.Vector3();
+    for (let j = 0; j <= d; j++) for (let i = 0; i <= w; i++) {
+      const I = a * TILE + i, J = b * TILE + j, k = j * (w + 1) + i;
+      pos.push((I + 0.5) * CELL - HALF, H(I, J), (J + 0.5) * CELL - HALF); v.set(H(I - 1, J) - H(I + 1, J), 2 * CELL, H(I, J - 1) - H(I, J + 1)).normalize(); nor.push(v.x, v.y, v.z);
+      if (i < w && j < d) ix.push(...(leans(land.H, J * N + I) ? [k, k + w + 1, k + w + 2, k, k + w + 2, k + 1] : [k, k + w + 1, k + 1, k + 1, k + w + 1, k + w + 2]));
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(ix);
+    const m = new THREE.Mesh(g, salt); m.name = 'jungle ground'; m.userData.structural = m.userData.crawl = true; root.add(m);   // (the name the jelly's footing knows: player.js; and a bug crawls over it: bug-crawl.js)
+  }
+  // what holds the jelly in: flat walls no one sees, at the foot of the slabs
+  const solids = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, z]) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(x ? 0.2 : 2 * PLAY + 0.4, 6, z ? 0.2 : 2 * PLAY + 0.4), new THREE.MeshBasicMaterial({ visible: false }));
+    m.name = 'shore edge'; m.position.set(x * (PLAY + 0.1), 2, z * (PLAY + 0.1)); m.userData.noCollide = m.userData.noCameraFade = true; root.add(m);
+    return m;
+  });
+
+  // --- the water, and the sky it shows
+  const bed = channelMap(land), ripples = new Ripples((x, z) => land.water(x, z) > 0.001 || bed.at(x, z) !== null);
+  buildSky(root, uniforms);
+  const brine = new Brine(root, uniforms, land, ripples), channels = land.channels.map((c, i) => new Channel(root, uniforms, land, ripples, c, rng(seed + 80 + i)));
+
+  const sky = new THREE.HemisphereLight(LOOK.color('jungle-actor-sky', '#b9d3da'), LOOK.color('jungle-actor-under', '#4a4a42'), LOOK.num('jungle-actor-fill', 1.5));
+  const moon = new THREE.DirectionalLight(LOOK.color('jungle-actor-moon', '#dbe8f2'), LOOK.num('jungle-actor-key', 1.6));
+  moon.position.copy(moonAt); root.add(sky, moon);
+
+  return new Shore({ scene, root, seed, land, weave, random, uniforms, wind, spots, solids, here, ripples, start, ways, stain, bed, brine, channels, crawl: new Crawl(at, [], HALF) });
+}
+
+// which step of a channel a square lies in, if any
+function channelMap(land) {
+  const map = new Int16Array(N * N).fill(-1), all = land.river;
+  all.forEach((p, i) => { const q = Math.ceil(p.half / CELL) + 1, ci = Math.floor((p.x + HALF) / CELL), cj = Math.floor((p.z + HALF) / CELL); for (let b = -q; b <= q; b++) for (let a = -q; a <= q; a++) { const I = ci + a, J = cj + b; if (I < 0 || J < 0 || I >= N || J >= N) continue; const d = Math.hypot((I + 0.5) * CELL - HALF - p.x, (J + 0.5) * CELL - HALF - p.z), k = J * N + I, was = map[k] < 0 ? 9 : Math.hypot((I + 0.5) * CELL - HALF - all[map[k]].x, (J + 0.5) * CELL - HALF - all[map[k]].z); if (d < p.half && d < was) map[k] = i; } });
+  return { at: (x, z) => { const i = Math.floor((x + HALF) / CELL), j = Math.floor((z + HALF) / CELL), p = i < 0 || j < 0 || i >= N || j >= N ? -1 : map[j * N + i]; return p < 0 ? null : all[p]; }, next: (p) => all[Math.min(all.length - 1, all.indexOf(p) + 3)] };
+}
+
+class Shore {
+  constructor(parts) {
+    Object.assign(this, parts);
+    const { root, uniforms, spots, weave } = this;
+    this.meadow = new Meadow(root, uniforms, spots, rng(this.seed + 3), SHORE_PLANTS);
+    for (const K of this.meadow.kinds) suitShore(K.mesh.material, K.kind);
+    this.corrupt = new THREE.Color(LOOK.color('jungle-corrupt', '#ff6a1c')); this.halo = LOOK.num('jungle-corrupt-halo', 0.1); this.trail = LOOK.nums('jungle-corrupt-trail', [0.02, 0.6]);
+    this.t = 0;                                  // s into the night
+    this.awake = uniforms.uAwake.value; this.waking = [false, false, false];
+    this.stage = this.makeStage();
+    this.plan = [['Shore', [[-PLAY, -PLAY], [PLAY, -PLAY], [PLAY, PLAY], [-PLAY, PLAY]]]];
+    this.last = new THREE.Vector3(...this.stage.start); this.stepped = 0; this.slow = 0; this.touch = 0; this.size = new THREE.Vector2();
+    bus.on('land', ({ pos, drop }) => { this.ripples.push(pos.x, pos.z, 0.045, Math.min(1.4, 0.6 + drop * 4)); weave.pulse(pos.x, pos.z, Math.min(1.5, 0.7 + drop * 3)); weave.spot(weave.press, pos.x, pos.z, 0.16, 1); });
+    bus.on('impact', ({ pos }) => weave.spot(weave.press, pos.x, pos.z, 0.2, 0.8));
+    bus.on('elite_defeated', ({ elite }) => { if (elite.spec?.top >= 0) this.wake(elite.spec.top); });
+  }
+
+  // --- waking. High ground `i` (land.tops) lets its river go: it comes down in COMING seconds, and that third of the shore with it
+  wake(i, at_ = 0) { if (this.waking[i]) return; this.waking[i] = true; this.awake.setComponent(i, Math.max(this.awake.getComponent(i), at_)); this.channels[i].on = true; bus.emit('shore_wakes', { top: i }); }
+  // how awake a spot is, 0..1 (the shader's own sum: shore-salt.js `awakeAt`)
+  awakeAt(x, z) { const { thirdAt, whenAt } = this.land, w = whenAt(x, z); let sum = 0; for (let i = 0; i < 3; i++) sum += thirdAt[i](x, z) * smooth(w, w + 0.07, this.awake.getComponent(i) * 1.07); return Math.min(1, sum); }
+
+  // --- the water: how high it stands here now, how deep it is (below 0: how far over it the ground is). A channel has none until its river has come
+  level(x, z) { const y = this.land.level(x, z); if (y > -1) return y; const p = this.bed.at(x, z); return p && this.awakeAt(x, z) > 0.5 ? p.y : -9; }
+  deep(x, z) { return this.level(x, z) - this.land.at(x, z); }
+  sour() { return 0; }
+
+  makeStage() {
+    const { at, slope, shore } = this.land, spots = [], random = this.random, { music, track } = STAGE3, { id, duration, clock, treasures, toughness, power, xpMult, eliteHp } = STAGE1, { start } = this;
+    const flat = (x, z) => { for (let i = 0; i < 8; i++) if (Math.abs(at(x + Math.cos(i * TAU / 8) * 0.05, z + Math.sin(i * TAU / 8) * 0.05) - at(x, z)) > 0.016) return false; return true; };
+    for (let t = 0; t < 9000 && spots.length < 16; t++) {
+      const x = (random() * 2 - 1) * (PLAY - 0.2), z = (random() * 2 - 1) * (PLAY - 0.2);
+      if (Math.hypot(x, z) < 0.8 || shore(x, z) < 0.05 || this.bed.at(x, z) || slope(x, z) > 0.2 || !flat(x, z) || spots.some((s) => Math.hypot(s.at[0] - x, s.at[2] - z) < 0.9)) continue;
+      spots.push({ at: [x, at(x, z), z], label: at(x, z) > 0.25 ? 'on high ground' : shore(x, z) < 0.25 ? 'by the brine' : 'out on the salt', area: `${x > 0 ? 'east' : 'west'} ${z > 0 ? 'south' : 'north'}` });
+    }
+    return {
+      id, duration, clock, music, track, treasures, toughness, power, xpMult, eliteHp,
+      name: 'The Paleshore', subtitle: 'A test world', rooms: ['Shore'], parts: [],
+      test: true,                          // never saved, never scored: every run here is a dev run (run.js)
+      wading: (p) => { const d = this.deep(p.x, p.z); return d > 0.012 && p.y < this.level(p.x, p.z) - 0.008; },
+      downstream: (p, v) => { const c = this.bed.at(p.x, p.z), q = c && this.bed.next(c); if (!c || c === q) return 0; const l = Math.hypot(q.x - c.x, q.z - c.z) || 1, s = Math.hypot(v.x, v.z); return s > 0.05 ? Math.max(0, ((q.x - c.x) * v.x + (q.z - c.z) * v.z) / (l * s)) : 0; },   // 1 going down with the river (run.js)
+      bed: 'mire', hears: (p) => this.hears(p),
+      night: 3,                            // act 3's bugs come out here, at this stage's own `toughness` (run.js nightOf)
+      openEnd: true, ground: at, hills: at,
+      start: [start.x, at(start.x, start.z) + 0.002, start.z], face: Math.atan2(-start.x, -start.z),   // at the bog's edge, the whole shore before it
+      boss: { name: 'No Boss yet', kind: null, walls: [] },
+      vents: [], climbs: [], walls: [], spots, elites: [],
+      exits: Array.from({ length: 26 }, () => { for (;;) { const x = (random() * 2 - 1) * (PLAY - 0.3), z = (random() * 2 - 1) * (PLAY - 0.3); if (shore(x, z) > 0.04 && slope(x, z) < 0.4 && Math.hypot(x, z) > 1) return [x, z, shore(x, z) < 0.3 ? 'floor damp' : 'floor shade']; } }),
+    };
+  }
+
+  // What of the shore reaches the jelly, for its sound (ambience.js)
+  hears() { return this.heard ||= { water: 0, side: 0, calm: 1, sour: 0, sourSide: 0, gas: 0, wade: 0, her: 0, herSide: 0, breath: 0, deep: 0, sigh: 0 }; }
+
+  // Once a frame, after the camera has moved (the jungle's `update`, and called as it is: main.js)
+  update(dt, { player, bugs, camera, color, low, renderer, glow }) {
+    const W = this.weave, P = player.position, U = this.uniforms, R = this.ripples;
+    this.t += dt;
+    U.uT.value = this.t; this.wind.set(this.t); U.uJ.value.copy(P); wakeMist(U, P, dt); U.uJellyColor.value.copy(color);
+    if (dt > 0) {
+      const step = Math.hypot(P.x - this.last.x, P.z - this.last.z), near = P.y - this.land.at(P.x, P.z) < 0.03;
+      if (step > 0.6) { this.last.copy(P); this.reset(P); }   // put somewhere else (a new run)
+      this.last.copy(P);
+      if (near) { W.spot(W.press, P.x, P.z, 0.075, 5 * dt); this.stepped += step; if (this.stepped > 0.24) { this.stepped = 0; W.pulse(P.x, P.z, 0.62); } }
+      const edge = Math.max(Math.abs(P.x), Math.abs(P.z));
+      if (edge > PLAY - 0.09 && (this.touch -= dt) <= 0) { this.touch = 0.9; const q = (PLAY + 0.04) / edge; W.pulse(P.x * q, P.z * q, 0.8); }
+      for (const e of bugs) if (!e.dead && !e.proxy && Math.abs(e.pos.x - P.x) < 2.4 && Math.abs(e.pos.z - P.z) < 2.4) glow.hold(EMBER.set(e.pos.x, e.pos.y + e.r * 0.6, e.pos.z), this.corrupt, e.r * 5, this.halo * (0.85 + 0.15 * Math.sin(this.t * 5 + e.pos.x * 9)));
+      if ((this.slow -= dt) <= 0) {        // the slower things, ten times a second
+        this.slow = 0.1;
+        for (const e of bugs) if (!e.dead && !e.proxy && Math.abs(e.pos.x - P.x) < 2.2 && Math.abs(e.pos.z - P.z) < 2.2) W.spot(W.fear, e.pos.x, e.pos.z, this.trail[0] + e.r, 0.4, e.T.fly ? 0.35 : this.trail[1]);
+      }
+      for (let i = 0; i < 3; i++) if (this.waking[i]) this.awake.setComponent(i, Math.min(1, this.awake.getComponent(i) + dt / COMING));
+      const woke = (this.awake.x + this.awake.y + this.awake.z) / 3; U.uDawn.value += (woke * woke - U.uDawn.value) * Math.min(1, dt * 0.5);
+      this.stirWater(dt, P, step / dt, bugs);
+      W.update(dt);
+    }
+    this.yaw = Math.atan2(camera.matrixWorld.elements[8], camera.matrixWorld.elements[10]);
+    this.meadow.update(camera, dt, low ? 0.45 : 1, ROOM);
+  }
+
+  stirWater(dt, P, speed, bugs) {
+    const R = this.ripples, low = (x, y, z) => y - this.land.at(x, z) < 0.03;
+    R.move(P.x, P.z);
+    if (low(P.x, P.y, P.z)) R.push(P.x, P.z, 0.036, Math.min(9, 0.9 + speed * 22) * dt * (1 + 0.8 * Math.sin(this.t * 5)));
+    for (const e of bugs) if (!e.dead && !e.proxy && low(e.pos.x, e.pos.y, e.pos.z)) R.push(e.pos.x, e.pos.z, 0.02, 4 * dt * (0.5 + 0.5 * Math.sin(this.t * 17 + e.pos.x * 40)));
+    R.update(dt);
+  }
+
+  reset() { this.ripples.clear(); this.weave.clear(); this.stepped = 0; this.awake.set(0, 0, 0); this.uniforms.uDawn.value = 0; this.waking.fill(false); for (const c of this.channels) c.on = false; }
+}
