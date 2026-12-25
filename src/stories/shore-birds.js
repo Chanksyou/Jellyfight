@@ -1,4 +1,5 @@
 // Stories: the Paleshore's Rosewades (src/shore-birds.js), played on shore number 7 (`shore: true`). Shared helpers are in ./kit.js; src/stories.js imports this file in order.
+import * as THREE from 'three';
 import { G, V, fresh, ok, record, step, story, stub, tp } from './kit.js';
 import { bus } from '../events.js';
 import { rng } from '../jungle-land.js';
@@ -39,6 +40,32 @@ story('shore/birds-look-up-at-a-heavy-landing', {
     pass(3, (t) => { for (const a of B.birds) if (a.mode === 'look') { if (!at.has(a)) at.set(a, t); if (a.flock === F) { up = Math.max(up, head(a)); turned = Math.max(turned, Math.abs(a.v[AT.headAside])); } } });
     const others = [...at.keys()].filter((a) => far(a, pos.x, pos.z) > 2.05).length, times = new Set([...at.values()].map((t) => t.toFixed(2))); pass(9);
     return ok(light === 0 && mine.every((a) => at.has(a)) && others === 0 && times.size > 1 && up > 0.12 && turned > 0.15 && modes().every((m) => m === 'asleep') && B.birds.every((a) => head(a) < 0.09), { light, looked: at.size, mine: mine.length, others, times: [...times], up, turned, after: modes() });
+  },
+});
+
+story('shore/birds-keep-clear-of-what-is-solid', {
+  about: 'However the jelly chases the Rosewades about for a minute and a half, asleep or awake, they walk round the crystals, the coral, the trees and the salt: no bird\'s body, neck or head goes into any of it.',
+  shore: true,
+  setup() { night(); },
+  play() {
+    const B = birds(), M = shore(), J = G().player.position, dice = rng(5), q = new THREE.Vector3(), c = new THREE.Vector3(), near = new Map(), C = 0.05, key = (x, z) => Math.floor((x + 5) / C) * 4096 + Math.floor((z + 5) / C), into = {}; let seen = 0, cut = 0;
+    for (const m of M.solids) if (!/edge|thin salt/.test(m.name)) { m.updateMatrixWorld(true); const { index, attributes: { position: p } } = m.geometry; for (let i = 0, n = index ? index.count : p.count; i < n; i += 3) {
+      const [a, b, d] = [0, 1, 2].map((k) => new THREE.Vector3().fromBufferAttribute(p, index ? index.getX(i + k) : i + k).applyMatrix4(m.matrixWorld)), t = { name: m.name, on: new THREE.Triangle(a, b, d) };
+      for (let x = Math.min(a.x, b.x, d.x) - C; x < Math.max(a.x, b.x, d.x) + 2 * C; x += C) for (let z = Math.min(a.z, b.z, d.z) - C; z < Math.max(a.z, b.z, d.z) + 2 * C; z += C) { const k = key(x, z); if (!near.has(k)) near.set(k, []); near.get(k).push(t); }
+    } }
+    const touches = (x, y, z, r) => (near.get(key(x, z)) || []).find((t) => t.on.closestPointToPoint(q.set(x, y, z), c).distanceTo(q) < r);
+    for (const awake of [[], [0, 1, 2]]) {
+      wake(...awake); let n = 0;
+      pass(45, () => {
+        if (n++ % 45 === 0) { const a = B.birds[Math.floor(dice() * B.birds.length)], w = dice() * 6.28, r = 0.12 + 0.05 * dice(); if (a.mode !== 'fly') J.set(a.x + Math.sin(w) * r, M.land.at(a.x + Math.sin(w) * r, a.z + Math.cos(w) * r) + 0.01, a.z + Math.cos(w) * r); }
+        for (const a of B.birds) if (a.mode !== 'fly' && a.mode !== 'perched') {
+          const s = Math.sin(a.yaw), o = Math.cos(a.yaw), on = (x, y, z, r) => touches(a.x + (x * o + z * s) * a.size, a.y + y * a.size, a.z + (z * o - x * s) * a.size, r * a.size); seen++;
+          let t = on(0, 0.226, 0, 0.03) || on(0, 0.226, -0.05, 0.02); for (let i = 1; i < 13 && !t; i++) t = on(a.joints[i * 4], a.joints[i * 4 + 1], a.joints[i * 4 + 2], 0.007); if (t) { cut++; into[t.name] = (into[t.name] || 0) + 1; }
+        }
+      });
+    }
+    const crowded = B.birds.filter((a) => a.mode !== 'fly' && a.mode !== 'perched' && B.range.gap(a.x, a.z) < 0.08).length;
+    return ok(B.moved > 25 && seen > 12000 && cut / seen < 0.002 && !crowded, { moved: B.moved, seen, cut, into, crowded });
   },
 });
 

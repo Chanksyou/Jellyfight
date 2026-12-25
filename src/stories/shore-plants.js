@@ -54,12 +54,12 @@ story('shore/plants-wake-with-the-land', {
     // what the plants add to a picture: with them, less without
     const added = () => { const all = picture(), up = M.meadow.kinds.filter((K) => K.mesh.visible); for (const K of up) K.mesh.visible = false; const none = picture(); for (const K of up) K.mesh.visible = true; return between(none, all); };
     M.sleep(); facing(far.x * k, far.z * k, far.x, far.z); step(30); const asleep = added(); for (let i = 0; i < 3; i++) M.wake(i, 1); step(30); const awake = added(); M.sleep();
-    // round the spring, from four sides: which few plants stand before one of them is chance. (The river changes little there: they are open already)
+    // round the spring, from four sides: which few plants stand before one of them is chance
     const p = L.springs[0], l = Math.hypot(p.x, p.z) || 1, sides = [0, 1, 2, 3].map((q) => { const a = q * Math.PI / 2, x = -p.x / l * 0.5, z = -p.z / l * 0.5; return [p.x + x * Math.cos(a) - z * Math.sin(a), p.z + x * Math.sin(a) + z * Math.cos(a)]; });
     const round = () => { const all = sides.map(([x, z]) => { facing(x, z, p.x, p.z); step(30); return added(); }); return [0, 1].map((i) => all.reduce((n, q) => n + q[i], 0) / 4); };
     const spring = round(); for (let i = 0; i < 3; i++) M.wake(i, 1); step(30); const woken = round(); M.sleep(); step(30); facing(...sides[0], p.x, p.z); step(30);      // (the river's coming changes little there: they are open already)
     bus.emit('land', { pos: G().player.position, drop: 0.2 }); step(24); const hard = shaken.map((q) => q.w), jolted = picture(); shaken.forEach((q) => { q.w = 0; }); const still = picture(), jolt = between(still, jolted), same = between(still, picture());
-    return ok(asleep[0] > 4 && awake[0] > asleep[0] && awake[1] > asleep[1] + 4 && spring[1] / woken[1] > asleep[1] / awake[1] + 0.1 && Math.max(...hard) > 0.9 && jolt[0] > same[0] + 0.3, { asleep, awake, spring, then: woken, jolt, same });
+    return ok(asleep[0] > 4 && awake[0] > asleep[0] && awake[1] > asleep[1] + 4 && awake[1] - asleep[1] > 1.5 * (woken[1] - spring[1]) && Math.max(...hard) > 0.9 && jolt[0] > same[0] + 0.3, { asleep, awake, spring, then: woken, jolt, same });
   },
 });
 

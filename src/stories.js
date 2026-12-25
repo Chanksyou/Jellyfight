@@ -165,7 +165,7 @@ import './stories/shore-salts.js';
 import './stories/shore-trees.js';
 import './stories/shore-birds.js';
 import './stories/shore-shells.js';
-import './stories/shore-crust.js';
+import './stories/shore-thin.js';
 import './stories/shore-reef.js';
 import './stories/shore-crystals.js';
 import './stories/shore-bones.js';

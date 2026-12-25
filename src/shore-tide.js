@@ -1,6 +1,6 @@
 // The Paleshore's hazard: the sea that was sealed in under the salt. Every second breath of the sleeper under the hill (shore.js SLEEP) squeezes it, and a swell runs
 // out from the hill under the whole shore. It is seen as cold light in the cracks (`uSwell`, shore-salt.js) and does nothing where the salt is thick. Where only
-// thin salt lies over it (`land.thins`: shore-crust.js Thins) it comes up: the skin bulges, bubbles rush and cracks race for `bulge` s, and then a geyser of
+// thin salt lies over it (`land.thins`: shore-thin.js Thins) it comes up: the skin bulges, bubbles rush and cracks race for `bulge` s, and then a geyser of
 // water stands on the whole of that patch, hurts whoever is there or over it, the jelly and the bugs alike, and throws them up. A third whose river has been let go holds nothing back any more.
 //
 // It is never a Warning: cold, no outline, nothing that fills. `tick` is its rules, `update` how it looks. One draw, only while a column stands.

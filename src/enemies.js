@@ -403,7 +403,7 @@ export class Enemies {
       if(status==='pin'){this.treasureLooks?.stamp(this.center(e),e.r,true,e,duration);sfx.gadgetPin();}
       if (status === 'slow') e.slowT = Math.max(e.slowT || 0, duration);
       else if (status === 'wade') { e.wadeT = Math.max(e.wadeT || 0, duration); e.wadeK = more ?? 0.3; }   // wading through a slowing trail (the wake word): `more` of its speed lost, no frost
-      else if (status === 'crust') e.crust = { more, slow };   // salt has grown over it (shore-crust.js): `slow` of its speed lost, until the next hit cracks it, which does `more`
+      else if (status === 'crust') e.crust = { more, slow };   // salt has grown over it (for the Stillclaw's fight; nothing on the stage does it): `slow` of its speed lost, until the next hit cracks it, which does `more`
       else if (status === 'mark') { e.markMore = Math.max(e.markT > 0 ? e.markMore || 0 : 0, more ?? 0.5); e.markT = Math.max(e.markT || 0, duration); }   // the strongest mark on it counts
       else if (status === 'stun') { e.stunT = Math.max(e.stunT || 0, duration); if (slip) e.slipT = e.slipMax = duration; }   // slip: Odd Sock's skid, a quick spin of the body
       else if (status === 'pin') { e.stunT = Math.max(e.stunT || 0, duration); e.vel?.set(0, 0, 0); }   // a stun that stops it dead (pin-on-crit)
@@ -496,7 +496,7 @@ export class Enemies {
     if (!model.value.tint) { model.value.tint = new THREE.Color(); mesh.traverse((o) => { if (o.isMesh) o.userData.tint = model.value.tint; }); }
     model.value.tint.setRGB(lit * (1 + warm), lit, lit * (1 - warm));
     if (corruption.on) { e.corrupt = this.dealt++ % CORRUPT_LOOKS; model.value.tint.r = (Math.floor(model.value.tint.r * 256) + (e.corrupt + 0.1 + 0.08 * (e.phase % 10)) / CORRUPT_LOOKS) / 256; }   // which corruption it wears, and its own turn of it, under what an eye can tell of the shade
-    if (corruption.salt) model.value.tint.g = Math.floor(model.value.tint.g * 256) / 256;   // (and the same place in its green is the salt on it: none yet, shore-crust.js)
+    if (corruption.salt) model.value.tint.g = Math.floor(model.value.tint.g * 256) / 256;   // (and the same place in its green is the salt on it: none yet)
     mesh.scale.setScalar(0.001); // grows in
     face.scale.setScalar(0.001);
     for (const w of T.words) w.init?.(e);

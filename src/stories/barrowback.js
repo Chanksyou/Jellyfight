@@ -4,7 +4,7 @@
 import { PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
 import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx.js';
-import { EVERY_ATTACK, G, barrow, barrowSpot, checkAttack, fresh, ok, record, shownWarnings, startBarrow, step, story, tp, noChests } from './kit.js';
+import { EVERY_ATTACK, G, barrow, barrowSpot, checkAttack, fresh, ok, record, shownWarnings, startBarrow, step, story, tp, noChests, hurtCues } from './kit.js';
 
 const SK = () => CONTENT.elites.barrowback.skills;
 const hits = (log) => log.filter((d) => d.source === 'barrowback' && d.targetId === PLAYER);
@@ -195,6 +195,10 @@ bbStory('it-gives-up-when-you-leave', 'Swim off its high ground in the middle of
 bbStory('real-bubbles-reach-it', "The jelly's own Bubbles find it and take its Health.", () => {
   const e = startBarrow(null, { at: [0, 0.4], bubbles: true }), hp = e.hp; step(60 * 4); const after = e.hp;
   return ok(after < hp, { hp, after });
+});
+
+bbStory('cries-out-when-hit', "It cries out when a hit lands, at 60 and at 30 frames a second and in a second fight, but under a hit every few frames at most about twice a second, never one long noise.", () => {
+  const r = hurtCues(startBarrow, 'barrowHurt'); return ok(r.good, r);
 });
 
 bbStory('its-sounds-are-recordings', 'Every sound role in its pack plays a real recording when its cue is called, and its fight plays its snap, heave, landing, gulp, spit, splat, lunge, bite and tug.', async () => {
