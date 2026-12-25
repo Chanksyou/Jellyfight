@@ -932,7 +932,7 @@ story('dev/new-world-acts-and-bosses', {
     went.length = 0;
     const picks = run.bossChoices().filter((p) => p.world);
     for (const p of picks) run.startBossFight(p);
-    const bosses = went.map(([q, v]) => `${q} ${v?.act} ${v?.then?.boss}`).join() === '?jungle=1 1 The Tanglecrown (boss, new world),?mire=1 1 The Underbell (boss, new world)';
+    const bosses = went.map(([q, v]) => `${q} ${v?.act} ${v?.then?.boss}`).join() === '?jungle=1 1 The Tanglecrown (boss, new world),?mire=1 1 The Underbell (boss, new world),?shore=1 1 The Stillclaw (boss, new world)';
     if (kept === null) sessionStorage.removeItem(KEY); else sessionStorage.setItem(KEY, kept);
     over.hidden = true;
     return ok(acts && bosses, { acts, bosses, went });

@@ -17,7 +17,7 @@ const V = () => new THREE.Vector3(), _a = V(), _b = V();
 const smooth = (a, b, x) => { const t = max(0, min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // one pale jelly, its middle at 0: a bell, eight threads under it, and two eyes on the side it swims toward (+z). aPart: 0 bell, 1 thread, 2 eye; how far down it
-function jelly() {
+export function jelly() {
   const at = [], nor = [], part = [], ix = [], put = (x, y, z, nx, ny, nz, p, u) => { at.push(x, y, z); nor.push(nx, ny, nz); part.push(p, u); };
   const R = 0.040, n = 20, m = 10; for (let i = 0; i <= m; i++) for (let j = 0; j <= n; j++) { const u = i / m, th = u * 1.72, a = j / n * TAU, r = sin(th) * R * (1 + 0.10 * u * u), y = cos(th) * R * 1.05 + 0.012; put(cos(a) * r, y, sin(a) * r, sin(th) * cos(a), cos(th), sin(th) * sin(a), 0, u); if (i && j) { const k = i * (n + 1) + j; ix.push(k - n - 2, k - n - 1, k, k - n - 2, k, k - 1); } }
   for (let t = 0; t < 8; t++) { const a = (t + 0.5) / 8 * TAU, from = at.length / 3, w = 0.0032, long = t % 2 ? 0.052 : 0.066; for (let i = 0; i <= 7; i++) for (const s of [-1, 1]) { const u = i / 7, r = R * 0.74; put(cos(a) * r - sin(a) * s * w * (1 - 0.7 * u), 0.006 - long * u, sin(a) * r + cos(a) * s * w * (1 - 0.7 * u), cos(a), 0.2, sin(a), 1, u); if (i && s > 0) { const k = at.length / 3 - 1; ix.push(k - 3, k - 2, k, k - 3, k, k - 1); } } }
