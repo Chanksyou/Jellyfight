@@ -170,7 +170,7 @@ import { juice } from './juice.js';
 import { sfx, deepen } from './sfx.js';
 import { bus, PLAYER } from './events.js';
 import { CONTENT } from './content.js';
-import { hostile, TeleMaterial, VolumeMaterial, volumeGeometry, FLOOR_SHAPES, floorShapeGeometry, floorShapeHits, blastHits, coneHits, coneVolume, laneHits, shotHits, ringHits, arcHits, ARC_IN, ARC_STEP, shotTarget, SHOT_HEIGHT } from './vfx.js';
+import { hills, hostile, TeleMaterial, VolumeMaterial, volumeGeometry, FLOOR_SHAPES, floorShapeGeometry, floorShapeHits, blastHits, coneHits, coneVolume, laneHits, shotHits, ringHits, arcHits, ARC_IN, ARC_STEP, shotTarget, SHOT_HEIGHT } from './vfx.js';
 import { buildClock, CLOCK } from './clock-model.js';
 import { buildWhipper, buildBalloon } from './whipper-model.js';
 import { buildCroc } from './croc-model.js';
@@ -993,11 +993,12 @@ export class Elites {
     this.soapMat = new THREE.MeshStandardMaterial({ color: 0xffb8d4, transparent: true, opacity: 0.75, roughness: 0.05, emissive: 0xff4a9a, emissiveIntensity: 0.25 });
     // projectiles are glowing orbs (fx.orb) in each elite's hostile colour (vfx.js, look.css)
     this.coffeeMat = std(0x3a2214, { roughness: 0.08 });
-    this.flat = new THREE.CircleGeometry(1, 36).rotateX(-Math.PI / 2);
+    this.flat = (hills.map ? new THREE.RingGeometry(0, 1, 48, 9) : new THREE.CircleGeometry(1, 36)).rotateX(-Math.PI / 2);   // (ringed on open hills, so it lies on the bumps)
     this.arrowGeo = new THREE.ExtrudeGeometry(new THREE.Shape(ARROW_OUTLINE.map(([x, y]) => new THREE.Vector2(x, y))), { depth: 0.3, bevelEnabled: false }).translate(0, 0, -0.15);
     this.arrowMat = std(0x2a2a30, { roughness: 0.4, emissive: hostile('controller'), emissiveIntensity: 1.2 });
     this.ringGeo = new THREE.RingGeometry(0.9, 1, 40).rotateX(-Math.PI / 2);
-    this.stripGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, 0.5);
+    // (on open hills it needs points all along it, or it goes through every bump between its corners)
+    this.stripGeo = new THREE.PlaneGeometry(1, 1, ...(hills.map ? [6, 30] : [])).rotateX(-Math.PI / 2).translate(0, 0, 0.5);
     // a 50° wedge pointing +z (Circle geometry's sector starts at +x, so rotate it round)
     this.coneGeo = new THREE.CircleGeometry(1, 24, -0.45, 0.9).rotateX(-Math.PI / 2).rotateY(-Math.PI / 2);
     // a 90° wedge pointing +z for the Kettle's Pressure Whistle Sweep (6 ARC_STEP pieces)

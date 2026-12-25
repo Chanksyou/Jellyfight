@@ -2,6 +2,12 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1180 - **The Barrowback fights like an act 2 Elite** (test bog only, `?mire=1`). It snaps twice in a row, its crash comes again in a wider circle, and it spits three quicker gobs, every other one aimed where you're going. Its lunge is faster and longer. Under 65% Health each row gets longer, and it lunges twice before its jaws stick. - The balance: about 1.5 times as many strikes as before, about 2.5 times once angry; no hit does more damage. - It no longer goes over the edge of its high ground or stands up on end there: it stops at the brink. - Its circles and wedges lie on the bumps of the ground, so no part of a Warning is hidden. This also holds for the jungle's and the bog's other Elites that use the same circle.
+
+v1179 The Barrowback (the test bog): its head and legs are modelled afresh. A hooked beak, heavy brows, bulging jaw muscles, plated skin, hooded eyes, clawed and webbed feet. The bog's corruption is a brighter purple, and burns round the whole outline of the Barrowback and the bugs. The Warning of its lunge no longer sinks into bumps in the ground (the Lampback's roll and the Loomwalker's pluck gain the same).
+
+v1178 makes the jungle's water caustics about three times as strong (`?jungle=1`), so a moving net of light shows on the bed of the river and the pools from the play camera, and on the bit of river at the start of the Sourmere (`--jungle-river-caustics`, 0 = none).
+
 v1177 makes the Sourmere test world (`?mire=1`) answer itself: every few breaths the Underbell lets a deep one go, a slow wave of mist that bends the reeds, sets the Sourpools bubbling and puts the flames low; thin vapour curls off sour water and nowhere else; pale Marsh lights lean away and lead you over the dark water; ash drifts up round the dead trees; a fallen bug's light runs to the nearest plant that eats; Sootwings go up off a dead tree as you come near.
 
 v1176 makes the Wickmother (`?mire=1`) more of an act 2 fight: her line is wider and she runs it faster, her breath reaches further, she tosses two flames (three when angry) with bigger circles, her ring is a fifth bigger, and she waits less between attacks. Each can still be walked out of without a dash, and the breath stops following you sooner. She no longer runs down the bank or jams at the edge of her ground: she swings round in front of you and runs back, and her ring closes there too.
