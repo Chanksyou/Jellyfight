@@ -5,7 +5,7 @@
 // Under the ribs a slow light goes along the spine from where the jelly is, bone by bone, until it stands in the skull (`run`). A landing shakes the salt off
 // them. When the river has woken this third of the map, weed on them greens, sprouts and small flowers come up all along them, and birds find perches there.
 // Sandhoppers sit about on the dunes and spring away from a step, a bug or a moving ridge, every way at once, and dig in; when it is quiet they come up again.
-// The ridge is a Mole-eel: it follows the jelly about under the salt, stops when the jelly stops, and puts its eyes up behind its back. Turned on, it is gone.
+// The ridge is a Mole-eel: it goes about under the salt and keeps its distance. When the jelly has stopped, and nothing is there to fight, it puts its eyes up where it is and looks. Come near, it is gone.
 //
 // Drawing: 6 draws: the bones, what grows on them, the salt that blows, the Sandhoppers, the ridge, the eyes. Nothing from GONE off.
 import * as THREE from 'three';
@@ -317,7 +317,7 @@ const HOPPERS = 16, BEDS = 40;
 
 export class Bones {
   constructor(ctx, place) {
-    const { root, land, uniforms, seed } = ctx, random = this.random = rng(seed + 173), made = growBones(land, place, random); Object.assign(this, made, { land, place, perches: ctx.perches, awakeAt: ctx.awakeAt, awake: -1, lit: 0, bugs: 0, slow: 0, way: 0, last: new THREE.Vector3(), threats: [] });
+    const { root, land, uniforms, seed } = ctx, random = this.random = rng(seed + 173), made = growBones(land, place, random); Object.assign(this, made, { land, place, perches: ctx.perches, awakeAt: ctx.awakeAt, awake: -1, lit: 0, bugs: 0, slow: 0, last: new THREE.Vector3(), threats: [] });
     const c = (n, d) => ({ value: lit(n, d) }), add = (name, g, m) => { const o = new THREE.Mesh(g, m); o.name = name; o.userData.noCollide = o.userData.noCameraFade = true; root.add(o); return o; };
     this.u = { ...uniforms, uRun: { value: new THREE.Vector4(0, -1e3, 0, 0) }, uShaken: { value: -1e3 }, uTrail: { value: Array.from({ length: TRAIL }, () => new THREE.Vector3()) }, uBoneLight: { value: LOOK.num('shore-bone-light', 1.1) }, uBone: c('shore-bone', '#d8cfb8'), uBoneOld: c('shore-bone-old', '#7d7360'), uStain: c('shore-bone-stain', '#4f7a72'), uWeedDry: c('shore-rag', '#7a6a4c'), uWeedWet: c('shore-rag-awake', '#5f8a5a') };
     const material = (name, vertexShader, fragmentShader, more) => new THREE.ShaderMaterial({ name, vertexShader, fragmentShader, uniforms: this.u, ...more }), ball = new THREE.Sphere(new THREE.Vector3(place.x, 0.2, place.z), 1.6);
@@ -339,8 +339,8 @@ export class Bones {
   }
   settle() {
     const { random: r, place } = this; this.troop = []; this.u.uShaken.value = this.u.uRun.value.y = -1e3; this.lit = 0;
-    for (let t = 0; t < 900 && this.troop.length < HOPPERS; t++) { const a = r() * TAU, d = sqrt(r()) * 1.05, x = place.x + cos(a) * d, z = place.z + sin(a) * d; if (this.fit(x, z) && this.troop.every((h) => hypot(h.x - x, h.z - z) > 0.07)) this.troop.push({ x, z, y: this.land.at(x, z), yaw: r() * TAU, k: 0, state: 'sit', t: r() * 5, hops: 0, sunk: 0, roll: 0, nose: 0, own: (this.troop.length + 0.5) / HOPPERS, size: between(r, 0.85, 1.35) }); }
-    const e = this.eel = { x: place.x, z: place.z, yaw: r() * TAU, up: 0, still: 0, speed: 0, shy: 0, goal: null, t: 0, round: 0, side: 1 }; for (let t = 0; t < 200; t++) { const a = r() * TAU, d = between(r, 0.5, 0.95), x = place.x + cos(a) * d, z = place.z + sin(a) * d; if (this.fit(x, z)) { e.x = x; e.z = z; break; } }
+    for (let t = 0; t < 900 && this.troop.length < HOPPERS; t++) { const a = r() * TAU, d = sqrt(r()) * 1.05, x = place.x + cos(a) * d, z = place.z + sin(a) * d; if (this.fit(x, z) && this.troop.every((h) => hypot(h.x - x, h.z - z) > 0.07)) this.troop.push({ x, z, y: this.land.at(x, z), yaw: r() * TAU, k: 0, state: 'sit', t: r() * 5, hops: 0, sunk: 0, roll: 0, nose: 0, own: (this.troop.length + 0.5) / HOPPERS, size: between(r, 0.7, 1.05) }); }
+    const e = this.eel = { size: 0.95, x: place.x, z: place.z, yaw: r() * TAU, up: 0, still: 0, speed: 0, shy: 0, goal: null, t: 0, round: 0, side: 1 }; for (let t = 0; t < 200; t++) { const a = r() * TAU, d = between(r, 0.5, 0.95), x = place.x + cos(a) * d, z = place.z + sin(a) * d; if (this.fit(x, z)) { e.x = x; e.z = z; break; } }
     for (const q of this.u.uTrail.value) q.set(e.x, e.z, 0); this.gone = 0;
   }
   // where a small thing may dig: loose salt, dry, and not under the skull
@@ -371,15 +371,15 @@ export class Bones {
     h.hops = 0; if (h.t > 3 + 5 * h.own) { h.t = 0; if (this.random() < 0.35) this.hop(h, { x: h.x + this.random() - 0.5, z: h.z + this.random() - 0.5 }, false); else h.turn = h.yaw + (this.random() - 0.5) * 2.4; } if (h.turn !== undefined) { h.yaw = toward(h.yaw, h.turn, ease(6, dt)); this.lies(h); } h.k = 0.06 + 0.06 * sin(this.t * 2.4 + h.own * 40);
   }
   lies(h) { const { at } = this.land, s = sin(h.yaw) * 0.012, c = cos(h.yaw) * 0.012; h.nose = Math.atan2(at(h.x + s, h.z + c) - at(h.x - s, h.z - c), 0.024); }
-  // it keeps behind the jelly, and looks when that has stopped; when the jelly comes at it, it dives and goes round
-  dig(dt, P, facing) {
+  // it goes its own way, well off the jelly, and looks when that has stopped; when the jelly comes at it, it dives and goes elsewhere
+  dig(dt, P) {
     const e = this.eel, dx = P.x - e.x, dz = P.z - e.z, d = hypot(dx, dz), here = this.near(P.x, P.z, -0.05); e.shy -= dt; e.t -= dt; e.round -= dt;
-    if (d < 0.2 && e.up > 0.1) e.shy = 2.2;
-    let gx, gz; if (here && e.shy < 0) { gx = P.x - sin(facing) * 0.4; gz = P.z - cos(facing) * 0.4; if (!this.fit(gx, gz)) { gx = P.x + (e.x - P.x) / (d || 1) * 0.4; gz = P.z + (e.z - P.z) / (d || 1) * 0.4; } } else { if (!e.goal || e.t < 0 || hypot(e.goal.x - e.x, e.goal.z - e.z) < 0.08) { e.t = 5; for (let t = 0; t < 20; t++) { const a = this.random() * TAU, q = between(this.random, 0.3, 1), x = this.place.x + cos(a) * q, z = this.place.z + sin(a) * q; if (this.fit(x, z) && hypot(x - P.x, z - P.z) > 0.45) { e.goal = { x, z }; break; } } } ({ x: gx, z: gz } = e.goal || e); }
-    const off = hypot(gx - e.x, gz - e.z), there = here && e.shy < 0 && this.slow > 0.5 && off < 0.16; e.still = there || (!here && e.t > 3.2) ? e.still + dt : 0; const look = e.still > 0.5;
+    if (d < 0.3 && e.up > 0.1) e.shy = 2.2; if (d < 0.45 && here && e.goal && hypot(e.goal.x - P.x, e.goal.z - P.z) < 0.6) e.goal = null;
+    if (!e.goal || e.t < 0 || hypot(e.goal.x - e.x, e.goal.z - e.z) < 0.08) { e.t = 5; for (let t = 0; t < 20; t++) { const a = this.random() * TAU, q = between(this.random, 0.3, 1), x = this.place.x + cos(a) * q, z = this.place.z + sin(a) * q; if (this.fit(x, z) && hypot(x - P.x, z - P.z) > 0.6) { e.goal = { x, z }; break; } } } const { x: gx, z: gz } = e.goal || e;
+    const off = hypot(gx - e.x, gz - e.z), calm = e.shy < 0 && d > 0.45 && (here ? this.slow > 0.5 && !this.threats.length : e.t > 3.2); e.still = calm ? e.still + dt : 0; const look = e.still > 0.5;
     e.up += ((look ? 1 : 0) - e.up) * ease(look ? 5 : 13, dt); const want = look || e.up > 0.25 ? 0 : min(e.shy > 0 ? 0.42 : 0.3, off * 2.2);
-    e.speed += (want - e.speed) * ease(5, dt); if (look) e.yaw = toward(e.yaw, Math.atan2(dx, dz), ease(3, dt)); else if (off > 0.02) { const way = past(e, e, Math.atan2(gx - e.x, gz - e.z), this.may ||= (x, z) => this.fit(x, z)), going = e.round > 0; e.yaw = toward(e.yaw, way + (going ? 0 : 0.5 * sin(this.t * 3.1)), ease(going ? 12 : 5, dt)); }
-    let x = e.x + sin(e.yaw) * e.speed * dt, z = e.z + cos(e.yaw) * e.speed * dt; if (!this.fit(x, z) && this.fit(e.x, e.z)) { e.speed *= 0.8; x = e.x; z = e.z; if (!here || e.shy > 0) e.goal = null; } this.gone += hypot(x - e.x, z - e.z); e.x = x; e.z = z;
+    e.speed += (want - e.speed) * ease(5, dt); if (look) e.yaw = toward(e.yaw, Math.atan2(dx, dz), ease(3, dt)); else if (off > 0.02) { const way = past(e, e, Math.atan2(gx - e.x, gz - e.z), this.may ||= (x, z, L = this.last, E = this.eel) => this.fit(x, z) && hypot(x - L.x, z - L.z) > min(0.4, hypot(E.x - L.x, E.z - L.z))), going = e.round > 0; e.yaw = toward(e.yaw, way + (going ? 0 : 0.5 * sin(this.t * 3.1)), ease(going ? 12 : 5, dt)); }
+    let x = e.x + sin(e.yaw) * e.speed * dt, z = e.z + cos(e.yaw) * e.speed * dt; if (!this.fit(x, z) && this.fit(e.x, e.z)) { e.speed *= 0.8; x = e.x; z = e.z; e.goal = null; } this.gone += hypot(x - e.x, z - e.z); e.x = x; e.z = z;
     const T = this.u.uTrail.value; if (this.gone > 0.016) { this.gone = 0; for (let i = TRAIL - 1; i > 1; i--) T[i].copy(T[i - 1]); T[1].set(e.x, e.z, 1); }
     T[0].set(e.x + sin(e.yaw) * 0.012, e.z + cos(e.yaw) * 0.012, 0.5); for (let i = 1; i < TRAIL; i++) T[i].z = min(T[i].z * (1 - ease(0.75, dt)), 1 - (i / TRAIL) ** 3);
   }
@@ -391,12 +391,12 @@ export class Bones {
     // how far the river's coming has got here: what grows on them, and where birds may land
     if ((this.bugs -= dt) < 0) { this.bugs = 0.2; const w = this.awakeAt(this.place.x, this.place.z); if (abs(w - this.awake) > 0.004) this.wake(w); this.threats = bugs.filter((b) => !b.dead && !b.proxy && this.near(b.pos.x, b.pos.z)); }
     if (!close) return;
-    const dx = P.x - this.last.x, dz = P.z - this.last.z, step = hypot(dx, dz); this.last.copy(P); this.slow = step / dt > 0.04 ? 0 : this.slow + dt; if (step > 1e-4 && step < 0.3) this.way = Math.atan2(dx, dz);
+    const dx = P.x - this.last.x, dz = P.z - this.last.z, step = hypot(dx, dz); this.last.copy(P); this.slow = step / dt > 0.04 ? 0 : this.slow + dt;
     const s = this.under_(P); if (s > CHEST[0] - 0.05 && this.t - this.lit > 6.5) this.run(s); else if (s < 0 && hypot(P.x - this.foot.x, P.z - this.foot.z) < 0.16 && P.y < this.y0 + 0.2 && this.t - this.lit > 6.5) this.run(0.02);
     const bug = (h) => this.threats.find((b) => hypot(b.pos.x - h.x, b.pos.z - h.z) < 0.09 + b.r); for (const h of this.troop) this.hopper(h, dt, P, (q) => bug(q)?.pos);
-    this.dig(dt, P, this.way);
+    this.dig(dt, P);
     { const { mesh, data } = this.hoppers, A = data.array; let o = 0; for (const h of this.troop) { if (h.sunk > 0.98) continue; A[o++] = h.x; A[o++] = h.y - (0.001 + 0.024 * h.sunk) * h.size; A[o++] = h.z; A[o++] = h.size; A[o++] = h.yaw; A[o++] = h.k; A[o++] = h.roll + Math.round(h.nose * 50) * TAU; A[o++] = h.own; } mesh.geometry.instanceCount = o / 8; upload(data, o); }
-    if (this.eel.up > 0.02) { const { mesh, data } = this.eyes, e = this.eel; data.array.set([e.x, this.land.at(e.x, e.z) + 0.002, e.z, 1.15, e.yaw, min(1, e.up * 1.04) - 0.05 * max(0, sin(this.t * 1.7)) ** 30, 0, 0.4]); mesh.geometry.instanceCount = 1; upload(data, 8); }
+    if (this.eel.up > 0.02) { const { mesh, data } = this.eyes, e = this.eel; data.array.set([e.x, this.land.at(e.x, e.z) + 0.002, e.z, e.size, e.yaw, min(1, e.up * 1.04) - 0.05 * max(0, sin(this.t * 1.7)) ** 30, 0, 0.4]); mesh.geometry.instanceCount = 1; upload(data, 8); }
   }
   // a: how awake it is here, 0..1
   wake(a) {

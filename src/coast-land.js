@@ -170,6 +170,12 @@ function shape(random, { tops, shelf, m, b, put, sun }) {
     return d < 0.45 && h > best.y ? Math.min(h, best.y + 0.012 + mix(0.12 * d, Math.max(0, h - best.y), smooth(0.05, 0.45, d))) : h < best.y + 0.01 && d < 0.2 && h > 0 ? mix(best.y + 0.012, h, smooth(0.05, 0.2, d)) : h;
   });
 
+  // --- sand stands no steeper than it can: where a creek or a pool has cut into a hill, the hill has come down to meet it
+  const loose = (k) => Math.max(rock[k * 4], rock[k * 4 + 1], rock[k * 4 + 2]) < 0.3, lie = Float32Array.from({ length: N * N }, (_, k) => CELL * (0.6 + 0.24 * n1(mid(k % N) / 0.7 + 50, mid((k / N) | 0) / 0.7))), kept = (k) => Math.max(Math.abs(mid(k % N)), Math.abs(mid((k / N) | 0))) < PLAY;
+  const lies = Float32Array.from(H, (h, k) => (kept(k) ? h : 9));      // (worked out from inside the map only: at its edge the sea has cut the sand sheer)
+  for (let go = 0; go < 2; go++) for (const way of [1, -1]) for (let i = 0; i < N * N; i++) { const k = way > 0 ? i : N * N - 1 - i, x = k % N; for (const [a, b, l] of [[1, 0, 1], [0, 1, 1], [1, 1, Math.SQRT2], [-1, 1, Math.SQRT2]]) { const q = k - way * (b * N + a), c = x - way * a; if (q >= 0 && q < N * N && c >= 0 && c < N) lies[k] = Math.min(lies[k], lies[q] + lie[k] * l); } }
+  for (let k = 0; k < N * N; k++) if (loose(k)) H[k] = Math.min(H[k], lies[k]); else if (Math.hypot(mid(k % N) - pools.x, mid((k / N) | 0) - pools.z) < pools.r + 0.5) H[k] = Math.min(H[k], Math.max(lies[k], 0.2));   // (the reef keeps its ledges, but no hill stands on it)
+
   // --- the roads, through all that: off the wet sand and up to their high grounds
   const firm = new Uint8Array(N * N);
   roads.forEach((road, r) => {

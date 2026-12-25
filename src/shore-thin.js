@@ -144,7 +144,7 @@ class Thins {
     this.list = land.thins.filter((p) => !alive(p)).map((p) => ({ ...p, top: p.y - 0.002, whole: true, laid: false, load: 0, seen: 0, told: 0, back: 1, since: 0, from: new THREE.Vector3(p.x, p.y, p.z) }));
     this.solids = []; if (!this.list.length) return;
     const V = (v) => Array.from({ length: MOST }, v), U = this.U = { uThin: { value: V(() => new THREE.Vector4(0, 1, 0, 1)) }, uFrom: { value: V(() => new THREE.Vector4()) }, uGlass: { value: new THREE.Vector4(...LOOK.nums('shore-thin', [0.88, 0.8, 0.45, 0.6])) } };
-    const m = this.mesh = new THREE.Mesh(skins(this.list, rng(seed + 97)), new THREE.ShaderMaterial({ name: 'shore thin salt', transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, uniforms: { ...uniforms, ...U }, vertexShader: THIN_VERTEX, fragmentShader: THIN_FRAGMENT }));
+    const m = this.mesh = new THREE.Mesh(skins(this.list, rng(seed + 97)), new THREE.ShaderMaterial({ name: 'shore thin salt', transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, uniforms: { ...uniforms, uHush: { value: 0 }, ...U }, vertexShader: THIN_VERTEX, fragmentShader: THIN_FRAGMENT }));
     m.name = 'thin salt'; m.frustumCulled = false; m.renderOrder = -1; m.userData.noCollide = m.userData.noCameraFade = true; root.add(m);   // (after the brine, before any Warning: it hides none)
     // what the jelly stands on: a flat sheet no one sees
     const none = new THREE.MeshBasicMaterial({ visible: false });

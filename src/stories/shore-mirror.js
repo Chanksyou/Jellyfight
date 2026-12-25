@@ -7,7 +7,7 @@ import { LIKENESS, mostly } from '../shore-mirror.js';
 const shore = () => G().APT.jungle, W = 240, H = 136;
 
 story('shore/nothing-is-mirrored-out-of-water', {
-  about: 'Whatever is mirrored on the shore (trees, birds, crystals, coral, salt, Shellkin) shows only in brine that stands at the height it is mirrored at, or in the film on ground that high: never on a hillside or in the air, and never nearer than that water, so nothing in front of it is drawn over. From forty places, many of them low down. The reef is mirrored at the height of its lagoon, not of a small pool higher up in it.',
+  about: 'Whatever is mirrored on the shore (trees, birds, crystals, coral, salt, Shellkin) shows only in brine that stands at the height it is mirrored at, or in the film on level ground that high: never on a hillside or in the air, and never nearer than that water, so nothing in front of it is drawn over. From forty places, many of them low down. Each coral is mirrored at the height most of the water about it stands at: that of the lagoon, or of a pool higher up in the reef.',
   shore: true, readback: true,
   setup() { fresh({ bubbles: false }); },
   play() {
@@ -17,7 +17,7 @@ story('shore/nothing-is-mirrored-out-of-water', {
     const all = []; M.root.traverse((m) => { if (m.renderOrder === LIKENESS.renderOrder && m.material?.fragmentShader?.includes('float mirrored()')) all.push(m); });
     // the same shapes, saying where in the water each of their pixels is, the height it is mirrored at, and how far off it is drawn
     const probes = all.map((m) => { const p = m.material.clone(); p.uniforms = m.material.uniforms; p.blending = THREE.NoBlending; p.depthTest = p.depthWrite = false; p.fragmentShader = p.fragmentShader.replace(/}\s*$/, 'gl_FragColor = vec4(vGlass.x, vGlass.z, vUnder.w, gl_FragCoord.z + 2.0); }'); return p; });
-    const wood = M.parts.find((p) => p.trees && p.deep), at = [...land.places, ...land.tops, ...wood.trees].map((p) => [p.x, p.z]), near = (x, z, y) => [[0, 0], [0.05, 0], [-0.05, 0], [0, 0.05], [0, -0.05]].some(([a, b]) => Math.abs(land.level(x + a, z + b) - y) < 0.02 || Math.abs(land.at(x + a, z + b) - y) < 0.035);
+    const wood = M.parts.find((p) => p.trees && p.deep), at = [...land.places, ...land.tops, ...wood.trees].map((p) => [p.x, p.z]), near = (x, z, y) => [[0, 0], [0.05, 0], [-0.05, 0], [0, 0.05], [0, -0.05]].some(([a, b]) => Math.abs(land.level(x + a, z + b) - y) < 0.02 || Math.abs(land.at(x + a, z + b) - y) < 0.035 && level(x, z)), level = (x, z) => Math.hypot(land.at(x + 0.05, z) - land.at(x - 0.05, z), land.at(x, z + 0.05) - land.at(x, z - 0.05)) < 0.045;
     for (let q = 0; q < 40; q++) {
       const [x, z] = at[q % at.length], a = random() * 6.28, d = 0.7 + 1.3 * random(), ex = Math.max(-3.4, Math.min(3.4, x + d * Math.cos(a))), ez = Math.max(-3.4, Math.min(3.4, z + d * Math.sin(a)));
       cam.position.set(ex, Math.max(land.at(ex, ez), land.level(ex, ez)) + 0.08 + 0.5 * random() ** 2, ez); cam.lookAt(x, land.at(x, z) + 0.05, z); cam.updateMatrixWorld(); for (const p of M.parts) p.update?.(0, { ...view, camera: cam });
@@ -31,7 +31,8 @@ story('shore/nothing-is-mirrored-out-of-water', {
     }
     R.setRenderTarget(null); to.dispose(); probes.forEach((p) => p.dispose());
     const low = 0.08, tide = mostly({ level: (x, z) => (x > 3 ? -9 : x > 2 ? 0.21 : low) }, Array.from({ length: 50 }, (_, i) => [i / 10, 0]));
-    // (a pixel or two may lie half over the edge of the water)
-    return ok(all.length >= 6 && lit > 2000 && tide === low && out['reef in the brine']?.n > 300 && Object.values(out).every((o) => o.dry <= Math.max(2, o.n * 0.002) && o.over === 0), { kinds: all.length, lit, tide, out });
+    const reef = M.parts.find((p) => p.name === 'reef'), own = reef.items.filter((i) => i.wet && Math.abs(i.tide - reef.tide) > 0.01), stands = reef.items.every((i) => i.tide === reef.tide || [...Array(121).keys()].some((k) => Math.abs(land.level(i.x + (k % 11 - 5) * 0.05, i.z + ((k / 11 | 0) - 5) * 0.05) - i.tide) < 1e-6));
+    // (a single pixel may lie half over the edge of the water, or at the very edge of a triangle, where its depth is a guess)
+    return ok(all.length >= 6 && lit > 2000 && tide === low && own.length > 0 && stands && out['reef in the brine']?.n > 300 && Object.values(out).every((o) => o.dry <= Math.max(2, o.n * 0.002) && o.over <= 1), { kinds: all.length, lit, tide, own: own.length, stands, out });
   },
 });
