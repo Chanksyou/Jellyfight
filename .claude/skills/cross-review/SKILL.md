@@ -93,9 +93,9 @@ comment and leave it to the owner.
 ## Who starts it
 
 - **Antigravity's pull request:** the owner says "review" in the project chat
-  and a Claude thread runs this skill (Sonnet; Opus for over about 500 changed
-  lines or anything in `src/graphics.js`, `src/run.js` or `worker/`).
+  and a Claude thread runs this skill (Opus 5.6 at medium effort;
+  high for bug fixes, Elites and Bosses).
 - **Claude's pull request:** the owner runs `/cross-review` in Antigravity. If
   nothing has reviewed it 2 hours after the label went on, the author's Claude
-  thread asks the coordinator for a fresh thread on a different model than its
-  own; that review's first line adds `(Claude, standing in for Antigravity)`.
+  thread asks the coordinator for a fresh thread that didn't write the
+  code; that review's first line adds `(Claude, standing in for Antigravity)`.

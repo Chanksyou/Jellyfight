@@ -75,9 +75,9 @@ const GLIMMERS = 120, SKEINS = 5, RIBBON = 26;   // RIBBON: joints in a Skein
 
 export class Animals {
   // ground: jungle-land.js; lanterns: [{ x, y, z }]; hearts: the Heartroots; open(x, z): nothing solid there; wind: jungle-wind.js
-  constructor(root, shared, { land, weave, random, lanterns, hearts, open, water, homes, banks, wind }) {
-    Object.assign(this, { land, weave, random, lanterns, hearts, open, water, homes, banks, wind });
-    this.t = 0; this.leaps = 0; this.sips = 0; this.fed = 0; this.caught = 0; this.hauls = 0;   // (stories count these)
+  constructor(root, shared, { land, weave, random, lanterns, hearts, open, water, homes, banks, bells, wind }) {
+    Object.assign(this, { land, weave, random, lanterns, hearts, open, water, homes, banks, bells, wind });
+    this.t = 0; this.leaps = 0; this.sips = 0; this.fed = 0; this.caught = 0; this.hauls = 0; this.slept = 0;   // (stories count these)
     this.herds = Object.entries({ ...KINDS, siltling: { ...SILTLING, many: homes.length } }).filter(([, k]) => k.many).map(([name, k]) => {
       const M = livingMesh({ ...k, posed: true, bend: 0 }, shared, k.many, random);
       M.mesh.name = name; root.add(M.mesh);
@@ -123,7 +123,7 @@ export class Animals {
     const scare = Math.max(near < 0.2 ? (0.2 - near) * 5 * (0.35 + speed) : 0, W.read(W.fear, a.x, a.z) > 0.35 ? 0.5 : 0);
     a.wait -= dt;
     const gone = Math.hypot(a.tx - a.x, a.tz - a.z);
-    if (a.wait <= 0 || (gone < 0.03 && a.wait > 1.5)) {
+    if (a.wait <= 0 || (gone < 0.03 && a.wait > 1.5 && !a.bell)) {
       a.wait = 0.8 + this.random() * 1.2;
       if (a.load) {                       // to a Lantern, and pour
         a.lamp ||= this.lanternBy(a.x, a.z);
@@ -133,17 +133,23 @@ export class Animals {
       else {                              // off to the richest of a few spots it can smell
         let best = -1;
         for (let i = 0; i < 6; i++) { const b = this.random() * TAU, d = 0.1 + this.random() * 0.7, x = a.x + Math.cos(b) * d, z = a.z + Math.sin(b) * d, s = W.read(W.nectar, x, z) * 3 - W.read(W.fear, x, z) + this.random() * 0.25 - (Math.hypot(x - J.x, z - J.z) < 0.15 ? 0.6 : 0); if (s > best && Math.abs(x) < PLAY && Math.abs(z) < PLAY) { best = s; a.tx = x; a.tz = z; } }
+        a.bell = 0;
+        if (best < 0.4 && !scare) for (let i = 0; i < 60; i++) {     // nothing to drink: under a Hushbell near by, to sleep
+          const o = (this.random() * this.bells.length / 8 | 0) * 8, B = this.bells;
+          if ((B[o] - a.x) ** 2 + (B[o + 2] - a.z) ** 2 < 0.36 && Math.hypot(B[o] - J.x, B[o + 2] - J.z) > 0.25) { a.tx = B[o]; a.tz = B[o + 2]; a.bell = 0.05 * B[o + 3]; a.wait = 5 + 4 * this.random(); break; }
+        }
       }
     }
-    const dx = a.tx - a.x, dz = a.tz - a.z, d = Math.hypot(dx, dz) + 1e-6, go = Math.min(1, d * 6) * 0.3;
-    const flit = this.t * 7 + a.seed * 50, k = 1 - Math.exp(-4 * dt);
-    a.vx += ((dx / d) * go + Math.sin(flit) * 0.09 + jx / (near + 0.01) * scare - a.vx) * k;
-    a.vz += ((dz / d) * go + Math.cos(flit * 0.83) * 0.09 + jz / (near + 0.01) * scare - a.vz) * k;
-    const rest = a.load && a.wait > 0.2 && !a.lamp && gone < 0.06;
-    const want = ground + (rest ? 0.045 : 0.1 + 0.05 * a.seed + Math.sin(flit * 0.31) * 0.02 + scare * 0.12);
+    if (a.bell && scare) { a.bell = 0; a.wait = 0; }
+    const dx = a.tx - a.x, dz = a.tz - a.z, d = Math.hypot(dx, dz) + 1e-6, sleeps = a.bell && d < 0.03, go = Math.min(1, d * 6) * 0.3;
+    const flit = this.t * 7 + a.seed * 50, k = 1 - Math.exp(-4 * dt), stray = sleeps ? 0 : 0.09;
+    a.vx += ((dx / d) * go + Math.sin(flit) * stray + jx / (near + 0.01) * scare - a.vx) * k;
+    a.vz += ((dz / d) * go + Math.cos(flit * 0.83) * stray + jz / (near + 0.01) * scare - a.vz) * k;
+    const rest = sleeps || (a.load && a.wait > 0.2 && !a.lamp && gone < 0.06);
+    const want = ground + (sleeps ? a.bell : rest ? 0.045 : 0.1 + 0.05 * a.seed + Math.sin(flit * 0.31) * 0.02 + scare * 0.12);
     a.vy += ((want - a.y) * 5 - a.vy) * k;
     a.x += a.vx * dt; a.y += a.vy * dt; a.z += a.vz * dt;
-    a.yaw = Math.atan2(a.vx, a.vz);
+    if (!sleeps) a.yaw = Math.atan2(a.vx, a.vz); else this.slept++;
     a.pose = rest ? 0.12 + 0.1 * Math.sin(this.t * 3 + a.seed * 9) : 0.5 + 0.5 * Math.sin(this.t * (22 + 8 * a.seed + scare * 10) + a.seed * 40);
   }
 

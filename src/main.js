@@ -56,7 +56,7 @@ import { LOOK } from './look.js';
 import { AirLight } from './air-light.js';
 import { Clock, GameplaySystem, LayoutSystem, TouchSystem, AvatarSystem, InputSystem, CameraSystem, ShadowSystem, HudSystem, DebugSystem, RenderSystem } from './systems.js';
 
-const BUILD = 'v1162';   // shown in the corner of the main screen, so you can tell which version is running
+const BUILD = 'v1169';   // shown in the corner of the main screen, so you can tell which version is running
 window.JF_BUILD = BUILD;
 import { Lash } from './combat.js';
 import { XpDrops } from './pickups.js';
@@ -1316,7 +1316,7 @@ const GAME = {
     floorLight?.update();
     powered?.update(dt, { pixelRatio: gfx.drawnRatio });
     systems.shadow.update(dt);
-    JUNGLE?.update(run.paused || menuOpen() ? 0 : dt, { player, bugs: enemies.list, elites: run.elites.alive, camera, color: systems.shadow.glow.color, low: gfx.quality === 'low', renderer, glow: fx.glow });
+    JUNGLE?.update(run.paused || menuOpen() ? 0 : dt, { player, bugs: enemies.list, elites: run.elites.alive, camera, color: systems.shadow.glow.color, low: gfx.quality === 'low', high: gfx.quality === 'high' && !IS_TOUCH, slow: governor.struggling, renderer, glow: fx.glow });
     air?.update(dt, renderer, camera, IS_TOUCH && gfx.quality === 'medium' && (enemies.alive >= 10 || enemies.glowPools?.pools.length >= 6));
     systems.hud.update(dt);
     systems.debug.update(dt);
