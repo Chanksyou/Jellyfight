@@ -19,6 +19,7 @@ import { ARM, BACK, BROW, DOOR, EYEBALL, HORN, LEG, LID, PALP, STALK, Shade, UND
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), { sin, cos, exp, min, max, sqrt, abs, hypot, PI } = Math, clamp = (x, a = 0, b = 1) => max(a, min(b, x)), mix = (a, b, k) => a + (b - a) * k;
 const _a = V(), _b = V(), _c = V(), _d = V(), _e = V(), _x = V(), _y = V(), _z = V(), _t = V(), _u = V(), UP = V(0, 1, 0), _q = new THREE.Quaternion(), _r = new THREE.Euler();
+export const SIZE = 1.4;       // how big it is awake, to the size it was made at
 const ARMS = [0.30, 0.20], HAND = [0.43, 0.36], LEGS = [0.27, 0.245, 0.165], GRIP = [0.22, 0.13, 0.125];
 // the legs folded up over its back: hip, knee, ankle, end, from its middle (its left ones; mirrored for the right); and where they go to be out of the way of its shell
 const FOLD = [[[0.22, -0.025, -0.13], [0.335, 0.145, -0.235], [0.275, 0.228, -0.145], [0.21, 0.185, -0.045]], [[0.135, -0.02, -0.185], [0.175, 0.17, -0.315], [0.115, 0.25, -0.245], [0.072, 0.21, -0.155]]];
@@ -42,11 +43,11 @@ class Crab {
     this.want = {}; this.now = { high: 0.26, pitch: 0, roll: 0, lids: 1, brows: 0, mouth: 0, growl: 0, cracks: 0, tipped: 0, split: 0, lift: 0, dim: 0 };
     const S = () => new Spring(); this.sway = { x: S(), y: S(), z: S() }; this.tilt = { pitch: S(), roll: S(), yaw: S() }; this.lidUp = S(); this.wince = S(); this.blink = 0; this.dart = V(); this.dartT = 0;
     this.stalks = [0, 1].map(() => ({ x: S(), z: S() })); this.horns = [0, 1].map(() => ({ x: S(), z: S() })); this.jaw = [S(), S()]; this.old = V(); this.go = V(); this.was = V(); this.wasFace = 0; this.shellQ = new THREE.Quaternion(); this.lidQ = new THREE.Quaternion(); this.mid = V(); this.lidAt = V(); this.right = V(1, 0, 0); this.up = V(0, 1, 0); this.ahead = V(0, 0, 1);
-    this.claws = HAND.map((long, i) => ({ side: i ? -1 : 1, i, long: long * size, to: V(), way: V(0, 0, 1), open: 0.3, w: 7, hot: 0, guard: true, tip: V(), wrist: V(), elbow: V(), dir: V(0, 0, 1), was: V(), v: V(), thumb: new Spring(0.35), snip: 0, lit: 0 }));
+    this.claws = HAND.map((long, i) => ({ side: i ? -1 : 1, i, long: long * size, to: V(), way: V(0, 0, 1), open: 0.3, w: 7, hot: 0, guard: true, stuck: false, blow(to, way, secs) { this.guard = false; this.to.copy(to); this.way.copy(way); this.w = 45; this.stuck = true; }, free() { this.stuck = false; }, tip: V(), wrist: V(), elbow: V(), dir: V(0, 0, 1), was: V(), v: V(), thumb: new Spring(0.35), snip: 0, lit: 0 }));
     this.legs = [0, 1, 2, 3].map((i) => ({ side: i < 2 ? 1 : -1, fore: i % 2 ? -1 : 1, foot: V(), from: V(), goal: V(), at: V(), k: 1, long: 0.16, down: true, hot: 0, lit: 0, to: null }));
     this.settle();
   }
-  settle() { Object.assign(this.want, { high: 0.26, pitch: 0, roll: 0, lids: 1, brows: 0.25, mouth: 0, growl: 0, look: null, cracks: 0, split: 0, lift: 0, tipped: 0, dim: 0, rate: 6 }); for (const c of this.claws) Object.assign(c, { guard: true, open: 0.3, w: 7, hot: 0 }); for (const l of this.legs) { l.hot = 0; } }
+  settle() { Object.assign(this.want, { high: 0.26, pitch: 0, roll: 0, lids: 1, brows: 0.25, mouth: 0, growl: 0, look: null, cracks: 0, split: 0, lift: 0, tipped: 0, dim: 0, rate: 6, threat: 0, crouch: 0, roar: 0, still: 0 }); for (const c of this.claws) Object.assign(c, { guard: true, open: 0.3, w: 7, hot: 0 }); for (const l of this.legs) { l.hot = 0; } }
   // set down where it is, at rest at once
   stand() { this.was.copy(this.at); this.wasFace = this.face; this.go.set(0, 0, 0); for (const s of [...Object.values(this.sway), ...Object.values(this.tilt), this.lidUp, this.wince]) s.set(0); for (const q in this.now) this.now[q] = this.want[q]; this.frame(0); for (const l of this.legs) { this.home(l, l.foot); l.k = 1; l.down = true; l.at.copy(l.foot); } for (const c of this.claws) { this.guard(c); c.tip.copy(c.to); c.was.copy(c.to); c.dir.copy(c.way); c.v.set(0, 0, 0); c.hold?.set(0, 0, 0); c.primed = false; } }
 
@@ -62,6 +63,9 @@ class Crab {
     _t.copy(dv).applyQuaternion(_q.copy(this.shellQ).invert()); _u.copy(p).sub(this.mid).applyQuaternion(_q); const { sway, tilt } = this;
     sway.x.v -= _t.x * k * 0.05; sway.y.v -= _t.y * k * 0.055; sway.z.v -= _t.z * k * 0.06; tilt.pitch.v -= (_u.y * _t.z - _u.z * _t.y) * k * -0.42; tilt.roll.v += (_u.x * _t.y - _u.y * _t.x) * k * 0.42; tilt.yaw.v -= (_u.z * _t.x - _u.x * _t.z) * k * 0.30;
   }
+  // it comes down out of the air, `power` 0..1; and it is thrown `dir`'s way (unit Vector3)
+  land(power) { this.sway.y.v -= 0.4 * power; }
+  jolt(dir, power) { this.shove(_e.copy(dir).multiplyScalar(-power * 4), this.mid, 1); }
   guard(c) {
     const s = c.side, t = this.t, n = this.now, tip = abs(n.tipped), i = c.i, slow = i ? 1.5 : 0.95, J = this.looks, near = J ? clamp(1.4 - hypot(J.x - this.at.x, J.z - this.at.z)) : 0;
     // held before it, never quite still: the big one low and heavy, the small one higher, feeling the air; both a little toward what it is watching
@@ -213,7 +217,7 @@ class Crab {
 const SMALL = 0.34;            // the crab inside it, to its own size
 export class StillclawModel extends Crab {
   constructor(shore) {
-    super(shore, 1, 'the Stillclaw, awake'); this.small = new Crab(shore, SMALL, 'the crab inside it'); this.small.show = 0; this.small.walk = 0; this.small.skin.uniforms.uSoft.value = 1; this.small.skin.uniforms.uSick.value = 0; Object.assign(this.small.want, { tall: 0.5, lids: 1.45 });
+    super(shore, SIZE, 'the Stillclaw, awake'); this.small = new Crab(shore, SMALL, 'the crab inside it'); this.small.show = 0; this.small.walk = 0; this.small.skin.uniforms.uSoft.value = 1; this.small.skin.uniforms.uSick.value = 0; Object.assign(this.small.want, { tall: 0.5, lids: 1.45 });
     this.seats = [0, 1, 2].map(() => ({ at: V(), up: V(0, 1, 0) }));
     this.points = [...Array.from({ length: 5 }, () => ({ p: V(), r: 0.13 })), ...this.claws.flatMap((c) => [{ p: V(), r: c.i ? 0.062 : 0.085 }, { p: V(), r: c.i ? 0.042 : 0.058 }, { p: V(), r: 0.055 }]), ...this.legs.map(() => ({ p: V(), r: 0.030 })), ...this.legs.map(() => ({ p: V(), r: 0.022 }))]; this.points[1].r = this.points[2].r = 0.115; this.points[3].r = this.points[4].r = 0.10;
     this.spots();

@@ -16,6 +16,7 @@ import { PAN } from './stillclaw-pan.js';
 import { Salt } from './stillclaw-salt.js';
 import { Crust } from './stillclaw-crust.js';
 import { Worn } from './stillclaw-worn.js';
+import { Dread } from './stillclaw-dread.js';
 import { CONTENT } from './content.js';
 import { LOOK } from './look.js';
 import { bus, PLAYER } from './events.js';
@@ -35,7 +36,7 @@ export class Stillclaw {
     this.scene = scene; this.enemies = enemies; this.fx = fx; this.B = B; this.world = world; this.shore = B.shore; this.rise = B.rise;
     this.kind = 'stillclaw'; this.def = CONTENT.bosses.stillclaw; this.hp = this.maxHp = this.def.hp; this.color = hostile('stillclaw'); this.y0 = B.rise.pan.y;
     this.model = B.rise.crab; this.model.at.y = this.y0; this.model.awake(); this.pos = V(); this.r = 0.1; this.t = this.st = this.was = this.dt = 0; this.state = 'first'; this.part = 1; this.lately = []; this.since = {}; this.hurtT = this.swarms = this.pinned = 0; this.A = {}; this.queue = []; this.open = this.belly = this.face_ = this.thrown = false;
-    this.warn = []; this.signs = []; this.last = {}; this.salt = new Salt(scene, B.shore, this, this.def.skills.salt.most); this.crust = new Crust(scene, B.shore, this); this.worn = new Worn(scene, B.shore, this);
+    this.warn = []; this.signs = []; this.last = {}; this.salt = new Salt(scene, B.shore, this, this.def.skills.salt.most); this.crust = new Crust(scene, B.shore, this); this.worn = new Worn(scene, B.shore, this); this.dread = new Dread(scene, B.shore, this);
     this.camera = { ...B.view }; this.view = { ...B.view }; this.outro = LOOK.num('stillclaw-outro', 9500); this.model.onStep = (i, foot) => this.stepped(i, foot); this.P = V(); this.before = V();
     this.nearest(_a.set(0, this.y0, 0.6));
   }
@@ -95,7 +96,7 @@ export class Stillclaw {
     const P = player.position, W = this.model.want; this.dt = dt; this.t += dt; this.was = this.st; this.st += dt; this.hurtT -= dt; this.P = P; this.player = player; this.body ||= { radius: player.cfg.radius, height: player.cfg.height };
     this.model.reset(); W.look = P; W.cracks = [0.15, 0.55, 1][this.part - 1]; W.brows = 0.3 * (this.part - 1); this.open = this.belly = this.face_ = false;
     this[this.state](dt, P); if (!this.dead) this.swarm(dt); if (this.state !== 'offer') this.crust.grow(dt, P, false, this.def.skills.crust);
-    this.worn.update(dt, P); this.salt.update(dt); this.crust.update(dt, P); this.model.update(dt); this.nearest(P); if (!this.dead) this.lookOver(dt, P);
+    this.worn.update(dt, P); this.salt.update(dt); this.crust.update(dt, P); this.model.update(dt); this.dread.update(dt, P); this.nearest(P); if (!this.dead) this.lookOver(dt, P);
     if (!this.dead || this.st < 1.6) bus.emit('boss_health', { name: this.dead && this.st > 1.2 ? null : this.B.name, hp: max(0, this.hp), maxHp: this.maxHp, shielded: this.immune && !this.dead, shieldText: 'CHANGING' });
     return { push: this.carry(player, dt) };
   }
@@ -173,8 +174,8 @@ export class Stillclaw {
   // the nearest of it to the jelly: what its attacks aim at
   nearest(P) { let best = 1e9; for (const { p, r } of this.model.points) { const d = hypot(p.x - P.x, (p.y - P.y - 0.04) * 0.7, p.z - P.z) - r; if (d < best) { best = d; this.pos.copy(p); this.r = r; } } this.near = best; this.worn.aside(P); }
 
-  warm() { this.warmed = [this.mark('disc', 0, 0.4, { r: 0.1 }), this.mark('strip', 0, 0.4, { width: 0.1, len: 0.3 }), this.mark('ring', 0, 0.4, { r: 0.1, inner: 0.02 }), this.mark('wedge', 0, 0.4, { r: 0.1, half: this.skill('gate').half })]; this.salt.warm(); this.crust.mesh.count = 1; this.worn.warm?.(); this.model.awake(); }
-  dispose() { this.clearWarnings(); this.salt.dispose(); this.crust.dispose(); this.worn.dispose(); this.model.onStep = null; this.model.sleep(); }
+  warm() { this.warmed = [this.mark('disc', 0, 0.4, { r: 0.1 }), this.mark('strip', 0, 0.4, { width: 0.1, len: 0.3 }), this.mark('ring', 0, 0.4, { r: 0.1, inner: 0.02 }), this.mark('wedge', 0, 0.4, { r: 0.1, half: this.skill('gate').half })]; this.salt.warm(); this.crust.mesh.count = 1; this.worn.warm?.(); this.dread.warm(); this.model.awake(); }
+  dispose() { this.clearWarnings(); this.salt.dispose(); this.crust.dispose(); this.worn.dispose(); this.dread.dispose(); this.model.onStep = null; this.model.sleep(); }
 }
 // a flat shape 1 m across its middle, in rings fine enough to lie over uneven ground; a ring's own middle is `inner` of the way out
 function flatShape(shape, inner, half) {
