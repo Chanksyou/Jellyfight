@@ -154,6 +154,7 @@ import './stories/mire-hazards.js';
 import './stories/mire-animals.js';
 import './stories/mire-air.js';
 import './stories/mire-sound.js';
+import './stories/underbell-sounds.js';
 import './stories/tanglecrown.js';
 import './stories/barrowback.js';
 import './stories/gloamwing.js';
