@@ -159,6 +159,7 @@ import './stories/mire-sound.js';
 import './stories/mire-hush.js';
 import './stories/underbell.js';
 import './stories/underbell-sounds.js';
+import './stories/stillclaw-sounds.js';
 import './stories/stillclaw.js';
 import './stories/shore.js';
 import './stories/shore-plants.js';
