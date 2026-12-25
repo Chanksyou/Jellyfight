@@ -233,10 +233,20 @@ function hidePicture() {
   return picture;
 }
 const unpack = (s, T) => new T(Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer);
+// Draw no more of `mesh` than shows. Its triangles lie in its index in three cuts, finest first (`cuts`: how many corners each): near, from the play camera, from far off.
+// Which it takes goes by how many pixels a metre of it covers (--shellwarden-detail-near, -far), a little less to lose detail than to win it back, so it never flickers between two
+export function drawByEye(mesh, cuts) {
+  const g = mesh.geometry, from = [0, cuts[0], cuts[0] + cuts[1]], enough = [LOOK.num('shellwarden-detail-near', 760), LOOK.num('shellwarden-detail-far', 260)]; let now = 0; g.setDrawRange(0, cuts[0]);
+  mesh.onBeforeRender = (renderer, scene, camera) => {
+    const at = (mesh.boundingSphere || g.boundingSphere).center, fine = renderer.domElement.height / 2 * camera.projectionMatrix.elements[5] / max(0.05, at.distanceTo(_eye.setFromMatrixPosition(camera.matrixWorld)));
+    let i = 0; while (i < 2 && fine < enough[i] * (i < now ? 1 : 0.92)) i++; now = i; g.setDrawRange(from[i], cuts[i]);
+  };
+}
+const _eye = V(), FAR = 0.016;   // (FAR: how big a lump of her skin is one point from far off, m)
 let grown = null;
 function grow() {
   if (grown) return grown;
-  const P = [], N = [], R = [], M = [], W = [], S = [], ix = [];         // points, normals; how far each rises and its normal then; whose it is; what it goes with
+  const P = [], N = [], R = [], M = [], W = [], S = [], ix = [], less = [], least = [];   // points, normals; how far each rises and its normal then; whose it is; what it goes with; her triangles: near, from the play camera, from far off
   const put = (p, n, whose, skin) => { P.push(p[0], p[1], p[2]); N.push(n[0], n[1], n[2]); R.push(0, 0, 0); M.push(n[0], n[1], n[2]); W.push(whose[0], whose[1], whose[2], 0); S.push(skin[0], skin[1], skin[2], skin[3]); return P.length / 3 - 1; };
   // her head and mantle get four triangles for each sculpted one, bowed out as its corners' normals say, so that her warts are real and nothing of her outline is flat
   const refine = () => {
@@ -262,7 +272,11 @@ function grow() {
   const at = unpack(PACKED.at, Int16Array), nor = unpack(PACKED.normal, Int8Array), arms = unpack(PACKED.arms, Uint8Array), skin = unpack(PACKED.skin, Uint8Array), horn = unpack(PACKED.horn, Uint16Array), rise = unpack(PACKED.rise, Int8Array), horned = unpack(PACKED.horned, Int8Array);
   for (let i = 0; i < POINTS; i++) put([0, 1, 2].map((q) => at[i * 3 + q] / 32767 * 0.32), [0, 1, 2].map((q) => nor[i * 3 + q] / 127), [arms[i] & 7, arms[i] >> 3, SKIN], [0, 1, 2, 3].map((q) => skin[i * 4 + q] / 255));
   const high = new Set(horn); horn.forEach((i, k) => { for (let q = 0; q < 3; q++) { R[i * 3 + q] = rise[k * 3 + q] / 127 * 0.076; M[i * 3 + q] = horned[k * 3 + q] / 127; } });
-  for (const i of unpack(PACKED.index, Uint16Array)) ix.push(i);
+  for (const i of unpack(PACKED.index, Uint16Array)) { ix.push(i); less.push(i); }
+  { // from far off, the sculpted skin's points in lumps of FAR, each lump one of its own points (where they stand risen, or her horns would melt)
+    const lumps = new Map(), one = (i) => { if (i >= POINTS) return i; const key = [0, 1, 2].map((q) => floor((P[i * 3 + q] + R[i * 3 + q]) / FAR)).join(); if (!lumps.has(key)) lumps.set(key, i); return lumps.get(key); };
+    for (let i = 0; i < less.length; i += 3) { const a = one(less[i]), b = one(less[i + 1]), c = one(less[i + 2]); if (a !== b && b !== c && c !== a) least.push(a, b, c); }
+  }
   // --- the rest of each arm, on from the ring it was sewn to: rings of fewer points as it thins, each half a step round from the last
   const rings = []; for (let s = CUT, k = 0; s < LEN - 0.004; k++) { rings.push([s, s < 0.19 ? RING : s < 0.27 ? 12 : s < 0.345 ? 10 : s < 0.395 ? 8 : 6, k % 2 / 2]); s += mix(0.0112, 0.0075, (s - CUT) / (LEN - CUT)); }
   const ways = Array.from({ length: ARMS }, (_, a) => [sin(azimuth(a)), cos(azimuth(a))]), slim = (thick(0.6) - thick(0.4)) / (0.2 * LEN);
@@ -271,12 +285,13 @@ function grow() {
     for (let j = 0; j < n; j++) { const w = (j + off) / n * TAU, c = cos(w), h = sin(w), low = h < 0 ? 1 - flat * h * h : 1, nx = c, ny = h; put([dx * (ROOT + s) + dz * c * r, h * r * low, dz * (ROOT + s) - dx * c * r], [dz * nx - dx * slim, ny, -dx * nx - dz * slim], [a, a, SKIN], [1, 0, 0, 0.72 + 0.28 * smooth(-0.8, 0.3, h)]); } };
   for (let a = 0; a < ARMS; a++) ring(a, 0);                            // (the sculpted skin's triangles count on these coming first)
   for (let a = 0; a < ARMS; a++) {
-    for (let k = 1; k < rings.length; k++) {
-      ring(a, k); const A = starts[a][k - 1], B = starts[a][k], [, n, u] = rings[k - 1], [, m, w] = rings[k];
-      for (let i = 0, j = 0; i < n || j < m;) if (j >= m || (i < n && (i + 1 + u) / n <= (j + 1 + w) / m)) { ix.push(A + i % n, A + (i + 1) % n, B + j % m); i++; } else { ix.push(A + i % n, B + (j + 1) % m, B + j % m); j++; }
-    }
+    for (let k = 1; k < rings.length; k++) ring(a, k);
+    // rows `step` apart, `skip` of each one's points at a time (all of the first's, which are the sculpted skin's)
+    const last = rings.length - 1, sleeve = (to, step, skip) => { for (let k = 0; k < last;) { const k1 = min(last, k + step), e = k ? skip : 1, A = starts[a][k], B = starts[a][k1], n = rings[k][1] / e, u = rings[k][2] / e, m = rings[k1][1] / skip, w = rings[k1][2] / skip;
+      for (let i = 0, j = 0; i < n || j < m;) if (j >= m || (i < n && (i + 1 + u) / n <= (j + 1 + w) / m)) { to.push(A + i % n * e, A + (i + 1) % n * e, B + j % m * skip); i++; } else { to.push(A + i % n * e, B + (j + 1) % m * skip, B + j % m * skip); j++; } k = k1; } };
+    sleeve(ix, 1, 1); sleeve(less, 2, 1); sleeve(least, 3, 2);
     const [dx, dz] = ways[a], tip = put([dx * (ROOT + LEN + 0.003), 0, dz * (ROOT + LEN + 0.003)], [dx, 0, dz], [a, a, SKIN], [1, 0, 0, 1]), B = starts[a][rings.length - 1], m = rings[rings.length - 1][1];
-    for (let j = 0; j < m; j++) ix.push(B + j, B + (j + 1) % m, tip);
+    for (const to of [ix, less, least]) for (let j = 0; j < m; j++) to.push(B + j, B + (j + 1) % m, tip);
   }
   refine();
   const skins = P.length / 3;
@@ -303,13 +318,15 @@ function grow() {
       for (const [rr, hh, rho, tilt] of [[1.0, -0.42, 1, 2.5], [0.88, 0.30, 0.78, 0.6]]) for (let j = 0; j < n; j++) { const w = j / n * TAU, c = cos(w), e = sin(w), o = [0, 1, 2].map((i) => T[i] * c + B[i] * e); put([0, 1, 2].map((i) => C[i] + (o[i] * rr + D[i] * hh) * q), D.map((d, i) => (d + o[i] * tilt) / hypot(1, tilt)), whose, [goes[0], goes[1], rho, goes[3]]); }
       const mid = put(C.map((c, i) => c + D[i] * q * 0.12), D, whose, goes);
       for (let j = 0; j < n; j++) { const j1 = (j + 1) % n; ix.push(first + j, first + n + j1, first + j1, first + j, first + n + j, first + n + j1, first + n + j, mid, first + n + j1); }
+      const rim = P.length / 3; for (let j = 0; j < n; j++) { const w = j / n * TAU, c = cos(w), e = sin(w); put([0, 1, 2].map((i) => C[i] + (T[i] * c + B[i] * e + D[i] * 0.12) * q), D.map((d, i) => (d + (T[i] * c + B[i] * e) * 1.2) / 1.562), whose, [goes[0], goes[1], 1, goes[3]]); less.push(rim + j, mid, rim + (j + 1) % n); if (j % 2) least.push(rim + j, mid, rim + (j + 2) % n); }      // (from the play camera a cup is a disc)
     }
     s += q * 2.05;
   }
+  // a sheet's triangles, row after row of its points from k0 on: all of them near, and every `by` rows and columns from far off
+  const weave = (k0, rows, cols, turned, by) => { for (const [to, di, dj] of [[ix, 1, 1], [less, 1, 1], [least, ...by]]) for (let i = 0; i < rows; i += di) for (let j = 0; j < cols; j += dj) { const k = k0 + i * (cols + 1) + j, d = di * (cols + 1), q = [k, k + dj, k + d, k + dj, k + d + dj, k + d]; to.push(...(turned ? [q[0], q[2], q[1], q[3], q[5], q[4]] : q)); } };
   // --- her eyes, and a lid over and under each: caps a little bigger than the eye, that turn down and up over it
   for (const side of [1, -1]) {
-    const flip = (v) => [v[0] * side, v[1], v[2]], sheet = (rows, cols, f, kind) => { const k0 = P.length / 3; for (let i = 0; i <= rows; i++) for (let j = 0; j <= cols; j++) { const [p, n, ao] = f(i, j); put(flip(p), flip(n), [0, 0, kind], [0, 0, 0, ao]); }
-      for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) { const k = k0 + i * (cols + 1) + j, q = [k, k + 1, k + cols + 1, k + 1, k + cols + 2, k + cols + 1]; ix.push(...(side > 0 ? q : [q[0], q[2], q[1], q[3], q[5], q[4]])); } };
+    const flip = (v) => [v[0] * side, v[1], v[2]], sheet = (rows, cols, f, kind) => { const k0 = P.length / 3; for (let i = 0; i <= rows; i++) for (let j = 0; j <= cols; j++) { const [p, n, ao] = f(i, j); put(flip(p), flip(n), [0, 0, kind], [0, 0, 0, ao]); } weave(k0, rows, cols, side < 0, kind === BALL ? [2, 2] : [1, 2]); };
     const from = (d, r) => [0, 1, 2].map((i) => EYE[i] + d[i] * r), g = LOOKS.toArray(), h = HINGE.toArray(), o = OVER.toArray();
     sheet(8, 20, (i, j) => { const a = i / 8 * 1.9, b = j / 20 * TAU, d = g.map((q, k) => q * cos(a) + sin(a) * (h[k] * cos(b) + o[k] * sin(b))); return [from(d, EYER), d, 1]; }, BALL);
     for (const [kind, up] of [[UPPER, 1], [LOWER, -1]]) {
@@ -319,7 +336,7 @@ function grow() {
     }
   }
   // --- the web, a sheet from each arm to the next (its points: how far along, how far across)
-  for (let a = 0; a < ARMS; a++) { const k0 = P.length / 3, b = (a + 1) % ARMS; for (let i = 0; i <= 6; i++) for (let j = 0; j <= 10; j++) put([i / 6, j / 10, 0], [0, 1, 0], [a, b, WEB], [0.5, 0.5, 0, 0.9]); for (let i = 0; i < 6; i++) for (let j = 0; j < 10; j++) { const k = k0 + i * 11 + j; ix.push(k, k + 1, k + 11, k + 1, k + 12, k + 11); } }
+  for (let a = 0; a < ARMS; a++) { const k0 = P.length / 3, b = (a + 1) % ARMS; for (let i = 0; i <= 6; i++) for (let j = 0; j <= 10; j++) put([i / 6, j / 10, 0], [0, 1, 0], [a, b, WEB], [0.5, 0.5, 0, 0.9]); weave(k0, 6, 10, false, [2, 2]); }
   // --- what the shader paints by: how high it stands (its warts' tops are paler, and what is between them dark), how dark it is, and how far toward her head
   const n = P.length / 3, paint = new Uint8Array(n * 4);
   for (let i = 0; i < n; i++) {
@@ -330,7 +347,7 @@ function grow() {
   }
   const g = grown = new THREE.BufferGeometry(), set = (name, A, s, norm) => g.setAttribute(name, new THREE.BufferAttribute(A, s, norm)), byte = (a) => Int8Array.from(a, (v) => Math.round(clamp(v, -1, 1) * 127));
   set('position', new Float32Array(P), 3); set('normal', byte(N), 3, true); set('aRise', new Float32Array(R), 3); set('aHorned', byte(M), 3, true); set('aWhose', Uint8Array.from(W), 4, false); set('aSkin', Uint8Array.from(S, (v) => Math.round(clamp(v) * 255)), 4, true); set('aPaint', paint, 4, true);
-  g.setIndex(ix); return g;
+  g.setIndex([...ix, ...less, ...least]); g.userData.cuts = [ix.length, less.length, least.length]; return g;
 }
 
 // ------------------------------------------------------------------ her
@@ -351,7 +368,7 @@ export class ShellwardenModel {
       uGazeL: n(V()), uGazeR: n(V()), uLevel: n(V(0, 1, 0)) };
     this.holder = new THREE.Group(); this.holder.name = 'shellwarden';
     const m = this.mesh = new THREE.Mesh(grow().clone(), new THREE.ShaderMaterial({ uniforms: U, vertexShader: VERTEX, fragmentShader: FRAGMENT, side: THREE.DoubleSide }));
-    m.name = 'shellwarden skin'; m.userData.noCollide = m.userData.noCameraFade = true; m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; m.geometry.boundingSphere = new THREE.Sphere(V(), 0.6); this.holder.add(m);   // (its points are the world's)
+    m.name = 'shellwarden skin'; m.userData.noCollide = m.userData.noCameraFade = true; m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; m.geometry.boundingSphere = new THREE.Sphere(V(), 0.6); drawByEye(m, m.geometry.userData.cuts); this.holder.add(m);   // (its points are the world's)
     this.chest = V(); this.eyeAt = V(); this.siphon = V();              // where those are in the world (her fight aims with them)
     this.bagAt = V(); this.bagV = V(); this.bagWas = V();               // her mantle's weight, trailing after where it hangs
     this.reset();

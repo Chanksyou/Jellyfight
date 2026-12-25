@@ -184,3 +184,12 @@ swStory('her-sounds-are-recordings', 'Every sound role in her pack plays a real 
   const want = roles.map(([, r]) => (r.cue[0] === 'shellCall' ? 'shellCall ' + r.cue[1] : r.cue[0])).filter((c) => !calls.has(c));
   return ok(loaded && !missing.length && !want.length, { loaded, missing, want, played: [...calls] });
 });
+
+swStory('drawn-as-fine-as-it-shows', 'On a phone she and her heap take under 33,000 triangles from the play camera and under 14,000 from 2.5 m off, all of her out to the tips of her arms still there; close up on a big screen she is drawn whole; and where two ways of drawing her meet she keeps to one.', () => {
+  const e = startWarden(null), B = e.brain, M = B.model.mesh, all = [M, ...B.shells.beds.map((b) => b.mesh)], cam = G().APT.camera.clone(), P = M.geometry.attributes.position, I = M.geometry.index;
+  const from = (d, height) => all.reduce((n, m) => { cam.position.copy((m.boundingSphere || m.geometry.boundingSphere).center); cam.position.y += d; cam.updateMatrixWorld(); m.onBeforeRender({ domElement: { height } }, null, cam); return n + m.geometry.drawRange.count / 3 * (m.count ?? 1); }, 0);
+  const reach = () => { const { start, count } = M.geometry.drawRange; let r = 0; for (let i = start; i < start + count; i++) r = max(r, hypot(P.getX(I.getX(i)), P.getZ(I.getX(i)))); return r; };
+  const near = from(0.4, 1440), wide = reach(), play = from(1.2, 585), same = reach(), far = from(2.5, 585), still = reach(), edge = 585 / 2 * cam.projectionMatrix.elements[5] / 260;
+  from(edge * 0.99, 585); const held = from(edge * 1.04, 585) === play; from(edge * 1.2, 585); const kept = from(edge * 1.04, 585) === far;
+  return ok(near > 70000 && play < 33000 && far < 14000 && same === wide && still === wide && held && kept, say({ near, play, far, wide, same, still, held, kept }));
+});
