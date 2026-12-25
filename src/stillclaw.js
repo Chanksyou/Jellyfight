@@ -95,6 +95,7 @@ export class Stillclaw {
     const P = player.position, W = this.model.want; this.dt = dt; this.t += dt; this.was = this.st; this.st += dt; this.hurtT -= dt; this.P = P; this.player = player; this.body ||= { radius: player.cfg.radius, height: player.cfg.height };
     this.model.reset(); W.look = P; W.cracks = [0.15, 0.55, 1][this.part - 1]; W.brows = 0.3 * (this.part - 1); this.open = this.belly = this.face_ = false;
     this[this.state](dt, P); if (!this.dead) this.swarm(dt); if (this.state !== 'offer') this.crust.grow(dt, P, false, this.def.skills.crust);
+    const far = hypot(this.at.x, this.at.z); if (!this.dead && far > 0.96) { this.at.x *= 0.96 / far; this.at.z *= 0.96 / far; }      // (its feet stay in the pan)
     this.worn.update(dt, P); this.salt.update(dt); this.crust.update(dt, P); this.model.update(dt); this.nearest(P); if (!this.dead) this.lookOver(dt, P);
     if (!this.dead || this.st < 1.6) bus.emit('boss_health', { name: this.dead && this.st > 1.2 ? null : this.B.name, hp: max(0, this.hp), maxHp: this.maxHp, shielded: this.immune && !this.dead, shieldText: 'CHANGING' });
     return { push: this.carry(player, dt) };
@@ -167,7 +168,9 @@ export class Stillclaw {
     const P = player.position, R = player.cfg.radius, d = hypot(P.x, P.z), out = d - (PAN - R); _push.copy(this.worn.push); if (out > 0) { P.x -= P.x / d * out; P.z -= P.z / d * out; }
     const wall = this.salt.hold(P, R, dt, this.before.lengthSq() ? this.before : null); let tight = wall && (hypot(P.x, P.z) > PAN - R + 0.01 || this.salt.near(P.x, P.z)[1] < R - 0.012); this.before.copy(P);
     if (!this.dead) for (const { p, r } of this.model.points) { if (P.y > p.y + r || P.y + player.cfg.height < p.y - r) continue; const dx = P.x - p.x, dz = P.z - p.z, l = hypot(dx, dz) || 1e-4, by = r + R - l; if (by > 0) { _push.x += dx / l * by * 20; _push.z += dz / l * by * 20; tight ||= by > 0.015; } }
-    this.pinned = tight && wall ? this.pinned + dt : 0; if (this.pinned > 0.3) { this.salt.crumble(wall); sfx.stillCrumble(0.5); this.pinned = 0; }
+    // (what its body shoves it into would only throw it back: that way there is no shove)
+    if (wall && _push.lengthSq()) { const o = this.salt.from(wall, P.x, P.z), nx = (P.x - o.x) / (o.d || 1), nz = (P.z - o.z) / (o.d || 1), into = min(0, _push.x * nx + _push.z * nz); _push.x -= nx * into; _push.z -= nz * into; }
+    this.pinned = tight && wall ? this.pinned + dt : 0; if (this.pinned > 0.25) { const [q, d] = this.salt.near(P.x, P.z); this.salt.crumble(d < R - 0.012 ? q : wall); sfx.stillCrumble(0.5); this.pinned = 0.19; }
     const l = _push.length(); if (l > 1.6) _push.multiplyScalar(1.6 / l); return _push;
   }
   // the nearest of it to the jelly: what its attacks aim at

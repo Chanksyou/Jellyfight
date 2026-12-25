@@ -201,7 +201,8 @@ class Thins {
     if ((s.back += dt / (THIN.back - STILL)) >= 1) this.heal(s);
   }
   heal(s) { s.whole = true; s.back = 1; s.load = s.seen = s.told = s.since = 0; }
-  sleep() { this.list.forEach((s) => this.heal(s)); this.thrown = false; this.fell = null; }
+  // (each lays itself again on the first tick: the fallen trees put back a map of the crawl kept from some night, when a sheet may have been broken)
+  sleep() { this.list.forEach((s) => { this.heal(s); s.laid = false; }); this.thrown = false; this.fell = null; }
 
   update(dt, { shore }) {
     this.shore = shore;
