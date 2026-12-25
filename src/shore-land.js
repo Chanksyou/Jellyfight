@@ -214,7 +214,7 @@ function carve(H, t, top, n, wet, toRoad, random) {
     const [ax, az] = points[i - 1], [bx, bz] = points[i], d = Math.hypot(bx - ax, bz - az), on = (v) => Math.max(-PLAY + 0.03, Math.min(PLAY - 0.03, v));
     for (; left < d; left += step, s += step) {
       const x = ax + (bx - ax) * left / d, z = az + (bz - az) * left / d, land = (off) => H[cell(on(x - (bz - az) / d * off), on(z + (bx - ax) / d * off))], h = Math.min(land(0), land(0.2) + 0.03, land(-0.2) + 0.03);
-      line.push({ x, z, y: y = Math.min(y - 0.0005, Math.max(PAN - 0.028, h) - SUNK), half: 0.12 + 0.045 * n(s / 0.55, 4.5 + 9 * top), deep: DEEP, s, fall: 0 });
+      line.push({ x, z, y: y = Math.min(y - 0.0005, Math.max(PAN - 0.028, h) - SUNK), half: 0.13 + 0.055 * n(s / 0.5, 4.5 + 9 * top), deep: DEEP, s, fall: 0 });
     }
     left -= d;
   }
@@ -225,7 +225,8 @@ function carve(H, t, top, n, wet, toRoad, random) {
   const out = { top, line }; settle(H, line);
   const nearest = new Map();
   for (const p of line) { const over = Math.max(Math.abs(p.x), Math.abs(p.z)) > PLAY + 0.03; round(p.x, p.z, p.half + 0.27, (k, r) => { if (over && inPlay(k % N, (k / N) | 0)) return; const was = nearest.get(k); if (!was || r < was[0]) nearest.set(k, [r, p]); }); }
-  for (const [k, [r, best]] of nearest) {
+  for (const [k, [far, best]] of nearest) {
+    const x = mid(k % N), z = mid((k / N) | 0), r = far + 0.06 * (0.5 + 0.35 * n(x / 0.17, z / 0.17 + 40) + 0.3 * n(x / 0.075 + 9, z / 0.075));      // (its banks go in and out: broken plates, not a ditch)
     const dry = inPlay(k % N, (k / N) | 0), d = r - best.half, by = best.y + 0.014;
     if (d < 0) { H[k] = Math.min(best.fall > 1 ? H[k] : 9, best.y + 0.004 - best.deep * smooth(1, 0.35, r / best.half)); wet[k] = 1; }
     else if (d < 0.26) H[k] = H[k] < by ? H[k] + (by - H[k]) * smooth(0.2, 0.05, d) : by + (H[k] - by) * smooth(0, dry ? 0.16 : 0.1, d);

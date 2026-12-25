@@ -40,7 +40,7 @@ void main() {
   vec3 light = uSky * 0.6 + uMoon * 0.45 + uJellyColor * uJellyLight / (near * near + 0.006);
   // what has hatched drifts in clouds: rose where they are thick, deeper where the water is
   float swarm = smoothstep(0.25, 0.8, texture2D(uNoise, p * 1.3 + uT * vec2(0.006, 0.004)).r * 0.4 + b.r * 0.35 + c.r * 0.25);
-  float shallow = exp(-deep * 34.0); vec3 blush = mix(uRose * vec3(0.72, 0.62, 0.8), uRose * vec3(1.0, 1.25, 1.1), shallow) * (0.36 + 0.2 * swarm);      // (palest where it is thin, wine in the deep)
+  float shallow = exp(-deep * 34.0); vec3 blush = mix(uRose * vec3(0.8, 0.86, 0.82), uRose * vec3(1.0, 1.5, 1.2), shallow) * (0.42 + 0.26 * swarm);      // (palest where it is thin. A dusty rose: a hot pink pool would pass for a Warning)
   vec3 body = mix(uBrine * (0.7 + 0.6 * b.r), blush, awake * 0.85) * light + uRose * uEmit * awake * (0.012 + 0.02 * swarm);
   body = mix(body, vec3(0.006, 0.007, 0.006), bog);
   vec3 col = body * take;
@@ -111,6 +111,7 @@ function arrive(material) {
   cut('#include <logdepthbuf_fragment>', `#include <logdepthbuf_fragment>
         float ragged = texture2D(uNoise, vW.xz * 5.3).g - 0.5, come = awakeAt(vW.xz) + 0.3 * ragged * step(0.02, awakeAt(vW.xz)); if (come < 0.05) discard;`);
   const end = s.lastIndexOf('}');
-  material.fragmentShader = `${s.slice(0, end)}  float front = smoothstep(0.95, 0.35, come); gl_FragColor = mix(gl_FragColor, vec4(0.62, 0.74, 0.8, 1.0), front * smoothstep(-0.05, 0.12, ragged) * 0.75) * smoothstep(0.05, 0.22, come);
+  material.fragmentShader = `${s.slice(0, end)}  float front = smoothstep(0.75, 0.1, come), froth = smoothstep(0.5, 0.66, texture2D(uNoise, vW.xz * 17.0 + uT * 0.05).b * 0.6 + texture2D(uNoise, vW.xz * 41.0).g * 0.4 + 0.07 * front);
+        gl_FragColor = mix(gl_FragColor, vec4(0.3, 0.4, 0.47, 0.8), front * froth * 0.75) * smoothstep(0.05, 0.3, come);
         }`;
 }
