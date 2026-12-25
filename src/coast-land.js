@@ -141,7 +141,7 @@ function shape(random, { tops, shelf, m, b, put, sun }) {
       }
       if (kind === 'comb') {                         // a head of sandstone, sheer but where the wind has laid sand against it
         const lean = smooth(-0.04, 0.14, n2(x / 1.4 + 81, z / 1.4 + 23)), under = Math.min(h, t.y - 0.4), top = t.y + 0.018 * n4(x / 0.4, z / 0.4) + 0.006 * n3(x / 0.2, z / 0.2), side = under + (h - under) * smooth(0.3, 0.9, d);
-        rock[k * 4 + 1] = Math.max(rock[k * 4 + 1], smooth(0.34, 0.16, d)); return top + (side - top) * smooth(0.0, 0.11 + 0.62 * lean, d);
+        rock[k * 4 + 1] = Math.max(rock[k * 4 + 1], smooth(0.34, 0.16, d), 0.2 * smooth(0.9, 0.6, d)); return top + (side - top) * smooth(0.0, 0.11 + 0.62 * lean, d);
       }
       // the rise: smooth, blown against the old cliff, and down to a beach on the side of the sea
       const swell = 0.022 * n1(x / 0.8 + 40, z / 0.8) + 0.09 * smooth(0.5, 0.02, PLAY - uOf(x, z)) * (0.6 + 0.8 * n2(vOf(x, z) / 0.6, 3.1)), y = Math.min(t.y - 0.4 * Math.max(0, d) + 0.05 * smooth(0.12, 0, Math.abs(d)), Math.max(-0.12, 0.75 * (PLAY - vOf(x, z) - 0.16 - 0.14 * n1(uOf(x, z) / 0.6 + 12, 5.5)))) + swell * smooth(0.12, 0.45, PLAY - vOf(x, z));

@@ -107,7 +107,7 @@ void main() {
   vec2 p = vAt.xz, m = onMap(p); vec3 eye = cameraPosition - vAt, n0 = normalize(vN); float far = length(eye), px = max(length(dFdx(vAt)), length(dFdy(vAt)));
   vec4 w = texture2D(uWeave, m), ground = texture2D(uGlowMap, m), paint = texture2D(uPaint, m), rock = texture2D(uRock, m), tide = swellAt(p);
   vec4 a = texture2D(uNoise, p * 0.43 + 0.3), b = texture2D(uNoise, p * 1.9), c = texture2D(uNoise, p * 8.3), g = texture2D(uNoise, p * 27.0);
-  float ragged = 0.7 * (b.g - 0.5) + 0.35 * (c.g - 0.5), black = smoothstep(0.42, 0.58, rock.r + 0.5 * ragged), stone = max(smoothstep(0.42, 0.58, rock.g + 0.5 * ragged), smoothstep(0.7, 0.58, n0.y + 0.2 * ragged) * smoothstep(0.05, 0.1, vAt.y) * (1.0 - rock.a)) * (1.0 - black),      // (what stands steeper than sand can lie is stone)
+  float ragged = 0.7 * (b.g - 0.5) + 0.35 * (c.g - 0.5), black = smoothstep(0.42, 0.58, rock.r + 0.5 * ragged), stone = max(smoothstep(0.42, 0.58, rock.g + 0.5 * ragged), smoothstep(0.7, 0.58, n0.y + 0.2 * ragged) * smoothstep(0.05, 0.1, vAt.y) * smoothstep(0.01, 0.04, rock.g)) * (1.0 - black),      // (by the Comb, what stands steeper than sand can lie is stone)
     sand = 1.0 - max(black, stone), loose = rock.a * sand;
   float level = smoothstep(0.72, 0.94, n0.y), sheer = 1.0 - smoothstep(0.45, 0.75, n0.y), fine = smoothstep(0.016, 0.003, px), h = vAt.y;
   // --- how wet it is. The sea has just been here (s ago), or the water under the sand is near
