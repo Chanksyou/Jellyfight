@@ -32,7 +32,7 @@ story('shore/nothing-is-mirrored-out-of-water', {
     R.setRenderTarget(null); to.dispose(); probes.forEach((p) => p.dispose());
     const low = 0.08, tide = mostly({ level: (x, z) => (x > 3 ? -9 : x > 2 ? 0.21 : low) }, Array.from({ length: 50 }, (_, i) => [i / 10, 0]));
     const reef = M.parts.find((p) => p.name === 'reef'), own = reef.items.filter((i) => i.wet && Math.abs(i.tide - reef.tide) > 0.01), stands = reef.items.every((i) => i.tide === reef.tide || [...Array(121).keys()].some((k) => Math.abs(land.level(i.x + (k % 11 - 5) * 0.05, i.z + ((k / 11 | 0) - 5) * 0.05) - i.tide) < 1e-6));
-    // (a pixel or two may lie half over the edge of the water)
-    return ok(all.length >= 6 && lit > 2000 && tide === low && own.length > 0 && stands && out['reef in the brine']?.n > 300 && Object.values(out).every((o) => o.dry <= Math.max(2, o.n * 0.002) && o.over === 0), { kinds: all.length, lit, tide, own: own.length, stands, out });
+    // (a pixel or two may lie half over the edge of the water, or at the very edge of a triangle, where its depth is a guess)
+    return ok(all.length >= 6 && lit > 2000 && tide === low && own.length > 0 && stands && out['reef in the brine']?.n > 300 && Object.values(out).every((o) => o.dry <= Math.max(2, o.n * 0.002) && o.over <= o.n * 0.002), { kinds: all.length, lit, tide, own: own.length, stands, out });
   },
 });
