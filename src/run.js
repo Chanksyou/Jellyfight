@@ -905,7 +905,7 @@ export class Run {
       this.scheduleTreasures();
       this.updateRoomTreasures(dt);
       // time's up: the boss comes, or in a two-scene act the stage door opens (and you go through it)
-      if (this.t >= this.duration && this.phase === 'explore') { if (this.stage.stageDoor) this.openStageDoor(); else this.startBossIntro(); }
+      if (this.t >= this.duration && this.phase === 'explore' && !this.stage.openEnd) { if (this.stage.stageDoor) this.openStageDoor(); else this.startBossIntro(); }
       if (this.doorOpen && !this.pendingLevels && this.atStageDoor(P.position)) this.throughStageDoor();
     }
     this.nightT -= dt;
@@ -3496,9 +3496,9 @@ export class Run {
     // big: how long until the boss; small: the night's clock and who's coming
     const clock = `${hh === 0 ? 12 : hh}:${String(mm).padStart(2, '0')} AM`;
     const exploring = this.phase === 'explore';
-    const until = `${this.stage.stageDoor ? 'Stage door' : 'Boss'} in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
-    h.setClock(exploring ? (this.doorOpen ? 'Stage door open' : until) : clock, exploring && left <= 20 && !this.doorOpen);
-    h.setStage(this.duel?.roam ? 'Dev: free roam · pause to pick another act' : this.duel ? `Dev: 1 on 1 with ${this.duel.name} · pause to pick another` : exploring ? `${clock} · ${this.stage.boss.name}` : '');
+    const until = this.stage.openEnd ? clock : `${this.stage.stageDoor ? 'Stage door' : 'Boss'} in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+    h.setClock(exploring ? (this.doorOpen ? 'Stage door open' : until) : clock, exploring && left <= 20 && !this.doorOpen && !this.stage.openEnd);
+    h.setStage(this.duel?.roam ? 'Dev: free roam · pause to pick another act' : this.duel ? `Dev: 1 on 1 with ${this.duel.name} · pause to pick another` : exploring ? (this.stage.openEnd ? this.stage.name : `${clock} · ${this.stage.boss.name}`) : '');
   }
 
   // What the minimap marks (hud.js update): no ordinary bugs, only what's worth going to (a bug a Treasure or jelly needs killed counts). Called every frame, so

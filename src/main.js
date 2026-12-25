@@ -1692,7 +1692,7 @@ async function warmUp() {
   flashed.mesh.traverse((o) => { if (o.isMesh) o.material = FLASH; });   // the hit flash / zap strobe, instanced
   melted.mesh.traverse((o) => { if (o.isMesh) o.material = fx.acid.gooMat; });   // an acid-finished bug melting (acid-looks.js)
   // this act's boss (not in a scene before its stage door: the boss is through it, in the next scene's page)
-  const warmBoss = stage.stageDoor ? null : makeBoss(stage.boss, scene, enemies, fx, world, { arena: ARENA, toughness: stage.toughness });
+  const warmBoss = stage.stageDoor || stage.openEnd ? null : makeBoss(stage.boss, scene, enemies, fx, world, { arena: ARENA, toughness: stage.toughness });
   warmBoss?.warm?.(true);                         // (and what only shows mid-fight: the Clog's acid)
   // every model's shadow shape, drawn once from above (shadow-shapes.js): this act's bugs, its Elites and its boss
   systems.shadow.buildShapes(renderer, { looks: enemies.looks, models: kinds.map((t) => ({ name: TYPES[t].model || t, r: TYPES[t].r })), proxies: [...enemies.list.filter((e) => e.proxy).map((e) => e.proxy), warmBoss] });
