@@ -12,22 +12,26 @@ const rivers = () => SHORES.flatMap((n) => { const land = makeShore(n); return l
 
 // how wide each river fall of the shore being played is drawn a quarter, a half and three quarters of the way down, seen from in front; and how wide the streams above and below it are, seen from over them (m)
 function widths() {
-  const M = G().APT.jungle, R = G().APT.renderer, named = (name) => { const all = []; M.root.traverse((o) => { if (o.name === name) all.push(o); }); return all; }, ground = named('jungle ground'), water = [...named('shore river'), ...named('shore falls')];
+  const M = G().APT.jungle, R = G().APT.renderer, named = (name) => { const all = []; M.root.traverse((o) => { if (o.name === name) all.push(o); }); return all; }, ground = named('jungle ground'), falls = named('shore falls'), water = [...named('shore river'), ...falls];
   const w = 320, h = 160, T = new THREE.WebGLRenderTarget(w, h, { type: THREE.FloatType }), px = new Float32Array(w * h * 4), plain = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide }), cam = new THREE.OrthographicCamera(-0.5, 0.5, 0.25, -0.25, 0.01, 4), U = water[0].material.uniforms, time = U.uT.value, held = U.uAwake.value.clone(), clears = R.autoClear, own = ground.map((g) => g.material);
   const from = (at, dir, up, far) => { cam.up.set(...up); cam.position.set(at[0] - dir[0] * far, at[1] - dir[1] * far, at[2] - dir[2] * far); cam.lookAt(...at); cam.updateMatrixWorld(); };
-  const seen = (...lines) => { const sum = new Float32Array(w * h); for (const t of [0, 0.9, 1.7]) { U.uT.value = 900 + t; R.setRenderTarget(T); R.setClearColor(0, 0); R.clear(); R.autoClear = false; for (const o of [...ground, ...water]) R.render(o, cam); R.autoClear = clears; R.readRenderTargetPixels(T, 0, 0, w, h, px); for (let i = 0; i < w * h; i++) sum[i] += px[i * 4 + 3] / 3; }
-    return lines.map((y) => { const k = Math.round((y + 0.25) / 0.5 * h), on = []; for (let x = 0; x < w; x++) if (sum[(k - 1) * w + x] + sum[k * w + x] + sum[(k + 1) * w + x] > 0.9) on.push(x); return on.length ? (on[on.length - 1] - on[0] + 1) / w : 0; }); }, mean = (a) => a.reduce((x, y) => x + y) / a.length;
+  const drawn = (what) => { const sum = new Float32Array(w * h); for (const t of [0, 0.9, 1.7]) { U.uT.value = 900 + t; R.setRenderTarget(T); R.setClearColor(0, 0); R.clear(); R.autoClear = false; for (const o of [...ground, ...what]) R.render(o, cam); R.autoClear = clears; R.readRenderTargetPixels(T, 0, 0, w, h, px); for (let i = 0; i < w * h; i++) sum[i] += px[i * 4 + 3] / 3; } return sum; };
+  const seen = (...lines) => { const sum = drawn(water); return lines.map((y) => { const k = Math.round((y + 0.25) / 0.5 * h), on = []; for (let x = 0; x < w; x++) if (sum[(k - 1) * w + x] + sum[k * w + x] + sum[(k + 1) * w + x] > 0.9) on.push(x); return on.length ? (on[on.length - 1] - on[0] + 1) / w : 0; }); }, mean = (a) => a.reduce((x, y) => x + y) / a.length;
+  // the foot of a fall's curtain, without its foam: how far the longest point of it hangs down below what is beside it, on both sides within 2.5 cm
+  const points = (m) => { const g = m.geometry, all = g.index, K = g.attributes.aKind, some = []; for (let i = 0; i < all.count; i += 3) if (K.getX(all.array[i]) < 2.5) some.push(...all.array.slice(i, i + 3)); g.setIndex(some); const sum = drawn([m]); g.setIndex(all);
+    const edge = Array.from({ length: w }, (_, x) => { for (let y = 0; y < h; y++) if (sum[y * w + x] > 0.5) return y / h * 0.5; return -1; }), by = (a, b) => { const e = edge.slice(a, b).filter((y) => y >= 0); return e.length > 4 ? Math.max(...e) : -1; };
+    return Math.max(0, ...edge.map((y, x) => (y < 0 || x < 8 ? 0 : Math.min(by(x - 8, x), by(x + 1, x + 9)) - y))); };
   U.uAwake.value.set(1, 1, 1); ground.forEach((g) => { g.material = plain; });
   const all = M.land.channels.flatMap((c, k) => {
     const L = c.line.filter((p) => !p.gone), at = (s) => L.reduce((m, p, i) => (Math.abs(p.s - s) < Math.abs(L[m].s - s) ? i : m), 0), way = (i) => { const a = L[Math.max(0, i - 2)], b = L[Math.min(L.length - 1, i + 2)], l = Math.hypot(b.x - a.x, b.z - a.z) || 1; return [(b.x - a.x) / l, (b.z - a.z) / l]; };
     const stream = (cuts) => mean(cuts.map((s) => { const i = at(s), [x, z] = way(i); from([L[i].x, L[i].y, L[i].z], [0, -1, 0], [x, 0, z], 0.25); return seen(0)[0]; }));
-    return fallsOf(L).map((F, n) => { const a = L[F.i].s, b = L[F.e].s, [x, z] = way(at((a + b) / 2)), mid = (F.y + F.foot) / 2, above = stream([0.07, 0.12, 0.17].map((d) => a - d)), below = stream([0.08, 0.13, 0.18].map((d) => b + d)); from([(F.x + F.end.x) / 2, mid, (F.z + F.end.z) / 2], [-x, 0, -z], [0, 1, 0], 0.45); return { fall: `${k}.${n}`, above: r3(above), below: r3(below), down: seen(...[0.25, 0.5, 0.75].map((u) => F.y - F.high * u - mid)).map(r3) }; });
+    return fallsOf(L).map((F, n) => { const a = L[F.i].s, b = L[F.e].s, [x, z] = way(at((a + b) / 2)), mid = (F.y + F.foot) / 2, above = stream([0.07, 0.12, 0.17].map((d) => a - d)), below = stream([0.08, 0.13, 0.18].map((d) => b + d)); from([(F.x + F.end.x) / 2, mid, (F.z + F.end.z) / 2], [-x, 0, -z], [0, 1, 0], 0.45); return { fall: `${k}.${n}`, above: r3(above), below: r3(below), point: r3(points(falls[k])), down: seen(...[0.25, 0.5, 0.75].map((u) => F.y - F.high * u - mid)).map(r3) }; });
   });
   ground.forEach((g, i) => { g.material = own[i]; }); R.setRenderTarget(null); T.dispose(); plain.dispose(); U.uT.value = time; U.uAwake.value.copy(held); return all;
 }
 
 story('shore/every-fall-lands-on-what-is-under-it', {
-  about: 'On three shores every strand of every river fall leaves a wet lip and comes down on the ground or the water under it, right across its width: none starts out of the rock or ends in the air. The foam at its foot lies on the ground as it goes. And a fall is as wide as its river: all the way down no narrower than the narrower of the streams above and below it, and no more than 15% wider than the wider.',
+  about: 'On three shores every strand of every river fall leaves a wet lip and comes down on the ground or the water under it, right across its width: none starts out of the rock or ends in the air. Strands side by side end about as high, and the foot one sees is one ragged edge, with no point hanging from it. The foam there lies on the ground as it goes. And a fall is as wide as its river: all the way down no narrower than the narrower of the streams above and below it, and no more than 15% wider than the wider.',
   shore: true, setup, readback: true,
   play() {
     const bad = [], count = { falls: 0, strands: 0 };
@@ -40,8 +44,9 @@ story('shore/every-fall-lands-on-what-is-under-it', {
         if (kind === 3 && F.getY(i) < 1 && off > 0.02) bad.push([name, 'foam hangs', r3(off)]);
       }
       if (R.falls.some((f) => !f.feet || f.wide < 0.04)) bad.push([name, 'a fall with nothing in it']);
+      for (const { feet } of R.falls) feet.forEach((f, i) => { if (i && Math.abs(f.y - feet[i - 1].y) > 0.035) bad.push([name, 'two strands side by side end apart', r3(f.y - feet[i - 1].y)]); });
     }
-    const wide = widths(); for (const { fall, above, below, down } of wide) for (const w of down) if (w > Math.max(above, below) * 1.15 || w < Math.min(above, below) * 0.98) bad.push([fall, 'not as wide as its river', w]);
+    const wide = widths(); for (const { fall, above, below, point, down } of wide) { if (point > 0.025) bad.push([fall, 'its foot ends in a point', point]); for (const w of down) if (w > Math.max(above, below) * 1.15 || w < Math.min(above, below) * 0.98) bad.push([fall, 'not as wide as its river', w]); }
     return ok(!bad.length && count.falls >= 12 && wide.length >= 6, { ...count, bad: bad.length, some: bad.slice(0, 12), wide });
   },
 });

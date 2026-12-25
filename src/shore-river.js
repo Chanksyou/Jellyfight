@@ -43,12 +43,12 @@ function bendAt(F, across, l) { const v = max(-1, min(1, across / (across < 0 ? 
 // out, falls, and slides on over whatever it meets, till it has come down to where the river goes on. [{ x, y, z, t, air (how much it flies), water, floor }], and `from`: its lip
 export function drop(land, F, R, levelAt, across, out, clear) {
   const place = placeOf(F, R, across), from = lipOf(land, F, place), more = across * ((across < 0 ? F.splay[0] : F.splay[1]) - 1);
-  const path = [], bend = bendAt(F, across, 0); let along = from, y = F.y - bend, down = 2 * bend / BENDS * out, fast = out, air = 0;
+  const path = [], bend = bendAt(F, across, 0); let along = from, y = F.y - bend, down = 2 * bend / BENDS * out, fast = out, air = 0, inward = 0;
   for (let t = 0; t < 4; t += 0.008) {
-    const p = place(along), aside = more * min(1, max(0, F.y - y) / F.high); p.x -= p.dz * aside; p.z += p.dx * aside; const g = land.at(p.x, p.z), w = levelAt(p.x, p.z), floor = max(g, w), low = floor + clear, was = y; if (path.length && floor > was + 0.004) break;      // (it does not run up what stands in its way)
+    const p = place(along), aside = more * min(1, max(0, F.y - y) / F.high) - inward, to = -0.02 * sign(across); p.x -= p.dz * aside; p.z += p.dx * aside; const g = land.at(p.x, p.z), w = levelAt(p.x, p.z), floor = max(g, w), low = floor + clear, was = y, lower = abs(inward) < abs(across) * 0.35 && land.at(p.x - p.dz * to, p.z + p.dx * to) < g - 0.002; if (path.length && floor > was + 0.004) { if (!lower) break; along -= fast * 0.008; inward -= to * 0.16; continue; }      // (it does not run up what stands in its way, but round it)
     if (y <= low) { y = min(was, low); down = min(down, 0.5); fast = OUTWARD; air *= 0.8; } else air = min(1, air + 0.05);
     path.push({ x: p.x, z: p.z, y: max(y, floor + clear * 0.5), dx: p.dx, dz: p.dz, t, air, water: w > g + 0.004 ? 1 : 0, floor });
-    if (y <= low + 1e-4 && (floor <= F.foot + 0.07 && along > min(0.05, from + 0.1) || along > F.reach + 0.14)) break;
+    if (y <= low + 1e-4) { if ((w > g || floor <= F.foot + 0.012) && along > min(0.05, from + 0.1) || along > F.reach + 0.14) break; if (lower) inward -= to * 0.16; }      // (beside the river it runs down the bank and into that)
     down += PULL * 0.008; y -= down * 0.008; along += fast * 0.008;
   }
   const end = path[path.length - 1]; if (end.y > end.floor + clear) path.push({ ...end, y: end.floor + clear, t: end.t + 0.05 });      // (stopped by what stands in its way, it goes straight down there)
@@ -62,6 +62,11 @@ function strandsOf(land, F, R, levelAt, c) {
     return { ...s, v, long, foot: path[path.length - 1], side: v };
   });
   for (const way of [-1, 1]) for (let j = STRANDS / 2 + way, was = lines[STRANDS / 2]; lines[j]; j += way) { if (was.gone || lines[j].foot.floor > was.foot.floor + max(0.05, F.high * 0.35)) { lines[j].gone = true; lines[j].side = way; lines[j].foot = was.foot; } was = lines[j]; }
+  // and where its neighbour comes to rest on a ledge, a strand that runs on down the rock ends about as high: from there on it is the river's film. (So its foot is one edge, not a row of points)
+  for (const way of [1, -1]) for (let j = way > 0 ? 1 : STRANDS - 1; lines[j]; j += way) { const l = lines[j], by = lines[j - way]; if (l.gone || by.gone) continue; if (l.foot.y > by.foot.y - 0.02) continue; let k = l.path.length - 1; l.path.forEach((p, i) => { if (p.y <= p.floor + 0.005 + 0.005 * c + 1e-4 && abs(p.y - by.foot.y) < abs(l.path[k].y - by.foot.y)) k = i; }); l.path.length = k + 1; l.foot = l.path[k]; l.long = l.foot.long; }
+  // and one that comes down on a face, where the river runs on as a film, goes over into that softly (slid: how far it has gone over). On level ground it stays whole, down to the foam
+  const { foot } = lines[STRANDS / 2], on = R.reduce((m, p) => { const d = hypot(p.x - foot.x, p.z - foot.z); return d < m[0] ? [d, p.fall] : m; }, [9, 0])[1] > 0.3;
+  if (on) for (const l of lines) for (const p of l.path) p.slid = smooth(0.65, 1, p.long / l.long);
   return lines;
 }
 
@@ -127,7 +132,7 @@ export class ShoreRiver {
         if (c === 1) feet.push(...lines.map((l) => ({ ...l.foot, v: l.v })));
         grid(ROWS + DOWN, STRANDS, (i, j) => {
           const { v, side, path, long, from, place } = lines[j], u = max(0, (i - ROWS) / DOWN), up = max(0, 1 - i / ROWS) * BACK, p = path.find((q) => q.long >= long * u - 1e-6) || path[path.length - 1], m = mid.path.find((q) => q.long >= mid.long * u - 1e-6) || mid.path[mid.path.length - 1], b = up ? place(from - up) : p;      // (up: on the river still, and bending over with it. What it has in it goes on from the river's, at the river's time)
-          put([b.x, (up ? max(max(F.y, b.y) - bendAt(F, off(v), up), min(F.y, land.at(b.x, b.z) + 0.006)) : p.y) + 0.002 + 0.002 * c * (u ? 1 : 0), b.z], [p.dx, p.dz], [off(v), clock(R[F.i].s + from - up) + m.t, u || -up / BACK, side], [c, up ? 0 : p.air]);
+          put([b.x, (up ? max(max(F.y, b.y) - bendAt(F, off(v), up), min(F.y, land.at(b.x, b.z) + 0.006)) : p.y) + 0.002 + 0.002 * c * (u ? 1 : 0), b.z], [p.dx, p.dz], [off(v), clock(R[F.i].s + from - up) + m.t, u || -up / BACK, side], [c, up ? 0 : p.slid ? -p.slid : p.air]);
         });
       }
       // what it does where it lands: foam that lies on whatever is there, stretched out the way the water goes on
@@ -254,7 +259,7 @@ void main() {
   vec3 p = position; vKind = aKind; vOut = aOut; vFlow = aFlow; vN = normal; vec4 mvPosition;
   if (aKind.x < 3.5) {
     // lumps of water ride down it while it is in the air
-    if (aKind.x < 2.5) { float lump = texture2D(uNoise, vec2(aFlow.x * 2.2 + aKind.x * 0.3, (aFlow.y - uT) * 0.5)).r - 0.5; p.xz += aOut * lump * 0.06 * aKind.y * smoothstep(0.05, 0.5, aFlow.z) * smoothstep(1.0, 0.8, aFlow.z) * (1.0 - aFlow.w * aFlow.w); }
+    if (aKind.x < 2.5) { float lump = texture2D(uNoise, vec2(aFlow.x * 2.2 + aKind.x * 0.3, (aFlow.y - uT) * 0.5)).r - 0.5; p.xz += aOut * lump * 0.06 * max(0.0, aKind.y) * smoothstep(0.05, 0.5, aFlow.z) * smoothstep(1.0, 0.8, aFlow.z) * (1.0 - aFlow.w * aFlow.w); }
     else p.y += 0.02 * aFlow.z * aKind.y * (texture2D(uNoise, position.xz * 3.7 + uT * 0.35).r - 0.4) * (1.0 - aFlow.y);
     mvPosition = viewMatrix * vec4(p, 1.0); mvPosition.xyz -= normalize(mvPosition.xyz) * 0.005;
   } else if (aKind.x < 4.5) {
@@ -282,7 +287,7 @@ void main() {
     vec2 p = vec2(vFlow.x + part * 0.37, vFlow.y - uT * (1.0 + 0.13 * part)); float h = ropes(p), hx = ropes(p + vec2(0.006, 0.0)) - h, hy = ropes(p + vec2(0.0, 0.03)) - h;
     // every rope is round: lit on one side, dark on the other
     vec3 across = vec3(-vOut.y, 0.0, vOut.x); float rough = smoothstep(0.03, 0.45, t); n = normalize(n - (across * hx * 14.0 - vec3(0.0, hy * 6.0, 0.0)) * (0.25 + 0.75 * rough));
-    float lift = smoothstep(0.32, 0.68, h), foot = smoothstep(0.55, 1.0, t + 0.5 * (h - 0.5)), air = max(rough * smoothstep(0.5 - 0.22 * t, 0.74 - 0.2 * t, h), foot), glance = 0.03 + 0.4 * pow(1.0 - max(0.0, dot(n, v)), 4.0); vec3 lamp = uJ + vec3(0.0, 0.07, 0.0) - vW;
+    float lift = smoothstep(0.32, 0.68, h), slid = max(0.0, -vKind.y), foot = smoothstep(0.55, 1.0, t + 0.5 * (h - 0.5)) * (1.0 - slid), air = max(rough * smoothstep(0.5 - 0.22 * t, 0.74 - 0.2 * t, h), foot), glance = 0.03 + 0.4 * pow(1.0 - max(0.0, dot(n, v)), 4.0); vec3 lamp = uJ + vec3(0.0, 0.07, 0.0) - vW;
     vec3 lit = uSky * mix(uNight, 1.0, 0.3) * (0.3 + 0.45 * max(0.0, n.y + 0.4)) + uMoon * canopy(vW.xz) * max(0.0, dot(n, uMoonDir) * 0.8 + 0.2) * 1.1 + uJellyColor * uJellyLight / (near * near + uJellySoft.x + 0.002) * (0.25 + 0.75 * max(0.0, dot(n, normalize(lamp))));
     // a glassy tongue at the lip, that whitens as it takes in air, most of all where it strikes
     c = mix(mix(uDeep, liveAt(vW.xz) * vec3(1.0, 1.15, 1.1), 0.35 + 0.65 * lift) * light, uFoam * lit * (0.95 + 0.7 * foot), air * 0.9); c *= mix(0.42 + 0.3 * foot, 1.0, lift) * (part < 0.5 ? 0.5 : 1.0);
@@ -293,7 +298,7 @@ void main() {
     // whole in the middle; toward its sides it thins, comes apart in strands, and there is rock between them
     float thin = smoothstep(0.6, 1.0, side + 0.5 * (texture2D(uNoise, vec2(vFlow.w * 0.6 + part * 0.3, t * 0.7 + vFlow.x)).b - 0.5)), holds = part < 0.5 ? 0.12 : part < 1.5 ? mix(0.2, 0.4, rough) : mix(0.75, 0.55 + 0.06 * t, rough);
     cover = smoothstep(holds + 0.3 * thin, holds + 0.14 + 0.3 * thin, h) * (part < 0.5 ? 0.8 : part < 1.5 ? 0.92 : rough); if (part < 0.5) cover = mix(cover, 1.0, lead * (1.0 - thin));
-    cover *= smoothstep(1.0, 0.9, side) * smoothstep(-0.95, -0.3, t + 0.5 * (h - 0.5)) * smoothstep(1.03, 0.92, t + 0.18 * (h - 0.42));      // (out of the river at the top, and into the foam at the foot)
+    cover *= smoothstep(1.0, 0.9, side) * smoothstep(-0.95, -0.3, t + 0.5 * (h - 0.5)) * smoothstep(1.03, 0.92, t + 0.18 * (h - 0.42)) * smoothstep(0.95, 0.15, slid + 0.6 * (h - 0.5));      // (out of the river at the top, and into the foam at the foot, or into the film it runs on as)
     // it parts over the jelly
     cover *= 1.0 - 0.92 * smoothstep(0.1, 0.055, distance(vW.xz, uJ.xz) + 0.03 * (h - 0.5)) * smoothstep(0.13, 0.09, vW.y - uJ.y);
     c += uAlive * uEmit * (1.0 - 0.8 * w.b) * (w.r * 0.5 + 0.35 * exp(-near * 14.0) + 0.05) * (0.15 + air);
