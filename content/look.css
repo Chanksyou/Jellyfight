@@ -1228,6 +1228,15 @@
   --shore-river-shoal: #4f86a0;  --shore-river-deep: #0a1c38;    --shore-river-foam: #d3dee8;  --shore-river-alive: #62f0e0;  --shore-river-caustics: 0.4;
   --shore-corrupt: #ff5a10;      --shore-corrupt-edge: #ff6c18;  --shore-corrupt-body: 0.5;  --shore-corrupt-size: 1;  --shore-corrupt-halo: 0.1;   /* the corruption here: ember, a fire kept in */
   --shore-actor-sky: #b4c4de;    --shore-actor-under: #3e4452;   --shore-actor-fill: 1.5;  --shore-actor-moon: #dfe8f6;  --shore-actor-key: 1.7;
+  /* the reef (src/shore-reef.js): each kind's pairs of colours, its flesh and then its tips and their light. Never pink or red-violet, which is the corruption's; and what is warm stays pale, as a hot orange is a Warning's */
+  --shore-reef-bone: #d8cfbd;    --shore-reef-bone-dark: #6b665f;   --shore-reef-look: 0.8 1.4;   --shore-reef-light: #3fae9f;   /* its skeletons, and in their hollows; how deep its skin is cut, and how bright its own light; and what of that lies on the ground about it */
+  --shore-reef-staghorn: #5aa89c #b6f2e0 #6f8dbd #c0d6ff #b99a62 #f0dfae;   --shore-reef-elkhorn: #b89b66 #f2e2b4 #5d9a86 #baf0d2;   --shore-reef-table: #4f8f76 #a9ecc6 #5f7fae #b4d0ff #b08f5c #ecd7a0;
+  --shore-reef-head: #5c9a72 #a6f0c0 #7d6a55 #8fe0cc #5877a4 #9fd0ff #6c7f72 #a9dcc4;   --shore-reef-lettuce: #4f9a92 #a4f0e6 #8a7458 #e2cfa0 #5a74a2 #b2ccff;   --shore-reef-fan: #6a4436 #e2c08c #3f7f8c #9ce6ea #a98450 #f0d9a2;
+  --shore-reef-whips: #b8955e #f3dfae #3f8f86 #a2f0de;   --shore-reef-sponge: #b39c7c #ecd6ae #5e7fa8 #a8d4f4 #5b9484 #b4efd8;   --shore-reef-fingers: #4f93a0 #a8ecf0 #c2a06a #f2e0b0 #6a80b4 #bccfff;   --shore-reef-cups: #a87a4c #f2d08e #3f8a7e #9cf0da;
+  --shore-reef-daisies: #6fa08a #d4f2c0 #c8a878 #f6e4b8 #5a83ac #b6dcff;   --shore-reef-anemone: #d0a47c #9ff0de #5fa99c #e8f2b8 #7d93c4 #d0e4ff;   --shore-reef-feathers: #8a5a44 #f0dcb8 #4a8ea0 #bff2f0 #c79c6c #f6e6c0;
+  --shore-reef-treeworms: #dcb888 #f6deaa #4fb0a8 #b0fff0 #6c8cd0 #c4d8ff;   --shore-reef-clam: #2f8f9c #8ff0e0 #4468a8 #9cc8ff;   --shore-reef-starfish: #b8936c #e4cfa6 #5f7ca8 #b0ccf0;   --shore-reef-rubble: #8f9a80 #c8d4b0;   --shore-reef-crust: #5b8a7c #a8e8cc #8a8068 #d6cca4 #546d94 #a0c0ea #5c4d46 #b3a68c;
+  --shore-reef-fish-back: #2f6f78 #46618f #8a7a5a #3f7d63;   --shore-reef-fish-belly: #d8cf9f #cfd3cf #e6cfab #d9d7b8;   --shore-reef-fish-mark: #e3cf8c #1f2c4a #48658f #e0c98f;   /* the four kinds of fish: along the back, below, and their stripes and fins */
+  --shore-reef-spawn: #e2c98a;   --shore-reef-dust: #b9b4a6;   --shore-reef-clam-light: #7fd8cc;   /* the beads the coral lets go, what a clam blows out, and the light in it */
 
   /* --- the dawn (act 4's living room): each value at 6:00 AM, then "-late" at 8:00 AM; the look moves between
      them across the 3 minutes. A bit brighter than the night but still dim, so cool friendly and hot hostile

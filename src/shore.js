@@ -48,10 +48,12 @@ const EMBER = new THREE.Vector3();
 // The parts of the shore that live in files of their own. Each is built before the plants, in this order, from one `ctx` (buildShore), and stands clear of
 // what is in `ctx.rooted` ([{ x, z, r }]), adding its own there, and puts where a bird may land in `ctx.perches` ([{ x, y, z }]). What it gives back may have, all of them optional:
 //   shade(q, px, m)     draws its shadow, and the dark at its foot, on the ground's shade: canvas `q`, `px(x)` metres to pixels, `m` pixels to a metre; green, added
+//   light(map, n)       adds the light that lies about it to the glow map: n x n squares, four bytes each (rgb light, a mist)
 //   update(dt, view)    once a frame, after the camera has moved. view: { shore, player, bugs, elites, camera, color, low, high, glow, renderer }
 //   tick(run, dt)       once a step of the game, for what it does to the jelly and the bugs
 //   wake(i), sleep()    high ground `i` has let its river go (how far that has come: ctx.awakeAt(x, z), 0..1); and a new night: all as it was
 //   reset(P)            the jelly has been put somewhere else
+//   solids              meshes no one sees, already in the scene, that stop the jelly (userData.noCollide, as main.js adds them itself); with userData.crawl a bug climbs them
 const PARTS = [buildReef, buildCrystals, buildBones, buildSalts, buildTrees, buildBirds, buildShells, buildCrust, buildSound];
 
 export function buildShore(scene, seed) {
@@ -97,6 +99,7 @@ export function buildShore(scene, seed) {
   function glowMap() {
     const n = N, out = new Uint8Array(n * n * 4), drift = noise(rng(seed + 15));
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = (i + 0.5) * CELL - HALF, z = (j + 0.5) * CELL - HALF; out[(j * n + i) * 4 + 3] = 255 * Math.min(1, 0.9 * smooth(0.25, 0.8, stain(x, z)) + 0.35 * smooth(0.03, -0.01, at(x, z)) + 0.3 * bedAt(x, z)) * (0.35 + 0.65 * smooth(-0.25, 0.25, drift(x / 0.9, z / 0.9))); }
+    for (const part of parts) part.light?.(out, n);
     const t = new THREE.DataTexture(out, n, n, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
     return t;
   }
@@ -138,6 +141,7 @@ export function buildShore(scene, seed) {
     m.name = 'shore edge'; m.position.set(x * (PLAY + 0.1), 2, z * (PLAY + 0.1)); m.userData.noCollide = m.userData.noCameraFade = true; root.add(m);
     return m;
   });
+  solids.push(...parts.flatMap((p) => p.solids || []));
 
   // --- the water, and the sky it shows
   buildSky(root, uniforms);
@@ -147,7 +151,7 @@ export function buildShore(scene, seed) {
   const moon = new THREE.DirectionalLight(LOOK.color('jungle-actor-moon', '#dbe8f2'), LOOK.num('jungle-actor-key', 1.6));
   moon.position.copy(moonAt); root.add(sky, moon);
 
-  return new Shore({ parts, scene, root, seed, land, weave, random, uniforms, wind, spots, solids, here, ripples, start, ways, stain, bed, brine, channels, crawl: new Crawl(at, [], HALF) });
+  return new Shore({ parts, scene, root, seed, land, weave, random, uniforms, wind, spots, solids, here, ripples, start, ways, stain, bed, brine, channels, crawl: new Crawl(at, solids.filter((m) => m.userData.crawl), HALF) });
 }
 
 // which step of a channel a square lies in, if any
