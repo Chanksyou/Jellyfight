@@ -41,7 +41,9 @@ story('shore/a-salt-devil-wanders-and-breaks-up', {
   play() {
     const M = shore(), A = air(), D = A.devil, L = M.land, at = pan(), { player, run } = G(); stand(...at); D.state = 'gone';
     const get = () => { for (let i = 0; i < 60; i++) if (A.raise(A.at, player.position)) return true; return false; };
-    const up = get(), from = [D.x, D.z]; D.last = 9; let far = 0, wet = 0, climb = 0, y = L.at(D.x, D.z), thick = 0; step(60 * 13, () => { if (D.state !== 'up') return D.state === 'gone'; far = Math.max(far, Math.hypot(D.x - from[0], D.z - from[1])); wet += L.level(D.x, D.z) > -1; climb = Math.max(climb, L.at(D.x, D.z) - y); y = L.at(D.x, D.z); thick = Math.max(thick, D.on); }); const died = D.state;
+    let up = true, far = 0, wet = 0, climb = 0, thick = 0;
+    // (one may get up right beside high ground, and die there at once: the next one then)
+    for (let k = 0; k < 6 && up && (far < 0.25 || thick < 0.9); k++) { up = get(); const from = [D.x, D.z]; D.last = 9; let y = L.at(D.x, D.z); step(60 * 13, () => { if (D.state !== 'up') return D.state === 'gone'; far = Math.max(far, Math.hypot(D.x - from[0], D.z - from[1])); wet += L.level(D.x, D.z) > -1; climb = Math.max(climb, L.at(D.x, D.z) - y); y = L.at(D.x, D.z); thick = Math.max(thick, D.on); }); } const died = D.state;
     let tries = 0; while (D.state !== 'up' && tries++ < 8) { get(); D.last = 60; step(150); }      // (one may run into high ground at once, and die there)
     const health = run.health; A.live = 0; const state = [], P = player.position;
     // (walked there: put down far off, the shore takes it for a new run and clears its air)

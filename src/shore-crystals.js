@@ -397,7 +397,9 @@ export class Crater {
     else { const c = close ? P : this.place, o = m.far * (close ? 1 : 1.5); gx = c.x + cos(m.phase) * o; gz = c.z + sin(m.phase) * o; gy = (close ? P.y : max(this.pool, this.u.uFloor.value)) + m.high + 0.03 * sin(m.phase * 2.3 + m.own * 9); }
     const dx = gx - m.x, dy = gy - m.y, dz = gz - m.z, d = hypot(dx, dy, dz) || 1, want = min(0.55, d * 3.2), k = ease(5, dt), jig = 0.12 * min(1, d * 6);
     m.vx += (dx / d * want + jig * sin(this.t * 7 + m.own * 60) - m.vx) * k; m.vy += (dy / d * want + jig * sin(this.t * 9.3 + m.own * 40) - m.vy) * k; m.vz += (dz / d * want + jig * cos(this.t * 6.1 + m.own * 50) - m.vz) * k;
-    m.x += m.vx * dt; m.y = max(m.y + m.vy * dt, this.land.at(m.x, m.z) + 0.02); m.z += m.vz * dt;
+    // over a wall it climbs before it gets there: what is under it is never what lifts it
+    const { at } = this.land, over = max(at(m.x, m.z), at(m.x + m.vx * 0.12, m.z + m.vz * 0.12), at(m.x + m.vx * 0.25, m.z + m.vz * 0.25)) + 0.02 - m.y; if (over > 0) { m.vy = max(m.vy, min(0.9, 0.1 + over * 10)); const slow = 1 - ease(9, dt); m.vx *= slow; m.vz *= slow; }
+    m.x += m.vx * dt; m.z += m.vz * dt; m.y = max(m.y + m.vy * dt, at(m.x, m.z) + 0.005);
     const s = hypot(m.vx, m.vz), turn = to && d < 0.05 ? to.yaw : Math.atan2(m.vx, m.vz), by = Math.atan2(sin(turn - m.yaw), cos(turn - m.yaw)); m.yaw += by * ease(to && d < 0.05 ? 12 : 7, dt); m.roll += (max(-0.7, min(0.7, -by * 0.8)) - m.roll) * ease(6, dt); m.nose += ((to && d < 0.05 ? to.nose : 0.25 + 0.3 * (s < 0.1)) - m.nose) * ease(7, dt);
     m.open = 0.5 + 0.5 * sin(this.t * (34 + 6 * m.own) + m.own * 50);
     if (to && d < 0.008) { m.up = false; m.seat = to; m.x = to.x; m.y = to.y; m.z = to.z; m.vx = m.vy = m.vz = 0; m.way = -m.way; }

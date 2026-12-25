@@ -43,7 +43,7 @@ story('shore/a-basin-waded-in-spills-on-to-the-next', {
     // (it comes from a dry spot beside that basin, in none of the others)
     const Q = part(), dry = (b) => Array.from({ length: 24 }, (_, k) => ({ x: b.x + Math.cos(k * 0.262) * (b.r + 0.12), z: b.z + Math.sin(k * 0.262) * (b.r + 0.12) })).find((q) => Q.basins.every((c) => outOf(c, q.x, q.z) > 0.02));
     const i = Q.flow.findIndex((f, k) => k && f.some((c) => Q.flow[c].length) && dry(Q.basins[k])), b = Q.basins[i], from = dry(b), next = Q.flow[i].find((c) => Q.flow[c].length), last = Q.flow[next][0], when = {};
-    stand(from.x, from.z); step(30); const before = Math.max(...Q.pool.map((p) => p.x));
+    stand(from.x, from.z); step(30); part().reset(); const before = Math.max(...Q.pool.map((p) => p.x));
     // (watched from its first step: it is over the lip well before it is in the middle)
     let n = 0, most = 0; const look = () => { n++; most = Math.max(most, Q.pool[i].x); for (const k of [i, next, last]) if (Q.pool[k].x > 0.3) when[k] ??= n; };
     walk(b.x, b.z, 30, look); for (let k = 0; k < 90; k++) { step(1); look(); } step(360); const after = Q.pool[i].x;

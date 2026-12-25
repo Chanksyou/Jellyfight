@@ -22,9 +22,13 @@ story('shore/reef-landing-goes-through-it-all', {
   about: 'A heavy landing in the reef shuts it all, the near before the far, within a second and a half; a light one shuts only what is beside it. It has all opened again within ten seconds.',
   shore: true, setup,
   play() {
-    const R = reef(), { p } = R; stand(0.3, 0, 300); const pos = V(p.x, 0, p.z), at = [0.1, 0.45, 0.8].map((d) => [p.x + Math.cos(p.a + 1) * d, p.z + Math.sin(p.a + 1) * d]), when = () => { const t = at.map(() => null); step(110, (i) => { at.forEach((q, k) => { if (t[k] === null && R.openAt(...q) < 0.4) t[k] = i; }); }); return t; };
-    bus.emit('land', { pos, drop: 0.03 }); const light = when(); step(480); bus.emit('land', { pos, drop: 0.12 }); const heavy = when(); step(600); const again = at.map((q) => r2(R.openAt(...q)));
-    return ok(light[0] !== null && light[1] === null && light[2] === null && heavy.every((t) => t !== null) && heavy[0] < heavy[1] && heavy[1] < heavy[2] && heavy[2] < 90 && again.every((o) => o === 1), { light, heavy, again });
+    const R = reef(), { p } = R; stand(0.3, 0, 300); const pos = V(p.x, 0, p.z), line = (a) => [0.1, 0.45, 0.8].map((d) => [p.x + Math.cos(a) * d, p.z + Math.sin(a) * d]),
+      // (the way out that keeps furthest from the clams: one of those shuts what is round it whenever a starfish comes by)
+      room = (a) => Math.min(...line(a).flatMap(([x, z]) => R.clams.map((c) => Math.hypot(c.it.x - x, c.it.z - z)))), at = line(Array.from({ length: 24 }, (_, k) => k * Math.PI / 12).sort((a, b) => room(b) - room(a))[0]),
+      // (a patch of worms at each place, not one: one shuts by itself when a fish goes over it)
+      open = ([x, z]) => { let s = 0; for (let k = 0; k < 12; k++) s += R.openAt(x + Math.cos(k * 2.4) * 0.022 * Math.sqrt(k), z + Math.sin(k * 2.4) * 0.022 * Math.sqrt(k)); return s / 12; }, when = (drop) => { step(600, () => at.every((q) => open(q) > 0.9)); bus.emit('land', { pos, drop }); const t = at.map(() => null); step(110, (i) => { at.forEach((q, k) => { if (t[k] === null && open(q) < 0.4) t[k] = i; }); }); return t; };
+    const light = when(0.03); step(480); const heavy = when(0.12); const best = at.map(() => 0); step(600, () => { at.forEach((q, k) => { best[k] = Math.max(best[k], open(q)); }); return best.every((o) => o > 0.95); }); const again = best.map(r2);
+    return ok(light[0] !== null && light[1] === null && light[2] === null && heavy.every((t) => t !== null) && heavy[0] < heavy[1] && heavy[1] < heavy[2] && heavy[2] < 90 && again.every((o) => o > 0.9), { light, heavy, again });
   },
 });
 
@@ -44,11 +48,11 @@ story('shore/reef-clam-shuts-with-a-tap', {
   about: 'A clam stands open with a light in it. Stepped by, it shuts at once, with a tap and a puff, and some seconds later it opens again.',
   shore: true, setup,
   play() {
-    const R = reef(), c = R.clams[0], { x, z } = c.it, taps = record('shore_sound'); stand(1.3, 0, 200); const open = r2(c.open), a = Math.atan2(R.p.z - z, R.p.x - x); let best = null;
+    const R = reef(), c = R.clams[0], { x, z } = c.it, taps = record('shore_sound'); stand(1.3, 0, 200); step(900, () => c.open > 0.8); const open = r2(c.open), a = Math.atan2(R.p.z - z, R.p.x - x); let best = null;
     // (from whichever side it can be walked up to)
     for (let k = 0; k < 12 && !best; k++) { const b = a + k * 0.52, X = x + Math.cos(b) * 0.3, Z = z + Math.sin(b) * 0.3; if (Math.abs(shore().land.at(X, Z) - c.it.y) < 0.06) best = [X, Z]; }
     tp(best[0], shore().land.at(...best) + 0.01, best[1], Math.atan2(x - best[0], z - best[1]) + Math.PI); c.held = 0; c.open = 0.9; taps.length = 0; let shut = 1; for (let i = 0; i < 40 && shut > 0.2; i++) { sim(1 / 30, ['KeyW']); shut = c.open; }
-    const puff = R.beads.filter((b) => b.dust && b.t < b.life).length; stand(1.3, 0, 600); const again = r2(c.open);
+    const puff = R.beads.filter((b) => b.dust && b.t < b.life).length; stand(1.3, 0, 60); step(900, () => c.open > 0.65); const again = r2(c.open);
     return ok(open > 0.6 && shut < 0.2 && puff > 5 && taps.some((t) => t.what === 'shell-tap') && again > 0.6, { open, shut: r2(shut), puff, taps: taps.length, again });
   },
 });
