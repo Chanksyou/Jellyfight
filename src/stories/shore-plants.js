@@ -145,12 +145,12 @@ story('shore/plants-wake-with-the-land', {
 });
 
 story('shore/a-phone-can-draw-its-plants', {
-  about: 'All the plants together take 16 draws and 120,000 triangles at the most, wherever on the shore a phone looks, asleep or awake.',
+  about: 'All the plants together take 16 draws and 120,000 triangles at the most, wherever on the shore a phone looks, level or down on them, asleep or awake.',
   shore: true,
   setup() { fresh({ elites: false, bubbles: false }); },
   play() {
-    const M = shore(), seen = []; for (const wake of [false, true]) { if (wake) for (let i = 0; i < 3; i++) M.wake(i, 1); for (const v of views(M.land)) { facing(...v); step(40); seen.push([M.meadow.kinds.filter((K) => K.mesh.visible).length, M.meadow.triangles, r3(M.meadow.reach)]); } }
-    M.sleep();
+    const M = shore(), { tpc } = G(), pitch = tpc.pitch, seen = []; for (const wake of [false, true]) for (const down of [pitch, 0.6]) { tpc.pitch = down; if (wake) for (let i = 0; i < 3; i++) M.wake(i, 1); for (const v of views(M.land)) { facing(...v); step(40); seen.push([M.meadow.kinds.filter((K) => K.mesh.visible).length, M.meadow.triangles, r3(M.meadow.reach)]); } }
+    tpc.pitch = pitch; M.sleep();
     return ok(seen.every(([d, t]) => d <= 16 && t <= 120000), { seen });
   },
 });
