@@ -38,7 +38,7 @@ const DEEP = 0.62 * SIZE, BACK = 0.26;      // m: how far under the ground it co
 const CLEAR = 1.44, LID = 6.4;              // m: how far out the pan clears what stood there; how far out the salt closes over the rivers
 const FELL = 1.75;                          // m: a dead tree with its foot nearer than this goes over, outward
 // where the eye goes: s in, how steep (rad), how far off and how far ahead of the jelly it looks (both to the fight's own: --stillclaw-camera-*), how much higher and wider with the land close behind it (camera.js `rise`, `wide`)
-const EYE = [[0, 0.42, 0.95, 1, 0, 6], [0.8, 0.30, 0.80, 1.5, 0, 8], [1.4, 0.34, 0.30, 1.8, 0, 10], [1.95, 0.12, 0.28, 1.9, 0.2, 14], [2.8, 0.02, 0.28, 1.9, 0.6, 24], [3.2, -0.02, 0.5, 1.9, 0.75, 24], [4.2, -0.02, 0.5, 1.5, 0.65, 22]], OF = ['pitch', 'distance', 'ahead', 'rise', 'wide'];
+const EYE = [[0, 0.42, 0.95, 1, 0, 6], [0.8, 0.30, 0.80, 1.5, 0, 8], [1.4, 0.34, 0.30, 1.8, 0, 10], [1.95, 0.12, 0.28, 1.9, 0.2, 14], [2.8, 0.05, 0.28, 1.9, 0.6, 24], [3.2, 0.01, 0.5, 1.9, 0.75, 24], [4.2, 0.01, 0.5, 1.5, 0.65, 22]], OF = ['pitch', 'distance', 'ahead', 'rise', 'wide'];
 const NEAR = 0.30;                          // m: from `hauls` on the eye is held this close, whatever is behind it (it stays on the pan)
 const TURNS = 5, SETTLES = 1.1;             // 1/s: how much faster than usual the eye comes round behind the jelly as it is dragged; s into the fight that it takes to go to the fight's own place
 const _p = new THREE.Vector3(), _q = new THREE.Vector3();
@@ -156,12 +156,12 @@ export class Rise {
     const { crab: M, pan, long } = this, W = M.want, B = BEATS, [big, small] = M.claws, y = pan.y; if (t < B.bursts - 0.05) { M.holder.visible = false; return; } if (!M.holder.visible) { M.at.set(0, y - DEEP, 0); M.face = this.face; M.awake(); this.done = 0; }
     M.reset(); M.face = this.face + wrap(this.to - this.face) * smooth(B.blow, B.stands - 0.1, t);
     // it comes up as it hauls: a shove as the claw goes through, then two heaves, each faster and faster till it stops short; and back from where it will stand, by as much
-    const pull = (from, to) => clamp((t - from) / (to - from)) ** 2.4, sag = (from) => (t > from ? 0.05 * Math.exp(-7 * (t - from)) * sin(22 * (t - from)) : 0), up = 0.16 * (1 - (1 - clamp((t - B.bursts) / 0.3)) ** 3) + 0.36 * pull(B.hauls, B.hauls + 0.26) + 0.48 * pull(B.second, B.stands), lean = smooth(B.leans, long, t), out = -BACK * (1 - pull(B.hauls, B.stands)) + 0.10 * lean;
+    const pull = (from, to) => clamp((t - from) / (to - from)) ** 2.4, sag = (from) => (t > from ? 0.05 * Math.exp(-7 * (t - from)) * sin(22 * (t - from)) : 0), up = 0.24 * (1 - (1 - clamp((t - B.bursts) / 0.3)) ** 3) + 0.32 * pull(B.hauls, B.hauls + 0.26) + 0.44 * pull(B.second, B.stands), lean = smooth(B.leans, long, t), out = -BACK * (1 - pull(B.hauls, B.stands)) + 0.10 * lean;
     const f = this.to; M.at.set(sin(f) * out, y - DEEP * (1 - up + sag(B.hauls + 0.26) + sag(B.stands)), cos(f) * out); if (t >= long) { M.at.y = y; return; }
     const at = (o, side, away, high) => o.set(sin(f) * away + cos(f) * side, y + high, cos(f) * away - sin(f) * side), hold = (c, side, away, high, tilt, back, w) => { c.guard = false; c.w = w; at(c.to, side, away, high); c.way.set(cos(f) * tilt - sin(f) * back, 1, -sin(f) * tilt - cos(f) * back).normalize(); };
     // a claw goes up, waits, opens; and comes down (each blow is begun once, for just as long as is left of it), and is held there while it hauls on it
     const strike = (c, n, from, to, side, away, lift) => { if (this.done < n && t < to) { this.done = n; at(_p, side, away, 0.02); c.blow(_p, _q.set(sin(f), -0.75, cos(f)).normalize(), max(0.03, to - t), { lift, past: 0.05 }); } c.guard = false; c.w = 45; c.open = t < to ? 0.7 : 0.25; };
-    if (t < B.blow) { const k = smooth(B.bursts + 0.3, B.blow - 0.08, t); hold(big, 0.10, 0.06 - 0.16 * k, 0.92 + 0.06 * k + 0.008 * sin(t * 60) * k, -0.25, 0.1 + 0.45 * k, 26); big.open = 0.1 + 0.9 * k; } else if (t < B.stands + 0.08) strike(big, 1, B.blow, B.slams, 0.05, DOWN - 0.29, 0.1); else big.free();
+    if (t < B.blow) { const k = smooth(B.bursts + 0.3, B.blow - 0.08, t); hold(big, 0.10, 0.26 - 0.30 * k, 1.02 + 0.06 * k + 0.008 * sin(t * 60) * k, -0.25, 0.1 + 0.45 * k, 26); big.open = 0.1 + 0.9 * k; } else if (t < B.stands + 0.08) strike(big, 1, B.blow, B.slams, 0.05, DOWN - 0.29, 0.1); else big.free();
     if (t >= B.bursts + 0.5) { if (t < B.second - 0.22) hold(small, -0.34, 0.2, 0.52 * smooth(B.slams, B.second - 0.3, t) - 0.12, 0.15, 0, 24); else if (t < B.stands + 0.03) strike(small, 2, B.second - 0.22, B.second, -0.46, DOWN - 0.34, 0.08); else small.free(); } else hold(small, -0.3, 0.1, -0.3, 0.15, 0, 24);
     // then over the eye, and nothing moves; its eyes; and down to the jelly
     const over = smooth(B.stands - 0.2, B.stands, t) * (1 - lean); W.rate = 11; W.high = 0.24 + 0.16 * over + 0.03 * lean; W.pitch = -0.30 * sin(PI * clamp((t - B.hauls) / 0.8)) - 0.16 * over + 0.20 * lean; W.roll = 0.10 * pull(B.hauls, B.hauls + 0.26) * smooth(B.stands, B.second, t) - 0.10 * pull(B.second, B.stands) * smooth(B.opens, B.stands, t);
@@ -175,6 +175,8 @@ export class Rise {
   eye(t) {
     const V = this.boss.view, N = this.nominal; let i = 0; while (i < EYE.length - 2 && t > EYE[i + 1][0]) i++; const a = EYE[i], b = EYE[i + 1], k = smooth(a[0], b[0], t); OF.forEach((q, n) => { V[q] = mix(a[n + 1], b[n + 1], k) * (q === 'distance' || q === 'ahead' ? N[q] : 1); });
     const C = this.run?.tpc; if (C && t > BEATS.hauls && V.distance > NEAR) { C.pull = max(C.pull, V.distance - NEAR); C._hold = 0.1; }      // (as if the land stood right behind it)
+    // (a plate that rears up between it and the jelly: it comes in before that, fast, or it would look out from under the ground)
+    if (C?.hills && t > BEATS.tips) { const { focus: f, _dir: d, currentDistance: far } = C, { at } = this.shore.land; let l = max(0.2, far - C.pull); for (let q = 0.12; q < l; q += 0.03) if (f.y + d.y * q < at(f.x + d.x * q, f.z + d.z * q) + 0.02) { l = max(0.12, q - 0.03); break; } if (far - l > C.pull) { C.pull = min(far - l, C.pull + 5 * (t - this.was)); C._hold = 0.1; } }
   }
 
   // the ride: P (player.position) is moved along; what it returns is how the jelly holds itself (character.js update)
@@ -186,7 +188,7 @@ export class Rise {
     if (!run?.fx) return swims;
     const { land, weave, ripples } = this.shore, { air } = this, f = this.to, dust = (n, r, v, up, big, thick = 0.55) => { for (let i = 0; i < n; i++) { const a = (i + 0.5 * sin(i * 9 + t)) / n * TAU, q = r * (0.85 + 0.3 * sin(i * 5.3) ** 2), x = cos(a) * q, z = sin(a) * q; air?.puff(0, x, max(land.at(x, z), this.pan.y) + 0.03, z, cos(a) * v, up, sin(a) * v, 0.03, big, 0.8 + 0.5 * sin(i * 3) ** 2, thick); } }, bits = (r, n, up = 0.1, v = 0.75, size = 0.009) => { const a = t * 37; run.fx.burst(_p.set(cos(a) * r, this.pan.y + up, sin(a) * r), this.bits, n, size, v, this.pan.y); };
     if (now(B.still)) sfx.stillHush?.();
-    if (now(B.bursts)) { sfx.stillRise?.(this.long - B.bursts); sfx.stillSlam?.(0.8); juice.feel('impact-big'); juice.punch(_q.set(sin(f), 0.6, cos(f)), 1.4); juice.fovKick(3); weave.pulse(0, 0, 1.6); dust(14, 0.4, 0.8, 0.5, 0.2, 0.7); for (let i = 0; i < 3; i++) bits(0.1, 12, 0.35, 1.5, 0.014); }
+    if (now(B.bursts)) { sfx.stillRise?.(this.long - B.bursts); sfx.stillSlam?.(0.8); juice.feel('impact-big'); juice.punch(_q.set(sin(f), 0.6, cos(f)), 1.4); juice.fovKick(3); weave.pulse(0, 0, 1.6); dust(14, 0.4, 0.8, 0.5, 0.2, 0.7); for (let i = 0; i < 3; i++) bits(0.1, 14, 0.35, 1.5, 0.008); }
     if (now(B.bursts + 0.22)) { juice.shake(0.35); dust(12, 0.8, 0.6, 0.15, 0.17); bits(0.25, 12, 0.3, 1); }
     if (now(B.slams)) this.land(0, 1.4);
     if (now(B.hauls)) sfx.stillDrag?.(B.stands - B.hauls);
@@ -204,7 +206,7 @@ export class Rise {
   // a claw comes down: the floor jumps, and salt goes up all round it
   land(i, big) {
     const { run, air } = this, f = this.to, y = this.pan.y, { weave, ripples } = this.shore, side = i ? -0.46 : 0.05, away = DOWN - (i ? 0.34 : 0.29), x = sin(f) * away + cos(f) * side, z = cos(f) * away - sin(f) * side; sfx.stillSlam?.(big); if (i) juice.shake(0.4); else { juice.feel('impact-big'); juice.shake(0.4); juice.fovKick(4); } juice.punch(_q.set(sin(f), -1.2, cos(f)), 1.6 * big);
-    for (let k = 0; k < 3; k++) run.fx.burst(_q.set(x + 0.05 * (k - 1), y + 0.02, z), this.bits, 12, 0.007 + 0.004 * k, 0.55 + 0.45 * k * big, y); for (let k = 0; k < 14; k++) { const a = k / 14 * TAU, v = 0.7 * big * (0.7 + 0.5 * sin(k * 5) ** 2); air?.puff(0, x + cos(a) * 0.08, y + 0.03, z + sin(a) * 0.08, cos(a) * v, 0.16 + 0.3 * (k % 3 === 0), sin(a) * v, 0.025, 0.13 * big, 0.9, 0.65); } weave.pulse(x, z, 1.4 * big); ripples?.push(x, z, 0.08, big);
+    for (let k = 0; k < 3; k++) run.fx.burst(_q.set(x + 0.05 * (k - 1), y + 0.02, z), this.bits, 12, 0.005 + 0.002 * k, 0.55 + 0.45 * k * big, y); for (let k = 0; k < 14; k++) { const a = k / 14 * TAU, v = 0.7 * big * (0.7 + 0.5 * sin(k * 5) ** 2); air?.puff(0, x + cos(a) * 0.08, y + 0.03, z + sin(a) * 0.08, cos(a) * v, 0.16 + 0.3 * (k % 3 === 0), sin(a) * v, 0.025, 0.13 * big, 0.9, 0.65); } weave.pulse(x, z, 1.4 * big); ripples?.push(x, z, 0.08, big);
   }
   // plate i on the jelly's way has begun to tip
   tipped(i, T) {

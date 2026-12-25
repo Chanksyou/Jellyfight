@@ -45,8 +45,10 @@ export class WornLooks {
             // over the shell, and down from its rim: slack, swinging behind it; lit, up again and out at the jelly, shaking
             vec3 a = (instanceMatrix * vec4(0.0, 0.004, 0.0, 1.0)).xyz, up = normalize(instanceMatrix[1].xyz), to = iEnd - a, across = normalize(cross(vec3(0.0, 1.0, 0.0), to)), out_ = normalize(vec3(to.x, 0.0, to.z)), at_ = normalize(uJ + vec3(0.0, 0.05, 0.0) - iEnd); float v = min(1.0, u / 0.55), hang = max(0.0, u - 0.55) / 0.45, len = 0.7 + 0.6 * fract(p.y * 7.3 + own), reach = lit * (0.30 + 0.70 * strain) * (1.0 - gone);
             vec3 c = a + to * 0.68 + vec3(0.0, 0.62 * -to.y + 0.06, 0.0), down = vec3(0.0, -0.26 * len * hang, 0.0) + out_ * (0.04 * hang) + vec3(iMore.z, 0.0, iMore.w) * hang * (0.7 + 0.5 * hang), grab = at_ * (0.24 + 0.12 * strain) * len * hang + vec3(0.0, 0.10 * sin(hang * 2.6), 0.0); at = mix(mix(a, c, v), mix(c, iEnd, v), v) + mix(down, grab, reach);
+            // (it strikes: they let go of the rim, and come up over the crab's head at the jelly)
+            vec3 aim = normalize(uJ + vec3(0.0, 0.05, 0.0) - a); at = mix(at, a + aim * (0.62 * (0.75 + 0.25 * len) * u) + vec3(0.0, 0.15 * sin(u * 2.7) + 0.03 * sin(p.y * 9.0) * u, 0.0), smoothstep(0.25, 0.9, strain) * lit * (1.0 - gone));
             at += across * (p.y * (0.016 + 0.11 * v + 0.05 * hang * reach) + (0.012 + 0.022 * reach * hang) * u * sin(uT * mix(0.9, 7.0, reach) + u * 5.0 + p.y * 8.0) * (1.0 - gone)) + vec3(0.0, 0.012 * reach * hang * sin(uT * 17.0 + p.y * 21.0), 0.0);
-            at += across * p.x * 0.0095 * (1.0 - 0.8 * u); vN = normalize(up + across * p.x * 0.7);
+            at += across * p.x * 0.0095 * (1.0 + 0.9 * strain * lit) * (1.0 - 0.8 * u); vN = normalize(up + across * p.x * 0.7);
           }
           vPart = aPart; vRib = position.xz; vP = position; vHow = iHow; vTint = iTint; vBroken = gone; vOwn = position * 40.0 + own * 7.0; if (k > 2.5) vOwn = vec3(p.y * 6.0, u * 14.0, own); vEye = cameraPosition - at;
           vec4 mvPosition = viewMatrix * vec4(at, 1.0); gl_Position = iHow.x > 0.01 ? projectionMatrix * mvPosition : vec4(2.0, 2.0, 2.0, 1.0);

@@ -18,7 +18,7 @@ const _a = V(), _b = V(), _c = V(), UP = new THREE.Vector3(0, 1, 0);
 const REARS = 0.42, FALLS = 0.80, DROPS = [0.98, 1.12];                    // s: how long it hangs over the jelly; it is down; and its claws, the big one first
 const TURNS = 1.75, TURNED = 3.1, SPLIT = 2.6, LIFT = 3.3, SHOWS = 3.8, OUT = 5.6, WALKS = 6.7;      // s: it turns, and has turned; the line, the shell, the small crab in it, over the edge of it, and off
 const BREAKS = 5, COMES = 3;                                             // s: the rivers break through; and how long they take to come in
-const GOES = 5.8, MANY = 17, STAY = [2, 8, 13];                          // s: the first light; how many come up out of the salt; and which of those do not go home
+const GOES = 5.4, MANY = 17, STAY = [2, 8, 13];                          // s: the first light; how many come up out of the salt; and which of those do not go home
 const SHELL = 0.6 * SIZE;                                                // m: how far from its middle the empty shell is out of the small crab's way
 const KIN = 5;
 
@@ -43,7 +43,7 @@ export class End {
     // the lights: those in the blocks, those it wore, and all the others that lie in the salt
     const L = this.lights, set = (i, at, x, y, z, stay = false) => { const l = L[i]; if (l) Object.assign(l, { on: true, at, stay, own: (i * 0.618) % 1, j: null, gone: false }).p.set(x, y, z); }; for (const l of L) l.on = false;
     let n = 0; for (const b of salts?.stopped || []) set(n, GOES + 0.45 * n++, b.x, b.y, b.z);
-    for (let i = 0; i < MANY; i++) { const a = i * 2.39996 + 1, r = 0.75 + 1.5 * ((i * 0.618) % 1), x = sin(a) * r, z = cos(a) * r; set(n++, GOES + 0.5 + 0.15 * i, x, shore.land.at(x, z), z, STAY.includes(i)); }
+    for (let i = 0; i < MANY; i++) { const a = i * 2.39996 + 1, r = 0.75 + 1.5 * ((i * 0.618) % 1), x = sin(a) * r, z = cos(a) * r; set(n++, GOES + 0.5 + 0.12 * i, x, shore.land.at(x, z), z, STAY.includes(i)); }
     this.first = n;
     const T = rise.run?.tpc; this.yaw = T?.yaw; this.own = false; this.view = { distance: F.camera.distance, ahead: F.camera.ahead, pitch: F.camera.pitch };
   }
@@ -120,8 +120,8 @@ export class End {
 
   // the Shellkin come down off the rim to the empty shell
   come(t, now, dt) {
-    const S = this.shells, { at } = this.F; if (!S || !this.kin.length || t < 6.4) return;
-    if (now(6.4)) { for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (hypot((i + 0.5) * CELL - HALF, (j + 0.5) * CELL - HALF) < 1.75) S.map[j * N + i] = 2; this.kin.forEach((c, i) => { const a = atan2(c.x - at.x, c.z - at.z) + 0.1 * sin(i * 5); c.tx = at.x + sin(a) * 0.44 * SIZE; c.tz = at.z + cos(a) * 0.44 * SIZE; c.there = false; c.late = 0.25 * i; }); }
+    const S = this.shells, { at } = this.F; if (!S || !this.kin.length || t < 6.1) return;
+    if (now(6.1)) { for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (hypot((i + 0.5) * CELL - HALF, (j + 0.5) * CELL - HALF) < 1.75) S.map[j * N + i] = 2; this.kin.forEach((c, i) => { const a = atan2(c.x - at.x, c.z - at.z) + 0.1 * sin(i * 5); c.tx = at.x + sin(a) * 0.44 * SIZE; c.tz = at.z + cos(a) * 0.44 * SIZE; c.there = false; c.late = 0.25 * i; }); }
     for (const c of this.kin) { c.scare = 0; c.line = c.after = null; if (c.there) { c.mode = 'feed'; c.wait = 9; continue; } if ((c.late -= dt) > 0) continue; c.mode = 'home'; c.stuck = 0; if (S.to(c, c.tx, c.tz, 0.17, dt, 1) < 0.02) c.there = true; }
   }
 
