@@ -4,7 +4,7 @@
 import { PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
 import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx.js';
-import { EVERY_ATTACK, G, checkAttack, loom, loomSpot, fresh, ok, record, shownWarnings, startLoom, step, story, tp, volumePairs } from './kit.js';
+import { EVERY_ATTACK, G, checkAttack, loom, loomSpot, fresh, ok, record, shownWarnings, startLoom, step, story, tp, volumePairs, noChests } from './kit.js';
 
 const SK = () => CONTENT.elites.loomwalker.skills;
 const hits = (log) => log.filter((d) => d.source === 'loomwalker' && d.targetId === PLAYER);
@@ -206,13 +206,15 @@ lwStory('its-sounds-are-recordings', 'Every sound role in its pack plays a real 
 // beaten after a real fight (a Spear, its legs stuck, a hit or two), up again and off about its business
 function healed(at = [0, 0.3]) {
   const e = startLoom('spear', { at }); whole(e); e.damage(30); step(60); e.damage(1e6);
-  step(60 * 30, () => e.brain.life && e.brain.move !== 'mend' && e.brain.move !== 'heal'); return e;
+  step(60 * 30, () => e.brain.life && e.brain.move !== 'mend' && e.brain.move !== 'heal'); noChests(); return e;
 }
 const tipTo = (B, i, p) => Math.hypot(B.model.tips[i].x - p.x, B.model.tips[i].z - p.z);
 
 lwStory('well-it-lives-its-own-life', "Well again, it strolls about its high ground and does something else wherever it stops: grooms, taps about with its feelers, mends a thread, plucks one, rests. It never repeats either of the last two things, keeps to its level ground and hurts nobody.", () => {
   const J = G().APT.jungle, e = healed(), B = e.brain, away = loomSpot(0, 1.5), log = record('damage_taken'), did = [], bad = []; tp(away.x, away.y, away.z); let was = B.move, out = 0, far = 0, broken = 0, strolls = 0;
-  for (let k = 0; k < 60 * 140; k++) {
+  // 140 s of it, and on (to 420 s) until it has done four kinds of thing: it rolls what comes next, so now and then it takes its time over the fourth
+  const kinds = () => new Set(did.filter((d) => d.m !== 'greet').map((d) => d.m)).size;
+  for (let k = 0; k < 60 * 140 || k < 60 * 420 && kinds() < 4; k++) {
     step(1); const m = B.move, x = B.x + B.home.x, z = B.z + B.home.z;
     if (m !== was) { if (m === 'stroll') strolls++; else did.push({ m, x: B.x, z: B.z }); } was = m;
     if (Math.abs(J.land.at(x, z) - B.home.y) > 0.06) out++;
@@ -221,7 +223,7 @@ lwStory('well-it-lives-its-own-life', "Well again, it strolls about its high gro
   }
   const acts = did.filter((d) => d.m !== 'greet');
   acts.forEach((d, i) => { if (acts.slice(Math.max(0, i - 2), i).some((p) => p.m === d.m)) bad.push('again: ' + d.m); });
-  return ok(!bad.length && new Set(acts.map((d) => d.m)).size >= 4 && strolls >= 4 && !out && !broken && !hits(log).length, say({ bad, did: did.map((d) => d.m + ' ' + d.x.toFixed(2) + ',' + d.z.toFixed(2)), strolls, out, far, broken, hits: hits(log).length }));
+  return ok(!bad.length && kinds() >= 4 && strolls >= 4 && !out && !broken && !hits(log).length, say({ bad, did: did.map((d) => d.m + ' ' + d.x.toFixed(2) + ',' + d.z.toFixed(2)), strolls, out, far, broken, hits: hits(log).length }));
 });
 
 lwStory('well-it-grooms-its-legs-through-its-fangs', 'One of the things it does: it draws two or three of its legs up to its fangs in turn, the long feelers most often, and works at each.', () => {

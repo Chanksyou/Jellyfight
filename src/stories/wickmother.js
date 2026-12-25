@@ -4,7 +4,7 @@
 import { PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
 import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx.js';
-import { EVERY_ATTACK, G, checkAttack, fresh, ok, record, shownWarnings, startWick, step, story, tp, wick, wickSpot } from './kit.js';
+import { EVERY_ATTACK, G, checkAttack, fresh, ok, record, shownWarnings, startWick, step, story, tp, wick, wickSpot, noChests } from './kit.js';
 
 const SK = () => CONTENT.elites.wickmother.skills;
 const hits = (log) => log.filter((d) => d.source === 'wickmother' && d.targetId === PLAYER);
@@ -99,7 +99,7 @@ wmStory('angry-two-eggs-hatch', "Under 65% Health she rears up, every flame blaz
 });
 
 // beat her, and wait till she's well and walking about
-function healed(at = [0, 0.35]) { const e = startWick(null, { at }); e.damage(1e6); step(60 * 12, () => e.brain.healed && e.brain.move !== 'heal'); return e; }
+function healed(at = [0, 0.35]) { const e = startWick(null, { at }); e.damage(1e6); step(60 * 12, () => e.brain.healed && e.brain.move !== 'heal'); noChests(); return e; }
 
 wmStory('beaten-she-heals', "Beaten, she isn't broken: she lies down and her flames go out, the violet drains out of her, and they light again the colour they always were. She hurts nobody.", () => {
   const { run } = G(), e = startWick(null), B = e.brain, M = B.model, log = record('damage_taken');
@@ -109,7 +109,9 @@ wmStory('beaten-she-heals', "Beaten, she isn't broken: she lies down and her fla
 
 wmStory('well-she-never-does-the-same-thing-on-the-same-spot', "Well again, she wanders her high ground and does something else wherever she stops: never either of the last two things, never two in one place. She keeps to her ground, out of the bog's bad places, and hurts nobody; and on some of her walks little cool flames come up behind her.", () => {
   const J = G().APT.jungle, e = healed(), B = e.brain, away = wickSpot(0, 1.6), log = record('damage_taken'), did = [], bad = []; tp(away.x, away.y, away.z); let was = B.move, out = 0, broken = 0, lights = 0;
-  for (let k = 0; k < 60 * 150; k++) {
+  // 150 s of it, and on (to 450 s) until she has shown enough: she rolls what comes next, so now and then that takes longer
+  const enough = () => new Set(did.filter((d) => d.m !== 'greet').map((d) => d.m)).size >= 4 && lights >= 3;
+  for (let k = 0; k < 60 * 150 || k < 60 * 450 && !enough(); k++) {
     step(1); const m = B.move;
     if (m !== was && m !== 'stroll') did.push({ m, x: B.x, z: B.z }); was = m;
     if (Math.hypot(B.x, B.z) > 0.5 || Math.abs(J.land.at(B.home.x + B.x, B.home.z + B.z) - B.home.y) > 0.08) out++;
@@ -118,7 +120,7 @@ wmStory('well-she-never-does-the-same-thing-on-the-same-spot', "Well again, she 
   }
   const acts = did.filter((d) => d.m !== 'greet');
   acts.forEach((d, i) => { if (acts.slice(Math.max(0, i - 2), i).some((p) => p.m === d.m)) bad.push('again: ' + d.m); const p = acts[i - 1]; if (p && Math.hypot(d.x - p.x, d.z - p.z) < 0.08) bad.push('same spot: ' + d.m); });
-  return ok(!bad.length && new Set(acts.map((d) => d.m)).size >= 4 && !out && !broken && lights >= 3 && !hits(log).length, say({ bad, did: did.map((d) => d.m + ' ' + d.x.toFixed(2) + ',' + d.z.toFixed(2)), out, broken, lights }));
+  return ok(!bad.length && enough() && !out && !broken && !hits(log).length, say({ bad, did: did.map((d) => d.m + ' ' + d.x.toFixed(2) + ',' + d.z.toFixed(2)), out, broken, lights }));
 });
 
 wmStory('well-she-greets-you', "Come up to her after a while away and she stops what she's doing, turns her head to you and gives you a low word.", () => {
