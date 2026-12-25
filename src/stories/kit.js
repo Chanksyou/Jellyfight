@@ -73,6 +73,7 @@ export function fresh({ waves = false, treasures = false, hurt = false, levels =
   menus.close();
   run.start();
   G().teach.close();   // (a card left open by the last story)
+  G().input.jumpQueued = false; G().player.jumpBuffered = 0;   // (nor does a hop the last story asked for come in this one)
   // the Paleshore's tide and lightning come by the shore's clock, which runs on from story to story: they stay away, unless the story is about them
   if (!weather) for (const { tide, bolt, thins } of G().APT.jungle?.parts || []) { if (thins) { tide.clear(); stub(tide, 'start', () => {}); } if (bolt) { bolt.clear(); stub(bolt, 'pick', () => null); } }
   for (const p of G().APT.jungle?.parts || []) p.hold?.(!weather);   // (and the coast's: coast.js `hold`)

@@ -220,7 +220,7 @@ export const COAST_PLANTS = {
   },
 };
 // a bead of dew under a blade P(u, open), at u along it: nothing but its glint (LIFE)
-function bead(S, P, u) { S.petal = [-2, 0, 0]; S.sheet([0, 0.5, 1], 1, (t, v, k) => { const p = P(u, k), w = (v * 2 - 1) * 0.0017 * (t === 0.5 ? 1 : 0); return [p[0] + w, p[1] + 0.001 - 0.0036 * t, p[2] + w * 0.6]; }, () => [u, 0, 1], () => [0.5, 0.5]); S.petal = [0, 0, 0]; }
+function bead(S, P, u) { S.petal = [-3, 0, 0]; S.sheet([0, 0.5, 1], 1, (t, v, k) => { const p = P(u, k), w = (v * 2 - 1) * 0.0017 * (t === 0.5 ? 1 : 0); return [p[0] + w, p[1] + 0.001 - 0.0036 * t, p[2] + w * 0.6]; }, () => [u, 0, 1], () => [0.5, 0.5]); S.petal = [0, 0, 0]; }
 
 // COAST_PLANTS with where the groups of each stand (`middles`): every square of the land is asked once
 export function placed(here, random) {
@@ -289,7 +289,7 @@ export function suitCoast(material, kind, name) {
     #endif
     // it answers the jelly beside it`);
   cut('vec3 at = aRoot.xyz + p;', `vec3 at = aRoot.xyz + p;
-    if (aPart.w < -0.5 && aPart.w > -1.5) at = aRoot.xyz;      // (the shore's plants hold seed; here it has gone)
+    if (aPart.w < -0.5 && aPart.w > -2.5) at = aRoot.xyz;      // (the shore's plants hold seed, and break the salt coming up: here is neither)
     #ifdef FLOATS
       // it stands as tall as the water is deep, and the rest lies along the top of it, up and down with every wave. Over the jelly, and in its line of sight, it parts
       float top = seaAt(swellAt(at.xz)), rises = up / max(1e-5, uRest * size * grown); at.y = aRoot.y + (top - aRoot.y) * min(1.0, rises) + size * uRest * max(0.0, rises - 1.0);
@@ -302,5 +302,5 @@ export function suitCoast(material, kind, name) {
   cut('vWet = uPosed > 0.5 ? 0.0 : wetAt(aRoot.xz);', 'vTint = mix(mix(vTint, dot(vTint, vec3(0.3, 0.5, 0.2)) * uDusk.rgb, uDusk.a) * uWaken.x, vTint * uWaken.y, woke); vWet = uLives.z;');
   // its own light: hardly any before the dawn; what the swell brings goes up it from the foot; and dew is a glint now and then, from the side it catches the light, until it is brushed off
   cut('vec4(uPosed > 0.5 ? 0.15 : w.r * (1.0 - w.b)', 'vec4(uPosed > 0.5 ? 0.15 : min(1.0, w.r + uLives.x * climb) * (1.0 - w.b)');
-  cut('(0.35 + 0.9 * w.r + 0.7 * w.g)', '(0.12 + 0.3 * woke + 0.9 * w.r + uLives.x * climb) * (aPart.w > -1.5 ? 1.0 : 2.2 * (0.5 + 0.5 * woke) * smoothstep(0.55, 0.0, w.a) * pow(max(0.0, 0.5 + 0.5 * sin(seed * 90.0 + own * 50.0 + uT * 0.5 + dot(normalize(vV.xz), vec2(9.0, 7.0)))), 14.0))');
+  cut('(0.35 + 0.9 * w.r + 0.7 * w.g)', '(0.12 + 0.3 * woke + 0.9 * w.r + uLives.x * climb) * (aPart.w > -2.5 ? 1.0 : 2.2 * (0.5 + 0.5 * woke) * smoothstep(0.55, 0.0, w.a) * pow(max(0.0, 0.5 + 0.5 * sin(seed * 90.0 + own * 50.0 + uT * 0.5 + dot(normalize(vV.xz), vec2(9.0, 7.0)))), 14.0))');
 }

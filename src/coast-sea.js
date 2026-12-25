@@ -23,7 +23,7 @@ const f = (x) => x.toFixed(5), mid = (i) => (i + 0.5) * CELL - HALF, REACH = 0.1
 const SURFACE = /* glsl */`
 uniform vec3 uShoal, uDeepSea, uFoam, uFire; uniform vec4 uSeaLook;    // uSeaLook: how clear it is, how much foam, how much sea-fire, how rough
 // a net of foam: lines where two drifting noises cross, wider the more there is (much: 0..1)
-float laceAt(vec2 p, float much) { vec4 a = texture2D(uNoise, p * 2.3), b = texture2D(uNoise, p * 5.9 + 0.37); float web = min(abs(a.r + 0.35 * (b.g - 0.5) - 0.5), abs(a.g + 0.3 * (b.r - 0.5) - 0.5) * 1.1); return smoothstep(0.02 + 0.2 * much, 0.004 + 0.1 * much, web * (1.0 + 0.9 * b.b)) * smoothstep(0.0, 0.14, much); }
+float laceAt(vec2 p, float much) { vec4 a = texture2D(uNoise, p * 2.3), b = texture2D(uNoise, p * 5.9 + 0.37); float web = min(abs(a.r + 0.35 * (b.g - 0.5) - 0.5), abs(a.g + 0.3 * (b.r - 0.5) - 0.5) * 1.1) * (1.0 + 0.9 * b.b), soft = fwidth(web); return smoothstep(0.02 + 0.2 * much + soft, 0.004 + 0.1 * much - soft, web) * smoothstep(0.0, 0.14, much) / (1.0 + 5.0 * soft); }
 // p: where; deep: m of water; w: the swell there; g: how the swell tilts it; still: 1 for a rock pool. Gives the colour, and how much of the bed it hides
 vec4 sea(vec3 at, float deep, vec4 w, vec2 g, float still, float far) {
   vec2 p = at.xz; vec3 eye = cameraPosition - at, v = eye / far; float near = distance(at, uJ), look = max(0.2, abs(v.y));
@@ -38,7 +38,7 @@ vec4 sea(vec3 at, float deep, vec4 w, vec2 g, float still, float far) {
   vec2 s1 = texture2D(uNoise, p * 0.83 + uT * vec2(0.021, 0.013)).ga - 0.5, s2 = texture2D(uNoise, p * 2.7 - uT * vec2(0.031, -0.024)).gb - 0.5, s3 = texture2D(uNoise, p * 0.17 + uT * vec2(0.006, 0.004)).ra - 0.5;
   vec2 rough = (s1 * 0.42 + s2 * 0.34 * calm + s3 * 0.3) * uSeaLook.w * (0.16 + 0.84 * open_) * smoothstep(0.0, 0.03, deep);
   vec3 n = normalize(vec3(rough.x - wave.x * 0.42 - g.x, 1.0, rough.y - wave.y * 0.42 - g.y)), r = reflect(-v, n); r.y = abs(r.y);
-  float facing = max(0.0, dot(n, v)), glance = 0.03 + 0.97 * pow(1.0 - facing, 4.6);
+  float facing = clamp(dot(n, v), 0.0, 1.0), glance = 0.03 + 0.97 * pow(1.0 - facing, 4.6);
   // what it takes of the light: red first, so the shallows are glass, then sea green, then the dark
   vec3 take = 1.0 - exp(-deep / look * uSeaLook.x * vec3(2.1, 1.0, 0.82)); float hide = dot(take, vec3(0.3, 0.4, 0.3));
   vec3 light = uSky * 0.62 + uMoon * 0.42 + uJellyColor * uJellyLight / (near * near + uJellySoft.x + 0.002);
@@ -55,9 +55,10 @@ vec4 sea(vec3 at, float deep, vec4 w, vec2 g, float still, float far) {
   col += uJellyColor * pow(max(0.0, dot(n, normalize(v + normalize(to)))), 60.0) * min(1.0, length(wave.xy) * 4.0) * exp(-near * 3.5) * 0.5;
   // foam: on the crest as it goes over, torn into lace behind it, and along the edge of the wash
   float f_ = (uSea - w.r) / ${f(PERIOD)}, x = fract(f_), strong = ownWave(floor(f_)), age = x * ${f(PERIOD)}; vec2 drift = p + 0.02 * vec2(sin(uT * 0.4 + p.y * 5.0), cos(uT * 0.33 + p.x * 5.0)) - normalize(g + 1e-5) * age * 0.012;
-  float crest = w.b * strong * (exp(-age * 2.6) + 0.9 * exp((x - 1.0) * 34.0)), behind = w.b * strong * exp(-age * 0.55) * (1.0 - still), edge = smoothstep(0.013, 0.002, deep) * open_ * smoothstep(-0.5, -0.1, w.a);
+  float sand = smoothstep(-0.14, 0.0, w.a), crest = w.b * strong * (exp(-age * 2.6) + 0.9 * exp((x - 1.0) * 34.0)) * (1.0 - sand * smoothstep(0.0035, 0.009, deep)),      // (up the sand only its lip is white)
+    behind = w.b * strong * exp(-age * 0.55) * (1.0 - still), edge = smoothstep(0.013, 0.002, deep) * open_ * smoothstep(-0.5, -0.1, w.a);
   float much = clamp(uSeaLook.y * (behind * 0.95 + edge * 0.55), 0.0, 1.0), froth = texture2D(uNoise, p * 13.0 + uT * 0.03).b * 0.6 + texture2D(uNoise, p * 31.0).g * 0.4;
-  float foam = max(laceAt(drift, much) * (0.35 + 0.6 * much), smoothstep(0.25, 0.8, crest * uSeaLook.y + 0.7 * (froth - 0.5)) * 0.95) * smoothstep(0.0, 0.0022, deep);
+  float foam = max(laceAt(drift, much) * (0.35 + 0.6 * much), smoothstep(0.25, 0.8, crest * uSeaLook.y + 0.7 * (froth - 0.5)) * mix(0.95, 0.15 + 0.8 * laceAt(drift * 1.7, 0.55), sand)) * smoothstep(0.0, 0.0022, deep);
   col = mix(col, uFoam * (light * 0.8 + 0.02) * (0.72 + 0.5 * froth), foam);
   // the sea-fire: where it is torn. A bug fouls it, and it goes out
   vec4 c = texture2D(uNoise, p * 8.7 + uT * vec2(0.006, -0.004)), c2 = texture2D(uNoise, p * 21.0); float specks = smoothstep(0.56, 0.74, c.b * 0.6 + c2.g * 0.4), lit_ = 1.0 - 0.85 * weave.b;
