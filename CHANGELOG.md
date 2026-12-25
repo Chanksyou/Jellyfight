@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1220 After a new night on the Paleshore, a sheet of thin salt that had broken the night before could be missing for the bugs, which then waded through it. Every sheet now lays itself afresh each night. In the Stillclaw's fight, a jelly squeezed between the crab and a standing piece of salt is let go sooner.
+
 v1219 adds the Paleshore's Boss, the Stillclaw (still only in the test world, `?shore=1`): at 5:00 the hill you walked over all night stands up and slides you into its pan. What it puts down, stays: its claw leaves walls of salt, and it flicks them, bursts them and charges through them. It wears three dead jellies, picked at random from six, and each keeps its own Element's attack until you break it.
 
 v1218 makes the Paleshore's dry lightning one steady stroke that fades when Reduce effects is on, instead of three quick flashes. It also no longer strikes a tree that came down, or a place a river reached, while the sparks were still gathering.
