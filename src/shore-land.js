@@ -66,17 +66,15 @@ export function makeShore(seed) {
   // the water that stands
   const bed = channels.near, W = fill(H, bed), shoreMap = shoreline(W), shore = read(shoreMap);
   const levelAt = (x, z) => W[cell(x, z)];
-  // thirds: how much of a spot is each high ground's to wake (they run into one another), and when the river's coming reaches it, 0..1
-  const n = noise(rng(seed + 90)), third = new Float32Array(N * N * 3), when = new Float32Array(N * N), base = Math.atan2(home.sz, home.sx), turn = (a) => { a %= TAU; return a < 0 ? a + TAU : a; };
-  const order = tops.map((t, i) => [turn(Math.atan2(t.sz, t.sx) - base), i]).sort((a, b) => a[0] - b[0]).map(([, i]) => i);
+  // thirds: how much of a spot is each high ground's to wake, by whose channel is nearest (they run into one another along a wandering line, and never across a
+  // channel: it would leave a gap in the river), and when the river's coming reaches it, 0..1
+  const n = noise(rng(seed + 90)), third = new Float32Array(N * N * 3), when = new Float32Array(N * N), lines = channels.map(({ top, line }) => ({ top, line: line.filter((_, i) => i % 4 === 0), all: line[line.length - 1].s })), far = [0, 0, 0], own = [0, 0, 0];
   for (let k = 0; k < N * N; k++) {
-    const x = mid(k % N), z = mid((k / N) | 0), a = turn(Math.atan2(z, x) - base + 0.5 * n(x / 1.2, z / 1.2)), soft = 0.16, one = Math.PI * 0.75, two = Math.PI * 1.25;
-    const b1 = smooth(one - soft, one + soft, a), b2 = smooth(two - soft, two + soft, a);
-    const homeward = smooth(0.35, 0, Math.min(a, TAU - a)) * 0.5;                 // (behind the start the first and the last meet)
-    const w = [1 - b1, b1 * (1 - b2), b2]; if (a < Math.PI) { w[2] += homeward; w[0] -= homeward; } else { w[0] += homeward; w[2] -= homeward; }
-    order.forEach((i, q) => { third[k * 3 + i] = w[q]; });
-    let first = 9;
-    for (const c of channels) { const l = c.line, all = l[l.length - 1].s; for (let i = 0; i < l.length; i += 4) { const d = Math.hypot(l[i].x - x, l[i].z - z); first = Math.min(first, 0.62 * l[i].s / all + Math.max(0, d - l[i].half) * 0.26 / (0.2 + w[order.indexOf(c.top)])); } }
+    const x = mid(k % N), z = mid((k / N) | 0); let first = 9, sum = 0;
+    for (const { top, line } of lines) { far[top] = 99; for (const p of line) far[top] = Math.min(far[top], Math.hypot(p.x - x, p.z - z)); }
+    for (let i = 0; i < 3; i++) { const o = Math.min(far[(i + 1) % 3], far[(i + 2) % 3]); sum += own[i] = smooth(-0.2, 0.2, o - far[i] + Math.min(0.5, far[i], o) * n(x / 0.9 + i * 9, z / 0.9)); }
+    for (let i = 0; i < 3; i++) third[k * 3 + i] = own[i] /= sum || 1;
+    for (const { top, line, all } of lines) for (const p of line) first = Math.min(first, 0.62 * p.s / all + Math.max(0, Math.hypot(p.x - x, p.z - z) - p.half) * 0.26 / (0.2 + own[top]));
     when[k] = Math.min(1, first + 0.05 * n(x / 0.4 + 7, z / 0.4));
   }
   const thirdAt = tops.map((_, i) => read(Float32Array.from({ length: N * N }, (_, k) => third[k * 3 + i]))), whenAt = read(when);
