@@ -1,9 +1,9 @@
 // The last 5 versions in one short sentence each, newest first, for the title screen's version (main.js `.ver-log`).
 // The build bot rewrites this file (tools/number-build.mjs) from each note's `Short:` line (changes/README.md).
 export const VERSIONS = [
-  ["v1183", "The Loomwalker no longer vanishes in the middle of a fight."],
-  ["v1182", "Corrupted bugs keep their own colors under glowing streaks."],
-  ["v1181", "The test jungle has its Boss: the Tanglecrown, a giant fig snake."],
-  ["v1180", "Test bog: the Barrowback hits faster, wider and more often."],
-  ["v1179", "The Barrowback has a fierce new face, and burns purple at the edge."]
+  ["v1188", "Bits flying off bog and jungle Elites keep their own colours."],
+  ["v1187", "The healed Gloamwing flies on sooner when it can't circle you."],
+  ["v1186", "The Gloamwing's dust is cream and lavender instead of white."],
+  ["v1185", "The healed Gloamwing hangs calmly in the air when it can't circle you."],
+  ["v1184", "The healed Gloamwing no longer flies through you at its edge."]
 ];
