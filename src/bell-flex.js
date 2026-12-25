@@ -21,7 +21,7 @@ const FLUTTER = LOOK.num('jelly-motion-fringe-flutter', 0.8);   // the fringe's 
 export const RIM_LAG = LOOK.num('jelly-motion-rim-lag', 0.06);   // the rim's stroke behind the crown's, in cycles
 
 const f = (x) => x.toFixed(6);   // (the CPU mirror uses the full numbers: keep enough places that they agree)
-const GLSL = /* glsl */ `{
+export const BEND = /* glsl */ `{
   float bfD = clamp(-transformed.y, 0.0, ${f(HANG)});   // how far below the rim (the fringe)
   float bfS = 1.0 - clamp(transformed.y / bellFlex.z, 0.0, 1.0);
   float bfC = mix(bellFlex.x, bellFlex.y, bfS);
@@ -70,7 +70,7 @@ function patch(m, shader, head, glsl) {
     .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + glsl);
 }
 // (two sources: a copy that keeps only onBeforeCompile is keyed by its source, camera.js)
-function onBeforeCompile(shader) { patch(this, shader, '', GLSL); }
+function onBeforeCompile(shader) { patch(this, shader, '', BEND); }
 function onFaceCompile(shader) { patch(this, shader, '\nattribute vec4 faceBend;\nattribute vec3 faceUp;', FACE_GLSL); }
 const cacheKey = () => 'bell-flex', faceKey = () => 'face-flex';
 

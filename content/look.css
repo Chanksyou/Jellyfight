@@ -1232,7 +1232,7 @@
   --haze-shore: 0.2;             --haze-color-shore: #3d495c;    --shore-mist: 0.5;  --shore-mist-color: #6f8098;  --shore-mist-wade: 0.24 0.74;
   --shore-salt-a: #4a515f;       --shore-salt-b: #a2a9b6;        --shore-salt-dust: #777273;   /* the salt: in its hollows, along its raised edges, and the dust blown over it */
   --shore-crack: #12151e;        --shore-peat: #241d17;          --shore-moss: #4a5138;        /* down in a crack; and what the bog has left on it */
-  --shore-crack-light: 1.5 0.55 0.5 1.6;   /* how bright a crack is under a pulse, where the jelly has just been, along a trail, and by a bug */
+  --shore-crack-light: 1.5 0.55 0.5 2.3;   /* how bright a crack is under a pulse, where the jelly has just been, along a trail, and by a bug */
   --shore-pulse: #63cdb9;        --shore-trail: #63cdb9;         /* the light in the cracks, and in the trails to the high grounds */
   --shore-film: 0.85;             --shore-glint: 0.5;             /* how much of a mirror the water standing on woken plates is; how much the crystals glint (0 none) */
   --shore-brine: #102244;        --shore-rim: #aab6c6;         /* the pools asleep, and the salt along their edge (awake each has the colour of what lies on its bed) */
@@ -1241,6 +1241,21 @@
   --shore-corrupt: #e0288c;      --shore-corrupt-edge: #e8409c;  --shore-corrupt-streaks: 1.15;  --shore-corrupt-body: 0.5;  --shore-corrupt-size: 1;  --shore-corrupt-halo: 0.1;  --shore-corrupt-grit: 0.8;   /* the corruption here: a pinkish magenta, and grainy (grit: 0 smooth .. 1), as if rubbed on in salt */
   --shore-mark-look: 1.5 0.009 2 0.5;   /* that corruption on the shore's own Elites (src/shore-mark.js): how bright, how wide a streak (m), how fine its grain (more is finer), how bright the outline */
   --shore-actor-sky: #b4c4de;    --shore-actor-under: #3e4452;   --shore-actor-fill: 1.5;  --shore-actor-moon: #dfe8f6;  --shore-actor-key: 1.7;
+  --shore-crust-look: 1.9 0.8 0.2 0.55;   /* the salt on a jelly that stands still (shore-crust.js): how bright; the jelly's light in its gaps, and through its plates; how milky the bell goes under it */
+  --shore-thin: 0.88 0.8 0.45 0.6;   /* thin salt over a pocket of brine: how solid, how much of the sky is in it, how plain its bubbles are; how solid over living brine */
+  --shore-bird-ash: #363d4a;     --shore-bird-down: #727d8e;     /* the Rosewades asleep: their grey, and the pale edge of each feather */
+  --shore-bird-pale: #e5bf98;    --shore-bird-rich: #d0906c;     --shore-bird-ink: #16161c;     /* fed: the sand-gold apricot of its body, the touch of salmon at its wings' edge and legs, and the black under the wings (soft: never pink, the corruption's, nor a hot orange, a Warning's) */
+  --shore-bird-shank: #5f626c;   --shore-bird-iris: #e2cf8d;     /* its legs asleep; its eye */
+  --shore-kin-shells: #dcd6c6 #969ea9 #abc6bb #d2c499;   --shore-husk: #96978f;   /* the Shellkin's shells (bone, slate, sea-glass, straw gold), and the dull husk a fallen bug leaves (src/shore-shells.js). Nothing living here is pink, rose or magenta: that is the corruption's */
+  --shore-kin-shield: #99a1ad;   --shore-kin-claw: #d3d4d0;      --shore-kin-soft: #d3cdb9;    /* a Shellkin: its shield, its claws and legs, and the soft part no shell is big enough for */
+  --shore-sleeper: #ffdcb4 #efd6a2;   --shore-sleeper-dust: #bfe3e6;   --shore-spark: #19cdb8;   /* the shrimp clouds (pale apricot and sand-gold: a hot orange is an Elite's Warning), the same asleep in the cracks as light goes by, and the sea sparks */
+  --shore-shell-a: #17283a;      --shore-shell-b: #4f7288;      --shore-deep-light: #3f86b8;   /* the Stillclaw asleep under the hill: its shell where the salt has come off, dark to light; and the light down in its seams as it breathes */
+  --shore-weed: #4d8a63;         --shore-flesh: #d9b48c;       /* once awake: the weed in those seams, and what is soft (barnacles, the Shy in the holes of the towers): straw and apricot, never pink (the corruption is) */
+  --shore-ice: #7fa6cf;          --shore-stopped-pale: 0.7;     --shore-stopped-light: 0.4 0.2;   /* the Stopped: their clear salt, how much of a jelly's colour is gone (1: all), and how bright one answers, and stays once its third is awake */
+  /* the stacked pools (src/shore-pools.js): how wet their stone shines, how much light comes through where it is thin; the light every living spring has, at its edge and at its heart */
+  --shore-pools-shine: 1;       --shore-pools-thin: 0.3;       --shore-pools-spring: #4fc9ae;    --shore-pools-spring-warm: #d8c98a;
+  /* what lives in them: from this colour to this one, their soft or dark parts, their light. Limpets on the lips, glass fry, skippers */
+  --shore-pools-rimling: #a8a08c #8fa39a #5d6a6c #9fd8c4;      --shore-pools-glassfry: #a9c9c4 #c9c3a4 #26323c #e6d79a;      --shore-pools-saltskip: #b9b29a #93a8a0 #1d262e #d9e6b8;
 
   /* --- the dawn (act 4's living room): each value at 6:00 AM, then "-late" at 8:00 AM; the look moves between
      them across the 3 minutes. A bit brighter than the night but still dim, so cool friendly and hot hostile
