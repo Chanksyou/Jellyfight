@@ -404,6 +404,39 @@ export const cameraInCorners = (corners) => ({
     return ok(rows.every((r) => r.good), { rows });
   },
 });
+// On open hills: a whole turn at the foot of every steep bank there is room at, at the lowest tilt, at the usual one and in a fight's view,
+// then a walk into some of them with the view turning. `world`: the test world it plays in ('jungle' or 'mire')
+export const cameraOnHills = (world) => ({
+  about: 'Turning all the way round at the foot of a bank, beside a Heartroot or against the map\'s edge, at the lowest tilt, the usual one and in a fight\'s view, and walking into banks as the view turns: the lens is never under the ground (from beneath it isn\'t drawn, and the whole map is seen through), no piece of the ground stops being drawn, and the view never tilts more than 0.3 rad in a frame.',
+  [world]: true,
+  setup() { fresh({ bubbles: false, elites: false }); },
+  play() {
+    const { APT, tpc, player, input } = G(), J = APT.jungle, { at, slope } = J.land, top = (x, z) => J.crawl.at(x, z), rise = (x, z) => J.crawl.rise(x, z), lens = tpc.camera.position, own = tpc.pitch, none = { x: 0, y: 0, wheel: 0 };
+    const feet = [], seen = { feet: 0, roots: 0, turns: 0, under: 0, holes: 0, tilted: 0, jump: 0 }, ring = (r, f) => Array.from({ length: 16 }, (_, i) => f(Math.cos(i * Math.PI / 8) * r, Math.sin(i * Math.PI / 8) * r));
+    for (let x = -3.52; x <= 3.53; x += 0.32) for (let z = -3.52; z <= 3.53; z += 0.32) {
+      if (slope(x, z) <= 0.8 && Math.max(...ring(0.045, (a, b) => rise(x + a, z + b))) < 0.004 && Math.max(...ring(0.2, (a, b) => at(x + a, z + b))) - at(x, z) > 0.2) feet.push([x, z]);
+    }
+    // and beside the Heartroots, on open ground just clear of them
+    for (const h of J.hearts || []) for (let i = 0; i < 8; i++) {
+      const cos = Math.cos(i * Math.PI / 4), sin = Math.sin(i * Math.PI / 4);
+      for (let r = h.r; r < 0.5; r += 0.01) { const x = h.x + cos * r, z = h.z + sin * r; if (Math.max(...ring(0.045, (a, b) => rise(x + a, z + b)), rise(x, z)) < 0.004) { if (slope(x, z) <= 0.8) { feet.push([x, z]); seen.roots++; } break; } }
+    }
+    const look = (was) => { seen.under += lens.y < top(lens.x, lens.z); seen.holes += tpc._backs.size > 0; if (was !== null) seen.jump = Math.max(seen.jump, Math.abs(tpc.viewPitch - was)); return tpc.viewPitch; };
+    try {
+      for (const [pitch, fight] of [[tpc.cfg.minPitch, null], [own, null], [own, { distance: 0.92, pitch: 0.55, ahead: 0.3 }]]) for (const [x, z] of feet) {
+        tp(x, at(x, z) + 0.01, z, 0); tpc.pitch = pitch; tpc.fight = fight; tpc.fightK = fight ? 1 : 0; seen.turns++;
+        for (let i = 0, was = null; i < 90; i++) { tpc.yaw = i / 90 * Math.PI * 2; tpc.update(1 / 60, none, player.position); was = look(was); seen.tilted = Math.max(seen.tilted, tpc.viewPitch - (fight ? fight.pitch : pitch)); }
+      }
+      tpc.endFight(); tpc.pitch = tpc.cfg.minPitch;
+      for (const [x, z] of feet.filter((_, i) => i % Math.ceil(feet.length / 6) === 0)) {
+        tp(x, at(x, z) + 0.01, z, 0); input.keys = new Set(['KeyW']); let was = null;
+        step(90, (i) => { tpc.yaw += 0.05; if (i % 30 === 0) input.jumpQueued = true; was = look(was); });
+      }
+      seen.feet = feet.length;
+      return ok(feet.length > 12 && (seen.roots > 12 || world === 'mire') && seen.tilted > 0.3 && !seen.under && !seen.holes && seen.jump < 0.3, seen);
+    } finally { input.keys = new Set(); tpc.endFight(); tpc.pitch = own; }
+  },
+});
 export const modalTitle = () => document.querySelector('.jf-modal h2')?.textContent || '';
 export const pickFirstCard = () => document.querySelector('.jf-modal .jf-card')?.click();
 export const hintShown = () => { const h = document.querySelector('#hud .hint'); return h && h.classList.contains('on') ? h.textContent : ''; };
