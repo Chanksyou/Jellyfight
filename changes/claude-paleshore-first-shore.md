@@ -1,3 +1,0 @@
-Short: Test world: the Paleshore, a moonlit salt shore past the bog.
-
-- A new hidden test world, the Paleshore (`?shore=1`): the bog's black water runs out over a cracked salt flat under a low moon. Light runs in the cracks where you step, and in ember orange where a corrupted bug does. There are stepped terraces, still brine that shows the moon and stars, a stepped ground with pools, a dry one of loose plates and one that lies under a thin mirror of water. Each high ground can let its river go, and that third of the shore wakes: teal cracks, rose pools, green and red glasswort. No Elites or Boss there yet. The normal game is unchanged.
