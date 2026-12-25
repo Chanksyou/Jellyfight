@@ -1,0 +1,6 @@
+Short: Test world: the Paleshore has hills, spilling pools and life.
+
+- The Paleshore, the hidden test world (`?shore=1`), is no longer one flat plain. You start on a ledge and look down over it. On its four sides lie four places of their own: a mound of stacked pools that spill into one another, a lagoon for a coral reef, a crater for crystals and a field of dunes. The high grounds stand taller, with towers of salt that small shy creatures live in, the salt carries colours, and five springs are awake from the start, one right ahead of you. What you took for a hill in the middle breathes. The corruption here is now a gritty pinkish magenta.
+- Things live there. Rosewades, tall wading birds, feed in the springs with their heads upside down and sleep on one leg where the shore is still dry. Shell crabs hide when you come near, line up by size and swap shells. Shrimp hatch where the water has come and gather in your light. Glass fry slip over the lip of a pool when you wade in.
+- Salt grows on you while you stand still there: it slows you, softens the next hit and breaks off when you jump. Bugs crust over too. Here and there the salt is thin and gives way underfoot.
+- Each place has its own sound, and jellies stopped in blocks of salt answer once in their own colour.

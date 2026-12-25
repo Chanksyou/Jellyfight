@@ -21,7 +21,7 @@ const FRAGMENT = /* glsl */`
 #include <common>
 #include <logdepthbuf_pars_fragment>
 varying vec3 vW; varying float vAir;
-uniform highp sampler2D uLand; uniform vec3 uBrine, uRose, uRim;
+uniform highp sampler2D uLand; uniform vec3 uBrine, uRim;
 ${SHARED}
 ${WATER}
 ${SKY}
@@ -36,14 +36,17 @@ void main() {
   vec3 wave = rippleAt(p), n = normalize(vec3((b.g - 0.5) * 0.035 - wave.x * 0.42, 1.0, (b.a - 0.5) * 0.035 - wave.y * 0.42));
   vec3 v = normalize(cameraPosition - vW), r = reflect(-v, n), even = reflect(-v, normalize(vec3(-wave.x * 0.3, 1.0, -wave.y * 0.3))); r.y = abs(r.y); even.y = abs(even.y);      // (even: without the small unevenness, that would smear a star)
   float look = max(0.22, abs(v.y)), facing = max(0.0, dot(n, v)), glance = 0.24 + 0.76 * pow(1.0 - facing, 3.0);
-  float take = 1.0 - exp(-deep / look * mix(30.0, 75.0, bog));
+  float take = 1.0 - exp(-deep / look * mix(mix(30.0, 15.0, awake), 75.0, bog));      // (awake it has cleared: its bed shows, and the light that is bent on to it)
   vec3 light = uSky * 0.6 + uMoon * 0.45 + uJellyColor * uJellyLight / (near * near + 0.006);
-  // what has hatched drifts in clouds: rose where they are thick, deeper where the water is
+  // what has hatched drifts in clouds: brighter where they are thick, deeper where the water is
   float swarm = smoothstep(0.25, 0.8, texture2D(uNoise, p * 1.3 + uT * vec2(0.006, 0.004)).r * 0.4 + b.r * 0.35 + c.r * 0.25);
-  float shallow = exp(-deep * 34.0); vec3 blush = mix(uRose * vec3(0.8, 0.86, 0.82), uRose * vec3(1.0, 1.5, 1.2), shallow) * (0.42 + 0.26 * swarm);      // (palest where it is thin. A dusty rose: a hot pink pool would pass for a Warning)
-  vec3 body = mix(uBrine * (0.7 + 0.6 * b.r), blush, awake * 0.85) * light + uRose * uEmit * awake * (0.012 + 0.02 * swarm);
+  float shallow = exp(-deep * 34.0); vec3 own = texture2D(uTint, onMap(p)).rgb * 2.0, live = own * own * 0.42, blush = mix(live * live * 1.5, live * vec3(0.95, 1.25, 1.1), shallow) * (0.5 + 0.34 * swarm);      // (its colour is of what lies on its bed: shore-salt.js tintPicture)
+  // (palest where it is thin. Never pink: that is the corruption's)
+  vec3 body = mix(uBrine * (0.7 + 0.6 * b.r), blush, awake * 0.85) * light + live * uEmit * awake * (0.03 + 0.05 * swarm);
   body = mix(body, vec3(0.006, 0.007, 0.006), bog);
-  vec3 col = body * take;
+  // light bent on to its bed: a slow net of it, tighter where the water is thin
+  vec2 low = p - v.xz / look * deep * 0.7; float net = smoothstep(0.075, 0.0, abs(texture2D(uNoise, low * 2.3 + uT * vec2(0.013, 0.008)).r - texture2D(uNoise, low * 2.3 - uT * vec2(0.009, -0.012) + 0.37).g)) * smoothstep(0.0, 0.012, deep);
+  vec3 col = body * take + live * light * net * awake * (0.55 + 0.9 * shallow) * 0.5;
   // the mirror: the sky along the way the light comes off it, the lights round about, and the jelly
   vec3 glass = skyAt(r) * glance + starsAt(even) * (1.0 - glance) * 0.8; vec2 off = r.xz / max(0.16, r.y);
   glass += (texture2D(uGlowMap, onMap(p + off * 0.05)).rgb * 0.8 + texture2D(uGlowMap, onMap(p + off * 0.14)).rgb * 0.6) * uEmit * (0.1 + glance);
@@ -55,7 +58,7 @@ void main() {
   col *= 1.0 - 0.35 * smoothstep(0.0, 0.5, dot(wave.xy, normalize(p - uJ.xz + 1e-4)));
   col += uJellyColor * pow(max(0.0, dot(n, normalize(v + normalize(to)))), 60.0) * up * exp(-near * 3.5) * 0.5;
   float specks = smoothstep(0.6, 0.76, c.b) + 0.3 * smoothstep(0.55, 0.65, b.b);
-  col += mix(uAlive, uRose, awake * 0.5) * uEmit * (1.0 - 0.8 * w.b) * (1.0 - bog) * ((moved * 0.7 + w.r * 0.6 + w.a * 0.15) * (0.04 + 0.5 * specks));
+  col += mix(uAlive, live, awake * 0.5) * uEmit * (1.0 - 0.8 * w.b) * (1.0 - bog) * ((moved * 0.7 + w.r * 0.6 + w.a * 0.15) * (0.04 + 0.5 * specks));
   // rafts of thin salt lie on it asleep, and a crust along its edge
   // (plates of it, close together in the middle of a raft and smaller toward its edge)
   vec2 adrift = p + uT * vec2(0.0011, -0.0008) + (c.rg - 0.5) * 0.006; float pack = smoothstep(0.5, 0.68, texture2D(uNoise, adrift * 0.62 + 0.4).g), gap = texture2D(uSalt, onMap(adrift.yx * vec2(1.0, -1.0) * 0.9)).g * 0.024;
@@ -73,8 +76,9 @@ void main() {
 export class Brine {
   // shared: the jungle's uniforms with saltUniforms' and the sky's in them, and uLand; ripples: jungle-water.js
   constructor(root, shared, land, ripples) {
-    const at = [], ix = [], id = new Int32Array(N * N).fill(-1), { W, H } = land, put = (k, y) => { if (id[k] < 0) { id[k] = at.length / 3; at.push(mid(k % N), y, mid((k / N) | 0)); } return id[k]; };
-    // each square of it that has water at a corner. (What is not under water at a pool's edge stands higher than it, so the sheet always ends in the ground)
+    const at = [], ix = [], id = new Map(), { W } = land, put = (k, y) => { const q = `${k} ${y}`; if (!id.has(q)) { id.set(q, at.length / 3); at.push(mid(k % N), y, mid((k / N) | 0)); } return id.get(q); };
+    // each square of it that has water at a corner. (What is not under water at a pool's edge stands higher than it, so the sheet always ends in the ground. A dry corner
+    // between two pools is in both their sheets, at the height of each: `put` knows it by both)
     for (let j = 0; j < N - 1; j++) for (let i = 0; i < N - 1; i++) { const k = j * N + i, four = [k, k + N, k + 1, k + N + 1], y = Math.max(...four.map((q) => W[q])); if (y < -1) continue; const [a, b, c, d] = four.map((q) => put(q, W[q] > -1 ? W[q] : y)); ix.push(a, b, c, c, b, d); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setIndex(ix); this.triangles = ix.length / 3;
     const m = this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
