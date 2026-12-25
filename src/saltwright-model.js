@@ -77,12 +77,12 @@ const BODYF = `#include <common>
 uniform sampler2D uNoise, uCrust; uniform vec3 uHaze, uMoon, uMoonDir, uSky, uUnder, uPulse, uRot, uRotEdge, uHot, uSaltC, uGold, uSpot; uniform float uT, uSick, uLine, uHope, uFlash, uRage, uRimK, uSalt, uHeat;
 ${VARY}
 bool is(float k) { return abs(vFx.z - k) < 0.1; }
-// The shore's mark: long streaks over its own colours, broken into grains that caught light, a few loose ones beside them
-float mark(vec2 q, float rage) {
+// The shore's mark: long streaks over its own colours, broken into grains that caught light, a few loose ones beside them (off: seen from as far as play is, 0..1: broader there, or it is lost)
+float mark(vec2 q, float rage, float off) {
   vec2 w = texture2D(uNoise, q * 0.11 + 0.4).rg - 0.5; float n = texture2D(uNoise, q * vec2(0.115, 0.045) + w * 0.09 + 0.21).g, patchy = smoothstep(0.565, 0.675, texture2D(uNoise, q * vec2(0.06, 0.045) + vec2(0.31, uT * 0.004)).r + 0.05 * rage);
-  float d = abs(n - 0.5), core = smoothstep(0.034, 0.004, d), halo = smoothstep(0.10, 0.02, d); vec2 p = q + w * 0.4; float a = texture2D(uNoise, p * 0.83).b, b = texture2D(uNoise, p.yx * 0.41 + 0.3).b;
+  float d = abs(n - 0.5), core = smoothstep(0.034 + 0.022 * off, 0.004, d), halo = smoothstep(0.10, 0.02, d); vec2 p = q + w * 0.4; float a = texture2D(uNoise, p * 0.83).b, b = texture2D(uNoise, p.yx * 0.41 + 0.3).b;
   float grit = smoothstep(0.50, 0.66, a) * (0.7 + 0.5 * sin(uT * 2.3 + b * 40.0)) + 0.7 * smoothstep(0.54, 0.70, b);      // grains, small and larger
-  return patchy * (core * (0.16 + 1.25 * grit) + halo * 0.45 * grit * grit);
+  return patchy * (1.0 + 0.7 * off) * (core * (0.16 + 1.25 * grit) + halo * 0.45 * grit * grit);
 }
 void main() {
   #include <logdepthbuf_fragment>
@@ -129,7 +129,7 @@ void main() {
     col += sky * fres * 1.3 + uSky * smoothstep(0.86, 0.93, dot(e, normalize(v * 0.6 + vec3(0.10, 0.85, 0.0)))) * 0.55 + uMoon * pow(max(0.0, dot(e, h)), 420.0) * 3.0; glow = -1.0;
   }
   // the mark, and an outline of it that shows from far off
-  float rim = smoothstep(0.70, 0.97, turned) * smoothstep(0.35, 0.8, open0) * (grain ? 0.0 : 1.0) * (hair ? 0.25 : 1.0), k = grain || hair ? 0.0 : s * max(0.0, 1.0 + glow) * mark(q, uRage) * (0.8 + 0.35 * uRage) * (bone ? 0.3 : is(9.0) ? 0.0 : is(10.0) ? 0.5 : vFx.y > 0.965 ? 0.55 : 1.0);
+  float off = smoothstep(0.45, 0.85, length(vV)), rim = smoothstep(0.70 - 0.20 * off, 0.97 - 0.10 * off, turned) * smoothstep(0.35, 0.8, open0) * (grain ? 0.0 : 1.0) * (hair ? 0.25 : 1.0), k = grain || hair ? 0.0 : s * max(0.0, 1.0 + glow) * mark(q, uRage, off) * (0.8 + 0.35 * uRage) * (bone ? 0.3 : is(9.0) ? 0.0 : is(10.0) ? 0.5 : vFx.y > 0.965 ? 0.55 : 1.0);
   col = mix(col, col * 0.35, clamp(k * 1.5, 0.0, 0.8)); col += mix(uRotEdge * 0.7, uRot, smoothstep(0.1, 0.8, k)) * k * 1.25 + uRotEdge * s * rim * uRimK * (0.55 + 0.75 * small.b) * (eye ? 0.35 : is(7.0) || is(3.0) ? 0.3 : is(0.0) ? 1.0 - 0.75 * vFx.w : 1.0);
   col += own + (1.0 - s) * uPulse * turned * turned * 0.10 * uHope + healing * (uPulse + 0.25) * 0.8 + uFlash * vec3(1.0);
   gl_FragColor = vec4(mix(col, uHaze, vHaze), 1.0);

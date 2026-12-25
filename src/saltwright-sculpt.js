@@ -90,7 +90,7 @@ export function sculpt(c) {
       flare: (t) => -0.0052 * smooth(0.34, 0, t) + 0.0022 * t, sweep: (a) => 0.0035 * smooth(0.6, 1.9, abs(a)) * (belly ? -1 : 0.3),
       // smooth where it slides under, a groove, then its knobbed back, and a thick beaded edge
       lift: (t, a, p) => -0.0011 * bell(t, 0.36, 0.035) + 0.0026 * smooth(0.80, 0.90, t) * (0.8 + 0.35 * abs(sin(a * 11))) + r.k * 0.0042 * smooth(0.35, 0.95, t) * keels.reduce((k, b) => k + bell(abs(a), b, 0.055), 0) + 0.0016 * smooth(0.52, 0.72, clouds(p, 150, i)) * smooth(0.36, 0.46, t),
-      edge: (t, a) => clamp(smooth(0.70, 0.86, t) + 0.6 * r.k * smooth(0.4, 0.8, t) * keels.reduce((k, b) => k + bell(abs(a), b, 0.06), 0) + 0.5 * smooth(1.75, 1.98, abs(a))), open: (t) => mix(0.28, 1, smooth(0.12, 0.42, t)),
+      edge: (t, a) => clamp(smooth(0.75, 0.88, t) + 0.5 * r.k * smooth(0.4, 0.8, t) * keels.reduce((k, b) => k + bell(abs(a), b, 0.06), 0) + 0.5 * smooth(1.75, 1.98, abs(a))), open: (t) => mix(0.28, 1, smooth(0.12, 0.42, t)),
     });
     // its last keels end in thorns that stick out over the next ring
     if (r.k > 0.5) for (const b of keels) for (const s of [1, -1]) { const x = s * r.w * pow(sin(b), 0.9), y = r.h * pow(cos(b), 0.86) + 0.003; C.spike([x, y, r.z - r.l - 0.004], [s * 0.12, 0.12, -1], 0.009 + 0.007 * r.k, 0.0026, [i, i, 0], (u) => paint(1, noseAt(r.z), KIND.shell, 1, rgb(c.rust, c.cream, 0.2 + 0.6 * u), 0.7, rgb(c.orange, c.pale, u), 0.3), [0, 0.25, 0]); }
