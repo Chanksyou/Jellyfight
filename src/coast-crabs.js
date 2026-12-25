@@ -207,7 +207,7 @@ export class Crabs {
   update(dt, J, bugs, dawn, hatchlings) {
     const G = this.ground, long = G.swell.uniforms.uLong.value; this.t += dt; this.frame = (this.frame || 0) + 1; this.up = 0; for (const c of this.all) if (c.mode !== 'in') this.up++;
     for (const c of this.all) {
-      if (long.y > 0) { const s = G.swell.T_(c.x, c.z) * 0.5 - long.x; if (s < FLOOD[0] && s > FLOOD[1]) this.scare(c, c.hole.low[0].x, c.hole.low[0].z); }
+      if (long.y > 0) { const s = G.swell.longTime(c.x, c.z) - long.x; if (s < FLOOD[0] && s > FLOOD[1]) this.scare(c, c.hole.low[0].x, c.hole.low[0].z); }
       c.near = Math.abs(J.y - c.y) < 0.35 ? Math.hypot(c.x - J.x, c.z - J.z) : 9; if (c.near < NEAR) this.scare(c, J.x, J.z);
       if ((this.frame + c.i) % 5 === 0) {
         for (const e of bugs) if (!e.dead && !e.proxy && Math.hypot(e.pos.x - c.x, e.pos.z - c.z) < BUG && Math.abs(e.pos.y - c.y) < 0.5) { this.scare(c, e.pos.x, e.pos.z); break; }

@@ -138,7 +138,7 @@ export class Runners {
   }
   keep(f) { const a = f.air, o = (f.n % KEPT) * 6; f.was[o] = a.x; f.was[o + 1] = a.y; f.was[o + 2] = a.z; f.was[o + 3] = a.yaw; f.was[o + 4] = a.bank; f.was[o + 5] = a.v; f.n++; }
   // s until the long wave gets to a beach
-  until(s) { const { swell } = this.ground; return swell.T_(s.dry.x, s.dry.z) * 0.5 - swell.uniforms.uLong.value.x; }
+  until(s) { const { swell } = this.ground; return swell.longTime(s.dry.x, s.dry.z) - swell.uniforms.uLong.value.x; }
 
   // --- a frame
   update(dt, J, bugs, dawn) {

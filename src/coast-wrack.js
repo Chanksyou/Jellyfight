@@ -20,7 +20,7 @@ import { LOOK } from './look.js';
 import { CELL, HALF, N, PLAY, noise, rng, smooth } from './jungle-land.js';
 import { SHARED, SOFT_EDGE, lit } from './jungle-shader.js';
 import { SKY } from './coast-horizon.js';
-import { PERIOD, SWELL } from './coast-swell.js';
+import { LONG, PERIOD, SWELL } from './coast-swell.js';
 import { CLEAR } from './mire-wood.js';
 import { upload } from './batch.js';
 
@@ -136,8 +136,7 @@ class Drift {
   constructor(ctx) {
     const R = this.random = rng(ctx.seed * 173 + 71), { land, swell } = ctx; Object.assign(this, { name: 'wrack', ctx, land, laid: [], big: [], solids: [], casts: [] });
     this.R = (a, b) => a + (b - a) * R(); this.pick1 = (l) => l[(R() * l.length) | 0];
-    // how high the long wave gets, by its own clock
-    const s = swell.uniforms, was = [swell.time, s.uLong.value.x, s.uLong.value.y]; let high = 0; for (let t = 0; t < 40; t += 0.2) { swell.set(0, t, 1); high = max(high, swell.longAt(0, 0)); } swell.set(...was); this.high = high;
+    this.high = LONG.high;
     this.colours = Object.fromEntries(Object.entries(COLOURS).map(([k, d]) => [k, LOOK.list('coast-wrack-' + k, d.split(' ')).map((c) => new THREE.Color(c).convertSRGBToLinear())]));
     this.much = LOOK.nums('coast-wrack-much', [1, 1, 1, 1, 1]);       // the tideline, the wrack, the old line, the stones, the pools
     this.shapes = Object.fromEntries(Object.entries(SHAPES).map(([k, [many, skin, make]]) => [k, Array.from({ length: many }, (_, i) => { const S = new Shape(skin); make(S, this.R, i); return S.done(true); })]));
