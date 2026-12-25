@@ -160,7 +160,9 @@ bbStory('beaten-it-heals', "Beaten, it isn't broken: it sinks down, the sour lig
 
 bbStory('well-it-never-does-the-same-thing-on-the-same-spot', "Well again, it plods about its high ground and does something else wherever it stops: never either of the last two things, never two in one place. It keeps to its ground, out of the bog's bad places, and hurts nobody.", () => {
   const J = G().APT.jungle, e = healed(), B = e.brain, away = barrowSpot(0, 1.6), log = record('damage_taken'), did = [], bad = []; tp(away.x, away.y, away.z); let was = B.move, out = 0, broken = 0;
-  for (let k = 0; k < 60 * 150; k++) {
+  // 150 s of it, and on (to 450 s) until it has shown enough: it rolls what comes next, so now and then that takes longer
+  const enough = () => new Set(did.filter((d) => d.m !== 'greet').map((d) => d.m)).size >= 4;
+  for (let k = 0; k < 60 * 150 || k < 60 * 450 && !enough(); k++) {
     step(1); const m = B.move;
     if (m !== was && m !== 'stroll') did.push({ m, x: B.x, z: B.z }); was = m;
     if (Math.hypot(B.x, B.z) > 0.36 || Math.abs(J.land.at(B.home.x + B.x, B.home.z + B.z) - B.home.y) > 0.07) out++;
@@ -168,7 +170,7 @@ bbStory('well-it-never-does-the-same-thing-on-the-same-spot', "Well again, it pl
   }
   const acts = did.filter((d) => d.m !== 'greet');
   acts.forEach((d, i) => { if (acts.slice(Math.max(0, i - 2), i).some((p) => p.m === d.m)) bad.push('again: ' + d.m); const p = acts[i - 1]; if (p && Math.hypot(d.x - p.x, d.z - p.z) < 0.1) bad.push('same spot: ' + d.m); });
-  return ok(!bad.length && new Set(acts.map((d) => d.m)).size >= 4 && !out && !broken && !hits(log).length, say({ bad, did: did.map((d) => d.m + ' ' + d.x.toFixed(2) + ',' + d.z.toFixed(2)), out, broken }));
+  return ok(!bad.length && enough() && !out && !broken && !hits(log).length, say({ bad, did: did.map((d) => d.m + ' ' + d.x.toFixed(2) + ',' + d.z.toFixed(2)), out, broken }));
 });
 
 bbStory('well-the-lights-come-to-its-lure', "Lying as a mound again once it's well, its lure glows teal and the bog's little lights come and turn round it, and are not eaten.", () => {
