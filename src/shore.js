@@ -30,7 +30,7 @@ import { makeShore } from './shore-land.js';
 import { MIRROR, saltMaterial, saltUniforms, shadePicture, stainOf } from './shore-salt.js';
 import { buildSky, moonOver, skyUniforms } from './shore-horizon.js';
 import { Brine, Channel } from './shore-water.js';
-import { SHORE_PLANTS, likesRim, placed, settled, shaken, suitShore } from './shore-plants.js';
+import { SHORE_PLANTS, likesRim, placed, rootMarks, settled, shaken, suitShore } from './shore-plants.js';
 import { buildSalts } from './shore-salts.js';
 import { buildTrees } from './shore-trees.js';
 import { buildBirds } from './shore-birds.js';
@@ -47,7 +47,7 @@ import { loadWrackhound } from './wrackhound-model.js';
 import { Saltwright } from './saltwright.js';
 import { Shellwarden } from './shellwarden.js';
 
-const TAU = Math.PI * 2, TILE = 44, ROOM = 112000;   // (TILE: squares a side of one piece of ground, a draw each: nearly all of them are in view at once; ROOM: triangles for the plants)
+const TAU = Math.PI * 2, TILE = 44, ROOM = 104000;   // (TILE: squares a side of one piece of ground, a draw each: nearly all of them are in view at once; ROOM: triangles for the plants)
 const COMING = 15;                                   // s the river takes to come all the way down its channel and out over its third
 const SLEEP = 12;                                    // s from one breath of the sleeper under the hill to the next
 const SICK = new THREE.Vector3(), PLACE_SIDE = { pools: 'poolsSide', reef: 'reefSide', crystals: 'crystalsSide', bones: 'bonesSide' };
@@ -131,7 +131,7 @@ export function buildShore(scene, seed) {
   const crowded = new Float32Array(SIZE * SIZE), crowd = { near: (x, z) => weave.read(crowded, x, z), add: (x, z, r) => weave.spot(crowded, x, z, r, 0.9) }; const rooted = land.thins.map((p) => ({ x: p.x, z: p.z, r: p.r * 1.25, tall: 0 })); if (land.heap) rooted.push({ ...land.heap, tall: 0 });   // (nothing stands on thin salt, or where the Shellwarden heaps its shells)
   const taken = (x, z, r) => Math.hypot(start.x - x, start.z - z) < 0.2 + r || rooted.some((p) => Math.abs(p.x - x) < 0.4 && Math.hypot(p.x - x, p.z - z) < p.r + r);
   const ctx = { root, land, weave, uniforms, here, start, stain, seed, moonAt, rooted, taken, ways, scene, perches: [], spikes: [], solids: [], awakeAt: (x, z) => awakeAt(land, uniforms.uAwake.value, x, z) }, parts = PARTS.map((build) => { const p = build(ctx); ctx.solids.push(...p.solids || []); return p; });
-  const spots = settled(grow(random, here, at, (x, z, r) => land.shore(x, z) < -0.05 || taken(x, z, r), crowd, placed(here, random)), land, here);
+  const spots = settled(grow(random, here, at, (x, z, r) => land.shore(x, z) < -0.05 || taken(x, z, r), crowd, placed(here, random)), land, here, ctx);
 
   uniforms.uGlowMap.value = glowMap(); uniforms.uCast.value = castMap(); uniforms.uPaint.value = paint();
   function castMap() { const t = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1, THREE.RGBAFormat); t.needsUpdate = true; return t; }   // (its plants take no colour from where they stand)
@@ -143,13 +143,11 @@ export function buildShore(scene, seed) {
     const t = new THREE.DataTexture(out, n, n, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
     return t;
   }
-  // red: the trails' light, green: shade
+  // red: the trails' light, green: shade, blue: what is rooted there, and has broken the crust coming up (shore-salt.js)
   function paint() {
     const n = 1024, c = document.createElement('canvas'), q = c.getContext('2d'), px = (v) => (v + HALF) / (2 * HALF) * n, m = n / (2 * HALF), wander = noise(rng(seed + 5));
     c.width = c.height = n; shadePicture(land, moonAt, q, n); q.globalCompositeOperation = 'lighter';
-    const blob = document.createElement('canvas'), b = blob.getContext('2d'); blob.width = blob.height = 32;
-    const g = b.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, '#008000'); g.addColorStop(1, '#000'); b.fillStyle = g; b.fillRect(0, 0, 32, 32);
-    for (const [name, kind] of Object.entries(SHORE_PLANTS)) if (kind.shade) { const s = spots[name]; for (let i = 0; i < s.length; i += 8) { const r = kind.shade * s[i + 3]; q.drawImage(blob, px(s[i]) - r * m, px(s[i + 2]) - r * m, r * m * 2, r * m * 2); } }
+    for (const [name, kind] of Object.entries(SHORE_PLANTS)) if (kind.foot || kind.shade) rootMarks(q, spots[name], kind, px, m);
     for (const part of parts) part.shade?.(q, px, m);
     // a trail is a stretch of the salt whose cracks are alight (shore-salt.js): a soft band that wanders, swells and thins, with a stray or two leaving it
     q.lineCap = q.lineJoin = 'round'; q.filter = 'blur(5px)';

@@ -116,7 +116,7 @@ export function saltUniforms(land, stain) {
   return {
     uSalt: { value: saltPicture(land) }, uKind: { value: kindPicture(land, stain) }, uThirds: { value: thirdPicture(land) }, uTint: { value: tintPicture(land) }, uAwake: { value: new THREE.Vector3() }, uMirror: { value: new THREE.Vector3(glass.x, glass.z, MIRROR) },
     uTrees: { value: null },   // (what stands and can fall draws its own shadow: shore-trees.js)
-    uSaltA: c('shore-salt-a', '#3b4658'), uSaltB: c('shore-salt-b', '#8794a8'), uSaltC: c('shore-salt-dust', '#6d6a6c'), uCrack: c('shore-crack', '#10141f'), uPeat: c('shore-peat', '#17130f'), uMossy: c('shore-moss', '#4a5138'),
+    uSaltA: c('shore-salt-a', '#3b4658'), uSaltB: c('shore-salt-b', '#8794a8'), uSaltC: c('shore-salt-dust', '#6d6a6c'), uCrack: c('shore-crack', '#10141f'), uPeat: c('shore-peat', '#17130f'), uMossy: c('shore-moss', '#4a5138'), uEarth: c('shore-root-earth', '#4b4438'), uGrown: { value: new THREE.Vector2(...LOOK.nums('shore-root-ground', [0.7, 1])) },
     uBrine: c('shore-brine', '#0b1a33'), uRoot: c('shore-trail', '#63cdb9'), uCrackLit: { value: new THREE.Vector4(...LOOK.nums('shore-crack-light', [1.5, 0.55, 0.3, 1.25])) }, uFilm: { value: LOOK.num('shore-film', 0.6) }, uGlint: { value: LOOK.num('shore-glint', 0.5) }, uMineral: { value: LOOK.num('shore-mineral', 1.7) }, uGritty: { value: LOOK.num('shore-corrupt-grit', 0.8) },
   };
 }
@@ -153,9 +153,10 @@ ${SHARED}
 ${SKY}
 ${SALT}
 ${RIPPLE}
-uniform sampler2D uPaint;         // r: the trails' light, g: shade
+uniform sampler2D uPaint;         // r: the trails' light, g: shade, b: what is rooted there (shore-plants.js rootMarks)
 uniform sampler2D uTrees;         // r: the dead trees' shadows
-uniform vec3 uSaltA, uSaltB, uSaltC, uCrack, uPeat, uMossy, uRoot;
+uniform vec3 uSaltA, uSaltB, uSaltC, uCrack, uPeat, uMossy, uRoot, uEarth;
+uniform vec2 uGrown;              // where something is rooted: how much of the ground there is earth, and how broken up it is
 uniform vec4 uCrackLit;           // how bright a crack is under a pulse, where the jelly has just been, along a trail, and by a bug
 uniform float uFilm, uGlint, uMineral, uGritty;      // how much of a mirror the standing water is; how much the crystals glint; how strong its colours are; how grainy the corruption
 varying vec3 vAt, vN;
@@ -182,11 +183,19 @@ void main() {
   vec2 q = p + (b.rg - 0.5) * 0.034 + (c.rg - 0.5) * 0.007; float plates = level * (1.0 - 0.85 * smoothstep(0.35, 0.8, steps)) * (1.0 - smoothstep(0.45, 0.8, stain)) * (1.0 - bed);
   float small = smoothstep(0.42, 0.62, a.r + 0.25 * (b.a - 0.5)) * (1.0 - 0.7 * steps) * (1.0 - stain) + bed, lip = plates * (0.35 + 1.1 * b.g + 0.5 * c.b), e = max(0.0042, px * 1.2);
   // (some are a hand wide and some a hair, and each goes from one to the other)
-  float wide = mix(0.3, 1.15, smoothstep(0.3, 0.72, a.b * 0.62 + b.a * 0.38)); small = max(small, smoothstep(0.08, 0.4, paint.r));
+  float wide = mix(0.3, 1.15, smoothstep(0.3, 0.72, a.b * 0.62 + b.a * 0.38)); small = max(small, max(smoothstep(0.08, 0.4, paint.r), 0.9 * smoothstep(0.1, 0.45, paint.b)));
   vec4 s = texture2D(uSalt, onMap(q)); float d0 = s.r * ${f(WIDE)}, d1 = d0 / wide, d2 = s.g * ${f(FINE)}, h = relief(s, lip, small * level, wide);
   vec2 bump = vec2(relief(texture2D(uSalt, onMap(q + vec2(e, 0.0))), lip, small * level, wide), relief(texture2D(uSalt, onMap(q + vec2(0.0, e))), lip, small * level, wide)) - h;
   bump = bump / e * smoothstep(0.03, 0.006, px);
   float line = smoothstep(0.0055 + px, 0.0012, d1) * plates, seam = smoothstep(0.0024 + px, 0.0003, d2) * small * level * smoothstep(0.012, 0.003, px), raised = exp(-pow((d1 - 0.0125) / 0.0095, 2.0)) * lip;
+  // --- what is rooted here has broken the crust coming up: damp dark earth right round it, and further out the salt cracked into flakes that stand up off it. All of it broken by the noise, so that it ends nowhere in particular
+  float grown = 0.0, flaked = 0.0, flake = 0.0;
+  if (paint.b > 0.004 && far < 4.0) {   // (far off, what grew there is gone from sight too)
+    vec4 fleck = textureLod(uNoise, p * 23.0, max(0.0, log2(px * 23.0 * 128.0))); float ragged = (0.5 * (c.g - 0.5) + 0.35 * (c.r - 0.5) + 0.3 * (fleck.b - 0.5)) * smoothstep(0.0, 0.2, paint.b);
+    grown = smoothstep(0.4, 0.62, paint.b + ragged); flaked = smoothstep(0.06, 0.24, paint.b + 0.7 * ragged) * (1.0 - 0.8 * grown); flake = smoothstep(0.44, 0.52, 0.55 * fleck.g + 0.45 * c.g + 0.2 * (fleck.r - 0.5)); float seen = smoothstep(4.0, 2.2, far); grown *= seen; flaked *= seen;
+    vec2 heave = vec2(textureLod(uPaint, onMap(p + vec2(0.009, 0.0)), 0.0).b, textureLod(uPaint, onMap(p + vec2(0.0, 0.009)), 0.0).b) - paint.b;
+    bump += (heave * 1.6 + ((c.ga - 0.5) * 1.2 + (fleck.gb - 0.5) * 1.8 * smoothstep(0.004, 0.0012, px)) * max(grown, flaked)) * uGrown.y;
+  }
   // --- running water left it in rims, one over another, on whatever slopes; and in curtains down a face
   float rims = 0.0, slope = 1.0 - n0.y;
   if (steps > 0.02 || sheer > 0.0) {
@@ -213,6 +222,10 @@ void main() {
   float by = kind.g * 0.5 - 0.1, ring = by + 0.016 * (b.r - 0.5) + 0.007 * (c.g - 0.5);
   if (by < 0.3) { float cake = smoothstep(0.2, 0.0, abs(ring - 0.015)); col = mix(col, uSaltB * 1.15, 0.55 * cake * (0.5 + c.g)); col *= 1.0 - 0.34 * smoothstep(0.0, -0.05, ring); col *= 1.0 + 0.2 * smoothstep(0.75, 1.0, sin(ring * 260.0)) * smoothstep(0.14, 0.04, ring) * smoothstep(0.015, 0.004, px); }
   col = mix(col, mix(uSaltA * vec3(0.72, 0.7, 0.72), uSaltC * 0.8, b.g), 0.75 * bed);      // silt
+  if (flaked + grown > 0.0) {
+    vec3 stuff = mix(vec3(1.0), mineral, 0.6); float on = uGrown.x * (1.0 - stain); col = mix(col * (1.0 - 0.5 * flaked * (1.0 - flake) * on), uSaltB * stuff * (0.6 + 0.7 * c.b), 0.4 * flaked * flake * on);
+    col = mix(col, mix(uEarth * stuff * (0.5 + 1.1 * c.g), uMossy * (0.5 + 1.4 * c.b), smoothstep(0.5, 0.66, 0.6 * b.a + 0.4 * c.r)), grown * on);
+  }
   col = mix(col, uCrack, max(line, 0.55 * seam) * (1.0 - 0.75 * stain));
   col *= 1.0 - 0.3 * smoothstep(0.012, 0.0, d1) * plates * (1.0 - line);
   // where the bog lies on it: moss, then black silt, and a bloom of white where that has dried out
@@ -237,7 +250,7 @@ void main() {
   if (bank > 0.01) { vec3 v0 = eye / far, r0 = reflect(-v0, normalize(n0 + 0.5 * (n - n0))); r0.y = abs(r0.y); col = col * (1.0 - 0.45 * bank) + bank * skyAt(r0) * (0.04 + 0.32 * pow(1.0 - max(0.0, dot(n0, v0)), 4.0)) * uFilm; }
   float film = awake * level * (1.0 - stain) * (1.0 - bed) * smoothstep(0.97, 0.995, n0.y) * smoothstep(0.012, 0.022, d1 + 0.012 * (b.g - 0.5)) * smoothstep(0.62, 0.5, s.a * 0.55 + a.g * 0.5 + 0.12 * (c.g - 0.5)) * (1.0 - smoothstep(0.3, 0.6, steps));
   float glass = level * smoothstep(0.985, 0.996, n0.y) * (1.0 - bed) * sheetAt(p);
-  film = max(film, glass * (1.0 - 0.35 * line));
+  film = max(film * (1.0 - max(grown, 0.7 * flaked)), glass * (1.0 - 0.35 * line));
   vec3 v = eye / far;
   if (film > 0.01) {
     vec3 wave = rippleAt(p), nw = normalize(vec3((b.r - 0.5) * 0.03 + (texture2D(uNoise, p * 0.9 + uT * vec2(0.012, 0.007)).g - 0.5) * 0.03 - wave.x * 0.4, 1.0, (b.a - 0.5) * 0.03 - wave.y * 0.4)), r = reflect(-v, nw), even = reflect(-v, normalize(vec3(-wave.x * 0.3, 1.0, -wave.y * 0.3))); r.y = abs(r.y); even.y = abs(even.y);
