@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1217 gives the Paleshore dry lightning, on the breath of the hill that the tide leaves out, so the two never come together. A dead tree, crystal or salt tower near you spits cold sparks for 3 seconds, and they crawl over its foot and over any water the charge will reach. Then it's struck: 4 Health and a shove beside it, 2 Health in the water, and more for bugs. Open flat ground is safe, and so is jumping clear of the water. Beating an Elite ends it in that third of the shore.
+
 v1216 gives the Paleshore two natural hazards, both on its patches of clear, thin salt. The held tide: every second breath of the hill, cold white light runs outward through the cracks, and each patch it reaches fills with bubbles, bulges for a second and bursts into a geyser that takes 3 Health and throws you high, even in mid-jump. Thin salt: it carries you if you swim on to it or stand there, but breaks if you land on it, and the brine below stings for 2 Health and slows you. Heavy bugs fall through by themselves, and the tide hurts bugs more than you. There are more patches, and beating an Elite quiets its third of the shore.
 
 v1215 keeps the Wrackhound's loose reflection (the hidden test shore, `?shore=7`) to water that stands at its own height, like every other reflection there: it used to show over dry salt and past the edge of its high ground. It runs only where the film of water lies, so the reflection that warns you is there to see. Its yelp comes at most about twice a second, so a fast attack no longer turns it into one long whine.
