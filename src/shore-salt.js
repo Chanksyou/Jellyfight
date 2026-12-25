@@ -60,7 +60,7 @@ export function stainOf(land) {
 }
 
 function kindPicture(land, stain) {
-  const d = new Uint8Array(N * N * 4), beds = land.river.filter((p) => !p.gone);
+  const d = new Uint8Array(N * N * 4), beds = land.river.filter((p) => !p.gone || p.half > 0.03);      // (and a little of the rock it comes out of)
   for (let k = 0; k < N * N; k++) {
     const x = (k % N + 0.5) * CELL - HALF, z = (((k / N) | 0) + 0.5) * CELL - HALF; let bed = 9;
     for (let i = 0; i < beds.length; i += 2) bed = Math.min(bed, Math.hypot(beds[i].x - x, beds[i].z - z) - beds[i].half);

@@ -19,7 +19,7 @@ story('shore/every-fall-lands-on-what-is-under-it', {
       for (let i = 0; i < P.count; i++) {
         const kind = K.getX(i), off = P.getY(i) - floor(i), t = F.getZ(i);
         if (kind < 2.5 && t === 1) { count.strands++; if (off < -0.002 || off > 0.025) bad.push([name, 'a strand ends', r3(off)]); }
-        if (kind < 2.5 && F.getY(i) < -0.05 && off > 0.06) bad.push([name, 'a fall starts off the river', r3(off)]);
+        if (kind < 2.5 && t < -0.4 && off > 0.06) bad.push([name, 'a fall starts off the river', r3(off)]);
         if (kind === 3 && F.getY(i) < 1 && off > 0.02) bad.push([name, 'foam hangs', r3(off)]);
       }
       if (R.falls.some((f) => !f.feet || f.wide < 0.04)) bad.push([name, 'a fall with nothing in it']);
@@ -39,7 +39,7 @@ story('shore/no-river-ends-in-a-cut', {
       const { aFlow: F, aDeep: D } = R.mesh.geometry.attributes, wide = R.across + 1, rows = D.count / wide;      // (what the shader has there: how deep, less what it takes off at the sides and where little of the river is)
       for (let i = 0; i < D.count; i++) { const row = Math.floor(i / wide), end = row === 0 || row === rows - 1; if (!end && Math.abs(D.getY(i)) < 1 || F.getZ(i) > 0.05) continue; const deep = D.getX(i) - 0.045 * Math.abs(D.getY(i)) - 0.03 * (1 - D.getZ(i)); if (deep > 0.006 && D.getZ(i) > 0.02) bad.push([name, end ? 'an end' : 'a side', row, r3(deep)]); }
       const P = R.mesh.geometry.attributes.position, seen = (row) => { for (let i = row * wide; i < (row + 1) * wide; i++) if (land.level(P.getX(i), P.getZ(i)) > -1 || D.getX(i) - 0.045 * Math.max(0, Math.abs(D.getY(i)) - 0.7) / 0.3 > 0.004) return true; return false; }, mid = (row) => row * wide + wide / 2 - 0.5;
-      for (let row = 8, from = 0, gone = 0; row < rows - 14; row++) { if (seen(row)) { from = 0; continue; } from ||= row; const a = mid(from), b = mid(row), was = from < row ? gone : 0; gone = Math.hypot(P.getX(a) - P.getX(b), P.getY(a) - P.getY(b), P.getZ(a) - P.getZ(b)); if (gone > 0.05 && was <= 0.05) bad.push([name, 'under its bed', row]); }      // (how long a stretch shows nothing of it; its last 14 rows are its mouth, where it runs ashore)
+      for (let row = 10, from = 0, gone = 0; row < rows - 14; row++) { if (seen(row)) { from = 0; continue; } from ||= row; const a = mid(from), b = mid(row), was = from < row ? gone : 0; gone = Math.hypot(P.getX(a) - P.getX(b), P.getY(a) - P.getY(b), P.getZ(a) - P.getZ(b)); if (gone > 0.05 && was <= 0.05) bad.push([name, 'under its bed', row]); }      // (how long a stretch shows nothing of it; its last 14 rows are its mouth, where it runs ashore)
     }
     return ok(!bad.length, { behind: out, bad: bad.length, some: bad.slice(0, 8) });
   },

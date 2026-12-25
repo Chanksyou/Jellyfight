@@ -398,7 +398,7 @@ function notch(H, line, n) {
     let d = 9, p = null; for (const q of over) { const l = Math.hypot(q.x - x, q.z - z); if (l < d) { d = l; p = q; } }
     if (!p || d > p.half + 0.4) continue;
     const e = d - p.half + 0.03 * n(x / 0.13 + 7, z / 0.13), bank = p.y + 0.03 + 0.1 * smooth(0.25, 0.5, out) + 0.03 * n(x / 0.2, z / 0.2 + 5);
-    if (e < 0) H[k] = Math.min(was[k], p.y - DEEP * smooth(0, -0.05, e) + 0.004); else if (out > 0.05) H[k] = was[k] < bank ? bank + (was[k] - bank) * smooth(0.16, 0.34, e) : bank + (was[k] - bank) * smooth(0, 0.13, e);
+    if (e < 0) H[k] = Math.min(was[k], p.y - DEEP * smooth(0, -0.05, e) * smooth(RISES + 0.04, 0.2, out) + 0.004); else if (out > 0.05) H[k] = was[k] < bank ? bank + (was[k] - bank) * smooth(0.16, 0.34, e) : bank + (was[k] - bank) * smooth(0, 0.13, e);
   }
 }
 
