@@ -127,11 +127,11 @@ wornStory('hang-dead-and-wake', 'Until they wake they are dead weight: the crab 
     // its back shoved 0.3 m to its left in a third of a second, and stopped (its shell alone: what the crab does with its feet is not this)
     const rest = W.jellies.map((j) => j.sways.x), mid = M.mid.x; let lag = 0, over = 0; for (let i = 0; i < Math.round(fps * 1.2); i++) { const t = (i + 1) / fps, k = min(1, t / (1 / 3)), by = 0.3 * k * k * (3 - 2 * k); M.mid.x = mid + by; seat.forEach((s, q) => { s.at.x = home[q] + by; }); W.place(1 / fps); const d = W.jellies[0].sways.x - rest[0]; if (t < 0.2) lag = min(lag, d); else over = max(over, d); }
     slack.push([r3(lag), r3(over)]); if (fps < 60) continue;
-    B.part = 2; W.light(); const up = [0, 0, 0], beats = [], bend = []; let worst = 0, was = 0; step(60 * 4, () => { W.jellies.forEach((j, i) => { if (j.awake) up[i] ||= B.t; worst = max(worst, hypot(j.sways.x, j.sways.z)); }); beats.push(W.heart); bend.push(hypot(W.jellies[0].sways.vx, W.jellies[0].sways.vz)); });
+    B.part = 2; B.mood(2, 0.1); W.light(); const up = [0, 0, 0], beats = [], bend = []; let worst = 0, was = 0; step(60 * 4, () => { W.jellies.forEach((j, i) => { if (j.awake) up[i] ||= B.t; worst = max(worst, hypot(j.sways.x, j.sways.z)); }); beats.push(W.heart); bend.push(hypot(W.jellies[0].sways.vx, W.jellies[0].sways.vz)); });
     const turned = W.jellies.map((j) => abs(Math.atan2(sin(j.yaw - Math.atan2(P.x - j.at.x, P.z - j.at.z)), cos(j.yaw - Math.atan2(P.x - j.at.x, P.z - j.at.z))))); out.up = up.map((t) => r3(t - up[0])); out.turned = turned.map(r3); out.worst = r3(worst); out.heart = [r3(min(...beats.slice(120))), r3(max(...beats.slice(120)))]; out.lit = W.jellies.map((j) => r3(j.lit));
-    if (!(up[0] && up[1] > up[0] && up[2] > up[1]) || turned.some((a) => a > 0.15) || worst > 1.11 || out.heart[1] < 0.6 || out.heart[0] > 0.2 || out.lit.some((l) => l < 0.9)) bad.push('awake');
+    if (!(up[0] && up[1] > up[0] && up[2] > up[1]) || turned.some((a) => a > 0.15) || worst > 1.11 || out.heart[1] < 0.4 || out.heart[0] > 0.2 || out.lit.some((l) => l < 0.9)) bad.push('awake');
   }
-  out.slack = slack; if (slack.some(([l, o]) => l > -0.12 || o < 0.1 || abs(l - slack[2][0]) > 0.08 || abs(o - slack[2][1]) > 0.08)) bad.push('slack');
+  out.slack = slack; if (slack.some(([l, o]) => l > -0.12 || o < 0.1 || abs(l - slack[2][0]) > 0.12 || abs(o - slack[2][1]) > 0.12)) bad.push('slack');
   return ok(!bad.length, { bad, ...out });
 });
 

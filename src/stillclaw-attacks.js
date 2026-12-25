@@ -155,7 +155,8 @@ export const ATTACKS = {
   gate(dt, P) {
     const S = this.skill('gate'), A = this.A, M = this.model, W = M.want, wind = this.wind(S), t = this.st, left = wind - t, L = max(0, -left); W.brows = 1;
     if (this.was === 0) { sfx.stillCreak(wind); A.w = this.sign('wedge', this.at.x, this.at.z, { r: S.reach, half: S.half, height: S.height }); A.from = S.half; }
-    if (left > S.lock) { this.square(dt, P, 8); this.stalk(dt, P, 0.88, 0.4); A.w.move(this.at.x, this.at.z); A.w.turn(M.face); A.f = M.face; A.x = this.at.x; A.z = this.at.z; } else { this.turnTo(dt, A.f, 12); this.drive(dt, 0, 0, 16); } A.w?.set(t / wind);
+    if (left > S.lock) { this.square(dt, P, 8); { const far = hypot(this.at.x, this.at.z) || 1, go = min(0.9, far * 6); this.drive(dt, -this.at.x / far * go, -this.at.z / far * go, 10); }      // (it backs off to the middle: from there a jelly before it can always step back out of reach)
+      A.w.move(this.at.x, this.at.z); A.w.turn(M.face); A.f = M.face; A.x = this.at.x; A.z = this.at.z; } else { this.turnTo(dt, A.f, 12); this.drive(dt, 0, 0, 16); } A.w?.set(t / wind);
     // wide open, reared back; then both of them in, faster and faster
     const f = A.f, u = max(0, min(1, 1 - left / S.shuts)), up = smooth(0, 0.45, t);
     if (left > S.shuts) { for (const c of M.claws) { const b = f + c.side * (S.half + 0.2) * (0.6 + 0.4 * up); c.guard = false; c.to.set(this.at.x + sin(b) * S.reach * 0.82, this.y0 + 0.10 + 0.30 * up, this.at.z + cos(b) * S.reach * 0.82); c.way.set(sin(b), 0.35 * up, cos(b)).normalize(); c.w = 9; c.open = 0.9 * up; c.hot = smooth(0.8, 0.25, left); } W.high = 0.27; W.pitch = -0.2 * up; W.crouch = 0.6 * up; W.threat = 0.5 * up; W.mouth = 0.8 * up; W.still = braced(left, S.shuts); if (this.now(wind - S.shuts - HOLD)) sfx.stillHush?.(); return; }

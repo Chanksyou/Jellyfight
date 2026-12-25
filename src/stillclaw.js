@@ -242,8 +242,8 @@ export class Stillclaw {
     const wall = this.salt.hold(P, R, dt, this.before.lengthSq() ? this.before : null); let tight = wall && (hypot(P.x, P.z) > PAN - R + 0.01 || this.salt.near(P.x, P.z)[1] < R - 0.012); this.before.copy(P);
     // (where a claw lies stuck beside a wall, the wall alone holds the jelly)
     if (!this.dead) for (let i = 0; i < this.model.points.length; i++) { const { p, r } = this.model.points[i]; if ((wall && i > 4 && i < 11 && this.model.claws[i < 8 ? 0 : 1].stuck) || P.y > p.y + r || P.y + player.cfg.height < p.y - r) continue; const dx = P.x - p.x, dz = P.z - p.z, l = hypot(dx, dz) || 1e-4, by = r + R - l; if (by > 0) { _push.x += dx / l * by * 20; _push.z += dz / l * by * 20; tight ||= by > 0.015; } }
-    // (what its body shoves it into would only throw it back: that way there is no shove)
-    if (wall && _push.lengthSq()) { const o = this.salt.from(wall, P.x, P.z), nx = (P.x - o.x) / (o.d || 1), nz = (P.z - o.z) / (o.d || 1), into = min(0, _push.x * nx + _push.z * nz); _push.x -= nx * into; _push.z -= nz * into; }
+    // (neither what its body shoves it into nor its own swimming carries it into the wall it is held against, only to be thrown back the next frame)
+    if (wall) { const o = this.salt.from(wall, P.x, P.z), nx = (P.x - o.x) / (o.d || 1), nz = (P.z - o.z) / (o.d || 1); for (const v of [_push, player.velocity]) { const into = min(0, v.x * nx + v.z * nz); v.x -= nx * into; v.z -= nz * into; } }
     this.pinned = tight && wall ? this.pinned + dt : 0; if (this.pinned > 0.25) { const [q, d] = this.salt.near(P.x, P.z); this.salt.crumble(d < R - 0.012 ? q : wall); sfx.stillCrumble(0.5); this.pinned = 0.19; }
     const l = _push.length(); if (l > 1.6) _push.multiplyScalar(1.6 / l); return _push;
   }
