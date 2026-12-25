@@ -1,0 +1,484 @@
+// The Shellwarden's fight: the Paleshore's octopus (her body: src/shellwarden-model.js; her arms: src/shellwarden-arms.js; her shells and the
+// crabs that want them: src/shellwarden-shells.js; her numbers: content/elites.kdl; once she is well: src/shellwarden-life.js).
+//
+// She carries home every big shell on the shore. The small crabs here can only grow when a bigger shell is left for them, and she used to leave them;
+// the Stillclaw wants them all kept. So she sits by her heap, and the jelly has come too near it. Her arms each have an idea of their own.
+// What she does depends on where you are (`pick`), and every third time it is the long Reach:
+//   reach   all eight arms go up, then come down one after another, all the way round her: a ripple. Each has a lane of its own, and several
+//           fill at once. Where an arm has just come down is safe: step in behind it. The long one goes round twice, the second time between
+//           the lanes of the first, and leaves all eight arms flat on the salt, stuck by their own suckers, her head down among them: hit her then
+//   shell   an arm takes a shell off the heap and throws it where you are. It stays there; then a lane fills from it to her, another arm
+//           shoots out, takes hold and drags it home through whatever stands between
+//   cloak   she gathers, leaps, and comes down with the skin between her arms spread, flat over one big circle
+// Under angry= of her Health she blanches and all her horns stand up: the ripples run both ways round at once and cross, two shells go out
+// and both come back, and she leaps twice.
+// Beaten, she is well again, and lives by her heap for the rest of the run (shellwarden-life.js).
+//
+// Every move is a set of `keys` (channel: [[time, value, ease], …], times in s) read over STAND, blended in from whatever she was doing. Her arms walk by
+// themselves (arms.js); what an attack wants of them it orders each frame. A shell in play runs on a clock of its own (`Fling`), so she can stow one while she turns to the next thing.
+import * as THREE from 'three';
+import { ShellwardenModel, REST } from './shellwarden-model.js';
+import { ARMS, Arms, azimuth } from './shellwarden-arms.js';
+import { Shells, Shellkin } from './shellwarden-shells.js';
+import { TeleMaterial, hostile, blastHits, laneHits } from './vfx.js';
+import { LOOK } from './look.js';
+import { IS_TOUCH } from './touch.js';
+import { juice } from './juice.js';
+import { sfx } from './sfx.js';
+import { ShellLife } from './shellwarden-life.js';
+
+const TAU = Math.PI * 2, { sin, cos, hypot, atan2, abs, PI, max, min, exp, floor, round } = Math;
+const clamp = THREE.MathUtils.clamp, mix = THREE.MathUtils.lerp, wrap = (a) => atan2(sin(a), cos(a)), hash = (n) => { const s = sin(n * 127.1 + 311.7) * 43758.5453; return s - floor(s); };
+export const smooth = (a, b, v) => { const k = clamp((v - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
+// what a move can say, besides her pose: how much her eyes follow you; and all her arms at once: gathered under her, spread in the air (their tips hanging), stuck flat to the ground
+export const STAND = { ...REST, look: 1, tuck: 0, spread: 0, droop: 0, stuck: 0 }, CH = Object.keys(STAND).filter((k) => k !== 'x' && k !== 'z' && k !== 'yaw');
+const ROAM = 0.6, STROLL = 0.13, TURN = 1.7, WAYS = 72, BODY = 0.13, STEP = 0.05;   // how far from her spot she goes, how fast she crawls (m/s) and turns (rad/s); her ground is measured this many ways round, wide enough for the ring her arms begin at, and level to within STEP (m)
+const INNER = 0.07, LIFT = 0.22, SLAM = 0.2, SEG = TAU / ARMS;                    // a lane of her Reach begins this far from her middle; an arm takes this long to come up again, and to come down (s)
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _w = new THREE.Vector3(), _dir = new THREE.Vector3(), _hot = new THREE.Color(), _q = new THREE.Quaternion(), _axis = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+const _o = { lean: 0, curl: 0, out: 0, secs: 1e-3 }, _g = { r: 0.03, high: 0.1, secs: 1e-3 }, NOW = { secs: 1e-3 }, SOON = { secs: 0.12 }, WIDE = { secs: 0.3 };   // orders to her arms, read at once and never kept (secs: how fast an arm may take up what it is told. A move that eases by itself wants it exactly)
+
+const EASE = { in: (u) => u * u * u, out: (u) => 1 - (1 - u) ** 3, lin: (u) => u, back: (u) => 1 + 2.4 * (u - 1) ** 3 + 1.4 * (u - 1) ** 2 };
+export function read(keys, t) {
+  if (t <= keys[0][0]) return keys[0][1];
+  for (let i = 1; i < keys.length; i++) if (t <= keys[i][0]) {
+    const [a, x] = keys[i - 1], [b, y, ease] = keys[i], u = (t - a) / (b - a);
+    return x + (y - x) * (ease ? EASE[ease](u) : u * u * (3 - 2 * u));
+  }
+  return keys[keys.length - 1][1];
+}
+
+// ------------------------------------------------------------------ what she does between attacks
+// asleep beside her heap, arms curled in under her, eyes shut, skin the colour of the salt; now and then an eye opens a little
+export const ASLEEP = { secs: 12, keys: {
+  look: [[0, 0]], y: [[0, 0.05]], squash: [[0, 0.32], [3, 0.24], [6, 0.32], [9, 0.24], [12, 0.32]], puff: [[0, -0.2], [3, 0.35], [6, -0.2], [9, 0.35], [12, -0.2]], tuck: [[0, 0.8]], bagz: [[0, -0.12]], pitch: [[0, -0.08]],
+  eye: [[0, 0], [7, 0], [7.4, 0.35], [8.6, 0.3], [9, 0]], slit: [[0, 0.3]], wart: [[0, 0.12]], hide: [[0, 0.72]] } };
+// waking: one long look first, then the colour runs back into her, then she is up on her arms with her horns out
+const WAKE = { secs: 2.3, up: 0.95, keys: {
+  look: [[0, 0], [0.35, 0], [0.7, 1]], eye: [[0, 0], [0.18, 1.15, 'out'], [0.9, 0.9], [1.25, 1.4, 'out'], [2.3, 1]], slit: [[0, 0.2], [0.5, 0.25], [1.2, 1.3], [2.3, 1]], hide: [[0, 0.72], [0.5, 0.72], [1.15, 0]],
+  y: [[0, 0.05], [0.75, 0.044], [1.25, 0.125, 'back'], [1.8, 0.105], [2.3, 0.085]], squash: [[0, 0.3], [0.75, 0.45], [1.2, -0.4, 'out'], [1.7, -0.12], [2.3, 0]], puff: [[0, 0], [0.7, -0.5], [1.2, 1.2, 'out'], [1.9, 0.5], [2.3, 0]], tuck: [[0, 0.8], [0.7, 0.9], [1.15, 0, 'out']],
+  bagz: [[0, -0.12], [0.8, -0.2], [1.25, 0.3, 'back'], [2.3, 0]], pitch: [[0, -0.08], [0.8, -0.1], [1.25, 0.2, 'back'], [2.3, 0]], wart: [[0, 0.12], [0.75, 0.15], [1.2, 1.2, 'out'], [2.3, 0.6]], blanch: [[0.8, 0], [1.05, 0.5, 'out'], [1.5, 0]], shake: [[0.8, 0], [1.1, 0.5], [1.6, 0]] } };
+// the frenzy: she goes white, every wart on her stands up into a horn, all her arms go up and come down at once
+const RAGE = { secs: 2.3, cry: 0.75, slam: 1.35, keys: {
+  look: [[0, 1], [0.4, 0.5], [1.7, 1]], blanch: [[0, 0], [0.3, 1, 'out'], [0.7, 0.9], [1.1, 0]], wart: [[0, 0.6], [0.35, 0], [0.8, 1.3, 'out'], [2.3, 1]], shake: [[0, 0], [0.3, 0.6], [0.8, 1.2], [1.3, 0.4], [1.6, 0]],
+  y: [[0, 0.085], [0.45, 0.05], [0.8, 0.14, 'back'], [1.22, 0.145], [1.35, 0.05, 'in'], [1.7, 0.09, 'out'], [2.3, 0.085]], squash: [[0, 0], [0.45, 0.5], [0.8, -0.5, 'out'], [1.22, -0.45], [1.36, 0.6, 'in'], [1.7, -0.1], [2.3, 0]], puff: [[0, 0], [0.4, -0.9], [0.8, 1.5, 'out'], [1.25, 1.3], [1.4, -0.4], [2.3, 0.2]],
+  pitch: [[0, 0], [0.45, -0.12], [0.8, 0.28, 'back'], [1.22, 0.3], [1.36, -0.15, 'in'], [1.8, 0]], bagz: [[0, 0], [0.8, -0.3, 'out'], [1.36, 0.35, 'in'], [2, 0]], eye: [[0, 1], [0.35, 0.2], [0.75, 1.4, 'out']], slit: [[0, 1], [0.75, 0.3], [2.3, 0.6]], web: [[0, 0], [0.8, 0.5], [1.22, 0.55], [1.4, 0]] } };
+// stuck: eight arms pressed flat, her head down among them; she heaves at them, `tugs` times, and comes loose at the end
+const tugs = (s) => [0.42, s * 0.5 + 0.05, s - 0.42];
+const stuckKeys = (s) => {
+  const K = { look: [[0, 0.6]], stuck: [[0, 0], [0.12, 1, 'out'], [s - 0.24, 1], [s - 0.16, 0]], y: [[0, 0.07], [0.16, 0.036, 'in']], squash: [[0, 0], [0.16, 0.55, 'in']], pitch: [[0, 0], [0.18, -0.24]], puff: [[0, 0.4], [0.2, -0.5]], bagz: [[0, 0], [0.16, 0.25, 'in'], [0.4, 0.05]], bagx: [[0, 0]], roll: [[0, 0]],
+    eye: [[0, 1], [0.15, 0.35], [0.4, 1.3, 'out']], slit: [[0, 1], [0.4, 1.4]], wart: [[0, 0.8], [0.3, 0.25]], shake: [[0, 0]], blanch: [[0, 0], [0.2, 0.25], [0.8, 0]] };
+  tugs(s).forEach((t, i) => { const w = i & 1 ? 1 : -1; K.y.push([t - 0.12, 0.034], [t + 0.05, 0.066, 'out'], [t + 0.2, 0.036, 'in']); K.squash.push([t - 0.12, 0.6], [t + 0.05, -0.05, 'out'], [t + 0.2, 0.6, 'in']); K.pitch.push([t - 0.12, -0.26], [t + 0.05, -0.06, 'out'], [t + 0.2, -0.26]); K.roll.push([t - 0.12, 0], [t + 0.05, 0.14 * w, 'out'], [t + 0.2, 0]); K.bagx.push([t - 0.1, 0], [t + 0.08, 0.35 * w], [t + 0.24, 0]); K.puff.push([t - 0.1, -0.5], [t + 0.05, 0.7], [t + 0.2, -0.5]); K.shake.push([t - 0.12, 0], [t, 0.5], [t + 0.16, 0]); });
+  K.y.push([s - 0.02, 0.11, 'back']); K.squash.push([s - 0.02, -0.25, 'out']); K.pitch.push([s - 0.02, 0.12]); K.puff.push([s - 0.02, 0.6]); K.wart.push([s - 0.3, 0.25], [s, 0.8]);
+  return K;
+};
+// healed: she lies down among her arms. The mark drains out of her from the tips of them to her head; the horns go down, the colour comes warm, and she looks at you
+const HEAL = { secs: 7, rise: [1.1, 3.7], up: 4.5, call: 5.3, keys: {
+  look: [[0, 0], [4.3, 0], [4.9, 1]], y: [[0, 0.085], [0.6, 0.036, 'in'], [4.4, 0.036], [5.2, 0.095, 'out'], [7, 0.085]], squash: [[0, 0], [0.6, 0.6, 'in'], [0.9, 0.45], [4.4, 0.4], [5.1, -0.15, 'out'], [7, 0]], puff: [[0, 0.5], [0.7, -0.7], [2.4, 0.2], [4.2, -0.2], [5, 1, 'out'], [6.4, 0.2]], pitch: [[0, 0], [0.6, -0.22], [4.4, -0.2], [5.2, 0.12], [7, 0]],
+  bagx: [[0, 0], [0.7, 0.3], [4.4, 0.25], [5.1, 0]], eye: [[0, 1], [0.7, 0], [3.7, 0], [4.1, 0.5], [4.3, 0.15], [4.7, 1.2, 'out'], [7, 1]], slit: [[0, 0.5], [4, 1.5], [7, 1.2]], wart: [[0, 1], [1.1, 0.9], [3.6, 0.1]], shake: [[0, 0.7], [0.5, 0], [4.4, 0], [4.7, 0.4], [5.1, 0]], blanch: [[0, 0.6], [0.9, 0]], rage: [[0, 1], [1.1, 1], [3.4, 0]] } };
+
+// a shell in play: thrown, lying, dragged home and put back (`fly`)
+class Fling {
+  constructor() { this.on = false; this.at = new THREE.Vector3(); this.turn = new THREE.Quaternion(); this.from = new THREE.Vector3(); this.rest = new THREE.Vector3(); this.lies = new THREE.Quaternion(); this.point = new THREE.Vector3(); this.was = new THREE.Vector3(); this.spin = new THREE.Vector3(); }
+}
+
+export class Shellwarden {
+  // spec.jungle: the world she lives in (shore.js elites)
+  constructor(spec) {
+    this.jungle = spec.jungle; this.home = new THREE.Vector3(...spec.at); this.face = spec.face ?? 0;
+    this.model = new ShellwardenModel(this.jungle, this.home); this.arms = new Arms(this.model);
+    this.shells = new Shells(this.jungle, this.home, this.model.holder); this.kin = new Shellkin(this.jungle, this.home, this.model.holder);
+    const H = this.jungle.land.heap; this.hoard = H ? { x: H.x - this.home.x, z: H.z - this.home.z, r: H.r } : { x: 0, z: 0.7, r: 0.22 }; this.shells.heap(this.hoard);
+    this.room = this.survey();
+    this.pose = { ...STAND }; this.base = { ...STAND }; this.from = { ...STAND };
+    this.lanes = Array.from({ length: 4 * ARMS }, () => ({ at: 0, born: 0, arm: 0, yaw: 0, len: 0, w: null, done: false })); this.laid = 0;   // one Reach: each strike of it, in order
+    this.flings = [new Fling(), new Fling()]; this.leap = { x0: 0, z0: 0, x: 0, z: 0 }; this.feeler = { a: -1, t: 0, secs: 1, side: 0, wait: 1, point: new THREE.Vector3() };
+    this.arms.on((a, x, z, force) => this.tread(x, z, force));
+    const ph = IS_TOUCH ? '-phone' : ''; this.camera = { distance: LOOK.num('shellwarden-camera-distance' + ph, 1), pitch: LOOK.num('shellwarden-camera-tilt' + ph, 0.7), ahead: LOOK.num('shellwarden-camera-ahead' + ph, 0.2) };   // her fight view (elites.js `view`): her head and the lanes round you both in it
+    this.below = 0.05;                                                  // (hit under her eyes)
+    this.life = new ShellLife(this);
+    this.reset();
+  }
+  reset() {
+    Object.assign(this.base, STAND); this.x = this.z = 0; this.yaw = this.face; this.vx = this.vz = 0; this.speed = 0; this.turning = 0; this.up = this.model.ground(0, 0);
+    this.met = this.healed = this.long = this.held = false; this.sick = 0.85; this.line = -1; this.rage = 0; this.clock = 0; this.count = 0; this.last = null; this.force = null; this.gazeX = this.gazeY = 0;
+    this.jig = this.jigV = 0; this.owed = this.skip = 0; this.gap = 0; this.circle = null; this.leaps = 0; this.voice = 9; this.hurtAt = -9; this.roll = 0;
+    this.clearPrints(); this.kin.hideAll(); this.shells.reset(); this.life.reset(); this.play('asleep', ASLEEP.secs, ASLEEP.keys); this.t = 1.5;
+    for (const k of CH) this.base[k] = ASLEEP.keys[k] ? read(ASLEEP.keys[k], this.t) : STAND[k];
+    this.model.t = 0; this.model.rage = 0; this.stance(); this.arms.reset(); this.arms.loose(); this.model.reset(); this.gather(); for (let i = 0; i < 30; i++) this.arms.update(1 / 30); this.model.update(0);
+  }
+  // nothing of an attack left lying about: shells back on the heap, her Warnings forgotten
+  clearPrints() { for (const s of this.flings) this.stow(s); this.laid = 0; this.circle = null; }
+  dispose() { this.life.leave(); this.clearPrints(); this.shells.dispose(); this.kin.dispose(); this.model.dispose(); }
+  meet(owner, e) { this.owner = owner; this.e = e; }
+
+  play(move, secs, keys) { Object.assign(this.from, this.base); this.move = move; this.t = 0; this.secs = secs; this.keys = keys; this.fade = 0.16; }
+  now(at) { at -= 1e-7; return this.t >= at && this.t - this.dt < at; }   // (slack: an `at` on a frame boundary still fires once)
+  spot(x, z, to = new THREE.Vector3(), h = 0) { return to.set(this.home.x + x, this.jungle.land.at(this.home.x + x, this.home.z + z) + h, this.home.z + z); }
+
+  // ---- where she can be. How far from her spot her ground is good, each way round: level under the ring her arms begin at, and short of her heap
+  firm(x, z) {
+    const M = this.model, y = M.ground(x, z), H = this.hoard; if (abs(y) > 0.06 || hypot(x - H.x, z - H.z) < H.r + BODY) return false;
+    for (let i = 0; i < 8; i++) if (abs(M.ground(x + sin(i * PI / 4) * BODY, z + cos(i * PI / 4) * BODY) - y) > STEP) return false;
+    return true;
+  }
+  survey() { return Array.from({ length: WAYS }, (_, i) => { const a = i / WAYS * TAU; let r = 0.06; while (r < ROAM && this.firm(sin(a) * (r + 0.015), cos(a) * (r + 0.015))) r += 0.015; return r; }); }
+  reachable(x, z) { const k = (atan2(x, z) / TAU + 1) * WAYS, i = floor(k); return min(this.room[i % WAYS], this.room[(i + 1) % WAYS]); }
+  fits(x, z) { return hypot(x, z) <= this.reachable(x, z) + 1e-6; }
+  // on to there, or along the edge of her ground if that is past it
+  slide(x, z) { const r = hypot(x, z), most = max(this.reachable(x, z), 0); if (r > most && r > hypot(this.x, this.z) - 1e-6) { x *= most / r; z *= most / r; if (hypot(x - this.x, z - this.z) > 0.03) return; } this.x = x; this.z = z; }
+  // an octopus goes any way it likes, whichever way it looks: (vx, vz) m/s, eased into
+  creep(vx, vz, dt) {
+    const k = 1 - exp(-6 * dt); this.vx += (vx - this.vx) * k; this.vz += (vz - this.vz) * k; if (!vx && !vz && hypot(this.vx, this.vz) < 0.003) this.vx = this.vz = 0;
+    const x = this.x, z = this.z; if (this.vx || this.vz) this.slide(x + this.vx * dt, z + this.vz * dt); this.speed = dt > 0 ? hypot(this.x - x, this.z - z) / dt : 0;
+  }
+  // toward (x, z), slowing as she comes; -> how far it still is
+  crawl(x, z, speed, dt) { const dx = x - this.x, dz = z - this.z, d = hypot(dx, dz), v = min(speed, d * 3) / (d || 1); this.creep(d > 0.012 ? dx * v : 0, d > 0.012 ? dz * v : 0, dt); return d; }
+  halt(dt) { this.creep(0, 0, dt); }
+  turnTo(yaw, rate, dt, most = TURN * (this.e?.angry ? 1.3 : 1)) { const d = wrap(yaw - this.yaw); this.yaw += clamp(d * (1 - exp(-rate * dt)), -most * dt, most * dt); }
+  say(mood) { this.voice = 0; if (this.near) sfx.shellCall(mood); }
+  tread(x, z, force = 0.4) { if (!this.near) return; sfx.shellStep(clamp(0.2 + force * 0.2, 0.2, 0.4)); }
+
+  // ---- every frame: `P` the jelly's feet, `body` its size, awake: she knows you're there
+  update(dt, P, body, awake, hit, knock, quiet) {
+    const e = this.e, S = e.def.skills;
+    this.dt = dt; this.t += dt; this.clock += dt; this.gap -= dt; this.P = P; this.jelly = body; this.hit = hit; this.knock = knock; this.quiet = quiet;
+    this.px = P.x - this.home.x; this.pz = P.z - this.home.z;
+    const dx = this.px - this.x, dz = this.pz - this.z, toward = this.toward = atan2(dx, dz), yaw0 = this.yaw;
+    this.far = hypot(dx, dz); this.near = this.far < 2.2;
+    if (e.state === 'windup') { if (this[this.move](S[this.move])) this.rest(S); }
+    else if (!awake) this.alone(dt);
+    else {
+      if (!this.met) { this.met = true; this.play('wake', WAKE.secs, WAKE.keys); this.fade = 0.12; e.cool = max(e.cool, WAKE.secs - 0.2); }
+      else if (this.move === 'asleep') this.play('stand', 9e9, {});
+      if (!e.angry && e.hp < e.maxHp * e.def.angry && this.move !== 'wake' && this.move !== 'stuck') { e.angry = true; e.cool = max(e.cool, RAGE.secs); this.unfeel(); this.play('rage', RAGE.secs, RAGE.keys); }
+      if (this.move === 'wake' && this.now(WAKE.up)) { this.quake(this.x, this.z, 0.9); this.dust(this.x, this.z, 6); juice.feel('impact'); }
+      if (this.move === 'rage') this.frenzy(dt);
+      if (this.move === 'stuck') this.stuck();
+      if (this.t > this.secs) this.play('stand', 9e9, {});
+      if (this.move === 'stand') { this.roam(dt, S); this.feel(dt); }
+      else { this.halt(dt); if (this.move === 'rage' || (this.move === 'wake' && this.t > 0.9)) this.turnTo(toward, 3, dt); }
+    }
+    this.turning += (wrap(this.yaw - yaw0) / max(dt, 1e-4) - this.turning) * (1 - exp(-10 * dt));
+    this.sick += ((e.angry ? 1 : this.met ? 0.85 : 0.7) - this.sick) * (1 - exp(-3 * dt));
+    this.fly(dt); this.draw(dt, toward);
+  }
+  // Which attack, by where you are (elites.js asks, then calls begin). Every third is the long Reach; the one before it is never a Reach, and nothing
+  // comes twice running (but for a short Reach after the long one: you had your opening between). Far off she throws; close by she reaches; in between she leaps. (`force`: a story names it, 'long' for the long Reach)
+  pick() {
+    const n = this.count++, f = this.force; this.force = null;
+    if (f) { this.long = f === 'long'; return (this.last = this.long ? 'reach' : f); }
+    this.long = n % 3 === 2; if (this.long) return (this.last = 'reach');
+    const order = this.far > 0.5 ? FAR : this.far < 0.1 ? UNDER : this.far < 0.34 ? CLOSE : MID;
+    for (const p of order) if (p !== (this.last === 'reach' ? '' : this.last) && !(p === 'reach' && n % 3 === 1)) return (this.last = p);
+    return (this.last = 'cloak');
+  }
+  begin(name) { this.unfeel(); this.circle = null; this.laid = 0; this[name + 'Start'](this.e.def.skills[name]); }
+  rest(S) {
+    const e = this.e, long = this.move === 'reach' && this.long;
+    e.clearTele(); e.state = 'idle'; e.locked = false; this.laid = 0; this.circle = null;
+    if (!long) { e.cool = S[this.move].rest; this.play('stand', 9e9, {}); return; }
+    e.cool = e.angry ? S.reach.angryStuck : S.reach.stuck;              // the opening: every arm she has is stuck to the ground
+    this.play('stuck', e.cool, stuckKeys(e.cool)); sfx.shellStuck();
+  }
+  cancel() { this.clearPrints(); this.arms.loose(); this.play('stand', 9e9, {}); }   // you left her ground (her Warnings are gone with e.tele)
+
+  // asleep on her spot, or on her way back to it
+  alone(dt) {
+    if (this.move === 'asleep') { this.halt(dt); if (this.t >= this.secs) this.t -= this.secs; return; }
+    if (this.move !== 'stand') { this.unfeel(); this.play('stand', 9e9, {}); }
+    const d = this.crawl(0, 0, STROLL, dt); this.turnTo(this.face, 2, dt);
+    if (d < 0.02 && abs(wrap(this.face - this.yaw)) < 0.06) { this.unfeel(); this.play('asleep', ASLEEP.secs, ASLEEP.keys); this.fade = 1.4; }
+  }
+  // between attacks: near enough to reach you, not so near that you are under her; round you a little, one way and then the other, always facing you
+  roam(dt) {
+    const e = this.e, v = STROLL * (e.angry ? 1.5 : 1), d = max(this.far, 0.01), on = this.far > 0.01, ux = on ? (this.px - this.x) / d : sin(this.yaw), uz = on ? (this.pz - this.z) / d : cos(this.yaw);   // (right under her: she backs off)
+    const go = d > 0.46 ? 1 : d < 0.3 ? -1 : 0, side = sin(this.clock * 0.8) > 0 ? 0.7 : -0.7;
+    let vx = ux * go + uz * side, vz = uz * go - ux * side; const l = hypot(vx, vz); vx *= v / l; vz *= v / l;
+    this.creep(vx, vz, dt); this.turnTo(this.toward, 3, dt);
+  }
+  // an arm of hers comes up and tastes the air toward you, then goes down again; then another
+  feel(dt) {
+    const F = this.feeler, A = this.arms;
+    if (F.a < 0) { if ((F.wait -= dt) > 0 || this.far > 1.1) return; const k = this.clock * 1.7; F.side = hash(floor(k)) - 0.5; F.a = this.armTo(this.toward + F.side * 0.9); F.t = 0; F.secs = 0.9 + 0.7 * hash(k); }
+    F.t += dt; const u = F.t / F.secs;
+    if (u >= 1) { A.loose(F.a); F.a = -1; F.wait = 0.25 + 0.6 * hash(this.clock); return; }
+    const r = min(0.36, max(0.2, this.far * 0.8)), a = this.toward + F.side * 0.5 + 0.16 * sin(F.t * 5), P = this.spot(this.x + sin(a) * r, this.z + cos(a) * r, F.point, 0.075 + 0.035 * sin(F.t * 7 + F.side * 9));
+    _g.r = 0; _g.high = 0.1; A.grab(F.a, P, 0.85 * smooth(0, 0.3, u) * smooth(1, 0.72, u), _g);
+  }
+  unfeel() { if (this.feeler.a >= 0) { this.arms.loose(this.feeler.a); this.feeler.a = -1; } this.feeler.wait = 0.4; }
+  // the arm whose place on her is nearest the world's `yaw`; none of those already holding something
+  armTo(yaw, not = -1) { let best = 0, off = 9; for (let a = 0; a < ARMS; a++) { if (a === not || this.flings.some((s) => s.on && (s.a === a || s.b === a))) continue; const d = abs(wrap(yaw - this.yaw - azimuth(a))); if (d < off) { off = d; best = a; } } return best; }
+
+  frenzy() {
+    const t = this.t, A = this.arms; this.rage = smooth(0.35, 1.1, t);
+    if (this.now(0.05)) sfx.shellRage();
+    if (this.now(RAGE.cry)) { this.say('angry'); juice.feel('impact'); this.quake(this.x, this.z, 1.4); }
+    const u = smooth(0.35, 0.8, t), k = clamp((t - RAGE.slam + SLAM) / SLAM, 0, 1);
+    if (t < RAGE.slam + 0.25) for (let a = 0; a < ARMS; a++) { const y = this.yaw + azimuth(a); if (k > 0) A.slam(a, y, 0.46, k, NOW); else { _o.lean = y; _o.curl = 0.4 * sin(t * 9 + a * 2); _o.out = 0.75; A.raise(a, u, _o); _o.out = 0; } this.hot(a, u * (1 - smooth(RAGE.slam, RAGE.slam + 0.25, t))); }
+    if (this.now(RAGE.slam)) { sfx.shellSlam(1); juice.feel('impact-big'); this.bounce(5); this.quake(this.x, this.z, 2); for (let i = 0; i < 8; i++) this.dust(this.x + sin(i * SEG) * 0.36, this.z + cos(i * SEG) * 0.36, 3); }
+    if (this.now(RAGE.slam + 0.25)) A.loose();
+  }
+  // stuck to the salt by her own suckers. Nothing comes from her
+  stuck() {
+    const s = this.secs;
+    for (const t of tugs(s)) if (this.now(t)) { if (t > 0.5 && t < s - 0.5) sfx.shellStuck(); this.dust(this.x + sin(t * 9) * 0.3, this.z + cos(t * 9) * 0.3, 3); }
+    if (this.now(s - 0.2)) { sfx.shellFree(); this.quake(this.x, this.z, 0.8); for (let i = 0; i < 8; i++) this.dust(this.x + sin(i * SEG) * 0.33, this.z + cos(i * SEG) * 0.33, 2); }
+  }
+
+  // ---- the attacks' pieces
+  get color() { return this.hue ||= hostile('shellwarden'); }
+  tele(shape, half = 0.45) { return (this.teles ||= {})[shape] ||= new TeleMaterial(this.color, shape, half); }
+  warn(kind, x, z, geo, mat, size, volume, yaw = 0) {
+    const O = this.owner, at = this.spot(x, z, _w, 0.003), f = O.mark(this.e, geo, mat, at, size, yaw), v = O.volume(this.color, kind, at, volume);
+    v.rotation.y = yaw; this.e.tele.push(v);
+    return [f, v];
+  }
+  round(x, z, r) { return this.warn('dome', x, z, this.owner.flat, this.tele('circle'), _a.set(r, r, r), _c.set(r, r, r)); }
+  lane(x, z, yaw, len, width, height) { return this.warn('lane', x, z, this.owner.stripGeo, this.tele('strip'), _a.set(width, 1, len), _c.set(width, height, len), yaw); }
+  fill(w, k) { for (const m of w) m.material.progress = clamp(k, 0, 1); }
+  drop(w) { if (w) this.owner.dropTele(this.e, w); }
+  place(w, x, z) { const at = this.spot(x, z, _w, 0.003); for (const m of w) m.position.copy(at); }
+  quake(x, z, k) { const J = this.jungle, W = J.weave, X = this.home.x + x, Z = this.home.z + z; W.pulse?.(X, Z, k); W.spot(W.press, X, Z, 0.08 + 0.04 * k, 1); J.ripples?.push(X, Z, 0.045, 0.5 + 0.5 * k); }
+  press(x, z, r) { const W = this.jungle.weave; W.spot(W.press, this.home.x + x, this.home.z + z, r, 1); }
+  dust(x, z, n) { const p = this.spot(x, z, _b, 0.008); this.owner.fx.burst(p, LOOK.list('shellwarden-grit', ['#a9b0bc', '#6d7686', '#4a515f']), n, 0.004, 0.35, p.y - 0.008); }
+  hot(a, k) { this.arms.heat(a, k * 0.62); }                            // (short of a flat purple: you still see it is an arm)
+  bounce(k) { this.jigV += k; }
+  streak(p, vx, vz, size = 0.014) { this.owner.fx.glow.emit(p, _hot.copy(this.color), size, size * 0.3, 0.24, 0.9, _w.set(vx, 0.18, vz), 0.5); }
+  struck(dmg, from, push) {
+    const O = this.owner, P = this.P, c = _b.copy(P).setY(P.y + this.jelly.height * 0.5);
+    this.hit(dmg, 'shellwarden', from); this.knock(from, push);
+    O.fx.impact(c, this.color, 0.036, 14); O.fx.burst(c, LOOK.list('shellwarden-grit', ['#a9b0bc', '#6d7686', '#4a515f']), 6, 0.0035, 0.35, P.y);
+  }
+
+  // ---- Reach. All eight arms up; then down, one after another, round and round. Each strike is one of `lanes`: an arm, which way, how far, and when.
+  // Calm, one ripple runs from two arms short of you, round past you. Angry, two leave the same seam both ways round, cross on the far side and come on back.
+  // Every lap falls between the lanes of the last
+  reachStart(S) {
+    const both = this.e.angry, laps = this.long ? (both ? S.angryLongLaps : S.longLaps) : both ? S.angryLaps : S.laps, n = both ? ARMS / 2 : ARMS, lap = n * S.every + (both ? S.angryAgain : S.again);
+    const near = round(wrap(this.toward - this.yaw - SEG / 2) / SEG), way = hash(this.count * 3.7) < 0.5 ? 1 : -1, s = near - way * S.ahead;
+    let i = 0;
+    const strike = (at, arm, off) => { const q = this.lanes[i++], a = ((arm % ARMS) + ARMS) % ARMS; q.at = at; q.born = at - S.warn; q.arm = a; q.yaw = this.yaw + azimuth(a) + off; q.len = this.laneLen(q.yaw, S.reach); q.w = null; q.done = false; };
+    for (let l = 0; l < laps; l++) for (let k = 0; k < n; k++) {
+      const at = S.windup + l * lap + k * S.every, off = l & 1 ? SEG / 2 : 0;
+      if (!both) strike(at, s + way * k, off);
+      else if (l & 1) { strike(at, s + way * (4 + k), off); strike(at, s + way * (3 - k), off); }
+      else { strike(at, s + way * k, off); strike(at, s - way * (1 + k), off); }
+    }
+    this.laid = i; this.hits = 0;
+    const first = S.windup, last = this.lanes[i - 1].at, end = last + (this.long ? 0.12 : S.settle), r = S.rear; this.lastAt = last;
+    this.play('reach', end, { look: [[0, 1]], y: [[0, 0.085], [r * 0.4, 0.06], [r + 0.1, 0.12, 'back'], [first, 0.112], [last - 0.1, 0.1], [last, 0.075, 'in'], [end, this.long ? 0.06 : 0.085]], squash: [[0, 0], [r * 0.4, 0.4], [r, -0.4, 'out'], [last - 0.1, -0.2], [last, 0.3, 'in'], [end, this.long ? 0.3 : 0]],
+      puff: [[0, 0], [r * 0.4, -0.5], [r, 1.1, 'out'], [first, 0.9], [last, 0.2]], wart: [[0, 0.6], [r, 1.15, 'out'], [last, 0.9], [end, 0.6]], pitch: [[0, 0], [r * 0.4, -0.1], [r, 0.14, 'back'], [last, 0.02], [end, 0]], bagz: [[0, 0], [r * 0.4, 0.15], [r, -0.25, 'out'], [last, 0]], eye: [[0, 1], [r, 1.35, 'out'], [end, 1]], slit: [[0, 1], [r, 0.5], [end, 1]], web: [[0, 0], [r, 0.25], [first, 0.12], [last, 0]] });
+    sfx.shellRear();
+  }
+  // how far a lane runs that way before the ground leaves it: a bank, or a drop
+  laneLen(yaw, most) { const M = this.model; let r = 0.2, y = M.ground(this.x + sin(yaw) * r, this.z + cos(yaw) * r); for (; r < most; r += 0.03) { const h = M.ground(this.x + sin(yaw) * (r + 0.03), this.z + cos(yaw) * (r + 0.03)); if (abs(h - y) > 0.05 || abs(h - this.up) > 0.1) break; y = h; } return min(r, most); }
+  reach(S) {
+    const t = this.t + 1e-7, dt = this.dt, A = this.arms, L = this.lanes, n = this.laid; this.halt(dt);
+    for (let i = 0; i < n; i++) {
+      const q = L[i]; if (q.done || t < q.born) continue;
+      const dx = sin(q.yaw), dz = cos(q.yaw), x = this.x + dx * INNER, z = this.z + dz * INNER;
+      if (t < q.at) { q.w ||= this.lane(x, z, q.yaw, q.len - INNER, S.width, S.height); this.fill(q.w, (t - q.born) / S.warn); continue; }
+      this.drop(q.w); q.w = null; q.done = true;
+      const O = this.owner, far = i / n;
+      sfx.shellSlam(0.55 + 0.25 * hash(i + this.clock)); juice.feel(i === n - 1 ? 'impact-big' : 'hit-big'); this.bounce(1.6); this.roll = (q.arm < 4 ? -1 : 1) * 0.06 * (1 - far * 0.3);
+      for (const k of [0.45, 0.75, 1]) { const px = this.x + dx * q.len * k, pz = this.z + dz * q.len * k; this.press(px, pz, S.width * 0.5); this.dust(px, pz, 2); for (const side of [1, -1]) this.streak(this.spot(px, pz, _c, 0.012), dz * side * 0.6 + dx * 0.2, -dx * side * 0.6 + dz * 0.2); }
+      O.fx.impact(this.spot(this.x + dx * q.len * 0.9, this.z + dz * q.len * 0.9, _c, 0.014), this.color, 0.024, 7); this.quake(this.x + dx * q.len * 0.7, this.z + dz * q.len * 0.7, 0.7);
+      _dir.set(dx, 0, dz); const from = this.spot(x, z, _a); from.y = min(from.y, this.P.y + 0.03);   // (the ground is uneven: a jelly standing a step below her is under the arm all the same)
+      if (this.gap <= 0 && laneHits(from, _dir, q.len - INNER, S.width, S.height, this.P, this.jelly)) { this.gap = S.gap; this.hits++; const side = (this.px - this.x) * dz - (this.pz - this.z) * dx < 0 ? -1 : 1; this.struck(S.dmg, _c.copy(this.P).add(_w.set(-dz * side - dx * 0.3, 0, dx * side - dz * 0.3).multiplyScalar(0.1)), S.knock); juice.feel('impact-big'); }
+    }
+    // her arms: up, leaning over the lane that is theirs next; down on it; and up again
+    for (let a = 0; a < ARMS; a++) {
+      let q = null, was = null; for (let i = 0; i < n; i++) if (L[i].arm === a) { if (!q || t >= q.at + S.lie) { was = q; q = L[i]; } else break; }
+      if (!q) continue;
+      const k = clamp((t - q.at + SLAM) / SLAM, 0, 1);
+      if (t > q.at + S.lie) { if (!this.long) A.loose(a); this.hot(a, 0); continue; }
+      if (k > 0) A.slam(a, q.yaw, q.len, k, NOW);
+      else if (was && t < was.at + S.lie + LIFT) { const u = smooth(was.at + S.lie, was.at + S.lie + LIFT, t); A.slam(a, was.yaw + wrap(q.yaw - was.yaw) * u, mix(was.len, q.len, u), 1 - u, NOW); }
+      else { _o.lean = q.yaw; _o.curl = 0.4 + 0.45 * sin(t * 6 + a * 2.1); _o.out = 0.55 + 0.4 * hash(a + 3); _o.secs = was ? 0.25 : 1e-3; A.raise(a, smooth(0.03 * ((a * 3) % 8) * 0.5, S.rear, t), _o); _o.out = 0; _o.secs = 1e-3; }   // (opened out like a flower, each a little otherwise)
+      this.hot(a, t < q.at ? smooth(q.born, q.at, t) : 1 - smooth(q.at, q.at + S.lie, t));
+    }
+    return this.t >= this.secs;
+  }
+
+  // ---- Out and back. The arm nearest her heap takes a shell from it (or one from under her, if the heap is too far), cocks it over her, and throws.
+  // From there on it is the shell's own clock (`fly`)
+  shellStart(S) {
+    this.throws = this.e.angry ? S.angryThrows : S.throws; this.thrown = 0;
+    const end = (this.throws - 1) * S.every + S.windup + S.flight + S.wait + S.drag + S.settle, K = { look: [[0, 1]], y: [[0, 0.085]], pitch: [[0, 0]], bagz: [[0, 0]], squash: [[0, 0]], puff: [[0, 0]], eye: [[0, 1.2]], wart: [[0, 0.6]] };
+    for (let i = 0; i < this.throws; i++) {
+      const h = i * S.every + S.windup, c = h - 0.14, g = h + S.flight + S.wait, w = g + S.drag;
+      K.y.push([h - 0.42, 0.075], [c, 0.1, 'out'], [h, 0.068, 'in'], [h + 0.3, 0.085]); K.pitch.push([h - 0.42, 0], [c, 0.24, 'out'], [h, -0.2, 'in'], [h + 0.35, 0]); K.bagz.push([h - 0.42, 0], [c, -0.3], [h, 0.4, 'in'], [h + 0.35, 0]); K.squash.push([h - 0.42, 0.1], [c, -0.25], [h, 0.3, 'in'], [h + 0.3, 0]); K.puff.push([h - 0.42, 0], [c, 1.3], [h, -0.7, 'in'], [h + 0.35, 0]); K.wart.push([c, 1], [h + 0.4, 0.7]);
+      if (i === this.throws - 1) { K.pitch.push([g - 0.12, 0], [g, -0.14, 'in'], [w - 0.05, 0.22, 'out'], [w + 0.2, 0]); K.squash.push([g, 0.2], [w, -0.2], [w + 0.2, 0]); K.y.push([g, 0.07], [w, 0.1], [w + 0.2, 0.085]); }
+    }
+    this.play('shell', end, K);
+  }
+  shell(S) {
+    this.halt(this.dt); if (this.thrown < this.throws && this.t >= this.thrown * S.every) this.fling(S, this.thrown++);
+    if (!this.flings.some((s) => s.on && s.lane)) this.turnTo(this.toward, 4, this.dt);
+    return this.t >= this.secs;
+  }
+  fling(S, i) {
+    const s = this.flings.find((q) => !q.on) || this.flings[0]; this.stow(s);
+    Object.assign(s, { on: true, t: this.t - i * S.every - this.dt, S, h: -1, n: -1, w: null, lane: null, x: 0, z: 0, caught: false, b: -1, i });
+    const H = this.hoard, d = hypot(H.x - this.x, H.z - this.z); s.a = -1; let from = -1;
+    if (d < 0.72) { from = this.shells.heapPick(); this.shells.heapPut(from); }   // (which one it will be; it is taken when the arm gets there)
+    s.like = from; const l = this.shells.lying[from];
+    if (l) { s.from.copy(l.at); s.turn.copy(l.turn); } else { const a = this.yaw + PI + (i ? 0.6 : -0.6); this.spot(this.x + sin(a) * 0.07, this.z + cos(a) * 0.07, s.from, 0.03); s.turn.setFromAxisAngle(UP, a); }
+    s.a = this.armTo(l ? atan2(s.from.x - this.home.x - this.x, s.from.z - this.home.z - this.z) : this.toward + (i ? 0.8 : -0.8)); s.at.copy(s.from); s.point.copy(s.from);
+  }
+  // it is put back on the heap, or under her, and forgotten
+  stow(s) { if (!s.on) return; s.on = false; if (s.n >= 0) this.shells.give(s.n); if (s.h >= 0) this.shells.heapPut(s.h); if (s.a >= 0) this.arms.loose(s.a); if (s.b >= 0) this.arms.loose(s.b); s.a = s.b = -1; s.w = s.lane = null; }
+  // every shell in play, wherever it is in its journey
+  fly(dt) {
+    const A = this.arms, H = this.shells, O = this.owner;
+    for (const s of this.flings) {
+      if (!s.on) continue;
+      const S = s.S, hits = (at) => t >= at && t - dt < at, throwAt = S.windup, land = throwAt + S.flight, pull = land + S.wait, home = pull + S.drag, put = home + S.stow, lockAt = throwAt * S.lock; s.t += dt; const t = s.t + 1e-7;   // (slack, as in `now`)
+      _g.r = 0.03; _g.high = 0.12;
+      // its circle, where you are, until it locks
+      if (t < land) {
+        if (t < lockAt || !s.w) {
+          const dx = this.px - this.x, dz = this.pz - this.z, d = max(1e-4, hypot(dx, dz)), k = clamp(d, 0.2, S.reach) / d; s.x = this.x + dx * k; s.z = this.z + dz * k; s.dx = dx / d; s.dz = dz / d;
+          s.w ||= this.round(s.x, s.z, S.radius); this.place(s.w, s.x, s.z);
+        }
+        this.fill(s.w, t / land);
+      }
+      if (t < throwAt) {                                                // an arm goes out to it, brings it up over her, and back
+        const P = s.point, out = smooth(S.pick, throwAt - 0.13, t), whip = clamp((t - throwAt + 0.13) / 0.13, 0, 1) ** 2, r = mix(-0.1, 0.19, whip), X = this.home.x + this.x + s.dx * r, Z = this.home.z + this.z + s.dz * r, Y = this.home.y + this.up + mix(0.36, 0.3, whip);
+        P.set(mix(s.from.x, X, out), mix(s.from.y, Y, out) + 0.1 * sin(PI * out), mix(s.from.z, Z, out)); A.grab(s.a, P, smooth(0, S.pick, t), _g); this.hot(s.a, 0.8 * out);
+        if (hits(S.pick)) { s.h = s.like >= 0 ? H.heapPick() : -1; const l = H.lying[s.h]; s.size = l ? l.size : 0.092; s.n = H.take(l ? l.kind : (this.count + s.i) % 2, s.size, s.h); if (this.near) { sfx.shellGrab(); sfx.shellClack(); } }
+        if (s.n >= 0) { A.tip(s.a, s.at); s.at.lerpVectors(P, s.at, smooth(S.pick, S.pick + 0.2, t)); A.tipQuat(s.a, _q); s.turn.slerp(_q, 1 - exp(-12 * dt)); }
+      } else if (t < land) {
+        if (hits(throwAt)) {                                             // away it goes
+          s.from.copy(s.at); this.spot(s.x, s.z, s.rest, s.size * 0.3); const a = hash(this.clock) * TAU; s.lies.setFromUnitVectors(UP, _axis.set(-s.dx, 0.35, -s.dz).normalize()).multiply(_q.setFromAxisAngle(UP, a)); s.spin.set(s.dz, 0.25, -s.dx).normalize();
+          sfx.shellThrow(); juice.feel('impact'); this.bounce(3); O.fx.puff(this.model.siphon, LOOK.color('shellwarden-jet', '#7f8a9c'), 0.03, 0.35, 0.3); O.fx.impact(s.at, this.color, 0.02, 6);
+        }
+        const u = (t - throwAt) / S.flight, d = s.from.distanceTo(s.rest); s.at.lerpVectors(s.from, s.rest, u); s.at.y += (0.06 + d * 0.28) * 4 * u * (1 - u);
+        s.turn.setFromAxisAngle(s.spin, (u - 1) * 15).multiply(s.lies);
+        O.fx.glow.hold(s.at, this.color, 0.14, 0.5); if (floor(t * 60) % 2) O.fx.glow.emit(s.at, _hot.copy(this.color), 0.045, 0.008, 0.28, 0.8);
+        _o.lean = atan2(s.dx, s.dz); _o.curl = 0; if (u < 0.55) A.raise(s.a, 0.8 * (1 - u / 0.55), _o); else if (s.a >= 0 && !s.free) { A.loose(s.a); s.free = true; } this.hot(s.a, 1 - u);
+      } else if (t < home) {
+        if (hits(land)) this.landed(s, S);
+        if (t < pull) {                                                 // it lies where it fell, and its lane fills to her
+          if (!s.lane) { const dx = this.x - s.x, dz = this.z - s.z, d = hypot(dx, dz) || 1; s.dx = dx / d; s.dz = dz / d; s.long = max(0.04, d - 0.11); s.lane = this.lane(s.x - s.dx * 0.03, s.z - s.dz * 0.03, atan2(s.dx, s.dz), s.long + 0.03, S.width, S.height); s.b = this.armTo(atan2(-s.dx, -s.dz), s.a); }
+          this.fill(s.lane, (t - land) / S.wait);
+          const go = clamp((t - pull + 0.24) / 0.24, 0, 1); s.point.copy(s.at); if (go > 0) A.grab(s.b, s.point, go * go * (3 - 2 * go), _g); else { _o.lean = atan2(-s.dx, -s.dz); _o.curl = -0.3; A.raise(s.b, 0.75 * smooth(land + 0.05, pull - 0.26, t), _o); }
+          this.hot(s.b, smooth(land, pull, t)); if (go > 0.6) s.at.y = s.rest.y + 0.006 * sin(t * 90) * go;
+        } else {                                                        // and home it comes
+          if (hits(pull)) { this.drop(s.lane); s.lane = null; sfx.shellGrab(); sfx.shellDrag(clamp(S.drag, 0.34, 0.48)); juice.feel('impact'); this.quake(s.x, s.z, 1); this.dust(s.x, s.z, 6); s.gone = 0; s.lies.copy(s.turn); }
+          const u = ((t - pull) / S.drag) ** 1.5, gone = u * s.long, x = s.x + s.dx * gone, z = s.z + s.dz * gone; s.was.copy(s.at); this.spot(x, z, s.at, s.size * 0.32 + 0.012 * abs(sin(gone * 34)));
+          this.pass(s, S, gone); s.gone = gone;
+          s.turn.setFromAxisAngle(s.spin, 0.5 * sin(gone * 26)).multiply(s.lies); s.point.copy(s.at); A.grab(s.b, s.point, 1, _g); this.press(x, z, S.width * 0.4); if (floor(gone * 25) !== floor((gone - 0.03) * 25)) this.dust(x, z, 2); this.streak(s.at, -s.dx * 0.5, -s.dz * 0.5, 0.018);
+        }
+      } else {                                                          // in under her, round to the side the heap is on, and up onto it
+        if (hits(home)) { this.pass(s, S, s.long); this.bounce(2.5); if (this.near) sfx.shellClack(); s.a = s.h >= 0 ? this.armTo(atan2(this.hoard.x - this.x, this.hoard.z - this.z), s.b) : -1; s.was.copy(s.at); }
+        const u = (t - home) / S.stow, l = H.lying[s.h], by = l ? 0.4 : 1, a0 = atan2(-s.dx, -s.dz), a1 = l ? atan2(this.hoard.x - this.x, this.hoard.z - this.z) : a0, a = a0 + wrap(a1 - a0) * smooth(0, by, u), r = l ? 0.11 : mix(0.11, 0.05, u);
+        this.spot(this.x + sin(a) * r, this.z + cos(a) * r, s.at, s.size * 0.32); if (l) { const k = smooth(by, 1, u); s.at.lerp(l.at, k); s.at.y += 0.12 * sin(PI * k); s.turn.slerp(l.turn, 1 - exp(-9 * dt)); if (u > by - 0.15) { s.point.copy(s.at); A.grab(s.a, s.point, smooth(by - 0.15, by + 0.05, u), _g); } }
+        if (u < by) { s.point.copy(s.at); A.grab(s.b, s.point, 1 - smooth(0, by, u), _g); } else if (s.b >= 0) { A.loose(s.b); s.b = -1; }
+        if (t >= put) { if (l && this.near) sfx.shellClack(); this.stow(s); continue; }
+      }
+      if (s.n >= 0) H.set(s.n, s.at, s.turn, t < throwAt ? 0.4 * smooth(S.pick, throwAt, t) : t < home ? 1 : 1 - smooth(home, put, t));
+    }
+  }
+  landed(s, S) {
+    const O = this.owner, at = this.spot(s.x, s.z, _a); this.drop(s.w); s.w = null; s.free = false; s.at.copy(s.rest); s.turn.copy(s.lies);
+    sfx.shellLand(); juice.feel('impact-big'); this.quake(s.x, s.z, 1.4); this.dust(s.x, s.z, 9);
+    O.fx.impact(_c.copy(at).setY(at.y + 0.02), this.color, 0.045, 16); O.fx.splat(at, LOOK.color('shellwarden-scar', '#3a4150'), S.radius * 0.6, 'dust');
+    if (blastHits(at, S.radius, this.P, this.jelly)) this.struck(S.dmg, at, S.knock);
+  }
+  // what the shell went through since the last frame, on its way home: from where it was to where it is, as wide as its lane
+  pass(s, S, gone) {
+    if (s.caught) return; _dir.set(s.dx, 0, s.dz); const from = this.spot(s.x + s.dx * s.gone, s.z + s.dz * s.gone, _a);
+    if (laneHits(from, _dir, max(0, gone - s.gone), S.width, S.height, this.P, this.jelly)) { s.caught = true; this.struck(S.dragDmg, _c.set(this.P.x - s.dx * 0.1, this.P.y, this.P.z - s.dz * 0.1), S.dragKnock); juice.feel('impact-big'); }
+  }
+
+  // ---- Cloak. She gathers her arms, leaps, spreads, hangs, and comes down flat over her circle, on ground that will hold her
+  cloakStart(S) {
+    this.leaps++; if (this.move !== 'cloak') this.leaps = 1;
+    const g = this.leaps > 1 ? S.again : S.gather, up = g + S.bunch, h = up + S.air, more = this.leaps < (this.e.angry ? S.angryLeaps : S.leaps), end = h + S.settle * (more ? 0.55 : 1), top = S.high, d = S.drop; this.when = { g, up, h }; this.circle = null;
+    this.play('cloak', end, { look: [[0, 1]], tuck: [[0, 0], [g * 0.4, 0.5], [up - 0.03, 1], [up, 1], [up + 0.001, 0]], spread: [[up, 0], [up + 0.12, 1, 'out'], [h + 0.1, 1], [end, 0]], droop: [[up, 0.6], [up + 0.35, 0.25], [h - d, 0.5], [h, 0]], web: [[0, 0], [up, 0.1], [up + 0.22, 1, 'out'], [h + 0.12, 1], [end, 0]],
+      y: [[0, 0.085], [g, 0.06], [up - 0.04, 0.045], [up + 0.3, top, 'out'], [h - d, top + 0.025], [h, 0.035, 'in'], [h + 0.14, 0.042], [end, 0.085]], squash: [[0, 0], [up - 0.04, 0.6], [up + 0.12, -0.5, 'out'], [h - d, -0.05], [h - 0.02, -0.3], [h + 0.03, 0.75, 'out'], [h + 0.2, 0.25], [end, 0]], puff: [[0, 0], [up - 0.05, 1.4], [up + 0.12, -0.9, 'out'], [h - d, 0.2], [h + 0.05, -0.6], [end, 0]],
+      pitch: [[0, 0], [up - 0.05, 0.12], [up + 0.15, 0.3], [h - d, 0], [h, -0.06], [end, 0]], bagz: [[0, 0], [up, 0.1], [up + 0.15, -0.35], [h - d, 0], [h + 0.05, 0.3], [end, 0]], wart: [[0, 0.6], [up, 1.2], [h, 0.8], [end, 0.6]], eye: [[0, 1], [up, 0.7], [up + 0.15, 1.4, 'out'], [end, 1]], blanch: [[up - 0.1, 0], [up + 0.1, 0.4], [up + 0.4, 0]], shake: [[g, 0], [up - 0.08, 0.5], [up, 0]] });
+  }
+  cloak(S) {
+    const t = this.t + 1e-7, dt = this.dt, { g, up, h } = this.when, L = this.leap, R = S.radius, O = this.owner;
+    if (t < g || (!this.circle && t < h)) { this.landing(L, S.leap); this.circle ||= this.round(L.x, L.z, R); this.place(this.circle, L.x, L.z); this.turnTo(this.toward, 5, dt); }
+    if (t < up) this.halt(dt);
+    if (this.now(g)) sfx.shellClack();
+    if (this.now(up)) { sfx.shellCloak(); juice.feel('impact'); this.quake(this.x, this.z, 1.3); for (let i = 0; i < 6; i++) this.dust(this.x + sin(i) * 0.12, this.z + cos(i) * 0.12, 2); L.x0 = this.x; L.z0 = this.z; this.vx = this.vz = 0; }
+    if (t < h) { this.fill(this.circle, t / h); }
+    if (t >= up && this.t - dt < h) { const u = smooth(up, h - S.drop * 0.7, t); this.x = mix(L.x0, L.x, u); this.z = mix(L.z0, L.z, u); if (floor(t * 30) % 2) this.streak(_c.set(this.home.x + this.x + (hash(t) - 0.5) * 0.4, this.home.y + this.pose.y, this.home.z + this.z + (hash(t * 3) - 0.5) * 0.4), 0, 0, 0.012); }
+    if (this.now(h)) {
+      this.drop(this.circle); this.circle = null; this.x = L.x; this.z = L.z; const c = this.spot(L.x, L.z, _a);
+      sfx.shellDrop(); juice.feel('impact-big'); this.bounce(6); this.quake(L.x, L.z, 2.4);
+      for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, s = sin(a), k = cos(a); this.dust(L.x + s * R * 0.92, L.z + k * R * 0.92, 2); this.streak(this.spot(L.x + s * R * 0.9, L.z + k * R * 0.9, _c, 0.015), s * 0.9, k * 0.9, 0.018); } this.press(L.x, L.z, R * 0.9);
+      O.fx.impact(this.spot(L.x, L.z, _c, 0.03), this.color, 0.07, 22); O.fx.splat(this.spot(L.x, L.z), LOOK.color('shellwarden-scar', '#3a4150'), 0.1, 'dust');
+      if (blastHits(c.copy(this.spot(L.x, L.z, _a)), R, this.P, this.jelly)) this.struck(S.dmg, c, S.knock);
+    }
+    if (this.t < this.secs) return false;
+    if (this.leaps < (this.e.angry ? S.angryLeaps : S.leaps)) { this.cloakStart(S); return false; }   // and up again
+    return true;
+  }
+  // where she would come down on you: on you, or as near as her ground and her leap allow
+  landing(to, most) {
+    let x = this.px, z = this.pz; const d = hypot(x - this.x, z - this.z); if (d > most) { x = this.x + (x - this.x) * most / d; z = this.z + (z - this.z) * most / d; }
+    const r = hypot(x, z), w = this.reachable(x, z); if (r > w) { x *= w / r; z *= w / r; } to.x = x; to.z = z;
+  }
+
+  // ---- beaten: she isn't broken, she's well
+  beaten() { this.clearPrints(); this.unfeel(); this.healed = true; this.vx = this.vz = 0; this.arms.loose(); this.play('heal', HEAL.secs, HEAL.keys); }
+  // for the rest of the run (elites.js decor): she lives on her high ground (shellwarden-life.js)
+  after(dt, P, quiet) {
+    this.dt = dt; this.t += dt; this.clock += dt; this.quiet = quiet; this.P = P; this.jelly ||= { height: 0.1 };
+    this.px = P.x - this.home.x; this.pz = P.z - this.home.z; this.toward = atan2(this.px - this.x, this.pz - this.z); this.far = hypot(this.px - this.x, this.pz - this.z); this.near = this.far < 2.2; const yaw0 = this.yaw;
+    if (this.move === 'heal') {
+      const t = this.t, A = this.arms; this.halt(dt);
+      this.line = t < HEAL.rise[0] ? -1 : mix(-0.05, 1.12, clamp((t - HEAL.rise[0]) / (HEAL.rise[1] - HEAL.rise[0]), 0, 1)); this.shells.sick = 1 - smooth(HEAL.rise[0], HEAL.rise[1], t);
+      if (t < HEAL.up) for (let a = 0; a < ARMS; a++) A.slam(a, this.yaw + azimuth(a) + 0.22 * sin(a * 2.3), 0.4 + 0.05 * sin(a * 1.7), smooth(0, 0.55 + 0.04 * a, t), NOW);   // (they go down where they will, and lie)
+      if (this.now(0.5)) { this.quake(this.x, this.z, 1); this.dust(this.x, this.z, 6); }
+      if (this.now(HEAL.rise[1])) { this.sick = 0; this.line = -1; this.quake(this.x, this.z, 1.6); }
+      if (this.now(HEAL.up)) A.loose();
+      if (this.now(HEAL.call)) this.say('well');
+      if (t > HEAL.up) this.turnTo(this.toward, 2, dt);
+      if (t >= HEAL.secs) { this.play('stand', 9e9, WELL); this.life.start(P); }
+    } else this.life.update(dt, P, quiet);
+    this.turning += (wrap(this.yaw - yaw0) / max(dt, 1e-4) - this.turning) * (1 - exp(-10 * dt)); this.kin.update(dt); this.draw(dt, this.toward);
+  }
+
+  // ---- what she's doing now, onto her arms and the model
+  // her arms all at once, as the move's own channels say; let go when none does
+  gather() {
+    const O = this.pose, A = this.arms, on = max(O.tuck, O.spread, O.stuck) > 0.02;
+    if (on) { if (O.stuck >= O.tuck && O.stuck >= O.spread) A.stuck(O.stuck, SOON); else if (O.spread >= O.tuck) A.spread(O.spread, O.droop, WIDE); else A.tuck(O.tuck, SOON); } else if (this.held) A.loose();
+    this.held = on;
+  }
+  stance() {
+    const B = this.base, O = this.pose; for (let i = 0; i < CH.length; i++) O[CH[i]] = B[CH[i]]; O.x = this.x; O.z = this.z; O.yaw = this.yaw; O.y += this.up;
+    const M = this.model.pose; for (const q in REST) M[q] = O[q];
+  }
+  draw(dt, toward) {
+    const B = this.base, O = this.pose, K = this.keys, t = this.t, k = smooth(0, this.fade, t), e = this.e, c = this.clock, M = this.model, calm = this.quiet ? 0 : 1;
+    for (let i = 0; i < CH.length; i++) { const q = CH[i], v = K[q] ? read(K[q], t) : STAND[q]; B[q] = this.from[q] + (v - this.from[q]) * k; O[q] = B[q]; }
+    if (K.rage) this.rage = min(this.rage, read(K.rage, t));
+    { let y = M.ground(this.x, this.z); for (let i = 0; i < 4; i++) y += M.ground(this.x + sin(i * PI / 2) * 0.08, this.z + cos(i * PI / 2) * 0.08); this.up += (y / 5 - this.up) * (1 - exp(-9 * dt)); }   // the ground under her
+    // she is never still: her mantle sways, her warts rise and sink, she leans the way she goes and into a turn
+    if (this.move === 'stand') { O.bagx += 0.12 * sin(c * 0.9) * calm; O.puff += 0.25 * sin(c * 1.3); O.wart += 0.18 * sin(c * 0.6) + 0.12 * sin(c * 1.9); O.y += 0.006 * sin(c * 1.1); O.slit += 0.25 * sin(c * 0.5); }
+    { const s = sin(this.yaw), z = cos(this.yaw), ahead = this.vx * s + this.vz * z, side = this.vx * z - this.vz * s; O.pitch -= 0.5 * ahead * calm; O.roll += 0.5 * side * calm; O.bagz -= 0.7 * ahead; O.bagx -= 0.7 * side + clamp(this.turning, -3, 3) * 0.06; }
+    this.roll = this.roll * exp(-8 * dt); O.roll += this.roll * calm;
+    this.jigV += (-150 * this.jig - 10 * this.jigV) * min(dt, 0.04); this.jig += this.jigV * min(dt, 0.04); O.squash += clamp(this.jig * 0.06, -0.3, 0.3) * calm;
+    const alive = e?.dead ? 0 : 1, pop = alive * (e?.hitPop || 0); O.roll += alive * (e?.flinch || 0) * 0.35; O.pitch += alive * (e?.tilt || 0) * 0.3; O.squash += pop * 0.25; O.eye *= 1 - pop * 0.6; O.wart += pop * 0.4; O.blanch = max(O.blanch, pop * 0.35);
+    if (pop > 0.6 && this.hurtAt < c - 0.25 && this.near) { this.hurtAt = c; sfx.shellHurt(); }
+    this.voice += dt; if (this.voice < 1) O.puff += 0.8 * sin(this.voice * 11) * (1 - this.voice);
+    const blink = (c * 0.27) % 1; if (blink > 0.97 && O.eye > 0.5) O.eye *= 0.1;
+    // her eyes keep you in sight, as far round as they go
+    const g = 1 - exp(-8 * dt), high = (this.P ? this.P.y + (this.jelly?.height || 0.1) * 0.5 : this.home.y) - M.eyeAt.y;
+    this.gazeX += (clamp(wrap(toward - this.yaw), -0.7, 0.7) * O.look - this.gazeX) * g; this.gazeY += (clamp(atan2(high, max(0.1, this.far || 1)), -0.5, 0.5) * O.look - this.gazeY) * g; O.lookx += this.gazeX; O.looky += this.gazeY;
+    O.x = this.x; O.z = this.z; O.yaw = this.yaw; O.y += this.up; for (const q in REST) M.pose[q] = O[q];
+    this.gather(); this.arms.rate = this.move === 'asleep' ? 0.15 : this.healed ? 0.7 : e?.angry ? 1.4 : 1;
+    M.sick = this.sick; M.line = this.line; M.hope = this.healed ? (this.move === 'heal' ? smooth(HEAL.rise[0], HEAL.rise[1] + 0.4, t) : 1) : 0; M.rage = this.healed && this.move !== 'heal' ? 0 : this.rage; M.uniforms.uFlash.value = pop * LOOK.num('shellwarden-flash', 0.14);
+    this.owed += dt; if (this.far > 2.6 && e?.state !== 'windup' && ++this.skip % 4) return;
+    this.arms.update(this.owed); M.update(this.owed); this.shells.update(this.owed); this.owed = 0;
+  }
+}
+const WELL = { wart: [[0, 0.15]], slit: [[0, 1.2]] };                    // how she stands, once well
+const FAR = ['shell', 'cloak'], MID = ['cloak', 'shell', 'reach'], CLOSE = ['reach', 'cloak', 'shell'], UNDER = ['cloak', 'reach', 'shell'];

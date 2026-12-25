@@ -156,6 +156,8 @@
 //               it picks its own attack by where you stand (`brain.pick`), and every third is its roll.
 //   loomwalker  the Loomwalker on another (loomwalker.js), a brain the same way: it picks by where you stand and
 //               whether you're on one of its threads, and spears at least every third time (its legs stick: the opening).
+//   shellwarden the Shellwarden on the Paleshore's stepped high ground (shellwarden.js), a brain the same way: it picks by where you
+//               are, and every third is its long Reach (all eight arms stick: the opening).
 //
 // To the rest of the game each elite is a "proxy" enemy (enemies.addProxy), so bubbles,
 // tentacles, treasures and the minimap treat it like any other target.
@@ -191,6 +193,7 @@ export const ATTACKS = {
   croc: ['volley', 'tail-slam', 'pounce'], bull: ['rush', 'spiral', 'minis'], coffer: ['accordion', 'tongue', 'jewels'],
   bowl: ['ring', 'hum'], pillow: ['spores', 'fairy'], headphones: ['shove', 'stereo'],
   veilcrane: ['steps', 'reach', 'turn', 'leap'], lampback: ['slam', 'lob', 'tail', 'roll'], loomwalker: ['spear', 'snap', 'pluck', 'drop'],
+  shellwarden: ['reach', 'shell', 'cloak'],
   barrowback: ['snap', 'heave', 'spit', 'lure'], gloamwing: ['circle', 'dive', 'clap'], wickmother: ['wick', 'breath', 'toss', 'vigil'],
 };
 
@@ -694,6 +697,11 @@ function loomwalkerModel(spec) {
   const brain = new spec.brain(spec);
   return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.15, 0), r: 0.12, barY: 0.36, hitAt: new THREE.Vector3(0, 0.07, 0) };
 }
+// the Shellwarden (shellwarden-model.js): the same, low among her arms
+function shellwardenModel(spec) {
+  const brain = new spec.brain(spec);
+  return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.12, 0), r: 0.13, barY: 0.3, hitAt: new THREE.Vector3(0, 0.05, 0) };
+}
 function veilcraneModel(spec) {
   const brain = new spec.brain(spec);                                // (jungle.js hands it over: the apartment's acts never load it)
   return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.3, 0), r: 0.12, barY: 0.58, hitAt: new THREE.Vector3(0, 0.15, 0) };   // (hit at the belly: its breast is out of a new jelly's 30 cm Range from beside its Turn)
@@ -727,6 +735,7 @@ const KINDS = {
   wickmother: { name: 'The Wickmother', build: wickmotherModel, down: 'wickHeal' },
   lampback: { name: 'The Lampback', build: lampbackModel, down: 'lampHeal' },
   loomwalker: { name: 'The Loomwalker', build: loomwalkerModel, down: 'loomHeal' },
+  shellwarden: { name: 'The Shellwarden', build: shellwardenModel, down: 'shellHeal' },
 };
 const ONE = new THREE.Vector3(1, 1, 1);
 // the Wall Clock's attacks in 3D (m): the sweeping hand's volume and each chime's ring wall are this

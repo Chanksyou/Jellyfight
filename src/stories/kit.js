@@ -734,6 +734,19 @@ export function startLoom(atk, { at = [0, 0.3], angry = false, hold = true, bubb
   e.brain.force = atk; e.cool = atk ? 0 : 1e9;
   return e;
 }
+// the Shellwarden on the Paleshore's stepped high ground (shellwarden.js): `at` as for the Veilcrane. It picks its own attacks; `atk` makes the next one that ('long': the long Reach)
+export const warden = () => G().run.elites.list.find((e) => e.kind === 'shellwarden');
+export const wardenSpot = (x, z) => topSpot(warden().spec.top, x, z);
+export function startWarden(atk, { at = [0, 0.4], angry = false, hold = true, bubbles = false } = {}) {
+  fresh({ bubbles, lash: false });
+  const e = warden(), P = wardenSpot(...at);
+  tp(P.x, P.y, P.z, Math.atan2(P.x - e.base.x, P.z - e.base.z));
+  if (hold) holdJelly();
+  e.cool = 1e9; step(170);                                             // she has seen you, and is up on her arms
+  if (angry) { e.hp = e.maxHp * 0.6; step(160); }
+  e.brain.force = atk; e.cool = atk ? 0 : 1e9;
+  return e;
+}
 export const clogFight = () => {
   fresh({ hurt: true, bubbles: false, lash: false });
   const { run, menus } = G();
@@ -854,6 +867,10 @@ EVERY_ATTACK.jungle = { veilcrane: Object.fromEntries(ELITE_ATTACKS.veilcrane.ma
   loomwalker: Object.fromEntries(ELITE_ATTACKS.loomwalker.map((name) => [name, { is: 'volume', start: () => startLoom(name, { at: name === 'drop' ? [0, 0.62] : name === 'snap' ? [0, 0.16] : [0, 0.3] }) }])),
   // and its Boss, the Tanglecrown (tanglecrown.js; checked by tanglecrown/every-attack-warns)
   tanglecrown: Object.fromEntries(['strike', 'coil', 'fell', 'sweep', 'charge', 'slam', 'spit', 'burrow'].map((name) => [name, { is: name === 'spit' ? 'shot' : 'volume', start: () => startTangle(name), ...(name === 'slam' && { end: () => step(60 * 6) }) }])) };
+// the Paleshore's own Elites (src/shore.js; checked by shore/shellwarden-every-attack-warns)
+EVERY_ATTACK.shore = {
+  shellwarden: Object.fromEntries(ELITE_ATTACKS.shellwarden.map((name) => [name, { is: 'volume', start: () => startWarden(name) }])),
+};
 // The Tanglecrown's fight (the test jungle's Boss), straight in: roots, fade, its Hollow, and its rise skipped; the jelly held `d` m in front of its head
 export function tangleFight({ hurt = false } = {}) {
   fresh({ bubbles: false, lash: false, elites: false, hurt });

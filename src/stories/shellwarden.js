@@ -1,0 +1,185 @@
+// Stories: the Shellwarden's fight (src/shellwarden.js), the Paleshore's octopus, on shore number 7. Once she is well: ./shellwarden-life.js.
+// Shared helpers are in ./kit.js; src/stories.js imports this file in order.
+
+import { PLAYER } from '../events.js';
+import { CONTENT } from '../content.js';
+import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx.js';
+import { rng } from '../jungle-land.js';
+import { EVERY_ATTACK, G, V, checkAttack, fresh, holdJelly, ok, record, shownWarnings, startWarden, step, story, tp, warden, wardenSpot } from './kit.js';
+
+const SK = () => CONTENT.elites.shellwarden.skills, { sin, cos, hypot, abs, max, min, PI } = Math;
+const hits = (log) => log.filter((d) => d.source === 'shellwarden' && d.targetId === PLAYER).map((d) => d.amount);
+const say = (o) => JSON.parse(JSON.stringify(o, (_, v) => (typeof v === 'number' ? +v.toFixed(3) : v)));
+const T = V(), ALL = [0, 1, 2, 3, 4, 5, 6, 7];
+const swStory = (name, about, play, more = {}) => story('shore/shellwarden-' + name, { about, shore: true, setup() { fresh({ bubbles: false, lash: false }); }, play, ...more });
+// put the held jelly at (x, z) from her spot
+function put(e, x, z) { const P = G().player.position, B = e.brain; P.x = B.home.x + x; P.z = B.home.z + z; P.y = G().APT.jungle.land.at(P.x, P.z) + 0.001; }
+// play one attack to its end (her being stuck is left to play); each(i) runs before every frame
+function whole(e, each = () => {}, most = 900, fps = 60) {
+  let began = false, n = 0;
+  for (; n < most; n++) { each(n); G().GAME.step(1 / fps); began ||= e.state === 'windup'; if (began && e.state === 'idle') break; }
+  e.cool = 1e9;
+  return n;
+}
+// A jelly that reads the floor and nothing else: it sees a lane `late` s after it shows, swims at `pace` of its ordinary speed, never dashes or jumps, and goes the
+// shortest way to somewhere none of the lanes it can see comes down on it, on the way there or after. How far it swam is `far`
+function follower(e, { pace = 0.8, late = 0.25 } = {}) {
+  const B = e.brain, p = G().player.cfg, v = p.walkSpeed * pace, r = (p.radius ?? 0.031) + 0.012; let x = B.px, z = B.pz; const F = { far: 0 };
+  const under = (q, w, a, b) => { const dx = sin(q.yaw), dz = cos(q.yaw), s = (a - B.x) * dx + (b - B.z) * dz, off = abs((a - B.x) * dz - (b - B.z) * dx); return s > 0 && s < q.len + r && off < w / 2 + r; };
+  F.swim = () => {
+    if (B.move !== 'reach') return;
+    const S = SK().reach, L = B.lanes.slice(0, B.laid).filter((q) => !q.done && B.t > q.born + late), d0 = hypot(x - B.x, z - B.z), a0 = Math.atan2(x - B.x, z - B.z); let best = null, cost = 1e9;
+    for (let k = -30; k <= 30; k++) for (const dr of [0, 0.06, -0.06, 0.12]) {
+      const d = d0 + dr, a = a0 + k * 0.035, gx = B.x + sin(a) * d, gz = B.z + cos(a) * d; if (d < 0.2 || d > 0.62) continue;
+      const l = hypot(gx - x, gz - z); if (l >= cost) continue;
+      if (L.every((q) => { const u = l < 1e-6 ? 1 : min(1, (q.at - B.t) * v / l); return !under(q, S.width, x + (gx - x) * u, z + (gz - z) * u); })) { best = [gx, gz, l]; cost = l; }
+    }
+    if (!best) { F.lost = (F.lost || 0) + 1; return; }
+    const go = min(best[2], v / 60); if (go > 1e-6) { x += (best[0] - x) / best[2] * go; z += (best[1] - z) / best[2] * go; F.far += go; } put(e, x, z);
+  };
+  return F;
+}
+
+swStory('sleeps-by-her-heap', "She has the stepped high ground to herself: asleep beside her heap of shells, eyes shut, till you come up onto it. Then one eye opens before the rest of her stirs, her colour runs back, and she is up on her arms.", () => {
+  const { run } = G(), e = warden(), B = e.brain, M = B.model; step(30); const asleep = B.move, shut = B.pose.eye, hid = B.pose.hide, low = B.pose.y, H = B.hoard;
+  const P = wardenSpot(0, 0.5); tp(P.x, P.y, P.z); holdJelly(); let looks = null, stirs = null;
+  for (let k = 0; k < 170; k++) { step(1); if (looks === null && B.pose.eye > 0.7) looks = k; if (stirs === null && B.pose.hide < 0.4) stirs = k; }
+  return ok(run.stage.elites.filter((o) => o.top === e.spec.top).length === 1 && asleep === 'asleep' && shut < 0.4 && hid > 0.6 && hypot(H.x, H.z) < 1 && looks !== null && looks < stirs && B.met && B.move !== 'asleep' && B.pose.y > low + 0.02 && Number.isFinite(M.eyeAt.y), say({ asleep, shut, hid, looks, stirs, move: B.move, heap: hypot(H.x, H.z) }));
+});
+
+swStory('every-attack-warns', "Each of her attacks shows a floor shape with a volume over it, the two filling together, builds no shader, and leaves no Warning behind.", () => {
+  const out = {}, bad = [];
+  for (const [name, a] of Object.entries(EVERY_ATTACK.shore.shellwarden)) { const r = out[name] = checkAttack('shellwarden', name, a); if (!(r.shown && r.filling && r.gone && r.newShaders === 0)) bad.push(name); }
+  return ok(!bad.length, { bad, ...out });
+});
+
+swStory('picks-by-where-you-are', 'Far off she throws; close by she reaches; in between she leaps; never two the same between one long Reach and the next, and every third attack is the long Reach, wherever you are.', () => {
+  const e = startWarden(null), B = e.brain, out = [];
+  for (const d of [0.6, 0.6, 0.6, 0.25, 0.25, 0.25, 0.42, 0.42, 0.42, 0.02, 0.02, 0.02]) { put(e, B.x + sin(B.yaw) * d, B.z + cos(B.yaw) * d); step(1); out.push(B.pick() + (B.long ? ' long' : '')); }
+  return ok(out.join() === 'shell,cloak,reach long,reach,cloak,reach long,cloak,shell,reach long,cloak,shell,reach long', { out });
+});
+
+swStory('reach-is-a-ripple', 'Reach: her eight arms go up, then come down one after another round her, each on the lane it showed, and hit once as the ripple passes. Stand still and it hits; read the floor and step in behind the arms and nothing touches you, at four fifths of your speed and a quarter of a second late, calm and angry, short and long, from any side.', () => {
+  const S = SK().reach, e = startWarden('reach', { at: [0, 0.4] }), a = record('damage_taken'), B = e.brain; let up = 0, gaps = [], last = null, off = 0;
+  B.arms.on((i, x, z) => { if (B.move !== 'reach') return; const q = B.lanes.slice(0, B.laid).filter((l) => l.arm === i && l.done).pop(); if (!q || B.t > q.at + 0.1) return; const dx = x - B.home.x - B.x, dz = z - B.home.z - B.z; off = max(off, abs(dx * cos(q.yaw) - dz * sin(q.yaw))); if (last !== null) gaps.push(B.t - last); last = B.t; });
+  whole(e, () => { if (B.move === 'reach' && B.t > S.rear && B.t < S.windup - 0.15) up = max(up, ALL.filter((i) => !B.arms.planted(i)).length); });
+  B.arms.steps.pop(); const stood = hits(a), out = {}, bad = [];
+  for (const long of [false, true]) for (const angry of [false, true]) for (const at of [[0, 0.4], [0.3, 0.12], [-0.2, -0.33], [0.1, 0.27]]) {
+    const f = startWarden(long ? 'long' : 'reach', { at, angry }), log = record('damage_taken'), F = follower(f); whole(f, F.swim);
+    const k = `${long ? 'long ' : ''}${angry ? 'angry ' : ''}${at}`; out[k] = [hits(log).length, F.far, F.lost || 0]; if (hits(log).length) bad.push(k);
+  }
+  return ok(up === 8 && stood.length === 1 && stood[0] === S.dmg && off < 0.02 && !bad.length, say({ up, stood, off, gaps, bad, ...out }));
+});
+
+swStory('out-and-back', 'Out and back: an arm throws a shell at a circle where you are, and it lies there; then a lane fills from it to her and it is dragged home along it. Stay and both hit; swim off once the circle stops and neither does. The shell is back on the heap after.', () => {
+  const S = SK().shell, e = startWarden('shell', { at: [0, 0.5] }), a = record('damage_taken'), B = e.brain, full = B.shells.lying.filter((l) => l.here).length; let sat = 0, held = 0;
+  whole(e, () => {
+    const s = B.flings.find((q) => q.on); if (!s) return;
+    if (s.t > S.pick + 0.3 && s.t < S.windup - 0.02) held = max(held, s.at.distanceTo(B.arms.tip(s.a, T)));   // it sits in the arm that holds it
+    if (s.t > S.windup + S.flight + 0.05 && s.t < S.windup + S.flight + 0.4) sat = max(sat, hypot(s.at.x - B.home.x - s.x, s.at.z - B.home.z - s.z));
+  });
+  const stood = hits(a); step(90); const back = !B.flings.some((s) => s.on) && B.shells.lying.filter((l) => l.here).length === full;
+  const f = startWarden('shell', { at: [0, 0.5] }), b = record('damage_taken'), v = G().player.cfg.walkSpeed * 0.8 / 60; let x = null, z = 0, wx = 0, wz = 0;
+  whole(f, () => { const C = f.brain, s = C.flings.find((q) => q.on); if (!s || s.t < S.windup * S.lock + 0.25) return; if (x === null) { x = C.px; z = C.pz; wx = s.dz; wz = -s.dx; } if (hypot(x - s.x, z - s.z) < 0.3) { x += wx * v; z += wz * v; } put(f, x, z); });
+  return ok(stood.length === 2 && stood[0] === S.dmg && stood[1] === S.dragDmg && sat < 0.01 && held < 0.06 && back && !hits(b).length, say({ stood, sat, held, back, swam: hits(b).length }));
+});
+
+swStory('cloak-comes-down-flat', 'Cloak: she leaps higher than a jelly jumps and comes down on the circle, her skin spread over it. Inside it hits; just outside it does not; and a jelly at four fifths of its speed is out in time.', () => {
+  const S = SK().cloak, r = G().player.cfg.radius ?? 0.031, out = {}; let high = 0;
+  for (const [name, d] of [['mid', 0], ['in', S.radius + r - 0.02], ['out', S.radius + r + 0.02]]) {
+    const e = startWarden('cloak', { at: [0, 0.4] }), B = e.brain, log = record('damage_taken');
+    whole(e, () => { if (B.move === 'cloak') { high = max(high, B.pose.y); if (B.t > B.when.g + 0.02 && B.t < B.when.h + 0.02) put(e, B.leap.x + d, B.leap.z); } }); out[name] = hits(log);
+  }
+  for (const angry of [false, true]) { const e = startWarden('cloak', { at: [0, 0.4], angry }), B = e.brain, log = record('damage_taken'), v = G().player.cfg.walkSpeed * 0.8 / 60; let x = B.px, z = B.pz; whole(e, () => { if (B.move !== 'cloak' || B.t < B.when.g + 0.25 || B.t > B.when.h) return; let dx = x - B.leap.x, dz = z - B.leap.z, l = hypot(dx, dz); if (l > S.radius + 0.05) return; if (l < 0.02) { dx = B.px > 0 ? -1 : 1; dz = 0.4; l = hypot(dx, dz); } x += dx / l * v; z += dz / l * v; put(e, x, z); }); out[angry ? 'swamAngry' : 'swam'] = hits(log); out[angry ? 'awayAngry' : 'away'] = hypot(x - B.leap.x, z - B.leap.z); }
+  return ok(high > 0.3 && out.mid.length === 1 && out.mid[0] === S.dmg && out.in.length === 1 && !out.out.length && !out.swam.length && !out.swamAngry.length, say({ high, ...out }));
+});
+
+swStory('lands-on-her-own-ground', 'Wherever you stand on her high ground, or just off its edge or in her pools, she comes down on level ground of her own, never over a drop, in a pool or on her heap.', () => {
+  const out = [];
+  for (let i = 0; i < 9; i++) {
+    const a = i / 9 * PI * 2, e = startWarden('cloak', { at: [sin(a) * 0.72, cos(a) * 0.72] }), B = e.brain, M = B.model; let step_ = 0; whole(e, () => {}); const y = M.ground(B.x, B.z);
+    for (let k = 0; k < 8; k++) step_ = max(step_, abs(M.ground(B.x + sin(k * PI / 4) * 0.12, B.z + cos(k * PI / 4) * 0.12) - y));
+    out.push({ at: hypot(B.x, B.z), drop: step_, heap: hypot(B.x - B.hoard.x, B.z - B.hoard.z), jumped: B.leaps });
+  }
+  return ok(out.every((o) => o.drop < 0.055 && o.at < 0.61 && o.heap > 0.3) && out.filter((o) => o.jumped).length >= 7, say(out));   // (down in a pool you are off her ground, and she sleeps on)
+});
+
+swStory('long-reach-leaves-her-stuck', 'Every third attack is the long Reach, two rounds of it. After it all eight arms are stuck flat to the salt for its whole opening while she tugs at them: nothing comes, her head is low, and your hits do their normal damage.', () => {
+  const S = SK().reach, e = startWarden(null), B = e.brain, did = []; e.cool = 0; let was = null;
+  step(60 * 40, () => { if (B.move !== was) { was = B.move; if (e.state === 'windup') did.push(B.move + (B.long && B.move === 'reach' ? ' long' : '')); } return B.move === 'stuck'; });
+  step(20); const hp = e.hp; e.damage(10); const took = hp - e.hp, M = B.model, foot = B.arms.foot(0, T).clone(); let flat = 8, busy = 0, n = 20, head = 0, slid = 0;
+  for (; n < 400 && B.move === 'stuck'; n++) { step(1); if (B.move === 'stuck' && B.t < B.secs - 0.3) { flat = min(flat, ALL.filter((i) => B.arms.planted(i)).length); head = max(head, M.chest.y - e.base.y); slid = max(slid, B.arms.foot(0, T).distanceTo(foot)); } busy += shownWarnings().floor.length; }
+  return ok(did.length === 3 && did[2] === 'reach long' && !did.slice(0, 2).some((d) => d.includes('long')) && abs(n / 60 - S.stuck) < 0.1 && took === 10 && !busy && flat === 8 && head < 0.12 && slid < 0.02, say({ did, secs: n / 60, took, busy, flat, head, slid }));
+});
+
+swStory('real-bubbles-reach-her', "The jelly's own Bubbles find her and take her Health, from as far as a new jelly can reach, while she is stuck and while she isn't.", () => {
+  const e = startWarden(null, { at: [0, 0.3], bubbles: true }), hp = e.hp; step(60 * 3); const up = hp - e.hp, f = startWarden('long', { at: [0, 0.3], bubbles: true }); whole(f, () => {}); const was = f.hp; step(100); return ok(up > 0 && f.hp < was, { up, stuck: was - f.hp });
+});
+
+swStory('frenzied', 'Under 65% Health she blanches and every wart on her stands up; then her ripples run both ways round at once, two shells go out and both come back, and she leaps twice. Her frenzy itself hurts nobody.', () => {
+  const S = SK(), e = startWarden(null), B = e.brain, log = record('damage_taken'); e.hp = e.maxHp * 0.6; let white = 0, horns = 0, saw = false; step(60 * 4, () => { saw ||= B.move === 'rage'; white = max(white, B.pose.blanch); horns = max(horns, B.pose.wart); return saw && B.move !== 'rage'; });
+  const quiet = !hits(log).length, r = startWarden('reach', { angry: true }); let both = 0, laid = 0; whole(r, () => { const L = r.brain.lanes.slice(0, r.brain.laid); laid = max(laid, L.length); both = max(both, L.filter((q) => q.at === L[0]?.at).length); });
+  const s = startWarden('shell', { angry: true, at: [0, 0.5] }); let out = 0, lanes = 0; whole(s, () => { out = max(out, s.brain.flings.filter((q) => q.on).length); lanes = max(lanes, s.brain.flings.filter((q) => q.on && q.lane).length); });
+  const c = startWarden('cloak', { angry: true }); whole(c); const leaps = c.brain.leaps, q = startWarden('long', { angry: true }); whole(q); const stuck = q.brain.secs;
+  return ok(saw && white > 0.8 && horns > 1 && B.rage > 0.9 && quiet && both === 2 && laid === 8 * S.reach.angryLaps && out === 2 && lanes >= 1 && leaps === 2 && stuck === S.reach.angryStuck, say({ saw, white, horns, rage: B.rage, quiet, both, laid, out, lanes, leaps, stuck }));
+});
+
+swStory('same-on-a-slow-phone', 'At 24, 30 and 60 frames a second each attack takes as long, hits as often and ends with her in the same place, and nothing of her flies off.', () => {
+  const out = {}, bad = [];
+  for (const [name, at] of [['reach', [0, 0.4]], ['long', [0, 0.4]], ['shell', [0, 0.5]], ['cloak', [0, 0.45]]]) {
+    const rows = [24, 30, 60].map((fps) => {
+      const e = startWarden(name, { at }), B = e.brain, log = record('damage_taken'); let far = 0; e.cool = 0;
+      const n = whole(e, () => { B.arms.tip(0, T); far = max(far, T.distanceTo(e.base)); if (!Number.isFinite(T.x)) far = 99; }, fps * 12, fps);
+      for (let i = 0; i < fps * 0.7; i++) G().GAME.step(1 / fps);
+      return { hits: hits(log).join(), secs: n / fps, x: B.x, z: B.z, far };
+    });
+    out[name] = rows; const [a, b, c] = rows; if (new Set(rows.map((r) => r.hits)).size > 1 || !a.hits || max(a.secs, b.secs, c.secs) - min(a.secs, b.secs, c.secs) > 0.1 || max(hypot(a.x - c.x, a.z - c.z), hypot(b.x - c.x, b.z - c.z)) > 0.05 || rows.some((r) => r.far > 1)) bad.push(name);
+  }
+  return ok(!bad.length, say({ bad, ...out }));
+});
+
+swStory('stays-on-her-ground', 'More than a minute of fighting a jelly that swims all round her high ground, calm and then angry: she never leaves her level ground, never runs into her heap, uses every attack, gets no new shader, and is never quite still.', () => {
+  const { APT } = G(), e = startWarden(null, { at: [0, 0.4] }), B = e.brain, M = B.model, R = rng(11), did = {}; e.cool = 0; let off = 0, heap = 9, still = 0, worst = 0, x = 0, z = 0.4, gx = 0, gz = 0.4, was = null, bad = 0, py = 0; G().GAME.render(); const built = APT.renderer.info.programs.length;
+  for (let k = 0; k < 60 * 75; k++) {
+    if (hypot(gx - x, gz - z) < 0.02) { const a = R() * PI * 2, d = 0.15 + 0.6 * R(); gx = sin(a) * d; gz = cos(a) * d; } const l = hypot(gx - x, gz - z) || 1, v = 0.3 / 60; x += (gx - x) / l * min(l, v); z += (gz - z) / l * min(l, v); put(e, x, z);
+    if (k === 60 * 38) e.hp = e.maxHp * 0.6;
+    step(1); if (B.move !== was) { was = B.move; did[was] = (did[was] || 0) + 1; }
+    if (!(B.move === 'cloak' && B.t > B.when.g)) off = max(off, abs(M.ground(B.x, B.z)), hypot(B.x, B.z) - 0.55); heap = min(heap, hypot(B.x - B.hoard.x, B.z - B.hoard.z));
+    if (abs(M.chest.y - py) < 1e-6) worst = max(worst, ++still); else still = 0; py = M.chest.y; if (!Number.isFinite(M.chest.x + M.eyeAt.y)) bad++;
+    if (k % 300 === 0) G().GAME.render();
+  }
+  return ok(off < 0.065 && heap > 0.28 && !bad && worst < 5 && did.reach > 5 && did.shell > 2 && did.cloak > 2 && did.stuck > 2 && did.rage === 1 && APT.renderer.info.programs.length === built, say({ off, heap, bad, worst, did, built, now: APT.renderer.info.programs.length }));
+});
+
+swStory('beaten-she-is-well', "Beaten, she isn't broken: she lies down among her arms, and the mark drains out of her from their tips to her head. Her river comes down by itself, no Warning is left, nothing of hers hurts you, and she gets up well.", () => {
+  const { run, APT } = G(), J = APT.jungle, e = startWarden('shell', { at: [0, 0.5] }), B = e.brain, M = B.model; step(80); const mid = shownWarnings().floor.length, log = record('damage_taken'), was = J.waking[e.spec.top];
+  e.damage(1e6); step(6); const left = shownWarnings(), lying = B.move; let low = 9, line = [], n = 0; for (; n < 60 * 9 && B.move === 'heal'; n++) { step(1); low = min(low, M.chest.y - e.base.y); if (n % 30 === 0) line.push(M.line); }
+  step(120); const rises = line.filter((v) => v > -1).every((v, i, a) => !i || v >= a[i - 1]);
+  return ok(mid > 0 && !was && J.waking[e.spec.top] && lying === 'heal' && !left.floor.length && !left.volume.length && rises && B.sick === 0 && M.rage === 0 && M.hope === 1 && B.shells.sick === 0 && !hits(log).length && !run.elites.alive.includes(e) && B.healed, say({ mid, river: [was, J.waking[e.spec.top]], lying, secs: n / 60, low, line, sick: B.sick, rage: M.rage, hope: M.hope, move: B.move }));
+});
+
+swStory('gives-up-when-you-leave', 'Swim off her high ground in the middle of an attack and she stops: her Warnings go, her shell is put back, and she crawls to her spot and curls up asleep.', () => {
+  const out = [];
+  for (const [atk, t] of [['long', 80], ['shell', 95], ['cloak', 60]]) { const e = startWarden(atk, { at: [0, 0.45] }), B = e.brain; step(t); const shown = shownWarnings().floor.length, P = wardenSpot(0, -2.4); tp(P.x, P.y, P.z); step(60); const w = shownWarnings(); step(60 * 14, () => B.move === 'asleep'); out.push({ shown, left: w.floor.length + w.volume.length, state: e.state, move: B.move, home: hypot(B.x, B.z), out: B.flings.filter((s) => s.on).length }); }
+  return ok(out.every((o) => o.shown > 0 && !o.left && o.state === 'idle' && o.move === 'asleep' && o.home < 0.05 && !o.out), say(out));
+});
+
+swStory('a-new-run-starts-her-afresh', 'Start a new run in the middle of any of her attacks, or once she is well: the next one finds her asleep, marked, her heap whole, nothing of the last one lying about, and no more things in the scene than before.', () => {
+  const out = [], { APT } = G(), count = () => { let n = 0; APT.scene.traverse(() => n++); return n; }; fresh({ bubbles: false, lash: false }); step(2); const all = count(), heap = warden().brain.shells.lying.filter((l) => l.here).length, geos = APT.renderer.info.memory.geometries;
+  for (const [atk, t, dead] of [['long', 90], ['shell', 100], ['shell', 130], ['cloak', 70], [null, 20, true]]) {
+    const e = startWarden(atk, { at: [0, 0.45] }); step(t); if (dead) { e.damage(1e6); step(60 * 9); }
+    fresh({ bubbles: false, lash: false }); step(2); const B = warden().brain, w = shownWarnings(); out.push({ left: w.floor.length + w.volume.length, move: B.move, sick: B.sick, hope: B.model.hope, line: B.model.line, flings: B.flings.filter((s) => s.on).length, heap: B.shells.lying.filter((l) => l.here).length, more: count() - all });
+  }
+  return ok(out.every((o) => !o.left && o.move === 'asleep' && o.sick > 0.5 && !o.hope && o.line < 0 && !o.flings && o.heap === heap && o.more <= 0), say({ heap, geos: [geos, APT.renderer.info.memory.geometries], out }));
+});
+
+swStory('her-sounds-are-recordings', 'Every sound role in her pack plays a real recording when its cue is called, and her fight and her healing play every one of them.', async () => {
+  unlockAudio(); const loaded = await loadPack('elite-shellwarden'), packs = await (await fetch('/assets/audio/packs.json')).json(), wait = (ms) => new Promise((r) => setTimeout(r, ms)), roles = Object.entries(packs['elite-shellwarden'].roles);
+  await wait(1500); const missing = [];
+  for (const [role, r] of roles) { freeVoices(); const log = cueLog(() => 0); sfx[r.cue[0]](...r.cue.slice(1)); cueLog(null); if (!log.some((c) => c.cue === role && c.recorded)) missing.push(role); await wait(450); }
+  const log = cueLog(() => 0), calls = new Set(), was = {};
+  for (const n of new Set([...roles.map(([, r]) => r.cue[0])])) { was[n] = sfx[n]; sfx[n] = (...a) => { calls.add(n === 'shellCall' ? n + ' ' + a[0] : n); return was[n].apply(sfx, a); }; }
+  try { for (const [atk, at] of [['long', [0, 0.4]], ['shell', [0, 0.5]], ['cloak', [0, 0.4]]]) { const e = startWarden(atk, { at }); whole(e); step(130); } const e = startWarden(null, { angry: true }); e.damage(20); step(5); e.damage(1e6); step(60 * 7); } finally { Object.assign(sfx, was); cueLog(null); }
+  const want = roles.map(([, r]) => (r.cue[0] === 'shellCall' ? 'shellCall ' + r.cue[1] : r.cue[0])).filter((c) => !calls.has(c));
+  return ok(loaded && !missing.length && !want.length, { loaded, missing, want, played: [...calls] });
+});

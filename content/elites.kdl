@@ -290,3 +290,21 @@ elite "loomwalker" name="The Loomwalker" icon="🕷️" hp=300 aggro=1.25 angry=
     pluck dmg=4 windup=0.95 width=0.08 height=0.07 knock=0.9 rest=0.6
     drop dmg=5 windup=1.5 angryWindup=1.1 climb=0.75 high=0.55 fall=0.16 near=0.55 reach=0.75 lock=0.8 radius=0.16 knock=1.1 rest=0.7
 }
+
+// the Paleshore's: the Shellwarden, an octopus that keeps every big shell on the shore (src/shellwarden.js; s are real s, m). test=#true: only
+// in the test shore (?shore=1). She picks by where you are, never the same twice running, and every third attack is the long Reach:
+//   reach: her eight arms go up in rear= s, then slam down one after another, every= s apart, right round her, from windup= s on. Each has a lane
+//          width= wide, reach= long from her middle, that fills for warn= s; the ripple begins ahead= arms before you, and can hit you once in gap= s.
+//          laps= rounds, the long one longLaps=, again= s between them, each between the lanes of the last; an arm lies lie= s, then lifts. Then the long
+//          one's arms are all stuck for stuck= s (angry: angryStuck=): hit her. Angry, two ripples run both ways round at once: angryLaps=, angryLongLaps=
+//   shell: throws= shells (angry: angryThrows=, every= s apart). An arm has it off the heap after pick= s and throws at windup=, at a circle radius=
+//          wide where you are, no further than reach=, following you until lock= of windup=; it flies flight= s (dmg=). Then a lane width= wide fills
+//          from it to her for wait= s, and it is dragged home in drag= s, hitting what it meets (dragDmg=), and put back in stow= s
+//   cloak: she gathers for gather= s while a circle radius= wide follows you, as far as leap= from her and never off her ground; it stops, she bunches
+//          up for bunch= s, and leaps high= up; air= s later she lands on it, the last drop= s a fall. Angry: angryLeaps= times, gathering for again= s
+// settle= is how long each takes to come to rest, rest= the breath before the next
+elite "shellwarden" name="The Shellwarden" icon="🐙" hp=320 aggro=1.25 angry=0.65 test=#true tip="Step in behind each arm the Shellwarden slams. Hit her while all eight are stuck." proof="shore/shellwarden-long-reach-leaves-her-stuck" {
+    reach dmg=4 windup=0.95 rear=0.45 warn=0.75 every=0.14 ahead=2 laps=1 longLaps=2 angryLaps=2 angryLongLaps=3 again=0.25 angryAgain=0.5 lie=0.16 width=0.16 height=0.2 reach=0.52 gap=0.5 knock=0.5 settle=0.3 stuck=2.0 angryStuck=1.6 rest=0.25
+    shell dmg=4 dragDmg=3 throws=1 angryThrows=2 every=0.7 pick=0.34 windup=0.85 lock=0.6 flight=0.5 radius=0.13 reach=0.74 wait=0.7 drag=0.36 width=0.16 height=0.1 stow=0.6 knock=0.7 dragKnock=0.6 settle=0.3 rest=0.3
+    cloak dmg=6 leaps=1 angryLeaps=2 gather=0.4 again=0.35 bunch=0.45 air=0.9 drop=0.16 high=0.36 leap=0.75 radius=0.32 knock=1.3 settle=0.5 rest=0.25
+}

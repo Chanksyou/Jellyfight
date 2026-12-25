@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { SHARED, lit } from './jungle-shader.js';
 import { LOOK } from './look.js';
 import { ARMS, LEN, NODES, ROOT, azimuth, bodyFrame, thick } from './shellwarden-arms.js';
+import { MARK, markUniforms } from './shore-mark.js';
 import { CUT, EYE, EYER, LIFT, PACKED, PIVOT, POINTS, RING } from './shellwarden-mesh.js';
 
 const TAU = Math.PI * 2, { sin, cos, sqrt, abs, min, max, floor, PI, hypot, pow, exp } = Math;
@@ -29,15 +30,15 @@ const SKIN = 0, CUP = 1, BALL = 2, UPPER = 3, LOWER = 4, WEB = 5;      // what a
 const LOOKS = V(0.80, 0.10, 0.60).normalize();                       // which way her left eye looks out of her head at rest
 const HINGE = V(LOOKS.z, 0, -LOOKS.x).normalize(), OVER = V().crossVectors(LOOKS, HINGE).multiplyScalar(-1);   // the line its lids turn about, front to back, and what is up from there
 if (OVER.y < 0) OVER.negate();
-const FROWN = 0.24, STREAK = 0.30;                                   // how far the upper lids slant down to the front
+const FROWN = 0.24, UPRIGHT = 0.20;                                     // how far the upper lids slant down to the front; how far up her mantle stands at rest from where it would lie
 
 // ------------------------------------------------------------------ shaders
 const VERTEX = `${SHARED}
 #include <common>
 #include <logdepthbuf_pars_vertex>
-attribute vec3 aRise, aHorned; attribute vec4 aWhose, aSkin, aPaint;   // aRise, aHorned: how far it stands up when she does, and its normal then; aWhose: its two arms, what it is part of, and a second streak
+attribute vec3 aRise, aHorned; attribute vec4 aWhose, aSkin, aPaint;   // aRise, aHorned: how far it stands up when she does, and its normal then; aWhose: its two arms, and what it is part of
 uniform highp sampler2D uChain; uniform mat4 uBody; uniform vec2 uBag; uniform vec3 uShape, uLids; uniform float uWart, uWeb;   // uShape: squash, puff, how much of a squash her mantle has of its own; uLids: upper, lower, how far shut
-varying vec3 vN, vP, vB, vNb, vLow; varying vec4 vSkin, vPaint; varying vec4 vWhat; varying float vHaze;
+varying vec3 vN, vP, vB, vNb, vLow; varying vec4 vSkin, vPaint, vWhat; varying float vHaze;
 vec4 node(int row, int i) { return texelFetch(uChain, ivec2(i, row), 0); }
 vec3 turn(vec3 v, vec3 k, float a) { float c = cos(a), s = sin(a); return v * c + cross(k, v) * s + k * dot(k, v) * (1.0 - c); }
 struct Arm { vec3 at, along, up, side; float thin, heat; };
@@ -70,7 +71,7 @@ vec3 softly(vec3 n, float bag) { return turn(turn(n, vec3(1.0, 0.0, 0.0), bag * 
 void main() {
   float kind = aWhose.z, wart = kind < 1.5 ? uWart : 0.0, body = 1.0 - aSkin.x - aSkin.y, bag = kind < 0.5 ? aSkin.z : 0.0, heat = 0.0;
   vec3 p = position + aRise * wart, n = normalize(mix(normal, aHorned, min(1.0, wart))), at = vec3(0.0), nor = vec3(0.0);
-  vB = p; vNb = n; vSkin = aSkin; vPaint = aPaint; vWhat = vec4(aWhose.zw, 0.0, 0.0);
+  vB = p; vNb = n; vSkin = aSkin; vPaint = aPaint; vWhat = vec4(kind, 0.0, 0.0, 0.0);
   if (kind > ${WEB - 0.5}) {
     // the web: position is how far along the two arms, how far across from one to the other
     float k = position.x, t = position.y, hang = 4.0 * t * (1.0 - t), s = ${f1(LEN * 0.66)} * uWeb * k * (1.0 - 0.36 * hang * k);
@@ -105,27 +106,21 @@ void main() {
 const FRAGMENT = `${SHARED}
 #include <common>
 #include <logdepthbuf_pars_fragment>
-uniform sampler2D uHidePic; uniform float uSick, uLine, uHope, uRage, uFlash, uWart, uWeb, uBlanch, uHideK, uSlit, uRimK, uWell;
+uniform sampler2D uHidePic; uniform float uSick, uLine, uHope, uRage, uFlash, uWart, uWeb, uBlanch, uHideK, uSlit, uRimK;
 uniform vec3 uDark, uMid, uPale, uUnderside, uDarkW, uMidW, uPaleW, uCupC, uEyeC, uEyeW, uSaltA, uSaltB, uHot, uGazeL, uGazeR, uLevel;
-varying vec3 vN, vP, vB, vNb, vLow; varying vec4 vSkin, vPaint; varying vec4 vWhat; varying float vHaze;
+varying vec3 vN, vP, vB, vNb, vLow; varying vec4 vSkin, vPaint, vWhat; varying float vHaze;
 // how sick here: healed from the tips of her arms to her head as uLine climbs (vPaint.w: 0 at a tip, 1 at her eyes)
 float sickHere() { return uSick * smoothstep(uLine - 0.1, uLine + 0.02, vPaint.w); }
-float edgeOf() { return uSick * smoothstep(0.08, 0.0, abs(vPaint.w - uLine)) * step(0.01, uLine); }
+float edgeOf() { return uSick * smoothstep(0.035, 0.0, abs(vPaint.w - uLine + 0.05 * (texture2D(uNoise, vB.xz * 6.0 + vB.y * 5.0).g - 0.5))) * step(0.01, uLine); }
 // her hide's picture laid on from three sides, by where the skin was before she moved, so it never swims: xyz which way it rises, w how high
 vec4 hide(vec3 p, vec3 w, out float tone) {
   vec4 x = texture2D(uHidePic, p.zy), y = texture2D(uHidePic, p.xz + 0.37), z = texture2D(uHidePic, p.xy + 0.71);
   tone = dot(vec3(x.a, y.a, z.a), w);
   return vec4(vec3(0.0, x.g - 0.5, x.r - 0.5) * w.x + vec3(y.r - 0.5, 0.0, y.g - 0.5) * w.y + vec3(z.rg - 0.5, 0.0) * w.z, dot(vec3(x.b, y.b, z.b), w));
 }
-// the shore's mark on her: streaks broken into glowing grains, a few loose beside them (swap for shore-mark.js)
-vec3 streaks(float a, float b, float cover, vec3 p, vec3 w, float s, float more) {
-  float g1, g2; hide(p * 41.0, w, g1); hide(p * 97.0 + 0.3, w, g2);
-  float grit = g1 * 0.55 + g2 * 0.45, wob = (g1 - 0.5) * 0.030, far = min(abs(a - 0.5 + wob) / 0.055, abs(b - 0.5 + wob) / 0.040 + 0.30);
-  float core = smoothstep(1.0, 0.25, far) * smoothstep(0.34, 0.60, grit + 0.22 * smoothstep(0.7, 0.0, far)), loose = smoothstep(3.4, 0.8, far) * smoothstep(0.70, 0.80, grit);
-  float k = clamp(core + loose * 0.7, 0.0, 1.0) * cover * (0.8 + 0.2 * sin(uT * 2.6 + p.y * 40.0 + p.x * 23.0));
-  float halo = smoothstep(4.5, 0.0, far) * cover * 0.10;
-  return s * (uCorrupt * k * (0.95 + 0.6 * more) + uCorruptEdge * halo * (1.0 + more));
-}
+${MARK}
+// how much of an edge against what is behind her this is: 1 on the last few millimetres (never thinner than a pixel or two) before her skin turns away. Skin seen at a slant all over is not an edge
+float edge(float nv, vec3 v, float off) { float pix = off * length(dFdx(v)), away = nv / (2.0 * max(1e-5, length(vec2(dFdx(nv), dFdy(nv))))); return smoothstep(1.0, 0.35, away / max(1.8, 0.0024 / pix)) * smoothstep(0.42, 0.22, nv); }
 void main() {
   #include <logdepthbuf_fragment>
   vec3 n = normalize(vN), v = normalize(cameraPosition - vP); float kind = floor(vWhat.x + 0.5); if (kind == ${WEB}.0 && dot(n, v) < 0.0) n = -n;
@@ -135,12 +130,12 @@ void main() {
     // an eye: gold, its rays running in to a flat black slit that stays level whichever way she leans
     vec3 d = normalize(vec3(abs(vB.x), vB.yz) - ${v3(EYE)}); d.x *= sign(vB.x); vec3 g = vB.x > 0.0 ? uGazeL : uGazeR, up = normalize(uLevel - g * dot(g, uLevel)), side = cross(up, g);
     vec2 q = vec2(dot(d, side), dot(d, up)); float r = length(q), ahead = step(0.0, dot(d, g)), a = atan(q.y, q.x);
-    float half_ = 0.20 * uSlit * sqrt(max(0.0, 1.0 - q.x * q.x / 0.40)) + 0.010, slit = smoothstep(half_ + 0.022, half_ - 0.012, abs(q.y - 0.035 + 0.10 * q.x * q.x));
+    float half_ = 0.165 * uSlit * sqrt(max(0.0, 1.0 - q.x * q.x / 0.40)) + 0.010, slit = smoothstep(half_ + 0.022, half_ - 0.012, abs(q.y - 0.035 + 0.10 * q.x * q.x));
     float ray = 0.5 + 0.5 * sin(a * 58.0 + 5.0 * texture2D(uNoise, q * 0.9).g), iris = smoothstep(0.90, 0.84, r) * ahead;
     vec3 gold = mix(uEyeC, uEyeW, well) * (0.40 + 0.75 * ray) * (0.55 + 0.65 * smoothstep(0.1, 0.7, r)) * (1.0 - 0.75 * smoothstep(0.68, 0.9, r)) * (1.0 - 0.45 * smoothstep(0.13, 0.0, abs(q.y - 0.035) - half_));
     float lamp = 0.42 + 0.58 * dot(uMoon, vec3(0.33)) * max(0.0, dot(n, uMoonDir) * 0.6 + 0.4);
     vec3 col = mix(uDark * 0.5, gold * (lamp + 0.45 * s + 0.5 * s * uRage), iris) * (1.0 - slit * ahead);
-    col *= mix(0.35, 1.0, vSkin.w);
+    col *= mix(0.32, 1.0, smoothstep(0.66, 0.12, q.y + 0.18 * q.x * sign(vB.x))) * mix(0.6, 1.0, smoothstep(-0.75, -0.35, q.y));     // (its lids and her brow shade it)
     vec3 h = normalize(v + uMoonDir), r2 = reflect(-v, n);
     col += uMoon * (pow(max(0.0, dot(n, h)), 260.0) * 2.6 + 0.10 * smoothstep(0.2, 0.9, r2.y)) + uJellyColor * uJellyLight * 0.6 / (d2 + 0.02) * pow(max(0.0, dot(n, normalize(v + normalize(j)))), 60.0) * 6.0;
     col += edgeOf() * (uPulse + 0.25) * 0.8 + uFlash;
@@ -151,46 +146,50 @@ void main() {
   }
   vec3 w = pow(abs(normalize(vNb)), vec3(4.0)); w /= w.x + w.y + w.z;
   float web = step(${WEB - 0.5}, kind), cup = step(0.5, kind) * step(kind, 1.5), lid = step(2.5, kind) * step(kind, 4.5), arm = smoothstep(0.075, 0.13, length(vB.xz)) * (1.0 - vSkin.z) * (1.0 - web);
-  float t1, t2; vec4 big = hide(vB * 9.0, w, t1), fine = hide(vB * 33.0 + 0.13, w, t2);
+  float t1, t2, ao = vSkin.w; vec4 big = hide(vB * 9.0, w, t1), fine = hide(vB * 33.0 + 0.13, w, t2);
   float under = 1.0 - smoothstep(-0.45, 0.12, normalize(vNb).y); under *= 1.0 - 0.75 * vSkin.z;
   // her skin leans the light: how the picture climbs across the screen, by how where-it-was runs across it
-  float raised = mix(0.28, 1.0, clamp(uWart, 0.0, 1.2)), rough = (1.0 - 0.72 * under) * (1.0 - 0.75 * lid) * (1.0 - cup) * (1.0 - 0.7 * web);
-  vec3 climb = (big.xyz * 1.9 * raised + fine.xyz * 1.3 * (0.6 + 0.4 * raised)) * rough;
+  float raised = mix(0.28, 1.0, clamp(uWart, 0.0, 1.2)), rough = (1.0 - 0.72 * under) * (1.0 - 0.3 * lid) * (1.0 - cup) * (1.0 - 0.7 * web);
+  vec3 climb = (big.xyz * 1.9 * raised + fine.xyz * 1.7 * (0.6 + 0.4 * raised)) * rough;
   vec3 bx = dFdx(vB), by = dFdy(vB), px = dFdx(vP), py = dFdy(vP), r1 = cross(py, n), r2 = cross(n, px); float det = dot(px, r1), hx = dot(climb, bx), hy = dot(climb, by);
   float rho = vWhat.z; if (cup > 0.5) { float up = (smoothstep(0.30, 0.72, rho) - smoothstep(0.80, 1.0, rho) * 0.5) * 0.0050; hx = dFdx(up); hy = dFdy(up); }
+  if (lid > 0.5) { vec3 e = vec3(abs(vB.x), vB.yz) - ${v3(EYE)}; float fold = abs(sin(dot(e, vec3(-0.25, 0.95, 0.18)) * 620.0 + 7.0 * t1 + 3.0 * t2)); hx += dFdx(fold) * 0.0007; hy += dFdy(fold) * 0.0007; ao *= mix(0.55, 1.0, smoothstep(0.0, 0.45, fold)); }          // (thin skin, folded fine along them)
   vec3 bent = normalize(abs(det) * n - sign(det) * (hx * r1 + hy * r2));
   float high = mix(big.w, fine.w, 0.35) * rough;                       // 0 down in a crease .. 1 on top of a wart
   // its colours: dark wine brown in clouds, warts paler, her arms banded, pale underneath
   float cloud = smoothstep(0.34, 0.66, vPaint.z + (t1 - 0.5) * 0.35), band = arm * smoothstep(0.50, 0.85, 0.5 + 0.5 * sin(length(vB.xz) * 118.0 + 5.0 * vPaint.z + 3.0 * t1));
   vec3 dark = mix(uDark, uDarkW, well), mid = mix(uMid, uMidW, well), pale = mix(uPale, uPaleW, well);
   vec3 base = mix(dark, mid, cloud); base = mix(base, pale, clamp((smoothstep(0.52, 0.95, big.w) * 0.42 + smoothstep(0.62, 0.95, fine.w) * 0.16) * rough + smoothstep(0.70, 0.86, vPaint.z + (t2 - 0.5) * 0.25) * 0.30, 0.0, 0.75) * (1.0 - 0.4 * well));
+  float crest = vPaint.x * min(1.0, uWart * 1.6); base = mix(base, pale, crest * crest * 0.38 * (1.0 - 0.6 * well)); base *= 1.0 - 0.45 * min(1.0, uWart * 1.6) * smoothstep(0.16, 0.0, vPaint.x) * (1.0 - under) * (1.0 - 0.5 * arm) * (1.0 - lid);
   base *= mix(1.0, 0.42, smoothstep(0.42, 0.12, big.w) * rough) * (1.0 - 0.45 * band * (1.0 - under));
   base = mix(base, uUnderside * (0.8 + 0.4 * t2), under * (0.30 + 0.50 * arm));
   if (cup > 0.5) base = mix(uCupC * (0.85 + 0.3 * t2), uUnderside * 0.18, smoothstep(0.66, 0.30, rho)) * mix(1.0, 0.55, smoothstep(0.88, 1.0, rho));
-  base = mix(base, base * 0.75, lid * 0.5);
+  base = mix(base, base * 0.7, lid * 0.5);
   base = mix(base, uPale * vec3(1.35, 1.3, 1.3) * (0.7 + 0.3 * high), uBlanch * 0.85);
   float salty = clamp(uHideK * 1.5 - 0.5 * (1.0 - t1) * 1.0, 0.0, 1.0); base = mix(base, mix(uSaltA, uSaltB, smoothstep(0.35, 0.8, vPaint.z * 0.4 + 0.6 * big.w)) * (0.8 + 0.4 * t2), salty);
   // the light: open sky, the salt below, the moon wrapped round her, the jelly beside her
-  float ao = vSkin.w, m = dot(bent, uMoonDir);
+  float m = dot(bent, uMoonDir);
   vec3 L = mix(uUnder, uSky, bent.y * 0.5 + 0.5) * ao + uMoon * max(0.0, (m + 0.28) / 1.28) * mix(0.45, 1.0, ao) + vLow * (0.6 - 0.4 * n.y);
   L += uJellyColor * uJellyLight * 1.5 / (d2 + 0.012) * (0.25 + 0.75 * max(0.0, dot(j / sqrt(d2 + 1e-6), bent)));
-  float nv = abs(dot(bent, v)), rim = smoothstep(0.60, 1.0, 1.0 - abs(dot(n, v)));
+  float nv = abs(dot(bent, v)), rim = edge(abs(dot(n, v)), v, distance(cameraPosition, vP)) * smoothstep(0.30, 0.65, ao);
   vec3 col = base * L * 1.35;
   col += base * vec3(1.0, 0.45, 0.35) * uMoon * pow(clamp(1.0 - abs(m), 0.0, 1.0), 3.0) * 0.12 * ao;                                   // (light gets a little way into her)
   if (web > 0.5) {
     // the web stretched thin: what is behind comes through it, ruddy, with veins branching from the arms
-    float t = vWhat.w, vein = smoothstep(0.10, 0.0, abs(texture2D(uNoise, vec2(vWhat.z * 0.55, abs(t - 0.5) * 0.7 + t * 0.1)).g - 0.5)) * smoothstep(0.0, 0.25, abs(t - 0.5)), through = max(0.0, 0.35 - 0.65 * m) + 0.35 * pow(1.0 - nv, 2.0);
-    col = col * 0.8 + mix(vec3(0.40, 0.085, 0.10), uMidW, well) * (uMoon + uSky * 0.6) * through * (0.75 + 0.5 * t1) * (1.0 - 0.55 * vein);
+    float t = vWhat.w, k = vWhat.z, in_ = min(t, 1.0 - t), a1 = abs(texture2D(uNoise, vec2(k * 0.42 + in_ * 0.35, in_ * 0.22 + step(0.5, t) * 0.37)).g - 0.5), a2 = abs(texture2D(uNoise, vec2(k * 1.1 - in_ * 0.9, in_ * 0.7 + step(0.5, t) * 0.61) + 0.2).r - 0.5);
+    float vein = max(smoothstep(0.045, 0.008, a1), 0.6 * smoothstep(0.035, 0.0, a2)) * smoothstep(0.50, 0.30, in_), thin = smoothstep(0.02, 0.34, in_) * smoothstep(0.05, 0.55, k), cord = smoothstep(0.93, 1.0, k);
+    vec3 behind = mix(uUnder * 0.9 + vLow * 0.3, uSky * 0.75, smoothstep(-0.5, 0.35, -v.y)); float sun = max(0.0, 0.30 - 0.70 * m) + 0.30 * pow(1.0 - nv, 2.0);
+    vec3 lit_ = mix(vec3(0.42, 0.105, 0.125), uMidW * vec3(0.95, 0.62, 0.55), well) * (0.55 + 0.75 * smoothstep(0.25, 0.75, t1)) * mix(0.7, 1.15, k);
+    col = mix(col, behind * lit_ * 1.5 + lit_ * uMoon * sun * 1.25 + col * 0.25, 0.25 + 0.65 * thin) * (1.0 - 0.62 * vein * (1.0 - cord)) + lit_ * uMoon * cord * 0.35;
   }
   // wet: the moon on it, and the sky in it
   float wet = (0.35 + 0.65 * smoothstep(0.30, 0.62, vPaint.z * 0.5 + 0.5 * t1)) * mix(0.55, 1.0, high) * (1.0 - 0.6 * salty), F = 0.035 + 0.5 * pow(1.0 - nv, 4.0); vec3 hv = normalize(v + uMoonDir), rr = reflect(-v, bent);
   col += uMoon * (pow(max(0.0, dot(bent, hv)), 46.0) * 0.55 + pow(max(0.0, dot(bent, hv)), 220.0) * 1.1) * wet * mix(0.3, 1.0, ao);
   col += mix(uUnder, uSky * 1.25, smoothstep(-0.2, 0.7, rr.y)) * F * wet * ao;
   col += uPulse * well * (rim * 0.10 + 0.05 * smoothstep(0.75, 1.0, sin(uT * 1.1 - vPaint.w * 9.0)) * smoothstep(0.45, 0.8, t1));     // healed: a little of the shore's own light goes along her now and then
-  col += streaks(vPaint.x, vWhat.y, vPaint.y * (1.0 - 0.85 * under) * (1.0 - cup) * (1.0 - web * 0.5), vB, w, s, uRage);
-  col += s * uCorruptEdge * rim * uRimK * (0.35 + 0.65 * smoothstep(0.35, 0.7, t2)) * (1.0 - cup) * (0.45 + 0.55 * ao);                  // the outline
+  col = shoreMark(col, vB * 1.25, 0.4, s * (1.0 - 0.8 * under) * (1.0 - cup) * (1.0 - 0.8 * lid) * (1.0 + 0.35 * uRage), rim * uRimK * (0.7 + 0.6 * t2));
   float heat = web > 0.5 ? 0.0 : vWhat.w;
-  col = mix(col, uHot * (0.30 + 0.55 * high + 0.35 * under + 0.9 * rim + 0.8 * cup), clamp(heat, 0.0, 1.0) * (0.35 + 0.25 * under + 0.25 * cup)); col += uHot * heat * (0.22 + 0.5 * rim);
+  col = mix(col, uHot * (0.30 + 0.55 * high + 0.35 * under + 0.9 * rim + 0.8 * cup), clamp(heat, 0.0, 1.0) * (0.30 + 0.20 * under + 0.25 * cup)); col += uHot * heat * (0.10 + 0.25 * high + 0.6 * rim);
   col += edgeOf() * (uPulse + 0.25) * 0.8;
   col += uFlash * vec3(1.0);
   gl_FragColor = vec4(mix(col, uHaze, vHaze), 1.0);
@@ -205,13 +204,14 @@ const vnoise = (x, y, z) => {
   const q = (b, c) => mix(hash(i, j + b, k + c), hash(i + 1, j + b, k + c), u); return mix(mix(q(0, 0), q(1, 0), v), mix(q(0, 1), q(1, 1), v), w);
 };
 const cloud = (x, y, z) => vnoise(x, y, z) * 0.57 + vnoise(x * 2.03 + 7, y * 2.03 + 7, z * 2.03 + 7) * 0.29 + vnoise(x * 4.1 + 14, y * 4.1 + 14, z * 4.1 + 14) * 0.14;   // 0..1, about 0.5
-// her warts: a bump round most of a scatter of points, each its own size. c: how far apart they are (m)
-function warts(x, y, z, c) {
-  x /= c; y /= c; z /= c; const I = floor(x), J = floor(y), K = floor(z); let h = 0;
+// her warts: a bump round most of a scatter of points, each its own size. c: how far apart they are (m). How high it is there, 0..1; `g`: how that climbs along x, y and z (1/m)
+function warts(x, y, z, c, g) {
+  x /= c; y /= c; z /= c; const I = floor(x), J = floor(y), K = floor(z); let h = 0; g[0] = g[1] = g[2] = 0;
   for (let i = I - 1; i <= I + 1; i++) for (let j = J - 1; j <= J + 1; j++) for (let k = K - 1; k <= K + 1; k++) {
     const own = hash(i, j, k + 77); if (own < 0.25) continue;
-    const d = hypot(i + 0.15 + 0.7 * hash(i, j, k) - x, j + 0.15 + 0.7 * hash(i + 31, j, k) - y, k + 0.15 + 0.7 * hash(i, j + 57, k) - z) / (0.45 + 0.4 * own);
-    if (d < 1) h = max(h, (1 - d * d) ** 1.5 * (0.35 + 0.65 * own));
+    const r = 0.45 + 0.4 * own, dx = (x - i - 0.15 - 0.7 * hash(i, j, k)) / r; if (dx * dx >= 1) continue;
+    const dy = (y - j - 0.15 - 0.7 * hash(i + 31, j, k)) / r, dz = (z - k - 0.15 - 0.7 * hash(i, j + 57, k)) / r, in_ = 1 - dx * dx - dy * dy - dz * dz; if (in_ <= 0) continue;
+    const big = 0.35 + 0.65 * own, q = in_ ** 0.25 * big, v = q * in_; if (v > h) { h = v; const s = -2.5 * q / (r * c); g[0] = dx * s; g[1] = dy * s; g[2] = dz * s; }
   }
   return h;
 }
@@ -238,16 +238,36 @@ function grow() {
   if (grown) return grown;
   const P = [], N = [], R = [], M = [], W = [], S = [], ix = [];         // points, normals; how far each rises and its normal then; whose it is; what it goes with
   const put = (p, n, whose, skin) => { P.push(p[0], p[1], p[2]); N.push(n[0], n[1], n[2]); R.push(0, 0, 0); M.push(n[0], n[1], n[2]); W.push(whose[0], whose[1], whose[2], 0); S.push(skin[0], skin[1], skin[2], skin[3]); return P.length / 3 - 1; };
+  // her head and mantle get four triangles for each sculpted one, bowed out as its corners' normals say, so that her warts are real and nothing of her outline is flat
+  const refine = () => {
+    const mid = new Map(), fine = (i) => i < POINTS && (S[i * 4 + 2] > 0.3 || (N[i * 3 + 1] > -0.1 && P[i * 3 + 1] > 0.004)), old = ix.splice(0), t = [0, 0, 0], e = [0, 0, 0];
+    const half = (a, b) => {
+      if (!fine(a) || !fine(b) || hypot(P[a * 3] - P[b * 3], P[a * 3 + 1] - P[b * 3 + 1], P[a * 3 + 2] - P[b * 3 + 2]) < 0.0053) return -1; const key = a < b ? a * 65536 + b : b * 65536 + a; let k = mid.get(key); if (k !== undefined) return k;
+      let wa = 0, wb = 0; for (let q = 0; q < 3; q++) { const d = P[b * 3 + q] - P[a * 3 + q]; wa += d * N[a * 3 + q]; wb -= d * N[b * 3 + q]; }
+      const whose = [0, 0, 0, 0, 0, 0, 0, 0]; let all = 0; for (const i of [a, b]) for (const q of [0, 1]) { whose[W[i * 4 + q]] += S[i * 4 + q] / 2; all += S[i * 4 + q] / 2; }
+      const best = [0, 1, 2, 3, 4, 5, 6, 7].sort((i, j) => whose[j] - whose[i]), two = whose[best[0]] + whose[best[1]] || 1, avg = (A, w, q) => (A[a * w + q] + A[b * w + q]) / 2;
+      k = put([0, 1, 2].map((q) => avg(P, 3, q) - (wa * N[a * 3 + q] + wb * N[b * 3 + q]) / 8), [0, 1, 2].map((q) => avg(N, 3, q)), [best[0], best[1], SKIN], [whose[best[0]] * all / two, whose[best[1]] * all / two, avg(S, 4, 2), avg(S, 4, 3)]);
+      for (let q = 0; q < 3; q++) { R[k * 3 + q] = avg(R, 3, q); M[k * 3 + q] = avg(M, 3, q); } if (high.has(a) || high.has(b)) high.add(k);
+      mid.set(key, k); return k;
+    };
+    for (let i = 0; i < old.length; i += 3) {
+      for (let q = 0; q < 3; q++) t[q] = old[i + q]; for (let q = 0; q < 3; q++) e[q] = half(t[q], t[(q + 1) % 3]);
+      const many = (e[0] >= 0) + (e[1] >= 0) + (e[2] >= 0); if (!many) { ix.push(...t); continue; }
+      if (many === 3) { ix.push(t[0], e[0], e[2], e[0], t[1], e[1], e[2], e[1], t[2], e[0], e[1], e[2]); continue; }
+      const r = many === 1 ? e.findIndex((q) => q >= 0) : (e.findIndex((q) => q < 0) + 1) % 3, [a, b, c, x, y] = [t[r], t[(r + 1) % 3], t[(r + 2) % 3], e[r], e[(r + 1) % 3]];   // (cut one side, or that and the next)
+      if (many === 1) ix.push(a, x, c, x, b, c); else ix.push(x, b, y, a, x, y, a, y, c);
+    }
+  };
   // --- the sculpted skin
   const at = unpack(PACKED.at, Int16Array), nor = unpack(PACKED.normal, Int8Array), arms = unpack(PACKED.arms, Uint8Array), skin = unpack(PACKED.skin, Uint8Array), horn = unpack(PACKED.horn, Uint16Array), rise = unpack(PACKED.rise, Int8Array), horned = unpack(PACKED.horned, Int8Array);
   for (let i = 0; i < POINTS; i++) put([0, 1, 2].map((q) => at[i * 3 + q] / 32767 * 0.32), [0, 1, 2].map((q) => nor[i * 3 + q] / 127), [arms[i] & 7, arms[i] >> 3, SKIN], [0, 1, 2, 3].map((q) => skin[i * 4 + q] / 255));
-  const high = new Set(horn); horn.forEach((i, k) => { for (let q = 0; q < 3; q++) { R[i * 3 + q] = rise[k * 3 + q] / 127 * 0.06; M[i * 3 + q] = horned[k * 3 + q] / 127; } });
+  const high = new Set(horn); horn.forEach((i, k) => { for (let q = 0; q < 3; q++) { R[i * 3 + q] = rise[k * 3 + q] / 127 * 0.076; M[i * 3 + q] = horned[k * 3 + q] / 127; } });
   for (const i of unpack(PACKED.index, Uint16Array)) ix.push(i);
   // --- the rest of each arm, on from the ring it was sewn to: rings of fewer points as it thins, each half a step round from the last
   const rings = []; for (let s = CUT, k = 0; s < LEN - 0.004; k++) { rings.push([s, s < 0.19 ? RING : s < 0.27 ? 12 : s < 0.345 ? 10 : s < 0.395 ? 8 : 6, k % 2 / 2]); s += mix(0.0112, 0.0075, (s - CUT) / (LEN - CUT)); }
   const ways = Array.from({ length: ARMS }, (_, a) => [sin(azimuth(a)), cos(azimuth(a))]), slim = (thick(0.6) - thick(0.4)) / (0.2 * LEN);
   const starts = Array.from({ length: ARMS }, () => []);
-  const ring = (a, k) => { const [s, n, off] = rings[k], [dx, dz] = ways[a], r = thick(s / LEN), flat = 0.16 * smooth(0, 5, k); starts[a][k] = P.length / 3;
+  const ring = (a, k) => { const [s, n, off] = rings[k], [dx, dz] = ways[a], r = thick(s / LEN) * sqrt(1 - clamp((s - LEN + 0.012) / 0.0125) ** 2 * 0.75), flat = 0.16 * smooth(0, 5, k); starts[a][k] = P.length / 3;
     for (let j = 0; j < n; j++) { const w = (j + off) / n * TAU, c = cos(w), h = sin(w), low = h < 0 ? 1 - flat * h * h : 1, nx = c, ny = h; put([dx * (ROOT + s) + dz * c * r, h * r * low, dz * (ROOT + s) - dx * c * r], [dz * nx - dx * slim, ny, -dx * nx - dz * slim], [a, a, SKIN], [1, 0, 0, 0.72 + 0.28 * smooth(-0.8, 0.3, h)]); } };
   for (let a = 0; a < ARMS; a++) ring(a, 0);                            // (the sculpted skin's triangles count on these coming first)
   for (let a = 0; a < ARMS; a++) {
@@ -258,26 +278,28 @@ function grow() {
     const [dx, dz] = ways[a], tip = put([dx * (ROOT + LEN + 0.003), 0, dz * (ROOT + LEN + 0.003)], [dx, 0, dz], [a, a, SKIN], [1, 0, 0, 1]), B = starts[a][rings.length - 1], m = rings[rings.length - 1][1];
     for (let j = 0; j < m; j++) ix.push(B + j, B + (j + 1) % m, tip);
   }
+  refine();
   const skins = P.length / 3;
-  // --- how far each point of it all stands up: her big warts, on top of her arms and all over her mantle
-  const h = (x, y, z, bag) => 0.0092 * bag * warts(x, y, z, 0.027) + (0.0052 - 0.002 * bag) * warts(x + 5, y, z, 0.0195);
+  // --- how far each point of it all stands up: warts big and small crowded together, biggest on her mantle, least toward the ends of her arms; on top of the horns she was sculpted with
+  const tall = new Float32Array(skins), ga = [0, 0, 0], gb = [0, 0, 0], g_ = [0, 0, 0];
   for (let i = 0; i < skins; i++) {
     const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], nx = N[i * 3], ny = N[i * 3 + 1], nz = N[i * 3 + 2], l = hypot(nx, ny, nz) || 1; N[i * 3] /= l; N[i * 3 + 1] /= l; N[i * 3 + 2] /= l;
-    if (high.has(i)) continue;
-    const bag = S[i * 4 + 2], r = hypot(x, z), out = i < POINTS ? 0 : smooth(CUT, LEN, r - ROOT), eye = hypot(abs(x) - EYE[0], y - EYE[1], z - EYE[2]), much = (1 - 0.8 * out) * max(smooth(-0.35, 0.25, ny / l), 0.85 * bag) * smooth(0.036, 0.055, eye), e = 0.003;
-    if (much < 0.02) { M[i * 3] = N[i * 3]; M[i * 3 + 1] = N[i * 3 + 1]; M[i * 3 + 2] = N[i * 3 + 2]; continue; }
-    const at0 = h(x, y, z, bag), gx = (h(x + e, y, z, bag) - at0) / e * much, gy = (h(x, y + e, z, bag) - at0) / e * much, gz = (h(x, y, z + e, bag) - at0) / e * much, ux = N[i * 3], uy = N[i * 3 + 1], uz = N[i * 3 + 2], d = gx * ux + gy * uy + gz * uz, qx = ux - gx + d * ux, qy = uy - gy + d * uy, qz = uz - gz + d * uz, q = hypot(qx, qy, qz);
-    R[i * 3] = ux * at0 * much; R[i * 3 + 1] = uy * at0 * much; R[i * 3 + 2] = uz * at0 * much; M[i * 3] = qx / q; M[i * 3 + 1] = qy / q; M[i * 3 + 2] = qz / q;
+    const bag = S[i * 4 + 2], out = clamp(S[i * 4] + S[i * 4 + 1]) * smooth(0.10, LEN * 0.8, hypot(x, z) - ROOT), eye = hypot(abs(x) - EYE[0], y - EYE[1], z - EYE[2]), horn = high.has(i) ? hypot(R[i * 3], R[i * 3 + 1], R[i * 3 + 2]) : 0;
+    const head = (1 - clamp(S[i * 4] + S[i * 4 + 1])) * smooth(0.02, 0.05, y), much = (1 - 0.92 * out) * max(smooth(-0.30, 0.30, ny / l), 0.9 * max(bag, head)) * smooth(0.0290, 0.0355, eye) * (1 - 0.7 * smooth(0.002, 0.009, horn)), ml = hypot(M[i * 3], M[i * 3 + 1], M[i * 3 + 2]) || 1, ux = M[i * 3] / ml, uy = M[i * 3 + 1] / ml, uz = M[i * 3 + 2] / ml;
+    const A = bag && warts(x, y, z, 0.031, ga), B = warts(x + 5, y, z, 0.0185, gb), ka = 0.0118 * bag, kb = 0.0084 - 0.0014 * bag, less = 0.35 * bag; if (!bag) ga.fill(0);
+    const at0 = ka * A + kb * B * (1 - less * A); for (let q = 0; q < 3; q++) g_[q] = much * (ka * ga[q] + kb * (gb[q] * (1 - less * A) - B * less * ga[q]));
+    const [gx, gy, gz] = g_, d = gx * ux + gy * uy + gz * uz, qx = ux - gx + d * ux, qy = uy - gy + d * uy, qz = uz - gz + d * uz, q = hypot(qx, qy, qz);
+    R[i * 3] += ux * at0 * much; R[i * 3 + 1] += uy * at0 * much; R[i * 3 + 2] += uz * at0 * much; M[i * 3] = qx / q; M[i * 3 + 1] = qy / q; M[i * 3 + 2] = qz / q; tall[i] = clamp(at0 * much / 0.0105 + horn / 0.022);
   }
   // --- suckers, two rows down the big part of every arm: a cup each, whose hollow the shader draws. Near her crown one goes with whatever skin it sits on
   const low = []; for (let i = 0; i < POINTS; i++) if (P[i * 3 + 1] < 0.005) low.push(i);
-  for (let a = 0; a < ARMS; a++) for (let s = 0.030, k = 0; s < LEN * 0.72; k++) {
+  for (let a = 0; a < ARMS; a++) for (let s = 0.046, k = 0; s < LEN * 0.80; k++) {
     const r = thick(s / LEN), q = 0.40 * r + 0.0010, [dx, dz] = ways[a];
     for (const side of [1, -1]) {
       const l = s + side * q * 0.45, c0 = 0.60 * side, u0 = -0.80, R0 = thick(l / LEN) * (1 - 0.10 * smooth(CUT, CUT + 0.05, l)), C = [dx * (ROOT + l) + dz * c0 * R0, u0 * R0, dz * (ROOT + l) - dx * c0 * R0], D = [dz * c0, u0, -dx * c0], T = [dx, 0, dz], B = [D[1] * T[2] - D[2] * T[1], D[2] * T[0] - D[0] * T[2], D[0] * T[1] - D[1] * T[0]];
       let whose = [a, a, CUP], goes = [1, 0, 0, 0.85];
       if (l < CUT + 0.004) { let best = 9, i0 = 0; for (const i of low) { const e = (P[i * 3] - C[0]) ** 2 + (P[i * 3 + 1] - C[1]) ** 2 + (P[i * 3 + 2] - C[2]) ** 2; if (e < best) { best = e; i0 = i; } } whose = [W[i0 * 4], W[i0 * 4 + 1], CUP]; goes = [S[i0 * 4], S[i0 * 4 + 1], 0, 0.8]; }
-      const n = q > 0.0105 ? 10 : 8, first = P.length / 3;
+      const n = q > 0.0105 ? 10 : q > 0.0062 ? 8 : 6, first = P.length / 3;
       for (const [rr, hh, rho, tilt] of [[1.0, -0.42, 1, 2.5], [0.88, 0.30, 0.78, 0.6]]) for (let j = 0; j < n; j++) { const w = j / n * TAU, c = cos(w), e = sin(w), o = [0, 1, 2].map((i) => T[i] * c + B[i] * e); put([0, 1, 2].map((i) => C[i] + (o[i] * rr + D[i] * hh) * q), D.map((d, i) => (d + o[i] * tilt) / hypot(1, tilt)), whose, [goes[0], goes[1], rho, goes[3]]); }
       const mid = put(C.map((c, i) => c + D[i] * q * 0.12), D, whose, goes);
       for (let j = 0; j < n; j++) { const j1 = (j + 1) % n; ix.push(first + j, first + n + j1, first + j1, first + j, first + n + j, first + n + j1, first + n + j, mid, first + n + j1); }
@@ -297,14 +319,13 @@ function grow() {
     }
   }
   // --- the web, a sheet from each arm to the next (its points: how far along, how far across)
-  for (let a = 0; a < ARMS; a++) { const k0 = P.length / 3, b = (a + 1) % ARMS; for (let i = 0; i <= 8; i++) for (let j = 0; j <= 6; j++) put([i / 8, j / 6, 0], [0, 1, 0], [a, b, WEB], [0.5, 0.5, 0, 0.9]); for (let i = 0; i < 8; i++) for (let j = 0; j < 6; j++) { const k = k0 + i * 7 + j; ix.push(k, k + 1, k + 7, k + 1, k + 8, k + 7); } }
-  // --- what the shader paints by: two winding fields whose middles are the streaks, where there are any, how dark it is, and how far toward her head
+  for (let a = 0; a < ARMS; a++) { const k0 = P.length / 3, b = (a + 1) % ARMS; for (let i = 0; i <= 6; i++) for (let j = 0; j <= 10; j++) put([i / 6, j / 10, 0], [0, 1, 0], [a, b, WEB], [0.5, 0.5, 0, 0.9]); for (let i = 0; i < 6; i++) for (let j = 0; j < 10; j++) { const k = k0 + i * 11 + j; ix.push(k, k + 1, k + 11, k + 1, k + 12, k + 11); } }
+  // --- what the shader paints by: how high it stands (its warts' tops are paler, and what is between them dark), how dark it is, and how far toward her head
   const n = P.length / 3, paint = new Uint8Array(n * 4);
   for (let i = 0; i < n; i++) {
     let x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; const kind = W[i * 4 + 2]; if (kind === WEB) { const u = ways[W[i * 4]], v = ways[W[i * 4 + 1]], r = ROOT + x * LEN * 0.66, t = y; x = mix(u[0], v[0], t) * r; z = mix(u[1], v[1], t) * r; y = 0; }
-    const q = STREAK, r = hypot(x, z), body = clamp(1 - S[i * 4] - S[i * 4 + 1]);
-    paint[i * 4] = clamp((cloud(x * 12 + 19, y * 8 + 3, z * 12 + 7) - 0.5) / q + 0.5) * 255; W[i * 4 + 3] = clamp((cloud(x * 24 + 5, y * 17 + 31, z * 24 + 11) - 0.5) / q + 0.5) * 255;
-    paint[i * 4 + 1] = smooth(0.40, 0.60, cloud(x * 9 + 40, y * 9 + 2, z * 9 + 12)) * 255; paint[i * 4 + 2] = clamp((cloud(x * 17 + 5, y * 17 + 5, z * 17 + 5) - 0.5) * 1.5 + 0.5) * 255;
+    const r = hypot(x, z), body = clamp(1 - S[i * 4] - S[i * 4 + 1]);
+    paint[i * 4] = i < skins ? tall[i] * 255 : 0; paint[i * 4 + 2] = clamp((cloud(x * 17 + 5, y * 17 + 5, z * 17 + 5) - 0.5) * 1.5 + 0.5) * 255;
     paint[i * 4 + 3] = (kind === BALL || kind === UPPER || kind === LOWER ? 1 : mix(0.72 * (1 - smooth(ROOT, ROOT + LEN, r)) + 0.02, 0.8 + 0.2 * smooth(0.02, 0.1, y), body)) * 255;
   }
   const g = grown = new THREE.BufferGeometry(), set = (name, A, s, norm) => g.setAttribute(name, new THREE.BufferAttribute(A, s, norm)), byte = (a) => Int8Array.from(a, (v) => Math.round(clamp(v, -1, 1) * 127));
@@ -323,10 +344,10 @@ export class ShellwardenModel {
     this.data = new Float32Array(2 * ARMS * NODES * 4); this.chain = this.data.subarray(0, ARMS * NODES * 4); this.under = this.data.subarray(ARMS * NODES * 4);   // (one picture: her arms' points, and under them which way the suckers face)
     this.picture = new THREE.DataTexture(this.data, NODES, 2 * ARMS, THREE.RGBAFormat, THREE.FloatType); this.picture.needsUpdate = true;
     const c = (n, d) => ({ value: lit('shellwarden-' + n, d) }), n = (v) => ({ value: v }), U0 = world.uniforms;
-    const U = this.uniforms = { ...U0, uChain: n(this.picture), uHidePic: n(hidePicture()), uBody: n(new THREE.Matrix4()), uBag: n(new THREE.Vector2()), uShape: n(V()), uLids: n(V()), uGround: n(home.y),
+    const U = this.uniforms = { ...U0, ...markUniforms(U0), uChain: n(this.picture), uHidePic: n(hidePicture()), uBody: n(new THREE.Matrix4()), uBag: n(new THREE.Vector2()), uShape: n(V()), uLids: n(V()), uGround: n(home.y),
       uSick: n(1), uLine: n(-1), uHope: n(0), uRage: n(0), uFlash: n(0), uWart: n(0.6), uWeb: n(0), uBlanch: n(0), uHideK: n(0), uSlit: n(1), uRimK: n(LOOK.num('shellwarden-rim', 0.8)),
-      uDark: c('dark', '#352134'), uMid: c('skin', '#673a3b'), uPale: c('wart', '#b59d91'), uUnderside: c('under', '#9d7b7e'), uDarkW: c('dark-well', '#734741'), uMidW: c('skin-well', '#bc7c6a'), uPaleW: c('wart-well', '#cebcac'),
-      uCupC: c('sucker', '#d0a8a4'), uEyeC: c('eye', '#f9bc59'), uEyeW: c('eye-well', '#e0cd9a'), uSaltA: c('salt-a', '#4a515f'), uSaltB: c('salt-b', '#a2a9b6'), uHot: { value: lit('hostile-shellwarden', '#b030f0') },
+      uDark: c('dark', '#37202e'), uMid: c('skin', '#74403c'), uPale: c('wart', '#b59d91'), uUnderside: c('under', '#9d7b7e'), uDarkW: c('dark-well', '#734741'), uMidW: c('skin-well', '#bc7c6a'), uPaleW: c('wart-well', '#cebcac'),
+      uCupC: c('sucker', '#d0a8a4'), uEyeC: c('eye', '#f9bc59'), uEyeW: c('eye-well', '#e0cd9a'), uSaltA: c('salt-a', '#454449'), uSaltB: c('salt-b', '#98949a'), uHot: { value: lit('hostile-shellwarden', '#7a18f0') },
       uGazeL: n(V()), uGazeR: n(V()), uLevel: n(V(0, 1, 0)) };
     this.holder = new THREE.Group(); this.holder.name = 'shellwarden';
     const m = this.mesh = new THREE.Mesh(grow().clone(), new THREE.ShaderMaterial({ uniforms: U, vertexShader: VERTEX, fragmentShader: FRAGMENT, side: THREE.DoubleSide }));
@@ -359,12 +380,12 @@ export class ShellwardenModel {
     const steps = Math.ceil(min(dt, 0.1) * 240); for (let i = 1; i <= steps; i++) { const h = min(dt, 0.1) / steps; _q.lerpVectors(from, rest, i / steps); _r.subVectors(rest, from).divideScalar(max(dt, 1e-4)); W.addScaledVector(_q.sub(X), SPRING * h).addScaledVector(_r.sub(W), DAMP * h); X.addScaledVector(W, h); }
     from.copy(rest); _q.subVectors(X, rest); const e = M.elements, across = _q.x * e[0] + _q.y * e[1] + _q.z * e[2], up = _q.x * e[4] + _q.y * e[5] + _q.z * e[6], ahead = _q.x * e[8] + _q.y * e[9] + _q.z * e[10], lim = (v, a) => a * Math.tanh(v / a);
     const breath = sin(t * 1.7) + 0.35 * sin(t * 3.4 + 0.6);
-    U.uBag.value.set(o.bagx + lim(across * 7, 0.5) + 0.02 * sin(t * 0.8), o.bagz + lim((ahead + up * 0.5) * 7, 0.45) + 0.018 * breath);
+    U.uBag.value.set(o.bagx + lim(across * 7, 0.5) + 0.02 * sin(t * 0.8), o.bagz + UPRIGHT + lim((ahead + up * 0.5) * 7, 0.45) + 0.018 * breath);
     U.uShape.value.set(o.squash, o.puff + 0.16 * breath, lim(-up * 7, 0.35));
-    U.uLids.value.set(-mix(-0.10, 0.34, o.eye), -mix(-0.10, -0.42, o.eye), clamp(1 - o.eye));
+    U.uLids.value.set(-mix(-0.10, 0.56, o.eye), -mix(-0.10, -0.58, o.eye), clamp(1 - o.eye));
     // where her eyes point, each out of its own side of her head, and which way is level for the slits
     const lx = clamp(o.lookx, -0.7, 0.7), ly = clamp(o.looky, -0.5, 0.5);
-    for (const [g, s] of [[U.uGazeL.value, 1], [U.uGazeR.value, -1]]) { const x = LOOKS.x * s, z = LOOKS.z; g.set(x * cos(lx) + z * sin(lx), LOOKS.y, z * cos(lx) - x * sin(lx)); g.y += Math.tan(ly); g.normalize(); }
+    for (let s = 1; s > -2; s -= 2) { const g = s > 0 ? U.uGazeL.value : U.uGazeR.value, x = LOOKS.x * s, z = LOOKS.z; g.set(x * cos(lx) + z * sin(lx), LOOKS.y, z * cos(lx) - x * sin(lx)); g.y += Math.tan(ly); g.normalize(); }
     U.uLevel.value.set(e[1], e[5], e[9]);
     this.spot(0, 0.055, 0.075, this.chest); this.spot(0, 0.10, 0.06, this.eyeAt); this.spot(0.098, 0.0615, 0.012, this.siphon);
     const S = this.mesh.geometry.boundingSphere, C = this.chain; S.center.setFromMatrixPosition(M); let far = LOWEST * LOWEST;
