@@ -2,6 +2,10 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1185 makes the healed Gloamwing keep to each turn for a moment when it greets the jelly near the rim of its high ground, and hang there facing the jelly where neither way round is open, instead of changing direction every frame.
+
+v1184 makes the healed Gloamwing turn back when the way round you would leave its high ground: greeted near the rim, it used to slide through the jelly.
+
 v1183 The Loomwalker no longer vanishes mid-fight: on a screen running below 60 frames a second, its Drop (and its frenzied Spear) could fling its body out of sight for several seconds while its attacks went on. It now stays with its attacks at any frame rate.
 
 v1182 shows the corruption of the jungle's and the Sourmere's bugs as random glowing streaks torn across their own colors, instead of tinting the whole body red or violet.
