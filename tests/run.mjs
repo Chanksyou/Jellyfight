@@ -102,13 +102,23 @@ const gate = async (f) => {
 // shown(page, f) puts the picture back for a failure screenshot.
 const prep = async (page) => page.evaluate(() => {
   APT.renderer.setAnimationLoop(null); APT.renderer.domElement.style.opacity = '0';
-  // A story without `readback` never looks at the picture, so its draw calls stop here (SKIP_DRAWS) instead of queueing minutes of software drawing
-  // that the next readback, page or browser close waits for. three.js still does all its own work: shaders build, draws are counted.
-  const gl = APT.renderer.getContext(), multi = gl.getExtension('WEBGL_multi_draw');
-  const unless = (o, names, f) => { for (const n of names) { const real = o[n]; o[n] = function (...a) { return window.SKIP_DRAWS ? f() : real.apply(this, a); }; } };
-  unless(gl, ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced'], () => {});
-  if (multi) unless(multi, ['multiDrawArraysWEBGL', 'multiDrawElementsWEBGL', 'multiDrawArraysInstancedWEBGL', 'multiDrawElementsInstancedWEBGL'], () => {});
-  unless(gl, ['readPixels'], () => { throw new Error('this story reads the picture, so it needs `readback: true`'); });
+  // A story without `readback` never looks at the game's picture, so the room's own draw calls stop here (SKIP_DRAWS) instead of queueing
+  // minutes of software drawing that the next readback, page or browser close waits for. three.js still does all its own work: shaders
+  // build, draws are counted. Small pictures (portraits, pick cards, shadow shapes) are still drawn. `blank` holds the framebuffers left
+  // undrawn (null: the canvas), so reading one fails the story instead of passing on an empty picture.
+  const R = APT.renderer, gl = R.getContext(), multi = gl.getExtension('WEBGL_multi_draw'), blank = new Set();
+  const into = () => gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING);
+  let skip = 0;
+  const wrap = (o, name, f) => { const real = o[name]; o[name] = function (...a) { return window.SKIP_DRAWS ? f(() => real.apply(this, a), a) : real.apply(this, a); }; };
+  const skipping = (go) => { skip++; try { return go(); } finally { skip--; } };
+  wrap(gfx, 'render', skipping);
+  wrap(R, 'render', (go, [scene]) => scene === APT.scene ? skipping(go) : go());
+  const draw = (go) => { if (skip) blank.add(into()); else { if (blank.size) blank.delete(into()); go(); } };
+  for (const n of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'blitFramebuffer']) wrap(gl, n, draw);
+  if (multi) for (const n of ['multiDrawArraysWEBGL', 'multiDrawElementsWEBGL', 'multiDrawArraysInstancedWEBGL', 'multiDrawElementsInstancedWEBGL']) wrap(multi, n, draw);
+  const seen = (fb) => { if (blank.has(fb)) throw new Error('this story reads the picture, so it needs `readback: true`'); };
+  wrap(gl, 'readPixels', (go) => { seen(gl.getParameter(gl.READ_FRAMEBUFFER_BINDING)); go(); });
+  wrap(CanvasRenderingContext2D.prototype, 'drawImage', (go, [image]) => { if (image === R.domElement) seen(null); go(); });
 });
 const shown = async (page, f) => {
   await page.evaluate(async () => { (await import('/src/stories/kit.js')).G().gfx.setRatio(1); APT.renderer.domElement.style.opacity = ''; window.SKIP_DRAWS = false; GAME.render(); }).catch(() => {});
