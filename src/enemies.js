@@ -1219,7 +1219,7 @@ export class Enemies {
 
   // ---------------------------------------------------------------- the dragonfly's whirlwind
   // Four pitched wings, a stepped hub and short fading arcs. Two shared meshes per shot.
-  // The head winds up the first rotor. All three leave at full speed.
+  // The head winds up the first rotor. Any more (the word's `count`) leave at full speed.
   whirlMuzzle(e, out) {
     const a = e.root.rotation.y;
     return this.center(e, out).add(S.ray.set(Math.sin(a) * e.r * 1.6, -e.r * 0.2, Math.cos(a) * e.r * 1.6));
