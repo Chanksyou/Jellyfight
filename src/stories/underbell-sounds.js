@@ -4,7 +4,7 @@ import { fresh, ok, story } from './kit.js';
 
 const R = 48000;
 let copies = 0;
-const freshSfx = () => import(`../sfx.js?underbell=${++copies}`);
+export const freshSfx = () => import(`../sfx.js?underbell=${++copies}`);
 // every one as the fight calls it: [its arguments, the longest it may be heard (s), 1 when it is an attack of hers or its tell]
 const ALL = {
   underHush: [[], 3.4], underDrain: [[2.5], 2.5], underWake: [[], 3.5], underLampOn: [[0], 2], underLampOff: [[7], 1], underOut: [[2], 2, 1], underIn: [[2], 2, 1],
@@ -14,7 +14,7 @@ const ALL = {
 };
 // each call ([name, args, seconds]; a name may be a list of calls made together) drawn in its own stretch of one offline render: its peak,
 // the share of its energy above 400 Hz (a high-pass, as sounds.html measures a take), its nodes, and how loud it is from a to b
-async function draw(calls) {
+export async function draw(calls) {
   const S = await freshSfx(), from = []; let n = 0;
   for (const [, , secs] of calls) { from.push(n); n += secs + 0.3; }
   const c = new OfflineAudioContext(2, Math.ceil(n * R), R), mix = c.createGain(), both = c.createChannelMerger(2), high = c.createBiquadFilter(), { when } = S.preview(c, mix);

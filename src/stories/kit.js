@@ -957,7 +957,27 @@ EVERY_ATTACK.shore = {
   wrackhound: Object.fromEntries(ELITE_ATTACKS.wrackhound.map((name) => [name, { is: 'volume', start: () => startHound(name) }])),
   saltwright: Object.fromEntries(ELITE_ATTACKS.saltwright.map((name) => [name, { is: 'volume', start: () => startSalty(name) }])),
   shellwarden: Object.fromEntries(ELITE_ATTACKS.shellwarden.map((name) => [name, { is: 'volume', start: () => startWarden(name) }])),
+  // and its Boss, the Stillclaw (stillclaw.js; checked by shore/stillclaw-every-attack-warns)
+  stillclaw: Object.fromEntries(['set', 'flick', 'sidle', 'growl', 'gate', 'over', 'offer', 'throwing'].map((name) => [name, { is: 'volume', start: () => startStill(name) }]).concat(['wind', 'lightning', 'fire', 'ice', 'poison', 'prism'].map((name) => [name, { is: 'volume',
+    // (what the jellies it wears do: laid over its own attacks, so the state of the Boss says nothing)
+    start: () => { const B = stillFight(), W = B.worn; W.deal([name, ...['wind', 'fire', 'ice', 'poison'].filter((n) => n !== name).slice(0, 2)]); W.light(); step(70); W.wait = 1e9; stillHold(B, 0.8, 0.1); step(10); W.begin(name, W.jellies[0]); },
+    during: () => G().run.boss.worn.cast?.name === name, end: () => step(60 * 12, () => !G().run.boss.worn.cast) }]))),
 };
+// The Stillclaw's fight (the Paleshore's Boss), the night's end played through to it, and on to its second or third part; then it waits for the story to pick (B.goOn() lets it choose again)
+export function stillFight({ hurt = false, part = 1, ...more } = {}) {
+  fresh({ bubbles: false, lash: false, elites: false, hurt, ...more }); const { run } = G(); run.t = run.duration - 0.001; step(60 * 9, () => run.phase === 'boss' && run.boss);
+  const B = run.boss; B.wait = () => {}; const next = B.next; B.next = () => B.go('wait'); step(60 * 3, () => B.state === 'wait');
+  for (const [n, way] of [[2, 'wear'], [3, 'grip']]) if (part >= n) { B.go(way); step(60 * 12, () => B.part === n && B.state === 'wait'); }
+  B.goOn = () => { delete B.next; if (B.next !== next) B.next = next; B.next(); };
+  return B;
+}
+// the jelly held `d` m in front of it (`a`: rad round from straight ahead), and one of its attacks begun
+export function stillHold(B, d, a = 0) { const w = B.model.face + a, x = B.at.x + Math.sin(w) * d, z = B.at.z + Math.cos(w) * d; tp(x, B.y0 + 0.01, z); return holdJelly(); }
+export function startStill(name, { d = 0.6, a = 0, part = name === 'offer' || name === 'throwing' ? 3 : name === 'gate' || name === 'over' ? 2 : 1, salt = name === 'flick' ? 1 : name === 'growl' ? 3 : 0, ...more } = {}) {
+  const B = stillFight({ part, ...more }), f = B.model.face; B.worn.lit = false; B.worn.stop(); stillHold(B, d, a); B.salt.clear();      // (its own attack alone: what it wears keeps still)
+  for (let i = 0; i < salt; i++) { const w = f + 0.9 + i * 1.7, x = B.at.x + Math.sin(w) * 0.62, z = B.at.z + Math.cos(w) * 0.62; B.salt.put([{ x: x - 0.12, z }, { x, z: z + 0.03 }, { x: x + 0.12, z }]); }
+  if (salt) step(30); B.go(name); return B;
+}
 // the test jungle's own Elites (src/jungle.js; checked by veilcrane/every-attack-warns and lampback/every-attack-warns)
 EVERY_ATTACK.jungle = { veilcrane: Object.fromEntries(ELITE_ATTACKS.veilcrane.map((name) => [name, { is: 'volume', start: () => startCrane(name) }])),
   lampback: Object.fromEntries(ELITE_ATTACKS.lampback.map((name) => [name, { is: 'volume', start: () => startLamp(name) }])),
@@ -999,7 +1019,7 @@ export function startTangle(name, B = tangleFight()) {
   return B;
 }
 // which Boss this act has (run.js BOSSES: the Clog's kind is 'hair')
-const bossKind = () => ({ vacuum: 'vacuum', shark: 'shark', encore: 'encore', tanglecrown: 'tanglecrown', underbell: 'underbell' })[G().run.stage.boss.kind] || 'clog';
+const bossKind = () => ({ vacuum: 'vacuum', shark: 'shark', encore: 'encore', tanglecrown: 'tanglecrown', underbell: 'underbell', stillclaw: 'stillclaw' })[G().run.stage.boss.kind] || 'clog';
 // the attacks the game has this act: each fighting Elite's, and the Boss's (calm and angry)
 function attacksInGame(act) {
   const { run } = G(), out = {}, boss = bossKind(), A = { vacuum: VACUUM_ATTACKS, clog: CLOG_ATTACKS, shark: SHARK_ATTACKS, encore: ENCORE_ATTACKS }[boss];

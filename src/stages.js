@@ -17,7 +17,7 @@ export const useStage = (stage) => { STAGES[stage.id - 1] = stage; };
 export const WORLDS = [
   { id: 'jungle', name: 'Act 1: the Living Jungle', boss: 'The Tanglecrown' },
   { id: 'mire', name: 'Act 2: the Sourmere', boss: 'The Underbell' },
-  { id: 'shore', name: 'Act 3: the Paleshore' },
+  { id: 'shore', name: 'Act 3: the Paleshore', boss: 'The Stillclaw' },
 ];
 export const pageWorld = (x = EXPERIMENTS) => WORLDS.find((w) => x[w.id])?.id || null;   // the one this page's address opens, or null
 

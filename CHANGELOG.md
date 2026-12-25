@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1219 adds the Paleshore's Boss, the Stillclaw (still only in the test world, `?shore=1`): at 5:00 the hill you walked over all night stands up and slides you into its pan. What it puts down, stays: its claw leaves walls of salt, and it flicks them, bursts them and charges through them. It wears three dead jellies, picked at random from six, and each keeps its own Element's attack until you break it.
+
 v1218 makes the Paleshore's dry lightning one steady stroke that fades when Reduce effects is on, instead of three quick flashes. It also no longer strikes a tree that came down, or a place a river reached, while the sparks were still gathering.
 
 v1217 gives the Paleshore dry lightning, on the breath of the hill that the tide leaves out, so the two never come together. A dead tree, crystal or salt tower near you spits cold sparks for 3 seconds, and they crawl over its foot and over any water the charge will reach. Then it's struck: 4 Health and a shove beside it, 2 Health in the water, and more for bugs. Open flat ground is safe, and so is jumping clear of the water. Beating an Elite ends it in that third of the shore.
