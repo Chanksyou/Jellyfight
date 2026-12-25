@@ -46,6 +46,7 @@ export class Crawl {
 
   // how far what stands at (x, z) rises over the ground (0: open ground)
   rise(x, z) {
+    if (Math.abs(x) > this.half || Math.abs(z) > this.half) return 0;   // (off the land: a Boss's room, jungle-hollow.js)
     const n = this.n, u = Math.min(n - 1.001, Math.max(0, (x + this.half) / FINE)), v = Math.min(n - 1.001, Math.max(0, (z + this.half) / FINE));
     const i = u | 0, j = v | 0, k = j * n + i, O = this.over, a = u - i, b = v - j;
     return (O[k] * (1 - a) + O[k + 1] * a) * (1 - b) + (O[k + n] * (1 - a) + O[k + n + 1] * a) * b;

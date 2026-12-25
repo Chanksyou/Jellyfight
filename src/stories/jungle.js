@@ -397,7 +397,7 @@ story('jungle/open-ground-grows-low', {
 });
 
 story('jungle/bugs-carry-the-corruption', {
-  about: "The jungle's bugs are built charred and burning red. The plants and ground a bug walks over sicken behind it and heal within seconds of it falling.",
+  about: "The jungle's bugs are built with red streaks of corruption. The plants and ground a bug walks over sicken behind it and heal within seconds of it falling.",
   jungle: true,
   setup() { fresh({ bubbles: false, lash: false }); stand(0, 0); },
   play() {
@@ -434,7 +434,7 @@ story('jungle/corruption-looks-different-on-each-bug', {
 });
 
 story('jungle/bugs-stand-out', {
-  about: "The jungle's bugs are 25% bigger than the apartment's, drawn, hit and shadowed alike, with the Health and damage they have there. Whichever corruption it wears, a bug burns bright enough round its edge to be told from the ground at a glance, on ground an Elite has reddened too.",
+  about: "The jungle's bugs are 25% bigger than the apartment's, drawn, hit and shadowed alike, with the Health and damage they have there. However its corruption's streaks lie, a bug burns bright enough to be told from the ground at a glance, on ground an Elite has reddened too.",
   jungle: true, readback: true,
   setup() { fresh({ bubbles: false, lash: false }); stand(0, 0.9); },
   async play() {
@@ -570,14 +570,14 @@ story('jungle/a-lanternfly-hops-onto-the-hill', {
 });
 
 story('jungle/a-run-there-counts-for-nothing', {
-  about: "A run in the test jungle is a dev run: three Elites, no Boss when the clock runs out, a Treasure spot or more to find, and no kept run left behind.",
+  about: "A run in the test jungle is a dev run: three Elites, its own Boss when the clock runs out (the Tanglecrown: tanglecrown/*), a Treasure spot or more to find, and no kept run left behind.",
   jungle: true,
   setup() { fresh(); },
   play() {
     const { run } = G();
     step(30); run.t = run.duration + 1; step(120);
     const kept = localStorage.getItem('jellyrun.run');
-    return ok(run.dev && run.phase === 'explore' && run.stage.elites.length === 3 && run.stage.spots.length >= 8 && run.stage.exits.length >= 8 && kept === null, { dev: run.dev, phase: run.phase, spots: run.stage.spots.length, exits: run.stage.exits.length, kept });
+    return ok(run.dev && ['intro', 'boss'].includes(run.phase) && run.stage.boss.kind === 'tanglecrown' && run.stage.elites.length === 3 && run.stage.spots.length >= 8 && run.stage.exits.length >= 8 && kept === null, { dev: run.dev, phase: run.phase, spots: run.stage.spots.length, exits: run.stage.exits.length, kept });
   },
 });
 

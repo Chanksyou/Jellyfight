@@ -1,6 +1,7 @@
 // Stories: the Sourmere itself (src/mire.js, its land, plants, water and the Underbell), played on bog number 7. What bites is in ./mire-hazards.js. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 import { G, V, cameraOnHills, fresh, ok, record, sim, spawn, step, story, tp } from './kit.js';
 import { PLAYER } from '../events.js';
+import { CORRUPT_LOOKS } from '../enemies.js';
 import { LOOK } from '../look.js';
 import { cut, lost } from '../jungle-land.js';
 import { SWELL, makeMire } from '../mire-land.js';
@@ -145,6 +146,25 @@ story('mire/its-corruption-is-violet', {
     const is = { ground: U.uCorrupt.value.clone().convertLinearToSRGB(), veins: U.uCorruptEdge.value.clone().convertLinearToSRGB(), halo: M.corrupt, shadow: G().shadows.u.bugTint.value, bug: of('jungle-corrupt'), rim: of('jungle-corrupt-edge') };
     for (const k in is) { const c = is[k].getHSL({}); is[k] = [Math.round(c.h * 360), +c.s.toFixed(2)]; }
     return ok(Object.values(is).every(([h, s]) => h > 250 && h < web - 25 && s > 0.6), { ...is, web });
+  },
+});
+
+story('mire/corruption-streaks-leave-a-bugs-own-colours', {
+  about: 'Whichever way its streaks lie, a corrupted Ladybug shows some violet on less than a third of it, and is still plainly red.',
+  mire: true, readback: true,
+  setup() { fresh({ bubbles: false, lash: false, elites: false }); },
+  play() {
+    const { enemies, batcher, gfx, APT, tpc } = G(), gl = APT.renderer.getContext(), L = mire().land, [X, , Z] = mire().stage.start, w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, looks = [];
+    const shot = () => { batcher.sync(); gfx.render(); const px = new Uint8Array(w * h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
+    stand(X, Z); const at = V(X, L.at(X, Z) + 0.35, Z);   // (up in the air, against the dark, with the jelly out of the way below)
+    for (let i = 0; i < CORRUPT_LOOKS; i++) {
+      const e = spawn('ladybug', at, { hp: 1e5 }); step(20); e.root.position.copy(at);
+      const c = tpc.camera; c.position.set(at.x + 0.12, at.y + 0.14, at.z + 0.12); c.lookAt(at); c.updateMatrixWorld();
+      const a = shot(); e.root.visible = false; const b = shot(); e.root.visible = true;
+      let body = 0, violet = 0, red = 0; for (let k = 0; k < a.length; k += 4) if (Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]) > 40) { body++; if (a[k + 2] > 110 && a[k + 2] > a[k + 1] * 1.4 && a[k + 2] > a[k]) violet++; else if (a[k] > 90 && a[k] > a[k + 2] * 1.25) red++; }
+      looks[e.corrupt] = { body, violet: r3(violet / body), red: r3(red / body) }; enemies.clear(); step(1);
+    }
+    return ok(looks.length === CORRUPT_LOOKS && looks.every((l) => l.body > 300 && l.violet > 0.03 && l.violet < 0.33 && l.red > 0.2), { looks });
   },
 });
 

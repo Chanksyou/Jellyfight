@@ -360,6 +360,7 @@ export class ThirdPersonCamera {
   // the least tilt, from `pitch` up to `max`, at which nothing of the land stands between the jelly and a lens this far off
   overHills(pitch, distance, max, step) {
     const c = this.cfg, far = distance + c.clearMargin, d = this._ray;
+    if (this.hills(this.focus.x, this.focus.z) > this.focus.y) return pitch;   // (in under a root: no tilt looks over that)
     for (;; pitch += step) {
       if (pitch >= max) return max;
       this.dirAt(pitch, d);
