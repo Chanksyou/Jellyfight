@@ -857,7 +857,8 @@ export function buildSalts(ctx) {
   bus.on('land', ({ pos, drop }) => { if (drop < 0.04) return; folk.scare(pos, 0.8); if (hypot(pos.x, pos.z) < 0.85) sleeper.knock(pos, drop); });
   drawn.push(folk.mesh);
   return {
-    sleeper, towers, feet, stopped, folk, solids, answer, drawn, look,
+    sleeper, towers, stopped, folk, solids, answer, drawn, look,
+    feet: feet.map(({ grown, from, sides }) => grown.at.slice(from * 3, (from + sides) * 3)),      // (the rim of each: x, y, z a corner)
     // the moon's shadow of all of it, long over the salt, and the dark at its foot
     shade(q, px, m) {
       const { n, ground, top } = dusk, step = CELL / 2, own = dusk.cast(top.map((y, k) => (y > ground[k] + 0.012 ? y : -9))), d = q.createImageData(n, n), foot = q.createImageData(n, n);
