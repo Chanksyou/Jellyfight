@@ -1148,6 +1148,12 @@
   --wickmother-rim: 1.4;           /* how brightly her outline burns in the bog's mark (--mire-corrupt-edge) while she is sick */
   --wickmother-flash: 0.14;        /* (how white she goes when hit) */
   --wickmother-sparks: #ff5a1a #ffd98a; --wickmother-mud: #2a2418 #3d3a22 #4a3a24; --wickmother-gas: #5a5a48; --wickmother-scorch: #1c1410;   /* what flies off her fire, the mud she throws, the gas before it is lit, the burnt ground */
+  /* the Saltwright (saltwright-model.js): its shell, sick and well; the bone of its hammers; the salt on its back; its eyes and the eye painted on each arm */
+  --saltwright-ink: #1c2226;       --saltwright-shell: #46513c;      --saltwright-rust: #a8431c;      --saltwright-limb: #7c3a22;     --saltwright-cream: #b8a486;
+  --saltwright-soft: #6e5146;      --saltwright-bone: #ded2bd;       --saltwright-salt: #d9e2ea;      --saltwright-shade: #05080d;    /* (the dark under it) */
+  --saltwright-teal: #0f7f86;      --saltwright-green: #35a25c;      --saltwright-orange: #e07a24;    --saltwright-pale: #f2dcae;     --saltwright-soft-well: #d9a27a;  --saltwright-bone-well: #f4ecdc;
+  --saltwright-eye: #4c5236;       --saltwright-eye-well: #2f9a8c;   --saltwright-eye-band: #ffb63a;  --saltwright-spot: #c0168c;
+  --saltwright-mark: #ff2f9e;      --saltwright-rim: 0.7;            /* the shore's mark on it, and how brightly its outline burns in it while it is sick */
   --veilcrane-camera-wide: 16;       /* with your back to the map's wall: degrees wider the view gets, and m higher it aims, so its head stays in it */
   --veilcrane-camera-rise: 0.12;
   --veilcrane-camera-distance-phone: 0.88;
