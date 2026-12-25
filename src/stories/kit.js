@@ -850,8 +850,9 @@ export function startTangle(name, B = tangleFight()) {
   // (at its tail: wherever round it the jelly would have it lash out)
   const across = name === 'sweep', tail = across || name === 'fell', p = B.model.points, at = { x: 0, z: 0 };
   const free = () => { if (B.wound) return false; const a = B.tailWay(94); for (const o of [0, 0.7, -0.7, 1.2, -1.2]) { at.x = p[282] + Math.sin(a + o) * 0.7; at.z = p[284] + Math.cos(a + o) * 0.7; if (Math.hypot(at.x - B.C.x, at.z - B.C.z) < 1.55 && B.tailFree(at, across)) return true; } return false; };
-  uncoil(B, tail ? free : undefined);
-  if (tail) { tp(at.x, B.floor + 0.05, at.z); holdJelly(); } else tangleHold(B, name === 'strike' ? 0.45 : 0.6);
+  const d = name === 'strike' ? 0.45 : 0.6, ahead = { x: 0, z: 0 }, room = () => { if (B.wound) return false; ahead.x = p[0] + Math.sin(B.look) * d; ahead.z = p[2] + Math.cos(B.look) * d; return Math.hypot(ahead.x - B.C.x, ahead.z - B.C.z) < 1.35 && (!/strike|slam|charge/.test(name) || B.roomFor(name, ahead)); };   // (not out past the wall)
+  uncoil(B, tail ? free : room);
+  if (tail) { tp(at.x, B.floor + 0.05, at.z); holdJelly(); } else tangleHold(B, d);
   if (name === 'burrow') B.shedDone = true;
   B.go(name);
   return B;
