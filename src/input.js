@@ -50,7 +50,8 @@ export class Input {
   // A move nobody's hand made: browsers now and then report one of about half the window's width while they hold the
   // mouse, enough to turn the camera right round in a frame. It comes out of nowhere, where a real flick builds up over
   // a few moves; and a slow frame's moves arrive as one, so the longer the frame the more a real one can be.
-  // shortcut: under about 30 fps one of 1000 px or less still turns the camera; time each raw move (getCoalescedEvents) if players report it
+  // shortcut: one of size / 30 px a ms still gets by (960 px under about 31 fps, 683 px under 44), and below 60 fps a half turn in 60 ms can
+  // lose a piece; time each raw move (getCoalescedEvents) if players report either
   falseJump(x, y) {
     const { last } = this, size = Math.hypot(x, y);
     this.last = { x, y };
