@@ -106,6 +106,8 @@ export function tp(x, y, z, yaw) {
 }
 // step the game n frames; `until(i)` stops it early the first frame it returns anything truthy
 export const step = (n, until) => { for (let i = 0; i < n; i++) { G().GAME.step(1 / 60); if (until && until(i)) return i; } return n; };
+// the chest a beaten Elite left goes: a story that walks the jelly about there would open it, and its pick stops the game
+export const noChests = () => { for (const t of G().run.roomTreasures) t.hide(); };
 // hold keys for some seconds (jumpEvery: queue a jump every n frames); picks any card that opens
 export function sim(secs, keys = [], jumpEvery = 0) {
   const { input, menus, player } = G();

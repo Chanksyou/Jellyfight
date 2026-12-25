@@ -4,7 +4,7 @@
 import { PLAYER } from '../events.js';
 import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx.js';
 import { CONTENT } from '../content.js';
-import { EVERY_ATTACK, G, checkAttack, fresh, gloam, gloamSpot, ok, record, shownWarnings, startGloam, step, story, tp } from './kit.js';
+import { EVERY_ATTACK, G, checkAttack, fresh, gloam, gloamSpot, ok, record, shownWarnings, startGloam, step, story, tp, noChests } from './kit.js';
 
 const SK = () => CONTENT.elites.gloamwing.skills;
 const hits = (log) => log.filter((d) => d.source === 'gloamwing' && d.targetId === PLAYER);
@@ -116,7 +116,7 @@ gwStory('real-bubbles-reach-it', "A new jelly's own Bubbles hit it as it hangs i
   return ok(hanging >= each * 4 && circling >= each * 2, { hanging, circling, each });
 });
 
-function healed(at = [0, 0.5]) { const e = startGloam(null, { at }); e.damage(1e6); step(60 * 12, () => e.brain.healed && e.brain.move !== 'heal'); return e; }
+function healed(at = [0, 0.5]) { const e = startGloam(null, { at }); e.damage(1e6); step(60 * 12, () => e.brain.healed && e.brain.move !== 'heal'); noChests(); return e; }
 
 gwStory('beaten-it-heals', "Beaten, it isn't broken: it flutters down, the violet drains out of its wings and their tears close, it shakes itself clean, flies up again and hurts nobody.", () => {
   const { run } = G(), e = startGloam(null, { angry: true }), B = e.brain, log = record('damage_taken');

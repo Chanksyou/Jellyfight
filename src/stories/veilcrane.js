@@ -6,7 +6,7 @@ import { PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
 import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx.js';
 import { BEAT } from '../jungle-elder.js';
-import { EVERY_ATTACK, G, checkAttack, crane, craneSpot, fresh, ok, record, shownWarnings, startCrane, step, story, tp, volumePairs } from './kit.js';
+import { EVERY_ATTACK, G, checkAttack, crane, craneSpot, fresh, ok, record, shownWarnings, startCrane, step, story, tp, volumePairs, noChests } from './kit.js';
 
 const SK = () => CONTENT.elites.veilcrane.skills;
 const hits = (log) => log.filter((d) => d.source === 'veilcrane' && d.targetId === PLAYER);
@@ -92,7 +92,7 @@ crStory('heartbroken-it-dances-harder', 'Under 65% Health it stops and cries out
 // how far its dance is from the Elderbell's beat (s)
 const offBeat = (B) => { const d = Math.abs(B.t - G().APT.jungle.elder.beat); return Math.min(d, Math.abs(BEAT - d)); };
 // beat it, and wait till it's well and has danced its first dance
-function healed(at = [0, 0.32]) { const e = startCrane(null, { at }); e.damage(1e6); step(60 * 30, () => e.brain.healed && e.brain.move === 'stroll'); return e; }
+function healed(at = [0, 0.32]) { const e = startCrane(null, { at }); e.damage(1e6); step(60 * 30, () => e.brain.healed && e.brain.move === 'stroll'); noChests(); return e; }
 
 crStory('beaten-it-heals-and-dances', "Beaten, it isn't broken: it lies down, its colours come back, it gets up and dances once round on the Elderbell's beat, harmless. Its root is well again.", () => {
   const { APT, run } = G(), J = APT.jungle, e = startCrane(null), B = e.brain, log = record('damage_taken'), i = J.stage.elites.findIndex((s) => s.kind === 'veilcrane'), sick = J.elder.heal[i];

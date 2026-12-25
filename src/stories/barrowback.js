@@ -4,7 +4,7 @@
 import { PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
 import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx.js';
-import { EVERY_ATTACK, G, barrow, barrowSpot, checkAttack, fresh, ok, record, shownWarnings, startBarrow, step, story, tp } from './kit.js';
+import { EVERY_ATTACK, G, barrow, barrowSpot, checkAttack, fresh, ok, record, shownWarnings, startBarrow, step, story, tp, noChests } from './kit.js';
 
 const SK = () => CONTENT.elites.barrowback.skills;
 const hits = (log) => log.filter((d) => d.source === 'barrowback' && d.targetId === PLAYER);
@@ -150,7 +150,7 @@ bbStory('angry-it-tears-off-the-bog', "Under 65% Health it shakes the bog off it
 });
 
 // beat it, and wait till it's well and walking about
-function healed(at = [0, 0.35]) { const e = startBarrow(null, { at }); e.damage(1e6); step(60 * 12, () => e.brain.healed && e.brain.move !== 'heal'); return e; }
+function healed(at = [0, 0.35]) { const e = startBarrow(null, { at }); e.damage(1e6); step(60 * 12, () => e.brain.healed && e.brain.move !== 'heal'); noChests(); return e; }
 
 bbStory('beaten-it-heals', "Beaten, it isn't broken: it sinks down, the sour light drains out of it, it rises, looks at you, and hurts nobody.", () => {
   const { run } = G(), e = startBarrow(null), B = e.brain, log = record('damage_taken');
