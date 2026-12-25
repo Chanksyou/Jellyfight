@@ -1,4 +1,4 @@
-// The Morrowstrand's small sounds: what its crabs, birds and fish do, its two hazards as they come, and the sand and the water under the jelly. (What is always there, the sea
+// The Morrowstrand's small sounds: what its crabs, birds and fish do, its hazards as they come, and the sand and the water under the jelly. (What is always there, the sea
 // and the wind, is the bed: ambience.js `COAST`, `ONCE.coast`.) All of it is worked out here; there are no recordings. It plays as the shore's does, and through the same player (shore-sound.js).
 //
 //   bus.emit('coast_sound', { kind, pos, size })   kind: a name in SOUNDS; pos: where; size: 0..1, how hard, how big. A name it does not know is ignored
@@ -27,6 +27,13 @@ export const SOUNDS = {
     const k = 0.6 + 0.4 * hard; tone(c, out, t, rnd(120, 140), 38, 0.6, 0.9 * k); hiss(c, out, n, t, 900, 160, 0.5, 0.9, 1 * k, 0.03, 'lowpass'); hiss(c, out, n, t + 0.04, 2600, 900, 0.5, 2.6, 0.6 * k, 0.12); hiss(c, out, n, t + 0.5, 4600, 2800, 0.6, 2.4, 0.22 * k, 0.7);
     for (let i = 0; i < 9 + 3 * take; i++) hiss(c, aside(c, out, rnd(-0.8, 0.8)), n, t + 0.4 + rnd(0, 1.2), 5200, 3200, 1.2, 0.03, 0.2 * k);
   } },
+  // the crest under it begins to go: the deep note a dune sings, two of it not quite together, growing till it lets go
+  'dune-hum': { level: 0.085, reach: 9, gap: 1, long: 1.6, takes: 2, own: true, play(c, out, t, n, hard, take) { const f = 88 + 7 * take; [1, 1.031, 2.01].forEach((k, i) => pipe(c, out, t, [f * k * 0.94, f * k, f * k * 1.05], 1.5, [0.7, 0.55, 0.3][i])); hiss(c, out, n, t + 0.1, 2200, 3400, 0.7, 1.3, 0.12, 1.1); } },
+  // and it runs: dry sand, all of it at once, with the weight under it
+  'dune-slips': { level: 0.1, reach: 10, gap: 1, long: 2.6, takes: 3, own: true, play(c, out, t, n, hard, take) { tone(c, out, t, rnd(96, 108), 52, 1.6, 0.6); hiss(c, out, n, t, 260, 150, 0.6, 1.7, 0.6, 0.1, 'lowpass'); hiss(c, out, n, t + 0.05, 1700, 900, 0.5, 2.1, 0.55, 0.22); for (let i = 0; i < 3 + take; i++) hiss(c, aside(c, out, rnd(-0.7, 0.7)), n, t + 0.25 + rnd(0, 1.1), rnd(3000, 4600), 2200, 0.8, 0.5, 0.2, 0.12); } },
+  // sinking sand: it closes on a foot; and a foot comes out of it
+  'sand-takes-foot': { level: 0.045, reach: 3.5, gap: 0.3, takes: 3, own: true, play(c, out, t, n, hard, take) { const f = [210, 240, 275][take] * rnd(0.95, 1.05); tone(c, out, t, f, f * 0.42, 0.3, 0.6); hiss(c, out, n, t, 1100, 320, 1.4, 0.36, 0.7, 0.05); bubbles(c, out, t + 0.18, 2 + take, 0.3, 260, 480, 0.28); } },
+  'sand-lets-go': { level: 0.055, reach: 3, gap: 0.3, takes: 2, own: true, play(c, out, t, n, hard, take) { const f = [190, 230][take] * rnd(0.95, 1.05); hiss(c, out, n, t, 420, 1700, 1.6, 0.16, 0.7, 0.12); tone(c, out, t + 0.12, f, f * 2.6, 0.07, 0.8); hiss(c, out, n, t + 0.15, 2600, 1500, 0.7, 0.2, 0.3, 0.01); } },
   // a small claw on a small claw
   'crab-click': { level: 0.03, reach: 2.4, gap: 0.12, takes: 3, play(c, out, t, n, hard, take) { const f = [1150, 1420, 1700][take] * rnd(0.93, 1.07); for (let i = 0; i < 1 + take; i++) knock(c, out, n, t + i * rnd(0.06, 0.1), f * (1 + 0.08 * i), 0.7 - 0.15 * i); } },
   // eight feet over damp sand, quick, and stopped

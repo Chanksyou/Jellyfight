@@ -261,7 +261,7 @@ class Coast {
       side += k * this.aside(u, v); long += k * swell.longAt(q.x, q.z);
       crash += k * Math.max(comes * comes, Math.exp(-since * 1.7)); wash += k * smooth(0, 0.5, since) * smooth(2.9, 0.9, since); back += k * smooth(1.6, 2.7, since) * smooth(4.7, 3.4, since);
     }
-    H.surf = Math.sqrt(most); H.surfSide = side / all; H.drawn = Math.min(1, Math.max(0, -long / all / 0.045)); H.surge = Math.min(1, Math.max(0, long / all / 0.07)) * (0.3 + 0.7 * H.surf);
+    H.surf = Math.sqrt(most); H.surfSide = side / all; H.drawn = Math.min(1, Math.max(0, -long / all / 0.045)); H.surge = Math.min(1, Math.max(0, long / all / 0.056)) * (0.3 + 0.7 * H.surf);
     const here = H.surf / all * (1 - H.drawn); H.crash = crash * here; H.wash = wash * here; H.back = back * here;
     // the river, where it comes over, and still water close by
     const by = (list, k) => { let near = 1e9, at = null; for (const c of list) { const d = (c.x - x) ** 2 + (c.z - z) ** 2; if (d < near) { near = d; at = c; } } return at ? [1 / (1 + k * near), this.aside(at.x - x, at.z - z)] : [0, 0]; };

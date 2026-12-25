@@ -68,7 +68,7 @@ export class Swell {
     const heap = [], put = (t, k) => { let i = heap.push([t, k]) - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
     const take = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; for (let i = 0; ;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
     // when it gets from the squares it has been to (`seen`) to this one next to them, that takes it s seconds to cross: a front, not a walk from square to square, so its line is a curve
-    const front = (seen, I, J, s) => { const get = (x, z) => (x < 0 || z < 0 || x >= N || z >= N || !seen[z * N + x] ? 1e9 : T[z * N + x]), px = Math.min(get(I - 1, J), get(I + 1, J)), pz = Math.min(get(I, J - 1), get(I, J + 1)), lo = Math.min(px, pz), hi = Math.max(px, pz); return Math.fround(hi - lo >= s ? lo + s : (lo + hi + Math.sqrt(2 * s * s - (hi - lo) ** 2)) / 2); };
+    const front = (M, seen, I, J, s) => { const get = (x, z) => (x < 0 || z < 0 || x >= N || z >= N || !seen[z * N + x] ? 1e9 : M[z * N + x]), px = Math.min(get(I - 1, J), get(I + 1, J)), pz = Math.min(get(I, J - 1), get(I, J + 1)), lo = Math.min(px, pz), hi = Math.max(px, pz); return Math.fround(hi - lo >= s ? lo + s : (lo + hi + Math.sqrt(2 * s * s - (hi - lo) ** 2)) / 2); };
     for (let i = 0; i < N; i++) for (const k of [i, (N - 1) * N + i, i * N, i * N + N - 1]) if (sea(k) && H[k] < -0.2) { T[k] = this.start(mid(k % N), mid((k / N) | 0)); carry[k] = 1; put(T[k], k); }
     while (heap.length) {
       const [, k] = take(); if (done[k]) continue; done[k] = 1; const i = k % N, j = (k / N) | 0;
@@ -76,13 +76,13 @@ export class Swell {
       const d = depth(k), full = TALL * carry[k] * Math.min(1.35, (DEEP / d) ** 0.25), most = 0.66 * d + 0.004; A[k] = Math.min(full, most); B[k] = smooth(0.75, 1.3, full / most); if (full > most) carry[k] *= 1 - 0.09 * smooth(1, 1.8, full / most);
       for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const I = i + a, J = j + b, t = J * N + I; if (I < 0 || J < 0 || I >= N || J >= N || done[t] || !sea(t)) continue;
-        const v = front(done, I, J, CELL / pace(t));
+        const v = front(T, done, I, J, CELL / pace(t));
         if (v < T[t]) { T[t] = v; carry[t] = carry[k] * Math.exp(-CELL * (0.1 + 0.012 / (depth(t) + 0.012))); put(v, t); }
       }
     }
     // on dry land it goes on up the sand, from whichever water it leaves first; and it washes there as high as it does at the nearest
     const seen = new Uint8Array(n); for (let k = 0; k < n; k++) if (done[k]) put(T[k], k);
-    while (heap.length) { const [, k] = take(), i = k % N, j = (k / N) | 0; if (seen[k]) continue; seen[k] = 1; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const I = i + a, J = j + b, t = J * N + I; if (I < 0 || J < 0 || I >= N || J >= N || done[t] || seen[t]) continue; const v = front(seen, I, J, CELL * UP); if (v < T[t]) { T[t] = v; put(v, t); } } }
+    while (heap.length) { const [, k] = take(), i = k % N, j = (k / N) | 0; if (seen[k]) continue; seen[k] = 1; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const I = i + a, J = j + b, t = J * N + I; if (I < 0 || J < 0 || I >= N || J >= N || done[t] || seen[t]) continue; const v = front(T, seen, I, J, CELL * UP); if (v < T[t]) { T[t] = v; put(v, t); } } }
     const from = Int32Array.from({ length: n }, (_, k) => (done[k] ? k : -1)), off = (k, q) => Math.hypot(k % N - q % N, ((k / N) | 0) - ((q / N) | 0));
     for (let go = 0; go < 2; go++) for (const [s, a, b] of [[1, 0, N], [-1, N - 1, -1]]) for (let j = a; j !== b; j += s) for (let i = a; i !== b; i += s) { const k = j * N + i; if (done[k]) continue; for (const [p, q] of [[-s, 0], [0, -s], [-s, -s], [s, -s]]) { const I = i + p, J = j + q; if (I < 0 || J < 0 || I >= N || J >= N) continue; const o = from[J * N + I]; if (o >= 0 && (from[k] < 0 || off(k, o) < off(k, from[k]))) from[k] = o; } }
     // (how high: from the most there is a little way out)
@@ -97,7 +97,7 @@ export class Swell {
       const [, k] = take(); if (got[k]) continue; got[k] = 1; if (past[k] > 8) continue; const i = k % N, j = (k / N) | 0;
       for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const I = i + a, J = j + b, t = J * N + I; if (I < 0 || J < 0 || I >= N || J >= N || got[t]) continue;
-        const get = (x, z) => (x < 0 || z < 0 || x >= N || z >= N || !got[z * N + x] ? 1e9 : L[z * N + x]), px = Math.min(get(I - 1, J), get(I + 1, J)), pz = Math.min(get(I, J - 1), get(I, J + 1)), s = CELL * LONG.pace / SPEED / Math.sqrt(Math.min(1, Math.max(0.035, (LONG.high - H[t]) / (DEEP + LONG.high)))), lo = Math.min(px, pz), hi = Math.max(px, pz), v = hi - lo >= s ? lo + s : (lo + hi + Math.sqrt(2 * s * s - (hi - lo) ** 2)) / 2;
+        const v = front(L, got, I, J, CELL * LONG.pace / SPEED / Math.sqrt(Math.min(1, Math.max(0.035, (LONG.high - H[t]) / (DEEP + LONG.high)))));
         if (v < L[t]) { L[t] = v; M[t] = H[t] < LONG.high ? M[k] : 0; past[t] = M[t] && fade(t) > 0 ? 0 : past[k] + 1; put(v, t); }
       }
     }
@@ -118,12 +118,14 @@ export class Swell {
   // the long wave here: s from when it left the open sea till its front is here; and how much of one it is here (0..1)
   longTime(x, z) { return this.read[3](x, z); }
   longShare(x, z) { return this.read[4](x, z); }
+  // how far the long wave has lifted the sea here (m), below 0 while it is drawn off; `edge`: how far to still water
+  longAt(x, z, edge = 1) { const L = this.uniforms.uLong.value; return L.y > 0 ? L.y * this.longShare(x, z) * lift(L.x - this.longTime(x, z), edge) : 0; }
   // s since the last wave got here, and how strong it is
   since(x, z) { const v = (this.time - this.T_(x, z)) / PERIOD; return (v - Math.floor(v)) * PERIOD; }
   // how high the sea stands here now (m), whether or not the ground is higher (the shader's seaAt)
   level(x, z) {
     const v = (this.time - this.T_(x, z)) / PERIOD, k = Math.floor(v), a = v - k, y = Math.min(1, a / WASH), b = this.broken(x, z), edge = this.land.shore(x, z), at = smooth(0.02, -0.28, edge), wave = own(k) * Math.exp(-a * (4.6 + 1.4 * b)) + own(k + 1) * Math.exp((a - 1) * (6 + 9 * b)) - 0.2, wash = own(k) * 4 * y * (1 - y);
     const L = this.uniforms.uLong.value, y0 = this.tall(x, z) * (wash + (wave - wash) * at); if (L.y <= 0) return y0;
-    const s = L.x - this.longTime(x, z), much = L.y * this.longShare(x, z); return y0 * (1 - much * hush(s)) + much * lift(s, edge);
+    return y0 * (1 - L.y * this.longShare(x, z) * hush(L.x - this.longTime(x, z))) + this.longAt(x, z, edge);
   }
 }

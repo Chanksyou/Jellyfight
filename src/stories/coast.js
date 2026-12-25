@@ -31,7 +31,7 @@ story('coast/every-coast-can-be-played', {
       const L = makeCoast(300 + i), wet = L.W.reduce((n, w, k) => n + (w > -5 && w > L.H[k]), 0) / L.W.length;
       return { shut: shut(L.H) + shut(L.H, true), corners: new Set(L.tops.map((t) => `${t.x > 0}${t.z > 0}`)).size, makes: L.tops.map((t) => t.make).sort().join(), low: r3(Math.min(...L.tops.map((t) => L.at(t.x, t.z)))), wet: r3(wet) };
     });
-    return ok(maps.every((m) => m.shut === 0 && m.corners === 3 && m.makes === 'columns,comb,dune' && m.low > 0.3 && m.wet > 0.15 && m.wet < 0.4) && new Set(maps.map((m) => m.wet)).size > 5, { maps });
+    return ok(maps.every((m) => m.shut === 0 && m.corners === 3 && m.makes === 'columns,comb,dune' && m.low > 0.3 && m.wet > 0.15 && m.wet < 0.4) && new Set(maps.map((m) => `${m.low} ${m.wet}`)).size === 7, { maps });
   },
 });
 
