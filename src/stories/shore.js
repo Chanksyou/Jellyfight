@@ -146,3 +146,19 @@ story('shore/a-phone-can-draw-it', {
   },
 });
 story('shore/the-camera-stays-out-of-the-ground', cameraOnHills('shore'));
+story('shore/what-stands-there-does-not-pull-the-camera-in', {
+  about: 'With a dead tree, coral or a crystal between the jelly and the camera, the camera stays as far off as it was: what is in the way thins out instead.',
+  shore: true,
+  setup() { fresh({ bubbles: false, elites: false }); },
+  play() {
+    const M = shore(), L = M.land, { tpc } = G(), part = (k) => M.parts.find((q) => q[k]), far = {}, was = tpc.pitch;
+    // from all round each, with it right behind the jelly: on how many sides the camera is as far off as it was (the ground is in the way on some)
+    const behind = (kind, list) => { let n = 0, all = 0; for (const p of list) for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, d = p.r + 0.14, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d; if (Math.max(Math.abs(x), Math.abs(z)) > 3.3) continue; tp(x, L.at(x, z) + 0.01, z, Math.atan2(p.x - x, p.z - z)); tpc.pitch = 0.3; step(40); all++; n += tpc.camera.position.distanceTo(tpc.focus) > 0.95 * tpc.distance; } far[kind] = r3(n / all); };
+    const tallest = (list) => list.sort((a, b) => b.tall - a.tall).slice(0, 3);
+    behind('tree', tallest(part('trees').trees.map((t) => ({ x: t.x, z: t.z, r: t.thick, tall: t.tall }))));
+    behind('coral', tallest(M.parts.find((q) => q.name === 'reef').items.filter((i) => i.r < 0.2).map((i) => ({ x: i.x, z: i.z, r: i.r, tall: i.tall }))));
+    behind('crystal', tallest(part('crater').crater.list.filter((k) => k.great).map((k) => ({ x: k.x, z: k.z, r: k.rx, tall: k.d[1] * k.long }))));
+    tpc.pitch = was;
+    return ok(Object.values(far).every((v) => v > 0.8), { far });
+  },
+});

@@ -460,7 +460,7 @@ function plant({ land, start, ways }, R, p) {
 function solid(root, list, crawl) {
   const at = [], ix = []; for (const { x, y, z, g } of list) { const n = at.length / 3, q = g.attributes.position; for (let i = 0; i < q.count; i++) at.push(q.getX(i) + x, q.getY(i) + y, q.getZ(i) + z); for (let i = 0; i < g.index.count; i++) ix.push(g.index.getX(i) + n); g.dispose(); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setIndex(ix); g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ visible: false })); m.name = 'coral'; m.userData.noCollide = m.userData.noCameraFade = true; m.userData.crawl = crawl; root.add(m); return m;
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ visible: false })); m.name = 'coral'; m.userData.noCollide = true; m.userData.noCameraFade = false; m.userData.crawl = crawl; root.add(m); return m;      // (the camera goes through it: what is in the way thins out, CLEAR)
 }
 
 // --- the reef --------------------------------------------------------------------------

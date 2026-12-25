@@ -382,7 +382,8 @@ class Trees {
       fine.sheet(5, 16, (k, j) => { const A = -j / 16 * TAU, [m, more, up] = prof[k], r = (t.thick * m + more) * (k < 3 ? lump(A, k * 0.5) : 1 + 0.4 * (lump(A, 1) - 1)), x = t.x + Math.cos(A) * r, z = t.z + Math.sin(A) * r; return [x, (k < 5 ? land.at(x, z) : t.y) + (k ? h * up * (0.75 + 0.4 * Math.sin(A + own)) * lump(A, 0.3) : -0.006), z]; }, (k, j) => [own + k * 0.02, j / 16, 0.02, 0.03], () => [0, 0, i, 1]);
       // what stops the jelly and the bugs: its trunk
       const line = limbs[0].line.filter((p, k, L) => k < 2 || (p.y < 0.55 && k < L.length)), post = new Skin(); post.tube(line.map((p) => ({ ...p, r: p.r * 1.06 })), line.length * 2, 8, { own: 0, lobes: 0, limb: () => [0, 0, 0, 0] });
-      const m = t.post = new THREE.Mesh(post.geometry(), hidden); m.name = 'a dead tree'; m.position.set(t.x, t.y, t.z); m.userData.noCollide = m.userData.noCameraFade = true; root.add(m); t.long = line[line.length - 1].y;
+      const m = t.post = new THREE.Mesh(post.geometry(), hidden); m.name = 'a dead tree'; m.position.set(t.x, t.y, t.z); m.userData.noCollide = true; m.userData.noCameraFade = false; root.add(m);      // (the camera goes through it: what is in the way thins out, CLEAR)
+      t.long = line[line.length - 1].y;
     });
     // the ones that will fall, in the order the river comes to them
     this.fallers = this.trees.filter((t) => t.falls.length).sort((a, b) => land.whenAt(a.x, a.z) - land.whenAt(b.x, b.z));
