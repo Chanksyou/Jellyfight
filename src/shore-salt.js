@@ -233,8 +233,8 @@ void main() {
   float damp = max(awake * (1.0 - 0.5 * steps), smoothstep(0.03, -0.01, ring)) * (1.0 - bed);
   col *= 1.0 - 0.3 * damp * (1.0 - raised);
   // and by the river, and behind its falls, the salt is soaked: dark, out to an edge as uneven as itself, and shining
-  float bank = smoothstep(0.02, 0.3, awake) * smoothstep(0.04, 0.5, bed + 0.42 * (b.g - 0.5) + 0.2 * (c.b - 0.5));
-  if (bank > 0.01) { vec3 v0 = eye / far, r0 = reflect(-v0, normalize(n0 + 0.5 * (n - n0))); r0.y = abs(r0.y); col = col * (1.0 - 0.45 * bank) + bank * skyAt(r0) * (0.04 + 0.32 * pow(1.0 - max(0.0, dot(n0, v0)), 4.0)) * uFilm; }
+  float bank = smoothstep(0.02, 0.3, awake) * smoothstep(0.14, 0.27, bed + 0.36 * (b.g - 0.5) + 0.2 * (c.b - 0.5));
+  if (bank > 0.01) { vec3 v0 = eye / far, r0 = reflect(-v0, normalize(n0 + 0.5 * (n - n0))); r0.y = abs(r0.y); col = col * (1.0 - (0.34 + 0.24 * smoothstep(0.3, 0.8, bed)) * bank) + bank * skyAt(r0) * (0.04 + 0.32 * pow(1.0 - max(0.0, dot(n0, v0)), 4.0)) * uFilm; }
   float film = awake * level * (1.0 - stain) * (1.0 - bed) * smoothstep(0.97, 0.995, n0.y) * smoothstep(0.012, 0.022, d1 + 0.012 * (b.g - 0.5)) * smoothstep(0.62, 0.5, s.a * 0.55 + a.g * 0.5 + 0.12 * (c.g - 0.5)) * (1.0 - smoothstep(0.3, 0.6, steps));
   float glass = level * smoothstep(0.985, 0.996, n0.y) * (1.0 - bed) * sheetAt(p);
   film = max(film, glass * (1.0 - 0.35 * line));

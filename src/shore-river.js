@@ -1,8 +1,9 @@
 // The river that comes down a channel of the Paleshore when its Elite falls: how it lies in its bed, runs over rock, goes over an edge and lands.
 //
 //   the river   one ribbon a little wider than its bed. Where it lies level it is a flat sheet that ends, pixel by pixel, where the ground comes up through it, so
-//               its edge is the ground's own. Where it rises it thins away to wet rock. Where it runs steep it lies on the rock as a film: round strands, some running
-//               together, with dark wet rock between them. At its foot it opens out into whatever low ground lies by the hill
+//               its edge is the ground's own. It is clear: the bed shows at its edges, its middle is dark and deep, and the sky lies on it in streaks that slide with the
+//               flow (`bodyAt`). It foams only where it turns, narrows or runs against a bank (`aRub`). Where it rises it thins away to wet rock. Where it runs steep it
+//               lies on the rock as a film: thin dark water with round strands in it, some running together. At its foot it opens out into whatever low ground lies by the hill
 //   the falls   three curtains in ropes. Up to the lip, over it and some way down they are the river's own body (`bodyAt`, `bendAt`: one colour, one clock, the same lines),
 //               so no edge shows between the two. Each strand falls by itself (`drop`) till it meets the ground or the water under it, wherever that is, so
 //               none ends in the air; at the sides they hug the rock and come apart. Where they land: foam laid over the ground or the water as it lies there, drops
@@ -64,7 +65,7 @@ export class ShoreRiver {
   }
 
   surface(water, land, R, last, falls) {
-    const at = [], flow = [], deep = [], ix = [], W = ACROSS + 1, rows = [];
+    const at = [], flow = [], deep = [], rub = [], ix = [], W = ACROSS + 1, rows = [];
     const churn = R.map((p) => R.reduce((m, q) => { const d = p.s - q.s; return q.fall > 1 && d > -0.03 && d < 0.5 ? max(m, smooth(0.5, 0.05, d)) : m; }, 0) * (p.fall > 1 ? 1 : R.reduce((m, q) => (q.fall > 1 && q.s > p.s ? min(m, smooth(0.03, 0.18, q.s - p.s)) : m), 1)));      // (it is drawn out smooth again where it runs up to the next lip)
     R.forEach((p, i) => { const q = R[i - 1] || p, r = R[i + 1] || p, l = hypot(r.x - q.x, r.z - q.z) || 1; p.dx = (r.x - q.x) / l; p.dz = (r.z - q.z) / l; });
     // how wide each fall is to either side of its middle: as far as its lip is under water. The river draws in to that before it goes over
@@ -85,11 +86,12 @@ export class ShoreRiver {
         const v = j / ACROSS * 2 - 1, off = v * p.half, x = p.x - p.dz * off, z = p.z + p.dx * off, g = land.at(x, z), pool = land.level(x, z) > -1, lies = max(p.steep, smooth(0.05, 0.075, p.y - g)), top = p.pull ? max(p.y - bendAt(p.by, off, R[p.by.i].s + lipAt(p.by, off) - p.s), min(p.y, g + 0.006)) : p.y, brim = p.tight ? (off < 0 ? p.by.left : p.by.right) : 0, begins = p.rises < 14 ? smooth(0, 8, p.rises - 3.5 * v * v - 1.4 - 1.4 * sin(v * 5.3 + last.s * 7)) : p.begins, even = lies ? (2 * g + land.at(x + 0.035, z) + land.at(x - 0.035, z) + land.at(x, z + 0.035) + land.at(x, z - 0.035)) / 6 : g;
         at.push(x, top + (max(max(even, g) + 0.004, min(p.y - 0.014, even + 0.02)) - top) * lies, z); flow.push(off, time, max(p.film, lies), p.churn);      // (lies: how much of it lies on the rock: down a face, and where the ground has gone from under it at the side)
         deep.push(top - g + (max(p.y - g, 0.024 + min(0, bed - g)) - (top - g)) * p.steep, v, begins * (pool ? 0 : 1) * (1 - lies * (1 - p.steep)) * (1 - p.tight * smooth(brim, brim + 0.035, abs(off))), p.pull);      // (down a face its depth is a film's on that rock, though the rock may stand higher than the line the river was laid along. None where a pool stands, nor on what it would only hang over at the side of a lip)
+        { const a = rows[max(0, i - 4)], b = rows[min(rows.length - 1, i + 4)], turn = (a.dx * b.dz - a.dz * b.dx) / 0.28, tight = (a.half - b.half) / 0.28, out = land.at(x - p.dz * sign(v) * 0.03, z + p.dx * sign(v) * 0.03) - g; rub.push(smooth(0.45, 0.95, abs(v)) * min(1, smooth(0.5, 2.2, -turn * sign(v)) + smooth(0.06, 0.25, tight) + smooth(0.015, 0.035, out) * 0.8)); }      // (where it turns, on the outside of the bend; where it narrows; where a steep bank stands in its way)
         if (i && j) { const k = i * W + j; ix.push(k, k - 1, k - W, k - 1, k - W - 1, k - W); }
       }
     });
     const g = new THREE.BufferGeometry(), f = (a, n) => new THREE.Float32BufferAttribute(a, n);
-    g.setAttribute('position', f(at, 3)); g.setAttribute('aFlow', f(flow, 4)); g.setAttribute('aDeep', f(deep, 4)); g.setIndex(ix);
+    g.setAttribute('position', f(at, 3)); g.setAttribute('aFlow', f(flow, 4)); g.setAttribute('aDeep', f(deep, 4)); g.setAttribute('aRub', f(rub, 1)); g.setIndex(ix);
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ name: 'shore river', transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: water, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, vertexShader: RIVER_VERTEX, fragmentShader: RIVER_FRAGMENT }));
     m.name = 'shore river'; m.renderOrder = -2; m.userData.noCollide = m.userData.noCameraFade = true;
     return m;
@@ -146,12 +148,12 @@ vec3 lightOn(vec3 at) { float near = distance(at, uJ); return uSky * mix(uNight,
 const RIVER_VERTEX = /* glsl */`
 #include <common>
 #include <logdepthbuf_pars_vertex>
-attribute vec4 aFlow, aDeep;      // m across, s from its spring, how steep, how churned; m deep, side to side -1..1, how much of it is here, how far a lip draws it
-varying vec4 vFlow, vDeep; varying vec3 vW; varying float vAir;
+attribute vec4 aFlow, aDeep; attribute float aRub;      // m across, s from its spring, how steep, how churned; m deep, side to side -1..1, how much of it is here, how far a lip draws it; how hard it runs against its edge
+varying vec4 vFlow, vDeep; varying vec3 vW; varying float vAir, vRub;
 ${SHARED}
 void main() {
-  vFlow = aFlow; vDeep = aDeep; vW = position; vec4 mvPosition = viewMatrix * vec4(position, 1.0); vAir = hazeAt(-mvPosition.z);
-  mvPosition.xyz -= normalize(mvPosition.xyz) * 0.007 * aFlow.z;      // (what lies on the rock as a film is drawn a hair in front of it: the rock is all flat faces, and would come through)
+  vFlow = aFlow; vDeep = aDeep; vRub = aRub; vW = position; vec4 mvPosition = viewMatrix * vec4(position, 1.0); vAir = hazeAt(-mvPosition.z);
+  mvPosition.xyz -= normalize(mvPosition.xyz) * 0.02 * aFlow.z;      // (what lies on the rock as a film is drawn a hair in front of it: the rock is all flat faces, and would come through)
   gl_Position = projectionMatrix * mvPosition;
   #include <logdepthbuf_vertex>
 }`;
@@ -173,19 +175,22 @@ float bedAt(vec2 p) { vec2 m = onMap(p); const float e = 0.003125; return (textu
 float ropes(vec2 p) { return texture2D(uNoise, p * vec2(3.6, 0.6)).r * 0.55 + texture2D(uNoise, p * vec2(8.5, 1.1) + 0.3).g * 0.45; }
 // (its own colour, lent by what lies on its bed there)
 vec3 liveAt(vec2 p) { vec3 own = texture2D(uTint, onMap(p)).rgb * 2.0; return mix(own * own * 0.42, uShoal, 0.75); }
-// clear in the shallows, the colour of what grows on its bed, dark where it is deep; and the sky in it, broken by the current (net: the light on its bed. sky: how much of that it throws back, less toward a lip, where it is drawn out. cover: how much of it one sees)
-vec3 bodyAt(vec3 at, vec3 v, vec3 n, float deep, float grain, float net, float sky, vec3 light, out float cover) {
-  vec3 r = reflect(-v, n); r = normalize(vec3(r.x, abs(r.y) + 0.45, r.z));      // (broken water throws back the sky from high up, not the fire along its edge)
-  float glance = 0.06 + 0.4 * sky * pow(1.0 - max(0.0, dot(n, v)), 3.0), take = 1.0 - exp(-max(0.0, deep) / max(0.22, abs(v.y)) * 42.0), shallow = exp(-max(0.0, deep) * 40.0);
-  vec3 live = liveAt(at.xz), col = mix(uDeep + live * 0.6, live * vec3(1.05, 1.35, 1.25), shallow) * grain * light * take + live * uEmit * 0.04 * take + live * light * net * (0.4 + 0.8 * shallow);
-  col = col * (1.0 - glance * 0.6) + skyAt(r) * glance; vec3 to = uJ + vec3(0.0, 0.05, 0.0) - at; float miss = length(to - r * max(0.0, dot(to, r))); cover = max(take, glance);
-  return col + uJellyColor * (smoothstep(0.05, 0.014, miss) * 0.16 + exp(-miss * 24.0) * 0.1) * (0.3 + glance) + uMoon * pow(max(0.0, dot(n, normalize(v + uMoonDir))), 300.0) * 0.3 * calmAt(at);
+// clear: over the shallows one sees the bed, dark with wet, and toward the middle it goes dark and deep. What colour it has is a tint in that depth, and glows only in the jelly's light. On it lies the sky, at the slant one looks at it
+// (net: the light on its bed. sky: 1 in a streak of it, which has the pale of the sky low down on the moon's side, never the fire on the other; 0 between them, where the sky stands in it as it is. drawn: how far a lip draws it out: there it throws the sky back from high up. cover: how much of the bed it hides)
+vec3 bodyAt(vec3 at, vec3 v, vec3 n, float deep, float grain, float net, float sky, float drawn, vec3 light, out float cover) {
+  vec3 r = reflect(-v, n); r = normalize(vec3(r.x, abs(r.y) + 0.1 + 0.4 * drawn, r.z)); vec3 to = uJ + vec3(0.0, 0.05, 0.0) - at; float near2 = dot(to, to), miss = length(to - r * max(0.0, dot(to, r)));
+  float d = max(0.0, deep), glance = min(0.85, 0.12 + 0.5 * sky + 0.6 * pow(1.0 - max(0.0, dot(n, v)), 3.0)), take = 1.0 - 0.72 * exp(-d / max(0.22, abs(v.y)) * 26.0), shallow = exp(-d * 55.0);
+  vec3 live = liveAt(at.xz), glow = live * uJellyColor * uJellyLight / (near2 + uJellySoft.x + 0.004);
+  vec3 col = (uDeep * (1.0 - 0.6 * shallow) + live * (0.15 + 0.9 * shallow * (1.0 - shallow) + 0.45 * drawn)) * grain * light * take + glow * grain * take * 0.45 + live * uEmit * 0.015 * take + live * light * net * (0.12 + 0.5 * shallow);
+  vec2 off = r.xz / max(0.16, r.y); float m = max(0.0, dot(normalize(r.xz + 1e-5), normalize(uMoonAt.xz))); vec3 glass = mix(skyAt(r), uAirLow * 0.95 + uMoonGlow * (0.03 * m * m + 0.05 * pow(m, 12.0)), sky) + texture2D(uGlowMap, onMap(at.xz + off * 0.09)).rgb * uEmit * 0.9;
+  col = col * (1.0 - glance * 0.6) + glass * glance; cover = max(take, glance);
+  return col + uJellyColor * (smoothstep(0.05, 0.014, miss) * 0.16 + exp(-miss * 24.0) * 0.1) * (0.3 + glance) + uMoon * pow(max(0.0, dot(n, normalize(v + uMoonDir))), 300.0) * 0.3 * (1.0 - drawn) * calmAt(at);
 }
 `;
 const RIVER_FRAGMENT = /* glsl */`
 #include <common>
 #include <logdepthbuf_pars_fragment>
-varying vec4 vFlow, vDeep; varying vec3 vW; varying float vAir;
+varying vec4 vFlow, vDeep; varying vec3 vW; varying float vAir, vRub;
 ${BODY}
 ${RIPPLE}
 // how thick the film stands on a face: strands drawn out the way it runs
@@ -195,19 +200,20 @@ void main() {
   vec2 p = vW.xz; float steep = vFlow.z, churn = vFlow.w, side = abs(vDeep.y), thin = 1.0 - vDeep.z, pull = vDeep.w * (1.0 - steep); vec4 c = texture2D(uNoise, (p + vW.y * steep) * 9.1), wide = texture2D(uNoise, p * 2.7 + 0.2);
   float tip = tipAt(p, side); if (tip < 0.01) discard;
   // where it ends is where the ground comes up through it, and no edge of the ground's is even. (Its nose is thin, and keeps to the lowest of the bed; and where it rises it comes out of the wet rock a little at a time)
-  float bed = mix(vW.y - bedAt(p), vDeep.x, steep), deep = bed - 0.024 * (1.0 - tip), over = deep + 0.011 * (mix(c.b, c.r, steep) - 0.5) + 0.02 * (wide.r - 0.5) - 0.045 * smoothstep(0.7, 1.0, side) - 0.03 * thin + 0.08 * thin * (c.r * 0.4 + wide.g * 0.6 - 0.5); if (over < 0.0) discard;
-  deep = min(mix(deep, over, thin), mix(1.0, 0.036, pull)); float soft = smoothstep(0.0, mix(0.0035, 0.026, thin), over) * smoothstep(1.0, 0.82, side + 0.2 * (c.r - 0.5));
+  float bed = mix(vW.y - bedAt(p), vDeep.x, steep), deep = bed - 0.024 * (1.0 - tip), over = deep + 0.012 * (mix(c.r, c.b, 0.3 * (1.0 - steep)) - 0.5) + 0.02 * (wide.r - 0.5) - 0.045 * smoothstep(0.7, 1.0, side) - 0.03 * thin + 0.08 * thin * (c.r * 0.4 + wide.g * 0.6 - 0.5), edge = min(0.012, fwidth(over) * 1.5); if (over < 0.0) discard;
+  deep = min(mix(deep, over, thin), mix(1.0, 0.036, pull)); float soft = smoothstep(0.0, max(edge, mix(0.0016, 0.026, thin)), over) * smoothstep(1.0, mix(0.96, 0.82, steep), side + 0.2 * (c.r - 0.5) * steep);
   float s = vFlow.y - uT; vec2 way = vec2(vFlow.x, s * ${DRIFT.toFixed(2)}), slow = vec2(vFlow.x, (vFlow.y - uT * 0.72) * ${DRIFT.toFixed(2)});      // (two layers of everything, one overtaking the other)
   vec4 a = texture2D(uNoise, way * vec2(2.4, 1.1)), b = texture2D(uNoise, slow * vec2(3.1, 1.5) + 0.4), w = texture2D(uWeave, onMap(p));
   // toward a lip it is drawn out in lines, and those go on over it (FALL_FRAGMENT)
   float h = ropes(vec2(vFlow.x, s)), hx = ropes(vec2(vFlow.x + 0.006, s)) - h, lift = smoothstep(0.32, 0.68, h);
-  vec3 wave = rippleAt(p) * (1.0 - steep), light = lightOn(vW), v = normalize(cameraPosition - vW), n = normalize(vec3((a.g - b.g) * 0.2 - wave.x * 0.42 + hx * 3.0 * pull, 1.0, (a.r - b.r) * 0.2 - wave.y * 0.42 - hx * 3.0 * pull));
-  float calm = calmAt(vW), cover; vec2 low = v.xz / max(0.22, abs(v.y)) * deep * 0.7;
+  vec3 wave = rippleAt(p) * (1.0 - steep), light = lightOn(vW), v = normalize(cameraPosition - vW), n = normalize(vec3((a.g - b.g) * 0.07 - wave.x * 0.42 + hx * 3.0 * pull, 1.0, (a.r - b.r) * 0.07 - wave.y * 0.42 - hx * 3.0 * pull));
+  vec2 bends = (wide.rg - 0.5) * 0.03; float streak = smoothstep(0.36, 0.68, texture2D(uNoise, (way + bends) * vec2(3.6, 0.5) + 0.15).r * 0.42 + texture2D(uNoise, (slow + bends) * vec2(1.9, 0.45) + 0.6).r * 0.28 + texture2D(uNoise, (slow + bends) * vec2(2.6, 0.32) + 0.3).g * 0.3) * mix(0.5, 1.15, smoothstep(0.35, 0.62, b.r)), calm = calmAt(vW), cover; vec2 low = v.xz / max(0.22, abs(v.y)) * deep * 0.7;
   float net = smoothstep(0.085, 0.0, abs(texture2D(uNoise, (way - low) * 2.6).r - texture2D(uNoise, (slow - low) * 2.6 + 0.37).g)) * smoothstep(0.0, 0.012, deep) * calm * (1.0 - pull);
-  vec3 col = bodyAt(vW, v, n, deep, mix(0.75 + 0.5 * a.b, 0.4 + 0.95 * lift, pull), net, 1.0 - 0.7 * pull, light, cover);
+  vec3 col = bodyAt(vW, v, n, deep, mix(0.8 + 0.4 * a.b, 0.4 + 0.95 * lift, pull), net, mix(streak, 0.3 * lift, pull), pull, light, cover);
+  col += uAirLow * 0.4 * smoothstep(0.0, 0.0012, over) * smoothstep(0.0055, 0.002, over) * (0.3 + 0.7 * c.g) * (1.0 - thin);
   // foam: caught along its edge, a hand wide here and a hair there; off the foot of a fall, in rafts that come apart as they drift; and a few flecks that ride down it
   float caught = smoothstep(0.35, 0.68, wide.g * 0.65 + c.r * 0.35), hem = mix(0.004, 0.019, caught), froth = 0.55 + 0.45 * smoothstep(0.35, 0.6, texture2D(uNoise, p * 23.0 + vec2(uT * 0.03, 0.0)).b);
-  float lace = smoothstep(hem, 0.0, over) * mix(0.1, 0.75, caught) * froth * (1.0 - 0.7 * thin), bits = texture2D(uNoise, way * vec2(9.0, 4.0)).g * 0.6 + texture2D(uNoise, slow * vec2(19.0, 9.0)).r * 0.4;
+  float lace = smoothstep(hem, 0.0, over) * mix(0.1, 0.75, caught) * froth * (1.0 - 0.7 * thin) * max(vRub, churn), bits = texture2D(uNoise, way * vec2(9.0, 4.0)).g * 0.6 + texture2D(uNoise, slow * vec2(19.0, 9.0)).r * 0.4;
   float raft = smoothstep(0.66 - 0.36 * churn, 0.96 - 0.36 * churn, bits + 0.12 * (a.b - 0.5)) * smoothstep(0.0, 0.25, churn) * (1.0 - pull), fleck = smoothstep(0.6, 0.74, bits) * smoothstep(0.48, 0.62, b.b) * calm, nose = smoothstep(1.0, 0.25, tip) * smoothstep(0.36, 0.56, c.r * 0.4 + froth * 0.35 + 0.1);
   float foam = clamp(max(max(lace, raft * 0.6), max(fleck * (1.0 - pull), nose * 0.8)) + max(0.0, wave.z - 0.25) * 0.3, 0.0, 1.0); col = mix(col, uFoam * (light * 0.85 + 0.02), foam * 0.85);
   // what lives in it glows when it is stirred
@@ -218,9 +224,9 @@ void main() {
     vec2 q = vec2(vFlow.x + 0.13 * (texture2D(uNoise, vec2(vFlow.x * 0.9, vFlow.y * 0.32) + 0.3).r - 0.5), s);
     float f = strands(q), fx = strands(q + vec2(0.006, 0.0)) - f, fine = texture2D(uNoise, q * vec2(27.0, 1.9)).r, less = 0.42 * max(0.0, side - 0.4) - 5.0 * min(0.0, over - 0.014) + 0.3 * (1.0 - tip);
     float thick = smoothstep(0.34, 0.64, f + 0.12 * (fine - 0.5) - less), broke = smoothstep(0.5, 0.74, f + 0.12 * churn + 0.3 * (fine - 0.5)) * thick, lit = fx * 13.0, round = 0.5 + 0.5 * lit / (1.0 + abs(lit));
-    vec3 live = liveAt(p), film = mix(uDeep + live * 0.6, live * vec3(1.1, 1.25, 1.2), round) * light * (0.35 + 0.75 * round) * (0.7 + 0.6 * fine) + uFoam * light * broke * (0.2 + 0.45 * round) + skyAt(normalize(vec3(fx * 9.0, 1.0, fx * 5.0))) * 0.07 * round; cover = thick * mix(0.55, 0.88, broke);
-    float wet = 0.36 * smoothstep(0.0, 0.02, over) * smoothstep(1.0, 0.55, side + 0.5 * (wide.g - 0.5)) * tip;
-    on = mix(on, vec4(film * cover, cover + wet * (1.0 - cover)) * soft, smoothstep(0.1, 0.8, steep));
+    vec3 live = liveAt(p), film = mix(uDeep + live * 0.45, live * vec3(1.1, 1.25, 1.2), round) * light * (0.35 + 0.75 * round) * (0.7 + 0.6 * fine) + uFoam * light * broke * (0.2 + 0.45 * round) + uAirLow * 0.05 * round; cover = thick * mix(0.55, 0.88, broke);
+    float wet = 0.72 * smoothstep(0.0, 0.014, over) * smoothstep(0.98, 0.6, side + 0.4 * (wide.g - 0.5) + 0.2 * (c.r - 0.5)) * tip;
+    on = mix(on, vec4(film * cover + ((uDeep + live * 0.5) * light + uAirLow * (0.03 + 0.25 * fine * fine)) * wet * (1.0 - cover), cover + wet * (1.0 - cover)) * soft, smoothstep(0.1, 0.8, steep));
   }
   on.rgb = mix(on.rgb, on.rgb * vec3(0.5, 0.35, 0.35), w.b) + uCorrupt * uBlight * w.b * w.b * 0.15 * specks * on.a;
   gl_FragColor = vec4(mix(on.rgb / max(0.001, on.a), hazeOf(-v), vAir), 1.0);
@@ -274,7 +280,7 @@ void main() {
     c += uSky * mix(uNight, 1.0, 0.3) * glance * 0.35 + uMoon * pow(max(0.0, dot(n, normalize(v + uMoonDir))), 60.0) * canopy(vW.xz) * 0.4 * calm;
     // at the lip it is the river still, of its colour and with its lines, bending over; and that goes over into the fall's own, sooner here and later there
     float lead = 1.0 - smoothstep(0.02, 0.5, t + 0.3 * (h - 0.5)), body;
-    if (lead > 0.0) c = mix(c, bodyAt(vW, v, normalize(mix(n, vec3(across.x * hx * -3.0, 1.0, across.z * hx * -3.0), 0.45 * lead)), min(vW.y - bedAt(vW.xz), 0.036), 0.4 + 0.95 * lift, 0.0, 0.3, light, body), lead);
+    if (lead > 0.0) c = mix(c, bodyAt(vW, v, normalize(mix(n, vec3(across.x * hx * -3.0, 1.0, across.z * hx * -3.0), 0.45 * lead)), min(vW.y - bedAt(vW.xz), 0.036), 0.4 + 0.95 * lift, 0.0, 0.3 * lift, 1.0, light, body), lead);
     // whole in the middle; toward its sides it thins, comes apart in strands, and there is rock between them
     float thin = smoothstep(0.35, 1.0, side + 0.35 * (texture2D(uNoise, vec2(vFlow.w * 0.6 + part * 0.3, t * 0.7 + vFlow.x)).b - 0.5)), holds = part < 0.5 ? 0.12 : part < 1.5 ? mix(0.2, 0.4, rough) : mix(0.75, 0.55 + 0.06 * t, rough);
     cover = smoothstep(holds + 0.3 * thin, holds + 0.14 + 0.3 * thin, h) * (part < 0.5 ? 0.8 : part < 1.5 ? 0.92 : rough); if (part < 0.5) cover = mix(cover, 1.0, lead * (1.0 - thin));
