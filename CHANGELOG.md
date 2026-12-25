@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1198 - The Paleshore, the hidden test world (`?shore=1`), has its first Elite: the Shellwarden, an octopus asleep beside a heap of shells on the stepped high ground. She strikes with her long arms, throws a shell and drags it back through whatever stands between, and leaps to come down flat with the skin between her arms spread. Beat her and she is well again, and stays: she gives her shells away to three little hermit crabs that trade up one after another, hides among the stones with one gold eye on you, tries shells on, naps with the crabs climbing over her arms, and lays an arm on you if you come close and wait. The normal game is unchanged.
+
 v1197 keeps the Tanglecrown's tail where it came down after a Treefall or a Sweep, instead of swinging it back 1 m through whatever stood between, the taproot too; a Treefall only picks lanes the tail can turn to clear of the taproot; and a Coil goes slack before it lets go, so the ring no longer folds up into a heap.
 
 v1196 The Paleshore's first Elite (`?shore=1`, still hidden): the Wrackhound, a brown hyena that keeps the shore's dead in salt. Its reflection breaks loose and runs a lane before the body does, it snaps three times in front of it, and it shakes the salt off its coat in rings, the far ring first. Every third run it slips and lies there for 2 seconds. Under 65% Health three reflections run at once. Beaten, the magenta leaves it, its dead swim away, its river comes down, and it lives on its high ground.

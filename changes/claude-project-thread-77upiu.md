@@ -1,3 +1,0 @@
-Short: Test world: a giant octopus guards the Paleshore's high ground.
-
-- The Paleshore, the hidden test world (`?shore=1`), has its first Elite: the Shellwarden, an octopus asleep beside a heap of shells on the stepped high ground. She strikes with her long arms, throws a shell and drags it back through whatever stands between, and leaps to come down flat with the skin between her arms spread. Beat her and she is well again, and stays: she gives her shells away to three little hermit crabs that trade up one after another, hides among the stones with one gold eye on you, tries shells on, naps with the crabs climbing over her arms, and lays an arm on you if you come close and wait. The normal game is unchanged.
