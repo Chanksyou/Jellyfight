@@ -1,0 +1,3 @@
+Short: The Wrackhound moves like an animal: it coils, lunges and flinches.
+
+makes the Wrackhound move and fight far more fluidly. Its body bends now: turning, its head goes first, its chest after it and its hips last. Its walk rolls from the feet up, it pushes off into a run and brakes out of it, and its ears and tail swing and settle by themselves. Before a bite it coils back on its haunches and bares its teeth; the bite carries its whole body past you and rocks back, each one from the other side, and it rears up for the last. Its howl, its shake and its slip never freeze. Hit it and it flinches away from you, with a yelp that never played before. It breathes, blinks and turns an ear. Damage and Warnings are the same.
