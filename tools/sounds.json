@@ -266,6 +266,33 @@
         "wick-heal": { "cue": ["wickHeal"], "vol": 0.15, "mode": "layer", "takes": ["elite-wickmother/heal-1.wav"] }
       }
     },
+    "elite-saltwright": {
+      "for": ["elite saltwright"],
+      "native24": true,
+      "kbps": 80,
+      "trimQuiet": true,
+      "gap": 0.055,
+      "roles": {
+        "salt-call": { "cue": ["saltCall", "wake"], "vol": 0.22, "mode": "layer", "takes": ["elite-saltwright/wake-1.wav"] },
+        "salt-angry": { "cue": ["saltCall", "angry"], "vol": 0.28, "mode": "layer", "takes": ["elite-saltwright/angry-1.wav"] },
+        "salt-well": { "cue": ["saltCall", "well"], "vol": 0.14, "mode": "layer", "takes": ["elite-saltwright/well-1.wav"] },
+        "salt-step": { "cue": ["saltStep", 1], "vol": 0.13, "mode": "replace", "takes": ["elite-saltwright/step-1.wav", "elite-saltwright/step-2.wav", "elite-saltwright/step-3.wav"] },
+        "salt-cock": { "cue": ["saltCock"], "vol": 0.24, "mode": "layer", "takes": ["elite-saltwright/cock-1.wav", "elite-saltwright/cock-2.wav"] },
+        "salt-jab": { "cue": ["saltJab", 0.05], "vol": 0.44, "mode": "layer", "takes": ["elite-saltwright/jab-1.wav", "elite-saltwright/jab-2.wav"] },
+        "salt-crack": { "cue": ["saltCrack", 1], "vol": 0.42, "mode": "layer", "takes": ["elite-saltwright/crack-1.wav", "elite-saltwright/crack-2.wav"] },
+        "salt-crack-big": { "cue": ["saltCrack", 1.6], "vol": 0.6, "mode": "layer", "takes": ["elite-saltwright/big-1.wav"] },
+        "salt-pound": { "cue": ["saltPound"], "vol": 0.42, "mode": "layer", "takes": ["elite-saltwright/pound-1.wav"] },
+        "salt-run": { "cue": ["saltRun", 0.8], "vol": 0.32, "mode": "layer", "takes": ["elite-saltwright/run-1.wav"] },
+        "salt-lift": { "cue": ["saltLift"], "vol": 0.46, "mode": "layer", "takes": ["elite-saltwright/lift-1.wav"] },
+        "salt-fall": { "cue": ["saltFall"], "vol": 0.32, "mode": "layer", "takes": ["elite-saltwright/fall-1.wav"] },
+        "salt-stuck": { "cue": ["saltStuck"], "vol": 0.2, "mode": "replace", "takes": ["elite-saltwright/stuck-1.wav", "elite-saltwright/stuck-2.wav"] },
+        "salt-free": { "cue": ["saltFree"], "vol": 0.28, "mode": "replace", "takes": ["elite-saltwright/free-1.wav"] },
+        "salt-shed": { "cue": ["saltShed"], "vol": 0.2, "mode": "replace", "takes": ["elite-saltwright/shed-1.wav"] },
+        "salt-hurt": { "cue": ["saltHurt"], "vol": 0.13, "mode": "layer", "takes": ["elite-saltwright/hurt-1.wav", "elite-saltwright/hurt-2.wav"] },
+        "salt-heal": { "cue": ["saltHeal"], "vol": 0.14, "mode": "layer", "takes": ["elite-saltwright/heal-1.wav"] },
+        "salt-tap": { "cue": ["saltTap"], "vol": 0.1, "mode": "replace", "takes": ["elite-saltwright/tap-1.wav", "elite-saltwright/tap-2.wav", "elite-saltwright/tap-3.wav"] }
+      }
+    },
     "jelly-normal": {
       "for": ["jelly normal"],
       "roles": {

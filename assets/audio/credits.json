@@ -1698,5 +1698,118 @@
    }
   ],
   "licence": "Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own"
+ },
+ "elite-saltwright.mp3": {
+  "from": [
+   {
+    "role": "salt-call",
+    "soundza": "Organic African Bone Shaker (cmtdh7j2qe7lxl27i1lhx2wqp, https://soundza.com/sound/organic-african-bone-shaker); Timber Rattlesnake Rattle (cmv0gbxa3p8j15rmjqkda71ti, https://soundza.com/sound/timber-rattlesnake-rattle); Cat Purring and Meow (cmv90mi0dls8kfilyydukd5ym, https://soundza.com/sound/cat-purring-and-meow); Curious Creature Chitter (cmvr7s0cd4fypt8m8phzsibop, https://soundza.com/sound/curious-creature-chitter); Small Shells Clacking (cmukedb5qmiuuumkk01y16nor, https://soundza.com/sound/small-shells-clacking)",
+    "date": "2026-12-25",
+    "edits": "a slowed bone shaker and rattlesnake opened and closed by the loudness of a cat's purr (the purr itself is not heard), a slowed creature chitter and a shell click over it; low end eased until 88% is above 400 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "salt-angry",
+    "soundza": "Organic African Bone Shaker (cmtdh7j2qe7lxl27i1lhx2wqp, https://soundza.com/sound/organic-african-bone-shaker); Timber Rattlesnake Rattle (cmv0gbxa3p8j15rmjqkda71ti, https://soundza.com/sound/timber-rattlesnake-rattle); Cat Purring and Meow (cmv90mi0dls8kfilyydukd5ym, https://soundza.com/sound/cat-purring-and-meow); Curious Creature Chitter (cmvr7s0cd4fypt8m8phzsibop, https://soundza.com/sound/curious-creature-chitter); Small Shells Clacking (cmukedb5qmiuuumkk01y16nor, https://soundza.com/sound/small-shells-clacking)",
+    "date": "2026-12-25",
+    "edits": "the same rattle at one and a half times the purr's speed, two stretches of the creature chitter and three shell clicks on top; low end eased until 88% is above 400 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "salt-well",
+    "soundza": "Organic African Bone Shaker (cmtdh7j2qe7lxl27i1lhx2wqp, https://soundza.com/sound/organic-african-bone-shaker); Timber Rattlesnake Rattle (cmv0gbxa3p8j15rmjqkda71ti, https://soundza.com/sound/timber-rattlesnake-rattle); Cat Purring and Meow (cmv90mi0dls8kfilyydukd5ym, https://soundza.com/sound/cat-purring-and-meow); Curious Creature Chitter (cmvr7s0cd4fypt8m8phzsibop, https://soundza.com/sound/curious-creature-chitter)",
+    "date": "2026-12-25",
+    "edits": "the same rattle slower, lower and darkened, a half-speed chitter behind it; low end eased until 88% is above 400 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "salt-step",
+    "soundza": "Small Shells Clacking (cmukedb5qmiuuumkk01y16nor, https://soundza.com/sound/small-shells-clacking); Dog Running on Stone Tiles (cmvfffewmoljh8ghi7yqla2eu, https://soundza.com/sound/dog-running-on-stone-tiles-1); Sand Falling (cmvl7zeb0b4lufk7kqboghx3r, https://soundza.com/sound/sand-falling)",
+    "date": "2026-12-25",
+    "edits": "single shell clicks slowed, a claw on stone tile and a few grains of sand under them; three takes; low end eased until 88% is above 400 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "salt-cock",
+    "soundza": "Small Shells Clacking (cmukedb5qmiuuumkk01y16nor, https://soundza.com/sound/small-shells-clacking); Crisp Bone Crack (ff47np0wz03ksthudhecj162, https://soundza.com/sound/crisp-bone-crack)",
+    "date": "2026-12-25",
+    "edits": "three shell clicks at different speeds, the last one with a short bone crack; two takes; low end eased until 88% is above 400 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "salt-jab",
+    "soundza": "Sharp Ice Crack (cmv0gi52f851oykyeqdwhig0g, https://soundza.com/sound/sharp-ice-crack); Rock Hit 1 (cmv5o3mqs02np06l4c341oqiw, https://soundza.com/sound/rock-hit-1); Pick Hitting Rock (cmvl7yx1wprcvnnwy1ofan4nz, https://soundza.com/sound/pick-hitting-rock); Underwater Perc 13 (cmv5sxlxa020y06l6przsf82l, https://soundza.com/sound/underwater-perc-13); Rock Hit Dirt Impact (cmvl7xuizwcgdfmn86isk75cm, https://soundza.com/sound/rock-hit-dirt-impact); Dog Running on Stone Tiles (cmvfffewmoljh8ghi7yqla2eu, https://soundza.com/sound/dog-running-on-stone-tiles-1)",
+    "date": "2026-12-25",
+    "edits": "an ice crack, a rock hit and a pick on rock laid on one moment, a short scuff before it, and a quiet darkened underwater hit with a rock on dirt straight after; two takes; low end eased until 88% is above 400 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "salt-crack",
+    "soundza": "Pick Hitting Rock (cmvl7yx1wprcvnnwy1ofan4nz, https://soundza.com/sound/pick-hitting-rock); Sharp Ice Crack (cmv0gi52f851oykyeqdwhig0g, https://soundza.com/sound/sharp-ice-crack); Rock Breaking 3 (cmv5o3mqs02nf06l4n98rkf77, https://soundza.com/sound/rock-breaking-3); Rock Breaking 2 (cmv5o3mqs02ne06l40avvphj2, https://soundza.com/sound/rock-breaking-2); Underwater Perc 13 (cmv5sxlxa020y06l6przsf82l, https://soundza.com/sound/underwater-perc-13); Rock Hit Dirt Impact (cmvl7xuizwcgdfmn86isk75cm, https://soundza.com/sound/rock-hit-dirt-impact); Ice Cracking (cmv0gieta8byq357houxah5wv, https://soundza.com/sound/ice-cracking); Sand Falling (cmvl7zeb0b4lufk7kqboghx3r, https://soundza.com/sound/sand-falling)",
+    "date": "2026-12-25",
+    "edits": "a pick on rock with an ice crack and breaking rock on one moment, a darkened underwater hit with a rock on dirt 65 ms later, ice cracking and sand after; two takes; low end eased until 88% is above 400 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "salt-crack-big",
+    "soundza": "Pick Hitting Rock (cmvl7yx1wprcvnnwy1ofan4nz, https://soundza.com/sound/pick-hitting-rock); Sharp Ice Crack (cmv0gi52f851oykyeqdwhig0g, https://soundza.com/sound/sharp-ice-crack); Stone Crash Impact (cmvl88ntheitfaspdk5m1akni, https://soundza.com/sound/stone-crash-impact); Underwater Perc 13 (cmv5sxlxa020y06l6przsf82l, https://soundza.com/sound/underwater-perc-13); Rock Hit Dirt Impact (cmvl7xuizwcgdfmn86isk75cm, https://soundza.com/sound/rock-hit-dirt-impact); Ice Cracking (cmv0gieta8byq357houxah5wv, https://soundza.com/sound/ice-cracking); Ice Crack Long (cmv0giimulhzte0ovdw1eyuti, https://soundza.com/sound/ice-crack-long); Ceramic Plate Break (cmukdsjx1jxbzklmz4gcc838s, https://soundza.com/sound/ceramic-plate-break-1); Sand Falling (cmvl7zeb0b4lufk7kqboghx3r, https://soundza.com/sound/sand-falling)",
+    "date": "2026-12-25",
+    "edits": "the same blow slowed to about two thirds with a stone crash on it, a deeper collapse 100 ms later, slowed ice cracking, plate shards and sand after; low end eased until 88% is above 400 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "salt-pound",
+    "soundza": "Pick Hitting Rock (cmvl7yx1wprcvnnwy1ofan4nz, https://soundza.com/sound/pick-hitting-rock); Stone Crash Impact (cmvl88ntheitfaspdk5m1akni, https://soundza.com/sound/stone-crash-impact); Rock Hit Dirt Impact (cmvl7xuizwcgdfmn86isk75cm, https://soundza.com/sound/rock-hit-dirt-impact); Underwater Perc 13 (cmv5sxlxa020y06l6przsf82l, https://soundza.com/sound/underwater-perc-13); Sand Falling (cmvl7zeb0b4lufk7kqboghx3r, https://soundza.com/sound/sand-falling)",
+    "date": "2026-12-25",
+    "edits": "two slowed pick blows 30 ms apart with a stone crash and a rock on dirt, a slowed underwater hit and sand after; low end eased until 88% is above 400 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "salt-run",
+    "soundza": "Ice Crack Long (cmv0giimulhzte0ovdw1eyuti, https://soundza.com/sound/ice-crack-long); Ice Stone Impacts (cmv0ghmav10q95ctavalgl2n1, https://soundza.com/sound/ice-stone-impacts); Ice Cracking (cmv0gieta8byq357houxah5wv, https://soundza.com/sound/ice-cracking); Sand Falling (cmvl7zeb0b4lufk7kqboghx3r, https://soundza.com/sound/sand-falling)",
+    "date": "2026-12-25",
+    "edits": "long ice cracking speeding up, stones skimming on ice, two sharp cracks near the end and falling sand; low end eased until 88% is above 400 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "salt-lift",
+    "soundza": "Stone Breaks Impact (cmvl845guewfvzwwfjhlt4rco, https://soundza.com/sound/stone-breaks-impact); Ice Cracking (cmv0gieta8byq357houxah5wv, https://soundza.com/sound/ice-cracking); Stone Scrape Drag (cmvl83dkl5j1ozubuhqwx39x0, https://soundza.com/sound/stone-scrape-drag); Rock Hit Dirt Impact (cmvl7xuizwcgdfmn86isk75cm, https://soundza.com/sound/rock-hit-dirt-impact); Sand Falling (cmvl7zeb0b4lufk7kqboghx3r, https://soundza.com/sound/sand-falling); Stone Crumble (cmvl83qv6sj5xj8t3dte7fre0, https://soundza.com/sound/stone-crumble)",
+    "date": "2026-12-25",
+    "edits": "a stone breaking, an ice crack and a slowed rock on dirt on one moment, a stone scrape speeding up, sand and crumbling stone after; low end eased until 88% is above 400 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "salt-fall",
+    "soundza": "Bricks Smash (cmvl83vjdh2bzt8mo7pfnmto1, https://soundza.com/sound/bricks-smash); Stone Crash Impact (cmvl88ntheitfaspdk5m1akni, https://soundza.com/sound/stone-crash-impact); Ceramic Plate Break (cmukdsjx1jxbzklmz4gcc838s, https://soundza.com/sound/ceramic-plate-break-1); Stone Breaks Impact (cmvl845guewfvzwwfjhlt4rco, https://soundza.com/sound/stone-breaks-impact); Stone Crumble Debris (cmvl8esr0txuaxtsefa1vilp9, https://soundza.com/sound/stone-crumble-debris)",
+    "date": "2026-12-25",
+    "edits": "bricks and a stone crash slowed, plate shards and stone debris settling; low end eased until 88% is above 400 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "salt-stuck",
+    "soundza": "Stone Grind (cmwx9eplk00eg08jph5yseq71, https://soundza.com/sound/stone-grind); Small Shells Clacking (cmukedb5qmiuuumkk01y16nor, https://soundza.com/sound/small-shells-clacking); Crisp Bone Crack (ff47np0wz03ksthudhecj162, https://soundza.com/sound/crisp-bone-crack); Crunch 3 (cmv5p0bmi00la06l5gf6nwpok, https://soundza.com/sound/crunch-3)",
+    "date": "2026-12-25",
+    "edits": "a short stretch of stone grinding, a slowed shell click and bone crack where it catches, a slowed crunch under it; two takes; low end eased until 88% is above 400 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "salt-free",
+    "soundza": "Stone Scrape Drag (cmvl83dkl5j1ozubuhqwx39x0, https://soundza.com/sound/stone-scrape-drag); Rock Breaking 2 (cmv5o3mqs02ne06l40avvphj2, https://soundza.com/sound/rock-breaking-2); Pick Hitting Rock (cmvl7yx1wprcvnnwy1ofan4nz, https://soundza.com/sound/pick-hitting-rock); Rock Hit Dirt Impact (cmvl7xuizwcgdfmn86isk75cm, https://soundza.com/sound/rock-hit-dirt-impact); Stone Crumble (cmvl83qv6sj5xj8t3dte7fre0, https://soundza.com/sound/stone-crumble); Sand Falling (cmvl7zeb0b4lufk7kqboghx3r, https://soundza.com/sound/sand-falling)",
+    "date": "2026-12-25",
+    "edits": "a stone scrape speeding up into a rock breaking, a pick on rock and a rock on dirt on one moment, crumbling stone and sand after; low end eased until 88% is above 400 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "salt-shed",
+    "soundza": "Stone Crumble Debris (cmvl8esr0txuaxtsefa1vilp9, https://soundza.com/sound/stone-crumble-debris); Crunch 3 (cmv5p0bmi00la06l5gf6nwpok, https://soundza.com/sound/crunch-3); Ice Cracking (cmv0gieta8byq357houxah5wv, https://soundza.com/sound/ice-cracking); Seashells Falling (cmukehqwz7fysnx3150acrkn0, https://soundza.com/sound/seashells-falling); Sand Falling (cmvl7zeb0b4lufk7kqboghx3r, https://soundza.com/sound/sand-falling)",
+    "date": "2026-12-25",
+    "edits": "crumbling stone, a slowed crunch and an ice crack, seashells and sand falling; low end eased until 88% is above 400 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "salt-hurt",
+    "soundza": "Stone Bounce Impact (cmvl88787o3ns2fxvhohar4s2, https://soundza.com/sound/stone-bounce-impact); Small Shells Clacking (cmukedb5qmiuuumkk01y16nor, https://soundza.com/sound/small-shells-clacking); Curious Creature Chitter (cmvr7s0cd4fypt8m8phzsibop, https://soundza.com/sound/curious-creature-chitter)",
+    "date": "2026-12-25",
+    "edits": "a stone knock and a slowed shell click on one moment, a clip of creature chitter after; two takes; low end eased until 88% is above 400 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "salt-heal",
+    "soundza": "Seashell Wind Chime (cmukeej4w3eqxwn54h554nnq1, https://soundza.com/sound/seashell-wind-chime); Crystal Fragment Ping (cmx5hw752oe0x4ok0fhf9b722, https://soundza.com/sound/crystal-fragment-ping); Sand Falling (cmvl7zeb0b4lufk7kqboghx3r, https://soundza.com/sound/sand-falling)",
+    "date": "2026-12-25",
+    "edits": "seashell chimes at half speed, a crystal ping slowed to four notes entering one above another, falling sand under them; low end eased until 88% is above 400 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "salt-tap",
+    "soundza": "Pick Hitting Rock (cmvl7yx1wprcvnnwy1ofan4nz, https://soundza.com/sound/pick-hitting-rock); Stone Bounce Impact (cmvl88787o3ns2fxvhohar4s2, https://soundza.com/sound/stone-bounce-impact); Sand Falling (cmvl7zeb0b4lufk7kqboghx3r, https://soundza.com/sound/sand-falling)",
+    "date": "2026-12-25",
+    "edits": "single pick blows slowed, shortened and darkened above 3.8 kHz, a stone knock and a few grains; three takes; low end eased until 88% is above 400 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   }
+  ],
+  "licence": "Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own"
  }
 }

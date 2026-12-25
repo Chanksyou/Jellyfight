@@ -11,7 +11,7 @@ import { tapR } from './jungle-hollow.js';
 const { hypot, max, min, sqrt, abs, cos, PI, floor } = Math;
 const STEP = 0.01;                                         // m between the points of the path as they are laid
 const REACH = 8, TIGHT = 0.21;                             // points to either side a bend is measured over; its smallest radius (m), about twice as wide as the body is thick
-const CLEAR = tapR(0) + 0.09;                              // how far from the taproot's middle the path keeps on the floor: its body lies against it
+const CLEAR = tapR(0.08) + 0.09;                           // how far from the taproot's middle the path keeps on the floor: its body lies against it
 const RISE = 0.40;                                         // m of it to either side of a crossing that rise to it
 const smooth = (a, b, v) => { const k = max(0, min(1, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
 
@@ -73,7 +73,7 @@ export class Trail {
       const tx = p[b] - p[a], ty = p[b + 1] - p[a + 1], tz = p[b + 2] - p[a + 2], t = (dx * tx + dy * ty + dz * tz) / (tx * tx + ty * ty + tz * tz + 1e-9), ux = dx - tx * t, uy = dy - ty * t, uz = dz - tz * t;   // (along it, and across it)
       const d = sqrt(ux * ux + uy * uy + uz * uz), f = d > most ? 0.6 * (d - most) / d : 0, g = 0.5 * max(-0.4, min(0.4, t));
       p[k] += ux * f + tx * g; p[k + 1] += uy * f + ty * g; p[k + 2] += uz * f + tz * g;
-      if (abs(p[k + 1] - y0) < 0.05) { const x = p[k] - C.x, z = p[k + 2] - C.z, o = hypot(x, z) || 1e-6; if (o < CLEAR) { p[k] = C.x + x / o * CLEAR; p[k + 2] = C.z + z / o * CLEAR; } }
+      if (abs(p[k + 1] - y0) < 0.05) { const x = p[k] - C.x, z = p[k + 2] - C.z, o = hypot(x, z) || 1e-6, c = CLEAR * smooth(0.1, 0.5, A[i]); if (o < c) { p[k] = C.x + x / o * c; p[k + 2] = C.z + z / o * c; } }   // (not its newest part: pushed off the lead, it would be laid again and again, and heap up there)
     }
     this.measure();
   }

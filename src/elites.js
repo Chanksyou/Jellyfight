@@ -152,6 +152,8 @@
 //               dives; it claps if you're close in front. A dive that misses leaves it on the ground: the opening.
 //   wickmother  the Wickmother on the last of the Sourmere's high grounds (wickmother.js), a brain the same way: it picks by
 //               where you are, and every third is its vigil.
+//   saltwright  the Saltwright on the Paleshore's high ground of dry plates (saltwright.js), a brain the same way: it jabs close, lifts
+//               the plate under you further off, and every third is its double strike (its hammer sticks: the opening).
 //   lampback    the Lampback on another of the jungle's high grounds, a brain like the Veilcrane's (lampback.js):
 //               it picks its own attack by where you stand (`brain.pick`), and every third is its roll.
 //   loomwalker  the Loomwalker on another (loomwalker.js), a brain the same way: it picks by where you stand and
@@ -195,6 +197,7 @@ export const ATTACKS = {
   veilcrane: ['steps', 'reach', 'turn', 'leap'], lampback: ['slam', 'lob', 'tail', 'roll'], loomwalker: ['spear', 'snap', 'pluck', 'drop'],
   shellwarden: ['reach', 'shell', 'cloak'],
   barrowback: ['snap', 'heave', 'spit', 'lure'], gloamwing: ['circle', 'dive', 'clap'], wickmother: ['wick', 'breath', 'toss', 'vigil'],
+  saltwright: ['jabs', 'lift', 'twice'],
 };
 
 const DOWN = new THREE.Vector3(0, -1, 0);
@@ -687,6 +690,11 @@ function wickmotherModel(spec) {
   const brain = new spec.brain(spec);
   return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.05, 0), r: 0.13, barY: 0.2, hitAt: new THREE.Vector3(0, 0.04, 0) };
 }
+// the Saltwright (saltwright-model.js): the same, low and long
+function saltwrightModel(spec) {
+  const brain = new spec.brain(spec);
+  return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.08, 0), r: 0.13, barY: 0.24, hitAt: new THREE.Vector3(0, 0.05, 0) };
+}
 // the Lampback (lampback-model.js): the same, low to the ground
 function lampbackModel(spec) {
   const brain = new spec.brain(spec);
@@ -733,6 +741,7 @@ const KINDS = {
   barrowback: { name: 'The Barrowback', build: barrowbackModel, down: 'barrowHeal' },
   gloamwing: { name: 'The Gloamwing', build: gloamwingModel, down: 'gloamHeal' },
   wickmother: { name: 'The Wickmother', build: wickmotherModel, down: 'wickHeal' },
+  saltwright: { name: 'The Saltwright', build: saltwrightModel, down: 'saltHeal' },
   lampback: { name: 'The Lampback', build: lampbackModel, down: 'lampHeal' },
   loomwalker: { name: 'The Loomwalker', build: loomwalkerModel, down: 'loomHeal' },
   shellwarden: { name: 'The Shellwarden', build: shellwardenModel, down: 'shellHeal' },
