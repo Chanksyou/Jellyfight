@@ -107,11 +107,13 @@ export class Bolt {
     if (run.phase !== 'explore') { if (this.on) this.clear(); return; }      // (once the Boss is up it is over)
     const turn = this.turn; if (turn !== this.was) { this.was = turn; const c = this.pick(run.player.position); if (c) this.begin(c); }
     const o = this.on; if (!o) return;
-    const was = o.t; o.t += dt; if (was < 0 && o.t >= 0) this.strike(o, run);
+    const was = o.t; o.t += dt;
+    if (was < 0 && o.t >= 0) { if (!this.stands(o)) { this.clear(); return; } this.strike(o, run); }      // (the tree has come down since it began, or a river has come: nothing is struck)
     if (o.t >= 0 && o.t < BOLT.lives) this.catch(o, run);
     if (o.t > BOLT.gone) { this.clear(); return; }
     if ((o.beat -= dt) <= 0) { o.beat = o.t < 0 ? 0.07 : 0.05; this.spark(o); }
   }
+  stands({ foot: f }) { return this.tall().some((c) => flat(c.foot.x, c.foot.z, f.x, f.z) < 0.01 && this.fair(c)); }
   begin(c) { this.on = { ...c, wet: c.wet || this.water(c), t: -BOLT.glows, beat: 0, hit: new Set() }; say('bolt-hum', c.foot.clone(), 1); }
   strike(o, run) {
     const P = run.player.position, far = flat(o.foot.x, o.foot.z, P.x, P.z); o.beat = 0; o.path = null; say('bolt-strike', o.foot.clone(), 1);
@@ -149,8 +151,8 @@ export class Bolt {
       for (let i = 0, n = 1 + 4 * k; i < n; i++) { const u = Math.random() * 0.8, a = Math.random() * TAU, at = (v) => foot.clone().lerp(tip, v).add(_a.set(Math.cos(a) * o.r * 1.1, 0, Math.sin(a) * o.r * 1.1)); this.line(jag(at(u), at(u + 0.2), 0.2, 3), 0.007, on); }
       for (let i = 0, n = 5 + 11 * k; i < n; i++) { const a = Math.random() * TAU, d = BOLT.near * Math.sqrt(Math.random()) * 0.8; this.crawl(foot.x + Math.cos(a) * d, foot.z + Math.sin(a) * d, a + rnd(-1.4, 1.4), rnd(0.05, 0.12), 0.005, on); }
       if (o.wet.length) for (let i = 0, n = 3 + 13 * k * Math.min(1, o.wet.length / 60); i < n; i++) this.hop(o, 0.14, 0.005, 0.8 * on);
-    } else {      // three strokes down the one path, each weaker, and then it glows out
-      const stroke = t < 0.07 ? 1 : t < 0.12 ? 0.15 : t < 0.2 ? 0.75 : t < 0.27 ? 0.1 : t < 0.36 ? 0.4 : 0, left = Math.max(0, 1 - t / 0.5);
+    } else {      // three strokes down the one path, each weaker (with Reduce effects on, one that fades and never flickers), and then it glows out
+      const stroke = juice.calm ? Math.max(0, 1 - t / 0.36) : t < 0.07 ? 1 : t < 0.12 ? 0.15 : t < 0.2 ? 0.75 : t < 0.27 ? 0.1 : t < 0.36 ? 0.4 : 0, left = Math.max(0, 1 - t / 0.5);
       if (stroke) {
         if (!o.path) { const top = V(tip.x + rnd(-0.7, 0.7), tip.y + 3.4, tip.z + rnd(-0.7, 0.7)), main = jag(top, tip, 0.15, 7); o.path = { main, off: Array.from({ length: 6 }, () => { const p = main[Math.floor(rnd(0.15, 0.85) * main.length)], l = rnd(0.25, 0.8); return jag(p, V(p.x + rnd(-l, l), p.y - l * rnd(0.4, 1), p.z + rnd(-l, l)), 0.22, 5); }), down: jag(tip, foot, 0.12, 5) }; }
         this.line(o.path.main, 0.05, stroke * 1.5); this.line(o.path.down, 0.04, stroke * 1.4); if (stroke > 0.3) for (const l of o.path.off) this.line(l, 0.022, stroke, 0.2);
@@ -164,7 +166,7 @@ export class Bolt {
   show() { this.g.setDrawRange(0, this.n * 6); this.mesh.visible = this.n > 0; if (this.n) for (const [name, n] of [['position', 3], ['aTo', 3], ['aHow', 4]]) { const a = this.g.attributes[name]; a.clearUpdateRanges(); a.addUpdateRange(0, this.n * 4 * n); a.needsUpdate = true; } }
   update(dt, { shore, glow }) {
     this.shore = shore; const o = this.on; if (!o || !glow) return;      // (and its light lies on everything round about)
-    const k = o.t < 0 ? (0.25 + 0.4 * (1 + o.t / BOLT.glows)) * rnd(0.7, 1) : 1.1 * Math.max(0, 1 - o.t / 0.45); if (k > 0) glow.hold(_c.copy(o.foot).setY(o.foot.y + 0.08), this.color, o.t < 0 ? BOLT.near : 1.1, k);
+    const k = o.t < 0 ? (0.25 + 0.4 * (1 + o.t / BOLT.glows)) * (juice.calm ? 0.85 : rnd(0.7, 1)) : 1.1 * Math.max(0, 1 - o.t / 0.45); if (k > 0) glow.hold(_c.copy(o.foot).setY(o.foot.y + 0.08), this.color, o.t < 0 ? BOLT.near : 1.1, k);
   }
 }
 export function buildBolt(ctx) { const bolt = new Bolt(ctx); return { bolt, tick: (run, dt) => bolt.tick(run, dt), update: (dt, view) => bolt.update(dt, view), sleep: () => bolt.clear() }; }
