@@ -549,7 +549,7 @@ story('dev/free-roam-is-quiet', {
   },
 });
 story('dev/panel-has-every-tool', {
-  about: 'The Dev panel is one sheet in four groups: Play (Fight boss, 1 on 1, Free roam, Act 4 preview), Tune (Test kit, Tuner), Build (Layout) and Check (Diagnostics, and AO, Bloom and Lamps as On/Off switches). Every tool is a tap away and does what it did in the old row: the pickers and tools open, the switches change the drawing, and the last group used is remembered.',
+  about: 'The Dev panel is one sheet in four groups: Play (New world, Fight boss, 1 on 1, Free roam, Act 4 preview), Tune (Test kit, Tuner), Build (Layout) and Check (Diagnostics, and AO, Bloom and Lamps as On/Off switches). Every tool is a tap away and does what it did in the old row: the pickers and tools open, the switches change the drawing, and the last group used is remembered.',
   setup() { fresh({ elites: false }); try { localStorage.removeItem('jellyrun.dev-group'); } catch {} },
   play() {
     const { run } = G(), over = document.querySelector('#g-over'), sheet = over.querySelector('.menu-dev'), $ = (s) => sheet.querySelector(s);
@@ -559,7 +559,7 @@ story('dev/panel-has-every-tool', {
     const opened = !sheet.hidden;
     const groups = {};
     for (const id of ['play', 'tune', 'build', 'check']) { tab(id).click(); groups[id] = [...pane(id).querySelectorAll('[data-act]')].map((b) => b.dataset.act).join() + (visible(id) ? '' : '!hidden'); }
-    const grouped = JSON.stringify(groups) === JSON.stringify({ play: 'boss,duel,roam,arena4', tune: 'kit,tuner', build: 'layout', check: 'diag,bench' });
+    const grouped = JSON.stringify(groups) === JSON.stringify({ play: 'world,boss,duel,roam,arena4', tune: 'kit,tuner', build: 'layout', check: 'diag,bench' });
     const remembered = localStorage.getItem('jellyrun.dev-group') === 'check';
     // the boss and 1 on 1 pickers open and offer their fights
     const pick = (act) => { over.hidden = false; $(`[data-act="${act}"]`).click(); const names = [...document.querySelectorAll('.btns button')].map((b) => b.textContent); const hid = over.hidden; [...document.querySelectorAll('.btns button')].find((b) => b.textContent === 'Back')?.click(); return { names: names.length, hid, back: !over.hidden }; };
@@ -580,7 +580,7 @@ story('dev/panel-has-every-tool', {
   },
 });
 story('menu/dev-tools-locked', {
-  about: 'The main screen has no Restart button and no Auto graphics; the dev tools wait behind one 🔒 Dev button. The Worker checks the password (it is not in the page): a wrong one keeps them hidden, the right one opens the Dev panel (Fight boss, 1 on 1, Act 4 preview, Test kit, Tuner, Layout, Diagnostics) and makes the run a dev run, which never reaches the leaderboard.',
+  about: 'The main screen has no Restart button and no Auto graphics; the dev tools wait behind one 🔒 Dev button. The Worker checks the password (it is not in the page): a wrong one keeps them hidden, the right one opens the Dev panel (New world, Fight boss, 1 on 1, Act 4 preview, Test kit, Tuner, Layout, Diagnostics) and makes the run a dev run, which never reaches the leaderboard.',
   setup() { fresh({ elites: false }); try { sessionStorage.removeItem('jellyrun.dev'); } catch {} },
   async play() {
     const over = document.querySelector('#g-over'), shown = (sel) => getComputedStyle(over.querySelector(sel)).display !== 'none';
@@ -612,7 +612,7 @@ story('menu/dev-tools-locked', {
     try { sessionStorage.removeItem('jellyrun.dev'); } catch {}
     G().run.start();
     const afterLock = G().run.dev;
-    return ok(!restart && graphics.join() === 'low,medium,high' && hiddenAtFirst && asks && oldPassFails && sheetOpened && tools.join() === 'boss,duel,roam,arena4,kit,tuner,layout,diag,bench'
+    return ok(!restart && graphics.join() === 'low,medium,high' && hiddenAtFirst && asks && oldPassFails && sheetOpened && tools.join() === 'world,boss,duel,roam,arena4,kit,tuner,layout,diag,bench'
       && asked.every((u) => u.endsWith('api/dev')) && !devBefore && devRun && nextRunDev && !afterLock && notInPage,
       { restart, graphics, hiddenAtFirst, asks, oldPassFails, tools, sheetOpened, asked, devBefore, devRun, nextRunDev, afterLock });
   },

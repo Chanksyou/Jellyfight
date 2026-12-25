@@ -1,8 +1,9 @@
 // The dev panel: one sheet of dev tools in four groups (Play, Tune, Build, Check), opened by the Dev
 // button once the password has unlocked it (main.js). The last group you used stays open next time.
+import { WORLDS, goToWorld } from './stages.js';
 const GROUP_KEY = 'jellyrun.dev-group';
 const GROUPS = [
-  ['play', 'Play', [['boss', '👹 Fight boss'], ['duel', '🐞 1 on 1'], ['roam', '🚶 Free roam'], ['arena4', 'Act 4 preview']]],
+  ['play', 'Play', [['world', '🌿 New world'], ['boss', '👹 Fight boss'], ['duel', '🐞 1 on 1'], ['roam', '🚶 Free roam'], ['arena4', 'Act 4 preview']]],
   ['tune', 'Tune', [['kit', '🧪 Test kit'], ['tuner', '⚖️ Tuner']]],
   ['build', 'Build', [['layout', '🛠 Layout']]],
   ['check', 'Check', [['diag', '🩺 Diagnostics'], ['bench', '📈 Phone bench']]],
@@ -49,6 +50,11 @@ export function initDevPanel(sheet, h) {
     else if (b.dataset.act === 'duel') picker('🐞 1 on 1 (dev)', 'Pick an enemy to face alone: a fresh run with nothing else in it. It comes back after you beat it.', run.duelChoices(), (p) => run.startDuel(p));
     else if (b.dataset.act === 'roam') picker('🚶 Free roam (dev)', 'Pick an act: walk its room with no bugs, no damage and the clock stopped. Another act reloads the game into it first.', run.roamChoices(), (p) => run.startRoam(p));
     else if (b.dataset.act === 'boss') picker('👹 Fight boss (dev)', 'Pick a boss: a fresh run straight to its intro. A boss from another act reloads the game into that act first.', run.bossChoices(), (p) => run.startBossFight(p));
+    else if (b.dataset.act === 'world') {   // the new world's acts (stages.js WORLDS): each its own address, so a pick loads the page there, on its title
+      overlay.hidden = true;
+      run.ui.message('🌿 New world (dev)', 'Pick an act to play it from its start. The game reloads into it: a new one grows each time. The apartment takes you back.', [],
+        [...[...WORLDS, { id: null, name: 'The apartment' }].map((w) => ({ label: w.name, onClick: () => goToWorld(w.id) })), { label: 'Back', go: true, onClick: back }]);
+    }
     else if (b.dataset.act === 'bench') {   // the phone bench (bench.js): a page per act, then Copy or Send results
       overlay.hidden = true;
       const go = (q) => () => { location.href = location.pathname + '?bench' + q; };
