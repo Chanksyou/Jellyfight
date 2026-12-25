@@ -22,6 +22,7 @@ import { livingMesh } from './jungle-plants.js';
 import { SHARED, lit } from './jungle-shader.js';
 import { SKY } from './shore-horizon.js';
 import { BRIM, outOf } from './shore-land.js';
+import { CALM } from './shore-river.js';
 
 const TAU = Math.PI * 2, MOST = 32;            // (MOST: basins, for the shaders)
 const STEP = 0.022;                             // m from one point of a lip to the next
@@ -44,12 +45,12 @@ function lipsOf(land, basins, random) {
 // a lip's points, taken in runs without a gap: [[p, p, ...], ...]; and each run's `whole`, which goes on at both ends into the stone or ground that hides the rest
 function runsOf(lip) {
   const on = (p) => p.drop > 0.014, n = lip.length, start = lip.findIndex((p, k) => !on(p) && on(lip[(k + 1) % n])); if (start < 0) { const all = [...lip, { ...lip[0], s: lip[n - 1].s + STEP }]; all.whole = all; return on(lip[0]) ? [all] : []; }
-  const out = []; let run = null; for (let q = 1; q <= n; q++) { const p = lip[(start + q) % n]; if (on(p)) (run ||= (out.push([]), out[out.length - 1])).push({ ...p, s: q * STEP, cave: 0 }); else run = null; }
-  for (const r of out) { const on = (end, by) => [1, 2, 3].map((m) => ({ ...lip[(end.k + by * m + n) % n], s: end.s + by * m * STEP, drop: Math.max(end.drop, 0.03), into: end.into, cave: 0 })); r.whole = [...on(r[0], -1).reverse(), ...r, ...on(r[r.length - 1], 1)]; }
+  const out = []; let run = null; for (let q = 1; q <= n; q++) { const p = lip[(start + q) % n]; if (on(p)) (run ||= (out.push([]), out[out.length - 1])).push({ ...p, s: q * STEP, cave: 0, bulge: 0 }); else run = null; }
+  for (const r of out) { const on = (end, by) => [1, 2, 3].map((m) => ({ ...lip[(end.k + by * m + n) % n], s: end.s + by * m * STEP, drop: Math.max(end.drop, 0.03), into: end.into, cave: 0, bulge: 0 })); r.whole = [...on(r[0], -1).reverse(), ...r, ...on(r[r.length - 1], 1)]; }
   return out.filter((r) => r.length > 3);
 }
 // where a run is, s m along it
-const ALONG = ['x', 'z', 'ox', 'oz', 'y', 'drop', 'cave'];
+const ALONG = ['x', 'z', 'ox', 'oz', 'y', 'drop', 'cave', 'bulge'];
 const along = (run, s, to = {}) => { const f = clamp((s - run[0].s) / STEP, 0, run.length - 1.001), k = f | 0, u = f - k, a = run[k], b = run[k + 1]; for (const n of ALONG) to[n] = a[n] + (b[n] - a[n]) * u; return to; };
 
 // --- the stone. aStone: how far down it is (0 at its nose, 1 at its foot, below 0 over the crest), how much water runs over it (below 0: it hangs free), which basin's
@@ -70,10 +71,11 @@ function carveStone(land, runs, outlets, random) {
     run.forEach((p, k) => {
       const end = shut ? 1 : Math.sqrt(1 - (1 - Math.min(1, Math.min(k, many - 1 - k) / 3)) ** 2);      // (its end is round, and shut)
       const soft = Math.min(1, p.drop / 0.05) * (shut ? 1 : smooth(-0.5, 2.5, Math.min(k, many - 1 - k))), wet = outlets.reduce((m, o) => (o.i === i ? Math.max(m, smooth(o.half + 0.035, o.half * 0.5, Math.abs(o.s - p.s))) : m), 0);
-      const fold = 0.5 + 0.5 * Math.sin(p.s * 160 + 7 * n1(p.s / 0.08, i * 5.1)), cave = smooth(0.02, 0.3, n1(p.s / 0.12 + 9, i * 3.7)) * smooth(0.045, 0.08, p.drop), bulge = 0.012 * n2(p.s / 0.06, i * 2.9), foot = -(Math.max(p.drop, run.slice(Math.max(0, k - 3), k + 4).reduce((m, q) => m + q.drop, 0) / Math.min(7, k + 4, many - k + 3)) + 0.012), broad = 0.75 + 0.9 * n1(p.s / 0.13 + 5, i * 6.1), sink = shut ? 0 : 0.016 * smooth(4.5, 0, Math.min(k, many - 1 - k)); p.cave = cave;      // (where a lip ends it goes down into the stone)
+      const fold = 0.5 + 0.5 * Math.sin(p.s * 160 + 7 * n1(p.s / 0.08, i * 5.1)), cave = smooth(0.02, 0.3, n1(p.s / 0.12 + 9, i * 3.7)) * smooth(0.045, 0.08, p.drop), bulge = 0.012 * n2(p.s / 0.06, i * 2.9), foot = -(Math.max(p.drop, run.slice(Math.max(0, k - 3), k + 4).reduce((m, q) => m + q.drop, 0) / Math.min(7, k + 4, many - k + 3)) + 0.012), broad = 0.75 + 0.9 * n1(p.s / 0.13 + 5, i * 6.1), sink = shut ? 0 : 0.016 * smooth(4.5, 0, Math.min(k, many - 1 - k)); p.cave = cave; p.bulge = bulge;
+      const falls = p.into < 0 ? Math.min(...[0.05, 0.075, 0.1].map((d) => land.at(p.x + p.ox * d, p.z + p.oz * d))) - p.y - 0.012 : 0, base = Math.min(foot, Math.max(falls, foot - 0.08));      // (its foot stands in the ground under it, however that slopes; where a lip ends it goes down into the stone)
       for (let r = 0; r <= rows; r++) {
         let e, y, t; if (r <= LAST) { [e, y] = CREST[r]; if (r === 1 || r === 2) e *= broad; e *= r > 2 ? 0.55 + 0.45 * soft : 1; y = y > 0 ? y * soft : y * (r ? soft : 1); t = r < 3 ? (r - 3) * 0.1 : (r - 2) * 0.05; }
-        else { const u = (r - LAST) / (rows - LAST); t = 0.15 + 0.85 * u; y = -0.019 * soft + (foot + 0.019 * soft) * u; e = 0.012 + (0.016 * (fold - 0.4) + bulge) * smooth(0, 0.35, u) - 0.03 * cave * Math.sin(Math.PI * Math.min(1, u * 1.1)) + 0.036 * u ** 2; }
+        else { const u = (r - LAST) / (rows - LAST); t = 0.15 + 0.85 * u; y = -0.019 * soft + (base + 0.019 * soft) * u; e = 0.012 + (0.016 * (fold - 0.4) + bulge) * smooth(0, 0.35, u) - 0.03 * cave * Math.sin(Math.PI * Math.min(1, u * 1.1)) + 0.036 * u ** 2; }
         let x = p.x + p.ox * e, z = p.z + p.oz * e; if (r > 3) { const buried = () => land.at(x, z) > p.y + y - 0.002, X = x, Z = z; for (let q = 0; q < 12 && buried(); q++) { x += p.ox * 0.0035; z += p.oz * 0.0035; } if (buried()) { x = X; z = Z; } }      // (never behind the ground it covers; and where that only rises, it ends in it)
         if (end < 1) { const X = p.x + p.ox * 0.004, Z = p.z + p.oz * 0.004; x = X + (x - X) * end; z = Z + (z - Z) * end; y = -0.012 + (y + 0.012) * end; }
         put(x, p.y + y - sink, z, t, wet, i + 0.05 + 0.9 * (r > 3 ? fold : 1), p.s);
@@ -169,17 +171,18 @@ function runWater(land, outlets, tips, place, random) {
   const { basins } = place;
   const at = [], flow = [], of = [], ix = [], falls = [], put = (x, y, z, f, o) => { at.push(x, y, z); flow.push(...f); of.push(...o); return at.length / 3 - 1; };
   const grid = (nu, nv, f) => { const from = at.length / 3; for (let u = 0; u <= nu; u++) for (let v = 0; v <= nv; v++) put(...f(u, v / nv * 2 - 1)); for (let u = 1; u <= nu; u++) for (let v = 1; v <= nv; v++) { const k = from + u * (nv + 1) + v; ix.push(k, k - 1, k - nv - 1, k - 1, k - nv - 2, k - nv - 1); } };
-  const flat = (x, y, z, r, kind, i, own, time = 0) => { const k = at.length / 3; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) put(x + a * r, y, z + b * r, [a, time, b, kind], [i, r, own]); ix.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); };
+  const flat = (x, y, z, r, kind, i, own, time = 0) => { const k = at.length / 3; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) put(x + a * r, own < 10 ? y : Math.min(y, land.at(x + a * r, z + b * r) + 0.006), z + b * r, [a, time, b, kind], [i, r, own]); ix.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); };
   // (on the pool, up over the lip and round its nose; then it lets go)
   const OVER = [[-0.07, -0.0025, -0.34], [-0.028, -0.0015, -0.17], [-0.01, 0.0035, -0.08], [0.002, 0.0075, -0.03], [0.018, 0.0048, 0], [0.0355, -0.006, 0.04]], DOWN = 6;
   outlets.forEach((o, q) => {
-    const { run, i } = o, own = random() * 7, wide = o.half > 0.02, reach = o.half * (wide ? 1.35 : 1.7) + 0.003, mid = along(run, o.s);
+    const { run, i } = o, own = random() * 7, wide = o.half > 0.02, reach = o.half * (wide ? 1.35 : 1.7) + 0.003, mid = along(run, o.s), pool = basins[o.into], low = pool ? pool.y - BRIM : mid.y - mid.drop;      // (low: what it falls to. Not from `drop` where that is a basin: between two points of a lip over two basins that is neither's)
     grid(OVER.length - 1 + DOWN, wide ? 6 : 2, (u, v) => {
-      const p = along(run, o.s + v * reach), low = mid.y - mid.drop + 0.002; let e, y, time, down = 0;
-      if (u < OVER.length) { let d; [e, d, time] = OVER[u]; y = p.y + d; } else { down = (u - OVER.length + 1) / DOWN; const top = p.y - 0.008; y = top + (low - top) * down; time = 0.04 + Math.sqrt(Math.max(0, top - y) * 2 / 5.5); e = 0.0355 + (wide ? 0.022 : 0.028) * Math.sqrt(down) + (wide ? 0.004 * Math.sin(v * 5 + own) * down : 0); }
+      const p = along(run, o.s + v * reach); let e, y, time, down = 0;
+      if (u < OVER.length) { let d; [e, d, time] = OVER[u]; y = p.y + d; } else { down = (u - OVER.length + 1) / DOWN; const top = p.y - 0.008, stone = (d) => 0.026 + p.bulge * smooth(0, 0.35, d) + 0.036 * d * d, out = (d) => Math.max(0.0355 + (wide ? 0.022 : 0.028) * Math.sqrt(d) + (wide ? 0.004 * Math.sin(v * 5 + own) * d : 0), stone(d)), under = (d) => { const x = p.x + p.ox * d, z = p.z + p.oz * d; return pool && outOf(pool, x, z) < 0.012 ? low : land.at(x, z); }, foot = Math.min(under(out(1)), under(out(1) * 1.25)) + 0.002; e = out(down); y = top + (foot - top) * down;      // (every strand of it down to what is under that strand, and never into the stone it hangs before)
+        time = 0.04 + Math.sqrt(Math.max(0, top - y) * 2 / 5.5); }
       return [p.x + p.ox * e, y, p.z + p.oz * e, [v * reach + own, time, v, wide ? 0 : 1], [i, down, own]];
     });
-    const x = mid.x + mid.ox * 0.063, z = mid.z + mid.oz * 0.063, y = mid.y - mid.drop, room = o.into < 0 ? 9 : 0.012 - outOf(basins[o.into], x, z);      // (its rings stay inside the basin)
+    const x = mid.x + mid.ox * 0.063, z = mid.z + mid.oz * 0.063, y = low, room = pool ? 0.012 - outOf(pool, x, z) : 9;      // (its rings stay inside the basin)
     falls.push({ i, into: o.into, x, z, half: o.half, y, lip: [mid.x, mid.y, mid.z], ox: mid.ox, oz: mid.oz });
     flat(x, y + (o.into < 0 ? 0.006 : 0.0015), z, Math.min(room, 0.045 + o.half * 1.6), 2, i, own + (o.into < 0 ? 10 : 0));
   });
@@ -224,13 +227,15 @@ const WATER_FRAGMENT = /* glsl */`
 #include <common>
 #include <logdepthbuf_pars_fragment>
 varying vec4 vFlow; varying vec3 vOf, vW; varying vec2 vPool; varying float vAir;
+uniform float uBent;
 ${SHARED}
+${CALM}
 ${SKY}
 uniform vec3 uShoal, uFoam, uAlive, uCopper;
 float ropes(vec2 p) { return texture2D(uNoise, p * vec2(3.4, 0.9)).r * 0.55 + texture2D(uNoise, p * vec2(9.0, 1.7) + 0.3).g * 0.45; }
 void main() {
   #include <logdepthbuf_fragment>
-  float kind = vFlow.w, near = distance(vW, uJ), side = abs(vFlow.z), more = vPool.x, dull = vPool.y, cover = 0.0; vec3 v = normalize(cameraPosition - vW), c = vec3(0.0);
+  float kind = vFlow.w, near = distance(vW, uJ), side = abs(vFlow.z), more = vPool.x, dull = vPool.y, calm = calmAt(vW), cover = 0.0; vec3 v = normalize(cameraPosition - vW), c = vec3(0.0);
   vec3 light = uSky * 0.5 + uMoon * 0.5 + uJellyColor * uJellyLight / (near * near + uJellySoft.x + 0.002); vec4 w = texture2D(uWeave, onMap(vW.xz)); vec3 alive = mix(uAlive, uAlive * uCopper * 1.2, 0.4) * uEmit * (1.0 - 0.8 * max(w.b, dull));
   vec3 body = mix(uShoal, uShoal * uCopper * 1.3, 0.55);
   if (kind < 1.5) {
@@ -239,10 +244,10 @@ void main() {
     // (at rest the middle of it runs; when its basin is stirred it runs out to its edges, and no faster: uT times a speed that changes would run it backward as that drops)
     float wide = mix(0.62, 1.0, min(1.0, more)), edge = smoothstep(wide, wide - 0.32, side + 0.55 * (h - 0.5) * (1.0 - 0.5 * thread)), rope = smoothstep(0.4 - 0.16 * min(1.0, more), 0.64 - 0.16 * min(1.0, more), h), glance = 0.04 + 0.96 * pow(1.0 - max(0.0, dot(n, v)), 3.0);
     float air = smoothstep(0.02, 0.8, down) * smoothstep(0.5 - 0.14 * down, 0.7 - 0.14 * down, h);
-    c = body * light * (0.55 + 0.9 * rope) + mix(uAirLow, uAirHigh, 0.3) * glance * 0.8; c = mix(c, uFoam * light * 1.15, air * 0.85);
-    c += uMoon * pow(max(0.0, dot(n, normalize(v + uMoonDir))), 28.0) * 1.1 + uJellyColor * min(1.5, uJellyLight / (near * near + 0.01)) * pow(max(0.0, dot(n, normalize(v + normalize(uJ + vec3(0.0, 0.07, 0.0) - vW)))), 24.0) * 0.8;
-    c += alive * (0.03 + 0.16 * rope * rope + 0.5 * w.r + 0.25 * min(1.0, more) * rope) * (0.3 + 0.7 * down);
-    cover = edge * (vFlow.y < 0.0 ? mix(0.12, 0.62, rope) * smoothstep(-0.34, -0.1, vFlow.y) : mix(mix(0.5, 0.75, thread), 1.0, rope)) * mix(1.0, smoothstep(0.34, 0.5, h + 0.12 * min(1.0, more)), down * (1.0 - thread) * 0.8);
+    c = body * light * (0.5 + 0.55 * rope) + mix(uAirLow, uAirHigh, 0.3) * glance * 0.45; c = mix(c, uFoam * light * 0.95, air * 0.75);
+    c += uMoon * pow(max(0.0, dot(n, normalize(v + uMoonDir))), 28.0) * calm + uJellyColor * min(1.5, uJellyLight / (near * near + 0.01)) * pow(max(0.0, dot(n, normalize(v + normalize(uJ + vec3(0.0, 0.07, 0.0) - vW)))), 24.0) * 0.3;
+    c += alive * (0.02 + 0.07 * rope * rope + 0.4 * w.r + 0.2 * min(1.0, more) * rope) * (0.3 + 0.7 * down);
+    cover = edge * (vFlow.y < 0.0 ? mix(0.12, 0.62, rope) * smoothstep(-0.34, -0.1, vFlow.y) : mix(mix(0.5, 0.75, thread), 1.0, rope)) * mix(1.0, smoothstep(0.34, 0.5, h + 0.12 * min(1.0, more)), down * (1.0 - thread) * 0.8) * smoothstep(1.04, 0.84, down + 0.24 * (h - 0.5));
   } else if (kind > 5.5) {
     // stirred, it shivers out to its lip; and where a bug has been it is a dull scum, that breaks up and clears
     float torn = texture2D(uNoise, vW.xz * 5.0 + uT * 0.013).r * 0.6 + texture2D(uNoise, vW.xz * 13.0 - uT * 0.02).g * 0.4, run = sin(side * vOf.y * 170.0 - uT * 11.0 + torn * 26.0), scum = smoothstep(0.62 - 0.22 * dull, 0.78 - 0.18 * dull, torn) * dull;
@@ -250,16 +255,16 @@ void main() {
   } else if (kind < 2.5 || kind > 4.5) {
     // rings run out from where it lands; under a sheet they run into one another, and it boils in the middle
     float d = length(vFlow.xz), drip = step(4.5, kind), r = vOf.y, own = vOf.z, torn = texture2D(uNoise, vW.xz * 9.0 + uT * 0.06).g; if (d > 1.0) discard;
-    if (drip > 0.5) { float s = vFlow.y; if (s < 0.0) discard; float ring = d * 0.026 - s * 0.045; c = (uFoam * light * 0.5 + alive * 0.35) * exp(-ring * ring * 5e5) * smoothstep(0.55, 0.05, s); cover = 0.0; }
+    if (drip > 0.5) { float s = vFlow.y; if (s < 0.0) discard; float ring = d * 0.026 - s * 0.045; c = (uFoam * light * 0.35 + alive * 0.2) * exp(-ring * ring * 5e5) * smoothstep(0.55, 0.05, s); cover = 0.0; }
     else {
       float m = d * r, ground = step(9.5, own), gap = texture2D(uNoise, vFlow.xz * 0.22 + vec2(own, uT * 0.05)).b, wave = sin(m * 330.0 - uT * 11.0 + own * 9.0 + (torn + gap) * 7.0) * smoothstep(1.0, 0.3, d) * smoothstep(0.0, 0.2, d) * smoothstep(0.38, 0.62, gap), boil = smoothstep(0.4, 0.1, d + 1.1 * (torn - 0.5) + 0.12 * ground - 0.12 * min(1.0, more)) * smoothstep(0.35, 0.6, texture2D(uNoise, vW.xz * 21.0 - uT * 0.23).b * 0.5 + torn * 0.5);
-      c = (mix(uAirLow, uMoon, 0.3) * 0.34 * max(0.0, wave) + alive * (0.05 * max(0.0, wave) + (0.03 + 0.06 * min(1.0, more)) * smoothstep(1.0, 0.1, d + 0.7 * (torn - 0.5)))) * (1.0 - ground) * (0.75 + 0.35 * min(1.0, more)) + uFoam * light * boil * 0.7; cover = boil * 0.55 + 0.22 * max(0.0, -wave) * (1.0 - ground);
+      c = (mix(uAirLow, uMoon, 0.3) * 0.2 * max(0.0, wave) + alive * (0.05 * max(0.0, wave) + (0.03 + 0.06 * min(1.0, more)) * smoothstep(1.0, 0.1, d + 0.7 * (torn - 0.5)))) * (1.0 - ground) * (0.75 + 0.35 * min(1.0, more)) + uFoam * light * boil * 0.7; cover = boil * 0.55 + 0.22 * max(0.0, -wave) * (1.0 - ground);
     }
   } else if (kind < 3.5) {
     // over the salt it is a skin of water: it darkens what it wets, runs in braids, and gives out
     float u = vOf.y, h = ropes(vec2(vFlow.x * 3.0, (vFlow.y - uT * 0.55) * 2.0)), braid = texture2D(uNoise, vec2(vFlow.x * 7.0, vFlow.y * 0.35)).g, ends = u + 0.5 * (texture2D(uNoise, vW.xz * 4.0).g - 0.5), torn = texture2D(uNoise, vW.xz * 7.0).r - 0.5, wet = smoothstep(0.95, 0.3, side + 0.9 * torn) * smoothstep(1.0, 0.45, ends) * smoothstep(0.0, 0.06, u), runs = wet * smoothstep(0.62, 0.15, side + 1.1 * (braid - 0.5) + 0.7 * torn + 0.4 * u - 0.3 * min(1.0, more));
     float glint = smoothstep(0.55, 0.7, h); vec3 r = reflect(-v, normalize(vec3((h - 0.5) * 0.6, 1.0, (braid - 0.5) * 0.6))); r.y = abs(r.y);
-    c = (hazeOf(r) * 0.5 + body * light * 0.3) * runs * (0.35 + 0.65 * pow(1.0 - max(0.0, v.y), 2.0)) + (uFoam * light * 0.45 + alive * (0.03 + 0.3 * w.r + 0.3 * min(1.0, more))) * glint * runs; cover = 0.3 * wet + 0.16 * runs;
+    c = (hazeOf(r) * 0.5 + body * light * 0.3) * runs * (0.35 + 0.65 * pow(1.0 - max(0.0, v.y), 2.0)) + (uFoam * light * 0.4 + alive * (0.03 + 0.3 * w.r + 0.3 * min(1.0, more))) * glint * runs; cover = 0.3 * wet + 0.16 * runs;
   } else {
     vec2 q = vFlow.xz; float d = length(q); if (d > 1.0) discard; vec3 n = normalize(vec3(q, sqrt(1.0 - d * d))); c = body * light * 0.6 + uFoam * (light * 0.5 + 0.1) * smoothstep(0.5, 0.9, dot(n, normalize(vec3(-0.4, 0.7, 0.6)))) + alive * 0.25; cover = 0.55 * smoothstep(1.0, 0.7, d);
   }
@@ -470,7 +475,7 @@ const ADDED = { transparent: true, depthWrite: false, blending: THREE.CustomBlen
 export function buildPools(ctx) {
   const { root, land, uniforms, seed } = ctx, place = land.places.find((p) => p.kind === 'pools'), { basins } = place, random = rng(seed + 401);
   const hue = (name, or) => { const c = new THREE.Color(LOOK.color('shore-mineral-' + name, or)), m = (c.r + c.g + c.b) / 3 || 1; return { value: new THREE.Color(c.r / m, c.g / m, c.b / m) }; };      // (as shore-salt.js tintPicture has them)
-  const pool = Array.from({ length: MOST }, () => new THREE.Vector2()), own = { ...uniforms, uPool: { value: pool }, uBone: hue('bone', '#b8ad9a'), uGold: hue('gold', '#b59a62'), uClay: hue('clay', '#b9805e'), uCopper: hue('copper', '#5c9c90'), uShine: { value: LOOK.num('shore-pools-shine', 1) }, uThin: { value: LOOK.num('shore-pools-thin', 0.3) }, 
+  const pool = Array.from({ length: MOST }, () => new THREE.Vector2()), own = { ...uniforms, uPool: { value: pool }, uBone: hue('bone', '#b8ad9a'), uGold: hue('gold', '#b59a62'), uClay: hue('clay', '#b9805e'), uCopper: hue('copper', '#5c9c90'), uBent: { value: LOOK.num('shore-river-caustics', 0.4) }, uShine: { value: LOOK.num('shore-pools-shine', 1) }, uThin: { value: LOOK.num('shore-pools-thin', 0.3) }, 
     uShoal: { value: lit('shore-river-shoal', '#4f86a0') }, uFoam: { value: lit('shore-river-foam', '#d3dee8') }, uAlive: { value: lit('shore-river-alive', '#62f0e0') }, uSpring: { value: lit('shore-pools-spring', '#4fc9ae') }, uSpringWarm: { value: lit('shore-pools-spring-warm', '#d8c98a') } };
   const lips = lipsOf(land, basins, random), runs = lips.flatMap((lip, i) => runsOf(lip).map((run) => ({ i, run }))), outlets = outletsOf(runs, random), S = carveStone(land, runs, outlets, random), R = runWater(land, outlets, S.tips.filter((_, k) => k % 3 === 0).slice(0, 40), place, random);
   const draw = (g, material, name, order) => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ name, uniforms: own, ...material })); m.name = name; m.renderOrder = order; m.frustumCulled = false; m.userData.noCollide = m.userData.noCameraFade = true; root.add(m); return m; };
