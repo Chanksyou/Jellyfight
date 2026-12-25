@@ -183,7 +183,7 @@ export class Life {
   }
 
   drift(l, dt, { P, dawn }) {
-    const t = this.t, x0 = l.x, z0 = l.z; l.up = -0.05 + 0.052 * Math.sin(t * (0.13 + 0.05 * l.own) + l.p) + 0.018 * Math.sin(t * 0.31 + l.q);
+    const t = this.t, x0 = l.x, z0 = l.z; l.up = -0.055 + 0.044 * Math.sin(t * (0.13 + 0.05 * l.own) + l.p) + 0.014 * Math.sin(t * 0.31 + l.q);
     if (!l.bay) {
       const k = 1 - 0.15 * dawn; let x = (l.hx + 0.5 * Math.sin(t * 0.023 + l.p) + 0.2 * Math.sin(t * 0.061 + l.q)) * k, z = (l.hz + 0.5 * Math.cos(t * 0.019 + l.q) + 0.2 * Math.sin(t * 0.053 + l.p)) * k; const m = Math.max(Math.abs(x), Math.abs(z)); if (m < 4.72) { x *= 4.72 / m; z *= 4.72 / m; } l.x = x; l.z = z;
     } else {      // in by the bay's mouth, a while there, and out; when the jelly comes it goes down and dims to nothing, and is next seen outside
@@ -337,7 +337,7 @@ void main() {
   #include <logdepthbuf_fragment>
   vec3 e = cameraPosition - vW; float far = length(e), come = 0.75 + 0.45 * uDawn; vec3 v = e / far;
   // its light in the water round it: broken up by the water's top, and less of it the deeper it is
-  if (vHow.x > 1.5) { float r = length(vOn), w = texture2D(uNoise, vW.xz * 2.1 + uT * vec2(0.03, 0.02)).g * 0.6 + texture2D(uNoise, vW.xz * 5.3 - uT * 0.04).b * 0.4; if (r > 1.0) discard; lay(uLoosed * uSwimLook.y * come * (0.55 + 0.45 * vHow.w) * vHow.z * exp(-vHow.y * 9.0) * pow(1.0 - r, 2.2) * smoothstep(0.3, 0.68, w + 0.2 * (1.0 - r)), 0.6, far, 1.0); return; }
+  if (vHow.x > 1.5) { float r = length(vOn), w = texture2D(uNoise, vW.xz * 2.1 + uT * vec2(0.03, 0.02)).g * 0.6 + texture2D(uNoise, vW.xz * 5.3 - uT * 0.04).b * 0.4; if (r > 1.0) discard; lay(uLoosed * vec3(0.5, 0.8, 1.0) * uSwimLook.y * come * (0.55 + 0.45 * vHow.w) * vHow.z * exp(-vHow.y * 9.0) * pow(1.0 - r, 2.2) * smoothstep(0.3, 0.68, w + 0.2 * (1.0 - r)), 0.6, far, 1.0); return; }
   vec3 n = normalize(vN); if (dot(n, v) < 0.0) n = -n; float rim = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 2.2), out_ = smoothstep(-0.004, 0.005, vW.y - vTop + 0.006 * (texture2D(uNoise, vW.xz * 9.0).b - 0.5)), bell = 1.0 - step(0.5, vHow.x);
   // (the four rings a moon jelly has in it, as the ones in the Well: coast-well.js)
   vec2 four = abs(vec2(vOn.x + vOn.y, vOn.x - vOn.y)) * 0.7071; float rings = bell * smoothstep(0.1, 0.0, abs(length((four.x > four.y ? vec2(four.x - 0.36, four.y) : vec2(four.y - 0.36, four.x)) * vec2(1.0, 0.8)) - 0.17)), thin = mix(0.35 * (1.0 - vHow.y), 0.26 + 0.5 * rim + 0.2 * rings, bell);
@@ -460,7 +460,7 @@ export class Swimmers {
     const { life, fish, rays, specks, loosed, farOff, own } = this, near = (x, z, r) => (x - eye[12]) ** 2 + (z - eye[14]) ** 2 < r * r; let n = 0;
     for (const s of life.shoals) if (near(s.x, s.z, 5.6)) for (const g of s.list) { fish.aAt.setXYZW(n, g.x, g.y, g.z, g.long); fish.aGo.setXYZW(n, g.yaw, g.pitch, g.roll, g.beat % (TAU * 64)); fish.aHow.setXY(n, g.bend, g.own); n++; }
     this.send(fish, n); n = 0;
-    for (const r of life.rays) if (near(r.x, r.z, 5)) { rays.aAt.setXYZW(n, r.x, r.y, r.z, r.wide); rays.aGo.setXYZW(n, r.yaw, r.roll, r.beat % (TAU * 64), smooth(0, 1, r.bury)); rays.aHow.setXY(n, r.y - life.land.at(r.x, r.z), r.own); n++; }
+    for (const r of life.rays) { rays.aAt.setXYZW(n, r.x, r.y, r.z, r.wide); rays.aGo.setXYZW(n, r.yaw, r.roll, r.beat % (TAU * 64), smooth(0, 1, r.bury)); rays.aHow.setXY(n, r.y - life.land.at(r.x, r.z), r.own); n++; }
     this.send(rays, n); n = 0;
     for (const g of this.grains) if (g.t < g.life) { const u = g.t / g.life; specks.aAt.setXYZW(n, g.x, g.y, g.z, g.size * (g.sand ? 1 + 2.2 * Math.sqrt(u) : 1)); specks.aHow.setXYZ(n, g.sand ? smooth(0, 0.07, u) * (1 - u) : smooth(0, 0.1, u) * (1 - u) * (1 - u), g.sand, g.own); n++; }
     this.send(specks, n); n = 0;
