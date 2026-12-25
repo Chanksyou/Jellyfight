@@ -15,6 +15,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LOOK } from './look.js';
 import { bus } from './events.js';
 import { STAGE1 } from './stage1.js';
+import { STAGE2 } from './stage2.js';
 import { CELL, HALF, N, PLAY, noise, rng, smooth } from './jungle-land.js';
 import { Weave, SIZE } from './jungle-weave.js';
 import { Wind } from './jungle-wind.js';
@@ -30,13 +31,14 @@ import { corruption, hills } from './vfx.js';
 import { BREATH, leans, makeMire, tide } from './mire-land.js';
 import { MIRE, SOAK, SPILL, Sheet, mireUniforms } from './mire-water.js';
 import { buildSky, moonOver, skyUniforms } from './mire-horizon.js';
-import { MIRE_PLANTS, MIRE_REGIONS } from './mire-plants.js';
+import { JUNGLE_CAST, MIRE_PLANTS, MIRE_REGIONS } from './mire-plants.js';
 import { Snags, bankRoots, bark, placeSnags, tube } from './mire-wood.js';
 import { placeHazards } from './mire-beds.js';
 import { Hazards } from './mire-hazards.js';
 import { Underbell } from './mire-underbell.js';
 import { MireAnimals } from './mire-animals.js';
 import { Barrowback } from './barrowback.js';
+import { Wickmother } from './wickmother.js';
 
 const TAU = Math.PI * 2, TILE = 22;
 const SPORES = 520, PUFFS = 380, ROOM = 116000;   // (ROOM: triangles for the plants and what lies on the ground)
@@ -79,8 +81,10 @@ export function buildMire(scene, seed) {
   tread(trails, seed, (x, z, r) => weave.spot(bare, x, z, r * 0.9 + 0.02, 1.2));
   for (const [x, z] of foot) weave.spot(bare, x, z, 0.09, 1);
   const nThick = noise(rng(seed + 1)), nRegion = noise(rng(seed + 6)), corners = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
-  // the three far corners each have a hazard and a look of their own, dealt anew every time; the fourth is what is left of the jungle
+  // the three far corners each have a hazard and a look of their own, dealt anew every time; the fourth, where the way in is, stands deep in water and dead trees
   const dealt = MIRE_REGIONS.slice(1).map((r) => [random(), r]).sort((a, b) => a[0] - b[0]).map(([, r]) => r), regions = corners.map(([x, z]) => (x === home.sx && z === home.sz ? MIRE_REGIONS[0] : dealt.pop()));
+  // what is left of the jungle: a ragged patch along its stream and round the foot of the fall, gone a metre down the causeway. 0..1
+  const stream = land.river.filter((p) => p.y > 0.02 || p.fall > 1), patch = (x, z) => { let d = 9; for (let i = 0; i < stream.length; i += 3) d = Math.min(d, Math.hypot(stream[i].x - x, stream[i].z - z)); return smooth(0.86, 0.3, d + 0.3 * nRegion(x / 0.3, z / 0.3)); };
   const share = (x, z) => {
     const e = smooth(-0.5, 0.5, x + 0.9 * nRegion(x / 1.1, z / 1.1)), s = smooth(-0.5, 0.5, z + 0.9 * nRegion(z / 1.1 + 20, x / 1.1)), k = smooth(0.6, 1.5, Math.hypot(x, z));
     return [(1 - e) * (1 - s), e * (1 - s), (1 - e) * s, e * s].map((w) => 0.25 + (w - 0.25) * k);
@@ -90,7 +94,7 @@ export function buildMire(scene, seed) {
     const y = at(x, z), d = shore(x, z);
     return {
       likes(name) { w ||= share(x, z); let sum = 0; for (let q = 0; q < 4; q++) sum += w[q] * (regions[q].likes[name] ?? regions[q].rest); return sum; },
-      y, pool: d, slope: slope(x, z), sour: nearest(sours, x, z), way: toWay(x, z), home: smooth(3.1, 1.3, Math.hypot(x - home.sx * 3, z - home.sz * 3)), her: Math.hypot(x, z),
+      y, pool: d, slope: slope(x, z), sour: nearest(sours, x, z), way: toWay(x, z), home: patch(x, z), her: Math.hypot(x, z),
       thick: Math.min(1, Math.max(0, 0.46 + 0.95 * nThick(x / 0.95, z / 0.95))), thread: weave.read(weave.thread, x, z), worn: weave.read(bare, x, z), wet: smooth(0.25, 0, d), low: 0,
       get edge() { const wall = Math.max(at(x + 0.16, z), at(x - 0.16, z), at(x, z + 0.16), at(x, z - 0.16)) - y; return Math.max(smooth(0.12, 0.22, wall), smooth(-0.35, -0.05, Math.max(Math.abs(x), Math.abs(z)) - PLAY)); },
     };
@@ -105,7 +109,7 @@ export function buildMire(scene, seed) {
   uniforms.uGlowMap.value = glowMap(); uniforms.uPaint.value = paint(); uniforms.uCast.value = castMap();
   function castMap() {
     const n = 64, d = new Uint8Array(n * n * 4), square = 2 * HALF / n;
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const w = share((i + 0.5) * square - HALF, (j + 0.5) * square - HALF); for (let c = 0; c < 3; c++) d[(j * n + i) * 4 + c] = 127.5 * w.reduce((sum, v, q) => sum + v * regions[q].cast[c], 0); }
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = (i + 0.5) * square - HALF, z = (j + 0.5) * square - HALF, w = share(x, z), k = patch(x, z); for (let c = 0; c < 3; c++) d[(j * n + i) * 4 + c] = 127.5 * (JUNGLE_CAST[c] * k + (1 - k) * w.reduce((sum, v, q) => sum + v * regions[q].cast[c], 0)); }
     const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
     return t;
   }
@@ -194,7 +198,7 @@ export function buildMire(scene, seed) {
   const moon = new THREE.DirectionalLight(LOOK.color('jungle-actor-moon', '#dbe8f2'), LOOK.num('jungle-actor-key', 1.6));
   moon.position.copy(uniforms.uMoonDir.value); root.add(sky, moon);
 
-  return new Mire({ scene, root, seed, land, weave, random, uniforms, wind, spots, threads, trails, solids, here, share, regions, ripples, start, floor, ways, beds, crawl: new Crawl(at, [], HALF) });
+  return new Mire({ scene, root, seed, land, weave, random, uniforms, wind, spots, threads, trails, solids, here, share, regions, ripples, start, floor, ways, beds, snags, crawl: new Crawl(at, [], HALF) });
 }
 
 // what the bog asks of a plant besides the jungle's shader: a tall one right against the camera isn't there, and the roots of a kind that
@@ -231,7 +235,7 @@ class Mire {
   sour(x, z) { return this.deep(x, z) > 0 ? smooth(SPILL - 0.12, SPILL + 0.12, this.land.sour(x, z)) : 0; }
 
   makeStage() {
-    const { at, slope, shore } = this.land, spots = [], random = this.random, { id, duration, clock, music, track, treasures, toughness, power, xpMult, eliteHp } = STAGE1, { start } = this;
+    const { at, slope, shore } = this.land, spots = [], random = this.random, { music, track } = STAGE2, { id, duration, clock, treasures, toughness, power, xpMult, eliteHp } = STAGE1, { start } = this;
     const flat = (x, z) => { for (let i = 0; i < 8; i++) if (Math.abs(at(x + Math.cos(i * TAU / 8) * 0.05, z + Math.sin(i * TAU / 8) * 0.05) - at(x, z)) > 0.014) return false; return true; };
     for (let t = 0; t < 9000 && spots.length < 16; t++) {
       const x = (random() * 2 - 1) * (PLAY - 0.2), z = (random() * 2 - 1) * (PLAY - 0.2);
@@ -256,11 +260,15 @@ class Mire {
   }
 
   // Its own Elites, each on a high ground (land.tops): the Barrowback lies on the steepest, where the mound falls away
-  // fastest on every side (its lure and its lunge want a hill to come down). The other two are still to come.
+  // fastest on every side (its lure and its lunge want a hill to come down). Of the two left, the wider is kept for the
+  // Gloamwing (still to come) and the Wickmother has the last.
   elites() {
-    const { at } = this.land, drop = (t) => { let d = 0; for (let i = 0; i < 12; i++) d += t.y - at(t.x + Math.cos(i * TAU / 12) * 0.7, t.z + Math.sin(i * TAU / 12) * 0.7); return d; };
-    const t = [...this.land.tops].sort((a, b) => drop(b) - drop(a))[0], near = 2.15, low = 0.15, box = (s) => (s > 0 ? [near, 3.5] : [-3.5, -near]), [x0, x1] = box(t.sx), [z0, z1] = box(t.sz);
-    return [{ kind: 'barrowback', brain: Barrowback, jungle: this, top: this.land.tops.indexOf(t), at: [t.x, at(t.x, t.z), t.z], face: Math.atan2(-t.x, -t.z), area: `${t.sx > 0 ? 'east' : 'west'} ${t.sz > 0 ? 'south' : 'north'} high ground`, wake: { min: [x0, t.y - low, z0], max: [x1, t.y + 0.9, z1] } }];
+    const { at, tops } = this.land, drop = (t) => { let d = 0; for (let i = 0; i < 12; i++) d += t.y - at(t.x + Math.cos(i * TAU / 12) * 0.7, t.z + Math.sin(i * TAU / 12) * 0.7); return d; };
+    const [steep, ...rest] = [...tops].sort((a, b) => drop(b) - drop(a)), [, last] = rest.sort((a, b) => b.wide - a.wide), near = 2.15, low = 0.15, box = (s) => (s > 0 ? [near, 3.5] : [-3.5, -near]);
+    return [['barrowback', Barrowback, steep], ['wickmother', Wickmother, last]].map(([kind, brain, t]) => {
+      const [x0, x1] = box(t.sx), [z0, z1] = box(t.sz);
+      return { kind, brain, jungle: this, top: tops.indexOf(t), at: [t.x, at(t.x, t.z), t.z], face: Math.atan2(-t.x, -t.z), area: `${t.sx > 0 ? 'east' : 'west'} ${t.sz > 0 ? 'south' : 'north'} high ground`, wake: { min: [x0, t.y - low, z0], max: [x1, t.y + 0.9, z1] } };
+    });
   }
 
   // What of the bog reaches the jelly, for its sound (ambience.js): 0..1, but the sides (-1 left..1 right) and `breath`.
@@ -279,7 +287,7 @@ class Mire {
     H.her = 1 / (1 + Math.max(0, Math.hypot(p.x, p.z) - 0.6) ** 2 * 0.9); H.herSide = this.aside(-p.x, -p.z);
     H.breath = Math.cos(t / BREATH * TAU); H.wade = this.stage.wading(p) ? 1 : 0;
     let fear = 0; for (let k = 0; k < 6; k++) fear = Math.max(fear, W.read(W.fear, p.x + Math.cos(k) * 0.3, p.z + Math.sin(k) * 0.3));
-    H.calm += ((fear > 0.25 ? 0 : 1) - H.calm) * (1 - Math.exp((H.t - t) * 1.8)); H.t = t;
+    H.calm += ((fear > 0.25 ? 0 : 1) - H.calm) * (1 - Math.exp(Math.min(0, H.t - t) * 1.8)); H.t = t;
     return H;
   }
   // which side of the picture (x, z) m from the jelly is on: -1 left..1 right, 0 right under it

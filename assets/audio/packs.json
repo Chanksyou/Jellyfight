@@ -5723,5 +5723,294 @@
     ]
    }
   }
+ },
+ "elite-wickmother": {
+  "file": "elite-wickmother.mp3",
+  "for": [
+   "elite wickmother"
+  ],
+  "bytes": 158205,
+  "native24": true,
+  "seconds": 15.75,
+  "roles": {
+   "wick-call": {
+    "cue": [
+     "wickCall",
+     "wake"
+    ],
+    "vol": 0.22,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 0.055,
+      "length": 1.0519,
+      "peak": 0.3914
+     }
+    ]
+   },
+   "wick-angry": {
+    "cue": [
+     "wickCall",
+     "angry"
+    ],
+    "vol": 0.3,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 1.1619,
+      "length": 0.7839,
+      "peak": 0.1308
+     }
+    ]
+   },
+   "wick-well": {
+    "cue": [
+     "wickCall",
+     "well"
+    ],
+    "vol": 0.14,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 2.0008,
+      "length": 0.6684,
+      "peak": 0.2454
+     }
+    ]
+   },
+   "wick-hurt": {
+    "cue": [
+     "wickHurt"
+    ],
+    "vol": 0.13,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 2.7241,
+      "length": 0.2179,
+      "peak": 0.1093
+     },
+     {
+      "start": 2.997,
+      "length": 0.2048,
+      "peak": 0.1442
+     }
+    ]
+   },
+   "wick-step": {
+    "cue": [
+     "wickStep",
+     1
+    ],
+    "vol": 0.18,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 3.2568,
+      "length": 0.1761,
+      "peak": 0.0762
+     },
+     {
+      "start": 3.4879,
+      "length": 0.1891,
+      "peak": 0.0521
+     },
+     {
+      "start": 3.732,
+      "length": 0.2239,
+      "peak": 0.0659
+     }
+    ]
+   },
+   "wick-slick": {
+    "cue": [
+     "wickSlick"
+    ],
+    "vol": 0.24,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 4.0109,
+      "length": 1.1891,
+      "peak": 0.3293
+     }
+    ]
+   },
+   "wick-lick": {
+    "cue": [
+     "wickLick"
+    ],
+    "vol": 0.15,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 5.255,
+      "length": 0.156,
+      "peak": 0.0829
+     },
+     {
+      "start": 5.466,
+      "length": 0.157,
+      "peak": 0.1077
+     }
+    ]
+   },
+   "wick-run": {
+    "cue": [
+     "wickRun",
+     0.75
+    ],
+    "vol": 0.4,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 5.6781,
+      "length": 0.6853,
+      "peak": 0.143
+     },
+     {
+      "start": 6.4184,
+      "length": 0.7257,
+      "peak": 0.2472
+     }
+    ]
+   },
+   "wick-inhale": {
+    "cue": [
+     "wickInhale"
+    ],
+    "vol": 0.26,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 7.1991,
+      "length": 0.6,
+      "peak": 0.3767
+     }
+    ]
+   },
+   "wick-breath": {
+    "cue": [
+     "wickBreath"
+    ],
+    "vol": 0.5,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 7.8541,
+      "length": 0.6252,
+      "peak": 0.2482
+     },
+     {
+      "start": 8.5342,
+      "length": 0.673,
+      "peak": 0.0835
+     }
+    ]
+   },
+   "wick-whip": {
+    "cue": [
+     "wickWhip"
+    ],
+    "vol": 0.44,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 9.2622,
+      "length": 0.3638,
+      "peak": 0.1085
+     }
+    ]
+   },
+   "wick-burst": {
+    "cue": [
+     "wickBurst"
+    ],
+    "vol": 0.46,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 9.681,
+      "length": 0.3688,
+      "peak": 0.0958
+     },
+     {
+      "start": 10.1048,
+      "length": 0.3766,
+      "peak": 0.105
+     }
+    ]
+   },
+   "wick-vigil": {
+    "cue": [
+     "wickVigil"
+    ],
+    "vol": 0.58,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 10.5364,
+      "length": 1.2384,
+      "peak": 0.2574
+     }
+    ]
+   },
+   "wick-gutter": {
+    "cue": [
+     "wickGutter"
+    ],
+    "vol": 0.16,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 11.8298,
+      "length": 1.2409,
+      "peak": 0.2339
+     }
+    ]
+   },
+   "wick-flare": {
+    "cue": [
+     "wickFlare"
+    ],
+    "vol": 0.34,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 13.1256,
+      "length": 0.7483,
+      "peak": 0.4608
+     }
+    ]
+   },
+   "wick-hatch": {
+    "cue": [
+     "wickHatch"
+    ],
+    "vol": 0.08,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 13.9289,
+      "length": 0.4348,
+      "peak": 0.0122
+     }
+    ]
+   },
+   "wick-heal": {
+    "cue": [
+     "wickHeal"
+    ],
+    "vol": 0.15,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 14.4187,
+      "length": 1.2723,
+      "peak": 0.6291
+     }
+    ]
+   }
+  }
  }
 }

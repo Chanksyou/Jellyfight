@@ -217,6 +217,25 @@ elite "barrowback" name="The Barrowback" icon="🐢" hp=320 aggro=1.2 angry=0.65
     lure dmg=6 lunges=1 angryLunges=2 still=1.05 angryStill=0.4 again=0.5 tell=0.32 lock=0.5 speed=3.2 length=0.85 width=0.22 height=0.1 knock=1.3 stuck=1.8 angryStuck=1.3
 }
 
+// the Sourmere's second: the Wickmother, a great salamander who carries its cold flames on her back as eggs
+// (src/wickmother.js; s are real s, m). test=#true like the Barrowback. Her tail lays a line of marsh gas wherever she walks,
+// and what she has laid, she lights. She picks by where you are, and every third attack is her vigil:
+//   wick:   she bunches up for gather= s, then runs for walk= s (angry: angryWalk=) at speed= m/s (angry: x angrySpeed=), coming
+//           round after you at up to turn= rad/s and brushing past pass= m to one side; her tail lays a line width= wide,
+//           height= tall. She licks a flame and it runs back along the line in run= s, each piece burning burn= s
+//   breath: close in front. A cone reach= long, half= its half-angle, follows you until lock= of windup=, then burns burn= s
+//   toss:   further off. throws= flames (angry: angryThrows=), every= s, each a dome of radius= where you are (no further than
+//           reach=), following you until lock= of windup=; each flies flight= s
+//   vigil:  every third. She runs a ring round you in lap= s (angry: angryLap=) while a dome of radius= fills, and lights it:
+//           everything inside goes up. It takes all her flames: she lies spent for spent= s (angry: angrySpent=): hit her
+// settle= is how long each takes to come to rest, rest= the breath before the next
+elite "wickmother" name="The Wickmother" icon="🕯️" hp=310 aggro=1.2 angry=0.65 test=#true tip="Leave the Wickmother's ring before she closes it. Hit her while her flames are out." proof="mire/wickmother-vigil-leaves-her-spent" {
+    wick dmg=4 gather=0.4 walk=1.6 angryWalk=2.0 speed=0.58 angrySpeed=1.2 turn=2.6 pass=0.1 width=0.2 height=0.1 run=0.4 burn=0.35 settle=0.3 knock=0.8 rest=0.35
+    breath dmg=5 windup=0.75 angryWindup=0.6 lock=0.7 reach=0.42 half=0.5 burn=0.4 settle=0.3 knock=1.1 rest=0.35
+    toss dmg=3 throws=1 angryThrows=2 windup=0.85 every=0.7 lock=0.7 flight=0.6 radius=0.11 reach=1.0 settle=0.2 knock=0.7 rest=0.35
+    vigil dmg=6 gather=0.45 lap=1.9 angryLap=1.55 speed=1.45 angrySpeed=1.15 radius=0.3 burn=0.45 spent=2.0 angrySpent=1.5 knock=1.4 rest=0
+}
+
 // the jungle's second: the Lampback, a gardener whose Lantern buds the sickness won't let ripen (src/lampback.js; s are real s, m).
 // test=#true like the Veilcrane. It picks by where you are (every third time it rolls):
 //   slam:  close in front. It rears for windup= s (angry: angryWindup=, and twice), turning to you until lock= of it, and

@@ -1100,11 +1100,13 @@
   --grade-grain-jungle: 0.03;    /* fine moving film grain, of full white, to hide banding in the dark (0 = none; Medium and High) */
   --dof-far-jungle: 2.5;         --dof-far-ramp-jungle: 1.5;     --dof-far-blur-jungle: 0.8;   /* High (desktop): only what lies this many m past the jelly softens, fully this many m further, this much of the apartment's blur (sharp round every bug and Warning) */
   --jungle-mist: 0.62;           --jungle-mist-color: #6d8791;   /* the mist lying in the hollows */
+  --jungle-mist-wade: 0.5 0.38;  /* the opening the jelly draws in it: how wide (m), and how much of a wisp is left in the middle (0 to 1) */
   --jungle-moss-a: #2b3a2c;      --jungle-moss-b: #667654;       /* moss, dark to light */
   --jungle-soil-a: #2a221e;      --jungle-soil-b: #786454;       /* the banks' bare soil */
   --jungle-bark-a: #2b211c;      --jungle-bark-b: #8a7058;       /* the Heartroots */
   --jungle-detail-size: 0.1;    --jungle-detail-tone: 0.95;     --jungle-detail-relief: 1.6;   --jungle-detail-deep: 0.007;   --jungle-detail-far: 1.1;   /* the ground, rock and bark close up: how big a picture lies on it (m), how strong its light and dark and its bumps are (0 none), how deep it looks (m), and how far off it is gone (m) */
   --jungle-moss-pile: 0.006;             /* how high the moss stands round the jelly (m; 0 none) */
+  --jungle-moss-pile-light: 1;           /* how light that moss is: set so its patch is no darker than the ground it runs out into, or it shows as a disc */
   --jungle-litter-a: #4a3524;    --jungle-litter-b: #a5814c;     --jungle-litter-cup: #a87a55;   /* fallen leaves and husks, dark to pale, and the cup fungi (never red: that is the bugs') */
   --jungle-elder: #8fe6d6;       --jungle-elder-heart: #e6a9d8;  --jungle-elder-root: #8f8370;   /* the Elderbell: its light, its heart and arms, its roots' skin */
   --jungle-river-shoal: #4f9d96; --jungle-river-deep: #0c2a3f;   --jungle-river-foam: #cfe9e4;  --jungle-river-alive: #62f0e0;   /* the river: its shallows, its pools, its foam, and what glows in it when stirred */
@@ -1127,6 +1129,13 @@
   --barrowback-flash: 0.14;        /* (how white it goes when hit) */
   --barrowback-rim: 2.1;           /* how brightly its outline burns in the bog's mark (--mire-corrupt-edge) while it is sick, so it reads from the game camera */
   --barrowback-bits: #3d5a22 #6a6a30 #4a3a24; --barrowback-mud: #2a2418 #3d3a22 #4a3a24; --barrowback-dust: #4a4a3a; --barrowback-scar: #1e1810;   /* what flies off its back, the mud it throws, where its jaws went in, where a gob lands */
+  /* the Wickmother (wickmother-model.js): her skin, its mottling, belly and freckles; mouth, gills, eyes; the jelly of her eggs; the tips of her flames, and her flames once she is well */
+  --wickmother-skin: #262d38;    --wickmother-mottle: #566678;  --wickmother-belly: #5b5560;  --wickmother-freckle: #cdb98a;
+  --wickmother-maw: #7a3448;     --wickmother-gill: #a03a50;    --wickmother-eye: #d8a840;    --wickmother-egg: #8fa0a0;
+  --wickmother-flame: #ff6408;   --wickmother-flame-tip: #ffd98a; --wickmother-flame-well: #63cdb9;
+  --wickmother-rim: 1.4;           /* how brightly her outline burns in the bog's mark (--mire-corrupt-edge) while she is sick */
+  --wickmother-flash: 0.14;        /* (how white she goes when hit) */
+  --wickmother-sparks: #ff5a1a #ffd98a; --wickmother-mud: #2a2418 #3d3a22 #4a3a24; --wickmother-gas: #5a5a48; --wickmother-scorch: #1c1410;   /* what flies off her fire, the mud she throws, the gas before it is lit, the burnt ground */
   --veilcrane-camera-wide: 16;       /* with your back to the map's wall: degrees wider the view gets, and m higher it aims, so its head stays in it */
   --veilcrane-camera-rise: 0.12;
   --veilcrane-camera-distance-phone: 0.88;
@@ -1148,7 +1157,8 @@
   /* --- the Sourmere (?mire=1, src/mire.js), the bog after the jungle. A `--mire-…` value stands in for the `--jungle-…` one of the
      same name there (so any jungle value above can be given here too), and the rest are its own --- */
   --mire-sky-light: #8b9c98;     --mire-under-light: #35352f;    /* an open sky: more light from above, less from the ground */
-  --mire-night: 1;  --mire-mist-lit: 1 0;  --mire-jelly-light: 0.011;  --mire-jelly-soft: 0.004 0;  --mire-glow: 1;  --mire-leaf-through: 1;  --mire-leaf-wax: 1;  --grade-split-mire: 0;  --grade-grain-mire: 0;  --dof-far-mire: 0;   /* the open bog keeps its even light: the jungle's dark night, lit mist and film grade are not for it */
+  --mire-night: 1;  --mire-mist-lit: 1 0;  --mire-jelly-light: 0.011;  --mire-jelly-soft: 0.01 0.25;  --mire-glow: 1;  --mire-leaf-through: 1;  --mire-leaf-wax: 1;  --grade-split-mire: 0;  --grade-grain-mire: 0;  --dof-far-mire: 2.5;  --dof-far-ramp-mire: 1.5;  --dof-far-blur-mire: 0.8;   /* the open bog keeps its even light: the jungle's dark night, lit mist and film grade are not for it */
+  --mire-moss-pile-light: 1.5;   --mire-mist-wade: 0.24 0.74;   /* nothing round the jelly may show as a circle: its moss as light as the ground, and the mist only thinned where it wades */
   --mire-moon: #dcdcc0;          --mire-moon-up: 0.36;           /* the moon stands low, behind the Underbell as seen from the start; how high its light comes from (rise over run) */
   --mire-moon-hangs: 0.11;       /* and how high it is seen */
   --mire-moon-glow: #dfe0be;     --mire-air-low: #44534c;       --mire-air-high: #0b1316;   /* the sky: round the moon, near the horizon, overhead */
@@ -1471,6 +1481,7 @@
   --hostile-headphones-right: #00ffa8; /* and the half the other cup does: hot spearmint, the second hue the two cups' halves tell apart by (cooler than the cicada's acid green, greener than the friendly cyan) */
   --hostile-veilcrane: #ffa51e;  /* the Veilcrane's steps, lane, waltz ring and landing: sour amber, the jungle's nectar gone bad (apart from its reds, its cyans and the Heartroots' violet) */
   --hostile-barrowback: #ff3d7f;  /* the Barrowback's snap, heave, spit and lure: hot rose (hue about 340), apart from the bog's corruption (--mire-corrupt), which stays on bodies */
+  --hostile-wickmother: #ff3408; /* the Wickmother's flames, lit lines, breath and vigil: a hot ember orange, the fire on her back (redder than the bog's honey, apart from the violet corruption and the sour water's green) */
   --hostile-lampback: #ff6a1a;   /* the Lampback's slam, lobbed buds, tail and roll: ember orange, its Lantern buds gone sick (redder than the Veilcrane's amber, apart from the corruption's red) */
   --hostile-loomwalker: #ff4d6d; /* the Loomwalker's spears, snaps, plucked threads and drop: hot rose, its threads' light gone sour (redder than the soaps' pink, pinker than the Mosquito's red) */
   --headphones-shove: #f4f8ff;   /* the Headphones' shove waves: white (they shove, they don't hurt) */

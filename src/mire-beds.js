@@ -23,7 +23,7 @@ export function placeHazards({ land, here, share, regions, start, random }) {
   const sour = (x, z) => { let d = 9; for (const p of sours) d = Math.min(d, rim(p, x, z)); return d; };
   const inside = (x, z, e) => Math.max(Math.abs(x), Math.abs(z)) < PLAY - e;
   const ok = (x, z, reach) => {
-    if (!inside(x, z, 0.16 + reach) || Math.hypot(x - start.x, z - start.z) < CLEAR + reach || Math.hypot(x, z) < HERS + reach || own('home', x, z) > 0.42) return null;
+    if (!inside(x, z, 0.16 + reach) || Math.hypot(x - start.x, z - start.z) < CLEAR + reach || Math.hypot(x, z) < HERS + reach || own('drowned', x, z) > 0.42) return null;
     const S = here(x, z);
     return S.way < WAY + reach ? null : S;
   };

@@ -82,8 +82,8 @@ story('mire/what-is-eaten-is-given-back', {
     moth.x = plant.x + 0.3; moth.z = plant.z; moth.y = plant.y + 0.06; moth.mode = 'lure'; moth.lure = A.lureBy(moth); moth.left = 0; moth.wait = 16; moth.show = 1;
     g.hx = g.x = plant.x; g.hz = g.z = plant.z; const dim = g.fed;
     step(60 * 14, () => A.taken > taken); const sap = W.read(W.nectar, plant.x, plant.z); step(90);
-    const newt = A.byName.inklet[0], prey = A.byName.skater[0], caught = A.caught; let near = null;
-    for (const p of A.pools) if (far(p, P) > 0.5 && far(p, P) < 1.4 && J.deep(p.x, p.z) > 0.03 && J.deep(p.x + 0.15, p.z) > 0.03) near = p;
+    const newt = A.byName.inklet[0], prey = A.byName.skater[0], caught = A.caught, room = (p) => Math.min(...[-0.04, 0, 0.06, 0.12, 0.2].map((d) => J.deep(p.x + d, p.z)));
+    const near = A.pools.filter((p) => far(p, P) > 0.5 && far(p, P) < 1.4).reduce((a, b) => (room(b) > room(a) ? b : a));   // (the deepest water about: the level breathes)
     A.shoals[0].x = near.x; A.shoals[0].z = near.z; prey.x = near.x + 0.12; prey.z = near.z; prey.show = 1; prey.wait = 9; prey.vx = prey.vz = 0; newt.x = near.x; newt.z = near.z; newt.mode = 'swim'; newt.prey = null; newt.hunger = 0; newt.wait = 0; newt.show = 1; newt.scare = 0;
     step(60 * 8, () => A.caught > caught);
     return ok(A.taken > taken && fed.length === A.taken - taken && sap > 0.4 && g.fed > dim + 0.3 && A.caught > caught, { taken: A.taken - taken, fed, sap, glow: g.fed, caught: A.caught - caught });

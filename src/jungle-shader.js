@@ -113,7 +113,7 @@ export function jungleUniforms(weave) {
     uPulse: c('jungle-pulse', '#63cdb9'), uNectar: c('jungle-nectar', '#d9a05e'), uCorrupt: c('jungle-corrupt', '#ff1a0c'), uCorruptEdge: c('jungle-corrupt-edge', '#ff1a0c'), uBlight: v('jungle-corrupt-ground', 0.45),
     uHaze: c('haze-color-jungle', '#1a272c'), uHazeK: v('haze-jungle', 0.38), uMist: c('jungle-mist-color', '#6d8791'), uMistK: v('jungle-mist', 0.62),
     uEmit: v('jungle-glow', 1.5), uRelief: v('jungle-leaf-relief', 1.05), uThrough: v('jungle-leaf-through', 2.2), uAge: v('jungle-leaf-age', 1), uWax: v('jungle-leaf-wax', 2), uTorn: v('jungle-leaf-torn', 1), uDew: v('jungle-leaf-dew', 1),
-    uNight: v('jungle-night', 0.3), uRain: { value: new THREE.Vector4(1, 0, -1000, -1000) }, uMistLit: { value: new THREE.Vector2(...LOOK.nums('jungle-mist-lit', [0.4, 0.5])) },
+    uNight: v('jungle-night', 0.3), uRain: { value: new THREE.Vector4(1, 0, -1000, -1000) }, uMistLit: { value: new THREE.Vector2(...LOOK.nums('jungle-mist-lit', [0.4, 0.5])) }, uWade: { value: new THREE.Vector2(...LOOK.nums('jungle-mist-wade', [0.5, 0.38])) },
   };
 }
 
@@ -129,6 +129,7 @@ uniform float uT, uHazeK, uMistK, uJellyLight, uEmit, uBlight, uNight;   // uNig
 uniform vec2 uJellySoft;     // the jelly's light: its size squared, so it never burns out right under it, and how far it reaches round onto the ground
 uniform vec3 uJ, uJellyColor, uSky, uUnder, uMoon, uMoonDir, uPulse, uNectar, uCorrupt, uCorruptEdge, uHaze, uMist;
 uniform vec2 uWake;      // where the jelly was a moment ago: it draws an opening through the mist behind it (wake)
+uniform vec2 uWade;      // that opening: how wide (m), and how much of a wisp is left in the middle of it (0..1)
 uniform vec2 uMistLit;   // the mist's own colour, and how much it takes of the light glowing beneath it
 uniform sampler2D uWeave, uGlowMap, uNoise, uCast;   // uCast: the colour a region lends what grows in it, halved
 ${WIND}${RAIN}vec2 onMap(vec2 p) { return p * ${(1 / (2 * HALF)).toFixed(6)} + 0.5; }
@@ -143,7 +144,7 @@ float mistAt(vec3 p, float above, float hollow) {
   if (off < 0.8) {
     vec2 curl = texture2D(uNoise, p.xz * 1.1 + uT * vec2(0.013, -0.009)).ra - 0.5;
     off += 0.16 * along + 0.9 * (drift - 0.5) + 0.35 * curl.x + 0.25 * curl.y * (1.0 - along * 0.5);
-    drift *= smoothstep(-0.05, 0.5, off) * smoothstep(0.02, 0.16, length(q)) * 0.62 + 0.38;   // (it thins the wisps rather than wiping them out, so what is left keeps their shapes)
+    drift *= mix(uWade.y, 1.0, smoothstep(-0.05, uWade.x, off) * smoothstep(0.02, 0.16, length(q)));   // (it thins the wisps rather than wiping them out, so what is left keeps their shapes)
   }
   return min(0.9, uMistK * (1.0 + 0.2 * wetAt(p.xz))) * hollow * smoothstep(0.38, 0.68, drift) * exp(-above * 14.0);   // (it thickens after rain)
 }
