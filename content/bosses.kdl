@@ -271,4 +271,19 @@ boss "stillclaw" name="The Stillclaw" icon="🦀" hp=1400 contact=0 test=#true t
     // the second part begins `at` this much of its Health, the third at `grip`
     wear    at=0.65
     grip    at=0.3
+    // The jellies it wears: three of the six below, dealt anew each fight, lit from the second part on. Each has `hp` of its Health; one of them starts its attack `every` s
+    // (the first after `first`; `faster` of that in the third part; `fewer` times as long for each one broken)
+    worn    hp=0.07 every=3.2 first=1.6 faster=0.8 fewer=1.2
+    // Wind: a gust `time` s long over a fan `half` rad to each side, that shoves at `speed` m/s; none of it gets past standing salt
+    wind    windup=1.9 half=0.62 time=1.5 speed=0.75 dmg=3 knock=0.3
+    // Lightning: from piece to piece of the salt, `most` of them, along lanes `width` m wide, for `on` s; with fewer than two standing, from the crab (or the one) through the jelly
+    lightning windup=1.7 most=5 width=0.16 height=0.3 on=0.26 dmg=7 knock=0.7
+    // Fire: `count` embers land one every `next` s along the way the jelly is going, `apart` m apart, each shown `windup` s, `radius` m round, and burn `burns` s, `bite` each `gap` s
+    fire    windup=1.05 count=5 next=0.42 apart=0.3 radius=0.15 dmg=4 knock=0.4 burns=3 bite=2 gap=0.7
+    // Ice: `count` lanes, `spread` rad apart, the middle one at the jelly till `lock` s before; they run out in `run` s and stay slick for `stay`
+    ice     windup=1.6 lock=0.55 count=5 spread=0.45 width=0.16 height=0.2 run=0.35 stay=4 dmg=5 knock=0.5
+    // Poison: a cloud comes down in `falls` s, follows at `speed` m/s for `follow` s, stops, and bursts `windup` s later, `radius` m round; what is left bites `bite` each `gap` s for `stay` s and slows by `slow`
+    poison  falls=0.8 follow=2.1 speed=0.3 windup=1.0 radius=0.27 dmg=5 knock=0.5 stay=5 bite=2 gap=0.8 slow=0.3
+    // Prism: a beam `width` m wide that splits in two at each piece it meets, `half` rad to each side, `deep` times; each stretch shows `next` s after the one before; it burns for `on` s
+    prism   windup=2.1 next=0.35 width=0.13 height=0.25 half=0.6 deep=2 on=0.5 dmg=7 knock=0.6
 }

@@ -100,13 +100,13 @@ export class Stillclaw {
 
   // the pan's edge, its salt and its own body: solid to the jelly
   carry(player) {
-    const P = player.position, R = player.cfg.radius; _push.set(0, 0, 0); const d = hypot(P.x, P.z), out = d - (PAN - R); if (out > 0) { P.x -= P.x / d * out; P.z -= P.z / d * out; }
+    const P = player.position, R = player.cfg.radius; _push.copy(this.worn.push); const d = hypot(P.x, P.z), out = d - (PAN - R); if (out > 0) { P.x -= P.x / d * out; P.z -= P.z / d * out; }
     this.salt.hold(P, R);
     if (!this.dead) for (const { p, r } of this.model.points) { if (P.y > p.y + r || P.y + player.cfg.height < p.y - r) continue; const dx = P.x - p.x, dz = P.z - p.z, l = hypot(dx, dz) || 1e-4, by = r + R - l; if (by > 0) { _push.x += dx / l * by * 20; _push.z += dz / l * by * 20; } }
     const l = _push.length(); if (l > 1.6) _push.multiplyScalar(1.6 / l); return _push;
   }
   // the nearest of it to the jelly: what its attacks aim at
-  nearest(P) { let best = 1e9; for (const { p, r } of this.model.points) { const d = hypot(p.x - P.x, (p.y - P.y - 0.04) * 0.7, p.z - P.z) - r; if (d < best) { best = d; this.pos.copy(p); this.r = r; } } this.near = best; }
+  nearest(P) { let best = 1e9; for (const { p, r } of this.model.points) { const d = hypot(p.x - P.x, (p.y - P.y - 0.04) * 0.7, p.z - P.z) - r; if (d < best) { best = d; this.pos.copy(p); this.r = r; } } this.near = best; this.worn.aside(P); }
 
   warm() { this.warmed = [this.mark('disc', 0, 0.4, { r: 0.1 }), this.mark('strip', 0, 0.4, { width: 0.1, len: 0.3 })]; this.salt.warm(); this.worn.warm?.(); this.model.awake(); }
   dispose() { this.clearWarnings(); this.salt.dispose(); this.worn.dispose(); this.model.onStep = null; this.model.sleep(); }
