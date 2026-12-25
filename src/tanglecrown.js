@@ -70,7 +70,7 @@ export class Tanglecrown {
     this.tail = { k: 0, up: 0, dir: 0, sweep: 0, lag: 0, shake: 0, long: TAIL, bends: 0.6, foot: 0, at: V(), own: 0 };   // how much of the raised pose it has, how high it stands, which way, how far swung, how far its tip trails the swing; how much of it is raised, over what share of that it turns; and from which point, where that is and which way it goes there
     this.t = 0; this.state = 'rise'; this.st = 0; this.attacks = 0; this.swarms = 0; this.hurtT = 0;
     this.warn = []; this.signs = []; this.pods = []; this.shots = []; this.quakes = []; this.husk = null; this.shedDone = false; this.dyingT = -1;
-    this.lane = this.ring = this.ring2 = this.half = null; this.h0 = V(); this.h1 = V(); this.nth = 0; this.deep = 0; this.lately = [];   // its attack's Warnings; where its skull goes from and to; how many of a row it has done; how far it goes head first along its path (burrowing: 0 to 1); its last few attacks
+    this.lane = this.ring = this.ring2 = this.half = null; this.h0 = V(); this.h1 = V(); this.nth = 0; this.deep = 0; this.lately = []; this.waited = {};   // its attack's Warnings; where its skull goes from and to; how many of a row it has done; how far it goes head first along its path (burrowing: 0 to 1); its last few attacks, and how many it has done since each
     // wound round the taproot, tail up, its front coming off the bottom loop by where the jelly will stand
     const end = H.turn + PI - 0.55, long = LONG + 1.6;
     for (let k = long, a = end - (long - 0.6) / WRAP; k >= 0; k -= 0.01) {
@@ -118,11 +118,11 @@ export class Tanglecrown {
     if (D > 0) { this.along(0, _a); this.along(0.1, _b); _way.subVectors(_a, _b).normalize(); Hd.F.lerp(_way, D).normalize(); const flat = max(1e-3, hypot(Hd.F.x, Hd.F.z)); Hd.U.set(-Hd.F.x / flat * Hd.F.y, flat, -Hd.F.z / flat * Hd.F.y); }   // (head first along its path)
     this.quick = this.poised === null;
     this.raise(N, Hd, dt); const up = this.stood, X = this.stand;
-    let tx = 0, ty = 0, tz = 0, hx = 0, hz = 1, s = 0, py = NaN, lx_ = 0, ly_ = 0, lz_ = 0;
+    let tx = 0, ty = 0, tz = 0, hx = 0, hz = 1, by = 0, s = 0, py = NaN, lx_ = 0, ly_ = 0, lz_ = 0;
     if (T.k === 0) T.wall = 0;
     const club = T.long > TAIL ? 0.9 * T.k : 0;           // (the tail it strikes with swells into a club)
     const idle = this.sliding ?? 1, foot = this.tailFoot(pivot), R = this.r_, C = this.C, soft = this.soft, up_ = 1 - exp(-6 * dt);
-    if (dt > 0 && !(T.k > 0 && T.long > TAIL)) this.trail.ease(3);   // (while its tail strikes the rest of it lies still: what it swings from stays put)
+    if (dt > 0 && !(T.k > 0 && T.long > TAIL)) this.trail.ease(3, this.C, this.floor);   // (while its tail strikes the rest of it lies still: what it swings from stays put)
     for (let i = 0; i < NB; i++) soft[i] += (this.lift[i] - soft[i]) * up_;
     for (let i = 0; i < NB; i++) {
       const u = i * SEG, g = R[i] = G_(i) * M.fat[i];
@@ -133,17 +133,17 @@ export class Tanglecrown {
         this.along(s, _a); x = _a.x; y = _a.y + g * 0.92; z = _a.z; air = _a.y < this.floor - 0.02 || abs(_a.y - py) > SEG * 0.5 ? 1 : 0; py = _a.y;
       }
       if (i === foot) { hx = x - P[i * 3 - 3]; hz = z - P[i * 3 - 1]; tx = x; ty = y; tz = z; T.at.set(x, y, z); T.own = atan2(hx, hz); }
-      if (i > foot && T.k > 0) {                           // the tail raised: each bit of it turned up and round from the way it lay, and trailing the swing
+      if (i > foot && T.k > 0) {                           // the tail raised: each bit of it turned up and round from the way it lay (all the same way round: `by`), and trailing the swing
         const j = (i - foot) / (NB - foot), whole = min(1, (NB - foot) * SEG / T.long), most = 2.6 * whole, own = atan2(hx, hz), lies = atan2(x - lx_, z - lz_);
         const up = T.up * 1.5 * smooth(0, 0.55, j) + T.shake * 0.05 * sin(t * 74 + j * 4) * j, sway = 0.10 * sin(t * 2.3 + j * 3) * j * T.up;
-        const way = own + clamp(turn(T.dir - own) + T.sweep - T.lag * whole * j * j, -most, most) * smooth(0, T.bends, j) + sway, yaw = lies + turn(way - lies) * T.k, tilt = mix(asin(clamp((y - ly_) / SEG, -1, 1)), up, T.k);
+        const way = own + clamp(turn(T.dir - own) + T.sweep - T.lag * whole * j * j, -most, most) * smooth(0, T.bends, j) + sway, yaw = lies + (by += turn(way - lies - by)) * T.k, tilt = mix(asin(clamp((y - ly_) / SEG, -1, 1)), up, T.k);
         lx_ = x; ly_ = y; lz_ = z;
         const go = cos(tilt) * SEG, ox = tx - C.x, oz = tz - C.z, out = RAD - g; tx += sin(yaw) * go; tz += cos(yaw) * go; ty = max(ty + sin(tilt) * SEG, this.floor + g * 0.92);
         if (hypot(tx - C.x, tz - C.z) > out) {              // at the wall it bends along it, round to the side it already goes
           const o = hypot(ox, oz) || 1, along = (cos(yaw) * ox - sin(yaw) * oz) / o; if (!T.wall || along * T.wall < -0.5) T.wall = along < 0 ? -1 : 1;
           const a = atan2(ox, oz) - T.wall * go / out; tx = C.x + sin(a) * min(o, out); tz = C.z + cos(a) * min(o, out);
         }
-        x = tx; y = ty; z = tz;
+        x = tx; y = ty; z = tz; if (T.k > 0.5) air = 0;
       } else if (i > foot) {                               // at rest its tip curls and uncurls
         const j = (u - pivot) / T.long, curl = 0.05 * sin(t * 1.3 + j * 4) * j * j; x += hz * curl; z -= hx * curl; y += 0.015 * j * j * (1 + sin(t * 1.7));
       }
@@ -420,16 +420,16 @@ export class Tanglecrown {
     if (this.st < long || pull && this.st < 3) return;
     this.go(this.choose(P)); if (this.state === 'fell' && !this.tailFree(P) || this.state === 'sweep' && !this.tailFree(P, true)) this.sub = -1;   // (it brings its tail round first: `pass`)
   }
-  // What next: of what it can do from here, one at random, each as likely as it suits where the jelly is, and hardly ever what it has just done
+  // What next: of what it can do from here, one at random, each as likely as it suits where the jelly is and the longer it hasn't done it, and hardly ever what it has just done
   choose(P) {
     const S = this.def.skills, h = this.pos0(), d = hypot(P.x - h.x, P.z - h.z), behind = this.behind(P), to = this.bearingTo(P), free = this.whole(), late = this.lately;
     const open = !behind && this.openWay(h, to, min(d, 0.6)) === to, can = {
       strike: open && d < S.strike.reach + 0.2 ? this.roomFor('strike', P) ? 3 : 0.4 : 0, spit: open && d > 0.4 ? 1.4 : 0.15, slam: !this.roomFor('slam', P) ? 0 : d < 1.4 ? 1.8 : 0.6, coil: free && !this.wound ? 1.6 : 0,
       charge: !this.roomFor('charge', P) ? 0 : d > 0.5 ? 2 : 1, fell: !free || this.wound ? 0 : !this.tailFree(P) ? 1.6 : behind ? 6 : 2.5, sweep: !free || this.wound ? 0 : !this.tailFree(P, true) ? 1.2 : behind ? 6 : 3, burrow: this.angry && free && !this.wound ? 2.2 : 0,
     };
-    let sum = 0; for (const n in can) { const ago = late.indexOf(n); if ((this.wound || !free) && (n === 'charge' || n === 'slam')) can[n] = 0; if (ago >= 0) can[n] *= [0, 0.35, 0.6][ago]; sum += can[n]; }
+    let sum = 0; for (const n in can) { const ago = late.indexOf(n); if ((this.wound || !free) && (n === 'charge' || n === 'slam')) can[n] = 0; if (ago >= 0) can[n] *= [0, 0.35, 0.6][ago]; can[n] *= 1 + (this.waited[n] || 0) / 3; sum += can[n]; }
     let r = Math.random() * sum, pick = late[0] === 'spit' ? 'strike' : 'spit'; for (const n in can) if (can[n] && (r -= can[n]) <= 0) { pick = n; break; }
-    late.unshift(pick); late.length = min(late.length, 3); this.attacks++; return pick;
+    late.unshift(pick); late.length = min(late.length, 3); for (const n in can) this.waited[n] = n === pick ? 0 : (this.waited[n] || 0) + 1; this.attacks++; return pick;
   }
   behind(P) { const h = this.pos0(); return abs(turn(atan2(P.x - h.x, P.z - h.z) - this.yaw)) > 2.1; }
 
