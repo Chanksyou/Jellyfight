@@ -17,7 +17,7 @@ const LONG = 0.5, DRAWN = 0.05, SURGE = 0.082;                        // the lon
 const f = (x) => x.toFixed(5), mid = (i) => (i + 0.5) * CELL - HALF;
 
 // how strong wave number k is, 0.62..1 (the shader has the same sum)
-const own = (k) => 0.62 + 0.38 * (((k * 0.618034) % 1) + 1) % 1;
+const own = (k) => 0.62 + 0.38 * ((((k * 0.618034) % 1) + 1) % 1);
 // the long wave's lift, s seconds after it got here
 const lift = (s) => -DRAWN * smooth(-9, -4.5, s) * (1 - smooth(-0.35, 0.05, s)) + SURGE * smooth(-0.35, 0.1, s) * Math.exp(-Math.max(0, s - 1.4) * 0.42);
 
