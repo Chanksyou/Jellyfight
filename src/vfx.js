@@ -52,8 +52,9 @@ const SHAPE = { circle: 0, annulus: 0.3, wedge: 1, strip: 2, square: 3, triangle
 // Open hills (jungle.js): the ground's height as a picture, so a floor Warning lies on the slope. Set before any
 // Warning is made; null (every room) leaves the shader as it was.
 export const hills = { map: null, scale: 0, offset: 0 };
-// The jungle's bugs are corrupted (jungle.js). on: their materials are built with its glowing streaks (critters.js); uT: the clock they throb by
-export const corruption = { on: false, uT: null };
+// The jungle's bugs are corrupted (jungle.js). on: their materials are built with its glowing streaks (critters.js); uT: the clock they throb by;
+// salt: on the Paleshore, what else its shader needs to draw the salt that grows on a bug (kept for the Stillclaw's fight)
+export const corruption = { on: false, uT: null, salt: null };
 
 export class TeleMaterial extends THREE.ShaderMaterial {
   constructor(color = '#ff3a3a', shape = 'circle', half = 0.45) {
@@ -193,14 +194,15 @@ function coneGeometry(segZ = 8, segA = 16) {
 // Lay pieces side by side (rotation.y) to cover a wedge, each at the height of the bed under it;
 // scale (radius, height, radius).
 export const ARC_STEP = Math.PI / 12;
-function arcGeometry(seg = 4, wide = ARC_STEP) {
+export const CRESCENT_OUT = 1.18;   // a 'crescent' runs from 1 to this, in shares of its scale
+function arcGeometry(seg = 4, wide = ARC_STEP, inner = ARC_IN, outer = 1) {
   const pos = [], idx = [], P = (r, t, y) => [Math.sin(t) * r, y, Math.cos(t) * r];
   const quad = (a, b, c, d) => { const n = pos.length / 3; pos.push(...a, ...b, ...c, ...d); idx.push(n, n + 1, n + 2, n, n + 2, n + 3); };
   for (let i = 0; i < seg; i++) {
     const t0 = -wide / 2 + (i * wide) / seg, t1 = t0 + wide / seg;
-    quad(P(1, t0, 0), P(1, t1, 0), P(1, t1, 1), P(1, t0, 1));                       // its outer wall
-    quad(P(ARC_IN, t1, 0), P(ARC_IN, t0, 0), P(ARC_IN, t0, 1), P(ARC_IN, t1, 1));   // its inner wall
-    quad(P(ARC_IN, t0, 1), P(ARC_IN, t1, 1), P(1, t1, 1), P(1, t0, 1));             // its top
+    quad(P(outer, t0, 0), P(outer, t1, 0), P(outer, t1, 1), P(outer, t0, 1));                       // its outer wall
+    quad(P(inner, t1, 0), P(inner, t0, 0), P(inner, t0, 1), P(inner, t1, 1));   // its inner wall
+    quad(P(inner, t0, 1), P(inner, t1, 1), P(outer, t1, 1), P(outer, t0, 1));             // its top
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -247,6 +249,7 @@ const VOLUME = {
   ...Object.fromEntries(FLOOR_SHAPES.map(kind => ['symbol-'+kind, { bottom: 0, height: 1, geo: () => symbolGeometry(kind, true) }])),
   arc: { bottom: 0, height: 1, geo: () => arcGeometry() },   // a piece of a low slab over a floor wedge's outer band: see arcGeometry
   annulus: { bottom: 0, height: 1, geo: () => arcGeometry(48, Math.PI * 2) },   // the same all the way round: safe inside ARC_IN of its radius (the Veilcrane's Turn)
+  crescent: { bottom: 0, height: 1, geo: () => arcGeometry(8, Math.PI * 0.235, 1, CRESCENT_OUT) },   // a piece of a low ring an eighth of the way round, centred on +z, just outside radius 1: where a ripple rises (the Shellwarden's Reach)
   dome: { bottom: 0, height: 1, geo: () => new THREE.SphereGeometry(1, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2) },   // a floor Blast: half a sphere standing on y = 0; scale = radius
   sphere: { bottom: -1, height: 2, geo: () => new THREE.SphereGeometry(1, 28, 16) },                                // a mid-air Blast: centred; scale = radius
   cone: { bottom: 0, height: CONE_RISE, geo: () => coneGeometry() },   // a cone over a floor wedge: see coneGeometry; scale (half-width, half-width, length) at the far end
