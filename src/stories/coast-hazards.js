@@ -81,9 +81,9 @@ story('coast/sinking-sand-takes-your-feet', {
   setup() { begin({ hurt: true }); },
   play() {
     const { player, run, input } = G(), { sinks } = part(), s = coast().land.sinks[0], hurt = record('damage_taken'), slow = record('status_applied'), away = record('coast_sound'), pull = () => mine(slow).filter((q) => q.status === 'slow').at(-1)?.strength ?? 0, low = () => { G().GAME.render(); return r2(player.position.y - player.mesh.position.y); };
-    const pains = () => mine(hurt).filter((h) => h.source === 'sinking-sand').length; stand(s.x, s.z); step(12); const first = pull(), free = SINK.deep * SINK.takes; step(Math.round((free - 0.5) * 60)); const early = pains(); let when = 0; step(60 * 4, () => { when += 1 / 60; return pains() === 1; }); step(125); const deep = { pull: r2(pull()), hits: pains(), low: low(), lost: r2(100 - run.health) };
+    const pains = () => mine(hurt).filter((h) => h.source === 'sinking-sand').length; run.health = 100; stand(s.x, s.z); step(12); const first = pull(), free = SINK.deep * SINK.takes; step(Math.round((free - 0.5) * 60)); const early = pains(); let when = 0; step(60 * 4, () => { when += 1 / 60; return pains() === 1; }); step(125); const deep = { pull: r2(pull()), hits: pains(), low: low(), lost: r2(100 - run.health) };
     input.jumpQueued = true; step(12); const out = { depth: sinks.depth, low: low() }, sounds = kinds(away).filter((k) => k.startsWith('sand-')); step(90); const again = r2(sinks.depth); done();
-    return ok(first < SINK.slow[0] + 0.1 && !early && deep.pull > 0.8 && deep.hits === 3 && deep.lost > 0 && deep.low > 0.03 && out.depth === 0 && Math.abs(out.low) < 0.005 && again < 0.65 && sounds.join() === 'sand-takes-foot,sand-lets-go', { first: r2(first), early, when: r2(when), deep, out, again, sounds });
+    return ok(first < SINK.slow[0] + 0.1 && !early && deep.pull > 0.8 && deep.hits === 3 && deep.lost === 3 * SINK.hurt && deep.low > 0.03 && out.depth === 0 && Math.abs(out.low) < 0.005 && again < 0.65 && sounds.join() === 'sand-takes-foot,sand-lets-go', { first: r2(first), early, when: r2(when), deep, out, again, sounds });
   },
 });
 
