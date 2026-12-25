@@ -42,7 +42,7 @@ export const KIND = { shell: 0, soft: 1, bone: 2, blade: 3, bristle: 4, eye: 5, 
 
 const noseAt = (z) => clamp((z + 0.31) / 0.5);                         // how far to its nose, 0 the end of its tail .. 1 (it heals from the one to the other)
 
-// how far off, in metres, each coarser body may be; and what light turned right about, a wholly other colour and a whole other bend count as
+// how far off, in metres, each coarser body may be; and what light turned right about, a wholly other colour (or all of the sky) and a whole other bend count as
 const COARSER = [0.0015, 0.0022, 0.0035, 0.0055], LEAN = 0.0005, HUE = 0.010, BEND = 0.01;
 // c: its colours, linear [r, g, b] by name (saltwright-model.js): the sick coat and the well one
 export function sculpt(c) {
@@ -50,13 +50,13 @@ export function sculpt(c) {
     // (a sheet's grid is kept, so `coarser` can leave rows and columns of it out)
     sheet(n, s, at, fx, uv, bone, round, arc) { const from = this.ix.length; super.sheet(n, s, at, fx, uv, bone, round, arc); (this.grids ||= []).push({ n, s, k0: this.P.length / 3 - n * (s + 1), from, to: this.ix.length }); }
     // The same points in fewer triangles: every row and column of a sheet that the ones kept on either side of it stand in for to within `off` metres is left out.
-    // Turned light, another colour and another bend count as metres too (LEAN, HUE, BEND), or its relief and paint would go with them.
+    // Turned light, another colour, more or less of the sky and another bend count as metres too (LEAN, HUE twice, BEND), or its relief and paint would go with them.
     coarser(off) {
       const { P, N, F, B, ix } = this, out = []; let next = 0;
       const far = (v, a, b, k) => {
         const p = v * 3, q = a * 3, r = b * 3, f = v * 12, g = a * 12, h = b * 12; if (B[p] !== B[q] || B[p] !== B[r] || B[p + 1] !== B[q + 1] || B[p + 1] !== B[r + 1]) return Infinity;
-        let x = 0, l = 0, c = 0; for (let i = 0; i < 3; i++) { x += (P[p + i] - mix(P[q + i], P[r + i], k)) ** 2; l += (N[p + i] - mix(N[q + i], N[r + i], k)) ** 2; c += (Math.sqrt(F[f + 4 + i]) - Math.sqrt(mix(F[g + 4 + i], F[h + 4 + i], k))) ** 2; }
-        return (Math.sqrt(x + l * LEAN * LEAN + c * HUE * HUE) + abs(B[p + 2] - mix(B[q + 2], B[r + 2], k)) * BEND) * (F[f + 2] === KIND.eye ? 4 : 1);   // (its eyes stay round)
+        let x = 0, l = 0, c = ((F[f] - mix(F[g], F[h], k)) * (F[f + 2] === KIND.soft ? 3 : 1)) ** 2; for (let i = 0; i < 3; i++) { x += (P[p + i] - mix(P[q + i], P[r + i], k)) ** 2; l += (N[p + i] - mix(N[q + i], N[r + i], k)) ** 2; c += (Math.sqrt(F[f + 4 + i]) - Math.sqrt(mix(F[g + 4 + i], F[h + 4 + i], k))) ** 2; }
+        return (Math.sqrt(x + l * LEAN * LEAN + c * HUE * HUE) + abs(B[p + 2] - mix(B[q + 2], B[r + 2], k)) * BEND) * (F[f + 2] === KIND.eye ? 4 : 1);   // (its eyes stay round, and the folds of its soft chest apart: their edges are what the mark lights)
       };
       // the lines of a grid to keep: from each, as far ahead as all between are near enough
       const keep = (n, m, id) => { const to = [0]; for (let a = 0; a < n - 1;) { let b = a + 1; grow: while (b + 1 < n) { for (let i = a + 1; i <= b; i++) for (let j = 0; j < m; j++) if (far(id(i, j), id(a, j), id(b + 1, j), (i - a) / (b + 1 - a)) > off) break grow; b++; } to.push(a = b); } return to; };

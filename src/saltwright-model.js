@@ -3,7 +3,7 @@
 // A smasher mantis shrimp about 48 cm from its feelers' stems to its tail: ink-dark plates with rust along their edges and salt grown over them, two eyes
 // on stalks that never look the same way, and two hammers of bone folded under its chin. Three draws:
 //   body     every hard and soft part of it, modelled and painted once (saltwright-sculpt.js) and bent by 45 bones in the vertex shader; 52,600 triangles
-//            up close, fewer the smaller it is on the screen (`coarse`): on a phone 24,000 or 11,000 in its fight, 6,400 from across the shore
+//            up close, fewer the smaller it is on the screen (`coarse`): on a phone 26,000 or 13,000 in its fight, 7,000 from across the shore
 //   feelers  six long whips, each a curve through four points the shader is given
 //   shade    the dark under it, laid on the ground
 // Nothing is allocated per frame. `pose` (REST) is what it is doing at one moment, `feet` where its six feet are put and `hits` where its hammers land

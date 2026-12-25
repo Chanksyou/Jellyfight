@@ -218,7 +218,7 @@ swStory('its-sounds-are-recordings', 'Every sound role in its pack plays a real 
   return ok(loaded && !missing.length && !want.length, { loaded, missing, want, seen: [...seen] });
 });
 
-swStory('fewer-triangles-the-smaller-it-is', 'Its body is drawn in fewer triangles the smaller it is in the picture: under half of them on a phone in its fight, under 7,000 from across the shore, and none with the camera turned away.', () => {
+swStory('fewer-triangles-the-smaller-it-is', 'Its body is drawn in fewer triangles the smaller it is in the picture: under half of them on a phone in its fight, under 8,000 from across the shore, and none with the camera turned away.', () => {
   const { GAME, tpc } = G(), e = startSalty(null, { at: [0, 0.4] }), M = e.brain.model, g = M.body.geometry, D = g.userData.detail, cam = tpc.camera, c = g.boundingSphere.center, full = D[0].count / 3;
   const put = (d, to) => { cam.position.set(c.x + d * 0.6, c.y + d * 0.45, c.z + d * 0.66); cam.lookAt(to); cam.updateMatrixWorld(true); }, tris = () => g.drawRange.count / 3;
   // how many from `d` metres off in a picture as tall as a phone's
@@ -226,7 +226,7 @@ swStory('fewer-triangles-the-smaller-it-is', 'Its body is drawn in fewer triangl
   // really drawn, then with the camera turned from it: its draw sets how many, so none set is no draw
   const drawn = (d, to) => { put(d, to); g.setDrawRange(0, 0); GAME.render(); return tris(); }, there = drawn(2, c), behind = drawn(2, V(c.x + 4, c.y + 2, c.z + 4.4));
   const points = g.attributes.position.count, whole = D.every(({ from, count }) => count % 3 === 0 && g.index.array.subarray(from, from + count).every((i) => i < points));
-  return ok(whole && seen[0] === full && seen.every((n, i) => !i || n <= seen[i - 1]) && seen[2] < full / 2 && seen[4] < 7000 && there > 0 && behind === 0, { full, seen, there, behind, whole });
+  return ok(whole && seen[0] === full && seen.every((n, i) => !i || n <= seen[i - 1]) && seen[2] < full / 2 && seen[4] < 8000 && there > 0 && behind === 0, { full, seen, there, behind, whole });
 });
 
 swStory('it-is-cheap-to-draw', 'A whole fight, its change and its healing build no shader, and its head, back and hammers stay one connected animal whatever it does.', () => {
