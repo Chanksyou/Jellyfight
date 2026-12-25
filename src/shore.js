@@ -30,7 +30,7 @@ import { makeShore } from './shore-land.js';
 import { MIRROR, saltMaterial, saltUniforms, shadePicture, stainOf } from './shore-salt.js';
 import { buildSky, moonOver, skyUniforms } from './shore-horizon.js';
 import { Brine, Channel } from './shore-water.js';
-import { SHORE_PLANTS, suitShore } from './shore-plants.js';
+import { SHORE_PLANTS, likesRim, placed, settled, shaken, suitShore } from './shore-plants.js';
 import { buildSalts } from './shore-salts.js';
 import { buildTrees } from './shore-trees.js';
 import { buildBirds } from './shore-birds.js';
@@ -41,7 +41,7 @@ import { buildCrystals } from './shore-crystals.js';
 import { buildBones } from './shore-bones.js';
 import { buildSound } from './shore-sound.js';
 
-const TAU = Math.PI * 2, TILE = 22, ROOM = 90000;   // (ROOM: triangles for the plants)
+const TAU = Math.PI * 2, TILE = 22, ROOM = 130000;   // (ROOM: triangles for the plants)
 const COMING = 15;                                   // s the river takes to come all the way down its channel and out over its third
 const SLEEP = 12;                                    // s from one breath of the sleeper under the hill to the next
 const EMBER = new THREE.Vector3();
@@ -77,19 +77,41 @@ export function buildShore(scene, seed) {
 
   // --- what a spot is like, for the plants to choose by
   const bare = new Float32Array(SIZE * SIZE); for (const line of ways) for (const [x, z] of line) weave.spot(bare, x, z, 0.12, 0.6);
-  const nThick = noise(rng(seed + 1)), bedAt = (x, z) => { let d = 9; for (let i = 0; i < land.river.length; i += 3) d = Math.min(d, Math.hypot(land.river[i].x - x, land.river[i].z - z) - land.river[i].half); return smooth(0.06, -0.03, d); };
-  const here = (x, z) => {
-    const y = at(x, z), d = shore(x, z);
-    return {
-      likes: () => 1, y, pool: d, slope: slope(x, z), stain: stain(x, z), crack: crack(x, z), steps: land.terrace(x, z), bed: bedAt(x, z), her: Math.hypot(x, z), low: 0,
-      thick: Math.min(1, Math.max(0, 0.46 + 0.95 * nThick(x / 0.95, z / 0.95))), worn: weave.read(bare, x, z), wet: smooth(0.25, 0, d), home: 0, sour: 9, thread: weave.read(weave.thread, x, z),
-      get edge() { const wall = Math.max(at(x + 0.16, z), at(x - 0.16, z), at(x, z + 0.16), at(x, z - 0.16)) - y; return Math.max(smooth(0.12, 0.22, wall), smooth(-0.35, -0.05, Math.max(Math.abs(x), Math.abs(z)) - PLAY)); },
-    };
-  };
+  const nThick = noise(rng(seed + 1)), marks = uniforms.uKind.value.image.data, off = new Float32Array(N * N).fill(0.6);   // (off: how far to the nearest road, m)
+  for (const line of ways) for (const [a, b] of line) { const q = 12, ci = Math.floor((a + HALF) / CELL), cj = Math.floor((b + HALF) / CELL); for (let j = Math.max(0, cj - q); j <= Math.min(N - 1, cj + q); j++) for (let i = Math.max(0, ci - q); i <= Math.min(N - 1, ci + q); i++) off[j * N + i] = Math.min(off[j * N + i], Math.hypot((i + 0.5) * CELL - HALF - a, (j + 0.5) * CELL - HALF - b)); }
+  const grounds = Object.fromEntries([...land.places.map((p) => [p.kind, p]), ...land.tops.map((t) => [t.make, { x: t.x, z: t.z, r: 1.35 }])]);
+  const bedAt = (x, z) => { let d = 9; for (let i = 0; i < land.river.length; i += 3) d = Math.min(d, Math.hypot(land.river[i].x - x, land.river[i].z - z) - land.river[i].half); return smooth(0.06, -0.03, d); };
+  // (each worked out only when it is asked for: a hundred thousand spots are looked at, and most of what is asked is the first thing)
+  class Spot {
+    constructor(x, z) { this.x = x; this.z = z; this.k = Math.max(0, Math.min(N - 1, Math.floor((z + HALF) / CELL))) * N + Math.max(0, Math.min(N - 1, Math.floor((x + HALF) / CELL))); }
+    likes(name) { return Math.max(Math.abs(this.x), Math.abs(this.z)) > PLAY + 0.05 ? likesRim(name) : 1; }
+    get y() { return at(this.x, this.z); }
+    get pool() { return shore(this.x, this.z); }
+    get wet() { return smooth(0.25, 0, this.pool); }
+    get slope() { return slope(this.x, this.z); }
+    get stain() { return marks[this.k * 4 + 2] / 255; }
+    get crack() { return crack(this.x, this.z); }
+    get steps() { return land.terrace(this.x, this.z); }
+    get bed() { return marks[this.k * 4 + 3] / 255; }
+    get road() { return off[this.k]; }                                            // how far to a road (m)
+    get soft() { return land.soft(this.x, this.z); }                              // 1 where the salt lies loose
+    get spring() { return land.springAt(this.x, this.z); }                        // how awake it is from the first
+    get her() { return Math.hypot(this.x, this.z); }
+    get thick() { return Math.min(1, Math.max(0, 0.46 + 0.95 * nThick(this.x / 0.95, this.z / 0.95))); }
+    get worn() { return Math.max(weave.read(bare, this.x, this.z), smooth(0.26, 0.17, this.road), this.bed); }
+    get thread() { return weave.read(weave.thread, this.x, this.z); }
+    get edge() { const { x, z } = this, wall = Math.max(at(x + 0.16, z), at(x - 0.16, z), at(x, z + 0.16), at(x, z - 0.16)) - this.y; return Math.max(smooth(0.12, 0.22, wall), smooth(-0.35, -0.05, Math.max(Math.abs(x), Math.abs(z)) - PLAY)); }
+    get calm() { let q = 9; for (const t of land.tops) q = Math.min(q, Math.hypot(t.x - this.x, t.z - this.z)); return smooth(0.72, 0.95, q); }   // 0 where an Elite fights
+    get room() { return taken(this.x, this.z, 0.02) ? 0 : 1; }                    // 0 where something stands
+    near(name) { const p = grounds[name]; return smooth(p.r + 0.35, p.r - 0.1, Math.hypot(p.x - this.x, p.z - this.z)); }   // how far in it is on one of the seven places (land.places' kinds, land.tops' makes), 0..1
+    patch(own, wide) { return nThick(this.x / wide + own * 7.3, this.z / wide - own * 3.1); }                              // -0.7..0.7: a drift of one kind's own
+  }
+  Object.assign(Spot.prototype, { low: 0, home: 0, sour: 9 });
+  const here = (x, z) => new Spot(x, z);
   const crowded = new Float32Array(SIZE * SIZE), crowd = { near: (x, z) => weave.read(crowded, x, z), add: (x, z, r) => weave.spot(crowded, x, z, r, 0.9) }; const rooted = [];
   const taken = (x, z, r) => Math.hypot(start.x - x, start.z - z) < 0.2 + r || rooted.some((p) => Math.abs(p.x - x) < 0.4 && Math.hypot(p.x - x, p.z - z) < p.r + r);
   const ctx = { root, land, weave, uniforms, here, start, stain, seed, moonAt, rooted, taken, ways, scene, perches: [], awakeAt: (x, z) => awakeAt(land, uniforms.uAwake.value, x, z) }, parts = PARTS.map((build) => build(ctx));
-  const spots = grow(random, here, at, taken, crowd, SHORE_PLANTS);
+  const spots = settled(grow(random, here, at, (x, z, r) => land.shore(x, z) < -0.05 || taken(x, z, r), crowd, placed(here, random)), land, here);
 
   uniforms.uGlowMap.value = glowMap(); uniforms.uCast.value = castMap(); uniforms.uPaint.value = paint();
   function castMap() { const t = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1, THREE.RGBAFormat); t.needsUpdate = true; return t; }   // (its plants take no colour from where they stand)
@@ -171,7 +193,7 @@ class Shore {
     this.stage = this.makeStage();
     this.plan = [['Shore', [[-PLAY, -PLAY], [PLAY, -PLAY], [PLAY, PLAY], [-PLAY, PLAY]]]];
     this.last = new THREE.Vector3(...this.stage.start); this.stepped = 0; this.slow = 0; this.touch = 0; this.size = new THREE.Vector2();
-    bus.on('land', ({ pos, drop }) => { this.ripples.push(pos.x, pos.z, 0.045, Math.min(1.4, 0.6 + drop * 4)); weave.pulse(pos.x, pos.z, Math.min(1.5, 0.7 + drop * 3)); weave.spot(weave.press, pos.x, pos.z, 0.16, 1); });
+    bus.on('land', ({ pos, drop }) => { this.ripples.push(pos.x, pos.z, 0.045, Math.min(1.4, 0.6 + drop * 4)); weave.pulse(pos.x, pos.z, Math.min(1.5, 0.7 + drop * 3)); weave.spot(weave.press, pos.x, pos.z, 0.16, 1); shaken(pos, drop, this.t); });
     bus.on('impact', ({ pos }) => weave.spot(weave.press, pos.x, pos.z, 0.2, 0.8));
     bus.on('elite_defeated', ({ elite }) => { if (elite.spec?.top >= 0) this.wake(elite.spec.top); });
     this.sleep();

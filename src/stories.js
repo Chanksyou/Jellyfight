@@ -155,6 +155,7 @@ import './stories/mire-animals.js';
 import './stories/mire-air.js';
 import './stories/mire-sound.js';
 import './stories/shore.js';
+import './stories/shore-plants.js';
 import './stories/shore-salts.js';
 import './stories/shore-trees.js';
 import './stories/shore-birds.js';

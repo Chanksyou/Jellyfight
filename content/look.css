@@ -1228,6 +1228,7 @@
   --shore-river-shoal: #4f86a0;  --shore-river-deep: #0a1c38;    --shore-river-foam: #d3dee8;  --shore-river-alive: #62f0e0;  --shore-river-caustics: 0.4;
   --shore-corrupt: #ff5a10;      --shore-corrupt-edge: #ff6c18;  --shore-corrupt-body: 0.5;  --shore-corrupt-size: 1;  --shore-corrupt-halo: 0.1;   /* the corruption here: ember, a fire kept in */
   --shore-actor-sky: #b4c4de;    --shore-actor-under: #3e4452;   --shore-actor-fill: 1.5;  --shore-actor-moon: #dfe8f6;  --shore-actor-key: 1.7;
+  --shore-plant-dusk: 0.84 0.98 1.24 0.42;   --shore-plant-light: 0.8 1.15 0.6;   /* the plants: what sleep does to their colours (red, green, blue), and how much of it (0 none); how bright they stand asleep and awake, and how strong their own light is awake */
 
   /* --- the dawn (act 4's living room): each value at 6:00 AM, then "-late" at 8:00 AM; the look moves between
      them across the 3 minutes. A bit brighter than the night but still dim, so cool friendly and hot hostile
