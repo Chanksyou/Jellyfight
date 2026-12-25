@@ -1141,6 +1141,9 @@
   --barrowback-flash: 0.14;        /* (how white it goes when hit) */
   --barrowback-rim: 2.1;           /* how brightly its outline burns in the bog's mark (--mire-corrupt-edge) while it is sick, so it reads from the game camera */
   --barrowback-bits: #3d5a22 #6a6a30 #4a3a24; --barrowback-mud: #2a2418 #3d3a22 #4a3a24; --barrowback-dust: #4a4a3a; --barrowback-scar: #1e1810;   /* what flies off its back, the mud it throws, where its jaws went in, where a gob lands */
+  /* the Wrackhound's body (wrackhound-model.js): its eyes, the beads of salt on its mane; its mark: how wide a streak is, how bright, how much of it stays bare; its outline in the mark; how much brighter its browns are once well; the dark under it; how deep a loose reflection hangs under its lane (1 = a true mirror) */
+  --wrackhound-eye: #ffa21c;     --wrackhound-bead: #dfe9f4;    --wrackhound-mark: 0.03 1.5 0.5;
+  --wrackhound-rim: 1.2;         --wrackhound-well: 1.35;       --wrackhound-shade: 0.55;   --wrackhound-ghost-deep: 0.8;
   /* the Wickmother (wickmother-model.js): her skin, its mottling, belly and freckles; mouth, gills, eyes; the jelly of her eggs; the tips of her flames, and her flames once she is well */
   --wickmother-skin: #262d38;    --wickmother-mottle: #566678;  --wickmother-belly: #5b5560;  --wickmother-freckle: #cdb98a;
   --wickmother-maw: #7a3448;     --wickmother-gill: #a03a50;    --wickmother-eye: #d8a840;    --wickmother-egg: #8fa0a0;
@@ -1148,6 +1151,10 @@
   --wickmother-rim: 1.4;           /* how brightly her outline burns in the bog's mark (--mire-corrupt-edge) while she is sick */
   --wickmother-flash: 0.14;        /* (how white she goes when hit) */
   --wickmother-sparks: #ff5a1a #ffd98a; --wickmother-mud: #2a2418 #3d3a22 #4a3a24; --wickmother-gas: #5a5a48; --wickmother-scorch: #1c1410;   /* what flies off her fire, the mud she throws, the gas before it is lit, the burnt ground */
+  /* the dead the Wrackhound stands up in salt (wrackhound-dead.js): the salt where it is worn white and where it is deep, a beetle's shell */
+  --wrackhound-dead-salt: #b9c6d8; --wrackhound-dead-deep: #4a5a74; --wrackhound-dead-beetle: #241a18;
+  --wrackhound-dead-cloud: 0.42 0.86 0.5 0.8;     /* how thick the salt is at its clearest and its cloudiest (0 to 1), how much of the light inside comes out through it, how it sparkles */
+  --wrackhound-dead-light: 0.22 0.35 2.0 0.5;   /* the light of the one inside: held, how much more as it answers you, awake; and how much of its own colour is left in it (0 to 1) */
   --veilcrane-camera-wide: 16;       /* with your back to the map's wall: degrees wider the view gets, and m higher it aims, so its head stays in it */
   --veilcrane-camera-rise: 0.12;
   --veilcrane-camera-distance-phone: 0.88;
