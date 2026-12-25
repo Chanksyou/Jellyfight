@@ -131,12 +131,12 @@ export const SHORE_PLANTS = {
     tint: ['#6fae9c', '#8fae78'], pale: '#e9d3a0', glow: '#bff2e2', skin: ['leaf', 'blade'], dew: 1, open: [0.1, 0.7, 0, 1.6], veins: [0.3, 0.35], bend: 0.15, sheen: 1.8,
     where: (S) => dry(S) * salt(S) * (0.55 * S.near('bones') * drift(S, 8, 0.4) + 0.55 * S.near('steps') * S.calm + 0.7 * S.spring * drift(S, 8, 0.4) + 0.4 * S.near('reef') + 0.22 * drift(S, 8, 0.4) + 0.3 * verge(S) * drift(S, 9, 0.6)),
     shape: (S, r) => {
-      for (let q = 0; q < 3; q++) { const [x, , z] = turn(q * 2.2 + r(), q ? 0.017 + 0.007 * r() : 0, 0, 0); ring(S, 4, r, (yaw) => {
+      for (let q = 0; q < 3; q++) { const way = q * 2.2 + r(), run = q ? 0.017 + 0.007 * r() : 0, [x, , z] = turn(way, run, 0, 0), bow = (r() - 0.5) * 0.012; ring(S, 6, r, (yaw) => {
         const l = 0.0135 + 0.005 * r(), up = 0.5 + 0.7 * r(), P = (u, k) => { const a = mix(up + 0.55, up, k); return turn(yaw, 0.002 + l * u * Math.cos(a), 0.002 + l * u * Math.sin(a), 0); };
         S.sheet([0, 0.62, 1], 2, (u, v, k) => { const a = v * 2 - 1, p = P(u - (u === 1) * 0.1 * Math.abs(a), k), R = [0.002, 0.0032, 0.0029][Math.ceil(u * 1.5)]; return [x + p[0] - Math.sin(yaw) * a * R, p[1] + (1 - Math.abs(a)) * R * 1.1, z + p[2] + Math.cos(yaw) * a * R]; }, (u) => [u, 1 - 0.45 * u * u, 0.05 * u]);
-      }, 0.8); }
+      }, 0.8); if (q) S.sheet(3, 2, (u, v) => turn(way, (run + 0.001) * u, 0.0004 + 0.0018 * (1 - Math.abs(v * 2 - 1)), (v * 2 - 1) * 0.0011 + bow * Math.sin(u * Math.PI)), () => [0, 0.55, 0]); }   // (the runner that joins its sprigs)
       const f = turn(r() * 6, 0.008, 0, 0); daisy(S, () => [f[0], 0.0125, f[2]], 0.0115, 7);
-      crust(S, r, 4, 0.014, 0.016);
+      crust(S, r, 4, 0.016, 0.0085);
     },
   },
   // Bulrushes: the tall things of the springs, in stands you go round. Their brown heads hold down that flies when something lands by them
@@ -387,10 +387,10 @@ export function suitShore(material, kind) {
     at.y += clamp(off, -0.08, 0.06) * smoothstep(0.05, 0.015, abs(up));
     at.y += clamp(under + clamp(up * 0.3, 0.0008, 0.003) - at.y, 0.0, aPart.w < -1.5 ? 0.0 : max(clamp((up - sunk) * 3.0, 0.0, 0.03), 0.06 * smoothstep(0.2, 0.5, aMat.x)));`);
   cut('  n = normalize(n);\n', `  n = normalize(n);
-  float dead = smoothstep(uFoot.w, uFoot.w * 0.8, dice(aTurn.w, 5.0)), creep = mix(uFoot.x, uFoot.y, dead) * (0.6 + 0.8 * dice(aTurn.w, 9.0));
-  vFoot = vec4(mix(salts(aRoot.xz), uSaltB * 1.1, aPart.w < -1.5 ? 0.1 : 0.55 * dead), aPart.w < -1.5 ? -1.0 : ${kind.floats ? '9.0' : kind.trails ? 'position.x / 0.012' : `max(0.0, at.y - texture2D(uLand, onMap(at.xz)).r) / creep`});
+  float dead = smoothstep(uFoot.w, uFoot.w * 0.8, dice(aTurn.w, 5.0)), creep = ${kind.lichen || kind.stone ? 'mix(uFoot.x, uFoot.y, dead)' : `min(mix(uFoot.x, uFoot.y, dead), ${kind.tall.toFixed(3)} * aRoot.w * mix(0.22, 0.5, dead))`} * (0.6 + 0.8 * dice(aTurn.w, 9.0));   // (never most of a low plant, or its leaf tips lie about loose)
+  vFoot = vec4(mix(salts(aRoot.xz), uSaltB * 1.1, aPart.w < -1.5 ? 0.1 : 0.3 * dead), aPart.w < -1.5 ? -1.0 : ${kind.floats ? '9.0' : kind.trails ? 'position.x / 0.012' : `max(0.0, at.y - texture2D(uLand, onMap(at.xz)).r) / creep`});
 `);
-  cut('vWet = uPosed', `if (aPart.w < -1.5) vLit.xy = vec2(0.75, 0.75 * canopy(at.xz)); vTint = mix(vTint, dot(vTint, vec3(0.4, 0.45, 0.15)) * vec3(1.18, 1.0, 0.74), 0.8 * dead); vWet = uPosed`);
+  cut('vWet = uPosed', `if (aPart.w < -1.5) vLit.xy = vec2(0.75, 0.75 * canopy(at.xz)); vTint = mix(vTint, dot(vTint, vec3(0.4, 0.45, 0.15)) * vec3(0.76, 0.62, 0.46), 0.85 * dead); vWet = uPosed`);
   paint('void main() {', `${FOOT_FRAGMENT}void main() {`);
   paint('if (solid < 0.4) discard;', `float salted = 0.0; vec3 crust = vFoot.rgb;
   if (vFoot.a < 1.6) {
