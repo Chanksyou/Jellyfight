@@ -28,7 +28,7 @@ const MOUTH = 0.42, OPENS = 0.36;                   // m: how far past the end o
 const drawnOf = (line) => line.filter((p) => !p.gone);
 
 // where a channel's river is, l m on from the lip of a fall and `across` to the side of its middle
-const placeOf = (F, R, across) => (l) => { const s = R[F.i].s + l; let k = 0; while (k < R.length - 2 && R[k + 1].s < s) k++; const a = R[k], b = R[k + 1], u = min(1, max(0, (s - a.s) / (b.s - a.s))), dx = a.dx + (b.dx - a.dx) * u, dz = a.dz + (b.dz - a.dz) * u; return { x: a.x + (b.x - a.x) * u - dz * across, z: a.z + (b.z - a.z) * u + dx * across, y: a.y, dx, dz }; };
+const placeOf = (F, R, across) => (l) => { const s = R[F.i].s + l; let k = 0; while (k < R.length - 2 && R[k + 1].s < s) k++; const a = R[k], b = R[k + 1], u = min(1, max(0, (s - a.s) / (b.s - a.s))), dx = a.dx + (b.dx - a.dx) * u, dz = a.dz + (b.dz - a.dz) * u; return { x: a.x + (b.x - a.x) * u - dz * across, z: a.z + (b.z - a.z) * u + dx * across, y: a.y + (b.y - a.y) * u, dx, dz }; };
 // how far from there the ground goes from under it
 const lipOf = (land, F, place) => { let l = -0.3; while (l < F.reach * 0.6) { const p = place(l); if (land.at(p.x, p.z) < F.y - 0.05) break; l += 0.01; } return l; };
 // does the river go over the lip here at all, or is this its bank?
@@ -61,21 +61,23 @@ export class ShoreRiver {
     const at = [], flow = [], deep = [], ix = [], W = ACROSS + 1, rows = [];
     const churn = R.map((p) => R.reduce((m, q) => { const d = p.s - q.s; return q.fall > 1 && d > -0.03 && d < 0.5 ? max(m, smooth(0.5, 0.05, d)) : m; }, 0) * (p.fall > 1 ? 1 : R.reduce((m, q) => (q.fall > 1 && q.s > p.s ? min(m, smooth(0.03, 0.18, q.s - p.s)) : m), 1)));      // (it is drawn out smooth again where it runs up to the next lip)
     R.forEach((p, i) => { const q = R[i - 1] || p, r = R[i + 1] || p, l = hypot(r.x - q.x, r.z - q.z) || 1; p.dx = (r.x - q.x) / l; p.dz = (r.z - q.z) / l; });
+    // how wide each fall is to either side of its middle: as far as its lip is under water. The river draws in to that before it goes over
+    for (const F of falls) { const most = min(R[F.i].half * 0.9, 0.5 * R[F.i].half + 0.5 * R[min(R.length - 1, F.e)].half), room = (way) => { let w = 0.03; while (w < most && brink(land, F, R, w * way)) w += 0.005; return w; }, left = F.left = room(-1), right = F.right = room(1); F.wide = (left + right) / 2; }
+    R.forEach((p) => { p.by = falls.reduce((m, F) => (!m || abs(R[F.i].s - p.s) < abs(R[m.i].s - p.s) ? F : m), null); p.tight = p.by ? smooth(0.16, 0.05, abs(R[p.by.i].s - p.s)) : 0; });
     R.forEach((p, i) => { p.film = 0; for (let k = max(0, i - 5); k <= i; k++) p.film = max(p.film, smooth(0.2, 0.75, R[k].fall) * smooth(6, 0, i - k)); });      // (how much of a film it is: below a face that gives out over a hand's breadth, so no seam shows where one ends)
     R.forEach((p, i) => {
       const q = R[i - 1], many = q ? Math.ceil(max(1, abs(q.y - p.y) / FINE)) : 1;
-      for (let k = 1; k <= many; k++) { const u = k / many, v = (a) => (q ? q[a] + (p[a] - q[a]) * u : p[a]); rows.push({ x: v('x'), z: v('z'), y: v('y'), dx: v('dx'), dz: v('dz'), half: v('half') + WIDER, steep: smooth(0.2, 0.75, v('fall')), film: v('film'), churn: q ? churn[i - 1] + (churn[i] - churn[i - 1]) * u : churn[i], begins: smooth(0, 5, i), step: q ? hypot(p.x - q.x, p.y - q.y, p.z - q.z) / many : 0 }); }
+      for (let k = 1; k <= many; k++) { const u = k / many, v = (a) => (q ? q[a] + (p[a] - q[a]) * u : p[a]); rows.push({ x: v('x'), z: v('z'), y: v('y'), dx: v('dx'), dz: v('dz'), half: v('half') + WIDER, steep: smooth(0.2, 0.75, v('fall')), film: v('film'), churn: q ? churn[i - 1] + (churn[i] - churn[i - 1]) * u : churn[i], by: p.by, tight: v('tight'), begins: smooth(0, 5, i), step: q ? hypot(p.x - q.x, p.y - q.y, p.z - q.z) / many : 0 }); }
     });
     // its foot: it lies on into the low ground by the hill, and opens out
-    for (let l = 0.035; l <= MOUTH; l += 0.035) { const u = l / MOUTH; rows.push({ x: last.x + last.dx * l, z: last.z + last.dz * l, y: last.y, dx: last.dx, dz: last.dz, half: last.half + WIDER + (OPENS - last.half - WIDER) * smooth(0, 0.6, u), steep: 0, film: 0, churn: 0, begins: smooth(1, 0.7, u), step: 0.035 * (1 + 3 * u) }); }
+    for (let l = 0.035; l <= MOUTH; l += 0.035) { const u = l / MOUTH; rows.push({ x: last.x + last.dx * l, z: last.z + last.dz * l, y: last.y, dx: last.dx, dz: last.dz, half: last.half + WIDER + (OPENS - last.half - WIDER) * smooth(0, 0.6, u), steep: 0, film: 0, churn: 0, tight: 0, begins: smooth(1, 0.7, u), step: 0.035 * (1 + 3 * u) }); }
     let time = 0;
     rows.forEach((p, i) => {
       time += p.step / (DRIFT + (RUN - DRIFT) * max(p.steep, p.churn * 0.25));
       for (let j = 0; j <= ACROSS; j++) {
-        const v = j / ACROSS * 2 - 1, off = v * p.half, x = p.x - p.dz * off, z = p.z + p.dx * off, g = land.at(x, z), pool = land.level(x, z) > -1, lies = max(p.steep, smooth(0.05, 0.075, p.y - g)), even = lies ? (2 * g + land.at(x + 0.035, z) + land.at(x - 0.035, z) + land.at(x, z + 0.035) + land.at(x, z - 0.035)) / 6 : g;
+        const v = j / ACROSS * 2 - 1, off = v * p.half, x = p.x - p.dz * off, z = p.z + p.dx * off, g = land.at(x, z), pool = land.level(x, z) > -1, lies = max(p.steep, smooth(0.05, 0.075, p.y - g)), brim = p.tight ? (off < 0 ? p.by.left : p.by.right) : 0, even = lies ? (2 * g + land.at(x + 0.035, z) + land.at(x - 0.035, z) + land.at(x, z + 0.035) + land.at(x, z - 0.035)) / 6 : g;
         at.push(x, p.y + (max(max(even, g) + 0.004, min(p.y - 0.014, even + 0.02)) - p.y) * lies, z); flow.push(off, time, max(p.film, lies), p.churn);      // (lies: how much of it lies on the rock: down a face, and where the ground has gone from under it at the side)
-       
-        deep.push(p.y - g, v, p.begins * (pool ? 0 : 1) * (1 - lies * (1 - p.steep)));      // (none where a pool stands, nor on what it would only hang over at the side of a lip)
+        deep.push(p.y - g, v, p.begins * (pool ? 0 : 1) * (1 - lies * (1 - p.steep)) * (1 - p.tight * smooth(brim, brim + 0.035, abs(off))));      // (none where a pool stands, nor on what it would only hang over at the side of a lip)
         if (i && j) { const k = i * W + j; ix.push(k, k - 1, k - W, k - 1, k - W - 1, k - W); }
       }
     });
@@ -93,7 +95,7 @@ export class ShoreRiver {
     const grid = (nu, nv, q) => { const from = at.length / 3; for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) q(i, j); for (let j = 1; j <= nv; j++) for (let i = 1; i <= nu; i++) { const k = from + i * (nv + 1) + j; ix.push(k, k - 1, k - nv - 1, k - 1, k - nv - 2, k - nv - 1); } };      // (strand by strand: seen from the side one half of a curtain lies over the other)
     const card = (p, w, k) => { const n = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map((o) => put(p, o, w, k)); ix.push(n[0], n[1], n[2], n[0], n[2], n[3]); };
     for (const F of falls) {
-      const own = random() * 7, lobe = random() * 6, most = min(R[F.i].half * 0.9, 0.5 * R[F.i].half + 0.5 * R[min(R.length - 1, F.e)].half), room = (way) => { let w = 0.03; while (w < most && brink(land, F, R, w * way)) w += 0.005; return w; }, left = room(-1), right = room(1), wide = F.wide = (left + right) / 2, off = (v) => v * (v < 0 ? left : right), feet = F.feet = [], big = min(1, F.high / 0.3);
+      const own = random() * 7, lobe = random() * 6, { left, right, wide } = F, off = (v) => v * (v < 0 ? left : right), feet = F.feet = [], big = min(1, F.high / 0.3);
       const dirs = Array.from({ length: STRANDS + 1 }, (_, j) => { const w = j / STRANDS * 2 - 1; return sign(w) * (1 - (1 - abs(w)) ** 1.4); });
       for (let c = 0; c < 3; c++) {
         const lines = Array.from({ length: STRANDS + 1 }, (_, j) => {
@@ -104,8 +106,8 @@ export class ShoreRiver {
         });
         const mid = lines[STRANDS / 2];
         grid(ROWS + DOWN, STRANDS, (i, j) => {
-          const { v, path, long, from, place } = lines[j], u = max(0, (i - ROWS) / DOWN), up = max(0, 1 - i / ROWS) * BACK, p = path.find((q) => q.long >= long * u - 1e-6) || path[path.length - 1], m = mid.path.find((q) => q.long >= mid.long * u - 1e-6) || mid.path[mid.path.length - 1], b = up ? place(from - up) : p;      // (up: on the river still, gathering)
-          put([b.x, (up ? b.y : p.y) + 0.002 + 0.002 * c * (u ? 1 : 0), b.z], [p.dx, p.dz], [off(v) + own, m.t - up * 0.9, u, v], [c, up ? 0 : p.air]);
+          const { v, path, long, from, place } = lines[j], u = max(0, (i - ROWS) / DOWN), up = max(0, 1 - i / ROWS) * BACK, p = path.find((q) => q.long >= long * u - 1e-6) || path[path.length - 1], m = mid.path.find((q) => q.long >= mid.long * u - 1e-6) || mid.path[mid.path.length - 1], b = up ? place(from - up) : p;      // (up: on the river still, gathering, and no lower than the lip till it lets go)
+          put([b.x, (up ? max(F.y, b.y) : p.y) + 0.002 + 0.002 * c * (u ? 1 : 0), b.z], [p.dx, p.dz], [off(v) + own, m.t - up * 0.9, u, v], [c, up ? 0 : p.air]);
         });
       }
       // what it does where it lands: foam that lies on whatever is there, stretched out the way the water goes on
@@ -144,12 +146,18 @@ void main() {
   gl_Position = projectionMatrix * mvPosition;
   #include <logdepthbuf_vertex>
 }`;
+// the water is what the bugs stand out from: its small quick things (glints, flecks, drops, the net of light on its bed) are few, fewer close about the jelly, and gone a few steps off.
+// (goes after SHARED and `uniform float uBent;`: look.css --shore-river-caustics)
+export const CALM = /* glsl */`
+float calmAt(vec3 p) { return uBent * smoothstep(-0.12, 0.55, distance(p, uJ)) * smoothstep(3.0, 0.7, distance(p, cameraPosition)); }
+`;
 const RIVER_FRAGMENT = /* glsl */`
 #include <common>
 #include <logdepthbuf_pars_fragment>
 varying vec4 vFlow; varying vec3 vDeep, vW; varying float vAir;
-uniform highp sampler2D uLand; uniform vec3 uShoal, uDeep, uFoam, uAlive;
+uniform highp sampler2D uLand; uniform float uBent; uniform vec3 uShoal, uDeep, uFoam, uAlive;
 ${SHARED}
+${CALM}
 ${RIPPLE}
 ${SKY}
 ${SALT}
@@ -166,28 +174,28 @@ void main() {
   float s = vFlow.y - uT; vec2 way = vec2(vFlow.x, s * ${DRIFT.toFixed(2)}), slow = vec2(vFlow.x, (vFlow.y - uT * 0.72) * ${DRIFT.toFixed(2)});      // (two layers of everything, one overtaking the other)
   vec4 a = texture2D(uNoise, way * vec2(2.4, 1.1)), b = texture2D(uNoise, slow * vec2(3.1, 1.5) + 0.4), w = texture2D(uWeave, onMap(p));
   vec3 wave = rippleAt(p) * (1.0 - steep), light = lightOn(vW), v = normalize(cameraPosition - vW), n = normalize(vec3((a.g - b.g) * 0.2 - wave.x * 0.42, 1.0, (a.r - b.r) * 0.2 - wave.y * 0.42)), r = reflect(-v, n); r = normalize(vec3(r.x, abs(r.y) + 0.45, r.z));      // (broken water throws back the sky from high up, not the fire along its edge)
-  float look = max(0.22, abs(v.y)), glance = 0.1 + 0.6 * pow(1.0 - max(0.0, dot(n, v)), 3.0), take = 1.0 - exp(-max(0.0, deep) / look * 42.0), shallow = exp(-max(0.0, deep) * 40.0);
+  float look = max(0.22, abs(v.y)), calm = calmAt(vW), glance = 0.06 + 0.4 * pow(1.0 - max(0.0, dot(n, v)), 3.0), take = 1.0 - exp(-max(0.0, deep) / look * 42.0), shallow = exp(-max(0.0, deep) * 40.0);
   // clear in the shallows, the colour of what grows on its bed, dark where it is deep
   vec3 own = texture2D(uTint, onMap(p)).rgb * 2.0, live = mix(own * own * 0.42, uShoal, 0.75);
-  vec3 col = mix(uDeep + live * 0.6, live * vec3(1.05, 1.35, 1.25), shallow) * (0.75 + 0.5 * a.b) * light * take + live * uEmit * 0.06 * take;
+  vec3 col = mix(uDeep + live * 0.6, live * vec3(1.05, 1.35, 1.25), shallow) * (0.75 + 0.5 * a.b) * light * take + live * uEmit * 0.04 * take;
   vec2 low = v.xz / look * deep * 0.7; float net = smoothstep(0.085, 0.0, abs(texture2D(uNoise, (way - low) * 2.6).r - texture2D(uNoise, (slow - low) * 2.6 + 0.37).g)) * smoothstep(0.0, 0.012, deep);
-  col += live * light * net * (0.4 + 0.8 * shallow) * 0.5;
+  col += live * light * net * (0.4 + 0.8 * shallow) * calm;
   // the sky in it, broken by the current
   col = col * (1.0 - glance * 0.6) + skyAt(r) * glance; vec3 to = uJ + vec3(0.0, 0.05, 0.0) - vW; float miss = length(to - r * max(0.0, dot(to, r)));
-  col += uJellyColor * (smoothstep(0.05, 0.014, miss) * 0.3 + exp(-miss * 24.0) * 0.15) * (0.3 + glance) + uMoon * pow(max(0.0, dot(n, normalize(v + uMoonDir))), 300.0) * 0.6;
+  col += uJellyColor * (smoothstep(0.05, 0.014, miss) * 0.16 + exp(-miss * 24.0) * 0.1) * (0.3 + glance) + uMoon * pow(max(0.0, dot(n, normalize(v + uMoonDir))), 300.0) * calm;
   // foam: caught along its edge, a hand wide here and a hair there; off the foot of a fall, in rafts that come apart as they drift; and a few flecks that ride down it
-  float caught = smoothstep(0.35, 0.68, wide.g * 0.65 + c.r * 0.35), hem = mix(0.0025, 0.011, caught), froth = 0.55 + 0.45 * smoothstep(0.35, 0.6, texture2D(uNoise, p * 23.0 + vec2(uT * 0.03, 0.0)).b);
-  float lace = smoothstep(hem, hem * 0.2, over) * mix(0.4, 0.95, caught) * froth, bits = texture2D(uNoise, way * vec2(9.0, 4.0)).g * 0.6 + texture2D(uNoise, slow * vec2(19.0, 9.0)).r * 0.4;
-  float raft = smoothstep(0.7 - 0.36 * churn, 0.9 - 0.36 * churn, bits + 0.12 * (a.b - 0.5)) * smoothstep(0.0, 0.25, churn), fleck = smoothstep(0.6, 0.74, bits) * smoothstep(0.48, 0.62, b.b) * 0.5, nose = smoothstep(1.0, 0.25, tip) * smoothstep(0.36, 0.56, c.r * 0.4 + froth * 0.35 + 0.1);
-  float foam = clamp(max(max(lace, raft * 0.9), max(fleck, nose * 0.9)) + max(0.0, wave.z - 0.25) * 0.4, 0.0, 1.0); col = mix(col, uFoam * (light * 0.85 + 0.02), foam * 0.85);
+  float caught = smoothstep(0.35, 0.68, wide.g * 0.65 + c.r * 0.35), hem = mix(0.004, 0.019, caught), froth = 0.55 + 0.45 * smoothstep(0.35, 0.6, texture2D(uNoise, p * 23.0 + vec2(uT * 0.03, 0.0)).b);
+  float lace = smoothstep(hem, 0.0, over) * mix(0.1, 0.75, caught) * froth, bits = texture2D(uNoise, way * vec2(9.0, 4.0)).g * 0.6 + texture2D(uNoise, slow * vec2(19.0, 9.0)).r * 0.4;
+  float raft = smoothstep(0.66 - 0.36 * churn, 0.96 - 0.36 * churn, bits + 0.12 * (a.b - 0.5)) * smoothstep(0.0, 0.25, churn), fleck = smoothstep(0.6, 0.74, bits) * smoothstep(0.48, 0.62, b.b) * calm, nose = smoothstep(1.0, 0.25, tip) * smoothstep(0.36, 0.56, c.r * 0.4 + froth * 0.35 + 0.1);
+  float foam = clamp(max(max(lace, raft * 0.9), max(fleck, nose * 0.8)) + max(0.0, wave.z - 0.25) * 0.3, 0.0, 1.0); col = mix(col, uFoam * (light * 0.85 + 0.02), foam * 0.85);
   // what lives in it glows when it is stirred
-  float moved = min(1.0, length(wave.xy) * 1.3), specks = smoothstep(0.6, 0.76, c.b); col += uAlive * uEmit * (1.0 - 0.8 * w.b) * (moved * 0.6 + w.r * 0.6 + w.a * 0.12) * (0.04 + 0.5 * specks);
+  float moved = min(1.0, length(wave.xy) * 1.3), specks = smoothstep(0.6, 0.76, c.b); col += uAlive * uEmit * (1.0 - 0.8 * w.b) * (moved * 0.6 + w.r * 0.6 + w.a * 0.12) * (0.04 + 0.28 * specks);
   float cover = max(max(take, glance), foam * 0.9) * smoothstep(0.0, 0.0035, over);
   vec4 on = vec4(col, 1.0) * cover;
   // down a face it is a film in braids, white where it breaks, with wet rock between them
   if (steep > 0.01) {
     float h = braids(vFlow.x, s), hx = braids(vFlow.x + 0.007, s) - h, broke = smoothstep(0.5, 0.68, h + 0.12 * churn + 0.14 * (c.r - 0.5)), braid = smoothstep(0.38, 0.55, h - 0.42 * max(0.0, side - 0.4) + 5.0 * min(0.0, over - 0.014) - 0.3 * (1.0 - tip));
-    vec3 film = mix(uShoal * light * 0.8, uFoam * light * 1.05, broke * 0.8) + skyAt(normalize(r + vec3(hx * 3.0, 0.3, hx * 2.0))) * 0.12; cover = braid * mix(0.5, 0.86, broke) * smoothstep(0.0, 0.01, over);
+    vec3 film = mix(uShoal * light * 0.8, uFoam * light * 0.95, broke * 0.75) + skyAt(normalize(r + vec3(hx * 3.0, 0.3, hx * 2.0))) * 0.08; cover = braid * mix(0.5, 0.86, broke) * smoothstep(0.0, 0.01, over);
     on = mix(on, vec4(film, 1.0) * cover, smoothstep(0.1, 0.8, steep));
   }
   on.rgb = mix(on.rgb, on.rgb * vec3(0.5, 0.35, 0.35), w.b) + uCorrupt * uBlight * w.b * w.b * 0.15 * specks * on.a;
@@ -225,15 +233,16 @@ const FALL_FRAGMENT = /* glsl */`
 #include <common>
 #include <logdepthbuf_pars_fragment>
 varying vec2 vKind, vOut; varying vec4 vFlow; varying vec3 vW, vN; varying float vAir;
-uniform vec3 uShoal, uDeep, uFoam, uAlive;
+uniform float uBent; uniform vec3 uShoal, uDeep, uFoam, uAlive;
 ${SHARED}
+${CALM}
 ${SALT}
 ${LIGHT}
 // how thick the water stands: ropes, with finer strings in them
 float ropes(vec2 p) { return texture2D(uNoise, p * vec2(3.6, 0.6)).r * 0.55 + texture2D(uNoise, p * vec2(8.5, 1.1) + 0.3).g * 0.45; }
 void main() {
   #include <logdepthbuf_fragment>
-  float part = vKind.x, t = vFlow.z, side = abs(vFlow.w), near = distance(vW, uJ), cover;
+  float part = vKind.x, t = vFlow.z, side = abs(vFlow.w), near = distance(vW, uJ), calm = calmAt(vW), cover;
   float come = awakeAt(vW.xz); if (come < 0.2) discard;
   vec3 v = normalize(cameraPosition - vW), n = normalize(vN), c, light = lightOn(vW); if (dot(n, v) < 0.0) n = -n; vec4 w = texture2D(uWeave, onMap(vW.xz));
   if (part < 2.5) {
@@ -243,8 +252,8 @@ void main() {
     float lift = smoothstep(0.32, 0.68, h), air = rough * smoothstep(0.5 - 0.22 * t, 0.74 - 0.2 * t, h), glance = 0.03 + 0.97 * pow(1.0 - max(0.0, dot(n, v)), 4.0); vec3 lamp = uJ + vec3(0.0, 0.07, 0.0) - vW;
     vec3 lit = uSky * mix(uNight, 1.0, 0.3) * (0.3 + 0.45 * max(0.0, n.y + 0.4)) + uMoon * canopy(vW.xz) * max(0.0, dot(n, uMoonDir) * 0.8 + 0.2) * 1.1 + uJellyColor * uJellyLight / (near * near + uJellySoft.x + 0.002) * (0.25 + 0.75 * max(0.0, dot(n, normalize(lamp))));
     // a glassy tongue at the lip, that whitens as it takes in air
-    c = mix(mix(uDeep, uShoal, 0.35 + 0.65 * lift) * light, uFoam * lit * 1.1, air); c *= mix(0.3, 1.1, lift) * (part < 0.5 ? 0.5 : 1.0);
-    c += uSky * mix(uNight, 1.0, 0.3) * glance * 0.6 + uMoon * pow(max(0.0, dot(n, normalize(v + uMoonDir))), 60.0) * (0.35 + canopy(vW.xz)) * 0.8;
+    c = mix(mix(uDeep, uShoal, 0.35 + 0.65 * lift) * light, uFoam * lit * 0.95, air * 0.9); c *= mix(0.42, 1.0, lift) * (part < 0.5 ? 0.5 : 1.0);
+    c += uSky * mix(uNight, 1.0, 0.3) * glance * 0.35 + uMoon * pow(max(0.0, dot(n, normalize(v + uMoonDir))), 60.0) * (0.35 + canopy(vW.xz)) * calm;
     // whole in the middle; toward its sides it thins, comes apart in strands, and there is rock between them
     float thin = smoothstep(0.35, 1.0, side + 0.35 * (texture2D(uNoise, vec2(vFlow.w * 0.6 + part * 0.3, t * 0.7 + vFlow.x)).b - 0.5)), holds = part < 0.5 ? 0.12 : part < 1.5 ? mix(0.2, 0.4, rough) : mix(0.75, 0.55 + 0.06 * t, rough);
     cover = smoothstep(holds + 0.3 * thin, holds + 0.14 + 0.3 * thin, h) * (part < 0.5 ? 0.8 : part < 1.5 ? 0.92 : rough) * smoothstep(1.0, 0.9, side);
@@ -256,12 +265,12 @@ void main() {
     // on water it boils up in the middle and runs out in broken rings; on salt and rock it is a thin froth that runs off in fingers
     float u = vFlow.y, on = t, turn = vFlow.w, a = texture2D(uNoise, vec2(vFlow.x * 1.6, u * 0.9 - uT * 0.42)).g, b = texture2D(uNoise, vW.xz * 13.0 + vec2(uT * 0.11, -uT * 0.09)).b, fine = texture2D(uNoise, vW.xz * 37.0).r, h = a * 0.42 + b * 0.38 + fine * 0.2, out_ = u + 0.7 * (texture2D(uNoise, vW.xz * 5.0 + 0.2).r - 0.5);
     float boil = smoothstep(0.3 + 0.38 * out_, 0.46 + 0.42 * out_, h) * smoothstep(1.0, 0.5, out_), fingers = smoothstep(0.42 + 0.3 * out_, 0.58 + 0.3 * out_, texture2D(uNoise, vec2(turn * 1.9 + 0.3 * b, u * 0.35 - uT * 0.3)).r * 0.6 + h * 0.4) * smoothstep(0.95, 0.4, out_);
-    float ring = on * 0.35 * smoothstep(0.55, 1.0, sin((u + 0.1 * (b - 0.5)) * 24.0 - uT * 7.0)) * smoothstep(0.3, 0.55, u) * smoothstep(1.0, 0.75, u) * smoothstep(0.35, 0.6, a);
-    c = uFoam * light * (0.5 + 0.75 * smoothstep(0.35, 0.7, h)) + uAlive * uEmit * (w.r * 0.4 + 0.03); cover = max(mix(max(fingers * 0.55, boil * 0.5), boil * 0.9, on), ring) * smoothstep(1.0, 0.8, u);
+    float ring = on * 0.2 * smoothstep(0.55, 1.0, sin((u + 0.1 * (b - 0.5)) * 24.0 - uT * 7.0)) * smoothstep(0.3, 0.55, u) * smoothstep(1.0, 0.75, u) * smoothstep(0.35, 0.6, a);
+    c = uFoam * light * (0.5 + 0.5 * smoothstep(0.35, 0.7, h)) + uAlive * uEmit * (w.r * 0.4 + 0.03); cover = max(mix(max(fingers * 0.55, boil * 0.5), boil * 0.9, on), ring) * smoothstep(1.0, 0.8, u);
   } else if (part < 4.5) {
     float puff = texture2D(uNoise, vOut * 0.16 + vFlow.xy).r * 0.65 + texture2D(uNoise, vOut * 0.4 - vFlow.yx).g * 0.35;
     c = (uMist * 0.6 + uFoam * 0.35) * light; cover = 0.17 * smoothstep(1.0, 0.1, length(vOut) + 0.7 * (0.5 - puff)) * t;
-  } else { c = uFoam * light * 1.25; cover = smoothstep(1.0, 0.45, length(vOut)) * t * 0.85; }
+  } else { c = uFoam * light; cover = smoothstep(1.0, 0.3, length(vOut)) * t * (0.25 + calm); }
   cover *= part < 2.5 ? smoothstep(0.0, 0.12, come - 0.24 - 0.4 * t + 0.2 * (texture2D(uNoise, vec2(vFlow.x * 3.0, 0.3)).r - 0.5)) : smoothstep(0.62, 0.8, come);      // (it goes over the lip, and down, and only then is there foam)
   c = mix(c, c * vec3(0.5, 0.25, 0.25), w.b) + uCorrupt * uBlight * w.b * w.b * 0.1;
   gl_FragColor = vec4(mix(c, uHaze, vAir), 1.0);

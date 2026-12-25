@@ -1281,7 +1281,7 @@
   --shore-film: 0.85;             --shore-glint: 0.5;             /* how much of a mirror the water standing on woken plates is; how much the crystals glint (0 none) */
   --shore-brine: #102244;        --shore-rim: #aab6c6;         /* the pools asleep, and the salt along their edge (awake each has the colour of what lies on its bed) */
   --shore-mineral-gold: #b59a62;  --shore-mineral-clay: #b9805e;  --shore-mineral-copper: #5c9c90;  --shore-mineral-violet: #8179a8;  --shore-mineral-bone: #b8ad9a;  --shore-mineral-moss: #7f8f5c;  --shore-mineral-deep: #5a78a0;  --shore-mineral: 1.7;   /* what is in the salt: only the hue counts, not how light it is; and how strong all of them are (0 none) */
-  --shore-river-shoal: #4f98a2;  --shore-river-deep: #0a1c38;    --shore-river-foam: #d3dee8;  --shore-river-alive: #62f0e0;  --shore-river-caustics: 0.4;
+  --shore-river-shoal: #457f88;  --shore-river-deep: #0a1c38;    --shore-river-foam: #9fb4ba;  --shore-river-alive: #62f0e0;  --shore-river-caustics: 0.3;   /* the last: how much its small quick things show (glints, flecks, drops, the light on its bed); the water stays quieter than the bugs */
   --shore-corrupt: #e0288c;      --shore-corrupt-edge: #e8409c;  --shore-corrupt-streaks: 1.15;  --shore-corrupt-body: 0.5;  --shore-corrupt-size: 1;  --shore-corrupt-halo: 0.1;  --shore-corrupt-grit: 0.8;   /* the corruption here: a pinkish magenta, and grainy (grit: 0 smooth .. 1), as if rubbed on in salt */
   --shore-mark-look: 1.5 0.009 2 0.5;   /* that corruption on the shore's own Elites (src/shore-mark.js): how bright, how wide a streak (m), how fine its grain (more is finer), how bright the outline */
   --shore-actor-sky: #b4c4de;    --shore-actor-under: #3e4452;   --shore-actor-fill: 1.5;  --shore-actor-moon: #dfe8f6;  --shore-actor-key: 1.7;
@@ -1296,7 +1296,7 @@
   --shore-weed: #4d8a63;         --shore-flesh: #d9b48c;       /* once awake: the weed in those seams, and what is soft (barnacles, the Shy in the holes of the towers): straw and apricot, never pink (the corruption is) */
   --shore-ice: #7fa6cf;          --shore-stopped-pale: 0.7;     --shore-stopped-light: 0.4 0.2;   /* the Stopped: their clear salt, how much of a jelly's colour is gone (1: all), and how bright one answers, and stays once its third is awake */
   /* the stacked pools (src/shore-pools.js): how wet their stone shines, how much light comes through where it is thin; the light every living spring has, at its edge and at its heart */
-  --shore-pools-shine: 1;       --shore-pools-thin: 0.3;       --shore-pools-spring: #4fc9ae;    --shore-pools-spring-warm: #d8c98a;
+  --shore-pools-shine: 0.6;      --shore-pools-thin: 0.3;       --shore-pools-spring: #4fc9ae;    --shore-pools-spring-warm: #d8c98a;
   /* what lives in them: from this colour to this one, their soft or dark parts, their light. Limpets on the lips, glass fry, skippers */
   --shore-pools-rimling: #a8a08c #8fa39a #5d6a6c #9fd8c4;      --shore-pools-glassfry: #a9c9c4 #c9c3a4 #26323c #e6d79a;      --shore-pools-saltskip: #b9b29a #93a8a0 #1d262e #d9e6b8;
   --shore-wood-a: #46464a;       --shore-wood-b: #c4c1ba;      --shore-wood-weed: #7d7a66;     /* the dead trees, ash to bone, and the rags of old river weed caught in some (shore-trees.js) */
