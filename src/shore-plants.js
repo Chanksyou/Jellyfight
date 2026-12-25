@@ -462,7 +462,7 @@ ${kind.lichen ? `  { vec2 q = vec2(vUv2.x, vUv2.y * 2.0 - 1.0), at = (cameraPosi
     at += to + (side * c.x + cross(eye, side) * c.y * 0.6) * 0.0042 * most;
   }
   n = normalize(n);\n`);
-  cut('vWet = uPosed', 'vTint = mix(mix(vTint, dot(vTint, vec3(0.3, 0.5, 0.2)) * uDusk.rgb, uDusk.a) * uWaken.x, vTint * uWaken.y, woke); vWet = uPosed');
+  cut('vWet = uPosed', `vTint = mix(mix(vTint, dot(vTint, vec3(0.3, 0.5, 0.2)) * uDusk.rgb, uDusk.a) * ${kind.under ? 'mix(uWaken.x, 1.0, 0.7)' : 'uWaken.x'}, vTint * uWaken.y, woke); vWet = uPosed`);   // (moss lies as light as the ground it is on: darker, it looks like a hole)
   // its own light: low asleep, a slow breath of it awake, and a pulse runs up it from the root
   cut('(0.35 + 0.9 * w.r + 0.7 * w.g)', '(0.12 + woke * uWaken.z * (0.75 + 0.25 * sin(uT * 0.9 + seed * 40.0 + aRoot.x * 3.0)) + 2.4 * smoothstep(aMat.x * 0.3, aMat.x * 0.3 + 0.35, w.r))');
 }
