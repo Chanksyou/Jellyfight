@@ -287,7 +287,7 @@ void main() {
   vec3 j = uJ + vec3(0.0, 0.06, 0.0) - vAt; float dj = dot(j, j), glow = uJellyLight * 1.25 / (dj + uJellySoft.x);
   vec3 light = mix(uUnder, uSky, n.y * 0.5 + 0.5) * uNight * (1.0 - 0.6 * hollow) + uMoon * max(0.0, dot(n, uMoonDir)) * (1.0 - 0.7 * hollow) + uJellyColor * glow * mix(uJellySoft.y, 1.0, max(0.0, dot(n, j / sqrt(dj + 1e-6))));
   col *= light;
-  col += cut_ * (1.0 - hollow) * (uMoon * pow(max(0.0, dot(normalize(vN), normalize(v + uMoonDir))), 50.0) * 0.4 + uJellyColor * min(glow, 0.8) * pow(max(0.0, dot(normalize(vN), normalize(v + normalize(j)))), 40.0) * 0.6);
+  col += cut_ * (1.0 - hollow) * (uMoon * pow(max(0.0, dot(normalize(vN), normalize(v + uMoonDir))), 50.0) * 0.12 + uJellyColor * min(glow, 0.8) * pow(max(0.0, dot(normalize(vN), normalize(v + normalize(j)))), 40.0) * 0.6);
   float since = uT - vBell.x, rung = since > 0.0 ? vBell.y * (0.7 * exp(-since * 1.35) + exp(-since * since * 40.0)) : 0.0;
   col += (mix(uJellyColor, uCorrupt, vBell.z) * rung * uShine.x + uDeep * 0.12) * (hollow * 0.5 + cut_ * (1.0 - hollow) * step(0.8, pick) * 0.35);
   gl_FragColor = vec4(mix(col, hazeOf(-eye), hazeAt(far)), 1.0);
