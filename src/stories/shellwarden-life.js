@@ -2,14 +2,14 @@
 // Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 
 import { PLAYER } from '../events.js';
-import { G, fresh, noChests, ok, record, startWarden, step, story, tp, warden, wardenSpot } from './kit.js';
+import { G, fresh, ok, record, startWarden, step, story, tp, warden, wardenSpot } from './kit.js';
 
 const { sin, cos, hypot, abs, max } = Math;
 const say = (o) => JSON.parse(JSON.stringify(o, (_, v) => (typeof v === 'number' ? +v.toFixed(3) : v)));
 const lifeStory = (name, about, play) => story('shore/shellwarden-' + name, { about, shore: true, setup() { fresh({ bubbles: false, lash: false }); }, play });
 // beat her, and wait till she's well and living her life. `act`: she does only that
 function healed(act, at = [0, 0.45]) {
-  const e = startWarden(null, { at }), B = e.brain, L = B.life; e.damage(1e6); step(60 * 20, () => L.run); noChests();
+  const e = startWarden(null, { at }), B = e.brain, L = B.life; e.damage(1e6); step(60 * 20, () => L.run);
   if (act) { L.shy = 1e9; L.run = (function* () { for (;;) yield* L.do(act); })(); }
   return e;
 }
