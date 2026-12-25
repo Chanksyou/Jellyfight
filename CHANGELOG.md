@@ -2,6 +2,14 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1173 in the hidden bog test world (`?mire=1`), the jungle is now only a small patch by its waterfall and the bog begins a metre in; the dead trees come in four builds, from stumps to tall spires; no circle of darker moss or cleared mist follows the jelly any more; and it plays the act 2 hallway's music.
+
+v1172 adds the Wickmother to the test Sourmere (`?mire=1`): a great black salamander who carries the bog's cold flames on her back as eggs, asleep on a high ground of her own. Where she has walked will burn. Mostly she runs past you, laying a line of gas, then licks a flame off her back and lights it. Close in front she breathes fire; further off her tail scoops a flame from an egg and flings it at you. Every third attack is her vigil: she runs a whole ring round you, and when she closes it everything inside goes up. That takes all her fire, so she lies spent for 2 seconds: hit her then. Under 65% Health two of her eggs hatch into Wisps and the rest blaze. Beaten, the violet drains out of her, her flames light again teal, and for the rest of the run she wanders her high ground, tending her eggs, basking, napping, and leaving little cool lights where she has been.
+
+v1171 rebuilds the Loomwalker's body and walk from the real animal: its eyes sit in a low mound that is part of its shell, its jaws tuck in under its brow, and each leg comes out of a socket at the body's edge through a fat hip and a small joint; its shell has overlapping plates, a dark saddle with a pale edge and speckles, and its legs are banded and spined. Walking, its body dips and rocks with every step, its legs ripple from back to front, its feelers reach out and tap from place to place, and it runs in short bursts. Its attacks are unchanged. Well again, it no longer leaves a thread hanging in the air when you interrupt it plucking one.
+
+v1170 makes the Living Jungle's rain a light drizzle that falls behind the fight, never across the jelly and what it's fighting, and turns the many short, narrow moonbeams into one or two broad, faint shafts that slant down from above the view.
+
 v1169 **The test jungle's corner thickets cost a phone less** (`?jungle=1` only). Where most grows, in the corners behind the high grounds, every kind of plant gives up some of its number as the jungle is grown, so an Elite fight there stays inside the phone's limit.
 
 v1168 keeps the Clog fight in the tub: invisible walls on the widened tub's rim stop a high jump from landing the jelly on the rim or out on the sink, where none of the Clog's attacks reached it.

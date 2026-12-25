@@ -11,9 +11,10 @@ const dry = (S) => (S.y > 0.012 ? 1 : 0), flat = (S, most = 0.7) => (S.slope < m
 const clean = (S) => smooth(0.1, 0.35, S.sour);            // 0 at a Sourpool's edge
 const shallow = (S) => smooth(-0.055, -0.03, S.y) * (S.y < 0.002 ? 1 : 0) * clean(S);   // standing in clean water it can reach the bottom of
 
-// What the corners are like: the first is the one the jungle ends in, the other three are dealt to the rest, and each has a hazard of its own
+export const JUNGLE_CAST = [0.72, 1.02, 0.98];   // the colour what is left of the jungle lends its patch of ground (mire.js `patch`)
+// What the corners are like: the first is the one the way in comes down through, the other three are dealt to the rest, and each has a hazard of its own
 export const MIRE_REGIONS = [
-  { name: 'home', cast: [0.72, 1.02, 0.98], rest: 0.6, likes: { ashmoss: 0.9, rustsedge: 0.5, rush: 1, floatpad: 1.4, frostlichen: 0.15, veilfern: 1, tripling: 1, lantern: 1 } },
+  { name: 'drowned', cast: [1.06, 0.97, 0.8], rest: 0.6, likes: { ashmoss: 0.8, starmoss: 0.6, rustsedge: 1.4, rush: 1, floatpad: 0.6, sipthread: 0.4, ghostcap: 1.6, frostlichen: 0.6, strawgrass: 0.7, dewstar: 0.6, cottonstar: 0.6, pitcherling: 0.6 } },
   { name: 'rust', cast: [1.32, 0.98, 0.74], rest: 0.6, likes: { starmoss: 1.3, rustsedge: 1.5, strawgrass: 1.2, dewstar: 0.8, frostlichen: 0.35, ghostcap: 0.5 } },
   { name: 'bone', cast: [1.08, 1.06, 1.0], rest: 0.6, likes: { frostlichen: 1.9, cottonstar: 1.7, ashmoss: 1.3, ghostcap: 1.4, starmoss: 0.5, rustsedge: 0.35, strawgrass: 0.6 } },
   { name: 'honey', cast: [1.2, 1.06, 0.68], rest: 0.6, likes: { pitcherling: 1.8, dewstar: 1.6, strawgrass: 1.3, sipthread: 1.3, rush: 1.3, starmoss: 1 } },
@@ -99,7 +100,7 @@ export const MIRE_PLANTS = {
   },
   // Pads that ride up and down with the water (`floats`: mire.js), an old leaf or two among the new
   floatpad: {
-    many: 380, size: [0.6, 1.5], tall: 0.02, far: [2.8, 4], shade: 0, gap: 0.05, clump: 0.34, tilt: 0, lies: 0, floats: true, sway: [0.35, 0, 0.5, 0], ring: [2, 0.5],
+    many: 310, size: [0.6, 1.5], tall: 0.02, far: [2.8, 4], shade: 0, gap: 0.05, clump: 0.34, tilt: 0, lies: 0, floats: true, sway: [0.35, 0, 0.5, 0], ring: [2, 0.5],
     tint: ['#5c7048', '#8a6a48'], pale: '#8c5a5e', glow: '#8fe6d2', open: [0, 1, 0.3, 0], veins: [0.9, 0.55], bend: 0, sheen: 1.4,
     where: (S) => (S.y < -0.018 ? 1 : 0) * clean(S) * smooth(-0.02, -0.08, S.pool) * (S.her > 0.95 ? 1 : 0.3),
     shape: (S, r) => ring(S, 3, r, (yaw, i) => {
