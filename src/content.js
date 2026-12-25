@@ -239,6 +239,7 @@ export function compileBosses(nodes, file = 'content/bosses.kdl') {
     if (out[id]) throw new Error(`${where}: there are two bosses called "${id}"`);
     need(n, ['hp', 'contact'], where);
     if (typeof n.props.icon !== 'string') throw new Error(`${where}: "${id}" needs icon="…" (its Treasure book picture)`);
+    if (n.props.test !== undefined && typeof n.props.test !== 'boolean') throw new Error(`${where}: "${id}" test= must be #true or #false`);
     const skills = {};
     let night = null, phrases = null, lines = null;
     for (const s of n.children) {
@@ -250,7 +251,7 @@ export function compileBosses(nodes, file = 'content/bosses.kdl') {
       for (const [k, v] of Object.entries(s.props)) if (typeof v !== 'number') throw new Error(`${file}:${s.line}: "${id}" ${s.name} ${k}= must be a number`);
       skills[s.name] = { ...s.props };
     }
-    out[id] = { id, name: n.props.name || id, icon: n.props.icon, hp: n.props.hp, contact: n.props.contact, ...tipOf(n, where), skills, phrases, lines, badNight: night && badNightOf(id, night, skills, file) };
+    out[id] = { id, name: n.props.name || id, icon: n.props.icon, hp: n.props.hp, contact: n.props.contact, test: n.props.test ?? false, ...tipOf(n, where), skills, phrases, lines, badNight: night && badNightOf(id, night, skills, file) };
   }
   return out;
 }

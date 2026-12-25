@@ -851,9 +851,45 @@ EVERY_ATTACK.mire = {
 // the test jungle's own Elites (src/jungle.js; checked by veilcrane/every-attack-warns and lampback/every-attack-warns)
 EVERY_ATTACK.jungle = { veilcrane: Object.fromEntries(ELITE_ATTACKS.veilcrane.map((name) => [name, { is: 'volume', start: () => startCrane(name) }])),
   lampback: Object.fromEntries(ELITE_ATTACKS.lampback.map((name) => [name, { is: 'volume', start: () => startLamp(name) }])),
-  loomwalker: Object.fromEntries(ELITE_ATTACKS.loomwalker.map((name) => [name, { is: 'volume', start: () => startLoom(name, { at: name === 'drop' ? [0, 0.62] : name === 'snap' ? [0, 0.16] : [0, 0.3] }) }])) };
+  loomwalker: Object.fromEntries(ELITE_ATTACKS.loomwalker.map((name) => [name, { is: 'volume', start: () => startLoom(name, { at: name === 'drop' ? [0, 0.62] : name === 'snap' ? [0, 0.16] : [0, 0.3] }) }])),
+  // and its Boss, the Tanglecrown (tanglecrown.js; checked by tanglecrown/every-attack-warns)
+  tanglecrown: Object.fromEntries(['strike', 'coil', 'fell', 'sweep', 'charge', 'slam', 'spit', 'burrow'].map((name) => [name, { is: name === 'spit' ? 'shot' : 'volume', start: () => startTangle(name), ...(name === 'slam' && { end: () => step(60 * 6) }) }])) };
+// The Tanglecrown's fight (the test jungle's Boss), straight in: roots, fade, its Hollow, and its rise skipped; the jelly held `d` m in front of its head
+export function tangleFight({ hurt = false } = {}) {
+  fresh({ bubbles: false, lash: false, elites: false, hurt });
+  const { run } = G();
+  run.startBossIntro();
+  step(60 * 4, () => run.phase === 'boss' && run.boss);
+  const B = run.boss;
+  step(60 * 8, () => B.state === 'stalk');
+  B.def = { ...B.def, skills: { ...B.def.skills, stalk: { ...B.def.skills.stalk, time: 1e9, angryTime: 1e9 } } };   // (it waits for the story to pick)
+  return B;
+}
+// the jelly `d` m out in front of its head (or, `behind`, of where its tail begins to rise)
+export function tangleHold(B, d = 0.45, behind = false) {
+  const { player } = G(), p = B.model.points, h = behind ? 88 : 0, a = behind ? B.tailWay(h) : B.look;
+  const x = p[h * 3] + Math.sin(a) * d, z = p[h * 3 + 2] + Math.cos(a) * d;
+  tp(x, B.floor + 0.05, z); holdJelly(); return player;
+}
+// off the taproot and stretched out over the floor, after a jelly that swims round it; `till`: what to wait for then
+export function uncoil(B, till = () => !B.wound) {
+  const C = B.C, P = G().player.position; let x = P.x - C.x, z = P.z - C.z;
+  step(60 * 40, (f) => { const t = f / 60, a = t * 0.35 + Math.sin(t * 0.6) * 1.4, d = 0.95 + 0.45 * Math.sin(t * 0.37), dx = Math.sin(a) * d - x, dz = Math.cos(a) * d - z, l = Math.hypot(dx, dz) || 1, go = Math.min(l, 0.007); x += dx / l * go; z += dz / l * go; tp(C.x + x, B.floor + 0.05, C.z + z); return t > 7 && till(); });
+}
+// one of its attacks begun as it would begin it in a fight: the jelly where that attack suits
+export function startTangle(name, B = tangleFight()) {
+  // (at its tail: wherever round it the jelly would have it lash out)
+  const across = name === 'sweep', tail = across || name === 'fell', p = B.model.points, at = { x: 0, z: 0 };
+  const free = () => { if (B.wound) return false; const a = B.tailWay(94); for (const o of [0, 0.7, -0.7, 1.2, -1.2]) { at.x = p[282] + Math.sin(a + o) * 0.7; at.z = p[284] + Math.cos(a + o) * 0.7; if (Math.hypot(at.x - B.C.x, at.z - B.C.z) < 1.55 && B.tailFree(at, across)) return true; } return false; };
+  const d = name === 'strike' ? 0.45 : 0.6, ahead = { x: 0, z: 0 }, room = () => { if (B.wound) return false; ahead.x = p[0] + Math.sin(B.look) * d; ahead.z = p[2] + Math.cos(B.look) * d; return Math.hypot(ahead.x - B.C.x, ahead.z - B.C.z) < 1.35 && (!/strike|slam|charge/.test(name) || B.roomFor(name, ahead)); };   // (not out past the wall)
+  uncoil(B, tail ? free : room);
+  if (tail) { tp(at.x, B.floor + 0.05, at.z); holdJelly(); } else tangleHold(B, d);
+  if (name === 'burrow') B.shedDone = true;
+  B.go(name);
+  return B;
+}
 // which Boss this act has (run.js BOSSES: the Clog's kind is 'hair')
-const bossKind = () => ({ vacuum: 'vacuum', shark: 'shark', encore: 'encore' })[G().run.stage.boss.kind] || 'clog';
+const bossKind = () => ({ vacuum: 'vacuum', shark: 'shark', encore: 'encore', tanglecrown: 'tanglecrown' })[G().run.stage.boss.kind] || 'clog';
 // the attacks the game has this act: each fighting Elite's, and the Boss's (calm and angry)
 function attacksInGame(act) {
   const { run } = G(), out = {}, boss = bossKind(), A = { vacuum: VACUUM_ATTACKS, clog: CLOG_ATTACKS, shark: SHARK_ATTACKS, encore: ENCORE_ATTACKS }[boss];
@@ -951,7 +987,7 @@ export const encoreFight = ({ beat = 0, guard = false, opens = false, ...opts } 
   fresh({ hurt: true, bubbles: false, lash: false, elites: false, ...opts });
   const { run } = G();
   step(60 * 3, () => run.phase === 'boss' && run.boss);
-  if (run.boss) run.boss.clock = beat;
+  if (run.boss) { run.boss.song = null; run.boss.clock = beat; }   // (its own tempo clock: a recording that happens to be playing in the page keeps real time, not the story's)
   if (run.boss && !opens) { run.boss.opens = {}; run.boss.hold = null; }
   if (run.boss && !guard) { run.boss.guardT = 0; run.boss.opening = false; }
   return run.boss;

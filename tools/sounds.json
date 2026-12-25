@@ -1,5 +1,5 @@
 {
-  "about": "Sound packs (docs/agents/sound.md): node tools/sounds.mjs <sources folder> builds assets/audio/<pack>.mp3 and assets/audio/packs.json from this. A pack loads for any of its `for` tags: 'unlock' (once sound is on), 'act N', 'jelly <type>', 'elite <kind>' (an Elite of the jungle's own: jungle.js). A role's `cue` is the sfx call that plays it, recorded or synthesized; `vol` is its loudness; `mode` replace plays it instead of the synthesized sound, layer on top of it; `cap` cuts each take to that many seconds.",
+  "about": "Sound packs (docs/agents/sound.md): node tools/sounds.mjs <sources folder> builds assets/audio/<pack>.mp3 and assets/audio/packs.json from this. A pack loads for any of its `for` tags: 'unlock' (once sound is on), 'act N', 'jelly <type>', 'elite <kind>' (an Elite of the jungle's own: jungle.js), 'boss <kind>' (a boss of the jungle's own). A role's `cue` is the sfx call that plays it, recorded or synthesized; `vol` is its loudness; `mode` replace plays it instead of the synthesized sound, layer on top of it; `cap` cuts each take to that many seconds.",
   "packs": {
     "elite-controller": {
       "for": ["act 1"],
@@ -83,6 +83,30 @@
         "crane-ruffle": { "cue": ["craneRuffle"], "vol": 0.11, "mode": "replace", "takes": ["elite-veilcrane/ruffle-1.wav", "elite-veilcrane/ruffle-2.wav"] },
         "crane-hurt": { "cue": ["craneHurt"], "vol": 0.13, "mode": "layer", "takes": ["elite-veilcrane/hurt-1.wav", "elite-veilcrane/hurt-2.wav"] },
         "crane-peck": { "cue": ["cranePeck"], "vol": 0.12, "mode": "replace", "takes": ["elite-veilcrane/peck-1.wav", "elite-veilcrane/peck-2.wav", "elite-veilcrane/peck-3.wav"] }
+      }
+    },
+    "boss-tanglecrown": {
+      "for": ["boss tanglecrown"],
+      "native24": true,
+      "kbps": 64,
+      "trimQuiet": true,
+      "gap": 0.055,
+      "roles": {
+        "tangle-hiss": { "cue": ["tangleHiss", 1], "vol": 0.3, "mode": "replace", "takes": ["boss-tanglecrown/hiss-1.wav", "boss-tanglecrown/hiss-2.wav"] },
+        "tangle-rise": { "cue": ["tangleRise"], "vol": 0.4, "mode": "replace", "takes": ["boss-tanglecrown/rise-1.wav"] },
+        "tangle-strike": { "cue": ["tangleStrike"], "vol": 0.55, "mode": "replace", "takes": ["boss-tanglecrown/strike-1.wav", "boss-tanglecrown/strike-2.wav"] },
+        "tangle-stuck": { "cue": ["tangleStuck"], "vol": 0.3, "mode": "replace", "takes": ["boss-tanglecrown/stuck-1.wav"] },
+        "tangle-slither": { "cue": ["tangleSlither", 1.2], "vol": 0.2, "mode": "replace", "takes": ["boss-tanglecrown/slither-1.wav"] },
+        "tangle-squeeze": { "cue": ["tangleSqueeze"], "vol": 0.5, "mode": "replace", "takes": ["boss-tanglecrown/squeeze-1.wav"] },
+        "tangle-rattle": { "cue": ["tangleRattle", 0.8], "vol": 0.25, "mode": "replace", "takes": ["boss-tanglecrown/rattle-1.wav"] },
+        "tangle-whip": { "cue": ["tangleWhip"], "vol": 0.5, "mode": "replace", "takes": ["boss-tanglecrown/whip-1.wav", "boss-tanglecrown/whip-2.wav"] },
+        "tangle-pod": { "cue": ["tanglePod"], "vol": 0.22, "mode": "replace", "takes": ["boss-tanglecrown/pod-1.wav", "boss-tanglecrown/pod-2.wav"] },
+        "tangle-flood": { "cue": ["tangleFlood", 1.5], "vol": 0.3, "mode": "replace", "takes": ["boss-tanglecrown/flood-1.wav"] },
+        "tangle-shed": { "cue": ["tangleShed"], "vol": 0.35, "mode": "replace", "takes": ["boss-tanglecrown/shed-1.wav"] },
+        "tangle-swarm": { "cue": ["tangleSwarm"], "vol": 0.35, "mode": "replace", "takes": ["boss-tanglecrown/swarm-1.wav"] },
+        "tangle-hurt": { "cue": ["tangleHurt"], "vol": 0.25, "mode": "replace", "takes": ["boss-tanglecrown/hurt-1.wav", "boss-tanglecrown/hurt-2.wav"] },
+        "tangle-death": { "cue": ["tangleDeath"], "vol": 0.45, "mode": "replace", "takes": ["boss-tanglecrown/death-1.wav"] },
+        "roots-grab": { "cue": ["rootsGrab"], "vol": 0.5, "mode": "replace", "takes": ["boss-tanglecrown/grab-1.wav"] }
       }
     },
     "elite-barrowback": {

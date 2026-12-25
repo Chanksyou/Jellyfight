@@ -6016,6 +6016,256 @@
    }
   }
  },
+ "boss-tanglecrown": {
+  "file": "boss-tanglecrown.mp3",
+  "for": [
+   "boss tanglecrown"
+  ],
+  "bytes": 155949,
+  "native24": true,
+  "seconds": 19.43,
+  "roles": {
+   "tangle-hiss": {
+    "cue": [
+     "tangleHiss",
+     1
+    ],
+    "vol": 0.3,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 0.055,
+      "length": 1.2394,
+      "peak": 0.4724
+     },
+     {
+      "start": 1.3494,
+      "length": 1.3545,
+      "peak": 0.3276
+     }
+    ]
+   },
+   "tangle-rise": {
+    "cue": [
+     "tangleRise"
+    ],
+    "vol": 0.4,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 2.7588,
+      "length": 1.597,
+      "peak": 0.0347
+     }
+    ]
+   },
+   "tangle-strike": {
+    "cue": [
+     "tangleStrike"
+    ],
+    "vol": 0.55,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 4.4108,
+      "length": 0.4113,
+      "peak": 0.0983
+     },
+     {
+      "start": 4.8771,
+      "length": 0.4441,
+      "peak": 0.0919
+     }
+    ]
+   },
+   "tangle-stuck": {
+    "cue": [
+     "tangleStuck"
+    ],
+    "vol": 0.3,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 5.3763,
+      "length": 0.6883,
+      "peak": 0.3404
+     }
+    ]
+   },
+   "tangle-slither": {
+    "cue": [
+     "tangleSlither",
+     1.2
+    ],
+    "vol": 0.2,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 6.1196,
+      "length": 1.3322,
+      "peak": 0.5363
+     }
+    ]
+   },
+   "tangle-squeeze": {
+    "cue": [
+     "tangleSqueeze"
+    ],
+    "vol": 0.5,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 7.5068,
+      "length": 0.7422,
+      "peak": 0.4636
+     }
+    ]
+   },
+   "tangle-rattle": {
+    "cue": [
+     "tangleRattle",
+     0.8
+    ],
+    "vol": 0.25,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 8.3041,
+      "length": 0.9892,
+      "peak": 0.0791
+     }
+    ]
+   },
+   "tangle-whip": {
+    "cue": [
+     "tangleWhip"
+    ],
+    "vol": 0.5,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 9.3483,
+      "length": 0.271,
+      "peak": 0.074
+     },
+     {
+      "start": 9.6743,
+      "length": 0.3444,
+      "peak": 0.0641
+     }
+    ]
+   },
+   "tangle-pod": {
+    "cue": [
+     "tanglePod"
+    ],
+    "vol": 0.22,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 10.0736,
+      "length": 0.2441,
+      "peak": 0.0347
+     },
+     {
+      "start": 10.3728,
+      "length": 0.2338,
+      "peak": 0.0263
+     }
+    ]
+   },
+   "tangle-flood": {
+    "cue": [
+     "tangleFlood",
+     1.5
+    ],
+    "vol": 0.3,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 10.6616,
+      "length": 1.6722,
+      "peak": 0.7499
+     }
+    ]
+   },
+   "tangle-shed": {
+    "cue": [
+     "tangleShed"
+    ],
+    "vol": 0.35,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 12.3888,
+      "length": 1.1162,
+      "peak": 0.1755
+     }
+    ]
+   },
+   "tangle-swarm": {
+    "cue": [
+     "tangleSwarm"
+    ],
+    "vol": 0.35,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 13.56,
+      "length": 1.3476,
+      "peak": 0.605
+     }
+    ]
+   },
+   "tangle-hurt": {
+    "cue": [
+     "tangleHurt"
+    ],
+    "vol": 0.25,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 14.9626,
+      "length": 0.5362,
+      "peak": 0.0739
+     },
+     {
+      "start": 15.5538,
+      "length": 0.3755,
+      "peak": 0.0567
+     }
+    ]
+   },
+   "tangle-death": {
+    "cue": [
+     "tangleDeath"
+    ],
+    "vol": 0.45,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 15.9843,
+      "length": 2.3299,
+      "peak": 0.037
+     }
+    ]
+   },
+   "roots-grab": {
+    "cue": [
+     "rootsGrab"
+    ],
+    "vol": 0.5,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 18.3692,
+      "length": 1.0073,
+      "peak": 0.6422
+     }
+    ]
+   }
+  }
+ },
  "elite-wickmother": {
   "file": "elite-wickmother.mp3",
   "for": [

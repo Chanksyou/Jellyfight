@@ -44,6 +44,13 @@ The Veilcrane's takes, cut from 26 real Soundza recordings (none AI-made): geese
 Each take joins and slows several recordings, so the cutting is a script: `python3 make-takes.py` beside the originals (`sound-plan/sources/elite-veilcrane/` in the project's files) writes the takes that `tools/sounds.mjs` joins.
 Its healing (`craneHeal`) and the old footprints' pop (`craneSour`) are synthesized only.
 
+## boss-tanglecrown.mp3
+
+The Tanglecrown's takes, cut from 25 real Soundza recordings (none AI-made): steam, a snake and a cat for its hiss, creaking doors and floors, cracking wood and twigs, a whip, a rattlesnake and a shaker for its tail, mud, paper, a centipede and wine glasses.
+Nine of the recordings are the Veilcrane's.
+Each take joins and slows several recordings, so the cutting is a script: `python3 -I make-takes.py` beside the originals (`sound-plan/sources/boss-tanglecrown/` in the project's files) writes the takes that `tools/sounds.mjs` joins.
+It cuts each take's low end until at least 85% of its energy is above 400 Hz (hostile).
+
 # The act beds
 
 `act1-deep-house.mp3`, `act2-liquid-breaks.mp3`, `act3-liquid-breaks.mp3` and `act4-liquid-breaks.mp3` are the beds acts 1 to 4 explore over (`TRACKS` in `src/song-track.js`), with the game's own kick and hats on their beat (`kit` in `src/music.js`).

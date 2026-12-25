@@ -213,7 +213,7 @@ flat varying vec2 vKind;
 float sickHere() { return uSick * smoothstep(uLine - 0.12, uLine + 0.02, vFx.y); }   // healed from the feet up as uLine climbs
 float edgeOf() { return uSick * smoothstep(0.1, 0.0, abs(vFx.y - uLine)) * step(0.01, uLine); }
 // it stands between you and the jelly sometimes: close to the eye it thins out instead of filling the screen
-void thin() { float d = length(vV); if (d < 0.34) { vec2 q = mod(floor(gl_FragCoord.xy), 4.0); float h = fract(dot(q, vec2(0.25, 0.5625)) + 0.5 * mod(q.x + q.y, 2.0)); if (h > smoothstep(0.12, 0.34, d) * 0.98 + 0.02) discard; } }
+void thin() { float d = length(vV); if (d < 0.34) { vec2 q = mod(floor(gl_FragCoord.xy), 4.0); float h = fract(dot(q, vec2(0.25, 0.5625)) + 0.5 * mod(q.x + q.y, 2.0)); if (h >= smoothstep(0.12, 0.34, d)) discard; } }
 `;
 const TAIL = /* glsl */`
   col += uFlash * vec3(0.8, 0.85, 0.85);
