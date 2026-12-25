@@ -8,7 +8,7 @@
 //   tintPicture   what is in the salt here (rgb, times what it is: half is as it is), and how loose it lies (a): in dunes and beds there are no plates
 //   shadePicture  what lies in the moon's shadow. The moon never moves here, so a slab's long shadow costs nothing
 //
-// Salt keeps things. Its cracks hold light the way dry channels hold water: the jelly's steps run out along them in teal, a corrupted bug's in ember, so
+// Salt keeps things. Its cracks hold light the way dry channels hold water: the jelly's steps run out along them in teal, a corrupted bug's in a gritty magenta, so
 // one is seen coming; and where the river has been, water stands on the plates a finger's breadth deep and the sky lies in it.
 // It stays a night-time grey-blue: a white floor would swallow the jelly and every shot.
 import * as THREE from 'three';
@@ -74,24 +74,24 @@ function thirdPicture(land) {
   return picture(d, N);
 }
 // What the water has left in the salt, spring by spring: each of the places has colours of its own, every pool rings of them as it has dried back, and veins of
-// them run through the pan. All of them dusty: a bright one would pass for a Warning, and orange is the corruption's
+// them run through the pan. All of them dusty: a bright one would pass for a Warning, and pink is the corruption's
 export function tintPicture(land, seed = land.seed) {
   const n = 2 * N, d = new Uint8Array(n * n * 4), n1 = noise(rng(seed + 63)), n2 = noise(rng(seed + 64)), { places, tops, shore, soft, level, terrace } = land;
   const hue = (name, or) => { const c = new THREE.Color(LOOK.color('shore-mineral-' + name, or)), m = (c.r + c.g + c.b) / 3 || 1; return [c.r / m, c.g / m, c.b / m]; };
-  const gold = hue('gold', '#b59a62'), rose = hue('rose', '#b67f86'), copper = hue('copper', '#5c9c90'), violet = hue('violet', '#8179a8'), bone = hue('bone', '#b8ad9a'), moss = hue('moss', '#7f8f5c'), deep = hue('deep', '#5a78a0');
+  const gold = hue('gold', '#b59a62'), clay = hue('clay', '#b9805e'), copper = hue('copper', '#5c9c90'), violet = hue('violet', '#8179a8'), bone = hue('bone', '#b8ad9a'), moss = hue('moss', '#7f8f5c'), deep = hue('deep', '#5a78a0');
   const at = (list, u) => { for (let i = 1; i < list.length; i++) if (u < list[i][0]) { const [a, p, s] = list[i - 1], [b, q, t] = list[i], k = smooth(a, b, u); return [p, q, k, s + (t - s) * k]; } const [, p, s] = list[list.length - 1]; return [p, p, 0, s]; };
   // from a place's middle (0) out to its edge (1) and a little past it: which mineral, and how much
-  const of = { pools: [[0, copper, 1], [0.3, copper, 0.9], [0.48, bone, 0.9], [0.66, gold, 1], [0.86, rose, 1], [1.05, rose, 0.6], [1.35, gold, 0]], reef: [[0, bone, 0.8], [0.5, rose, 0.55], [0.8, bone, 0.9], [1.05, violet, 0.7], [1.3, violet, 0]], crystals: [[0, violet, 1], [0.5, violet, 1], [0.75, deep, 0.9], [1, copper, 0.8], [1.35, copper, 0]], bones: [[0, bone, 1], [0.8, bone, 1], [1.05, gold, 0.6], [1.3, gold, 0]],
-    steps: [[0, bone, 0.5], [0.45, rose, 0.75], [0.8, gold, 0.8], [1.1, rose, 0.6], [1.4, rose, 0]], towers: [[0, moss, 0.65], [0.6, bone, 0.6], [1, moss, 0.6], [1.3, moss, 0]], mirror: [[0, deep, 0.7], [0.8, deep, 0.7], [1.2, violet, 0.4], [1.4, violet, 0]] };
+  const of = { pools: [[0, copper, 1], [0.3, copper, 0.9], [0.48, bone, 0.9], [0.66, gold, 1], [0.86, clay, 1], [1.05, clay, 0.6], [1.35, gold, 0]], reef: [[0, bone, 0.8], [0.5, clay, 0.55], [0.8, bone, 0.9], [1.05, violet, 0.7], [1.3, violet, 0]], crystals: [[0, violet, 1], [0.5, violet, 1], [0.75, deep, 0.9], [1, copper, 0.8], [1.35, copper, 0]], bones: [[0, bone, 1], [0.8, bone, 1], [1.05, gold, 0.6], [1.3, gold, 0]],
+    steps: [[0, bone, 0.5], [0.45, clay, 0.75], [0.8, gold, 0.8], [1.1, clay, 0.6], [1.4, clay, 0]], towers: [[0, moss, 0.65], [0.6, bone, 0.6], [1, moss, 0.6], [1.3, moss, 0]], mirror: [[0, deep, 0.7], [0.8, deep, 0.7], [1.2, violet, 0.4], [1.4, violet, 0]] };
   const all = [...places.map((p) => ({ x: p.x, z: p.z, r: p.r, of: of[p.kind] })), ...tops.map((t) => ({ x: t.sx * 3.4, z: t.sz * 3.4, r: t.wide + 0.4 * t.run, of: of[t.make] }))], own = new Map();
   for (let k = 0; k < n * n; k++) {
     const x = (k % n + 0.5) * CELL / 2 - HALF, z = (((k / n) | 0) + 0.5) * CELL / 2 - HALF, a = n1(x / 0.9, z / 0.9), b = n2(x / 0.32, z / 0.32), c = [1, 1, 1], lay = (m, s) => { for (let i = 0; i < 3; i++) c[i] += (m[i] - c[i]) * s; };
-    lay(gold, 0.6 * smooth(0.02, 0.3, a + 0.4 * b)); lay(copper, 0.5 * smooth(0.02, 0.28, n2(x / 1.1 + 40, z / 1.1) + 0.35 * b)); lay(rose, 0.55 * smooth(0.06, 0.3, n1(x / 1.2 + 30, z / 1.2 + 30) - 0.35 * b));
+    lay(gold, 0.6 * smooth(0.02, 0.3, a + 0.4 * b)); lay(copper, 0.5 * smooth(0.02, 0.28, n2(x / 1.1 + 40, z / 1.1) + 0.35 * b)); lay(clay, 0.55 * smooth(0.06, 0.3, n1(x / 1.2 + 30, z / 1.2 + 30) - 0.35 * b));
     for (const p of all) { const u = Math.hypot(p.x - x, p.z - z) / p.r + 0.32 * a + 0.16 * b; if (u < 1.4) { const [m, q, s, much] = at(p.of, Math.max(0, u)); lay([0, 1, 2].map((i) => m[i] + (q[i] - m[i]) * s), much); } }
     // round water: a pale hem, then a ring for each time it stood higher. A pool's own colour lies on its bed
     const w = shore(x, z), wet = level(x, z);
-    if (wet > -1) { if (!own.has(wet)) own.set(wet, [copper, rose, copper, gold, deep][(Math.abs(Math.sin(wet * 91731 + own.size * 7.7)) * 5) | 0]); lay(own.get(wet), 0.95); }
-    else if (w < 0.34) { const y = w + 0.05 * b; lay(gold, 0.85 * smooth(0.03, 0.07, y) * smooth(0.15, 0.1, y)); lay(rose, 0.7 * smooth(0.13, 0.17, y) * smooth(0.27, 0.21, y)); lay(bone, 0.6 * smooth(0.05, 0.02, y)); }
+    if (wet > -1) { if (!own.has(wet)) own.set(wet, [copper, deep, copper][own.size % 3]); lay(own.get(wet), 0.95); }
+    else if (w < 0.34) { const y = w + 0.05 * b; lay(gold, 0.85 * smooth(0.03, 0.07, y) * smooth(0.15, 0.1, y)); lay(clay, 0.7 * smooth(0.13, 0.17, y) * smooth(0.27, 0.21, y)); lay(bone, 0.6 * smooth(0.05, 0.02, y)); }
     for (let i = 0; i < 3; i++) d[k * 4 + i] = Math.min(255, 127.5 * c[i]); d[k * 4 + 3] = 255 * soft(x, z) * (1 - terrace(x, z));
   }
   return picture(d, n);
@@ -116,7 +116,7 @@ export function saltUniforms(land, stain) {
   return {
     uSalt: { value: saltPicture(land) }, uKind: { value: kindPicture(land, stain) }, uThirds: { value: thirdPicture(land) }, uTint: { value: tintPicture(land) }, uAwake: { value: new THREE.Vector3() }, uMirror: { value: new THREE.Vector3(glass.x, glass.z, MIRROR) },
     uSaltA: c('shore-salt-a', '#3b4658'), uSaltB: c('shore-salt-b', '#8794a8'), uSaltC: c('shore-salt-dust', '#6d6a6c'), uCrack: c('shore-crack', '#10141f'), uPeat: c('shore-peat', '#17130f'), uMossy: c('shore-moss', '#4a5138'),
-    uBrine: c('shore-brine', '#0b1a33'), uRose: c('shore-rose', '#e8567f'), uRoot: c('shore-trail', '#63cdb9'), uCrackLit: { value: new THREE.Vector4(...LOOK.nums('shore-crack-light', [1.5, 0.55, 0.3, 1.25])) }, uFilm: { value: LOOK.num('shore-film', 0.6) }, uGlint: { value: LOOK.num('shore-glint', 0.5) },
+    uBrine: c('shore-brine', '#0b1a33'), uRoot: c('shore-trail', '#63cdb9'), uCrackLit: { value: new THREE.Vector4(...LOOK.nums('shore-crack-light', [1.5, 0.55, 0.3, 1.25])) }, uFilm: { value: LOOK.num('shore-film', 0.6) }, uGlint: { value: LOOK.num('shore-glint', 0.5) }, uMineral: { value: LOOK.num('shore-mineral', 1.7) }, uGritty: { value: LOOK.num('shore-corrupt-grit', 0.8) },
   };
 }
 
@@ -155,7 +155,7 @@ ${RIPPLE}
 uniform sampler2D uPaint;         // r: the trails' light, g: shade
 uniform vec3 uSaltA, uSaltB, uSaltC, uCrack, uPeat, uMossy, uRoot;
 uniform vec4 uCrackLit;           // how bright a crack is under a pulse, where the jelly has just been, along a trail, and by a bug
-uniform float uFilm, uGlint;      // how much of a mirror the standing water is; how much the crystals glint
+uniform float uFilm, uGlint, uMineral, uGritty;      // how much of a mirror the standing water is; how much the crystals glint; how strong its colours are; how grainy the corruption
 varying vec3 vAt, vN;
 // how high the salt stands over the ground's own shape (m): each great plate has a trench round it and a lip of crystals pushed up along that; the small ones only a seam
 float relief(vec4 s, float lip, float small, float wide) {
@@ -196,7 +196,7 @@ void main() {
   col = mix(col, uSaltC * (0.6 + 0.9 * c.g), 0.55 * smoothstep(0.52, 0.72, a.a + 0.3 * (b.b - 0.5)) * (1.0 - 0.7 * steps) * (1.0 - raised));      // dust, blown into drifts
   col = mix(col, mix(uSaltA * 0.6, uSaltB, band.g * 0.65 + 0.35 * hang.r), sheer * 0.8);
   // what is in it: a face shows it in bands, and it is richest where the shore is awake
-  vec4 tint = texture2D(uTint, onMap(p + (b.gb - 0.5) * 0.09 + (c.gb - 0.5) * 0.03)); float loose = tint.a; vec3 mineral = tint.rgb * 2.0;
+  vec4 tint = texture2D(uTint, onMap(p + (b.gb - 0.5) * 0.09 + (c.gb - 0.5) * 0.03)); float loose = tint.a; vec3 mineral = pow(tint.rgb * 2.0, vec3(uMineral));
   col *= mix(vec3(1.0), mineral, (0.66 + 0.34 * awake) * (0.72 + 0.4 * sheer * band.r + 0.28 * c.g) * (1.0 - 0.5 * raised));
   // blown salt lies in ripples across the wind, a hand's breadth apart and less
   if (loose > 0.02) { float along = dot(p, vec2(0.83, 0.56)) + 0.03 * b.r + 0.055 * a.g, r1 = along * 24.0, s1 = fract(r1), k1 = loose * smoothstep(0.02, 0.004, px) * smoothstep(0.75, 0.95, n0.y); bump += vec2(0.83, 0.56) * (smoothstep(0.0, 0.7, s1) * smoothstep(1.0, 0.7, s1) - 0.5) * 0.5 * k1; col *= 1.0 + 0.16 * k1 * (smoothstep(0.5, 0.75, s1) * smoothstep(1.0, 0.8, s1) - 0.3); n = normalize(n0 - vec3(bump.x, 0.0, bump.y)); }
@@ -245,7 +245,9 @@ void main() {
   col += uPulse * uEmit * calm * ((thread + halo) * held * (uCrackLit.x * w.r + uCrackLit.y * w.a + 0.55 * wash) + w.r * 0.035);
   col += uRoot * uEmit * calm * ways * (uCrackLit.z + 1.6 * w.r);
   float sick = w.b * w.b; col = mix(col, col * vec3(0.62, 0.56, 0.55), min(0.8, w.b) * (1.0 - stain));
-  col += uCorrupt * uBlight * (thread * 1.2 + halo * 1.6) * held * sick * uCrackLit.w;
+  // (the corruption's light is not clean: it comes up in grains, some of them flung out on the salt)
+  float grit = texture2D(uNoise, p * 27.0).g * 0.6 + texture2D(uNoise, p * 61.0).b * 0.4, coarse = mix(1.0, 0.2 + 1.7 * smoothstep(0.4, 0.62, grit), uGritty);
+  col += uCorrupt * uBlight * ((thread * 1.2 + halo * 1.6) * coarse + uGritty * 0.35 * smoothstep(0.62, 0.7, grit) * (0.25 + smoothstep(0.03, 0.004, d1))) * held * sick * uCrackLit.w;
   col = mix(col, mistLit(ground.rgb * 3.0 * uEmit), mistAt(vAt, 0.3 * smoothstep(0.92, 0.6, n0.y), ground.a));
   gl_FragColor = vec4(mix(col, hazeOf(-eye), hazeAt(far)), 1.0);
   #include <tonemapping_fragment>

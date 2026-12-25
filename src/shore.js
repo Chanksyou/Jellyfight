@@ -6,8 +6,8 @@
 // in for their `--jungle-…` ones here, so everything shared takes the shore's colours by itself.
 //
 // Its story, which can be watched going round: light runs in the cracks where water used to. The jelly's steps send it out in teal, and a corrupted bug's in
-// ember. Each of the three high grounds keeps a dry channel shut; when its Elite falls (`wake`) the river comes down through that third
-// of the map, and what has stood still there for an age goes on: brine blushes rose, grey stubs turn green, water lies on the plates and the sky in it.
+// a gritty magenta. Each of the three high grounds keeps a dry channel shut; when its Elite falls (`wake`) the river comes down through that third
+// of the map, and what has stood still there for an age goes on: brine clears to green and turquoise, grey stubs turn green, water lies on the plates and the sky in it.
 //
 //   ?shore=1   a new shore each load      ?shore=7   always shore number 7 (stories use this)      &awake=3   its three rivers run from the start (or 1, or 2)
 import * as THREE from 'three';
@@ -44,7 +44,7 @@ import { buildSound } from './shore-sound.js';
 const TAU = Math.PI * 2, TILE = 22, ROOM = 90000;   // (ROOM: triangles for the plants)
 const COMING = 15;                                   // s the river takes to come all the way down its channel and out over its third
 const SLEEP = 12;                                    // s from one breath of the sleeper under the hill to the next
-const EMBER = new THREE.Vector3();
+const SICK = new THREE.Vector3();
 // The parts of the shore that live in files of their own. Each is built before the plants, in this order, from one `ctx` (buildShore), and stands clear of
 // what is in `ctx.rooted` ([{ x, z, r }]), adding its own there, and puts where a bird may land in `ctx.perches` ([{ x, y, z }]). What it gives back may have, all of them optional:
 //   shade(q, px, m)     draws its shadow, and the dark at its foot, on the ground's shade: canvas `q`, `px(x)` metres to pixels, `m` pixels to a metre; green, added
@@ -86,7 +86,7 @@ export function buildShore(scene, seed) {
       get edge() { const wall = Math.max(at(x + 0.16, z), at(x - 0.16, z), at(x, z + 0.16), at(x, z - 0.16)) - y; return Math.max(smooth(0.12, 0.22, wall), smooth(-0.35, -0.05, Math.max(Math.abs(x), Math.abs(z)) - PLAY)); },
     };
   };
-  const crowded = new Float32Array(SIZE * SIZE), crowd = { near: (x, z) => weave.read(crowded, x, z), add: (x, z, r) => weave.spot(crowded, x, z, r, 0.9) }; const rooted = [];
+  const crowded = new Float32Array(SIZE * SIZE), crowd = { near: (x, z) => weave.read(crowded, x, z), add: (x, z, r) => weave.spot(crowded, x, z, r, 0.9) }; const rooted = land.heap ? [land.heap] : [];
   const taken = (x, z, r) => Math.hypot(start.x - x, start.z - z) < 0.2 + r || rooted.some((p) => Math.abs(p.x - x) < 0.4 && Math.hypot(p.x - x, p.z - z) < p.r + r);
   const ctx = { root, land, weave, uniforms, here, start, stain, seed, moonAt, rooted, taken, ways, scene, perches: [], awakeAt: (x, z) => awakeAt(land, uniforms.uAwake.value, x, z) }, parts = PARTS.map((build) => build(ctx));
   const spots = grow(random, here, at, taken, crowd, SHORE_PLANTS);
@@ -260,7 +260,7 @@ class Shore {
       if (near) { W.spot(W.press, P.x, P.z, 0.075, 5 * dt); this.stepped += step; if (this.stepped > 0.24) { this.stepped = 0; W.pulse(P.x, P.z, 0.62); } }
       const edge = Math.max(Math.abs(P.x), Math.abs(P.z));
       if (edge > PLAY - 0.09 && (this.touch -= dt) <= 0) { this.touch = 0.9; const q = (PLAY + 0.04) / edge; W.pulse(P.x * q, P.z * q, 0.8); }
-      for (const e of bugs) if (!e.dead && !e.proxy && Math.abs(e.pos.x - P.x) < 2.4 && Math.abs(e.pos.z - P.z) < 2.4) glow.hold(EMBER.set(e.pos.x, e.pos.y + e.r * 0.6, e.pos.z), this.corrupt, e.r * 5, this.halo * (0.85 + 0.15 * Math.sin(this.t * 5 + e.pos.x * 9)));
+      for (const e of bugs) if (!e.dead && !e.proxy && Math.abs(e.pos.x - P.x) < 2.4 && Math.abs(e.pos.z - P.z) < 2.4) glow.hold(SICK.set(e.pos.x, e.pos.y + e.r * 0.6, e.pos.z), this.corrupt, e.r * 5, this.halo * (0.85 + 0.15 * Math.sin(this.t * 5 + e.pos.x * 9)));
       if ((this.slow -= dt) <= 0) {        // the slower things, ten times a second
         this.slow = 0.1;
         for (const e of bugs) if (!e.dead && !e.proxy && Math.abs(e.pos.x - P.x) < 2.2 && Math.abs(e.pos.z - P.z) < 2.2) W.spot(W.fear, e.pos.x, e.pos.z, this.trail[0] + e.r, 0.4, e.T.fly ? 0.35 : this.trail[1]);

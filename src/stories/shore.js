@@ -88,15 +88,15 @@ story('shore/act-3s-bugs-cope-with-the-ground', {
   },
 });
 
-story('shore/its-corruption-is-ember', {
-  about: 'On the shore the corruption is ember orange: on the bugs, their shadows and their halo, and in the cracks they cross. It stays yellower than any red or pink Warning.',
+story('shore/its-corruption-is-magenta', {
+  about: 'On the shore the corruption is a pinkish magenta: on the bugs, their shadows and their halo, and in the cracks they cross. It is duller than any Warning, and nothing else here comes near its hue.',
   shore: true,
   setup() { fresh({ bubbles: false, lash: false, elites: false }); },
   play() {
     const M = shore(), U = M.uniforms, of = (name) => U.uCorrupt.value.clone().set(LOOK.color(name, '#000000'));
     const is = { ground: U.uCorrupt.value.clone().convertLinearToSRGB(), veins: U.uCorruptEdge.value.clone().convertLinearToSRGB(), halo: M.corrupt, shadow: G().shadows.u.bugTint.value, bug: of('jungle-corrupt'), rim: of('jungle-corrupt-edge') };
     for (const k in is) { const c = is[k].getHSL({}); is[k] = [Math.round(c.h * 360), +c.s.toFixed(2)]; }
-    return ok(Object.values(is).every(([h, s]) => h >= 15 && h <= 35 && s > 0.6), is);
+    return ok(Object.values(is).every(([h, s]) => h >= 318 && h <= 338 && s > 0.6 && s < 0.95) && ['gold', 'clay', 'copper', 'violet', 'bone', 'moss', 'deep'].every((n) => { const h = Math.round(of('shore-mineral-' + n).convertLinearToSRGB().getHSL({}).h * 360); return h < 280; }), is);
   },
 });
 

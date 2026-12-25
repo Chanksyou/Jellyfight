@@ -64,7 +64,7 @@ export function makeShore(seed) {
   const plates = platesOf(rng(seed * 53 + 7)), places = placesOf(rng(seed * 71 + 3), home, tops);
   let made, tries = 0;
   for (; tries < 12 && !made; tries++) made = shape(random, tops, home, plates, places);
-  const { H, roads, deepRoot, channels, sinks, fingers, terrace, soft, springs, firm } = made, { at, slope, read } = surface(H);
+  const { H, roads, deepRoot, channels, sinks, fingers, terrace, soft, springs, firm, heap } = made, { at, slope, read } = surface(H);
 
   // the water that stands
   const bed = channels.near, W = fill(H, bed, firm), shoreMap = shoreline(W), shore = read(shoreMap);
@@ -74,10 +74,10 @@ export function makeShore(seed) {
   const n = noise(rng(seed + 90)), third = new Float32Array(N * N * 3), when = new Float32Array(N * N), lines = channels.map(({ top, line }) => ({ top, line: line.filter((_, i) => i % 4 === 0), all: line[line.length - 1].s })), far = [0, 0, 0], own = [0, 0, 0];
   for (let k = 0; k < N * N; k++) {
     const x = mid(k % N), z = mid((k / N) | 0); let first = 9, sum = 0;
-    for (const { top, line } of lines) { far[top] = 99; for (const p of line) far[top] = Math.min(far[top], Math.hypot(p.x - x, p.z - z)); }
+    for (const { top, line } of lines) { let near = 9801; for (const p of line) { const d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < near) near = d; } far[top] = Math.sqrt(near); }
     for (let i = 0; i < 3; i++) { const o = Math.min(far[(i + 1) % 3], far[(i + 2) % 3]); sum += own[i] = smooth(-0.2, 0.2, o - far[i] + Math.min(0.5, far[i], o) * n(x / 0.9 + i * 9, z / 0.9)); }
     for (let i = 0; i < 3; i++) third[k * 3 + i] = own[i] /= sum || 1;
-    for (const { top, line, all } of lines) for (const p of line) first = Math.min(first, 0.62 * p.s / all + Math.max(0, Math.hypot(p.x - x, p.z - z) - p.half) * 0.26 / (0.2 + own[top]));
+    for (const { top, line, all } of lines) for (const p of line) first = Math.min(first, 0.62 * p.s / all + Math.max(0, Math.sqrt((p.x - x) ** 2 + (p.z - z) ** 2) - p.half) * 0.26 / (0.2 + own[top]));
     when[k] = Math.min(1, first + 0.05 * n(x / 0.4 + 7, z / 0.4));
   }
   const thirdAt = tops.map((_, i) => read(Float32Array.from({ length: N * N }, (_, k) => third[k * 3 + i]))), whenAt = read(when);
@@ -89,7 +89,7 @@ export function makeShore(seed) {
   for (const h of H) { low = Math.min(low, h); high = Math.max(high, h); }
   const river = channels.flatMap((c) => c.line);
   return {
-    seed, tries, H, at, slope, low, high, tops, home, roads, deepRoot, channels, river, sinks, fingers, plates, terrace: read(terrace), terraceMap: terrace, W, shoreMap, shore, third, when, thirdAt, whenAt, places, springs, spring, springAt: read(spring), softMap: soft, soft: read(soft),
+    seed, tries, H, at, slope, low, high, tops, home, roads, deepRoot, channels, river, sinks, fingers, plates, terrace: read(terrace), terraceMap: terrace, W, shoreMap, shore, third, when, thirdAt, whenAt, places, springs, heap, spring, springAt: read(spring), softMap: soft, soft: read(soft),
     level: levelAt,                                                                                        // how high the water stands here (below -1: none does)
     water: (x, z) => Math.max(0, levelAt(x, z) - at(x, z)),                                                // how deep
     plate: (x, z) => plateAt(plates, x, z),
@@ -208,6 +208,9 @@ function shape(random, tops, home, plates, places) {
   const springs = [sinks[0], place.pools, place.reef, place.crystals].filter(Boolean).map((p, i) => ({ x: p.x, z: p.z, r: p.kind === 'crystals' ? 0.5 : p.kind ? p.r - 0.05 : p.r + 0.42 })), lone = sinks.slice(1).map((p) => [Math.min(...springs.map((q) => Math.hypot(q.x - p.x, q.z - p.z) - q.r)), p]).sort((a, b) => b[0] - a[0])[0]; if (lone) springs.push({ x: lone[1].x, z: lone[1].z, r: lone[1].r + 0.3 });
   // and one or two on top of the ground that is all steps, off to its sides
   for (const t of tops) if (t.make === 'steps') for (let q = 0, k = 0; q < 60 && k < 2; q++) { const a = random() * TAU, d = 0.68 + 0.14 * random(), x = t.x + Math.cos(a) * d, z = t.z + Math.sin(a) * d, r = 0.15 + 0.07 * random(), a1 = random() * TAU; if (Math.max(Math.abs(x), Math.abs(z)) > PLAY - r - 0.08 || toRoad(x, z) < r + 0.24 || channels.some((c) => c.line.some((p) => Math.hypot(p.x - x, p.z - z) < r + p.half + 0.16)) || H[cell(x, z)] < t.y - 0.05 || sinks.some((p) => Math.hypot(p.x - x, p.z - z) < p.r + r + 0.3)) continue; k++; sinks.push({ x, z, r, deep: 0.045, edge: (b) => r * (1 + 0.16 * Math.cos(2 * (b - a1)) + 0.1 * Math.sin(3 * b + a1)) }); }
+  // and beside one of those, level ground left open for a heap of shells (its Elite's to be), 0.4 m across
+  let heap = null; { const t = tops.find((q) => q.make === 'steps'), by = sinks.filter((p) => Math.hypot(p.x - t.x, p.z - t.z) < 0.9);
+    for (let q = 0, best = -1; q < 400; q++) { const a = random() * TAU, d = 0.5 + 0.4 * random(), x = t.x + Math.cos(a) * d, z = t.z + Math.sin(a) * d; if (Math.max(Math.abs(x), Math.abs(z)) > PLAY - 0.26 || H[cell(x, z)] < t.y - 0.05 || by.some((p) => Math.hypot(p.x - x, p.z - z) < p.r + 0.25)) continue; const room = Math.min(0.3, toRoad(x, z) - 0.2, ...channels.map((c) => Math.min(...c.line.map((p) => Math.hypot(p.x - x, p.z - z) - p.half)) - 0.22)) - 0.4 * Math.max(0, Math.min(9, ...by.map((p) => Math.hypot(p.x - x, p.z - z) - p.r)) - 0.3); if (room > best) { best = room; heap = { x, z, r: 0.22 }; } } }
   for (const p of sinks) { const y = H[cell(p.x, p.z)]; each((h, x, z) => {
     const d = Math.hypot(x - p.x, z - p.z); if (d > p.r * 1.5 + 0.25) return h;
     const e = d - p.edge(Math.atan2(z - p.z, x - p.x)), lip = y + (h - y) * smooth(0, 0.22, e);
@@ -215,6 +218,8 @@ function shape(random, tops, home, plates, places) {
   }); }
 
   { const p = place.crystals; round(p.x, p.z, 0.3, (k, d) => { H[k] -= 0.045 * smooth(0.3, 0.16, d); }); }   // (the crater's own pool)
+
+  if (heap) { const y = H[cell(heap.x, heap.z)]; round(heap.x, heap.z, heap.r + 0.12, (k, d) => { H[k] += (y - H[k]) * smooth(heap.r + 0.12, heap.r, d); }); }
 
   // the roads again, through all that: level across, and climbing no faster than ROAD
   const firm = new Uint8Array(N * N);
@@ -253,7 +258,7 @@ function shape(random, tops, home, plates, places) {
   within(H, 0.09);
   // (what was worn to open the way may have come down into a bed)
   for (const c of channels) settle(H, c.line);
-  return { H, roads: roads.slice(0, 3), deepRoot: roads[3], channels, sinks, fingers, terrace, soft, springs, firm };
+  return { H, roads: roads.slice(0, 3), deepRoot: roads[3], channels, sinks, fingers, terrace, soft, springs, firm, heap };
 }
 
 // No ledge or pit is left that half a jump (`step`, m) wouldn't get up or out of, by some way from the middle: what none reaches is brought to where one does
