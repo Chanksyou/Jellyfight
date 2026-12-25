@@ -402,6 +402,7 @@ class Jungle {
       bed: 'jungle',                       // its own sound (ambience.js), and what of it reaches the jelly:
       hears: (p) => this.hears(p),
       ground: this.ground,                 // the floor isn't flat: its height under a point (bug-nav.js, habitats.js), the Hollow's floor included
+      hills: (x, z) => this.ground(x, z) + this.crawl.rise(x, z),   // what the camera looks over: that, and the Heartroots and stones on it (camera.js)
       start: [start.x, at(start.x, start.z) + 0.002, start.z], face: Math.atan2(-start.x, -start.z),   // looking across the clearing at the Elderbell and the three roads
       boss: this.bossBlock(),
       vents: [], climbs: [], walls: [], spots,

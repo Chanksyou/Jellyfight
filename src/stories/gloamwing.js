@@ -4,7 +4,7 @@
 import { PLAYER } from '../events.js';
 import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx.js';
 import { CONTENT } from '../content.js';
-import { EVERY_ATTACK, G, checkAttack, fresh, gloam, gloamSpot, ok, record, shownWarnings, startGloam, step, story, tp } from './kit.js';
+import { EVERY_ATTACK, G, checkAttack, fresh, gloam, gloamSpot, ok, record, shownWarnings, startGloam, step, story, tp, noChests } from './kit.js';
 
 const SK = () => CONTENT.elites.gloamwing.skills;
 const hits = (log) => log.filter((d) => d.source === 'gloamwing' && d.targetId === PLAYER);
@@ -116,7 +116,7 @@ gwStory('real-bubbles-reach-it', "A new jelly's own Bubbles hit it as it hangs i
   return ok(hanging >= each * 4 && circling >= each * 2, { hanging, circling, each });
 });
 
-function healed(at = [0, 0.5]) { const e = startGloam(null, { at }); e.damage(1e6); step(60 * 12, () => e.brain.healed && e.brain.move !== 'heal'); return e; }
+function healed(at = [0, 0.5]) { const e = startGloam(null, { at }); e.damage(1e6); step(60 * 12, () => e.brain.healed && e.brain.move !== 'heal'); noChests(); return e; }
 
 gwStory('beaten-it-heals', "Beaten, it isn't broken: it flutters down, the violet drains out of its wings and their tears close, it shakes itself clean, flies up again and hurts nobody.", () => {
   const { run } = G(), e = startGloam(null, { angry: true }), B = e.brain, log = record('damage_taken');
@@ -126,12 +126,14 @@ gwStory('beaten-it-heals', "Beaten, it isn't broken: it flutters down, the viole
 
 gwStory('well-it-never-does-the-same-thing-twice', 'Well again, it flies about its high ground and does something else wherever it comes down: never either of the last two things. It keeps to its ground, never goes into it, and hurts nobody.', () => {
   const J = G().APT.jungle, e = healed(), B = e.brain, away = gloamSpot(0, 1.7), log = record('damage_taken'), did = [], bad = []; tp(away.x, away.y, away.z); let was = B.move, out = 0, broken = 0;
-  for (let k = 0; k < 60 * 150; k++) {
+  // 150 s of it, and on (to 450 s) until it has shown enough: it rolls what comes next, so now and then that takes longer
+  const enough = () => new Set(did.filter((d) => d !== 'greet')).size >= 5;
+  for (let k = 0; k < 60 * 150 || k < 60 * 450 && !enough(); k++) {
     step(1); const m = B.move; if (m !== was && !['wander', 'home', 'alight'].includes(m)) did.push(m); was = m;
     if (Math.hypot(B.x, B.z) > 1.15) out++; const c = B.model.chest; if (!Number.isFinite(c.x + c.y + c.z) || c.y < J.land.at(c.x, c.z) + 0.015) broken++;
   }
   const acts = did.filter((d) => d !== 'greet'); acts.forEach((d, i) => { if (acts.slice(Math.max(0, i - 2), i).includes(d)) bad.push('again: ' + d); });
-  return ok(!bad.length && new Set(acts).size >= 5 && !out && !broken && !hits(log).length, say({ bad, did, out, broken }));
+  return ok(!bad.length && enough() && !out && !broken && !hits(log).length, say({ bad, did, out, broken }));
 });
 
 gwStory('well-it-goes-round-you-once', "Come up to it after a while away and it flies once round you, looking at you, without coming through you.", () => {

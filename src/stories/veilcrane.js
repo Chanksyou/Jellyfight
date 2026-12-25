@@ -6,7 +6,7 @@ import { PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
 import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx.js';
 import { BEAT } from '../jungle-elder.js';
-import { EVERY_ATTACK, G, checkAttack, crane, craneSpot, fresh, ok, record, shownWarnings, startCrane, step, story, tp, volumePairs } from './kit.js';
+import { EVERY_ATTACK, G, checkAttack, crane, craneSpot, fresh, ok, record, shownWarnings, startCrane, step, story, tp, volumePairs, noChests } from './kit.js';
 
 const SK = () => CONTENT.elites.veilcrane.skills;
 const hits = (log) => log.filter((d) => d.source === 'veilcrane' && d.targetId === PLAYER);
@@ -92,7 +92,7 @@ crStory('heartbroken-it-dances-harder', 'Under 65% Health it stops and cries out
 // how far its dance is from the Elderbell's beat (s)
 const offBeat = (B) => { const d = Math.abs(B.t - G().APT.jungle.elder.beat); return Math.min(d, Math.abs(BEAT - d)); };
 // beat it, and wait till it's well and has danced its first dance
-function healed(at = [0, 0.32]) { const e = startCrane(null, { at }); e.damage(1e6); step(60 * 30, () => e.brain.healed && e.brain.move === 'stroll'); return e; }
+function healed(at = [0, 0.32]) { const e = startCrane(null, { at }); e.damage(1e6); step(60 * 30, () => e.brain.healed && e.brain.move === 'stroll'); noChests(); return e; }
 
 crStory('beaten-it-heals-and-dances', "Beaten, it isn't broken: it lies down, its colours come back, it gets up and dances once round on the Elderbell's beat, harmless. Its root is well again.", () => {
   const { APT, run } = G(), J = APT.jungle, e = startCrane(null), B = e.brain, log = record('damage_taken'), i = J.stage.elites.findIndex((s) => s.kind === 'veilcrane'), sick = J.elder.heal[i];
@@ -150,7 +150,7 @@ crStory('it-is-seen-head-to-feet', "A bird this tall would fight with its head a
 crStory('well-it-is-seen-head-to-feet-while-you-visit', "Healed, it's as tall as ever, so the view stays its own for as long as you keep it company on its ground, and is yours again once you leave.", () => {
   const { tpc } = G(), P = G().player.position, tilt = tpc.pitch, e = healed(), B = e.brain, v = new THREE.Vector3(); let seen = 0, n = 0;
   for (let k = 0; k < 60 * 30; k++) { const dx = e.base.x + B.x - P.x, dz = e.base.z + B.z - P.z; tpc.yaw = Math.atan2(-dx, -dz); step(1); if (k % 10 || Math.hypot(dx, dz) > 1) continue; n++; const [x, y] = v.copy(B.model.eyes).project(tpc.camera).toArray(); if (Math.abs(x) < 1 && Math.abs(y) < 1) seen++; }
-  const view = tpc.viewPitch, far = craneSpot(0, 1.9); tp(far.x, far.y, far.z); step(300);
+  const view = tpc.viewPitch, far = craneSpot(0, 1.9); tp(far.x, far.y, far.z); tpc.yaw = Math.PI; step(300);   // (looking with open ground behind: where the bird stopped could leave a bank there, and the view tilts over one)
   return ok(n > 20 && seen / n > 0.9 && view < tilt - 0.2 && Math.abs(tpc.viewPitch - tilt) < 0.05, say({ seen: seen / n, n, view, tilt, after: tpc.viewPitch }));
 });
 
