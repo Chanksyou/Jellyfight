@@ -4,7 +4,7 @@
 // chips of the bog's drowned wood, broken plates of the Paleshore's salt, among its own weed and shells. Three lines of it lie along every beach:
 //
 //   the tideline   where the common waves stop. Small, wet and dark; the sea still has hold of it: weed lifts and swings in each wash, shells roll and settle
-//   the wrack      where the long wave stops (coast-swell.js), so above it is safe: a thick dark band of dried weed that wanders and breaks, full of what else came in
+//   the wrack      just above where the last of the water gets to, the long wave's too where that comes (coast-swell.js), so above it is safe: a dark band of dried weed that wanders and breaks, full of what else came in
 //   the old line   higher still, from some night long ago: bleached, thin, half under the sand
 //
 // And, once each on a map: a great tree, roots and all, with the sand drifted up against it; the ribs of something far too big, down at the end of the beach; and a loose
@@ -96,7 +96,9 @@ const SHAPES = {
   // --- weed. A strap of kelp, dried in folds; a tuft that forks, with its bladders; and sea-lace
   strap: [6, WEED, (S, R) => { const W = R(0.05, 0.1), p1 = R(0, 9), way = R(-1.6, 1.6), curl = R(2, 5); let a = -way / 2, x = 0, z = -0.45; const C = Array.from({ length: 13 }, () => { const p = [x, z, a]; a += way / 12 + 0.22 * sin(p1 + x * 9 + z * 7); x += sin(a) / 13; z += cos(a) / 13; return p; }); S.sheet(12, 2, (u, v, o, i) => { const [x_, z_, a_] = C[i], s = v * 2 - 1, w = W * max(0.02, sin(PI * min(1, 0.1 + u * 0.92)) ** 0.55) * (1 + 0.25 * sin(u * 21 + p1 + s)), fold = 0.028 * (0.5 + 0.5 * sin(u * curl * TAU + p1)) * smooth(0, 0.15, u); o[0] = x_ + cos(a_) * w * s; o[2] = z_ - sin(a_) * w * s; o[1] = 0.004 + fold + abs(s) * 0.03 * (0.5 + 0.5 * sin(u * 15 + p1 + s * 2)); o[3] = 0.5 + 0.25 * sin(u * 7 + p1); o[4] = 0.75 + 0.25 * min(1, o[1] * 30); o[5] = u; o[7] = s; o[8] = u * 9; }, { by: [3, 1] }); }],
   tuft: [5, WEED, (S, R) => { const go = (x, z, a, l, w, y, deep, along) => { const X = x + cos(a) * l, Z = z + sin(a) * l, Y = R(0.005, 0.07); S.sheet(2, 1, (u, v, o) => { const s = v * 2 - 1, k = w * (1 - 0.25 * u), b = 0.04 * sin(PI * u); o[0] = mix(x, X, u) - sin(a) * (k * s + b); o[2] = mix(z, Z, u) + cos(a) * (k * s + b); o[1] = mix(y, Y, u) + 0.012 * sin(PI * u) + 0.006 * s; o[3] = along + u * 0.25; o[4] = 0.5 + 0.5 * min(1, o[1] * 18); o[5] = along + 0.25 * u; o[7] = s; o[8] = u * 2; }, { by: [2, 1] }); if (deep < 3 && R(0, 1) < 0.5) S.sheet(2, 4, (u, v, o) => { const p = PI * u, q = 0.045; o[0] = X + cos(v * TAU) * sin(p) * q; o[2] = Z + sin(v * TAU) * sin(p) * q; o[1] = Y + 0.02 + cos(p) * q * 0.8; o[3] = 0.9; o[5] = along + 0.25; }, { round: true, by: null }); if (deep) for (const s of [-1, 1]) go(X, Z, a + s * R(0.25, 0.75), l * R(0.7, 1), w * 0.85, Y, deep - 1, along + 0.25); }; for (let i = 0; i < 2; i++) go(-0.35, 0, R(-0.5, 0.5), R(0.22, 0.28), 0.032, 0.01, 2, 0); }],
-  lace: [5, WEED, (S, R) => { let a = R(0, TAU), x = 0, z = 0; const turn = R(0.5, 1.1) * (R(0, 1) < 0.5 ? -1 : 1), C = Array.from({ length: 19 }, () => { const p = [x, z, a]; a += turn * R(-0.3, 1); x += cos(a) * 0.13; z += sin(a) * 0.13; return p; }), mx = C.reduce((s, p) => s + p[0], 0) / 19, mz = C.reduce((s, p) => s + p[1], 0) / 19, w = R(0.012, 0.02); S.sheet(18, 1, (u, v, o, i) => { const [x_, z_, a_] = C[i], s = v * 2 - 1; o[0] = x_ - mx - sin(a_) * w * s; o[2] = z_ - mz + cos(a_) * w * s; o[1] = 0.006 + 0.022 * (0.5 + 0.5 * sin(u * 23 + turn * 9)) + 0.004 * s; o[3] = u; o[4] = 0.75; o[5] = 0.3 + 0.7 * u; o[7] = s; o[8] = u * 20; }, { by: [2, 1] }); }],
+  // a few stalks that came loose together, and lie nearly the same way
+  stalks: [6, WEED, (S, R) => { for (let i = 0; i < 5; i++) { const x0 = R(-0.07, 0.07), z0 = R(-0.5, -0.3), a = R(-0.4, 0.4), bend = R(-1.1, 1.1), l = R(0.35, 0.85), w = R(0.008, 0.02), hue = R(0, 1), p1 = R(0, 9); S.sheet(6, 1, (u, v, o) => { const s = v * 2 - 1, t = u * l, k = w * (1 - 0.75 * u); o[0] = x0 + sin(a) * t + bend * t * t + 0.045 * sin(u * 7 + p1) * u + cos(a) * k * s; o[2] = z0 + cos(a) * t - sin(a) * k * s; o[1] = 0.02 + 0.035 * abs(sin(u * 4 + p1)) * u; o[3] = hue; o[4] = 0.8; o[5] = 0.2 + 0.8 * u; o[7] = s; o[8] = u * 8; }, { by: [2, 1] }); } }],
+  lace: [5, WEED, (S, R) => { let a = R(0, TAU), x = 0, z = 0; const turn = R(-2, 2), p1 = R(0, 9), C = Array.from({ length: 19 }, (_, i) => { const p = [x, z, a]; a += turn / 18 + 0.24 * sin(p1 + i * 0.6); x += cos(a) * 0.13; z += sin(a) * 0.13; return p; }), mx = C.reduce((s, p) => s + p[0], 0) / 19, mz = C.reduce((s, p) => s + p[1], 0) / 19, w = R(0.012, 0.02); S.sheet(18, 1, (u, v, o, i) => { const [x_, z_, a_] = C[i], s = v * 2 - 1; o[0] = x_ - mx - sin(a_) * w * s; o[2] = z_ - mz + cos(a_) * w * s; o[1] = 0.006 + 0.022 * (0.5 + 0.5 * sin(u * 23 + turn * 9)) + 0.004 * s; o[3] = u; o[4] = 0.75; o[5] = 0.3 + 0.7 * u; o[7] = s; o[8] = u * 20; }, { by: [2, 1] }); }],
   // --- the pools
   // a crust of barnacles: little craters, crowded
   barnacles: [4, BONE, (S, R) => { const all = []; for (let t = 0; t < 90 && all.length < 8; t++) { const a = R(0, TAU), d = 0.42 * sqrt(R(0, 1)), r = R(0.08, 0.16), x = cos(a) * d, z = sin(a) * d; if (all.every((p) => hypot(p[0] - x, p[1] - z) > (p[2] + r) * 0.86)) all.push([x, z, r, R(0.7, 1.3)]); } for (const [x, z, r, h] of all) S.sheet(3, 5, (u, v, o, i) => { const k = [1, 0.52, 0.4, 0][i], a = v * TAU + r * 50; o[0] = x + cos(a) * r * k * (1 + 0.1 * (i === 0) * sin(a * 3)); o[2] = z + sin(a) * r * k; o[1] = [-0.05, r * h, r * h * 0.92, r * h * 0.4][i]; o[3] = [0.1, 0.9, 0.3, 0][i]; o[4] = [0.55, 1.05, 0.5, 0.08][i]; }, { round: true, by: [[0, 1, 3], 3] }); }],
@@ -112,10 +114,10 @@ const SHAPES = {
 const LAID = {
   cockle: { size: [0.013, 0.031], sink: 0.05, look: 'shell' }, whelk: { size: [0.016, 0.036], sink: 0.02, roll: 0.24, look: 'shell' }, razor: { size: [0.034, 0.058], sink: 0.01, look: 'shell' }, nautilus: { size: [0.05, 0.062], sink: 0.05, look: 'paper' }, limpet: { size: [0.009, 0.019], sink: 0.05, look: 'shell' },
   purse: { size: [0.022, 0.034], drape: true, sink: 0, look: 'horn' }, cuttle: { size: [0.034, 0.062], sink: 0.02, look: 'chalk' }, coral: { size: [0.022, 0.045], sink: 0.03, look: 'chalk' }, twig: { size: [0.05, 0.16], drape: true, sink: 0.004, look: 'wood' }, seed: { size: [0.013, 0.026], sink: 0.05, roll: 0.2, look: 'seed' }, bog: { size: [0.02, 0.055], sink: 0.02, look: 'bog' }, salt: { size: [0.034, 0.078], sink: 0.035, look: 'salt' }, pebble: { size: [0.007, 0.03], sink: 0.06, look: 'stone' },
-  strap: { size: [0.05, 0.135], drape: true, sink: 0, look: 'weed' }, tuft: { size: [0.05, 0.105], drape: true, sink: 0, look: 'weed' }, lace: { size: [0.055, 0.12], drape: true, sink: 0, look: 'weed' },
+  strap: { size: [0.05, 0.135], drape: true, sink: 0, look: 'weed' }, tuft: { size: [0.05, 0.105], drape: true, sink: 0, look: 'weed' }, stalks: { size: [0.05, 0.125], drape: true, sink: 0, look: 'weed' }, lace: { size: [0.055, 0.12], drape: true, sink: 0, look: 'weed' },
   barnacles: { size: [0.028, 0.056], sink: 0.02, look: 'barnacle' }, mussels: { size: [0.046, 0.082], sink: 0.03, look: 'mussel' }, urchin: { size: [0.026, 0.046], sink: 0.02, look: 'urchin' }, star: { size: [0.032, 0.058], sink: 0, look: 'star' }, chiton: { size: [0.014, 0.024], sink: 0, look: 'stone' }, clam: { size: [0.024, 0.04], sink: 0.12, look: 'shell' },
 };
-const COLOURS = { shell: '#b8ab9e #8f8078 #a3a1a6 #c6bbb0 #77695f', paper: '#a6a7a8 #8f9294', horn: '#3a3029 #54463a', chalk: '#b3ab9f #9a9186', wood: '#8d857b #a1978a #6a6158', seed: '#2f2a22 #38403a #4b3d31', bog: '#1b1815 #2b2520', salt: '#7d8391 #989da8', stone: '#3b3e47 #54504f #6d6660 #8d857b #a59c91', weed: '#4b4234 #5c5140 #6c604b #3f3d31 #554a3c', pale: '#8f8472 #7b7160 #a09581', barnacle: '#a5a29c #bdb8b0', mussel: '#2a3447 #40536c #768393', urchin: '#333c55 #465266 #5c6a7e', star: '#7390a8 #a3978a #86a0a0 #b3a596', husk: '#8f949a #7c8188', bone: '#a79e8f #8a8173', sand: '#a2988c #8f867c' };
+const COLOURS = { shell: '#b8ab9e #8f8078 #a3a1a6 #c6bbb0 #77695f', paper: '#a6a7a8 #8f9294', horn: '#3a3029 #54463a', chalk: '#b3ab9f #9a9186', wood: '#8d857b #a1978a #6a6158', seed: '#2f2a22 #38403a #4b3d31', bog: '#1b1815 #2b2520', salt: '#7d8391 #989da8', stone: '#3b3e47 #54504f #6d6660 #8d857b #a59c91', weed: '#5a4733 #5c5140 #6c604b #45422f #4c4f36', pale: '#8f8472 #7b7160 #a09581', barnacle: '#a5a29c #bdb8b0', mussel: '#2a3447 #40536c #768393', urchin: '#333c55 #465266 #5c6a7e', star: '#7390a8 #a3978a #86a0a0 #b3a596', husk: '#8f949a #7c8188', bone: '#a79e8f #8a8173', sand: '#a2988c #8f867c' };
 
 // --- the lines ---------------------------------------------------------------------------
 // where a map of the ground (F, a number a square) goes through 0: lines of points, each line going one way
@@ -136,12 +138,19 @@ class Drift {
   constructor(ctx) {
     const R = this.random = rng(ctx.seed * 173 + 71), { land, swell } = ctx; Object.assign(this, { name: 'wrack', ctx, land, laid: [], big: [], solids: [], casts: [] });
     this.R = (a, b) => a + (b - a) * R(); this.pick1 = (l) => l[(R() * l.length) | 0];
-    this.high = LONG.high;
+    this.reach = this.waves(swell); this.safe = (x, z) => max(swell.tall(x, z) + 0.012, this.reach(x, z) + 0.007);      // (above this no wave comes, m)
     this.colours = Object.fromEntries(Object.entries(COLOURS).map(([k, d]) => [k, LOOK.list('coast-wrack-' + k, d.split(' ')).map((c) => new THREE.Color(c).convertSRGBToLinear())]));
     this.much = LOOK.nums('coast-wrack-much', [1, 1, 1, 1, 1]);       // the tideline, the wrack, the old line, the stones, the pools
     this.shapes = Object.fromEntries(Object.entries(SHAPES).map(([k, [many, skin, make]]) => [k, Array.from({ length: many }, (_, i) => { const S = new Shape(skin); make(S, this.R, i); return S.done(true); })]));
     this.greatThings(); this.strand(); this.stones(); this.pools(); this.husk();
     this.laid.sort((a, b) => !!a.raw - !!b.raw); this.bake(); this.bells();      // (small pieces first: it bakes about a tenth quicker)
+  }
+  // how high the long wave comes on the beach near (x, z), m: next to nothing where it never gets to, up the creeks. (Its own map stops at the edge of its reach; this carries that on up the beach)
+  waves(swell) {
+    const n = 90, w = 2 * HALF / n, q = 3; let S = new Float32Array(n * n); for (let k = 0; k < S.length; k++) S[k] = swell.longShare((k % n + 0.5) * w - HALF, (((k / n) | 0) + 0.5) * w - HALF);
+    const pass = (step, f) => { const was = S; S = new Float32Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { let v = 0; for (let d = -q; d <= q; d++) { const c = max(0, min(n - 1, (step ? j : i) + d)); v = f(v, was[step ? c * n + i : j * n + c]); } S[j * n + i] = v; } };
+    for (const s of [0, 1]) pass(s, max); for (const s of [0, 1]) pass(s, (a, b) => a + b / (2 * q + 1)); const done = S;
+    return (x, z) => { const X = max(0, min(n - 1.001, (x + HALF) / w - 0.5)), Z = max(0, min(n - 1.001, (z + HALF) / w - 0.5)), i = X | 0, j = Z | 0, k = j * n + i; return LONG.high * mix(mix(done[k], done[k + 1], X - i), mix(done[k + n], done[k + n + 1], X - i), Z - j); };
   }
   // how the ground lies under something r wide: which way is up from it, and how far it falls away from flat there (m)
   seat(x, z, r) {
@@ -158,16 +167,17 @@ class Drift {
   raw(kind, S, x, y, z, look, more) { const list = this.colours[look]; S.done(); this.laid.push({ kind, S, x, y, z, r: S.wide, size: 1, turn: 0, sink: 0, a: list[0], b: list[list.length - 1], bright: 1, own: this.R(0, 1), wet: 0, roll: 0, raw: true, ...more }); }
 
   strand() {
-    const { land, ctx: { swell, taken, here, seed }, R, high, much } = this, { at } = land, wander = noise(rng(seed * 31 + 9)), thick = noise(rng(seed * 31 + 10)), lines = this.lines = {}, T = { x: 0, z: 0 };
+    const { land, ctx: { swell, taken, here, seed, start }, R, much } = this, { at } = land, wander = noise(rng(seed * 31 + 9)), thick = noise(rng(seed * 31 + 10)), lines = this.lines = {}, T = { x: 0, z: 0 };
     // (`up`: how high each lies over 0 or over the common waves' reach, and how far it strays from there, m of height)
     const ROWS = {
       tide: { up: (tall) => tall + 0.004, stray: 0.003, wide: [0.012, 0.035], each: 17 * much[0], many: { strap: 3, tuft: 3, lace: 5, cockle: 3, whelk: 3, limpet: 2, razor: 1, pebble: 6, seed: 0.6, coral: 0.8, bog: 1 } },
-      wrack: { up: (tall) => max(tall + 0.012, high + 0.007), stray: 0.006, wide: [0.035, 0.085], each: 42 * much[1], many: { strap: 9, tuft: 8, lace: 8, twig: 7, cockle: 5, whelk: 3, razor: 2, limpet: 2, purse: 1.4, cuttle: 0.8, coral: 1.5, seed: 1.9, bog: 4, pebble: 2 } },
-      old: { up: (tall) => max(tall + 0.03, high + 0.046), stray: 0.017, wide: [0.015, 0.045], each: 11 * much[2], many: { twig: 5, lace: 3, strap: 3, tuft: 1.5, cockle: 3, whelk: 1.5, razor: 1, cuttle: 0.5, coral: 0.7, seed: 0.5, bog: 1 } },
+      wrack: { up: (tall, reach) => max(tall + 0.012, reach + 0.007), stray: 0.006, wide: [0.035, 0.085], each: 34 * much[1], many: { strap: 5, tuft: 7, lace: 5, twig: 7, cockle: 5, whelk: 3, razor: 2, limpet: 2, purse: 1.4, cuttle: 0.8, coral: 1.5, seed: 1.9, bog: 4, pebble: 2 } },
+      old: { up: (tall, reach) => max(tall + 0.036, reach + 0.046), stray: 0.017, wide: [0.015, 0.045], each: 11 * much[2], many: { twig: 5, lace: 3, strap: 3, tuft: 1.5, cockle: 3, whelk: 1.5, razor: 1, cuttle: 0.5, coral: 0.7, seed: 0.5, bog: 1 } },
     };
     const tall = Float32Array.from(land.H, (h, k) => (h < 0 || h > 0.2 ? 0 : swell.tall(mid(k % N), mid((k / N) | 0))));
+    const reach = Float32Array.from(tall, (t, k) => (t ? this.reach(mid(k % N), mid((k / N) | 0)) : 0));
     for (const [name, row] of Object.entries(ROWS)) {
-      const F = new Float32Array(N * N); for (let k = 0; k < F.length; k++) { const h = land.H[k]; F[k] = h - 0.2; if (h < 0 || h > 0.2) continue; F[k] = h - row.up(tall[k]); if (abs(F[k]) > row.stray * 4.2) continue; const x = mid(k % N), z = mid((k / N) | 0); F[k] -= row.stray * (1 + wander(x / 0.34 + (name === 'old' ? 60 : 0), z / 0.34) * 1.5 + 0.6 * wander(x / 0.13 + 5, z / 0.13)); }
+      const F = new Float32Array(N * N); for (let k = 0; k < F.length; k++) { const h = land.H[k]; F[k] = h - 0.2; if (h < 0 || h > 0.2) continue; F[k] = h - row.up(tall[k], reach[k]); if (abs(F[k]) > row.stray * 4.2) continue; const x = mid(k % N), z = mid((k / N) | 0); F[k] -= row.stray * (1 + wander(x / 0.34 + (name === 'old' ? 60 : 0), z / 0.34) * 1.5 + 0.6 * wander(x / 0.13 + 5, z / 0.13)); }
       // (on sand, in play, off the wet flat in the middle, and nowhere too steep for a thing to stay)
       const good = (x, z) => max(abs(x), abs(z)) < PLAY + 0.12 && land.shore(x, z) < 1.45 && max(land.rockAt[0](x, z), land.rockAt[1](x, z), land.rockAt[2](x, z)) < 0.35 && land.slope(x, z) < 0.66 && !land.sinks.some((p) => hypot(p.x - x, p.z - z) < p.r * 1.25) && !this.big.some((b) => b.spots.some((p) => hypot(p.x - x, p.z - z) < p.r * 0.8)) && hypot(x, z) > 0.8;
       const kept = lines[name] = []; for (const line of contour(F)) { let run = []; for (const p of [...line, null]) { if (p && good(...p)) run.push(p); else { if (run.length > (name === 'tide' ? 4 : 7)) kept.push(run); run = []; } } }
@@ -175,13 +185,22 @@ class Drift {
       for (const line of kept) {
         const far = [0]; for (let i = 1; i < line.length; i++) far.push(far[i - 1] + hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1])); const long = far[far.length - 1]; let i = 0;
         const on = (s) => { while (i > 0 && far[i] > s) i--; while (i < line.length - 2 && far[i + 1] < s) i++; const f = (s - far[i]) / (far[i + 1] - far[i] || 1), a = line[max(0, i - 1)], b = line[i], c = line[i + 1], d = line[min(line.length - 1, i + 2)]; T.x = mix(b[0], c[0], f); T.z = mix(b[1], c[1], f); const u = mix(c[0] - a[0], d[0] - b[0], f), w = mix(c[1] - a[1], d[1] - b[1], f), l = hypot(u, w) || 1; T.u = u / l; T.w = w / l; if (at(T.x - T.w * 0.04, T.z + T.u * 0.04) < at(T.x + T.w * 0.04, T.z - T.u * 0.04)) { T.u = -T.u; T.w = -T.w; } return T; };      // (which way it goes on: uphill is always to its right, (-w, u))
-        // how much lies here, 0..1: it comes in heaps, with gaps; where a trail crosses it there is next to nothing; and the open beach has the most
-        const load = (x, z, s) => smooth(-0.3, 0.3, thick(x / 0.52 + (name === 'old' ? 40 : 0), z / 0.52) + (name === 'old' ? -0.2 : 0.06) + 1.2 * min(0.02, swell.tall(x, z)) / 0.02 * 0.12) * smooth(0, name === 'tide' ? 0.06 : 0.26, min(s, long - s)) * smooth(0.08, 0.24, here(x, z).road);
+        // how much lies here, 0..1: it comes in heaps, with gaps of bare sand between; where a trail crosses it there is next to nothing, and little round the start; and the open beach has the most
+        const load = (x, z, s) => smooth(-0.36, 0.0, thick(x / 0.21 + (name === 'old' ? 90 : 20), z / 0.21) - (name === 'old' ? 0.46 : 0.28) * smooth(1.7, 0.8, hypot(start.x - x, start.z - z))) * smooth(-0.3, 0.3, thick(x / 0.52 + (name === 'old' ? 40 : 0), z / 0.52) + (name === 'old' ? -0.2 : 0.06) + 1.2 * min(0.02, swell.tall(x, z)) / 0.02 * 0.12) * smooth(0, name === 'tide' ? 0.06 : 0.26, min(s, long - s)) * smooth(0.08, 0.24, here(x, z).road);
         // the weed itself, matted: a low band, thick in its middle, that comes apart at its edges
         if (name !== 'tide') for (let s0 = 0, S = 0.3; s0 < long - 0.03; s0 += S) {
-          const o = { ...on(min(long, s0 + S / 2)) }, y0 = at(o.x, o.z), l = min(S, long - s0), nu = max(2, Math.ceil(l / 0.04)), M = new Shape(MAT); let most = 0;
-          M.sheet(nu, 4, (u, v, q) => { const s = s0 + u * l, { x, z, u: a, w } = on(s), m = load(x, z, s) * (name === 'old' ? 0.7 : 1), across = v * 2 - 1, W = mix(...row.wide, m) * 1.35 * (1 + 0.55 * wander(x / 0.09 + 20, z / 0.09) + 0.4 * thick(x / 0.045 + across * 3, z / 0.045)), y1 = at(x, z); let e = across * W; for (let q = 0; q < 6 && abs(at(x - w * e, z + a * e) - y1) > 0.02; q++) e *= 0.7; const X = x - w * e, Z = z + a * e, hump = 1 - across * across; most = max(most, m); q[0] = X - o.x; q[2] = Z - o.z; q[1] = at(X, Z) - y0 + -0.0015 + hump * (0.005 + (name === 'old' ? 0.002 : 0.0085) * m * (0.65 + wander(x / 0.05, z / 0.05 + across))); q[4] = mix(0.6, 1, hump); q[6] = m * hump ** 0.6; q[3] = 0.5 + 0.7 * wander(x / 0.2 + 3, z / 0.2); q[7] = s / 0.17; q[8] = e / 0.17 + (name === 'old' ? 0.4 : 0); }, { by: [2, 2] });
+          const o = { ...on(min(long, s0 + S / 2)) }, y0 = at(o.x, o.z), l = min(S, long - s0), nu = max(2, Math.ceil(l / 0.035)), M = new Shape(MAT), old = name === 'old'; let most = 0;
+          // (it lies in lumps, each edge of it goes its own way, and it does not go up a bank)
+          M.sheet(nu, 6, (u, v, q) => {
+            const s = s0 + u * l, { x, z, u: a, w } = on(s), across = v * 2 - 1, side = across < 0 ? 40 : 0, m = load(x, z, s) * (old ? 0.7 : 1) * max(0.25, min(1.15, 0.72 + 1.1 * thick(x / 0.13 + 9, z / 0.13))), W = mix(...row.wide, m) * 1.35 * (1 + 0.75 * wander(x / 0.12 + 20 + side, z / 0.12)), y1 = at(x, z); let e = across * W + 0.03 * wander(x / 0.2 + 70, z / 0.2);
+            for (let g = 0; g < 12 && abs(at(x - w * e, z + a * e) - y1) > 0.02; g++) e *= 0.88; const X = x - w * e, Z = z + a * e, hump = 1 - across * across, heap = max(0, 0.5 + 1.2 * wander(X / 0.055, Z / 0.055)); most = max(most, m);
+            q[0] = X - o.x; q[2] = Z - o.z; q[1] = at(X, Z) - y0 - 0.0015 + hump * (0.003 + (old ? 0.004 : 0.013) * m * heap); q[4] = mix(0.7, 1, min(1, hump * (0.4 + heap))); q[6] = m * hump ** 0.6; q[3] = 0.5 + 0.9 * wander(x / 0.16 + 3, z / 0.16 + across); q[7] = s / 0.17; q[8] = e / 0.17 + (old ? 0.4 : 0);      // (uphill)
+          }, { by: [2, 2] });
           if (most > 0.12) this.raw('mat', M, o.x, y0, o.z, name === 'old' ? 'pale' : 'weed', { keep: true, line: name });
+        }
+        if (name !== 'tide') for (let s = -0.08; s < long + 0.08; s += R(0.025, 0.09)) {
+          const { x: X, z: Z, u, w } = on(s), m = load(X, Z, min(long - 0.05, max(0.05, s))), side = R(0, 1) < 0.5 ? -1 : 1, off = side * mix(...row.wide, m) * R(0.35, 1.15), x = X - w * off, z = Z + u * off, kind = R(0, 1) < 0.62 ? 'stalks' : R(0, 1) < 0.6 ? 'lace' : 'strap';
+          if ((s > 0 && s < long && m < 0.04) || taken(x, z, 0.02) || !good(x, z) || here(x, z).road < 0.16) continue; this.put(kind, x, z, { line: name, look: name === 'old' ? 'pale' : 'weed', turn: Math.atan2(u, w) + (R(0, 1) < 0.5 ? PI : 0) + R(-0.75, 0.75), still: true });
         }
         // and what lies in it. Like comes in with like, so what there is most of changes as you go along it
         for (let s = R(0, 0.03); s < long; s += R(0.3, 1.7) / row.each) {
@@ -237,7 +256,7 @@ class Drift {
   find(tries, from, along, { low = 0.02, high = 0.24, road = 0.34, apart = 0.4, score = () => 0 }) {
     const { land, ctx: { taken, here, start }, R } = this; let best = null, top = -1e9;
     for (let t = 0; t < (best ? tries : tries * 4); t++) {      // (where there is hardly room for it, it looks for longer)
-      const p = from(), y0 = land.at(p.x, p.z); if (y0 < low - 0.04 || y0 > high + 0.04) continue; const pts = along(p); if (!pts.every(([x, z, r]) => { const y = land.at(x, z), S = here(x, z); return max(abs(x), abs(z)) < PLAY - 0.08 && y > low && y < high && hypot(x, z) > 1.02 + r && S.road > road + r && !taken(x, z, r) && land.slope(x, z) < 0.5 && S.calm > 0.9 && max(S.black, S.stone, S.salt) < 0.25 && hypot(start.x - x, start.z - z) > 0.8 && !this.big.some((b) => b.spots.some((q) => hypot(q.x - x, q.z - z) < q.r + r + apart)); })) continue;
+      const p = from(), y0 = land.at(p.x, p.z); if (y0 < low - 0.04 || y0 > high + 0.04) continue; const pts = along(p); if (!pts.every(([x, z, r]) => { const y = land.at(x, z), S = here(x, z); return max(abs(x), abs(z)) < PLAY - 0.08 && y > low && y < high && hypot(x, z) > 1.02 + r && S.road > road + r && !taken(x, z, r) && land.slope(x, z) < 0.5 && S.calm > 0.9 && max(S.black, S.stone, S.salt) < 0.25 && hypot(start.x - x, start.z - z) > 0.8 && !land.sinks.some((q) => hypot(q.x - x, q.z - z) < q.r * 1.2 + r + 0.16) && !this.big.some((b) => b.spots.some((q) => hypot(q.x - x, q.z - z) < q.r + r + apart)); })) continue;
       const s = score(p, pts) + R(0, 0.25); if (s > top) { top = s; best = { ...p, pts }; }
     }
     return best;
@@ -254,7 +273,7 @@ class Drift {
     // (turned about: a sheet's triangles face inward, and what faces inward lets the jelly in and not out)
     const solid = (S, x, y, z, name) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(Array.from({ length: S.n * 3 }, (_, i) => S.v[((i / 3) | 0) * ROW + i % 3] + [x, y, z][i % 3]), 3)); g.setIndex(S.fine.slice().reverse()); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ visible: false })); m.name = name; m.userData.noCollide = true; m.userData.noCameraFade = false; m.userData.crawl = true; ctx.root.add(m); this.solids.push(m); };
     // the tree: it came a long way, root and all. It lies along the wrack with its root to the sea's side
-    const L = 0.56, tree = this.find(5000, any, ({ x, z, a }) => [-1, -0.55, 0, 0.55, 1].map((k) => [x + cos(a) * L * k, z + sin(a) * L * k, k === -1 ? 0.2 : 0.09]), { low: 0.03, high: 0.26, road: 0.17, score: ({ x, z }) => -0.6 * abs(at(x, z) - this.high) / 0.05 - 0.35 * hypot(x - flats.x, z - flats.z) });
+    const L = 0.56, tree = this.find(5000, any, ({ x, z, a }) => [-1, -0.55, 0, 0.55, 1].map((k) => [x + cos(a) * L * k, z + sin(a) * L * k, k === -1 ? 0.2 : 0.09]), { low: 0.03, high: 0.26, road: 0.17, score: ({ x, z }) => -0.6 * abs(at(x, z) - this.safe(x, z)) / 0.05 - 0.35 * hypot(x - flats.x, z - flats.z) });
     if (tree) {
       const { x, z, a } = tree, u = cos(a), w = sin(a);
       for (const [k, s, h, r] of [[-0.75, 0.05, 0.03, 0.12], [-0.25, 0.07, 0.034, 0.13], [0.3, 0.06, 0.036, 0.13], [0.8, 0.05, 0.03, 0.11], [0.95, 0, 0.03, 0.1], [-0.4, -0.09, 0.018, 0.1], [0.45, -0.09, 0.02, 0.11]]) this.drift(x + u * L * k - w * s, z + w * L * k + u * s, h, r);
@@ -290,7 +309,7 @@ class Drift {
       keep('ribs', chest.pts.map(([X, Z]) => ({ x: X, z: Z, r: 0.09 })), casts);
     }
     // the bells: on a quiet stretch of the wrack, a hand or two apart, side by side
-    let row = null; for (let Q = 7; Q > 3 && !row; Q--) row = this.find(900, any, ({ x, z }) => { const gx = at(x + 0.12, z) - at(x - 0.12, z), gz = at(x, z + 0.12) - at(x, z - 0.12), l = hypot(gx, gz) || 1, pts = []; let px = x, pz = z; for (let i = 0; i < Q; i++) { pts.push([px, pz, 0.05]); px += -gz / l * 0.17; pz += gx / l * 0.17; const off = at(px, pz) - at(x, z); px -= gx / l * off * 2; pz -= gz / l * off * 2; } return pts; }, { low: 0.045, high: 0.24, road: 0.17, apart: 0.2, score: ({ x, z }) => -0.9 * max(0, sea(x, z) - 0.7) - 0.25 * hypot(x - flats.x, z - flats.z) - 2 * abs(at(x, z) - this.high - 0.015) });
+    let row = null; for (let Q = 7; Q > 3 && !row; Q--) row = this.find(900, any, ({ x, z }) => { const gx = at(x + 0.12, z) - at(x - 0.12, z), gz = at(x, z + 0.12) - at(x, z - 0.12), l = hypot(gx, gz) || 1, pts = []; let px = x, pz = z; for (let i = 0; i < Q; i++) { pts.push([px, pz, 0.05]); px += -gz / l * 0.17; pz += gx / l * 0.17; const off = at(px, pz) - at(x, z); px -= gx / l * off * 2; pz -= gz / l * off * 2; } return pts; }, { low: 0.045, high: 0.24, road: 0.17, apart: 0.2, score: ({ x, z }) => -0.9 * max(0, sea(x, z) - 0.7) - 0.25 * hypot(x - flats.x, z - flats.z) - 2 * abs(at(x, z) - this.safe(x, z) - 0.01) - 40 * max(0, this.safe(x, z) - at(x, z)) });
     if (row) { this.row = row.pts.map(([x, z]) => ({ x: x + R(-0.04, 0.04), z: z + R(-0.04, 0.04) })); keep('bells', this.row.map((p) => ({ ...p, r: 0.05 })), []); }
   }
   // the sand that has blown into each, and what is left of its arms, trailing up the beach behind it
@@ -446,8 +465,11 @@ void main() {
   } else if (kind == ${WEED}) {
     float vein = smoothstep(0.22, 0.02, abs(vSkin.x)); col *= 0.62 + 0.75 * a.g; col = mix(col, col * 1.5, 0.35 * vein); bump = vec2((b.g - 0.5) * 0.8, (a.b - 0.5) * 0.5) * near; gloss = 0.35; thin = 0.45;
   } else if (kind == ${MAT}) {
-    vec4 t = texture2D(uTangle, vSkin); float much = vKind.w * uWrackLook.w, deep = much * 1.45 + 1.5 * (a.g - 0.5) + 0.8 * (b.g - 0.5); alpha = max(smoothstep(0.42, 0.62, deep), smoothstep(0.1, 0.3, deep) * smoothstep(0.35, 0.65, t.a)); if (alpha < 0.12) discard;
-    col *= mix(0.4, 0.55 + 1.25 * t.b, t.a) * (0.75 + 0.5 * a.r); col = mix(col, col * 1.7, 0.6 * smoothstep(0.6, 0.8, t.b)); bump = (t.rg - 0.502) * 2.6 * near; gloss = 0.15;
+    vec4 t = texture2D(uTangle, vSkin); float much = vKind.w * uWrackLook.w, deep = clamp(much * 1.35 + 1.2 * (a.g - 0.5) + 0.9 * (b.g - 0.5), 0.0, 1.0);
+    // (the fewer there are, the more only the uppermost are left, with sand between them)
+    alpha = smoothstep(-0.03, 0.09, t.b * t.a - 0.7 + 0.66 * deep) * smoothstep(0.02, 0.12, much); if (alpha < 0.12) discard;
+    col *= (0.42 + 1.35 * t.b) * mix(0.75, 1.1, a.r) * mix(vec3(1.16, 0.95, 0.76), vec3(0.88, 1.03, 0.74), smoothstep(0.35, 0.65, fract(t.b * 5.0 + own))); wet = max(wet, 0.85 * smoothstep(0.1, -0.35, vSkin.y)); col *= mix(1.25, 1.0, wet);      // (brown and olive; wet along the side the sea was on, dry above)
+    bump = (t.rg - 0.502) * 2.6 * near; gloss = 0.15;
   } else if (kind == ${BONE}) {
     float pits = smoothstep(0.62, 0.78, b.b) * near, run = texture2D(uNoise, vec2(vSkin.x * 0.31, vSkin.y * 0.06) + own).g; col *= (0.62 + 0.7 * a.g) * (0.8 + 0.4 * run) * (1.0 - 0.5 * pits); col = mix(col, col * vec3(0.62, 0.66, 0.6), smoothstep(0.55, 0.72, run)); bump = (b.gb - 0.5) * 0.9 * near;
   } else if (kind == ${SALT}) { col *= 0.72 + 0.5 * a.g; bump = (b.rg - 0.5) * 0.7 * near; gloss = 0.4; thin = 0.3; }
