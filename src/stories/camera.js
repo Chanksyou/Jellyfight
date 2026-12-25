@@ -1,7 +1,8 @@
 // Stories: the camera. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 
 import * as THREE from 'three';
-import { G, V, cameraBehindDoors, cameraGlide, cameraInCorners, cameraSpots, cameraStory, fresh, ok, startVacuum, step, story, stub, jumpAtCabinets, kitchenSinkTap, toeKick, tp } from './kit.js';
+import { view } from '../camera.js';
+import { G, V, cameraBehindDoors, cameraGlide, cameraInCorners, cameraSpots, cameraStory, fresh, ok, restore, startVacuum, step, story, stub, jumpAtCabinets, kitchenSinkTap, toeKick, tp } from './kit.js';
 
 story('camera/desktop-starts-15-percent-closer', {
   about: 'Desktop gameplay starts at 0.765 m, 15% inside the 0.9 m outer limit; the wheel zooms in, and out only as far as that limit.',
@@ -409,3 +410,36 @@ story('camera/sees-past-a-door-it-is-behind', cameraBehindDoors(['front', 'bedro
 story('camera/sees-the-jelly-in-a-corner', cameraInCorners([[0.03, 1.17, -2.2]]));
 // the start, beside the walls and furniture round it, and the entry with its doors
 story('camera/glides-in-before-a-wall', cameraGlide(() => [...cameraSpots().filter((_, i) => i % 3 === 0), [4.1, 0.05, 1.2], [4.1, 0.05, 3.4]]));
+
+story('camera/a-false-mouse-jump-turns-nothing', {
+  about: 'While a browser holds the mouse it now and then reports one huge move nobody made. It turns nothing and leaves a pick\'s cursor where it is, also between the frames a pick draws. A hard real flick (half a turn in 60 ms, or a whole one in 80 ms with a high-DPI mouse) turns the camera all the way, and so does one that a stutter delivers in one piece, whichever part of the frame was slow.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { input, tpc, GAME } = G(), cursor = document.querySelector('.menu-cursor'), over = document.getElementById('g-over'), at = (t) => parseFloat(t.split('(')[1]), smooth = (t) => (t = Math.min(1, Math.max(0, t)), t * t * t * (10 - 15 * t + 6 * t * t));
+    let now = 1000; stub(performance, 'now', () => now);
+    const move = (x, y = 0) => dispatchEvent(new MouseEvent('mousemove', { movementX: x, movementY: y }));
+    // the camera's turn, in px of mouse, for these moves, each at the end of a frame `ms` long that takes `work` ms to get to the camera
+    const turned = (moves, ms = 1000 / 60, work = 0) => {
+      input.consumeMouse(); const yaw = tpc.yaw;
+      for (const [x, y] of moves.map((m) => [].concat(m))) { input.frameAt = now; now += work; step(1); now += ms - work; move(x, y); }
+      step(1);
+      return Math.round((yaw - tpc.yaw) / (tpc.cfg.sensitivity * view.speed));
+    };
+    const flick = (px, secs, frame, off) => { const out = []; let at = 0; for (let t = off * frame; t < secs + frame; t += frame) { const to = Math.round(px * smooth(t / secs)); out.push(to - at); at = to; } return out; };
+    try {
+      input.locked = true;
+      const jumps = [683, 960, 1280, -1280].map((x) => turned([20, x, 20])), back = turned([20, 1280, -1280, 20]), down = turned([20, [0, 900], 20]);
+      let short = 0;
+      for (const [px, secs] of [[1257, 0.06], [2513, 0.08], [5026, 0.15]]) for (const hz of [60, 144, 240]) for (let off = 0; off < 1; off += 0.1) if (turned(flick(px, secs, 1 / hz, off), 1000 / hz) !== px) short++;
+      const stutters = [0, 60, 118].map((work) => turned([20, 1257, 20], 120, work));
+      // a pick: the game itself is drawn less often, and frames in between draw nothing
+      input.pointing = true; over.hidden = false; stub(GAME, 'step', () => {}); stub(GAME, 'render', () => {});
+      for (let i = 0; i < 9; i++) move(-500);   // from the left edge
+      const was = cursor.style.transform;
+      for (const x of [2, 683, 2, 960, 2, 1280]) { GAME.frame(now); now += 1000 / 60; move(x); }
+      const drift = cursor.style.transform; move(30);
+      return ok(jumps.every((x) => x === 40) && back === 40 && down === 40 && short === 0 && stutters.every((x) => x === 1297) && at(drift) - at(was) === 6 && at(cursor.style.transform) - at(drift) === 30,
+        { jumps, back, down, short, stutters, was, drift, end: cursor.style.transform });
+    } finally { input.pointing = input.locked = false; over.hidden = true; delete performance.now; restore(); }
+  },
+});

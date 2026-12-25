@@ -17,7 +17,7 @@ export class MenuCursor {
     this.el.className = 'menu-cursor';
     this.el.hidden = true;
     document.body.appendChild(this.el);
-    addEventListener('mousemove', (e) => { if (this.on) this.move(e.movementX, e.movementY); });
+    input.onPoint = (dx, dy) => this.move(dx, dy);
     // under a capture every press lands on the canvas: pass it on to what the cursor points at
     document.addEventListener('mousedown', (e) => { if (this.on && e.button === 0) this.send('pointerdown'); }, true);
     document.addEventListener('click', (e) => {
