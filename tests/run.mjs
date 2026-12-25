@@ -100,9 +100,18 @@ const gate = async (f) => {
 // every frame drawn on a visible WebGL canvas back off the software GPU for its compositor, and a story that draws dozens of
 // frames in one go queued so many copies that the page stalled for minutes and ran out of memory ("Target crashed").
 // shown(page, f) puts the picture back for a failure screenshot.
-const prep = async (page) => page.evaluate(() => { APT.renderer.setAnimationLoop(null); APT.renderer.domElement.style.opacity = '0'; });
+const prep = async (page) => page.evaluate(() => {
+  APT.renderer.setAnimationLoop(null); APT.renderer.domElement.style.opacity = '0';
+  // A story without `readback` never looks at the picture, so its draw calls stop here (SKIP_DRAWS) instead of queueing minutes of software drawing
+  // that the next readback, page or browser close waits for. three.js still does all its own work: shaders build, draws are counted.
+  const gl = APT.renderer.getContext(), multi = gl.getExtension('WEBGL_multi_draw');
+  const unless = (o, names, f) => { for (const n of names) { const real = o[n]; o[n] = function (...a) { return window.SKIP_DRAWS ? f() : real.apply(this, a); }; } };
+  unless(gl, ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced'], () => {});
+  if (multi) unless(multi, ['multiDrawArraysWEBGL', 'multiDrawElementsWEBGL', 'multiDrawArraysInstancedWEBGL', 'multiDrawElementsInstancedWEBGL'], () => {});
+  unless(gl, ['readPixels'], () => { throw new Error('this story reads the picture, so it needs `readback: true`'); });
+});
 const shown = async (page, f) => {
-  await page.evaluate(async () => { (await import('/src/stories/kit.js')).G().gfx.setRatio(1); APT.renderer.domElement.style.opacity = ''; GAME.render(); }).catch(() => {});
+  await page.evaluate(async () => { (await import('/src/stories/kit.js')).G().gfx.setRatio(1); APT.renderer.domElement.style.opacity = ''; window.SKIP_DRAWS = false; GAME.render(); }).catch(() => {});
   try { return await f(); } finally { await page.evaluate(() => { APT.renderer.domElement.style.opacity = '0'; }).catch(() => {}); }
 };
 const boot = (e, opts) => gate(async () => { const got = await openGame(e, { ...opts, seed: SEED }); await prep(got.page); return got; });
@@ -249,7 +258,7 @@ async function playAll(page, errors, names, out = []) {
       document.addEventListener('pointerlockchange', done, { once: true }); setTimeout(done, 1000); document.exitPointerLock();
     })).catch(() => {});
     // frames are drawn in software and their cost is paid later, in bulk: stories that never look at the picture draw it small
-    await page.evaluate(async ({ ratio }) => { (await import('/src/stories/kit.js')).G().gfx.setRatio(ratio); }, { ratio: readback.has(name) ? 1 : SMALL }).catch(() => {});
+    await page.evaluate(async ({ ratio, skip }) => { window.SKIP_DRAWS = skip; (await import('/src/stories/kit.js')).G().gfx.setRatio(ratio); }, { ratio: readback.has(name) ? 1 : SMALL, skip: !readback.has(name) }).catch(() => {});
     let timer;
     const r = await Promise.race([
       page.evaluate(async ({ name, seed }) => (await import('/src/stories.js')).runStory(name, seed), { name, seed: SEED }),

@@ -99,6 +99,7 @@ const moved = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (M
 
 story('ambient/plants-answer-a-gust', {
   about: 'A Monstera sways a little on its own and bends away from a gust; with Reduce effects on it holds its rest pose, gust or not, and nothing is uploaded for it.',
+  readback: true,
   setup() { fresh({ elites: false }); tp(3.2, 0.05, 3.0, 0.8); step(2); },
   play() {
     const { ambient } = G(), plant = marked('sway').find((p) => baseName(p.name) === 'Monstera');
@@ -173,6 +174,7 @@ hangStory('ambient/act4-shades-match-act1', "Act 4 is act 1's room: its roller s
 story('ambient/curtain-ripples-billows-and-holds-still-when-calm', {
   about: 'The shower curtain ripples a little on its own and billows out of the way when the jelly passes it; with Reduce effects on it holds its rest pose.',
   act: 2,
+  readback: true,
   setup() { fresh({ elites: false }); step(2); },
   play() {
     const { ambient } = G(), curtain = hangs('Shower_curtain')[0];
@@ -946,6 +948,7 @@ const softPoints = (piece) => {   // [world position, mesh] of every vertex mark
 };
 story('ambient/soft-things-dent-where-the-jelly-lands', {
   about: "A landing on a soft thing presses it in around the landing (pillows much deeper and wider than the sofa, puffing outward at their sides), holds a gentle impression while the jelly rests on it, and springs back once it leaves; the Mushroom pillow gives like the others and hard things don't; Reduce effects holds the rest pose.",
+  readback: true,
   setup() { fresh({ elites: false }); },
   play() {
     return moving((ambient) => {
@@ -1091,6 +1094,7 @@ story('ambient/act3-soft-dents-never-tear-the-fabric', {
 });
 story('ambient/lounge-chair-blanket-has-curtain-cloth-physics', {
   about: 'The lounge chair has no sheepskin or disc on its seat; its draped smiley checkerboard cloth stays, is pinned at its top and free at its hem, ripples on its own, billows in a gust, and holds its rest pose under Reduce effects.',
+  readback: true,
   setup() { fresh({ elites: false, bubbles: false, lash: false }); },
   play() {
     const { ambient, APT } = G(), chair = APT.root.getObjectByName('Lounge_chair');
