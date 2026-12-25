@@ -82,6 +82,23 @@ bbStory('lure-sticks-its-jaws', "The lure: it goes still with its mouth open whi
   return ok(out[0].caught === 1 && !out[1].caught && out.every((o) => Math.abs(o.secs - S.stuck) < 0.08 && o.took === 10 && o.went > 0.2 && o.swept <= o.end + 1e-6), say(out));
 });
 
+bbStory('its-jaws-stay-in-the-mud', 'While its jaws are stuck after the lure, its head stays down in the mud, also where the ground rises in front of it; it only carries its chin clear of the ground the rest of the time.', () => {
+  const out = [];
+  for (const at of [[0.3, 0], [0, -0.3]]) {
+    const B = startBarrow('lure', { at }).brain; for (let i = 0; i < 600 && B.move !== 'stuck'; i++) step(1);
+    let up = 0, n = 0; for (; n < 400 && B.move === 'stuck'; n++) { step(1); if (n >= 30) up = Math.max(up, B.model.lift); }
+    out.push({ n, up });
+  }
+  return ok(out.every((o) => o.n > 60 && o.up < 0.01), say(out));
+});
+
+bbStory('its-lane-lies-on-the-ground', "The lure's Warning follows every bump of the mound, so no part of it is hidden under the ground.", () => {
+  const e = startBarrow('lure', { at: [0, 0.5] }), B = e.brain; step(300, () => B.lane && B.t > 1);
+  const m = B.lane[0], p = m.geometry.attributes.position, ix = m.geometry.index.array, land = B.jungle.land, v = m.position.clone(), c = v.clone(); let sunk = 0; m.updateMatrixWorld();
+  for (let t = 0; t < ix.length; t += 3) { let y = 0; c.set(0, 0, 0); for (let k = 0; k < 3; k++) { v.fromBufferAttribute(p, ix[t + k]).applyMatrix4(m.matrixWorld); y += land.at(v.x, v.z) / 3; c.addScaledVector(v, 1 / 3); } sunk = Math.max(sunk, land.at(c.x, c.z) - y); }
+  return ok(sunk < 0.015, say({ sunk, pieces: ix.length / 3 }));
+});
+
 bbStory('angry-it-tears-off-the-bog', "Under 65% Health it shakes the bog off its back and its ridges glow; then it snaps twice, and its lure hardly waits.", () => {
   const S = SK(), e = startBarrow(null), B = e.brain; e.hp = e.maxHp * 0.6; let ripped = false; step(60 * 4, () => (ripped ||= B.move === 'rip') && B.move !== 'rip');
   const moss = B.moss, rage = B.model.rage;
