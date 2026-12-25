@@ -1269,6 +1269,8 @@
   --stillclaw-bits: #d5dee8 #9fb0c2 #f2f6fa;
   --stillclaw-camera-distance: 1.25;  --stillclaw-camera-distance-phone: 1.25;  --stillclaw-camera-tilt: 0.55;  --stillclaw-camera-ahead: 0.35;  --stillclaw-camera-wide: 6;  --stillclaw-camera-blur: 0.25;
   --stillclaw-set-shake: 0.2;  --stillclaw-outro: 9500;
+  /* how it gets up (src/stillclaw-rise.js), and how it ends (stillclaw-end.js): s from 5:00 to the fight; s before 5:00 that its breaths begin to shorten; what pours off it */
+  --stillclaw-rise: 3.4;  --stillclaw-rise-last: 60;  --stillclaw-rise-brine: #a9ccd4 #6f97a2 #46574a #dfe9ee;
 
   /* --- the Paleshore (?shore=1, src/shore.js), the salt after the bog. As above: a `--shore-…` value stands in for the `--jungle-…` one of the
      same name there, and the rest are its own. Salt stays a night-time grey-blue: a white floor would swallow the jelly and every shot --- */

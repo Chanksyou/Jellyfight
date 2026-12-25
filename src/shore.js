@@ -282,7 +282,7 @@ class Shore {
     H.bog = smooth(2.15, 0.75, off); H.bogSide = this.aside(bx, bz);
     H.gust = this.wind.at(x, z);
     for (const q of land.tops) if (q.make !== 'steps') { const u = q.x - x, v = q.z - z, near = 1 / (1 + 0.5 * (u * u + v * v)), side = this.aside(u, v); if (q.make === 'towers') { H.tower = near; H.towerSide = side; } else { H.tree = near; H.treeSide = side; } }
-    H.her = smooth(1.9, 0.5, Math.hypot(x, z)) ** 1.5; H.herSide = this.aside(-x, -z); H.breath = Math.cos(t / SLEEP * TAU);
+    H.her = smooth(1.9, 0.5, Math.hypot(x, z)) ** 1.5; H.herSide = this.aside(-x, -z); H.breath = Math.cos(this.rise.breath / SLEEP * TAU);
     const e = 0.06, by = smooth(0.7, 0, land.shore(x, z)), u = land.shore(x - e, z) - land.shore(x + e, z), v = land.shore(x, z - e) - land.shore(x, z + e), l = Math.hypot(u, v) || 1;
     H.awake = (this.awakeAt(x - 0.14, z) + this.awakeAt(x + 0.14, z) + this.awakeAt(x, z - 0.14) + this.awakeAt(x, z + 0.14)) / 4; H.woke = (awake.x + awake.y + awake.z) / 3;
     H.lap = Math.max(by, 0.5 * H.awake); H.lapSide = by * this.aside(u / l, v / l);
@@ -342,5 +342,5 @@ class Shore {
   }
 
   reset(P) { this.ripples.clear(); this.weave.clear(); this.stepped = 0; for (const p of this.parts) p.reset?.(P); }
-  sleep() { this.awake.set(0, 0, 0); this.uniforms.uDawn.value = 0; this.waking.fill(false); for (const c of this.channels) c.on = false; for (const p of this.parts) p.sleep?.(); for (let i = 0; i < EXPERIMENTS.awake; i++) this.wake(i, 1); }
+  sleep() { this.rise.reset(); this.awake.set(0, 0, 0); this.uniforms.uDawn.value = 0; this.waking.fill(false); for (const c of this.channels) c.on = false; for (const p of this.parts) p.sleep?.(); for (let i = 0; i < EXPERIMENTS.awake; i++) this.wake(i, 1); }
 }
