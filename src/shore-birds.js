@@ -1,11 +1,12 @@
-// The Rosewades: the tall wading birds of the Paleshore, its loveliest living thing. They harm nobody and nothing harms them.
+// The Rosewades: small wading birds that stand well off by the pools of the Paleshore, part of the view and never of a fight. They harm nobody and nothing harms them.
+// How big they are is one number in look.css (`BIG`), and every distance they keep goes by it.
 //
-// Six to nine of them in loose flocks by the pools (`roosts`), and what each does goes by the ground it stands on (`ctx.awakeAt`), so a flock at a living spring
+// Eight or so of them in loose flocks by the pools (`roosts`), and what each does goes by the ground it stands on (`ctx.awakeAt`), so a flock at a living spring
 // (`land.springs`) is up, warm-coloured and feeding as the night opens. Where the ground sleeps they do too: ash grey, on one leg in the shallows, the head laid
 // back in the feathers and salt on their backs; they breathe, sway, change legs. A heavy landing near by makes them look up one after another; one the jelly or
 // a bug comes right up to steps away on long careful legs, and goes back to sleep. When the river has reached their pool each wakes in its own time, stretches,
 // wades in and feeds as flamingos do, the head upside down and swinging from side to side, where the shrimp are if there are any near (`clouds()` of the shells);
-// and what they eat turns them, feather by feather, from the bill and the wings outward, a warm apricot (nothing that lives here is pink: that is the
+// and what they eat turns them, feather by feather, from the bill and the wings outward, a pale sand colour (nothing that lives here is pink: that is the
 // corruption's). Awake, they march together, fly off a bug that comes close to another pool, and go up on a dead tree for a while (`ctx.perches`); and once
 // all three thirds are awake they fly together round the whole shore, and come down in the pools again.
 //
@@ -31,6 +32,8 @@ const clamp = (x, a = 0, b = 1) => min(b, max(a, x)), mix = (a, b, k) => a + (b 
 // a curve through a table [[at, value], ...]
 const through = (T, u) => { let i = 0; while (i < T.length - 2 && u > T[i + 1][0]) i++; const [a, x] = T[i], [b, y] = T[i + 1], k = clamp((u - a) / (b - a)); return x + (y - x) * k; };
 
+export const BIG = LOOK.num('shore-bird-size', 0.45);       // how big they are, against the bird of half a metre that is built below: whatever they keep from one another, from stones and from the bank goes by it
+export const PACE = BIG ** 0.75, AIR = sqrt(BIG);          // how fast they walk and fly against that one: a small bird's steps are shorter, and only a little quicker
 // --- how one is built (m, for a bird of size 1: 0.45 m from its feet to its crown, its neck up). It faces +z; +x is its left
 const LONG = 0.135, FRONT = 0.06;                                 // the body, from its breast to its rump, and how far the breast is before its middle
 const STAND = 0.226, SHIN = 0.104, SHANK = 0.107, HIP = 0.0145;    // its middle over its feet; knee (hidden in its feathers) to ankle, ankle to foot; how far out its legs are
@@ -157,7 +160,7 @@ void main() {
     int o = aPart.z > 0.5 ? 23 : 20; vec4 K = at_(o), A = at_(o + 1), F = at_(o + 2);
     if (part < 4.5) {                          // a leg
       float s = aPart.y; vec3 d1 = normalize(A.xyz - K.xyz), d2 = normalize(F.xyz - A.xyz), T = normalize(mix(d1, d2, smoothstep(0.93, 1.07, s))), X = normalize(vec3(1.0, 0.0, 0.0) - T * T.x), U = cross(T, X);
-      float r = aPart.w + (s > 0.4 ? 0.0004 * distance(root.xyz, cameraPosition) : 0.0);       // (far off it is drawn a little stouter, or it would come and go)
+      float r = aPart.w + (s > 0.4 ? 0.0006 * distance(root.xyz, cameraPosition) / root.w : 0.0);       // (far off it is drawn a little stouter, or it would come and go)
       p = (s < 1.0 ? mix(K.xyz, A.xyz, s) : mix(A.xyz, F.xyz, s - 1.0)) + (X * p.x + U * p.y) * r; n = X * n.x + U * n.y; occ = mix(0.55, 1.0, smoothstep(0.0, 0.7, s));
     } else {                                   // a foot: its toes come together as it is lifted, and it hangs
       p.x *= mix(1.0, 0.16, A.w); p.y += 0.004 * A.w * (1.0 - abs(aLook.x)); spin(p.zy, -F.w); spin(n.zy, -F.w); spin(p.zx, K.w); spin(n.zx, K.w); p += F.xyz;
@@ -348,18 +351,18 @@ export const AT = Object.fromEntries(MOVES.map(([name], i) => [name, i])), QUICK
 
 // How far each spot is from anything a bird standing there would stick through (m, WINGS at most): `solids` (meshes) and `spikes` (points, [{ x, y, z, r }]). They lean
 // and hang over, so it goes by where they are as high up as a bird is; what is lower than its belly has only its legs to miss, and counts LOW further off
-const ROOM = 0.105, WINGS = 0.2, LOW = 0.05, FINE = 240;       // ROOM: what its body and neck need, whichever way it turns; WINGS: to open those
+const ROOM = 0.02 + 0.085 * BIG, WINGS = 0.02 + 0.18 * BIG, LOW = 0.05 * BIG, FINE = 240;       // ROOM: what its body and neck need, whichever way it turns; WINGS: to open those (0.02: a spot is known to half a square)
 function spaces(land, solids, spikes) {
   const step = 2 * PLAY / FINE, gap = new Float32Array(FINE * FINE).fill(WINGS), cell = (v) => Math.floor((v + PLAY) / step), mid = (i) => (i + 0.5) * step - PLAY, v = [0, 1, 2].map(() => new THREE.Vector3()), done = new Uint8Array(FINE * FINE);
   const near = (x, z, r) => { const q = WINGS + r; for (let j = max(0, cell(z - q)); j <= min(FINE - 1, cell(z + q)); j++) for (let i = max(0, cell(x - q)); i <= min(FINE - 1, cell(x + q)); i++) gap[j * FINE + i] = min(gap[j * FINE + i], max(0, hypot(mid(i) - x, mid(j) - z) - r)); };
-  const put = (x, y, z, r) => { const up = y - land.at(x, z); if (up + r > 0.02 && up - r < 0.5) near(x, z, up < 0.13 ? r - LOW : r); };
+  const put = (x, y, z, r) => { const up = y - land.at(x, z); if (up + r > 0.02 * BIG && up - r < 0.5 * BIG) near(x, z, up < 0.13 * BIG ? r - LOW : r); };
   for (const m of solids) {
     m.updateMatrixWorld(true); const { position: p, index = m.geometry.index } = m.geometry.attributes;
     for (let t = 0, n = index ? index.count : p.count; t < n; t += 3) {
       for (let k = 0; k < 3; k++) v[k].fromBufferAttribute(p, index ? index.getX(t + k) : t + k).applyMatrix4(m.matrixWorld); const [a, b, c] = v, many = Math.ceil(max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)) / step);
       for (let i = 0; i <= many; i++) for (let j = 0; i + j <= many; j++) {      // (each square once for what is low there, and once for what is high)
         const g = i / many, h = j / many, x = a.x + (b.x - a.x) * g + (c.x - a.x) * h, y = a.y + (b.y - a.y) * g + (c.y - a.y) * h, z = a.z + (b.z - a.z) * g + (c.z - a.z) * h; if (max(abs(x), abs(z)) >= PLAY) continue;
-        const k = cell(z) * FINE + cell(x), up = y - land.at(x, z), high = up < 0.13 ? 1 : 2; if (up > 0.02 && up < 0.5 && !(done[k] & high)) { done[k] |= high; put(x, y, z, 0); }
+        const k = cell(z) * FINE + cell(x), up = y - land.at(x, z), high = up < 0.13 * BIG ? 1 : 2; if (up > 0.02 * BIG && up < 0.5 * BIG && !(done[k] & high)) { done[k] |= high; put(x, y, z, 0); }
       }
     }
   }
@@ -369,20 +372,22 @@ function spaces(land, solids, spikes) {
 // Where they can go, and where they can stand: a net of squares over the land, 0 shut, 1 open. Never on a road, a fighting ground, the way in, a channel's bed,
 // the hill in the middle and its brine, anything steep, or against what is rooted there or leans over it
 const SIDE = 120, STEP = 2 * PLAY / SIDE, square = (x, z) => { const i = Math.floor((x + PLAY) / STEP), j = Math.floor((z + PLAY) / STEP); return i < 0 || j < 0 || i >= SIDE || j >= SIDE ? -1 : j * SIDE + i; };
+const ROAD = 0.7, BESIDE = 0.5, GROUND = 1.2;       // m: how far off they keep from a road, from one that goes by a living spring, and from the middle of a high ground, where an Elite is fought
 export function rangeOf(land, start, rooted, solids = [], spikes = []) {
   const space = spaces(land, solids, spikes), open = new Uint8Array(SIDE * SIDE), at = (i) => (i + 0.5) * STEP - PLAY;
   for (let k = 0; k < SIDE * SIDE; k++) { const x = at(k % SIDE), z = at((k / SIDE) | 0); open[k] = max(abs(x), abs(z)) < PLAY - 0.16 && hypot(x, z) > 1.06 && land.slope(x, z) < 0.5 ? 1 : 0; }
   const springs = land.springs || [], shut = (x, z, r, least = r) => { const q = Math.ceil(r / STEP), ci = Math.floor((x + PLAY) / STEP), cj = Math.floor((z + PLAY) / STEP); for (let j = max(0, cj - q); j <= min(SIDE - 1, cj + q); j++) for (let i = max(0, ci - q); i <= min(SIDE - 1, ci + q); i++) { const d = hypot(at(i) - x, at(j) - z); if (d < least || (d < r && springs.every((s) => hypot(at(i) - s.x, at(j) - s.z) > s.r))) open[j * SIDE + i] = 0; } };       // (`least`: by a living spring, that is meant to be seen close to)
-  for (const line of [...land.roads, land.deepRoot]) for (let i = 0; i < line.length; i += 2) shut(line[i][0], line[i][1], 0.32, 0.22);
+  for (const line of [...land.roads, land.deepRoot]) for (let i = 0; i < line.length; i += 2) shut(line[i][0], line[i][1], ROAD, BESIDE);
   for (const c of land.channels) for (let i = 0; i < c.line.length; i += 3) shut(c.line[i].x, c.line[i].z, c.line[i].half + 0.05);
-  for (const t of land.tops) shut(t.x, t.z, 0.86);
-  shut(start.x, start.z, 0.55, 0.4); for (const p of rooted) shut(p.x, p.z, p.r + 0.07);
+  for (const t of land.tops) shut(t.x, t.z, GROUND);
+  shut(start.x, start.z, 0.55, 0.4); for (const p of rooted) shut(p.x, p.z, p.r + 0.02 + 0.05 * BIG);
   return { ...space, open, free: (x, z) => { const k = square(x, z); return k >= 0 && open[k] === 1 && space.gap(x, z) >= ROOM; } };
 }
 // where they live: [{ x, z, n, stands: [{ x, z }] }], places in the shallows with room to stand; the first `n` stands of each have a bird at nightfall, the others are for any
 // that fly in. Three at the first living spring (`land.springs`, where it is never asleep), two at the one furthest from that, the rest in the pools of two thirds; without springs, in all three
+const WADE = 0.08 * BIG;                    // how deep they go in: a third of the way to the belly
 export function roosts(land, range, random, awakeAt) {
-  const wet = [], edge = []; for (let k = 0; k < SIDE * SIDE; k++) if (range.open[k]) { const x = (k % SIDE + 0.5) * STEP - PLAY, z = (((k / SIDE) | 0) + 0.5) * STEP - PLAY; if (range.gap(x, z) < WINGS) continue; const d = land.water(x, z); if (d > 0.004 && d < 0.055) wet.push({ x, z }); else if (d < 0.004 && land.shore(x, z) < 0.1) edge.push({ x, z }); }
+  const wet = [], edge = []; for (let k = 0; k < SIDE * SIDE; k++) if (range.open[k]) { const x = (k % SIDE + 0.5) * STEP - PLAY, z = (((k / SIDE) | 0) + 0.5) * STEP - PLAY; if (range.gap(x, z) < WINGS) continue; const d = land.water(x, z); if (d > 0.004 && d < WADE) wet.push({ x, z }); else if (d < 0.004 && land.shore(x, z) < 0.02 + 0.08 * BIG) edge.push({ x, z }); }
   const springs = land.springs || [], flocks = [], total = () => flocks.reduce((n, F) => n + F.n, 0), away = (p, q) => hypot(p.x - q.x, p.z - q.z);
   const live = (mine, many) => {
     let best = 0, spot = null;
@@ -397,18 +402,18 @@ export function roosts(land, range, random, awakeAt) {
   const last = springs.reduce((a, q) => (away(q, springs[0]) > away(a, springs[0]) ? q : a), springs[0]), least = Math.floor(random() * 3);
   let first = 3; for (const q of springs) if (live([...wet, ...edge].filter((p) => away(p, q) < q.r + 0.3 && awakeAt(p.x, p.z) > 0.7), first || (q === last ? 2 : 0))) first = 0;
   for (const i of [0, 1, 2]) if (!springs.length || i !== least) live(wet.filter((p) => land.thirdAt[i](p.x, p.z) > 0.8 && springs.every((q) => away(p, q) > q.r + 0.3)), springs.length || i === least ? 2 : 3);
-  // (where there is little shallow water in one third, more stand in the others, or by the water's edge: never fewer than six)
-  for (const from of [wet, edge]) for (const F of flocks) { const many = min(4, F.n + 6 - total()); if (many > F.n) { fill(F, from, many + 2); F.n = max(F.n, min(many, F.stands.length)); } }
+  // (where there is little shallow water in one third, more join the others, or stand by the water's edge: eight in all)
+  for (const from of [wet, edge]) for (const F of flocks) { const many = F.n && min(4, F.n + 8 - total()); if (many > F.n) { fill(F, from, many + 2); F.n = max(F.n, min(many, F.stands.length)); } }
   return flocks;
   function fill({ x, z, stands }, from, n) {
-    for (let t = 0; t < 160 && stands.length < n && from.length; t++) { const p = from[(random() * from.length) | 0]; if (hypot(p.x - x, p.z - z) < 0.4 + t * 0.002 && stands.every((q) => hypot(q.x - p.x, q.z - p.z) > (t < 80 ? 0.24 : 0.18))) stands.push({ x: p.x + (random() - 0.5) * STEP * 0.6, z: p.z + (random() - 0.5) * STEP * 0.6 }); }
+    for (let t = 0; t < 160 && stands.length < n && from.length; t++) { const s = from[(random() * from.length) | 0], p = { x: s.x + (random() - 0.5) * STEP * 0.6, z: s.z + (random() - 0.5) * STEP * 0.6 }; if (hypot(p.x - x, p.z - z) < (0.4 + t * 0.004) * BIG && stands.every((q) => hypot(q.x - p.x, q.z - p.z) > (t < 80 ? 0.24 : 0.16) * BIG)) stands.push(p); }
   }
 }
 
-const _view = new THREE.Frustum(), _vp = new THREE.Matrix4(), _ball = new THREE.Sphere(new THREE.Vector3(), 0.4), _size = new THREE.Vector2(), _d = new Float32Array(3);
+const _view = new THREE.Frustum(), _vp = new THREE.Matrix4(), _ball = new THREE.Sphere(), _size = new THREE.Vector2(), _d = new Float32Array(3);
 const _v = new THREE.Vector3();
 const NEAR = 0.21;                         // m: nearer than this and one moves off
-const CRUISE = 1.3;                        // m/s, flying
+const CRUISE = 1.3 * AIR;                  // m/s, flying
 
 export const buildBirds = (ctx) => new Rosewades(ctx);
 class Rosewades {
@@ -420,20 +425,20 @@ class Rosewades {
     this.looks = this.moved = this.marches = this.flights = 0;                                          // (stories count these)
     this.birds = this.flocks.flatMap((F) => F.stands.slice(0, F.n).map((p) => ({ born: F, home: p }))).slice(0, MOST);
     // no two the same size: one from each step of the way from the smallest to the biggest, dealt out
-    const n = this.birds.length, sizes = this.birds.map((_, i) => 0.76 + 0.31 * (i + 0.15 + 0.7 * random()) / n).map((s) => [random(), s]).sort((a, b) => a[0] - b[0]);
+    const n = this.birds.length, sizes = this.birds.map((_, i) => BIG * (0.76 + 0.31 * (i + 0.15 + 0.7 * random()) / n)).map((s) => [random(), s]).sort((a, b) => a[0] - b[0]);
     this.birds.forEach((a, i) => {
       Object.assign(a, { i, size: sizes[i][1], own: random(), hand: random() < 0.5 ? 1 : -1, need: 30 + 30 * random(), v: new Float32Array(MOVES.length), s: new Float32Array(MOVES.length), to: new Float32Array(MOVES.length), joints: new Float32Array(JOINTS * 4), feet: [0, 1].map((k) => ({ k, side: k ? -1 : 1, x: 0, y: 0, z: 0, up: 0, yaw: 0, t: 1, long: 1, x0: 0, z0: 0, x1: 0, z1: 0, yaw0: 0, K: new Float32Array(3), A: new Float32Array(3), F: new Float32Array(3), shut: 0, droop: 0 })), path: new Float32Array(40 * 3), at: new THREE.Vector3(), eyes: new THREE.Vector3() });
       weave.listen(a.home.x, a.home.z, (hard) => { if (a.mode === 'asleep' && hard > 0.2) a.peek = max(a.peek, 1.4); });     // light going by in the cracks under it opens an eye
       this.settle(a);
     });
-    for (const F of this.flocks) for (const p of F.stands) rooted.push({ x: p.x, z: p.z, r: 0.08 });          // (nothing takes root where they stand)
+    for (const F of this.flocks) for (const p of F.stands) rooted.push({ x: p.x, z: p.z, r: 0.02 + 0.06 * BIG });          // (nothing takes root where they stand)
     this.order = this.birds.slice(); this.build(root);
     bus.on('land', ({ pos, drop }) => { if (drop > 0.08) this.startle(pos); });
   }
 
   build(root) {
     const c = (n, d) => ({ value: lit('shore-bird-' + n, d) }), data = this.data = new Float32Array(WIDE * MOST * 4), flock = this.picture = new THREE.DataTexture(data, WIDE, MOST, THREE.RGBAFormat, THREE.FloatType); flock.needsUpdate = true;
-    const uniforms = { ...this.uniforms, uFlock: { value: flock }, uAsh: c('ash', '#363d4a'), uDown: c('down', '#727d8e'), uPale: c('pale', '#e5bf98'), uRich: c('rich', '#d0906c'), uInk: c('ink', '#16161c'), uShank: c('shank', '#5f626c'), uIris: c('iris', '#e2cf8d'), uDust: { value: lit('shore-rim', '#aab6c6') } };
+    const uniforms = { ...this.uniforms, uFlock: { value: flock }, uAsh: c('ash', '#3a414e'), uDown: c('down', '#69737f'), uPale: c('pale', '#b9a897'), uRich: c('rich', '#987b69'), uInk: c('ink', '#1f2128'), uShank: c('shank', '#585c67'), uIris: c('iris', '#b8ac8a'), uDust: { value: lit('shore-rim', '#aab6c6') } };
     const glass = this.glass = { ...uniforms, uRipple: { value: null }, uSheet: { value: new THREE.Vector2(1e6, 1e6) } }, fine = birdShape(true), plain = birdShape(false);
     const body = new THREE.ShaderMaterial({ name: 'shore bird', vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms, side: THREE.DoubleSide }), { renderOrder, ...clear } = LIKENESS;
     const strip = new THREE.PlaneGeometry(1, 2, 14, 2).rotateX(-PI / 2).translate(0.5, 0, 0);
@@ -453,7 +458,7 @@ class Rosewades {
 
   // --- where it lives, as the night begins: asleep and grey, or, where the ground never slept, up, fed and in full colour
   settle(a) {
-    const { x, z } = a.home; let face = a.own * TAU; for (let i = 0; i < 12; i++) { if (this.wet(x + sin(face) * 0.1, z + cos(face) * 0.1) > 0.004) break; face += 0.55; }
+    const { x, z } = a.home; let face = a.own * TAU; for (let i = 0; i < 12; i++) { if (this.wet(x + sin(face) * 0.1 * a.size, z + cos(face) * 0.1 * a.size) > 0.004) break; face += 0.55; }
     Object.assign(a, { x, z, y: 0, yaw: face, speed: 0, flock: a.born, perch: null, goal: null, mode: 'asleep', dozes: true, act: 4 + 20 * this.random(), both: 0, leg: a.own < 0.5 ? 0 : 1, peek: 0, due: -1, left: 0, startled: -1, fed: 0, colour: 0, salt: 0.75 + 0.25 * a.own, shake: 0, reach: 0.5, sweep: a.own * 9, gx: x, gz: z, stuck: 0, seen: 0, phase: a.own * 6, bug: null, tired: 0, level: this.land.level(x, z), rate: 1, step: 0, face: null, glance: a.own * 0.25, wary: 0, flee: 0 });
     for (const p of a.feet) { this.wants(a, p); p.t = 1; p.up = 0; } a.y = this.footing(a); a.v.fill(0); a.s.fill(0); a.to.fill(0);
     if (this.awakeAt(x, z) > 0.6) { Object.assign(a, { mode: 'feed', dozes: false, fed: 1.2 * a.need, colour: 1, salt: 0, act: 2 * a.own }); this.rest(a); this.hold(a, POSE.easy); } else this.asleep(a, 0, 9);
@@ -464,9 +469,9 @@ class Rosewades {
   // how deep the water is; and how high what it stands on or runs over is
   wet(x, z) { return this.land.water(x, z); }
   // is it level enough to walk from here to there, and (unless `anywhere`) in their range all the way? (One that has strayed out of it may step back in)
-  canGo(x0, z0, x1, z1, anywhere) { const d = hypot(x1 - x0, z1 - z0), n = Math.ceil(d / 0.03), all = this.range.free(x0, z0); let y = this.land.at(x0, z0), g = this.range.gap(x0, z0); for (let i = 1; i <= n; i++) { const x = mix(x0, x1, i / n), z = mix(z0, z1, i / n), h = this.land.at(x, z), q = this.range.gap(x, z); if (abs(h - y) > 0.03 || (q < ROOM && (q < g || i === n)) || (!anywhere && (all || i === n) && !this.range.free(x, z))) return false; y = h; g = q; } return true; }
+  canGo(x0, z0, x1, z1, anywhere) { const d = hypot(x1 - x0, z1 - z0), e = 0.03 * BIG, n = Math.ceil(d / e), all = this.range.free(x0, z0); let y = this.land.at(x0, z0), g = this.range.gap(x0, z0); for (let i = 1; i <= n; i++) { const x = mix(x0, x1, i / n), z = mix(z0, z1, i / n), h = this.land.at(x, z), q = this.range.gap(x, z); if (abs(h - y) > e || (q < ROOM && (q < g || i === n)) || (!anywhere && (all || i === n) && !this.range.free(x, z))) return false; y = h; g = q; } return true; }
   // is another bird in its way there?
-  blocked(a, x, z) { const dx = x - a.x, dz = z - a.z; return this.birds.some((b) => { if (b === a || b.mode === 'fly') return false; const k = clamp(((b.x - a.x) * dx + (b.z - a.z) * dz) / (dx * dx + dz * dz + 1e-9)); return k > 0.03 && hypot(a.x + dx * k - b.x, a.z + dz * k - b.z) < 0.155; }); }
+  blocked(a, x, z) { const dx = x - a.x, dz = z - a.z; return this.birds.some((b) => { if (b === a || b.mode === 'fly') return false; const k = clamp(((b.x - a.x) * dx + (b.z - a.z) * dz) / (dx * dx + dz * dz + 1e-9)); return k > 0.03 && hypot(a.x + dx * k - b.x, a.z + dz * k - b.z) < 0.155 * BIG; }); }
   // is any other bird, or where it is going, within d of here?
   taken(a, x, z, d) { return this.birds.some((b) => b !== a && (hypot(b.x - x, b.z - z) < d || hypot(b.gx - x, b.gz - z) < d)); }
   say(what, a, hard) { if (what === 'bird-call') { if (this.voice > 0) return; this.voice = a.dozes ? 7 + 9 * this.random() : 2.5 + 5 * this.random(); } bus.emit('shore_sound', { what, pos: a.at.clone(), hard }); }
@@ -505,9 +510,9 @@ class Rosewades {
   leave(a, J) {
     let best = -9, x = a.x, z = a.z; const { flock } = a;
     for (let i = 0; i < 40 || (i < 80 && best === -9); i++) {             // (nowhere in its range? then anywhere it can walk)
-      const b = this.random() * TAU, r = 0.16 + 0.5 * this.random(), gx = a.x + sin(b) * r, gz = a.z + cos(b) * r, off = hypot(gx - J.x, gz - J.z); if (off < NEAR + 0.1 || !this.canGo(a.x, a.z, gx, gz, i > 39) || this.taken(a, gx, gz, 0.16) || this.blocked(a, gx, gz)) continue;
+      const b = this.random() * TAU, r = 0.16 * BIG + 0.5 * this.random(), gx = a.x + sin(b) * r, gz = a.z + cos(b) * r, off = hypot(gx - J.x, gz - J.z); if (off < NEAR + 0.1 || hypot(gx - this.J.x, gz - this.J.z) < NEAR + 0.1 || !this.canGo(a.x, a.z, gx, gz, i > 39) || this.taken(a, gx, gz, 0.16 * BIG) || this.blocked(a, gx, gz)) continue;
       const by = clamp(((J.x - a.x) * (gx - a.x) + (J.z - a.z) * (gz - a.z)) / (r * r)), miss = hypot(a.x + (gx - a.x) * by - J.x, a.z + (gz - a.z) * by - J.z);     // (not past the jelly)
-      const s = min(off, 0.55) * 1.6 + (this.wet(gx, gz) > 0.006 ? 0.6 : 0) - 0.7 * max(0, hypot(gx - flock.x, gz - flock.z) - 0.35) - (miss < 0.12 ? 1 : 0) + 0.15 * this.random();
+      const s = min(off, 0.55) * 1.6 + (this.wet(gx, gz) > 0.006 ? 0.6 : 0) - 0.7 * max(0, hypot(gx - flock.x, gz - flock.z) - 0.35 * BIG) - (miss < 0.055 + 0.065 * BIG ? 1 : 0) + 0.15 * this.random();
       if (s > best) { best = s; x = gx; z = gz; }
     }
     if (best > -9) { a.gx = x; a.gz = z; a.face = null; if (a.mode !== 'away') { this.moved++; if (this.random() < 0.5) this.say('bird-call', a, 0.3); } a.mode = 'away'; a.left = 1 + 1.5 * this.random(); }
@@ -515,7 +520,7 @@ class Rosewades {
   }
   away(a, dt, near, J) {
     this.rest(a); this.hold(a, POSE.up, POSE.easy, 0.4 + 0.3 * sin(a.phase), this.aside(a, J.x, J.z) * (near < 0.5 ? 0.5 : 0.15)); a.rate = 1.15;
-    if (this.walk(a, dt, 0.125 + 0.05 * smooth(0.35, 0.15, near)) && (a.left -= dt) <= 0) { a.mode = a.dozes ? 'asleep' : 'feed'; a.leg = this.random() < 0.5 ? 0 : 1; a.both = 0.4; a.left = 0; }
+    if (this.walk(a, dt, (0.125 + 0.05 * smooth(0.35, 0.15, near)) * PACE) && (a.left -= dt) <= 0) { a.mode = a.dozes ? 'asleep' : 'feed'; a.leg = this.random() < 0.5 ? 0 : 1; a.both = 0.4; a.left = 0; }
   }
   // the water has come. Up, a shake that throws off the salt; one wing and the leg beneath it out behind; then both wings; and off to eat
   waking(a, dt) {
@@ -535,7 +540,7 @@ class Rosewades {
       this.walk(a, dt, 0); return;
     }
     // somewhere with water before it to put its bill in
-    const going = hypot(a.gx - a.x, a.gz - a.z) > 0.015; a.act -= dt;
+    const going = hypot(a.gx - a.x, a.gz - a.z) > 0.015 * BIG; a.act -= dt;
     if (going || a.act <= 0) {
       if (!going) {                            // a step or two to somewhere it has water before it, and that way round
         a.act = 3.5 + 5 * this.random();
@@ -543,16 +548,16 @@ class Rosewades {
         // (a cloud of shrimp near by draws it: half its tries are that way)
         let cloud = null, off = 0.9; for (const c of this.clouds()) { const d = hypot(c.x - a.x, c.z - a.z); if (d < off) { off = d; cloud = c; } }
         let best = 0; for (let i = 0; i < 40; i++) {
-          const b = cloud && i % 2 ? atan2(cloud.x - a.x, cloud.z - a.z) + this.random() - 0.5 : this.random() * TAU, r = 0.24 * this.random(), y = this.random() * TAU, x = a.x + sin(b) * r, z = a.z + cos(b) * r, before = (off) => this.wet(x + sin(y + off) * 0.1 * a.size, z + cos(y + off) * 0.1 * a.size) > 0.004; if (!before(0)) continue;
-          if (this.wet(x, z) > 0.055 || !this.canGo(a.x, a.z, x, z) || this.taken(a, x, z, 0.15) || this.blocked(a, x, z) || hypot(x - J.x, z - J.z) < NEAR + 0.05) continue;
-          const s = 2 + (before(0.4) ? 0.3 : 0) + (before(-0.4) ? 0.3 : 0) + (this.wet(x, z) > 0.005 ? 0.4 : 0) + 0.4 * this.random() - 1.4 * r - 0.12 * abs(wrap(y - a.yaw)) - 0.9 * max(0, hypot(x - a.flock.x, z - a.flock.z) - 0.35) + (cloud ? 1.6 * (1 - hypot(x + sin(y) * 0.1 - cloud.x, z + cos(y) * 0.1 - cloud.z) / off) : 0); if (s > best) { best = s; a.gx = x; a.gz = z; a.face = y; }
+          const b = cloud && i % 2 ? atan2(cloud.x - a.x, cloud.z - a.z) + this.random() - 0.5 : this.random() * TAU, r = 0.24 * BIG * this.random(), y = this.random() * TAU, x = a.x + sin(b) * r, z = a.z + cos(b) * r, before = (off) => this.wet(x + sin(y + off) * 0.1 * a.size, z + cos(y + off) * 0.1 * a.size) > 0.004; if (!before(0)) continue;
+          if (this.wet(x, z) > WADE || !this.canGo(a.x, a.z, x, z) || this.taken(a, x, z, 0.15 * BIG) || this.blocked(a, x, z) || hypot(x - J.x, z - J.z) < NEAR + 0.05) continue;
+          const s = 2 + (before(0.4) ? 0.3 : 0) + (before(-0.4) ? 0.3 : 0) + (this.wet(x, z) > 0.005 ? 0.4 : 0) + 0.4 * this.random() - 1.4 * r / BIG - 0.12 * abs(wrap(y - a.yaw)) - 0.9 * max(0, hypot(x - a.flock.x, z - a.flock.z) / BIG - 0.35) + (cloud ? 1.6 * (1 - hypot(x + sin(y) * 0.1 * a.size - cloud.x, z + cos(y) * 0.1 * a.size - cloud.z) / off) : 0); if (s > best) { best = s; a.gx = x; a.gz = z; a.face = y; }
         }
-        if (!best) { a.act = 1; const F = a.flock, b = atan2(F.x - a.x, F.z - a.z), x = a.x + sin(b) * 0.12, z = a.z + cos(b) * 0.12; if (this.canGo(a.x, a.z, x, z) && !this.taken(a, x, z, 0.12)) { a.gx = x; a.gz = z; } }      // (none near: back toward the pool)
+        if (!best) { a.act = 1; const F = a.flock, b = atan2(F.x - a.x, F.z - a.z), x = a.x + sin(b) * 0.12 * BIG, z = a.z + cos(b) * 0.12 * BIG; if (this.canGo(a.x, a.z, x, z) && !this.taken(a, x, z, 0.12 * BIG)) { a.gx = x; a.gz = z; } }      // (none near: back toward the pool)
       }
-      this.walk(a, dt, 0.05);
+      this.walk(a, dt, 0.05 * PACE);
     } else this.walk(a, dt, 0);
     const x = a.x + sin(a.yaw) * 0.1 * a.size, z = a.z + cos(a.yaw) * 0.1 * a.size;
-    if (this.wet(x, z) < 0.003 || this.range.gap(x, z) < 0.04) { this.hold(a, POSE.easy, POSE.up, 0.2, 0.3 * sin(this.t * 0.7 + a.own * 9)); return; }      // (no water here, or something stands in it: it goes on with its head up)
+    if (this.wet(x, z) < 0.003 || this.range.gap(x, z) < 0.02 + 0.02 * BIG) { this.hold(a, POSE.easy, POSE.up, 0.2, 0.3 * sin(this.t * 0.7 + a.own * 9)); return; }      // (no water here, or something stands in it: it goes on with its head up)
     a.sweep += dt * 1.75; const k = sin(a.sweep), want = (this.land.level(x, z) + 0.028 * a.size - a.y) / a.size;
     a.reach = clamp(a.reach + (want - a.joints[(JOINTS - 1) * 4 + 1]) * dt * 26);                     // (its neck bent just so much that its bill is in the water)
     this.hold(a, POSE.deep, POSE.shallow, a.reach); to[AT.tip] = -0.2; to[AT.swing] = 0.42 * k; to[AT.headAside] = 0.35 * cos(a.sweep); to[AT.headOver] = -0.12 * k; to[AT.bill] = 0.07 + 0.05 * sin(this.t * 24); to[AT.high] = 0.97; to[AT.aside] = 0.004 * k;
@@ -562,27 +567,27 @@ class Rosewades {
   marching(a, dt) {
     const to = a.to, M = a.flock.march, t = M.t - 0.05 * a.i, k = max(-1, min(1, 1.7 * sin(t * 6.2))), back = t > 3.1 ? PI : 0, on = t > 0.9 && t < 5; this.rest(a); this.hold(a, POSE.tall); a.rate = 1.5;
     to[AT.side0 + 4] += 0.35 * k; to[AT.headAside] = (on ? 1.15 : 0) * k; to[AT.high] = 1.02; to[AT.tip] = 0.08; const w = wrap(M.yaw + back - a.yaw); a.yaw += clamp(w, -1, 1) * min(1, dt * 7);
-    const go = on && abs(w) < 0.5 ? 0.15 : 0; a.speed += (go - a.speed) * min(1, dt * 8); const x = a.x + sin(a.yaw) * a.speed * dt, z = a.z + cos(a.yaw) * a.speed * dt; if (go > 0 && (!this.range.free(x, z) || this.stopped(a, x, z))) a.speed = 0; else { a.x = x; a.z = z; } a.gx = a.x; a.gz = a.z; a.face = null;
-    const beat = Math.floor(t / 0.27); if (on && beat !== a.beat) { a.beat = beat; const p = a.feet[beat & 1]; if (p.t >= 1) this.lift(a, p, 0.2, 0.034); }
+    const go = on && abs(w) < 0.5 ? 0.15 * PACE : 0; a.speed += (go - a.speed) * min(1, dt * 8); const x = a.x + sin(a.yaw) * a.speed * dt, z = a.z + cos(a.yaw) * a.speed * dt; if (go > 0 && (!this.range.free(x, z) || this.stopped(a, x, z))) a.speed = 0; else { a.x = x; a.z = z; } a.gx = a.x; a.gz = a.z; a.face = null;
+    const beat = Math.floor(t / 0.27 * PACE / BIG); if (on && beat !== a.beat) { a.beat = beat; const p = a.feet[beat & 1]; if (p.t >= 1) this.lift(a, p, 0.2 * BIG / PACE, 0.034 * a.size); }
     if (t > 5.5 && t < 6.7) { to[AT.open0] = to[AT.open1] = 0.9; to[AT.rise0] = to[AT.rise1] = 0.42; to[AT.flex] = 1; if (a.step !== 3) { a.step = 3; this.say('bird-wings', a, 0.4); } }
     if (M.t > 7.4) { a.mode = 'feed'; a.left = 0; a.act = 0.5; a.step = 0; }
   }
 
   // --- its feet -----------------------------------------------------------------------
   // where a foot wants to be, for how it stands and goes. One stays where it was put until it steps
-  wants(a, p) { const g = (0.026 + a.speed * 0.24) * smooth(0, 0.03, a.speed) * a.size, w = p.side * HIP * a.size; p.x1 = a.x + cos(a.yaw) * w + sin(a.yaw) * g; p.z1 = a.z - sin(a.yaw) * w + cos(a.yaw) * g; if (p.t >= 1) { p.x = p.x1; p.z = p.z1; p.yaw = a.yaw; } }
+  wants(a, p) { const v = a.speed / PACE, g = (0.026 + v * 0.24) * smooth(0, 0.03, v) * a.size, w = p.side * HIP * a.size; p.x1 = a.x + cos(a.yaw) * w + sin(a.yaw) * g; p.z1 = a.z - sin(a.yaw) * w + cos(a.yaw) * g; if (p.t >= 1) { p.x = p.x1; p.z = p.z1; p.yaw = a.yaw; } }
   lift(a, p, long, high) { p.x0 = p.x; p.z0 = p.z; p.yaw0 = p.yaw; p.t = 0; this.wants(a, p); p.long = long; p.high = high; this.splash(p, 0.25); }
   walk(a, dt, speed) {                         // toward (gx, gz), and round to `face` once there; there yet?
-    const dx = a.gx - a.x, dz = a.gz - a.z, d = hypot(dx, dz), there = d < 0.012 || speed === 0, off = there ? 0 : wrap(atan2(dx, dz) - a.yaw), one = max(a.v[AT.lift0], a.v[AT.lift1]) > 0.12;
-    const go = there || one ? 0 : speed * smooth(0.6, 0.2, abs(off)) * min(1, 0.25 + d * 9); a.speed += (go - a.speed) * min(1, dt * 5); if (!one) a.yaw += clamp(there ? a.face === null ? 0 : wrap(a.face - a.yaw) : off, -1, 1) * min(1, dt * (there ? 1.6 : 2.6));
+    const dx = a.gx - a.x, dz = a.gz - a.z, d = hypot(dx, dz), there = d < 0.012 * BIG || speed === 0, off = there ? 0 : wrap(atan2(dx, dz) - a.yaw), one = max(a.v[AT.lift0], a.v[AT.lift1]) > 0.12;
+    const go = there || one ? 0 : speed * smooth(0.6, 0.2, abs(off)) * min(1, 0.25 + d / BIG * 9); a.speed += (go - a.speed) * min(1, dt * 5); if (!one) a.yaw += clamp(there ? a.face === null ? 0 : wrap(a.face - a.yaw) : off, -1, 1) * min(1, dt * (there ? 1.6 : 2.6));
     const k = min(a.speed * dt, d), x = a.x + sin(a.yaw) * k, z = a.z + cos(a.yaw) * k; if (k > 0 && this.stopped(a, x, z)) { a.speed = 0; a.gx = a.x; a.gz = a.z; a.act = min(a.act, 0.6); } else { a.x = x; a.z = z; }
-    if (!there && !one) { a.stuck += dt; if (a.stuck > 1.5 + d / 0.02) { a.gx = a.x; a.gz = a.z; } } else a.stuck = 0;
+    if (!there && !one) { a.stuck += dt; if (a.stuck > 1.5 + d / (0.02 * PACE)) { a.gx = a.x; a.gz = a.z; } } else a.stuck = 0;
     return there;
   }
   // up against another bird there, or something solid?
-  stopped(a, x, z) { const q = this.range.gap(x, z); if (q < ROOM - 0.02 && q < this.range.gap(a.x, a.z)) return true; for (const b of this.birds) if (b !== a && b.mode !== 'fly') { const d = hypot(b.x - x, b.z - z); if (d < 0.145 && d < hypot(b.x - a.x, b.z - a.z)) return true; } return false; }
+  stopped(a, x, z) { const q = this.range.gap(x, z); if (q < ROOM - 0.02 * BIG && q < this.range.gap(a.x, a.z)) return true; for (const b of this.birds) if (b !== a && b.mode !== 'fly') { const d = hypot(b.x - x, b.z - z); if (d < 0.145 * BIG && d < hypot(b.x - a.x, b.z - a.z)) return true; } return false; }
   feet(a, dt) {
-    const G = a.feet;
+    const G = a.feet, v = a.speed / PACE;
     for (const p of G) {
       const up = a.v[AT.lift0 + p.k] > 0.5 || a.v[AT.reach0 + p.k] > 0.5;
       if (up) { p.t = 1; p.up = 0; this.wants(a, p); }
@@ -591,7 +596,7 @@ class Rosewades {
         if (p.t >= 1) { p.up = p.shut = 0; this.splash(p, 0.5); }
       } else {
         const x = p.x, z = p.z, y = p.yaw, w = p.t; p.t = 1; this.wants(a, p); const off = hypot(p.x1 - x, p.z1 - z), turned = abs(wrap(a.yaw - y)); p.x = x; p.z = z; p.yaw = y; p.t = w;
-        const o = G[1 - p.k]; if (o.t >= 1 && a.mode !== 'marching' && (off > (0.014 + (0.045 + a.speed * 0.42) * smooth(0, 0.03, a.speed)) * a.size || turned > 0.5) && a.v[AT.lift0 + o.k] < 0.3 && a.v[AT.reach0 + o.k] < 0.3) this.lift(a, p, clamp(0.052 / max(a.speed, 0.06), 0.24, 0.62), (0.03 + 0.22 * min(0.12, a.speed)) * a.size);
+        const o = G[1 - p.k]; if (o.t >= 1 && a.mode !== 'marching' && (off > (0.014 + (0.045 + v * 0.42) * smooth(0, 0.03, v)) * a.size || turned > 0.5) && a.v[AT.lift0 + o.k] < 0.3 && a.v[AT.reach0 + o.k] < 0.3) this.lift(a, p, clamp(0.052 / max(v, 0.06), 0.24, 0.62) * BIG / PACE, (0.03 + 0.22 * min(0.12, v)) * a.size);
       }
       p.y = this.land.at(p.x, p.z) + 0.002;
     }
@@ -599,12 +604,12 @@ class Rosewades {
   footing(a) { const [p, q] = a.feet; for (const o of a.feet) o.y = this.land.at(o.x, o.z) + 0.002; return min(p.y, q.y) + 0.3 * abs(p.y - q.y); }
 
   // --- what it does to the water, and what falls off it -----------------------------------
-  splash(p, hard) { if (this.ripples && this.wet(p.x, p.z) > 0.003) this.ripples.push(p.x, p.z, 0.02, hard); }
-  stir(a, dt) { if (!this.ripples) return; const h = a.joints, o = (JOINTS - 1) * 4, x = h[o] * a.size, z = (h[o + 2] - 0.03) * a.size; this.ripples.push(a.x + x * cos(a.yaw) + z * sin(a.yaw), a.z - x * sin(a.yaw) + z * cos(a.yaw), 0.022, dt * (3 + 2.5 * abs(cos(a.sweep)))); }
+  splash(p, hard) { if (this.ripples && this.wet(p.x, p.z) > 0.003) this.ripples.push(p.x, p.z, 0.02 * BIG, hard * BIG); }
+  stir(a, dt) { if (!this.ripples) return; const h = a.joints, o = (JOINTS - 1) * 4, x = h[o] * a.size, z = (h[o + 2] - 0.03) * a.size; this.ripples.push(a.x + x * cos(a.yaw) + z * sin(a.yaw), a.z - x * sin(a.yaw) + z * cos(a.yaw), 0.022 * BIG, dt * (3 + 2.5 * abs(cos(a.sweep))) * BIG); }
   // n things off its back; what: 0 salt, 1 water, 2 a feather
   shed(a, n, what, y = STAND + 0.03) {
     const L = this.loose, R = this.random; if (!L) return;
-    for (let i = 0; i < n; i++) { const k = L.n++ % LOOSE, b = R() * TAU, w = 0.05 * sqrt(R()) * a.size, v = what === 2 ? 0.05 : 0.12 + 0.2 * R(); L.at.set([a.x + cos(b) * w, a.y + (y + 0.02 * R()) * a.size, a.z + sin(b) * w, what === 2 ? 0.026 : 0.0022 + 0.002 * R()], k * 4); L.how.set([what, R() * TAU, 1], k * 3); L.go.set([cos(b) * v, what === 2 ? 0.1 : 0.15 + 0.25 * R(), sin(b) * v], k * 3); L.left[k] = what === 2 ? 9 : 1.6; L.busy = 1; }
+    for (let i = 0; i < n; i++) { const k = L.n++ % LOOSE, b = R() * TAU, w = 0.05 * sqrt(R()) * a.size, v = (what === 2 ? 0.05 : 0.12 + 0.2 * R()) * AIR; L.at.set([a.x + cos(b) * w, a.y + (y + 0.02 * R()) * a.size, a.z + sin(b) * w, (what === 2 ? 0.026 : 0.0022 + 0.002 * R()) * BIG], k * 4); L.how.set([what, R() * TAU, 1], k * 3); L.go.set([cos(b) * v, (what === 2 ? 0.1 : 0.15 + 0.25 * R()) * AIR, sin(b) * v], k * 3); L.left[k] = what === 2 ? 9 : 1.6; L.busy = 1; }
   }
   fall(dt) {
     const L = this.loose; if (!L.busy) return; L.busy = 0;
@@ -630,7 +635,8 @@ class Rosewades {
     const near = (p, x0, z0, x1, z1) => { const dx = x1 - x0, dz = z1 - z0, k = clamp(((p.x - x0) * dx + (p.z - z0) * dz) / (dx * dx + dz * dz + 1e-9)); return hypot(x0 + dx * k - p.x, z0 + dz * k - p.z); };
     const rise = (d) => max(0, d / tight - 0.3) * 0.62, along = (p, x0, z0, x1, z1) => ((p.x - x0) * (x1 - x0) + (p.z - z0) * (z1 - z0)) / hypot(x1 - x0, z1 - z0);
     const clear = (x0, z0, x1, z1, own) => this.rooted.every((p) => (own && hypot(p.x - x0, p.z - z0) < 0.6) || near(p, x0, z0, x1, z1) > p.r + 0.24 * a.size * tight || rise(along(p, x0, z0, x1, z1) - p.r) > (p.tall ?? 0.5) + 0.05) && this.trees.every((t) => t === own || near(t, x0, z0, x1 * 1.2 - x0 * 0.2, z1 * 1.2 - z0 * 0.2) > 0.14 + 0.22 * tight);
-    const run = (px, pz, s, anywhere) => { let best = -9, to = null; for (tight of [1, 0.6, 0.35]) for (let i = 0; i < 32 && (i || to === null); i++) { const b = i / 32 * TAU, X = sin(b), Z = cos(b); if (!this.canGo(px, pz, px + s * X * 0.3 * tight, pz + s * Z * 0.3 * tight, anywhere) || !clear(px, pz, px + s * X * 1.5 * tight, pz + s * Z * 1.5 * tight)) continue; const out = hypot(px, pz), tx = -pz / out * w, tz = px / out * w; let wet = 0; for (let k = 1; k < 5; k++) if (this.wet(px + s * X * 0.1 * k, pz + s * Z * 0.1 * k) > 0.004) wet += 0.2; for (let k = 2; k < 8; k++) { const d = 0.2 * k; wet -= 9 * max(0, land.at(px + s * X * d, pz + s * Z * d) - land.at(px, pz) - 0.36 * max(0, d - 0.42)); } const q = X * tx + Z * tz + wet; if (q > best) { best = q; to = b; long = tight; } } return to === null && !anywhere ? run(px, pz, s, true) : to; };
+    const run = (px, pz, s, anywhere) => { let best = -9, to = null; for (tight of [1, 0.6, 0.35]) for (let i = 0; i < 32 && (i || to === null); i++) { const b = i / 32 * TAU, X = sin(b), Z = cos(b); if (!this.canGo(px, pz, px + s * X * 0.3 * tight, pz + s * Z * 0.3 * tight, anywhere) || !clear(px, pz, px + s * X * 1.5 * tight, pz + s * Z * 1.5 * tight)) continue; const out = hypot(px, pz), tx = -pz / out * w, tz = px / out * w; let wet = 0; for (let k = 1; k < 5; k++) if (this.wet(px + s * X * 0.1 * k, pz + s * Z * 0.1 * k) > 0.004) wet += 0.2; for (let k = 2; k < 8; k++) { const d = 0.2 * k; wet -= 9 * max(0, land.at(px + s * X * d, pz + s * Z * d) - land.at(px, pz) - 0.36 * max(0, d - 0.42)); } const q = X * tx + Z * tz + wet - (near(this.J, px, pz, px + s * X * 1.5, pz + s * Z * 1.5) < 0.6 ? 3 : 0);       // (and not low across the jelly's way)
+      if (q > best) { best = q; to = b; long = tight; } } return to === null && !anywhere ? run(px, pz, s, true) : to; };
     // off a perch, or on to it: straight out from the trunk it is on, or as near that as is clear
     const out = (p) => { tight = 1; let own = null, d = 1; for (const t of this.trees) { const q = hypot(t.x - p.x, t.z - p.z); if (q < d) { d = q; own = t; } } const b = own ? atan2(p.x - own.x, p.z - own.z) : a.own * TAU; for (let i = 0; i < 13; i++) { const c = b + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * 0.24; if (clear(p.x, p.z, p.x + sin(c) * 1.5, p.z + cos(c) * 1.5, own || p)) return c; } return null; };
     const from = a.perch, off = from ? out(from) : run(a.x, a.z, 1), S = from ? 1 : long, high = to.y !== undefined, back = high ? out(to) : null, on = high ? back === null ? null : back + PI : run(to.x, to.z, -1), T = high ? 1 : long; if (off === null || on === null) return false;
@@ -672,22 +678,22 @@ class Rosewades {
   fly(a, dt) {
     const to = a.to, D = _d; this.rest(a); a.rate = 1.25;
     if (a.wait > 0) { a.wait -= dt; this.hold(a, POSE.up); a.speed = 0; if (a.wait <= 0) this.say('bird-call', a, 0.8); if (a.wait > 0) { const w = wrap(atan2(a.path[3] - a.path[0], a.path[5] - a.path[2]) - a.yaw); a.yaw += clamp(w, -1, 1) * min(1, dt * 4); return; } }
-    const left = max(0, a.end - a.gone), fast = min(CRUISE, sqrt(0.02 + 2.6 * a.gone), sqrt(0.012 + 1.5 * left)); a.speed += (fast - a.speed) * min(1, dt * 6);
+    const left = max(0, a.end - a.gone), fast = min(CRUISE, AIR * sqrt(0.02 + 2.6 * a.gone), AIR * sqrt(0.012 + 1.5 * left)); a.speed += (fast - a.speed) * min(1, dt * 6);
     const x = a.x, z = a.z, y = a.y; for (let i = 0; i < 4; i++) { this.along(a, a.u, D); const X = D[0], Y = D[1], Z = D[2]; this.along(a, min(a.points - 1, a.u + 0.01), D); a.u = min(a.points - 1, a.u + a.speed * dt / 4 / max(0.05, hypot(D[0] - X, D[1] - Y, D[2] - Z) / 0.01)); }      // (as fast wherever its points lie closer together)
     this.along(a, a.u, D); a.gone += a.speed * dt; a.x = D[0]; a.z = D[2];
     const ground = this.land.at(a.x, a.z), lies = max(ground, this.land.level(a.x, a.z)), over = D[1] - lies, sunk = (lies - ground) * (1 - (a.perch ? 1 : smooth(0, 0.3, a.gone)) * (a.goal.y ? 1 : smooth(0, 0.34, left))); a.y += clamp(max(lies, D[1]) - sunk - a.y, -1.5 * dt, 2.4 * dt);     // (it runs along on top of the water, and sinks to its feet's depth as it slows)
     const w = hypot(a.x - x, a.z - z) > 1e-5 ? wrap(atan2(a.x - x, a.z - z) - a.yaw) : 0, turn = w * min(1, dt * 9); a.yaw += turn; const high = over > 0.03, slope = dt > 0 ? clamp(atan2(a.y - y, a.speed * dt), -0.7, 0.8) : 0, flare = smooth(1.25, 0.5, left) * smooth(0.02, 0.3, left);
-    a.phase += dt * TAU * (high ? 2.7 + 0.9 * smooth(0.02, 0.5, slope) + 0.5 * flare : 3.4) * (1.06 - 0.12 * a.own); const glide = high && left > 2 ? smooth(0.62, 0.9, sin(this.t * 0.55 + a.own * 30)) * smooth(0.25, 0.05, slope) : 0, stop = smooth(0.02, 0.16, left);
+    a.phase += dt * PACE / BIG * TAU * (high ? 2.7 + 0.9 * smooth(0.02, 0.5, slope) + 0.5 * flare : 3.4) * (1.06 - 0.12 * a.own); const glide = high && left > 2 ? smooth(0.62, 0.9, sin(this.t * 0.55 + a.own * 30)) * smooth(0.25, 0.05, slope) : 0, stop = smooth(0.02, 0.16, left);
     this.hold(a, POSE.fly, POSE.up, max(smooth(0.5, 0.1, a.gone) * 0.7, flare * 0.55, 1 - stop)); for (let i = 0; i < 5; i++) to[i] += slope * 0.7 * stop * (high ? 1 : 0); to[AT.headUp] += slope * 0.4 * stop;
     to[AT.tip] = (high ? slope * 0.75 : 0.12) + 0.42 * flare; to[AT.roll] = clamp(dt > 0 ? -turn / dt * 0.34 : 0, -0.6, 0.6) * (high ? 1 : 0); to[AT.air] = high && left > 0.72 ? 1 : 0; to[AT.open0] = to[AT.open1] = stop; to[AT.flap] = stop * (1 - 0.88 * glide) * (0.75 + 0.25 * smooth(0, 0.4, slope)); to[AT.rise0] = to[AT.rise1] = 0.08 + 0.1 * glide + 0.22 * flare; to[AT.twist] = 0.5 * flare;
-    if (a.step === 0) { a.step = 1; this.say('bird-wings', a, 1); this.shed(a, 7, 1, 0.02); } if (a.step === 1 && high) { a.step = 2; if (this.random() < 0.5) this.shed(a, 1, 2); } if (a.step === 2 && !high && left < 1) { a.step = 3; this.say('bird-wings', a, 0.7); this.shed(a, 6, 1, 0.02); if (this.ripples) this.ripples.push(a.x, a.z, 0.04, 1); }
+    if (a.step === 0) { a.step = 1; this.say('bird-wings', a, 1); this.shed(a, 7, 1, 0.02); } if (a.step === 1 && high) { a.step = 2; if (this.random() < 0.5) this.shed(a, 1, 2); } if (a.step === 2 && !high && left < 1) { a.step = 3; this.say('bird-wings', a, 0.7); this.shed(a, 6, 1, 0.02); if (this.ripples) this.ripples.push(a.x, a.z, 0.04 * BIG, BIG); }
     a.fed = max(a.fed, 1);
     if (a.u >= a.points - 1.001) { a.perch = a.goal.y ? a.goal : null; a.goal = a.perch; a.mode = a.perch ? 'perched' : 'feed'; a.left = a.perch ? 14 + 22 * this.random() : 2 + 2 * this.random(); a.step = 0; a.seen = 0; a.turn = 0.8; a.gx = a.x; a.gz = a.z; a.face = null; a.speed = 0; for (const p of a.feet) { const c = cos(a.yaw), s = sin(a.yaw); p.x = a.x + (p.F[0] * c + p.F[2] * s) * a.size; p.z = a.z + (-p.F[0] * s + p.F[2] * c) * a.size; p.yaw = a.yaw; p.t = 1; p.up = 0; } }
   }
 
   // --- a frame ------------------------------------------------------------------------
   update(dt, view) {
-    const J = view.player.position; if (!this.ripples) { const R = this.ripples = view.shore.ripples; this.glass.uRipple.value = R.texture; this.glass.uSheet.value = R.middle; for (const p of view.shore.parts) { if (p.trees && p !== this) { this.trees = p.trees; this.wood = p; } if (p.clouds) this.clouds = p.clouds; } }     // (what else lives here: shore-trees.js, shore-shells.js)
+    const J = this.J = view.player.position; if (!this.ripples) { const R = this.ripples = view.shore.ripples; this.glass.uRipple.value = R.texture; this.glass.uSheet.value = R.middle; for (const p of view.shore.parts) { if (p.trees && p !== this) { this.trees = p.trees; this.wood = p; } if (p.clouds) this.clouds = p.clouds; } }     // (what else lives here: shore-trees.js, shore-shells.js)
     this.t += dt;
     if (dt > 0) { this.plans(dt); for (const a of this.birds) this.live(a, dt, J, view.bugs); this.fall(dt); }
     this.draw(view);
@@ -706,12 +712,12 @@ class Rosewades {
       if (F.march) continue;
       F.rest = (F.rest ?? 22 + 20 * this.random()) - dt * (up.some((a) => a.flock === F) ? 1 : 0); if (F.rest > 0) continue;
       const mine = up.filter((a) => a.flock === F && a.left <= 0 && a.fed > 12); F.rest = 5; if (mine.length < 2) continue;
-      for (let i = 0; i < 14; i++) { const yaw = this.random() * TAU, X = sin(yaw) * 0.36, Z = cos(yaw) * 0.36; if (!mine.every((a) => this.canGo(a.x, a.z, a.x + X, a.z + Z))) continue; F.march = { t: 0, yaw }; F.rest = 45 + 45 * this.random(); this.marches++; for (const a of mine) { a.mode = 'marching'; a.step = 0; a.beat = -1; } this.say('bird-call', mine[0], 0.6); break; }
+      for (let i = 0; i < 14; i++) { const yaw = this.random() * TAU, X = sin(yaw) * 0.36 * PACE, Z = cos(yaw) * 0.36 * PACE; if (!mine.every((a) => this.canGo(a.x, a.z, a.x + X, a.z + Z))) continue; F.march = { t: 0, yaw }; F.rest = 45 + 45 * this.random(); this.marches++; for (const a of mine) { a.mode = 'marching'; a.step = 0; a.beat = -1; } this.say('bird-call', mine[0], 0.6); break; }
     }
   }
   live(a, dt, J, bugs) {
-    const near = hypot(J.x - a.x, J.z - a.z), beside = near < NEAR * (0.7 + 0.3 * a.size) && abs(J.y - a.y) < 0.3, free = a.mode !== 'fly' && a.mode !== 'marching' && a.mode !== 'perched';
-    if (beside && free && (a.mode !== 'away' || hypot(a.gx - J.x, a.gz - J.z) < NEAR + 0.04 || a.speed < 0.02) && (a.tired -= dt) <= 0) { a.tired = 0.5; this.leave(a, J); }
+    const near = hypot(J.x - a.x, J.z - a.z), beside = near < NEAR * (0.7 + 0.3 * a.size / BIG) && abs(J.y - a.y) < 0.3, free = a.mode !== 'fly' && a.mode !== 'marching' && a.mode !== 'perched';
+    if (beside && free && (a.mode !== 'away' || hypot(a.gx - J.x, a.gz - J.z) < NEAR + 0.04 || a.speed < 0.02 * PACE) && (a.tired -= dt) <= 0) { a.tired = 0.5; this.leave(a, J); }
     // a bug going by has its head turn after it. One that comes close: awake, it is off to another pool; asleep, it steps out of the way
     if ((a.glance -= dt) < 0) {
       a.glance = 0.25; a.wary = max(0, a.wary - 0.25); a.flee = max(0, a.flee - 0.25);
@@ -754,7 +760,7 @@ class Rosewades {
   }
   write(a, row) {
     const D = this.data, { v, joints } = a, o = row * WIDE * 4, set = (i, x, y, z, w) => { const k = o + i * 4; D[k] = x; D[k + 1] = y; D[k + 2] = z; D[k + 3] = w; }, t = this.t + a.own * 50;
-    const flap = v[AT.flap], beat = sin(a.phase), lag = cos(a.phase - 0.5), breath = sin(t * (a.dozes ? 1.15 : 1.9)), walk = a.feet[0].t < 1 ? a.feet[0].t : a.feet[1].t < 1 ? a.feet[1].t : 0, body = [v[AT.aside], STAND * v[AT.high] - 0.004 * a.speed / 0.15 * (a.mode === 'fly' ? 0 : cos(walk * PI) ** 2) - 0.01 * flap * beat, 0], tip = v[AT.tip], ct = cos(tip), st = sin(tip), roll = v[AT.roll] + 0.13 * a.shake * sin(this.t * 34);
+    const flap = v[AT.flap], beat = sin(a.phase), lag = cos(a.phase - 0.5), breath = sin(t * (a.dozes ? 1.15 : 1.9)), walk = a.feet[0].t < 1 ? a.feet[0].t : a.feet[1].t < 1 ? a.feet[1].t : 0, body = [v[AT.aside], STAND * v[AT.high] - 0.004 * a.speed / (0.15 * PACE) * (a.mode === 'fly' ? 0 : cos(walk * PI) ** 2) - 0.01 * flap * beat, 0], tip = v[AT.tip], ct = cos(tip), st = sin(tip), roll = v[AT.roll] + 0.13 * a.shake * sin(this.t * 34);
     if (flap > 0.01 && a.mode === 'fly' && a.v[AT.air] < 0.5) body[1] -= 0.008;
     this.neckOf(a, body[0], body[1] + SOCKET[0] * ct + SOCKET[1] * st, body[2] + SOCKET[1] * ct - SOCKET[0] * st);
     set(0, a.x, a.y, a.z, a.size); set(1, a.yaw, tip, roll, a.own); set(2, ...body, breath); set(3, a.colour, a.salt, v[AT.lid] * (sin(t * 0.7) > 0.992 ? 0.1 : 1), v[AT.bill]); set(4, v[AT.headUp], v[AT.headAside], v[AT.headOver], a.level);
@@ -767,10 +773,10 @@ class Rosewades {
   // the birds in view: the nearest finely made, and in still water all of them again
   draw({ camera, low, renderer }) {
     camera.updateMatrixWorld(); _view.setFromProjectionMatrix(_vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth); const C = camera.position, { near, far, likeness, shades } = this;
-    let n = 0, f_ = 0, g = 0, l = 0, s = 0; for (const a of this.birds) a.off = hypot(a.x - C.x, a.y + 0.25 - C.y, a.z - C.z);
+    let n = 0, f_ = 0, g = 0, l = 0, s = 0; for (const a of this.birds) a.off = hypot(a.x - C.x, a.y + 0.25 * BIG - C.y, a.z - C.z);
     for (const a of this.order.sort((a, b) => a.off - b.off)) {
-      this.write(a, n); _ball.center.copy(a.at).y -= 0.1; _ball.radius = 0.42; const seen = _view.intersectsSphere(_ball), over = a.y - a.level; _ball.center.y = 2 * a.level - a.at.y; const down = a.off < 5.5 && _view.intersectsSphere(_ball); _ball.center.copy(a.at); _ball.radius = 1.25; const cast = a.off < 4 && a.y - this.land.at(a.x, a.z) < 0.3 && _view.intersectsSphere(_ball);
-      if (seen) { if (f_ < (low ? 1 : 3) && a.off < 2.6) near.row.array[f_++] = n; else far.row.array[g++] = n; } if (down) likeness.row.array[l++] = n; if (cast && !low) shades.row.array[s++] = n;
+      this.write(a, n); _ball.center.copy(a.at).y -= 0.1 * BIG; _ball.radius = 0.42 * BIG; const seen = _view.intersectsSphere(_ball), over = a.y - a.level; _ball.center.y = 2 * a.level - a.at.y; const down = a.off < 5.5 && _view.intersectsSphere(_ball); _ball.center.copy(a.at); _ball.radius = 1.25 * BIG; const cast = a.off < 4 && a.y - this.land.at(a.x, a.z) < 0.3 && _view.intersectsSphere(_ball);
+      if (seen) { if (f_ < (low ? 1 : 3) && a.off < 2.6 * BIG) near.row.array[f_++] = n; else far.row.array[g++] = n; } if (down) likeness.row.array[l++] = n; if (cast && !low) shades.row.array[s++] = n;
       if (seen || down || cast) n++;
     }
     for (const [m, k] of [[near, f_], [far, g], [likeness, l], [shades, s]]) { m.g.instanceCount = k; m.m.visible = k > 0; if (k) m.row.needsUpdate = true; }
