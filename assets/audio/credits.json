@@ -1524,6 +1524,12 @@
     "edits": "a wet hit, a fish slapped down and a wet towel landing together, cracking ice and a snow crunch for the salt crust; three takes cut to a third of a second; most of the sound under 400 Hz taken out for phone speakers; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
    },
    {
+    "role": "shell-ripple",
+    "soundza": "Bright Wave Hit (cmt2ixkf4000a04i9bxoc063f, https://soundza.com/sound/bright-wave-hit) by Sean Joad; Sand Pouring (cmvl8isy2fy6fpvplxkaqioah, https://soundza.com/sound/sand-pouring)",
+    "date": "2026-12-25",
+    "edits": "a small wave on a beach slowed to 0.72, sand pouring under it, dying away over 0.6 s; most of the sound under 400 Hz taken out for phone speakers; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
     "role": "shell-throw",
     "soundza": "Bullwhip Swing Whoosh (cmvcm9es8mfbi000dnzmjb01u, https://soundza.com/sound/bullwhip-swing-whoosh); Fast Cloth Flap (cmujfhap2aiejj9o2z1c1h9ty, https://soundza.com/sound/fast-cloth-flap); Low Whoosh Bamboo Swing (cmw7nfpdm8t9yws9auj2vtnzm, https://soundza.com/sound/low-whoosh-bamboo-swing); Plunger Pop Loop (cmx8cic8y36gk9u7o7yjobeuw, https://soundza.com/sound/plunger-pop-loop)",
     "date": "2026-12-25",
@@ -1551,7 +1557,7 @@
     "role": "shell-clack",
     "soundza": "Seashells Jamming Impact (cmukecyxxrx25b4ckunkz9pqq, https://soundza.com/sound/seashells-jamming-impact); Small Shells Clacking (cmukedb5qmiuuumkk01y16nor, https://soundza.com/sound/small-shells-clacking)",
     "date": "2026-12-25",
-    "edits": "two seashells tapped together, slowed to 0.62 to 0.78 and rung at about 1 and 1.7 kHz, a smaller tap after; three takes; most of the sound under 400 Hz taken out for phone speakers; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+    "edits": "two seashells tapped together, slowed to 0.62 to 0.78 and rung at about 1 and 1.7 kHz, a smaller tap after; two takes; most of the sound under 400 Hz taken out for phone speakers; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
    },
    {
     "role": "shell-cloak",
