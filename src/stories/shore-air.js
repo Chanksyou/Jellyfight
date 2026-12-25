@@ -96,6 +96,6 @@ story('shore/the-air-is-cheap', {
     stand(...at); step(10); gfx.render(); const first = built(), count = () => { gfx.render(); return [gfx.frameInfo.calls, gfx.frameInfo.triangles]; };
     blow(1); for (let i = 0; i < 60 && !A.raise(A.at, G().player.position); i++); step(150); A.burst(...G().player.position.toArray(), 1); step(3); const on = count(); for (const m of all) m.visible = false; const off = count(); for (const m of all) m.visible = true; GAME.render();
     const draws = on[0] - off[0], tris = on[1] - off[1];
-    return ok(draws <= 6 && draws >= 4 && tris < 12000 && built() === first && M.root.children.filter((m) => m.name === 'shore sky').length === 1, { draws, tris, more: built() - first, NEW: APT.renderer.info.programs.slice(first).map((p) => p.name), KEYS: APT.renderer.info.programs.filter((p) => p.name === 'shore crust').map((p) => p.cacheKey.slice(-220)) });
+    return ok(draws <= 6 && draws >= 4 && tris < 12000 && built() === first && M.root.children.filter((m) => m.name === 'shore sky').length === 1, { draws, tris, more: built() - first });
   },
 });
