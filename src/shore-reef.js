@@ -19,7 +19,7 @@ import { CELL, HALF, PLAY, noise, rng, smooth } from './jungle-land.js';
 import { SHARED, SOFT_EDGE, lit } from './jungle-shader.js';
 import { SALT } from './shore-salt.js';
 import { SKY } from './shore-horizon.js';
-import { LIKENESS, LIKENESS_FRAGMENT, LIKENESS_VERTEX } from './shore-mirror.js';
+import { LIKENESS, LIKENESS_FRAGMENT, LIKENESS_VERTEX, mostly } from './shore-mirror.js';
 import { CLEAR } from './mire-wood.js';
 import { upload } from './batch.js';
 
@@ -471,7 +471,7 @@ const _view = new THREE.Frustum(), _vp = new THREE.Matrix4(), _ball = new THREE.
 class Reef {
   constructor(ctx, p) {
     const R = this.random = rng(ctx.seed * 131 + 409), { land, root } = ctx; Object.assign(this, { name: 'reef', ctx, p, land, B: between(R) });
-    this.tide = -9; for (let x = -p.r; x <= p.r; x += CELL) for (let z = -p.r; z <= p.r; z += CELL) if (Math.hypot(x, z) < p.r) this.tide = Math.max(this.tide, land.level(p.x + x, p.z + z));
+    const spots = []; for (let x = -p.r; x <= p.r; x += CELL) for (let z = -p.r; z <= p.r; z += CELL) if (Math.hypot(x, z) < p.r) spots.push([p.x + x, p.z + z]); this.tide = mostly(land, spots);
     const all = this.items = plant(ctx, R, p);
     this.draw(); this.stand();
     this.shut = new Float32Array(MOOD * MOOD); this.hold = new Float32Array(MOOD * MOOD); this.front = new Float32Array(MOOD * MOOD); this.sick = new Float32Array(MOOD * MOOD); this.own = Float32Array.from({ length: MOOD * MOOD }, R);
@@ -540,6 +540,7 @@ class Reef {
   // its shadows on the ground: a dark foot, and what the moon throws behind it
   shade(q, px, m) {
     const { x: mx, y: my, z: mz } = this.ctx.moonAt; q.save(); q.lineCap = 'round'; q.filter = 'blur(3px)';
+    const R = Math.max(...this.items.map((o) => Math.hypot(o.x - this.p.x, o.z - this.p.z) + o.tall * 0.8 / Math.max(0.25, my) + o.wide * 2)) + 12 / m; q.beginPath(); q.rect(Math.floor(px(this.p.x - R)), Math.floor(px(this.p.z - R)), Math.ceil(R * 2 * m), Math.ceil(R * 2 * m)); q.clip();   // (each blur stays on the reef's own patch: shore.js paint)
     for (const { kind, x, z, tall, wide } of this.items) { if (kind === 'treeworms' || kind === 'starfish' || kind === 'crust') continue; const thin = { fan: 0.35, whips: 0.18, staghorn: 0.62, elkhorn: 0.55, sponge: 0.6, rubble: 0.4 }[kind] ?? 0.9, long = tall * 0.8 / Math.max(0.25, my); q.strokeStyle = `rgb(0,${kind === 'rubble' ? 30 : 74},0)`; q.lineWidth = Math.max(2, wide * thin * 1.7 * m); q.beginPath(); q.moveTo(px(x), px(z)); q.lineTo(px(x - mx * long), px(z - mz * long)); q.stroke(); q.fillStyle = 'rgb(0,58,0)'; q.beginPath(); q.arc(px(x), px(z), wide * thin * 1.05 * m, 0, TAU); q.fill(); }
     q.restore();
   }

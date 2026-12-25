@@ -2,6 +2,12 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1213 paints the Paleshore's glowing trails and reef shadows patch by patch: each blur used to redo the whole ground picture, over a minute of loading without a graphics card. The ground looks the same.
+
+v1212 keeps every reflection on the Paleshore (the hidden test shore, `?shore=1`) in water that stands at its own height. One made for a high pool used to show over any other water behind it, so a dead tree hung upside down across a hillside and coral over the ground by the lagoon. The coral is mirrored at the height of its lagoon: on some shores a small pool higher up had all of it hanging as much as 12 cm over the water. On desktops a reflection that crosses the water's edge is no longer drawn over what stands in front of it.
+
+v1211 makes the Wrackhound move and fight far more fluidly. Its body bends now: turning, its head goes first, its chest after it and its hips last. Its walk rolls from the feet up, it pushes off into a run and brakes out of it, and its ears and tail swing and settle by themselves. Before a bite it coils back on its haunches and bares its teeth; the bite carries its whole body past you and rocks back, each one from the other side, and it rears up for the last. Its howl, its shake and its slip never freeze. Hit it and it flinches away from you, with a yelp that never played before. It breathes, blinks and turns an ear. Damage and Warnings are the same.
+
 v1210 lets the Barrowback, the Gloamwing and the Wickmother be heard when hit: their hurt sounds waited for a flash that never got bright enough at 60 frames a second. At most about twice a second, however fast you hit.
 
 v1209 makes the Shellwarden (the Paleshore's octopus Elite) move softly from end to end. Its head bends on a soft neck, its mantle trails and wobbles, and no two parts of it stop at once. It crawls in surges as each arm takes hold, and when you go round it its eyes find you first, then its head turns, then the rest. In each attack it winds up and throws its whole weight: it swings round with the slams, rocks back and lashes a shell at you, hauls it home, and shifts from side to side before it leaps. It squints, winces, blinks and glances about, and a hit knocks its head back. The slams' first round now comes down on where you are, not beside it.

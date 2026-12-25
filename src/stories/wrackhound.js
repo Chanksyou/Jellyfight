@@ -134,6 +134,39 @@ whStory('walks-on-planted-feet', "Between attacks it goes round you at a walk, o
   return ok(slid < 1e-6 && air <= 2 && steps > 20 && gone > 0.4, say({ slid, air, steps, gone }));
 });
 
+// how it moves: how far a joint of it goes in one frame, and how much that changes from one frame to the next
+const jointAt = (M, name) => { const j = M.J[M.at[name]].at; return [j[0], j[1], j[2]]; }, apart = (p, q) => hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+
+whStory('it-never-stops-dead', "It runs, brakes over its last strides and carries on over its forefeet: from one frame to the next its body never loses more than half its speed, and while it waits, howls or lies slipped it is never quite still.", () => {
+  const S = SK().forerun, e = startHound('forerun', { at: [0, 0.6] }), B = e.brain, M = B.model; let was = null, v = null, worst = 0, top = 0, still = 0, n = 0;
+  const watch = () => { const p = jointAt(M, 'chest'); if (was) { const now = p.map((c, i) => c - was[i]), l = hypot(...now); top = max(top, l); if (v) worst = max(worst, apart(now, v)); if (l < 0.0001) still++; n++; v = now; } was = p; };
+  for (let k = 0; k < 60 * 7; k++) { step(1); watch(); if (e.state === 'idle') e.cool = 1e9; if (k === 60 * 4.5) { e.hp = e.maxHp * 0.6; } }
+  return ok(top > S.speed / 60 * 0.9 && worst < S.speed / 60 * 0.5 && still / n < 0.12, say({ top: top * 60, worst: worst * 60, still: still / n }));
+});
+
+whStory('its-hips-follow-its-chest', "Turned right round, its head goes first, then its chest, and its hips come after, so its back bends; then it stands straight again.", () => {
+  const e = startHound(null, { at: [0, 0.5] }), B = e.brain, M = B.model; step(60); let bend = 0, first = null, last = null; const yaw = B.yaw, a = yaw + 2.6, P = M.pose;
+  for (let k = 0; k < 150; k++) { put(e, B.x + sin(a) * 0.45, B.z + cos(a) * 0.45); step(1); bend = max(bend, abs(P.bend)); const chest = P.yaw + P.bend / 2 - yaw, hips = P.yaw - P.bend / 2 - yaw; if (first === null && abs(chest) > 1.3) first = k; if (last === null && abs(hips) > 1.3) last = k; }
+  let rest = 0; e.cool = 1e9; for (let k = 0; k < 120; k++) { put(e, B.x + sin(B.yaw) * 0.9, B.z + cos(B.yaw) * 0.9); step(1); if (k > 90) rest = max(rest, abs(B.yaw - B.hip)); }
+  return ok(bend > 0.4 && first !== null && last - first >= 4 && rest < 0.2, say({ bend, first, last, rest }));
+});
+
+whStory('bites-coil-and-carry-through', "Each bite draws back on its haunches, goes forward behind its jaws and rocks back; they shut on the frame it lands; each comes from the other side; and for the last it is up on its hind legs.", () => {
+  const S = SK().bites, e = startHound('bites', { at: [0, 0.32] }), B = e.brain, M = B.model, out = []; let one = null, round = -1;
+  whole(e, () => {
+    if (B.move !== 'bites') return; if (B.round !== round) { round = B.round; out.push(one = { back: 0, on: 0, side: 0, high: 0, open: 0, shut: 1 }); } const along = M.pose.x * sin(B.yaw) + M.pose.z * cos(B.yaw) - B.x * sin(B.yaw) - B.z * cos(B.yaw), { w, h } = B.when;
+    if (B.t < h) { one.back = min(one.back, along); one.open = max(one.open, M.pose.jaw); if (B.t < w && B.t > w * 0.6) one.side = M.pose.nyaw; one.high = max(one.high, min(B.feet[0].up, B.feet[1].up)); } else { one.on = max(one.on, along); if (B.t < h + 0.05) one.shut = min(one.shut, M.pose.jaw); }
+  });
+  return ok(out.length === S.bites && out.every((b, i) => b.back < -0.03 && b.on > 0.06 && b.open > 0.8 && b.shut < 0.12 && (!i || b.side * out[i - 1].side < 0)) && out.at(-1).high > 0.05, say(out));
+});
+
+whStory('it-flinches-and-breathes', "Hit, it throws its head away from you, shuts its eyes, bares its teeth and yelps, then settles; left alone it breathes, blinks and turns an ear.", () => {
+  const e = startHound(null, { at: [0, 0.45] }), B = e.brain, M = B.model, P = M.pose; e.cool = 1e9; let low = 9, high = -9, blinks = 0, shut = false, ear = 0;
+  step(60 * 9, () => { low = min(low, P.puff); high = max(high, P.puff); if (P.eye < 0.3 && !shut) blinks++; shut = P.eye < 0.3; ear = max(ear, abs(P.flick)); });
+  const log = cueLog(() => 0), was = P.htilt; e.damage(6, { from: G().player.position }); let tilt = 0, eye = 9, snarl = 0; step(20, () => { tilt = max(tilt, abs(P.htilt - was)); eye = min(eye, P.eye); snarl = max(snarl, P.snarl); }); cueLog(null); const yelp = log.some((c) => c.cue === 'wrackHurt'); step(90); const after = abs(P.htilt - was);
+  return ok(low < -0.3 && high > 0.3 && blinks >= 2 && ear > 0.5 && tilt > 0.12 && eye < 0.6 && snarl > 0.7 && yelp && after < tilt, say({ low, high, blinks, ear, tilt, eye, snarl, yelp, after }));
+});
+
 // at 30 and 24 frames a second everything it does still ends where it does at 60 (springs and eased motion can run away)
 whStory('holds-at-low-frame-rates', 'At 30 and 24 frames a second it fights, slips, heals and stays one animal of the same size.', () => {
   const { GAME } = G(), out = {};
