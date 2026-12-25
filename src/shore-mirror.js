@@ -5,12 +5,15 @@
 // where the point stands and how high the water lies there; in the fragment, first thing, `float seen = mirrored(); if (seen < 0.02) discard;`, and at the end
 // alpha times `seen` (`vGlass`: where in the water it is). It is transparent, writes no depth, and is drawn after the ground and the brine and before all else (`LIKENESS`).
 import { SALT } from './shore-salt.js';
+import { CELL } from './jungle-land.js';
 
 // how high most of the water stands among these spots ([x, z]): one small pool higher up would have all of it seen hanging over the rest
 export function mostly(land, spots) {
   const n = new Map(); for (const [x, z] of spots) { const y = land.level(x, z); if (y > -1) n.set(y, (n.get(y) || 0) + 1); }
   return [...n].reduce((a, b) => (b[1] > a[1] ? b : a), [-9, 0])[0];
 }
+// and among all that lies within r of here
+export function mostlyBy(land, x, z, r) { const spots = []; for (let a = -r; a <= r; a += CELL) for (let b = -r; b <= r; b += CELL) if (Math.hypot(a, b) < r) spots.push([x + a, z + b]); return mostly(land, spots); }
 
 export const LIKENESS = { transparent: true, depthWrite: false, renderOrder: -1 };
 export const LIKENESS_VERTEX = /* glsl */`
@@ -35,7 +38,7 @@ float mirrored() {
   #endif
   if (vUnder.y > y || cameraPosition.y < y + 0.004) return 0.0;      // (what is under the water already has no likeness, and none is seen from below)
   // a pool shows it if its own brine stands that high (past the edge of a hill the same height is in the air, over other pools); the film on the plates only where the
-  // ground is about as high as that, not where it runs up or down from it
-  vec2 m = onMap(vGlass.xz); vec2 land = texture2D(uLand, m).rg; float deep = y - land.r, film = max(step(texture2D(uKind, m).g, 0.2) * smoothstep(0.016, 0.008, abs(y - land.g)), smoothstep(0.024, 0.01, deep) * smoothstep(-0.006, -0.002, deep));
+  // ground is level on every side and about as high as that, not where it runs up or down past it
+  vec2 m = onMap(vGlass.xz); vec2 land = texture2D(uLand, m).rg; float deep = y - land.r, runs = length(max(abs(vec2(texture2D(uLand, m + vec2(0.006, 0.0)).r, texture2D(uLand, m + vec2(0.0, 0.006)).r) - land.r), abs(vec2(texture2D(uLand, m - vec2(0.006, 0.0)).r, texture2D(uLand, m - vec2(0.0, 0.006)).r) - land.r))), film = max(step(texture2D(uKind, m).g, 0.2) * smoothstep(0.016, 0.008, abs(y - land.g)), smoothstep(0.024, 0.01, deep) * smoothstep(-0.006, -0.002, deep) * smoothstep(0.023, 0.013, runs));
   vec3 v = normalize(cameraPosition - vGlass); return film * glassAt(vGlass.xz) * (0.3 + 0.7 * pow(1.0 - max(0.0, v.y), 2.0));
 }`;
