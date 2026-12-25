@@ -101,7 +101,7 @@ export class Shellwarden {
   reset() {
     Object.assign(this.base, STAND); this.x = this.z = 0; this.yaw = this.face; this.vx = this.vz = 0; this.speed = 0; this.turning = 0; this.up = this.model.ground(0, 0);
     this.met = this.healed = this.long = this.held = false; this.sick = 0.85; this.line = -1; this.rage = 0; this.clock = 0; this.count = 0; this.last = null; this.force = null; this.gazeX = this.gazeY = 0;
-    this.jig = this.jigV = 0; this.owed = this.skip = 0; this.gap = 0; this.circle = null; this.leaps = 0; this.voice = 9; this.hurtAt = -9; this.roll = 0;
+    this.show = this.jig = this.jigV = 0; this.owed = this.skip = 0; this.gap = 0; this.circle = null; this.leaps = 0; this.voice = 9; this.hurtAt = -9; this.roll = 0;
     this.clearPrints(); this.kin.hideAll(); this.shells.reset(); this.life.reset(); this.play('asleep', ASLEEP.secs, ASLEEP.keys); this.t = 1.5;
     for (const k of CH) this.base[k] = ASLEEP.keys[k] ? read(ASLEEP.keys[k], this.t) : STAND[k];
     this.model.t = 0; this.model.rage = 0; this.stance(); this.arms.reset(); this.arms.loose(); this.model.reset(); this.gather(); for (let i = 0; i < 30; i++) this.arms.update(1 / 30); this.model.update(0);
@@ -431,6 +431,7 @@ export class Shellwarden {
   after(dt, P, quiet) {
     this.dt = dt; this.t += dt; this.clock += dt; this.quiet = quiet; this.P = P; this.jelly ||= { height: 0.1 };
     this.px = P.x - this.home.x; this.pz = P.z - this.home.z; this.toward = atan2(this.px - this.x, this.pz - this.z); this.far = hypot(this.px - this.x, this.pz - this.z); this.near = this.far < 2.2; const yaw0 = this.yaw;
+    this.show = this.move === 'heal' || this.far < (this.show ? 1.25 : 1) ? 1 : 0;   // up close her fight view stays, or her head is off the top of the screen (elites.js)
     if (this.move === 'heal') {
       const t = this.t, A = this.arms; this.halt(dt);
       this.line = t < HEAL.rise[0] ? -1 : mix(-0.05, 1.12, clamp((t - HEAL.rise[0]) / (HEAL.rise[1] - HEAL.rise[0]), 0, 1)); this.shells.sick = 1 - smooth(HEAL.rise[0], HEAL.rise[1], t);
