@@ -27,13 +27,13 @@ const LOW = -0.4, TOP = 1.4;                                  // m: the heights 
 // --- the beds of the old stone, from the bottom up: { y0, y1, pale, hard, red }
 function layBeds(random) {
   const beds = []; let y = LOW, was = 0.5;
-  while (y < TOP) { const hard = clamp(was > 0.5 ? 0.42 * random() : 0.55 + 0.45 * random(), 0, 1), thick = (hard > 0.5 ? 0.03 : 0.022) + 0.055 * random() ** 1.7; beds.push({ y0: y, y1: y + thick, pale: 0.15 + 0.7 * random(), hard, red: random() ** 2.5 }); y += thick; was = hard; }
+  while (y < TOP) { const hard = clamp(was > 0.5 ? 0.42 * random() : 0.55 + 0.45 * random(), 0, 1), thick = (hard > 0.5 ? 0.03 : 0.024) + 0.065 * random() ** 1.6; beds.push({ y0: y, y1: y + thick, pale: 0.15 + 0.7 * random(), hard, red: random() ** 2.5 }); y += thick; was = hard; }
   const at = (h) => { let a = 0, b = beds.length - 1; while (a < b) { const c = (a + b + 1) >> 1; if (beds[c].y0 <= h) a = c; else b = c - 1; } return beds[a]; };
   // how far a bed stands out (0..1), each rounded off a little into the next
   const hard = (h) => { const q = at(h), r = 0.006, up = h > q.y1 - r ? at(q.y1 + 0.001).hard : h < q.y0 + r ? at(q.y0 - 0.001).hard : q.hard, k = h > q.y1 - r ? (h - q.y1 + r) / (2 * r) : h < q.y0 + r ? (q.y0 + r - h) / (2 * r) : 0; return mix(q.hard, up, k); };
   const d = new Uint8Array(256 * 4); for (let i = 0; i < 256; i++) { const h = LOW + (i + 0.5) / 256 * (TOP - LOW), q = at(h); d.set([255 * q.pale, 255 * hard(h), 255 * min(1, min(h - q.y0, q.y1 - h) / 0.03), 255 * q.red], i * 4); }
   const picture = new THREE.DataTexture(d, 256, 1, THREE.RGBAFormat); picture.minFilter = picture.magFilter = THREE.LinearFilter; picture.needsUpdate = true;
-  return { beds, hard, picture };
+  return { beds, at, hard, picture };
 }
 
 // the holes the wind eats: rounded, close together, thin walls between. A picture that goes on over its own edges: how the sides lean (across, up), how deep
@@ -70,11 +70,11 @@ class Pile {
 }
 
 // a crag: a rounded lump `s` = [across, up, along] half its size, cut by flat breaks, and worn. `lie`: turned, and tipped two ways. Its beds were level before it fell
-function crag(pile, { x, y, z, s, lie = [0, 0, 0], kind, random, cuts = 7, rows = 7, sides = 10, rough = 0.1, wild, notch = null, beds = null, sink = -9 }) {
+function crag(pile, { x, y, z, s, lie = [0, 0, 0], kind, random, cuts = 7, rows = 7, sides = 10, rough = 0.1, square = 3.2, wild, notch = null, beds = null, sink = -9 }) {
   const from = pile.n, own = random(), planes = Array.from({ length: cuts }, () => { const a = random() * TAU, u = random() * 1.5 - 0.45, l = hypot(1, u); return [cos(a) / l, u / l, sin(a) / l, 0.62 + 0.26 * random()]; }), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(lie[1], lie[0], lie[2], 'YXZ')), v = new THREE.Vector3(), flat = [];
   for (let j = 0; j < rows; j++) for (let i = 0; i < sides; i++) {
-    const u = j / (rows - 1), f = mix(-1, 1, u), a = (i + 0.35 * (j & 1)) / sides * TAU, ring = j === 0 || j === rows - 1 ? 0.02 : (1 - abs(f) ** 3.2) ** (1 / 3.2), X = cos(a) * ring, Z = sin(a) * ring; let k = 1, cut = null;
-    for (const p of planes) { const d = p[0] * X + p[1] * f + p[2] * Z; if (d > p[3] * k ** 0) { const t = p[3] / d; if (t < k) { k = t; cut = p; } } }
+    const u = j / (rows - 1), f = mix(-1, 1, u), a = (i + 0.35 * (j & 1)) / sides * TAU, e = square, ring = (j === 0 || j === rows - 1 ? 0.02 : (1 - abs(f) ** e) ** (1 / e)) / (abs(cos(a)) ** e + abs(sin(a)) ** e) ** (1 / e), X = cos(a) * ring, Z = sin(a) * ring; let k = 1, cut = null;
+    for (const p of planes) { const d = p[0] * X + p[1] * f + p[2] * Z; if (d > p[3]) { const t = p[3] / d; if (t < k) { k = t; cut = p; } } }
     const w = 1 + rough * wild(X * 1.7 + own * 40, f * 1.7 + Z * 1.9), ox = X * k * w * s[0], oy = f * k * w * s[1], oz = Z * k * w * s[2]; v.set(ox, oy, oz).applyQuaternion(q);
     if (beds) { const out = 0.014 * (beds.hard(oy + y) - 0.5), l = hypot(ox, oz) || 1; v.x += v.x / l * out; v.z += v.z / l * out; }
     if (notch !== null) { const cutIn = 1 - 0.2 * Math.exp(-(((y + v.y - notch) / 0.022) ** 2)) + 0.12 * smooth(0, -0.08, y + v.y - notch); v.x *= cutIn; v.z *= cutIn; }
@@ -167,22 +167,23 @@ export function buildRocks(ctx) {
   };
   const drawnAt = (x, z) => drawn[clamp(Math.floor((z + HALF) / CELL), 0, N - 1) * N + clamp(Math.floor((x + HALF) / CELL), 0, N - 1)];
   // the heights a face has corners at: just under and just over every join of two beds between here and there, and the middles of the thick ones
-  const rowsOf = (lo, hi, thick = 0.05) => { const out = [lo]; for (const q of beds.beds) { if (q.y1 < lo || q.y0 > hi) continue; for (const y of q.y1 - q.y0 > thick ? [q.y0 + 0.005, (q.y0 + q.y1) / 2, q.y1 - 0.005] : [q.y0 + 0.005, q.y1 - 0.005]) if (y > out[out.length - 1] + 0.008 && y < hi - 0.008) out.push(y); } out.push(hi); return out; };
+  const rowsOf = (lo, hi, thick = 0.05, gap = 0.008) => { const out = [lo]; for (const q of beds.beds) { if (q.y1 < lo || q.y0 > hi) continue; for (const y of q.y1 - q.y0 > thick ? [q.y0 + 0.005, (q.y0 + q.y1) / 2, q.y1 - 0.005] : [q.y0 + 0.005, q.y1 - 0.005]) if (y > out[out.length - 1] + gap && y < hi - gap) out.push(y); } out.push(hi); return out; };
   // holes big enough to have a shape of their own: rows of them in the soft beds. How deep it is here (m)
   const holes = (s, y, much, own) => { const cs = 0.105, cy = 0.072, I = Math.floor(s / cs), J = Math.floor(y / cy); let deep = 0; for (let q = -1; q <= 1; q++) for (let p = -1; p <= 1; p++) { const i = I + p, j = J + q, h = hash(i + own, j * 3.1), cx = (i + 0.25 + 0.5 * hash(j, i + own)) * cs, yy = (j + 0.25 + 0.5 * hash(i, j + 5.5 + own)) * cy, r = (0.35 + 0.75 * hash(i + 2.2, j + own)) * 0.046; if (h > much * (1.25 - beds.hard(yy)) * (0.35 + 1.5 * smooth(-0.15, 0.25, wild(cx / 0.5 + own, yy / 0.4)))) continue; const e = ((s - cx) / r) ** 2 + ((y - yy) / (r * 0.78)) ** 2; if (e < 1) deep = max(deep, r * 0.95 * (1 - e) ** 0.6); } return deep; };
 
   // --- the Comb. Where the edge of its high ground is steep a face hangs before it; where the wind has laid sand against it, or the trail comes up, the stone goes under
   const C = tops.find((t) => t.make === 'comb'), F = new Float32Array(N * N).fill(1);
   for (let k = 0; k < N * N; k++) { const x = mid(k % N), z = mid((k / N) | 0), o = over(x, z); if (x * C.sx < 0.3 || z * C.sz < 0.3 || o > HALF - PLAY - 0.06) continue; const d = C.out(x, z) - 0.1; F[k] = o <= 0 ? d : mix(d, max(d, (C.y - 0.17 - H[k]) * 0.4), smooth(0, 0.06, o)); }
-  const inC = land.read(F), round_ = edgeOf(F), far = round_.reduce((q, p, i) => (p[0] * C.sx + p[1] * C.sz > round_[q][0] * C.sx + round_[q][1] * C.sz ? i : q), 0), turned = [...round_.slice(far), ...round_.slice(0, far)], edge = along(turned, (x, z) => (over(x, z) > 0.15 ? 0.075 : 0.027), inC);
+  const inC = land.read(F), round_ = edgeOf(F), far = round_.reduce((q, p, i) => (p[0] * C.sx + p[1] * C.sz > round_[q][0] * C.sx + round_[q][1] * C.sz ? i : q), 0), turned = [...round_.slice(far), ...round_.slice(0, far)], edge = along(turned, (x, z) => (over(x, z) > 0.25 ? 0.085 : 0.03), inC);
   for (const p of edge) {
     const g = (d) => at(p.x + p.nx * d, p.z + p.nz * d), top = max(g(-0.1), g(-0.14)), bare = smooth(0.05, 0.15, top - g(0.05)); p.ground = min(g(0.05), g(0.1)); p.foot = max(-0.07, min(p.ground, g(0.16)) - 0.045); p.bare = bare; p.o = over(p.x, p.z);
     p.top = mix(min(g(0), g(0.05)) - 0.035, top + 0.002, bare); p.back = [0.035, 0.08, 0.13].map((d, q) => [d, g(-d) + mix(-0.04, [0.003, 0.002, -0.012][q], bare)]);
   }
   for (let k = 0; k < N * N; k++) if (abs(F[k]) < 0.17 && F[k] < 0.12 && land.slope(mid(k % N), mid((k / N) | 0), 0.05) > 1.7) drawn[k] = min(drawn[k], lowest(H, k) + 0.002);
   const worn = (p, y, much) => 0.036 * (beds.hard(y) - 0.5) * (0.5 + 0.9 * smooth(-0.3, 0.3, wild2(p.s / 0.5 + 20, y / 0.3))) + 0.05 * wild(p.s / 0.42, y / 0.5) + 0.022 * wild2(p.s / 0.12, y / 0.16) - 0.045 * smooth(0.1, 0.0, y - p.ground) * much;
-  const combRows = rowsOf(edge.reduce((q, p) => min(q, p.foot), 9), edge.reduce((q, p) => max(q, p.top), -9));
-  comb.hard(face(comb, edge, { rows: combRows, shape: (p, y) => (0.025 + worn(p, y, 1) - (p.o < 0.2 ? holes(p.s, y, 0.85, 0.3) : 0)) * (0.35 + 0.65 * p.bare), kind: () => STONE }));
+  // (what looks out to sea is seen from afar, if at all: it is cut coarser)
+  const lengths = (line, is) => line.reduce((l, p, i) => { if (is(p)) { if (!i || !is(line[i - 1])) l.push([]); l[l.length - 1].push(p); } return l; }, []).filter((l) => l.length > 2), rowsFor = (l, ...how) => rowsOf(l.reduce((q, p) => min(q, p.foot), 9), l.reduce((q, p) => max(q, p.top), -9), ...how);
+  for (const [is, ...how] of [[(p) => p.o <= 0.25, 0.05, 0.013], [(p) => p.o >= 0.2, 9, 0.05]]) for (const l of lengths(edge, is)) comb.hard(face(comb, l, { rows: rowsFor(l, ...how), shape: (p, y) => (0.025 + worn(p, y, 1) - (p.o < 0.2 ? holes(p.s, y, 0.85, 0.3) : 0)) * (0.35 + 0.65 * p.bare), kind: () => STONE }));
 
   // its arch: a rib of the headland the sea has eaten through, from the edge out to a foot of its own. Where the ground before the face is low, dry and level, off the trail
   let best = null, good = -9; const tidy = (x, z, r) => hypot(start.x - x, start.z - z) > 0.55 + r && toWay(x, z) > r + 0.33 && !rooted.some((p) => hypot(p.x - x, p.z - z) < p.r + r) && toRiver(x, z)[0] > r + 0.1;
@@ -192,15 +193,16 @@ export function buildRocks(ctx) {
   });
   let arch = null;
   if (best) {
-    const { p, L } = best, sx = -p.nz, sz = p.nx, K = 24, M = 14, from_ = comb.n, first = comb.ix.length, hi = p.top - 0.075, lo = best.y - 0.05, bend = R(-0.05, 0.05); comb.clear = 1;
+    // (a wall of the headland, square on top, with a hole through it: `I` runs round the hole, `O` round the outside, and between them it is as thick as it is)
+    const { p, L } = best, sx = -p.nz, sz = p.nx, K = 27, M = 16, from_ = comb.n, first = comb.ix.length, lo = best.y - 0.06, off = R(-0.04, 0.04), sag = R(0.03, 0.06), roof = p.top - R(0.13, 0.16); comb.clear = 1;
     for (let k = 0; k < K; k++) {
-      const u = k / (K - 1), f = u * TAU / 4, h = L * sin(f) ** 0.92 - 0.12 * (1 - u) ** 2, y = lo + (hi - lo) * max(0, cos(f)) ** 0.52, e = 0.012, f2 = min(TAU / 4, f + e), f1 = max(0, f - e), tx = L * (sin(f2) ** 0.92 - sin(f1) ** 0.92) + 1e-5, ty = (hi - lo) * (max(0, cos(f2)) ** 0.52 - max(0, cos(f1)) ** 0.52), l = hypot(tx, ty), ux = -ty / l, uy = tx / l;      // (u: up out of the rib, away from what is under it)
-      const thick = mix(0.105, 0.06, smooth(0, 0.42, u)) + 0.045 * smooth(0.6, 1, u), deep = mix(0.1, 0.058, smooth(0, 0.4, u)) + 0.055 * smooth(0.6, 1, u), off = bend * sin(u * 3.1);
+      const u = k / (K - 1), f_ = smooth(0, 1, u) * TAU / 4, s_ = sin(f_), c_ = max(0, cos(f_)), Ih = (L - 0.085) * s_ ** 0.8, Iy = lo + (roof - lo) * c_ ** 0.55, Oh = (L + 0.075 + 0.02 * wild(u * 5, 3)) * s_ ** 0.42, Oy = lo + (p.top - 0.004 - sag * smooth(0.15, 0.75, Oh / L) + 0.016 * wild(Oh / 0.13, 8) - lo) * c_ ** 0.3, in_ = 0.13 * (1 - u) ** 6;
+      const thick = (mix(0.115, 0.074, smooth(0, 0.35, u)) + 0.05 * smooth(0.8, 1, u)) * (1 + 0.25 * wild(u * 4, 1));
       for (let i = 0; i < M; i++) {
-        const a = i / M * TAU, c = cos(a), d = sin(a), q = 1 / (abs(c) ** 3 + abs(d) ** 3) ** (1 / 3), S = c * q * thick, U = d * q * deep, y0 = y + uy * U, bite = 0.02 * (beds.hard(y0) - 0.5) + 0.03 * wild(u * 4 + 9, a * 0.8 + 3) + 0.012 * wild2(u * 11, a * 2) - 0.7 * holes(u * 0.8 + a * 0.05, y0 + S * 0.4, 0.55, 7.7), w = 1 + bite / hypot(S, U);
-        const H_ = h + ux * U * w, side = S * w + off; comb.put(p.x + p.nx * H_ + sx * side, y + uy * U * w, p.z + p.nz * H_ + sz * side, 0, 1, 0, STONE, 0, clamp((0.62 + 0.38 * d) * mix(0.55, 1, smooth(0, 0.1, y0 - best.y)) + 6 * bite, 0.25, 1));
+        const a = (i + 0.5) / M * TAU, c = cos(a), d = sin(a), q = 1 / (abs(c) ** 4 + abs(d) ** 4) ** 0.25, S = c * q, U = d * q, y0 = mix(Iy, Oy, (U + 1) / 2), soft = beds.hard(y0) - 0.5, bite = 0.024 * soft * (0.4 + smooth(0.1, 0.5, abs(S))) + 0.022 * wild(u * 5 + 9, a * 0.8 + 3) + 0.01 * wild2(u * 13, a * 2) - 0.8 * holes(Ih + a * 0.05, y0 + S * 0.03, 0.6, 7.7) * smooth(0.5, 0.9, abs(S)), l = hypot(Oh - Ih, Oy - Iy) || 1, w = (U + 1) / 2 + U * q * bite / l;
+        const h = mix(Ih, Oh, w) - in_, side = S * (thick + bite) + off * sin(u * 3.1); comb.put(p.x + p.nx * h + sx * side, mix(Iy, Oy, w), p.z + p.nz * h + sz * side, 0, 1, 0, STONE, 0, clamp((0.66 + 0.34 * d) * mix(0.5, 1, smooth(0, 0.12, y0 - best.y)) + 7 * min(0, bite), 0.22, 1));
       }
-      if (k === 8) ctx.perches.push({ x: p.x + p.nx * h, y: y + deep, z: p.z + p.nz * h });
+      if (k === 9) ctx.perches.push({ x: p.x + p.nx * Oh * 0.8, y: Oy, z: p.z + p.nz * Oh * 0.8 });
     }
     const A = comb.at; comb.weave(from_, K, M, true, (k) => { const s = (((k - from_) / M) | 0) * M + from_; let x = 0, y = 0, z = 0; for (let i = 0; i < M; i++) { x += A[(s + i) * 3] / M; y += A[(s + i) * 3 + 1] / M; z += A[(s + i) * 3 + 2] / M; } return [A[k * 3] - x, A[k * 3 + 1] - y, A[k * 3 + 2] - z]; });
     comb.hard(first, true); comb.clear = 0; rooted.push({ x: best.fx, z: best.fz, r: 0.15 }); arch = { x: best.hx, z: best.hz, nx: p.nx, nz: p.nz, foot: { x: best.fx, z: best.fz }, y: best.Y };
@@ -208,22 +210,21 @@ export function buildRocks(ctx) {
 
   // --- the old cliff: along the landward side, and round the corner the jelly comes in by. It stands higher than the ground behind it, in two steps, with gullies down it
   const ends = (l) => PLAY + 0.075, bay = 0.34, side = []; for (let v = -2.6; v < PLAY - bay; v += 0.03) side.push(put(ends(), v)); for (let a = 0; a <= 8; a++) { const w = a / 8 * TAU / 4; side.push(put(ends() - bay + bay * cos(w), ends() - bay + bay * sin(w))); } for (let u = PLAY - bay; u > 0.9; u -= 0.03) side.push(put(u, ends()));
-  const uv = (x, z) => [x * m[0] + z * m[1], x * b[0] + z * b[1]], behind = standing.filter((q) => q.up > 0.5), kept = along(side, () => 0.05, (x, z) => (over(x, z) > 0.075 ? -1 : 1)).filter((p) => land.wall(p.x + 0.0 * p.nx, p.z) > 0.04 && !behind.some((q) => hypot(q.x - p.x + p.nx * 0.12, q.z - p.z + p.nz * 0.12) < 0.1));
+  const uv = (x, z) => [x * m[0] + z * m[1], x * b[0] + z * b[1]], behind = standing.filter((q) => q.up > 0.5), kept = along(side, () => 0.066, (x, z) => (over(x, z) > 0.075 ? -1 : 1)).filter((p) => land.wall(p.x + 0.0 * p.nx, p.z) > 0.04 && !behind.some((q) => hypot(q.x - p.x + p.nx * 0.12, q.z - p.z + p.nz * 0.12) < 0.1));
   for (const p of kept) {
     const g = (d) => at(p.x + p.nx * d, p.z + p.nz * d), [u, v] = uv(p.x, p.z), up = land.wall(p.x - p.nx * 0.1, p.z - p.nz * 0.1); p.v = v; p.u = u;
-    p.gully = smooth(0.12, 0.34, wild2(p.s / 0.42 + 50, 3.3)) * smooth(0.2, 0.6, up); p.ground = max(-0.05, g(0.1)); p.foot = p.ground - 0.05; p.edge = g(-0.34); p.top = p.edge + (0.1 + 0.2 * smooth(-0.35, 0.35, wild(p.s / 0.8 + 11, 7.7)) - 0.1 * p.gully) * up; p.salty = smooth(1.35, 2.7, v + (u < 3.2 && v > 3.4 ? 1 : 0));
+    p.gully = smooth(0.12, 0.34, wild2(p.s / 0.42 + 50, 3.3)) * smooth(0.2, 0.6, up); p.ground = max(-0.05, g(0.1)); p.foot = p.ground - 0.05; p.edge = g(-0.34); p.top = p.edge + (0.1 + 0.2 * smooth(-0.35, 0.35, wild(p.s / 0.8 + 11, 7.7)) - 0.1 * p.gully) * up; p.salty = 0.92 * smooth(1.2, 2.9, v + (u < 3.2 && v > 3.4 ? 1 : 0)); const q = beds.at(p.top); p.top = mix(p.top - q.y0 < q.y1 - p.top ? q.y0 : q.y1, p.top, max(p.salty, 1 - up));
     p.back = [[0.05, p.top - 0.006], [0.15, mix(p.top, g(-0.42), 0.3)], [0.33, g(-0.48) - 0.02]];
   }
   for (let k = 0; k < N * N; k++) { const x = mid(k % N), z = mid((k / N) | 0), o = over(x, z); if (o <= 0 || o > 0.34 || wet.has(k) || land.wall(x, z) < 0.05) continue; if (kept.some((p) => hypot(p.x - x, p.z - z) < 0.31)) drawn[k] = min(drawn[k], at(clamp(x, -PLAY + 0.03, PLAY - 0.03), clamp(z, -PLAY + 0.03, PLAY - 0.03))); }
   const drapes = (p, y) => 0.03 * abs(sin(p.s * 23 + 3 * wild(p.s / 0.3, 4))) * (0.4 + smooth(-0.2, 0.3, wild2(p.s / 0.25, y / 0.7))) + 0.05 * wild(p.s / 0.3 + 5, y / 0.6), crusted = (p, y) => clamp(p.salty * 1.25 + 0.5 * wild(p.s / 0.35 + 3, y / 0.5) * (1 - abs(2 * p.salty - 1)) + 0.45 * ((y - p.ground) / 0.6 - 0.5) * (1 - p.salty), 0, 1);
-  const cliffRows = rowsOf(kept.reduce((q, p) => min(q, p.foot), 9), kept.reduce((q, p) => max(q, p.top), -9), 0.07).filter((y, i, l) => i === 0 || i === l.length - 1 || y - l[i - 1] > 0.012 || i % 2);
-  face(cliff, kept, { rows: cliffRows, kind: (p, y) => STONE + crusted(p, y), shape: (p, y) => { const k = crusted(p, y), t = (y - p.ground) / max(0.2, p.top - p.ground), step = p.ground + 0.34 + 0.1 * wild2(p.s / 0.7 + 31, 1.1); return min(0.055, mix(0.01 + 1.25 * worn(p, y, 1) - 0.8 * holes(p.s, y, 0.6, 3.1), 0.005 + drapes(p, y), k) - 0.2 * p.gully * smooth(0.0, 0.45, t) - 0.075 * smooth(step - 0.012, step + 0.02, y) - 0.05 * smooth(0.75, 1, t)); } });
+  face(cliff, kept, { rows: rowsFor(kept, 9, 0.027), kind: (p, y) => STONE + crusted(p, y), shape: (p, y) => { const k = crusted(p, y), t = (y - p.ground) / max(0.2, p.top - p.ground), step = p.ground + 0.34 + 0.1 * wild2(p.s / 0.7 + 31, 1.1); return min(0.055, mix(0.01 + 1.25 * worn(p, y, 1) - 0.8 * holes(p.s, y, 0.6, 3.1), 0.005 + drapes(p, y), k) - 0.2 * p.gully * smooth(0.0, 0.45, t) - 0.075 * smooth(step - 0.012, step + 0.02, y) - 0.05 * smooth(0.75, 1, t)); } });
 
   // --- what has come down: blocks at the foot of both, sunk into the sand, each lying as it fell
   const blocks = []; let grownOn = cliff; const fall = (x, z, r, turn) => {
     if (over(x, z) > -r * 0.3 || !tidy(x, z, r * 1.25) || blocks.some((q) => hypot(q.x - x, q.z - z) < (q.r + r) * 1.05) || (arch && hypot(arch.x - x, arch.z - z) < 0.3 + r)) return false; const y = at(x, z); if (land.slope(x, z, 0.06) > 0.7) return false;
     const s = [r * R(0.8, 1.1), r * R(0.5, 0.75), r * R(0.75, 1)], first = grownOn.ix.length, rests = y + s[1] * R(0.15, 0.55); grownOn.clear = s[1] > 0.07 ? 1 : 0;
-    crag(grownOn, { x, y: rests, z, s, lie: [turn, R(-0.4, 0.4), R(-0.4, 0.4)], kind: STONE, random, cuts: 8, rows: 7, sides: 11, wild, beds, sink: y }); grownOn.hard(first); grownOn.clear = 0; blocks.push({ x, z, r, y, top: rests + s[1] * 0.9 }); rooted.push({ x, z, r: r * 1.05 }); return true;
+    crag(grownOn, { x, y: rests, z, s, lie: [turn, R(-0.4, 0.4), R(-0.4, 0.4)], kind: STONE, random, cuts: 4, rows: 7, sides: 10, square: 4.5, rough: 0.16, wild, beds, sink: y }); grownOn.hard(first); grownOn.clear = 0; blocks.push({ x, z, r, y, top: rests + s[1] * 0.9 }); rooted.push({ x, z, r: r * 1.05 }); return true;
   };
   const drop = (line, tries, most, wide) => { for (let t = 0, n = 0; t < tries && n < most; t++) { const p = line[(random() * line.length) | 0], r = R(...wide) * (t % 3 ? 0.7 : 1), d = 0.1 + r * R(0.6, 1.6); if (p.top - p.ground < 0.28 || (p.salty || 0) > 0.6) continue; if (fall(p.x + p.nx * d, p.z + p.nz * d, r, R(0, TAU))) { n++; if (random() < 0.6) { const a = R(0, TAU); fall(p.x + p.nx * d + cos(a) * r * 1.7, p.z + p.nz * d + sin(a) * r * 1.7, r * R(0.35, 0.55), a); } } } };
   drop(kept, 90, 5, [0.07, 0.13]); grownOn = comb; drop(edge, 90, 4, [0.055, 0.1]);
@@ -232,9 +233,9 @@ export function buildRocks(ctx) {
   for (const t of land.teeth) {
     const near = hypot(t.x - T.x, t.z - T.z) < 2.5 && t.own < 0.8, tall = max(t.y, 0.02);
     if (near) {
-      const r = clamp(t.r * 0.5, 0.045, 0.075), DX = r * sqrt(3), DZ = r * 1.5, all = []; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const X = (i + (j & 1) * 0.5) * DX, Z = j * DZ, d = hypot(X, Z) / t.r; if (d < 1.0 + 0.25 * hash(i + t.a, j)) all.push([t.x + X * cos(t.a) - Z * sin(t.a), t.z + X * sin(t.a) + Z * cos(t.a), tall * (1.15 - 0.75 * d * d) + 0.07 * (hash(j + t.a, i) - 0.5), hash(i, j + t.a)]); }
+      const r = clamp(t.r * 0.6, 0.05, 0.08), DX = r * sqrt(3), DZ = r * 1.5, all = []; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const X = (i + (j & 1) * 0.5) * DX, Z = j * DZ, d = hypot(X, Z) / t.r; if (d < 1.0 + 0.25 * hash(i + t.a, j)) all.push([t.x + X * cos(t.a) - Z * sin(t.a), t.z + X * sin(t.a) + Z * cos(t.a), tall * (1.15 - 0.75 * d * d) + 0.07 * (hash(j + t.a, i) - 0.5), hash(i, j + t.a)]); }
       for (const [x, z, y, own] of all) { const corners = [0, 1, 2, 3, 4, 5].map((k) => { const a = (30 + 60 * k) * TAU / 360 + t.a; return [x + cos(a) * r, z + sin(a) * r]; }); column(teeth, x, z, corners, max(0.004, y), Array(6).fill(-0.13), { own, open: Array(6).fill(1), film: 0.3, tilt: [0.5 * (hash(own, 3) - 0.5), 0.5 * (hash(own, 8) - 0.5)] }); }
-    } else crag(teeth, { x: t.x, y: tall * 0.25 - 0.05, z: t.z, s: [t.r * R(0.95, 1.2), tall * 0.95 + 0.07, t.r * R(0.8, 1.05)], lie: [t.a, R(-0.15, 0.15), R(-0.15, 0.15)], kind: BLACK, random, cuts: 9, rows: 8, sides: 11, rough: 0.22, wild, notch: 0.015 });
+    } else crag(teeth, { x: t.x, y: tall * 0.25 - 0.05, z: t.z, s: [t.r * R(0.95, 1.2), tall * 0.95 + 0.07, t.r * R(0.8, 1.05)], lie: [t.a, R(-0.15, 0.15), R(-0.15, 0.15)], kind: BLACK, random, cuts: 7, rows: 7, sides: 10, rough: 0.34, square: 2.6, wild, notch: 0.015 });
     if (tall > 0.07) ctx.perches.push({ x: t.x, y: tall, z: t.z });
   }
 
@@ -318,8 +319,8 @@ void main() {
   vec4 ground = texture2D(uGlowMap, onMap(vAt.xz)), weave = texture2D(uWeave, onMap(vAt.xz)); L += ground.rgb * 2.2 * uEmit;
   col *= L;
   // what it holds of the sky: a sheen along every edge that is turned to it, and a film of rain in the hollows
-  vec3 r = reflect(-v, n); float glance = 0.05 + 0.95 * pow(1.0 - max(0.0, dot(n, v)), 4.0); r.y = abs(r.y); col += hazeOf(r) * glance * gloss * open_ * (0.55 + 0.45 * n.y);
-  if (film > 0.01) { vec3 nw = normalize(vec3((b.g - 0.5) * 0.05, 1.0, (b.a - 0.5) * 0.05)), to = uJ + vec3(0.0, 0.05, 0.0) - vAt; r = reflect(-v, nw); float miss = length(to - r * max(0.0, dot(to, r))); col = mix(col, col * 0.5, film) + (skyAt(r) * (0.05 + 0.95 * pow(1.0 - max(0.0, nw.y * v.y), 4.0)) * open_ + uJellyColor * smoothstep(0.05, 0.012, miss) * 0.14) * film; }
+  vec3 r = reflect(-v, n); float glance = 0.05 + 0.95 * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 4.0); r.y = abs(r.y); col += hazeOf(r) * glance * gloss * open_ * (0.55 + 0.45 * n.y);
+  if (film > 0.01) { vec3 nw = normalize(vec3((b.g - 0.5) * 0.05, 1.0, (b.a - 0.5) * 0.05)), to = uJ + vec3(0.0, 0.05, 0.0) - vAt; r = reflect(-v, nw); float miss = length(to - r * max(0.0, dot(to, r))); col = mix(col, col * 0.5, film) + (skyAt(r) * (0.05 + 0.95 * pow(1.0 - clamp(nw.y * v.y, 0.0, 1.0), 4.0)) * open_ + uJellyColor * smoothstep(0.05, 0.012, miss) * 0.14) * film; }
   // a pulse of the Weave runs over it, and where a nacred bug has trod it goes dull under a skin of pearl
   float lies = smoothstep(0.5, 0.9, n0.y); col += uPulse * uEmit * weave.r * 0.05 * lies; col = mix(col, col * 0.7, min(0.8, weave.b) * lies); float skin = 0.5 + 0.5 * sin(b.r * 22.0 + c.r * 6.0 + dot(v.xz, vec2(3.0, 2.0)));
   col += mix(uCorrupt, uCorrupt * mix(vec3(1.1, 0.8, 0.95), vec3(0.75, 1.05, 0.95), skin), 0.8) * uBlight * weave.b * weave.b * smoothstep(0.45, 0.7, c.g + 0.15 * skin) * 0.5 * lies;
