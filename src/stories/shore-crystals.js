@@ -148,6 +148,6 @@ story('shore/crystals-differ-from-where-you-play', {
       crystals += each.length; each.forEach((o) => { each.filter((q) => q !== o).sort((q, r) => Math.hypot(q.x - o.x, q.y - o.y) - Math.hypot(r.x - o.x, r.y - o.y)).slice(0, 3).forEach((q) => { tone.push(Math.hypot(...o.rgb.map((v, c) => v - q.rgb[c]))); sheen.push(Math.abs(o.sheen - q.sheen)); }); });
     }
     who.dispose(); const r4 = (v) => +v.toFixed(4), t = r4(tone.sort((x, y) => x - y)[tone.length >> 1]), sh = r4(mean(sheen)), busy = r4(mean(calm));
-    return ok(crystals > 40 && t > 0.095 && sh > 0.022 && busy < 0.055, { crystals, tone: t, sheen: sh, busy });      // (when each only had its own markings: 0.069, 0.016, 0.043)
+    return ok(crystals > 40 && t > 0.08 && sh > 0.022 && busy < 0.055, { crystals, tone: t, sheen: sh, busy });      // (when each only had its own markings: 0.069, 0.016, 0.043; the scenery's dial, --shore-quiet, takes a tenth of the first)
   },
 });

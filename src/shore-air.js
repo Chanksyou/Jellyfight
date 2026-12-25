@@ -132,8 +132,8 @@ class Air {
   stir(dt, P, bugs) {
     const S = this.stirs, V = this.own.uStir.value;
     if ((this.slow -= dt) <= 0) {
-      this.slow = 0.15; S[0].who = P; let k = 1;
-      for (const e of bugs) { if (e.dead || e.proxy) continue; if (k < STIRS && Math.hypot(e.pos.x - P.x, e.pos.z - P.z) < 1.8 && !e.T.fly) S[k++].who = e; }
+      this.slow = 0.15; S[0].who = P; let k = 1; this.fright = false;
+      for (const e of bugs) { if (e.dead || e.proxy) continue; const d = Math.hypot(e.pos.x - P.x, e.pos.z - P.z); if (d < 1.1) this.fright = true; if (k < STIRS && d < 1.8 && !e.T.fly) S[k++].who = e; }
       for (; k < STIRS; k++) S[k].who = null;
     }
     for (let i = 0; i < STIRS; i++) {
