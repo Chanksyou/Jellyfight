@@ -39,6 +39,8 @@ import { buildCrust } from './shore-crust.js';
 import { buildReef } from './shore-reef.js';
 import { buildCrystals } from './shore-crystals.js';
 import { buildBones } from './shore-bones.js';
+import { buildPools } from './shore-pools.js';
+import { buildAir } from './shore-air.js';
 import { buildSound } from './shore-sound.js';
 
 const TAU = Math.PI * 2, TILE = 22, ROOM = 90000;   // (ROOM: triangles for the plants)
@@ -52,7 +54,7 @@ const SICK = new THREE.Vector3();
 //   tick(run, dt)       once a step of the game, for what it does to the jelly and the bugs
 //   wake(i), sleep()    high ground `i` has let its river go (how far that has come: ctx.awakeAt(x, z), 0..1); and a new night: all as it was
 //   reset(P)            the jelly has been put somewhere else
-const PARTS = [buildReef, buildCrystals, buildBones, buildSalts, buildTrees, buildBirds, buildShells, buildCrust, buildSound];
+const PARTS = [buildReef, buildCrystals, buildBones, buildPools, buildSalts, buildTrees, buildBirds, buildShells, buildCrust, buildAir, buildSound];
 
 export function buildShore(scene, seed) {
   LOOK.vars = { ...LOOK.vars, ...Object.fromEntries(Object.entries(LOOK.vars).filter(([k]) => k.includes('shore')).map(([k, v]) => [k.replace('shore', 'jungle'), v])) };
