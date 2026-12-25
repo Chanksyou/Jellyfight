@@ -71,6 +71,24 @@ const drawn = (what, cam, n, h = n) => {
   return px;
 };
 
+story('shore/crystals-stop-you-where-they-are-seen', {
+  about: 'What stops the jelly at a great crystal is what is drawn of it: seen from four sides, nothing solid stands out past the crystals, also where a point has broken off. And each seat of a Glasswing is on a crystal, not beside one.',
+  shore: true, readback: true,
+  setup() { fresh({ bubbles: false, elites: false }); },
+  play() {
+    inside(0.3); const C = crater(), p = C.place, w = 1024, h = 512, wide = p.r * 1.3, cam = new THREE.OrthographicCamera(-wide, wide, wide / 2, -wide / 2, 0.01, 9), look = C.crystals.material, at = C.solids[0].geometry.attributes.position;
+    const n = C.list.filter((k) => k.great && k.rx >= 0.012 && k.rz >= 0.01).reduce((a, k) => a + (k.kind ? 36 : 54), 0), g = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(at.array.slice(0, n * 3), 3)), solid = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));      // (the crystals, without the nodules after them)
+    const plain = new THREE.ShaderMaterial({ uniforms: look.uniforms, vertexShader: look.vertexShader, fragmentShader: 'void main() { gl_FragColor = vec4(1.0); }', side: THREE.DoubleSide }), mid = V(p.x, shore().land.at(p.x, p.z) + wide * 0.3, p.z);
+    const past = [0, 1, 2, 3].map((q) => {
+      const a = p.a + q * Math.PI / 2; cam.position.set(mid.x + Math.cos(a) * wide * 1.5, mid.y, mid.z + Math.sin(a) * wide * 1.5); cam.lookAt(mid); cam.updateMatrixWorld();
+      const S = drawn(solid, cam, w, h); C.crystals.material = plain; const D = drawn(C.crystals, cam, w, h); C.crystals.material = look;
+      let all = 0, out = 0; for (let i = 3; i < S.length; i += 4) if (S[i]) { all++; if (!D[i]) out++; } return [out, all];
+    }); g.dispose(); plain.dispose(); solid.material.dispose();
+    const on = C.seats.filter((q) => C.list.some((k) => { if (!k.great || k.kind) return false; const v = V(q.x - k.x, q.y - k.y, q.z - k.z), up = v.dot(V(...k.d)); return up > 0 && up <= k.long * k.tip + 0.002 && Math.sqrt(v.lengthSq() - up * up) < Math.max(k.rx, k.rz) + 0.003; })).length;      // (below the shoulder of one, against its side)
+    return ok(past.every(([out, all]) => all > 5000 && out < all * 0.001) && on > 8 && on === C.seats.length, { past, seats: C.seats.length, on });
+  },
+});
+
 story('shore/crystals-are-none-alike', {
   about: 'Twenty-four of the great crystals, each stood in the same spot, the same size and seen from the same side: some are pale and some dark, some smooth and some full of markings, some shine and some are dull, and no two of them look the same.',
   shore: true, readback: true,
