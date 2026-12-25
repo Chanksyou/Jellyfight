@@ -26,7 +26,7 @@ story('shore/crystals-ring-under-a-step-and-a-landing', {
   shore: true,
   setup() { fresh({ bubbles: false, elites: false }); },
   play() {
-    inside(); const C = crater(), P = G().player.position, all = (t) => C.bells.filter((b) => b.rung >= t); C.meals.length = 0; for (const s of C.herd) s.meal = 1e3; step(5); C.rang = 0; step(60 * 4); const still = C.rang, breath = C.u.uBreath.value;
+    inside(); step(120); const C = crater(), P = G().player.position, all = (t) => C.bells.filter((b) => b.rung >= t); C.meals.length = 0; for (const s of C.herd) s.meal = 1e3; step(5); C.rang = 0; step(60 * 4); const still = C.rang, breath = C.u.uBreath.value;
     const b = C.bells.find((q) => q.long > 0.3), t1 = C.t; for (let k = 0; k < 8; k++) { const a = k * 0.3; tp(b.x + (0.1 + b.thick) * Math.cos(a), shore().land.at(b.x, b.z) + 0.01, b.z + (0.1 + b.thick) * Math.sin(a), 0); step(2); } const stepped = b.rung >= t1, less = C.u.uBreath.value;
     inside(0.8); const t0 = C.t; bus.emit('land', { pos: P, drop: 0.2 }); step(90); const d = C.bells.map((q) => [Math.hypot(q.x - P.x, q.z - P.z), q.rung - t0]).sort((x, y) => x[0] - y[0]), first = d.slice(0, 15).reduce((s, q) => s + q[1], 0) / 15, last = d.slice(-15).reduce((s, q) => s + q[1], 0) / 15;
     return ok(still === 0 && breath > 0.85 && stepped && less < breath && all(t0).length === C.bells.length && last > first + 0.2 && last < 1.2, { still, breath: r2(breath), stepped, less: r2(less), rung: all(t0).length, of: C.bells.length, first: r2(first), last: r2(last) });
