@@ -61,7 +61,7 @@ export function restore() {
 // A clean run with the noise switched off: no waves, no scheduled treasures, no level-ups, no dying
 // (each can be turned back on), the reward spin off, and the start pick skipped. types: '<id>'
 // starts the run as that type (src/jelly-types.js); left out, Normal.
-export function fresh({ waves = false, treasures = false, hurt = false, levels = false, elites = true, bubbles = true, lash = true, firstRun = false, stops = false, types = null, spin = false } = {}) {   // stops: a first run's stop cards (first-run.js) are on; else they are skipped
+export function fresh({ waves = false, treasures = false, hurt = false, levels = false, elites = true, bubbles = true, lash = true, firstRun = false, stops = false, types = null, spin = false, weather = false } = {}) {   // stops: a first run's stop cards (first-run.js) are on; else they are skipped
   const { run, menus, enemies, mainMenu } = G();
   restore();
   freeVoices();   // every recorded voice free (sfx.js)
@@ -74,6 +74,8 @@ export function fresh({ waves = false, treasures = false, hurt = false, levels =
   run.start();
   G().teach.close();   // (a card left open by the last story)
   G().input.jumpQueued = false; G().player.jumpBuffered = 0;   // (nor does a hop the last story asked for come in this one)
+  // the Paleshore's tide and lightning come by the shore's clock, which runs on from story to story: they stay away, unless the story is about them
+  if (!weather) for (const { tide, bolt, thins } of G().APT.jungle?.parts || []) { if (thins) { tide.clear(); stub(tide, 'start', () => {}); } if (bolt) { bolt.clear(); stub(bolt, 'pick', () => null); } }
   localStorage.removeItem(TAUGHT_KEY);
   if (run.stage.id === 1) run.stage.power = 1;   // stories check exact damage: act 1 takes 80% (stage1.js power), proved by act1/hits-take-80-percent
   run.firstRun = new FirstRun(firstRun);   // a player's first run, or (by default) any other run
