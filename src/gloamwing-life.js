@@ -98,7 +98,10 @@ export class Life {
       return;
     }
     const A = this.act; if (!A) return this.wander();
-    if (A.round) { this.round += A.round * 1.55 * dt; const r = 0.27 + 0.05 * sin(b.t * 1.3); b.steer(b.px + sin(this.round) * r, b.pz + cos(this.round) * r, 0.75, dt, 6); if (hypot(b.vx, b.vz) > 0.05) b.turnTo(atan2(b.vx, b.vz), 7, dt); }
+    if (A.round) {
+      // (where the way round you would leave its high ground it turns back: held at the rim, it would slide through you)
+      const r = 0.27 + 0.05 * sin(b.t * 1.3), on = this.round + A.round * 0.35; if (!this.open(b.px + sin(on) * r, b.pz + cos(on) * r)) A.round *= -1;
+      this.round += A.round * 1.55 * dt; b.steer(b.px + sin(this.round) * r, b.pz + cos(this.round) * r, 0.75, dt, 6); if (hypot(b.vx, b.vz) > 0.05) b.turnTo(atan2(b.vx, b.vz), 7, dt); }
     else if (A.spin) { b.yaw += A.spin * dt * smooth(0, 0.6, b.t); b.steer(this.to.x + sin(b.yaw) * 0.09, this.to.z + cos(b.yaw) * 0.09, 0.3, dt, 3); }
     else if (A.sheaf) { const P = b.model.perches[this.sheaf]; b.steer(this.to.x, this.to.z, 0.2, dt); b.turnTo(atan2(P.x - b.x, P.z - b.z), 5, dt); }
     else if (A.walk && b.t > 0.6 && b.t < A.secs - 0.8) { b.yaw += A.turn * dt; const x = b.x + sin(b.yaw) * A.walk * dt, z = b.z + cos(b.yaw) * A.walk * dt; if (this.level(x, z)) { b.x = x; b.z = z; } }
