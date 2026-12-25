@@ -16,7 +16,7 @@ const _view = new THREE.Frustum(), _m = new THREE.Matrix4(), _ball = new THREE.S
 export function buildWalkers(ctx) {
   const ground = new Ground(ctx), marks = new Marks(ctx.root, ctx.uniforms, 330), { uDawn } = ctx.uniforms, { swell } = ctx; let quiet = 0;
   const say = (kind, { x, y, z }, size) => { if (quiet > 0) return; quiet = QUIET; bus.emit('coast_sound', { kind, pos: { x, y: y ?? ground.at(x, z), z }, size }); };
-  const crabs = new Crabs(ctx, ground, marks, say), runners = new Runners(ctx, ground, marks, say), hatchlings = new Hatchlings(ctx, ground, marks, say);
+  const crabs = new Crabs(ctx, ground, marks, say), runners = new Runners(ctx, ground, marks, say), hatchlings = new Hatchlings(ctx, ground, marks, say, crabs.holes);
   const seen = (x, y, z, r) => { _ball.center.set(x, y, z); _ball.radius = r; return _view.intersectsSphere(_ball); };
   return {
     ground, marks, crabs, runners, hatchlings,

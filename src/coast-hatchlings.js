@@ -59,7 +59,7 @@ ${FOOT}`;
 // How far it is from every square to the open sea, by the easiest way (1e9: no way there)
 export function wayDown({ land }, rooted, ways) {
   const { H, W, rock } = land, n = N * N, D = new Float32Array(n).fill(1e9), cost = new Float32Array(n), mid = (i) => (i + 0.5) * CELL - HALF;
-  for (let k = 0; k < n; k++) { const i = k % N, j = (k / N) | 0, edge = i < 2 || j < 2 || i > N - 3 || j > N - 3, swims = W[k] === 0 && H[k] < -0.05, h = edge || swims ? 0 : Math.hypot(H[k + 1] - H[k - 1], H[k + N] - H[k - N]) / (2 * CELL), stone = swims ? 0 : Math.max(rock[k * 4], rock[k * 4 + 1]); cost[k] = edge || stone > 0.3 || h > 0.8 ? 0 : swims ? LEAST : 1 + 5 * h * h + (W[k] > -1 ? 1.5 : 0) + 3 * stone; if (cost[k] && swims && H[k] < -0.12 && Math.max(Math.abs(mid(i)), Math.abs(mid(j))) > HALF - 0.25) D[k] = 0; }
+  for (let k = 0; k < n; k++) { const i = k % N, j = (k / N) | 0, edge = i < 2 || j < 2 || i > N - 3 || j > N - 3, rocky = Math.max(rock[k * 4], rock[k * 4 + 1]), swims = W[k] === 0 && H[k] < (rocky > 0.3 ? -0.16 : -0.05), h = edge || swims ? 0 : Math.hypot(H[k + 1] - H[k - 1], H[k + N] - H[k - N]) / (2 * CELL), stone = swims ? 0 : rocky; cost[k] = edge || stone > 0.3 || h > 0.8 ? 0 : swims ? LEAST : 1 + 5 * h * h + (W[k] > -1 ? 1.5 : 0) + 3 * stone; if (cost[k] && swims && H[k] < -0.12 && Math.max(Math.abs(mid(i)), Math.abs(mid(j))) > HALF - 0.25) D[k] = 0; }
   const spot = (x, z, r, f) => { const q = Math.ceil(r / CELL), a = Math.floor((x + HALF) / CELL), b = Math.floor((z + HALF) / CELL); for (let j = Math.max(0, b - q); j <= Math.min(N - 1, b + q); j++) for (let i = Math.max(0, a - q); i <= Math.min(N - 1, a + q); i++) if (Math.hypot(mid(i) - x, mid(j) - z) < r) cost[j * N + i] = f(cost[j * N + i]); };
   for (const p of rooted) spot(p.x, p.z, p.r + 0.045, () => 0); for (const p of land.river) spot(p.x, p.z, p.half + 0.03, () => 0); for (const line of ways) for (const [x, z] of line) spot(x, z, 0.16, (c) => c && Math.max(c, 2));
   // (a square next to rock costs more: they keep off it)
@@ -73,10 +73,10 @@ export function wayDown({ land }, rooted, ways) {
 
 const _w = { x: 0, z: 0 }, _i = { x: 0, z: 0 };
 export class Hatchlings {
-  constructor(ctx, ground, marks, say) {
+  constructor(ctx, ground, marks, say, holes = []) {
     Object.assign(this, { ground, marks, say, seed: ctx.seed, out: { x: -ctx.swell.way.x, z: -ctx.swell.way.z } }); const G = ground, { land, swell } = G; this.way = wayDown(G, ctx.rooted, ctx.ways);
-    // the nests: at the foot of the Long Dune, where the way down is neither long nor nothing
-    const dune = land.tops.find((t) => t.make === 'dune'), some = []; for (let k = 0; k < N * N; k++) { const x = (k % N + 0.5) * CELL - HALF, z = (((k / N) | 0) + 0.5) * CELL - HALF, far = this.way.D[k]; if (far > 1e8 || G.may(x, z) !== 2) continue; const o = dune.out(x, z), h = G.at(x, z), steep = land.slope(x, z, 0.1); if (o < 0.55 || o > 1.5 || h > 0.2 || h < swell.tall(x, z) + 0.006 || steep > 0.42) continue; some.push({ x, z, far, s: Math.max(0, far - 26) + 10 * o + 30 * steep }); }
+    // the nests: at the foot of the Long Dune, where the way down is not long, on the side of the Mirror Flats, and clear of the crabs' holes
+    const dune = land.tops.find((t) => t.make === 'dune'), flats = land.places.find((p) => p.kind === 'flats'), some = []; for (let k = 0; k < N * N; k++) { const x = (k % N + 0.5) * CELL - HALF, z = (((k / N) | 0) + 0.5) * CELL - HALF, far = this.way.D[k]; if (far > 1e8 || G.may(x, z) !== 2) continue; const o = dune.out(x, z), h = G.at(x, z), steep = land.slope(x, z, 0.1); if (o < 0.55 || o > 1.5 || h > 0.2 || h < swell.tall(x, z) + 0.006 || steep > 0.42) continue; some.push({ x, z, far, s: Math.max(0, far - 26) + 10 * o + 30 * steep + 14 * Math.max(0, Math.hypot(flats.x - x, flats.z - z) - flats.r) + 60 * Math.max(0, 0.4 - Math.min(9, ...holes.map((q) => Math.hypot(q.x - x, q.z - z)))) }); }
     some.sort((a, b) => a.s - b.s); this.nests = []; for (const p of some) if (this.nests.length < 5 && !this.nests.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 0.35)) this.nests.push(p);
     const own = { ...ctx.uniforms, uShell: { value: lit('coast-hatchling', '#3b3f45') }, uEdge: { value: lit('coast-hatchling-edge', '#8f9296') } };
     this.of = many(ctx.root, 'hatchlings', turtleShape(), ['aAt', 'aRot', 'aGo', 'aMore'], MOST, own, VERTEX, FRAGMENT, -1, { side: 2, forceSinglePass: true });

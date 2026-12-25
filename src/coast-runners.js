@@ -12,10 +12,12 @@ import { lit } from './jungle-shader.js';
 import { FOOT, HEAD, LIGHT, Shape, TAU, clamp, ease, many, mix, springs, wrap } from './coast-walk.js';
 import { laid } from './coast-crabs.js';
 
-const TALL = 0.029;                                  // m from its feet to its crown
+const TALL = 0.0298;                                 // m from its feet to its crown
 const NEAR = 0.5, BUG = 0.6, WARY = 0.85;            // m: the jelly, or a bug, this close and they are off; and from here on they look up and edge away
 const RUN = 0.58, CHASE = 0.32, WALK = 0.09, FLY = 1.15;      // m/s
 const DOWN = 0.46;                                   // how much of the time a foot is down
+const SPARE = 0.4;                                   // s it wants to have in hand when it runs from a wave
+const ROOM = 0.024;                                  // m from the middle of one to the middle of the next, on foot
 const HIGH = 0.12;                                   // m over the surf
 const STEP = 0.02, KEPT = 64;                        // s: how finely the leader's way is kept, and how much of it
 const STANDS = 0.55;                                 // its body's middle over its feet (of TALL)
@@ -24,8 +26,8 @@ const QUICK = [16, 7, 9, 13, 9, 12, 8, 9], [PROBE, SLEEP, TIP, OPEN, LEG, TUCK, 
 function birdShape() {
   const s = new Shape();
   s.egg([0, 0.1, 0.32, 0.62, 0.88, 1], 7, [0.155, 0.165, 0.36], [0, 0, 0], (u) => Math.sin(Math.PI * u ** 0.86) ** 0.72 * (0.82 + 0.2 * u), (u) => 0.05 * u * u + 0.03 * (1 - u));
-  s.pipe([0, 0.5, 1], 5, (u) => 0.115 - 0.035 * u, 1, 0, 0);
-  s.egg([0, 0.3, 0.7, 1], 6, [0.088, 0.09, 0.112], [2, 0, 0], (u) => Math.sin(Math.PI * u) ** 0.6); s.sheet([0, 1], 3, (u, v) => { const a = v * TAU, r = 0.021 * (1 - 0.75 * u); return [[Math.cos(a) * r, Math.sin(a) * r - 0.012 - 0.012 * u, 0.09 + 0.25 * u], [Math.cos(a), Math.sin(a), 0], [3, 0, 0, u]]; });
+  s.pipe([0, 0.5, 1], 5, (u) => 0.132 - 0.044 * u, 1, 0, 0);
+  s.egg([0, 0.3, 0.7, 1], 6, [0.096, 0.1, 0.118], [2, 0, 0], (u) => Math.sin(Math.PI * u) ** 0.6); s.sheet([0, 1], 3, (u, v) => { const a = v * TAU, r = 0.021 * (1 - 0.75 * u); return [[Math.cos(a) * r, Math.sin(a) * r - 0.012 - 0.012 * u, 0.09 + 0.25 * u], [Math.cos(a), Math.sin(a), 0], [3, 0, 0, u]]; });
   for (const side of [-1, 1]) {
     s.pipe([0, 0.5, 1], 3, (u) => (u < 0.4 ? 0.024 : 0.012), 4, side, 0);
     s.sheet([0, 0.36, 0.72, 1], 1, (u, v) => [[u, v, 0], [0, 1, 0], [5, side, 0, u]]);      // a wing: how far out, how far back
@@ -58,7 +60,7 @@ void main() {
     vec3 knee = mix(hip, foot, 0.5) - vec3(0.0, 0.0, (0.06 + 0.12 * up) * (1.0 - aGo.z)); pipe(hip, knee, foot, u, position.z); vTint = uInk;
   } else if (part < 5.5) {
     // a wing: shut it lies along its flank, open it beats, its tip a little after its root
-    float s = position.x, c = position.y, z = 0.2 - 0.66 * s - 0.05 * c, a = mix(0.3, 1.75 - 1.1 * s, c), fat = sqrt(max(0.03, 1.0 - z * z / 0.14)); vec3 shut = vec3(side * sin(a) * (0.165 * fat + 0.014), cos(a) * (0.17 * fat + 0.014) + 0.045, z), nShut = vec3(side * sin(a), cos(a), 0.0);
+    float s = position.x, c = position.y, z = 0.2 - 0.66 * s - 0.05 * c, a = mix(0.06, 1.75 - 1.1 * s, c), fat = sqrt(max(0.03, 1.0 - z * z / 0.14)); vec3 shut = vec3(side * sin(a) * (0.165 * fat + 0.012), cos(a) * (0.17 * fat + 0.01) + 0.03, z), nShut = vec3(side * sin(a), cos(a), 0.0);
     float beat = aOwn.z * sin(aOwn.y - 1.0 * s) + 0.12 - 0.3 * s * s, wide = mix(0.31, 0.05, pow(s, 1.7)); vec3 spread = vec3(side * (0.07 + 0.82 * s * cos(beat)), 0.09 + 0.82 * s * sin(beat) - 0.1 * c * wide, 0.17 + 0.13 * sin(2.6 * s) - 0.34 * s * s - wide * c), nOpen = normalize(vec3(-side * sin(beat), cos(beat), 0.16));
     at_ = mix(shut, spread, open_); no_ = normalize(mix(nShut, nOpen, open_)); vSkin = vec3(s, c, open_);
   } else { at_ = position; no_ = normal; vSkin.z = 0.6; }
@@ -170,21 +172,23 @@ export class Runners {
     b.think -= dt; if (b.think <= 0) { b.think = 0.07 + 0.09 * b.own; this.choose(b, f, J); }
     if (b.fast > 0) { if (this.go(b, b.tx, b.tz, dt) < 0.008) b.fast = 0; to[TIP] = -0.12 * smooth(0.1, 0.4, b.fast); }
     else { this.stop(b, dt); const beat = (this.t * (0.9 + 0.5 * b.own) + b.own * 9) % 1; to[PROBE] = !wary && beat < 0.66 ? 1 : 0; to[TIP] = to[PROBE] * -0.42; to[UP] = wary ? 0.8 : 0; }
+    // (and not through one another)
+    for (const o of f.birds) if (o !== b) { const dx = b.x - o.x, dz = b.z - o.z, d = Math.hypot(dx, dz); if (d < ROOM) { const a = d > 1e-4 ? 0 : b.own * 9, k = Math.min(1, (ROOM - d) * 14 * dt / (d + 1e-4)); b.x += dx * k + Math.sin(a) * a * 1e-5; b.z += dz * k + Math.cos(a) * a * 1e-5; } }
     if (G.deep(b.x, b.z) > 0.0035) this.hop(b);      // (caught by one after all)
   }
   // a flutter up out of the water by itself, to the nearest sand that is out of its reach
   hop(b) {
     const G = this.ground; let k = G.square(b.x, b.z); for (let i = 0; i < 16 && G.up[k] > 0; i++) { let best = k; for (const o of [1, -1, N, -N, N + 1, N - 1, 1 - N, -1 - N]) if (G.up[k + o] < G.up[best]) best = k + o; if (best === k) break; k = best; }
-    b.place = { x: (k % N + 0.5) * CELL - HALF + (b.own - 0.5) * 0.03, z: (((k / N) | 0) + 0.5) * CELL - HALF + (b.own * 7 % 1 - 0.5) * 0.03 }; this.touchDown(b, clamp(Math.hypot(b.place.x - b.x, b.place.z - b.z) * 2.2, 0.45, 0.9), 0.055); b.beat = 1.3; this.hops++;
+    const X = (k % N + 0.5) * CELL - HALF, Z = (((k / N) | 0) + 0.5) * CELL - HALF; let room = -1; for (let i = 0; i < 9; i++) { const a = b.own * 9 + i * 2.4, d = 0.006 + 0.007 * i, x = X + Math.cos(a) * d, z = Z + Math.sin(a) * d; if (!G.may(x, z)) continue; const q = Math.min(0.035, ...b.f.birds.map((o) => (o === b ? 9 : Math.hypot((o.mode === 'land' ? o.place.x : o.x) - x, (o.mode === 'land' ? o.place.z : o.z) - z)))) - d * 0.02; if (q > room) { room = q; b.place = { x, z }; } } if (room < 0) b.place = { x: X, z: Z }; this.touchDown(b, clamp(Math.hypot(b.place.x - b.x, b.place.z - b.z) * 2.2, 0.45, 0.9), 0.055); b.beat = 1.3; this.hops++;
   }
   // from here, going as it goes, to a standstill at its `place` in `s` seconds; `over`: how high it goes on the way
   touchDown(b, s, over = 0) { b.mode = 'land'; b.t = 0; b.for = s; b.over = over; b.wait = 0; b.x0 = b.x; b.y0 = b.y; b.z0 = b.z; b.vx0 = b.vx; b.vz0 = b.vz; b.vy0 = Math.min(0, b.vy); }
   // where next: near the edge of the water, never where that will be; by the others, but not too near; not toward what worries it
   choose(b, f, J) {
-    const G = this.ground, hurry = G.soon(b.x, b.z, RUN * 0.9, 0, 0.2); let most = -1e9, X = b.x, Z = b.z, still = true; const turn = b.own * 0.8;
+    const G = this.ground, hurry = G.soon(b.x, b.z, RUN * 0.9, 0, SPARE); let most = -1e9, X = b.x, Z = b.z, still = true; const turn = b.own * 0.8;
     for (let i = 0; i <= (hurry ? 24 : 16); i++) {
       const d = i === 0 ? 0 : i <= 8 ? 0.05 : i <= 16 ? 0.13 : 0.26, a = turn + i * TAU / 8, x = b.x + Math.cos(a) * d, z = b.z + Math.sin(a) * d, may = G.may(x, z); if (i && !may) continue; const s = d / RUN;
-      const home = Math.hypot(x - f.x, z - f.z), out = G.land.shore(x, z); let v = (i ? 0 : 0.05) - (may < 2 ? 1 : 0) - Math.max(0, home - 0.17) * 4 - Math.abs(out) * 2.4; if (G.soon(x, z, RUN * 0.9, s) || (d > 0.1 && G.deep((x + b.x) / 2, (z + b.z) / 2, s / 2) > 0)) v -= 3 + 9 * G.up[G.square(x, z)] + 300 * Math.max(0, G.deep(x, z, s));
+      const home = Math.hypot(x - f.x, z - f.z), out = G.land.shore(x, z), k = G.square(x, z); let v = (i ? 0 : 0.05) - (may < 2 ? 1 : 0) - Math.max(0, home - 0.17) * 4 - Math.abs(out) * 2.4; if (G.soon(x, z, RUN * 0.9, s, SPARE) || (i && G.deep((x + b.x) / 2, (z + b.z) / 2, s / 2) > 0)) v -= 3 + 9 * G.up[k] + 300 * Math.max(0, G.deep(x, z, s));
       for (const o of f.birds) if (o !== b) { const q = Math.hypot(o.x + o.vx * s - x, o.z + o.vz * s - z); if (q < 0.045) v -= (0.045 - q) * 16; } const w = Math.hypot(x - J.x, z - J.z); if (w < WARY) v -= (WARY - w) * 5; if (f.bug) { const q = Math.hypot(x - f.bug.pos.x, z - f.bug.pos.z); if (q < WARY) v -= (WARY - q) * 5; }
       if (v > most) { most = v; X = x; Z = z; still = i === 0; }
     }

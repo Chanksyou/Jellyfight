@@ -12,19 +12,20 @@ import { rng, smooth } from './jungle-land.js';
 import { lit } from './jungle-shader.js';
 import { FOOT, HEAD, HOLE, LIGHT, Shape, TAU, clamp, ease, many, springs, wrap } from './coast-walk.js';
 
-const COLONIES = [6, 4, 4], SIZE = 0.0365;           // how many live in each; how wide one stands (m): less than the smallest bug
+const COLONIES = [6, 4, 4], SIZE = 0.039;           // how many live in each; how wide one stands (m): less than the smallest bug
 const NEAR = 0.5, BUG = 0.6;                         // m: the jelly, or a bug, this close and they bolt
 const SPRINT = 0.62, TROT = 0.16, STEP = 0.045;      // m/s
+const OUT = 0.55, FLOOD = [5, -9];                    // how many of them may be out at once, before the dawn; and from how long before the long wave is there to how long after they stay down (s)
 const DOWN = 0.55;                                   // how much of the time a foot is down
 const QUICK = [9, 10, 8, 7, 7, 9, 6, 14], [DEEP, TALL, EYES, WAVE, SPREAD, FEED, LOOK, ROLL] = [0, 1, 2, 3, 4, 5, 6, 7];      // its joints: how far down its hole it is, how tall it stands, its eyes, its big claw up, both spread, feeding, where it looks, and its lean
 
 function crabShape() {
   const s = new Shape();
-  s.egg([0, 0.12, 0.45, 0.82, 1], 7, [0.2, 0.09, 0.165], [0, 0, 0], (u) => Math.sin(Math.PI * clamp(u, 0, 1)) ** 0.5 * (0.9 + 0.12 * u));
+  s.egg([0, 0.12, 0.45, 0.82, 1], 7, [0.225, 0.115, 0.185], [0, 0, 0], (u) => Math.sin(Math.PI * clamp(u, 0, 1)) ** 0.42 * (0.86 + 0.16 * u));
   for (const side of [-1, 1]) {
-    for (let pair = 0; pair < 4; pair++) s.pipe([0, 0.5, 1], 3, (u) => (u < 0.4 ? 0.03 : u < 0.6 ? 0.026 : 0.006), 1, side, pair);
-    s.pipe([0, 0.5, 1], 3, () => 0.026, 2, side, 0); s.egg([0, 0.45, 1], 4, [0.05, 0.036, 0.1], [3, side, 0], (u) => [0.35, 1, 0.25][Math.round(u * 2)]); s.pipe([0, 1], 3, (u) => 0.018 * (1 - 0.8 * u), 4, side, 0);
-    s.pipe([0, 1], 3, () => 0.012, 5, side, 0); s.egg([0, 0.5, 1], 4, [0.03, 0.03, 0.042], [6, side, 0]);
+    for (let pair = 0; pair < 4; pair++) s.pipe([0, 0.5, 1], 3, (u) => (u < 0.4 ? 0.036 : u < 0.6 ? 0.03 : 0.009), 1, side, pair);
+    s.pipe([0, 0.5, 1], 3, () => 0.032, 2, side, 0); s.egg([0, 0.45, 1], 4, [0.05, 0.036, 0.1], [3, side, 0], (u) => [0.35, 1, 0.25][Math.round(u * 2)]); s.pipe([0, 1], 3, (u) => 0.018 * (1 - 0.8 * u), 4, side, 0);
+    s.pipe([0, 1], 3, () => 0.014, 5, side, 0); s.egg([0, 0.3, 0.72, 1], 4, [0.022, 0.022, 0.031], [6, side, 0], (u) => Math.sin(Math.PI * u) ** 0.7);
   }
   return s.done();
 }
@@ -59,8 +60,8 @@ void main() {
     else { vec3 a = wrist + hand * (vec3(-side * 0.03, 0.0, 0.1) * size), b = wrist + hand * (vec3(-side * (0.03 + 0.03 * max(wave, aMore.x)), 0.0, 0.21) * size); pipe(a, mix(a, b, 0.5), b, u, position.z * size); tint = uLimb; }
   } else {
     // its eyes, on stalks: up they go first
-    vec3 root = vec3(side * 0.085, by + 0.06, 0.135) + lean, tip = root + mix(vec3(side * 0.09, 0.02, 0.0), vec3(side * 0.025, 0.155, 0.015), aDo.z) + vec3(sin(aOwn.z), 0.0, cos(aOwn.z) - 1.0) * 0.035;
-    if (part < 5.5) { pipe(root, mix(root, tip, 0.5), tip, u, position.z); tint = uLimb; } else { at_ = tip + vec3(position.x, position.z, position.y); no_ = normal.xzy; tint = vec3(0.014, 0.016, 0.024); }
+    vec3 root = vec3(side * 0.085, by + 0.07, 0.15) + lean, tip = root + mix(vec3(side * 0.09, 0.02, 0.0), vec3(side * 0.022, 0.125, 0.015), aDo.z) + vec3(sin(aOwn.z), 0.0, cos(aOwn.z) - 1.0) * 0.035;
+    if (part < 5.5) { pipe(root, mix(root, tip, 0.5), tip, u, position.z); tint = uLimb; } else { at_ = tip + vec3(position.x, position.z, position.y); no_ = normal.xzy; tint = vec3(0.03, 0.034, 0.045); }
   }
   vSkin = position.xz * 1.7 + own * 7.0; vTint = tint * (0.9 + 0.2 * fract(own * 7.3)); vN = turned(aRot, normalize(no_)); stand(aAt.xyz + turned(aRot, at_ * aAt.w), aMore.y, aAt.w * 0.45, aMore.z);
 }`;
@@ -69,11 +70,11 @@ flat varying float vPart; centroid varying vec2 vSkin;
 ${LIGHT}
 void main() {
   #include <logdepthbuf_fragment>
-  vec3 n = normalize(vN), eye = normalize(cameraPosition - vAt); if (!gl_FrontFacing) n = -n; vec4 g = texture2D(uNoise, vSkin); float rim = 1.0 - max(0.0, dot(n, eye));
+  vec3 n = normalize(vN), eye = normalize(cameraPosition - vAt); if (dot(n, eye) < 0.0) n = -n; vec4 g = texture2D(uNoise, vSkin); float rim = 1.0 - max(0.0, dot(n, eye));
   if (vPart > 5.5) { gl_FragColor = vec4(shown(vTint, n, 1.4), vOn.w); }
   else {
     // the sand shows through it, most where it is thin
-    vec3 col = vTint * (0.72 + 0.56 * g.g) * (1.0 - 0.3 * smoothstep(0.56, 0.7, g.b * 0.6 + g.r * 0.4) * step(vPart, 0.5)); float solid = vPart < 0.5 ? 0.84 : vPart < 1.5 ? 0.62 : 0.78;
+    vec3 col = vTint * (0.72 + 0.56 * g.g) * (1.0 - 0.3 * smoothstep(0.56, 0.7, g.b * 0.6 + g.r * 0.4) * step(vPart, 0.5)); float solid = vPart < 0.5 ? 0.8 : vPart < 1.5 ? 0.66 : 0.78;
     gl_FragColor = vec4(shown(col, n, 0.35), mix(solid, 1.0, rim * rim * 0.7) * vOn.w);
   }
 ${FOOT}`;
@@ -103,7 +104,7 @@ export class Crabs {
         if (up < 0.006 || up > 0.16 || land.slope(x, z, 0.05) > 0.36 || holes.some((h) => Math.hypot(h.x - x, h.z - z) < (t < 500 ? 0.17 : 0.11))) continue;
         let room = true; for (let k = 0; k < 8 && room; k++) room = G.may(x + 0.055 * Math.cos(k * TAU / 8), z + 0.055 * Math.sin(k * TAU / 8)) === 2; if (!room) continue;
         const low = s.wet.filter((p) => Math.hypot(p.x - x, p.z - z) < 0.85 && G.clear(x, z, p.x, p.z)).sort((p, q) => Math.hypot(p.x - x, p.z - z) - Math.hypot(q.x - x, q.z - z)).filter((_, k) => k % 3 === 0).slice(0, 8); if (!low.length) continue;
-        const e = 0.03, gx = G.at(x + e, z) - G.at(x - e, z), gz = G.at(x, z + e) - G.at(x, z - e); holes.push({ x, z, low, home: i, own: random(), yaw: Math.atan2(-gx, -gz) + (random() - 0.5) * 1.2, size: SIZE * (0.74 + 0.26 * random()) }); n++;      // (it throws the sand downhill)
+        const e = 0.03, gx = G.at(x + e, z) - G.at(x - e, z), gz = G.at(x, z + e) - G.at(x, z - e); holes.push({ x, z, low, home: i, own: random(), yaw: Math.atan2(-gx, -gz) + (random() - 0.5) * 1.2, size: SIZE * (0.8 + 0.2 * random()) }); n++;      // (it throws the sand downhill)
       }
     });
     return holes;
@@ -113,7 +114,7 @@ export class Crabs {
   sleep() {
     const random = this.random = rng(this.seed * 131 + 7), G = this.ground; this.bolted = this.trips = this.squared = 0; this.t = 0;
     this.all = this.holes.map((hole, i) => {
-      const out = random() < 0.55, a = random() * TAU, c = { i, hole, S: hole.size, own: random(), hand: random() < 0.6 ? 1 : -1, x: hole.x, z: hole.z, y: 0, yaw: random() * TAU, vx: 0, vz: 0, go: 0, step: 0, dx: 1, dz: 0, gx: 0, gz: 0, v: new Float32Array(QUICK.length), s: new Float32Array(QUICK.length), to: new Float32Array(QUICK.length), mode: 'in', t: 1 + 14 * random(), stay: 12 + 25 * random(), tx: hole.x, tz: hole.z, next: null, mate: null, from: { x: 0, z: 0 }, stuck: 0, fast: 0, hold: 0, quiet: 0, after: null, sea: -9, near: 9 };
+      const out = random() < OUT * 0.8, a = random() * TAU, c = { i, hole, S: hole.size, own: random(), hand: random() < 0.6 ? 1 : -1, x: hole.x, z: hole.z, y: 0, yaw: random() * TAU, vx: 0, vz: 0, go: 0, step: 0, dx: 1, dz: 0, gx: 0, gz: 0, v: new Float32Array(QUICK.length), s: new Float32Array(QUICK.length), to: new Float32Array(QUICK.length), mode: 'in', t: 1 + 14 * random(), stay: 12 + 25 * random(), tx: hole.x, tz: hole.z, next: null, mate: null, from: { x: 0, z: 0 }, stuck: 0, fast: 0, hold: 0, quiet: 0, after: null, sea: -9, near: 9 };
       if (out) for (let k = 0; k < 9; k++) { const x = hole.x + Math.cos(a + k) * 0.05, z = hole.z + Math.sin(a + k) * 0.05; if (G.may(x, z) === 2 && G.clear(hole.x, hole.z, x, z) && G.at(x, z) > G.swell.tall(x, z)) { c.x = x; c.z = z; c.mode = 'pick'; c.t = 1 + 3 * random(); break; } }
       if (c.mode === 'in') c.v[DEEP] = c.to[DEEP] = 1; else { c.v[TALL] = c.v[EYES] = 1; } this.settle(c, 0); return c;
     });
@@ -150,11 +151,11 @@ export class Crabs {
   // --- one step of a life
   live(c, dt, dawn) {
     const r = this.random, { to } = c, G = this.ground, h = c.hole; c.t -= dt; c.quiet -= dt; to.fill(0); to[TALL] = 0.85; to[EYES] = 1; to[LOOK] = c.look || 0;
-    if (c.mode === 'in') { to[DEEP] = 1; to[EYES] = 0; to[TALL] = 0.2; this.still(c, dt); if (c.t <= 0) { c.mode = 'peek'; c.t = 1.4 + 1.8 * r(); c.look = (r() - 0.5) * 1.6; } return; }
+    if (c.mode === 'in') { to[DEEP] = 1; to[EYES] = 0; to[TALL] = 0.2; this.still(c, dt); if (c.t <= 0) { if (this.up >= this.all.length * (OUT + 0.3 * dawn)) c.t = 2 + 5 * r(); else { this.up++; c.mode = 'peek'; c.t = 1.4 + 1.8 * r(); c.look = (r() - 0.5) * 1.6; } } return; }
     // its eyes come up first, and look about; then the rest of it
     if (c.mode === 'peek') { to[DEEP] = 0.42; to[TALL] = 0.2; if (c.t < 0.7 && c.near < 0.85) { c.mode = 'in'; c.t = 5 + 6 * r(); } else if (c.t <= 0) { if (this.wet(c, 0.6)) c.t = 1; else if (this.near(c, 0.03)) { c.mode = 'walk'; c.next = 'pick'; c.fast = STEP; c.stay = (18 + 28 * r()) * (1 + dawn); } else c.t = 1; } return; }
     if (c.mode === 'freeze') { to[TALL] = 0.5; this.still(c, dt); if (c.t <= 0) { const q = this.refuge(c); c.goal = q; c.mode = 'bolt'; c.t = 3; c.stuck = 0; this.bolted++; this.say('crab-scuttle', c, 0.5 + 0.3 * c.own); } return; }
-    if (c.mode === 'bolt') { to[TALL] = 0.62; to[EYES] = 0.35; if (this.go(c, c.goal.x, c.goal.z, SPRINT, dt) < 0.009 || c.t <= 0) { c.x = c.goal.x; c.z = c.goal.z; c.vx *= 0.2; c.vz *= 0.2; c.v[DEEP] = Math.max(c.v[DEEP], 0.3); c.mode = 'in'; c.t = (13 + 12 * r()) / (1 + 0.5 * dawn); } return; }
+    if (c.mode === 'bolt') { to[TALL] = 0.62; to[EYES] = 0.35; const d = this.go(c, c.goal.x, c.goal.z, SPRINT, dt); to[DEEP] = 0.6 * smooth(0.05, 0, d); if (d < 0.009 || c.t <= 0) { c.x = c.goal.x; c.z = c.goal.z; c.vx *= 0.2; c.vz *= 0.2; c.mode = 'in'; c.t = (13 + 12 * r()) / (1 + 0.5 * dawn); } return; }
     if (c.mode !== 'back' && c.mode !== 'hem' && this.wet(c, 0.45)) this.back(c);
     c.stay -= dt;
     if (c.mode === 'walk') { if (this.go(c, c.tx, c.tz, c.fast, dt) < 0.006 || c.stuck > 0.7) { c.stuck = 0; c.mode = c.next; c.t = c.mode === 'pick' ? 1.2 + 3.5 * r() : 2; if (c.mode === 'in') { c.x = h.x; c.z = h.z; c.t = (9 + 16 * r()) / (1 + dawn); } } return; }
@@ -200,13 +201,14 @@ export class Crabs {
 
   // --- a frame
   update(dt, J, bugs, dawn, hatchlings) {
-    const G = this.ground; this.t += dt; this.frame = (this.frame || 0) + 1;
+    const G = this.ground, long = G.swell.uniforms.uLong.value; this.t += dt; this.frame = (this.frame || 0) + 1; this.up = 0; for (const c of this.all) if (c.mode !== 'in') this.up++;
     for (const c of this.all) {
+      if (long.y > 0) { const s = G.swell.T_(c.x, c.z) * 0.5 - long.x; if (s < FLOOD[0] && s > FLOOD[1]) this.scare(c, c.hole.low[0].x, c.hole.low[0].z); }
       c.near = Math.abs(J.y - c.y) < 0.35 ? Math.hypot(c.x - J.x, c.z - J.z) : 9; if (c.near < NEAR) this.scare(c, J.x, J.z);
       if ((this.frame + c.i) % 5 === 0) {
         for (const e of bugs) if (!e.dead && !e.proxy && Math.hypot(e.pos.x - c.x, e.pos.z - c.z) < BUG && Math.abs(e.pos.y - c.y) < 0.5) { this.scare(c, e.pos.x, e.pos.z); break; }
         // a hatchling going by: it steps aside; or, once in a while, goes after a straggler
-        if (c.mode === 'pick' || c.mode === 'hem') for (const a of hatchlings) if (!a.gone && a.up > 0.9) { const dx = c.x - a.x, dz = c.z - a.z, d = Math.hypot(dx, dz); if (d < 0.05) { const x = c.x + dx / (d + 1e-5) * 0.05, z = c.z + dz / (d + 1e-5) * 0.05; if (G.may(x, z) === 2) { c.tx = x; c.tz = z; c.mode = 'walk'; c.next = 'pick'; c.fast = TROT; } break; } if (a.last && c.mode === 'pick' && d < 0.3 && !a.tail && c.own < 0.6) { a.tail = true; c.mode = 'trail'; c.after = a; c.t = 6; break; } }
+        if (c.mode === 'pick' || c.mode === 'hem') for (const a of hatchlings) if (!a.gone && a.up > 0.9) { const dx = c.x - a.x, dz = c.z - a.z, d = Math.hypot(dx, dz); if (d < 0.1) { const x = c.x + dx / (d + 1e-5) * 0.07, z = c.z + dz / (d + 1e-5) * 0.07; if (G.may(x, z) === 2) { c.tx = x; c.tz = z; c.mode = 'walk'; c.next = 'pick'; c.fast = TROT; } break; } if (a.last && c.mode === 'pick' && d < 0.3 && !a.tail && c.own < 0.35) { a.tail = true; c.mode = 'trail'; c.after = a; c.t = 6; break; } }
       }
       const x = c.x, z = c.z; this.live(c, dt, dawn); this.settle(c, dt, x, z);
     }

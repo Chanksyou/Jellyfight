@@ -1379,6 +1379,9 @@
 
 
   /* the coast: what walks there (coast-walkers.js) */
+  --coast-crab: #aea392;         --coast-crab-limb: #c0b6a6;   /* a ghost crab's shell and its limbs: the sand's own colour, a shade paler */
+  --coast-runner: #7d7873;       --coast-runner-under: #c3c6cc;  --coast-runner-legs: #1b1d24;   /* a runner's back, its belly and under its wings, its bill and legs */
+  --coast-hatchling: #3b4048;    --coast-hatchling-edge: #8d9196;   /* a hatchling's shell, and the pale rim of that and its flippers */
 
 
   /* the coast: what swims there (coast-swimmers.js) */

@@ -10,6 +10,8 @@ import { upload } from './batch.js';
 export const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k, ease = (rate, dt) => 1 - Math.exp(-rate * dt), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const mid = (i) => (i + 0.5) * CELL - HALF, square = (x, z) => clamp(Math.floor((z + HALF) / CELL), 0, N - 1) * N + clamp(Math.floor((x + HALF) / CELL), 0, N - 1);
 
+const ROUND = [1, -1, N, -N, N + 1, N - 1, 1 - N, -1 - N];      // the squares round one
+
 // --- where they may be ------------------------------------------------------------------
 // `map`: 0 nowhere (water, rock, a steep face, what stands there), 1 to cross only (a trail, an Elite's ground, the middle, the start), 2 to stay
 export class Ground {
@@ -34,8 +36,13 @@ export class Ground {
   clear(x, z, X, Z, least = 1) { const n = Math.ceil(Math.hypot(X - x, Z - z) / 0.025); for (let i = 1; i <= n; i++) if (this.may(x + (X - x) * i / n, z + (Z - z) * i / n) < least) return false; return true; }
   // how deep the sea will lie here `s` seconds from now (m; below 0: how far under the sand it is). The swell's own clock, put on
   deep(x, z, s = 0) { const S = this.swell, L = S.uniforms.uLong.value; S.time += s; L.x += s; const y = S.level(x, z); S.time -= s; L.x -= s; return y - this.land.at(x, z); }
-  // will the sea be here before one that runs at `fast` (m/s) could be up out of its way, were it to start `s` seconds from now?
-  soon(x, z, fast, s = 0, spare = 0.3) { const all = spare + Math.min(1.6, this.up[square(x, z)] / fast); for (let i = 0; i < 4; i++) if (this.deep(x, z, s + all * i / 3) > -0.0006) return true; return false; }
+  // will the sea be here, or anywhere on the way up from here, before one that runs at `fast` (m/s) could be past it, were it to start `s` seconds from now? (`spare`: s it wants to have left.
+  // The way up is looked at as well: a wave comes at its own time to every square, and may be over that first)
+  soon(x, z, fast, s = 0, spare = 0.3) {
+    let k = square(x, z); for (let i = 0; i < 3; i++) if (this.deep(x, z, s + spare * i / 2) > -0.0006) return true;
+    for (let i = 0, t = s; i < 6 && this.up[k] > 0; i++) { let next = k; for (const o of ROUND) if (this.up[k + o] < this.up[next]) next = k + o; if (next === k) break; t += (this.up[k] - this.up[next]) / fast; k = next; const X = mid(k % N), Z = mid((k / N) | 0); if (this.deep(X, Z, t) > -0.0006 || this.deep(X, Z, t + spare) > -0.0006) return true; }
+    return false;
+  }
   // which way is inland (the way out of still water), into `out`
   inland(x, z, out) { const e = 0.07, { shore } = this.land, a = shore(x + e, z) - shore(x - e, z), b = shore(x, z + e) - shore(x, z - e), l = Math.hypot(a, b) + 1e-6; out.x = a / l; out.z = b / l; return out; }
   // the beaches: places where a good patch of sand is washed by common waves, the best first: { x, z, n, sea: which way that is, wet: [the washed squares near by], dry: a place to rest above them }
@@ -148,22 +155,23 @@ vec3 lit_(vec3 n) { vec3 j = uJ + vec3(0.0, 0.07, 0.0) - vAt; float d = dot(j, j
 // how much sand lies thrown at q (the hole's own frame: it was thrown along +x), and pellets of it: normal in xz, cover in y; and the dark beside each
 void pellets(vec2 q, float size, float seed, vec2 sun, inout vec3 ball, inout float under) {
   vec2 c = floor(q / size); for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
-    vec2 o = c + vec2(float(i), float(j)), at = (o + 0.5 + 0.7 * (vec2(dice(o + seed), dice(o + seed + 9.0)) - 0.5)) * size; float own = dice(o + seed + 31.0), r = size * (0.24 + 0.2 * own);
-    float way = abs(atan(at.y, at.x + 0.006)), much = smoothstep(1.15, 0.3, way + 0.25 * own) * smoothstep(0.088, 0.03, at.x) * smoothstep(0.006, 0.016, length(at)); if (dice(o + seed + 3.0) > much * 0.85) continue;
+    vec2 o = c + vec2(float(i), float(j)), at = (o + 0.5 + 0.7 * (vec2(dice(o + seed), dice(o + seed + 9.0)) - 0.5)) * size; float own = dice(o + seed + 31.0), r = size * (0.2 + 0.24 * own * own);
+    float way = abs(atan(at.y, at.x + 0.006)), much = smoothstep(1.1, 0.15, way + 0.25 * own) * smoothstep(0.085, 0.018, at.x) * smoothstep(0.008, 0.018, length(at)) * smoothstep(0.3, 0.62, texture2D(uNoise, at * 9.0 + seed).g + 0.12); if (dice(o + seed + 3.0) > much * 0.8) continue;
     vec2 e = (q - at) / r; float l = dot(e, e); if (l < 1.0) ball = vec3(e.x, 1.0, e.y); e = (q - at + sun * r * 1.1) / (r * 1.15); under = max(under, smoothstep(1.0, 0.3, dot(e, e)));
   }
 }
 void main() {
   #include <logdepthbuf_fragment>
-  vec2 q = vQ, d = vHow.zw; float a = 0.0, far = distance(cameraPosition, vAt), px = max(length(dFdx(vAt)), length(dFdy(vAt))), fine = smoothstep(0.0032, 0.0014, px); vec3 c = vec3(0.0);
+  vec2 q = vQ, d = vHow.zw; float a = 0.0, far = distance(cameraPosition, vAt), px = max(length(dFdx(vAt)), length(dFdy(vAt))), fine = smoothstep(0.0022, 0.0009, px); vec3 c = vec3(0.0);
   vec4 g = texture2D(uNoise, vAt.xz * 6.3 + vOwn.x), h = texture2D(uNoise, vAt.xz * 23.0);
   if (vHow.x < 0.5) {                          // a hole: a dark mouth with a worn lip, and what was carried out of it lying in a fan
-    vec2 s = normalize(uMoonDir.xz), sun = vec2(dot(s, d), dot(s, vec2(d.y, -d.x))); float r = length(q * vec2(0.92, 1.1)) + 0.004 * (h.g - 0.5), R = 0.0105 * (0.9 + 0.2 * vOwn.x), mouth = smoothstep(R, R * 0.72, r), lip = smoothstep(R * 2.1, R, r) * (1.0 - mouth);
-    vec3 ball = vec3(0.0); float under = 0.0; pellets(q, 0.0085, vOwn.x * 40.0, sun, ball, under); pellets(q, 0.0056, vOwn.x * 40.0 + 7.0, sun, ball, under);
+    vec2 s = normalize(uMoonDir.xz), sun = vec2(dot(s, d), dot(s, vec2(d.y, -d.x))); float r = length(q * vec2(0.92, 1.1)) + 0.004 * (h.g - 0.5), R = 0.0096 * (0.88 + 0.24 * vOwn.x), mouth = smoothstep(R, R * 0.72, r), lip = smoothstep(R * 2.1, R, r) * (1.0 - mouth);
+    vec3 ball = vec3(0.0); float under = 0.0; pellets(q, 0.0052, vOwn.x * 40.0, sun, ball, under); pellets(q, 0.0034, vOwn.x * 40.0 + 7.0, sun, ball, under);
     vec3 sand = mix(uSandA, uSandB, 0.75 + 0.6 * (h.b - 0.5)), n = vec3(0.0, 1.0, 0.0); float thrown = smoothstep(1.2, 0.2, abs(atan(q.y, q.x + 0.006)) + 0.5 * (g.g - 0.5)) * smoothstep(0.085, 0.02, q.x + 0.03 * (g.r - 0.5)) * smoothstep(-0.004, 0.012, q.x);
-    float side = dot(q / max(r, 1e-4), sun); a = 0.3 * lip * smoothstep(0.1, 0.9, side) + 0.4 * under * fine * (1.0 - ball.y) + 0.12 * thrown * (0.5 + h.r); c = vec3(0.0);        // (shade first, and then what is lit over it)
-    float on = max(ball.y * fine, 0.4 * lip * smoothstep(0.0, -0.8, side)); if (on > 0.0) { if (ball.y > 0.5) n = normalize(vec3(ball.x * d.x + ball.z * d.y, 1.1 * sqrt(max(0.05, 1.0 - dot(ball.xz, ball.xz))), ball.x * d.y - ball.z * d.x)); else n = normalize(vec3(uMoonDir.x, 1.2, uMoonDir.z)); c = sand * 1.05 * lit_(n); a = max(a, on); c *= on / max(a, 1e-3); }
-    vec3 deep = uSandA * 0.1 * lit_(vec3(0.0, 1.0, 0.0)) * (1.0 + 2.5 * smoothstep(0.2, 1.0, -side) * smoothstep(R * 0.4, R, r)); c = mix(c, deep, mouth); a = mix(a, 0.95, mouth);
+    float side = dot(q / max(r, 1e-4), sun); a = 0.3 * lip * smoothstep(0.1, 0.9, side) + 0.4 * under * fine * (1.0 - ball.y) + 0.12 * thrown * (0.5 + h.r) * fine; c = vec3(0.0);        // (shade first, and then what is lit over it; from further off, one pale patch)
+    float pale = 0.6 * thrown * smoothstep(0.25, 0.6, g.g + 0.2 * h.r) * (1.0 - fine); a = max(a, pale); c = sand * 1.35 * lit_(n) * pale / max(a, 1e-3);
+    float on = max(ball.y * fine, 0.4 * lip * smoothstep(0.0, -0.8, side)); if (on > 0.0) { if (ball.y > 0.5) n = normalize(vec3(ball.x * d.x + ball.z * d.y, 1.6 * sqrt(max(0.05, 1.0 - dot(ball.xz, ball.xz))), ball.x * d.y - ball.z * d.x) + 0.7 * vec3(h.r - 0.5, 0.0, h.g - 0.5)); else n = normalize(vec3(uMoonDir.x, 1.2, uMoonDir.z)); vec3 l = sand * 1.05 * lit_(n); c = mix(c * a, l, on) / max(max(a, on), 1e-3); a = max(a, on); }
+    vec3 deep = uSandA * 0.17 * lit_(vec3(0.0, 1.0, 0.0)) * (1.0 + 2.5 * smoothstep(0.2, 1.0, -side) * smoothstep(R * 0.4, R, r)); c = mix(c, deep, mouth); a = mix(a, mix(0.62, 0.9, fine), mouth);
   } else if (vHow.x < 1.5) {                   // a shade: the dark right under a thing, and the long soft one the low light throws off it
     float up = vOwn.y * length(uMoonDir.xz) / uMoonDir.y, soft = 1.0 + up * 5.0; vec2 e = vec2(q.x - up, q.y) / (vOwn.zw * vec2(1.5, 1.0) * soft); float body = exp(-dot(e, e) * 1.5) / soft, stalk = exp(-pow(q.y / 0.0022, 2.0)) * smoothstep(-0.002, 0.004, q.x) * smoothstep(up, up * 0.6, q.x) * 0.4 * step(0.012, vOwn.y);
     vec2 u = q / (vOwn.zw * 1.15 + 0.002); a = max(max(body, stalk) * 0.62 * (1.0 - 0.9 * vDark), 0.5 * exp(-dot(u, u) * 1.6) * smoothstep(0.03, 0.004, vOwn.y - vOwn.w));
