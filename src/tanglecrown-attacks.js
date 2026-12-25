@@ -245,8 +245,8 @@ export const ATTACKS = {
     _s.set(p[foot * 3], 0, p[foot * 3 + 2]); if (!across) return this.fallWay(_s, to, long) === to;
     const cx = this.C.x - _s.x, cz = this.C.z - _s.z, c = hypot(cx, cz); return c > long + TAP || abs(turn(atan2(cx, cz) - to)) > this.skill('sweep').half + Math.asin(min(1, 0.3 / c));
   },
-  // the way nearest to `a` a tail `long` m of it can fall from p
-  fallWay(p, a, long) { return this.openWay(p, a, long * 0.8); },
+  // the way nearest to `a` a tail `long` m of it can fall from p, all of it clear of the taproot (what met it would fold up there)
+  fallWay(p, a, long) { return this.openWay(p, a, long); },
   // the way nearest to `a` its tail can come down without its own raised neck under it
   pastNeck(a) { for (let k = 0; k < 25; k++) { const w = a + (k & 1 ? -0.1 : 0.1) * ((k + 1) >> 1); if (this.neckClear(w) && this.fallWay(this.tail.at, w, this.tail.long) === w) return w; } return a; },
   neckClear(a) {
@@ -288,7 +288,8 @@ export const ATTACKS = {
     if (this.sub === 0) {
       if (this.st < dt * 1.5) { sfx.tangleRattle(wind); if (!this.nth) sfx.tangleRise(); this.hitDone = false; }
       const k = this.st / wind; T.k = min(1, T.k + dt * 5); T.up = mix(T.up, 1.06, 1 - exp(-dt * (this.nth ? 11 : 6))); T.shake = 1.4; this.heat(k);
-      if (this.st < wind - S.lock) { const w = T.own + clamp(turn(this.pastNeck(this.fallWay(T.at, this.tailTo(P, this.lane ? this.lane.from : T.at), T.long)) - T.own), -2.4, 2.4), by = this.st < dt * 3 ? PI : S.turn * dt; T.dir += clamp(turn(w - T.dir), -by, by); }
+      const aim = this.st < wind - S.lock, open = this.fallWay(T.at, aim ? this.tailTo(P, this.lane ? this.lane.from : T.at) : T.dir, T.long);
+      if (aim || open !== T.dir) { const w = T.own + clamp(turn((aim ? this.pastNeck(open) : open) - T.own), -2.4, 2.4), by = this.st < dt * 3 ? PI : S.turn * dt; T.dir += clamp(turn(w - T.dir), -by, by); }   // (still swinging round past the taproot when it sets: it goes on till it is clear of it)
       T.sweep = 0; T.lag = 0; this.ease('flare', 0.55, 6, dt); this.ease('jaw', 0.3, 6, dt); this.look_(dt, 1.15, 0.06, 0);
       if (T.k < 1) return;
       this.tailLies(T.bends, 0, _a); this.tailLies(1, 0, _b); this.lay(_a.x, _a.z, atan2(_b.x - _a.x, _b.z - _a.z), S.width, hypot(_b.x - _a.x, _b.z - _a.z), S.height).set(k);
@@ -504,6 +505,8 @@ export const ATTACKS = {
     const R = this.way_, L = this.lead; R.s = min(R.end - 0.021, R.s + go); const f = R.s / 0.02, i = Math.floor(f), w = f - i, p = R.p, k = i * 3;
     L.set(mix(p[k], p[k + 3], w), mix(p[k + 1], p[k + 4], w), mix(p[k + 2], p[k + 5], w)); this.G.copy(L); this.yaw = R.yaw; this.look = R.yaw; this.trail.lay(L); this.sliding = 1;
   },
+  // whether some of its own body lies on the floor just ahead of its head, up to `to` m
+  liesAhead(to) { const L = this.lead, g = 0.09, y = this.floor + g * 0.92 + 1e-4; for (let d = 0.05; d < to + 0.12; d += 0.08) if (this.restAt(L.x + sin(this.yaw) * d, L.z + cos(this.yaw) * d, g, 16) > y) return true; return false; },
   hole(at, big) { _a.copy(at).setY(this.floor + 0.01); this.slam(_a, big); this.fx.splat(_a, LOOK.color('tanglecrown-scar', '#1a120c'), 0.17, 'dust'); },
   burrow(dt, P) {
     const S = this.skill('burrow'), v = S.speed;
@@ -511,7 +514,7 @@ export const ATTACKS = {
       if (this.st < dt * 1.5) { sfx.tangleHiss(0.8); this.aim = this.look; }
       this.look_(dt, 1.15, 0.05, 0); this.ease('neck', 0.35, 9, dt); this.poise(dt, 0.085, 0.97, 10, 0); this.look += clamp(turn(this.yaw - this.look), -9 * dt, 9 * dt); this.ease('pitch', -0.05, 9, dt); this.ease('jaw', 0.05, 9, dt); this.ease('flare', 0, 9, dt);
       this.slither(dt, this.G.x + sin(this.yaw), this.G.z + cos(this.yaw), 0.7, 0.02, 0.9, 2);
-      if (this.st < 0.45) return;
+      if (this.st < 0.45 || this.st < 1.3 && this.liesAhead(0.2)) return;   // (not down through its own body)
       this.sub = 1; this.st = 0; this.route(this.lead, this.yaw, 0, [[-1.2, 0.36], [-1.2, 0.17], [0, 0.36], [0, 6]]); this.holeAt = V().set(this.lead.x + sin(this.yaw) * 0.22, this.floor, this.lead.z + cos(this.yaw) * 0.22); this.hole(this.holeAt, 1.5); sfx.tangleSlither(1.6); sfx.tangleStuck(); juice.shake(0.1);
       return;
     }
