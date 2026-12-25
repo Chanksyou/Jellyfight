@@ -216,7 +216,8 @@ story('shore/no-sound-no-work', {
   async play() {
     const M = shore(), S = part(), once = spy(Ambience.prototype, 'once'), all = () => { const n = once.length; for (const what of [...Object.keys(SOUNDS), 'nothing-of-the-kind']) bus.emit('shore_sound', { what, pos: G().player.position, hard: 1 }); bus.emit('shore_sound', { what: 'tree-creak' }); bus.emit('land', { pos: G().player.position, drop: 0.2 }); M.wake(0); step(20); M.sleep(); return once.length - n; };
     const locked = audio() ? 0 : all(); setMuted(true); unlock(); for (let i = 0; i < 40 && audio().ctx.state !== 'running'; i++) await new Promise((r) => setTimeout(r, 25));
-    const { state } = audio().ctx, muted = all(); setMuted(false); const on = all();
+    const { state } = audio().ctx, muted = all(); setMuted(false);
+    Object.assign(S.outlet(), { stirred: {}, ringing: [] }); const on = all();      // (as if none had been heard: one a story just before this made would wait its gap out)
     return ok(locked === 0 && muted === 0 && state === 'running' && on >= 20, { locked, state, muted, on });
   },
 });
