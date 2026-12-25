@@ -23,7 +23,7 @@ const f = (x) => x.toFixed(5), mid = (i) => (i + 0.5) * CELL - HALF, REACH = 0.1
 const SURFACE = /* glsl */`
 uniform vec3 uShoal, uDeepSea, uFoam, uFire; uniform vec4 uSeaLook;    // uSeaLook: how clear it is, how much foam, how much sea-fire, how rough
 // a net of foam: lines where two drifting noises cross, wider the more there is (much: 0..1)
-float laceAt(vec2 p, float much) { vec4 a = texture2D(uNoise, p * 2.3), b = texture2D(uNoise, p * 5.9 + 0.37); float web = min(abs(a.r + 0.35 * (b.g - 0.5) - 0.5), abs(a.g + 0.3 * (b.r - 0.5) - 0.5) * 1.1); return smoothstep(0.02 + 0.2 * much, 0.004 + 0.1 * much, web * (1.0 + 0.9 * b.b)) * smoothstep(0.0, 0.14, much); }
+float laceAt(vec2 p, float much) { vec4 a = texture2D(uNoise, p * 2.3), b = texture2D(uNoise, p * 5.9 + 0.37); float web = min(abs(a.r + 0.35 * (b.g - 0.5) - 0.5), abs(a.g + 0.3 * (b.r - 0.5) - 0.5) * 1.1) * (1.0 + 0.9 * b.b), soft = fwidth(web); return smoothstep(0.02 + 0.2 * much + soft, 0.004 + 0.1 * much - soft, web) * smoothstep(0.0, 0.14, much) / (1.0 + 5.0 * soft); }
 // p: where; deep: m of water; w: the swell there; g: how the swell tilts it; still: 1 for a rock pool. Gives the colour, and how much of the bed it hides
 vec4 sea(vec3 at, float deep, vec4 w, vec2 g, float still, float far) {
   vec2 p = at.xz; vec3 eye = cameraPosition - at, v = eye / far; float near = distance(at, uJ), look = max(0.2, abs(v.y));
