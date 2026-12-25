@@ -27,7 +27,8 @@ async function bed(act, hears, secs, notes = []) {
   return { left, right, loud: left.map((v, i) => Math.hypot(v, right[i])), all: Math.hypot(mean(left), mean(right)), notes: notes.map((_, i) => mean(each(i + 2))), peak, sources };
 }
 // the middle of the widest pool of brine
-const brine = (land) => { let best = { d: 9 }; for (let x = -3.4; x < 3.4; x += 0.05) for (let z = -3.4; z < 3.4; z += 0.05) { const d = Math.hypot(x, z) > 1.2 ? land.shore(x, z) : 9; if (d < best.d) best = { x, z, d }; } return best; };
+// the middle of the widest pool that sleeps (no spring's)
+const brine = (land) => { let best = { d: 9 }; for (let x = -3.4; x < 3.4; x += 0.05) for (let z = -3.4; z < 3.4; z += 0.05) { const d = Math.hypot(x, z) > 1.2 && land.springs.every((p) => Math.hypot(p.x - x, p.z - z) > p.r + 0.6) ? land.shore(x, z) : 9; if (d < best.d) best = { x, z, d }; } return best; };
 const TOADS = [[1390, 40], [1120, 40], [1455, 40]], round = (o) => JSON.parse(JSON.stringify(o, (k, v) => (typeof v === 'number' ? +v.toPrecision(3) : v)));
 
 story('shore/it-has-its-own-sound', {
