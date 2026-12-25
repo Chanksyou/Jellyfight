@@ -4,7 +4,7 @@
 import { PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
 import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx.js';
-import { EVERY_ATTACK, G, checkAttack, fresh, ok, record, shownWarnings, startWick, step, story, tp, wick, wickSpot } from './kit.js';
+import { EVERY_ATTACK, G, checkAttack, fresh, ok, record, shownWarnings, startWick, step, story, tp, wick, wickSpot, noChests } from './kit.js';
 
 const SK = () => CONTENT.elites.wickmother.skills;
 const hits = (log) => log.filter((d) => d.source === 'wickmother' && d.targetId === PLAYER);
@@ -99,7 +99,7 @@ wmStory('angry-two-eggs-hatch', "Under 65% Health she rears up, every flame blaz
 });
 
 // beat her, and wait till she's well and walking about
-function healed(at = [0, 0.35]) { const e = startWick(null, { at }); e.damage(1e6); step(60 * 12, () => e.brain.healed && e.brain.move !== 'heal'); return e; }
+function healed(at = [0, 0.35]) { const e = startWick(null, { at }); e.damage(1e6); step(60 * 12, () => e.brain.healed && e.brain.move !== 'heal'); noChests(); return e; }
 
 wmStory('beaten-she-heals', "Beaten, she isn't broken: she lies down and her flames go out, the violet drains out of her, and they light again the colour they always were. She hurts nobody.", () => {
   const { run } = G(), e = startWick(null), B = e.brain, M = B.model, log = record('damage_taken');

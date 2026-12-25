@@ -4,7 +4,7 @@
 import { PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
 import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx.js';
-import { EVERY_ATTACK, G, checkAttack, lamp, lampSpot, fresh, ok, record, shownWarnings, startLamp, step, story, tp, volumePairs } from './kit.js';
+import { EVERY_ATTACK, G, checkAttack, lamp, lampSpot, fresh, ok, record, shownWarnings, startLamp, step, story, tp, volumePairs, noChests } from './kit.js';
 
 const SK = () => CONTENT.elites.lampback.skills;
 const hits = (log) => log.filter((d) => d.source === 'lampback' && d.targetId === PLAYER);
@@ -114,7 +114,7 @@ lbStory('beaten-it-heals', "Beaten, it isn't broken: it lies on its side as its 
 });
 
 // beaten, up again, and walking off somewhere; the jelly `at` (m in front of its spot)
-function healed(at = [0, 0.32]) { const e = startLamp(null, { at }); e.damage(1e6); step(60 * 12, () => e.brain.life && e.brain.move === 'stroll'); return e; }
+function healed(at = [0, 0.32]) { const e = startLamp(null, { at }); e.damage(1e6); step(60 * 12, () => e.brain.life && e.brain.move === 'stroll'); noChests(); return e; }
 function stand(e, x, z) { const { player, APT } = G(), P = player.position; P.x = e.base.x + x; P.z = e.base.z + z; P.y = APT.jungle.land.at(P.x, P.z) + 0.001; }
 
 lbStory('well-it-never-does-the-same-thing-on-the-same-spot', "Well again, it potters about its high ground and does something else wherever it stops: it never repeats either of the last two things, never does two in one place, and plants new Lantern boughs now and then. It keeps to its level ground and hurts nobody.", () => {
@@ -157,11 +157,13 @@ lbStory('well-it-chases-its-tail', 'One of the things it does: it goes round aft
 lbStory('well-it-greets-you-and-goes-round-you', "Come up to it after a while away and it stops what it's doing, turns to you, hops and chirps. It doesn't walk through you: where you stand it goes round.", () => {
   const e = healed(), B = e.brain, P = G().player.position; stand(e, 0, 1.2); step(60 * 6); let met = null, near = 9;
   for (let k = 0; k < 60 * 25 && met === null; k++) { const a = Math.atan2(P.x - e.base.x - B.x, P.z - e.base.z - B.z); stand(e, B.x + Math.sin(a) * 0.25, B.z + Math.cos(a) * 0.25); step(1); if (B.move === 'greet') met = k / 60; }
-  step(90); const to = Math.atan2(P.x - e.base.x - B.x, P.z - e.base.z - B.z), turned = Math.abs(Math.atan2(Math.sin(B.yaw - to), Math.cos(B.yaw - to)));
-  let went = 0; step(60 * 40, () => B.move === 'stroll' && Math.hypot(B.life.to.x - B.x, B.life.to.z - B.z) > 0.4);
+  const off = () => { const to = Math.atan2(P.x - e.base.x - B.x, P.z - e.base.z - B.z); return Math.abs(Math.atan2(Math.sin(B.yaw - to), Math.cos(B.yaw - to))); };
+  step(90); step(60 * 2, () => B.move !== 'greet' || off() < 0.5); const turned = off();   // (it may have had its back to you)
+  // it rolls what it does next and where: wait for a stroll long enough to stand in the way of, then for it to set off again
+  let went = 0; const long = () => B.move === 'stroll' && Math.hypot(B.life.to.x - B.x, B.life.to.z - B.z) > 0.4; step(60 * 300, long); const strolled = long();
   const x = B.x, z = B.z; stand(e, (x + B.life.to.x) / 2, (z + B.life.to.z) / 2);
-  for (let k = 0; k < 60 * 20; k++) { step(1); near = Math.min(near, Math.hypot(P.x - e.base.x - B.x, P.z - e.base.z - B.z)); went = Math.max(went, Math.hypot(B.x - x, B.z - z)); }
-  return ok(met !== null && turned < 0.5 && near > 0.15 && went > 0.15, say({ met, turned, near, went }));
+  for (let k = 0; k < 60 * 20 || k < 60 * 120 && went <= 0.15; k++) { step(1); near = Math.min(near, Math.hypot(P.x - e.base.x - B.x, P.z - e.base.z - B.z)); went = Math.max(went, Math.hypot(B.x - x, B.z - z)); }
+  return ok(met !== null && turned < 0.5 && strolled && near > 0.15 && went > 0.15, say({ met, turned, strolled, near, went }));
 });
 
 lbStory('real-bubbles-reach-it', "The jelly's own Bubbles find it, low as it is, and take its Health.", () => {
