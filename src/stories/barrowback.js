@@ -100,6 +100,16 @@ bbStory('its-jaws-stay-in-the-mud', 'While its jaws are stuck after the lure, it
   return ok(out.every((o) => o.n > 60 && o.up < 0.01), say(out));
 });
 
+bbStory('walks-home-after-a-lunge', "A lunge can leave it further out than it ever walks. It backs home on its feet, still facing you: outside the lunge itself its body never moves more than a step's worth in one frame.", () => {
+  let jump = 0, out = 0, home = 0;
+  for (const angry of [false, true]) for (const a of [0, 1.5, 3, 4.5]) {
+    const e = startBarrow('lure', { at: [Math.sin(a) * 0.6, Math.cos(a) * 0.6], angry }), B = e.brain; let x = B.x, z = B.z, was = B.move;
+    const watch = () => { if (B.move !== 'lure' && was !== 'lure') jump = Math.max(jump, Math.hypot(B.x - x, B.z - z)); x = B.x; z = B.z; was = B.move; return false; };
+    whole(e, watch, 500); out = Math.max(out, Math.hypot(B.x, B.z)); e.cool = 1e9; step(540, watch); home = Math.max(home, Math.hypot(B.x, B.z));
+  }
+  return ok(out > 0.4 && jump < 0.01 && home < 0.34, say({ jump, out, home }));
+});
+
 bbStory('never-goes-over-the-edge', "Its high ground ends in drops. Whichever way it lunges, calm or angry, and wherever you stand, it stops at the brink: all of its shell keeps ground under it, and it never stands up on end.", () => {
   const out = []; let drop = 0, lean = 0, lunged = 0;
   for (let i = 0; i < 10; i++) {

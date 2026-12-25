@@ -105,7 +105,15 @@ export class Barrowback {
   firm(x, z, r = FRONT) { const L = this.jungle.land, X = this.home.x + x, Z = this.home.z + z, y = L.at(X, Z); for (let i = 0; i < 8; i++) if (abs(L.at(X + sin(i * PI / 4) * r, Z + cos(i * PI / 4) * r) - y) > STEP) return false; return true; }
   // how far it can lunge that way from where it stands, `most` at the furthest, with ground under its body and its jaws
   runway(dx, dz, most) { let d = 0; for (; d < most; d += 0.02) { const x = this.x + dx * (d + 0.02), z = this.z + dz * (d + 0.02); if (hypot(x, z) > LUNGEROAM || !this.firm(x, z) || !this.firm(x + dx * FRONT * 1.7, z + dz * FRONT * 1.7, 0.04)) break; } return min(d, most); }
-  keepIn(x, z, roam = ROAM) { const d = hypot(x, z), k = d > roam ? roam / d : 1; if (!this.firm(x * k, z * k) && this.firm(this.x, this.z)) return; this.x = x * k; this.z = z * k; }
+  // it walks to (x, z), no further out than `roam`, or than where a lunge left it: it is never set back in one go
+  keepIn(x, z, roam = ROAM) { const d = hypot(x, z), most = max(roam, hypot(this.x, this.z)), k = d > most ? most / d : 1; if (!this.firm(x * k, z * k) && this.firm(this.x, this.z)) return; this.x = x * k; this.z = z * k; }
+  // a lunge took it further out than it walks: it backs home, still facing you, between attacks and while it spits
+  back(dt) {
+    const x = this.x, z = this.z, out = hypot(x, z), v = STROLL * 2.2; if (out <= ROAM + 0.005) return false;
+    this.keepIn(x - x / out * v * dt, z - z / out * v * dt);
+    this.speed = this.x === x && this.z === z ? 0 : -v * (x * sin(this.yaw) + z * cos(this.yaw)) / out;
+    return true;
+  }
   turnTo(yaw, rate, dt, most = TURN * (this.e?.angry ? 1.4 : 1)) { const d = wrap(yaw - this.yaw), step = clamp(d * (1 - Math.exp(-rate * dt)), -most * dt, most * dt); this.yaw += step; }
   say(mood) { this.voice = 0; if (this.near) sfx.barrowCall(mood); }
   // where its neck leaves the shell, from its spot
@@ -146,7 +154,7 @@ export class Barrowback {
     this.far = hypot(dx, dz); this.near = this.far < 2;
     let free = true;
     this.speed = 0;
-    if (e.state === 'windup') { free = this.feetFree(S[this.move]); if (this[this.move](S[this.move])) this.rest(S); }
+    if (e.state === 'windup') { free = this.feetFree(S[this.move]); if (this.move === 'spit') this.back(dt); if (this[this.move](S[this.move])) this.rest(S); }
     else if (!awake) this.alone(dt);
     else {
       if (!this.met) { this.met = true; this.play('wake', WAKE.secs, WAKE.keys); e.cool = max(e.cool, WAKE.secs - 0.3); free = false; this.mote = null; }
@@ -158,7 +166,7 @@ export class Barrowback {
       if (this.t > this.secs) this.play('stand', 9e9, {});
       if (this.move === 'stand' || this.move === 'rip') this.turnTo(toward, 2.5, dt);
       // between attacks it shuffles to keep you before it, never far from its spot
-      if (this.move === 'stand' && (this.far > 0.5 || this.far < 0.2)) {
+      if (this.move === 'stand' && !this.back(dt) && (this.far > 0.5 || this.far < 0.2)) {
         const go = this.far > 0.5 ? 1 : -0.5, x = this.x, z = this.z; this.speed = STROLL * abs(go);
         if (abs(wrap(toward - this.yaw)) < 0.6) this.keepIn(x + sin(toward) * this.speed * dt * sign(go), z + cos(toward) * this.speed * dt * sign(go)); else this.speed = 0;
         if (hypot(this.x - x, this.z - z) < 1e-5) this.speed = 0;
