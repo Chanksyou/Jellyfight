@@ -39,7 +39,7 @@ export const SOUNDS = {
   // eight feet over damp sand, quick, and stopped
   'crab-scuttle': { level: 0.026, reach: 2.2, gap: 0.2, takes: 3, play(c, out, t, n, hard, take) { for (let i = 0, k = 7 + 2 * take + Math.round(5 * hard), at = t; i < k; i++, at += rnd(0.018, 0.034)) hiss(c, out, n, at, rnd(2600, 3900), 2100, 2.4, 0.012, 0.8 * Math.sin(Math.PI * (i + 1) / (k + 1))); } },
   // a hatchling hauls itself over the sand: one small flipper, then the other
-  'hatchling-scrape': { level: 0.018, reach: 1.6, gap: 0.3, takes: 3, play(c, out, t, n, hard, take) { for (let i = 0; i < 2 + take; i++) hiss(c, aside(c, out, i % 2 ? 0.2 : -0.2), n, t + i * rnd(0.13, 0.17), 1500, 1050, 1, 0.09, 0.6, 0.03); } },
+  'hatchling-scrape': { level: 0.034, reach: 1.6, gap: 0.3, takes: 3, play(c, out, t, n, hard, take) { for (let i = 0; i < 2 + take; i++) hiss(c, aside(c, out, i % 2 ? 0.2 : -0.2), n, t + i * rnd(0.13, 0.17), 1500, 1050, 1, 0.09, 0.6, 0.03); } },
   // the flock keeping together: a thin double note, and one or two others answering from beside it
   'runners-pipe': { level: 0.022, reach: 5, gap: 0.5, long: 0.8, takes: 3, play(c, out, t, n, hard, take) {
     const f = rnd(2300, 2700); for (let i = 0; i < 2 + take + Math.round(2 * hard); i++) { const at = t + i * rnd(0.07, 0.15), to = i ? aside(c, out, rnd(-0.6, 0.6)) : out, g = f * rnd(0.92, 1.1), k = 0.6 / (1 + 0.35 * i); pipe(c, to, at, [g, g * 1.16, g * 0.94], 0.075, k); if (i % 2 === 0) pipe(c, to, at + 0.095, [g * 0.96, g * 1.1, g * 0.9], 0.06, k * 0.8); }
