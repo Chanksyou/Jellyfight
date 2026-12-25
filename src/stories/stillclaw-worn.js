@@ -122,7 +122,7 @@ wornStory('at-any-frame-rate', 'At 24, 30 and 60 frames a second every one of th
 
 wornStory('lays-over-the-crab', 'Lit, the three keep casting over whatever the crab does, one at a time, and never while it is busy with something bigger; when the fight ends nothing of them is left behind in the room.', () => {
   const B = stillFight({ part: 2 }), W = B.worn, { scene } = W, out = {}, names = new Set(), P = G().player.position; stillHold(B, 0.9, 0); delete B.wait; B.goOn(); let both = 0, busy = 0, casts = 0, was = null;
-  step(60 * 30, () => { const a = B.t * 0.4; P.x = sin(a) * 0.95; P.z = cos(a) * 0.95; if (W.cast && W.cast !== was) { casts++; names.add(W.cast.name); if (B.busy) busy++; } was = W.cast; if (W.cast && B.state === 'set') both++; });
+  step(60 * 30, () => { const a = B.t * 0.4; P.x = sin(a) * 0.95; P.z = cos(a) * 0.95; if (W.cast && W.cast !== was) { casts++; names.add(W.cast.name); if (B.busy) busy++; } was = W.cast; if (W.cast && B.state !== 'rest' && !B.busy) both++; });      // (any attack of the crab's own)
   out.casts = casts; out.names = names.size; out.both = both; out.busy = busy; const mine = () => scene.children.filter((m) => /worn jellies|jellies the Stillclaw|stillclaw warning/.test(m.name)).length; out.there = mine() >= 3; const at = W.jellies.map((j) => j.entry); B.dispose(); out.after = mine(); out.listed = at.filter((e) => e && !e.dead).length;
   return ok(casts >= 4 && names.size === 3 && both > 30 && !busy && out.there && !out.after && !out.listed, out);
 });

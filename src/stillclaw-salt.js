@@ -115,12 +115,15 @@ export class Salt {
   near(x, z, but = null) { const o = this.near_; o[0] = null; o[1] = 9; for (const q of this.list) if (q.on && q !== but) { const l = this.from(q, x, z).d - q.r; if (l < o[1]) { o[1] = l; o[0] = q; } } return o; }
   hit(ax, az, bx, bz, wide = 0) { const l = hypot(bx - ax, bz - az), n = Math.ceil(l / 0.02); for (let i = 1; i <= n; i++) { const t = i / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t, [q, d] = this.near(x, z); if (q && d < wide) return { q, t, x, z }; } return null; }
   hold(P, r, dt = 1, was = null) {
-    let on = null; for (const q of this.list) {
+    const { x: sx, z: sz } = P; let on = null, back = false; for (const q of this.list) {
       if (!q.on || P.y > this.y(q.mid) + q.h * q.k) continue; const o = this.from(q, P.x, P.z), by = q.r + r - o.d; if (by <= 0) continue; on = q; let nx = o.d ? (P.x - o.x) / o.d : 1, nz = o.d ? (P.z - o.z) / o.d : 0, go = by;
       if (q.k < 1 || q.fast) go = min(by, 2.2 * dt);                                                                  // still coming up: it shoves aside what stands there
-      else if (was) { const { x, z, d } = o, w = this.from(q, was.x, was.z, this.was_ ||= {}); if (w.d > q.r + r - 0.015) { const wx = (was.x - w.x) / w.d, wz = (was.z - w.z) / w.d; if (nx * wx + nz * wz < 0) { nx = wx; nz = wz; go = q.r + r + d; } } o.x = x; o.z = z; }   // (so quick that it is past the middle: back it goes)
+      else if (was) { const { x, z, d } = o, w = this.from(q, was.x, was.z, this.was_ ||= {}); if (w.d > q.r + r - 0.015) { const wx = (was.x - w.x) / w.d, wz = (was.z - w.z) / w.d; if (nx * wx + nz * wz < 0) { nx = wx; nz = wz; go = q.r + r + d; back = true; } } o.x = x; o.z = z; }   // (so quick that it is past the middle: back it goes)
       P.x += nx * go; P.z += nz * go;
-    } return on;
+    }
+    // (two pieces shoving at once are no harder than one: never a jump)
+    const l = hypot(P.x - sx, P.z - sz), most = 2.6 * dt; if (l > most && !back) { P.x = sx + (P.x - sx) / l * most; P.z = sz + (P.z - sz) / l * most; }
+    return on;
   }
   // where slab s of piece q stands now
   place(q, s, o) {
