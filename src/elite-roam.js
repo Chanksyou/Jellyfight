@@ -10,10 +10,10 @@ export function level(c, x, z) {
   return X > W.min[0] + 0.12 && X < W.max[0] - 0.2 && Z > W.min[2] + 0.12 && Z < W.max[2] - 0.2 && Math.abs(c.model.ground(x, z)) < 0.06;
 }
 // is the way from here to there all level, and are you out of it (`room` m)? Standing off level ground, it may walk
-// back on (the way is only checked from where it gets there). `ok(c, x, z)`: other ground it can stand on
+// back on, by ground no further off than where it stands. `ok(c, x, z)`: other ground it can stand on
 export function clear(c, x, z, room, ok = level) {
-  const dx = x - c.x, dz = z - c.z, d = hypot(dx, dz), n = Math.ceil(d / 0.06); let on = ok(c, c.x, c.z);
-  for (let i = 1; i <= n; i++) { const fine = ok(c, c.x + dx * i / n, c.z + dz * i / n); if (on && !fine || i === n && !fine) return false; on ||= fine; }
+  const dx = x - c.x, dz = z - c.z, d = hypot(dx, dz), n = Math.ceil(d / 0.02), off = (x, z) => Math.abs(c.model.ground(x, z)), most = max(0.06, off(c.x, c.z)) + 0.01; let on = ok(c, c.x, c.z);
+  for (let i = 1; i <= n; i++) { const X = c.x + dx * i / n, Z = c.z + dz * i / n, fine = ok(c, X, Z); if (!fine && (on || i === n || off(X, Z) > most)) return false; on ||= fine; }
   const u = max(0, min(1, ((c.px - c.x) * dx + (c.pz - c.z) * dz) / (d * d || 1)));
   return hypot(c.x + dx * u - c.px, c.z + dz * u - c.pz) > room || hypot(c.px - c.x, c.pz - c.z) < room && (c.px - c.x) * dx + (c.pz - c.z) * dz < 0;
 }
