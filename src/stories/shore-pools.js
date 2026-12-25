@@ -67,11 +67,12 @@ story('shore/what-sits-on-the-lips-minds-the-jelly', {
   about: 'Limpets clamp down when the jelly lands near them and open again after a few seconds; skippers hop off to other lips before it and one at a time come home.',
   shore: true, setup,
   play() {
-    const Q = part(), { rimlings, skips } = Q.life, s = skips[0], b = Q.basins[s.home.i];
-    stand(b.x + 0.75, b.z); step(60 * 8); const P = G().player, open = rimlings.filter((r) => r.k > 0.9).length;
-    walk(s.home.x, s.home.z, 50); step(40); const off = r3(Math.hypot(s.x - P.position.x, s.z - P.position.z));
+    // (from out on the pan, where none of them minds it, and back there. It waits for those the story before it has shut)
+    const Q = part(), { rimlings, skips } = Q.life, s = skips[0], p = place(), to = 1 - 1.75 / Math.hypot(p.x, p.z);
+    stand(p.x * to, p.z * to); step(60 * 8); const P = G().player, open = rimlings.filter((r) => r.k > 0.9).length;
+    walk(s.home.x, s.home.z, 160); step(40); const off = r3(Math.hypot(s.x - P.position.x, s.z - P.position.z));
     bus.emit('land', { pos: P.position, drop: 0.2 }); step(20); const near = rimlings.filter((r) => Math.hypot(r.x - P.position.x, r.z - P.position.z) < 0.85), shut = near.filter((r) => r.k < 0.1).length;
-    const p = place(), l = Math.hypot(p.x, p.z), to = 1 - 1.75 / l; walk(p.x * to, p.z * to, 160); step(60 * 25); const home = skips.filter((q) => q.seat === q.home).length, again = near.filter((r) => r.k > 0.9).length;
+    walk(p.x * to, p.z * to, 160); const up = new Set(); for (let i = 0; i < 52 && (i < 12 || skips.some((q) => q.seat !== q.home)); i++) { step(60); for (const r of near) if (r.k > 0.9) up.add(r); } const home = skips.filter((q) => q.seat === q.home).length, again = up.size;
     return ok(open === rimlings.length && off > 0.12 && near.length > 0 && shut === near.length && home >= skips.length - 1 && again === near.length, { open, off, near: near.length, shut, home, of: skips.length, again });
   },
 });
