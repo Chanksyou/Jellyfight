@@ -214,3 +214,14 @@ whStory('it-is-cheap-to-draw', 'A whole fight, its pack and its healing build no
   e.damage(1e6); for (let k = 0; k < 60 * 12; k++) { step(1); if (k % 240 === 0) GAME.render(); } GAME.render();
   return ok(APT.renderer.info.programs.length === built && M.holder.children.length <= 12, { built, now: APT.renderer.info.programs.length, parts: M.holder.children.length });
 });
+
+whStory('it-costs-little-from-far-off', 'Close by, it and its dead are drawn whole; from further off with fewer locks and lighter shapes, a quarter as much from 3 m; and not at all behind you. What it is drawn inside of moves with it, whatever it does.', () => {
+  const { gfx, tpc: { camera } } = G(), e = startHound(null, { at: [0, 0.5] }), B = e.brain, M = B.model, H = B.home, a = atan2(-H.x, -H.z), parts = [M.holder, B.dead.holder];
+  const count = () => { gfx.render(); return gfx.frameInfo.triangles; }, cost = (d, away = 1) => {
+    camera.position.set(H.x + B.x + sin(a) * d, H.y + 0.3 * d + 0.1, H.z + B.z + cos(a) * d); camera.lookAt(H.x + B.x + sin(a) * d * (1 - away), H.y + 0.1, H.z + B.z + cos(a) * d * (1 - away)); camera.updateMatrixWorld(); count();
+    const all = count(); for (const p of parts) p.visible = false; const rest = count(); for (const p of parts) p.visible = true; return all - rest;
+  };
+  const near = cost(0.8), mid = cost(3), far = cost(6), behind = cost(3, -1);
+  let out = 0; e.cool = 0; for (let k = 0; k < 60 * 20; k++) { step(1); if (k === 60 * 8) e.hp = e.maxHp * 0.6; for (const o of [M.skin, M.coat]) for (const p of [M.headAt, M.mouth, M.backAt, M.J[M.at.pelvis].at, M.J[12].at, M.J[24].at]) if (hypot((p.x ?? p[0]) - o.boundingSphere.center.x, (p.y ?? p[1]) - o.boundingSphere.center.y, (p.z ?? p[2]) - o.boundingSphere.center.z) > o.boundingSphere.radius - 0.1) out++; }
+  return ok(near < 155000 && mid < 45000 && far < 30000 && behind === 0 && !out, { near, mid, far, behind, out });
+});
