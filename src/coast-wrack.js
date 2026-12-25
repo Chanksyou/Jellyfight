@@ -167,7 +167,7 @@ class Drift {
   raw(kind, S, x, y, z, look, more) { const list = this.colours[look]; S.done(); this.laid.push({ kind, S, x, y, z, r: S.wide, size: 1, turn: 0, sink: 0, a: list[0], b: list[list.length - 1], bright: 1, own: this.R(0, 1), wet: 0, roll: 0, raw: true, ...more }); }
 
   strand() {
-    const { land, ctx: { swell, taken, here, seed }, R, much } = this, { at } = land, wander = noise(rng(seed * 31 + 9)), thick = noise(rng(seed * 31 + 10)), lines = this.lines = {}, T = { x: 0, z: 0 };
+    const { land, ctx: { swell, taken, here, seed, start }, R, much } = this, { at } = land, wander = noise(rng(seed * 31 + 9)), thick = noise(rng(seed * 31 + 10)), lines = this.lines = {}, T = { x: 0, z: 0 };
     // (`up`: how high each lies over 0 or over the common waves' reach, and how far it strays from there, m of height)
     const ROWS = {
       tide: { up: (tall) => tall + 0.004, stray: 0.003, wide: [0.012, 0.035], each: 17 * much[0], many: { strap: 3, tuft: 3, lace: 5, cockle: 3, whelk: 3, limpet: 2, razor: 1, pebble: 6, seed: 0.6, coral: 0.8, bog: 1 } },
@@ -185,8 +185,8 @@ class Drift {
       for (const line of kept) {
         const far = [0]; for (let i = 1; i < line.length; i++) far.push(far[i - 1] + hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1])); const long = far[far.length - 1]; let i = 0;
         const on = (s) => { while (i > 0 && far[i] > s) i--; while (i < line.length - 2 && far[i + 1] < s) i++; const f = (s - far[i]) / (far[i + 1] - far[i] || 1), a = line[max(0, i - 1)], b = line[i], c = line[i + 1], d = line[min(line.length - 1, i + 2)]; T.x = mix(b[0], c[0], f); T.z = mix(b[1], c[1], f); const u = mix(c[0] - a[0], d[0] - b[0], f), w = mix(c[1] - a[1], d[1] - b[1], f), l = hypot(u, w) || 1; T.u = u / l; T.w = w / l; if (at(T.x - T.w * 0.04, T.z + T.u * 0.04) < at(T.x + T.w * 0.04, T.z - T.u * 0.04)) { T.u = -T.u; T.w = -T.w; } return T; };      // (which way it goes on: uphill is always to its right, (-w, u))
-        // how much lies here, 0..1: it comes in heaps, with gaps; where a trail crosses it there is next to nothing; and the open beach has the most
-        const load = (x, z, s) => smooth(-0.3, 0.3, thick(x / 0.52 + (name === 'old' ? 40 : 0), z / 0.52) + (name === 'old' ? -0.2 : 0.06) + 1.2 * min(0.02, swell.tall(x, z)) / 0.02 * 0.12) * smooth(0, name === 'tide' ? 0.06 : 0.26, min(s, long - s)) * smooth(0.08, 0.24, here(x, z).road);
+        // how much lies here, 0..1: it comes in heaps, with gaps of bare sand between; where a trail crosses it there is next to nothing, and little round the start; and the open beach has the most
+        const load = (x, z, s) => smooth(-0.36, 0.0, thick(x / 0.21 + (name === 'old' ? 90 : 20), z / 0.21) - (name === 'old' ? 0.46 : 0.28) * smooth(1.7, 0.8, hypot(start.x - x, start.z - z))) * smooth(-0.3, 0.3, thick(x / 0.52 + (name === 'old' ? 40 : 0), z / 0.52) + (name === 'old' ? -0.2 : 0.06) + 1.2 * min(0.02, swell.tall(x, z)) / 0.02 * 0.12) * smooth(0, name === 'tide' ? 0.06 : 0.26, min(s, long - s)) * smooth(0.08, 0.24, here(x, z).road);
         // the weed itself, matted: a low band, thick in its middle, that comes apart at its edges
         if (name !== 'tide') for (let s0 = 0, S = 0.3; s0 < long - 0.03; s0 += S) {
           const o = { ...on(min(long, s0 + S / 2)) }, y0 = at(o.x, o.z), l = min(S, long - s0), nu = max(2, Math.ceil(l / 0.035)), M = new Shape(MAT), old = name === 'old'; let most = 0;
@@ -194,7 +194,7 @@ class Drift {
           M.sheet(nu, 6, (u, v, q) => {
             const s = s0 + u * l, { x, z, u: a, w } = on(s), across = v * 2 - 1, side = across < 0 ? 40 : 0, m = load(x, z, s) * (old ? 0.7 : 1) * max(0.25, min(1.15, 0.72 + 1.1 * thick(x / 0.13 + 9, z / 0.13))), W = mix(...row.wide, m) * 1.35 * (1 + 0.75 * wander(x / 0.12 + 20 + side, z / 0.12)), y1 = at(x, z); let e = across * W + 0.03 * wander(x / 0.2 + 70, z / 0.2);
             for (let g = 0; g < 12 && abs(at(x - w * e, z + a * e) - y1) > 0.02; g++) e *= 0.88; const X = x - w * e, Z = z + a * e, hump = 1 - across * across, heap = max(0, 0.5 + 1.2 * wander(X / 0.055, Z / 0.055)); most = max(most, m);
-            q[0] = X - o.x; q[2] = Z - o.z; q[1] = at(X, Z) - y0 - 0.0015 + hump * (0.003 + (old ? 0.004 : 0.013) * m * heap); q[4] = mix(0.7, 1, min(1, hump * (0.4 + heap))); q[6] = m * hump ** 0.6; q[3] = 0.5 + 0.9 * wander(x / 0.16 + 3, z / 0.16 + across); q[7] = s / 0.17; q[8] = e / 0.17 - (old ? 0.7 : 0);
+            q[0] = X - o.x; q[2] = Z - o.z; q[1] = at(X, Z) - y0 - 0.0015 + hump * (0.003 + (old ? 0.004 : 0.013) * m * heap); q[4] = mix(0.7, 1, min(1, hump * (0.4 + heap))); q[6] = m * hump ** 0.6; q[3] = 0.5 + 0.9 * wander(x / 0.16 + 3, z / 0.16 + across); q[7] = s / 0.17; q[8] = e / 0.17 + (old ? 0.4 : 0);      // (uphill)
           }, { by: [2, 2] });
           if (most > 0.12) this.raw('mat', M, o.x, y0, o.z, name === 'old' ? 'pale' : 'weed', { keep: true, line: name });
         }
@@ -468,7 +468,7 @@ void main() {
     vec4 t = texture2D(uTangle, vSkin); float much = vKind.w * uWrackLook.w, deep = clamp(much * 1.35 + 1.2 * (a.g - 0.5) + 0.9 * (b.g - 0.5), 0.0, 1.0);
     // (the fewer there are, the more only the uppermost are left, with sand between them)
     alpha = smoothstep(-0.03, 0.09, t.b * t.a - 0.7 + 0.66 * deep) * smoothstep(0.02, 0.12, much); if (alpha < 0.12) discard;
-    col *= (0.42 + 1.35 * t.b) * mix(0.75, 1.1, a.r) * mix(vec3(1.16, 0.95, 0.76), vec3(0.88, 1.03, 0.74), smoothstep(0.35, 0.65, fract(t.b * 5.0 + own))); wet = max(wet, 0.85 * smoothstep(-0.1, 0.35, vSkin.y)); col *= mix(1.25, 1.0, wet);      // (brown and olive; wet along the side the sea was on, dry above)
+    col *= (0.42 + 1.35 * t.b) * mix(0.75, 1.1, a.r) * mix(vec3(1.16, 0.95, 0.76), vec3(0.88, 1.03, 0.74), smoothstep(0.35, 0.65, fract(t.b * 5.0 + own))); wet = max(wet, 0.85 * smoothstep(0.1, -0.35, vSkin.y)); col *= mix(1.25, 1.0, wet);      // (brown and olive; wet along the side the sea was on, dry above)
     bump = (t.rg - 0.502) * 2.6 * near; gloss = 0.15;
   } else if (kind == ${BONE}) {
     float pits = smoothstep(0.62, 0.78, b.b) * near, run = texture2D(uNoise, vec2(vSkin.x * 0.31, vSkin.y * 0.06) + own).g; col *= (0.62 + 0.7 * a.g) * (0.8 + 0.4 * run) * (1.0 - 0.5 * pits); col = mix(col, col * vec3(0.62, 0.66, 0.6), smoothstep(0.55, 0.72, run)); bump = (b.gb - 0.5) * 0.9 * near;

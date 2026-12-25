@@ -21,11 +21,11 @@ const coasts = () => eight ||= [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => {
 });
 
 story('coast/wrack-marks-where-the-long-wave-stops', {
-  about: 'On eight coasts there are at least ten metres of wrack along the beaches. No water ever comes to it, the long wave\'s neither, so above it is safe; and the water does come to just below it: within 4 cm of height and a hand or two down the beach, out where the long wave runs and in the still water where it never gets to. Where a trail crosses it there is hardly any.',
+  about: 'On eight coasts there are at least ten metres of wrack along the beaches. No water ever comes to it, the long wave\'s neither, so above it is safe; and the water does come to just below it: within 4 cm of height and a hand or two down the beach, out where the long wave runs and in the still water where it never gets to. Where a trail crosses it there is hardly any, and none of it lies where the jelly starts.',
   coast: true,
   setup() { fresh(); },
   play() {
-    const maps = coasts().map(({ seed, land, swell, road, D }) => {
+    const maps = coasts().map(({ seed, land, swell, road, start, D }) => {
       // the highest the sea ever stands here: a common wave at its tallest, or the long wave while it is here
       const most = (x, z) => { let y = swell.tall(x, z); if (swell.longShare(x, z) > 0.01) for (let s = -0.4; s < 1.4; s += 0.1) { swell.set(40, swell.longTime(x, z) + s, 1); y = Math.max(y, swell.level(x, z)); } return y; };
       const line = D.lines.wrack.flat().filter((_, i) => i % 6 === 0), gaps = [], down = []; let wet = 0, far = 0;
@@ -35,9 +35,9 @@ story('coast/wrack-marks-where-the-long-wave-stops', {
         if (d < 0.45) { gaps.push(y - land.at(x, z)); down.push(d); } else far++;
       }
       swell.set(0); const of = (a, k) => r3(a.sort((p, q) => p - q)[Math.floor((a.length - 1) * k)]), bits = D.laid.filter((p) => p.line === 'wrack' && p.kind !== 'mat'), on = bits.filter((p) => road(p.x, p.z) < 0.1).length;
-      return { seed, long: r3(D.lines.wrack.reduce((n, l) => n + l.slice(1).reduce((m, p, i) => m + Math.hypot(p[0] - l[i][0], p[1] - l[i][1]), 0), 0)), wet, far: r3(far / line.length), up: of(gaps, 0.5), upMost: of(gaps, 0.9), down: of(down, 0.9), onTrails: r3(on / bits.length), pieces: bits.length };
+      return { seed, long: r3(D.lines.wrack.reduce((n, l) => n + l.slice(1).reduce((m, p, i) => m + Math.hypot(p[0] - l[i][0], p[1] - l[i][1]), 0), 0)), wet, far: r3(far / line.length), up: of(gaps, 0.5), upMost: of(gaps, 0.9), down: of(down, 0.9), onTrails: r3(on / bits.length), fromStart: r3(Math.min(...D.laid.map((p) => gap(p, start) - (p.kind === 'mat' ? 0 : p.r)))), pieces: bits.length };
     });
-    return ok(maps.every((m) => m.long > 10 && m.wet === 0 && m.far < 0.1 && m.up < 0.035 && m.upMost < 0.05 && m.down < 0.25 && m.onTrails < 0.03 && m.pieces > 60), { maps });
+    return ok(maps.every((m) => m.long > 10 && m.wet === 0 && m.far < 0.1 && m.up < 0.035 && m.upMost < 0.05 && m.down < 0.25 && m.onTrails < 0.03 && m.fromStart > 0.2 && m.pieces > 60), { maps });
   },
 });
 
