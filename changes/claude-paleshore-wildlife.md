@@ -1,0 +1,3 @@
+Short: The test shore's animals are small and keep out of your fights.
+
+makes the harmless animals of the Paleshore (the hidden test shore, `?shore=1`) part of the background, so that what moves near the jelly is an enemy: the Rosewades are under half their size, a pale sand grey, and stand well off the roads and the Elites' grounds; every other animal is 5 cm long at most, shorter than the smallest bug; none of them follows or circles the jelly any more (moths, reef fish, Glasswings, glass fry and the Mole-eel look on from a way off, and the Shellkin wait until a fight is over to come out for a fallen bug); and the sea sparks are under half as bright, so no row of lights in a pool looks like a shot.
