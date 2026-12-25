@@ -54,7 +54,7 @@ export function platesNear(P, ci, cj, out) {
   return out;
 }
 
-// thin: whether salt has grown over hidden pockets of brine (`thins`: shore-crust.js)
+// thin: whether salt has grown over hidden pockets of brine (`thins`: shore-thin.js)
 export function makeShore(seed, thin = true) {
   const random = rng(seed * 37 + 11), corners = [[1, 1], [1, -1], [-1, -1], [-1, 1]], without = Math.floor(random() * 4);
   const home = { sx: corners[without][0], sz: corners[without][1] };

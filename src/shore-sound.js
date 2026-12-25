@@ -1,4 +1,4 @@
-// The Paleshore's small sounds: what its trees, crust, ice, birds, Shellkin and blocks do, what lives in its four places, the river let go, and the salt under the
+// The Paleshore's small sounds: what its trees, ice, birds, Shellkin and blocks do, what lives in its four places, the river let go, and the salt under the
 // jelly. (What is always there, the wind and the water, is the bed: ambience.js `SHORE`, `ONCE.shore`.) All of it is worked out here; there are no recordings.
 //
 //   bus.emit('shore_sound', { what, pos, hard, note })   `what`: a name in SOUNDS; pos: where; hard: 0..1, how hard, how big. A name it does not know is ignored
@@ -64,18 +64,6 @@ export const SOUNDS = {
     hiss(c, out, n, t + 0.02, 5200, 2600, 0.6, rnd(0.45, 0.65), 0.1, 0.05);                                                                                // the salt it throws up, coming down
     if (take) { tone(c, out, t + 0.21, rnd(100, 125), 52, 0.22, 0.4); hiss(c, out, n, t + 0.21, 700, 220, 0.6, 0.14, 0.24, 0.004, 'lowpass'); }                                                   // (or it bounces, once)
     const side = rnd(-0.6, 0.6); for (let i = 0, k = 4 + Math.round(3 * hard), at = t + rnd(0.1, 0.18); i < k; i++, at += rnd(0.06, 0.24)) snap(c, aside(c, out, side * (i / k * 2 - 1)), n, at, 0.9 * (1 - i / (k + 1)));
-  } },
-  // crystals creeping up: ticks that come faster and higher in a soft fizz, and the one that shuts it
-  'crust-on': { level: 0.035, reach: 2.5, gap: 0.35, takes: 2, own: true, play(c, out, t, n, hard, take) {
-    const dur = rnd(0.42, 0.56), k = 9 + take * 4; hiss(c, out, n, t, 4200, 7600, 1.1, dur, 0.24, dur * 0.8);
-    for (let i = 0; i < k; i++) { const u = Math.sqrt((i + rnd(0, 0.8)) / k); splinter(c, out, t + dur * u, rnd(2300, 2900) * (1 + 0.6 * u), 0.1 + 0.16 * u, 0.02); }
-    splinter(c, out, t + dur, rnd(2050, 2300), 0.75, 0.09); hiss(c, out, n, t + dur, 5200, 3600, 1.5, 0.014, 0.6);
-  } },
-  // and off again, all at once: bright and brittle. Shaken off, a handful; broken by a hit, a pane
-  'crust-off': { level: 0.06, reach: 2.5, gap: 0.09, takes: 3, own: true, play(c, out, t, n, hard, take) {
-    const big = hard > 0.8 ? 1 : 0, wide = 0.12 + 0.1 * hard + 0.16 * big, k = Math.round(5 + 4 * hard + 5 * big), low = [2100, 2500, 1800][take];
-    hiss(c, out, n, t, 6200, 3000, 0.7, 0.05 + 0.05 * big, 0.45 + 0.3 * hard); if (big) { tone(c, out, t, 760, 210, 0.08, 0.6, 'triangle'); hiss(c, out, n, t + 0.05, 4600, 2600, 0.6, 0.34, 0.16, 0.03); }
-    for (let i = 0; i < k; i++) splinter(c, aside(c, out, rnd(-0.5, 0.5)), t + wide * (i / k) ** 1.4 + rnd(0, 0.012), low * rnd(1, 2.6), (0.4 + 0.2 * hard) * (1 - 0.7 * i / k));
   } },
   // thin ice, or a crust over water, taking weight: a tick underfoot and the crack running away through it, and back
   'thin-crack': { level: 0.055, reach: 4, gap: 0.12, takes: 3, play(c, out, t, n, hard, take) {

@@ -7,7 +7,7 @@ import { SOUNDS, outlet } from '../shore-sound.js';
 
 const shore = () => G().APT.jungle, part = () => shore().parts.find((p) => p.outlet);
 const RATE = 16000, HERE = { x: 0, z: 0, rx: 1, rz: 0 }, ROOM = { off: false, boss: false, intensity: 0, paused: false, dawn: 0 };
-const WHATS = ['tree-creak', 'tree-fall', 'crust-on', 'crust-off', 'thin-crack', 'thin-break', 'bird-call', 'bird-wings', 'shell-tap', 'shell-swap', 'block-hum',   // (what the other parts of the shore ask for)
+const WHATS = ['tree-creak', 'tree-fall', 'thin-crack', 'thin-break', 'bird-call', 'bird-wings', 'shell-tap', 'shell-swap', 'block-hum',   // (what the other parts of the shore ask for)
   'crystal-ring', 'coral-shut', 'clam-puff', 'bone-light', 'hop', 'drip', 'spill', 'salt-puff', 'devil', 'wings-small'], PLACES = WHATS.slice(11);   // (and what lives in its places)
 const level = (d, from, to) => { let sum = 0; for (let i = from; i < to; i++) sum += d[i] * d[i]; return Math.sqrt(sum / (to - from)); };
 // what the jelly hears standing at (x, z), looking north, `t` s into the night: a copy
@@ -92,11 +92,11 @@ story('shore/a-river-is-heard-coming', {
 });
 
 story('shore/each-small-sound-is-heard-where-it-is', {
-  about: 'Each thing the shore\'s trees, crust, ice, birds, Shellkin and blocks, and its four places, ask for on the bus makes a sound: on its own side, fainter further off, none past its reach, never two alike running, none twice at once, and none louder than a hit on the jelly. Crust broken by a hit is bigger than crust shaken off. With bugs all round, a tree falling steps back as the bed does, and the jelly\'s own crust does not. What it does not know, it ignores.',
+  about: 'Each thing the shore\'s trees, ice, birds, Shellkin and blocks, and its four places, ask for on the bus makes a sound: on its own side, fainter further off, none past its reach, never two alike running, none twice at once, and none louder than a hit on the jelly. The jelly coming down hard on the salt is bigger than coming down softly. With bugs all round, a tree falling steps back as the bed does, and the thin salt breaking under the jelly does not. What it does not know, it ignores.',
   shore: true,
   setup() { fresh({ bubbles: false, elites: false }); },
   async play() {
-    const M = shore(), P = G().player.position; step(2); const T = 4, plays = [...WHATS.map((w) => [w, 1, 0.5]), ['crust-off', 0.5, 0.3], ['crust-off', 0.5, 1], ['tree-fall', -1, 0.6], ['tree-fall', -4, 0.6], ['tree-fall', -20, 0.6], ['a-whistle', 0, 1], ['toString', 0, 1]];
+    const M = shore(), P = G().player.position; step(2); const T = 4, plays = [...WHATS.map((w) => [w, 1, 0.5]), ['salt-land', 0.5, 0], ['salt-land', 0.5, 1], ['tree-fall', -1, 0.6], ['tree-fall', -4, 0.6], ['tree-fall', -20, 0.6], ['a-whistle', 0, 1], ['toString', 0, 1]];
     const c = new OfflineAudioContext(2, 24000 * T * plays.length, 24000), A = outlet(c, c.destination), e = G().tpc.camera.matrixWorld.elements, to = (d) => ({ x: P.x + e[0] * d, y: P.y, z: P.z + e[2] * d }); let twice = 0;
     stub(part(), 'outlet', () => A);
     plays.forEach(([what, d, hard], i) => c.suspend(i * T).then(() => { bus.emit('shore_sound', { what, pos: to(d), hard }); const n = A.fired.length; bus.emit('shore_sound', { what, pos: to(d), hard }); twice += A.fired.length - n; c.resume(); }));
@@ -106,7 +106,7 @@ story('shore/each-small-sound-is-heard-where-it-is', {
     const spots = left.l > left.r * 1.1 && far.l < left.l * 0.6 && far.peak > 0 && past.peak === 0 && no.peak === 0 && not.peak === 0, bigger = Math.hypot(hit.l, hit.r) > Math.hypot(soft.l, soft.r) * 1.3;
     const takes = {}; for (const w of WHATS) stub(SOUNDS[w], 'play', (c_, out, t, n, hard, take) => { (takes[w] ||= []).push(take); }); for (let k = 0; k < 8; k++) for (const w of WHATS) { A.stirred = {}; A.ringing = []; bus.emit('shore_sound', { what: w, pos: P, hard: 0.5 }); }
     const varied = WHATS.every((w) => takes[w].length === 8 && takes[w].every((v, k) => v < SOUNDS[w].takes && v !== takes[w][k - 1]));
-    const asked = spy(A, 'once'); stub(G().run, 'ambienceState', () => ({ ...ROOM, intensity: 1 })); A.stirred = {}; A.ringing = []; for (const what of ['tree-fall', 'crust-off']) bus.emit('shore_sound', { what, pos: P, hard: 0.5 }); const fight = asked.map((a) => a[2]);
+    const asked = spy(A, 'once'); stub(G().run, 'ambienceState', () => ({ ...ROOM, intensity: 1 })); A.stirred = {}; A.ringing = []; for (const what of ['tree-fall', 'thin-break']) bus.emit('shore_sound', { what, pos: P, hard: 0.5 }); const fight = asked.map((a) => a[2]);
     return ok(heard && spots && bigger && varied && fight[0] < 0.6 && fight[1] === 1 && twice === 0 && got.every((g) => g.peak <= hurt), round({ heard, spots, bigger, varied, fight, twice, hurt, got: got.map((g) => [g.what, g.d, g.peak, g.l, g.r, g.end]) }));
   },
 });

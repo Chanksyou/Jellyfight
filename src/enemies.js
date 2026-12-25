@@ -135,9 +135,8 @@ export function standOut(target, { base = 0.28, rim = 0.75, tint = true, sheen =
         vLook = fract(instanceColor.r * 256.0) * ${CORRUPT_LOOKS}.0;   // (spawn hides it in the bug's shade: no buffer of its own)
         #endif`);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCorrupt; varying float vLook; uniform vec3 uCorrupt, uCorruptEdge; uniform vec4 uCorruptK; uniform float uCorruptT;');
-      corruption.salt?.(sh);
     };
-    m.customProgramCacheKey = () => `standOut${tint ? ':tint' : ''}${corrupt ? ':corrupt' : ''}${corrupt && corruption.salt ? ':salt' : ''}`;
+    m.customProgramCacheKey = () => `standOut${tint ? ':tint' : ''}${corrupt ? ':corrupt' : ''}`;
     m.needsUpdate = true;
   };
   if (target.isMaterial) patch(target);
@@ -403,7 +402,6 @@ export class Enemies {
       if(status==='pin'){this.treasureLooks?.stamp(this.center(e),e.r,true,e,duration);sfx.gadgetPin();}
       if (status === 'slow') e.slowT = Math.max(e.slowT || 0, duration);
       else if (status === 'wade') { e.wadeT = Math.max(e.wadeT || 0, duration); e.wadeK = more ?? 0.3; }   // wading through a slowing trail (the wake word): `more` of its speed lost, no frost
-      else if (status === 'crust') e.crust = { more, slow };   // salt has grown over it (shore-crust.js): `slow` of its speed lost, until the next hit cracks it, which does `more`
       else if (status === 'mark') { e.markMore = Math.max(e.markT > 0 ? e.markMore || 0 : 0, more ?? 0.5); e.markT = Math.max(e.markT || 0, duration); }   // the strongest mark on it counts
       else if (status === 'stun') { e.stunT = Math.max(e.stunT || 0, duration); if (slip) e.slipT = e.slipMax = duration; }   // slip: Odd Sock's skid, a quick spin of the body
       else if (status === 'pin') { e.stunT = Math.max(e.stunT || 0, duration); e.vel?.set(0, 0, 0); }   // a stun that stops it dead (pin-on-crit)
@@ -496,7 +494,6 @@ export class Enemies {
     if (!model.value.tint) { model.value.tint = new THREE.Color(); mesh.traverse((o) => { if (o.isMesh) o.userData.tint = model.value.tint; }); }
     model.value.tint.setRGB(lit * (1 + warm), lit, lit * (1 - warm));
     if (corruption.on) { e.corrupt = this.dealt++ % CORRUPT_LOOKS; model.value.tint.r = (Math.floor(model.value.tint.r * 256) + (e.corrupt + 0.1 + 0.08 * (e.phase % 10)) / CORRUPT_LOOKS) / 256; }   // which corruption it wears, and its own turn of it, under what an eye can tell of the shade
-    if (corruption.salt) model.value.tint.g = Math.floor(model.value.tint.g * 256) / 256;   // (and the same place in its green is the salt on it: none yet, shore-crust.js)
     mesh.scale.setScalar(0.001); // grows in
     face.scale.setScalar(0.001);
     for (const w of T.words) w.init?.(e);
@@ -684,7 +681,6 @@ export class Enemies {
       return;
     }
     if (e.markT > 0) bonus += e.markMore ?? 0.5;   // Sticky Note
-    if (e.crust && !feedback.tick && !feedback.dot && !feedback.soft && !feedback.pass) { bonus += e.crust.more; e.crust = null; bus.emit('crust_cracked', { targetId: e.id, pos: this.center(e), r: e.r }); }
     amount *= 1 + bonus;
     if (blast) this.statusBlast(e, blast, amount * share);
     if (e.armor) {                        // armoured (a curled-up millipede): a glancing spark, most of the hit is lost
@@ -1948,7 +1944,7 @@ export class Enemies {
         if (!(e.noticeT > 0)) e.entryDuration = 0;
       }
       if (e.noticeT > 0) e.noticeT -= dt;   // a bug just out stands head up (waves.kdl notice): no walking, no attack starts
-      const slow = (e.freezeT > 0 || e.stunT > 0 || e.trapT > 0 || e.noticeT > 0 ? 0 : Math.min(e.slowT > 0 ? 0.55 : e.wadeT > 0 ? 1 - e.wadeK : 1, e.crust ? 1 - e.crust.slow : 1)) * pace;
+      const slow = (e.freezeT > 0 || e.stunT > 0 || e.trapT > 0 || e.noticeT > 0 ? 0 : e.slowT > 0 ? 0.55 : e.wadeT > 0 ? 1 - e.wadeK : 1) * pace;
       let lure = null;
       if (decoys.length && !e.elite && e.state !== 'hold') {
         const at = this.center(e, tmp), you = at.distanceToSquared(pc);

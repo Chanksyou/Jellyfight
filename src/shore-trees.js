@@ -384,6 +384,7 @@ class Trees {
         // (its middle line, for how it comes to lie, and what then grows on it)
         if (size < 3) for (let u = 0; u < 1; u += 0.12) { const p = on(u); if (p.y > t.y - 0.02) t.bones.push({ x: p.x - t.x, y: p.y - t.y, z: p.z - t.z, r: p.r, trail: mix(trail[0], trail[1], u), bend }); }
       });
+      for (const b of t.bones) ctx.spikes.push({ x: t.x + b.x, y: t.y + b.y, z: t.z + b.z, r: b.r });
       while (t.perches.length > 3) t.perches.splice(Math.floor(random() * t.perches.length), 1);
       // the salt its foot is cased in: a lumpy collar, higher on one side
       const h = 0.03 + 0.035 * random(), prof = [[2.5, 0.03, -0.02], [2, 0.018, 0.22], [1.6, 0.01, 0.55], [1.36, 0.005, 0.88], [1.16, 0.002, 1], [0.8, 0, 0.7]], lump = (A, k) => 1 + 0.17 * Math.sin(2 * A + own + k) + 0.1 * Math.sin(3 * A - own * 2 + k * 2) + 0.05 * Math.sin(5 * A + own * 5 + k * 3);

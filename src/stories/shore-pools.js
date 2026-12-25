@@ -1,4 +1,5 @@
 // Stories for the Paleshore: what runs, drips and lives on the stacked pools, and in the springs (src/shore-pools.js). Shared helpers are in ./kit.js; src/stories.js imports this file in order.
+import * as THREE from 'three';
 import { G, V, fresh, ok, spawn, step, story, tp } from './kit.js';
 import { N } from '../jungle-land.js';
 import { makeShore, outOf } from '../shore-land.js';
@@ -19,6 +20,19 @@ story('shore/the-pools-run-from-the-first-second', {
     const heights = Q.basins.map((b) => b.y).sort((a, b) => a - b), awake = M.awake.x + M.awake.y + M.awake.z, lit = L.springs.filter((s) => s.eye && Math.abs(L.level(s.eye.x, s.eye.z) - s.eye.y) < 1e-6).length;
     return ok(awake === 0 && Q.basins.length >= 12 && full >= Q.basins.length - 1 && into.length >= 12 && down && Q.rills.length >= 1 && Q.water.visible && fed.size >= 6 && heights[heights.length - 1] - heights[0] > 0.2 && lit === L.springs.length && Q.springs.visible,
       { awake, basins: Q.basins.length, full, falls: Q.falls.length, into: into.length, down, rills: Q.rills.length, fed: fed.size, from: r3(heights[0]), to: r3(heights[heights.length - 1]), lit, springs: L.springs.length });
+  },
+});
+
+story('shore/the-falls-run-one-way', {
+  about: 'What runs over the lips of the stacked pools runs down at one steady speed. As a basin somebody has waded in settles again its falls narrow, and never slow down, jump or run backward, however long the night has been.',
+  shore: true, setup, readback: true,
+  play() {
+    const Q = part(), M = shore(), p = place(), R = G().APT.renderer, U = M.uniforms.uT, was = U.value, n = 256, T = new THREE.WebGLRenderTarget(n, n), cam = new THREE.PerspectiveCamera(40, 1, 0.05, 20); stand(p.x + 1.3, p.z); step(5);
+    cam.position.set(p.x + 1.3, M.land.at(p.x, p.z) + 0.25, p.z); cam.lookAt(p.x, M.land.at(p.x, p.z), p.z); cam.updateMatrixWorld(); const held = Q.pool.map((q) => q.x);
+    const shot = (t, more) => { const px = new Uint8Array(n * n * 4); U.value = t; for (const q of Q.pool) q.x = more; R.setRenderTarget(T); R.setClearColor(0, 0); R.clear(); R.render(Q.water, cam); R.readRenderTargetPixels(T, 0, 0, n, n, px); return px; };
+    const apart = (a, b) => a.reduce((sum, v, i) => sum + Math.abs(v - b[i]), 0), from = shot(900, 0.3), frame = apart(from, shot(900 + 1 / 60, 0.3)), settling = apart(from, shot(900 + 1 / 60, 0.28)), later = apart(from, shot(900.5, 0.3));
+    R.setRenderTarget(null); T.dispose(); U.value = was; Q.pool.forEach((q, i) => { q.x = held[i]; });
+    return ok(frame > 0 && later > frame * 2 && settling < frame * 1.6, { frame, settling, later });
   },
 });
 
