@@ -5,7 +5,7 @@ import { bus } from '../events.js';
 const shore = () => G().APT.jungle, reef = () => shore().parts.find((p) => p.name === 'reef'), r2 = (v) => +v.toFixed(2);
 // put the jelly `d` m from the lagoon's middle, `side` round from the way in, facing that middle
 const stand = (d, side = 0, n = 2) => { const { p } = reef(), a = p.a + side, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d; tp(x, shore().land.at(x, z) + 0.01, z, Math.atan2(p.x - x, p.z - z) + Math.PI); step(n); };
-const setup = () => fresh({ elites: false, bubbles: false, lash: false });
+const setup = () => { fresh({ elites: false, bubbles: false, lash: false }); reef().reset(); };   // (a landing in the story before may still hold it shut)
 
 story('shore/reef-shuts-and-trusts', {
   about: 'The reef is open when the jelly comes to it. What it walks by shuts, and the far side does not; a few seconds after it stands still, what is round it has opened again.',
