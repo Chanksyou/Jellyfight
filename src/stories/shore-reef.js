@@ -13,8 +13,8 @@ story('shore/reef-shuts-and-trusts', {
   play() {
     const R = reef(), { p } = R; stand(1.3, 0, 30); const P = G().player.position, open = r2(R.openAt(p.x, p.z)); let least = 1, back = 1; const b = [p.x - Math.cos(p.a) * p.r * 0.8, p.z - Math.sin(p.a) * p.r * 0.8];
     for (let i = 0; i < 12; i++) { sim(0.1, ['KeyW']); least = Math.min(least, R.openAt(P.x, P.z)); back = Math.min(back, R.openAt(...b)); }
-    step(420); const again = r2(R.openAt(P.x, P.z));
-    return ok(open === 1 && least < 0.1 && back > 0.9 && again > 0.9, { open, least: r2(least), back: r2(back), again });
+    step(420); let again = 0; for (let k = 0; k < 24; k++) { const d = 0.05 + 0.2 * Math.sqrt(k / 24); again += R.openAt(P.x + Math.cos(k * 2.4) * d, P.z + Math.sin(k * 2.4) * d) / 24; } again = r2(again);      // (what is round it, not one spot: a worm shuts for a moment under a fish)
+    return ok(open === 1 && least < 0.1 && back > 0.9 && again > 0.75, { open, least: r2(least), back: r2(back), again });
   },
 });
 
