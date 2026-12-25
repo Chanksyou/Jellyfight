@@ -491,7 +491,7 @@ export class Tanglecrown {
       const up = smooth(0, 0.3, this.st), down = smooth(0.55, 0.8, this.st); this.ease('neck', NECK, 8, dt);
       this.poise(dt, mix(0.25 + 0.45 * up, 0.075, down), 0.74 + 0.16 * down, 14, 0, 0.4 * sin(this.st * 16) * (1 - down));
       this.pitch = mix(0.7 * up, -0.1, down); this.jaw = up * (1 - 0.8 * down); this.flare = up * (1 - down);
-      if (down >= 1 && !this.fell) { this.fell = true; this.slam(_e.copy(this.hd), 1.6); juice.shake(LOOK.num('tanglecrown-flood-shake', 0.22)); }
+      if (down >= 1 && !this.fell) { this.fell = true; this.slam(_e.copy(this.hd), 1.6); juice.shake(LOOK.num('tanglecrown-slam-shake', 0.22)); }
       return;
     }
     this.ease('jaw', 0, 3, dt); this.ease('pitch', 0.15, 2, dt); this.ease('flare', this.climbing ? 0.6 : 0, 3, dt); this.ease('neck', 0.35, 2.5, dt);   // then, quieted, up round the taproot, its crown opening to the light

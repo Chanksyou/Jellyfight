@@ -26,7 +26,7 @@ export const RAD = 1.7;            // m, the floor's radius inside the roots
 export const tapR = (y) => 0.158 + 0.11 * Math.exp(-Math.max(0, y) / 0.10);   // m, how thick the taproot is `y` m off the floor, its flare included
 const TALL = 2.4;                  // m, how high the walls rise before they close in over the hole
 const BEYOND = 1.5;                // m, how far past the walls the deep jungle's glow is
-export const FLOOR_ROOTS = 3;      // the Elderbell's roots across the floor (the Tanglecrown floods them)
+export const FLOOR_ROOTS = 3;      // the Elderbell's roots across the floor (sap lights in them as a shock ring passes)
 export const ROOT_R = 0.034;              // their radius (half buried: they stand ~1.5 cm proud)
 const _p = new THREE.Vector3(), _n = new THREE.Vector3(), _b = new THREE.Vector3();
 
@@ -174,7 +174,7 @@ export class Hollow {
     this.t += dt; this.clouds.update();
     if (renderer) { const h = renderer.getDrawingBufferSize(_size).y; this.motes.material.uniforms.uSize.value = h / 900; }
   }
-  // how far sap has run out along the floor's roots (0..1 each, as a Root flood pumps), and how bright
+  // how far sap has run out along the floor's roots (0..1 each, lit by a slam's shock ring as it passes), and how bright
   flood(k, bright) { this.uniforms.uFlood.value.set(k, k, k, bright); }
   dispose() { this.group.removeFromParent(); this.group.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); }
 }

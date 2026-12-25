@@ -89,7 +89,9 @@ export const ATTACKS = {
     this.aim ??= this.yaw; const x = P.x - h.x, z = P.z - h.z, by = turn(atan2(x, z) - this.aim), near = x * sin(this.aim) + z * cos(this.aim), close = near < room && abs(x * cos(this.aim) - z * sin(this.aim)) < room * 1.2 && near > -1 && this.drawnBack < 0.95 && !this.wound;
     if (close) { const go = 2.6 * dt; this.drawnBack += go; this.along(go, this.G); this.trail.cut(go); this.lead.copy(this.G); this.trail.lay(this.lead); this.wait(dt, lockAt); }
     if (!close || abs(by) < 1.2) this.aim += clamp(by, -rate * dt, rate * dt);
+    this.settled = abs(by) < 0.8;                         // (its lane isn't shown while it is still turning right round)
   },
+  reveal(L) { L.seen ||= this.settled; L.floor.visible = L.vol.visible = L.seen; },
   wait(dt, lockAt) { if (this.st > lockAt - 2 * dt && (this.held += dt) < 0.6) this.st -= dt; },
   // m back from its lead along the way it will go: a point on that line
   behindLead(m) { return _d.set(this.lead.x - sin(this.way) * m, 0, this.lead.z - cos(this.way) * m); },
@@ -109,7 +111,7 @@ export const ATTACKS = {
       const r = smooth(0, 0.7, k), shiver = this.st > wind - still ? 0.004 * sin(this.t * 90) : 0;
       this.poise(dt, 0.27 + 0.21 * r + 2 * shiver, 0.8 - 0.16 * r, this.nth ? 10 : 7, 0, 3 * shiver);
       const a = this.aim; if (follows) { const x = H.x + sin(a) * 0.18, z = H.z + cos(a) * 0.18; this.lay(x, z, a, S.width, this.laneLen(_e.set(x, 0, z), S.reach), S.height); }
-      const L = this.lane; L.set(k); if (this.st < wind) return;
+      const L = this.lane; L.set(k); this.reveal(L); if (this.st < wind) return;
       this.sub = 1; this.st = 0; this.lunged = 0; this.poised = null; sfx.tangleStrike(lunge);
       // from here to there: the snout ends in the soil at the lane's end; the body is thrown forward by what the neck can't reach
       const back = L.len - HEAD * cos(STUCK_PITCH) * 0.93; this.h0.copy(H); this.h1.set(L.from.x + sin(a) * back, this.floor - sin(STUCK_PITCH) * HEAD * 0.93 + 0.01, L.from.z + cos(a) * back);
@@ -263,8 +265,8 @@ export const ATTACKS = {
       const u = min(1, this.st / 0.2); T.shake = 0; T.up = 1.06 * (1 - u * u * (0.35 + 0.65 * u));
       if (u < 1) return;
       this.bite(L, L.len, S, 'fell', P); this.unsign(L); this.lane = null; this.nth++; this.sub = 2; this.st = 0;
-      for (let i = 0; i < 4; i++) { _a.copy(L.from).addScaledVector(L.dir, L.len * (0.15 + 0.27 * i)); if (i === 3) this.slam(_a, 1.3); else { this.hollow.dust(_a.setY(this.floor + 0.01), 0.15, 5, 0.6); this.bits(_a, 8, 0.009, 0.7); } }
-      juice.shake(LOOK.num('tanglecrown-flood-shake', 0.22)); juice.feel('impact-big'); sfx.tangleSqueeze();
+      for (let i = 0; i < 4; i++) { _a.copy(L.from).addScaledVector(L.dir, L.len * (0.15 + 0.27 * i)); if (i === 3) this.slam(_a, 1.3); else { this.fx.impact(_a.setY(this.floor + 0.01), this.color, 0.04, 10); this.hollow.dust(_a, 0.17, 7, 0.75); this.bits(_a, 10, 0.011, 0.8); } }
+      juice.shake(LOOK.num('tanglecrown-slam-shake', 0.22)); juice.feel('impact-big'); sfx.tangleSqueeze();
       for (let i = 0; i < S.pods; i++) this.throwPod(P, i, _e.copy(L.from).addScaledVector(L.dir, L.len));
       return;
     }
@@ -339,7 +341,7 @@ export const ATTACKS = {
       this.look_(dt, 1.2, 0.1, 0.1);
       if (this.st > wind - 0.3 && (this.streak = !this.streak)) this.hollow.dust(_a.copy(this.lead).setY(this.floor + 0.015), 0.1, 1, 0.25);
       const G = this.lead, a = this.way, back = clamp((G.x - H.x) * sin(a) + (G.z - H.z) * cos(a) - 0.12, 0, 0.5), x = G.x - sin(a) * back, z = G.z - cos(a) * back;
-      const L = this.lay(x, z, a, S.width, this.toWall(_e.set(x, 0, z), a) - 0.12, S.height); L.set(k);
+      const L = this.lay(x, z, a, S.width, this.toWall(_e.set(x, 0, z), a) - 0.12, S.height); L.set(k); this.reveal(L);
       if (this.st >= wind) { this.sub = 1; this.st = 0; this.yaw = a; this.fast = 0.4; sfx.tangleStrike(0.2); sfx.tangleSlither(1); juice.shake(0.1); }
       return;
     }
@@ -351,7 +353,7 @@ export const ATTACKS = {
       this.bite(L, this.snoutAlong(L), S, 'charge', P); juice.shake(0.05);
       if (left > 0.002) return;
       this.bite(L, L.len, S, 'charge', P); this.unsign(L); this.lane = null; this.nth++; this.st = 0; this.sub = this.nth < this.times(S) ? 2 : 3;
-      this.model.snout(_a); this.slam(_a, 1.8); this.slam(_a.setY(this.floor + 0.2), 1); juice.shake(LOOK.num('tanglecrown-flood-shake', 0.22)); juice.feel('impact-big'); sfx.tangleSqueeze(); sfx.tangleStuck();
+      this.model.snout(_a); this.slam(_a, 1.8); this.slam(_a.setY(this.floor + 0.2), 1); juice.shake(LOOK.num('tanglecrown-slam-shake', 0.22)); juice.feel('impact-big'); sfx.tangleSqueeze(); sfx.tangleStuck();
       return;
     }
     if (this.sub === 2) { this.jaw = 0.6; this.poise(dt, 0.2, 0.8, 8, 0); if (this.st > 0.18) { this.sub = 0; this.st = 0; } return; }
@@ -373,7 +375,7 @@ export const ATTACKS = {
       for (let i = 0; i < NB; i++) this.model.sap[i] = smooth(1 - k, 1.05 - k, i / NB) * 1.2;
       const a = this.way, far = (P.x - G.x) * sin(a) + (P.z - G.z) * cos(a); if (this.st < wind - S.lock) this.shove = clamp(min(far - 0.15, this.toWall(G, a) - HEAD - 0.12), 0, 0.4);
       const n = this.along(this.neck * 0.6, _e) && 0.6 * this.neck, x = G.x - sin(a) * n, z = G.z - cos(a) * n;
-      this.lay(x, z, a, S.width, n + this.shove + HEAD * 0.95, S.height).set(k);
+      this.lay(x, z, a, S.width, n + this.shove + HEAD * 0.95, S.height).set(k); this.reveal(this.lane);
       if (this.st >= wind) { this.sub = 1; this.st = 0; this.lunged = 0; this.poised = null; this.h0.copy(this.hd); this.h1.copy(G).setY(this.floor + 0.07); this.yaw = a; }
       return;
     }
@@ -382,7 +384,7 @@ export const ATTACKS = {
       const u = min(1, this.st / 0.17), k = u * u, go = this.shove * (k - this.lunged); this.lunged = k; this.G.x += L.dir.x * go; this.G.z += L.dir.z * go; this.advance(dt, go, 0, 0.9);
       this.h1.copy(this.lead).setY(this.floor + 0.07); this.hd.lerpVectors(this.h0, this.h1, k); this.hd.y = mix(this.h0.y, this.h1.y, k * k); this.pitch = mix(0.45, -0.18, k); this.flare = 1 - 0.6 * k; this.look = L.a;
       if (u < 1) return;
-      this.pose(0); this.bite(L, L.len, S, 'slam', P); this.unsign(L); this.lane = null; this.model.snout(_a); this.slam(_a, 1.9); _b.copy(L.from).addScaledVector(L.dir, L.len * 0.45); this.slam(_b, 1.2); juice.shake(LOOK.num('tanglecrown-flood-shake', 0.22)); juice.feel('impact-big'); sfx.tangleStuck();
+      this.pose(0); this.bite(L, L.len, S, 'slam', P); this.unsign(L); this.lane = null; this.model.snout(_a); this.slam(_a, 1.9); _b.copy(L.from).addScaledVector(L.dir, L.len * 0.45); this.slam(_b, 1.2); juice.shake(LOOK.num('tanglecrown-slam-shake', 0.22)); juice.feel('impact-big'); sfx.tangleStuck();
       this.model.sap.fill(0); this.sub = 2; this.st = 0; this.h1.copy(this.hd);
       for (let i = 0; i < (this.angry ? S.rawRings : S.rings); i++) this.quake(_a, i * S.apart);
       return;
@@ -394,7 +396,7 @@ export const ATTACKS = {
   quake(at, wait) {
     let w = this.quakes.find((q) => !q.on);
     if (!w) {
-      const m = new THREE.Mesh(RING ||= new THREE.RingGeometry(0.9, 1, 64).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: this.color.clone().multiplyScalar(1.8), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+      const m = new THREE.Mesh(RING ||= new THREE.RingGeometry(0.93, 1, 64).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: this.color.clone().multiplyScalar(1.8), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
       m.renderOrder = 3; m.name = 'tanglecrown shock'; m.userData.noCollide = true; this.scene.add(m); this.quakes.push(w = { m, v: this.fx.volume(this.color, 'ring', at, V().set(1, 1, 1)), at: V() }); w.v.material.progress = 1;
     }
     w.on = true; w.wait = wait; w.r = 0; w.hit = false; w.at.copy(at).setY(this.floor); w.m.visible = w.v.visible = false;
@@ -485,7 +487,7 @@ export const ATTACKS = {
       const R = this.way_, was = R.s; this.follow(dt, v * dt); this.ring?.set((S.hunt + this.st) / (S.hunt + S.lock)); this.ring2?.set(this.st / (S.lock + (R.in - R.out) / v));
       if (R.s < R.out) { this.rumble(this.ringAt, 1); return; }
       this.jaw = R.s < R.in ? 1 : 0.2; this.flare = clamp((R.s - R.out) * 5) * clamp((R.in - R.s) * 4); this.look_(dt, 1.22, -0.05, 0);
-      if (this.ring) { this.unsign(this.ring); this.ring = null; this.hole(this.ringAt, 2.2); sfx.tangleRise(); sfx.tangleStrike(0.01); juice.shake(LOOK.num('tanglecrown-flood-shake', 0.22)); juice.feel('impact-big'); if (blastHits(this.ringAt, S.radius, P, this.body)) this.struck(S.dmg, this.ringAt, S.knock, 'burrow', { position: P }, 0.16); }
+      if (this.ring) { this.unsign(this.ring); this.ring = null; this.hole(this.ringAt, 2.2); sfx.tangleRise(); sfx.tangleStrike(0.01); juice.shake(LOOK.num('tanglecrown-slam-shake', 0.22)); juice.feel('impact-big'); if (blastHits(this.ringAt, S.radius, P, this.body)) this.struck(S.dmg, this.ringAt, S.knock, 'burrow', { position: P }, 0.16); }
       if (this.ring2 && R.s >= R.in) { this.unsign(this.ring2); this.ring2 = null; this.hole(this.landAt, 1.7); juice.shake(0.16); sfx.tangleStuck(); if (blastHits(this.landAt, S.landR, P, this.body)) this.struck(S.landDmg, this.landAt, S.knock, 'burrow', { position: P }); }
       if ((this.puffT = (this.puffT || 0) - dt) <= 0) { this.puffT = 0.06; this.hollow.dust(_a.copy(this.ringAt).setY(this.floor + 0.02), 0.12, 1, 0.5); this.bits(_a, 2, 0.008, 0.7); }
       if (this.last) { if (R.s >= R.end - 0.03) { this.sub = 3; this.st = 0; } return; }

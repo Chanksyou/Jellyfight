@@ -1129,10 +1129,9 @@
   --tanglecrown-sap: #ff4a14;    --tanglecrown-eye: #ffb21f;     --tanglecrown-fig: #5a2338;    --tanglecrown-pod: #b8935c;   --tanglecrown-horn: #5d4a38;
   --tanglecrown-leaf: #4a1a2c;   --tanglecrown-leaf-edge: #8e2f22;  --tanglecrown-flesh: #a8343a;
   --tanglecrown-soul: #9fe8ff;   --tanglecrown-raw: #9c2413;     --tanglecrown-husk: #c7b492;
-  --tanglecrown-bark: #6b5a44;   --tanglecrown-bark-dark: #2b241c;   /* the grabbing roots and the Hollow's walls */
   --tanglecrown-bits: #4a3826 #2a1e14 #ff3a12;  --tanglecrown-pod-bits: #a48c66 #6b5a44;  --tanglecrown-husk-bits: #b7a684 #6b5a44;   /* what flies up when it strikes, when a pod bursts, when it sheds */
   --tanglecrown-dust: #a08a6c;   --tanglecrown-scar: #1a120c;   /* the soil thrown up, and the mark it leaves */
-  --tanglecrown-strike-shake: 0.18;  --tanglecrown-coil-shake: 0.12;  --tanglecrown-whip-shake: 0.1;  --tanglecrown-flood-shake: 0.22;  --tanglecrown-shed-shake: 0.15;  --tanglecrown-grab-shake: 0.16;
+  --tanglecrown-strike-shake: 0.18;  --tanglecrown-coil-shake: 0.12;  --tanglecrown-whip-shake: 0.1;  --tanglecrown-slam-shake: 0.22;  --tanglecrown-shed-shake: 0.15;  --tanglecrown-grab-shake: 0.16;
   --tanglecrown-camera-distance: 1.4;  --tanglecrown-camera-tilt: 0.54;  --tanglecrown-camera-ahead: 0.35;  --tanglecrown-camera-wide: 8;  --tanglecrown-camera-rise: 0.06;  --tanglecrown-camera-blur: 0.25;  --tanglecrown-outro: 5200;   /* its fight view: back and up, to keep a 4 m snake in frame, with only this much of High's focus blur; how long (ms) its ending holds the run's */
   --tanglecrown-camera-distance-phone: 1.2;  --tanglecrown-camera-tilt-phone: 0.46;
   /* its Hollow (jungle-hollow.js): the Elderbell's light in the taproot, the Boss's sap in the walls and floor, the glow of the deep jungle beyond the cage; soil, moss, bark; its own haze */

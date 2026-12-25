@@ -195,7 +195,7 @@ tcStory('sheds-at-half', "At half Health it sheds: it can't be hurt while it tea
 });
 
 tcStory('its-body-is-solid', "Its body stops the jelly: swimming into it pushes the jelly back out; up in a jump over it, nothing does.", () => {
-  const B = tangleFight(), { player } = G(), p = B.model.points; uncoil(B); const i = lowest(p, 3);
+  const B = tangleFight(), { player } = G(), p = B.model.points; uncoil(B); const i = 3 * 64;   // (the middle of it, lying on the floor)
   tp(p[i] + 0.01, B.floor + 0.01, p[i + 2]); const inSide = B.solid(player).length();
   player.position.y = p[i + 1] + 0.12; const above = B.solid(player).length();
   return ok(inSide > 0.3 && above === 0, { inSide: r3(inSide), above });
