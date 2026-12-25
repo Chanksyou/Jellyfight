@@ -34,10 +34,10 @@ export const likesRim = (name) => RIM[name] ?? 0;
 export const COAST_PLANTS = {
   // Kelp: it stands on the floor of the bay as a wood does, held up by its floats, and its blades lie along the top of the water and go in and out with it
   kelp: {
-    many: 75, per: 2.4, size: [0.75, 1.2], tall: 0.15, far: [3.5, 4.4], shade: 0, clump: 0.15, tilt: 0, wades: true, stands: false, sway: [0.1, 0.4, 0.2, 0], ring: [1.6, 0.2],
+    many: 34, per: 3.2, size: [0.75, 1.2], tall: 0.15, far: [3.5, 4.4], shade: 0, clump: 0.15, tilt: 0, wades: true, stands: false, sway: [0.1, 0.4, 0.2, 0], ring: [1.6, 0.2],
     lives: [0.1, 0, 1, 0], floats: 0.15, combed: ['water', 1],
-    cut: 'leaf', tint: ['#4b4630', '#5b4a30'], pale: '#6f6547', glow: '#27566f', skin: ['leaf', 'blade'], open: [0.35, 0.2, 0, 0.5], veins: [0.25, 0.2], bend: 2.4, sheen: 1, dew: 0,
-    where: (S) => S.near('kelp') && S.deep > 0.09 && 17 * S.near('kelp') * drift(S, 1, 0.45),
+    cut: 'leaf', tint: ['#434539', '#4c483d'], pale: '#5f5d50', glow: '#27566f', skin: ['leaf', 'blade'], open: [0.35, 0.2, 0, 0.5], veins: [0.25, 0.2], bend: 2.4, sheen: 1, dew: 0,
+    where: (S) => S.near('kelp') && S.deep > 0.09 && 40 * S.near('kelp') * drift(S, 1, 0.45),
     holds: (S) => S.deep > 0.075,
     shape: (S, r) => ring(S, 4, r, (_, i) => {
       const yaw = (i - 1.5) * 0.42 + (r() - 0.5) * 0.4, out = 0.012 + 0.03 * r(), long = 0.16 + 0.14 * r(), own = r() * 6, UP = 0.4;
@@ -56,7 +56,7 @@ export const COAST_PLANTS = {
   eelgrass: {
     many: 460, per: 9, size: [0.6, 1.25], tall: 0.06, far: [2.6, 3.7], shade: 0, clump: 0.13, tilt: 0.1, lies: 0, wades: true, stands: false, sway: [0.7, 0.5, 0.2, 0], ring: [2.6, 0.5],
     lives: [0.1, 0, 1, 0], laid: true, combed: ['water', 1.2],
-    tint: ['#33564a', '#46603f'], pale: '#66744f', glow: '#27566f', skin: ['blade', 'blade'], open: [0.4, 0.3, 0, 0.6], veins: [0.2, 0.05], bend: 2.2, sheen: 0.35, dew: 0,
+    tint: ['#30524c', '#405a48'], pale: '#5c6c58', glow: '#27566f', skin: ['blade', 'blade'], open: [0.4, 0.3, 0, 0.6], veins: [0.2, 0.05], bend: 2.2, sheen: 0.35, dew: 0,
     where: (S) => S.deep > 0.024 && S.deep < 0.075 && 22 * Math.max(S.near('kelp'), 0.8 * S.near('quills')) * drift(S, 2, 0.4),
     holds: (S) => S.deep > 0.02 && S.deep < 0.09 && S.sand > 0.5,
     shape: (S, r) => ring(S, 7, r, (yaw, i) => { const l = 0.04 + 0.045 * r(), d = i ? 0.004 + 0.011 * r() : 0, own = r() * 6, way = (r() - 0.5) * 0.9, [x, , z] = turn(yaw, d, 0, 0); ribbon(S, (u, k) => { const [a, , b] = turn(way, l * 0.45 * u * u * mix(1.4, 0.9, k), 0, (0.008 * Math.sin(u * 5 + own) - 0.008 * Math.sin(own)) * u); return [x + a, l * u, z + b]; }, (u) => 0.0018 * (1 - 0.8 * u ** 3), way + 0.6 * Math.sin(own), 6, (u) => [u, 1 - 0.7 * u * u, 0.03 * u]); }, 0.9),
@@ -66,7 +66,7 @@ export const COAST_PLANTS = {
     many: 230, per: 4.4, size: [0.65, 1.3], tall: 0.06, far: [2.7, 3.8], shade: 0, clump: 0.13, tilt: 0.25, lies: 0, wades: true, stands: false, sway: [0.35, 0.5, 0, 0.25], ring: [3, 0.3],
     lives: [1, 1.5, 1, 0], combed: ['water', 1.6],
     cut: 'fern', pairs: 13, tint: ['#76859f', '#8d8896'], pale: '#8c8890', glow: '#4a9cf0', skin: ['blade', 'cap'], open: [0.55, 0.3, 0, 1.8], veins: [0.7, 0.4], bend: 1.3, sheen: 0.5, dew: 0,
-    where: (S) => S.near('quills') && S.deep > 0.03 && 22 * S.near('quills') * drift(S, 3, 0.4),
+    where: (S) => S.near('quills') && S.deep > 0.03 && 36 * S.near('quills') * drift(S, 3, 0.4),
     holds: (S) => S.deep > 0.026,
     shape: (S, r) => ring(S, 3, r, (yaw, i) => {
       const h = (i ? 0.038 : 0.052) + 0.012 * r(), [x, , z] = turn(yaw, i ? 0.014 + 0.012 * r() : 0, 0, 0), face = (r() - 0.5) * 1.6, up = (u, k) => h * mix(0.3, 1, k) * (u - 0.12 * u ** 4 * k), c = Math.cos(face), s = Math.sin(face), bow = 0.25 + 0.25 * r();
@@ -80,7 +80,7 @@ export const COAST_PLANTS = {
     many: 200, per: 4.5, size: [0.6, 1.3], tall: 0.034, far: [2.4, 3.5], shade: 0, clump: 0.08, tilt: 0.2, lies: 0.3, wades: true, sway: [0.08, 0.2, 0, 0], ring: [5, 0.1],
     lives: [0.9, 1.9, 1, 0], combed: ['water', 3],
     cut: 'star', pairs: 15, tint: ['#6f8794', '#93887c'], pale: '#5c5851', glow: '#4a9cf0', skin: ['cap', 'blade'], open: [0.5, 0.3, 0, 2.2], veins: [0.6, 0.5], bend: 0.5, sheen: 0.2, dew: 0,
-    where: (S) => S.near('quills') && S.deep > 0.02 && 14 * S.near('quills') * drift(S, 4, 0.33),
+    where: (S) => S.near('quills') && S.deep > 0.02 && 17 * S.near('quills') * drift(S, 4, 0.33),
     holds: (S) => S.deep > 0.018 && S.near('quills') > 0,
     shape: (S, r) => ring(S, 6, r, (yaw, i) => {
       const h = 0.011 + 0.016 * r(), d = i ? 0.006 + 0.01 * r() : 0, lean = 0.2 + 0.5 * r(), T = (u) => turn(yaw, d + h * lean * u * u, h * u, 0.0015 * Math.sin(u * 5 + i)), top = T(1), R = 0.0095 + 0.004 * r(), up = [Math.cos(yaw) * 0.55, 1, Math.sin(yaw) * 0.55];
@@ -93,7 +93,7 @@ export const COAST_PLANTS = {
     many: 80, per: 2.4, size: [0.75, 1.4], tall: 0.036, far: [2.5, 3.6], shade: 0, clump: 0.13, tilt: 0.15, lies: 0, wades: true, sway: [0.15, 0.7, 0.3, 0.1], ring: [2.4, 0.3],
     lives: [0.8, 1.7, 1, 0], combed: ['water', 3],
     cut: 'star', pairs: 13, tint: ['#7f8b9c', '#6f888a'], pale: '#4c4742', glow: '#4a9cf0', skin: ['blade', 'cap'], open: [0.5, 0.3, 0, 2], veins: [0.2, 0.2], bend: 2, sheen: 0.3, dew: 0,
-    where: (S) => S.near('quills') && S.deep > 0.032 && 9 * S.near('quills') * (0.25 + drift(S, 5, 0.3)),
+    where: (S) => S.near('quills') && S.deep > 0.032 && 15 * S.near('quills') * (0.25 + drift(S, 5, 0.3)),
     holds: (S) => S.deep > 0.028 && S.near('quills') > 0,
     shape: (S, r) => {
       const h = 0.015;
@@ -119,7 +119,7 @@ export const COAST_PLANTS = {
   wrackweed: {
     many: 560, per: 8, size: [0.6, 1.5], tall: 0.022, far: [2.4, 3.5], shade: 0.03, clump: 0.12, tilt: 0.15, lies: 1, wades: true, sway: [0.15, 0.5, 0.3, 0.2], ring: [2.6, 0.2],
     lives: [0.05, 0, 1, 0], combed: ['down', 0.8],
-    tint: ['#38392a', '#4a4130'], pale: '#6a6148', glow: '#1f4152', skin: ['blade', 'blade'], open: [0.3, 0.2, 0, 0.4], veins: [0.3, 0.05], bend: 1.6, sheen: 0.45, dew: 0,
+    tint: ['#34372d', '#433e34'], pale: '#5c5749', glow: '#1f4152', skin: ['blade', 'blade'], open: [0.3, 0.2, 0, 0.4], veins: [0.3, 0.05], bend: 1.6, sheen: 0.45, dew: 0,
     where: (S) => S.near('pools') && S.black > 0.5 && S.y < 0.16 && S.y > -0.05 && 22 * drift(S, 7, 0.34) * smooth(0.17, 0.08, S.y),
     holds: (S) => S.black > 0.4 && S.slope < 1.6 && S.y > -0.06,
     shape: (S, r) => ring(S, 7, r, (_, i) => {
@@ -143,10 +143,10 @@ export const COAST_PLANTS = {
   },
   // Marram: it holds the dunes together. Every blade lies over the way the wind has always blown, and carries what the mist has left on it
   marram: {
-    many: 760, per: 15, size: [0.6, 1.25], tall: 0.1, far: [2.9, 4.2], shade: 0.05, gap: 0.02, clump: 0.17, tilt: 0.2, lies: 0.35, sway: [0.8, 0.8, 0.15, 0], ring: [7, 0.4],
+    many: 700, per: 15, size: [0.6, 1.25], tall: 0.1, far: [2.9, 4.2], shade: 0.05, gap: 0.02, clump: 0.17, tilt: 0.2, lies: 0.35, sway: [0.8, 0.8, 0.15, 0], ring: [7, 0.4],
     lives: [0, 0, 0, 0], combed: ['wind', 0.8],
-    tint: ['#66745f', '#7c795f'], pale: '#a3adb2', glow: '#b4cfe6', skin: ['blade', 'blade'], open: [0.45, 0.3, 0, 0.8], veins: [0.12, 0.03], bend: 1.7, sheen: 0.25, dew: 0,
-    where: (S) => dry(S) && 12 * blown(S) * shoulder(S) * drift(S, 9, 0.75) ** 2 * (0.25 + 0.75 * S.calm),
+    tint: ['#5f6f64', '#727468'], pale: '#a3adb2', glow: '#b4cfe6', skin: ['blade', 'blade'], open: [0.45, 0.3, 0, 0.8], veins: [0.12, 0.03], bend: 1.7, sheen: 0.25, dew: 0,
+    where: (S) => dry(S) && 42 * blown(S) * shoulder(S) * drift(S, 9, 0.75) ** 2 * (0.25 + 0.75 * S.calm),
     holds: (S) => dry(S) && S.black < 0.4,
     grows: (S) => 0.55 + 0.5 * smooth(0.02, 0.3, S.patch(9, 0.75)),
     shape: (S, r) => {
@@ -162,8 +162,8 @@ export const COAST_PLANTS = {
   seaoats: {
     many: 130, per: 3, size: [0.65, 1.15], tall: 0.2, far: [3.4, 4.4], shade: 0.05, gap: 0.05, clump: 0.2, tilt: 0.14, lies: 0, sway: [0.5, 0.7, 0.1, 0], ring: [4.4, 0.5],
     lives: [0, 0, 0, 0], combed: ['wind', 0.6],
-    tint: ['#7b7a5e', '#8b7f64'], pale: '#a1917a', glow: '#c6cfd6', skin: ['blade', 'blade'], open: [0.5, 0.3, 0, 0.5], veins: [0.1, 0.1], bend: 2, sheen: 0.3, dew: 0,
-    where: (S) => dry(S) && 6 * blown(S) * shoulder(S) * smooth(0.16, 0.36, S.patch(9, 0.75)) * S.calm,
+    tint: ['#6f7365', '#7c776b'], pale: '#948a7f', glow: '#c6cfd6', skin: ['blade', 'blade'], open: [0.5, 0.3, 0, 0.5], veins: [0.1, 0.1], bend: 2, sheen: 0.3, dew: 0,
+    where: (S) => dry(S) && 26 * blown(S) * shoulder(S) * smooth(0.16, 0.36, S.patch(9, 0.75)) * S.calm,
     holds: (S) => dry(S) && S.black < 0.4 && S.calm > 0.4,
     shape: (S, r) => {
       ring(S, 7, r, (yaw) => { const l = 0.07 + 0.04 * r(), side = Math.sin(yaw), fro = Math.cos(yaw), own = r(); ribbon(S, (u, k) => [l * (0.25 * fro * u + 0.6 * u * u * mix(1.3, 1, k)), l * (1.1 * Math.sin(u * 1.7) - (0.2 + 0.3 * own) * u ** 3), l * 0.4 * side * u], (u) => 0.002 * (1 - u ** 2.4), (r() - 0.5) * 2, 3, (u) => [0.6 * u, 1, 0]); }, 0.8);
@@ -171,8 +171,8 @@ export const COAST_PLANTS = {
         const h = 0.15 + 0.05 * r(), z = Math.sin(yaw), P = (u, k) => [0.004 + h * (0.12 * u + 0.5 * u ** 3.2 * mix(1.25, 1, k)), h * (Math.sin(u * mix(1.85, 1.65, k)) - 0.1 * u ** 5), h * 0.2 * z * u];
         ribbon(S, P, (u) => 0.0014 - 0.0005 * u, 0.6 + i, 5, (u) => [u, 0, 0]);
         for (let q = 0; q < 10; q++) {       // (flat seed heads, each hung on its own thread, all to the lee)
-          const u = 0.62 + 0.38 * q / 9, l = 0.018 * (1.15 - 0.5 * Math.abs(q / 9 - 0.4)), a = (q % 2 ? 1 : -1) * (0.3 + 0.5 * r()), w = 0.003 + 0.0008 * r();
-          S.sheet([0, 0.45, 1], 1, (t, v, k) => { const p = P(u, k), b = (v * 2 - 1) * w * Math.sin(Math.PI * t), g = l * t; return [p[0] + g * 0.55 - Math.sin(a) * b, p[1] - 0.001 - g * 0.8, p[2] + g * 0.35 * a + Math.cos(a) * b]; }, () => [u, 0, 0]);
+          const u = 0.62 + 0.38 * q / 9, l = 0.018 * (1.15 - 0.5 * Math.abs(q / 9 - 0.4)), a = (q % 2 ? 1 : -1) * (0.3 + 0.5 * r()), w = 0.0024 + 0.0008 * r();
+          S.sheet([0, 0.22, 0.62, 1], 1, (t, v, k) => { const p = P(u, k), b = (v * 2 - 1) * w * Math.sin(Math.PI * t), g = l * t; return [p[0] + g * 0.55 - Math.sin(a) * b, p[1] - 0.001 - g * 0.8, p[2] + g * 0.35 * a + Math.cos(a) * b]; }, () => [u, 0, 0]);
         }
       }, 0.9);
     },
@@ -182,13 +182,13 @@ export const COAST_PLANTS = {
     many: 190, per: 3.5, size: [0.75, 1.35], tall: 0.02, far: [2.4, 3.5], shade: 0.03, clump: 0.17, tilt: 0.05, lies: 1, sway: [0.15, 0.5, 0.3, 0.2], ring: [8, 0.2],
     lives: [0, 0, 0, 0], combed: ['down', 0.9],
     cut: 'clover', tint: ['#46645a', '#587060'], pale: '#75695c', glow: '#9fcfc4', skin: ['leaf', 'blade'], open: [0.3, 0.3, 0, 1.1], veins: [0.5, 0.15], bend: 0.3, sheen: 1.3,
-    where: (S) => dry(S) && S.slope < 0.5 && S.y < 0.3 && 10 * S.sand * drift(S, 10, 0.6) * smooth(0.95, 0.4, S.pool) * (S.near('salt') ? 0.4 : 1),
+    where: (S) => dry(S) && S.slope < 0.5 && S.y < 0.3 && 14 * S.sand * drift(S, 10, 0.6) * smooth(0.95, 0.4, S.pool) * (S.near('salt') ? 0.4 : 1),
     holds: (S) => dry(S) && S.slope < 0.6 && S.sand > 0.6,
     shape: (S, r) => ring(S, 3, r, (_, i) => {
       const yaw = (i - 1) * 0.75 + (r() - 0.5) * 0.5, L = 0.12 + 0.07 * r(), own = r() * 6, P = (u) => turn(yaw, L * u, 0.0025 + 0.0014 * Math.sin(u * 14 + own), 0.02 * Math.sin(u * 4.5 + own) - 0.02 * Math.sin(own));
       S.sheet(7, 1, (u, v) => { const p = P(u), w = (v * 2 - 1) * 0.0008 * (1.2 - 0.5 * u); return [p[0] - Math.sin(yaw) * w, p[1], p[2] + Math.cos(yaw) * w]; }, (u) => [0.3 * u, 0, 0], () => [0.1, 0.5]);
       for (let q = 0; q < 12; q++) {
-        const u = 0.06 + 0.94 * q / 11, s = q % 2 ? 1 : -1, p = P(u), a = yaw + s * (1.15 - 0.6 * (q / 11) ** 3) + (r() - 0.5) * 0.7, R = (0.017 + 0.006 * r()) * (1.1 - 0.55 * u ** 3), up = 0.3 + 0.5 * r();
+        const u = 0.06 + 0.94 * q / 11, s = q % 2 ? 1 : -1, p = P(u), a = yaw + s * (1.15 - 0.6 * (q / 11) ** 3) + (r() - 0.5) * 0.7, R = (0.0135 + 0.005 * r()) * (1.1 - 0.55 * u ** 3), up = 0.3 + 0.5 * r();
         S.sheet(1, 2, (t, v, k) => { const b = v * 2 - 1, F = mix(1.25, 0.3, k), g = 0.003 + R * t, w = b * R * 0.62 / Math.hypot(1, F), e = mix(up + 0.35, up * 0.7, k); return [p[0] + Math.cos(a) * g * Math.cos(e) - Math.sin(a) * w, p[1] + 0.001 + g * Math.sin(e) + Math.abs(w) * F, p[2] + Math.sin(a) * g * Math.cos(e) + Math.cos(a) * w]; }, () => [0.4, 1, 0.03], (t, v) => [v * 2 - 1, t]);
       }
     }),
@@ -196,9 +196,19 @@ export const COAST_PLANTS = {
   // --- what the Paleshore has let go of: the same plants, on the last ground that will have them
   holly: {
     ...SHORE_PLANTS.holly, many: 90, per: 2.6, clump: 0.13, gap: 0.05, rare: false, size: [0.55, 1.15], dew: 0, lives: [0, 0, 0, 0], combed: ['wind', 6],
-    tint: ['#566d80', '#68808e'], pale: '#4a626a', glow: '#5f7f94', open: [0.25, 0.3, 0, 1.2], sheen: 0.5,
+    tint: ['#5f7684', '#71878f'], pale: '#5a7272', glow: '#5f7f94', open: [0.25, 0.3, 0, 1.2], sheen: 0.5,
     where: (S) => dry(S) && 7 * blown(S) * S.calm * smooth(0.02, 0.1, S.patch(9, 0.75)) * smooth(0.24, 0.14, S.patch(9, 0.75)),
     holds: (S) => dry(S) && S.black < 0.4 && S.calm > 0.3,
+    // (lower than the shore's, and its leaves lobed: a skirt of them on the sand, and a few heads close over it)
+    shape: (S, r) => {
+      ring(S, 7, r, (yaw, i) => { const d = 0.012 + 0.008 * r(), up = 0.004 + 0.008 * r(), c = Math.cos(yaw), s = Math.sin(yaw); card(S, (k) => [c * d, up + 0.004 * (1 - k), s * d], () => 0.014 + 0.006 * r(), [c * 0.7, 1, s * 0.7], { cup: (k) => mix(0.9, 0.25, k), nu: 2, mat: () => [0.15, 0.2 + 0.3 * (i % 2), 0] }); }, 0.8);
+      ring(S, 4, r, (yaw, i) => {
+        const h = (i ? 0.026 : 0.038) + 0.014 * r(), out = i ? 0.014 + 0.014 * r() : 0.003, P = (u) => turn(yaw, out * u, h * u, 0), top = P(1), up = [Math.cos(yaw) * out * 16, 1, Math.sin(yaw) * out * 16];
+        ribbon(S, P, () => 0.0011, yaw + 0.7, 2, (u) => [u, 0.4, 0], 'star');
+        for (const [R, cup] of [[0.0145, 0.2], [0.0095, 0.7]]) card(S, () => top, (k) => R * mix(0.65, 1, k), up, { cup: (k) => cup + mix(1.1, 0, k), nu: 2, mat: () => [1, 1, 0.05] });
+        pod(S, top, { r: (u) => 0.0032 * Math.sin(Math.PI * (0.2 + 0.72 * u)), tall: () => 0.0075, nu: 2, sides: 5, tinted: 1, glow: () => 0.05 });
+      }, 0.7);
+    },
   },
   thrift: {
     ...SHORE_PLANTS.thrift, many: 260, per: 4.5, clump: 0.11, rare: false, size: [0.55, 1.2], dew: 0, lives: [0, 0, 0, 0], combed: ['wind', 6],
@@ -207,27 +217,27 @@ export const COAST_PLANTS = {
     holds: (S) => S.y > 0.08 && S.slope < 0.8 && Math.max(S.stone, S.black) > 0.35 && S.wash < 0.02,
   },
   samphire: {
-    ...SHORE_PLANTS.amberwort, many: 120, per: 2.8, clump: 0.12, gap: 0.05, rare: false, size: [0.4, 0.85], dew: 0, lives: [0, 0, 0, 0], combed: ['down', 3],
+    ...SHORE_PLANTS.amberwort, many: 150, per: 4.5, clump: 0.1, gap: 0.03, rare: false, size: [0.28, 0.55], dew: 0, lives: [0, 0, 0, 0], combed: ['down', 3],
     tint: ['#3f5f5c', '#4f6a55'], pale: '#5f6f55', glow: '#5f8f86', open: [0.3, 0.3, 0, 1],
     where: (S) => S.y > 0.09 && S.slope < 0.9 && S.stone > 0.45 && 12 * S.near('comb') * (S.edge + 0.5 * drift(S, 12, 0.35)) * (0.1 + 0.9 * S.calm),
     holds: (S) => S.y > 0.08 && S.slope < 1 && S.stone > 0.3 && S.wash < 0.02,
   },
   glasswort: {
     ...SHORE_PLANTS.glasswort, many: 620, per: 8, clump: 0.12, rare: false, size: [0.45, 1.2], dew: 0, lives: [0, 0, 0, 0], combed: ['wind', 6],
-    tint: ['#467064', '#5a7052'], pale: '#6f4f44', glow: '#9fdcc8', open: [0.25, 0.3, 0, 1.2],
+    tint: ['#426a64', '#4f6a5c'], pale: '#65564f', glow: '#9fdcc8', open: [0.25, 0.3, 0, 1.2],
     where: (S) => S.slope < 0.8 && S.pool > 0.02 && S.y > 0.015 && S.wash < 0.3 && (18 * S.near('salt') * S.salt * smooth(0.0, 0.2, S.patch(13, 0.4)) + 20 * S.near('quills') * smooth(0.2, 0.05, S.pool) * smooth(-0.05, 0.15, S.patch(14, 0.45)) * S.sand),
     holds: (S) => S.slope < 0.9 && S.pool > 0.015 && S.y > 0.012 && S.wash < 0.5,
   },
 };
 // a bead of dew under a blade P(u, open), at u along it: nothing but its glint (LIFE)
-function bead(S, P, u) { S.petal = [-3, 0, 0]; S.sheet([0, 0.5, 1], 1, (t, v, k) => { const p = P(u, k), w = (v * 2 - 1) * 0.0017 * (t === 0.5 ? 1 : 0); return [p[0] + w, p[1] + 0.001 - 0.0036 * t, p[2] + w * 0.6]; }, () => [u, 0, 1], () => [0.5, 0.5]); S.petal = [0, 0, 0]; }
+function bead(S, P, u) { S.petal = [-3, 0, 0]; S.sheet([0, 0.5, 1], 1, (t, v, k) => { const p = P(u, k), w = (v * 2 - 1) * 0.001 * (t === 0.5 ? 1 : 0); return [p[0] + w, p[1] + 0.0006 - 0.0022 * t, p[2] + w * 0.6]; }, () => [u, 0, 1], () => [0.5, 0.5]); S.petal = [0, 0, 0]; }
 
 // COAST_PLANTS with where the groups of each stand (`middles`): every square of the land is asked once
 export function placed(here, random) {
   const kinds = Object.fromEntries(Object.entries(COAST_PLANTS).map(([n, k]) => [n, { ...k, middles: [] }])), all = Object.entries(kinds), least = CELL * CELL;
   for (let i = 0; i < N * N; i++) {
     const x = (i % N + 0.5) * CELL - HALF, z = (((i / N) | 0) + 0.5) * CELL - HALF, S = here(x, z), rim = Math.max(Math.abs(x), Math.abs(z)) > PLAY + 0.05;
-    for (const [n, k] of all) { const many = rim && !k.wades ? S.likes(n) && 20 * S.likes(n) * (0.25 + drift(S, 15, 0.6)) : k.where(S); if (many && random() < many * least) k.middles.push([x + (random() - 0.5) * CELL, z + (random() - 0.5) * CELL]); }
+    for (const [n, k] of all) { const many = rim && !k.wades ? S.likes(n) && 9 * S.likes(n) * (0.25 + drift(S, 15, 0.6)) : k.where(S); if (many && random() < many * least) k.middles.push([x + (random() - 0.5) * CELL, z + (random() - 0.5) * CELL]); }
   }
   for (const [, k] of all) k.many = Math.min(k.many, Math.round(k.middles.length * k.per));
   return kinds;
@@ -281,7 +291,7 @@ export function suitCoast(material, kind, name) {
   cut('p *= leaf > 1.5 && dice(seed + 0.11, leaf) < 0.2 ? 0.0 : 0.72 + 0.5 * bigger;', 'grown = leaf > 1.5 && dice(seed + 0.11, leaf) < 0.2 ? 0.0 : 0.72 + 0.5 * bigger; p *= grown;');
   cut('mix(0.13, 1.0, clamp(high', 'mix(0.42, 1.0, clamp(high');            // (out here no other leaves stand over their feet)
   cut('canopy(at.xz)', 'lowLight(at.xz)');
-  cut('float size = aRoot.w;', 'float size = aRoot.w * mix(1.0, smoothstep(0.16, 0.42, distance(aRoot.xyz + vec3(0.0, uTall * aRoot.w * 0.6, 0.0), cameraPosition)), step(0.06, uTall));');   // (a tall one right against the camera isn't there)
+  cut('float size = aRoot.w;', 'float size = aRoot.w * mix(1.0, smoothstep(0.16, 0.42, distance(aRoot.xyz + vec3(0.0, uTall * aRoot.w * 0.6, 0.0), cameraPosition)), step(0.06, uTall)) * smoothstep(0.1, 0.3, distance(aRoot.xyz, cameraPosition));');   // (one right against the camera isn't there)
   // the wind here has always come the one way; and under water there is none, but the swell
   cut('gust = wind(aRoot.xz)', 'gust = wind(aRoot.xz) * (1.0 - uLives.z)'); cut('b * (uWind.xy *', 'b * (uWindWay * (1.0 - uLives.z) *');
   cut('// it answers the jelly beside it', `#ifdef WADES
@@ -290,17 +300,25 @@ export function suitCoast(material, kind, name) {
     // it answers the jelly beside it`);
   cut('vec3 at = aRoot.xyz + p;', `vec3 at = aRoot.xyz + p;
     if (aPart.w < -0.5 && aPart.w > -2.5) at = aRoot.xyz;      // (the shore's plants hold seed, and break the salt coming up: here is neither)
+    #if !defined(FLOATS) && !defined(LAID)
+      // what is low lies on the ground under it, not on the plane of the ground at its root
+      { float off = texture2D(uLand, onMap(at.xz)).r - texture2D(uLand, onMap(aRoot.xz)).r + dot(aTurn.yz, at.xz - aRoot.xz);
+      #ifdef STANDS
+        off = min(off, 0.0);
+      #endif
+      at.y += clamp(off, -0.08, 0.06) * smoothstep(0.05, 0.015, abs(up)); }
+    #endif
     #ifdef FLOATS
-      // it stands as tall as the water is deep, and the rest lies along the top of it, up and down with every wave. Over the jelly, and in its line of sight, it parts
+      // it stands as tall as the water is deep, and the rest lies along the top of it, up and down with every wave. Over the jelly, and in its line of sight, it parts, and dips under
       float top = seaAt(swellAt(at.xz)), rises = up / max(1e-5, uRest * size * grown); at.y = aRoot.y + (top - aRoot.y) * min(1.0, rises) + size * uRest * max(0.0, rises - 1.0);
       vec3 see = cameraPosition - uJ; vec2 line_ = see.xz * clamp((top - uJ.y) / max(see.y, 0.01), 0.0, 0.6), off_ = at.xz - uJ.xz; off_ -= line_ * clamp(dot(off_, line_) / (dot(line_, line_) + 1e-5), 0.0, 1.0);
-      at.xz += off_ / (length(off_) + 1e-3) * 0.13 * smoothstep(0.2, 0.0, length(off_)) * smoothstep(0.02, 0.06, at.y - aRoot.y);
+      float near_ = exp(-dot(off_, off_) / 0.0144) * smoothstep(0.02, 0.06, at.y - aRoot.y); at.xz += off_ * 0.8 * near_; at.y -= 0.035 * near_;
     #endif
     #ifdef LAID
       float over = max(0.0, at.y - seaAt(swellAt(at.xz)) - 0.0012); at.y -= over; at.xz += to * (0.75 + 0.25 * surge) * over * 0.92;
     #endif`);
-  cut('vWet = uPosed > 0.5 ? 0.0 : wetAt(aRoot.xz);', 'vTint = mix(mix(vTint, dot(vTint, vec3(0.3, 0.5, 0.2)) * uDusk.rgb, uDusk.a) * uWaken.x, vTint * uWaken.y, woke); vWet = uLives.z;');
+  cut('vWet = uPosed > 0.5 ? 0.0 : wetAt(aRoot.xz);', 'vTint = mix(mix(vTint, dot(vTint, vec3(0.3, 0.5, 0.2)) * uDusk.rgb, uDusk.a) * uWaken.x, mix(vTint, vec3(dot(vTint, vec3(0.3, 0.5, 0.2))), 0.2) * uWaken.y, woke); vWet = 0.5 * uLives.z;');
   // its own light: hardly any before the dawn; what the swell brings goes up it from the foot; and dew is a glint now and then, from the side it catches the light, until it is brushed off
   cut('vec4(uPosed > 0.5 ? 0.15 : w.r * (1.0 - w.b)', 'vec4(uPosed > 0.5 ? 0.15 : min(1.0, w.r + uLives.x * climb) * (1.0 - w.b)');
-  cut('(0.35 + 0.9 * w.r + 0.7 * w.g)', '(0.12 + 0.3 * woke + 0.9 * w.r + uLives.x * climb) * (aPart.w > -2.5 ? 1.0 : 2.2 * (0.5 + 0.5 * woke) * smoothstep(0.55, 0.0, w.a) * pow(max(0.0, 0.5 + 0.5 * sin(seed * 90.0 + own * 50.0 + uT * 0.5 + dot(normalize(vV.xz), vec2(9.0, 7.0)))), 14.0))');
+  cut('(0.35 + 0.9 * w.r + 0.7 * w.g)', '(0.12 + 0.3 * woke + 0.9 * w.r + uLives.x * (0.25 + 3.0 * climb)) * (aPart.w > -2.5 ? 1.0 : 2.2 * (0.5 + 0.5 * woke) * smoothstep(0.55, 0.0, w.a) * pow(max(0.0, 0.5 + 0.5 * sin(seed * 90.0 + own * 50.0 + uT * 0.5 + dot(normalize(vV.xz), vec2(9.0, 7.0)))), 14.0))');
 }
