@@ -36,13 +36,13 @@ const HABITS = [
   [0.2, 0.6, 1, 0.1, 0.25, 0.1, 0.35],         // lined, like satin
   [0.18, 0.75, 0.25, 1, 0.3, 0.12, 0.35],      // in layers, with the ghost of the smaller one it was
   [0.17, 0.4, 0.2, 0.3, 0.15, 0.75, 1],        // milk, from the foot up
-  [0.15, 0.04, 0.1, 0.15, 0.4, 0.4, 0.75],    // worn dull
+  [0.15, 0.04, 0.1, 0.15, 0.4, 0.4, 0.75],     // worn dull
   [0.1, 0.5, 0.3, 0.45, 1, 0.25, 0.6],         // rusty
 ];
 // (`like`: 0..1, the same for all that grew out of one root; the rest are dealt round, so that those of a size differ)
-function habitOf({ own, like }, i_) {
+function habitOf({ own, milk, like }, i_) {
   const own_ = (k) => (own * k) % 1, near = (v, k) => min(1, max(0, v + 0.3 * (own_(k) - 0.5))); let i = 0; like ??= (i_ * 0.618034) % 1; while (i < HABITS.length - 1 && (like -= HABITS[i][0]) >= 0) i++;
-  const [, shine, lines, layers, rust, least, most] = HABITS[i]; return { milk: least + (most - least) * own_(37.3), habit: [near(shine, 19.1), near(lines, 43.7), near(layers, 29.9), near(rust, 57.3)] };
+  const [, shine, lines, layers, rust, least, most] = HABITS[i]; return { milk: least + (most - least) * milk, habit: [near(shine, 19.1), near(lines, 43.7), near(layers, 29.9), near(rust, 57.3)] };
 }
 
 // --- where they stand ----------------------------------------------------------------
@@ -197,7 +197,7 @@ void main() {
   float side = floor(vFace.z + 0.5), lid = step(5.5, side); vec3 fate = fract(sin((side + 1.0) * vec3(12.99, 78.23, 37.72) + own * vec3(311.7, 74.7, 191.3)) * 437.58);
   vec2 skin = (cube * lid > 0.5 ? vIn.xz * size.xz : vec2(vFace.x * vFace.y, tall)) + fate.yz * 3.0; vec4 g = texture2D(uNoise, skin * vec2(9.0, 0.5)), w = texture2D(uNoise, skin * vec2(5.0, 4.0));
   float lines = vHabit.y * (1.0 - cube), gloss = clamp(vHabit.x * (0.5 + 0.75 * fate.x), 0.0, 1.0) * (1.0 - 0.75 * fate.z * smoothstep(0.46, 0.62, w.r)), edge = max(0.0, (1.0 - abs(vFace.x) - up) * vFace.y), pit = 0.0;
-  n += (wide * ((g.r - 0.5) * 0.12 + (g.b + 0.6 * g.g - 0.8) * (0.02 + 0.4 * lines)) + (vec3(w.g, g.g, w.r) - 0.5) * 0.3 * (1.0 - gloss)) * close;
+  n += (wide * ((g.r - 0.5) * 0.12 + (g.b + 0.6 * g.g - 0.8) * (0.02 + 0.28 * lines)) + (vec3(w.g, g.g, w.r) - 0.5) * 0.3 * (1.0 - gloss)) * close;
   if (cube > 0.5) {      // salt: some faces hollowed out in steps, off the middle, uneven, and broken away here and there
     vec3 h = vec3(vIn.x, vIn.y * 2.0 - 1.0, vIn.z), a = abs(h), across = lid < 0.5 && a.x > a.z ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0), down = lid > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
     edge = (1.0 - max(min(a.x, a.y), max(min(a.y, a.z), min(a.x, a.z)))) * size.x;
@@ -215,20 +215,23 @@ void main() {
   // milk: thick at the foot, and gone this far up in one and that far in another. One that grew by fits has it in layers, each the shape its point had then; the clearest of those is a ghost, with dust settled on it
   vec3 mid = o + l * way.x * 0.45, m_ = abs(vec3(mid.x, mid.y * 2.0 - 1.0, mid.z)); float layers = vHabit.z, grown = cube > 0.5 ? max(m_.x, max(m_.y, m_.z)) * 0.5 : mid.y + (1.0 - vSize.w) * 0.9 * length(mid.xz), reach = 0.25 + 0.7 * milk + 0.8 * fract(own * 29.3), root = smoothstep(reach, reach * 0.1, mid.y);
   vec4 c4 = texture2D(uNoise, vec2(mid.x, mid.z) * mix(0.22, 0.02, layers) + vec2(own * 9.0, mix(mid.y * 3.0, grown * 6.0, layers) * size.y)); float cloud = mix(c4.g, 0.2 + 0.55 * smoothstep(0.4, 0.62, c4.r) * smoothstep(0.3, 0.6, c4.a), layers);
-  float was = (grown - 0.5 - 0.35 * fract(own * 53.0)) * size.y, ghost = smoothstep(0.5, 0.8, layers) * (0.4 * exp(-was * was * 1.2e5) + 0.3 * smoothstep(-0.035, 0.0, was) * step(was, 0.0));
+  float ghost = 0.0; if (layers > 0.5) { float was = (grown - 0.5 - 0.35 * fract(own * 53.0)) * size.y; ghost = smoothstep(0.5, 0.8, layers) * (0.4 * exp(-was * was * 1.2e5) + 0.3 * smoothstep(-0.035, 0.0, was) * step(was, 0.0)); }
   float veil = clamp(milk * (0.2 + 1.1 * root) * (0.35 + 1.4 * cloud) + layers * 0.3 * max(0.0, cloud - 0.35) + ghost * c4.a * 1.6, 0.0, 1.0);
   vec3 stone = mix(mix(uSmoke, uDeep, smoothstep(0.2, 0.8, hue)), uRust * 1.5, 0.55 * vHabit.w * vHabit.w) * (0.75 + 0.5 * fate.y), through = exp(-deep * (1.0 - stone) * (0.35 + 0.55 * smoothstep(0.1, 0.5, hue) + 0.4 * (1.0 - vHabit.x)));
   vec3 j = uJ + vec3(0.0, 0.06, 0.0) - vAt; float dj = dot(j, j), glow = uJellyLight / (dj + uJellySoft.x);
   vec3 light = mix(uUnder, uSky, 0.5 + 0.5 * n.y) * uNight * 0.8 + uMoon * (0.18 + 0.36 * max(0.0, dot(n, uMoonDir))) + uJellyColor * glow * (0.55 + 0.45 * max(0.0, dot(n, j / sqrt(dj + 1e-6))));
   vec3 col = beyond(q, out_) * through * (1.0 - 0.3 * shut) * (0.45 + 0.55 * gloss - 0.4 * clear) + mix(uClear, stone, 0.5) * (uMoon * max(0.0, dot(n2, uMoonDir)) + uUnder * uNight * max(0.0, -n2.y)) * through * clear * 0.4;
-  col += stone * light * 0.45 * (1.0 - exp(-deep)) * (1.1 - 0.75 * clear); col = mix(col, mix(uClear, stone, 0.14 + 0.12 * thick) * light, veil * 0.9);
-  // an old break across the inside of one in two or three, healed again: a wisp of cloud, seen only where the ray goes through it, that lights up as it turns to the moon. In a very few it healed in gold
-  float a_ = fract(own * 17.3) * 6.2831853; vec3 k = normalize(vec3(cos(a_), (fract(own * 5.1) - 0.3) * 1.6, sin(a_))); float e = dot(k, l), s_ = dot(k, vec3(0.0, 0.3 + 0.4 * fract(own * 41.0), 0.0) - o) / (abs(e) < 1e-4 ? 1e-4 : e); vec3 at_ = o + l * s_;
-  float flaw = texture2D(uNoise, vec2(dot(at_.xz, vec2(-k.z, k.x)), at_.y * size.y / size.x) * 0.06 + own * vec2(7.0, 11.0)).g; flaw = 0.7 * smoothstep(0.46, 0.85, flaw) * smoothstep(1.0, 0.6, length(at_.xz)) * step(0.0, s_) * step(s_, way.x) * step(fract(own * 61.0), 0.35) * (1.0 - cube);
-  col += mix(uClear, uGold, step(0.93, fract(own * 87.0))) * flaw * (light * 0.3 + uMoon * 0.5 * pow(abs(dot(normalize(turned(vQuat, k / size)), normalize(v + uMoonDir))), 6.0));
+  col += stone * light * 0.45 * (1.0 - exp(-deep)) * (1.1 - 0.75 * clear); col = mix(col, mix(uClear, stone, 0.14 + 0.12 * thick) * light, veil * 0.9) + mix(uClear, stone, 0.35) * light * exp(-thick * 3.5) * 0.4 * gloss;      // (where it is thin the light comes through)
+  // an old break across the inside of one in three, healed again: a wisp of cloud, seen only where the ray goes through it, that lights up as it turns to the moon. In a very few it healed in gold
+  float flaw = 0.0; vec3 half_ = normalize(v + uMoonDir);
+  if (cube < 0.5 && fract(own * 61.0) < 0.35) {
+    float a = fract(own * 17.3) * 6.2831853; vec3 k = normalize(vec3(cos(a), (fract(own * 5.1) - 0.3) * 1.6, sin(a))); float e = dot(k, l), s = dot(k, vec3(0.0, 0.3 + 0.4 * fract(own * 41.0), 0.0) - o) / (abs(e) < 1e-4 ? 1e-4 : e); vec3 at = o + l * s;
+    flaw = 0.7 * smoothstep(0.46, 0.85, texture2D(uNoise, vec2(dot(at.xz, vec2(-k.z, k.x)), at.y * size.y / size.x) * 0.06 + own * vec2(7.0, 11.0)).g) * smoothstep(1.0, 0.6, length(at.xz)) * step(0.0, s) * step(s, way.x);
+    col += mix(uClear, uGold, step(0.93, fract(own * 87.0))) * flaw * (light * 0.3 + uMoon * 0.5 * pow(abs(dot(normalize(turned(vQuat, k / size)), half_)), 6.0));
+  }
   // its skin: a dull face hides what is in it; salt in a chip, rust and clay drawn up from the ground, and a crust of the ground itself at the very foot
   float dull = (1.0 - gloss) * (1.0 - gloss) * (0.35 + 0.8 * w.g), ground = tall - 0.012 - vSize.x * 0.6 * (1.0 - cube), rust = vHabit.w * smoothstep(min(0.035 + 0.16 * vHabit.w, 0.4 * vTall.y), 0.0, ground + 0.12 * (w.r - 0.5) + 0.06 * (g.g - 0.5));
-  col = mix(col, mix(mix(stone, uClear, 0.25 + 0.5 * milk * root), mix(uSaltC, uSaltB, w.r), worn * worn) * light * 0.75, dull * 0.85); col = mix(col, uClear * light * 0.55, chip * 0.6); col *= (1.0 - 0.28 * pit) * (1.0 + lines * close * (g.b * 0.6 + g.g * 0.4 - 0.5)); col = mix(col, mix(uRust, uClear, 0.25 * cube) * light * (0.6 + 0.8 * w.g), rust * (0.75 - 0.35 * cube));
+  col = mix(col, mix(mix(stone, uClear, 0.25 + 0.5 * milk * root), mix(uSaltC, uSaltB, w.r), worn * worn) * light * 0.75, dull * 0.85); col = mix(col, uClear * light * 0.55, chip * 0.6); col *= (1.0 - 0.28 * pit) * (1.0 + 0.5 * lines * close * (g.b * 0.6 + g.g * 0.4 - 0.5)); col = mix(col, mix(uRust, uClear, 0.25 * cube) * light * (0.6 + 0.8 * w.g), rust * (0.75 - 0.35 * cube));
   // its edges take the light in, here and there: what is seen of them far off is no wider and only dimmer. Those behind show through it, where two faces of its back meet
   float thin = 0.0014 / (0.0014 + px), line = smoothstep(0.0014 + px, 0.0, edge) * thin, rim = exp(-edge * 260.0) * (1.0 - 0.9 * slim), behind = smoothstep(0.0032 + px * 1.5, 0.0, way.y) * (1.0 - veil) * (1.0 - 0.9 * slim) * step(0.02, in_.y) * gloss;
   float struck = smoothstep(0.3, 0.9, fate.x) * smoothstep(0.42, 0.62, g.r);
@@ -236,8 +239,8 @@ void main() {
   // and it shines: what stands round about in it, the moon and the jelly on it
   float turn_ = 1.0 - max(0.0, dot(n, v)), glance = 0.045 + 0.955 * turn_ * turn_ * turn_ * turn_ * turn_, tight = mix(7.0, 90.0, gloss); vec3 r = reflect(-v, n);
   col = mix(col, hazeOf(r) * 1.1 + uMoonGlow * 0.12 * smoothstep(0.55, 1.0, dot(r, uMoonDir)), glance * 0.85 * (0.15 + 0.85 * gloss));
-  float full = max(0.0, dot(n, normalize(v + uMoonDir))); col += uMoon * (pow(full, tight) * mix(0.05, 0.6, gloss) + pow(full, 9.0) * 0.16 * gloss) * (1.0 - 0.65 * cube) + uJellyColor * min(glow, 0.9) * pow(max(0.0, dot(n, normalize(v + normalize(j)))), tight * 0.7) * mix(0.06, 0.6, gloss);
-  vec3 h_ = normalize(v + uMoonDir); float over = dot(along, h_); col += mix(uMoon, uClear * light, 0.5) * lines * pow(max(0.0, 1.0 - over * over), 60.0) * max(0.0, dot(n, uMoonDir) * 0.7 + 0.3) * (0.1 + 0.5 * g.b);      // (lined ones have a silky band of light across them)
+  float full = max(0.0, dot(n, half_)); col += uMoon * (pow(full, tight) * mix(0.05, 0.6, gloss) + full * full * full * full * full * full * full * full * 0.16 * gloss) * (1.0 - 0.65 * cube) + uJellyColor * min(glow, 0.9) * pow(max(0.0, dot(n, normalize(v + normalize(j)))), tight * 0.7) * mix(0.06, 0.6, gloss);
+  if (lines > 0.4) { float over = dot(along, half_); col += mix(uMoon, uClear * light, 0.5) * lines * pow(max(0.0, 1.0 - over * over), 60.0) * max(0.0, dot(n, uMoonDir) * 0.7 + 0.3) * (0.15 + 0.3 * g.b); }      // (a silky band of light across them)
   col = mix(col, mix(uSaltA, uSaltB, w.g) * light * 0.8, smoothstep(0.013, 0.002, ground - 0.02 * (w.g - 0.5)) * 0.8 * smoothstep(0.03, 0.12, vTall.y));
   // --- light of its own. The jelly's goes in beside it and comes out where it is milky and at the point; a ring climbs from the foot, along every edge; and it breathes
   float held = glow / (glow + 0.55), at = tall / vTall.y, point = smoothstep(0.72, 1.0, at), rest = 0.13 + 0.3 * rim * gloss + 0.3 * point + 0.4 * veil + 0.4 * flaw, where = 0.13 + 1.1 * line + 0.42 * rim + 0.5 * behind + 0.35 * point + 0.3 * veil + 0.4 * flaw + 0.1 * dull;
