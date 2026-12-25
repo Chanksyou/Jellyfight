@@ -91,7 +91,7 @@ export class Wrackhound {
     this.met = this.healed = false; this.gaze = 0; this.voice = 9; this.sick = 0.85; this.line = -1; this.clock = 0; this.count = this.ran = 0; this.force = null; this.last = null;
     this.jig = this.jigV = 0; this.owed = this.skip = 0; this.rage = 0; this.next = 0; this.run = this.gait = this.tense = 0; this.own = 1; this.slide = 0; this.dawdle = 0;
     this.lanes = []; this.cone = this.rings = null; this.flying.length = 0; this.beads.visible = false; this.errand = null; this.turns = 0;
-    this.hip = this.yaw; this.hipV = 0; this.pace = 0; this.brake = this.rear = this.wind = this.air = 0; this.reared = false; this.blink = 2; this.flicks = 1.5; this.ear = this.popped = 0; this.lid = 1; this.hurtAt = -9; for (const q of FLOWS) this.flow[q].y = this.flow[q].x = NaN;
+    this.hip = this.yaw; this.hipV = 0; this.pace = 0; this.brake = this.rear = this.wind = this.air = 0; this.reared = false; this.blink = 2; this.flicks = 1.5; this.ear = this.popped = 0; this.lid = 1; this.hurtAt = this.criedAt = -9; for (const q of FLOWS) this.flow[q].y = this.flow[q].x = NaN;
     this.dead.reset(); this.life.reset(); this.play('alone', 9e9, {}); this.plant();
     Object.assign(this.model.pose, this.base, { yaw: this.yaw }); this.model.rage = 0; this.model.t = 0; this.model.reset();
   }
@@ -105,7 +105,13 @@ export class Wrackhound {
   // is there ground under all of it at (x, z)? Its high ground ends in steps, and it never goes over one
   firm(x, z, r = 0.16) { const L = this.jungle.land, X = this.home.x + x, Z = this.home.z + z, y = L.at(X, Z); if (abs(y - this.home.y) > 0.09) return false; for (let i = 0; i < 8; i++) if (abs(L.at(X + sin(i * PI / 4) * r, Z + cos(i * PI / 4) * r) - y) > STEP) return false; return true; }
   // how far it can run that way from (x, z), `most` at the furthest, with ground under its body and its nose
-  runway(x, z, dx, dz, most) { let d = 0; for (; d < most; d += 0.02) { const X = x + dx * (d + 0.02), Z = z + dz * (d + 0.02); if (hypot(X, Z) > max(RUNROAM, hypot(x, z)) || !this.firm(X, Z) || !this.firm(X + dx * NOSE, Z + dz * NOSE, 0.05)) break; } return min(d, most); }
+  runway(x, z, dx, dz, most) { let d = 0; for (; d < most; d += 0.02) { const X = x + dx * (d + 0.02), Z = z + dz * (d + 0.02); if (hypot(X, Z) > max(RUNROAM, hypot(x, z)) || !this.firm(X, Z) || !this.firm(X + dx * NOSE, Z + dz * NOSE, 0.05) || !this.wet(X, Z)) break; } return min(d, most); }
+  // under the film that mirrors it (shore-salt.js `sheetAt`): its reflection runs nowhere else, as it could not be seen there
+  wet(x, z) {
+    const { uNoise, uMirror: { value: M } } = this.jungle.uniforms, { data, width: n } = uNoise.value.image, X = this.home.x + x, Z = this.home.z + z, wrap_ = (i) => ((i % n) + n) % n;
+    const read = (u, v) => { u = u * n - 0.5; v = v * n - 0.5; const i = Math.floor(u), j = Math.floor(v), p = u - i, q = v - j, at = (a, b) => data[(wrap_(j + b) * n + wrap_(i + a)) * 4 + 1]; return mix(mix(at(0, 0), at(1, 0), p), mix(at(0, 1), at(1, 1), p), q) / 255; };
+    return hypot(X - M.x, Z - M.y) + 0.5 * (read(X * 0.43 + 0.3, Z * 0.43 + 0.3) - 0.5) + 0.25 * (read(X * 1.9, Z * 1.9) - 0.5) < M.z - 0.025;
+  }
   // it walks to (x, z), no further out than `roam`, or than where a run left it: it is never set back in one go
   keepIn(x, z, roam = ROAM) { const d = hypot(x, z), most = max(roam, hypot(this.x, this.z)), k = d > most ? most / d : 1; if (!this.firm(x * k, z * k) && this.firm(this.x, this.z)) return false; this.x = x * k; this.z = z * k; return true; }
   turnTo(yaw, rate, dt, most = TURN * (this.e?.angry ? 1.3 : 1)) { this.yaw += clamp(wrap(yaw - this.yaw) * (1 - Math.exp(-rate * dt)), -most * dt, most * dt); }
@@ -468,7 +474,8 @@ export class Wrackhound {
     // hit: it buckles away from you, its head thrown aside, ears flat, eyes shut, teeth bared; less while it is at something, or was hit a moment ago
     const pop = e?.dead ? 0 : e?.hitPop || 0, live = e?.dead ? 0 : 1; O.roll += (e?.flinch || 0) * 0.3 * live; O.pitch += (e?.tilt || 0) * 0.25 * live; O.squash += pop * 0.16; O.eye *= 1 - pop * 0.7; O.ears = max(O.ears, pop); O.snarl = max(O.snarl, pop);
     if (pop > 0.5 && pop > this.popped && this.hurtAt < c - 0.3) {
-      const was = this.hurtAt; this.hurtAt = c; if (this.near) { sfx.wrackHurt(); sfx.wrackChime(0.5); }
+      const was = this.hurtAt; this.hurtAt = c;
+      if (this.near && this.criedAt < c - 0.55) { this.criedAt = c; sfx.wrackHurt(); sfx.wrackChime(0.5); }   // (its yelp lasts 0.27 s: any closer and a fast attack makes it one long whine)
       const k = (e.state === 'windup' ? 0.4 : 1) * (c - was < 1 ? 0.65 : 1) * calm, off = wrap(toward - this.yaw), q = abs(off) < 0.15 ? (chance > 0.5 ? 1 : -1) : off > 0 ? 1 : -1; this.shove('nyaw', -10 * q * k); this.shove('htilt', 9 * q * k); this.shove('bend', -6 * q * k); this.shove('roll', 3.4 * q * k); this.shove('neck', -6 * k); this.shove('y', -0.6 * k); this.shove('ahead', -0.9 * cos(off) * k);
     }
     this.popped = pop;
