@@ -156,7 +156,7 @@ export class Life {
     if (s === this.shoals[0] && (this.flick -= dt) <= 0) this.touch(P);
   }
   // one of them near enough to be heard turns over at the top of the water
-  touch(P) { const s = this.shoals[(this.random() * this.shoals.length) | 0]; if (s.home || Math.hypot(s.x - P.x, s.z - P.z) > 2.4) { this.flick = 1.5; return; } this.flick = this.B(5, 12); const g = s.list[(this.random() * s.list.length) | 0]; g.flick = 0.4; this.tell('flick', g.x, this.swell.level(g.x, g.z), g.z, 0.2 + 0.3 * g.own); }
+  touch(P) { const s = this.shoals[(this.random() * this.shoals.length) | 0]; if (s.home || Math.hypot(s.x - P.x, s.z - P.z) > 2.4) { this.flick = 1.5; return; } this.flick = this.B(5, 12); const g = s.list[(this.random() * s.list.length) | 0]; g.flick = 0.4; this.tell('fish-flick', g.x, this.swell.level(g.x, g.z), g.z, 0.2 + 0.3 * g.own); }
 
   // a ray, lying or on its way
   glide(r, dt, { P, low }) {
@@ -179,7 +179,7 @@ export class Life {
       const b = beds[i], dx = b.x - r.x, dz = b.z - r.z, l = Math.hypot(dx, dz); if (l < 0.16 || this.rays.some((o) => o.bed === i)) continue; let clear = 0.08; for (const [x, z] of posts) { const u = clamp(((x - r.x) * dx + (z - r.z) * dz) / (l * l), 0, 1); clear = Math.min(clear, Math.hypot(r.x + dx * u - x, r.z + dz * u - z)); }
       const u = clamp(((P.x - r.x) * dx + (P.z - r.z) * dz) / (l * l), 0, 1), m = Math.min(0.8, Math.hypot(b.x - P.x, b.z - P.z)) + 1.5 * Math.min(0.2, Math.hypot(r.x + dx * u - P.x, r.z + dz * u - P.z)) + 4 * clear + 0.15 * this.random(); if (m > most) { most = m; best = i; }
     }
-    if (best < 0) { r.t = 5; return; } r.bed = best; r.lies = false; r.scare = false; r.t = 9; r.pace = 0.1; r.stir = 1; for (let i = 0; i < 11; i++) this.puff(r, 1); this.tell('ray', r.x, r.y, r.z, 0.5);
+    if (best < 0) { r.t = 5; return; } r.bed = best; r.lies = false; r.scare = false; r.t = 9; r.pace = 0.1; r.stir = 1; for (let i = 0; i < 11; i++) this.puff(r, 1); this.tell('ray-lift', r.x, r.y, r.z, 0.5);
   }
 
   drift(l, dt, { P, dawn }) {
@@ -200,7 +200,7 @@ export class Life {
     const { back, birds, B, random } = this, { sun } = this.land, light = Math.atan2(sun.z, sun.x), turned = wrap(look - light), seaward = Math.abs(turned) < 1.15;
     const due = (e) => { if (birds.t >= 0 || back.t >= 0 || this.long) return false; e.wait -= dt; return e.wait <= 0 && (seaward || e.wait < -45); };
     if (back.t >= 0) {
-      const at = back.t * BACK.pace - BACK.half - BACK.over; back.t += dt; if (!back.blown && at > -0.75 * BACK.half - 0.4) { back.blown = true; back.puffed = 0; this.tell('blow', back.x, 0.5, back.z, 1); } if (back.blown) back.puffed += dt;
+      const at = back.t * BACK.pace - BACK.half - BACK.over; back.t += dt; if (!back.blown && at > -0.75 * BACK.half - 0.4) { back.blown = true; back.puffed = 0; this.tell('far-blow', back.x, 0.5, back.z, 1); } if (back.blown) back.puffed += dt;
       if (at > BACK.half + BACK.over + 0.3) { back.t = -1; back.wait = B(...this.often || [90, 150]); birds.wait = Math.max(birds.wait, 20); }
     } else if (due(back)) { const a = light + clamp(turned + B(-0.25, 0.25), -0.85, 0.85), r = B(23, 29); Object.assign(back, { t: 0, blown: false, puffed: -1, x: Math.cos(a) * r, z: Math.sin(a) * r, yaw: a + (random() < 0.5 ? 1 : -1) * (Math.PI / 2 + B(-0.35, 0.35)) }); }
     if (birds.t >= 0) { birds.t += dt; if (birds.t > birds.whole) { birds.t = -1; birds.wait = B(110, 190); back.wait = Math.max(back.wait, 20); } } else if (due(birds)) { const a = light + clamp(turned * 0.6 + B(-0.2, 0.2), -0.6, 0.6), r = B(14, 19); Object.assign(birds, { t: 0, whole: 66 / 3.1, x: Math.cos(a) * r, z: Math.sin(a) * r, yaw: a + (random() < 0.5 ? 1 : -1) * (Math.PI / 2 + B(-0.12, 0.12)) }); }
@@ -427,7 +427,7 @@ export class Swimmers {
   constructor(ctx) {
     const { root, land, swell, uniforms, ripples, weave, seed } = ctx, c = (n, d) => ({ value: lit('coast-swim-' + n, d) }), { way } = swell; this.ctx = ctx;
     this.grains = Array.from({ length: GRAINS }, () => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, t: 1, life: 1, size: 0, sand: 0, own: 0 })); this.grain = 0;
-    this.life = new Life(land, swell, seed, (kind, x, y, z, size) => { if (kind === 'flick') ripples.push(x, z, 0.016, 0.55); if (kind === 'ray') ripples.push(x, z, 0.05, 0.5); bus.emit('coast_sound', { kind, pos: { x, y, z }, size }); }, (x, y, z, sand, ox, oz) => this.shed(x, y, z, sand, ox, oz));
+    this.life = new Life(land, swell, seed, (kind, x, y, z, size) => { if (kind === 'fish-flick') ripples.push(x, z, 0.016, 0.55); if (kind === 'ray-lift') ripples.push(x, z, 0.05, 0.5); bus.emit('coast_sound', { kind, pos: { x, y, z }, size }); }, (x, y, z, sand, ox, oz) => this.shed(x, y, z, sand, ox, oz));
     this.life.often = LOOK.nums('coast-swim-back-every', [90, 150]); for (const b of this.life.beds) ctx.rooted.push({ x: b.x, z: b.z, r: 0.06, tall: 0.01 });      // (nothing grows where a ray lies)
     const own = { ...uniforms, uSwimLook: { value: new THREE.Vector4(...LOOK.nums('coast-swim-look', [0.5, 0.3, 0.8, 0.4])) }, uWay: { value: new THREE.Vector2(way.x, way.z) }, uFrom: { value: HALF * (Math.abs(way.x) + Math.abs(way.z)) }, uFishBack: c('back', '#1c2a33'), uFishSide: c('side', '#9fb2bd'), uRay: c('ray', '#57504a'), uLoosed: { value: lit('coast-well-loosed', '#b9d8e2') }, uFarDark: c('far', '#141b2c'), uBack: { value: new THREE.Vector4(0, 0, 0, 99) }, uBlow: { value: new THREE.Vector2(-1, 0) }, uBirds: { value: new THREE.Vector4() }, uSpan: { value: 0 } };
     this.own = own; this.triangles = 0;

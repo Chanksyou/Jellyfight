@@ -61,7 +61,7 @@ story('coast/a-ray-lies-down-elsewhere', {
     const L = life(), r = L.rays[0], said = record('coast_sound'), sand = coast().parts.find((p) => p.life).grains; for (const o of L.rays) o.t = 999; stand(0, 2.6); step(60 * 3); const stayed = r.lies && r.bury === 1, x = r.x, z = r.z;
     let up = -1, i = 0, puff = 0; wade(x - 0.6, z, 0.5, 0, () => { i++; if (!r.lies && up < 0) { up = apart({ x, z }, P()); puff = sand.filter((g) => g.sand && g.t < g.life).length; } });
     const took = step(60 * 12, () => r.lies && r.bury === 1);
-    return ok(stayed && up > 0.08 && up < 0.3 && puff >= 8 && r.lies && Math.hypot(r.x - x, r.z - z) > 0.15 && nearest([r]) > 0.24 && said.some((q) => q.kind === 'ray') && new Set(L.rays.map((o) => o.bed)).size === L.rays.length, { stayed, up: r3(up), puff, took, went: r3(Math.hypot(r.x - x, r.z - z)), from: r3(nearest([r])) });
+    return ok(stayed && up > 0.08 && up < 0.3 && puff >= 8 && r.lies && Math.hypot(r.x - x, r.z - z) > 0.15 && nearest([r]) > 0.24 && said.some((q) => q.kind === 'ray-lift') && new Set(L.rays.map((o) => o.bed)).size === L.rays.length, { stayed, up: r3(up), puff, took, went: r3(Math.hypot(r.x - x, r.z - z)), from: r3(nearest([r])) });
   },
 });
 
@@ -86,7 +86,7 @@ story('coast/far-out-one-thing-at-a-time', {
   play() {
     const { land } = coast(), swell = new Swell(land), heard = [], L = new Life(land, swell, 7, (kind) => heard.push([kind, L.t])), w = { P: V(0, 0, 0), bugs: [], fear: () => 0, dawn: 0, look: Math.atan2(land.sun.z, land.sun.x) }; let backs = 0, birds = 0, both = 0, up = false, by = false, near = 99;
     for (let t = 0; t < 600; t += 1 / 20) { swell.set(t); const { hole } = L.places[t % 60 < 30 ? 'quills' : 'kelp']; w.P.set(hole.x + 0.4 * Math.cos(t * 0.6), 0, hole.z + 0.4 * Math.sin(t * 0.6)); L.step(1 / 20, w); const a = L.back.t >= 0, b = L.birds.t >= 0; both += a && b; backs += a && !up; birds += b && !by; up = a; by = b; if (a) near = Math.min(near, Math.hypot(L.back.x, L.back.z)); if (b) near = Math.min(near, Math.hypot(L.birds.x, L.birds.z)); }
-    const blows = heard.filter(([k]) => k === 'blow').length, busy = Math.max(...heard.map(([, t]) => heard.filter(([, q]) => q >= t && q < t + 1).length));
+    const blows = heard.filter(([k]) => k === 'far-blow').length, busy = Math.max(...heard.map(([, t]) => heard.filter(([, q]) => q >= t && q < t + 1).length));
     return ok(!both && backs >= 3 && backs <= 7 && birds >= 2 && birds <= 6 && Math.abs(blows - backs) <= 1 && near > 13 && busy <= 3 && heard.length < 300, { backs, birds, both, blows, near: r3(near), busy, heard: heard.length });
   },
 });
