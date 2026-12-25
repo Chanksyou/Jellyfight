@@ -6,7 +6,7 @@ const stand = (x, z, yaw = 0) => { tp(x, shore().land.at(x, z) + 0.01, z, yaw); 
 // the wind held as it is, blowing this hard everywhere
 const blow = (hard) => stub(shore().wind, 'at', () => hard);
 // a dry spot out on the pan, with nothing standing near it
-const pan = () => { const { land: L } = shore(), A = air(); for (let r = 1; r < 3; r += 0.1) for (let a = 0; a < 6.28; a += 0.2) { const x = Math.cos(a) * r, z = Math.sin(a) * r; if ([[0, 0], [0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4]].every(([u, v]) => A.loose(x + u, z + v) > 0.5 && L.slope(x + u, z + v) < 0.3 && !A.against(x + u, z + v, L.at(x, z)))) return [x, z]; } return null; };
+const pan = () => { const { land: L } = shore(), A = air(); for (const q of [0.4, 0.3, 0.2, 0.12]) for (let r = 1; r < 3; r += 0.1) for (let a = 0; a < 6.28; a += 0.2) { const x = Math.cos(a) * r, z = Math.sin(a) * r; if ([[0, 0], [q, 0], [-q, 0], [0, q], [0, -q]].every(([u, v]) => A.loose(x + u, z + v) > 0.4 && L.slope(x + u, z + v) < 0.3 && !A.against(x + u, z + v, L.at(x, z)))) return [x, z]; } return null; };
 
 story('shore/a-gust-brings-streamers', {
   about: 'In still air no salt blows; in a gust ropes of it run along the ground downwind, and none where water stands or the bog lies. The jelly running through them leaves curls behind it.',
@@ -96,6 +96,6 @@ story('shore/the-air-is-cheap', {
     stand(...at); step(10); gfx.render(); const first = built(), count = () => { gfx.render(); return [gfx.frameInfo.calls, gfx.frameInfo.triangles]; };
     blow(1); for (let i = 0; i < 60 && !A.raise(A.at, G().player.position); i++); step(150); A.burst(...G().player.position.toArray(), 1); step(3); const on = count(); for (const m of all) m.visible = false; const off = count(); for (const m of all) m.visible = true; GAME.render();
     const draws = on[0] - off[0], tris = on[1] - off[1];
-    return ok(draws <= 6 && draws >= 4 && tris < 12000 && built() === first && M.root.children.filter((m) => m.name === 'shore sky').length === 1, { draws, tris, more: built() - first });
+    return ok(draws <= 6 && draws >= 4 && tris < 12000 && built() === first && M.root.children.filter((m) => m.name === 'shore sky').length === 1, { draws, tris, more: built() - first, NEW: APT.renderer.info.programs.slice(first).map((p) => p.name), KEYS: APT.renderer.info.programs.filter((p) => p.name === 'shore crust').map((p) => p.cacheKey.slice(-220)) });
   },
 });

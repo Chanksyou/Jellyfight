@@ -394,7 +394,7 @@ export class Shellkin {
     if (c.line) return;                                                 // (the chain says where it goes: `queue`)
     if (c.call > 0 && (c.call -= dt) <= 0) this.come(c);
     if (this.may(c.x, c.z) < 2 && c.mode !== 'home') { c.mode = 'home'; c.after = null; const h = this.nearest(c); c.tx = h.x; c.tz = h.z; }     // (never for long on a road)
-    if (c.mode === 'home') { if (this.to(c, c.tx, c.tz, 0.05, dt, 1) < 0.006 || (this.may(c.x, c.z) === 2 && c.stuck > 1)) { c.mode = 'rest'; c.stuck = 0; } return; }
+    if (c.mode === 'home') { if (this.to(c, c.tx, c.tz, 0.05, dt, 1) < 0.006 || c.stuck > (this.may(c.x, c.z) === 2 ? 1 : 4)) { c.mode = 'rest'; c.stuck = 0; } return; }
     if (c.after) {                                                      // one after another, close behind
       const a = c.after, back = 0.62 * a.shell.q + 0.62 * c.S, x = a.x - Math.sin(a.yaw) * back, z = a.z - Math.cos(a.yaw) * back;
       if (c.wait <= 0 || Math.hypot(a.x - c.x, a.z - c.z) > 0.5 || c.stuck > 2) { c.after = null; c.mode = 'rest'; c.wait = 1 + 3 * r(); c.stuck = 0; return; }
@@ -411,7 +411,15 @@ export class Shellkin {
     } else if (r() < 0.62) { c.mode = 'peek'; c.wait = 1.2 + 1.8 * r(); } else if (this.course(c, 0.02, 0.07)) c.mode = 'walk'; else c.wait = 5;
     c.lookTo = (r() - 0.5) * 2.4;
   }
-  nearest(c) { for (let d = 0.05; d < 0.9; d += 0.05) for (let a = 0; a < 16; a++) { const x = c.x + Math.cos(a * TAU / 16 + c.own) * d, z = c.z + Math.sin(a * TAU / 16 + c.own) * d; if (this.may(x, z) === 2 && this.clear(c.x, c.z, x, z)) return { x, z }; } return c.home; }
+  // the nearest it may stay, or as far along the way there, round whatever stands in it, as it can go straight
+  nearest(c) {
+    const from = square(c.x, c.z), was = new Map([[from, from]]), next = [from], at = (k) => ({ x: mid(k % N), z: mid((k / N) | 0) });
+    for (const k of next) {
+      if (this.map[k] === 2) { let p = k; for (; was.get(p) !== from; p = was.get(p)) { const q = at(p); if (this.clear(c.x, c.z, q.x, q.z)) break; } return at(p); }
+      for (const q of [k - 1, k + 1, k - N, k + N]) if (this.map[q] && !was.has(q)) { was.set(q, k); next.push(q); }
+    }
+    return c.home;
+  }
 
   // its body follows: out and in, a hop, how the ground lies under it
   body(c, dt) {

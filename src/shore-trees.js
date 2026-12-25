@@ -549,7 +549,7 @@ function buildRoot({ root, land, uniforms, stain, seed, rooted }) {
   line.forEach((p, i) => { for (let j = 0; j < M; j++) { const o = (j / (M - 1) - 0.5) * 0.34, x = p.x - p.dz * o, z = p.z + p.dx * o; P.push(x, at(x, z) + (j % (M - 1) ? high(p, o) : -0.012), z); if (i && j) { const k = i * M + j; ix.push(k - M - 1, k - M, k - 1, k - M, k, k - 1); } } });
   bank.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); bank.setIndex(ix); bank.computeVertexNormals();
   const walk = new THREE.Mesh(bank, new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide })); walk.name = 'the deep root\'s back'; walk.userData.noCollide = walk.userData.noCameraFade = walk.userData.crawl = true; root.add(walk);
-  for (let i = 0; i < line.length; i += 3) rooted.push({ x: line[i].x, z: line[i].z, r: 0.07 });
+  for (let i = 0; i < line.length; i += 3) rooted.push({ x: line[i].x, z: line[i].z, r: 0.07, tall: 0.05 });
   return {
     over: [walk], line, mesh: m, triangles: g.index.count / 3,
     shade(q, px, k) { q.save(); q.lineCap = 'round'; q.filter = 'blur(4px)'; q.strokeStyle = '#005000'; q.lineWidth = 0.15 * k; q.beginPath(); for (const p of line) q.lineTo(px(p.x), px(p.z)); q.stroke(); q.restore(); },

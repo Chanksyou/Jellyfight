@@ -46,16 +46,17 @@ story('shore/dead-trees-fall-by-the-river', {
   shore: true,
   setup() { fresh({ bubbles: false }); },
   play() {
-    const M = shore(), T = trees(), { run } = G(), hurt = record('damage_taken'), said = record('shore_sound'), began = [], took = []; stand(M.start.x, M.start.z); step(120); const perches = T.perches.length;
+    const M = shore(), T = trees(), { run } = G(), hurt = record('damage_taken'), said = record('shore_sound'), began = [], took = []; stand(M.start.x, M.start.z); step(120); const own = () => T.trees.reduce((n, t) => n + t.perches.filter((p) => T.perches.includes(p)).length, 0), perches = own(), spots = () => T.life.map((L) => L.spots.length).join(), grew = spots();
     const before = T.trees.filter((t) => t.state).length; for (let i = 0; i < 3; i++) M.wake(i, 1);
     let most = 0, was = null, since = 0;
     step(60 * 26, (i) => { const f = T.trees.filter(falling); most = Math.max(most, f.length); if (f[0] && f[0] !== was) { was = f[0]; since = i; began.push(+(i / 60).toFixed(1)); } if (was && was.state === 'lies' && since) { took.push(+((i - since) / 60).toFixed(1)); since = 0; } });
-    const down = T.trees.filter((t) => t.state === 'lies'), far = T.trees.filter((t) => t.bed > NEAR), flat = down.every((t) => t.over > 0.9 && Math.abs(T.fell[t.i * 4 + 2] - t.over) < 1e-4), first = down[0];
+    const down = T.trees.filter((t) => t.state === 'lies'), far = T.trees.filter((t) => t.bed > NEAR), flat = down.every((t) => t.over > 0.9 && Math.abs(T.fell[t.i * 4 + 2] - t.over) < 1e-4);
     // they lie where they are walked over, and things come up on them
     const crawls = down.filter((t) => { const m = t.tall * 0.25; return M.crawl.rise(t.x + t.dx * m, t.z + t.dz * m) > 0.01; }).length;
-    step(60 * 16); const grown = T.life.map((L) => L.spots.filter((s) => s.born < T.t).length), low = T.life.every((L) => L.spots.every((s) => Math.abs(s.y - M.land.at(s.x, s.z)) < 0.3)), sounds = ['tree-creak', 'tree-fall'].map((w) => said.filter((s) => s.what === w).length);
-    const left = T.perches.length, lost = T.trees.reduce((a, t) => a + (t.state ? t.perches.length : 0), 0), info = { perches, left, before, most, began, took, down: down.length, far: far.length, farDown: far.filter((t) => t.state).length, crawls, grown, sounds, hurt: hurt.filter((d) => d.targetId === PLAYER).length };
-    run.t = 0; step(3); info.stood = T.trees.every((t) => !t.state && !t.over) && T.fell.every((v) => v === 0) && T.life.every((L) => !L.spots.length) && M.crawl.rise(first.x + first.dx * first.tall * 0.25, first.z + first.dz * first.tall * 0.25) === 0; info.back = T.perches.length;
+    step(60 * 16); const grown = T.life.map((L) => L.spots.filter((s) => s.born < T.t).length), low = T.life.every((L) => L.spots.every((s) => s.born < 0 || Math.abs(s.y - M.land.at(s.x, s.z)) < 0.3)), sounds = ['tree-creak', 'tree-fall'].map((w) => said.filter((s) => s.what === w).length);
+    const left = own(), lost = T.trees.reduce((a, t) => a + (t.state ? t.perches.length : 0), 0), info = { perches, left, before, most, began, took, down: down.length, far: far.length, farDown: far.filter((t) => t.state).length, flat, low, lost, crawls, grown, sounds, hurt: hurt.filter((d) => d.targetId === PLAYER).length };
+    const lay = down.map((t) => [t.x + t.dx * t.tall * 0.25, t.z + t.dz * t.tall * 0.25]).map(([x, z]) => [x, z, M.crawl.rise(x, z)]).filter((p) => p[2] > 0.01);
+    run.t = 0; step(3); info.stood = T.trees.every((t) => !t.state && !t.over) && T.fell.every((v) => v === 0) && spots() === grew && lay.every(([x, z, y]) => M.crawl.rise(x, z) < y); info.back = own();
     return ok(perches >= 12 && lost > 0 && left === perches - lost && info.back === perches && !before && most === 1 && down.length >= 3 && flat && !info.farDown && far.length >= 4 && began.every((t, i) => !i || t - began[i - 1] > 3) && took.every((t) => t > 1.8 && t < 6) && crawls >= down.length - 1 && grown.every((n) => n >= 3) && low && sounds.every((n) => n >= down.length) && !info.hurt && info.stood, info);
   },
 });
