@@ -293,7 +293,7 @@ export function settled(spots, land, here, { solids, spikes, taken = () => false
     for (let i = 0; i < s.length; i += 8) { const q = square(s[i], s[i + 2]); near.set(q, (near.get(q) || 0) + 1); }
     for (let i = 0; i < s.length; i += 8) {
       let x = s[i], z = s[i + 2], size = s[i + 3]; const own = s[i + 7], S = here(x, z), own2 = own * 53.7 % 1;
-      if (k.trails) { const p = lipBy(at, x, z, s[i + 4]); if (!p || S.worn > 0.9 || taken(...p, 0.005) || stone.inside(...p) || tooTall(...p, size)) continue; [x, z] = p; s[i + 1] = at(x, z) - 0.002; }
+      if (k.trails) { const p = lipBy(at, x, z, s[i + 4]); if (!p || S.worn > 0.9 || here(...p).worn > 0.9 || taken(...p, 0.005) || stone.inside(...p) || tooTall(...p, size)) continue; [x, z] = p; s[i + 1] = at(x, z) - 0.002; }
       else if (k.wades) { const y = level(x, z); if (S.worn > 0.9 || y < at(x, z) + 0.006 || slope(x, z) > STEEP || stone.inside(x, z) || tooTall(x, z, size)) continue; if (k.floats) s[i + 1] = y - 0.0005; }
       else {
         if (k.lies !== 0 && k.gap !== 0.075) { let best = fits(k, x, z, S) ? shelter(x, z, (k.gap || 0) / 2) : -9; const a0 = x, c0 = z; for (let q = 1; q < 7; q++) { const d = 0.008 + 0.006 * q, a = own * 40 + q * 2.4, X = a0 + Math.cos(a) * d, Z = c0 + Math.sin(a) * d; if (Math.max(Math.abs(X), Math.abs(Z)) > HALF - 0.05 || !fits(k, X, Z, here(X, Z))) continue; const w = shelter(X, Z, (k.gap || 0) / 2) - 9 * d; if (w > best) { best = w; x = X; z = Z; } } if (best < -8) continue; }
