@@ -180,7 +180,7 @@ const TAIL = (mirror) => (mirror ? `
 const START = (mirror) => `
 void main() {
   #include <logdepthbuf_fragment>
-  ${mirror ? 'float seen = mix(mirrored() * 0.85, max(mirrored(), 0.72), uGone) * uLift; if (seen < 0.02) discard;' : ''}
+  ${mirror ? 'float m = mirrored(), seen = mix(m * 0.85, max(m, 0.72 * smoothstep(0.02, 0.14, m)), uGone) * uLift; if (seen < 0.02) discard;' : ''}
   vec3 n = normalize(vN), v = normalize(vV)${mirror ? ' * vec3(1.0, -1.0, 1.0)' : ''}; float s = sickHere(), rim = smoothstep(0.55, 1.0, 1.0 - abs(dot(n, v)));`;
 const DIM = 'vec3 well = vCol * mix(1.0, uWell, (1.0 - s) * (1.0 - vOwn.z));';
 const SKINF = (mirror) => `${FHEAD(mirror)}

@@ -105,7 +105,13 @@ export class Wrackhound {
   // is there ground under all of it at (x, z)? Its high ground ends in steps, and it never goes over one
   firm(x, z, r = 0.16) { const L = this.jungle.land, X = this.home.x + x, Z = this.home.z + z, y = L.at(X, Z); if (abs(y - this.home.y) > 0.09) return false; for (let i = 0; i < 8; i++) if (abs(L.at(X + sin(i * PI / 4) * r, Z + cos(i * PI / 4) * r) - y) > STEP) return false; return true; }
   // how far it can run that way from (x, z), `most` at the furthest, with ground under its body and its nose
-  runway(x, z, dx, dz, most) { let d = 0; for (; d < most; d += 0.02) { const X = x + dx * (d + 0.02), Z = z + dz * (d + 0.02); if (hypot(X, Z) > max(RUNROAM, hypot(x, z)) || !this.firm(X, Z) || !this.firm(X + dx * NOSE, Z + dz * NOSE, 0.05)) break; } return min(d, most); }
+  runway(x, z, dx, dz, most) { let d = 0; for (; d < most; d += 0.02) { const X = x + dx * (d + 0.02), Z = z + dz * (d + 0.02); if (hypot(X, Z) > max(RUNROAM, hypot(x, z)) || !this.firm(X, Z) || !this.firm(X + dx * NOSE, Z + dz * NOSE, 0.05) || !this.wet(X, Z)) break; } return min(d, most); }
+  // under the film that mirrors it (shore-salt.js `sheetAt`): its reflection runs nowhere else, as it could not be seen there
+  wet(x, z) {
+    const { uNoise, uMirror: { value: M } } = this.jungle.uniforms, { data, width: n } = uNoise.value.image, X = this.home.x + x, Z = this.home.z + z, wrap_ = (i) => ((i % n) + n) % n;
+    const read = (u, v) => { u = u * n - 0.5; v = v * n - 0.5; const i = Math.floor(u), j = Math.floor(v), p = u - i, q = v - j, at = (a, b) => data[(wrap_(j + b) * n + wrap_(i + a)) * 4 + 1]; return mix(mix(at(0, 0), at(1, 0), p), mix(at(0, 1), at(1, 1), p), q) / 255; };
+    return hypot(X - M.x, Z - M.y) + 0.5 * (read(X * 0.43 + 0.3, Z * 0.43 + 0.3) - 0.5) + 0.25 * (read(X * 1.9, Z * 1.9) - 0.5) < M.z - 0.025;
+  }
   // it walks to (x, z), no further out than `roam`, or than where a run left it: it is never set back in one go
   keepIn(x, z, roam = ROAM) { const d = hypot(x, z), most = max(roam, hypot(this.x, this.z)), k = d > most ? most / d : 1; if (!this.firm(x * k, z * k) && this.firm(this.x, this.z)) return false; this.x = x * k; this.z = z * k; return true; }
   turnTo(yaw, rate, dt, most = TURN * (this.e?.angry ? 1.3 : 1)) { this.yaw += clamp(wrap(yaw - this.yaw) * (1 - Math.exp(-rate * dt)), -most * dt, most * dt); }

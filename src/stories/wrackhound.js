@@ -1,6 +1,7 @@
 // Stories: the Wrackhound (src/wrackhound.js, its model, its dead and its life), the Paleshore's hyena, on shore number 7.
 // Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 
+import * as THREE from 'three';
 import { PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
 import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx.js';
@@ -54,6 +55,29 @@ whStory('its-reflection-runs-first', "Its reflection breaks loose and runs the l
   e.cool = 1e9;
   return ok(loose !== null && abs((body - loose) / 60 - S.ahead) < 0.06 && own === 1 && moved < 0.03 && tied < 0.05 && wide < 0.05 && ahead > 0.3, say({ loose, body, own, moved, tied, wide, ahead, len: L.len }));
 });
+
+whStory('its-reflection-keeps-to-the-water', "Its loose reflection shows only in the water, never on dry salt or in the air past the edge, and it only runs where there is water to run in: from your own view, all round its ground, you still see nearly all of it.", () => {
+  const { APT, tpc } = G(), R = APT.renderer, W = 240, H = 136, to = new THREE.WebGLRenderTarget(W, H, { type: THREE.FloatType }), px = new Float32Array(W * H * 4), out = []; let dry = 0, lit = 0, runs = 0, off = 0;
+  for (let i = 0; i < 18; i++) {      // (the last six: you at the very edge, where a reflection running at you gets to the end of the water)
+    const edge = i > 11, a = i / (edge ? 6 : 12) * PI * 2, d = edge ? 0.9 : 0.6, e = startHound('forerun', { at: [sin(a) * d, cos(a) * d], angry: i % 3 === 2 }), B = e.brain, M = B.model; B.ran = 2; let n = 0;
+    // the same shapes, saying where in the water each pixel is, how much of it shows, and how high that water stands
+    const probe = (m) => { const p = m.clone(); p.uniforms = m.uniforms; p.blending = THREE.NoBlending; p.depthTest = false; p.fragmentShader = p.fragmentShader.replace('if (seen < 0.02) discard;', '').replace(/}\s*$/, 'gl_FragColor = vec4(vGlass.x, vGlass.z, seen, vUnder.w + 10.0); }'); return p; };
+    const probes = M.glass.map((g) => [g.skin, g.coat].map((o) => [o, probe(o.material)]));
+    for (let k = 0; k < 400 && !B.lanes[0]?.done; k++) {
+      step(1); const L = B.lanes.find((l) => l.loose && !l.out); if (!L || L.f < 0.3 || k % 5) continue;
+      if (!n++) runs++; for (let d = 0; d <= L.len; d += 0.05) if (!B.wet(L.x + L.dx * d, L.z + L.dz * d)) off++;
+      const j = M.ghosts.findIndex((g) => g.on && !g.fade) + 1; let all = 0, strong = 0;
+      for (const [o, p] of probes[j]) {
+        const own = o.material; o.material = p; R.setRenderTarget(to); R.setClearColor(0, 0); R.clear(); R.render(o, tpc.camera); o.material = own; R.readRenderTargetPixels(to, 0, 0, W, H, px);
+        for (let q = 0; q < W * H; q++) if (px[q * 4 + 3] > 0.5) { all++; const s = px[q * 4 + 2], x = px[q * 4] - B.home.x, z = px[q * 4 + 1] - B.home.z, y = px[q * 4 + 3] - 10; if (s > 0.02) { lit++; if (![[0, 0], [0.05, 0], [-0.05, 0], [0, 0.05], [0, -0.05]].some(([u, v]) => B.wet(x + u, z + v) && abs(land().at(B.home.x + x + u, B.home.z + z + v) - y) < 0.035)) dry++; } if (s > 0.4) strong++; }
+      }
+      if (!edge) out.push(strong / all);
+    }
+    probes.flat().forEach(([, p]) => p.dispose());
+  }
+  R.setRenderTarget(null); to.dispose(); out.sort((a, b) => a - b); const low = out[Math.floor(out.length * 0.1)], mid = out[out.length >> 1];
+  return ok(runs >= 13 && off === 0 && dry <= lit * 0.002 && mid > 0.9 && low > 0.7, say({ runs, off, lit, dry, looks: out.length, least: out[0], low, mid }));
+}, { readback: true });
 
 whStory('stand-in-the-lane-or-step-out', 'Stand in its lane and the body hits you once as it passes; step out after the reflection has gone and it misses; the reflection itself never hurts.', () => {
   const S = SK().forerun, out = {};
