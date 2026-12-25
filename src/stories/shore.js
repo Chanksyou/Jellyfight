@@ -134,7 +134,7 @@ story('shore/the-salt-is-never-white', {
 });
 
 story('shore/the-scenery-sits-back-from-a-fight', {
-  about: "All the shore's scenery sinks a little into its haze (look.css --shore-quiet) and nothing that fights does: behind the same fight, on two grounds, the picture is at least 8% less busy than without it, while the bugs look as they did, and no Elite has it.",
+  about: "All the shore's scenery sinks a little into its haze (look.css --shore-quiet) and nothing that fights does: behind the same fight, on two grounds, the picture is at least 8% less busy than without it, while the bugs look as they did, and no Elite has it, nor what else here can hurt the jelly: the tide, the thin salt it breaks, the lightning.",
   shore: true, readback: true,
   setup() { fresh({ bubbles: false, lash: false }); },
   play() {
@@ -155,8 +155,9 @@ story('shore/the-scenery-sits-back-from-a-fight', {
     const diff = (a, k, q) => Math.abs(a[k] - a[q]) + Math.abs(a[k + 1] - a[q + 1]) + Math.abs(a[k + 2] - a[q + 2]);
     // the Elites draw with the shore's own shaders, so each has the dial, and has it at nothing
     const elites = run.elites.alive.map((e) => [e.kind, e.brain.model.uniforms.uHush?.value]);   // (the plates the Saltwright breaks out of the ground are ground, and look it)
+    const dangers = []; M.root.traverse((o) => { if (/^shore (tide|thin salt|bolt)$/.test(o.material?.name)) dangers.push([o.material.name, o.material.uniforms.uHush.value]); });
     for (const kind of ['crystals', 'reef']) { const p = L.places.find((q) => q.kind === kind); look(p.x * 0.72, p.z * 0.72, Math.atan2(p.x, p.z)); }
-    return ok(dial.size === 1 && elites.length === 3 && elites.every(([, has]) => has === 0) && seen.every((s) => s.less > 0.08 && s.of > 30 && s.bug < s.land / 2), { set, seen, elites });
+    return ok(dial.size === 1 && elites.length === 3 && dangers.length === 3 && [...elites, ...dangers].every(([, has]) => has === 0) && seen.every((s) => s.less > 0.08 && s.of > 30 && s.bug < s.land / 2), { set, seen, elites, dangers });
   },
 });
 story('shore/a-phone-can-draw-it', {
