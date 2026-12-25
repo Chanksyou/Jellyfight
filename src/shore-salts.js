@@ -34,42 +34,56 @@ const { min, max, abs, cos, sin, hypot, PI } = Math;
 
 // --- shapes: a growing pile of corners. aSkin: how far along it has grown (m: its layers lie across this), how much bare shell shows (0..1), light of its own
 // (a seam; below 0: how deep in a hole it is), what it is made of. What is alive is softer: how far along (0..1), 1 for a black bead of an eye, and 0 weed .. 1 flesh. aPart: which part of the crab moves it, how far it lifts with a breath (m), which ring of plates it is on
+//
+// It has two grades. `ix`: all of it, for whoever is near; `far`: through every other corner, and without what is too small to be seen from there. `to`: the two
+// corners each lies between in that one (itself, if it is in it). `runs`: where a new piece begins, or an old one goes on: each piece has its grade for itself (Grades)
 class Pile {
-  constructor() { this.n = 0; this.at = new Float32Array(3 << 12); this.skin = new Float32Array(4 << 12); this.part = new Float32Array(3 << 12); this.ix = []; this.now = [0, 0, 0]; this.hull = []; this.hard = false; }
+  constructor() { this.far = []; this.runs = []; this.small = false; this.to = new Uint16Array(2 << 12); this.n = 0; this.at = new Float32Array(3 << 12); this.skin = new Float32Array(4 << 12); this.part = new Float32Array(3 << 12); this.ix = []; this.now = [0, 0, 0]; this.hull = []; this.hard = false; }
   corner(x, y, z, run = 0, bare = 0, light = 0, made = SALTED) {
-    const n = this.n++, k = n * 3, s = n * 4; if (k === this.at.length) for (const a of ['at', 'skin', 'part']) { const b = new Float32Array(this[a].length * 2); b.set(this[a]); this[a] = b; }
-    const { at, skin, part, now } = this; at[k] = x; at[k + 1] = y; at[k + 2] = z; skin[s] = run; skin[s + 1] = bare; skin[s + 2] = light; skin[s + 3] = made; part[k] = now[0]; part[k + 1] = now[1]; part[k + 2] = now[2];
+    const n = this.n++, k = n * 3, s = n * 4; if (k === this.at.length) for (const a of ['at', 'skin', 'part', 'to']) { const b = new this[a].constructor(this[a].length * 2); b.set(this[a]); this[a] = b; }
+    const { at, skin, part, now, to } = this; to[n * 2] = to[n * 2 + 1] = n; at[k] = x; at[k + 1] = y; at[k + 2] = z; skin[s] = run; skin[s + 1] = bare; skin[s + 2] = light; skin[s + 3] = made; part[k] = now[0]; part[k + 1] = now[1]; part[k + 2] = now[2];
     return n;
   }
+  mark(piece) { this.runs.push([piece, this.ix.length, this.far.length]); }
+  // corners in rows, from `from` on: in the far grade only every other one, of every other row
+  thin(from, rows, sides) {
+    const { to } = this, at = (j, i) => from + j * sides + i % sides;
+    for (let j = 0; j < rows; j++) for (let i = 0; i < sides; i++) { const u = j & 1 && j < rows - 1 ? 1 : 0, v = i & 1, k = at(j, i) * 2; to[k] = at(j - u, i + v); to[k + 1] = at(j + u, i + (v ? sides - 1 : 0)); }
+  }
+  // what has been put down since corner `n` and triangle corner `i` is in the far grade as it is; or, if it is `small`, not at all: it goes down into its root
+  end(n, i, small) { if (small) this.to.fill(n, n * 2, this.n * 2); else for (; i < this.ix.length; i++) this.far.push(this.ix[i]); }
   // rows of corners joined one to the next, each row a closed loop: point(row, k, round 0..1) puts one down. The last row is drawn together. What is `hard`
   // goes into the `hull` too, through every other corner: enough to bump into, to climb and to throw a shadow
   loft(rows, sides, point, inward = false) {
-    const from = this.n, { ix, hull } = this;
+    const from = this.n, { ix, hull, far } = this, begun = ix.length, solid = hull.length;
     for (let j = 0; j < rows; j++) for (let i = 0; i < sides; i++) point(j, i, i / sides);
     // (whichever way round it was put down, it faces out: away from the middle of its own row; or `inward`, as a hole does halfway down it)
     const P = this.at, row = (from + (rows >> 1) * sides) * 3; let x = 0, y = 0, z = 0, out = 0; for (let k = row; k < row + sides * 3; k += 3) { x += P[k] / sides; y += P[k + 1] / sides; z += P[k + 2] / sides; }
     for (let i = 0; i < sides; i++) { const p = row + i * 3, q = row + (i + 1) % sides * 3, u = p + sides * 3, a = P[q] - P[p], b = P[q + 1] - P[p + 1], c = P[q + 2] - P[p + 2], d = P[u] - P[p], e = P[u + 1] - P[p + 1], f = P[u + 2] - P[p + 2]; out += (b * f - c * e) * (P[p] - x) + (c * d - a * f) * (P[p + 1] - y) + (a * e - b * d) * (P[p + 2] - z); }
     const over = out < 0 !== inward, quad = (to, a, b, c, d) => { if (over) to.push(b, a, c, d, b, c); else to.push(a, b, c, b, d, c); };
     for (let k = from; k < from + (rows - 1) * sides; k += sides) for (let i = 0; i < sides; i++) { const n = (i + 1) % sides; quad(ix, k + i, k + n, k + sides + i, k + sides + n); }
-    if (this.hard) for (let j = 0; j < rows - 1; j += 2) { const a = from + j * sides, b = from + min(j + 2, rows - 1) * sides; for (let i = 0; i < sides; i += 2) { const n = min(i + 2, sides) % sides; quad(hull, a + i, a + n, b + i, b + n); } }
+    if (!this.hard) this.end(from, begun, this.small);
+    else for (let j = 0; j < rows - 1; j += 2) { const a = from + j * sides, b = from + min(j + 2, rows - 1) * sides; for (let i = 0; i < sides; i += 2) { const n = min(i + 2, sides) % sides; quad(hull, a + i, a + n, b + i, b + n); } }
+    if (this.hard) { this.thin(from, rows, sides); for (let k = solid; k < hull.length; k++) far.push(hull[k]); }
     return from;
   }
   // a crystal: `sides` flat faces and a skew point. From p, along d (a unit), so long and so thick
   crystal(p, d, long, r, random, sides = 5 + (random() * 2 | 0)) {
     // (u and v lie across it)
     const flat = abs(d.y) > 0.9, m = flat ? hypot(d.y, d.z) : hypot(d.x, d.z), ux = flat ? 0 : d.z / m, uy = flat ? -d.z / m : 0, uz = flat ? d.y / m : -d.x / m, vx = d.y * uz - d.z * uy, vy = d.z * ux - d.x * uz, vz = d.x * uy - d.y * ux;
-    const turn = random() * TAU, tip = 0.62 + 0.2 * random(), su = (random() - 0.5) * r, sv = (random() - 0.5) * r;
+    const from = this.n, begun = this.ix.length, turn = random() * TAU, tip = 0.62 + 0.2 * random(), su = (random() - 0.5) * r, sv = (random() - 0.5) * r;
     const at = (k, up, run) => { const a = turn + (k + 0.25 * sin(k * 5 + turn)) / sides * TAU, q = up ? r : r * 0.92, c = cos(a) * q, e = sin(a) * q, l = up ? long * (tip + 0.1 * sin(k * 3 + turn)) : 0; return this.corner(p.x + d.x * l + ux * c + vx * e, p.y + d.y * l + uy * c + vy * e, p.z + d.z * l + uz * c + vz * e, run, 0, 0, CRYSTAL); };
     for (let k = 0; k < sides; k++) {
       const n = (k + 1) % sides, a = at(k, false, 0), b = at(n, false, 0), c = at(n, true, 0.8), e = at(k, true, 0.8); this.ix.push(a, b, c, a, c, e);
       const f = at(k, true, 0.8), g = at(n, true, 0.8), h = this.corner(p.x + d.x * long + ux * su + vx * sv, p.y + d.y * long + uy * su + vy * sv, p.z + d.z * long + uz * su + vz * sv, 1, 0, 0, CRYSTAL); this.ix.push(f, g, h);
     }
+    this.end(from, begun, long < 0.03);
   }
   // a tuft of something soft, `many` strands of it out of one spot: each so long, going `d` and then hanging. `hue`: 0 weed .. 1 flesh
-  strands(p, d, long, many, thick, spread, droop, hue, random) {
+  strands(p, d, long, many, thick, spread, droop, hue, random, rows = 4) {
     for (let i = 0; i < many; i++) {
       const w = (i + random() * 0.6) / many * TAU, l = long * (0.65 + 0.5 * random()), x = d.x + cos(w) * spread, z = d.z + sin(w) * spread;
-      this.loft(4, 3, (j, _, v) => { const u = j / 3, q = thick * (1 - u * u) + 0.0002; this.corner(p.x + x * l * u + cos(v * TAU) * q, p.y + (d.y * u - droop * u * u) * l, p.z + z * l * u + sin(v * TAU) * q, u, 0, hue, ALIVE); });
+      this.loft(rows, 3, (j, _, v) => { const u = j / (rows - 1), q = thick * (1 - u * u) + 0.0002; this.corner(p.x + x * l * u + cos(v * TAU) * q, p.y + (d.y * u - droop * u * u) * l, p.z + z * l * u + sin(v * TAU) * q, u, 0, hue, ALIVE); });
     }
   }
   // several of them, out of one spot, leaning off `d`
@@ -87,6 +101,45 @@ class Pile {
     g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('aSkin', new THREE.BufferAttribute(this.skin.slice(0, n * 4), 4)); g.setIndex(ix);
     return g;
   }
+}
+// What stands far off is drawn in its far grade, a piece at a time, out of one buffer. Nobody sees one go over into the other: well before, a corner that is not in the
+// far grade has drawn in, as the camera went, to where it lies on the line between its two neighbours (aFar, aFarN, aFarSkin, in STONE_VERTEX), or into its root
+const REACH = 1.6, SMALL = 1.2, DIM = 2.4;      // m from the camera: beyond this a piece is all in its far grade; one of the Shy is; and a likeness in the brine is gone
+class Grades {
+  // `spots`: where it stands, if that is not where its corners are: boxes, from the least x, y, z to the most
+  constructor(mesh, pile, reach = REACH, spots) {
+    const { ix, far, runs, at } = pile, all = new Map(); this.mesh = mesh; this.reach = reach; this.fine = new Uint16Array(ix.length); this.far = new Uint16Array(far.length); let a = 0, b = 0;
+    runs.forEach(([key, from, begun], i) => { const next = runs[i + 1]; if (!all.has(key)) all.set(key, []); all.get(key).push([from, next ? next[1] : ix.length, begun, next ? next[2] : far.length]); });
+    this.pieces = [...all.values()].map((parts) => {
+      const p = { near: true, a, b, spots }; let x0 = 9, y0 = 9, z0 = 9, x1 = -9, y1 = -9, z1 = -9;
+      for (const [from, to, begun, end] of parts) {
+        for (let k = from; k < to; k++) { const c = this.fine[a++] = ix[k], x = at[c * 3], y = at[c * 3 + 1], z = at[c * 3 + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+        for (let k = begun; k < end; k++) this.far[b++] = far[k];
+      }
+      p.spots ||= [[x0, y0, z0, x1, y1, z1]]; p.to = a; p.end = b; return p;
+    });
+    mesh.geometry.setIndex(this.index = new THREE.BufferAttribute(new Uint16Array(ix.length), 1).setUsage(THREE.DynamicDrawUsage)); this.lay();
+  }
+  // where the camera is. (A piece that goes and comes back does not go over each time)
+  look(eye) {
+    let turned = false;
+    for (const p of this.pieces) { let d = 99; for (const s of p.spots) d = min(d, hypot(max(s[0] - eye.x, 0, eye.x - s[3]), max(s[1] - eye.y, 0, eye.y - s[4]), max(s[2] - eye.z, 0, eye.z - s[5]))); const near = d < this.reach + (p.near ? 0.25 : 0.1); if (near !== p.near) { p.near = near; turned = true; } }
+    if (turned) this.lay();
+  }
+  lay() {
+    const { index, fine, far } = this, I = index.array; let n = 0;
+    for (const p of this.pieces) if (p.near) for (let k = p.a; k < p.to; k++) I[n++] = fine[k]; else for (let k = p.b; k < p.end; k++) I[n++] = far[k];
+    index.clearUpdateRanges(); index.addUpdateRange(0, n); index.needsUpdate = true; this.mesh.geometry.setDrawRange(0, n); this.mesh.visible = n > 0;
+  }
+}
+// what each corner has become by the far grade: the middle of the two it lies between. (Lit first)
+function withFar(g, { n, to }) {
+  const { position: { array: P }, normal: { array: N }, aSkin: { array: K }, aLit: { array: L } } = g.attributes, F = new Float32Array(n * 4), M = new Int8Array(n * 4), S = new Int8Array(n * 4);
+  for (let k = 0; k < n; k++) {
+    const a = to[k * 2], b = to[k * 2 + 1], o = k * 4; for (let i = 0; i < 3; i++) { F[o + i] = (P[a * 3 + i] + P[b * 3 + i]) / 2; M[o + i] = 63.5 * (N[a * 3 + i] + N[b * 3 + i]); }
+    F[o + 3] = (K[a * 4] + K[b * 4]) / 2; M[o + 3] = 63.5 * (L[a * 3 + 1] + L[b * 3 + 1]); S[o] = 31.75 * (K[a * 4 + 1] + K[b * 4 + 1]); S[o + 1] = 63.5 * (K[a * 4 + 2] + K[b * 4 + 2]); S[o + 2] = 63.5 * (L[a * 3] + L[b * 3]);
+  }
+  g.setAttribute('aFar', new THREE.BufferAttribute(F, 4)); g.setAttribute('aFarN', new THREE.BufferAttribute(M, 4, true)); g.setAttribute('aFarSkin', new THREE.BufferAttribute(S, 4, true)); return g;
 }
 // the same corners, other triangles
 const again = (g, ix) => { const h = new THREE.BufferGeometry(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setIndex(ix); return h; };
@@ -134,6 +187,9 @@ const STONE_VERTEX = /* glsl */`
 #include <common>
 #include <logdepthbuf_pars_vertex>
 attribute vec4 aSkin; attribute vec3 aLit;
+#ifndef GLASS
+attribute vec4 aFar, aFarN, aFarSkin;      // where it is, and what is there, in the far grade: x, y, z, how far along; how it faces, the moon; half how bare, its own light, the sky
+#endif
 varying vec3 vAt, vN, vOn; varying vec4 vSkin; varying vec2 vLit;
 #ifdef BODY
 attribute vec3 aPart; uniform mat4 uPose[BODY];
@@ -146,7 +202,16 @@ ${LIKENESS_VERTEX}
 #endif
 ${SHARED}
 void main() {
-  vec3 p = position; vN = normal; vOn = position; vSkin = aSkin; vLit = aLit.xy; float soft = step(2.5, aSkin.w);
+  vec3 p = position; vN = normal; vSkin = aSkin; vLit = aLit.xy; float soft = step(2.5, aSkin.w);
+  #ifndef GLASS
+  #ifdef SHY
+  float off = smoothstep(${(SMALL - 0.45).toFixed(2)}, ${SMALL.toFixed(2)}, distance(cameraPosition, instanceMatrix[3].xyz));
+  #else
+  float off = smoothstep(${(REACH - 0.45).toFixed(2)}, ${REACH.toFixed(2)}, distance(cameraPosition, position));
+  #endif
+  p = mix(p, aFar.xyz, off); vN = mix(vN, aFarN.xyz, off); vSkin.xyz = mix(vSkin.xyz, vec3(aFar.w, aFarSkin.x * 2.0, aFarSkin.y), off); vLit = mix(vLit, vec2(aFarSkin.z, aFarN.w), off);
+  #endif
+  vOn = p;
   #ifdef SHY
   // (it looks about, slowly, and its gills never keep still)
   float t = uT * 1.1 + aOut.y * 40.0; p *= 0.55 + 0.45 * aOut.x; p.xy += vec2(sin(t * 0.63), 0.6 * sin(t * 0.41)) * 0.16 * max(0.0, p.z) * aOut.x; p.xy *= 1.0 + 0.16 * aSkin.x * sin(uT * 2.3 + aOut.y * 9.0 + position.y * 300.0); p.z += 0.036 * (aOut.x - 1.0);
@@ -201,7 +266,7 @@ vec4 grain(vec3 p, vec3 w) { return texture2D(uNoise, p.xz) * w.y + texture2D(uN
 float dice(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() {
   #ifdef GLASS
-  float seen = mirrored(); if (seen < 0.02) discard;
+  float seen = mirrored() * smoothstep(${DIM.toFixed(1)}, ${(DIM - 0.6).toFixed(1)}, distance(vAt, cameraPosition)); if (seen < 0.02) discard;
   #else
   ${CLEAR}
   #endif
@@ -286,33 +351,50 @@ class Stillclaw {
     this.body = new THREE.Group(); this.parts = {}; this.list = [this.body];
     const P = (a, r) => [cos(a) * r, sin(a) * r], root_ = land.deepRoot.find(([x, z]) => hypot(x, z) > 0.85), front = Math.atan2(root_[1], root_[0]), way = this.way = { x: cos(front), z: sin(front) };
     let moat = 0; for (let a = 0; a < TAU; a += 0.1) for (const r of [0.8, 0.9]) moat = max(moat, land.level(...P(a, r))); this.moat = moat;
-    // a part, turning at p, facing along (x, z). Everything put down until the next belongs to it
-    const part = (name, p, x, z, of = this.body) => { const joint = new THREE.Group(), frame = new THREE.Group(); frame.position.set(...p); frame.rotation.y = Math.atan2(x, z); frame.add(joint); this.body.add(frame); frame.updateMatrixWorld(true); of.attach(frame); this.parts[name] = joint; this.list.push(joint); pile.now = [this.list.length - 1, 0, 0]; return joint; };
+    // a part, turning at p, facing along (x, z). Everything put down until the next belongs to it, and is a piece of the crab
+    const part = (name, p, x, z, of = this.body) => { const joint = new THREE.Group(), frame = new THREE.Group(); frame.position.set(...p); frame.rotation.y = Math.atan2(x, z); frame.add(joint); this.body.add(frame); frame.updateMatrixWorld(true); of.attach(frame); this.parts[name] = joint; this.list.push(joint); pile.now = [this.list.length - 1, 0, 0]; pile.mark(this.list.length - 1); return joint; };
+    // (what grows on its back goes with the piece of that which it is on: its crest, or one of twelve sides)
+    const onBack = (x, z) => pile.mark(hypot(x, z) < 0.36 ? 'crest' : 'side' + ((Math.atan2(z, x) / TAU + 1) * SIDES % SIDES | 0));
 
     // --- its back. Three rings of plates over the hill, each reaching out over the next. Where a road runs they lie flat in the ground, worn down to it (under a Warning,
     // which is drawn 4 mm up), and stop no one
-    const worn = [], NA = 144, seams = [0, 1, 2].map((t) => { const l = [], many = [7, 11, 16][t]; for (let i = 0; i < many; i++) l.push((i + R(-0.24, 0.24)) / many * TAU); return l; });
+    const worn = {}, NA = 144, SIDES = 12, seams = [0, 1, 2].map((t) => { const l = [], many = [7, 11, 16][t]; for (let i = 0; i < many; i++) l.push((i + R(-0.24, 0.24)) / many * TAU); return l; });
     const plate = (t, a) => { const l = seams[t]; let i = l.findIndex((s) => s > a); const hi = i < 0 ? l[0] + TAU : l[i], lo = i <= 0 ? l[l.length - 1] - (i < 0 ? 0 : TAU) : l[i - 1], u = (a - lo) / (hi - lo); return { u, wide: hi - lo, edge: min(a - lo, hi - a), own: sin(lo * 37 + t * 5) }; };
     const rise = at(0, 0) - moat, RING = [[0.02, 0.36, 1.13, 1.06], [0.31, 0.55, 1.05, 0.88], [0.48, 0.71, 0.86, 0.53]].map(([a, b, c, d]) => [a, b, moat + c * rise, moat + d * rise]), turned = (a) => abs(Math.atan2(sin(a - front), cos(a - front)));
     let last = null;
     RING.forEach(([r0, r1, high, low], t) => {
-      const from = pile.n, rows = [0, 0.2, 0.42, 0.6, 0.76, 0.88, 0.96, 1, 1.01, 0.985, 0.93], lip = rows.length - 4, covered = [];
+      const from = pile.n, rows = [0, 0.2, 0.42, 0.64, 0.84, 0.93, 1, 1.01, 0.93], lip = 6, covered = [];
       // (how far out it reaches each way: every plate's edge is bowed, and the foremost of its rim run out into teeth)
       const round = Array.from({ length: NA }, (_, i) => { const a = i / NA * TAU, q = plate(t, a), arch = 1 - (2 * q.u - 1) ** 2, tooth = t === 2 ? smooth(1.9, 0.7, turned(a)) : 0; return { c: cos(a), s: sin(a), edge: q.edge, own: q.own, arch, tooth, out: r1 + 0.012 * q.own + (0.045 + 0.012 * q.own) * (arch - 0.5) + tooth * 0.05 * max(0, 1 - abs(q.u - 0.62) * 2.6) ** 1.6 + 0.014 * own(a * 6, t * 9) }; });
       rows.forEach((k, j) => {
         for (let i = 0; i < NA; i++) {
           const { c, s, edge, own: mine, arch, tooth, out } = round[i], r = r0 + (out - r0) * k, past = last ? r - last[i].out : -1, shut = past > -0.01 ? 0.75 * smooth(0.05, 0.004, past) : 0, x = c * r, z = s * r, cover = smooth(ROAD - 0.02, ROAD + 0.17, toWay(x, z) - 0.07 * max(0, own(x * 5 + 7, z * 5)));      // (the salt has drifted up its sides)
           const g = at(x, z), dome = high + (low - high) * k * k + 0.012 * arch * smooth(0.1, 0.8, k) + 0.012 * own(x * 9, z * 9) + tooth * 0.024 * k ** 4;
-          const seam = smooth(0.02 / r, 0.004 / r, edge), under = j > lip ? [0.012, 0.026, 0.034][j - lip - 1] * (t === 2 ? 1.5 : 1) : 0, flat = g + 0.0038 - 0.0004 * t - 0.0018 * smooth(0.6, 0.72, r) - (j > lip ? 0.01 : 0);
-          const y = flat + (max(g + 0.004, dome) - seam * 0.012 * smooth(0.4, 0.9, cover) - under - flat) * cover; covered.push(cover);
+          const tucked = last ? smooth(-0.005, -0.05, past) : 0, seam = smooth(0.02 / r, 0.004 / r, edge), under = j > lip ? [0.014, 0.034][j - lip - 1] * (t === 2 ? 1.5 : 1) : 0, flat = g + 0.0038 - 0.0004 * t - 0.0018 * smooth(0.6, 0.72, r) - (j > lip ? 0.01 : 0);
+          const y = flat + (max(g + 0.004, dome) - seam * 0.012 * smooth(0.4, 0.9, cover) - under - 0.03 * tucked - flat) * cover; covered.push(last && past < -0.05 ? -1 : cover);      // (-1: right in under the plate before it, where no one sees it)
           pile.now[1] = 0.0045 * cover * (0.3 + 0.7 * k); pile.now[2] = t;
           // (salt has gathered along its edge; and it is dark just under the edge of the one before)
-          pile.corner(x, y, z, r + 0.02 * own(x * 7, z * 7), j > lip ? 1.1 : 1.04 + 0.1 * mine - 0.75 * smooth(0.8, 0.98, k), (0.12 + 0.88 * cover ** 3) * max(seam * smooth(0.15, 0.4, k), j > lip + 1 ? 0.36 : j > lip ? 0.16 : 0) - shut);
+          pile.corner(x, y, z, r + 0.02 * own(x * 7, z * 7), j > lip ? 1.1 : 1.04 + 0.1 * mine - 0.75 * smooth(0.76, 0.97, k), (0.12 + 0.88 * cover ** 3) * max(seam * smooth(0.15, 0.4, k), j > lip + 1 ? 0.36 : j > lip ? 0.16 : 0) - shut);
         }
       });
-      const lay = (j, l, step, to, or) => { for (let i = 0; i < NA; i += step) { const a = j * NA + i, b = j * NA + (i + step) % NA, c = l * NA + i, d = l * NA + (i + step) % NA; (max(covered[a], covered[b], covered[c], covered[d]) > 0.15 ? to : or)?.push(a + from, b + from, c + from, b + from, d + from, c + from); } };
-      for (let j = 1; j < rows.length; j++) lay(j - 1, j, 1, pile.ix, worn);
-      for (const [j, l] of [[0, 2], [2, 4], [4, 6], [6, 8], [8, 10]]) lay(j, l, 2, pile.hull);
+      const cover = (j, i) => covered[j * NA + i % NA], lay = (to, j, i, step) => { const a = from + j * NA + i, b = from + j * NA + (i + step) % NA, c = a + step * NA, d = b + step * NA; to.push(a, b, c, b, d, c); }, { at: A, to: T, skin: K } = pile, still = new Set(), thinned = new Set();
+      pile.thin(from, rows.length, NA);
+      for (let s = 0, many = t ? SIDES : 1; s < many; s++) {
+        const key = t ? 'side' + s : 'crest', flat = worn[key] ||= []; pile.mark(key);
+        for (let j = 0; j < rows.length - 1; j += 2) for (let i = s * NA / many; i < (s + 1) * NA / many; i += 2) {
+          let most = -1, even = true; for (let k = 0; k < 9; k++) most = max(most, cover(j + (k / 3 | 0), i + k % 3)); if (most < 0) continue;
+          // (a square of four. `up` > 0.15: it stands up out of the ground. The under side of a rim that is worn down is in the ground)
+          const between = [1, 3, 4, 5, 7].map((k) => from + (j + (k / 3 | 0)) * NA + (i + k % 3) % NA), four = (stands, lies) => { for (let k = 0; k < 4; k++) { const J = j + (k >> 1), I = i + (k & 1), up = max(cover(J, I), cover(J, I + 1), cover(J + 1, I), cover(J + 1, I + 1)); if (up >= 0 && (J <= lip || up > 0.02)) lay(up > 0.15 ? stands : lies, J, I, 1); } };
+          if (most > 0.15) { four(pile.ix, flat); lay(pile.hull, j, i, 2); lay(pile.far, j, i, 2); }
+          // (what is worn down into a road is the same from near and from far: four squares, or one where the road is so even that it neither goes under nor comes up out of it, over a Warning, and nothing shows on it)
+          else {
+            for (const k of between) { const a = T[k * 2], b = T[k * 2 + 1], up = (A[a * 3 + 1] + A[b * 3 + 1]) / 2 - A[k * 3 + 1]; if (up > 0.0003 || up < -0.0006 || abs(K[a * 4 + 2] + K[b * 4 + 2] - 2 * K[k * 4 + 2]) > 0.06 || abs(K[a * 4 + 1] + K[b * 4 + 1] - 2 * K[k * 4 + 1]) > 0.2) even = false; }
+            if (even) { lay(flat, j, i, 2); for (const k of between) for (let m = 0; m < 3; m++) A[k * 3 + m] = (A[T[k * 2] * 3 + m] + A[T[k * 2 + 1] * 3 + m]) / 2; } else four(null, flat);
+          }
+          for (const k of between) (even ? thinned : still).add(k);
+        }
+      }
+      for (const k of still) if (!thinned.has(k)) T[k * 2] = T[k * 2 + 1] = k;
       last = round;
     });
     const shell = pile.ix.length; pile.hard = true;
@@ -368,34 +450,34 @@ class Stillclaw {
 
     // --- crystals crown it: along the crests of its plates and on the knuckles of its claws
     const crown = [];
-    const up = new THREE.Vector3(), p = new THREE.Vector3(), solid = pile.ix.length; pile.hard = false; pile.now = [0, 0.003, 2]; for (const k of worn) pile.ix.push(k);
+    const up = new THREE.Vector3(), p = new THREE.Vector3(), solid = pile.ix.length; pile.hard = false; pile.now = [0, 0.003, 2]; for (const key in worn) { pile.mark(key); for (const k of worn[key]) { pile.ix.push(k); pile.far.push(k); } }
     for (let i = 0, many = 0; i < 900 && many < 24; i++) {
       const a = R(0, TAU), r = R(0.42, 0.62), [x, z] = P(a, r); if (toWay(x, z) < ROAD + 0.1 || crown.some((c) => hypot(c[0] - x, c[1] - z) < 0.1)) continue;
-      const y = this.top(x, z); crown.push([x, z]); up.set(x / r * 0.35, 1, z / r * 0.35).normalize(); pile.cluster(p.set(x, y, z), up, R(0.035, 0.07) * (many % 4 ? 1 : 1.8), 3 + (random() * 4 | 0), random); many++;
+      const y = this.top(x, z); crown.push([x, z]); up.set(x / r * 0.35, 1, z / r * 0.35).normalize(); onBack(x, z); pile.cluster(p.set(x, y, z), up, R(0.035, 0.07) * (many % 4 ? 1 : 1.8), 3 + (random() * 4 | 0), random); many++;
     }
     // and where brine has run off its edge for an age, the salt hangs from it
-    for (let k = 0, many = 0; k < shell && many < 44; k += 3 * (7 + (random() * 40 | 0))) {
+    pile.small = true; for (let k = 0, many = 0; k < shell && many < 44; k += 3 * (7 + (random() * 40 | 0))) {
       const c = pile.ix[k], x = pile.at[c * 3], y = pile.at[c * 3 + 1], z = pile.at[c * 3 + 2], r = hypot(x, z); if (r < 0.68 || pile.part[c * 3 + 2] !== 2 || pile.skin[c * 4 + 2] < 0.28 || y < at(x, z) + 0.02) continue;
-      const long = R(0.015, 0.06), thick = 0.004 + long * 0.12; many++; pile.loft(4, 4, (j, _, v) => { const u = j / 3, q = thick * (1 - u) ** 0.8 + 0.0008; pile.corner(x + cos(v * TAU) * q, y + 0.008 - u * long, z + sin(v * TAU) * q, u * long, 0); });
+      const long = R(0.015, 0.06), thick = 0.004 + long * 0.12; many++; onBack(x, z); pile.loft(4, 3, (j, _, v) => { const u = j / 3, q = thick * (1 - u) ** 0.8 + 0.0008; pile.corner(x + cos(v * TAU) * q, y + 0.008 - u * long, z + sin(v * TAU) * q, u * long, 0); });
     }
-    for (const k of this.knuckles) { pile.now = [k.part, 0, 0]; pile.cluster(p.set(k.x, k.y, k.z), up.set(k.nx, 1, k.nz).normalize(), k.long, 4, random); }
+    for (const k of this.knuckles) { pile.now = [k.part, 0, 0]; pile.mark(k.part); pile.cluster(p.set(k.x, k.y, k.z), up.set(k.nx, 1, k.nz).normalize(), k.long, 4, random); }
     for (let r = 0.1; r < 0.72; r += 0.16) ctx.rooted.push(...Array.from({ length: Math.ceil(r * 14) }, (_, i, { length } = { length: Math.ceil(r * 14) }) => { const [x, z] = P(i / length * TAU, r); return { x, z, r: 0.12 }; }));
 
     // --- and what lives on it. Barnacles, a few together on whatever lies flat enough: as it breathes in, each draws its lid down and a little plume comes up;
     // and weed in its seams, and hanging in the brine from its edge
-    pile.now = [0, 0, 0]; const e = new THREE.Vector3(), g = new THREE.Vector3(), homes = [];
+    pile.now = [0, 0, 0]; const e = new THREE.Vector3(), g = new THREE.Vector3(), homes = []; let since = 0;
     for (let i = 0; i < 6000 && homes.length < 40; i++) {
       const k = (random() * solid / 3 | 0) * 3, a = pile.ix[k] * 3, b = pile.ix[k + 1] * 3, c = pile.ix[k + 2] * 3, A = pile.at, y = A[a + 1]; if (y < moat + 0.025 || pile.skin[a / 3 * 4 + 3] !== SALTED || pile.skin[a / 3 * 4 + 2] > 0.28 || pile.part[a] >= limbs || y < at(A[a], A[a + 2]) + 0.03) continue;
       e.set(A[b] - A[a], A[b + 1] - y, A[b + 2] - A[a + 2]); g.set(A[c] - A[a], A[c + 1] - y, A[c + 2] - A[a + 2]); e.cross(g).normalize(); if (e.y < 0.62) continue;
-      p.set(A[a], y, A[a + 2]); let near = 9; for (const h of homes) near = min(near, h.distanceTo(p)); if (near < 0.016 || (homes.length % 6 ? near > 0.055 : near < 0.055)) continue;
-      const r = R(0.006, 0.0125), h = r * R(0.8, 1.2), x = p.x, z = p.z, who = pile.part[a], lift = pile.part[a + 1], ring_ = pile.part[a + 2]; homes.push(p.clone()); pile.now = [who, lift, ring_];
-      const ring = (rows, light_) => pile.loft(rows.length, 7, (j, m, v) => { const [q, up_] = rows[j], w = v * TAU, s = q * r * (1 + (m % 2 ? 0.1 : -0.08) * (q > 0.6 ? 1 : 0)); pile.corner(x + cos(w) * s + e.x * up_ * h, y + e.y * up_ * h, z + sin(w) * s + e.z * up_ * h, 0.3 + up_ * h, 0, light_, SALTED); });
+      p.set(A[a], y, A[a + 2]); let near = 9; for (const h of homes) near = min(near, h.distanceTo(p)); if (near < 0.016 || (homes.length % 6 && since++ < 300 ? near > 0.055 : near < 0.055)) continue; since = 0;      // (a few together, then a few somewhere else; or sooner, if there is no more room by these)
+      const r = R(0.006, 0.0125), h = r * R(0.8, 1.2), x = p.x, z = p.z, who = pile.part[a], lift = pile.part[a + 1], ring_ = pile.part[a + 2]; homes.push(p.clone()); pile.now = [who, lift, ring_]; if (who) pile.mark(who); else onBack(x, z);
+      const ring = (rows, light_) => pile.loft(rows.length, 6, (j, m, v) => { const [q, up_] = rows[j], w = v * TAU, s = q * r * (1 + (m % 2 ? 0.1 : -0.08) * (q > 0.6 ? 1 : 0)); pile.corner(x + cos(w) * s + e.x * up_ * h, y + e.y * up_ * h, z + sin(w) * s + e.z * up_ * h, 0.3 + up_ * h, 0, light_, SALTED); });
       ring([[1.35, -0.3], [0.95, 0.5], [0.64, 1], [0.5, 0.3]], 0); pile.now = [who, lift - 0.5 * h, ring_]; ring([[0.52, 0.86], [0.02, 0.98]], 0);
-      pile.now = [who, lift + 1.25 * h, ring_]; pile.strands(p.set(x, y - 0.2 * h, z), g.set(0, 1, 0), r * 1.35, 3, r * 0.15, 0.45, 0.05, 1, random);
+      pile.now = [who, lift + 1.25 * h, ring_]; pile.strands(p.set(x, y - 0.2 * h, z), g.set(0, 1, 0), r * 1.35, 3, r * 0.15, 0.45, 0.05, 1, random, 3);
     }
-    for (let i = 0, many = 0; i < 9000 && many < 20; i++) {
+    pile.small = false; for (let i = 0, many = 0; i < 9000 && many < 20; i++) {
       const c = pile.ix[random() * shell | 0], x = pile.at[c * 3], y = pile.at[c * 3 + 1], z = pile.at[c * 3 + 2], r = hypot(x, z); if (pile.skin[c * 4 + 2] < 0.7 || r < 0.35 || y < at(x, z) + 0.025) continue;
-      pile.now = [0, pile.part[c * 3 + 1], pile.part[c * 3 + 2]]; many++; pile.strands(p.set(x, y, z), g.set(x / r * 0.55, 0.45, z / r * 0.55), R(0.025, 0.055), 4, 0.0022, 0.35, r > 0.68 ? 1.5 : 0.75, 0, random);
+      pile.now = [0, pile.part[c * 3 + 1], pile.part[c * 3 + 2]]; many++; onBack(x, z); pile.strands(p.set(x, y, z), g.set(x / r * 0.55, 0.45, z / r * 0.55), R(0.025, 0.055), 4, 0.0022, 0.35, r > 0.68 ? 1.5 : 0.75, 0, random);
     }
 
     // --- all of it, once as it is and once more in the brine: of that, only what lies out in it
@@ -425,7 +507,7 @@ class Stillclaw {
     });
     const hand = part(name, [wx, moat + 0.02, wz], ux, uz, arm), at = this.list.length - 1;
     // the palm, going on into the finger that does not move: [its outer edge, its inner, half its height, where its middle lies]
-    lay(34, 18, -0.02, 1, (t) => {
+    lay(32, 16, -0.02, 1, (t) => {
       const back = 0.42 + 0.58 * smooth(-0.02, 0.2, t), tip = smooth(0.46, 1, t), web = smooth(0.42, 0.5, t), o = -back * (1 - 0.8 * tip ** 1.7), n = (0.5 + 0.5 * smooth(0, 0.2, t)) * (1 - web) + web * (-0.34 + 0.24 * tip ** 2 + 0.06 * abs(sin(t * 40)) * smooth(1, 0.8, t)), end = t > 0.95 ? 0.25 + 0.75 * (1 - t) / 0.05 : 1;
       return [o, max(o + 0.05, n), (0.55 + 0.5 * smooth(0, 0.2, t)) * (1 - 0.5 * smooth(0.36, 0.56, t)) * (1 - 0.6 * smooth(0.6, 1, t)) * end, 0.26 - 0.42 * smooth(0.55, 1, t)];
     }, 0.72);
@@ -532,17 +614,17 @@ function settle({ at: A }, at, from, sides) {
 class Shy {
   constructor(root, material, homes, random) {
     const pile = new Pile(), n = homes.length, p = new THREE.Vector3(), d = new THREE.Vector3(), q = new THREE.Quaternion(), one = new THREE.Vector3(), m = new THREE.Matrix4();
-    const body = [[-0.022, 0.006], [-0.002, 0.0085], [0.01, 0.0108], [0.0185, 0.0104], [0.0245, 0.0068], [0.0268, 0.0004]];
+    pile.mark(0); pile.hard = true; const body = [[-0.022, 0.006], [-0.002, 0.0085], [0.01, 0.0108], [0.0185, 0.0104], [0.0245, 0.0068], [0.0268, 0.0004]];
     pile.loft(body.length, 9, (j, _, v) => pile.corner(cos(v * TAU) * body[j][1] * 1.12, sin(v * TAU) * body[j][1], body[j][0], j / 14, 0, 0.8, ALIVE));
     // (three leaves of gill either side, standing up like a crown, and two black beads of eyes)
     for (const s of [1, -1]) {
-      for (let i = 0; i < 3; i++) { const a = 0.3 + 0.52 * i; pile.loft(5, 3, (j, _, v) => { const u = j / 4, l = 0.0185 - 0.0025 * abs(i - 1), r = 0.0046 * sin(PI * min(1, u * 0.86 + 0.14)) ** 0.8, q = [cos(v * TAU) * r, sin(v * TAU) * r * 0.35]; pile.corner(s * (0.0075 + cos(a) * l * u - sin(a) * q[0]), 0.002 + sin(a) * l * u + cos(a) * q[0], 0.012 - 0.011 * u * u + q[1], 0.35 + 0.65 * u, 0, 1, ALIVE); }); }
-      pile.loft(4, 5, (j, _, v) => { const e = PI * (j / 3 - 0.5), r = 0.0034; pile.corner(s * 0.0062 + cos(v * TAU) * cos(e) * r, 0.003 + sin(e) * r, 0.02 + sin(v * TAU) * cos(e) * r, 0, 1, 1, ALIVE); });
+      for (let i = 0; i < 3; i++) { const a = 0.3 + 0.52 * i; pile.loft(4, 3, (j, _, v) => { const u = j / 3, l = 0.0185 - 0.0025 * abs(i - 1), r = 0.0046 * sin(PI * min(1, u * 0.86 + 0.14)) ** 0.8, q = [cos(v * TAU) * r, sin(v * TAU) * r * 0.35]; pile.corner(s * (0.0075 + cos(a) * l * u - sin(a) * q[0]), 0.002 + sin(a) * l * u + cos(a) * q[0], 0.012 - 0.011 * u * u + q[1], 0.35 + 0.65 * u, 0, 1, ALIVE); }); }
+      pile.hard = false; pile.small = true; pile.loft(4, 5, (j, _, v) => { const e = PI * (j / 3 - 0.5), r = 0.0034; pile.corner(s * 0.0062 + cos(v * TAU) * cos(e) * r, 0.003 + sin(e) * r, 0.02 + sin(v * TAU) * cos(e) * r, 0, 1, 1, ALIVE); }); pile.hard = true;
     }
-    const g = pile.geometry(); g.setAttribute('aLit', new THREE.Float32BufferAttribute(Array.from({ length: pile.n * 3 }, (_, i) => [0.9, 0.5, 0][i % 3]), 3));
+    const g = pile.geometry(); g.setAttribute('aLit', new THREE.Float32BufferAttribute(Array.from({ length: pile.n * 3 }, (_, i) => [0.9, 0.5, 0][i % 3]), 3)); withFar(g, pile);
     this.out = new THREE.InstancedBufferAttribute(Float32Array.from({ length: n * 2 }, () => random()), 2); this.out.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aOut', this.out);
     this.mesh = new THREE.InstancedMesh(g, material, n); this.mesh.name = 'the Shy'; this.mesh.userData.noCollide = this.mesh.userData.noCameraFade = true; root.add(this.mesh);
-    this.homes = homes; this.wait = new Float32Array(n); this.turn = 0;
+    this.homes = homes; this.wait = new Float32Array(n); this.turn = 0; this.grades = new Grades(this.mesh, pile, SMALL, homes.map(({ p }) => [...p, ...p]));
     homes.forEach((h, i) => { d.set(...h.d); m.lookAt(d, p.set(0, 0, 0), THREE.Object3D.DEFAULT_UP); q.setFromRotationMatrix(m); this.mesh.setMatrixAt(i, m.compose(p.set(...h.p), q, one.setScalar(h.size))); this.out.array[i * 2] = 1; });
   }
   update(dt, p, bugs) {
@@ -655,7 +737,7 @@ void main() {
   #include <colorspace_fragment>
 }`;
 // a hole in a tower, from outside in: how wide (m), how far out along the way it looks, how dark
-const MOUTH = [[0.028, null, 0], [0.033, 0.01, 0], [0.0245, 0.026, 0], [0.019, 0.022, -0.3], [0.0175, 0.008, -0.85], [0.013, -0.005, -0.97], [0.0004, -0.007, -1]];
+const MOUTH = [[0.021, null, 0], [0.033, 0.01, 0], [0.0245, 0.026, 0], [0.019, 0.022, -0.3], [0.0175, 0.008, -0.85], [0.013, -0.005, -0.97], [0.0004, -0.007, -1]];
 // the kinds of jelly that got this far (content/jellies.kdl): how tall a bell, how long its arms, how square, how many threads, how big its eyes, and what colour it was
 const SOLDIERS = [[1.25, 2.5, 0, 9, 0.24, '#5fd6c0'], [0.62, 1.5, 0, 14, 0.17, '#8fc4ec'], [1.1, 2.0, 0.75, 4, 0.22, '#e2cf96'], [1.45, 2.9, 0.1, 7, 0.21, '#a6d8b4']];
 
@@ -682,12 +764,12 @@ export function buildSalts(ctx) {
   };
   const foot = (t, from, sides) => { settle(grown, at, from, sides); feet.push({ grown, from, sides }); towers.push(t); rooted.push({ x: t.x, z: t.z, r: t.r * 1.6 }); }, perch = (k) => ctx.perches?.push({ x: grown.at[k * 3], y: grown.at[k * 3 + 1], z: grown.at[k * 3 + 2] });
   const build = (t) => {
-    t.y = at(t.x, t.z); t.top ||= KINDS[(first + towers.length) % KINDS.length]; t.turn = R(0, TAU);
+    grown.mark(grown.n); t.y = at(t.x, t.z); t.top ||= KINDS[(first + towers.length) % KINDS.length]; t.turn = R(0, TAU);
     for (const o of t.holes || []) o.size = min(1, max(0.55, ringOf(own, t, o.y).q * t.r / 0.05));
     const sides = t.h > 0.45 ? 20 : t.h > 0.2 ? 12 : 10; foot(t, tower(grown, at, own, t, sides, t.h > 0.25 ? 0.03 : 0.019), sides); if (t.h > 0.12) perch(grown.n - 1);
     if (t.top === 'lip' && t.h > 0.1) for (let i = 0, k = grown.n - sides * 3, m = (grown.n - 1) * 3; i < sides; i += 1 + (random() * 2 | 0)) { const A = grown.at, q = (k + i) * 3, long = R(0.25, 0.75) * t.r; P.set(A[q], A[q + 1] - 0.003, A[q + 2]); D.set((A[q] - A[m]) / t.r + R(-0.2, 0.2), 1, (A[q + 2] - A[m + 2]) / t.r + R(-0.2, 0.2)).normalize(); grown.crystal(P, D, long, 0.003 + long * 0.13, random); }
     for (const o of t.holes || []) { const Q = ringOf(own, t, o.y); mouth(skinOf(at, own, t, Q, o.w), [cos(o.w) * 0.97, 0.24, sin(o.w) * 0.97], Q, o.size, o.shy); }
-    let level = -9; for (let a = 0; a < TAU; a += 0.5) for (const d of [0.12, 0.26]) level = max(level, land.level(t.x + cos(a) * d, t.z + sin(a) * d)); if (level > -1) { const n = inBrine.n; tower(inBrine, at, own, t, 8, 0.03); for (let k = n; k < inBrine.n; k++) { levels.push(level); inBrine.at[k * 3 + 1] = max(inBrine.at[k * 3 + 1], level); } }      // (what is under the water is not seen in it)
+    let level = -9; for (let a = 0; a < TAU; a += 0.5) for (const d of [0.12, 0.26]) level = max(level, land.level(t.x + cos(a) * d, t.z + sin(a) * d)); if (level > -1) { const n = inBrine.n; inBrine.mark(n); tower(inBrine, at, own, t, 8, 0.03); for (let k = n; k < inBrine.n; k++) { levels.push(level); inBrine.at[k * 3 + 1] = max(inBrine.at[k * 3 + 1], level); } }      // (what is under the water is not seen in it)
   };
 
   // --- the towers, in twos and threes round the edge of their high ground, the tallest furthest out; and a few strays
@@ -706,7 +788,7 @@ export function buildSalts(ctx) {
     const one = { x, z, h, r, lx: R(-0.08, 0.08) * h, lz: R(-0.08, 0.08) * h, n: i, holes: pair ? null : holes(x, z, h, h > 0.3 ? 2 : 1) };
     if (!pair) { build(one); others.forEach(build); continue; }
     const [o] = others, rows = 25, sides = 12; archs++; one.y = at(x, z); o.y = at(o.x, o.z); one.lean = R(-0.12, 0.12);
-    const from = arch(grown, at, own, one, o, sides, rows); foot(one, from, sides); foot(o, from + (rows - 1) * sides, sides); perch(from + (rows >> 1) * sides + sides / 4);
+    grown.mark(grown.n); const from = arch(grown, at, own, one, o, sides, rows); foot(one, from, sides); foot(o, from + (rows - 1) * sides, sides); perch(from + (rows >> 1) * sides + sides / 4);
     for (const u of [R(0.14, 0.24), R(0.72, 0.84)]) { const S = spanOf(own, one, o, u), w = (S.n[0] * (T.x - x) + S.n[2] * (T.z - z) > 0 === hypot(T.x - x, T.z - z) < 1.15 ? 0 : PI) + R(-0.5, 0.5), d = D.set(S.n[0] * cos(w) + S.b[0] * sin(w), 0.24, S.n[2] * cos(w) + S.b[2] * sin(w)).normalize().toArray(); mouth(spanSkin(at, own, one, S, w), d, { x: S.mid[0], z: S.mid[2] }, min(1, max(0.55, S.q / 0.05)), random() < 0.72); }
   }
   grown = strays;
@@ -738,7 +820,7 @@ export function buildSalts(ctx) {
       let poly = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([s, t]) => [P.x + u.x * s + v.x * t, P.y + u.y * s + v.y * t, P.z + u.z * s + v.z * t]);
       for (const g of faces) if (g !== f) { const over = (q) => q[0] * g[0] + q[1] * g[1] + q[2] * g[2] - g[3], cut = []; poly.forEach((q, i) => { const r = poly[(i + 1) % poly.length], a = over(q), e = over(r); if (a <= 0) cut.push(q); if (a * e < 0) { const k = a / (a - e); cut.push([0, 1, 2].map((m) => q[m] + (r[m] - q[m]) * k)); } }); poly = cut; }
       for (let i = 2; i < poly.length; i++) for (const q of [poly[0], poly[i - 1], poly[i]]) { corners.at.push(...q); corners.nor.push(D.x, D.y, D.z); corners.block.push(b); }
-      if (glassy && level > -1) { const k = poly.map((q) => { levels.push(level); return inBrine.corner(q[0], max(q[1], level), q[2], 0.35, 0, 0, CRYSTAL); }); for (let i = 2; i < k.length; i++) inBrine.ix.push(k[0], k[i - 1], k[i]); }
+      if (glassy && level > -1) { if (f === faces[0]) inBrine.mark(inBrine.n); const k = poly.map((q) => { levels.push(level); return inBrine.corner(q[0], max(q[1], level), q[2], 0.35, 0, 0, CRYSTAL); }); for (let i = 2; i < k.length; i++) inBrine.ix.push(k[0], k[i - 1], k[i]); }
     }
     while (faces.length < PLANES) faces.push([0, 0, 0, 1]);
     for (const f of faces) plane.push(new THREE.Vector4(...f));
@@ -760,10 +842,14 @@ export function buildSalts(ctx) {
   const shell = sleeper.geometry, salt = [forest, strays].map((p) => p.geometry());
   const solids = [again(shell, sleeper.pile.hull), ...[forest, strays].map((p, i) => again(salt[i], p.hull)), ice].map((g) => { const m = put('salt', g, unseen); m.userData.noCameraFade = false; m.userData.crawl = true; return m; });
   const dusk = new Dusk(land.H, solids.map((m) => m.geometry), moonAt);
-  put('the Stillclaw', dusk.light(shell, sleeper.moat), stone(sleeper.all, { BODY: LIMBS })); put('the Stillclaw in the brine', again(shell, sleeper.glassy), stone(sleeper.all, { BODY: LIMBS, GLASS: 1 }), LIKENESS.renderOrder);
-  const plain = stone(mats); for (const g of salt) put('salt towers', dusk.light(g, 0), plain);
-  const folk = new Shy(root, stone(mats, { SHY: 1 }), shy, random);
-  const g = dusk.light(inBrine.geometry(), 0); levels.forEach((y, i) => g.attributes.aLit.setZ(i, y)); put('salt towers in the brine', g, stone(mats, { GLASS: 1 }), LIKENESS.renderOrder).frustumCulled = false;
+  const under = put('the Stillclaw in the brine', again(dusk.light(shell, sleeper.moat), sleeper.glassy), stone(sleeper.all, { BODY: LIMBS, GLASS: 1 }), LIKENESS.renderOrder), grades = [];
+  grades.push(new Grades(put('the Stillclaw', withFar(shell, sleeper.pile), stone(sleeper.all, { BODY: LIMBS })), sleeper.pile));
+  const plain = stone(mats); [forest, strays].forEach((p, i) => grades.push(new Grades(put('salt towers', withFar(dusk.light(salt[i], 0), p), plain), p)));
+  const folk = new Shy(root, stone(mats, { SHY: 1 }), shy, random); grades.push(folk.grades);
+  const g = dusk.light(inBrine.geometry(), 0); levels.forEach((y, i) => g.attributes.aLit.setZ(i, y)); inBrine.far.length = 0; for (const o of inBrine.runs) o[2] = 0;      // (from further off, nothing)
+  const mirrored = put('salt towers in the brine', g, stone(mats, { GLASS: 1 }), LIKENESS.renderOrder); mirrored.frustumCulled = false; grades.push(new Grades(mirrored, inBrine, DIM));
+  // which grade each is drawn in, seen from `eye`
+  const look = (eye) => { for (const g of grades) g.look(eye); under.visible = hypot(eye.x, eye.z) < 1.35 + DIM; };
   put('the Stopped', ice, new THREE.ShaderMaterial({ name: 'the Stopped', vertexShader: STOPPED_VERTEX, fragmentShader: STOPPED, uniforms: { ...mats, uPlane: { value: plane }, uHeart: { value: heart }, uInto: { value: into }, uMake: { value: make }, uHang: { value: hang }, uTint: { value: tint }, uPer: { value: per }, uWorn: { value: worn }, uAnswer: { value: answer } } }));
 
   // a river let go is felt when its water comes in round the hill
@@ -771,7 +857,7 @@ export function buildSalts(ctx) {
   bus.on('land', ({ pos, drop }) => { if (drop < 0.04) return; folk.scare(pos, 0.8); if (hypot(pos.x, pos.z) < 0.85) sleeper.knock(pos, drop); });
   drawn.push(folk.mesh);
   return {
-    sleeper, towers, feet, stopped, folk, solids, answer, drawn,
+    sleeper, towers, feet, stopped, folk, solids, answer, drawn, look,
     // the moon's shadow of all of it, long over the salt, and the dark at its foot
     shade(q, px, m) {
       const { n, ground, top } = dusk, step = CELL / 2, own = dusk.cast(top.map((y, k) => (y > ground[k] + 0.012 ? y : -9))), d = q.createImageData(n, n), foot = q.createImageData(n, n);
@@ -780,7 +866,7 @@ export function buildSalts(ctx) {
       lay(d, 3); lay(foot, 5);
     },
     update(dt, view) {
-      const p = view.player.position; sleeper.update(dt); folk.update(dt, p, view.bugs);
+      const p = view.player.position; look(view.camera.position); sleeper.update(dt); folk.update(dt, p, view.bugs);
       for (let i = 0; i < 3; i++) if (coming[i] && ctx.awakeAt(mouths[i].x, mouths[i].z) > 0.6) { coming[i] = false; sleeper.stir(); }
       for (let i = 0; i < stopped.length; i++) {
         const b = stopped[i], near = hypot(p.x - b.x, p.y + 0.05 - b.y, p.z - b.z), awake = ctx.awakeAt(b.x, b.z);
