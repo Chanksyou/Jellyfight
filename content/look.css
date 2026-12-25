@@ -1100,11 +1100,13 @@
   --grade-grain-jungle: 0.03;    /* fine moving film grain, of full white, to hide banding in the dark (0 = none; Medium and High) */
   --dof-far-jungle: 2.5;         --dof-far-ramp-jungle: 1.5;     --dof-far-blur-jungle: 0.8;   /* High (desktop): only what lies this many m past the jelly softens, fully this many m further, this much of the apartment's blur (sharp round every bug and Warning) */
   --jungle-mist: 0.62;           --jungle-mist-color: #6d8791;   /* the mist lying in the hollows */
+  --jungle-mist-wade: 0.5 0.38;  /* the opening the jelly draws in it: how wide (m), and how much of a wisp is left in the middle (0 to 1) */
   --jungle-moss-a: #2b3a2c;      --jungle-moss-b: #667654;       /* moss, dark to light */
   --jungle-soil-a: #2a221e;      --jungle-soil-b: #786454;       /* the banks' bare soil */
   --jungle-bark-a: #2b211c;      --jungle-bark-b: #8a7058;       /* the Heartroots */
   --jungle-detail-size: 0.1;    --jungle-detail-tone: 0.95;     --jungle-detail-relief: 1.6;   --jungle-detail-deep: 0.007;   --jungle-detail-far: 1.1;   /* the ground, rock and bark close up: how big a picture lies on it (m), how strong its light and dark and its bumps are (0 none), how deep it looks (m), and how far off it is gone (m) */
   --jungle-moss-pile: 0.006;             /* how high the moss stands round the jelly (m; 0 none) */
+  --jungle-moss-pile-light: 1;           /* how light that moss is: set so its patch is no darker than the ground it runs out into, or it shows as a disc */
   --jungle-litter-a: #4a3524;    --jungle-litter-b: #a5814c;     --jungle-litter-cup: #a87a55;   /* fallen leaves and husks, dark to pale, and the cup fungi (never red: that is the bugs') */
   --jungle-elder: #8fe6d6;       --jungle-elder-heart: #e6a9d8;  --jungle-elder-root: #8f8370;   /* the Elderbell: its light, its heart and arms, its roots' skin */
   --jungle-river-shoal: #4f9d96; --jungle-river-deep: #0c2a3f;   --jungle-river-foam: #cfe9e4;  --jungle-river-alive: #62f0e0;   /* the river: its shallows, its pools, its foam, and what glows in it when stirred */
@@ -1155,7 +1157,8 @@
   /* --- the Sourmere (?mire=1, src/mire.js), the bog after the jungle. A `--mire-…` value stands in for the `--jungle-…` one of the
      same name there (so any jungle value above can be given here too), and the rest are its own --- */
   --mire-sky-light: #8b9c98;     --mire-under-light: #35352f;    /* an open sky: more light from above, less from the ground */
-  --mire-night: 1;  --mire-mist-lit: 1 0;  --mire-jelly-light: 0.011;  --mire-jelly-soft: 0.004 0;  --mire-glow: 1;  --mire-leaf-through: 1;  --mire-leaf-wax: 1;  --grade-split-mire: 0;  --grade-grain-mire: 0;  --dof-far-mire: 0;   /* the open bog keeps its even light: the jungle's dark night, lit mist and film grade are not for it */
+  --mire-night: 1;  --mire-mist-lit: 1 0;  --mire-jelly-light: 0.011;  --mire-jelly-soft: 0.01 0.25;  --mire-glow: 1;  --mire-leaf-through: 1;  --mire-leaf-wax: 1;  --grade-split-mire: 0;  --grade-grain-mire: 0;  --dof-far-mire: 2.5;  --dof-far-ramp-mire: 1.5;  --dof-far-blur-mire: 0.8;   /* the open bog keeps its even light: the jungle's dark night, lit mist and film grade are not for it */
+  --mire-moss-pile-light: 1.5;   --mire-mist-wade: 0.24 0.74;   /* nothing round the jelly may show as a circle: its moss as light as the ground, and the mist only thinned where it wades */
   --mire-moon: #dcdcc0;          --mire-moon-up: 0.36;           /* the moon stands low, behind the Underbell as seen from the start; how high its light comes from (rise over run) */
   --mire-moon-hangs: 0.11;       /* and how high it is seen */
   --mire-moon-glow: #dfe0be;     --mire-air-low: #44534c;       --mire-air-high: #0b1316;   /* the sky: round the moon, near the horizon, overhead */
