@@ -1,4 +1,0 @@
-# Rows that parallel pull requests add side by side: a local `git merge origin/main` keeps both sides
-# instead of stopping on a conflict (GitHub's own merge check ignores this; see .github/workflows/conflict-watch.yml).
-docs/agents/where-things-live.md merge=union
-docs/agents/sound.md merge=union

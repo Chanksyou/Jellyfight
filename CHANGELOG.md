@@ -2,6 +2,12 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1171 rebuilds the Loomwalker's body and walk from the real animal: its eyes sit in a low mound that is part of its shell, its jaws tuck in under its brow, and each leg comes out of a socket at the body's edge through a fat hip and a small joint; its shell has overlapping plates, a dark saddle with a pale edge and speckles, and its legs are banded and spined. Walking, its body dips and rocks with every step, its legs ripple from back to front, its feelers reach out and tap from place to place, and it runs in short bursts. Its attacks are unchanged. Well again, it no longer leaves a thread hanging in the air when you interrupt it plucking one.
+
+v1170 makes the Living Jungle's rain a light drizzle that falls behind the fight, never across the jelly and what it's fighting, and turns the many short, narrow moonbeams into one or two broad, faint shafts that slant down from above the view.
+
+v1169 **The test jungle's corner thickets cost a phone less** (`?jungle=1` only). Where most grows, in the corners behind the high grounds, every kind of plant gives up some of its number as the jungle is grown, so an Elite fight there stays inside the phone's limit.
+
 v1168 keeps the Clog fight in the tub: invisible walls on the widened tub's rim stop a high jump from landing the jelly on the rim or out on the sink, where none of the Clog's attacks reached it.
 
 v1167 gives the Barrowback a finish like the jungle's Elites: the moss on its back is made of packed sphagnum heads, with wet strands hanging over its shell and three red sundews, and its hide is mottled and knobblier toward its head. While it's sick its outline burns the bog's orange and its cracks glow acid green, so it reads from the game camera the way the Veilcrane's red does.

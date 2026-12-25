@@ -70,7 +70,7 @@ export class Loomwalker {
   reset() {
     Object.assign(this.base, STAND); this.x = this.z = 0; this.yaw = this.face; this.speed = 0; this.vel = 0; this.turning = 0;
     this.met = this.healed = false; this.voice = 9; this.sick = 0.85; this.line = -1; this.clock = 0; this.count = 0; this.since = 0; this.last = null; this.force = null;
-    this.bob = 0; this.jig = this.jigV = 0; this.owed = this.skip = 0; this.fidget = 1.5; this.groom = 6; this.tapT = 0.4; this.tapper = 0; this.tapAt = -9; this.lastSet = 0; this.setAt = -9; this.life = null; this.stuck = null;
+    this.bob = 0; this.jig = this.jigV = 0; this.owed = this.skip = 0; this.fidget = 1.5; this.groom = 6; this.probes = [{ t: 9, d: 0, a: 0, f: 0.3 }, { t: 9, d: 0, a: 0, f: 0.3 }]; this.eager = 0; this.gust = 0; this.going = true; this.sway = { y: 0, v: 0 }; this.lastSet = 0; this.setAt = -9; this.life = null; this.stuck = null;
     this.sy = { y: HIGH, v: 0 }; this.sp = { y: 0, v: 0 }; this.sr = { y: 0, v: 0 }; this.stiff = 1;
     this.marks = []; this.cone = null; this.lane = null; this.th = -1;
     for (const th of this.model.threads) { th.well = 0; th.hot = 0; th.lift = 0; th.ring = 0; }
@@ -95,7 +95,7 @@ export class Loomwalker {
     const [a, f] = LEGS[i].at, k = this.base.splay, y = this.yaw, vx = sin(this.heading ?? y), vz = cos(this.heading ?? y);
     return to.set(this.x + (cos(y) * a + sin(y) * f) * k + vx * lead, 0, this.z + (-sin(y) * a + cos(y) * f) * k + vz * lead);
   }
-  step(i, x, z, long, high, lands = null) { const f = this.feet[i]; Object.assign(f, { x0: f.x, z0: f.z, x1: x, z1: z, u0: f.up, t: 0, long, high, lands, held: false }); }
+  step(i, x, z, long, high, lands = null, wait = 0) { const f = this.feet[i]; Object.assign(f, { x0: f.x, z0: f.z, x1: x, z1: z, u0: f.up, t: -wait / long, long, high, lands, held: false }); }
   // an attack holds a leg: its tip eases to (x, z), up off the ground, quick: how fast
   hold(i, x, z, up, quick = 14, curl = 0) {
     const f = this.feet[i], k = 1 - exp(-quick * this.dt);
@@ -109,8 +109,10 @@ export class Loomwalker {
       if (f.held) { up++; continue; }
       if (f.t >= 1) { f.curl *= exp(-8 * dt); continue; }
       up++;
-      f.t = min(1, f.t + dt / f.long); const k = smooth(0, 1, f.t);
-      f.x = mix(f.x0, f.x1, k); f.z = mix(f.z0, f.z1, k); f.up = f.u0 * (1 - k) + f.high * sin(PI * f.t ** 0.75); f.curl = 0.7 * sin(PI * min(1, f.t * 1.15));
+      f.t = min(1, f.t + dt / f.long); if (f.t <= 0) continue;   // (its turn in the ripple hasn't come: it stays down)
+      // picked up fast and curled under, swung round out wide of the body, then reached out and set down softly
+      const k = smooth(0, 1, f.t), wx = (f.x0 + f.x1) / 2 - this.x, wz = (f.z0 + f.z1) / 2 - this.z, wide = 0.2 * min(0.1, hypot(f.x1 - f.x0, f.z1 - f.z0)) * sin(PI * k) / (hypot(wx, wz) || 1);
+      f.x = mix(f.x0, f.x1, k) + wx * wide; f.z = mix(f.z0, f.z1, k) + wz * wide; f.up = f.u0 * (1 - k) + f.high * sin(PI * f.t ** 0.62); f.curl = 0.85 * sin(PI * min(1, f.t * 1.25));
       if (f.t >= 1) { f.up = 0; f.landed = this.clock; const done = f.lands; f.lands = null; if (done) done(); else if (this.near && !FEELERS.includes(f.i)) this.tread(f); }
     }
     this.feel(dt);
@@ -122,14 +124,14 @@ export class Loomwalker {
     let went = false;
     for (const g of [1 - this.lastSet, this.lastSet]) {
       if (busy[1 - g] || (busy[g] && (this.vel < 0.05 || this.clock - this.setAt > 0.07))) continue;   // (a set's legs leave within a moment of each other, then it's the other's turn)
-      let best = -1, far = 0.024 + this.vel * 0.06;
+      let best = -1, far = 0.024 + this.vel * 0.2;
       for (const i of WALKERS) {
         const f = this.feet[i]; if (SET[i] !== g || f.t < 1 || f.held || this.clock - f.landed < 0.05) continue;
         const d = this.wants(i, _a).distanceTo(_b.set(f.x, 0, f.z));
-        if (d > far) { if (this.vel >= 0.05) this.go(i, d); else { far = d; best = i; } }
+        if (d > far) { if (this.vel >= 0.05) this.go(i, d, 0.035 * (3 - (i >> 1))); else { far = d; best = i; } }
       }
       if (best >= 0) this.go(best, far);
-      if (best >= 0 || this.feet.some((f) => f.t === 0)) { if (!busy[g]) this.setAt = this.clock; this.lastSet = g; went = true; break; }
+      if (best >= 0 || this.feet.some((f) => f.t <= 0)) { if (!busy[g]) this.setAt = this.clock; this.lastSet = g; went = true; break; }
     }
     if (!went && !busy[0] && !busy[1] && (this.fidget -= dt) <= 0 && this.move !== 'stuck') {
       // standing, now and then it shifts one leg a little, as a real one never stands quite still
@@ -138,25 +140,27 @@ export class Loomwalker {
       this.fidget = 1.4 + 2.4 * hash(this.clock * 3);
     }
   }
-  go(i, far) {
-    const j = (hash(this.clock * 13 + i) - 0.5) * 0.012, long = clamp(0.2 - this.vel * 0.35, 0.12, 0.2) / (this.e?.angry ? 1.2 : 1);
-    this.wants(i, _a); this.step(i, _a.x + j, _a.z - j, long * (0.92 + 0.16 * hash(this.clock + i)), 0.03 + min(0.035, far * 0.35));
+  // (walking, its back leg goes first, then the middle one, then the front: a ripple up each set)
+  go(i, far, wait = 0) {
+    const j = (hash(this.clock * 13 + i) - 0.5) * 0.012, long = clamp(0.26 - this.vel * 0.3, 0.16, 0.24) / (this.e?.angry ? 1.2 : 1);
+    this.wants(i, _a, this.vel * (0.24 + long + wait)); this.step(i, _a.x + j, _a.z - j, long * (0.92 + 0.16 * hash(this.clock + i)), 0.032 + min(0.04, far * 0.45), null, wait);
     this.fidget = 1.2 + 2 * hash(this.clock);
   }
-  // its feelers: held out ahead and to the sides, waving, each tapping the ground in turn (faster when it walks)
+  // its feelers: each reaches out somewhere new ahead, taps the ground there two or three times, drags a little, and lifts
+  // on to the next place, each in its own time (faster when it walks; `eager`: seconds more of that this frame)
   feel(dt) {
-    const c = this.clock, raise = this.base.feel;
-    if ((this.tapT -= dt * (1 + this.vel * 6)) <= 0) { this.tapT = 0.55 + 0.4 * hash(c * 5); this.tapper ^= 1; this.tapAt = c; }
+    const c = this.clock, raise = this.base.feel, go = dt * (1 + this.vel * 4) + this.eager, y = this.yaw; this.eager = 0;
     for (let q = 0; q < 2; q++) {
-      const i = FEELERS[q], f = this.feet[i]; if (f.held) continue;
-      const s = q ? 1 : -1, reach = 1 + this.vel * 0.8 - 0.25 * raise;
-      this.wants(i, _a, this.vel * 0.3); const ax = _a.x, az = _a.z;
-      const sweep = 0.05 * sin(c * 1.3 + q * 2.1) + 0.03 * sin(c * 2.9 + q), y = this.yaw;
-      const tx = this.x + (ax - this.x) * reach + cos(y) * sweep, tz = this.z + (az - this.z) * reach - sin(y) * sweep;
-      const tap = this.tapper === q ? smooth(0, 0.07, c - this.tapAt) * smooth(0.2, 0.1, c - this.tapAt) : 0;
-      const hover = (0.035 + 0.02 * sin(c * 2.3 + q * 1.7)) * (1 - tap) + raise * 0.22 + 0.012 * s * 0;
-      if (this.tapper === q && this.near && c - this.tapAt > 0.07 && c - this.tapAt - dt <= 0.07) sfx.loomTap();
-      const k = 1 - exp(-9 * dt); f.x += (tx - f.x) * k; f.z += (tz - f.z) * k; f.up += (hover - f.up) * (1 - exp(-16 * dt)); f.curl = 0.2 + 0.3 * raise; f.t = 1;
+      const i = FEELERS[q], f = this.feet[i], p = this.probes[q], s = q ? 1 : -1; if (f.held) continue;
+      const was = p.t; p.t += go;
+      if (p.t >= p.d) {
+        const r = (n) => hash(c * 5.3 + q * 17 + n);
+        Object.assign(p, { t: 0, a0: p.a, f0: p.f, a: s * (0.05 + 0.75 * r(1)), f: 0.3 + 0.12 * r(2), swing: 0.28 + 0.25 * r(3), taps: 2 + floor(r(4) * 2), high: 0.04 + 0.05 * r(5), drag: (r(6) - 0.5) * 0.12 }); p.d = p.swing + p.taps * 0.15 + 0.1 + 0.35 * r(7);
+      }
+      const k = smooth(0, 1, p.t / p.swing), tt = p.t - p.swing, a = mix(p.a0, p.a, k) + p.drag * max(0, tt - p.taps * 0.15), d = mix(p.f0, p.f, k) * (1 - 0.25 * raise) + this.vel * 0.12;
+      const up = tt < 0 ? p.high * sin(PI * k) : tt < p.taps * 0.15 ? 0.014 * abs(sin(PI * tt / 0.15)) : 0;
+      if (this.near && raise < 0.3) for (let n = 0; n < p.taps; n++) { const at = p.swing + n * 0.15; if (was < at && p.t >= at) sfx.loomTap(); }
+      const e = 1 - exp(-20 * dt); f.x += (this.x + sin(y + a) * d - f.x) * e; f.z += (this.z + cos(y + a) * d - f.z) * e; f.up += (up + 0.002 + raise * (0.2 + 0.03 * sin(c * 3.1 + q * 2)) - f.up) * (1 - exp(-26 * dt)); f.curl = 0.15 + 0.3 * raise; f.t = 1;
     }
   }
   tread(f) { sfx.loomStep(0.3); const W = this.jungle.weave; W.spot(W.press, this.home.x + f.x, this.home.z + f.z, 0.02, 0.5); }
@@ -183,10 +187,12 @@ export class Loomwalker {
       // between attacks it keeps a leg's reach from you, never far from its spot
       if (this.move === 'stand') {
         const want = this.far > 0.36 ? 1 : this.far < 0.18 ? -0.6 : 0;
-        if (want) { const x = this.x, z = this.z; this.keepIn(x + sin(toward) * STROLL * dt * want * 1.5, z + cos(toward) * STROLL * dt * want * 1.5); go = hypot(this.x - x, this.z - z) / dt; this.heading = atan2(this.x - x, this.z - z); }
+        // (in short runs with a dead stop between, as a real one does; as fast on the whole as walking steadily)
+        if ((this.gust -= dt) <= 0) { this.going = !this.going; this.gust = this.going ? 0.5 + 0.5 * hash(this.clock * 3) : 0.18 + 0.12 * hash(this.clock * 3); }
+        if (want && this.going) { const x = this.x, z = this.z; this.keepIn(x + sin(toward) * STROLL * dt * want * 2, z + cos(toward) * STROLL * dt * want * 2); go = hypot(this.x - x, this.z - z) / dt; this.heading = atan2(this.x - x, this.z - z); }
       }
     }
-    this.vel += (go - this.vel) * (1 - exp(-6 * dt)); this.speed = this.vel;
+    this.vel += (go - this.vel) * (1 - exp(-10 * dt)); this.speed = this.vel;
     this.turning += (wrap(this.yaw - yaw0) / max(dt, 1e-4) - this.turning) * (1 - exp(-10 * dt));
     this.sick += ((e.angry ? 0.9 : this.met ? 0.7 : 0.8) - this.sick) * (1 - exp(-3 * dt));
     this.walk(dt, free); this.draw(dt, toward);
@@ -455,7 +461,7 @@ export class Loomwalker {
       if (this.t > HEAL.up) this.turnTo(you, 3, dt);
       if (this.t >= HEAL.secs) this.life = new Life(this);
     } else go = this.life.tick(dt, you);
-    this.vel += (go - this.vel) * (1 - exp(-6 * dt)); this.speed = this.vel;
+    this.vel += (go - this.vel) * (1 - exp(-10 * dt)); this.speed = this.vel;
     this.turning += (wrap(this.yaw - yaw0) / max(dt, 1e-4) - this.turning) * (1 - exp(-10 * dt));
     this.walk(dt, free); this.draw(dt, you);
   }
@@ -471,9 +477,15 @@ export class Loomwalker {
     for (const i of WALKERS) { const u = F[i].held ? 0 : F[i].up; if (LEGS[i].side < 0) upL += u; else upR += u; if (LEGS[i].at[1] > 0) upF += u; else upB += u; }
     O.y -= 0.12 * (upL + upR) / 3; O.roll += 1.2 * (upR - upL) * calm; O.pitch += 0.8 * (upB - upF) * calm;
     O.roll -= clamp(this.turning, -3, 3) * 0.05 * calm; O.pitch -= this.vel * 0.35; O.hyaw += clamp(this.turning, -3, 3) * 0.06;
+    // walking, it rides its steps, as measured on real ones: it dips as each set of legs swings and is thrown up as they
+    // land, rocks over to the set it stands on, and surges a little with each push
+    let swing = 0, set = 0; for (const i of WALKERS) if (!F[i].held && F[i].t > 0 && F[i].t < 1) { const u = sin(PI * F[i].t) / 3; swing += u; set += SET[i] ? u : -u; }
+    const pace = min(1, this.vel / 0.1) * calm;
+    { const w = this.sway, h = min(dt, 0.033); w.v += ((set * pace - w.y) * 260 - 16 * w.v) * h; w.y += w.v * h; }
+    O.y += (0.006 - 0.02 * swing) * pace; O.aside += 0.017 * this.sway.y; O.roll += 0.07 * this.sway.y; O.hyaw -= 0.1 * this.sway.y; O.ahead += 0.012 * (swing - 0.5) * pace; O.pitch += 0.05 * (swing - 0.5) * pace;
     // it is never still: a slow sway on its legs, breath, and its alarm bobbing (fast, up and down)
     const idle = this.move === 'stand' || this.move === 'alone' || this.move === 'startle' || (this.life && this.move !== 'stroll' && this.move !== 'mend');
-    if (idle) { O.y += 0.005 * sin(c * 1.1) * calm; O.aside += 0.007 * sin(c * 0.63) * calm; O.ahead += 0.005 * sin(c * 0.41 + 1) * calm; O.roll += 0.03 * sin(c * 0.63 + 0.6) * calm; O.hp += 0.05 * sin(c * 0.8); }
+    if (idle) { O.y += (0.005 * sin(c * 1.1) + 0.003 * sin(c * 2.7 + 1)) * calm; O.aside += (0.008 * sin(c * 0.63) + 0.005 * sin(c * 1.47 + 2)) * calm; O.ahead += (0.007 * sin(c * 0.41 + 1) + 0.004 * sin(c * 1.13)) * calm; O.roll += 0.035 * sin(c * 0.63 + 0.6) * calm; O.hp += 0.05 * sin(c * 0.8); }
     if (e?.angry && !this.healed && idle && hash(floor(c * 0.4)) > 0.7 && this.bob < 0.05) this.bob = 0.7;
     this.bob = max(0, this.bob - dt * 1.6); O.y += 0.016 * min(1, this.bob) * sin(c * 38) * calm;
     // a spring in it: each impact bounces it, and it wobbles back

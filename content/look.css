@@ -1068,7 +1068,7 @@
   --jungle-jelly-soft: 0.014 0.2;        /* how soft that light is right under the jelly (bigger: no burnt-out spot), and how far it reaches round onto flat ground (0 to 1) */
   --jungle-night: 0.3;                   /* how much of the sky's light reaches the floor: low, so the jelly and what glows make pools of light (1 = the old, even look) */
   --jungle-mist-lit: 0.4 0.5;            /* the mist's own colour, and how much it takes of the light glowing beneath it (1 0 = plain grey mist) */
-  --jungle-beams: 5;  --jungle-beam-light: 0.6;  --jungle-beam-width: 0.04;   /* faint beams of moonlight down to the brightest patches near the jelly, with dust in them: how many (0 none; Medium and High only), how bright, how wide (m) */
+  --jungle-beams: 2;  --jungle-beam-light: 0.24;  --jungle-beam-width: 0.34;   /* broad, faint shafts of moonlight from above the view down to the brightest patches near the jelly, with dust in them: how many at most (0 none; Medium and High only), how bright, half their width (m) */
   --jungle-leaf-relief: 1.05;            /* a plant's skin close up: how deep its veins, cells and moss tufts stand (0 flat) */
   --jungle-leaf-through: 2.2;              /* how much light comes through a leaf lit from behind */
   --jungle-leaf-age: 1;                  /* yellowed edges, brown tips and flecks (0 none) */
@@ -1080,6 +1080,7 @@
   --jungle-wind-gusts: 0.5 0.35;         /* its gusts: how big (m) and how fast they roll downwind (m/s) */
   --jungle-wind-turn: 0.03;              /* how fast the wind turns round (radians a second) */
   --jungle-rain: 150 40;                 /* a passing shower: seconds from the ground drying to the next one (0 = never), and to the first */
+  --jungle-rain-drops: 480;              /* how many drops fall round the jelly at once (half on Low): a light drizzle, so it stays out of the way of a fight */
   --jungle-rain-light: 1;                /* how bright its drops and their rings are */
   --jungle-pulse: #63cdb9;       /* a pulse running along the Weave */
   --jungle-corrupt: #ff1a0c;     /* the corruption in the jungle's bugs, and in the ground and plants they pass */
@@ -1138,8 +1139,8 @@
   --lampback-bud: #ffb867;       --lampback-bud-sick: #ff5626;  --lampback-bud-open: #fff0c8; --lampback-glimmer: #c8fff6;
   --lampback-eye: #d98a2e;       --lampback-eye-sick: #c0200f;  --lampback-bud-skin: 0.38;    --lampback-flash: 0.16;
   --lampback-litter: #2c4a3a, #4a3a2c, #5a6b3a; --lampback-dust: #55604e; --lampback-scar: #221a14; --lampback-sour: #5a2a12; --lampback-bits: #3a5a3e, #ff7a3a;   /* what flies up where it strikes, the marks it leaves, what comes off when it catches you */
-  /* the Loomwalker (loomwalker-model.js): its shell, the dark saddle down its back and its eye turret, its pale belly, its knee bands; the sickness; its eyes well and sick; its threads well and sick */
-  --loomwalker-shell: #4a3a30;   --loomwalker-saddle: #1a1416;  --loomwalker-pale: #8c8070;    --loomwalker-joint: #b9ad92;
+  /* the Loomwalker (loomwalker-model.js): its shell, the dark saddle down its back, its pale belly and speckles, its knee bands; the sickness; its eyes well and sick; its threads well and sick */
+  --loomwalker-shell: #7a5236;   --loomwalker-saddle: #20161a;  --loomwalker-pale: #b59a74;    --loomwalker-joint: #cdb48a;
   --loomwalker-sick: #ff2a10;    --loomwalker-eye: #8ff8e6;     --loomwalker-eye-sick: #c0200f; --loomwalker-flash: 0.16;
   --loomwalker-thread: #8ff8e6;  --loomwalker-thread-sick: #a8241c;
   --loomwalker-litter: #2c4a3a, #4a3a2c, #5a6b3a; --loomwalker-dust: #55604e; --loomwalker-scar: #221a14; --loomwalker-bits: #3a2e2a, #ff4d6d;   /* what flies up where it strikes, the marks it leaves, what comes off when it catches you */
