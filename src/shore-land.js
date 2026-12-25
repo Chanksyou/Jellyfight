@@ -22,6 +22,11 @@ const PLATES = Math.ceil(2 * HALF / GRID) + 6;
 const mid = (i) => (i + 0.5) * CELL - HALF, inPlay = (i, j) => Math.abs(mid(i)) < PLAY && Math.abs(mid(j)) < PLAY;
 const cell = (x, z) => Math.max(0, Math.min(N - 1, Math.floor((z + HALF) / CELL))) * N + Math.max(0, Math.min(N - 1, Math.floor((x + HALF) / CELL)));
 
+// every square within r of a point
+function round(x, z, r, f) {
+  const q = Math.ceil(r / CELL) + 1, ci = Math.floor((x + HALF) / CELL), cj = Math.floor((z + HALF) / CELL);
+  for (let j = Math.max(0, cj - q); j <= Math.min(N - 1, cj + q); j++) for (let i = Math.max(0, ci - q); i <= Math.min(N - 1, ci + q); i++) { const d = Math.hypot(mid(i) - x, mid(j) - z); if (d < r) f(j * N + i, d, mid(i), mid(j)); }
+}
 // The plates of salt: a point for each, and whatever lies nearest to it is that plate. [x, z, how high it stands -1..1, its tilt in x and z, a number of its own] a square
 function platesOf(random) {
   const P = new Float32Array(PLATES * PLATES * 6);
@@ -49,12 +54,13 @@ export function platesNear(P, ci, cj, out) {
 export function makeShore(seed) {
   const random = rng(seed * 37 + 11), corners = [[1, 1], [1, -1], [-1, -1], [-1, 1]], without = Math.floor(random() * 4);
   const home = { sx: corners[without][0], sz: corners[without][1] };
-  // the three high grounds are made differently: one all steps and pools, one steep with towers of salt on it, one a long slope of drifted salt with dead trees
-  const make = ['steps', 'towers', 'trees'].map((m) => [random(), m]).sort((a, b) => a[0] - b[0]).map(([, m]) => m);
-  const tops = corners.filter((_, i) => i !== without).map(([sx, sz], i) => ({ sx, sz, x: sx * 2.8, z: sz * 2.8, make: make[i], y: PAN + 0.36 + 0.16 * random(), wide: (make[i] === 'steps' ? 1.5 : 1.7) + 0.22 * random(), run: { steps: 1.7, towers: 0.95, trees: 1.5 }[make[i]], steps: { steps: 3, towers: 2, trees: 3 }[make[i]], lean: { steps: 0.3, towers: 0.12, trees: -0.12 }[make[i]], side: random() < 0.5 ? 1 : -1 }));
+  // the three high grounds are made differently, each to suit what will rule it: one all steps, with pools on its top; one steep and dry, its top in clear
+  // separate plates among towers of salt; and one the widest and flattest there is, under a film of water nothing breaks, with dead trees standing in it
+  const make = ['steps', 'towers', 'mirror'].map((m) => [random(), m]).sort((a, b) => a[0] - b[0]).map(([, m]) => m);
+  const tops = corners.filter((_, i) => i !== without).map(([sx, sz], i) => ({ sx, sz, x: sx * 2.8, z: sz * 2.8, make: make[i], y: PAN + 0.36 + 0.16 * random(), wide: { steps: 1.6, towers: 1.7, mirror: 2 }[make[i]] + 0.16 * random(), run: { steps: 1.6, towers: 0.95, mirror: 1.2 }[make[i]], steps: { steps: 3, towers: 2, mirror: 3 }[make[i]], lean: { steps: 0.3, towers: 0.12, mirror: -0.05 }[make[i]], side: random() < 0.5 ? 1 : -1 }));
   const plates = platesOf(rng(seed * 53 + 7));
-  let made;
-  for (let go = 0; go < 12; go++) { made = shape(random, tops, home, plates); if (made) break; }
+  let made, tries = 0;
+  for (; tries < 12 && !made; tries++) made = shape(random, tops, home, plates);
   const { H, roads, deepRoot, channels, sinks, fingers, terrace } = made, { at, slope, read } = surface(H);
 
   // the water that stands
@@ -79,7 +85,7 @@ export function makeShore(seed) {
   for (const h of H) { low = Math.min(low, h); high = Math.max(high, h); }
   const river = channels.flatMap((c) => c.line);
   return {
-    seed, H, at, slope, low, high, tops, home, roads, deepRoot, channels, river, sinks, fingers, plates, terrace: read(terrace), terraceMap: terrace, W, shoreMap, shore, third, when, thirdAt, whenAt,
+    seed, tries, H, at, slope, low, high, tops, home, roads, deepRoot, channels, river, sinks, fingers, plates, terrace: read(terrace), terraceMap: terrace, W, shoreMap, shore, third, when, thirdAt, whenAt,
     level: levelAt,                                                                                        // how high the water stands here (below -1: none does)
     water: (x, z) => Math.max(0, levelAt(x, z) - at(x, z)),                                                // how deep
     plate: (x, z) => plateAt(plates, x, z),
@@ -108,7 +114,7 @@ function shape(random, tops, home, plates) {
   for (const t of tops) each((h, x, z, k) => {
     const u = PLAY + 0.2 - x * t.sx, v = PLAY + 0.2 - z * t.sz, across = Math.cbrt(Math.max(0, u) ** 3 + Math.max(0, v) ** 3), d = across - t.wide + 0.5 * n3(x / 1.05 + 3, z / 1.05 + 9) + 0.1 * n3(x / 0.36, z / 0.36 + 5);
     if (d > t.run) return h;
-    const top = t.y + 0.022 * n4(x / 0.5 + 9, z / 0.5), down = Math.max(0, d / t.run), step = smooth(-0.07, 0.08, n2(x / 1.45 + 81, z / 1.45 + 23) + t.lean);
+    const top = t.y + (t.make === 'mirror' ? 0.004 : 0.022) * n4(x / 0.5 + 9, z / 0.5), down = Math.max(0, d / t.run), step = smooth(-0.07, 0.08, n2(x / 1.45 + 81, z / 1.45 + 23) + t.lean);
     const drift = h + (top - h) * (1 - smooth(0, 1, down));
     // a step's outer edge bulges out in lobes with a notch between them, and stands up in a lip that holds its water
     const lobes = 0.7 * Math.abs(n4(x / 0.6 + 40, z / 0.6)) + 0.2 * Math.abs(n3(x / 0.24, z / 0.24 + 60)), q = Math.max(0, (1 - down) * (t.steps + 1) + 0.35 - lobes), s = Math.floor(q), f = q - s, rise = (t.y - PAN) / t.steps, dam = 0.026 * smooth(0.075, 0.02, Math.abs(n2(x / 0.62 + 5, z / 0.62 + 31)));   // (level all the way along, and dammed here and there, so each step is a string of pools)
@@ -120,7 +126,7 @@ function shape(random, tops, home, plates) {
   each((h, x, z) => { const u = PLAY + 0.2 - x * home.sx, v = PLAY + 0.2 - z * home.sz, across = Math.cbrt(Math.max(0, u) ** 3 + Math.max(0, v) ** 3), d = across - 1.15 + 0.5 * n3(x / 0.8 + 3, z / 0.8 + 9); return h + (PAN + 0.075 + 0.05 * n4(x / 0.35, z / 0.35) - h) * smooth(0.75, -0.1, d); });
 
   // the plates themselves: each a little higher or lower than its neighbours, and tilted its own way
-  each((h, x, z, k) => { const o = plateAt(plates, x, z), much = 1 - 0.8 * terrace[k]; return h + much * (0.007 * plates[o + 2] + 0.05 * (plates[o + 3] * (x - plates[o]) + plates[o + 4] * (z - plates[o + 1]))); });
+  each((h, x, z, k) => { const o = plateAt(plates, x, z), much = (1 - 0.8 * terrace[k]) * tops.reduce((q, t) => (t.make === 'mirror' ? q * smooth(0.75, 1.2, Math.hypot(t.x - x, t.z - z)) : q), 1); return h + much * (0.007 * plates[o + 2] + 0.05 * (plates[o + 3] * (x - plates[o]) + plates[o + 4] * (z - plates[o + 1]))); });
 
   // the bog's water, run out over the salt in black fingers
   const fingers = [], ha = Math.atan2(home.sz, home.sx);
@@ -129,7 +135,8 @@ function shape(random, tops, home, plates) {
     for (let s = 0; s < long; s += 0.04) { line.push([x, z, 0.1 * (1 - 0.75 * s / long) * (0.75 + 0.6 * random())]); a += 0.5 * n4(x / 0.5 + 9 * f, z / 0.5) * 0.35 + (a0 - a) * 0.05; x += Math.cos(a) * 0.04; z += Math.sin(a) * 0.04; }
     fingers.push(line);
   }
-  each((h, x, z) => { let k = 0; for (const l of fingers) for (const [a, b, r] of l) { const d = Math.hypot(a - x, b - z); if (d < r * 1.7) k = Math.max(k, smooth(r * 1.7, r * 0.5, d)); } return k ? h - 0.034 * k : h; });
+  const black = new Float32Array(N * N); for (const l of fingers) for (const [a, b, r] of l) round(a, b, r * 1.7, (k, d) => { black[k] = Math.max(black[k], smooth(r * 1.7, r * 0.5, d)); });
+  for (let k = 0; k < N * N; k++) H[k] -= 0.034 * black[k];
 
   // the hill in the middle, and the brine round it
   each((h, x, z) => {
@@ -141,7 +148,7 @@ function shape(random, tops, home, plates) {
   const wet = new Uint8Array(N * N), channels = tops.map((t, i) => carve(H, t, i, n1, wet, toRoad, random));
   if (channels.some((c) => !c)) return null;
   const near = new Uint8Array(N * N);        // (no pool stands in one, nor right beside it)
-  each((h, x, z, k) => { for (const c of channels) for (let i = 0; i < c.line.length; i += 2) { const p = c.line[i]; if (Math.hypot(x, z) > 0.98 && (p.x - x) ** 2 + (p.z - z) ** 2 < (p.half + 0.05) ** 2) { near[k] = 1; return h; } } return h; });
+  for (const c of channels) for (const p of c.line) round(p.x, p.z, p.half + 0.05, (k, d, x, z) => { if (Math.hypot(x, z) > 0.98) near[k] = 1; });
   channels.near = near;
 
   // the sinkholes: one as wide as a pond, near the way in, so the sky lies at the jelly's feet early on; the rest wherever there is room
@@ -152,6 +159,8 @@ function shape(random, tops, home, plates) {
     const a1 = random() * TAU, a2 = random() * TAU, long = 0.1 + 0.18 * random(); k++;
     sinks.push({ x, z, r, deep: r > 0.45 ? 0.05 : 0.055 + 0.03 * random(), edge: (a) => r * (1 + long * Math.cos(2 * (a - a1)) + 0.12 * Math.sin(3 * a + a2) + 0.06 * Math.sin(5 * a - a1)) });
   }
+  // and one or two on top of the ground that is all steps, off to its sides
+  for (const t of tops) if (t.make === 'steps') for (let q = 0, k = 0; q < 60 && k < 2; q++) { const a = random() * TAU, d = 0.68 + 0.14 * random(), x = t.x + Math.cos(a) * d, z = t.z + Math.sin(a) * d, r = 0.15 + 0.07 * random(), a1 = random() * TAU; if (Math.max(Math.abs(x), Math.abs(z)) > PLAY - r - 0.08 || toRoad(x, z) < r + 0.24 || channels.some((c) => c.line.some((p) => Math.hypot(p.x - x, p.z - z) < r + p.half + 0.16)) || H[cell(x, z)] < t.y - 0.05 || sinks.some((p) => Math.hypot(p.x - x, p.z - z) < p.r + r + 0.3)) continue; k++; sinks.push({ x, z, r, deep: 0.045, edge: (b) => r * (1 + 0.16 * Math.cos(2 * (b - a1)) + 0.1 * Math.sin(3 * b + a1)) }); }
   for (const p of sinks) { const y = H[cell(p.x, p.z)]; each((h, x, z) => {
     const d = Math.hypot(x - p.x, z - p.z); if (d > p.r * 1.5 + 0.25) return h;
     const e = d - p.edge(Math.atan2(z - p.z, x - p.x)), lip = y + (h - y) * smooth(0, 0.22, e);
@@ -176,10 +185,10 @@ function shape(random, tops, home, plates) {
   });
 
   // where the way ends: the salt has been driven up into a bank of broken slabs, each leaning its own way. It follows the ground inside it, but only roughly
-  const inside = (v) => Math.max(-PLAY + CELL / 2, Math.min(PLAY - CELL / 2, v)), was = H.slice(), M = Math.round(2 * PLAY / CELL), round = [];
-  for (const [sx, sz, along] of [[1, 0, 1], [0, 1, -1], [-1, 0, -1], [0, -1, 1]]) for (let i = 0; i < M; i++) { const l = (-PLAY + (i + 0.5) * CELL) * along, e = PLAY - CELL / 2; round.push(Math.max(0, was[cell(sx ? sx * e : l, sz ? sz * e : l)])); }
-  const n = round.length, worn = (m, o) => { const w = Array.from({ length: 2 * m + 1 }, (_, k) => Math.exp(-(((k - m) / m) ** 2) * 3)), all = w.reduce((a, b) => a + b); return o.map((_, i) => w.reduce((sum, v, k) => sum + v * o[(i + k - m + n) % n], 0) / all); };
-  const close = worn(3, round.map((_, i) => Math.max(...[-2, -1, 0, 1, 2].map((k) => round[(i + k + n) % n])))), broad = worn(18, close), foot = round.map((_, i) => Math.max(close[i] - 0.1, broad[i]));
+  const inside = (v) => Math.max(-PLAY + CELL / 2, Math.min(PLAY - CELL / 2, v)), was = H.slice(), M = Math.round(2 * PLAY / CELL), edge = [];
+  for (const [sx, sz, along] of [[1, 0, 1], [0, 1, -1], [-1, 0, -1], [0, -1, 1]]) for (let i = 0; i < M; i++) { const l = (-PLAY + (i + 0.5) * CELL) * along, e = PLAY - CELL / 2; edge.push(Math.max(0, was[cell(sx ? sx * e : l, sz ? sz * e : l)])); }
+  const n = edge.length, worn = (m, o) => { const w = Array.from({ length: 2 * m + 1 }, (_, k) => Math.exp(-(((k - m) / m) ** 2) * 3)), all = w.reduce((a, b) => a + b); return o.map((_, i) => w.reduce((sum, v, k) => sum + v * o[(i + k - m + n) % n], 0) / all); };
+  const close = worn(3, edge.map((_, i) => Math.max(...[-2, -1, 0, 1, 2].map((k) => edge[(i + k + n) % n])))), broad = worn(18, close), foot = edge.map((_, i) => Math.max(close[i] - 0.1, broad[i]));
   const square = (x, z) => { const i = (l) => Math.min(M - 1, Math.floor((l + PLAY) / CELL)), a = inside(x), b = inside(z); return Math.abs(x) > Math.abs(z) ? (x > 0 ? i(b) : 2 * M + i(-b)) : z > 0 ? M + i(-a) : 3 * M + i(a); };
   each((h, x, z) => {
     const out = Math.max(Math.abs(x), Math.abs(z)) - PLAY; if (out <= 0) return h;
@@ -188,8 +197,9 @@ function shape(random, tops, home, plates) {
     return foot[square(x, z)] + Math.max(0.21, slabs + (peat - slabs) * bog) * smooth(0, 0.1, out) - 0.1 * smooth(0.45, 0.8, out);
   });
 
-  // (a step is no taller than a jump, and bugs climb anything: the steps needn't be walked)
-  if (!openUp(H, firm, Uint8Array.from(terrace, (v, k) => (v > 0.36 && !firm[k] ? 1 : 0)))) return null;
+  // what is shut off on foot is worn open where that takes little. (What is left is for jumping: nothing here is taller than one, the roads lead
+  // up to every top, and bugs climb anything)
+  openUp(H, firm, Uint8Array.from(terrace, (v, k) => (v > 0.36 && !firm[k] ? 1 : 0)), 12);
   // (what was worn to open the way may have come down into a bed)
   for (const c of channels) settle(H, c.line);
   return { H, roads: roads.slice(0, 3), deepRoot: roads[3], channels, sinks, fingers, terrace };
@@ -215,11 +225,10 @@ function carve(H, t, top, n, wet, toRoad, random) {
   // it comes in over the rim, and ends in the brine
   for (const p of line) if (Math.max(Math.abs(p.x), Math.abs(p.z)) > PLAY + 0.03) p.y += 0.26; else break;
   const out = { top, line }; settle(H, line);
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-    const x = mid(i), z = mid(j), k = j * N + i, dry = inPlay(i, j); let best = null, d2 = 0.3;
-    for (const p of line) { if (dry && Math.max(Math.abs(p.x), Math.abs(p.z)) > PLAY + 0.03) continue; const q = (p.x - x) ** 2 + (p.z - z) ** 2; if (q < d2) { d2 = q; best = p; } }
-    if (!best) continue;
-    const r = Math.sqrt(d2), d = r - best.half, by = best.y + 0.014;
+  const nearest = new Map();
+  for (const p of line) { const over = Math.max(Math.abs(p.x), Math.abs(p.z)) > PLAY + 0.03; round(p.x, p.z, p.half + 0.27, (k, r) => { if (over && inPlay(k % N, (k / N) | 0)) return; const was = nearest.get(k); if (!was || r < was[0]) nearest.set(k, [r, p]); }); }
+  for (const [k, [r, best]] of nearest) {
+    const dry = inPlay(k % N, (k / N) | 0), d = r - best.half, by = best.y + 0.014;
     if (d < 0) { H[k] = Math.min(best.fall > 1 ? H[k] : 9, best.y + 0.004 - best.deep * smooth(1, 0.35, r / best.half)); wet[k] = 1; }
     else if (d < 0.26) H[k] = H[k] < by ? H[k] + (by - H[k]) * smooth(0.2, 0.05, d) : by + (H[k] - by) * smooth(0, dry ? 0.16 : 0.1, d);
   }

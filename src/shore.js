@@ -26,7 +26,7 @@ import { Crawl } from './bug-crawl.js';
 import { corruption, hills } from './vfx.js';
 import { leans } from './mire-land.js';
 import { makeShore } from './shore-land.js';
-import { saltMaterial, saltUniforms, shadePicture, stainOf } from './shore-salt.js';
+import { MIRROR, saltMaterial, saltUniforms, shadePicture, stainOf } from './shore-salt.js';
 import { buildSky, moonOver, skyUniforms } from './shore-horizon.js';
 import { Brine, Channel } from './shore-water.js';
 import { SHORE_PLANTS, suitShore } from './shore-plants.js';
@@ -87,15 +87,19 @@ export function buildShore(scene, seed) {
     const blob = document.createElement('canvas'), b = blob.getContext('2d'); blob.width = blob.height = 32;
     const g = b.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, '#008000'); g.addColorStop(1, '#000'); b.fillStyle = g; b.fillRect(0, 0, 32, 32);
     for (const [name, kind] of Object.entries(SHORE_PLANTS)) if (kind.shade) { const s = spots[name]; for (let i = 0; i < s.length; i += 8) { const r = kind.shade * s[i + 3]; q.drawImage(blob, px(s[i]) - r * m, px(s[i + 2]) - r * m, r * m * 2, r * m * 2); } }
-    // each trail is a few cracks that keep to one another: they part, cross and give out, and others take over
-    q.lineCap = q.lineJoin = 'round';
-    ways.forEach((line, w) => { for (let s = 0; s < 5; s++) { const own = s * 7.3 + w * 31; for (const [wide, color] of [[6, '#200000'], [2.6, '#600000'], [1.1, '#a00000']]) { q.strokeStyle = color; q.lineWidth = wide * (s < 2 ? 1 : 0.7); let on = false; q.beginPath(); line.forEach(([x, z], i) => { const go = wander(i / 9 + own, own) > (s < 2 ? -0.32 : 0.02), o = 0.05 * (s - 2) + 0.16 * wander(i / 7 + own, 3.3) + 0.03 * wander(i * 0.9 + own, 9), p = line[Math.min(line.length - 1, i + 1)], r = line[Math.max(0, i - 1)], l = Math.hypot(p[0] - r[0], p[1] - r[1]) || 1, X = px(x - (p[1] - r[1]) / l * o), Z = px(z + (p[0] - r[0]) / l * o); if (go) q[on ? 'lineTo' : 'moveTo'](X, Z); on = go; }); q.stroke(); } } });
+    // a trail is a stretch of the salt whose cracks are alight (shore-salt.js): a soft band that wanders, swells and thins, with a stray or two leaving it
+    q.lineCap = q.lineJoin = 'round'; q.filter = 'blur(5px)';
+    ways.forEach((line, w) => { for (let s = 0; s < 3; s++) { const own = s * 7.3 + w * 31; line.forEach(([x, z], i) => { if (!i) return; const [X, Z] = line[i - 1], l = Math.hypot(x - X, z - Z) || 1, go = s ? smooth(0.1, 0.35, wander(i / 8 + own, own)) : 0.75 + 0.25 * wander(i / 6 + own, own), o = (s ? 0.13 * (s * 2 - 3) : 0) + 0.12 * wander(i / 7 + own, 3.3), p = -(z - Z) / l * o, r = (x - X) / l * o; if (go < 0.03) return; q.strokeStyle = `rgb(${Math.round((s ? 90 : 165) * go)},0,0)`; q.lineWidth = m * (s ? 0.035 : 0.075 + 0.05 * wander(i / 5 + own, 8)); q.beginPath(); q.moveTo(px(X + p), px(Z + r)); q.lineTo(px(x + p), px(z + r)); q.stroke(); }); } });
+    q.filter = 'none';
     const t = new THREE.CanvasTexture(c); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
     return t;
   }
 
   // --- the ground, in tiles: drawn, stood on, and kept in front of by the camera
-  const salt = saltMaterial(uniforms), H = (i, j) => land.H[Math.max(0, Math.min(N - 1, j)) * N + Math.max(0, Math.min(N - 1, i))];
+  const bed = channelMap(land), glass = land.tops.find((t) => t.make === 'mirror'), awake = uniforms.uAwake.value;
+  // (rings run wherever water stands, and that is on the plates too, on the mirror and where the river has been)
+  const ripples = new Ripples((x, z) => land.water(x, z) > 0.001 || bed.at(x, z) !== null || (slope(x, z) < 0.12 && (Math.hypot(x - glass.x, z - glass.z) < MIRROR || awakeAt(land, awake, x, z) > 0.5)));
+  const salt = saltMaterial(uniforms, ripples), H = (i, j) => land.H[Math.max(0, Math.min(N - 1, j)) * N + Math.max(0, Math.min(N - 1, i))];
   for (let b = 0; b < N / TILE; b++) for (let a = 0; a < N / TILE; a++) {
     const w = Math.min(TILE, N - 1 - a * TILE), d = Math.min(TILE, N - 1 - b * TILE), pos = [], nor = [], ix = [], v = new THREE.Vector3();
     for (let j = 0; j <= d; j++) for (let i = 0; i <= w; i++) {
@@ -114,7 +118,6 @@ export function buildShore(scene, seed) {
   });
 
   // --- the water, and the sky it shows
-  const bed = channelMap(land), ripples = new Ripples((x, z) => land.water(x, z) > 0.001 || bed.at(x, z) !== null);
   buildSky(root, uniforms);
   const brine = new Brine(root, uniforms, land, ripples), channels = land.channels.map((c, i) => new Channel(root, uniforms, land, ripples, c, rng(seed + 80 + i)));
 
@@ -132,6 +135,8 @@ function channelMap(land) {
   return { at: (x, z) => { const i = Math.floor((x + HALF) / CELL), j = Math.floor((z + HALF) / CELL), p = i < 0 || j < 0 || i >= N || j >= N ? -1 : map[j * N + i]; return p < 0 ? null : all[p]; }, next: (p) => all[Math.min(all.length - 1, all.indexOf(p) + 3)] };
 }
 
+function awakeAt({ thirdAt, whenAt }, awake, x, z) { if (!awake.x && !awake.y && !awake.z) return 0; const w = whenAt(x, z); let sum = 0; for (let i = 0; i < 3; i++) sum += thirdAt[i](x, z) * smooth(w, w + 0.07, awake.getComponent(i) * 1.07); return Math.min(1, sum); }
+
 class Shore {
   constructor(parts) {
     Object.assign(this, parts);
@@ -139,7 +144,7 @@ class Shore {
     this.meadow = new Meadow(root, uniforms, spots, rng(this.seed + 3), SHORE_PLANTS);
     for (const K of this.meadow.kinds) suitShore(K.mesh.material, K.kind);
     this.corrupt = new THREE.Color(LOOK.color('jungle-corrupt', '#ff6a1c')); this.halo = LOOK.num('jungle-corrupt-halo', 0.1); this.trail = LOOK.nums('jungle-corrupt-trail', [0.02, 0.6]);
-    this.t = 0;                                  // s into the night
+    this.t = this.ran = 0;                       // s into the night
     this.awake = uniforms.uAwake.value; this.waking = [false, false, false];
     this.stage = this.makeStage();
     this.plan = [['Shore', [[-PLAY, -PLAY], [PLAY, -PLAY], [PLAY, PLAY], [-PLAY, PLAY]]]];
@@ -152,7 +157,7 @@ class Shore {
   // --- waking. High ground `i` (land.tops) lets its river go: it comes down in COMING seconds, and that third of the shore with it
   wake(i, at_ = 0) { if (this.waking[i]) return; this.waking[i] = true; this.awake.setComponent(i, Math.max(this.awake.getComponent(i), at_)); this.channels[i].on = true; bus.emit('shore_wakes', { top: i }); }
   // how awake a spot is, 0..1 (the shader's own sum: shore-salt.js `awakeAt`)
-  awakeAt(x, z) { const { thirdAt, whenAt } = this.land, w = whenAt(x, z); let sum = 0; for (let i = 0; i < 3; i++) sum += thirdAt[i](x, z) * smooth(w, w + 0.07, this.awake.getComponent(i) * 1.07); return Math.min(1, sum); }
+  awakeAt(x, z) { return awakeAt(this.land, this.awake, x, z); }
 
   // --- the water: how high it stands here now, how deep it is (below 0: how far over it the ground is). A channel has none until its river has come
   level(x, z) { const y = this.land.level(x, z); if (y > -1) return y; const p = this.bed.at(x, z); return p && this.awakeAt(x, z) > 0.5 ? p.y : -9; }
@@ -170,6 +175,7 @@ class Shore {
     return {
       id, duration, clock, music, track, treasures, toughness, power, xpMult, eliteHp,
       name: 'The Paleshore', subtitle: 'A test world', rooms: ['Shore'], parts: [],
+      tick: (run) => { if (run.t < this.ran) this.sleep(); this.ran = run.t; },   // (a new night: it is all asleep again)
       test: true,                          // never saved, never scored: every run here is a dev run (run.js)
       wading: (p) => { const d = this.deep(p.x, p.z); return d > 0.012 && p.y < this.level(p.x, p.z) - 0.008; },
       downstream: (p, v) => { const c = this.bed.at(p.x, p.z), q = c && this.bed.next(c); if (!c || c === q) return 0; const l = Math.hypot(q.x - c.x, q.z - c.z) || 1, s = Math.hypot(v.x, v.z); return s > 0.05 ? Math.max(0, ((q.x - c.x) * v.x + (q.z - c.z) * v.z) / (l * s)) : 0; },   // 1 going down with the river (run.js)
@@ -220,5 +226,6 @@ class Shore {
     R.update(dt);
   }
 
-  reset() { this.ripples.clear(); this.weave.clear(); this.stepped = 0; this.awake.set(0, 0, 0); this.uniforms.uDawn.value = 0; this.waking.fill(false); for (const c of this.channels) c.on = false; }
+  reset() { this.ripples.clear(); this.weave.clear(); this.stepped = 0; }
+  sleep() { this.awake.set(0, 0, 0); this.uniforms.uDawn.value = 0; this.waking.fill(false); for (const c of this.channels) c.on = false; }
 }

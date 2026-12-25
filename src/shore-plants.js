@@ -3,7 +3,7 @@
 // Almost nothing grows in salt, and what does has stopped: grey, shut, dry as paper. `suitShore` gives every one of them the shore's own rule: asleep it has no
 // colour, and it takes it back, and opens, as the river's coming reaches it (shore-salt.js `awakeAt`). What is left of the bog keeps its colour, in the
 // one corner the bog still reaches, and goes grey and then white within a metre of it.
-import { mix, ring, turn } from './jungle-plants.js';
+import { leaf, mix, ring, turn } from './jungle-plants.js';
 import { MIRE_PLANTS } from './mire-plants.js';
 import { smooth } from './jungle-land.js';
 import { SALT } from './shore-salt.js';
@@ -31,18 +31,12 @@ export const SHORE_PLANTS = {
       if (!i) for (let q = 0; q < 4; q++) { const a = q * 1.7 + r(), u0 = 0.35 + 0.14 * q, l = 0.02 - 0.003 * q; joints(S, (u, k) => { const b = P(u0, k), t = turn(a, l * u * (0.55 + 0.2 * u), l * u * mix(0.4, 1.1, k), 0); return [b[0] + t[0], b[1] + t[1], b[2] + t[2]]; }, 0.0029, 2); }
     }, 0.6),
   },
-  // Halite: the salt's own flowers, square and stepped, grown where brine has dried. They only stand there and glint, and hold a little of any light that goes by
-  halite: {
-    many: 1500, size: [0.4, 1.7], tall: 0.022, far: [2.4, 3.6], shade: 0.014, lies: 0.8, clump: 0.12, stone: true, sway: [0, 0, 0, 0], ring: [1, 0],
-    tint: ['#9fb0c8', '#c4cfdd'], pale: '#8fa0ba', glow: '#a9e6ff', skin: ['cap', 'cap'], open: [0, 0, 0, 0], veins: [0, 0.5], bend: 0, sheen: 2.6, dew: 0,
-    where: (S) => clear(S) * salt(S) * (0.12 + 0.9 * smooth(0.2, 0.03, S.pool) + 0.5 * smooth(0.018, 0.006, S.crack) + 0.4 * S.steps),
-    shape: (S, r) => ring(S, 6, r, (yaw, i) => {
-      const s = (i ? 0.0042 : 0.0072) * (0.7 + 0.6 * r()), out = i ? 0.006 + 0.007 * r() : 0, [cx, , cz] = turn(yaw, out, 0, 0), a = r() * TAU, lean = 0.5 * (r() - 0.5), y = s * (i ? 0.55 : 0.8), c = Math.cos(a), q = Math.sin(a);
-      const at = (x, h, z) => { const X = x + lean * h, Z = z + lean * 0.6 * h; return [cx + X * c - Z * q, y + h, cz + X * q + Z * c]; };
-      // a cube, its top a step smaller: five sheets
-      for (const [ux, uz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) S.sheet(1, 1, (u, v) => at(s * (ux ? ux : v * 2 - 1), (u * 2 - 1) * s, s * (uz ? uz : v * 2 - 1)), () => [0, 1, 0.07], (u, v) => [v * 2 - 1, u], [ux * c - uz * q, 0.1, ux * q + uz * c]);
-      S.sheet(1, 1, (u, v) => at((u * 2 - 1) * s, s, (v * 2 - 1) * s), () => [0, 0, 0.1], (u, v) => [v * 2 - 1, u], [0, 1, 0]);
-    }, 1),
+  // Saltbloom: frost flowers, grown where brine has dried: rosettes of thin curled blades, brittle as ash. They stand there and glint, and hold a little of any light that goes by
+  saltbloom: {
+    many: 1900, size: [0.45, 1.5], tall: 0.022, far: [2.4, 3.6], shade: 0.014, lies: 0.8, clump: 0.14, stone: true, sway: [0, 0, 0, 0], ring: [1, 0],
+    cut: 'fern', pairs: 7, tint: ['#aab4c6', '#ccd3de'], pale: '#97a3b8', glow: '#a9e6ff', skin: ['cap', 'cap'], open: [0, 0, 0, 0], veins: [0.15, 0.5], bend: 0, sheen: 1.6, dew: 0,
+    where: (S) => clear(S) * salt(S) * (0.1 + 0.9 * smooth(0.2, 0.03, S.pool) + 0.5 * smooth(0.018, 0.006, S.crack) + 0.4 * S.steps),
+    shape: (S, r) => { for (const [n, len, up, down] of [[7, 0.019, 0.42, 0.3], [6, 0.015, 0.95, 0.5], [3, 0.01, 1.5, 0.5]]) ring(S, n, r, (yaw) => { const l = len * (0.75 + 0.5 * r()), k = up * (0.85 + 0.3 * r()); leaf(S, { yaw, len: l, wid: l * 0.26, rise: [k, k], droop: [down, down], fold: [0.5, 0.5], nu: 3, nv: 2, glow: 0.06 }); }, 0.7); },
   },
   // Straw: what was a reed bed once, a few snapped stalks of it still standing in the crust
   strawstub: {
@@ -52,7 +46,7 @@ export const SHORE_PLANTS = {
     shape: (S, r) => ring(S, 6, r, (yaw, i) => { const h = 0.02 + r() * 0.045, out = 0.004 + r() * 0.014, lean = 0.008 + 0.022 * r(), s = Math.sin(yaw), c = Math.cos(yaw); S.sheet(2, 1, (u, v) => { const p = turn(yaw, out + lean * u * u, h * u, 0), w = (v - 0.5) * 0.0026 * (1 - 0.4 * u); return [p[0] - s * w, p[1], p[2] + c * w]; }, (u) => [u, 1, 0]); }, 0.8),
   },
   // --- what the bog has left: its moss and its sedge, close in
-  ashmoss: bog(MIRE_PLANTS.ashmoss, { many: 420, where: (S) => dry(S) * smooth(0.62, 0.92, S.stain) }),
+  ashmoss: bog(MIRE_PLANTS.ashmoss, { many: 260, size: [0.4, 1.0], pale: '#5d5a44', where: (S) => dry(S) * smooth(0.72, 0.96, S.stain) }),
   starmoss: bog(MIRE_PLANTS.starmoss, { many: 620, where: (S) => dry(S) * smooth(0.5, 0.85, S.stain) }),
   rustsedge: bog(MIRE_PLANTS.rustsedge, { many: 70, where: (S) => dry(S) * smooth(0.7, 0.95, S.stain) }),
 };
@@ -62,7 +56,7 @@ export function suitShore(material, kind) {
   const cut = (a, b) => { if (!material.vertexShader.includes(a)) throw new Error(`shore-plants: the jungle's plants have no ${a}`); material.vertexShader = material.vertexShader.replace(a, b); };
   if (kind.stone) return;
   cut('void main() {', `${SALT}void main() { float woke = awakeAt(aRoot.xz);`);
-  if (kind.bog) { cut('vWet = uPosed', 'vTint = mix(vTint, vec3(dot(vTint, vec3(0.3, 0.5, 0.2))) * vec3(1.05, 1.1, 1.2), smoothstep(0.95, 0.6, texture2D(uKind, onMap(aRoot.xz)).b)); vWet = uPosed'); return; }   // (it goes grey, and then white)
+  if (kind.bog) { cut('vWet = uPosed', 'vTint = mix(vTint, vec3(dot(vTint, vec3(0.3, 0.5, 0.2))) * vec3(0.72, 0.76, 0.84), smoothstep(0.95, 0.6, texture2D(uKind, onMap(aRoot.xz)).b)); vWet = uPosed'); return; }   // (it goes grey, and then white)
   cut('clamp(uOpen.x + ', 'clamp(uOpen.x + 0.85 * woke * step(0.01, uOpen.y) + ');
   cut('vWet = uPosed', 'vTint = mix(vec3(dot(vTint, vec3(0.3, 0.5, 0.2))) * vec3(0.92, 1.0, 1.16), vTint, woke); vWet = uPosed');
 }

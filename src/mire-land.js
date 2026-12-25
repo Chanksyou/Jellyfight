@@ -203,8 +203,8 @@ function shape(random, tops, shelf, side) {
 }
 
 // soften wherever is shut off from the rest on foot (jungle-land.js has the same rule), away from the causeways
-export function openUp(H, firm, solid = null) {   // solid: squares that needn't be reached
-  for (let go = 0; go < 60; go++) {
+export function openUp(H, firm, solid = null, most = 60) {   // solid: squares that needn't be reached; most: how many times it may try
+  for (let go = 0; go < most; go++) {
     const joins = [], near = new Set(), bad = cut(H, solid, joins);
     if (!bad.length) bad.push(...lost(H, solid));
     if (!bad.length) return true;

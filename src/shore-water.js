@@ -34,17 +34,18 @@ void main() {
   float deep = vW.y - bedAt(p) + 0.004 * (c.b - 0.5); if (deep < 0.0) discard;
   vec4 kind = texture2D(uKind, onMap(p)), w = texture2D(uWeave, onMap(p)); float bog = smoothstep(0.2, 0.6, kind.b), awake = awakeAt(p) * (1.0 - bog);
   vec3 wave = rippleAt(p), n = normalize(vec3((b.g - 0.5) * 0.035 - wave.x * 0.42, 1.0, (b.a - 0.5) * 0.035 - wave.y * 0.42));
-  vec3 v = normalize(cameraPosition - vW), r = reflect(-v, n); r.y = abs(r.y);
+  vec3 v = normalize(cameraPosition - vW), r = reflect(-v, n), even = reflect(-v, normalize(vec3(-wave.x * 0.3, 1.0, -wave.y * 0.3))); r.y = abs(r.y); even.y = abs(even.y);      // (even: without the small unevenness, that would smear a star)
   float look = max(0.22, abs(v.y)), facing = max(0.0, dot(n, v)), glance = 0.24 + 0.76 * pow(1.0 - facing, 3.0);
   float take = 1.0 - exp(-deep / look * mix(30.0, 75.0, bog));
   vec3 light = uSky * 0.6 + uMoon * 0.45 + uJellyColor * uJellyLight / (near * near + 0.006);
   // what has hatched drifts in clouds: rose where they are thick, deeper where the water is
-  float swarm = smoothstep(0.3, 0.7, texture2D(uNoise, p * 0.9 + uT * vec2(0.006, 0.004)).r * 0.6 + b.r * 0.4);
-  vec3 body = mix(uBrine * (0.7 + 0.6 * b.r), uRose * (0.35 + 0.5 * swarm), awake * (0.45 + 0.5 * swarm)) * light + uRose * uEmit * awake * swarm * 0.05;
+  float swarm = smoothstep(0.25, 0.8, texture2D(uNoise, p * 1.3 + uT * vec2(0.006, 0.004)).r * 0.4 + b.r * 0.35 + c.r * 0.25);
+  float shallow = exp(-deep * 34.0); vec3 blush = mix(uRose * vec3(0.72, 0.62, 0.8), uRose * vec3(1.0, 1.25, 1.1), shallow) * (0.36 + 0.2 * swarm);      // (palest where it is thin, wine in the deep)
+  vec3 body = mix(uBrine * (0.7 + 0.6 * b.r), blush, awake * 0.85) * light + uRose * uEmit * awake * (0.012 + 0.02 * swarm);
   body = mix(body, vec3(0.006, 0.007, 0.006), bog);
   vec3 col = body * take;
   // the mirror: the sky along the way the light comes off it, the lights round about, and the jelly
-  vec3 glass = skyAt(r) * glance; vec2 off = r.xz / max(0.16, r.y);
+  vec3 glass = skyAt(r) * glance + starsAt(even) * (1.0 - glance) * 0.8; vec2 off = r.xz / max(0.16, r.y);
   glass += (texture2D(uGlowMap, onMap(p + off * 0.05)).rgb * 0.8 + texture2D(uGlowMap, onMap(p + off * 0.14)).rgb * 0.6) * uEmit * (0.1 + glance);
   vec3 to = uJ + vec3(0.0, 0.05, 0.0) - vW; float miss = length(to - r * max(0.0, dot(to, r)));
   glass += uJellyColor * (smoothstep(0.05, 0.014, miss) * 0.4 + exp(-miss * 24.0) * 0.17) * (0.3 + glance);
@@ -56,7 +57,9 @@ void main() {
   float specks = smoothstep(0.6, 0.76, c.b) + 0.3 * smoothstep(0.55, 0.65, b.b);
   col += mix(uAlive, uRose, awake * 0.5) * uEmit * (1.0 - 0.8 * w.b) * (1.0 - bog) * ((moved * 0.7 + w.r * 0.6 + w.a * 0.15) * (0.04 + 0.5 * specks));
   // rafts of thin salt lie on it asleep, and a crust along its edge
-  float raft = smoothstep(0.585, 0.62, texture2D(uNoise, p * 0.75 + uT * 0.0015 + 0.4).g * 0.6 + b.b * 0.4) * (1.0 - awake) * (1.0 - bog) * smoothstep(0.35, 0.05, moved) * smoothstep(0.004, 0.012, deep), rim = smoothstep(0.0052, 0.0012, deep + 0.003 * (c.g - 0.5)) * (1.0 - 0.8 * bog);
+  // (plates of it, close together in the middle of a raft and smaller toward its edge)
+  vec2 adrift = p + uT * vec2(0.0011, -0.0008) + (c.rg - 0.5) * 0.006; float pack = smoothstep(0.5, 0.68, texture2D(uNoise, adrift * 0.62 + 0.4).g), gap = texture2D(uSalt, onMap(adrift.yx * vec2(1.0, -1.0) * 0.9)).g * 0.024;
+  float raft = smoothstep(0.0, 0.0014, gap - mix(0.026, 0.0022, pack)) * (1.0 - awake) * (1.0 - bog) * smoothstep(0.35, 0.05, moved) * smoothstep(0.003, 0.01, deep), rim = smoothstep(0.0052, 0.0012, deep + 0.003 * (c.g - 0.5)) * (1.0 - 0.8 * bog);
   col = mix(col, uRim * (light * 0.8 + 0.02) * (0.6 + 0.7 * c.g), max(raft * (0.55 + 0.35 * c.r), rim * 0.8));
   col = mix(col, col * vec3(0.5, 0.4, 0.4), w.b) + uCorrupt * uBlight * w.b * w.b * 0.18 * specks;
   float fog = clamp(mistAt(vW, 0.0, texture2D(uGlowMap, onMap(p)).a), 0.0, 1.0), cover = max(max(take, glance), max(max(raft, rim), fog)) * smoothstep(0.0, 0.0025, deep);

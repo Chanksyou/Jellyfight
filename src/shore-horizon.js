@@ -4,7 +4,7 @@
 // everything. The dome asks it, and so does all still water (shore-water.js, and the wet plates in shore-salt.js) along the way the light comes off
 // it, so the moon, the stars and every far tower stand in the brine the right way round for nothing.
 //
-// Three pictures are in it, drawn here from the seed: the stars, the whole sky seen from below; what stands along the edge of the world (dead trees and towers of
+// Two pictures are in it, drawn here from the seed: the stars, the whole sky seen from below; and what stands along the edge of the world (dead trees and towers of
 // salt, mountains a long way behind them, and on one side the bog, dark and still steaming); and `uDawn`, a warm line that comes up along the edge
 // as the shore wakes.
 import * as THREE from 'three';
@@ -13,20 +13,25 @@ import { noise, rng } from './jungle-land.js';
 import { SHARED, lit } from './jungle-shader.js';
 
 const TAU = Math.PI * 2, W = 4096, H = 384, UP = 0.62;   // the picture of the edge, and how far up the sky it reaches (as rise over run)
-const STARS = 1024;
+const STARS = 2048, BAND = 0.14;                                       // the picture of the stars; and how far off the top of the sky the pale band runs
 
 export const SKY = /* glsl */`
-uniform sampler2D uSkyline, uStars; uniform vec3 uAirLow, uAirHigh, uMoonAt, uMoonGlow, uDawnA, uDawnB, uBogAir; uniform vec2 uHomeWay, uDawnWay; uniform float uDawn;
+uniform sampler2D uSkyline, uStars; uniform vec3 uAirLow, uAirHigh, uMoonAt, uMoonGlow, uDawnA, uDawnB, uBogAir; uniform vec2 uHomeWay, uDawnWay, uBandWay; uniform float uDawn;
 float dawnAt(vec2 l) { float k = max(0.0, 0.5 + 0.5 * dot(l, uDawnWay)); return uDawn * (0.12 + 0.88 * k * k * k); }
 // what far things sink into, looking this way: the haze, the moon in it, the bog's dark breath on its side, and the dawn
-vec3 hazeOf(vec3 d) { vec2 l = normalize(d.xz + 1e-5); float m = max(0.0, dot(l, normalize(uMoonDir.xz))); return mix(uHaze, uBogAir, 0.8 * pow(max(0.0, dot(l, uHomeWay)), 5.0)) + uMoonGlow * (0.02 * m * m + 0.05 * pow(m, 14.0)) + uDawnA * dawnAt(l) * 0.16; }
+vec3 hazeOf(vec3 d) { vec2 l = normalize(d.xz + 1e-5); float m = max(0.0, dot(l, normalize(uMoonDir.xz))); return mix(uHaze, uBogAir, 0.8 * pow(max(0.0, dot(l, uHomeWay)), 5.0)) + uMoonGlow * (0.02 * m * m + 0.05 * pow(m, 14.0)) + uDawnA * dawnAt(l) * 0.05; }
+// the stars this way (d: up), before anything stands in front of them
+vec3 starsAt(vec3 d) {
+  vec2 l = d.xz / (1.0 + max(d.y, 0.0)); float s = texture2D(uStars, l * 0.498 + 0.5).r, own = texture2D(uNoise, l * 0.9).b, a = dot(l, uBandWay) - 0.14 + 0.3 * (texture2D(uNoise, l * 0.27).r - 0.5), dust = texture2D(uNoise, l * 0.8 + 0.3).g;
+  return (mix(vec3(0.7, 0.83, 1.0), vec3(1.0, 0.76, 0.58), smoothstep(0.6, 0.68, own)) * s * 2.4 + vec3(0.32, 0.4, 0.66) * exp(-a * a * 20.0) * smoothstep(0.25, 0.75, dust) * 0.16) * (1.0 - 0.6 * uDawn);
+}
 vec3 skyAt(vec3 d) {
   float up = max(d.y, 0.0), m = max(0.0, dot(d, uMoonAt)), round_ = atan(d.z, d.x), run = max(1e-3, length(d.xz)); vec2 l = d.xz / run;
   float clear = smoothstep(0.004, 0.11, up + 0.008 * sin(round_ * 5.0 + uT * 0.02) * sin(round_ * 3.0 + 1.0)), home = pow(max(0.0, dot(l, uHomeWay)), 4.0);
-  vec3 air = hazeOf(d), col = mix(uAirLow, uAirHigh, smoothstep(0.02, 0.62, up)), s = texture2D(uStars, d.xz / (1.0 + up) * 0.498 + 0.5).rgb;
+  vec3 air = hazeOf(d), col = mix(uAirLow, uAirHigh, smoothstep(0.02, 0.62, up));
   vec4 line = texture2D(uSkyline, vec2(round_ * 0.1591549 + 0.5, up / run * ${(1 / UP).toFixed(4)})); float far_ = smoothstep(0.1, 0.62, line.g), near_ = smoothstep(0.1, 0.6, line.r);
   float open_ = (1.0 - smoothstep(0.9, 0.995, m) * 0.9) * smoothstep(0.02, 0.2, up) * (1.0 - far_) * (1.0 - near_);
-  col += (vec3(0.72, 0.84, 1.0) * s.r * 1.3 + vec3(0.32, 0.4, 0.66) * s.g * 0.17 + vec3(1.0, 0.78, 0.6) * s.b * 1.1) * open_ * (1.0 - 0.6 * uDawn);
+  col += starsAt(d) * open_;
   // the moon: a great pale disc, its seas on it, and its light in the air round it
   float disc = smoothstep(0.99512, 0.99556, m);
   if (disc > 0.0) { vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0), uMoonAt)), over = cross(uMoonAt, side); vec2 on = vec2(dot(d, side), dot(d, over)) * 5.0; float seas = smoothstep(0.42, 0.62, texture2D(uNoise, on * 0.55 + 0.17).r * 0.7 + texture2D(uNoise, on * 1.9).g * 0.3), limb = 1.0 - 0.35 * dot(on, on) * 4.0; col = mix(col, uMoonGlow * (1.02 - 0.42 * seas) * limb, disc * (1.0 - far_) * (1.0 - near_)); }
@@ -42,9 +47,9 @@ vec3 skyAt(vec3 d) {
 `;
 
 export function skyUniforms(land, random, moon) {
-  const c = (n, d) => ({ value: lit(n, d) }), l = Math.hypot(land.home.sx, land.home.sz), dawn = Math.atan2(moon.z, moon.x) + (random() < 0.5 ? -1 : 1) * 0.95;
+  const c = (n, d) => ({ value: lit(n, d) }), l = Math.hypot(land.home.sx, land.home.sz), dawn = Math.atan2(moon.z, moon.x) + (random() < 0.5 ? -1 : 1) * 0.95, band = random() * TAU, way = new THREE.Vector2(Math.cos(band), Math.sin(band));
   return {
-    uMoonAt: { value: moon.clone().setY(LOOK.num('shore-moon-hangs', 0.16)).normalize() }, uSkyline: { value: skyline(land, random) }, uStars: { value: stars(random) }, uAirLow: c('shore-air-low', '#3d5272'), uAirHigh: c('shore-air-high', '#070b18'), uMoonGlow: c('shore-moon-glow', '#e6ebf2'),
+    uMoonAt: { value: moon.clone().setY(LOOK.num('shore-moon-hangs', 0.16)).normalize() }, uSkyline: { value: skyline(land, random) }, uStars: { value: stars(random, way) }, uBandWay: { value: way }, uAirLow: c('shore-air-low', '#3d5272'), uAirHigh: c('shore-air-high', '#070b18'), uMoonGlow: c('shore-moon-glow', '#e6ebf2'),
     uBogAir: c('shore-bog-air', '#0f1a18'), uDawn: { value: 0 }, uDawnA: c('shore-dawn-a', '#ff9a52'), uDawnB: c('shore-dawn-b', '#d2567a'), uDawnWay: { value: new THREE.Vector2(Math.cos(dawn), Math.sin(dawn)) }, uHomeWay: { value: new THREE.Vector2(land.home.sx / l, land.home.sz / l) },
   };
 }
@@ -55,20 +60,17 @@ export function moonOver(land, random) {
   return new THREE.Vector3(Math.cos(a), up, Math.sin(a)).normalize();
 }
 
-// the whole sky laid flat, straight up in the middle and the horizon round the edge. Red: the stars, blue: the few warm ones, green: the long pale band
-function stars(random) {
-  const c = document.createElement('canvas'), q = c.getContext('2d'), n = STARS, h = noise(random); c.width = c.height = n; q.fillStyle = '#000'; q.fillRect(0, 0, n, n);
-  const way = random() * TAU, off = 0.14, d = q.getImageData(0, 0, n, n), m = 256, big = new Float32Array(m * m);
-  for (let k = 0; k < m * m; k++) { const x = (k % m) / m * 2 - 1, y = ((k / m) | 0) / m * 2 - 1, a = x * Math.cos(way) + y * Math.sin(way) - off + 0.16 * h(x * 1.7, y * 1.7), rift = Math.abs(a + 0.03 + 0.09 * h(x * 4 + 5, y * 4)); big[k] = Math.exp(-a * a * 22) * (0.55 + 0.9 * h(x * 5, y * 5 + 8) + 0.5 * h(x * 13, y * 13)) * (0.35 + 0.65 * Math.min(1, rift * 9)); }
-  for (let k = 0; k < n * n; k++) { const x = (k % n) / n * m, y = ((k / n) | 0) / n * m, i = Math.min(m - 2, x | 0), j = Math.min(m - 2, y | 0), u = x - i, v = y - j, o = j * m + i; d.data[k * 4 + 1] = 255 * Math.max(0, Math.min(1, (big[o] * (1 - u) + big[o + 1] * u) * (1 - v) + (big[o + m] * (1 - u) + big[o + m + 1] * u) * v)); }
-  q.putImageData(d, 0, 0); q.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < 2600; i++) {
-    let x = random() * 2 - 1, y = random() * 2 - 1; if (x * x + y * y > 1) continue;
-    const a = x * Math.cos(way) + y * Math.sin(way) - off; if (random() > 0.35 + 0.65 * Math.exp(-a * a * 16)) continue;
-    const bright = random() ** 7, r = 0.55 + 1.5 * bright, X = (x + 1) / 2 * n, Y = (y + 1) / 2 * n, k = Math.round(255 * (0.3 + 0.7 * bright)), hue = random() < 0.16 ? `0,0,${k}` : `${k},0,0`;
-    const g = q.createRadialGradient(X, Y, 0, X, Y, r * 1.7); g.addColorStop(0, `rgb(${hue})`); g.addColorStop(0.35, `rgba(${hue},0.7)`); g.addColorStop(1, `rgba(${hue},0)`); q.fillStyle = g; q.fillRect(X - 5, Y - 5, 10, 10);
+// the stars: the whole sky laid flat, straight up in the middle and the horizon round the edge, thickest along the pale band (`way`: skyUniforms)
+function stars(random, way) {
+  const c = document.createElement('canvas'), q = c.getContext('2d', { willReadFrequently: true }), n = STARS; c.width = c.height = n; q.fillStyle = '#000'; q.fillRect(0, 0, n, n); q.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 4200; i++) {
+    const x = random() * 2 - 1, y = random() * 2 - 1, a = x * way.x + y * way.y - BAND; if (x * x + y * y > 1 || random() > 0.4 + 0.6 * Math.exp(-a * a * 16)) continue;
+    const bright = random() ** 9, r = 1.1 + 2.1 * bright, X = (x + 1) / 2 * n, Y = (y + 1) / 2 * n, k = Math.round(255 * (0.25 + 0.75 * bright)), g = q.createRadialGradient(X, Y, 0, X, Y, r);
+    g.addColorStop(0, `rgb(${k},0,0)`); g.addColorStop(0.3, `rgba(${k},0,0,0.7)`); g.addColorStop(1, `rgba(${k},0,0,0)`); q.fillStyle = g; q.fillRect(X - 4, Y - 4, 8, 8);
   }
-  const t = new THREE.CanvasTexture(c); t.flipY = false; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter;
+  const from = q.getImageData(0, 0, n, n).data, d = new Uint8Array(n * n); for (let k = 0; k < d.length; k++) d[k] = from[k * 4];
+  c.width = c.height = 1;                       // (its memory given back at once)
+  const t = new THREE.DataTexture(d, n, n, THREE.RedFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
   return t;
 }
 

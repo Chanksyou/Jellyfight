@@ -14,9 +14,11 @@ import { LOOK } from './look.js';
 import { CELL, HALF, N, noise, rng, smooth } from './jungle-land.js';
 import { SHARED, lit } from './jungle-shader.js';
 import { GRID, platesNear } from './shore-land.js';
+import { RIPPLE } from './jungle-water.js';
 import { SKY } from './shore-horizon.js';
 
 const WIDE = 0.064, FINE = 0.024, SMALL = 0.075;   // m: the furthest from a great crack and from a small one that is told apart; how far apart the small plates lie
+export const MIRROR = 1.12;                         // m: how far round the middle of its high ground the film of water lies that nothing breaks
 const f = (x) => x.toFixed(5);
 
 const picture = (d, n, more) => Object.assign(new THREE.DataTexture(d, n, n, THREE.RGBAFormat), { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, needsUpdate: true, ...more });
@@ -84,9 +86,9 @@ export function shadePicture(land, moon, q, n) {
 
 // what every shader of the shore shares besides the jungle's own (jungleUniforms): put in the same object, before any material is made of it
 export function saltUniforms(land, stain) {
-  const c = (n, d) => ({ value: lit(n, d) });
+  const c = (n, d) => ({ value: lit(n, d) }), glass = land.tops.find((t) => t.make === 'mirror');
   return {
-    uSalt: { value: saltPicture(land) }, uKind: { value: kindPicture(land, stain) }, uThirds: { value: thirdPicture(land) }, uAwake: { value: new THREE.Vector3() },
+    uSalt: { value: saltPicture(land) }, uKind: { value: kindPicture(land, stain) }, uThirds: { value: thirdPicture(land) }, uAwake: { value: new THREE.Vector3() }, uMirror: { value: new THREE.Vector3(glass.x, glass.z, MIRROR) },
     uSaltA: c('shore-salt-a', '#3b4658'), uSaltB: c('shore-salt-b', '#8794a8'), uSaltC: c('shore-salt-dust', '#6d6a6c'), uCrack: c('shore-crack', '#10141f'), uPeat: c('shore-peat', '#17130f'), uMossy: c('shore-moss', '#4a5138'),
     uBrine: c('shore-brine', '#0b1a33'), uRose: c('shore-rose', '#e8567f'), uRoot: c('shore-trail', '#63cdb9'), uCrackLit: { value: new THREE.Vector4(...LOOK.nums('shore-crack-light', [1.5, 0.55, 0.3, 1.25])) }, uFilm: { value: LOOK.num('shore-film', 0.6) }, uGlint: { value: LOOK.num('shore-glint', 0.5) },
   };
@@ -115,15 +117,17 @@ ${SHARED}
 #include <logdepthbuf_pars_fragment>
 ${SKY}
 ${SALT}
+${RIPPLE}
+uniform vec3 uMirror;             // the high ground that lies under water all the time: where, and how far round
 uniform sampler2D uPaint;         // r: the trails' light, g: shade
 uniform vec3 uSaltA, uSaltB, uSaltC, uCrack, uPeat, uMossy, uRoot;
 uniform vec4 uCrackLit;           // how bright a crack is under a pulse, where the jelly has just been, along a trail, and by a bug
 uniform float uFilm, uGlint;      // how much of a mirror the standing water is; how much the crystals glint
 varying vec3 vAt, vN;
 // how high the salt stands over the ground's own shape (m): each great plate has a trench round it and a lip of crystals pushed up along that; the small ones only a seam
-float relief(vec4 s, float lip, float small) {
-  float d = s.r * ${f(WIDE)}, e = s.g * ${f(FINE)}, a = (d - 0.0125) / 0.0085;
-  return 0.0052 * lip * exp(-a * a) - 0.0075 * smoothstep(0.0075, 0.001, d) - (0.0022 * smoothstep(0.0036, 0.0004, e) - 0.0008 * smoothstep(0.003, 0.012, e)) * small;
+float relief(vec4 s, float lip, float small, float wide) {
+  float d = s.r * ${f(WIDE)} / wide, e = s.g * ${f(FINE)}, a = (d - 0.0125) / 0.0085;
+  return 0.0052 * lip * exp(-a * a) - 0.0075 * min(1.0, wide * 1.4) * smoothstep(0.0075, 0.001, d) - (0.0022 * smoothstep(0.0036, 0.0004, e) - 0.0008 * smoothstep(0.003, 0.012, e)) * small;
 }
 float dice(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() {
@@ -136,23 +140,26 @@ void main() {
   // --- the cracks. They wander a little, and give out where running water has built the salt up smooth, on a face, and under peat
   vec2 q = p + (b.rg - 0.5) * 0.034 + (c.rg - 0.5) * 0.007; float plates = level * (1.0 - 0.85 * smoothstep(0.35, 0.8, steps)) * (1.0 - smoothstep(0.45, 0.8, stain)) * (1.0 - bed);
   float small = smoothstep(0.42, 0.62, a.r + 0.25 * (b.a - 0.5)) * (1.0 - 0.7 * steps) * (1.0 - stain) + bed, lip = plates * (0.35 + 1.1 * b.g + 0.5 * c.b), e = max(0.0042, px * 1.2);
-  vec4 s = texture2D(uSalt, onMap(q)); float d1 = s.r * ${f(WIDE)}, d2 = s.g * ${f(FINE)}, h = relief(s, lip, small * level);
-  vec2 bump = vec2(relief(texture2D(uSalt, onMap(q + vec2(e, 0.0))), lip, small * level), relief(texture2D(uSalt, onMap(q + vec2(0.0, e))), lip, small * level)) - h;
+  // (some are a hand wide and some a hair, and each goes from one to the other)
+  float wide = mix(0.3, 1.15, smoothstep(0.3, 0.72, a.b * 0.62 + b.a * 0.38)); small = max(small, smoothstep(0.08, 0.4, paint.r));
+  vec4 s = texture2D(uSalt, onMap(q)); float d0 = s.r * ${f(WIDE)}, d1 = d0 / wide, d2 = s.g * ${f(FINE)}, h = relief(s, lip, small * level, wide);
+  vec2 bump = vec2(relief(texture2D(uSalt, onMap(q + vec2(e, 0.0))), lip, small * level, wide), relief(texture2D(uSalt, onMap(q + vec2(0.0, e))), lip, small * level, wide)) - h;
   bump = bump / e * smoothstep(0.03, 0.006, px);
   float line = smoothstep(0.0055 + px, 0.0012, d1) * plates, seam = smoothstep(0.0024 + px, 0.0003, d2) * small * level * smoothstep(0.012, 0.003, px), raised = exp(-pow((d1 - 0.0125) / 0.0095, 2.0)) * lip;
   // --- running water left it in rims, one over another, on whatever slopes; and in curtains down a face
   float rims = 0.0, slope = 1.0 - n0.y;
   if (steps > 0.02 || sheer > 0.0) {
-    float y = vAt.y * 95.0 + 2.4 * b.r + 0.7 * c.g, on = steps * smoothstep(0.004, 0.03, slope) * (1.0 - sheer), k = fract(y); rims = on * smoothstep(0.0, 0.25, k) * smoothstep(1.0, 0.55, k) * smoothstep(0.02, 0.005, px);
-    bump -= n0.xz * (smoothstep(0.75, 1.0, k) - 0.45 * smoothstep(0.0, 0.5, k)) * on * 1.5 * smoothstep(0.02, 0.005, px);
+    float y = vAt.y * 46.0 + 3.4 * b.r + 1.5 * a.g + 0.5 * c.g, on = steps * smoothstep(0.004, 0.03, slope) * (1.0 - sheer), k = fract(y); rims = on * smoothstep(0.0, 0.25, k) * smoothstep(1.0, 0.55, k) * smoothstep(0.02, 0.005, px);
+    bump -= n0.xz * (smoothstep(0.75, 1.0, k) - 0.45 * smoothstep(0.0, 0.5, k)) * on * 1.1 * smoothstep(0.012, 0.003, px);
   }
-  float side = dot(p, normalize(vec2(-n0.z, n0.x) + 1e-5)); vec4 hang = texture2D(uNoise, vec2(side * 3.1, vAt.y * 0.75 + 0.3)), band = texture2D(uNoise, vec2(side * 0.35 + 0.2, vAt.y * 5.5));
-  bump += vec2(-n0.z, n0.x) * (hang.g - 0.5) * 2.2 * sheer;
+  float turned = smoothstep(0.35, 0.65, abs(n0.x) / (abs(n0.x) + abs(n0.z) + 1e-5)), high = vAt.y + 0.05 * (a.r - 0.5);
+  vec4 hang = mix(texture2D(uNoise, vec2(p.x * 2.6, high * 0.7 + 0.3)), texture2D(uNoise, vec2(p.y * 2.6, high * 0.7 + 0.3)), turned), band = mix(texture2D(uNoise, vec2(p.x * 0.4 + 0.2, high * 4.2)), texture2D(uNoise, vec2(p.y * 0.4 + 0.2, high * 4.2)), turned);
+  bump += vec2(-n0.z, n0.x) * (hang.g - 0.5) * 1.6 * sheer;
   bump += (c.ga - 0.5) * 0.22 * (1.0 - 0.6 * steps) + (texture2D(uNoise, p * 23.0).gb - 0.5) * 0.34 * smoothstep(0.004, 0.0012, px);        // (its grain)
   vec3 n = normalize(n0 - vec3(bump.x, 0.0, bump.y));
   // --- what colour it is
   float tone = 0.34 + 0.34 * (s.b - 0.5) + 0.75 * (b.g - 0.5) + 0.5 * (a.g - 0.5) + 0.3 * (c.b - 0.5);
-  vec3 col = mix(uSaltA, uSaltB, clamp(tone + 0.42 * raised + 0.3 * steps + 0.35 * rims, 0.0, 1.0));
+  vec3 col = mix(uSaltA, uSaltB, clamp(tone + 0.42 * raised + 0.25 * steps + 0.2 * rims, 0.0, 1.0));
   col = mix(col, uSaltC * (0.6 + 0.9 * c.g), 0.55 * smoothstep(0.52, 0.72, a.a + 0.3 * (b.b - 0.5)) * (1.0 - 0.7 * steps) * (1.0 - raised));      // dust, blown into drifts
   col = mix(col, mix(uSaltA * 0.6, uSaltB, band.g * 0.65 + 0.35 * hang.r), sheer * 0.8);
   // by the brine it is caked: a pale hem where the water ends, then rings, one for each time it has sunk
@@ -179,30 +186,32 @@ void main() {
   float damp = max(awake * (1.0 - 0.5 * steps), smoothstep(0.03, -0.01, ring)) * (1.0 - bed);
   col *= 1.0 - 0.3 * damp * (1.0 - raised);
   float film = awake * level * (1.0 - stain) * (1.0 - bed) * smoothstep(0.97, 0.995, n0.y) * smoothstep(0.012, 0.022, d1 + 0.012 * (b.g - 0.5)) * smoothstep(0.62, 0.5, s.a * 0.55 + a.g * 0.5 + 0.12 * (c.g - 0.5)) * (1.0 - smoothstep(0.3, 0.6, steps));
+  float glass = level * smoothstep(0.985, 0.996, n0.y) * (1.0 - bed) * smoothstep(uMirror.z, uMirror.z - 0.05, distance(p, uMirror.xy) + 0.5 * (a.g - 0.5) + 0.25 * (b.g - 0.5) + 0.04 * (c.g - 0.5));
+  film = max(film, glass * (1.0 - 0.35 * line));
   vec3 v = eye / far;
   if (film > 0.01) {
-    vec3 nw = normalize(vec3((b.r - 0.5) * 0.05 + (texture2D(uNoise, p * 0.9 + uT * vec2(0.012, 0.007)).g - 0.5) * 0.05, 1.0, (b.a - 0.5) * 0.05)), r = reflect(-v, nw); r.y = abs(r.y);
-    vec3 to = uJ + vec3(0.0, 0.05, 0.0) - vAt; float miss = length(to - r * max(0.0, dot(to, r))), glance = 0.3 + 0.7 * pow(1.0 - max(0.0, v.y), 2.5);
-    col = mix(col, col * 0.45 + skyAt(r) * glance * uFilm + uJellyColor * (smoothstep(0.05, 0.014, miss) * 0.3 + exp(-miss * 24.0) * 0.12), film);
+    vec3 wave = rippleAt(p), nw = normalize(vec3((b.r - 0.5) * 0.03 + (texture2D(uNoise, p * 0.9 + uT * vec2(0.012, 0.007)).g - 0.5) * 0.03 - wave.x * 0.4, 1.0, (b.a - 0.5) * 0.03 - wave.y * 0.4)), r = reflect(-v, nw), even = reflect(-v, normalize(vec3(-wave.x * 0.3, 1.0, -wave.y * 0.3))); r.y = abs(r.y); even.y = abs(even.y);
+    vec3 to = uJ + vec3(0.0, 0.05, 0.0) - vAt; float miss = length(to - r * max(0.0, dot(to, r))), glance = 0.35 + 0.65 * pow(1.0 - max(0.0, v.y), 2.5);
+    col = mix(col, col * mix(0.45, 0.3, glass) * (1.0 - 0.35 * smoothstep(0.0, 0.5, dot(wave.xy, normalize(p - uJ.xz + 1e-4)))) + skyAt(r) * glance * mix(uFilm, 1.0, glass) + starsAt(even) * (1.0 - glance) * 0.7 + uJellyColor * pow(max(0.0, dot(nw, normalize(v + normalize(to)))), 60.0) * min(1.0, length(wave.xy) * 4.0) * exp(-length(to) * 3.5) * 0.4 + uJellyColor * (smoothstep(0.05, 0.012, miss) * 0.16 + exp(-miss * 24.0) * 0.1) * (0.6 + 0.8 * c.r), film);
   }
   // crystals catch the moon and the jelly, each only from where it faces
   if (far < 1.3 && uGlint > 0.0) {
-    vec2 at = floor(p * 330.0); float own = dice(at); vec3 face = normalize(n + 1.1 * (vec3(own, dice(at + 7.0), dice(at + 19.0)) - 0.5));
-    float some = step(0.86, dice(at + 3.0)) * smoothstep(1.3, 0.7, far) * (1.0 - film) * (1.0 - stain) * (0.35 + raised + rims);
+    vec2 at = floor(p * 480.0), in_ = fract(p * 480.0) - 0.5; float own = dice(at); in_ -= 0.5 * (vec2(own, dice(at + 31.0)) - 0.5); vec3 face = normalize(n + 1.1 * (vec3(own, dice(at + 7.0), dice(at + 19.0)) - 0.5));
+    float some = step(0.8, dice(at + 3.0)) * smoothstep(0.34, 0.08, length(in_)) * smoothstep(0.0013, 0.0005, px) * smoothstep(1.3, 0.7, far) * (1.0 - film) * (1.0 - stain) * (0.35 + raised + rims);
     col += some * uGlint * (uMoon * (1.0 - dark) * pow(max(0.0, dot(face, normalize(v + uMoonDir))), 70.0) + uJellyColor * min(glow, 0.8) * pow(max(0.0, dot(face, normalize(v + normalize(j)))), 50.0));
   }
   // --- light in the cracks: a thread down the middle of each, and a little of it on the salt either side
-  float thread = (smoothstep(0.0042 + px, 0.0006, d1) * plates + 0.3 * smoothstep(0.002 + px, 0.0002, d2) * small * level * (1.0 - bed)) * (1.0 - stain), halo = exp(-d1 * 95.0) * plates * 0.16, held = 0.55 + 0.9 * c.r;
+  float fine = smoothstep(0.0018 + px * 0.8, 0.0002, d2) * small * level * (1.0 - bed), deep = smoothstep(0.0042 + px, 0.0006, d0) * plates, thread = (deep + 0.3 * fine) * (1.0 - stain), halo = exp(-d0 * 95.0) * plates * 0.16, held = 0.55 + 0.9 * c.r;
   float calm = 1.0 - 0.85 * smoothstep(0.05, 0.4, w.b), wash = awake * (0.42 + 0.3 * sin(a.r * 26.0 - uT * 0.7));
-  float ways = paint.r * (0.45 + 0.9 * smoothstep(0.09, 0.0, abs(c.g - 0.5)));      // (the trails: many fine threads, not one band)
+  float way = paint.r * (0.75 + 0.35 * sin(a.g * 30.0 - uT * 0.9)), ways = way * ((deep + halo * 1.6) * 1.25 + (0.75 * fine + 0.1 * exp(-d2 * 190.0) * level) * held);      // (a trail: every crack along it alight, to the finest)
   col += uPulse * uEmit * calm * ((thread + halo) * held * (uCrackLit.x * w.r + uCrackLit.y * w.a + 0.55 * wash) + w.r * 0.035);
   col += uRoot * uEmit * calm * ways * (uCrackLit.z + 1.6 * w.r);
   float sick = w.b * w.b; col = mix(col, col * vec3(0.62, 0.56, 0.55), min(0.8, w.b) * (1.0 - stain));
   col += uCorrupt * uBlight * (thread * 1.2 + halo * 1.6) * held * sick * uCrackLit.w;
-  col = mix(col, mistLit(ground.rgb * 3.0 * uEmit), mistAt(vAt, 0.0, ground.a));
+  col = mix(col, mistLit(ground.rgb * 3.0 * uEmit), mistAt(vAt, 0.3 * smoothstep(0.92, 0.6, n0.y), ground.a));
   gl_FragColor = vec4(mix(col, hazeOf(-eye), hazeAt(far)), 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
 
-export const saltMaterial = (shared) => new THREE.ShaderMaterial({ name: 'shore salt', vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: shared });
+export const saltMaterial = (shared, ripples) => new THREE.ShaderMaterial({ name: 'shore salt', vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: { ...shared, uRipple: { value: ripples.texture }, uSheet: { value: ripples.middle } } });
