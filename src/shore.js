@@ -56,6 +56,7 @@ const SICK = new THREE.Vector3(), PLACE_SIDE = { pools: 'poolsSide', reef: 'reef
 //   reset(P)            the jelly has been put somewhere else
 //   soften(run, amount) a hit is landing on the jelly: gives back what is left of it
 //   solids              meshes no one sees, already in the scene, that stop the jelly (userData.noCollide, as main.js adds them itself); with userData.crawl a bug climbs them
+//   over                meshes a bug climbs over that stop nobody
 const PARTS = [buildReef, buildCrystals, buildBones, buildPools, buildSalts, buildTrees, buildBirds, buildShells, buildCrust, buildAir, buildSound];
 
 // Its own Elites, a row each: { kind, brain, make }, `make` the high ground made for it (land.tops): 'mirror' the Wrackhound's, 'towers' the Saltwright's,
@@ -156,7 +157,7 @@ export function buildShore(scene, seed) {
   const moon = new THREE.DirectionalLight(LOOK.color('jungle-actor-moon', '#dbe8f2'), LOOK.num('jungle-actor-key', 1.6));
   moon.position.copy(moonAt); root.add(sky, moon);
 
-  return new Shore({ parts, scene, root, seed, land, weave, random, uniforms, wind, spots, solids, here, ripples, start, ways, stain, bed, brine, channels, crawl: new Crawl(at, solids.filter((m) => m.userData.crawl), HALF) });
+  return new Shore({ parts, taken, scene, root, seed, land, weave, random, uniforms, wind, spots, solids, here, ripples, start, ways, stain, bed, brine, channels, crawl: new Crawl(at, [...solids.filter((m) => m.userData.crawl), ...parts.flatMap((p) => p.over || [])], HALF) });
 }
 
 // which step of a channel a square lies in, if any
@@ -201,7 +202,7 @@ class Shore {
     const flat = (x, z) => { for (let i = 0; i < 8; i++) if (Math.abs(at(x + Math.cos(i * TAU / 8) * 0.05, z + Math.sin(i * TAU / 8) * 0.05) - at(x, z)) > 0.016) return false; return true; };
     for (let t = 0; t < 9000 && spots.length < 16; t++) {
       const x = (random() * 2 - 1) * (PLAY - 0.2), z = (random() * 2 - 1) * (PLAY - 0.2);
-      if (Math.hypot(x, z) < 0.8 || shore(x, z) < 0.05 || this.bed.at(x, z) || slope(x, z) > 0.2 || !flat(x, z) || spots.some((s) => Math.hypot(s.at[0] - x, s.at[2] - z) < 0.9)) continue;
+      if (Math.hypot(x, z) < 0.8 || shore(x, z) < 0.05 || this.bed.at(x, z) || slope(x, z) > 0.2 || !flat(x, z) || this.taken(x, z, 0.08) || spots.some((s) => Math.hypot(s.at[0] - x, s.at[2] - z) < 0.9)) continue;
       spots.push({ at: [x, at(x, z), z], label: at(x, z) > 0.25 ? 'on high ground' : shore(x, z) < 0.25 ? 'by the brine' : 'out on the salt', area: `${x > 0 ? 'east' : 'west'} ${z > 0 ? 'south' : 'north'}` });
     }
     return {
@@ -218,7 +219,7 @@ class Shore {
       start: [start.x, at(start.x, start.z) + 0.002, start.z], face: Math.atan2(-start.x, -start.z),   // at the bog's edge, the whole shore before it
       boss: { name: 'No Boss yet', kind: null, walls: [] },
       vents: [], climbs: [], walls: [], spots, elites: this.elites(),
-      exits: Array.from({ length: 26 }, () => { for (;;) { const x = (random() * 2 - 1) * (PLAY - 0.3), z = (random() * 2 - 1) * (PLAY - 0.3); if (shore(x, z) > 0.04 && slope(x, z) < 0.4 && Math.hypot(x, z) > 1) return [x, z, shore(x, z) < 0.3 ? 'floor damp' : 'floor shade']; } }),
+      exits: Array.from({ length: 26 }, () => { for (;;) { const x = (random() * 2 - 1) * (PLAY - 0.3), z = (random() * 2 - 1) * (PLAY - 0.3); if (shore(x, z) > 0.04 && slope(x, z) < 0.4 && Math.hypot(x, z) > 1 && !this.taken(x, z, 0.05)) return [x, z, shore(x, z) < 0.3 ? 'floor damp' : 'floor shade']; } }),
     };
   }
 

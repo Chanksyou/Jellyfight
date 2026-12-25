@@ -1244,6 +1244,8 @@
   --shore-pools-shine: 1;       --shore-pools-thin: 0.3;       --shore-pools-spring: #4fc9ae;    --shore-pools-spring-warm: #d8c98a;
   /* what lives in them: from this colour to this one, their soft or dark parts, their light. Limpets on the lips, glass fry, skippers */
   --shore-pools-rimling: #a8a08c #8fa39a #5d6a6c #9fd8c4;      --shore-pools-glassfry: #a9c9c4 #c9c3a4 #26323c #e6d79a;      --shore-pools-saltskip: #b9b29a #93a8a0 #1d262e #d9e6b8;
+  --shore-wood-a: #46464a;       --shore-wood-b: #c4c1ba;      --shore-wood-weed: #7d7a66;     /* the dead trees, ash to bone, and the rags of old river weed caught in some (shore-trees.js) */
+  --shore-root-a: #2a211c;       --shore-root-b: #8b8177;        /* the Elderbell's deep root: its skin by the bog, and where the salt has dried it */
 
   /* --- the dawn (act 4's living room): each value at 6:00 AM, then "-late" at 8:00 AM; the look moves between
      them across the 3 minutes. A bit brighter than the night but still dim, so cool friendly and hot hostile
