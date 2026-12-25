@@ -2,6 +2,20 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1218 makes the Paleshore's dry lightning one steady stroke that fades when Reduce effects is on, instead of three quick flashes. It also no longer strikes a tree that came down, or a place a river reached, while the sparks were still gathering.
+
+v1217 gives the Paleshore dry lightning, on the breath of the hill that the tide leaves out, so the two never come together. A dead tree, crystal or salt tower near you spits cold sparks for 3 seconds, and they crawl over its foot and over any water the charge will reach. Then it's struck: 4 Health and a shove beside it, 2 Health in the water, and more for bugs. Open flat ground is safe, and so is jumping clear of the water. Beating an Elite ends it in that third of the shore.
+
+v1216 gives the Paleshore two natural hazards, both on its patches of clear, thin salt. The held tide: every second breath of the hill, cold white light runs outward through the cracks, and each patch it reaches fills with bubbles, bulges for a second and bursts into a geyser that takes 3 Health and throws you high, even in mid-jump. Thin salt: it carries you if you swim on to it or stand there, but breaks if you land on it, and the brine below stings for 2 Health and slows you. Heavy bugs fall through by themselves, and the tide hurts bugs more than you. There are more patches, and beating an Elite quiets its third of the shore.
+
+v1215 keeps the Wrackhound's loose reflection (the hidden test shore, `?shore=7`) to water that stands at its own height, like every other reflection there: it used to show over dry salt and past the edge of its high ground. It runs only where the film of water lies, so the reflection that warns you is there to see. Its yelp comes at most about twice a second, so a fast attack no longer turns it into one long whine.
+
+v1214 takes out the salt that grew on whoever stood still on the Paleshore (the hidden test shore, `?shore=1`): no slowing, no softened hit, and none on waiting bugs. The thin salt that breaks under the jelly stays. The stacked pools' falls run down at one steady speed; they used to slow and run backward for a moment as a basin somebody had waded in settled. The Rosewades keep clear of crystals, coral, salt and trees, standing or fallen, however they are chased: their necks used to go into them.
+
+v1213 paints the Paleshore's glowing trails and reef shadows patch by patch: each blur used to redo the whole ground picture, over a minute of loading without a graphics card. The ground looks the same.
+
+v1212 keeps every reflection on the Paleshore (the hidden test shore, `?shore=1`) in water that stands at its own height. One made for a high pool used to show over any other water behind it, so a dead tree hung upside down across a hillside and coral over the ground by the lagoon. The coral is mirrored at the height of its lagoon: on some shores a small pool higher up had all of it hanging as much as 12 cm over the water. On desktops a reflection that crosses the water's edge is no longer drawn over what stands in front of it.
+
 v1211 makes the Wrackhound move and fight far more fluidly. Its body bends now: turning, its head goes first, its chest after it and its hips last. Its walk rolls from the feet up, it pushes off into a run and brakes out of it, and its ears and tail swing and settle by themselves. Before a bite it coils back on its haunches and bares its teeth; the bite carries its whole body past you and rocks back, each one from the other side, and it rears up for the last. Its howl, its shake and its slip never freeze. Hit it and it flinches away from you, with a yelp that never played before. It breathes, blinks and turns an ear. Damage and Warnings are the same.
 
 v1210 lets the Barrowback, the Gloamwing and the Wickmother be heard when hit: their hurt sounds waited for a flash that never got bright enough at 60 frames a second. At most about twice a second, however fast you hit.

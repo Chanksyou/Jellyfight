@@ -35,6 +35,7 @@ import { buildSalts } from './shore-salts.js';
 import { buildTrees } from './shore-trees.js';
 import { buildBirds } from './shore-birds.js';
 import { buildShells } from './shore-shells.js';
+import { buildBolt } from './shore-bolt.js';
 import { THIN, buildThins } from './shore-thin.js';
 import { buildReef } from './shore-reef.js';
 import { buildCrystals } from './shore-crystals.js';
@@ -62,7 +63,7 @@ const SICK = new THREE.Vector3(), PLACE_SIDE = { pools: 'poolsSide', reef: 'reef
 //   reset(P)            the jelly has been put somewhere else
 //   solids              meshes no one sees, already in the scene, that stop the jelly (userData.noCollide, as main.js adds them itself); with userData.crawl a bug climbs them
 //   over                meshes a bug climbs over that stop nobody
-const PARTS = [buildReef, buildCrystals, buildBones, buildPools, buildSalts, buildTrees, buildBirds, buildShells, buildThins, buildAir, buildSound];
+const PARTS = [buildReef, buildCrystals, buildBones, buildPools, buildSalts, buildTrees, buildBirds, buildShells, buildThins, buildBolt, buildAir, buildSound];
 // Its own Elites, a row each: { kind, brain, make, load }, `load` what must have come down before the shore is built (loadShore), `make` the high ground made for it (land.tops): 'mirror' the Wrackhound's, 'towers' the Saltwright's,
 // 'steps' the Shellwarden's. Beaten, each lets its own river go (`spec.top`, wake).
 const ELITES = [
@@ -153,7 +154,9 @@ export function buildShore(scene, seed) {
     for (const part of parts) part.shade?.(q, px, m);
     // a trail is a stretch of the salt whose cracks are alight (shore-salt.js): a soft band that wanders, swells and thins, with a stray or two leaving it
     q.lineCap = q.lineJoin = 'round'; q.filter = 'blur(5px)';
-    ways.forEach((line, w) => { for (let s = 0; s < 3; s++) { const own = s * 7.3 + w * 31; line.forEach(([x, z], i) => { if (!i) return; const [X, Z] = line[i - 1], l = Math.hypot(x - X, z - Z) || 1, go = s ? smooth(0.1, 0.35, wander(i / 8 + own, own)) : 0.75 + 0.25 * wander(i / 6 + own, own), o = (s ? 0.13 * (s * 2 - 3) : 0) + 0.12 * wander(i / 7 + own, 3.3), p = -(z - Z) / l * o, r = (x - X) / l * o; if (go < 0.03) return; q.strokeStyle = `rgb(${Math.round((s ? 90 : 165) * go)},0,0)`; q.lineWidth = m * (s ? 0.035 : 0.075 + 0.05 * wander(i / 5 + own, 8)); q.beginPath(); q.moveTo(px(X + p), px(Z + r)); q.lineTo(px(x + p), px(z + r)); q.stroke(); }); } });
+    // (clipped to its own patch: a blurred stroke otherwise blurs the whole picture, over a minute of loading without a graphics card)
+    const stroke = (X, Y, x, y) => { const l = Math.floor(Math.min(X, x) - q.lineWidth / 2 - 16), t = Math.floor(Math.min(Y, y) - q.lineWidth / 2 - 16); q.save(); q.beginPath(); q.rect(l, t, Math.ceil(Math.abs(X - x) + q.lineWidth) + 34, Math.ceil(Math.abs(Y - y) + q.lineWidth) + 34); q.clip(); q.beginPath(); q.moveTo(X, Y); q.lineTo(x, y); q.stroke(); q.restore(); };
+    ways.forEach((line, w) => { for (let s = 0; s < 3; s++) { const own = s * 7.3 + w * 31; line.forEach(([x, z], i) => { if (!i) return; const [X, Z] = line[i - 1], l = Math.hypot(x - X, z - Z) || 1, go = s ? smooth(0.1, 0.35, wander(i / 8 + own, own)) : 0.75 + 0.25 * wander(i / 6 + own, own), o = (s ? 0.13 * (s * 2 - 3) : 0) + 0.12 * wander(i / 7 + own, 3.3), p = -(z - Z) / l * o, r = (x - X) / l * o; if (go < 0.03) return; q.strokeStyle = `rgb(${Math.round((s ? 90 : 165) * go)},0,0)`; q.lineWidth = m * (s ? 0.035 : 0.075 + 0.05 * wander(i / 5 + own, 8)); stroke(px(X + p), px(Z + r), px(x + p), px(z + r)); }); } });
     q.filter = 'none';
     const t = new THREE.CanvasTexture(c); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
     return t;
