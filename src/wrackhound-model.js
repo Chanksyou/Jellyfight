@@ -34,6 +34,7 @@ export const STANCE = [[0.031, 0.098], [-0.031, 0.098], [0.030, -0.142], [-0.030
 export const STAND_H = 0.185, LONG = 0.48;                            // how high the middle of its trunk is; nose to rump
 export const STRIDE = 0.86;                                           // m it covers in one whole stride of its gallop (`gait` goes up by 1)
 const SIDE = [1, -1, 1, -1], GHOSTS = 3, FEW = 0.30;                  // FEW: how many of its locks a reflection has
+const CELLS = [[0.008, 40], [0.007], [0.014]], CLOSE = LOOK.num('wrackhound-close', 0.8), GONE = LOOK.num('wrackhound-glass-gone', 5);   // m: how coarse its skins are, close by only under hair over 16 mm, then all of it; from how near the eye its coat is whole; from how far off its reflection has faded out
 // its gallop: when in the stride each foot comes down, how long it is down, how far ahead and behind it reaches, how high it swings
 const HOOF = { at: [0.46, 0.60, 0, 0.12], down: 0.30, front: [0.125, 0.125, 0.165, 0.165], back: [-0.125, -0.125, -0.10, -0.10], high: [0.075, 0.075, 0.05, 0.05] };
 
@@ -49,12 +50,22 @@ async function fetchBody() {
   B.pivot = about.bones.map((b) => b.slice(1, 4)); B.end = about.bones.map((b) => b.slice(4, 7)); B.at = Object.fromEntries(about.bones.map((b, i) => [b[0], i]));
   return { ...B, skin: skinOf(B), coat: coatOf(B) };
 }
+// Lighter skins: every point in one cell of a grid (m), of one part and on one bone (with `under`: only where hair at least that long hides it), drawn as the one of them nearest their middle. Only which points
+// the triangles join is new, set after the whole skin's own in one index.
+function lighter(B, cell, under = 0) {
+  const cells = new Map(), n = B.kind.length, of = new Array(n), P = (i, c) => B.pos[i * 3 + c] * B.scale;
+  for (let i = 0; i < n; i++) { let b = 0; for (let c = 1; c < 4; c++) if (B.weight[i * 4 + c] > B.weight[i * 4 + b]) b = c; const key = [0, 1, 2].map((c) => floor(P(i, c) / cell)).join() + '|' + B.kind[i] + '|' + B.bone[i * 4 + b] + (B.long[i] < under ? '|' + i : ''); let q = cells.get(key); if (!q) cells.set(key, q = { at: [0, 0, 0], n: 0, one: -1, far: 9 }); for (let c = 0; c < 3; c++) q.at[c] += P(i, c); q.n++; of[i] = q; }
+  for (let i = 0; i < n; i++) { const q = of[i], d = hypot(P(i, 0) - q.at[0] / q.n, P(i, 1) - q.at[1] / q.n, P(i, 2) - q.at[2] / q.n); if (d < q.far) { q.far = d; q.one = i; } }
+  const ix = []; for (let t = 0; t < B.index.length; t += 3) { const a = of[B.index[t]].one, b = of[B.index[t + 1]].one, c = of[B.index[t + 2]].one; if (a !== b && b !== c && a !== c) ix.push(a, b, c); }
+  return ix;
+}
 const attr = (a, n, norm = false) => new THREE.BufferAttribute(a, n, norm);
 function skinOf(B) {
   const n = B.kind.length, g = new THREE.BufferGeometry(), pos = new Float32Array(n * 3), col = new Uint8Array(n * 4), own = new Uint8Array(n * 4), nor = new Int8Array(n * 4), comb = new Int8Array(n * 4);
   for (let i = 0; i < n; i++) { for (let c = 0; c < 3; c++) { pos[i * 3 + c] = B.pos[i * 3 + c] * B.scale; col[i * 4 + c] = B.col[i * 3 + c]; nor[i * 4 + c] = B.nor[i * 3 + c]; comb[i * 4 + c] = B.comb[i * 3 + c]; } own[i * 4] = B.kind[i]; own[i * 4 + 1] = B.long[i]; own[i * 4 + 2] = B.mane[i]; }
   g.setAttribute('position', attr(pos, 3)); g.setAttribute('normal', attr(nor, 4, true)); g.setAttribute('aComb', attr(comb, 4, true)); g.setAttribute('aCol', attr(col, 4, true)); g.setAttribute('aOwn', attr(own, 4));
-  g.setAttribute('aBone', attr(B.bone, 4)); g.setAttribute('aWeight', attr(B.weight, 4, true)); g.setIndex(attr(B.index, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 0.6);
+  g.setAttribute('aBone', attr(B.bone, 4)); g.setAttribute('aWeight', attr(B.weight, 4, true)); const parts = CELLS.map((c) => lighter(B, ...c)), ix = new B.index.constructor(parts.reduce((k, p) => k + p.length, 0)); let o = 0;
+  g.userData.cuts = parts.map((p) => { const cut = [o, p.length]; ix.set(p, o); o += p.length; return cut; }); g.setIndex(attr(ix, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 0.6);
   return g;
 }
 // a lock: two points across at three heights and one at the tip. aLock: how far along it, which side, half its width there (cm), its shade; a bead: a cube of salt, its eight corners round a point of it
@@ -68,18 +79,18 @@ function coatOf(B) {
     lock[o * 4] = k / 3; lock[o * 4 + 1] = side; lock[o * 4 + 2] = wide; lock[o * 4 + 3] = B.lockShade[l] / 255; own[o * 4] = gem ? 9 : 0; own[o * 4 + 1] = B.long[q]; own[o * 4 + 2] = B.mane[q];
     for (let c = 0; c < 4; c++) { bone[o * 4 + c] = B.bone[q * 4 + c]; weight[o * 4 + c] = B.weight[q * 4 + c]; }
   };
-  let o = 0, t = 0;
+  let o = 0, t = D * 36;                                                  // (in the index the beads come before the locks, so a part of each can be left out: `coatCut`)
   for (let l = 0; l < L; l++) {
     const w = B.lockWide[l] / 2550 * 0.1; for (let k = 0; k < 3; k++) for (const s of [-1, 1]) put(o + k * 2 + (s > 0 ? 1 : 0), l, k, s, w * [1, 1.05, 0.62][k]); put(o + 6, l, 3, 0, 0);
     for (const i of [0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4, 4, 5, 6]) ix[t++] = o + i; o += 7;
   }
-  const R = turn();
+  const R = turn(); t = 0;
   for (let b = 0; b < D; b++) {                                           // most hang at the ends of the locks, some further up; turned every way, few of them big
     const big = 0.0010 + 0.0017 * ((b * 0.618) % 1) ** 2, at = b % 3 ? 3 : 2; onto(I3, b * 2.4, b * 1.7, b * 0.9, R);
     for (let k = 0; k < 8; k++) put(o + k, B.bead[b], at, 0, 0, spin(R, ...GEM[k].map((v) => v * big), [0, 0, 0], [0, 0, 0])); for (const f of FACES) for (const i of f) ix[t++] = o + i; o += 8;
   }
   g.setAttribute('position', attr(pos, 3)); g.setAttribute('normal', attr(nor, 4, true)); g.setAttribute('aComb', attr(dir, 4, true)); g.setAttribute('aCol', attr(col, 4, true)); g.setAttribute('aOwn', attr(own, 4)); g.setAttribute('aLock', attr(lock, 4)); g.setAttribute('aRoot', attr(root, 3));
-  g.setAttribute('aBone', attr(bone, 4)); g.setAttribute('aWeight', attr(weight, 4, true)); g.setIndex(attr(ix, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 0.6); g.userData.locks = L * 15;
+  g.setAttribute('aBone', attr(bone, 4)); g.setAttribute('aWeight', attr(weight, 4, true)); g.setIndex(attr(ix, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 0.6); g.userData.locks = L; g.userData.beads = D;
   return g;
 }
 
@@ -88,7 +99,7 @@ const BONES = 28;
 const HEAD = (mirror) => `${SHARED}
 #include <common>
 #include <logdepthbuf_pars_vertex>
-attribute vec4 aComb, aCol, aOwn, aBone, aWeight; uniform vec4 uBones[${BONES * 3}]; uniform float uGround, uMane, uBreath, uSink; uniform vec3 uSwing;
+attribute vec4 aComb, aCol, aOwn, aBone, aWeight; uniform vec4 uBones[${BONES * 3}]; uniform float uGround, uMane, uBreath, uSink, uWide; uniform vec3 uSwing;
 varying vec3 vN, vV, vL, vRest, vComb, vCol; varying vec4 vOwn; flat varying float vKind; varying float vHaze;
 ${mirror ? LIKENESS_VERTEX : ''}
 void bones(out vec4 a, out vec4 b, out vec4 c) {
@@ -127,7 +138,7 @@ void main() {
   at += (uSwing * (0.7 + 0.6 * own) + 0.0035 * vec3(sin(uT * 1.7 + position.z * 14.0 + own * 2.0), 0.0, cos(uT * 1.3 + position.y * 17.0))) * t * t * min(1.0, len * 26.0);
   at.y = max(at.y, uGround + 0.002);
   vec3 eye = normalize(cameraPosition - at)${mirror ? ' * vec3(1.0, -1.0, 1.0)' : ''}, s = cross(d, eye); float sl = length(s); s = sl > 0.05 ? s / sl : normalize(cross(d, n));
-  at += bead > 0.5 ? vec3(dot(a.xyz, aRoot), dot(b.xyz, aRoot), dot(c.xyz, aRoot)) : s * aLock.y * aLock.z${mirror ? ' * 1.45' : ''};
+  at += bead > 0.5 ? vec3(dot(a.xyz, aRoot), dot(b.xyz, aRoot), dot(c.xyz, aRoot)) : s * aLock.y * aLock.z * uWide;
   vRest = bead > 0.5 ? position : aRoot + (position - aRoot) * 0.35; vComb = d; vCol = aCol.rgb * aCol.rgb; vOwn = vec4(aOwn.x, len * 10.0, mane, 0.0); vKind = aOwn.x; vLock = vec4(t, aLock.y, aLock.w, own);
   vN = normalize(n + s * aLock.y * 0.45 + d * 0.25 * t); vV = cameraPosition - at; vL = lightAt(at, normalize(n + d * 0.2)) * 0.62;
   ${PLACE(mirror)}
@@ -264,18 +275,27 @@ export class WrackhoundModel {
     this.sick = 1; this.line = -1; this.hope = 0; this.rage = 0; this.own = 1;
     const c = (n, d) => ({ value: lit(n, d) }), v = (n) => ({ value: n }), U0 = world.uniforms;
     this.rows = () => Array.from({ length: BONES * 3 }, () => new THREE.Vector4());
-    const U = this.uniforms = { ...U0, uBones: v(this.rows()), uGround: v(home.y), uSick: v(1), uLine: v(-1), uHope: v(0), uFlash: v(0), uRage: v(0), uLid: v(1), uMane: v(0.3), uBreath: v(0), uSwing: v(new THREE.Vector3()), uSink: v(1), uGone: v(0), uLift: v(1),
+    const U = this.uniforms = { ...U0, uBones: v(this.rows()), uGround: v(home.y), uSick: v(1), uLine: v(-1), uHope: v(0), uFlash: v(0), uRage: v(0), uLid: v(1), uMane: v(0.3), uBreath: v(0), uSwing: v(new THREE.Vector3()), uSink: v(1), uWide: v(1), uGone: v(0), uLift: v(1),
       uRot: U0.uCorrupt, uRimK: v(LOOK.num('wrackhound-rim', 1.2)), ...markUniforms(U0), uWell: v(LOOK.num('wrackhound-well', 1.35)),
       uIris: c('wrackhound-eye', '#ffb02e'), uSaltBead: c('wrackhound-bead', '#dfe9f4'), uGhost: v(hostile('wrackhound').clone().convertSRGBToLinear()) };
     this.holder = new THREE.Group(); this.holder.name = 'wrackhound';
     const mat = (vs, fs, uniforms, more = {}) => new THREE.ShaderMaterial({ uniforms, vertexShader: vs, fragmentShader: fs, side: THREE.DoubleSide, ...more });
-    const add = (g, m, name, order = 0) => { const o = new THREE.Mesh(g, m); o.name = 'wrackhound ' + name; o.renderOrder = order; o.userData.noCollide = o.userData.noCameraFade = true; o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false; o.frustumCulled = false; this.holder.add(o); return o; };   // (its points are the world's)
+    const add = (g, m, name, order = 0) => { const o = new THREE.Mesh(g, m); o.name = 'wrackhound ' + name; o.renderOrder = order; o.userData.noCollide = o.userData.noCameraFade = true; o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false; o.boundingSphere = new THREE.Sphere(home.clone(), 0.6); this.holder.add(o); return o; };   // (its points are the world's, so where it is comes from `update`)
     this.skin = add(baked.skin, mat(SKINV(false), SKINF(false), U), 'skin'); this.coat = add(baked.coat, mat(COATV(false), COATF(false), U), 'coat');
-    // the same two shapes once more for each reflection, with fewer locks and no beads
-    const few = this.few = new THREE.BufferGeometry(); for (const k in baked.coat.attributes) few.setAttribute(k, baked.coat.attributes[k]); few.setIndex(baked.coat.index); few.setDrawRange(0, floor(baked.coat.userData.locks / 15 * FEW) * 15); few.boundingSphere = baked.coat.boundingSphere;
+    // How much of it is drawn, asked as each is drawn: whole near the eye, then a lighter skin and ever fewer, wider locks and beads, so nothing is seen to change.
+    // A reflection has the lighter skin, fewer locks and no beads.
+    const off = (o, camera) => camera.position.distanceTo(o.boundingSphere.center);
+    const skinCut = (o, glass) => { o.onBeforeRender = (_r, _s, camera, g) => { const d = off(o, camera) / CLOSE; g.setDrawRange(...g.userData.cuts[d > 3 ? 2 : glass || d > 1.6 ? 1 : 0]); }; };
+    const coatCut = (o, wide, glass) => { o.onBeforeRender = (_r, _s, camera, g) => {
+      const d = max(1, off(o, camera) / CLOSE), k = max(0.12, d ** -1.2), { locks, beads } = g.userData, b = glass ? 0 : floor(beads * max(0, 1.3 * d ** -1.5 - 0.3)) * 36;
+      wide.value = min(2.4, k ** -0.55) * (glass ? 1.45 : 1); g.setDrawRange(beads * 36 - b, b + floor(locks * k * (glass ? FEW : 1)) * 15);
+    }; };
+    skinCut(this.skin, false); coatCut(this.coat, U.uWide, false);
     const { renderOrder, ...clear } = LIKENESS;
-    this.glass = [0, 1, 2, 3].map((i) => { const G = { ...U, uGone: v(i ? 1 : 0), uLift: v(1), uSink: v(i ? LOOK.num('wrackhound-ghost-deep', 0.8) : 1), uGround: v(home.y), uMane: v(0.3), uSwing: v(new THREE.Vector3()) }; if (i) G.uBones = v(this.rows()); else { G.uMane = U.uMane; G.uSwing = U.uSwing; }   // (0: its own, bent as it is)
-      return { U: G, skin: add(baked.skin, mat(SKINV(true), SKINF(true), G, { ...clear, side: THREE.BackSide }), 'glass skin ' + i, renderOrder), coat: add(few, mat(COATV(true), COATF(true), G, clear), 'glass coat ' + i, renderOrder) }; });
+    this.glass = [0, 1, 2, 3].map((i) => { const G = { ...U, uWide: v(1.45), uGone: v(i ? 1 : 0), uLift: v(1), uSink: v(i ? LOOK.num('wrackhound-ghost-deep', 0.8) : 1), uGround: v(home.y), uMane: v(0.3), uSwing: v(new THREE.Vector3()) }; if (i) G.uBones = v(this.rows()); else { G.uMane = U.uMane; G.uSwing = U.uSwing; }   // (0: its own, bent as it is)
+      const S = { U: G, skin: add(baked.skin, mat(SKINV(true), SKINF(true), G, { ...clear, side: THREE.BackSide }), 'glass skin ' + i, renderOrder), coat: add(baked.coat, mat(COATV(true), COATF(true), G, clear), 'glass coat ' + i, renderOrder) }; skinCut(S.skin, true); coatCut(S.coat, G.uWide, true); return S; });
+    // (its own reflection fades out with how far off it is, and past that it isn't drawn; its loose ones are an attack, and stay)
+    for (const o of [this.skin, this.glass[0].skin]) { const cut = o.onBeforeRender; o.onBeforeRender = (...a) => { const d = off(o, a[2]); this.distant = d > GONE; this.glass[0].U.uLift.value = clamp(this.own) * clamp(GONE - d); cut(...a); }; }
     { const g = new THREE.BufferGeometry(), S = 12, P = [], ix = []; for (let j = 0; j <= S; j++) for (let i = 0; i <= S; i++) { P.push(i / S - 0.5, 0, j / S - 0.5); if (i < S && j < S) { const k = j * (S + 1) + i; ix.push(k, k + S + 1, k + 1, k + 1, k + S + 1, k + S + 2); } } this.sheet = P; g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3).setUsage(THREE.DynamicDrawUsage)); g.setIndex(ix); g.boundingSphere = baked.coat.boundingSphere;
       const F = this.shadeU = { uFeet: v(Array.from({ length: 4 }, () => new THREE.Vector4())), uTrunk: v(new THREE.Vector4()), uShadeK: v(LOOK.num('wrackhound-shade', 0.55)), uLand: { value: hills.map } }; this.shade = add(g, mat(SHADEV, SHADEF, { ...U0, ...F }, { transparent: true, depthWrite: false }), 'shade', -2); }
     const at = baked.at, P = baked.pivot; this.J = P.map(() => ({ R: turn(), at: vec() }));   // each bone as it stands now
@@ -381,7 +401,7 @@ export class WrackhoundModel {
       M.U.uGround.value = this.solve(q, q, q, this.feet, M.U.uBones.value, t); M.U.uLift.value = clamp(g.k); M.U.uMane.value = 0.5; M.U.uSwing.value.set(-sin(g.yaw), 0.2, -cos(g.yaw)).multiplyScalar(0.02);
     }
     U.uGround.value = this.solve(o, this.ago(0.045, this.o2), this.ago(0.14, this.o3), this.feet, U.uBones.value, t);
-    const M = this.glass[0]; M.skin.visible = M.coat.visible = this.own > 0.01; M.U.uLift.value = clamp(this.own); M.U.uGround.value = U.uGround.value;
+    const M = this.glass[0]; M.skin.visible = M.coat.visible = this.own > 0.01 && !this.distant; M.U.uGround.value = U.uGround.value;
     // the mane hangs back from how it moves, and swings on when it stops (a spring, taken in small steps so it is the same at any frame rate)
     const c = this.J[this.at.chest].at, W = this.was; if (!(abs(c[0] - W.x) + abs(c[1] - W.y) + abs(c[2] - W.z) < 0.4)) { W.set(...c); this.goes.set(0, 0, 0); }
     if (dt > 0) {
@@ -393,6 +413,9 @@ export class WrackhoundModel {
     // where its parts are, for its fight
     const J = this.J, { at, B } = this, on = (b, x, y, z, to) => { spin(J[b].R, x - B.pivot[b][0], y - B.pivot[b][1], z - B.pivot[b][2], J[b].at, _q); return to.set(_q[0], _q[1], _q[2]); };
     on(at.head, 0, 0.205, 0.205, this.headAt); on(at.head, 0, 0.150, 0.290, this.mouth); on(at.jaw, 0, 0.125, 0.262, _m); this.mouth.lerp(_m, 0.5); on(at.chest, 0, 0.175, 0.075, this.chest); on(at.chest, 0, 0.262, 0.01, this.backAt); this.muzzleDir.subVectors(this.mouth, this.headAt).normalize();
+    // and where each of them is, to be left out when it is out of the picture: a reflection as far under the ground as what it shows is above
+    const put = (M, x, y, z) => { M.skin.boundingSphere.center.set(x, y, z); M.coat.boundingSphere.center.set(x, y, z); }, H = this.home, { x: cx, y: cy, z: cz } = this.chest, g0 = U.uGround.value; put(this, cx, cy, cz); put(M, cx, 2 * g0 - cy, cz); this.shade.boundingSphere.center.set(cx, g0, cz);
+    for (let i = 0; i < GHOSTS; i++) { const g = this.ghosts[i], Q = this.glass[i + 1]; if (g.on) put(Q, H.x + g.x, Q.U.uGround.value - STAND_H, H.z + g.z); }
     // the dark under it
     const F = this.shadeU, sh = this.shade.geometry.attributes.position, A = sh.array, X = this.home.x + o.x, Z = this.home.z + o.z; for (let i = 0; i < A.length; i += 3) { A[i] = X + this.sheet[i] * 0.62; A[i + 2] = Z + this.sheet[i + 2] * 0.62; } sh.needsUpdate = true;
     const low = clamp(1.25 - (J[at.chest].at[1] - U.uGround.value) / 0.4); F.uTrunk.value.set(X, Z, o.yaw, 0.75 * low); for (let i = 0; i < 4; i++) { const p = J[12 + i * 4].at; F.uFeet.value[i].set(p[0] + sin(o.yaw) * 0.014, p[2] + cos(o.yaw) * 0.014, clamp(1 - (p[1] - U.uGround.value - 0.02) / 0.05), 0); }
