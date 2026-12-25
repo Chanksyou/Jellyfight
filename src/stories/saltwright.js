@@ -4,6 +4,7 @@
 import { PLAYER } from '../events.js';
 import { CONFIG } from '../config.js';
 import { CONTENT } from '../content.js';
+import { juice } from '../juice.js';
 import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx.js';
 import { ACTS } from '../saltwright-life.js';
 import { EVERY_ATTACK, G, V, checkAttack, fresh, ok, record, salty, saltSpot, shownWarnings, startSalty, step, story, stub, tp, noChests } from './kit.js';
@@ -123,6 +124,25 @@ swStory('holds-at-any-frame-rate', 'At 24, 30 and 50 frames a second it fights a
   const run = (fps) => { const got = []; let far = 0; for (const [name, angry] of [['jabs', false], ['lift', true], ['twice', true]]) { const e = startSalty(name, { at: [0, 0.45], angry }), B = e.brain, M = B.model, log = record('damage_taken'); whole(e, () => { for (const p of [M.headAt, M.backAt, ...M.fists]) { const d = Math.hypot(p.x - M.chest.x, p.y - M.chest.y, p.z - M.chest.z); far = Number.isFinite(d) ? Math.max(far, d) : 9; } }, fps); got.push(hits(log).length); } return { got: got.join(), far }; };
   const at = Object.fromEntries([60, 50, 30, 24].map((f) => [f, run(f)]));
   return ok(Object.values(at).every((r) => r.got === at[60].got && r.far < 0.45), say(at));
+});
+
+// where the middle of its back and the end of its tail are, over the ground it stands on
+const spine = (B) => { const M = B.model; return [6, 10].map((i) => M.F[i].p.y); };
+
+swStory('moves-with-its-whole-body', "Its body moves as one: a blow of its fists sends a hump down its back that is at its tail after its middle; its back swings aside with its steps; a hit throws its head back; and none of it is a jolt where one move takes over from another. On Reduce effects its steps and hits don't rock it.", () => {
+  const out = {};
+  // the hump: from when its fists land, how high its middle and its tail come, and when
+  let e = startSalty('lift', { at: [0, 0.55] }), B = e.brain; const S = SK().lift, high = [[0, 0], [0, 0]]; step(300, () => B.move === 'lift' && B.t >= S.windup);
+  for (let i = 1; i < 28; i++) { step(1); spine(B).forEach((y, k) => { if (y > high[k][0]) high[k] = [y, i / 60]; }); } out.hump = high;
+  // round it: its back swings from one side to the other, and it is never put anywhere: the most it speeds up in a frame, between two moves and in them
+  const jolt = (at, was) => { let most = 0; at.forEach((p, i) => { const w = was[i]; if (w.n > 1) most = Math.max(most, Math.hypot(p.x - 2 * w.x + w.a, p.y - 2 * w.y + w.b, p.z - 2 * w.z + w.c) * 60); w.a = w.x; w.b = w.y; w.c = w.z; w.x = p.x; w.y = p.y; w.z = p.z; w.n++; }); return most; };
+  const fresh0 = () => [0, 1].map(() => ({ n: 0 }));
+  e = startSalty(null, { at: [0, 0.4] }); B = e.brain; let was = fresh0(), left = 9, right = -9; out.walk = 0;
+  for (let i = 0; i < 240; i++) { around(e, 0.62, 0.02); step(1); out.walk = Math.max(out.walk, jolt([B.model.headAt, B.model.backAt], was)); left = Math.min(left, B.pose.sway); right = Math.max(right, B.pose.sway); } out.sway = [left, right];
+  out.over = 0; for (const name of ['jabs', 'lift', 'twice']) { const f = startSalty(name, { at: [0, 0.45] }), b = f.brain; let m = b.move, n = 9; was = fresh0(); whole(f, () => { const j = jolt([b.model.headAt], was); if (b.move !== m) { m = b.move; n = 0; } if (n++ < 3) out.over = Math.max(out.over, j); }); }
+  // hit: how far its front is thrown up, without and with Reduce effects
+  const calm = juice.calm; out.hit = [false, true].map((quiet) => { juice.calm = quiet; const f = startSalty(null, { at: [0, 0.36] }), M = f.brain.model; step(60); const y0 = M.pose.rear; let most = 0; f.damage(5); step(20, () => { most = Math.max(most, Math.abs(M.pose.rear - y0)); return false; }); return most; }); juice.calm = calm;
+  return ok(high[1][1] > high[0][1] + 0.05 && left < -0.12 && right > 0.12 && out.walk < 0.6 && out.over < 0.55 && out.hit[0] > 0.12 && out.hit[1] < 0.05, say(out));
 });
 
 swStory('its-warnings-lie-on-the-ground', 'Every Warning it makes (a lane, both circles, the plate) follows the bumps of the salt, so no part of it is hidden under the ground.', () => {

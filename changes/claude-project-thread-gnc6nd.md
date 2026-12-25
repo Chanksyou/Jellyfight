@@ -1,0 +1,3 @@
+Short: The Saltwright moves with its whole body and feels every hit.
+
+The Saltwright no longer moves like a plank. Its back bends, sways with its steps and follows its turns, and its heavy hammers hang back and swing on. Each attack is wound up from its tail and thrown back off what it hits: its jabs flow one into the next, a hump runs down its back when it pounds the salt, and the first blow of the double strike throws it up into the second. A hit rocks it, its eyes pull in when it's hurt and stand up when it's angry, and it heaves at its stuck hammer a different way each time. When it's beaten its legs give way one side at a time, and once it's well it shakes itself out from head to tail. Its attacks, their timings and their damage are the same.
