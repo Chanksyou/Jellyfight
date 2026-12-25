@@ -3,7 +3,7 @@
 import { fallsOf } from '../jungle-falls.js';
 import { Banks } from '../jungle-bank.js';
 import * as THREE from 'three';
-import { G, V, asPlayer, fresh, ok, sim, startCrane, startLamp, startLoom, step, story, tp } from './kit.js';
+import { G, V, asPlayer, cameraOnHills, fresh, ok, sim, startCrane, startLamp, startLoom, step, story, tp } from './kit.js';
 import { bus } from '../events.js';
 import { LOOK } from '../look.js';
 import { readExperiments } from '../experiments.js';
@@ -883,6 +883,8 @@ story('jungle/pools-are-hollows-full-of-water', {
     return ok(pools.length >= 4 && pools.every((q) => q.deep > 0.02 && q.bank > -0.004) && still < 0.02 && reach > 0.08 && rock > flat + 0.01 && R.slope(p.x, p.z, W).length() < 0.08, { pools, still, reach, flat, rock, after: W.length() });
   },
 });
+
+story('jungle/the-camera-stays-out-of-the-ground', cameraOnHills('jungle'));
 
 story('jungle/the-edge-is-a-wall', {
   about: 'All the way round, on any map, the ground stands up at least a third of a metre, too tall to jump, within a hand of where the jelly is stopped; roots cover it, closest where the river runs through; and swimming up against it sends a light along it both ways.',

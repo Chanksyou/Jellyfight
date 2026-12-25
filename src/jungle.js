@@ -395,6 +395,7 @@ class Jungle {
       hears: (p) => this.hears(p),
       openEnd: true,                       // no Boss comes: the night goes on until the jelly dries out
       ground: at,                          // the floor isn't flat: its height under a point (bug-nav.js, habitats.js)
+      hills: (x, z) => this.crawl.at(x, z),   // what the camera looks over: the land, and the Heartroots and stones on it (camera.js)
       start: [start.x, at(start.x, start.z) + 0.002, start.z], face: Math.atan2(-start.x, -start.z),   // looking across the clearing at the Elderbell and the three roads
       boss: { name: 'No Boss yet', kind: null, walls: [] },
       vents: [], climbs: [], walls: [], spots,
