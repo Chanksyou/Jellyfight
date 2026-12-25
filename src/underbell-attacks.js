@@ -45,6 +45,8 @@ export const ATTACKS = {
   // the free arm whose foot stands nearest bearing `a`
   armFor(a) { let best = 9, at = 0; for (let k = 0; k < ARMS; k++) { if (this.hand[k]) continue; const w = this.model.way(k), d = abs(turn(atan2(cos(w), sin(w)) - a)); if (d < best) { best = d; at = k; } } return at; },
   bearing(P) { return atan2(P.x, P.z); },
+  // the eye comes round behind the jelly, to look over it at her: only while there is nothing to dodge
+  look(P, dt, rate) { const eye = this.mire.hush?.run?.tpc; if (eye) eye.yaw += turn(this.bearing(P) - eye.yaw) * (1 - exp(-rate * dt)); },
   mid(y = 0.0) { return _s.set(0, this.floorAt(0, 0) + y, 0); },
 
   // ---------------------------------------------------------------- Fall
@@ -134,7 +136,7 @@ export const ATTACKS = {
   tear(dt, P) {
     const S = this.skill('turnover'), M = this.model, W = this.want, t = this.st, pull = S.tears, tip = pull + S.tip, all = tip + S.roll;
     if (this.now(dt)) { this.clearAll(); this.tore = this.heardTear = 0; this.rolled = this.rang = false; sfx.underIn(pull); }
-    W.lamps = 1; W.view_distance = 2.2; W.view_pitch = 0.25; W.view_ahead = 0.85;
+    W.lamps = 1; W.view_distance = 2.2; W.view_pitch = 0.25; W.view_ahead = 0.85; this.look(P, dt, 2.2);
     if (t < pull) {                                          // a long breath in, everything drawn tight; and one after another the roots let go
       const k = t / pull, n = Math.floor((t - 0.5) / S.next) + 1; for (; this.heardTear < min(4, Math.floor(t / S.next) + 1); this.heardTear++) sfx.underTear(this.heardTear); this.air = -0.5; W.curl = 0.4 + 0.7 * k; W.rate = 14; W.y = this.rest.y + 0.05 * k + 0.006 * sin(this.t * 41) * k;
       for (; this.tore < min(4, n); this.tore++) { const A = M.roots[this.tore]; A.w = 16; A.going = 1; juice.shake(0.12); A.point(9, _b); this.thud(_b, 1.2); }
@@ -291,7 +293,7 @@ export const ATTACKS = {
   home(dt, P) {                                              // she stops in the middle of a breath; the Elderbell's beat comes down the great root, and she takes it up
     const M = this.model, W = this.want, t = this.st, U = M.uniforms.uState.value, S = this.skill('home'), F = this.from; this.air = this.flow = 0; W.lamps = t < S.still ? 0.12 : 1.1 * smooth(S.still, S.still + 2, t); W.clench = 0.2;
     if (t < S.still) { W.y = F.y; W.dome = F.part === 1 && !this.off ? 0 : 1; W.spread = M.skin.wide_; return; }
-    const on = t - S.still, k = on / S.beat, near = k % 1, beat = exp(-near * 5) * smooth(0, 0.04, near); if (Math.floor(k) !== this.beats) { if (this.beats = Math.floor(k)) sfx.underBeat(); this.mire.weave?.pulse(0, 0, 1); }
+    this.look(P, dt, 1.6); const on = t - S.still, k = on / S.beat, near = k % 1, beat = exp(-near * 5) * smooth(0, 0.04, near); if (Math.floor(k) !== this.beats) { if (this.beats = Math.floor(k)) sfx.underBeat(); this.mire.weave?.pulse(0, 0, 1); }
     M.roots[3].hot = max(M.roots[3].hot, 1); U.x = 1.3 * smooth(0.6, 3.6, on); U.w = 1 - smooth(0.4, 3.0, on); U.y = max(0, U.y - dt); W.clench = 0.7 * beat; M.uniforms.uInside.value *= exp(-2 * dt); this.dim(this.dimmed ? max(0, this.dimmed - dt * 0.6) : 0); this.mire.refill?.(smooth(1.5, 5.5, on));
     // up and over, back onto her back, open like a flower
     if (F.part > 1 || this.off) { const v = smooth(1.0, 3.6, on), a = PI * (1 - v); this.axis ||= new THREE.Vector3(F.q.x, F.q.y, F.q.z).normalize(); M.q.setFromAxisAngle(this.axis, a); W.drop = true; W.dome = on > 2.0 ? 0 : 1; W.rate = 2; W.spread = 1; W.y = mix(F.y, this.y0 + LIES, smooth(0.2, 3.9, on)) + 0.62 * sin(PI * smooth(0.0, 3.9, on)); W.arms = on < 2.4 ? 'short' : null; if (on > 2.3 && this.part > 1) this.part = 1, this.off = true, this.rest.y = this.y0 + LIES; W.curl = 0.32 + 0.3 * beat; }

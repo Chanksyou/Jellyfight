@@ -139,7 +139,7 @@ export class Underbell {
     this.flow += (this.air - this.flow) * (1 - exp(-4 * dt)); this.blow(dt);
     this.stance(dt); this.nearest(P);
     const V_ = this.views[this.part - 1], C = this.camera, k = 1 - exp(-1.6 * dt); for (const n of ['distance', 'pitch', 'ahead']) C[n] += ((W['view_' + n] ?? V_[n]) - C[n]) * k; const over = this.lookOver(P, C.distance); if (over > C.pitch) C.pitch += (over - C.pitch) * (1 - exp(-9 * dt)); W.view_distance = W.view_pitch = W.view_ahead = undefined;
-    if (!this.dead || this.st < 0.5) bus.emit('boss_health', { name: this.B.name, hp: max(0, this.hp), maxHp: this.maxHp, shielded: this.immune && !this.dead, shieldText: this.state === 'hold' ? 'HOLDING HER BREATH' : 'CHANGING' });
+    if (!this.dead || this.st < 1.6) bus.emit('boss_health', { name: this.dead && this.st > 1.2 ? null : this.B.name, hp: max(0, this.hp), maxHp: this.maxHp, shielded: this.immune && !this.dead, shieldText: this.state === 'hold' ? 'HOLDING HER BREATH' : 'CHANGING' });
     return { push: this.carry(player) };
   }
   // how far up the eye has to go for the ground behind the jelly not to stand in its way (rad)
