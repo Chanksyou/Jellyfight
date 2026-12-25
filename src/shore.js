@@ -47,6 +47,7 @@ import { loadWrackhound } from './wrackhound-model.js';
 import { Saltwright } from './saltwright.js';
 import { Shellwarden } from './shellwarden.js';
 import { Rise } from './stillclaw-rise.js';
+import { loadStillclaw } from './stillclaw-skin.js';
 
 const TAU = Math.PI * 2, TILE = 44, ROOM = 112000;   // (TILE: squares a side of one piece of ground, a draw each: nearly all of them are in view at once; ROOM: triangles for the plants)
 const COMING = 15;                                   // s the river takes to come all the way down its channel and out over its third
@@ -71,7 +72,7 @@ const ELITES = [
   { kind: 'saltwright', brain: Saltwright, make: 'towers' },
   { kind: 'shellwarden', brain: Shellwarden, make: 'steps' },
 ];
-export const loadShore = () => Promise.all(ELITES.map((e) => e.load?.()));
+export const loadShore = () => Promise.all([loadStillclaw(), ...ELITES.map((e) => e.load?.())]);
 
 export function buildShore(scene, seed) {
   LOOK.vars = { ...LOOK.vars, ...Object.fromEntries(Object.entries(LOOK.vars).filter(([k]) => k.includes('shore')).map(([k, v]) => [k.replace('shore', 'jungle'), v])) };
