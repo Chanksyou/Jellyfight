@@ -215,8 +215,9 @@ export const ATTACKS = {
       if (this.st >= S.next) { this.sub = 2; this.st = 0; this.hitDone = false; sfx.tangleSqueeze(); }
       return;
     }
-    // let go: its muscles slacken and it slithers off out of the ring
-    this.bunch(1 - smooth(0, 1, this.st / 0.5)); this.cool(dt, 2);
+    // let go: its muscles slacken, the ring goes slack (left as tight as that it would fold up as it straightens) and it slithers off out of it
+    { const k = smooth(0, 1, this.st / 0.5); if (this.drawn < 0.95) this.squeeze(c, mix(S.shut - 0.05 * (this.nth - 1), 0.95, k), 1 - k); else this.bunch(1 - k); }
+    this.cool(dt, 2);
     this.slither(dt, this.G.x + sin(this.yaw), this.G.z + cos(this.yaw), 0.55, 0.045, 0.9, 1.5); this.poise(dt, 0.26, 0.8, 5); this.ease('jaw', 0.05, 6, dt); this.ease('pitch', -0.2, 6, dt); this.ease('flare', 0.15, 6, dt); this.ease('neck', 0.8, 3, dt);
     if (this.st > 0.5) this.go('stalk');
   },
