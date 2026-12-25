@@ -60,14 +60,14 @@ story('shore/crystals-budget', {
 });
 
 // of each pixel drawn, how bright it is (0..1, as the eye takes it), and how busy: how far from those beside it
-const seenIn = (px, n) => {
-  const l = Float32Array.from({ length: n * n }, (_, i) => 0.3 * Math.sqrt(px[i * 4] / 255) + 0.59 * Math.sqrt(px[i * 4 + 1] / 255) + 0.11 * Math.sqrt(px[i * 4 + 2] / 255));
-  return { l, busy: l.map((v, i) => (i % n < n - 1 && i < n * (n - 1) ? Math.abs(v - l[i + 1]) + Math.abs(v - l[i + n]) : 0)) };
+const seenIn = (px, n, h = n) => {
+  const l = Float32Array.from({ length: n * h }, (_, i) => 0.3 * Math.sqrt(px[i * 4] / 255) + 0.59 * Math.sqrt(px[i * 4 + 1] / 255) + 0.11 * Math.sqrt(px[i * 4 + 2] / 255));
+  return { l, busy: l.map((v, i) => (i % n < n - 1 && i < n * (h - 1) ? Math.abs(v - l[i + 1]) + Math.abs(v - l[i + n]) : 0)) };
 };
 const mean = (a) => a.reduce((p, q) => p + q, 0) / a.length, spread = (a) => { const m = mean(a); return Math.sqrt(mean(a.map((q) => (q - m) ** 2))); };
-const drawn = (what, cam, n) => {
-  const R = G().APT.renderer, T = new THREE.WebGLRenderTarget(n, n), px = new Uint8Array(n * n * 4);
-  try { R.setRenderTarget(T); R.setClearColor(0, 0); R.clear(); R.render(what, cam); R.readRenderTargetPixels(T, 0, 0, n, n, px); } finally { R.setRenderTarget(null); T.dispose(); }
+const drawn = (what, cam, n, h = n) => {
+  const R = G().APT.renderer, T = new THREE.WebGLRenderTarget(n, h), px = new Uint8Array(n * h * 4);
+  try { R.setRenderTarget(T); R.setClearColor(0, 0); R.clear(); R.render(what, cam); R.readRenderTargetPixels(T, 0, 0, n, h, px); } finally { R.setRenderTarget(null); T.dispose(); }
   return px;
 };
 
@@ -92,20 +92,44 @@ story('shore/crystals-are-none-alike', {
 });
 
 story('shore/crystals-stay-behind-the-bugs', {
-  about: 'A beetle and a mantis standing in the crater stand out from it: the crystals are less than half as busy to look at (how far each spot is from those beside it), while the land sleeps and once it is awake.',
+  about: 'A beetle and a mantis standing in the crater stand out from it: the crystals are less than half as busy to look at (how far each spot is from those beside it), and nothing of them is as bright, while the land sleeps and once it is awake.',
   shore: true, readback: true,
   setup() { fresh({ bubbles: false, elites: false }); },
   play() {
     const C = crater(), p = C.place, S = shore(), { APT, GAME, player, tpc } = G(), n = 384, wake = S.uniforms.uAwake.value, was = wake.clone(), at = (a, d) => { const x = p.x + Math.cos(p.a + a) * d, z = p.z + Math.sin(p.a + a) * d; return V(x, S.land.at(x, z) + 0.02, z); };
     // on the rim, the crater to the right
     const here = at(0.62, 0.7), there = at(1.75, 0.95), yaw = Math.atan2(there.x - here.x, there.z - here.z); stand(here.x, here.z, yaw + Math.PI); player.facing = yaw; tpc.pitch = 0.72; const bugs = [spawn('beetle', at(0.5, 0.86), { still: true, hp: 99 }), spawn('mantis', at(0.85, 0.84), { still: true, hp: 99 })];
-    const seen = [0, 1].map((k) => {
+    const top = (list, s) => +list.map((q) => s.l[q]).sort((a, b) => a - b)[Math.floor(list.length * 0.99)].toFixed(3), seen = [0, 1].map((k) => {
       wake.setScalar(k); step(30); C.reset(); C.u.uBreath.value = 0; GAME.render(); const cam = tpc.camera, px = drawn(APT.scene, cam, n), mine = [C.crystals, C.likeness], s = seenIn(px, n), busy = (list) => +mean(list.map((q) => s.busy[q])).toFixed(4);
       mine.forEach((m) => { m.visible = false; }); const bare = drawn(APT.scene, cam, n); mine.forEach((m) => { m.visible = true; });
       const crystal = [...s.l.keys()].filter((q) => Math.abs(px[q * 4] - bare[q * 4]) + Math.abs(px[q * 4 + 1] - bare[q * 4 + 1]) + Math.abs(px[q * 4 + 2] - bare[q * 4 + 2]) > 6), v = V(0, 0, 0);
       const bug = bugs.flatMap((b) => { v.copy(b.pos).project(cam); const X = (v.x + 1) / 2 * n, Y = (v.y + 1) / 2 * n; return [...s.l.keys()].filter((q) => Math.hypot(q % n - X, Math.floor(q / n) - Y) < n * 0.03); });
-      return { crystals: busy(crystal), bugs: busy(bug), of: [crystal.length, bug.length] };
+      return { crystals: busy(crystal), bugs: busy(bug), brightest: [top(crystal, s), top(bug, s)], of: [crystal.length, bug.length] };
     }); wake.copy(was);
-    return ok(seen.every((s) => s.of[0] > 500 && s.of[1] > 50 && s.crystals < s.bugs / 2), { asleep: seen[0], awake: seen[1] });      // (before they were calmed: as busy as the bugs)
+    return ok(seen.every((s) => s.of[0] > 500 && s.of[1] > 50 && s.crystals < s.bugs / 2 && s.brightest[0] < s.brightest[1] * 0.85), { asleep: seen[0], awake: seen[1] });      // (before they were calmed: as busy as the bugs)
+  },
+});
+
+story('shore/crystals-differ-from-where-you-play', {
+  about: 'In the game\'s own view, as big as on a phone, each great crystal differs from those beside it: in how pale and what colour it is, and in its sheen, from dull to glassy. Yet they stay calm, and none shines as bright as a bug.',
+  shore: true, readback: true,
+  setup() { fresh({ bubbles: false, elites: false }); },
+  play() {
+    const C = crater(), p = C.place, S = shore(), { APT, GAME, player, tpc } = G(), w = 844, h = 390, cam = tpc.camera, aspect = cam.aspect, at = (a, d) => { const x = p.x + Math.cos(p.a + a) * d, z = p.z + Math.sin(p.a + a) * d; return V(x, S.land.at(x, z) + 0.02, z); };
+    // (a picture of which is which: each in its own number's colour)
+    const look = C.crystals.material, who = new THREE.ShaderMaterial({ uniforms: look.uniforms, vertexShader: look.vertexShader, fragmentShader: 'varying vec4 vLook; void main() { gl_FragColor = vec4(floor(vLook.w * 256.0) / 255.0, fract(vLook.w * 256.0), 1.0, 1.0); }' }), mine = [C.crystals, C.likeness], tone = [], sheen = [], calm = []; let crystals = 0;
+    for (const [a, d, b, e, pitch] of [[0.62, 0.7, 1.75, 0.95, 0.72], [0.05, 0.55, 3.14, 0.5, 0.4]]) {
+      const here = at(a, d), there = at(b, e), yaw = Math.atan2(there.x - here.x, there.z - here.z); stand(here.x, here.z, yaw + Math.PI); player.facing = yaw; tpc.pitch = pitch; step(30); C.reset(); C.u.uBreath.value = 0; GAME.render(); cam.aspect = w / h; cam.updateProjectionMatrix();
+      const px = drawn(APT.scene, cam, w, h), s = seenIn(px, w, h); mine.forEach((m) => { m.visible = false; }); const bare = drawn(APT.scene, cam, w, h); mine.forEach((m) => { m.visible = true; }); C.crystals.material = who; const id = drawn(C.crystals, cam, w, h); C.crystals.material = look; cam.aspect = aspect; cam.updateProjectionMatrix();
+      const of = {}, by = C.list.map((k, i) => [k.own, i]).sort((q, r) => q[0] - r[0]);
+      for (let q = 0; q < w * h; q++) if (id[q * 4 + 2] > 200 && Math.abs(px[q * 4] - bare[q * 4]) + Math.abs(px[q * 4 + 1] - bare[q * 4 + 1]) + Math.abs(px[q * 4 + 2] - bare[q * 4 + 2]) > 6) {
+        const own = (id[q * 4] + id[q * 4 + 1] / 255) / 256; let lo = 0, hi = by.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (by[m][0] < own) lo = m + 1; else hi = m; } const i = by[lo > 0 && own - by[lo - 1][0] < by[lo][0] - own ? lo - 1 : lo][1], k = C.list[i]; if (k.great) (of[k.bell] ??= []).push(q); calm.push(s.busy[q]);
+      }
+      // (what grew out of one root is one: a fan, a pile of cubes. Its tone: what it is all taken together; its sheen: how much brighter some of its faces are than others)
+      const each = Object.values(of).filter((o) => o.length > 250).map((o) => { const l = o.map((q) => s.l[q]); return { x: mean(o.map((q) => q % w)), y: mean(o.map((q) => Math.floor(q / w))), rgb: [0, 1, 2].map((c) => mean(o.map((q) => Math.sqrt(px[q * 4 + c] / 255)))), sheen: spread(l) }; });
+      crystals += each.length; each.forEach((o) => { each.filter((q) => q !== o).sort((q, r) => Math.hypot(q.x - o.x, q.y - o.y) - Math.hypot(r.x - o.x, r.y - o.y)).slice(0, 3).forEach((q) => { tone.push(Math.hypot(...o.rgb.map((v, c) => v - q.rgb[c]))); sheen.push(Math.abs(o.sheen - q.sheen)); }); });
+    }
+    who.dispose(); const r4 = (v) => +v.toFixed(4), t = r4(tone.sort((x, y) => x - y)[tone.length >> 1]), sh = r4(mean(sheen)), busy = r4(mean(calm));
+    return ok(crystals > 40 && t > 0.095 && sh > 0.022 && busy < 0.055, { crystals, tone: t, sheen: sh, busy });      // (when each only had its own markings: 0.069, 0.016, 0.043)
   },
 });
