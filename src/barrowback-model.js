@@ -33,7 +33,7 @@ export const MOUND = 0.004, STANDING = REST.y;                       // how high
 export const SHELL = { L: 0.19, W: 0.15, H: 0.078, rim: 0.016 };     // half its shell's length and width, how high its dome stands over its rim, and the rim over its underside
 
 // ------------------------------------------------------------------ shaders
-const VERTEX = `${SHARED}
+export const VERTEX = `${SHARED}
 #include <common>
 #include <logdepthbuf_pars_vertex>
 attribute vec3 aFx; attribute vec2 aUv; uniform float uGround;
@@ -49,7 +49,7 @@ void main() {
   vec4 mv = viewMatrix * vec4(at, 1.0); gl_Position = projectionMatrix * mv; vHaze = hazeAt(-mv.z);
   #include <logdepthbuf_vertex>
 }`;
-const FHEAD = `#include <common>
+export const FHEAD = `#include <common>
 #include <logdepthbuf_pars_fragment>
 uniform sampler2D uNoise; uniform vec3 uHaze, uMoon, uMoonDir, uPulse, uRot, uRotEdge, uHide, uBelly, uHorn, uMoss, uSedge, uFlesh;
 uniform float uT, uSick, uLine, uHope, uFlash, uRage, uMossLeft, uWet, uRimK;
@@ -60,7 +60,7 @@ float edgeOf() { return uSick * smoothstep(0.08, 0.0, abs(vFx.y - uLine)) * step
 // the bog's mark: dark and charred, acid green only where it burns hottest, burnt orange where it fades and round the rim
 vec3 mark(float k, float rim) { return mix(uRotEdge * 0.45, uRot, smoothstep(0.04, 0.22, k)) * k + uRotEdge * rim * 0.4; }   // the bog's mark: its hot colour where it burns, its edge colour at the fading edges and rims
 `;
-const TAIL = `
+export const TAIL = `
   col += uFlash * vec3(1.0);
   gl_FragColor = vec4(mix(col, uHaze, vHaze), 1.0);
   #include <tonemapping_fragment>
@@ -167,7 +167,7 @@ const _F = { F: V(), R: V(), U: V(), f: V(), r: V(), at: V() }, _Q = { F: V(), R
 const _a = V(), _b = V(), _c = V(), _d = V(), _e = V(), _p = V(), _s = V(), _u = V(), _n = V(), _last = V(), _hF = V(), _hR = V(), _hU = V(), _base = V(), _hinge = V(), _jF = V(), _jU = V(), _m = new THREE.Matrix4(), _col = new THREE.Color(), _col2 = new THREE.Color();
 let _ra = 0, _rb = 0;
 // the shell's frame for a pose: F ahead along it, R across it, U its back
-function frame(o, A) {
+export function frame(o, A) {
   const cy = cos(o.yaw), sy = sin(o.yaw), cp = cos(o.pitch), sp = sin(o.pitch), cr = cos(o.roll), sr = sin(o.roll);
   A.f.set(sy, 0, cy); A.r.set(cy, 0, -sy);
   A.F.copy(A.f).multiplyScalar(cp).addScaledVector(UP, sp);
