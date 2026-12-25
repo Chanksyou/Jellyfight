@@ -24,7 +24,7 @@ const EYE = { x: 0.0335, y: 0.0110, z: 0.0695, r: 0.0076 };     // the right one
 const KIND = { skin: 0, lid: 0.3, belly: -1, horn: 1, mouth: -3, eye: 6 };      // what the shader paints (SKINF): kept apart by whole parts where they would blend through each other
 
 // Collects parts into one mesh: a part is a sheet of n x s points, its normals taken from its own faces
-class Clay {
+export class Clay {
   constructor() { this.P = []; this.N = []; this.F = []; this.UV = []; this.B = []; this.ix = []; }
   // at(u, w) -> [x, y, z]; fx(u, w, p) -> [glow, how far to the nose, kind]; uv(u, w, p); bone(p) -> [a, b, how much b]. round: its two long edges meet
   // arc: the column its skin's plates are laid out from, both ways round, so they never stretch (uv then only gives the way along)
