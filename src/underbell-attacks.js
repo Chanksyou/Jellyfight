@@ -246,13 +246,13 @@ export const ATTACKS = {
   // ---------------------------------------------------------------- the Held breath
   hold(dt, P) {
     const S = this.skill('held'), W = this.want, t = this.st, hush = S.hush, all = hush + S.time; W.arms = 'short';
-    if (this.now(dt)) { this.clearAll(); this.snuffed = 0; sfx.underHold(hush); this.scatter(S.count, S.edge, this.model.roots.filter((A) => A.lives).map((A) => { A.point(11, _b); return atan2(_b.z, _b.x); })); this.kept.stand(S.kept); }
+    if (this.now(dt)) { this.clearAll(); this.snuffed = 0; sfx.underHold(hush); this.scatter(S.count, S.edge, this.model.roots.filter((A) => A.lives).map((A) => { A.point(11, _b); return atan2(_b.z, _b.x); })); this.kept.stand(S.kept, S.wide); }
     if (t < hush) {                                          // nothing moves but her lamps, going out
       this.air = 0; W.clench = 0.35 + 0.1 * sin(t * 2); const k = Math.floor(t / hush * (ARMS + 0.5)); for (; this.snuffed < min(k, ARMS); this.snuffed++) { sfx.underLampOff(this.snuffed); }
-      for (let i = 0; i < ARMS; i++) this.hand[i] = i < this.snuffed ? { at: 'coiled', w: 3, light: 0.02 } : null; if (t > hush - S.shown) { this.mid_ ||= this.sign('disc', 0, 0, { r: S.middle, height: 0.4 }); this.mid_.set((t - hush + S.shown) / (S.shown + S.time * 0.8)); }
-      return;
+      for (let i = 0; i < ARMS; i++) this.hand[i] = i < this.snuffed ? { at: 'coiled', w: 3, light: 0.02 } : null; if (t > hush - S.shown) { this.mid_ ||= this.sign('disc', 0, 0, { r: S.middle, height: 0.4 }); this.mid_.set((t - hush + S.shown) / (S.shown + S.time * 0.8)); this.kept.shown((t - hush + S.shown) / S.shown); }
+      this.kept.tick(dt, P, S, this.body); return;
     }
-    if (this.now(hush)) { sfx.underIn(S.time); this.recall(0, S.home); this.wave(S.edge + 0.05, 0.2, S.speed, -1, false); juice.shake(0.25); this.kept.rush(S); }
+    if (this.now(hush)) { sfx.underIn(S.time); this.recall(0, S.home); this.wave(S.edge + 0.05, 0.2, S.speed, -1, false); juice.shake(0.25); this.kept.rush(); }
     if (t < all) { this.air = -1; this.gust = S.pull; W.clench = -0.3; W.lamps = 1.4 * (t - hush) / S.time; if (this.now(hush + 0.05)) this.hand.fill(null); this.mid_?.set((t - hush + S.shown) / (S.shown + S.time * 0.8)); }
     if (this.kept.tick(dt, P, S, this.body)) this.struck(S.keptDmg, _b.copy(this.kept.where), S.knock, 'kept', P);
     if (this.now(hush + S.time * 0.8 - 0.1)) sfx.underSnap();

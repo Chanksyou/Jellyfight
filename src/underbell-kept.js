@@ -2,7 +2,7 @@
 // her lamps and swim the way the jelly has just come, burning it; and on her breath in, back again.
 //
 //   remember   where the jelly has been, a point every 1/30 s
-//   call, back, rush, stand, away   `n` of them on the last ways it swam; home again; all at once out of the Held breath; waiting at the edge; gone
+//   call, back, stand, shown, rush, away   `n` of them on the last ways it swam; home again; waiting at the edge in the Held breath, the way each will come filling, then all at once; gone
 //   tick       moves them; true when one, or what it has burned, touches the jelly (`where`)
 //   soul       (when she is beaten) one of them, only a light now, going home along the great root
 //
@@ -94,9 +94,10 @@ export class Kept {
     this.body.visible = this.ways.visible = true;
   }
   back() { for (const k of this.list) if (k.on && (k.state === 'swim' || k.state === 'wait')) k.home = true; }
-  // three of them at the edge, looking in
-  stand(n) { this.away(); for (let i = 0; i < n; i++) { const k = this.list[i], a = (i + 0.5) / n * TAU + 0.4, r = 0.84; Object.assign(k, { on: true, state: 'stand', t: 0, u: 0, a: 0, b: 0, burn: 0, show: 0, hot: 0, fill: 0 }); k.at.set(cos(a) * r, this.land(cos(a) * r, sin(a) * r) + 0.05, sin(a) * r); k.yaw = atan2(-k.at.x, -k.at.z); } this.body.visible = this.ways.visible = true; }
-  rush(S) { this.wide = 0.045; for (const k of this.list) if (k.on && k.state === 'stand') { const W = k.way, x = k.at.x, z = k.at.z; for (let j = 0; j < POINTS; j++) { const u = j / (POINTS - 1), q = 1 - 0.82 * u, w = 0.35 * sin(PI * u); W[j * 3] = x * q - z * w * 0.5; W[j * 3 + 2] = z * q + x * w * 0.5; } this.lay(k); k.state = 'swim'; k.once = true; k.t = 0; k.fill = 1; } }
+  // `n` of them at the edge, looking in, each with the way it will come laid out before it (`shown` 0..1 fills it)
+  stand(n, wide) { this.away(); this.wide = wide; for (let i = 0; i < n; i++) { const k = this.list[i], a = (i + 0.5) / n * TAU + 0.4, r = 0.84; Object.assign(k, { on: true, state: 'stand', t: 0, u: 0, a: 0, b: 0, burn: 0, show: 0, hot: 0, fill: 0 }); k.at.set(cos(a) * r, this.land(cos(a) * r, sin(a) * r) + 0.05, sin(a) * r); k.yaw = atan2(-k.at.x, -k.at.z); const W = k.way, x = k.at.x, z = k.at.z; for (let j = 0; j < POINTS; j++) { const u = j / (POINTS - 1), q = 1 - 0.82 * u, w = 0.35 * sin(PI * u); W[j * 3] = x * q - z * w * 0.5; W[j * 3 + 2] = z * q + x * w * 0.5; } this.lay(k); } this.body.visible = this.ways.visible = true; }
+  shown(f) { for (const k of this.list) if (k.on && k.state === 'stand') k.fill = f; }
+  rush() { for (const k of this.list) if (k.on && k.state === 'stand') { k.state = 'swim'; k.once = true; k.t = 0; k.fill = 1; } }
   away() { for (const k of this.list) { k.on = false; k.show = 0; this.uWay[k.i].set(0, 0, 0, 0); } this.write(); this.body.visible = this.ways.visible = false; }
 
   tick(dt, P, S, body) {
