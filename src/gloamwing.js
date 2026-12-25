@@ -73,7 +73,7 @@ export class Gloamwing {
   reset() {
     Object.assign(this.base, FLY); const P = this.model.perches[0];
     this.x = P.x; this.z = P.z; this.yaw = this.face; this.vx = this.vz = 0; this.turning = this.bank = 0; this.phase = 0; this.flapped = 0;
-    this.met = this.healed = false; this.gaze = 0; this.voice = 9; this.sick = 0.85; this.line = -1; this.clock = 0; this.count = 0; this.force = null; this.did = null; this.flow = false; this.side = 1;
+    this.met = this.healed = false; this.gaze = 0; this.voice = 9; this.sick = 0.85; this.line = -1; this.clock = 0; this.hurtAt = -9; this.count = 0; this.force = null; this.did = null; this.flow = false; this.side = 1;
     this.jig = this.jigV = 0; this.owed = this.skip = 0; this.fray = 0; this.rage = 0; this.aim = this.dome = this.half = null;
     this.clearPrints(); this.life.reset(); this.perch(0);
     Object.assign(this.model.pose, REST, { x: this.x, z: this.z, y: P.y + 0.03, yaw: this.yaw, flap: 1.32, legs: 1, grip: 1, pitch: 0.5 }); this.model.t = 0; this.model.reset();
@@ -342,7 +342,7 @@ export class Gloamwing {
     const wander = air * beat * (this.move === 'dive' || this.move === 'clap' ? 0 : 1) * calm;
     this.jigV += (-150 * this.jig - 10 * this.jigV) * min(dt, 0.04); this.jig += this.jigV * min(dt, 0.04); O.squash += clamp(this.jig * 0.05, -0.3, 0.3);
     const pop = e?.dead ? 0 : e?.hitPop || 0; O.roll += (e?.dead ? 0 : e?.flinch || 0) * 0.6; O.pitch += (e?.dead ? 0 : e?.tilt || 0) * 0.5; O.squash += pop * 0.25; O.flap += pop * 0.2;
-    if (pop > 0.9 && (this.hurtAt ?? -9) < c - 0.25 && this.near) { this.hurtAt = c; sfx.gloamHurt(); this.scales(M.chest, 3, 0.25); }
+    if (pop > 0.5 && this.hurtAt < c - 0.55 && this.near) { this.hurtAt = c; sfx.gloamHurt(); this.scales(M.chest, 3, 0.25); }   // (0.55 s apart: every hit at the Fire rate you start with, and never a drone at a fast one)
     this.voice += dt; if (this.voice < 0.8) O.ant += 0.3 * smooth(0, 0.1, this.voice) * smooth(0.8, 0.3, this.voice);
     this.gaze += (clamp(wrap(toward - this.yaw), -1.1, 1.1) * O.look - this.gaze) * (1 - exp(-7 * dt)); O.hyaw += this.gaze;
     O.yaw = this.yaw; O.x = this.x + sy * O.ahead + wander * (0.010 * sin(c * 2.7) + 0.006 * sin(c * 5.9)); O.z = this.z + cy * O.ahead + wander * (0.010 * cos(c * 2.2) + 0.006 * sin(c * 6.7 + 1));

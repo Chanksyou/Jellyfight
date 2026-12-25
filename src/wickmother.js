@@ -93,7 +93,7 @@ export class Wickmother {
   }
   reset() {
     Object.assign(this.base, STAND); this.x = this.z = 0; this.yaw = this.face; this.speed = 0; this.turning = 0;
-    this.met = this.healed = false; this.gaze = 0; this.voice = 9; this.sick = 0.85; this.line = -1; this.clock = 0; this.count = 0; this.last = null; this.force = null;
+    this.met = this.healed = false; this.gaze = 0; this.voice = 9; this.sick = 0.85; this.line = -1; this.clock = 0; this.hurtAt = -9; this.count = 0; this.last = null; this.force = null;
     this.jig = this.jigV = 0; this.owed = this.skip = 0; this.rage = 0; this.lastPair = 0; this.sway0 = this.sway1 = this.model.phase = 0; this.waveAt = -9; this.gleam = 0;
     this.gas = this.cone = this.disc = null; this.marks = []; this.held = null; this.laid = 0;
     for (const e of this.model.eggs) { e.lit = 1; e.out = 1; e.back = 0; }
@@ -536,7 +536,7 @@ export class Wickmother {
     if (this.move === 'stand') { O.gill += 0.1 * sin(c * 0.9); O.hp += 0.03 * sin(c * 0.7) * calm; O.ts += 0.12 * sin(c * 0.6); }
     this.jigV += (-150 * this.jig - 10 * this.jigV) * min(dt, 0.04); this.jig += this.jigV * min(dt, 0.04); O.squash += clamp(this.jig * 0.06, -0.35, 0.35) * calm; O.cl += clamp(this.jig * 0.004, -0.012, 0.012) * calm;
     const alive = e?.dead ? 0 : 1, pop = alive * (e?.hitPop || 0); O.roll += alive * (e?.flinch || 0) * 0.4; O.hp += alive * (e?.tilt || 0) * 0.3; O.squash += pop * 0.35; O.eye *= 1 - pop * 0.6; O.gill += pop * 0.5; O.hyaw += pop * 0.25 * (hash(floor(c * 3)) > 0.5 ? 1 : -1) * calm;
-    if (pop > 0.9 && (this.hurtAt ?? -9) < c - 0.25 && this.near) { this.hurtAt = c; sfx.wickHurt(); }
+    if (pop > 0.5 && this.hurtAt < c - 0.55 && this.near) { this.hurtAt = c; sfx.wickHurt(); }   // (0.55 s apart: every hit at the Fire rate you start with, and never a drone at a fast one)
     this.voice += dt; if (this.voice < 1) { O.jaw = max(O.jaw, smooth(0.02, 0.12, this.voice) * smooth(1, 0.5, this.voice) * 0.6); O.throat += 0.6 * abs(sin(this.voice * 9)) * (1 - this.voice); }
     const blink = (c * 0.31) % 1; if (blink > 0.965 && O.eye > 0.5) O.eye *= 0.15;
     // her head keeps you in sight, as far round as a short neck goes

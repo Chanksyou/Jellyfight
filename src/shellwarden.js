@@ -6,7 +6,8 @@
 // What she does depends on where you are (`pick`), and every third time it is the long Reach:
 //   reach   all eight arms go up, then come down one after another, all the way round her: a ripple. Each has a lane of its own, and several
 //           fill at once. Where an arm has just come down is safe: step in behind it. The long one goes round twice, the second time between
-//           the lanes of the first, and leaves all eight arms flat on the salt, stuck by their own suckers, her head down among them: hit her then
+//           the lanes of the first, and leaves all eight arms flat on the salt, stuck by their own suckers, her head down among them: hit her then.
+//           Each slap sends a ripple on past the end of its arm (shellwarden-ripples.js), out over her ground: close by you step aside, farther off you jump
 //   shell   an arm takes a shell off the heap and throws it where you are. It stays there; then a lane fills from it to her, another arm
 //           shoots out, takes hold and drags it home through whatever stands between
 //   cloak   she gathers, leaps, and comes down with the skin between her arms spread, flat over one big circle
@@ -14,13 +15,16 @@
 // and both come back, and she leaps twice.
 // Beaten, she is well again, and lives by her heap for the rest of the run (shellwarden-life.js).
 //
-// Every move is a set of `keys` (channel: [[time, value, ease], …], times in s) read over STAND, blended in from whatever she was doing. Her arms walk by
+// Every move is a set of `keys` (channel: [[time, value, ease], …], times in s) read over STAND, blended in from whatever she was doing. None of it is worn
+// as it is: every channel is a soft thing of its own (`FLOW`) that is late, goes past and settles, so no two parts of her stop at once. A move throws her
+// weight about with `heave` (which way, how hard), and says where she looks with `eyeOn`; her eyes go there first, then her head, then the rest of her. Her arms walk by
 // themselves (arms.js); what an attack wants of them it orders each frame. A shell in play runs on a clock of its own (`Fling`), so she can stow one while she turns to the next thing.
 import * as THREE from 'three';
-import { ShellwardenModel, REST } from './shellwarden-model.js';
+import { ShellwardenModel, Sway, REST } from './shellwarden-model.js';
 import { ARMS, Arms, azimuth } from './shellwarden-arms.js';
 import { Shells, Shellkin } from './shellwarden-shells.js';
-import { TeleMaterial, hostile, blastHits, laneHits } from './vfx.js';
+import { SlapRipples } from './shellwarden-ripples.js';
+import { TeleMaterial, CRESCENT_OUT, hostile, blastHits, laneHits } from './vfx.js';
 import { LOOK } from './look.js';
 import { IS_TOUCH } from './touch.js';
 import { juice } from './juice.js';
@@ -32,49 +36,59 @@ const clamp = THREE.MathUtils.clamp, mix = THREE.MathUtils.lerp, wrap = (a) => a
 export const smooth = (a, b, v) => { const k = clamp((v - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
 // what a move can say, besides her pose: how much her eyes follow you; and all her arms at once: gathered under her, spread in the air (their tips hanging), stuck flat to the ground
 export const STAND = { ...REST, look: 1, tuck: 0, spread: 0, droop: 0, stuck: 0 }, CH = Object.keys(STAND).filter((k) => k !== 'x' && k !== 'z' && k !== 'yaw');
+// how each channel follows what its move asks: times a second it would swing, and how soon that dies away (0 never, nearly 1 no swing at all). Her neck and mantle are the slowest and swing longest
+const FLOW = { y: [5.5, 0.62], pitch: [3.6, 0.5], roll: [3.2, 0.46], squash: [4.2, 0.42], puff: [3.2, 0.5], bagx: [3, 0.6], bagz: [3, 0.6], wart: [3.5, 0.75], web: [5, 0.7], eye: [7, 0.7], slit: [4, 0.75], leanx: [2.5, 0.36], leanz: [2.7, 0.38], twist: [2.3, 0.55] }, SOFT = Object.keys(FLOW);
+const SHIFT = { all: 0.13, reach: 0.04, none: 0 }, FIXED = new Set(['cloak', 'asleep', 'heal', 'stuck']);   // how far a heave carries her over her own arms (m for each radian): hardly, while her lanes are measured from her; not at all in the air or lying down
 const ROAM = 0.6, STROLL = 0.13, TURN = 1.7, WAYS = 72, BODY = 0.13, STEP = 0.05;   // how far from her spot she goes, how fast she crawls (m/s) and turns (rad/s); her ground is measured this many ways round, wide enough for the ring her arms begin at, and level to within STEP (m)
 const INNER = 0.07, LIFT = 0.22, SLAM = 0.2, SEG = TAU / ARMS;                    // a lane of her Reach begins this far from her middle; an arm takes this long to come up again, and to come down (s)
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _w = new THREE.Vector3(), _dir = new THREE.Vector3(), _hot = new THREE.Color(), _q = new THREE.Quaternion(), _axis = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 const _o = { lean: 0, curl: 0, out: 0, secs: 1e-3 }, _g = { r: 0.03, high: 0.1, secs: 1e-3 }, NOW = { secs: 1e-3 }, SOON = { secs: 0.12 }, WIDE = { secs: 0.3 };   // orders to her arms, read at once and never kept (secs: how fast an arm may take up what it is told. A move that eases by itself wants it exactly)
 
 const EASE = { in: (u) => u * u * u, out: (u) => 1 - (1 - u) ** 3, lin: (u) => u, back: (u) => 1 + 2.4 * (u - 1) ** 3 + 1.4 * (u - 1) ** 2 };
+// between two keys with no ease of their own it goes through them without stopping, unless it turns back there
+const slope = (K, i) => { if (i < 1 || i > K.length - 2 || K[i][2] || K[i + 1][2]) return 0; const p = (K[i][1] - K[i - 1][1]) / (K[i][0] - K[i - 1][0]), q = (K[i + 1][1] - K[i][1]) / (K[i + 1][0] - K[i][0]); return p * q > 0 ? 2 * p * q / (p + q) : 0; };
 export function read(keys, t) {
   if (t <= keys[0][0]) return keys[0][1];
   for (let i = 1; i < keys.length; i++) if (t <= keys[i][0]) {
     const [a, x] = keys[i - 1], [b, y, ease] = keys[i], u = (t - a) / (b - a);
-    return x + (y - x) * (ease ? EASE[ease](u) : u * u * (3 - 2 * u));
+    if (ease) return x + (y - x) * EASE[ease](u);
+    const v = 1 - u; return x + (y - x) * u * u * (3 - 2 * u) + (b - a) * u * v * (slope(keys, i - 1) * v - slope(keys, i) * u);
   }
   return keys[keys.length - 1][1];
 }
+// a blow of hers, `t` s after it lands: she draws back from it, throws herself after it, and swings home
+const blow = (t) => (t < -0.36 ? 0 : t < -0.13 ? -0.55 * smooth(-0.36, -0.15, t) : t < 0 ? -0.55 + 1.55 * ((t + 0.13) / 0.13) ** 2 : exp(-7 * t));
 
 // ------------------------------------------------------------------ what she does between attacks
 // asleep beside her heap, arms curled in under her, eyes shut, skin the colour of the salt; now and then an eye opens a little
 export const ASLEEP = { secs: 12, keys: {
-  look: [[0, 0]], y: [[0, 0.05]], squash: [[0, 0.32], [3, 0.24], [6, 0.32], [9, 0.24], [12, 0.32]], puff: [[0, -0.2], [3, 0.35], [6, -0.2], [9, 0.35], [12, -0.2]], tuck: [[0, 0.8]], bagz: [[0, -0.12]], pitch: [[0, -0.08]],
+  look: [[0, 0]], y: [[0, 0.05]], squash: [[0, 0.32], [3, 0.24], [6, 0.32], [9, 0.24], [12, 0.32]], puff: [[0, -0.2], [3, 0.35], [6, -0.2], [9, 0.35], [12, -0.2]], tuck: [[0, 0.8]], bagz: [[0, -0.12]], pitch: [[0, -0.08]], leanx: [[0, 0.16], [6, 0.24], [12, 0.16]], leanz: [[0, 0.1]],
   eye: [[0, 0], [7, 0], [7.4, 0.35], [8.6, 0.3], [9, 0]], slit: [[0, 0.3]], wart: [[0, 0.12]], hide: [[0, 0.72]] } };
 // waking: one long look first, then the colour runs back into her, then she is up on her arms with her horns out
 const WAKE = { secs: 2.3, up: 0.95, keys: {
   look: [[0, 0], [0.35, 0], [0.7, 1]], eye: [[0, 0], [0.18, 1.15, 'out'], [0.9, 0.9], [1.25, 1.4, 'out'], [2.3, 1]], slit: [[0, 0.2], [0.5, 0.25], [1.2, 1.3], [2.3, 1]], hide: [[0, 0.72], [0.5, 0.72], [1.15, 0]],
   y: [[0, 0.05], [0.75, 0.044], [1.25, 0.125, 'back'], [1.8, 0.105], [2.3, 0.085]], squash: [[0, 0.3], [0.75, 0.45], [1.2, -0.4, 'out'], [1.7, -0.12], [2.3, 0]], puff: [[0, 0], [0.7, -0.5], [1.2, 1.2, 'out'], [1.9, 0.5], [2.3, 0]], tuck: [[0, 0.8], [0.7, 0.9], [1.15, 0, 'out']],
-  bagz: [[0, -0.12], [0.8, -0.2], [1.25, 0.3, 'back'], [2.3, 0]], pitch: [[0, -0.08], [0.8, -0.1], [1.25, 0.2, 'back'], [2.3, 0]], wart: [[0, 0.12], [0.75, 0.15], [1.2, 1.2, 'out'], [2.3, 0.6]], blanch: [[0.8, 0], [1.05, 0.5, 'out'], [1.5, 0]], shake: [[0.8, 0], [1.1, 0.5], [1.6, 0]] } };
+  bagz: [[0, -0.12], [0.8, -0.2], [1.25, 0.3, 'back'], [2.3, 0]], pitch: [[0, -0.08], [0.8, -0.1], [1.25, 0.2, 'back'], [2.3, 0]], wart: [[0, 0.12], [0.75, 0.15], [1.2, 1.2, 'out'], [2.3, 0.6]], blanch: [[0.8, 0], [1.05, 0.5, 'out'], [1.5, 0]], shake: [[0.8, 0], [1.1, 0.5], [1.6, 0]],
+  leanx: [[0, 0.18], [0.5, 0.1], [0.9, 0]], leanz: [[0, 0.1], [0.55, 0.05], [0.85, 0.3], [1.2, -0.34, 'out'], [1.7, 0.12], [2.3, 0]], twist: [[0.2, 0], [0.5, 0.3], [0.8, -0.18], [1.1, 0]] } };
 // the frenzy: she goes white, every wart on her stands up into a horn, all her arms go up and come down at once
 const RAGE = { secs: 2.3, cry: 0.75, slam: 1.35, keys: {
   look: [[0, 1], [0.4, 0.5], [1.7, 1]], blanch: [[0, 0], [0.3, 1, 'out'], [0.7, 0.9], [1.1, 0]], wart: [[0, 0.6], [0.35, 0], [0.8, 1.3, 'out'], [2.3, 1]], shake: [[0, 0], [0.3, 0.6], [0.8, 1.2], [1.3, 0.4], [1.6, 0]],
   y: [[0, 0.085], [0.45, 0.05], [0.8, 0.14, 'back'], [1.22, 0.145], [1.35, 0.05, 'in'], [1.7, 0.09, 'out'], [2.3, 0.085]], squash: [[0, 0], [0.45, 0.5], [0.8, -0.5, 'out'], [1.22, -0.45], [1.36, 0.6, 'in'], [1.7, -0.1], [2.3, 0]], puff: [[0, 0], [0.4, -0.9], [0.8, 1.5, 'out'], [1.25, 1.3], [1.4, -0.4], [2.3, 0.2]],
-  pitch: [[0, 0], [0.45, -0.12], [0.8, 0.28, 'back'], [1.22, 0.3], [1.36, -0.15, 'in'], [1.8, 0]], bagz: [[0, 0], [0.8, -0.3, 'out'], [1.36, 0.35, 'in'], [2, 0]], eye: [[0, 1], [0.35, 0.2], [0.75, 1.4, 'out']], slit: [[0, 1], [0.75, 0.3], [2.3, 0.6]], web: [[0, 0], [0.8, 0.5], [1.22, 0.55], [1.4, 0]] } };
+  pitch: [[0, 0], [0.45, -0.12], [0.8, 0.28, 'back'], [1.22, 0.3], [1.36, -0.15, 'in'], [1.8, 0]], bagz: [[0, 0], [0.8, -0.3, 'out'], [1.36, 0.35, 'in'], [2, 0]], eye: [[0, 1], [0.35, 0.15], [0.75, 1.4, 'out'], [1.24, 1.3], [1.36, 0.4, 'in'], [1.75, 1.2]], slit: [[0, 1], [0.75, 0.3], [2.3, 0.6]], leanz: [[0, 0], [0.45, 0.34], [0.8, -0.36, 'out'], [1.2, -0.42], [1.36, 0.45, 'in'], [1.9, 0]], web: [[0, 0], [0.8, 0.5], [1.22, 0.55], [1.4, 0]] } };
 // stuck: eight arms pressed flat, her head down among them; she heaves at them, `tugs` times, and comes loose at the end
 const tugs = (s) => [0.42, s * 0.5 + 0.05, s - 0.42];
 const stuckKeys = (s) => {
   const K = { look: [[0, 0.6]], stuck: [[0, 0], [0.12, 1, 'out'], [s - 0.24, 1], [s - 0.16, 0]], y: [[0, 0.07], [0.16, 0.036, 'in']], squash: [[0, 0], [0.16, 0.55, 'in']], pitch: [[0, 0], [0.18, -0.24]], puff: [[0, 0.4], [0.2, -0.5]], bagz: [[0, 0], [0.16, 0.25, 'in'], [0.4, 0.05]], bagx: [[0, 0]], roll: [[0, 0]],
-    eye: [[0, 1], [0.15, 0.35], [0.4, 1.3, 'out']], slit: [[0, 1], [0.4, 1.4]], wart: [[0, 0.8], [0.3, 0.25]], shake: [[0, 0]], blanch: [[0, 0], [0.2, 0.25], [0.8, 0]] };
-  tugs(s).forEach((t, i) => { const w = i & 1 ? 1 : -1; K.y.push([t - 0.12, 0.034], [t + 0.05, 0.066, 'out'], [t + 0.2, 0.036, 'in']); K.squash.push([t - 0.12, 0.6], [t + 0.05, -0.05, 'out'], [t + 0.2, 0.6, 'in']); K.pitch.push([t - 0.12, -0.26], [t + 0.05, -0.06, 'out'], [t + 0.2, -0.26]); K.roll.push([t - 0.12, 0], [t + 0.05, 0.14 * w, 'out'], [t + 0.2, 0]); K.bagx.push([t - 0.1, 0], [t + 0.08, 0.35 * w], [t + 0.24, 0]); K.puff.push([t - 0.1, -0.5], [t + 0.05, 0.7], [t + 0.2, -0.5]); K.shake.push([t - 0.12, 0], [t, 0.5], [t + 0.16, 0]); });
-  K.y.push([s - 0.02, 0.11, 'back']); K.squash.push([s - 0.02, -0.25, 'out']); K.pitch.push([s - 0.02, 0.12]); K.puff.push([s - 0.02, 0.6]); K.wart.push([s - 0.3, 0.25], [s, 0.8]);
+    eye: [[0, 1], [0.12, 0.2], [0.26, 0.9]], slit: [[0, 1], [0.4, 1.4]], wart: [[0, 0.8], [0.3, 0.25]], leanz: [[0, 0.1], [0.2, 0.34]], shake: [[0, 0]], blanch: [[0, 0], [0.2, 0.25], [0.8, 0]] };
+  tugs(s).forEach((t, i) => { const w = i & 1 ? 1 : -1; K.y.push([t - 0.12, 0.034], [t + 0.05, 0.062, 'out'], [t + 0.2, 0.036, 'in']); K.squash.push([t - 0.12, 0.6], [t + 0.05, -0.05, 'out'], [t + 0.2, 0.6, 'in']); K.pitch.push([t - 0.12, -0.26], [t + 0.05, -0.06, 'out'], [t + 0.2, -0.26]); K.roll.push([t - 0.12, 0], [t + 0.05, 0.14 * w, 'out'], [t + 0.2, 0]); K.bagx.push([t - 0.1, 0], [t + 0.08, 0.35 * w], [t + 0.24, 0]); K.puff.push([t - 0.1, -0.5], [t + 0.05, 0.7], [t + 0.2, -0.5]); K.shake.push([t - 0.12, 0], [t, 0.5], [t + 0.16, 0]);
+    K.eye.push([t - 0.13, 1.1], [t - 0.02, 0.18], [t + 0.08, 0.25], [t + 0.19, 1.25]); K.leanz.push([t - 0.12, 0.36], [t + 0.06, 0.02], [t + 0.2, 0.34]); });   // (eyes screwed shut as she heaves, wide when nothing comes of it)
+  K.y.push([s - 0.02, 0.11, 'back']); K.squash.push([s - 0.02, -0.25, 'out']); K.pitch.push([s - 0.02, 0.12]); K.puff.push([s - 0.02, 0.6]); K.wart.push([s - 0.3, 0.25], [s, 0.8]); K.leanz.push([s - 0.02, -0.4, 'out']); K.eye.push([s, 1.35]);
   return K;
 };
 // healed: she lies down among her arms. The mark drains out of her from the tips of them to her head; the horns go down, the colour comes warm, and she looks at you
 const HEAL = { secs: 7, rise: [1.1, 3.7], up: 4.5, call: 5.3, keys: {
   look: [[0, 0], [4.3, 0], [4.9, 1]], y: [[0, 0.085], [0.6, 0.036, 'in'], [4.4, 0.036], [5.2, 0.095, 'out'], [7, 0.085]], squash: [[0, 0], [0.6, 0.6, 'in'], [0.9, 0.45], [4.4, 0.4], [5.1, -0.15, 'out'], [7, 0]], puff: [[0, 0.5], [0.7, -0.7], [2.4, 0.2], [4.2, -0.2], [5, 1, 'out'], [6.4, 0.2]], pitch: [[0, 0], [0.6, -0.22], [4.4, -0.2], [5.2, 0.12], [7, 0]],
-  bagx: [[0, 0], [0.7, 0.3], [4.4, 0.25], [5.1, 0]], eye: [[0, 1], [0.7, 0], [3.7, 0], [4.1, 0.5], [4.3, 0.15], [4.7, 1.2, 'out'], [7, 1]], slit: [[0, 0.5], [4, 1.5], [7, 1.2]], wart: [[0, 1], [1.1, 0.9], [3.6, 0.1]], shake: [[0, 0.7], [0.5, 0], [4.4, 0], [4.7, 0.4], [5.1, 0]], blanch: [[0, 0.6], [0.9, 0]], rage: [[0, 1], [1.1, 1], [3.4, 0]] } };
+  bagx: [[0, 0], [0.7, 0.3], [4.4, 0.25], [5.1, 0]], leanx: [[0, 0], [0.35, -0.16], [0.95, 0.34], [2.4, 0.28], [4.3, 0.3], [5.0, -0.1], [6, 0.08], [7, 0]], leanz: [[0, 0], [0.3, -0.28], [0.8, 0.3], [4.3, 0.26], [5, -0.12], [6.2, 0]], eye: [[0, 1], [0.7, 0], [3.7, 0], [4.1, 0.5], [4.3, 0.15], [4.7, 1.2, 'out'], [7, 1]], slit: [[0, 0.5], [4, 1.5], [7, 1.2]], wart: [[0, 1], [1.1, 0.9], [3.6, 0.1]], shake: [[0, 0.7], [0.5, 0], [4.4, 0], [4.7, 0.4], [5.1, 0]], blanch: [[0, 0.6], [0.9, 0]], rage: [[0, 1], [1.1, 1], [3.4, 0]] } };
 
 // a shell in play: thrown, lying, dragged home and put back (`fly`)
 class Fling {
@@ -87,9 +101,9 @@ export class Shellwarden {
     this.jungle = spec.jungle; this.home = new THREE.Vector3(...spec.at); this.face = spec.face ?? 0;
     this.model = new ShellwardenModel(this.jungle, this.home); this.arms = new Arms(this.model);
     this.shells = new Shells(this.jungle, this.home, this.model.holder); this.kin = new Shellkin(this.jungle, this.home, this.model.holder);
-    const H = this.jungle.land.heap; this.hoard = H ? { x: H.x - this.home.x, z: H.z - this.home.z, r: H.r } : { x: 0, z: 0.7, r: 0.22 }; this.shells.heap(this.hoard);
+    const H = this.jungle.land.heap; this.hoard = H ? { x: H.x - this.home.x, z: H.z - this.home.z, r: H.r } : { x: 0, z: 0.7, r: 0.22 }; this.shells.heap(this.hoard); this.ripples = new SlapRipples(this.jungle.land, this.model.holder, this.color);
     this.room = this.survey();
-    this.pose = { ...STAND }; this.base = { ...STAND }; this.from = { ...STAND };
+    this.pose = { ...STAND }; this.base = { ...STAND }; this.from = { ...STAND }; this.flow = Object.fromEntries(SOFT.map((k) => [k, new Sway(...FLOW[k])])); this.over = [new Sway(2, 0.5), new Sway(2, 0.5)];
     this.lanes = Array.from({ length: 4 * ARMS }, () => ({ at: 0, born: 0, arm: 0, yaw: 0, len: 0, w: null, done: false })); this.laid = 0;   // one Reach: each strike of it, in order
     this.flings = [new Fling(), new Fling()]; this.leap = { x0: 0, z0: 0, x: 0, z: 0 }; this.feeler = { a: -1, t: 0, secs: 1, side: 0, wait: 1, point: new THREE.Vector3() };
     this.arms.on((a, x, z, force) => this.tread(x, z, force));
@@ -101,14 +115,15 @@ export class Shellwarden {
   reset() {
     Object.assign(this.base, STAND); this.x = this.z = 0; this.yaw = this.face; this.vx = this.vz = 0; this.speed = 0; this.turning = 0; this.up = this.model.ground(0, 0);
     this.met = this.healed = this.long = this.held = false; this.sick = 0.85; this.line = -1; this.rage = 0; this.clock = 0; this.count = 0; this.last = null; this.force = null; this.gazeX = this.gazeY = 0;
-    this.show = this.jig = this.jigV = 0; this.owed = this.skip = 0; this.gap = 0; this.circle = null; this.leaps = 0; this.voice = 9; this.hurtAt = -9; this.roll = 0;
+    this.show = this.jig = this.jigV = 0; this.owed = this.skip = 0; this.gap = 0; this.circle = null; this.leaps = 0; this.voice = 9; this.hurtAt = -9;
+    this.pulled = 0; this.spin = this.kick = this.pull = this.wince = this.sx = this.sz = 0; this.eyeOn = null; this.aim = this.aimAt = 0; this.blink = 2; this.bout = { left: 0, side: 0, go: false }; this.glance = { left: 1, a: 0 };
     this.clearPrints(); this.kin.hideAll(); this.shells.reset(); this.life.reset(); this.play('asleep', ASLEEP.secs, ASLEEP.keys); this.t = 1.5;
     for (const k of CH) this.base[k] = ASLEEP.keys[k] ? read(ASLEEP.keys[k], this.t) : STAND[k];
-    this.model.t = 0; this.model.rage = 0; this.stance(); this.arms.reset(); this.arms.loose(); this.model.reset(); this.gather(); for (let i = 0; i < 30; i++) this.arms.update(1 / 30); this.model.update(0);
+    for (const w of this.over) w.set(0); for (const k of SOFT) this.flow[k].set(this.base[k] + (k === 'y' ? this.up : 0)); this.model.t = 0; this.model.rage = 0; this.stance(); this.arms.reset(); this.arms.loose(); this.model.reset(); this.gather(); for (let i = 0; i < 30; i++) this.arms.update(1 / 30); this.model.update(0);
   }
   // nothing of an attack left lying about: shells back on the heap, her Warnings forgotten
-  clearPrints() { for (const s of this.flings) this.stow(s); this.laid = 0; this.circle = null; }
-  dispose() { this.life.leave(); this.clearPrints(); this.shells.dispose(); this.kin.dispose(); this.model.dispose(); }
+  clearPrints() { for (const s of this.flings) this.stow(s); this.laid = 0; this.circle = null; this.ripples.clear(); }
+  dispose() { this.life.leave(); this.clearPrints(); this.ripples.dispose(); this.shells.dispose(); this.kin.dispose(); this.model.dispose(); }
   meet(owner, e) { this.owner = owner; this.e = e; }
 
   play(move, secs, keys) { Object.assign(this.from, this.base); this.move = move; this.t = 0; this.secs = secs; this.keys = keys; this.fade = 0.16; }
@@ -129,18 +144,27 @@ export class Shellwarden {
   // an octopus goes any way it likes, whichever way it looks: (vx, vz) m/s, eased into
   creep(vx, vz, dt) {
     const k = 1 - exp(-6 * dt); this.vx += (vx - this.vx) * k; this.vz += (vz - this.vz) * k; if (!vx && !vz && hypot(this.vx, this.vz) < 0.003) this.vx = this.vz = 0;
-    const x = this.x, z = this.z; if (this.vx || this.vz) this.slide(x + this.vx * dt, z + this.vz * dt); this.speed = dt > 0 ? hypot(this.x - x, this.z - z) / dt : 0;
+    const x = this.x, z = this.z; if (this.vx || this.vz) { const k = dt * (0.4 + 1.25 * this.pull); this.slide(x + this.vx * k, z + this.vz * k); }   // (she surges as an arm takes hold, and flags)
+    this.speed = dt > 0 ? hypot(this.x - x, this.z - z) / dt : 0;
   }
   // toward (x, z), slowing as she comes; -> how far it still is
   crawl(x, z, speed, dt) { const dx = x - this.x, dz = z - this.z, d = hypot(dx, dz), v = min(speed, d * 3) / (d || 1); this.creep(d > 0.012 ? dx * v : 0, d > 0.012 ? dz * v : 0, dt); return d; }
+  still() { this.flow.twist.v += this.spin * 0.8; this.spin = 0; }           // (she stops turning; her head doesn't, at once)
   halt(dt) { this.creep(0, 0, dt); }
-  turnTo(yaw, rate, dt, most = TURN * (this.e?.angry ? 1.3 : 1)) { const d = wrap(yaw - this.yaw); this.yaw += clamp(d * (1 - exp(-rate * dt)), -most * dt, most * dt); }
+  turnTo(yaw, rate, dt, most = TURN * (this.e?.angry ? 1.3 : 1)) { this.spin += (clamp(wrap(yaw - this.yaw) * rate, -most, most) - this.spin) * (1 - exp(-9 * dt)); this.yaw += this.spin * dt; this.turns = true; }
+  // her weight thrown that way over the ground, for this frame (`draw` bends her neck and tips her after it)
+  heave(dx, dz, k) { this.sx += dx * k; this.sz += dz * k; }
   say(mood) { this.voice = 0; if (this.near) sfx.shellCall(mood); }
-  tread(x, z, force = 0.4) { if (!this.near) return; sfx.shellStep(clamp(0.2 + force * 0.2, 0.2, 0.4)); }
+  // an arm of hers has taken hold: she is pulled along by it, and dips toward it
+  tread(x, z, force = 0.4) {
+    const dx = x - this.home.x - this.x, dz = z - this.home.z - this.z, l = hypot(dx, dz) || 1, s = sin(this.yaw), c = cos(this.yaw), k = 0.45 * min(1, 0.4 + force); if (this.clock - this.pulled > 0.36) { this.pulled = this.clock; this.kick = 1.6; } this.flow.leanx.v += (dx * c - dz * s) / l * k; this.flow.leanz.v += (dx * s + dz * c) / l * k; this.jigV += 0.5 * k;
+    if (!this.near) return; sfx.shellStep(clamp(0.2 + force * 0.2, 0.2, 0.4));
+  }
 
   // ---- every frame: `P` the jelly's feet, `body` its size, awake: she knows you're there
   update(dt, P, body, awake, hit, knock, quiet) {
     const e = this.e, S = e.def.skills;
+    this.sx = this.sz = 0; this.eyeOn = null; this.turns = false;
     this.dt = dt; this.t += dt; this.clock += dt; this.gap -= dt; this.P = P; this.jelly = body; this.hit = hit; this.knock = knock; this.quiet = quiet;
     this.px = P.x - this.home.x; this.pz = P.z - this.home.z;
     const dx = this.px - this.x, dz = this.pz - this.z, toward = this.toward = atan2(dx, dz), yaw0 = this.yaw;
@@ -160,17 +184,18 @@ export class Shellwarden {
       if (this.move === 'stand') { this.roam(dt, S); this.feel(dt); }
       else { this.halt(dt); if (this.move === 'rage' || (this.move === 'wake' && this.t > 0.9)) this.turnTo(toward, 3, dt); }
     }
+    if (!this.turns) this.still();
     this.turning += (wrap(this.yaw - yaw0) / max(dt, 1e-4) - this.turning) * (1 - exp(-10 * dt));
     this.sick += ((e.angry ? 1 : this.met ? 0.85 : 0.7) - this.sick) * (1 - exp(-3 * dt));
-    this.fly(dt); this.draw(dt, toward);
+    this.fly(dt); this.ripples.update(dt, P, body, (w) => this.rippled(w), (w, x, z) => this.stir(w, x, z)); this.draw(dt, toward);
   }
   // Which attack, by where you are (elites.js asks, then calls begin). Every third is the long Reach; the one before it is never a Reach, and nothing
-  // comes twice running (but for a short Reach after the long one: you had your opening between). Far off she throws; close by she reaches; in between she leaps. (`force`: a story names it, 'long' for the long Reach)
+  // comes twice running (but for a short Reach after the long one: you had your opening between). Past where an arm can throw she sends ripples; far off she throws; close by she reaches; in between she leaps. (`force`: a story names it, 'long' for the long Reach)
   pick() {
     const n = this.count++, f = this.force; this.force = null;
     if (f) { this.long = f === 'long'; return (this.last = this.long ? 'reach' : f); }
     this.long = n % 3 === 2; if (this.long) return (this.last = 'reach');
-    const order = this.far > 0.5 ? FAR : this.far < 0.1 ? UNDER : this.far < 0.34 ? CLOSE : MID;
+    const order = this.far > 0.85 ? OUT : this.far > 0.5 ? FAR : this.far < 0.1 ? UNDER : this.far < 0.34 ? CLOSE : MID;
     for (const p of order) if (p !== (this.last === 'reach' ? '' : this.last) && !(p === 'reach' && n % 3 === 1)) return (this.last = p);
     return (this.last = 'cloak');
   }
@@ -194,9 +219,13 @@ export class Shellwarden {
   // between attacks: near enough to reach you, not so near that you are under her; round you a little, one way and then the other, always facing you
   roam(dt) {
     const e = this.e, v = STROLL * (e.angry ? 1.5 : 1), d = max(this.far, 0.01), on = this.far > 0.01, ux = on ? (this.px - this.x) / d : sin(this.yaw), uz = on ? (this.pz - this.z) / d : cos(this.yaw);   // (right under her: she backs off)
-    const go = d > 0.46 ? 1 : d < 0.3 ? -1 : 0, side = sin(this.clock * 0.8) > 0 ? 0.7 : -0.7;
-    let vx = ux * go + uz * side, vz = uz * go - ux * side; const l = hypot(vx, vz); vx *= v / l; vz *= v / l;
-    this.creep(vx, vz, dt); this.turnTo(this.toward, 3, dt);
+    // a few pulls one way, a breath with her weight settling, a few more: never a steady glide
+    const B = this.bout, go = d > 0.46 ? 1 : d < 0.3 ? -1 : 0; if ((B.left -= dt) <= 0) { const h = hash(this.clock * 3.1); B.go = !B.go; B.left = B.go ? 1 + 1.4 * h : (e.angry ? 0.2 : 0.4) + 0.5 * h; if (B.go) B.side = hash(this.clock * 5.3) < 0.3 ? B.side || 1 : -(B.side || 1); }
+    const side = B.go ? 0.7 * B.side : 0, l = hypot(go, side) || 1, g = B.go || go ? v / l : 0;
+    this.creep((ux * go + uz * side) * g, (uz * go - ux * side) * g, dt); this.turnTo(this.toward, 3.4, dt);
+    // she cranes toward you while you are out there, draws back when you come close, and looks you over with her head on one side
+    const near = smooth(0.42, 0.2, d), c = this.clock; this.heave(ux, uz, 0.13 - 0.34 * near + 0.05 * sin(c * 1.3)); this.heave(uz, -ux, 0.13 * sin(c * 0.83 + 2 * sin(c * 0.31)));
+    const G = this.glance; if ((G.left -= dt) <= 0) { const h = hash(this.clock * 7.7); G.a = G.a || h < 0.45 ? 0 : (h - 0.72) * 2.6; G.left = G.a ? 0.3 + 0.3 * h : 0.9 + 1.8 * h; } if (G.a) this.eyeOn = this.toward + G.a;
   }
   // an arm of hers comes up and tastes the air toward you, then goes down again; then another
   feel(dt) {
@@ -215,14 +244,14 @@ export class Shellwarden {
     const t = this.t, A = this.arms; this.rage = smooth(0.35, 1.1, t);
     if (this.now(0.05)) sfx.shellRage();
     if (this.now(RAGE.cry)) { this.say('angry'); juice.feel('impact'); this.quake(this.x, this.z, 1.4); }
-    const u = smooth(0.35, 0.8, t), k = clamp((t - RAGE.slam + SLAM) / SLAM, 0, 1);
-    if (t < RAGE.slam + 0.25) for (let a = 0; a < ARMS; a++) { const y = this.yaw + azimuth(a); if (k > 0) A.slam(a, y, 0.46, k, NOW); else { _o.lean = y; _o.curl = 0.4 * sin(t * 9 + a * 2); _o.out = 0.75; A.raise(a, u, _o); _o.out = 0; } this.hot(a, u * (1 - smooth(RAGE.slam, RAGE.slam + 0.25, t))); }
+    { const w = smooth(0.7, 0.85, t) * smooth(1.28, 1.1, t); this.heave(cos(this.yaw), -sin(this.yaw), 0.42 * w * sin(t * 15)); this.eyeOn = this.toward + 0.8 * w * sin(t * 15 + 0.9); }   // (she throws her head about as she cries)
+    if (t < RAGE.slam + 0.25) for (let a = 0; a < ARMS; a++) { const late = 0.07 * ((a * 3) % 8) / 7, u = smooth(0.32 + late, 0.76 + late, t), k = clamp((t - RAGE.slam + SLAM + 0.07 - late) / SLAM, 0, 1), y = this.yaw + azimuth(a); if (k > 0) A.slam(a, y, 0.46, k, NOW); else { _o.lean = y; _o.curl = 0.4 * sin(t * 9 + a * 2); _o.out = 0.75; A.raise(a, u, _o); _o.out = 0; } this.hot(a, u * (1 - smooth(RAGE.slam, RAGE.slam + 0.25, t))); }
     if (this.now(RAGE.slam)) { sfx.shellSlam(1); juice.feel('impact-big'); this.bounce(5); this.quake(this.x, this.z, 2); for (let i = 0; i < 8; i++) this.dust(this.x + sin(i * SEG) * 0.36, this.z + cos(i * SEG) * 0.36, 3); }
     if (this.now(RAGE.slam + 0.25)) A.loose();
   }
   // stuck to the salt by her own suckers. Nothing comes from her
   stuck() {
-    const s = this.secs;
+    const s = this.secs; tugs(s).forEach((t, i) => { const a = this.yaw + (i & 1 ? 1.2 : -1.2) + PI; this.heave(sin(a), cos(a), (0.15 + 0.07 * i) * blow(this.t - t - 0.04)); });   // (away from her arms, one side and then the other, harder each time)
     for (const t of tugs(s)) if (this.now(t)) { if (t > 0.5 && t < s - 0.5) sfx.shellStuck(); this.dust(this.x + sin(t * 9) * 0.3, this.z + cos(t * 9) * 0.3, 3); }
     if (this.now(s - 0.2)) { sfx.shellFree(); this.quake(this.x, this.z, 0.8); for (let i = 0; i < 8; i++) this.dust(this.x + sin(i * SEG) * 0.33, this.z + cos(i * SEG) * 0.33, 2); }
   }
@@ -236,6 +265,7 @@ export class Shellwarden {
     return [f, v];
   }
   round(x, z, r) { return this.warn('dome', x, z, this.owner.flat, this.tele('circle'), _a.set(r, r, r), _c.set(r, r, r)); }
+  crescent(x, z, yaw, r, height) { return this.warn('crescent', x, z, crescentGeo(), this.tele('strip'), _a.set(r, 1, r), _c.set(r, height, r), yaw); }
   lane(x, z, yaw, len, width, height) { return this.warn('lane', x, z, this.owner.stripGeo, this.tele('strip'), _a.set(width, 1, len), _c.set(width, height, len), yaw); }
   fill(w, k) { for (const m of w) m.material.progress = clamp(k, 0, 1); }
   drop(w) { if (w) this.owner.dropTele(this.e, w); }
@@ -257,9 +287,9 @@ export class Shellwarden {
   // Every lap falls between the lanes of the last
   reachStart(S) {
     const both = this.e.angry, laps = this.long ? (both ? S.angryLongLaps : S.longLaps) : both ? S.angryLaps : S.laps, n = both ? ARMS / 2 : ARMS, lap = n * S.every + (both ? S.angryAgain : S.again);
-    const near = round(wrap(this.toward - this.yaw - SEG / 2) / SEG), way = hash(this.count * 3.7) < 0.5 ? 1 : -1, s = near - way * S.ahead;
+    const near = round(wrap(this.toward - this.yaw - SEG / 2) / SEG), way = hash(this.count * 3.7) < 0.5 ? 1 : -1, s = near - way * S.ahead, aim = wrap(this.toward - this.yaw - azimuth((near + ARMS) % ARMS));   // (the arm nearest you comes down on where you are, not beside it)
     let i = 0;
-    const strike = (at, arm, off) => { const q = this.lanes[i++], a = ((arm % ARMS) + ARMS) % ARMS; q.at = at; q.born = at - S.warn; q.arm = a; q.yaw = this.yaw + azimuth(a) + off; q.len = this.laneLen(q.yaw, S.reach); q.w = null; q.done = false; };
+    const strike = (at, arm, off) => { const q = this.lanes[i++], a = ((arm % ARMS) + ARMS) % ARMS; q.at = at; q.born = at - S.warn; q.arm = a; q.yaw = this.yaw + azimuth(a) + aim + off; q.len = this.laneLen(q.yaw, S.reach); q.w = null; q.done = false; };
     for (let l = 0; l < laps; l++) for (let k = 0; k < n; k++) {
       const at = S.windup + l * lap + k * S.every, off = l & 1 ? SEG / 2 : 0;
       if (!both) strike(at, s + way * k, off);
@@ -269,22 +299,33 @@ export class Shellwarden {
     this.laid = i; this.hits = 0;
     const first = S.windup, last = this.lanes[i - 1].at, end = last + (this.long ? 0.12 : S.settle), r = S.rear; this.lastAt = last;
     this.play('reach', end, { look: [[0, 1]], y: [[0, 0.085], [r * 0.4, 0.06], [r + 0.1, 0.12, 'back'], [first, 0.112], [last - 0.1, 0.1], [last, 0.075, 'in'], [end, this.long ? 0.06 : 0.085]], squash: [[0, 0], [r * 0.4, 0.4], [r, -0.4, 'out'], [last - 0.1, -0.2], [last, 0.3, 'in'], [end, this.long ? 0.3 : 0]],
-      puff: [[0, 0], [r * 0.4, -0.5], [r, 1.1, 'out'], [first, 0.9], [last, 0.2]], wart: [[0, 0.6], [r, 1.15, 'out'], [last, 0.9], [end, 0.6]], pitch: [[0, 0], [r * 0.4, -0.1], [r, 0.14, 'back'], [last, 0.02], [end, 0]], bagz: [[0, 0], [r * 0.4, 0.15], [r, -0.25, 'out'], [last, 0]], eye: [[0, 1], [r, 1.35, 'out'], [end, 1]], slit: [[0, 1], [r, 0.5], [end, 1]], web: [[0, 0], [r, 0.25], [first, 0.12], [last, 0]] });
+      puff: [[0, 0], [r * 0.4, -0.5], [r, 1.1, 'out'], [first, 0.9], [last, 0.2]], wart: [[0, 0.6], [r, 1.15, 'out'], [last, 0.9], [end, 0.6]], pitch: [[0, 0], [r * 0.4, -0.1], [r, 0.14, 'back'], [last, 0.02], [end, 0]], bagz: [[0, 0], [r * 0.4, 0.15], [r, -0.25, 'out'], [last, 0]], eye: [[0, 1], [r * 0.45, 0.45], [r, 1.35, 'out'], [first - 0.12, 1.25], [first, 0.62, 'in'], [last, 0.55], [last + 0.12, 1.25, 'out'], [max(end, last + 0.13), 1]], slit: [[0, 1], [r, 0.5], [end, 1]], leanz: [[0, 0], [r * 0.45, 0.28], [r + 0.05, -0.22, 'out'], [first, -0.12], [first + 0.15, 0]], web: [[0, 0], [r, 0.25], [first, 0.12], [last, 0]] });
     sfx.shellRear();
+  }
+  // a ripple of hers has met you
+  rippled(w) {
+    const S = this.e.def.skills.reach; if (this.gap > 0) return; this.gap = S.gap; this.hits++;
+    this.struck(S.rippleDmg, _c.copy(this.P).add(_w.set(-sin(w.yaw), 0, -cos(w.yaw)).multiplyScalar(0.1)), S.rippleKnock); juice.feel('impact');
+  }
+  // what one does to her ground on its way: the grass bends, the pools ring, salt jumps
+  stir(w, x, z) {
+    const J = this.jungle, W = J.weave, X = x - this.home.x, Z = z - this.home.z; W.spot(W.press, x, z, 0.06, 1); J.ripples?.push(x, z, 0.03, 0.5); this.dust(X, Z, 2); this.streak(this.spot(X, Z, _c, w.high * w.up), sin(w.yaw) * 0.5, cos(w.yaw) * 0.5, 0.012);
   }
   // how far a lane runs that way before the ground leaves it: a bank, or a drop
   laneLen(yaw, most) { const M = this.model; let r = 0.2, y = M.ground(this.x + sin(yaw) * r, this.z + cos(yaw) * r); for (; r < most; r += 0.03) { const h = M.ground(this.x + sin(yaw) * (r + 0.03), this.z + cos(yaw) * (r + 0.03)); if (abs(h - y) > 0.05 || abs(h - this.up) > 0.1) break; y = h; } return min(r, most); }
   reach(S) {
     const t = this.t + 1e-7, dt = this.dt, A = this.arms, L = this.lanes, n = this.laid; this.halt(dt);
+    for (let i = 0; i < n; i++) { const q = L[i]; this.heave(sin(q.yaw), cos(q.yaw), 0.24 * blow(t - q.at)); }   // (her whole weight goes round with the arms)
     for (let i = 0; i < n; i++) {
       const q = L[i]; if (q.done || t < q.born) continue;
       const dx = sin(q.yaw), dz = cos(q.yaw), x = this.x + dx * INNER, z = this.z + dz * INNER;
-      if (t < q.at) { q.w ||= this.lane(x, z, q.yaw, q.len - INNER, S.width, S.height); this.fill(q.w, (t - q.born) / S.warn); continue; }
+      if (t < q.at) { q.w ||= [...this.lane(x, z, q.yaw, q.len - INNER, S.width, S.height), ...this.crescent(this.x, this.z, q.yaw, q.len, S.rippleHeight)]; this.fill(q.w, (t - q.born) / S.warn); continue; }
       this.drop(q.w); q.w = null; q.done = true;
-      const O = this.owner, far = i / n;
-      sfx.shellSlam(0.55 + 0.25 * hash(i + this.clock)); juice.feel(i === n - 1 ? 'impact-big' : 'hit-big'); this.bounce(1.6); this.roll = (q.arm < 4 ? -1 : 1) * 0.06 * (1 - far * 0.3);
+      const O = this.owner;
+      sfx.shellSlam(0.55 + 0.25 * hash(i + this.clock)); juice.feel(i === n - 1 ? 'impact-big' : 'hit-big'); this.bounce(2.4);
       for (const k of [0.45, 0.75, 1]) { const px = this.x + dx * q.len * k, pz = this.z + dz * q.len * k; this.press(px, pz, S.width * 0.5); this.dust(px, pz, 2); for (const side of [1, -1]) this.streak(this.spot(px, pz, _c, 0.012), dz * side * 0.6 + dx * 0.2, -dx * side * 0.6 + dz * 0.2); }
       O.fx.impact(this.spot(this.x + dx * q.len * 0.9, this.z + dz * q.len * 0.9, _c, 0.014), this.color, 0.024, 7); this.quake(this.x + dx * q.len * 0.7, this.z + dz * q.len * 0.7, 0.7);
+      this.ripples.send(this.home.x + this.x, this.home.z + this.z, q.yaw, SEG / 2, q.len, S.ripple, S.rippleSpeed, S.rippleHeight); if (this.near) sfx.shellRipple();
       _dir.set(dx, 0, dz); const from = this.spot(x, z, _a); from.y = min(from.y, this.P.y + 0.03);   // (the ground is uneven: a jelly standing a step below her is under the arm all the same)
       if (this.gap <= 0 && laneHits(from, _dir, q.len - INNER, S.width, S.height, this.P, this.jelly)) { this.gap = S.gap; this.hits++; const side = (this.px - this.x) * dz - (this.pz - this.z) * dx < 0 ? -1 : 1; this.struck(S.dmg, _c.copy(this.P).add(_w.set(-dz * side - dx * 0.3, 0, dx * side - dz * 0.3).multiplyScalar(0.1)), S.knock); juice.feel('impact-big'); }
     }
@@ -296,7 +337,7 @@ export class Shellwarden {
       if (t > q.at + S.lie) { if (!this.long) A.loose(a); this.hot(a, 0); continue; }
       if (k > 0) A.slam(a, q.yaw, q.len, k, NOW);
       else if (was && t < was.at + S.lie + LIFT) { const u = smooth(was.at + S.lie, was.at + S.lie + LIFT, t); A.slam(a, was.yaw + wrap(q.yaw - was.yaw) * u, mix(was.len, q.len, u), 1 - u, NOW); }
-      else { _o.lean = q.yaw; _o.curl = 0.4 + 0.45 * sin(t * 6 + a * 2.1); _o.out = 0.55 + 0.4 * hash(a + 3); _o.secs = was ? 0.25 : 1e-3; A.raise(a, smooth(0.03 * ((a * 3) % 8) * 0.5, S.rear, t), _o); _o.out = 0; _o.secs = 1e-3; }   // (opened out like a flower, each a little otherwise)
+      else { _o.lean = q.yaw; const c = smooth(q.at - 0.5, q.at - SLAM, t), w = smooth(S.rear * 0.6, S.rear, t); _o.curl = mix(1.15 + (0.4 + 0.4 * sin(t * 5 - a * PI / 4) - 1.15) * w, -0.25, c); _o.out = (0.6 + 0.35 * sin(t * 3.4 - a * PI / 4 + 1)) * (1 - c); _o.secs = was ? 0.25 : 1e-3; A.raise(a, smooth(0.03 * ((a * 3) % 8) * 0.5, S.rear, t), _o); _o.out = 0; _o.secs = 1e-3; }   // (rolled up, then opened out like a flower, a wave running round them; and each is cocked, straight and tall, before it falls)
       this.hot(a, t < q.at ? smooth(q.born, q.at, t) : 1 - smooth(q.at, q.at + S.lie, t));
     }
     return this.t >= this.secs;
@@ -306,11 +347,11 @@ export class Shellwarden {
   // From there on it is the shell's own clock (`fly`)
   shellStart(S) {
     this.throws = this.e.angry ? S.angryThrows : S.throws; this.thrown = 0;
-    const end = (this.throws - 1) * S.every + S.windup + S.flight + S.wait + S.drag + S.settle, K = { look: [[0, 1]], y: [[0, 0.085]], pitch: [[0, 0]], bagz: [[0, 0]], squash: [[0, 0]], puff: [[0, 0]], eye: [[0, 1.2]], wart: [[0, 0.6]] };
+    const end = (this.throws - 1) * S.every + S.windup + S.flight + S.wait + S.drag + S.settle, K = { look: [[0, 1]], y: [[0, 0.085]], pitch: [[0, 0]], bagz: [[0, 0]], squash: [[0, 0]], puff: [[0, 0]], eye: [[0, 1.15]], wart: [[0, 0.6]] };
     for (let i = 0; i < this.throws; i++) {
       const h = i * S.every + S.windup, c = h - 0.14, g = h + S.flight + S.wait, w = g + S.drag;
-      K.y.push([h - 0.42, 0.075], [c, 0.1, 'out'], [h, 0.068, 'in'], [h + 0.3, 0.085]); K.pitch.push([h - 0.42, 0], [c, 0.24, 'out'], [h, -0.2, 'in'], [h + 0.35, 0]); K.bagz.push([h - 0.42, 0], [c, -0.3], [h, 0.4, 'in'], [h + 0.35, 0]); K.squash.push([h - 0.42, 0.1], [c, -0.25], [h, 0.3, 'in'], [h + 0.3, 0]); K.puff.push([h - 0.42, 0], [c, 1.3], [h, -0.7, 'in'], [h + 0.35, 0]); K.wart.push([c, 1], [h + 0.4, 0.7]);
-      if (i === this.throws - 1) { K.pitch.push([g - 0.12, 0], [g, -0.14, 'in'], [w - 0.05, 0.22, 'out'], [w + 0.2, 0]); K.squash.push([g, 0.2], [w, -0.2], [w + 0.2, 0]); K.y.push([g, 0.07], [w, 0.1], [w + 0.2, 0.085]); }
+      K.y.push([h - 0.42, 0.075], [c, 0.1, 'out'], [h, 0.068, 'in'], [h + 0.3, 0.085]); K.pitch.push([h - 0.42, 0], [c, 0.24, 'out'], [h, -0.2, 'in'], [h + 0.35, 0]); K.bagz.push([h - 0.42, 0], [c, -0.3], [h, 0.4, 'in'], [h + 0.35, 0]); K.squash.push([h - 0.42, 0.1], [c, -0.25], [h, 0.3, 'in'], [h + 0.3, 0]); K.puff.push([h - 0.42, 0], [c, 1.3], [h, -0.7, 'in'], [h + 0.35, 0]); K.wart.push([c, 1], [h + 0.4, 0.7]); K.eye.push([h - 0.4, 1.1], [c, 0.55], [h, 0.6], [h + 0.16, 1.3, 'out']);
+      if (i === this.throws - 1) { K.pitch.push([g - 0.12, 0], [g, -0.14, 'in'], [w - 0.05, 0.22, 'out'], [w + 0.2, 0]); K.squash.push([g, 0.2], [w, -0.2], [w + 0.2, 0]); K.y.push([g, 0.07], [w, 0.1], [w + 0.2, 0.085]); K.eye.push([g - 0.15, 1.2], [g, 0.45, 'in'], [w, 0.5], [w + 0.18, 1.1, 'out']); }
     }
     this.play('shell', end, K);
   }
@@ -337,6 +378,10 @@ export class Shellwarden {
       if (!s.on) continue;
       const S = s.S, hits = (at) => t >= at && t - dt < at, throwAt = S.windup, land = throwAt + S.flight, pull = land + S.wait, home = pull + S.drag, put = home + S.stow, lockAt = throwAt * S.lock; s.t += dt; const t = s.t + 1e-7;   // (slack, as in `now`)
       _g.r = 0.03; _g.high = 0.12;
+      // her weight in it: over to the heap, back with the shell, after it as it goes; out to it again, and hauling
+      { const l = hypot(s.from.x - this.home.x - this.x, s.from.z - this.home.z - this.z) || 1, d = t < throwAt ? smooth(0.05, S.pick, t) * smooth(throwAt - 0.36, S.pick, t) : 0; if (d > 0) { this.heave((s.from.x - this.home.x - this.x) / l, (s.from.z - this.home.z - this.z) / l, 0.26 * d); if (d > 0.35) this.eyeOn = atan2(s.from.x - this.home.x - this.x, s.from.z - this.home.z - this.z); }
+        if (t < land) { if (s.w) this.heave(s.dx, s.dz, t < throwAt ? -0.36 * smooth(S.pick, throwAt - 0.13, t) * smooth(throwAt, throwAt - 0.1, t) : 0.42 * exp(-4.5 * (t - throwAt))); }
+        else if (t < home + 0.4) { this.heave(-s.dx, -s.dz, t < pull ? 0.24 * smooth(land + 0.1, pull - 0.05, t) : -0.4 * smooth(pull, pull + 0.1, t) * smooth(home + 0.4, home, t)); if (t > land + 0.08 && t < home) this.eyeOn = atan2(s.at.x - this.home.x - this.x, s.at.z - this.home.z - this.z); } }
       // its circle, where you are, until it locks
       if (t < land) {
         if (t < lockAt || !s.w) {
@@ -400,12 +445,14 @@ export class Shellwarden {
     const g = this.leaps > 1 ? S.again : S.gather, up = g + S.bunch, h = up + S.air, more = this.leaps < (this.e.angry ? S.angryLeaps : S.leaps), end = h + S.settle * (more ? 0.55 : 1), top = S.high, d = S.drop; this.when = { g, up, h }; this.circle = null;
     this.play('cloak', end, { look: [[0, 1]], tuck: [[0, 0], [g * 0.4, 0.5], [up - 0.03, 1], [up, 1], [up + 0.001, 0]], spread: [[up, 0], [up + 0.12, 1, 'out'], [h + 0.1, 1], [end, 0]], droop: [[up, 0.6], [up + 0.35, 0.25], [h - d, 0.5], [h, 0]], web: [[0, 0], [up, 0.1], [up + 0.22, 1, 'out'], [h + 0.12, 1], [end, 0]],
       y: [[0, 0.085], [g, 0.06], [up - 0.04, 0.045], [up + 0.3, top, 'out'], [h - d, top + 0.025], [h, 0.035, 'in'], [h + 0.14, 0.042], [end, 0.085]], squash: [[0, 0], [up - 0.04, 0.6], [up + 0.12, -0.5, 'out'], [h - d, -0.05], [h - 0.02, -0.3], [h + 0.03, 0.75, 'out'], [h + 0.2, 0.25], [end, 0]], puff: [[0, 0], [up - 0.05, 1.4], [up + 0.12, -0.9, 'out'], [h - d, 0.2], [h + 0.05, -0.6], [end, 0]],
-      pitch: [[0, 0], [up - 0.05, 0.12], [up + 0.15, 0.3], [h - d, 0], [h, -0.06], [end, 0]], bagz: [[0, 0], [up, 0.1], [up + 0.15, -0.35], [h - d, 0], [h + 0.05, 0.3], [end, 0]], wart: [[0, 0.6], [up, 1.2], [h, 0.8], [end, 0.6]], eye: [[0, 1], [up, 0.7], [up + 0.15, 1.4, 'out'], [end, 1]], blanch: [[up - 0.1, 0], [up + 0.1, 0.4], [up + 0.4, 0]], shake: [[g, 0], [up - 0.08, 0.5], [up, 0]] });
+      pitch: [[0, 0], [up - 0.05, 0.12], [up + 0.15, 0.3], [h - d, 0], [h, -0.06], [end, 0]], bagz: [[0, 0], [up, 0.1], [up + 0.15, -0.35], [h - d, 0], [h + 0.05, 0.3], [end, 0]], wart: [[0, 0.6], [up, 1.2], [h, 0.8], [end, 0.6]], eye: [[0, 1], [g, 0.8], [up - 0.04, 0.42], [up + 0.15, 1.4, 'out'], [h - d, 1.25], [h, 0.15, 'in'], [h + 0.12, 0.3], [end, 1]], leanz: [[0, 0], [h - 0.01, 0], [h + 0.05, 0.36, 'out'], [h + 0.24, 0.22], [end, 0]], blanch: [[up - 0.1, 0], [up + 0.1, 0.4], [up + 0.4, 0]], shake: [[g, 0], [up - 0.08, 0.5], [up, 0]] });
   }
   cloak(S) {
     const t = this.t + 1e-7, dt = this.dt, { g, up, h } = this.when, L = this.leap, R = S.radius, O = this.owner;
     if (t < g || (!this.circle && t < h)) { this.landing(L, S.leap); this.circle ||= this.round(L.x, L.z, R); this.place(this.circle, L.x, L.z); this.turnTo(this.toward, 5, dt); }
     if (t < up) this.halt(dt);
+    { const X = L.x - this.x, Z = L.z - this.z, l = max(hypot(X, Z), 0.12), s = sin(this.yaw), c = cos(this.yaw);   // low, toward where she'll land, shifting from side to side like a cat; then stretched out along her leap, and hanging back from it as she falls
+      if (t < up) { const w = smooth(g * 0.5, up - 0.06, t); this.heave(X / l, Z / l, 0.3 * w); this.heave(c, -s, 0.2 * w * smooth(up, up - 0.08, t) * sin((t - g) * 24)); } else if (t < h) { this.heave(X / l, Z / l, 0.4 * smooth(up + 0.35, up, t) - 0.3 * smooth(h - S.drop * 2.2, h - S.drop, t)); this.heave(c, -s, 0.12 * sin((t - up) * 8)); } }
     if (this.now(g)) sfx.shellClack();
     if (this.now(up)) { sfx.shellCloak(); juice.feel('impact'); this.quake(this.x, this.z, 1.3); for (let i = 0; i < 6; i++) this.dust(this.x + sin(i) * 0.12, this.z + cos(i) * 0.12, 2); L.x0 = this.x; L.z0 = this.z; this.vx = this.vz = 0; }
     if (t < h) { this.fill(this.circle, t / h); }
@@ -428,9 +475,10 @@ export class Shellwarden {
   }
 
   // ---- beaten: she isn't broken, she's well
-  beaten() { this.clearPrints(); this.unfeel(); this.healed = true; this.vx = this.vz = 0; this.arms.loose(); this.play('heal', HEAL.secs, HEAL.keys); }
+  beaten() { this.clearPrints(); this.unfeel(); this.still(); this.healed = true; this.vx = this.vz = 0; this.arms.loose(); this.play('heal', HEAL.secs, HEAL.keys); }
   // for the rest of the run (elites.js decor): she lives on her high ground (shellwarden-life.js)
   after(dt, P, quiet) {
+    this.sx = this.sz = 0; this.eyeOn = null; this.turns = false;
     this.dt = dt; this.t += dt; this.clock += dt; this.quiet = quiet; this.P = P; this.jelly ||= { height: 0.1 };
     this.px = P.x - this.home.x; this.pz = P.z - this.home.z; this.toward = atan2(this.px - this.x, this.pz - this.z); this.far = hypot(this.px - this.x, this.pz - this.z); this.near = this.far < 2.2; const yaw0 = this.yaw;
     this.show = this.move === 'heal' || this.far < (this.show ? 1.25 : 1) ? 1 : 0;   // up close her fight view stays, or her head is off the top of the screen (elites.js)
@@ -442,9 +490,11 @@ export class Shellwarden {
       if (this.now(HEAL.rise[1])) { this.sick = 0; this.line = -1; this.quake(this.x, this.z, 1.6); }
       if (this.now(HEAL.up)) A.loose();
       if (this.now(HEAL.call)) this.say('well');
+      { const k = smooth(4.9, 5.5, t) * smooth(6.6, 6.1, t); if (k > 0) { _o.lean = this.yaw + azimuth(0) * 0.6; _o.curl = 0.5 + 0.5 * sin(t * 4); _o.out = 0.5; A.raise(0, k, _o); _o.out = 0; if (t < 6.2) this.eyeOn = this.yaw + azimuth(0) * 0.9; } else if (t > 6.6 && t - dt <= 6.6) A.loose(0); }   // (up again, she lifts an arm and looks it over: her own skin)
       if (t > HEAL.up) this.turnTo(this.toward, 2, dt);
       if (t >= HEAL.secs) { this.play('stand', 9e9, WELL); this.life.start(P); }
     } else this.life.update(dt, P, quiet);
+    if (!this.turns) this.still();
     this.turning += (wrap(this.yaw - yaw0) / max(dt, 1e-4) - this.turning) * (1 - exp(-10 * dt)); this.kin.update(dt); this.draw(dt, this.toward);
   }
 
@@ -466,17 +516,26 @@ export class Shellwarden {
     { let y = M.ground(this.x, this.z); for (let i = 0; i < 4; i++) y += M.ground(this.x + sin(i * PI / 2) * 0.08, this.z + cos(i * PI / 2) * 0.08); this.up += (y / 5 - this.up) * (1 - exp(-9 * dt)); }   // the ground under her
     // she is never still: her mantle sways, her warts rise and sink, she leans the way she goes and into a turn
     if (this.move === 'stand') { O.bagx += 0.12 * sin(c * 0.9) * calm; O.puff += 0.25 * sin(c * 1.3); O.wart += 0.18 * sin(c * 0.6) + 0.12 * sin(c * 1.9); O.y += 0.006 * sin(c * 1.1); O.slit += 0.25 * sin(c * 0.5); }
-    { const s = sin(this.yaw), z = cos(this.yaw), ahead = this.vx * s + this.vz * z, side = this.vx * z - this.vz * s; O.pitch -= 0.5 * ahead * calm; O.roll += 0.5 * side * calm; O.bagz -= 0.7 * ahead; O.bagx -= 0.7 * side + clamp(this.turning, -3, 3) * 0.06; }
-    this.roll = this.roll * exp(-8 * dt); O.roll += this.roll * calm;
+    if (this.healed && this.move !== 'heal') { O.leanx += 0.07 * sin(c * 0.7 + 2 * sin(c * 0.29)) * calm; O.leanz += 0.05 * sin(c * 0.9) * calm; }
+    { const s = sin(this.yaw), z = cos(this.yaw), ahead = this.vx * s + this.vz * z, side = this.vx * z - this.vz * s; O.pitch -= 0.5 * ahead * calm; O.roll += 0.5 * side * calm; O.bagz -= 0.7 * ahead; O.bagx -= 0.7 * side + clamp(this.turning, -3, 3) * 0.06;
+      // her weight, thrown about: most of it in her neck, the rest tips all of her
+      const f = clamp(this.sx * s + this.sz * z, -0.6, 0.6) * calm, l = clamp(this.sx * z - this.sz * s, -0.6, 0.6) * calm; O.leanz += 1.5 * f + 0.5 * ahead * calm; O.leanx += 1.5 * l + 0.5 * side * calm; O.pitch -= 0.4 * f; O.roll -= 0.4 * l; }
+    { const k = calm * SHIFT[this.move === 'reach' ? 'reach' : FIXED.has(this.move) ? 'none' : 'all']; O.x = this.over[0].to(this.sx * k, dt); O.z = this.over[1].to(this.sz * k, dt); }   // (and she slides over arms that stay where they hold)
+    this.kick *= exp(-7 * dt); this.pull += (this.kick - this.pull) * (1 - exp(-20 * dt)); O.y -= 0.012 * this.pull * calm;
     this.jigV += (-150 * this.jig - 10 * this.jigV) * min(dt, 0.04); this.jig += this.jigV * min(dt, 0.04); O.squash += clamp(this.jig * 0.06, -0.3, 0.3) * calm;
     const alive = e?.dead ? 0 : 1, pop = alive * (e?.hitPop || 0); O.roll += alive * (e?.flinch || 0) * 0.35; O.pitch += alive * (e?.tilt || 0) * 0.3; O.squash += pop * 0.25; O.eye *= 1 - pop * 0.6; O.wart += pop * 0.4; O.blanch = max(O.blanch, pop * 0.35);
-    if (pop > 0.6 && this.hurtAt < c - 0.25 && this.near) { this.hurtAt = c; sfx.shellHurt(); }
+    if (pop > 0.6 && this.hurtAt < c - 0.25 && this.near) { this.hurtAt = c; sfx.shellHurt(); this.wince = 1;
+      const a = toward + PI - this.yaw, F = this.flow; F.leanx.v += 2.4 * sin(a) * calm; F.leanz.v += 2.4 * cos(a) * calm; F.twist.v += 3 * (hash(c) - 0.5) * calm; F.squash.v += 5 * calm; }   // (it knocks her head back, away from you)
     this.voice += dt; if (this.voice < 1) O.puff += 0.8 * sin(this.voice * 11) * (1 - this.voice);
-    const blink = (c * 0.27) % 1; if (blink > 0.97 && O.eye > 0.5) O.eye *= 0.1;
-    // her eyes keep you in sight, as far round as they go
-    const g = 1 - exp(-8 * dt), high = (this.P ? this.P.y + (this.jelly?.height || 0.1) * 0.5 : this.home.y) - M.eyeAt.y;
-    this.gazeX += (clamp(wrap(toward - this.yaw), -0.7, 0.7) * O.look - this.gazeX) * g; this.gazeY += (clamp(atan2(high, max(0.1, this.far || 1)), -0.5, 0.5) * O.look - this.gazeY) * g; O.lookx += this.gazeX; O.looky += this.gazeY;
-    O.x = this.x; O.z = this.z; O.yaw = this.yaw; O.y += this.up; for (const q in REST) M.pose[q] = O[q];
+    // what she looks at: her eyes jump there and stay a while, her head comes round after them, and the rest of her last
+    const F = this.flow, look = (this.eyeOn ?? toward) - this.yaw, want = clamp(wrap(look), -1.25, 1.25) * O.look, high = (this.P ? this.P.y + (this.jelly?.height || 0.1) * 0.5 : this.home.y) - M.eyeAt.y;
+    if ((this.aimAt -= dt) <= 0 || abs(want - this.aim) > 0.16) { this.aim = want; this.aimAt = 0.12 + 0.25 * hash(c); }
+    this.gazeX += (this.aim - this.gazeX) * (1 - exp(-26 * dt)); this.gazeY += (clamp(atan2(high, max(0.1, this.far || 1)), -0.5, 0.5) * O.look - this.gazeY) * (1 - exp(-8 * dt)); O.twist += 0.6 * clamp(want + O.lookx, -1.1, 1.1); O.y += this.up;
+    // nothing of her takes up what it is told all at once (in the air her height is the leap's own)
+    for (const q of SOFT) { const G = F[q]; if (q === 'y' && this.move === 'cloak') { G.x = O.y; G.v = 0; } else O[q] = G.to(O[q], dt); }
+    O.lookx += this.gazeX - O.twist; O.looky += this.gazeY + 0.5 * O.leanz;
+    this.wince *= exp(-7 * dt); O.eye *= 1 - 0.75 * this.wince; { const w = this.blink -= dt; if (w < 0.17) { O.eye = min(O.eye, max(0, mix(O.eye, -0.1, w > 0.11 ? (0.17 - w) / 0.06 : max(0, w) / 0.11))); if (w <= 0) this.blink = hash(c * 1.9) < 0.22 ? 0.26 : 1.4 + 3.4 * hash(c * 2.3); } }
+    O.x += this.x; O.z += this.z; O.yaw = this.yaw; for (const q in REST) M.pose[q] = O[q];
     this.gather(); this.arms.rate = this.move === 'asleep' ? 0.15 : this.healed ? 0.7 : e?.angry ? 1.4 : 1;
     M.sick = this.sick; M.line = this.line; M.hope = this.healed ? (this.move === 'heal' ? smooth(HEAL.rise[0], HEAL.rise[1] + 0.4, t) : 1) : 0; M.rage = this.healed && this.move !== 'heal' ? 0 : this.rage; M.uniforms.uFlash.value = pop * LOOK.num('shellwarden-flash', 0.14);
     this.owed += dt; if (this.far > 2.6 && e?.state !== 'windup' && ++this.skip % 4) return;
@@ -484,4 +543,12 @@ export class Shellwarden {
   }
 }
 const WELL = { wart: [[0, 0.15]], slit: [[0, 1.2]] };                    // how she stands, once well
-const FAR = ['shell', 'cloak'], MID = ['cloak', 'shell', 'reach'], CLOSE = ['reach', 'cloak', 'shell'], UNDER = ['cloak', 'reach', 'shell'];
+const OUT = ['reach', 'cloak', 'shell'], FAR = ['shell', 'cloak'], MID = ['cloak', 'shell', 'reach'], CLOSE = ['reach', 'cloak', 'shell'], UNDER = ['cloak', 'reach', 'shell'];
+// the Warning at the end of an arm's lane, where its ripple rises: a piece of a ring as wide as that arm's share of the way round, radius 1 at the arm's tip. (uv as a strip's: it fills outward, its two ends outlined as thin as its long edges)
+let CRESCENT = null;
+function crescentGeo() {
+  if (CRESCENT) return CRESCENT;
+  const at = [], uv = [], ix = [], across = [0, 0.02, 0.04, ...Array.from({ length: 13 }, (_, i) => 0.1 + i / 12 * 0.8), 0.96, 0.98, 1], m = 5;
+  across.forEach((q, i) => { const a = (q * 2 - 1) * SEG * 0.47, e = min(q, 1 - q), v = e < 0.04 ? e * 3 : 0.12 + (e - 0.04) * 0.38 / 0.46; for (let j = 0; j <= m; j++) { const r = 0.98 + (CRESCENT_OUT - 0.98) * j / m; at.push(sin(a) * r, 0, cos(a) * r); uv.push(q < 0.5 ? v : 1 - v, 1 - j / m); if (i && j) { const k = i * (m + 1) + j; ix.push(k - m - 2, k - 1, k, k - m - 2, k, k - m - 1); } } });
+  CRESCENT = new THREE.BufferGeometry(); CRESCENT.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); CRESCENT.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); CRESCENT.setIndex(ix); CRESCENT.computeVertexNormals(); return CRESCENT;
+}

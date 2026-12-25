@@ -22,10 +22,12 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z), f1 = (v) => v.toFixed(5), v3 
 // One moment of her, but for her arms. Lengths in metres from her spot, angles in radians.
 export const REST = {
   x: 0, y: 0.085, z: 0, yaw: 0, pitch: 0, roll: 0,                    // the middle of the ring her arms begin at (y: off the ground of her spot), which way she faces, nose up, on her side
+  leanx: 0, leanz: 0, twist: 0,                                       // her head bent over to her left, and forward, on the ring her arms begin at, and turned to her left on it (radians): a soft neck, all of it curve
   bagx: 0, bagz: 0, squash: 0, puff: 0,                               // her mantle swung to her left, and forward; it and her head pressed flat (- drawn up tall); filled with air (- squeezed empty)
   eye: 1, lookx: 0, looky: 0, slit: 1,                                // eyelids (0 shut, 1.4 wide); where her eyes point, to her left and up; how open the pupils are
   wart: 0.6, web: 0, blanch: 0, hide: 0, shake: 0,                    // how far her warts and horns stand up; the skin between her arms stretched out; gone pale; the colour of the salt; a shudder
 };
+const NECK = [0.01, 0.10];                                            // where her neck begins to give, and where all above goes with it (m)
 const SKIN = 0, CUP = 1, BALL = 2, UPPER = 3, LOWER = 4, WEB = 5;      // what a point is part of
 const LOOKS = V(0.80, 0.10, 0.60).normalize();                       // which way her left eye looks out of her head at rest
 const HINGE = V(LOOKS.z, 0, -LOOKS.x).normalize(), OVER = V().crossVectors(LOOKS, HINGE).multiplyScalar(-1);   // the line its lids turn about, front to back, and what is up from there
@@ -37,7 +39,7 @@ const VERTEX = `${SHARED}
 #include <common>
 #include <logdepthbuf_pars_vertex>
 attribute vec3 aRise, aHorned; attribute vec4 aWhose, aSkin, aPaint;   // aRise, aHorned: how far it stands up when she does, and its normal then; aWhose: its two arms, and what it is part of
-uniform highp sampler2D uChain; uniform mat4 uBody; uniform vec2 uBag; uniform vec3 uShape, uLids; uniform float uWart, uWeb;   // uShape: squash, puff, how much of a squash her mantle has of its own; uLids: upper, lower, how far shut
+uniform highp sampler2D uChain; uniform mat4 uBody; uniform vec2 uBag; uniform vec3 uShape, uLids; uniform vec4 uTail, uNeck; uniform float uWart, uWeb;   // uShape: squash, puff, how much of a squash her mantle has of its own; uLids: upper, lower, how far shut; uTail: how much further round than the rest of it the far end of her mantle is, and the wave running along it (where, how much); uNeck: the way she bends (left, forward, by how much), and turned
 varying vec3 vN, vP, vB, vNb, vLow; varying vec4 vSkin, vPaint, vWhat; varying float vHaze;
 vec4 node(int row, int i) { return texelFetch(uChain, ivec2(i, row), 0); }
 vec3 turn(vec3 v, vec3 k, float a) { float c = cos(a), s = sin(a); return v * c + cross(k, v) * s + k * dot(k, v) * (1.0 - c); }
@@ -60,14 +62,20 @@ void ride(float a, float w, vec3 p, vec3 n, inout vec3 at, inout vec3 nor, inout
   vec2 d = wayOf(a); Arm A = armAt(int(a + 0.5), dot(p.xz, d) - ${f1(ROOT)}); vec2 e = vec2(d.y, -d.x);
   at += w * (A.at + (A.side * dot(p.xz, e) + A.up * p.y) * A.thin); nor += w * (A.along * dot(n.xz, d) + A.side * dot(n.xz, e) + A.up * n.y); heat += w * A.heat;
 }
+const vec3 PIV = ${v3(PIVOT)}, NAPE = vec3(0.0, ${f1(NECK[0])}, 0.0);
 // her head and mantle, in her own frame: breathing, squashed, and her mantle hung back and swinging. bag: how much of her mantle this is
+vec2 swing(vec3 p, float bag) { return uBag + uTail.xy * smoothstep(0.03, 0.16, length(p - PIV)) * bag; }
 vec3 soft(vec3 p, float bag) {
+  vec2 by = swing(p, bag); float far = length(p - PIV);
   float s = uShape.x + uShape.z * bag, high = max(0.0, p.y); p.y -= high * 0.40 * s; p.xz *= 1.0 + 0.24 * s * smoothstep(0.02, 0.06, high);
-  const vec3 mid = ${v3([0.010, PIVOT[1] + 0.085, PIVOT[2] - 0.048])}; p += (p - mid) * bag * 0.20 * uShape.y;
-  const vec3 pivot = ${v3(PIVOT)}; p = pivot + turn(p - pivot, vec3(1.0, 0.0, 0.0), bag * (uBag.y - ${f1(LIFT)}));
-  return pivot + turn(p - pivot, vec3(0.0, -0.7071, -0.7071), bag * uBag.x);
+  const vec3 mid = ${v3([0.010, PIVOT[1] + 0.085, PIVOT[2] - 0.048])}; p += (p - mid) * bag * (0.20 * uShape.y + uTail.w * sin(uTail.z - far * 34.0));
+  p = PIV + turn(p - PIV, vec3(1.0, 0.0, 0.0), bag * (by.y - ${f1(LIFT)}));
+  return PIV + turn(p - PIV, vec3(0.0, -0.7071, -0.7071), bag * by.x);
 }
-vec3 softly(vec3 n, float bag) { return turn(turn(n, vec3(1.0, 0.0, 0.0), bag * (uBag.y - ${f1(LIFT)})), vec3(0.0, -0.7071, -0.7071), bag * uBag.x); }
+vec3 softly(vec3 p, vec3 n, float bag) { vec2 by = swing(p, bag); return turn(turn(n, vec3(1.0, 0.0, 0.0), bag * (by.y - ${f1(LIFT)})), vec3(0.0, -0.7071, -0.7071), bag * by.x); }
+// her neck: not at all down where her arms begin, all of it from her brow up (and her whole mantle), a curve between
+float neckAt(float y, float bag) { return max(bag, smoothstep(${f1(NECK[0])}, ${f1(NECK[1])}, y)); }
+vec3 neck(vec3 v, float k) { return turn(turn(v, vec3(uNeck.y, 0.0, -uNeck.x), uNeck.z * k), vec3(0.0, 1.0, 0.0), uNeck.w * k); }
 void main() {
   float kind = aWhose.z, wart = kind < 1.5 ? uWart : 0.0, body = 1.0 - aSkin.x - aSkin.y, bag = kind < 0.5 ? aSkin.z : 0.0, heat = 0.0;
   vec3 p = position + aRise * wart, n = normalize(mix(normal, aHorned, min(1.0, wart))), at = vec3(0.0), nor = vec3(0.0);
@@ -86,11 +94,11 @@ void main() {
       if (kind > 1.5) {                                               // eyes and lids go with the middle of the eye, and keep their shape
         vec3 side = vec3(sign(p.x), 1.0, 1.0), c = ${v3(EYE)}; q = p * side - c; m = n * side;
         if (kind > 2.5) { bool up = kind < ${UPPER + 0.5}; float a = up ? uLids.x : uLids.y; vec3 hinge = turn(${v3([HINGE.x, HINGE.y, HINGE.z])}, ${v3([LOOKS.x, LOOKS.y, LOOKS.z])}, up ? ${f1(FROWN)} : -0.05); q = turn(q, hinge, a); m = turn(m, hinge, a); }
-        q = (q + soft(c, 0.0)) * side; m *= side;
+        vec3 on = soft(c, 0.0); float k = neckAt(on.y, 0.0); q = NAPE + neck((q + on) * side - NAPE, k); m = neck(m * side, k);
       } else {
         vec3 from = vec3(abs(p.x), p.yz) - ${v3(EYE)}; float near = smoothstep(0.052, 0.030, length(from));     // her brow comes down, and the fold under her eye up, as it shuts
         q.y -= near * uLids.z * 0.0075 * smoothstep(-0.012, 0.016, from.y) - near * uLids.z * 0.005 * smoothstep(0.004, -0.018, from.y);
-        q = soft(q, bag); m = softly(m, bag);
+        m = softly(q, m, bag); q = soft(q, bag); float k = neckAt(q.y, bag); q = NAPE + neck(q - NAPE, k); m = neck(m, k);
       }
       at += body * (uBody * vec4(q, 1.0)).xyz; nor += body * (mat3(uBody) * m);
     }
@@ -351,7 +359,13 @@ function grow() {
 }
 
 // ------------------------------------------------------------------ her
-const _p = V(), _q = V(), _r = V(), _m = new THREE.Matrix4(), _o = { ...REST };
+const _p = V(), _q = V(), _r = V(), _axis = V(), UP = V(0, 1, 0), _n = new THREE.Quaternion(), _m = new THREE.Matrix4(), _o = { ...REST };
+// Something soft on its way to where it should be: it swings `hz` times a second and dies away (`give`: 0 never, nearly 1 with no swing at all). Worked out exactly, so it is alike at any frame rate
+export class Sway {
+  constructor(hz, give) { this.x = this.v = 0; this.d = TAU * hz * give; this.w = TAU * hz * sqrt(1 - give * give); }
+  set(x) { this.x = x; this.v = 0; return x; }
+  to(want, dt) { const { d, w } = this, a = this.x - want, b = (this.v + d * a) / w, e = exp(-d * dt), c = cos(w * dt), s = sin(w * dt); this.x = want + e * (a * c + b * s); this.v = e * ((b * w - a * d) * c - (a * w + b * d) * s); return this.x; }
+}
 const LOWEST = 0.26, SPRING = (TAU * 2.3) ** 2, DAMP = 2 * 0.24 * TAU * 2.3;   // how her mantle swings after her: 2.3 times a second, a few times over
 export class ShellwardenModel {
   // world: the stage she lives in (its uniforms and land); home: the ground she was put on. Add `holder` to the scene
@@ -361,7 +375,7 @@ export class ShellwardenModel {
     this.data = new Float32Array(2 * ARMS * NODES * 4); this.chain = this.data.subarray(0, ARMS * NODES * 4); this.under = this.data.subarray(ARMS * NODES * 4);   // (one picture: her arms' points, and under them which way the suckers face)
     this.picture = new THREE.DataTexture(this.data, NODES, 2 * ARMS, THREE.RGBAFormat, THREE.FloatType); this.picture.needsUpdate = true;
     const c = (n, d) => ({ value: lit('shellwarden-' + n, d) }), n = (v) => ({ value: v }), U0 = world.uniforms;
-    const U = this.uniforms = { ...U0, ...markUniforms(U0), uChain: n(this.picture), uHidePic: n(hidePicture()), uBody: n(new THREE.Matrix4()), uBag: n(new THREE.Vector2()), uShape: n(V()), uLids: n(V()), uGround: n(home.y),
+    const U = this.uniforms = { ...U0, ...markUniforms(U0), uChain: n(this.picture), uHidePic: n(hidePicture()), uBody: n(new THREE.Matrix4()), uBag: n(new THREE.Vector2()), uShape: n(V()), uLids: n(V()), uTail: n(new THREE.Vector4()), uNeck: n(new THREE.Vector4(1, 0, 0, 0)), uGround: n(home.y),
       uSick: n(1), uLine: n(-1), uHope: n(0), uRage: n(0), uFlash: n(0), uWart: n(0.6), uWeb: n(0), uBlanch: n(0), uHideK: n(0), uSlit: n(1), uRimK: n(LOOK.num('shellwarden-rim', 0.8)),
       uDark: c('dark', '#37202e'), uMid: c('skin', '#74403c'), uPale: c('wart', '#b59d91'), uUnderside: c('under', '#9d7b7e'), uDarkW: c('dark-well', '#734741'), uMidW: c('skin-well', '#bc7c6a'), uPaleW: c('wart-well', '#cebcac'),
       uCupC: c('sucker', '#d0a8a4'), uEyeC: c('eye', '#f9bc59'), uEyeW: c('eye-well', '#e0cd9a'), uSaltA: c('salt-a', '#454449'), uSaltB: c('salt-b', '#98949a'), uHot: { value: lit('hostile-shellwarden', '#7a18f0') },
@@ -371,6 +385,7 @@ export class ShellwardenModel {
     m.name = 'shellwarden skin'; m.userData.noCollide = m.userData.noCameraFade = true; m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; m.geometry.boundingSphere = new THREE.Sphere(V(), 0.6); drawByEye(m, m.geometry.userData.cuts); this.holder.add(m);   // (its points are the world's)
     this.chest = V(); this.eyeAt = V(); this.siphon = V();              // where those are in the world (her fight aims with them)
     this.bagAt = V(); this.bagV = V(); this.bagWas = V();               // her mantle's weight, trailing after where it hangs
+    this.tail = [new Sway(1.5, 0.3), new Sway(1.5, 0.3)]; this.neck = new THREE.Quaternion();   // the far end of it, later still; how her head is turned on her neck
     this.reset();
   }
   dispose() { this.holder.removeFromParent(); this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.picture.dispose(); }
@@ -382,7 +397,9 @@ export class ShellwardenModel {
     this.loose = true; this.update(0);
   }
   // a point of her sculpted head (m, in her own frame, with nothing pressed or swung) in the world
-  spot(x, y, z, to) { return to.set(x, y - max(0, y) * 0.4 * this.pose.squash, z).applyMatrix4(this.uniforms.uBody.value); }
+  spot(x, y, z, to) { return this.bent(to.set(x, y - max(0, y) * 0.4 * this.pose.squash, z), smooth(...NECK, y)).applyMatrix4(this.uniforms.uBody.value); }
+  // a point of hers, in her own frame, as far round on her neck as it goes (as the shader's `neck`)
+  bent(p, k) { p.y -= NECK[0]; p.applyQuaternion(k < 1 ? _n.identity().slerp(this.neck, k) : this.neck); p.y += NECK[0]; return p; }
 
   // Draw `pose`, `chain` and `under`, dt later than the last time
   update(dt) {
@@ -390,20 +407,22 @@ export class ShellwardenModel {
     const o = Object.assign(_o, this.pose), t = this.t, U = this.uniforms, M = U.uBody.value;
     if (o.shake) { o.yaw += o.shake * 0.05 * sin(t * 47); o.roll += o.shake * 0.06 * sin(t * 39 + 1); o.x += o.shake * 0.002 * sin(t * 53); }
     bodyFrame(o, this.home, M);
+    { const l = hypot(o.leanx, o.leanz), on = l > 1e-5; U.uNeck.value.set(on ? o.leanx / l : 1, on ? o.leanz / l : 0, l, o.twist); this.neck.setFromAxisAngle(_axis.set(U.uNeck.value.y, 0, -U.uNeck.value.x), l).premultiply(_n.setFromAxisAngle(UP, o.twist)); }
     U.uSick.value = this.sick; U.uLine.value = this.line; U.uHope.value = this.hope; U.uRage.value = this.rage; U.uWart.value = o.wart; U.uWeb.value = clamp(o.web); U.uBlanch.value = clamp(o.blanch); U.uHideK.value = clamp(o.hide); U.uSlit.value = max(0, o.slit);
     // her mantle: a weight on a spring, so it is late to start, late to stop, and wobbles
-    const rest = _p.set(0.01, PIVOT[1] + 0.085, PIVOT[2] - 0.048).applyMatrix4(M), X = this.bagAt, W = this.bagV, from = this.bagWas;
-    if (this.loose || rest.distanceToSquared(from) > 0.09) { X.copy(rest); W.set(0, 0, 0); from.copy(rest); this.loose = false; }
+    const rest = this.bent(_p.set(0.01, PIVOT[1] + 0.085, PIVOT[2] - 0.048), 1).applyMatrix4(M), X = this.bagAt, W = this.bagV, from = this.bagWas;
+    const fresh = this.loose; if (this.loose || rest.distanceToSquared(from) > 0.09) { X.copy(rest); W.set(0, 0, 0); from.copy(rest); this.loose = false; }
     const steps = Math.ceil(min(dt, 0.1) * 240); for (let i = 1; i <= steps; i++) { const h = min(dt, 0.1) / steps; _q.lerpVectors(from, rest, i / steps); _r.subVectors(rest, from).divideScalar(max(dt, 1e-4)); W.addScaledVector(_q.sub(X), SPRING * h).addScaledVector(_r.sub(W), DAMP * h); X.addScaledVector(W, h); }
     from.copy(rest); _q.subVectors(X, rest); const e = M.elements, across = _q.x * e[0] + _q.y * e[1] + _q.z * e[2], up = _q.x * e[4] + _q.y * e[5] + _q.z * e[6], ahead = _q.x * e[8] + _q.y * e[9] + _q.z * e[10], lim = (v, a) => a * Math.tanh(v / a);
     const breath = sin(t * 1.7) + 0.35 * sin(t * 3.4 + 0.6);
-    U.uBag.value.set(o.bagx + lim(across * 7, 0.5) + 0.02 * sin(t * 0.8), o.bagz + UPRIGHT + lim((ahead + up * 0.5) * 7, 0.45) + 0.018 * breath);
+    const B = U.uBag.value.set(o.bagx + lim(across * 7, 0.5) + 0.02 * sin(t * 0.8), o.bagz + UPRIGHT + lim((ahead + up * 0.5) * 7, 0.45) + 0.018 * breath), T = this.tail; if (fresh) { T[0].set(B.x); T[1].set(B.y); }
+    U.uTail.value.set(lim((T[0].to(B.x, dt) - B.x) * 1.5, 0.6), lim((T[1].to(B.y, dt) - B.y) * 1.5, 0.6), t * 3.4 % TAU, 0.028);
     U.uShape.value.set(o.squash, o.puff + 0.16 * breath, lim(-up * 7, 0.35));
     U.uLids.value.set(-mix(-0.10, 0.56, o.eye), -mix(-0.10, -0.58, o.eye), clamp(1 - o.eye));
     // where her eyes point, each out of its own side of her head, and which way is level for the slits
     const lx = clamp(o.lookx, -0.7, 0.7), ly = clamp(o.looky, -0.5, 0.5);
     for (let s = 1; s > -2; s -= 2) { const g = s > 0 ? U.uGazeL.value : U.uGazeR.value, x = LOOKS.x * s, z = LOOKS.z; g.set(x * cos(lx) + z * sin(lx), LOOKS.y, z * cos(lx) - x * sin(lx)); g.y += Math.tan(ly); g.normalize(); }
-    U.uLevel.value.set(e[1], e[5], e[9]);
+    U.uLevel.value.set(e[1], e[5], e[9]).applyQuaternion(_n.copy(this.neck).invert());
     this.spot(0, 0.055, 0.075, this.chest); this.spot(0, 0.10, 0.06, this.eyeAt); this.spot(0.098, 0.0615, 0.012, this.siphon);
     const S = this.mesh.geometry.boundingSphere, C = this.chain; S.center.setFromMatrixPosition(M); let far = LOWEST * LOWEST;
     for (let k = 0; k < C.length; k += 4) far = max(far, (C[k] - S.center.x) ** 2 + (C[k + 1] - S.center.y) ** 2 + (C[k + 2] - S.center.z) ** 2);
