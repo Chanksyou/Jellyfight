@@ -78,6 +78,19 @@ lwStory('pluck-whips-the-thread-you-are-on', "Pluck: on one of its threads, it d
   return ok(out.on.hits.length === 1 && out.on.hits[0] === S.dmg && out.on.thread === 0 && out.on.wall > S.height * 0.5 && !out.off.hits.length, say(out));
 });
 
+lwStory('its-body-stays-with-it-on-a-slow-phone', "At 24, 30 and 50 frames a second its body stays over its feet through every attack, calm and frenzied: it never flies off while its attacks go on.", () => {
+  const out = {}, bad = [];
+  for (const fps of [24, 30, 50]) for (const angry of [false, true]) for (const [name, at] of [['spear', [0, 0.3]], ['snap', [0, 0.16]], ['pluck', [0, 0.3]], ['drop', [0, 0.65]]]) {
+    const e = startLoom(name, { at }), B = e.brain, M = B.model; e.angry = angry; let off = 0, began = false;
+    for (let i = 0; i < fps * 6; i++) {
+      G().GAME.step(1 / fps); began ||= e.state === 'windup'; if (began && e.state === 'idle') e.cool = 1e9;
+      const d = Math.hypot(M.chest.x - e.base.x, M.chest.y - e.base.y, M.chest.z - e.base.z); off = Number.isFinite(d) ? Math.max(off, d) : Infinity;
+    }
+    const k = `${name}${angry ? ' angry' : ''} ${fps}`; out[k] = +off.toPrecision(3); if (!began || !(off < 0.8)) bad.push(k);
+  }
+  return ok(!bad.length, { bad, ...out });
+});
+
 lwStory('drop-comes-down-on-you', "Drop: it climbs its line, swings over and drops where the jelly is, a dome that follows you while it climbs. Stand still and it hits; swim away once the dome stops and it misses.", () => {
   const S = SK().drop, e = startLoom('drop', { at: [0, 0.65] }), a = record('damage_taken'), cues = cueLog(() => 0); let high = 0;
   whole(e, () => { high = Math.max(high, e.brain.pose.y); }); cueLog(null); const climbed = cues.some((c) => c.cue === 'loomClimb');
