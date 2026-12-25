@@ -20,15 +20,15 @@ const puff = (n, at = 0.2) => (b) => { const f = b.front(at); b.splash(f.x, f.z,
 export const ACTS = {
   // over on its side in the wet, then the other, legs going; up, and a shake
   roll: { odds: 2.2, lies: true, make() {
-    const s = side(), w = roll(2.5, 4.5), e = 0.9 + w, K = { splay: [[0, 0], [0.7, 0.9], [e, 0.9], [e + 0.7, 0]], roll: [[0, 0], [0.7, 0.15 * s]], neck: [[0, 0], [0.7, -0.2], [e, -0.2], [e + 0.7, 0]], hp: [[0.6, 0]], bend: [[0.6, 0]], jaw: [[0.6, 0.04], [1.2, 0.35], [e, 0.3], [e + 0.5, 0.04]], eye: [[0.6, 1], [1, 0.3], [e, 0.3], [e + 0.4, 1]] };
+    const s = side(), w = roll(2.5, 4.5), e = 0.9 + w, K = { lie: [[0, 0], [0.7, 1], [e, 1], [e + 0.7, 0]], roll: [[0, 0], [0.7, 0.15 * s]], neck: [[0, 0], [0.7, -0.2], [e, -0.2], [e + 0.7, 0]], hp: [[0.6, 0]], bend: [[0.6, 0]], jaw: [[0.6, 0.04], [1.2, 0.35], [e, 0.3], [e + 0.5, 0.04]], eye: [[0.6, 1], [1, 0.3], [e, 0.3], [e + 0.4, 1]] };
     const cues = [[0.7, (b) => { b.quake(b.x, b.z, 0.8); b.splash(b.x, b.z, 8, 0.35); if (b.near) sfx.wrackStep(1); }]]; let t = 1.0, q = s;
-    while (t < e - 0.4) { K.roll.push([t + 0.35, 0.75 * q]); K.hp.push([t + 0.3, 0.35 * q]); K.bend.push([t + 0.35, 0.3 * q]); cues.push([t + 0.3, (b) => { b.splash(b.x, b.z, 4, 0.3); if (b.near) sfx.wrackChime(0.5); }]); q = -q; t += roll(0.45, 0.8); }
+    while (t < e - 0.4) { K.roll.push([t + 0.35, 1.15 * q]); K.hp.push([t + 0.3, 0.35 * q]); K.bend.push([t + 0.35, 0.3 * q]); cues.push([t + 0.3, (b) => { b.splash(b.x, b.z, 4, 0.3); if (b.near) sfx.wrackChime(0.5); }]); q = -q; t += roll(0.45, 0.8); }
     K.roll.push([e + 0.4, 0]); K.hp.push([e, 0]); K.bend.push([e, 0]); K.shake = [[e + 0.9, 0], [e + 1.1, 0.8], [e + 1.7, 0.5], [e + 1.9, 0]]; cues.push([e + 1.0, (b) => { if (b.near) sfx.wrackChime(1); b.splash(b.x, b.z, 10, 0.4); }]);
     return { secs: e + 2.2, keys: K, cues };
   } },
   // down, head on its paws, watching: an ear turns now and then, and its eyes close
   rest: { odds: 2.6, lies: true, make() {
-    const w = roll(6, 12), e = 1.2 + w, K = { splay: [[0, 0], [1.2, 0.8], [e, 0.8], [e + 0.9, 0]], neck: [[0, 0], [1.3, -0.4], [e, -0.4], [e + 0.9, 0]], hp: [[0, 0], [1.3, -0.12], [e, -0.12], [e + 0.9, 0]], hyaw: [[1.3, 0]], ears: [[0, 0]], eye: [[0, 1], [2.4, 0.75]], tl: [[0, 0.05], [1.2, 0], [e, 0]] };
+    const w = roll(6, 12), e = 1.2 + w, K = { lie: [[0, 0], [1.2, 1], [e, 1], [e + 0.9, 0]], neck: [[0, 0], [1.3, -0.3], [e, -0.3], [e + 0.9, 0]], hp: [[0, 0], [1.3, -0.12], [e, -0.12], [e + 0.9, 0]], hyaw: [[1.3, 0]], ears: [[0, 0]], eye: [[0, 1], [2.4, 0.75]], tl: [[0, 0.05], [1.2, 0], [e, 0]] };
     for (let t = 2.6; t < e - 1; t += roll(1.6, 3.2)) { const a = roll(-0.35, 0.35); K.hyaw.push([t, K.hyaw.at(-1)[1]], [t + 0.7, a]); K.ears.push([t, 0], [t + 0.15, 0.5], [t + 0.4, 0]); K.eye.push([t + 0.8, random() < 0.5 ? 0.12 : 0.8]); }
     K.hyaw.push([e + 0.6, 0]); K.eye.push([e, 1]);
     return { secs: e + 1.2, keys: K, cues: [[1.1, (b) => b.quake(b.x, b.z, 0.4)]] };
@@ -76,9 +76,12 @@ export class Life {
   constructor(hound) {
     this.b = hound;
     // a forked branch of driftwood, silver with salt: it lies at the edge of its ground from the start
-    const P = [[-0.11, 0.004, 0.012], [-0.05, 0, 0], [0.02, 0.003, -0.006], [0.12, 0.012, 0.008]].map((p) => new THREE.Vector3(...p)), one = (pts, r) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 10, r, 6), A = one(P, 0.0075), B = one([P[2], new THREE.Vector3(0.05, 0.03, -0.03), new THREE.Vector3(0.06, 0.065, -0.045)], 0.005), g = new THREE.BufferGeometry(), n = A.attributes.position.count;
-    for (const [k, s] of [['position', 3], ['normal', 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute([...A.attributes[k].array, ...B.attributes[k].array], s)); g.setIndex([...A.index.array, ...Array.from(B.index.array, (i) => i + n)]);
-    this.stick = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: LOOK.color('wrackhound-wood', '#a9a49a'), roughness: 0.95 })); this.stick.userData.noCollide = this.stick.userData.noCameraFade = true; this.stick.name = 'wrackhound driftwood'; hound.jungle.root.add(this.stick);
+    const P = [[-0.11, 0.004, 0.012], [-0.05, 0, 0], [0.02, 0.003, -0.006], [0.12, 0.012, 0.008]].map((p) => new THREE.Vector3(...p)), v = new THREE.Vector3(), N = 14, R = 8, pos = [], nor = [], col = [], ix = [];
+    // (a tube, worn thin toward its ends, knuckled, its grain running along it dark and light)
+    const one = (pts, r, ends) => { const c = new THREE.CatmullRomCurve3(pts), g = new THREE.TubeGeometry(c, N, r, R), at = pos.length / 3, p = g.attributes.position; for (let k = 0; k < p.count; k++) { const q = Math.floor(k / (R + 1)), a = k % (R + 1) % R, u = q / N, w = min(1, 0.25 + 4 * min(u + ends, 1 - u)) * (0.86 + 0.2 * sin(q * 2.3 + a * 1.9) * cos(q * 0.9)); c.getPointAt(u, v); pos.push(v.x + (p.getX(k) - v.x) * w, v.y + (p.getY(k) - v.y) * w, v.z + (p.getZ(k) - v.z) * w); const s = (a % 2 ? 0.55 : 1) * (0.8 + 0.2 * sin(q * 1.7 + a * 2.6)); col.push(s, s * 0.97, s * 0.92); } nor.push(...g.attributes.normal.array); for (const k of g.index.array) ix.push(k + at); };
+    one(P, 0.0075, 0); one([P[2], new THREE.Vector3(0.05, 0.022, -0.03), new THREE.Vector3(0.062, 0.045, -0.052)], 0.005, 1);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(ix);
+    this.stick = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: LOOK.color('wrackhound-wood', '#7d7264'), roughness: 0.95, vertexColors: true })); this.stick.userData.noCollide = this.stick.userData.noCameraFade = true; this.stick.name = 'wrackhound driftwood'; hound.jungle.root.add(this.stick);
     this.reset();
   }
   reset() { this.last = []; this.act = null; this.to = null; this.shy = 4; this.apart = true; this.wait = 0; this.pace = 0; this.holds = false; this.fetch = null; const b = this.b; for (let q = 0; q < 24; q++) { const a = b.face + 2.2 + q * 0.6, r = 0.62 - q * 0.012; if (this.level(sin(a) * r, cos(a) * r, 0.7)) { this.lay(sin(a) * r, cos(a) * r, a); return; } } this.lay(0.3, 0.3, 0); }

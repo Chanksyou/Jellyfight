@@ -26,7 +26,7 @@ export const REST = {
   bend: 0, arch: 0,                                                   // its spine: bent aside (+ toward its left), rounded up (- stretched hollow)
   neck: 0, nyaw: 0, hyaw: 0, hp: 0, htilt: 0,                         // the neck lifted over its low-slung carriage; neck and head turned; the head nodding (+ up), cocked
   jaw: 0.05, ears: 0, eye: 1, mane: 0.3,                              // mouth open; ears pricked (0) to flat back (1); eyes open; the mane lying (0) to bristling (1)
-  shake: 0, splay: 0, squash: 0,                                      // shaking its coat out like a wet dog; legs slid out flat from under it; squashed (- stretched)
+  shake: 0, splay: 0, lie: 0, squash: 0,                              // shaking its coat out like a wet dog; legs slid out flat from under it; lying down, paws before it; squashed (- stretched)
   ty: 0, tl: 0, run: 0, gait: 0,                                      // the tail swung aside, lifted; how much its legs gallop, and where in the stride they are
 };
 const CH = Object.keys(REST), HIST = 48;
@@ -307,7 +307,7 @@ export class WrackhoundModel {
     // the ground under it: it leans with it, never far
     const sy = sin(o.yaw), cy = cos(o.yaw), y0 = this.ground(o.x + sy * 0.09, o.z + cy * 0.09), y1 = this.ground(o.x - sy * 0.12, o.z - cy * 0.12), s0 = this.ground(o.x + cy * 0.05, o.z - sy * 0.05), s1 = this.ground(o.x - cy * 0.05, o.z + sy * 0.05);
     const floorY = (y0 * 0.12 + y1 * 0.09) / 0.21, slope = clamp(atan((y0 - y1) / 0.21), -0.5, 0.5), lean = clamp(atan((s0 - s1) / 0.1), -0.3, 0.3);
-    const sp = clamp(o.splay), sq = o.squash, breath = sin(t * 1.9), arch = o.arch + run * 0.36 * G(0.95), pitch = o.pitch + run * 0.10 * G(0.24), y = o.y + run * (0.014 * G(0.95) - 0.012) - sp * 0.112 - sq * 0.012 + breath * 0.0008;
+    const sp = clamp(o.splay), li = clamp(o.lie), sq = o.squash, breath = sin(t * 1.9), arch = o.arch + run * 0.36 * G(0.95), pitch = o.pitch + run * 0.10 * G(0.24), y = o.y + run * (0.014 * G(0.95) - 0.012) - sp * 0.112 - li * 0.104 - sq * 0.012 + breath * 0.0008;
     const wob = (lag, k) => o.shake * k * sin(t * 31 - lag);           // the shake runs down it from its head to its hips
     const C = this.C; C[0] = H.x + o.x; C[1] = floorY + STAND_H + y; C[2] = H.z + o.z;
     mul(yawed(o.yaw, _y), lifted(pitch + slope, _p), _t); mul(_t, rolled(o.roll + lean * (1 - 0.4 * sp), _r), this.Rt);
@@ -327,14 +327,14 @@ export class WrackhoundModel {
     { const drag = clamp(wrap(o3.yaw - o.yaw), -0.9, 0.9), lift = o.tl + run * 0.75; let up = at.pelvis;
       for (let i = 0; i < 3; i++) { const b = at.tail0 + i, k = 1 + i * 0.35; onto(J[up].R, -(o3.ty * 0.55 * k + drag * 0.35 * k + 0.06 * sin(t * 1.3 - i * 0.8)), -lift * [0.75, 0.42, 0.22][i] + (i ? 0 : -0.62 * arch * 0.4), wob(3 + i * 0.6, 0.3), this.hang(b, up).R); up = b; } }
     // the legs
-    for (let i = 0; i < 4; i++) this.leg(i, o, feet[i], run, g, sp, C, floorY);
+    for (let i = 0; i < 4; i++) this.leg(i, o, feet[i], run, g, sp, li, C, floorY);
     // into the shader: a point p goes to R (p - joint) + where the joint is now; squashed or stretched as it lands
     const wide = 1 + sq * 0.07, tall = 1 - sq * 0.14;
     for (let b = 0; b < BONES; b++) { const { R, at: q } = J[b], p = P[b], body = b < 4, X = body ? wide : 1, Y = body ? tall : 1; for (let r = 0; r < 3; r++) { const a = R[r * 3] * X, c = R[r * 3 + 1] * Y, d = R[r * 3 + 2]; rows[b * 3 + r].set(a, c, d, q[r] - a * p[0] - c * p[1] - d * p[2]); } }
     return floorY;
   }
   // a leg from its shoulder or hip to a foot on the ground: the shank stands off the paw, and what is above it bends to reach (elbows back, knees ahead)
-  leg(i, o, foot, run, g, sp, C, floorY) {
+  leg(i, o, foot, run, g, sp, li, C, floorY) {
     const L = this.legs[i], { J, B, home: H } = this, up = J[L.b], low = J[L.b + 1], shank = J[L.b + 2], paw = J[L.b + 3], body = J[L.fore ? this.at.chest : this.at.pelvis], sy = sin(o.yaw), cy = cos(o.yaw), S = STANCE[i];
     let x = foot.x, z = foot.z, h = foot.up, swing = clamp(foot.up / 0.045), ahead = (x - o.x) * sy + (z - o.z) * cy - S[1];
     if (run > 0) {
@@ -342,6 +342,7 @@ export class WrackhoundModel {
       const gx = o.x + cy * S[0] * 0.75 + sy * (S[1] + a), gz = o.z - sy * S[0] * 0.75 + cy * (S[1] + a); x = mix(x, gx, run); z = mix(z, gz, run); h = mix(h, r, run); ahead = mix(ahead, a, run); swing = mix(swing, on ? 0 : sin(PI * k), run);
     }
     if (sp > 0) { const wx = L.side * (L.fore ? 0.165 : 0.15), wz = L.fore ? 0.15 : -0.20; x = mix(x, o.x + cy * wx + sy * wz, sp); z = mix(z, o.z - sy * wx + cy * wz, sp); }
+    if (li > 0) { const wx = L.side * (L.fore ? 0.036 : 0.062), wz = L.fore ? 0.215 : -0.075; x = mix(x, o.x + cy * wx + sy * wz, li); z = mix(z, o.z - sy * wx + cy * wz, li); ahead *= 1 - li; }
     const gy = this.ground(x, z) + h, turned = o.yaw + L.side * (0.10 + 0.75 * sp);
     // the paw: flat on the ground, its toes hanging as it swings; its heel up as it is left behind
     const toe = -1.0 * swing * (L.fore ? 1 : 0.8) - clamp((-ahead - 0.03) / 0.09) * 0.75 * (1 - swing) + clamp((ahead - 0.05) / 0.08) * 0.25 * swing;
@@ -351,7 +352,7 @@ export class WrackhoundModel {
     // the shoulder slides on the ribs with the foot
     spin(body.R, B.pivot[L.b][0] - B.pivot[L.fore ? this.at.chest : this.at.pelvis][0], B.pivot[L.b][1] - B.pivot[L.fore ? this.at.chest : this.at.pelvis][1], B.pivot[L.b][2] - B.pivot[L.fore ? this.at.chest : this.at.pelvis][2] + clamp(ahead, -0.12, 0.12) * (L.fore ? 0.16 : 0.08), body.at, up.at);
     // the shank: as it stands at rest, leaned the way the leg goes, folded under it as it swings
-    const lean = (L.fore ? -1.15 : 0.35) * swing * (1 - 0.5 * clamp(ahead / 0.1)) - clamp(ahead, -0.14, 0.14) * (L.fore ? 2.6 : 1.7) + sp * (L.fore ? -0.9 : 0.55); const lz = L.lean[2] * cos(lean) - L.lean[1] * sin(lean), ly = L.lean[2] * sin(lean) + L.lean[1] * cos(lean);
+    const lean = (L.fore ? -1.15 : 0.35) * swing * (1 - 0.5 * clamp(ahead / 0.1)) - clamp(ahead, -0.14, 0.14) * (L.fore ? 2.6 : 1.7) + sp * (L.fore ? -0.9 : 0.55) + li * (L.fore ? 1.0 : 0.9); const lz = L.lean[2] * cos(lean) - L.lean[1] * sin(lean), ly = L.lean[2] * sin(lean) + L.lean[1] * cos(lean);
     const side = L.lean[0] + L.side * -0.75 * sp; let wx = ax + L.l3 * (cy * side + sy * lz), wy = ay + L.l3 * max(ly, 0.12), wz = az + L.l3 * (-sy * side + cy * lz);
     // two bones from the shoulder to the wrist
     let dx = wx - up.at[0], dy = wy - up.at[1], dz = wz - up.at[2]; const far = hypot(dx, dy, dz) || 1e-6, D = clamp(far, abs(L.l1 - L.l2) * 1.15 + 0.004, (L.l1 + L.l2) * 0.992); dx /= far; dy /= far; dz /= far;
