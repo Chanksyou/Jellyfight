@@ -1,7 +1,7 @@
 // The Sourmere's water: one still black sheet over the whole bog, and what the land's own shader needs to be wet by it.
 //
-//   MIRE      the shader's words for the water: how high it stands (`tide`, mire-land.js has the same sum), how the ground lies under
-//             it, which way it drifts, how sour it is
+//   MIRE      the shader's words for the water: how high it stands (`tide`, mire-land.js has the same sum; `brim`: had she not drunk it,
+//             mire-hush.js), how the ground lies under it, which way it drifts, how sour it is
 //   Sheet     the sheet: a disc round the Underbell that rises and falls with her breath from the middle out. A pixel knows its depth from
 //             the ground's own picture, so every shoreline is where the water meets the land right now
 //   SOAK      lines for the ground's shader (landMaterial): dark and shining where water has just been, lit by a sour pool's rim
@@ -17,20 +17,26 @@ import { CELL, HALF, N, noise, rng, smooth } from './jungle-land.js';
 import { SHARED, lit } from './jungle-shader.js';
 import { fallsOf } from './jungle-falls.js';
 import { WATER, waterUniforms } from './jungle-water.js';
-import { BREATH, SWELL } from './mire-land.js';
+import { BREATH, FALL, LATER, REACH, SWELL } from './mire-land.js';
 import { HAZE, SKY } from './mire-horizon.js';
 
 const TAU = Math.PI * 2, f = (x) => x.toFixed(5);
 export const SPILL = 0.55;                // how sour a spot has to be to burn
 
+// In the fight nothing tall stands between the eye and her (as wide as she is there, narrow here): 1 it stays .. 0 it is gone. Asked of a plant's foot, or of a point of a tree
+export const ASIDE = /* glsl */`
+float aside(vec3 at) { if (uHer <= 0.0) return 1.0; vec2 c = cameraPosition.xz; float l = length(c), k = dot(at.xz, c) / (l * l), w = mix(uHer * 0.95, 0.2, clamp((k * l - uHer) / max(0.1, l - uHer), 0.0, 1.0)); return max(1.0 - smoothstep(0.25, 0.6, k * l), smoothstep(w, w + 0.14, length(at.xz - c * k))); }`;
 export const MIRE = /* glsl */`
 uniform sampler2D uWays; uniform vec3 uSour;
+uniform vec4 uFall;     // the Underbell drinks the bog (mire-hush.js): how far along (0..1), how clear it is (0..1), how hard it streams to her, and how far it has (m)
+uniform float uHer;     // m from the middle that is hers, bare of all that grew there (0: nothing is)
 #ifndef LIVING
 uniform highp sampler2D uLand;     // (a plant's shader has it already)
 #endif
 // how far over its usual height the water stands, d metres from the Underbell
-float tide(float d) { return ${f(SWELL)} * sin((uT - d * 1.1) * ${f(TAU / BREATH)}); }
-vec4 waysAt(vec2 p) { vec4 w = texture2D(uWays, onMap(p)); return vec4(w.rg * 2.0 - 1.0, w.ba); }      // its drift (x, z), how sour, how much lives in it
+float brim(float d) { return ${f(SWELL)} * sin((uT - d * 1.1) * ${f(TAU / BREATH)}); }
+float tide(float d) { return brim(d) - ${f(FALL)} * smoothstep(0.0, 1.0, uFall.x * ${f(1 + LATER)} - ${f(LATER)} * max(0.0, 1.0 - d / ${f(REACH)})); }
+vec4 waysAt(vec2 p) { vec4 w = texture2D(uWays, onMap(p)); return vec4(w.rg * 2.0 - 1.0, w.b * (1.0 - uFall.y), w.a); }      // its drift (x, z), how sour, how much lives in it
 float sourAt(float sour) { return smoothstep(${f(SPILL - 0.12)}, ${f(SPILL + 0.12)}, sour); }
 // the ground's height, evened out over its squares
 float bedAt(vec2 p) { vec2 m = onMap(p); const float e = ${f(0.55 / N)}; return (texture2D(uLand, m + vec2(e, e)).r + texture2D(uLand, m + vec2(-e, e)).r + texture2D(uLand, m + vec2(e, -e)).r + texture2D(uLand, m - vec2(e, e)).r) * 0.25; }
@@ -38,10 +44,20 @@ float bedAt(vec2 p) { vec2 m = onMap(p); const float e = ${f(0.55 / N)}; return 
 
 // what the land's shader does with it, just before the haze (jungle-shader.js landMaterial `last`): col, n, vAt, eye, far, moon are that shader's
 export const SOAK = {
-  head: MIRE + HAZE, far: 'hazeOf(-eye)',
+  head: MIRE + HAZE + 'uniform vec3 uMud; uniform vec2 uMudShine;\n', far: 'hazeOf(-eye)',
   last: /* glsl */`
   {
-    float lies = tide(length(vAt.xz)), over = vAt.y - lies + 0.006 * (texture2D(uNoise, vAt.xz * 3.1).g - 0.5), damp2 = smoothstep(0.034, 0.0, over);
+    float away = length(vAt.xz), lies = tide(away), full = brim(away), over = vAt.y - lies + 0.006 * (texture2D(uNoise, vAt.xz * 3.1).g - 0.5), damp2 = smoothstep(0.034, 0.0, over - full + lies);
+    // hers: bare black mud, its edge ragged; and what the water has left, still running with it
+    vec4 slick = texture2D(uNoise, vAt.xz * 1.7 + 0.3); float hers = uHer > 0.0 ? smoothstep(uHer + 0.05, uHer - 0.09, away + 0.22 * (slick.g - 0.5) + 0.1 * (tuft.b - 0.5)) : 0.0, mud = max(hers, smoothstep(0.004, 0.03, full - lies) * smoothstep(0.012, -0.012, over - full + lies));
+    if (mud > 0.0) {
+      // smooth and slick, with a film of water still lying flat in its hollows: it shows the sky at a slant, the moon in long smears, and the jelly
+      float lod = max(0.0, log2(far * 1.6)); vec4 lumps = textureLod(uNoise, vAt.xz * 2.9, lod + 1.0), grit = textureLod(uNoise, vAt.zx * 11.0, lod + 1.5); vec3 e = eye / far; vec4 ran = mix(textureLod(uNoise, vec2(atan(vAt.z, vAt.x) * ${f(9 / TAU)}, away * 0.45 + 0.14 * slick.g), lod), slick, smoothstep(1.1, 2.2, away)); float film = smoothstep(0.34, 0.7, ran.r * 0.55 + ran.g * 0.3 + lumps.g * 0.15);      // (ran: which way it ran off, to her)
+      vec3 m = normalize(mix(normalize(vN), vec3(0.0, 1.0, 0.0), 0.25 + 0.5 * film) + (vec3(lumps.r - 0.5, 0.0, lumps.a - 0.5) * 0.45 + vec3(ran.g - 0.5, 0.0, ran.b - 0.5) * 0.3 + vec3(grit.r - 0.5, 0.0, grit.a - 0.5) * 0.3) * mix(1.0, 0.5, film)), r = reflect(-e, m); r.y = abs(r.y);
+      col = mix(col, uMud * 1.6 * L / (0.7 + L) * (0.5 + 0.6 * lumps.g + 0.4 * grit.g) * (1.0 - 0.35 * film), mud * mix(0.85, 1.0, hers)); damp2 *= 1.0 - 0.8 * mud; ground.a *= 1.0 - 0.85 * hers;
+      col += (hazeOf(r) + uSky * 0.12) * uMudShine.x * mud * (0.08 + 0.92 * pow(1.0 - max(0.0, dot(m, e)), 4.0)) * mix(0.4, 1.7, film);
+      col += (moon * mix(0.03, 0.13, film) * uMudShine.y * pow(max(0.0, dot(m, normalize(uMoonDir + e))), 34.0) + uJellyColor * uJellyLight / (d2 + uJellySoft.x) * 0.6 * uMudShine.y * pow(max(0.0, dot(m, normalize(j * inversesqrt(d2 + 1e-6) + e))), 30.0)) * mud;
+    }
     vec4 way = waysAt(vAt.xz); float bad = sourAt(way.b + 0.08) * step(vAt.y, 0.25);
     col *= mix(vec3(1.0), vec3(0.42, 0.4, 0.4), damp2);
     col += moon * 0.16 * damp2 * pow(max(0.0, dot(normalize(n + vec3(0.0, 0.6, 0.0)), normalize(uMoonDir + eye / far))), 24.0);
@@ -75,7 +91,8 @@ function waysMap(land, foot) {
 // what every shader of the bog shares besides the jungle's own (jungleUniforms): put in the same object, before any material is made of it
 export function mireUniforms(land, height) {
   const F = fallsOf(land.river).at(-1), foot = new THREE.Vector4(F.end.x, F.end.z, F.end.dx * F.half, F.end.dz * F.half);   // (where the river lands: its middle, and which way it was going times half its width)
-  return { uLand: { value: height }, uWays: { value: waysMap(land, foot) }, uFoot: { value: foot }, uSour: { value: lit('mire-sour', '#c9f227') } };
+  return { uLand: { value: height }, uWays: { value: waysMap(land, foot) }, uFoot: { value: foot }, uSour: { value: lit('mire-sour', '#c9f227') },
+    uFall: { value: new THREE.Vector4() }, uHer: { value: 0 }, uMud: { value: lit('mire-hush-mud', '#1d1a17') }, uMudShine: { value: new THREE.Vector2(...LOOK.nums('mire-hush-shine', [1, 1])) } };
 }
 
 const FRAGMENT = /* glsl */`
@@ -114,6 +131,13 @@ void main() {
     vec4 f0 = textureLod(uNoise, (p - out_ * 0.2 * (a0 - 0.5)) * 6.1, lod), f1 = textureLod(uNoise, (p - out_ * 0.2 * (a1 - 0.5)) * 6.1 + 0.5, lod); vec2 f2 = mix(f0.rb, f1.rb, turn);
     float strings = 1.0 - abs(b.g - 0.5) * 5.0; foam = smoothstep(1.0 - 0.52 * boil, 1.25 - 0.4 * boil, f2.x * 0.75 + 0.45 * strings + 0.3 * boil) * (0.5 + 0.8 * f2.y);
     n = normalize(n + boil * vec3(f2.x - 0.5 + b.r - 0.5, 0.0, f2.y - 0.5 + a.g - 0.5) * 0.7);
+  }
+  // she drinks: it all runs to her, drawn out into long threads of foam, quicker and thinner the nearer it comes
+  if (uFall.z > 0.0) {
+    float d = length(p), lod = max(0.0, log2(away) + 0.6), turned = atan(p.y, p.x) * ${f(1 / TAU)}; vec2 q = vec2(0.05 * (a.r - 0.5) + 0.03 * sin(d * 5.0), d + uFall.w);
+    vec4 s = textureLod(uNoise, vec2(turned * 17.0, 0.42) * vec2(1.0, q.y) + q.x, lod), s2 = textureLod(uNoise, vec2(turned * 41.0, 0.9) * vec2(1.0, q.y * 1.3) + q.x, lod); vec2 aside = vec2(-p.y, p.x) / (d + 0.05);
+    float threads = smoothstep(0.055, 0.0, abs(s.g - 0.5)) * smoothstep(0.35, 0.65, s2.r) + 0.7 * smoothstep(0.63, 0.75, s2.b); foam = max(foam, threads * uFall.z * inside * 0.8 * (1.0 - 0.5 * sour));
+    n = normalize(n + uFall.z * inside * vec3(aside.x, 0.0, aside.y) * (s.r - 0.5 + 0.7 * (s2.g - 0.5)) * 0.8);
   }
   vec3 fizz = vec3(0.0);
   if (sour > 0.02 && away < 2.6) { fizz = bubbles(p + 0.02 * vec2(a.r, b.r), 0.062, 0.5 + 0.5 * blow) + bubbles(p + 0.7, 0.027, 0.35 + 0.65 * blow) * vec3(1.0, 1.0, 0.8); fizz *= sour * smoothstep(0.006, 0.02, deep) * smoothstep(2.6, 1.8, away); n = normalize(n + vec3(fizz.x, 0.0, fizz.y) * 0.5); }

@@ -566,6 +566,20 @@ function swell(type, path, dur, vol, { delay = 0, peak = 0.3, q = 1, filter = 'b
   src.start(t, ...(hiss ? [Math.random() * 0.4] : [])); src.stop(end + 0.02);
 }
 
+// The Underbell's three materials (sfx.under…). Glass, or a bell, struck: its note, and the odd overtones over it, each shorter and quieter
+const glass = (f, ring, vol, delay = 0) => { for (const [m, d, v] of [[1, 1, 1], [2.76, 0.45, 0.3], [5.4, 0.2, 0.12]]) tone('sine', f * m, f * m * 0.998, ring * d, vol * v, delay); };
+// `n` bubbles up through mud or water, scattered from `from` s to `from + spread` s: each a short chirp up from about `f` Hz
+function bubbles(n, from, spread, vol = 0.05, f = 520) {
+  for (let i = 0; i < n; i++) { const b = f * jitter(0.35); tone('sine', b, b * 1.8, 0.055, vol * jitter(0.3), from + Math.random() * spread); }
+}
+// her voice, a whale's a long way off: a note bending along `path`, heard mostly through a hollow throat three times higher (a phone plays that, not the note)
+function moan(path, dur, vol, { delay = 0, peak = 0.4 } = {}) {
+  const throat = ctx.createBiquadFilter(); throat.type = 'bandpass'; throat.frequency.value = path[0] * 3.1 * pitch(); throat.Q.value = 2.2; throat.connect(sfxBus);
+  swell('sawtooth', path, dur, vol, { delay, peak, out: throat }); swell('sine', path, dur, vol * 0.3, { delay, peak });
+  swell('sine', path.map((f) => f * 3.01), dur * 0.9, vol * 0.3, { delay, peak });
+}
+const LAMPS = [440, 523, 587, 698, 880, 1047, 1319, 1760];   // the Underbell's eight lamps: one quiet chord on D (minor, with its seventh and ninth), rising
+
 // Damage events are synchronous. Fold ordinary deaths from one update into a single cue
 // before the next paint, without delaying individual kills to wait for a second one.
 let pendingKills = 0;
@@ -652,6 +666,7 @@ export const sfx = {
     if (kind === 'loomwalker') return sfx.loomCall('alarm');
     if (kind === 'shellwarden') return sfx.shellCall('wake');
     if (kind === 'wickmother') return sfx.wickCall('wake');
+    if (kind === 'wrackhound') return sfx.wrackCall('wake');
     if (kind === 'saltwright') return sfx.saltCall('wake');
     tone('triangle', 390, 210, 0.18, 0.035);
   },
@@ -2862,6 +2877,179 @@ export const sfx = {
     noise(1400 * j, 1, 0.08, 0.2, 'bandpass'); tone('sine', 130 * j, 55, 0.2, 0.14); patter(8, 0.03, 0.4, 0.035);
     noise(2600 * j, 1.5, 0.04, 0.12, 'bandpass', 0.2); swell('noise', [1200 * j, 500 * j], 0.6, 0.06, { delay: 0.35, peak: 0.3, q: 1, filter: 'lowpass' });
   },
+  // the Underbell (the Sourmere's Boss, underbell.js): a jelly as old as the Elderbell, lying in black water. A bell under water, a whale far
+  // off, mud, breath and glass lamps, all round the Elderbell's note, D: minor while she is sick, opening to major as she heals.
+  // Her attacks and their tells are dry and mostly above 400 Hz; what is sad or kind rings. All synthesized: no pack has a role for her
+  // yet, and check.mjs refuses a role no pack has, so each one's sample line (role under-hush for underHush) goes in after its guard with its pack.
+  underHush() {   // 5:00: everything stops. One enormous soft breath in (2.2 s), then the floor drops out, and nothing (3.3 s in all)
+    if (!ready() || !gap('underHush', 3000)) return; const j = jitter(0.03); makeRoom(3.3);
+    swell('noise', [320 * j, 800 * j, 2400 * j], 2.2, 0.26, { peak: 0.93, q: 1.1 }); swell('noise', [2400 * j, 5200 * j], 2.2, 0.06, { peak: 0.93, q: 0.8 });
+    swell('sine', [294 * j, 440 * j], 2.2, 0.03, { peak: 0.95 }); swell('sine', [587 * j, 880 * j], 2.2, 0.02, { peak: 0.95 });
+    tone('sine', 105 * j, 30, 1.1, 0.2, 2.2); tone('triangle', 480 * j, 100, 0.6, 0.14, 2.2); noise(700 * j, 0.8, 0.18, 0.14, 'bandpass', 2.2, 260);
+  },
+  underDrain(secs = 2.5) {   // every pool in the bog running away down a throat: a rush, a sucking whirl, gurgles sinking, a last slurp; silent by secs
+    if (!ready() || !gap('underDrain', 500)) return; const j = jitter(0.05), d = Math.max(0.6, secs), t = now(), whirl = tremolo(t, t + d, 6, 0.6), n = Math.min(12, Math.round(d * 4));
+    whirl.lfo.frequency.linearRampToValueAtTime(15, t + d); whirl.out.connect(sfxBus);
+    swell('noise', [900 * j, 1800 * j, 1100 * j, 600 * j], d * 0.85, 0.16, { peak: 0.25, q: 0.8 });
+    swell('noise', [1700 * j, 900 * j, 1400 * j, 620 * j, 900 * j, 460 * j], d * 0.95, 0.3, { peak: 0.5, q: 6, out: whirl.out });
+    for (let i = 0; i < n; i++) { const at = i / n, f = (900 - 420 * at) * jitter(0.15); tone('sine', f, f * 0.6, 0.09, 0.08, (0.1 + 0.75 * at) * d + Math.random() * 0.04); }
+    swell('noise', [600 * j, 2600 * j], Math.min(0.35, d * 0.3), 0.13, { delay: d - Math.min(0.35, d * 0.3), peak: 0.8, q: 3 });
+  },
+  underWake() {   // mud tearing as a rim two metres wide lifts out of it, and a long low moan, almost a note (3.4 s)
+    if (!ready() || !gap('underWake', 1500)) return; const j = jitter(0.03), t = now(), tear = tremolo(t, t + 1.9, 13, 0.75); tear.lfo.frequency.linearRampToValueAtTime(24, t + 1.8); tear.out.connect(sfxBus);
+    swell('noise', [800 * j, 1900 * j, 1100 * j, 2200 * j], 1.9, 0.24, { peak: 0.45, q: 1.1, out: tear.out }); swell('triangle', [62, 80, 55], 1.9, 0.05, { peak: 0.4 });
+    for (const at of [0.25, 0.7, 1.15, 1.5]) { noise(1300 * j, 2, 0.07, 0.12, 'bandpass', at, 700); tone('sine', 330 * jitter(0.2), 760, 0.07, 0.08, at + 0.03); }
+    moan([147 * j, 220 * j, 208 * j, 147 * j], 2.5, 0.2, { delay: 0.9, peak: 0.4 }); patter(6, 1.2, 1, 0.03);
+  },
+  underLampOn(i = 0) {   // one of her lamps opening (i 0..7: rising through one quiet chord): a breath of light, then its glass
+    if (!ready() || !gap('underLampOn' + i, 120)) return; const f = LAMPS[i % 8] * jitter(0.002);
+    swell('sine', [f * 0.94, f], 0.5, 0.03, { peak: 0.6 }); glass(f, 1.7, 0.07, 0.12); swell('noise', [f * 2, f * 4], 0.35, 0.02, { peak: 0.6, q: 2 });
+  },
+  underLampOff(i = 0) {   // one going out: the same note, dulled and sinking, and a small fizz
+    if (!ready() || !gap('underLampOff' + i, 120)) return; const f = LAMPS[i % 8] * jitter(0.002);
+    glass(f, 0.35, 0.06); swell('sine', [f, f * 0.94, f * 0.7], 0.8, 0.05, { peak: 0.08 }); noise(3200, 1, 0.16, 0.03, 'bandpass', 0.03, 1100);
+  },
+  underOut(secs = 2) {   // her breath let go: airy and huge, sinking, her voice just inside it; silent by secs
+    if (!ready() || !gap('underOut', 300)) return; const j = jitter(0.04), d = Math.max(0.3, secs);
+    swell('noise', [900 * j, 1500 * j, 800 * j, 480 * j], d, 0.26, { peak: 0.16, q: 0.8 }); swell('noise', [3600 * j, 4600 * j, 2200 * j], d * 0.8, 0.06, { peak: 0.14, q: 0.8 });
+    moan([208 * j, 196 * j, 147 * j], d, 0.05, { peak: 0.25 });
+  },
+  underIn(secs = 2) {   // her breath drawn in: a pull that rises, and stops dead at secs
+    if (!ready() || !gap('underIn', 300)) return; const j = jitter(0.04), d = Math.max(0.3, secs), peak = 1 - 0.05 / d;
+    swell('noise', [420 * j, 900 * j, 3000 * j], d, 0.28, { peak, q: 1.4 }); swell('noise', [2600 * j, 6400 * j], d, 0.06, { peak, q: 0.9 });
+    swell('sine', [294 * j, 392 * j, 587 * j], d, 0.035, { peak }); swell('sine', [440 * j, 587 * j, 932 * j], d, 0.025, { peak });
+  },
+  underRise(k = 1) {   // an arm lifting (k: how loud): wet rope drawn tight, gristle creaking faster and faster (1 s)
+    if (!ready() || !gap('underRise', 120)) return; const j = jitter(0.07), t = now(), creak = tremolo(t, t + 1, 14, 0.8); creak.lfo.frequency.linearRampToValueAtTime(38, t + 1); creak.out.connect(sfxBus);
+    quieter(k, () => {
+      swell('sawtooth', [420 * j, 520 * j, 830 * j], 1, 0.05, { peak: 0.85, out: creak.out }); swell('noise', [900 * j, 2300 * j], 1, 0.14, { peak: 0.85, q: 2.2, out: creak.out });
+      for (let i = 0; i < 6; i++) noise((1500 + 260 * i) * j, 4, 0.02, 0.1, 'bandpass', 0.95 * Math.sqrt((i + 0.5) / 6));   // gristle, giving
+      bubbles(3, 0.05, 0.5, 0.04);
+    });
+  },
+  // an arm coming down like a tree: the air it pushes, then a flat wet slap `hit` s from now with its weight under it, and water thrown up
+  underFall(hit = 0.1) {
+    if (!ready() || !gap('underFall', 80)) return; const j = jitter(0.07), w = Math.max(0.03, hit);
+    swell('noise', [700 * j, 1500 * j, 3000 * j], w, 0.12, { peak: 0.92, q: 1 });
+    noise(1500 * j, 1, 0.08, 0.5, 'bandpass', hit, 800 * j); noise(3400 * j, 0.8, 0.03, 0.2, 'highpass', hit); tone('triangle', 760 * j, 430 * j, 0.14, 0.22, hit); tone('sine', 140 * j, 45, 0.3, 0.08, hit);
+    swell('noise', [2800 * j, 1300 * j], 0.45, 0.1, { delay: hit + 0.02, peak: 0.08, q: 0.8 }); patter(5, hit + 0.08, 0.35, 0.04); bubbles(3, hit + 0.1, 0.3, 0.04);
+  },
+  underDrag(secs = 0.9) {   // an arm dragged home across her skin: wet, catching as it slides; silent by secs
+    if (!ready() || !gap('underDrag', 120)) return; const j = jitter(0.08), d = Math.max(0.2, secs), t = now(), rub = tremolo(t, t + d, 21, 0.65); rub.out.connect(sfxBus);
+    swell('noise', [1000 * j, 1700 * j, 800 * j], d, 0.17, { peak: 0.35, q: 2, out: rub.out }); swell('triangle', [470 * j, 620 * j, 430 * j], d, 0.045, { peak: 0.4, out: rub.out }); swell('noise', [3200 * j, 2200 * j], d, 0.04, { peak: 0.3, q: 1 });
+  },
+  // the Toll: a great bell struck under water, and its wave going out (3 s). Its low note is heard from the overtones over it (3, 4, 6 and 8 times 147 Hz), so a phone rings it too
+  underToll() {
+    if (!ready() || !gap('underToll', 400)) return; const j = jitter(0.006), f = 147 * j;
+    noise(1300, 1.2, 0.05, 0.3, 'bandpass', 0, 700); noise(3600, 1, 0.025, 0.1, 'bandpass');
+    for (const [m, v, d] of [[1, 0.05, 2.4], [2.4, 0.04, 2], [3, 0.12, 2.8], [3.02, 0.08, 2.6], [4, 0.13, 2.2], [4.8, 0.05, 1.6], [6, 0.07, 1.4], [8.1, 0.04, 0.9], [10.8, 0.02, 0.5]]) tone('sine', f * m * 1.006, f * m * 0.994, d, v);
+    swell('noise', [600, 1500, 700], 1.5, 0.13, { delay: 0.06, peak: 0.25, q: 1 }); bubbles(5, 0.15, 0.9, 0.03, 620);
+  },
+  underTollBack() {   // the same coming home as if played backwards: it swells out of nothing and stops dead on its stroke, 1.6 s from now
+    if (!ready() || !gap('underTollBack', 400)) return; const f = 147 * jitter(0.006);
+    for (const [m, v, d] of [[1, 0.04, 1.6], [2.4, 0.03, 1.4], [3, 0.09, 1.6], [3.02, 0.06, 1.5], [4, 0.1, 1.4], [4.8, 0.05, 1.1], [6, 0.06, 0.9], [8.1, 0.04, 0.6], [10.8, 0.02, 0.35]]) swell('sine', [f * m * 0.994, f * m * 1.006], d, v, { delay: 1.6 - d, peak: 1 - 0.03 / d });
+    swell('noise', [600, 900, 2200], 1.4, 0.14, { delay: 0.2, peak: 0.97, q: 1 }); swell('noise', [1300, 2600], 0.16, 0.16, { delay: 1.44, peak: 0.9, q: 1 });
+  },
+  underSeeds() {   // a cloud of hot stinging seeds let go: a puff, a fizz, and tiny needles of glass
+    if (!ready() || !gap('underSeeds', 150)) return; const j = jitter(0.06);
+    noise(1900 * j, 1, 0.07, 0.24, 'bandpass', 0, 3600); tone('sine', 520 * j, 1150 * j, 0.06, 0.07); swell('noise', [5200 * j, 7200 * j, 4400 * j], 0.9, 0.12, { delay: 0.02, peak: 0.12, q: 0.8 });
+    for (let i = 0; i < 12; i++) tone('sine', 3000 + Math.random() * 3200, 2600, 0.035, 0.035, 0.03 + 0.7 * (i / 12) ** 1.4 + Math.random() * 0.03);
+  },
+  underSeedsBack(secs = 1.4) {   // all of them drawn back past you: the fizz rising and crossing over, the needles coming thicker; silent by secs
+    if (!ready() || !gap('underSeedsBack', 150)) return; const j = jitter(0.06), d = Math.max(0.3, secs), t = now(), fizz = tremolo(t, t + d, 24, 0.5); fizz.out.connect(sfxBus);
+    swell('noise', [2400 * j, 3800 * j, 7400 * j], d, 0.15, { peak: 0.88, q: 1, pan: [-0.4, 0.4], out: fizz.out }); swell('noise', [700 * j, 1000 * j, 2400 * j], d, 0.11, { peak: 0.9, q: 1.4 });
+    for (let i = 0; i < 12; i++) tone('sine', 2600, 3200 + Math.random() * 3000, 0.035, 0.035, (d - 0.06) * (1 - ((i + Math.random() * 0.5) / 12) ** 1.6));
+  },
+  underClose() {   // the whole rim snapping shut: a wet clap, its boom under it, the water sucked after it
+    if (!ready() || !gap('underClose', 200)) return; const j = jitter(0.05);
+    [[0, 0.3], [0.016, 0.4], [0.034, 0.5]].forEach(([at, v]) => noise(1500 * j, 0.9, 0.09, v, 'bandpass', at, 900)); noise(3200 * j, 0.8, 0.04, 0.26, 'highpass', 0.034);
+    tone('triangle', 800 * j, 400 * j, 0.2, 0.26, 0.03); tone('sine', 120 * j, 34, 0.6, 0.15, 0.03); swell('sine', [470 * j, 420 * j], 0.55, 0.09, { delay: 0.03, peak: 0.03 });
+    swell('noise', [2200 * j, 800 * j], 0.6, 0.12, { delay: 0.07, peak: 0.1, q: 1.4 }); bubbles(5, 0.15, 0.5, 0.05); patter(5, 0.1, 0.4, 0.04);
+  },
+  underTear(i = 0) {   // one of her great roots tearing loose (i 0..3, each a little higher): fibres ripping, a snap, mud
+    if (!ready() || !gap('underTear' + i, 100)) return; const j = jitter(0.05) * (1 + 0.1 * i), t = now(), rip = tremolo(t, t + 0.6, 46, 0.8); rip.lfo.frequency.linearRampToValueAtTime(20, t + 0.5); rip.out.connect(sfxBus);
+    swell('noise', [2600 * j, 1500 * j, 3000 * j], 0.55, 0.28, { peak: 0.7, q: 1, out: rip.out }); swell('sawtooth', [330 * j, 270 * j, 470 * j], 0.5, 0.05, { peak: 0.85, out: rip.out });
+    noise(1900 * j, 1.1, 0.06, 0.42, 'bandpass', 0.5); noise(4200, 0.8, 0.025, 0.16, 'highpass', 0.5); tone('triangle', 720 * j, 240 * j, 0.12, 0.22, 0.5); tone('sine', 130 * j, 45, 0.28, 0.12, 0.5);
+    noise(1000 * j, 1.6, 0.16, 0.12, 'bandpass', 0.55, 600); patter(5, 0.55, 0.35, 0.04);
+  },
+  underRoll(secs = 2.6) {   // she turns over in the air: one slow vast whoosh, water and mud pouring off her, settling on a low note; silent by secs
+    if (!ready() || !gap('underRoll', 500)) return; const j = jitter(0.04), d = Math.max(0.8, secs), t = now(), pour = tremolo(t, t + d, 11, 0.45); pour.out.connect(sfxBus);
+    swell('noise', [380 * j, 1000 * j, 1500 * j, 600 * j], d * 0.9, 0.34, { peak: 0.5, q: 0.8, pan: [-0.35, 0.35] }); swell('noise', [1800 * j, 3800 * j, 1600 * j], d * 0.8, 0.07, { delay: d * 0.08, peak: 0.5, q: 0.8 });
+    swell('noise', [3600 * j, 2400 * j, 1500 * j], d * 0.75, 0.11, { delay: d * 0.2, peak: 0.35, q: 1, out: pour.out });
+    bubbles(5, d * 0.3, d * 0.5, 0.04); patter(6, d * 0.3, d * 0.5, 0.04); moan([175 * j, 147 * j, 147 * j], d * 0.5, 0.16, { delay: d * 0.5, peak: 0.45 });
+  },
+  underSpokes(secs = 1.6) {   // her arms planted like spokes, and turning: thud after thud, then a heavy wet grind with a beat as each goes by; silent by secs
+    if (!ready() || !gap('underSpokes', 200)) return; const j = jitter(0.05), d = Math.max(0.5, secs), t = now(), turn = tremolo(t, t + d, 5, 0.6); turn.lfo.frequency.linearRampToValueAtTime(9, t + d); turn.out.connect(sfxBus);
+    for (let i = 0; i < 4; i++) { const at = i * 0.055; noise((1300 + 170 * i) * j, 1.3, 0.05, 0.26, 'bandpass', at); tone('triangle', 520 * j, 240 * j, 0.07, 0.09, at); }
+    tone('sine', 130 * j, 50, 0.22, 0.09, 0.05);
+    swell('noise', [900 * j, 1900 * j, 1200 * j], d - 0.12, 0.27, { delay: 0.12, peak: 0.55, q: 1, out: turn.out }); swell('sawtooth', [430 * j, 560 * j, 460 * j], d - 0.12, 0.035, { delay: 0.12, peak: 0.55, out: turn.out }); swell('noise', [3000 * j, 4200 * j], d - 0.12, 0.05, { delay: 0.12, peak: 0.6, q: 1 });
+  },
+  underDrop() {   // two metres of bell slamming down, the kit's biggest hit: the slap of it, a dull stroke of the bell, the ground, and the bog thrown up and falling back
+    if (!ready() || !gap('underDrop', 300)) return; const j = jitter(0.04), f = 147 * j;
+    noise(1100 * j, 0.8, 0.12, 0.62, 'bandpass', 0, 650); noise(2800 * j, 0.8, 0.04, 0.26, 'highpass'); tone('triangle', 780 * j, 420 * j, 0.24, 0.26); tone('sine', 105 * j, 28, 0.8, 0.16);
+    for (const [m, v, d] of [[2.4, 0.05, 0.5], [3, 0.12, 0.8], [4, 0.1, 0.6], [6.1, 0.05, 0.35]]) tone('sine', f * m, f * m * 0.97, d, v);
+    swell('noise', [1500 * j, 3000 * j, 1100 * j], 0.9, 0.18, { delay: 0.04, peak: 0.14, q: 0.8 }); patter(6, 0.2, 0.7, 0.05); bubbles(6, 0.3, 0.8, 0.05);
+  },
+  underSnap() {   // eight arms snapping together: a run of wet cracks closing into one clap
+    if (!ready() || !gap('underSnap', 200)) return; const j = jitter(0.06);
+    for (let i = 0; i < 8; i++) noise((2900 - 170 * i) * j, 2, 0.022, 0.12 + 0.015 * i, 'bandpass', 0.11 * Math.sqrt(i / 8));
+    noise(1600 * j, 0.9, 0.08, 0.48, 'bandpass', 0.115, 900); noise(3600 * j, 0.8, 0.03, 0.2, 'highpass', 0.115); tone('triangle', 860 * j, 440 * j, 0.13, 0.2, 0.115); tone('sine', 150 * j, 50, 0.26, 0.07, 0.115);
+    swell('noise', [2400 * j, 1000 * j], 0.35, 0.09, { delay: 0.13, peak: 0.08, q: 1.2 }); bubbles(3, 0.2, 0.25, 0.04);
+  },
+  underStab(k = 1) {   // an arm stabbing the ground (k: how hard): a hard point through a wet skin, and in
+    if (!ready() || !gap('underStab', 60)) return; const j = jitter(0.09);
+    quieter(k, () => { noise(2700 * j, 1.2, 0.035, 0.36, 'bandpass'); tone('triangle', 1150 * j, 520 * j, 0.08, 0.18); tone('sine', 170 * j, 65, 0.16, 0.06); noise(1500 * j, 1.8, 0.12, 0.2, 'bandpass', 0.02, 850); patter(3, 0.03, 0.15, 0.04); });
+  },
+  underBurst() {   // the hole it leaves bursting: a fat bubble let go, mud and water thrown up
+    if (!ready() || !gap('underBurst', 60)) return; const j = jitter(0.1);
+    tone('sine', 380 * j, 1100 * j, 0.09, 0.2); noise(1200 * j, 0.9, 0.12, 0.38, 'bandpass', 0.05, 2200); tone('sine', 150 * j, 55, 0.2, 0.09, 0.05);
+    swell('noise', [3400 * j, 1500 * j], 0.45, 0.13, { delay: 0.06, peak: 0.12, q: 0.8 }); bubbles(4, 0.1, 0.3, 0.05); patter(5, 0.12, 0.35, 0.04);
+  },
+  underKept() {   // a pale lost jelly let go from a lamp: a small sad voice of glass, two notes falling
+    if (!ready() || !gap('underKept', 200)) return; const j = jitter(0.02), t = now(), cry = tremolo(t, t + 1.5, 5.5, 0.3); cry.out.connect(sfxBus);
+    [[0, 1175, 1], [0.5, 932, 0.75]].forEach(([at, f, v]) => { swell('sine', [f * 0.97 * j, f * j, f * 0.92 * j], 0.75, 0.075 * v, { delay: at, peak: 0.25, out: cry.out }); swell('sine', [f * 2.76 * j, f * 2.6 * j], 0.4, 0.015 * v, { delay: at, peak: 0.1, out: cry.out }); });
+    glass(1760 * j, 0.6, 0.02);
+  },
+  underHold(secs = 3) {   // the held breath: next to nothing, one far heartbeat, a thin sour tension; it stops dead at secs
+    if (!ready() || !gap('underHold', 500)) return; const d = Math.max(0.6, secs), peak = 1 - 0.04 / d; makeRoom(d);
+    for (const [f, v] of [[622, 0.02], [659, 0.02], [1245, 0.007]]) swell('sine', [f, f * 1.02], d, v, { peak }); swell('noise', [1400, 2600], d, 0.02, { peak, q: 3 });
+    [[0, 1], [0.24, 0.7]].forEach(([at, v]) => { tone('sine', 82, 48, 0.24, 0.07 * v, d * 0.35 + at); tone('triangle', 470, 250, 0.11, 0.04 * v, d * 0.35 + at); });
+  },
+  underSleepers() {   // sleepwalking bugs rising out of the mud: it lets them go one by one, and they hum in their sleep, a little out of tune
+    if (!ready() || !gap('underSleepers', 400)) return; const j = jitter(0.05), t = now(), doze = tremolo(t, t + 1.8, 7, 0.6); doze.out.connect(sfxBus);
+    [0, 0.27, 0.46, 0.78].forEach((at, i) => { tone('sine', (300 + 60 * i) * j, 860 * j, 0.09, 0.12, at); noise(1200 * j, 1.8, 0.1, 0.12, 'bandpass', at + 0.05, 700); });
+    for (const f of [466, 494, 698]) swell('triangle', [f * 0.9 * j, f * j, f * 0.95 * j], 1.6, 0.03, { delay: 0.2, peak: 0.5, out: doze.out }); swell('noise', [1500 * j, 2600 * j, 1800 * j], 1.4, 0.05, { delay: 0.1, peak: 0.4, q: 2, out: doze.out });
+  },
+  underHeal() {   // one of them reaching her, bad news: she swallows it, and her bell swells, sour
+    if (!ready() || !gap('underHeal', 150)) return; const j = jitter(0.02);
+    tone('sine', 900 * j, 380 * j, 0.14, 0.14); noise(1000 * j, 1.5, 0.1, 0.1, 'bandpass', 0.03, 600);
+    for (const [f, v] of [[587, 0.05], [622, 0.05], [831, 0.045], [1245, 0.015]]) swell('sine', [f * 0.94 * j, f * j, f * j], 0.95, v, { delay: 0.12, peak: 0.45 }); tone('sine', 147 * j, 139 * j, 0.6, 0.04, 0.15);
+  },
+  underHurt() {   // hit hard (at most every 0.7 s): her glass cracks, and a short moan out of her
+    if (!ready() || !gap('underHurt', 700)) return; const j = jitter(0.05);
+    noise(2600 * j, 1.4, 0.05, 0.2, 'bandpass', 0, 1200); for (const f of [740, 784, 1865]) tone('sine', f * j, f * 0.95 * j, 0.22, 0.05); moan([277 * j, 247 * j, 185 * j], 0.65, 0.22, { delay: 0.02, peak: 0.15 });
+  },
+  underFree() {   // her breath catches, and stops. Silence (over a second), then the Elderbell's beat
+    if (!ready() || !gap('underFree', 1500)) return; const j = jitter(0.03); makeRoom(3.5);
+    swell('noise', [700 * j, 1100 * j, 1900 * j], 0.7, 0.18, { peak: 0.9, q: 1.1 }); swell('sine', [440 * j, 523 * j], 0.7, 0.03, { peak: 0.92 }); sfx.underBeat(1.9);
+  },
+  underBeat(delay = 0) {   // the one slow warm heartbeat of the Elderbell: two soft strokes, then its glass hum on D
+    if (!ready() || !gap('underBeat', 500)) return; const j = jitter(0.004);
+    for (const [at, k] of [[0, 1], [0.36, 0.6]]) for (const [f, v, d] of [[73.5, 0.1, 0.5], [147, 0.1, 0.7], [441, 0.1, 0.8], [588, 0.07, 0.6]]) swell('sine', [f * 1.03 * j, f * j], d, v * k, { delay: delay + at, peak: 0.07 });
+    [294, 441, 662, 882].forEach((f, i) => swell('sine', [f * j, f * j], 2 - 0.2 * i, 0.05 / (1 + 0.4 * i), { delay: delay + 0.1 + 0.06 * i, peak: 0.12 }));
+  },
+  // violet leaving her and pink coming in: her sick chord stays, and its two sour notes are let up into place (F to F sharp, C to D), then glass
+  // opening over it; silent by secs
+  underBloom(secs = 5) {
+    if (!ready() || !gap('underBloom', 1000)) return; const d = Math.max(1.5, secs), j = jitter(0.004);
+    for (const [path, v] of [[[147, 147], 0.05], [[294, 294], 0.05], [[440, 440], 0.055], [[698, 698, 740, 740], 0.045], [[1047, 1047, 1175, 1175], 0.028]]) { swell('triangle', path.map((f) => f * j), d, v, { peak: 0.55 }); swell('sine', path.map((f) => f * 1.004 * j), d, v * 0.4, { peak: 0.65 }); }
+    swell('noise', [500, 1100, 2600, 3600], d, 0.04, { peak: 0.6, q: 1 });
+    [1175, 1480, 1760, 2349].forEach((f, i) => glass(f * j, Math.min(1.4, d * 0.28), 0.03 - 0.004 * i, d * (0.45 + 0.09 * i)));
+  },
+  underSoul(i = 0) {   // one of her soldiers' lights going home (each i a step higher): a soft note rising away, and a small glass where it arrives
+    if (!ready() || !gap('underSoul' + i, 80)) return; const f = 587 * 2 ** ([0, 2, 4, 7, 9][i % 5] / 12 + Math.floor(i / 5) % 2) * jitter(0.003);
+    swell('sine', [f * 0.75, f, f * 1.5], 1.1, 0.05, { peak: 0.4 }); swell('triangle', [f * 0.75, f, f * 1.5], 1, 0.02, { peak: 0.4 }); glass(f * 1.5, 0.8, 0.028, 0.75);
+  },
   // the Barrowback (elites.js): a mossy alligator snapping turtle in the Sourmere's mud, hungry and patient rather than angry.
   // Its takes are real hisses, an alligator's growl, mud, water, wood, bone and tearing (pack elite-barrowback); its voice,
   // telegraphs and big hits keep these synthesized sounds as a light top (under), the rest play recorded alone.
@@ -3636,6 +3824,142 @@ export const sfx = {
       swell('noise', [1000, 2200, 3600], 1.5, 0.025, { peak: 0.5, q: 1.3 });
       [2, 3, 5, 6, 8].forEach((m, i) => swell('sine', [f * m * 0.98, f * m], 1.9 - i * 0.15, 0.045 - i * 0.007, { delay: i * 0.18, peak: 0.45 }));
     });
+  },
+  // the Wrackhound (elites.js): a brown hyena on a cracked salt shore with a film of water on it, dried salt beaded through its mane.
+  // Its takes are real dogs and a wolf, paws and nails, splashes, ice, bone, beads and sand (pack elite-wrackhound); its voice,
+  // telegraphs and big hits keep these synthesized sounds as a light top (under), the rest play recorded alone.
+  // its voice: wake is a low whoop rising till it breaks off, angry a harsh growl torn into a yell, well a soft contented groan
+  wrackCall(mood) {
+    if (!ready() || !gap('wrackCall', 300)) return;
+    const before = taken;
+    if (mood === 'well') { if (sample('wrack-well')) return; } else if (mood === 'angry') { if (sample('wrack-angry', { urgent: true })) return; } else if (sample('wrack-call')) return;
+    const j = jitter(0.05);
+    under(before, () => { if (mood === 'well') {
+      swell('triangle', [410 * j, 480 * j, 560 * j, 430 * j], 1.1, 0.05, { peak: 0.45 });
+      swell('noise', [900 * j, 1300 * j, 700 * j], 1.1, 0.025, { peak: 0.6, q: 1.4 });
+    } else if (mood === 'angry') {
+      const rasp = tremolo(now(), now() + 0.95, 34, 0.75); rasp.out.connect(sfxBus);
+      swell('sawtooth', [440 * j, 820 * j, 480 * j], 0.9, 0.05, { peak: 0.35, out: rasp.out });
+      swell('noise', [1700 * j, 3000 * j, 1500 * j], 0.9, 0.1, { peak: 0.2, q: 0.9, out: rasp.out });
+    } else {
+      swell('triangle', [420 * j, 430 * j, 520 * j, 900 * j], 1.3, 0.07, { peak: 0.85 }); swell('sawtooth', [420 * j, 430 * j, 520 * j, 900 * j], 1.3, 0.015, { peak: 0.85 });
+      swell('noise', [1100 * j, 1500 * j, 2400 * j], 1.3, 0.03, { peak: 0.8, q: 1.5 });
+    } });
+  },
+  // a padded paw with claws on wet salt (k: how hard)
+  wrackStep(k = 1) {
+    if (!ready() || !gap('wrackStep', 60)) return; const j = jitter(0.12);
+    quieter(Math.max(0.05, Math.min(1.2, k)), () => {
+      if (sample('wrack-step', { soft: true, max: 2 })) return;
+      tone('sine', 200 * j, 90, 0.06, 0.06); noise(4200 * j, 3, 0.02, 0.05, 'bandpass', 0.008); noise(2600 * j, 1.2, 0.09, 0.04, 'bandpass', 0.01, 1500 * j);
+    });
+  },
+  // one beat of its gallop: two paws down hard and the wet flung up
+  wrackRun() {
+    if (!ready() || !gap('wrackRun', 80)) return; if (sample('wrack-run', { soft: true, max: 2 })) return; const j = jitter(0.1);
+    tone('sine', 170 * j, 70, 0.09, 0.12); noise(2200 * j, 1, 0.14, 0.12, 'bandpass', 0, 1200 * j); noise(4600 * j, 2.5, 0.02, 0.07, 'bandpass', 0.05); noise(5200 * j, 0.8, 0.12, 0.04, 'highpass', 0.04);
+  },
+  // its reflection tears loose from under it: a wet suck into a crack like ice, then something thin and glassy bending away
+  wrackLoose() {
+    if (!ready() || !gap('wrackLoose', 200)) return; const j = jitter(0.05), before = taken;
+    if (sample('wrack-loose', { urgent: true })) return;
+    under(before, () => {
+      swell('noise', [700 * j, 1500 * j, 3200 * j], 0.34, 0.12, { peak: 0.9, q: 1.8 }); noise(4800 * j, 1.5, 0.04, 0.16, 'bandpass', 0.33);
+      const shiver = tremolo(now() + 0.2, now() + 0.85, 17, 0.6); shiver.out.connect(sfxBus);
+      [1, 1.51].forEach((m, i) => swell('sine', [1180 * m * j, 1300 * m * j, 880 * m * j], 0.6, 0.05 - i * 0.02, { delay: 0.22, peak: 0.25, out: shiver.out }));
+    });
+  },
+  // the reflection running under the floor for secs: a muffled rush of water with its stride in it, silent again at secs
+  wrackGhost(secs = 0.8) {
+    if (!ready() || !gap('wrackGhost', 200)) return; const j = jitter(0.05), d = Math.max(0.2, secs), stride = tremolo(now(), now() + d + 0.02, 7, 0.55); stride.out.connect(sfxBus);
+    swell('noise', [420 * j, 760 * j, 560 * j], d, 0.16, { peak: 0.55, q: 1.1, out: stride.out }); swell('noise', [900 * j, 1250 * j, 800 * j], d, 0.05, { peak: 0.6, q: 3, out: stride.out });
+    swell('sine', [620 * j, 700 * j, 540 * j], d, 0.02, { peak: 0.5, out: stride.out });
+  },
+  // the body following it for secs, fast: paws and spray in one rush, silent again at secs
+  wrackRush(secs = 0.8) {
+    if (!ready() || !gap('wrackRush', 150)) return; const j = jitter(0.06), d = Math.max(0.2, secs), before = taken;
+    if (sample('wrack-rush', { urgent: true, steady: true, secs: d })) return;
+    under(before, () => {
+      const stride = tremolo(now(), now() + d + 0.02, 11, 0.5); stride.out.connect(sfxBus);
+      swell('noise', [1100 * j, 2600 * j, 1600 * j], d, 0.16, { peak: 0.7, q: 0.8, out: stride.out }); swell('noise', [3800 * j, 5600 * j, 3600 * j], d, 0.05, { peak: 0.7, q: 1 });
+    });
+  },
+  // its jaws clapping shut on bone, `ahead` s from now: called that long before the hit, so the breath into it is heard and the clap lands on it
+  wrackBite(ahead = 0) {
+    if (!ready() || !gap('wrackBite', 100)) return; const j = jitter(0.07), before = taken;
+    if (sample('wrack-bite', { urgent: true, peakAt: now() + ahead })) return;
+    under(before, () => {
+      if (ahead > 0.03) swell('noise', [900 * j, 2600 * j], ahead, 0.07, { peak: 0.9, q: 1.2 });
+      noise(3600 * j, 1.2, 0.03, 0.24, 'bandpass', ahead); tone('triangle', 1500 * j, 700 * j, 0.035, 0.13, ahead);
+      tone('sine', 210 * j, 80, 0.09, 0.12, ahead); noise(1900 * j, 1.6, 0.09, 0.09, 'bandpass', ahead + 0.02, 900 * j);
+    });
+  },
+  // the wind-up before the bites: a growl swelling through its teeth (about 1 s)
+  wrackGrowl() {
+    if (!ready() || !gap('wrackGrowl', 250)) return; const j = jitter(0.05), before = taken;
+    if (sample('wrack-growl', { urgent: true })) return;
+    under(before, () => {
+      const rattle = tremolo(now(), now() + 0.97, 29, 0.8); rattle.out.connect(sfxBus);
+      swell('sawtooth', [430 * j, 460 * j, 540 * j], 0.95, 0.045, { peak: 0.75, out: rattle.out }); swell('noise', [1200 * j, 1500 * j, 2100 * j], 0.95, 0.08, { peak: 0.75, q: 1.2, out: rattle.out });
+    });
+  },
+  // shaking its coat for secs: wet fur flapping, water flying, the salt in its mane rattling
+  wrackShake(secs = 1.2) {
+    if (!ready() || !gap('wrackShake', 300)) return; const j = jitter(0.05), d = Math.max(0.3, secs), before = taken;
+    if (sample('wrack-shake', { urgent: true, steady: true, secs: d })) return;
+    under(before, () => {
+      const flap = tremolo(now(), now() + d + 0.02, 13, 0.8); flap.out.connect(sfxBus);
+      swell('noise', [1100 * j, 1700 * j, 1000 * j], d, 0.17, { peak: 0.3, q: 0.8, out: flap.out }); swell('noise', [4600 * j, 6000 * j, 4200 * j], d, 0.05, { peak: 0.4, q: 1, out: flap.out });
+      patter(6, 0.05, d - 0.15, 0.04);
+    });
+  },
+  // one salt crystal cracking on the floor (they come in swarms)
+  wrackBead() {
+    if (!ready() || !gap('wrackBead', 30)) return; if (sample('wrack-bead', { soft: true, max: 2 })) return; const j = jitter(0.15);
+    noise(4600 * j, 3, 0.02, 0.09, 'bandpass'); tone('triangle', 2500 * j, 2100 * j, 0.025, 0.03);
+  },
+  // its feet go from under it: claws skating, a wet slide, and the whole of it down hard 0.6 s in
+  wrackSkid() {
+    if (!ready() || !gap('wrackSkid', 300)) return; const j = jitter(0.06), before = taken;
+    if (sample('wrack-skid', { urgent: true })) return;
+    under(before, () => {
+      patter(6, 0, 0.35, 0.06); swell('noise', [3200 * j, 1800 * j, 1100 * j], 0.75, 0.1, { peak: 0.5, q: 0.9 });
+      tone('sine', 130 * j, 48, 0.28, 0.2, 0.62); noise(1100 * j, 1, 0.18, 0.18, 'bandpass', 0.62, 500 * j); noise(4200 * j, 0.8, 0.25, 0.06, 'highpass', 0.63);
+    });
+  },
+  // claws scrabbling for a hold as it gets up
+  wrackScrabble() {
+    if (!ready() || !gap('wrackScrabble', 200)) return; if (sample('wrack-scrabble')) return; const j = jitter(0.08);
+    for (let i = 0; i < 6; i++) noise((3400 + 500 * (i % 3)) * j, 3, 0.03, 0.08, 'bandpass', i * 0.095 + Math.random() * 0.03);
+    swell('noise', [2200 * j, 3000 * j, 1600 * j], 0.6, 0.04, { peak: 0.4, q: 1.2 });
+  },
+  // the beads of salt in its mane: a small dry tinkle as it moves (k: how much)
+  wrackChime(k = 1) {
+    if (!ready() || !gap('wrackChime', 110)) return;
+    quieter(Math.max(0.05, Math.min(1.2, k)), () => {
+      if (sample('wrack-chime', { soft: true, max: 1 })) return;
+      [2093, 2794, 3520].forEach((f, i) => tone('triangle', f * jitter(0.05), f * 0.98, 0.05, 0.022 - i * 0.004, i * 0.05 + Math.random() * 0.02));
+    });
+  },
+  // a hit on it: a bitten-off yelp
+  wrackHurt() {
+    if (!ready() || !gap('wrackHurt', 80)) return; const j = jitter(0.09), before = taken;
+    if (sample('wrack-hurt', { soft: true, max: 1 })) return;
+    under(before, () => { tone('triangle', 900 * j, 500 * j, 0.12, 0.1); tone('sawtooth', 640 * j, 420 * j, 0.09, 0.02); noise(1500 * j, 1.6, 0.07, 0.07, 'bandpass'); });
+  },
+  // beaten and well again (played in place of boom): one long breath out, the salt running off it
+  wrackHeal() {
+    if (!ready() || !gap('wrackHeal', 500)) return; const j = jitter(0.02), before = taken;
+    if (sample('wrack-heal')) return;
+    under(before, () => {
+      swell('noise', [1500 * j, 1000 * j, 650 * j], 1.5, 0.09, { peak: 0.2, q: 1.3 }); swell('noise', [5200, 4200, 5000], 1.8, 0.03, { delay: 0.35, peak: 0.35, q: 0.9 });
+      [2, 3, 4].forEach((m, i) => swell('sine', [220 * m * j * 0.98, 220 * m * j], 1.8 - i * 0.2, 0.035 - i * 0.008, { delay: 0.3 + i * 0.2, peak: 0.4 }));
+    });
+  },
+  // setting a block of salt down gently: a small knock and a scrape
+  wrackSet() {
+    if (!ready() || !gap('wrackSet', 150)) return; if (sample('wrack-set')) return; const j = jitter(0.07);
+    tone('triangle', 420 * j, 250 * j, 0.05, 0.08); noise(2400 * j, 2, 0.025, 0.06, 'bandpass'); swell('noise', [1300 * j, 1900 * j, 1200 * j], 0.28, 0.06, { delay: 0.05, peak: 0.6, q: 1.4 });
   },
   // the Saltwright (elites.js): a mantis shrimp that hammers the salt flat, the shore's mason. Stone, shell and salt: dry clicks, hammer
   // cracks (each a hard snap, then its bubble falling in, a second lower thud), crystals splitting, grains running, never a roar. Its takes are

@@ -1,0 +1,182 @@
+// Stories: the Underbell's fight (src/underbell.js), the Sourmere's Boss, on bog number 7. How the night comes to it is in ./mire-hush.js. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
+import { PLAYER, bus } from '../events.js';
+import { CONTENT } from '../content.js';
+import { sfx } from '../sfx.js';
+import { EVERY_ATTACK, G, checkAttack, fresh, holdJelly, ok, record, shownWarnings, startUnder, step, story, tp, underFight, underHold } from './kit.js';
+
+const SK = () => CONTENT.bosses.underbell.skills, r3 = (v) => +v.toFixed(3), { sin, cos, hypot, abs, max, min, PI } = Math;
+const hits = (log, what) => log.filter((d) => d.targetId === PLAYER && d.source === 'boss' && (!what || d.from === 'underbell-' + what));
+const ubStory = (name, about, play, more = {}) => story('mire/underbell-' + name, { about, mire: true, setup() {}, play, ...more });
+const through = (B, most = 60 * 14, each = () => {}) => { const name = B.state; return step(most, () => { each(); return B.state !== name; }); };
+// is (x, z) inside what warning w marks (`by` m further out)?
+const marked = (w, x, z, by = 0) => {
+  const f = w.floor, dx = x - f.position.x, dz = z - f.position.z, s = sin(w.yaw), c = cos(w.yaw), r = hypot(dx, dz), shape = f.material.shape;
+  if (shape === 'strip') { const u = dx * s + dz * c; return u > -by && u < w.len + by && abs(dx * c - dz * s) < w.width / 2 + by; }
+  if (shape === 'wedge') { const a = Math.atan2(sin(Math.atan2(dx, dz) - w.yaw), cos(Math.atan2(dx, dz) - w.yaw)); return r < w.r + by && abs(a) * r < SK().fall.sweep / 2 * r + by; }
+  return r < w.r + by && r > w.inner - by;
+};
+
+ubStory('every-attack-warns', "Each of her attacks shows a floor shape with a volume over it, the two filling together (Sting's seeds are Shots), builds no shader, and leaves no Warning behind.", () => {
+  const out = {}, bad = [];
+  for (const [name, a] of Object.entries(EVERY_ATTACK.mire.underbell)) { if (!a.start) continue; const r = out[name] = checkAttack('underbell', name, a); if (!(r.shown && (a.is === 'shot' || r.filling) && r.gone && r.newShaders === 0)) bad.push(name); }
+  return ok(!bad.length, { bad, ...out });
+});
+
+ubStory('hits-where-it-marks', 'Wherever the jelly stands, what comes down on it was marked there and full when it hit; and where nothing is marked, nothing hits. A jelly that stays where a mark fills is hit.', () => {
+  const out = {}, bad = [];
+  for (const [name, places] of Object.entries({ fall: [0.3, 0.6, 0.85], close: [0.3, 0.6, 0.85], spokes: [0.5, 0.9], drop: [0.15, 0.5, 0.8, 1.15], reach: [0.5, 1.0], hold: [0.12, 0.6] })) {
+    const r = out[name] = { hits: 0, unmarked: 0, spared: 0, early: 0 }, part = name === 'hold' ? 3 : name === 'fall' || name === 'close' ? 1 : 2, B = underFight({ part }), log = record('damage_taken');
+    for (const d of places) for (const a of [0.4, 2.7]) {
+      const P = underHold(B, d, a).position, x = P.x, z = P.z, R = G().player.cfg.radius; B.last = {}; B.go(name); let was = [], due = 0, struck = -9;
+      step(60 * 9, () => {
+        const n = hits(log).filter((h) => !/toll|sting|kept/.test(h.from)).length, now = B.warn.map((w) => ({ w, k: w.floor.material.progress, on: marked(w, x, z, R + 0.02), deep: marked(w, x, z, -0.02) }));
+        if (n) { r.hits += n; if (!was.some((q) => q.on)) r.unmarked++; else if (name !== 'fall' && name !== 'spokes' && max(...was.filter((q) => q.on).map((q) => q.k)) < 0.9) r.early++; struck = B.t; due = 0; }
+        else if (due > 0 && !--due && B.t - struck > 0.45) r.spared++;                 // (a mark it stood well inside filled, went, and nothing came; two at once hurt once)
+        if (!n && name !== 'spokes') for (const q of was) if (q.deep && q.k > 0.95 && !B.warn.includes(q.w) && !(name === 'fall' && q.w.floor.material.shape === 'wedge')) due = 3;
+        was = now; log.length = 0; return B.state !== name;
+      });
+      step(60 * 4, () => B.state === 'wait');
+    }
+    if (r.unmarked || r.spared || r.early || !r.hits) bad.push(name);
+  }
+  return ok(!bad.length, { bad, ...out });
+});
+
+ubStory('takes-it-all-back', 'Everything she lets out, she takes back: the water carries the jelly out on her breath out and home on her breath in, at about a third of its own speed; the wave she rings rolls out and back; the seeds go out, hang, and come home. When the breath is over nothing of it is left. A jump clears the wave both ways.', () => {
+  const B = underFight(), { player } = G(), P = player.position, log = record('damage_taken'), out = {};
+  // the water, a jelly that does nothing, off every living root
+  tp(sin(0.9) * 0.5, B.floorAt(0.4, 0.3) + 0.01, cos(0.9) * 0.5); B.go('sting'); let far = 0, end = 0, quick = 0, was = hypot(P.x, P.z); B.scatter = () => {};
+  through(B, 60 * 8, () => { const d = hypot(P.x, P.z); far = max(far, d); quick = max(quick, abs(d - was) * 60); was = d; }); end = hypot(P.x, P.z); delete B.scatter;
+  out.water = { from: 0.5, out: r3(far), home: r3(end), speed: r3(quick) };
+  // the wave, out and home; hopped, and not
+  const ring = (hop) => { underHold(B, 0.6, 0.4); const y = P.y; log.length = 0; B.last = {}; B.go('toll'); let most = 0, ways = new Set(); through(B, 60 * 9, () => { const w = B.waves.find((q) => q.on); if (w) { most = max(most, w.r); ways.add(w.dir); P.y = y + (hop && abs(w.r - 0.6) < 0.12 ? 0.12 : 0); } }); return { hits: hits(log, 'toll').length, most: r3(most), ways: [...ways], left: B.waves.filter((q) => q.on).length }; };
+  out.wave = ring(false); out.hopped = ring(true);
+  // the seeds
+  underHold(B, 0.05, 0); B.go('sting'); let most = 0, edge = 0, back = 0; through(B, 60 * 9, () => { most = max(most, B.seeds.length); const rs = B.seeds.map((s) => s.r); if (rs.length) { edge = max(edge, min(...rs)); if (B.seeds[0].home) back++; } }); step(60 * 2);
+  out.seeds = { most, edge: r3(edge), back, left: B.seeds.length };
+  return ok(far > 0.62 && end < far - 0.12 && quick > 0.1 && quick < 0.2 && out.wave.hits === 2 && out.wave.most > 0.9 && out.wave.ways.length === 2 && !out.wave.left && out.hopped.hits === 0 && most === SK().sting.count && edge > 0.7 && back > 60 && !B.seeds.length, out);
+});
+
+ubStory('a-living-root-holds', 'On a living root the water she breathes does not move the jelly; beside it, it does. The great root lives from the start, and each Elite whose moss was freed in the night gives back one more.', () => {
+  const { player } = G(), out = {}; let B = underFight(); out.lives = B.model.roots.map((A) => !!A.lives);
+  const drift = (x, z) => { tp(x, B.floorAt(x, z) + 0.01, z); const P = player.position; step(30); B.flow = 0; const at = P.clone(); B.wait = () => { B.air = -1; }; step(70); B.wait = () => {}; step(60); return r3(hypot(P.x - at.x, P.z - at.z)); };
+  const A = B.model.roots[3], on = A.point(11, at_()), a = Math.atan2(on.x, on.z) + 0.6, d = hypot(on.x, on.z); out.on = drift(on.x, on.z); out.beside = drift(sin(a) * d, cos(a) * d);
+  const M = G().APT.jungle, was = M.freed; M.freed = 2; B = underFight(); step(5); out.freed = B.model.roots.map((A) => !!A.lives); M.freed = was;
+  return ok(out.lives.filter(Boolean).length === 1 && out.lives[3] && out.on < 0.03 && out.beside > 0.08 && out.freed.filter(Boolean).length === 3, out);
+});
+
+ubStory('turns-over', 'At 65% of her Health, however hard the blow, she cannot be hurt; her four roots tear one after another, she tips the jelly off onto the mud, rolls over in the air and hangs the right way up. She never goes through the ground, nor the jelly through her or it, and nothing jumps.', () => {
+  const B = underFight(), { player } = G(), P = player.position, M = B.model, S = SK().turnover, log = record('damage_taken'); underHold(B, 0.6, 0.4); delete player.update;
+  B.go('fall'); step(40); B.damage(B.maxHp); const hp = B.hp, state = B.state, marks = B.warn.length; let under = 0, jelly = 0, hop = 0, jump = 0, tore = [], was = P.clone(), arms = M.arms.map((A) => A.x.slice()), hurt = 0;
+  const v = at_(); let n = 0;
+  step(60 * 9, () => {
+    n++; if (B.immune) { const h = B.hp; B.damage(50); hurt += h - B.hp; }
+    M.roots.forEach((A, i) => { if (A.going && !tore.includes(i)) tore.push(i); });
+    for (let i = 0; i < 24; i++) { M.floorOn(i / 24 * 2 * PI, M.skin.wide - 0.01, v); under = max(under, B.mire.land.at(v.x, v.z) - v.y); }
+    jelly = max(jelly, B.mire.land.at(P.x, P.z) - P.y); hop = max(hop, P.distanceTo(was)); was.copy(P);
+    M.arms.forEach((A, i) => { for (let k = 0; k < A.x.length; k++) jump = max(jump, abs(A.x[k] - arms[i][k])); arms[i].set(A.x); });
+    return B.part === 2 && B.state === 'wait';
+  });
+  const up = v.set(0, 1, 0).applyQuaternion(M.q).y;
+  return ok(state === 'tear' && hp > 0 && !marks && hurt === 0 && tore.length === 4 && under < 0.02 && jelly < 0.01 && hop < 0.06 && jump < 0.2 && up < -0.99 && M.skin.dome > 0.95 && hypot(P.x, P.z) > 0.95 && !hits(log).length && n < 60 * (S.tears + S.tip + S.roll + 2),
+    { state, hp: r3(hp), marks, hurt, tore, under: r3(under), jelly: r3(jelly), hop: r3(hop), jump: r3(jump), up: r3(up), dome: r3(M.skin.dome), at: r3(hypot(P.x, P.z)), secs: r3(n / 60) });
+});
+
+ubStory('the-sleepers-heal-her', 'When she has turned over, bugs come walking to her asleep, slowly, and pay the jelly no mind. Each that gets to her heals her by 1%; one that is killed on the way does not.', () => {
+  const S = SK().sleepers, B = underFight(); underHold(B, 1.15, 0.4); B.go('tear'); step(60 * 9, () => B.part === 2 && B.state === 'wait'); step(90); const came = B.walkers.length, from = r3(min(...B.walkers.map((e) => hypot(e.pos.x, e.pos.z))));
+  B.hp = B.maxHp * 0.5; for (const e of B.walkers.slice(0, 3)) bus.emit('damage_taken', { targetId: e.id, amount: 1e4 }); step(5); const hp = B.hp, left = B.walkers.length, ends = record('enemy_killed'); step(60 * 30, () => !B.walkers.length);
+  const healed = (B.hp - hp) / B.maxHp, there = ends.filter((d) => hypot(d.pos.x, d.pos.z) < S.near + 0.01).length;      // (what grows in the bog may eat one on its way)
+  return ok(came === S.count && from > 1.2 && left === came - 3 && !B.walkers.length && there >= left - 2 && there > 0 && abs(healed - there * S.heal) < 1e-6, { came, from, left, there, healed: r3(healed) });
+});
+
+ubStory('kept-swim-your-way', 'The ones she kept swim the very way the jelly has just come, marked on the ground before they do, and then back again: standing on it hurts, both times; stepping off it does not.', () => {
+  const B = underFight({ part: 3 }), { player } = G(), P = player.position, log = record('damage_taken'), S = SK().kept, path = [];
+  const go = (leave) => {
+    holdJelly(); path.length = 0; log.length = 0; B.last = {}; let shown = 0, first = 0, off = 0, back = 0, most = 0;
+    const put = (x, z) => { P.set(x, B.floorAt(x, z) + 0.005, z); };
+    for (let i = 0; i <= 200; i++) { const a = 0.3 + i * 0.008, d = 0.62 - 0.15 * sin(i * 0.03); put(sin(a) * d, cos(a) * d); path.push([P.x, P.z]); step(1); }
+    B.breaths = 1; B.go('keep'); let n = 0; step(3); const mid = path[130]; if (leave) put(-0.05, -0.3); else put(...mid);
+    through(B, 60 * 12, () => { n++; const K = B.kept.list.filter((k) => k.on && k.show > 0.5); most = max(most, K.length); if (!shown && B.kept.uWay.some((w) => w.x > 0.05)) shown = n; for (const k of K) if (/go|back|swim/.test(k.state)) off = max(off, min(...path.map(([x, z]) => hypot(x - k.at.x, z - k.at.z)))); if (!first && hits(log, 'kept').length) first = n; });
+    return { shown, first, most, off: r3(off), hits: hits(log, 'kept').length, states: [...new Set(B.kept.list.map((k) => k.state))] };
+  };
+  const on = go(false), gone = go(true);
+  return ok(on.shown > 0 && on.first - on.shown > S.warn * 60 * 0.6 && on.hits >= 1 && on.off < 0.06 && gone.hits === 0, { on, gone });
+});
+
+ubStory('holds-her-breath', 'At 10% of her Health nothing moves for three seconds: no water, no wave, her lamps going out one by one, and she cannot be hurt. Then all of it comes in at once. By a living root there is a gap in the seeds. After it she lies open.', () => {
+  const B = underFight({ part: 3 }), S = SK().held, M = B.model, log = record('damage_taken'); underHold(B, 0.12, 0.4); B.hp = B.maxHp * 0.12; B.damage(B.maxHp);
+  const out = { state: B.state, hp: r3(B.hp / B.maxHp), immune: B.immune }; let flow = 0; step(Math.round((S.hush - 0.4) * 60), () => { flow = B.st > 0.8 ? max(flow, abs(B.flow)) : 0; }); out.flow = r3(flow); out.dark = M.arms.filter((A) => A.light < 0.25).length; out.quiet = hits(log).length;
+  const on = M.roots[3].point(11, at_()), a = Math.atan2(on.z, on.x); out.seeds = B.seeds.length; out.gap = r3(min(...B.seeds.map((s) => abs(Math.atan2(sin(s.a - a), cos(s.a - a)))))); let pull = 0; step(60 * 4, () => { pull = min(pull, B.flow * B.gust); return B.state !== 'hold'; }); out.pull = r3(pull); out.hits = hits(log, 'held').length; out.after = B.state; step(5); out.open = B.open; step(60 * 3, () => B.state === 'wait'); out.once = B.heldOnce; const hp = B.hp; B.damage(20); out.hurts = hp - B.hp;
+  return ok(out.state === 'hold' && out.hp >= 0.06 && out.immune && out.flow < 0.05 && out.dark >= 5 && !out.quiet && out.gap > 0.14 && out.pull < -1.5 && out.hits === 1 && out.after === 'limp' && out.open && out.once && out.hurts === 20, out);
+});
+
+ubStory('comes-back', 'Beaten, she stops; then the beat of the Elderbell comes down the great root, she rolls onto her back and opens, rose instead of violet; the water comes back clean and the lights of the ones she kept go home. Nothing of hers hurts any more, and then the act is won.', () => {
+  const B = underFight({ part: 3, hurt: true }), { run, player } = G(), M = B.model, P = player.position, log = record('damage_taken'); underHold(B, 0.5, 0.4); delete player.update; let won = null, ms = 0; const later = run.later; run.later = (f, t) => { won ||= f; ms ||= t; };      // (the win waits in real time)
+  B.heldOnce = true; B.go('keep'); step(50); B.hp = 5; B.damage(50); log.length = 0;
+  const out = { dead: B.dead, warnings: shownWarnings().floor.length, state: B.state }; let souls = 0, wait = 0; step(60 * 9, () => { souls = max(souls, B.souls || 0); if (run.phase !== 'boss') return true; wait++; });
+  const U = M.uniforms.uState.value, up = at_().set(0, 1, 0).applyQuaternion(M.q).y, s = B.mire.land.sours[0];
+  Object.assign(out, { secs: r3(wait / 60), rose: r3(U.x), sick: r3(U.w), up: r3(up), dome: r3(M.skin.dome), souls, wet: B.mire.deep(s.x, s.z) > 0, sour: r3(B.mire.sour(s.x, s.z)), hits: hits(log).length, jelly: r3(P.y - B.mire.land.at(P.x, P.z)), at: r3(hypot(P.x, P.z)) });
+  run.later = later; delete run.later; out.waits = ms; run.pendingLevels = 0; won?.(); out.phase = run.phase;
+  return ok(out.dead && !out.warnings && out.state === 'home' && out.rose > 1 && out.sick < 0.05 && out.up > 0.99 && out.dome < 0.05 && souls > 10 && out.wet && out.sour < 0.1 && !out.hits && out.jelly > -0.01 && ms > 8000 && out.phase === 'won', out);
+});
+
+ubStory('whole-fight-at-any-frame-rate', 'Played from the first breath to the last at 60 and at 30 steps a second by a jelly that swims anywhere and hops, no blow carries her past a part, no arm of hers goes far from her or under the mud, the jelly is never lost or moved in a jump, nothing is left behind, and no shader is built on the way.', () => {
+  const out = {}, bad = [];
+  for (const dt of [1 / 60, 1 / 30]) {
+    const { GAME, APT, batcher, input, player, run } = G(), B = underFight(), M = B.model, P = player.position; batcher.sync(); GAME.compile(); const built = new Set(APT.renderer.info.programs), parts = [], states = new Set(); let t = 0, far = 0, arm = 0, low = 9, lost = 0, dead = 0, wrong = 0, jump = 0, hx = P.x, hz = P.z; delete player.update; B.goOn();
+    for (let i = 0; t < 150 && dead < 6; t += dt, i++) {
+      if (i % Math.round(0.5 / dt) === 0) { const k = Math.floor(Math.random() * 5); input.keys = new Set([['KeyW'], ['KeyA'], ['KeyS'], ['KeyD'], []][k]); if (Math.random() < 0.35) input.jumpQueued = true; if (!B.dead) B.damage(11); }
+      GAME.step(dt); jump = max(jump, hypot(P.x - hx, P.z - hz)); hx = P.x; hz = P.z; states.add(B.state); if (parts.at(-1) !== B.part && !B.dead) parts.push(B.part); if (B.dead) dead += dt; if (i % 6) continue;
+      const d = hypot(P.x, P.z); if (!B.dead) far = max(far, d); lost = max(lost, (B.part === 1 && !B.off && d < 0.9 ? B.floorAt(P.x, P.z) - 0.06 : B.mire.land.at(P.x, P.z)) - P.y);
+      for (const A of M.arms) for (let n = 0; n < A.x.length; n += 3) { if (!isFinite(A.x[n] + A.x[n + 1])) wrong++; arm = max(arm, hypot(A.x[n], A.x[n + 2])); low = min(low, A.x[n + 1] - B.mire.land.at(A.x[n], A.x[n + 2])); }
+    }
+    input.keys = new Set(); batcher.sync(); GAME.compile(); const more = APT.renderer.info.programs.filter((p) => !built.has(p)), r = out[Math.round(1 / dt)] = { secs: r3(t), parts, states: [...states].join(' '), dead: B.dead, far: r3(far), arm: r3(arm), low: r3(low), lost: r3(lost), jump: r3(jump), wrong, left: [B.warn.length, B.seeds.length, B.walkers.length], built: more.map((p) => p.name) };
+    if (!(B.dead && parts.join() === '1,2,3' && far < 1.7 && arm < 1.5 && low > -0.12 && lost < 0.03 && jump < 0.1 && !wrong && !B.warn.length && !B.seeds.length && !more.length && states.has('hold'))) bad.push(r);
+    step(60 * 6, () => run.phase !== 'boss');
+  }
+  return ok(!bad.length, { bad: bad.length, ...out });
+});
+
+ubStory('starts-an-attack-once', 'However uneven the frames, each attack and change of hers starts once: with a second frame longer than the first she makes the same marks and sounds as with even ones.', () => {
+  const { GAME } = G(), bad = {}, starts = ['underRise', 'underOut', 'underIn', 'underKept', 'underHold'];
+  for (const [name, part] of [['fall', 1], ['toll', 1], ['close', 1], ['tear', 1], ['spokes', 2], ['drop', 2], ['reach', 2], ['settle', 2], ['keep', 3], ['hold', 3]]) {
+    const seen = [1 / 60, 1 / 50].map((second) => {
+      const B = underFight({ part }), real = starts.map((f) => sfx[f]); let heard = 0, most = 0; underHold(B, [0.62, 0.9, 0.5][part - 1], 0.4);
+      starts.forEach((f, i) => { sfx[f] = (...a) => { heard++; return real[i].apply(sfx, a); }; });
+      try { B.go(name); for (const dt of [1 / 60, second, 1 / 60, 1 / 45, 1 / 60, 1 / 60]) { GAME.step(dt); most = max(most, B.warn.length); } } finally { starts.forEach((f, i) => { sfx[f] = real[i]; }); }
+      return [most, heard].join();
+    });
+    if (seen[0] !== seen[1]) bad[name] = seen;
+  }
+  return ok(!Object.keys(bad).length, { bad });
+});
+
+ubStory('comes-down-from-drop', 'Beaten to 30% Health at any moment of Drop, in the middle of her fall too, she goes on to the last part without a jump.', () => {
+  const S = SK().drop, out = {}; let most = 0;
+  for (const at of [S.windup * 0.5, S.windup - 0.1, S.windup - 0.03, S.windup + 0.03]) {
+    const B = startUnder('drop'), M = B.model; step(600, () => B.st >= at); const from = B.state; let jump = 0, y = M.at.y; B.damage(B.maxHp); const to = B.state;
+    step(60 * 3, () => { jump = max(jump, abs(M.at.y - y)); y = M.at.y; return false; }); out[r3(at)] = [from, to, r3(jump)]; most = max(most, from === 'drop' && to === 'settle' ? jump : 9);
+  }
+  return ok(most < 0.06, { most: r3(most), ...out });
+});
+
+ubStory('fits-a-phone', 'On a phone she never fills the screen: through each part, wherever round her the jelly is, it stays on it and clear of the edges and the thumbs, nothing tall stands between, and some of her is in view.', () => {
+  const out = {}, bad = [], { APT, player } = G(), v = at_();
+  for (const part of [1, 2, 3]) {
+    const B = underFight({ part }), r = out[part] = { x: [1, 0], y: [1, 0], her: 1 };
+    for (let k = 0; k < 6; k++) {
+      const a = k * 1.05, d = [0.75, 1.05, 0.6][part - 1]; underHold(B, d, a); G().tpc.yaw = a; step(100); APT.camera.updateMatrixWorld();
+      const p = v.copy(player.position).project(APT.camera), x = (p.x + 1) / 2, y = (1 - p.y) / 2; r.x = [min(r.x[0], r3(x)), max(r.x[1], r3(x))]; r.y = [min(r.y[0], r3(y)), max(r.y[1], r3(y))];
+      let seen = 0, all = 0; for (let i = 0; i < 24; i++) { B.model.floorOn(i / 24 * 2 * PI, B.model.skin.wide - 0.01, v); v.project(APT.camera); all++; if (v.z < 1 && abs(v.x) < 1 && abs(v.y) < 1) seen++; } r.her = min(r.her, r3(seen / all));
+    }
+    if (!(r.x[0] > 0.3 && r.x[1] < 0.7 && r.y[0] > 0.3 && r.y[1] < 0.85 && (part === 3 || r.her > 0.3))) bad.push(part);
+  }
+  return ok(!bad.length, { bad, ...out });
+});
+
+ubStory('in-the-boss-picker', 'The dev tools\' Fight boss list offers her in the bog, in the place of act 1\'s Boss, and picking her starts a fresh run at her arrival, with no wait for 5:00.', () => {
+  fresh(); const { run } = G(), picks = run.bossChoices(), hers = picks.filter((p) => p.act === run.stage.id); run.startBossFight(hers[0]); const intro = run.phase === 'intro', secs = step(60 * 12, () => run.phase === 'boss') / 60;
+  return ok(hers.length === 1 && hers[0].name.startsWith('The Underbell') && intro && run.phase === 'boss' && !!run.boss, { hers: hers.map((p) => p.name), intro, phase: run.phase, secs });
+});
+
+function at_() { return G().player.position.clone(); }

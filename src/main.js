@@ -56,7 +56,7 @@ import { LOOK } from './look.js';
 import { AirLight } from './air-light.js';
 import { Clock, GameplaySystem, LayoutSystem, TouchSystem, AvatarSystem, InputSystem, CameraSystem, ShadowSystem, HudSystem, DebugSystem, RenderSystem } from './systems.js';
 
-const BUILD = 'v1194';   // shown in the corner of the main screen, so you can tell which version is running
+const BUILD = 'v1196';   // shown in the corner of the main screen, so you can tell which version is running
 window.JF_BUILD = BUILD;
 import { Lash } from './combat.js';
 import { XpDrops } from './pickups.js';
@@ -1005,7 +1005,7 @@ function updateMusic(dt) {
   const synthSong = synthFor(st, ready);   // a bed's drums on its beat, or the act's song while it loads
   if (!music && synthSong) music = new Music(A.ctx, A.music);
   if (music) {
-    music.play(synthSong, undefined, bed && ready ? rec.track.zero() : undefined);   // a recorded song is never swapped for a synthesized one
+    music.play(synthSong, st.fade, bed && ready ? rec.track.zero() : undefined);   // a recorded song is never swapped for a synthesized one
     music.duck(menuOpen() || run.paused || !!st.hush);
     music.suck(!!st.suck);   // the Vacuum sucking drags the music through a dub filter
     music.update(dt, st.intensity);

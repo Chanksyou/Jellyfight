@@ -56,6 +56,8 @@ const tumbled = (s) => ({ y: [[0, 0.05], [s * 0.35, 0.16, 'out'], [s * 0.6, 0.11
 const HEAL = { secs: 7.4, land: 1.0, rise: [1.4, 4.0], clean: 4.8, call: 5.5, off: 6.7, keys: { look: [[0, 0], [4.8, 0], [5.3, 1]], y: [[0, 0.13], [0.35, 0.16], [1.0, 0.03], [4.3, 0.03], [4.9, STANDING], [6.6, STANDING], [7.4, 0.15, 'out']], legs: [[0, 0], [0.8, 0.6], [4.3, 0.6], [4.8, 1], [6.7, 1], [7, 0]],
   mid: [[0, 0.2], [0.9, 0.4], [1.15, 0.0], [4.2, -0.02], [4.9, 1.25], [5.4, 0.35, 'out'], [6.2, 1.1], [6.65, 1.2], [6.8, 0.2]], amp: [[0, 0.9], [0.8, 0.5], [1.1, 0], [4.7, 0], [4.85, 0.14], [5.3, 0.1], [5.4, 0], [6.65, 0], [6.75, 1], [7.4, 0.7]], rate: [[0, 6], [1, 3], [4.7, 13], [5.4, 12], [6.7, 4.6]],
   shake: [[4.7, 0], [4.85, 1.1], [5.3, 0.3], [5.4, 0]], pitch: [[0, 0.5], [1.0, 0.05], [4.4, 0], [4.9, 0.35], [6.6, 0.3], [6.9, 0.7], [7.4, 0.2]], ant: [[0, 0.2], [1, 0], [4.2, 0], [4.7, 1, 'back']], nod: [[0.9, 0], [1.2, -0.4], [4.2, -0.4], [4.8, 0.1]], curl: [[1, 0.2], [2, 0.45], [4.8, 0.1]], roll: [[0, 0.4], [0.5, -0.3], [1, 0]] } };
+// asleep where it came down: its beat runs out and its wings settle flat on the moss
+const DOZE = { look: [[0, 0]], amp: [[0, 0.75], [1.2, 0.4], [1.8, 0]], rate: [[0, 4.6], [1.7, 2.6]], mid: [[0, 0.2], [1.6, 0.45], [2.4, 0.02]], legs: [[0, 0], [1.6, 0.6]], ant: [[0, 0.4], [1.8, 0]], nod: [[1.2, 0], [2, -0.4]], curl: [[1, 0.2], [2.2, 0.45]], roll: [[0, 0], [0.8, 0.12], [1.7, 0]] };
 
 export class Gloamwing {
   // spec.jungle: the world it lives in (mire.js makeStage); spec.stands: where its reeds are, from its spot
@@ -116,7 +118,7 @@ export class Gloamwing {
   update(dt, P, body, awake, hit, knock, quiet) {
     const e = this.e, S = e.def.skills, you = this.sense(dt, P, quiet), yaw0 = this.yaw; this.jelly = body; this.hit = hit; this.knock = knock;
     if (e.state === 'windup') { if (this[this.move](S[this.move])) this.rest(S); }
-    else if (!awake) this.alone(dt);
+    else if (!awake) { if (this.owner?.asleep) this.doze(dt); else this.alone(dt); }
     else {
       if (!this.met) { this.met = true; this.play('wake', WAKE.secs, { ...WAKE.keys, y: [[0, this.base.y], [1.62, this.base.y - 0.008], [1.85, this.base.y + 0.07, 'out'], [2.3, 0.15]] }); e.cool = max(e.cool, WAKE.secs - 0.2); }
       else if (this.move === 'perch' || this.move === 'home') this.hover();
@@ -152,6 +154,11 @@ export class Gloamwing {
   }
   cancel() { this.clearPrints(); this.dome = this.half = null; this.flow = false; this.vx = this.vz = 0; this.hover(); }   // you left its ground (its Warnings are gone with e.tele)
 
+  // everything falls asleep (elites.js lull): it folds up on its reeds if it is on them; else it sinks out of the air to lie flat on the moss
+  doze(dt) {
+    if (this.move === 'perch') { this.alone(dt); return; }
+    if (this.move !== 'doze') { this.vx = this.vz = 0; this.play('doze', 9e9, { ...DOZE, y: [[0, this.base.y], [1.7, 0.03]] }, 0.4); }
+  }
   // nobody about: it flies back to its reeds and folds up on them
   alone(dt) {
     if (this.move === 'perch') { if (this.t >= this.secs) this.t -= this.secs; this.turnTo(this.face, 1.5, dt); return; }
@@ -304,7 +311,8 @@ export class Gloamwing {
   // for the rest of the run (elites.js decor): it lives on its high ground (gloamwing-life.js)
   after(dt, P, quiet) {
     const you = this.sense(dt, P, quiet), yaw0 = this.yaw; this.jelly ||= { height: 0.1 };
-    if (this.move === 'heal') {
+    if (this.owner?.asleep) this.doze(dt);
+    else if (this.move === 'heal') {
       this.line = this.t < HEAL.rise[0] ? -1 : mix(-0.02, 1.15, clamp((this.t - HEAL.rise[0]) / (HEAL.rise[1] - HEAL.rise[0]), 0, 1));
       if (this.now(HEAL.land)) { sfx.gloamTwitch(); this.gust(this.x, this.z, 0.8); }
       if (this.now(HEAL.rise[0] + 0.1)) sfx.gloamHeal();

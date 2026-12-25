@@ -188,7 +188,7 @@ export class Dust {
     const q = new THREE.PlaneGeometry(2, 2), g = this.geo = new THREE.InstancedBufferGeometry(), own = () => new THREE.InstancedBufferAttribute(new Float32Array(CLOUDS * 4), 4).setUsage(THREE.DynamicDrawUsage);
     g.index = q.index; g.setAttribute('position', q.attributes.position); g.instanceCount = CLOUDS;
     g.setAttribute('aFrom', this.from = own()); g.setAttribute('aWay', this.way = own()); this.from.array.fill(-99); this.i = 0; this.uT = uniforms.uT;
-    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...uniforms, uDust: { value: lit('tanglecrown-dust', '#a08a6c') } }, vertexShader: DUST_V, fragmentShader: DUST_F, transparent: true, depthWrite: false }));
+    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { uDust: { value: lit('tanglecrown-dust', '#a08a6c') }, uSoft: { value: 0 }, ...uniforms }, vertexShader: DUST_V, fragmentShader: DUST_F, transparent: true, depthWrite: false }));
     this.mesh.name = 'thrown soil'; this.mesh.frustumCulled = false; this.mesh.renderOrder = 5; this.mesh.visible = false; this.mesh.userData.noCollide = this.mesh.userData.noCameraFade = true;
   }
   throw(at, size, n, speed) {
@@ -216,10 +216,10 @@ void main() {
 const DUST_F = /* glsl */`
 #include <common>
 #include <logdepthbuf_pars_fragment>
-uniform sampler2D uNoise; uniform vec3 uDust, uSky, uUnder, uMoon, uJ, uJellyColor; uniform float uJellyLight; varying vec2 vQ; varying float vAge, vSeed; varying vec3 vAt;
+uniform sampler2D uNoise; uniform vec3 uDust, uSky, uUnder, uMoon, uJ, uJellyColor; uniform float uJellyLight, uSoft; varying vec2 vQ; varying float vAge, vSeed; varying vec3 vAt;
 void main() {
   #include <logdepthbuf_fragment>
-  float d = length(vQ), n = texture2D(uNoise, vQ * 0.16 + vSeed * 7.0 + vAge * 0.03).g * 0.6 + texture2D(uNoise, vQ * 0.45 + vSeed * 3.0).b * 0.4;
+  float d = length(vQ), n = texture2D(uNoise, vQ * 0.16 + vSeed * 7.0 + vAge * 0.03, uSoft).g * 0.6 + texture2D(uNoise, vQ * 0.45 + vSeed * 3.0, uSoft).b * 0.4;   // (uSoft: soil is grainy, mist isn't)
   float a = smoothstep(0.0, 0.35, n - 0.18 - 0.45 * d - 0.22 * vAge) * smoothstep(1.0, 0.45, d) * (1.0 - vAge) * smoothstep(0.0, 0.06, vAge) * 0.85;
   if (a < 0.004) discard;
   vec3 j = uJ - vAt; vec3 L = mix(uUnder, uSky, 0.55 + 0.35 * vQ.y) * 0.9 + uMoon * 0.3 * max(0.0, vQ.y + 0.4) + uJellyColor * uJellyLight * 1.2 / (dot(j, j) + 0.02);

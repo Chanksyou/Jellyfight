@@ -217,3 +217,46 @@ boss "tanglecrown" name="The Tanglecrown" icon="🐍" hp=1400 contact=0 test=#tr
     // at each of these shares of its Health the walls split and `roaches` roaches pour out
     swarm   roaches=8 first=0.75 second=0.5 third=0.25
 }
+
+// The Underbell: the Sourmere's Boss (?mire=1), a jelly as old as the Elderbell (src/underbell.js). test=#true: it lives only in the test world, so no book lists it.
+boss "underbell" name="The Underbell" icon="🔔" hp=1400 contact=0 test=#true tip="Everything she lets out, she takes back. A glowing root holds you still when she pulls." proof="mire/underbell-arrives" {
+    // how long one breath of hers is (s) in each part of the fight: every attack goes out on the first half of it and comes home on the second
+    breath  first=6 second=5 third=4
+    // the water she breathes carries the jelly at `speed` m/s (it swims at 0.42), out and in; how far from her middle it can go while she hangs (`bank`)
+    // and while she is over it (`inside`), m
+    current speed=0.14 bank=1.25 inside=0.8
+    // how long she lies open (s) after Close, Drop and the Held breath, in each part
+    open    first=2.0 second=2.0 third=1.5
+    // In every attack below: it is wound up for `windup` s, and stops following the jelly `lock` s before it hits; Warnings are `height` m high.
+    // Fall: `times` arms come down `next` s apart, each along a lane `width` m wide and `reach` m long, turning after the jelly at `turn` rad/s, its lane shown
+    // for `shown` s, falling for `falls` s; `rest` s after the last it drags home over `sweep` rad in `time` s, `low` m high: hop it
+    fall    windup=1.35 next=0.65 times=3 lock=0.3 shown=0.95 falls=0.24 turn=5 width=0.17 reach=0.93 height=0.14 dmg=6 knock=1.0 rest=1.05 sweep=1.9 time=0.62 low=0.08 dragDmg=5
+    // Toll: a wave `height` m high rolls out from `from` m to `reach` m (`reachDown` once she hangs) at `speed` m/s, and back `faster` times as fast; `times` of them (`more` later on), `apart` s apart
+    toll    windup=0.95 from=0.26 reach=0.94 reachDown=1.15 speed=0.62 faster=1.25 height=0.055 times=1 more=2 apart=0.8 dmg=4 knock=0.6
+    // Sting: `count` seeds (`fewer` over another attack) `size` m round hang `edge` m out, `high` m up; they come home at `home` m/s, turning by `twist`; `gap` rad of
+    // room beside each living root in the Held breath
+    sting   windup=0.85 count=18 fewer=12 size=0.012 edge=0.84 high=0.045 out=1.5 home=0.62 twist=1.1 gap=0.24 dmg=3 knock=0.4
+    // Close: the air goes out for `out` s, `gust` times as hard; she shuts `windup` s later on all that is further than `safe` m out, stays shut `stay` s
+    close   out=2.6 gust=1.5 windup=1.15 early=0.7 safe=0.45 reach=1.0 height=0.4 stay=0.4 dmg=8 knock=1.0
+    // at `at` of her Health the roots tear, one every `next` s, for `tears` s; she tips for `tip` s and rolls over in `roll` s (nothing can hurt her meanwhile)
+    turnover at=0.65 tears=1.6 next=0.34 tip=1.15 roll=2.3
+    // Turn: `arms` arms planted from `from` m to `reach` m out, turning `sweep` rad in `time` s, still for `rest` s, and back in `back` s; she sinks `low` m to do it
+    spokes  windup=1.1 arms=4 from=0.36 reach=1.12 width=0.12 height=0.09 sweep=1.3 time=1.7 rest=0.45 back=1.35 low=0.12 dmg=5 knock=0.9
+    // Drop: she rises and falls (`falls` s): her rim hits between `inner` and `reach` m out; after `stay` s she lifts, and `lift` s later her arms snap together in a disc `middle` m round
+    drop    windup=1.25 falls=0.2 inner=0.64 reach=0.95 height=0.3 under=0.53 stay=0.55 lift=0.85 middle=0.36 tall=0.3 dmg=8 snapDmg=6 knock=1.1
+    // Reach: `times` arms (`more` later on) stab down in a circle `radius` m round, one every `next` s, `lead` s ahead of where the jelly is going; pulled out one every
+    // `pull` s, each hole bursts `burst` m round after `fuse` s
+    reach   windup=1.0 times=5 more=3 next=0.46 shown=0.9 lock=0.26 follow=0.9 lead=0.45 radius=0.10 dmg=5 rest=0.5 pull=0.2 fuse=0.6 burst=0.15 burstDmg=4 knock=0.7
+    // at `at` of her Health she comes down over the jelly in `time` s: her middle `high` m up, `spread` times as wide
+    settle  at=0.3 time=2.8 high=0.74 spread=1.2
+    // the Kept: up to `most` pale jellies, `apart` s apart, swim the last `past` s of the jelly's own way, shown for `warn` s, in `swim` s, and back;
+    // what they burn is `wide` m to either side and `trail` of the way long
+    kept    most=3 past=2.4 warn=0.8 swim=1.15 apart=0.25 wide=0.045 trail=0.5 dmg=5 knock=0.5
+    // the Held breath, at `at` of her Health and every fourth breath after: `hush` s of silence, then `count` seeds, `kept` of the Kept and a wave come in over
+    // `time` s, the water pulling `pull` times as hard, and every arm snaps shut on a disc `middle` m round
+    held    at=0.1 hush=3 time=1.9 count=26 kept=3 edge=0.76 home=0.62 speed=0.5 pull=2.6 shown=1.2 middle=0.26 swim=1.5 trail=0.35 warn=0.1 wide=0.04 dmg=8 keptDmg=5 knock=0.8
+    // at the start of the second and third parts `count` bugs come walking from `from` m out, asleep, at `pace` of their speed; each that gets within `near` m heals her by `heal` of her Health
+    sleepers count=8 from=2.2 pace=0.35 near=0.2 heal=0.01 tough=1
+    // beaten: still for `still` s, then a beat of the Elderbell's every `beat` s
+    home    still=1.9 beat=1.5
+}

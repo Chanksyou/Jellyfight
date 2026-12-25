@@ -217,6 +217,26 @@ elite "barrowback" name="The Barrowback" icon="🐢" hp=320 aggro=1.2 angry=0.65
     lure dmg=6 lunges=1 angryLunges=2 still=1.05 angryStill=0.6 again=0.5 tell=0.32 lock=0.5 speed=3.2 length=0.85 width=0.22 height=0.1 knock=1.3 stuck=1.8 angryStuck=1.6
 }
 
+// the Paleshore's own: the Wrackhound, a brown hyena that keeps the shore's dead (src/wrackhound.js; s are real s, m).
+// test=#true: only on the test shore (?shore=1). Its reflection hunts ahead of it. Every third attack runs until it slips:
+//   forerun: anything over half a metre off, and every third attack. A lane width= wide, height= tall, from it through you and past= beyond (length= at
+//            most, short= at least, never off its ground) shows for windup= s (angry: angryWindup=), following you until lock= of
+//            that. Then its reflection runs it in ahead= s (angryAhead=), the Warning filling as it goes, and the body follows at
+//            speed= m/s. Its feet go from under it on every third run, for slip= s (angrySlip=), sliding on slide= m: hit it. When
+//            it keeps running, the next aim starts again= s after. Angry: always pack= reflections, one every every= s, each lane
+//            from the end of the last, and it slips at the end of the last one
+//   bites:   close in front (or close anywhere, right after a shake). bites= snaps (angryBites=), each a wedge half= its half-angle, reach= long,
+//            filling for windup= s (angryWindup=; each after the first again= of that), turning after you at turn= rad/s (the first
+//            twice as fast) until lock= of it, then striking in strike= s with step= m of a lunge. The last reaches last= times as far
+//   shake:   close, but not in front (or in front, right after bites). For windup= s it winds up, then shakes out waves= rings of salt beads (angryWaves=), every= s
+//            apart: outers= domes outer= m out, then inners= inner= m out. Each dome is radius= wide, height= tall, and shows tell= s
+// settle= is how long each takes to come to rest, rest= the breath before the next
+elite "wrackhound" name="The Wrackhound" icon="🐺" hp=340 aggro=1.2 angry=0.65 test=#true tip="Watch the floor, not the Wrackhound. Its reflection runs first. Hit it when its feet slip." proof="shore/wrackhound-third-run-slips" {
+    forerun dmg=5 windup=0.55 angryWindup=0.45 lock=0.8 ahead=0.42 angryAhead=0.36 every=0.62 again=0.05 speed=3.4 length=1.0 short=0.35 past=0.3 width=0.17 height=0.14 pack=3 slip=2.0 angrySlip=1.7 slide=0.14 knock=1.2 rest=0.35
+    bites dmg=3 bites=3 angryBites=4 windup=0.5 angryWindup=0.4 again=0.8 lock=0.6 strike=0.08 step=0.07 turn=1.5 reach=0.36 half=0.5 last=1.3 settle=0.3 knock=0.9 rest=0.3
+    shake dmg=2 windup=0.7 tell=0.6 every=0.5 outer=0.62 inner=0.33 outers=10 inners=6 radius=0.115 height=0.1 waves=2 angryWaves=3 settle=0.4 knock=0.6 rest=0.3
+}
+
 // the Sourmere's second: the Gloamwing, a pale moth, and you are its lamp (src/gloamwing.js; s are real s, m). test=#true: only
 // in the test bog. It circles you, then dives; close in front of it, it claps instead (never twice running):
 //   circle: round and round you for secs= (angry: angrySecs=), from from= out in to to= (angryTo=), at up to pace= m/s

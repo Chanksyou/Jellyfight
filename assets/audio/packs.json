@@ -6869,6 +6869,327 @@
    }
   }
  },
+ "elite-wrackhound": {
+  "file": "elite-wrackhound.mp3",
+  "for": [
+   "elite wrackhound"
+  ],
+  "bytes": 201645,
+  "native24": true,
+  "seconds": 20.09,
+  "roles": {
+   "wrack-call": {
+    "cue": [
+     "wrackCall",
+     "wake"
+    ],
+    "vol": 0.26,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 0.055,
+      "length": 1.4068,
+      "peak": 0.9378
+     },
+     {
+      "start": 1.5168,
+      "length": 1.4413,
+      "peak": 0.7232
+     }
+    ]
+   },
+   "wrack-angry": {
+    "cue": [
+     "wrackCall",
+     "angry"
+    ],
+    "vol": 0.3,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 3.013,
+      "length": 1.1787,
+      "peak": 0.3294
+     }
+    ]
+   },
+   "wrack-well": {
+    "cue": [
+     "wrackCall",
+     "well"
+    ],
+    "vol": 0.14,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 4.2467,
+      "length": 1.2011,
+      "peak": 0.6415
+     }
+    ]
+   },
+   "wrack-step": {
+    "cue": [
+     "wrackStep",
+     1
+    ],
+    "vol": 0.16,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 5.5029,
+      "length": 0.1421,
+      "peak": 0.0436
+     },
+     {
+      "start": 5.7,
+      "length": 0.1339,
+      "peak": 0.0499
+     },
+     {
+      "start": 5.889,
+      "length": 0.1424,
+      "peak": 0.0545
+     }
+    ]
+   },
+   "wrack-run": {
+    "cue": [
+     "wrackRun"
+    ],
+    "vol": 0.24,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 6.0864,
+      "length": 0.2741,
+      "peak": 0.066
+     },
+     {
+      "start": 6.4155,
+      "length": 0.2306,
+      "peak": 0.1218
+     },
+     {
+      "start": 6.7011,
+      "length": 0.2289,
+      "peak": 0.1609
+     }
+    ]
+   },
+   "wrack-loose": {
+    "cue": [
+     "wrackLoose"
+    ],
+    "vol": 0.32,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 6.9851,
+      "length": 0.6929,
+      "peak": 0.3513
+     },
+     {
+      "start": 7.733,
+      "length": 0.6432,
+      "peak": 0.3017
+     }
+    ]
+   },
+   "wrack-rush": {
+    "cue": [
+     "wrackRush",
+     0.8
+    ],
+    "vol": 0.36,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 8.4312,
+      "length": 0.9348,
+      "peak": 0.3532
+     },
+     {
+      "start": 9.421,
+      "length": 0.9387,
+      "peak": 0.679
+     }
+    ]
+   },
+   "wrack-bite": {
+    "cue": [
+     "wrackBite"
+    ],
+    "vol": 0.5,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 10.4147,
+      "length": 0.4104,
+      "peak": 0.0862
+     },
+     {
+      "start": 10.8802,
+      "length": 0.4118,
+      "peak": 0.0877
+     }
+    ]
+   },
+   "wrack-growl": {
+    "cue": [
+     "wrackGrowl"
+    ],
+    "vol": 0.28,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 11.347,
+      "length": 1.011,
+      "peak": 0.6751
+     }
+    ]
+   },
+   "wrack-shake": {
+    "cue": [
+     "wrackShake",
+     1.2
+    ],
+    "vol": 0.28,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 12.413,
+      "length": 1.1781,
+      "peak": 0.7303
+     }
+    ]
+   },
+   "wrack-bead": {
+    "cue": [
+     "wrackBead"
+    ],
+    "vol": 0.08,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 13.6461,
+      "length": 0.0702,
+      "peak": 0.0289
+     },
+     {
+      "start": 13.7713,
+      "length": 0.0701,
+      "peak": 0.031
+     },
+     {
+      "start": 13.8965,
+      "length": 0.0412,
+      "peak": 0.0049
+     }
+    ]
+   },
+   "wrack-skid": {
+    "cue": [
+     "wrackSkid"
+    ],
+    "vol": 0.46,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 13.9926,
+      "length": 1.2215,
+      "peak": 0.6253
+     }
+    ]
+   },
+   "wrack-scrabble": {
+    "cue": [
+     "wrackScrabble"
+    ],
+    "vol": 0.18,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 15.2691,
+      "length": 0.6874,
+      "peak": 0.5038
+     }
+    ]
+   },
+   "wrack-chime": {
+    "cue": [
+     "wrackChime",
+     1
+    ],
+    "vol": 0.07,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 16.0116,
+      "length": 0.2628,
+      "peak": 0.0783
+     },
+     {
+      "start": 16.3294,
+      "length": 0.288,
+      "peak": 0.1592
+     },
+     {
+      "start": 16.6724,
+      "length": 0.2747,
+      "peak": 0.0104
+     }
+    ]
+   },
+   "wrack-hurt": {
+    "cue": [
+     "wrackHurt"
+    ],
+    "vol": 0.14,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 17.0021,
+      "length": 0.2747,
+      "peak": 0.0653
+     },
+     {
+      "start": 17.3318,
+      "length": 0.2636,
+      "peak": 0.0708
+     }
+    ]
+   },
+   "wrack-heal": {
+    "cue": [
+     "wrackHeal"
+    ],
+    "vol": 0.15,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 17.6504,
+      "length": 2.0205,
+      "peak": 0.2573
+     }
+    ]
+   },
+   "wrack-set": {
+    "cue": [
+     "wrackSet"
+    ],
+    "vol": 0.13,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 19.7259,
+      "length": 0.3136,
+      "peak": 0.0544
+     }
+    ]
+   }
+  }
+ },
  "elite-saltwright": {
   "file": "elite-saltwright.mp3",
   "for": [

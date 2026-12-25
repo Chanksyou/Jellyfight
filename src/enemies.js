@@ -867,6 +867,12 @@ export class Enemies {
     }
     this.list = [];
     this.byId.clear();
+    this.asleep = null;
+    this.clearShots();
+  }
+
+  // everything they have in the air, or have left lying about to strike with
+  clearShots() {
     this.shots.forEach((s) => { this.scene.remove(s.m); this.projectiles.release(s.pooled); });
     this.shots = [];
     while (this.heldOrbs.length) this.energyBalls.free(this.heldOrbs.pop());
@@ -878,6 +884,32 @@ export class Enemies {
     this.pull = null;
     this.glowPools.clear();
     this.prismBalls.clear();
+  }
+
+  // Every bug falls asleep where it is (a Boss whose arrival asks for it: run.js startBossIntro): what it was about to do is off, what it had in the
+  // air is gone, and nothing wakes it. `takes(x, z)`: how many seconds later the ground there has it
+  lull(takes = () => Infinity) {
+    this.clearShots();
+    this.asleep = { takes };
+    for (const e of this.list) {
+      if (e.dead || e.proxy) continue;
+      e.chargeSound?.(); e.chargeSound = null;
+      for (const w of e.T.words) w.init?.(e);
+      e.state = 'approach'; e.hold = e.airborne = e.under = false; e.flashT = 0;
+      if (e.atk) e.atk = newAttack(e.T);
+      e.dozeT = -0.4 * ((e.phase * 0.618) % 1);      // (not all in one moment)
+      e.sleep = 0; e.fellFrom = e.pos.y; e.bed = this.world.groundBelow(S.o.copy(e.pos).setY(e.pos.y + 0.02)) ?? e.pos.y;
+    }
+  }
+  // one asleep: it comes down softly if it was in the air, goes slack, and only breathes; and in the end the ground closes over it
+  doze(e, dt, calm) {
+    const s = e.dozeT += dt, k = e.sleep = THREE.MathUtils.smoothstep(s, 0, 1), gone = THREE.MathUtils.smoothstep(s - this.asleep.takes(e.pos.x, e.pos.z), 0, 0.9);
+    e.vel.set(0, 0, 0);
+    e.pos.y = THREE.MathUtils.lerp(e.fellFrom, e.bed + (e.T.fly ? e.r * 0.45 : 0), k) - gone * e.r * 2.8;
+    const sc = e.baseScale * Math.max(e.spawnT, k), flat = 0.2 * k - 0.025 * k * Math.sin(s * 2.4 + e.phase);
+    e.mesh.scale.set(sc * (1 + flat * 0.3), sc * (1 - flat), sc * (1 + flat * 0.3)); e.face.scale.copy(e.mesh.scale);
+    if (k < 1) e.anim?.(dt * (1 - k) ** 2, e, calm);
+    if (gone >= 1) { e.dead = true; this.byId.delete(e.id); this.scene.remove(e.root); e.pos = e.pos.clone(); this.models.release(e.model); }
   }
 
   // A bug's hit landed on the jelly (the player_hurt event): the bug squashes with the blow (e.recoil,
@@ -1901,6 +1933,7 @@ export class Enemies {
         continue;
       }
       if (e.dead) continue;
+      if (this.asleep) { this.doze(e, dt, calm); continue; }
       e.spawnT = Math.min(1, e.spawnT + dt * 4);
       if (e.blockT > 0) e.blockT -= dt;
       e.slowT = Math.max(0, e.slowT - dt);
@@ -1925,6 +1958,7 @@ export class Enemies {
           if (d && q <= d.range ** 2 && q < best && !(d.takes && q >= you)) { best = q; lure = d; }
         }
       }
+      if (e.drawn) lure = e.drawn;            // drawn to one place whatever is nearer (the Underbell's sleepers): a decoy of its own
       const aim = lure ? lure.center : pc;
       const toP = this._d.copy(aim).sub(this.center(e, tmp));
       const dist = toP.length();
