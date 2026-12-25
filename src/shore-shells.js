@@ -393,7 +393,7 @@ export class Shellkin {
     if (c.scare > 0) { c.mode = 'peek'; c.wait = 0.8 + 0.9 * c.own; c.hold = 0; return; }      // (its eyes come first, then the rest of it)
     if (c.mode === 'peek') { c.eyesTo = 1; if (c.wait <= 0) { c.mode = c.line ? 'line' : c.after ? 'after' : 'rest'; c.wait = c.line ? 0 : c.after ? 16 : 2 + 5 * r(); if (c.stroll) { c.stroll = false; if (this.course(c, 0.15, 0.45)) c.mode = 'walk'; } } return; }
     if (c.line) return;                                                 // (the chain says where it goes: `queue`)
-    if (c.call > 0 && (c.call -= dt) <= 0) this.come(c);
+    if (c.call > 0 && !this.fight && (c.call -= dt) <= 0) this.come(c);       // (once the fight is over)
     if (this.may(c.x, c.z) < 2 && c.mode !== 'home') { c.mode = 'home'; c.after = null; const h = this.nearest(c); c.tx = h.x; c.tz = h.z; }     // (never for long on a road)
     if (c.mode === 'home') { if (this.to(c, c.tx, c.tz, 0.05, dt, 1) < 0.006 || c.stuck > (this.may(c.x, c.z) === 2 ? 1 : 4)) { c.mode = 'rest'; c.stuck = 0; } return; }
     if (c.after) {                                                      // one after another, close behind
@@ -561,6 +561,7 @@ export class Shellkin {
   update(dt, { player, bugs, camera }) {
     if (dt > 0) {
       dt = Math.min(dt, 0.05); this.frame++; this.since += dt; const P = player.position, d = Math.hypot(P.x - this.jelly.x, P.z - this.jelly.z); this.speed += ((d > 0.5 ? 0 : d / dt) - this.speed) * ease(14, dt); this.jelly.copy(P);
+      if (this.frame % 12 === 0) this.fight = bugs.some((e) => !e.dead && !e.proxy && Math.hypot(e.pos.x - P.x, e.pos.z - P.z) < 1.2);
       for (const c of this.kin) { this.sense(c, dt, bugs); if (c.swap) { c.v = 0; c.knock += dt; this.change(c, dt); } else this.live(c, dt); }
       this.rest -= dt; if (this.rest <= 0 || this.chain) this.queue(dt);
       this.part(dt);
@@ -674,7 +675,7 @@ void main() {
   bool answer = aAt.w < 0.0; vec4 c = answer ? vec4(0.0, aHow.x, 0.0, 0.0) : uCloud[int(aAt.w)]; float t = answer ? uT - aHow.y : uBrood[int(aAt.w)].z - (aHow.y + aHow.x) * ${BEAT.toFixed(3)}, own = aHow.z;
   float n = answer ? 0.0 : aHow.x, stays = answer ? 1.7 : ${STAYS.toFixed(1)}; vFlat = aHow.w;
   float on = t < 0.0 || t > stays ? 0.0 : smoothstep(0.0, 0.12, t) * (1.5 * exp(-t * 2.6) + 1.0 * exp(-t * 0.4)) * smoothstep(stays, stays * 0.55, t);
-  vec3 p = vec3(aAt.x + 0.0035 * sin(n * 1.9 + own * 30.0), c.y + aAt.z + n * ${GAP.toFixed(4)} - 0.0012 * t, aAt.y + 0.0035 * cos(n * 1.9 + own * 30.0)); float size = 0.036 * (0.85 + 0.3 * fract(own * 5.3));
+  vec3 p = vec3(aAt.x + 0.0035 * sin(n * 1.9 + own * 30.0), c.y + aAt.z + n * ${GAP.toFixed(4)} - 0.0012 * t, aAt.y + 0.0035 * cos(n * 1.9 + own * 30.0)); float size = 0.028 * (0.85 + 0.3 * fract(own * 5.3));
   if (aHow.w > 0.5) {           // the spot on the water where the eye sees it
     if (p.y < c.y + 0.004) on = 0.0; vec3 m = vec3(p.x, 2.0 * c.y - p.y, p.z); float k = clamp((cameraPosition.y - c.y) / max(1e-3, cameraPosition.y - m.y), 0.0, 1.0);
     p = mix(cameraPosition, m, k); p.y = c.y + 0.0008; p.xz += (texture2D(uNoise, p.xz * 1.3 + uT * 0.03).rg - 0.5) * 0.012; size *= k; on *= (0.16 + 0.6 * pow(1.0 - normalize(cameraPosition - p).y, 2.5)) * smoothstep(0.0, 0.004, c.y - landAt(p.xz));
@@ -685,12 +686,12 @@ void main() {
 const SPARKS_FRAGMENT = /* glsl */`
 #include <common>
 #include <logdepthbuf_pars_fragment>
-varying vec2 vOn; varying float vFlat; uniform vec3 uSpark; uniform float uEmit;
+varying vec2 vOn; varying float vFlat; uniform vec3 uSpark; uniform float uEmit, uSparkLight;
 void main() {
   #include <logdepthbuf_fragment>
   // small and crisp, and a breath of its light on the air round it
   vec2 q = gl_PointCoord * 2.0 - 1.0; q.x *= 1.0 + 0.8 * vFlat; float d = length(q), core = smoothstep(0.27, 0.13, d) * (1.0 - 0.5 * vFlat), halo = max(0.0, exp(-d * d * 5.0) - 0.007) * 0.26;
-  gl_FragColor = vec4((mix(uSpark, vec3(1.0), 0.1 + 0.5 * vOn.y) * core * 1.5 + uSpark * halo * 1.6) * vOn.x * uEmit, 1.0);
+  gl_FragColor = vec4((mix(uSpark, vec3(1.0), 0.1 + 0.3 * vOn.y) * core * 1.5 + uSpark * halo * 1.6) * vOn.x * uEmit * uSparkLight, 1.0);
 ${FOOT}`;
 
 export class Brood {
@@ -738,7 +739,7 @@ export class Brood {
     };
     this.scale = { value: 400 }; this.size = new THREE.Vector2(); const vec = () => Array.from({ length: CLOUDS }, () => new THREE.Vector4()), own = { uScale: this.scale, uCloud: { value: vec() }, uBrood: { value: vec() } }; this.at = own.uCloud.value; this.how = own.uBrood.value;
     this.specks = points('sleepers', ['aFrom', from], ['aTo', to], { uSleeper: { value: colours('shore-sleeper', ['#ffdcb4', '#efd6a2']) }, uDust: { value: lit('shore-sleeper-dust', '#bfe3e6') } }, SLEEPERS_VERTEX, SLEEPERS_FRAGMENT, -1.4);
-    this.sparks = points('sea sparks', ['aAt', at], ['aHow', how], { uSpark: { value: lit('shore-spark', '#19cdb8') } }, SPARKS_VERTEX, SPARKS_FRAGMENT, -1.3);
+    this.sparks = points('sea sparks', ['aAt', at], ['aHow', how], { uSpark: { value: lit('shore-spark', '#19cdb8') }, uSparkLight: { value: LOOK.num('shore-spark-light', 0.45) } }, SPARKS_VERTEX, SPARKS_FRAGMENT, -1.3);
     for (const n of ['aAt', 'aHow']) this.sparks.geometry.attributes[n].setUsage(THREE.DynamicDrawUsage);
   }
 
@@ -761,7 +762,7 @@ export class Brood {
         if (c.hatch < 1 && this.awake(c)) { if (!c.hatch) this.out.push(c.at); c.hatch = Math.min(1, c.hatch + dt / HATCH); }
         // the cloud goes from place to place in its pool, and turns as it goes; and to one side of the jelly, in its light, when that is near and quiet
         const p = c.at, gx = c.gx - p.x, gz = c.gz - p.z; c.burst = Math.max(0, c.burst - dt / 4); c.wide += (c.spread * (1 + 0.9 * c.burst) * (c.lit ? 0.72 : 1) - c.wide) * ease(c.burst > 0.7 ? 5 : 0.8, dt);
-        if ((this.frame + i) % 12 === 0 && c.burst < 0.4) { let near = 0.2; c.lit = false; if (Math.hypot(P.x - p.x, P.z - p.z) < 1.1 && P.y < c.y + 0.3) for (const [x, z] of c.cells) { const l = Math.abs(Math.hypot(P.x - x, P.z - z) - 0.12); if (l < near) { near = l; c.lit = true; c.gx = x; c.gz = z; } } }
+        if ((this.frame + i) % 12 === 0 && c.burst < 0.4) { let near = 0.2; c.lit = false; if (Math.hypot(P.x - p.x, P.z - p.z) < 1.1 && P.y < c.y + 0.3) for (const [x, z] of c.cells) { const l = Math.abs(Math.hypot(P.x - x, P.z - z) - 0.25); if (l < near) { near = l; c.lit = true; c.gx = x; c.gz = z; } } }
         if (!c.lit && c.burst < 0.4 && (Math.hypot(gx, gz) < 0.05 || this.random() < dt * 0.06)) [c.gx, c.gz] = c.cells[(this.random() * c.cells.length) | 0] || [c.x, c.z];
         // (gone the wrong way round a bank it would stay in the corner there: no nearer for four seconds, it tries the other way)
         const to = Math.hypot(gx, gz); if (to < c.least - 0.02 || c.aim !== c.gx) { c.aim = c.gx; c.least = to; c.lost = 0; } else if ((c.lost += dt) > 4) { c.side = -c.side; c.least = to; c.lost = 0; }

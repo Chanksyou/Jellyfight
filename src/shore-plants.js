@@ -302,13 +302,13 @@ export function drifts(land, here, random, stone) {
 
 // Once they are laid out, each settles: smaller on broken ground; leaning as the ground does under all of its foot; one in six half buried. A fringe goes to the lip it hangs over, and what floats stands at the height
 // of its pool, not on the bed under it (brine never rises). None is left inside a rock or under one it has no room for, on a face too steep for it, on a road or in a river's bed, on another's middle (out of moss they may
-// come up), on dry ground if it wants water, tall where an Elite fights, or by itself
+// come up), on dry ground if it wants water, tall where an Elite fights or between the road and the birds (`hides`), or by itself
 export const STEEP = 0.72;
-export function settled(spots, land, here, stone, taken) {
+export function settled(spots, land, here, stone, taken, hides = () => false) {
   const { at, level, slope } = land, roots = new Map(), square = (x, z) => Math.floor((x + HALF) / 0.08) * 512 + Math.floor((z + HALF) / 0.08);
   const fits = (k, x, z, S) => S.worn <= 0.9 && S.pool >= (k.shallows ? -0.035 : 0.015) && slope(x, z) <= STEEP && !taken(x, z, (k.gap || 0.01) * 0.5);
   for (const [name, k] of Object.entries(SHORE_PLANTS).sort(([, a], [, b]) => b.tall - a.tall)) {
-    const s = Float32Array.from(spots[name]), tooTall = (x, z, size) => k.tall * size > 0.07 && here(x, z).calm < 0.1; let n = 0;
+    const s = Float32Array.from(spots[name]), tooTall = (x, z, size) => k.tall * size > 0.045 && ((k.tall * size > 0.07 && here(x, z).calm < 0.1) || hides(x, at(x, z) + k.tall * size, z)); let n = 0;
     for (let i = 0; i < s.length; i += 8) {
       let x = s[i], z = s[i + 2], size = s[i + 3]; const own = s[i + 7], S = here(x, z), own2 = own * 53.7 % 1;
       if (k.trails) { const p = lipBy(at, x, z, s[i + 4]); if (!p || S.worn > 0.9 || here(...p).worn > 0.9 || taken(...p, 0.005) || stone.inside(...p) || tooTall(...p, size)) continue; [x, z] = p; s[i + 1] = at(x, z) - 0.002; }
@@ -462,7 +462,7 @@ ${kind.lichen ? `  { vec2 q = vec2(vUv2.x, vUv2.y * 2.0 - 1.0), at = (cameraPosi
     at += to + (side * c.x + cross(eye, side) * c.y * 0.6) * 0.0042 * most;
   }
   n = normalize(n);\n`);
-  cut('vWet = uPosed', 'vTint = mix(mix(vTint, dot(vTint, vec3(0.3, 0.5, 0.2)) * uDusk.rgb, uDusk.a) * uWaken.x, vTint * uWaken.y, woke); vWet = uPosed');
+  cut('vWet = uPosed', `vTint = mix(mix(vTint, dot(vTint, vec3(0.3, 0.5, 0.2)) * uDusk.rgb, uDusk.a) * ${kind.under ? '1.0' : 'uWaken.x'}, vTint * uWaken.y, woke); vWet = uPosed`);   // (moss lies as light as the ground it is on: darker, it looks like a hole)
   // its own light: low asleep, a slow breath of it awake, and a pulse runs up it from the root
   cut('(0.35 + 0.9 * w.r + 0.7 * w.g)', '(0.12 + woke * uWaken.z * (0.75 + 0.25 * sin(uT * 0.9 + seed * 40.0 + aRoot.x * 3.0)) + 2.4 * smoothstep(aMat.x * 0.3, aMat.x * 0.3 + 0.35, w.r))');
 }

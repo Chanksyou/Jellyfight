@@ -71,7 +71,7 @@ export class Bolt {
     this.land = land; this.awakeAt = awakeAt; this.start = start; this.uT = uniforms.uT; this.color = new THREE.Color(LOOK.color('shore-bolt', '#9db8ff'));
     const g = this.g = new THREE.BufferGeometry(), ix = []; for (let i = 0; i < MOST; i++) ix.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 1, i * 4 + 3, i * 4 + 2);
     for (const [name, n] of [['position', 3], ['aTo', 3], ['aHow', 4]]) { const a = new THREE.BufferAttribute(new Float32Array(MOST * 4 * n), n); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, a); } g.setIndex(ix); g.setDrawRange(0, 0);
-    const m = this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ name: 'shore bolt', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true, uniforms: { ...uniforms, uBolt: { value: this.color } }, vertexShader: VERTEX, fragmentShader: FRAGMENT }));
+    const m = this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ name: 'shore bolt', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true, uniforms: { ...uniforms, uHush: { value: 0 }, uBolt: { value: this.color } }, vertexShader: VERTEX, fragmentShader: FRAGMENT }));
     m.name = 'dry lightning'; m.frustumCulled = false; m.renderOrder = 2; m.userData.noCollide = m.userData.noCameraFade = true; root.add(m);
     this.n = 0; this.clear();
   }

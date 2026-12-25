@@ -87,7 +87,7 @@ export function buildShore(scene, seed) {
   hills.map = new THREE.DataTexture(rise, N, N, THREE.RGFormat, THREE.HalfFloatType);
   hills.map.minFilter = hills.map.magFilter = THREE.LinearFilter; hills.map.unpackAlignment = 2; hills.map.needsUpdate = true;
   hills.scale = 1 / (2 * HALF); hills.offset = 0.5;
-  const moonAt = moonOver(land, rng(seed + 12)), stain = stainOf(land), uniforms = Object.assign(jungleUniforms(weave), saltUniforms(land, stain), skyUniforms(land, rng(seed + 7), moonAt), { uLand: { value: hills.map } }), wind = new Wind(uniforms.uNoise.value);
+  const moonAt = moonOver(land, rng(seed + 12)), stain = stainOf(land), uniforms = Object.assign(jungleUniforms(weave), saltUniforms(land, stain), skyUniforms(land, rng(seed + 7), moonAt), { uLand: { value: hills.map }, uHush: { value: LOOK.num('shore-quiet', 0.25) } }), wind = new Wind(uniforms.uNoise.value);
   Object.assign(uniforms, wind.uniforms);
   uniforms.uMoonDir.value.copy(moonAt);
   corruption.on = true; corruption.uT = uniforms.uT;   // (before any bug is built)
@@ -125,7 +125,7 @@ export function buildShore(scene, seed) {
   const rooted = land.thins.map((p) => ({ x: p.x, z: p.z, r: p.r * 1.25, tall: 0 })); if (land.heap) rooted.push({ ...land.heap, tall: 0 });   // (nothing stands on thin salt, or where the Shellwarden heaps its shells)
   const taken = (x, z, r) => Math.hypot(start.x - x, start.z - z) < 0.2 + r || rooted.some((p) => Math.abs(p.x - x) < 0.4 && Math.hypot(p.x - x, p.z - z) < p.r + r);
   const ctx = { root, land, weave, uniforms, here, start, stain, seed, moonAt, rooted, taken, ways, scene, perches: [], spikes: [], solids: [], awakeAt: (x, z) => awakeAt(land, uniforms.uAwake.value, x, z) }, parts = PARTS.map((build) => { const p = build(ctx); ctx.solids.push(...p.solids || []); return p; });
-  const stone = stoneOver(land, ctx.solids, ctx.spikes), spots = settled(drifts(land, here, rng(seed + 21), stone), land, here, stone, taken);
+  const stone = stoneOver(land, ctx.solids, ctx.spikes), spots = settled(drifts(land, here, rng(seed + 21), stone), land, here, stone, taken, ctx.hides);
 
   uniforms.uGlowMap.value = glowMap(); uniforms.uCast.value = castMap(); uniforms.uPaint.value = paint();
   function castMap() { const t = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1, THREE.RGBAFormat); t.needsUpdate = true; return t; }   // (its plants take no colour from where they stand)
@@ -203,6 +203,7 @@ class Shore {
     const { root, uniforms, spots, weave } = this;
     this.meadow = new Meadow(root, uniforms, spots, rng(this.seed + 3), SHORE_PLANTS);
     for (const K of this.meadow.kinds) suitShore(K.mesh.material, K.kind);
+    this.uniforms = { ...uniforms, uHush: { value: 0 } };      // (what fights here takes these: only the scenery is quieter)
     this.corrupt = new THREE.Color(LOOK.color('jungle-corrupt', '#ff6a1c')); this.halo = LOOK.num('jungle-corrupt-halo', 0.1); this.trail = LOOK.nums('jungle-corrupt-trail', [0.02, 0.6]);
     this.t = this.ran = 0;                       // s into the night
     this.awake = uniforms.uAwake.value; this.waking = [false, false, false];
