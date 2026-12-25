@@ -17,7 +17,9 @@
 // Beaten, its reflection settles back under it, the salt round the dead thins and they swim away, and it lives on its ground.
 //
 // Every move is a set of `keys` (channel: [[time, value, ease], …], times in s) read over STAND, blended in from whatever it
-// was doing; at a walk its feet stay where they are put (`walk`), in a gallop the model takes them from `gait`.
+// was doing; at a walk its feet stay where they are put (`walk`), in a gallop the model takes them from `gait`. What the keys ask
+// for its body then follows on springs (`FLOW`): it sets off before it gets there, goes a little past, and settles, so one move runs
+// on into the next. Only its jaws, eyes and feet are where they are told on the frame: a bite closes when its Warning is full.
 import * as THREE from 'three';
 import { WrackhoundModel, REST, STANCE, STRIDE, smooth } from './wrackhound-model.js';
 import { Dead } from './wrackhound-dead.js';
@@ -35,6 +37,11 @@ export const STAND = { ...REST, ahead: 0, look: 1 }, CH = Object.keys(STAND);   
 export const NOSE = 0.24;                                             // its nose, ahead of its middle (m)
 const RUMP = 0.12, APEX = 0.04;                                        // how much of it behind its middle can hurt you as it runs; where its bites open from
 const ROAM = 0.34, RUNROAM = 0.95, STROLL = 0.17, TURN = 2.4, STEP = 0.05;   // how far from its spot it walks, and runs; its walk (m/s) and turn (rad/s); STEP: the most the ground may rise or fall under it (m)
+// how its body follows what it is told, channel by channel: how fast (Hz), how damped (under 1 it swings past and settles), how much it leads.
+// The trunk is quick and heavy, the neck and the head follow it, looser
+const FLOW = { y: [4.6, 0.55, 1.5], ahead: [4.6, 0.6, 1.6], pitch: [4.2, 0.5, 1.5], roll: [3.6, 0.42, 1], bend: [3.8, 0.5, 1.2], arch: [4, 0.5, 1.4], sway: [3.4, 0.45, 1], squash: [6, 0.5, 1.5],
+  neck: [3.8, 0.5, 1.6], hp: [4.2, 0.48, 1.6], nyaw: [3.6, 0.5, 1.5], hyaw: [4.4, 0.48, 1.6], htilt: [3.4, 0.42, 1.3], mane: [2.6, 0.55, 1], snarl: [5, 0.8, 1] };
+const FLOWS = Object.keys(FLOW);
 const ORDER = [2, 0, 3, 1];                                           // a hyena's walk: left hind, left fore, right hind, right fore, one after another
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _w = new THREE.Vector3(), _dir = new THREE.Vector3(), _hot = new THREE.Color(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3();
 
@@ -46,14 +53,19 @@ const WAKE = { secs: 2.3, call: 0.95, keys: {
   eye: [[0, 0.8], [0.4, 1.2]], y: [[0.8, 0], [1.0, -0.02], [1.3, 0.012], [2.3, 0]], pitch: [[0.8, 0], [1.2, 0.07], [2.2, 0]], tl: [[0.5, 0], [1.2, 0.8], [2.3, 0.3]] } };
 // hurt, it makes its own company: it throws its head back and calls, and its reflection comes apart into three that run round it
 const PACK = { secs: 2.7, loose: 0.7, call: 0.75, keys: {
-  look: [[0, 1], [0.2, 0.2], [2.2, 0.3], [2.6, 1]], y: [[0, 0], [0.5, -0.045], [0.8, 0.015, 'out'], [2.2, 0.01], [2.7, 0]], pitch: [[0.4, -0.04], [0.8, 0.14, 'out'], [2.1, 0.12], [2.6, 0]],
-  neck: [[0, 0], [0.5, -0.25], [0.8, 0.7, 'back'], [2.1, 0.65], [2.6, 0.05]], hp: [[0, 0], [0.5, -0.3], [0.8, 0.75, 'back'], [2.1, 0.7], [2.6, 0]], jaw: [[0, 0.1], [0.6, 0.1], [0.8, 0.95, 'out'], [2.0, 0.85], [2.3, 0.15]],
-  ears: [[0, 0.5], [0.5, 1]], mane: [[0, 0.6], [0.8, 1]], shake: [[0.5, 0], [0.7, 0.35], [1.9, 0.25], [2.2, 0]], tl: [[0, 0.3], [0.8, 1.1]], eye: [[0, 1.2], [0.6, 0.3], [0.8, 0.5], [2.2, 1.3]] } };
+  look: [[0, 1], [0.2, 0.2], [2.2, 0.3], [2.6, 1]], y: [[0, 0], [0.5, -0.055], [0.8, 0.018, 'out'], [1.05, -0.004], [1.25, 0.016], [1.5, -0.004], [1.72, 0.014], [2.2, 0], [2.7, 0]], pitch: [[0.1, 0], [0.5, -0.10], [0.8, 0.20, 'out'], [1.05, 0.09], [1.25, 0.19], [1.5, 0.08], [1.72, 0.17], [2.2, 0.06], [2.6, 0]],
+  ahead: [[0, 0], [0.5, -0.035], [0.8, 0.02, 'out'], [1.6, 0.01], [2.6, 0]], arch: [[0, 0], [0.5, 0.45], [0.8, -0.32, 'out'], [1.05, -0.05], [1.25, -0.28], [1.5, -0.02], [1.72, -0.24], [2.3, 0]], bend: [[0.4, 0], [0.8, 0.10], [1.25, -0.12], [1.72, 0.10], [2.3, 0]],
+  neck: [[0, 0], [0.5, -0.38], [0.8, 0.66, 'out'], [1.05, 0.42], [1.25, 0.72], [1.5, 0.45], [1.72, 0.70], [2.1, 0.35], [2.6, 0.02]], hp: [[0, 0], [0.5, -0.35], [0.8, 0.72, 'out'], [1.05, 0.48], [1.25, 0.78], [1.5, 0.5], [1.72, 0.76], [2.1, 0.3], [2.6, 0]], nyaw: [[0.5, 0], [0.8, 0.12], [1.25, -0.16], [1.72, 0.16], [2.3, 0]],
+  jaw: [[0, 0.1], [0.6, 0.08], [0.8, 0.95, 'out'], [1.03, 0.45], [1.22, 1, 'out'], [1.48, 0.45], [1.68, 0.95, 'out'], [2.0, 0.7], [2.3, 0.2]], snarl: [[0, 0.4], [0.5, 1], [2.2, 0.9], [2.7, 0.5]],
+  ears: [[0, 0.5], [0.5, 1]], mane: [[0, 0.6], [0.8, 1]], shake: [[0.5, 0], [0.7, 0.35], [1.9, 0.18], [2.2, 0]], tl: [[0, 0.3], [0.5, 0], [0.8, 1.2], [1.3, 0.8], [1.75, 1.1]], eye: [[0, 1.2], [0.6, 0.2], [0.8, 0.45], [1.9, 0.4], [2.2, 1.3]] } };
 // down: legs slid out from under it, belly on the wet salt; it scrabbles, falls back, scrabbles, and gets up
 const slipKeys = (s) => ({ look: [[0, 0], [s * 0.4, 0.4], [s, 1]],
-  splay: [[0, 0.3], [0.18, 1, 'out'], [s * 0.42, 1], [s * 0.48, 0.72], [s * 0.54, 1, 'in'], [s - 0.42, 1], [s - 0.08, 0, 'out']], roll: [[0, 0], [0.16, 0.2, 'out'], [0.45, -0.07], [s * 0.45, 0.05], [s * 0.5, -0.12], [s * 0.6, 0.03], [s - 0.3, 0]],
-  neck: [[0, 0.2], [0.2, -0.3, 'in'], [0.6, -0.2], [s * 0.47, 0.25], [s * 0.56, -0.2], [s - 0.35, 0.1], [s, 0]], hp: [[0, 0.3], [0.22, -0.2, 'in'], [s * 0.47, 0.25], [s * 0.56, -0.1], [s, 0]], jaw: [[0, 0.5], [0.22, 0.05], [0.4, 0.3], [s * 0.8, 0.35], [s, 0.1]],
-  ears: [[0, 1], [s - 0.3, 0.9], [s, 0.4]], mane: [[0, 0.9], [0.3, 0.25], [s, 0.6]], eye: [[0, 1.2], [0.2, 0.2], [0.5, 0.8], [s, 1.1]], squash: [[0.1, 0], [0.2, 0.35, 'out'], [0.4, -0.05], [0.6, 0]], ty: [[0, 0], [0.2, 0.6], [s * 0.5, -0.5], [s, 0]] });
+  splay: [[0, 0.3], [0.18, 1, 'out'], [s * 0.40, 1], [s * 0.47, 0.62], [s * 0.54, 1, 'in'], [s - 0.55, 1], [s - 0.42, 0.7], [s - 0.32, 0.8], [s - 0.06, 0, 'out']], roll: [[0, 0], [0.16, 0.34, 'out'], [0.42, -0.16], [s * 0.36, 0.06], [s * 0.47, -0.2], [s * 0.56, 0.14], [s * 0.68, 0], [s - 0.36, 0.12], [s - 0.1, 0]],
+  paddle: [[0, 1], [0.35, 0.3], [s * 0.34, 0.15], [s * 0.42, 1], [s * 0.56, 0.9], [s * 0.64, 0.1], [s - 0.62, 0.2], [s - 0.45, 1], [s - 0.12, 0]], bend: [[0, 0], [0.2, 0.4, 'out'], [0.5, -0.15], [s * 0.45, 0.25], [s * 0.56, -0.2], [s - 0.4, 0.12], [s - 0.1, 0]], pitch: [[0, 0], [0.2, -0.16, 'in'], [0.5, 0], [s * 0.47, 0.12], [s * 0.55, -0.05], [s - 0.4, 0.13], [s - 0.1, 0]],
+  neck: [[0, 0.3], [0.2, -0.42, 'in'], [0.36, -0.12, 'out'], [0.6, -0.26], [s * 0.36, -0.1], [s * 0.47, 0.32], [s * 0.57, -0.3], [s * 0.7, -0.14], [s - 0.4, 0.22], [s, 0]], hp: [[0, 0.35], [0.22, -0.3, 'in'], [0.4, 0.08], [s * 0.36, -0.05], [s * 0.47, 0.3], [s * 0.57, -0.2], [s * 0.7, -0.05], [s, 0]],
+  hyaw: [[0.4, 0], [0.55, 0.32], [0.68, -0.32], [0.8, 0.22], [0.92, -0.1], [1.05, 0]], htilt: [[0, 0], [0.2, 0.35], [0.55, -0.22], [0.68, 0.24], [0.85, -0.1], [1.05, 0]],   // (it shakes the knock out of its head)
+  jaw: [[0, 0.5], [0.22, 0.02], [0.4, 0.35], [s * 0.36, 0.2], [s * 0.45, 0.55], [s * 0.8, 0.3], [s, 0.1]], snarl: [[0, 0.8], [0.3, 0.1], [s * 0.4, 0.2], [s * 0.48, 0.8], [s, 0.6]],
+  ears: [[0, 1], [s - 0.3, 0.9], [s, 0.4]], mane: [[0, 0.9], [0.3, 0.25], [s, 0.6]], eye: [[0, 1.2], [0.2, 0.05], [0.42, 0.3], [0.55, 0.05], [0.7, 0.5], [0.85, 0.9], [s, 1.1]], squash: [[0.1, 0], [0.2, 0.35, 'out'], [0.4, -0.05], [0.6, 0]], ty: [[0, 0], [0.2, 0.9], [0.5, -0.6], [s * 0.5, 0.7], [s * 0.7, -0.4], [s, 0]], tl: [[0, 0.8], [0.25, 0], [s * 0.47, 0.5], [s * 0.6, 0]] });
 // beaten: it lies down, the mark goes out of it from its tail to its nose, its reflection comes home, it gets up, shakes, and looks at you
 const HEAL = { secs: 7.4, rise: [1.3, 3.7], home: 3.9, up: 4.5, shake: 5.3, call: 6.3, keys: {
   look: [[0, 0], [4.8, 0], [6.4, 1]], lie: [[0, 0], [0.9, 1], [4.2, 1], [5.0, 0]], neck: [[0, 0], [1.0, -0.35], [4.2, -0.35], [5.0, 0.2], [6.2, 0.35], [7.4, 0]], hp: [[0, 0], [1.0, -0.25], [4.2, -0.2], [6.2, 0.3], [7.4, 0]],
@@ -71,14 +83,15 @@ export class Wrackhound {
     // the beads it shakes off, in flight: one draw
     this.beads = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: LOOK.color('wrackhound-bead', '#dfe9f4') }), 96); this.beads.frustumCulled = false; this.beads.visible = false;
     this.beads.userData.noCollide = this.beads.userData.noCameraFade = true; this.jungle.root.add(this.beads); this.flying = [];
-    this.life = new Life(this);
+    this.life = new Life(this); this.flow = Object.fromEntries(FLOWS.map((q) => [q, { y: NaN, v: 0, x: NaN }]));   // (its body's springs: where each is, how fast it goes, and what it was last told)
     this.reset();
   }
   reset() {
-    Object.assign(this.base, STAND); this.x = this.z = 0; this.yaw = this.face; this.speed = 0; this.turning = 0; this.went = 0;
+    Object.assign(this.base, STAND); this.x = this.z = 0; this.yaw = this.face; this.speed = 0; this.turning = 0;
     this.met = this.healed = false; this.gaze = 0; this.voice = 9; this.sick = 0.85; this.line = -1; this.clock = 0; this.count = this.ran = 0; this.force = null; this.last = null;
     this.jig = this.jigV = 0; this.owed = this.skip = 0; this.rage = 0; this.next = 0; this.run = this.gait = this.tense = 0; this.own = 1; this.slide = 0; this.dawdle = 0;
     this.lanes = []; this.cone = this.rings = null; this.flying.length = 0; this.beads.visible = false; this.errand = null; this.turns = 0;
+    this.hip = this.yaw; this.hipV = 0; this.pace = 0; this.brake = this.rear = this.wind = this.air = 0; this.reared = false; this.blink = 2; this.flicks = 1.5; this.ear = this.popped = 0; this.lid = 1; this.hurtAt = -9; for (const q of FLOWS) this.flow[q].y = this.flow[q].x = NaN;
     this.dead.reset(); this.life.reset(); this.play('alone', 9e9, {}); this.plant();
     Object.assign(this.model.pose, this.base, { yaw: this.yaw }); this.model.rage = 0; this.model.t = 0; this.model.reset();
   }
@@ -99,24 +112,30 @@ export class Wrackhound {
   say(mood) { this.voice = 0; if (this.near) sfx.wrackCall(mood); }
   front(k = NOSE, to = _s) { return to.set(this.x + sin(this.yaw) * k, 0, this.z + cos(this.yaw) * k); }
   // walk on, the way it faces, at `v` m/s (it curves round rather than turning on the spot). False: the ground ended
-  amble(v, dt, roam) { const x = this.x, z = this.z; if (!this.keepIn(x + sin(this.yaw) * v * dt, z + cos(this.yaw) * v * dt, roam)) return false; this.speed = hypot(this.x - x, this.z - z) / max(dt, 1e-5) * Math.sign(v); return true; }
+  amble(v, dt, roam) { v = this.pace += (v - this.pace) * (1 - Math.exp(-5 * dt)); const x = this.x, z = this.z; if (!this.keepIn(x + sin(this.yaw) * v * dt, z + cos(this.yaw) * v * dt, roam)) return false; this.speed = hypot(this.x - x, this.z - z) / max(dt, 1e-5) * Math.sign(v); this.paced = true; return true; }
 
   // ---- its feet, at a walk: each stays where it was put until it steps, one after another, two never in the air on one side for long
-  wants(i, to) { const [a, f] = STANCE[i], lead = this.speed * 0.26, y = this.yaw + clamp(this.turning, -2.5, 2.5) * 0.12; return to.set(this.x + cos(y) * a + sin(y) * (f + lead), 0, this.z - sin(y) * a + cos(y) * (f + lead)); }
-  plant() { for (const f of this.feet) { this.wants(f.i, _a); f.x = _a.x; f.z = _a.z; f.t = f.long = 1; f.up = 0; } }
+  wants(i, to, lead = this.speed * 0.26) { const [a, f] = STANCE[i], y = (i < 2 ? this.yaw : this.hip) + clamp(this.turning, -4, 4) * 0.10; return to.set(this.x + cos(y) * a + sin(y) * (f + lead), 0, this.z - sin(y) * a + cos(y) * (f + lead)); }   // (its forefeet under its chest, its hind feet under its hips)
+  plant() { for (const f of this.feet) { this.wants(f.i, _a, f.i < 2 ? 0.07 * this.brake : 0.03 * this.brake); f.x = _a.x; f.z = _a.z; f.t = f.long = 1; f.up = 0; } }   // (braking, its feet are out ahead of it)
+  step(f, long, high, lead) { this.wants(f.i, _a, lead); Object.assign(f, { x0: f.x, z0: f.z, x1: _a.x, z1: _a.z, t: 0, long, high }); }
+  paw(i) { const f = this.feet[i]; this.step(f, 0.17, 0.03, -0.02); this.wants(i, _a, 0.075); f.x0 = _a.x; f.z0 = _a.z; }   // (a forefoot scrapes the ground back under it)
   walk(dt, free) {
     for (const f of this.feet) {
       if (f.t >= 1) continue;
       f.t = min(1, f.t + dt / f.long); const k = smooth(0, 1, f.t);
-      f.x = mix(f.x0, f.x1, k); f.z = mix(f.z0, f.z1, k); f.up = f.high * sin(PI * f.t ** 0.8);
+      f.x = mix(f.x0, f.x1, k); f.z = mix(f.z0, f.z1, k); f.up = f.high * sin(PI * f.t ** 0.85) ** 1.5;
       if (f.t >= 1) { f.up = 0; this.tread(f); }
     }
+    if (this.rear > 0.02 || this.reared) {                            // up on its hind legs: its forefeet hang under its chest, and come down together
+      for (const f of this.feet) if (f.i < 2) { this.wants(f.i, _a, 0.05); f.x = mix(f.x, _a.x, this.rear); f.z = mix(f.z, _a.z, this.rear); f.t = 1; f.up = (0.075 + 0.018 * f.i) * this.rear; if (this.reared && this.rear <= 0.02) { f.up = 0; this.tread(f); } }
+      this.reared = this.rear > 0.02; if (this.reared) return;
+    }
     if (!free) return;
-    const up = this.feet.filter((f) => f.t < 1); if (up.length > 1 || (up.length && up[0].t < 0.55)) return;
+    const quick = abs(this.turning) > 1.6, up = this.feet.filter((f) => f.t < 1); if (up.length > 1 || (up.length && up[0].t < (quick ? 0.2 : 0.55))) return;   // (whipping round, two at a time)
     const far = (i) => this.wants(i, _a).distanceTo(_b.set(this.feet[i].x, 0, this.feet[i].z));
     for (let q = 0; q < 4; q++) {                                     // (whose turn it is, unless it has no need to)
       const i = ORDER[(this.next + q) % 4], f = this.feet[i], need = far(i); if (f.t < 1 || need < 0.022) continue;
-      const long = this.healed ? 0.36 : 0.27; this.wants(i, _a); Object.assign(f, { x0: f.x, z0: f.z, x1: _a.x, z1: _a.z, t: 0, long: long / (1 + abs(this.turning) * 0.25 + max(0, need - 0.09) * 5), high: 0.02 + min(0.025, need * 0.2) }); this.next = (ORDER.indexOf(i) + 1) % 4; break;
+      const long = this.healed ? 0.36 : 0.27; this.step(f, long / (1 + abs(this.turning) * 0.25 + max(0, need - 0.09) * 5), 0.024 + min(0.026, need * 0.25)); this.next = (ORDER.indexOf(i) + 1) % 4; break;
     }
   }
   tread(f) { if (!this.near) return; sfx.wrackStep(this.healed ? 0.35 : 0.55); const J = this.jungle; J.weave.spot(J.weave.press, this.home.x + f.x, this.home.z + f.z, 0.04, 0.8); J.ripples?.push(this.home.x + f.x, this.home.z + f.z, 0.03, 0.5); }
@@ -127,8 +146,8 @@ export class Wrackhound {
     this.sense(dt, P, quiet); this.jelly = body; this.hit = hit; this.knock = knock;
     const toward = this.toward, yaw0 = this.yaw;
     let free = true;
-    this.speed = 0;
-    if (e.state === 'windup') { free = this.move !== 'forerun' && !(this.move === 'shake' && this.t > 0.15); if (this[this.move](S[this.move])) this.rest(S); }
+    this.speed = 0; this.rear = 0; this.paced = false;
+    if (e.state === 'windup') { free = this.move !== 'forerun' ? !(this.move === 'shake' && this.t > 0.15) : this.run < 0.05 && abs(this.turning) > 0.4; if (this[this.move](S[this.move])) this.rest(S); }
     else if (!awake) this.alone(dt);
     else {
       if (!this.met) { this.met = true; this.setDown(); this.play('wake', WAKE.secs, WAKE.keys); e.cool = max(e.cool, WAKE.secs - 0.25); }
@@ -143,9 +162,16 @@ export class Wrackhound {
     this.own += (this.lanes.length || this.move === 'pack' ? -this.own : min(1 - this.own, dt * 4)) * 1; this.own = clamp(this.own, 0, 1);
     this.turning += (wrap(this.yaw - yaw0) / max(dt, 1e-4) - this.turning) * (1 - Math.exp(-10 * dt));
     this.sick += ((e.angry ? 1 : this.met ? 0.8 : 0.85) - this.sick) * (1 - Math.exp(-3 * dt)); this.rage += ((e.angry ? 1 : 0) - this.rage) * (1 - Math.exp(-1.6 * dt));
-    this.fly(dt); this.fade3(dt);
+    if (!this.paced) this.pace *= Math.exp(-8 * dt);
+    this.follow(dt); this.fly(dt); this.fade3(dt);
     if (this.run > 0.5) this.plant(); else this.walk(dt, free);
     this.dead.update(dt, this, P); this.draw(dt, toward);
+  }
+  // its hips come round after its chest, and swing a little past; a hard stop, and being out of breath, pass off
+  follow(dt) {
+    const n = max(1, Math.ceil(dt / 0.008)), h = dt / n, w = this.run > 0.5 ? 22 : 12; for (let k = 0; k < n; k++) { this.hipV += (w * w * wrap(this.yaw - this.hip) - 1.15 * w * this.hipV) * h; this.hip += this.hipV * h; }
+    const lag = clamp(wrap(this.yaw - this.hip), -0.95, 0.95); this.hip = this.yaw - lag; this.brake *= Math.exp(-5.5 * dt);
+    this.wind = clamp(this.wind + (this.run > 0.5 || this.base.shake > 0.5 ? 1.6 : -0.22) * dt, 0, 1); this.air += dt * (1.9 + 8 * this.wind);
   }
   sense(dt, P, quiet) {
     this.dt = dt; this.t += dt; this.clock += dt; this.P = P; this.quiet = quiet; this.px = P.x - this.home.x; this.pz = P.z - this.home.z;
@@ -178,7 +204,7 @@ export class Wrackhound {
     e.clearTele(); e.state = 'idle'; e.locked = false; this.lanes.length = 0;
     if (!slipped) { e.cool = S[this.move].rest; this.play('stand', 9e9, {}); return; }
     this.slipping = false; e.cool = e.angry ? S.forerun.angrySlip : S.forerun.slip;   // the opening: down on the wet salt
-    this.play('slip', e.cool, slipKeys(e.cool)); this.fade = 0.08; sfx.wrackSkid(); juice.feel('impact'); this.slideAt = S.forerun.slide / 0.3; this.slideYaw = this.yaw;
+    this.play('slip', e.cool, slipKeys(e.cool)); this.fade = 0.08; this.brake *= 0.4; sfx.wrackSkid(); juice.feel('impact'); this.slideAt = S.forerun.slide / 0.3; this.slideYaw = this.yaw;
   }
   cancel() { this.clearPrints(); this.lanes.length = 0; this.cone = this.rings = null; this.slipping = false; this.run = 0; this.plant(); this.play('stand', 9e9, {}); }   // you left its ground (its Warnings are gone with e.tele)
 
@@ -237,6 +263,7 @@ export class Wrackhound {
   splash(x, z, n, speed = 0.4) { const p = this.spot(x, z, _b, 0.01); this.owner?.fx.burst(p, LOOK.list('wrackhound-splash', ['#dfe9f4', '#8fa6c0', '#c8d4e2']), n, 0.004, speed, p.y - 0.01); }
   streak(p, vx, vz, size = 0.014) { this.owner.fx.glow.emit(p, _hot.copy(this.color), size, size * 0.3, 0.24, 0.9, _c.set(vx, 0.12, vz), 0.5); }
   bounce(k) { this.jigV += k; }
+  shove(q, v) { this.flow[q].v += v; }                                // knock one of its body's springs: it gives, swings past, and settles
   struck(dmg, from, push) {
     const O = this.owner, c = _b.copy(this.P).setY(this.P.y + this.jelly.height * 0.5);
     this.hit(dmg, 'wrackhound', from); this.knock(from, push);
@@ -248,7 +275,7 @@ export class Wrackhound {
   forerunStart() {
     this.lanes.length = 0; this.at = 0; this.slipping = false;
     this.lanes.push({ t0: 0 });
-    this.play('forerun', 9e9, { mane: [[0, 0.7], [0.3, 1]], ears: [[0, 0.4], [0.2, 1]], look: [[0, 1]], eye: [[0, 1.3]], tl: [[0, 0.2], [0.3, 0.7]] });
+    this.play('forerun', 9e9, { mane: [[0, 0.7], [0.3, 1]], ears: [[0, 0.4], [0.2, 1]], look: [[0, 1]], eye: [[0, 1.3], [0.3, 0.75]], tl: [[0, 0.2], [0.15, 0], [0.45, 0.8]], snarl: [[0, 0.3], [0.3, 1]] });
     sfx.wrackGrowl();
   }
   // where a lane from (x, z) goes: through you and `past=` beyond, no further than the ground; if there is no ground that way, the nearest way there is
@@ -267,7 +294,7 @@ export class Wrackhound {
         if (u < w * S.lock || L.yaw === undefined) this.aim(L, S);
         L.warn ||= this.warn('lane', L.x, L.z, this.owner.stripGeo, this.tele('strip'), _a.set(S.width, 1, L.len + NOSE), _c.set(S.width, S.height, L.len + NOSE), L.yaw);
         this.place(L.warn, L.x, L.z, L.yaw); for (const m of L.warn) m.scale.z = L.len + NOSE; this.fill(L.warn, 0);
-        if (u >= w) { L.loose = true; sfx.wrackLoose(); sfx.wrackGhost(ahead); this.quake(L.x, L.z, 1); this.splash(L.x, L.z, 5, 0.35); if (angry && i + 1 < this.many) this.lanes.push({ t0: L.t0 + S.every }); }
+        if (u >= w) { L.loose = true; sfx.wrackLoose(); sfx.wrackGhost(ahead); this.quake(L.x, L.z, 1); this.splash(L.x, L.z, 5, 0.35); if (i === this.at) { this.shove('y', 0.35); this.shove('neck', 3.4); this.shove('hp', -3); this.shove('arch', 4); } if (angry && i + 1 < this.many) this.lanes.push({ t0: L.t0 + S.every }); }
       }
       if (L.loose) {                                                  // the reflection, running
         const f = clamp((u - w) / ahead, 0, 1), g = L.g, d = f * L.len; L.f = f;
@@ -283,9 +310,10 @@ export class Wrackhound {
       this.tense = min(1, this.tense + dt * 5); this.run = max(0, this.run - dt * 7);
       if (L?.yaw !== undefined) this.turnTo(L.yaw, 12, dt, this.at ? 11 : 5); return false;
     }
-    if (!L.go) { L.go = true; L.d = 0; this.yaw = L.yaw; this.drop(L.warn); L.warn = null; this.x0 = this.x - L.x; this.z0 = this.z - L.z; sfx.wrackRush(L.len / S.speed); juice.feel('impact'); this.splash(this.x, this.z, 8, 0.6); }
+    if (!L.go) { L.go = true; L.d = 0; this.yaw = L.yaw; this.drop(L.warn); L.warn = null; this.x0 = this.x - L.x; this.z0 = this.z - L.z; sfx.wrackRush(L.len / S.speed); juice.feel('impact'); this.splash(this.x, this.z, 8, 0.6); this.gait = 0.1; this.brake = 0; this.bounce(-5); this.shove('pitch', 2.6); this.shove('arch', -5); this.shove('ahead', 0.5); }   // (off its hind legs, long)
     this.tense = max(0, this.tense - dt * 12); this.run = min(1, this.run + dt * 12);
-    const v = S.speed * smooth(-0.04, 0.1, t - (L.start ??= t)), was = L.d; L.d = min(L.len, L.d + v * dt); this.gait += (L.d - was) / STRIDE;
+    const v = S.speed * smooth(-0.04, 0.1, t - (L.start ??= t)) * mix(0.4, 1, smooth(0, 0.18, L.len - (L.d || 0))), was = L.d;   // (it brakes over its last strides)
+    L.d = min(L.len, L.d + v * dt); this.gait += (L.d - was) / STRIDE;
     if (Math.floor(L.d / 0.28) !== Math.floor(was / 0.28)) { sfx.wrackRun(); this.splash(this.x - L.dx * 0.1, this.z - L.dz * 0.1, 4, 0.5); this.quake(this.x, this.z, 0.6); }
     const slack = max(0, 1 - L.d / 0.15); this.x = L.x + L.dx * L.d + this.x0 * slack; this.z = L.z + L.dz * L.d + this.z0 * slack; this.speed = v;
     if (Math.random() < 60 * dt) this.streak(this.spot(this.x + (Math.random() - 0.5) * 0.08, this.z + (Math.random() - 0.5) * 0.08, _c, 0.03 + 0.12 * Math.random()), -L.dx * 0.5, -L.dz * 0.5, 0.012);
@@ -293,7 +321,8 @@ export class Wrackhound {
     const a = max(0, was - RUMP), b = min(L.len + NOSE, L.d + NOSE); _dir.set(L.dx, 0, L.dz); this.swept = max(this.swept || 0, b);
     if (!L.caught && laneHits(this.spot(L.x + L.dx * a, L.z + L.dz * a, _b), _dir, b - a, S.width, S.height, this.P, this.jelly)) { L.caught = true; this.struck(S.dmg, this.spot(this.x, this.z, _c), S.knock); juice.feel('impact-big'); }
     if (L.d < L.len) return false;
-    L.done = true; this.at++; this.ran++; this.quake(this.x + L.dx * 0.1, this.z + L.dz * 0.1, 1.2); this.splash(this.x + L.dx * 0.12, this.z + L.dz * 0.12, 8, 0.55);
+    L.done = true; this.at++; this.ran++; this.brake = 1; this.bounce(3); this.shove('pitch', -1.6);   // (`brake` carries what is left of its way on over its forefeet)
+    this.quake(this.x + L.dx * 0.1, this.z + L.dz * 0.1, 1.2); this.splash(this.x + L.dx * 0.12, this.z + L.dz * 0.12, 8, 0.55);
     if (this.at < this.many) { if (!angry) this.lanes.push({ t0: t + S.again }); return false; }
     this.slipping = this.ran % 3 === 0;                               // every third run its feet go
     return true;
@@ -305,9 +334,16 @@ export class Wrackhound {
   bitesStart(S) {
     const all = this.e.angry ? S.angryBites : S.bites, end = this.round === all - 1, w = (this.e.angry ? S.angryWindup : S.windup) * (this.round ? S.again : 1), h = w + S.strike, long = h + S.settle * (end ? 1 : 0.35), far = end ? 1 : 0.6;
     this.when = { w, h }; this.big = end ? S.last : 1; if (!this.round || end) sfx.wrackGrowl();
-    this.play('bites', long, { look: [[0, 1], [w * S.lock, 0.8], [w, 0]], neck: [[0, 0], [w * 0.7, 0.28 * far + 0.1, 'out'], [w, 0.3 * far + 0.1], [h, -0.12, 'in'], [long, 0]], hp: [[0, 0], [w * 0.7, 0.3], [w, 0.3], [h, -0.18, 'in'], [long, 0]],
-      jaw: [[0, 0.1], [w * 0.65, 0.9, 'out'], [h - 0.015, 1], [h + 0.02, 0, 'in'], [h + 0.2, 0.05], [long, 0.2]], ahead: [[0, 0], [w * 0.7, -0.035 * far, 'out'], [w, -0.04 * far], [h, 0.055 + 0.02 * far, 'out'], [long, 0]], y: [[0, 0], [w * 0.7, -0.03 * far], [h, 0.005], [long, 0]],
-      pitch: [[0, 0], [w, 0.06], [h, -0.07, 'in'], [long, 0]], squash: [[0, 0], [w, 0.22], [h, -0.2, 'out'], [h + 0.15, 0.1], [long, 0]], ears: [[0, 0.7], [w, 1]], mane: [[0, 0.8], [w, 1], [long, 0.8]], eye: [[0, 1.2], [w, 1.4], [h, 0.4], [h + 0.15, 1.2]], htilt: [[0, 0], [w, 0.16 * (this.round % 2 ? 1 : -1)], [h, -0.2 * (this.round % 2 ? 1 : -1)], [long, 0]] });
+    // back on its haunches and coiled, its head drawn up and to one side; then all of it goes forward behind its jaws, past you to the other side, and rocks back. Each comes
+    // out of the end of the last, from the other side. For the last it rears up, and tears at what it has
+    const q = this.round % 2 ? 1 : -1, up = w * 0.72, held = w - 0.03;
+    this.play('bites', long, { look: [[0, 1], [w * S.lock, 0.8], [w, 0]],
+      neck: [[0, -0.05], [w * 0.25, -0.10], [up, 0.36 * far + 0.12, 'out'], [held, 0.42 * far + 0.12], [h, -0.26, 'in'], [h + 0.10, 0], [long, 0]], hp: [[0, -0.05], [up, 0.42, 'out'], [held, 0.48], [h, -0.34, 'in'], [h + 0.10, 0.08], [long, 0]],
+      nyaw: [[0, -0.12 * q], [up, 0.32 * q], [held, 0.36 * q], [h, 0, 'in'], ...(end ? [[h + 0.06, -0.3 * q], [h + 0.13, 0.26 * q], [h + 0.20, -0.18 * q]] : [[h + 0.07, -0.26 * q]]), [long, end ? 0 : -0.14 * q]], htilt: [[0, 0], [up, 0.24 * q], [h, -0.28 * q], ...(end ? [[h + 0.10, 0.3 * q], [h + 0.18, -0.2 * q]] : []), [long, 0]],
+      bend: [[0, -0.1 * q], [up, 0.26 * q], [h, -0.06 * q, 'in'], [h + 0.08, -0.18 * q], [long, 0]], arch: [[0, 0.1], [up, 0.42], [held, 0.46], [h, -0.42, 'out'], [h + 0.12, 0.15], [long, 0]],
+      ahead: [[0, 0], [up, -0.045 - 0.03 * far, 'out'], [held, -0.05 - 0.035 * far], [h, 0.075 + 0.03 * far, 'out'], [h + 0.10, 0.045], [long, 0]], y: [[0, 0], [up, end ? 0.012 : -0.026], [held, end ? 0.016 : -0.03], [h, -0.012, 'in'], [long, 0]], pitch: [[0, 0], [up, end ? 0.30 : 0.10], [held, end ? 0.34 : 0.12], [h, -0.13, 'in'], [h + 0.10, -0.02], [long, 0]],
+      jaw: [[0, 0.15], [w * 0.25, 0.1], [up, 0.8, 'out'], [h - 0.015, 1], [h + 0.02, 0, 'in'], [h + 0.2, 0.04], [long, 0.2]], squash: [[0, 0], [w, 0.24], [h, -0.24, 'out'], [h + 0.12, 0.14], [long, 0]], snarl: [[0, 0.5], [w * 0.4, 1], [h + 0.1, 1], [long, 0.6]],
+      ears: [[0, 0.7], [w, 1]], mane: [[0, 0.8], [w, 1], [long, 0.8]], eye: [[0, 1.2], [w, 1.4], [h, 0.25], [h + 0.15, 1.1]], tl: [[0, 0.3], [up, 0.05], [h, 0.9, 'out'], [long, 0.3]] });
   }
   bites(S) {
     const { w, h } = this.when, t = this.t, R = S.reach * this.big, dir = _dir;
@@ -318,6 +354,8 @@ export class Wrackhound {
       this.place(this.cone, ax, az, this.yaw); this.fill(this.cone, t / h);
     }
     if (this.now(h - 0.09)) sfx.wrackBite(0.09);
+    if (this.big > 1 && t < h) this.rear = smooth(w * 0.3, w * 0.8, t) * smooth(h, h - S.strike, t);
+    else if (this.now(h - S.strike)) for (const f of this.feet) if (f.i < 2) this.step(f, S.strike + 0.02 * f.i, 0.035, 0.07);   // (it goes for you off its forefeet)
     if (this.now(h)) {
       this.drop(this.cone); this.cone = null; const apex = this.spot(ax, az), O = this.owner; juice.feel('impact-big'); this.bounce(3);
       if (coneHits(apex, dir, R, S.half, this.P, this.jelly)) this.struck(S.dmg, apex, S.knock);
@@ -326,7 +364,7 @@ export class Wrackhound {
       this.quake(ax + dir.x * R * 0.6, az + dir.z * R * 0.6, 1.1);
       this.stepped = 0;
     }
-    if (t > h && this.stepped < S.step) { const d = min(S.step - this.stepped, S.step / 0.16 * this.dt); this.stepped += d; if (this.far > 0.22) this.amble(d / this.dt, this.dt, ROAM + 0.2); }   // each bite carries it a step at you
+    if (t > h && this.stepped < S.step) { const d = min(S.step - this.stepped, S.step / 0.16 * this.dt); this.stepped += d; if (this.far > 0.22) { this.pace = d / this.dt; this.amble(this.pace, this.dt, ROAM + 0.2); } }   // each bite carries it a step at you
     if (t < this.secs) return false;
     if (++this.round < (this.e.angry ? S.angryBites : S.bites)) { this.bitesStart(S); return false; }
     return true;
@@ -337,8 +375,8 @@ export class Wrackhound {
   shakeStart(S) {
     const n = this.e.angry ? S.angryWaves : S.waves, w = S.windup; this.when = { lands: Array.from({ length: n }, (_, i) => w + i * S.every) }; const last = this.when.lands[n - 1], end = last + S.settle;
     this.rings = []; this.x1 = this.x; this.z1 = this.z; this.y1 = this.yaw;
-    this.play('shake', end, { look: [[0, 0.6], [0.15, 0]], y: [[0, 0], [0.2, -0.02], [last, -0.012], [end, 0]], shake: [[0, 0], [0.12, 0.35], [0.3, 1, 'out'], [last - 0.12, 1], [last + 0.1, 0]], mane: [[0, 0.8], [0.3, 1], [last, 1], [end, 0.5]], ears: [[0, 0.5], [0.2, 1], [last, 1], [end, 0.4]],
-      eye: [[0, 1], [0.2, 0.05], [last, 0.05], [last + 0.15, 1.2]], jaw: [[0, 0.1], [0.3, 0.35], [last, 0.3], [end, 0.1]], neck: [[0, 0], [0.25, -0.12], [last, -0.05], [end, 0]], tl: [[0, 0.2], [0.3, 0.6], [end, 0.2]] });
+    this.play('shake', end, { look: [[0, 0.6], [0.15, 0]], y: [[0, 0], [0.16, -0.035], [0.34, -0.008], [last, -0.014], [last + 0.16, 0.012], [end, 0]], shake: [[0, 0], [0.12, 0.2], [0.3, 1.1, 'out'], [(w + last) / 2, 0.75], [last - 0.14, 1.15], [last + 0.06, 0]], htilt: [[0, 0], [0.16, 0.4], [0.32, 0], [last, 0], [last + 0.14, -0.25], [end, 0]], nyaw: [[0, 0], [0.16, 0.3], [0.34, 0]], arch: [[0, 0], [0.16, 0.35], [0.4, 0.05], [last, 0.1], [last + 0.14, -0.2], [end, 0]], snarl: [[0, 0.4], [0.3, 0.7], [end, 0.4]], mane: [[0, 0.8], [0.3, 1], [last, 1], [end, 0.5]], ears: [[0, 0.5], [0.2, 1], [last, 1], [end, 0.4]],
+      eye: [[0, 1], [0.2, 0.05], [last, 0.05], [last + 0.15, 1.2]], jaw: [[0, 0.1], [0.3, 0.35], [last, 0.3], [end, 0.1]], neck: [[0, 0], [0.16, -0.25], [0.34, -0.08], [last - 0.04, -0.12], [last + 0.14, 0.34, 'out'], [end, 0]], hp: [[last, 0], [last + 0.14, 0.28, 'out'], [end, 0]], tl: [[0, 0.2], [0.3, 0.6], [end, 0.2]] });
     sfx.wrackShake(last - 0.05);
   }
   shake(S) {
@@ -382,7 +420,7 @@ export class Wrackhound {
 
   // ---- beaten: it isn't broken, it's well
   beaten() {
-    this.clearPrints(); this.healed = true; this.lanes.length = 0; this.cone = this.rings = null; this.slipping = false; this.run = this.tense = 0; this.plant(); this.thawed = 0;
+    this.clearPrints(); this.healed = true; this.lanes.length = 0; this.cone = this.rings = null; this.slipping = false; this.tense = 0; if (this.run > 0.5) this.plant(); this.run = 0; this.thawed = 0;
     this.play('heal', HEAL.secs, HEAL.keys); this.show = HEAL.secs;   // (s its fight view stays, to see it get well)
   }
   // for the rest of the run (elites.js decor): it lives on its high ground (wrackhound-life.js)
@@ -403,7 +441,7 @@ export class Wrackhound {
     } else { this.own = 1; free = this.life.update(dt, this.toward); this.thawed = min(1, this.thawed + dt / LOOK.num('wrackhound-thaw', 45)); }
     this.dead.thaw = this.thawed;                                     // and the salt round its dead thins, and one after another they go
     this.turning += (wrap(this.yaw - yaw0) / max(dt, 1e-4) - this.turning) * (1 - Math.exp(-10 * dt));
-    this.walk(dt, free); this.dead.update(dt, this, P); this.draw(dt, this.toward);
+    this.rear = 0; this.follow(dt); this.walk(dt, free); this.dead.update(dt, this, P); this.draw(dt, this.toward);
   }
 
   // ---- what it's doing now, onto the model
@@ -411,25 +449,46 @@ export class Wrackhound {
     const B = this.base, O = this.pose, K = this.keys, t = this.t, k = smooth(0, this.fade, t), e = this.e, c = this.clock, M = this.model, calm = this.quiet ? 0 : 1, F = this.feet;
     for (let i = 0; i < CH.length; i++) { const q = CH[i], v = K[q] ? read(K[q], t) : STAND[q]; O[q] = B[q] = this.from[q] + (v - this.from[q]) * k; }
     O.run = this.run; O.gait = this.gait; if (this.move !== 'forerun') { this.tense = max(0, this.tense - dt * 5); if (this.move !== 'slip') this.run = max(0, this.run - dt * 6); }
-    // low and loaded before it runs
-    O.y -= 0.045 * this.tense; O.ahead -= 0.02 * this.tense; O.pitch -= 0.05 * this.tense; O.neck -= 0.15 * this.tense; O.jaw += 0.12 * this.tense; if (this.run > 0) { O.neck += 0.1 * this.run; O.jaw += 0.35 * this.run; }
-    // walking: the head swings low, the shoulders roll as each side swings through, and it leans into a turn
-    const go = clamp(this.speed / STROLL, 0, 1.3) * (1 - this.run); this.went += this.speed * dt; const beat = this.went / 0.2 * TAU;
-    O.y += 0.25 * (F[0].up + F[1].up + F[2].up + F[3].up) * 0.25; O.roll += (1.4 * (F[1].up + F[3].up - F[0].up - F[2].up) + 0.02 * go * sin(beat * 0.5)) * calm; O.pitch += 0.6 * (F[0].up + F[1].up - F[2].up - F[3].up) * calm;
-    O.neck -= 0.1 * go; O.hp += 0.05 * go * sin(beat) * calm; O.nyaw += 0.1 * go * sin(beat * 0.5) * calm; O.bend += clamp(this.turning, -3, 3) * 0.13; O.roll -= clamp(this.turning, -3, 3) * 0.03 * calm; O.ty += 0.12 * sin(c * 0.9) + 0.2 * go * sin(beat * 0.5);
-    if (this.move === 'stand' && this.met && !this.healed) { O.mane = max(O.mane, 0.6); O.ears = max(O.ears, 0.35 + 0.2 * sin(c * 1.3)); O.jaw += 0.12 * smooth(0.3, 1, sin(c * 0.8)); }
+    // low and loaded before it runs, treading from hip to hip, faster and wider as its reflection nears the end; its head up and its forelegs out to stop
+    const T = this.tense, rock = T * (0.5 + 0.5 * (this.lanes[this.at]?.f || 0)) * sin(c * 17); O.y -= 0.052 * T; O.ahead -= 0.045 * T; O.pitch -= 0.09 * T; O.arch += 0.28 * T; O.neck -= 0.2 * T; O.hp += 0.12 * T; O.jaw += 0.12 * T; O.sway += 0.14 * rock; O.bend += 0.08 * rock; O.ty += 0.4 * rock;
+    if (this.run > 0) { O.neck += 0.1 * this.run; O.jaw += 0.35 * this.run; }
+    const stop = this.brake * (1 - this.run * 0.6); O.pitch -= 0.17 * stop; O.neck += 0.42 * stop; O.arch += 0.42 * stop; O.ahead += 0.06 * stop; O.y -= 0.022 * stop;
+    // walking: everything comes from its feet. The chest turns with the foreleg that reaches, the hips with the hind one, so its back winds from side to side; the side
+    // whose foot is off the ground drops; it sinks between two strides, head after shoulders
+    const go = clamp(this.speed / STROLL, 0, 1.3) * (1 - this.run), on = 1 - this.run, reach = (f) => { const y = f.i < 2 ? this.yaw : this.hip; return clamp((f.x - this.x) * sin(y) + (f.z - this.z) * cos(y) - STANCE[f.i][1], -0.09, 0.09); }, a = F.map(reach), fore = (a[1] - a[0]) * on, hind = (a[3] - a[2]) * on;
+    const lag = wrap(this.yaw - this.hip); O.yaw = this.yaw - lag * 0.5 + (fore + hind) * 0.8; O.bend += lag + (fore - hind) * 2;
+    O.y += 0.06 * (F[0].up + F[1].up + F[2].up + F[3].up) - 0.18 * (abs(fore) + abs(hind)); O.roll += (2.2 * (F[1].up - F[0].up) + 1.2 * (F[3].up - F[2].up)) * calm; O.sway += 4 * (F[3].up - F[2].up) * calm; O.pitch += (1.5 * (F[0].up + F[1].up) - 0.9 * (F[2].up + F[3].up) - 0.5 * (abs(fore) - abs(hind))) * (1 - this.rear) * calm;
+    O.neck -= 0.12 * go + 2.4 * abs(fore) * calm; O.hp += 1.5 * abs(fore) * calm; O.nyaw -= fore * 1.7 * calm; O.roll -= clamp(this.turning, -4, 4) * 0.035 * calm; O.htilt += clamp(this.turning, -3, 3) * 0.05 * calm; O.ty += 0.12 * sin(c * 0.9) - hind * 3;
+    if (this.move === 'stand' && this.met && !this.healed) { O.mane = max(O.mane, 0.6); O.ears = max(O.ears, 0.35 + 0.2 * sin(c * 1.3)); O.snarl = max(O.snarl, 0.35 + 0.35 * smooth(0.2, 1, sin(c * 0.8))); O.jaw += 0.12 * smooth(0.3, 1, sin(c * 0.8)); }
+    // alive: it breathes, harder after a run; stands on one side, then the other; blinks; an ear turns; as it snarls it quivers
+    const rest = 1 - max(go, this.run, T), chance = abs(sin(c * 91.7)); O.puff = sin(this.air) * (0.45 + 0.55 * this.wind); O.jaw += (0.05 + 0.09 * sin(this.air)) * this.wind; O.neck += 0.03 * O.puff; O.sway += 0.05 * sin(c * 0.71) * rest * calm; O.roll += 0.03 * sin(c * 0.71 - 0.5) * rest * calm; O.hyaw += 0.06 * sin(c * 0.53) * sin(c * 1.7) * rest; O.jaw += 0.025 * O.snarl * sin(c * 47);
+    if ((this.blink -= dt) < 0) { this.blink = 1.2 + 3.4 * chance; this.lid = 0; } this.lid += dt; O.eye *= 1 - 0.95 * smooth(0, 0.06, this.lid) * smooth(0.17, 0.09, this.lid);
+    if ((this.flicks -= dt) < 0) { this.flicks = 0.7 + 2.6 * chance; this.ear = chance > 0.5 ? 1 : -1; } this.ear *= Math.exp(-9 * dt); O.flick += this.ear;
     this.jigV += (-150 * this.jig - 10 * this.jigV) * min(dt, 0.04); this.jig += this.jigV * min(dt, 0.04); O.squash += clamp(this.jig * 0.05, -0.3, 0.3) * calm;
-    const pop = e?.dead ? 0 : e?.hitPop || 0, live = e?.dead ? 0 : 1; O.roll += (e?.flinch || 0) * 0.3 * live; O.pitch += (e?.tilt || 0) * 0.25 * live; O.squash += pop * 0.16; O.eye *= 1 - pop * 0.5; O.ears = max(O.ears, pop);
-    if (pop > 0.9 && (this.hurtAt ?? -9) < c - 0.3 && this.near) { this.hurtAt = c; sfx.wrackHurt(); sfx.wrackChime(0.5); }
+    // hit: it buckles away from you, its head thrown aside, ears flat, eyes shut, teeth bared; less while it is at something, or was hit a moment ago
+    const pop = e?.dead ? 0 : e?.hitPop || 0, live = e?.dead ? 0 : 1; O.roll += (e?.flinch || 0) * 0.3 * live; O.pitch += (e?.tilt || 0) * 0.25 * live; O.squash += pop * 0.16; O.eye *= 1 - pop * 0.7; O.ears = max(O.ears, pop); O.snarl = max(O.snarl, pop);
+    if (pop > 0.5 && pop > this.popped && this.hurtAt < c - 0.3) {
+      const was = this.hurtAt; this.hurtAt = c; if (this.near) { sfx.wrackHurt(); sfx.wrackChime(0.5); }
+      const k = (e.state === 'windup' ? 0.4 : 1) * (c - was < 1 ? 0.65 : 1) * calm, off = wrap(toward - this.yaw), q = abs(off) < 0.15 ? (chance > 0.5 ? 1 : -1) : off > 0 ? 1 : -1; this.shove('nyaw', -10 * q * k); this.shove('htilt', 9 * q * k); this.shove('bend', -6 * q * k); this.shove('roll', 3.4 * q * k); this.shove('neck', -6 * k); this.shove('y', -0.6 * k); this.shove('ahead', -0.9 * cos(off) * k);
+    }
+    this.popped = pop;
     this.voice += dt; if (this.voice < 1) O.jaw = max(O.jaw, smooth(0.02, 0.15, this.voice) * smooth(1, 0.6, this.voice) * 0.5);
     // its head keeps you in sight, its neck a little too
-    const want = clamp(wrap(toward - this.yaw), -1.5, 1.5) * O.look * (1 - this.run); this.gaze += (want - this.gaze) * (1 - Math.exp(-6 * dt));
-    O.nyaw += this.gaze * 0.45; O.hyaw += this.gaze * 0.55;
-    O.yaw = this.yaw; O.x = this.x + sin(this.yaw) * O.ahead; O.z = this.z + cos(this.yaw) * O.ahead;
+    const want = clamp(wrap(toward - this.yaw), -1.5, 1.5) * O.look * (1 - this.run); this.gaze += (want - this.gaze) * (1 - Math.exp(-9 * dt));
+    O.nyaw += this.gaze * 0.45; O.hyaw += this.gaze * 0.55; O.bend += 0.24 * O.nyaw * on; O.arch -= 0.18 * O.neck * on; O.pitch += 0.08 * O.neck * on; O.y += 0.007 * O.shake * abs(sin(c * 15.5)) * calm;   // (its shoulders go some of the way with its head)
+    this.settle(O, dt); O.x = this.x + sin(this.yaw) * O.ahead; O.z = this.z + cos(this.yaw) * O.ahead;
     for (const q in REST) M.pose[q] = O[q];
     M.sick = this.sick; M.line = this.line; M.hope = this.healed ? 1 : this.met ? 0.2 : 0.1; M.rage = this.healed ? 0 : this.rage; M.own = this.own;
     M.uniforms.uFlash.value = pop * LOOK.num('wrackhound-flash', 0.14);
     this.owed += dt; if (this.far > 2.8 && e?.state !== 'windup' && ++this.skip % 4) return;
     M.update(this.owed); this.owed = 0;
+  }
+  // what it is told, through its body's springs (FLOW), in small steps so it is the same at any frame rate
+  settle(O, dt) {
+    const n = max(1, Math.ceil(dt / 0.008)), h = dt / n;
+    for (let i = 0; i < FLOWS.length; i++) {
+      const q = FLOWS[i], s = this.flow[q], [hz, damp, lead] = FLOW[q], x = O[q]; if (!Number.isFinite(s.y) || !(dt > 0)) { s.y = s.x = x; s.v = 0; continue; }
+      const w = TAU * hz, go = (x - s.x) / dt; for (let k = 1; k <= n; k++) { s.v += (w * w * (s.x + go * h * k - s.y) + damp * w * (lead * go - 2 * s.v)) * h; s.y += s.v * h; } s.x = x; O[q] = s.y;
+    }
   }
 }

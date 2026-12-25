@@ -14,7 +14,7 @@ import { STAGES } from '../stages.js';
 import { hostile, TeleMaterial, VolumeMaterial } from '../vfx.js';
 import { juice } from '../juice.js';
 import { LOOK } from '../look.js';
-import { freeVoices, sfx } from '../sfx.js';
+import { cueLog, freeVoices, sfx } from '../sfx.js';
 import { ATTACKS as ELITE_ATTACKS } from '../elites.js';
 import { ATTACKS as VACUUM_ATTACKS } from '../vacuum.js';
 import { ATTACKS as CLOG_ATTACKS } from '../clog.js';
@@ -175,6 +175,17 @@ export function feelSpy(fx = G().run.elites.fx) {
 }
 export const STORIES = {};
 export const story = (name, s) => { STORIES[name] = s; };
+
+// how often `cue` plays as an Elite is hit: with no hits (2 s), on one hit, and in 5 s of a hit every 4 frames, at each frame
+// rate; then again after its fight starts over
+export function hurtCues(start, cue) {
+  const { GAME } = G(), out = {};
+  for (const fps of [60, 30, 'again']) {
+    const e = start(null); if (fps === 'again') { e.brain.hurtAt = 1e3; e.brain.reset(); } e.cool = 1e9; e.hp = e.maxHp = 1e9; const log = cueLog(() => 0), run = (secs, every) => { const n = log.length; for (let i = 0; i < secs * (fps === 30 ? 30 : 60); i++) { if (every && i % every === 0) e.damage(1); GAME.step(fps === 30 ? 1 / 30 : 1 / 60); } return log.slice(n).filter((x) => x.cue === cue).length; };
+    step(fps === 'again' ? 200 : 0); out[fps] = [run(2, 0), run(1, 1e9), run(5, 4)]; cueLog(null);
+  }
+  return { ...out, good: Object.values(out).every(([none, one, many]) => none === 0 && one === 1 && many >= 7 && many <= 10) };
+}
 
 // ------------------------------------------------------------------ shared by more than one area
 // collapsing onto the jelly. The tour: the act's start, every vent's landing spot (the raised

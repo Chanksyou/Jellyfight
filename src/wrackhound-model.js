@@ -8,7 +8,8 @@
 //   shade    the dark under it on the ground
 //   glass    itself upside down in the wet floor (shore-mirror.js): its own under its feet (`own`), and up to three that have run off by themselves (`ghosts`)
 // Nothing is allocated per frame. `pose` (REST) is what it is doing at one moment; `feet` are where its four feet are put (by its fight), unless it gallops
-// (`run`): then its legs are taken from `gait`. Its head, ears, mane and tail read the pose of a moment ago from `past`, so they trail by themselves.
+// (`run`): then its legs are taken from `gait`. Its head reads the pose of a moment ago from `past`; its ears and tail are loose on springs (`flop`), dragged by
+// whatever carries them, so they trail, swing on and settle by themselves.
 import * as THREE from 'three';
 import { SHARED, lit } from './jungle-shader.js';
 import { LOOK } from './look.js';
@@ -23,10 +24,10 @@ export const smooth = (a, b, v) => { const k = clamp((v - a) / (b - a)); return 
 // One moment of it. Lengths in metres from its spot, angles in radians.
 export const REST = {
   x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0,                        // the trunk: where (y: above or below its standing height), which way, nose up, on its side
-  bend: 0, arch: 0,                                                   // its spine: bent aside (+ toward its left), rounded up (- stretched hollow)
+  bend: 0, arch: 0, sway: 0, puff: 0,                                 // its spine: bent aside (+ toward its left), rounded up (- stretched hollow), its hips rolled under it (its chest the other way); its ribs filled
   neck: 0, nyaw: 0, hyaw: 0, hp: 0, htilt: 0,                         // the neck lifted over its low-slung carriage; neck and head turned; the head nodding (+ up), cocked
-  jaw: 0.05, ears: 0, eye: 1, mane: 0.3,                              // mouth open; ears pricked (0) to flat back (1); eyes open; the mane lying (0) to bristling (1)
-  shake: 0, splay: 0, lie: 0, squash: 0,                              // shaking its coat out like a wet dog; legs slid out flat from under it; lying down, paws before it; squashed (- stretched)
+  jaw: 0.05, ears: 0, flick: 0, eye: 1, snarl: 0, mane: 0.3,          // mouth open; ears pricked (0) to flat back (1), one of them flicked (+ left, - right); eyes open; its lip up off its teeth, its muzzle in folds; the mane lying (0) to bristling (1)
+  shake: 0, splay: 0, lie: 0, paddle: 0, squash: 0,                   // shaking its coat out like a wet dog; legs slid out flat from under it; lying down, paws before it; its legs scrabbling as it is down; squashed (- stretched)
   ty: 0, tl: 0, run: 0, gait: 0,                                      // the tail swung aside, lifted; how much its legs gallop, and where in the stride they are
 };
 const CH = Object.keys(REST), HIST = 48;
@@ -59,10 +60,15 @@ function lighter(B, cell, under = 0) {
   const ix = []; for (let t = 0; t < B.index.length; t += 3) { const a = of[B.index[t]].one, b = of[B.index[t + 1]].one, c = of[B.index[t + 2]].one; if (a !== b && b !== c && a !== c) ix.push(a, b, c); }
   return ix;
 }
+// how much a point of its skin goes up with its lip as it snarls: along the edge of the upper lip, less toward the bridge of its nose, none at the tip or on its teeth
+function lip(B, i) {
+  if (B.kind[i] !== 0 && B.kind[i] !== 2) return 0; let head = 0; for (let c = 0; c < 4; c++) if (B.bone[i * 4 + c] === B.at.head) head += B.weight[i * 4 + c] / 255;
+  const y = B.pos[i * 3 + 1] * B.scale, z = B.pos[i * 3 + 2] * B.scale; return head * smooth(0.040, 0, y - 0.147 - (0.3 - z) * 0.2) * smooth(0.205, 0.245, z) * smooth(0.306, 0.285, z);
+}
 const attr = (a, n, norm = false) => new THREE.BufferAttribute(a, n, norm);
 function skinOf(B) {
   const n = B.kind.length, g = new THREE.BufferGeometry(), pos = new Float32Array(n * 3), col = new Uint8Array(n * 4), own = new Uint8Array(n * 4), nor = new Int8Array(n * 4), comb = new Int8Array(n * 4);
-  for (let i = 0; i < n; i++) { for (let c = 0; c < 3; c++) { pos[i * 3 + c] = B.pos[i * 3 + c] * B.scale; col[i * 4 + c] = B.col[i * 3 + c]; nor[i * 4 + c] = B.nor[i * 3 + c]; comb[i * 4 + c] = B.comb[i * 3 + c]; } own[i * 4] = B.kind[i]; own[i * 4 + 1] = B.long[i]; own[i * 4 + 2] = B.mane[i]; }
+  for (let i = 0; i < n; i++) { for (let c = 0; c < 3; c++) { pos[i * 3 + c] = B.pos[i * 3 + c] * B.scale; col[i * 4 + c] = B.col[i * 3 + c]; nor[i * 4 + c] = B.nor[i * 3 + c]; comb[i * 4 + c] = B.comb[i * 3 + c]; } own[i * 4] = B.kind[i]; own[i * 4 + 1] = B.long[i]; own[i * 4 + 2] = B.mane[i]; own[i * 4 + 3] = 255 * lip(B, i); }
   g.setAttribute('position', attr(pos, 3)); g.setAttribute('normal', attr(nor, 4, true)); g.setAttribute('aComb', attr(comb, 4, true)); g.setAttribute('aCol', attr(col, 4, true)); g.setAttribute('aOwn', attr(own, 4));
   g.setAttribute('aBone', attr(B.bone, 4)); g.setAttribute('aWeight', attr(B.weight, 4, true)); const parts = CELLS.map((c) => lighter(B, ...c)), ix = new B.index.constructor(parts.reduce((k, p) => k + p.length, 0)); let o = 0;
   g.userData.cuts = parts.map((p) => { const cut = [o, p.length]; ix.set(p, o); o += p.length; return cut; }); g.setIndex(attr(ix, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 0.6);
@@ -99,7 +105,7 @@ const BONES = 28;
 const HEAD = (mirror) => `${SHARED}
 #include <common>
 #include <logdepthbuf_pars_vertex>
-attribute vec4 aComb, aCol, aOwn, aBone, aWeight; uniform vec4 uBones[${BONES * 3}]; uniform float uGround, uMane, uBreath, uSink, uWide; uniform vec3 uSwing;
+attribute vec4 aComb, aCol, aOwn, aBone, aWeight; uniform vec4 uBones[${BONES * 3}]; uniform float uGround, uMane, uSnarl, uSink, uWide; uniform vec3 uSwing;
 varying vec3 vN, vV, vL, vRest, vComb, vCol; varying vec4 vOwn; flat varying float vKind; varying float vHaze;
 ${mirror ? LIKENESS_VERTEX : ''}
 void bones(out vec4 a, out vec4 b, out vec4 c) {
@@ -121,10 +127,10 @@ const PLACE = (mirror) => (mirror ? `
   #include <logdepthbuf_vertex>`);
 const SKINV = (mirror) => `${HEAD(mirror)}
 void main() {
-  vec4 a, b, c; bones(a, b, c); vec4 p = vec4(position, 1.0);
+  vec4 a, b, c; bones(a, b, c); float lip = aOwn.w / 255.0 * uSnarl; vec4 p = vec4(position + vec3(sign(position.x) * 0.0015, 0.0085, -0.002) * lip, 1.0);
   vec3 at = vec3(dot(a, p), dot(b, p), dot(c, p)), n = normalize(vec3(dot(a.xyz, normal), dot(b.xyz, normal), dot(c.xyz, normal)));
   vec3 m = aComb.xyz; vComb = aOwn.x > 4.5 && aOwn.x < 5.5 ? m : vec3(dot(a.xyz, m), dot(b.xyz, m), dot(c.xyz, m));
-  vRest = position; vCol = aCol.rgb * aCol.rgb; vOwn = vec4(aOwn.x, aOwn.y / 255.0, aOwn.z / 255.0, 0.0); vKind = aOwn.x; vN = n; vV = cameraPosition - at; vL = lightAt(at, n) * 0.62;
+  vRest = position; vCol = aCol.rgb * aCol.rgb; vOwn = vec4(aOwn.x, aOwn.y / 255.0, aOwn.z / 255.0, lip); vKind = aOwn.x; vN = n; vV = cameraPosition - at; vL = lightAt(at, n) * 0.62;
   ${PLACE(mirror)}
 }`;
 const COATV = (mirror) => `${HEAD(mirror)}
@@ -146,7 +152,7 @@ void main() {
 const FHEAD = (mirror) => `${SHARED}
 #include <common>
 #include <logdepthbuf_pars_fragment>
-uniform vec3 uRot, uGhost, uIris, uSaltBead; uniform float uSick, uLine, uHope, uFlash, uRage, uRimK, uLid, uGone, uWell, uLift;
+uniform vec3 uRot, uGhost, uIris, uSaltBead; uniform float uSick, uLine, uHope, uFlash, uRage, uRimK, uLid, uSnarl, uGone, uWell, uLift;
 varying vec3 vN, vV, vL, vRest, vComb, vCol; varying vec4 vOwn; flat varying float vKind; varying float vHaze;
 ${mirror ? LIKENESS_FRAGMENT : ''}
 ${MARK}
@@ -184,7 +190,7 @@ ${START(mirror)}
     // the eye: an amber ring lit from behind, a round pupil, the brow cutting down across it
     float r = length(vComb.xy), a = atan(vComb.y, vComb.x), ray = 0.75 + 0.25 * sin(a * 17.0 + 3.0 * sin(a * 5.0)), iris = smoothstep(0.84, 0.74, r), pupil = smoothstep(0.36, 0.29, r);
     vec3 glow = uIris * (0.5 + 0.8 * smoothstep(0.78, 0.36, r)) * ray * mix(0.45 + 0.5 * dot(vL, vec3(0.33)), 1.5 + 0.6 * uRage, s);
-    col = mix(vec3(0.022, 0.016, 0.014), glow, iris) * (1.0 - pupil); float lid = mix(-0.75, 0.50, uLid) + 0.48 * vComb.x;     // (lower toward the nose: it scowls)
+    col = mix(vec3(0.022, 0.016, 0.014), glow, iris) * (1.0 - pupil); float lid = mix(-0.75, 0.50, uLid) - 0.12 * uSnarl + (0.48 + 0.3 * uSnarl) * vComb.x;     // (lower toward the nose: it scowls)
     if (vComb.y > lid || vComb.y < -0.86) col = vec3(0.028, 0.018, 0.015) * vL * 2.0; else { col *= 0.4 + 0.6 * smoothstep(0.0, 0.35, lid - vComb.y); col += 0.8 * smoothstep(0.13, 0.07, length(vComb.xy - vec2(0.22, 0.30))); }
   } else {
     // its short fur: strokes of fine noise dragged along the way it is combed, on whichever plane the skin faces there; they lean the light and shade it
@@ -193,6 +199,7 @@ ${START(mirror)}
     for (int i = 0; i < 4; i++) tone += texture2D(uNoise, (q - go * float(i)) * 10.5).b * 0.25;
     float stroke = smoothstep(0.32, 0.68, tone), patchy = texture2D(uNoise, q * 3.1 + 0.2).g;
     float face = smoothstep(0.17, 0.22, vRest.z), high = furry * tone * 0.0011 + (1.0 - furry) * texture2D(uNoise, q * 13.0).b * (kind < 1.5 ? 0.0009 : 0.0004);
+    high += vOwn.w * furry * 0.0016 * sin(vRest.z * 620.0 + vRest.y * 380.0);                                                    // (the folds of a snarl, up its muzzle)
     vec3 dpx = dFdx(-vV), dpy = dFdy(-vV), r1 = cross(dpy, n), r2 = cross(n, dpx); float det = dot(dpx, r1);
     vec3 bent = normalize(abs(det) * n - sign(det) * (dFdx(high) * r1 + dFdy(high) * r2) + 1e-9 * n);
     vec3 light = max(vL + uMoon * (dot(bent, uMoonDir) - dot(n, uMoonDir)) * 0.55, vL * 0.3);
@@ -263,19 +270,19 @@ const spin = (A, x, y, z, at, to) => { const a = A[0] * x + A[1] * y + A[2] * z 
 const frame = (dx, dy, dz, sx, sy, sz, to) => { let l = hypot(dx, dy, dz) || 1; dx /= l; dy /= l; dz /= l; let k = sx * dx + sy * dy + sz * dz; sx -= dx * k; sy -= dy * k; sz -= dz * k; l = hypot(sx, sy, sz) || 1; sx /= l; sy /= l; sz /= l; to[0] = sx; to[3] = sy; to[6] = sz; to[2] = dx; to[5] = dy; to[8] = dz; to[1] = dy * sz - dz * sy; to[4] = dz * sx - dx * sz; to[7] = dx * sy - dy * sx; return to; };
 const flip = (A) => { const T = turn(); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) T[i * 3 + j] = A[j * 3 + i]; return T; };
 const _f = turn(), _v = vec(), _w = vec(), _k = vec(), _s = vec(), _q = vec(), _m = new THREE.Vector3();
-const HOP = [vec(), vec(), vec(), vec()];                              // where a gallop puts each foot: [aside, ahead, up]
+const TAIL_UP = [0.75, 0.42, 0.22];                                    // how much of its lift each part of its tail does
 
 export class WrackhoundModel {
   constructor(world, home) {
     if (!baked) throw new Error('loadWrackhound() first');
     this.home = home.clone(); this.land = world.land; this.t = 0; this.B = baked;
-    this.pose = { ...REST }; this.past = Array.from({ length: HIST }, () => ({ t: -1, ...REST })); this.head = 0; this.o2 = { ...REST }; this.o3 = { ...REST };
+    this.pose = { ...REST }; this.past = Array.from({ length: HIST }, () => ({ t: -1, ...REST })); this.head = 0; this.o2 = { ...REST }; this.o3 = { ...REST }; this.loose = Array.from({ length: 9 }, () => ({ at: 0, v: 0 }));
     this.feet = STANCE.map(([x, z]) => ({ x, z, up: 0 }));
     this.ghosts = Array.from({ length: GHOSTS }, () => ({ on: false, x: 0, z: 0, yaw: 0, gait: 0, k: 1 }));   // its reflections run loose: in the world's own metres from `home`, like the pose
     this.sick = 1; this.line = -1; this.hope = 0; this.rage = 0; this.own = 1;
     const c = (n, d) => ({ value: lit(n, d) }), v = (n) => ({ value: n }), U0 = world.uniforms;
     this.rows = () => Array.from({ length: BONES * 3 }, () => new THREE.Vector4());
-    const U = this.uniforms = { ...U0, uBones: v(this.rows()), uGround: v(home.y), uSick: v(1), uLine: v(-1), uHope: v(0), uFlash: v(0), uRage: v(0), uLid: v(1), uMane: v(0.3), uBreath: v(0), uSwing: v(new THREE.Vector3()), uSink: v(1), uWide: v(1), uGone: v(0), uLift: v(1),
+    const U = this.uniforms = { ...U0, uBones: v(this.rows()), uGround: v(home.y), uSick: v(1), uLine: v(-1), uHope: v(0), uFlash: v(0), uRage: v(0), uLid: v(1), uMane: v(0.3), uSnarl: v(0), uSwing: v(new THREE.Vector3()), uSink: v(1), uWide: v(1), uGone: v(0), uLift: v(1),
       uRot: U0.uCorrupt, uRimK: v(LOOK.num('wrackhound-rim', 1.2)), ...markUniforms(U0), uWell: v(LOOK.num('wrackhound-well', 1.35)),
       uIris: c('wrackhound-eye', '#ffb02e'), uSaltBead: c('wrackhound-bead', '#dfe9f4'), uGhost: v(hostile('wrackhound').clone().convertSRGBToLinear()) };
     this.holder = new THREE.Group(); this.holder.name = 'wrackhound';
@@ -307,7 +314,7 @@ export class WrackhoundModel {
     this.reset();
   }
   dispose() { this.holder.removeFromParent(); for (const m of this.holder.children) m.material.dispose(); this.shade.geometry.dispose(); }   // (the baked shapes are kept: another run draws them again)
-  reset() { for (const p of this.past) { Object.assign(p, this.pose); p.t = this.t - 1; } for (const g of this.ghosts) g.on = false; this.own = 1; this.sway.set(0, 0, 0); this.swayV.set(0, 0, 0); this.goes.set(0, 0, 0); this.was.set(NaN, 0, 0); this.update(0); }
+  reset() { for (const p of this.past) { Object.assign(p, this.pose); p.t = this.t - 1; } for (const g of this.ghosts) g.on = false; this.own = 1; this.sway.set(0, 0, 0); this.swayV.set(0, 0, 0); this.goes.set(0, 0, 0); this.was.set(NaN, 0, 0); this.update(0); this.held = undefined; }
   // the ground's height at (x, z) from its spot
   ground(x, z) { return this.land.at(this.home.x + x, this.home.z + z); }
   // what it was doing `lag` seconds ago
@@ -319,58 +326,67 @@ export class WrackhoundModel {
     return to;
   }
 
+  // its ears (each back; both aside) and its tail (each part aside; up): every one a spring toward where it holds it, left behind by the turn and the lurch of what it grows from
+  flop(o, dt) {
+    const L = this.loose, head = this.J[this.at.head], hips = this.J[this.at.pelvis], up = head.R[5], side = head.R[3], tip = hips.R[5], y = hips.at[1], run = clamp(o.run); if (this.held === undefined || !(dt > 0)) { this.held = { up, side, yaw: o.yaw - o.bend * 0.5, tip, y }; if (!(dt > 0)) for (const s of L) s.v = 0; }
+    const H = this.held, yaw = o.yaw - o.bend * 0.5, turn = clamp(wrap(yaw - H.yaw), -0.5, 0.5), nod = clamp(up - H.up, -0.3, 0.3), rock = clamp(side - H.side, -0.3, 0.3), dip = clamp(tip - H.tip + (y - H.y) * 5, -0.3, 0.3), t = this.t; Object.assign(H, { up, side, yaw, tip, y });
+    const n = max(1, Math.ceil(dt / 0.008)), e = dt / n, go = (s, want, hz, damp, moved) => { s.at += moved; const w = TAU * hz; for (let k = 0; k < n; k++) { s.v += (w * w * (want - s.at) - 2 * damp * w * s.v) * e; s.at += s.v * e; } };
+    const ears = clamp(o.ears + run * 0.75) * 0.95; go(L[0], ears, 4.6, 0.38, nod * 0.9); go(L[1], ears, 4.1, 0.36, nod * 0.9); go(L[2], 0, 4.3, 0.3, -rock * 0.7);
+    for (let i = 0; i < 3; i++) { const k = 1 + i * 0.35, hz = 2.6 - i * 0.45; go(L[3 + i], o.ty * 0.55 * k + 0.06 * sin(t * 1.3 - i * 0.8), hz, 0.32, turn * [0.55, 0.3, 0.15][i]); go(L[6 + i], (o.tl + run * 0.75) * TAIL_UP[i], hz + 0.4, 0.34, -dip * [0.6, 0.4, 0.3][i]); L[3 + i].at = clamp(L[3 + i].at, -1.1, 1.1); L[6 + i].at = clamp(L[6 + i].at, -0.5, 1.2); }
+  }
+
   // ---- one bone: turned `R` about its joint, which is now where its parent's turn puts it
   hang(i, parent) { const P = this.B.pivot, J = this.J[i], Q = this.J[parent], a = P[i], b = P[parent]; spin(Q.R, a[0] - b[0], a[1] - b[1], a[2] - b[2], Q.at, J.at); return J; }
-  // Everything about how it stands: from a pose `o` (and what it did a moment ago, `o2`, and longer, `o3`) and its feet to its bones, into `rows`
-  solve(o, o2, o3, feet, rows, t) {
+  // Everything about how it stands: from a pose `o` (and what it did a moment ago, `o2`, and longer, `o3`), its feet, and how its ears and tail hang (`loose`), to its bones, into `rows`
+  solve(o, o2, o3, feet, rows, t, loose = null) {
     const { at, J, B } = this, H = this.home, run = clamp(o.run), g = o.gait - floor(o.gait), G = (a) => cos(TAU * (g - a));
     // the ground under it: it leans with it, never far
     const sy = sin(o.yaw), cy = cos(o.yaw), y0 = this.ground(o.x + sy * 0.09, o.z + cy * 0.09), y1 = this.ground(o.x - sy * 0.12, o.z - cy * 0.12), s0 = this.ground(o.x + cy * 0.05, o.z - sy * 0.05), s1 = this.ground(o.x - cy * 0.05, o.z + sy * 0.05);
     const floorY = (y0 * 0.12 + y1 * 0.09) / 0.21, slope = clamp(atan((y0 - y1) / 0.21), -0.5, 0.5), lean = clamp(atan((s0 - s1) / 0.1), -0.3, 0.3);
-    const sp = clamp(o.splay), li = clamp(o.lie), sq = o.squash, breath = sin(t * 1.9), arch = o.arch + run * 0.36 * G(0.95), pitch = o.pitch + run * 0.10 * G(0.24), y = o.y + run * (0.014 * G(0.95) - 0.012) - sp * 0.112 - li * 0.104 - sq * 0.012 + breath * 0.0008;
-    const wob = (lag, k) => o.shake * k * sin(t * 31 - lag);           // the shake runs down it from its head to its hips
+    const sp = clamp(o.splay), li = clamp(o.lie), sq = o.squash, arch = o.arch + run * 0.52 * G(0.95), pitch = o.pitch + run * 0.15 * G(0.24), y = o.y + run * (0.020 * G(0.95) - 0.012) - sp * 0.112 - li * 0.104 - sq * 0.012 + o.puff * 0.0016;
+    const wob = (lag, k) => (lag < 0.8 ? o : lag < 2 ? o2 : o3).shake * k * sin(t * 31 - lag);   // the shake runs down it from its head to its hips: it starts there, and is gone from there, first
     const C = this.C; C[0] = H.x + o.x; C[1] = floorY + STAND_H + y; C[2] = H.z + o.z;
     mul(yawed(o.yaw, _y), lifted(pitch + slope, _p), _t); mul(_t, rolled(o.roll + lean * (1 - 0.4 * sp), _r), this.Rt);
     // the spine: the loin in the middle, the hips and the chest each turned off it
     const loin = J[at.loin], hips = J[at.pelvis], chest = J[at.chest], P = B.pivot;
-    onto(this.Rt, 0, 0, wob(1.5, 0.30), loin.R); spin(loin.R, P[at.loin][0], P[at.loin][1] - STAND_H, P[at.loin][2], C, loin.at);
-    onto(loin.R, -o.bend * 0.5, arch * 0.62, wob(2.3, 0.30), this.hang(at.pelvis, at.loin).R);
-    onto(loin.R, o.bend * 0.5, -arch * 0.45, wob(0.9, 0.34), this.hang(at.chest, at.loin).R);
+    onto(this.Rt, 0, 0, wob(1.5, 0.36), loin.R); spin(loin.R, P[at.loin][0], P[at.loin][1] - STAND_H, P[at.loin][2], C, loin.at);
+    onto(loin.R, -o.bend * 0.5, arch * 0.62, o.sway + wob(2.3, 0.40), this.hang(at.pelvis, at.loin).R);
+    onto(loin.R, o.bend * 0.5, -arch * 0.45, -o.sway * 0.6 + wob(0.9, 0.40), this.hang(at.chest, at.loin).R);
     // neck and head: they give way to the spine's rise and fall, so the head goes level while it runs
     const level = arch * 0.40 - (pitch + slope) * 0.55, nk = o2.neck, bob = run * 0.10 * G(0.40);
     onto(chest.R, o2.nyaw * 0.45, nk * 0.40 + level * 0.4 + run * 0.10, wob(0.5, 0.25), this.hang(at.neck, at.chest).R);
     onto(J[at.neck].R, o2.nyaw * 0.55 + o2.hyaw * 0.25, nk * 0.45 + level * 0.3 + bob, wob(0.2, 0.35), this.hang(at.nape, at.neck).R);
     onto(J[at.nape].R, o2.hyaw * 0.75, o2.hp - nk * 0.55 + level * 0.3 + run * 0.12 - bob * 0.8 + max(0, o.jaw) * 0.10, o2.htilt + wob(0, 0.75), this.hang(at.head, at.nape).R);
     onto(J[at.head].R, 0, B.mouth - 0.045 - clamp(o.jaw) * 0.80, 0, this.hang(at.jaw, at.head).R);
-    { const back = clamp(o3.ears + run * 0.75) * 0.95 + o.shake * 0.25, tw = 0.05 * sin(t * 1.1) * max(0, sin(t * 0.37)); for (const [i, s] of [[at.earL, 1], [at.earR, -1]]) onto(J[at.head].R, -s * back * 0.35 + wob(2.6 + s, 0.5), back, -s * back * 0.10 + s * tw + wob(2.2, 0.8), this.hang(i, at.head).R); }
+    for (let q = 0; q < 2; q++) { const s = q ? -1 : 1, f = clamp(o.flick * s), back = loose ? loose[q].at : clamp(o.ears + run * 0.75) * 0.95; onto(J[at.head].R, -s * back * 0.35 - s * f * 0.5 + wob(2.6 + s, 0.6), back + o.shake * 0.25 + f * 0.25, -s * back * 0.10 + (loose ? loose[2].at : 0) + wob(2.2, 1.0), this.hang(q ? at.earR : at.earL, at.head).R); }
     // the tail: hung from its hips, dragging behind what they do
-    { const drag = clamp(wrap(o3.yaw - o.yaw), -0.9, 0.9), lift = o.tl + run * 0.75; let up = at.pelvis;
-      for (let i = 0; i < 3; i++) { const b = at.tail0 + i, k = 1 + i * 0.35; onto(J[up].R, -(o3.ty * 0.55 * k + drag * 0.35 * k + 0.06 * sin(t * 1.3 - i * 0.8)), -lift * [0.75, 0.42, 0.22][i] + (i ? 0 : -0.62 * arch * 0.4), wob(3 + i * 0.6, 0.3), this.hang(b, up).R); up = b; } }
+    for (let i = 0, up = at.pelvis; i < 3; i++) { const b = at.tail0 + i, side = loose ? loose[3 + i].at : 0, lift = loose ? loose[6 + i].at : 0.75 * TAIL_UP[i]; onto(J[up].R, -side, -lift + (i ? 0 : -0.62 * arch * 0.4), wob(3 + i * 0.6, 0.45), this.hang(b, up).R); up = b; }
     // the legs
-    for (let i = 0; i < 4; i++) this.leg(i, o, feet[i], run, g, sp, li, C, floorY);
+    for (let i = 0; i < 4; i++) this.leg(i, o, feet[i], run, g, sp, li, t);
     // into the shader: a point p goes to R (p - joint) + where the joint is now; squashed or stretched as it lands
     const wide = 1 + sq * 0.07, tall = 1 - sq * 0.14;
-    for (let b = 0; b < BONES; b++) { const { R, at: q } = J[b], p = P[b], body = b < 4, X = body ? wide : 1, Y = body ? tall : 1; for (let r = 0; r < 3; r++) { const a = R[r * 3] * X, c = R[r * 3 + 1] * Y, d = R[r * 3 + 2]; rows[b * 3 + r].set(a, c, d, q[r] - a * p[0] - c * p[1] - d * p[2]); } }
+    for (let b = 0; b < BONES; b++) { const { R, at: q } = J[b], p = P[b], body = b < 4, X = body ? wide * (b === at.loin || b === at.chest ? 1 + 0.045 * o.puff : 1) : 1, Y = body ? tall : 1; for (let r = 0; r < 3; r++) { const a = R[r * 3] * X, c = R[r * 3 + 1] * Y, d = R[r * 3 + 2]; rows[b * 3 + r].set(a, c, d, q[r] - a * p[0] - c * p[1] - d * p[2]); } }
     return floorY;
   }
   // a leg from its shoulder or hip to a foot on the ground: the shank stands off the paw, and what is above it bends to reach (elbows back, knees ahead)
-  leg(i, o, foot, run, g, sp, li, C, floorY) {
-    const L = this.legs[i], { J, B, home: H } = this, up = J[L.b], low = J[L.b + 1], shank = J[L.b + 2], paw = J[L.b + 3], body = J[L.fore ? this.at.chest : this.at.pelvis], sy = sin(o.yaw), cy = cos(o.yaw), S = STANCE[i];
+  leg(i, o, foot, run, g, sp, li, t) {
+    const L = this.legs[i], { J, B, home: H } = this, up = J[L.b], low = J[L.b + 1], shank = J[L.b + 2], paw = J[L.b + 3], body = J[L.fore ? this.at.chest : this.at.pelvis], yaw = o.yaw + o.bend * (L.fore ? 0.5 : -0.5), sy = sin(yaw), cy = cos(yaw), S = STANCE[i];   // (its forelegs go the way its chest does, its hind legs its hips)
     let x = foot.x, z = foot.z, h = foot.up, swing = clamp(foot.up / 0.045), ahead = (x - o.x) * sy + (z - o.z) * cy - S[1];
     if (run > 0) {
       const u0 = g - HOOF.at[i], u = u0 - floor(u0), D = HOOF.down, on = u < D, k = on ? u / D : (u - D) / (1 - D), q = on ? k : k * k * (3 - 2 * k), a = on ? mix(HOOF.front[i], HOOF.back[i], q) : mix(HOOF.back[i], HOOF.front[i], q), r = on ? 0 : HOOF.high[i] * pow(sin(PI * k), 0.8);
       const gx = o.x + cy * S[0] * 0.75 + sy * (S[1] + a), gz = o.z - sy * S[0] * 0.75 + cy * (S[1] + a); x = mix(x, gx, run); z = mix(z, gz, run); h = mix(h, r, run); ahead = mix(ahead, a, run); swing = mix(swing, on ? 0 : sin(PI * k), run);
     }
-    if (sp > 0) { const wx = L.side * (L.fore ? 0.165 : 0.15), wz = L.fore ? 0.15 : -0.20; x = mix(x, o.x + cy * wx + sy * wz, sp); z = mix(z, o.z - sy * wx + cy * wz, sp); }
-    if (li > 0) { const wx = L.side * (L.fore ? 0.036 : 0.062), wz = L.fore ? 0.215 : -0.075; x = mix(x, o.x + cy * wx + sy * wz, li); z = mix(z, o.z - sy * wx + cy * wz, li); ahead *= 1 - li; }
-    const gy = this.ground(x, z) + h, turned = o.yaw + L.side * (0.10 + 0.75 * sp);
+    const kick = o.paddle * clamp(sp + li), beat = t * 17 + i * 2.3, kx = L.side * 0.016 * kick * cos(beat), kz = 0.05 * kick * sin(beat); h += kick * 0.022 * max(0, cos(beat));
+    if (sp > 0) { const wx = L.side * (L.fore ? 0.165 : 0.15) + kx, wz = (L.fore ? 0.15 : -0.20) + kz; x = mix(x, o.x + cy * wx + sy * wz, sp); z = mix(z, o.z - sy * wx + cy * wz, sp); }
+    if (li > 0) { const wx = L.side * (L.fore ? 0.036 : 0.062) + kx, wz = (L.fore ? 0.215 : -0.075) + kz; x = mix(x, o.x + cy * wx + sy * wz, li); z = mix(z, o.z - sy * wx + cy * wz, li); ahead *= 1 - li; }
+    const gy = this.ground(x, z) + h, turned = yaw + L.side * (0.10 + 0.75 * sp);
     // the paw: flat on the ground, its toes hanging as it swings; its heel up as it is left behind
     const toe = -1.0 * swing * (L.fore ? 1 : 0.8) - clamp((-ahead - 0.03) / 0.09) * 0.75 * (1 - swing) + clamp((ahead - 0.05) / 0.08) * 0.25 * swing;
     mul(yawed(turned, _y), lifted(toe, _p), paw.R);
     const heel = clamp(-toe) * 0.022 * (1 - swing); spin(paw.R, L.ankle[0], 0, L.ankle[2], [0, 0, 0], _v);
     const ax = H.x + x + _v[0], ay = gy + L.ankle[1] + heel, az = H.z + z + _v[2];
-    // the shoulder slides on the ribs with the foot
-    spin(body.R, B.pivot[L.b][0] - B.pivot[L.fore ? this.at.chest : this.at.pelvis][0], B.pivot[L.b][1] - B.pivot[L.fore ? this.at.chest : this.at.pelvis][1], B.pivot[L.b][2] - B.pivot[L.fore ? this.at.chest : this.at.pelvis][2] + clamp(ahead, -0.12, 0.12) * (L.fore ? 0.16 : 0.08), body.at, up.at);
+    // the shoulder slides on the ribs with the foot, and drops as it is lifted: the other one stands up over the leg that bears its weight
+    spin(body.R, B.pivot[L.b][0] - B.pivot[L.fore ? this.at.chest : this.at.pelvis][0], B.pivot[L.b][1] - B.pivot[L.fore ? this.at.chest : this.at.pelvis][1] - (L.fore ? 0.012 : 0.004) * swing * (1 - run), B.pivot[L.b][2] - B.pivot[L.fore ? this.at.chest : this.at.pelvis][2] + clamp(ahead, -0.12, 0.12) * (L.fore ? 0.16 : 0.08), body.at, up.at);
     // the shank: as it stands at rest, leaned the way the leg goes, folded under it as it swings
     const lean = (L.fore ? -1.15 : 0.35) * swing * (1 - 0.5 * clamp(ahead / 0.1)) - clamp(ahead, -0.14, 0.14) * (L.fore ? 2.6 : 1.7) + sp * (L.fore ? -0.9 : 0.55) + li * (L.fore ? 1.0 : 0.9); const lz = L.lean[2] * cos(lean) - L.lean[1] * sin(lean), ly = L.lean[2] * sin(lean) + L.lean[1] * cos(lean);
     const side = L.lean[0] + L.side * -0.75 * sp; let wx = ax + L.l3 * (cy * side + sy * lz), wy = ay + L.l3 * max(ly, 0.12), wz = az + L.l3 * (-sy * side + cy * lz);
@@ -393,14 +409,15 @@ export class WrackhoundModel {
     this.t += dt;
     const o = this.pose, t = this.t, U = this.uniforms, S = this.sway;
     if (dt > 0 || this.past[this.head].t < t) { if (t - this.past[this.head].t > 0.008) this.head = (this.head + 1) % HIST; const p = this.past[this.head]; p.t = t; for (let q = 0; q < CH.length; q++) p[CH[q]] = o[CH[q]]; }
-    U.uSick.value = this.sick; U.uLine.value = this.line; U.uHope.value = this.hope; U.uRage.value = this.rage; U.uLid.value = clamp(o.eye, 0, 1.3); U.uMane.value = o.mane;
+    U.uSick.value = this.sick; U.uLine.value = this.line; U.uHope.value = this.hope; U.uRage.value = this.rage; U.uLid.value = clamp(o.eye, 0, 1.3); U.uMane.value = o.mane; U.uSnarl.value = clamp(o.snarl);
+    this.flop(o, dt);                                                  // (while the bones still stand as it last stood)
     // the loose ones first: they and it share the same bones to work with
     for (let i = 0; i < GHOSTS; i++) {
       const g = this.ghosts[i], M = this.glass[i + 1]; M.skin.visible = M.coat.visible = g.on && g.k > 0.01; if (!M.skin.visible) continue;
-      const q = this.ghost; Object.assign(q, REST, { x: g.x, z: g.z, yaw: g.yaw, gait: g.gait, run: 1, jaw: 0.75, mane: 0.7, neck: -0.05 });
+      const q = this.ghost; Object.assign(q, REST, { x: g.x, z: g.z, yaw: g.yaw, gait: g.gait, run: 1, jaw: 0.75, snarl: 1, mane: 0.7, neck: -0.05 });
       M.U.uGround.value = this.solve(q, q, q, this.feet, M.U.uBones.value, t); M.U.uLift.value = clamp(g.k); M.U.uMane.value = 0.5; M.U.uSwing.value.set(-sin(g.yaw), 0.2, -cos(g.yaw)).multiplyScalar(0.02);
     }
-    U.uGround.value = this.solve(o, this.ago(0.045, this.o2), this.ago(0.14, this.o3), this.feet, U.uBones.value, t);
+    U.uGround.value = this.solve(o, this.ago(0.045, this.o2), this.ago(0.14, this.o3), this.feet, U.uBones.value, t, this.loose);
     const M = this.glass[0]; M.skin.visible = M.coat.visible = this.own > 0.01 && !this.distant; M.U.uGround.value = U.uGround.value;
     // the mane hangs back from how it moves, and swings on when it stops (a spring, taken in small steps so it is the same at any frame rate)
     const c = this.J[this.at.chest].at, W = this.was; if (!(abs(c[0] - W.x) + abs(c[1] - W.y) + abs(c[2] - W.z) < 0.4)) { W.set(...c); this.goes.set(0, 0, 0); }
@@ -409,7 +426,7 @@ export class WrackhoundModel {
       for (let k = 0; k < n; k++) { const s = 1 - exp(-20 * e); this.goes.x += (vx - this.goes.x) * s; this.goes.y += (vy - this.goes.y) * s; this.goes.z += (vz - this.goes.z) * s; V.x += ((-this.goes.x * 0.022 - S.x) * 260 - V.x * 17) * e; V.y += ((-this.goes.y * 0.022 - S.y) * 260 - V.y * 17) * e; V.z += ((-this.goes.z * 0.022 - S.z) * 260 - V.z * 17) * e; S.addScaledVector(V, e); }
       S.clampLength(0, 0.04);
     }
-    { const k = o.shake * 0.026, a = sin(t * 31 - 1.4), R = this.Rt; U.uSwing.value.set(S.x + R[0] * k * a, S.y + abs(a) * k * 0.6, S.z + R[6] * k * a); }
+    { const k = o.shake * 0.034, a = sin(t * 31 - 1.4), R = this.Rt; U.uSwing.value.set(S.x + R[0] * k * a, S.y + abs(a) * k * 0.6, S.z + R[6] * k * a); }
     // where its parts are, for its fight
     const J = this.J, { at, B } = this, on = (b, x, y, z, to) => { spin(J[b].R, x - B.pivot[b][0], y - B.pivot[b][1], z - B.pivot[b][2], J[b].at, _q); return to.set(_q[0], _q[1], _q[2]); };
     on(at.head, 0, 0.205, 0.205, this.headAt); on(at.head, 0, 0.150, 0.290, this.mouth); on(at.jaw, 0, 0.125, 0.262, _m); this.mouth.lerp(_m, 0.5); on(at.chest, 0, 0.175, 0.075, this.chest); on(at.chest, 0, 0.262, 0.01, this.backAt); this.muzzleDir.subVectors(this.mouth, this.headAt).normalize();
