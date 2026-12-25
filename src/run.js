@@ -6,7 +6,8 @@ import { addForceField, showForceField } from './forcefield.js';
 import { startingJelly, jellyStats, jellyAttack, typeLock, typeShown, nearestLock, openTypes, seenJellies, markSeen, saveJelly, TYPE_PICK } from './jelly-types.js';
 import { BASE_STATS, isFocus, focused, knockFor, cardsNotFor, rollCards, rollTreasures, threeOfAKind, threeOfAKindTreasures, treasureTier, applyCard, fireRateMult, xpToNext, TREASURES, EVOLUTIONS, MAX_BUBBLES, MAX_DODGE, MAX_TENTACLES, DISPLAY_STATS, CHEST_WEIGHTS, RARITY } from './stats.js';
 import { inPoly } from './hud.js';
-import { STAGES, clockText, forgetRun, goToAct, keepAct, keepRun } from './stages.js';
+import { STAGES, WORLDS, clockText, forgetRun, goToAct, goToWorld, keepAct, keepRun, pageWorld } from './stages.js';
+import { STAGE1 } from './stage1.js';
 import { fitMark } from './floor-marks.js';
 import { Vacuum } from './vacuum.js';
 import { Clog } from './clog.js';
@@ -1100,14 +1101,17 @@ export class Run {
   // ------------------------------------------------------------ dev: fight boss
   // Every act's boss, offered by the pause menu's Fight boss button: a fresh run (level 1,
   // no treasures) straight to its intro. Another act's boss reloads into that act first,
-  // like a duel pick.
+  // like a duel pick. The new world's Bosses come after them, each fought in its own world.
   bossChoices() {
-    return STAGES.map((st) => (this.stage.test && st.id === this.stage.id ? this.stage : st)).filter((st) => st.boss?.kind).map((st) => ({ name: `${st.boss.name} (boss, act ${st.id})`, act: st.id }));
+    return [...STAGES.map((st) => (st.test ? STAGE1 : st)).filter((st) => st.boss?.kind).map((st) => ({ name: `${st.boss.name} (boss, act ${st.id})`, act: st.id })),
+      ...WORLDS.filter((w) => w.boss).map((w) => ({ name: `${w.boss} (boss, new world)`, act: 1, world: w.id }))];
   }
 
   startBossFight(pick) {
+    const scene = STAGES[pick.act - 1].stageDoor ? 2 : 1, world = pick.world || null;
+    if (world !== pageWorld()) { goToWorld(world, { boss: pick.name }, pick.act, scene); return; }
     // its arena is in another act, or the other side of this act's stage door
-    if (pick.act !== this.stage.id || this.stage.stageDoor) { goToAct(pick.act, null, { boss: pick.name }, STAGES[pick.act - 1].stageDoor ? 2 : 1); return; }
+    if (pick.act !== this.stage.id || this.stage.stageDoor) { goToAct(pick.act, null, { boss: pick.name }, scene); return; }
     this.start();
     this.devRun();
     this.startBossIntro();
