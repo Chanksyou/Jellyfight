@@ -241,7 +241,7 @@ export class Shellwarden {
   quake(x, z, k) { const J = this.jungle, W = J.weave, X = this.home.x + x, Z = this.home.z + z; W.pulse?.(X, Z, k); W.spot(W.press, X, Z, 0.08 + 0.04 * k, 1); J.ripples?.push(X, Z, 0.045, 0.5 + 0.5 * k); }
   press(x, z, r) { const W = this.jungle.weave; W.spot(W.press, this.home.x + x, this.home.z + z, r, 1); }
   dust(x, z, n) { const p = this.spot(x, z, _b, 0.008); this.owner.fx.burst(p, LOOK.list('shellwarden-grit', ['#a9b0bc', '#6d7686', '#4a515f']), n, 0.004, 0.35, p.y - 0.008); }
-  hot(a, k) { this.arms.heat(a, k * 0.62); }                            // (short of a flat purple: you still see it is an arm)
+  hot(a, k) { this.arms.heat(a, k * 0.42); }                            // (short of a flat purple: you still see it is an arm)
   bounce(k) { this.jigV += k; }
   streak(p, vx, vz, size = 0.014) { this.owner.fx.glow.emit(p, _hot.copy(this.color), size, size * 0.3, 0.24, 0.9, _w.set(vx, 0.18, vz), 0.5); }
   struck(dmg, from, push) {
