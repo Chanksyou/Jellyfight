@@ -96,15 +96,16 @@ void main() {
     base *= mix(1.0, 0.55 + 0.75 * big.b + 0.45 * (small.a - 0.3), rough); base = mix(base, base * 0.35, pit * rough); base = mix(base, base * 1.5 + 0.03, worn * 0.5 * rough); open *= mix(1.0, 0.65 + 0.5 * big.b, rough);
     base *= 0.72 + 0.56 * far.g;
     // salt dried on it, in tide lines; it goes as the crust does
-    if (is(${KIND.shell}.0) || is(${KIND.arm}.0)) { float tide = smoothstep(0.03, 0.0, abs(fract(texture2D(uNoise, q * 0.16).r * 5.0) - 0.5) - 0.02) * smoothstep(0.35, 0.6, small.a), dust = smoothstep(0.66, 0.80, far.r * 0.75 + 0.35 * small.b + 0.05) * smoothstep(0.1, 0.7, smoothN.y), k = max(tide * 0.35, dust * 0.8) * smoothstep(0.0, 0.5, uSalt) * s; base = mix(base, uSaltC * 0.62, k); shine *= 1.0 - 0.7 * k; }
+    if (is(${KIND.shell}.0) || is(${KIND.arm}.0)) { float tide = smoothstep(0.03, 0.0, abs(fract(texture2D(uNoise, q * 0.16).r * 5.0) - 0.5) - 0.02) * smoothstep(0.35, 0.6, small.a), dust = smoothstep(0.66, 0.80, far.r * 0.75 + 0.35 * small.b + 0.05) * smoothstep(0.1, 0.7, smoothN.y), k = max(tide * 0.35, dust * 0.55) * smoothstep(0.0, 0.5, uSalt) * s; base = mix(base, uSaltC * 0.62, k); shine *= 1.0 - 0.7 * k; }
   }
   if (is(${KIND.arm}.0)) {                                             // the eye painted on the inside of each upper arm: a white ring, a red-violet one, a black heart
     vec2 d = (vP.xz - vec2(0.0, ${SPOT.z.toFixed(4)})) * vec2(1.0, 0.86) / ${SPOT.r.toFixed(4)}; float r = length(d) + 0.10 * (far.g - 0.5) + 0.05 * (small.b - 0.5), on = smoothstep(0.004, 0.008, vP.y);
     base = mix(base, vec3(0.62, 0.58, 0.50) * (0.7 + 0.5 * small.b), on * smoothstep(1.0, 0.93, r)); base = mix(base, uSpot * (0.75 + 0.5 * big.b), on * smoothstep(0.74, 0.67, r)); base = mix(base, vec3(0.012, 0.006, 0.016), on * smoothstep(0.34, 0.28, r));
     float ring = on * smoothstep(1.0, 0.9, r); own += uSpot * 0.10 * ring * smoothstep(0.76, 0.66, r) * smoothstep(0.28, 0.36, r); glow -= ring;
   }
-  if (bone) { vec2 bent = q + (far.rg - 0.5) * 0.25; float split = smoothstep(0.020, 0.002, abs(texture2D(uNoise, bent * 0.23 + 0.1).g - 0.5)) * smoothstep(0.48, 0.62, texture2D(uNoise, q * 0.17 + 0.6).r), hole = smoothstep(0.62, 0.74, texture2D(uNoise, q * 0.52 + 0.7).g); base *= mix(vec3(1.0), vec3(0.42, 0.33, 0.27), hole * (0.5 + 0.5 * small.b)); float heat = uHeat * (0.35 + 0.65 * vFx.w); own += uHot * heat * (0.50 + 1.1 * split + 0.5 * smoothstep(0.35, 0.1, big.a)) * (0.88 + 0.12 * sin(uT * 23.0)); base = mix(base, uHot * 0.16, 0.9 * heat); shine *= 1.0 - 0.6 * heat; }
+  if (bone) { vec2 bent = q + (far.rg - 0.5) * 0.25; float split = smoothstep(0.020, 0.002, abs(texture2D(uNoise, bent * 0.23 + 0.1).g - 0.5)) * smoothstep(0.48, 0.62, texture2D(uNoise, q * 0.17 + 0.6).r), hole = smoothstep(0.62, 0.74, texture2D(uNoise, q * 0.52 + 0.7).g); base *= mix(vec3(1.0), vec3(0.42, 0.33, 0.27), hole * (0.5 + 0.5 * small.b)); float heat = uHeat * (0.35 + 0.65 * vFx.w); own += uHot * heat * (0.10 + 1.0 * smoothstep(0.42, 0.62, far.g) * (0.4 + small.b) + 1.5 * split + 1.2 * smoothstep(0.45, 0.15, big.a) + 0.5 * turned) * (0.88 + 0.12 * sin(uT * 23.0)); base = mix(base, base * uHot * 0.5, min(1.0, 0.8 * heat)); shine *= 1.0 - 0.6 * heat; }
   if (is(${KIND.blade}.0)) { float x = abs(fract(q.x * 26.0) - 0.5) * 2.0; base *= 0.70 + 0.5 * smoothstep(0.1, 0.8, x); own += base * uMoon * 0.9 * max(0.0, dot(-smoothN, uMoonDir)); }   // (thin: the moon comes through)
+  if (is(10.0)) { float k = fract(vFx.w * 60.0), near = smoothstep(1.2, 0.3, fwidth(vFx.w * 60.0)); base *= mix(0.8, 0.45 + 0.75 * smoothstep(0.0, 0.35, k) * smoothstep(1.0, 0.8, k), near); }   // (a feeler is all little joints)
   if (grain) { base = uSaltC; shine = 1.0; }
   // the light: the sky and what comes back off the salt, the moon, the jelly
   float moon = dot(n, uMoonDir); vec3 light = (mix(uUnder, uSky, n.y * 0.5 + 0.5) * (0.35 + 0.65 * open) + uMoon * vMoon * max(0.0, (moon + 0.22) / 1.22) * mix(0.25, 1.0, open)) * 0.62 + vL * (0.4 + 0.6 * open);
@@ -127,6 +128,7 @@ void main() {
   float off = smoothstep(0.45, 0.85, length(vV)), rim = smoothstep(0.72 - 0.10 * off, 0.96 - 0.08 * off, turned) * smoothstep(0.35, 0.8, open0) * uRimK * (0.55 + 0.75 * small.b) * (hair ? 0.25 : eye ? 0.35 : is(7.0) || is(3.0) ? 0.3 : is(0.0) ? 0.85 - 0.70 * vFx.w : 1.0);
   float much = grain || hair || eye || is(9.0) ? 0.0 : (1.0 + glow) * (bone ? 0.35 : is(10.0) ? 0.5 : vFx.y > 0.965 ? 0.6 : 1.0);
   much *= smoothstep(0.50, 0.62, texture2D(uNoise, vP.xz * 1.3 + vP.y * vec2(0.9, -0.7) + vOwn * 0.37 + 0.21).r + 0.05 * uRage);      // (in places: most of it keeps its own colours)
+  if (much > 0.0) { vec4 grit = texture2D(uCrust, q * 2.7 + 0.11); much *= 0.16 + 1.05 * smoothstep(0.40, 0.56, 0.6 * grit.b + 0.4 * texture2D(uCrust, q * 5.9 + 0.43).b); }   // (and in grains, on the knobs of its skin)
   if (!grain && s > 0.0) col = mix(col, shoreMark(col, vP * 2.3, vOwn, s, 0.0), clamp(much * (1.0 + 0.3 * uRage), 0.0, 1.3)) + uMarkEdge * rim * s;   // (a small animal: its streaks and their grain are finer)
   col += own + (1.0 - s) * uPulse * turned * turned * 0.10 * uHope + healing * (uPulse * 1.3 + 0.06) + uFlash * vec3(1.0);
   gl_FragColor = vec4(mix(col, uHaze, vHaze), 1.0);

@@ -79,7 +79,7 @@ export function sculpt(c) {
       const e = o.flare(t) + out - thick; return [x + nx * e, y + ny * e, z + (o.sweep ? o.sweep(a, t) : 0)];
     }, (u, w, p) => {
       const [t, deep] = LINE(u), a = (w * 2 - 1) * o.arch, side = smooth(0.9, 1.7, abs(a)), [sick, well] = coat(p, o.edge(t, a), side, o.seed), low = 1 - 0.35 * side;
-      return paint(deep > 0.5 ? 0.16 : low * o.open(t), noseAt(p[2]), KIND.shell, o.edge(t, a), deep > 0.5 ? dim(sick, 0.5) : sick, 0.85, deep > 0.5 ? dim(well, 0.5) : well, 1);
+      return paint(deep > 0.5 ? 0.16 : low * o.open(t), noseAt(p[2]), KIND.shell, o.edge(t, a), deep > 0.5 ? dim(sick, 0.3) : sick, 0.85, deep > 0.5 ? dim(well, 0.3) : well, 1);
     }, spin, () => [bone, bone, 0], false, 0.5);
   };
   RINGS.forEach((r, i) => {
@@ -90,7 +90,7 @@ export function sculpt(c) {
       flare: (t) => -0.0052 * smooth(0.34, 0, t) + 0.0022 * t, sweep: (a) => 0.0035 * smooth(0.6, 1.9, abs(a)) * (belly ? -1 : 0.3),
       // smooth where it slides under, a groove, then its knobbed back, and a thick beaded edge
       lift: (t, a, p) => -0.0011 * bell(t, 0.36, 0.035) + 0.0026 * smooth(0.80, 0.90, t) * (0.8 + 0.35 * abs(sin(a * 11))) + r.k * 0.0042 * smooth(0.35, 0.95, t) * keels.reduce((k, b) => k + bell(abs(a), b, 0.055), 0) + 0.0016 * smooth(0.52, 0.72, clouds(p, 150, i)) * smooth(0.36, 0.46, t),
-      edge: (t, a) => clamp(smooth(0.75, 0.88, t) + 0.5 * r.k * smooth(0.4, 0.8, t) * keels.reduce((k, b) => k + bell(abs(a), b, 0.06), 0) + 0.5 * smooth(1.75, 1.98, abs(a))), open: (t) => mix(0.28, 1, smooth(0.12, 0.42, t)),
+      edge: (t, a) => clamp(smooth(0.80, 0.90, t) + 0.35 * r.k * smooth(0.4, 0.8, t) * keels.reduce((k, b) => k + bell(abs(a), b, 0.06), 0) + 0.5 * smooth(1.75, 1.98, abs(a))), open: (t) => mix(0.28, 1, smooth(0.12, 0.42, t)),
     });
     // its last keels end in thorns that stick out over the next ring
     if (r.k > 0.5) for (const b of keels) for (const s of [1, -1]) { const x = s * r.w * pow(sin(b), 0.9), y = r.h * pow(cos(b), 0.86) + 0.003; C.spike([x, y, r.z - r.l - 0.004], [s * 0.12, 0.12, -1], 0.009 + 0.007 * r.k, 0.0026, [i, i, 0], (u) => paint(1, noseAt(r.z), KIND.shell, 1, rgb(c.rust, c.cream, 0.2 + 0.6 * u), 0.7, rgb(c.orange, c.pale, u), 0.3), [0, 0.25, 0]); }
@@ -111,11 +111,11 @@ export function sculpt(c) {
   C.sheet(66, 26, (u, w) => {
     const z = u < 0.36 ? mix(-0.24, 0.0, u / 0.36) : mix(0.0, 0.146, (u - 0.36) / 0.64), a = w * TAU, W = BW(z), T = W * 0.70, B = BB(z), y = -cos(a), near = min(...ends.map((e) => abs(e - z))), fold = -0.0030 * smooth(0.006, 0, near);
     // under its chest the ribs its small arms hang from, a furrow down the middle
-    const chest = smooth(0.004, 0.024, z) * smooth(0.146, 0.134, z) * smooth(0.25, -0.35, y), rib = chest * (0.0030 * pow(abs(sin((z - 0.002) * PI / 0.0165)), 0.6) - 0.0032 * bell(sin(a), 0, 0.20) - 0.0012);
+    const chest = smooth(0.004, 0.024, z) * smooth(0.146, 0.134, z) * smooth(0.25, -0.35, y), rib = chest * (0.0046 * pow(abs(sin((z - 0.002) * PI / 0.0165)), 0.6) - 0.0040 * bell(sin(a), 0, 0.20) - 0.0012);
     return [sign(sin(a)) * pow(abs(sin(a)), y < 0 ? 0.88 : 1) * (W + fold + rib), y > 0 ? y * (T + fold) : -y * (B - fold - rib), z];
   }, (u, w, p) => {
     const z = p[2], near = min(...ends.map((e) => abs(e - z))), n = clouds(p, 70, 4), dark = mix(1, 0.5, smooth(0.006, 0.0, near)), y = -cos(w * TAU), chest = smooth(0.004, 0.024, z) * smooth(0.25, -0.35, y), top = pow(abs(sin((z - 0.002) * PI / 0.0165)), 0.6), hard = chest * smooth(0.35, 0.8, top) * smooth(0.12, 0.3, abs(sin(w * TAU)));
-    return paint((p[1] < 0 ? 0.62 * dark : 0.3 * dark) * mix(1, 0.45 + 0.75 * top, chest), noseAt(z), KIND.soft, 0, rgb(rgb(c.soft, c.rust, 0.35 * smooth(0.5, 0.65, n)), rgb(c.shell, c.cream, 0.55 * smooth(0.45, 0.65, n)), hard), 0.75, rgb(rgb(c.softWell, c.orange, 0.3 * smooth(0.5, 0.65, n)), rgb(c.teal, c.pale, 0.35 * n), 0.7 * hard), 0.7);
+    return paint((p[1] < 0 ? 0.62 * dark : 0.3 * dark) * mix(1, 0.45 + 0.75 * top, chest), noseAt(z), KIND.soft, 0, rgb(dim(rgb(c.soft, c.rust, 0.5 * smooth(0.45, 0.65, n)), 1 - 0.5 * chest), rgb(rgb(c.shell, c.limb, 0.7 * smooth(0.4, 0.6, n)), c.cream, 0.35 * smooth(0.5, 0.7, clouds(p, 160, 12))), hard), 0.75, rgb(rgb(c.softWell, c.orange, 0.3 * smooth(0.5, 0.65, n)), rgb(c.teal, c.pale, 0.35 * n), 0.7 * hard), 1);
   }, spin, (p) => softBone(p[2]), true, 0.0);
 
   // ---- its tail shield: thick, ridged from front to back, its edge cut into teeth; and the two blades on either side that fan out
@@ -182,9 +182,9 @@ export function sculpt(c) {
       (u, w, p) => { const z = p[2] - z2, end = clamp(smooth(0.014, 0.002, z) + 0.8 * smooth(0.046, 0.058, z)), [k, q] = limb(p, end * 0.9, 41 + s); return paint(mix(0.45, 1, smooth(0, 0.014, z)), nose, KIND.shell, 0.6, k, 0.9, q, 0.9); }, spin, () => [d, d, 0], true, 0.75);
     // the hammer: the swollen heel of that finger. It comes out of the arm's collar as thick as the arm is, swells (most to its outer side) and ends in a face worn blunt;
     // bone, battered: growth lines round its neck, chips broken out round the edge of its face, dents and old holes everywhere
-    const HZ = curve([[0, 0.040], [0.12, 0.052], [0.25, 0.0635], [0.40, 0.0765], [0.55, 0.0890], [0.68, 0.0995], [0.80, 0.1078], [0.90, 0.1120], [1, 0.113]]), HR = curve([[0, 0.0118], [0.12, 0.0142], [0.25, 0.0160], [0.40, 0.0196], [0.55, 0.0226], [0.68, 0.0220], [0.80, 0.0170], [0.90, 0.0095], [1, 0.0004]]);
+    const HZ = curve([[0, 0.040], [0.12, 0.052], [0.25, 0.0635], [0.40, 0.0765], [0.55, 0.0890], [0.68, 0.0995], [0.80, 0.1078], [0.90, 0.1120], [1, 0.113]]), HR = curve([[0, 0.0118], [0.12, 0.0142], [0.25, 0.0160], [0.40, 0.0186], [0.55, 0.0208], [0.68, 0.0204], [0.80, 0.0162], [0.90, 0.0092], [1, 0.0004]]);
     const dent = (p) => { const o = p.map((v) => v + (s ? 3 : 0)); return [clouds(o, 60, 3) - 0.5, smooth(0.54, 0.70, clouds(o, 85, 15)), smooth(0.58, 0.68, clouds(o, 170, 31)), smooth(0.46, 0.66, clouds(o, 100, 44))]; };
-    C.sheet(34, 30, (u, w) => {
+    C.sheet(40, 36, (u, w) => {
       const t = w * TAU, r = HR(u), z = HZ(u), neck = smooth(0.50, 0.25, u), [soft, hole, pock, chip] = dent([cos(t) * r, sin(t) * r, z]), rim = bell(u, 0.76, 0.07);
       const e = r * (0.12 * soft * (1 - neck) - 0.16 * hole * (1 - 0.7 * neck) - 0.08 * pock - 0.11 * rim * chip + 0.05 * rim + neck * (0.035 * abs(sin(t * 4 + 2 * soft))));
       return [cos(t) * (r * 0.92 + e), sin(t) * (r * 1.12 + e) - 0.0042 * bell(u, 0.56, 0.24), z2 + z];
@@ -199,10 +199,10 @@ export function sculpt(c) {
 
   // ---- the small arms folded under its chin: three a side, thin, each ending in a round hand with one finger shut on it
   for (let s = 0; s < 2; s++) for (let k = 0; k < 3; k++) {
-    const m = s ? -1 : 1, b = BONES.small(s, k), S = BONES.shield, A = [SMALL0[k][0] * m, SMALL0[k][1], SMALL0[k][2]], E = [SMALL[k][0] * m, SMALL[k][1], SMALL[k][2]], H = [E[0] - m * 0.009, E[1] - 0.012 + 0.002 * k, E[2] + 0.021 - 0.002 * k], P = (u) => (u < 0.5 ? A.map((v, i) => mix(v, E[i], u * 2)) : E.map((v, i) => mix(v, H[i], u * 2 - 1))), r = curve([[0, 0.0056], [0.25, 0.0048], [0.46, 0.0040], [0.52, 0.0046], [0.70, 0.0034], [0.78, 0.0038], [0.87, 0.0064], [0.95, 0.0054], [1, 0.0008]]);
-    C.sheet(19, 9, (u, w) => { const v = clamp(u, 0, 1), p = P(v), q = P(min(1, v + 0.02)), o = P(max(0, v - 0.02)), d = q.map((x, i) => x - o[i]), l = hypot(...d), z = d.map((x) => x / l), x0 = hypot(z[2], z[0]) || 1, X = [z[2] / x0, 0, -z[0] / x0], Y = [z[1] * X[2] - z[2] * X[1], z[2] * X[0] - z[0] * X[2], z[0] * X[1] - z[1] * X[0]], t = w * TAU, R = r(v); return p.map((x, i) => x + (X[i] * cos(t) * 0.85 + Y[i] * sin(t) * 1.1) * R); },
+    const m = s ? -1 : 1, b = BONES.small(s, k), S = BONES.shield, A = [SMALL0[k][0] * m, SMALL0[k][1], SMALL0[k][2]], E = [SMALL[k][0] * m, SMALL[k][1], SMALL[k][2]], H = [E[0] - m * 0.009, E[1] - 0.012 + 0.002 * k, E[2] + 0.021 - 0.002 * k], P = (u) => (u < 0.5 ? A.map((v, i) => mix(v, E[i], u * 2)) : E.map((v, i) => mix(v, H[i], u * 2 - 1))), r = curve([[0, 0.0056], [0.25, 0.0048], [0.46, 0.0040], [0.52, 0.0046], [0.70, 0.0034], [0.78, 0.0038], [0.87, 0.0064], [0.94, 0.0058], [0.98, 0.0036], [1, 0.0004]]);
+    C.sheet(30, 14, (u, w) => { const v = smooth(0, 1, u) * 0.35 + u * 0.65, p = P(v), q = P(min(1, v + 0.02)), o = P(max(0, v - 0.02)), d = q.map((x, i) => x - o[i]), l = hypot(...d), z = d.map((x) => x / l), x0 = hypot(z[2], z[0]) || 1, X = [z[2] / x0, 0, -z[0] / x0], Y = [z[1] * X[2] - z[2] * X[1], z[2] * X[0] - z[0] * X[2], z[0] * X[1] - z[1] * X[0]], t = w * TAU, R = r(v) + 0.0007 * smooth(0.45, 0.7, clouds(p.map((x, i) => x + (X[i] * cos(t) + Y[i] * sin(t)) * 0.005), 260, 7)); return p.map((x, i) => x + (X[i] * cos(t) * 0.85 + Y[i] * sin(t) * 1.1) * R); },
       (u, w, p) => { const [q, e] = limb(p, 0.75 + 0.25 * bell(u, 0.5, 0.06), 60 + k); return paint(0.7, 0.92, KIND.shell, 0.6, q, 0.9, e, 0.5); }, (u, w) => [w * 0.4, u * 0.8 + k * 0.3], () => [S, b, 0]);
-    const n = C.B.length / 3, rows = 19, cols = 10; for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) C.B[(n - rows * cols + i * cols + j) * 3 + 2] = smooth(0.46, 0.54, i / (rows - 1));   // (the elbow bends)
+    const n = C.B.length / 3, rows = 30, cols = 15; for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) C.B[(n - rows * cols + i * cols + j) * 3 + 2] = smooth(0.46, 0.54, smooth(0, 1, i / (rows - 1)) * 0.35 + i / (rows - 1) * 0.65);   // (the elbow bends)
     C.spike([H[0], H[1] + 0.004, H[2] - 0.001], [-m * 0.3, 0.75, -0.6], 0.0095, 0.0022, [b, b, 0], () => paint(0.9, 0.92, KIND.shell, 1, c.cream, 0.8, c.pale, 0.2), [0, -0.3, -0.8]);
   }
 
