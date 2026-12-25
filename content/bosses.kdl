@@ -260,3 +260,15 @@ boss "underbell" name="The Underbell" icon="🔔" hp=1400 contact=0 test=#true t
     // beaten: still for `still` s, then a beat of the Elderbell's every `beat` s
     home    still=1.9 beat=1.5
 }
+
+// The Stillclaw: the Paleshore's Boss (?shore=1), a crab as old as the shore (src/stillclaw.js). test=#true: it lives only in the test world, so no book lists it.
+boss "stillclaw" name="The Stillclaw" icon="🦀" hp=1400 contact=0 test=#true tip="What it puts down, stays. Bait its charge to break the walls." proof="shore/stillclaw-arrives" {
+    // `most` pieces of salt stand at once: over that, the oldest crumbles
+    salt    most=6
+    // In every attack below: it is wound up for `windup` s, and stops following the jelly `lock` s before it hits; Warnings are `height` m high.
+    // Set Down: the big claw comes down along a lane `width` m wide, `reach` m long, and lies there `stay` s; a wall stands on it from `from` m out
+    set     windup=1.15 lock=0.4 width=0.2 reach=0.95 from=0.42 height=0.3 stay=0.7 dmg=8 knock=1.0
+    // the second part begins `at` this much of its Health, the third at `grip`
+    wear    at=0.65
+    grip    at=0.3
+}

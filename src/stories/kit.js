@@ -943,7 +943,20 @@ EVERY_ATTACK.shore = {
   wrackhound: Object.fromEntries(ELITE_ATTACKS.wrackhound.map((name) => [name, { is: 'volume', start: () => startHound(name) }])),
   saltwright: Object.fromEntries(ELITE_ATTACKS.saltwright.map((name) => [name, { is: 'volume', start: () => startSalty(name) }])),
   shellwarden: Object.fromEntries(ELITE_ATTACKS.shellwarden.map((name) => [name, { is: 'volume', start: () => startWarden(name) }])),
+  // and its Boss, the Stillclaw (stillclaw.js; checked by shore/stillclaw-every-attack-warns)
+  stillclaw: Object.fromEntries(['set'].map((name) => [name, { is: 'volume', start: () => startStill(name) }])),
 };
+// The Stillclaw's fight (the Paleshore's Boss), the night's end played through to it, and on to its second or third part; then it waits for the story to pick (B.goOn() lets it choose again)
+export function stillFight({ hurt = false, part = 1, ...more } = {}) {
+  fresh({ bubbles: false, lash: false, elites: false, hurt, ...more }); const { run } = G(); run.t = run.duration - 0.001; step(60 * 9, () => run.phase === 'boss' && run.boss);
+  const B = run.boss; B.wait = () => {}; const next = B.next; B.next = () => B.go('wait'); step(60 * 3, () => B.state === 'wait');
+  for (const [n, way] of [[2, 'wear'], [3, 'grip']]) if (part >= n) { B.go(way); step(60 * 12, () => B.part === n && B.state === 'wait'); }
+  B.goOn = () => { delete B.next; if (B.next !== next) B.next = next; B.next(); };
+  return B;
+}
+// the jelly held `d` m in front of it (`a`: rad round from straight ahead), and one of its attacks begun
+export function stillHold(B, d, a = 0) { const w = B.model.face + a, x = B.at.x + Math.sin(w) * d, z = B.at.z + Math.cos(w) * d; tp(x, B.y0 + 0.01, z); return holdJelly(); }
+export function startStill(name, { d = 0.6, a = 0, part = 1, ...more } = {}) { const B = stillFight({ part, ...more }); stillHold(B, d, a); B.go(name); return B; }
 // the test jungle's own Elites (src/jungle.js; checked by veilcrane/every-attack-warns and lampback/every-attack-warns)
 EVERY_ATTACK.jungle = { veilcrane: Object.fromEntries(ELITE_ATTACKS.veilcrane.map((name) => [name, { is: 'volume', start: () => startCrane(name) }])),
   lampback: Object.fromEntries(ELITE_ATTACKS.lampback.map((name) => [name, { is: 'volume', start: () => startLamp(name) }])),
@@ -985,7 +998,7 @@ export function startTangle(name, B = tangleFight()) {
   return B;
 }
 // which Boss this act has (run.js BOSSES: the Clog's kind is 'hair')
-const bossKind = () => ({ vacuum: 'vacuum', shark: 'shark', encore: 'encore', tanglecrown: 'tanglecrown', underbell: 'underbell' })[G().run.stage.boss.kind] || 'clog';
+const bossKind = () => ({ vacuum: 'vacuum', shark: 'shark', encore: 'encore', tanglecrown: 'tanglecrown', underbell: 'underbell', stillclaw: 'stillclaw' })[G().run.stage.boss.kind] || 'clog';
 // the attacks the game has this act: each fighting Elite's, and the Boss's (calm and angry)
 function attacksInGame(act) {
   const { run } = G(), out = {}, boss = bossKind(), A = { vacuum: VACUUM_ATTACKS, clog: CLOG_ATTACKS, shark: SHARK_ATTACKS, encore: ENCORE_ATTACKS }[boss];

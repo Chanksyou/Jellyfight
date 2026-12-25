@@ -2877,6 +2877,14 @@ export const sfx = {
     noise(1400 * j, 1, 0.08, 0.2, 'bandpass'); tone('sine', 130 * j, 55, 0.2, 0.14); patter(8, 0.03, 0.4, 0.035);
     noise(2600 * j, 1.5, 0.04, 0.12, 'bandpass', 0.2); swell('noise', [1200 * j, 500 * j], 0.6, 0.06, { delay: 0.35, peak: 0.3, q: 1, filter: 'lowpass' });
   },
+  // the Stillclaw (the Paleshore's Boss, stillclaw.js): stubs, to come
+  stillStir() {},  stillIn() {},  stillRise() {},  stillShed() {},  stillPlates() {},  stillUp() {},  stillRaise() {},  stillSet() {},
+  stillCock() {},  stillFlick() {},  stillSlide() {},  stillCrumble() {},  stillStep() {},  stillTurn() {},  stillRun() {},  stillSmash() {},
+  stillTip() {},  stillGrowl() {},  stillBurst() {},  stillCreak() {},  stillGate() {},  stillStomp() {},  stillOffer() {},  stillFace() {},
+  stillShut() {},  stillThrow() {},  stillHurt() {},  stillCrust() {},  stillCrustOff() {},  stillShell() {},  stillLight() {},  stillOut() {},
+  stillGustUp() {},  stillGust() {},  stillBoltUp() {},  stillBolt() {},  stillEmber() {},  stillFlame() {},  stillIceUp() {},  stillIce() {},
+  stillCloud() {},  stillPoison() {},  stillPrismUp() {},  stillPrism() {},  stillStop() {},  stillSplit() {},  stillLift() {},  stillSmall() {},
+  stillGo() {},
   // the Underbell (the Sourmere's Boss, underbell.js): a jelly as old as the Elderbell, lying in black water. A bell under water, a whale far
   // off, mud, breath and glass lamps, all round the Elderbell's note, D: minor while she is sick, opening to major as she heals.
   // Her attacks and their tells are dry and mostly above 400 Hz; what is sad or kind rings. All synthesized: no pack has a role for her

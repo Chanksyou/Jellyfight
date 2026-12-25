@@ -46,6 +46,7 @@ import { Wrackhound } from './wrackhound.js';
 import { loadWrackhound } from './wrackhound-model.js';
 import { Saltwright } from './saltwright.js';
 import { Shellwarden } from './shellwarden.js';
+import { Rise } from './stillclaw-rise.js';
 
 const TAU = Math.PI * 2, TILE = 44, ROOM = 112000;   // (TILE: squares a side of one piece of ground, a draw each: nearly all of them are in view at once; ROOM: triangles for the plants)
 const COMING = 15;                                   // s the river takes to come all the way down its channel and out over its third
@@ -210,6 +211,7 @@ class Shore {
     this.corrupt = new THREE.Color(LOOK.color('jungle-corrupt', '#ff6a1c')); this.halo = LOOK.num('jungle-corrupt-halo', 0.1); this.trail = LOOK.nums('jungle-corrupt-trail', [0.02, 0.6]);
     this.t = this.ran = 0;                       // s into the night
     this.awake = uniforms.uAwake.value; this.waking = [false, false, false];
+    this.rise = new Rise(this);                  // how the Stillclaw stands up at the night's end, and its fight
     this.stage = this.makeStage();
     this.plan = [['Shore', [[-PLAY, -PLAY], [PLAY, -PLAY], [PLAY, PLAY], [-PLAY, PLAY]]]];
     this.last = new THREE.Vector3(...this.stage.start); this.stepped = 0; this.slow = 0; this.touch = 0; this.size = new THREE.Vector2();
@@ -225,7 +227,7 @@ class Shore {
   awakeAt(x, z) { return awakeAt(this.land, this.awake, x, z); }
 
   // --- the water: how high it stands here now, how deep it is (below 0: how far over it the ground is). A channel has none until its river has come
-  level(x, z) { const y = this.land.level(x, z); if (y > -1) return y; const p = this.bed.at(x, z); return p && this.awakeAt(x, z) > 0.5 ? p.y : -9; }
+  level(x, z) { if (this.rise?.pan.has(x, z)) return -9; const y = this.land.level(x, z); if (y > -1) return y; const p = this.bed.at(x, z); return p && this.awakeAt(x, z) > 0.5 ? p.y : -9; }
   deep(x, z) { return this.level(x, z) - this.land.at(x, z); }
   sour() { return 0; }
 
@@ -240,16 +242,16 @@ class Shore {
     return {
       id, duration, clock, music, track, treasures, toughness, power, xpMult, eliteHp,
       name: 'The Paleshore', subtitle: 'A test world', rooms: ['Shore'], parts: [],
-      tick: (run, dt) => { if (run.t < this.ran) this.sleep(); this.ran = run.t; for (const p of this.parts) p.tick?.(run, dt); },   // (a new night: it is all asleep again)
+      tick: (run, dt) => { if (run.t < this.ran) this.sleep(); this.ran = run.t; this.rise.tick(run); for (const p of this.parts) p.tick?.(run, dt); },   // (a new night: it is all asleep again)
       soften: (run, amount) => this.parts.reduce((a, p) => p.soften?.(run, a) ?? a, amount),
       test: true,                          // never saved, never scored: every run here is a dev run (run.js)
       wading: (p) => { const d = this.deep(p.x, p.z); return d > 0.012 && p.y < this.level(p.x, p.z) - 0.008; },
       downstream: (p, v) => { const c = this.bed.at(p.x, p.z), q = c && this.bed.next(c); if (!c || c === q) return 0; const l = Math.hypot(q.x - c.x, q.z - c.z) || 1, s = Math.hypot(v.x, v.z); return s > 0.05 ? Math.max(0, ((q.x - c.x) * v.x + (q.z - c.z) * v.z) / (l * s)) : 0; },   // 1 going down with the river (run.js)
       bed: 'shore', hears: (p) => this.hears(p),   // its own sound (ambience.js)
       night: 3,                            // act 3's bugs come out here, at this stage's own `toughness` (run.js nightOf)
-      openEnd: true, ground: at, hills: at,
+      ground: at, hills: at,
       start: [start.x, at(start.x, start.z) + 0.002, start.z], face: Math.atan2(-start.x, -start.z),   // at the bog's edge, the whole shore before it
-      boss: { name: 'No Boss yet', kind: null, walls: [] },
+      boss: this.rise.block(),
       vents: [], climbs: [], walls: [], spots, elites: this.elites(),
       exits: Array.from({ length: 26 }, () => { for (;;) { const x = (random() * 2 - 1) * (PLAY - 0.3), z = (random() * 2 - 1) * (PLAY - 0.3); if (shore(x, z) > 0.04 && slope(x, z) < 0.4 && Math.hypot(x, z) > 1 && !this.taken(x, z, 0.05)) return [x, z, shore(x, z) < 0.3 ? 'floor damp' : 'floor shade']; } }),
     };
@@ -328,6 +330,7 @@ class Shore {
     this.yaw = Math.atan2(camera.matrixWorld.elements[8], camera.matrixWorld.elements[10]);
     this.meadow.update(camera, dt, low ? 0.45 : 1, ROOM);
     for (const p of this.parts) p.update?.(dt, view);
+    this.rise.update(dt, view);
   }
 
   stirWater(dt, P, speed, bugs) {
