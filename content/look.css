@@ -1227,6 +1227,8 @@
   --shore-river-shoal: #4f86a0;  --shore-river-deep: #0a1c38;    --shore-river-foam: #d3dee8;  --shore-river-alive: #62f0e0;
   --shore-corrupt: #ff5a10;      --shore-corrupt-edge: #ff6c18;  --shore-corrupt-body: 0.5;  --shore-corrupt-size: 1;  --shore-corrupt-halo: 0.1;   /* the corruption here: ember, a fire kept in */
   --shore-actor-sky: #b4c4de;    --shore-actor-under: #3e4452;   --shore-actor-fill: 1.5;  --shore-actor-moon: #dfe8f6;  --shore-actor-key: 1.7;
+  --shore-wood-a: #46464a;       --shore-wood-b: #c4c1ba;      --shore-weed: #7d7a66;     /* the dead trees, ash to bone, and the rags of old river weed caught in some (shore-trees.js) */
+  --shore-root-a: #2a211c;       --shore-root-b: #8b8177;        /* the Elderbell's deep root: its skin by the bog, and where the salt has dried it */
 
   /* --- the dawn (act 4's living room): each value at 6:00 AM, then "-late" at 8:00 AM; the look moves between
      them across the 3 minutes. A bit brighter than the night but still dim, so cool friendly and hot hostile

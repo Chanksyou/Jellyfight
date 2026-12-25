@@ -3,24 +3,31 @@
 //
 // A shape that wants one makes a second material of its own shader: in the vertex, after `gl_Position` and <logdepthbuf_vertex>, `likeness(world, y);` with
 // where the point stands and how high the water lies there; in the fragment, first thing, `float seen = mirrored(); if (seen < 0.02) discard;`, and at the end
-// alpha times `seen`. It is transparent, writes no depth, and is drawn after the ground and the brine and before all else (`LIKENESS`).
+// alpha times `seen` (`vGlass`: where in the water it is). It is transparent, writes no depth, and is drawn after the ground and the brine and before all else (`LIKENESS`).
 import { SALT } from './shore-salt.js';
 
 export const LIKENESS = { transparent: true, depthWrite: false, renderOrder: -1 };
 export const LIKENESS_VERTEX = /* glsl */`
-varying vec3 vGlass;
+varying vec4 vUnder;               // where the point seems to stand, under the water, and how high the water lies
 void likeness(vec3 p, float y) {
-  vec3 under = vec3(p.x, 2.0 * y - p.y, p.z), way = under - cameraPosition;
-  vGlass = cameraPosition + way * clamp((y - cameraPosition.y) / min(way.y, -1e-4), 0.0, 1.0);      // where the eye's ray to it goes into the water
+  vec3 under = vec3(p.x, 2.0 * y - p.y, p.z), way = under - cameraPosition; vUnder = vec4(under, y);
+  vec3 glass = cameraPosition + way * clamp((y - cameraPosition.y) / min(way.y, -1e-4), 0.0, 1.0);      // where the eye's ray to it goes into the water
   gl_Position = projectionMatrix * viewMatrix * vec4(under, 1.0);
-  vec4 at = projectionMatrix * viewMatrix * vec4(vGlass + normalize(cameraPosition - vGlass) * 0.006, 1.0);
+  vec4 at = projectionMatrix * viewMatrix * vec4(glass + normalize(cameraPosition - glass) * 0.006, 1.0);
   gl_Position.z = at.z / at.w * gl_Position.w;                                                       // (it is as far off as the water is: a plane, so this is exact all over a triangle)
-  #ifdef USE_LOGARITHMIC_DEPTH_BUFFER
-  vFragDepth = 1.0 + at.w;
-  #endif
 }`;
 // (needs SHARED first)
 export const LIKENESS_FRAGMENT = /* glsl */`
-varying vec3 vGlass;
+varying vec4 vUnder; vec3 vGlass;
+uniform sampler2D uLand;
 ${SALT}
-float mirrored() { vec3 v = normalize(cameraPosition - vGlass); return glassAt(vGlass.xz) * (0.3 + 0.7 * pow(1.0 - max(0.0, v.y), 2.0)); }`;
+float mirrored() {
+  float y = vUnder.w; vec3 way = vUnder.xyz - cameraPosition; vGlass = cameraPosition + way * clamp((y - cameraPosition.y) / min(way.y, -1e-4), 0.0, 1.0);       // (worked out at every pixel: it doesn't run evenly over a triangle)
+  #ifdef USE_LOGARITHMIC_DEPTH_BUFFER
+  gl_FragDepth = log2(0.994 - (viewMatrix * vec4(vGlass, 1.0)).z) * logDepthBufFC * 0.5;
+  #endif
+  if (vUnder.y > y) return 0.0;      // (what is under the water already has no likeness)
+  // a pool shows it all; the film on the plates only where the ground is about as high as that, not where it runs up or down from it
+  vec2 m = onMap(vGlass.xz); float deep = y - texture2D(uLand, m).r, film = max(step(texture2D(uKind, m).g, 0.2), smoothstep(0.024, 0.01, deep) * smoothstep(-0.006, -0.002, deep));
+  vec3 v = normalize(cameraPosition - vGlass); return film * glassAt(vGlass.xz) * (0.3 + 0.7 * pow(1.0 - max(0.0, v.y), 2.0));
+}`;

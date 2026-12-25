@@ -89,6 +89,7 @@ export function saltUniforms(land, stain) {
   const c = (n, d) => ({ value: lit(n, d) }), glass = land.tops.find((t) => t.make === 'mirror');
   return {
     uSalt: { value: saltPicture(land) }, uKind: { value: kindPicture(land, stain) }, uThirds: { value: thirdPicture(land) }, uAwake: { value: new THREE.Vector3() }, uMirror: { value: new THREE.Vector3(glass.x, glass.z, MIRROR) },
+    uTrees: { value: null },   // (what stands and can fall draws its own shadow: shore-trees.js)
     uSaltA: c('shore-salt-a', '#3b4658'), uSaltB: c('shore-salt-b', '#8794a8'), uSaltC: c('shore-salt-dust', '#6d6a6c'), uCrack: c('shore-crack', '#10141f'), uPeat: c('shore-peat', '#17130f'), uMossy: c('shore-moss', '#4a5138'),
     uBrine: c('shore-brine', '#0b1a33'), uRose: c('shore-rose', '#e8567f'), uRoot: c('shore-trail', '#63cdb9'), uCrackLit: { value: new THREE.Vector4(...LOOK.nums('shore-crack-light', [1.5, 0.55, 0.3, 1.25])) }, uFilm: { value: LOOK.num('shore-film', 0.6) }, uGlint: { value: LOOK.num('shore-glint', 0.5) },
   };
@@ -127,6 +128,7 @@ ${SKY}
 ${SALT}
 ${RIPPLE}
 uniform sampler2D uPaint;         // r: the trails' light, g: shade
+uniform sampler2D uTrees;         // r: the dead trees' shadows
 uniform vec3 uSaltA, uSaltB, uSaltC, uCrack, uPeat, uMossy, uRoot;
 uniform vec4 uCrackLit;           // how bright a crack is under a pulse, where the jelly has just been, along a trail, and by a bug
 uniform float uFilm, uGlint;      // how much of a mirror the standing water is; how much the crystals glint
@@ -183,11 +185,11 @@ void main() {
     bump *= 1.0 - peat;
   }
   // --- the light on it
-  float dark = paint.g, jag = 0.5 + 0.5 * dot(n, uMoonDir); vec3 L = mix(uUnder, uSky, n.y * 0.5 + 0.5) * uNight * (1.0 - 0.35 * dark) + uMoon * max(0.0, dot(n, uMoonDir)) * (1.0 - 0.9 * dark);
+  float tree = texture2D(uTrees, m).r, dark = max(paint.g, tree), jag = 0.5 + 0.5 * dot(n, uMoonDir); vec3 L = mix(uUnder, uSky, n.y * 0.5 + 0.5) * uNight * (1.0 - 0.35 * dark) + uMoon * max(0.0, dot(n, uMoonDir)) * (1.0 - 0.9 * dark);
   vec3 j = uJ + vec3(0.0, 0.07, 0.0) - vAt; float dj = dot(j, j), glow = uJellyLight * 1.25 / (dj + uJellySoft.x);
   L += uJellyColor * glow * mix(uJellySoft.y, 1.0, max(0.0, dot(j / sqrt(dj + 1e-6), n)));
   L += ground.rgb * 2.2 * uEmit;
-  col *= L * (1.0 - 0.45 * smoothstep(0.009, 0.0, d1) * plates);
+  col *= L * (1.0 - 0.45 * smoothstep(0.009, 0.0, d1) * plates) * (1.0 - 0.22 * tree);
   col += uSaltB * uJellyColor * glow * raised * 0.35;                      // (light goes a little way into the crystals)
   // where the river has been: water stands on the plates a finger's breadth deep, held in by their lips, and the sky lies in it
   float damp = max(awake * (1.0 - 0.5 * steps), smoothstep(0.03, -0.01, ring)) * (1.0 - bed);
