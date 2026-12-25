@@ -2,7 +2,8 @@
 //
 // A smasher mantis shrimp about 48 cm from its feelers' stems to its tail: ink-dark plates with rust along their edges and salt grown over them, two eyes
 // on stalks that never look the same way, and two hammers of bone folded under its chin. Three draws:
-//   body     every hard and soft part of it, modelled and painted once (saltwright-sculpt.js) and bent by 45 bones in the vertex shader
+//   body     every hard and soft part of it, modelled and painted once (saltwright-sculpt.js) and bent by 45 bones in the vertex shader; 52,600 triangles
+//            up close, fewer the smaller it is on the screen (`coarse`): on a phone 26,000 or 13,000 in its fight, 7,000 from across the shore
 //   feelers  six long whips, each a curve through four points the shader is given
 //   shade    the dark under it, laid on the ground
 // Nothing is allocated per frame. `pose` (REST) is what it is doing at one moment, `feet` where its six feet are put and `hits` where its hammers land
@@ -183,6 +184,7 @@ export class SaltwrightModel {
     this.holder = new THREE.Group(); this.holder.name = 'saltwright';
     const mesh = (g, v, f, name, more) => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: this.uniforms, vertexShader: v, fragmentShader: f, side: THREE.DoubleSide, ...more })); m.name = name; m.userData.noCollide = m.userData.noCameraFade = true; m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; this.holder.add(m); return m; };   // (their points are the world's)
     this.body = mesh(sculpt(paints), BODYV, BODYF, 'saltwright body');
+    this.body.onBeforeRender = coarse;
     this.whips = mesh(whips(), FEELERV, BODYF, 'saltwright feelers');
     this.shade = mesh(shade(), SHADEV, SHADEF, 'saltwright shade', { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); this.shade.renderOrder = -1;
     // what moves by itself: its eyes (which way, how rolled, when they jump next), its paddles, the middle and the end of each feeler
@@ -355,6 +357,14 @@ export class SaltwrightModel {
     }
     p.needsUpdate = a.needsUpdate = true;
   }
+}
+// Before each draw of its body: the coarsest index whose points are off by less than `--saltwright-detail` pixels in this picture
+// (a tenth more before it goes back to a finer one, so a camera at rest between two never flickers).
+function coarse(renderer, scene, camera, g) {
+  const to = renderer.getRenderTarget() || renderer.domElement, pixels = camera.projectionMatrix.elements[5] * to.height / 2 / max(0.05, _p.setFromMatrixPosition(camera.matrixWorld).distanceTo(g.boundingSphere.center));
+  const { detail } = g.userData, most = LOOK.num('saltwright-detail', 1.6), was = g.drawRange.start; let k = detail.length - 1;
+  while (k > 0 && detail[k].off * pixels > most * (detail[k].from === was ? 1.1 : 1)) k--;
+  g.setDrawRange(detail[k].from, detail[k].count);
 }
 // a moved to `long` from b, the way it lay; and no farther than `long`
 function stretch(a, b, long) { _q.subVectors(a, b); const l = _q.length() || 1e-6; a.copy(b).addScaledVector(_q, long / l); }

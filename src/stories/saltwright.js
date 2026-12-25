@@ -218,6 +218,17 @@ swStory('its-sounds-are-recordings', 'Every sound role in its pack plays a real 
   return ok(loaded && !missing.length && !want.length, { loaded, missing, want, seen: [...seen] });
 });
 
+swStory('fewer-triangles-the-smaller-it-is', 'Its body is drawn in fewer triangles the smaller it is in the picture: under half of them on a phone in its fight, under 8,000 from across the shore, and none with the camera turned away.', () => {
+  const { GAME, tpc } = G(), e = startSalty(null, { at: [0, 0.4] }), M = e.brain.model, g = M.body.geometry, D = g.userData.detail, cam = tpc.camera, c = g.boundingSphere.center, full = D[0].count / 3;
+  const put = (d, to) => { cam.position.set(c.x + d * 0.6, c.y + d * 0.45, c.z + d * 0.66); cam.lookAt(to); cam.updateMatrixWorld(true); }, tris = () => g.drawRange.count / 3;
+  // how many from `d` metres off in a picture as tall as a phone's
+  const seen = [0.2, 0.6, 0.76, 1.2, 3].map((d) => { put(d, c); M.body.onBeforeRender({ getRenderTarget: () => ({ height: 585 }) }, null, cam, g); return tris(); });
+  // really drawn, then with the camera turned from it: its draw sets how many, so none set is no draw
+  const drawn = (d, to) => { put(d, to); g.setDrawRange(0, 0); GAME.render(); return tris(); }, there = drawn(2, c), behind = drawn(2, V(c.x + 4, c.y + 2, c.z + 4.4));
+  const points = g.attributes.position.count, whole = D.every(({ from, count }) => count % 3 === 0 && g.index.array.subarray(from, from + count).every((i) => i < points));
+  return ok(whole && seen[0] === full && seen.every((n, i) => !i || n <= seen[i - 1]) && seen[2] < full / 2 && seen[4] < 8000 && there > 0 && behind === 0, { full, seen, there, behind, whole });
+});
+
 swStory('it-is-cheap-to-draw', 'A whole fight, its change and its healing build no shader, and its head, back and hammers stay one connected animal whatever it does.', () => {
   const { APT } = G(), e = startSalty(null, { at: [0, 0.4] }), B = e.brain, M = B.model; G().GAME.render(); const built = APT.renderer.info.programs.length; let far = 0, bad = 0; const moves = new Set();
   const look = () => { moves.add(B.move); for (const p of [M.headAt, M.backAt, ...M.fists]) { const l = Math.hypot(p.x - M.chest.x, p.y - M.chest.y, p.z - M.chest.z); if (!Number.isFinite(l)) bad++; else far = Math.max(far, l); } };

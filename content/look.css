@@ -1165,6 +1165,7 @@
   --saltwright-eye: #343a2a;       --saltwright-eye-well: #2f9a8c;   --saltwright-eye-band: #ffb63a;  --saltwright-spot: #c0168c;
   --saltwright-camera-distance: 0.92; --saltwright-camera-tilt: 0.95; --saltwright-camera-ahead: 0.05;   /* the fight view: back a little and ahead of you, so it is in it when it lifts the salt from further off */
   --saltwright-camera-distance-phone: 0.94; --saltwright-camera-tilt-phone: 0.9; --saltwright-camera-ahead-phone: 0.12;
+  --saltwright-detail: 1.6;   /* its body is drawn in as few triangles as keep its shape within this many pixels: higher is cheaper and coarser */
   --saltwright-flash: 0.14;        /* (how white it goes when hit) */
   --saltwright-chips: #d9e2ea #9fb0c0 #5f6e80; --saltwright-dust: #5f6b78; --saltwright-scar: #141a24;   /* the salt its hammers throw up, its dust, and the dint they leave */
   --saltwright-rim: 1.0;           /* how brightly its outline burns in the shore's mark (--shore-corrupt-edge) while it is sick */

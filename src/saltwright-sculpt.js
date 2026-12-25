@@ -42,16 +42,41 @@ export const KIND = { shell: 0, soft: 1, bone: 2, blade: 3, bristle: 4, eye: 5, 
 
 const noseAt = (z) => clamp((z + 0.31) / 0.5);                         // how far to its nose, 0 the end of its tail .. 1 (it heals from the one to the other)
 
+// how far off, in metres, each coarser body may be; and what light turned right about, a wholly other colour (or all of the sky) and a whole other bend count as
+const COARSER = [0.0015, 0.0022, 0.0035, 0.0055], LEAN = 0.0005, HUE = 0.010, BEND = 0.01;
 // c: its colours, linear [r, g, b] by name (saltwright-model.js): the sick coat and the well one
 export function sculpt(c) {
   class Body extends Clay {
+    // (a sheet's grid is kept, so `coarser` can leave rows and columns of it out)
+    sheet(n, s, at, fx, uv, bone, round, arc) { const from = this.ix.length; super.sheet(n, s, at, fx, uv, bone, round, arc); (this.grids ||= []).push({ n, s, k0: this.P.length / 3 - n * (s + 1), from, to: this.ix.length }); }
+    // The same points in fewer triangles: every row and column of a sheet that the ones kept on either side of it stand in for to within `off` metres is left out.
+    // Turned light, another colour, more or less of the sky and another bend count as metres too (LEAN, HUE twice, BEND), or its relief and paint would go with them.
+    coarser(off) {
+      const { P, N, F, B, ix } = this, out = []; let next = 0;
+      const far = (v, a, b, k) => {
+        const p = v * 3, q = a * 3, r = b * 3, f = v * 12, g = a * 12, h = b * 12; if (B[p] !== B[q] || B[p] !== B[r] || B[p + 1] !== B[q + 1] || B[p + 1] !== B[r + 1]) return Infinity;
+        let x = 0, l = 0, c = ((F[f] - mix(F[g], F[h], k)) * (F[f + 2] === KIND.soft ? 3 : 1)) ** 2; for (let i = 0; i < 3; i++) { x += (P[p + i] - mix(P[q + i], P[r + i], k)) ** 2; l += (N[p + i] - mix(N[q + i], N[r + i], k)) ** 2; c += (Math.sqrt(F[f + 4 + i]) - Math.sqrt(mix(F[g + 4 + i], F[h + 4 + i], k))) ** 2; }
+        return (Math.sqrt(x + l * LEAN * LEAN + c * HUE * HUE) + abs(B[p + 2] - mix(B[q + 2], B[r + 2], k)) * BEND) * (F[f + 2] === KIND.eye ? 4 : 1);   // (its eyes stay round, and the folds of its soft chest apart: their edges are what the mark lights)
+      };
+      // the lines of a grid to keep: from each, as far ahead as all between are near enough
+      const keep = (n, m, id) => { const to = [0]; for (let a = 0; a < n - 1;) { let b = a + 1; grow: while (b + 1 < n) { for (let i = a + 1; i <= b; i++) for (let j = 0; j < m; j++) if (far(id(i, j), id(a, j), id(b + 1, j), (i - a) / (b + 1 - a)) > off) break grow; b++; } to.push(a = b); } return to; };
+      for (const { n, s, k0, from, to } of this.grids) {
+        for (; next < from; next++) out.push(ix[next]); next = to;   // (the bristles between are single blades)
+        const id = (i, j) => k0 + i * (s + 1) + j, rows = keep(n, s + 1, id), cols = keep(s + 1, n, (j, i) => id(i, j)), flip = ix[from + 1] !== k0 + 1;
+        for (let i = 1; i < rows.length; i++) for (let j = 1; j < cols.length; j++) { const a = id(rows[i - 1], cols[j - 1]), b = id(rows[i - 1], cols[j]), c = id(rows[i], cols[j - 1]), d = id(rows[i], cols[j]); flip ? out.push(a, c, b, b, c, d) : out.push(a, b, c, b, d, c); }
+      }
+      for (; next < ix.length; next++) out.push(ix[next]); return out;
+    }
     spike(p, d, len, r, bone, fx, g, flat, n = 4, s = 5) { super.spike(p, d, len, r, bone, fx, g, flat, n, s); }
     geometry() {
       const g = new THREE.BufferGeometry(), n = this.P.length / 3, F = this.F, f = (a, s) => new THREE.BufferAttribute(new Float32Array(a), s), fx = new Float32Array(n * 4), a = new Uint8Array(n * 4), b = new Uint8Array(n * 4), byte = (v) => clamp(Math.sqrt(max(0, v))) * 255;
       for (let i = 0; i < n; i++) { const N = this.N, k = i * 3; if (hypot(N[k], N[k + 1], N[k + 2]) < 0.5) { const l = hypot(this.P[k], this.P[k + 1]) || 1; N[k] = this.P[k] / l; N[k + 1] = this.P[k + 1] / l; N[k + 2] = 0; } }   // (a thin edge has no side of its own)
       for (let i = 0; i < n; i++) { const o = i * 12; for (let k = 0; k < 4; k++) { fx[i * 4 + k] = F[o + k]; a[i * 4 + k] = byte(F[o + 4 + k]); b[i * 4 + k] = byte(F[o + 8 + k]); } }   // (colours go as square roots: more steps where it is dark)
       g.setAttribute('position', f(this.P, 3)); g.setAttribute('normal', f(this.N, 3)); g.setAttribute('aFx', new THREE.BufferAttribute(fx, 4)); g.setAttribute('aUv', f(this.UV, 2)); g.setAttribute('aBone', new THREE.BufferAttribute(new Float32Array(this.B), 3)); g.setAttribute('aSick', new THREE.BufferAttribute(a, 4, true)); g.setAttribute('aWell', new THREE.BufferAttribute(b, 4, true));
-      g.setIndex(this.ix); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 0.42); return g;
+      // every coarser index follows the full one over the same points: `userData.detail` says where each begins, how long it is and how far off it may be (saltwright-model.js picks)
+      const ix = [], detail = g.userData.detail = [];
+      for (const off of [0, ...COARSER]) { const from = ix.length; for (const i of off ? this.coarser(off) : this.ix) ix.push(i); detail.push({ from, count: ix.length - from, off }); }
+      g.setIndex(ix); g.setDrawRange(0, detail[0].count); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 0.42); return g;
     }
   }
   const C = new Body(), rgb = (a, b, k) => [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)], dim = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
