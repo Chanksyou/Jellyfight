@@ -70,7 +70,7 @@ vec3 stoneAt(vec3 p, inout vec3 n, vec3 w, float eat, float px, out float cave) 
 // Salt grown over a face: knobs and grains of it, a little thicker where it has run
 vec3 crustAt(vec3 p, inout vec3 n, vec3 w, float px) {
   vec4 a = grainAt(p * 1.1, w), b = grainAt(p * 5.3, w), c = grainAt(p * 23.0, w); float fine = smoothstep(0.006, 0.0016, px);
-  n = normalize(n + (b.gbr - 0.5) * 0.9 + (c.gbr - 0.5) * 0.7 * fine);
+  n = normalize(n + (b.gbr - 0.5) * 0.5 + (c.gbr - 0.5) * 0.7 * fine);
   return mix(uSaltA, uSaltB, clamp(0.4 + 0.9 * (b.g - 0.5) + 0.5 * (a.g - 0.5) + 0.4 * (c.b - 0.5), 0.0, 1.0)) * (0.72 + 0.4 * a.r);
 }
 `;
