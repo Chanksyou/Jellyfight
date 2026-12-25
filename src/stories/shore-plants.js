@@ -45,7 +45,7 @@ story('shore/plants-keep-off-the-ways', {
       if (big > 0.075 && L.tops.some((t) => Math.hypot(t.x - x, t.z - z) < 0.7)) bad.tall++;
       if (K.kind.floats && Math.abs(L.level(x, z) - y) > 0.004) bad.sunk++;
     });
-    return ok(n > 4500 && Object.values(bad).every((v) => v === 0), { n, ...bad });
+    return ok(n > 7000 && Object.values(bad).every((v) => v === 0), { n, ...bad });
   },
 });
 
@@ -84,20 +84,20 @@ story('shore/plants-stand-on-the-ground', {
 });
 
 story('shore/the-garden-grows-in-beds', {
-  about: 'Plants gather in beds, with bare salt between them for a fight to be seen against: a quarter of the open ground or more has none at all. The ground they are rooted in is broken and dark round them, and nowhere else.',
+  about: 'Plants gather in beds, with open salt between them for a fight to be seen against: over a third of the ground has nothing on it that a bug could be lost in (what is taller than 3 cm), and nearly all of it where an Elite fights. The ground they are rooted in is broken and dark round them, and nowhere else.',
   shore: true, readback: true,
   setup() { fresh({ elites: false, bubbles: false }); },
   play() {
-    const M = shore(), L = M.land, D = 0.14, W = 50, count = new Uint16Array(W * W), can = new Uint8Array(W * W), of = (x, z) => Math.floor((z + 3.5) / D) * W + Math.floor((x + 3.5) / D), { uPaint, uGrown } = M.uniforms, px = uPaint.value.image.getContext('2d').getImageData(0, 0, 1024, 1024).data, rooted = (x, z) => px[(Math.floor((z + 4.4) / 8.8 * 1024) * 1024 + Math.floor((x + 4.4) / 8.8 * 1024)) * 4 + 2];
-    for (let i = 0; i < W * W; i++) { const x = (i % W + 0.5) * D - 3.5, z = (Math.floor(i / W) + 0.5) * D - 3.5, S = M.here(x, z); can[i] = S.worn < 0.5 && S.pool > 0.03 && S.slope < 0.6 && !M.taken(x, z, 0.05) ? 1 : 0; }
-    let foot = 0, marked = 0; plants(M, (K, x, z) => { if (Math.abs(x) < 3.5 && Math.abs(z) < 3.5 && !K.kind.wades) count[of(x, z)]++; if (K.kind.foot) { foot++; if (rooted(x, z) > 40) marked++; } });
-    let all = 0, bare = 0, clean = 0; for (let i = 0; i < W * W; i++) if (can[i]) { all++; if (count[i]) continue; bare++; if (rooted((i % W + 0.5) * D - 3.5, (Math.floor(i / W) + 0.5) * D - 3.5) < 40) clean++; }
+    const M = shore(), L = M.land, D = 0.14, W = 50, count = new Uint16Array(W * W), leaves = new Uint16Array(W * W), can = new Uint8Array(W * W), of = (x, z) => Math.floor((z + 3.5) / D) * W + Math.floor((x + 3.5) / D), { uPaint, uGrown } = M.uniforms, px = uPaint.value.image.getContext('2d').getImageData(0, 0, 1024, 1024).data, rooted = (x, z) => px[(Math.floor((z + 4.4) / 8.8 * 1024) * 1024 + Math.floor((x + 4.4) / 8.8 * 1024)) * 4 + 2];
+    for (let i = 0; i < W * W; i++) { const x = (i % W + 0.5) * D - 3.5, z = (Math.floor(i / W) + 0.5) * D - 3.5, S = M.here(x, z); can[i] = S.worn < 0.5 && S.pool > 0.03 && S.slope < 0.6 && !M.taken(x, z, 0.05) ? (S.calm < 0.1 ? 2 : 1) : 0; }
+    let foot = 0, marked = 0; plants(M, (K, x, z) => { if (Math.abs(x) < 3.5 && Math.abs(z) < 3.5 && !K.kind.wades) { count[of(x, z)]++; if (K.kind.tall >= 0.03) leaves[of(x, z)]++; } if (K.kind.foot) { foot++; if (rooted(x, z) > 40) marked++; } });
+    let all = 0, open = 0, grounds = 0, fight = 0, bare = 0, clean = 0; for (let i = 0; i < W * W; i++) if (can[i]) { const free = leaves[i] ? 0 : 1; all++; open += free; if (can[i] === 2) { grounds++; fight += free; } if (count[i]) continue; bare++; if (rooted((i % W + 0.5) * D - 3.5, (Math.floor(i / W) + 0.5) * D - 3.5) < 40) clean++; }
     // what the ground's answer changes in a picture without the plants: in the thickest bed, and over a road
     let most = 0; for (let i = 0; i < W * W; i++) if (can[i] && count[i] > count[most]) most = i;
     const [bx, bz] = [(most % W + 0.5) * D - 3.5, (Math.floor(most / W) + 0.5) * D - 3.5], l = Math.hypot(bx, bz) || 1; facing(bx - bx / l * 0.5, bz - bz / l * 0.5, bx, bz); step(10); const up = M.meadow.kinds.map((K) => K.mesh).filter((m) => m.visible); for (const m of up) m.visible = false;
     const { x, y } = uGrown.value, one = picture(); uGrown.value.set(0, 0); const other = picture(); uGrown.value.set(x, y); const again = picture(); for (const m of up) m.visible = true;
-    const answer = between(other, one), same = between(again, one), r = { bare: r3(bare / all), marked: r3(marked / foot), clean: r3(clean / bare), answer, same };
-    return ok(r.bare > 0.25 && r.marked > 0.95 && r.clean > 0.7 && answer[0] > same[0] + 1, r);
+    const answer = between(other, one), same = between(again, one), r = { open: r3(open / all), fight: r3(fight / grounds), marked: r3(marked / foot), clean: r3(clean / bare), answer, same };
+    return ok(r.open > 0.35 && r.fight > 0.85 && r.marked > 0.95 && r.clean > 0.7 && answer[0] > same[0] + 1, r);
   },
 });
 

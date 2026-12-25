@@ -47,10 +47,10 @@ const bank = (S, far = 0.22) => smooth(far, far * 0.35, S.pool);                
 const verge = (S) => smooth(0.5, 0.32, S.road);                                                // 1 along a road, where the way is told by what grows beside it
 const wet = (S) => (S.pool < -0.02 && S.stain < 0.3 && S.her > 1.15 ? S.room : 0);
 // Beds: all the kinds gather in the same ones, at the foot of a cliff, round the pools and springs, about the bones and the reef, and wherever many of any kind have come up together (`crowd`: how many within a hand's breadth); what stands alone, the middles of the plates and
-// the grounds where an Elite fights are left nearly bare, for a fight to be seen against. How many of those that came up there stay, 0..1
-const bedAt = (S, crowd) => {
+// the grounds where an Elite fights are left nearly bare, for a fight to be seen against, but for what is too low to hide a bug (`flat`: lichen, stars, crystals), which lies there in patches. How many of those that came up there stay, 0..1
+const bedAt = (S, crowd, flat) => {
   const heart = Math.max(smooth(0.02, 0.3, S.edge), smooth(0.24, 0.08, S.pool), smooth(0.05, 0.35, S.spring), smooth(0, 0.3, S.near('bones')), smooth(0, 0.3, S.near('pools')), 0.85 * S.near('reef'), 0.6 * Math.max(S.near('towers'), S.near('crystals'), S.near('mirror'), S.near('steps')));
-  return Math.max(0.93 * heart, smooth(8, 20, crowd) * (S.crack > 0.045 ? 0.7 : 0.93)) * (0.15 + 0.85 * S.calm);
+  return Math.max(0.93 * heart, smooth(8, 20, crowd) * (S.crack > 0.045 && !flat ? 0.65 : 0.93)) * mix(flat ? smooth(-0.04, 0.06, S.patch(20, 0.62)) : 0.15, 1, S.calm);
 };
 const bog = (kind, more) => ({ ...kind, bog: true, ...more });
 // what grows up on the bank of slabs round it all, against the sky, and how thickly
@@ -289,11 +289,11 @@ export function settled(spots, land, here, { solids, spikes, taken = () => false
   for (const [name, k] of Object.entries(SHORE_PLANTS)) if (!k.wades) for (let i = 0; i < spots[name].length; i += 8) { const q = square(spots[name][i], spots[name][i + 2]); all.set(q, (all.get(q) || 0) + 1); }
   for (const [name, k] of Object.entries(SHORE_PLANTS).sort(([, a], [, b]) => b.tall - a.tall)) {
     let s = spots[name], n = 0; const near = new Map(), tooTall = (x, z, size) => k.tall * size > 0.07 && here(x, z).calm < 0.1;
-    if (!k.wades && !k.trails) { for (let i = 0; i < s.length; i += 8) { const bed = bedAt(here(s[i], s[i + 2]), count(all, square(s[i], s[i + 2]))); if (s[i + 7] * 31.7 % 1 < (k.tall > 0.07 ? smooth(0.3, 0.8, bed) : bed)) { s.copyWithin(n, i, i + 8); s[n + 3] *= 0.75 + 0.25 * smooth(0.2, 0.9, bed); n += 8; } } s = s.subarray(0, n); n = 0; }
+    if (!k.wades && !k.trails) { for (let i = 0; i < s.length; i += 8) { const bed = bedAt(here(s[i], s[i + 2]), count(all, square(s[i], s[i + 2])), k.tall < 0.03); if (s[i + 7] * 31.7 % 1 < (k.tall > 0.07 ? smooth(0.3, 0.8, bed) : bed)) { s.copyWithin(n, i, i + 8); s[n + 3] *= 0.75 + 0.25 * smooth(0.2, 0.9, bed); n += 8; } } s = s.subarray(0, n); n = 0; }
     for (let i = 0; i < s.length; i += 8) { const q = square(s[i], s[i + 2]); near.set(q, (near.get(q) || 0) + 1); }
     for (let i = 0; i < s.length; i += 8) {
       let x = s[i], z = s[i + 2], size = s[i + 3]; const own = s[i + 7], S = here(x, z), own2 = own * 53.7 % 1;
-      if (k.trails) { const p = lipBy(at, x, z, s[i + 4]); if (!p || S.worn > 0.9 || taken(...p, 0.005) || stone.inside(...p) || tooTall(...p, size)) continue; [x, z] = p; s[i + 1] = at(x, z) - 0.002; }
+      if (k.trails) { const p = lipBy(at, x, z, s[i + 4]); if (!p || S.worn > 0.9 || here(...p).worn > 0.9 || taken(...p, 0.005) || stone.inside(...p) || tooTall(...p, size)) continue; [x, z] = p; s[i + 1] = at(x, z) - 0.002; }
       else if (k.wades) { const y = level(x, z); if (S.worn > 0.9 || y < at(x, z) + 0.006 || slope(x, z) > STEEP || stone.inside(x, z) || tooTall(x, z, size)) continue; if (k.floats) s[i + 1] = y - 0.0005; }
       else {
         if (k.lies !== 0 && k.gap !== 0.075) { let best = fits(k, x, z, S) ? shelter(x, z, (k.gap || 0) / 2) : -9; const a0 = x, c0 = z; for (let q = 1; q < 7; q++) { const d = 0.008 + 0.006 * q, a = own * 40 + q * 2.4, X = a0 + Math.cos(a) * d, Z = c0 + Math.sin(a) * d; if (Math.max(Math.abs(X), Math.abs(Z)) > HALF - 0.05 || !fits(k, X, Z, here(X, Z))) continue; const w = shelter(X, Z, (k.gap || 0) / 2) - 9 * d; if (w > best) { best = w; x = X; z = Z; } } if (best < -8) continue; }
@@ -416,7 +416,7 @@ ${kind.lichen ? `  { vec2 q = vec2(vUv2.x, vUv2.y * 2.0 - 1.0), at = (cameraPosi
   if (kind.bog) { cut('vWet = uPosed', 'vTint = mix(vTint, vec3(dot(vTint, vec3(0.3, 0.5, 0.2))) * vec3(0.72, 0.76, 0.84), smoothstep(0.95, 0.6, texture2D(uKind, onMap(aRoot.xz)).b)); vWet = uPosed'); return; }   // (it goes grey, and then white)
   Object.assign(material.uniforms, { uShaken, uDusk: { value: new THREE.Vector4(...LOOK.nums('shore-plant-dusk', [0.84, 0.98, 1.24, 0.42])) }, uWaken: { value: new THREE.Vector3(...LOOK.nums('shore-plant-light', [0.8, 1.15, 0.6])) } });
   // (each in its own time: they open one after another as the river's coming goes over them. A tall one right against the camera isn't there)
-  cut('void main() {', `${LIFE}void main() { float woke = smoothstep(0.45 * aTurn.w, 0.45 * aTurn.w + 0.55, awakeAt(aRoot.xz)) * (1.0 - 0.9 * smoothstep(uFoot.w, uFoot.w * 0.8, dice(aTurn.w, 5.0))), jolt = jolted(uShaken[0], aTurn.w) + jolted(uShaken[1], aTurn.w);`);
+  cut('void main() {', `${LIFE}void main() { float woke = smoothstep(0.3 * aTurn.w, 0.3 * aTurn.w + 0.4, awakeAt(aRoot.xz)) * (1.0 - 0.9 * smoothstep(uFoot.w, uFoot.w * 0.8, dice(aTurn.w, 5.0))), jolt = jolted(uShaken[0], aTurn.w) + jolted(uShaken[1], aTurn.w);`);
   cut('mix(0.13, 1.0, clamp(high', 'mix(0.42, 1.0, clamp(high');   // (out on the salt no other leaves stand over their feet)
   cut('float size = aRoot.w;', 'float size = aRoot.w * mix(1.0, smoothstep(0.16, 0.42, distance(aRoot.xyz + vec3(0.0, uTall * aRoot.w * 0.6, 0.0), cameraPosition)), step(0.06, uTall));');
   cut('clamp(uOpen.x + ', 'clamp(uOpen.x + 0.9 * woke + ');
