@@ -9,17 +9,18 @@ import { SALT } from './shore-salt.js';
 export const LIKENESS = { transparent: true, depthWrite: false, renderOrder: -1 };
 export const LIKENESS_VERTEX = /* glsl */`
 varying vec4 vUnder;               // where the point seems to stand, under the water, and how high the water lies
+vec3 vGlass;                       // where in the water it is
 void likeness(vec3 p, float y) {
   vec3 under = vec3(p.x, 2.0 * y - p.y, p.z), way = under - cameraPosition; vUnder = vec4(under, y);
-  vec3 glass = cameraPosition + way * clamp((y - cameraPosition.y) / min(way.y, -1e-4), 0.0, 1.0);      // where the eye's ray to it goes into the water
+  vGlass = cameraPosition + way * clamp((y - cameraPosition.y) / min(way.y, -1e-4), 0.0, 1.0);      // (where the eye's ray to it goes in)
   gl_Position = projectionMatrix * viewMatrix * vec4(under, 1.0);
-  vec4 at = projectionMatrix * viewMatrix * vec4(glass + normalize(cameraPosition - glass) * 0.006, 1.0);
+  vec4 at = projectionMatrix * viewMatrix * vec4(vGlass + normalize(cameraPosition - vGlass) * 0.006, 1.0);
   gl_Position.z = at.z / at.w * gl_Position.w;                                                       // (it is as far off as the water is: a plane, so this is exact all over a triangle)
 }`;
-// (needs SHARED first)
+// (needs SHARED first, and declares `uLand` for the shader it goes into)
 export const LIKENESS_FRAGMENT = /* glsl */`
 varying vec4 vUnder; vec3 vGlass;
-uniform sampler2D uLand;
+uniform highp sampler2D uLand;
 ${SALT}
 float mirrored() {
   float y = vUnder.w; vec3 way = vUnder.xyz - cameraPosition; vGlass = cameraPosition + way * clamp((y - cameraPosition.y) / min(way.y, -1e-4), 0.0, 1.0);       // (worked out at every pixel: it doesn't run evenly over a triangle)
