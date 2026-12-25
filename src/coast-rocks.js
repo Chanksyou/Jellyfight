@@ -130,7 +130,7 @@ export function buildRocks(ctx) {
   const stair = new Pile(), comb = new Pile(), cliff = new Pile(), teeth = new Pile(), crust = new Pile();
 
   // --- the Black Stair
-  const T = tops.find((t) => t.make === 'columns'), dx = HEX * sqrt(3), dz = HEX * 1.5, grid = new Map(), spot = (x, z) => { const j = round((z - T.z) / dz); return [round((x - T.x) / dx - (j & 1) * 0.5), j]; }, find = (i, j) => grid.get(i * 1000 + j), standing = [];
+  const T = tops.find((t) => t.make === 'columns'), dx = HEX * sqrt(3), dz = HEX * 1.5, grid = new Map(), spot = (x, z) => { const j = round((z - T.z) / dz); return [round((x - T.x) / dx - (j & 1) * 0.5), j]; }, find = (i, j) => grid.get(i * 1000 + j), standing = [], feet = [];
   for (const c of land.columns) {
     const o = over(c.x, c.z), [i, j] = spot(c.x, c.z), [wet, r] = toRiver(c.x, c.z), up = land.wall(c.x, c.z); let y = at(c.x, c.z);
     if (o < 0.04 && (up > 0 ? o < 0 : true)) { if (land.rockAt[BLACK](c.x, c.z) < 0.6 || (abs(y - c.y) > 0.02 && land.slope(c.x, c.z) > 0.3 && toWay(c.x, c.z) < 0.22)) continue; }      // (where the ground has been cut to a slope its columns are broken off at it; not beside a trail)
@@ -148,7 +148,7 @@ export function buildRocks(ctx) {
   for (const q of standing) {
     const near = beside(q), corners = [0, 1, 2, 3, 4, 5].map((k) => { const a = (30 + 60 * k) * TAU / 360; return corner(q.x + cos(a) * HEX, q.z + sin(a) * HEX); });
     // how far down each side shows: to its neighbour's top, or into the ground
-    const low = near.map((n, k) => { const [ax, az] = corners[k], [bx, bz] = corners[(k + 1) % 6], x = (ax + bx) / 2, z = (az + bz) / 2, X = x + (x - q.x) * 0.5, Z = z + (z - q.z) * 0.5, ground = min(at(x, z), at(X, Z), at(x + (x - q.x), z + (z - q.z))) - 0.03, y = n ? n.y - 0.012 : ground; return q.y - y > (n ? 0.018 : 0) ? min(y, q.y - 0.014) : null; });
+    const low = near.map((n, k) => { const [ax, az] = corners[k], [bx, bz] = corners[(k + 1) % 6], x = (ax + bx) / 2, z = (az + bz) / 2, X = x + (x - q.x) * 0.5, Z = z + (z - q.z) * 0.5, ground = min(at(ax, az), at(bx, bz), at(x, z), at(X, Z), at(x + (x - q.x), z + (z - q.z))) - 0.03, y = n ? n.y - 0.012 : ground; if (!n && q.o < 0.1) feet.push([ax, min(y, q.y - 0.014), az], [bx, min(y, q.y - 0.014), bz]); return q.y - y > (n ? 0.018 : 0) ? min(y, q.y - 0.014) : null; });
     const open = [0, 1, 2, 3, 4, 5].map((k) => clamp(1 - 4.5 * max(0, max(near[k]?.y ?? -9, near[(k + 5) % 6]?.y ?? -9) - q.y), 0.42, 1)), edge = near.some((n, k) => (n ? n.y : low[k]) < q.y - 0.1 && low[k] !== null), broke = edge && q.o < -0.02 && q.own > 0.86, far = q.o > 0.05;
     const away = near.reduce((v, n, k) => { if (!n || n.y < q.y - 0.12) { const a = (60 + 60 * k) * TAU / 360; v[0] += cos(a); v[1] += sin(a); } return v; }, [0, 0]), l = hypot(...away) || 1, out = (far && edge ? 0.03 + 0.05 * hash(q.i, q.j) : edge && q.own < 0.16 ? 0.014 : 0) * (l > 0.5 ? 1 : 0);
     const first = stair.ix.length; column(stair, q.x, q.z, corners, q.y, low, { own: q.own, open, film: q.wet < 0.02 ? 0 : smooth(0.35, 0.75, hash(q.i + 3, q.j)) * (0.6 + 0.4 * smooth(0.3, 0, q.wet)), dish: 0.0015 + 0.003 * hash(q.j, q.i), lean: [away[0] / l * out, away[1] / l * out], tilt: broke ? [away[0] / l * -0.16, away[1] / l * -0.16] : far ? [0.3 * (hash(q.i, q.j + 5) - 0.5), 0.3 * (hash(q.i + 5, q.j) - 0.5)] : [0, 0] });
@@ -231,7 +231,7 @@ export function buildRocks(ctx) {
   const blocks = []; let grownOn = cliff; const fall = (x, z, r, turn) => {
     if (over(x, z) > -r * 0.3 || !tidy(x, z, r * 1.25) || blocks.some((q) => hypot(q.x - x, q.z - z) < (q.r + r) * 1.05) || (arch && hypot(arch.x - x, arch.z - z) < 0.3 + r)) return false; const y = at(x, z); if (land.slope(x, z, 0.06) > 0.7) return false;
     const s = [r * R(0.8, 1.1), r * R(0.5, 0.75), r * R(0.75, 1)], first = grownOn.ix.length, rests = y + s[1] * R(0.15, 0.55); grownOn.clear = s[1] > 0.07 ? 1 : 0;
-    crag(grownOn, { x, y: rests, z, s, lie: [turn, R(-0.4, 0.4), R(-0.4, 0.4)], kind: STONE, random, cuts: 7, rows: 8, sides: 12, square: 4.6, rough: 0.2, wild, beds, sink: y }); grownOn.hard(first); grownOn.clear = 0; blocks.push({ x, z, r, y, top: rests + s[1] * 0.9 }); rooted.push({ x, z, r: r * 1.05 }); return true;
+    const lump = crag(grownOn, { x, y: rests, z, s, lie: [turn, R(-0.4, 0.4), R(-0.4, 0.4)], kind: STONE, random, cuts: 7, rows: 8, sides: 12, square: 4.6, rough: 0.2, wild, beds, sink: y }); grownOn.hard(first); grownOn.clear = 0; let low = 9; for (let k = lump; k < grownOn.n; k++) low = min(low, grownOn.at[k * 3 + 1]); blocks.push({ x, z, r, y, low, top: rests + s[1] * 0.9 }); rooted.push({ x, z, r: r * 1.05 }); return true;
   };
   const drop = (line, tries, most, wide) => { for (let t = 0, n = 0; t < tries && n < most; t++) { const p = line[(random() * line.length) | 0], r = R(...wide) * (t % 3 ? 0.7 : 1), d = 0.1 + r * R(0.6, 1.6); if (p.top - p.ground < 0.28 || (p.salty || 0) > 0.6) continue; if (fall(p.x + p.nx * d, p.z + p.nz * d, r, R(0, TAU))) { n++; if (random() < 0.6) { const a = R(0, TAU); fall(p.x + p.nx * d + cos(a) * r * 1.7, p.z + p.nz * d + sin(a) * r * 1.7, r * R(0.35, 0.55), a); } } } };
   drop(kept, 90, 5, [0.07, 0.13]); grownOn = comb; drop(edge, 90, 4, [0.055, 0.1]);
@@ -271,7 +271,7 @@ export function buildRocks(ctx) {
   });
 
   return {
-    solids, seen, arch, blocks, columns: standing, edge, cliff: kept, beds,
+    solids, seen, arch, blocks, columns: standing, feet,      // (feet: the lowest corners of the columns, [x, y, z]: for the stories, as the rest of this line)
     // what stands clear of the land throws its shadow away from the low light (the land's own is there already), and it is dark at its foot
     shade(q, px, m_) {
       const c = document.createElement('canvas'), n = q.canvas.width; c.width = c.height = n; const e = c.getContext('2d'), throw_ = (p, ix) => { for (let t = 0; t < ix.length; t += 3) { for (let k = 0; k < 3; k++) { const o = ix[t + k] * 3, x = p.at[o], z = p.at[o + 2], s = min(1.1, max(0, p.at[o + 1] - at(x, z)) / rise); e[k ? 'lineTo' : 'moveTo'](px(x - lx * s), px(z - lz * s)); } e.closePath(); } };
