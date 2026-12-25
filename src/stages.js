@@ -7,11 +7,19 @@ import { STAGE1 } from './stage1.js';
 import { STAGE2 } from './stage2.js';
 import { STAGE3 } from './stage3.js';
 import { STAGE4 } from './stage4.js';
+import { EXPERIMENTS } from './experiments.js';
 
 export const STAGES = [STAGE1, STAGE2, STAGE3, STAGE4];
 const KEY = 'jellyrun.act';
 // a test world stands in for an act on this page (boot.js ?jungle=1: jungle.js)
 export const useStage = (stage) => { STAGES[stage.id - 1] = stage; };
+// The new world's acts, hidden test worlds each opened by its own address (?jungle=1), for the dev panel: `boss` once it has one
+export const WORLDS = [
+  { id: 'jungle', name: 'Act 1: the Living Jungle', boss: 'The Tanglecrown' },
+  { id: 'mire', name: 'Act 2: the Sourmere', boss: 'The Underbell' },
+  { id: 'shore', name: 'Act 3: the Paleshore' },
+];
+export const pageWorld = (x = EXPERIMENTS) => WORLDS.find((w) => x[w.id])?.id || null;   // the one this page's address opens, or null
 
 // The act's state lives in sessionStorage, or in window.name where storage is blocked (a
 // sandboxed frame): both survive a reload in the same tab and end with it
@@ -34,7 +42,7 @@ export const currentStage = () => stageOf(currentAct(), load()?.scene);
 export const carried = () => load()?.carry || null;
 
 // how the page reloads (a story swaps it out to see where a run goes next without leaving the page)
-export const nav = { reload: () => location.reload() };
+export const nav = { reload: () => location.reload(), open: (query) => { location.href = location.pathname + query; } };
 
 // the clock in minutes after midnight as the card shows it: 120 is "2:00 AM"
 export const clockText = (min) => `${Math.floor(min / 60) % 12 || 12}:${String(Math.round(min % 60)).padStart(2, '0')} ${min % 1440 < 720 ? 'AM' : 'PM'}`;
@@ -45,6 +53,11 @@ export const clockText = (min) => `${Math.floor(min / 60) % 12 || 12}:${String(M
 export function goToAct(act, carry = null, then = null, scene = 1) {
   save({ act, scene, carry, then });
   nav.reload();
+}
+// The same into a new world's act (WORLDS id), or out to the apartment's (null): another address. A new one grows on each visit
+export function goToWorld(world, then = null, act = 1, scene = 1) {
+  save({ act, scene, carry: null, then });
+  nav.open(world ? `?${world}=1` : '');
 }
 // A run kept on the device (localStorage) from the start of the act it reached, so a closed tab or a
 // phone dropping the page can pick it up again: the act 1 menu offers "Continue act N". Written as
