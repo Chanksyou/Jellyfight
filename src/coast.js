@@ -33,7 +33,7 @@ import { PERIOD, Swell } from './coast-swell.js';
 import { sandMaterial, sandUniforms } from './coast-sand.js';
 import { buildSky, lightFrom, skyUniforms } from './coast-horizon.js';
 import { Sea, seaUniforms } from './coast-sea.js';
-import { COAST_PLANTS, likesRim } from './coast-plants.js';
+import { COAST_PLANTS, likesRim, placed, settled, suitCoast } from './coast-plants.js';
 import { buildRocks } from './coast-rocks.js';
 import { buildWell } from './coast-well.js';
 import { buildHazards } from './coast-hazards.js';
@@ -42,7 +42,7 @@ import { buildWalkers } from './coast-walkers.js';
 import { buildSwimmers } from './coast-swimmers.js';
 import { buildSound } from './coast-sound.js';
 
-const TAU = Math.PI * 2, TILE = 44, ROOM = 112000;   // (TILE: squares a side of one piece of ground, a draw each; ROOM: triangles for the plants)
+const TAU = Math.PI * 2, TILE = 44, ROOM = 76000;    // (TILE: squares a side of one piece of ground, a draw each; ROOM: triangles for the plants)
 const COMING = 9;                                    // s the light takes to come up its third once an Elite falls
 const SICK = new THREE.Vector3();
 // The parts of the coast that live in files of their own. Each is built before the plants, in this order, from one `ctx` (buildCoast), and stands clear of
@@ -61,30 +61,9 @@ const PARTS = [buildRocks, buildWell, buildHazards, buildWrack, buildWalkers, bu
 // Its own Elites, a row each: { kind, brain, make, load }, as in shore.js. None yet: the three high grounds wait for them
 const ELITES = [];
 
-export function buildCoast(scene, seed) {
-  LOOK.vars = { ...LOOK.vars, ...Object.fromEntries(Object.entries(LOOK.vars).filter(([k]) => k.includes('coast')).map(([k, v]) => [k.replace('coast', 'jungle'), v])) };
-  const random = rng(seed * 7919 + 57), land = makeCoast(seed), { at, slope, shore, roads, wayIn, home } = land, weave = new Weave(), swell = new Swell(land);
-  const root = new THREE.Group(); root.name = 'The Morrowstrand'; scene.add(root);
-  const ways = [...roads, wayIn], start = { x: home.sx * 2.78, z: home.sz * 2.78 };
-
-  // the ground's height as a picture: for the water, the plants and the Warnings (vfx.js); and how high still water stands by it
-  const rise = new Uint16Array(N * N * 2);
-  land.H.forEach((y, k) => { rise[k * 2] = THREE.DataUtils.toHalfFloat(y); rise[k * 2 + 1] = THREE.DataUtils.toHalfFloat(land.W[k]); });
-  hills.map = new THREE.DataTexture(rise, N, N, THREE.RGFormat, THREE.HalfFloatType);
-  hills.map.minFilter = hills.map.magFilter = THREE.LinearFilter; hills.map.unpackAlignment = 2; hills.map.needsUpdate = true;
-  hills.scale = 1 / (2 * HALF); hills.offset = 0.5;
-  const from = lightFrom(land), uniforms = Object.assign(jungleUniforms(weave), sandUniforms(land), skyUniforms(land, rng(seed + 7)), { uLand: { value: hills.map } }), wind = new Wind(uniforms.uNoise.value);
-  Object.assign(uniforms, wind.uniforms);
-  uniforms.uMoonDir.value.copy(from);                  // (what the shared shaders call the moon is here the light before the sun)
-  corruption.on = true; corruption.uT = uniforms.uT;   // (before any bug is built)
-
-  // --- the Weave's threads: light runs a long way in wet sand and along the trails, and hardly at all in dry
-  const edge = 2 * HALF / SIZE;
-  for (let k = 0; k < SIZE * SIZE; k++) { const x = (k % SIZE + 0.5) * edge - HALF, z = (((k / SIZE) | 0) + 0.5) * edge - HALF; weave.thread[k] = 0.08 + 0.4 * smooth(0.09, 0.02, at(x, z)); }
-  for (const line of ways) for (const [x, z] of line) weave.spot(weave.thread, x, z, 0.085, 1.4);
-  for (const [x, z] of rimLine()) weave.spot(weave.thread, x, z, 0.1, 1.4);
-
-  // --- what a spot is like, for the plants to choose by
+// what a spot is like, for the plants to choose by: here(x, z) gives a Spot. taken(x, z, r): something stands there
+export function spotter({ land, swell, weave, seed, ways, taken }) {
+  const { at, slope, shore } = land;
   const bare = new Float32Array(SIZE * SIZE); for (const line of ways) for (const [x, z] of line) weave.spot(bare, x, z, 0.12, 0.6);
   const nThick = noise(rng(seed + 1)), off = new Float32Array(N * N).fill(0.6);   // (off: how far to the nearest road, m)
   for (const line of ways) for (const [a, b] of line) { const q = 12, ci = Math.floor((a + HALF) / CELL), cj = Math.floor((b + HALF) / CELL); for (let j = Math.max(0, cj - q); j <= Math.min(N - 1, cj + q); j++) for (let i = Math.max(0, ci - q); i <= Math.min(N - 1, ci + q); i++) off[j * N + i] = Math.min(off[j * N + i], Math.hypot((i + 0.5) * CELL - HALF - a, (j + 0.5) * CELL - HALF - b)); }
@@ -119,19 +98,45 @@ export function buildCoast(scene, seed) {
     patch(own, wide) { return nThick(this.x / wide + own * 7.3, this.z / wide - own * 3.1); }                              // -0.7..0.7: a drift of one kind's own
   }
   Object.assign(Spot.prototype, { low: 0, home: 0, sour: 9 });
-  const here = (x, z) => new Spot(x, z);
+  return (x, z) => new Spot(x, z);
+}
+
+export function buildCoast(scene, seed) {
+  LOOK.vars = { ...LOOK.vars, ...Object.fromEntries(Object.entries(LOOK.vars).filter(([k]) => k.includes('coast')).map(([k, v]) => [k.replace('coast', 'jungle'), v])) };
+  const random = rng(seed * 7919 + 57), land = makeCoast(seed), { at, slope, shore, roads, wayIn, home } = land, weave = new Weave(), swell = new Swell(land);
+  const root = new THREE.Group(); root.name = 'The Morrowstrand'; scene.add(root);
+  const ways = [...roads, wayIn], start = { x: home.sx * 2.78, z: home.sz * 2.78 };
+
+  // the ground's height as a picture: for the water, the plants and the Warnings (vfx.js); and how high still water stands by it
+  const rise = new Uint16Array(N * N * 2);
+  land.H.forEach((y, k) => { rise[k * 2] = THREE.DataUtils.toHalfFloat(y); rise[k * 2 + 1] = THREE.DataUtils.toHalfFloat(land.W[k]); });
+  hills.map = new THREE.DataTexture(rise, N, N, THREE.RGFormat, THREE.HalfFloatType);
+  hills.map.minFilter = hills.map.magFilter = THREE.LinearFilter; hills.map.unpackAlignment = 2; hills.map.needsUpdate = true;
+  hills.scale = 1 / (2 * HALF); hills.offset = 0.5;
+  const from = lightFrom(land), uniforms = Object.assign(jungleUniforms(weave), sandUniforms(land), skyUniforms(land, rng(seed + 7)), { uLand: { value: hills.map } }), wind = new Wind(uniforms.uNoise.value);
+  Object.assign(uniforms, wind.uniforms);
+  uniforms.uMoonDir.value.copy(from);                  // (what the shared shaders call the moon is here the light before the sun)
+  corruption.on = true; corruption.uT = uniforms.uT;   // (before any bug is built)
+
+  // --- the Weave's threads: light runs a long way in wet sand and along the trails, and hardly at all in dry
+  const edge = 2 * HALF / SIZE;
+  for (let k = 0; k < SIZE * SIZE; k++) { const x = (k % SIZE + 0.5) * edge - HALF, z = (((k / SIZE) | 0) + 0.5) * edge - HALF; weave.thread[k] = 0.08 + 0.4 * smooth(0.09, 0.02, at(x, z)); }
+  for (const line of ways) for (const [x, z] of line) weave.spot(weave.thread, x, z, 0.085, 1.4);
+  for (const [x, z] of rimLine()) weave.spot(weave.thread, x, z, 0.1, 1.4);
+
+  const here = spotter({ land, swell, weave, seed, ways, taken: (x, z, r) => taken(x, z, r) });
   const crowded = new Float32Array(SIZE * SIZE), crowd = { near: (x, z) => weave.read(crowded, x, z), add: (x, z, r) => weave.spot(crowded, x, z, r, 0.9) }, rooted = land.sinks.map((p) => ({ x: p.x, z: p.z, r: p.r * 1.2, tall: 0 }));   // (nothing stands where the sand gives way)
   const taken = (x, z, r) => Math.hypot(start.x - x, start.z - z) < 0.2 + r || rooted.some((p) => Math.abs(p.x - x) < 0.5 && Math.hypot(p.x - x, p.z - z) < p.r + r);
   const ripples = new Ripples((x, z) => land.water(x, z) > 0.001 || at(x, z) < 0.02);
   seaUniforms(uniforms, ripples, swell);
   const ctx = { root, land, weave, swell, uniforms, ripples, here, start, seed, from, rooted, taken, ways, scene, wind, perches: [], solids: [] }, parts = PARTS.map((build) => { const p = build(ctx); ctx.solids.push(...p.solids || []); return p; });
-  const spots = grow(random, here, at, taken, crowd, COAST_PLANTS);
+  const spots = settled(grow(random, here, at, taken, crowd, placed(here, random)), { land, swell, here, taken });
 
   uniforms.uGlowMap.value = glowMap(); uniforms.uCast.value = castMap(); uniforms.uPaint.value = paint();
   function castMap() { const t = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1, THREE.RGBAFormat); t.needsUpdate = true; return t; }   // (its plants take no colour from where they stand)
   // the light things throw on what is round them (rgb), and where the mist lies (alpha): off the creeks and the lagoon, and thick over the middle
   function glowMap() {
-    const n = N, out = new Uint8Array(n * n * 4), drift = noise(rng(seed + 15)), { quills } = grounds;
+    const n = N, out = new Uint8Array(n * n * 4), drift = noise(rng(seed + 15)), quills = land.places.find((p) => p.kind === 'quills');
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = (i + 0.5) * CELL - HALF, z = (j + 0.5) * CELL - HALF; out[(j * n + i) * 4 + 3] = 255 * Math.min(1, 0.75 * smooth(1.25, 0.2, Math.hypot(x, z)) + 0.45 * smooth(0.12, -0.02, land.gutAt(x, z)) + 0.55 * smooth(quills.r + 0.3, 0.2, Math.hypot(x - quills.x, z - quills.z))) * (0.35 + 0.65 * smooth(-0.25, 0.25, drift(x / 0.9, z / 0.9))); }
     for (const part of parts) part.light?.(out, n);
     const t = new THREE.DataTexture(out, n, n, THREE.RGBAFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
@@ -191,6 +196,7 @@ class Coast {
     Object.assign(this, parts);
     const { root, uniforms, spots, weave } = this;
     this.meadow = new Meadow(root, uniforms, spots, rng(this.seed + 3), COAST_PLANTS);
+    for (const K of this.meadow.kinds) suitCoast(K.mesh.material, K.kind, K.name);
     this.corrupt = new THREE.Color(LOOK.color('jungle-corrupt', '#f4e6d0')); this.halo = LOOK.num('jungle-corrupt-halo', 0.1); this.trail = LOOK.nums('jungle-corrupt-trail', [0.02, 0.6]);
     this.t = this.ran = 0;                       // s into the night
     this.freed = [0, 0, 0]; this.freeing = [false, false, false];       // how far each high ground's Elite has let go, 0..1

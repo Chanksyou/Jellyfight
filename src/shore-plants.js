@@ -20,9 +20,9 @@ const TAU = Math.PI * 2;
 // --- shapes ----------------------------------------------------------------------------
 // a ribbon along P(u, open) -> [x, y, z], w(u) wide to each side, turned to `face`: a stem or a blade. (`whole`: where a kind's leaves are cut as a fern's are,
 // or their petals to stars, a ribbon whose uv never leaves the middle is left whole)
-const ribbon = (S, P, w, face, nu, mat = (u) => [u, 1, 0], whole) => { const s = Math.sin(face), c = Math.cos(face); return S.sheet(nu, 1, (u, v, k) => { const p = P(u, k), o = (v * 2 - 1) * w(u, k); return [p[0] - s * o, p[1], p[2] + c * o]; }, mat, (u, v) => [whole ? 0 : v * 2 - 1, whole === 'star' ? 0.5 : u]); };
+export const ribbon = (S, P, w, face, nu, mat = (u) => [u, 1, 0], whole) => { const s = Math.sin(face), c = Math.cos(face); return S.sheet(nu, 1, (u, v, k) => { const p = P(u, k), o = (v * 2 - 1) * w(u, k); return [p[0] - s * o, p[1], p[2] + c * o]; }, mat, (u, v) => [whole ? 0 : v * 2 - 1, whole === 'star' ? 0.5 : u]); };
 // a card r(k) across, middle P(k), facing `up`, dished toward it by cup(k): cut to a star or a round leaf by the pixel
-const card = (S, P, r, up, { cup = () => 0, nu = 1, mat = () => [1, 1, 0] } = {}) => {
+export const card = (S, P, r, up, { cup = () => 0, nu = 1, mat = () => [1, 1, 0] } = {}) => {
   const l = Math.hypot(up[0], up[2]), n = Math.hypot(l, up[1]), [x, y, z] = up.map((v) => v / n), t = l > 1e-3 ? [-up[2] / l, 0, up[0] / l] : [1, 0, 0], b = [y * t[2] - z * t[1], z * t[0] - x * t[2], x * t[1] - y * t[0]];
   return S.sheet(nu, nu, (u, v, k) => { const p = P(k), R = r(k), i = (v * 2 - 1) * R, j = (u * 2 - 1) * R, e = cup(k) * (i * i + j * j) / R, in_ = 1 / (1 + 0.7 * Math.max(0, cup(k))); return [0, 1, 2].map((q) => p[q] + (t[q] * i + b[q] * j) * in_ + [x, y, z][q] * e); }, mat, (u, v) => [v * 2 - 1, u], [x, Math.max(0.25, y), z]);
 };
@@ -393,10 +393,12 @@ vec3 mossy(vec2 p) { vec4 b = texture2D(uNoise, p * 1.9), c = texture2D(uNoise, 
 const FOOT_FRAGMENT = /* glsl */`
 centroid varying vec4 vFoot; uniform vec4 uQuiet;   // uQuiet: how much of its colour each takes from the ground it stands on, how light one may be before it is held back, and how hard; how much lighter than its body a tip may be
 `;
+// (the coast's fingers are cut the same way)
+export function fingered(material) { if (!material.fragmentShader.includes(FERN)) throw new Error('shore-plants: the jungle\'s ferns are cut another way'); material.fragmentShader = material.fragmentShader.replace(FERN, () => FINGERS); material.defines.CUT = 8; }
 // what the shore asks of a plant besides the jungle's shader
 export function suitShore(material, kind) {
   const cut = (a, b) => { if (!material.vertexShader.includes(a)) throw new Error(`shore-plants: the jungle's plants have no ${a}`); material.vertexShader = material.vertexShader.replace(a, () => b); };
-  if (kind.fingers) { if (!material.fragmentShader.includes(FERN)) throw new Error('shore-plants: the jungle\'s ferns are cut another way'); material.fragmentShader = material.fragmentShader.replace(FERN, () => FINGERS); material.defines.CUT = 8; }
+  if (kind.fingers) fingered(material);
   material.uniforms.uFoot = { value: new THREE.Vector4(...LOOK.nums('shore-root-foot', [0.007, 0.03, 0.5, 0.12])) }; material.uniforms.uQuiet = { value: new THREE.Vector4(...LOOK.nums('shore-plant-quiet', [0.45, 0.2, 2.4, 1.33])) };
   cut('void main() {', `${SALT}${FOOT_VERTEX}void main() {`);
   const paint = (a, b) => { if (!material.fragmentShader.includes(a)) throw new Error(`shore-plants: the jungle's plants have no ${a}`); material.fragmentShader = material.fragmentShader.replace(a, () => b); };
