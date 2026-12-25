@@ -41,10 +41,11 @@ function lipsOf(land, basins, random) {
     });
   });
 }
-// a lip's points, taken in runs without a gap: [[p, p, ...], ...]
+// a lip's points, taken in runs without a gap: [[p, p, ...], ...]; and each run's `whole`, which goes on at both ends into the stone or ground that hides the rest
 function runsOf(lip) {
-  const on = (p) => p.drop > 0.014, n = lip.length, start = lip.findIndex((p, k) => !on(p) && on(lip[(k + 1) % n])); if (start < 0) return on(lip[0]) ? [[...lip, { ...lip[0], s: lip[n - 1].s + STEP }]] : [];
+  const on = (p) => p.drop > 0.014, n = lip.length, start = lip.findIndex((p, k) => !on(p) && on(lip[(k + 1) % n])); if (start < 0) { const all = [...lip, { ...lip[0], s: lip[n - 1].s + STEP }]; all.whole = all; return on(lip[0]) ? [all] : []; }
   const out = []; let run = null; for (let q = 1; q <= n; q++) { const p = lip[(start + q) % n]; if (on(p)) (run ||= (out.push([]), out[out.length - 1])).push({ ...p, s: q * STEP, cave: 0 }); else run = null; }
+  for (const r of out) { const on = (end, by) => [1, 2, 3].map((m) => ({ ...lip[(end.k + by * m + n) % n], s: end.s + by * m * STEP, drop: Math.max(end.drop, 0.03), into: end.into, cave: 0 })); r.whole = [...on(r[0], -1).reverse(), ...r, ...on(r[r.length - 1], 1)]; }
   return out.filter((r) => r.length > 3);
 }
 // where a run is, s m along it
@@ -64,24 +65,26 @@ function carveStone(land, runs, outlets, random) {
     for (let q = 0; q < rings.length - 1; q++) for (let k = 0; k < sides; k++) { const a = from + q * (sides + 1) + k; for (const l of far ? [fine, plain] : [fine]) { if (rings[q + 1][1] > 1e-4) quad(l, a, a + 1, a + sides + 1, a + sides + 2); else l.push(a, a + 1, a + sides + 1); } }
     return [x + lx * long, y - long, z + lz * long];
   };
-  for (const { i, run } of runs) {
-    const from = at.length / 3, many = run.length, rows = LAST + (run.some((p) => p.drop > 0.05) ? 4 : 2), wide = rows + 1;
+  for (const { i, run: seen } of runs) {
+    const run = seen.whole, shut = run === seen, from = at.length / 3, many = run.length, rows = LAST + (run.some((p) => p.drop > 0.05) ? 3 : 2), wide = rows + 1;
     run.forEach((p, k) => {
-      const soft = Math.min(1, p.drop / 0.05) * smooth(-0.5, 2.5, Math.min(k, many - 1 - k)), wet = outlets.reduce((m, o) => (o.i === i ? Math.max(m, smooth(o.half + 0.035, o.half * 0.5, Math.abs(o.s - p.s))) : m), 0);
-      const fold = 0.5 + 0.5 * Math.sin(p.s * 160 + 7 * n1(p.s / 0.08, i * 5.1)), cave = smooth(0.02, 0.3, n1(p.s / 0.12 + 9, i * 3.7)) * smooth(0.045, 0.08, p.drop), bulge = 0.012 * n2(p.s / 0.06, i * 2.9), foot = -(p.drop + 0.012) * smooth(-1.2, 2.5, Math.min(k, many - 1 - k)), broad = 0.75 + 0.9 * n1(p.s / 0.13 + 5, i * 6.1), sink = 0.024 * smooth(2.8, -0.6, Math.min(k, many - 1 - k)); p.cave = cave;      // (where a lip ends it goes down into the stone)
+      const end = shut ? 1 : Math.sqrt(1 - (1 - Math.min(1, Math.min(k, many - 1 - k) / 3)) ** 2);      // (its end is round, and shut)
+      const soft = Math.min(1, p.drop / 0.05) * (shut ? 1 : smooth(-0.5, 2.5, Math.min(k, many - 1 - k))), wet = outlets.reduce((m, o) => (o.i === i ? Math.max(m, smooth(o.half + 0.035, o.half * 0.5, Math.abs(o.s - p.s))) : m), 0);
+      const fold = 0.5 + 0.5 * Math.sin(p.s * 160 + 7 * n1(p.s / 0.08, i * 5.1)), cave = smooth(0.02, 0.3, n1(p.s / 0.12 + 9, i * 3.7)) * smooth(0.045, 0.08, p.drop), bulge = 0.012 * n2(p.s / 0.06, i * 2.9), foot = -(Math.max(p.drop, run.slice(Math.max(0, k - 3), k + 4).reduce((m, q) => m + q.drop, 0) / Math.min(7, k + 4, many - k + 3)) + 0.012), broad = 0.75 + 0.9 * n1(p.s / 0.13 + 5, i * 6.1), sink = shut ? 0 : 0.016 * smooth(4.5, 0, Math.min(k, many - 1 - k)); p.cave = cave;      // (where a lip ends it goes down into the stone)
       for (let r = 0; r <= rows; r++) {
         let e, y, t; if (r <= LAST) { [e, y] = CREST[r]; if (r === 1 || r === 2) e *= broad; e *= r > 2 ? 0.55 + 0.45 * soft : 1; y = y > 0 ? y * soft : y * (r ? soft : 1); t = r < 3 ? (r - 3) * 0.1 : (r - 2) * 0.05; }
         else { const u = (r - LAST) / (rows - LAST); t = 0.15 + 0.85 * u; y = -0.019 * soft + (foot + 0.019 * soft) * u; e = 0.012 + (0.016 * (fold - 0.4) + bulge) * smooth(0, 0.35, u) - 0.03 * cave * Math.sin(Math.PI * Math.min(1, u * 1.1)) + 0.036 * u ** 2; }
         let x = p.x + p.ox * e, z = p.z + p.oz * e; if (r > 3) { const buried = () => land.at(x, z) > p.y + y - 0.002, X = x, Z = z; for (let q = 0; q < 12 && buried(); q++) { x += p.ox * 0.0035; z += p.oz * 0.0035; } if (buried()) { x = X; z = Z; } }      // (never behind the ground it covers; and where that only rises, it ends in it)
+        if (end < 1) { const X = p.x + p.ox * 0.004, Z = p.z + p.oz * 0.004; x = X + (x - X) * end; z = Z + (z - Z) * end; y = -0.012 + (y + 0.012) * end; }
         put(x, p.y + y - sink, z, t, wet, i + 0.05 + 0.9 * (r > 3 ? fold : 1), p.s);
       }
       if (k) for (let r = 0; r < rows; r++) quad(fine, from + k * wide + r, from + (k - 1) * wide + r, from + k * wide + r + 1, from + (k - 1) * wide + r + 1);
       if (k % 2 === 0 && k) for (const [r, q] of [[0, 2], [2, 4], [4, LAST + 1], [LAST + 1, rows]]) quad(plain, from + k * wide + r, from + (k - 2) * wide + r, from + k * wide + q, from + (k - 2) * wide + q);
     });
     // its fringe, and here and there a column where one has come all the way down
-    const long = run[many - 1].s - run[0].s;
-    for (let s = 0.02 * random(); s < long; s += 0.01 + 0.05 * random() ** 1.5 * (1.3 - smooth(-0.3, 0.3, n2(s / 0.09, i * 4.3)))) {
-      const p = along(run, run[0].s + s), e = 0.024 + 0.007 * random(), x = p.x + p.ox * e, z = p.z + p.oz * e; if (p.drop < 0.035) continue;
+    const long = seen[seen.length - 1].s - seen[0].s;
+    for (let s = 0.02 * random(); s < long; s += 0.012 + 0.055 * random() ** 1.5 * (1.3 - smooth(-0.3, 0.3, n2(s / 0.09, i * 4.3)))) {
+      const p = along(seen, seen[0].s + s), e = 0.024 + 0.007 * random(), x = p.x + p.ox * e, z = p.z + p.oz * e; if (p.drop < 0.035) continue;
       if (p.drop > 0.05 && s > 0.04 && s < long - 0.04 && random() < 0.07 + 0.1 * p.cave) { const r = 0.0055 + 0.006 * random(), d = p.drop - 0.008; hang(x - p.ox * 0.007, p.y - 0.003, z - p.oz * 0.007, [[0, r * 1.2], [d * 0.16, r * 1.1], [d * 0.48, r * (0.7 + 0.3 * random())], [d * 0.8, r * 1.2], [d + 0.008, r * 2.4]], 6, i, s, true); s += 0.02; continue; }
       const l = Math.min(p.drop - 0.012, (0.016 + 0.07 * random() ** 2) * (0.7 + 0.5 * p.cave)), r = 0.0034 + 0.05 * l * (0.6 + 0.8 * random()); if (l < 0.01) continue;
       const tip = hang(x, p.y - 0.011, z, [[0, r * 1.25], [l * 0.42, r * 0.62], [l, 0]], 4, i, s, l > 0.034); if (l > 0.026) tips.push({ x: tip[0], y: tip[1], z: tip[2], i, foot: p.y - p.drop });
@@ -126,7 +129,8 @@ uniform sampler2D uPaint; uniform vec3 uSaltA, uSaltB, uBone, uGold, uClay, uCop
 varying vec4 vStone; varying vec3 vAt, vN;
 void main() {
   #include <logdepthbuf_fragment>
-  vec2 p = vAt.xz, m = onMap(p); vec3 eye = cameraPosition - vAt, n = normalize(vN), v = normalize(eye); if (dot(n, v) < -0.2) n = -n; float far = length(eye), px = length(fwidth(vAt));
+  vec2 p = vAt.xz, m = onMap(p); vec3 eye = cameraPosition - vAt, n = normalize(vN), v = normalize(eye); if (dot(n, v) < -0.2) n = -n; float far = length(eye); if (far < 0.34 && smoothstep(0.14, 0.34, far) < fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00584))))) discard;      // (right at the lens it thins out)
+  float px = length(fwidth(vAt));
   float which = floor(vStone.z), fold = fract(vStone.z), hung = step(vStone.y, -0.01), t = max(0.0, vStone.x), over = max(0.0, -vStone.x), runs = abs(vStone.y), s = vStone.w + which * 1.7; vec2 pool = uPool[int(which)]; vec4 w = texture2D(uWeave, m), ground = texture2D(uGlowMap, m); float dark = texture2D(uPaint, m).g;
   // how it is built: thin layers one over another, streaked down it by what the water carried
   vec4 broad = texture2D(uNoise, vec2(s * 0.9, vAt.y * 0.8)), streak = texture2D(uNoise, vec2(s * 5.2, vAt.y * 0.55 + 0.3)), grain = texture2D(uNoise, vec2(s * 17.0, vAt.y * 13.0 + p.x * 9.0));
