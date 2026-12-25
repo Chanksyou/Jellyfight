@@ -3,17 +3,18 @@
 //   Brine      every pool on the map in one mesh, each at its own height (shore-land.js `W`), one draw. Brine is a mirror: it shows the sky, the moon and the
 //              far towers (`skyAt`, asked again along the way the light comes off it), the lights near it, and the jelly. Asleep it is navy, with rafts of
 //              thin salt adrift on it; awake, what has hatched in it blushes it rose
-//   Channels   the river down each dry channel: jungle-river.js's own water, shown only as far as its coming has reached (shore-salt.js `awakeAt`), so it runs down
+//   Channels   the river down each dry channel (shore-river.js), shown only as far as its coming has reached (shore-salt.js `awakeAt`), so it runs down
 //              the bed with a front of foam. It never rises anywhere: it arrives
 //
 // Costs: one draw for all the brine, and two for each channel once it runs. No second look at the scene, nothing uploaded but Ripples' small picture.
 import * as THREE from 'three';
 import { CELL, HALF, N } from './jungle-land.js';
 import { SHARED, lit } from './jungle-shader.js';
-import { River } from './jungle-river.js';
+import { ShoreRiver } from './shore-river.js';
 import { WATER, waterUniforms } from './jungle-water.js';
 import { SALT } from './shore-salt.js';
 import { SKY } from './shore-horizon.js';
+import { BRIM, outOf } from './shore-land.js';
 
 const f = (x) => x.toFixed(5), mid = (i) => (i + 0.5) * CELL - HALF;
 
@@ -76,7 +77,10 @@ void main() {
 export class Brine {
   // shared: the jungle's uniforms with saltUniforms' and the sky's in them, and uLand; ripples: jungle-water.js
   constructor(root, shared, land, ripples) {
-    const at = [], ix = [], id = new Map(), { W } = land, put = (k, y) => { const q = `${k} ${y}`; if (!id.has(q)) { id.set(q, at.length / 3); at.push(mid(k % N), y, mid((k / N) | 0)); } return id.get(q); };
+    const at = [], ix = [], id = new Map(), { W, H } = land, basins = land.places.find((p) => p.kind === 'pools').basins;
+    // (the ground may drop away outside the lip of a stacked pool: its sheet ends under the lip, and does not hang out over it)
+    const lip = (k, y) => { const x = mid(k % N), z = mid((k / N) | 0), b = W[k] > -1 || H[k] > y ? null : basins.find((o) => Math.abs(o.y - BRIM - y) < 1e-5 && outOf(o, x, z) < 1); if (!b) return [x, z]; const u = Math.min(1, 1 - outOf(b, x, z) / Math.hypot(x - b.x, z - b.z)); return [b.x + (x - b.x) * u, b.z + (z - b.z) * u]; };
+    const put = (k, y) => { const q = `${k} ${y}`; if (!id.has(q)) { id.set(q, at.length / 3); const [x, z] = lip(k, y); at.push(x, y, z); } return id.get(q); };
     // each square of it that has water at a corner. (What is not under water at a pool's edge stands higher than it, so the sheet always ends in the ground. A dry corner
     // between two pools is in both their sheets, at the height of each: `put` knows it by both)
     for (let j = 0; j < N - 1; j++) for (let i = 0; i < N - 1; i++) { const k = j * N + i, four = [k, k + N, k + 1, k + N + 1], y = Math.max(...four.map((q) => W[q])); if (y < -1) continue; const [a, b, c, d] = four.map((q) => put(q, W[q] > -1 ? W[q] : y)); ix.push(a, b, c, c, b, d); }
@@ -102,20 +106,8 @@ export class Brine {
 export class Channel {
   constructor(root, shared, land, ripples, channel, random) {
     const own = this.root = new THREE.Group(); own.name = 'a channel\'s river'; own.visible = false; root.add(own);
-    const last = channel.line.findIndex((p) => Math.hypot(p.x, p.z) < 0.8);                  // (from there on it is the brine's)
-    new River(own, waterUniforms(shared, ripples), { ...land, strands: 12, river: channel.line, still: last < 0 ? channel.line.length : last }, random);
-    own.traverse((m) => { if (!m.isMesh) return; arrive(m.material); m.geometry.computeBoundingSphere(); m.geometry.boundingSphere.radius += 0.15; m.frustumCulled = true; });   // (0.15: the falls' water swings that far)
+    this.river = new ShoreRiver(own, waterUniforms(shared, ripples), land, channel.line, random);
+    own.traverse((m) => { if (!m.isMesh) return; m.geometry.computeBoundingSphere(); m.geometry.boundingSphere.radius += 0.15; m.frustumCulled = true; });   // (0.15: the falls' water swings that far)
   }
   set on(v) { this.root.visible = v; }
-}
-// a water of the jungle's, shown only where the river has come to: a ragged front of foam runs ahead of it
-function arrive(material) {
-  let s = material.fragmentShader; const cut = (a, b) => { if (!s.includes(a)) throw new Error(`shore-water: ${material.name} has no ${a}`); s = s.replace(a, b); };
-  cut('void main() {', `${SALT}void main() {`);
-  cut('#include <logdepthbuf_fragment>', `#include <logdepthbuf_fragment>
-        float ragged = texture2D(uNoise, vW.xz * 5.3).g - 0.5, come = awakeAt(vW.xz) + 0.3 * ragged * step(0.02, awakeAt(vW.xz)); if (come < 0.05) discard;`);
-  const end = s.lastIndexOf('}');
-  material.fragmentShader = `${s.slice(0, end)}  float front = smoothstep(0.75, 0.1, come), froth = smoothstep(0.5, 0.66, texture2D(uNoise, vW.xz * 17.0 + uT * 0.05).b * 0.6 + texture2D(uNoise, vW.xz * 41.0).g * 0.4 + 0.07 * front);
-        gl_FragColor = mix(gl_FragColor, vec4(0.3, 0.4, 0.47, 0.8), front * froth * 0.75) * smoothstep(0.05, 0.3, come);
-        }`;
 }
