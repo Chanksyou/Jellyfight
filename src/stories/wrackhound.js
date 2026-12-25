@@ -164,7 +164,8 @@ whStory('it-flinches-and-breathes', "Hit, it throws its head away from you, shut
   const e = startHound(null, { at: [0, 0.45] }), B = e.brain, M = B.model, P = M.pose; e.cool = 1e9; let low = 9, high = -9, blinks = 0, shut = false, ear = 0;
   step(60 * 9, () => { low = min(low, P.puff); high = max(high, P.puff); if (P.eye < 0.3 && !shut) blinks++; shut = P.eye < 0.3; ear = max(ear, abs(P.flick)); });
   const log = cueLog(() => 0), was = P.htilt; e.damage(6, { from: G().player.position }); let tilt = 0, eye = 9, snarl = 0; step(20, () => { tilt = max(tilt, abs(P.htilt - was)); eye = min(eye, P.eye); snarl = max(snarl, P.snarl); }); cueLog(null); const yelp = log.some((c) => c.cue === 'wrackHurt'); step(90); const after = abs(P.htilt - was);
-  return ok(low < -0.3 && high > 0.3 && blinks >= 2 && ear > 0.5 && tilt > 0.12 && eye < 0.6 && snarl > 0.7 && yelp && after < tilt, say({ low, high, blinks, ear, tilt, eye, snarl, yelp, after }));
+  const fast = cueLog(() => 0); for (let i = 0; i < 20; i++) { e.damage(1, { from: G().player.position }); step(6); } cueLog(null); const yelps = fast.filter((c) => c.cue === 'wrackHurt').length;   // ten hits a second: a yelp now and then, not one long whine
+  return ok(low < -0.3 && high > 0.3 && blinks >= 2 && ear > 0.5 && tilt > 0.12 && eye < 0.6 && snarl > 0.7 && yelp && after < tilt && yelps >= 2 && yelps <= 4, say({ low, high, blinks, ear, tilt, eye, snarl, yelp, yelps, after }));
 });
 
 // at 30 and 24 frames a second everything it does still ends where it does at 60 (springs and eased motion can run away)

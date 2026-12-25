@@ -91,7 +91,7 @@ export class Wrackhound {
     this.met = this.healed = false; this.gaze = 0; this.voice = 9; this.sick = 0.85; this.line = -1; this.clock = 0; this.count = this.ran = 0; this.force = null; this.last = null;
     this.jig = this.jigV = 0; this.owed = this.skip = 0; this.rage = 0; this.next = 0; this.run = this.gait = this.tense = 0; this.own = 1; this.slide = 0; this.dawdle = 0;
     this.lanes = []; this.cone = this.rings = null; this.flying.length = 0; this.beads.visible = false; this.errand = null; this.turns = 0;
-    this.hip = this.yaw; this.hipV = 0; this.pace = 0; this.brake = this.rear = this.wind = this.air = 0; this.reared = false; this.blink = 2; this.flicks = 1.5; this.ear = this.popped = 0; this.lid = 1; this.hurtAt = -9; for (const q of FLOWS) this.flow[q].y = this.flow[q].x = NaN;
+    this.hip = this.yaw; this.hipV = 0; this.pace = 0; this.brake = this.rear = this.wind = this.air = 0; this.reared = false; this.blink = 2; this.flicks = 1.5; this.ear = this.popped = 0; this.lid = 1; this.hurtAt = this.criedAt = -9; for (const q of FLOWS) this.flow[q].y = this.flow[q].x = NaN;
     this.dead.reset(); this.life.reset(); this.play('alone', 9e9, {}); this.plant();
     Object.assign(this.model.pose, this.base, { yaw: this.yaw }); this.model.rage = 0; this.model.t = 0; this.model.reset();
   }
@@ -468,7 +468,8 @@ export class Wrackhound {
     // hit: it buckles away from you, its head thrown aside, ears flat, eyes shut, teeth bared; less while it is at something, or was hit a moment ago
     const pop = e?.dead ? 0 : e?.hitPop || 0, live = e?.dead ? 0 : 1; O.roll += (e?.flinch || 0) * 0.3 * live; O.pitch += (e?.tilt || 0) * 0.25 * live; O.squash += pop * 0.16; O.eye *= 1 - pop * 0.7; O.ears = max(O.ears, pop); O.snarl = max(O.snarl, pop);
     if (pop > 0.5 && pop > this.popped && this.hurtAt < c - 0.3) {
-      const was = this.hurtAt; this.hurtAt = c; if (this.near) { sfx.wrackHurt(); sfx.wrackChime(0.5); }
+      const was = this.hurtAt; this.hurtAt = c;
+      if (this.near && this.criedAt < c - 0.55) { this.criedAt = c; sfx.wrackHurt(); sfx.wrackChime(0.5); }   // (its yelp lasts 0.27 s: any closer and a fast attack makes it one long whine)
       const k = (e.state === 'windup' ? 0.4 : 1) * (c - was < 1 ? 0.65 : 1) * calm, off = wrap(toward - this.yaw), q = abs(off) < 0.15 ? (chance > 0.5 ? 1 : -1) : off > 0 ? 1 : -1; this.shove('nyaw', -10 * q * k); this.shove('htilt', 9 * q * k); this.shove('bend', -6 * q * k); this.shove('roll', 3.4 * q * k); this.shove('neck', -6 * k); this.shove('y', -0.6 * k); this.shove('ahead', -0.9 * cos(off) * k);
     }
     this.popped = pop;
