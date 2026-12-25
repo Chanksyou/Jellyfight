@@ -186,3 +186,34 @@ boss "encore" name="The Encore" icon="🎧" hp=18000 contact=0 {
         records every=1 max=16
     }
 }
+
+// The Tanglecrown: the test jungle's Boss (?jungle=1), a constrictor grown out of strangler fig (src/tanglecrown.js), fought
+// in its Hollow under the Elderbell (src/jungle-hollow.js). test=#true: it lives only in the test world, so no book lists it.
+boss "tanglecrown" name="The Tanglecrown" icon="🐍" hp=1400 contact=0 test=#true tip="It strikes more than once. After the last one its fangs stick in the soil: hit it while it pulls free." proof="tanglecrown/strike-sticks-its-fangs" {
+    // between attacks it keeps `near` m off, circling: `time` s (`angryTime` once it has shed, `furyTime` under `fury` of its Health) at `speed` m/s, rushing at `dash` m/s when far
+    stalk   time=0.95 angryTime=0.55 furyTime=0.25 fury=0.25 speed=0.38 dash=0.85 near=0.75
+    // In every attack below: the first is wound up for `windup` s (`rawWindup` once it has shed), each one after it in a row for `next`; `times` in a row (`rawTimes`;
+    // `fury=1`: one more under a quarter of its Health); it stops following the jelly `lock` s before it hits; Warnings are `height` m high
+    // rears and shoots `reach` m down a lane `width` m wide; the last one's fangs stick for `stuck` s (`angryStuck`)
+    strike  windup=0.9 rawWindup=0.7 next=0.55 times=2 rawTimes=3 fury=1 lock=0.32 reach=1.0 width=0.18 height=0.18 dmg=5 stuck=1.7 angryStuck=1.3 knock=1.2
+    // races round a ring `radius` m round the jelly, squeezes it to `shut` of its width for `squeeze` s; breathes in for `next` s (the ring slackens), squeezes again
+    coil    windup=1.5 rawWindup=1.25 radius=0.44 shut=0.62 squeeze=0.3 next=0.7 times=2 rawTimes=3 dmg=5 height=0.13 knock=0.3
+    // its tail stands up and falls along a lane, turning after the jelly at `turn` rad/s; `pods` pods fly out of each fall, bursting `podDelay` s later
+    // in domes `podR` m round (`podDmg`); it lies there `rest` s after the last
+    fell    windup=1.0 rawWindup=0.8 next=0.6 times=3 rawTimes=4 lock=0.3 turn=6 width=0.18 height=0.2 dmg=6 knock=1.2 pods=2 podDelay=0.7 podR=0.07 podDmg=3 rest=0.7
+    // its tail goes `half` rad to either side of the jelly in `time` s, low: jump it
+    sweep   windup=0.9 rawWindup=0.75 next=0.5 times=1 rawTimes=2 half=1.15 time=0.36 height=0.13 dmg=5 knock=1.5
+    // all of it down a lane across the Hollow at `speed` m/s into the wall; dazed for `stuck` s after the last
+    charge  windup=1.05 rawWindup=0.85 next=0.8 times=2 rawTimes=3 lock=0.45 speed=2.6 width=0.2 height=0.2 dmg=7 knock=1.8 stuck=1.5 angryStuck=1.2
+    // towers up and falls along a lane; `rings` shocks (`rawRings`, `apart` s apart) roll out `ring` m at `ringSpeed` m/s, `ringHeight` m high: jump them
+    slam    windup=1.2 rawWindup=0.95 lock=0.38 width=0.2 height=0.2 dmg=7 knock=1.5 rings=1 rawRings=2 apart=0.55 ring=1.9 ringSpeed=1.25 ringHeight=0.07 ringDmg=4 rest=0.8
+    // spits `times` fans of `fan` Shots (`rawFan`), `gap` s apart, `spread` rad between two, each a ball `size` m round at `speed` m/s
+    spit    windup=0.8 times=3 rawTimes=4 fury=1 fan=5 rawFan=7 gap=0.42 spread=0.2 speed=1.1 size=0.014 dmg=3
+    // once it has shed: dives and tunnels at `speed` m/s; a circle `radius` m round follows the jelly at `chase` m/s for `hunt` s, stops, and `lock` s later
+    // it bursts out there (`dmg`), over in a hoop, and down in a circle `landR` m round (`landDmg`); sprawled for `stuck` s after the last
+    burrow  times=2 rawTimes=2 fury=1 speed=3.4 radius=0.16 hunt=0.8 lock=0.55 chase=0.9 dmg=8 knock=1.2 landR=0.15 landDmg=5 stuck=1.6
+    // at `at` of its Health it sheds over `time` s (it can't be hurt meanwhile); the husk stays
+    shed    at=0.5 time=3.2
+    // at each of these shares of its Health the walls split and `roaches` roaches pour out
+    swarm   roaches=8 first=0.75 second=0.5 third=0.25
+}

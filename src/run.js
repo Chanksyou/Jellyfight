@@ -112,12 +112,12 @@ export function nestMiddle(spot, r) {
 }
 
 // The boss classes, by the kind a stage's boss block names (the Clog is 'hair')
-export const BOSSES = { vacuum: Vacuum, hair: Clog, shark: Shark, encore: Encore };
+export const BOSSES = { vacuum: Vacuum, hair: Clog, shark: Shark, encore: Encore };   // (a test world's stage brings its own as `boss.brain`, as its Elites do: jungle.js, so apartment pages never load it)
 // the boss a stage's boss block names (B.kind), built for its arena; an unknown kind is a mistake in
 // the stage file, not a reason to fight some other boss. ctx: what an arena boss needs (encore.js:
 // the built arena, the song it plays to, the act's toughness for what it calls)
 export function makeBoss(B, scene, enemies, fx, world, ctx = {}) {
-  const Boss = BOSSES[B.kind];
+  const Boss = B.brain || BOSSES[B.kind];
   if (!Boss) throw new Error(`no boss of kind "${B.kind}" (${B.name}): the kinds are ${Object.keys(BOSSES).join(', ')} (run.js BOSSES)`);
   return new Boss(scene, enemies, fx, B, world, ctx);
 }
@@ -132,7 +132,7 @@ export function stageBugs(stage) {
   const kinds = new Set([
     ...(stage.duration ? CONTENT.waves.bugs.filter((b) => b.act === nightOf(stage)).map((b) => b.id) : []),
     ...(stage.nests ? ['nest'] : []),
-    ...(BOSSES[stage.boss?.kind]?.bugs || []),
+    ...((stage.boss?.brain || BOSSES[stage.boss?.kind])?.bugs || []),
   ]);
   for (const k of kinds) for (const w of TYPES[k]?.words || []) if (w.calls) kinds.add(w.calls);
   return [...kinds];
@@ -466,7 +466,7 @@ export class Run {
     this.jelly = this.carry?.jelly || startingJelly();   // the jelly type (content/jellies.kdl): Normal for a first run, else the pick (pick-screen.js)
     this.stats = jellyStats(this.jelly);
     this.attack = jellyAttack(this.jelly);   // { kind, hit }: the one attack it fires
-    wantPacks(`act ${nightOf(this.stage)}`, `jelly ${this.jelly}`, ...(this.stage.elites || []).map((e) => `elite ${e.kind}`));   // the sound packs this run plays (sfx.js; downloads once sound is on)
+    wantPacks(`act ${nightOf(this.stage)}`, `jelly ${this.jelly}`, ...(this.stage.elites || []).map((e) => `elite ${e.kind}`), ...(this.stage.boss?.kind ? [`boss ${this.stage.boss.kind}`] : []));   // the sound packs this run plays (sfx.js; downloads once sound is on)
     this.typeAdorn = this.attack && CONTENT.jellies[this.jelly].adorn ? [CONTENT.jellies[this.jelly].adorn] : [];   // the type's look (adornments.js)
     this.firstRun = FirstRun.forStage(this.stage);   // a player's first run (first-run.js)
     this.level = 1;
@@ -486,6 +486,7 @@ export class Run {
     this.bossDeadT = false;           // a death left over from a restarted run would keep this boss from ending
     this.collectAll = false;
     this.runId = (this.runId || 0) + 1;    // delayed steps (later()) belong to this run only
+    if (this.fadeLook != null && this.fade) this.fade.style.background = this.fadeLook;   // (a Boss intro cut short leaves its own fade colour)
     this.pendingLevels = 0;
     this.wishedIn = null;               // wish: the act its free level-up was used in
     this.choosingCard = false;        // a level-up's cards are open (keepProgress)
@@ -2711,6 +2712,8 @@ export class Run {
   startBossIntro() {
     this.phase = 'intro';
     this.liftT = 0;
+    this.fadeLook ??= this.fade.style.background;
+    this.fade.style.background = this.stage.boss.fade || this.fadeLook;   // (the jungle's Boss drags you down into the dark)
     bus.emit('moment', 'boss');
     if (this.duration) this.hud.toast(`Time's up! ${this.stage.boss.name} is coming…`, 2400, 'clock');
     for (const e of this.enemies.list) if (!e.dead) this.enemies.kill(e, true);
@@ -2719,17 +2722,23 @@ export class Run {
 
   updateBossIntro(dt) {
     this.liftT += dt;
-    const P = this.player;
-    if (this.liftT < 1.4) {
+    const P = this.player, pull = this.stage.boss.pull;
+    if (pull && this.liftT < this.stage.boss.pullSecs) {   // its own way of taking you to its arena (the jungle's: roots grab the jelly and drag it under, jungle-hollow.js Grab)
+      pull(P.position, this.liftT, dt);
+      P.syncMesh();
+      P.avatar?.update(dt, { speed: 0, walkSpeed: 1, grounded: true, vy: 0 });
+      this.fade.style.opacity = THREE.MathUtils.clamp((this.liftT - this.stage.boss.pullSecs + 0.9) / 0.75, 0, 1);
+    } else if (!pull && this.liftT < 1.4) {
       P.position.y += dt * 0.1;
       P.syncMesh();
       P.avatar?.update(dt, { speed: 0, walkSpeed: 1, grounded: false, vy: 0.3 });
       this.fade.style.opacity = Math.min(1, this.liftT / 1.2);
     } else if (!this.bossStarted) {
       this.bossStarted = true;
-      this.later(() => { this.fade.style.opacity = 0; }, 150);   // set first: if anything below throws, the fade still comes down
+      this.later(() => { this.fade.style.opacity = 0; this.later(() => { this.fade.style.background = this.fadeLook; }, 700); }, 150);   // set first: if anything below throws, the fade still comes down
       this.bossDoor = { level: this.level, ...Object.fromEntries(Object.keys(BASE_STATS).map((k) => [k, Math.round(this.S[k] * 100) / 100])) };
       const B = this.stage.boss;
+      B.enter?.();   // a stage whose arena is a place of its own shows it now (the jungle's Hollow)
       this.enemies.clear();
       this.traversal.bossMode = true;
       this.bossSet.apply(true);
@@ -2786,7 +2795,7 @@ export class Run {
     this.bossTime = this.t - (this.bossStartT ?? this.t);
     this.fightLine = this.boss.fightLine?.(this.bossTime) ?? null;   // (before it remembers this one: the best it beat)
     if (!this.dev) this.boss.remember?.(this.bossTime, this.depth, this.easy);   // (the Encore remembers its wins and their Ticket stubs: encore-memory.js)
-    this.tpc.fight = null;            // back to the player's own view
+    if (!this.boss.outro) this.tpc.fight = null;   // back to the player's own view (a Boss with an `outro` keeps its own till that's over)
     this.tpc.dropKeep();
     const still = juice.calm || this.fx.reducedMotion?.matches;   // the device asks for reduced motion: no slow motion or shake
     if (impact) { sfx.bossDefeat(); juice.feel('boss-kill'); juice.bloomPulse(LOOK.num('bloom-pulse-boss', 0.65)); if (!still) juice.slow(...LOOK.list('boss-kill-slow', [0.7, 0.25]).map(Number)); sfx.boom(); }
@@ -2801,7 +2810,7 @@ export class Run {
       sfx.stamp();
     }
     // the last act's boss: straight on to the ending (nothing after it to grow into); otherwise the metamorphosis
-    this.later(() => (STAGES[this.stage.id] ? this.metamorph() : this.won()), 2200);
+    this.later(() => (STAGES[this.stage.id] && !this.stage.test ? this.metamorph() : this.won()), this.boss.outro || 2200);   // (a test world's Boss: its run ends there, never carried into a real act)
   }
 
   // boss-levels (Fish Food): `n` Treasures that still have levels to go, picked at random, each go up one
