@@ -63,7 +63,8 @@ vec4 sea(vec3 at, float deep, vec4 w, vec2 g, float still, float far) {
     behind = max(behind * quiet, l.y * smoothstep(0.0, 0.25, s) * exp(-max(0.0, s) * 0.8) * 0.85); edge = max(edge, smoothstep(0.013, 0.002, deep) * l.y * smoothstep(-0.2, 0.1, s) * smoothstep(5.0, 3.0, s)); }
   float much = clamp(uSeaLook.y * (behind * 0.95 + edge * 0.55), 0.0, 1.0), froth = texture2D(uNoise, p * 13.0 + uT * 0.03).b * 0.6 + texture2D(uNoise, p * 31.0).g * 0.4;
   float foam = max(laceAt(drift, much) * (0.35 + 0.6 * much), smoothstep(0.25, 0.8, crest * uSeaLook.y + 0.7 * (froth - 0.5)) * mix(0.95, 0.15 + 0.8 * laceAt(drift * 1.7, 0.55), sand)) * smoothstep(0.0, 0.0022, deep);
-  col = mix(col, uFoam * (light * 0.8 + 0.02) * (0.72 + 0.5 * froth), foam);
+  if (blaze > 0.0) { vec3 to = uJ + vec3(0.0, 0.05, 0.0) - at; foam *= 1.0 - 0.6 * smoothstep(0.13, 0.05, length(cross(to, v))) * step(0.0, -dot(to, v)); }      // (thinner before the jelly, so the wave hides no one)
+  col = mix(col, uFoam * (light * 0.8 + 0.02) * (0.72 + 0.5 * froth) * (1.0 - 0.25 * blaze), foam);
   // the sea-fire: where it is torn. A bug fouls it, and it goes out
   vec4 c = texture2D(uNoise, p * 8.7 + uT * vec2(0.006, -0.004)), c2 = texture2D(uNoise, p * 21.0); float specks = smoothstep(0.56, 0.74, c.b * 0.6 + c2.g * 0.4), lit_ = 1.0 - 0.85 * weave.b;
   float torn = crest * (0.3 + 0.7 * c.r) + 0.3 * edge * exp(-age * 0.8) + 0.9 * blaze, stir = min(1.0, length(wave.xy) * 1.4) * 0.5 + weave.r * 0.7 + weave.a * 0.22 * smoothstep(0.004, 0.02, deep);

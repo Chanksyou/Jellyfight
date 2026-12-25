@@ -51,11 +51,11 @@ void main() {
       float run = lip ? fast_ * 0.95 * age : drop ? (0.5 + 0.55 * s.y) * age : 0.26 * (1.0 - exp(-age * 2.2)); at.xz += way * run + (drop ? side.xz * (fract(s.x * 7.3) - 0.5) * 0.3 * age : vec2(0.0));
       float bed = texture2D(uLand, onMap(at.xz)).r, sea_ = seaAt(swellAt(at.xz)), top; if (!drop) on *= smoothstep(0.0, 0.012, sea_ - bed); sea_ = max(bed, sea_);      // (white water is on water)
       if (lip) { top = 0.03 * (0.4 + s.x) * sin(min(1.0, k * 1.15) * 3.1416); at.y = sea_ + top * 0.55; foot = sea_; big = 0.014 + 0.022 * s.y * s.y + 0.02 * k; show = smoothstep(0.0, 0.12, k) * smoothstep(1.0, 0.45, k); }
-      else if (drop) { float rise = 0.34 + 0.5 * s.x * s.x; go = vec3(way.x * 0.7, rise - 3.4 * age, way.y * 0.7); at.y = max(bed, 0.045) + rise * age - 1.7 * age * age; show = step(bed, at.y) * smoothstep(1.0, 0.8, k); big = mix(0.0009, 0.0028, s.y * s.y); }
+      else if (drop) { float rise = 0.34 + 0.5 * s.x * s.x; go = vec3(way.x * 0.7, rise - 3.4 * age, way.y * 0.7); at.y = max(bed, 0.045) + rise * age - 1.7 * age * age; show = step(bed, at.y) * smoothstep(1.0, 0.8, k); big = mix(0.0007, 0.0021, s.y * s.y); }
       else { foot = sea_; at.y = sea_ + 0.02 + 0.05 * k; big = 0.07 + 0.13 * k; show = 0.2 * smoothstep(0.0, 0.2, k) * smoothstep(1.0, 0.3, k); }
     }
   }
-  on *= smoothstep(0.12, 0.45, distance(cameraPosition, at));
+  on *= smoothstep(0.15, 0.6, distance(cameraPosition, at));
   // a lip lies along the front and stands up out of it; a drop is drawn out along its way; the rest face the eye
   vec4 mvPosition = viewMatrix * vec4(at, 1.0); vec2 a = vec2(1.0, 0.0), b = vec2(0.0, 1.0); float wide = 1.0;
   if (lip) { a = (viewMatrix * vec4(side, 0.0)).xy; a = normalize(a + vec2(1e-4)) * (0.45 + 0.55 * length(a)); wide = 1.9; b *= 0.8 + 0.5 * s.x; }
@@ -82,7 +82,7 @@ void main() {
   vec3 to = uJ + vec3(0.0, 0.05, 0.0) - vW, v = normalize(cameraPosition - vW), light = uSky * 0.66 + uMoon * (0.36 + 0.7 * pow(max(0.0, dot(-v, uMoonDir)), 4.0)) + uJellyColor * uJellyLight * 0.8 / (dot(to, to) + 0.03), col;
   if (kind > 2.5) col = uHopper * light;
   else { float thick = smoothstep(0.44, 0.66, torn), sparks = smoothstep(0.5, 0.68, texture2D(uNoise, vC * 0.8 + vBit.yx).b);
-    col = uFoam * (kind < 0.5 ? 0.5 : kind < 1.5 ? 0.45 + 0.5 * thick : 0.8) * light + uFire * uEmit * (kind < 0.5 ? 0.14 : kind < 1.5 ? 0.14 + 0.8 * sparks * (0.6 - 0.4 * vC.y) : 0.4) * (1.0 - 0.6 * k); }      // (the sea-fire in it, brightest low down and as it breaks)
+    col = uFoam * (kind < 0.5 ? 0.5 : kind < 1.5 ? 0.45 + 0.5 * thick : 0.55) * light + uFire * uEmit * (kind < 0.5 ? 0.14 : kind < 1.5 ? 0.14 + 0.8 * sparks * (0.6 - 0.4 * vC.y) : 0.4) * (1.0 - 0.6 * k); }      // (the sea-fire in it, brightest low down and as it breaks)
   cover *= smoothstep(0.0, 0.016, vW.y - vOn.z + 0.012 * (torn - 0.5)) * vOn.x * (1.0 - 0.6 * smoothstep(0.12, 0.04, length(cross(to, v))) * step(0.0, -dot(to, v)));      // (thinner before the jelly, so it hides no one)
   if (cover < 0.004) discard;
   gl_FragColor = vec4(mix(col, hazeOf(-v), vOn.y), cover);

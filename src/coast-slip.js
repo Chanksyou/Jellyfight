@@ -137,7 +137,7 @@ export class Slip {
   sleep() { this.end(); }
   end() { for (const s of this.slots) this.stop(s); this.show(); }
   stop(s) { s.t = -1; s.face = null; s.grip.clear(); }
-  show() { this.mesh.visible = this.haze.visible = this.slots.some((s) => s.t >= 0); this.clock.value.set(...this.slots.map((s) => s.t)); }
+  show() { this.mesh.visible = this.haze.visible = this.slots.some((s) => s.t >= 0); const [a, b, c] = this.slots; this.clock.value.set(a.t, b.t, c.t); }
 
   tick(run, dt) {
     const P = run.player.position; let busy = false;

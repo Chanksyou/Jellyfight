@@ -89,17 +89,17 @@ export class Swell {
     const soft = (M, times, only) => { for (let g = 0; g < times; g++) { const was = M.slice(); for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const k = j * N + i; if (only(k)) M[k] = (was[k - 1] + was[k + 1] + was[k - N] + was[k + N] + 4 * was[k]) / 8; } } };
     soft(T, 6, (k) => !done[k]); soft(A, 10, (k) => !done[k]); soft(A, 4, () => true); soft(B, 3, () => true);
     // the long wave's own way in, over sea and land alike; and how much of it gets where: it stops at ground higher than it comes, and does not start again behind that
-    const L = this.L = new Float32Array(n).fill(1e9), M = this.M = new Float32Array(n), got = new Uint8Array(n);
+    const L = this.L = new Float32Array(n).fill(1e9), M = this.M = new Float32Array(n), got = new Uint8Array(n), past = new Uint8Array(n), fade = (k) => smooth(...NEAR, Math.hypot(mid(k % N), mid((k / N) | 0))) * smooth(...INLAND, land.shoreMap[k]);      // (past: how many squares ago there was any of it left: it is not followed far on to dry land)
     for (let i = 0; i < N; i++) for (const k of [i, (N - 1) * N + i, i * N, i * N + N - 1]) if (sea(k) && H[k] < -0.2) { L[k] = this.start(mid(k % N), mid((k / N) | 0)) * LONG.pace; M[k] = 1; put(L[k], k); }
     while (heap.length) {
-      const [, k] = take(); if (got[k]) continue; got[k] = 1; const i = k % N, j = (k / N) | 0;
+      const [, k] = take(); if (got[k]) continue; got[k] = 1; if (past[k] > 8) continue; const i = k % N, j = (k / N) | 0;
       for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const I = i + a, J = j + b, t = J * N + I; if (I < 0 || J < 0 || I >= N || J >= N || got[t]) continue;
         const get = (x, z) => (x < 0 || z < 0 || x >= N || z >= N || !got[z * N + x] ? 1e9 : L[z * N + x]), px = Math.min(get(I - 1, J), get(I + 1, J)), pz = Math.min(get(I, J - 1), get(I, J + 1)), s = CELL * LONG.pace / SPEED / Math.sqrt(Math.min(1, Math.max(0.035, (LONG.high - H[t]) / (DEEP + LONG.high)))), lo = Math.min(px, pz), hi = Math.max(px, pz), v = hi - lo >= s ? lo + s : (lo + hi + Math.sqrt(2 * s * s - (hi - lo) ** 2)) / 2;
-        if (v < L[t]) { L[t] = v; M[t] = H[t] < LONG.high ? M[k] : 0; put(v, t); }
+        if (v < L[t]) { L[t] = v; M[t] = H[t] < LONG.high ? M[k] : 0; past[t] = M[t] && fade(t) > 0 ? 0 : past[k] + 1; put(v, t); }
       }
     }
-    for (let k = 0; k < n; k++) M[k] *= smooth(...NEAR, Math.hypot(mid(k % N), mid((k / N) | 0))) * smooth(...INLAND, land.shoreMap[k]);
+    for (let k = 0; k < n; k++) { M[k] *= fade(k); if (L[k] > 99) L[k] = 99; }
     soft(L, 3, () => true); soft(M, 2, () => true);
     // (nowhere is a wave ruler-straight)
     const w1 = noise(rng(land.seed + 301)), data = new Uint16Array(n * 4), far2 = new Uint16Array(n * 2), half = THREE.DataUtils.toHalfFloat;
