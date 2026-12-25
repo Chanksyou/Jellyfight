@@ -743,6 +743,8 @@ export class Brood {
       for (const b of [aAt, aHow]) { b.addUpdateRange(o * 4, 8); b.needsUpdate = true; }
     }
   }
+  // is there water all the way from `p` straight to (x, z)? (or a cloud would push into the bank between for good)
+  open(p, x, z) { const dx = x - p.x, dz = z - p.z, n = Math.ceil(Math.hypot(dx, dz) / 0.02); for (let i = 1; i <= n; i++) if (this.land.water(p.x + dx * i / n, p.z + dz * i / n) <= 0.012) return false; return true; }
   update(dt, { player, renderer }) {
     renderer.getDrawingBufferSize(this.size); this.scale.value = this.size.y;
     if (dt > 0) {
@@ -752,9 +754,9 @@ export class Brood {
         if (c.hatch < 1 && this.awake(c)) { if (!c.hatch) this.out.push(c.at); c.hatch = Math.min(1, c.hatch + dt / HATCH); }
         // the cloud goes from place to place in its pool, and turns as it goes; and to one side of the jelly, in its light, when that is near and quiet
         const p = c.at, gx = c.gx - p.x, gz = c.gz - p.z; c.burst = Math.max(0, c.burst - dt / 4); c.wide += (c.spread * (1 + 0.9 * c.burst) * (c.lit ? 0.72 : 1) - c.wide) * ease(c.burst > 0.7 ? 5 : 0.8, dt);
-        if ((this.frame + i) % 12 === 0 && c.burst < 0.4) { let near = 0.2; c.lit = false; if (Math.hypot(P.x - p.x, P.z - p.z) < 1.1 && P.y < c.y + 0.3) for (const [x, z] of c.cells) { const l = Math.abs(Math.hypot(P.x - x, P.z - z) - 0.12); if (l < near) { near = l; c.lit = true; c.gx = x; c.gz = z; } } }
-        if (!c.lit && c.burst < 0.4 && (Math.hypot(gx, gz) < 0.05 || this.random() < dt * 0.06)) [c.gx, c.gz] = c.cells[(this.random() * c.cells.length) | 0] || [c.x, c.z];
-        const quick = 1 + 3 * c.burst + (c.lit ? 0.8 : 0), l = 0.03 * quick * smooth(0, 0.05, Math.hypot(gx, gz)) * dt; c.yaw += clamp(wrap(Math.atan2(gx, gz) - c.yaw) * 0.9, -0.55, 0.55) * quick * dt; const X = p.x + Math.sin(c.yaw) * l, Z = p.z + Math.cos(c.yaw) * l; if (L.water(X, Z) > 0.012) { p.x = X; p.z = Z; } else if (L.water(X, p.z) > 0.012) p.x = X; else if (L.water(p.x, Z) > 0.012) p.z = Z;      // (along the bank, where that is in the way)
+        if ((this.frame + i) % 12 === 0 && c.burst < 0.4) { let near = 0.2; c.lit = false; if (Math.hypot(P.x - p.x, P.z - p.z) < 1.1 && P.y < c.y + 0.3) for (const [x, z] of c.cells) { const l = Math.abs(Math.hypot(P.x - x, P.z - z) - 0.12); if (l < near && this.open(p, x, z)) { near = l; c.lit = true; c.gx = x; c.gz = z; } } }
+        if (!c.lit && c.burst < 0.4 && (Math.hypot(gx, gz) < 0.05 || c.held || this.random() < dt * 0.06)) for (let k = 0; k < 12; k++) { [c.gx, c.gz] = c.cells[(this.random() * c.cells.length) | 0] || [c.x, c.z]; if (this.open(p, c.gx, c.gz)) break; }
+        c.held = false; const quick = 1 + 3 * c.burst + (c.lit ? 0.8 : 0), l = 0.03 * quick * smooth(0, 0.05, Math.hypot(gx, gz)) * dt; c.yaw += clamp(wrap(Math.atan2(gx, gz) - c.yaw) * 0.9, -0.55, 0.55) * quick * dt; const X = p.x + Math.sin(c.yaw) * l, Z = p.z + Math.cos(c.yaw) * l; if (L.water(X, Z) > 0.012) { p.x = X; p.z = Z; } else if (L.water(X, p.z) > 0.012) p.x = X; else if (L.water(p.x, Z) > 0.012) p.z = Z; else c.held = true;      // (along the bank, where that is in the way; in a corner of it, somewhere else)
         // its sparks: dark a good while, and then every string on one beat
         if (c.show >= 0) { if ((c.show += dt) > c.beats * BEAT + STAYS) { c.show = -1; c.dark = 11 + 12 * this.random(); } } else if (c.hatch >= 1 && (c.dark -= dt) <= 0) { c.show = 0; this.shows++; }
         this.at[i].set(p.x, c.y, p.z, c.yaw); this.how[i].set(c.hatch, c.wide, c.show, c.own);

@@ -133,6 +133,11 @@ lbStory('well-it-never-does-the-same-thing-on-the-same-spot', "Well again, it po
   return ok(!bad.length && enough() && !out && !broken && !hits(log).length, say({ bad, did: did.map((d) => d.m + ' ' + d.x.toFixed(2) + ',' + d.z.toFixed(2)), planted, out, broken, hits: hits(log).length }));
 });
 
+lbStory('well-it-never-cuts-across-a-dip', "Standing a hair off its level ground (it stops a little short of where it was going), it still only picks ways that keep to it: none runs down through a dip and up again.", () => {
+  const e = healed(), B = e.brain, L = G().APT.jungle.land, from = { x: -0.28, z: -0.82 }, high = (x, z) => Math.abs(L.at(B.home.x + x, B.home.z + z) - B.home.y); let ways = 0, worst = 0; tp(...lampSpot(0, 1.6).toArray());
+  for (let k = 0; k < 400; k++) { Object.assign(B, from); B.life.to = null; B.life.stroll(); const to = B.life.to; if (!to) continue; ways++; for (let i = 0; i <= 60; i++) worst = Math.max(worst, high(from.x + (to.x - from.x) * i / 60, from.z + (to.z - from.z) * i / 60)); }
+  return ok(high(from.x, from.z) > 0.06 && ways > 300 && worst < 0.085, say({ off: high(from.x, from.z), ways, worst }));
+});
 lbStory('well-it-digs-and-plants', 'One of the things it does: three to five scratches with its front claws, one then the other, and a Lantern bough comes up in the hole before it. Its back feet stay put.', () => {
   const e = healed([0, 0.7]), B = e.brain, runs = [];
   for (let n = 0; n < 3; n++) {
