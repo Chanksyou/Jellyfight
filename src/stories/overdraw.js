@@ -31,36 +31,44 @@ const CEILING = {   // [moment, see-through ceiling, all-pieces figure (printed 
   arena: [['Encore disco', 0.8, 5.0], ['Encore Pyro, six lanes', 1.55, 5.2]],
 };
 const budget = (page) => () => {
-  const rows = CEILING[page].map(([name, see, all]) => ({ name, see, all, got: stack(page, name) }));
+  const { gfx } = G(), { ratio, top } = gfx;
+  gfx.setRatio(0.25);   // (layers per pixel don't need a sharp picture, and headless drawing is slow)
+  let rows;
+  try { rows = CEILING[page].map(([name, see, all]) => ({ name, see, all, got: stack(page, name) })); } finally { gfx.setRatio(ratio, top); }
   return ok(rows.every((r) => r.got.avg <= r.see), { rows: rows.map((r) => `${r.name}: see-through ${r.got.avg} (max ${r.see}), all ${r.got.all} (max ${r.all}), worst ${r.got.worst}`) });
 };
 
 story('engine/overdraw-stays-under-budget', {
   about: 'On the phone page in act 1, a pixel is drawn over by no more layers than a ceiling at the crowd with the Controller, a bubble storm with Bubble Bath and the Vacuum\'s fight (its spin) (see-through pieces other than the apartment own pieces, each from the heaviest of four views).',
   phone: true,
+  readback: true,
   setup() {},
   play: budget('act1'),
 });
 story('act2/overdraw-stays-under-budget', {
   about: 'In act 2, a pixel is drawn over by no more layers than a ceiling in the quiet room, with 14 bugs, at Soap angry, in the Clog fight and in its acid phase (the heaviest on real phones).',
   act: 2,
+  readback: true,
   setup() {},
   play: budget('act2'),
 });
 story('night4/overdraw-stays-under-budget', {
   about: 'In act 4\'s night, a pixel is drawn over by no more layers than a ceiling at the 12 Firefly pools.',
+  readback: true,
   setup() {},
   play: budget('night4'),
 });
 story('encore/overdraw-stays-under-budget', {
   about: 'On the phone page in the arena, a pixel is drawn over by no more layers than a ceiling at the disco ball and the gold DJ\'s Pyro with six lanes warning: the stage-edge flash is not drawn while it is idle.',
   phone: true, act: 4, scene: 2,
+  readback: true,
   setup() {},
   play: budget('arena'),
 });
 
 story('engine/overdraw-counts-layers', {
   about: 'The overdraw measure counts layers: three full-screen see-through planes are 3 layers everywhere, a see-through box is 1 layer on its near face and 2 when drawn on both faces, and a plane that is not drawn is 0; the dev panel\'s Overdraw view draws the scene as flat layers and puts the picture back.',
+  readback: true,
   setup() {},
   play() {
     const { THREE, APT, gfx } = G();

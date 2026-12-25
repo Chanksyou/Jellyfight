@@ -120,6 +120,7 @@ function bentPixels(gfx) {
 }
 story('vents/shimmer-bends-only-when-asked', {
   about: 'Heat shimmer is an experiment (?shimmer=1): without it the game builds no bend map; with it, on Medium or High, a vent in view bends some of the picture, nothing bends with Reduce effects, and Low has no bend map at all.',
+  readback: true,
   setup() { fresh({ elites: false }); },
   play() {
     const { gfx, traversal, tpc, GAME } = G(), v = traversal.vents[0], was = gfx.quality, off = !gfx.shimmer;
