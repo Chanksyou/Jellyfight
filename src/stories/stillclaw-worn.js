@@ -120,6 +120,21 @@ wornStory('at-any-frame-rate', 'At 24, 30 and 60 frames a second every one of th
   return ok(!bad.length, { bad, ...out });
 });
 
+wornStory('hang-dead-and-wake', 'Until they wake they are dead weight: the crab starts off, and they lag behind it and swing after it has stopped, alike at 24, 30 and 60 frames a second. Then each jerks upright, one after another, turns to face the jelly, and clenches in time with the crab\'s heart; from then on they follow it without falling over.', () => {
+  const out = {}, bad = [], slack = [];
+  for (const fps of [24, 30, 60]) {
+    const B = stillFight(), W = B.worn, M = B.model, x = B.at.x, seat = M.seats, home = seat.map((s) => s.at.x), P = G().player.position; stillHold(B, 0.8, 0); step(60);
+    // its back shoved 0.3 m to its left in a third of a second, and stopped (the seats alone: what the crab does with its feet is not this)
+    const rest = W.jellies.map((j) => j.sways.x); let lag = 0, over = 0; for (let i = 0; i < Math.round(fps * 1.2); i++) { const t = (i + 1) / fps, k = min(1, t / (1 / 3)), by = 0.3 * k * k * (3 - 2 * k); seat.forEach((s, q) => { s.at.x = home[q] + by; }); W.place(1 / fps); const d = W.jellies[0].sways.x - rest[0]; if (t < 0.2) lag = min(lag, d); else over = max(over, d); }
+    slack.push([r3(lag), r3(over)]); if (fps < 60) continue;
+    W.light(); const up = [0, 0, 0], beats = [], bend = []; let worst = 0, was = 0; step(60 * 4, () => { W.jellies.forEach((j, i) => { if (j.awake) up[i] ||= B.t; worst = max(worst, hypot(j.sways.x, j.sways.z)); }); beats.push(W.heart); bend.push(hypot(W.jellies[0].sways.vx, W.jellies[0].sways.vz)); });
+    const turned = W.jellies.map((j) => abs(Math.atan2(sin(j.yaw - Math.atan2(P.x - j.at.x, P.z - j.at.z)), cos(j.yaw - Math.atan2(P.x - j.at.x, P.z - j.at.z))))); out.up = up.map((t) => r3(t - up[0])); out.turned = turned.map(r3); out.worst = r3(worst); out.heart = [r3(min(...beats.slice(120))), r3(max(...beats.slice(120)))]; out.lit = W.jellies.map((j) => r3(j.lit));
+    if (!(up[0] && up[1] > up[0] && up[2] > up[1]) || turned.some((a) => a > 0.15) || worst > 1.11 || out.heart[1] < 0.6 || out.heart[0] > 0.2 || out.lit.some((l) => l < 0.9)) bad.push('awake');
+  }
+  out.slack = slack; if (slack.some(([l, o]) => l > -0.12 || o < 0.1 || abs(l - slack[2][0]) > 0.08 || abs(o - slack[2][1]) > 0.08)) bad.push('slack');
+  return ok(!bad.length, { bad, ...out });
+});
+
 wornStory('lays-over-the-crab', 'Lit, the three keep casting over whatever the crab does, one at a time, and never while it is busy with something bigger; when the fight ends nothing of them is left behind in the room.', () => {
   const B = stillFight({ part: 2 }), W = B.worn, { scene } = W, out = {}, names = new Set(), P = G().player.position; stillHold(B, 0.9, 0); delete B.wait; B.goOn(); let both = 0, busy = 0, casts = 0, was = null;
   step(60 * 30, () => { const a = B.t * 0.4; P.x = sin(a) * 0.95; P.z = cos(a) * 0.95; if (W.cast && W.cast !== was) { casts++; names.add(W.cast.name); if (B.busy) busy++; } was = W.cast; if (W.cast && B.state === 'set') both++; });

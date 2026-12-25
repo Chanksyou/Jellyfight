@@ -1,6 +1,7 @@
 // How the jellies the Stillclaw wears look, and all they throw (stillclaw-worn.js decides, this draws). Three draws in all, and no lamps:
 //
-//   the bells   three pale jellies, salt grown over them, their long arms hanging over the rim of its shell
+//   the bells   three dead soldiers, as the player's jelly was once: pale torn bells with salt grown over them, holes where their eyes were, their long arms hanging over the rim of its shell. Slack, they swing
+//               behind it (`sway`); lit, there is a point of light far down in each hole, their bells clench with its heart (`heart`), their mouths come open, and their arms reach for the jelly
 //   floors      what they leave on the ground: `floor(kind, …)` FLAME, ICE, POISON, SCORCH
 //   lines       what goes through the air: `line(kind, …)` BOLT, BEAM, GUST, and CLOUD (a puff standing from a to b)
 import * as THREE from 'three';
@@ -26,38 +27,43 @@ function bells() {
 export class WornLooks {
   constructor(scene, uJ) {
     this.t = 0; const uT = this.uT = { value: 0 }, each = (g, name, n, w) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * w), w); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, a); return a; };
-    const g = bells(); this.tint = each(g, 'iTint', 3, 3); this.how = each(g, 'iHow', 3, 4); this.more = each(g, 'iMore', 3, 2); this.end = each(g, 'iEnd', 3, 3);
-    // iHow: shown, lit, straining, struck; iMore: broken, its own number
+    const g = bells(); this.tint = each(g, 'iTint', 3, 3); this.how = each(g, 'iHow', 3, 4); this.more = each(g, 'iMore', 3, 4); this.heart = { value: 0 }; this.end = each(g, 'iEnd', 3, 3);
+    // iHow: shown, lit, straining, struck; iMore: broken, its own number, and how far its arms swing (m: x, z)
     this.bells = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({
-      name: 'the jellies the Stillclaw wears', ...OVER, depthWrite: true, uniforms: { uT, uJ, uSalt: { value: new THREE.Color(LOOK.color('stillclaw-worn-salt', '#cfd8e2')) }, uPale: { value: new THREE.Color(LOOK.color('stillclaw-worn-pale', '#aebbd0')) }, uGlow: { value: LOOK.num('stillclaw-worn-glow', 1.1) } },
-      vertexShader: `#include <common>\n#include <logdepthbuf_pars_vertex>\nattribute vec2 aPart, iMore; attribute vec3 iTint, iEnd; attribute vec4 iHow; uniform float uT; varying vec3 vN, vEye, vOwn, vTint; varying vec4 vHow; varying vec2 vPart, vRib; varying float vBroken;
+      name: 'the jellies the Stillclaw wears', ...OVER, depthWrite: true, uniforms: { uT, uJ, uHeart: this.heart, uSalt: { value: new THREE.Color(LOOK.color('stillclaw-worn-salt', '#cfd8e2')) }, uPale: { value: new THREE.Color(LOOK.color('stillclaw-worn-pale', '#aebbd0')) }, uGlow: { value: LOOK.num('stillclaw-worn-glow', 1.1) } },
+      vertexShader: `#include <common>\n#include <logdepthbuf_pars_vertex>\nattribute vec2 aPart; attribute vec3 iTint, iEnd; attribute vec4 iHow, iMore; uniform float uT, uHeart; uniform vec3 uJ; varying vec3 vN, vEye, vOwn, vTint, vP; varying vec4 vHow; varying vec2 vPart, vRib; varying float vBroken;
         void main() {
-          float lit = iHow.y, k = aPart.x, u = aPart.y, beat = sin(uT * mix(1.6, 4.5, lit) + iMore.y * 2.1), gone = iMore.x; vec3 p = position, at;
+          float lit = iHow.y, strain = iHow.z, k = aPart.x, u = aPart.y, gone = iMore.x, own = iMore.y, sag = (1.0 - lit) * (1.0 - 0.6 * strain), clench = lit * uHeart * (0.20 + 0.12 * strain); vec3 p = position, at;
           if (k < 2.5) {
-            float sag = (1.0 - lit) * (1.0 - 0.6 * iHow.z);
-            p.xz *= (1.0 + (k < 0.5 ? 0.09 * lit * beat * u : 0.0)) * (1.0 + 0.10 * sag + 0.16 * gone); p.y *= 1.0 - 0.26 * sag - 0.5 * gone + 0.16 * iHow.z;
-            if (k > 1.5) p.xz *= 1.34; if (k > 0.5 && k < 1.5) { p.xz *= 1.0 + 0.75 * sin(u * 2.2); p.y *= 0.62; float w = position.z * 90.0 + position.x * 50.0; p.x += 0.006 * u * sin(uT * mix(1.0, 4.0, lit) + u * 3.5 + w); p.z += 0.006 * u * cos(uT * mix(0.8, 3.4, lit) + u * 3.0 + w); }
-            at = (instanceMatrix * vec4(p, 1.0)).xyz; vN = normalize(mat3(instanceMatrix) * normal);
+            float round_ = atan(p.z, p.x);
+            if (k < 0.5) { p.y -= u * u * u * 0.007 * (sin(round_ * 5.0 + own * 3.0) + sin(round_ * 11.0 + own * 7.0)); p.xz *= 1.0 + 0.16 * sag * u * sin(round_ * 3.0 + own * 2.0); }      // (its edge is ragged; empty, it hangs in folds)
+            else if (k > 1.5) { p.x += sign(p.x) * 0.002; p.y = 0.0285 + (p.y - 0.0225) * (1.75 + 0.35 * sin(own * 5.0 + sign(p.x))); p.xz *= 0.0425 * sqrt(max(0.05, 1.0 - pow((p.y - 0.012) / 0.044, 2.0))) / length(p.xz); }      // (the holes are longer than eyes are, and no two alike; laid on the bell)
+            else { p.xz *= 1.0 + (0.75 - 0.9 * clench) * sin(u * 2.2); float w = position.z * 90.0 + position.x * 50.0, wild = mix(0.006, 0.013, lit) * u; p.x += wild * sin(uT * mix(1.0, 5.0, lit) + u * 3.5 + w); p.z += wild * cos(uT * mix(0.8, 4.3, lit) + u * 3.0 + w); }
+            p.xz *= (1.0 - clench * (k < 0.5 ? u : 0.75)) * (1.0 + 0.10 * sag + 0.16 * gone); p.y *= 1.0 - 0.34 * sag - 0.5 * gone + 0.20 * strain + 0.7 * clench;
+            at = (instanceMatrix * vec4(p, 1.0)).xyz; if (k > 0.5 && k < 1.5) at += vec3(iMore.z, 0.0, iMore.w) * u * 0.5; vN = normalize(mat3(instanceMatrix) * normal);
           } else {
-            // over the shell, and down from its rim
-            vec3 a = (instanceMatrix * vec4(0.0, 0.004, 0.0, 1.0)).xyz, up = normalize(instanceMatrix[1].xyz), to = iEnd - a, across = normalize(cross(vec3(0.0, 1.0, 0.0), to)), out_ = normalize(vec3(to.x, 0.0, to.z)); float v = min(1.0, u / 0.68), hang = max(0.0, u - 0.68) / 0.32, len = 0.7 + 0.5 * fract(p.y * 7.3 + iMore.y);
-            vec3 c = a + to * 0.68 + vec3(0.0, 0.62 * -to.y + 0.045, 0.0); at = mix(mix(a, c, v), mix(c, iEnd, v), v) - vec3(0.0, 0.15 * len * hang, 0.0) + out_ * (0.03 * hang);
-            at += across * (p.y * (0.012 + 0.085 * v) + 0.010 * u * sin(uT * mix(0.9, 3.2, max(lit * 0.5, iHow.z)) + u * 5.0 + p.y * 8.0) * (1.0 - gone));
-            at += across * p.x * 0.0075 * (1.0 - 0.75 * u); vN = normalize(up + across * p.x * 0.7);
+            // over the shell, and down from its rim: slack, swinging behind it; lit, up again and out at the jelly, shaking
+            vec3 a = (instanceMatrix * vec4(0.0, 0.004, 0.0, 1.0)).xyz, up = normalize(instanceMatrix[1].xyz), to = iEnd - a, across = normalize(cross(vec3(0.0, 1.0, 0.0), to)), out_ = normalize(vec3(to.x, 0.0, to.z)), at_ = normalize(uJ + vec3(0.0, 0.05, 0.0) - iEnd); float v = min(1.0, u / 0.55), hang = max(0.0, u - 0.55) / 0.45, len = 0.7 + 0.6 * fract(p.y * 7.3 + own), reach = lit * (0.30 + 0.70 * strain) * (1.0 - gone);
+            vec3 c = a + to * 0.68 + vec3(0.0, 0.62 * -to.y + 0.06, 0.0), down = vec3(0.0, -0.26 * len * hang, 0.0) + out_ * (0.04 * hang) + vec3(iMore.z, 0.0, iMore.w) * hang * (0.7 + 0.5 * hang), grab = at_ * (0.24 + 0.12 * strain) * len * hang + vec3(0.0, 0.10 * sin(hang * 2.6), 0.0); at = mix(mix(a, c, v), mix(c, iEnd, v), v) + mix(down, grab, reach);
+            at += across * (p.y * (0.016 + 0.11 * v + 0.05 * hang * reach) + (0.012 + 0.022 * reach * hang) * u * sin(uT * mix(0.9, 7.0, reach) + u * 5.0 + p.y * 8.0) * (1.0 - gone)) + vec3(0.0, 0.012 * reach * hang * sin(uT * 17.0 + p.y * 21.0), 0.0);
+            at += across * p.x * 0.0095 * (1.0 - 0.8 * u); vN = normalize(up + across * p.x * 0.7);
           }
-          vPart = aPart; vRib = position.xz; vHow = iHow; vTint = iTint; vBroken = gone; vOwn = position * 40.0 + iMore.y * 7.0; if (k > 2.5) vOwn = vec3(p.y * 6.0, u * 14.0, iMore.y); vEye = cameraPosition - at;
+          vPart = aPart; vRib = position.xz; vP = position; vHow = iHow; vTint = iTint; vBroken = gone; vOwn = position * 40.0 + own * 7.0; if (k > 2.5) vOwn = vec3(p.y * 6.0, u * 14.0, own); vEye = cameraPosition - at;
           vec4 mvPosition = viewMatrix * vec4(at, 1.0); gl_Position = iHow.x > 0.01 ? projectionMatrix * mvPosition : vec4(2.0, 2.0, 2.0, 1.0);
           #include <logdepthbuf_vertex>
         }`,
-      fragmentShader: `#include <common>\n#include <logdepthbuf_pars_fragment>\n${NOISE}\nuniform vec3 uSalt, uPale, uJ; uniform float uGlow, uT; varying vec3 vN, vEye, vOwn, vTint; varying vec4 vHow; varying vec2 vPart, vRib; varying float vBroken;
+      fragmentShader: `#include <common>\n#include <logdepthbuf_pars_fragment>\n${NOISE}\nuniform vec3 uSalt, uPale, uJ; uniform float uGlow, uT, uHeart; varying vec3 vN, vEye, vOwn, vTint, vP; varying vec4 vHow; varying vec2 vPart, vRib; varying float vBroken;
         void main() {
           #include <logdepthbuf_fragment>
           vec3 e = normalize(vEye), n = normalize(vN); if (dot(n, e) < 0.0) n = -n; float rim = 1.0 - dot(n, e), lit = vHow.y, day = 0.24 + 0.5 * max(0.0, dot(n, normalize(vec3(-0.5, 0.8, -0.35)))), a; vec3 c;
           float g = noise3(vOwn * 2.3) * 0.6 + noise3(vOwn * 6.1) * 0.4;
-          if (vPart.x < 0.5) {
-            float inner = (0.16 + 0.75 * lit + 0.5 * vHow.z) * (1.0 - vBroken); float ribs = smoothstep(0.55, 1.0, abs(sin(atan(vRib.y, vRib.x) * 8.0))) * smoothstep(0.15, 0.7, vPart.y); a = 0.30 + 0.25 * day + 0.45 * rim * rim; c = mix(uPale, vTint, 0.55 + 0.35 * lit) * (day * 0.35 + inner * (0.35 + 1.5 * rim * rim + 0.9 * smoothstep(0.8, 1.0, vPart.y) + 0.45 * ribs) + lit * 0.55 * smoothstep(0.55, 0.0, vPart.y) * (0.8 + 0.2 * sin(uT * 4.5)));
-          } else if (vPart.x < 1.5 || vPart.x > 2.5) { a = vPart.x > 2.5 ? 0.92 - 0.35 * vPart.y : 0.8 * (1.0 - 0.6 * vPart.y); c = mix(uPale, vTint, 0.6 + 0.3 * lit) * (day * 0.8 + (0.12 + 0.55 * lit) * (1.0 - vBroken) * (0.6 + 0.4 * sin(vPart.y * 16.0 - uT * 5.0))); }
-          else { a = 0.95; float open = smoothstep(0.1, 0.7, lit); c = mix(vec3(0.015, 0.02, 0.035), vTint * 1.6, open * smoothstep(0.95, 0.3, vPart.y)) * (1.0 - vBroken); }
+          if (vPart.x < 0.5) {      // (rotted through toward its edge; a mouth in it that comes open when it strains, and with every beat)
+            if (vPart.y > 0.55 && noise3(vOwn * 1.25 + 5.0) > 0.80 - 0.22 * vPart.y) discard;
+            float beats = lit * (0.30 + 1.1 * uHeart), inner = (0.05 + 0.55 * beats + 0.8 * vHow.z) * (1.0 - vBroken), ribs = smoothstep(0.62, 1.0, abs(sin(atan(vRib.y, vRib.x) * 8.0 + 1.5 * (g - 0.5)))) * smoothstep(0.1, 0.6, vPart.y), wide = 0.0022 + (0.0075 * vHow.z + 0.0035 * uHeart) * lit;
+            a = 0.42 + 0.25 * day + 0.40 * rim * rim; c = mix(uPale, vTint, 0.25 + 0.35 * lit) * day * (0.30 + 0.35 * g) + mix(uPale, vTint, 0.55 + 0.35 * lit) * inner * (0.18 + 1.1 * rim * rim + 0.9 * ribs + 0.7 * smoothstep(0.86, 1.0, vPart.y) + 1.2 * smoothstep(0.5, 0.0, vPart.y) * g);
+            if (vP.z > 0.0) { float m = smoothstep(1.25, 0.85, length(vec2(vP.x + 0.0012 * sin(vP.y * 900.0), vP.y - 0.0125 + 0.4 * wide) / vec2(0.0072 + 0.15 * wide, wide))); c = mix(c, vTint * 0.9 * vHow.z * lit * m * step(m, 0.6), m); a = max(a, m * 0.97); }
+          } else if (vPart.x < 1.5 || vPart.x > 2.5) { a = vPart.x > 2.5 ? 0.95 - 0.45 * vPart.y : 0.85 * (1.0 - 0.6 * vPart.y); c = mix(uPale, vTint, 0.25 + 0.4 * lit) * day * 0.6 + mix(uPale, vTint, 0.6 + 0.3 * lit) * (0.04 + lit * (0.16 + 0.7 * uHeart + 0.6 * vHow.z)) * (1.0 - vBroken) * (0.55 + 0.45 * sin(vPart.y * 16.0 - uT * 9.0)); }
+          else { a = 0.98; float open = smoothstep(0.1, 0.7, lit) * (1.0 - vBroken); c = vec3(0.004, 0.006, 0.010) + (vTint + 0.15) * open * (smoothstep(0.34, 0.08, vPart.y) * (1.6 + 1.2 * uHeart + 1.5 * vHow.z) + 0.10 * smoothstep(1.0, 0.3, vPart.y)); }
           // the salt: a cap of it at the crown, patches down the sides, beads along the arms; most of it flies off as it wakes
           float crown = vPart.x < 0.5 ? smoothstep(0.75, 0.0, vPart.y) * 0.22 : vPart.x > 2.5 ? 0.1 : -0.3, salt = smoothstep(0.60, 0.68, g + crown + 0.10 * (1.0 - lit) + 0.1 * vBroken) * step(vPart.x, 1.6) + step(2.5, vPart.x) * smoothstep(0.62, 0.7, g + 0.12 * (1.0 - lit)); salt = min(1.0, salt);
           c = mix(c, uSalt * day * 1.7 * (0.75 + 0.5 * noise3(vOwn * 13.0)), salt); a = max(a, salt * 0.97);
@@ -119,8 +125,8 @@ export class WornLooks {
   // on the ground at (x, y, z): `wide` and `long` are half its size (m); it lasts `life` s. run: how far out it is (0..1), set by whoever laid it
   floor(kind, x, y, z, yaw, wide, long, life, color) { const o = this.lying.length < FLOORS ? this.spare.floor.pop() || {} : this.lying.shift(); Object.assign(o, { kind, x, y, z, yaw, wide, long, life, color, t: 0, run: 1, own: Math.random() * 9 }); this.lying.push(o); return o; }
   line(kind, a, b, wide, life, color) { const o = this.flying.length < LINES ? this.spare.line.pop() || { a: V(), b: V(), v: V() } : this.flying.shift(); o.a.copy(a); o.b.copy(b); o.v.set(0, 0, 0); Object.assign(o, { kind, wide, life, color, t: 0, own: Math.random() * 9 }); this.flying.push(o); return o; }
-  bell(i, at, q, size, end, color, shown, lit, strain, struck, broken) {
-    _m.compose(at, q, _s.setScalar(size)); this.bells.setMatrixAt(i, _m); color.toArray(this.tint.array, i * 3); end.toArray(this.end.array, i * 3); this.how.setXYZW(i, shown, lit, strain, struck); this.more.setXY(i, broken, i);
+  bell(i, at, q, size, end, color, shown, lit, strain, struck, broken, sx = 0, sz = 0) {
+    _m.compose(at, q, _s.setScalar(size)); this.bells.setMatrixAt(i, _m); color.toArray(this.tint.array, i * 3); end.toArray(this.end.array, i * 3); this.how.setXYZW(i, shown, lit, strain, struck); this.more.setXYZW(i, broken, i, sx, sz);
   }
   update(dt) {
     this.uT.value = this.t += dt; let n = 0; const keep = (l, spare) => { let k = 0; for (const o of l) { o.t += dt; if (o.t < o.life) l[k++] = o; else spare.push(o); } l.length = k; };
