@@ -145,6 +145,12 @@ swStory('moves-with-its-whole-body', "Its body moves as one: a blow of its fists
   return ok(high[1][1] > high[0][1] + 0.05 && left < -0.12 && right > 0.12 && out.walk < 0.6 && out.over < 0.55 && out.hit[0] > 0.12 && out.hit[1] < 0.05, say(out));
 });
 
+swStory('a-hit-after-a-restart-only-rocks-it', 'Hit late in one run and then early in the next, it is rocked the same small way: nothing it remembers from the last run throws it about.', () => {
+  const hit = (late) => { const e = startSalty(null, { at: [0, 0.4] }), B = e.brain; B.clock += late; step(60); const O = B.pose, x = B.x, z = B.z; let far = 0, most = 0; e.damage(5); step(30, () => { far = Math.max(far, Math.hypot(B.x - x, B.z - z)); most = Math.max(most, Math.abs(O.roll), Math.abs(O.rear), Math.abs(O.perk)); return false; }); return [most, far]; };
+  const out = { late: hit(90), next: hit(0) };
+  return ok(out.next[0] < 1.5 && out.next[1] < 0.15 && Math.abs(out.next[0] - out.late[0]) < 0.4, say(out));
+});
+
 swStory('its-warnings-lie-on-the-ground', 'Every Warning it makes (a lane, both circles, the plate) follows the bumps of the salt, so no part of it is hidden under the ground.', () => {
   const sunk = {}, look = (B, key, w) => {
     const m = w[0], p = m.geometry.attributes.position, ix = m.geometry.index.array, land = B.jungle.land, v = m.position.clone(), c = v.clone(); let worst = 0; m.updateMatrixWorld();
@@ -227,14 +233,15 @@ swStory('real-bubbles-reach-it', "The jelly's own Bubbles find it and take its H
   return ok(after < hp, { hp, after });
 });
 
-swStory('its-sounds-are-recordings', 'Every sound role in its pack plays a real recording when its cue is called, and its fight plays its cocked arm, jab, crack, pound, run, lift, fall, stuck hammer and its coming free.', async () => {
+swStory('its-sounds-are-recordings', 'Every sound role in its pack plays a real recording when its cue is called, and its fight plays its cocked arm, jab, crack, pound, run, lift, fall, stuck hammer, its coming free, and its cry when it is hit.', async () => {
   unlockAudio(); const loaded = await loadPack('elite-saltwright'), packs = await (await fetch('/assets/audio/packs.json')).json(), wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await wait(1500); const missing = [];
   for (const [role, r] of Object.entries(packs['elite-saltwright'].roles)) { freeVoices(); const log = cueLog(() => 0); sfx[r.cue[0]](...r.cue.slice(1)); cueLog(null); if (!log.some((c) => c.cue === role && c.recorded)) missing.push(role); await wait(350); }
   const log = cueLog(() => 0);
   // (the steps run far faster than the audio clock, so no take would ever end: each step's voices are let go, else they fill up and the plate's fall goes unheard)
   whole(startSalty('jabs', { at: [0, 0.4] }), freeVoices); whole(startSalty('lift', { at: [0, 0.5] }), freeVoices); whole(startSalty('twice', { at: [0, 0.5] }), freeVoices);
-  cueLog(null); const seen = new Set(log.map((c) => c.cue)), want = ['salt-cock', 'salt-jab', 'salt-crack', 'salt-pound', 'salt-run', 'salt-lift', 'salt-fall', 'salt-stuck', 'salt-free', 'salt-step'].filter((c) => !seen.has(c));
+  const hit = startSalty(null, { at: [0, 0.4] }); freeVoices(); hit.damage(5); step(5);
+  cueLog(null); const seen = new Set(log.map((c) => c.cue)), want = ['salt-cock', 'salt-jab', 'salt-crack', 'salt-pound', 'salt-run', 'salt-lift', 'salt-fall', 'salt-stuck', 'salt-free', 'salt-step', 'salt-hurt'].filter((c) => !seen.has(c));
   return ok(loaded && !missing.length && !want.length, { loaded, missing, want, seen: [...seen] });
 });
 

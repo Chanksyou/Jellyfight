@@ -108,7 +108,7 @@ export class Saltwright {
   reset() {
     Object.assign(this.base, STAND); for (const q of CH) this.rate[q] = 0; for (const q of SPRINGS) Object.assign(this[q] ||= {}, { x: 0, v: 0 }); this.reared.x = STAND.rear; this.x = this.z = 0; this.yaw = this.face; this.gx = this.gz = this.ox = this.oz = this.mx = this.mz = this.gaining = 0; this.spin = this.turning = this.beat = 0;
     this.met = this.healed = false; this.gaze = 0; this.voice = 9; this.sick = 0.85; this.line = -1; this.salt = this.saltTo = 1; this.rage = 0; this.clock = 0; this.count = 0; this.force = null; this.due = false; this.did = null; this.vx = this.vz = 0;
-    this.owed = this.skip = this.pop = this.idle = 0; this.cut = false; this.lastSet = 0; this.hammer = 0; this.marks = []; this.lights = []; this.aim = null;
+    this.owed = this.skip = this.pop = this.idle = 0; this.cut = false; this.ouch = this.hurtAt = -9; this.lastSet = 0; this.hammer = 0; this.marks = []; this.lights = []; this.aim = null;
     this.plates.reset(); this.life.reset(); this.play('alone', ALONE.secs, ALONE.keys); this.t = 2.6; this.kneel();
     for (const f of this.feet) { this.wants(f.i, _a); f.x = _a.x; f.z = _a.z; f.t = f.long = 1; f.up = 0; }
     Object.assign(this.model.pose, REST, { yaw: this.yaw }); Object.assign(this.model, { sick: this.sick, line: -1, rage: 0, hope: 0.1, salt: 1, t: 0 }); this.model.reset();
@@ -473,7 +473,7 @@ export class Saltwright {
     // a hit rocks it: its front thrown up and aside, its eyes pulled in, its tail flicked up. Hits that come fast rock it less each, and an attack goes on through them
     const pop = e?.dead ? 0 : e?.hitPop || 0, alive = e?.dead ? 0 : 1, struck = pop > this.pop + 0.05;
     if (struck) {
-      const k = min(1, (c - (this.ouch ?? -9)) / 0.45) * (e.state === 'windup' ? 0.45 : 1), s = e.flinchSide || 1; this.ouch = c;
+      const k = min(1, (c - this.ouch) / 0.45) * (e.state === 'windup' ? 0.45 : 1), s = e.flinchSide || 1; this.ouch = c;
       this.tip.v += 6 * k; this.turn.v += 6 * s * k; this.lean.v += 4 * s * k; this.wave.v -= 14 * k; this.sway.v -= 7 * s * k; this.perk.v -= 26 * k; this.jig.v += 2.5 * k; if (this.move === 'stand') { this.mx -= sin(toward) * 0.35 * k; this.mz -= cos(toward) * 0.35 * k; }
     }
     this.pop = pop; O.roll += (e?.flinch || 0) * 0.4 * alive; O.pitch += (e?.tilt || 0) * 0.3 * alive; O.squash += pop * 0.2; O.fan += pop * 0.4;
@@ -482,7 +482,7 @@ export class Saltwright {
     O.y += swing(this.bob, 0.26 * (upL + upR), 24, 0.5, h) * calm; O.pitch += (swing(this.tip, clamp(this.gaining * 0.035, -0.16, 0.16), 15, 0.36, h) * 0.7 + 1.6 * (F[0].up + F[1].up - F[4].up - F[5].up)) * calm;
     O.roll += (swing(this.lean, clamp(this.turning * -0.05, -0.16, 0.16) + 1.6 * (upR - upL), 15, 0.42, h)) * calm; O.twist += swing(this.turn, clamp(this.turning * 0.07, -0.2, 0.2), 13, 0.4, h) * calm;
     O.sway += swing(this.sway, 12 * (upR - upL) - this.turning * 0.14, 11, 0.4, h) * calm; O.arch = 1.2 * Math.tanh(O.arch + (front * 0.8 + swing(this.wave, 0, 15, 0.24, h)) * calm); O.hp += front * 0.35 * calm; O.rear += this.tip.x * 0.9 * calm; O.perk += swing(this.perk, 0, 12, 0.5, h) * calm; O.squash += clamp(swing(this.jig, 0, 12.2, 0.41, h) * 0.05, -0.3, 0.3) * calm;
-    if (struck && (this.hurtAt ?? -9) < c - 0.25 && this.near) { this.hurtAt = c; sfx.saltHurt(); }
+    if (struck && this.hurtAt < c - 0.25 && this.near) { this.hurtAt = c; sfx.saltHurt(); }
     this.voice += dt; if (this.voice < 1) O.fuss = max(O.fuss, smooth(0.02, 0.12, this.voice) * smooth(1, 0.5, this.voice));
     const want = clamp(wrap(toward - this.yaw), -1.1, 1.1) * O.look; this.gaze += (want - this.gaze) * (1 - exp(-6 * dt)); O.hyaw += this.gaze;
     O.yaw = this.yaw; O.x = this.x + sin(this.yaw) * O.ahead + cos(this.yaw) * O.aside; O.z = this.z + cos(this.yaw) * O.ahead - sin(this.yaw) * O.aside;
