@@ -453,7 +453,7 @@ class Thins {
     if ((s.back += dt / (THIN.back - STILL)) >= 1) this.heal(s);
   }
   heal(s) { s.whole = true; s.back = 1; s.load = s.seen = s.told = s.since = 0; }
-  sleep() { this.list.forEach((s) => this.heal(s)); }
+  sleep() { this.list.forEach((s) => this.heal(s)); this.thrown = false; this.fell = null; }
 
   update(dt, { shore }) {
     this.shore = shore;

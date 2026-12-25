@@ -158,6 +158,19 @@ story('shore/tide-throws-whoever-is-there', {
   },
 });
 
+story('shore/tide-forgives-one-landing', {
+  about: 'Thrown by the tide onto another thin patch, the jelly does not break it; the next landing there does. A new run forgets the throw: its first landing breaks the salt.',
+  shore: true,
+  setup() { quiet({ hurt: true }); },
+  play() {
+    const { player, run } = G(), [s, other] = [...thins().list].sort((a, b) => b.r - a.r), r = {}; still();
+    const drop = () => { tp(other.x, other.top + 0.01, other.z, 0); player.position.y = other.top + 0.15; player.velocity.set(0, 0, 0); step(40); return other.whole; };
+    const thrown = () => { shore().sleep(); step(60); tp(s.x + 0.03, s.top + 0.01, s.z, 0); player.velocity.set(0, 0, 0); step(3); tide().burst(s, run); step(12); return player.position.y - s.top > 0.1; };
+    r.up = thrown(); r.forgiven = drop(); r.next = drop(); r.again = thrown(); shore().sleep(); r.newRun = drop(); done();
+    return ok(r.up && r.forgiven && !r.next && r.again && !r.newRun, r);
+  },
+});
+
 story('shore/tide-is-drawn', {
   about: 'The column of water is one draw while it stands and none after, its shader builds on the graphics card, and every patch on the shore can have one at once.',
   shore: true,
@@ -201,7 +214,7 @@ story('shore/thin-salt-lies-out-of-the-way', {
   setup() { quiet(); },
   play() {
     const bad = [], many = [];
-    for (const seed of [7, 11, 12, 13]) {
+    for (const seed of [7, 11, 12, 13, 50, 53]) {      // (50 and 53 once had one on the Saltwright's ground)
       const L = makeShore(seed), closed = shut(L.H) + shut(L.H, true);
       if (L.thins.some((p) => L.springs.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < q.r + p.r) || L.soft(p.x, p.z) > 0.2)) bad.push([seed, 'in a spring or a place']);
       many.push(L.thins.length); if (L.thins.length < 5 || L.thins.length > 9) bad.push([seed, 'count', L.thins.length]);
@@ -209,7 +222,7 @@ story('shore/thin-salt-lies-out-of-the-way', {
       for (const p of L.thins) {
         const off = Math.min(...L.roads.flatMap((r) => r.map(([x, z]) => Math.hypot(x - p.x, z - p.z)))) - p.r, home = Math.hypot(p.x - L.home.sx * 2.78, p.z - L.home.sz * 2.78);
         if (L.channels.some((c) => c.line.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < q.half + p.r)) || L.sinks.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < q.r + p.r)) bad.push([seed, 'in a channel or a pool', p.x, p.z]);
-        if (p.r < 0.12 || p.r > 0.23 || off < 0.2 || home < 1 || L.tops.some((t) => Math.hypot(t.x - p.x, t.z - p.z) < 0.6)) bad.push([seed, p.x, p.z, p.r, off, home]);
+        if (p.r < 0.12 || p.r > 0.23 || off < 0.2 || home < 1 || L.tops.some((t) => Math.hypot(t.x - p.x, t.z - p.z) < 0.9)) bad.push([seed, p.x, p.z, p.r, off, home]);
         if (p.y - L.at(p.x, p.z) < 0.02) bad.push([seed, 'no pocket', p.x, p.z]);
       }
     }
