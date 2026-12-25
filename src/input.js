@@ -1,5 +1,5 @@
 // Keyboard + mouse state. Mouse movement is accumulated and consumed each frame.
-const JUMP = 600, JUMP_RATE = 30, LONE = 8;   // a false mouse jump (falseJump): px, px per ms since the last frame, times the move before it
+const JUMP = 600, JUMP_RATE = 30, LONE = 8;   // a false mouse jump (falseJump): px, px per ms since the last frame began, times the move before it
 export class Input {
   constructor(element) {
     this.keys = new Set();
@@ -13,7 +13,7 @@ export class Input {
     this.pointing = false;   // a pick's cursor is up (menu-cursor.js): the captured mouse moves it, not the camera
     this.onPoint = null;     // ...by this
     this.last = { x: 0, y: 0 };   // the mouse's last move, false or not (falseJump)
-    this.taken = 0;               // when a frame last took the mouse's movement
+    this.frameAt = 0;             // when the last screen frame began, drawn or not: the frame loop sets it. What the mouse did since comes in one piece
 
     addEventListener('keydown', (e) => {
       if (e.target.closest?.('input, textarea, select')) return;
@@ -35,7 +35,6 @@ export class Input {
     addEventListener('mouseup', () => { this.dragging = false; });
     document.addEventListener('pointerlockchange', () => {
       this.locked = document.pointerLockElement === element;
-      this.last = { x: 0, y: 0 }; this.taken = performance.now();
     });
     addEventListener('mousemove', (e) => {
       if (this.falseJump(e.movementX, e.movementY)) return;
@@ -55,7 +54,7 @@ export class Input {
   falseJump(x, y) {
     const { last } = this, size = Math.hypot(x, y);
     this.last = { x, y };
-    return size > Math.max(JUMP, JUMP_RATE * (performance.now() - this.taken)) && (x * last.x + y * last.y) * LONE < size * size;
+    return size > Math.max(JUMP, JUMP_RATE * (performance.now() - this.frameAt)) && (x * last.x + y * last.y) * LONE < size * size;
   }
 
   // -1..1 on each axis
@@ -72,7 +71,6 @@ export class Input {
   consumeMouse() {
     const d = { x: this.mouseDX, y: this.mouseDY, wheel: this.wheel };
     this.mouseDX = this.mouseDY = this.wheel = 0;
-    this.taken = performance.now();
     return d;
   }
 
