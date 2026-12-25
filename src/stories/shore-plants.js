@@ -67,6 +67,6 @@ story('shore/a-phone-can-draw-its-plants', {
   play() {
     const M = shore(), seen = []; for (const wake of [false, true]) { if (wake) for (let i = 0; i < 3; i++) M.wake(i, 1); for (const v of views(M.land)) { facing(...v); step(40); seen.push([M.meadow.kinds.filter((K) => K.mesh.visible).length, M.meadow.triangles, r3(M.meadow.reach)]); } }
     M.sleep();
-    return ok(seen.every(([d, t]) => d <= 16 && t <= 138000), { seen });
+    return ok(seen.every(([d, t]) => d <= 16 && t <= 120000), { seen });
   },
 });

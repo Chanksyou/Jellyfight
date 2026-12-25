@@ -45,7 +45,7 @@ export function fallsOf(R) {
 }
 
 export function buildFalls(root, uniforms, land, random) {
-  const at = [], out = [], flow = [], kind = [], ix = [];
+  const at = [], out = [], flow = [], kind = [], ix = [], strands = land.strands || ACROSS;   // (a land whose falls are small may cut them coarser)
   const grid = (nu, nv, f) => {
     const from = at.length / 3; for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const q = f(i / nu, j / nv * 2 - 1); at.push(...q.p); out.push(...q.o); flow.push(...q.w); kind.push(...q.k); }
     // (strand by strand: seen from the side one half of a curtain lies over the other, and row by row they would show through each other as a line of teeth)
@@ -56,8 +56,8 @@ export function buildFalls(root, uniforms, land, random) {
     const from = (o, along, across, y) => [o.x + o.dx * along - o.dz * across, y, o.z + o.dz * along + o.dx * across], put = (along, across, y) => from(F.end, along - F.reach, across, y);
     for (let c = 0; c < 3; c++) {
       const low = [];   // (how low each of its strands has come: water never climbs)
-      grid(ROWS + DOWN, ACROSS, (u, w) => {
-        const row = Math.round(u * (ROWS + DOWN)), t = Math.max(0, (row - ROWS) / DOWN), up = Math.max(0, 1 - row / ROWS) * BACK, j = Math.round((w + 1) / 2 * ACROSS), v = Math.sign(w) * (1 - (1 - Math.abs(w)) ** 1.5);   // (its strands stand closer where it bends, at its sides)
+      grid(ROWS + DOWN, strands, (u, w) => {
+        const row = Math.round(u * (ROWS + DOWN)), t = Math.max(0, (row - ROWS) / DOWN), up = Math.max(0, 1 - row / ROWS) * BACK, j = Math.round((w + 1) / 2 * strands), v = Math.sign(w) * (1 - (1 - Math.abs(w)) ** 1.5);   // (its strands stand closer where it bends, at its sides)
         // the river above, up to the lip
         let o = F.path[Math.max(0, row - ROWS)], y = o.y; if (up) { let k = F.i; while (k > 0 && !(R[k - 1].fall > 1) && R[F.i].s - R[k].s < up) k--; y = R[k].y; }
         const wide = F.half * (1 - 0.1 * smooth(0, 0.35, t) + 0.14 * t * t) * (1 + (c - 1) * 0.05), across = v * wide;

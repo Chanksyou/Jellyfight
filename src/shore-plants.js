@@ -203,7 +203,7 @@ export const SHORE_PLANTS = {
     many: 420, size: [0.6, 1.3], tall: 0.065, far: [2.5, 3.6], shade: 0, rare: true, clump: 0.04, tilt: 0.2, lies: 0, wades: true, sway: [0.7, 0.6, 0.3, 0], ring: [3, 0.6],
     tint: ['#4f8f74', '#7d9a55'], pale: '#cfdc9c', glow: '#8ff0cf', skin: ['blade', 'blade'], open: [0.1, 0.7, 0, 0.8], veins: [0.6, 0.2], bend: 2.2, sheen: 1.4,
     where: (S) => wet(S) * (0.7 * S.near('reef') + 0.35 * drift(S, 14, 0.3)) * smooth(0, -0.05, S.pool),
-    shape: (S, r) => ring(S, 7, r, (yaw) => { const l = 0.075 + 0.04 * r(), h = 0.05 + 0.02 * r(), own = r() * 6; ribbon(S, (u, k) => turn(yaw, 0.003 + l * u ** 1.5 * 0.8, h * Math.sin(Math.min(1, u * 1.15) * mix(2.5, 2.0, k)), 0.012 * Math.sin(u * 4 + own) * u), (u) => 0.0026 * (1 - 0.8 * u ** 3), yaw + 0.8, 5, (u) => [u, 1 - 0.7 * u ** 2, 0.08 * u]); }, 0.9),
+    shape: (S, r) => ring(S, 5, r, (yaw) => { const l = 0.075 + 0.04 * r(), h = 0.05 + 0.02 * r(), own = r() * 6; ribbon(S, (u, k) => turn(yaw, 0.003 + l * u ** 1.5 * 0.8, h * Math.sin(Math.min(1, u * 1.15) * mix(2.5, 2.0, k)), 0.012 * Math.sin(u * 4 + own) * u), (u) => 0.0034 * (1 - 0.8 * u ** 3), yaw + 0.8, 4, (u) => [u, 1 - 0.7 * u ** 2, 0.08 * u]); }, 0.9),
   },
   // Ringcrust: lichen, in frilled rounds that have run into one another
   ringcrust: {
