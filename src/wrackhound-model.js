@@ -144,7 +144,7 @@ float sickHere() { return uSick * smoothstep(uLine - 0.1, uLine + 0.02, along())
 float edgeOf() { return uSick * smoothstep(0.08, 0.0, abs(along() - uLine)) * step(0.01, uLine); }
 // the shore's mark (shore-mark.js), asked once a strand in the fur; angry it burns harder
 vec3 markOn(vec3 p, float s, float rim, float keep) {
-  vec2 m = markAt(p, 0.37) * keep * s; float throb = 0.85 + 0.15 * sin(uT * 2.7 + p.z * 22.0);
+  vec2 m = markAt(p, 1.6) * keep * s; float throb = 0.85 + 0.15 * sin(uT * 2.7 + p.z * 22.0);
   return (mix(uMarkEdge * 0.5, uMark, smoothstep(0.1, 0.5, m.x)) * m.x * throb * (1.0 + 0.5 * uRage) + uMarkEdge * 0.1 * m.y) * uMarkK.x + uMarkEdge * rim * s * uRimK;
 }
 // (it takes the place of the fur's own colour, so it stays deep pink on the pale mane)

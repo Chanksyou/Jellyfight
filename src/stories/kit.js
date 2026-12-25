@@ -682,6 +682,19 @@ export function startBarrow(atk, { at = [0, 0.3], angry = false, hold = true, bu
   e.brain.force = atk; e.cool = atk ? 0 : 1e9;
   return e;
 }
+// the Wrackhound on the Paleshore's high ground with a mirror on it (shore.js, wrackhound.js): `at` as for the Veilcrane. It picks its own attacks; `atk` makes the next one that
+export const hound = () => G().run.elites.list.find((e) => e.kind === 'wrackhound');
+export const houndSpot = (x, z) => topSpot(hound().spec.top, x, z);
+export function startHound(atk, { at = [0, 0.35], angry = false, hold = true, bubbles = false } = {}) {
+  fresh({ bubbles, lash: false });
+  const e = hound(), P = houndSpot(...at);
+  tp(P.x, P.y, P.z, Math.atan2(P.x - e.base.x, P.z - e.base.z));
+  if (hold) holdJelly();
+  e.cool = 1e9; step(200);                                             // it has seen you, and put down what it was carrying
+  if (angry) { e.hp = e.maxHp * 0.6; step(200); }
+  e.brain.force = atk; e.cool = atk ? 0 : 1e9;
+  return e;
+}
 // the Gloamwing on the wider of the bog's other high grounds (gloamwing.js): `at` as for the Veilcrane. It picks its own attacks; `atk` makes the next one that
 export const gloam = () => G().run.elites.list.find((e) => e.kind === 'gloamwing');
 export const gloamSpot = (x, z) => topSpot(gloam().spec.top, x, z);
@@ -847,6 +860,10 @@ EVERY_ATTACK.mire = {
   barrowback: Object.fromEntries(ELITE_ATTACKS.barrowback.map((name) => [name, { is: 'volume', start: () => startBarrow(name) }])),
   gloamwing: Object.fromEntries(ELITE_ATTACKS.gloamwing.map((name) => [name, { is: 'volume', start: () => startGloam(name) }])),
   wickmother: Object.fromEntries(ELITE_ATTACKS.wickmother.map((name) => [name, { is: 'volume', start: () => startWick(name) }])),
+};
+// the Paleshore's own (src/shore.js; checked by shore/<kind>-every-attack-warns)
+EVERY_ATTACK.shore = {
+  wrackhound: Object.fromEntries(ELITE_ATTACKS.wrackhound.map((name) => [name, { is: 'volume', start: () => startHound(name) }])),
 };
 // the test jungle's own Elites (src/jungle.js; checked by veilcrane/every-attack-warns and lampback/every-attack-warns)
 EVERY_ATTACK.jungle = { veilcrane: Object.fromEntries(ELITE_ATTACKS.veilcrane.map((name) => [name, { is: 'volume', start: () => startCrane(name) }])),

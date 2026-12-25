@@ -32,7 +32,7 @@ const TAU = Math.PI * 2, { sin, cos, hypot, atan2, abs, PI, max, min } = Math;
 const clamp = THREE.MathUtils.clamp, mix = THREE.MathUtils.lerp, wrap = (a) => atan2(sin(a), cos(a));
 export const STAND = { ...REST, ahead: 0, look: 1 }, CH = Object.keys(STAND);   // ahead: the trunk off its feet; look: how much its head follows you
 export const NOSE = 0.24;                                             // its nose, ahead of its middle (m)
-const RUMP = 0.12, APEX = 0.1;                                        // how much of it behind its middle can hurt you as it runs; where its bites open from
+const RUMP = 0.12, APEX = 0.04;                                        // how much of it behind its middle can hurt you as it runs; where its bites open from
 const ROAM = 0.34, RUNROAM = 0.95, STROLL = 0.17, TURN = 2.4, STEP = 0.05;   // how far from its spot it walks, and runs; its walk (m/s) and turn (rad/s); STEP: the most the ground may rise or fall under it (m)
 const ORDER = [2, 0, 3, 1];                                           // a hyena's walk: left hind, left fore, right hind, right fore, one after another
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _w = new THREE.Vector3(), _dir = new THREE.Vector3(), _hot = new THREE.Color(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3();
@@ -341,7 +341,7 @@ export class Wrackhound {
     const t = this.t, { lands } = this.when, O = this.owner;
     lands.forEach((at, i) => {
       const near = i % 2, n = near ? S.inners : S.outers, R = near ? S.inner : S.outer, spin = this.y1 + (near ? PI / n : 0) + (i > 1 ? PI / n : 0), from = at - S.tell;
-      if (this.now(from)) { this.rings[i] = this.warn('disc', this.x1, this.z1, this.beadGeo(n, R, S.radius), this.tele('circle'), 1, _c.set(R + S.radius, S.height, R + S.radius), spin); for (let k = 0; k < n; k++) for (let b = 0; b < 4; b++) this.flying.push({ t: -Math.random() * 0.1, long: S.tell - 0.02, a: spin + k * TAU / n, r: R, dx: (Math.random() - 0.5) * S.radius * 1.3, dz: (Math.random() - 0.5) * S.radius * 1.3, high: 0.12 + 0.16 * Math.random(), size: 0.007 + 0.009 * Math.random(), spin: Math.random() * 9 }); }
+      if (this.now(from)) { this.rings[i] = this.warn('disc', this.x1, this.z1, this.beadGeo(n, R, S.radius), this.tele('circle'), _a.set(1, 1, 1), _c.set(R + S.radius, S.height, R + S.radius), spin); for (let k = 0; k < n; k++) for (let b = 0; b < 4; b++) this.flying.push({ t: -Math.random() * 0.1, long: S.tell - 0.02, a: spin + k * TAU / n, r: R, dx: (Math.random() - 0.5) * S.radius * 1.3, dz: (Math.random() - 0.5) * S.radius * 1.3, high: 0.12 + 0.16 * Math.random(), size: 0.007 + 0.009 * Math.random(), spin: Math.random() * 9 }); }
       const w = this.rings[i]; if (!w) return;
       if (t < at - 1e-7) { this.fill(w, (t - from) / S.tell); return; }
       this.drop(w); this.rings[i] = null; juice.feel('impact'); this.quake(this.x1, this.z1, 0.9);
@@ -358,7 +358,7 @@ export class Wrackhound {
   beadGeo(n, R, r) {
     return (this.geos ||= {})[`beads${n},${R},${r}`] ||= (() => {
       const P = [], U = [], ix = []; for (let k = 0; k < n; k++) { const g = new THREE.RingGeometry(0, r, 20, 4).rotateX(-PI / 2), p = g.attributes.position, u = g.attributes.uv, at = P.length / 3, a = k * TAU / n; for (let i = 0; i < p.count; i++) { P.push(p.getX(i) + sin(a) * R, 0, p.getZ(i) + cos(a) * R); U.push(u.getX(i), u.getY(i)); } for (const i of g.index.array) ix.push(i + at); g.dispose(); }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(ix); return g;
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => +(i % 3 === 1)), 3)); g.setIndex(ix); return g;   // (with normals, as every other Warning's shape has, it is the same shader)
     })();
   }
   // the beads in the air

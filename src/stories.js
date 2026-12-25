@@ -168,6 +168,7 @@ import './stories/shore-air.js';
 import './stories/shore-sound.js';
 import './stories/tanglecrown.js';
 import './stories/barrowback.js';
+import './stories/wrackhound.js';
 import './stories/gloamwing.js';
 import './stories/wickmother.js';
 export { STORIES, fresh, tp } from './stories/kit.js';
