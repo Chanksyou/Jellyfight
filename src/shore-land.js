@@ -67,7 +67,7 @@ export function makeShore(seed) {
   const { H, roads, deepRoot, channels, sinks, fingers, terrace, soft, springs, firm, heap } = made, { at, slope, read } = surface(H);
 
   // the water that stands
-  const bed = channels.near, W = brimful(fill(H, bed, firm), H, bed, places.find((p) => p.kind === 'pools')), shoreMap = shoreline(W), shore = read(shoreMap);
+  const bed = channels.near, W = brimful(fill(H, bed, firm, springs), H, bed, places.find((p) => p.kind === 'pools')), shoreMap = shoreline(W), shore = read(shoreMap);
   const levelAt = (x, z) => W[cell(x, z)];
   // thirds: how much of a spot is each high ground's to wake, by whose channel is nearest (they run into one another along a wandering line, and never across a
   // channel: it would leave a gap in the river), and when the river's coming reaches it, 0..1
@@ -324,7 +324,8 @@ function settle(H, line) { for (let i = 1; i < line.length - 1; i++) line[i].fal
 
 // How high water stands over each square, -9 where none does. It is let in from wherever it could run out (past the edge, or into a square of `not`),
 // always over the lowest ground next, so every hollow is found full to where it would spill, however uneven its bed. None stands on `firm` squares
-function fill(H, not, firm) {
+function fill(H, not, firm, springs) {
+  const early = new Uint8Array(N * N); for (const p of springs) for (let k = 0; k < N * N; k++) if ((mid(k % N) - p.x) ** 2 + (mid((k / N) | 0) - p.z) ** 2 < p.r * p.r) early[k] = 1;   // (the springs have their water before any other pool)
   const W = new Float32Array(N * N).fill(-9), full = new Float32Array(N * N).fill(-9), SIDE = [1, -1, N, -N, N + 1, N - 1, 1 - N, -1 - N], heap = [], up = (k) => full[k];
   const push = (k) => { let i = heap.push(k) - 1; while (i) { const p = (i - 1) >> 1; if (up(heap[p]) <= up(k)) break; heap[i] = heap[p]; i = p; } heap[i] = k; };
   const pop = () => { const top = heap[0], k = heap.pop(), n = heap.length; if (n) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= n) break; if (c + 1 < n && up(heap[c + 1]) < up(heap[c])) c++; if (up(heap[c]) >= up(k)) break; heap[i] = heap[c]; i = c; } heap[i] = k; } return top; };
@@ -334,21 +335,28 @@ function fill(H, not, firm) {
   const seen = new Uint8Array(N * N), used = new Uint8Array(N * N);
   for (let k0 = 0; k0 < N * N; k0++) {
     if (seen[k0] || full[k0] - DRIED <= H[k0] || !inPlay(k0 % N, (k0 / N) | 0) || not[k0]) continue;
-    const from = [k0], hollow = full[k0]; let low = H[k0], dry = 9; seen[k0] = 1;
-    for (let q = 0; q < from.length; q++) for (const d of SIDE) { const k = from[q] + d; if (seen[k] || not[k] || Math.abs(full[k] - hollow) > 1e-5) continue; seen[k] = 1; low = Math.min(low, H[k]); if (firm[k]) dry = Math.min(dry, H[k]); from.push(k); }
-    // (what lies under it now may be several pools: each stands no deeper than DEEPEST over its own lowest square)
-    const rest = from.filter((k) => H[k] < hollow - DRIED).sort((a, b) => H[a] - H[b]);
-    for (const k1 of rest) { if (used[k1]) continue; const top = Math.min(hollow - DRIED, H[k1] + DEEPEST, dry - 0.012), pool = [k1]; used[k1] = 1; if (top - H[k1] < 0.012) continue;
-      for (let q = 0; q < pool.length; q++) for (const d of SIDE) { const k = pool[q] + d; if (!used[k] && !not[k] && Math.abs(full[k] - hollow) < 1e-5 && H[k] < top) { used[k] = 1; pool.push(k); } }
-      if (pool.length >= 7) for (const k of pool) W[k] = top; }
+    const from = [k0], hollow = full[k0]; seen[k0] = 1;
+    for (let q = 0; q < from.length; q++) for (const d of SIDE) { const k = from[q] + d; if (seen[k] || not[k] || Math.abs(full[k] - hollow) > 1e-5) continue; seen[k] = 1; from.push(k); }
+    // (what lies under it now may be several pools: each stands no deeper than DEEPEST over its own lowest square, and clear of any other and of `firm`
+    // squares. One that would lie against another at another height, as down a long slope, is let down till it doesn't, or there is none)
+    const rest = from.filter((k) => H[k] < hollow - DRIED).sort((a, b) => early[b] - early[a] || H[a] - H[b]);
+    for (const k1 of rest) {
+      if (used[k1]) continue; used[k1] = 1;
+      for (const much of [1, 0.75, 0.55, 0.4, 0.25]) {
+        const top = Math.min(hollow - DRIED, H[k1] + DEEPEST * much), pool = [k1], mine = new Set(pool); let clear = true; if (top - H[k1] < 0.012) break;
+        for (let q = 0; q < pool.length && clear; q++) for (const d of SIDE) { const k = pool[q] + d; if (W[k] > -1 || firm[k] && H[k] < top + 0.012) { clear = false; break; } if (!mine.has(k) && !not[k] && Math.abs(full[k] - hollow) < 1e-5 && H[k] < top) { mine.add(k); pool.push(k); } }
+        if (!clear) continue;
+        for (const k of pool) { used[k] = 1; if (pool.length >= 7) W[k] = top; } break;
+      }
+    }
   }
   return W;
 }
 
-// The stacked pools are fed all the time, so each basin stands full to its lip. One whose lip has been worn through (by a road, a river's bed) is left as `fill` found it, and is no basin
+// The stacked pools are fed all the time, so each basin stands full to its lip, and a dry lip lies between any two (as `fill` has it: no two pools touch at different heights). One whose lip has been worn through (by a road, a river's bed) is left as `fill` found it, and is no basin
 export const BRIM = 0.004;                  // how far below its lip its water lies (m)
 function brimful(W, H, not, p) {
-  const taken = new Uint8Array(N * N); let kept = 0;
+  const taken = new Uint8Array(N * N), beside = (k, y) => [1, -1, N, -N, N + 1, N - 1, 1 - N, -1 - N].filter((d) => W[k + d] > -1 && W[k + d] !== y).map((d) => k + d); let kept = 0;
   p.basins = p.basins.filter((b) => {
     const own = []; let worn = 0, seen = 0;
     round(b.x, b.z, b.r * 1.35 + 0.05, (k, d, x, z) => { const e = outOf(b, x, z); if (taken[k] || e > 0.004) return; own.push(k, e); if (e > -0.035) { seen++; if (not[k] || H[k] < b.y - 0.03) worn++; } });
@@ -356,6 +364,7 @@ function brimful(W, H, not, p) {
     for (let i = 0; i < own.length; i += 2) { const k = own[i]; taken[k] = 1; W[k] = own[i + 1] < -0.036 && H[k] < b.y - BRIM ? b.y - BRIM : -9; }
     return true;
   });
+  for (const b of p.basins) round(b.x, b.z, b.r * 1.35 + 0.05, (k) => { if (taken[k] && W[k] > -1) for (const q of beside(k, W[k])) W[Math.min(W[q], W[k]) === W[q] ? q : k] = -9; });
   return W;
 }
 

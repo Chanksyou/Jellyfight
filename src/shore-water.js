@@ -77,9 +77,9 @@ export class Brine {
   // shared: the jungle's uniforms with saltUniforms' and the sky's in them, and uLand; ripples: jungle-water.js
   constructor(root, shared, land, ripples) {
     const at = [], ix = [], id = new Map(), { W } = land, put = (k, y) => { const q = `${k} ${y}`; if (!id.has(q)) { id.set(q, at.length / 3); at.push(mid(k % N), y, mid((k / N) | 0)); } return id.get(q); };
-    // each square of it that has water at a corner. (What is not under water at a pool's edge stands higher than it, so the sheet always ends in the ground. Where two pools at different heights meet,
-    // as the stacked ones do, each ends level: never one sheet sloping from the one to the other)
-    for (let j = 0; j < N - 1; j++) for (let i = 0; i < N - 1; i++) { const k = j * N + i, four = [k, k + N, k + 1, k + N + 1]; const step = land.terrace[k] > 0.9 ? 0.02 : 9; let last = 99; for (const y of four.map((q) => W[q]).sort((a, b) => b - a)) { if (y < -1 || last - y < step) continue; last = y; const [a, b, c, d] = four.map((q) => put(q, W[q] > -1 && Math.abs(W[q] - y) < step ? W[q] : y)); ix.push(a, b, c, c, b, d); } }
+    // each square of it that has water at a corner. (What is not under water at a pool's edge stands higher than it, so the sheet always ends in the ground. A dry corner
+    // between two pools is in both their sheets, at the height of each: `put` knows it by both)
+    for (let j = 0; j < N - 1; j++) for (let i = 0; i < N - 1; i++) { const k = j * N + i, four = [k, k + N, k + 1, k + N + 1], y = Math.max(...four.map((q) => W[q])); if (y < -1) continue; const [a, b, c, d] = four.map((q) => put(q, W[q] > -1 ? W[q] : y)); ix.push(a, b, c, c, b, d); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setIndex(ix); this.triangles = ix.length / 3;
     const m = this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
       name: 'shore brine', transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, uniforms: { ...waterUniforms(shared, ripples), uRim: { value: lit('shore-rim', '#aab6c6') } },

@@ -1,6 +1,7 @@
 // Stories for the Paleshore: what runs, drips and lives on the stacked pools, and in the springs (src/shore-pools.js). Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 import { G, V, fresh, ok, spawn, step, story, tp } from './kit.js';
-import { outOf } from '../shore-land.js';
+import { N } from '../jungle-land.js';
+import { makeShore, outOf } from '../shore-land.js';
 import { bus } from '../events.js';
 
 const shore = () => G().APT.jungle, part = () => shore().parts.find((p) => p.basins && p.life), r3 = (v) => +v.toFixed(3), setup = () => fresh({ elites: false, bubbles: false, lash: false });
@@ -18,6 +19,20 @@ story('shore/the-pools-run-from-the-first-second', {
     const heights = Q.basins.map((b) => b.y).sort((a, b) => a - b), awake = M.awake.x + M.awake.y + M.awake.z, lit = L.springs.filter((s) => s.eye && Math.abs(L.level(s.eye.x, s.eye.z) - s.eye.y) < 1e-6).length;
     return ok(awake === 0 && Q.basins.length >= 12 && full >= Q.basins.length - 1 && into.length >= 12 && down && Q.rills.length >= 1 && Q.water.visible && fed.size >= 6 && heights[heights.length - 1] - heights[0] > 0.2 && lit === L.springs.length && Q.springs.visible,
       { awake, basins: Q.basins.length, full, falls: Q.falls.length, into: into.length, down, rills: Q.rills.length, fed: fed.size, from: r3(heights[0]), to: r3(heights[heights.length - 1]), lit, springs: L.springs.length });
+  },
+});
+
+story('shore/the-stacked-pools-hold-water-on-every-shore', {
+  about: 'On shores whose mound once stood dry (numbers 12, 32, 34 and 306) at least a third of what lies round the spring is water, and no pool touches another at a different height.',
+  shore: true, setup,
+  play() {
+    const seen = [12, 32, 34, 306].map((seed) => {
+      const L = makeShore(seed), p = L.places.find((q) => q.kind === 'pools'); let all = 0, wet = 0, touch = 0;
+      for (let x = -0.4; x <= 0.4; x += 0.05) for (let z = -0.4; z <= 0.4; z += 0.05) if (Math.hypot(x, z) < 0.4) { all++; wet += L.water(p.x + x, p.z + z) > 0; }
+      for (let k = N; k < N * (N - 1); k++) if (L.W[k] > -1) for (const d of [1, N, N + 1, N - 1]) touch += L.W[k + d] > -1 && Math.abs(L.W[k + d] - L.W[k]) > 1e-5;
+      return { seed, basins: p.basins.length, wet: r3(wet / all), touch };
+    });
+    return ok(seen.every((m) => m.basins >= 12 && m.wet > 0.33 && m.touch === 0), { seen });
   },
 });
 
