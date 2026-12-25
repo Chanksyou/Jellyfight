@@ -1,0 +1,1 @@
+// Stories: the Morrowstrand's life on the sand: ghost crabs, runners at the waves' edge, and hatchlings (src/coast-walkers.js), played on coast number 7. Shared helpers are in ./kit.js and ./coast.js; src/stories.js imports this file in order.

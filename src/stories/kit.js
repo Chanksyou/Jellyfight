@@ -75,6 +75,7 @@ export function fresh({ waves = false, treasures = false, hurt = false, levels =
   G().teach.close();   // (a card left open by the last story)
   // the Paleshore's tide and lightning come by the shore's clock, which runs on from story to story: they stay away, unless the story is about them
   if (!weather) for (const { tide, bolt, thins } of G().APT.jungle?.parts || []) { if (thins) { tide.clear(); stub(tide, 'start', () => {}); } if (bolt) { bolt.clear(); stub(bolt, 'pick', () => null); } }
+  for (const p of G().APT.jungle?.parts || []) p.hold?.(!weather);   // (and the coast's: coast.js `hold`)
   localStorage.removeItem(TAUGHT_KEY);
   if (run.stage.id === 1) run.stage.power = 1;   // stories check exact damage: act 1 takes 80% (stage1.js power), proved by act1/hits-take-80-percent
   run.firstRun = new FirstRun(firstRun);   // a player's first run, or (by default) any other run
@@ -418,7 +419,7 @@ export const cameraInCorners = (corners) => ({
   },
 });
 // On open hills: a whole turn at the foot of every steep bank there is room at, at the lowest tilt, at the usual one and in a fight's view,
-// then a walk into some of them with the view turning. (On the shore the ground alone counts: its towers fade before the lens.) `world`: the test world it plays in ('jungle', 'mire' or 'shore')
+// then a walk into some of them with the view turning. (On the shore the ground alone counts: its towers fade before the lens.) `world`: the test world it plays in ('jungle', 'mire', 'shore' or 'coast')
 export const cameraOnHills = (world) => ({
   about: 'Turning all the way round at the foot of a bank, beside a Heartroot or against the map\'s edge, at the lowest tilt, the usual one and in a fight\'s view, and walking into banks as the view turns: the lens is never under the ground (from beneath it isn\'t drawn, and the whole map is seen through), no piece of the ground stops being drawn, and the view never tilts more than 0.3 rad in a frame.',
   [world]: true,

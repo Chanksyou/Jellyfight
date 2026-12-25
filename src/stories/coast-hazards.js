@@ -1,0 +1,1 @@
+// Stories: the Morrowstrand's three natural hazards: the long wave, the sand that slips off a crest, and the sand that sinks (src/coast-hazards.js), played on coast number 7. Shared helpers are in ./kit.js and ./coast.js; src/stories.js imports this file in order.

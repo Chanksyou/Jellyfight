@@ -1338,6 +1338,45 @@
   --shore-air-cloud: 0.75;       --shore-air-cloud-speed: 0.05;  --shore-air-dim: 0.22;   /* thin cloud: how much it hides, how fast it slides, and how much of the moon's light on the land it takes as it passes over it */
   --shore-air-turn: 0.0016;      --shore-air-dawn-held: 0.12;    --shore-air-sky-every: 34 70 60;   /* how fast the stars go round (rad/s); how much dawn is held under the edge asleep; about how long between shooting stars, skeins of birds, and far lightnings (s) */
 
+  /* --- the Morrowstrand (?coast=1, src/coast.js), sand and the open sea before sunrise. As above: a `--coast-…` value stands in for the `--jungle-…` one of the
+     same name there, and the rest are its own. The sand stays a dusk grey: a bright beach would swallow the jelly and every shot --- */
+  --coast-sky-light: #8492b8;    --coast-under-light: #3a3c4c;   /* what falls from the open sky, and what comes back up off the sand */
+  --coast-night: 0.8;  --coast-mist-lit: 1 0;  --coast-jelly-light: 0.02;  --coast-jelly-soft: 0.012 0.3;  --coast-glow: 1;  --coast-leaf-through: 1.4;  --coast-leaf-wax: 1;  --grade-split-coast: 0;  --grade-grain-coast: 0;  --dof-far-coast: 3;  --dof-far-ramp-coast: 2;  --dof-far-blur-coast: 0.7;
+  --coast-moon: #d8a898;         --coast-light-up: 0.34;         /* the light before the sun on the ground, and how high it comes from (rise over run) */
+  --coast-air-low: #56668f;      --coast-air-high: #101838;      --coast-air-shade: #2d3b61;   /* the sky near the horizon, overhead, and in the earth's shadow across from the dawn */
+  --coast-rose: #b0707f;         --coast-apricot: #e0a088;       --coast-belt: #80658a;        /* the dawn: over the light, in it, and the hem of the shadow across from it */
+  --coast-air-cloud: 0.8;        --coast-air-morning: 0.9;       /* how much cloud; how bright the last star is */
+  --haze-coast: 0.13;            --haze-color-coast: #4a5a82;    --coast-mist: 0.5;  --coast-mist-color: #7484a6;  --coast-mist-wade: 0.24 0.74;
+  --coast-sand: #a2988c;         --coast-sand-low: #625d5c;      --coast-sand-dune: #b0a392;   /* the sand: where it is pale, in its hollows, and blown clean on the dunes */
+  --coast-sand-look: 1 1 0.5 0.8;   /* how deep its ripples are, how dark it goes when it is wet, how much it glints, how much of the sky it holds */
+  --coast-basalt: #23262d;       --coast-stone: #8a6655;         --coast-stone-pale: #b3947c;  --coast-salt: #97a1b3;   /* the rocks: the black columns, the sandstone's beds, the last of the salt */
+  --coast-sea-shoal: #4f8f96;    --coast-sea-deep: #0d2238;      --coast-sea-foam: #d0d8e2;    --coast-sea-fire: #3f8fe8;   /* the sea: over sand, over depth, its foam, and what lights up in it where it is torn */
+  --coast-sea-look: 9 0.9 0.7 1;    /* how fast it closes over the bed, how much foam, how much of that light, how rough it is */
+  --coast-river-shoal: #4f8f96;  --coast-river-deep: #0d2238;    --coast-river-foam: #d0d8e2;  --coast-river-alive: #4fa8f0;  --coast-river-caustics: 0.4;
+  --coast-pulse: #63cdb9;        --coast-trail: #63cdb9;         /* the light in the sand under the jelly's step, and in the trails to the high grounds */
+  --coast-corrupt: #f0e2cc;      --coast-corrupt-edge: #fff4e2;  --coast-corrupt-streaks: 1;  --coast-corrupt-body: 0.5;  --coast-corrupt-size: 1;  --coast-corrupt-halo: 0.08;   /* the corruption here: mother-of-pearl, a pale ivory. The Warnings of this act's bugs are yellow, amber and green, so it is none of those */
+  --coast-actor-sky: #a8b8e0;    --coast-actor-under: #45424e;   --coast-actor-fill: 1.5;  --coast-actor-moon: #f0cdbc;  --coast-actor-key: 1.7;
+
+  /* the coast: its rocks (coast-rocks.js, coast-sand.js) */
+
+
+  /* the coast: its plants (coast-plants.js) */
+
+
+  /* the coast: its Well (coast-well.js) */
+
+
+  /* the coast: its hazards (coast-hazards.js) */
+
+
+  /* the coast: its strandline and reef (coast-wrack.js) */
+
+
+  /* the coast: what walks there (coast-walkers.js) */
+
+
+  /* the coast: what swims there (coast-swimmers.js) */
+
   /* --- the dawn (act 4's living room): each value at 6:00 AM, then "-late" at 8:00 AM; the look moves between
      them across the 3 minutes. A bit brighter than the night but still dim, so cool friendly and hot hostile
      attacks read. The window is the bright thing: an unlit card on the window wall. */

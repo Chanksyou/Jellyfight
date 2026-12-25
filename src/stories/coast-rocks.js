@@ -1,0 +1,1 @@
+// Stories: the Morrowstrand's rocks: the black columns, the old stone and its arch, the teeth in the surf, the face of the old cliff (src/coast-rocks.js), played on coast number 7. Shared helpers are in ./kit.js and ./coast.js; src/stories.js imports this file in order.

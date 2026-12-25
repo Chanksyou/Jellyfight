@@ -1,4 +1,4 @@
-// Experiment switches for measuring on a phone: index.html?lights=4, ?rt=packed|half, ?msaa=0|2|4, ?lite=1, ?ambient=0, ?mist=0, ?shimmer=1, ?shine=all|none, ?tone=agx|aces, ?soon=1, ?drop=1, ?bubblesynth=1, ?room=1, ?jungle=1, ?mire=1, ?shore=1 (with &awake=1|2|3), ?world=wild.
+// Experiment switches for measuring on a phone: index.html?lights=4, ?rt=packed|half, ?msaa=0|2|4, ?lite=1, ?ambient=0, ?mist=0, ?shimmer=1, ?shine=all|none, ?tone=agx|aces, ?soon=1, ?drop=1, ?bubblesynth=1, ?room=1, ?jungle=1, ?mire=1, ?shore=1, ?coast=1 (these two with &awake=1|2|3), ?world=wild.
 // Read once at boot like a dev option: never saved, never in a run, and absent means the game as shipped.
 // The bench (src/bench.js) shows them in its results. Each is a load-time choice, so none builds a shader in play.
 // lights: lamp slots on a phone (overrides --phone-lights); lite: Low's plain materials on any tier (lite-materials.js);
@@ -10,9 +10,9 @@
 // drop: 1 = the picture's edge samples are thrown away once smoothed instead of saved (graphics.js DropSamplesPass);
 // tone: agx or aces tone mapping A/B switch;
 // bubblesynth: 1 = the jelly's bubble pop synthesized from the bubble's size; room: 1 = one short room reverb under hits and kills (sfx.js soundX);
-// world: wild = the new world's Treasure names (content/worlds/wild.kdl) in any act; the jungle, the bog and the shore show them anyway;
+// world: wild = the new world's Treasure names (content/worlds/wild.kdl) in any act; the jungle, the bog, the shore and the coast show them anyway;
 // jungle: 1 = act 1 is played in a living jungle, a new one each load; any other number is always that jungle (jungle.js). Its runs are dev runs;
-// mire: the same for the bog that comes after it, the Sourmere (mire.js); shore: and for the salt the bog runs out into, the Paleshore (shore.js); awake: how many of its three rivers run
+// mire: the same for the bog that comes after it, the Sourmere (mire.js); shore: and for the salt the bog runs out into, the Paleshore (shore.js); coast: and for the sand and the open sea at the end of them all, the Morrowstrand (coast.js); awake: how many of its three rivers run, or how far its dawn has come,
 // from the start (until its Elites are there to be beaten);
 // soon: 1 = the loading screen builds only what the title shows, the rest is built while the game stands still and
 // the run's first moving frame waits for it (main.js warmUp, warm-later.js); 0 = the whole warm-up before Play.
@@ -37,13 +37,14 @@ export function readExperiments(search) {
     jungle: /^[1-9]\d{0,8}$/.test(q.get('jungle') || '') ? +q.get('jungle') : null,
     mire: /^[1-9]\d{0,8}$/.test(q.get('mire') || '') ? +q.get('mire') : null,
     shore: /^[1-9]\d{0,8}$/.test(q.get('shore') || '') ? +q.get('shore') : null,
+    coast: /^[1-9]\d{0,8}$/.test(q.get('coast') || '') ? +q.get('coast') : null,
     awake: pick('awake', ['1', '2', '3']),
     world: pick('world', ['wild']),
   };
 }
 // Whose words players read (content/worlds/<world>.kdl, content.js applyWorld): the hidden new worlds and ?world=wild
 // show the new world's Treasure names; everyone else, null, the apartment's as shipped.
-export const worldOf = (x) => x.world ?? (x.jungle || x.mire || x.shore ? 'wild' : null);
+export const worldOf = (x) => x.world ?? (x.jungle || x.mire || x.shore || x.coast ? 'wild' : null);
 
 // The start split: a page that didn't choose ?soon gets it on or off by a coin kept per browser (half and half), so
 // real first loads on real phones say whether it starts sooner (the visit row's load.soon is 1 or 0; run-data.md).

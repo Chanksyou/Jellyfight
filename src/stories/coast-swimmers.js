@@ -1,0 +1,1 @@
+// Stories: the Morrowstrand's life in the water: fish, rays, and the Loosed (src/coast-swimmers.js), played on coast number 7. Shared helpers are in ./kit.js and ./coast.js; src/stories.js imports this file in order.

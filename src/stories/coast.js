@@ -1,0 +1,154 @@
+// Stories: the Morrowstrand itself (src/coast.js, its land, swell, sea, sand and sky), played on coast number 7. Its parts have files of their own (./coast-*.js). Shared helpers are in ./kit.js; src/stories.js imports this file in order.
+import { G, V, cameraOnHills, fresh, ok, record, sim, spawn, step, story, tp } from './kit.js';
+import { PLAYER } from '../events.js';
+import { LOOK } from '../look.js';
+import { PLAY } from '../jungle-land.js';
+import { makeCoast } from '../coast-land.js';
+import { Swell } from '../coast-swell.js';
+import { readExperiments } from '../experiments.js';
+import { shut } from './shore.js';
+
+export const coast = () => G().APT.jungle, r3 = (v) => +v.toFixed(3);
+export const stand = (x, z, yaw = 0) => { tp(x, coast().land.at(x, z) + 0.01, z, yaw); step(2); };
+
+story('coast/off-unless-asked', {
+  about: 'The Morrowstrand is there only when the address asks for it, and a run on it is a dev run: Treasure spots to find, and no kept run left behind.',
+  coast: true,
+  setup() { fresh(); },
+  play() {
+    const { run } = G(), read = ['', '?coast=1', '?coast=x', '?shore=1'].map((q) => readExperiments(q).coast);
+    step(30); const kept = localStorage.getItem('jellyrun.run');
+    return ok(read[0] === null && read[1] === 1 && read[2] === null && read[3] === null && run.dev && run.stage.spots.length >= 8 && kept === null, { read, dev: run.dev, spots: run.stage.spots.length, kept });
+  },
+});
+
+story('coast/every-coast-can-be-played', {
+  about: 'Seven coasts from seven seeds: three high grounds in three corners, one of sand, one of black columns, one of old stone; every square can be got to and got away from with half a jump; a fifth to a third of it is under water; and no two are the same.',
+  coast: true,
+  setup() { fresh(); },
+  play() {
+    const maps = Array.from({ length: 7 }, (_, i) => {
+      const L = makeCoast(300 + i), wet = L.W.reduce((n, w, k) => n + (w > -5 && w > L.H[k]), 0) / L.W.length;
+      return { shut: shut(L.H) + shut(L.H, true), corners: new Set(L.tops.map((t) => `${t.x > 0}${t.z > 0}`)).size, makes: L.tops.map((t) => t.make).sort().join(), low: r3(Math.min(...L.tops.map((t) => L.at(t.x, t.z)))), wet: r3(wet) };
+    });
+    return ok(maps.every((m) => m.shut === 0 && m.corners === 3 && m.makes === 'columns,comb,dune' && m.low > 0.3 && m.wet > 0.15 && m.wet < 0.4) && new Set(maps.map((m) => m.wet)).size > 5, { maps });
+  },
+});
+
+story('coast/the-trails-stay-dry', {
+  about: 'On eight coasts no common wave, however far up the sand it runs, reaches a trail, the start or a high ground, no creek crosses one deep enough to slow the jelly, and none has sinking sand on it.',
+  coast: true,
+  setup() { fresh(); },
+  play() {
+    const maps = Array.from({ length: 8 }, (_, i) => {
+      const L = makeCoast(i + 1), S = new Swell(L), road = [...L.roads, L.wayIn].flat().filter(([x, z]) => Math.hypot(x, z) > 0.85), seen = { wave: 0, creek: 0, sink: 0 };
+      for (let t = 0; t < 22; t += 0.4) { S.set(t); for (const [x, z] of road) seen.wave += S.level(x, z) - L.at(x, z) > 0.012; }
+      for (const [x, z] of road) { seen.creek += L.water(x, z) > 0.02; seen.sink += L.sinks.some((s) => Math.hypot(s.x - x, s.z - z) < s.r); }
+      return seen;
+    });
+    return ok(maps.every((m) => !m.wave && !m.creek && !m.sink), { maps });
+  },
+});
+
+story('coast/water-slows-you', {
+  about: 'Wading in the lagoon slows the jelly by a quarter, and dry sand does not.',
+  coast: true,
+  setup() { fresh({ bubbles: false, elites: false }); },
+  play() {
+    const M = coast(), L = M.land, find = (is) => { for (let r = 0.9; r < 3.2; r += 0.05) for (let a = 0; a < 6.3; a += 0.05) { const x = Math.cos(a) * r, z = Math.sin(a) * r; if ([0, 0.1, 0.2].every((d) => is(x, z - d) && L.slope(x, z - d) < 0.35)) return [x, z]; } return null; };
+    const walk = (at) => { stand(...at); sim(0.25, ['KeyW']); const p = G().player.position.clone(); sim(0.1, ['KeyW']); return p.distanceTo(G().player.position); };
+    const dry = walk(find((x, z) => L.at(x, z) > 0.1)), wet = walk(find((x, z) => L.water(x, z) > 0.03));
+    return ok(wet < dry * 0.85 && wet > dry * 0.6, { dry: r3(dry), wet: r3(wet) });
+  },
+});
+
+story('coast/the-dawn-comes-by-thirds', {
+  about: 'Each high ground let go of brings the dawn on by a third, slowly, and a new night takes it all back.',
+  coast: true,
+  setup() { fresh({ bubbles: false, elites: false }); },
+  play() {
+    const M = coast(), { run } = G(), light = () => r3(M.uniforms.uDawn.value), seen = [];
+    stand(M.stage.start[0], M.stage.start[2]); step(5); seen.push(light());
+    for (const i of [1, 0, 2]) { M.wake(i); step(30); seen.push(light()); step(60 * 10); seen.push(light()); }
+    run.t = 0; run.stage.tick(run, 0); M.ran = 5; run.stage.tick(run, 0); step(2); seen.push(light());
+    return ok(seen[0] === 0 && seen[1] < 0.03 && seen[2] === 0.333 && seen[3] < 0.37 && seen[4] === 0.667 && seen[6] === 1 && seen[7] === 0, { seen });
+  },
+});
+
+story('coast/act-4s-bugs-cope-with-the-ground', {
+  about: "Act 4's bugs come out here and no others; each of them reaches a jelly up on the black columns from every side, and hits it there.",
+  coast: true,
+  setup() { fresh({ waves: true, bubbles: false, lash: false, elites: false, hurt: true }); },
+  play() {
+    const { run, enemies } = G(), L = coast().land, top = L.tops.find((t) => t.make === 'columns'), act4 = ['firefly', 'butterfly', 'cicada'], out = new Set(), seen = {}; run.health = run.maxHealth = 1e5;
+    stand(...L.roads[0][30]); for (let i = 0; i < 20 && out.size < 3; i++) { run.t = 100; enemies.clear(); step(60 * 10, () => { for (const e of enemies.list) if (!e.dead) out.add(e.type); }); }
+    run.t = 1; run.spawnWaves = () => {};
+    for (const type of act4) {
+      enemies.clear(); stand(top.x, top.z);
+      const log = record('damage_taken'), es = [0.4, 2.5, 4.6].map((a) => { const x = top.x + Math.cos(a) * 0.7, z = top.z + Math.sin(a) * 0.7; return spawn(type, V(x, L.at(x, z) + 0.01, z), { hp: 1e5 }); });
+      let sunk = 0; const near = es.map(() => 9);
+      step(60 * 12, () => es.forEach((e, i) => { if (!e.T.fly) sunk = Math.max(sunk, enemies.crawl.at(e.pos.x, e.pos.z) - e.pos.y); near[i] = Math.min(near[i], Math.hypot(e.pos.x - top.x, e.pos.z - top.z)); }));
+      seen[type] = { sunk: r3(sunk), near: near.map(r3), hits: log.filter((d) => d.targetId === PLAYER).length };
+    }
+    delete run.spawnWaves; enemies.clear(); G().GAME.render();
+    return ok([...out].every((t) => act4.includes(t)) && out.size === 3 && Object.values(seen).every((s) => s.sunk < 0.012 && Math.max(...s.near) < 0.8 && s.hits > 0), { out: [...out], ...seen });
+  },
+});
+
+story('coast/its-corruption-is-pearl', {
+  about: "On the coast the corruption is mother-of-pearl, a pale ivory: on the bugs, their shadows and their halo. It has too little colour to be taken for one of this act's yellow, amber or green Warnings.",
+  coast: true,
+  setup() { fresh({ bubbles: false, lash: false, elites: false }); },
+  play() {
+    const M = coast(), U = M.uniforms, of = (name) => U.uCorrupt.value.clone().set(LOOK.color(name, '#000000'));
+    const is = { ground: U.uCorrupt.value.clone().convertLinearToSRGB(), halo: M.corrupt, shadow: G().shadows.u.bugTint.value, bug: of('jungle-corrupt'), rim: of('jungle-corrupt-edge') };
+    for (const k in is) { const c = is[k].clone(), top = Math.max(c.r, c.g, c.b); is[k] = [+top.toFixed(2), +((top - Math.min(c.r, c.g, c.b)) / top).toFixed(2)]; }
+    return ok(Object.values(is).every(([, s]) => s < 0.4), is);   // (saturation: a Warning's is over 0.9)
+  },
+});
+
+story('coast/every-shader-is-whole', {
+  about: 'Every shader the coast draws with has compiled and linked: one that has not is simply not drawn, and nothing says so.',
+  coast: true, readback: true,
+  setup() { fresh({ bubbles: false, elites: false }); },
+  play() {
+    const { APT, GAME } = G(), M = coast(), gl = APT.renderer.getContext(); stand(M.stage.start[0], M.stage.start[2]); GAME.render(); for (const p of [M.land.places[0], ...M.land.tops]) { stand(p.x, p.z); GAME.render(); }
+    const bad = APT.renderer.info.programs.filter((p) => !gl.getProgramParameter(p.program, gl.LINK_STATUS)).map((p) => p.name + ' ' + (gl.getShaderInfoLog(p.fragmentShader) || gl.getShaderInfoLog(p.vertexShader) || '').slice(0, 200));
+    return ok(!bad.length && APT.renderer.info.programs.length > 10, { of: APT.renderer.info.programs.length, bad });
+  },
+});
+
+story('coast/the-sand-is-never-white', {
+  about: "The sand stays a dusk grey, before the dawn and at the end of it: seen from the play camera the picture away from the jelly is never brighter on average than a third of white, and the jelly stands out at least three times as bright.",
+  coast: true, readback: true,
+  setup() { fresh({ bubbles: false, elites: false, lash: false }); },
+  play() {
+    const { APT, GAME } = G(), M = coast(), L = M.land, gl = APT.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, seen = [];
+    const look = () => {
+      GAME.render(); const px = new Uint8Array(w * h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      const at = G().player.position.clone().setY(G().player.position.y + 0.07).project(APT.camera), X = (at.x + 1) / 2 * w, Y = (at.y + 1) / 2 * h, light = (o) => 0.2126 * (px[o] / 255) ** 2.2 + 0.7152 * (px[o + 1] / 255) ** 2.2 + 0.0722 * (px[o + 2] / 255) ** 2.2;
+      let ground = 0, n = 0; const bright = []; for (let j = 0; j < h * 0.55; j++) for (let i = 0; i < w; i++) { const d = Math.hypot(i - X, j - Y) / h, l = light((j * w + i) * 4); if (d > 0.2) { ground += l; n++; } else if (d < 0.05) bright.push(l); }
+      bright.sort((a, b) => b - a); return [r3(ground / n), r3(bright[(bright.length * 0.3) | 0])];
+    };
+    const dune = L.tops.find((t) => t.make === 'dune'), spots = [L.roads[0][30], L.roads[1][40], [dune.x, dune.z]];
+    for (const p of spots) { stand(...p); step(20); seen.push(look()); }
+    for (const i of [0, 1, 2]) M.wake(i, 1); for (const p of spots) { stand(...p); step(20); seen.push(look()); } M.sleep(); GAME.render();
+    return ok(seen.every(([g, j]) => g > 0.005 && g < 0.33 && j > g * 3), { seen });
+  },
+});
+
+story('coast/a-phone-can-draw-it', {
+  about: 'From five places, one of them a high ground with the whole coast in view, looking in and looking out, before the dawn and after it, the coast stays under 160 draws and 330,000 triangles, and nothing is built while it plays.',
+  coast: true,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT, gfx, GAME, tpc } = G(), M = coast(), L = M.land, seen = [], built = () => APT.renderer.info.programs.length;
+    const spots = [[M.stage.start[0], M.stage.start[2]], ...['quills', 'flats', 'kelp'].map((k) => L.places.find((p) => p.kind === k)).map((p) => [p.x * 0.8, p.z * 0.8]), [L.tops[0].x, L.tops[0].z]];
+    const round = () => { for (const [x, z] of spots) for (const out of [0, Math.PI]) { stand(x, z, Math.atan2(x, z) + out); step(10); GAME.render(); seen.push([gfx.frameInfo.calls, gfx.frameInfo.triangles]); } };
+    round(); const was = built(); for (const i of [0, 1, 2]) { M.wake(i); step(60 * 10); } round(); const now = built(); M.sleep(); tpc.yaw = 0;
+    const calls = Math.max(...seen.map((s) => s[0])), tris = Math.max(...seen.map((s) => s[1]));
+    return ok(calls < 160 && tris < 330000 && was === now, { calls, tris, was, now });
+  },
+});
+
+story('coast/camera-on-hills', cameraOnHills('coast'));

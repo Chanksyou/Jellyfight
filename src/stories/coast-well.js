@@ -1,0 +1,1 @@
+// Stories: the Morrowstrand's Well, the hole in the middle where the sea lets go of its light, and the mist that comes off it (src/coast-well.js), played on coast number 7. Shared helpers are in ./kit.js and ./coast.js; src/stories.js imports this file in order.

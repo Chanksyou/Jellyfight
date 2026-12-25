@@ -1,0 +1,1 @@
+// Stories: the Morrowstrand's strandline: what the sea has put down, and the pools of the black reef (src/coast-wrack.js), played on coast number 7. Shared helpers are in ./kit.js and ./coast.js; src/stories.js imports this file in order.
