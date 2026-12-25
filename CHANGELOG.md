@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1189 the Tanglecrown (test jungle) uses all of its attacks in a fight: the longer it hasn't done one, the likelier it is to come next. Its raised tail no longer folds as it goes up or down, comes down beside its own neck instead of on it, and its body lies against the taproot instead of folding there.
+
 v1188 makes the reader of `content/look.css` lists take commas as well as spaces. Eleven colour lists were written with commas, so most of their pieces kept the colour of whatever burst before them, or came out white: the moss, mud, litter and sparks off the test jungle's and bog's Elites, and the pieces that fly when the cat bats the Vacuum.
 
 v1187 ends the healed Gloamwing's greeting after a second where it has no way round the jelly, so it no longer hangs in front of the view when the jelly is down the drop beside its high ground.
