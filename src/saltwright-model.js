@@ -79,7 +79,7 @@ ${VARY}
 bool is(float k) { return abs(vFx.z - k) < 0.1; }
 // The shore's mark: long streaks over its own colours, broken into grains that caught light, a few loose ones beside them
 float mark(vec2 q, float rage) {
-  vec2 w = texture2D(uNoise, q * 0.11 + 0.4).rg - 0.5; float n = texture2D(uNoise, q * vec2(0.115, 0.045) + w * 0.09 + 0.21).g, patchy = smoothstep(0.55, 0.66, texture2D(uNoise, q * vec2(0.06, 0.045) + vec2(0.31, uT * 0.004)).r + 0.10 * rage);
+  vec2 w = texture2D(uNoise, q * 0.11 + 0.4).rg - 0.5; float n = texture2D(uNoise, q * vec2(0.115, 0.045) + w * 0.09 + 0.21).g, patchy = smoothstep(0.565, 0.675, texture2D(uNoise, q * vec2(0.06, 0.045) + vec2(0.31, uT * 0.004)).r + 0.05 * rage);
   float d = abs(n - 0.5), core = smoothstep(0.034, 0.004, d), halo = smoothstep(0.10, 0.02, d); vec2 p = q + w * 0.4; float a = texture2D(uNoise, p * 0.83).b, b = texture2D(uNoise, p.yx * 0.41 + 0.3).b;
   float grit = smoothstep(0.50, 0.66, a) * (0.7 + 0.5 * sin(uT * 2.3 + b * 40.0)) + 0.7 * smoothstep(0.54, 0.70, b);      // grains, small and larger
   return patchy * (core * (0.16 + 1.25 * grit) + halo * 0.45 * grit * grit);
@@ -109,7 +109,7 @@ void main() {
     float ring = on * smoothstep(1.0, 0.9, r); own += uSpot * 0.10 * ring * smoothstep(0.76, 0.66, r) * smoothstep(0.28, 0.36, r); glow -= ring;
   }
   if (bone) { vec2 bent = q + (far.rg - 0.5) * 0.25; float split = smoothstep(0.020, 0.002, abs(texture2D(uNoise, bent * 0.23 + 0.1).g - 0.5)) * smoothstep(0.48, 0.62, texture2D(uNoise, q * 0.17 + 0.6).r), hole = smoothstep(0.62, 0.74, texture2D(uNoise, q * 0.52 + 0.7).g); base *= mix(vec3(1.0), vec3(0.42, 0.33, 0.27), hole * (0.5 + 0.5 * small.b)); float heat = uHeat * (0.35 + 0.65 * vFx.w); own += uHot * heat * (0.55 + 2.4 * split + 1.0 * smoothstep(0.35, 0.1, big.a)) * (0.85 + 0.15 * sin(uT * 23.0)); base = mix(base, uHot * 0.5, 0.45 * heat); }
-  if (is(${KIND.blade}.0)) { float x = abs(fract(q.x * 9.0 + 0.12 * far.r) - 0.5) * 2.0; base *= 0.72 + 0.5 * smoothstep(0.1, 0.8, x); own += base * uMoon * 0.35 * max(0.0, dot(-smoothN, uMoonDir)); }   // (thin: the moon comes through)
+  if (is(${KIND.blade}.0)) { float x = abs(fract(q.x * 26.0) - 0.5) * 2.0; base *= 0.70 + 0.5 * smoothstep(0.1, 0.8, x); own += base * uMoon * 0.9 * max(0.0, dot(-smoothN, uMoonDir)); }   // (thin: the moon comes through)
   if (grain) { base = uSaltC; shine = 1.0; }
   // the light: the sky and what comes back off the salt, the moon, the jelly
   float moon = dot(n, uMoonDir); vec3 light = (mix(uUnder, uSky, n.y * 0.5 + 0.5) * (0.35 + 0.65 * open) + uMoon * vMoon * max(0.0, (moon + 0.22) / 1.22) * mix(0.25, 1.0, open)) * 0.62 + vL * (0.4 + 0.6 * open);
@@ -129,7 +129,7 @@ void main() {
     col += sky * fres * 1.3 + uSky * smoothstep(0.86, 0.93, dot(e, normalize(v * 0.6 + vec3(0.10, 0.85, 0.0)))) * 0.55 + uMoon * pow(max(0.0, dot(e, h)), 420.0) * 3.0; glow = -1.0;
   }
   // the mark, and an outline of it that shows from far off
-  float rim = smoothstep(0.70, 0.97, turned) * smoothstep(0.35, 0.8, open0) * (grain ? 0.0 : 1.0) * (hair ? 0.25 : 1.0), k = grain || hair ? 0.0 : s * max(0.0, 1.0 + glow) * mark(q, uRage) * (0.9 + 0.6 * uRage) * (bone ? 0.3 : is(9.0) ? 0.0 : is(10.0) ? 0.5 : vFx.y > 0.965 ? 0.55 : 1.0);
+  float rim = smoothstep(0.70, 0.97, turned) * smoothstep(0.35, 0.8, open0) * (grain ? 0.0 : 1.0) * (hair ? 0.25 : 1.0), k = grain || hair ? 0.0 : s * max(0.0, 1.0 + glow) * mark(q, uRage) * (0.8 + 0.35 * uRage) * (bone ? 0.3 : is(9.0) ? 0.0 : is(10.0) ? 0.5 : vFx.y > 0.965 ? 0.55 : 1.0);
   col = mix(col, col * 0.35, clamp(k * 1.5, 0.0, 0.8)); col += mix(uRotEdge * 0.7, uRot, smoothstep(0.1, 0.8, k)) * k * 1.25 + uRotEdge * s * rim * uRimK * (0.55 + 0.75 * small.b) * (eye ? 0.35 : is(7.0) || is(3.0) ? 0.3 : is(0.0) ? 1.0 - 0.75 * vFx.w : 1.0);
   col += own + (1.0 - s) * uPulse * turned * turned * 0.10 * uHope + healing * (uPulse + 0.25) * 0.8 + uFlash * vec3(1.0);
   gl_FragColor = vec4(mix(col, uHaze, vHaze), 1.0);
@@ -234,7 +234,7 @@ export class SaltwrightModel {
     const P0 = slope * 0.8 + o.pitch + shake * 0.5, R0 = side * 0.7 + o.roll + shake, lift = lie + o.y + 0.036 * flat;
     const chest = this.aim(F[CHEST], yaw, P0, R0); chest.p.set(o.x, lift, o.z).addScaledVector(chest.Z, 0.012);
     // --- ahead of it: two rings, then the shield, each raised more than the last
-    const up = clamp(o.rear, -0.2, 1.2), raise = (up < 0 ? up : 0.08 + 1.28 * Math.pow(up, 0.8)) * (1 - 0.42 * smooth(0, 1, out) * (1 - 0.5 * smooth(0.5, 1, up)));
+    const up = clamp(o.rear, -0.2, 1.2), raise = (up < 0 ? up : 0.08 + 1.28 * Math.pow(up, 0.8)) * (1 - (0.42 + 0.12 * smooth(0.5, 1, up)) * smooth(0, 1, out));
     for (let i = CHEST - 1; i >= 0; i--) { const f = this.aim(F[i], yaw + twist * (i ? 0.2 : 0.55), P0 + raise * (i ? 0.16 : 0.52), R0 * 0.9); f.p.copy(F[i + 1].p).addScaledVector(f.Z, RINGS[i].l); }
     const S = BONES.shield, shield = this.aim(F[S], yaw + twist + o.hyaw * 0.22, P0 + raise + o.hp * 0.15, R0 * 0.8 + o.htilt * 0.15); shield.p.copy(F[0].p).addScaledVector(shield.Z, 0.022 * out);
     // --- behind it: each ring goes the way its chest went a moment before, and lies along the ground

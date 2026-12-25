@@ -30,7 +30,7 @@ const R0 = 0, L = RINGS.length;
 export const BONES = { ring: (i) => R0 + i, tail: L, shield: L + 1, head: L + 2, eye: (s) => L + 3 + s, paddle: (s) => L + 5 + s, fan: (s, k) => L + 7 + s * 2 + k, small: (s, k) => L + 11 + s * 3 + k, arm: (s, k) => L + 17 + s * 3 + k, leg: (i, k) => L + 23 + i * 2 + k, count: L + 35 };
 // where each part hangs in the rest pose, its left one (the right one's x is less than 0)
 export const EYE = [0.0330, 0.0330, 0.1800], STALK = [0.0105, 0.0125, 0.1530], PADDLE = [0.0215, -0.0090, 0.1620], FAN = [[0.0340, -0.0110, -0.2300], [0.0230, -0.0140, -0.2320]];
-export const SMALL = [[0.0250, -0.0480, 0.1420], [0.0330, -0.0500, 0.1260], [0.0400, -0.0480, 0.1080]], SMALL0 = [[0.0130, -0.0270, 0.1380], [0.0170, -0.0290, 0.1220], [0.0200, -0.0300, 0.1040]];
+export const SMALL = [[0.0270, -0.0500, 0.1180], [0.0340, -0.0500, 0.1040], [0.0390, -0.0470, 0.0880]], SMALL0 = [[0.0150, -0.0290, 0.1220], [0.0185, -0.0300, 0.1070], [0.0205, -0.0300, 0.0910]];
 export const FEELERS = [[0.0068, 0.0020, 0.1790], [0.0095, -0.0010, 0.1780], [0.0060, -0.0040, 0.1760]];     // where the three on a side leave its brow
 // where its bones begin: [x, y, z] in the rest pose of whatever they bend
 export const JOINTS = []; {
@@ -108,10 +108,15 @@ export function sculpt(c) {
   const order = [BONES.tail, ...RINGS.map((_, i) => L - 1 - i), BONES.shield], ends = [TAIL.z, ...RINGS.map((r) => r.z).reverse()];   // the bones from the back, and the joint after each
   const softBone = (z) => { let i = 0; while (i < ends.length && z > ends[i]) i++; const a = order[i], half = 0.009; if (i < ends.length && z > ends[i] - half) return [a, order[i + 1], 0.5 * smooth(-half, 0, z - ends[i])]; if (i > 0 && z < ends[i - 1] + half) return [a, order[i - 1], 0.5 * smooth(half, 0, z - ends[i - 1])]; return [a, a, 0]; };
   const BW = curve([[-0.24, 0.030], [-0.19, 0.042], [-0.10, 0.050], [-0.02, 0.046], [0.05, 0.038], [0.10, 0.034], [0.142, 0.027]]), BB = curve([[-0.24, -0.016], [-0.19, -0.025], [-0.10, -0.031], [-0.02, -0.034], [0.05, -0.034], [0.10, -0.034], [0.142, -0.026]]);
-  C.sheet(52, 16, (u, w) => {
-    const z = mix(-0.24, 0.146, u), a = w * TAU, W = BW(z), T = W * 0.70, B = BB(z), y = -cos(a), near = min(...ends.map((e) => abs(e - z))), fold = -0.0030 * smooth(0.006, 0, near) + 0.0008 * sin(z * 900) * smooth(0.012, 0, near);
-    return [sign(sin(a)) * pow(abs(sin(a)), y < 0 ? 0.88 : 1) * (W + fold), y > 0 ? y * (T + fold) : -y * (B - fold), z];
-  }, (u, w, p) => { const near = min(...ends.map((e) => abs(e - p[2]))), n = clouds(p, 70, 4), dark = mix(1, 0.5, smooth(0.006, 0.0, near)); return paint(p[1] < 0 ? 0.55 * dark : 0.3 * dark, noseAt(p[2]), KIND.soft, 0, rgb(c.soft, c.rust, 0.35 * smooth(0.5, 0.65, n)), 0.55, rgb(c.softWell, c.orange, 0.3 * smooth(0.5, 0.65, n)), 0.5); }, spin, (p) => softBone(p[2]), true, 0.0);
+  C.sheet(60, 16, (u, w) => {
+    const z = u < 0.36 ? mix(-0.24, 0.0, u / 0.36) : mix(0.0, 0.146, (u - 0.36) / 0.64), a = w * TAU, W = BW(z), T = W * 0.70, B = BB(z), y = -cos(a), near = min(...ends.map((e) => abs(e - z))), fold = -0.0030 * smooth(0.006, 0, near);
+    // under its chest the ribs its small arms hang from, a furrow down the middle
+    const chest = smooth(0.004, 0.024, z) * smooth(0.146, 0.134, z) * smooth(0.25, -0.35, y), rib = chest * (0.0030 * pow(abs(sin((z - 0.002) * PI / 0.0165)), 0.6) - 0.0032 * bell(sin(a), 0, 0.20) - 0.0012);
+    return [sign(sin(a)) * pow(abs(sin(a)), y < 0 ? 0.88 : 1) * (W + fold + rib), y > 0 ? y * (T + fold) : -y * (B - fold - rib), z];
+  }, (u, w, p) => {
+    const z = p[2], near = min(...ends.map((e) => abs(e - z))), n = clouds(p, 70, 4), dark = mix(1, 0.5, smooth(0.006, 0.0, near)), y = -cos(w * TAU), chest = smooth(0.004, 0.024, z) * smooth(0.25, -0.35, y), top = pow(abs(sin((z - 0.002) * PI / 0.0165)), 0.6), hard = chest * smooth(0.35, 0.8, top) * smooth(0.12, 0.3, abs(sin(w * TAU)));
+    return paint((p[1] < 0 ? 0.62 * dark : 0.3 * dark) * mix(1, 0.45 + 0.75 * top, chest), noseAt(z), KIND.soft, 0, rgb(rgb(c.soft, c.rust, 0.35 * smooth(0.5, 0.65, n)), rgb(c.shell, c.cream, 0.55 * smooth(0.45, 0.65, n)), hard), 0.75, rgb(rgb(c.softWell, c.orange, 0.3 * smooth(0.5, 0.65, n)), rgb(c.teal, c.pale, 0.35 * n), 0.7 * hard), 0.7);
+  }, spin, (p) => softBone(p[2]), true, 0.0);
 
   // ---- its tail shield: thick, ridged from front to back, its edge cut into teeth; and the two blades on either side that fan out
   { const b = BONES.tail, B = [b, b, 0], half = curve([[0, 0.0410], [0.2, 0.0455], [0.5, 0.0440], [0.8, 0.0345], [0.93, 0.022], [1, 0.006]]), ridges = [0, 0.36, 0.70], z0 = TAIL.z + 0.007;
@@ -191,7 +196,7 @@ export function sculpt(c) {
 
   // ---- the small arms folded under its chin: three a side, thin, each ending in a round hand with one finger shut on it
   for (let s = 0; s < 2; s++) for (let k = 0; k < 3; k++) {
-    const m = s ? -1 : 1, b = BONES.small(s, k), S = BONES.shield, A = [SMALL0[k][0] * m, SMALL0[k][1], SMALL0[k][2]], E = [SMALL[k][0] * m, SMALL[k][1], SMALL[k][2]], H = [E[0] - m * 0.006, E[1] - 0.004 + 0.002 * k, E[2] + 0.026 - 0.002 * k], P = (u) => (u < 0.5 ? A.map((v, i) => mix(v, E[i], u * 2)) : E.map((v, i) => mix(v, H[i], u * 2 - 1))), r = curve([[0, 0.0056], [0.25, 0.0048], [0.46, 0.0040], [0.52, 0.0046], [0.70, 0.0034], [0.78, 0.0038], [0.87, 0.0064], [0.95, 0.0054], [1, 0.0008]]);
+    const m = s ? -1 : 1, b = BONES.small(s, k), S = BONES.shield, A = [SMALL0[k][0] * m, SMALL0[k][1], SMALL0[k][2]], E = [SMALL[k][0] * m, SMALL[k][1], SMALL[k][2]], H = [E[0] - m * 0.009, E[1] - 0.012 + 0.002 * k, E[2] + 0.021 - 0.002 * k], P = (u) => (u < 0.5 ? A.map((v, i) => mix(v, E[i], u * 2)) : E.map((v, i) => mix(v, H[i], u * 2 - 1))), r = curve([[0, 0.0056], [0.25, 0.0048], [0.46, 0.0040], [0.52, 0.0046], [0.70, 0.0034], [0.78, 0.0038], [0.87, 0.0064], [0.95, 0.0054], [1, 0.0008]]);
     C.sheet(19, 9, (u, w) => { const v = clamp(u, 0, 1), p = P(v), q = P(min(1, v + 0.02)), o = P(max(0, v - 0.02)), d = q.map((x, i) => x - o[i]), l = hypot(...d), z = d.map((x) => x / l), x0 = hypot(z[2], z[0]) || 1, X = [z[2] / x0, 0, -z[0] / x0], Y = [z[1] * X[2] - z[2] * X[1], z[2] * X[0] - z[0] * X[2], z[0] * X[1] - z[1] * X[0]], t = w * TAU, R = r(v); return p.map((x, i) => x + (X[i] * cos(t) * 0.85 + Y[i] * sin(t) * 1.1) * R); },
       (u, w, p) => { const [q, e] = limb(p, 0.75 + 0.25 * bell(u, 0.5, 0.06), 60 + k); return paint(0.7, 0.92, KIND.shell, 0.6, q, 0.9, e, 0.5); }, (u, w) => [w * 0.4, u * 0.8 + k * 0.3], () => [S, b, 0]);
     const n = C.B.length / 3, rows = 19, cols = 10; for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) C.B[(n - rows * cols + i * cols + j) * 3 + 2] = smooth(0.46, 0.54, i / (rows - 1));   // (the elbow bends)
@@ -227,10 +232,10 @@ export function sculpt(c) {
       // the arm of its paddle, then the paddle, a stiff oval fringed all round
       const P = [PADDLE[0] * m, PADDLE[1], PADDLE[2]], pb = BONES.paddle(m > 0 ? 0 : 1);
       tubeOf([at(m * 0.0140, -0.0090, 0.004), at(m * 0.0165, -0.0095, 0.016), P, [P[0], P[1], P[2] + 0.018]], (u) => 0.0078 - 0.0038 * u + 0.0012 * bell(u, 0.62, 0.06), 16, 11, null, 0.6, (p) => [h, pb, smooth(-0.004, 0.004, p[2] - P[2])]);
-      const Pw = (u) => 0.0150 * pow(sin(PI * clamp(0.06 + 0.92 * pow(u, 0.85))), 0.62);
+      const Pw = (u) => 0.0132 * pow(sin(PI * clamp(0.06 + 0.92 * pow(u, 0.85))), 0.62);
       C.sheet(14, 12, (u, w) => { const t = w * TAU, x = sin(t), y = -cos(t); return [P[0] + x * Pw(u), P[1] + y * (0.0022 * (1 - 0.7 * u) + 0.0002) + 0.0016 * bell(x, 0.1, 0.16) * (y > 0 ? 1 : 0) + 0.0030 * x * x * u, P[2] + 0.012 + 0.058 * u]; },
-        (u, w, p) => { const n = clouds(p, 90, 5), x = abs(sin(w * TAU)), e = smooth(0.6, 0.95, x), rim = max(bell(x, 0.80, 0.10), smooth(0.86, 0.93, u)); return paint(0.95, 0.99, KIND.blade, u, dim(rgb(rgb(c.limb, c.shell, 0.8 * smooth(0.45, 0.6, n)), rim > 0.5 ? c.rust : dim(c.rust, 0.7), clamp(0.9 * rim + 0.7 * smooth(0.3, 0.05, x) + 0.6 * smooth(0.25, 0, u))), 0.65 + 0.7 * n), 0.7, dim(rgb(c.orange, c.teal, 0.35 * (1 - e) * smooth(0.5, 0.65, n)), 0.75 + 0.5 * n), 0.5); }, spin, () => [pb, pb, 0], true, 0.5);
-      for (let k = 0; k < 44; k++) { const t = -2.35 + 4.7 * k / 43, u = 0.5 + 0.5 * cos(t), q = clamp(u, 0.03, 0.985), S = sin(t) < 0 ? -1 : 1; hair([P[0] + S * Pw(q) * 0.94, P[1] + 0.003 * q, P[2] + 0.012 + 0.058 * q], [S * (0.95 - 0.75 * q), 0, 0.35 + q], 0.0075 + 0.003 * hash(k), 0.0008, [pb, pb, 0], 0.99); }
+        (u, w, p) => { const n = clouds(p, 60, 5), x = abs(sin(w * TAU)), rim = clamp(max(smooth(0.72, 0.86, x), smooth(0.88, 0.95, u))), rib = smooth(0.22, 0.06, x) * smooth(1, 0.7, u), stem = smooth(0.22, 0, u); return paint(0.95, 0.99, KIND.blade, u, dim(rgb(rgb(c.limb, c.shell, smooth(0.4, 0.62, n)), c.rust, clamp(rib + stem + 0.8 * rim)), 0.8 + 0.5 * n), 0.75, dim(rgb(rgb(c.orange, c.green, 0.8 * smooth(0.45, 0.62, n)), rgb(c.orange, c.pale, 0.4 * rim), clamp(rib + stem + rim)), 0.8 + 0.4 * n), 0.5); }, (u, w, p) => [0.4 + sin(w * TAU) * 0.2, p[2] * 15], () => [pb, pb, 0]);
+      for (let k = 0; k < 64; k++) { const t = -2.35 + 4.7 * k / 63, u = 0.5 + 0.5 * cos(t), q = clamp(u, 0.03, 0.985), S = sin(t) < 0 ? -1 : 1; hair([P[0] + S * Pw(q) * 0.94, P[1] + 0.003 * q, P[2] + 0.012 + 0.058 * q], [S * (0.95 - 0.75 * q), 0, 0.35 + q], 0.0085 + 0.004 * hash(k), 0.0007, [pb, pb, 0], 0.99); }
       // the eye: an egg set crosswise on a stout stalk that thickens into it, a ragged brow of shell over it
       const e = [EYE[0] * m, EYE[1], EYE[2]], q = [STALK[0] * m, STALK[1], STALK[2]], eb = BONES.eye(m > 0 ? 0 : 1);
       tubeOf([[q[0] * 0.8, q[1] - 0.004, q[2] - 0.008], q, q.map((v, i) => mix(v, e[i], 0.5) + (i === 1 ? 0.001 : 0)), e.map((v, i) => mix(q[i], v, 0.92))], (u) => mix(0.0066, 0.0068, u) + 0.0060 * smooth(0.62, 1, u), 16, 14, null, 0.45, (p) => [h, eb, smooth(0.15, 0.85, (p[1] - q[1]) / (e[1] - q[1]))]);
