@@ -70,28 +70,27 @@ class Pile {
 }
 
 // a crag: a rounded lump `s` = [across, up, along] half its size, cut by flat breaks, and worn. `lie`: turned, and tipped two ways. Its beds were level before it fell
-function crag(pile, { x, y, z, s, lie = [0, 0, 0], kind, random, cuts = 7, rows = 7, sides = 10, rough = 0.1, square = 3.2, wild, notch = null, beds = null, sink = -9 }) {
+function crag(pile, { x, y, z, s, lie = [0, 0, 0], kind, random, cuts = 7, rows = 7, sides = 10, rough = 0.1, fine = 0.45, flatly = 0.75, square = 3.2, wild, notch = null, beds = null, sink = -9 }) {
   const from = pile.n, own = random(), planes = Array.from({ length: cuts }, () => { const a = random() * TAU, u = random() * 1.5 - 0.45, l = hypot(1, u); return [cos(a) / l, u / l, sin(a) / l, 0.62 + 0.26 * random()]; }), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(lie[1], lie[0], lie[2], 'YXZ')), v = new THREE.Vector3(), flat = [];
   for (let j = 0; j < rows; j++) for (let i = 0; i < sides; i++) {
-    const u = j / (rows - 1), f = mix(-1, 1, u), a = (i + 0.35 * (j & 1)) / sides * TAU, e = square, ring = (j === 0 || j === rows - 1 ? 0.02 : (1 - abs(f) ** e) ** (1 / e)) / (abs(cos(a)) ** e + abs(sin(a)) ** e) ** (1 / e), X = cos(a) * ring, Z = sin(a) * ring; let k = 1, cut = null;
+    const t = clamp(j / (rows - 1), 0.004, 0.996) * Math.PI, a = (i + 0.35 * (j & 1)) / sides * TAU, dx = sin(t) * cos(a), dy = -cos(t), dz = sin(t) * sin(a), r = (abs(dx) ** square + abs(dy) ** square + abs(dz) ** square) ** (-1 / square), X = dx * r, f = dy * r, Z = dz * r; let k = 1, cut = null;
     for (const p of planes) { const d = p[0] * X + p[1] * f + p[2] * Z; if (d > p[3]) { const t = p[3] / d; if (t < k) { k = t; cut = p; } } }
-    const w = 1 + rough * (wild(X * 1.7 + own * 40, f * 1.7 + Z * 1.9) + 0.45 * wild(X * 4.6 + own * 90, f * 4.1 - Z * 4.4)), ox = X * k * w * s[0], oy = f * k * w * s[1], oz = Z * k * w * s[2]; v.set(ox, oy, oz).applyQuaternion(q);
-    if (beds) { const out = 0.014 * (beds.hard(oy + y) - 0.5), l = hypot(ox, oz) || 1; v.x += v.x / l * out; v.z += v.z / l * out; }
-    if (notch !== null) { const cutIn = 1 - 0.2 * Math.exp(-(((y + v.y - notch) / 0.022) ** 2)) + 0.12 * smooth(0, -0.08, y + v.y - notch); v.x *= cutIn; v.z *= cutIn; }
+    const w = 1 + rough * (wild(X * 1.7 + own * 40, f * 1.7 + Z * 1.9) + fine * wild(X * 4.6 + own * 90, f * 4.1 - Z * 4.4)), oy = f * k * w * s[1], out = beds ? 1 + 0.014 * (beds.hard(oy + y) - 0.5) / max(0.03, hypot(X * s[0], Z * s[2])) : 1, ox = X * k * w * s[0] * out, oz = Z * k * w * s[2] * out; v.set(ox, oy, oz).applyQuaternion(q);
+    if (notch !== null) { const cutIn = 1 - 0.1 * Math.exp(-(((y + v.y - notch) / 0.022) ** 2)) + 0.12 * smooth(0, -0.08, y + v.y - notch); v.x *= cutIn; v.z *= cutIn; }
     const Y = y + v.y; flat.push(cut); pile.put(x + v.x, Y, z + v.z, 0, 1, 0, kind, own, clamp(0.35 + 0.65 * smooth(-0.02, 0.07, Y - sink), 0, 1), 0, 0.25 * (cut ? 0 : 1), 0, x + ox, y + oy, z + oz);
   }
   const { at, nor } = pile; pile.weave(from, rows, sides, true, (k) => [at[k * 3] - x, at[k * 3 + 1] - y, at[k * 3 + 2] - z], (a, b, c, d) => [a, b, c, d].every((k) => at[k * 3 + 1] < sink - 0.03));
   // (a break is flat, and its edges round off over one row)
-  flat.forEach((p, k) => { if (!p) return; const o = (from + k) * 3; v.set(p[0], p[1], p[2]).divide(new THREE.Vector3(...s)).normalize().applyQuaternion(q); const n = [0.75 * v.x + 0.25 * nor[o], 0.75 * v.y + 0.25 * nor[o + 1], 0.75 * v.z + 0.25 * nor[o + 2]], l = hypot(...n) || 1; for (let i = 0; i < 3; i++) nor[o + i] = n[i] / l; });
+  flat.forEach((p, k) => { if (!p) return; const o = (from + k) * 3; v.set(p[0], p[1], p[2]).divide(new THREE.Vector3(...s)).normalize().applyQuaternion(q); const n = [mix(nor[o], v.x, flatly), mix(nor[o + 1], v.y, flatly), mix(nor[o + 2], v.z, flatly)], l = hypot(...n) || 1; for (let i = 0; i < 3; i++) nor[o + i] = n[i] / l; });
   return from;
 }
 
 // one six-sided column. corners: [[x, z] x 6]; y: its top; low[k]: how far down its side k shows (none: it does not); open: [how open each corner is on top, and at the foot of its sides]
-function column(pile, x, z, corners, y, low, { own, film = 0, dish = 0.002, lean = [0, 0], tilt = [0, 0], kind = BLACK, open }) {
+function column(pile, x, z, corners, y, low, { own, plain = false, film = 0, dish = 0.002, lean = [0, 0], tilt = [0, 0], kind = BLACK, open }) {
   const top = (px, pz) => y + tilt[0] * (px - x) + tilt[1] * (pz - z), ring = (k, r, down, nx, nz, ny, worn, f) => { const X = mix(x, corners[k][0], r) + lean[0], Z = mix(z, corners[k][1], r) + lean[1], a = corners[k][0] - x, c = corners[k][1] - z, l = hypot(a, c); return pile.put(X, top(X - lean[0], Z - lean[1]) - down, Z, a / l * nx, ny, c / l * nz, kind, own, open[k], 0, worn, f); };
   const mid = pile.put(x + lean[0], top(x, z) - dish, z + lean[1], -tilt[0], 1, -tilt[1], kind, own, 1, 0, 0, film), inner = [], outer = [], { ix } = pile;
-  for (let k = 0; k < 6; k++) inner.push(ring(k, 0.88, 0, 0.08, 0.08, 1, 0.12, film * (0.35 + 0.6 * hash(own * 9, k)))); for (let k = 0; k < 6; k++) outer.push(ring(k, 0.978, 0.0045, 0.62, 0.62, 0.78, low[k] === null && low[(k + 5) % 6] === null ? 0.15 : 1, 0));
-  for (let k = 0; k < 6; k++) { const n = (k + 1) % 6; ix.push(mid, inner[n], inner[k], inner[k], inner[n], outer[k], outer[k], inner[n], outer[n]); }
+  for (let k = 0; k < 6 && !plain; k++) inner.push(ring(k, 0.88, 0, 0.08, 0.08, 1, 0.12, film * (0.35 + 0.6 * hash(own * 9, k)))); for (let k = 0; k < 6; k++) outer.push(ring(k, 0.978, 0.0045, plain ? 0.2 : 0.62, plain ? 0.2 : 0.62, 0.78, low[k] === null && low[(k + 5) % 6] === null ? 0.15 : 1, 0));
+  for (let k = 0; k < 6; k++) { const n = (k + 1) % 6; if (plain) ix.push(mid, outer[n], outer[k]); else ix.push(mid, inner[n], inner[k], inner[k], inner[n], outer[k], outer[k], inner[n], outer[n]); }
   for (let k = 0; k < 6; k++) {
     if (low[k] === null) continue; const n = (k + 1) % 6, [ax, az] = corners[k], [bx, bz] = corners[n], l = hypot(bx - ax, bz - az), nx = (bz - az) / l, nz = -(bx - ax) / l, s = (nx * (ax - x) + nz * (az - z)) < 0 ? -1 : 1;
     // (across it: -1..1 where its neighbour's side shows too and the edge between them is worn; short of that in a corner)
@@ -151,7 +150,7 @@ export function buildRocks(ctx) {
     const low = near.map((n, k) => { const [ax, az] = corners[k], [bx, bz] = corners[(k + 1) % 6], x = (ax + bx) / 2, z = (az + bz) / 2, X = x + (x - q.x) * 0.5, Z = z + (z - q.z) * 0.5, ground = min(at(ax, az), at(bx, bz), at(x, z), at(X, Z), at(x + (x - q.x), z + (z - q.z))) - 0.03, y = n ? n.y - 0.012 : ground; if (!n && q.o < 0.1) feet.push([ax, min(y, q.y - 0.014), az], [bx, min(y, q.y - 0.014), bz]); return q.y - y > (n ? 0.018 : 0) ? min(y, q.y - 0.014) : null; });
     const open = [0, 1, 2, 3, 4, 5].map((k) => clamp(1 - 4.5 * max(0, max(near[k]?.y ?? -9, near[(k + 5) % 6]?.y ?? -9) - q.y), 0.42, 1)), edge = near.some((n, k) => (n ? n.y : low[k]) < q.y - 0.1 && low[k] !== null), broke = edge && q.o < -0.02 && q.own > 0.86, far = q.o > 0.05;
     const away = near.reduce((v, n, k) => { if (!n || n.y < q.y - 0.12) { const a = (60 + 60 * k) * TAU / 360; v[0] += cos(a); v[1] += sin(a); } return v; }, [0, 0]), l = hypot(...away) || 1, out = (far && edge ? 0.03 + 0.05 * hash(q.i, q.j) : edge && q.own < 0.16 ? 0.014 : 0) * (l > 0.5 ? 1 : 0);
-    const first = stair.ix.length; column(stair, q.x, q.z, corners, q.y, low, { own: q.own, open, film: q.wet < 0.02 ? 0 : smooth(0.35, 0.75, hash(q.i + 3, q.j)) * (0.6 + 0.4 * smooth(0.3, 0, q.wet)), dish: 0.0015 + 0.003 * hash(q.j, q.i), lean: [away[0] / l * out, away[1] / l * out], tilt: broke ? [away[0] / l * -0.16, away[1] / l * -0.16] : far ? [0.3 * (hash(q.i, q.j + 5) - 0.5), 0.3 * (hash(q.i + 5, q.j) - 0.5)] : [0, 0] });
+    const first = stair.ix.length; column(stair, q.x, q.z, corners, q.y, low, { own: q.own, open, plain: q.o > 0.25, film: q.wet < 0.02 ? 0 : smooth(0.35, 0.75, hash(q.i + 3, q.j)) * (0.6 + 0.4 * smooth(0.3, 0, q.wet)), dish: 0.0015 + 0.003 * hash(q.j, q.i), lean: [away[0] / l * out, away[1] / l * out], tilt: broke ? [away[0] / l * -0.16, away[1] / l * -0.16] : far ? [0.3 * (hash(q.i, q.j + 5) - 0.5), 0.3 * (hash(q.i + 5, q.j) - 0.5)] : [0, 0] });
     if (q.o < 0.1 || q.up > 0.5) stair.hard(first, q.up > 0.5 ? 'face' : 'block');
   }
 
@@ -231,7 +230,7 @@ export function buildRocks(ctx) {
   const blocks = []; let grownOn = cliff; const fall = (x, z, r, turn) => {
     if (over(x, z) > -r * 0.3 || !tidy(x, z, r * 1.25) || blocks.some((q) => hypot(q.x - x, q.z - z) < (q.r + r) * 1.05) || (arch && hypot(arch.x - x, arch.z - z) < 0.3 + r)) return false; const y = at(x, z); if (land.slope(x, z, 0.06) > 0.7) return false;
     const s = [r * R(0.8, 1.1), r * R(0.5, 0.75), r * R(0.75, 1)], first = grownOn.ix.length, rests = y + s[1] * R(0.15, 0.55); grownOn.clear = s[1] > 0.07 ? 1 : 0;
-    const lump = crag(grownOn, { x, y: rests, z, s, lie: [turn, R(-0.4, 0.4), R(-0.4, 0.4)], kind: STONE, random, cuts: 7, rows: 8, sides: 12, square: 4.6, rough: 0.2, wild, beds, sink: y }); grownOn.hard(first); grownOn.clear = 0; let low = 9; for (let k = lump; k < grownOn.n; k++) low = min(low, grownOn.at[k * 3 + 1]); blocks.push({ x, z, r, y, low, top: rests + s[1] * 0.9 }); rooted.push({ x, z, r: r * 1.05 }); return true;
+    const lump = crag(grownOn, { x, y: rests, z, s, lie: [turn, R(-0.4, 0.4), R(-0.4, 0.4)], kind: STONE, random, cuts: 6, rows: 8, sides: 12, square: 5.5, rough: 0.12, fine: 0.2, wild, beds, sink: y }); grownOn.hard(first); grownOn.clear = 0; let low = 9; for (let k = lump; k < grownOn.n; k++) low = min(low, grownOn.at[k * 3 + 1]); blocks.push({ x, z, r, y, low, top: rests + s[1] * 0.9 }); rooted.push({ x, z, r: r * 1.05 }); return true;
   };
   const drop = (line, tries, most, wide) => { for (let t = 0, n = 0; t < tries && n < most; t++) { const p = line[(random() * line.length) | 0], r = R(...wide) * (t % 3 ? 0.7 : 1), d = 0.1 + r * R(0.6, 1.6); if (p.top - p.ground < 0.28 || (p.salty || 0) > 0.6) continue; if (fall(p.x + p.nx * d, p.z + p.nz * d, r, R(0, TAU))) { n++; if (random() < 0.6) { const a = R(0, TAU); fall(p.x + p.nx * d + cos(a) * r * 1.7, p.z + p.nz * d + sin(a) * r * 1.7, r * R(0.35, 0.55), a); } } } };
   drop(kept, 90, 5, [0.07, 0.13]); grownOn = comb; drop(edge, 90, 4, [0.055, 0.1]);
@@ -242,7 +241,7 @@ export function buildRocks(ctx) {
     if (near) {
       const r = clamp(t.r * 0.66, 0.055, 0.09), DX = r * sqrt(3), DZ = r * 1.5, all = []; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const X = (i + (j & 1) * 0.5) * DX, Z = j * DZ, d = hypot(X, Z) / t.r; if (d < 1.0 + 0.25 * hash(i + t.a, j)) all.push([t.x + X * cos(t.a) - Z * sin(t.a), t.z + X * sin(t.a) + Z * cos(t.a), tall * (1.15 - 0.75 * d * d) + 0.07 * (hash(j + t.a, i) - 0.5), hash(i, j + t.a)]); }
       for (const [x, z, y, own] of all) { const corners = [0, 1, 2, 3, 4, 5].map((k) => { const a = (30 + 60 * k) * TAU / 360 + t.a; return [x + cos(a) * r, z + sin(a) * r]; }); column(teeth, x, z, corners, max(0.004, y), Array(6).fill(-0.13), { own, open: Array(6).fill(1), film: 0.3, tilt: [0.5 * (hash(own, 3) - 0.5), 0.5 * (hash(own, 8) - 0.5)] }); }
-    } else crag(teeth, { x: t.x, y: tall * 0.25 - 0.05, z: t.z, s: [t.r * R(0.95, 1.2), tall * 0.95 + 0.07, t.r * R(0.8, 1.05)], lie: [t.a, R(-0.15, 0.15), R(-0.15, 0.15)], kind: BLACK, random, cuts: 7, rows: over(t.x, t.z) > 0.4 ? 5 : 7, sides: over(t.x, t.z) > 0.4 ? 7 : 10, rough: 0.34, square: 2.6, wild, notch: 0.015 });
+    } else crag(teeth, { x: t.x, y: tall * 0.25 - 0.05, z: t.z, s: [t.r * R(0.95, 1.2), tall * 0.95 + 0.07, t.r * R(0.8, 1.05)], lie: [t.a, R(-0.15, 0.15), R(-0.15, 0.15)], kind: BLACK, random, cuts: 11, rows: over(t.x, t.z) > 0.45 ? 7 : 9, sides: over(t.x, t.z) > 0.45 ? 8 : 12, rough: 0.2, fine: 0.3, flatly: 0.7, square: 2.15, wild, notch: 0.015 });
     if (tall > 0.07) ctx.perches.push({ x: t.x, y: tall, z: t.z });
   }
 
@@ -312,7 +311,7 @@ void main() {
   vec4 b = texture2D(uNoise, vAt.xz * 2.3 + vAt.y), c = texture2D(uNoise, vAt.xz * 9.7 + vAt.y * 3.0), tide = swellAt(vAt.xz);
   if (vRock.x < 0.5) {
     float worn = max(vLit.z, smoothstep(0.86, 1.0, abs(vRock.w)) * 0.8); col = basaltAt(vOn, n, w, vRock.y, 1.0, worn, px); gloss = 0.32 + 0.2 * vRock.y;
-    film = smoothstep(0.46, 0.54, vLit.w * 0.75 + 0.9 * (b.g - 0.5) + 0.2 * (c.g - 0.5)) * smoothstep(0.9, 0.97, n0.y);
+    film = smoothstep(0.38, 0.45, vLit.w * 0.75 + 0.9 * (b.g - 0.5) + 0.2 * (c.g - 0.5)) * smoothstep(0.9, 0.97, n0.y);
   } else {
     float cave, much = clamp(vRock.x - 1.0, 0.0, 1.0), salt = much > 0.97 ? 1.0 : smoothstep(0.34, 0.44, 0.24 * much + 0.7 * (b.r - 0.5) + 0.35 * (c.g - 0.5) + 0.22 * smoothstep(0.3, 0.8, n0.y)); vec3 ns = n0; col = bleached(stoneAt(vOn, n, w, -0.02 - 0.05 * much, px, cave), much) * (1.0 - 0.62 * cave); open_ *= 1.0 - 0.35 * cave;
     col = mix(col, uSandB * (0.7 + 0.5 * b.g), 0.55 * smoothstep(0.8, 0.95, n0.y) * smoothstep(0.5, 0.64, b.a * 0.6 + c.g * 0.4));      // (sand lies on what is level)
@@ -328,7 +327,7 @@ void main() {
   col *= L;
   // what it holds of the sky: a sheen along every edge that is turned to it, and a film of rain in the hollows
   vec3 r = reflect(-v, n); float glance = 0.05 + 0.95 * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 4.0); r.y = abs(r.y); col += hazeOf(r) * glance * gloss * open_ * (0.55 + 0.45 * n.y);
-  if (film > 0.01) { vec3 nw = normalize(vec3((b.g - 0.5) * 0.05, 1.0, (b.a - 0.5) * 0.05)), to = uJ + vec3(0.0, 0.05, 0.0) - vAt; r = reflect(-v, nw); float miss = length(to - r * max(0.0, dot(to, r))); col = mix(col, col * 0.7, film) + (skyAt(r) * (0.05 + 0.95 * pow(1.0 - clamp(nw.y * v.y, 0.0, 1.0), 4.0)) * open_ + uJellyColor * smoothstep(0.05, 0.012, miss) * 0.14) * film; }
+  if (film > 0.01) { vec3 nw = normalize(vec3((b.g - 0.5) * 0.05, 1.0, (b.a - 0.5) * 0.05)), to = uJ + vec3(0.0, 0.05, 0.0) - vAt; r = reflect(-v, nw); float miss = length(to - r * max(0.0, dot(to, r))); col = mix(col, col * 0.55, film) + (skyAt(r) * (0.08 + 0.92 * pow(1.0 - clamp(nw.y * v.y, 0.0, 1.0), 3.0)) * open_ + uJellyColor * smoothstep(0.05, 0.012, miss) * 0.14) * film; }
   // a pulse of the Weave runs over it, and where a nacred bug has trod it goes dull under a skin of pearl
   float lies = smoothstep(0.5, 0.9, n0.y); col += uPulse * uEmit * weave.r * 0.05 * lies; col = mix(col, col * 0.7, min(0.8, weave.b) * lies); float skin = 0.5 + 0.5 * sin(b.r * 22.0 + c.r * 6.0 + dot(v.xz, vec2(3.0, 2.0)));
   col += mix(uCorrupt, uCorrupt * mix(vec3(1.1, 0.8, 0.95), vec3(0.75, 1.05, 0.95), skin), 0.8) * uBlight * weave.b * weave.b * smoothstep(0.45, 0.7, c.g + 0.15 * skin) * 0.5 * lies;

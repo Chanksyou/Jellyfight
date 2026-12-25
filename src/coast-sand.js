@@ -113,7 +113,7 @@ void main() {
   vec2 p = vAt.xz, m = onMap(p); vec3 eye = cameraPosition - vAt, n0 = normalize(vN); float far = length(eye), px = max(length(dFdx(vAt)), length(dFdy(vAt)));
   vec4 w = texture2D(uWeave, m), ground = texture2D(uGlowMap, m), paint = texture2D(uPaint, m), rock = texture2D(uRock, m), tide = swellAt(p);
   vec4 a = texture2D(uNoise, p * 0.43 + 0.3), b = texture2D(uNoise, p * 1.9), c = texture2D(uNoise, p * 8.3), g = texture2D(uNoise, p * 27.0);
-  float ragged = 0.7 * (b.g - 0.5) + 0.35 * (c.g - 0.5), black = smoothstep(0.42, 0.58, rock.r + 0.5 * ragged), stone = smoothstep(0.42, 0.58, rock.g + 0.5 * ragged) * (1.0 - black), salt = smoothstep(0.12, 0.3, rock.b + 0.3 * ragged) * (1.0 - black) * (1.0 - stone), sand = 1.0 - max(black, max(stone, salt)), loose = rock.a * sand;
+  float ragged = 0.7 * (b.g - 0.5) + 0.35 * (c.g - 0.5), black = smoothstep(0.42, 0.58, rock.r + 0.5 * ragged), stone = smoothstep(0.42, 0.58, rock.g + 0.5 * ragged) * (1.0 - black), salt = smoothstep(0.16, 0.24, rock.b + 0.4 * ragged) * (1.0 - black) * (1.0 - stone), sand = 1.0 - max(black, max(stone, salt)), loose = rock.a * sand;
   float level = smoothstep(0.72, 0.94, n0.y), sheer = 1.0 - smoothstep(0.45, 0.75, n0.y), fine = smoothstep(0.016, 0.003, px), h = vAt.y;
   // --- how wet it is. The sea has just been here (s ago), or the water under the sand is near
   float ago = h < 0.16 && tide.a < 1.5 ? sinceAt(tide, h + 0.003 * (c.g - 0.5) + 0.006 * (b.g - 0.5)) : 99.0, under = smoothstep(0.05, 0.004, h + 0.012 * (b.r - 0.5)) * smoothstep(1.4, 0.2, tide.a);
@@ -139,7 +139,7 @@ void main() {
   // the three rocks, where they lie bare: what stands up of them is coast-rocks.js
   vec3 rn = n0, w3 = facesOf(n0); float hole = 0.0;
   if (salt > 0.01) {
-    float flat_ = smoothstep(0.75, 0.93, n0.y), dusty = smoothstep(0.42, 0.7, b.a * 0.6 + c.g * 0.4 + 0.4 * (0.75 - rock.b)); vec4 plate = platesAt(p, (a.ra - 0.5) * 0.9 + (b.ra - 0.5) * 0.17, rock.b - 0.5 * max(0.0, c.r - 0.5) - 0.7 * max(0.0, 0.46 - b.g)); vec3 tn = n0, crust = crustAt(vAt, tn, w3, px) * (0.8 + 0.3 * plate.y);
+    float flat_ = smoothstep(0.55, 0.8, n0.y), dusty = smoothstep(0.42, 0.7, b.a * 0.6 + c.g * 0.4 + 0.4 * (0.75 - rock.b)); vec4 plate = platesAt(p, (a.ra - 0.5) * 0.9 + (b.ra - 0.5) * 0.17, rock.b - 0.5 * max(0.0, c.r - 0.5) - 0.7 * max(0.0, 0.46 - b.g)); vec3 tn = n0, crust = crustAt(vAt, tn, w3, px) * (0.8 + 0.3 * plate.y);
     float on = mix(1.0, plate.x, flat_); crust = mix(crust, uSaltB * 1.05, 0.5 * clamp(length(plate.zw), 0.0, 1.0) * flat_); rn = mix(rn, normalize(tn + (vec3(plate.z, 0.0, plate.w) * 0.6 + vec3(plate.y - 0.5, 0.0, fract(plate.y * 7.0) - 0.5) * 0.12) * flat_), salt * on);
     col = mix(col, mix(crust, col * 0.92, 0.65 * dusty * flat_), salt * on); col *= 1.0 - 0.6 * salt * flat_ * (1.0 - on) * smoothstep(0.3, 0.8, rock.b); gloss = max(gloss, salt * on * 0.25);
   }
