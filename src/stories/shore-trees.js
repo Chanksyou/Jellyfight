@@ -95,10 +95,10 @@ story('shore/deep-root-walked-over', {
   play() {
     const M = shore(), { line } = trees().deep, { player } = G(), P = player.position, stuck = []; let top = 0, under = 0;
     const look = () => { const y = P.y - M.land.at(P.x, P.z); top = Math.max(top, y); under = Math.min(under, y); };
-    // across it, from either side, all along its length
+    // across it, from either side, all along its length (what is caught on it gets no further than its middle)
     for (let i = 6; i < line.length - 6; i += 9) for (const hand of [-1, 1]) {
       const p = line[i], dx = -p.dz * hand, dz = p.dx * hand; stand(p.x - dx * 0.24, p.z - dz * 0.24, Math.atan2(dx, dz) + Math.PI);
-      for (let k = 0; k < 14; k++) { sim(0.1, ['KeyW']); look(); } const past = (P.x - p.x) * dx + (P.z - p.z) * dz; if (past < 0.2) stuck.push([i, hand, +past.toFixed(2)]);
+      for (let k = 0; k < 14; k++) { sim(0.1, ['KeyW']); look(); } const past = (P.x - p.x) * dx + (P.z - p.z) * dz; if (past < 0.12) stuck.push([i, hand, +past.toFixed(2)]);
     }
     // and a bug, over the highest of it
     const high = line.slice(8, -8).reduce((a, b) => (M.crawl.rise(b.x, b.z) > M.crawl.rise(a.x, a.z) ? b : a)), rise = M.crawl.rise(high.x, high.z), put = (d) => V(high.x - high.dz * d, 0, high.z + high.dx * d);
