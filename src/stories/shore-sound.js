@@ -182,7 +182,7 @@ story('shore/crystals-ring-in-a-phrase', {
 story('shore/a-crowd-of-small-sounds-is-held-to-a-few', {
   about: 'With everything on the shore going off at once, no more than 14 of the scenery\'s sounds are ever going together, and none sooner than its gap; the jelly\'s own, and a river let go, are always made. What the four places ask for can all be heard on a phone\'s speaker, which has little under 400 Hz.',
   shore: true,
-  setup() { fresh({ bubbles: false, elites: false }); },
+  setup() { fresh({ bubbles: false, elites: false }); step(2); },     // (so that the ear is where the jelly is)
   async play() {
     const P = G().player.position, c = new OfflineAudioContext(1, RATE * 4, RATE), A = outlet(c, c.destination), made = [], once = A.once.bind(A); stub(part(), 'outlet', () => A); A.once = (e, ...a) => { const did = once(e, ...a); if (did) made.push({ what: e.name, at: c.currentTime }); return did; };
     for (let i = 0; i < 60; i++) c.suspend(0.05 + i * 0.05).then(() => { for (const what of WHATS) bus.emit('shore_sound', { what, pos: P, hard: 0.8 }); if (i === 30) for (const what of ['river-crack', 'salt-land']) bus.emit('shore_sound', { what, pos: P, hard: 1 }); c.resume(); });

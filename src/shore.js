@@ -237,7 +237,7 @@ class Shore {
   //   tree, tower (+ Side)  the high ground dead trees stand on, and the one of salt towers: each gives the wind a note
   //   her, herSide          how near the sleeper under the hill is                         breath  1 breathing in .. -1 out
   //   lap, lapSide          standing water: the brine, or what lies on woken plates
-  //   awake, woke           how far this spot has woken, and the whole shore
+  //   awake, woke           how far the ground round this spot has woken (it ends sharply about a spring: the ear must not), and the whole shore
   //   water, side           the nearest river that has come, as far as it has got
   //   rush, rushSide        a river on its way: it grows for 12 s, from its high ground in toward the middle      held   the breath held before it
   //   spring, springSide    the nearest spring that never slept        pools, reef, crystals, bones (+ Side)     how far into that place it is: 1 well in, 0 from 0.8 m outside it
@@ -249,7 +249,7 @@ class Shore {
     for (const q of land.tops) if (q.make !== 'steps') { const u = q.x - x, v = q.z - z, near = 1 / (1 + 0.5 * (u * u + v * v)), side = this.aside(u, v); if (q.make === 'towers') { H.tower = near; H.towerSide = side; } else { H.tree = near; H.treeSide = side; } }
     H.her = smooth(1.9, 0.5, Math.hypot(x, z)) ** 1.5; H.herSide = this.aside(-x, -z); H.breath = Math.cos(t / SLEEP * TAU);
     const e = 0.06, by = smooth(0.7, 0, land.shore(x, z)), u = land.shore(x - e, z) - land.shore(x + e, z), v = land.shore(x, z - e) - land.shore(x, z + e), l = Math.hypot(u, v) || 1;
-    H.awake = this.awakeAt(x, z); H.woke = (awake.x + awake.y + awake.z) / 3;
+    H.awake = (this.awakeAt(x - 0.14, z) + this.awakeAt(x + 0.14, z) + this.awakeAt(x, z - 0.14) + this.awakeAt(x, z + 0.14)) / 4; H.woke = (awake.x + awake.y + awake.z) / 3;
     H.lap = Math.max(by, 0.5 * H.awake); H.lapSide = by * this.aside(u / l, v / l);
     for (const q of land.places) { H[q.kind] = smooth(q.r + 0.8, q.r * 0.3, Math.hypot(q.x - x, q.z - z)); H[PLACE_SIDE[q.kind]] = this.aside(q.x - x, q.z - z); }
     H.spring = H.springSide = 0; for (const q of land.springs) { const near = smooth(q.r + 0.8, 0.1, Math.hypot(q.x - x, q.z - z)); if (near > H.spring) { H.spring = near; H.springSide = this.aside(q.x - x, q.z - z); } }

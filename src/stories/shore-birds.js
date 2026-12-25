@@ -37,7 +37,7 @@ story('shore/birds-look-up-at-a-heavy-landing', {
     bus.emit('land', { pos, drop: 0.05 }); pass(3); const light = B.looks;
     const at = new Map(); let up = 0, turned = 0; bus.emit('land', { pos, drop: 0.3 });
     pass(3, (t) => { for (const a of B.birds) if (a.mode === 'look') { if (!at.has(a)) at.set(a, t); if (a.flock === F) { up = Math.max(up, head(a)); turned = Math.max(turned, Math.abs(a.v[AT.headAside])); } } });
-    const others = [...at.keys()].filter((a) => far(a, pos.x, pos.z) > 2.05).length, times = new Set([...at.values()].map((t) => t.toFixed(1))); pass(9);
+    const others = [...at.keys()].filter((a) => far(a, pos.x, pos.z) > 2.05).length, times = new Set([...at.values()].map((t) => t.toFixed(2))); pass(9);
     return ok(light === 0 && mine.every((a) => at.has(a)) && others === 0 && times.size > 1 && up > 0.12 && turned > 0.15 && modes().every((m) => m === 'asleep') && B.birds.every((a) => head(a) < 0.09), { light, looked: at.size, mine: mine.length, others, times: [...times], up, turned, after: modes() });
   },
 });
