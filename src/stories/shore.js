@@ -1,5 +1,5 @@
 // Stories: the Paleshore itself (src/shore.js, its land, salt, brine and the river's coming), played on shore number 7. Its parts have files of their own (./shore-*.js). Shared helpers are in ./kit.js; src/stories.js imports this file in order.
-import { G, V, fresh, ok, record, sim, spawn, step, story, tp } from './kit.js';
+import { G, V, cameraOnHills, fresh, ok, record, sim, spawn, step, story, tp } from './kit.js';
 import { PLAYER } from '../events.js';
 import { LOOK } from '../look.js';
 import { CELL, HALF, N, PLAY, rng } from '../jungle-land.js';
@@ -145,3 +145,4 @@ story('shore/a-phone-can-draw-it', {
     return ok(seen.every(([d, t, n]) => d <= 160 && t < 400000 && n > 100) && more === 0, { seen, more });
   },
 });
+story('shore/the-camera-stays-out-of-the-ground', cameraOnHills('shore'));

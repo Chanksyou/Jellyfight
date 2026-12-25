@@ -1,6 +1,7 @@
 // Stories: the Paleshore's crust and its thin salt (src/shore-crust.js), on shore number 7. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 import { G, V, fresh, hitJelly, ok, record, sim, spawn, step, story, tp } from './kit.js';
 import { bus } from '../events.js';
+import { seededRandom } from '../story-random.mjs';
 import { corruption } from '../vfx.js';
 import { shut } from './shore.js';
 import { makeShore } from '../shore-land.js';
@@ -95,9 +96,9 @@ story('shore/crust-on-bugs', {
     const crusted = !!a.crust, shown = salt(a), others = !b.crust && !fly.crust && salt(b) < 0.1;
     const hit = (e) => { const was = e.hp; bus.emit('damage_taken', { targetId: e.id, amount: 10, source: 'story' }); return was - e.hp; };
     const first = hit(a), second = hit(a), off = heard(log, 'crust-off'); step(20); const bare = salt(a);
-    // how fast it goes with a crust on, and without
-    const c = spawn('roach', at(0.7, 0), { hp: 100 }), pace = () => { const x = c.pos.x, z = c.pos.z; step(12); return Math.hypot(c.pos.x - x, c.pos.z - z); };
-    step(20); let free = 0, slow = 0; for (let k = 0; k < 6; k++) { c.crust = null; step(6); free += pace(); crust().crusted(c); step(6); slow += pace(); }
+    // how fast one goes with a crust on, and without: two alike each time, with the same luck, so that nothing else tells them apart
+    const luck = Math.random, pace = (k, salted) => { Math.random = seededRandom(k + 1); const c = spawn('roach', at(0.8, 0), { hp: 100 }); step(20); if (salted) crust().crusted(c); step(12); const x = c.pos.x, z = c.pos.z; step(12); const d = Math.hypot(c.pos.x - x, c.pos.z - z); G().run.enemies.clear(); return d; };
+    let free = 0, slow = 0; try { for (let k = 0; k < 6; k++) { free += pace(k, false); slow += pace(k, true); } } finally { Math.random = luck; }
     done();
     return ok(!soon && crusted && shown > 0.8 && others && Math.abs(first / second - (1 + CRUST.bug.more)) < 0.01 && cracked.length === 1 && off.length === 1 && bare < 0.1 && slow > 0 && slow < free * 0.8, { soon, crusted, shown, others, first, second, cracked: cracked.length, bare, free, slow });
   },
