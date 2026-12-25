@@ -2,6 +2,10 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1215 keeps the Wrackhound's loose reflection (the hidden test shore, `?shore=7`) to water that stands at its own height, like every other reflection there: it used to show over dry salt and past the edge of its high ground. It runs only where the film of water lies, so the reflection that warns you is there to see. Its yelp comes at most about twice a second, so a fast attack no longer turns it into one long whine.
+
+v1214 takes out the salt that grew on whoever stood still on the Paleshore (the hidden test shore, `?shore=1`): no slowing, no softened hit, and none on waiting bugs. The thin salt that breaks under the jelly stays. The stacked pools' falls run down at one steady speed; they used to slow and run backward for a moment as a basin somebody had waded in settled. The Rosewades keep clear of crystals, coral, salt and trees, standing or fallen, however they are chased: their necks used to go into them.
+
 v1213 paints the Paleshore's glowing trails and reef shadows patch by patch: each blur used to redo the whole ground picture, over a minute of loading without a graphics card. The ground looks the same.
 
 v1212 keeps every reflection on the Paleshore (the hidden test shore, `?shore=1`) in water that stands at its own height. One made for a high pool used to show over any other water behind it, so a dead tree hung upside down across a hillside and coral over the ground by the lagoon. The coral is mirrored at the height of its lagoon: on some shores a small pool higher up had all of it hanging as much as 12 cm over the water. On desktops a reflection that crosses the water's edge is no longer drawn over what stands in front of it.
