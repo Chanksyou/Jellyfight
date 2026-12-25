@@ -1415,6 +1415,7 @@ export class Run {
       return;
     }
     this.hurtAt = this.t;   // while "unhurt" (Hand Cream) waits UNHURT s from here
+    amount = this.stage.soften?.(this, amount) ?? amount;   // what the place has grown on the jelly takes some of it (the Paleshore's crust: shore-crust.js)
     // squeak-when-hit effects (they stack), each on its own cooldown
     M.squeaks.forEach((Q, i) => {
       if ((this.squeakCd[i] || 0) > this.t) return;

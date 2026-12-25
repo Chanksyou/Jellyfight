@@ -10,7 +10,7 @@ import { readExperiments } from '../experiments.js';
 const shore = () => G().APT.jungle, r3 = (v) => +v.toFixed(3);
 const stand = (x, z, yaw = 0) => { tp(x, shore().land.at(x, z) + 0.01, z, yaw); step(2); };
 // how many squares of a land a jelly that can jump 0.1 m can't get to from the middle, or can't get back from (it jumps 0.2: half of it, to be sure)
-const shut = (H, back) => {
+export const shut = (H, back) => {
   const free = (i, j) => Math.abs((i + 0.5) * CELL - HALF) < PLAY && Math.abs((j + 0.5) * CELL - HALF) < PLAY, seen = new Uint8Array(N * N), todo = [N / 2 * N + N / 2]; seen[todo[0]] = 1;
   while (todo.length) { const k = todo.pop(), i = k % N, j = (k / N) | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const t = (j + b) * N + i + a; if (free(i + a, j + b) && !seen[t] && (back ? H[k] - H[t] : H[t] - H[k]) < 0.1) { seen[t] = 1; todo.push(t); } } }
   let n = 0; for (let k = 0; k < N * N; k++) n += free(k % N, (k / N) | 0) && !seen[k]; return n;
