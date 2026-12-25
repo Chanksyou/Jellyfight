@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1201 draws the Shellwarden (the hidden shore's octopus Elite) and its shells in fewer triangles the smaller they are on screen: about 33,700 from the play camera on a phone, down from 76,600, and about 13,800 from a little over two metres off.
+
 v1200 The Saltwright's body is drawn in fewer triangles the smaller it is on the screen: on a phone 26,000 or 13,000 in its fight and 7,000 from across the shore, where it was always 52,600.
 
 v1199 makes the Tanglecrown's tail swing round to its next lane between two blows of a Treefall, where it used to snap there in one frame by up to 2 m; it also no longer twitches as it is picked up, and a tail raised when the shed begins comes down.
