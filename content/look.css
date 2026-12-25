@@ -1180,6 +1180,10 @@
   --loomwalker-sick: #ff2a10;    --loomwalker-eye: #8ff8e6;     --loomwalker-eye-sick: #c0200f; --loomwalker-flash: 0.16;
   --loomwalker-thread: #8ff8e6;  --loomwalker-thread-sick: #a8241c;
   --loomwalker-litter: #2c4a3a, #4a3a2c, #5a6b3a; --loomwalker-dust: #55604e; --loomwalker-scar: #221a14; --loomwalker-bits: #3a2e2a, #ff4d6d;   /* what flies up where it strikes, the marks it leaves, what comes off when it catches you */
+  /* the Shellwarden's shells (shellwarden-shells.js): the grounds and stripes they are dyed in, the pearl of their mouths and the dark down them, the salt crusted on them; and her small hermit crabs: legs, bands, soft belly, eyes */
+  --shellwarden-shell-cream: #e4c8b0; --shellwarden-shell-sand: #bb8c69; --shellwarden-shell-rust: #7a3a20; --shellwarden-shell-slate: #57536a; --shellwarden-shell-violet: #75688a;
+  --shellwarden-shell-pearl: #e2c9c8; --shellwarden-shell-throat: #3a1c18;  --shellwarden-shell-salt: #a9b0bc;
+  --shellwarden-crab-leg: #cc7238;    --shellwarden-crab-band: #74301a;    --shellwarden-crab-belly: #dba08c; --shellwarden-crab-eye: #0c0a0e;
 
   /* --- the Sourmere (?mire=1, src/mire.js), the bog after the jungle. A `--mire-…` value stands in for the `--jungle-…` one of the
      same name there (so any jungle value above can be given here too), and the rest are its own --- */
