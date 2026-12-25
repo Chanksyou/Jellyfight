@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1200 The Saltwright's body is drawn in fewer triangles the smaller it is on the screen: on a phone 26,000 or 13,000 in its fight and 7,000 from across the shore, where it was always 52,600.
+
 v1199 makes the Tanglecrown's tail swing round to its next lane between two blows of a Treefall, where it used to snap there in one frame by up to 2 m; it also no longer twitches as it is picked up, and a tail raised when the shed begins comes down.
 
 v1198 - The Paleshore, the hidden test world (`?shore=1`), has its first Elite: the Shellwarden, an octopus asleep beside a heap of shells on the stepped high ground. She strikes with her long arms, throws a shell and drags it back through whatever stands between, and leaps to come down flat with the skin between her arms spread. Beat her and she is well again, and stays: she gives her shells away to three little hermit crabs that trade up one after another, hides among the stones with one gold eye on you, tries shells on, naps with the crabs climbing over her arms, and lays an arm on you if you come close and wait. The normal game is unchanged.
