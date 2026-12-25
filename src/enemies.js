@@ -86,7 +86,7 @@ const CORRUPT_LOOK = /* glsl */`
           float line = floor(at / PI + 0.5), roll = fract(sin(line * 12.99 + k * 78.2 + floor(own * 97.0)) * 437.58);
           float off = abs(at - line * PI) / much, on = smoothstep(-0.6 + 0.6 * k, 0.4 + 0.3 * k, sin(along * lie.z + roll * 6.28 + 0.6 * q.y));   // (on: tapers it to a point at both ends)
           float wide = uCorruptK.w * lie.w * (1.0 - 0.45 * k) * on, blur = fwidth(at) / much;   // (never thinner than a pixel can show)
-          streak = max(streak, on * smoothstep(wide + blur, wide * 0.4, off));
+          streak = max(streak, on * (1.0 - smoothstep(wide * 0.4, wide + blur, off)));
           haze = max(haze, on * exp(-off / (wide * 2.5 + 0.01)));
         }
         float throb = 0.8 + 0.2 * sin(uCorruptT * (2.5 + 2.0 * own) - vCorrupt.z * 3.0 + own * 40.0);

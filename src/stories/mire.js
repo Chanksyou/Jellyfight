@@ -148,7 +148,7 @@ story('mire/its-corruption-is-violet', {
 });
 
 story('mire/corruption-streaks-leave-a-bugs-own-colours', {
-  about: 'Whichever way its streaks lie, a corrupted Ladybug shows some violet on less than half of it, and is still plainly red.',
+  about: 'Whichever way its streaks lie, a corrupted Ladybug shows some violet on less than a third of it, and is still plainly red.',
   mire: true, readback: true,
   setup() { fresh({ bubbles: false, lash: false, elites: false }); },
   play() {
@@ -162,7 +162,7 @@ story('mire/corruption-streaks-leave-a-bugs-own-colours', {
       let body = 0, violet = 0, red = 0; for (let k = 0; k < a.length; k += 4) if (Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]) > 40) { body++; if (a[k + 2] > 110 && a[k + 2] > a[k + 1] * 1.4 && a[k + 2] > a[k]) violet++; else if (a[k] > 90 && a[k] > a[k + 2] * 1.25) red++; }
       looks[e.corrupt] = { body, violet: r3(violet / body), red: r3(red / body) }; enemies.clear(); step(1);
     }
-    return ok(looks.length === CORRUPT_LOOKS && looks.every((l) => l.body > 300 && l.violet > 0.03 && l.violet < 0.5 && l.red > 0.2), { looks });
+    return ok(looks.length === CORRUPT_LOOKS && looks.every((l) => l.body > 300 && l.violet > 0.03 && l.violet < 0.33 && l.red > 0.2), { looks });
   },
 });
 
