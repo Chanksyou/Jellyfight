@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1208 The Saltwright no longer moves like a plank. Its back bends, sways with its steps and follows its turns, and its heavy hammers hang back and swing on. Each attack is wound up from its tail and thrown back off what it hits: its jabs flow one into the next, a hump runs down its back when it pounds the salt, and the first blow of the double strike throws it up into the second. A hit rocks it, its eyes pull in when it's hurt and stand up when it's angry, and it heaves at its stuck hammer a different way each time. When it's beaten its legs give way one side at a time, and once it's well it shakes itself out from head to tail. Its attacks, their timings and their damage are the same.
+
 v1207 the Dragonfly throws one helicopter rotor each attack, not three in a row, everywhere it appears. The rotor hits for 3 as before.
 
 v1206 makes the Shellwarden (the Paleshore's octopus Elite) dangerous from farther off. Every arm it slams now sends a ripple rolling out over the ground to 1.25 m, more than twice the arm's own reach, for 3 damage: jump it, or stand in the gap behind the arm. A crescent at the end of each arm's Warning shows where one will rise. Far out it now picks the slam first. It also no longer needs to see you, so the ledges round its shell heap stop being places where it never attacked. New recorded wave sound.
