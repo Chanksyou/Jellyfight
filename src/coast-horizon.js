@@ -16,7 +16,8 @@ uniform vec3 uAirLow, uAirHigh, uAirShade, uRose, uApricot, uBelt; uniform vec2 
 uniform vec4 uCloud;       // the way the cloud slides (x, z), how far it has, and how much of it there is
 uniform vec4 uMorning;     // the last star: which way, how bright
 // how much this way (l: flat) is toward the light, 0..1
-float towardSun(vec2 l) { return max(0.0, 0.5 + 0.5 * dot(l, uSunWay)); }
+float towardSun(vec2 l) { return clamp(0.5 + 0.5 * dot(l, uSunWay), 0.0, 1.0); }      // (never a hair over 1: a power of what is left would be no number)
+float hump(float x) { return exp(-x * x); }
 vec3 hazeOf(vec3 d) { vec2 l = normalize(d.xz + 1e-5); float k = towardSun(l), k4 = k * k * k * k; return mix(uAirShade, uAirLow, smoothstep(0.1, 0.8, k)) + (uRose * 0.3 * k4 + uApricot * 0.42 * k4 * k4 * k4) * (0.45 + 0.75 * uDawn); }
 vec3 starsAt(vec3 d) {
   if (d.y < 0.02) return vec3(0.0);
@@ -28,16 +29,16 @@ vec3 skyAt(vec3 d) {
   float up = max(d.y, 0.0); vec2 l = d.xz / max(1e-3, length(d.xz)); float k = towardSun(l), k2 = k * k, k6 = k2 * k2 * k2, come = 0.45 + 0.75 * uDawn;
   vec3 air = hazeOf(d), col = mix(air, uAirHigh, smoothstep(0.0, 0.55, up));
   // toward the light: apricot on the sea's edge, rose over it, and a thin clear green-blue before the indigo
-  col = mix(col, uRose, 0.62 * min(1.0, k2 * k2 * come) * exp(-up * up * 42.0)); col = mix(col, uApricot, min(0.9, k6 * k6 * come) * exp(-up * 15.0)); col += vec3(0.01, 0.05, 0.06) * k6 * come * exp(-pow((up - 0.3) * 6.0, 2.0));
+  col = mix(col, uRose, 0.62 * min(1.0, k2 * k2 * come) * exp(-up * up * 42.0)); col = mix(col, uApricot, min(0.9, k6 * k6 * come) * exp(-up * 15.0)); col += vec3(0.01, 0.05, 0.06) * k6 * come * hump((up - 0.3) * 6.0);
   // and across from it the earth's shadow, with its rose hem
-  float away = pow(1.0 - k, 1.6); col = mix(col, uBelt, 0.5 * away * exp(-pow((up - 0.17) * 11.0, 2.0)) * (1.0 - 0.4 * uDawn));
+  float away = pow(1.0 - k, 1.6); col = mix(col, uBelt, 0.5 * away * hump((up - 0.17) * 11.0) * (1.0 - 0.4 * uDawn));
   // cloud: long thin bars low over the sea, and a rippled sheet higher up. Lit from below
   float bars = texture2D(uNoise, vec2(dot(d.xz, vec2(-uSunWay.y, uSunWay.x)) * 0.55 + uCloud.z * 0.2, up * 5.2 + 0.1)).r * 0.7 + texture2D(uNoise, vec2(dot(d.xz, vec2(-uSunWay.y, uSunWay.x)) * 1.7, up * 13.0)).g * 0.3;
   vec2 q = d.xz / (up + 0.2); q = vec2(dot(q, uCloud.xy) - uCloud.z, dot(q, vec2(-uCloud.y, uCloud.x))); float sheet = texture2D(uNoise, q * vec2(0.07, 0.16)).r * 0.55 + texture2D(uNoise, q * vec2(0.5, 0.21) + 0.3).g * 0.45;
   float cloud = max(smoothstep(0.54, 0.68, bars) * smoothstep(0.015, 0.05, up) * smoothstep(0.34, 0.14, up), smoothstep(0.52, 0.8, sheet) * smoothstep(0.12, 0.35, up) * 0.6) * uCloud.w;
   col += starsAt(d) * (1.0 - cloud);
   col = mix(col, mix(air * 0.62 + uAirHigh * 0.25, mix(uRose, uApricot, k6), min(0.92, k2 * come) * exp(-up * 2.4)), cloud);
-  float m = max(0.0, dot(d, uMorning.xyz)); col += vec3(0.95, 0.93, 0.86) * uMorning.w * (smoothstep(0.999975, 0.999994, m) * 2.4 + pow(m, 22000.0) * 0.5 + pow(m, 900.0) * 0.045);
+  float m = clamp(dot(d, uMorning.xyz), 0.0, 1.0); col += vec3(0.95, 0.93, 0.86) * uMorning.w * (smoothstep(0.999975, 0.999994, m) * 2.4 + pow(m, 22000.0) * 0.5 + pow(m, 900.0) * 0.045);
   return mix(air, col, smoothstep(-0.004, 0.03, up));
 }
 `;
