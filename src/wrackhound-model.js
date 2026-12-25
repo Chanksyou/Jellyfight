@@ -14,6 +14,7 @@ import { SHARED, lit } from './jungle-shader.js';
 import { LOOK } from './look.js';
 import { hills, hostile } from './vfx.js';
 import { LIKENESS, LIKENESS_FRAGMENT, LIKENESS_VERTEX } from './shore-mirror.js';
+import { MARK, markUniforms } from './shore-mark.js';
 
 const { sin, cos, exp, sqrt, abs, min, max, floor, hypot, atan, atan2, acos, PI, pow } = Math, TAU = PI * 2;
 const clamp = (v, a = 0, b = 1) => max(a, min(b, v)), mix = (a, b, k) => a + (b - a) * k, wrap = (a) => atan2(sin(a), cos(a));
@@ -134,21 +135,17 @@ void main() {
 const FHEAD = (mirror) => `${SHARED}
 #include <common>
 #include <logdepthbuf_pars_fragment>
-uniform vec3 uRot, uRotEdge, uGhost, uIris, uSaltBead; uniform float uSick, uLine, uHope, uFlash, uRage, uRimK, uLid, uGone, uWell, uLift; uniform vec4 uMark;
+uniform vec3 uRot, uGhost, uIris, uSaltBead; uniform float uSick, uLine, uHope, uFlash, uRage, uRimK, uLid, uGone, uWell, uLift;
 varying vec3 vN, vV, vL, vRest, vComb, vCol; varying vec4 vOwn; flat varying float vKind; varying float vHaze;
 ${mirror ? LIKENESS_FRAGMENT : ''}
+${MARK}
 float along() { return clamp((vRest.z + 0.2) / 0.5, 0.0, 1.0); }          // 0 at its rump, 1 at its nose: the way it heals, as uLine climbs
 float sickHere() { return uSick * smoothstep(uLine - 0.1, uLine + 0.02, along()); }
 float edgeOf() { return uSick * smoothstep(0.08, 0.0, abs(along() - uLine)) * step(0.01, uLine); }
-float grit(vec3 p) { vec3 q = p * 9.0; return texture2D(uNoise, q.zy + q.x * 0.61).b * 0.55 + texture2D(uNoise, q.zy * 0.47 + q.xx * vec2(0.31, 0.83) + 0.37).b * 0.45; }
-// the mark: streaks torn through its coat, burning in the middle, breaking up into grains toward their edges, with loose grains beside them
-vec3 markAt(vec3 p, float s, float rim, float keep) {
-  vec2 q = vec2(p.z * 1.5 + p.x * 0.7, p.y * 0.62 + p.x * 0.2); float f = texture2D(uNoise, q + 0.13).r + 0.16 * (texture2D(uNoise, q * 3.3).g - 0.5), h = texture2D(uNoise, q * 0.6 + 0.61).r;
-  float bare = uMark.z + 0.09 * smoothstep(0.15, 0.27, p.y) - 0.22 * uRage, d = abs(f - 0.5), patches = smoothstep(bare, bare + 0.14, h), g = grit(p);
-  float core = smoothstep(uMark.x, uMark.x * 0.25, d), skirt = smoothstep(uMark.x * 3.2, uMark.x * 0.5, d), grain = smoothstep(0.50, 0.57, g), speck = smoothstep(0.60, 0.66, g);
-  float hot = patches * (core * (0.22 + 0.78 * grain) + skirt * grain * 0.55 + speck * smoothstep(uMark.x * 7.0, 0.0, d));
-  hot *= keep * (0.85 + 0.15 * sin(uT * 2.7 + p.z * 22.0)) * (1.0 + 0.5 * uRage);
-  return s * (uRot * hot * uMark.y + uRotEdge * rim * uRimK * (0.45 + 1.0 * grain));
+// the shore's mark (shore-mark.js), asked once a strand in the fur; angry it burns harder
+vec3 markOn(vec3 p, float s, float rim, float keep) {
+  vec2 m = markAt(p, 0.37) * keep * s; float throb = 0.85 + 0.15 * sin(uT * 2.7 + p.z * 22.0);
+  return (mix(uMarkEdge * 0.5, uMark, smoothstep(0.1, 0.5, m.x)) * m.x * throb * (1.0 + 0.5 * uRage) + uMarkEdge * 0.1 * m.y) * uMarkK.x + uMarkEdge * rim * s * uRimK;
 }
 // (it takes the place of the fur's own colour, so it stays deep pink on the pale mane)
 vec3 burn(vec3 col, vec3 mark) { return col * (1.0 - 0.88 * smoothstep(0.0, 0.45, max(mark.r, mark.b))) + mark; }
@@ -195,7 +192,7 @@ ${START(mirror)}
     vec3 h = normalize(v + uMoonDir); float wet = kind > 0.5 && kind < 2.5 ? 1.0 : kind > 2.5 && kind < 4.5 ? 0.6 : 0.0;
     col += (uMoon * pow(max(0.0, dot(bent, h)), 40.0) * 0.7 + uSky * pow(1.0 - abs(dot(bent, v)), 3.0) * 0.25) * wet * (kind > 1.5 && kind < 2.5 ? 0.35 : 1.0);
     if (wet < 0.1) col += (0.05 + well) * uSky * rim * 0.35 * (0.4 + 0.9 * stroke);                                             // the sky along the fur's edge
-    col = burn(col, markAt(vRest, s, rim * furry * mix(1.0, 0.45, face), furry * mix(1.0, 0.45, face)) * (0.45 + 0.75 * mix(1.0, stroke, furry)));
+    col = burn(col, markOn(vRest, s, rim * furry * mix(1.0, 0.45, face), furry * mix(1.0, 0.45, face)) * (0.45 + 0.75 * mix(1.0, stroke, furry)));
     if (kind > 1.5 && kind < 2.5) col += uRot * s * 0.10 * uRage;
   }
   col += edgeOf() * (uPulse + 0.25) * 0.8;
@@ -215,7 +212,7 @@ ${START(mirror)}
     hair *= mix(vec3(1.0), vec3(0.80, 0.74, 0.70), mane * smoothstep(0.35, 0.0, t));
     vec3 T = normalize(vComb + n * 0.25 * (strand - 0.5)); float th = dot(T, h), gleam = pow(max(0.0, sqrt(max(0.0, 1.0 - th * th))), 60.0) * max(0.0, dot(n, uMoonDir) * 0.6 + 0.4);
     col = hair * vL * 2.0 + uMoon * gleam * (0.05 + hair) * 0.55 * strand + (0.04 + hair) * uSky * rim * t * 0.5;
-    col = burn(col, markAt(vRest, s, rim * smoothstep(0.1, 0.8, t) * mix(1.0, 0.32, mane), mix(1.0, 0.6, mane * smoothstep(0.1, 0.6, t))) * (0.35 + 0.95 * strand));
+    col = burn(col, markOn(vRest, s, rim * smoothstep(0.1, 0.8, t) * mix(1.0, 0.32, mane), mix(1.0, 0.6, mane * smoothstep(0.1, 0.6, t))) * (0.35 + 0.95 * strand));
   }
   col += edgeOf() * (uPulse + 0.25) * 0.8;
 ${TAIL(mirror)}`;
@@ -265,10 +262,10 @@ export class WrackhoundModel {
     this.feet = STANCE.map(([x, z]) => ({ x, z, up: 0 }));
     this.ghosts = Array.from({ length: GHOSTS }, () => ({ on: false, x: 0, z: 0, yaw: 0, gait: 0, k: 1 }));   // its reflections run loose: in the world's own metres from `home`, like the pose
     this.sick = 1; this.line = -1; this.hope = 0; this.rage = 0; this.own = 1;
-    const c = (n, d) => ({ value: lit(n, d) }), v = (n) => ({ value: n }), U0 = world.uniforms, [wide, bright, bare] = LOOK.nums('wrackhound-mark', [0.03, 1.5, 0.5]);
+    const c = (n, d) => ({ value: lit(n, d) }), v = (n) => ({ value: n }), U0 = world.uniforms;
     this.rows = () => Array.from({ length: BONES * 3 }, () => new THREE.Vector4());
     const U = this.uniforms = { ...U0, uBones: v(this.rows()), uGround: v(home.y), uSick: v(1), uLine: v(-1), uHope: v(0), uFlash: v(0), uRage: v(0), uLid: v(1), uMane: v(0.3), uBreath: v(0), uSwing: v(new THREE.Vector3()), uSink: v(1), uGone: v(0), uLift: v(1),
-      uRot: U0.uCorrupt || c('shore-corrupt', '#ff2f9e'), uRotEdge: U0.uCorruptEdge || c('shore-corrupt-edge', '#ff2f9e'), uRimK: v(LOOK.num('wrackhound-rim', 1.2)), uMark: v(new THREE.Vector4(wide, bright, bare, 0)), uWell: v(LOOK.num('wrackhound-well', 1.35)),
+      uRot: U0.uCorrupt, uRimK: v(LOOK.num('wrackhound-rim', 1.2)), ...markUniforms(U0), uWell: v(LOOK.num('wrackhound-well', 1.35)),
       uIris: c('wrackhound-eye', '#ffb02e'), uSaltBead: c('wrackhound-bead', '#dfe9f4'), uGhost: v(hostile('wrackhound').clone().convertSRGBToLinear()) };
     this.holder = new THREE.Group(); this.holder.name = 'wrackhound';
     const mat = (vs, fs, uniforms, more = {}) => new THREE.ShaderMaterial({ uniforms, vertexShader: vs, fragmentShader: fs, side: THREE.DoubleSide, ...more });
