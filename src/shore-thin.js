@@ -1,29 +1,32 @@
-// The Paleshore's one trap. Here and there on the pan a skin of clear salt lies over a pocket of old brine (`land.thins`: shore-land.js digs them). It carries a
-// weight for about a second, cracks racing out from under it, then breaks: whoever is on it drops in to the knees. It never hurts. Light feet that keep moving get
-// across, a heavy bug doesn't. It grows back while the shore sleeps, and never where the river has come.
+// The Paleshore's clear salt, which its tide comes up through. Here and there on the pan a skin of clear salt lies over a pocket of old brine (`land.thins`:
+// shore-land.js digs them). It carries whoever swims on to it or stands there, for as long as they like. Come down on it from a jump and it breaks: old brine that
+// stings and slows until you are out. A heavy bug falls through by itself and wades. And the tide held under the salt breaks it, from below (shore-tide.js). It
+// grows back while the shore sleeps, and it melts for good, with no burst, where the river has come
 //
 // What it does to a run is `tick`, how it looks is `update` (shore.js PARTS). Costs: one draw for all the skins.
 import * as THREE from 'three';
 import { LOOK } from './look.js';
-import { bus } from './events.js';
+import { bus, PLAYER } from './events.js';
 import { juice } from './juice.js';
 import { HALF, rng } from './jungle-land.js';
 import { SHARED } from './jungle-shader.js';
 import { SALT } from './shore-salt.js';
+import { corruption } from './vfx.js';
 import { SKY } from './shore-horizon.js';
+import { Tide } from './shore-tide.js';
 
 // Every number of it: guesses, to be judged by playing
 export const THIN = {
   on: true,         // the switch: false, and no pocket is dug and no skin grows
-  holds: 1,         // s it carries a jelly that stands on it
-  light: 0.3,       // how much of its weight a jelly at full speed puts on it
-  landing: 0.3,     // how much of all it can carry a landing takes: half again from a full jump, half from a step down
-  bug: 0.034,       // m: a bug this big weighs what the jelly does (a Cockroach), a bigger one more
-  eases: 0.7,       // how much of its strength comes back in a second once nobody is on it
+  lands: 0.07,      // m: coming down on it from higher than this breaks it (a full jump is 0.2); swimming on and standing never do
+  hurt: 2,          // Health, before the stage's `power`, that the old brine under it takes when it does
+  slow: 0.35,       // the share of its speed the jelly loses in a broken one, until it is out
+  heavy: 0.044,     // m: a bug bigger than this falls through (a Praying mantis, a Stag beetle; not a House spider)
+  stuck: 0.7,       // the share of its speed any bug loses down there
   back: 20,         // s it takes to grow back
 };
 
-const TAU = Math.PI * 2, STILL = 3, MOST = 7;       // STILL: s a broken skin lies open before it starts back; MOST: the most skins there are
+const TAU = Math.PI * 2, STILL = 3, MOST = 9;       // STILL: s a broken skin lies open before it starts back; MOST: the most skins there are
 const f = (x) => x.toFixed(5), flat = (a, b, c, d) => Math.hypot(a - c, b - d);
 const _p = new THREE.Vector3();
 const say = (what, pos, hard) => bus.emit('shore_sound', { what, pos, hard });
@@ -67,6 +70,7 @@ varying vec3 vW, vN; varying vec4 vAt; flat varying vec4 vThin, vFrom; varying f
 void main() {
   int i = int(aAt.x + 0.5); vThin = uThin[i]; vFrom = uFrom[i]; vAt = aAt; vW = position; vN = vec3(0.0, 1.0, 0.0); vShow = 1.0;
   float own = aAt.y, t = vThin.z; vec3 off = position - vec3(aMid.x, position.y, aMid.y);
+  vW.y += 0.012 * vThin.x * smoothstep(0.0, 0.6 * vThin.w, vAt.z) * step(1.0, vThin.y);        // the swell under it: it bulges
   if (vThin.y < 1.0) {
     // broken. What was under it goes first, the pieces tip and slide under; round the rim some are left leaning, till it grows back over them
     float stays = step(aMid.z, 0.3 * vThin.w) * step(own, 0.6), go = smoothstep(0.0, 0.3, t - distance(aMid.xy, vFrom.xy) * 1.1), a = own * 40.0, back = smoothstep(0.0, 0.12, vThin.y);
@@ -85,7 +89,7 @@ const THIN_FRAGMENT = /* glsl */`
 ${SHARED}
 ${SKY}
 ${SALT}
-uniform sampler2D uLand; uniform vec3 uSaltA, uSaltB, uBrine; uniform vec4 uGlass;   // uGlass: look.css --shore-thin
+uniform sampler2D uLand; uniform vec3 uSaltA, uSaltB, uBrine, uSwellLit; uniform vec4 uGlass;   // uGlass: look.css --shore-thin
 varying vec3 vW, vN; varying vec4 vAt; flat varying vec4 vThin, vFrom; varying float vShow, vAir;
 float dice(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 // hairlines out from a point: each bends its own way and ends where it likes
@@ -112,6 +116,11 @@ void main() {
   // old air is frozen under it: strings of small flat bubbles, a little way down
   vec2 under = p - v.xz / max(0.35, v.y) * 0.007;
   for (int i = 0; i < 2; i++) { float cell = i == 0 ? 0.0135 : 0.0075; vec2 g = floor(under / cell), q = fract(under / cell) - 0.5; float own = dice(g + vAt.x * 7.0), w = 0.12 + 0.24 * dice(g + 3.0), d = length(q - 0.4 * (vec2(dice(g + 11.0), dice(g + 23.0)) - 0.5)), s = px / cell, on = step(0.66, own) * smoothstep(0.5, 0.64, texture2D(uNoise, under * 2.6 + 0.37).g); col += uSaltB * light * on * uGlass.z * (smoothstep(w + s, w, d) * 0.35 + smoothstep(0.08 + s, 0.02, abs(d - w)) * 0.65) * (1.0 - white) * min(1.0, 1.3 * w / s); }
+  // the tide coming up under it: cold light from below, and bubbles in a rush, growing as they rise
+  if (load > 0.0 && vThin.y >= 1.0) {
+    float rush = 0.0; for (int i = 0; i < 3; i++) { float cell = 0.03 - 0.007 * float(i); vec2 g = floor(under / cell + float(i) * 3.7), q = fract(under / cell + float(i) * 3.7) - 0.5; float own = dice(g + 5.0 * float(i)), u = fract(uT * (1.6 + own) + own * 9.0), d = length(q - 0.4 * (vec2(dice(g + 11.0), dice(g + 23.0)) - 0.5)), w = 0.06 + 0.26 * u; rush += (smoothstep(w, w * 0.7, d) * 0.4 + smoothstep(0.09, 0.02, abs(d - w))) * smoothstep(0.0, 0.2, u) * smoothstep(1.0, 0.8, u) * step(1.0 - load, dice(g + 41.0)); }
+    col += uSwellLit * uEmit * load * (0.05 + 0.1 * load + 0.24 * rush) * (1.0 - 0.6 * white);
+  }
   // a few old hairlines in it, and the new ones: from under the feet first, then along the edges it will break by
   vec2 w1 = vFrom.zw + size * 0.5 * vec2(sin(vAt.x * 2.4), cos(vAt.x * 2.4)), w2 = vFrom.zw - size * 0.42 * vec2(sin(vAt.x * 2.4 + 0.9), cos(vAt.x * 2.4 + 0.9));
   float old = max(star(p - w1, 7.0, size * 0.55, vAt.x + 0.2, 0.0004, px), star(p - w2, 5.0, size * 0.4, vAt.x + 3.7, 0.0004, px)), reach = size * 2.2 * load, fresh_ = 0.0;
@@ -144,7 +153,9 @@ class Thins {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setIndex(ix); g.computeVertexNormals();
       const o = s.solid = new THREE.Mesh(g, none); o.name = 'thin salt'; o.position.set(s.x, s.top, s.z); o.userData.noCollide = o.userData.noCameraFade = true; root.add(o); this.solids.push(o);
     }
-    bus.on('land', ({ pos, drop }) => { for (const s of this.list) if (s.whole && this.holds(s, pos)) { if (s.load < 0.05) s.from.copy(pos); s.load += THIN.landing * Math.min(1.5, 0.5 + drop * 5); } });
+    this.beat = 0; this.heavy = THIN.heavy * (corruption.on ? LOOK.num('jungle-corrupt-size', 1) : 1);
+    // (`thrown`: the tide has just thrown the jelly, and where that comes down is not its doing: shore-tide.js)
+    bus.on('land', ({ pos, drop }) => { if (!this.thrown && drop > THIN.lands) this.fell = this.list.find((s) => s.whole && !s.load && this.holds(s, pos)); this.thrown = false; });
   }
   holds(s, p) { const d = flat(p.x, p.z, s.x, s.z); return d < s.r * 1.4 && d < s.edge(Math.atan2(p.z - s.z, p.x - s.x)); }
   // whole, it carries whoever comes: the jelly on its sheet, the bugs because the ground they crawl on (bug-crawl.js `over`) is that much higher there
@@ -155,23 +166,31 @@ class Thins {
   }
 
   tick(run, dt) {
-    const P = run.player, p = P.position, bugs = run.enemies.list, { crawl } = run.enemies;
+    const { crawl, list } = run.enemies, P = run.player.position, { fell } = this, beat = (this.beat -= dt) <= 0; this.fell = null; if (beat) this.beat = 0.1;
+    const bugs = beat ? list.filter((e) => !e.dead && !e.proxy && !e.under && !e.T.fly) : [];
     for (const s of this.list) {
-      if (!s.whole) { this.mend(s, run, dt); continue; }
+      const wet = (p) => p.y < s.top - 0.008 && this.holds(s, p);
+      if (!s.whole) {
+        this.mend(s, run, dt); if (!beat) continue;
+        if (wet(P)) bus.emit('status_applied', { targetId: PLAYER, status: 'slow', strength: THIN.slow, duration: 0.25 });
+        for (const e of bugs) if (wet(e.pos)) bus.emit('status_applied', { targetId: e.id, status: 'wade', more: THIN.stuck, duration: 0.25 });
+        continue;
+      }
       if (!s.laid) this.lay(s, crawl, true);       // (from the first moment of play on, so the bugs' map of the floor, made before, leads them over it: bug-nav.js)
-      const was = s.load; let weight = 0, heavy = 0, on = null;
-      if (P.grounded && Math.abs(p.y - s.top) < 0.02 && this.holds(s, p)) { weight = heavy = 1 - (1 - THIN.light) * Math.min(1, P.speed / P.cfg.walkSpeed); on = p; }
-      for (const e of bugs) if (!e.dead && !e.proxy && !e.under && e.grounded && Math.abs(e.pos.x - s.x) < 0.4 && Math.abs(e.pos.z - s.z) < 0.4 && this.holds(s, e.pos)) { const w = (e.r / THIN.bug) ** 1.5; weight += w; if (w > heavy) { heavy = w; on = e.pos; } }
-      if (on) { if (was < 0.05) s.from.copy(on); s.load += weight * dt / THIN.holds; } else s.load = Math.max(0, s.load - THIN.eases * dt);
-      const ticks = Math.floor(s.load * 5); if (ticks > s.told) say('thin-crack', s.from.clone(), Math.min(1, s.load)); s.told = ticks;
-      if (s.load >= 1) this.break(s, run, on || s.from);
+      if (this.awakeAt(s.x, s.z) > 0.5) { this.break(s, run, s.from.set(s.x, s.top, s.z)); continue; }      // the river has come, and it melts from under
+      if (run.phase !== 'explore') continue;      // (in a Boss fight it carries anyone)
+      // swimming on to it, it creaks: it holds, but only just
+      const on = Math.abs(P.y - s.top) < 0.02 && this.holds(s, P); if (on && !s.on) say('thin-crack', P.clone(), 0.3); s.on = on;
+      if (s === fell) {
+        this.break(s, run, P); juice.feel('impact');
+        bus.emit('damage_taken', { targetId: PLAYER, amount: THIN.hurt, source: 'thin-salt', at: new THREE.Vector3(s.x, s.top - 0.03, s.z) });
+      } else if (!s.load) { const e = bugs.find((e) => e.r > this.heavy && e.grounded && Math.abs(e.pos.y - s.top) < 0.03 && flat(e.pos.x, e.pos.z, s.x, s.z) < s.r * 0.6); if (e) this.break(s, run, e.pos); }
     }
   }
   break(s, run, at) {
-    const { fx, enemies, player: P } = run, mine = P.grounded && Math.abs(P.position.y - s.top) < 0.02 && this.holds(s, P.position);
+    const { fx, enemies } = run;
     s.whole = false; s.load = 1; s.back = s.since = 0; s.from.copy(at); this.lay(s, enemies.crawl, false);
-    for (const e of enemies.list) if (!e.dead && !e.under && e.grounded && this.holds(s, e.pos) && !e.proxy) e.grounded = false;   // (it falls in, as anything does)
-    if (mine) juice.feel('impact');
+    for (const e of enemies.list) if (!e.dead && !e.under && e.grounded && this.holds(s, e.pos)) if (!e.proxy) e.grounded = false;   // (it falls in, as anything does)
     _p.set(at.x, s.top + 0.005, at.z); fx.burst(_p, this.dust, 14, 0.0055, 0.42, s.top - 0.02);
     this.shore?.ripples.push(at.x, at.z, 0.07, 1.6); say('thin-break', s.from.clone(), Math.min(1, 0.5 + s.r * 2));
   }
@@ -182,7 +201,7 @@ class Thins {
     if ((s.back += dt / (THIN.back - STILL)) >= 1) this.heal(s);
   }
   heal(s) { s.whole = true; s.back = 1; s.load = s.seen = s.told = s.since = 0; }
-  sleep() { this.list.forEach((s) => this.heal(s)); }
+  sleep() { this.list.forEach((s) => this.heal(s)); this.thrown = false; this.fell = null; }
 
   update(dt, { shore }) {
     this.shore = shore;
@@ -191,6 +210,9 @@ class Thins {
 }
 
 export function buildThins(ctx) {
-  const thins = new Thins(ctx);
-  return { thins, solids: thins.solids, tick: (run, dt) => thins.tick(run, dt), update: (dt, view) => thins.update(dt, view), sleep: () => thins.sleep() };
+  const thins = new Thins(ctx), tide = new Tide(ctx, thins);
+  return {
+    thins, tide, solids: thins.solids,
+    tick(run, dt) { thins.tick(run, dt); tide.tick(run, dt); }, update(dt, view) { thins.update(dt, view); tide.update(); }, sleep() { thins.sleep(); tide.clear(); },
+  };
 }

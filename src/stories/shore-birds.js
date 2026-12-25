@@ -103,7 +103,7 @@ story('shore/birds-at-a-living-spring', {
   setup() { night(); },
   play() {
     const F = main(); night({ x: F.x, z: F.z, r: 0.75 }); const B = birds(), mine = B.birds.filter((a) => a.flock === F), rest = B.birds.filter((a) => a.flock !== F), first = modes(mine), colour = Math.min(...mine.map((a) => a.colour)); B.next = 1e9; F.rest = 1e9;
-    pass(1); const a = mine[0]; let best = null; for (let i = 0; i < 90; i++) { const r = 0.3 - i * 0.0024, p = { x: a.x + Math.sin(i * 2.4) * r, z: a.z + Math.cos(i * 2.4) * r }; if (!best && B.wet(p.x, p.z) > 0.01 && B.canGo(a.x, a.z, p.x, p.z)) best = p; }
+    pass(1); const a = mine[0]; let best = null; for (let i = 0; i < 90; i++) { const r = 0.3 - i * 0.0024, p = { x: a.x + Math.sin(i * 2.4) * r, z: a.z + Math.cos(i * 2.4) * r }; if (!best && B.wet(p.x, p.z) > 0.01 && B.canGo(a.x, a.z, p.x, p.z) && far(F, p.x, p.z) < 0.4) best = p; }      // (no further out than a flock strays from its middle)
     best ||= mine.at(-1).home; stub(B, 'clouds', () => [best]); let fed = 0, n = 0; const before = far(a, best.x, best.z);
     pass(40, () => { for (const b of mine) if (b.mode === 'feed') { n++; if (wet(b)) fed++; } }); const near = Math.min(...mine.map((b) => far(b, best.x, best.z)));
     return ok(first.every((m) => m === 'feed') && colour === 1 && near < 0.15 && fed / n > 0.35 && rest.length > 0 && rest.every((b) => b.mode === 'asleep' && b.colour === 0), { first, colour, before, near, fed: fed / n, rest: modes(rest) });

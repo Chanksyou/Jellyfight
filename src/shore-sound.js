@@ -91,6 +91,19 @@ export const SOUNDS = {
     for (let i = 0, k = 4 + take * 2, at = t + 0.24; i < k; i++, at += rnd(0.05, 0.13)) { const f = rnd(300, 620); tone(c, out, at, f, f * 1.6, 0.06, 0.32 * (1 - i / (k + 2))); }
     for (let i = 0; i < 3; i++) splinter(c, aside(c, out, rnd(-0.5, 0.5)), t + rnd(0.45, 1), rnd(1500, 2300), 0.12, 0.16);
   } },
+  // the sleeper lets its breath down on the sealed-in sea: a long push of low water, going away under the ground
+  'tide-swell': { level: 0.075, reach: 9, gap: 2, long: 3, takes: 2, own: true, play(c, out, t, n, hard, take) {
+    hiss(c, out, n, t, 240, 900, 0.7, 3, 0.7, 0.9); tone(c, out, t + 0.1, 150 - 20 * take, 88, 1.3, 0.5, 'triangle'); hiss(c, out, n, t + 0.5, 2600, 4200, 1.2, 2, 0.1, 0.8);
+  } },
+  // it has found a thin place: a boil that climbs till the salt gives
+  'tide-rise': { level: 0.075, reach: 5, gap: 0.05, long: 1.1, takes: 3, own: true, play(c, out, t, n, hard, take) {
+    hiss(c, out, n, t, 420, 2600, 1.1, 1.1, 0.5, 1); for (let i = 0, k = 13 + take * 2; i < k; i++) { const u = Math.sqrt(i / k), f = 260 + 520 * u * rnd(0.8, 1.2); tone(c, aside(c, out, rnd(-0.5, 0.5)), t + 1.05 * u, f, f * 1.7, 0.05, 0.2 + 0.3 * u); }
+  } },
+  // and it does: a hard slap of water going up, the rush of it, and all of it coming down again as rain
+  'tide-burst': { level: 0.1, reach: 6, gap: 0.05, long: 1.5, takes: 3, own: true, play(c, out, t, n, hard, take) {
+    hiss(c, out, n, t, 3800, 700, 0.6, 0.12, 0.9); tone(c, out, t, rnd(210, 250), 62, 0.3, 0.9); hiss(c, out, n, t + 0.02, 900, 2400, 0.6, 0.7, 0.6, 0.06);
+    for (let i = 0, k = 9 + take * 3; i < k; i++) { const f = rnd(700, 1700), at = t + 0.55 + rnd(0, 0.85); tone(c, aside(c, out, rnd(-0.8, 0.8)), at, f, f * 1.5, 0.04, 0.2); hiss(c, out, n, at, 5200, 3400, 1, 0.03, 0.16); }
+  } },
   // low, soft and through the nose: two notes. Down; or up, as if asking; or down, with another answering from beside it
   'bird-call': { level: 0.05, reach: 9, gap: 0.5, long: 1, takes: 3, play(c, out, t, n, hard, take) {
     const say = (to, at, hz, end, dur, k) => {
