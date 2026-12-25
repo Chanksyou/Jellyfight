@@ -1396,6 +1396,10 @@
 
 
   /* the coast: what swims there (coast-swimmers.js) */
+  --coast-swim-back: #1c2a33;    --coast-swim-side: #9fb2bd;     --coast-swim-ray: #57504a;     /* a fish from above and from its side; a ray, near the sand's own colour */
+  --coast-swim-far: #141b2c;     /* the back and the seabirds far out (the Loosed have --coast-well-loosed: they are the same jellies) */
+  --coast-swim-look: 0.6 1.05 0.9 0.45;    /* how bright a shoal's sparks are, the Loosed's light, a fish's silver, how dark their shadows are */
+  --coast-swim-back-every: 90 150;       /* s from one coming up of the far back to the next (a first guess) */
 
   /* --- the dawn (act 4's living room): each value at 6:00 AM, then "-late" at 8:00 AM; the look moves between
      them across the 3 minutes. A bit brighter than the night but still dim, so cool friendly and hot hostile
