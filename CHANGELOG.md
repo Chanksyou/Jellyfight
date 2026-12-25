@@ -2,6 +2,10 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1187 ends the healed Gloamwing's greeting after a second where it has no way round the jelly, so it no longer hangs in front of the view when the jelly is down the drop beside its high ground.
+
+v1186 gives the Gloamwing's dust its three own colours: two of them were written with a comma the game can't read, so they came out white.
+
 v1185 makes the healed Gloamwing keep to each turn for a moment when it greets the jelly near the rim of its high ground, and hang there facing the jelly where neither way round is open, instead of changing direction every frame.
 
 v1184 makes the healed Gloamwing turn back when the way round you would leave its high ground: greeted near the rim, it used to slide through the jelly.
