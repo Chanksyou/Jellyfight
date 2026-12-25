@@ -416,7 +416,7 @@ ${kind.lichen ? `  { vec2 q = vec2(vUv2.x, vUv2.y * 2.0 - 1.0), at = (cameraPosi
   if (kind.bog) { cut('vWet = uPosed', 'vTint = mix(vTint, vec3(dot(vTint, vec3(0.3, 0.5, 0.2))) * vec3(0.72, 0.76, 0.84), smoothstep(0.95, 0.6, texture2D(uKind, onMap(aRoot.xz)).b)); vWet = uPosed'); return; }   // (it goes grey, and then white)
   Object.assign(material.uniforms, { uShaken, uDusk: { value: new THREE.Vector4(...LOOK.nums('shore-plant-dusk', [0.84, 0.98, 1.24, 0.42])) }, uWaken: { value: new THREE.Vector3(...LOOK.nums('shore-plant-light', [0.8, 1.15, 0.6])) } });
   // (each in its own time: they open one after another as the river's coming goes over them. A tall one right against the camera isn't there)
-  cut('void main() {', `${LIFE}void main() { float woke = smoothstep(0.45 * aTurn.w, 0.45 * aTurn.w + 0.55, awakeAt(aRoot.xz)) * (1.0 - 0.9 * smoothstep(uFoot.w, uFoot.w * 0.8, dice(aTurn.w, 5.0))), jolt = jolted(uShaken[0], aTurn.w) + jolted(uShaken[1], aTurn.w);`);
+  cut('void main() {', `${LIFE}void main() { float woke = smoothstep(0.3 * aTurn.w, 0.3 * aTurn.w + 0.4, awakeAt(aRoot.xz)) * (1.0 - 0.9 * smoothstep(uFoot.w, uFoot.w * 0.8, dice(aTurn.w, 5.0))), jolt = jolted(uShaken[0], aTurn.w) + jolted(uShaken[1], aTurn.w);`);
   cut('mix(0.13, 1.0, clamp(high', 'mix(0.42, 1.0, clamp(high');   // (out on the salt no other leaves stand over their feet)
   cut('float size = aRoot.w;', 'float size = aRoot.w * mix(1.0, smoothstep(0.16, 0.42, distance(aRoot.xyz + vec3(0.0, uTall * aRoot.w * 0.6, 0.0), cameraPosition)), step(0.06, uTall));');
   cut('clamp(uOpen.x + ', 'clamp(uOpen.x + 0.9 * woke + ');
