@@ -20,7 +20,7 @@ const puff = (n, at = 0.2) => (b) => { const f = b.front(at); b.splash(f.x, f.z,
 export const ACTS = {
   // over on its side in the wet, then the other, legs going; up, and a shake
   roll: { odds: 2.2, lies: true, make() {
-    const s = side(), w = roll(2.5, 4.5), e = 0.9 + w, K = { lie: [[0, 0], [0.7, 1], [e, 1], [e + 0.7, 0]], roll: [[0, 0], [0.7, 0.15 * s]], neck: [[0, 0], [0.7, -0.2], [e, -0.2], [e + 0.7, 0]], hp: [[0.6, 0]], bend: [[0.6, 0]], jaw: [[0.6, 0.04], [1.2, 0.35], [e, 0.3], [e + 0.5, 0.04]], eye: [[0.6, 1], [1, 0.3], [e, 0.3], [e + 0.4, 1]] };
+    const s = side(), w = roll(2.5, 4.5), e = 0.9 + w, K = { lie: [[0, 0], [0.7, 1], [e, 1], [e + 0.7, 0]], roll: [[0, 0], [0.7, 0.15 * s]], neck: [[0, 0], [0.7, -0.2], [e, -0.2], [e + 0.7, 0]], hp: [[0.6, 0]], bend: [[0.6, 0]], jaw: [[0.6, 0.04], [1.2, 0.35], [e, 0.3], [e + 0.5, 0.04]], eye: [[0.6, 1], [1, 0.3], [e, 0.3], [e + 0.4, 1]], paddle: [[0.7, 0], [1.2, 0.9], [e - 0.2, 0.9], [e + 0.2, 0]] };
     const cues = [[0.7, (b) => { b.quake(b.x, b.z, 0.8); b.splash(b.x, b.z, 8, 0.35); if (b.near) sfx.wrackStep(1); }]]; let t = 1.0, q = s;
     while (t < e - 0.4) { K.roll.push([t + 0.35, 1.15 * q]); K.hp.push([t + 0.3, 0.35 * q]); K.bend.push([t + 0.35, 0.3 * q]); cues.push([t + 0.3, (b) => { b.splash(b.x, b.z, 4, 0.3); if (b.near) sfx.wrackChime(0.5); }]); q = -q; t += roll(0.45, 0.8); }
     K.roll.push([e + 0.4, 0]); K.hp.push([e, 0]); K.bend.push([e, 0]); K.shake = [[e + 0.9, 0], [e + 1.1, 0.8], [e + 1.7, 0.5], [e + 1.9, 0]]; cues.push([e + 1.0, (b) => { if (b.near) sfx.wrackChime(1); b.splash(b.x, b.z, 10, 0.4); }]);
@@ -36,7 +36,7 @@ export const ACTS = {
   // its den: head down, front paws throwing salt back under it; it looks in, and digs on
   dig: { odds: 2, make() {
     const n = 2 + floor(random() * 3), K = { neck: [[0, 0], [0.5, -0.35]], hp: [[0, 0], [0.5, -0.3]], pitch: [[0, 0], [0.5, -0.1]], ahead: [[0, 0]], tl: [[0, 0.05], [0.5, 0.5]], hyaw: [[0.5, 0]] }, cues = []; let t = 0.6;
-    for (let i = 0; i < n; i++) { const m = 4 + floor(random() * 4); for (let q = 0; q < m; q++) { K.ahead.push([t, 0.012], [t + 0.09, -0.014, 'out']); cues.push([t + 0.08, puff(3, 0.14)], ...(q % 2 ? [] : [[t + 0.05, (b) => { if (b.near) sfx.wrackScrabble(); }]])); t += 0.18; } K.hyaw.push([t, 0], [t + 0.3, roll(-0.3, 0.3)], [t + 0.8, 0]); t += roll(0.8, 1.4); }
+    for (let i = 0; i < n; i++) { const m = 4 + floor(random() * 4); for (let q = 0; q < m; q++) { K.ahead.push([t, 0.012], [t + 0.09, -0.014, 'out']); cues.push([t - 0.02, (b) => b.paw(q % 2)], [t + 0.08, puff(3, 0.14)], ...(q % 2 ? [] : [[t + 0.05, (b) => { if (b.near) sfx.wrackScrabble(); }]])); t += 0.18; } K.hyaw.push([t, 0], [t + 0.3, roll(-0.3, 0.3)], [t + 0.8, 0]); t += roll(0.8, 1.4); }
     K.ahead.push([t, 0]); K.neck.push([t, -0.35], [t + 0.5, 0]); K.hp.push([t, -0.3], [t + 0.5, 0]); K.pitch.push([t, -0.1], [t + 0.4, 0]); K.tl.push([t, 0.5], [t + 0.5, 0.05]);
     return { secs: t + 0.7, keys: K, cues };
   } },

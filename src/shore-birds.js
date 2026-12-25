@@ -183,12 +183,8 @@ void main() {
   #include <logdepthbuf_vertex>
   #ifdef GLASS
     float level = at_(4).w; vOver = at.y - level; if (part > 5.5 && at_(part > 6.5 ? 6 : 5).x < 0.3) { vec2 out_ = vec2(cos(turned.x), -sin(turned.x)) * (part > 6.5 ? -1.0 : 1.0); if (dot(out_, normalize(cameraPosition.xz - at.xz)) < -0.15) { gl_Position = vec4(0.0, 0.0, 9.0, 1.0); return; } }     // (a shut wing on its other side is not seen)
-     likeness(at, level); vec3 wave = rippleAt(vGlass.xz); likeness(at + vec3(wave.x, 0.0, wave.y) * min(0.05, vOver * 0.35), level);     // (a ring going by bends it)
-    // all of it lies as far off as the water does; each part a hair further than the one drawn before, so that what is first drawn hides the rest
-    vec4 lies = projectionMatrix * viewMatrix * vec4(vGlass + normalize(cameraPosition - vGlass) * (0.009 - float(gl_VertexID) * 4e-6), 1.0); gl_Position.z = lies.z / lies.w * gl_Position.w;
-    #ifdef USE_LOGARITHMIC_DEPTH_BUFFER
-    vFragDepth = 1.0 + lies.w;
-    #endif
+    // (a ring going by bends it; and each part lies a hair lower than the one drawn before, so that what is first drawn hides the rest)
+    float over = 0.005 - float(gl_VertexID) * 2e-6; likeness(at, level, over); vec3 wave = rippleAt(vGlass.xz); likeness(at + vec3(wave.x, 0.0, wave.y) * min(0.05, vOver * 0.35), level, over);
   #endif
 }`;
 const FRAGMENT = /* glsl */`
