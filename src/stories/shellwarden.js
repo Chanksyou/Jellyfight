@@ -116,12 +116,13 @@ swStory('real-bubbles-reach-her', "The jelly's own Bubbles find her and take her
   const e = startWarden(null, { at: [0, 0.3], bubbles: true }), hp = e.hp; step(60 * 3); const up = hp - e.hp, f = startWarden('long', { at: [0, 0.3], bubbles: true }); whole(f, () => {}); const was = f.hp; step(100); return ok(up > 0 && f.hp < was, { up, stuck: was - f.hp });
 });
 
-swStory('frenzied', 'Under 65% Health she blanches and every wart on her stands up; then her ripples run both ways round at once, two shells go out and both come back, and she leaps twice. Her frenzy itself hurts nobody.', () => {
+swStory('frenzied', 'Under 65% Health she blanches and every wart on her stands up; then her ripples run both ways round at once, two shells go out and both come back, and she leaps twice. Her frenzy itself hurts nobody, and if she comes to it while her arms are stuck it is the first thing she does once she is loose.', () => {
   const S = SK(), e = startWarden(null), B = e.brain, log = record('damage_taken'); e.hp = e.maxHp * 0.6; let white = 0, horns = 0, saw = false; step(60 * 4, () => { saw ||= B.move === 'rage'; white = max(white, B.pose.blanch); horns = max(horns, B.pose.wart); return saw && B.move !== 'rage'; });
   const quiet = !hits(log).length, r = startWarden('reach', { angry: true }); let both = 0, laid = 0; whole(r, () => { const L = r.brain.lanes.slice(0, r.brain.laid); laid = max(laid, L.length); both = max(both, L.filter((q) => q.at === L[0]?.at).length); });
   const s = startWarden('shell', { angry: true, at: [0, 0.5] }); let out = 0, lanes = 0; whole(s, () => { out = max(out, s.brain.flings.filter((q) => q.on).length); lanes = max(lanes, s.brain.flings.filter((q) => q.on && q.lane).length); });
-  const c = startWarden('cloak', { angry: true }); whole(c); const leaps = c.brain.leaps, q = startWarden('long', { angry: true }); whole(q); const stuck = q.brain.secs;
-  return ok(saw && white > 0.8 && horns > 1 && B.rage > 0.9 && quiet && both === 2 && laid === 8 * S.reach.angryLaps && out === 2 && lanes >= 1 && leaps === 2 && stuck === S.reach.angryStuck, say({ saw, white, horns, rage: B.rage, quiet, both, laid, out, lanes, leaps, stuck }));
+  const c = startWarden('cloak', { angry: true }); whole(c); const leaps = c.brain.leaps, q = startWarden('long', { angry: true }); whole(q); const stuck = q.brain.secs, rage = B.rage;
+  const after = [24, 60].map((fps) => { const f = startWarden('long'), F = f.brain; whole(f); f.cool = F.secs - F.t; f.hp = f.maxHp * 0.6; let n = 0; while (n++ < 5 * fps && (F.move === 'stuck' || F.move === 'stand')) G().GAME.step(1 / fps); return F.move; });
+  return ok(saw && white > 0.8 && horns > 1 && rage > 0.9 && quiet && both === 2 && laid === 8 * S.reach.angryLaps && out === 2 && lanes >= 1 && leaps === 2 && stuck === S.reach.angryStuck && after.join() === 'rage,rage', say({ after, saw, white, horns, rage, quiet, both, laid, out, lanes, leaps, stuck }));
 });
 
 swStory('same-on-a-slow-phone', 'At 24, 30 and 60 frames a second each attack takes as long, hits as often and ends with her in the same place, and nothing of her flies off.', () => {

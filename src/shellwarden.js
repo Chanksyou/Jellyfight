@@ -150,7 +150,9 @@ export class Shellwarden {
     else {
       if (!this.met) { this.met = true; this.play('wake', WAKE.secs, WAKE.keys); this.fade = 0.12; e.cool = max(e.cool, WAKE.secs - 0.2); }
       else if (this.move === 'asleep') this.play('stand', 9e9, {});
-      if (!e.angry && e.hp < e.maxHp * e.def.angry && this.move !== 'wake' && this.move !== 'stuck') { e.angry = true; e.cool = max(e.cool, RAGE.secs); this.unfeel(); this.play('rage', RAGE.secs, RAGE.keys); }
+      const due = !e.angry && e.hp < e.maxHp * e.def.angry;
+      if (due && this.move === 'stuck') e.cool = max(e.cool, 0.15);       // (stuck, it waits; but nothing else comes before it once she is loose)
+      if (due && this.move !== 'wake' && this.move !== 'stuck') { e.angry = true; e.cool = max(e.cool, RAGE.secs); this.unfeel(); this.play('rage', RAGE.secs, RAGE.keys); }
       if (this.move === 'wake' && this.now(WAKE.up)) { this.quake(this.x, this.z, 0.9); this.dust(this.x, this.z, 6); juice.feel('impact'); }
       if (this.move === 'rage') this.frenzy(dt);
       if (this.move === 'stuck') this.stuck();
