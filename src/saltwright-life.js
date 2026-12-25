@@ -180,7 +180,7 @@ export class Life {
     let r = random() * sum; this.begin(can.find((k) => (r -= ACTS[k].odds) <= 0) || can[0]);
   }
   // a step along its own nose, never off its ground
-  creep(v, dt) { const b = this.b, x = b.x + sin(b.yaw) * v * dt, z = b.z + cos(b.yaw) * v * dt, ok = fits(b, x, z) || !fits(b, b.x, b.z); if (ok) { b.x = x; b.z = z; b.speed = v; } return ok; }
+  creep(v, dt) { const b = this.b, x = b.x + sin(b.yaw) * v * dt, z = b.z + cos(b.yaw) * v * dt, ok = fits(b, x, z) || !fits(b, b.x, b.z); if (ok) { b.x = x; b.z = z; } return ok; }
   // every frame once it's well; true while its feet may step by themselves
   update(dt, you) {
     const b = this.b; this.shy -= dt;
