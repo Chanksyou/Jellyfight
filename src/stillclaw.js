@@ -39,7 +39,7 @@ export class Stillclaw {
   static bugs = ['roach', 'mantis'];                               // what climbs in over the edge, in shells of salt (run.js stageBugs warms them; how many of each: bosses.kdl swarm)
   constructor(scene, enemies, fx, B, world) {
     this.scene = scene; this.enemies = enemies; this.fx = fx; this.B = B; this.world = world; this.shore = B.shore; this.rise = B.rise;
-    this.kind = 'stillclaw'; this.def = CONTENT.bosses.stillclaw; this.hp = this.maxHp = this.def.hp; this.color = hostile('stillclaw'); this.y0 = B.rise.pan.y;
+    this.kind = 'stillclaw'; this.music = 'stillclaw'; this.def = CONTENT.bosses.stillclaw; this.hp = this.maxHp = this.def.hp; this.color = hostile('stillclaw'); this.y0 = B.rise.pan.y;
     this.model = B.rise.crab; this.model.at.y = this.y0; this.model.awake(); this.pos = V(); this.r = 0.1; this.t = this.st = this.was = this.dt = 0; this.state = 'first'; this.part = 1; this.lately = []; this.since = {}; this.hurtT = this.swarms = this.pinned = 0; this.A = {}; this.queue = []; this.open = this.belly = this.face_ = this.thrown = false;
     this.warn = []; this.signs = []; this.last = {}; this.salt = new Salt(scene, B.shore, this, this.def.skills.salt.most); this.crust = new Crust(scene, B.shore, this); this.worn = new Worn(scene, B.shore, this); this.dread = new Dread(scene, B.shore, this);
     this.v = { x: 0, z: 0 }; this.spin = this.idle = this.snarl = 0; this.then = null;
@@ -127,7 +127,7 @@ export class Stillclaw {
   go(state) { for (const c of this.model.claws) c.free(); for (const w of this.signs) this.unmark(w); this.signs.length = 0; this.salt.spikes(0); for (const l of this.model.legs) { l.to = null; l.hot = 0; } for (const q of this.salt.list.slice()) if (!q.on) this.salt.crumble(q); else { q.crack = 0; q.fast = false; } this.A = {}; this.state = state; this.st = this.was = 0; }
   // it lets you look at it; then it shows you what it is, and the night closes in
   first(dt, P) {
-    const S = this.def.skills.rest, W = this.model.want, t = this.st, up = smooth(0.55, 0.8, t) * smooth(S.start, S.start - 0.35, t); this.square(dt, P, 5); W.still = t < 0.5 ? 1 : 0; W.brows = 1; W.lids = 1.4; W.threat = up; W.roar = W.mouth = up * smooth(0.7, 0.9, t); W.growl = 0.7 * W.roar; W.pitch = -0.14 * up; W.high = 0.23 + 0.07 * up;
+    const S = this.def.skills.rest, W = this.model.want, t = this.st, up = smooth(0.55, 0.8, t) * smooth(S.start, S.start - 0.35, t); this.square(dt, P, 5); W.still = t < 0.5 ? 1 : 0; W.brows = 1; W.lids = 1.4; W.threat = 0.7 * up; W.roar = W.mouth = up * smooth(0.7, 0.9, t); W.growl = 0.7 * W.roar; W.pitch = -0.1 * up; W.high = 0.23;
     if (this.now(0.1)) sfx.stillHush?.(); if (this.now(0.7)) { this.mood(1, 1.1); (sfx.stillRoar || sfx.stillGrowl)(0.8); juice.feel('impact-big'); this.dread.quake(this.at.x, this.at.z, 0.7); }
     if (t > S.start) { this.idle = t; this.next(); }
   }
@@ -138,7 +138,7 @@ export class Stillclaw {
   // The last throw comes once, as soon as it is due; then whatever an attack said comes straight after it (`then`); else it waits its moment, and does one of what fits where the jelly is and
   // what stands, by weight: never the same twice running
   next() {
-    let what = this.then; this.then = null; if (this.due) return this.go('rest'); if (what) this.took(what); else if (!this.idle && Math.random() < this.def.skills.rest.on * this.part / 3) what = this.pick(this.P); this.go(what || 'rest');      // (the later, the oftener it does not wait at all)
+    let what = this.then; this.then = null; if (this.due) return this.go('rest'); if (what) this.took(what); else if (!this.idle && Math.random() < this.def.skills.rest.on * (this.part + 1) / 2) what = this.pick(this.P); this.go(what || 'rest');      // (the later, the oftener it does not wait at all)
   }
   get due() { return !this.thrown && this.hp <= this.maxHp * this.def.skills.throwing.at; }
 
@@ -151,7 +151,7 @@ export class Stillclaw {
     const pick = this.pick(P); this.go(pick);
   }
   beats(S) {
-    const n = this.part - 1, q = Math.random(), still = S.still * [1, 0.9, 0.8][n], wait = ['freeze', still], run = ['scuttle', 0.45], end = ['freeze', 0.6 * still], sham = [this.near > 0.2 ? 'feint' : 'threaten', 0.65];
+    const n = this.part - 1, q = Math.random(), still = S.still * [1, 0.95, 0.9][n], wait = ['freeze', still], run = ['scuttle', 0.45], end = ['freeze', 0.6 * still], sham = [this.near > 0.2 ? 'feint' : 'threaten', 0.65];
     if (this.idle > 1.2) return [run, end]; if (n === 2) return q < 0.5 ? [run, end] : q < 0.75 ? [run, ['scuttle', 0.45], end] : [end, sham];
     return q < 0.4 ? [wait, run, end] : q < 0.65 ? [wait, sham, end] : q < 0.85 ? [['prowl', 0.6], end] : [['threaten', 0.6], run, end];
   }
@@ -159,7 +159,7 @@ export class Stillclaw {
   freeze(dt, P) { this.drive(dt, 0, 0, 16); this.square(dt, P, 3); const W = this.model.want; W.still = 1; W.lids = 1.3; W.brows = 0.8; }
   // low, slowly, sideways round the jelly
   prowl(dt, P, t, secs) { const A = this.at, W = this.model.want, x = P.x - A.x, z = P.z - A.z, d = hypot(x, z) || 1, S = this.def.skills.rest, way = this.A.way ||= Math.random() < 0.5 ? 1 : -1, v = S.speed * smooth(secs, secs - 0.15, t), in_ = max(-1, min(1, (d - S.near) * 4)) * 0.6; this.drive(dt, (z / d * way + x / d * in_) * v, (-x / d * way + z / d * in_) * v); this.square(dt, P, 6); W.crouch = 0.55; W.high = 0.21; W.brows = 1; }
-  threaten(dt, P, t, secs) { const W = this.model.want, k = smooth(0, 0.16, t) * smooth(secs, secs - 0.2, t); this.drive(dt, 0, 0, 14); this.square(dt, P, 6); W.threat = k; W.roar = 0.6 * k; W.mouth = k; W.growl = 0.5 * k; W.pitch = -0.12 * k; W.brows = 1; if (t < dt * 1.5) sfx.stillRoar?.(0.45); }
+  threaten(dt, P, t, secs) { const W = this.model.want, k = smooth(0, 0.16, t) * smooth(secs, secs - 0.2, t); this.drive(dt, 0, 0, 14); this.square(dt, P, 6); W.threat = 0.8 * k; W.roar = 0.6 * k; W.mouth = k; W.growl = 0.5 * k; W.pitch = -0.12 * k; W.brows = 1; if (t < dt * 1.5) sfx.stillRoar?.(0.45); }
   // it makes as if to: coils, throws itself and its claw at you, and stops dead over your head. Nothing there can hit, so nothing is marked
   feint(dt, P, t, secs) {
     const A = this.A, M = this.model, W = M.want, c = M.claws[A.c ??= Math.random() < 0.6 ? 0 : 1], f = M.face, s = sin(f), k = cos(f), go = t > 0.24 && t < 0.34, room = this.near > 0.22; W.brows = 1; this.square(dt, P, 6);
@@ -220,7 +220,7 @@ export class Stillclaw {
 
   // the changes: nothing can hurt it till they are over. The jellies on its back wake, all at once, and scream
   wear(dt, P) {
-    const S = this.def.skills.wear, W = this.model.want, k = this.st / S.time, up = smooth(0.16, 0.26, k) * smooth(0.86, 0.80, k); this.square(dt, P, 5); W.brows = 1; W.lids = 1.4; W.still = k < 0.12 ? 1 : 0; W.crouch = 0.8 * smooth(0, 0.12, k) * (1 - smooth(0.14, 0.2, k)) + 0.7 * smooth(0.8, 0.86, k); W.threat = W.roar = W.mouth = up; W.growl = 0.7 * up; W.pitch = -0.24 * up; W.high = 0.23 + 0.13 * up; W.cracks = 0.15 + 0.4 * k; W.rate = 12;
+    const S = this.def.skills.wear, W = this.model.want, k = this.st / S.time, up = smooth(0.16, 0.26, k) * smooth(0.86, 0.80, k); this.square(dt, P, 5); W.brows = 1; W.lids = 1.4; W.still = k < 0.12 ? 1 : 0; W.crouch = 0.8 * smooth(0, 0.12, k) * (1 - smooth(0.14, 0.2, k)) + 0.7 * smooth(0.8, 0.86, k); W.threat = 0.8 * up; W.roar = W.mouth = up; W.growl = 0.7 * up; W.pitch = -0.12 * up; W.high = 0.23 + 0.02 * up; W.cracks = 0.15 + 0.4 * k; W.rate = 12;
     if (this.now(0.04)) { sfx.stillHush?.(); this.dread.dark(DARK[1], 1.1); }
     if (this.now(S.time * 0.2)) { this.worn.light(); (sfx.stillRoar || sfx.stillGrowl)(1); this.dread.gust(STORM[1]); this.dread.beat(HEART[1]); this.dread.quake(this.at.x, this.at.z, 0.8); juice.feel('impact-big'); }
     if (this.now(S.time * 0.85)) { this.slam(this.at.x, this.at.z, 0, 0, 1.1, 0.4); this.model.land(0.8); juice.shake(LOOK.num('stillclaw-sidle-shake', 0.14)); }
@@ -228,7 +228,7 @@ export class Stillclaw {
   }
   // it tears at its own shell, with both claws, twice; the night is nearly black; and up it goes
   grip(dt, P) {
-    const S = this.def.skills.grip, M = this.model, W = M.want, t = this.st, k = t / S.time, tears = [0.24, 0.46], up = smooth(0.56, 0.64, k) * smooth(1, 0.93, k), f = M.face; this.square(dt, P, 5); W.brows = 1; W.lids = 1.5; W.rate = 12; W.cracks = 0.55 + 0.45 * k; W.still = k < 0.08 ? 1 : 0; W.crouch = 0.8 * smooth(0, 0.1, k) * (1 - up); W.high = 0.21 + 0.1 * up; W.growl = 0.5 + 0.5 * up; W.mouth = 0.5 + 0.5 * up; W.threat = W.roar = up; W.pitch = 0.16 * (1 - up) - 0.22 * up;
+    const S = this.def.skills.grip, M = this.model, W = M.want, t = this.st, k = t / S.time, tears = [0.24, 0.46], up = smooth(0.56, 0.64, k) * smooth(1, 0.93, k), f = M.face; this.square(dt, P, 5); W.brows = 1; W.lids = 1.5; W.rate = 12; W.cracks = 0.55 + 0.45 * k; W.still = k < 0.08 ? 1 : 0; W.crouch = 0.8 * smooth(0, 0.1, k) * (1 - up); W.high = 0.21 + 0.04 * up; W.growl = 0.5 + 0.5 * up; W.mouth = 0.5 + 0.5 * up; W.threat = 0.8 * up; W.roar = up; W.pitch = 0.16 * (1 - up) - 0.12 * up;
     if (k < 0.52) for (const c of M.claws) { const dig = (tears.some((x) => k > x - 0.03 && k < x + 0.06) ? 1 : 0), out = 0.34 - 0.18 * dig; c.guard = false; c.hot = 1; c.open = 1 - dig; c.w = dig ? 40 : 14; c.to.set(this.at.x + cos(f) * c.side * out + sin(f) * 0.12, this.y0 + 0.86 - 0.26 * dig, this.at.z - sin(f) * c.side * out + cos(f) * 0.12); c.way.set(-cos(f) * c.side * 0.6 - sin(f) * 0.3, -0.7, sin(f) * c.side * 0.6 - cos(f) * 0.3).normalize(); } else for (const c of M.claws) c.hot = 1;
     if (this.now(0.04)) { sfx.stillHush?.(); this.dread.dark(DARK[2], 0.9); } tears.forEach((x, i) => { if (this.now(S.time * x)) { _b.set(this.at.x, this.y0 + 0.55, this.at.z); this.fx.impact(_b, this.color, 0.09, 22); this.fx.burst(_b, this.salt.dust, 16, 0.008, 1.1, this.y0); this.dread.spray(_b, _d.set(i ? 0.6 : -0.6, 1, 0).normalize(), 1); M.jolt(_d.set(i ? 1 : -1, 0.3, 0).normalize(), 0.8); sfx.stillSmash(); juice.feel('impact'); } });
     if (this.now(S.time * 0.58)) { (sfx.stillRoar || sfx.stillGrowl)(1); this.dread.gust(STORM[2]); this.dread.beat(HEART[2]); this.dread.quake(this.at.x, this.at.z, 1.2); juice.feel('impact-big'); for (let i = 0; i < 6; i++) this.thud(_b.set(this.at.x + sin(i) * 0.7, 0, this.at.z + cos(i) * 0.7), 0.8); }
@@ -241,7 +241,9 @@ export class Stillclaw {
     const P = player.position, R = player.cfg.radius, d = hypot(P.x, P.z), out = d - (PAN - R); _push.copy(this.worn.push); if (out > 0) { P.x -= P.x / d * out; P.z -= P.z / d * out; }
     const wall = this.salt.hold(P, R, dt, this.before.lengthSq() ? this.before : null); let tight = wall && (hypot(P.x, P.z) > PAN - R + 0.01 || this.salt.near(P.x, P.z)[1] < R - 0.012); this.before.copy(P);
     if (!this.dead) for (const { p, r } of this.model.points) { if (P.y > p.y + r || P.y + player.cfg.height < p.y - r) continue; const dx = P.x - p.x, dz = P.z - p.z, l = hypot(dx, dz) || 1e-4, by = r + R - l; if (by > 0) { _push.x += dx / l * by * 20; _push.z += dz / l * by * 20; tight ||= by > 0.015; } }
-    this.pinned = tight && wall ? this.pinned + dt : 0; if (this.pinned > 0.3) { this.salt.crumble(wall); sfx.stillCrumble(0.5); this.pinned = 0; }
+    // (what its body shoves it into would only throw it back: that way there is no shove)
+    if (wall && _push.lengthSq()) { const o = this.salt.from(wall, P.x, P.z), nx = (P.x - o.x) / (o.d || 1), nz = (P.z - o.z) / (o.d || 1), into = min(0, _push.x * nx + _push.z * nz); _push.x -= nx * into; _push.z -= nz * into; }
+    this.pinned = tight && wall ? this.pinned + dt : 0; if (this.pinned > 0.3) { const [q, d] = this.salt.near(P.x, P.z); this.salt.crumble(d < R - 0.012 ? q : wall); sfx.stillCrumble(0.5); this.pinned = 0.2; }
     const l = _push.length(); if (l > 1.6) _push.multiplyScalar(1.6 / l); return _push;
   }
   // the nearest of it to the jelly: what its attacks aim at

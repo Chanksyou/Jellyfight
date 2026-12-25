@@ -140,7 +140,7 @@ export const ATTACKS = {
       });
     }
     const k = t / wind, up = smooth(wind, wind + 0.12, t) * smooth(wind + 0.7, wind + 0.4, t), hold = braced(wind - t, 0.02); this.square(dt, P, 3); this.drive(dt, 0, 0, 12);
-    W.growl = hold ? 0 : smooth(0, 0.9, k) * (t < wind + 0.3 ? 1 : 0); W.still = hold; W.crouch = smooth(0, 0.7, k) * (t < wind ? 1 : 0); W.high = 0.21 + 0.10 * up; W.threat = W.roar = up; W.rate = t < wind ? 6 : 18; W.lids = 1 - 0.5 * smooth(0, 0.8, k) * (1 - up); W.brows = 1; W.mouth = t < wind ? 0.3 + 0.4 * k : max(0.3, up); for (const c of M.claws) c.hot = t < wind ? 0.5 * k : up;
+    W.growl = hold ? 0 : smooth(0, 0.9, k) * (t < wind + 0.3 ? 1 : 0); W.still = hold; W.crouch = smooth(0, 0.7, k) * (t < wind ? 1 : 0); W.high = 0.21 + 0.03 * up; W.threat = 0.8 * up; W.roar = up; W.rate = t < wind ? 6 : 18; W.lids = 1 - 0.5 * smooth(0, 0.8, k) * (1 - up); W.brows = 1; W.mouth = t < wind ? 0.3 + 0.4 * k : max(0.3, up); for (const c of M.claws) c.hot = t < wind ? 0.5 * k : up;
     if (this.now(wind)) { sfx.stillRoar?.(0.7); this.dread.quake(this.at.x, this.at.z, 0.9); juice.feel('impact'); }
     for (const o of A.each) {
       if (!o.m) continue; o.m.set(t / o.at); o.q.crack = smooth(0.1, 0.95, t / o.at); if (t < o.at) { if (!o.q.on) o.m = this.unsign(o.m); continue; }
@@ -257,7 +257,7 @@ export const ATTACKS = {
       for (let i = 0, tries = 0; i < n && tries < 60; tries++) { const a = Math.random() * PI * 2, d = 0.55 + 0.6 * Math.random(), x = sin(a) * d, z = cos(a) * d; if (hypot(x - P.x, z - P.z) < 0.28 || this.salt.near(x, z)[1] < 0.2 || hypot(x - this.at.x, z - this.at.z) < 0.4) continue; this.salt.put([{ x: x - 0.05, z }, { x: x + 0.05, z }]); this.thud(_a.set(x, 0, z), 0.5); i++; }
       A.each = this.salt.standing.slice(0, S.count).map((q, i) => ({ q, at: S.windup + i * S.apart }));
     }
-    const heave = smooth(0, 0.3, t) * smooth(S.windup, S.windup - 0.1, t); W.growl = heave; W.crouch = heave; W.high = 0.22 + 0.10 * (1 - heave); W.mouth = 0.6 + 0.4 * (1 - heave); W.roar = 1 - heave; W.threat = 0.6 * (1 - heave); W.lids = 1.4; if (this.now(S.windup)) { this.dread.quake(this.at.x, this.at.z, 1.2); juice.feel('impact-big'); sfx.stillRoar?.(1); } let all = true;
+    const heave = smooth(0, 0.3, t) * smooth(S.windup, S.windup - 0.1, t); W.growl = heave; W.crouch = heave; W.high = 0.22 + 0.02 * (1 - heave); W.mouth = 0.6 + 0.4 * (1 - heave); W.roar = 1 - heave; W.threat = 0.6 * (1 - heave); W.lids = 1.4; if (this.now(S.windup)) { this.dread.quake(this.at.x, this.at.z, 1.2); juice.feel('impact-big'); sfx.stillRoar?.(1); } let all = true;
     A.each.forEach((o, i) => {
       if (o.done) return; all = false; const left = o.at + S.flies - t, { q } = o; if (t < o.at) { q.crack = 0.5 * smooth(o.at - 0.7, o.at, t); return; } if (!o.m && !o.at_) { if (!q.on) { o.done = true; return; } o.at_ = { x: q.mid.x, z: q.mid.z }; q.on = false; o.m = this.sign('disc', P.x, P.z, { r: S.radius, height: 0.3 }); o.to = V(); this.slam(q.mid.x, q.mid.z, 0, 0, 0.7, 0.14); sfx.stillFlick(); M.jolt(_d.set(sin(M.face), 0.3, cos(M.face)).normalize(), 0.4); }
       if (left > S.lock) { o.to.set(P.x, 0, P.z); const d = hypot(P.x, P.z); if (d > PAN - 0.05) o.to.multiplyScalar((PAN - 0.05) / d); o.m.move(o.to.x, o.to.z); } o.m.set(1 - left / S.flies);

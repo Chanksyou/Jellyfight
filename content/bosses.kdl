@@ -267,24 +267,24 @@ boss "stillclaw" name="The Stillclaw" icon="🦀" hp=1400 contact=0 test=#true t
     salt    most=6
     // it shows itself for `start` s before the first attack. Between two attacks it stands dead still, bursts round the jelly, or makes as if to strike: `still` s is one stillness in the first part (shorter
     // in the next), `burst` m/s how fast it bursts on average, `speed` how fast it prowls; it keeps its middle `near` m off. In the last part it winds up `quicker` times as long (half of that sooner in the second), and `on` is how often it goes straight on
-    // from one attack to the next (a third and two thirds as often in the first two)
-    rest    start=2.2 still=0.27 near=0.98 burst=1.6 speed=0.34 quicker=0.86 on=0.75
+    // from one attack to the next in the first part (half as often again in the second, twice in the last)
+    rest    start=2.2 still=0.2 near=0.98 burst=1.6 speed=0.34 quicker=0.86 on=0.5
     // how much more a hit does: on its belly (tripped, spent, stuck, or from right under it), on its face in the Offer, on the bare shell once all three jellies are broken off it
     soft    belly=0.3 face=0.5 bare=0.5
     // In every attack below: it is wound up for `windup` s, and stops following the jelly `lock` s before it hits, long enough to walk out from its middle (0.42 m/s); Warnings are `height` m high.
     // Set Down: a claw comes down (`falls` s) along a lane `width` m wide, `reach` m long, and is stuck there `stay` s; a wall stands on it from `from` m out. In the second part the small claw follows
     // `next` s after (stuck `stay2`); in the third both at once `wideNext` s after that, `wide` m, following till `wideLock` s before (stuck `stay3`), and
     // a wave runs out from where they land, `after` s later, as Drop In's does
-    set     windup=1.1 lock=0.54 falls=0.15 width=0.26 reach=1.3 from=0.66 height=0.3 stay=0.75 next=0.9 stay2=1.2 wide=0.5 wideLock=0.8 wideNext=1.25 stay3=1.7 after=0.35 dmg=8 knock=1.2
+    set     windup=1.1 lock=0.54 falls=0.15 width=0.26 reach=1.3 from=0.66 height=0.3 stay=0.5 next=0.9 stay2=1.0 wide=0.5 wideLock=0.8 wideNext=1.25 stay3=1.5 after=0.35 dmg=8 knock=1.2
     // Flick: the small claw shoots a standing piece at least `least` m from the jelly down a lane, `speed` m/s; `rest` s after it stops
     flick   windup=1.1 lock=0.4 falls=0.12 width=0.16 height=0.24 least=0.3 speed=2.8 dmg=6 knock=1.0 rest=0.35
     // Sidle: it rocks `back` m back and runs across the pan at `speed` m/s along a lane `width` m wide. In the second part it may turn and come back, in the third once or twice, wound up `again` s each time.
     // If it broke a wall it lies on its back for `tripped` s, else it is out of breath for `bare` s, and `tired` more for each time it came back
-    sidle   windup=1.5 lock=0.95 width=0.62 height=0.3 back=0.14 speed=2.7 again=1.25 dmg=9 knock=1.4 tripped=2.3 bare=0.6 tired=0.35 bugDmg=60
+    sidle   windup=1.35 lock=0.95 width=0.62 height=0.3 back=0.14 speed=2.7 again=1.25 dmg=9 knock=1.4 tripped=2.1 bare=0.45 tired=0.35 bugDmg=60
     // Growl: every piece bursts, `past` m beyond itself all round (a stump `least` m more), one every `apart` s, nearest first
-    growl   windup=1.6 past=0.1 least=0.03 apart=0.09 height=0.3 dmg=6 knock=0.9 rest=0.4
+    growl   windup=1.35 past=0.1 least=0.03 apart=0.09 height=0.3 dmg=6 knock=0.9 rest=0.25
     // Gate: both claws swing in over `half` rad to either side, `reach` m out, in `shuts` s, `height` m high: hop it; a wall `bent` rad to either side stands there, and they are stuck `stay` s
-    gate    windup=1.4 lock=0.96 half=0.85 reach=1.16 shuts=0.18 height=0.13 bent=0.5 dmg=7 knock=1.1 stay=0.7
+    gate    windup=1.4 lock=0.96 half=0.85 reach=1.16 shuts=0.18 height=0.13 bent=0.5 dmg=7 knock=1.1 stay=0.55
     // Walk Over: it stands `high` m tall in `rise` s, then takes `steps` steps, one every `beat` s, over `far` m; each foot is shown for `shown` s, lands `lead` s ahead of where the jelly is
     // going, `radius` m round, never within `inner` m of under its middle
     over    rise=0.9 steps=8 beat=0.38 shown=1.0 lock=0.55 far=1.0 high=0.46 lead=0.08 radius=0.15 inner=0.34 height=0.13 dmg=5 knock=0.7
@@ -304,7 +304,7 @@ boss "stillclaw" name="The Stillclaw" icon="🦀" hp=1400 contact=0 test=#true t
     swarm   first=0.75 second=0.45 third=0.2 roach=5 mantis=3 tough=26
     // The jellies it wears: three of the six below, dealt anew each fight, lit from the second part on. Each has `hp` of its Health; one of them starts its attack `every` s
     // (the first after `first`; `faster` of that in the third part; `fewer` times as long for each one broken)
-    worn    hp=0.07 every=2.3 first=1.2 faster=0.8 fewer=1.2
+    worn    hp=0.07 every=1.9 first=0.8 faster=0.95 fewer=1.2
     // Wind: a gust `time` s long over a fan `half` rad to each side, that shoves at `speed` m/s; none of it gets past standing salt
     wind    windup=1.9 half=0.62 time=1.5 speed=0.75 dmg=3 knock=0.3
     // Lightning: from piece to piece of the salt, `most` of them, along lanes `width` m wide, for `on` s; with fewer than two standing, from the crab (or the one) through the jelly
