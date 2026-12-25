@@ -854,7 +854,7 @@ story('jungle/falling-water-has-a-body', {
 });
 
 story('jungle/water-bends-light-on-to-its-bed', {
-  about: 'Beside a pool, the net of light the waves throw on its bed can be seen from the play camera: without it (--jungle-river-caustics at 0) thousands of pixels are plainly darker.',
+  about: 'Beside a pool, the net of light the waves throw on its bed can be seen from the play camera: without it (--jungle-river-caustics at 0) over 2% of the picture is plainly darker, which the old faint 0.36 did not reach.',
   jungle: true, readback: true,
   setup() { fresh({ elites: false, bubbles: false }); const J = jungle(), p = J.pools.reduce((a, b) => (b.r > a.r ? b : a)); stand(p.x + p.r + 0.09, p.z); step(20); },
   play() {
@@ -863,7 +863,7 @@ story('jungle/water-bends-light-on-to-its-bed', {
     let on, off;
     try { GRADE.grain = 0; on = shot(); U.value = 0; off = shot(); } finally { U.value = was; GRADE.grain = grain; }
     let lit = 0; for (let i = 0; i < on.length; i += 4) if (on[i + 1] - off[i + 1] > 12) lit++;
-    return ok(lit > on.length / 4 * 0.005, { caustics: was, lit, of: on.length / 4 });
+    return ok(lit > on.length / 4 * 0.02, { caustics: was, lit, of: on.length / 4 });
   },
 });
 
