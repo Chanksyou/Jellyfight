@@ -6554,5 +6554,321 @@
     ]
    }
   }
+ },
+ "elite-saltwright": {
+  "file": "elite-saltwright.mp3",
+  "for": [
+   "elite saltwright"
+  ],
+  "bytes": 144525,
+  "native24": true,
+  "seconds": 14.38,
+  "roles": {
+   "salt-call": {
+    "cue": [
+     "saltCall",
+     "wake"
+    ],
+    "vol": 0.22,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 0.055,
+      "length": 1.02,
+      "peak": 0.2379
+     }
+    ]
+   },
+   "salt-angry": {
+    "cue": [
+     "saltCall",
+     "angry"
+    ],
+    "vol": 0.28,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 1.13,
+      "length": 1.0839,
+      "peak": 0.0025
+     }
+    ]
+   },
+   "salt-well": {
+    "cue": [
+     "saltCall",
+     "well"
+    ],
+    "vol": 0.14,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 2.2689,
+      "length": 0.8747,
+      "peak": 0.2749
+     }
+    ]
+   },
+   "salt-step": {
+    "cue": [
+     "saltStep",
+     1
+    ],
+    "vol": 0.13,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 3.1986,
+      "length": 0.1235,
+      "peak": 0.0119
+     },
+     {
+      "start": 3.3771,
+      "length": 0.1217,
+      "peak": 0.0086
+     },
+     {
+      "start": 3.5538,
+      "length": 0.1205,
+      "peak": 0.0111
+     }
+    ]
+   },
+   "salt-cock": {
+    "cue": [
+     "saltCock"
+    ],
+    "vol": 0.24,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 3.7293,
+      "length": 0.2311,
+      "peak": 0.129
+     },
+     {
+      "start": 4.0154,
+      "length": 0.2117,
+      "peak": 0.1226
+     }
+    ]
+   },
+   "salt-jab": {
+    "cue": [
+     "saltJab",
+     0.05
+    ],
+    "vol": 0.44,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 4.2821,
+      "length": 0.2128,
+      "peak": 0.0215
+     },
+     {
+      "start": 4.5499,
+      "length": 0.2056,
+      "peak": 0.0215
+     }
+    ]
+   },
+   "salt-crack": {
+    "cue": [
+     "saltCrack",
+     1
+    ],
+    "vol": 0.42,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 4.8105,
+      "length": 0.4409,
+      "peak": 0.0137
+     },
+     {
+      "start": 5.3064,
+      "length": 0.443,
+      "peak": 0.0045
+     }
+    ]
+   },
+   "salt-crack-big": {
+    "cue": [
+     "saltCrack",
+     1.6
+    ],
+    "vol": 0.6,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 5.8044,
+      "length": 0.9613,
+      "peak": 0.0172
+     }
+    ]
+   },
+   "salt-pound": {
+    "cue": [
+     "saltPound"
+    ],
+    "vol": 0.42,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 6.8207,
+      "length": 0.5051,
+      "peak": 0.0356
+     }
+    ]
+   },
+   "salt-run": {
+    "cue": [
+     "saltRun",
+     0.8
+    ],
+    "vol": 0.32,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 7.3808,
+      "length": 0.9333,
+      "peak": 0.4831
+     }
+    ]
+   },
+   "salt-lift": {
+    "cue": [
+     "saltLift"
+    ],
+    "vol": 0.46,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 8.3691,
+      "length": 0.5082,
+      "peak": 0.0157
+     }
+    ]
+   },
+   "salt-fall": {
+    "cue": [
+     "saltFall"
+    ],
+    "vol": 0.32,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 8.9324,
+      "length": 0.7458,
+      "peak": 0.3288
+     }
+    ]
+   },
+   "salt-stuck": {
+    "cue": [
+     "saltStuck"
+    ],
+    "vol": 0.2,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 9.7332,
+      "length": 0.3542,
+      "peak": 0.2551
+     },
+     {
+      "start": 10.1424,
+      "length": 0.3457,
+      "peak": 0.2249
+     }
+    ]
+   },
+   "salt-free": {
+    "cue": [
+     "saltFree"
+    ],
+    "vol": 0.28,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 10.5431,
+      "length": 0.4143,
+      "peak": 0.1332
+     }
+    ]
+   },
+   "salt-shed": {
+    "cue": [
+     "saltShed"
+    ],
+    "vol": 0.2,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 11.0124,
+      "length": 0.7452,
+      "peak": 0.0475
+     }
+    ]
+   },
+   "salt-hurt": {
+    "cue": [
+     "saltHurt"
+    ],
+    "vol": 0.13,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 11.8125,
+      "length": 0.1595,
+      "peak": 0.004
+     },
+     {
+      "start": 12.0271,
+      "length": 0.1792,
+      "peak": 0.0041
+     }
+    ]
+   },
+   "salt-heal": {
+    "cue": [
+     "saltHeal"
+    ],
+    "vol": 0.14,
+    "mode": "layer",
+    "takes": [
+     {
+      "start": 12.2613,
+      "length": 1.5464,
+      "peak": 0.5938
+     }
+    ]
+   },
+   "salt-tap": {
+    "cue": [
+     "saltTap"
+    ],
+    "vol": 0.1,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 13.8627,
+      "length": 0.1163,
+      "peak": 0.0046
+     },
+     {
+      "start": 14.034,
+      "length": 0.1299,
+      "peak": 0.0043
+     },
+     {
+      "start": 14.2189,
+      "length": 0.1039,
+      "peak": 0.0045
+     }
+    ]
+   }
+  }
  }
 }
