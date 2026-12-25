@@ -148,6 +148,8 @@
 //               updated by it, and only when it may attack, and which attack is next, is decided here.
 //   barrowback  the Barrowback on the Sourmere's steepest high ground (barrowback.js), a brain like the Veilcrane's:
 //               it picks its own attack by where you stand (`brain.pick`), and every third is its lure.
+//   wrackhound  the Wrackhound on the Paleshore's high ground with a mirror on it (wrackhound.js), a brain the same way: its
+//               reflection runs each lane before it does, and every third run it slips: the opening.
 //   gloamwing   the Gloamwing on the wider of the Sourmere's other two (gloamwing.js), a brain the same way: it circles you, then
 //               dives; it claps if you're close in front. A dive that misses leaves it on the ground: the opening.
 //   wickmother  the Wickmother on the last of the Sourmere's high grounds (wickmother.js), a brain the same way: it picks by
@@ -193,7 +195,7 @@ export const ATTACKS = {
   croc: ['volley', 'tail-slam', 'pounce'], bull: ['rush', 'spiral', 'minis'], coffer: ['accordion', 'tongue', 'jewels'],
   bowl: ['ring', 'hum'], pillow: ['spores', 'fairy'], headphones: ['shove', 'stereo'],
   veilcrane: ['steps', 'reach', 'turn', 'leap'], lampback: ['slam', 'lob', 'tail', 'roll'], loomwalker: ['spear', 'snap', 'pluck', 'drop'],
-  barrowback: ['snap', 'heave', 'spit', 'lure'], gloamwing: ['circle', 'dive', 'clap'], wickmother: ['wick', 'breath', 'toss', 'vigil'],
+  barrowback: ['snap', 'heave', 'spit', 'lure'], wrackhound: ['forerun', 'bites', 'shake'], gloamwing: ['circle', 'dive', 'clap'], wickmother: ['wick', 'breath', 'toss', 'vigil'],
   saltwright: ['jabs', 'lift', 'twice'],
 };
 
@@ -677,6 +679,11 @@ function barrowbackModel(spec) {
   const brain = new spec.brain(spec);
   return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.08, 0), r: 0.15, barY: 0.22, hitAt: new THREE.Vector3(0, 0.05, 0) };
 }
+// the Wrackhound (the Paleshore, shore.js; wrackhound-model.js): the same, on four legs
+function wrackhoundModel(spec) {
+  const brain = new spec.brain(spec);
+  return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.12, 0), r: 0.14, barY: 0.34, hitAt: new THREE.Vector3(0, 0.06, 0) };
+}
 // the Gloamwing (gloamwing-model.js): the same, on the wing (hit under its chest, in a new jelly's Range all the way round its circle)
 function gloamwingModel(spec) {
   const brain = new spec.brain(spec);
@@ -731,6 +738,7 @@ const KINDS = {
   headphones: { beatBound: true, name: 'The Headphones', build: headphonesModel },
   veilcrane: { name: 'The Veilcrane', build: veilcraneModel, down: 'craneHeal' },
   barrowback: { name: 'The Barrowback', build: barrowbackModel, down: 'barrowHeal' },
+  wrackhound: { name: 'The Wrackhound', build: wrackhoundModel, down: 'wrackHeal' },
   gloamwing: { name: 'The Gloamwing', build: gloamwingModel, down: 'gloamHeal' },
   wickmother: { name: 'The Wickmother', build: wickmotherModel, down: 'wickHeal' },
   saltwright: { name: 'The Saltwright', build: saltwrightModel, down: 'saltHeal' },

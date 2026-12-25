@@ -42,6 +42,8 @@ import { buildBones } from './shore-bones.js';
 import { buildPools } from './shore-pools.js';
 import { buildAir } from './shore-air.js';
 import { buildSound } from './shore-sound.js';
+import { Wrackhound } from './wrackhound.js';
+import { loadWrackhound } from './wrackhound-model.js';
 import { Saltwright } from './saltwright.js';
 
 const TAU = Math.PI * 2, TILE = 44, ROOM = 90000;   // (TILE: squares a side of one piece of ground, a draw each: nearly all of them are in view at once; ROOM: triangles for the plants)
@@ -58,12 +60,13 @@ const SICK = new THREE.Vector3(), PLACE_SIDE = { pools: 'poolsSide', reef: 'reef
 //   soften(run, amount) a hit is landing on the jelly: gives back what is left of it
 //   solids              meshes no one sees, already in the scene, that stop the jelly (userData.noCollide, as main.js adds them itself); with userData.crawl a bug climbs them
 const PARTS = [buildReef, buildCrystals, buildBones, buildPools, buildSalts, buildTrees, buildBirds, buildShells, buildCrust, buildAir, buildSound];
-
-// Its own Elites, a row each: { kind, brain, make }, `make` the high ground made for it (land.tops): 'mirror' the Wrackhound's, 'towers' the Saltwright's,
+// Its own Elites, a row each: { kind, brain, make, load }, `load` what must have come down before the shore is built (loadShore), `make` the high ground made for it (land.tops): 'mirror' the Wrackhound's, 'towers' the Saltwright's,
 // 'steps' the Shellwarden's. Beaten, each lets its own river go (`spec.top`, wake).
 const ELITES = [
+  { kind: 'wrackhound', brain: Wrackhound, make: 'mirror', load: loadWrackhound, near: 1.6 },
   { kind: 'saltwright', brain: Saltwright, make: 'towers' },
 ];
+export const loadShore = () => Promise.all(ELITES.map((e) => e.load?.()));
 
 export function buildShore(scene, seed) {
   LOOK.vars = { ...LOOK.vars, ...Object.fromEntries(Object.entries(LOOK.vars).filter(([k]) => k.includes('shore')).map(([k, v]) => [k.replace('shore', 'jungle'), v])) };
@@ -227,9 +230,9 @@ class Shore {
 
   // where each of ELITES waits: in the middle of its own high ground, awake once the jelly is up there with it (as in mire.js)
   elites() {
-    const { at, tops } = this.land, near = 2.15, low = 0.15, box = (s) => (s > 0 ? [near, 3.5] : [-3.5, -near]);
-    return ELITES.map(({ kind, brain, make }) => {
-      const t = tops.find((q) => q.make === make), y = at(t.x, t.z), [x0, x1] = box(t.sx), [z0, z1] = box(t.sz);
+    const { at, tops } = this.land, low = 0.15, box = (s, near) => (s > 0 ? [near, 3.5] : [-3.5, -near]);
+    return ELITES.map(({ kind, brain, make, near = 2.15 }) => {
+      const t = tops.find((q) => q.make === make), y = at(t.x, t.z), [x0, x1] = box(t.sx, near), [z0, z1] = box(t.sz, near);
       return { kind, brain, jungle: this, top: tops.indexOf(t), at: [t.x, y, t.z], face: Math.atan2(-t.x, -t.z), area: `${t.sx > 0 ? 'east' : 'west'} ${t.sz > 0 ? 'south' : 'north'} high ground`, wake: { min: [x0, y - low, z0], max: [x1, y + 0.9, z1] } };
     });
   }

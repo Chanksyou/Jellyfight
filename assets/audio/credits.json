@@ -1586,6 +1586,113 @@
   ],
   "licence": "Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own"
  },
+ "elite-wrackhound.mp3": {
+  "from": [
+   {
+    "role": "wrack-call",
+    "soundza": "Wolf Howl (cmv8yl57r8h7gobv9evi8ootn, https://soundza.com/sound/wolf-howl); Dog Growl (cmv0g4rzxb3cil6palholl9xb, https://soundza.com/sound/dog-growl)",
+    "date": "2026-12-25",
+    "edits": "the start of the howl bent up from its own pitch to 1.75 or 1.9 times it, driven a little rough, the growl under it and a synthesized breath behind; two takes; low end turned down, steeply high-passed at 400 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "wrack-angry",
+    "soundza": "Angry Dog Snarling (cmvr6yjy5hv8ip5u2t3m7bp8g, https://soundza.com/sound/angry-dog-snarling); Dog Long Greeting Yelp (cmv0g22ze637nyrjl5laaervl, https://soundza.com/sound/dog-long-greeting-yelp); Dog Growl (cmv0g4rzxb3cil6palholl9xb, https://soundza.com/sound/dog-growl)",
+    "date": "2026-12-25",
+    "edits": "the snarl slowed to 0.84, the yelp slowed to 0.55 to 0.8 and driven hard breaking through it, the growl under both; low end turned down, steeply high-passed at 400 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "wrack-well",
+    "soundza": "Dog Long Greeting Yelp (cmv0g22ze637nyrjl5laaervl, https://soundza.com/sound/dog-long-greeting-yelp); Heavy Exhale Breath (cmw9p8qi51q5poca4ozw9gexc, https://soundza.com/sound/heavy-exhale-breath)",
+    "date": "2026-12-25",
+    "edits": "the greeting moan slowed to 0.56 to 0.7, darkened and trembling at 24 Hz, a soft breath behind it; low end turned down, steeply high-passed at 400 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "wrack-step",
+    "soundza": "Dog Footsteps on Floor (cmvfff304v1q1bhe5k7afv4xi, https://soundza.com/sound/dog-footsteps-on-floor); Puddle Splashing (cmvgv694q6y5atrpgu9md5o8f, https://soundza.com/sound/puddle-splashing)",
+    "date": "2026-12-25",
+    "edits": "one paw and its nails slowed to 0.8 to 0.85 with a thin splash on its peak; three takes; low end turned down, steeply high-passed at 400 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "wrack-run",
+    "soundza": "Dog Running on Stone Tiles (cmvfffewmoljh8ghi7yqla2eu, https://soundza.com/sound/dog-running-on-stone-tiles-1); Hand Splash Water (cmukcuilsnxk1nek0bpe7u05c, https://soundza.com/sound/hand-splash-water); Dog Splashing Lake (cmvowlbkgk7g5dpf783an1heh, https://soundza.com/sound/dog-splashing-lake)",
+    "date": "2026-12-25",
+    "edits": "a pair of running paws slowed to 0.85 with a splash on the peak; three takes; low end turned down, steeply high-passed at 400 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "wrack-loose",
+    "soundza": "Ice Stone Impacts (cmv0ghmav10q95ctavalgl2n1, https://soundza.com/sound/ice-stone-impacts); Sharp Ice Crack (cmv0gi52f851oykyeqdwhig0g, https://soundza.com/sound/sharp-ice-crack); Wolf Howl (cmv8yl57r8h7gobv9evi8ootn, https://soundza.com/sound/wolf-howl); Hand Splash Water (cmukcuilsnxk1nek0bpe7u05c, https://soundza.com/sound/hand-splash-water)",
+    "date": "2026-12-25",
+    "edits": "the ringing ice sped up and reversed into the ice crack, the howl sped up 2.2 to 3.5 times and trembling at 17 Hz until it sounds like glass, a slowed splash after; two takes; low end turned down, steeply high-passed at 400 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "wrack-rush",
+    "soundza": "Dog Splashing Lake (cmvowlbkgk7g5dpf783an1heh, https://soundza.com/sound/dog-splashing-lake); Dog Running on Stone Tiles (cmvfffewmoljh8ghi7yqla2eu, https://soundza.com/sound/dog-running-on-stone-tiles-1)",
+    "date": "2026-12-25",
+    "edits": "the dog splashing sped up 1.1 to 1.15 with running paws and a little synthesized air, swelling; two takes; low end turned down, steeply high-passed at 400 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "wrack-bite",
+    "soundza": "Crisp Bone Crack (ff47np0wz03ksthudhecj162, https://soundza.com/sound/crisp-bone-crack); Bone Crunch Hit 7 (ilxd3le1htuiwvxq5rt7h078, https://soundza.com/sound/bone-crunch-hit-7); Rock Impact on Ice (cmx5i807ymjfrqp0n7exygxp7, https://soundza.com/sound/rock-impact-on-ice); Angry Dog Snarling (cmvr6yjy5hv8ip5u2t3m7bp8g, https://soundza.com/sound/angry-dog-snarling)",
+    "date": "2026-12-25",
+    "edits": "a breath of the snarl into both bone cracks and the start of the rock on ice on one peak, the end of the crack after; two takes; low end turned down, steeply high-passed at 400 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "wrack-growl",
+    "soundza": "Dog Growl (cmv0g4rzxb3cil6palholl9xb, https://soundza.com/sound/dog-growl); Angry Dog Snarling (cmvr6yjy5hv8ip5u2t3m7bp8g, https://soundza.com/sound/angry-dog-snarling)",
+    "date": "2026-12-25",
+    "edits": "the growl sped up 1.12, high-passed and driven hard, the snarl slowed to 0.72 over it, swelling; low end turned down, steeply high-passed at 400 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "wrack-shake",
+    "soundza": "Dog Shaking Dry (cmv0g5i33g74xn5e7563be8x8, https://soundza.com/sound/dog-shaking-dry); Dog Shaking Off Water (cmv0g5wwj7ld7eqf5wd4tc3av, https://soundza.com/sound/dog-shaking-off-water); Christmas Beads Shaking (cmw7ghqshqoyolnirpx0txc8v, https://soundza.com/sound/christmas-beads-shaking)",
+    "date": "2026-12-25",
+    "edits": "the fur flapping high-passed at 350 Hz, the water flying and the beads slowed to 0.62 to 0.8 rattling through it; low end turned down, steeply high-passed at 400 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "wrack-bead",
+    "soundza": "Sharp Ice Crack (cmv0gi52f851oykyeqdwhig0g, https://soundza.com/sound/sharp-ice-crack); Rock Impact on Ice (cmx5i807ymjfrqp0n7exygxp7, https://soundza.com/sound/rock-impact-on-ice); Christmas Beads Shaking (cmw7ghqshqoyolnirpx0txc8v, https://soundza.com/sound/christmas-beads-shaking)",
+    "date": "2026-12-25",
+    "edits": "one short crack of ice (or the start of the rock on ice) with a bead on it; three takes; low end turned down, steeply high-passed at 400 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "wrack-skid",
+    "soundza": "Dog Skittering on Concrete (cmv0g6p0awbe04w1pi9xea0zn, https://soundza.com/sound/dog-skittering-on-concrete); Dog Shaking Off Water (cmv0g5wwj7ld7eqf5wd4tc3av, https://soundza.com/sound/dog-shaking-off-water); Wet Towel Floor Impact (cmviacabaxa18ks0h2otqo2io, https://soundza.com/sound/wet-towel-floor-impact); Hand Splash Water (cmukcuilsnxk1nek0bpe7u05c, https://soundza.com/sound/hand-splash-water)",
+    "date": "2026-12-25",
+    "edits": "the claws slowed to 0.9 into the wet shake slowed to 0.85, the towel falling and a slowed splash on one peak at 0.64 s; low end turned down, steeply high-passed at 400 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "wrack-scrabble",
+    "soundza": "Dog Skittering on Concrete (cmv0g6p0awbe04w1pi9xea0zn, https://soundza.com/sound/dog-skittering-on-concrete); Puddle Splashing (cmvgv694q6y5atrpgu9md5o8f, https://soundza.com/sound/puddle-splashing)",
+    "date": "2026-12-25",
+    "edits": "0.7 s of the claws with a little splash; low end turned down, steeply high-passed at 400 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "wrack-chime",
+    "soundza": "Christmas Beads Shaking (cmw7ghqshqoyolnirpx0txc8v, https://soundza.com/sound/christmas-beads-shaking)",
+    "date": "2026-12-25",
+    "edits": "two or three single beads slowed to 0.55 to 0.74, close together; three takes; low end turned down, steeply high-passed at 400 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "wrack-hurt",
+    "soundza": "Small Dog Bark Yelp (cmv0g1zgi7fyakgv4hm91momu, https://soundza.com/sound/small-dog-bark-yelp); Angry Dog Snarling (cmvr6yjy5hv8ip5u2t3m7bp8g, https://soundza.com/sound/angry-dog-snarling)",
+    "date": "2026-12-25",
+    "edits": "a yelp slowed to 0.6 to 0.8 with a short snarl on its peak; two takes; low end turned down, steeply high-passed at 400 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "wrack-heal",
+    "soundza": "Heavy Exhale Breath (cmw9p8qi51q5poca4ozw9gexc, https://soundza.com/sound/heavy-exhale-breath); Sand Pouring (cmvl8isy2fy6fpvplxkaqioah, https://soundza.com/sound/sand-pouring); Christmas Beads Shaking (cmw7ghqshqoyolnirpx0txc8v, https://soundza.com/sound/christmas-beads-shaking)",
+    "date": "2026-12-25",
+    "edits": "the breath slowed to 0.6 to 0.7 and high-passed at 420 Hz, the sand falling under it and three slowed beads; low end turned down, steeply high-passed at 400 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   },
+   {
+    "role": "wrack-set",
+    "soundza": "Dog Footsteps on Floor (cmvfff304v1q1bhe5k7afv4xi, https://soundza.com/sound/dog-footsteps-on-floor); Stone Scrape Drag (cmvl83dkl5j1ozubuhqwx39x0, https://soundza.com/sound/stone-scrape-drag)",
+    "date": "2026-12-25",
+    "edits": "a slowed paw fall as the knock, then a third of a second of the scrape; low end turned down, steeply high-passed at 400 Hz; mono 48 kHz, levelled to one loudness, nothing above 11 kHz, 80 kbps MP3"
+   }
+  ],
+  "licence": "Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own"
+ },
  "elite-saltwright.mp3": {
   "from": [
    {

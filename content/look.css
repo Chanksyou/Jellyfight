@@ -1141,6 +1141,10 @@
   --barrowback-flash: 0.14;        /* (how white it goes when hit) */
   --barrowback-rim: 2.1;           /* how brightly its outline burns in the bog's mark (--mire-corrupt-edge) while it is sick, so it reads from the game camera */
   --barrowback-bits: #3d5a22 #6a6a30 #4a3a24; --barrowback-mud: #2a2418 #3d3a22 #4a3a24; --barrowback-dust: #4a4a3a; --barrowback-scar: #1e1810;   /* what flies off its back, the mud it throws, where its jaws went in, where a gob lands */
+  /* the Wrackhound's body (wrackhound-model.js): its eyes, the beads of salt on its mane; its outline in the shore's mark (--shore-mark-look); how much brighter its browns are once well; the dark under it; how deep a loose reflection hangs under its lane (1 = a true mirror) */
+  --wrackhound-eye: #ffa21c;     --wrackhound-bead: #dfe9f4;
+  --wrackhound-rim: 1.2;         --wrackhound-well: 1.35;       --wrackhound-shade: 0.55;   --wrackhound-ghost-deep: 0.8;
+  --wrackhound-flash: 0.14;      --wrackhound-splash: #dfe9f4 #8fa6c0 #c8d4e2;   --wrackhound-wood: #7d7264;   --wrackhound-thaw: 45;   /* how white it goes when hit; the salt water it throws up; its driftwood; s the salt round its dead takes to thin once it is well */
   /* the Wickmother (wickmother-model.js): her skin, its mottling, belly and freckles; mouth, gills, eyes; the jelly of her eggs; the tips of her flames, and her flames once she is well */
   --wickmother-skin: #262d38;    --wickmother-mottle: #566678;  --wickmother-belly: #5b5560;  --wickmother-freckle: #cdb98a;
   --wickmother-maw: #7a3448;     --wickmother-gill: #a03a50;    --wickmother-eye: #d8a840;    --wickmother-egg: #8fa0a0;
@@ -1148,6 +1152,12 @@
   --wickmother-rim: 1.4;           /* how brightly her outline burns in the bog's mark (--mire-corrupt-edge) while she is sick */
   --wickmother-flash: 0.14;        /* (how white she goes when hit) */
   --wickmother-sparks: #ff5a1a #ffd98a; --wickmother-mud: #2a2418 #3d3a22 #4a3a24; --wickmother-gas: #5a5a48; --wickmother-scorch: #1c1410;   /* what flies off her fire, the mud she throws, the gas before it is lit, the burnt ground */
+  --wrackhound-camera-distance: 0.95;  --wrackhound-camera-tilt: 0.68;  --wrackhound-camera-ahead: 0.28;   /* its fight view: back, flatter and aimed ahead, so its face, you and a whole lane are in it */
+  --wrackhound-camera-distance-phone: 0.92;  --wrackhound-camera-tilt-phone: 0.62;  --wrackhound-camera-ahead-phone: 0.34;
+  /* the dead the Wrackhound stands up in salt (wrackhound-dead.js): the salt where it is worn white and where it is deep, a beetle's shell */
+  --wrackhound-dead-salt: #b9c6d8; --wrackhound-dead-deep: #4a5a74; --wrackhound-dead-beetle: #241a18;
+  --wrackhound-dead-cloud: 0.42 0.86 0.5 0.8;     /* how thick the salt is at its clearest and its cloudiest (0 to 1), how much of the light inside comes out through it, how it sparkles */
+  --wrackhound-dead-light: 0.22 0.35 2.0 0.5;   /* the light of the one inside: held, how much more as it answers you, awake; and how much of its own colour is left in it (0 to 1) */
   /* the Saltwright (saltwright-model.js): its shell, sick and well; the bone of its hammers; the salt on its back; its eyes and the eye painted on each arm */
   --saltwright-ink: #181d22;       --saltwright-shell: #3c4636;      --saltwright-rust: #8a4016;      --saltwright-limb: #4e3728;     --saltwright-cream: #b8a486;
   --saltwright-soft: #6e5146;      --saltwright-bone: #c4b3a6;       --saltwright-salt: #d9e2ea;      --saltwright-shade: #05080d;    /* (the dark under it) */
@@ -1580,6 +1590,7 @@
   --hostile-tanglecrown: #ff2a14; /* the Tanglecrown's strike lane, coil, rattle, pods and root flood: its sap made hot, the red that marks what it rules (apart from the Veilcrane's amber and the jungle's cyans) */
   --hostile-underbell: #ff4e12;  /* everything of the Underbell's: her lamps' light turned sour, a hot peach orange that stands off her violet and the bog's greens (apart from the Barrowback's rose and the Wickmother's ember) */
   --hostile-barrowback: #ff3d7f;  /* the Barrowback's snap, heave, spit and lure: hot rose (hue about 340), apart from the bog's corruption (--mire-corrupt), which stays on bodies */
+  --hostile-wrackhound: #ff1216;  /* the Wrackhound's lanes, bites and beads, and its reflection on the loose: red (the picture brightens a Warning: a crimson came out coral pink), apart from the shore's magenta corruption (--shore-corrupt), which stays on bodies and in cracks */
   --hostile-gloamwing: #ff9a00;  /* the Gloamwing's dust, dive and clap: lamp gold, apart from the Wickmother's orange, the Barrowback's rose, the bog's violet and its yellow-green pools */
   --hostile-wickmother: #ff3408; /* the Wickmother's flames, lit lines, breath and vigil: a hot ember orange, the fire on her back (redder than the bog's honey, apart from the violet corruption and the sour water's green) */
   --hostile-saltwright: #ff4000; /* the Saltwright's lanes, circles and plates of salt: comes out amber orange on the salt, apart from the shore's pink magenta corruption and the jelly's teal */
