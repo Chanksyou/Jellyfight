@@ -121,7 +121,7 @@ uniform vec3 uAshB, uMauve, uPink, uLamp, uPale, uDeep, uSick, uHot, uMudA, uMud
 // what of the sky, the moon and the jelly reaches a point of her
 void lights(vec3 at, vec3 n, vec3 eye, float open, out vec3 lit_, out vec3 shine, out vec3 through) {
   vec3 moon = uMoon * canopy(at.xz) * open, j = uJ + vec3(0.0, 0.05, 0.0) - at; float d2 = dot(j, j); vec3 to = j * inversesqrt(d2 + 1e-6), jelly = uJellyColor * uJellyLight * 1.15 / (d2 + 0.008); float m = dot(n, uMoonDir);
-  lit_ = mix(uUnder, uSky, n.y * 0.5 + 0.5) * open + moon * max(0.0, (m + 0.35) / 1.35) + jelly * (0.2 + 0.8 * max(0.0, dot(n, to)));
+  lit_ = mix(uUnder, uSky, n.y * 0.5 + 0.5) * open + moon * max(0.0, (m + 0.35) / 1.35) + jelly * (0.2 + 0.8 * max(0.0, dot(n, to))); lit_ /= 1.0 + 0.55 * max(0.0, lit_.g - 0.75);      // (a moonbeam on her pale skin stays skin, never white)
   shine = moon * pow(max(0.0, dot(n, normalize(uMoonDir + eye))), 46.0) + jelly * 0.4 * pow(max(0.0, dot(n, normalize(to + eye))), 34.0);
   through = moon * (0.25 + 0.75 * smoothstep(0.35, -0.8, m)) * (0.35 + 0.65 * pow(max(0.0, dot(-eye, uMoonDir) * 0.5 + 0.5), 3.0));
 }
@@ -177,7 +177,7 @@ void main() {
   // her sickness: violet bleeding out of the veins into what is round them, in patches
   float ill = smoothstep(0.42, 0.75, broad.a * 0.7 + 0.5 * vein + 0.25 * (fine.b - 0.5)) * sick; col = mix(col, uSick * (0.22 + 0.5 * tone), ill * 0.55);
   // mud: thick where it has not run off yet, and what is left in every crease
-  float mud = smoothstep(0.02, 0.16, uState.y * 1.25 - 0.22 - (dust.g * 0.7 + fine.g * 0.35 - 0.12) * (1.0 - 0.15 * uState.y)); vec3 earth = mix(uMudA, uMudB, dust.b * 0.8 + 0.2 * fine.g);
+  float mud = smoothstep(0.0, 0.26, uState.y * 1.25 - 0.22 - (dust.g * 0.35 + broad.g * 0.6 + fine.g * 0.10 - 0.12) * (1.0 - 0.15 * uState.y)); vec3 earth = mix(uMudA, uMudB, dust.b * 0.8 + 0.2 * fine.g);
   col = mix(col, earth, mud); vein *= 1.0 - mud; pocket *= 1.0 - mud; sheen *= mix(1.0, 0.8, mud);
   // shade: under her arms, deep in her middle, and inside her when she stands
   float shade = 1.0; if (out_ < 0.5) { shade = mix(1.0, 0.45, smoothstep(0.34, 0.08, s)); for (int i = 0; i < ${ARMS}; i++) { vec2 b = uFeet[i].xz, e = uTip[i].xz - b, q = vAt.xz - b; float t = clamp(dot(q, e) / (dot(e, e) + 1e-5), 0.0, 1.0), hgt = max(0.0, mix(uFeet[i].y, uTip[i].y, t) - vAt.y); shade *= 1.0 - 0.62 * smoothstep(0.05 + 0.35 * hgt, 0.0, length(q - e * t)) / (1.0 + 9.0 * hgt); } shade *= mix(1.0, 0.55, uDomed); }
@@ -351,7 +351,7 @@ export class UnderbellModel {
   // Coming up out of the mud (k 0..1), before the fight begins: her rim first, all the way round the jelly, then all of her; and one arm after another lights
   wake(k) {
     const S = this.skin, U = this.uniforms, up = smooth(0, 0.8, k); if (!this.waking) { this.waking = true; this.reset(); this.holder.visible = true; S.curl = 1.1; for (let i = 0; i < 120; i++) S.step(1 / 60); this.at.y = this.y0 - 0.17; for (const A of this.arms) { A.light = 0; } this.stand(0.5); for (const A of this.arms) A.settle(); this.woke = 0; }
-    const was = this.woke, dt = max(0, k - was) * (this.wakes || 1.3); this.woke = k; this.at.y = mix(this.y0 - 0.17, this.y0 + 0.13, up); S.curl = mix(1.1, 0.25, smooth(0.35, 1, k)); U.uState.value.y = 1 - 0.68 * smooth(0.3, 1, k); this.stand(mix(0.5, 1, up)); this.grip(); for (const A of this.arms) A.light = smooth(0.35 + A.k * 0.07, 0.5 + A.k * 0.07, k); this.update(dt);
+    const was = this.woke, dt = max(0, k - was) * (this.wakes || 1.3); this.woke = k; this.at.y = mix(this.y0 - 0.17, this.y0 + 0.13, up); S.curl = mix(1.1, 0.25, smooth(0.35, 1, k)); U.uState.value.y = 1 - 0.68 * smooth(0.3, 1, k); this.stand(mix(0.5, 1, up)); this.grip(); for (const A of this.arms) A.light = smooth(0.35 + A.k * 0.07, 0.5 + A.k * 0.07, k); for (const A of this.roots) A.light = A.k - ARMS === 3 ? 1 : smooth(0.95, 0.4, k); this.update(dt);
   }
   // her fight is about to begin, or begin again: on her back, whole
   awake() { if (this.waking) { this.waking = false; return; } this.reset(); this.holder.visible = true; this.stand(); this.grip(); for (const A of [...this.arms, ...this.roots]) A.settle(); this.update(0); }

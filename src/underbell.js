@@ -171,11 +171,15 @@ export class Underbell {
   // ---------------------------------------------------------------- the water she breathes
   // which way it carries the jelly, and whether something living holds it there; and her body, solid to it
   carry(player) {
-    const P = player.position, S = this.skill('current'), d = hypot(P.x, P.z) || 1e-4, x = P.x / d, z = P.z / d, one = this.part === 1, R = player.cfg.radius; _push.set(0, 0, 0); if (this.taken) return _push;
+    const P = player.position, S = this.skill('current'), d = hypot(P.x, P.z) || 1e-4, x = P.x / d, z = P.z / d, one = this.part === 1, R = player.cfg.radius; _push.set(0, 0, 0);
+    // whatever moved it, it is never left inside the ground (or under her while she is what it stands on), to fall out of the world
+    const least = one && !this.off && d < 0.8 ? this.floorAt(P.x, P.z) - 0.06 : this.mire.land.at(P.x, P.z) - 0.02; if (P.y < least) { P.y = least + 0.022 + (one && !this.off && d < 0.8 ? 0.04 : 0); player.velocity.y = 0; }
+    if (this.taken) { this.bound = 9; return _push; }
     const hold = this.dead ? 0 : this.holding(P); if (hold > 0.5 && this.held <= 0.5 && abs(this.flow) > 0.3) sfx.underLampOn(2); this.held += (hold - this.held) * (1 - exp(-14 * this.dt));
     const v = this.dead ? 0 : this.flow * S.speed * this.gust * (1 - this.held); _push.set(x * v, 0, z * v); if (one && v > 0) _push.multiplyScalar(smooth(EDGE, EDGE - 0.1, d)); if (v < 0) _push.multiplyScalar(smooth(0.2, 0.32, d));
     // the edge of where they fight: her rim, or (hanging) the bog's own bank, or the skirt that hangs round it
-    const edge = this.dead ? 9 : one ? this.off ? 9 : min(EDGE, this.model.skin.wide - 0.09) : this.part === 2 ? S.bank : S.inside, by = d - edge; if (by > 0) { const k = min(1.6, by * 22); _push.x -= x * k; _push.z -= z * k; if (by > 0.07) { P.x = x * (edge + 0.07); P.z = z * (edge + 0.07); } }
+    // (it closes in on a jelly outside it at 0.5 m/s, never all at once: that would put it inside a hill)
+    const to = this.dead ? 9 : one ? this.off ? 9 : min(EDGE, this.model.skin.wide - 0.09) : this.part === 2 ? S.bank : S.inside, edge = this.bound = max(to, min(this.bound ?? 9, d) - 0.5 * this.dt), by = d - edge; if (by > 0) { const k = min(1.6, by * 22); _push.x -= x * k; _push.z -= z * k; if (by > 0.07) { P.x = x * (edge + 0.07); P.z = z * (edge + 0.07); } }
     // her arms
     if (!this.dead && !this.changing) for (const A of this.model.arms) for (let n = 1; n < NODES; n++) {
       const o = n * 3, y = A.x[o + 1], g = girth(n / (NODES - 1)) * A.thin * 0.85 + R; if (P.y > y + g * 0.8 || P.y + 0.09 < y - g) continue; const dx = P.x - A.x[o], dz = P.z - A.x[o + 2], q = dx * dx + dz * dz; if (q >= g * g) continue;

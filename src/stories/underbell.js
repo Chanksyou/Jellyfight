@@ -119,18 +119,18 @@ ubStory('comes-back', 'Beaten, she stops; then the beat of the Elderbell comes d
   return ok(out.dead && !out.warnings && out.state === 'home' && out.rose > 1 && out.sick < 0.05 && out.up > 0.99 && out.dome < 0.05 && souls > 10 && out.wet && out.sour < 0.1 && !out.hits && out.jelly > -0.01 && ms > 8000 && out.phase === 'won', out);
 });
 
-ubStory('whole-fight-at-any-frame-rate', 'Played from the first breath to the last at 60 and at 30 steps a second by a jelly that swims anywhere and hops, no blow carries her past a part, no arm of hers goes far from her or under the mud, the jelly is never lost, nothing is left behind, and no shader is built on the way.', () => {
+ubStory('whole-fight-at-any-frame-rate', 'Played from the first breath to the last at 60 and at 30 steps a second by a jelly that swims anywhere and hops, no blow carries her past a part, no arm of hers goes far from her or under the mud, the jelly is never lost or moved in a jump, nothing is left behind, and no shader is built on the way.', () => {
   const out = {}, bad = [];
   for (const dt of [1 / 60, 1 / 30]) {
-    const { GAME, APT, batcher, input, player, run } = G(), B = underFight(), M = B.model, P = player.position; batcher.sync(); GAME.compile(); const built = new Set(APT.renderer.info.programs), parts = [], states = new Set(); let t = 0, far = 0, arm = 0, low = 9, lost = 0, dead = 0, wrong = 0; delete player.update; B.goOn();
+    const { GAME, APT, batcher, input, player, run } = G(), B = underFight(), M = B.model, P = player.position; batcher.sync(); GAME.compile(); const built = new Set(APT.renderer.info.programs), parts = [], states = new Set(); let t = 0, far = 0, arm = 0, low = 9, lost = 0, dead = 0, wrong = 0, jump = 0, hx = P.x, hz = P.z; delete player.update; B.goOn();
     for (let i = 0; t < 150 && dead < 6; t += dt, i++) {
       if (i % Math.round(0.5 / dt) === 0) { const k = Math.floor(Math.random() * 5); input.keys = new Set([['KeyW'], ['KeyA'], ['KeyS'], ['KeyD'], []][k]); if (Math.random() < 0.35) input.jumpQueued = true; if (!B.dead) B.damage(11); }
-      GAME.step(dt); states.add(B.state); if (parts.at(-1) !== B.part && !B.dead) parts.push(B.part); if (B.dead) dead += dt; if (i % 6) continue;
+      GAME.step(dt); jump = max(jump, hypot(P.x - hx, P.z - hz)); hx = P.x; hz = P.z; states.add(B.state); if (parts.at(-1) !== B.part && !B.dead) parts.push(B.part); if (B.dead) dead += dt; if (i % 6) continue;
       const d = hypot(P.x, P.z); if (!B.dead) far = max(far, d); lost = max(lost, (B.part === 1 && !B.off && d < 0.9 ? B.floorAt(P.x, P.z) - 0.06 : B.mire.land.at(P.x, P.z)) - P.y);
       for (const A of M.arms) for (let n = 0; n < A.x.length; n += 3) { if (!isFinite(A.x[n] + A.x[n + 1])) wrong++; arm = max(arm, hypot(A.x[n], A.x[n + 2])); low = min(low, A.x[n + 1] - B.mire.land.at(A.x[n], A.x[n + 2])); }
     }
-    input.keys = new Set(); batcher.sync(); GAME.compile(); const more = APT.renderer.info.programs.filter((p) => !built.has(p)), r = out[Math.round(1 / dt)] = { secs: r3(t), parts, states: [...states].join(' '), dead: B.dead, far: r3(far), arm: r3(arm), low: r3(low), lost: r3(lost), wrong, left: [B.warn.length, B.seeds.length, B.walkers.length], built: more.map((p) => p.name) };
-    if (!(B.dead && parts.join() === '1,2,3' && far < 1.7 && arm < 1.5 && low > -0.12 && lost < 0.03 && !wrong && !B.warn.length && !B.seeds.length && !more.length && states.has('hold'))) bad.push(r);
+    input.keys = new Set(); batcher.sync(); GAME.compile(); const more = APT.renderer.info.programs.filter((p) => !built.has(p)), r = out[Math.round(1 / dt)] = { secs: r3(t), parts, states: [...states].join(' '), dead: B.dead, far: r3(far), arm: r3(arm), low: r3(low), lost: r3(lost), jump: r3(jump), wrong, left: [B.warn.length, B.seeds.length, B.walkers.length], built: more.map((p) => p.name) };
+    if (!(B.dead && parts.join() === '1,2,3' && far < 1.7 && arm < 1.5 && low > -0.12 && lost < 0.03 && jump < 0.1 && !wrong && !B.warn.length && !B.seeds.length && !more.length && states.has('hold'))) bad.push(r);
     step(60 * 6, () => run.phase !== 'boss');
   }
   return ok(!bad.length, { bad: bad.length, ...out });
