@@ -5,7 +5,7 @@
 //   want { high (m its middle stands over the ground), pitch (nose down +), roll (its left side down +), lids 0..1 open (to 1.5: wide), brows 0..1 angry, mouth 0..1 open, growl 0..1 shaking, look (Vector3; null: the jelly), cracks 0..1 (the light in its seams), rate (1/s),
 //     tipped -1..1 (over on its back, its legs in the air: over its left side +), split 0..1 (the seam round its shell opening), lift 0..1 (the shell swung up off it, from the back), dim 0..1 (its light and its will gone) }
 //   claws [big (its left), small]: { to (Vector3: where the tip of it is to be), way (unit Vector3: the way it points), open 0..1, w (how hard it is driven, 1/s: 7 easy .. 60 a blow), hot 0..1 (lit before it hits), guard (true: it holds itself in front, `to` and `way` are its own business) }
-//   legs[i].hold (Vector3 or null: that foot goes there, as hard as `legs[i].w`, and does not walk; null again and it walks on from there), legs[i].hot 0..1
+//   legs[i].to (Vector3 or null: the fight carries that foot itself, and it is exactly there; null again and it walks on from there), legs[i].hot 0..1
 //   flash 0..1 (hurt; it fades by itself, and the whole of it winces)
 // What it gives back: claws[i].tip, .wrist, .elbow (where they are, Vector3); legs [4] { foot (Vector3), down (true: planted) }, and onStep(i, foot) as one is put down;
 //   seats [3] { at (Vector3), up (Vector3) } on its back, where the jellies it wears sit; points: [{ p (Vector3), r }] the round lumps its body is made of, for what hits it and what it stops
@@ -43,10 +43,10 @@ class Crab {
     const S = () => new Spring(); this.sway = { x: S(), y: S(), z: S() }; this.tilt = { pitch: S(), roll: S(), yaw: S() }; this.lidUp = S(); this.wince = S(); this.blink = 0; this.dart = V(); this.dartT = 0;
     this.stalks = [0, 1].map(() => ({ x: S(), z: S() })); this.horns = [0, 1].map(() => ({ x: S(), z: S() })); this.jaw = [S(), S()]; this.old = V(); this.go = V(); this.was = V(); this.wasFace = 0; this.shellQ = new THREE.Quaternion(); this.lidQ = new THREE.Quaternion(); this.mid = V(); this.lidAt = V(); this.right = V(1, 0, 0); this.up = V(0, 1, 0); this.ahead = V(0, 0, 1);
     this.claws = HAND.map((long, i) => ({ side: i ? -1 : 1, i, long: long * size, to: V(), way: V(0, 0, 1), open: 0.3, w: 7, hot: 0, guard: true, tip: V(), wrist: V(), elbow: V(), dir: V(0, 0, 1), was: V(), v: V(), thumb: new Spring(0.35), snip: 0, lit: 0 }));
-    this.legs = [0, 1, 2, 3].map((i) => ({ side: i < 2 ? 1 : -1, fore: i % 2 ? -1 : 1, foot: V(), from: V(), goal: V(), at: V(), k: 1, long: 0.16, down: true, hot: 0, lit: 0, hold: null, w: 14 }));
+    this.legs = [0, 1, 2, 3].map((i) => ({ side: i < 2 ? 1 : -1, fore: i % 2 ? -1 : 1, foot: V(), from: V(), goal: V(), at: V(), k: 1, long: 0.16, down: true, hot: 0, lit: 0, to: null }));
     this.settle();
   }
-  settle() { Object.assign(this.want, { high: 0.26, pitch: 0, roll: 0, lids: 1, brows: 0.25, mouth: 0, growl: 0, look: null, cracks: 0, split: 0, lift: 0, tipped: 0, dim: 0, rate: 6 }); for (const c of this.claws) Object.assign(c, { guard: true, open: 0.3, w: 7, hot: 0 }); for (const l of this.legs) { l.hot = 0; l.hold = null; } }
+  settle() { Object.assign(this.want, { high: 0.26, pitch: 0, roll: 0, lids: 1, brows: 0.25, mouth: 0, growl: 0, look: null, cracks: 0, split: 0, lift: 0, tipped: 0, dim: 0, rate: 6 }); for (const c of this.claws) Object.assign(c, { guard: true, open: 0.3, w: 7, hot: 0 }); for (const l of this.legs) { l.hot = 0; } }
   // set down where it is, at rest at once
   stand() { this.was.copy(this.at); this.wasFace = this.face; this.go.set(0, 0, 0); for (const s of [...Object.values(this.sway), ...Object.values(this.tilt), this.lidUp, this.wince]) s.set(0); for (const q in this.now) this.now[q] = this.want[q]; this.frame(0); for (const l of this.legs) { this.home(l, l.foot); l.k = 1; l.down = true; l.at.copy(l.foot); } for (const c of this.claws) { this.guard(c); c.tip.copy(c.to); c.was.copy(c.to); c.dir.copy(c.way); c.v.set(0, 0, 0); c.hold?.set(0, 0, 0); c.primed = false; } }
 
@@ -146,7 +146,7 @@ class Crab {
   leg(l, i, dt) {
     const { size } = this, z = size * this.big, tip = smooth(0.12, 0.7, abs(this.now.tipped)), land = this.shore.land, others = this.legs, was = l.down;
     const v = this.go, speed = hypot(v.x, v.z) / size;
-    if (l.hold) { l.k = 1; l.foot.lerp(l.hold, 1 - exp(-l.w * dt)); l.down = l.foot.y < land.at(l.foot.x, l.foot.z) + 0.012; if (l.down && !was) this.landed(l, i); }
+    if (l.to) { l.k = 1; l.foot.copy(l.to); l.down = l.foot.y < land.at(l.foot.x, l.foot.z) + 0.012; if (l.down && !was) this.landed(l, i); }
     else {
       if (l.k >= 1) {
         // a foot is lifted when it is left behind, and only with the one across from it, unless it is left so far behind that it must

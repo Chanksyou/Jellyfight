@@ -955,7 +955,7 @@ EVERY_ATTACK.shore = {
   saltwright: Object.fromEntries(ELITE_ATTACKS.saltwright.map((name) => [name, { is: 'volume', start: () => startSalty(name) }])),
   shellwarden: Object.fromEntries(ELITE_ATTACKS.shellwarden.map((name) => [name, { is: 'volume', start: () => startWarden(name) }])),
   // and its Boss, the Stillclaw (stillclaw.js; checked by shore/stillclaw-every-attack-warns)
-  stillclaw: Object.fromEntries(['set'].map((name) => [name, { is: 'volume', start: () => startStill(name) }])),
+  stillclaw: Object.fromEntries(['set', 'flick', 'sidle', 'growl', 'gate', 'over', 'offer', 'throwing'].map((name) => [name, { is: 'volume', start: () => startStill(name) }])),
 };
 // The Stillclaw's fight (the Paleshore's Boss), the night's end played through to it, and on to its second or third part; then it waits for the story to pick (B.goOn() lets it choose again)
 export function stillFight({ hurt = false, part = 1, ...more } = {}) {
@@ -967,7 +967,11 @@ export function stillFight({ hurt = false, part = 1, ...more } = {}) {
 }
 // the jelly held `d` m in front of it (`a`: rad round from straight ahead), and one of its attacks begun
 export function stillHold(B, d, a = 0) { const w = B.model.face + a, x = B.at.x + Math.sin(w) * d, z = B.at.z + Math.cos(w) * d; tp(x, B.y0 + 0.01, z); return holdJelly(); }
-export function startStill(name, { d = 0.6, a = 0, part = 1, ...more } = {}) { const B = stillFight({ part, ...more }); stillHold(B, d, a); B.go(name); return B; }
+export function startStill(name, { d = 0.6, a = 0, part = name === 'offer' || name === 'throwing' ? 3 : name === 'gate' || name === 'over' ? 2 : 1, salt = name === 'flick' ? 1 : name === 'growl' ? 3 : 0, ...more } = {}) {
+  const B = stillFight({ part, ...more }), f = B.model.face; stillHold(B, d, a); B.salt.clear();
+  for (let i = 0; i < salt; i++) { const w = f + 0.9 + i * 1.7, x = B.at.x + Math.sin(w) * 0.62, z = B.at.z + Math.cos(w) * 0.62; B.salt.put([{ x: x - 0.12, z }, { x, z: z + 0.03 }, { x: x + 0.12, z }]); }
+  if (salt) step(30); B.go(name); return B;
+}
 // the test jungle's own Elites (src/jungle.js; checked by veilcrane/every-attack-warns and lampback/every-attack-warns)
 EVERY_ATTACK.jungle = { veilcrane: Object.fromEntries(ELITE_ATTACKS.veilcrane.map((name) => [name, { is: 'volume', start: () => startCrane(name) }])),
   lampback: Object.fromEntries(ELITE_ATTACKS.lampback.map((name) => [name, { is: 'volume', start: () => startLamp(name) }])),

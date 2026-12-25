@@ -124,6 +124,6 @@ export class End {
 const square = (x, z) => Math.floor((z + HALF) / CELL) * N + Math.floor((x + HALF) / CELL), clampTo = (v) => max(-HALF + 0.05, min(HALF - 0.05, v));
 
 export const ENDING = {
-  die() { if (this.dead) return; this.dead = true; if (this.clearAll) this.clearAll(); else this.clearWarnings(); this.go('beaten'); this.rise.end.begin(this); },
+  die() { if (this.dead) return; this.dead = true; this.clearAll(); this.go('beaten'); this.rise.end.begin(this); },
   beaten(dt, P) { this.rise.end.at(this.st, this.was, dt, P); },
 };
