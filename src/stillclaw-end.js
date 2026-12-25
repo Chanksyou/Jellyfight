@@ -116,7 +116,7 @@ export class End {
   // the camera goes out a little, and comes round to the small crab, unless the player is turning it
   look(t, dt, P) {
     const { F, rise } = this, T = rise.run?.tpc, C = F.camera, s = F.model.small, k = smooth(1.2, 4, t); C.distance = mix(this.view.distance, this.view.distance * 1.15, k); C.pitch = mix(this.view.pitch, 0.46, k); C.ahead = mix(this.view.ahead, 0.25, k); if (!T) return;
-    if (this.own ||= Math.abs(wrap(T.yaw - this.yaw)) > 0.004) return; const to = t > OUT && s ? s.at : F.at, l = hypot(to.x - P.x, to.z - P.z); if (t > 0.6 && l > 0.25) T.yaw += wrap(atan2(P.x - to.x, P.z - to.z) - T.yaw) * (1 - exp(-1.3 * smooth(0.6, 2, t) * dt)); this.yaw = T.yaw;
+    if (this.own ||= Math.abs(wrap(T.yaw - this.yaw)) > 0.004) return; const to = t > OUT && s ? s.at : F.at, l = hypot(to.x - P.x, to.z - P.z); if (t > 0.6 && l > 0.25) { const by = wrap(atan2(P.x - to.x, P.z - to.z) - T.yaw) * (1 - exp(-1.3 * smooth(0.6, 2, t) * dt)); T.yaw += max(-1.3 * dt, min(1.3 * dt, by)); } this.yaw = T.yaw;
   }
 
   reset() { if (this.map) this.shells.map.set(this.map); this.map = null; this.kin = []; this.t = 0; this.F = null; }
