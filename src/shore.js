@@ -9,10 +9,11 @@
 // ember. Each of the three high grounds keeps a dry channel shut; when its Elite falls (`wake`) the river comes down through that third
 // of the map, and what has stood still there for an age goes on: brine blushes rose, grey stubs turn green, water lies on the plates and the sky in it.
 //
-//   ?shore=1   a new shore each load      ?shore=7   always shore number 7 (stories use this)
+//   ?shore=1   a new shore each load      ?shore=7   always shore number 7 (stories use this)      &awake=3   its three rivers run from the start (or 1, or 2)
 import * as THREE from 'three';
 import { LOOK } from './look.js';
 import { bus } from './events.js';
+import { EXPERIMENTS } from './experiments.js';
 import { STAGE1 } from './stage1.js';
 import { STAGE3 } from './stage3.js';
 import { CELL, HALF, N, PLAY, noise, rng, smooth } from './jungle-land.js';
@@ -167,6 +168,7 @@ class Shore {
     bus.on('land', ({ pos, drop }) => { this.ripples.push(pos.x, pos.z, 0.045, Math.min(1.4, 0.6 + drop * 4)); weave.pulse(pos.x, pos.z, Math.min(1.5, 0.7 + drop * 3)); weave.spot(weave.press, pos.x, pos.z, 0.16, 1); });
     bus.on('impact', ({ pos }) => weave.spot(weave.press, pos.x, pos.z, 0.2, 0.8));
     bus.on('elite_defeated', ({ elite }) => { if (elite.spec?.top >= 0) this.wake(elite.spec.top); });
+    this.sleep();
   }
 
   // --- waking. High ground `i` (land.tops) lets its river go: it comes down in COMING seconds, and that third of the shore with it
@@ -244,5 +246,5 @@ class Shore {
   }
 
   reset(P) { this.ripples.clear(); this.weave.clear(); this.stepped = 0; for (const p of this.parts) p.reset?.(P); }
-  sleep() { this.awake.set(0, 0, 0); this.uniforms.uDawn.value = 0; this.waking.fill(false); for (const c of this.channels) c.on = false; for (const p of this.parts) p.sleep?.(); }
+  sleep() { this.awake.set(0, 0, 0); this.uniforms.uDawn.value = 0; this.waking.fill(false); for (const c of this.channels) c.on = false; for (const p of this.parts) p.sleep?.(); for (let i = 0; i < EXPERIMENTS.awake; i++) this.wake(i, 1); }
 }
