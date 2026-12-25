@@ -242,7 +242,7 @@ export function drawByEye(mesh, cuts) {
     let i = 0; while (i < 2 && fine < enough[i] * (i < now ? 1 : 0.92)) i++; now = i; g.setDrawRange(from[i], cuts[i]);
   };
 }
-const _eye = V(), FAR = 0.016;   // (FAR: how big a lump of her skin is one point from far off, m)
+const _eye = V(), FAR = 0.0125;   // (FAR: how big a lump of her skin is one point from far off, m)
 let grown = null;
 function grow() {
   if (grown) return grown;
@@ -317,8 +317,8 @@ function grow() {
       const n = q > 0.0105 ? 10 : q > 0.0062 ? 8 : 6, first = P.length / 3;
       for (const [rr, hh, rho, tilt] of [[1.0, -0.42, 1, 2.5], [0.88, 0.30, 0.78, 0.6]]) for (let j = 0; j < n; j++) { const w = j / n * TAU, c = cos(w), e = sin(w), o = [0, 1, 2].map((i) => T[i] * c + B[i] * e); put([0, 1, 2].map((i) => C[i] + (o[i] * rr + D[i] * hh) * q), D.map((d, i) => (d + o[i] * tilt) / hypot(1, tilt)), whose, [goes[0], goes[1], rho, goes[3]]); }
       const mid = put(C.map((c, i) => c + D[i] * q * 0.12), D, whose, goes);
-      for (let j = 0; j < n; j++) { const j1 = (j + 1) % n; ix.push(first + j, first + n + j1, first + j1, first + j, first + n + j, first + n + j1, first + n + j, mid, first + n + j1); }
-      const rim = P.length / 3; for (let j = 0; j < n; j++) { const w = j / n * TAU, c = cos(w), e = sin(w); put([0, 1, 2].map((i) => C[i] + (T[i] * c + B[i] * e + D[i] * 0.12) * q), D.map((d, i) => (d + (T[i] * c + B[i] * e) * 1.2) / 1.562), whose, [goes[0], goes[1], 1, goes[3]]); less.push(rim + j, mid, rim + (j + 1) % n); if (j % 2) least.push(rim + j, mid, rim + (j + 2) % n); }      // (from the play camera a cup is a disc)
+      for (let j = 0; j < n; j++) { const j1 = (j + 1) % n; for (const to of [ix, less]) to.push(first + j, first + n + j1, first + j1, first + j, first + n + j, first + n + j1, first + n + j, mid, first + n + j1); }
+      const rim = P.length / 3; for (let j = 0; j < n; j += 2) { const w = j / n * TAU, c = cos(w), e = sin(w); put([0, 1, 2].map((i) => C[i] + ((T[i] * c + B[i] * e) * 1.25 + D[i] * 0.12) * q), D.map((d, i) => (d + (T[i] * c + B[i] * e) * 1.2) / 1.562), whose, [goes[0], goes[1], 1, goes[3]]); least.push(rim + j / 2, mid, rim + (j / 2 + 1) % (n / 2)); }      // (from far off a cup is a disc, a little wider for the wall it hasn't got)
     }
     s += q * 2.05;
   }
