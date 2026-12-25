@@ -23,10 +23,10 @@ function whole(e, each = () => {}, most = 900) {
 // how far to the side of a lane a point lies, and how far along it
 const off = (L, x, z) => ({ side: abs((x - L.x) * L.dz - (z - L.z) * L.dx), along: (x - L.x) * L.dx + (z - L.z) * L.dz });
 
-whStory('lives-on-the-mirror', "It's on the high ground made for it, the one with a mirror on top, moving its dead about; it puts down the one it's carrying when you come up.", () => {
+whStory('lives-on-the-mirror', "It's on the high ground made for it, the one with a mirror on top, moving its dead about; it puts down the one it's carrying when you come up onto its level ground, whichever side.", () => {
   const { APT } = G(), e = hound(), B = e.brain, T = APT.jungle.land.tops; let carried = null;
   const away = houndSpot(0, 2.4); tp(away.x, away.y, away.z); step(60 * 40, () => (carried = B.dead.carry) !== null); const asleep = B.move, was = { ...B.dead.list[carried ?? 0] };
-  const P = houndSpot(0, 0.4); tp(P.x, P.y, P.z); step(200);
+  const P = houndSpot(0, 1); tp(P.x, P.y, P.z); step(200);          // (toward the middle its level ground goes on past a metre)
   return ok(T[e.spec.top].make === 'mirror' && asleep === 'alone' && carried !== null && B.met && B.dead.carry === null && !hits(record('damage_taken')).length, say({ make: T[e.spec.top].make, asleep, carried, was: [was.x, was.z], met: B.met, left: B.dead.carry }));
 });
 
@@ -79,11 +79,17 @@ whStory('angry-its-pack-runs-first', 'Under 65% Health it calls, and its reflect
   return ok(ring === 3 && lanes === S.pack && order.join() === '0,1,2' && together >= 1 && gap < 0.12 && B.model.rage > 0.5, say({ ring, lanes, order, together, gap, rage: B.model.rage }));
 });
 
-whStory('bites-turn-slower-than-you', 'Three quick snaps in front of it: stand still and they all hit; keep swimming round it and they close behind you. The last reaches further, and angry it bites once more.', () => {
+whStory('hurt-while-down-it-calls-its-pack-next', 'Take it under 65% Health while it lies slipped: the opening lasts its full time, and calling its pack is the next thing it does.', () => {
+  const S = SK().forerun, e = startHound('forerun', { at: [0, 0.6] }), B = e.brain; B.ran = 2; step(600, () => B.move === 'slip'); step(30); e.hp = e.maxHp * 0.6; let down = 30, next = null;
+  step(300, () => { if (B.move === 'slip') down++; else next = B.move; return next; }); e.cool = 1e9;
+  return ok(next === 'pack' && e.angry && down / 60 > S.slip - 0.15, say({ next, down: down / 60 }));
+});
+
+whStory('bites-turn-slower-than-you', "Three quick snaps in front of it: stand still and they all hit; keep swimming round it at a new jelly's own pace and they close behind you. The last reaches further, and angry it bites once more.", () => {
   const S = SK().bites, out = {};
   for (const [name, angry, round] of [['still', false, 0], ['circling', false, 1], ['angry', true, 0]]) {
     const e = startHound('bites', { at: [0, 0.32], angry }), B = e.brain, log = record('damage_taken'); let a = B.toward, wide = [], was = null; around(e, 0.3); a = B.yaw;
-    whole(e, () => { if (B.cone && B.cone !== was) { wide.push(B.cone[0].scale.x); was = B.cone; } a += round * 0.95 / 0.3 / 60; put(e, B.x + sin(a) * 0.3, B.z + cos(a) * 0.3); });
+    whole(e, () => { if (B.cone && B.cone !== was) { wide.push(B.cone[0].scale.x); was = B.cone; } a += round * G().player.cfg.walkSpeed / 0.3 / 60; put(e, B.x + sin(a) * 0.3, B.z + cos(a) * 0.3); });
     out[name] = { hits: hits(log).length, wide };
   }
   return ok(out.still.hits === S.bites && out.circling.hits <= 1 && out.angry.hits === S.angryBites && out.still.wide.at(-1) > out.still.wide[0] * 1.2, say(out));

@@ -133,7 +133,7 @@ export class Wrackhound {
     else {
       if (!this.met) { this.met = true; this.setDown(); this.play('wake', WAKE.secs, WAKE.keys); e.cool = max(e.cool, WAKE.secs - 0.25); }
       else if (this.move === 'alone') { this.setDown(); this.play('stand', 9e9, {}); }
-      if (!e.angry && e.hp < e.maxHp * e.def.angry && this.move !== 'wake' && this.move !== 'slip') { e.angry = true; e.cool = max(e.cool, PACK.secs); this.play('pack', PACK.secs, PACK.keys); }
+      if (!e.angry && e.hp < e.maxHp * e.def.angry && this.move !== 'wake' && (this.move !== 'slip' || this.t > this.secs - 0.1)) { e.angry = true; e.cool = max(e.cool, PACK.secs); this.play('pack', PACK.secs, PACK.keys); }
       if (this.move === 'wake' && this.now(WAKE.call)) { this.say('wake'); this.quake(this.x, this.z, 1); sfx.wrackChime(0.8); }
       if (this.move === 'pack') { free = false; this.company(); }
       if (this.move === 'slip') { free = false; this.slip(dt); }
