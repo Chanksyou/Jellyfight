@@ -22,7 +22,7 @@ import { Wind } from './jungle-wind.js';
 import { jungleUniforms, wake as wakeMist } from './jungle-shader.js';
 import { Ripples } from './jungle-water.js';
 import { rimLine } from './jungle-rim.js';
-import { Meadow, grow } from './jungle-plants.js';
+import { Meadow } from './jungle-plants.js';
 import { Crawl } from './bug-crawl.js';
 import { corruption, hills } from './vfx.js';
 import { leans } from './mire-land.js';
@@ -30,7 +30,7 @@ import { makeShore } from './shore-land.js';
 import { MIRROR, saltMaterial, saltUniforms, shadePicture, stainOf } from './shore-salt.js';
 import { buildSky, moonOver, skyUniforms } from './shore-horizon.js';
 import { Brine, Channel } from './shore-water.js';
-import { SHORE_PLANTS, likesRim, placed, rootMarks, settled, shaken, suitShore } from './shore-plants.js';
+import { SHORE_PLANTS, drifts, rootMarks, settled, shaken, stoneOver, suitShore } from './shore-plants.js';
 import { buildSalts } from './shore-salts.js';
 import { buildTrees } from './shore-trees.js';
 import { buildBirds } from './shore-birds.js';
@@ -104,7 +104,6 @@ export function buildShore(scene, seed) {
   // (each worked out only when it is asked for: a hundred thousand spots are looked at, and most of what is asked is the first thing)
   class Spot {
     constructor(x, z) { this.x = x; this.z = z; this.k = Math.max(0, Math.min(N - 1, Math.floor((z + HALF) / CELL))) * N + Math.max(0, Math.min(N - 1, Math.floor((x + HALF) / CELL))); }
-    likes(name) { return Math.max(Math.abs(this.x), Math.abs(this.z)) > PLAY + 0.05 ? likesRim(name) : 1; }
     get y() { return at(this.x, this.z); }
     get pool() { return shore(this.x, this.z); }
     get wet() { return smooth(0.25, 0, this.pool); }
@@ -128,10 +127,10 @@ export function buildShore(scene, seed) {
   }
   Object.assign(Spot.prototype, { low: 0, home: 0, sour: 9 });
   const here = (x, z) => new Spot(x, z);
-  const crowded = new Float32Array(SIZE * SIZE), crowd = { near: (x, z) => weave.read(crowded, x, z), add: (x, z, r) => weave.spot(crowded, x, z, r, 0.9) }; const rooted = land.thins.map((p) => ({ x: p.x, z: p.z, r: p.r * 1.25, tall: 0 })); if (land.heap) rooted.push({ ...land.heap, tall: 0 });   // (nothing stands on thin salt, or where the Shellwarden heaps its shells)
+  const rooted = land.thins.map((p) => ({ x: p.x, z: p.z, r: p.r * 1.25, tall: 0 })); if (land.heap) rooted.push({ ...land.heap, tall: 0 });   // (nothing stands on thin salt, or where the Shellwarden heaps its shells)
   const taken = (x, z, r) => Math.hypot(start.x - x, start.z - z) < 0.2 + r || rooted.some((p) => Math.abs(p.x - x) < 0.4 && Math.hypot(p.x - x, p.z - z) < p.r + r);
   const ctx = { root, land, weave, uniforms, here, start, stain, seed, moonAt, rooted, taken, ways, scene, perches: [], spikes: [], solids: [], awakeAt: (x, z) => awakeAt(land, uniforms.uAwake.value, x, z) }, parts = PARTS.map((build) => { const p = build(ctx); ctx.solids.push(...p.solids || []); return p; });
-  const spots = settled(grow(random, here, at, (x, z, r) => land.shore(x, z) < -0.05 || taken(x, z, r), crowd, placed(here, random)), land, here, ctx);
+  const stone = stoneOver(land, ctx.solids, ctx.spikes), spots = settled(drifts(land, here, rng(seed + 21), stone), land, here, stone, taken);
 
   uniforms.uGlowMap.value = glowMap(); uniforms.uCast.value = castMap(); uniforms.uPaint.value = paint();
   function castMap() { const t = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1, THREE.RGBAFormat); t.needsUpdate = true; return t; }   // (its plants take no colour from where they stand)
