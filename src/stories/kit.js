@@ -89,6 +89,7 @@ export function fresh({ waves = false, treasures = false, hurt = false, levels =
   if (!bubbles) stub(run.bubbles, 'update', () => {});
   if (!lash) stub(run.lash, 'update', () => {});
   const shower = G().APT.jungle?.rain; if (shower) { shower.clear(); shower.wait = Infinity; }   // (it rains only in the stories about rain)
+  const sigh = G().APT.jungle?.sigh; if (sigh) { sigh.still(); sigh.wait = Infinity; }     // (nor does the bog's Underbell let a deep breath go: mire-air.js)
   enemies.clear();
   if (!elites) run.elites.clear();
   else run.elites.start(run.stage.elites);

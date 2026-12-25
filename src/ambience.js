@@ -104,7 +104,7 @@ const JUNGLE = [
   heard(crickets(4180, 23, 0.13, 0.007), (h) => h.calm), heard(crickets(3370, 14, 0.071, 0.006), (h) => h.calm),
 ];
 // The bog the jungle's river runs down into (mire.js): wide, still, wet and nearly empty, with something huge asleep in the middle of it.
-// Its `hears`: water, side, calm as the jungle's, and sour + sourSide + gas (the nearest Sourpool), wade, and her: her, herSide, breath.
+// Its `hears`: water, side, calm as the jungle's, and sour + sourSide + gas (the nearest Sourpool), wade, and her: her, herSide, breath, and deep + sigh (a deep breath, and its passing).
 //
 // toads far off: each trills in turns (every: s from one to the next; from: where in it they start) and rests between, over where (x, z) points
 const toads = (pitch, shake, level, every, from, x, z) => heard(crickets(pitch, shake, 0.11, level), (h, t) => h.calm * Math.sqrt(Math.max(0, Math.sin((t / every + from) * Math.PI * 2) - 0.2)), (h, p) => p.rx * x + p.rz * z);
@@ -122,7 +122,7 @@ const UNDERBELL = (c, out, n) => {
     stop: (at) => stops.forEach((s) => s.stop(at)),
     listen(p, t, powered, h) {
       if (!h) return;
-      const set = (param, v) => param.setTargetAtTime(v, t, 0.35), into = Math.max(0, -h.breath), go = Math.max(0, h.breath), near = 0.1 + 0.9 * h.her;
+      const set = (param, v) => param.setTargetAtTime(v, t, 0.35), into = Math.max(0, -h.breath), go = Math.max(0, h.breath), near = Math.max(0.1 + 0.9 * h.her, 0.75 * h.deep, 0.8 * h.sigh);
       set(wind.gain, near * (0.1 * into + 0.16 * go));
       set(lips.frequency, 200 + 90 * into - 40 * go);
       set(body.gain, near * (0.008 + 0.02 * go));
@@ -135,6 +135,7 @@ const MIRE = [
   ...RIVER,
   heard(air('bandpass', 560, 1, 0.08, 0.83, 0.9), (h) => h.wade, () => -0.4), heard(air('bandpass', 840, 1, 0.09, 0.53, 0.9), (h) => h.wade, () => 0.4),   // water lapping round the jelly, one side and the other and never in time
   heard(air('bandpass', 5600, 0.8, 0.12, 0.7, 0.2), (h) => Math.max(0, h.sour * 2 - 1) ** 2 * (0.4 + 0.6 * h.gas), (h) => h.sourSide),   // sour water fizzing, only from very near
+  heard(air('bandpass', 420, 0.5, 0.2, 0.21, 0.3), (h) => h.sigh * h.sigh, () => 0), heard(air('bandpass', 3400, 0.5, 0.035, 0.6, 0.5), (h) => h.sigh, () => 0),   // her deep breath going by: the push of it, and the reeds
   toads(1390, 29, 0.012, 27, 0, -1, 0.2), toads(1455, 27, 0.008, 27, 0.03, -1, -0.1), toads(1120, 33, 0.012, 31, 0.5, 0.8, 0.6), toads(1620, 24, 0.008, 43, 0.3, 0.2, -1),
   UNDERBELL,
 ];
