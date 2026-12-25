@@ -1,4 +1,5 @@
 // Stories: how the Stillclaw's night ends, how it gets up, and how it ends itself (src/stillclaw-rise.js, -ride, -pan, -end), on shore number 7. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
+import * as THREE from 'three';
 import { G, V, fresh, ok, stillFight, story, tp } from './kit.js';
 import { sfx } from '../sfx.js';
 
@@ -34,13 +35,14 @@ scStory('slides-you-in', 'At 5:00 the plates slide the jelly into the pan from w
 // what of the shore the rise moves
 const asItIs = () => {
   const S = shoreOf(), R = S.rise, kin = S.parts.find((p) => p.kin).kin, sum = (a) => { let s = 0; for (let i = 0; i < a.length; i++) s = (s * 31 + Math.round(a[i] * 1e4)) % 1e9; return s; };
-  return { land: sum(S.land.H), ground: sum(S.root.children.filter((m) => m.name === 'jungle ground').flatMap((m) => [...m.geometry.attributes.position.array])), solids: sum(S.solids.filter((m) => m.name !== 'a dead tree').flatMap((m) => [...m.geometry.attributes.position.array])), crawl: sum(S.crawl.over),
+  const pic = S.uniforms.uLand.value.image.data, off = S.land.H.reduce((n, y, k) => n + (pic[k * 2] !== THREE.DataUtils.toHalfFloat(y)), 0);
+  return { land: sum(S.land.H), picture: sum(pic), wrong: off, ground: sum(S.root.children.filter((m) => m.name === 'jungle ground').flatMap((m) => [...m.geometry.attributes.position.array])), solids: sum(S.solids.filter((m) => m.name !== 'a dead tree').flatMap((m) => [...m.geometry.attributes.position.array])), crawl: sum(S.crawl.over),
     trees: R.wood.trees.map((t) => t.state + t.over.toFixed(3) + t.down + t.post.position.y.toFixed(1)).join(), pan: R.pan.u.value.toArray().join(), hill: R.u.value.y + R.u.value.z, hills: R.hill.map((m) => m.visible).join(), crab: R.crab.holder.visible, kin: sum(kin.map), shells: kin.kin.map((c) => c.x.toFixed(3)).join(), rivers: S.awake.toArray().join(), birds: R.birds.birds.filter((a) => a.mode === 'fly').length };
 };
 scStory('a-new-night-puts-it-back', 'After the rise, the fight and the ending, a new night has the hill, the trees, the towers, the rivers and all that lives there just as they were; and it can all happen again.', () => {
   fresh({ bubbles: false, lash: false, elites: false }); G().GAME.step(1 / 60); G().GAME.render(); const was = asItIs(), B = stillFight(), mid = asItIs(); B.hp = 0; B.die(); run_(9, 30);
   fresh({ bubbles: false, lash: false, elites: false }); G().GAME.step(1 / 60); G().GAME.render(); const is = asItIs(), off = Object.keys(was).filter((k) => was[k] !== is[k]), moved = Object.keys(was).filter((k) => was[k] !== mid[k]), again = stillFight();
-  return ok(!off.length && ['land', 'ground', 'solids', 'crawl', 'trees', 'pan', 'crab'].every((k) => moved.includes(k)) && again.kind === 'stillclaw', { off: off.map((k) => [k, was[k], is[k]]), moved });
+  return ok(!off.length && !was.wrong && !mid.wrong && ['land', 'picture', 'ground', 'solids', 'crawl', 'trees', 'pan', 'crab'].every((k) => moved.includes(k)) && again.kind === 'stillclaw', { wrong: [was.wrong, mid.wrong, is.wrong], off: off.map((k) => [k, was[k], is[k]]), moved });
 });
 
 for (const [fps, name, x, z, up] of [[24, 'from-a-high-ground', 2.8, -2.45, 0.01], [30, 'off-its-back', 0.15, 0.35, 0.4]])

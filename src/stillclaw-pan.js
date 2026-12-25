@@ -53,7 +53,7 @@ export class Pan {
     this.k = done; this.draw();
   }
   draw(solid = false) {
-    const { H } = this.land, pic = hills.map.image.data; for (const { k } of this.moved) pic[k] = THREE.DataUtils.toHalfFloat(H[k]); hills.map.needsUpdate = true;
+    const { H } = this.land, pic = hills.map.image.data; for (const { k } of this.moved) pic[k * 2] = THREE.DataUtils.toHalfFloat(H[k]); hills.map.needsUpdate = true;      // (two numbers a square, shore.js: the brine's height, beside it, is only asked for by the likenesses, and there are none in here)
     for (const { g, at } of this.tiles) {
       if (!at.length) continue; const { position: p, normal: n } = g.attributes;
       for (let v = 0; v < at.length; v += 2) { const q = at[v + 1], i = q % N, x = H[q - (i > 0)] - H[q + (i < N - 1)], z = H[max(i, q - N)] - H[min(N * N - N + i, q + N)], l = hypot(x, 2 * CELL, z); p.setY(at[v], H[q]); n.setXYZ(at[v], x / l, 2 * CELL / l, z / l); }
@@ -95,14 +95,16 @@ export class Pan {
       m.vertexShader = m.vertexShader.replace(PUT, () => CLEAR);
     });
     // (what stood there has no likeness in its brine either: shore-mirror.js)
-    shore.root.traverse((o) => { const m = o.material, a = 'if (vUnder.y > y) return 0.0;'; if (!m?.fragmentShader?.includes(a)) return; own(m); m.fragmentShader = m.fragmentShader.replace('float mirrored() {', 'uniform vec4 uPan;\nfloat mirrored() {').replace(a, `if (vUnder.y > y || length(vGlass.xz) < uPan.x) return 0.0;`); });
+    this.likenesses = 0; const mirror = 'float mirrored() {';
+    shore.root.traverse((o) => { const m = o.material; if (!m?.fragmentShader?.includes(mirror) || done.has(mirror + m.uuid)) return; done.add(mirror + m.uuid); this.likenesses++; own(m); swap(m, 'fragmentShader', 'if (vUnder.y > y ||', 'if (length(vGlass.xz) < uPan.x || vUnder.y > y ||'); swap(m, 'fragmentShader', mirror, `uniform vec4 uPan;\n${mirror}`); });
+    if (!this.likenesses) throw new Error('stillclaw-pan: nothing on the shore has a likeness (shore-mirror.js)');
     // (and what the wind draws out over the ground lies down: it holds its breath)
     for (const name of ['shore streamers', 'shore devil']) { const m = shore.root.children.find((o) => o.name === name).material; own(m); swap(m, 'vertexShader', PUT, `vOn.w *= smoothstep(0.9, 0.2, uPan.x); ${PUT}`); }
     // the trees: those near it are out of it by the time they are down
     const wood = shore.root.children.find((o) => o.name === 'dead trees')?.material; if (wood) { own(wood); swap(wood, 'vertexShader', PUT, `{ vec2 foot = uFoot[i].xz; float r = length(foot); mvPosition.xyz += mat3(viewMatrix) * vec3(foot.x, 0.0, foot.y) / r * max(0.0, ${TREES.toFixed(2)} - r) * uPan.y; } ${PUT}`); }
     // the ground: dry, pale and level, its cracks as ever; at the end, under a skin of water
     const salt = this.shore.root.children.find((o) => o.name === 'jungle ground').material; own(salt); swap(salt, 'fragmentShader', 'varying vec3 vAt, vN;', 'uniform vec4 uPan;\nvarying vec3 vAt, vN;');
-    swap(salt, 'fragmentShader', 'float awake = awakeAt(p),', `float pan = uPan.x > 0.0 ? smoothstep(uPan.x + 0.02, uPan.x - 0.06, length(p) + 0.1 * (b.g - 0.5) + 0.05 * (c.g - 0.5)) : 0.0; kind = mix(kind, vec4(0.0, 1.0, 0.0, 0.0), pan); paint.rg *= 1.0 - pan; a.r = mix(a.r, 0.3 + 0.4 * a.r, pan);
+    swap(salt, 'fragmentShader', 'float awake = awakeAt(p),', `float pan = uPan.x > 0.0 ? smoothstep(uPan.x + 0.02, uPan.x - 0.06, length(p) + 0.1 * (b.g - 0.5) + 0.05 * (c.g - 0.5)) : 0.0; kind = mix(kind, vec4(0.0, 1.0, 0.0, 0.0), pan); paint.rgb *= 1.0 - pan; a.r = mix(a.r, 0.3 + 0.4 * a.r, pan);
   float awake = mix(awakeAt(p), uPan.w, pan),`);
     swap(salt, 'fragmentShader', '// blown salt lies in ripples', `loose *= 1.0 - pan;
   col = mix(col, mix(uSaltA, uSaltB, clamp(0.76 + 0.24 * (s.b - 0.5) + 0.3 * (b.g - 0.5) + 0.2 * (c.b - 0.5) + 0.25 * raised, 0.0, 1.0)), 0.9 * pan) * (1.0 + 0.45 * pan);
