@@ -853,6 +853,20 @@ story('jungle/falling-water-has-a-body', {
   },
 });
 
+story('jungle/water-bends-light-on-to-its-bed', {
+  about: 'Beside a pool, the net of light the waves throw on its bed can be seen from the play camera: without it (--jungle-river-caustics at 0) over 2% of the picture is plainly darker, which the old faint 0.36 did not reach.',
+  jungle: true, readback: true,
+  setup() { fresh({ elites: false, bubbles: false }); const J = jungle(), p = J.pools.reduce((a, b) => (b.r > a.r ? b : a)); stand(p.x + p.r + 0.09, p.z); step(20); },
+  play() {
+    const { APT, gfx } = G(), gl = APT.renderer.getContext(), U = jungle().root.getObjectByName('jungle pools').material.uniforms.uBent, was = U.value, { grain } = GRADE;
+    const shot = () => { gfx.render(); const a = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, a); return a; };
+    let on, off;
+    try { GRADE.grain = 0; on = shot(); U.value = 0; off = shot(); } finally { U.value = was; GRADE.grain = grain; }
+    let lit = 0; for (let i = 0; i < on.length; i += 4) if (on[i + 1] - off[i + 1] > 12) lit++;
+    return ok(lit > on.length / 4 * 0.02, { caustics: was, lit, of: on.length / 4 });
+  },
+});
+
 story('jungle/pools-are-hollows-full-of-water', {
   about: 'Every pool is a hollow dug in the ground, deepest in the middle, its water level inside its banks all the way round. A jelly dropping in sends waves across it that reach the far side, come back off the bank, rock the leaves floating there and die away.',
   jungle: true,
