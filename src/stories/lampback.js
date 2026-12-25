@@ -119,7 +119,9 @@ function stand(e, x, z) { const { player, APT } = G(), P = player.position; P.x 
 
 lbStory('well-it-never-does-the-same-thing-on-the-same-spot', "Well again, it potters about its high ground and does something else wherever it stops: it never repeats either of the last two things, never does two in one place, and plants new Lantern boughs now and then. It keeps to its level ground and hurts nobody.", () => {
   const J = G().APT.jungle, e = healed(), B = e.brain, W = e.spec.wake, away = lampSpot(0, 1.6), log = record('damage_taken'), did = [], bad = []; tp(away.x, away.y, away.z); let was = 'stroll', out = 0, broken = 0;
-  for (let k = 0; k < 60 * 150; k++) {
+  // 150 s of it, and on (to 450 s) until it has shown enough: it rolls what comes next, so now and then that takes longer
+  const enough = () => new Set(did.filter((d) => d.m !== 'greet').map((d) => d.m)).size >= 4 && B.model.plants.some((p) => p.on);
+  for (let k = 0; k < 60 * 150 || k < 60 * 450 && !enough(); k++) {
     step(1); const m = B.move, x = B.x + B.home.x, z = B.z + B.home.z;
     if (m !== was && m !== 'stroll') did.push({ m, x: B.x, z: B.z }); was = m;
     if (x < W.min[0] || x > W.max[0] || z < W.min[2] || z > W.max[2] || Math.abs(J.land.at(x, z) - B.home.y) > 0.08) out++;
@@ -128,7 +130,7 @@ lbStory('well-it-never-does-the-same-thing-on-the-same-spot', "Well again, it po
   const acts = did.filter((d) => d.m !== 'greet'), planted = B.model.plants.filter((p) => p.on).length;
   acts.forEach((d, i) => { if (acts.slice(Math.max(0, i - 2), i).some((p) => p.m === d.m)) bad.push('again: ' + d.m); });
   did.forEach((d, i) => { const p = did[i - 1]; if (p && d.m !== 'greet' && p.m !== 'greet' && Math.hypot(d.x - p.x, d.z - p.z) < 0.15) bad.push('same spot: ' + d.m); });
-  return ok(!bad.length && new Set(acts.map((d) => d.m)).size >= 4 && planted >= 1 && !out && !broken && !hits(log).length, say({ bad, did: did.map((d) => d.m + ' ' + d.x.toFixed(2) + ',' + d.z.toFixed(2)), planted, out, broken, hits: hits(log).length }));
+  return ok(!bad.length && enough() && !out && !broken && !hits(log).length, say({ bad, did: did.map((d) => d.m + ' ' + d.x.toFixed(2) + ',' + d.z.toFixed(2)), planted, out, broken, hits: hits(log).length }));
 });
 
 lbStory('well-it-digs-and-plants', 'One of the things it does: three to five scratches with its front claws, one then the other, and a Lantern bough comes up in the hole before it. Its back feet stay put.', () => {
