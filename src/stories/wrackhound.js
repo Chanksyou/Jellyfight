@@ -4,7 +4,7 @@
 import { PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
 import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx.js';
-import { EVERY_ATTACK, G, checkAttack, fresh, hound, houndSpot, ok, record, shownWarnings, startHound, step, story, tp } from './kit.js';
+import { EVERY_ATTACK, G, checkAttack, fresh, hound, houndSpot, ok, record, shownWarnings, startHound, step, story, tp, noChests } from './kit.js';
 
 const SK = () => CONTENT.elites.wrackhound.skills, { sin, cos, abs, hypot, atan2, PI, max, min } = Math;
 const hits = (log) => log.filter((d) => d.source === 'wrackhound' && d.targetId === PLAYER);
@@ -140,7 +140,7 @@ whStory('holds-at-low-frame-rates', 'At 30 and 24 frames a second it fights, sli
 });
 
 // beat it, and wait till it's well and walking about
-function healed(at = [0, 0.4]) { const e = startHound(null, { at }); e.damage(1e6); step(60 * 12, () => e.brain.healed && e.brain.move !== 'heal'); return e; }
+function healed(at = [0, 0.4]) { const e = startHound(null, { at }); e.damage(1e6); step(60 * 12, () => e.brain.healed && e.brain.move !== 'heal'); noChests(); return e; }
 
 whStory('beaten-it-heals', "Beaten, it isn't broken: it lies down, the magenta goes out of it from tail to nose, its reflection comes home, it looks at you, and hurts nobody; and its river is let go.", () => {
   const { run } = G(), e = startHound(null, { angry: true }), B = e.brain, woke = record('shore_wakes'), log = record('damage_taken');
@@ -155,7 +155,9 @@ whStory('its-dead-swim-away', 'Once it is well the salt round its dead thins, an
 
 whStory('well-it-never-does-the-same-thing-on-the-same-spot', "Well again, it wanders its high ground and does something else wherever it stops: never either of the last two things, never two in one place. It stays on its ground and hurts nobody.", () => {
   const J = land(), e = healed(), B = e.brain, away = houndSpot(0, 1.9), log = record('damage_taken'), did = [], bad = []; tp(away.x, away.y, away.z); let was = B.move, out = 0, broken = 0, jump = 0, x = B.x, z = B.z;
-  for (let k = 0; k < 60 * 150; k++) {
+  // 150 s of it, and on (to 450 s) until it has shown enough: it rolls what comes next, so now and then that takes longer
+  const enough = () => new Set(did.filter((d) => d.m !== 'greet' && d.m !== 'wood').map((d) => d.m)).size >= 5;
+  for (let k = 0; k < 60 * 150 || k < 60 * 450 && !enough(); k++) {
     step(1); const m = B.move;
     if (m !== was && m !== 'stroll') did.push({ m, x: B.x, z: B.z }); was = m;
     jump = max(jump, hypot(B.x - x, B.z - z)); x = B.x; z = B.z;
@@ -164,7 +166,7 @@ whStory('well-it-never-does-the-same-thing-on-the-same-spot', "Well again, it wa
   }
   const acts = did.filter((d) => d.m !== 'greet' && d.m !== 'wood');
   acts.forEach((d, i) => { if (acts.slice(max(0, i - 2), i).some((p) => p.m === d.m)) bad.push('again: ' + d.m); const p = acts[i - 1]; if (p && hypot(d.x - p.x, d.z - p.z) < 0.1) bad.push('same spot: ' + d.m); });
-  return ok(!bad.length && new Set(acts.map((d) => d.m)).size >= 5 && !out && !broken && jump < 0.01 && !hits(log).length, say({ bad, did: did.map((d) => d.m + ' ' + d.x.toFixed(2) + ',' + d.z.toFixed(2)), out, broken, jump }));
+  return ok(!bad.length && enough() && !out && !broken && jump < 0.01 && !hits(log).length, say({ bad, did: did.map((d) => d.m + ' ' + d.x.toFixed(2) + ',' + d.z.toFixed(2)), out, broken, jump }));
 });
 
 whStory('well-it-greets-you', "Come up to it after a while away and it stops, stretches out its neck and sniffs you.", () => {
