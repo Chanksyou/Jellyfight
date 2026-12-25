@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1183 The Loomwalker no longer vanishes mid-fight: on a screen running below 60 frames a second, its Drop (and its frenzied Spear) could fling its body out of sight for several seconds while its attacks went on. It now stays with its attacks at any frame rate.
+
 v1182 shows the corruption of the jungle's and the Sourmere's bugs as random glowing streaks torn across their own colors, instead of tinting the whole body red or violet.
 
 v1181 adds the test jungle's Boss, the Tanglecrown (`?jungle=1`): at 5:00 roots burst up round the jelly and drag it under into the Hollow, a root chamber below the Elderbell, where a 4 m strangler-fig snake with real scales, a crown that flares and hinged fangs coiled round the taproot rises to fight. It has eight attacks and picks them in no fixed order: a chain of strikes that ends with its fangs stuck in the soil, a coil that squeezes twice, its tail falling like a tree, a low tail sweep, a charge right across the Hollow, a body slam that rolls a shock ring out, fans of glowing sap and, once it has shed, a burrow that bursts up under the jelly. What it marks is where its body goes. At 75, 50 and 25% Health 8 roaches pour out of gaps in the walls. At half Health it sheds its skin: the husk stays as cover and every attack comes faster and more often. Beaten, it climbs the taproot and the Elderbell's light runs up it.
