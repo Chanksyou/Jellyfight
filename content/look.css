@@ -1229,7 +1229,7 @@
   --shore-corrupt: #e8409c;      --shore-corrupt-edge: #f05cac;  --shore-corrupt-body: 0.5;  --shore-corrupt-size: 1;  --shore-corrupt-halo: 0.1;  --shore-corrupt-grit: 0.8;   /* the corruption here: a pinkish magenta, and grainy (grit: 0 smooth .. 1), as if rubbed on in salt */
   --shore-actor-sky: #b4c4de;    --shore-actor-under: #3e4452;   --shore-actor-fill: 1.5;  --shore-actor-moon: #dfe8f6;  --shore-actor-key: 1.7;
   --shore-air-dust: #b4bac6;     --shore-air-streamers: 44 1.35;  /* what the wind carries (src/shore-air.js): the colour of blown salt; how many ropes of it at most, and how thick (0 none) */
-  --shore-air-devil: 38 0.42;    /* the salt devil: about how long from one to the next (s), and how tall (m) */
+  --shore-air-devil: 38 0.34;    /* the salt devil: about how long from one to the next (s), and how tall (m) */
   --shore-air-seed: #d9d4c4;     --shore-air-moth: #56749f #a3b6d2;   --shore-air-glimmer: #7fe6c6 #f2dc9e;   /* drifting seeds and threads; a moth's wings, root to edge; what goes up over a spring */
   --shore-air-spring-light: 20 15 7;   /* the warmth a spring throws on the salt round it (r g b, of 255) */
   --shore-air-cloud: 0.75;       --shore-air-cloud-speed: 0.05;  --shore-air-dim: 0.22;   /* thin cloud: how much it hides, how fast it slides, and how much of the moon's light on the land it takes as it passes over it */

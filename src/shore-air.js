@@ -98,9 +98,9 @@ class Air {
         p += n * position.x * aHow.x * (0.3 + 0.7 * sin(3.1416 * sqrt(t))) * (1.0 + 0.8 * lee);
         for (int i = 0; i < ${STIRS}; i++) { vec4 s = uStir[i]; vec2 o = p - s.xy; float r = length(o) + 1e-4, k = r / s.z; p += o / r * s.z * 0.8 * exp(-k * k); cut *= 1.0 - s.w * smoothstep(1.5, 0.7, k); }
         // it hugs the ground, rounding off what is sharp in it, and at a ledge goes on a little way before it falls
-        float was = land(p - w * 0.045), y = max(max(land(p), max(was - 0.014, (was + land(p + w * 0.06)) * 0.5)), max(land(p - w * 0.1) - 0.06, land(p - w * 0.16) - 0.15));
-        vec3 at = vec3(p.x, y + 0.007 + 0.012 * lee, p.y); float falls = smoothstep(0.35, 1.4, abs(land(p + w * 0.05) - land(p - w * 0.05)) * 10.0);      // (coming down a face it is a thin veil, or it would pass for water)
-        vOn = vec4(position.x, t, aHow.y, aHead.w * cut * (0.8 + 0.4 * lee) * (1.0 - 0.82 * falls) * clearOf(at) * smoothstep(0.0, 0.35, t) * smoothstep(1.0, 0.5, t)); vLight = dustLit(at) * (1.0 - 0.3 * falls); vRun = aRun - back;
+        float was = land(p - w * 0.045), y = max(max(land(p), max(was - 0.014, (land(p - w * 0.09) + land(p + w * 0.09)) * 0.5)), max(land(p - w * 0.1) - 0.06, land(p - w * 0.16) - 0.15));
+        vec3 at = vec3(p.x, y + 0.007 + 0.012 * lee, p.y); float falls = smoothstep(0.35, 1.4, abs(land(p + w * 0.05) - land(p - w * 0.05)) * 10.0);      // (coming down a face it is a thin veil, and down a real drop nothing, or it would pass for water)
+        vOn = vec4(position.x, t, aHow.y, aHead.w * cut * (0.8 + 0.4 * lee) * (1.0 - 0.82 * falls) * smoothstep(0.26, 0.1, land(p - w * 0.18) - y) * clearOf(at) * smoothstep(0.0, 0.35, t) * smoothstep(1.0, 0.5, t)); vLight = dustLit(at) * (1.0 - 0.3 * falls); vRun = aRun - back;
         put(at + normalize(cameraPosition - at) * 0.022);      // (drawn a little nearer than it lies, or every bump in the ground would show through it)
       }`.replace('void main', 'varying float vRun;\nvoid main'), /* glsl */`
       // strands of it, running faster than it goes itself, fraying to nothing at either side
@@ -117,7 +117,7 @@ class Air {
       if (!s.live) {
         if (tries-- <= 0) continue;
         const a = random() * TAU, r = NEAR * 0.95 * Math.sqrt(random()), x = eye.x + Math.cos(a) * r, z = eye.z + Math.sin(a) * r, k = wind.at(x, z); if (k < 0.12 + 0.3 * random() || this.loose(x, z) < 0.2) continue;
-        const turn = (random() - 0.5) * 0.3, c = Math.cos(turn), q = Math.sin(turn); Object.assign(s, { live: true, x, z, on: 0, long: 0.55 + 0.75 * random(), wide: 0.017 + 0.068 * random() ** 1.7, seed: random(), wx: wind.x * c - wind.z * q, wz: wind.x * q + wind.z * c, go: 0.5 + 0.35 * random(), run: random() * 9 });
+        const turn = (random() - 0.5) * 0.3, c = Math.cos(turn), q = Math.sin(turn); Object.assign(s, { live: true, x, z, on: 0, long: 0.55 + 0.75 * random(), wide: 0.03 + 0.055 * random() ** 1.5, seed: random(), wx: wind.x * c - wind.z * q, wz: wind.x * q + wind.z * c, go: 0.5 + 0.35 * random(), run: random() * 9 });
       }
       const k = wind.at(s.x, s.z), far = Math.hypot(s.x - eye.x, s.z - eye.z), want = smooth(0, 0.22, k) * this.loose(s.x, s.z) * smooth(NEAR + 0.5, NEAR - 0.3, far), step = s.go * (0.45 + 0.75 * k) * dt;
       s.x += s.wx * step; s.z += s.wz * step; s.run += step; s.on += (want - s.on) * Math.min(1, dt * (want > s.on ? 3 : 0.75));
@@ -188,7 +188,7 @@ class Air {
 
   // --- the Devil: two skins of dust, one in the other, going round a middle that leans after its foot
   makeDevil(root, own) {
-    const g = new THREE.BufferGeometry(), at = [], ix = [], nu = 24, nv = 14; [this.every, this.tall] = LOOK.nums('shore-air-devil', [38, 0.42]);
+    const g = new THREE.BufferGeometry(), at = [], ix = [], nu = 24, nv = 14; [this.every, this.tall] = LOOK.nums('shore-air-devil', [38, 0.34]);
     for (const skin of [0, 1]) for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const k = at.length / 3; at.push(i / nu, j / nv, skin); if (i && j) ix.push(k - nu - 2, k - nu - 1, k, k - nu - 2, k, k - 1); }
     g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setIndex(ix);
     const u = this.D = { uFoot: { value: new THREE.Vector4() }, uTop: { value: new THREE.Vector4(0, 0, 0, 0) } };      // foot: x, y, z, how thick; top: x, z (from its foot), how tall, how far it has come apart
@@ -197,11 +197,11 @@ class Air {
       void main() {
         float h = position.y, a = position.x * 6.2832, apart = uTop.w, r = (0.014 + 0.04 * exp(-h * 18.0) + 0.072 * pow(h, 1.3)) * mix(1.0, 0.55, position.z) * (1.0 + 2.6 * apart * (0.4 + h));
         vec2 c = uFoot.xz + uTop.xy * pow(h, 1.4) + 0.016 * h * vec2(sin(h * 7.0 - uT * 4.0), cos(h * 6.0 - uT * 3.3)); vec3 n = vec3(cos(a), 0.0, sin(a)), at = vec3(c.x, uFoot.y + h * uTop.z, c.y) + n * r;
-        r = abs(dot(n, normalize(cameraPosition - at)));      // (its own edge never shows)
-        vOn = vec4(position.x, h, position.z, uFoot.w * (1.0 - apart) * smoothstep(0.02, 0.6, r) * mix(clearOf(at), 1.0, 0.3)); vLight = dustLit(at); if (uFoot.w <= 0.0) at = vec3(0.0, -9.0, 0.0); put(at);
+        r = dot(n, normalize(cameraPosition - at)); r = smoothstep(0.02, 0.6, abs(r)) * mix(0.22, 1.0, smoothstep(-0.1, 0.2, r));      // (its own edge never shows; and its far side hardly, or the strands before and behind would cross in a net)
+        vOn = vec4(position.x, h, position.z, uFoot.w * (1.0 - apart) * r * mix(clearOf(at), 1.0, 0.3)); vLight = dustLit(at); if (uFoot.w <= 0.0) at = vec3(0.0, -9.0, 0.0); put(at);
       }`, /* glsl */`
       float h = vOn.y, z = vOn.z * 0.37, round_ = vOn.x + h * (1.5 - 0.5 * vOn.z) - uT * (0.95 - 0.3 * vOn.z), n = texture2D(uNoise, vec2(round_, h * 0.32 - uT * 0.05 + z)).g * 0.6 + texture2D(uNoise, vec2(round_ * 2.0 + 0.3, h * 0.7 - uT * 0.11 + z)).r * 0.4;
-      float a = (0.16 + smoothstep(0.42 + 0.06 * h, 0.6, n)) * smoothstep(1.0, 0.45, h + 0.9 * (n - 0.5)) * (0.6 + 0.4 * exp(-h * 5.0)) * smoothstep(-0.02, 0.09, h) * vOn.w * (1.0 - vAir); vec3 col = vLight * (0.8 + 0.5 * n);`), -0.45);
+      float a = (0.2 + smoothstep(0.38 + 0.06 * h, 0.66, n)) * smoothstep(1.0, 0.45, h + 0.9 * (n - 0.5)) * (0.6 + 0.4 * exp(-h * 5.0)) * smoothstep(-0.02, 0.09, h) * vOn.w * (1.0 - vAir); vec3 col = vLight * (0.8 + 0.5 * n);`), -0.45);
     this.devil = { on: 0, state: 'gone', wait: 0, t: 0, x: 0, z: 0, tx: 0, tz: 0, way: 0, last: 0, stuck: 0, foot: 0, tall: 1 };
   }
   // how hard it is for it to go there: up, into water, or into what stands there
@@ -236,7 +236,7 @@ class Air {
     }
     const k = Math.min(1, dt * 1.7), lean = d.state === 'up' ? 1 : 0.4; d.tx += (-Math.cos(d.way) * 0.13 * lean + wind.x * 0.05 - d.tx) * k; d.tz += (-Math.sin(d.way) * 0.13 * lean + wind.z * 0.05 - d.tz) * k;
     d.on = d.state === 'up' ? smooth(0, 2.2, d.t) : d.state === 'spent' ? Math.min(d.on, smooth(2.4, 0, d.t)) : d.on; const apart = d.state === 'broken' ? smooth(0, 0.8, d.t) : 0;
-    F.set(d.x, y, d.z, d.on * 0.66); T.set(d.tx * d.tall, d.tz * d.tall, this.tall * d.tall * (0.35 + 0.65 * d.on) * (1 - 0.45 * apart), apart);
+    F.set(d.x, y, d.z, d.on * 0.85); T.set(d.tx * d.tall, d.tz * d.tall, this.tall * d.tall * (0.35 + 0.65 * d.on) * (1 - 0.45 * apart), apart);
     if (dead && (d.t > 2.4 || apart >= 1)) d.state = 'gone';
   }
   // it comes apart round whoever walked into it: its dust goes on round them for a moment, then the wind has it
