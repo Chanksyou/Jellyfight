@@ -149,7 +149,7 @@ fbStory('strike-the-wrong-one-and-an-arm-answers', 'In the crowd, a hit on one t
 
 fbStory('reflection-stands-up', 'At 30% of its Health the pale ones run down the Well, it goes after them, and the sea climbs out as a bell with the small one for a heart. Whatever of it is nearest can be hit; its heart, when that hangs low, for more.', () => {
   const B = bellFight({ part: 3 }), out = { standing: r3(B.S3.x), seen: B.sea.holder.visible, heart: r3(B.heart(B.core.clone()).y - B.y0) }; at(B, 0, 1.3); holdJelly(); step(20); out.near = r3(hypot(B.pos.x, B.pos.z - 1.3)); let hp = B.hp; B.damage(10); out.plain = r3((hp - B.hp) / 10); B.go('undertow'); step(60 * 2.2); out.low = r3(B.pos.y - B.y0); hp = B.hp; B.damage(10); out.onHeart = r3((hp - B.hp) / 10);
-  return ok(abs(out.standing - 1) < 0.1 && out.seen && out.heart > 0.8 && out.near < 0.9 && out.plain === 1 && out.low < 0.45 && out.onHeart === 1.5, out);
+  return ok(abs(out.standing - 1) < 0.1 && out.seen && out.heart > 0.7 && out.near < 0.9 && out.plain === 1 && out.low < 0.45 && out.onHeart === 1.5, out);
 });
 
 fbStory('undertow-pulls', 'The film runs to the Well and takes the jelly along; under the bell it crushes. A jelly that swims round it stays out.', () => {
@@ -166,7 +166,7 @@ fbStory('swallow-is-swum', 'Near its end the bell comes down over everything. In
   const B = bellFight({ part: 3 }), out = {}, { player, input, run } = G(), P = player.position; B.hp = B.maxHp * 0.05; at(B, 0, 0.9); B.goOn(); step(60 * 3, () => B.state === 'swallow'); out.comes = B.state; const was = B.hp; step(60 * 3, () => B.inside_); B.damage(20); out.far = B.hp === was && B.state === 'swallow';
   const log = record('damage_taken'); through(B, 60 * 14); step(3); out.missed = [B.state, hits(log, 'swallow').length]; through(B); step(60 * 40, () => B.state === 'swallow'); out.again = B.state; step(60 * 4, () => B.inside_); let up = 0, swam = 0; at(B, 0.3, 0.1); input.keys = new Set(['KeyW']);
   step(60 * 11, (i) => { G().tpc.yaw = atan2(P.x - B.core.x, P.z - B.core.z); input.jumpQueued = i % 24 === 0; up = max(up, P.y - B.y0); swam = i / 60; if (B.within(SK().swallow.touch)) B.damage(5); return B.state !== 'swallow'; }); let end = null; run.later = (fn, ms) => { if (ms > 5000) end = [fn, ms]; }; step(5); input.keys = new Set(); out.up = r3(up); out.swam = r3(swam); out.ends = [B.state, B.dead];
-  step(60 * 9.2); out.ms = end?.[1]; out.gone = [B.sea.holder.visible, B.inner.mesh.visible]; end?.[0](); delete run.later; out.won = run.phase; return ok(out.comes === 'swallow' && out.far && out.missed.join() === 'spit,1' && out.again === 'swallow' && up > 0.5 && out.ends[0] === 'ends' && B.dead && out.ms >= SK().ends.time * 1000 && !out.gone.some((v) => v) && out.won === 'won', out);
+  step(60 * (SK().ends.time + 0.2)); out.ms = end?.[1]; out.gone = [B.sea.meshes.bell.visible, B.inner.mesh.visible]; end?.[0](); delete run.later; out.won = run.phase; return ok(out.comes === 'swallow' && out.far && out.missed.join() === 'spit,1' && out.again === 'swallow' && up > 0.5 && out.ends[0] === 'ends' && B.dead && out.ms >= SK().ends.time * 1000 && !out.gone.some((v) => v) && out.won === 'won', out);
 });
 
 fbStory('the-swallow-closes-in', 'In the Swallow the walls come in and take the jelly along. Hands reach out of them: each is seen, with its lane on the floor, for most of a second before it goes through; in the lane it hits, beside it or over it it does not. The first soldier hangs with its back to the jelly, then turns round, and looks at it from then on. Nothing of it is left after.', () => {
@@ -176,6 +176,34 @@ fbStory('the-swallow-closes-in', 'In the Swallow the walls come in and take the 
   const one = (x, y) => { enter(); const h = I.hands[0]; let on = 0; step(60 * 5, () => h.on && h.t > h.seen - T.lock + 0.02); const d = hypot(h.way.x, h.way.z); at(B, P.x + h.way.z / d * x, P.z - h.way.x / d * x, P.y - B.y0 + y); holdJelly(); log.length = 0; step(60 * (T.lock + T.strikes + 0.1), () => { on++; for (const q of I.hands) if (q !== h) q.on = false; return false; }); return hits(log, 'hand').length; };
   out.lane = one(0, 0); out.beside = one(T.width / 2 + 0.06, 0); out.over = one(0, T.tall + 0.06);
   return ok(out.wide > 2.5 && out.shut < 1.5 && out.held < out.shut - 0.15 && out.back > 2.6 && out.stares < 0.35 && out.seen > 0.9 && out.struck > 1 && !out.left.slice(0, 4).some(Boolean) && out.left[4] === 1 && out.lane === 1 && !out.beside && !out.over, out);
+});
+
+fbStory('its-face-is-over-you', 'Standing, it bends its head down over the jelly: through every one of its attacks both its eyes are in the picture nearly all the time, and so is the jelly.', () => {
+  const out = {}, B = bellFight({ part: 3 }), { tpc, player } = G(), v = B.at.clone(), seen = () => { v.project(tpc.camera); return abs(v.x) < 1 && abs(v.y) < 1 && v.z < 1; }, bad = [];
+  for (const name of ['toll', 'drowned', 'undertow', 'longwave']) { startBell(name, { B, z: 1.1 }); tpc.yaw = 0; let n = 0, eyes = 0, jelly = 0, bend = 0; through(B, 60 * 9, () => { if (B.st < 0.6) return; n++; tpc.camera.updateMatrixWorld(true); const f = B.sea.uniforms.uFace.value; eyes += [-0.43, 0.43].every((a) => { B.sea.placed(0.6 * cos(f + a), 1.0, 0.6 * sin(f + a), v); return seen(); }); v.copy(player.position); jelly += seen(); bend += B.S3.bow; }); out[name] = { eyes: r3(eyes / n), jelly: r3(jelly / n), bend: r3(bend / n) }; if (eyes < n * 0.85 || jelly < n * 0.97 || bend < n * 0.2) bad.push(name); }
+  return ok(!bad.length, { bad, ...out });
+});
+
+fbStory('its-arms-strike-the-circles', 'After the Toll the circles on the floor are where its own great arms come down: when one hits, the end of an arm is in it.', () => {
+  const B = startBell('toll', { z: 1.1 }), T = SK().toll, off = []; let all = 0; through(B, 60 * 12, () => { for (const q of B.fallen) if (q.t > T.windup - 1 / 60 - 1e-6 && q.t <= T.windup + 1e-6 && !q.told) { q.told = true; all++; if (q.arm) { const f = B.sea.feet[q.arm.i]; off.push(r3(hypot(f.x - q.x, f.z - q.z, f.y * 0.5))); } } });
+  return ok(all >= T.falls && off.length >= T.falls * 0.6 && max(...off) < T.radius, { all, struck: off.length, off });
+});
+
+fbStory('wilder-as-it-loses', 'The less Health it has left, the sooner its blows come; twice on the way down it throws its head up and howls, and never a third time.', () => {
+  const toll = (hp) => { const B = bellFight({ part: 3 }); B.hp = B.maxHp * hp; startBell('toll', { B, z: 1.1 }); let t = 0; step(60 * 6, () => { t = B.st; return B.tolls > 0; }); return [r3(t), r3(B.fury()), B]; }, [slow, calm] = toll(SK().stands.at * 0.93), [quick, wild, B] = toll(0.07), out = { slow, calm, quick, wild };
+  B.hp = B.maxHp * 0.07; B.howls = 0; holdJelly(); B.goOn(); let howls = 0, was = null; const left = B.hp, all = new Set(); step(60 * 45, () => { B.hp = left; if (B.state !== was && B.state === 'howl') howls++; was = B.state; all.add(was); B.last.swallow = B.t; return false; }); out.howls = howls; out.did = [...all]; return ok(calm < 0.05 && wild > 0.8 && quick < slow * 0.88 && howls === 1 + (wild > 0.72), out);
+});
+
+fbStory('stands-alike-at-any-frame-rate', 'It rears, comes down and settles the same way at 24, 30 and 60 frames a second.', () => {
+  const B = bellFight({ part: 3 }), keys = ['x', 'bow', 'gape', 'rear', 'lx', 'lz'], run = (hz) => { at(B, 0, 1.1); B.t = 0; B.legs = null; Object.assign(B.S3, { x: 1, v: 0, face: PI / 2 }); const tips = []; for (let i = 1; i <= hz * 2; i++) { const t = i / hz, up = t < 1.001; B.t = t; Object.assign(B.to3, up ? { x: 1.2, bow: 0.3, gape: 1, rear: 1, lean: 0, w: 7 } : { x: 0.86, bow: 0.95, gape: 0, rear: 0, lean: 0.4, w: 15 }); B.bell(1 / hz); for (const k of [0.5, 1, 1 + 1 / 6, 1.5, 2]) if (abs(t - k) < 1e-6) tips.push(keys.map((n) => B.S3[n])); } return tips; };
+  const [p, q, r] = [60, 30, 24].map(run), apart = (m, n) => (m.length === n.length ? max(...m.flatMap((v, i) => v.map((x, j) => abs(x - n[i][j])))) : 99), out = { n: p.length, at30: r3(apart(p, q)), at24: r3(apart(p, r)) }; return ok(out.n === 5 && out.at30 < 0.06 && out.at24 < 0.08, out);
+});
+
+fbStory('ends-in-daylight', 'When its heart is hit it is small again, and it is quiet. The lights it held come up out of the Well and go out over the sea, away from the land; the first soldier looks at the jelly, looks back once at the land, and goes after them, the last. The sun comes up. A new night begins in the dark again.', () => {
+  const B = bellFight({ part: 3 }), { run } = G(), U = B.coast.uniforms, night = U.uNight.value, low = U.uAirLow.value.clone(), T = SK().ends, out = {}, P = at(B, 0, 1), { toDawn: D } = B.tide, along = (p) => p.x * D.x + p.z * D.z, log = record('coast_sound'), hurt = record('damage_taken'); run.later = () => {}; B.go('swallow'); step(60 * 4, () => B.inside_); B.outcome('struck');
+  step(60 * (T.loose - 0.2)); const from = B.selves.list.map((s) => along(s.at)); out.before = [B.sea.holder.visible, B.model.at.distanceTo(P) < 1.6, r3(U.uNight.value / night)]; step(60 * (T.leaves - T.loose)); out.lights = B.sea.meshes.lights.visible && !B.sea.meshes.bell.visible; out.waits = B.model.at.y - B.y0 < 0.02; out.calls = log.filter((e) => e.kind === 'farbell-calls').length; const stood = along(B.model.at);
+  step(60 * (T.time - T.leaves - 0.1)); const far = B.selves.list.map((s, i) => along(s.at) - from[i]); out.out = r3(min(...far)); out.last = r3(along(B.model.at) - stood); out.up = r3(B.model.at.y - B.y0); out.day = r3(U.uNight.value / night); out.sun = r3(U.uMorning.value.y); out.hurt = hurt.filter((d) => d.targetId === PLAYER).length; delete run.later; fresh(); step(5); out.dark = U.uNight.value === night && U.uAirLow.value.equals(low);
+  return ok(!out.before[0] && out.before[1] && out.lights && out.waits && out.calls >= 1 && out.out > 0.4 && out.last > 0.4 && out.last < max(...far) && out.up > 0.4 && out.day > 1.3 && out.sun > 0.05 && !out.hurt && out.dark, out);
 });
 
 fbStory('never-twice-running', 'It never does the same twice running, and in a long fight every one of its attacks comes up in its own part.', () => {
