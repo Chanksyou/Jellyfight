@@ -1,3 +1,0 @@
-Short: Bog and shore attacks throw real mud, salt, ice and dust.
-
-rebuilds how six dangers in the bog and on the shore look; what they do, how far and when is unchanged. A Clasp has a dark, wet throat and pale teeth, and light pulses round its lips once it has felt you. The Barrowback's crash throws a ring of mud out to exactly where it hurts. Every bead of the Wrackhound's Shake bursts where it lands. The Stillclaw's ice is clear, dark and cracked, and its edges burn while it can cut you. The Saltwright's second hit throws far more salt than its first. The Gloamwing's dust is a thick cloud of wing scales while it hurts, and thins once it's safe.
