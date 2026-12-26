@@ -73,21 +73,21 @@ const AIR = /* glsl */`float seaAir(float far) { return 1.0 - (1.0 - hazeAt(min(
 const END = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
 
 const WALL_V = /* glsl */`${HEAD}uniform float uFloor;${STAND}
-varying vec4 vL; varying vec3 vAt, vIs;
+varying vec4 vL; varying vec3 vAt, vIs; varying float vEnd;
 void main() {
   float v = position.y, a = position.x; vec2 l = vec2(cos(a) * -uLandWay.x - sin(a) * uLandWay.y, cos(a) * -uLandWay.y + sin(a) * uLandWay.x); vec4 w = sidesOf(l); float R = outAt(l), H = highAt(l) * dot(w, uTall); H *= 1.0 + 0.7 * smoothstep(0.7, 1.0, dot(w, uNear)) * (texture2D(uNoise, vec2(a * 2.3, uT * 0.03)).g - 0.5);
   vec4 n = w * uNear / max(0.02, dot(w, step(0.001, uTall))); float s = n.x + n.y + n.z + n.w, go = clamp(s, 0.0, 1.0), past = max(0.0, s - 1.0); vec2 p = l * R, in_ = normalize(-l * (1.0 - go) + vec2(w.y - w.x, w.w - w.z) * go + 1e-5); in_ = normalize(mix(in_, uLandWay, smoothstep(0.0, 0.25, past)) + 1e-5); p -= p * min(vec2(n.x + n.y, n.z + n.w), 1.0); p += uLandWay * past * 8.0;      // (and once past the middle it washes out over the land's side)
   // it topples as it comes: its lip is thrown forward and falls, and over the middle there is only a low sheet of it left
   float face = min(v, 1.0), top = max(0.0, v - 1.0), u = a * 0.159155 + 0.5, m = u * 44.0, over_ = smoothstep(0.1, 0.6, go), uneven = texture2D(uNoise, vec2(m * 0.21, uT * 0.04)).g, swing = texture2D(uNoise, vec2(u * 5.0, face * 0.2 + uT * 0.013)).r - 0.5; H *= mix(1.0, 0.02, smoothstep(0.45, 1.0, go + 0.25 * (uneven - 0.5) * go * (1.0 - go) * 4.0));
   float throw_ = (0.07 + 1.0 * over_ * (0.4 + 1.2 * uneven)) * pow(face, 3.5) * H, foot = 0.6 * swing * (1.0 - 0.4 * go) + go * (0.45 * (texture2D(uNoise, vec2(m * 0.31, 0.3 + uT * 0.05)).g - 0.5) + 0.22 * (texture2D(uNoise, vec2(m * 1.1, uT * 0.09)).r - 0.5));
-  p += in_ * (0.55 * pow(1.0 - face, 2.5) * min(1.0, H) + throw_ + foot - top * 1.6); vAt = vec3(p.x, uFloor + H * (face - 0.12 * top - 0.42 * over_ * smoothstep(0.7, 1.0, face) * exp(-top * 1.5)), p.y); vL = vec4(l, u, v); vIs = vec3(H, dot(w, uDark), go);
+  p += in_ * (0.55 * pow(1.0 - face, 2.5) * min(1.0, H) + throw_ + foot - top * 1.6); vAt = vec3(p.x, uFloor + H * (face - 0.12 * top - 0.42 * over_ * smoothstep(0.7, 1.0, face) * exp(-top * 1.5)), p.y); vL = vec4(l, u, v); vIs = vec3(H, dot(w, uDark), go); { vec4 come = w * step(0.001, uNear); vEnd = smoothstep(0.02, 0.2, come.x + come.y + come.z + come.w) * (1.0 - smoothstep(0.75, 0.98, max(max(w.x, w.y), max(w.z, w.w)))); }      // (vEnd: between a side that has come and one that stands)
   vec4 mvPosition = viewMatrix * vec4(vAt, 1.0); gl_Position = projectionMatrix * mvPosition;
   #include <logdepthbuf_vertex>
 }`;
 const WALL_F = /* glsl */`#define SKIN
 ${PARS}uniform float uFloor;${STAND}
 ${AIR}
-varying vec4 vL; varying vec3 vAt, vIs;
+varying vec4 vL; varying vec3 vAt, vIs; varying float vEnd;
 void main() {
   #include <logdepthbuf_fragment>
   if (vIs.x < 0.02) discard; vec3 eye = vAt - cameraPosition; float far = length(eye), y = vAt.y - uFloor, go = vIs.z, over; vec3 d = eye / far, col = wallAt(vL.xy, vL.z, min(vL.w, 1.0), y, vIs.x, d, vIs.y, go, smoothstep(12.0, 5.0, far), over);
@@ -96,8 +96,9 @@ void main() {
   if (on_ > 0.0) { vec2 q = vAt.xz - uLandWay * uT * 0.35; vec4 a = texture2D(uNoise, q * 0.6), b = texture2D(uNoise, q * 2.3 + 0.3 * a.r), c = texture2D(uNoise, q * 7.0); vec3 n = normalize(vec3((a.r - 0.5) * 0.5 + (b.g - 0.5) * 0.3, 1.0, (a.b - 0.5) * 0.5 + (b.r - 0.5) * 0.3)), r = reflect(d, n); r.y = abs(r.y); float glance = 0.05 + 0.95 * pow(1.0 - clamp(-dot(n, d), 0.0, 1.0), 4.0), lace = min(abs(a.g + 0.5 * (b.b - 0.5) - 0.5), abs(b.r + 0.3 * (c.g - 0.5) - 0.5)), web = smoothstep(0.13, 0.03, lace + 0.05 * (c.r - 0.5));
     if (low > 0.0 && lace + 0.12 * mix(0.5, c.b, smoothstep(6.0, 2.0, far)) > (0.05 + 5.0 * max(0.0, vIs.x - 0.02)) * mix(1.0, smoothstep(0.98, 1.35, vL.w + 0.35 * (a.r - 0.5)), low) + (1.0 - low)) discard;
     col = mix(col, mix(uDeepSea * uSky * 0.7 + uShoal * uSky * 0.15 + skyAt(r) * glance, uFoam * (uSky * 0.85 + 0.02) * (0.7 + 0.6 * c.r), web * 0.85), on_); over = mix(over, -1.0, step(0.05, on_)); }
+  { vec4 b = texture2D(uNoise, vec2(vAt.x + vAt.z, y * 0.35 + uT * 0.12) * 1.3); col = mix(col, uDeepSea * uSky * (0.35 + 0.5 * b.g) + uFoam * uSky * 0.35 * smoothstep(0.6, 0.75, b.r) * smoothstep(0.5, 0.0, y), clamp(vEnd, 0.0, 1.0) * smoothstep(0.12, 0.4, y)); }      // (the end of a side that stands on: the dark of the water, and what runs down it)
   // spray stands off the lip, and the wind takes it: against the sky, which is all there is behind it
-  float px = fwidth(over); if (over > -px) { float up = max(0.0, over), blown = texture2D(uNoise, vec2(vL.z * 44.0 * 0.4 - up * 1.2 - uT * 0.03, up * 1.6 - uT * 0.05)).r * 0.6 + texture2D(uNoise, vec2(vL.z * 44.0 * 1.7 - up * 3.0 - uT * 0.09, up * 5.0)).g * 0.4, spray = smoothstep(0.14, 0.0, up) * smoothstep(0.34, 0.7, blown + 0.25 * smoothstep(0.05, 0.0, up)) * (1.0 - vIs.y) * (1.0 - smoothstep(0.02, 0.3, go)); if (over > px && (spray < 0.02 || vL.w > 0.999)) discard; vec3 sky = skyAt(d); col = mix(col, mix(sky, uFoam * (sky * 0.9 + uSky * 0.35), spray * 0.6), clamp(0.5 + 0.5 * over / px, 0.0, 1.0)); }
+  float px = fwidth(over); if (over > -px) { float up = max(0.0, over), blown = texture2D(uNoise, vec2(vL.z * 44.0 * 0.4 - up * 1.2 - uT * 0.03, up * 1.6 - uT * 0.05)).r * 0.6 + texture2D(uNoise, vec2(vL.z * 44.0 * 1.7 - up * 3.0 - uT * 0.09, up * 5.0)).g * 0.4, spray = smoothstep(0.14, 0.0, up) * smoothstep(0.34, 0.7, blown + 0.25 * smoothstep(0.05, 0.0, up)) * (1.0 - vIs.y) * (1.0 - smoothstep(0.02, 0.3, go)); if (over > px && (spray < 0.02 || vL.w > 0.999)) discard; vec3 sky = skyAt(d); col = mix(col, mix(sky, uFoam * (sky * 0.9 + uSky * 0.35), spray * 0.6), clamp(0.5 + 0.5 * over / px, 0.0, 1.0) * (over > 0.0 ? 1.0 : 1.0 - vEnd)); }
   if (go > 0.0 && vL.w < 0.5 && y < 0.14 * go * min(1.0, vIs.x * 2.0) * texture2D(uNoise, vAt.xz * 2.1 + uT * 0.05).g - 0.02) discard;      // (and running in, its foot is torn too)
   vec3 j = uJ - vAt; col += uJellyColor * uJellyLight * 0.05 / (dot(j, j) + 0.1); col = mix(col, hazeOf(d), seaAir(far) * 0.3);
   gl_FragColor = vec4(col, 1.0);${END}}`;
@@ -118,8 +119,8 @@ vec3 liesAt(vec3 p, vec3 r, float fine) {
   vec3 col = skyAt(r); float flat_ = max(1e-4, length(r.xz)); vec2 l = r.xz / flat_, to = normalize(p.xz + l * 9.0); float b = dot(p.xz, l), c = dot(p.xz, p.xz), t = 0.0, R;
   for (int i = 0; i < 2; i++) { R = outAt(to); t = -b + sqrt(max(0.0, b * b - c + R * R)); to = normalize(p.xz + l * t); }
   vec4 w = sidesOf(to), n = w * uNear; float go = 0.0, ends = 1.0;
-  if (dot(uNear, vec4(1.0)) > 0.001) for (int i = 0; i < 4; i++) { float k = uNear[i], s = i == 0 || i == 2 ? 1.0 : -1.0; if (k < 0.001) continue; vec2 e = i < 2 ? vec2(s, 0.0) : vec2(0.0, s); float on = dot(l, e), q = (outAt(e) * (1.0 - k) - dot(p.xz, e)) / max(1e-3, on); vec2 at = p.xz + l * q; if (on > 0.01 && q > 0.0 && q < t && abs(dot(at, e.yx)) < 5.0) { t = q; to = normalize(vec2(e * outAt(e)) + at - e * dot(at, e)); w = sidesOf(to); go = k; ends = smoothstep(4.8, 3.2, abs(dot(at, e.yx))); } }
-  float H = highAt(to) * ends * dot(w, uTall) * mix(1.0, 0.02, smoothstep(0.45, 1.0, go)), y = r.y / flat_ * t; if (H > 0.03 && y < H) { float over; vec3 wall = wallAt(to, roundAt(to), y / H, y, H, r, dot(w, uDark), go, fine, over); col = mix(mix(wall, hazeOf(r), 0.1), col, smoothstep(-0.02, 0.02, over)); }
+  if (dot(uNear, vec4(1.0)) > 0.001) for (int i = 0; i < 4; i++) { float k = uNear[i], s = i == 0 || i == 2 ? 1.0 : -1.0; if (k < 0.001 || k > 0.97) continue; vec2 e = i < 2 ? vec2(s, 0.0) : vec2(0.0, s); float on = dot(l, e), q = (outAt(e) * (1.0 - k) - dot(p.xz, e)) / max(1e-3, on); vec2 at = p.xz + l * q; if (on > 0.01 && q > 0.0 && q < t && abs(dot(at, e.yx)) < 5.0) { t = q; to = normalize(vec2(e * outAt(e)) + at - e * dot(at, e)); w = sidesOf(to); go = k; ends = smoothstep(4.8, 3.2, abs(dot(at, e.yx))); } }
+  float H = highAt(to) * ends * dot(w, uTall * (go > 0.0 ? vec4(1.0) : 1.0 - smoothstep(0.3, 0.9, uNear))) * mix(1.0, 0.02, smoothstep(0.45, 1.0, go)), y = r.y / flat_ * t; if (H > 0.03 && y < H) { float over; vec3 wall = wallAt(to, roundAt(to), y / H, y, H, r, dot(w, uDark), go, fine, over); col = mix(mix(wall, hazeOf(r), 0.1), col, smoothstep(-0.02, 0.02, over)); }
   // the land that is left, dark against that: a few steps along the look, where it goes by a corner
   vec2 end = p.xz + l * (-b + sqrt(max(0.0, b * b - c + 14.4))); float corner = min(abs(end.x), abs(end.y)); if (corner > 0.9 || dot(end, uLandWay) > 2.0) { float dark = 0.0; for (int i = 0; i < 5; i++) { float s = -b + sqrt(max(0.0, b * b - c + pow(2.7 + 0.38 * float(i), 2.0))), up = texture2D(uLand, onMap(p.xz + l * s)).r - uFloor; dark = max(dark, smoothstep(-0.09, 0.09, up - 0.05 - r.y / flat_ * s + 0.12 * (texture2D(uNoise, (p.xz + l * s) * 0.9).r - 0.5))); } col = mix(col, mix(uSandB * (uSky * 0.5 + uUnder * 0.25) * 0.55, hazeOf(r), 0.22), dark * 0.8); }
   return col;
@@ -140,14 +141,14 @@ void main() {
   vec2 tilt = swell * (0.012 * uFloorLook.w + 0.09 * loose + 0.05 * min(1.0, slide)) - wave.xy * 0.34 * (1.0 - 0.6 * out_); float streak = 0.0;
   if (slide > 0.01) { vec2 e = uSlide / slide, q = p - uSlid; streak = smoothstep(0.52, 0.72, texture2D(uNoise, vec2(dot(q, e) * 0.35, dot(q, vec2(-e.y, e.x)) * 4.2)).g * 0.65 + texture2D(uNoise, vec2(dot(q, e) * 1.1, dot(q, vec2(-e.y, e.x)) * 11.0)).b * 0.35) * min(1.0, slide * 1.6); tilt += vec2(-e.y, e.x) * (streak - 0.4) * 0.05 * min(1.0, slide); }
   if (uDraw > 0.01) { float u = roundAt(p / max(r0, 1e-3)), k = min(1.0, uDraw * 1.6), s2 = smoothstep(0.52, 0.72, textureLod(uNoise, vec2((r0 + uDrew) * 0.35, u * 19.0), 0.0).g * 0.65 + textureLod(uNoise, vec2((r0 + uDrew) * 1.1, u * 53.0), 0.0).b * 0.35) * k * smoothstep(0.1, 0.4, r0); streak = max(streak, s2); tilt += vec2(-p.y, p.x) / max(r0, 0.1) * (s2 - 0.4 * k) * 0.05; }      // (and where it is drawn to the middle they all run in there)
-  tilt -= uLandWay * slope * 0.05 * out_; vec3 n = normalize(vec3(tilt.x, 1.0, tilt.y)), r = reflect(-v, n); r.y = max(0.004, abs(r.y)); r = normalize(r);
+  tilt -= uLandWay * slope * 0.03 * out_; vec3 n = normalize(vec3(tilt.x, 1.0, tilt.y)), r = reflect(-v, n); r.y = max(0.004, abs(r.y)); r = normalize(r);
   float look = clamp(dot(n, v), 0.0, 1.0), glance = 0.1 + 0.9 * pow(1.0 - look, 3.2);
   // the sand under it, wet and dark, lit by the sky, the low light and the jelly
-  vec3 up = normalize(vec3(-uLandWay.x * slope * 0.4 + (c.g - 0.5) * 0.3, 1.0, -uLandWay.y * slope * 0.4 + (c.a - 0.5) * 0.3)), j = uJ + vec3(0.0, 0.07, 0.0) - vAt; float dj = dot(j, j);
+  vec3 up = normalize(vec3(-uLandWay.x * slope * 0.25 + (c.g - 0.5) * 0.3, 1.0, -uLandWay.y * slope * 0.25 + (c.a - 0.5) * 0.3)), j = uJ + vec3(0.0, 0.07, 0.0) - vAt; float dj = dot(j, j);
   vec3 L = mix(uUnder, uSky, up.y * 0.5 + 0.5) * uNight * 0.8 + uMoon * max(0.0, dot(up, uMoonDir) * 0.86 + 0.06) + uJellyColor * uJellyLight * 1.25 / (dj + uJellySoft.x) * mix(uJellySoft.y, 1.0, max(0.0, dot(j / sqrt(dj + 1e-6), up)));
-  vec3 sand = mix(uSandA, uSandB, clamp(0.35 + 0.6 * (b.g - 0.5) + 0.5 * (a.g - 0.5) + 0.16 * (high - 0.5) * seen * dry + 0.22 * (c.b - 0.5), 0.0, 1.0)) * uFloorLook.x * mix(0.85, 1.0, out_) * (1.0 - 0.16 * smoothstep(0.35, 0.1, ridge_) * seen * dry) * L;
+  vec3 sand = mix(uSandA, uSandB, clamp(0.35 + 0.6 * (b.g - 0.5) + 0.5 * (a.g - 0.5) + 0.1 * (high - 0.5) * seen * dry + 0.22 * (c.b - 0.5), 0.0, 1.0)) * uFloorLook.x * mix(0.91, 1.0, out_) * (1.0 - 0.1 * smoothstep(0.35, 0.1, ridge_) * seen * dry) * L;
   vec3 lies = liesAt(vAt, r, smoothstep(5.0, 2.0, far)); lies = held(vAt, r, lies);
-  float hold = min(1.0, glance * uFloorLook.z * mix(1.0, 0.85, out_ * seen)); vec3 col = sand * (1.0 - glance) + lies * hold;
+  float hold = min(1.0, glance * uFloorLook.z * mix(1.0, 0.92, out_ * seen)); vec3 col = sand * (1.0 - glance) + lies * hold;
   // the jelly in it, and what its ripples catch
   vec3 to = uJ + vec3(0.0, 0.05, 0.0) - vAt; float miss = length(to - r * max(0.0, dot(to, r))); col += uJellyColor * (smoothstep(0.055, 0.012, miss) * 0.4 + exp(-miss * 22.0) * 0.16) * (0.25 + glance) * (1.0 - 0.6 * out_);
   col += uJellyColor * pow(max(0.0, dot(n, normalize(v + normalize(to)))), 60.0) * min(1.0, length(wave.xy) * 4.0) * exp(-length(to) * 3.5) * 0.5; col += lies * streak * 0.35 + uFoam * uSky * streak * 0.05;
@@ -261,6 +262,7 @@ export class Tide {
       arenaMin: [-ARENA, y, -ARENA], arenaMax: [ARENA, y + 2.5, ARENA], walls: [], playerStart: [-x * START, y + 0.01, -z * START], look: [x * 5, z * 5],
       view: { distance: look('distance' + ph, 1.5), pitch: look('tilt', 0.13), ahead: look('ahead', 1.2), wide: look('wide', 10), rise: look('rise', 0.5), blur: look('blur', 0.25) },
       silent: true, pullSecs: this.long + 0.1, pull: (P, t, dt, player) => this.carry(P, t, dt, player), carried: () => this.there,
+      leave: () => this.sleep(),
       enter: () => { if (!this.on) this.begin(_d.set(-x * START, y, -z * START)); this.at(this.long + 1); this.there = false; },
     };
   }
@@ -328,7 +330,7 @@ export class Tide {
       if (m.name === 'coast edge') continue; const g = m.geometry, A = gone.get(g) || g.attributes.position, I = g.index, count = I ? I.count : A.count;
       for (let t = 0; t < count; t += 3) { for (let k = 0; k < 3; k++) p[k].fromBufferAttribute(A, I ? I.getX(t + k) : t + k); const [a, b, c] = p, n = min(14, ceil(max(hypot(a.x - b.x, a.z - b.z), hypot(a.x - c.x, a.z - c.z), hypot(b.x - c.x, b.z - c.z)) / 0.05)); for (let i = 0; i <= n; i++) for (let j = 0; i + j <= n; j++) { const u = n ? i / n : 0, v = n ? j / n : 0, w = 1 - u - v, x = a.x * w + b.x * u + c.x * v, z = a.z * w + b.z * u + c.z * v, up = a.y * w + b.y * u + c.y * v - land.at(x, z); if (up > 0.02 && up < 0.13 && max(abs(x), abs(z)) < PLAY) hard[square(x, z)] = 1; } }
     }
-    const far = new Float32Array(W * W).fill(1e9), next = this.next = new Int32Array(W * W).fill(-1), H = Float32Array.from({ length: W * W }, (_, k) => land.at(on(k % W), on(k / W | 0))), cost = Float32Array.from(hard, (h, k) => { if (h) return 14; const i = k % W, j = k / W | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (i + a >= 0 && j + b >= 0 && i + a < W && j + b < W && hard[k + b * W + a]) return 3; return 1; }); far[square(-this.toDawn.x * START, -this.toDawn.z * START)] = 0;
+    const far = new Float32Array(W * W).fill(1e9), next = this.next = new Int32Array(W * W).fill(-1), H = Float32Array.from({ length: W * W }, (_, k) => land.at(on(k % W), on(k / W | 0))), cost = Float32Array.from(hard, (h, k) => { if (h) return 14; const i = k % W, j = k / W | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (i + a >= 0 && j + b >= 0 && i + a < W && j + b < W && hard[k + b * W + a]) return 8; return 1; }); far[square(-this.toDawn.x * START, -this.toDawn.z * START)] = 0;
     for (let go = 0, more = true; more && go < 60; go++) { more = false; for (let q = 0; q < W * W; q++) { const k = go % 2 ? W * W - 1 - q : q, i = k % W, j = k / W | 0; if (!far[k]) continue; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { if ((!a && !b) || i + a < 0 || j + b < 0 || i + a >= W || j + b >= W) continue; const o = k + b * W + a, up = H[o] - H[k], d = far[o] + SQ * hypot(a, b) * (cost[k] + cost[o]) / 2 + (up > 0 ? 5 * up : 0); if (d < far[k] - 1e-5) { far[k] = d; next[k] = o; more = true; } } } }
   }
   // the way from P: along those squares, its corners worn off. On the flat already, it is only let drift a hand's breadth
@@ -336,7 +338,7 @@ export class Tide {
     this.ways(); const { next, hard } = this, { land } = this.coast, X = [P.x], Z = [P.z], sx = -this.toDawn.x * START, sz = -this.toDawn.z * START, r0 = hypot(P.x, P.z), near = r0 < ARENA - 0.12;
     if (near) { const l = max(1e-3, hypot(sx - P.x, sz - P.z)), d = min(0.12, l); X.push(P.x + (sx - P.x) / l * d + 1e-3); Z.push(P.z + (sz - P.z) / l * d); } else { for (let k = square(P.x, P.z); next[k] >= 0 && X.length < 600;) { k = next[k]; X.push(on(k % W)); Z.push(on(k / W | 0)); } X[X.length - 1] = sx; Z[Z.length - 1] = sz; }
     const { x, z } = even(X, Z, X.length), M = x.length, stands = []; if (!near) for (let k = 0; k < W * W; k++) if (hard[k]) { const u = on(k % W), v = on(k / W | 0); if (hypot(u - P.x, v - P.z) > 0.12) stands.push(u, v); }
-    if (!near) for (let go = 0; go < 90; go++) { for (let i = 1; i < M - 1; i++) { x[i] += ((x[i - 1] + x[i + 1]) / 2 - x[i]) * 0.8; z[i] += ((z[i - 1] + z[i + 1]) / 2 - z[i]) * 0.8; } if (go % 10 === 9) for (let o = 0; o < stands.length; o += 2) for (let i = 4; i < M - 1; i++) { const u = x[i] - stands[o], v = z[i] - stands[o + 1], d = hypot(u, v); if (d < 0.105) { x[i] = stands[o] + u / (d || 1) * 0.105; z[i] = stands[o + 1] + v / (d || 1) * 0.105; } } }
+    if (!near) for (let go = 0; go < 90; go++) { for (let i = 1; i < M - 1; i++) { x[i] += ((x[i - 1] + x[i + 1]) / 2 - x[i]) * 0.8; z[i] += ((z[i - 1] + z[i + 1]) / 2 - z[i]) * 0.8; } if (go % 10 === 9) for (let again = 0; again < 6; again++) for (let i = 4; i < M - 1; i++) { let a = 0, b = 0; for (let o = 0; o < stands.length; o += 2) { const u = x[i] - stands[o], v = z[i] - stands[o + 1], d = hypot(u, v), k = d < 0.105 ? (0.105 - d) / (d || 1) : 0; a += u * k; b += v * k; } x[i] += a * 0.6; z[i] += b * 0.6; } }      // (pushed from all sides at once: it keeps to the middle of a gap)
     const w = even(x, z, M), y = w.y = new Float32Array(M), step = w.long / (M - 1); w.long = max(w.long, 1e-3); w.face = player.facing; w.odd = (P.x * 7.3 + P.z * 3.1) % TAU;
     for (let i = 0; i < M; i++) { const u = w.x[i], v = w.z[i], e = 0.04; y[i] = hypot(u, v) < LEVEL ? -9 : max(land.at(u, v), land.at(u + e, v), land.at(u - e, v), land.at(u, v + e), land.at(u, v - e)) + 0.006; } for (let i = 1; i < M; i++) y[i] = max(y[i], y[i - 1] - 0.75 * step); for (let i = M - 2; i >= 0; i--) y[i] = max(y[i], y[i + 1] - 1.1 * step);
     this.py = P.y; player.velocity.set(0, 0, 0); player.flight = null; player.peakY = P.y; return w;

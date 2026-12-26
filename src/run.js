@@ -442,6 +442,7 @@ export class Run {
     this.gadgets.reset();
     this.boss?.dispose();
     this.boss = null;
+    this.stage.boss?.leave?.();       // (what the Boss's arrival did to the land goes back before the jelly is put down on it: farbell-tide.js)
     this.traversal.bossMode = false;
     this.bossWalls.forEach((m) => { m.visible = false; if (m.userData.field) showForceField(m.userData.field, false); });
     this.bossSet.apply(false);
