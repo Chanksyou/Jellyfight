@@ -56,7 +56,7 @@ attribute vec4 aAt, aRot, aDo;      // where, how big · turned, tipped up, roll
 ${SHARED}`;
 const VERTEX = /* glsl */`
 ${HEAD}
-uniform sampler2D uPaint; uniform vec3 uBack, uBelly, uTip;
+uniform sampler2D uPaint; uniform vec3 uBack, uBelly, uTip, uPin;
 attribute vec3 aShut, aHow; varying vec3 vAt, vN, vOver, vUnder; varying vec3 vOn;
 void spin(inout vec2 a, float r) { float s = sin(r), c = cos(r); a = vec2(a.x * c - a.y * s, a.x * s + a.y * c); }
 vec3 tone(float k) { return k < 0.0 ? mix(uBack, uTip, -k) : mix(uBack, uBelly, k); }
@@ -69,7 +69,7 @@ void main() {
     n = normalize(vec3(-s * sin(b > 0.05 ? hand : up) * 0.55, 1.0, 0.0)); p = mix(p, aShut, aDo.z); n = normalize(mix(n, vec3(s * 0.5, 1.0, 0.0), aDo.z));
   }
   p *= aAt.w; spin(p.xy, aRot.z); spin(n.xy, aRot.z); spin(p.zy, aRot.y); spin(n.zy, aRot.y); spin(p.zx, aRot.x); spin(n.zx, aRot.x); p += aAt.xyz;
-  vec2 m = onMap(p.xz); vAt = p; vN = n; float shade = 0.9 + 0.2 * own; vOver = mix(tone(aHow.y), mix(uBack, uTip, 0.35), pin * 0.6) * shade; vUnder = mix(tone(aHow.z), uBack, pin * 0.5) * shade;
+  vec2 m = onMap(p.xz); vAt = p; vN = n; float shade = 0.9 + 0.2 * own; vOver = mix(tone(aHow.y), uPin, pin * 0.8) * shade; vUnder = mix(tone(aHow.z), uPin, pin * 0.35) * shade;
   vOn = vec3(texture2D(uPaint, m).g * smoothstep(0.2, 0.02, aDo.w), mistAt(p, max(0.0, aDo.w), texture2D(uGlowMap, m).a), aDo.w);
   vec4 mvPosition = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mvPosition;
   #include <logdepthbuf_vertex>
@@ -167,7 +167,7 @@ class Flock {
 
   make() {
     const { all } = this, { root, uniforms } = this.ctx, data = this.data = new THREE.InstancedInterleavedBuffer(new Float32Array((all + 1) * EACH), EACH).setUsage(THREE.DynamicDrawUsage), names = ['aAt', 'aRot', 'aDo'];
-    const own = { ...uniforms, uBack: { value: lit('shore-flock-back', '#66728a') }, uBelly: { value: lit('shore-flock-belly', '#efe8d6') }, uTip: { value: lit('shore-flock-tip', '#2c3240') }, uFlockLight: { value: LOOK.num('shore-flock-light', 1.1) } };
+    const own = { ...uniforms, uBack: { value: lit('shore-flock-back', '#808ca2') }, uBelly: { value: lit('shore-flock-belly', '#efe8d6') }, uTip: { value: lit('shore-flock-tip', '#2c3240') }, uPin: { value: lit('shore-flock-pin', '#7f6650') }, uFlockLight: { value: LOOK.num('shore-flock-light', 1.22) } };
     const mesh = (name, g, material, order) => { names.forEach((n, i) => g.setAttribute(n, new THREE.InterleavedBufferAttribute(data, 4, i * 4))); const m = new THREE.Mesh(g, material); m.name = name; g.instanceCount = 0; m.frustumCulled = false; m.renderOrder = order; m.userData.noCollide = m.userData.noCameraFade = true; root.add(m); return m; };
     const quad = new THREE.InstancedBufferGeometry(); quad.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3)); quad.setIndex([0, 1, 2, 1, 3, 2]);
     this.birds = mesh('shore flock', birdShape(), new THREE.ShaderMaterial({ name: 'shore flock', uniforms: own, vertexShader: VERTEX, fragmentShader: FRAGMENT, side: THREE.DoubleSide }), 0);
@@ -209,7 +209,7 @@ class Flock {
   // open ground in the picture, out of everyone's way, the best of a few dozen tries: a pool's edge if there is one, and ahead if the jelly is going somewhere. false: there is none
   find(first = false) {
     const { F, random, open, to, spot, land } = this, speed = hypot(F.vx, F.vz); let best = 0;
-    for (let t = 0; t < 46; t++) {
+    for (let t = 0; t < 90; t++) {
       this.put((random() * 2 - 1) * 0.72, random() * 1.3 - 0.55); const x = to.x + F.vx * 1.4, z = to.z + F.vz * 1.4, d = hypot(x - this.P.x, z - this.P.z); if (first && (x - F.x) * F.fx + (z - F.z) * F.fz < -0.05) continue; if (d < 0.4 || !this.view.sees(x, land.at(x, z), z, -0.12) && speed < 0.1) continue;
       const shore = land.shore(x, z), e = 0.05, gx = land.shore(x + e, z) - land.shore(x - e, z), gz = land.shore(x, z + e) - land.shore(x, z - e), l = hypot(gx, gz), by = shore > 0 && shore < 0.2 && l > 1e-4, turn = random() * PI, ax = by ? -gz / l : cos(turn), az = by ? gx / l : sin(turn); if (this.beside(x, z, ax, az) < 0.34) continue;
       let n = 0; for (let i = 0; i < 24; i++) { const a = this.A[i * 3 % 60] * PATCH[0], b = this.B[i * 3 % 60] * PATCH[1]; for (const k of [0.5, 1]) n += open[square(x + (ax * a - az * b) * k * 1.5, z + (az * a + ax * b) * k * 1.5)]; }
@@ -230,7 +230,7 @@ class Flock {
   lift(x, z, hard = 0.5) {
     let cx = 0, cz = 0, near = 9; const n = this.many; for (let i = 0; i < n; i++) { cx += this.x[i] / n; cz += this.z[i] / n; near = min(near, hypot(this.x[i] - x, this.z[i] - z)); } const G = this.G, away = atan2(cx - x, cz - z); this.state = 'up'; this.clock = 0; this.stat.lifts++;
     this.ways(cx, cz, sin(away), cos(away)); const to = this.put(this.goals[0], this.goals[1]), yaw = atan2(to.x - cx, to.z - cz), s = sin(yaw), c = cos(yaw); this.lead(cx + s * LONG / 2, cz + c * LONG / 2, yaw, 0.1); G.v = 0.3; this.round = 0;
-    for (let i = 0; i < n; i++) { const X = this.x[i] - cx, Z = this.z[i] - cz; this.a[i] = clamp((X * s + Z * c) / (LONG / 2), -1.15, 1.15); this.b[i] = clamp((X * c - Z * s) / (WIDE / 2), -1.5, 1.5); if (this.doing[i] === UP) { this.when[i] = 1e9; continue; } this.when[i] = this.t + (hypot(this.x[i] - x, this.z[i] - z) - near) / 1.2 + 0.12 * this.random(); }
+    for (let i = 0; i < n; i++) { const X = this.x[i] - cx, Z = this.z[i] - cz; this.a[i] = clamp((X * s + Z * c) / (LONG / 2), -1.15, 1.15); this.b[i] = clamp((X * c - Z * s) / (WIDE / 2), -1.5, 1.5); if (this.doing[i] === UP) { this.when[i] = 1e9; continue; } this.when[i] = this.t + (hypot(this.x[i] - x, this.z[i] - z) - near) / 0.9 + 0.12 * this.random(); }
     this.rollOver(); this.say('flock-rise', cx, cz, hard);
   }
   // one to three places to go through in the picture, well round whoever is in it; kept as places in the picture, so they go with it and turn with it
@@ -298,6 +298,7 @@ class Flock {
     p.t += dt; const m = 20, X = this.x[m], Y = this.y[m], Z = this.z[m], d = hypot(X - p.x, Z - p.z), was = p.yaw; if (!p.past && (d < 0.06 || p.t > 2.2)) { p.past = true; this.rollOver(); this.tight = 1.6; }
     const want = p.past ? p.yaw : atan2(X - p.x + this.vx[m] * 0.15, Z - p.z + this.vz[m] * 0.15), v = 1.25; p.yaw += clamp(wrap(want - p.yaw), -4.5 * dt, 4.5 * dt); const turned = wrap(p.yaw - was) / dt;
     p.vx = sin(p.yaw) * v; p.vz = cos(p.yaw) * v; const floor_ = this.read(this.roof, p.x, p.z) + 0.07, y = max(floor_, p.past ? floor_ + 0.28 : d > 0.3 ? Y + 0.1 : Y); p.vy += ((y - p.y) * 5 - p.vy) * ease(7, dt); p.x += p.vx * dt; p.z += p.vz * dt; p.y += p.vy * dt;
+    const jx = p.x - this.P.x, jz = p.z - this.P.z, j = hypot(jx, jz) + 1e-4; if (j < 0.19) { p.x += jx / j * (0.19 - j); p.z += jz / j * (0.19 - j); }      // (round the jelly, not at it)
     p.roll += (clamp(-turned * 0.35, -1.2, 1.2) - p.roll) * ease(9, dt); p.beat += dt * (p.past ? 34 : 22); if (p.past && !view.sees(p.x, p.y, p.z, 0.1)) { p.on = false; p.wait = 40 + 35 * this.random(); }
   }
 

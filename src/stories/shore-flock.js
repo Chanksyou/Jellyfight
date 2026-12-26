@@ -5,8 +5,9 @@ import { walker } from './shore-alive.js';
 
 const DOWN = 0, UP = 1, shore = () => G().APT.jungle, flock = () => shore().parts.find((p) => p.trail), all = (F) => Array.from({ length: F.many }, (_, i) => i), P = () => G().player.position;
 const shown = (F, more = 0) => (F.state === 'away' ? 0 : all(F).filter((i) => shore().view.sees(F.x[i], F.y[i], F.z[i], more)).length), off = (F, i, q = P()) => Math.hypot(F.x[i] - q.x, F.y[i] - q.y, F.z[i] - q.z);
-// a new night, the flock's own dice the same every time, and the jelly at the way in
-const night = () => { fresh({ elites: false, bubbles: false }); const F = flock(), p = shore().stage.start; tp(p[0], shore().land.at(p[0], p[2]) + 0.01, p[2], Math.atan2(p[0], p[2])); step(30); F.sleep(); F.random = rng(11); F.pin.wait = 1e9; Object.assign(F.stat, { lifts: 0, landings: 0, entries: 0, stoops: 0 }); return F; };
+// a new night, the flock's own dice the same every time, and the jelly at the way in; or (`wide`) on the road where the most open ground is about it
+const night = (wide) => { fresh({ elites: false, bubbles: false }); const F = flock(), about = ([x, z]) => { let n = 0; for (let i = 0; i < 64; i++) { const a = i * 2.4, d = 0.4 + 0.006 * i, X = Math.floor((x + Math.sin(a) * d + 4.4) / 0.05), Z = Math.floor((z + Math.cos(a) * d + 4.4) / 0.05); n += F.open[Z * 176 + X] || 0; } return n; };
+  const [x, z] = shore().land.roads.flat().reduce((a, b) => (about(b) > about(a) ? b : a)), p = wide ? [x, 0, z] : shore().stage.start; tp(p[0], shore().land.at(p[0], p[2]) + 0.01, p[2], Math.atan2(p[0], p[2])); step(30); F.sleep(); F.random = rng(11); F.pin.wait = 1e9; Object.assign(F.stat, { lifts: 0, landings: 0, entries: 0, stoops: 0 }); return F; };
 // on till they stand in the picture; false: they never did
 const landed = (F, secs = 90) => step(secs * 60, () => F.state === 'down' && all(F).every((i) => F.doing[i] === DOWN)) < secs * 60;
 
@@ -24,7 +25,7 @@ story('shore/flock-comes-in-by-the-edge', {
 story('shore/flock-settles-and-feeds', {
   about: 'The Saltlings come down on open ground within about three seconds of one another, clear of the jelly, all facing roughly into the wind, and peck and run a little way there.',
   shore: true,
-  setup() { night(); },
+  setup() { night(true); },
   play() {
     const F = flock(); step(5400, () => F.stat.landings); const down = step(600, () => all(F).every((i) => F.doing[i] === DOWN)) / 60; step(60); const W = shore().wind || shore().view.shore.wind, up = Math.atan2(-W.x, -W.z), from = all(F).map((i) => [F.x[i], F.z[i]]), nods = new Set();
     const into = all(F).reduce((a, i) => a + Math.cos(F.yaw[i] - up) / F.many, 0), near = Math.min(...all(F).map((i) => off(F, i))), level = Math.max(...all(F).map((i) => Math.abs(F.y[i] - shore().land.at(F.x[i], F.z[i])))), open = all(F).filter((i) => shore().land.level(F.x[i], F.z[i]) < F.y[i] + 0.001).length / F.many;
@@ -36,7 +37,7 @@ story('shore/flock-settles-and-feeds', {
 story('shore/flock-lifts-in-a-wave', {
   about: 'The jelly comes at the Saltlings where they feed: they go up in a wave from its side, all of them within about a second, and it never gets among them.',
   shore: true,
-  setup() { night(); },
+  setup() { night(true); },
   play() {
     const F = flock(), sounds = record('shore_sound'), came = landed(F), at = new Map(); let cx = 0, cz = 0; for (const i of all(F)) { cx += F.x[i] / F.many; cz += F.z[i] / F.many; }
     const p = P().clone(), l = Math.hypot(cx - p.x, cz - p.z), lifts = F.stat.lifts, far = []; let k = 0, n = 0, near = 9, first = 0;
