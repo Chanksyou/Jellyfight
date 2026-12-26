@@ -42,6 +42,7 @@ const CSS = `
   display: grid; place-items: center; touch-action: none; -webkit-tap-highlight-color: transparent; }
 #touch .jump { right: calc(env(safe-area-inset-right, 0px) + 24px); bottom: calc(env(safe-area-inset-bottom, 0px) + 28px); width: 84px; height: 84px;
   background: var(--ui-scrim); border: 2px solid var(--ui-mint); color: var(--ui-mint); box-shadow: 0 4px 14px var(--ui-shade); transition: transform var(--ui-fast); }
+body.in-scene #touch .jump { visibility: hidden; }
 #touch .jump .ui-icon { width: 38px; height: 38px; stroke-width: 2.4; }
 #touch .jump.down { transform: scale(.92); background: var(--ui-mint); color: var(--ui-deep); }
 #touch .pause { top: calc(env(safe-area-inset-top, 0px) + 10px); right: calc(env(safe-area-inset-right, 0px) + 10px); width: 44px; height: 44px;

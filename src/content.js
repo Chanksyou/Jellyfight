@@ -241,17 +241,19 @@ export function compileBosses(nodes, file = 'content/bosses.kdl') {
     if (typeof n.props.icon !== 'string') throw new Error(`${where}: "${id}" needs icon="…" (its Treasure book picture)`);
     if (n.props.test !== undefined && typeof n.props.test !== 'boolean') throw new Error(`${where}: "${id}" test= must be #true or #false`);
     const skills = {};
-    let night = null, phrases = null, lines = null;
+    let night = null, phrases = null, lines = null, farewell = [];
     for (const s of n.children) {
       if (s.name === 'bad-night') { if (night) throw new Error(`${file}:${s.line}: "${id}" has two bad-night blocks`); night = s; continue; }
       if (s.name === 'lines') { if (lines) throw new Error(`${file}:${s.line}: "${id}" has two lines blocks`); lines = linesOf(id, s, file); continue; }
       if (s.name === 'phrases') { if (phrases) throw new Error(`${file}:${s.line}: "${id}" has two phrases blocks`); phrases = phrasesOf(id, s, file); continue; }
+      // farewell { - "<line>" … }: what is said over its last scene, one line a win, in order (farbell-home.js)
+      if (s.name === 'farewell') { farewell = s.children.map((l) => { if (l.args.length !== 1 || typeof l.args[0] !== 'string') throw new Error(`${file}:${l.line}: "${id}" farewell takes lines like - "Go on."`); return l.args[0]; }); continue; }
       if (skills[s.name]) throw new Error(`${file}:${s.line}: "${id}" has two "${s.name}" blocks`);
       if (s.args.length || s.children.length) throw new Error(`${file}:${s.line}: "${id}" ${s.name} takes only key=number settings`);
       for (const [k, v] of Object.entries(s.props)) if (typeof v !== 'number') throw new Error(`${file}:${s.line}: "${id}" ${s.name} ${k}= must be a number`);
       skills[s.name] = { ...s.props };
     }
-    out[id] = { id, name: n.props.name || id, icon: n.props.icon, hp: n.props.hp, contact: n.props.contact, test: n.props.test ?? false, ...tipOf(n, where), skills, phrases, lines, badNight: night && badNightOf(id, night, skills, file) };
+    out[id] = { id, name: n.props.name || id, icon: n.props.icon, hp: n.props.hp, contact: n.props.contact, test: n.props.test ?? false, ...tipOf(n, where), skills, phrases, lines, farewell, badNight: night && badNightOf(id, night, skills, file) };
   }
   return out;
 }

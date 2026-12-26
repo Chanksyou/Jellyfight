@@ -384,4 +384,19 @@ boss "farbell" name="The Farbell" icon="🔔" hp=52500 contact=0 test=#true tip=
     swallow at=0.07 windup=2.4 secs=11 high=0.95 touch=0.36 sinks=0.2 dmg=14 knock=1.8 again=3 rest=1.4 shut=1.4 big=1.7 hears=0.75 turns=1.5 first=1.3 every=2.0 hurried=1.05 most=3 seen=1.15 lock=0.42 strikes=0.15 holds=0.35 width=0.15 tall=0.16 past=0.3 handDmg=6 handKnock=0.9
     // how it ends: it `looks` at the jelly till then, `walks` m/s after the others, and the sea is `back` from then on
     ends    sun=2.8 loose=4.4 hears=6.6 beat=2.6 leaves=9.4 drift=0.62 back=4.2 home=12 time=15
+    // then the jelly's own way out to sea: `take` s with the push held (whoever does not push is carried, and is out by about `idle` s), to `out` m past the land's edge; the leap at the end of it, `leap` s, `high` m up and `far` m on
+    home    take=5.2 idle=8 out=2.4 leap=1.1 high=0.42 far=0.9
+    // what the Elderbell calls after it on the way, one line a win: the first at the first win, and none after the last. Chan's own words, in their order
+    farewell {
+        - "Come back, little light. That is far enough."
+        - "Before me, the jungle gave its light to anything that asked."
+        - "The Tanglecrown held on so tightly because it knew I was coming."
+        - "The bog takes back what the jungle gives. I would not give mine back."
+        - "What waits beneath the bog is the part of me that was ready to die."
+        - "The Stillclaw turned your dead to salt so I could not send them again."
+        - "The one on the beach was my first. It reached the sea, and was afraid to go alone."
+        - "We held back the morning, because morning is when you would leave."
+        - "The jungle gives, the bog takes, the shore keeps. Only the sea lets go."
+        - "Go on, little light. I won't call again."
+    }
 }

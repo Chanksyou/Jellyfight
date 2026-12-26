@@ -43,6 +43,7 @@ import { buildWalkers } from './coast-walkers.js';
 import { buildSwimmers } from './coast-swimmers.js';
 import { buildAir } from './coast-air.js';
 import { buildSound } from './coast-sound.js';
+import { buildHomes } from './coast-homes.js';
 // (what fights here. Each keeps to the line under its own name, here and wherever else these four names stand in a row, so that they can be built side by side)
 // the Nightmantle's
 import { Nightmantle } from './nightmantle.js';
@@ -68,7 +69,7 @@ const SICK = new THREE.Vector3();
 //   hold(on)            keep its hazard away (true), or let it come by itself again: most stories hold them all (stories/kit.js `fresh`)
 //   solids              meshes no one sees, already in the scene, that stop the jelly (userData.noCollide, as main.js adds them itself); with userData.crawl a bug climbs them
 //   over                meshes a bug climbs over that stop nobody
-const PARTS = [buildRocks, buildWell, buildHazards, buildWrack, buildWalkers, buildSwimmers, buildAir, buildSound];
+const PARTS = [buildRocks, buildWell, buildHazards, buildWrack, buildWalkers, buildSwimmers, buildAir, buildSound, buildHomes];
 // Its own Elites, a row each: { kind, brain, make, near, load }, as in shore.js: `make` the high ground made for it (land.tops), `load` what must have come down before the coast is built.
 const ELITES = [
   // the Nightmantle's: make 'dune'
@@ -261,6 +262,7 @@ class Coast {
       name: 'The Morrowstrand', subtitle: 'A test world', rooms: ['Coast'], parts: [],
       tick: (run, dt) => { if (run.t < this.ran) this.sleep(); this.ran = run.t; for (const p of this.parts) p.tick?.(run, dt); },   // (a new night: it is all as it was)
       test: true,                          // never saved, never scored: every run here is a dev run (run.js)
+      won: 'Your jelly is free. The whole sea is home.',
       wading: (p) => { const d = this.deep(p.x, p.z); return d > 0.012 && p.y < this.level(p.x, p.z) - 0.008; },
       downstream: (p, v) => { const c = this.stream(p.x, p.z), { river } = this.land, q = c && river[Math.min(this.land.still, river.indexOf(c) + 3)]; if (!c || c === q) return 0; const l = Math.hypot(q.x - c.x, q.z - c.z) || 1, s = Math.hypot(v.x, v.z); return s > 0.05 ? Math.max(0, ((q.x - c.x) * v.x + (q.z - c.z) * v.z) / (l * s)) : 0; },   // 1 going down with the river (run.js)
       bed: 'coast', hears: (p) => this.hears(p),   // its own sound (ambience.js)

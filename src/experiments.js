@@ -1,4 +1,4 @@
-// Experiment switches for measuring on a phone: index.html?lights=4, ?rt=packed|half, ?msaa=0|2|4, ?lite=1, ?ambient=0, ?mist=0, ?shimmer=1, ?shine=all|none, ?tone=agx|aces, ?soon=1, ?drop=1, ?bubblesynth=1, ?room=1, ?jungle=1, ?mire=1, ?shore=1, ?coast=1 (these two with &awake=1|2|3), ?world=wild.
+// Experiment switches for measuring on a phone: index.html?lights=4, ?rt=packed|half, ?msaa=0|2|4, ?lite=1, ?ambient=0, ?mist=0, ?shimmer=1, ?shine=all|none, ?tone=agx|aces, ?soon=1, ?drop=1, ?bubblesynth=1, ?room=1, ?jungle=1, ?mire=1, ?shore=1, ?coast=1 (these two with &awake=1|2|3; the coast with &homes=1 to 999), ?world=wild.
 // Read once at boot like a dev option: never saved, never in a run, and absent means the game as shipped.
 // The bench (src/bench.js) shows them in its results. Each is a load-time choice, so none builds a shader in play.
 // lights: lamp slots on a phone (overrides --phone-lights); lite: Low's plain materials on any tier (lite-materials.js);
@@ -14,6 +14,7 @@
 // jungle: 1 = act 1 is played in a living jungle, a new one each load; any other number is always that jungle (jungle.js). Its runs are dev runs;
 // mire: the same for the bog that comes after it, the Sourmere (mire.js); shore: and for the salt the bog runs out into, the Paleshore (shore.js); coast: and for the sand and the open sea at the end of them all, the Morrowstrand (coast.js); awake: how many of its three rivers run, or how far its dawn has come,
 // from the start (until its Elites are there to be beaten);
+// homes: how many lights lie far out at sea on the coast, instead of one for each win there (coast-homes.js);
 // soon: 1 = the loading screen builds only what the title shows, the rest is built while the game stands still and
 // the run's first moving frame waits for it (main.js warmUp, warm-later.js); 0 = the whole warm-up before Play.
 // The start split (Dec 18, splitSoon below) sets soon for a page that didn't choose, so real first loads measure it.
@@ -39,6 +40,7 @@ export function readExperiments(search) {
     shore: /^[1-9]\d{0,8}$/.test(q.get('shore') || '') ? +q.get('shore') : null,
     coast: /^[1-9]\d{0,8}$/.test(q.get('coast') || '') ? +q.get('coast') : null,
     awake: pick('awake', ['1', '2', '3']),
+    homes: /^[1-9]\d{0,2}$/.test(q.get('homes') || '') ? +q.get('homes') : null,
     world: pick('world', ['wild']),
   };
 }

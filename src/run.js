@@ -1036,7 +1036,7 @@ export class Run {
     if (this.phase === 'intro') this.updateBossIntro(dt);
     if (this.owedUpgrade && !this.ui.open && this.phase !== 'intro') { const ids = this.owedUpgrade; this.owedUpgrade = null; this.pickUpgrade(null, () => this.resume(), ids); }
     if (this.owedTreasure && !this.ui.open && this.phase !== 'intro') { const o = this.owedTreasure; this.owedTreasure = null; this.treasureMore = o.more || 0; this.dealTreasures(o.title, o.sub, o.source, this.couponNext(o.source, o.more || 0), o.bonus, o.spun || 0, o.ids); }
-    if (this.pendingLevels > 0 && !this.ui.open && this.phase !== 'intro') this.levelUp();
+    if (this.pendingLevels > 0 && !this.ui.open && this.phase !== 'intro' && !this.boss?.cut) this.levelUp();
     this.treasureLineBack(dt);   // after the picks above: a line comes back only once none is about to open
     this.refreshHud();
   }
@@ -2836,7 +2836,11 @@ export class Run {
       sfx.stamp();
     }
     // the last act's boss: straight on to the ending (nothing after it to grow into); otherwise the metamorphosis
-    this.later(() => (STAGES[this.stage.id] && !this.stage.test ? this.metamorph() : this.won()), this.boss.outro || 2200);   // (a test world's Boss: its run ends there, never carried into a real act)
+    const on = () => (STAGES[this.stage.id] && !this.stage.test ? this.metamorph() : this.won()), B = this.boss;
+    if (B.outro === true) {   // (one whose ending is played, not waited for, says itself when it is over: main.js stepBossCut; and `goesUnder` as the screen fills with the sea before that: farbell-home.js)
+      B.goesUnder = () => { this.fade.style.background = LOOK.color('farbell-home-under', '#175c70'); this.fade.style.opacity = 1; };
+      B.over = () => { on(); this.fade.style.opacity = 0; this.later(() => { this.fade.style.background = this.fadeLook; }, 700); };
+    } else this.later(on, B.outro || 2200);   // (a test world's Boss: its run ends there, never carried into a real act)
   }
 
   // boss-levels (Fish Food): `n` Treasures that still have levels to go, picked at random, each go up one
