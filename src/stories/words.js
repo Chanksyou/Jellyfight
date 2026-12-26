@@ -1294,6 +1294,22 @@ story('vocabulary/world-names', {
     return ok(renamed.length > 90 && !bad.length && shipped, { renamed: renamed.length, kept: world.keep.size, shipped, bad: bad.slice(0, 12) });
   },
 });
+story('vocabulary/world-bugs', {
+  about: "A world's bug lines change a bug's name, body and tip only in the place they name, and a line that names no bug, repeats one, leaves out a part or misses a tip says so. The game as shipped keeps the apartment's bugs.",
+  setup() {},
+  async play() {
+    const file = 'content/worlds/wild.kdl', text = await (await fetch(`/${file}`)).text(), world = compileWorld(parse(text, file), TREASURES, file), bad = [];
+    const roach = (place) => { const c = { treasures: [], enemies: compileEnemies(CONTENT.nodes.enemies) }; applyWorld({ ...world, place }, c); return [c.enemies.roach.name, c.enemies.roach.model, c.enemies.roach.hp, c.enemies.spider.name].join(); };
+    for (const place of [null, 'bog']) if (roach(place) !== 'Cockroach,roach,20,House spider') bad.push(`${place}: ${roach(place)}`);
+    if (roach('jungle') !== 'Tiger beetle,tigerbeetle,20,House spider') bad.push(roach('jungle'));
+    for (const [line, want] of [['bug "nobody" in="x" name="A" model="b"', 'no bug called'], ['bug "roach" in="x" name="A"', 'needs model='], ['bug "ants" in="x" name="A" model="b"', 'its own tip'], ['bug "roach" in="x" name="A" model="b" tip="c"', 'no tip to replace'], ['bug "roach" in="x" name="A" model="b"\nbug "roach" in="x" name="A" model="b"', 'named twice']]) {
+      let said = ''; try { compileWorld(parse(line, 'w'), [], 'w'); } catch (err) { said = err.message; }
+      if (!said.includes(want)) bad.push(`${line}: "${said}"`);
+    }
+    if (CONTENT.enemies.roach.name !== 'Cockroach') bad.push('the shipped game lost its Cockroach');
+    return ok(!bad.length, { bad });
+  },
+});
 // The switch: ?jungle=, ?mire= and ?world=wild read the new world's words, and they reach the screens that name a
 // Treasure from code (the end screen's damage list, the death-save and Elite toasts); a recompile keeps them.
 story('vocabulary/world-names-switch', {

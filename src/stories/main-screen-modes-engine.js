@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { STAGES, nav } from '../stages.js';
-import { serverBuild, reloadIfStale, reloadAfterFailure } from '../fresh.js';
+import { serverStamp, reloadIfStale, reloadAfterFailure } from '../fresh.js';
 import { FramePacer, FrameGovernor } from '../pacing.js';
 import { World, checkBvhLayout, hitSpot } from '../collision.js';
 import { loadLayout, applyLayout, visibleBox } from '../layout.js';
@@ -173,11 +173,13 @@ story('engine/error-posts-once-and-shows-no-panel', {
       const capped = posts.length === 3 && !posts.some((p) => p.msg === 'four');
       reportDied('visit-aaaaaaaa');
       const died = posts.length === 4 && posts[3].where === 'page died' && posts[3].visit === 'visit-aaaaaaaa';
+      reportDied('visit-bbbbbbbb', 'loading');
+      const loading = posts.length === 5 && posts[4].msg === 'page died while loading';
       // dev mode (the dev tools unlocked): the panel shows, and nothing is sent
       sessionStorage.setItem('jellyrun.dev', '1');
       reportError(new Error('dev only'));
-      const dev = panel() && posts.length === 4;
-      return ok(once && hidden && noise && capped && died && dev, { once, hidden, noise, capped, died, dev, posts: posts.length });
+      const dev = panel() && posts.length === 5;
+      return ok(once && hidden && noise && capped && died && loading && dev, { once, hidden, noise, capped, died, loading, dev, posts: posts.length });
     } finally {
       sessionStorage.removeItem('jellyrun.dev'); hook.post = was; hook.sent.clear();
       document.querySelectorAll('div').forEach((d) => { if (d.textContent.startsWith('⚠ ') || d.children[0]?.textContent === '✕') d.closest('.jf-keep')?.remove(); });
@@ -2145,7 +2147,7 @@ story('engine/no-piece-missing-in-view', noPieceMissing(false));
 story('engine/no-piece-missing-in-view-phone', noPieceMissing(true));
 
 story('engine/old-code-reloads-into-the-new-version', {
-  about: 'A page running an older BUILD than the server has (a phone holding last version\'s code while content comes fresh: the Soap crash of Nov 15) fetches its files past the cache and reloads, once per version; a matching BUILD plays on.',
+  about: 'A page running an older BUILD than the server has (a phone holding last version\'s code while content comes fresh: the Soap crash of Nov 15) fetches its files past the cache and reloads, once per version, even when the server answers old and new by turns while a deploy spreads; a matching BUILD plays on. A page the deploy stamped (tools/stamp.mjs, tests/stamp.test.mjs) fetches only itself: the new page names its own files.',
   setup() { fresh({ elites: false }); },
   async play() {
     let reloads = 0;
@@ -2153,12 +2155,20 @@ story('engine/old-code-reloads-into-the-new-version', {
     const KEY = 'jellyrun.freshReload', was = sessionStorage.getItem(KEY);
     try {
       sessionStorage.removeItem(KEY);
-      const server = await serverBuild(), asksServer = !!server && server === window.JF_BUILD;
-      const same = !(await reloadIfStale(Promise.resolve('v1'), 'v1')) && reloads === 0;
-      const unknown = !(await reloadIfStale(Promise.resolve(null), 'v1')) && reloads === 0;
-      const stale = (await reloadIfStale(Promise.resolve('v2'), 'v1')) && reloads === 1;
-      const once = !(await reloadIfStale(Promise.resolve('v2'), 'v1')) && reloads === 1;
-      return ok(asksServer && same && unknown && stale && once, { server, running: window.JF_BUILD, asksServer, same, unknown, stale, once, reloads });
+      const at = (id) => Promise.resolve(id && { id, build: 'v1' });
+      const server = await serverStamp(), asksServer = !!server && server.build === window.JF_BUILD;
+      const fetched = [], realFetch = window.fetch;
+      stub(window, 'fetch', (u, o) => { if (o?.cache === 'reload') { fetched.push(String(u)); return Promise.resolve(new Response('')); } return realFetch(u, o); });
+      const same = !(await reloadIfStale(at('a'), 'a')) && reloads === 0;
+      const unknown = !(await reloadIfStale(at(null), 'a')) && reloads === 0;
+      const stale = (await reloadIfStale(at('b'), 'a')) && reloads === 1 && fetched.some((u) => /\/src\/words\.js$/.test(u));
+      const once = !(await reloadIfStale(at('b'), 'a')) && reloads === 1;
+      fetched.length = 0;
+      const stamped = (await reloadIfStale(at('a'), 'b', [])) && reloads === 2 && fetched.length === 1 && fetched[0] === location.href.split('#')[0];
+      let turns = 0;
+      for (let i = 0; i < 6; i++) turns += await reloadIfStale(at(i % 2 ? 'a' : 'b'), i % 2 ? 'b' : 'a', []);   // the server flips: every version was tried
+      const noLoop = turns === 0 && reloads === 2;
+      return ok(asksServer && same && unknown && stale && once && stamped && noLoop, { server, running: window.JF_BUILD, asksServer, same, unknown, stale, once, stamped, noLoop, reloads });
     } finally { was === null ? sessionStorage.removeItem(KEY) : sessionStorage.setItem(KEY, was); }
   },
 });
@@ -2174,9 +2184,9 @@ story('engine/loading-failure-reloads-fresh-once', {
     const KEY = 'jellyrun.freshReload', was = sessionStorage.getItem(KEY);
     try {
       sessionStorage.removeItem(KEY);
-      const first = (await reloadAfterFailure(Promise.resolve('v9'))) && reloads === 1;
+      const first = (await reloadAfterFailure(Promise.resolve({ id: 'v9', build: 'v9' }))) && reloads === 1;
       const words = fetched.some((u) => /\/src\/words\.js$/.test(u)) && fetched.some((u) => /\/content\/treasures\.kdl$/.test(u));
-      const once = !(await reloadAfterFailure(Promise.resolve('v9'))) && reloads === 1;
+      const once = !(await reloadAfterFailure(Promise.resolve({ id: 'v9', build: 'v9' }))) && reloads === 1;
       const unknown = (await reloadAfterFailure(Promise.resolve(null))) && reloads === 2;
       fetched.length = 0;
       fatal(new Error('content/treasures.kdl:283: unknown word "far-damage"'), 'loading');

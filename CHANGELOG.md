@@ -2,6 +2,24 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1265 the Leafcutter ant's leaf is a real one: a torn outline, bites and holes, painted veins, a curl to the blade, and the corruption burning in from each bite along the veins, both in its jaws and as it flies. The ant itself is matt, mottled and bristled, with ridges over its feelers. Speed, damage, hit size and Warnings are the same. Colours: `--leaf-colors`, `--leaf-edge` and the new `--leaf-burn` in `content/look.css`.
+
+v1264 a phone can't mix an old version's files with a new one's any more: every deploy names its code and content files by what's in them, so refreshing right after an update (stuck on "Downloading the apartment…") and coming back to an old tab ("no elite called…") both load the new version. Saves are untouched. A page whose code can't start now reloads once by itself, then asks for a tap, and tells the server why.
+
+v1263 the jungle's four borrowed apartment bugs are now its own: a Tiger beetle (for the Cockroach), a Leafcutter ant that throws a spinning round of leaf (for the Ant and its pushpin), a Vampire moth (for the Mosquito) and a Peacock katydid that flashes two great eyes as it leaps (for the Spotted lanternfly). Health, damage, speed, timing and Warnings are the same. The bodies are `src/jungle-bugs.js`; their names are `bug` lines in `content/worlds/wild.kdl`.
+
+v1262 rebuilds how six dangers in the bog and on the shore look; what they do, how far and when is unchanged. A Clasp has a dark, wet throat and pale teeth, and light pulses round its lips once it has felt you. The Barrowback's crash throws a ring of mud out to exactly where it hurts. Every bead of the Wrackhound's Shake bursts where it lands. The Stillclaw's ice is clear, dark and cracked, and its edges burn while it can cut you. The Saltwright's second hit throws far more salt than its first. The Gloamwing's dust is a thick cloud of wing scales while it hurts, and thins once it's safe.
+
+v1261 makes the Morrowstrand's two sand hazards look like what they are. While a dune's crest hums, cracks open along it and sand trickles out of them; then a thick, lumpy front of sand rolls down with dust over it, and leaves a scar until the ripples are back. Sinking sand is wet, turns slowly in to its middle, and has a lip that crumbles; with Reduce effects on it lies still. What they do is as it was.
+
+v1260 makes three hazards look like what they are. The Clog's hair curtains whip up out of the tub as dark, dripping hair along the whole lane, tips lit while they hurt, then go dark and slap down. The slime a horsehair worm bursts out of is dull and drying, since it never hurt. Your own acid is a cooler green, so it can't be taken for an enemy's. Damage, reach and timing are unchanged.
+
+v1259 makes two of the new world cosmetics read from the play camera: the Torn veils are longer and stream out past the bell, and the lights of the Lantern line are bigger and brighter.
+
+v1258 adds seven more cosmetics from "Again, Little Light": the Loom, Wrack and Dawn eyes, the Lantern line and Kelp tentacles, and the Torn veils and Warden arms. Each is opened by an Elite or a Boss beaten there; some are then bought with Pearls.
+
+v1257 adds the cosmetics of "Again, Little Light": hats that sway in the water, patterns, three finishes and the Little Elderbell, each opened by something done in the new world (an Elite or a Boss beaten there), some of them then bought with Pearls. They sit in a group of their own in the wardrobe.
+
 v1256 makes the pool a Firefly's lob leaves look dangerous: it splashes down white-hot, then churns as a dark liquid with glowing veins, blisters that pop and spit, and a ragged burning rim, where it was a flat yellow circle that looked like the Warning before it. The rim is still where it stops hurting, and nothing about its damage, size or timing changes. On open hills it lies on the slope and shows only where it can burn you.
 
 v1255 makes a run through Again, Little Light count the way an apartment run does. Its score goes on the same leaderboard with its world's name, its bugs, Elites and Bosses pay Pearls, and they add to golden awards and jelly types. Beating the fourth Boss opens that jelly type's Deep End, for both worlds. Bad Night does nothing to the new world's Bosses, so it adds no Depth there. The new world's Elites and Bosses join the Treasure book as you beat them, and the lights far out at sea now count your real wins from zero. Achievements about the apartment's own Bosses, Elites and rooms are still earned in the apartment. A run started before this update can be finished, but its score can't go on the leaderboard.

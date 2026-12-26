@@ -44,6 +44,7 @@ import { UnderbellModel } from './underbell-model.js';
 import { Barrowback } from './barrowback.js';
 import { Gloamwing } from './gloamwing.js';
 import { Wickmother } from './wickmother.js';
+import { Spray } from './spray.js';
 
 const TAU = Math.PI * 2, TILE = 22;
 const SPORES = 520, PUFFS = 380, ROOM = 116000;   // (ROOM: triangles for the plants and what lies on the ground)
@@ -221,6 +222,7 @@ class Mire {
     for (const K of this.meadow.kinds) suit(K.mesh.material, K.kind);
     this.corrupt = new THREE.Color(LOOK.color('jungle-corrupt', '#ff1a0c')); this.halo = LOOK.num('jungle-corrupt-halo', 0.1); this.trail = LOOK.nums('jungle-corrupt-trail', [0.02, 0.6]);
     this.t = 0;              // s into the night
+    this.spray = new Spray(root, uniforms);
     this.makeAir(); this.sigh = new Sigh(uniforms.uSigh.value); this.vapour = new Vapour(this);
     this.bell = new Underbell(this); this.hazards = new Hazards(this); this.animals = new MireAnimals(this);
     this.hush = new Hush(this);

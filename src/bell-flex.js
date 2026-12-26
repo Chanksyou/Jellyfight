@@ -62,17 +62,26 @@ export function bend(s, w, t3, u, out) {
 }
 
 // one jelly's uniform, shared by every material on its bell
-const owner = new WeakMap(), still = { value: { x: 0, y: 0, z: 1 } };
+const owner = new WeakMap(), skins = new WeakMap(), still = { value: { x: 0, y: 0, z: 1 } };
+// what a finish draws on the shell (wild-finishes.js growSkin): compiled in with the bend
+export const wearSkin = (m, skin) => { if (skin) { skins.set(m, skin); skin.uniforms.uRest.value = m.opacity; } };
+// a finish paints over its material's colours: a copy that changes those (a Mirage, the dried-out jelly) says so here too
+export function tintSkin(m, color, mix, glow = 1) {
+  const u = skins.get(m)?.uniforms;
+  if (u) { u.uAs.value.copy(color); u.uAsMix.value = mix; u.uAsGlow.value = glow; }
+}
 function patch(m, shader, head, glsl) {
   shader.uniforms.bellFlex = owner.get(m) || still;   // (a copy of a patched material keeps the rest shape)
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nuniform vec3 bellFlex;' + head)
     .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + glsl);
+  skins.get(m)?.compile(shader);
 }
 // (two sources: a copy that keeps only onBeforeCompile is keyed by its source, camera.js)
 function onBeforeCompile(shader) { patch(this, shader, '', BEND); }
 function onFaceCompile(shader) { patch(this, shader, '\nattribute vec4 faceBend;\nattribute vec3 faceUp;', FACE_GLSL); }
-const cacheKey = () => 'bell-flex', faceKey = () => 'face-flex';
+function cacheKey() { const s = skins.get(this); return s ? `bell-flex ${s.key}` : 'bell-flex'; }
+const faceKey = () => 'face-flex';
 
 // bake a mesh's placement under the bell into its geometry (it then sits at the bell's origin) and patch its material
 export function patchBell(mesh, uniform) {
@@ -97,5 +106,7 @@ export function freezeBell(m, copy = m.clone()) {
   if (own !== onBeforeCompile && own !== onFaceCompile) return m;
   copy.onBeforeCompile = m.onBeforeCompile; copy.customProgramCacheKey = m.customProgramCacheKey;
   owner.set(copy, { value: owner.get(m).value.clone() });
+  const skin = skins.get(m);   // (with a tint of its own, held as it looks right now)
+  if (skin) skins.set(copy, skin.copy());
   return copy;
 }

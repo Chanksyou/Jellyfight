@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { buildCharacter, drawnBigger } from './character.js';
 import { LOOK } from './look.js';
+import { tintSkin } from './bell-flex.js';
 import { sfx } from './sfx.js';
 
 export class Mirage {
@@ -35,7 +36,8 @@ export class Mirage {
         seen.add(m); this.materials.push(m);
         m.transparent = true; m.depthWrite = false;
         m.opacity = LOOK.num('mirage-opacity', 0.38);
-        m.color?.lerp(new THREE.Color(LOOK.color('mirage', '#bcecff')), 0.6);
+        const ghost = new THREE.Color(LOOK.color('mirage', '#bcecff'));
+        m.color?.lerp(ghost, 0.6); tintSkin(m, ghost, 0.6);
         m.emissive?.set(LOOK.color('mirage', '#bcecff'));
         if (m.emissive) m.emissiveIntensity = LOOK.num('mirage-glow', 1.1);
       }

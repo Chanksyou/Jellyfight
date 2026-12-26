@@ -53,7 +53,7 @@ export const ELEMENTS = [
   { id: 'fire', color: 0xff8a3a, text: '#ffa65a' },
   { id: 'lightning', color: 0xfff06a, text: '#fff27a' },
   { id: 'ice', color: 0x9fe8ff, text: '#bff4ff' },
-  { id: 'acid', color: 0x8aff5a, text: '#a8ff7a' },
+  { id: 'acid', color: 0x3cf094, text: '#8affc0' },
   { id: 'wind', color: 0xeef2ff, text: '#ffffff' },
   { id: 'glitter', color: 0xff9ae8, text: '#ffb0f0' },
   { id: 'poison', color: 0x4ff0a0, text: '#9dffc8' },   // a cool friendly green, never the Clog's violet acid
@@ -1291,7 +1291,7 @@ export class Bubbles {
           E.center(e, c);
           if (Math.hypot(c.x - p.m.position.x, c.z - p.m.position.z) < p.r + e.r && Math.abs(c.y - e.r - p.m.position.y) < e.r + 0.03) {
             bus.emit('status_applied', { targetId: e.id, status: 'mark', duration: 0.6, more: 0.3 });   // softened: +30% damage from everything
-            bus.emit('damage_taken', { targetId: e.id, amount: p.dmg * 0.5, color: '#a8ff7a', source: 'acid', feedback: { dot: true } });
+            bus.emit('damage_taken', { targetId: e.id, amount: p.dmg * 0.5, color: '#8affc0', source: 'acid', feedback: { dot: true } });
             this.looks.acidBite(this._t.copy(c).setY(c.y - e.r * 0.6), e.r); attackSfx.acidSizzle();
           }
         }
@@ -1667,7 +1667,7 @@ export class Bubbles {
       const life = b.ep?.puddleTime ?? 3.5, r = 0.05 * (b.r / RADIUS) * (b.ep?.puddleSize ?? 1);
       this.puddles.push(Object.assign(m.userData.puddleState ||= {}, { m, t: life, life, r, dmg: b.pw * ELEMENT.puddle * (b.ep?.puddleDmg ?? 1), tick: 0.25 }));
       this.looks.puddleSplat(m.position, r);
-      this.fx.puff(p, 0x7aff4a, b.r * 2.5, 0.3);
+      this.fx.puff(p, LOOK.color('acid-spot', '#1ce58a'), b.r * 2.5, 0.3);
     }
     // zap-on-pop: now and then the pop snaps static to enemies close by, stunning them
     const Z = mods.popZap;

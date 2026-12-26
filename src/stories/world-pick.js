@@ -3,7 +3,7 @@
 import { G, asPlayer, fresh, ok, story, stub, toWorld } from './kit.js';
 import { SAVE_KEY, WILD_KEY, forgetRun, keepRun, keepWild, keptRun, keptWild, nav, peekAction } from '../stages.js';
 import { juice } from '../juice.js';
-import { FEATS_KEY, PEARLS_KEY, bank, lifetime, needText } from '../cosmetics.js';
+import { FEATS_KEY, LIGHT, PEARLS_KEY, bank, buy, lifetime, needText, opened, unlocked, unlockedAwards } from '../cosmetics.js';
 import { FOUND_KEY, isFound } from '../collection.js';
 import { ACHIEVEMENTS_KEY, earnedAchievements } from '../achievements.js';
 import { DEPTH_KEY, DEPTH_SET_KEY, choose, chosenSet, deepOpen, depthOf } from '../depth.js';
@@ -164,6 +164,20 @@ for (const [world, act] of [['jungle', 1], ['coast', 4]]) story(`${world === 'ju
     const quiet = [];
     for (const [c, tools] of [[carry(), true], ...(act === 4 ? [[null, false]] : [])]) { start(c, tools); beat(run); if (act === 4) { run.phase = 'won'; run.settleWin(); } run.flushFeats({ runs: 1, wins: 1 }); run.recordRun('won'); quiet.push([run.dev, rows.length, saved().join()]); }
     return ok(real && counts && logged && opens && apart && quiet.every(([dev, n, kept]) => dev && !n && !kept), { real, L, pearls: [pearls, paid], row: row && [row.act, row.outcome, row.score, score, d.world], opens, own, quiet });
+  }),
+});
+
+story('wild/a-real-run-opens-its-looks', {
+  about: 'The new world\'s cosmetics open by what a real run there does: beating an Elite puts its look up for sale, for Pearls, and beating the Tanglecrown gives the Tangled crown. The same run with Dev tools opens nothing.',
+  jungle: true,
+  setup() { fresh(); },
+  play: () => saving(async (run, start) => {
+    start(null, true); beat(run); run.flushFeats({ runs: 1 }); const tools = [...opened(), ...unlockedAwards()];
+    start(null); const before = opened().length, kind = beat(run); run.flushFeats({ runs: 1 });
+    const sale = opened(), due = Object.entries(LIGHT).flatMap(([key, ids]) => Object.entries(ids).filter(([, r]) => r.opens && Object.keys(r.opens).join() === `elite_${kind}`).map(([id]) => `${key}:${id}`));
+    const [key, id] = sale[0]?.split(':') || [], poor = !buy(key, id); localStorage.setItem(PEARLS_KEY, JSON.stringify({ pearls: 999, bought: [] }));
+    const bought = buy(key, id) && unlocked(key, id);
+    return ok(!tools.length && !before && due.length && sale.join() === due.join() && poor && bought && unlocked('top', 'tanglecrown'), { kind, tools, before, sale, due, poor, bought });
   }),
 });
 

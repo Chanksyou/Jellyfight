@@ -37,6 +37,7 @@ import { CONTENT } from './content.js';
 import { RollWave } from './roll-wave.js';
 import { stepChain } from './chain.js';
 import { IS_TOUCH } from './touch.js';
+import { ClogHair } from './clog-hair.js';
 import { ClogAcidSim, clogAcidMaterial, buildAcidStreamGeo, acidStreamMaterial, acidBubbleMaterial } from './clog-acid.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -405,6 +406,9 @@ export class Clog {
     this.combTeles = [0, 1, 2, 3, 4].map(() => tele('strip', strip()));
     this.combVols = [0, 1, 2, 3, 4].map(() => vol('lane', V(1, 1, 1)));
     this.combX = [];
+    this.hair = new ClogHair(scene, (c) => {   // a curtain slaps down: wet smears along its lane (harmless, they fade)
+      for (let k = 0; k < 3; k++) this.fx.splat(this._puff.set(c.x, this.floor, c.z + c.len * (k + 0.5) / 3), GUNK(), c.width * 0.4);
+    });
     // its hops between attacks, and how squashed (+) or stretched (-) it is (2nd-order spring)
     this.hop = null; this.hopWait = 0.3; this.lift = 0; this.squash = 0; this.squashV = 0;
     this.tiltX = 0; this.tiltXV = 0; this.tiltZ = 0; this.tiltZV = 0;
@@ -509,7 +513,7 @@ export class Clog {
   }
 
   // the shader warm-up (main.js): show what only an acid phase shows, so it's built up front
-  warm(on) { for (const m of [this.water, this.stream, this.bubbles, ...this.chunks.map((c) => c.m)]) m.visible = on; }
+  warm(on) { for (const m of [this.water, this.stream, this.bubbles, ...this.chunks.map((c) => c.m)]) m.visible = on; this.hair.warm(on); }
 
   // where duck i sits on the ring (its middle on the water, or the floor), turned by duckAng
   duckAt(i, out, ang = this.duckAng) {
@@ -622,10 +626,11 @@ export class Clog {
   tick(dt, player) {
     this.t += dt;
     if (!this.solid) { this.solid = true; this.world.addCollider(this.acidFloor); for (const d of this.ducks) this.world.addCollider(d.back); }
+    if (this.dying || this.dead) this.hair.clear(); else this.hair.update(dt);
     const SK = this.def.skills;
     const out = { push: null, hurt: 0, hit: 0, slow: 0, bump: 0 };
     const p = this.holder.position, P = player.position, M = this.model;
-    const hide = () => { for (const m of [...this.lines, ...this.snares, ...this.volumes(), this.pinTele, ...this.combTeles, this.waveMesh]) { m.visible = false; } this.wave = this.pin = this.comb = this.hop = null; this.lift = 0; this.struck = this.sprung = false; this.rearing = 0; };
+    const hide = () => { for (const m of [...this.lines, ...this.snares, ...this.volumes(), this.pinTele, ...this.combTeles, this.waveMesh]) { m.visible = false; } this.hair.clear(); this.wave = this.pin = this.comb = this.hop = null; this.lift = 0; this.struck = this.sprung = false; this.rearing = 0; };
     if (this.dead) {
       if (!this.deathSound) { this.deathSound = true; sfx.clogDeath(); hide(); this.endAcid(); }
       this.deathT = (this.deathT || 0) + dt;
@@ -942,7 +947,7 @@ export class Clog {
       if (s.done) { this.fx.splat(this._puff.set(s.m.position.x, this.floor, s.m.position.z), GUNK(), 0.014); sfx.clogSplat(); }   // where the glob ended: a smear
     }
     this.shots = this.shots.filter((s) => !s.done);
-    // hair tufts from a snare or comb: overshooting elastic pop-up, writhing sway, then wilt down
+    // hair tufts from a snare: overshooting elastic pop-up, writhing sway, then wilt down
     for (const f of this.tufts) {
       f.t += dt;
       const up = f.t < 0.18 ? Math.sin((f.t / 0.18) * Math.PI * 0.68) * 1.18 : 1;
@@ -1574,6 +1579,8 @@ export class Clog {
       T.material.progress = cu;
       T.material.opacity = 0.75 + 0.25 * Math.abs(Math.sin(this.t * 22));
     });
+    // the curtains whip up over the last moment of it, standing full height on the frame they hit
+    if (C.t >= wind - this.hair.rise) this.combTeles.forEach((T, i) => { if (T.visible) this.hair.strike(i, this._tip.set(this.combX[i], this.floor, a.arenaMin[2]), len, S.width, S.height, Math.min(0, C.t - wind)); });
     if (C.t >= wind) {
       sfx.clogLash(); juice.feel('impact');
       this.squash = Math.max(this.squash, 0.45); this.squashV += 5.5; this.tiltXV += 4.5;
@@ -1584,9 +1591,6 @@ export class Clog {
           const at = this._tip.set(this.combX[i], this.floor + 0.02, a.arenaMin[2] + len * (k + 0.5) / 3);
           this.fx.impact(at, hostile('clog'), 0.025, 8);
           this.fx.burst(at, HAIR.slice(0, 5), 4, 0.003, 0.3, this.floor);
-          const tuft = new THREE.Mesh(this.tuftGeo, this.tuftMat);
-          tuft.position.set(at.x, this.floor, at.z); tuft.scale.set(2.5, 1, 2.5);
-          this.scene.add(tuft); this.tufts.push({ m: tuft, t: 0, rx: 0, rz: 0, sx: 2.5, sz: 2.5, ph: i + k });
         }
         if (laneHits(this._lane.set(this.combX[i], this.floor, a.arenaMin[2]), dir, len, S.width, S.height, P, player.cfg)) { out.hit = S.dmg; out.slow = S.slow; }
         T.visible = false;
@@ -1870,6 +1874,7 @@ export class Clog {
     for (const m of [...this.lines, ...this.snares, ...this.volumes(), this.pinTele, ...this.combTeles, this.waveMesh, this.grate, this.water, this.stream, this.bubbles, this.acidFloor, ...this.ducks.map((d) => d.g), ...this.chunks.flatMap((c) => [c.m, c.tele, c.vol])]) this.scene.remove(m);
     this.water.geometry.dispose();
     this.stream.geometry.dispose();
+    this.hair.dispose();
     this.acidSim.dispose();
     // its stand-on surfaces stay in the world's list: hidden, they're never hit again
     this.acidFloor.visible = false; for (const d of this.ducks) d.back.visible = false;

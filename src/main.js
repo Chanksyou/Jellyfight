@@ -56,7 +56,7 @@ import { LOOK } from './look.js';
 import { AirLight } from './air-light.js';
 import { Clock, GameplaySystem, LayoutSystem, TouchSystem, AvatarSystem, InputSystem, CameraSystem, ShadowSystem, HudSystem, DebugSystem, RenderSystem } from './systems.js';
 
-const BUILD = 'v1256';   // shown in the corner of the main screen, so you can tell which version is running
+const BUILD = 'v1265';   // shown in the corner of the main screen, so you can tell which version is running
 window.JF_BUILD = BUILD;
 import { Lash } from './combat.js';
 import { XpDrops } from './pickups.js';
@@ -430,7 +430,7 @@ const creator = new Creator({
   },
   onDone: l => {
     if (JSON.stringify(player.avatar.look) !== JSON.stringify(l)) applyLook(l);
-    saveLook(l);
+    saveLook(l); warmLook();
     closeCreator();
   },
   onCancel: l => { applyLook(l); closeCreator(); },
@@ -583,6 +583,8 @@ function saveLook(l) {
   try { localStorage.setItem(LOOK_KEY, JSON.stringify(l)); } catch {}
 }
 applyLook(state.look);
+// a new look's shaders, and its Mirage's, are built here behind the menu, not when a Mirage first stands in a run
+function warmLook() { run.mirage.prepare(); GAME.compile(); }
 
 // A song with a recording (song-track.js TRACKS: the Encore's) only ever plays that recording, loaded once
 // audio starts (silent if the file won't load: Chan wants no other track there); its beat is what a boss on
@@ -641,7 +643,7 @@ run.onMainMenu = () => {
 run.playerBody = () => state.look.body;
 addEventListener('pagehide', () => { run.flushFeats(); run.recordRun('in-progress'); run.keepProgress(); });   // a reload comes back to this act as it stands
 run.playerLook = () => state.look;
-run.onWear = (key, id) => { applyLook({ ...state.look, [key]: id }); saveLook(state.look); };   // an award's reveal: Wear it now
+run.onWear = (key, id) => { applyLook({ ...state.look, [key]: id }); saveLook(state.look); warmLook(); };   // an award's reveal: Wear it now
 run.shareFace = (look) => jellyPortrait(renderer, look, { size: 768 });   // the share card's big one, drawn on its tap (share-card.js)
 run.jellyFace = (look) => jellyPortrait(renderer, look);   // each player's jelly by their score (leaderboard, jelly-portrait.js)
 

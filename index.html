@@ -86,6 +86,60 @@
   body.calm #loading .bar::after { display: none; }
   body.calm #loading .how .dot { animation: none; }
 </style>
+<script>
+// Watches until the game's own code runs (src/errors.js sets `done` and takes over). A module that can't load, or one
+// importing a name another doesn't have, stops all of it before any of it runs: the page would sit on "Downloading the
+// apartment…" for ever and nobody would know. This says so to the server, fetches the game again and reloads once, then
+// asks for a tap. Plain old script on purpose: it must run where the modules don't.
+(function () {
+  var E = window.JF_EARLY = { id: '', done: false }, KEY = 'jellyrun.earlyReload', left = false;
+  for (var i = 0; i < 20; i++) E.id += '0123456789abcdef'[Math.random() * 16 | 0];
+  function post(to, body) { try { fetch(to, { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(function () {}); } catch (e) {} }
+  // how far the visit got, and why if it failed (someone leaving a slow download is not an error)
+  function tell(last, msg) {
+    try { if (/[?&](story|stories|bench|arena)\b/.test(location.search) || sessionStorage.getItem('jellyrun.dev')) return; } catch (e) {}
+    var stamp = window.JF_STAMP || {}, device = matchMedia('(pointer: coarse)').matches ? 'phone' : 'desktop', ms = Math.round(performance.now());
+    post('api/visits', { id: E.id, device: device, build: stamp.build, step: 0, open: ms, last: last, lang: navigator.language });
+    if (msg) post('api/errors', { visit: E.id, where: 'before start', msg: String(msg).slice(0, 200), build: stamp.build, device: device, phase: 'loading', ms: ms });
+  }
+  function leave() { if (!E.done && !left && !E.over) { left = true; tell('left before the code started'); } }
+  // the page and its modules past the cache (a dead network waits at most 8 s), then reload; not if the game started meanwhile
+  function again() {
+    if (E.done) return;
+    var urls = [location.href.split('#')[0]], gone = false;
+    document.querySelectorAll('link[rel=modulepreload], script[type=module]').forEach(function (l) { var u = l.href || l.src; if (ours(u)) urls.push(u); });
+    function go() { if (!gone && !E.done) { gone = true; E.reload(); } }
+    setTimeout(go, 8000);
+    Promise.all(urls.map(function (u) { return fetch(u, { cache: 'reload' }).catch(function () {}); })).then(go);
+  }
+  E.reload = function () { location.reload(); };
+  E.failed = function (msg) {
+    if (E.done || E.over) return;
+    E.over = true;
+    tell('code never started', msg);
+    // once per tab per version
+    try {
+      var id = (window.JF_STAMP || {}).id || 'unstamped', tried = (sessionStorage.getItem(KEY) || '').split(',');
+      if (tried.indexOf(id) < 0) { sessionStorage.setItem(KEY, tried.concat(id).slice(-50).join(',')); return again(); }
+    } catch (e) {}
+    var box = document.getElementById('loading'), said = box && box.querySelector('p');
+    if (!said) return;
+    said.textContent = "Jelly Run couldn't load. Tap to try again.";
+    box.style.cursor = 'pointer';   // (an iPhone sends no click for a tap on plain text)
+    box.addEventListener('click', function () { said.textContent = 'Trying again…'; again(); }, { once: true });
+  };
+  // only the game's own files: an extension's or an in-app browser's script failing doesn't stop the game
+  function ours(url) { return !!url && url.indexOf(location.origin + '/') === 0 && /\/(src|vendor)\//.test(url); }
+  addEventListener('error', function (e) {
+    var t = e.target;
+    if (t && t.tagName === 'SCRIPT') { if (ours(t.src)) E.failed('could not load ' + t.getAttribute('src')); }
+    // (WebKit names no file for an import that isn't there: `SyntaxError: Importing binding name 'x' is not found.`)
+    else if (e.message && (ours(e.filename) || (!e.filename && e.error && e.error.name === 'SyntaxError'))) E.failed(e.message);
+  }, true);
+  addEventListener('pagehide', leave);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) leave(); });
+})();
+</script>
 <script type="importmap">{"imports":{
   "three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js",
   "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/",
@@ -169,9 +223,17 @@
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/geometries/RoundedBoxGeometry.js" fetchpriority="low">
 <link rel="modulepreload" href="./src/tentacles.js" fetchpriority="low">
 <link rel="modulepreload" href="./src/chain.js" fetchpriority="low">
+<link rel="modulepreload" href="./src/wild-limbs.js" fetchpriority="low">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/utils/BufferGeometryUtils.js" fetchpriority="low">
+<link rel="modulepreload" href="./src/wild-looks.js" fetchpriority="low">
 <link rel="modulepreload" href="./src/arms.js" fetchpriority="low">
 <link rel="modulepreload" href="./src/bell-flex.js" fetchpriority="low">
-<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/utils/BufferGeometryUtils.js" fetchpriority="low">
+<link rel="modulepreload" href="./src/wild.js" fetchpriority="low">
+<link rel="modulepreload" href="./src/wild-jungle.js" fetchpriority="low">
+<link rel="modulepreload" href="./src/wild-bog.js" fetchpriority="low">
+<link rel="modulepreload" href="./src/wild-shore.js" fetchpriority="low">
+<link rel="modulepreload" href="./src/wild-coast.js" fetchpriority="low">
+<link rel="modulepreload" href="./src/wild-finishes.js" fetchpriority="low">
 <link rel="modulepreload" href="./src/test-kit.js" fetchpriority="low">
 <link rel="modulepreload" href="./src/stats.js" fetchpriority="low">
 <link rel="modulepreload" href="./src/jelly-types.js" fetchpriority="low">
@@ -252,6 +314,7 @@
 <link rel="modulepreload" href="./src/vacuum.js" fetchpriority="low">
 <link rel="modulepreload" href="./src/clog.js" fetchpriority="low">
 <link rel="modulepreload" href="./src/roll-wave.js" fetchpriority="low">
+<link rel="modulepreload" href="./src/clog-hair.js" fetchpriority="low">
 <link rel="modulepreload" href="./src/clog-acid.js" fetchpriority="low">
 <link rel="modulepreload" href="./src/shark.js" fetchpriority="low">
 <link rel="modulepreload" href="./src/shark-model.js" fetchpriority="low">
