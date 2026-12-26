@@ -918,7 +918,7 @@ class Elite {
 
   damage(amount, color = '#fff', feedback = {}) {
     if (this.dead || this.immune) return;
-    if (this.brain?.takes) amount = Math.round(amount * this.brain.takes());   // (one that can be caught open: the Nightmantle's throat)
+    const k = this.brain?.takes?.() ?? 1; if (k !== 1) amount *= k;   // (one that can be caught open: the Nightmantle's throat)
     this.hp -= amount;
     this.hitPop = 1;
     const heavy = amount >= 15;

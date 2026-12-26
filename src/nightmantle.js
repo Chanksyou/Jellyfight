@@ -76,11 +76,11 @@ export class Nightmantle {
   reset() {
     Object.assign(this.base, FLY); this.x = this.mid.x; this.z = this.mid.z; this.yaw = this.face; this.sp = 0; this.turning = this.bank = 0; this.phase = 0; this.floor = null;
     this.met = this.healed = false; this.clock = 0; this.voice = 9; this.sick = 1; this.line = -1; this.leak = 0; this.count = 0; this.force = null; this.did = null; this.side = 1; this.round = 0; this.caught = false; this.buried = 0; this.tail = 0;
-    this.hurtAt = this.criedAt = this.blinkAt = this.beatAt = -9; this.popped = 0; this.wink = [9, 9]; this.lid = 9; this.nextBlink = 2; this.lastHp = null; this.gx = this.gy = 0; this.owed = this.skip = 0; this.open = false; this.pour = 0; this.far = 9; this.near = false;
+    this.turnedAt = this.hurtAt = this.criedAt = this.blinkAt = this.beatAt = -9; this.popped = 0; this.wink = [9, 9]; this.lid = 9; this.nextBlink = 2; this.lastHp = null; this.gx = this.gy = 0; this.owed = this.skip = 0; this.open = false; this.pour = 0; this.far = 9; this.near = false;
     for (const q of FLOWS) this.flow[q].y = NaN; this.clearPrints(); this.life.reset(); this.sleep(); Object.assign(this.base, { y: 0.012, lie: 1, amp: 0, flap: 0, curl: 0, right: 0, left: 0, lobe: 0.9 }); this.fade = 0; this.model.stars.fill(0);
     for (const q in REST) this.model.pose[q] = this.base[q]; Object.assign(this.model.pose, { x: this.x, z: this.z, yaw: this.yaw }); this.model.floor = this.land.at(this.home.x + this.x, this.home.z + this.z); this.model.leak = 0; this.model.sick = 1; this.model.line = -1; this.model.reset(); this.sand.reset(); this.heap(0.024);
   }
-  clearPrints() { for (const s of this.shots) if (!s.done) { this.owner.fx.free(s.m); s.done = true; } this.shots.length = 0; this.wave.clear(); this.warnA = this.warnB = null; this.pitAt = null; const U = this.sand.uniforms; U.uPit.value.z = U.uDish.value.z = U.uMound.value.z = 0; this.sand.cutting = false; }
+  clearPrints() { this.stretch = 1; for (const s of this.shots) if (!s.done) { this.owner.fx.free(s.m); s.done = true; } this.shots.length = 0; this.wave.clear(); this.warnA = this.warnB = null; this.pitAt = null; const U = this.sand.uniforms; U.uPit.value.z = U.uDish.value.z = U.uMound.value.z = 0; this.sand.cutting = false; }
   dispose() { this.clearPrints(); this.wave.dispose(); this.sand.dispose(); this.model.dispose(); }
   meet(owner, e) { this.owner = owner; this.e = e; }
 
@@ -133,7 +133,7 @@ export class Nightmantle {
   // round you and round you, side on, so that one eye is always on you; when its ground ends it goes the other way about
   round_you(dt) {
     const out = atan2(this.x - this.px, this.z - this.pz), off = clamp((this.far - KEEP) * 5, -1.1, 1.25), at = (s) => out + s * (PI / 2 + off), ahead = (s) => this.inside(this.x + sin(at(s)) * 0.3, this.z + cos(at(s)) * 0.3, _i) && hypot(_i.x - this.x - sin(at(s)) * 0.3, _i.z - this.z - cos(at(s)) * 0.3);
-    if (this.clock > (this.turnedAt ?? 0) + 1.2 && ahead(this.side) > 0.1 && ahead(-this.side) < ahead(this.side) - 0.05) { this.side = -this.side; this.turnedAt = this.clock; }
+    if (this.clock > this.turnedAt + 1.2 && ahead(this.side) > 0.1 && ahead(-this.side) < ahead(this.side) - 0.05) { this.side = -this.side; this.turnedAt = this.clock; }
     this.turnTo(at(this.side), 3.2, dt, 3.4); this.sp += (SPEED * (this.e.angry ? 1.25 : 1) * (0.85 + 0.25 * sin(this.phase + 2.4)) - this.sp) * (1 - exp(-2.4 * dt)); this.glide(dt);
   }
   // which attack (elites.js asks, then calls begin)
@@ -141,7 +141,7 @@ export class Nightmantle {
     if (this.force) { const f = this.force; this.force = null; return f; }
     const S = this.e.def.skills, to = atan2(this.px - this.x, this.pz - this.z), behind = abs(wrap(to - this.yaw)) > 1.9 && this.far < S.lash.near, level = hypot(this.px - this.mid.x, this.pz - this.mid.z) < ROAM + 0.15 && this.level(this.px, this.pz, 0.2);
     if (this.count % 3 === 2 && this.did !== 'breach') return 'breach';
-    if (!level || this.far > 0.8) return this.did === 'nightfall' ? 'furrow' : 'nightfall';
+    if (!level || this.far > 0.8) return this.did !== 'nightfall' ? 'nightfall' : this.runs(this.x, this.z, to, this.far) >= this.far - 0.05 ? 'furrow' : 'fold';      // (a furrow only where the ground runs on as far as you)
     if (behind && this.did !== 'lash' && random() < 0.6) return 'lash';
     const pool = ['furrow', 'fold', 'nightfall', ...(this.e.angry ? [] : ['undertow'])].filter((q) => q !== this.did && q !== this.before); return pool[Math.floor(random() * pool.length)];
   }

@@ -4,6 +4,7 @@
 import { PLAYER, bus } from '../events.js';
 import { SOUNDS } from '../coast-sound.js';
 import { CONTENT } from '../content.js';
+import { PLAY } from '../jungle-land.js';
 import { ACTS } from '../nightmantle-life.js';
 import { EVERY_ATTACK, G, checkAttack, fresh, manta, mantaSpot, ok, record, shownWarnings, startManta, step, story, tp, noChests } from './kit.js';
 
@@ -100,6 +101,18 @@ nmStory('undertow-pulls-you-to-its-mouth', "The pit draws a held jelly in and it
   return ok(out.stands.bites >= 1 && out.stands.shut === 10 && abs(out.stands.took - 10 * S.throat) < 0.01 && !out.walks.bites, say(out));
 });
 
+nmStory('its-slide-spares-you', 'The slide it brings down buries it, not you: walk out of the circle over the crest and it goes by without hurting you.', () => {
+  const S = SK().breach, e = startManta(null, { at: [0, 0.35] }), B = e.brain, slip = G().APT.jungle.hazards.slip, log = record('damage_taken'), q = slip.brow.flat().sort((a, b) => hypot(a.x - B.home.x, a.z - B.home.z) - hypot(b.x - B.home.x, b.z - B.home.z))[0], at = [q.x - B.home.x, q.z - B.home.z], l = hypot(...at);
+  put(e, at[0] * 0.8, at[1] * 0.8); B.force = 'breach'; e.cool = 0; let slid = 0; whole(e, () => { if (B.move === 'breach' && B.t > B.when.lock) put(e, B.aim.x + at[0] / l * 0.42, B.aim.z + at[1] / l * 0.42); }); for (let i = 0; i < 90; i++) { put(e, B.aim.x + at[0] / l * 0.42, B.aim.z + at[1] / l * 0.42); step(1); if (slip.slots.some((s) => s.own && s.t > 0)) slid++; }
+  const took = log.filter((d) => d.targetId === PLAYER).map((d) => [d.source, d.amount]); return ok(slid > 30 && B.buried && took.every(([who, n]) => who === 'nightmantle' && n === S.waveDmg), say({ slid, buried: B.buried, took }));
+});
+
+nmStory('a-new-run-starts-clean', 'End a run in the middle of its lash, late in a fight: in the next one its tail is its own length, it turns back at the end of its ground as ever, and a hit does just what it says.', () => {
+  const e = startManta('lash', { at: [0, 0.35] }), B = e.brain; around(e, 0.3, PI); B.clock = 80; B.turnedAt = 80; step(60 * 3, () => B.stretch > 1.2); const was = B.stretch, f = startManta(null, { at: [0, 0.6] }), C = f.brain, tail = C.stretch; let still = 0;
+  for (const at of [[0.6, 0], [-0.4, 0.6]]) { put(f, ...at); for (let i = 0; i < 60 * 12; i++) { const x = C.x, z = C.z; step(1); if (hypot(C.x - x, C.z - z) * 60 < 0.03) still++; } } const hp = f.hp; f.damage(1.4); const took = hp - f.hp;
+  return ok(was > 1.2 && tail === 1 && still < 60 && abs(took - 1.4) < 1e-6, say({ was, tail, still: still / 60, took }));
+});
+
 nmStory('never-the-same-twice-running', 'Left to choose, it never does the same thing twice running, every third is the breach, and in a minute it shows five of its six; hurt, it no longer drains the sand.', () => {
   const run = (angry) => { const e = startManta(null, { at: [0, 0.4], angry }), B = e.brain, did = []; let was = 0; e.cool = 0; B.count = 0; for (let k = 0; k < 60 * 75; k++) { if (k % 90 === 0) around(e, 0.35, k % 540 === 0 ? PI : k / 200); step(1); if (B.count !== was) { was = B.count; did.push(B.did); } } return did; };
   const calm = run(false), hurt = run(true), twice = (d) => d.filter((q, i) => q === d[i - 1]).length, third = (d) => d.every((q, i) => i % 3 !== 2 || q === 'breach');
@@ -128,9 +141,12 @@ nmStory('its-ground-has-an-edge', "At the brink of its dune no Warning hangs dow
   return ok(brinks.length > 0 && out.every((o) => o.worst < 0.24 && o.out < 1.3 && o.hit >= 1), say({ brinks: brinks.length, out }));
 });
 
-nmStory('not-safe-from-far-off', "From the far side of its high ground, or off its edge where no Warning can lie, its stars still find you.", () => {
-  const out = {}; for (const [name, at] of [['far', [0, 1.05]], ['side', [0.9, -0.5]]]) { const e = startManta(null, { at: [0, 0.5] }), B = e.brain, log = record('damage_taken'); put(e, ...at); B.count = 0; e.cool = 0; const did = []; for (let k = 0; k < 60 * 20; k++) { step(1); if (B.did && did.at(-1) !== B.did) did.push(B.did); } out[name] = { hits: hits(log).length, did }; }
-  return ok(Object.values(out).every((o) => o.hits >= 3 && o.did.includes('nightfall')), out);
+nmStory('not-safe-from-far-off', "At the far ends of where it still fights you, on the dune's top or down its side where no Warning can lie, its stars find you.", () => {
+  const e0 = startManta(null), { home: H, mid, land: L } = e0.brain, out = [], low = e0.spec.wake.min[1] + 0.02, all = [];
+  for (let a = 0; a < 24; a++) for (let r = 1; r > 0.5; r -= 0.05) { const x = mid.x + sin(a * PI / 12) * r, z = mid.z + cos(a * PI / 12) * r; if (max(abs(x + H.x), abs(z + H.z)) < PLAY - 0.12 && L.at(x + H.x, z + H.z) > low) { all.push([x, z, r]); break; } }
+  all.sort((p, q) => q[2] - p[2]); const spots = [all[0], all.find((p) => hypot(p[0] - all[0][0], p[1] - all[0][1]) > 0.7), all.at(-1)].filter(Boolean);
+  for (const at of spots) { const e = startManta(null, { at: [0, 0.5] }), B = e.brain, log = record('damage_taken'); for (let k = 1; k <= 150; k++) { put(e, at[0] * k / 150, 0.5 + (at[1] - 0.5) * k / 150); step(1); } B.count = 0; e.cool = 0; const did = []; for (let k = 0; k < 60 * 20; k++) { step(1); if (B.did && did.at(-1) !== B.did) did.push(B.did); } out.push({ at, hits: hits(log).length, did: did.join(' ') }); }
+  return ok(out.length >= 2 && out.every((o) => o.hits >= 4) && out[0].did.includes('nightfall'), say(out));
 });
 
 // the shortest Range a jelly starts with, in m (content/jellies.kdl): what it must always come back into

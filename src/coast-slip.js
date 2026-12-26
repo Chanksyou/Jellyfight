@@ -176,10 +176,10 @@ export class Slip {
     Object.assign(s, { t: 0, own: this.brow.includes(face), face, a, b, mid: face[(a + b) >> 1] }); this.lay(s); this.show();
     bus.emit('coast_sound', { kind: 'dune-hum', pos: { x: s.mid.x, y: s.mid.y, z: s.mid.z }, size: Math.min(1, s.mid.drop * 3) });
   }
-  // something heavy has come down at (x, z): if that is within `near` m of the great dune's brow, it goes there, almost at once. True if it does
+  // something heavy has come down at (x, z): if that is within `near` m of the great dune's brow, it goes there, almost at once. True if it does (not where the last one still lies)
   shed(x, z, near) {
     let i = -1, d = near, face = null; for (const f of this.brow) f.forEach((l, k) => { const q = Math.hypot(l.x - x, l.z - z); if (q < d) { d = q; i = k; face = f; } }); if (!face) return false;
-    this.start(face, i); const s = this.slots.find((q) => q.own && q.t === 0); if (s) s.t = SLIP.hum - 0.12; return true;
+    this.start(face, i); const s = this.slots.find((q) => q.own && q.t === 0); if (s) s.t = SLIP.hum - 0.12; return !!s;
   }
   // its skin laid on the ground from the crest to past the foot, and its dust along the crest
   lay({ i, face, a, b }) {
@@ -198,8 +198,9 @@ export class Slip {
     for (let i = s.a; i <= s.b; i++) { const l = s.face[i], x = p.x - l.x, z = p.z - l.z, v = x * l.dx + z * l.dz, off = Math.abs(x * l.dz - z * l.dx); if (off < near && v > -0.045 && v < l.run * 0.85 * side((i - s.a) / Math.max(1, s.b - s.a) * 2 - 1) * gone(s.t) + 0.03) { near = off; best = l; } }
     return best;
   }
+  // (the Nightmantle's own goes with next to no notice, so the jelly is spared it)
   catch(s, run) {
-    const P = run.player.position, l = !(run.polypT > 0) && !s.grip.has(PLAYER) && this.under(s, P);
+    const P = run.player.position, l = !s.own && !(run.polypT > 0) && !s.grip.has(PLAYER) && this.under(s, P);
     if (l) s.grip.jelly(_a.set(l.x, P.y + 0.03, l.z), _d.set(l.dx, 0, l.dz), 0.12);
     for (const e of run.enemies.list) if (!e.dead && !e.under && !e.T.fly && !s.grip.has(e.id) && this.under(s, e.pos)) s.grip.bug(e, s.way);
   }
