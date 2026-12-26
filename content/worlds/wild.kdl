@@ -89,6 +89,11 @@ bug "nest" in="shore" name="Potter wasps' pots" model="pots"
 bug "wasp" in="shore" name="Potter wasp" model="potterwasp"
 bug "roach" in="shore" name="Shore earwig" model="earwig"   // (only in the Stillclaw's swarm)
 
+// --- and the Morrowstrand's
+bug "firefly" in="coast" name="Sea firefly" model="seafirefly"
+bug "butterfly" in="coast" name="Ribbon-winged lacewing" model="lacewing"
+bug "cicada" in="coast" name="Mantis shrimp" model="mantisshrimp"
+
 keep "feather" "snailShell" "rabbitsFoot" "twinCherries" "reedStick" "bloodyFangs" "bioWake" "tetherCurrent" "pressedClover"
 
 // --- Common

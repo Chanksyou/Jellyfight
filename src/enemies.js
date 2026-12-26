@@ -32,6 +32,7 @@ const GUTS_BUILTIN = {
   tigerbeetle: ['#a8501e', '#0f7a4a', '#4a2a8c', '#e8dcb0'], leafcutter: ['#8a3412', '#b05a22', '#4a1808'], vampiremoth: ['#6a3a34', '#e8b070', '#b0202a', '#b0202a'], katydid: ['#7a5a38', '#b8925a', '#d01e6a', '#e6b81e'],   // the jungle's own (jungle-bugs.js)
   scorpionfly: ['#b8741e', '#1c100a', '#a02c10', '#e8c070'], bellspider: ['#4a1e16', '#1a0c0a', '#b0744a', '#d8e8f0'], molecricket: ['#6a4222', '#2a160c', '#b88242', '#f0c070'], phantom: ['#16121a', '#f4eee0', '#4a4458', '#8a3aa0'],   // the Sourmere's (mire-bugs.js)
   beefly: ['#b8601c', '#f0b048', '#22100c', '#f4e4c4'], camelspider: ['#a4541c', '#f0c48a', '#2c120a', '#5a1408'], saltworm: ['#e8c4b4', '#b0707a', '#7a3044', '#fbf6f0'], bombardier: ['#c04a14', '#1c3a6a', '#f0a040', '#0c1626'],   // and the Paleshore's (shore-bugs.js)
+  seafirefly: ['#c8602c', '#2a0c10', '#e6ff00', '#8a2c34'], lacewing: ['#d8a020', '#1c1008', '#f8dc90', '#8a3414'], mantisshrimp: ['#3a5a24', '#b83c14', '#1f6aa0', '#e8a83c'],   // and the Morrowstrand's (coast-bugs.js)
   earwig: ['#8a3a14', '#260e08', '#e8b868', '#4a1408'], potterwasp: ['#120c0e', '#b04014', '#f8dc9c'], pots: ['#b07850', '#7a4a34', '#e8d8cc', '#f6f2ee'],
 };
 // --guts-<type> in content/look.css overrides these

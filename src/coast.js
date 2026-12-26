@@ -214,6 +214,9 @@ export function buildCoast(scene, seed) {
 }
 
 class Coast {
+  // its own bugs in place of the apartment's (content/worlds/wild.kdl, bug … in="coast"), their bodies in coast-bugs.js (loaded once the content is read: boot.js)
+  get place() { return 'coast'; }
+  bugs() { return import('./coast-bugs.js'); }
   constructor(parts) {
     Object.assign(this, parts);
     const { root, uniforms, spots, weave } = this;

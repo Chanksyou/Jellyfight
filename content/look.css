@@ -1451,6 +1451,7 @@
   --coast-wrack-much: 1 1 1 1 1;   /* how much there is of each: the wet tideline, the wrack (above it the long wave does not come), the old line, loose stones, the life in the pools (0 none) */
   --coast-wrack-look: 0.85 1 0.7 1;   /* how bright all of it is; how deep its skins are cut; how much what is wet shines; how thick the matted weed lies */
   --coast-wrack-shell: #b8ab9e #8f8078 #a3a1a6 #c6bbb0 #77695f;   --coast-wrack-paper: #a6a7a8 #8f9294;   /* cockles, whelks, razors, limpets, clams; the paper nautilus (greyed: a clean white is the corruption's mother-of-pearl) */
+  --sea-firefly-dim: #5a4408;    --sea-firefly-glow: 1.9;    --shrimp-sand: #b89468;   /* the Sea firefly's gut at rest, and how bright it burns as it fires (its hue is --hostile-firefly); the sand a Mantis shrimp throws up (src/coast-bugs.js) */
   --coast-wrack-horn: #3a3029 #54463a;   --coast-wrack-chalk: #b3ab9f #9a9186;   /* egg cases; cuttlebones and bits of coral */
   --coast-wrack-wood: #8d857b #a1978a #6a6158;   --coast-wrack-stone: #3b3e47 #54504f #6d6660 #8d857b #a59c91;   /* driftwood; loose stones, dark to pale */
   --coast-wrack-seed: #2f2a22 #38403a #4b3d31;   --coast-wrack-bog: #1b1815 #2b2520;   --coast-wrack-salt: #7d8391 #989da8;   /* seeds out of the jungle; the bog's drowned wood; plates of the Paleshore's salt */
