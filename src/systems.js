@@ -57,11 +57,13 @@ export class LayoutSystem {
 
 // On-screen controls: shown only while playing, with the context button for the moment
 export class TouchSystem {
-  constructor({ state, touch, run, menuOpen, isTouch }) { Object.assign(this, { state, touch, run, menuOpen, isTouch }); }
+  constructor({ state, touch, run, menuOpen, opening, isTouch }) { Object.assign(this, { state, touch, run, menuOpen, opening, isTouch }); }
   update(dt) {
     if (this.state.mode !== 'play') return;
     this.touch.show(this.isTouch && !this.menuOpen());
-    if (!this.run.tpc.intro) this.touch.update(dt);   // the turn demo waits for a first run's opening look (camera.js intro): it would count as the player's own input
+    // an act's opening: out of sight, but a thumb put down meanwhile holds the stick
+    this.touch.el.style.opacity = this.opening() ? 0 : '';
+    if (!this.run.tpc.intro && !this.opening()) this.touch.update(dt);   // the turn demo waits for a first run's opening look (camera.js intro): it would count as the player's own input
   }
 }
 
@@ -118,7 +120,7 @@ export class CameraSystem {
     else if (mode === 'creator') this.orbit(dt);
     else {
       this.tpc.holdFades = !!this.player.flight;   // a vent ride (camera.js)
-      this.tpc.update(dt, this.input.consumeMouse(), this.player.position);
+      this.tpc.update(dt, this.input.consumeMouse(), this.state.follow || this.player.position);   // (follow: an act's opening, act-opening.js)
       this.gfx.focus = this.camera.position.distanceTo(this.player.position) + 0.005;
     }
     this.camera.position.add(juice.offset(this.shake));

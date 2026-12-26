@@ -219,7 +219,7 @@ export class Run {
     // The run owns the jelly's health, slow and knockback, and what kills are worth
     bus.on('damage_taken', ({ targetId, amount, drain, from, contact, touch, body, knock, at, source, unit }) => {
       if (targetId !== PLAYER) return;
-      amount *= this.stage.power || 1;       // later acts hit harder (stage files)
+      amount *= this.hitPower(unit || this.enemies.byId.get(from)?.type || source);       // later acts hit harder (stage files)
       if (this.enemies.striking) { this.enemies.striking.hurt(amount); return; }   // a bug going for a Jelly Mould's jelly: its hit lands there (turrets.js)
       if (this.easy) amount *= EASY.taken;   // Easy mode (easy.js)
       const bug = from != null && this.mods.statusTaken.length ? this.enemies.byId.get(from) : null;
@@ -418,7 +418,7 @@ export class Run {
     this.elites?.start((this.stage.elites || []).filter((s) => !isRemoved('elite', s.kind) && !beaten.has(s.kind)), (this.stage.elites || []).filter((s) => beaten.has(s.kind)));   // an elite the dev editor removed doesn't spawn (duels, which pick one on purpose, still can)
     // the act's wasp nests hang from the start, or from `nests.from` seconds in (spawnWaves)
     this.nestsAt = this.stage.nests?.from > 0 ? this.stage.nests.from : null;
-    if (this.nestsAt == null) this.spawnNests();
+    if (this.nestsAt == null) this.spawnNests(); else this.nestSpots(this.stage.nests);   // (looked for now, not in play)
     this.roomTreasures?.forEach((t) => t.hide());
     this.treasureTimesLeft = [...(this.stage.treasures?.at || [])];   // seconds into the night each scheduled treasure appears
     this.bonusTreasureAt = new Set();                                  // which of those a Wind-Up Key added (they don't bring more)
@@ -460,6 +460,7 @@ export class Run {
     this.hitPush = null; this.frame = 0; this.shovedAt = -1;
     this.touchAt = new Map();         // body touches: when each bug (or the Boss) may next hurt by touch (hit, cfg.touchGap)
     this.startPicked = false;         // the run's opening tip is shown on its first frame
+    this.opened = false;              // an act of the new world has begun its opening (main.js beginOpening)
     this.hint = null; this.hintT = 0; this.hintAfter = null;
     this.ventHinted = true; try { this.ventHinted = !!localStorage.getItem(VENT_HINT_KEY); } catch {}
     this.dev = !!this.stage.test;     // a dev mode's run (1 on 1, fight the boss) or a test world's (jungle.js): never a first run, never counts as played
@@ -831,8 +832,9 @@ export class Run {
       this.startPicked = true;
       // a returning player's run opens with 1 of 3 Attack upgrades from the jelly's pool (not a first run, a dev run or a later act)
       if (!this.carry && (!this.dev || (this.stage.test && !this.duel)) && !this.firstRun.active) this.pickUpgrade(null, () => this.resume());
+      if (this.opened && this.ui.open) this.ui._arm = 0.4;   // (a second tap to hurry the opening takes no card)
       const hint = this.firstRun.startHint;   // a first run opens with how it's played (first-run.js)
-      if (hint && !document.body.classList.contains('calm')) { this.tpc.introSeconds = LOOK.num('intro-camera-seconds', 2); this.tpc.startIntro(); }   // the room first, then the usual view (Reduce effects: none)
+      if (hint && !this.opened && !document.body.classList.contains('calm')) { this.tpc.introSeconds = LOOK.num('intro-camera-seconds', 2); this.tpc.startIntro(); }   // the room first, then the usual view (Reduce effects, or an opening that showed it: none)
       if (hint) { this.hint = hint; this.hintT = 5; this.hintAfter = this.firstRun.playHint; }   // the opening, then how it's played
     }
     if (!this.duel?.roam) this.t += dt;   // free roam holds the night where it began
@@ -1657,15 +1659,21 @@ export class Run {
     return amount;
   }
 
+  // how many times its number a hit does here (`kind`: what lands it). The act's `power`; its bugs' own where it has one (`bugPower`: the new world's acts)
+  hitPower(kind) { return (TYPES[kind] && this.stage.bugPower) || this.stage.power || 1; }
+
   tally(map, key, n) { if (n > 1e-9) map[key] = (map[key] || 0) + n; }
 
   // an enemy_killed event: { pos, r, xp, elite }
+  // where they can hang: the stage's list, or, on a land that is new every time, what it finds itself, once (shore.js)
+  nestSpots(N) { const r = CONTENT.enemies.nest.r; return typeof N.spots === 'function' ? N.spots(NEST.width * r, NEST.height * r) : N.spots; }
+
   // The act's wasp nests (stage.nests): `count` of its spots, each a different one, get a nest
   // hanging there (nestMiddle). They're as tough as the act's bugs.
   spawnNests(stage = this.stage) {
     const N = stage.nests;
-    if (!N?.spots?.length) return [];
-    const T = CONTENT.enemies.nest, spots = [...N.spots].sort(() => Math.random() - 0.5).slice(0, N.count ?? 1);
+    if (!N) return [];
+    const T = CONTENT.enemies.nest, spots = [...this.nestSpots(N)].sort(() => Math.random() - 0.5).slice(0, N.count ?? 1);
     return spots.map((spot) => {
       const e = this.enemies.spawn('nest', nestMiddle(spot, T.r), (stage.toughness ?? 1) * this.pressureMods.bugHealth);
       e.root.rotation.y = Math.atan2(spot.out[0], spot.out[1]);

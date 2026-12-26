@@ -2,6 +2,14 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1251 gives the hidden new world's bugs the apartment's numbers: their hits do what they do in the matching apartment act (acts 2 to 4 of the new world had act 1's), and the Paleshore has act 3's Wasp nests, two a night from 1:30, on dead trees that never fall. Its Elites, Bosses and hazards hit as before, the jungle's bugs stay 25% bigger, and the apartment is as it was.
+
+v1250 redraws the far edge of the test jungle: the flat columns with neon lines are now giant trunks with ridged bark, buttressed feet, limbs, lianas and bracket fungi, with ferns and hanging leaves round them and rows of trees sinking into the haze behind. The Elderbell's light still climbs them on each beat, now faint and down between the ridges of the bark.
+
+v1249 opens each act of the new world with a cinematic flight of about 3 seconds: the camera hovers in over the land and settles round the jelly. In the swamp, on the shore and on the coast the jelly walks in from the edge for the last second or so; in the jungle the flight ends at the Elderbell as it lets the jelly go. The first upgrade pick comes after it. The night's clock and the bugs wait, a key or a touch hurries it, and Reduce effects skips the flight. Also: the gap in the Underbell's seeds in her Held breath is beside the living root again, not to one side of it, and no stray moonbeam shows as the jungle opens.
+
+v1248 adds a line under every score on the leaderboard naming the world it was made in. Every score already there says Escape the Apartment. The board is a little wider on a desktop, and its tabs no longer get cut off at the bottom on a phone.
+
 v1247 times the hidden new world's acts as the apartment's: the Tanglecrown comes after 4:20 (was 5:00) and the Farbell after 3:00 (was 5:00), and each act's clock, Treasure times, number of bugs and XP a bug drops are its apartment act's. The apartment is as it was.
 
 v1246 raises the hidden new world's Health act by act as the apartment's does: act 2's, 3's and 4's bugs have the Health the apartment's bugs have, their Elites about 960, 2160 and 3840 (about 250, 265 and 400 before), and their Bosses 3500, 11700 and 52500 (all 1400 before). The jungle and the apartment are as they were.

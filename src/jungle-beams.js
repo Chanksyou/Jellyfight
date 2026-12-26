@@ -24,7 +24,7 @@ export class Beams {
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), 3));
     g.setIndex([0, 1, 2, 0, 2, 3]);
     g.instanceCount = this.n * (1 + MOTES);
-    this.beams = { value: Array.from({ length: this.n }, () => new THREE.Vector4()) };
+    this.beams = { value: Array.from({ length: this.n }, () => new THREE.Vector4(0, 0, 0, 0)) };   // (w is how lit it is: none until the first update)
     const v = (name, d) => ({ value: LOOK.num(name, d) });
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
       name: 'jungle beams', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, defines: { N: this.n },

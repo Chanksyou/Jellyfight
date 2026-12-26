@@ -185,13 +185,13 @@ export class Turrets {
   // a bug's Shot (an Ant's pin, a House spider's web ball) reaching it: used up, its damage off this jelly's
   // Health (x the act's power, as a hit redirected in run.js). A web's slow does nothing to it.
   shots(T) {
-    const E = this.run.enemies, power = this.run.stage.power || 1;
+    const E = this.run.enemies, power = this.run.stage.bugPower || this.run.stage.power || 1;
     for (let s; T.health > 0 && (s = E.takeShot(T.center, this.R)); ) this.hurt(T, (s.dmg ?? 1) * power);
   }
 
   // ordinary bugs touching it hurt it, as they would the jelly (run.js contactDamage)
   touches(T) {
-    const E = this.run.enemies, power = this.run.stage.power || 1;
+    const E = this.run.enemies, power = this.run.stage.bugPower || this.run.stage.power || 1;
     for (const e of E.list) {
       if (e.dead || e.proxy || e.freezeT > 0 || e.under || e.airborne || !e.T.dmg) continue;
       if (E.center(e, _c).distanceTo(T.center) < (e.hitR || e.r) + this.R) { { const roll = e.state === 'dash' && e.T.rollDmg; this.hurt(T, (roll ? e.T.rollDmg : e.T.dmg) * power, roll ? null : e.id); } if (T.health <= 0) return; }

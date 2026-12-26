@@ -112,7 +112,7 @@ export const ATTACKS = {
   scatter(count, edge, gaps = null) {
     const S = this.skill('sting'); sfx.underSeeds(); const from = Math.random() * TAU;
     for (let i = 0; i < count; i++) {
-      const a = from + (i + 0.35 * (Math.random() - 0.5)) / count * TAU; if (gaps?.some((g) => abs(turn(atan2(cos(a), sin(a)) - g)) < S.gap)) continue;
+      const a = from + (i + 0.35 * (Math.random() - 0.5)) / count * TAU; if (gaps?.some((g) => abs(turn(a - g)) < S.gap)) continue;
       const A = this.model.arms[i % ARMS], m = this.fx.orb(this.color, S.size); A.point(NODES - 1, m.position); this.seeds.push({ m, a, r: hypot(m.position.x, m.position.z), y0: m.position.y, t: 0, own: Math.random(), edge: edge * (0.94 + 0.12 * Math.random()), home: false, spin: 0, v: 0 });
     }
   },
