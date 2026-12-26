@@ -110,7 +110,7 @@ class Air {
       if (G.w > 0.1) for (let i = 0; i < 4; i++) { const back = 0.02 + 0.4 * random() ** 1.6, side = (random() - 0.5) * 1.15, d = P.x * G.y - P.z * G.x + side, x = G.x * (G.z - back) + G.y * d, z = G.y * (G.z - back) - G.x * d; shore.ripples.push(x, z, 0.017, 0.13 * G.w); }
     }
     // (between gusts the ordinary wind hardly blows, so that one is an event: what hangs and flutters answers that wind)
-    const over = g.on ? smooth(-eye.r, 0, G.z - eye.x * G.x - eye.z * G.y) * Math.min(1, G.w * 1.3) : 0; wind.k = this.blows * (g.still + (1 - g.still) * over);
+    const over = g.on ? smooth(-eye.r, 0, G.z - eye.x * G.x - eye.z * G.y) * Math.min(1, G.w * 1.3) : 0; wind.lull = g.still + (1 - g.still) * over;
   }
 
   // --- the Veil: squares round what the camera looks at, laid over the land in two sheets, each standing only where there is mist or a gust goes by
@@ -432,7 +432,7 @@ class Air {
   update(dt, { shore, player, foes: bugs, camera, low, eye, sees }) {
     if (!(dt > 0)) return;
     // (the front of a gust is part of the one wind, for all who ask it: the animals, the seeds, the sound; not while a story holds the wind)
-    if (!this.joined) { const w = this.wind = shore.wind, ordinary = w.at.bind(w); this.blows ??= w.k; if ((this.joined = !Object.hasOwn(w, 'at'))) w.at = (x, z) => Math.max(ordinary(x, z), this.gustAt(x, z)); }
+    if (!this.joined) { const w = this.wind = shore.wind, ordinary = w.at.bind(w); if ((this.joined = !Object.hasOwn(w, 'at'))) w.at = (x, z) => Math.max(ordinary(x, z), this.gustAt(x, z)); }
     this.t = shore.t; this.weave = shore.weave; const P = player.position, { at } = this, yaw = shore.yaw + Math.PI;      // (`yaw`: which way the camera looks)
     // what it looks at: a little past the jelly, further the flatter it looks
     const flat = 0.35 + 0.65 * smooth(-0.95, -0.5, -Math.abs(camera.matrixWorld.elements[9])); at.set(P.x + Math.sin(yaw) * 0.9 * flat, P.y, P.z + Math.cos(yaw) * 0.9 * flat);
