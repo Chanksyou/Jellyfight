@@ -360,7 +360,8 @@ export class Holdfast {
       this.fill(this.marks[0], (t - up) / S.windup); return false;
     }
     if (this.now(off)) { this.x = this.B.x - this.B.nx * 0.06; this.z = this.B.z - this.B.nz * 0.06; }
-    const W = this.marks[0], done = this.fly(S, off, w, S.settle); if (!done) this.over = max(0, 1 - (t - off) / 0.07); if (W && this.marks[0]) this.fill(W, (t - up) / S.windup); return done;
+    const W = this.marks[0], done = this.fly(S, off, w, S.settle); if (!done && t < off + 0.12) { const E = this.B, g = M.edge; this.over = 1 - (t - off) / 0.12; g.x = this.home.x + E.x + this.x - A.x0; g.z = this.home.z + E.z + this.z - A.z0; g.y = E.y + (this.up ?? A.y0) - A.y0; } else this.over = 0;      // (what it hung in goes with it as it lets go)
+    if (W && this.marks[0]) this.fill(W, (t - up) / S.windup); return done;
   }
   // onto an edge: way 1 going down it, -1 coming up
   hang(E, way) { Object.assign(this.model.edge, { x: this.home.x + E.x, z: this.home.z + E.z, nx: E.nx, nz: E.nz, y: E.y, way }); }
