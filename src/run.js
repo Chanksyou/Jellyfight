@@ -852,7 +852,7 @@ export class Run {
       // a returning player's run opens with 1 of 3 Attack upgrades from the jelly's pool (not a first run, a dev run or a later act)
       if (!this.carry && (!this.dev || (this.stage.test && !this.duel)) && !this.firstRun.active) this.pickUpgrade(null, () => this.resume());
       if (this.opened && this.ui.open) this.ui._arm = 0.4;   // (a second tap to hurry the opening takes no card)
-      const hint = this.firstRun.startHint;   // a first run opens with how it's played (first-run.js)
+      const hint = !this.carry && this.firstRun.startHint;   // a first run opens with how it's played (first-run.js)
       if (hint && !this.opened && !document.body.classList.contains('calm')) { this.tpc.introSeconds = LOOK.num('intro-camera-seconds', 2); this.tpc.startIntro(); }   // the room first, then the usual view (Reduce effects, or an opening that showed it: none)
       if (hint) { this.hint = hint; this.hintT = 5; this.hintAfter = this.firstRun.playHint; }   // the opening, then how it's played
     }
