@@ -209,7 +209,7 @@ export const ATTACKS = {
   saltwright: ['jabs', 'lift', 'twice'],
   // the Morrowstrand's
   nightmantle: ['furrow', 'fold', 'breach', 'undertow', 'nightfall', 'lash', 'daybreak'],
-  holdfast: ['leap', 'butt', 'sneeze', 'tail', 'hold', 'climb'],
+  holdfast: ['leap', 'bite', 'butt', 'sneeze', 'tail', 'hold', 'climb'],
 };
 
 const DOWN = new THREE.Vector3(0, -1, 0);

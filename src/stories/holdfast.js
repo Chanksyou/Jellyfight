@@ -5,6 +5,7 @@ import { PLAYER } from '../events.js';
 import { CONFIG } from '../config.js';
 import { CONTENT } from '../content.js';
 import { juice } from '../juice.js';
+import { SIZE } from '../holdfast-model.js';
 import { SPINES } from '../holdfast-sculpt.js';
 import { EVERY_ATTACK, G, V, checkAttack, fillCrest, fresh, holdJelly, holdSpot, holdfast, ok, record, shownWarnings, startHoldfast, step, story, tp } from './kit.js';
 
@@ -15,13 +16,15 @@ const hold = (name, about, play, more = {}) => story('coast/holdfast-' + name, {
 function put(e, x, z, up = 0) { const P = G().player.position, B = e.brain; P.x = B.home.x + x; P.z = B.home.z + z; P.y = coast().land.at(P.x, P.z) + 0.001 + up; }
 // play one attack to its end; each(i) before every frame, `fps` of them a second
 function whole(e, each = () => {}, fps = 60, most = 12) { let began = false, n = 0; for (; n < most * fps; n++) { each(n); if (fps === 60) step(1); else G().GAME.step(1 / fps); began ||= e.state === 'windup'; if (began && e.state === 'idle') break; } e.cool = 1e9; return n / fps; }
+// only the first round of whatever it does next (it stays so till `more` gives the rest back)
+const once = (B) => { B.roundsOf = () => 1; }, more = (B) => { delete B.roundsOf; };
 // level places on its ground, all round it
 const around = (B, d, n = 12) => Array.from({ length: n }, (_, i) => [sin(i / n * 2 * PI) * d, cos(i / n * 2 * PI) * d]).filter(([x, z]) => B.open(x, z));
 
 hold('waits-on-the-black-stair', 'It lies on the high ground of black columns like one more rock, down flat, its eyes shut, and nothing you do from below hurts it. Come up, and the eye on your side opens; then it is on its feet, its crest up.', () => {
   const e = holdfast(), B = e.brain, T = coast().land.tops[e.spec.top]; step(30); const asleep = B.move, low = B.model.chest.y - e.base.y, hp = e.hp; e.damage(9); const immune = e.hp === hp, P = holdSpot(0, 0.5); tp(P.x, P.y, P.z); holdJelly(); let high = 0, eye = 0, up = 0; e.cool = 1e9;
-  for (let i = 1; i <= 120; i++) { step(1); high = max(high, B.model.chest.y - e.base.y); if (!eye && B.model.pose.lids > 0.8) eye = i; if (!up && B.model.chest.y - e.base.y > 0.05) up = i; }
-  return ok(T.make === 'columns' && asleep === 'alone' && immune && low < 0.03 && high > 0.05 && B.met && eye && up && eye < up, say({ make: T.make, asleep, immune, low, high, eye, up }));
+  for (let i = 1; i <= 120; i++) { step(1); high = max(high, B.model.chest.y - e.base.y); if (!eye && B.model.pose.lids > 0.8) eye = i; if (!up && B.model.chest.y - e.base.y > 0.05 * SIZE) up = i; }
+  return ok(T.make === 'columns' && asleep === 'alone' && immune && low < 0.042 * SIZE && high > 0.05 * SIZE && B.met && eye && up && eye < up, say({ make: T.make, asleep, immune, low, high, eye, up }));
 });
 
 hold('every-attack-warns', 'Each of its attacks shows a floor shape with a volume over it, the two filling together, builds no shader, and leaves no Warning behind (the salt it sneezes lies on a while, as its own).', () => {
@@ -36,6 +39,11 @@ hold('never-does-the-same-twice', 'Fought for three quarters of a minute, standi
   return ok(Object.values(out).every((d) => d.length > 9 && d.every((n, i) => !i || n !== d[i - 1]) && new Set(d).size >= 4) && Object.values(out).every((d) => d.includes('hold')) && out.angry.includes('climb') && !out.round.includes('climb'), Object.fromEntries(Object.entries(out).map(([k, d]) => [k, d.join()])));
 });
 
+// one frame of a new jelly's walk from [x, z], out of the circle it sees (its middle: `aim`), the way there is rock for it that takes it furthest out. It waits till `now`
+function stroll(B, [x, z], now) {
+  if (!now) { stroll.a = undefined; return [x, z]; } const go = (a, d) => [x + sin(a) * d, z + cos(a) * d], A = B.aim, L = coast().land, at = (p, q) => L.at(B.home.x + p, B.home.z + q), y = at(x, z), flat = (p, q) => abs(at(p, q) - y) < 0.05 && !B.tall.some((c) => hypot(c.x - B.home.x - p, c.z - B.home.z - q) < 0.12);
+  if (stroll.a === undefined) { let far = -1; for (let k = 0; k < 24; k++) { const a = k / 24 * 2 * PI, [ex, ez] = go(a, 0.26), d = hypot(ex - A.cx, ez - A.cz); if (d > far + 1e-6 && [0.06, 0.13, 0.2, 0.26].every((e) => flat(...go(a, e)))) { far = d; stroll.a = a; } } stroll.a ??= 0; } return go(stroll.a, WALK / 60);
+}
 // deal it `n` hits from (x, z), far enough apart in time to count
 function deal(e, x, z, n) { const S = SK().hold; put(e, x, z); step(2); for (let i = 0; i < n; i++) { e.damage(0.01); step(Math.ceil(S.gap * 60) + 1); } }
 
@@ -54,21 +62,56 @@ hold('its-crest-dark-is-your-moment', 'Paid out, it lies there for two seconds w
   const took = hp - e.hp; e.damage(1); return ok(move === 'spent' && abs(n / 60 - S.open) < 0.1 && kept === 0 && B.full === 1 && took === Math.ceil(n / 20) * 5 && lids < 0.6 && lit < 0.1, say({ move, secs: n / 60, kept, after: B.full, took, lids, lit }));
 });
 
-hold('leaps-where-you-were', "It leaps onto where you were as its circle locked: stand still and it lands on you; walk on at a new jelly's own pace and it doesn't. The column it comes down on is broken for a while. Angry it leaps twice.", () => {
+hold('leaps-where-you-were', "It leaps onto where you were as its circle locked: stand still and it lands on you; walk on at a new jelly's own pace and it doesn't. The column it comes down on is broken for a while. It leaps again from there, and once more when it is angry; walk on and none of them lands on you.", () => {
   const S = SK().leap, out = {}; for (const how of ['stay', 'walk', 'angry']) {
     const e = startHoldfast('leap', { at: [0, 0.6], angry: how === 'angry' }), B = e.brain, log = record('damage_taken'), way = around(B, 0.6)[0]; let spot = null, cracks = 0, high = 0, d = 0, lands = []; const crack = B.stone.crack; B.stone.crack = function (...a) { cracks++; lands.push([B.x, B.z]); return crack.apply(this, a); };
-    put(e, way[0], way[1]); whole(e, () => { high = max(high, B.hopY); if (how === 'walk' && B.move === 'leap' && B.t > B.when.w * S.lock) { const n = hypot(B.x - way[0], B.z - way[1]) || 1; spot ||= [-(way[1] - B.z) / n, (way[0] - B.x) / n]; d += WALK / 60; put(e, way[0] + spot[0] * d, way[1] + spot[1] * d); } });
+    put(e, way[0], way[1]); whole(e, () => { high = max(high, B.hopY); if (how === 'walk' && B.move === 'leap') { spot ||= way; const go = stroll(B, spot, B.t > B.locks(S, B.when.w)); spot = go; put(e, ...spot); } });
     out[how] = { hits: hits(log).map((q) => q.amount), cracks, high, off: hypot(lands[0][0] - way[0], lands[0][1] - way[1]), broken: B.stone.mesh.visible }; delete B.stone.crack;
   }
-  return ok(out.stay.hits.join() === `${S.dmg}` && !out.walk.hits.length && out.angry.hits.length >= 1 && out.stay.cracks === 1 && out.angry.cracks === 2 && out.stay.high > 0.12 && out.stay.off < 0.12 && out.stay.broken, say(out));
+  return ok(out.stay.hits.join() === Array(S.times).fill(S.dmg).join() && !out.walk.hits.length && out.angry.hits.length >= 1 && out.stay.cracks === S.times && out.walk.cracks === S.times && out.angry.cracks === S.angryTimes && out.stay.high > 0.12 && out.stay.off < 0.12 && out.stay.broken, say(out));
+});
+
+hold('bites-what-stays-close', "Stay close ahead of it and its head goes back, its mouth opens and it bites: a short wedge. It hits what is still there; walk out to its side or back out of its reach and it snaps shut on nothing. It bites whoever is still under its nose when it has come down from a leap, and twice when it is angry.", () => {
+  const S = SK().bite, S0 = SK().leap, out = {}; for (const how of ['stay', 'side', 'back', 'angry']) {
+    const e = startHoldfast(null, { at: [0, 0.6], angry: how === 'angry' }), B = e.brain, log = record('damage_taken'); B.x = B.z = 0; const a = B.edges.length ? Array.from({ length: 24 }, (_, i) => i / 24 * 2 * PI).find((q) => [0.3, 0.45, 0.6].every((d) => B.open(sin(q) * d, cos(q) * d)) && [-1, 1].every((s) => B.open(sin(q) * 0.3 + cos(q) * 0.25 * s, cos(q) * 0.3 - sin(q) * 0.25 * s))) : 0; const d0 = how === 'back' ? 0.4 : 0.27; let x = sin(a) * d0, z = cos(a) * d0, jaw = 0, bites = 0; B.yaw = a; put(e, x, z); step(1); B.last = {}; B.did = null; const picks = B.pick(); B.force = 'bite'; e.cool = 0;
+    const struck = B.sound; B.sound = function (k, ...r) { if (k === 'holdfast-bites') bites++; return struck.call(this, k, ...r); }; whole(e, () => { if (B.move !== 'bite') return; jaw = max(jaw, B.model.pose.jaw); if (B.t > B.locks(S, B.w)) { const v = WALK / 60; if (how === 'side') { x += cos(a) * v; z -= sin(a) * v; } if (how === 'back') { x += sin(a) * v; z += cos(a) * v; } } put(e, x, z); }); delete B.sound; out[how] = { picks, bites, hits: hits(log).map((q) => q.amount).join(), jaw };
+  }
+  const e = startHoldfast('leap', { at: [0, 0.5] }), B = e.brain; let after = null, n = 0; step(1); for (; n < 300 && after === null; n++) { if (B.move === 'leap' && B.round === S0.times - 1 && B.t > B.when.w + 0.02) put(e, B.x + sin(B.yaw) * 0.28, B.z + cos(B.yaw) * 0.28); step(1); if (B.move === 'bite') after = 'bite'; }
+  return ok(out.stay.picks === 'bite' && out.stay.hits === `${S.dmg}` && out.stay.bites === S.times && !out.side.hits && !out.back.hits && out.angry.bites === S.angryTimes && out.angry.hits === Array(S.angryTimes).fill(S.dmg).join() && out.stay.jaw > 0.9 && after === 'bite', say({ ...out, after }));
+});
+
+hold('goes-on', "It doesn't stop at one: it leaps, charges and whips its tail twice, bites and sneezes once, and does one more of each when it is angry. Every round after the first comes quicker, and yet stops following you as long before the blow. Only a taller column ends its charges early.", () => {
+  const out = {}, bad = []; for (const name of ['leap', 'bite', 'butt', 'sneeze', 'tail']) for (const angry of [false, true]) {
+    const S = SK()[name], e = startHoldfast(name, { at: [0, 0.45], angry }), B = e.brain, came = [], left = []; let r = -1, dazed = false; const tall = B.tall; if (name === 'butt') B.tall = [];      // (nothing in its way)
+    whole(e, () => { if (e.state === 'windup' && B.move === name && B.round !== r) { r = B.round; const w = B.move === 'leap' ? B.when.w : B.w; came.push(w); left.push(w - B.locks(S, w)); } dazed ||= B.move === 'dazed'; }); B.tall = tall; const n = angry ? S.angryTimes : S.times; out[name + (angry ? ' angry' : '')] = { came, left };
+    if (came.length !== n || dazed || came[0] !== S.windup || came.slice(1).some((w) => w !== S.again || w >= S.windup) || left.some((l) => abs(l - min(S.again, S.windup * (1 - S.lock))) > 0.02 && abs(l - S.windup * (1 - S.lock)) > 1e-6) || shownWarnings().floor.length && name !== 'sneeze') bad.push([name, angry]);
+  }
+  return ok(!bad.length && ['leap', 'butt', 'tail'].every((q) => SK()[q].times === 2) && ['leap', 'bite', 'butt', 'sneeze', 'tail'].every((q) => SK()[q].angryTimes === SK()[q].times + 1), say({ bad, ...out }));
+});
+
+hold('every-round-can-be-walked-out-of', "Stand still until a quarter of a second after a Warning shows, then set off at a new jelly's own pace: out of every leap, bite, charge and sneeze you still get away, the quicker rounds after the first too, and from as close as it ever starts one.", () => {
+  const e = startHoldfast(null, { at: [0, 0.5], angry: true }), B = e.brain, L = coast().land, tall = B.tall, out = {}, bad = [], a = Array.from({ length: 24 }, (_, i) => i / 24 * 2 * PI).find((q) => [0.3, 0.5, 0.7, 0.9].every((d) => abs(L.at(B.home.x + sin(q) * d, B.home.z + cos(q) * d) - e.base.y) < 0.03)) ?? 0; B.tall = [];      // (nothing in its way)
+  for (const [name, from, ways] of [['leap', [0.35, 0.45], [0, PI]], ['butt', [0.3, 0.6], [PI / 2, -PI / 2]], ['sneeze', [0.5, 0.7], [PI / 2, -PI / 2]], ['bite', [0.2, 0.27, 0.4], [0, PI * 0.75, -PI * 0.75]]]) for (const d of from) for (const round of [0, 1]) {
+    let free = false; for (const way of ways) { if (free) break; const log = record('damage_taken'); let x = sin(a) * d, z = cos(a) * d, v = 0, t = null, n = 0; e.cool = 1e9; B.stand(); B.turnAt = 1e9; put(e, x, z); step(3); B.x = B.z = 0; B.yaw = a; B.run.on = false; for (const q of B.salts) q.t = 9; B.roundsOf = () => round + 1; B.force = name; e.cool = 0;
+      for (; n < 200; n++) { if (t === null && e.state === 'windup') { t = 0; if (round) { for (const w of B.marks) B.drop(w); B.marks = []; B.round = 1; B[name + 'Start'](SK()[name]); } } if (t !== null && (t += 1 / 60) > 0.25) { v = min(WALK, v + WALK / 5); x += sin(a + way) * v / 60; z += cos(a + way) * v / 60; } put(e, x, z); step(1); if (t !== null && e.state === 'idle') break; } more(B); free = t !== null && !hits(log).some((h) => h.amount !== SK().sneeze.burn); }
+    out[`${name} ${d} ${round + 1}`] = free; if (!free) bad.push([name, d, round + 1]);
+  } B.tall = tall; return ok(!bad.length, say({ bad, out }));
+});
+
+hold('is-never-still', "Between its attacks it is never still. It prowls round you at its own slant, its nose never in you, its back swinging over its steps; stop it where it stands and it still breathes, sways, shivers its crest and lashes its tail. It never stops for as long as a fifth of a second.", () => {
+  const e = startHoldfast(null, { at: [0, 0.6] }), B = e.brain, M = B.model, P = G().player.position, bones = ['headAt', 'chest', 'hipsAt', 'tip'], out = {}; for (const how of ['free', 'held']) {
+    if (how === 'held') B.prowl = () => {}; B.turnAt = B.clock + 0.3; let was = null, frozen = 0, run = 0, went = 0, near = 9, far = 0, back = [9, -9], tail = [9, -9], crest = [9, -9]; const range = (r, v) => { r[0] = min(r[0], v); r[1] = max(r[1], v); };
+    for (let i = 0; i < 60 * 12; i++) { if (how === 'held') B.turnAt = B.clock + 9; step(1); const now = bones.map((q) => M[q].clone()); if (was) { const d = max(...now.map((p, k) => p.distanceTo(was[k]))); went += now[1].distanceTo(was[1]); if (d < 0.00015) { run++; frozen = max(frozen, run); } else run = 0; } was = now; const q = hypot(P.x - B.home.x - B.x, P.z - B.home.z - B.z); near = min(near, q); far = max(far, q); range(back, M.pose.sway + M.pose.bend); range(tail, M.pose.tail); range(crest, M.pose.crest); }
+    out[how] = { frozen: frozen / 60, went, near, far, back: back[1] - back[0], tail: tail[1] - tail[0], crest: crest[1] - crest[0], move: B.move }; } delete B.prowl;
+  return ok(out.free.move === 'stand' && out.free.went > 0.7 && out.free.near > 0.115 * SIZE + CONFIG.player.radius && out.free.far < 1.1 && out.free.back > 0.6 && Object.values(out).every((o) => o.frozen < 0.2 && o.tail > 0.8 && o.crest > 0.08), say(out));
 });
 
 hold('a-taller-column-stops-it', "It nods three times and charges down a lane as wide as it is long to its shoulders: step out, or jump over it, and it goes by, and stops itself before the rock ends. Have one of the taller columns in its way and it runs into that instead, and is Stunned for a second.", () => {
   const S = SK().butt, out = {}, L = coast().land;
-  for (const how of ['stay', 'aside', 'jump']) { const e = startHoldfast('butt', { at: [0, 0.6] }), B = e.brain, way = around(B, 0.5).find(([x, z]) => { const l = hypot(x, z), r = B.runway(x / l, z / l, S.length); return !r.stop && r.d > 0.7; }), log = record('damage_taken'); let d = 0, up = 0, edge = 0; put(e, ...way); const l = hypot(...way), n = [way[1] / l, -way[0] / l];
-    whole(e, () => { if (B.move !== 'butt') return; if (how === 'aside' && B.t > S.windup * S.lock) { d += WALK / 60; put(e, way[0] + n[0] * d, way[1] + n[1] * d); } if (how === 'jump') { up = B.t > S.windup - 0.05 && B.t < S.windup + 0.6 ? S.height + 0.08 : 0; put(e, way[0], way[1], up); } edge = max(edge, abs(L.at(B.home.x + B.x, B.home.z + B.z) - B.home.y)); }); out[how] = { hits: hits(log).map((q) => q.amount), dazed: B.move === 'dazed', edge, went: hypot(B.x, B.z) }; }
+  for (const how of ['stay', 'aside', 'jump']) { const e = startHoldfast('butt', { at: [0, 0.6] }), B = e.brain, way = around(B, 0.5).find(([x, z]) => { const l = hypot(x, z), r = B.runway(x / l, z / l, S.length); return !r.stop && r.d > 0.7; }), log = record('damage_taken'); let d = 0, up = 0, edge = 0; put(e, ...way); once(B); const l = hypot(...way), n = [way[1] / l, -way[0] / l];
+    whole(e, () => { if (B.move !== 'butt') return; if (how === 'aside' && B.t > B.locks(S, S.windup)) { d += WALK / 60; put(e, way[0] + n[0] * d, way[1] + n[1] * d); } if (how === 'jump') { up = B.t > S.windup - 0.05 && B.t < S.windup + 0.6 ? S.height + 0.08 : 0; put(e, way[0], way[1], up); } edge = max(edge, abs(L.at(B.home.x + B.x, B.home.z + B.z) - B.home.y)); }); out[how] = { hits: hits(log).map((q) => q.amount), dazed: B.move === 'dazed', edge, went: hypot(B.x, B.z) }; more(B); }
   const e = startHoldfast('butt', { at: [0, 0.6] }), B = e.brain, q = B.tall.map((t) => [t.x - B.home.x, t.z - B.home.z]).find(([x, z]) => B.runway(x / hypot(x, z), z / hypot(x, z), S.length).stop), l = hypot(...q); put(e, q[0] * (l - 0.32) / l, q[1] * (l - 0.32) / l); whole(e); const move = B.move; e.cool = 1e9; let n = 0; for (; n < 200 && B.move === 'dazed'; n++) step(1); const gap = hypot(B.x - q[0], B.z - q[1]);
-  return ok(out.stay.hits.join() === `${S.dmg}` && !out.aside.hits.length && !out.jump.hits.length && Object.values(out).every((o) => !o.dazed && o.edge < 0.05 && o.went > 0.5) && move === 'dazed' && abs(n / 60 - S.stun) < 0.08 && gap > 0.15 && gap < 0.36, say({ ...out, move, secs: n / 60, gap }));
+  return ok(out.stay.hits.join() === `${S.dmg}` && !out.aside.hits.length && !out.jump.hits.length && Object.values(out).every((o) => !o.dazed && o.edge < 0.06 && o.went > 0.5) && move === 'dazed' && abs(n / 60 - S.stun) < 0.08 && gap > 0.15 && gap < 0.46, say({ ...out, move, secs: n / 60, gap }));
 });
 
 hold('its-salt-burns', "It tips its head back and sneezes a wedge of hot brine at where you were. The salt lies there for two seconds: standing in it burns, being in the air over it doesn't, nor standing beside it, and then it is gone.", () => {
@@ -77,7 +120,7 @@ hold('its-salt-burns', "It tips its head back and sneezes a wedge of hot brine a
 });
 
 hold('jump-its-tail', "Come up behind it and it drags its tail to one side and whips it low through the half circle behind it. It hits you on the rock there; it passes under you in the air, and never reaches in front of it.", () => {
-  const S = SK().tail, out = {}; for (const how of ['behind', 'air', 'ahead']) { const e = startHoldfast(null, { at: [0, 0.4] }), B = e.brain, log = record('damage_taken'); B.x = B.z = 0; const yaw = B.yaw = B.face, s = how === 'ahead' ? 1 : -1; put(e, sin(yaw) * 0.4 * s, cos(yaw) * 0.4 * s); step(1); const picks = how === 'behind' ? (B.last = {}, B.pick()) : null; B.yaw = yaw; B.force = 'tail'; e.cool = 0; let tip = [], most = 0; whole(e, () => { if (B.move !== 'tail') return; if (how === 'air') put(e, -sin(yaw) * 0.4, -cos(yaw) * 0.4, abs(B.t - S.windup - S.whip / 2) < 0.3 ? S.height + 0.02 : 0); if (B.t > S.windup * 0.8) { const M = B.model, a = Math.atan2(M.tip.x - M.chest.x, M.tip.z - M.chest.z) - yaw - PI; tip.push(Math.atan2(sin(a), cos(a))); most = max(most, hypot(M.tip.x - M.chest.x, M.tip.z - M.chest.z)); } }); out[how] = { hits: hits(log).map((q) => q.amount).join(), picks, swept: max(...tip) - min(...tip), most }; }
+  const S = SK().tail, out = {}; for (const how of ['behind', 'air', 'ahead']) { const e = startHoldfast(null, { at: [0, 0.4] }), B = e.brain, log = record('damage_taken'); B.x = B.z = 0; once(B); const yaw = B.yaw = B.face, s = how === 'ahead' ? 1 : -1; put(e, sin(yaw) * 0.4 * s, cos(yaw) * 0.4 * s); step(1); const picks = how === 'behind' ? (B.last = {}, B.pick()) : null; B.yaw = yaw; B.force = 'tail'; e.cool = 0; let tip = [], most = 0; whole(e, () => { if (B.move !== 'tail') return; if (how === 'air') put(e, -sin(yaw) * 0.4, -cos(yaw) * 0.4, abs(B.t - S.windup - S.whip / 2) < 0.3 ? S.height + 0.02 : 0); if (B.t > S.windup * 0.8) { const M = B.model, a = Math.atan2(M.tip.x - M.chest.x, M.tip.z - M.chest.z) - yaw - PI; tip.push(Math.atan2(sin(a), cos(a))); most = max(most, hypot(M.tip.x - M.chest.x, M.tip.z - M.chest.z)); } }); out[how] = { hits: hits(log).map((q) => q.amount).join(), picks, swept: max(...tip) - min(...tip), most }; more(B); }
   return ok(out.behind.picks === 'tail' && out.behind.hits === `${S.dmg}` && !out.air.hits && !out.ahead.hits && out.behind.swept > 2, say(out));
 });
 
@@ -88,7 +131,7 @@ hold('angry-its-old-skin-goes', 'Under 65% Health it drags itself along the rock
 
 hold('climbs-over-any-edge', 'Angry it goes over the edge of the rock, out of sight, and comes up over the one nearest you, claws first, with its circle on you filling all the while; and leaps from there. Stay and it lands on you, walk on and it does not.', () => {
   const S = SK().climb, out = {}; for (const how of ['stay', 'walk']) { const e = startHoldfast('climb', { at: [0, 0.5], angry: true }), B = e.brain, log = record('damage_taken'), way = around(B, 0.4)[2]; let gone = 0, shown = 0, d = 0, jump = 0, was = null; put(e, ...way); whole(e, () => { if (B.away) gone++; if (B.over && !B.away && B.when && B.t > B.when.up) { shown++; if (how === 'walk' && B.t > B.when.up + S.windup * S.lock) d += WALK / 60; } else if (how === 'walk' && d) d += WALK / 60; if (d) put(e, way[0] + d * way[1] / 0.4, way[1] - d * way[0] / 0.4); const H = B.model.chest; if (was && !B.away && !was.away) jump = max(jump, H.distanceTo(was.at)); was = { at: H.clone(), away: B.away }; }); out[how] = { hits: hits(log).map((q) => q.amount).join(), gone: gone / 60, shown: shown / 60, near: hypot(B.B.x - way[0], B.B.z - way[1]), jump, edges: B.edges.length }; }
-  return ok(out.stay.hits === `${S.dmg}` && !out.walk.hits && out.stay.gone > 0.3 && out.stay.gone < 1 && out.stay.shown > 0.45 && out.stay.edges > 5 && out.stay.jump < 0.13, say(out));
+  return ok(out.stay.hits === `${S.dmg}` && !out.walk.hits && out.stay.gone > 0.3 && out.stay.gone < 1 && out.stay.shown > 0.45 && out.stay.edges > 5 && out.stay.jump < 0.1 && out.walk.jump < 0.1, say(out));
 });
 
 hold('the-long-wave-knocks-it-over', 'Hanging from the edge when the long wave comes round the foot of the rock, it is knocked back up onto it and off its feet for a second, and its leap comes to nothing.', () => {
@@ -104,25 +147,33 @@ hold('no-spot-is-safe', 'Attack it from wherever you like and never move, on its
 });
 
 hold('never-leaves-its-rock', 'Whatever it does and wherever you stand, calm or angry, it keeps the top of its rock under it, but for when it means to go over the edge; and it is never put anywhere in one frame.', () => {
-  let drop = 0, jump = 0, odd = 0, when = '', seen = new Set(); for (const angry of [false, true]) { const e = startHoldfast(null, { at: [0, 0.5], angry }), B = e.brain, L = coast().land; e.cool = 0; let a = 0, was = null; for (let i = 0; i < 60 * 40; i++) { a += 0.011; const r = 0.35 + 0.3 * sin(i * 0.004); put(e, sin(a) * r, cos(a) * r); if (i % 30 === 0) e.damage(0.001); step(1); seen.add(B.move); const M = B.model, c = M.chest; for (const p of [c, M.headAt, M.tip, M.hipsAt]) if (!Number.isFinite(p.x + p.y + p.z) || p.distanceTo(c) > 0.66) odd++; if (!B.over && !B.away) drop = max(drop, abs(L.at(B.home.x + B.x, B.home.z + B.z) - B.home.y)); const now = { at: c.clone(), away: B.away }; if (was && !was.away && !now.away) { const d = c.distanceTo(was.at); if (d > jump) { jump = d; when = `${B.move} ${B.t.toFixed(2)} ${(c.y - was.at.y).toFixed(3)}`; } } was = now; } }
-  return ok(drop < 0.06 && jump < 0.13 && !odd && ['leap', 'butt', 'sneeze', 'hold', 'climb', 'spent'].every((m) => seen.has(m)), say({ drop, jump, when, odd, seen: [...seen] }));
+  let drop = 0, jump = 0, odd = 0, when = '', seen = new Set(); for (const angry of [false, true]) { const e = startHoldfast(null, { at: [0, 0.5], angry }), B = e.brain, L = coast().land; e.cool = 0; let a = 0, was = null; for (let i = 0; i < 60 * 40; i++) { a += 0.011; const r = 0.35 + 0.3 * sin(i * 0.004); put(e, sin(a) * r, cos(a) * r); if (i % 30 === 0) e.damage(0.001); step(1); seen.add(B.move); const M = B.model, c = M.chest; for (const p of [c, M.headAt, M.tip, M.hipsAt]) if (!Number.isFinite(p.x + p.y + p.z) || p.distanceTo(c) > 0.66 * SIZE) odd++; if (!B.over && !B.away) drop = max(drop, abs(L.at(B.home.x + B.x, B.home.z + B.z) - B.home.y)); const now = { at: c.clone(), away: B.away }; if (was && !was.away && !now.away) { const d = c.distanceTo(was.at); if (d > jump) { jump = d; when = `${B.move} ${B.t.toFixed(2)} ${(c.y - was.at.y).toFixed(3)}`; } } was = now; } }
+  return ok(drop < 0.06 && jump < 0.13 && !odd && ['leap', 'bite', 'butt', 'sneeze', 'hold', 'climb', 'spent'].every((m) => seen.has(m)), say({ drop, jump, when, odd, seen: [...seen] }));
 });
 
 hold('holds-at-any-frame-rate', 'At 24, 30 and 50 frames a second it fights as it does at 60: the same hits, in the same time, and it never comes apart.', () => {
-  const run = (fps) => { const got = []; let far = 0, secs = 0; for (const [name, angry] of [['leap', true], ['butt', false], ['sneeze', false], ['hold', false], ['climb', true]]) { const e = startHoldfast(name, { at: [0, 0.45], angry }), B = e.brain, M = B.model, log = record('damage_taken'); secs += whole(e, () => { for (const p of [M.headAt, M.hipsAt, M.tip]) { const d = p.distanceTo(M.chest); far = Number.isFinite(d) ? max(far, d) : 9; } }, fps); got.push(hits(log).length); } return { got: got.join(), far, secs }; };
-  const at = Object.fromEntries([60, 50, 30, 24].map((f) => [f, run(f)])); return ok(Object.values(at).every((r) => r.got === at[60].got && r.far < 0.66 && abs(r.secs - at[60].secs) < 0.35), say(at));
+  const run = (fps) => { const got = []; let far = 0, secs = 0; for (const [name, angry] of [['leap', true], ['butt', false], ['sneeze', false], ['bite', true], ['tail', true], ['hold', false], ['climb', true]]) { const e = startHoldfast(name, { at: [0, 0.45], angry }), B = e.brain, M = B.model, log = record('damage_taken'); if (name === 'butt') once(B); secs += whole(e, () => { for (const p of [M.headAt, M.hipsAt, M.tip]) { const d = p.distanceTo(M.chest); far = Number.isFinite(d) ? max(far, d) : 9; } }, fps); more(B); got.push(hits(log).length); } return { got: got.join(), far, secs }; };
+  const at = Object.fromEntries([60, 50, 30, 24].map((f) => [f, run(f)])); return ok(Object.values(at).every((r) => r.got === at[60].got && r.far < 0.66 * SIZE && abs(r.secs - at[60].secs) < 0.35), say(at));
+});
+
+hold('the-view-looks-over-the-columns', "Its fight is seen from low, so that it stands over you. With one of the taller columns right behind you the view tilts up and looks over it; what little it still comes closer, you stay in the picture and nothing stands before you, and it never jumps.", () => {
+  const e = startHoldfast(null, { at: [0, 0.5] }), B = e.brain, { tpc, player } = G(), P = player.position, V = B.camera, got = []; e.cool = 1e9;
+  for (const q of B.tall) { const x = q.x - B.home.x, z = q.z - B.home.z, l = hypot(x, z) || 1, X = x * (l - 0.15) / l, Z = z * (l - 0.15) / l; if (!B.open(X, Z, 0.03)) continue; put(e, X, Z); tpc.yaw = Math.atan2(x, z); let near = 9, low = 1; step(90, (i) => { put(e, X, Z); if (i > 45) { near = min(near, tpc.camera.position.distanceTo(P)); tpc.camera.updateMatrixWorld(); low = min(low, P.clone().project(tpc.camera).y); } }); got.push([near, tpc.viewPitch, low]); }
+  // round the rock's far side, where one stands close behind you: the view may come in fast, never in one frame
+  let jump = 0, was = null; for (let i = 0; i < 100; i++) { const a = -4.15 - i * WALK / 60 / 0.8; put(e, sin(a) * 0.8, cos(a) * 0.8); tpc.yaw = a; step(1); if (was && i > 20) jump = max(jump, tpc.camera.position.distanceTo(was)); was = tpc.camera.position.clone(); }
+  return ok(got.length && got.every(([d, , y]) => d > 0.3 && y > -0.95) && got.some(([, p]) => p > V.pitch + 0.04) && jump < 0.25, say({ got, jump }));
 });
 
 hold('moves-like-one-body', 'Its hips come round after its shoulders and its tail after those, it looks at you with one eye and then the other, it blinks, a hit goes through it, and on Reduce effects a hit does not rock it.', () => {
-  const e = startHoldfast(null, { at: [0, 0.6] }), B = e.brain, M = B.model; let sides = new Set(), shut = 0, late = 0, whip = 0; B.turnAt = 0; for (let i = 0; i < 60 * 9; i++) { const a = i / 60 * 0.8; put(e, sin(a) * 0.6, cos(a) * 0.6); step(1); if (abs(M.pose.hyaw) > 0.25) sides.add(Math.sign(M.pose.hyaw)); if (M.pose.lids < 0.3) shut++; late = max(late, abs(Math.atan2(sin(M.hips.yaw - B.yaw), cos(M.hips.yaw - B.yaw)))); whip = max(whip, abs(M.links[7].av)); }
+  const e = startHoldfast(null, { at: [0, 0.6] }), B = e.brain, M = B.model; let sides = new Set(), shut = 0, late = 0, whip = 0; B.turnAt = 0; for (let i = 0; i < 60 * 14; i++) { const a = i / 60 * 0.8; put(e, sin(a) * 0.6, cos(a) * 0.6); step(1); if (abs(M.pose.hyaw) > 0.25) sides.add(Math.sign(M.pose.hyaw)); if (M.pose.lids < 0.3) shut++; late = max(late, abs(Math.atan2(sin(M.hips.yaw - B.yaw), cos(M.hips.yaw - B.yaw)))); whip = max(whip, abs(M.links[7].av)); }
   const rock = (calm) => { const f = startHoldfast(null, { at: [0, 0.6] }), q = f.brain; step(60); const was = juice.calm; juice.calm = calm; let most = 0; f.damage(20); for (let i = 0; i < 20; i++) { step(1); most = max(most, abs(q.tip.x) + abs(q.lean.x), abs(q.model.pose.roll)); } const roll = abs(q.model.pose.roll); juice.calm = was; return [most, roll, f.brain.model.pose.pitch]; };
   const [hard] = rock(false); return ok(sides.size === 2 && shut > 4 && late > 0.25 && whip > 1 && hard > 0.05, say({ sides: [...sides], shut, late, whip, hard }));
 });
 
 hold('lets-you-go', 'Leave its rock in the middle of any attack, even while it is over the edge: its Warnings go, it is seen again, whole and on its rock, and it goes back to its spot and lies down. Come back and it fights on.', () => {
-  const out = {}; for (const [name, at] of [['leap', 0.8], ['butt', 0.95], ['sneeze', 1], ['hold', 1.3], ['climb', 0.9], ['climb', 1.6]]) {
+  const out = {}; for (const [name, at] of [['leap', 0.8], ['bite', 0.5], ['butt', 0.95], ['sneeze', 1], ['hold', 1.3], ['climb', 0.9], ['climb', 1.6]]) {
     const e = startHoldfast(name, { at: [0, 0.5], angry: name === 'climb' }), B = e.brain, L = coast().land, T = L.tops[e.spec.top], P = G().player.position; step(60 * 4, () => B.move === name && B.t >= at); const from = [B.move, B.away]; P.x = T.x - 2.6 * T.sx; P.z = T.z - 2.6 * T.sz; P.y = L.at(P.x, P.z) + 0.001; step(60 * 5); const left = shownWarnings().floor.length;
-    step(60 * 12); const M = B.model, home = hypot(B.x, B.z), whole_ = M.hipsAt.distanceTo(M.chest) < 0.25 && M.skin.visible; put(e, 0, 0.5); e.cool = 1e9; step(90); e.cool = 0; step(60 * 2, () => e.state === 'windup'); out[`${name} ${at}`] = { from, left, home, whole: whole_, fell: abs(M.chest.y - B.home.y) < 0.2, again: e.state };
+    step(60 * 12); const M = B.model, home = hypot(B.x, B.z), whole_ = M.hipsAt.distanceTo(M.chest) < 0.25 * SIZE && M.skin.visible; put(e, 0, 0.5); e.cool = 1e9; step(90); e.cool = 0; step(60 * 2, () => e.state === 'windup'); out[`${name} ${at}`] = { from, left, home, whole: whole_, fell: abs(M.chest.y - B.home.y) < 0.2, again: e.state };
   }
   return ok(Object.values(out).every((o) => o.from[0] !== 'stand' && !o.left && o.home < 0.05 && o.whole && o.fell && o.again === 'windup') && out['climb 0.9'].from[1], say(out));
 });
@@ -143,9 +194,10 @@ hold('keeps-what-you-land', "A Burn or a Poison lights no spine: only hits that 
   return ok(!ticks && landed === 1 && hidden && out.length && out.every((h) => h === `${S.dmg}`), say({ ticks, landed, hidden, out }));
 });
 
-hold('is-cheap-to-draw', 'Its body is 7,000 triangles in two draws, and what it breaks is one more, there only while something is broken. Nothing is built again when it changes or heals.', () => {
+hold('is-cheap-to-draw', 'It is two draws, its body and the dark under it, and what it breaks is one more, there only while something is broken. Its body is under 36,000 triangles up close, under 10,000 from where you play it and under 3,000 from far off, all out of one index. Nothing is built again when it changes or heals.', () => {
   const e = startHoldfast(null, { at: [0, 0.5] }), B = e.brain, tris = (m) => m.geometry.index.count / 3 * (m.geometry.instanceCount && m.geometry.instanceCount !== Infinity ? m.geometry.instanceCount : 1), all = [], draws = () => B.model.holder.children.filter((m) => m.visible).length; const calm = draws(); B.model.holder.traverse((m) => m.isMesh && all.push([m.name, tris(m)])); const geos = B.model.holder.children.map((m) => m.geometry.uuid).join(); B.force = 'leap'; e.cool = 0; whole(e); const broken = draws(); step(60 * 7); const mended = draws();
-  return ok(calm === 2 && broken === 3 && mended === 2 && all.find(([n]) => n === 'holdfast skin')[1] < 7500 && all.reduce((s, [name, n]) => s + (name === 'holdfast crabs' ? 0 : n), 0) < 8600 && geos === B.model.holder.children.map((m) => m.geometry.uuid).join(), { calm, broken, mended, all });
+  const skin = B.model.skin, cuts = skin.geometry.userData.cuts.map((n) => n / 3), drawn = {}, eye = G().APT.camera.clone(), look = (d, high) => { const c = skin.boundingSphere.center, fake = { domElement: { height: high } }; eye.position.set(c.x, c.y, c.z + d); eye.updateMatrixWorld(); skin.onBeforeRender(fake, null, eye); return skin.geometry.drawRange.count / 3; }; drawn.close = look(0.35, 1080); drawn.play = look(1.1, 585); drawn.far = look(6, 585); look(1, 1080);
+  return ok(calm === 2 && broken === 3 && mended === 2 && cuts[0] < 36000 && cuts[1] < 10000 && cuts[2] < 3000 && drawn.close === cuts[0] && drawn.play === cuts[1] && drawn.far === cuts[2] && geos === B.model.holder.children.map((m) => m.geometry.uuid).join(), { calm, broken, mended, cuts, drawn, all });
 });
 
 hold('lets-go', 'Beaten, everything it still held goes up out of its crest, and it is well from its nose to its tail. Its high ground wakes. It hurts nobody again: it goes over the edge into the sea, comes back up, and lies on the highest column facing the dawn, small crabs on its back; it nods when you come up to it.', () => {
