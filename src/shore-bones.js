@@ -341,7 +341,7 @@ export class Bones {
   }
   settle() {
     const { random: r, place } = this; this.troop = []; this.u.uShaken.value = this.u.uRun.value.y = -1e3; this.lit = 0;
-    for (let t = 0; t < 900 && this.troop.length < HOPPERS; t++) { const a = r() * TAU, d = sqrt(r()) * 1.05, x = place.x + cos(a) * d, z = place.z + sin(a) * d; if (this.fit(x, z) && this.troop.every((h) => hypot(h.x - x, h.z - z) > 0.07)) this.troop.push({ x, z, y: this.land.at(x, z), band: this.troop.length < BANDS[0] ? 0 : this.troop.length < BANDS[0] + BANDS[1] ? 1 : 2, alarm: 0, from: { x, z }, yaw: r() * TAU, k: 0, state: 'sit', t: r() * 5, hops: 0, sunk: 0, roll: 0, nose: 0, own: (this.troop.length + 0.5) / HOPPERS, size: between(r, 0.7, 1.05) }); }
+    for (let t = 0; t < 900 && this.troop.length < HOPPERS; t++) { const n = this.troop.length, band = n < BANDS[0] ? 0 : n < BANDS[0] + BANDS[1] ? 1 : 2, first = band && this.troop.find((h) => h.band === band), a = r() * TAU, d = first ? 0.05 + 0.12 * r() : sqrt(r()) * 1.05, x = (first || place).x + cos(a) * d, z = (first || place).z + sin(a) * d; if (this.fit(x, z) && this.troop.every((h) => hypot(h.x - x, h.z - z) > (first ? 0.045 : 0.07))) this.troop.push({ x, z, y: this.land.at(x, z), band, alarm: 0, from: { x, z }, yaw: r() * TAU, k: 0, state: 'sit', t: r() * 5, hops: 0, sunk: 0, roll: 0, nose: 0, own: (this.troop.length + 0.5) / HOPPERS, size: between(r, 0.7, 1.05) }); }
     const e = this.eel = { size: 0.95, x: place.x, z: place.z, yaw: r() * TAU, up: 0, still: 0, speed: 0, shy: 0, goal: null, t: 0, round: 0, side: 1 }; for (let t = 0; t < 200; t++) { const a = r() * TAU, d = between(r, 0.5, 0.95), x = place.x + cos(a) * d, z = place.z + sin(a) * d; if (this.fit(x, z)) { e.x = x; e.z = z; break; } }
     for (const q of this.u.uTrail.value) q.set(e.x, e.z, 0); this.gone = 0;
   }
@@ -358,9 +358,9 @@ export class Bones {
   // may one of those bands be there? (by the Shellkin's map: off the roads and the fighting grounds, and out from under the plants. `over`: a road will do, on the run)
   room(x, z, over = false) { const k = this.kin, m = k ? k.may(x, z) : 0; return (m === 2 && k.open(x, z)) || (over && m === 1) || this.fit(x, z, LOOSE); }
   // Out ahead of the player, unseen: a band left behind sits down again on open salt just out of the picture, on the side the jelly is going to
-  follow(dt, { eye: E, sees }, P) {
+  follow(dt, { eye: E, sees, low }, P) {
     if (!E || (this.think = (this.think || 0) - dt) > 0) return; this.think = 0.5; const r = this.random; if (this.past) { this.wayX = P.x - this.past.x; this.wayZ = P.z - this.past.z; } this.past = { x: P.x, z: P.z };
-    for (let b = 1; b < BANDS.length; b++) {
+    for (let b = 1; b < BANDS.length - (low ? 1 : 0); b++) {
       const band = this.troop.filter((h) => h.band === b); if (!band.length || band.some((h) => hypot(h.x - E.x, h.z - E.z) < E.r + 0.7 || h.state === 'hop' || sees(h.x, h.y, h.z, 0.3))) continue;
       const l = hypot(this.wayX, this.wayZ) || 1, X = E.x + this.wayX / l * 0.6, Z = E.z + this.wayZ / l * 0.6; let best = -9, x = 0, z = 0;
       for (let i = 0; i < 24; i++) { const a = r() * TAU, d = E.r * 0.5 + (E.r * 0.5 + 0.5) * r(), px = E.x + cos(a) * d, pz = E.z + sin(a) * d; if (!this.room(px, pz) || sees(px, this.land.at(px, pz), pz, 0.35) || this.troop.some((h) => h.band !== b && hypot(h.x - px, h.z - pz) < 0.4)) continue; const s = -hypot(px - X, pz - Z) + 0.2 * r(); if (s > best) { best = s; x = px; z = pz; } }
@@ -370,24 +370,27 @@ export class Bones {
     }
   }
   // the rest of its band go too, one after another, as each sees the one before go
-  warn(h, from) { for (const o of this.troop) if (o !== h && o.band === h.band && o.alarm <= 0 && (o.state === 'sit' || o.state === 'land')) { const d = hypot(o.x - h.x, o.z - h.z); if (d < 0.3) { o.alarm = 0.04 + 0.5 * d + 0.08 * o.own; o.from.x = from.x; o.from.z = from.z; } } }
+  warn(h, from) { for (const o of this.troop) if (o !== h && o.band === h.band && o.alarm <= 0 && (o.state === 'sit' || o.state === 'land')) { const d = hypot(o.x - h.x, o.z - h.z); if (d < 0.3) { o.alarm = 0.04 + 0.5 * d + 0.08 * o.own; o.by = from; } } }
   hop(h, from, fright = true) {
     // away from it, but every one its own way: together, a fan
-    const r = this.random, away = Math.atan2(h.x - from.x, h.z - from.z) + (fright ? 1.3 * ((h.own * HOPPERS * 0.618) % 1 - 0.5) : 0); let x, z, a; for (let t = 0; t < 8; t++) { a = away + (r() - 0.5) * (0.6 + t * 0.6); const d = between(r, 0.15, 0.36) * (1 - 0.06 * t); x = h.x + sin(a) * d; z = h.z + cos(a) * d; if (h.band ? this.room(x, z, fright) : this.fit(x, z)) break; if (t === 7) { if (this.fit(h.x, h.z, h.band ? LOOSE : -1)) h.state = 'dig'; h.t = 0; return; } }
+    const r = this.random, away = Math.atan2(h.x - from.x, h.z - from.z) + (fright ? 1.3 * ((h.own * HOPPERS * 0.618) % 1 - 0.5) : 0); let x, z, a; for (let t = 0; t < 8; t++) { a = away + (r() - 0.5) * (0.6 + t * (fright ? 0.35 : 0.6)); const d = between(r, 0.15, 0.36) * (1 - 0.06 * t); x = h.x + sin(a) * d; z = h.z + cos(a) * d; if (h.band ? this.room(x, z, fright) : this.fit(x, z)) break; if (t === 7) { if (this.fit(h.x, h.z, h.band ? LOOSE : -1)) h.state = 'dig'; h.t = 0; return; } }
     const { at } = this.land, y1 = at(x, z); let high = between(r, 0.08, 0.17); for (const f of [0.2, 0.35, 0.5, 0.65, 0.8]) high = max(high, (at(h.x + (x - h.x) * f, h.z + (z - h.z) * f) + 0.015 - h.y - (y1 - h.y) * f) / (4 * f * (1 - f)));      // (over the ridge that lies in its way)
     Object.assign(h, { state: 'hop', t: 0, x0: h.x, y0: h.y, z0: h.z, x1: x, y1, z1: z, a, long: between(r, 0.34, 0.5), high, hops: h.hops + 1, fright, spin: (r() - 0.5) * 1.6 });
   }
+  // how far it is from the middle of its band; `from`: the spot right behind it as it looks there, so a hop away from that is a hop back to them
+  apart(h) { let x = 0, z = 0, n = 0; for (const o of this.troop) if (o.band === h.band) { x += o.x; z += o.z; n++; } x /= n; z /= n; h.from.x = 2 * h.x - x; h.from.z = 2 * h.z - z; return hypot(h.x - x, h.z - z); }
   hopper(h, dt, P, bug) {
     const e = this.eel, d = hypot(h.x - P.x, h.z - P.z), near = d < 0.24 && abs(h.y - P.y) < 0.3 ? P : bug(h) || (e.speed > 0.05 && hypot(h.x - e.x, h.z - e.z) < 0.17 ? e : null); h.t += dt;
     if (h.state === 'hop') { const f = min(1, h.t / h.long), q = 4 * f * (1 - f); h.x = h.x0 + (h.x1 - h.x0) * f; h.z = h.z0 + (h.z1 - h.z0) * f; h.y = h.y0 + (h.y1 - h.y0) * f + h.high * q; h.yaw = toward(h.yaw, h.a, ease(20, dt)); h.k = min(1, q * 3); h.nose = 0.9 * (1 - 2 * f); h.roll = h.spin * q; if (f === 1) { h.state = h.fright && (h.hops > 2 || this.random() < 0.3) && (!h.band || this.fit(h.x, h.z, LOOSE)) ? 'dig' : 'land'; h.t = -0.12 * this.random(); h.roll = h.k = 0; h.y = h.y1; this.lies(h); } return; }
     if (h.state === 'dig') { h.sunk = min(1, h.sunk + dt * 2.2); h.roll = 0.35 * sin(h.t * 45) * (1 - h.sunk); if (h.sunk === 1) { h.state = 'under'; h.t = -between(this.random, 2.5, 7); h.roll = 0; } return; }
     if (h.state === 'under') { if (h.t > 0 && d > 0.42) { h.state = 'rise'; h.hops = 0; } return; }
     if (h.state === 'rise') { h.sunk = max(0, h.sunk - dt * 1.1); h.roll = 0.2 * sin(h.t * 30) * h.sunk; if (near) h.state = 'dig'; else if (!h.sunk) { h.state = 'sit'; h.roll = 0; h.t = 0; } return; }
-    if (h.alarm > 0 && (h.alarm -= dt) <= 0) return this.hop(h, h.from);
+    if (h.alarm > 0 && (h.alarm -= dt) <= 0) return this.hop(h, h.by);      // (from where that is by now)
     if (near && h.t > 0.05) { this.warn(h, near); return this.hop(h, near); }
     if (h.state === 'land') { if (h.t > 0.25) h.state = 'sit'; return; }
     // left alone it turns about, and now and then hops a little for nothing
-    h.hops = 0; if (h.t > 2 + 4 * h.own) { h.t = 0; if (this.random() < 0.6) this.hop(h, { x: h.x + this.random() - 0.5, z: h.z + this.random() - 0.5 }, false); else h.turn = h.yaw + (this.random() - 0.5) * 2.4; } if (h.turn !== undefined) { h.yaw = toward(h.yaw, h.turn, ease(6, dt)); this.lies(h); } h.k = 0.06 + 0.06 * sin(this.t * 2.4 + h.own * 40);
+    // (and those of a band back to one another, a hop or two at a time)
+    h.hops = 0; const lone = h.band ? this.apart(h) : 0; if (h.t > (lone > 0.16 ? 0.5 + 1.2 * h.own : 2 + 4 * h.own)) { h.t = 0; if (lone > 0.16) this.hop(h, h.from, false); else if (this.random() < 0.6) this.hop(h, { x: h.x + this.random() - 0.5, z: h.z + this.random() - 0.5 }, false); else h.turn = h.yaw + (this.random() - 0.5) * 2.4; } if (h.turn !== undefined) { h.yaw = toward(h.yaw, h.turn, ease(6, dt)); this.lies(h); } h.k = 0.06 + 0.06 * sin(this.t * 2.4 + h.own * 40);
   }
   lies(h) { const { at } = this.land, s = sin(h.yaw) * 0.012, c = cos(h.yaw) * 0.012; h.nose = Math.atan2(at(h.x + s, h.z + c) - at(h.x - s, h.z - c), 0.024); }
   // it goes its own way, well off the jelly, and looks when that has stopped; when the jelly comes at it, it dives and goes elsewhere
@@ -409,16 +412,17 @@ export class Bones {
     if (dt <= 0) return; this.kin ||= view.shore?.parts.find((p) => p.kin)?.kin;
     // how far the river's coming has got here: what grows on them, and where birds may land
     if ((this.bugs -= dt) < 0) { this.bugs = 0.2; const w = this.awakeAt(this.place.x, this.place.z); if (abs(w - this.awake) > 0.004) this.wake(w); this.threats = bugs.filter((b) => !b.dead && !b.proxy && (this.near(b.pos.x, b.pos.z) || this.troop.some((h) => h.band && hypot(b.pos.x - h.x, b.pos.z - h.z) < 0.5))); }
-    this.follow(dt, view, P); this.hoppersOn(dt, P, close, view.sees); if (!close) return;
+    this.follow(dt, view, P); this.hoppersOn(dt, P, close, view.sees, view.low); if (!close) return;
     const dx = P.x - this.last.x, dz = P.z - this.last.z, step = hypot(dx, dz); this.last.copy(P); this.slow = step / dt > 0.04 ? 0 : this.slow + dt;
     const s = this.under_(P); if (s > CHEST[0] - 0.05 && this.t - this.lit > 6.5) this.run(s); else if (s < 0 && hypot(P.x - this.foot.x, P.z - this.foot.z) < 0.16 && P.y < this.y0 + 0.2 && this.t - this.lit > 6.5) this.run(0.02);
     this.dig(dt, P);
     if (this.eel.up > 0.02) { const { mesh, data } = this.eyes, e = this.eel; data.array.set([e.x, this.land.at(e.x, e.z) + 0.002, e.z, e.size, e.yaw, min(1, e.up * 1.04) - 0.05 * max(0, sin(this.t * 1.7)) ** 30, 0, 0.4]); mesh.geometry.instanceCount = 1; upload(data, 8); }
   }
   // the troop: every band but the first wherever it is, the first only while the bones are near
-  hoppersOn(dt, P, close, sees) {
-    for (const h of this.troop) if (h.band || close) this.hopper(h, dt, P, this.bugBy ||= (q) => this.threats.find((b) => hypot(b.pos.x - q.x, b.pos.z - q.z) < 0.12 + b.r)?.pos);
-    { const { mesh, data } = this.hoppers, A = data.array; let o = 0; for (const h of this.troop) { if (h.sunk > 0.98 || !(h.band || close) || (sees && !sees(h.x, h.y, h.z, 0.4))) continue; A[o++] = h.x; A[o++] = h.y - (0.001 + 0.024 * h.sunk) * h.size; A[o++] = h.z; A[o++] = h.size; A[o++] = h.yaw; A[o++] = h.k; A[o++] = h.roll + Math.round(h.nose * 50) * TAU; A[o++] = h.own; } mesh.geometry.instanceCount = o / 8; upload(data, o); }
+  hoppersOn(dt, P, close, sees, low) {
+    const on = (h) => (h.band ? !low || h.band < 2 : close);      // (Low graphics: a band fewer)
+    for (const h of this.troop) if (on(h)) this.hopper(h, dt, P, this.bugBy ||= (q) => this.threats.find((b) => hypot(b.pos.x - q.x, b.pos.z - q.z) < 0.12 + b.r)?.pos);
+    { const { mesh, data } = this.hoppers, A = data.array; let o = 0; for (const h of this.troop) { if (h.sunk > 0.98 || !on(h) || (sees && !sees(h.x, h.y, h.z, 0.4))) continue; A[o++] = h.x; A[o++] = h.y - (0.001 + 0.024 * h.sunk) * h.size; A[o++] = h.z; A[o++] = h.size; A[o++] = h.yaw; A[o++] = h.k; A[o++] = h.roll + Math.round(h.nose * 50) * TAU; A[o++] = h.own; } mesh.geometry.instanceCount = o / 8; upload(data, o); }
   }
   // a: how awake it is here, 0..1
   wake(a) {

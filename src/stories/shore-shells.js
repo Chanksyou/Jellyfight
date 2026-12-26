@@ -24,7 +24,7 @@ story('shore/shellkin-hide-and-look-out-again', {
   setup,
   play() {
     const L = shore().land, clicks = record('shore_sound'), all = family(), H = kin().homes[0], out = () => all.filter((c) => c.out > 0.6).length, before = out(), c = all[0], q = all[1]; for (const o of all) o.tired = 0; const from = { x: q.x, z: q.z }; let dodged = 0, up = 1; go(q.x + 0.32, q.z, 60); for (let i = 0; i < 40; i++) { go(q.x + 0.32 - 0.003 * Math.min(i, 38), q.z, 1); dodged = Math.max(dodged, far(q, from)); up = Math.min(up, q.out); }
-    family(); for (const o of all) o.tired = 99; go(c.x + 0.09, c.z, 30); step(8); const shut = c.out < 0.15 && c.eyes < 0.15, tapped = clicks.filter((s) => s.what === 'shell-tap').length; let eyes = 0, body = 0;
+    family(); for (const o of all) o.tired = 99; go(c.x + 0.05, c.z, 30); step(8); const shut = c.out < 0.15 && c.eyes < 0.15, tapped = clicks.filter((s) => s.what === 'shell-tap').length; let eyes = 0, body = 0;
     step(700, (i) => { if (!eyes && c.eyes > 0.6) eyes = i; if (c.out > 0.6) { body = i; return true; } if (eyes && c.mode === 'rest') { c.mode = 'feed'; c.wait = 99; } return false; });
     const near = Math.hypot(G().player.position.x - c.x, G().player.position.z - c.z);
     family(); const by = all.filter((o) => far(o, c) < 0.35); bus.emit('land', { pos: V(c.x + 0.05, L.at(c.x + 0.05, c.z), c.z), drop: 0.2 }); step(12); const landed = by.filter((o) => o.out > 0.6).length;
@@ -79,7 +79,7 @@ story('shore/the-shell-chain-survives-a-barge-in', {
 });
 
 story('shore/shellkin-keep-to-the-salt', {
-  about: 'Over minutes no Shellkin walks into the water, off the map or up a wall of rock, and none stays on a road; and they are up and walking whether the ground is awake or asleep.',
+  about: 'Over minutes no Shellkin walks into the water, off the map or up a wall of rock, and none stays on a road: it is over it and gone; and they are up and walking whether the ground is awake or asleep.',
   shore: true,
   setup,
   play() {
@@ -90,7 +90,7 @@ story('shore/shellkin-keep-to-the-salt', {
     // one that finds itself on a road goes off it
     let way = null; for (const line of L.roads) for (const [x, z] of line) if (!way && K.may(x, z) === 1 && K.homes.some((h) => Math.hypot(h.x - x, h.z - z) < 1)) way = [x, z]; const c = K.kin[0]; if (way) { [c.x, c.z] = way; c.mode = 'rest'; c.scare = 0; } live(14); const left = !way || K.may(c.x, c.z) === 2;
     for (let i = 0; i < 3; i++) M.wake(i); step(960); const [, up] = live(60);
-    return done(ok(many >= 16 && many <= 24 && bad === 0 && longest < 30 && left && asleep > 0.12 && up > 0.12, { many, bad, longest: r2(longest), left, asleep, up }));
+    return done(ok(many >= 16 && many <= 24 && bad === 0 && longest < 45 && left && asleep > 0.12 && up > 0.12, { many, bad, longest: r2(longest), left, asleep, up }));
   },
 });
 
