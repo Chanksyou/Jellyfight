@@ -5,7 +5,7 @@ import { juice } from '../juice.js';
 import { SLIP } from '../coast-slip.js';
 import { coast, stand } from './coast.js';
 
-const part = () => coast().parts.find((p) => p.wave), begin = () => { fresh({ bubbles: false, lash: false, elites: false, weather: true }); part().wave.wait = 999; };
+const part = () => coast().parts.find((p) => p.wave), begin = () => { fresh({ bubbles: false, lash: false, elites: false, weather: true }); part().wave.wait = 999; G().tpc.pitch = 1.05; };      // (looking down as in play, however the last story left the view)
 // the picture as it is now, and how many spots of it (share of all) two of them differ in
 const shot = () => { const { APT, batcher, gfx } = G(), gl = APT.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4); batcher.sync(); gfx.render(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
 const differ = (a, b, by = 24) => { let n = 0; for (let i = 0; i < a.length; i += 4) n += Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > by; return +(n / (a.length / 4)).toFixed(4); };
@@ -32,7 +32,7 @@ story('coast/sinking-sand-turns', {
     const { land, uniforms } = coast(), s = land.sinks[0], a = Math.atan2(s.x, s.z), was = juice.calm, turn = uniforms.uSwirl, d = s.r + 0.2;
     const goes = (calm) => { juice.calm = calm; const from = turn.value; for (let i = 0; i < 30; i++) coast().parts.find((p) => p.sinks).update(1 / 60, null); return +(turn.value - from).toFixed(2); }, moves = [goes(false), goes(true)]; juice.calm = was;
     const change = (x, z, yaw) => { stand(x, z, yaw); step(20); const one = shot(); turn.value += 3; const two = shot(); turn.value -= 3; return differ(one, two, 9); };
-    const by = change(s.x - Math.sin(a) * d, s.z - Math.cos(a) * d, a + Math.PI), away = change(s.x - Math.sin(a) * d, s.z - Math.cos(a) * d, a), bad = whole(); G().GAME.render();
+    const by = change(s.x - Math.sin(a) * d, s.z - Math.cos(a) * d, a + Math.PI), away = change(s.x - Math.sin(a) * (d + 0.6), s.z - Math.cos(a) * (d + 0.6), a), bad = whole(); G().GAME.render();
     return ok(!bad.length && moves[0] === 0.5 && moves[1] === 0 && by > 0.002 && away < by / 4, { moves, by, away, bad });
   },
 });

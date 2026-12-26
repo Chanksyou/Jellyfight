@@ -63,7 +63,7 @@ export function brow(land, ways) {
   return all.filter((q) => q.length > 3);
 }
 
-const SLOTS = 3, U = 23, V = 29, PUFFS = 24, GRAINS = 40, _d = new THREE.Vector3(), _a = new THREE.Vector3(), mix = (a, b, k) => a + (b - a) * k;
+const SLOTS = 3, U = 19, V = 25, PUFFS = 24, GRAINS = 40, _d = new THREE.Vector3(), _a = new THREE.Vector3(), mix = (a, b, k) => a + (b - a) * k;
 // How far down the sand has got, `t` s after the crest began to hum: a little of it trickles first. The shader has the same, torn into tongues
 const gone = (t) => { const x = Math.min(1, Math.max(0, (t - SLIP.hum) / SLIP.runs)); return 1 - (1 - x) * (1 - x); };
 const side = (u) => mix(0.3, 1, smooth(1, 0.5, Math.abs(u)));
@@ -85,14 +85,14 @@ float thickAt(float v, float front, float run, float t) { float x = goneAt(t), d
 // where the crest has split: cracks along it one behind another, the first at the very lip. Each opens from the middle out and gapes as the hum goes on
 float splitAt(vec4 r, float own, vec4 b, vec4 c) {
   float k = clamp(r.w / ${SLIP.hum.toFixed(2)}, 0.0, 1.0), all = 0.0;
-  for (int i = 0; i < 3; i++) { float n = float(i), at = 0.004 + 0.034 * n + 0.034 * (texture2D(uNoise, vec2(r.x * 0.42 + own + n * 0.37, 0.2 * n)).g - 0.5) + 0.016 * (c.g - 0.5) + 0.02 * (b.r - 0.5), open_ = smoothstep(0.12 * n, 0.45 + 0.2 * n, k), reach = open_ * (1.08 - 0.22 * n);
+  for (int i = 0; i < 3; i++) { float n = float(i), at = 0.004 + 0.034 * n + 0.034 * (texture2D(uNoise, vec2(r.x * 0.42 + own + n * 0.37, 0.2 * n)).g - 0.5) + 0.016 * (c.g - 0.5) + 0.02 * (b.r - 0.5), open_ = smoothstep(0.12 * n, 0.45 + 0.2 * n, k), reach = max(1e-4, open_ * (1.08 - 0.22 * n));
     float gape = uSlipLook.y * open_ * (1.0 - 0.25 * n) * smoothstep(reach, reach * 0.55, abs(r.x)) * (0.1 + 1.9 * smoothstep(0.25, 0.75, b.a)) * (i == 0 ? 1.0 : 1.0 - 0.8 * goneAt(r.w)); all = max(all, smoothstep(gape + 0.0015, gape * 0.45, abs(r.y - at)) * step(0.0005, gape)); }
   return all;
 }
 // threads of sand that trickle out of them, each from its own moment on, further and further, and spread a little at the end
 float rillAt(vec4 r, float own, vec4 c) {
   float k = clamp(r.w / ${SLIP.hum.toFixed(2)}, 0.0, 1.0), x = r.x * 7.5 + 1.5 * (texture2D(uNoise, vec2(r.y * 0.8, own + r.x * 0.15)).r - 0.5) + 0.7 * (texture2D(uNoise, vec2(r.y * 2.7, r.x * 0.3)).g - 0.5), cell = floor(x), n = fract(sin(cell * 91.7 + own * 47.3) * 4375.5), m = fract(n * 37.7), far = r.z * (0.25 + 0.5 * m) * smoothstep(0.1 + 0.4 * n, 1.05, k), d = far - r.y;
-  float wide = (0.07 + 0.1 * m + 0.16 * smoothstep(0.09, 0.0, d)) * smoothstep(0.0, 0.03, far) * (0.85 + 0.5 * (c.g - 0.2)), run = texture2D(uNoise, vec2(x * 0.6, r.y * 1.6 - r.w * 1.5)).g;
+  float wide = max(1e-4, (0.07 + 0.1 * m + 0.16 * smoothstep(0.09, 0.0, d)) * smoothstep(0.0, 0.03, far) * (0.85 + 0.5 * (c.g - 0.2))), run = texture2D(uNoise, vec2(x * 0.6, r.y * 1.6 - r.w * 1.5)).g;
   return smoothstep(wide, wide * 0.5, abs(x - cell - 0.3 - 0.4 * m)) * smoothstep(0.0, 0.03, d + 0.03 * (c.b - 0.5)) * smoothstep(0.0, 0.012, r.y - 0.004) * smoothstep(0.95, 0.8, abs(r.x)) * (0.55 + 0.9 * run);
 }
 #endif
