@@ -1,0 +1,3 @@
+Short: Hidden coast: the Holdfast is bigger, fiercer, and doesn't let up.
+
+makes the Holdfast (`?coast=7`) half as big again, a metre from nose to tail, with a horned, salt-crusted head, slit eyes under heavy brows, two rows of teeth, a tall ragged crest, a spiked tail, barnacles, and cracks in its skin that glow red, hotter when it is angry. It no longer stands still between attacks: it prowls round you, its back swinging, and snarls. It has a new attack, a bite, for whoever stays close ahead of it. It leaps, charges and whips its tail twice in a row, and once more of everything when it is angry; each further round comes quicker, but leaves you as long to walk out of it as the first.
