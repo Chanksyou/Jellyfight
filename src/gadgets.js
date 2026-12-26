@@ -202,7 +202,8 @@ export class Gadgets {
     this.beam.material.color.set(focusColor);
     const focusMat=new THREE.MeshBasicMaterial({color:focusColor,transparent:true,opacity:.6,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true});
     this.focus=new THREE.Group();
-    this.focusRing=new THREE.Mesh(new THREE.RingGeometry(.8,1,32).rotateX(-Math.PI/2),focusMat);
+    // (the new world's is a crescent: a whole ring on the end of the beam reads as a magnifying glass)
+    this.focusRing=new THREE.Mesh((this.wild?new THREE.RingGeometry(.86,1,32,1,.8,3.4):new THREE.RingGeometry(.8,1,32)).rotateX(-Math.PI/2),focusMat);
     this.focusCore=new THREE.Mesh(new THREE.CircleGeometry(1,24).rotateX(-Math.PI/2),focusMat);
     this.focus.add(this.focusRing,this.focusCore);this.group.add(this.focus);this.focus.visible=false;
     this.chordReady=new THREE.Mesh(this.looks.geo.arc,focusMat);this.group.add(this.chordReady);this.chordReady.visible=false;
