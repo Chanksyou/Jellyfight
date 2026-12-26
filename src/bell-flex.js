@@ -64,7 +64,12 @@ export function bend(s, w, t3, u, out) {
 // one jelly's uniform, shared by every material on its bell
 const owner = new WeakMap(), skins = new WeakMap(), still = { value: { x: 0, y: 0, z: 1 } };
 // what a finish draws on the shell (wild-finishes.js growSkin): compiled in with the bend
-export const wearSkin = (m, skin) => { if (skin) skins.set(m, skin); };
+export const wearSkin = (m, skin) => { if (skin) { skins.set(m, skin); skin.uniforms.uRest.value = m.opacity; } };
+// a finish paints over its material's colours: a copy that changes those (a Mirage, the dried-out jelly) says so here too
+export function tintSkin(m, color, mix, glow = 1) {
+  const u = skins.get(m)?.uniforms;
+  if (u) { u.uAs.value.copy(color); u.uAsMix.value = mix; u.uAsGlow.value = glow; }
+}
 function patch(m, shader, head, glsl) {
   shader.uniforms.bellFlex = owner.get(m) || still;   // (a copy of a patched material keeps the rest shape)
   shader.vertexShader = shader.vertexShader
@@ -100,6 +105,8 @@ export function freezeBell(m, copy = m.clone()) {
   const own = TINT_BASE.get(m) || m.onBeforeCompile;   // (under the baked light's tint, baked-light.js)
   if (own !== onBeforeCompile && own !== onFaceCompile) return m;
   copy.onBeforeCompile = m.onBeforeCompile; copy.customProgramCacheKey = m.customProgramCacheKey;
-  owner.set(copy, { value: owner.get(m).value.clone() }); wearSkin(copy, skins.get(m));
+  owner.set(copy, { value: owner.get(m).value.clone() });
+  const skin = skins.get(m);   // (with a tint of its own, held as it looks right now)
+  if (skin) skins.set(copy, skin.copy());
   return copy;
 }

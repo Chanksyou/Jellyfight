@@ -70,18 +70,26 @@ export const WILD_FINISHES = {
 
 // The skin of one jelly's shell: what bell-flex.js compiles in, and the clock character.js runs
 export function growSkin(id, base, acc, top) {
-  const { head, skin } = WILD_FINISHES[id], uniforms = { uBase: { value: base.clone() }, uAcc: { value: acc.clone() }, uTop: { value: top }, uSkinT: { value: 0 }, uLive: { value: 1 }, uDry: { value: 0 }, uDryTint: { value: new THREE.Color(LOOK.color('sun-dry-tint', '#5e4b32')) } };
+  const { head, skin } = WILD_FINISHES[id], uniforms = { uBase: { value: base.clone() }, uAcc: { value: acc.clone() }, uTop: { value: top }, uSkinT: { value: 0 }, uLive: { value: 1 }, uDry: { value: 0 }, uDryTint: { value: new THREE.Color(LOOK.color('sun-dry-tint', '#5e4b32')) },
+    uRest: { value: 1 }, uAs: { value: new THREE.Color() }, uAsMix: { value: 0 }, uAsGlow: { value: 1 } };
+  return skinOf(id, head, skin, uniforms);
+}
+function skinOf(id, head, skin, uniforms) {
   return {
+    copy: () => skinOf(id, head, skin, Object.fromEntries(Object.entries(uniforms).map(([k, { value }]) => [k, { value: value.clone ? value.clone() : value }]))),
     key: id, uniforms,   // uLive: how brightly it is lit just now (a hit, low Health, joy), as the inner bell is; uDry: dried out by the sun
+    // uRest: the material's own opacity, so that fading the material fades the skin; uAs…: a copy's colour (bell-flex.js tintSkin)
     compile(shader) {
       Object.assign(shader.uniforms, uniforms);
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vP, vE;')
         .replace('#include <project_vertex>', '#include <project_vertex>\nvP = position; vE = -mvPosition.xyz * mat3(modelViewMatrix);');   // (turned back into the bell's own space)
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', `#include <common>\nvarying vec3 vP, vE; uniform vec3 uBase, uAcc; uniform float uTop, uSkinT, uLive, uDry; uniform vec3 uDryTint;${head}`)
-        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n{ vec3 eye = normalize(vE); float nv = saturate(abs(dot(normal, normalize(vViewPosition))));${skin}
-        totalEmissiveRadiance *= uLive; diffuseColor.rgb = mix(diffuseColor.rgb, uDryTint, 0.5 * uDry); }`);
+        .replace('#include <common>', `#include <common>\nvarying vec3 vP, vE; uniform vec3 uBase, uAcc; uniform float uTop, uSkinT, uLive, uDry, uRest, uAsMix, uAsGlow; uniform vec3 uDryTint, uAs;${head}`)
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n{ float seen = diffuseColor.a / uRest; vec3 eye = normalize(vE); float nv = saturate(abs(dot(normal, normalize(vViewPosition))));${skin}
+        totalEmissiveRadiance *= uLive; diffuseColor.rgb = mix(diffuseColor.rgb, uDryTint, 0.5 * uDry);
+        diffuseColor.rgb = mix(diffuseColor.rgb, uAs, uAsMix); diffuseColor.a *= seen;
+        totalEmissiveRadiance = mix(totalEmissiveRadiance, uAs * dot(totalEmissiveRadiance, vec3(0.33)), uAsMix) * uAsGlow; }`);
     },
   };
 }

@@ -6,6 +6,7 @@ import { LIGHT, NEEDS, PRICES, FEATS_KEY, PEARLS_KEY, bank, buy, closed, feats, 
 import { FOUND_KEY } from '../collection.js';
 import { WILD_HATS, WILD_PATTERNS } from '../wild.js';
 import { WILD_FINISHES } from '../wild-finishes.js';
+import { tintSkin } from '../bell-flex.js';
 import { G, fresh, ok, step, story, stub } from './kit.js';
 
 const each = Object.entries(LIGHT).flatMap(([key, ids]) => Object.entries(ids).map(([id, rule]) => [key, id, rule]));
@@ -128,6 +129,52 @@ story('light-looks/the-end-names-what-is-for-sale', {
       stub(run, 'board', null); run.phase = 'dead'; run.endRun('You were popped', 'dead', 'Try again');
       const end = document.querySelector('.jf-modal')?.innerText || '';
       return ok(/New to buy\s*Ghost caps/.test(end) && !/Fern ring/.test(end), { end: end.slice(0, 300) });
+    } finally { menus.close(); }
+  }),
+});
+
+story('light-looks/copies-fade-and-dry-out', {
+  about: 'A copy of the jelly fades and changes colour in a new world finish or a hat with clear parts, as in any other: a Mirage at a tenth of its strength is nearly gone, and a dried-out jelly\'s bell loses its glow.',
+  setup() {},
+  readback: true,
+  play() {
+    const size = 64, R = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true }), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.01, 50), out = {}, gl = R.getContext();
+    R.setPixelRatio(1); R.setSize(size, size, false); scene.background = new THREE.Color('#101010'); scene.add(new THREE.HemisphereLight('#ffffff', '#808080', 2));
+    cam.position.set(0.6, 1.3, 3); cam.lookAt(0, 0.8, 0);
+    const shot = () => { R.render(scene, cam); const d = new Uint8Array(size * size * 4); gl.readPixels(0, 0, size, size, gl.RGBA, gl.UNSIGNED_BYTE, d); return d; };
+    const apart = (a, b) => { let n = 0; for (let i = 0; i < a.length; i++) n = Math.max(n, Math.abs(a[i] - b[i])); return n; };
+    try {
+      const none = shot();
+      for (const look of [...Object.keys(WILD_FINISHES).map((finish) => ({ finish })), ...['saltspires', 'ghostshell', 'stillclaw'].map((top) => ({ top }))]) {
+        const c = buildCharacter({ ...look }, 1), id = look.finish || look.top, mats = [];
+        c.update(0.01, { speed: 0, walkSpeed: 1, grounded: true, vy: 0 });
+        c.root.traverse((o) => { if (o.material) { mats.push(o.material); const mine = look.top ? o.material.userData.wild : o.material.customProgramCacheKey?.().includes(id); o.visible = true; if (!mine) o.layers.set(30); } });
+        scene.add(c.root);
+        const own = mats.map((m) => m.opacity), whole = shot(), full = apart(whole, none), fade = (k) => mats.forEach((m, i) => { m.transparent = true; m.depthWrite = false; m.needsUpdate = true; m.opacity = own[i] * k; });
+        // (a hat's clear parts lie over one another: what tells is that nothing of it shows brighter, faded, than it did whole)
+        fade(0.03); const faint = apart(shot(), none); let husk = 0, over = 0;
+        if (look.top) { fade(0.38); const d = shot(); for (let i = 0; i < d.length; i++) over = Math.max(over, d[i] - whole[i]); }
+        if (look.finish) { mats.forEach((m, i) => { m.opacity = own[i]; m.emissive?.set('#000000'); tintSkin(m, new THREE.Color('#000000'), 1, 0); }); const d = shot(); for (let i = 0; i < d.length; i += 4) husk = Math.max(husk, d[i], d[i + 1], d[i + 2]); }
+        out[id] = { full, faint, husk, over, ok: full > 60 && faint < (look.finish ? 25 : 80) && husk < 60 && over < 110 };
+        scene.remove(c.root); c.dispose();
+      }
+      return ok(Object.values(out).every((o) => o.ok), out);
+    } finally { R.dispose(); R.forceContextLoss(); }
+  },
+});
+
+story('light-looks/a-run-from-before-carries-on', {
+  about: 'A run saved before the new world\'s looks existed carries on, and its end screen doesn\'t name what was already for sale.',
+  setup() { fresh({ elites: false }); },
+  play: () => clean(() => {
+    const { run, menus } = G();
+    try {
+      localStorage.setItem(FEATS_KEY, JSON.stringify({ elite_veilcrane: 1 }));
+      const C = run.carryOver(); delete C.openedBefore; stub(run, 'carry', C);
+      run.start();
+      stub(run, 'board', null); run.phase = 'dead'; run.endRun('You were popped', 'dead', 'Try again');
+      const end = document.querySelector('.jf-modal')?.innerText || '';
+      return ok(!!C && end && !/New to buy/.test(end), { carried: !!C, end: end.slice(0, 200) });
     } finally { menus.close(); }
   }),
 });
