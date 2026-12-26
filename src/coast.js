@@ -257,7 +257,7 @@ class Coast {
       id, duration, clock, music, track, treasures,
       // the last act, so the hardest of the four: first guesses, nobody has played them yet. (Its bugs are made for act 4's grown jelly, 700 Health and up: here it has only just set out)
       toughness: 0.15, power: 1, xpMult, eliteHp: 1,
-      name: 'The Morrowstrand', subtitle: 'A test world', rooms: ['Coast'], parts: [],
+      name: 'The Morrowstrand', subtitle: 'A test world', won: 'Your jelly is free. The whole sea is home.', rooms: ['Coast'], parts: [],
       tick: (run, dt) => { if (run.t < this.ran) this.sleep(); this.ran = run.t; for (const p of this.parts) p.tick?.(run, dt); },   // (a new night: it is all as it was)
       test: true,                          // never saved, never scored: every run here is a dev run (run.js)
       wading: (p) => { const d = this.deep(p.x, p.z); return d > 0.012 && p.y < this.level(p.x, p.z) - 0.008; },

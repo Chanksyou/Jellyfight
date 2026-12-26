@@ -12,7 +12,7 @@ const R = 48000, MASTER = 0.55, round = (o) => JSON.parse(JSON.stringify(o, (k, 
 // how many shapes each has (`size`), and what a phone's speaker (nothing much under 400 Hz) must be left with of it: most of an attack or a Warning, less of what is only heard
 const SIZES = { 'farbell-ribs': [0.5, 1.8], 'farbell-lash': [0, 0.5, 1], 'farbell-chooses': [0, 1], 'farbell-undertow': [0.8, 3], 'farbell-grasp': [0.6, 1.2], 'farbell-surge': [0.5, 0.8], 'farbell-roar': [0.4, 1] };
 const LEAST = { 'farbell-breath': 0.33, 'farbell-step': 0.33, 'farbell-change': 0.33, 'farbell-selves': 0.33, 'farbell-stands': 0.33, 'farbell-end': 0.33, 'farbell-toll': 0.52, 'farbell-swallow': 0.6, 'farbell-inside': 0.55,
-  'farbell-break': 0.45, 'farbell-swing': 0.42, 'farbell-slam': 0.4, 'farbell-grasp': 0.42, 'farbell-sinks': 0.36, 'farbell-surge': 0.5, 'farbell-roar': 0.6, 'farbell-rage': 0.4, 'farbell-growl': 0.22, 'farbell-foot': 0.5, 'farbell-jaws': 0.5, 'farbell-calls': 0.5 };   // (the rest: 0.7. What comes from under the floor has real weight, and is told again above it)
+  'farbell-break': 0.45, 'farbell-swing': 0.42, 'farbell-slam': 0.4, 'farbell-grasp': 0.42, 'farbell-sinks': 0.36, 'farbell-surge': 0.5, 'farbell-roar': 0.6, 'farbell-rage': 0.4, 'farbell-growl': 0.22, 'farbell-foot': 0.5, 'farbell-jaws': 0.5, 'farbell-calls': 0.5, 'farbell-out': 0.4, 'farbell-free': 0.45 };   // (the rest: 0.7. What comes from under the floor has real weight, and is told again above it)
 const WARNINGS = { 'farbell-ribs': 0.8, 'farbell-leap': 0.7, 'farbell-toll-up': 0.7, 'farbell-light': 0.7, 'farbell-undertow': 0.8, 'farbell-wave-up': 0.7, 'farbell-swallow': 0.7 };
 // each of `calls` ([[kind, size, take], ...] together, for `secs`) in its own stretch of one render: both sides of it, how many voices it took, and what of it is above 400 Hz
 async function render(calls) {
@@ -116,6 +116,6 @@ story('coast/farbell-sound-asked-for-on-the-bus', {
     const takes = {}, k = []; for (const kind of names) stub(FARBELL[kind], 'play', (c, o, t, n, hard, take) => { (takes[kind] ||= []).push(take); }); const once = A.once; stub(A, 'once', function (e, ear, quiet) { k.push(quiet); return once.call(this, e, ear, quiet); }); stub(G().run, 'ambienceState', () => ({ boss: true, off: false }));
     for (let i = 0; i < 6; i++) for (const kind of names) { Object.assign(A, { stirred: {}, ringing: [] }); bus.emit('coast_sound', { kind, pos: P, size: 0.5 }); }
     const varied = names.every((q) => takes[q].length === 6 && takes[q].every((v, i) => v < FARBELL[q].takes && v !== takes[q][i - 1])), full = k.every((v) => v === 1);
-    return ok(names.length === 41 && names.every((q) => SOUNDS[q] === FARBELL[q]) && !wrong.length && locked === 0 && muted === 0 && on === names.length && again === 0 && varied && full && room, { sounds: names.length, wrong, locked, muted, on, again, varied, full, steps });
+    return ok(names.length === 43 && names.every((q) => SOUNDS[q] === FARBELL[q]) && !wrong.length && locked === 0 && muted === 0 && on === names.length && again === 0 && varied && full && room, { sounds: names.length, wrong, locked, muted, on, again, varied, full, steps });
   },
 });

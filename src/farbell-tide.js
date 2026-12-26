@@ -340,6 +340,8 @@ export class Tide {
     const far = new Float32Array(W * W).fill(1e9), next = this.next = new Int32Array(W * W).fill(-1), H = Float32Array.from({ length: W * W }, (_, k) => land.at(on(k % W), on(k / W | 0))), cost = Float32Array.from(hard, (h, k) => { if (h) return 14; const i = k % W, j = k / W | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (i + a >= 0 && j + b >= 0 && i + a < W && j + b < W && hard[k + b * W + a]) return 8; return 1; }); far[square(-this.toDawn.x * START, -this.toDawn.z * START)] = 0;
     for (let go = 0, more = true; more && go < 60; go++) { more = false; for (let q = 0; q < W * W; q++) { const k = go % 2 ? W * W - 1 - q : q, i = k % W, j = k / W | 0; if (!far[k]) continue; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { if ((!a && !b) || i + a < 0 || j + b < 0 || i + a >= W || j + b >= W) continue; const o = k + b * W + a, up = H[o] - H[k], d = far[o] + SQ * hypot(a, b) * (cost[k] + cost[o]) / 2 + (up > 0 ? 5 * up : 0); if (d < far[k] - 1e-5) { far[k] = d; next[k] = o; more = true; } } } }
   }
+  // those squares: where, and how near its middle the jelly may come
+  stands() { const out = []; for (let k = 0; k < W * W; k++) if (this.hard[k]) out.push({ x: on(k % W), z: on(k / W | 0), r: 0.105 }); return out; }
   // the way from P: along those squares, its corners worn off. On the flat already, it is only let drift a hand's breadth
   lead(P, player) {
     this.ways(); const { next, hard } = this, { land } = this.coast, X = [P.x], Z = [P.z], sx = -this.toDawn.x * START, sz = -this.toDawn.z * START, r0 = hypot(P.x, P.z), near = r0 < ARENA - 0.12;

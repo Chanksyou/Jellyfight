@@ -242,9 +242,20 @@ export const FARBELL = {
   // The Elderbell, from the land, very far off: its beat (sfx.js underBeat: two soft strokes, then its glass hum), on this place's note instead of its own, with every edge the distance has taken off it,
   // and once more, fainter, off the water. Nothing in it is out of tune, and nothing in it is torn: the fight is over
   'farbell-calls': { level: 0.13, reach: 60, gap: 1, long: 4.4, takes: 2, play(c, out, t, n, hard, take) {
-    const far = c.createBiquadFilter(), late = c.createDelay(1), less = c.createGain(); far.type = 'lowpass'; far.frequency.value = 1100; far.Q.value = 0.3; far.connect(out); late.delayTime.value = 0.43; less.gain.value = 0.26; far.connect(late).connect(less); less.connect(aside(c, out, take ? 0.5 : -0.5));
+    const far = c.createBiquadFilter(), late = c.createDelay(1), less = c.createGain(), thin = c.createGain(); far.type = 'lowpass'; far.frequency.value = 1100; far.Q.value = 0.3; thin.gain.value = hard; thin.connect(out); out = thin; far.connect(out);      // (`hard`: how much of it still gets there) late.delayTime.value = 0.43; less.gain.value = 0.26; far.connect(late).connect(less); less.connect(aside(c, out, take ? 0.5 : -0.5));
     for (const [at, k] of [[0, 1], [0.4, 0.6]]) for (const [r, v, d] of [[1, 0.3, 0.9], [2, 0.3, 1.2], [4, 0.14, 1.3], [6, 0.24, 1.4], [8, 0.5, 1.3], [12, 0.2, 1]]) sing(c, far, t + at, [DEEP * r * 1.012, DEEP * r, DEEP * r], d, v * k, 0.13);
     [4, 6, 8, take ? 9 : 12].forEach((r, i) => sing(c, far, t + 0.35 + 0.12 * i, [DEEP * r, DEEP * r], 3.3 - 0.25 * i, [0.1, 0.13, 0.22, 0.14][i], 0.24)); wash(c, far, n, t, [420, 760, 420], 0.8, 2.2, 0.1, 0.3);
+  } },
+  // the way out: the water going by, faster and faster, and under it one warm chord that opens a voice at a time. All of it is the strand's own notes, and for once they agree
+  'farbell-out': { level: 0.2, reach: 60, gap: 3, long: 9.4, takes: 2, play(c, out, t, n, hard, take) {
+    wash(c, out, n, t, [240, 420, 900, 1500], 0.6, 7.5, 0.55, 0.7); wash(c, out, n, t + 1, [700, 1400, 2600, 3200], 0.7, 6.8, 0.22, 0.75);
+    [[0, 116.5, 0.3, 'triangle'], [0.3, 233, 0.26], [1.3, 349, 0.24], [2.3, 466, 0.2], [3.2, 587, 0.18], [4.1, 698, 0.14]].forEach(([at, f, k, type], i) => { const dur = 8.8 - at; sing(c, aside(c, out, [0, -0.3, 0.3, -0.5, 0.5, 0][i]), t + at, [f, f, f], dur, k, 0.62, type); sing(c, out, t + at, [f * 1.004, f * 1.004], dur, k * 0.5, 0.6); });
+    for (let i = 0; i < 9; i++) plink(c, aside(c, out, i % 2 ? 0.6 : -0.6), t + 1.6 + 0.62 * i + 0.1 * Math.random(), [466, 587, 698, 932][(i * 3 + take) % 4], 0.1 + 0.012 * i, 0.35);
+  } },
+  // and the leap: everything opens at once, hangs there, and it goes under
+  'farbell-free': { level: 0.27, reach: 60, gap: 3, long: 4.6, takes: 2, play(c, out, t, n) {
+    wash(c, out, n, t, [600, 2200, 1200], 0.7, 0.6, 0.5, 0.2); [233, 349, 587, 932].forEach((f, i) => { sing(c, aside(c, out, i % 2 ? 0.4 : -0.4), t + 0.04 * i, [f, f, f], 3.4 - 0.2 * i, 0.27 - 0.03 * i, 0.12); glass(c, out, t + 0.05 * i, f * 2, 1.1, 0.07); });
+    const at = t + 1.03; wash(c, out, n, at, [1800, 700, 260], 0.6, 1.5, 1, 0.06); tone(c, out, at, 300, 90, 0.35, 0.6, 'triangle'); for (let i = 0; i < 8; i++) { const f = rnd(420, 760) * (1 + 0.09 * i); tone(c, aside(c, out, rnd(-0.6, 0.6)), at + 0.12 + 0.15 * i, f, f * 1.7, 0.06, 0.22 * (1 - i / 10)); }
   } },
 };
 // How they are played. `most`: how many of one are heard at once; one more, and the oldest fades. `room`: [s, how deep], what the music and the jelly's own shots step back by, for the

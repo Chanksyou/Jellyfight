@@ -1238,15 +1238,17 @@ let bossCut = null;
 function stepBossCut(dt) {
   const B = run.boss, C = B?.cut;
   if (!C || run.phase !== 'boss' || !bossCut) {
-    if (bossCut) { hud.el.hidden = bossCut.hudHidden; tpc.snapTo(player.position); bossCut = null; }
+    if (bossCut) endBossCut();
     return false;
   }
   input.consumeMouse();
   if (!overlay.hidden || run.paused || state.mode !== 'play') return true;
   juice.update(dt);
   B.update(dt, player);
+  if (B.over && !B.cut) { endBossCut(); B.over(); }   // its last scene, and the run's: on to the end at once, with no frame of play between
   return true;
 }
+function endBossCut() { hud.el.hidden = bossCut.hudHidden; document.body.classList.remove('in-scene'); tpc.snapTo(player.position); bossCut = null; }
 // (after the follow camera's own update, which this frame's shot replaces)
 function frameBossCut() {
   const C = bossCut && run.boss?.cut;
@@ -1288,7 +1290,7 @@ const GAME = {
     run.gadgets.animate(dt,!bossScene && state.mode==='play' && !run.polypT && (run.phase==='explore'||run.phase==='boss'));
     systems.layout.update(dt);
     systems.touch.update(dt);
-    if (!bossScene && !bossCut && run.phase === 'boss' && run.boss?.cut) { bossCut = { hudHidden: hud.el.hidden }; hud.el.hidden = true; }
+    if (!bossScene && !bossCut && run.phase === 'boss' && run.boss?.cut) { bossCut = { hudHidden: hud.el.hidden }; hud.el.hidden = true; document.body.classList.add('in-scene'); }
     if (JUNGLE?.birth) beginBirth();
     const born = JUNGLE?.birth?.on && run.startPicked;
     if (bossScene) stepBossScene(dt); else if (!(bossCut && stepBossCut(dt)) && !(born && !menuOpen())) systems.gameplay.update(dt);

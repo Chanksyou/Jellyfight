@@ -245,6 +245,31 @@ fbStory('ends-in-daylight', 'When its heart is hit it is small again, and it is 
   return ok(!out.before[0] && out.before[1] && out.lights && out.waits && out.calls >= 1 && out.out > 0.4 && out.last > 0.4 && out.last < max(...far) && out.up > 0.4 && out.day > 1.3 && out.sun > 0.05 && !out.hurt && out.dark, out);
 });
 
+// the swim out (src/farbell-home.js), from the hit on its heart: `axes` is what the player pushes, `each` runs every frame of it
+const swimOut = (B, axes, { owed = 0, each = () => {} } = {}) => {
+  const { run, input, player } = G(), P = player.position, out = { secs: 0, jump: 0, sunk: 0, hud: false }, later = run.later, log = record('coast_sound'); run.later = () => {}; B.go('swallow'); step(60 * 4, () => B.inside_); B.outcome('struck'); step(60 * (SK().ends.time - 0.2)); run.later = later;
+  run.pendingLevels += owed; step(60); out.held = !B.home; out.asked = !!run.ui.open; run.pendingLevels = 0; if (owed) { run.ui.close?.(); document.querySelectorAll('.overlay').forEach((o) => { o.hidden = true; }); }
+  step(60 * 3, () => B.home); if (!B.home) return { ...out, never: true }; out.from = [P.x, P.z]; out.long = B.home.way.long; input.touchMove = axes; let was = P.clone(), lx = 0, lz = 0; const land = B.coast.land; log.length = 0;
+  step(60 * 14, () => { if (B.home) { out.secs += 1 / 60; const d = hypot(P.x - was.x, P.z - was.z); out.jump = max(out.jump, d); was.copy(P); lx = P.x; lz = P.z; if (max(abs(P.x), abs(P.z)) < 4.4) out.sunk = max(out.sunk, land.at(P.x, P.z) - P.y); out.hud ||= !G().hud?.el.hidden && B.home.t > 0.1; each(B.home, P); } return run.phase === 'won'; });
+  input.touchMove = null; const { toDawn: D } = B.tide; out.out = lx * D.x + lz * D.z; out.edge = max(abs(lx), abs(lz)); out.calls = log.filter((e) => e.kind === 'farbell-calls').map((e) => e.size); out.phase = run.phase; out.class = document.body.classList.contains('in-scene'); return out;
+};
+const swam = (o) => !o.never && o.phase === 'won' && o.jump < 0.06 && o.sunk < 0.02 && o.edge > 5 && o.out > 3 && !o.class;
+
+fbStory('swim-out', 'Then the jelly itself swims out, and all the player does is push on: about seven seconds through the open bay and out to the open sea, to one leap, and the run is won. The Elderbell is heard twice more, each time fainter. Pushing to the side gets it there too; and if nobody pushes the sea takes it, in under ten seconds.', () => {
+  const out = {}; for (const [name, axes] of [['on', { x: 0, y: 1 }], ['side', { x: 1, y: 0 }], ['back', { x: 0, y: -1 }], ['none', { x: 0, y: 0 }]]) { const o = out[name] = swimOut(bellFight({ part: 3 }), axes); for (const k of ['secs', 'jump', 'sunk', 'out', 'edge', 'long']) o[k] = r3(o[k] ?? 0); }
+  return ok(Object.values(out).every((o) => swam(o) && o.secs < 10 && o.calls.length === 2 && o.calls[1] < o.calls[0] / 2) && out.on.secs > 5 && out.on.secs < 7.5, out);
+});
+
+fbStory('swim-out-is-never-broken-into', 'A level still owed is picked before the swim begins, and nothing opens over it once it is on its way. Left in the middle, a new night begins as every night does.', () => {
+  let opened = 0; const B = bellFight({ part: 3 }), { run } = G(), out = swimOut(B, { x: 0, y: 1 }, { owed: 1, each: () => { if (run.ui.open) opened++; } });
+  const C = bellFight({ part: 3 }); C.go('ends'); C.st = SK().ends.time; step(60, () => C.home); step(60); const mid = !!C.home, body = document.body.classList; out.scene = [mid, body.contains('in-scene')]; fresh(); step(5); out.after = [body.contains('in-scene'), run.fade.style.opacity, run.phase]; out.opened = opened;
+  return ok(swam(out) && out.held && !opened && mid && out.scene[1] && !out.after[0] && +out.after[1] === 0 && out.after[2] === 'explore', out);
+});
+
+fbStory('swim-out-costs-on-a-phone', 'All the way out the picture stays under 160 draws and 330,000 triangles.', () => {
+  const { APT, GAME } = window, seen = []; let n = 0; const B = bellFight({ part: 3 }), o = swimOut(B, { x: 0, y: 1 }, { each: () => { if (n++ % 20 === 0) { GAME.render(); const i = APT.renderer.info.render; seen.push([i.calls, i.triangles]); } } }), calls = max(...seen.map((s) => s[0])), tris = max(...seen.map((s) => s[1])); return ok(swam(o) && seen.length > 15 && calls < 160 && tris < 330000, { calls, tris, n: seen.length });
+});
+
 fbStory('never-twice-running', 'It never does the same twice running, and in a long fight every one of its attacks comes up in its own part.', () => {
   const B = bellFight(), P = at(B, 0, 0.9), got = {}, out = { twice: 0 }; for (const part of [1, 2, 3]) { B.part = part; let last = null; for (let i = 0; i < 300; i++) { const w = B.pick(P); if (w === last) out.twice++; (got[part] ||= {})[w] = (got[part][w] || 0) + 1; last = w; } } B.part = 1;
   const want = { 1: 'volley skip drop lash grasp', 2: 'volley skip drop lash grasp rank among', 3: 'toll drowned undertow longwave' }; out.missing = Object.entries(want).flatMap(([p, all]) => all.split(' ').filter((n) => !got[p][n])); return ok(!out.twice && !out.missing.length, { ...out, got });

@@ -686,8 +686,8 @@ export class Selves {
     this.uniforms.uFloor.value = this.coast.tide?.y ?? this.coast.land.at(0, 0); this.t += dt; const h = this.host, G = this.guestRow, { moving, order, list, eye } = this; if (h) { const n = h.now; Object.assign(G, { face: h.face, show: n.pale, hot: h.ribs, lean: h.want.lean, low: h.want.low, flash: h.flash, like: h.likeness }); G.at = h.at; G.side = -1 * n.pale; } else G.show = 0;
     let n = 0; for (let i = 0; i <= MANY; i++) { const s = i < MANY ? list[i] : G, m = moving[i]; if (!(s.show >= 0.01)) { m.fresh = true; continue; } this.move(s, m, dt); m.far = (eye.x - s.at.x) ** 2 + (eye.z - s.at.z) ** 2; let j = n++; while (j > 0 && moving[order[j - 1]].far < m.far) { order[j] = order[j - 1]; j--; } order[j] = i; }      // (the furthest first)
     for (let o = 0; o < n; o++) { const i = order[o]; this.write(o, i < MANY ? list[i] : G, moving[i]); }
-    for (const m of Object.values(this.meshes)) { m.visible = n > 0; m.geometry.instanceCount = n; } if (n) for (const a of this.rows) a.needsUpdate = true;
+    for (const m of Object.values(this.meshes)) { m.visible = n > 0 && !(this.afloat && m === this.meshes.likenesses); m.geometry.instanceCount = n; }      // (afloat: out over the sea, which holds no likeness: farbell-home.js) if (n) for (const a of this.rows) a.needsUpdate = true;
   }
-  sleep() { for (const s of this.list) s.show = 0; this.host = null; for (const m of Object.values(this.meshes)) m.visible = false; }
+  sleep() { for (const s of this.list) s.show = 0; this.afloat = false; this.host = null; for (const m of Object.values(this.meshes)) m.visible = false; }
   dispose() { this.holder.removeFromParent(); if (this.coast.selves === this) this.coast.selves = null; for (const m of Object.values(this.meshes)) { m.geometry.dispose(); m.material.dispose(); } }
 }
