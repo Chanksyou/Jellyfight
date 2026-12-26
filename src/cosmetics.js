@@ -75,12 +75,15 @@ export const LIGHT = {
     saltspires: { opens: beat('saltwright'), cost: 200 }, driftantlers: { opens: beat('wrackhound'), cost: 250 }, ghostshell: { opens: beat('shellwarden'), cost: 300 }, stillclaw: { need: { boss: 'stillclaw' } },
     pearlcrest: { opens: beat('broodkeeper'), cost: 250 }, nightray: { opens: beat('nightmantle'), cost: 300 }, heldpearls: { opens: beat('holdfast'), cost: 300 }, lastdark: { need: { flawless_farbell: 1 } },
   },
+  eyes: { loom: { opens: beat('loomwalker'), cost: 150 }, wrack: { opens: beat('wrackhound'), cost: 150 }, tideeyes: { need: { boss: ['tanglecrown', 'underbell', 'stillclaw', 'farbell'] } } },
   pattern: {
     rootlight: { opens: beat('lampback'), cost: 150 }, dewweb: { need: often('loomwalker') }, mothwing: { need: often('gloamwing') }, kept: { need: { boss: 'underbell' } },
     weavecracks: { need: often('wrackhound') }, saltbloom: { opens: beat('saltwright'), cost: 150 }, ebbsand: { opens: beat('broodkeeper'), cost: 150 }, swalloweddawn: { opens: { boss: 'farbell' }, cost: 300 },
   },
   finish: { saltglass: { need: often('saltwright') }, nightglass: { need: often('nightmantle') }, nacre: { need: { boss: 'farbell' } } },
   body: { elderbell: { opens: beat('veilcrane', 'lampback', 'loomwalker'), cost: 400 } },
+  arms: { veils: { opens: { boss: 'underbell' }, cost: 200 }, wardenarms: { need: often('shellwarden') } },
+  tentacles: { lightline: { need: often('lampback') }, kelp: { opens: beat('holdfast'), cost: 200 } },
 };
 const light = (key, id) => (Object.hasOwn(LIGHT[key] || {}, id) ? LIGHT[key][id] : null);
 export const ofLight = (key, id) => !!light(key, id);
