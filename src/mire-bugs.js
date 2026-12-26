@@ -131,7 +131,7 @@ export function buildScorpionfly() {
     t += dt;
     const near = 1 - Math.exp(-10 * dt), ry = e.root?.rotation.y || 0, v = e.vel;
     fwd += ((v ? v.x * sin(ry) + v.z * cos(ry) : 0) - fwd) * near; side += ((v ? v.x * cos(ry) - v.z * sin(ry) : 0) - side) * near;
-    const A = e.atk, ph = A ? A.phase : 'idle';
+    const A = e.atk, ph = A ? A.phase : 'idle', aim = (e.pokePitch ?? 0.4) + 0.12;   // (how far its nose dips to lay the sting on the line it dives down)
     let cock = 0, strike = 0, nose = 0, back = 0, rise = 0, roll = 0, len = 1, shake = 0, high = 0, busy = 0, whip = 0;
     if (ph === 'build') {
       const c = coil(A.k, A.style.hold, A.style.over) * A.vary;
@@ -140,11 +140,11 @@ export function buildScorpionfly() {
       shake = A.still ? 0 : quiver(A.k, A.t, e.phase) * A.quiet;
     } else if (ph === 'swing') {
       const s = snap(min(1, A.pt / A.style.strike), A.tier.over);
-      cock = A.vary * max(0, 1 - s); strike = s; nose = -0.3 * (1 - s) + 0.5 * s; back = -0.35 * (1 - s) + 0.25 * s; high = 1 - s; busy = 1;
+      cock = A.vary * max(0, 1 - s); strike = s; nose = mix(-0.3, aim, min(1, s)); back = -0.35 * (1 - min(1, s)); high = 1 - s; busy = 1;
       len = A.smear ? 1 + (knobs().smear - 1) * 0.6 : 1 + (A.tier.stretch - 1) * min(1, s);
     } else if (ph === 'recoil') {
       const b = settle(A.k, A.style.bounces, A.style.damp) * min(1, A.pt / 0.05), out = 1 - S(A.pt, 0, A.hit ? 0.16 : 0.34);
-      strike = out; busy = out; nose = 0.5 * out + (A.hit ? -0.45 : 0.2) * b; back = 0.25 * out - (A.hit ? 0.35 : -0.15) * b; roll = A.hit ? 0 : A.side * 0.5 * b; whip = b * (A.hit ? 1 : 0.6);
+      strike = out; busy = out; nose = aim * out + (A.hit ? -0.45 : 0.2) * b * (1 - out); back = -(A.hit ? 0.35 : -0.15) * b * (1 - out); roll = A.hit ? 0 : A.side * 0.5 * b; whip = b * (A.hit ? 1 : 0.6);
       len = 1 - (A.hit ? A.tier.squash * 0.6 : 0) * max(0, b);
     }
     const ek = e?.entryK || 0;
@@ -175,7 +175,7 @@ export function buildScorpionfly() {
     if (A) eyes(face, A);
   };
   anim.reset = () => { t = beat = fwd = side = 0; swayX.x = swayX.v = 0; calmFeelers(ants); pose.forEach((P, i) => { P.x = REST[i]; P.v = 0; }); for (const L of legs) L.sp.x = L.sp.v = 0; stretch(body, 1); body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); restEyes(face); };
-  return { body: outer, face: new THREE.Group(), anim, deathRig: { limbs: legs.map((L) => L.hip), detach: [...wings.map((W) => ({ mesh: W.beat, mode: 'flutter' })), tail[4]], eyes: face } };
+  return { body: outer, face: new THREE.Group(), anim, sounds: { pokeWind: 'stingWind', poke: 'stingStab' }, deathRig: { limbs: legs.map((L) => L.hip), detach: [...wings.map((W) => ({ mesh: W.beat, mode: 'flutter' })), tail[4]], eyes: face } };
 }
 
 // ------------------------------------------------------------------ diving bell spider
@@ -227,6 +227,30 @@ const bellSkin = () => {
   standOut(m, { base: 0.22, rim: LOOK.num('bell-rim', 1.9) });
   return m;
 };
+// The bell it throws: silk drawn into a bell, its mouth gathered, gas churning in it and the corruption running over it. The same mesh swells on
+// its back as it winds up and flies when it is thrown (userData.throws), so the act's warm-up has drawn it
+function bellGeo() {
+  const R = seeded(131), lathe = [[0.02, 1.02], [0.3, 0.98], [0.62, 0.78], [0.84, 0.42], [0.92, 0.02], [0.95, -0.34], [0.88, -0.6], [0.62, -0.8], [0.3, -0.9], [0.1, -0.98]], at = (u, a) => { const f = u * (lathe.length - 1), i = min(lathe.length - 2, Math.floor(f)), k = f - i, q = mix(lathe[i][0], lathe[i + 1][0], k); return V(cos(a) * q, mix(lathe[i][1], lathe[i + 1][1], k), sin(a) * q); };
+  const film = new THREE.LatheGeometry(Array.from({ length: 19 }, (_, i) => { const p = at(i / 18, 0); return new THREE.Vector2(p.x, p.y); }).reverse(), 26);
+  const cord = (pts, w) => taperedLimb(pts, pts.map((_, i) => w * (0.7 + 0.3 * sin(i * 2.1))), '#e0d8cc', 4);
+  const silk = merge([
+    ...Array.from({ length: 9 }, (_, i) => { const a = i / 9 * 2 * PI + R() * 0.3, lean = (R() - 0.5) * 0.9; return cord(Array.from({ length: 11 }, (_, j) => at(j / 10, a + lean * j / 10).multiplyScalar(1.015)), 0.022); }),
+    ...[0.28, 0.5, 0.72, 0.9].map((u) => cord(Array.from({ length: 21 }, (_, j) => at(clamp(u + 0.035 * sin(j * 1.9 + u * 20), 0, 1), j / 20 * 2 * PI).multiplyScalar(1.02)), 0.018)),
+    ...Array.from({ length: 9 }, () => { const a = R() * 2 * PI, p = V(cos(a) * 0.1, -0.95, sin(a) * 0.1); return cord([p, V(p.x * 2.4, -1.15 - R() * 0.1, p.z * 2.4), V(p.x * (2 + R() * 3), -1.35 - R() * 0.3, p.z * (2 + R() * 3))], 0.014); }),   // loose ends trailing under it
+    ball(0, 1.02, 0, 0.09, 0.07, 0.09, '#e0d8cc', 8),
+  ]);
+  const gas = wingTexture(512, 256, (g, w, h) => {   // smoke, thick and thin, with a sick light far down in it
+    g.fillStyle = 'rgba(34,20,46,.82)'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 150; i++) { const x = R() * w, y = R() * h, q = 14 + R() * 46, lit = R() > 0.72, c = g.createRadialGradient(x, y, 0, x, y, q); c.addColorStop(0, lit ? 'rgba(255,196,60,.32)' : R() > 0.5 ? 'rgba(10,4,16,.6)' : 'rgba(116,84,140,.34)'); c.addColorStop(1, 'rgba(30,18,40,0)'); g.fillStyle = c; for (const k of [-w, 0, w]) { g.save(); g.translate(k, 0); g.fillRect(x - q, y - q, q * 2, q * 2); g.restore(); } }
+  });
+  return { film, silk, gas };
+}
+function makeBell() {
+  const G = (GEO.gas ||= bellGeo());
+  MAT.gas ||= clearWing(G.gas, 0.5);
+  const g = new THREE.Group(); g.add(new THREE.Mesh(G.silk, mats().matte), new THREE.Mesh(G.film, MAT.gas));
+  return g;
+}
 const PAIRS = [[24, 1.12], [66, 0.95], [108, 0.72], [148, 1.05]];   // each pair of its legs: how far round from its nose (degrees), and its length
 export function buildBellSpider() {
   const G = (GEO.bell ||= bellSpiderParts()), M = mats();
@@ -240,6 +264,7 @@ export function buildBellSpider() {
   const palps = [-1, 1].map((s) => { const p = new THREE.Group(); p.position.set(s * 0.24, 0, 0.52); p.add(new THREE.Mesh(G.palp, M.velvet)); front.add(p); return { p, s }; });
   const rump = new THREE.Mesh(G.rump, M.velvet), air = new THREE.Mesh(GEO.air, MAT.bell);
   air.name = 'bell'; air.position.set(0, 0.07, -0.56); rear.add(rump, air);
+  const gas = makeBell(); gas.name = 'gas'; front.parent.add(gas); outer.userData.throws = { key: 'gas', make: makeBell };
   const { legs, gait } = sixLegs(body, PAIRS.map(([deg, sc], i) => { const a = deg * PI / 180; return { femur: G.femurs[i], tibia: G.shins[i], L1: 0.72 * sc, L2: 1.36 * sc, x: 0.34 * sin(a), y: 0.52, z: 0.1 + 0.34 * cos(a), rx: 1.52 * sc * sin(a), rz: 0.1 + 1.62 * sc * cos(a) }; }), M.chitin, { stride: 0.62, stepH: 0.32, stepDur: 0.14 });
   const up = { x: 0, v: 0 }, lag = { x: 0, v: 0 }, tip = { x: 0, v: 0 }, wob = { x: 0, v: 0 };
   let t = 0, k = 0, since = 9, fired = 0, reach = 0, feel = 0;
@@ -265,13 +290,16 @@ export function buildBellSpider() {
     stretch(body, len);
     gait.update(dt, e, { bodyY, bend: 1.1 * bell + 0.3 * reach, raiseFn: raise, spreadFn: spread, trigPhase: step, trigAmp: k });
     spring(lag, -gait.turnRate * 0.05 + sin(step) * 0.05 * k, 0.09, 1.8, dt);
-    spring(tip, 0.1 * sin(t * 1.3) + 0.16 * reach + 1.2 * fling + 0.4 * kick * (ph === 'recoil' ? 1 : 0), 0.05, 1.9, dt);
+    spring(tip, 0.1 * sin(t * 1.3) + 0.3 * reach + 1.2 * fling + 0.4 * kick * (ph === 'recoil' ? 1 : 0), 0.05, 1.9, dt);
     rear.rotation.set(tip.x, lag.x, 0);
-    // the bell: a drop that wobbles as it walks, swelling as its legs comb it, gone as it is thrown, then drawn on again from the tail
-    const grown = S(since, 0.35, 1.15), wet = grown * (1 + 0.42 * reach);
+    // and the bell of gas it fills from that: over its back, held up on its hind legs, gone the frame it is thrown (never quite nothing, so it is always drawn: the warm-up has it)
+    const load = max(0.001, ph === 'build' ? S(reach, 0.15, 1) * LOOK.num('bell-size', 0.78) * (1 + 0.05 * sin(t * 24)) : 0);
+    gas.position.set(0, 1.0 + 0.5 * load, -0.7); gas.scale.set(load * (1 + 0.6 * wob.x), load, load * (1 - 0.6 * wob.x)); gas.rotation.set(0.12 * sin(t * 9), 0.3 * sin(t * 2), 0.1 * cos(t * 11));
+    // the skin of air: a drop that wobbles as it walks, swelling as its legs comb it, gone as it is thrown, then drawn on again from the tail
+    const grown = S(since, 0.35, 1.15), wet = grown * (1 - 0.35 * reach);
     spring(wob, (k * 0.05 * sin(step * 2) + reach * 0.07 * sin(t * 26) + (grown < 1 && grown > 0 ? 0.12 * sin(t * 18) : 0)), 0.05, 1.4, dt);
     air.visible = wet > 0.02;
-    air.scale.set(0.545 * wet * (1 + wob.x), 0.535 * wet * (1 - wob.x), 0.66 * wet * (1 + 0.6 * wob.x)); air.position.y = 0.07 + 0.2 * reach; air.position.z = -0.56 - 0.24 * (1 - grown) - 0.16 * reach;
+    air.scale.set(0.545 * wet * (1 + wob.x), 0.535 * wet * (1 - wob.x), 0.66 * wet * (1 + 0.6 * wob.x)); air.position.z = -0.56 - 0.24 * (1 - grown) - 0.2 * reach;
     for (const [j, p] of fangs.entries()) p.rotation.set(-0.55 * reach + 0.25 * fling + 0.05 * sin(t * 3 + j * 2), 0, (j ? 1 : -1) * (0.1 + 0.22 * reach));
     for (const { p, s } of palps) p.rotation.set(0.14 * sin(t * (5 + 12 * reach) + s * 1.4) - 0.3 * reach, s * 0.12, 0);
     if (A) eyes(face, A);
@@ -377,7 +405,7 @@ export function buildMoleCricket() {
     if (A) eyes(face, A);
   };
   anim.reset = () => { t = k = dig = 0; low.x = low.v = tilt.x = tilt.v = 0; for (const H of hands) H.dig.x = H.dig.v = 0; gait.reset(); calmFeelers(ants); stretch(body, 1); body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); restEyes(face); };
-  return { body: outer, face: new THREE.Group(), anim, deathParts: legs.map((L) => L.hip), deathRig: { limbs: legs.map((L) => L.hip), detach: [...hands.map((H) => H.arm), ...wings, head], eyes: face } };
+  return { body: outer, face: new THREE.Group(), anim, sounds: { ballCurl: 'moleDown', ballRev: 'moleDig', ballGo: 'moleGo' }, deathParts: legs.map((L) => L.hip), deathRig: { limbs: legs.map((L) => L.hip), detach: [...hands.map((H) => H.arm), ...wings, head], eyes: face } };
 }
 
 // ------------------------------------------------------------------ phantom crane fly
@@ -433,6 +461,7 @@ export function buildPhantomCraneFly() {
     return { hip, swing, femur, knee, a, i, x: { x: 2.3 * sin(a), v: 0 }, y: { x: -0.4, v: 0 }, z: { x: 2.3 * cos(a), v: 0 } };
   });
   const sag = { x: 0, v: 0 }, sway = { x: 0, v: 0 };
+  const shade = new THREE.Color(0, 0, 0);
   let t = 0, beat = 0, fwd = 0, side = 0, dim = 1;
   // its cage (attack-motion "pounce"; the word's own clocks: words.js cage): it drifts in over you and hangs there while its legs open and
   // let down one after another round you, trembling; at the lock they stop, drawn up; they stab down together, the body dropping between them.
@@ -441,7 +470,7 @@ export function buildPhantomCraneFly() {
     t += dt;
     const near = 1 - Math.exp(-6 * dt), ry = e.root?.rotation.y || 0, v = e.vel, sc = max(1e-4, e.mesh?.scale.x || e.r || 0.045);
     fwd += ((v ? v.x * sin(ry) + v.z * cos(ry) : 0) - fwd) * near; side += ((v ? v.x * cos(ry) - v.z * sin(ry) : 0) - side) * near;
-    const A = e.atk, ph = A ? A.phase : 'idle', key = A?.key, floor = e.cageFloor != null && e.pos ? (e.cageFloor - e.pos.y) / sc : -3.4, ring = (e.cageR || 0.13) / sc;
+    const A = e.atk, ph = A ? A.phase : 'idle', key = A?.key, floor = e.cageAt ? (e.cageAt.y - e.pos.y) / sc : -3.4, ring = (e.cageR || 0.13) / sc, own = e.faceLock && e.cageFeet;
     let open = 0, draw = 0, stab = 0, held = 0, high = 0, nod = 0, shake = 0, jolt = 0;
     if (ph === 'build') { open = min(1, coil(min(1, A.k * 1.15), 0.6, 0.04)); draw = A.still ? 1 : S(A.k, 0.6, 0.85); high = open; nod = 0.45 * open; shake = quiver(A.k, A.t, e.phase, 31) * A.quiet * (A.still ? 0 : 1); }
     else if (ph === 'swing') { open = 1; stab = snap(min(1, A.pt / 0.08), 0); draw = 1 - stab; high = 1 - stab; nod = 0.45 + 0.2 * stab; }
@@ -449,10 +478,10 @@ export function buildPhantomCraneFly() {
     const ek = e?.entryK || 0;
     // the legs: at ease, spread and rowing gently on the air; else let down on the ring round what is under it
     for (const L of legs) {
-      const c = sin(L.a), d = cos(L.a), own = L.i * 1.05 + e.phase, breathe = sin(t * 1.5 + own), wide = 2.25 + 0.22 * breathe - 0.7 * ek;
+      const c = sin(L.a), d = cos(L.a), late = L.i * 1.05 + e.phase, down = own ? (own[L.i] - e.pos.y) / sc : floor, breathe = sin(t * 1.5 + late), wide = 2.25 + 0.22 * breathe - 0.7 * ek;
       const k = clamp(open * 1.5 - (ph === 'build' ? ((L.i * 5) % 6) * 0.09 : 0), 0, 1), haul = held * (A && !A.hit ? max(0, sin(t * 13 + L.i * 2.4)) : 0);
-      const ax = c * wide - side * 0.8, az = d * wide - fwd * 1.1, ay = -0.55 + 0.25 * sin(t * 1.5 + own + 1) - 0.35 * abs(fwd);
-      const bx = c * ring * (1 + 0.16 * draw), bz = d * ring * (1 + 0.16 * draw), by = mix(floor * 0.52 + 0.7 * draw, floor, stab) + 0.18 * haul;
+      const ax = c * wide - side * 0.8, az = d * wide - fwd * 1.1, ay = -0.55 + 0.25 * sin(t * 1.5 + late + 1) - 0.35 * abs(fwd);
+      const bx = c * ring * (1 + 0.16 * draw), bz = d * ring * (1 + 0.16 * draw), by = mix(down * 0.52 + 0.7 * draw, down, stab) + 0.18 * haul;
       const T = 0.09;
       if (stab > 0.3 && !e.unseen) { L.x.x = bx; L.y.x = by; L.z.x = bz; L.x.v = L.y.v = L.z.v = 0; }
       else { spring(L.x, mix(ax, bx, k), T, 1.7, dt); spring(L.y, mix(ay, by, k) + shake * 0.05 * (L.i % 2 ? 1 : -1), T, 1.7, dt); spring(L.z, mix(az, bz, k), T, 1.7, dt); }
@@ -467,6 +496,14 @@ export function buildPhantomCraneFly() {
       solveLeg2Bone(max(0.05, Math.hypot(dx, dz)), dy, BONE, SHANK, BENT);
       L.swing.rotation.y = Math.atan2(-dz, dx); L.femur.rotation.z = BENT.shoulder; L.knee.rotation.z = BENT.knee;
     }
+    // it comes and goes: its own colours darken and pale again as it drifts, the streaks in it never. Whole the moment it means you harm
+    const T = e.model?.value?.tint;
+    if (T) {
+      if (!shade.r) shade.copy(T);
+      const see = LOOK.num('phantom-fade', 0.22), want = ph === 'idle' && !ek ? mix(see, 1, S(sin(t * LOOK.num('phantom-fade-speed', 0.9) + e.phase * 3), -0.5, 0.6)) : 1;
+      dim += (want - dim) * (1 - Math.exp(-(want > dim ? 9 : 3) * dt));
+      T.setRGB((Math.floor(shade.r * dim * 256) + (shade.r * 256) % 1) / 256, shade.g * dim, shade.b * dim);   // (the last bits of its red say which streaks it wears: enemies.js)
+    }
     beat += dt * (60 + 40 * high + 50 * held);
     for (const W of wings) { W.beat.rotation.set(0.1 * cos(beat), 0, W.s * (0.2 + sin(beat) * (0.5 - 0.2 * high) + 0.45 * high)); W.turn.rotation.y = -W.s * (1.3 - 0.3 * ek); }
     for (const H of halteres) H.p.rotation.z = -H.s * 0.5 * sin(beat);
@@ -474,7 +511,7 @@ export function buildPhantomCraneFly() {
     for (const a of ants) { spring(a.x, 0.12 * sin(t * 2 + a.s) + 0.3 * open, 0.08, 1.8, dt); a.p.rotation.set(-a.x.x, 0, 0); }
     if (A) eyes(face, A);
   };
-  anim.reset = () => { t = beat = fwd = side = 0; for (const q of [sag, sway]) q.x = q.v = 0; for (const L of legs) { L.x.x = 2.3 * sin(L.a); L.y.x = -0.4; L.z.x = 2.3 * cos(L.a); L.x.v = L.y.v = L.z.v = 0; } calmFeelers(ants); body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); restEyes(face); };
+  anim.reset = () => { t = beat = fwd = side = 0; dim = 1; shade.setRGB(0, 0, 0); for (const q of [sag, sway]) q.x = q.v = 0; for (const L of legs) { L.x.x = 2.3 * sin(L.a); L.y.x = -0.4; L.z.x = 2.3 * cos(L.a); L.x.v = L.y.v = L.z.v = 0; } calmFeelers(ants); body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); restEyes(face); };
   return { body: outer, face: new THREE.Group(), anim, deathRig: { limbs: legs.map((L) => L.hip), detach: [...wings.map((W) => ({ mesh: W.beat, mode: 'flutter' })), rump], eyes: face } };
 }
 
