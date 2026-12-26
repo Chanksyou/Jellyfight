@@ -65,6 +65,79 @@ export const SOUNDS = {
 // What fights here has its own, put into SOUNDS under its own name
 Object.assign(SOUNDS, {
   // the Nightmantle's
+  ...(() => {
+    // its voice, between a whale and a cello: two strings not quite together that slide through `path` (Hz), opening as they swell (`open`: how many of its own notes above come through) and shutting again,
+    // and `air` in it. at: when of `dur` it is full, and until when it stays so (0..1)
+    const voice = (c, out, n, t, path, dur, k, air = 0.5, open = 5, at = [0.35, 0.6]) => {
+      const f = c.createBiquadFilter(), g = c.createGain(), b = c.createBiquadFilter(), a = c.createGain(), s = c.createBufferSource(), sway = c.createOscillator(), by = c.createGain(), end = t + dur;
+      const slide = (p, m) => { p.setValueAtTime(path[0] * m, t); path.slice(1).forEach((hz, i) => p.exponentialRampToValueAtTime(hz * m, t + dur * (i + 1) / (path.length - 1))); };
+      sway.frequency.value = rnd(3.4, 4.4); by.gain.value = 9; sway.connect(by);
+      for (const m of [1, 1.007]) { const o = c.createOscillator(); o.type = 'sawtooth'; slide(o.frequency, m); by.connect(o.detune); o.connect(f); o.start(t); o.stop(end + 0.02); }
+      f.Q.value = 2; f.frequency.setValueAtTime(path[0] * 1.5, t); f.frequency.exponentialRampToValueAtTime(Math.max(...path) * open, t + dur * at[0]); f.frequency.setValueAtTime(Math.max(...path) * open, t + dur * at[1]); f.frequency.exponentialRampToValueAtTime(path.at(-1) * 1.5, end);
+      s.buffer = n; s.loop = true; b.type = 'bandpass'; b.Q.value = 2.2; slide(b.frequency, 4); a.gain.value = air * 5;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(k, t + dur * at[0]); g.gain.linearRampToValueAtTime(k * 0.9, t + dur * at[1]); g.gain.linearRampToValueAtTime(0, end);
+      f.connect(g); s.connect(b).connect(a).connect(g); g.connect(out); for (const o of [s, sway]) { o.start(t); o.stop(end + 0.02); }
+    };
+    // sand in the air or on the run: k grains over `dur` from both sides, thicker toward the end (lean > 0) or the start (< 0)
+    const grains = (c, out, n, t, k, dur, level, lean = 0) => { for (let i = 0; i < k; i++) { const u = (i + Math.random()) / k, f = rnd(2200, 4800); hiss(c, aside(c, out, rnd(-0.8, 0.8)), n, t + dur * u, f, f * 0.6, 1.6, 0.045, level * (lean > 0 ? 0.15 + 0.85 * u : lean < 0 ? 1 - 0.85 * u : 1), 0.008); } };
+    // a star: a point of glass, far up and faint. Always out of the Well's own five notes, never in order, so that it is no tune
+    const star = (c, out, t, k, dur = 0.5) => { const f = 1864 * [1, 1.122, 1.335, 1.5, 1.68][Math.floor(Math.random() * 5)] * rnd(0.995, 1.005); tone(c, out, t, f, f * 0.998, dur, k); tone(c, out, t, f * 2.5, f * 2.49, dur * 0.3, k * 0.3); };
+    return {
+      // it wakes: one low breath that slides up, and sinks
+      'mantle-wake': { level: 0.075, reach: 12, gap: 1, long: 1.7, takes: 3, own: true, play(c, out, t, n, hard, take) { voice(c, out, n, t, [[92, 176, 158, 84], [104, 156, 196, 98], [84, 132, 147, 74]][take], 1.65, 0.6, 0.6, 4.5, [0.4, 0.55]); hiss(c, out, n, t, 300, 900, 0.7, 1.6, 0.25, 0.6); } },
+      // down into the sand: it closes over, soft and heavy; and up out of it: the burst, and a wing's flat of air
+      'mantle-under': { level: 0.07, reach: 8, gap: 0.3, long: 0.6, takes: 3, own: true, play(c, out, t, n, hard, take) { const f = [112, 126, 100][take]; tone(c, out, t + 0.04, f, f * 0.4, 0.5, 0.7); hiss(c, out, n, t, 1000, 170, 0.6, 0.8, 0.9, 0.09, 'lowpass'); hiss(c, out, n, t + 0.03, 1900 + 250 * take, 520, 0.7, 0.75, 0.45, 0.12); grains(c, out, n, t + 0.15, 4 + 2 * take, 0.35, 0.25, -1); } },
+      'mantle-out': { level: 0.085, reach: 9, gap: 0.3, long: 0.6, takes: 3, own: true, play(c, out, t, n, hard, take) { const w = t + [0.13, 0.17, 0.1][take]; hiss(c, out, n, t, 320, 900, 0.7, 0.5, 0.7, 0.06, 'lowpass'); hiss(c, out, n, t, 1500, 2700, 0.5, 0.65, 0.6, 0.04); tone(c, out, w, 150 - 14 * take, 58, 0.26, 0.7); hiss(c, out, n, w, 850, 260, 0.7, 0.24, 0.9, 0.008); grains(c, out, n, w, 7 + 2 * take, 0.4, 0.3, -1); } },
+      // under the sand and coming: a weight that rises, and the sand tearing over it
+      'mantle-runs': { level: 0.085, reach: 11, gap: 0.5, long: 1.05, takes: 3, own: true, play(c, out, t, n, hard, take) { const f = [52, 58, 47][take]; voice(c, out, n, t, [f, f * 1.2, f * 2], 1.03, 0.5, 0.5, 5, [0.93, 0.95]); hiss(c, out, n, t, 130, 620, 0.7, 1.04, 0.8, 0.97, 'lowpass'); hiss(c, out, n, t + 0.1, 800 + 120 * take, 2700, 0.7, 0.94, 0.5, 0.88); grains(c, out, n, t + 0.2, 16 + 4 * take, 0.78, 0.45, 1); } },
+      // and the two wingtips through it, the one and then the other
+      'mantle-cuts': { level: 0.1, reach: 10, gap: 0.3, long: 0.6, takes: 3, own: true, play(c, out, t, n, hard, take) { const k = 0.7 + 0.3 * hard; [0, [0.06, 0.1, 0.03][take]].forEach((d, i) => { const to = aside(c, out, i ? 0.6 : -0.6); hiss(c, to, n, t + d, 3300 - 500 * i, 800, 0.8, 0.5, 0.9 * k, 0.02); hiss(c, to, n, t + d, 620, 170, 0.6, 0.4, 0.7 * k, 0.012, 'lowpass'); }); tone(c, out, t, 138, 52, 0.36, 0.6 * k); grains(c, out, n, t + 0.1, 8 + 3 * take, 0.4, 0.3, -1); } },
+      // a great shape of it goes down: it drains, lower and lower, and more of it
+      'mantle-sinks': { level: 0.075, reach: 9, gap: 0.5, long: 0.95, takes: 3, own: true, play(c, out, t, n, hard, take) { const f = [150, 168, 136][take]; voice(c, out, n, t, [f, f * 0.8, f * 0.45], 0.93, 0.4, 0.7, 4, [0.9, 0.93]); hiss(c, out, n, t, 2600 + 300 * take, 560, 0.8, 0.94, 0.6, 0.84); hiss(c, out, n, t, 520, 150, 0.6, 0.94, 0.7, 0.86, 'lowpass'); grains(c, out, n, t + 0.05, 14 + 4 * take, 0.82, 0.35, 1); } },
+      // both wings shut round it like a book: soft, thick, and all its weight
+      'mantle-folds': { level: 0.105, reach: 10, gap: 0.4, long: 0.6, takes: 3, own: true, play(c, out, t, n, hard, take) { const k = 0.7 + 0.3 * hard; [0, [0.014, 0.024, 0.008][take]].forEach((d, i) => { const to = aside(c, out, i ? 0.5 : -0.5); hiss(c, to, n, t + d, 2200, 240, 0.5, 0.4, 0.9 * k, 0.012, 'lowpass'); hiss(c, to, n, t + d, 760 + 120 * take, 380, 0.8, 0.28, 1.2 * k, 0.012); }); tone(c, out, t, [128, 142, 116][take], 40, 0.46, 0.8 * k); hiss(c, out, n, t + 0.02, 1700, 600, 0.6, 0.5, 0.45 * k, 0.05); } },
+      // out of the dune and up: the burst, and the air drawn up after it
+      'mantle-leaps': { level: 0.09, reach: 11, gap: 0.5, long: 0.8, takes: 3, own: true, play(c, out, t, n, hard, take) { tone(c, out, t, 66 + 6 * take, 148, 0.5, 0.6); hiss(c, out, n, t, 1300, 700, 0.5, 0.5, 0.8, 0.025, 'lowpass'); hiss(c, out, n, t + 0.04, 520, 1900 + 300 * take, 0.8, 0.75, 0.7, 0.24); grains(c, out, n, t + 0.08, 12 + 3 * take, 0.55, 0.35, -1); } },
+      // the wind over it on the way down: more of it, and lower
+      'mantle-falls': { level: 0.075, reach: 11, gap: 0.5, long: 0.95, takes: 3, own: true, play(c, out, t, n, hard, take) { hiss(c, out, n, t, 1700 + 200 * take, 400, 1.8, 0.94, 1, 0.86); hiss(c, out, n, t + 0.1, 800, 210, 0.7, 0.84, 0.8, 0.77, 'lowpass'); const f = [250, 280, 226][take]; voice(c, out, n, t, [f, f * 0.75, f * 0.4], 0.93, 0.25, 0.8, 3, [0.92, 0.94]); } },
+      // and all of it falls flat: the ground takes it, then the wingtips, and the sand goes out from under it on every side
+      'mantle-lands': { level: 0.11, reach: 12, gap: 0.5, long: 1.3, takes: 3, own: true, play(c, out, t, n, hard, take) {
+        const k = 0.7 + 0.3 * hard; tone(c, out, t, [118, 130, 106][take], 33, 0.85, 0.85 * k); hiss(c, out, n, t, 1900, 150, 0.5, 0.95, 0.95 * k, 0.014, 'lowpass'); for (const s of [-0.6, 0.6]) hiss(c, aside(c, out, s), n, t + rnd(0.03, 0.05 + 0.02 * take), 900, 330, 0.8, 0.32, 0.8 * k, 0.008);
+        for (const s of [-0.8, 0.8]) hiss(c, aside(c, out, s), n, t + 0.05, 2300 + 250 * take, 800, 0.6, 1.5, 0.75 * k, 0.14); grains(c, out, n, t + 0.2, 14 + 4 * take, 0.8, 0.25 * k, -1);
+      } },
+      // the pit goes: 0.8 s to gather, then 2.5 s of sand going round and down, with the hollow of a throat in the middle of it
+      'mantle-drains': { level: 0.08, reach: 10, gap: 2, long: 3.4, takes: 2, own: true, play(c, out, t, n, hard, take) {
+        const f = 78 + 9 * take, way = take ? 1 : -1; voice(c, out, n, t, [f * 0.8, f * 1.2, f * 1.12, f * 1.2, f * 1.1], 3.3, 0.26, 0.5, 5, [0.25, 0.93]); voice(c, out, n, t, [150, 210, 200, 205, 190], 3.3, 0.2, 1, 2, [0.25, 0.93]);
+        for (let i = 0, k = 13; i < k; i++) { const at = 0.22 * i, to = aside(c, out, way * 0.75 * Math.sin(i * 1.2)), v = Math.min(1, 0.25 + at); hiss(c, to, n, t + at, 1900, 850, 0.8, 0.68, 1.1 * v, 0.27); hiss(c, to, n, t + at, 420, 220, 0.6, 0.68, 0.9 * v, 0.27, 'lowpass'); } grains(c, out, n, t + 0.4, 16, 2.7, 0.3);
+      } },
+      // a wide soft mouth shuts
+      'mantle-bites': { level: 0.075, reach: 6, gap: 0.2, takes: 3, own: true, play(c, out, t, n, hard, take) { const f = [185, 210, 160][take]; hiss(c, out, n, t, 420, 1100, 0.9, 0.05, 0.5, 0.025); tone(c, out, t + 0.02, f, f * 0.38, 0.2, 0.9); hiss(c, out, n, t + 0.02, 1300, 280, 0.6, 0.3, 1.1, 0.008, 'lowpass'); tone(c, out, t + 0.08, f * 2.1, f * 1.2, 0.07, 0.2); } },
+      // a star comes loose off its back, and a breath of air goes after it
+      'mantle-star': { level: 0.04, reach: 7, gap: 0.08, takes: 3, own: true, play(c, out, t, n, hard, take) { star(c, out, t, 0.32, 0.55); hiss(c, out, n, t + 0.01, [1500, 2100, 2700][take], [3000, 1300, 1500][take], 1.1, 0.5, 0.8, 0.06); } },
+      // the seven of them light, one and then another, each a little more
+      'mantle-lights': { level: 0.06, reach: 9, gap: 0.6, long: 1.1, takes: 3, own: true, play(c, out, t, n, hard, take) { for (let i = 0; i < 7; i++) star(c, aside(c, out, (take - 1) * 0.2 * (i - 3) + rnd(-0.15, 0.15)), t + 0.115 * i + rnd(0, 0.03), 0.16 + 0.07 * i, 0.5); hiss(c, out, n, t, 700, 2300, 1, 0.95, 0.4, 0.78); } },
+      // the tail goes back: air over something thin; and it comes round
+      'mantle-tail': { level: 0.07, reach: 8, gap: 0.3, long: 0.65, takes: 3, own: true, play(c, out, t, n, hard, take) { hiss(c, out, n, t, 700 + 150 * take, 3300 + 300 * take, 3, 0.62, 1.3, 0.57); hiss(c, out, n, t, 380, 1200, 1.2, 0.62, 0.5, 0.56); } },
+      'mantle-lash': { level: 0.09, reach: 9, gap: 0.2, takes: 3, own: true, play(c, out, t, n, hard, take) { hiss(c, out, n, t, 4300 - 500 * take, 1100, 0.6, 0.11, 1.1, 0.002); hiss(c, out, n, t + 0.006, 1300, 300, 0.6, 0.26, 0.8, 0.004, 'lowpass'); tone(c, out, t, 210 - 22 * take, 70, 0.16, 0.7); if (take) hiss(c, out, n, t + 0.05 * take, 2300, 900, 0.8, 0.12, 0.3, 0.01); } },
+      // hurt: a breath, caught; and its cry when the light begins to run out of it
+      'mantle-hurt': { level: 0.024, reach: 7, gap: 0.55, takes: 3, own: true, play(c, out, t, n, hard, take) { voice(c, out, n, t, [[190, 232, 140], [220, 196, 128], [170, 247, 165]][take], 0.34, 0.7, 1, 4, [0.25, 0.4]); } },
+      'mantle-torn': { level: 0.055, reach: 14, gap: 2, long: 2.4, takes: 2, own: true, sure: true, play(c, out, t, n, hard, take) {
+        const p = [[131, 294, 277, 220, 104], [147, 247, 311, 208, 110]][take]; voice(c, out, n, t, p, 1.85, 0.7, 0.6, 5, [0.25, 0.55]); voice(c, aside(c, out, 0.4), n, t + 0.09, p.map((f) => f * 1.498), 1.7, 0.22, 0.7, 3, [0.3, 0.5]); tone(c, out, t, 84, 46, 1.2, 0.5);
+        hiss(c, out, n, t + 0.2, 1200, 4200, 0.8, 1.9, 0.3, 0.6); for (let i = 0; i < 9; i++) star(c, aside(c, out, rnd(-0.7, 0.7)), t + 0.45 + 0.14 * i + rnd(0, 0.08), 0.16 - 0.012 * i, 0.6);
+      } },
+      // sand slumps over it
+      'mantle-buried': { level: 0.065, reach: 7, gap: 0.6, long: 1.1, takes: 3, own: true, play(c, out, t, n, hard, take) { tone(c, out, t + 0.05, 96 - 8 * take, 44, 0.7, 0.5); hiss(c, out, n, t, 620, 140, 0.6, 1.1, 0.9, 0.16, 'lowpass'); hiss(c, out, n, t + 0.04, 1800, 700, 0.6, 1.2, 0.5, 0.2); for (let i = 0; i < 1 + take; i++) hiss(c, aside(c, out, rnd(-0.6, 0.6)), n, t + 0.25 + 0.2 * i, 2700, 1200, 0.8, 0.5, 0.35, 0.1); } },
+      // one slow beat of the wings
+      'mantle-beat': { level: 0.04, reach: 5, gap: 0.3, long: 0.6, takes: 3, own: true, play(c, out, t, n, hard, take) { hiss(c, out, n, t, 330 + 50 * take, 170, 0.7, 0.75, 1, 0.17 + 0.03 * take, 'lowpass'); hiss(c, out, n, t + 0.05, 820 + 120 * take, 420, 0.8, 0.6, 0.4, 0.15); } },
+      // well again: it opens its mouth and lets the dawn out, one warm breath that goes on opening upward
+      'mantle-heals': { level: 0.07, reach: 20, gap: 4, long: 5.4, takes: 2, own: true, sure: true, play(c, out, t, n, hard, take) {
+        const r = take ? 1.122 : 1; voice(c, out, n, t, [87, 117, 131, 175, 175].map((f) => f * r), 5, 0.5, 0.4, 5, [0.55, 0.72]); voice(c, aside(c, out, -0.35), n, t + 0.9, [131, 175, 196, 262, 262].map((f) => f * r), 4.1, 0.28, 0.5, 4, [0.55, 0.7]); voice(c, aside(c, out, 0.35), n, t + 1.8, [233, 262, 349, 349].map((f) => f * r), 3.2, 0.16, 0.6, 3, [0.5, 0.65]);
+        hiss(c, out, n, t, 320, 2400, 0.7, 5.6, 0.5, 2.6); for (let i = 0; i < 7; i++) star(c, aside(c, out, rnd(-0.7, 0.7)), t + 2 + 0.36 * i + rnd(0, 0.2), 0.07, 0.9);
+      } },
+      // its call, once it is well: two notes, the one sliding to the other
+      'mantle-well': { level: 0.06, reach: 14, gap: 1, long: 1.6, takes: 3, own: true, play(c, out, t, n, hard, take) { voice(c, out, n, t, [[196, 233, 233, 311, 311, 294], [233, 311, 311, 262, 262, 256], [175, 196, 196, 262, 262, 247]][take], 1.5, 0.6, 0.25, 2.5, [0.25, 0.65]); } },
+    };
+  })(),
   // the Holdfast's
   // the Broodkeeper's: SONG, the notes of the wind in the Comb (ambience.js), low to high; reed: his voice
   // his voice is a reed under water: a short glad creak when he sees you; a long cry when he wakes; one that breaks as his leaves come off; and small ones when he's hurt

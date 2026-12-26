@@ -341,6 +341,7 @@ const needProps = (node, keys, where, label) => { for (const k of keys) if (type
 // object (this.def) and the update loop reads it fresh, so editor edits land mid-fight.
 const ELITE_KINDS = ['controller', 'mug', 'kettle', 'soap', 'clock', 'whipper', 'croc', 'bull', 'coffer', 'bowl', 'pillow', 'headphones', 'veilcrane', 'lampback', 'loomwalker', 'barrowback', 'wrackhound', 'gloamwing', 'wickmother', 'saltwright', 'shellwarden',
   // the Nightmantle's
+  'nightmantle',
   // the Holdfast's
   // the Broodkeeper's
   'broodkeeper',

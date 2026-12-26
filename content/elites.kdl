@@ -351,6 +351,26 @@ elite "shellwarden" name="The Shellwarden" icon="🐙" hp=320 aggro=1.25 angry=0
 
 // ----- the Morrowstrand's three (?coast=1), test=#true like the shore's. Each keeps to the lines under its own name
 // ===== the Nightmantle
+// a manta ray that swims in the great dune (src/nightmantle.js; s are real s, m). Never the same attack twice running, and every third is the breach. From far off, or where the
+// ground is uneven round you, it lets its stars fall. windup= is each Warning, lock= the share of it that follows you, settle= how long it takes to come round, rest= the breath
+// before the next (angry: three quarters of it). angry=: it stops diving; angryWindup= are its Warnings then
+//   furrow:    it backs off back= from you, and its wingtips cut two furrows length= long (as far as its ground goes), width= wide, side= to each side of its line, in run= s; one of
+//              them through you. Under height= is hit: jump it. Angry: a second across the first, again= s later
+//   fold:      the ground sinks in its shape, 42 cm to each side; strike= s to come up and shut its wings, over anything under height=. Angry: it drops from high= instead
+//   breach:    from back= away it leaps high= and falls flat on radius= round you; fall= s of that is the drop. Then a wave wave= high runs out to reach= at speed= m/s for waveDmg=. Miss: it lies
+//              stranded strand= s (angryStrand=), or buried= s if it came down within brow= of the crest. Angry: a second leap, again= s after a miss
+//   undertow:  a pit up to off= from you. For hold= s it pulls you, from radius= away, at pullNear= (at its middle) to pull= m/s (at its rim); within bite= it bites every= s. Its throat
+//              takes throat= times the damage while it is open
+//   nightfall: count= stars, one each every= s, at speed= m/s, each to where you are then; they fly far= m
+//   lash:      within near= behind it. Its tail comes down on a lane length= long and width= wide
+elite "nightmantle" name="The Nightmantle" icon="🌌" hp=330 aggro=1.4 angry=0.65 sight=#false test=#true tip="Lead the Nightmantle's leap to the crest of its dune, and step out. Hit it while it lies stranded." proof="coast/nightmantle-a-missed-breach-strands-it" {
+    furrow dmg=4 windup=1.0 angryWindup=0.8 again=0.75 lock=0.55 back=0.46 length=1.15 width=0.15 side=0.28 height=0.08 run=0.42 settle=0.5 knock=0.8 rest=0.35
+    fold dmg=5 windup=0.9 angryWindup=0.85 lock=0.35 strike=0.14 height=0.3 high=0.42 settle=0.7 knock=0.9 rest=0.35
+    breach dmg=6 waveDmg=3 windup=1.35 angryWindup=1.25 again=1.25 lock=0.2 high=0.5 back=0.3 fall=0.34 radius=0.34 knock=1.2 reach=0.95 speed=0.75 wave=0.05 brow=0.4 strand=2.0 angryStrand=1.7 buried=3.0 rest=0.2
+    undertow dmg=3 windup=0.8 hold=2.5 off=0.2 radius=0.6 bite=0.17 every=0.8 height=0.12 pull=0.2 pullNear=0.32 throat=1.6 settle=0.6 rest=0.35
+    nightfall dmg=3 windup=0.85 count=7 every=0.22 speed=1.1 size=0.012 far=2.6 settle=0.5 knock=0.4 rest=0.35
+    lash dmg=4 windup=0.6 lock=0.6 near=0.55 strike=0.09 length=0.52 width=0.14 height=0.14 settle=0.45 knock=1.0 rest=0.3
+}
 // ===== the Holdfast
 // ===== the Broodkeeper
 // A leafy sea dragon father whose eggs are shut in pearl (src/broodkeeper.js; s are real s, m). test=#true: only on the test coast (?coast=1). He picks by

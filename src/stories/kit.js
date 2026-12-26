@@ -785,6 +785,19 @@ export function startSalty(atk, { at = [0, 0.35], angry = false, hold = true, bu
   e.brain.force = atk; e.cool = atk ? 0 : 1e9;
   return e;
 }
+// the Nightmantle in the Morrowstrand's great dune (nightmantle.js): `at` as for the Veilcrane. It picks its own attacks; `atk` makes the next one that
+export const manta = () => G().run.elites.list.find((e) => e.kind === 'nightmantle');
+export const mantaSpot = (x, z) => topSpot(manta().spec.top, x, z);
+export function startManta(atk, { at = [0, 0.4], angry = false, hold = true, bubbles = false } = {}) {
+  fresh({ bubbles, lash: false });
+  const e = manta(), P = mantaSpot(...at);
+  tp(P.x, P.y, P.z, Math.atan2(P.x - e.base.x, P.z - e.base.z));
+  if (hold) holdJelly();
+  e.cool = 1e9; step(200);                                             // it has seen you, and is up out of the sand
+  if (angry) { e.hp = e.maxHp * 0.6; step(200); }
+  e.brain.force = atk; e.cool = atk ? 0 : 1e9;
+  return e;
+}
 // the Lampback on the third high ground, where the Kettle stood (lampback.js): `at` as for the Veilcrane. It picks its own attacks; `atk` makes the next one that
 export const lamp = () => G().run.elites.list.find((e) => e.kind === 'lampback');
 export const lampSpot = (x, z) => topSpot(2, x, z);
@@ -978,6 +991,11 @@ EVERY_ATTACK.shore = {
     start: () => { const B = stillFight(), W = B.worn; W.deal([name, ...['wind', 'fire', 'ice', 'poison'].filter((n) => n !== name).slice(0, 2)]); W.light(); step(70); W.wait = 1e9; stillHold(B, 0.8, 0.1); step(10); W.begin(name, W.jellies[0]); },
     during: () => G().run.boss.worn.cast?.name === name, end: () => step(60 * 12, () => !G().run.boss.worn.cast) }]))),
 };
+// the Morrowstrand's own (src/coast.js; checked by coast/<kind>-every-attack-warns)
+Object.assign(EVERY_ATTACK.coast ||= {}, {
+  // the Nightmantle's: its stars are Shots
+  nightmantle: Object.fromEntries(ELITE_ATTACKS.nightmantle.map((name) => [name, { is: name === 'nightfall' ? 'shot' : 'volume', start: () => startManta(name) }])),
+});
 // The Stillclaw's fight (the Paleshore's Boss), the night's end played through to it, and on to its second or third part; then it waits for the story to pick (B.goOn() lets it choose again)
 export function stillFight({ hurt = false, part = 1, ...more } = {}) {
   fresh({ bubbles: false, lash: false, elites: false, hurt, ...more }); const { run } = G(); run.t = run.duration - 0.001; step(60 * 9, () => run.phase === 'boss' && run.boss);
@@ -1052,7 +1070,7 @@ function attacksInGame(act) {
 // the behaviour words a Bug warns with: those drawn in a hostile colour (src/words.js `color`)
 const warnsWith = (T) => T.vocabulary.filter((w) => ENEMY_WORDS[w]?.props && 'color' in ENEMY_WORDS[w].props);
 // Elite and Boss Shots in flight
-const shotsFlying = () => { const { run } = G(), els = run.elites; return els.bullets.length + els.soapBubbles.length + els.thrown.length + (run.boss?.shots?.length || 0); };
+const shotsFlying = () => { const { run } = G(), els = run.elites; return els.bullets.length + els.soapBubbles.length + els.thrown.length + (run.boss?.shots?.length || 0) + els.list.reduce((n, e) => n + (e.brain?.shots?.length || 0), 0); };
 // each volume showing, with the floor Warning under it (same spot, same fill), if there is one
 // (a curved floor strip carries a chain of lane volumes along it: each stands on the strip's centre line)
 export function volumePairs() {
