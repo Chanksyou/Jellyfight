@@ -1137,6 +1137,7 @@
   --veilcrane-plume-root: #4b8a92; --veilcrane-plume: #b589c2;  --veilcrane-plume-tip: #cfe8e4;
   --veilcrane-heart: #e6a9d8;    --veilcrane-sick: #ff2a10;     --veilcrane-flash: 0.16;           /* (how white it goes when hit) */
   --veilcrane-moss: #2c4a3a, #4a3a2c, #6d5a86; --veilcrane-dust: #54625c; --veilcrane-scar: #231a16; --veilcrane-down-bits: #cfd8d0, #ff7a4a;   /* what flies up where it strikes, the mark it leaves, what comes off when it catches you */
+  --veilcrane-print-mud: #271c12; --veilcrane-print-wet: #070504; --veilcrane-print-glow: 0.8;   /* the prints it leaves: the mud pushed up round the toes, the wet dark in them, and how bright what is sour in them glows */
   --veilcrane-turn-wash: 0.12;     /* how strongly the waltz's ring is filled in: mostly outline, it covers a lot of ground */
   --veilcrane-turn-wall: 0.45;     /* and the wall over it, kept thin: you look through it */
   --veilcrane-camera-distance: 0.92;  /* the fight view: flatter and aimed ahead, or a bird this tall fights with its head above the screen */
@@ -1492,6 +1493,7 @@
   --holdfast-shade: 0.85;              /* the dark under it */
   --holdfast-flash: 0.14;              /* how white a hit makes its edge */
   --holdfast-chips: #4a4148, #8b7d78, #241d22;   /* the rock it breaks */
+  --holdfast-crust: #aca6ad;     --holdfast-crust-under: #241a24;   --holdfast-crust-look: 0.9 1.0;   /* the salt that lies there: its plates, what is under and between them, and how much of it glows and how bright */
   --holdfast-brine: #e6e2da, #ffb39a;            /* what it sneezes */
   --holdfast-spray: #dff1f4, #a9d5de, #ffffff;   /* the long wave, where it hits the rock it climbs */
   --holdfast-camera-distance: 0.76;       /* its fight's view: m back, how far down it looks, how far ahead of the jelly */

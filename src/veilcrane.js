@@ -23,6 +23,7 @@ import { sfx } from './sfx.js';
 import { BEAT } from './jungle-elder.js';
 import { DANCE, GAIT, Life } from './veilcrane-life.js';
 import { IS_TOUCH } from './touch.js';
+import { ground, groundMaterial } from './ground-look.js';
 
 const TAU = Math.PI * 2, { sin, cos, hypot, atan2, PI, max, min } = Math;
 const clamp = THREE.MathUtils.clamp, mix = THREE.MathUtils.lerp, wrap = (a) => atan2(sin(a), cos(a));
@@ -69,6 +70,29 @@ const HEAL = { secs: 6.2, rise: [1.1, 3.0], call: 3.7, keys: {
   look: [[0, 0], [3.2, 0], [4.2, 1]], y: [[0, 0.2], [0.45, 0.075, 'in'], [0.6, 0.085], [0.8, 0.05], [2.7, 0.055], [4.2, 0.235, 'back']], pitch: [[0, 0.1], [0.5, -0.12], [2.7, -0.05], [3.8, 0.24], [4.6, 0.12]], roll: [[0, 0], [0.4, 0.3], [0.8, 0.06], [2.9, 0.04], [3.6, 0]],
   hf: [[0, 0.13], [0.7, 0.255], [2.6, 0.25], [3.8, 0.10], [6.2, 0.11]], hr: [[0, 0], [0.8, -0.06], [2.6, -0.06], [3.5, 0]], hy: [[0, 0.4], [0.75, 0.205, 'in'], [2.5, 0.198], [3.8, 0.452, 'back'], [6.2, 0.43]], hp: [[0, 0.1], [0.8, -0.05], [2.6, -0.05], [3.6, 0.35], [4.4, -0.2]], arch: [[0, 0.1], [0.8, 0.85], [2.7, 0.85], [3.8, 0]], tilt: [[0, 0], [0.8, 0.35], [2.6, 0.35], [3.4, 0], [4.8, 0], [5.2, 0.4], [5.8, 0]],
   eye: [[0, 1], [0.7, 0.03], [2.5, 0.03], [2.9, 1.2]], crest: [[0, 0.4], [0.8, 0], [2.6, 0], [3.7, 1, 'back']], hope: [[1.4, 0], [3.2, 0.8]], ruffle: [[0, 0.5], [0.8, 0], [2.8, 0], [3.3, 1.2, 'out'], [4.2, 0.2]], open: [[0, 0.6], [0.8, 0.4], [2.8, 0.38], [3.8, 0.9, 'back'], [5, 0.3]], lift: [[0, 0], [0.8, -0.25], [2.8, -0.25], [3.8, 0.8, 'back'], [5, -0.1]], droop: [[0, 0.5], [0.8, 0.8], [2.8, 0.8], [3.8, 0.25], [5, 0.5]] } };
+// its print, as it lies there: three long toes and the short one behind, pressed deep, with mud pushed up round them, on ground gone wet and dark. What is sour in it has run into the toes and
+// glows there; its torn edge is where it stops stinging. extra: how sour it is (1 as it is about to burst). +y of p: the way the foot points
+const print = () => groundMaterial({
+  ragged: 0.12, uniforms: { uMud: { value: new THREE.Color(LOOK.color('veilcrane-print-mud', '#271c12')) }, uWet: { value: new THREE.Color(LOOK.color('veilcrane-print-wet', '#070504')) }, uSour: { value: LOOK.num('veilcrane-print-glow', 0.8) } },
+  look: /* glsl */`
+    uniform vec3 uMud, uWet; uniform float uSour;
+    float toe(vec2 p, vec2 a, vec2 b, float r0, float r1) { vec2 d = b - a; float h = clamp(dot(p - a, d) / dot(d, d), 0.0, 1.0); return length(p - a - d * h) - mix(r0, r1, h) * (1.0 + 0.2 * sin(h * 15.0)); }      // (knuckled)
+    float foot(vec2 p) { vec2 a = vec2(0.0, -0.2); return min(min(toe(p, a, vec2(0.0, 0.84), 0.125, 0.045), toe(p, a, vec2(0.02, -0.68), 0.09, 0.035)), min(toe(p, a, vec2(0.6, 0.5), 0.115, 0.04), toe(p, a, vec2(-0.6, 0.5), 0.115, 0.04))); }
+    vec4 look(vec2 p, vec2 q, float into, float sour, float t) {
+      float lump = noise(q * 7.0), fine = noise(q * 19.0); vec2 at = p + 0.05 * (vec2(lump, noise(q * 7.0 + 21.0)) - 0.5); float d = foot(at), e = 0.03;
+      vec2 up = vec2(foot(at + vec2(e, 0.0)) - d, foot(at + vec2(0.0, e)) - d) / e;                       // (away from the toes)
+      float in_ = smoothstep(0.02, -0.04, d), ridge = smoothstep(0.0, 0.05, d) * smoothstep(0.2, 0.07, d) * (0.55 + 0.9 * lump), side = dot(up, vec2(0.55, -0.83));
+      vec3 col = mix(uWet * 1.6, uMud, 0.15 + 0.45 * lump * fine + 0.5 * ridge) * (0.8 + 1.5 * ridge * (0.45 - side) + 0.5 * (fine - 0.5)); col = mix(col, uWet, in_);
+      float shine = pow(noise(q * 5.0 + vec2(t * 0.12, 0.0)), 5.0) * (1.0 - ridge);                    // (wet)
+      // the sour: it lies in the toes, deepest along their middles, turns over slowly, and seeps out a little
+      float swim = noise(q * 6.0 + vec2(t * 0.35, -t * 0.27)), deep = smoothstep(-0.005, -0.06, d), seep = smoothstep(0.16, 0.0, d) * (1.0 - in_);
+      float rim = 1.0 - smoothstep(0.01, 0.045, into), beat = 0.82 + 0.18 * sin(t * 3.2 + q.x - p.x);
+      float hot = sour * beat * (deep * (0.75 + 0.7 * swim) + 0.2 * seep + 0.6 * rim * smoothstep(0.3, 0.6, noise(q * 8.0 + t * 0.2)) + 0.22 * in_);
+      col += vec3(0.10, 0.09, 0.08) * shine + vTint * hot * uSour + vec3(1.0, 0.9, 0.6) * 0.5 * smoothstep(0.8, 1.25, deep * swim * 1.6 * sour);
+      return vec4(col, clamp((0.35 + 0.5 * smoothstep(0.75, 0.2, length(p) + 0.35 * (lump - 0.5))) + 0.6 * max(in_, ridge) + hot, 0.0, 1.0) * smoothstep(0.0, 0.12, into + 0.06 * rim));
+    }`,
+});
+
 export class Veilcrane {
   // spec.jungle: the world it lives in (jungle.js makeStage)
   constructor(spec) {
@@ -89,9 +113,12 @@ export class Veilcrane {
     for (const f of this.feet) { const w = this.wants(f, _a); f.x = w.x; f.z = w.z; f.t = f.long = 1; f.yaw = this.yaw; f.up = 0; f.y = this.model.ground(f.x, f.z); f.lands = null; }
     Object.assign(this.model.pose, this.base, { yaw: this.yaw }); this.model.t = 0; this.model.reset();
   }
-  clearPrints() { for (const p of this.prints) { p.m.removeFromParent(); p.over?.removeFromParent(); p.over = null; } this.prints.length = 0; }
+  clearPrints() { for (const p of this.prints) { p.m.removeFromParent(); this.lifts(p); p.over?.removeFromParent(); p.over = null; } this.prints.length = 0; }
   // what fights it (elites.js) once, before it does anything
   meet(owner, e) { this.owner = owner; this.e = e; }
+  get mud() { return this.mud_ ||= ground(this.owner.scene, 'veilcrane print', print); }
+  lifts(p) { if (p.mud) this.mud.lift(p.mud); p.mud = null; }
+  warm(at) { if (this.warmed) { this.mud.lift(this.warmed); this.warmed = null; } if (at) this.warmed = this.mud.lay(at, 0.01); }
 
   play(move, secs, keys) { Object.assign(this.from, this.base); this.move = move; this.t = 0; this.secs = secs; this.keys = keys; this.fade = 0.22; }
   // has this moment of the move come, this frame?
@@ -230,19 +257,20 @@ export class Veilcrane {
     sfx.craneStep(1); juice.feel('impact'); this.quake(m.x, m.z, 1); this.foul(m.x, m.z, S.radius * 1.3); this.dust(m.x, m.z, 7);
     O.fx.impact(at.clone().setY(at.y + 0.01), this.color, 0.018, 5);
     if (floorShapeHits('circle', at, S.radius, S.height, this.P, this.jelly)) this.struck(S.dmg, at, S.knock);
-    // its print stays, sour: a dull pool with a lit rim, fading as it dies
+    // its print stays, sour, and dries out as it dies. (Its circle comes back only over one that is about to burst)
     const p = this.spare.pop() || { m: new THREE.Group() }; p.x = m.x; p.z = m.z; p.t = 0; p.bite = 0.35; p.again = this.e.angry ? S.again + this.prints.length * 0.14 : 0;
     if (!p.edge) { p.edge = new THREE.Mesh(O.flat, this.tele('circle').clone()); p.edge.renderOrder = 2; p.m.add(p.edge); p.m.name = 'sour footprint'; }
-    p.edge.position.copy(at).setY(at.y + 0.002); p.edge.scale.setScalar(S.radius * 0.82); p.edge.material.progress = 0;
-    O.scene.add(p.m); this.prints.push(p);
+    p.edge.position.copy(at).setY(at.y + 0.002); p.edge.scale.setScalar(S.radius); p.edge.material.progress = 0;
+    p.edge.visible = false; O.scene.add(p.m); p.mud = this.mud.lay(at, S.radius * 0.8, this.feet[m.i % 2].yaw); p.mud.userData.color.copy(this.color); this.prints.push(p);
   }
   // the footprints: stand in one and it stings; once it's heartbroken each fills and bursts again
   sour(dt, S, body) {
+    this.mud.tick(dt);
     for (let i = this.prints.length - 1; i >= 0; i--) {
       const p = this.prints[i], stay = p.again ? p.again + S.fuse : S.stay; p.t += dt;
       const k = p.t / stay, at = this.spot(p.x, p.z, _a), burst = p.again && p.t > p.again;
       if (burst) { p.over ||= this.owner.volume(this.color, 'disc', at, _s.set(S.radius, S.height, S.radius)); p.over.material.progress = (p.t - p.again) / S.fuse; }
-      p.edge.material.opacity = burst ? 1 : 0.4 * smooth(0, 0.1, p.t) * smooth(1, 0.7, k); p.edge.material.progress = burst ? (p.t - p.again) / S.fuse : 0; p.edge.scale.setScalar(S.radius * (burst ? 1 : 0.82));
+      p.edge.visible = !!burst; p.edge.material.opacity = 1; p.edge.material.progress = burst ? (p.t - p.again) / S.fuse : 0; const u = p.mud.userData; u.opacity = smooth(0, 0.06, p.t) * (p.again ? 1 : smooth(1, 0.85, k)); u.extra = burst ? 1 : p.again ? 0.8 : 0.8 * smooth(1, 0.8, k);
       if ((p.bite -= dt) <= 0) {
         p.bite = 0.12; this.foul(p.x, p.z, S.radius * 0.9);
         if (!burst && k < 0.85 && floorShapeHits('circle', at, S.radius * 0.8, 0.02, this.P, body)) { p.bite = S.sting; this.hit(S.sour, 'veilcrane', at); sfx.craneHurt(); }
@@ -252,7 +280,7 @@ export class Veilcrane {
         sfx.craneSour(); this.dust(p.x, p.z, 5); this.quake(p.x, p.z, 0.7); this.owner.fx.impact(at.setY(at.y + 0.01), this.color, 0.02, 7); at.y -= 0.01;
         if (floorShapeHits('circle', at, S.radius, S.height, this.P, body)) this.struck(S.dmg, at, S.knock);
       }
-      p.m.removeFromParent(); p.over?.removeFromParent(); p.over = null; this.spare.push(p); this.prints.splice(i, 1);
+      p.m.removeFromParent(); this.lifts(p); p.over?.removeFromParent(); p.over = null; this.spare.push(p); this.prints.splice(i, 1);
     }
   }
 
