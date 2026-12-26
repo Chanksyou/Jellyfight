@@ -208,8 +208,9 @@ export class Farbell {
   }
   // the eye: close and low for the duel, back and up under the bell; and it comes round till what matters stands before the jelly
   look(dt) {
-    const S = this.def.skills, V_ = this.inside_ ? S.swim : this.part > 2 || this.state === 'stands' ? S.under : this.state === 'comes' ? this.view : S.duel, C = this.camera, k = 1 - exp(-1.6 * dt), far = this.part > 2; for (const n of ['distance', 'pitch', 'ahead', 'rise', 'wide']) C[n] += (V_[n] - C[n]) * k;
-    C.toward = juice.calm ? null : far ? (this.mid ||= V()).set(0, this.y0, 0) : this.state === 'among' ? null : this.at; C.turn = LOOK.num('farbell-camera-turn', 1.2);
+    const S = this.def.skills, V_ = this.inside_ ? S.swim : this.part > 2 || this.state === 'stands' ? S.under : this.state === 'comes' ? this.view : S.duel, C = this.camera, k = 1 - exp(-1.6 * dt), far = this.part > 2; for (const n of ['distance', 'pitch', 'ahead', 'up', 'rise', 'wide']) C[n] = (C[n] || 0) + ((V_[n] || 0) - (C[n] || 0)) * k;
+    if (this.inside_) { const over = clamp(1 - (this.core.y - this.P.y) / S.swallow.high); C.pitch += V_.level * over * k; C.up -= V_.up * over * k; }      // (the nearer the jelly is to its heart's height, the more the eye looks down on both)
+    C.toward = juice.calm ? null : this.inside_ ? this.core : far ? (this.mid ||= V()).set(0, this.y0, 0) : this.state === 'among' ? null : this.at; C.turn = LOOK.num('farbell-camera-turn', 1.2);
   }
 
   // the sea it holds back: three sides of it, each as near, as tall and as dark as whatever moves it says this frame, and else going back to where they stand

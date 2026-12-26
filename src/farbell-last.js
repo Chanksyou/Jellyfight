@@ -1,11 +1,11 @@
 // The Farbell's last part (farbell.js): the sea it held back goes down the Well and climbs out again as a bell of standing water (farbell-sea.js), and the small one is its heart.
 // Then how it ends. What the bell does with itself is `to3` (where each of its poses is going, set anew every frame) and `S3` (where it is: on a spring, so that it sinks and rises like something heavy).
 import * as THREE from 'three';
-import { SHARED } from './jungle-shader.js';
 import { blastHits } from './vfx.js';
 import { ARENA } from './farbell-tide.js';
 import { LOOK } from './look.js';
 import { juice } from './juice.js';
+import { INSIDE, Inner } from './farbell-inside.js';
 
 const { sin, cos, hypot, max, min, exp, atan2, abs, ceil, PI } = Math, clamp = (x) => max(0, min(1, x)), smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 const V = () => new THREE.Vector3(), _a = V(), _b = V(), turn = (a) => atan2(sin(a), cos(a));
@@ -14,7 +14,9 @@ export const REST3 = { x: 1, low: 0, torn: 0, wide: 0, hem: 0, burn: 0.6, hot: 0
 // what the Swallow can come to: the one place that knows (one that sinks without a strike, or one that stays beside the heart without one, would go in here)
 const OUTCOMES = { struck: 'ends', missed: 'spit' };
 
+export { Inner };
 export const LAST = {
+  ...INSIDE,
   // ---------------------------------------------------------------- its body
   bell(dt) {
     const B = this.S3, G = this.to3, U = this.sea.uniforms, M = this.model, P = this.P, ease = (n, rate) => { B[n] += (G[n] - B[n]) * (1 - exp(-rate * dt)); }; this.sea.update(dt);
@@ -23,7 +25,7 @@ export const LAST = {
     U.uBell.value.x = B.x; U.uBell.value.z = B.v * 2; U.uBell.value.w = B.torn; U.uDrop.value.set(B.hem, B.wide, B.low); U.uLean.value.set(B.lx, B.lz); U.uFace.value = B.face; U.uEyes.value.set(0.75, B.burn);
     // its arms never all stand still: one after another they draw in a little and are put down again
     this.sea.feet.forEach((f, i) => { const q = this.sea.steps[i], w = 1 + 0.09 * sin(this.t * 0.7 + i * 2.1) + 1.6 * B.wide; f.x = q.x * w + 0.05 * sin(this.t * 0.9 + i * 1.7); f.z = q.z * w + 0.05 * cos(this.t * 0.8 + i * 2.9); f.w = B.hot * (0.8 + 0.2 * sin(this.t * 9 + i)); });
-    if (this.part > 2 && this.state !== 'ends') { const h = this.heart(_a); M.at.set(h.x, h.y - 0.06, h.z); M.air = true; M.likeness.show = 0; M.want.spread = 0.3 + 0.2 * sin(this.t * 1.3); M.face += turn(atan2(P.x - h.x, P.z - h.z) - M.face) * (1 - exp(-3 * dt)); }
+    if (this.part > 2 && !this.inside_ && this.state !== 'ends') { const h = this.heart(_a); M.at.set(h.x, h.y - 0.06, h.z); M.air = true; M.likeness.show = 0; M.want.spread = 0.3 + 0.2 * sin(this.t * 1.3); M.face += turn(atan2(P.x - h.x, P.z - h.z) - M.face) * (1 - exp(-3 * dt)); }
     if (this.fallen) this.raining(dt);
   },
   heart(out) { return this.inside_ ? out.copy(this.core) : this.sea.heart(out); },
@@ -103,15 +105,12 @@ export const LAST = {
     if (this.now(T) || !this.inside_) {
       this.inside_ = true; this.unsign(A.w); this.shake('swallow', 0.4); this.sea.show(false); this.tide.mirror.uWell.value = 0; this.selves.list.forEach((s, i) => { Object.assign(s, { out: false, down: 1, hot: 0, low: 0, go: null, lean: 0.3, side: (this.kept || []).includes(s) ? 1 : 0 }); s.round = i / 14 * PI * 2; s.up = 0.25 + 1.0 * ((i * 0.618) % 1); s.off = 0.7 + 0.7 * ((i * 0.382) % 1); });
     }
-    G.x = 1.12; G.wide = 2.5; G.hem = 1; G.low = 0; G.burn = 0; const left = clamp(1 - on / S.secs); this.inner.go(this, 1, 1 - left); this.model.likeness.show = 0; this.model.ribs = 0.4 + 0.4 * abs(sin(this.t * (2 + 3 * (1 - left))));
-    this.core.set(0.4 * sin(this.t * 0.35), this.y0 + S.high + 0.05 * sin(this.t * 0.8), 0.4 * cos(this.t * 0.35)); if (J.velocity) { J.velocity.y = max(J.velocity.y, -S.sinks); J.airJumps = max(J.airJumps, 1); }
-    for (const s of this.selves.list) { s.round += dt * 0.09; s.show = min(1, s.show + dt); s.at.set(sin(s.round) * s.off, this.y0 + s.up + 0.05 * sin(this.t * 0.7 + s.i), cos(s.round) * s.off); s.face = s.round + PI / 2 + 0.5 * sin(this.t * 0.4 + s.i); }
-    if ((A.hum = (A.hum ?? 0) - dt) <= 0) { A.hum = 5; this.say('inside'); } if ((A.beat = (A.beat ?? 0) - dt) <= 0) { A.beat = 0.5 + 0.7 * left; this.say('heart', this.core, 1 - left); } if (on > S.secs) this.outcome('missed');
+    G.x = 1.12; G.wide = 2.5; G.hem = 1; G.low = 0; G.burn = 0; this.throat(dt, P, on, S); if (on > S.secs) this.outcome('missed');
   },
   // how the Swallow came out (OUTCOMES): everything after it asks here
   outcome(how) { if (this.state !== 'swallow') return; this.ended = how; this.go(OUTCOMES[how]); },
   // out of the water again, for good or not
-  let_out() { this.inside_ = false; this.tide.mirror.uWell.value = 1; },
+  let_out() { this.inside_ = false; this.model.want.big = 1; this.inner.still(); this.tide.mirror.uWell.value = 1; },
   spit(dt, P) {
     const S = this.skill('swallow'), G = this.to3, t = this.st; if (this.was === 0) { this.let_out(); this.say('spit'); this.sea.show(true); this.last.swallow = -9; this.struck(S.dmg, _a.set(0, this.y0, 0), S.knock, 'swallow', 0.25); this.shake('swallow', 0.5); this.S3.v = -1; }
     this.inner.go(this, 1 - smooth(0, 0.6, t), 0); for (const s of this.selves.list) s.show = max(0, 1 - t * 2); G.wide = 0; G.hem = 0; if (t > S.rest) { this.inner.go(this, 0, 0); this.next(); }
@@ -130,34 +129,3 @@ export const LAST = {
     if (t > 2.2) this.sea.show(false); if (t > 1.9) this.inner.go(this, 0, 0); this.tide.back(smooth(S.back, S.time, t));
   },
 };
-
-// The green water in the bell, seen from in it: one closed skin round the flat, drawn on its inner side, that hides everything past it. It comes and goes in wisps, never as a fade. k: how much of it there is; dim: how far its light has gone
-export class Inner {
-  constructor(coast) {
-    const g = new THREE.SphereGeometry(1, 40, 20), c = (n, d) => ({ value: new THREE.Color(LOOK.color(n, d)).convertSRGBToLinear() }); 
-    this.uniforms = { ...coast.uniforms, uMid: { value: new THREE.Vector3() }, uHow: { value: new THREE.Vector2() }, uDeep: c('farbell-inside-deep', '#072a30'), uClear: c('farbell-inside-light', '#63bfa6') };
-    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ name: 'in the Farbell', uniforms: this.uniforms, side: THREE.BackSide, vertexShader: INNER_V, fragmentShader: INNER_F })); this.mesh.name = 'in the Farbell'; this.mesh.frustumCulled = false; this.mesh.renderOrder = 1; this.mesh.visible = false; this.mesh.userData.noCollide = this.mesh.userData.noCameraFade = true; coast.root.add(this.mesh);
-  }
-  go(fight, k, dim) { this.mesh.visible = k > 0.001; this.uniforms.uMid.value.set(0, fight.y0, 0); this.uniforms.uHow.value.set(k, dim); }
-}
-const INNER_V = /* glsl */`#include <common>
-#include <logdepthbuf_pars_vertex>
-uniform vec3 uMid; varying vec3 vW;
-void main() { vec3 p = position * vec3(2.75, 2.9, 2.75); p.y = max(p.y, 0.012); vW = uMid + p; vec4 mvPosition = viewMatrix * vec4(vW, 1.0); gl_Position = projectionMatrix * mvPosition;
-#include <logdepthbuf_vertex>
-}`;
-const INNER_F = /* glsl */`#include <common>
-#include <logdepthbuf_pars_fragment>
-${SHARED}
-uniform vec3 uMid, uDeep, uClear; uniform vec2 uHow; varying vec3 vW;
-void main() {
-  #include <logdepthbuf_fragment>
-  vec3 p = vW - uMid; float up = clamp(p.y / 2.9, 0.0, 1.0), a = atan(p.z, p.x); vec4 n = texture2D(uNoise, p.xz * 0.23 + vec2(uT * 0.02, p.y * 0.31 - uT * 0.03)); if (uHow.x * 1.35 < 0.15 + n.r * 0.6 + n.b * 0.45) discard;
-  vec3 v = normalize(vW - cameraPosition); float shafts = texture2D(uNoise, vec2(a * 0.9549 + uT * 0.011, 0.31 + uT * 0.004)).g * texture2D(uNoise, vec2(a * 2.2282 - uT * 0.019, 0.77)).b, lit = pow(clamp(0.5 + 0.55 * v.y, 0.0, 1.0), 1.7);
-  vec3 col = mix(uDeep, uClear, lit * (0.7 + 0.5 * n.g)) * (0.35 + 0.9 * lit) + uClear * shafts * shafts * smoothstep(0.02, 0.5, up) * 1.1;
-  if (p.y < 0.02) { vec2 q = p.xz; float w1 = texture2D(uNoise, q * 1.9 + uT * 0.05).r + 0.4 * texture2D(uNoise, q * 5.3 - uT * 0.07).g, w2 = texture2D(uNoise, q * 2.23 - uT * vec2(0.04, 0.055)).r + 0.4 * texture2D(uNoise, q * 4.7 + uT * 0.05).b, net = pow(1.0 - min(1.0, abs(w1 - w2) * 3.2), 3.0); col = mix(uDeep * 0.8, uClear * 0.22, 0.5 * n.g) + uClear * net * 0.13 * smoothstep(2.4, 0.2, length(q)); }      // the sand under it, with the light broken up on it
-  float near = exp(-dot(vW - uJ, vW - uJ) * 1.6); col = mix(col, col * 0.05 + uJellyColor * near * 0.12, pow(uHow.y, 1.4) * 0.97);
-  gl_FragColor = vec4(col, 1.0);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-}`;

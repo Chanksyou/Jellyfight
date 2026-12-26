@@ -1434,6 +1434,7 @@
   /* the Broodkeeper */
   /* the first soldier (farbell-model.js): the light in it, its worn glass, its blind eye; how bright it is inside, how bright its glass, how frosted, how much light stands round it */
   --farbell-ivory: #ffe4c8;      --farbell-glass: #c3cdbd;       --farbell-pearl: #f0e4e0;     --farbell-look: 1.8 1 1 0.7;
+  --farbell-inside-deep: #072a30;  --farbell-inside-light: #63bfa6;  --farbell-inside-flesh: #4a2f55;   /* in the Swallow (farbell-inside.js): the dark of its walls, the light through them, and what they are once that has gone */
   --farbell-pale: #b4c0d4;       --farbell-selves: 1.7 0.5 0.9 0.9;   /* the past selves; how bright, how solid, the thread of whose they are, the light in their eyes */
   /* the sea gone out, for its fight (farbell-tide.js) */
   --farbell-tide: 3;                       /* s the arrival takes: the jelly is carried, then it has control again */
