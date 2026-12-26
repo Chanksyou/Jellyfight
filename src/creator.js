@@ -7,6 +7,7 @@ import { portraitCard, sendPicture } from './share-card.js';
 import { shareUrl } from './source.js';
 import { sfx } from './sfx.js';
 import { LOOK } from './look.js';
+import { WILD_PATTERNS } from './wild.js';
 import { starters, signatures, atlas, atlasRows, palettes, wearHat } from './wardrobe.js';
 
 const gestures = {
@@ -90,7 +91,7 @@ export class Creator {
     this.panel.addEventListener('change',e => {
       if (e.target.dataset.k === 'name') e.target.value = this.look.name;
       if (e.target.type === 'color') {
-        cancelAnimationFrame(this.pending);
+        clearTimeout(this.pending);
         const k = e.target.dataset.k;
         if (e.target.value !== this.look[k]) this.push({...this.look,[k]:e.target.value}, k, e.target);
         this.render();
@@ -155,7 +156,7 @@ export class Creator {
   close() {
     if (this.studio.open) this.studio.close();
     this.discardPhoto();
-    cancelAnimationFrame(this.pending);
+    clearTimeout(this.pending);
     this.panel.hidden = true;
     this.thumbs = null;
     this.body.replaceChildren();
@@ -214,12 +215,12 @@ export class Creator {
   input(t) {
     if (t.dataset.k === 'name') this.push({...this.look,name:t.value},'name',t);
     else if (t.type === 'color') {
-      cancelAnimationFrame(this.pending);
-      this.pending = requestAnimationFrame(() => {
+      clearTimeout(this.pending);   // (a new world pattern takes a moment to paint: only once the finger rests)
+      this.pending = setTimeout(() => {
         if (!t.isConnected) return;
         this.push({...this.look,[t.dataset.k]:t.value},t.dataset.k,t);
         t.closest('.sw').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===t.value));
-      });
+      }, WILD_PATTERNS[this.look.pattern] ? 160 : 16);
     }
   }
   render() {

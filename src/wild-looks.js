@@ -143,8 +143,10 @@ function compile(shader) {
     .replace('#include <common>', '#include <common>\nvarying vec4 vWild; varying vec3 vWildP;' + NACRE)
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       { float nv = saturate(abs(dot(normal, normalize(vViewPosition)))), edge = pow(1.0 - nv, 3.0);
-        if (diffuseColor.a < 0.0) diffuseColor.a = mix(-diffuseColor.a, 0.92, pow(1.0 - nv, 2.2));
-        if (diffuseColor.a > 1.5) diffuseColor.a = (diffuseColor.a - 2.0) * nv * nv * nv;
+        float vis = diffuseColor.a / max(opacity, 0.0001);   // (as paint() wrote it, however far a Mirage has faded the hat)
+        if (vis < 0.0) vis = mix(-vis, 0.92, pow(1.0 - nv, 2.2));
+        if (vis > 1.5) vis = (vis - 2.0) * nv * nv * nv;
+        diffuseColor.a = vis * opacity;
         vec3 own = diffuseColor.rgb, pearl = nacre(nv, vWildP);
         diffuseColor.rgb = mix(own, own * pearl, vWild.y);
         totalEmissiveRadiance += own * vWild.x + own * (pearl * 0.35 + edge * 0.5) * vWild.y + (own * 0.8 + 0.2 * dot(own, vec3(0.33))) * edge * vWild.z; }`);
@@ -171,14 +173,15 @@ export function growHat(spec, k) {
     k.top.add(m); made.push(m);
   }
   const drift = wild.wildDrift.value, limit = LOOK.num('wild-drift-max', 2.2), lag = LOOK.num('wild-drift', 0.55);
+  const back = (x) => Math.max(-limit, Math.min(limit, -x * lag));   // how far it streams back from that much speed
   return {
     made,
     update(dt, vel, rest) {
       if (rest) { wild.wildT.value = 0; drift.set(0, 0, 0); return; }
       if (juice.calm) { drift.set(0, 0, 0); return; }   // Reduce effects: it holds still
       wild.wildT.value += dt;
-      const e = 1 - Math.exp(-dt * 5), c = (x) => Math.max(-limit, Math.min(limit, -x * lag));
-      drift.x += (c(vel.x) - drift.x) * e; drift.y += (c(vel.y) - drift.y) * e; drift.z += (c(vel.z) - drift.z) * e;
+      const e = 1 - Math.exp(-dt * 5);
+      drift.x += (back(vel.x) - drift.x) * e; drift.y += (back(vel.y) - drift.y) * e; drift.z += (back(vel.z) - drift.z) * e;
     },
   };
 }

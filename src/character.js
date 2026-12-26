@@ -418,10 +418,10 @@ function makeMaterials(look) {
   };
 }
 
-function canvasTexture(w, h, draw) {
-  const c = document.createElement('canvas');
-  c.width = w; c.height = h;
-  draw(c.getContext('2d'), w, h);
+let painted = { key: '', canvas: null };   // the last new world pattern painted: they take a moment, and a Mirage wears the same one
+function canvasTexture(w, h, draw, key = '') {
+  const again = key && painted.key === key, c = again ? painted.canvas : document.createElement('canvas');
+  if (!again) { c.width = w; c.height = h; draw(c.getContext('2d'), w, h); if (key) painted = { key, canvas: c }; }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = THREE.RepeatWrapping;
@@ -762,7 +762,7 @@ export function buildCharacter(look, heightMeters) {
       }
     }
     g.globalAlpha = 1;
-  });
+  }, wildPattern ? [look.body, look.pattern, ...[bellCol, rimCol, acc].map(css)].join() : '');
   if (wildPattern?.drift) scrollers.push([innerTex, wildPattern.drift, 'x']);   // it goes slowly round the bell
   const inner = new THREE.MeshStandardMaterial({ map: innerTex, emissiveMap: innerTex, emissive: 0xffffff, emissiveIntensity: 1.6 * glow, roughness: 0.3 });
   mesh(lathe(0.9), inner, bell);

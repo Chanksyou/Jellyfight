@@ -148,7 +148,7 @@ export const addPearls = (n) => { const b = bank(); if (n > 0) b.pearls += n | 0
 // buy a shop look; false when it isn't for sale, is already yours or costs more than you have
 export function buy(key, id) {
   const b = bank(), cost = price(key, id), k = `${key}:${id}`;
-  if (!cost || unlocked(key, id, null, b.bought) || closed(key, id) || b.pearls < cost) return false;
+  if (!cost || !shown(key, id) || unlocked(key, id, null, b.bought) || closed(key, id) || b.pearls < cost) return false;
   b.pearls -= cost; b.bought.push(k);
   keepBank(b);
   return bank().bought.includes(k);
@@ -243,7 +243,7 @@ export function trackedLook() {
   try {
     const [key,id] = (localStorage.getItem(GOAL) || '').split(':');
     const name = OPTIONS[key]?.find(([v]) => v === id)?.[1];
-    if (!name) return '';
+    if (!name || !shown(key, id)) return '';
     if (unlocked(key,id)) return '';
     const cost = price(key,id), have = bank().pearls, shut = closed(key,id);
     if (shut) return name + ' · ' + needShort(shut, feats());
