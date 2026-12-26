@@ -1426,6 +1426,8 @@
   --coast-wave: #cfe0f2;            /* the white water the long wave throws up (its glow is the sea's own fire) */
   --coast-hopper: #8f8a80;          /* sand hoppers running up from it */
   --coast-dust: #b3a9ae;            /* the haze over sand that slips off a dune, and the grains it throws */
+  --coast-slip-look: 0.032 0.008;   /* how high the front of sand that slips rolls, and how wide the crest's cracks gape before it goes (m) */
+  --coast-sink-look: 1 1 1;         /* sinking sand: how deep the furrows of its swirl are, how dark its middle, how pale the grains that slide in */
   --coast-sink: #6d6470;            /* wet sand thrown when sinking sand lets go */
 
 
