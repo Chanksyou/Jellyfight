@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { OPTIONS, SPECIES, buildCharacter } from '../character.js';
 import { LIGHT, NEEDS, PRICES, FEATS_KEY, PEARLS_KEY, bank, buy, closed, feats, needText, nextAward, opened, price, requirement, shown, unlocked, unlockedAwards } from '../cosmetics.js';
 import { FOUND_KEY } from '../collection.js';
-import { WILD_HATS, WILD_PATTERNS } from '../wild.js';
+import { WILD_HATS, WILD_PATTERNS, WILD_EYES, WILD_TENTACLES, WILD_ARMS } from '../wild.js';
 import { WILD_FINISHES } from '../wild-finishes.js';
 import { tintSkin } from '../bell-flex.js';
 import { G, fresh, ok, step, story, stub } from './kit.js';
@@ -20,7 +20,7 @@ story('light-looks/a-deed-there-comes-first', {
   about: 'Every new world cosmetic is a real option with one rule: a deed there earns it, or opens it for sale. Pearls alone buy none of them, the deed alone gives only the awards, and the apartment\'s golden set asks for none of them.',
   setup() {},
   play: () => clean(() => {
-    const F = feats(), info = {}, all = [...Object.keys(WILD_HATS).map((id) => ['top', id]), ...Object.keys(WILD_PATTERNS).map((id) => ['pattern', id]), ...Object.keys(WILD_FINISHES).map((id) => ['finish', id])];
+    const F = feats(), info = {}, all = [...Object.keys(WILD_HATS).map((id) => ['top', id]), ...Object.keys(WILD_PATTERNS).map((id) => ['pattern', id]), ...Object.keys(WILD_FINISHES).map((id) => ['finish', id]), ...Object.keys(WILD_EYES).map((id) => ['eyes', id]), ...Object.keys(WILD_TENTACLES).map((id) => ['tentacles', id]), ...Object.keys(WILD_ARMS).map((id) => ['arms', id])];
     info.real = each.filter(([k, id, r]) => !OPTIONS[k].some(([v]) => v === id) || !!r.need === !!(r.opens && r.cost) || PRICES[k]?.[id] || NEEDS[k]?.[id]).map(([k, id]) => `${k}:${id}`);
     info.ruled = all.filter(([k, id]) => !LIGHT[k]?.[id]).map((a) => a.join(':'));   // (a piece with no rule would be free)
     localStorage.setItem(PEARLS_KEY, JSON.stringify({ pearls: 99999, bought: [] }));
