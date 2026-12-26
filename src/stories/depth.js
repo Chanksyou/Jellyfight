@@ -11,7 +11,7 @@ import { PEARLS_KEY } from '../cosmetics.js';
 import { depthBonus } from '../score.js';
 import { DEEP_INTRO_KEY } from '../deep-end.js';
 import { EASY_KEY } from '../easy.js';
-import { G, STORIES, clogAgain, clogFight, holdJelly, record, sharkFight, asNewPlayer, asPlayer, fresh, near, ok, phone, spawn, step, story, stub, tp } from './kit.js';
+import { G, STORIES, clogAgain, clogFight, holdJelly, record, sharkFight, asNewPlayer, asPlayer, fresh, near, ok, phone, spawn, step, story, stub, tp, toWorld } from './kit.js';
 import { typeLock } from '../jelly-types.js';
 import { bus } from '../events.js';
 import { TYPES } from '../enemies.js';
@@ -434,7 +434,7 @@ story('depth/play-shows-depth', {
   setup() {},
   play() {
     const { GAME, mainMenu, run } = G();
-    return onPick({ normal: 0 }, { normal: { hardBacks: 2, quickLegs: 1 } }, (picker, P, sheet) => {
+    return onPick({ normal: 0 }, { normal: { hardBacks: 2, quickLegs: 1 } }, async (picker, P, sheet) => {
       const first = { chip: P.deep.textContent, play: P.play.textContent };
       P.deep.click();
       const opened = sheet.isOpen;
@@ -443,7 +443,7 @@ story('depth/play-shows-depth', {
       const after = { chip: P.deep.textContent, play: P.play.textContent, saved: chosenSet('normal').bigFinish };
       // the title's Play readies a run before the pick; a changed Deep End starts it again
       picker.close(); fresh(); mainMenu.home = true;
-      try { GAME.startRun(); picker.play(); } finally { mainMenu.home = false; }
+      try { GAME.startRun(); picker.play(); await toWorld('apartment'); } finally { mainMenu.home = false; }
       const ran = { depth: run.depth, jelly: run.jelly };
       return ok(/Depth 4/.test(first.chip) && first.chip.includes('🐞💨') && first.play === 'Play · Depth 4' && opened
         && /Depth 5/.test(after.chip) && after.chip.includes('👑') && after.play === 'Play · Depth 5' && after.saved === 1 && ran.depth === 5, { first, opened, after, ran });

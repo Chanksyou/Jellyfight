@@ -7,7 +7,7 @@ import { openTypes } from '../jelly-types.js';
 import { TREASURES } from '../stats.js';
 import { CONTENT } from '../content.js';
 import { SAVE_KEY, STAGES, carried, currentAct, keepRun, keptRun, nav, peekAction } from '../stages.js';
-import { G, V, asPlayer, fresh, ok, spy, step, story, stub } from './kit.js';
+import { G, V, asPlayer, fresh, ok, spy, step, story, stub, toWorld } from './kit.js';
 
 // run fn with these localStorage keys emptied, then put back what was there
 function withEmpty(keys, fn) {
@@ -483,7 +483,7 @@ story('act2/reload-during-the-act-change-goes-on-once', {
 });
 
 story('menu/new-run-asks-before-replacing-a-kept-run', {
-  about: 'With a run kept (Continue act 2), Play asks first ("Start a new run? Your act 2 run will be replaced."). Closing that, Back from the jelly pick, or a mouse lock the browser refuses all leave the kept run there; it goes only once the new run is really in play. Keep playing continues it.',
+  about: 'With a run kept (Continue act 2), a new run in that world asks first, once the jelly and the world are picked ("Start a new run? Your act 2 run will be replaced."). Closing that, Back from the jelly pick, or a mouse lock the browser refuses all leave the kept run there; it goes only once the new run is really in play. Keep playing continues it.',
   setup() { fresh({ elites: false }); },
   async play() {
     const { mainMenu, picker } = G(), over = document.getElementById('g-over'), canvas = document.querySelector('canvas');
@@ -498,15 +498,16 @@ story('menu/new-run-asks-before-replacing-a-kept-run', {
       {   // (withEmpty puts keys back before an await finishes)
         keepRun(2, { level: 7, score: 900 });
         title();
-        press('.play');
+        const pickWorld = async () => { press('.play'); picker.play(); await toWorld('apartment'); };
+        await pickWorld();
         const asked = !sheet.hidden && /Your act 2 run will be replaced/.test(sheet.textContent) && !picker.isOpen;
         press('.menu-fresh [data-act="sheet-close"]');
         const closed = sheet.hidden && !!keptRun();
-        press('.play'); press('[data-act="fresh-go"]');
+        press('.play');
         const picking = picker.isOpen;
         picker.leave();   // Back from the jelly pick
         const backKeeps = !!keptRun() && !picker.isOpen;
-        press('.play'); press('[data-act="fresh-go"]'); picker.play();
+        await pickWorld(); press('[data-act="fresh-go"]');
         await new Promise((r) => setTimeout(r, 0));
         const refusedKeeps = !!keptRun() && !over.querySelector('.lock-msg').hidden;
         lockedBy = canvas; document.dispatchEvent(new Event('pointerlockchange'));   // the lock lands: the new run is in play
@@ -515,7 +516,7 @@ story('menu/new-run-asks-before-replacing-a-kept-run', {
         lockedBy = null;
         keepRun(2, { level: 7, score: 900 });
         title();
-        press('.play'); press('[data-act="fresh-keep"]');
+        await pickWorld(); press('[data-act="fresh-keep"]');
         const went = JSON.parse(sessionStorage.getItem('jellyrun.act') || 'null');
         const keeps = reloads === 1 && went?.act === 2 && went.then?.continue && sheet.hidden;
         return ok(asked && closed && picking && backKeeps && refusedKeeps && goneInPlay && keeps, { asked, closed, picking, backKeeps, refusedKeeps, goneInPlay, keeps });

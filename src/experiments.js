@@ -1,4 +1,4 @@
-// Experiment switches for measuring on a phone: index.html?lights=4, ?rt=packed|half, ?msaa=0|2|4, ?lite=1, ?ambient=0, ?mist=0, ?shimmer=1, ?shine=all|none, ?tone=agx|aces, ?soon=1, ?drop=1, ?bubblesynth=1, ?room=1, ?jungle=1, ?mire=1, ?shore=1, ?coast=1 (these two with &awake=1|2|3), ?world=wild, ?worlds=1.
+// Experiment switches for measuring on a phone: index.html?lights=4, ?rt=packed|half, ?msaa=0|2|4, ?lite=1, ?ambient=0, ?mist=0, ?shimmer=1, ?shine=all|none, ?tone=agx|aces, ?soon=1, ?drop=1, ?bubblesynth=1, ?room=1, ?jungle=1, ?mire=1, ?shore=1, ?coast=1 (these two with &awake=1|2|3), ?world=wild.
 // Read once at boot like a dev option: never saved, never in a run, and absent means the game as shipped.
 // The bench (src/bench.js) shows them in its results. Each is a load-time choice, so none builds a shader in play.
 // lights: lamp slots on a phone (overrides --phone-lights); lite: Low's plain materials on any tier (lite-materials.js);

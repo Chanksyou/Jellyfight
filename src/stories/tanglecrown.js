@@ -249,14 +249,14 @@ tcStory('never-goes-through-itself', "Through a whole fight, unwinding from the 
   return ok(all && deep / frames < 0.015 && worst.tree < 0.35 && worst.stretch < 0.25 && worst.high < 0.65 && worst.snap < 0.6, { frames, deep, bad, selfWorst: r3(worst.self), treeWorst: r3(worst.tree), stretchWorst: r3(worst.stretch), highWorst: r3(worst.high), snapWorst: r3(worst.snap), seen });
 });
 
-tcStory('beaten-climbs-the-taproot', "Beaten, the fight ends at once; it climbs the Elderbell's taproot and coils round it, the Elderbell's light running up it from the tail, and no Warning is left. The run then ends as a test world's does: it never carries into act 2 and is never kept.", async () => {
+tcStory('beaten-climbs-the-taproot', "Beaten, the fight ends at once; it climbs the Elderbell's taproot and coils round it, the Elderbell's light running up it from the tail, and no Warning is left. Only then does the run go on: a Legendary Treasure for act 2.", async () => {
   const B = tangleFight(), { run } = G(); tangleHold(B, 0.45); B.go('strike'); step(20);
   B.outro = 400; B.damage(B.hp + 10); step(60 * 3);
   const U = B.model.uniforms, lead = B.lead, H = G().APT.jungle.hollow, near = Math.hypot(lead.x - H.center.x, lead.z - H.center.z);
   const climbed = B.dead && run.bossWon && U.uHeal.value > 0.3 && near < 0.35 && !shownWarnings().floor.length, info = { dead: B.dead, won: run.bossWon, heal: r3(U.uHeal.value), near: r3(near), up: r3(lead.y - H.y) };
-  // past the hand-off (its `outro`): a test world's run ends there, never carried into a real act, never kept
+  // past the hand-off (its `outro`)
   run.pendingLevels = 0;
   for (let i = 0; i < 60 && run.phase === 'boss'; i++) await new Promise((r) => setTimeout(r, 100));   // (the hand-off waits in real time)
-  const stayed = run.stage.test === true && run.phase === 'won' && localStorage.getItem('jellyrun.run') === null;
+  const stayed = run.stage.test === true && run.phase === 'metamorph' && /act 2/.test(run.ui.modal?.innerText || '') && localStorage.getItem('jellyrun.run') === null; run.ui.close();
   return ok(climbed && stayed, { ...info, stayed, phase: run.phase, stage: run.stage.id });
 });

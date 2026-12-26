@@ -3,7 +3,7 @@
 import { fallsOf } from '../jungle-falls.js';
 import { Banks } from '../jungle-bank.js';
 import * as THREE from 'three';
-import { G, V, asPlayer, cameraOnHills, fresh, ok, sim, startCrane, startLamp, startLoom, step, story, tp } from './kit.js';
+import { G, V, asPlayer, cameraOnHills, fresh, ok, sim, startCrane, startLamp, startLoom, step, story, tp, toWorld } from './kit.js';
 import { bus } from '../events.js';
 import { LOOK } from '../look.js';
 import { readExperiments } from '../experiments.js';
@@ -582,17 +582,18 @@ story('jungle/a-run-there-counts-for-nothing', {
 });
 
 story('jungle/play-leaves-a-kept-run-alone', {
-  about: 'With an apartment run kept from another visit, Play in the test jungle goes straight to the jelly pick, and the kept run is still there once the jungle run is in play.',
+  about: 'With an apartment run kept from another visit, a new run in the jungle never asks about it, and it is still there once the jungle run is in play.',
   jungle: true,
   setup() { fresh(); },
-  play() {
+  async play() {
     const { mainMenu, picker } = G(), over = document.getElementById('g-over'), sheet = over.querySelector('.menu-fresh'), back = asPlayer(true);
     try {
       keepRun(2, { level: 7, score: 900 });
       picker.close(); mainMenu.show(); over.hidden = false;
       over.querySelector('.play').click();
-      const asked = !sheet.hidden, picking = picker.isOpen;
-      picker.play();
+      const picking = picker.isOpen;
+      picker.play(); await toWorld('wild');
+      const asked = !sheet.hidden;
       return ok(!asked && picking && mainMenu.launching && keptRun()?.act === 2, { asked, picking, playing: mainMenu.launching, kept: keptRun() });
     } finally {
       localStorage.removeItem(SAVE_KEY);
