@@ -6,3 +6,6 @@ tests/.last-green
 
 # User reference attachments supplied by the desktop app
 .codex-remote-attachments/
+
+# written by tools/stamp.mjs on the deploy machine
+stamp.json

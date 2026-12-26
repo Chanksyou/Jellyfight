@@ -39,7 +39,7 @@ const post = (body) => {
 };
 // where the page was: loading, the menu, or a run (the game objects are on window)
 const phase = () => (!window.JF_LOAD?.settled ? 'loading' : window.run?.logStarted ? 'run' : 'menu');
-const facts = (where) => ({ visit: visit.id, where, build: window.JF_BUILD || null, device: matchMedia('(pointer: coarse)').matches ? 'phone' : 'desktop', act: window.run?.stage?.id ?? null, phase: phase(), ms: Math.round(performance.now()) });
+const facts = (where) => ({ visit: visit.id, where, build: window.JF_BUILD || window.JF_STAMP?.build || null, device: matchMedia('(pointer: coarse)').matches ? 'phone' : 'desktop', act: window.run?.stage?.id ?? null, phase: phase(), ms: Math.round(performance.now()) });
 
 // what an error says: its message and up to three stack lines; null for the noise (a bare "Script error." from another
 // origin with no stack, the browser's harmless ResizeObserver notices)
@@ -62,8 +62,8 @@ export function reportError(e, where = '') {
 
 // The page before this one in this tab never said goodbye (no pagehide) while a run was kept: a phone reloading a page
 // it dropped from memory. Best effort: the row says only that it happened, and which visit it was.
-export function reportDied(visitId) {
-  if (!quiet()) post({ ...facts('page died'), visit: visitId, msg: 'page died' });
+export function reportDied(visitId, was = '') {   // was: 'loading' when it never finished opening
+  if (!quiet()) post({ ...facts('page died'), visit: visitId, msg: was ? 'page died while ' + was : 'page died' });
 }
 
 // The game can't go on: a calm card with what happened in a line, Reload, and the details to show for a screenshot
@@ -103,6 +103,7 @@ export function watchCanvas(canvas) {
   canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
 }
 
+if (window.JF_EARLY) window.JF_EARLY.done = true;   // index.html's own watch for a page whose code never starts stands down
 addEventListener('error', (e) => reportError(e));
 addEventListener('unhandledrejection', (e) => reportError(e, 'async'));
 window._jfError = reportError;

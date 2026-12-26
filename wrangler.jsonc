@@ -5,6 +5,8 @@
   // No database_id: wrangler creates the D1 database on the first deploy and remembers it.
   "name": "jelly-fight",
   "main": "worker/index.js",
+  // Names every code and content file by its contents before the upload (tools/stamp.mjs), so a phone can't mix two versions.
+  "build": { "command": "node tools/stamp.mjs" },
   "compatibility_date": "2026-08-12",
   // Keep variables added in the Cloudflare dashboard (e.g. DEV_PASSWORD saved as Text, not Secret):
   // without this, every deploy from main deletes them.
