@@ -248,7 +248,8 @@ class Flock {
     x += sx * 0.06; z += sz * 0.06; this.lead(x, z, yaw, 0.2); this.G.v = PACE; this.state = 'up'; this.clock = this.visit = 0; this.show = 11 + 7 * random(); this.passed = false; this.stat.entries++;
     for (let i = 0; i < this.all; i++) { this.a[i] = this.A[i]; this.b[i] = this.B[i]; this.doing[i] = UP; this.when[i] = 1e9; this.place(i); this.x[i] = this.tx; this.y[i] = this.ty; this.z[i] = this.tz; this.vx[i] = -sx * PACE; this.vz[i] = -sz * PACE; this.vy[i] = 0; this.yaw[i] = yaw; this.roll[i] = this.tip[i] = this.shut[i] = 0; this.wide[i] = 0.7; }
   }
-  gone(wait) { this.state = 'away'; this.clock = this.unseen = 0; this.wait = wait; }
+  gone(wait) { for (let i = 0; i < this.many; i++) if (this.view.sees(this.x[i], this.y[i], this.z[i], 0.02)) { this.unseen = 0; return; } this.state = 'away';      // (not while a single one is still in the picture)
+    this.clock = this.unseen = 0; this.wait = wait; }
   rollOver() { const r = this.rolls[this.nextRoll++ & 3]; r.at = 1.35; r.side = this.random() < 0.5 ? -1 : 1; r.far = 1.05 + 0.5 * this.random(); }
 
   plan(dt) {

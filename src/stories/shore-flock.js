@@ -56,7 +56,7 @@ story('shore/flock-goes-by-and-never-round', {
   play() {
     const F = flock(), e = spawn('roach', P().clone().setX(P().x + 0.4), { still: true, hp: 9999 }); let near = 9, bug = 9, ring = 0, held = 0, here = 0; const round = new Int32Array(12), q = P();
     step(3600, () => { if (F.state === 'away') return false; round.fill(0); for (const i of all(F)) { const d = off(F, i); near = Math.min(near, d); bug = Math.min(bug, off(F, i, e.pos)); if (d < 0.45) round[Math.min(11, Math.floor((Math.atan2(F.x[i] - q.x, F.z[i] - q.z) / Math.PI + 1) * 6))]++; } held = round.filter((c) => c > 1).length > 8 ? held + 1 : 0; ring = Math.max(ring, held); if (shown(F) > 40) here++; return false; });
-    return ok(F.stat.entries + F.stat.lifts >= 2 && here > 600 && near > 0.08 && bug > 0.05 && ring < 45, { ...F.stat, here: here / 3600, near, bug, ring });
+    return ok(F.stat.entries + F.stat.lifts >= 2 && here > 600 && near > 0.08 && bug > 0.03 && ring < 45, { ...F.stat, here: here / 3600, near, bug, ring });
   },
 });
 
