@@ -15,6 +15,7 @@
 //   content/props.kdl     the props the layout editor can add to a room (src/props.js)
 //   content/look.css      colours and render numbers (src/look.js)
 import { parse } from './kdl.js';
+import { fileUrl } from './look.js';
 import { worldArt } from './icons.js';
 import { KINDS as AURA_KINDS } from './pick-aura.js';
 import { ADORNMENTS, ENEMY_WORDS, PRESSURE_WORDS, STAT_NAMES, TREASURE_WORDS, makeWord, newMods } from './words.js';
@@ -305,10 +306,10 @@ function linesOf(id, block, file) {
 
 // bad-night { skill key=number … }: the Deep End's Bad Night (content/pressures.kdl, word bad-night) for
 // one Boss. It names skills and keys the plain fight already has and may only raise them, and only keys on
-// NIGHT_KEYS: how many of a thing (flies, leaps, waves, pools), never a time, speed or size, so every windup,
+// NIGHT_KEYS: how many of a thing (flies, leaps, waves, pools, strikes in a row, arms), never a time, speed or size, so every windup,
 // lock, tell and Warning stays readable (docs/agents/attack-feel.md). A new key here is a deliberate yes
 // after a fairness check. Story bosses/bad-night-keeps-every-warning.
-export const NIGHT_KEYS = ['count', 'max', 'waves'];
+export const NIGHT_KEYS = ['count', 'max', 'waves', 'times', 'rawTimes', 'more', 'most'];
 // and how often, in whole beats (the Encore's songs): `every` may come down, never below 1 beat, and stays whole
 export const NIGHT_SOONER = ['every'];
 function badNightOf(id, n, skills, file) {
@@ -603,8 +604,9 @@ export function applyWorld(world, c = CONTENT) {
   return was;
 }
 
-export async function loadContent(base = './content/', world = null, place = null) {
-  const read = async (f) => { const r = await fetch(base + f); if (!r.ok) throw new Error(`content/${f}: couldn't load (${r.status})`); return r.text(); };
+// base: another folder's copy (tools); the game's own is named by the page (look.js fileUrl)
+export async function loadContent(base = null, world = null, place = null) {
+  const read = async (f) => { const r = await fetch(base ? base + f : fileUrl('content/' + f)); if (!r.ok) throw new Error(`content/${f}: couldn't load (${r.status})`); return r.text(); };
   const [enemies, waves, treasures, evolutions, bosses, elites, levelups, jellies, upgrades, props, pressures] = await Promise.all([read('enemies.kdl'), read('waves.kdl'), read('treasures.kdl'), read('evolutions.kdl'), read('bosses.kdl'), read('elites.kdl'), read('levelups.kdl'), read('jellies.kdl'), read('upgrades.kdl'), read('props.kdl'), read('pressures.kdl')]);
   // The parsed files are kept (CONTENT.nodes): the dev balance editor edits their numbers and
   // recompiles from them, without reloading the page.

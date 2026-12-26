@@ -2849,8 +2849,8 @@ export function buildWorm() {
   outer.add(body);
   body.updateMatrixWorld(true);
   const base = carcass.rig.tail.getWorldPosition(new THREE.Vector3());   // in the outer group's space (radius units)
-  const beads = [];
-  for (let i = 0; i < WORM.n; i++) { const b = new THREE.Mesh(GEO.wormBead, M.worm); b.visible = false; outer.add(b); beads.push(b); }
+  const beads = [];   // born too small to see, not hidden: the warm-up shows a worm before it moves, and a hidden piece builds no shader
+  for (let i = 0; i < WORM.n; i++) { const b = new THREE.Mesh(GEO.wormBead, M.worm); b.scale.setScalar(0.001); outer.add(b); beads.push(b); }
   const pts = Array.from({ length: WORM.n + 1 }, () => new THREE.Vector3()), tmp = new THREE.Vector3(), PA = new THREE.Vector3(), PB = new THREE.Vector3();
   const UPV = V(0, 1, 0), FWD = V(0, 0, 1), q = new THREE.Quaternion(), dir = new THREE.Vector3();
   // the poses, s from 0 (in the head) to 1 (the tip); d: the way it lashes (local, flat)

@@ -1140,6 +1140,7 @@
   --veilcrane-plume-root: #4b8a92; --veilcrane-plume: #b589c2;  --veilcrane-plume-tip: #cfe8e4;
   --veilcrane-heart: #e6a9d8;    --veilcrane-sick: #ff2a10;     --veilcrane-flash: 0.16;           /* (how white it goes when hit) */
   --veilcrane-moss: #2c4a3a, #4a3a2c, #6d5a86; --veilcrane-dust: #54625c; --veilcrane-scar: #231a16; --veilcrane-down-bits: #cfd8d0, #ff7a4a;   /* what flies up where it strikes, the mark it leaves, what comes off when it catches you */
+  --veilcrane-print-mud: #271c12; --veilcrane-print-wet: #070504; --veilcrane-print-glow: 1;   /* the prints it leaves: the mud pushed up round the toes, the wet dark in them, and how bright what is sour in them glows */
   --veilcrane-turn-wash: 0.12;     /* how strongly the waltz's ring is filled in: mostly outline, it covers a lot of ground */
   --veilcrane-turn-wall: 0.45;     /* and the wall over it, kept thin: you look through it */
   --veilcrane-camera-distance: 0.92;  /* the fight view: flatter and aimed ahead, or a bird this tall fights with its head above the screen */
@@ -1495,6 +1496,7 @@
   --holdfast-shade: 0.85;              /* the dark under it */
   --holdfast-flash: 0.14;              /* how white a hit makes its edge */
   --holdfast-chips: #4a4148, #8b7d78, #241d22;   /* the rock it breaks */
+  --holdfast-crust: #aca6ad;     --holdfast-crust-under: #241a24;   --holdfast-crust-look: 0.9 1.0;   /* the salt that lies there: its plates, what is under and between them, and how much of it glows and how bright */
   --holdfast-brine: #e6e2da, #ffb39a;            /* what it sneezes */
   --holdfast-spray: #dff1f4, #a9d5de, #ffffff;   /* the long wave, where it hits the rock it climbs */
   --holdfast-camera-distance: 0.76;       /* its fight's view: m back, how far down it looks, how far ahead of the jelly */
@@ -1747,8 +1749,9 @@
   --hostile-pin: #ff1f78;        /* the ant's thrown pushpin: its halo and trail, hot scarlet-pink (between act 1's laser red and the Controller's magenta) */
   --pin-colors: #e01a1a #1f5fe0 #f2c21a #1f9e4a #f4f2ea;   /* the ants' thumbtacks: each ant spawns with one of these (red, blue, yellow, green, white) */
   --pin-size: 1.6;               /* a thrown pin is drawn this many times the size it has in the ant's jaws (hit size unchanged), so it reads from the camera */
-  --leaf-colors: #3f9a2a #d8e86a #a8203a #ffb08a #c88a1a #fff0a0;   /* the leaves the jungle's Leafcutter ants throw, in pairs (blade, then veins): each ant has one; drawn a little darker than typed */
-  --leaf-edge: #fff0a0;          /* the sawn rim of a leaf, so it reads as it spins */
+  --leaf-colors: #3f9a2a #d8e86a #a8203a #ffb08a #c88a1a #fff0a0;   /* the leaves the jungle's Leafcutter ants throw, in pairs (blade, then veins): each ant has one */
+  --leaf-edge: #fff0a0;          /* the pale cut line round a leaf, so it reads as it spins */
+  --leaf-burn: 1.25;             /* how bright the corruption burns in a leaf, round its bites and out along its veins (its colour: --jungle-corrupt) */
   --moth-size: 0.72;             /* the jungle's Vampire moth drawn at this share of its radius (where it can be hit and bite from stay the same) */
   --pin-stuck: 2;                /* seconds a missed pin stays stuck in the scenery */
   --hostile-missile: #ff2020;   /* the ladybug's lock-on reticle and missile glow */

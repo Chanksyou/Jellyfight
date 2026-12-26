@@ -3,6 +3,7 @@ import { PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
 import { juice } from '../juice.js';
 import { LOOK } from '../look.js';
+import { Vector3 } from 'three';
 import { EVERY_ATTACK, G, checkAttack, holdJelly, ok, record, startStill, step, stillFight, stillHold, story, tp } from './kit.js';
 
 const SK = () => CONTENT.bosses.stillclaw.skills, r3 = (v) => +v.toFixed(3), { sin, cos, hypot, abs, max, min, atan2, PI } = Math;
@@ -102,6 +103,12 @@ scStory('swarm-in-shells', 'At 75, 45 and 20% of its Health eight bugs climb in 
   return ok(out.waves.every(([n, gap, shell]) => n === 8 && gap < 1.4 && shell === 8) && out.first === 0 && out.broke === 1 && out.second > 0, out);
 });
 
+scStory('a-worm-out-of-its-swarm-comes-warm', 'A mantis of its swarm dies and the horsehair worm in it comes out: all of it was built as the game loaded, so no shader is built in the middle of the fight.', () => {
+  const B = stillFight(), { enemies, batcher, GAME, APT } = G(), programs = () => APT.renderer.info.programs; const at = new Vector3(0.4, B.y0 + 0.003, 0.4), mantis = enemies.spawn('mantis', at); step(5); batcher.sync(); GAME.compile(); const built = new Set(programs());
+  enemies.kill(mantis); let worm = null, out = 0; for (; out < 300; out++) { step(1); worm ||= enemies.list.find((e) => e.type === 'worm'); let seen = 0; worm?.mesh.traverse((o) => { if (o.geometry?.type === 'CylinderGeometry' && o.visible && o.scale.x > 0.01) seen++; }); if (seen > 30) break; }
+  batcher.sync(); GAME.compile(); const more = programs().filter((p) => !built.has(p)).length; return ok(worm && out < 300 && !more, { worm: !!worm, out, more });
+});
+
 scStory('never-the-same-twice', 'It never does the same thing twice running, uses all it has in each part, never bursts the salt the Offer has just shut round the jelly, and runs sooner when the floor is full of walls.', () => {
   const B = stillFight(), P = G().player.position, seen = [new Set(), new Set(), new Set()]; let twice = 0, unfair = 0, full = 0; B.at.x = B.at.z = 0; stillHold(B, 0.9);
   for (const part of [1, 2, 3]) { B.part = part; for (let i = 0; i < 160; i++) { B.salt.clear(); for (let k = 0; k < i % 6; k++) wall(B, B.at.x + sin(k * 1.1 + 1) * 0.6, B.at.z + cos(k * 1.1 + 1) * 0.6); const last = B.lately[0], w = B.pick(P); seen[part - 1].add(w); if (w === last) twice++; if (w === 'growl' && last === 'offer') unfair++; if (i % 6 === 5 && last !== 'sidle' && w === 'sidle') full++; } }
@@ -123,9 +130,9 @@ const walks = (B, dt, until, most = 14) => {
   }
   out.hits = hits(log).map((h) => h.from.slice(10)); return out;
 };
-scStory('can-be-walked-out-of', 'A jelly that stands in the middle of every mark till it stops following, and then only walks, gets out of each blow of each attack, in every part of the fight, at 24, 30 and 60 frames a second. A wave it hops.', () => {
+scStory('can-be-walked-out-of', 'A jelly that stands in the middle of every mark till it stops following, and then only walks, gets out of each blow of each attack, in every part of the fight, at 24, 30 and 60 frames a second (of a Bad Night\'s seven thrown pieces, one may catch it). A wave it hops.', () => {
   const out = {}, bad = [];
-  for (const [name, part] of [['set', 1], ['set', 2], ['set', 3], ['sidle', 1], ['sidle', 3], ['growl', 2], ['gate', 2], ['leap', 2], ['leap', 3], ['over', 2], ['throwing', 3]]) for (const fps of [24, 30, 60]) { const B = startStill(name, { d: 0.95, a: 0.2, part }), r = out[name + part + '/' + fps] = walks(B, 1 / fps, () => B.state !== name); if (r.hits.length || !r.marks) bad.push(name + part + '/' + fps); }
+  for (const [name, part, night = ''] of [['set', 1], ['set', 2], ['set', 3], ['sidle', 1], ['sidle', 3], ['growl', 2], ['gate', 2], ['leap', 2], ['leap', 3], ['over', 2], ['throwing', 3], ['throwing', 3, ' on a Bad Night']]) for (const fps of [24, 30, 60]) { const B = startStill(name, { d: 0.95, a: 0.2, part, night }), r = out[name + part + night + '/' + fps] = walks(B, 1 / fps, () => B.state !== name); if (r.hits.length > (night ? 1 : 0) || !r.marks) bad.push(name + part + night + '/' + fps); }
   return ok(!bad.length, { bad, ...out });
 });
 

@@ -8,6 +8,9 @@ const SK = () => CONTENT.bosses.underbell.skills, r3 = (v) => +v.toFixed(3), { s
 const hits = (log, what) => log.filter((d) => d.targetId === PLAYER && d.source === 'boss' && (!what || d.from === 'underbell-' + what));
 const ubStory = (name, about, play, more = {}) => story('mire/underbell-' + name, { about, mire: true, setup() {}, play, ...more });
 const through = (B, most = 60 * 14, each = () => {}) => { const name = B.state; return step(most, () => { each(); return B.state !== name; }); };
+// how far from her middle the jelly can be (m), `on` s after she has turned over (0 till then): on her, 0.92 m. While she rolls nothing holds it: it slides off her to 1.13 m, then swims free for the
+// last 88% of the roll (Underbell.tear). From then on her edge comes in at 0.5 m/s, no further than `bank`. An edge gives by 0.07 m, and by what a hit or an arm of hers can add in one step at 30 a second (0.1 m: Underbell.carry)
+const reachOut = (B, on) => { if (B.part === 1 && !B.off) return 0.92 + 0.17; const S = SK(), swum = 1.13 + G().player.cfg.walkSpeed * S.turnover.roll * 0.88; return max(S.current.bank, swum - 0.5 * on) + 0.17; };
 // is (x, z) inside what warning w marks (`by` m further out)?
 const marked = (w, x, z, by = 0) => {
   const f = w.floor, dx = x - f.position.x, dz = z - f.position.z, s = sin(w.yaw), c = cos(w.yaw), r = hypot(dx, dz), shape = f.material.shape;
@@ -82,6 +85,16 @@ ubStory('turns-over', 'At 65% of her Health, however hard the blow, she cannot b
     { state, hp: r3(hp), marks, hurt, tore, under: r3(under), jelly: r3(jelly), hop: r3(hop), jump: r3(jump), up: r3(up), dome: r3(M.skin.dome), at: r3(hypot(P.x, P.z)), secs: r3(n / 60) });
 });
 
+ubStory('brings-the-jelly-back', 'A jelly that swims straight away from her all the while she turns over gets no further than it can swim in that time, at 60 steps a second and at 30; then her edge brings it back in, though it still swims out.', () => {
+  const out = {};
+  for (const dt of [1 / 60, 1 / 30]) {
+    const { GAME, input, player, tpc } = G(), B = underFight(), P = player.position; underHold(B, 0.6, 0.4); delete player.update; B.go('tear'); let far = 0, on = 0, over = -9; input.keys = new Set(['KeyW']);
+    for (let t = 0; t < 9; t += dt) { tpc.yaw = Math.atan2(-P.x, -P.z); GAME.step(dt); if (B.part === 2) on += dt; const d = hypot(P.x, P.z); far = max(far, d); over = max(over, d - reachOut(B, on)); }
+    input.keys = new Set(); out[Math.round(1 / dt)] = { far: r3(far), over: r3(over), end: r3(hypot(P.x, P.z)) };
+  }
+  return ok(Object.values(out).every((r) => r.far > 1.8 && r.over < 0 && r.end < SK().current.bank + 0.1), out);
+});
+
 ubStory('the-sleepers-heal-her', 'When she has turned over, bugs come walking to her asleep, slowly, and pay the jelly no mind. Each that gets to her heals her by 1%; one that is killed on the way does not.', () => {
   const S = SK().sleepers, B = underFight(); underHold(B, 1.15, 0.4); stub(B.mire.hazards, 'tick', () => {});   // (what grows in the bog would burst under one on its way, or hold it)
   B.go('tear'); step(60 * 9, () => B.part === 2 && B.state === 'wait'); step(90); const came = B.walkers.length, from = r3(min(...B.walkers.map((e) => hypot(e.pos.x, e.pos.z))));
@@ -124,15 +137,15 @@ ubStory('comes-back', 'Beaten, she stops; then the beat of the Elderbell comes d
 ubStory('whole-fight-at-any-frame-rate', 'Played from the first breath to the last at 60 and at 30 steps a second by a jelly that swims anywhere and hops, no blow carries her past a part, no arm of hers goes far from her or under the mud, the jelly is never lost or moved in a jump, nothing is left behind, and no shader is built on the way.', () => {
   const out = {}, bad = [];
   for (const dt of [1 / 60, 1 / 30]) {
-    const { GAME, APT, batcher, input, player, run } = G(), B = underFight(), M = B.model, P = player.position; batcher.sync(); GAME.compile(); const built = new Set(APT.renderer.info.programs), parts = [], states = new Set(); let t = 0, far = 0, arm = 0, low = 9, lost = 0, dead = 0, wrong = 0, jump = 0, hx = P.x, hz = P.z; delete player.update; B.goOn();
+    const { GAME, APT, batcher, input, player, run } = G(), B = underFight(), M = B.model, P = player.position; batcher.sync(); GAME.compile(); const built = new Set(APT.renderer.info.programs), parts = [], states = new Set(); let t = 0, far = 0, over = -9, on = 0, arm = 0, low = 9, lost = 0, dead = 0, wrong = 0, jump = 0, hx = P.x, hz = P.z; delete player.update; B.goOn();
     for (let i = 0; t < 150 && dead < 6; t += dt, i++) {
       if (i % Math.round(0.5 / dt) === 0) { const k = Math.floor(Math.random() * 5); input.keys = new Set([['KeyW'], ['KeyA'], ['KeyS'], ['KeyD'], []][k]); if (Math.random() < 0.35) input.jumpQueued = true; if (!B.dead) B.damage(B.maxHp * 11 / 1400); }
-      GAME.step(dt); jump = max(jump, hypot(P.x - hx, P.z - hz)); hx = P.x; hz = P.z; states.add(B.state); if (parts.at(-1) !== B.part && !B.dead) parts.push(B.part); if (B.dead) dead += dt; if (i % 6) continue;
-      const d = hypot(P.x, P.z); if (!B.dead) far = max(far, d); lost = max(lost, (B.part === 1 && !B.off && d < 0.9 ? B.floorAt(P.x, P.z) - 0.06 : B.mire.land.at(P.x, P.z)) - P.y);
+      GAME.step(dt); jump = max(jump, hypot(P.x - hx, P.z - hz)); hx = P.x; hz = P.z; states.add(B.state); if (parts.at(-1) !== B.part && !B.dead) parts.push(B.part); if (B.dead) dead += dt; if (B.part > 1) on += dt; if (i % 6) continue;
+      const d = hypot(P.x, P.z); if (!B.dead) { far = max(far, d); over = max(over, d - reachOut(B, on)); } lost = max(lost, (B.part === 1 && !B.off && d < 0.9 ? B.floorAt(P.x, P.z) - 0.06 : B.mire.land.at(P.x, P.z)) - P.y);
       for (const A of M.arms) for (let n = 0; n < A.x.length; n += 3) { if (!isFinite(A.x[n] + A.x[n + 1])) wrong++; arm = max(arm, hypot(A.x[n], A.x[n + 2])); low = min(low, A.x[n + 1] - B.mire.land.at(A.x[n], A.x[n + 2])); }
     }
-    input.keys = new Set(); batcher.sync(); GAME.compile(); const more = APT.renderer.info.programs.filter((p) => !built.has(p)), r = out[Math.round(1 / dt)] = { secs: r3(t), parts, states: [...states].join(' '), dead: B.dead, far: r3(far), arm: r3(arm), low: r3(low), lost: r3(lost), jump: r3(jump), wrong, left: [B.warn.length, B.seeds.length, B.walkers.length], built: more.map((p) => p.name) };
-    if (!(B.dead && parts.join() === '1,2,3' && far < 1.7 && arm < 1.5 && low > -0.12 && lost < 0.03 && jump < 0.1 && !wrong && !B.warn.length && !B.seeds.length && !more.length && states.has('hold'))) bad.push(r);
+    input.keys = new Set(); batcher.sync(); GAME.compile(); const more = APT.renderer.info.programs.filter((p) => !built.has(p)), r = out[Math.round(1 / dt)] = { secs: r3(t), parts, states: [...states].join(' '), dead: B.dead, far: r3(far), over: r3(over), arm: r3(arm), low: r3(low), lost: r3(lost), jump: r3(jump), wrong, left: [B.warn.length, B.seeds.length, B.walkers.length], built: more.map((p) => p.name) };
+    if (!(B.dead && parts.join() === '1,2,3' && over < 0 && arm < 1.5 && low > -0.12 && lost < 0.03 && jump < 0.1 && !wrong && !B.warn.length && !B.seeds.length && !more.length && states.has('hold'))) bad.push(r);
     step(60 * 6, () => run.phase !== 'boss');
   }
   return ok(!bad.length, { bad: bad.length, ...out });
