@@ -85,8 +85,9 @@ void main() {
     // pebbles, each a scale of its own: larger along its back, and what leans the light
     vec3 dx = dFdx(-vV), dy = dFdy(-vV), px = dFdx(vP), py = dFdy(vP); vec2 q = vUv2, ux = dFdx(q), uy = dFdy(q);
     if (skin && vFx.z < 0.09) { vec3 w = abs(vec3(vP.x, (vP.y - 0.002) * 1.15, max(0.0, vP.z - 0.012) * 0.72)); if (w.z > w.x && w.z > w.y) { q = vP.xy; ux = px.xy; uy = py.xy; } else if (w.x > w.y) { q = vP.zy; ux = px.zy; uy = py.zy; } else { q = vP.xz; ux = px.xz; uy = py.xz; } }      // (its head: from its side, from above or from ahead, whichever it faces)
-    vec2 wide = strip ? vec2(0.5, 3.0) : vec2(19.0); vec4 c = textureGrad(uScales, q * wide, ux * wide, uy * wide), f = textureGrad(uScales, q * 43.0 + 0.3, ux * 43.0, uy * 43.0); vec3 p2 = cross(dy, n), p1 = cross(n, dx), T = p2 * ux.x + p1 * uy.x, B = p2 * ux.y + p1 * uy.y; float len = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-24)); vec2 lean = (c.rg - 0.5) * 1.5 + (f.rg - 0.5) * 0.6;
-    n = normalize(n - (T * lean.x + B * lean.y) * len * (strip ? 0.4 : 0.9)); high = c.b; float up = smoothstep(-0.012, 0.016, vP.y), flank = smoothstep(0.10, 0.2, vFx.z) * smoothstep(0.62, 0.45, vFx.z), limb = toe || abs(vP.z) < 0.0001 ? 1.0 : 0.0;
+    if (strip) { float d = vP.x < 0.0 ? -1.0 : 1.0; q = vec2(vP.z, d * vP.x - vP.y); ux = vec2(px.z, d * px.x - px.y); uy = vec2(py.z, d * py.x - py.y); }      // (along it, and round it from its crest down)
+    vec2 wide = vec2(19.0); vec4 c = textureGrad(uScales, q * wide, ux * wide, uy * wide), f = textureGrad(uScales, q * 43.0 + 0.3, ux * 43.0, uy * 43.0); vec3 p2 = cross(dy, n), p1 = cross(n, dx), T = p2 * ux.x + p1 * uy.x, B = p2 * ux.y + p1 * uy.y; float len = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-24)); vec2 lean = (c.rg - 0.5) * 1.5 + (f.rg - 0.5) * 0.6;
+    n = normalize(n - (T * lean.x + B * lean.y) * len * (strip ? 0.7 : 0.9)); high = c.b; float up = smoothstep(-0.012, 0.016, vP.y), flank = smoothstep(0.10, 0.2, vFx.z) * smoothstep(0.62, 0.45, vFx.z), limb = toe || abs(vP.z) < 0.0001 ? 1.0 : 0.0;
     // as the sea has left it: near black, rust in it, dust on its back
     vec3 ill = mix(uDark, uRust, smoothstep(0.38, 0.66, big.r) * 0.85); ill = mix(ill, uPale, 0.5 * smoothstep(0.5, 0.72, mid_.g * 0.6 + big.b * 0.4) * up); ill *= 0.65 + 0.7 * c.a;
     // and as it is: rose red, with sea green from its nape down its back and over its feet
@@ -98,7 +99,9 @@ void main() {
     // what it won't let go of shows in the cracks between its plates: red, brighter as it grows angry, and hot when it pays back
     float vein = abs(texture2D(uNoise, vP.zy * 2.3 + vP.x * 1.7 + 0.4).g - 0.5) + 0.35 * abs(mid_.a - 0.5), seam = smoothstep(0.050, 0.008, vein) * smoothstep(0.10, 0.22, vFx.z) * smoothstep(0.95, 0.5, vFx.z) * (1.0 - limb * 0.4);
     base *= 1.0 - 0.75 * seam * s; if (skin) own += s * uHot * seam * (1.3 - high) * (0.35 + 1.5 * uRage + 1.6 * uHeat) * (0.75 + 0.25 * sin(uT * 2.2 - vFx.z * 14.0));
-    if (strip) { base = mix(uPale * 0.42, uDark * 1.3, 0.75 * smoothstep(0.35, 0.62, big.r + 0.3 * (c.a - 0.5))); shine = 0.12; high = 0.8; if (texture2D(uNoise, vec2(vFx.w * 0.17, vUv2.y * 0.21)).g * 0.5 + 0.18 < abs(vUv2.x - 0.5) * (0.75 + 0.5 * vUv2.y)) discard; if (uOld < 0.01 || vMore.x > 1.7) discard; }
+    if (strip) {      // its old skin, coming off in rags: the same scales, bleached and papery, dark where it still sticks, thin and pale along its torn edge
+      float torn = texture2D(uNoise, vec2(vP.z * 3.1 + vFx.w * 0.17, vP.x * 3.1)).g * 0.6 + 0.12 + 0.10 * c.a - abs(vUv2.x - 0.5) * (0.75 + 0.5 * vUv2.y); if (torn < 0.0) discard;
+      base = mix(uPale * 0.62, uRust * 0.8, 0.8 * smoothstep(0.40, 0.62, big.r + 0.25 * (c.a - 0.5))) * (0.55 + 0.75 * c.a); base = mix(uPale * 1.05, base, smoothstep(0.0, 0.07, torn)); shine = 0.25; if (uOld < 0.01 || vMore.x > 1.7) discard; }
     base *= (0.35 + 0.85 * high) * (1.0 - 0.35 * uRage * s);
   } else if (crest) {
     // horn at its root and mother-of-pearl over that: dark till a hit lights it, and red hot as it gives that back
