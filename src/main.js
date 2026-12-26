@@ -1268,7 +1268,7 @@ function beginOpening() {
 }
 function stepOpening(dt, holds) {
   const O = JUNGLE.opening;
-  if (O.on && run.phase !== 'explore') O.finish();
+  if (O.on && (run.phase !== 'explore' || !run.opened)) O.finish();
   if (O.on) O.step(holds && !menuOpen() && state.mode === 'play' ? dt : 0, player);
   state.follow = O.on ? O.follow : null;
   if (O.on) { openHid ??= hud.el.hidden; hud.el.hidden = true; input.consumeJump(); }   // (the Space that hurried it is no hop)
