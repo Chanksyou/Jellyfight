@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1269 presses the Barrowback's shell and feet into the mud where it crashes down: wet hollows for each plate, with a lip squeezed up round them, that dry out after a few seconds. The print hurts nobody, and the crash itself is unchanged.
+
 v1268 gives two Elites' leftovers a look of their own, in place of the Warning they came from. What the Holdfast sneezes lies there as a crust of cracked white salt, thick by its nose and scattered at the far end, with red heat in its cracks that cools as it goes. The Veilcrane's steps leave pressed, wet crane prints with a sour glow in the toes; the filling circle comes back only over a print about to burst. What they do is as it was. Also builds the horsehair worm's look as the game loads, so the first one out of a mantis no longer makes a phone hitch.
 
 v1267 lifts Warnings you couldn't see: the Great White One's bite and spin circles were buried in the stepped mattress and covered by its pools, and the Singing Bowl's circles sank into its sloping cushion. Each now lies on top of what it marks. Where and when they hit is unchanged.
