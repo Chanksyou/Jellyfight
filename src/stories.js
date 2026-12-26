@@ -185,6 +185,22 @@ import './stories/shore-flock.js';
 import './stories/shore-scuttle.js';
 import './stories/shore-under.js';
 import './stories/shore-alive.js';
+import './stories/coast.js';
+import './stories/coast-rocks.js';
+import './stories/coast-plants.js';
+import './stories/coast-well.js';
+import './stories/coast-hazards.js';
+import './stories/coast-wrack.js';
+import './stories/coast-walkers.js';
+import './stories/coast-swimmers.js';
+import './stories/coast-sound.js';
+// the Nightmantle's
+import './stories/nightmantle.js';
+// the Holdfast's
+// the Broodkeeper's
+import './stories/broodkeeper.js';
+import './stories/broodkeeper-life.js';
+// the first soldier's
 import './stories/tanglecrown.js';
 import './stories/barrowback.js';
 import './stories/wrackhound.js';

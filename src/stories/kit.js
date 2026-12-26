@@ -76,6 +76,7 @@ export function fresh({ waves = false, treasures = false, hurt = false, levels =
   G().input.jumpQueued = false; G().player.jumpBuffered = 0;   // (nor does a hop the last story asked for come in this one)
   // the Paleshore's tide and lightning come by the shore's clock, which runs on from story to story: they stay away, unless the story is about them
   if (!weather) for (const { tide, bolt, thins } of G().APT.jungle?.parts || []) { if (thins) { tide.clear(); stub(tide, 'start', () => {}); } if (bolt) { bolt.clear(); stub(bolt, 'pick', () => null); } }
+  G().APT.jungle?.holdBack?.(!weather);   // (and the coast's hazards: coast.js)
   localStorage.removeItem(TAUGHT_KEY);
   if (run.stage.id === 1) run.stage.power = 1;   // stories check exact damage: act 1 takes 80% (stage1.js power), proved by act1/hits-take-80-percent
   run.firstRun = new FirstRun(firstRun);   // a player's first run, or (by default) any other run
@@ -419,13 +420,14 @@ export const cameraInCorners = (corners) => ({
   },
 });
 // On open hills: a whole turn at the foot of every steep bank there is room at, at the lowest tilt, at the usual one and in a fight's view,
-// then a walk into some of them with the view turning. (On the shore the ground alone counts: its towers fade before the lens.) `world`: the test world it plays in ('jungle', 'mire' or 'shore')
+// then a walk into some of them with the view turning. (On the shore the ground alone counts: its towers fade before the lens.) `world`: the test world it plays in ('jungle', 'mire', 'shore' or 'coast')
 export const cameraOnHills = (world) => ({
   about: 'Turning all the way round at the foot of a bank, beside a Heartroot or against the map\'s edge, at the lowest tilt, the usual one and in a fight\'s view, and walking into banks as the view turns: the lens is never under the ground (from beneath it isn\'t drawn, and the whole map is seen through), no piece of the ground stops being drawn, and the view never tilts more than 0.3 rad in a frame.',
   [world]: true,
   setup() { fresh({ bubbles: false, elites: false }); },
   play() {
-    const { APT, tpc, player, input } = G(), J = APT.jungle, { at, slope } = J.land, top = (x, z) => (world === 'shore' ? at(x, z) : J.crawl.at(x, z)), rise = (x, z) => J.crawl.rise(x, z), lens = tpc.camera.position, own = tpc.pitch, none = { x: 0, y: 0, wheel: 0 };
+    const { APT, tpc, player, input } = G(), J = APT.jungle, { at, slope } = J.land, top = (x, z) => (world === 'shore' || world === 'coast' ? at(x, z) : J.crawl.at(x, z)), rise = (x, z) => J.crawl.rise(x, z), lens = tpc.camera.position, own = tpc.pitch, none = { x: 0, y: 0, wheel: 0 };
+    // (the shore's salts and the coast's rocks thin out before the lens, so there the land itself is what it has to keep over)
     const feet = [], seen = { feet: 0, roots: 0, turns: 0, under: 0, holes: 0, tilted: 0, jump: 0 }, ring = (r, f) => Array.from({ length: 16 }, (_, i) => f(Math.cos(i * Math.PI / 8) * r, Math.sin(i * Math.PI / 8) * r));
     for (let x = -3.52; x <= 3.53; x += 0.32) for (let z = -3.52; z <= 3.53; z += 0.32) {
       if (slope(x, z) <= 0.8 && Math.max(...ring(0.045, (a, b) => rise(x + a, z + b))) < 0.004 && Math.max(...ring(0.2, (a, b) => at(x + a, z + b))) - at(x, z) > 0.2) feet.push([x, z]);
@@ -783,6 +785,19 @@ export function startSalty(atk, { at = [0, 0.35], angry = false, hold = true, bu
   e.brain.force = atk; e.cool = atk ? 0 : 1e9;
   return e;
 }
+// the Nightmantle in the Morrowstrand's great dune (nightmantle.js): `at` as for the Veilcrane. It picks its own attacks; `atk` makes the next one that
+export const manta = () => G().run.elites.list.find((e) => e.kind === 'nightmantle');
+export const mantaSpot = (x, z) => topSpot(manta().spec.top, x, z);
+export function startManta(atk, { at = [0, 0.4], angry = false, hold = true, bubbles = false } = {}) {
+  fresh({ bubbles, lash: false });
+  const e = manta(), P = mantaSpot(...at);
+  tp(P.x, P.y, P.z, Math.atan2(P.x - e.base.x, P.z - e.base.z));
+  if (hold) holdJelly();
+  e.cool = 1e9; step(200);                                             // it has seen you, and is up out of the sand
+  if (angry) { e.hp = e.maxHp * 0.6; step(200); }
+  e.brain.force = atk; e.cool = atk ? 0 : 1e9;
+  return e;
+}
 // the Lampback on the third high ground, where the Kettle stood (lampback.js): `at` as for the Veilcrane. It picks its own attacks; `atk` makes the next one that
 export const lamp = () => G().run.elites.list.find((e) => e.kind === 'lampback');
 export const lampSpot = (x, z) => topSpot(2, x, z);
@@ -818,6 +833,19 @@ export function startWarden(atk, { at = [0, 0.4], angry = false, hold = true, bu
   tp(P.x, P.y, P.z, Math.atan2(P.x - e.base.x, P.z - e.base.z));
   if (hold) holdJelly();
   e.cool = 1e9; step(170);                                             // she has seen you, and is up on her arms
+  if (angry) { e.hp = e.maxHp * 0.6; step(160); }
+  e.brain.force = atk; e.cool = atk ? 0 : 1e9;
+  return e;
+}
+// the Broodkeeper on the Morrowstrand's Comb (broodkeeper.js): `at` is [along his wall, inland of the middle of his ground] in m. `atk` makes the next one that
+export const brood = () => G().run.elites.list.find((e) => e.kind === 'broodkeeper');
+export const broodSpot = (x, z) => { const { home, wall: W, jungle } = brood().brain, X = home.x - W.ox * z + W.oz * x, Z = home.z - W.oz * z - W.ox * x; return V(X, jungle.land.at(X, Z) + 0.001, Z); };
+export function startBrood(atk, { at = [0, 0.35], angry = false, hold = true, bubbles = false } = {}) {
+  fresh({ bubbles, lash: false });
+  const e = brood(), P = broodSpot(...at), W = e.brain.wall;
+  tp(P.x, P.y, P.z, Math.atan2(-W.ox, -W.oz));
+  if (hold) holdJelly();
+  e.cool = 1e9; step(150);                                             // he has seen you, and called out
   if (angry) { e.hp = e.maxHp * 0.6; step(160); }
   e.brain.force = atk; e.cool = atk ? 0 : 1e9;
   return e;
@@ -963,6 +991,11 @@ EVERY_ATTACK.shore = {
     start: () => { const B = stillFight(), W = B.worn; W.deal([name, ...['wind', 'fire', 'ice', 'poison'].filter((n) => n !== name).slice(0, 2)]); W.light(); step(70); W.wait = 1e9; stillHold(B, 0.8, 0.1); step(10); W.begin(name, W.jellies[0]); },
     during: () => G().run.boss.worn.cast?.name === name, end: () => step(60 * 12, () => !G().run.boss.worn.cast) }]))),
 };
+// the Morrowstrand's own (src/coast.js; checked by coast/<kind>-every-attack-warns)
+Object.assign(EVERY_ATTACK.coast ||= {}, {
+  // the Nightmantle's: its stars are Shots
+  nightmantle: Object.fromEntries(ELITE_ATTACKS.nightmantle.map((name) => [name, { is: name === 'nightfall' ? 'shot' : 'volume', start: () => startManta(name) }])),
+});
 // The Stillclaw's fight (the Paleshore's Boss), the night's end played through to it, and on to its second or third part; then it waits for the story to pick (B.goOn() lets it choose again)
 export function stillFight({ hurt = false, part = 1, ...more } = {}) {
   fresh({ bubbles: false, lash: false, elites: false, hurt, ...more }); const { run } = G(); run.t = run.duration - 0.001; step(60 * 9, () => run.phase === 'boss' && run.boss);
@@ -978,6 +1011,8 @@ export function startStill(name, { d = 0.6, a = 0, part = name === 'offer' || na
   for (let i = 0; i < salt; i++) { const w = f + 0.9 + i * 1.7, x = B.at.x + Math.sin(w) * 0.62, z = B.at.z + Math.cos(w) * 0.62; B.salt.put([{ x: x - 0.12, z }, { x, z: z + 0.03 }, { x: x + 0.12, z }]); }
   if (salt) step(30); B.go(name); return B;
 }
+// the Morrowstrand's Broodkeeper (src/coast.js; checked by coast/broodkeeper-every-attack-warns)
+Object.assign(EVERY_ATTACK.coast ||= {}, { broodkeeper: Object.fromEntries(ELITE_ATTACKS.broodkeeper.map((name) => [name, { is: 'volume', start: () => startBrood(name) }])) });
 // the test jungle's own Elites (src/jungle.js; checked by veilcrane/every-attack-warns and lampback/every-attack-warns)
 EVERY_ATTACK.jungle = { veilcrane: Object.fromEntries(ELITE_ATTACKS.veilcrane.map((name) => [name, { is: 'volume', start: () => startCrane(name) }])),
   lampback: Object.fromEntries(ELITE_ATTACKS.lampback.map((name) => [name, { is: 'volume', start: () => startLamp(name) }])),
@@ -1035,7 +1070,7 @@ function attacksInGame(act) {
 // the behaviour words a Bug warns with: those drawn in a hostile colour (src/words.js `color`)
 const warnsWith = (T) => T.vocabulary.filter((w) => ENEMY_WORDS[w]?.props && 'color' in ENEMY_WORDS[w].props);
 // Elite and Boss Shots in flight
-const shotsFlying = () => { const { run } = G(), els = run.elites; return els.bullets.length + els.soapBubbles.length + els.thrown.length + (run.boss?.shots?.length || 0); };
+const shotsFlying = () => { const { run } = G(), els = run.elites; return els.bullets.length + els.soapBubbles.length + els.thrown.length + (run.boss?.shots?.length || 0) + els.list.reduce((n, e) => n + (e.brain?.shots?.length || 0), 0); };
 // each volume showing, with the floor Warning under it (same spot, same fill), if there is one
 // (a curved floor strip carries a chain of lane volumes along it: each stands on the strip's centre line)
 export function volumePairs() {

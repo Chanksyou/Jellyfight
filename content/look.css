@@ -1351,6 +1351,100 @@
   --shore-air-cloud: 0.75;       --shore-air-cloud-speed: 0.05;  --shore-air-dim: 0.22;   /* thin cloud: how much it hides, how fast it slides, and how much of the moon's light on the land it takes as it passes over it */
   --shore-air-turn: 0.0016;      --shore-air-dawn-held: 0.12;    --shore-air-sky-every: 34 70 60;   /* how fast the stars go round (rad/s); how much dawn is held under the edge asleep; about how long between shooting stars, skeins of birds, and far lightnings (s) */
 
+  /* --- the Morrowstrand (?coast=1, src/coast.js), sand and the open sea before sunrise. As above: a `--coast-…` value stands in for the `--jungle-…` one of the
+     same name there, and the rest are its own. The sand stays a dusk grey: a bright beach would swallow the jelly and every shot --- */
+  --coast-sky-light: #8492b8;    --coast-under-light: #3a3c4c;   /* what falls from the open sky, and what comes back up off the sand */
+  --coast-night: 0.8;  --coast-mist-lit: 1 0;  --coast-jelly-light: 0.02;  --coast-jelly-soft: 0.012 0.3;  --coast-glow: 1;  --coast-leaf-through: 1.4;  --coast-leaf-wax: 1;  --grade-split-coast: 0;  --grade-grain-coast: 0;  --dof-far-coast: 3;  --dof-far-ramp-coast: 2;  --dof-far-blur-coast: 0.7;
+  --coast-moon: #d8a898;         --coast-light-up: 0.34;         /* the light before the sun on the ground, and how high it comes from (rise over run) */
+  --coast-air-low: #56668f;      --coast-air-high: #101838;      --coast-air-shade: #2d3b61;   /* the sky near the horizon, overhead, and in the earth's shadow across from the dawn */
+  --coast-rose: #b0707f;         --coast-apricot: #e0a088;       --coast-belt: #80658a;        /* the dawn: over the light, in it, and the hem of the shadow across from it */
+  --coast-air-cloud: 0.8;        --coast-air-morning: 0.9;       /* how much cloud; how bright the last star is */
+  /* (its Elites' and its Boss's own values stand under their names at the end of the coast's block) */
+  --coast-quiet: 0.12;           /* how far all the strand's scenery sinks into its haze, so that the bugs stand out: 0 not at all, 0.4 a lot. Nothing that fights has it, nor the long wave, the slipping sand and the sinking sand */
+  --haze-coast: 0.13;            --haze-color-coast: #4a5a82;    --coast-mist: 0.5;  --coast-mist-color: #7484a6;  --coast-mist-wade: 0.24 0.74;
+  --coast-sand: #a2988c;         --coast-sand-low: #625d5c;      --coast-sand-dune: #b0a392;   /* the sand: where it is pale, in its hollows, and blown clean on the dunes */
+  --coast-sand-look: 1 1 0.5 0.8;   /* how deep its ripples are, how dark it goes when it is wet, how much it glints, how much of the sky it holds */
+  --coast-salt: #97a1b3;         /* the last of the salt: a few broken plates, and a crust on the end of the old cliff */
+  --coast-sea-shoal: #4f8f96;    --coast-sea-deep: #0d2238;      --coast-sea-foam: #d0d8e2;    --coast-sea-fire: #3f8fe8;   /* the sea: over sand, over depth, its foam, and what lights up in it where it is torn */
+  --coast-sea-look: 9 0.9 0.7 1;    /* how fast it closes over the bed, how much foam, how much of that light, how rough it is */
+  --coast-river-shoal: #4f8f96;  --coast-river-deep: #0d2238;    --coast-river-foam: #d0d8e2;  --coast-river-alive: #4fa8f0;  --coast-river-caustics: 0.4;
+  --coast-pulse: #63cdb9;        --coast-trail: #63cdb9;         /* the light in the sand under the jelly's step, and in the trails to the high grounds */
+  --coast-corrupt: #f0e2cc;      --coast-corrupt-edge: #fff4e2;  --coast-corrupt-streaks: 1;  --coast-corrupt-body: 0.5;  --coast-corrupt-size: 1;  --coast-corrupt-halo: 0.08;   /* the corruption here: mother-of-pearl, a pale ivory. The Warnings of this act's bugs are yellow, amber and green, so it is none of those */
+  --coast-actor-sky: #a8b8e0;    --coast-actor-under: #45424e;   --coast-actor-fill: 1.5;  --coast-actor-moon: #f0cdbc;  --coast-actor-key: 1.7;
+
+  /* the coast: its rocks (coast-rocks.js, coast-sand.js) */
+  --coast-basalt: #474d59;       --coast-basalt-worn: #7f8999;   /* the black columns, and their rubbed edges */
+  --coast-stone: #6e625a;        --coast-stone-pale: #a0958a;    --coast-salt-pale: #b6becc;   /* the sandstone's darkest and palest bed, and the salt where it stands up */
+
+
+  /* the coast: its plants (coast-plants.js) */
+  --coast-plant-kelp: #434539 #4c483d #5f5d50 #27566f;      --coast-plant-eelgrass: #30524c #405a48 #5c6c58 #27566f;   /* each kind: its two tints, what of it is pale, and its own light */
+  --coast-plant-seapen: #76859f #8d8896 #8c8890 #3a7bbd;    --coast-plant-fanworm: #6f8794 #93887c #5c5851 #3a7bbd;
+  --coast-plant-tubestar: #7f8b9c #6f888a #4c4742 #3a7bbd;  --coast-plant-beadlet: #2c4038 #4a3b2f #3f4b44 #4a9cf0;
+  --coast-plant-wrackweed: #34372d #433e34 #5c5749 #1f4152; --coast-plant-reefcrust: #465252 #55524d #48605e #7fb8c8;
+  --coast-plant-marram: #5f6f64 #727468 #a3adb2 #b4cfe6;    --coast-plant-seaoats: #6f7365 #7c776b #948a7f #c6cfd6;
+  --coast-plant-goatsfoot: #46645a #587060 #75695c #9fcfc4; --coast-plant-holly: #5f7684 #71878f #5a7272 #5f7f94;
+  --coast-plant-thrift: #827c88 #938b87 #5f7a64 #c2cddb;    --coast-plant-samphire: #3f5f5c #4f6a55 #5f6f55 #5f8f86;
+  --coast-plant-glasswort: #426a64 #4f6a5c #58605a #9fdcc8;
+  --coast-plant-dusk: 0.86 0.98 1.2 0.5;   --coast-plant-light: 0.85 1.12 0.45;   /* what the dark before the dawn does to their colours (red, green, blue), and how much of it; how bright they stand before the dawn and after it, and how much further open */
+  --coast-leaf-age: 0.1;   /* brown tips and flecks */
+
+
+  /* the coast: its Well (coast-well.js) */
+  --coast-well-light: #3f94c8;   --coast-well-loosed: #b9d8e2;   --coast-well-mist: 0.5;   /* the light from far below, the pale jellies in it, and how much mist stands up off it */
+
+
+  /* the coast: its hazards (coast-hazards.js) */
+  --coast-wave: #cfe0f2;            /* the white water the long wave throws up (its glow is the sea's own fire) */
+  --coast-hopper: #8f8a80;          /* sand hoppers running up from it */
+  --coast-dust: #b3a9ae;            /* the haze over sand that slips off a dune, and the grains it throws */
+  --coast-sink: #6d6470;            /* wet sand thrown when sinking sand lets go */
+
+
+  /* the coast: its strandline and reef (coast-wrack.js) */
+  --coast-wrack-much: 1 1 1 1 1;   /* how much there is of each: the wet tideline, the wrack (above it the long wave does not come), the old line, loose stones, the life in the pools (0 none) */
+  --coast-wrack-look: 0.85 1 0.7 1;   /* how bright all of it is; how deep its skins are cut; how much what is wet shines; how thick the matted weed lies */
+  --coast-wrack-shell: #b8ab9e #8f8078 #a3a1a6 #c6bbb0 #77695f;   --coast-wrack-paper: #a6a7a8 #8f9294;   /* cockles, whelks, razors, limpets, clams; the paper nautilus (greyed: a clean white is the corruption's mother-of-pearl) */
+  --coast-wrack-horn: #3a3029 #54463a;   --coast-wrack-chalk: #b3ab9f #9a9186;   /* egg cases; cuttlebones and bits of coral */
+  --coast-wrack-wood: #8d857b #a1978a #6a6158;   --coast-wrack-stone: #3b3e47 #54504f #6d6660 #8d857b #a59c91;   /* driftwood; loose stones, dark to pale */
+  --coast-wrack-seed: #2f2a22 #38403a #4b3d31;   --coast-wrack-bog: #1b1815 #2b2520;   --coast-wrack-salt: #7d8391 #989da8;   /* seeds out of the jungle; the bog's drowned wood; plates of the Paleshore's salt */
+  --coast-wrack-weed: #5a4733 #5c5140 #6c604b #45422f #4c4f36;   --coast-wrack-pale: #8f8472 #7b7160 #a09581;   /* the weed of the tideline and the wrack; the same in the old line, bleached */
+  --coast-wrack-barnacle: #a5a29c #bdb8b0;   --coast-wrack-mussel: #2a3447 #40536c #768393;
+  --coast-wrack-urchin: #333c55 #465266 #5c6a7e;   --coast-wrack-star: #7390a8 #a3978a #86a0a0 #b3a596;   /* the reef's small life; nothing there is orange, red or purple */
+  --coast-wrack-bone: #a79e8f #8a8173;   --coast-wrack-husk: #8f949a #7c8188;   --coast-wrack-sand: #a2988c #8f867c;   /* the ribs; the dry arms of the bells; what has blown into the bells */
+  --coast-wrack-bell: #a6acb3;   --coast-wrack-bell-look: 0.72 1;   /* the dry bells: what they are made of; how thick they are (0.5: hardly there), and how much light goes through them */
+
+
+  /* the coast: what walks there (coast-walkers.js) */
+  --coast-crab: #aea392;         --coast-crab-limb: #c0b6a6;   /* a ghost crab's shell and its limbs: the sand's own colour, a shade paler */
+  --coast-runner: #7d7873;       --coast-runner-under: #a0a4ac;  --coast-runner-legs: #1b1d24;   /* a runner's back, its belly and under its wings, its bill and legs */
+  --coast-hatchling: #3b4048;    --coast-hatchling-edge: #8d9196;   /* a hatchling's shell, and the pale rim of that and its flippers */
+
+
+  /* the coast: what swims there (coast-swimmers.js) */
+  --coast-swim-back: #1c2a33;    --coast-swim-side: #9fb2bd;     --coast-swim-ray: #57504a;     /* a fish from above and from its side; a ray, near the sand's own colour */
+  --coast-swim-far: #141b2c;     /* the back and the seabirds far out (the Loosed have --coast-well-loosed: they are the same jellies) */
+  --coast-swim-look: 0.6 1.05 0.9 0.45;    /* how bright a shoal's sparks are, the Loosed's light, a fish's silver, how dark their shadows are */
+  --coast-swim-back-every: 90 150;       /* s from one coming up of the far back to the next (a first guess) */
+  /* the Nightmantle */
+  --nightmantle-back: #141629;   --nightmantle-back-lit: #2c2a52;  --nightmantle-belly: #5b5578;  --nightmantle-gum: #3a1c22;   /* its back, dark and catching light; its belly; down its throat */
+  --nightmantle-dawn: #ff6a45;   --nightmantle-dawn-hot: #ffc27a;  --nightmantle-star: #dfe8ff;   /* the dawn it swallowed, at its edge and at its heart; the stars on its back */
+  --nightmantle-well: #5c6674;   --nightmantle-belly-well: #e2e2dc;   /* healed: a plain grey back, a white belly */
+  --nightmantle-edge: #a24bff;   --nightmantle-rim: 0.7;        --nightmantle-shade: 0.6;       --nightmantle-flash: 0.12;     /* its violet edge and how strong, how dark its shadow is, how white it goes when hit */
+  --nightmantle-wave: #d8c2ae;   --nightmantle-wave-glow: 0.4;   /* the wave of sand it throws up, and how violet it is */
+  --nightmantle-camera-distance: 1.1;      --nightmantle-camera-tilt: 0.72;        --nightmantle-camera-ahead: 0.12;        /* its fight view: how far back (x the usual), how steep (rad), how far ahead of you it looks */
+  --nightmantle-camera-distance-phone: 1.15; --nightmantle-camera-tilt-phone: 0.78; --nightmantle-camera-ahead-phone: 0.1;
+  /* the Holdfast */
+  /* the Broodkeeper */
+  --broodkeeper-olive: #6b6a42;  --broodkeeper-gold: #a88a4c;    --broodkeeper-plum: #4a2b45;   --broodkeeper-ridge: #cbbb94;  --broodkeeper-bar: #8f83b4;   --broodkeeper-thin: #7c5a5c;   /* his skin: its clouds, the bone along his rings, the bars down his sides; and beneath the leaves he tears off */
+  --broodkeeper-iris: #e9b45a;   --broodkeeper-pearl-a: #f2e4dc; --broodkeeper-pearl-b: #c9cfe6; --broodkeeper-egg: #ff9a5e;   /* his eyes; the pearl round an egg, and the light inside */
+  --broodkeeper-leaf-a: #4c5a3a; --broodkeeper-leaf-b: #a08a44;  --broodkeeper-leaf-tip: #a85c58; --broodkeeper-leaf-edge: #4d2f48;   /* his leaves; the weed's are the same, --broodkeeper-weed of them as bright */
+  --broodkeeper-weed: 0.42;      --broodkeeper-rim: 0.35;        --broodkeeper-flash: 0.09;     --broodkeeper-detail: 2.4;   /* the weed; how bright the pearl's edge on him; a hit; how far off his thorns and fins are no longer drawn (m) */
+  --broodkeeper-young: #ffc48a;  --broodkeeper-young-tip: #f2e4dc; --broodkeeper-hatch-every: 5 9;   /* those that hatch once he is well, and the s between one and the next */
+  --broodkeeper-dust: #c9b49a #a8937c #e2d2ba;   --broodkeeper-leaf-bits: #8a7a3c #5c6640 #a0584e;
+  --broodkeeper-camera-distance: 0.95;   --broodkeeper-camera-distance-phone: 0.98;   --broodkeeper-camera-tilt: 0.62;   --broodkeeper-camera-tilt-phone: 0.7;   --broodkeeper-camera-ahead: 0.2;   --broodkeeper-camera-ahead-phone: 0.2;   /* his fight view */
+  /* the first soldier */
+
   /* --- the dawn (act 4's living room): each value at 6:00 AM, then "-late" at 8:00 AM; the look moves between
      them across the 3 minutes. A bit brighter than the night but still dim, so cool friendly and hot hostile
      attacks read. The window is the bright thing: an unlit card on the window wall. */
@@ -1662,6 +1756,11 @@
   --hostile-lampback: #ff6a1a;   /* the Lampback's slam, lobbed buds, tail and roll: ember orange, its Lantern buds gone sick (redder than the Veilcrane's amber, apart from the corruption's red) */
   --hostile-loomwalker: #ff4d6d; /* the Loomwalker's spears, snaps, plucked threads and drop: hot rose, its threads' light gone sour (redder than the soaps' pink, pinker than the Mosquito's red) */
   --hostile-shellwarden: #7a18f0;   /* the Shellwarden's arms, thrown shells and Cloak: purple; a Warning is drawn brighter, so this deep one comes out clear of the shore's magenta */
+  /* the Morrowstrand's four, first guesses: measure each on dry sand, wet sand and black rock, for a Warning is drawn brighter than this. They keep clear of the bugs' yellow, amber and acid green here, and of the pearl of the corruption */
+  --hostile-nightmantle: #5c1aff;   /* the Nightmantle's: violet */
+  --hostile-holdfast: #ff2438;      /* the Holdfast's: red */
+  --hostile-broodkeeper: #ff2f9e;   /* the Broodkeeper's: pink */
+  --hostile-farbell: #ff5a14;       /* the first soldier's: orange (nearest to the bugs' amber: test this one first) */
   --hostile-stillclaw: #ff7a00;   /* everything of the Stillclaw's, and of the jellies it wears: gold (measure it on the salt: the picture brightens a Warning) */
   --headphones-shove: #f4f8ff;   /* the Headphones' shove waves: white (they shove, they don't hurt) */
   --headphones-wave-warning: 0.15; /* how strongly a shove wave's white floor strip shows (white blooms on the glass table: kept faint; it shoves, never hurts, so it stays under the hurting Warnings), */

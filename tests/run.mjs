@@ -55,7 +55,7 @@ const text = (good, name, ms, info) => `${good ? '✓' : '✗'} ${name}${ms != n
 // --- every story, one page per act (booting the apartment takes a while, so a page only opens
 // when it has a story to play). Later acts start as if the act before was just beaten, carrying a
 // level-6 run with a Candle (act 3: a level-10 run); stories with `phone: true` (phone/...) play in a page that looks
-// like a phone (opened on their act: `act: 3` plays in a phone page on act 3), and ones with `jungle: true` (jungle/...) in test jungle number 7, `mire: true` (mire/...) in Sourmere number 7, `shore: true` (shore/...) on Paleshore number 7. The first page that opens lists every story for the rest.
+// like a phone (opened on their act: `act: 3` plays in a phone page on act 3), and ones with `jungle: true` (jungle/...) in test jungle number 7, `mire: true` (mire/...) in Sourmere number 7, `shore: true` (shore/...) on Paleshore number 7, `coast: true` (coast/...) on Morrowstrand number 7. The first page that opens lists every story for the rest.
 const CARRY = { score: 5000, level: 6, xp: 0, purse: 4, stats: { health: 130 }, owned: [['goldRing', 1]], grown: 0, growCount: 0 };
 // act 3 starts as if the Clog was just beaten: a level-10 run with act 1's and act 2's evolutions
 const CARRY3 = { score: 12000, level: 10, xp: 0, purse: 6, stats: { health: 160 }, owned: [['goldRing', 1], ['nailClipper', 1]], grown: 0, growCount: 0, evolved: ['manOWar', 'upsideDown'] };
@@ -74,8 +74,9 @@ const PAGES = [
   { key: 'jungle', opts: { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, query: '?jungle=7' } },   // the test jungle (jungle.js), on a phone
   { key: 'mire', opts: { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, query: '?mire=7' } },       // the Sourmere (mire.js), on a phone
   { key: 'shore', opts: { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, query: '?shore=7' } },     // the Paleshore (shore.js), on a phone
+  { key: 'coast', opts: { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, query: '?coast=7' } },     // the Morrowstrand (coast.js), on a phone
 ];
-const pageOf = (n) => (n.startsWith('menu/portrait') ? 'portrait' : n.startsWith('jungle/') ? 'jungle' : n.startsWith('mire/') ? 'mire' : n.startsWith('shore/') ? 'shore' : n.startsWith('phone/') ? 'phone' : n.startsWith('act2/') ? 'act2' : n.startsWith('act3/') ? 'act3' : n.startsWith('act4/') ? 'act4' : n.startsWith('night4/') ? 'night4' : 'act1');
+const pageOf = (n) => (n.startsWith('menu/portrait') ? 'portrait' : n.startsWith('jungle/') ? 'jungle' : n.startsWith('mire/') ? 'mire' : n.startsWith('shore/') ? 'shore' : n.startsWith('coast/') ? 'coast' : n.startsWith('phone/') ? 'phone' : n.startsWith('act2/') ? 'act2' : n.startsWith('act3/') ? 'act3' : n.startsWith('act4/') ? 'act4' : n.startsWith('night4/') ? 'night4' : 'act1');
 // Most of a full run is the game booting (a minute or more each: its shaders are built in software),
 // not the stories, so pages play side by side (--jobs=N, default 3, each in its own browser) and boot
 // two at a time (--boots=N): more at once starve each other's shader building past openGame's wait.
@@ -135,7 +136,7 @@ const firstKey = (s) => FIRST[s % FIRST.length];
 const first = !shardArg ? PAGES.find((P) => !filters.every((f) => f && pageOf(f) !== P.key && pageOf(f) !== 'act1'))
   : firstKey(shardIndex) === FIRST_RUN.key ? FIRST_RUN : PAGES.find((P) => P.key === firstKey(shardIndex));
 let listing = await boot(env, first.opts);
-const all = await listing.page.evaluate(async () => Object.entries((await import('/src/stories.js')).STORIES).map(([n, s]) => [n, s.jungle ? 'jungle' : s.mire ? 'mire' : s.shore ? 'shore' : s.portrait ? 'portrait' : s.phone ? ((s.act || 1) > 1 ? 'phone' + s.act : 'phone') : (s.act || 1) > 1 ? (s.act === 4 && s.scene !== 2 ? 'night4' : 'act' + s.act) : 'act1', !!s.readback]));
+const all = await listing.page.evaluate(async () => Object.entries((await import('/src/stories.js')).STORIES).map(([n, s]) => [n, s.jungle ? 'jungle' : s.mire ? 'mire' : s.shore ? 'shore' : s.coast ? 'coast' : s.portrait ? 'portrait' : s.phone ? ((s.act || 1) > 1 ? 'phone' + s.act : 'phone') : (s.act || 1) > 1 ? (s.act === 4 && s.scene !== 2 ? 'night4' : 'act' + s.act) : 'act1', !!s.readback]));
 const readback = new Set(all.filter((a) => a[2]).map((a) => a[0]));
 const reuse = (P) => { if (!listing || P !== first) return null; const got = listing; listing = null; return got; };
 // one task per page, then the two checks that need a page of their own. A page that crashes (the browser's
