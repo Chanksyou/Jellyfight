@@ -49,7 +49,7 @@ export const currentStage = () => stageOf(currentAct(), load()?.scene);
 export const carried = () => load()?.carry || null;
 
 // how the page reloads (a story swaps it out to see where a run goes next without leaving the page)
-export const nav = { reload: () => location.reload(), open: (query) => { location.href = location.pathname + query; } };
+export const nav = { reload: () => location.reload(), open: (query, instead = false) => { location[instead ? 'replace' : 'assign'](location.pathname + query); } };   // instead: Back doesn't come back to this page
 
 // the clock in minutes after midnight as the card shows it: 120 is "2:00 AM"
 export const clockText = (min) => `${Math.floor(min / 60) % 12 || 12}:${String(Math.round(min % 60)).padStart(2, '0')} ${min % 1440 < 720 ? 'AM' : 'PM'}`;
@@ -65,7 +65,7 @@ export function goToAct(act, carry = null, then = null, scene = 1) {
 // visit, and its number (`seed`) is in the address, so a reload comes back to the same land
 export function goToWorld(world, then = null, { act = 1, scene = 1, carry = null, seed = 2 + Math.floor(Math.random() * 1e6) } = {}) {
   save({ act, scene, carry, then }, world);
-  nav.open(world ? `?${world}=${seed}` : '');
+  nav.open(world ? `?${world}=${seed}` : '', !!pageWorld());   // (from act to act of one run there is nothing to go Back to)
 }
 // A run kept on the device (localStorage) from the start of the act it reached, so a closed tab or a
 // phone dropping the page can pick it up again: the act 1 menu offers "Continue act N". Written as

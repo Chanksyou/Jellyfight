@@ -114,6 +114,30 @@ story('wild/a-run-is-picked-up-and-ends', {
   }),
 });
 
+story('wild/start-fresh-is-a-new-run', {
+  about: 'With a kept run picked up behind the title (a reload of its page), Play, the same jelly, the same world and Start fresh begin a new run at level 1, not the old one again.',
+  jungle: true,
+  setup() { fresh(); },
+  play: () => picked(async (again) => {
+    const { run } = G(); run.carry = null; run.start(); run.startPicked = true; run.level = 9; run.t = 120; run.keepProgress();
+    run.carry = keptWild().carry; run.resumed = false; run.start(); const old = run.level === 9 && run.t === 120;
+    await again(); window.worlds.cards[1].el.click(); const asked = !sheet().hidden; sheet().querySelector('[data-act="fresh-go"]').click();
+    const out = { old, asked, level: run.level, t: run.t, kept: !!keptWild(), playing: over().hidden }; fresh();
+    return ok(old && asked && out.level === 1 && out.t === 0 && !out.kept && out.playing, out);
+  }),
+});
+
+story('mire/a-reload-after-the-run-is-over', {
+  about: 'An act 2 page reloaded once its run is over (nothing carried) offers the pick of a world like the title does, and Again, Little Light begins in the jungle. Its title offers a kept run too.',
+  mire: true,
+  setup() { fresh(); },
+  play: () => picked(async (again, went) => {
+    const { GAME } = G(); window.worlds.cards[1].el.click(); const to = went.pop();
+    keepWild(77, { level: 9, score: 0 }, 'shore'); await again(); GAME.showKept(); const offers = !over().querySelector('.resume').hidden;
+    return ok(/^\?jungle=\d+$/.test(to) && offers, { to, offers });
+  }),
+});
+
 // what an Elite's death wakes in the land stays awake when the run is picked up
 for (const [world, name] of [['shore', 'Paleshore'], ['coast', 'Morrowstrand']]) story(`${world}/a-run-picked-up-finds-it-awake`, {
   about: `A run picked up in the ${name} with one Elite beaten finds that Elite gone and what it held back already let go, and the other two as they were. The act opened by its own address is only a visit, not a real run.`,
