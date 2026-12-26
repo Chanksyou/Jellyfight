@@ -86,7 +86,7 @@ void main() {
   if (i < ${ARMS}) { at = way(t, i); along = normalize(way(min(1.0, t + 0.04), i) - way(max(0.0, t - 0.04), i)); thick = 0.066 - 0.036 * smoothstep(0.1, 0.7, t) + 0.045 * pow(smoothstep(0.82, 1.0, t), 2.0); }
   else { float up = hemAt() + 0.42 * uBell.x; at = uAt + vec3(uLean.x, 0.0, uLean.y) * up * t + vec3(0.03 * sin(t * 5.0 - uT * 0.9), up * t, 0.03 * cos(t * 4.0 - uT * 0.7)) * smoothstep(0.0, 0.4, t); at.y = uAt.y + up * t; along = vec3(0.0, 1.0, 0.0); thick = mix(${f(WELL * 0.92)}, 0.075, smoothstep(0.0, 0.42, t)) + 0.24 * pow(smoothstep(0.62, 1.0, t), 2.0); }
   vec3 x = normalize(cross(along, vec3(0.31, 0.0, 0.95))), z = cross(along, x), n = x * cos(r) + z * sin(r); if (i < ${ARMS}) thick *= 1.0 - smoothstep(0.25 + 0.5 * t, 0.45 + 0.5 * t, uDrop.x);   // (its hem coming down takes them in again, from the top)
-  thick *= (0.4 + 0.6 * uBell.x) * (1.0 + 0.7 * (texture2D(uNoise, vec2(cos(r), sin(r)) * 0.12 + vec2(vOwn * 0.31, t * 0.4 - uT * 0.09)).r - 0.5));
+  thick *= smoothstep(0.06, 0.4, uBell.x) * (0.4 + 0.6 * uBell.x) * (1.0 + 0.7 * (texture2D(uNoise, vec2(cos(r), sin(r)) * 0.12 + vec2(vOwn * 0.31, t * 0.4 - uT * 0.09)).r - 0.5));
   vW = at + n * thick; vN = n; vAt = vec2(r, t); vec4 mvPosition = viewMatrix * vec4(vW, 1.0); gl_Position = projectionMatrix * mvPosition;${TAIL}`;
 const LIMB_F = /* glsl */`${PIXEL}${WATER}
 void main() {
