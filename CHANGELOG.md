@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1264 a phone can't mix an old version's files with a new one's any more: every deploy names its code and content files by what's in them, so refreshing right after an update (stuck on "Downloading the apartment…") and coming back to an old tab ("no elite called…") both load the new version. Saves are untouched. A page whose code can't start now reloads once by itself, then asks for a tap, and tells the server why.
+
 v1263 the jungle's four borrowed apartment bugs are now its own: a Tiger beetle (for the Cockroach), a Leafcutter ant that throws a spinning round of leaf (for the Ant and its pushpin), a Vampire moth (for the Mosquito) and a Peacock katydid that flashes two great eyes as it leaps (for the Spotted lanternfly). Health, damage, speed, timing and Warnings are the same. The bodies are `src/jungle-bugs.js`; their names are `bug` lines in `content/worlds/wild.kdl`.
 
 v1262 rebuilds how six dangers in the bog and on the shore look; what they do, how far and when is unchanged. A Clasp has a dark, wet throat and pale teeth, and light pulses round its lips once it has felt you. The Barrowback's crash throws a ring of mud out to exactly where it hurts. Every bead of the Wrackhound's Shake bursts where it lands. The Stillclaw's ice is clear, dark and cracked, and its edges burn while it can cut you. The Saltwright's second hit throws far more salt than its first. The Gloamwing's dust is a thick cloud of wing scales while it hurts, and thins once it's safe.
