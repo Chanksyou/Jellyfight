@@ -7,7 +7,7 @@
 // hole far overhead, and the jungle's own plants stand round the foot of the walls.
 //
 // It stands off the map (`center`: beyond the jungle's edge and above it, so the bugs' floor map gives it a level of
-// its own, bug-nav.js), hidden until the fight. At the 5-minute mark roots burst out of the ground wherever the jelly is,
+// its own, bug-nav.js), hidden until the fight. At the night's end roots burst out of the ground wherever the jelly is,
 // claw over it, clamp shut and drag it under (`Grab`, played by run.js through the stage's boss block), the screen goes
 // black, and it comes back here. While it is here the jungle is hidden (`enter`), so the fight costs only what is in this room.
 //
