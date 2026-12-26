@@ -125,7 +125,7 @@ ubStory('whole-fight-at-any-frame-rate', 'Played from the first breath to the la
   for (const dt of [1 / 60, 1 / 30]) {
     const { GAME, APT, batcher, input, player, run } = G(), B = underFight(), M = B.model, P = player.position; batcher.sync(); GAME.compile(); const built = new Set(APT.renderer.info.programs), parts = [], states = new Set(); let t = 0, far = 0, arm = 0, low = 9, lost = 0, dead = 0, wrong = 0, jump = 0, hx = P.x, hz = P.z; delete player.update; B.goOn();
     for (let i = 0; t < 150 && dead < 6; t += dt, i++) {
-      if (i % Math.round(0.5 / dt) === 0) { const k = Math.floor(Math.random() * 5); input.keys = new Set([['KeyW'], ['KeyA'], ['KeyS'], ['KeyD'], []][k]); if (Math.random() < 0.35) input.jumpQueued = true; if (!B.dead) B.damage(11); }
+      if (i % Math.round(0.5 / dt) === 0) { const k = Math.floor(Math.random() * 5); input.keys = new Set([['KeyW'], ['KeyA'], ['KeyS'], ['KeyD'], []][k]); if (Math.random() < 0.35) input.jumpQueued = true; if (!B.dead) B.damage(B.maxHp * 11 / 1400); }
       GAME.step(dt); jump = max(jump, hypot(P.x - hx, P.z - hz)); hx = P.x; hz = P.z; states.add(B.state); if (parts.at(-1) !== B.part && !B.dead) parts.push(B.part); if (B.dead) dead += dt; if (i % 6) continue;
       const d = hypot(P.x, P.z); if (!B.dead) far = max(far, d); lost = max(lost, (B.part === 1 && !B.off && d < 0.9 ? B.floorAt(P.x, P.z) - 0.06 : B.mire.land.at(P.x, P.z)) - P.y);
       for (const A of M.arms) for (let n = 0; n < A.x.length; n += 3) { if (!isFinite(A.x[n] + A.x[n + 1])) wrong++; arm = max(arm, hypot(A.x[n], A.x[n + 2])); low = min(low, A.x[n + 1] - B.mire.land.at(A.x[n], A.x[n + 2])); }
