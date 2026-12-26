@@ -105,13 +105,13 @@ export const hats = {
   driftantlers: {
     name: 'Drift antlers',
     build({ add, seat }) {
-      const rnd = dice(12), WOOD = ['#14100e', '#3d342b', '#7d7264', '#b9ad99', '#ebe3d3'], y0 = seat(0.05) - 0.016;
+      const rnd = dice(12), WOOD = ['#14100e', '#40352d', '#857869', '#c2b4a2', '#efe5d8'], y0 = seat(0.05) - 0.016;
       // a branch: its grain turns as it climbs, and has split in places down to the dark
       const branch = (pts, r0, r1, seg, sides, own, foot = 0) => {
         const row = (v) => Math.round(v * sides) % sides, split = (u, v) => { const j = row(v), a = (own * 0.37 + j * 0.61) % 1; return (j * 3 + own) % 5 < 2 ? smooth(a - 0.02, a + 0.08, u) * smooth(a + 0.5, a + 0.3, u) : 0; };
         const r = (u) => (mix(r0, r1, u ** 0.75) + foot * exp(-u * 16)) * (1 + 0.2 * noise(u * 9 + own * 7)) * (foot ? smooth(-0.03, 0.09, u) : 1);   // (it goes to a point under the skin)
         add(paint(limb(pts, r, (u) => r(u) * 0.78, v3(0.2, 0.15, 1).normalize(), { seg, sides, twist: 1.6 + own % 3 * 0.5, bump: (u, v) => 0.2 * noise(row(v) * 2.7, u * 4, own) - 0.5 * split(u, v) }), {
-          color: (p, u, v) => ramp(WOOD, 0.5 + 0.42 * noise(row(v) * 3.7 + own * 9, u * 3 + own) - 0.7 * split(u, v) + 0.3 * u - (foot ? 0.4 * smooth(0.2, 0, u) : 0.05)), rim: 0.5, glow: 0.04 }));
+          color: (p, u, v) => ramp(WOOD, 0.5 + 0.42 * noise(row(v) * 3.7 + own * 9, u * 3 + own) - 0.7 * split(u, v) + 0.3 * u - (foot ? 0.4 * smooth(0.2, 0, u) : 0.05)), rim: 0.6, glow: 0.13 }));
         return new THREE.CatmullRomCurve3(pts);
       };
       const Q = (x, y, z) => v3(x, y0 + y, z);
@@ -133,7 +133,7 @@ export const hats = {
       // wrack caught in the forks, its bladders along it, and salt dried on the ends of it in beads
       const weed = (C, f, long, w, i) => {
         const a = C.getPointAt(f), s = a.x < 0 ? -1 : 1, pts = [[0, 0.004, -0.004], [0.006, -0.2, 0.009], [0.001, -0.6, 0.005 + 0.006 * sin(i * 2)], [0.012, -1, 0.012]].map(([x, y, z]) => a.clone().add(v3(s * x, y < 0 ? y * long : y, z)));
-        const sway = (p) => 0.018 * smooth(0, 0.11, a.y - p.y), C2 = new THREE.CatmullRomCurve3(pts), look = { rim: 0.9, glow: 0.05, sway, phase: i };
+        const sway = (p) => 0.018 * smooth(0, 0.11, a.y - p.y), C2 = new THREE.CatmullRomCurve3(pts), look = { rim: 1.4, glow: 0.14, sway, phase: i };
         add(paint(blade(pts, (u) => w * (0.4 + 0.6 * sin(Math.PI * min(1, 0.12 + u * 0.8))) * (1 + 0.3 * sin(u * 23 + i)), { seg: 18, across: 2, face: v3(sin(i * 1.9) * 0.6, 0, 1), wave: [3.5, w * 0.7] }), { ...look, color: (p, u) => ramp(['#0b0908', '#1c1510', '#3a2d1a', '#66552c'], u) }));
         for (const q of [0.28, 0.5, 0.7]) { const b = C2.getPointAt(q); add(paint(ball(w * 0.62, 7, 5).scale(1, 1.5, 0.9).translate(b.x + w * 0.7 * (i % 2 ? 1 : -1), b.y, b.z + 0.002), { ...look, color: '#3c2c15' })); }
         for (const [q, big] of [[0.62, 0.7], [0.84, 0.8], [1, 1.25]]) { const b = C2.getPointAt(q); add(paint(grain(0.0072 * big, rnd).translate(b.x, b.y - 0.002, b.z), { ...look, color: '#dfe9f4', glow: 0.4 })); }
@@ -234,4 +234,130 @@ export const hats = {
     },
   },
 };
-export const patterns = {};
+// --- Patterns ----------------------------------------------------------------
+// They are drawn as if on a ball, so nothing is pinched at the crown: a place is a unit vector, + y the crown, and
+// `flat` says where on the canvas it lies (x round the bell, y down it)
+// (The canvas is read as light, not as a picture: #202020 comes out a middle grey, so all but the light itself is very dark)
+const DOWN = 80;   // canvas units for a radian down from the crown (115, the rim band, is 1.44)
+const spot = (down, round) => v3(sin(down) * cos(round), cos(down), sin(down) * sin(round));
+const downOf = (p) => Math.acos(max(-1, min(1, p.y)));
+// Add a closed shape to the path, again on the other side where it goes over the canvas's edge, and right up to the top where the crown is inside it
+function shape(g, w, points, soft = false) {
+  const q = points.map((p) => [Math.atan2(p.z, p.x) / TAU * w, downOf(p) * DOWN]);
+  for (let i = 1; i < q.length; i++) q[i][0] -= Math.round((q[i][0] - q[i - 1][0]) / w) * w;
+  const turned = Math.round((q.at(-1)[0] - q[0][0] + (((q[0][0] - q.at(-1)[0]) / w - Math.round((q[0][0] - q.at(-1)[0]) / w)) * w)) / w);
+  if (turned) { q.push([q[0][0] + turned * w, q[0][1]], [q[0][0] + turned * w, -2], [q[0][0], -2]); soft = false; }
+  let lo = 1e9, hi = -1e9; for (const [x] of q) { lo = min(lo, x); hi = max(hi, x); }
+  for (let o = -2 * w; o <= 2 * w; o += w) {
+    if (hi + o < 0 || lo + o > w) continue;
+    const n = q.length, half = (i) => [(q[i][0] + q[(i + 1) % n][0]) / 2 + o, (q[i][1] + q[(i + 1) % n][1]) / 2];
+    if (soft) { g.moveTo(...half(n - 1)); for (let i = 0; i < n; i++) g.quadraticCurveTo(q[i][0] + o, q[i][1], ...half(i)); }
+    else q.forEach(([x, y], i) => (i ? g.lineTo(x + o, y) : g.moveTo(x + o, y)));
+    g.closePath();
+  }
+}
+// a line with a width (radians, (t) => half of it), along places on the ball
+function streak(g, w, line, half) {
+  const a = [], b = [], n = line.length - 1, side = v3(0, 0, 0), along = v3(0, 0, 0);
+  for (let i = 0; i <= n; i++) { along.subVectors(line[min(n, i + 1)], line[max(0, i - 1)]); side.crossVectors(along, line[i]).normalize().multiplyScalar(half(i / n)); a.push(line[i].clone().add(side).normalize()); b.unshift(line[i].clone().sub(side).normalize()); }
+  shape(g, w, a.concat(b));
+}
+
+export const patterns = {
+  // the pan's cracked salt, and the Weave's light finding its way down through it from the crown
+  weavecracks: {
+    name: 'Weave cracks',
+    grown: null,   // its shapes, worked out once: { plates: [[tone, [path…]]…], light: [[power, [path…]]…], grit }
+    grow(w) {
+      const rnd = dice(404), seeds = [], cells = [];
+      // where the plates are: as close as they like near the crown, further apart below
+      for (let i = 0; i < 2600; i++) { const p = spot(Math.acos(1 - rnd() * 1.12), rnd() * TAU), gap = mix(0.12, 0.34, smooth(0, 1.2, downOf(p))) * pick(rnd, 0.58, 1.3); if (seeds.every((q) => q.distanceTo(p) > gap)) seeds.push(p); }
+      const near = (a, b) => 0.0085 + 0.02 * smooth(-0.3, 0.6, noise((a.x + b.x) * 2.6, (a.y + b.y) * 2.6, (a.z + b.z) * 2.6));   // how wide the crack between two is
+      const wob = (p, k) => p.clone().add(v3(noise(p.x * 17, p.y * 17, p.z * 17), noise(p.y * 17, p.z * 17, p.x * 17 + 5), noise(p.z * 17, p.x * 17, p.y * 17 + 9)).multiplyScalar(k)).normalize();
+      const plate = (s, inset) => {   // its outline: all that is nearer to it than to any other
+        const X = v3(s.y, -s.x, 0.001).normalize(), Y = v3(0, 0, 0).crossVectors(s, X); let P = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+        for (const q of seeds) {
+          if (q === s || q.distanceTo(s) > 0.85) continue;
+          const nx = X.dot(q), ny = Y.dot(q), d = 1 - s.dot(q) - (inset ? (near(s, q) + inset) * hypot(nx, ny) : 0), out = [];   // the line half way: x nx + y ny = d
+          P.forEach((a, i) => { const b = P[(i + 1) % P.length], da = d - a[0] * nx - a[1] * ny, db = d - b[0] * nx - b[1] * ny; if (da >= 0) out.push(a); if (da * db < 0) { const t = da / (da - db); out.push([mix(a[0], b[0], t), mix(a[1], b[1], t)]); } });
+          P = out; if (P.length < 3) return null;
+        }
+        return P.map(([x, y]) => s.clone().addScaledVector(X, x).addScaledVector(Y, y).normalize());
+      };
+      const rough = (P, k) => P.flatMap((a, i) => { const b = P[(i + 1) % P.length], n = max(2, Math.round(a.distanceTo(b) / 0.035)); return Array.from({ length: n }, (_, j) => wob(a.clone().lerp(b, (j + 0.15) / n), k)); });
+      // the cracks, as ways between knots; the light sets out from the crown and goes down them
+      const knots = [], ways = [], knot = (p) => { let i = knots.findIndex((q) => q.distanceTo(p) < 0.004); if (i < 0) { i = knots.push(p) - 1; ways.push(new Set()); } return i; };
+      for (const s of seeds) { const P = plate(s, 0); if (!P) continue; cells.push(s); const ids = P.map(knot); ids.forEach((a, i) => { const b = ids[(i + 1) % ids.length]; if (a !== b) { ways[a].add(b); ways[b].add(a); } }); }
+      const lit = [], been = new Set(), walk = (at, power) => {
+        for (let n = 0; n < 40 && power > 0.08; n++) {
+          const on = [...ways[at]].filter((b) => !been.has(b) && downOf(knots[b]) > downOf(knots[at]) - 0.02).sort((a, b) => downOf(knots[b]) - downOf(knots[a]));
+          if (!on.length || downOf(knots[at]) > 1.5) return;
+          const to = on[rnd() < 0.72 ? 0 : on.length - 1]; been.add(to); lit.push([at, to, power, power * 0.95]);
+          if (on.length > 1 && rnd() < 0.3) { const other = on.find((b) => b !== to); been.add(other); lit.push([at, other, power * 0.6, power * 0.45]); walk(other, power * 0.45); }
+          at = to; power *= pick(rnd, 0.9, 0.985);
+        }
+      };
+      const top = knots.map((_, i) => i).sort((a, b) => downOf(knots[a]) - downOf(knots[b])).slice(0, 7);
+      for (const i of [0, 2, 3, 5, 6]) { been.add(top[i]); walk(top[i], pick(rnd, 0.75, 1)); }
+      const line = (a, b) => { const n = max(2, Math.round(knots[a].distanceTo(knots[b]) / 0.03)); return Array.from({ length: n + 1 }, (_, j) => wob(knots[a].clone().lerp(knots[b], j / n), 0.012 * sin(Math.PI * j / n))); };
+      const ring = (p, r) => { const X = v3(p.y, -p.x, 0.001).normalize(), Y = v3(0, 0, 0).crossVectors(p, X); return Array.from({ length: 10 }, (_, j) => p.clone().addScaledVector(X, cos(j / 10 * TAU) * r).addScaledVector(Y, sin(j / 10 * TAU) * r).normalize()); };
+      const path = (fn) => { const p = new Path2D(); fn(p); return p; };
+      const plates = cells.map((s) => [pick(rnd, 0.42, 1) * mix(0.75, 1, smooth(0, 0.8, downOf(s))), [[0, 0.01], [0.0045, 0.01], [0.011, 0.012], [0.028, 0.022], [0.058, 0.034]].map(([inset, k]) => { const P = plate(s, inset); return P && path((g) => shape(g, w, rough(P, k), true)); })]);
+      const light = lit.map(([a, b, p, p1]) => { const way = line(a, b); return [p, [0.06, 0.03, 0.0135, 0.0055].map((wide) => path((g) => { streak(g, w, way, (t) => wide * (0.45 + 0.55 * mix(p, p1, t))); shape(g, w, ring(knots[b], wide * (0.45 + 0.55 * p1))); }))]; });
+      const grit = [0, 1, 2, 3].map(() => path((g) => { for (let i = 0; i < 190; i++) { const down = Math.acos(1 - rnd()), r = pick(rnd, 0.16, 0.48), x = rnd() * w, y = down * DOWN, rx = r * 0.5 / max(0.1, sin(down)); g.rect(x - rx, y - r, rx * 2, r * 2); } }));
+      return { plates, light, grit };
+    },
+    paint(g, w, h, c) {
+      const { plates, light, grit } = (this.grown ||= this.grow(w)), salt = (hex, t) => c.mix(hex, c.base, t);
+      g.fillStyle = salt('#010102', 0.015); g.fillRect(0, 0, w, 116);
+      // each plate is worn round: its side, its lip, and then a little hollow
+      const tones = ['#15161a', '#4a4c52', '#66686d', '#505257', '#424448'].map((hex) => salt(hex, 0.07));
+      for (const [tone, rings] of plates) rings.forEach((p, i) => { if (p) { g.fillStyle = c.mix('#000000', tones[i], tone); g.fill(p); } });
+      grit.forEach((p, i) => { g.globalAlpha = 0.14 + 0.09 * i; g.fillStyle = i % 2 ? '#7d828a' : '#020203'; g.fill(p); });
+      // the light: wide and dim, so that it lies on the plates' sides; then the thread of it itself
+      [['#04201c', 0.6], ['#0a463e', 0.7], ['#2a9e8a', 1.3], ['#a8ffe8', 1]].forEach(([hex, alpha], i) => { g.globalCompositeOperation = i < 2 ? 'lighter' : 'source-over'; g.fillStyle = hex; for (const [power, wide] of light) { g.globalAlpha = min(1, alpha * power); g.fill(wide[i]); } });
+      g.globalAlpha = 1;
+    },
+  },
+
+  // salt creeping up out of the rim as frost does, fern on fern, down to single grains at the crown
+  saltbloom: {
+    name: 'Salt bloom',
+    grown: null,   // its shapes, worked out once: { beds: [[path…] back to front], grains: [dim, bright] }
+    grow(w) {
+      const rnd = dice(47), beds = [[], [], []], X = w / TAU;
+      // a line of crystals from `round`, `down` on the ball, heading `way` (0 up to the crown), bending as it goes; a twig is one splinter
+      const put = (g, out) => { for (let o = -w; o <= w; o += w) { if (out[0] + o < -40 || out[0] + o > w + 40) continue; g.moveTo(out[0] + o, out[1]); for (let i = 2; i < out.length; i += 2) g.lineTo(out[i] + o, out[i + 1]); g.closePath(); } };
+      const grow = (g, round, down, way, long, half, bend, depth) => {
+        if (!depth) { const k = 1 / max(0.1, sin(down)), a = sin(way), b = cos(way); return put(g, [(round + b * half * k) * X, (down + a * half) * DOWN, (round + a * long * k) * X, (down - b * long) * DOWN, (round - b * half * k) * X, (down - a * half) * DOWN]); }
+        const n = max(2, Math.round(long / 0.06)), step = long / n, at = [[round, down, way]];
+        for (let i = 1; i <= n; i++) { const [r, d, a] = at[i - 1], m = a + bend / n / 2; at.push([r + sin(m) * step / max(0.1, sin(d)), d - cos(m) * step, a + bend / n]); }
+        const edge = (i, s) => { const [r, d, a] = at[i], k = half * (1 - i / n * 0.8) * s; out.push((r + cos(a) * k / max(0.1, sin(d))) * X, (d + sin(a) * k) * DOWN); }, out = [];
+        for (let i = 0; i <= n; i++) edge(i, 1); for (let i = n; i >= 0; i--) edge(i, -1); put(g, out);
+        // its side branches: longest a third of the way up, gone at the tip
+        const many = floor(long / (depth > 1 ? 0.047 : 0.026));
+        for (let i = 1; i < many; i++) { const t = i / many, j = min(n - 1, floor(t * n)), f = t * n - j;
+          for (const s of [-1, 1]) { if (rnd() < 0.14) continue; const l = long * (depth > 1 ? 0.4 : 0.34) * sin(Math.PI * min(1, t * 0.72 + 0.22)) ** 1.2 * pick(rnd, 0.6, 1.15); if (l > 0.015) grow(g, mix(at[j][0], at[j + 1][0], f), mix(at[j][1], at[j + 1][1], f), way + bend * t + s * pick(rnd, 0.72, 1.1), l, half * 0.62, -s * pick(rnd, 0, 0.6), depth - 1); } }
+      };
+      const fern = (bed, ...a) => { const p = new Path2D(); grow(p, ...a); beds[bed].push(p); };
+      // a low thicket, then the tall ones, no two alike
+      for (let i = 0; i < 36; i++) fern(0, ((i + rnd()) / 36) * TAU, 1.5, pick(rnd, -0.8, 0.8), pick(rnd, 0.14, 0.4), 0.0045, pick(rnd, -1, 1), 1);
+      for (let i = 0; i < 14; i++) fern(1, ((i + rnd()) / 14) * TAU, 1.5, pick(rnd, -0.6, 0.6), pick(rnd, 0.34, 0.74), 0.0042, pick(rnd, -1.2, 1.2), 2);
+      for (let i = 0; i < 10; i++) fern(2, ((i + pick(rnd, 0, 0.5)) / 10) * TAU, 1.5, pick(rnd, -0.4, 0.4), pick(rnd, 0.45, 0.85) + (i % 3 === 0 ? 0.42 : 0), 0.0056, pick(rnd, -0.8, 0.8), 2);
+      // the grains that went on ahead: small squares, any way up
+      const grains = [new Path2D(), new Path2D()];
+      for (let i = 0; i < 620; i++) {
+        const down = max(0.06, 1.35 * rnd() ** 0.62), r = pick(rnd, 0.0035, 0.0085) * (rnd() < 0.06 ? 1.9 : 1) * DOWN, a = rnd() * TAU, x = rnd() * w, wide = 1 / sin(down) * X / DOWN, p = grains[rnd() < 0.4 ? 1 : 0];
+        for (let j = 0; j < 4; j++) p[j ? 'lineTo' : 'moveTo'](x + cos(a + j * TAU / 4) * r * wide, down * DOWN + sin(a + j * TAU / 4) * r); p.closePath();
+      }
+      return { beds, grains };
+    },
+    paint(g, w, h, c) {
+      const { beds, grains } = (this.grown ||= this.grow(w)), ice = c.mix(c.acc, '#e8f1f8', 0.5), mid = c.mix('#000000', ice, 0.34), low = c.mix('#000000', c.mix(ice, c.base, 0.4), 0.14);
+      const down = (y0, y1, ...stops) => { const f = g.createLinearGradient(0, y0, 0, y1); stops.forEach((s, i) => f.addColorStop(i / (stops.length - 1), s)); return f; }, dark = (hex, t) => c.mix(hex, '#000102', t);
+      g.fillStyle = down(0, 116, dark(c.base, 0.95), dark(c.base, 0.97), dark(ice, 0.9)); g.fillRect(0, 0, w, 116);
+      beds.forEach((bed, i) => { const tint = [low, mid, ice][i]; g.fillStyle = down(30, 112, c.mix('#000000', tint, 0.62), tint); for (const p of bed) g.fill(p); });   // brightest by the rim, where it is thickest
+      g.fillStyle = mid; g.fill(grains[0]); g.fillStyle = ice; g.fill(grains[1]);
+    },
+  },
+};
