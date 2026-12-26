@@ -246,7 +246,7 @@ class Coast {
   stream(x, z) { if (this.tide?.on) return null; const { river, still } = this.land; let best = null, d = 1; for (let i = 0; i <= still; i++) { const p = river[i], q = (p.x - x) ** 2 + (p.z - z) ** 2; if (q < p.half * p.half && q < d) { d = q; best = p; } } return best; }
 
   makeStage() {
-    const { at, slope, shore } = this.land, spots = [], random = this.random, { music, track } = STAGE4, { id, clock, treasures, xpMult } = STAGE1, duration = 300, { start } = this;
+    const { at, slope, shore } = this.land, spots = [], random = this.random, { music, track, toughness, eliteHp } = STAGE4, { id, clock, treasures, xpMult } = STAGE1, duration = 300, { start } = this;
     const flat = (x, z) => { for (let i = 0; i < 8; i++) if (Math.abs(at(x + Math.cos(i * TAU / 8) * 0.05, z + Math.sin(i * TAU / 8) * 0.05) - at(x, z)) > 0.016) return false; return true; };
     for (let t = 0; t < 9000 && spots.length < 16; t++) {
       const x = (random() * 2 - 1) * (PLAY - 0.2), z = (random() * 2 - 1) * (PLAY - 0.2);
@@ -255,8 +255,8 @@ class Coast {
     }
     return {
       id, duration, clock, music, track, treasures,
-      // the last act, so the hardest of the four: first guesses, nobody has played them yet. (Its bugs are made for act 4's grown jelly, 700 Health and up: here it has only just set out)
-      toughness: 0.15, power: 1, xpMult, eliteHp: 1,
+      toughness, eliteHp,                  // Health as in the apartment's act 4
+      power: 1, xpMult,
       name: 'The Morrowstrand', subtitle: 'A test world', rooms: ['Coast'], parts: [],
       tick: (run, dt) => { if (run.t < this.ran) this.sleep(); this.ran = run.t; for (const p of this.parts) p.tick?.(run, dt); },   // (a new night: it is all as it was)
       test: true,                          // never saved, never scored: every run here is a dev run (run.js)
@@ -264,7 +264,7 @@ class Coast {
       wading: (p) => { const d = this.deep(p.x, p.z); return d > 0.012 && p.y < this.level(p.x, p.z) - 0.008; },
       downstream: (p, v) => { const c = this.stream(p.x, p.z), { river } = this.land, q = c && river[Math.min(this.land.still, river.indexOf(c) + 3)]; if (!c || c === q) return 0; const l = Math.hypot(q.x - c.x, q.z - c.z) || 1, s = Math.hypot(v.x, v.z); return s > 0.05 ? Math.max(0, ((q.x - c.x) * v.x + (q.z - c.z) * v.z) / (l * s)) : 0; },   // 1 going down with the river (run.js)
       bed: 'coast', hears: (p) => this.hears(p),   // its own sound (ambience.js)
-      night: 4,                            // act 4's bugs come out here, at this stage's own `toughness` (run.js nightOf)
+      night: 4,                            // act 4's bugs come out here, at act 4's Health (`toughness`; run.js nightOf)
       ground: at, hills: at,
       start: [start.x, at(start.x, start.z) + 0.002, start.z], face: Math.atan2(-start.x, -start.z),   // on a rise of sand under the old cliff, the whole strand before it and the dawn over that
       boss: this.tide.block(), hush: () => this.tide.hush,

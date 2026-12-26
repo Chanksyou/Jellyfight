@@ -196,7 +196,7 @@ scStory('corner-of-salt', 'Where two pieces of salt meet, both hold the jelly: s
 const whole = (dt) => () => {
   const { GAME, APT, batcher, input, player, run } = G(), B = stillFight(), P = player.position; batcher.sync(); GAME.compile(); const built = new Set(APT.renderer.info.programs), parts = [], states = new Set(); let t = 0, far = 0, dead = 0, wrong = 0, jump = 0, most = 0, at = 0, stuck = 0, inside = 0, hx = P.x, hz = P.z; delete player.update; B.goOn();
   for (let i = 0; t < 150 && dead < 1.5; t += dt, i++) {
-    if (i % Math.round(0.5 / dt) === 0) { const k = Math.floor(Math.random() * 5); input.keys = new Set([['KeyW'], ['KeyA'], ['KeyS'], ['KeyD'], []][k]); if (Math.random() < 0.35) input.jumpQueued = true; if (!B.dead) B.damage(9); }
+    if (i % Math.round(0.5 / dt) === 0) { const k = Math.floor(Math.random() * 5); input.keys = new Set([['KeyW'], ['KeyA'], ['KeyS'], ['KeyD'], []][k]); if (Math.random() < 0.35) input.jumpQueued = true; if (!B.dead) B.damage(B.maxHp * 9 / 1400); }
     GAME.step(dt); jump = max(jump, hypot(P.x - hx, P.z - hz)); hx = P.x; hz = P.z; states.add(B.state); if (parts.at(-1) !== B.part && !B.dead) parts.push(B.part); if (B.dead) { dead += dt; continue; }
     far = max(far, hypot(P.x, P.z)); at = max(at, hypot(B.at.x, B.at.z)); most = max(most, B.salt.standing.length); if (![P.x, P.y, P.z, B.at.x, B.at.z, B.model.face].every(isFinite)) wrong++; let held = false; for (const q of B.salt.list) if (q.on && q.k >= 1 && !q.fast && P.y < B.y0 + q.h && B.salt.from(q, P.x, P.z).d < q.r + player.cfg.radius - 0.02) { held = true; break; } stuck = held ? stuck + dt : 0; inside = max(inside, stuck);
   }
