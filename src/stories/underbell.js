@@ -2,7 +2,7 @@
 import { PLAYER, bus } from '../events.js';
 import { CONTENT } from '../content.js';
 import { sfx } from '../sfx.js';
-import { EVERY_ATTACK, G, checkAttack, fresh, holdJelly, ok, record, shownWarnings, startUnder, step, story, tp, underFight, underHold } from './kit.js';
+import { EVERY_ATTACK, G, checkAttack, fresh, holdJelly, ok, record, shownWarnings, startUnder, step, story, stub, tp, underFight, underHold } from './kit.js';
 
 const SK = () => CONTENT.bosses.underbell.skills, r3 = (v) => +v.toFixed(3), { sin, cos, hypot, abs, max, min, PI } = Math;
 const hits = (log, what) => log.filter((d) => d.targetId === PLAYER && d.source === 'boss' && (!what || d.from === 'underbell-' + what));
@@ -83,10 +83,11 @@ ubStory('turns-over', 'At 65% of her Health, however hard the blow, she cannot b
 });
 
 ubStory('the-sleepers-heal-her', 'When she has turned over, bugs come walking to her asleep, slowly, and pay the jelly no mind. Each that gets to her heals her by 1%; one that is killed on the way does not.', () => {
-  const S = SK().sleepers, B = underFight(); underHold(B, 1.15, 0.4); B.go('tear'); step(60 * 9, () => B.part === 2 && B.state === 'wait'); step(90); const came = B.walkers.length, from = r3(min(...B.walkers.map((e) => hypot(e.pos.x, e.pos.z))));
+  const S = SK().sleepers, B = underFight(); underHold(B, 1.15, 0.4); stub(B.mire.hazards, 'tick', () => {});   // (what grows in the bog would burst under one on its way, or hold it)
+  B.go('tear'); step(60 * 9, () => B.part === 2 && B.state === 'wait'); step(90); const came = B.walkers.length, from = r3(min(...B.walkers.map((e) => hypot(e.pos.x, e.pos.z))));
   B.hp = B.maxHp * 0.5; for (const e of B.walkers.slice(0, 3)) bus.emit('damage_taken', { targetId: e.id, amount: 1e4 }); step(5); const hp = B.hp, left = B.walkers.length, ends = record('enemy_killed'); step(60 * 30, () => !B.walkers.length);
-  const healed = (B.hp - hp) / B.maxHp, there = ends.filter((d) => hypot(d.pos.x, d.pos.z) < S.near + 0.01).length;      // (what grows in the bog may eat one on its way)
-  return ok(came === S.count && from > 1.2 && left === came - 3 && !B.walkers.length && there >= left - 2 && there > 0 && abs(healed - there * S.heal) < 1e-6, { came, from, left, there, healed: r3(healed) });
+  const healed = (B.hp - hp) / B.maxHp, there = ends.filter((d) => hypot(d.pos.x, d.pos.z) < S.near + 0.01).length;
+  return ok(came === S.count && from > 1.2 && left === came - 3 && !B.walkers.length && there === left && abs(healed - there * S.heal) < 1e-6, { came, from, left, there, healed: r3(healed) });
 });
 
 ubStory('kept-swim-your-way', 'The ones she kept swim the very way the jelly has just come, marked on the ground before they do, and then back again: standing on it hurts, both times; stepping off it does not.', () => {
