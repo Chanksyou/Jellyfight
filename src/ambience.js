@@ -163,10 +163,10 @@ const lastToads = (pitch, shake, level, from, leaves, talk) => near(crickets(pit
 // seven seconds of air, another in each ear, and white: the noise the rooms share has next to nothing over 2 kHz. Worked out once
 let AIR = null;
 const openAir = () => { if (AIR) return AIR; const R = 32000; AIR = new AudioBuffer({ numberOfChannels: 2, length: R * 7, sampleRate: R }); for (const k of [0, 1]) { const d = AIR.getChannelData(k); for (let i = 0; i < d.length; i++) d[i] = rnd() * 2 - 1; } return AIR; };
-// one voice of it, and ways out of that: each a filter, a level and a side of its own (k-rate: a filter that glides is worked out again 350 times a second and not 48,000, which is most of what all this costs)
+// one voice of it, and ways out of that: each a filter, a level and a side of its own (k-rate: what glides over half a second is worked out again 350 times a second and not 48,000, which is most of what all this costs)
 const stream = (c, out) => {
   const s = c.createBufferSource(); s.buffer = openAir(); s.loop = true; s.start(0, rnd() * 6);
-  return { stop: (at) => s.stop(at), way(type, hz, q) { const f = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner?.(); f.type = type; f.frequency.automationRate = 'k-rate'; f.frequency.value = hz; f.Q.value = q; g.gain.value = 0; s.connect(f).connect(g); if (p) g.connect(p).connect(out); else g.connect(out); return { f, g, p }; } };
+  return { stop: (at) => s.stop(at), way(type, hz, q) { const f = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner?.(); f.type = type; for (const k of [f.frequency, g.gain, p?.pan]) if (k) k.automationRate = 'k-rate'; f.frequency.value = hz; f.Q.value = q; g.gain.value = 0; s.connect(f).connect(g); if (p) g.connect(p).connect(out); else g.connect(out); return { f, g, p }; } };
 };
 // the wind: the far one, that swells and dies; and over the ground the one that is seen (`gust`), a rush with the salt it carries hissing in it. Now and then as it swells it finds a note: hollow in
 // a dead tree, glassy in a salt tower, from where they stand. Where the river has been it is lower and softer
@@ -474,7 +474,7 @@ const VOICES = [
 ];
 let lastVoice = -1;
 const SHORE_CALL = { name: 'shore-call', every: [4.4, 12], at: null, reach: 1, level: 0.075, when: (s) => (rnd() < 0.72 + 0.28 * (s.hears?.woke ?? 0) ? (1 - 0.7 * (s.hears?.bog ?? 0)) * (0.75 + 0.25 * calm(s)) : 0), play(c, out, t, n, _, s) {
-  let v = Math.floor(Math.random() * (VOICES.length - (lastVoice >= 0))); if (lastVoice >= 0 && v >= lastVoice) v++; lastVoice = v; const V = VOICES[v], woke = s?.hears?.woke ?? 0, k = 1 + (Math.random() < 0.7) + (Math.random() < 0.25 + 0.6 * woke) + (Math.random() < 0.7 * woke);
+  let v = Math.floor(Math.random() * (VOICES.length - (lastVoice >= 0))); if (lastVoice >= 0 && v >= lastVoice) v++; lastVoice = v; const V = VOICES[v], woke = s?.hears?.woke ?? 0, k = 1 + (Math.random() < 0.6 + 0.35 * woke) + (Math.random() < 0.15 + 0.7 * woke) + (Math.random() < 0.7 * woke);      // (how many voices: under two while it all sleeps, three or four once it is awake)
   let i = V.from + Math.floor(Math.random() * (V.to - V.from + 1)), side = pick([-1, 1]), at = t; for (let j = 0; j < k; j++) { const long = V.say(c, away(c, out, side * roll(0.45, 0.95), Math.min(1, roll(0.5, 0.75) + 0.13 * j)), at, SCALE[i] * roll(0.994, 1.006)); at += long + roll(0.35, 1.5); side *= -1; i = Math.max(0, Math.min(9, i + pick([-2, -1, 1, 2]))); }
 } };
 const amid = (place) => (s) => s.hears?.[place] ?? 0;
