@@ -69,7 +69,7 @@ story('mire/its-own-bugs', {
 });
 
 story('mire/a-scorpionfly-darts-in-tail-first', {
-  about: "A Scorpionfly winds its tail up over its head while a line fills on the ground, then darts down that line itself and the sting at the end of its tail lands where you were: 4 damage, and it stops short of you. Step off the line once it has locked and it misses, and so does one that something stops on its way.",
+  about: "A Scorpionfly winds its tail up over its head while a line fills on the ground, then darts down that line itself and the sting at the end of its tail lands where you were: 4 damage, and it stops short of you. Step off the line once it has locked and it misses, and so does one that something stops on its way. On a slope the line starts from the ground under it, so it lies on the hill.",
   mire: true,
   setup() { meet('housefly', 0.2, 0, 0.09, { pokeCd: 0.5 }); },
   play() {
@@ -84,7 +84,16 @@ story('mire/a-scorpionfly-darts-in-tail-first', {
       return { warned, moved, flew, tip, near, hits: took(log, 'housefly') };
     };
     const hit = go(false), miss = go(true); const stopped = go(false, true);
-    return ok(stopped.warned && !stopped.hits.length && hit.warned && hit.hits.join() === '4' && hit.flew > 0.02 && hit.near > 0.1 && hit.tip !== null && hit.tip < 0.035 && miss.moved && !miss.hits.length, { hit, miss, stopped });
+    const slope = (() => {   // its line drawn from every side of a jelly out on the slopes
+      const { enemies } = G(), L = mire().land, P = G().player.position.clone(), e = meet('housefly', 0.2, 0, 0.09); let steep = 0, off = 0, sunk = 0;
+      for (let i = 0; i < 40; i++) {
+        const x = P.x + Math.sin(i) * i * 0.03, z = P.z + Math.cos(i) * i * 0.03, fx = x + Math.sin(i * 2) * 0.28, fz = z + Math.cos(i * 2) * 0.28, y = L.at(x, z);
+        e.state = 'windup'; e.pokeAt = V(x, y + 0.05, z); e.pokeFloor = y; e.pos.set(fx, L.at(fx, fz) + 0.1, fz); enemies.drawPokes(0);
+        const M = enemies.pokeMarks.find((m) => m.visible); steep = Math.max(steep, Math.abs(L.at(fx, fz) - y)); off = Math.max(off, Math.abs(M.position.y - L.at(fx, fz))); sunk = Math.max(sunk, under(M));
+      }
+      enemies.clear(); return { steep, off, sunk };
+    })();
+    return ok(slope.steep > 0.1 && slope.off < 0.05 && slope.sunk < 0.05 && stopped.warned && !stopped.hits.length && hit.warned && hit.hits.join() === '4' && hit.flew > 0.02 && hit.near > 0.1 && hit.tip !== null && hit.tip < 0.035 && miss.moved && !miss.hits.length, { hit, miss, stopped, slope });
   },
 });
 
@@ -123,7 +132,7 @@ story('mire/a-diving-bell-spider-throws-its-bell', {
 });
 
 story('mire/a-mole-cricket-ploughs', {
-  about: "A Mole cricket digs in and lights its lane, then charges down it as the Giant millipede does (the same speed, reach and 5 damage), throwing up mud and leaving a furrow. It stops nose down in its heap, stuck for longer than the millipede with its armour off. Out of the lane, it goes by. The lane is cut across often enough to lie on the hills it crosses, never through them.",
+  about: "A Mole cricket digs in and lights its lane, then charges down it as the Giant millipede does (the same speed, reach and 5 damage), throwing up mud and leaving a furrow. It stops nose down in its heap, stuck for longer than the millipede with its armour off. Out of the lane, it goes by. The lane is cut across often enough to lie on the hills it crosses: at no spot near you do they rise 8 cm through it.",
   mire: true,
   setup() { meet('millipede', 0, -0.24, 0.03); },
   play() {
