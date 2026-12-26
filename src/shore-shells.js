@@ -295,8 +295,8 @@ export class Shellkin {
     const { land, rooted, ways, start } = this.ctx, map = new Uint8Array(N * N);
     const spot = (x, z, r, v) => { const q = Math.ceil(r / CELL), i0 = Math.floor((x + HALF) / CELL), j0 = Math.floor((z + HALF) / CELL); for (let j = Math.max(0, j0 - q); j <= Math.min(N - 1, j0 + q); j++) for (let i = Math.max(0, i0 - q); i <= Math.min(N - 1, i0 + q); i++) if (Math.hypot(mid(i) - x, mid(j) - z) < r) map[j * N + i] = Math.min(map[j * N + i], v); };
     const e = CELL / 2, wet = (x, z) => land.shore(x, z) < 0.012 || Math.min(land.shore(x - e, z - e), land.shore(x + e, z - e), land.shore(x - e, z + e), land.shore(x + e, z + e)) < 0;     // (a square is dry to its corners)
-    for (let k = 0; k < N * N; k++) { const x = mid(k % N), z = mid((k / N) | 0); map[k] = Math.max(Math.abs(x), Math.abs(z)) > PLAY - 0.12 || wet(x, z) || land.slope(x, z) > 0.62 ? 0 : 2; }
-    for (const line of ways) for (const [x, z] of line) spot(x, z, 0.26, 1);
+    for (let k = 0; k < N * N; k++) { const x = mid(k % N), z = mid((k / N) | 0); map[k] = Math.max(Math.abs(x), Math.abs(z)) > PLAY - 0.12 || wet(x, z) || land.slope(x, z) > 0.9 ? 0 : 2; }
+    for (const line of ways) for (const [x, z] of line) spot(x, z, 0.18, 1);
     for (const t of land.tops) spot(t.x, t.z, 0.78, 1);
     spot(start.x, start.z, 0.42, 1);
     for (const p of land.river) spot(p.x, p.z, p.half + 0.05, 0);
@@ -304,6 +304,11 @@ export class Shellkin {
     return map;
   }
   may(x, z) { return this.map[square(x, z)]; }
+  // is it out in the open there, for the player to see? (`veil`: the squares that a plant hangs over, seen from above)
+  open(x, z) { return !this.veil?.[square(x, z)]; }
+  veiled(meadow) {
+    const map = this.veil = new Uint8Array(N * N); for (const { kind, sorted } of meadow.kinds) for (let i = 0; i < sorted.length; i += 8) { const x = sorted[i], z = sorted[i + 2], tall = kind.tall * sorted[i + 3]; if (tall < 0.045) continue; const r = 0.35 * tall, q = Math.ceil(r / CELL), ci = Math.floor((x + HALF) / CELL), cj = Math.floor((z + HALF) / CELL); for (let b = Math.max(0, cj - q); b <= Math.min(N - 1, cj + q); b++) for (let a = Math.max(0, ci - q); a <= Math.min(N - 1, ci + q); a++) if (Math.hypot(mid(a) - x, mid(b) - z) < r + CELL / 2) map[b * N + a] = 1; }
+  }
   // can it go straight from here to there?
   clear(x, z, X, Z, least = 1) { const n = Math.ceil(Math.hypot(X - x, Z - z) / 0.03); for (let i = 1; i <= n; i++) if (this.may(x + (X - x) * i / n, z + (Z - z) * i / n) < least) return false; return true; }
 
@@ -328,7 +333,7 @@ export class Shellkin {
     const random = this.random = rng(this.ctx.seed * 211 + 5), land = this.land; this.kin = []; this.shells = []; this.husks = []; this.chain = null; this.since = 0; this.rest = 0; this.found = FINDS; this.slow = 0; this.gone = { x: 0, z: 0 };
     this.meets = this.moved = this.taps = this.chains = this.swaps = this.broken = this.fallen = 0;      // (of this night: stories count these)
     this.homes.forEach((home, f) => {
-      let S = 0.037 - 0.0014 * f + 0.002 * random(); home.moves = 0; home.kin = []; home.x = home.from.x; home.z = home.from.z; home.lost = 0;
+      let S = 0.0445 - 0.0014 * f + 0.0015 * random(); home.moves = 0; home.kin = []; home.x = home.from.x; home.z = home.from.z; home.lost = 0;
       for (let i = 0; i < FAMILIES[f]; i++, S *= 0.77 + 0.07 * random()) {
         let x = home.x, z = home.z, best = -9;
         for (let q = 0; q < 24; q++) { const a = random() * TAU, d = 0.03 + 0.12 * random(), X = home.x + Math.cos(a) * d, Z = home.z + Math.sin(a) * d, apart = this.kin.reduce((m, o) => Math.min(m, Math.hypot(o.x - X, o.z - Z)), 0.09); if (this.may(X, Z) === 2 && apart > best) { best = apart; x = X; z = Z; } }
@@ -393,7 +398,7 @@ export class Shellkin {
   face(c, yaw, dt) { const turn = clamp(wrap(yaw - c.yaw) * 7, -4, 4) * dt; c.yaw += turn; c.walk += Math.abs(turn) * 0.6; c.go = Math.max(c.go, Math.min(1, Math.abs(turn / dt) * 0.4)); return Math.abs(wrap(yaw - c.yaw)); }
   // somewhere to go to from here, `near` to `far` off, that it can walk straight to: by water if there is any (for the first tries)
   course(c, near, far) {
-    const r = this.random; for (let i = 0; i < 24; i++) { const a = c.yaw + (r() - 0.5) * (2.4 + 0.16 * i), d = near + (far - near) * r(), x = c.x + Math.sin(a) * d, z = c.z + Math.cos(a) * d; if (this.may(x, z) === 2 && (i > 15 || this.land.shore(x, z) < 0.09) && this.clear(c.x, c.z, x, z, Math.min(2, this.may(c.x, c.z)))) { c.tx = x; c.tz = z; return true; } }
+    const r = this.random; for (let i = 0; i < 24; i++) { const a = c.yaw + (r() - 0.5) * (2.4 + 0.16 * i), d = near + (far - near) * r(), x = c.x + Math.sin(a) * d, z = c.z + Math.cos(a) * d; if (this.may(x, z) === 2 && (i > 15 || (this.open(x, z) && this.land.shore(x, z) < (i > 7 ? 9 : 0.09))) && this.clear(c.x, c.z, x, z, Math.min(2, this.may(c.x, c.z)))) { c.tx = x; c.tz = z; return true; } }
     return false;
   }
   // The long way, the family in a line behind it: over the open salt, across a road if one lies in the way, to somewhere else near where the player looks. Never at the jelly, nor close by it
@@ -401,7 +406,7 @@ export class Shellkin {
     const r = this.random, E = this.eye, J = this.jelly; if (!E || Math.hypot(c.x - E.x, c.z - E.z) > E.r + SPREAD + 0.3) return false; let best = -9;
     for (let i = 0; i < 30; i++) {
       const a = r() * TAU, d = (0.2 + 0.75 * r()) * E.r, x = E.x + Math.sin(a) * d, z = E.z + Math.cos(a) * d, l = this.way(c.x, c.z, x, z); if (!l) continue;
-      const s = 0.8 * l + 0.4 * smooth(0.2, 0.04, this.land.shore(x, z)) + 0.3 * r() - 0.15 * Math.abs(wrap(Math.atan2(x - c.x, z - c.z) - c.yaw)) + (this.sees(x, c.y, z) ? 0.3 : 0) + (this.homes.some((h) => h !== c.home && Math.hypot(h.x - x, h.z - z) < 0.2) ? 0.3 : 0); if (s > best) { best = s; c.ux = x; c.uz = z; }
+      const s = 0.8 * l + 0.4 * smooth(0.2, 0.04, this.land.shore(x, z)) + 0.3 * r() - 0.15 * Math.abs(wrap(Math.atan2(x - c.x, z - c.z) - c.yaw)) + (this.sees(x, c.y, z) ? 0.3 : 0) + (this.open(x, z) ? 0.5 : 0) + (this.homes.some((h) => h !== c.home && Math.hypot(h.x - x, h.z - z) < 0.2) ? 0.3 : 0); if (s > best) { best = s; c.ux = x; c.uz = z; }
     }
     if (best < 0) return false; this.setOff(c, c.ux, c.uz); return true;
   }
@@ -459,12 +464,12 @@ export class Shellkin {
   follow(dt, { sees, low }) {
     const E = this.eye, near = (h) => Math.hypot(h.x - E.x, h.z - E.z); if ((this.slow -= dt) > 0) return; this.slow = 0.4;
     for (const s of this.husks) if (s.found && !this.chain && near(s) > E.r + 1.2 && !sees(s.x, s.y, s.z, 0.2)) { this.husks.splice(this.husks.indexOf(s), 1); this.shells.splice(this.shells.indexOf(s), 1); break; }      // (one nobody came for)
-    const free = (h) => h.kin.every((c) => !c.line && !c.swap && !sees(c.x, c.y, c.z, 0.25)); let far = null, most = 0, about = 0; for (const h of this.homes) { const d = Math.min(...h.kin.map(near)); h.lost = h.kin.some((c) => sees(c.x, c.y, c.z)) ? 0 : h.lost + 0.4; if (d < E.r + SPREAD && h.lost < IDLE) about++; else if (d > most && free(h)) { most = d; far = h; } }
+    const free = (h) => h.kin.every((c) => !c.line && !c.swap && !sees(c.x, c.y, c.z, 0.25)); const on = Math.hypot(this.gone.x, this.gone.z); let far = null, most = 0, about = 0; for (const h of this.homes) { const d = Math.min(...h.kin.map(near)); h.lost = h.kin.some((c) => sees(c.x, c.y, c.z) && this.open(c.x, c.z)) ? 0 : h.lost + 0.4; const behind = on > 0.15 && h.lost > 0 && (h.kin[0].x - E.x) * this.gone.x + (h.kin[0].z - E.z) * this.gone.z < -0.3 * on; if (d < E.r + SPREAD && h.lost < IDLE && !behind) about++; else if (d > most && free(h)) { most = d; far = h; } }
     if (!far || about >= ABOUT + (this.ctx.awakeAt(E.x, E.z) > 0.6) - (low ? 1 : 0)) return;
-    const r = this.random, X = E.x + clamp(this.gone.x * 2.2, -0.9, 0.9), Z = E.z + clamp(this.gone.z * 2.2, -0.9, 0.9), { land } = this; let best = -9, spot = null; const consider = (x, z, to, more) => { const s = 0.3 * smooth(0.25, 0.05, land.shore(x, z)) + 0.25 * r() - Math.hypot(x - X, z - Z) + more; if (s > best) { best = s; spot = { x, z, to }; } };
+    const r = this.random, X = E.x + clamp(this.gone.x * 2.2, -0.9, 0.9), Z = E.z + clamp(this.gone.z * 2.2, -0.9, 0.9), { land } = this; let best = -9, spot = null; const consider = (x, z, to, more) => { const s = 0.3 * smooth(0.25, 0.05, land.shore(x, z)) + 0.25 * r() - Math.hypot(x - X, z - Z) + (this.open(x, z) ? 0.3 : 0) + more; if (s > best) { best = s; spot = { x, z, to }; } };
     // (from somewhere in the picture straight outward till nobody sees it: so there is a clear way in from there. Failing that, anywhere just outside)
-    for (let i = 0; i < 12; i++) {
-      const b = r() * TAU, e = 0.65 * E.r * Math.sqrt(r()), tx = E.x + Math.sin(b) * e, tz = E.z + Math.cos(b) * e; if (this.may(tx, tz) !== 2 || !sees(tx, land.at(tx, tz), tz, -0.08)) continue;
+    for (let i = 0; i < 20; i++) {
+      const b = r() * TAU, e = 0.65 * E.r * Math.sqrt(r()), tx = E.x + Math.sin(b) * e, tz = E.z + Math.cos(b) * e; if (this.may(tx, tz) !== 2 || !this.open(tx, tz) || !sees(tx, land.at(tx, tz), tz, -0.08)) continue;
       for (let j = 0; j < 9; j++) { const a = (j + r()) / 9 * TAU, dx = Math.sin(a) * 0.04, dz = Math.cos(a) * 0.04; let x = tx, z = tz, n = 0; while (this.may(x, z) && n < 45 && sees(x, land.at(x, z), z, 0.32)) { x += dx; z += dz; n++; } if (n < 45 && this.free(far, x, z) && this.way(x, z, tx, tz)) consider(x, z, { x: tx, z: tz }, 1.5); }
     }
     for (let i = 0; i < 30 && !spot; i++) { const a = r() * TAU, d = 0.4 + (E.r + SPREAD - 0.45) * r(), x = E.x + Math.sin(a) * d, z = E.z + Math.cos(a) * d; if (this.free(far, x, z) && !sees(x, land.at(x, z), z, 0.32)) consider(x, z, null, 0); }
@@ -622,7 +627,7 @@ export class Shellkin {
   lies(s) { const D = this.sizes[s.kind], r = s.settling ? Math.PI + s.roll : s.roll, a = Math.abs(Math.sin(r)); return s.q * (a * D.side + (1 - a) * (Math.cos(r) < 0 ? D.up : D.down) - (s.kind < OWN ? 0.05 : 0.01)); }
 
   update(dt, view) {
-    const { player, bugs, camera } = view; if (view.eye) { this.eye = view.eye; this.sees = view.sees; this.elites = view.elites; if (!this.birds.length) this.birds = view.shore.parts.find((p) => p.flocks)?.birds || []; }
+    const { player, bugs, camera } = view; if (view.eye) { this.eye = view.eye; this.sees = view.sees; this.elites = view.elites; if (!this.veil && view.shore.meadow) this.veiled(view.shore.meadow); if (!this.birds.length) this.birds = view.shore.parts.find((p) => p.flocks)?.birds || []; }
     if (dt > 0) {
       dt = Math.min(dt, 0.05); this.frame++; this.t += dt; this.since += dt; this.found += dt; const P = player.position, J = this.jelly, d = Math.hypot(P.x - J.x, P.z - J.z), k = d > 0.5 ? 0 : 1 / dt; this.speed += (d * k - this.speed) * ease(14, dt); this.gone.x += ((P.x - J.x) * k - this.gone.x) * ease(2, dt); this.gone.z += ((P.z - J.z) * k - this.gone.z) * ease(2, dt); J.copy(P); if (view.eye) this.follow(dt, view);
       if (this.frame % 12 === 0) this.fight = bugs.some((e) => !e.dead && !e.proxy && Math.hypot(e.pos.x - P.x, e.pos.z - P.z) < 1.2);
@@ -641,7 +646,7 @@ export class Shellkin {
   // --- drawing them
   make() {
     const { root, uniforms } = this.ctx, { picture, sizes } = shapes(), most = FAMILIES.reduce((a, b) => a + b), loose = most + LOOSE + 4; this.sizes = sizes;
-    const own = { ...uniforms, uShapes: { value: picture }, uTones: { value: colours('shore-kin-shells', ['#dcd6c6', '#8695b0', '#a9cbbf', '#d8c692']) }, uHusk: { value: lit('shore-husk', '#96978f') }, uShield: { value: lit('shore-kin-shield', '#99a1ad') }, uSoft: { value: lit('shore-kin-soft', '#d3cdb9') }, uClaw: { value: lit('shore-kin-claw', '#d3d4d0') } };
+    const light = LOOK.num('shore-kin-light', 1.35), pale = (c) => c.multiplyScalar(light), own = { ...uniforms, uShapes: { value: picture }, uTones: { value: colours('shore-kin-shells', ['#dcd6c6', '#8695b0', '#a9cbbf', '#d8c692']).map(pale) }, uHusk: { value: lit('shore-husk', '#96978f') }, uShield: { value: pale(lit('shore-kin-shield', '#99a1ad')) }, uSoft: { value: lit('shore-kin-soft', '#d3cdb9') }, uClaw: { value: lit('shore-kin-claw', '#d3d4d0') } };
     const buffer = (n, w) => new THREE.InstancedInterleavedBuffer(new Float32Array(n * w), w).setUsage(THREE.DynamicDrawUsage), put = (g, data, names) => names.forEach((n, i) => g.setAttribute(n, new THREE.InterleavedBufferAttribute(data, 4, i * 4)));
     const crab = crabShape(); this.crabs = buffer(most, EACH); put(crab, this.crabs, ['aAt', 'aRot', 'aGo', 'aDo', 'aOwn', 'aSet']);
     const shell = new THREE.InstancedBufferGeometry(), grid = [], ix = []; for (let i = 0; i <= ROWS; i++) for (let j = 0; j <= ROUND; j++) { grid.push(i / ROWS, j / ROUND); if (i < ROWS && j < ROUND) { const q = i * (ROUND + 1) + j, w = ROUND + 1; ix.push(q, q + 1, q + w, q + 1, q + w + 1, q + w); } }
