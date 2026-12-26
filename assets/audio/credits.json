@@ -1977,5 +1977,21 @@
    }
   ],
   "licence": "Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own"
+ },
+ "opening-jungle.mp3": {
+  "from": "Soundza generate_music (Lyria model; AI-generated, https://soundza.com/g/cmy4v1at6003t02pfobc2k2ly), made for this game on 2026-12-26 for the opening of act 1 of Again, Little Light. Its voice taken out on its own; one phrase, at the pitch it was sung, with a blurred drone of the same voice and a room around it, faded to silence, levelled to -14 LUFS at its loudest, encoded to 112 kbps MP3. The masters stay out of git, in the project's files (opening-vocals/sources).",
+  "licence": "Soundza: free to use in personal and commercial projects, no attribution required; not to be resold or redistributed on its own"
+ },
+ "opening-mire.mp3": {
+  "from": "Soundza generate_music (Lyria model; AI-generated, https://soundza.com/g/cmy4v1at6003t02pfobc2k2ly), made for this game on 2026-12-26 for the opening of act 2 of Again, Little Light. Its voice taken out on its own; one phrase, 2 semitones lower, with a blurred drone of the same voice and a room around it, faded to silence, levelled to -14 LUFS at its loudest, encoded to 112 kbps MP3. The masters stay out of git, in the project's files (opening-vocals/sources).",
+  "licence": "Soundza: free to use in personal and commercial projects, no attribution required; not to be resold or redistributed on its own"
+ },
+ "opening-shore.mp3": {
+  "from": "Soundza generate_music (Lyria model; AI-generated, https://soundza.com/g/cmy4v1at6003t02pfobc2k2ly), made for this game on 2026-12-26 for the opening of act 3 of Again, Little Light. Its voice taken out on its own; one phrase, 4 semitones lower, with wind, with a blurred drone of the same voice and a room around it, faded to silence, levelled to -14 LUFS at its loudest, encoded to 112 kbps MP3. The masters stay out of git, in the project's files (opening-vocals/sources).",
+  "licence": "Soundza: free to use in personal and commercial projects, no attribution required; not to be resold or redistributed on its own"
+ },
+ "opening-coast.mp3": {
+  "from": "Soundza generate_music (Lyria model; AI-generated, https://soundza.com/g/cmy4v1at6003t02pfobc2k2ly), made for this game on 2026-12-26 for the opening of act 4 of Again, Little Light. Its voice taken out on its own; one phrase, 9 semitones lower, with a second voice an octave below and a low rumble, with a blurred drone of the same voice and a room around it, faded to silence, levelled to -14 LUFS at its loudest, encoded to 112 kbps MP3. The masters stay out of git, in the project's files (opening-vocals/sources).",
+  "licence": "Soundza: free to use in personal and commercial projects, no attribution required; not to be resold or redistributed on its own"
  }
 }

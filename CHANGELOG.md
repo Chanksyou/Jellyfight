@@ -2,6 +2,10 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1276 gives the opening of each act of Again, Little Light its own voice: one woman, no words, over the wide view of the map. It thins as the camera comes down to the jelly and hands over to the act's music, and it's lower and darker each act. It follows the Music and Sound settings, waits while the game is paused, and fades when the opening is hurried.
+
+v1275 gives you 33 s to reach a Treasure in all four acts of Again, Little Light (was 22 s), since its areas are much bigger, and never puts one more than 3.6 m from you, about half the map. One that turns up close to the end counts down to the Boss's arrival instead. The apartment is as it was.
+
 v1274 gives the Sourmere its own four bugs in place of the House fly, House spider, Giant millipede and Ladybug, each with its own body, movement, attack, sounds and death, and the bog's violet corruption in its own colours. The Scorpionfly winds its tail up over its head and darts in sting first (4 damage, as the House fly). The Diving bell spider lobs a bell of dark gas in a high arc that bursts on the ground: 3 damage and a 2 s Slow, as the House spider's web, but to anyone within 10 cm, and every 2.4 s where the web is every 2 s. The Mole cricket digs in and ploughs down its lane throwing up mud (the Giant millipede's charge), then is stuck for 1.1 s with its armour off, up from 0.5 s. The Phantom crane fly drifts over you, opens its legs round you and stabs all six feet down round a ring 13 cm wide each way: 5 damage, as the Ladybug's missile; miss, and its feet stick in the mud for 1.3 s. Health, size, touch damage and XP are the replaced bugs'. A world's `bug` line can now give a bug words of its own.
 
 v1273 reworks the crust of salt a Holdfast's sneeze leaves: a rough, lumpy crust that thins to loose grains, with a few hot cracks in it and a glowing edge where it stops burning, in place of even white tiles outlined in red. Damage, size and timing are unchanged.

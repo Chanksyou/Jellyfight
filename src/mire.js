@@ -249,11 +249,12 @@ class Mire {
   makeStage() {
     const { at, slope, shore } = this.land, spots = [], random = this.random, { duration, clock, music, track, treasures, toughness, bugs, xpMult, eliteHp } = STAGE2, { id, power } = STAGE1, { start } = this;
     const flat = (x, z) => { for (let i = 0; i < 8; i++) if (Math.abs(at(x + Math.cos(i * TAU / 8) * 0.05, z + Math.sin(i * TAU / 8) * 0.05) - at(x, z)) > 0.014) return false; return true; };
-    for (let t = 0; t < 9000 && spots.length < 16; t++) {
+    const fill = (random, most, apart) => { for (let t = 0; t < 9000 && spots.length < most; t++) {
       const x = (random() * 2 - 1) * (PLAY - 0.2), z = (random() * 2 - 1) * (PLAY - 0.2);
-      if (Math.hypot(x, z) < 0.8 || at(x, z) < 0.058 || slope(x, z) > 0.2 || !flat(x, z) || spots.some((s) => Math.hypot(s.at[0] - x, s.at[2] - z) < 0.9) || this.hazards.near(x, z, 0.14)) continue;
+      if (Math.hypot(x, z) < 0.8 || at(x, z) < 0.058 || slope(x, z) > 0.2 || !flat(x, z) || spots.some((s) => Math.hypot(s.at[0] - x, s.at[2] - z) < apart) || this.hazards.near(x, z, 0.14)) continue;
       spots.push({ at: [x, at(x, z), z], label: at(x, z) > 0.2 ? 'on high ground' : shore(x, z) < 0.25 ? 'by the water' : 'on a ridge', area: `${x > 0 ? 'east' : 'west'} ${z > 0 ? 'south' : 'north'}` });
-    }
+    } };
+    fill(random, 16, 0.9); fill(rng(99), 40, 0.6);   // (more between them, on dice of their own: a Treasure must find a few near you in any corner, stages.js WILD_REACH)
     return {
       id, duration, clock, music, track, treasures, toughness, power, bugPower: STAGE2.power, bugs, xpMult, eliteHp,   // as long as the apartment's act 2, and paced as it is
       name: 'The Sourmere', subtitle: 'A test world', rooms: ['Mire'], parts: [],

@@ -386,12 +386,13 @@ class Jungle {
   makeStage() {
     const { at, slope } = this.land, spots = [], random = this.random;
     const flat = (x, z) => { for (let i = 0; i < 8; i++) if (Math.abs(at(x + Math.cos(i * TAU / 8) * 0.05, z + Math.sin(i * TAU / 8) * 0.05) - at(x, z)) > 0.011) return false; return true; };
-    for (let t = 0; t < 6000 && spots.length < 16; t++) {
+    const fill = (random, most, apart) => { for (let t = 0; t < 6000 && spots.length < most; t++) {
       const x = (random() * 2 - 1) * (PLAY - 0.2), z = (random() * 2 - 1) * (PLAY - 0.2);
-      if (Math.hypot(x, z) < 0.7 || this.land.tops.some((q) => Math.hypot(q.x - x, q.z - z) < 0.7) || slope(x, z) > 0.2 || !flat(x, z) || this.taken(x, z, 0.12) || spots.some((s) => Math.hypot(s.at[0] - x, s.at[2] - z) < 0.9)) continue;
+      if (Math.hypot(x, z) < 0.7 || this.land.tops.some((q) => Math.hypot(q.x - x, q.z - z) < 0.7) || slope(x, z) > 0.2 || !flat(x, z) || this.taken(x, z, 0.12) || spots.some((s) => Math.hypot(s.at[0] - x, s.at[2] - z) < apart)) continue;
       const S = this.here(x, z);
       spots.push({ at: [x, at(x, z), z], label: S.pool < 0.4 ? 'by a pool' : S.heart < 0.5 ? 'by a Heartroot' : S.low < -0.05 ? 'on high ground' : S.thick > 0.6 ? 'in the ferns' : 'in a clearing', area: `${x > 0 ? 'east' : 'west'} ${z > 0 ? 'south' : 'north'}` });
-    }
+    } };
+    fill(random, 16, 0.9); fill(rng(99), 40, 0.6);   // (more between them, on dice of their own: a Treasure must find a few near you in any corner, stages.js WILD_REACH)
     const { id, duration, clock, music, track, treasures, toughness, power, xpMult, eliteHp } = STAGE1, { start } = this;
     return {
       id, duration, clock, music, track, treasures, toughness, power, xpMult, eliteHp,

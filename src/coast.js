@@ -250,11 +250,12 @@ class Coast {
   makeStage() {
     const { at, slope, shore } = this.land, spots = [], random = this.random, { duration, clock, music, track, treasures, toughness, bugs, xpMult, eliteHp } = STAGE4, { id } = STAGE1, { start } = this;
     const flat = (x, z) => { for (let i = 0; i < 8; i++) if (Math.abs(at(x + Math.cos(i * TAU / 8) * 0.05, z + Math.sin(i * TAU / 8) * 0.05) - at(x, z)) > 0.016) return false; return true; };
-    for (let t = 0; t < 9000 && spots.length < 16; t++) {
+    const fill = (random, most, apart) => { for (let t = 0; t < 9000 && spots.length < most; t++) {
       const x = (random() * 2 - 1) * (PLAY - 0.2), z = (random() * 2 - 1) * (PLAY - 0.2);
-      if (Math.hypot(x, z) < 0.9 || at(x, z) < 0.055 || slope(x, z) > 0.2 || !flat(x, z) || this.stream(x, z) || this.taken(x, z, 0.08) || spots.some((s) => Math.hypot(s.at[0] - x, s.at[2] - z) < 0.9)) continue;
+      if (Math.hypot(x, z) < 0.9 || at(x, z) < 0.055 || slope(x, z) > 0.2 || !flat(x, z) || this.stream(x, z) || this.taken(x, z, 0.08) || spots.some((s) => Math.hypot(s.at[0] - x, s.at[2] - z) < apart)) continue;
       spots.push({ at: [x, at(x, z), z], label: at(x, z) > 0.3 ? 'on high ground' : shore(x, z) < 0.3 ? 'by the water' : 'out on the sand', area: `${x > 0 ? 'east' : 'west'} ${z > 0 ? 'south' : 'north'}` });
-    }
+    } };
+    fill(random, 16, 0.9); fill(rng(99), 40, 0.6);   // (more between them, on dice of their own: a Treasure must find a few near you in any corner, stages.js WILD_REACH)
     return {
       id, duration, clock, music, track, treasures, bugs, xpMult,   // as long as the apartment's act 4 night, and paced as it is
       toughness, eliteHp,                  // Health as in the apartment's act 4

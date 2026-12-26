@@ -40,6 +40,7 @@ import { Music } from './music.js';
 import { Ambience } from './ambience.js';
 import { bus } from './events.js';
 import { SongTrack, TRACKS, fetchTrack, recordingOf, synthFor, isBed } from './song-track.js';
+import { OpeningVoice } from './opening-voice.js';
 import { jellyPortrait } from './jelly-portrait.js';
 import { AuraPainter } from './pick-auras/painter.js';
 import { Leaderboard, esc } from './leaderboard.js';
@@ -56,7 +57,7 @@ import { LOOK } from './look.js';
 import { AirLight } from './air-light.js';
 import { Clock, GameplaySystem, LayoutSystem, TouchSystem, AvatarSystem, InputSystem, CameraSystem, ShadowSystem, HudSystem, DebugSystem, RenderSystem } from './systems.js';
 
-const BUILD = 'v1274';   // shown in the corner of the main screen, so you can tell which version is running
+const BUILD = 'v1276';   // shown in the corner of the main screen, so you can tell which version is running
 window.JF_BUILD = BUILD;
 import { Lash } from './combat.js';
 import { XpDrops } from './pickups.js';
@@ -739,6 +740,7 @@ function pause() {
   if (menus.open || state.mode !== 'play') return;
   mainMenu.cancelLaunch();
   countStop();
+  openVoice?.stop();   // (its tail too, past the opening)
   input.dragging = false;   // Drag to look: a button held as the menu opens doesn't turn the camera after Resume
   overlay.hidden = false;
 }
@@ -1041,12 +1043,13 @@ function updateMusic(dt) {
   song.playing = bed && !ready ? null : rec;   // a bed keeps time once it plays; until then the act's synthesized song does
   rec?.track.hush(!!st.hush); rec?.track.muffle(st.muffle ?? 0);   // (before play: a bed that starts under an end screen starts hushed, not at full level)
   if (ready) rec.track.play(run.boss?.music === st.song ? run.boss.clock : 0);   // (a boss that kept its own beat while it loaded: the song picks up there)
-  rec?.track.duck(menuOpen() || run.paused);
+  const under = menuOpen() || run.paused || !!openVoice?.leads;   // (the voice over an act's opening sings above it)
+  rec?.track.duck(under);
   const synthSong = synthFor(st, ready);   // a bed's drums on its beat, or the act's song while it loads
   if (!music && synthSong) music = new Music(A.ctx, A.music);
   if (music) {
     music.play(synthSong, st.fade, bed && ready ? rec.track.zero() : undefined);   // a recorded song is never swapped for a synthesized one
-    music.duck(menuOpen() || run.paused || !!st.hush);
+    music.duck(under || !!st.hush);
     music.suck(!!st.suck);   // the Vacuum sucking drags the music through a dub filter
     music.update(dt, st.intensity);
   }
@@ -1304,14 +1307,16 @@ const cutShake = new THREE.Vector3();
 // (jungle-birth.js). Until it's there the run isn't stepped, so its clock, the bugs and
 // every attack wait, and the HUD hides; the opening pick, which the run's first step opens, comes after it
 let openHid = null;
+const openVoice = JUNGLE?.opening ? new OpeningVoice(`./assets/audio/opening-${stage.bed}.mp3`) : null;   // the voice that calls over it
 function beginOpening() {
   if (run.opened || run.startPicked || run.phase !== 'explore' || state.mode !== 'play' || menuOpen()) return;
-  run.opened = true; JUNGLE.opening.begin(player, juice.calm, world);
+  run.opened = true; JUNGLE.opening.begin(player, juice.calm, world); openVoice.stop();
 }
 function stepOpening(dt, holds) {
   const O = JUNGLE.opening;
-  if (O.on && (run.phase !== 'explore' || !run.opened)) O.finish();
+  if (O.on && (run.phase !== 'explore' || !run.opened)) { O.finish(); openVoice.stop(); }
   if (O.on) O.step(holds && !menuOpen() && state.mode === 'play' ? dt : 0, player);
+  openVoice.follow(isMuted() ? null : audio(), O);
   state.follow = O.on ? O.follow : null;
   if (O.on) { openHid ??= hud.el.hidden; hud.el.hidden = true; input.consumeJump(); }   // (the Space that hurried it is no hop)
   if (!O.on && openHid !== null) { hud.el.hidden = openHid; openHid = null; }
@@ -2135,7 +2140,7 @@ GAME.frame = (now) => {
   const warm = later.pending && (!playing || run.startPicked || run.opened), held = warm && playing;
   if (held && !holding) heldSince = now;
   if (held) playing = false;
-  if (held !== holding) { holding = held; if (held) hud.toast('Getting ready…', 60000); else hud.untoast(); }
+  if (held !== holding) { holding = held; if (held) { hud.toast('Getting ready…', 60000); openVoice?.stop(); } else hud.untoast(); }   // (an act's opening stands still too: its voice picks up where it is)
   const due = pacer.due(now, covered);
   if (playing) field.callback(now, !due); else field.rest();
   noteSilent(playing && !(count.left > 0) && run.startPicked && !(run.hintT > 0) && !run.hintAfter);   // once the opening pick and tips are done

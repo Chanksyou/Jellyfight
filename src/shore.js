@@ -239,11 +239,12 @@ class Shore {
   makeStage() {
     const { at, slope, shore } = this.land, spots = [], random = this.random, { duration, clock, music, track, treasures, toughness, bugs, xpMult, eliteHp } = STAGE3, { id, power } = STAGE1, { start } = this, trees = this.parts.find((p) => p.nestSpots); let hung = null;
     const flat = (x, z) => { for (let i = 0; i < 8; i++) if (Math.abs(at(x + Math.cos(i * TAU / 8) * 0.05, z + Math.sin(i * TAU / 8) * 0.05) - at(x, z)) > 0.016) return false; return true; };
-    for (let t = 0; t < 9000 && spots.length < 16; t++) {
+    const fill = (random, most, apart) => { for (let t = 0; t < 9000 && spots.length < most; t++) {
       const x = (random() * 2 - 1) * (PLAY - 0.2), z = (random() * 2 - 1) * (PLAY - 0.2);
-      if (Math.hypot(x, z) < 0.8 || shore(x, z) < 0.05 || this.bed.at(x, z) || slope(x, z) > 0.2 || !flat(x, z) || this.taken(x, z, 0.08) || spots.some((s) => Math.hypot(s.at[0] - x, s.at[2] - z) < 0.9)) continue;
+      if (Math.hypot(x, z) < 0.8 || shore(x, z) < 0.05 || this.bed.at(x, z) || slope(x, z) > 0.2 || !flat(x, z) || this.taken(x, z, 0.08) || spots.some((s) => Math.hypot(s.at[0] - x, s.at[2] - z) < apart)) continue;
       spots.push({ at: [x, at(x, z), z], label: at(x, z) > 0.25 ? 'on high ground' : shore(x, z) < 0.25 ? 'by the brine' : 'out on the salt', area: `${x > 0 ? 'east' : 'west'} ${z > 0 ? 'south' : 'north'}` });
-    }
+    } };
+    fill(random, 16, 0.9); fill(rng(99), 40, 0.6);   // (more between them, on dice of their own: a Treasure must find a few near you in any corner, stages.js WILD_REACH)
     return {
       id, duration, clock, music, track, treasures, toughness, power, bugPower: STAGE3.power, bugs, xpMult, eliteHp,   // as long as the apartment's act 3, and paced as it is
       name: 'The Paleshore', subtitle: 'A test world', rooms: ['Shore'], parts: [],
