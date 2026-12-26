@@ -713,6 +713,13 @@ export function startHeadphones(atk, { x = 4.57, z = 2.65, angry = false, hold =
 // the Veilcrane on its high ground (jungle.js): `at` is where the jelly stands, [across, toward the middle] in metres from its spot
 export const crane = () => G().run.elites.list.find((e) => e.kind === 'veilcrane');
 // a spot on high ground `i` (jungle.js land.tops), [across, toward the middle] in metres from its middle
+// everything the bog's or the shore's spray (spray.js) has thrown since it had thrown `n`: what each piece is, where it starts and comes down, how big it is, how long it flies; and whether its shader built
+export function flung(n = 0) {
+  const S = G().APT.jungle.spray, most = S.from.count, out = [];
+  for (let k = Math.max(n, S.thrown - most); k < S.thrown; k++) { const i = k % most; out.push({ kind: S.tint.getW(i), x0: S.from.getX(i), z0: S.from.getZ(i), x: S.to.getX(i), y: S.to.getY(i), z: S.to.getZ(i), secs: S.to.getW(i), size: S.how.getX(i) }); }
+  return out;
+}
+export const builds = (name) => { const P = G().APT.renderer.info.programs.filter((p) => p.name === name); return P.length > 0 && P.every((p) => !p.diagnostics || p.diagnostics.runnable); };
 export function topSpot(i, x, z) {
   const J = G().APT.jungle, T = J.land.tops[i], a = Math.atan2(-T.x, -T.z), X = T.x + Math.cos(a) * x + Math.sin(a) * z, Z = T.z - Math.sin(a) * x + Math.cos(a) * z;
   return V(X, J.land.at(X, Z) + 0.01, Z);

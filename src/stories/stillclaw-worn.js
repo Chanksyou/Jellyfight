@@ -3,7 +3,7 @@ import { PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
 import { PAN } from '../stillclaw-pan.js';
 import { POOL } from '../stillclaw-worn.js';
-import { G, holdJelly, ok, record, shownWarnings, step, stillFight, stillHold, story, tp } from './kit.js';
+import { builds, G, holdJelly, ok, record, shownWarnings, step, stillFight, stillHold, story, tp } from './kit.js';
 
 const SK = () => CONTENT.bosses.stillclaw.skills, { sin, cos, hypot, abs, max, min, PI } = Math, r3 = (v) => +v.toFixed(3);
 const wornStory = (name, about, play, more = {}) => story('shore/stillclaw-worn-' + name, { about, shore: true, setup() {}, play, ...more });
@@ -140,4 +140,11 @@ wornStory('lays-over-the-crab', 'Lit, the three keep casting over whatever the c
   step(60 * 30, () => { const a = B.t * 0.4; P.x = sin(a) * 0.95; P.z = cos(a) * 0.95; if (W.cast && W.cast !== was) { casts++; names.add(W.cast.name); if (B.busy) busy++; } was = W.cast; if (W.cast && B.state !== 'rest' && !B.busy) both++; });      // (any attack of the crab's own)
   out.casts = casts; out.names = names.size; out.both = both; out.busy = busy; const mine = () => scene.children.filter((m) => /worn jellies|jellies the Stillclaw|stillclaw warning/.test(m.name)).length; out.there = mine() >= 3; const at = W.jellies.map((j) => j.entry); B.dispose(); out.after = mine(); out.listed = at.filter((e) => e && !e.dead).length;
   return ok(casts >= 4 && names.size === 3 && both > 30 && !busy && out.there && !out.after && !out.listed, out);
+});
+
+wornStory('ice-burns-while-it-cuts', 'The ice\'s edges and cracks burn in the crab\'s own colour for as long as a lane can cut you, while it runs out; then they go cold in half a second, and it is only slippery.', () => {
+  const [B, W] = wear(['ice', 'fire', 'wind']), drawn = (l) => W.looks.fBig.getZ(W.looks.lying.indexOf(l)), out = { run: [] }; let lane = null;
+  cast(B, W, 'ice', 0.8, 0, (c) => { if (c.lanes) { lane = c.lanes[0].ice; if (lane.run < 1 && lane.t > 0) out.run.push(drawn(lane)); } }); step(6); out.soon = drawn(lane); step(30); out.cold = drawn(lane); out.left = lane.life - lane.t;
+  G().GAME.render(); out.built = builds('what the worn jellies leave on the ground');
+  return ok(out.built && out.run.length > 5 && out.run.every((z, i) => z <= 1 && z >= (out.run[i - 1] ?? 0)) && out.soon > 1 && out.soon < 1.5 && out.cold === 2 && out.left > 2, out);
 });

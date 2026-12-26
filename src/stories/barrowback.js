@@ -3,8 +3,10 @@
 
 import { PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
+import { juice } from '../juice.js';
+import { CLOD } from '../spray.js';
 import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx.js';
-import { EVERY_ATTACK, G, barrow, barrowSpot, checkAttack, fresh, ok, record, shownWarnings, startBarrow, step, story, tp, noChests, hurtCues } from './kit.js';
+import { builds, flung, EVERY_ATTACK, G, barrow, barrowSpot, checkAttack, fresh, ok, record, shownWarnings, startBarrow, step, story, tp, noChests, hurtCues } from './kit.js';
 
 const SK = () => CONTENT.elites.barrowback.skills;
 const hits = (log) => log.filter((d) => d.source === 'barrowback' && d.targetId === PLAYER);
@@ -218,4 +220,16 @@ bbStory('it-is-cheap-to-draw', 'A whole fight and its healing build no shader, a
   for (let k = 0; k < 60 * 16; k++) { step(1); if (k % 5 === 0) look(); if (k % 240 === 0) G().GAME.render(); }
   e.damage(1e6); for (let k = 0; k < 60 * 12; k++) { step(1); if (k % 5 === 0) look(); } G().GAME.render();
   return ok(!bad && far < 0.45 && APT.renderer.info.programs.length === built, say({ bad, far, built, now: APT.renderer.info.programs.length, parts: M.holder.children.length }));
+});
+
+bbStory('heave-throws-mud-to-its-edge', 'As it crashes down it throws a ring of bog mud that comes down all round, out to the very edge of the hit and never past it. With Reduce effects on, the mud is simply there.', () => {
+  const S = SK().heave, { APT } = G(), out = [];
+  for (const calm of [false, true]) {
+    const e = startBarrow('heave'), B = e.brain; juice.calm = calm; let had = -1, pieces = null;
+    step(600, () => { if (B.move === 'heave' && B.when && B.t < B.when.h - 1e-6) had = APT.jungle.spray.thrown; else if (had >= 0 && !pieces) pieces = flung(had); return pieces; }); juice.calm = false;
+    const X = B.home.x + B.x, Z = B.home.z + B.z, mud = pieces.filter((p) => p.kind === CLOD), far = pieces.map((p) => Math.hypot(p.x - X, p.z - Z)), round = new Set(mud.filter((p) => Math.hypot(p.x - X, p.z - Z) > S.radius * 0.85).map((p) => Math.floor((Math.atan2(p.x - X, p.z - Z) + Math.PI) / Math.PI * 6)));
+    out.push({ mud: mud.length, far: Math.max(...far) / S.radius, round: round.size, still: mud.every((p) => p.secs < 0.01), low: mud.every((p) => Math.abs(p.y - APT.jungle.land.at(p.x, p.z)) < 0.004) }); e.cool = 1e9;
+  }
+  G().GAME.render(); const built = builds('spray');
+  return ok(built && out.every((o) => o.mud > 60 && o.far > 0.95 && o.far <= 1.0001 && o.round >= 12 && o.low) && !out[0].still && out[1].still, say({ built, out }));
 });

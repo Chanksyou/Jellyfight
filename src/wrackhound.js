@@ -29,6 +29,7 @@ import { juice } from './juice.js';
 import { sfx } from './sfx.js';
 import { Life } from './wrackhound-life.js';
 import { read } from './barrowback.js';
+import { CHIP, PUFF } from './spray.js';
 import { IS_TOUCH } from './touch.js';
 
 const TAU = Math.PI * 2, { sin, cos, hypot, atan2, abs, PI, max, min } = Math;
@@ -267,6 +268,12 @@ export class Wrackhound {
   place(w, x, z, yaw) { const at = this.spot(x, z, _w, 0.003); for (const m of w) { m.position.copy(at); m.rotation.y = yaw; } }
   quake(x, z, k) { const J = this.jungle; J.weave.pulse?.(this.home.x + x, this.home.z + z, k); J.weave.spot(J.weave.press, this.home.x + x, this.home.z + z, 0.1 + 0.05 * k, 1); J.ripples?.push(this.home.x + x, this.home.z + z, 0.06, k); }
   splash(x, z, n, speed = 0.4) { const p = this.spot(x, z, _b, 0.01); this.owner?.fx.burst(p, LOOK.list('wrackhound-splash', ['#dfe9f4', '#8fa6c0', '#c8d4e2']), n, 0.004, speed, p.y - 0.01); }
+  // a bead of salt water bursts at (x, z): grains and drops out to its edge, spray standing up in the middle
+  spatter(x, z, r) {
+    const { spray, land } = this.jungle, X = this.home.x + x, Z = this.home.z + z, colors = LOOK.list('wrackhound-splash', ['#dfe9f4', '#8fa6c0', '#c8d4e2']);
+    spray.burst(CHIP, land, X, Z, 13, r * 0.15, r * 0.5, r, { secs: 0.28, high: 0.08, size: 0.0085, life: 1, colors, hot: this.color });
+    spray.burst(PUFF, land, X, Z, this.owner.fx.low() ? 1 : 2, r * 0.1, r * 0.2, r * 0.5, { secs: 0.3, high: 0.05, size: 0.055, life: 0.5, colors, hot: this.color });
+  }
   streak(p, vx, vz, size = 0.014) { this.owner.fx.glow.emit(p, _hot.copy(this.color), size, size * 0.3, 0.24, 0.9, _c.set(vx, 0.12, vz), 0.5); }
   bounce(k) { this.jigV += k; }
   shove(q, v) { this.flow[q].v += v; }                                // knock one of its body's springs: it gives, swings past, and settles
@@ -396,7 +403,7 @@ export class Wrackhound {
       let hit = false;
       for (let k = 0; k < n; k++) {
         const a = spin + k * TAU / n; if (!this.bead(a, R)) continue; const x = this.x1 + sin(a) * R, z = this.z1 + cos(a) * R, c = this.spot(x, z, _w), P = this.P;
-        if (k % 2 === 0) O.fx.impact(_c.copy(c).setY(c.y + 0.012), this.color, 0.022, 5); this.splash(x, z, 3, 0.35); if (k < 3) sfx.wrackBead();
+        O.fx.impact(_c.copy(c).setY(c.y + 0.012), this.color, 0.022, 5); this.spatter(x, z, S.radius); if (k < 3) sfx.wrackBead();
         if (!hit && hypot(P.x - c.x, P.z - c.z) < S.radius + this.jelly.radius && P.y < c.y + S.height && P.y + this.jelly.height > c.y) { hit = true; this.struck(S.dmg, this.spot(x, z, new THREE.Vector3()), S.knock); }
       }
     });

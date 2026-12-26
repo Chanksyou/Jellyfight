@@ -52,6 +52,7 @@ import { loadWrackhound } from './wrackhound-model.js';
 import { Saltwright } from './saltwright.js';
 import { Shellwarden } from './shellwarden.js';
 import { Rise } from './stillclaw-rise.js';
+import { Spray } from './spray.js';
 import { loadStillclaw } from './stillclaw-skin.js';
 
 const TAU = Math.PI * 2, TILE = 44, ROOM = 104000;   // (TILE: squares a side of one piece of ground, a draw each: nearly all of them are in view at once; ROOM: triangles for the plants)
@@ -214,6 +215,7 @@ class Shore {
     this.corrupt = new THREE.Color(LOOK.color('jungle-corrupt', '#ff6a1c')); this.halo = LOOK.num('jungle-corrupt-halo', 0.1); this.trail = LOOK.nums('jungle-corrupt-trail', [0.02, 0.6]);
     this.t = this.ran = 0;                       // s into the night
     this.awake = uniforms.uAwake.value; this.waking = [false, false, false];
+    this.spray = new Spray(root, this.uniforms);
     this.rise = new Rise(this);                  // how the Stillclaw stands up at the night's end, and its fight
     this.stage = this.makeStage(); this.opening = new WalkIn(this);
     this.plan = [['Shore', [[-PLAY, -PLAY], [PLAY, -PLAY], [PLAY, PLAY], [-PLAY, PLAY]]]];

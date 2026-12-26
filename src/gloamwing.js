@@ -18,6 +18,7 @@ import * as THREE from 'three';
 import { GloamwingModel, REST, STANDING } from './gloamwing-model.js';
 import { smooth } from './barrowback-model.js';
 import { read } from './barrowback.js';
+import { FLAKE, PUFF } from './spray.js';
 import { TeleMaterial, hostile, ringHits, blastHits } from './vfx.js';
 import { PLAY } from './jungle-land.js';
 import { LOOK } from './look.js';
@@ -227,14 +228,20 @@ export class Gloamwing {
     }
     return this.t >= this.secs;
   }
+  // it bursts: the scales fly up in a cloud as wide as it hurts, thick while it does; then they thin, and come down turning
+  scaleCloud(x, z, r) {
+    const { spray, land } = this.jungle, X = this.home.x + x, Z = this.home.z + z, colors = this.dust, hot = this.color;
+    spray.burst(PUFF, land, X, Z, this.owner.fx.low() ? 5 : 10, r * 0.2, r * 0.3, r * 0.72, { secs: 0.22, high: 0.03, size: r * 0.55, life: 0.6, colors: this.pales ||= this.dust.slice(0, 2), hot });
+    spray.burst(FLAKE, land, X, Z, 40, r * 0.2, r * 0.35, r, { secs: 1.15, high: 0.075, size: 0.0065, life: 1.35, colors, hot });
+  }
   // every patch of dust on the ground: drifting down onto it as it fills, then it bursts
   dusting(dt) {
     for (let i = this.puffs.length - 1; i >= 0; i--) {
       const p = this.puffs[i], S = p.S; p.t += dt; this.fill(p.w, p.t / p.fuse);
-      if (this.near && Math.random() < 26 * dt) { const a = Math.random() * TAU, r = S.radius * Math.sqrt(Math.random()); this.owner.fx.glow.emit(this.spot(p.x + sin(a) * r, p.z + cos(a) * r, _b, 0.09 * (1 - p.t / p.fuse) + 0.012), _pale.set(this.dust[1]), 0.0065, 0.003, 0.35, 0.55, _w.set(0, -0.12, 0), 0.4); }
+      if (this.near) for (p.owed = (p.owed || 0) + 70 * dt; p.owed >= 1; p.owed--) { const a = Math.random() * TAU, r = S.radius * Math.sqrt(Math.random()), at = this.spot(p.x + sin(a) * r, p.z + cos(a) * r, _b), secs = max(0.15, p.fuse - p.t); this.jungle.spray.throw(FLAKE, at.x, at.y + 0.02 + 0.2 * secs, at.z, at.x, at.y + 0.004, at.z, secs, 0, 0.0055 + 0.004 * Math.random(), secs + 0.12, this.dust[Math.random() * 3 | 0]); }
       if (p.t < p.fuse) continue;
       this.puffs.splice(i, 1); this.drop(p.w); const at = this.spot(p.x, p.z), O = this.owner;
-      sfx.gloamPuff(); O.fx.impact(_c.copy(at).setY(at.y + 0.014), this.color, 0.024, 9); this.cloud(at, S.radius, 5); this.scales(_c, 7, 0.4);
+      sfx.gloamPuff(); O.fx.impact(_c.copy(at).setY(at.y + 0.014), this.color, 0.024, 9); this.scaleCloud(p.x, p.z, S.radius);
       if (blastHits(at, S.radius, this.P, this.jelly)) { this.struck(S.dmg, at, S.knock); juice.feel('impact'); }
     }
   }
