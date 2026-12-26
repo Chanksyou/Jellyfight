@@ -20,6 +20,8 @@ import { LOOK } from './look.js';
 import { juice } from './juice.js';
 const FINE_SIDES = 8;   // sides of a fringe hair on the title
 import { IS_TOUCH } from './touch.js';
+import { growHat } from './wild-looks.js';
+import { WILD_HATS, WILD_PATTERNS } from './wild.js';
 
 // The jelly is drawn a little bigger (--jelly-draw on a desktop, --phone-jelly-draw on a phone): the picture only; hit size, camera and
 // effect sizes stay as they are. Everything placed on the body reads the drawn height through this.
@@ -167,12 +169,14 @@ export const OPTIONS = {
     ['goldcrown', 'Golden crown'], ['laurel', 'Golden laurel'], ['goldantlers', 'Golden antlers'],
     ['earmuffs', 'Dust-bunny earmuffs'], ['duck', 'Golden duck'], ['sharkfin', 'Golden fin'], ['headset', 'Encore headset'],
     ['goldbook', 'Golden book'], ['goldkettle', 'Golden kettle'], ['tiara', 'Diamond tiara'],
-    ['crown_nettle', 'Nettle crown'], ['crown_moon', 'Moon crown'], ['crown_lion', 'Mane crown'], ['crown_box', 'Box crown'], ['crown_crystal', 'Crystal crown'], ['crown_egg', 'Yolk crown']],
+    ['crown_nettle', 'Nettle crown'], ['crown_moon', 'Moon crown'], ['crown_lion', 'Mane crown'], ['crown_box', 'Box crown'], ['crown_crystal', 'Crystal crown'], ['crown_egg', 'Yolk crown'],
+    ...Object.entries(WILD_HATS).map(([id, w]) => [id, w.name])],   // the new world's (wild.js)
   pattern: [['none', 'None'], ['rings', 'Rings'], ['stripes', 'Stripes'], ['freckles', 'Freckles'],
     ['spots', 'Spots'], ['hearts', 'Hearts'], ['stars', 'Stars'], ['zigzag', 'Zigzag'], ['spiral', 'Spiral'],
     ['petals','Petals'], ['mirror','Disco tiles'], ['tabby','Tabby'],
     ['koi','Koi'], ['orca','Orca'], ['galaxy','Galaxy'], ['lava','Lava lamp'], ['bone','Skeleton'], ['glass','Stained glass'], ['rosette','Leopard'], ['yin','Yin yang'],
-    ...Object.entries(PRINTS).map(([id,[name]]) => [id,name])],   // drawn on the inner bell in the second color
+    ...Object.entries(PRINTS).map(([id,[name]]) => [id,name]),
+    ...Object.entries(WILD_PATTERNS).map(([id, w]) => [id, w.name])],   // drawn on the inner bell in the second color
   arms: [['frilly', 'Frilly'], ['curly', 'Curly'], ['pompoms', 'Pom-poms'], ['streamers', 'Streamers']],   // the oral arms' style
   tentacles: [['straight', 'Straight'], ['curly', 'Curly'], ['beaded', 'Beaded'], ['ribbon', 'Ribbon']],   // the hunting tentacles' style (the same reach)
   finish: [['glow', 'Glow'], ['glass','Glass'], ['pearl','Pearlescent'], ['frost','Frosted'], ['neon','Neon'],
@@ -180,7 +184,7 @@ export const OPTIONS = {
 };
 // tops that keep their own colour (the Hat colour row is hidden for them)
 export const OWN_COLOR_TOPS = ['none', 'sprout', 'chef', 'goldcrown', 'laurel', 'goldantlers', 'thimble', 'shell', 'fishbowl', 'coral',
-  'earmuffs', 'duck', 'sharkfin', 'headset', 'goldbook', 'goldkettle', 'tiara', 'crown_nettle', 'crown_moon', 'crown_lion', 'crown_box', 'crown_crystal', 'crown_egg'];
+  'earmuffs', 'duck', 'sharkfin', 'headset', 'goldbook', 'goldkettle', 'tiara', 'crown_nettle', 'crown_moon', 'crown_lion', 'crown_box', 'crown_crystal', 'crown_egg', ...Object.keys(WILD_HATS)];
 
 export const SWATCHES = ['#ff6fb5', '#ff5a4e', '#ffa23a', '#ffd23a', '#8ee07a', '#37c6a8', '#4fb3ff', '#6b6bff', '#b77bff', '#f4efe6', '#6b5b4f', '#2a2a33'];
 
@@ -548,7 +552,7 @@ export function buildCharacter(look, heightMeters) {
 
   const wobblers = [];                       // things that sway: [object, axis, phase, amount]
   const spinners = [];                       // things that turn: [object, axis, speed]
-  const scrollers = [];                      // textures that run down the bell: [texture, speed]
+  const scrollers = [];                      // textures that run down the bell (or round it): [texture, speed, 'x' for round]
   let bell = null, rig = null, arms = null, fringeCoarse = null, fringeFine = null;   // jellyfish only: the pulsing bell, its tentacles and oral arms
   const riders = [];                         // [object, rest position]: on the bell, moved to follow the bend at their height
 
@@ -577,7 +581,10 @@ export function buildCharacter(look, heightMeters) {
   // inner bell (u runs around the bell, canvas top = the crown): dark, with glowing canals,
   // a glowing ring at the rim and bright spots on the crown, used as color and glow map
   const css = (c) => '#' + c.getHexString();
-  const innerTex = canvasTexture(256, 128, (g, w, h) => {
+  const wildPattern = WILD_PATTERNS[look.pattern];
+  // (a new world pattern is drawn 4 times as sharp, on the same 256 x 128 coordinates)
+  const innerTex = canvasTexture(wildPattern ? 1024 : 256, wildPattern ? 512 : 128, (g, w, h) => {
+    if (wildPattern) { g.scale(4, 4); w = 256; h = 128; }
     g.fillStyle = css(bellCol.clone().multiplyScalar(0.18)); g.fillRect(0, 0, w, h);
     const grad = g.createLinearGradient(0, 0, 0, h); grad.addColorStop(0, css(bellCol.clone().multiplyScalar(0.35))); grad.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = grad; g.fillRect(0, 0, w, h);
@@ -594,6 +601,7 @@ export function buildCharacter(look, heightMeters) {
     // the bell pattern, in the arm color, glowing through the clear outer bell (the texture wraps
     // round the bell, so a shape near an edge is drawn again on the other side)
     g.fillStyle = css(acc.clone().lerp(new THREE.Color('#ffffff'), 0.25)); g.globalAlpha = 1;
+    if (wildPattern) { g.save(); wildPattern.paint(g, w, h, { base: css(bellCol), acc: css(acc), rim: css(rimCol), mix: (a, b, t) => css(new THREE.Color(a).lerp(new THREE.Color(b), t)) }); g.restore(); }
     if (look.pattern === 'rings') for (const [y, t] of [[0.31, 14], [0.67, 17]]) g.fillRect(0, h * y - t / 2, w, t);
     if (look.pattern === 'stripes') for (let k = 0; k < 8; k++) {
       const x = (k + 0.5) / 8 * w;
@@ -720,6 +728,7 @@ export function buildCharacter(look, heightMeters) {
     }
     g.globalAlpha = 1;
   });
+  if (wildPattern?.drift) scrollers.push([innerTex, wildPattern.drift, 'x']);   // it goes slowly round the bell
   const inner = new THREE.MeshStandardMaterial({ map: innerTex, emissiveMap: innerTex, emissive: 0xffffff, emissiveIntensity: 1.6 * glow, roughness: 0.3 });
   mesh(lathe(0.9), inner, bell);
   // outer bell: clear and glossy, a tint of the body color
@@ -1930,6 +1939,9 @@ export function buildCharacter(look, heightMeters) {
     }
   }
 
+  // the new world's hats grow themselves, already one mesh (wild-looks.js)
+  const wildHat = WILD_HATS[look.top] ? growHat(WILD_HATS[look.top], { top, seat, bellR, toTop, crownH, faceTop, R, box }) : null;
+
   // A hat of many parts is drawn as one mesh per material: every part that doesn't move on its own
   // (or sit on something that does) is baked into the top's frame and merged
   {
@@ -1990,7 +2002,7 @@ export function buildCharacter(look, heightMeters) {
   const baseRot = wobblers.map(([o, ax]) => o.rotation[ax]);
   const toUnits = 1 / (heightMeters * look.size);
   const localVel = new THREE.Vector3(), q = new THREE.Quaternion();
-  const baseSpin = spinners.map(([o, ax]) => o.rotation[ax]), baseScroll = scrollers.map(([tex]) => tex.offset.y);
+  const baseSpin = spinners.map(([o, ax]) => o.rotation[ax]), baseScroll = scrollers.map(([tex, , ax = 'y']) => tex.offset[ax]);
 
   const contractAt = (p, move) => kick > 0.05 ? Math.max(kick, squeeze(p)) : squeeze(p) * (0.45 + 0.55 * move);
   const gumAt = gum ? gum.position.clone() : null;
@@ -2004,7 +2016,7 @@ export function buildCharacter(look, heightMeters) {
       lean.position.x = lean.position.z = 0;
       blinkIn = 1;   // eyes open
       spinners.forEach(([o, ax], i) => { o.rotation[ax] = baseSpin[i]; });
-      scrollers.forEach(([tex], i) => { tex.offset.y = baseScroll[i]; });
+      scrollers.forEach(([tex, , ax = 'y'], i) => { tex.offset[ax] = baseScroll[i]; });
       for (const G of googly) G.x = G.y = G.vx = G.vy = 0;
     }
     t += dt;
@@ -2074,12 +2086,13 @@ export function buildCharacter(look, heightMeters) {
     lean.rotation.x = bell ? pitch.x + surge * 0.3 : move * 0.14 * (s.grounded ? 1 : 0.4);
     rig?.update(dt, { localVel, contract, rim: rimAt, vy: s.vy || 0, rest: s.rest });
     arms?.update(dt, { contract, rest: s.rest });
+    wildHat?.update(dt, localVel, s.rest);
 
 
     // Reduce effects (juice.calm): the hat's spinning, bobbing and swaying parts and its gems hold still
     const still = s.rest || juice.calm;
     if (!juice.calm) spinners.forEach(([o, ax, sp]) => { o.rotation[ax] += dt * sp; });
-    scrollers.forEach(([tex, sp]) => { tex.offset.y = (tex.offset.y + dt * sp) % 1; });
+    scrollers.forEach(([tex, sp, ax = 'y']) => { if (ax === 'y' || !still) tex.offset[ax] = (tex.offset[ax] + dt * sp) % 1; });
     floaters.forEach(([o, y, amt], i) => { o.position.y = y + (still ? 0 : Math.sin(t * 1.6 + i) * amt); });
     glints.forEach(([m, k], i) => { m.emissiveIntensity = k * (1 + (still ? 0 : 1.5 * Math.max(0, Math.sin(t * 0.9 + i * 2.1)) ** 16)); });
     // steam from the golden kettle: puffs rise from the spout, swelling and thinning out
