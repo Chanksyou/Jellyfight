@@ -185,13 +185,14 @@ fbStory('its-face-is-over-you', 'Standing, it bends its head down over the jelly
 });
 
 fbStory('its-arms-strike-the-circles', 'After the Toll the circles on the floor are where its own great arms come down: when one hits, the end of an arm is in it.', () => {
-  const B = startBell('toll', { z: 1.1 }), T = SK().toll, off = []; let all = 0; through(B, 60 * 12, () => { for (const q of B.fallen) if (q.t > T.windup - 1 / 60 - 1e-6 && q.t <= T.windup + 1e-6 && !q.told) { q.told = true; all++; if (q.arm) { const f = B.sea.feet[q.arm.i]; off.push(r3(hypot(f.x - q.x, f.z - q.z, f.y * 0.5))); } } });
+  const B = startBell('toll', { z: 1.1 }), T = SK().toll, off = [], known = new Set(); let all = 0; through(B, 60 * 12, () => { for (const q of B.fallen) known.add(q); for (const q of known) if (q.t >= T.windup) { known.delete(q); all++; if (q.arm) { const f = B.sea.feet[q.arm.i]; off.push(r3(hypot(f.x - q.x, f.z - q.z, f.y))); } } });
   return ok(all >= T.falls && off.length >= T.falls * 0.6 && max(...off) < T.radius, { all, struck: off.length, off });
 });
 
 fbStory('wilder-as-it-loses', 'The less Health it has left, the sooner its blows come; twice on the way down it throws its head up and howls, and never a third time.', () => {
   const toll = (hp) => { const B = bellFight({ part: 3 }); B.hp = B.maxHp * hp; startBell('toll', { B, z: 1.1 }); let t = 0; step(60 * 6, () => { t = B.st; return B.tolls > 0; }); return [r3(t), r3(B.fury()), B]; }, [slow, calm] = toll(SK().stands.at * 0.93), [quick, wild, B] = toll(0.07), out = { slow, calm, quick, wild };
-  B.hp = B.maxHp * 0.07; B.howls = 0; holdJelly(); B.goOn(); let howls = 0, was = null; const left = B.hp, all = new Set(); step(60 * 45, () => { B.hp = left; if (B.state !== was && B.state === 'howl') howls++; was = B.state; all.add(was); B.last.swallow = B.t; return false; }); out.howls = howls; out.did = [...all]; return ok(calm < 0.05 && wild > 0.8 && quick < slow * 0.88 && howls === 1 + (wild > 0.72), out);
+  const S = SK(), full = S.stands.at * 0.93, counts = []; B.howls = 0; holdJelly(); B.goOn(); for (const f of [0.2, 0.5, 0.85]) { const left = B.maxHp * (full - f * (full - S.swallow.at)); let was = null, n = 0; step(60 * 14, () => { B.hp = left; if (B.state !== was && B.state === 'howl') n++; was = B.state; return false; }); counts.push(n); } out.howls = counts;
+  return ok(calm < 0.05 && wild > 0.8 && quick < slow * 0.88 && counts.join() === '0,1,1', out);
 });
 
 fbStory('stands-alike-at-any-frame-rate', 'It rears, comes down and settles the same way at 24, 30 and 60 frames a second.', () => {

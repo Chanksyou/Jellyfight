@@ -191,7 +191,7 @@ void main() {
   float beat = sin(uT * (2.0 + aOwn.y) + aOwn.x * 30.0), size = mix(aOwn.z, uHeart, heart); vAt = position.xy * vec2(2.6, 5.0) - vec2(0.0, 1.35); vOwn = aOwn.x; vDim = mix(smoothstep(0.02, 0.12, T) * smoothstep(1.0, 0.86, T) * (1.0 - 0.85 * smoothstep(1.0, 0.6, abs(fromFace(a))) * smoothstep(0.25, 0.4, T)), 1.0, heart) * smoothstep(0.4, 1.0, uBell.x);
   float least = 0.0; if (uFree > 0.0) {      // let go: one after another they come up out of the Well, hang there a moment, and go out over the sea
     float s = max(0.0, uFree - 5.5 * aOwn.x), o = aOwn.x * 41.0, out_ = 0.05 * s * s + 0.004 * s * s * s; vec2 side = vec2(-uSunWay.y, uSunWay.x); vec2 to = uSunWay * out_ + side * (sin(o) * (0.10 + 0.22 * out_) + 0.05 * sin(s * 0.8 + o)) + vec2(cos(o + s), sin(o + s)) * 0.10 * exp(-s * 0.5);
-    at = uAt + vec3(to.x, (0.35 + 0.95 * aOwn.y) * (1.0 - exp(-0.55 * s)) - 0.08 + 0.03 * sin(s * 1.3 + o) + 0.05 * out_, to.y); vDim = (1.0 - heart) * smoothstep(0.0, 0.7, s) * smoothstep(26.0, 12.0, out_); size *= 1.25; least = 0.004;
+    at = uAt + vec3(to.x, (0.28 + 0.75 * aOwn.y) * (1.0 - exp(-0.55 * s)) - 0.08 + 0.03 * sin(s * 1.3 + o) + 0.05 * out_, to.y); vDim = (1.0 - heart) * smoothstep(0.0, 0.7, s) * smoothstep(26.0, 12.0, out_); size *= 1.25; least = 0.004;
   }
   vec4 mvPosition = viewMatrix * vec4(at, 1.0); mvPosition.xy += position.xy * max(size, -mvPosition.z * least) * vec2(1.3 * (1.0 + 0.12 * beat), 2.5 * (1.0 - 0.06 * beat));
   // where a look at it comes in through the skin: there it is put, a hair before it (an egg of about the bell's shape)

@@ -338,7 +338,7 @@ boss "farbell" name="The Farbell" icon="🔔" hp=1400 contact=0 test=#true tip="
     duel    distance=1.1 pitch=0.42 ahead=0.5 rise=0.08 wide=6
     under   distance=1.5 pitch=0.13 ahead=1.0 up=0.45 rears=0.42 rise=0.7 wide=13
     // (`up`: it looks this much higher, m, at the heart over the jelly; `level`: as the jelly comes up to the heart it lifts this much, rad, and looks level)
-    seaward distance=1.15 pitch=0.12 ahead=0.7 up=0.0 rise=0.3 wide=8
+    seaward distance=1.15 pitch=0.14 ahead=0.7 up=0.1 rise=0.3 wide=8
     swim    distance=0.8 pitch=0.05 ahead=0.4 up=0.4 rise=0.12 wide=6 level=0.34
     // jump within `near` m of the Well's middle and it jumps too: they meet after `leaps` s, and it lies Stunned for `stun` s; not `again` for so long
     meet    near=0.34 leaps=0.32 stun=2.0 again=9

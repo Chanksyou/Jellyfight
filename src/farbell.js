@@ -36,7 +36,7 @@ export class Farbell {
     this.model = B.tide.soldier; this.selves = B.tide.selves ||= new Selves(this.coast); this.sea = B.tide.standing ||= new Standing(this.coast); this.inner = B.tide.inner ||= new Inner(this.coast); this.arms = B.tide.arms ||= new Arms(this.coast); this.armsAwake(); this.core = V(); this.model.awake();
     this.pos = V(); this.r = 0.055; this.P = V(); this.t = this.st = this.was = this.dt = 0; this.state = 'comes'; this.part = 1; this.A = {}; this.lately = []; this.since = {}; this.last = {}; this.hurtT = 0; this.met = -99; this.tolls = 0;
     this.warn = []; this.signs = []; this.shots = []; this.bites = []; this.waves = new SlapRipples(this.coast.land, scene, this.color); this.caught = (w) => this.struck(w.dmg, _b.set(w.x, this.y0, w.z), w.knock, w.what); this.passing = (w, x, z) => { if (Math.random() < 0.3) this.coast.ripples?.push(x, z, 0.03, 0.5); };
-    this.sides = [0, 1, 2, 3].map(() => ({ near: 0, tall: 1, dark: 0 })); this.S3 = { x: 0, v: 0, low: 0, torn: 0, wide: 0, hem: 0, burn: 0, hot: 0, lx: 0, lz: 0 }; this.to3 = { ...REST3 }; this.view = { ...B.view }; this.camera = { ...B.view, over: false }; this.outro = LOOK.num('farbell-outro', 9000); this.crowd();
+    this.sides = [0, 1, 2, 3].map(() => ({ near: 0, tall: 1, dark: 0 })); this.S3 = { x: 0, v: 0, low: 0, torn: 0, wide: 0, hem: 0, burn: 0, hot: 0, lx: 0, lz: 0 }; this.to3 = { ...REST3 }; this.view = { ...B.view }; this.camera = { ...B.view, over: false }; this.outro = this.def.skills.ends.time * 1000; this.crowd();
     this.sea.show(false); this.nearest(_a.set(0, this.y0, 1));
   }
   get position() { return this.pos; }
