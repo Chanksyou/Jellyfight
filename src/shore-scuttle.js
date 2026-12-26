@@ -307,7 +307,7 @@ export class Scuttle {
           job: 'feed', t: 0, wait: 0, bite: r(), lines: 0, waving: -1, beats: 2, heard: 0, saw: 0, near: 9, stage: 0, spat: null, foe: null, spin: 0, stuck: 0, face: null, faces: 0, gust: 0, tx: undefined, tz: 0, sx: 0, goes: false, goes0: 0, hide: 2, to: null, place: 0, off: 0, shown: false,
         };
         h.owner = c; h.r = 0.27 * S; h.len = Math.max(h.len, h.r * 1.7 + 0.014); this.crabs.push(c); C.crabs.push(c);
-        if (c.rank > this.share(C)) { c.job = 'in'; c.sink = c.sinkTo = 1; c.wait = 2 + 8 * r(); } else { const u = h.fed % 1, k = Math.floor(h.fed); this.along(h, k, h.r * 1.7 + (this.long(h, k) - h.r * 1.7) * u); c.x = _p.x; c.z = _p.z; }
+        if (c.rank > this.share(C)) { c.job = 'in'; c.sink = c.sinkTo = c.deep = 1; c.wait = 2 + 8 * r(); } else { const u = h.fed % 1, k = Math.floor(h.fed); this.along(h, k, h.r * 1.7 + (this.long(h, k) - h.r * 1.7) * u); c.x = _p.x; c.z = _p.z; }
         this.settleDown(c);
       });
     }
@@ -358,7 +358,8 @@ export class Scuttle {
     c.stride += (0.2 + 0.4 * smooth(0.04, 0.34, v) - c.stride) * ease(12, dt); const turned = Math.abs(turn) * c.S * 0.35; c.walk += (v * dt + turned) / (c.S * c.stride / DOWN); c.go += (Math.min(1, v / 0.018 + (dt ? turned / dt / 0.02 : 0)) - c.go) * ease(18, dt);
     // it leans into a start and rocks back from a stop
     c.tiltV += ((-(c.goes0 || 0) - c.tilt) * 320 - c.tiltV * 20) * dt; c.tilt = clamp(c.tilt + c.tiltV * dt, -0.45, 0.45); const ax = dt ? (sx - (c.sx || 0)) / dt : 0; c.sx = sx; c.goes0 = clamp(ax * 0.045, -0.3, 0.3);
-    c.sink += (c.sinkTo - c.sink) * ease(c.sinkTo > c.sink ? (c.job === 'run' || c.job === 'dig' ? 22 : 7) : 4.5, dt); const D = c.den, d = D ? hypot(D.x - c.x, D.z - c.z) : 9; c.deep = c.sink * within(d, c.S);
+    c.sink += (c.sinkTo - c.sink) * ease(c.sinkTo > c.sink ? (c.job === 'run' || c.job === 'dig' ? 22 : 7) : 4.5, dt); const D = c.den, d = D ? hypot(D.x - c.x, D.z - c.z) : 9; c.deep += clamp(c.sink * within(d, c.S) - c.deep, -9 * dt, 11 * dt);      // (never at once: the smallest are over the edge within a frame)
+   
     c.eyes += (c.eyesTo - c.eyes) * ease(9, dt); c.feed += (c.feedTo - c.feed) * ease(10, dt); c.push += (c.pushTo - c.push) * ease(10, dt); c.load += (c.loadTo - c.load) * ease(14, dt);
     const L = this.land, e = ease(14, dt), h = 0.02; c.y = L.at(c.x, c.z); if ((this.frame + c.i) % 3 === 0) { c.tx = (L.at(c.x + h, c.z) - L.at(c.x - h, c.z)) / (2 * h); c.tz = (L.at(c.x, c.z + h) - L.at(c.x, c.z - h)) / (2 * h); if ((this.frame + c.i) % 9 === 0) c.gust = this.wind ? this.wind.at(c.x, c.z) : 0; } if (c.tx !== undefined) { c.gx += (c.tx - c.gx) * e; c.gz += (c.tz - c.gz) * e; }
     c.crouch += (Math.max(c.job === 'look' ? 0.5 : 0, 0.9 * smooth(0.35, 0.8, c.gust || 0)) - c.crouch) * ease(7, dt);
