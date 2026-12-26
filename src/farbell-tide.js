@@ -23,6 +23,8 @@ import { IS_TOUCH } from './touch.js';
 import { SKY } from './coast-horizon.js';
 import { RIPPLE } from './jungle-water.js';
 import { LIKENESS, standingUniforms } from './farbell-sea.js';
+import { Farbell } from './farbell.js';
+import { Soldier } from './farbell-model.js';
 
 const { sin, cos, hypot, atan2, max, min, abs, floor, ceil, PI } = Math, TAU = PI * 2, clamp = (x) => max(0, min(1, x)), mix = (a, b, k) => a + (b - a) * k, turn = (a, b, k) => a + atan2(sin(b - a), cos(b - a)) * k, mid = (i) => (i + 0.5) * CELL - HALF, f = (x) => x.toFixed(4);
 export const ARENA = 1.9;                   // m from the middle: how far the jelly can go
@@ -219,7 +221,7 @@ export class Tide {
     const lie = this.lay(), many = (g) => { const i = new THREE.InstancedBufferGeometry().copy(g); i.setAttribute('aOwn', new THREE.InstancedBufferAttribute(lie, 4)); i.instanceCount = lie.length / 4; return i; };
     this.gleams = put('the Farbell\'s gleams', many(new THREE.PlaneGeometry(1, 1)), -0.6, GLEAM_V, GLEAM_F, { ...see, side: THREE.DoubleSide }); this.lights = put('the Farbell\'s drowned', many(drowned()), -0.5, LIGHT_V, LIGHT_F, { ...see, side: THREE.DoubleSide });
     this.runs = put('the Farbell\'s runoff', new THREE.PlaneGeometry(1, 1, 20, 34), -0.4, RUNS_V, RUNS_F, { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }, { uRuns: { value: new THREE.Vector3() }, uRunsTo: { value: new THREE.Vector3(0, 1, 0) } });
-    this.from = this.farthest(); this.dress(); this.soldier = new StandIn(this.holder); this.swims = { speed: 0, walkSpeed: 0.6, grounded: false, vy: 0, swim: 0, vel: new THREE.Vector3() };
+    this.from = this.farthest(); this.dress(); this.soldier = new Soldier(this.coast); this.swims = { speed: 0, walkSpeed: 0.6, grounded: false, vy: 0, swim: 0, vel: new THREE.Vector3() };
   }
 
   // the light that gets up: as far out toward the dawn as there is open floor all the way in from
@@ -240,7 +242,7 @@ export class Tide {
   block() {
     const { y } = this, ph = IS_TOUCH ? '-phone' : '', look = (n, d) => LOOK.num('farbell-camera-' + n, d), { x, z } = this.toDawn;
     return {
-      name: 'The Farbell', kind: 'farbell', brain: Waiting, line: 'It was the first to be sent.', coast: this.coast, tide: this,
+      name: 'The Farbell', kind: 'farbell', brain: Farbell, line: 'It was the first to be sent.', coast: this.coast, tide: this,
       arenaMin: [-ARENA, y, -ARENA], arenaMax: [ARENA, y + 2.5, ARENA], walls: [], playerStart: [-x * START, y + 0.01, -z * START], look: [x * 5, z * 5],
       view: { distance: look('distance' + ph, 1.5), pitch: look('tilt', 0.13), ahead: look('ahead', 1.2), wide: look('wide', 10), rise: look('rise', 0.5), blur: look('blur', 0.25) },
       silent: true, pullSecs: this.long + 0.1, pull: (P, t, dt, player) => this.carry(P, t, dt, player), carried: () => this.there,
@@ -361,18 +363,3 @@ function drowned() {
 }
 
 // ------------------------------------------------------------------------------------------------------------------------------------------------------------
-// STAND-INS, to be deleted: `StandIn` once farbell-model.js is here (`this.soldier = new Soldier(coast)`), `Waiting` once farbell.js is (`brain: Farbell`; its warm and dispose must call the tide's `warm` and `cool`)
-class StandIn {
-  constructor(root) {
-    this.holder = new THREE.Group(); this.holder.name = 'the Farbell, stand-in'; this.holder.visible = false; root.add(this.holder); this.at = new THREE.Vector3(); this.face = this.air = 0; this.want = {}; this.points = [{ p: new THREE.Vector3(), r: 0.06 }]; this.likeness = { size: 1, show: 0, lead: new THREE.Vector2() };
-    const g = new THREE.LatheGeometry([[0, 0.12], [0.03, 0.115], [0.05, 0.095], [0.056, 0.07], [0.045, 0.06], [0.03, 0], [0.012, 0.03], [0, 0.03]].map(([x, y]) => new THREE.Vector2(x, y)), 14), add = (o) => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#efe6d2', ...o })); m.userData.noCollide = m.userData.noCameraFade = true; m.frustumCulled = false; this.holder.add(m); return m; }; this.body = add({}); this.like = add({ color: '#8d8676', depthFunc: THREE.GreaterDepth, depthWrite: false, side: THREE.DoubleSide }); this.like.renderOrder = -1;
-  }
-  awake() { this.holder.visible = true; } sleep() { this.holder.visible = false; } stand() {}
-  update() { const { at, likeness: L } = this; this.body.position.copy(at); this.body.position.y += this.air + 0.003; this.body.rotation.y = this.face; this.points[0].p.copy(at).setY(at.y + 0.08); this.like.position.set(at.x + L.lead.x, at.y - this.air, at.z + L.lead.y); this.like.scale.set(L.size, -L.size, L.size); this.like.visible = L.show > 0.02; }
-}
-class Waiting {
-  constructor(scene, enemies, fx, B) { this.B = B; this.tide = B.tide; this.kind = 'farbell'; this.def = { id: 'farbell', skills: {} }; this.maxHp = this.hp = 1000; this.color = LOOK.color('hostile-farbell', '#ff5a14'); this.t = 0; this.r = 0.06; this.state = 'walk'; this.camera = { ...B.view }; this.outro = 3000; this.push = new THREE.Vector3(); }
-  get position() { return this.tide.soldier.at; } get stompTop() { return this.position.y + 0.12; } center(out = new THREE.Vector3()) { return out.copy(this.position).setY(this.position.y + 0.07); }
-  damage() {} skill() { return {}; } die() { this.dead = true; } warm() { this.tide.warm(); this.tide.soldier.awake(); this.tide.soldier.update(0); } dispose() { this.tide.soldier.sleep(); this.tide.cool(); }
-  update(dt, player) { this.t += dt; const { tide: T } = this, P = player.position, d = hypot(P.x, P.z), out = d - (ARENA - player.cfg.radius); if (T.t < T.long + 1) T.at(min(T.long + 1, T.t + dt)); T.walkIn(this.t); T.soldier.update(dt); if (out > 0) { P.x -= P.x / d * out; P.z -= P.z / d * out; } bus.emit('boss_health', { name: this.B.name, hp: this.hp, maxHp: this.maxHp }); return { push: this.push }; }
-}
