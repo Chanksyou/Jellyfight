@@ -51,7 +51,7 @@ void main() {
   float r = length(vQ), own = vHow.y, a, wet = 0.0, glint = 0.0; vec2 q = vQ;
   vec4 n = texture2D(uNoise, vQ * 0.16 + own * vec2(7.3, 3.1)); vec3 face = vFace; vec3 tint = vTint;
   if (vHow.x < 0.5) {              // mud
-    float e = r + (n.r - 0.5) * 0.9 + (n.b - 0.5) * 0.35; a = smoothstep(0.86, 0.74, e); q += (n.ga - 0.5) * 0.9; tint *= 0.9 + 1.1 * n.b; wet = 0.35;
+    float e = r + (n.r - 0.5) * 0.9 + (n.b - 0.5) * 0.35; a = smoothstep(0.86, 0.74, e); q += (n.ga - 0.5) * 0.9; tint *= 0.9 + 1.1 * n.b; wet = 0.07;
   } else if (vHow.x < 1.5) {       // salt: six straight cuts, and the face each leaves
     float far = 0.0; vec2 by = vec2(0.0);
     for (int i = 0; i < 6; i++) { float w = (float(i) + 0.7 * fract(own * (7.0 + float(i) * 3.7))) * 1.0472; vec2 d = vec2(cos(w), sin(w)); float k = dot(vQ, d) / (0.45 + 0.4 * fract(own * (13.0 + float(i) * 5.3))); if (k > far) { far = k; by = d; } }
