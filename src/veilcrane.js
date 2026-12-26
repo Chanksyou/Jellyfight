@@ -73,7 +73,7 @@ const HEAL = { secs: 6.2, rise: [1.1, 3.0], call: 3.7, keys: {
 // its print, as it lies there: three long toes and the short one behind, pressed deep, with mud pushed up round them, on ground gone wet and dark. What is sour in it has run into the toes and
 // glows there; its torn edge is where it stops stinging. extra: how sour it is (1 as it is about to burst). +y of p: the way the foot points
 const print = () => groundMaterial({
-  ragged: 0.12, uniforms: { uMud: { value: new THREE.Color(LOOK.color('veilcrane-print-mud', '#271c12')) }, uWet: { value: new THREE.Color(LOOK.color('veilcrane-print-wet', '#070504')) }, uSour: { value: LOOK.num('veilcrane-print-glow', 0.8) } },
+  ragged: 0.12, uniforms: { uMud: { value: new THREE.Color(LOOK.color('veilcrane-print-mud', '#271c12')) }, uWet: { value: new THREE.Color(LOOK.color('veilcrane-print-wet', '#070504')) }, uSour: { value: LOOK.num('veilcrane-print-glow', 1) } },
   look: /* glsl */`
     uniform vec3 uMud, uWet; uniform float uSour;
     float toe(vec2 p, vec2 a, vec2 b, float r0, float r1) { vec2 d = b - a; float h = clamp(dot(p - a, d) / dot(d, d), 0.0, 1.0); return length(p - a - d * h) - mix(r0, r1, h) * (1.0 + 0.2 * sin(h * 15.0)); }      // (knuckled)
@@ -87,7 +87,7 @@ const print = () => groundMaterial({
       // the sour: it lies in the toes, deepest along their middles, turns over slowly, and seeps out a little
       float swim = noise(q * 6.0 + vec2(t * 0.35, -t * 0.27)), deep = smoothstep(-0.005, -0.06, d), seep = smoothstep(0.16, 0.0, d) * (1.0 - in_);
       float rim = 1.0 - smoothstep(0.01, 0.045, into), beat = 0.82 + 0.18 * sin(t * 3.2 + q.x - p.x);
-      float hot = sour * beat * (deep * (0.75 + 0.7 * swim) + 0.2 * seep + 0.6 * rim * smoothstep(0.3, 0.6, noise(q * 8.0 + t * 0.2)) + 0.22 * in_);
+      float hot = sour * beat * (deep * (0.75 + 0.7 * swim) + 0.2 * seep + 0.9 * rim * smoothstep(0.3, 0.6, noise(q * 8.0 + t * 0.2)) + 0.22 * in_);
       col += vec3(0.10, 0.09, 0.08) * shine + vTint * hot * uSour + vec3(1.0, 0.9, 0.6) * 0.5 * smoothstep(0.8, 1.25, deep * swim * 1.6 * sour);
       return vec4(col, clamp((0.35 + 0.5 * smoothstep(0.75, 0.2, length(p) + 0.35 * (lump - 0.5))) + 0.6 * max(in_, ridge) + hot, 0.0, 1.0) * smoothstep(0.0, 0.12, into + 0.06 * rim));
     }`,

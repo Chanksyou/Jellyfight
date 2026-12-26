@@ -123,7 +123,8 @@ hold('its-salt-is-a-crust', "What it sneezed lies there as a crust of cracked sa
   const S = SK().sneeze, e = startHoldfast('sneeze', { at: [0, 0.45] }), B = e.brain, was = juice.calm, lying = () => B.salts.filter((s) => s.w?.parent); whole(e, () => { put(e, 0, 0.45, 0.2); }, 60, S.windup + 0.6);
   const s = lying()[0], u = s?.w.userData, warnings = shownWarnings().floor.length, hot = u?.extra, shown = u?.opacity, r = s?.w.scale.x, clock = B.crusts.mat.uniforms.uTime; let t = clock.value; step(30); const runs = clock.value - t, cooler = u?.extra; juice.calm = true; t = clock.value; step(5); const still = clock.value === t; juice.calm = was;
   step(60 * 3, () => !lying().length); const left = lying().length, broken = G().APT.renderer.info.programs.filter((p) => p.diagnostics && !p.diagnostics.runnable).length;
-  return ok(s && !warnings && shown > 0.9 && abs(r - S.length) < 1e-6 && hot > 0.8 && cooler < hot && runs > 0.4 && still && !left && !broken, say({ lies: !!s, warnings, shown, r, hot, cooler, runs, still, left, broken }));
+  const f = startHoldfast('sneeze', { at: [0, 0.45] }), kind = f.brain.crusts.mat; whole(f, () => {}, 60, S.windup + 0.6); const lay = f.brain.salts.some((q) => q.w); G().run.elites.clear(); const cleared = lay && !G().APT.scene.children.some((o) => o.material === kind);      // (and it goes when its Elite is put away)
+  return ok(s && !warnings && shown > 0.9 && abs(r - S.length) < 1e-6 && hot > 0.8 && cooler < hot && runs > 0.4 && still && !left && cleared && !broken, say({ lies: !!s, cleared, warnings, shown, r, hot, cooler, runs, still, left, broken }));
 });
 
 hold('jump-its-tail', "Come up behind it and it drags its tail to one side and whips it low through the half circle behind it. It hits you on the rock there; it passes under you in the air, and never reaches in front of it.", () => {

@@ -1137,7 +1137,7 @@
   --veilcrane-plume-root: #4b8a92; --veilcrane-plume: #b589c2;  --veilcrane-plume-tip: #cfe8e4;
   --veilcrane-heart: #e6a9d8;    --veilcrane-sick: #ff2a10;     --veilcrane-flash: 0.16;           /* (how white it goes when hit) */
   --veilcrane-moss: #2c4a3a, #4a3a2c, #6d5a86; --veilcrane-dust: #54625c; --veilcrane-scar: #231a16; --veilcrane-down-bits: #cfd8d0, #ff7a4a;   /* what flies up where it strikes, the mark it leaves, what comes off when it catches you */
-  --veilcrane-print-mud: #271c12; --veilcrane-print-wet: #070504; --veilcrane-print-glow: 0.8;   /* the prints it leaves: the mud pushed up round the toes, the wet dark in them, and how bright what is sour in them glows */
+  --veilcrane-print-mud: #271c12; --veilcrane-print-wet: #070504; --veilcrane-print-glow: 1;   /* the prints it leaves: the mud pushed up round the toes, the wet dark in them, and how bright what is sour in them glows */
   --veilcrane-turn-wash: 0.12;     /* how strongly the waltz's ring is filled in: mostly outline, it covers a lot of ground */
   --veilcrane-turn-wall: 0.45;     /* and the wall over it, kept thin: you look through it */
   --veilcrane-camera-distance: 0.92;  /* the fight view: flatter and aimed ahead, or a bird this tall fights with its head above the screen */

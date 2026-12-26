@@ -75,6 +75,7 @@ const crust = (half) => () => groundMaterial({
     }
     float grain(vec2 q) { return 0.4 * noise(q * 55.0) + 0.35 * noise(q * 130.0) + 0.25 * noise(q * 290.0); }
     vec4 look(vec2 p, vec2 q, float into, float heat, float t) {
+      q = p + mod(floor(vSeed), 7.0);   // (its grain is so fine that a phone's floats run out with the shell's own, bigger seed)
       float out_ = length(p), wide = noise(q * 4.3) * 0.65 + noise(q * 11.0) * 0.35; vec2 bent = q * 21.0 + 0.9 * vec2(noise(q * 9.0), noise(q * 9.0 + 31.0));
       vec3 c = plate(bent); float own = hash(c.yz), thick = 1.05 - 0.95 * out_ + 0.8 * (wide - 0.5) + 0.4 * (own - 0.5);      // (whole plates are missing, more and more of them the further out)
       float crusted = smoothstep(0.36, 0.44, thick + 0.12 * (noise(q * 40.0) - 0.5)), gap = 0.03 + 0.045 * noise(q * 6.0), crack = 1.0 - smoothstep(gap * 0.5, gap * 1.5, c.x), g = grain(q);
@@ -110,7 +111,7 @@ export class Holdfast {
     this.px = this.pz = undefined; this.stone.clear(); this.model.lit.fill(0); this.show = 0; this.life.reset(); this.play('alone', ALONE.secs, ALONE.keys); this.t = 1; this.cut = false; for (const q of CH) this.base[q] = ALONE.keys[q] ? flow(ALONE.keys[q], this.t) : STAND[q];
     this.model.stands({ ...REST, ...this.base, x: 0, z: 0, yaw: this.yaw, over: 0, s: 0 }); this.tell(); this.model.reset();
   }
-  clearPrints() { this.stone.clear(); }
+  clearPrints() { for (const s of this.salts) { s.t = 9; this.sweep(s); } this.stone.clear(); }
   dispose() { for (const s of this.salts) this.sweep(s); this.stone.dispose(); this.model.dispose(); }
   meet(owner, e) { this.owner = owner; this.e = e; }
   get crusts() { const half = this.e.def.skills.sneeze.half, G = this.crusts_ ||= ground(this.owner.scene, 'holdfast salt', crust(half)); G.geo = this.wedge(half); return G; }      // (laid only as wide as it is)
