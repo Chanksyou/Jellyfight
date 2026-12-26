@@ -14,12 +14,15 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { TentacleRig } from './tentacles.js';
 import { ArmRig, depth } from './arms.js';
 import { squeeze, thrust, thrustPeak, holdOf, strokeAt, sinkOf, spring } from './swim.js';
-import { bellFlex, flexWeights, patchBell, patchFace, RIM_LAG } from './bell-flex.js';
+import { bellFlex, flexWeights, patchBell, patchFace, wearSkin, RIM_LAG } from './bell-flex.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LOOK } from './look.js';
 import { juice } from './juice.js';
 const FINE_SIDES = 8;   // sides of a fringe hair on the title
 import { IS_TOUCH } from './touch.js';
+import { growHat } from './wild-looks.js';
+import { WILD_HATS, WILD_PATTERNS } from './wild.js';
+import { WILD_FINISHES, growSkin } from './wild-finishes.js';
 
 // The jelly is drawn a little bigger (--jelly-draw on a desktop, --phone-jelly-draw on a phone): the picture only; hit size, camera and
 // effect sizes stay as they are. Everything placed on the body reads the drawn height through this.
@@ -124,6 +127,14 @@ Object.assign(SPECIES, {
     profile: [[1,-0.07],[0.72,0.18],[1.06,0.6],[1.06,1.05],[0.78,1.29],[0,1.31]],
     canals: 8, crownSpots: 0,
   },
+  // the new world's: the Elderbell (jungle-elder.js) as small as you are, its hem in deep folds, four spheres of light hung from it
+  elderbell: {
+    name: 'Little Elderbell', blurb: 'A wide, folded bell with four lit hearts and four spheres of light.',
+    R: 0.3, ribs: [16, 0.035, 8, 0.1], profile: [[1.06, -0.12], [1.13, -0.02], [1.08, 0.1], [1.01, 0.24], [0.97, 0.42], [0.92, 0.62], [0.83, 0.82], [0.68, 1.01], [0.48, 1.15], [0.25, 1.23], [0, 1.25]],
+    canals: 32, crownSpots: 34, lobes: 8, lobeAmp: 0.06, fringe: [72, 0.05, 0.2, 0.0035], organs: 0,
+    arms: { n: 6, len: 0.62, width: 0.12, frill: 0.03, twist: 2.6 },
+    tentacles: { count: 6, length: 1, thickness: 0.017, flare: 0.16 }, outer: 0.24, extra: 'spheres',
+  },
 });
 
 // Trophy prints are painted once on the same texture as ordinary patterns.
@@ -167,20 +178,23 @@ export const OPTIONS = {
     ['goldcrown', 'Golden crown'], ['laurel', 'Golden laurel'], ['goldantlers', 'Golden antlers'],
     ['earmuffs', 'Dust-bunny earmuffs'], ['duck', 'Golden duck'], ['sharkfin', 'Golden fin'], ['headset', 'Encore headset'],
     ['goldbook', 'Golden book'], ['goldkettle', 'Golden kettle'], ['tiara', 'Diamond tiara'],
-    ['crown_nettle', 'Nettle crown'], ['crown_moon', 'Moon crown'], ['crown_lion', 'Mane crown'], ['crown_box', 'Box crown'], ['crown_crystal', 'Crystal crown'], ['crown_egg', 'Yolk crown']],
+    ['crown_nettle', 'Nettle crown'], ['crown_moon', 'Moon crown'], ['crown_lion', 'Mane crown'], ['crown_box', 'Box crown'], ['crown_crystal', 'Crystal crown'], ['crown_egg', 'Yolk crown'],
+    ...Object.entries(WILD_HATS).map(([id, w]) => [id, w.name])],   // the new world's (wild.js)
   pattern: [['none', 'None'], ['rings', 'Rings'], ['stripes', 'Stripes'], ['freckles', 'Freckles'],
     ['spots', 'Spots'], ['hearts', 'Hearts'], ['stars', 'Stars'], ['zigzag', 'Zigzag'], ['spiral', 'Spiral'],
     ['petals','Petals'], ['mirror','Disco tiles'], ['tabby','Tabby'],
     ['koi','Koi'], ['orca','Orca'], ['galaxy','Galaxy'], ['lava','Lava lamp'], ['bone','Skeleton'], ['glass','Stained glass'], ['rosette','Leopard'], ['yin','Yin yang'],
-    ...Object.entries(PRINTS).map(([id,[name]]) => [id,name])],   // drawn on the inner bell in the second color
+    ...Object.entries(PRINTS).map(([id,[name]]) => [id,name]),
+    ...Object.entries(WILD_PATTERNS).map(([id, w]) => [id, w.name])],   // drawn on the inner bell in the second color
   arms: [['frilly', 'Frilly'], ['curly', 'Curly'], ['pompoms', 'Pom-poms'], ['streamers', 'Streamers']],   // the oral arms' style
   tentacles: [['straight', 'Straight'], ['curly', 'Curly'], ['beaded', 'Beaded'], ['ribbon', 'Ribbon']],   // the hunting tentacles' style (the same reach)
   finish: [['glow', 'Glow'], ['glass','Glass'], ['pearl','Pearlescent'], ['frost','Frosted'], ['neon','Neon'],
-    ['gummy','Gummy'], ['opal','Opal'], ['obsidian','Obsidian'], ['gilded', 'Gilded']],
+    ['gummy','Gummy'], ['opal','Opal'], ['obsidian','Obsidian'], ['gilded', 'Gilded'],
+    ...Object.entries(WILD_FINISHES).map(([id, f]) => [id, f.name])],
 };
 // tops that keep their own colour (the Hat colour row is hidden for them)
 export const OWN_COLOR_TOPS = ['none', 'sprout', 'chef', 'goldcrown', 'laurel', 'goldantlers', 'thimble', 'shell', 'fishbowl', 'coral',
-  'earmuffs', 'duck', 'sharkfin', 'headset', 'goldbook', 'goldkettle', 'tiara', 'crown_nettle', 'crown_moon', 'crown_lion', 'crown_box', 'crown_crystal', 'crown_egg'];
+  'earmuffs', 'duck', 'sharkfin', 'headset', 'goldbook', 'goldkettle', 'tiara', 'crown_nettle', 'crown_moon', 'crown_lion', 'crown_box', 'crown_crystal', 'crown_egg', ...Object.keys(WILD_HATS)];
 
 export const SWATCHES = ['#ff6fb5', '#ff5a4e', '#ffa23a', '#ffd23a', '#8ee07a', '#37c6a8', '#4fb3ff', '#6b6bff', '#b77bff', '#f4efe6', '#6b5b4f', '#2a2a33'];
 
@@ -197,6 +211,7 @@ const FINISH = {
   gummy: [0.86, 0.03, 0, '#ffffff', 0.45, 0, true],          // thick and glossy, the colour all the way through
   opal: [0.46, 0.2, 0.3, '#f4fff9', 0.95, 0.3],              // pale, with a strong second-colour glow
   obsidian: [0.78, 0.18, 0.87, '#080316', 0.07, 0.68],
+  ...Object.fromEntries(Object.entries(WILD_FINISHES).map(([id, f]) => [id, f.values])),   // (these draw the shell in their own shader too)
 };
 export const MOODS = ['chill', 'curious', 'sleepy', 'sassy', 'goofy', 'shy', 'royal', 'chaotic'];
 export const DEFAULT_LOOK = {
@@ -309,6 +324,21 @@ function squarish(geo, b = 'z') {
   return geo;
 }
 
+// a folded bell: `ribs` [how many run from crown to rim, how deep, how many folds its hem hangs in, how deep], drawn inwards
+// of the outline, so what sits on the bell (the face, a hat) still touches it
+function fold(g, sp, size) {
+  const [n, deep, hem, hang] = sp.ribs, p = g.attributes.position, tall = sp.profile[sp.profile.length - 1][1] * size;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i), a = Math.atan2(x, z), low = 1 - Math.min(1, Math.max(0, p.getY(i) / tall));
+    const k = 1 - deep * Math.min(1, low * 3) * (0.5 - 0.5 * Math.cos(a * n)) - hang * low ** 6 * (0.5 + 0.5 * Math.sin(a * hem));   // (in step with the rim's lobes)
+    p.setX(i, x * k); p.setZ(i, z * k);
+  }
+  g.computeVertexNormals();
+  const at = g.attributes.normal, row = sp.profile.length, last = p.count - row;   // (the seam where the outline meets itself)
+  for (let i = 0; i < row; i++) at.setXYZ(last + i, at.getX(i), at.getY(i), at.getZ(i));
+  return g;
+}
+
 function makeMaterials(look) {
   const body = (hex) => {
     const c = new THREE.Color(hex).convertSRGBToLinear();
@@ -384,10 +414,10 @@ function makeMaterials(look) {
   };
 }
 
-function canvasTexture(w, h, draw) {
-  const c = document.createElement('canvas');
-  c.width = w; c.height = h;
-  draw(c.getContext('2d'), w, h);
+let painted = { key: '', canvas: null };   // the last new world pattern painted: they take a moment, and a Mirage wears the same one
+function canvasTexture(w, h, draw, key = '') {
+  const again = key && painted.key === key, c = again ? painted.canvas : document.createElement('canvas');
+  if (!again) { c.width = w; c.height = h; draw(c.getContext('2d'), w, h); if (key) painted = { key, canvas: c }; }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = THREE.RepeatWrapping;
@@ -548,7 +578,7 @@ export function buildCharacter(look, heightMeters) {
 
   const wobblers = [];                       // things that sway: [object, axis, phase, amount]
   const spinners = [];                       // things that turn: [object, axis, speed]
-  const scrollers = [];                      // textures that run down the bell: [texture, speed]
+  const scrollers = [];                      // textures that run down the bell (or round it): [texture, speed, 'x' for round]
   let bell = null, rig = null, arms = null, fringeCoarse = null, fringeFine = null;   // jellyfish only: the pulsing bell, its tentacles and oral arms
   const riders = [];                         // [object, rest position]: on the bell, moved to follow the bend at their height
 
@@ -569,15 +599,19 @@ export function buildCharacter(look, heightMeters) {
   const trimCol = gilded ? rimCol : acc.clone();
   const R = sp.R, box = !!sp.square;
   const lathe = (k) => {
-    const n = sp.sides || 48;
+    const n = sp.sides || (sp.ribs ? 128 : 48);
     let g = new THREE.LatheGeometry(sp.profile.map(([r, y]) => new THREE.Vector2(r * R * k, y * R * k)), n, sp.sides ? Math.PI / n : 0, Math.PI * 2);
     if (sp.sides) { g = g.toNonIndexed(); g.computeVertexNormals(); }   // flat facets
+    if (sp.ribs) fold(g, sp, R * k);
     return box ? squarish(g) : g;
   };
   // inner bell (u runs around the bell, canvas top = the crown): dark, with glowing canals,
   // a glowing ring at the rim and bright spots on the crown, used as color and glow map
   const css = (c) => '#' + c.getHexString();
-  const innerTex = canvasTexture(256, 128, (g, w, h) => {
+  const wildPattern = WILD_PATTERNS[look.pattern];
+  // (a new world pattern is drawn 4 times as sharp, on the same 256 x 128 coordinates)
+  const innerTex = canvasTexture(wildPattern ? 1024 : 256, wildPattern ? 512 : 128, (g, w, h) => {
+    if (wildPattern) { g.scale(4, 4); w = 256; h = 128; }
     g.fillStyle = css(bellCol.clone().multiplyScalar(0.18)); g.fillRect(0, 0, w, h);
     const grad = g.createLinearGradient(0, 0, 0, h); grad.addColorStop(0, css(bellCol.clone().multiplyScalar(0.35))); grad.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = grad; g.fillRect(0, 0, w, h);
@@ -591,9 +625,14 @@ export function buildCharacter(look, heightMeters) {
       g.fillStyle = k % 3 ? '#fff6b0' : css(rimCol);
       g.beginPath(); g.ellipse(rnd() * w, h * (0.04 + rnd() * 0.32), 2.5 + rnd() * 4, 2 + rnd() * 3, 0, 0, 7); g.fill();
     }
+    if (sp.extra === 'spheres') for (let k = 0; k < 4; k++) for (const [size, a, tone] of [[1, 0.35, 1], [0.72, 0.9, 1], [0.4, 1, 0.55]]) {   // the Elderbell's four hearts, seen through it
+      g.globalAlpha = a; g.fillStyle = css(acc.clone().lerp(new THREE.Color('#ffffff'), 1 - tone));
+      g.beginPath(); g.ellipse((k + 0.5) / 4 * w, h * 0.3, w * 0.085 * size, h * 0.12 * size, 0, 0, 7); g.fill();
+    }
     // the bell pattern, in the arm color, glowing through the clear outer bell (the texture wraps
     // round the bell, so a shape near an edge is drawn again on the other side)
     g.fillStyle = css(acc.clone().lerp(new THREE.Color('#ffffff'), 0.25)); g.globalAlpha = 1;
+    if (wildPattern) { g.save(); wildPattern.paint(g, w, h, { base: css(bellCol), acc: css(acc), rim: css(rimCol), mix: (a, b, t) => css(new THREE.Color(a).lerp(new THREE.Color(b), t)) }); g.restore(); }
     if (look.pattern === 'rings') for (const [y, t] of [[0.31, 14], [0.67, 17]]) g.fillRect(0, h * y - t / 2, w, t);
     if (look.pattern === 'stripes') for (let k = 0; k < 8; k++) {
       const x = (k + 0.5) / 8 * w;
@@ -719,7 +758,8 @@ export function buildCharacter(look, heightMeters) {
       }
     }
     g.globalAlpha = 1;
-  });
+  }, wildPattern ? [look.body, look.pattern, ...[bellCol, rimCol, acc].map(css)].join() : '');
+  if (wildPattern?.drift) scrollers.push([innerTex, wildPattern.drift, 'x']);   // it goes slowly round the bell
   const inner = new THREE.MeshStandardMaterial({ map: innerTex, emissiveMap: innerTex, emissive: 0xffffff, emissiveIntensity: 1.6 * glow, roughness: 0.3 });
   mesh(lathe(0.9), inner, bell);
   // outer bell: clear and glossy, a tint of the body color
@@ -736,6 +776,8 @@ export function buildCharacter(look, heightMeters) {
     outer.emissive.copy(own ? base : acc); outer.emissiveIntensity = light;
     inner.emissiveIntensity *= canals;
   }
+  const skin = WILD_FINISHES[look.finish] ? growSkin(look.finish, base, acc, sp.profile[sp.profile.length - 1][1] * R) : null;
+  wearSkin(outer, skin);
   const shell = mesh(lathe(1), outer, bell);
   shell.renderOrder = 2;
   // underside (the subumbrella), seen when it jumps
@@ -838,6 +880,20 @@ export function buildCharacter(look, heightMeters) {
     const rows = mesh(lathe(1.015), new THREE.MeshBasicMaterial({ map: combs, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), bell);
     rows.renderOrder = 2;
     scrollers.push([combs, LOOK.num('comb-ripple', 0.35)]);
+  } else if (sp.extra === 'spheres') {
+    // the Elderbell's (its four lit hearts are drawn on the inner bell): four spheres of light hung from the hem's folds on
+    // curling stems, each with a bud beside it. One piece, one draw
+    const parts = [], point = (a, r, y) => new THREE.Vector3(Math.sin(a) * r, y, Math.cos(a) * r);
+    for (let k = 0; k < 4; k++) {
+      const a = (k / 4) * Math.PI * 2 + Math.PI / 4, s = point(a, R * 0.97, -0.13);
+      const stem = (line, r) => parts.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(line), 14, r, 5, false));
+      stem([point(a, R * 0.98, -0.02), point(a + 0.1, R * 1.06, -0.06), point(a + 0.06, R * 1.03, -0.1), s], 0.0045);
+      parts.push(new THREE.SphereGeometry(0.034, 16, 12).translate(s.x, s.y - 0.02, s.z));
+      const curl = Array.from({ length: 9 }, (_, i) => { const t = i / 8 * 5, q = 0.03 * (1 - i / 11); return point(a - 0.17 - (Math.sin(t) * q) / R, R * 1.0, -0.075 - i * 0.002 + (Math.cos(t) - 1) * q); });
+      stem([point(a - 0.12, R * 0.98, -0.02), ...curl], 0.0035);
+    }
+    for (const g of parts) g.deleteAttribute('uv');
+    mesh(mergeGeometries(parts), lit(acc, 0.8), bell);
   } else if (sp.extra === 'pedalia') {
     // box jelly: a fleshy pad at each corner that the tentacles hang from
     for (let k = 0; k < 4; k++) {
@@ -1930,6 +1986,9 @@ export function buildCharacter(look, heightMeters) {
     }
   }
 
+  // the new world's hats grow themselves, already one mesh (wild-looks.js)
+  const wildHat = WILD_HATS[look.top] ? growHat(WILD_HATS[look.top], { top, seat, bellR, toTop, crownH, faceTop, R, box }) : null;
+
   // A hat of many parts is drawn as one mesh per material: every part that doesn't move on its own
   // (or sit on something that does) is baked into the top's frame and merged
   {
@@ -1990,7 +2049,7 @@ export function buildCharacter(look, heightMeters) {
   const baseRot = wobblers.map(([o, ax]) => o.rotation[ax]);
   const toUnits = 1 / (heightMeters * look.size);
   const localVel = new THREE.Vector3(), q = new THREE.Quaternion();
-  const baseSpin = spinners.map(([o, ax]) => o.rotation[ax]), baseScroll = scrollers.map(([tex]) => tex.offset.y);
+  const baseSpin = spinners.map(([o, ax]) => o.rotation[ax]), baseScroll = scrollers.map(([tex, , ax = 'y']) => tex.offset[ax]);
 
   const contractAt = (p, move) => kick > 0.05 ? Math.max(kick, squeeze(p)) : squeeze(p) * (0.45 + 0.55 * move);
   const gumAt = gum ? gum.position.clone() : null;
@@ -2004,7 +2063,7 @@ export function buildCharacter(look, heightMeters) {
       lean.position.x = lean.position.z = 0;
       blinkIn = 1;   // eyes open
       spinners.forEach(([o, ax], i) => { o.rotation[ax] = baseSpin[i]; });
-      scrollers.forEach(([tex], i) => { tex.offset.y = baseScroll[i]; });
+      scrollers.forEach(([tex, , ax = 'y'], i) => { tex.offset[ax] = baseScroll[i]; });
       for (const G of googly) G.x = G.y = G.vx = G.vy = 0;
     }
     t += dt;
@@ -2074,12 +2133,14 @@ export function buildCharacter(look, heightMeters) {
     lean.rotation.x = bell ? pitch.x + surge * 0.3 : move * 0.14 * (s.grounded ? 1 : 0.4);
     rig?.update(dt, { localVel, contract, rim: rimAt, vy: s.vy || 0, rest: s.rest });
     arms?.update(dt, { contract, rest: s.rest });
+    wildHat?.update(dt, localVel, s.rest);
+    if (skin && !juice.calm) skin.uniforms.uSkinT.value = s.rest ? 0 : skin.uniforms.uSkinT.value + dt;
 
 
     // Reduce effects (juice.calm): the hat's spinning, bobbing and swaying parts and its gems hold still
     const still = s.rest || juice.calm;
     if (!juice.calm) spinners.forEach(([o, ax, sp]) => { o.rotation[ax] += dt * sp; });
-    scrollers.forEach(([tex, sp]) => { tex.offset.y = (tex.offset.y + dt * sp) % 1; });
+    scrollers.forEach(([tex, sp, ax = 'y']) => { if (ax === 'y' || !still) tex.offset[ax] = (tex.offset[ax] + dt * sp) % 1; });
     floaters.forEach(([o, y, amt], i) => { o.position.y = y + (still ? 0 : Math.sin(t * 1.6 + i) * amt); });
     glints.forEach(([m, k], i) => { m.emissiveIntensity = k * (1 + (still ? 0 : 1.5 * Math.max(0, Math.sin(t * 0.9 + i * 2.1)) ** 16)); });
     // steam from the golden kettle: puffs rise from the spout, swelling and thinning out
@@ -2173,6 +2234,7 @@ export function buildCharacter(look, heightMeters) {
       if (heatK > 0 || joyT > 0) g *= 1 + heatK * GLOW.heat + (joyT > 0 ? GLOW.joyGlow * Math.min(1, joyT / GLOW.joy) : 0);
     }
     inner.emissiveIntensity = g;
+    if (skin) skin.uniforms.uLive.value = g / wet.glow;   // (a new world finish hides most of the inner bell: it tells the same)
   }
   function dry(k) {
     dryK = k;
@@ -2180,6 +2242,7 @@ export function buildCharacter(look, heightMeters) {
     outer.roughness = wet.rough + (DRY.rough - wet.rough) * k;
     outer.clearcoatRoughness = wet.coat + (DRY.rough - wet.coat) * k;
     outer.color.copy(wet.color).lerp(DRY.tint, 0.5 * k);
+    if (skin) skin.uniforms.uDry.value = k;
   }
   function wince(s = GLOW.wince) { winceT = Math.max(winceT, s); }
   function joy(s = GLOW.joy) { joyT = Math.max(joyT, s); impactV -= GLOW.joyBounce; pulse(0.45); }
