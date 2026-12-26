@@ -40,7 +40,7 @@ export const LAST = {
     if (t < down) { this.grounded(dt); this.reach(dt, 0, 0, 1.1); W.stun = 0.5 * smooth(0, 0.3, t) * smooth(down, down * 0.6, t); M.ribs = smooth(down * 0.4, down, t); W.low = 0.6 * M.ribs; this.square(dt, P, 5); }
     else { const k = clamp((t - down) / 0.55); this.at.set(0, this.y0 + 0.16 * sin(PI * min(1, k * 1.25)) - 0.5 * k * k, 0); M.air = true; W.gather = 1; W.dim = k; M.likeness.show = 1 - k; if (this.now(down + 0.45)) this.thud(0, 0, 1.6); }
     if (this.now(T * 0.45)) { this.sea.show(true); this.say('stands'); juice.shake(LOOK.num('farbell-stands-shake', 0.5)); } if (t > T * 0.45) { G.x = smooth(T * 0.42, T * 0.86, t); G.burn = smooth(T * 0.82, T * 0.95, t); if (Math.random() < dt * 30) { const a = Math.random() * 6.3; this.coast.ripples?.push(cos(a) * 0.45, sin(a) * 0.45, 0.06, 1); } }
-    else G.burn = 0; if (t > T) { this.part = 3; for (const s of this.selves.list) { s.show = 0; s.go = null; } this.next(); }
+    else G.burn = 0; this.tide.mirror.uGather.value = smooth(T * 0.3, T * 0.7, t); if (t > T) { this.part = 3; for (const s of this.selves.list) { s.show = 0; s.go = null; } this.next(); }
   },
 
   // ---------------------------------------------------------------- what falls out of it
@@ -85,9 +85,10 @@ export const LAST = {
   // The walls it has held back all this while are let go, from every side but one. Behind that one it is dry; then hop the wash
   longwave(dt, P) {
     const S = this.skill('longwave'), A = this.A, G = this.to3, T = this.wind(S), t = this.st, on = t - T, land = this.tide.landSide, yaws = [PI / 2, -PI / 2, 0, PI];
-    if (this.was === 0) { const sides = [0, 1, 2, 3].filter((i) => i !== land); A.dark = sides.sort((a, b) => abs(turn(yaws[a] - atan2(P.x, P.z))) - abs(turn(yaws[b] - atan2(P.x, P.z))))[1 + (Math.random() < 0.5)] ?? sides[0]; A.yaw = yaws[A.dark]; A.falls = sides.filter((i) => i !== A.dark); A.w = this.sign('wedge', 0, 0, { r: ARENA, half: PI - S.safe, height: 1, yaw: A.yaw + PI }); this.say('wave-up', this.at, T); }
-    const k = clamp(t / T), run = smooth(0, S.falls, on) - smooth(S.falls + 0.5, S.falls + 2.3, on); A.w?.set(k); G.hot = 0.5 * k * (on < 0); G.burn = 0.6 + 0.6 * k; G.x = 1 + 0.08 * k * (on < 0); G.lean = 0;
-    for (const i of [0, 1, 2, 3]) if (i !== land) this.tide.wall(i, i === A.dark ? 0 : max(0.1 * smooth(0, 1, k) * (on < S.falls ? 1 : run), run), 1 + 0.35 * smooth(0, 0.9, k) * (1 - smooth(S.falls + 1, S.falls + 2.3, on)), i === A.dark ? smooth(0, 0.35, k) * smooth(S.falls + 2.3, S.falls + 1.2, on) : 0);
+    if (this.was === 0) { const sides = [0, 1, 2, 3].filter((i) => i !== land); A.dark = sides.sort((a, b) => abs(turn(yaws[a] - atan2(P.x, P.z))) - abs(turn(yaws[b] - atan2(P.x, P.z))))[1 + (Math.random() < 0.5)] ?? sides[0]; A.yaw = yaws[A.dark]; A.falls = sides.filter((i) => i !== A.dark); A.w = this.sign('wedge', 0, 0, { r: ARENA, half: PI - S.safe, height: 1, yaw: A.yaw + PI, wash: S.wash }); this.say('wave-up', this.at, T); }
+    const k = clamp(t / T), over = clamp((on - S.falls) / 1.5), run = smooth(0, S.falls, on); A.w?.set(k); G.hot = 0.5 * k * (on < 0); G.burn = 0.6 + 0.6 * k; G.x = 1 + 0.08 * k * (on < 0); G.lean = 0;
+    // (it falls in to the middle, washes on over the land's side as it thins, and stands up again from where it stood)
+    if (over < 1) for (const i of [0, 1, 2, 3]) if (i !== land) this.side(i, i === A.dark ? 0 : max(0.12 * smooth(0, 1, k), run) + 0.8 * over, i === A.dark ? 1 : over < 0.98 ? (1 + 0.4 * smooth(0, 0.9, k)) * (1 - 0.8 * run) * (1 - over) : 0, i === A.dark ? smooth(0, 0.35, k) * smooth(S.falls + 2.3, S.falls + 1.2, on) : 0);
     if (this.now(T)) { this.say('wave', this.at); this.shake('wave', 0.7); }
     if (on > S.falls * 0.55 && !A.hit) { const a = abs(turn(atan2(P.x, P.z) - A.yaw)), safe = hypot(P.x, P.z) > 0.2 && a < S.safe + this.body.radius / max(0.2, hypot(P.x, P.z)); A.hit = true; this.unsign(A.w); A.w = null; if (!safe) this.struck(S.dmg, _a.copy(P).addScaledVector(_b.set(sin(A.yaw), 0, cos(A.yaw)), -0.5), S.knock, 'longwave', 0.2); }
     if (this.now(T + S.falls + 0.15)) for (const w of [-0.75, 0, 0.75]) { const n = this.waves.all.length; this.waves.send(0, 0, A.yaw + w, 0.42, 0.3, ARENA + 0.2, S.ringSpeed, S.ringHeight); if (this.waves.all.length > n) Object.assign(this.waves.all[n], { dmg: S.ringDmg, knock: S.ringKnock, what: 'longwave-ring' }); }
@@ -101,17 +102,17 @@ export const LAST = {
     if (this.was === 0) { this.say('swallow', this.at, T); A.w = this.sign('ring', 0, 0, { r: ARENA + 0.06, inner: (ARENA + 0.06) * 0.9, height: 0.4 }); for (const q of this.fallen) this.unmark(q.w); this.fallen.length = 0; }
     if (on < 0) { const k = t / T; A.w.set(k); G.x = 1.12; G.wide = 2.5 * smooth(0.12, 0.6, k); G.hem = smooth(0.4, 1, k); G.lean = 0; G.burn = 1.2; G.hot = k; if (k > 0.75) this.inner.go(this, smooth(0.75, 1, k), 0); return; }
     if (this.now(T) || !this.inside_) {
-      this.inside_ = true; this.unsign(A.w); this.say('inside'); this.shake('swallow', 0.4); this.coast.hush?.(true); bus.emit('coast_swallowed', { on: true }); this.sea.show(false); this.selves.list.forEach((s, i) => { Object.assign(s, { out: false, down: 1, hot: 0, low: 0, go: null, lean: 0.3, side: (this.kept || []).includes(s) ? 1 : 0 }); s.round = i / 14 * PI * 2; s.up = 0.25 + 1.0 * ((i * 0.618) % 1); s.off = 0.7 + 0.7 * ((i * 0.382) % 1); });
+      this.inside_ = true; this.unsign(A.w); this.shake('swallow', 0.4); this.coast.hush?.(true); bus.emit('coast_swallowed', { on: true }); this.sea.show(false); this.tide.mirror.uWell.value = 0; this.selves.list.forEach((s, i) => { Object.assign(s, { out: false, down: 1, hot: 0, low: 0, go: null, lean: 0.3, side: (this.kept || []).includes(s) ? 1 : 0 }); s.round = i / 14 * PI * 2; s.up = 0.25 + 1.0 * ((i * 0.618) % 1); s.off = 0.7 + 0.7 * ((i * 0.382) % 1); });
     }
     G.x = 1.12; G.wide = 2.5; G.hem = 1; G.low = 0; G.burn = 0; const left = clamp(1 - on / S.secs); this.inner.go(this, 1, 1 - left); this.model.likeness.show = 0; this.model.ribs = 0.4 + 0.4 * abs(sin(this.t * (2 + 3 * (1 - left))));
     this.core.set(0.4 * sin(this.t * 0.35), this.y0 + S.high + 0.05 * sin(this.t * 0.8), 0.4 * cos(this.t * 0.35)); if (J.velocity) { J.velocity.y = max(J.velocity.y, -S.sinks); J.airJumps = max(J.airJumps, 1); }
     for (const s of this.selves.list) { s.round += dt * 0.09; s.show = min(1, s.show + dt); s.at.set(sin(s.round) * s.off, this.y0 + s.up + 0.05 * sin(this.t * 0.7 + s.i), cos(s.round) * s.off); s.face = s.round + PI / 2 + 0.5 * sin(this.t * 0.4 + s.i); }
-    if ((A.beat = (A.beat ?? 0) - dt) <= 0) { A.beat = 0.5 + 0.7 * left; this.say('heart', this.core, 1 - left); } if (on > S.secs) this.outcome('missed');
+    if ((A.hum = (A.hum ?? 0) - dt) <= 0) { A.hum = 5; this.say('inside'); } if ((A.beat = (A.beat ?? 0) - dt) <= 0) { A.beat = 0.5 + 0.7 * left; this.say('heart', this.core, 1 - left); } if (on > S.secs) this.outcome('missed');
   },
   // how the Swallow came out (OUTCOMES): everything after it asks here
   outcome(how) { if (this.state !== 'swallow') return; this.ended = how; this.go(OUTCOMES[how]); },
   // out of the water again, for good or not
-  let_out() { this.inside_ = false; this.coast.hush?.(false); bus.emit('coast_swallowed', { on: false }); },
+  let_out() { this.inside_ = false; this.tide.mirror.uWell.value = 1; this.coast.hush?.(false); bus.emit('coast_swallowed', { on: false }); },
   spit(dt, P) {
     const S = this.skill('swallow'), G = this.to3, t = this.st; if (this.was === 0) { this.let_out(); this.say('spit'); this.sea.show(true); this.last.swallow = -9; this.struck(S.dmg, _a.set(0, this.y0, 0), S.knock, 'swallow', 0.25); this.shake('swallow', 0.5); this.S3.v = -1; }
     this.inner.go(this, 1 - smooth(0, 0.6, t), 0); for (const s of this.selves.list) s.show = max(0, 1 - t * 2); G.wide = 0; G.hem = 0; if (t > S.rest) { this.inner.go(this, 0, 0); this.next(); }
@@ -135,7 +136,7 @@ export const LAST = {
 export class Inner {
   constructor(coast) {
     const g = new THREE.SphereGeometry(1, 40, 20), c = (n, d) => ({ value: new THREE.Color(LOOK.color(n, d)).convertSRGBToLinear() }); 
-    this.uniforms = { ...coast.uniforms, uMid: { value: new THREE.Vector3() }, uHow: { value: new THREE.Vector2() }, uDeep: c('farbell-inside-deep', '#0d3a3c'), uClear: c('farbell-inside-light', '#7fd8b8') };
+    this.uniforms = { ...coast.uniforms, uMid: { value: new THREE.Vector3() }, uHow: { value: new THREE.Vector2() }, uDeep: c('farbell-inside-deep', '#072a30'), uClear: c('farbell-inside-light', '#63bfa6') };
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ name: 'in the Farbell', uniforms: this.uniforms, side: THREE.BackSide, vertexShader: INNER_V, fragmentShader: INNER_F })); this.mesh.name = 'in the Farbell'; this.mesh.frustumCulled = false; this.mesh.renderOrder = 1; this.mesh.visible = false; this.mesh.userData.noCollide = this.mesh.userData.noCameraFade = true; coast.root.add(this.mesh);
   }
   go(fight, k, dim) { this.mesh.visible = k > 0.001; this.uniforms.uMid.value.set(0, fight.y0, 0); this.uniforms.uHow.value.set(k, dim); }
@@ -155,8 +156,8 @@ void main() {
   vec3 p = vW - uMid; float up = clamp(p.y / 2.9, 0.0, 1.0), a = atan(p.z, p.x); vec4 n = texture2D(uNoise, p.xz * 0.23 + vec2(uT * 0.02, p.y * 0.31 - uT * 0.03)); if (uHow.x * 1.35 < 0.15 + n.r * 0.6 + n.b * 0.45) discard;
   vec3 v = normalize(vW - cameraPosition); float shafts = texture2D(uNoise, vec2(a * 0.9549 + uT * 0.011, 0.31 + uT * 0.004)).g * texture2D(uNoise, vec2(a * 2.2282 - uT * 0.019, 0.77)).b, lit = pow(clamp(0.5 + 0.55 * v.y, 0.0, 1.0), 1.7);
   vec3 col = mix(uDeep, uClear, lit * (0.7 + 0.5 * n.g)) * (0.35 + 0.9 * lit) + uClear * shafts * shafts * smoothstep(0.02, 0.5, up) * 1.1;
-  if (p.y < 0.02) { vec2 q = p.xz; float w1 = texture2D(uNoise, q * 0.8 + uT * 0.05).r, w2 = texture2D(uNoise, q * 0.93 - uT * vec2(0.04, 0.055)).r, net = pow(1.0 - min(1.0, abs(w1 - w2) * 7.0), 4.0); col = mix(uDeep * 0.8, uClear * 0.3, 0.4 * n.g) + uClear * net * 0.3 * smoothstep(2.6, 0.4, length(q)); }      // the sand under it, with the light broken up on it
-  float near = exp(-dot(vW - uJ, vW - uJ) * 1.6); col = mix(col, col * 0.05 + uJellyColor * near * 0.12, uHow.y * uHow.y * 0.96);
+  if (p.y < 0.02) { vec2 q = p.xz; float w1 = texture2D(uNoise, q * 1.9 + uT * 0.05).r + 0.4 * texture2D(uNoise, q * 5.3 - uT * 0.07).g, w2 = texture2D(uNoise, q * 2.23 - uT * vec2(0.04, 0.055)).r + 0.4 * texture2D(uNoise, q * 4.7 + uT * 0.05).b, net = pow(1.0 - min(1.0, abs(w1 - w2) * 3.2), 3.0); col = mix(uDeep * 0.8, uClear * 0.22, 0.5 * n.g) + uClear * net * 0.13 * smoothstep(2.4, 0.2, length(q)); }      // the sand under it, with the light broken up on it
+  float near = exp(-dot(vW - uJ, vW - uJ) * 1.6); col = mix(col, col * 0.05 + uJellyColor * near * 0.12, pow(uHow.y, 1.4) * 0.97);
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

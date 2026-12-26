@@ -1430,8 +1430,8 @@
   --farbell-pale: #b4c0d4;       --farbell-selves: 1.7 0.5 0.9 0.9;   /* the past selves; how bright, how solid, the thread of whose they are, the light in their eyes */
   /* the sea gone out, for its fight (farbell-tide.js) */
   --farbell-tide: 3;                       /* s the arrival takes: the jelly is carried, then it has control again */
-  --farbell-wall-look: 1.95 7 0.9 0.55;    /* the sea standing back: how high (m), how far out (m), how much light comes through it, how bright the drowned in it are */
-  --farbell-floor-look: 0.75 0.52 1 1;     /* the floor: how light the sand is, how much of it stands out of the water, how strong the mirror, how much that is broken far off */
+  --farbell-wall-look: 2.75 6 0.95 0.4;    /* the sea standing back: how high (m), how far out (m), how much light comes through it, how bright the drowned in it are */
+  --farbell-floor-look: 0.5 0.34 1.1 1;     /* the floor: how light the sand is, how much of it stands out of the water, how strong the mirror, how much that is broken far off */
   --farbell-lights: 0.8;                   /* how bright the drowned lie there */
   --farbell-likeness-first: 7;             /* how many times its size its likeness is as it walks in */
   --farbell-camera-distance: 1.5;  --farbell-camera-distance-phone: 1.5;  --farbell-camera-tilt: 0.13;  --farbell-camera-ahead: 1.2;  --farbell-camera-wide: 10;  --farbell-camera-rise: 0.5;  --farbell-camera-blur: 0.25;
@@ -1751,7 +1751,7 @@
   --hostile-nightmantle: #a24bff;   /* the Nightmantle's: violet */
   --hostile-holdfast: #ff2438;      /* the Holdfast's: red */
   --hostile-broodkeeper: #ff2f9e;   /* the Broodkeeper's: pink */
-  --hostile-farbell: #ff6208;       /* the first soldier's: orange (nearest to the bugs' amber: test this one first) */
+  --hostile-farbell: #ff2000;       /* the first soldier's. It comes out a deep, true orange on screen (#ff4000 and up come out gold, #ff2438 rose) */
   --hostile-stillclaw: #ff7a00;   /* everything of the Stillclaw's, and of the jellies it wears: gold (measure it on the salt: the picture brightens a Warning) */
   --headphones-shove: #f4f8ff;   /* the Headphones' shove waves: white (they shove, they don't hurt) */
   --headphones-wave-warning: 0.15; /* how strongly a shove wave's white floor strip shows (white blooms on the glass table: kept faint; it shoves, never hurts, so it stays under the hurting Warnings), */
