@@ -1417,6 +1417,13 @@
   --coast-hatchling: #3b4048;    --coast-hatchling-edge: #8d9196;   /* a hatchling's shell, and the pale rim of that and its flippers */
 
 
+  /* the coast: what is in its air (coast-air.js) */
+  --coast-air-mist: #8797b6;     --coast-air-mist-look: 12 0.6;   /* the ribbons of sea mist; how many there are about, and how thick */
+  --coast-air-light: #9cc6e0;    --coast-air-light-look: 30 0.5;  /* the lights that go inland from the Well (they are half this, half --coast-well-light); how many, how bright: never as bright as a bug */
+  --coast-air-flock: 40;         --coast-air-bird: #3f3d47;       --coast-air-bird-under: #8f94a0;   /* how many of the small birds; their backs, and their pale sides as they turn */
+  --coast-air-sand: 0.6;         /* how much sand smokes along the ground in a gust */
+
+
   /* the coast: what swims there (coast-swimmers.js) */
   --coast-swim-back: #1c2a33;    --coast-swim-side: #9fb2bd;     --coast-swim-ray: #57504a;     /* a fish from above and from its side; a ray, near the sand's own colour */
   --coast-swim-far: #141b2c;     /* the back and the seabirds far out (the Loosed have --coast-well-loosed: they are the same jellies) */
@@ -1458,6 +1465,13 @@
   --holdfast-camera-ahead-phone: 0.2;
   --holdfast-warning-glow: 0.5;        /* how bright its Warnings are: at the others' 1.45 its red goes pink */
   /* the Broodkeeper */
+  --broodkeeper-olive: #6b6a42;  --broodkeeper-gold: #a88a4c;    --broodkeeper-plum: #4a2b45;   --broodkeeper-ridge: #cbbb94;  --broodkeeper-bar: #8f83b4;   --broodkeeper-thin: #7c5a5c;   /* his skin: its clouds, the bone along his rings, the bars down his sides; and beneath the leaves he tears off */
+  --broodkeeper-iris: #e9b45a;   --broodkeeper-pearl-a: #f2e4dc; --broodkeeper-pearl-b: #c9cfe6; --broodkeeper-egg: #ff9a5e;   /* his eyes; the pearl round an egg, and the light inside */
+  --broodkeeper-leaf-a: #4c5a3a; --broodkeeper-leaf-b: #a08a44;  --broodkeeper-leaf-tip: #a85c58; --broodkeeper-leaf-edge: #4d2f48;   /* his leaves; the weed's are the same, --broodkeeper-weed of them as bright */
+  --broodkeeper-weed: 0.42;      --broodkeeper-rim: 0.35;        --broodkeeper-flash: 0.09;     --broodkeeper-detail: 2.4;   /* the weed; how bright the pearl's edge on him; a hit; how far off his thorns and fins are no longer drawn (m) */
+  --broodkeeper-young: #ffc48a;  --broodkeeper-young-tip: #f2e4dc; --broodkeeper-hatch-every: 5 9;   /* those that hatch once he is well, and the s between one and the next */
+  --broodkeeper-dust: #c9b49a #a8937c #e2d2ba;   --broodkeeper-leaf-bits: #8a7a3c #5c6640 #a0584e;
+  --broodkeeper-camera-distance: 0.95;   --broodkeeper-camera-distance-phone: 0.98;   --broodkeeper-camera-tilt: 0.62;   --broodkeeper-camera-tilt-phone: 0.7;   --broodkeeper-camera-ahead: 0.2;   --broodkeeper-camera-ahead-phone: 0.2;   /* his fight view */
   /* the first soldier */
 
   /* --- the dawn (act 4's living room): each value at 6:00 AM, then "-late" at 8:00 AM; the look moves between

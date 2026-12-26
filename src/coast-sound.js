@@ -61,6 +61,23 @@ export const SOUNDS = {
   'well-breath': { level: 0.06, reach: 60, gap: 2, long: 6, takes: 2, sure: true, play(c, out, t, n, hard, take) {
     tone(c, out, t, 58.27, 116.5, 6, 0.8); hiss(c, out, n, t, 180, 900, 0.8, 6, 0.55, 2.6); [116.5, 174.6, 233.1, 349.2, 466.2, 698.5].forEach((f, i) => { const at = t + 0.5 + 0.55 * i; tone(c, aside(c, out, ((i + take) % 2 ? 1 : -1) * 0.12 * i), at, f, f * 1.122, 2.6, 0.32 / (1 + 0.3 * i)); }); for (let i = 0; i < 5; i++) plink(c, aside(c, out, rnd(-0.6, 0.6)), t + 3.4 + i * rnd(0.2, 0.4), 932 * [1, 1.122, 1.335, 1.5, 1.68][i], 0.08, 0.5);
   } },
+  // --- what is in the air (coast-air.js). A plover a long way off over the flats: two notes, or three, each falling away; and the terns out at sea, quarrelling
+  'far-plover': { level: 0.019, reach: 14, gap: 2, long: 2, takes: 3, play(c, out, t, n, hard, take) { const f = rnd(1180, 1420); for (let i = 0; i < 2 + (take === 2 ? 1 : 0); i++) pipe(c, out, t + i * (0.46 + 0.05 * take), [f * (0.92 + 0.05 * take), f * 1.06, f * 0.8], 0.4 - 0.04 * i, 0.6 - 0.14 * i); } },
+  'far-terns': { level: 0.011, reach: 14, gap: 2, long: 2, takes: 3, play(c, out, t, n, hard, take) { for (let i = 0, at = t; i < 3 + take; i++, at += rnd(0.16, 0.42)) { const to = aside(c, out, rnd(-0.6, 0.6)), f = rnd(2100, 2600), k = rnd(0.25, 0.5); pipe(c, to, at, [f, f * 1.12, f * 0.78], 0.13, k); hiss(c, to, n, at, f * 1.4, f, 3, 0.11, k * 0.5, 0.02); } } },
+  // wet sand as the water goes down out of it: a tick, a few more, one small bubble let go
+  'wet-ticks': { level: 0.024, reach: 2.6, gap: 0.5, takes: 3, play(c, out, t, n, hard, take) { for (let i = 0, at = t; i < 4 + 2 * take; i++, at += rnd(0.05, 0.26)) hiss(c, aside(c, out, rnd(-0.7, 0.7)), n, at, rnd(2600, 4800), 2400, 4, 0.012, rnd(0.3, 0.9)); bubbles(c, out, t + 0.5, 1 + take, 0.5, 380, 720, 0.3); } },
+  // a gust comes over the sand, goes by, and is gone: air first, then the dry grains it carries
+  'gust-by': { level: 0.05, reach: 4, gap: 1.5, long: 3.2, takes: 2, own: true, play(c, out, t, n, hard, take) { hiss(c, out, n, t, 260, 620 + 90 * take, 0.6, 1.5, 0.8, 1.2, 'lowpass'); hiss(c, out, n, t + 1.2, 620, 230, 0.6, 1.8, 0.7, 0.25, 'lowpass'); hiss(c, out, n, t + 0.7, 3600, 5200, 0.8, 1.7, 0.1 + 0.08 * hard, 0.8); } },
+  // forty small birds go by: all their wings at once, coming and going, and one thin word among them
+  'flock-over': { level: 0.034, reach: 3.5, gap: 2, long: 1.8, takes: 2, own: true, play(c, out, t, n, hard, take) { for (let i = 0; i < 24; i++) { const u = i / 23; hiss(c, aside(c, out, (u - 0.5) * (take ? 1.5 : -1.5)), n, t + 1.25 * u + rnd(0, 0.03), rnd(900, 1500), 600, 0.8, 0.06, 0.7 * Math.sin(Math.PI * u) ** 1.5, 0.02); } hiss(c, out, n, t, 700, 1300, 0.7, 1.4, 0.35, 0.6); const f = rnd(2700, 3100); pipe(c, out, t + 0.62, [f, f * 1.1, f * 0.95], 0.06, 0.16); } },
+  // what lives in the sand gets out of the way: a patter, dry and very small
+  'hoppers-go': { level: 0.032, reach: 3, gap: 0.6, takes: 3, play(c, out, t, n, hard, take) { for (let i = 0; i < 5 + 2 * take; i++) hiss(c, aside(c, out, rnd(-0.5, 0.5)), n, t + rnd(0, 0.42), rnd(3200, 5200), 2800, 2.5, 0.01, rnd(0.3, 0.8)); } },
+  // what each high ground answers the wind with. The black columns: one long low breath up through all their pipes, and spray falling back
+  'columns-breathe': { level: 0.05, reach: 11, gap: 4, long: 3.6, takes: 2, play(c, out, t, n, hard, take) { const f = [58.27, 65.4][take]; pipe(c, out, t, [f, f * 1.02, f * 0.98], 3, 0.8); pipe(c, out, t + 0.1, [f * 3, f * 3.03, f * 2.97], 2.6, 0.16); hiss(c, out, n, t, f * 4, f * 6, 3, 2.4, 0.5, 1); hiss(c, out, n, t + 1.4, 3000, 1500, 0.6, 1.7, 0.14, 0.4); } },
+  // the great dune: a hum under the hearing's edge, and its crest running off in the wind
+  'crest-smokes': { level: 0.044, reach: 10, gap: 4, long: 3.4, takes: 2, play(c, out, t, n, hard, take) { const f = [87.3, 98][take]; [1, 1.012, 2].forEach((k, i) => pipe(c, out, t, [f * k * 0.98, f * k, f * k * 0.97], 2.9, [0.5, 0.4, 0.12][i])); hiss(c, out, n, t + 0.4, 2600, 4200, 0.7, 2.6, 0.16, 1.3); } },
+  // the eaten sandstone: wind across one hole after another, a horn on a coast where there are no ships
+  'comb-horn': { level: 0.042, reach: 12, gap: 4, long: 3.8, takes: 3, play(c, out, t, n, hard, take) { const f = [174.6, 155.6, 196][take]; pipe(c, out, t, [f * 0.985, f, f * 0.99], 2.2, 0.5); pipe(c, out, t + 0.05, [f * 1.497, f * 1.5, f * 1.49], 1.9, 0.12); hiss(c, out, n, t, f * 2, f * 2.1, 7, 2.2, 0.9, 0.7); const low = f * 0.749; pipe(c, out, t + 1.9, [low, low * 1.005, low * 0.985], 1.8, 0.36); hiss(c, out, n, t + 1.9, low * 2, low * 2, 7, 1.7, 0.6, 0.5); } },
 };
 
 // What fights here has its own, put into SOUNDS under its own name
@@ -141,9 +158,49 @@ Object.assign(SOUNDS, {
   })(),
   // the Holdfast's
   ...HOLDFAST,
-  // the Broodkeeper's
+  // the Broodkeeper's: SONG, the notes of the wind in the Comb (ambience.js), low to high; reed: his voice
+  // his voice is a reed under water: a short glad creak when he sees you; a long cry when he wakes; one that breaks as his leaves come off; and small ones when he's hurt
+  'brood-stir': { level: 0.045, reach: 4, gap: 0.6, long: 0.7, takes: 3, own: true, play(c, out, t, n, hard, take) { const f = [262, 294, 233][take] * rnd(0.97, 1.03); reed(c, out, t, [f, f * 1.12, f * 1.4, f * 1.33], 0.5, 0.6); hiss(c, out, n, t, 2600, 1700, 0.9, 0.3, 0.14, 0.06); } },
+  'brood-call': { level: 0.085, reach: 8, gap: 1.5, long: 1.6, takes: 2, own: true, play(c, out, t, n, hard, take) { const f = [233, 262][take]; reed(c, out, t, [f, f * 1.5, f * 1.42, f * 0.89], 1.25, 0.7); reed(c, aside(c, out, 0.3), t + 0.03, [f * 1.01, f * 1.53, f * 1.4, f * 0.9], 1.2, 0.35); hiss(c, out, n, t, 900, 500, 0.8, 1.1, 0.2, 0.2); } },
+  'brood-tear': { level: 0.1, reach: 9, gap: 1.5, long: 2, takes: 2, own: true, play(c, out, t, n, hard, take) {
+    const f = [277, 311][take]; reed(c, out, t, [f, f * 1.9, f * 1.6, f * 1.85, f * 0.75], 1.5, 0.75); reed(c, out, t + 0.05, [f * 1.06, f * 2.0, f * 1.5, f * 1.78, f * 0.7], 1.45, 0.45); for (let i = 0; i < 9; i++) hiss(c, aside(c, out, rnd(-0.6, 0.6)), n, t + 0.1 * i + rnd(0, 0.05), rnd(1500, 2600), 900, 1.3, 0.09, 0.4, 0.01);
+  } },
+  'brood-hurt': { level: 0.06, reach: 5, gap: 0.3, long: 0.6, takes: 3, own: true, play(c, out, t, n, hard, take) { const f = [330, 370, 294][take] * rnd(0.96, 1.05); reed(c, out, t, [f * 1.3, f * 1.5, f * 0.9], 0.2 + 0.22 * hard, 0.75); for (let i = 0; i < 3; i++) tone(c, out, t + 0.03 + i * 0.045, 1900 + 260 * i, 1700 + 260 * i, 0.05, 0.12); } },
+  'brood-fall': { level: 0.06, reach: 8, gap: 2, long: 1.8, takes: 2, own: true, play(c, out, t, n, hard, take) { reed(c, out, t, [262, 247, 196, take ? 175 : 165], 1.5, 0.6); hiss(c, out, n, t + 0.3, 700, 260, 0.7, 1.2, 0.3, 0.3); } },
+  // his nose against one pearl, and what answers inside it
+  'brood-count': { level: 0.032, reach: 3.5, gap: 0.12, takes: 3, own: true, play(c, out, t, n, hard, take) { const f = SONG[2 + Math.round(3 * hard)] * [1, 1.004, 0.996][take]; knock(c, out, n, t, 1500 + 500 * hard, 0.35); tone(c, out, t + 0.012, f, f, 0.34, 0.3); tone(c, out, t + 0.012, f * 2.76, f * 2.76, 0.12, 0.08); } },
+  // Sip: he sets himself, the air goes by you to him, his mouth shuts
+  'brood-draw': { level: 0.05, reach: 4, gap: 0.5, long: 0.8, takes: 2, own: true, play(c, out, t, n, hard, take) { hiss(c, out, n, t, 700, 2100 + 300 * take, 1.6, 0.7, 0.6, 0.6); for (let i = 0; i < 6; i++) hiss(c, out, n, t + 0.1 * i, 3200, 2400, 2, 0.03, 0.25); } },
+  'brood-sip': { level: 0.095, reach: 5, gap: 0.5, long: 0.6, takes: 2, own: true, play(c, out, t, n, hard, take) { hiss(c, out, n, t, 420, 2600 + 300 * take, 1.8, 0.46, 1, 0.34); hiss(c, out, n, t, 1500, 5200, 0.8, 0.45, 0.3, 0.38); tone(c, out, t, 150, 520, 0.44, 0.35); } },
+  'brood-snap': { level: 0.09, reach: 5, gap: 0.3, takes: 3, own: true, play(c, out, t, n, hard, take) { const f = [420, 480, 380][take]; tone(c, out, t, f, f * 0.4, 0.07, 1); knock(c, out, n, t, 1250, 0.7); hiss(c, out, n, t, 2800, 700, 0.8, 0.12, 0.6, 0.003); tone(c, out, t + 0.03, 120, 60, 0.18, 0.6); } },
+  // Whistle: a breath, long and deep; each hole's own note as the wind finds it (size: which hole); and the wind out of it
+  'brood-breath': { level: 0.06, reach: 4.5, gap: 0.5, long: 0.8, takes: 2, own: true, play(c, out, t, n, hard, take) { hiss(c, out, n, t, 380, 950 + 120 * take, 1, 0.62, 0.9, 0.46); hiss(c, out, n, t, 1900, 3300, 0.8, 0.55, 0.22, 0.45); } },
+  'brood-whistle': { level: 0.06, reach: 7, gap: 0.12, long: 0.8, takes: 2, own: true, play(c, out, t, n, hard, take) { const f = SONG[1 + Math.round(3 * hard)] * (take ? 1.003 : 0.997); pipe(c, out, t, [f * 0.94, f, f * 1.005], 0.62, 0.75); pipe(c, out, t, [f * 1.89, f * 2, f * 2.01], 0.6, 0.18); hiss(c, out, n, t, f * 1.4, f * 2, 3, 0.62, 0.5, 0.3); } },
+  'brood-blow': { level: 0.095, reach: 7, gap: 0.12, long: 0.7, takes: 3, own: true, play(c, out, t, n, hard, take) { hiss(c, out, n, t, 1500, 420, 0.7, 0.42 + 0.05 * take, 1, 0.015); hiss(c, out, n, t, 320, 150, 0.7, 0.4, 0.8, 0.02, 'lowpass'); tone(c, out, t, 150 + 40 * hard, 70, 0.22, 0.5); hiss(c, out, n, t + 0.1, 4200, 2600, 0.7, 0.4, 0.2, 0.05); } },
+  // Drift: he goes out with a sigh of leaves; the weed bows; the pearls light; he strikes
+  'brood-gone': { level: 0.05, reach: 5, gap: 0.5, long: 0.8, takes: 2, own: true, play(c, out, t, n, hard, take) { hiss(c, out, n, t, 3200, 900 + 200 * take, 0.8, 0.65, 0.7, 0.05); [0, 1, 2, 3].forEach((i) => tone(c, out, t + 0.07 * i, SONG[5 - i], SONG[5 - i] * 0.97, 0.2, 0.12)); } },
+  'brood-rustle': { level: 0.045, reach: 4.5, gap: 0.2, long: 0.7, takes: 3, own: true, play(c, out, t, n, hard, take) { for (let i = 0; i < 6 + take; i++) hiss(c, aside(c, out, rnd(-0.5, 0.5)), n, t + 0.07 * i + rnd(0, 0.04), rnd(1700, 3200), 1300, 0.9, 0.13, 0.55 * Math.sin(Math.PI * (i + 1) / (8 + take)), 0.04); } },
+  'brood-glow': { level: 0.07, reach: 6, gap: 0.4, long: 0.8, takes: 2, own: true, play(c, out, t, n, hard, take) { [1, 1.06, 1.5, 2.12].forEach((k, i) => tone(c, out, t + 0.035 * i, SONG[2] * k * (take ? 1.01 : 1), SONG[2] * k * 1.12, 0.55, 0.3 / (1 + 0.4 * i))); hiss(c, out, n, t, 2200, 5200, 1.2, 0.5, 0.3, 0.42); } },
+  'brood-lash': { level: 0.1, reach: 6, gap: 0.3, long: 0.6, takes: 3, own: true, play(c, out, t, n, hard, take) { hiss(c, out, n, t, 900, 3600, 1.1, 0.11, 0.9, 0.07); knock(c, out, n, t + 0.09, 950 + 90 * take, 0.8); tone(c, out, t + 0.09, 170, 62, 0.26, 0.9); hiss(c, out, n, t + 0.09, 1900, 500, 0.6, 0.3, 0.7, 0.004); } },
+  // Swing: his tail takes the stone and takes his weight; and over he comes
+  'brood-creak': { level: 0.055, reach: 5, gap: 0.4, long: 0.8, takes: 2, own: true, play(c, out, t, n, hard, take) { for (let i = 0; i < 9; i++) { const at = t + 0.06 * i + rnd(0, 0.02), f = 210 + 22 * i + 20 * take; tone(c, out, at, f, f * 1.1, 0.035, 0.4, 'triangle'); hiss(c, out, n, at, f * 4, f * 3, 3, 0.02, 0.35); } } },
+  'brood-swoop': { level: 0.095, reach: 6, gap: 0.3, long: 0.9, takes: 2, own: true, play(c, out, t, n, hard, take) { hiss(c, out, n, t, 380, 1500 + 200 * take, 1, 0.42, 1, 0.3); hiss(c, out, n, t + 0.34, 1500, 420, 1, 0.45, 0.8, 0.03); reed(c, out, t, [349, 415, 330], 0.55, 0.3); } },
+  // Curl: every spine at once
+  'brood-spines': { level: 0.1, reach: 6, gap: 0.3, long: 0.6, takes: 3, own: true, play(c, out, t, n, hard, take) { for (let i = 0; i < 7; i++) knock(c, aside(c, out, rnd(-0.5, 0.5)), n, t + 0.008 * i, 1300 + 190 * i + 60 * take, 0.5); tone(c, out, t, 190, 70, 0.24, 0.9); hiss(c, out, n, t, 3400, 900, 0.7, 0.3, 0.8, 0.004); [0, 1, 2].forEach((i) => tone(c, out, t + 0.03, SONG[4 + i] * 1.03, SONG[4 + i] * 1.02, 0.34, 0.07)); } },
+  // well: the shell goes off his eggs, up him to his nose; one of them is out; and the Comb, that had one note, has another (size: how many have gone)
+  'brood-well': { level: 0.06, reach: 12, gap: 3, long: 3.4, takes: 2, own: true, play(c, out, t, n, hard, take) { SONG.slice(take, 6 + take).forEach((f, i) => { tone(c, aside(c, out, 0.15 * (i % 2 ? 1 : -1)), t + 0.4 * i, f, f, 1.2, 0.3 / (1 + 0.25 * i)); plink(c, out, t + 0.4 * i, f * 2, 0.12, 0.3); }); hiss(c, out, n, t, 500, 2400, 0.9, 2.8, 0.25, 2); } },
+  'brood-hatch': { level: 0.05, reach: 4, gap: 0.4, long: 0.8, takes: 3, sure: true, play(c, out, t, n, hard, take) { knock(c, out, n, t, 1700 + 120 * take, 0.6); knock(c, out, n, t + 0.09, 2100, 0.5); for (let i = 0; i < 3 + take; i++) plink(c, out, t + 0.18 + 0.075 * i, SONG[3 + (i + take) % 4] * 2, 0.25 / (1 + 0.3 * i), 0.22); pipe(c, out, t + 0.3, [1865, 2350, 2093], 0.3, 0.12); } },
+  'brood-chord': { level: 0.05, reach: 8, gap: 1, long: 3.6, takes: 2, sure: true, play(c, out, t, n, hard, take) { const k = 1 + Math.round(6 * hard); for (let i = 0; i < k; i++) { const f = SONG[(2 + 3 * i) % 7]; pipe(c, aside(c, out, 0.5 * Math.sin(i * 2.4 + take)), t + 0.1 * i, [f * 0.985, f, f, f * 0.995], 2.6, 0.5 / Math.sqrt(k)); } hiss(c, out, n, t, 700, 1000, 0.8, 2.6, 0.18, 1.1); } },
   // the first soldier's
 });
+
+// (the Broodkeeper's) the notes of the wind in the Comb, and a voice like a reed under water: `path` (Hz) over `dur` s, thin at the top, with a shake in it
+const SONG = [349.2, 698.5, 784, 932.3, 1046.5, 1174.7, 1396.9];
+function reed(c, out, t, path, dur, k) {
+  const o = c.createOscillator(), b = c.createBiquadFilter(), g = c.createGain(), w = c.createOscillator(), d = c.createGain(), end = t + dur; o.type = 'sawtooth'; b.type = 'lowpass'; b.Q.value = 2.5; b.frequency.setValueAtTime(path[0] * 2, t); b.frequency.linearRampToValueAtTime(path[0] * 4.5, t + dur * 0.4); b.frequency.linearRampToValueAtTime(path[0] * 1.6, end);
+  o.frequency.setValueAtTime(path[0], t); path.slice(1).forEach((f, i) => o.frequency.exponentialRampToValueAtTime(f, t + dur * (i + 1) / (path.length - 1))); w.frequency.value = 17; d.gain.value = path[0] * 0.025; w.connect(d).connect(o.frequency);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(k * 0.6, t + Math.min(0.06, dur * 0.2)); g.gain.setValueAtTime(k * 0.6, t + dur * 0.55); g.gain.exponentialRampToValueAtTime(0.0001, end); o.connect(b).connect(g).connect(out); for (const q of [o, w]) { q.start(t); q.stop(end + 0.03); }
+}
 
 export function buildSound({ land }) {
   const ear = { x: 0, z: 0, rx: 1, rz: 0 };         // where the jelly is, and which way is right

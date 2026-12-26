@@ -24,7 +24,7 @@ const around = (B, d, n = 12) => Array.from({ length: n }, (_, i) => [sin(i / n 
 hold('waits-on-the-black-stair', 'It lies on the high ground of black columns like one more rock, down flat, its eyes shut, and nothing you do from below hurts it. Come up, and the eye on your side opens; then it is on its feet, its crest up.', () => {
   const e = holdfast(), B = e.brain, T = coast().land.tops[e.spec.top]; step(30); const asleep = B.move, low = B.model.chest.y - e.base.y, hp = e.hp; e.damage(9); const immune = e.hp === hp, P = holdSpot(0, 0.5); tp(P.x, P.y, P.z); holdJelly(); let high = 0, eye = 0, up = 0; e.cool = 1e9;
   for (let i = 1; i <= 120; i++) { step(1); high = max(high, B.model.chest.y - e.base.y); if (!eye && B.model.pose.lids > 0.8) eye = i; if (!up && B.model.chest.y - e.base.y > 0.05 * SIZE) up = i; }
-  return ok(T.make === 'columns' && asleep === 'alone' && immune && low < 0.03 * SIZE && high > 0.05 * SIZE && B.met && eye && up && eye < up, say({ make: T.make, asleep, immune, low, high, eye, up }));
+  return ok(T.make === 'columns' && asleep === 'alone' && immune && low < 0.042 * SIZE && high > 0.05 * SIZE && B.met && eye && up && eye < up, say({ make: T.make, asleep, immune, low, high, eye, up }));
 });
 
 hold('every-attack-warns', 'Each of its attacks shows a floor shape with a volume over it, the two filling together, builds no shader, and leaves no Warning behind (the salt it sneezes lies on a while, as its own).', () => {

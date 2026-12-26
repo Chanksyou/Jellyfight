@@ -187,7 +187,7 @@ function shape(random, { tops, shelf, m, b, put, sun }) {
     y.fill(top, n - (r === 3 ? 13 : 9)); y[0] = -FILM;
     const rise = (i) => ROAD * Math.hypot(road[i][0] - road[i - 1][0], road[i][1] - road[i - 1][1]);
     for (let i = n - 2; i >= 0; i--) y[i] = Math.max(y[i], y[i + 1] - rise(i + 1));
-    for (let i = 1; i < n; i++) y[i] = Math.min(y[i], y[i - 1] + rise(i)); if (y[n - 1] < top - 0.02) for (let i = n - 2; i >= 0; i--) y[i] = Math.max(y[i], top - (n - 1 - i) * rise(1));
+    y[0] = -FILM; for (let i = 1; i < n; i++) y[i] = Math.min(y[i], y[i - 1] + rise(i)); if (y[n - 1] < top - 0.02) { let all = 0, gone = 0; for (let i = 1; i < n; i++) all += rise(i); for (let i = 1; i < n; i++) { gone += rise(i); y[i] = Math.max(y[i], mix(-FILM, top, gone / all)); } }      // (a road too short for its hill is steeper all the way, and still starts on the flat)
     for (let k = 0; k < 5; k++) for (let i = 1; i < n - 5; i++) y[i] = (y[i - 1] + 2 * y[i] + y[i + 1]) / 4;
     const wide = [0.13, r === 1 || r === 2 ? 0.46 : 0.38];
     each((h, x, z, k) => {
