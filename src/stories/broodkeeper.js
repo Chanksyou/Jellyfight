@@ -183,7 +183,8 @@ bkStory('has-room-on-every-coast', 'On eight coasts his wall and its arch stand 
   return ok(maps.every((m) => m.posts > 60 && m.holes === 4 && m.lane > 0.2 && m.weed === 8 && abs(m.arch) < 0.08 && m.tris < 30000), say({ maps }));
 });
 
-bkStory('light-to-draw', 'He, his eggs and all the weed are two draws and no more than 13,000 triangles; his body has nothing in it that is not a number.', () => {
-  const e = startBrood(null), M = e.brain.model, near = M.meshes.reduce((n, m) => n + (m.geometry.index.count / 3) * (m.geometry.instanceCount && m.geometry.isInstancedBufferGeometry ? m.geometry.instanceCount : 1), 0), bad = M.uniforms.uP.value.some((v) => !Number.isFinite(v.x + v.y + v.z));
-  return ok(M.meshes.length === 2 && near < 13000 && !bad, { draws: M.meshes.length, near, bad });
+bkStory('light-to-draw', 'He, his leaves and all the weed are three draws: 45,000 triangles or fewer in a fight, 15,000 from far off; his body has nothing in it that is not a number.', () => {
+  // counted: what each of his meshes draws of its index (near: `full`; from over --broodkeeper-detail away: `far`), times how many of it there are. The other Elites are 33,000 to 146,000
+  const e = startBrood(null), M = e.brain.model, of = (set) => M.meshes.reduce((n, m) => n + (m.geometry.userData[set] / 3) * (m.geometry.isInstancedBufferGeometry ? m.geometry.instanceCount : 1), 0), near = of('full'), far = of('far'), bad = M.uniforms.uP.value.some((v) => !Number.isFinite(v.x + v.y + v.z));
+  return ok(M.meshes.length === 3 && near > 20000 && near < 45000 && far < 15000 && !bad, { draws: M.meshes.length, near, far, bad });
 });

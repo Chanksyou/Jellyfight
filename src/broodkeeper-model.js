@@ -1,4 +1,4 @@
-// The Broodkeeper's body: a leafy sea dragon father, 60 cm along his curve, and the weed he hides in. Two draws: his skin (with his thorns, fins, eyes and eggs), and every leaf, his and the weed's.
+// The Broodkeeper's body: a leafy sea dragon father, 60 cm along his curve, and the weed he hides in. Three draws: his skin (with his horns, thorns, fins, eyes and eggs), his leaves, and the weed. Their shapes are made in broodkeeper-skin.js.
 //
 // His skin is made once, straight, as rings along a line from his snout (u = 0) to the tip of his tail (u = 1), and the vertex shader hangs it on his spine: NODES points in the world, with which way
 // is up at each, worked out here every frame from a pose (REST: bends, spread over stretches of him by `BENDS`). His skin has no bones and no joints, so nothing of him moves alone: a bend asked of
