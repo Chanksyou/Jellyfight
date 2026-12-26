@@ -257,13 +257,18 @@ function shrimpParts() {
   ]);
   const paddle = (s) => merge([loft([{ z: 0.02, rx: 0.06, ry: 0.05, color: deep }, { z: -0.18, x: s * 0.1, rx: 0.11, ry: 0.035, color: blue }, { z: -0.4, x: s * 0.2, rx: 0.15, ry: 0.025, color: horn }, { z: -0.58, x: s * 0.27, rx: 0.1, ry: 0.016, color: cream }, { z: -0.66, x: s * 0.29, rx: 0.02, ry: 0.01, color: cream }], 12), ...Array.from({ length: 6 }, (_, i) => paintWithUV(rodGeo(V(s * (0.14 + 0.045 * i), 0, -0.16 - i * 0.075), V(s * (0.28 + 0.045 * i), 0.0, -0.24 - i * 0.085), 0.022, 0.002, 4), gold))]);
   // the sand it pushes up: a heap with ripples running down it
-  const heap = paintWithUV(sculpt(new THREE.SphereGeometry(1, 22, 10, 0, 2 * PI, 0, PI / 2), (p) => { const a = Math.atan2(p.z, p.x), d = hypot(p.x, p.z), n = 1 + 0.1 * sin(a * 3 + 1) + 0.05 * sin(a * 8 + p.y * 5); p.x *= n; p.z *= n; p.y = max(0, p.y) ** 1.5 * (1 + 0.07 * sin(d * 24 + a * 2)); }), '#ffffff', 0);
-  const pit = paintWithUV(sculpt(new THREE.LatheGeometry([[1.34, 0], [1.2, 0.16], [1.02, 0.6], [0.86, 0.92], [0.72, 0.5], [0.45, 0.06], [0.02, 0.02]].map(([x, y]) => new THREE.Vector2(x, y)), 26), (p) => { const a = Math.atan2(p.z, p.x); p.y *= 0.8 + 0.3 * sin(a * 5) * sin(a * 2 + 1); }), '#ffffff', 0);
-  return { shield, backs, stalk, eyeball: merge([eyeball]), whips: [whips(-1), whips(1)], arm, femurs: [0.44, 0.46, 0.5].map(femur), shins: [0.66, 0.7, 0.78].map(shin), fan, paddles: [paddle(-1), paddle(1)], heap, pit };
+  const sandy = (g) => { const at = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < at.count; i++) uv.setXY(i, at.getX(i) * 0.42 + 0.5, at.getZ(i) * 0.42 + 0.5); return g; };   // (its grain is laid on from above)
+  const heap = sandy(paintWithUV(sculpt(new THREE.LatheGeometry(Array.from({ length: 17 }, (_, i) => { const x = 1.34 * (1 - i / 16); return new THREE.Vector2(max(0.001, x), 1.06 * Math.exp(-((x / 0.62) ** 2)) - 0.09 * S(x, 0.7, 1.34)); }), 34), (p) => {
+    const a = Math.atan2(p.z, p.x), d = hypot(p.x, p.z), n = 1 + 0.09 * sin(a * 3 + 1) + 0.05 * sin(a * 7); p.x *= n; p.z *= n;   // slumped, and ploughed into furrows that run back from its nose
+    p.y += (0.055 * sin(p.x * 15 + 1.6 * sin(p.z * 4)) + 0.03 * sin(p.x * 31 + p.z * 9)) * S(d, 0.12, 0.4) * (1 - S(d, 0.8, 1.2));
+  }), '#ffffff', 0.25));
+  const grain = wingTexture(256, 256, (g, w, h) => { g.fillStyle = '#c8c0b8'; g.fillRect(0, 0, w, h); for (let i = 0; i < 9000; i++) { const k = R(); g.fillStyle = k > 0.6 ? 'rgba(255,244,228,.55)' : k > 0.2 ? 'rgba(110,86,80,.3)' : 'rgba(60,44,46,.3)'; g.fillRect(w * R(), h * R(), 1 + 1.6 * R(), 1 + R()); } });
+  const pit = sandy(paintWithUV(sculpt(new THREE.LatheGeometry([[1.34, 0], [1.2, 0.16], [1.02, 0.6], [0.86, 0.92], [0.72, 0.5], [0.45, 0.06], [0.02, 0.02]].map(([x, y]) => new THREE.Vector2(x, y)), 26), (p) => { const a = Math.atan2(p.z, p.x); p.y *= 0.8 + 0.3 * sin(a * 5) * sin(a * 2 + 1) + 0.12 * sin(a * 13 + p.x * 9); }), '#ffffff', 0.25));
+  return { shield, backs, stalk, eyeball: merge([eyeball]), whips: [whips(-1), whips(1)], arm, femurs: [0.44, 0.46, 0.5].map(femur), shins: [0.66, 0.7, 0.78].map(shin), fan, paddles: [paddle(-1), paddle(1)], heap, pit, grain };
 }
 export function buildMantisShrimp() {
   const G = (GEO.shrimp ||= shrimpParts()), M = mats();
-  if (!MAT.sand) { MAT.sand = new THREE.MeshStandardMaterial({ color: LOOK.color('shrimp-sand', '#b89468'), roughness: 1 }); standOut(MAT.sand, { base: 0.22, rim: 0.1 }); MAT.sand.userData.tint = false; }   // (sand is not what is corrupted)
+  MAT.sand ||= new THREE.MeshStandardMaterial({ map: G.grain, vertexColors: true, color: LOOK.color('shrimp-sand', '#a08278'), roughness: 1 });   // (plain sand: it is not what is corrupted)
   const outer = new THREE.Group(), body = new THREE.Group(); outer.add(body);
   const HIGH = 0.46, torso = new THREE.Group(); torso.position.z = FORE; body.add(torso); torso.add(Object.assign(new THREE.Mesh(G.shield, M.chitin), { name: 'shield' }));
   const looker = (parent, s) => { const q = new THREE.Group(); q.position.set(s * 0.13, 0.17, 0.68); q.add(new THREE.Mesh(G.stalk, M.shell), new THREE.Mesh(G.eyeball, M.compoundEye)); parent.add(q); return { q, s, x: { x: 0, v: 0 }, y: { x: 0, v: 0 } }; };
@@ -321,7 +326,7 @@ export function buildMantisShrimp() {
     if (body.visible) gait.update(dt, e, { bodyY: high.x, trigPhase: walk, trigAmp: k, pitchLift: rear, raiseFn: (L) => (down && after < 0 ? 1 : raking ? 0.5 + 0.5 * sin(t * 30 + L.pair * 2 + (L.s > 0 ? PI : 0)) : 0) });
   };
   anim.reset = () => { t = k = walk = 0; for (const q of [tilt, ...links.flatMap((L) => [L.x, L.y]), ...sight.concat(peek).flatMap((E) => [E.x, E.y])]) q.x = q.v = 0; high.x = HIGH; high.v = 0; calmFeelers(ants); gait.reset(); body.visible = true; mound.visible = pit.visible = scope.visible = false; body.position.set(0, HIGH, 0); body.rotation.set(0, 0, 0); body.scale.set(1, 1, 1); };
-  return { body: outer, face: new THREE.Group(), anim, deathRig: { limbs: legs.map((L) => L.hip), detach: [fan, ...clubs.map((C) => C.up)] } };
+  return { body: outer, face: new THREE.Group(), anim, deathRig: { limbs: legs.map((L) => L.hip), detach: [fan, ...clubs.map((C) => C.up)] }, sounds: { burrowDig: 'shrimpDig', burrowRumble: 'shrimpRumble', burrowBurst: 'shrimpBurst' } };
 }
 
 Object.assign(NATIVES, { seafirefly: buildSeaFirefly, lacewing: buildLacewing, mantisshrimp: buildMantisShrimp });

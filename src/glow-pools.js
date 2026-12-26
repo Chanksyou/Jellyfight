@@ -73,17 +73,18 @@ export class GlowPools {
   }
   unmark(M) { M.busy = false; this.scene.remove(M.floor, M.vol); }
 
-  // the Shot leaves its tail at `from`, for the floor at `to` (p: the lob word's props, from: the bug's id)
-  throw(from, to, p, id, source) {
+  // the Shot leaves its tail at `from`, for the floor at `to` (p: the lob word's props, from: the bug's id). row: it is one of a sea firefly's
+  // puffs, { late: s it lands after the first, hit: has one of them hurt you }, shared by the row but for `late`
+  throw(from, to, p, id, source, row = null, late = 0) {
     const color = hostile(source), mark = this.mark();
     mark.floor.position.copy(to).setY(to.y + 0.003); mark.floor.scale.setScalar(p.radius);
     mark.vol.position.copy(to); mark.vol.scale.setScalar(p.radius);
     mark.floor.material.progress = mark.vol.material.progress = 0;
-    const m = this.fx.orb(color, LOOK.num('firefly-lob-size', 0.007));
+    const m = this.fx.orb(color, LOOK.num('firefly-lob-size', 0.007) * (row ? LOOK.num('sea-puff-size', 1.5) : 1));
     m.position.copy(from);
-    this.lobs.push({ m, from: from.clone(), to: to.clone(), t: 0, T: p.flight, peak: p.peak, r: p.radius, dmg: p.dmg, drain: p.drain, last: p.last, most: p.most, mark, id, source, color, dripT: 0 });
+    this.lobs.push({ m, from: from.clone(), to: to.clone(), t: 0, T: p.flight + late, peak: p.peak, r: p.radius, row, seed: Math.random() * 6, cloudT: 0, dmg: p.dmg, drain: p.drain, last: p.last, most: p.most, mark, id, source, color, dripT: 0 });
     this.fx.impact(from, color, 0.012, 6);                                     // the release: a flash at its tail
-    sfx.glowLob(p.flight);
+    if (row) sfx.seaPuff(row.n++); else sfx.glowLob(p.flight);
   }
 
   update(dt, player, t) {
@@ -97,6 +98,7 @@ export class GlowPools {
       L.m.position.y += 4 * L.peak * f * (1 - f);
       this.fx.orbTick(L.m, dt, 1.3);
       if ((L.dripT -= dt) <= 0) { L.dripT = 0.07; glow.emit(L.m.position, L.color, 0.012, 0.003, 0.5, 0.9, _v.set(0, -0.06, 0), 0.6); }   // glow dripping off it as it goes
+      if (L.row) this.cloud(L, dt, t, f);
       const k = 0.85 + 0.15 * Math.abs(Math.sin(t * (f > 0.7 ? 22 : 12)));
       L.mark.floor.material.progress = L.mark.vol.material.progress = f;
       L.mark.floor.material.opacity = k * LOOK.num('firefly-warning-opacity', 0.32);
@@ -127,6 +129,15 @@ export class GlowPools {
     } else this.sizzleT = 0;
   }
 
+  // a sea firefly's puff is no ball: beads of light rolling round each other in a cloud that spreads as it goes, and hangs in the air behind it
+  cloud(L, dt, t, f) {
+    const at = L.m.position, size = LOOK.num('firefly-lob-size', 0.007) * LOOK.num('sea-puff-size', 1.5) * (1 + 0.7 * f);
+    for (let i = 0; i < 4; i++) { const a = t * (5 + i) + i * 1.7 + L.seed, b = t * 3.1 + i * 2.3; this.fx.glow.hold(_p.set(at.x + Math.cos(a) * Math.cos(b) * size * 1.7, at.y + Math.sin(b) * size * 1.4, at.z + Math.sin(a) * Math.cos(b) * size * 1.7), L.color, size * (3 - 0.35 * i), 0.7); }
+    if ((L.cloudT -= dt) > 0) return;
+    L.cloudT = 0.07; this.fx.puff(at, this.mist, size * 1.9, 0.7, 0.4);
+  }
+  get mist() { return LOOK.color('sea-puff-mist', '#c8d060'); }
+
   // a blister pops somewhere on it: a hot bead jumps up and falls back, and a mote of its glow drifts off
   spit(D) {
     const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * D.r * 0.85, glow = this.fx.glow;
@@ -140,7 +151,8 @@ export class GlowPools {
     L.done = true;
     this.fx.free(L.m);
     this.unmark(L.mark);
-    const at = L.to, R = L.r, hurt = blastHits(at, R, player.position, player);
+    const at = L.to, R = L.r, hurt = !L.row?.hit && blastHits(at, R, player.position, player);
+    if (hurt && L.row) L.row.hit = true;
     this.fx.impact(_p.copy(at).setY(at.y + 0.01), L.color, R * 0.3, 14);
     this.fx.ring(_p.copy(at).setY(at.y + 0.003), L.color, R, 0.35);          // the Blast's real reach
     for (let k = 0; k < 10; k++) {                                             // glow splashed up and falling back
@@ -148,7 +160,8 @@ export class GlowPools {
       if (this.pools.length >= 6 && k % 2) continue;   // thin only the extra spray, keeping the random sequence
       this.fx.glow.emit(_p.copy(at).setY(at.y + 0.005), L.color, 0.012, 0.003, life, 1, _v.set(Math.cos(a) * 0.25, vy, Math.sin(a) * 0.25), 1.6);
     }
-    sfx.glowLand(hurt);
+    if (L.row) { sfx.seaBurst(L.row.down++, hurt); for (let i = 0; i < 5; i++) this.fx.puff(_p.set(at.x + Math.cos(i * 1.26 + L.seed) * R * 0.45, at.y + 0.015, at.z + Math.sin(i * 1.26 + L.seed) * R * 0.45), this.mist, R * 0.5, 0.6 + 0.06 * i, 0.4); }
+    else sfx.glowLand(hurt);
     juice.feel(hurt ? 'impact' : 'hit');
     if (hurt) bus.emit('damage_taken', { targetId: PLAYER, amount: L.dmg, source: L.source, from: L.id, at: at.clone() });
     const live = this.pools.filter((D) => D.live);

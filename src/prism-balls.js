@@ -26,6 +26,16 @@ export function prismFacets(colors) {
   return g;
 }
 
+// a splinter of dune glass, flying along +z: a snapped, crooked blade, thick near its front, clear hot edges and dark faces
+function splinter() {
+  const rings = [[-1.5, 0.06, 0.2], [-0.5, 0.34, 0.9], [0.35, 0.5, 0], [0.95, 0.26, 0.5]], at = (j, i) => { const [z, r, t] = rings[j], a = t + i / 5 * Math.PI * 2, q = r * [1, 0.62, 0.9, 0.5, 0.78][(i + j) % 5]; return [Math.cos(a) * q, Math.sin(a) * q * 0.55, z + 0.16 * Math.sin(i * 2.3 + j)]; };
+  const tris = []; for (let i = 0; i < 5; i++) { const n = (i + 1) % 5; for (let j = 0; j < 3; j++) tris.push([at(j, i), at(j, n), at(j + 1, i)], [at(j, n), at(j + 1, n), at(j + 1, i)]); tris.push([at(3, i), at(3, n), [0.05, 0.03, 1.6]], [at(0, n), at(0, i), [0, 0, -1.9]]); }
+  const g = new THREE.BufferGeometry(), shade = (k, z) => [k * (1 + 0.25 * z), k * (0.8 + 0.2 * k + 0.12 * z), k * k];
+  g.setAttribute('position', new THREE.Float32BufferAttribute(tris.flat(2), 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(tris.flatMap((T, f) => T.flatMap((p) => shade([1, 0.3, 0.62, 0.2, 0.85, 0.42, 0.16][(f * 3) % 7], Math.max(-1, Math.min(1, p[2]))))), 3));
+  return g;
+}
+
 // the directions of one burst: `rows` rows between straight down and straight up (not counting the two
 // poles), `count` bolts round the middle and fewer toward the poles, the same spacing all over
 const SPREADS = new Map();
@@ -58,6 +68,10 @@ export class PrismBalls {
     this.facets = prismFacets(this.colors);
     this.shellMat = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, toneMapped: false });
     this.shellMat.userData.perInstance = true;
+    // a sand devil's grit (sand-devils.js): chips of glass, each side of one catching the light its own way
+    this.chip = splinter();
+    this.chips = LOOK.list('grit-colors', ['#ffb300', '#ff8a1a', '#ff6a10']).map((c) => new THREE.Color(c));
+    this.spareChips = [];
     this.shells = [];   // pooled shells, one per ball in flight
   }
 
@@ -135,7 +149,24 @@ export class PrismBalls {
     sfx.prismRing();
     return fired;
   }
-  retire(B) { this.scene.remove(B.m); this.spare.push(B); }
+  // a turn of grit off a sand devil standing at `at`: `rows` rows of `count` chips up its height, nearly level, each row turned on from the one below
+  grit(L, at, turn) {
+    const { count, rows, speed, life, dmg } = L.p, max = LOOK.num('prism-bolts-max', 240), size = LOOK.num('grit-size', 0.0075);
+    for (let r = 0; r < rows; r++) for (let i = 0; i < count; i++) {
+      if (this.bolts.length >= max) this.retire(this.bolts.shift());
+      const a = turn + (i + r * 0.38) / count * Math.PI * 2, up = 0.03 + r * 0.055, B = this.spareChips.pop() || { m: new THREE.Mesh(this.chip, this.shellMat), v: new THREE.Vector3(), chip: true }, m = B.m;
+      (m.userData.color ||= new THREE.Color()).copy(this.chips[(i + r) % this.chips.length]).multiplyScalar(LOOK.num('grit-glow', 1.5)); m.userData.opacity = 1;
+      B.v.set(Math.sin(a), 0.16 * r, Math.cos(a)).multiplyScalar(speed);
+      m.position.set(at.x + Math.sin(a) * 0.04, at.y + up, at.z + Math.cos(a) * 0.04); m.scale.setScalar(size * (0.75 + 0.5 * ((i * 0.618 + r * 0.37 + L.ring * 0.29) % 1)) * 1.5);
+      m.quaternion.setFromUnitVectors(Z, _d.copy(B.v).normalize());
+      this.scene.add(m); batcher.track(m);
+      Object.assign(B, { floor: at.y - 0.3, row: r, t: life, dmg, id: L.id, source: L.source, done: false });   // (on a slope it can go on down: the ground itself stops it)
+      this.bolts.push(B);
+    }
+    L.ring++;
+    return rows * count;
+  }
+  retire(B) { this.scene.remove(B.m); (B.chip ? this.spareChips : this.spare).push(B); }
 
   update(dt, player, beat) {
     if (!this.lobs.length && !this.bolts.length) return;
@@ -164,7 +195,7 @@ export class PrismBalls {
       const P = B.m.position, step = B.v.length() * dt;
       B.t -= dt;
       const wall = this.world.cast(P, _d.copy(B.v).normalize(), step + 0.003);
-      P.addScaledVector(B.v, dt);
+      P.addScaledVector(B.v, dt); if (B.chip) B.m.rotateZ(dt * 14);
       if (blastHits(P, B.m.scale.x, player.position, player)) {
         B.done = true;
         this.fx.impact(P, B.m.userData.color, 0.016, 6);

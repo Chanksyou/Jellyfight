@@ -90,9 +90,32 @@ bug "wasp" in="shore" name="Potter wasp" model="potterwasp"
 bug "roach" in="shore" name="Shore earwig" model="earwig"   // (only in the Stillclaw's swarm)
 
 // --- and the Morrowstrand's
-bug "firefly" in="coast" name="Sea firefly" model="seafirefly"
-bug "butterfly" in="coast" name="Ribbon-winged lacewing" model="lacewing"
-bug "cicada" in="coast" name="Mantis shrimp" model="mantisshrimp"
+// The sea firefly's row takes the place of the Firefly's one big pool: three smaller ones, about as much ground, the last down when the Firefly's was. One row hurts once
+bug "firefly" in="coast" name="Sea firefly" model="seafirefly" {
+    death-motion "lantern-pop" weight="light"
+    attack-motion "throw" tier="light"
+    hover 0.22 above=0.17 speed=0.4 circle=0.35 bob=0.06 pause=0.3 swap=4
+    on-beat every=2
+    lob puffs=3 gap=0.23 apart=0.24 range=0.8 every=4 windup=0.4 flight=1.52 peak=0.22 radius=0.115 dmg=3 drain=2 last=10 most=12 rest=0.6
+}
+// The lacewing's sand devil keeps the prism ball's beats, Blast and circle, but walks (slower than you swim), so more of its grit finds you: a chip does 1, not a bolt's 2, and one devil takes about what one ball did
+bug "butterfly" in="coast" name="Ribbon-winged lacewing" model="lacewing" {
+    death-motion "flutter" weight="mid"
+    attack-motion "throw" tier="mid"
+    hover 0.35 above=0.3 speed=0.45 circle=0.9 bob=0.08 swap=4
+    on-beat every=1
+    prism devil=#true walk=0.17 range=0.8 every=5 windup=0.6 beats=6 radius=0.17 count=10 rows=2 speed=0.26 life=2.5 dmg=1 burst=3 most=3 rest=0.6
+}
+// The mantis shrimp's punch and its bubble share what the Cicada's burst did: 3 and 2
+bug "cicada" in="coast" name="Mantis shrimp" model="mantisshrimp" {
+    hard-shell
+    death-motion "skin-shed" weight="heavy"
+    attack-motion "pounce" tier="heavy"
+    chase 0.13 turn=1.5
+    on-beat every=2
+    burrow range=0.55 every=4 dig=1 follow=5 warn=2 speed=3 radius=0.15 dmg=3 knock=1.5 launch=0.5 tumble=1 daze=4 bubble=1 wide=0.26 low=0.06 pop=2
+    digs-out beats=4
+}
 
 keep "feather" "snailShell" "rabbitsFoot" "twinCherries" "reedStick" "bloodyFangs" "bioWake" "tetherCurrent" "pressedClover"
 
