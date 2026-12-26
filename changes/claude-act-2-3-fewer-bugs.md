@@ -1,0 +1,1 @@
+acts 2 and 3 send another 15% fewer bugs: their spawn rate (and how fast it climbs over the night) is now 0.159 a second (was 0.187), caps and the rest of the wave unchanged. Each kill there drops more XP to make up for it (act 2 1.4x, was 1.2x; act 3 1.6x, was 1.4x), so you reach each Boss at about the same level as before.

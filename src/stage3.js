@@ -34,13 +34,14 @@ export const STAGE3 = {
   music: 'bloom',                     // the song while you explore (music.js SONGS): "Medusa Bloom"
   track: 'act3',                    // the recorded bed it explores over once loaded, the drums on its beat (song-track.js TRACKS); `music` until then
   // tougher again than act 2 (stage2.js says what each one is): 3x the bugs' health, 2x every hit
-  // you take, 1.4x the XP
+  // you take, 1.6x the XP (1.6 keeps the level at the Boss door where it was before content/waves.kdl's
+  // second 15% cut to act 3's spawn rate)
   toughness: 3,
   eliteHp: 2.25,                      // the Alligator's, the Bull's and the Coffer's Health: 800 x 2.25 = 1800
   bossHp: 1.6,                        // the shark's Health: 5000 x 1.6 = 8000
   power: 2,
   bugs: 0.7,                        // 18% fewer regular spawns than before; at most 14 alive
-  xpMult: 1.4,
+  xpMult: 1.6,
 
   // Wasp nests (content/enemies.kdl "nest"): from `from` seconds into the night (1:30), `count` of
   // these spots get one (run.js spawnNests). A spot is

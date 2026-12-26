@@ -232,7 +232,7 @@ act2('clog-dendi-finish', {
   },
 });
 act2('act-2-fewer-bugs-more-xp', {
-  about: 'Act 2 sends a little fewer bugs (0.85x the spawn rate and how many at once) and each drops a little more XP (1.2x).',
+  about: 'Act 2 sends a little fewer bugs (0.85x the spawn rate and how many at once) and each drops more XP (1.4x).',
   setup() { fresh({ elites: false }); },
   play() {
     const { run, enemies, xpDrops } = G(), stage = run.stage;
@@ -255,7 +255,7 @@ act2('act-2-fewer-bugs-more-xp', {
     let dropped = 0;
     stub(xpDrops, 'drop', (p, v, n) => { dropped += v * n; });
     run.onKill({ pos: near(0.1, 0), r: 0.01, xp: 5 });
-    return ok(stage.bugs === 0.85 && stage.xpMult === 1.2 && act2 < plain && act2 >= Math.floor(plain * 0.85) - 1 && dropped === 6, { plain, act2, dropped });
+    return ok(stage.bugs === 0.85 && stage.xpMult === 1.4 && act2 < plain && act2 >= Math.floor(plain * 0.85) - 1 && dropped === 7, { plain, act2, dropped });
   },
 });
 act2('camera-fixed-view-fades-what-blocks', cameraStory([[1.3, 0.72, 5.37]], 'Fluted_sideboard_5'));   // plus the bottom of the sink
