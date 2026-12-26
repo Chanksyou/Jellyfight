@@ -119,7 +119,7 @@ export const ATTACKS = {
     }
     this.grounded(dt); const n = A.all.length + 1; A.turn += S.round * dt; const place = (i) => { const a = A.turn + i / n * PI * 2 + 0.12 * sin(i * 5.1); return { x: sin(a) * S.ring * (1 + 0.1 * sin(i * 3.7)), z: cos(a) * S.ring * (1 + 0.1 * sin(i * 3.7)) }; };
     let i = 0; A.all.forEach((s) => { if (i === A.at) i++; if (!s.out) s.go = { ...place(i), v: 1.3 }; i++; }); const own = place(A.at); this.reach(dt, own.x, own.z, 1.3); M.face += turn(atan2(P.x - this.at.x, P.z - this.at.z) - M.face) * (1 - exp(-6 * dt)); W.pale = smooth(0.1, 0.9, t); W.lean = 0;
-    A.mixed = t > S.first * 0.75; if (A.mixed && !this.marks?.length) this.offer(A.all);
+    A.mixed = t > S.first * 0.75; if (A.mixed && !this.marks?.length) { this.sheds(); this.offer(A.all); }
     if ((A.wait -= dt) <= 0) { A.wait = S.every; const can = A.all.filter((s) => !s.out && !A.hot.some((h) => h.s === s) && hypot(s.at.x - P.x, s.at.z - P.z) < S.reach).sort(() => Math.random() - 0.5).slice(0, S.count + (this.its.length > 3 ? 1 : 0)); for (const s of can) A.hot.push({ s, t: 0 }); if (can.length) this.say('ribs', can[0].at, S.windup); }
     for (const h of A.hot) { h.t += dt; h.s.hot = clamp(h.t / S.windup); if (h.t >= S.windup && !h.s.out) { h.done = true; this.shoot(_a.copy(h.s.at).setY(h.s.at.y + 0.08), S, 'among'); } else if (h.s.out) h.done = true; } A.hot = A.hot.filter((h) => !h.done);
     if (t > S.time) { this.scatter(); this.next(); }
@@ -127,6 +127,8 @@ export const ATTACKS = {
   // the right one: the crowd steps back, and it stands alone
   found(dt) { const S = this.skill('among'); if (this.was === 0) { this.scatter(); this.say('found'); this.say('stun'); this.fx.impact(_a.copy(this.at).setY(this.at.y + 0.06), LOOK.color('farbell-ivory', '#fff1d6'), 0.09, 26); juice.feel('impact-big'); this.shake('meet', 0.3); } this.lie(dt, this.st, S.stun); },
   // what the jelly's attacks can find in the crowd besides the right one
+  // it goes in among them as something new to aim at: what burned on it goes out, and nothing on its way there still knows it
+  sheds() { const was = this.entry; was.dead = true; this.enemies.byId.delete(was.id); this.enemies.addProxy(this).boss = was.boss; },
   offer(all) { this.marks = all.map((s) => { const m = new Mark(this, s); this.enemies.addProxy(m); return m; }); },
   withdraw() { for (const m of this.marks || []) { m.entry.dead = true; this.enemies.byId.delete(m.entry.id); } this.marks = null; },
 };

@@ -6,7 +6,6 @@ import { blastHits } from './vfx.js';
 import { ARENA } from './farbell-tide.js';
 import { LOOK } from './look.js';
 import { juice } from './juice.js';
-import { bus } from './events.js';
 
 const { sin, cos, hypot, max, min, exp, atan2, abs, ceil, PI } = Math, clamp = (x) => max(0, min(1, x)), smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 const V = () => new THREE.Vector3(), _a = V(), _b = V(), turn = (a) => atan2(sin(a), cos(a));
@@ -102,7 +101,7 @@ export const LAST = {
     if (this.was === 0) { this.say('swallow', this.at, T); A.w = this.sign('ring', 0, 0, { r: ARENA + 0.06, inner: (ARENA + 0.06) * 0.9, height: 0.4 }); for (const q of this.fallen) this.unmark(q.w); this.fallen.length = 0; }
     if (on < 0) { const k = t / T; A.w.set(k); G.x = 1.12; G.wide = 2.5 * smooth(0.12, 0.6, k); G.hem = smooth(0.4, 1, k); G.lean = 0; G.burn = 1.2; G.hot = k; if (k > 0.75) this.inner.go(this, smooth(0.75, 1, k), 0); return; }
     if (this.now(T) || !this.inside_) {
-      this.inside_ = true; this.unsign(A.w); this.shake('swallow', 0.4); this.coast.hush?.(true); bus.emit('coast_swallowed', { on: true }); this.sea.show(false); this.tide.mirror.uWell.value = 0; this.selves.list.forEach((s, i) => { Object.assign(s, { out: false, down: 1, hot: 0, low: 0, go: null, lean: 0.3, side: (this.kept || []).includes(s) ? 1 : 0 }); s.round = i / 14 * PI * 2; s.up = 0.25 + 1.0 * ((i * 0.618) % 1); s.off = 0.7 + 0.7 * ((i * 0.382) % 1); });
+      this.inside_ = true; this.unsign(A.w); this.shake('swallow', 0.4); this.sea.show(false); this.tide.mirror.uWell.value = 0; this.selves.list.forEach((s, i) => { Object.assign(s, { out: false, down: 1, hot: 0, low: 0, go: null, lean: 0.3, side: (this.kept || []).includes(s) ? 1 : 0 }); s.round = i / 14 * PI * 2; s.up = 0.25 + 1.0 * ((i * 0.618) % 1); s.off = 0.7 + 0.7 * ((i * 0.382) % 1); });
     }
     G.x = 1.12; G.wide = 2.5; G.hem = 1; G.low = 0; G.burn = 0; const left = clamp(1 - on / S.secs); this.inner.go(this, 1, 1 - left); this.model.likeness.show = 0; this.model.ribs = 0.4 + 0.4 * abs(sin(this.t * (2 + 3 * (1 - left))));
     this.core.set(0.4 * sin(this.t * 0.35), this.y0 + S.high + 0.05 * sin(this.t * 0.8), 0.4 * cos(this.t * 0.35)); if (J.velocity) { J.velocity.y = max(J.velocity.y, -S.sinks); J.airJumps = max(J.airJumps, 1); }
@@ -112,7 +111,7 @@ export const LAST = {
   // how the Swallow came out (OUTCOMES): everything after it asks here
   outcome(how) { if (this.state !== 'swallow') return; this.ended = how; this.go(OUTCOMES[how]); },
   // out of the water again, for good or not
-  let_out() { this.inside_ = false; this.tide.mirror.uWell.value = 1; this.coast.hush?.(false); bus.emit('coast_swallowed', { on: false }); },
+  let_out() { this.inside_ = false; this.tide.mirror.uWell.value = 1; },
   spit(dt, P) {
     const S = this.skill('swallow'), G = this.to3, t = this.st; if (this.was === 0) { this.let_out(); this.say('spit'); this.sea.show(true); this.last.swallow = -9; this.struck(S.dmg, _a.set(0, this.y0, 0), S.knock, 'swallow', 0.25); this.shake('swallow', 0.5); this.S3.v = -1; }
     this.inner.go(this, 1 - smooth(0, 0.6, t), 0); for (const s of this.selves.list) s.show = max(0, 1 - t * 2); G.wide = 0; G.hem = 0; if (t > S.rest) { this.inner.go(this, 0, 0); this.next(); }

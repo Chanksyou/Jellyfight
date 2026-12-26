@@ -22,7 +22,7 @@ import { TeleMaterial, hostile } from './vfx.js';
 import { juice } from './juice.js';
 
 const { sin, cos, hypot, max, min, exp, atan2, PI } = Math, smooth = (a, b, x) => { x = max(0, min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, clamp = (x) => max(0, min(1, x));
-const V = () => new THREE.Vector3(), _a = V(), _b = V(), _c = V(), _d = V(), _dir = V(), _push = V();
+const V = () => new THREE.Vector3(), _a = V(), _b = V(), _c = V(), _d = V(), _dir = V(), _push = V(), _where = V();
 export const turn = (a) => atan2(sin(a), cos(a));                  // an angle, -PI..PI
 export const MOST = 14;                                            // the past selves in its crowd
 
@@ -54,6 +54,7 @@ export class Farbell {
   damage(amount, color = '#fff', feedback = {}) {
     if (this.immune) return; const S = this.def.skills, H = this.maxHp;
     if (this.state === 'swallow') { if (this.inside_ && this.within(S.swallow.touch)) this.outcome('struck'); return; }      // (in there water stops a Shot: it has to be reached)
+    if (this.state === 'among' && this.A.mixed && (feedback.tick || feedback.dot)) return;      // (in the crowd it has to be found: no Burn or Poison points it out)
     amount *= this.soft; this.hp -= amount; this.model.flash = max(this.model.flash, amount >= 8 ? 1 : 0.6); this.fx.number(_a.copy(this.pos).setY(this.pos.y + 0.07), amount, color, this.soft > 1.2 ? 19 : 16, feedback);
     if (this.hurtT <= 0 && amount >= 8) { this.hurtT = 0.7; this.say(this.part > 2 && this.onHeart ? 'heart' : 'hurt', this.pos); this.model.wince?.(_dir.subVectors(this.pos, this.P).setY(0).normalize()); }
     if (this.part === 1 && this.hp <= H * S.call.at) { this.hp = max(this.hp, H * S.call.at * 0.96); this.go('call'); }
@@ -79,7 +80,7 @@ export class Farbell {
 
   // it, or one of its own, caught the jelly: no more than once in `gap` s from the same thing. One that stands with the jelly takes the hit for it, and is gone
   struck(amount, from, knock, what, launch = 0.06, gap = 0.7) {
-    if (this.dead || this.t - (this.last[what] ?? -9) < gap) return false; this.last[what] = this.t; const P = this.P, c = _b.copy(P).setY(P.y + 0.04);
+    if (this.dead || this.t - (this.last[what] ?? -9) < gap) return false; this.last[what] = this.t; const P = this.P, c = _where.copy(P).setY(P.y + 0.04);      // (its own vector: `from` may be any of the others)
     _dir.subVectors(P, from).setY(0); if (_dir.lengthSq() < 1e-8) _dir.set(0, 0, 1); _dir.normalize();
     const mine = this.part === 2 && this.mine[0]; if (mine) { this.lose(mine, c); return false; }
     bus.emit('damage_taken', { targetId: PLAYER, amount, source: 'boss', from: 'farbell-' + what, at: from.clone() }); bus.emit('knockback', { targetId: PLAYER, dir: _dir.clone(), force: knock, launch });

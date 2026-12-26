@@ -2723,7 +2723,8 @@ export class Run {
     bus.emit('moment', 'boss');
     const B = this.stage.boss;
     if (this.duration && !B.silent) this.hud.toast(`Time's up! ${B.name} is coming…`, 2400, 'clock');
-    if (B.sleeps) { this.enemies.lull(B.sleeps); this.elites.lull(); this.hud.setElite(null); this.tpc.fight = B.view || null; }   // everything falls asleep where it is, and lies there as you go by
+    if (B.sleeps || B.carried) { this.elites.lull(); this.hud.setElite(null); this.tpc.fight = B.view || null; }   // (a ride you see)
+    if (B.sleeps) this.enemies.lull(B.sleeps);   // everything falls asleep where it is, and lies there as you go by
     else for (const e of this.enemies.list) if (!e.dead) this.enemies.kill(e, true);
     this.endNightXp();
   }
@@ -2735,6 +2736,7 @@ export class Run {
       this.elites.update(dt, P, this.cfg); this.enemies.update(dt, { position: P.position, height: this.cfg.height, radius: this.cfg.radius, grounded: false, velocity: P.velocity }, this.t);
       this.bubbles.update(dt, this._mouth.copy(P.position).setY(P.position.y + this.cfg.height * 0.75), this.S, this.mods, true, this.attack); this.lash.animate(dt, this._origin);
     }
+    else if (B.carried) this.elites.update(dt, P, this.cfg);   // (a ride you see: what lives on the high grounds still moves as you go by, and hurts nobody)
     if (pull && this.liftT < B.pullSecs) {   // its own way of taking you to its arena (the jungle's: roots grab the jelly and drag it under, jungle-hollow.js Grab; the bog's: its water carries it, mire-hush.js)
       const swims = pull(P.position, this.liftT, dt, P);   // (how the jelly holds itself on the way, if it says: character.js update)
       P.syncMesh();

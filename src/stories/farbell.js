@@ -2,7 +2,7 @@
 import { PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
 import { ARENA } from '../farbell-tide.js';
-import { EVERY_ATTACK, G, bellFight, checkAttack, holdJelly, ok, record, startBell, step, story, tp } from './kit.js';
+import { EVERY_ATTACK, G, bellFight, checkAttack, fresh, holdJelly, ok, record, startBell, step, story, tp } from './kit.js';
 
 const SK = () => CONTENT.bosses.farbell.skills, r3 = (v) => +v.toFixed(3), { sin, cos, hypot, abs, max, min, atan2, PI } = Math, turn = (a) => atan2(sin(a), cos(a));
 const hits = (log, what) => log.filter((d) => d.targetId === PLAYER && d.source === 'boss' && (!what || d.from.startsWith('farbell-' + what)));
@@ -117,6 +117,18 @@ fbStory('never-twice-running', 'It never does the same twice running, and in a l
   const want = { 1: 'volley skip drop lash', 2: 'volley skip drop lash rank among', 3: 'toll drowned undertow longwave' }; out.missing = Object.entries(want).flatMap(([p, all]) => all.split(' ').filter((n) => !got[p][n])); return ok(!out.twice && !out.missing.length, { ...out, got });
 });
 
+fbStory('a-ring-throws-you-outward', 'Whichever side of the flat the jelly stands on, the ring the bell sends out throws it away from the middle.', () => {
+  const B = bellFight({ part: 3 }), out = {};
+  for (const [side, x, z] of [['near', 0, 1], ['far', 0, -1], ['left', -1, 0], ['right', 1, 0]]) { startBell('toll', { x, z, B }); const log = record('knockback'); step(60 * 6, () => log.some((k) => k.targetId === PLAYER)); const k = log.find((q) => q.targetId === PLAYER); out[side] = k ? r3(k.dir.x * x + k.dir.z * z) : null; }
+  return ok(Object.values(out).every((v) => v > 0.95), out);
+});
+
+fbStory('a-burn-does-not-find-it', 'A Burn it took with it into the crowd goes out, and one that spreads there says nothing: only a real hit finds the right one.', () => {
+  const B = startBell('among'), { enemies, run } = G(), was = B.entry; run.bubbles.ignite(was, 5, { burnTime: 30 }); step(60 * 3, () => B.marks); step(20); const hp = B.hp, now = B.entry, out = { new: now !== was && was.dead && now.boss === true && enemies.byId.get(now.id) === now && !enemies.byId.has(was.id) };
+  for (const feedback of [{ dot: true }, { tick: true }]) enemies.applyDamage(now, 3, '#fff', undefined, feedback); step(5); out.kept = [B.state, r3(hp - B.hp)]; enemies.applyDamage(now, 3); out.hit = [B.state, B.hp < hp];
+  return ok(out.new && out.kept[0] === 'among' && out.kept[1] === 0 && out.hit[0] === 'found' && out.hit[1], out);
+});
+
 fbStory('leaves-nothing-behind', 'A new night begins on the strand as it was: no floor, no bell, no pale ones, no Warnings.', () => {
-  const B = bellFight({ part: 2 }); B.go('volley'); step(50); G().run.reset?.(); bellFight; const { fresh } = G(); tp(0, 0.3, 0.9); B.dispose(); return ok(!B.warn.length && !B.shots.length && !B.sea.holder.visible && B.selves.list.every((s) => !s.show), { fresh: !!fresh });
+  const B = bellFight({ part: 2 }); B.go('volley'); step(50); fresh(); step(30); const out = { boss: !!G().run.boss, floor: B.tide.on, warnings: B.warn.length, shots: B.shots.length, bell: B.sea.holder.visible, pale: B.selves.list.filter((s) => s.show).length }; return ok(Object.values(out).every((v) => !v), out);
 });
