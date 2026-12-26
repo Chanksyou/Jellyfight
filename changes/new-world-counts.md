@@ -1,3 +1,3 @@
-Short: Runs in Again, Little Light now count: scores, Pearls, Achievements and unlocks.
+Short: Again, Little Light now counts: scores, Pearls and unlocks.
 
 makes a run through Again, Little Light count the way an apartment run does. Its score goes on the same leaderboard with its world's name, its bugs, Elites and Bosses pay Pearls, and they add to golden awards and jelly types. Beating the fourth Boss opens that jelly type's Deep End, for both worlds. Bad Night does nothing to the new world's Bosses, so it adds no Depth there. The new world's Elites and Bosses join the Treasure book as you beat them, and the lights far out at sea now count your real wins from zero. Achievements about the apartment's own Bosses, Elites and rooms are still earned in the apartment. A run started before this update can be finished, but its score can't go on the leaderboard.
