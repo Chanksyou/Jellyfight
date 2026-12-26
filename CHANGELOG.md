@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1266 gives Again, Little Light's four Bosses their Bad Night (the Deep End): each rank makes that act's Boss fight harder in either world, and its Depth, score and Pearls count in both.
+
 v1265 the Leafcutter ant's leaf is a real one: a torn outline, bites and holes, painted veins, a curl to the blade, and the corruption burning in from each bite along the veins, both in its jaws and as it flies. The ant itself is matt, mottled and bristled, with ridges over its feelers. Speed, damage, hit size and Warnings are the same. Colours: `--leaf-colors`, `--leaf-edge` and the new `--leaf-burn` in `content/look.css`.
 
 v1264 a phone can't mix an old version's files with a new one's any more: every deploy names its code and content files by what's in them, so refreshing right after an update (stuck on "Downloading the apartment…") and coming back to an old tab ("no elite called…") both load the new version. Saves are untouched. A page whose code can't start now reloads once by itself, then asks for a tap, and tells the server why.
