@@ -37,7 +37,8 @@ export const BODIES = {
   meatball: { body: 'paleGrub', start: () => killed(0.1) },
 };
 
-// what each lands on the bug by it, as a share of your Attack damage: the same in both worlds
+// (the Lego Brick and the Marble meet no bug here: treasures/brick and treasure-feel/marble-roll prove their damage)
+// what each other one lands on the bug by it, as a share of your Attack damage: the same in both worlds
 const HITS = {
   'toyMouse toy-mouse': '5', 'fairyLights orbit-lights': '1.5', 'magnifier beam': '0.3', 'glowStick aura': '0.07', 'popRocks bomb-treasure': '1', 'toyRocket missile-treasure': '1.39',
   'flySwatter swatter': '2', 'bathBomb geyser': '2', 'guitarPick ring': '2', 'newtonsCradle cradle': '3.89',
@@ -71,14 +72,14 @@ function playAll(x, z) {
 }
 
 story('jungle/treasures-have-bodies-of-the-new-world', {
-  about: 'In the new world every Treasure that is a household object in the apartment shows its own body when it plays (a Burst Pod for the Lego Brick, a Hunting Beetle for the Toy Mouse…), and hits for just what it hits for in the apartment.',
+  about: 'In the new world every Treasure that is a household object in the apartment shows its own body when it plays (a Burst Pod for the Lego Brick, a Hunting Beetle for the Toy Mouse…), and each that lands a hit here (HITS) hits for just what it does in the apartment.',
   jungle: true,
   setup() { show('legoBrick', 0, 0); },
   play() { const r = playAll(0, 0); return ok(!r.missing.length && !differ(r.hits).length, { ...r, differ: differ(r.hits) }); },
 });
 
 story('treasures/the-apartment-keeps-its-objects', {
-  about: 'In the apartment the same Treasures are the objects they always were: nothing of the new world\'s bodies is on the screen, whichever one plays, and each hits for the same.',
+  about: 'In the apartment the same Treasures are the objects they always were: nothing of the new world\'s bodies is on the screen, whichever one plays, and each that lands a hit here (HITS) hits for the same.',
   setup() { show('legoBrick', 3.2, 3); },
   play() { const r = playAll(3.2, 3); return ok(!r.seen.length && !differ(r.hits).length, { seen: r.seen, hits: r.hits, differ: differ(r.hits) }); },
 });

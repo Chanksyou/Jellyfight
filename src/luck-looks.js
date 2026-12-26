@@ -51,7 +51,7 @@ export class LuckLooks {
     const red = LOOK.color('treasure-redEnvelope', '#d81f3f'), flap = LOOK.color('treasure-redEnvelope-flap', '#9e1430');
     this.gold = new THREE.Color(LOOK.color('treasure-redEnvelope-gold', '#ffd45a'));
     const body = g.wild ? claimFeather() : envelopeGeo(red, flap, this.gold);   // (Claim Feather)
-    this.paper = new THREE.Color(red);
+    this.paper = new THREE.Color(g.wild ? red : 0xffffff);   // what the burst throws besides gold
     this.envelopes = g.props.pool('red-envelope', 3, () => {
       const c = new THREE.Group(), s = g.wild ? LOOK.num('wild-feather-size', 0.05) : LOOK.num('treasure-envelope-size', 0.034);
       c.userData.size = 1;
