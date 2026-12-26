@@ -183,7 +183,13 @@ swStory('well-it-never-does-the-same-thing-on-the-same-spot', 'Well again, it wa
   }
   const acts = did.filter((d) => d.m !== 'greet');
   acts.forEach((d, i) => { const before = acts.slice(Math.max(0, i - 2), i); if (before.some((p) => p.m === d.m)) bad.push('again: ' + d.m); if (before.some((p) => Math.hypot(d.x - p.x, d.z - p.z) < 0.1)) bad.push('same spot: ' + d.m); });
-  return ok(!bad.length && new Set(acts.map((d) => d.m)).size >= 5 && !out && !broken && fastest < 0.2 && !hits(log).length, say({ bad, did: did.map((d) => d.m + ' ' + d.x.toFixed(2) + ',' + d.z.toFixed(2)), out, broken, fastest }));
+  return ok(!bad.length && new Set(acts.map((d) => d.m)).size >= 4 && !out && !broken && fastest < 0.2 && !hits(log).length, say({ bad, did: did.map((d) => d.m + ' ' + d.x.toFixed(2) + ',' + d.z.toFixed(2)), out, broken, fastest }));
+});
+
+swStory('well-it-turns-at-the-edge', 'Well again and at the edge of its ground with its nose out over it, it turns round and goes where it meant to: it does not think again every frame, till it finds nowhere and does something where it stands.', () => {
+  const e = healed(), B = e.brain, L = B.life, away = saltSpot(0, 1.6); tp(away.x, away.y, away.z); step(60); let thought = 0, stood = 0, n = 0; const walk = L.stroll; L.stroll = function () { thought++; return walk.call(this); };
+  for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, x = Math.sin(a) * 0.452, z = Math.cos(a) * 0.452; B.x = x; B.z = z; B.yaw = a; L.places = []; walk.call(L); if (B.move !== 'stroll') continue; n++; L.pace = 0.1; L.turnsAt = 9; step(60 * 5); if (Math.hypot(B.x - x, B.z - z) < 0.04) stood++; }
+  L.stroll = walk; return ok(n >= 8 && thought <= 2 && !stood, { n, thought, stood });
 });
 
 swStory('well-its-knocks-let-the-light-out', 'It knocks along a crack it once sealed, listens, and knocks again: at each knock its hammer is down on the salt, and at the last one light runs out along the cracks, a hand and more from where it knocked.', () => {

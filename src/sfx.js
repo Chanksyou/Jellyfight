@@ -296,14 +296,15 @@ function warnRoom() {
   g.setValueAtTime(level, holdEnd);
   g.linearRampToValueAtTime(1, holdEnd + release);
 }
-function makeRoom(duration = 0.3) {
+// deep: how far down the music and the rest go (1: a Warning's dip; more: nearly out, for the Stillclaw's roar and hush)
+function makeRoom(duration = 0.3, deep = 1) {
   const t = now(), end = t + duration;
   if (end <= recoverAt) return;
   recoverAt = end;
-  for (const [node, level] of [[backing, 0.57], [xpBed, 0.5], [musicBed, 0.77]]) {
-    const gain = node.gain;
+  for (const [node, dip] of [[backing, 0.57], [xpBed, 0.5], [musicBed, 0.77]]) {
+    const gain = node.gain, level = dip ** deep;
     holdAt(gain, t);
-    gain.linearRampToValueAtTime(level, t + 0.009);
+    gain.linearRampToValueAtTime(level, t + 0.009 * deep);
     gain.setValueAtTime(level, end - 0.194);
     gain.linearRampToValueAtTime(1, end);
   }
@@ -593,6 +594,44 @@ function grind(path, dur, vol, { delay = 0, peak = 0.4, from = 18, to = 30 } = {
 function groan(path, dur, vol, { delay = 0, peak = 0.4, shell = 700 } = {}) {
   const t = now() + delay, shake = tremolo(t, t + dur, 19, 0.45), room = ctx.createBiquadFilter(); room.type = 'bandpass'; room.frequency.value = shell * pitch(); room.Q.value = 1.6; room.connect(shake.out).connect(sfxBus);
   swell('sawtooth', path, dur, vol, { delay, peak, out: room }); swell('sawtooth', path.map((f) => f * 1.51), dur, vol * 0.6, { delay, peak, out: room });
+}
+
+// What is felt more than heard, 40 to 60 Hz: a note driven until it is nearly square and leaned toward `mid` Hz, so a phone, which can't play the note,
+// plays its overtones (three times it, five, seven...) and still seems to hear it. Returns where to play that note, at 0.3 to 1; `vol` is how loud it comes out
+let square = null;
+function depth(vol, mid = 190) {
+  const w = ctx.createWaveShaper(), l = ctx.createBiquadFilter(), g = ctx.createGain();
+  w.curve = square ||= Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 4));
+  l.type = 'bandpass'; l.frequency.value = mid; l.Q.value = 0.6; g.gain.value = vol * loud; w.connect(l).connect(g).connect(sfxBus); return w;
+}
+// the ground struck: it drops to `f` Hz in the first tenth and dies away there
+const boom = (f, dur, vol, delay = 0) => swell('sine', [f * 3.4, f * 1.25, f, f * 0.95, f * 0.9, f * 0.86], dur, 0.6 / loud, { delay, peak: 0.01, out: depth(vol) });
+// All the Stillclaw's weight coming down on something (v 0..1: how hard). A hard front, stone breaking, the ground under it, and what it throws up; never twice alike.
+// The recorded slam carries the front and the stone when its pack is in (boss-stillclaw); the ground is always made here
+function blow(v, { f = 48, rate = 1, delay = 0, long = 1, bits = 4 } = {}) {
+  const before = taken, j = jitter(0.08), more = Math.random();
+  quieter(v, () => {
+    boom(f * j, (0.42 + 0.16 * more) * long, 0.42, delay);
+    if (sample('still-slam', { urgent: true, rate: rate * jitter(0.07), delay })) return;
+    under(before, () => {
+      noise(3100 * j, 0.8, 0.035, 0.7, 'highpass', delay); noise(1250 * j, 0.7, 0.15 * long, 1.5, 'bandpass', delay, 480); noise(470 * j, 0.9, 0.2 * long, 0.8, 'bandpass', delay + 0.004, 240);
+      tone('triangle', 640 * rate * j, 170 * rate * j, 0.2, 0.42, delay); knock((300 + 90 * more) * rate * j, 0.1, delay + 0.012, 2);
+    });
+    for (let i = 0; i < bits; i++) noise(700 + 2600 * Math.random(), 2.2, 0.03 + 0.03 * Math.random(), 0.24 * (1 - i / (bits + 1)), 'bandpass', delay + 0.07 + (0.1 + 0.34 * long) * ((i + Math.random()) / bits) ** 1.3);
+  });
+}
+
+// a wall of salt, or shell, gone at once
+function shatter(v, rate = 1) {
+  const before = taken, j = rate * jitter(0.09);
+  if (sample('still-crack', { urgent: true, rate: j, vol: v })) return;
+  under(before, () => { crack(2100 * j, 1.4 * v); noise(1500 * j, 0.8, 0.11, 1.4 * v, 'bandpass', 0, 800 * j); });
+}
+// eight hard points running for `secs`: never evenly, quicker and quicker
+function feet(secs, v) {
+  const before = taken, takes = Math.ceil(secs / 1.3), n = Math.min(11, Math.max(4, Math.round(secs * 16)));
+  for (let i = 0; i < takes; i++) if (sample('still-scuttle', { urgent: true, steady: true, secs: secs / takes, delay: i * secs / takes, vol: v })) return;
+  under(before, () => { for (let i = 0; i < n; i++) noise((i % 4 ? 2500 : 1300) * jitter(0.18), 2.4, 0.024, v * (i % 4 ? 1 : 1.5) * jitter(0.25), 'bandpass', (secs - 0.045) * (i / (n - 1)) ** 0.85 * (1 - 0.3 * Math.random() * (1 - i / (n - 1)))); });   // (the last lands just before secs, however short)
 }
 
 // Damage events are synchronous. Fold ordinary deaths from one update into a single cue
@@ -2895,19 +2934,20 @@ export const sfx = {
   },
   // the Stillclaw (the Paleshore's Boss, stillclaw.js): a crab as old as the shore, grown over with salt. Dry cracks, grinding, a great hollow
   // shell, pouring grains, and under them a hill's groan. The jellies it wears speak in their own Elements' voices, thin and dead. Only its
-  // end is warm: it opens on to the Elderbell's note, D. All synthesized: no pack has a role for it, and the packs are at their limit (check.mjs)
+  // end is warm: it opens on to the Elderbell's note, D. Its roar, slam, cracks, feet, creak, drag, grunt and breath are recorded (pack boss-stillclaw); what is felt under them, and all the rest, is made here
   stillStir(k = 0.5) {   // the hill breathing in its sleep (k 0..1: how near it is to waking): a long low creak, and salt slipping off it (2.6 s)
     if (!ready() || !gap('stillStir', 1500)) return; const j = jitter(0.05);
-    quieter(0.45 + 0.55 * k, () => { groan([78 * j, (96 + 30 * k) * j, 74 * j], 2.6, 0.16, { peak: 0.45, shell: 560 }); swell('noise', [500 * j, 900 * j, 450 * j], 2.4, 0.09, { peak: 0.45, q: 0.9 }); swell('noise', [4200, 3000], 1.1, 0.03, { delay: 0.9, peak: 0.2, q: 0.8 }); patter(5, 0.9, 1.1, 0.03); });
+    quieter(0.45 + 0.55 * k, () => { swell('sine', [44 * j, (50 + 8 * k) * j, 41 * j], 2.6, 0.5, { peak: 0.45, out: depth(0.09 + 0.1 * k, 210) }); groan([78 * j, (96 + 30 * k) * j, 74 * j], 2.6, 0.2, { peak: 0.45, shell: 560 }); swell('noise', [500 * j, 900 * j, 450 * j], 2.4, 0.11, { peak: 0.45, q: 0.9 }); swell('noise', [4200, 3000], 1.1, 0.03, { delay: 0.9, peak: 0.2, q: 0.8 }); patter(5, 0.9, 1.1, 0.03); });
   },
   stillIn(secs = 2.5) {   // 5:00: it draws one breath in, through all its empty shell: a hollow wind that climbs, salt running in after it; stops dead at secs
     if (!ready() || !gap('stillIn', 1000)) return; const j = jitter(0.03), d = Math.max(0.4, secs), peak = 1 - 0.05 / d; makeRoom(d + 0.3);
     swell('noise', [380 * j, 700 * j, 1500 * j], d, 0.42, { peak, q: 5 }); swell('noise', [900 * j, 1500 * j, 2700 * j], d, 0.2, { peak, q: 7 }); swell('noise', [3400, 6000], d, 0.05, { peak, q: 0.8 }); groan([74 * j, 82 * j, 123 * j], d, 0.1, { peak });
   },
   stillRise(secs = 3) {   // it stands: the salt over it cracks, faster and faster, under one long groan; silent by secs
-    if (!ready() || !gap('stillRise', 1000)) return; const j = jitter(0.04), d = Math.max(1, secs);
-    for (const [at, f, v] of [[0.03, 1500, 0.5], [0.3, 1900, 0.4], [0.5, 1200, 0.45], [0.64, 2200, 0.5]]) crack(f * j, v, at * d);
-    groan([65 * j, 98 * j, 131 * j, 82 * j], d, 0.26, { peak: 0.6 }); grind([700 * j, 1300 * j, 900 * j], d * 0.9, 0.16, { peak: 0.6, from: 9, to: 26 }); tone('sine', 90, 34, 0.7, 0.14, 0.03 * d);
+    if (!ready() || !gap('stillRise', 1000)) return; const j = jitter(0.04), d = Math.max(1, secs); makeRoom(d, 2);
+    for (const [at, f, v] of [[0.03, 1500, 0.7], [0.3, 1900, 0.5], [0.64, 1200, 0.7]]) crack(f * j, v, at * d);
+    swell('sine', [40 * j, 52 * j, 66 * j, 45 * j], d, 0.8, { peak: 0.62, out: depth(0.22, 210) }); boom(46 * j, 0.56, 0.5, 0.03 * d);
+    groan([65 * j, 98 * j, 131 * j, 82 * j], d, 0.4, { peak: 0.6 }); grind([700 * j, 1300 * j, 900 * j], d * 0.9, 0.22, { peak: 0.6, from: 9, to: 26 });
   },
   stillShed() {   // brine and wet weed pour off its back: a sheet of water falling, slapping where it lands (1.8 s)
     if (!ready() || !gap('stillShed', 600)) return; const j = jitter(0.06), t = now(), fall = tremolo(t, t + 1.7, 13, 0.4); fall.out.connect(sfxBus);
@@ -2917,20 +2957,62 @@ export const sfx = {
     if (!ready() || !gap('stillPlates' + i, 60)) return; const j = jitter(0.05) * 0.95 ** (i % 8);
     crack(1700 * j, 0.2); grind([900 * j, 1500 * j], 0.26, 0.13, { delay: 0.03, peak: 0.8, from: 30, to: 45 }); noise(900 * j, 1, 0.1, 0.45, 'bandpass', 0.29, 600); knock(430 * j, 0.09, 0.29); tone('sine', 120 * j, 50, 0.2, 0.08, 0.29);
   },
-  stillUp() {   // it settles on its feet: four points come down one after another, and its shell creaks to rest on them
-    if (!ready() || !gap('stillUp', 600)) return; const j = jitter(0.05);
-    [0, 0.13, 0.22, 0.38].forEach((at, i) => { noise((1700 - 160 * i) * j, 1.3, 0.05, 0.26, 'bandpass', at); tone('triangle', (720 - 60 * i) * j, 300 * j, 0.09, 0.12, at); });
-    tone('sine', 105, 38, 0.5, 0.14, 0.38); groan([123 * j, 92 * j, 73 * j], 1, 0.2, { delay: 0.35, peak: 0.12 }); knock(330 * j, 0.1, 0.4, 2); patter(4, 0.45, 0.5, 0.04);
+  stillUp() {   // it settles on its feet: four points come down one after another, the last with all of it, and its shell creaks to rest on them
+    if (!ready() || !gap('stillUp', 600)) return; const j = jitter(0.05); makeRoom(0.9);
+    [0, 0.13, 0.22].forEach((at, i) => { noise((1700 - 160 * i) * j, 1.3, 0.05, 0.4, 'bandpass', at); tone('triangle', (720 - 60 * i) * j, 260 * j, 0.09, 0.18, at); });
+    blow(0.7, { f: 44, rate: 0.95, delay: 0.38, bits: 3 }); groan([123 * j, 92 * j, 73 * j], 1, 0.24, { delay: 0.35, peak: 0.12 });
   },
-  stillRaise(secs = 1.15) {   // the big arm going up: shell grating on shell, higher and higher, grains running off it; silent by secs
-    if (!ready() || !gap('stillRaise', 150)) return; const j = jitter(0.05), d = Math.max(0.25, secs);
-    grind([620 * j, 1000 * j, 1750 * j], d, 0.24, { peak: 0.85, from: 13, to: 34 }); swell('noise', [4600, 3400], d * 0.8, 0.045, { delay: d * 0.15, peak: 0.5, q: 0.8 }); for (let i = 0; i < 4; i++) noise((1700 + 330 * i) * j, 5, 0.022, 0.1, 'bandpass', d * (0.15 + 0.2 * i));
+  stillRaise(secs = 1.15) {   // the big arm going up: shell straining on shell, higher and higher, grains running off it, and the weight of it; silent by secs
+    if (!ready() || !gap('stillRaise', 150)) return; const j = jitter(0.05), d = Math.max(0.25, secs), before = taken;
+    quieter(0.7, () => { swell('sine', [41 * j, 47 * j, 62 * j], d - 0.03, 0.7, { peak: 0.88, out: depth(0.07, 210) }); if (sample('still-creak', { urgent: true, steady: true, secs: d })) return;
+      under(before, () => { grind([620 * j, 1000 * j, 1750 * j], d, 0.4, { peak: 0.85, from: 13, to: 34 }); for (let i = 0; i < 4; i++) noise((1700 + 330 * i) * j, 5, 0.022, 0.16, 'bandpass', d * (0.15 + 0.2 * i) * jitter(0.06)); }); swell('noise', [4600, 3400], d * 0.8, 0.06, { delay: d * 0.15, peak: 0.5, q: 0.8 }); });
+  },
+  // Its own voice, let go (k 0..1: how much of it): a lion, a crocodile and a reptile's scream slowed until they are one thing too big to be any of them. Everything else drops away under it (2.4 s)
+  stillRoar(k = 1) {
+    if (!ready() || !gap('stillRoar', 700)) return; const j = jitter(0.06), before = taken, t = now(); makeRoom(1.7 + 0.5 * k, 2 + 2 * k);
+    quieter(0.55 + 0.45 * k, () => {
+      const throat = tremolo(t, t + 2.3, 23, 0.55); throat.lfo.frequency.linearRampToValueAtTime(14, t + 2.3); throat.out.connect(depth(0.32, 210)); swell('sine', [52 * j, 71 * j, 60 * j, 41 * j], 2.3, 0.9, { peak: 0.2, out: throat.out });
+      if (sample('still-roar', { urgent: true, max: 1, rate: (1.08 - 0.12 * k) * jitter(0.04) })) return;
+      under(before, () => {
+        groan([98 * j, 165 * j, 131 * j, 69 * j], 2.3, 0.75, { peak: 0.18, shell: 640 }); groan([139 * j, 220 * j, 196 * j, 87 * j], 2, 0.42, { delay: 0.03, peak: 0.22, shell: 1150 });
+        const torn = tremolo(t, t + 2.1, 41, 0.8); torn.lfo.frequency.linearRampToValueAtTime(22, t + 2.1); torn.out.connect(sfxBus); swell('noise', [900 * j, 2100 * j, 1500 * j, 600 * j], 2.1, 0.75, { peak: 0.16, q: 1.5, out: torn.out }); swell('noise', [2600 * j, 3900 * j, 2000 * j], 1.4, 0.2, { peak: 0.15, q: 0.9 });
+      });
+    });
+  },
+  stillHush() {   // before the worst of it: the music and everything small go out, and it draws one breath in; stopped dead at 1.25 s
+    if (!ready() || !gap('stillHush', 900)) return; const j = jitter(0.05), before = taken; makeRoom(1.6, 8);
+    if (sample('still-hush', { urgent: true, steady: true, secs: 1.25 })) return;
+    under(before, () => { swell('noise', [360 * j, 720 * j, 1700 * j], 1.25, 0.7, { peak: 0.94, q: 4 }); swell('noise', [1100 * j, 1500 * j, 3000 * j], 1.25, 0.3, { peak: 0.94, q: 6 }); groan([74 * j, 87 * j, 131 * j], 1.25, 0.2, { peak: 0.94 }); });
+  },
+  stillScuttle(secs = 0.6) {   // it moves, all at once and far too fast: eight hard points running on salt; silent by secs
+    if (!ready() || !gap('stillScuttle', 150)) return; const j = jitter(0.06), d = Math.max(0.15, secs);
+    feet(d, 1); swell('noise', [600 * j, 1100 * j, 700 * j], d, 0.12, { peak: 0.5, q: 1 }); swell('sine', [57 * j, 52 * j], d, 0.7, { peak: 0.3, out: depth(0.02, 210) });
+  },
+  stillSlam(k = 0.7) {   // a claw brought down with all of it behind (k 0..1): the ground jumps
+    if (!ready() || !gap('stillSlam', 90)) return; makeRoom(0.4 + 0.4 * k, 1 + k);
+    blow(0.55 + 0.5 * k, { f: 54 - 10 * k, rate: 1.12 - 0.2 * k, long: 0.8 + 0.4 * k, bits: 3 + Math.round(3 * k) });
+  },
+  stillLeap() {   // it lets go of the ground: eight legs straighten with one crack, and the air it leaves goes in after it (0.7 s)
+    if (!ready() || !gap('stillLeap', 300)) return; const j = jitter(0.06); makeRoom(0.8, 2);
+    shatter(0.75, 0.8 * j); boom(74 * j, 0.18, 0.3); swell('noise', [500 * j, 1500 * j, 2600 * j], 0.7, 0.55, { delay: 0.02, peak: 0.2, q: 1.1 }); groan([110 * j, 175 * j, 147 * j], 0.55, 0.4, { delay: 0.02, peak: 0.25, shell: 780 }); patter(3, 0.15, 0.4, 0.06);
+  },
+  stillLand(k = 1) {   // and comes down (k 0..1), all of it: one side of its legs, then the other, then every shell on it (1.2 s)
+    if (!ready() || !gap('stillLand', 200)) return; const j = jitter(0.05), late = 0.045 + 0.03 * Math.random(); makeRoom(0.7 + 0.5 * k, 1 + 2 * k);
+    quieter(0.6 + 0.4 * k, () => { blow(1.1, { f: 41, rate: 0.88, long: 1.5, bits: 5 }); tone('triangle', 520 * j, 140 * j, 0.16, 0.4, late); noise(1500 * j, 0.8, 0.09, 0.8, 'bandpass', late, 700); [0.17, 0.3, 0.47].forEach((at, i) => noise((900 + 260 * i) * j, 5, 0.06, 0.34 - 0.08 * i, 'bandpass', at * jitter(0.1))); });
+  },
+  stillHeart(k = 0.5) {   // its heart, one beat (k 0..1: how near the end): two dull blows inside the shell (0.45 s)
+    if (!ready() || !gap('stillHeart', 200)) return; const j = jitter(0.02);
+    quieter(0.35 + 0.65 * k, () => [[0, 1, 56], [0.2 - 0.05 * k, 0.75, 48]].forEach(([at, v, f]) => { boom(f * j, 0.16, 0.3 * v, at); noise(560 * j, 1.6, 0.07, 1.5 * v, 'bandpass', at, 330); tone('triangle', 420 * j, 230 * j, 0.09, 0.2 * v, at); }));
+  },
+  stillDrag(secs = 0.7) {   // the claw dragged back out of the hole it made: stone hauled over stone, catching, and free at secs
+    if (!ready() || !gap('stillDrag', 200)) return; const j = jitter(0.06), d = Math.max(0.25, secs), before = taken;
+    quieter(0.8, () => { if (sample('still-drag', { urgent: true, steady: true, secs: d })) return;
+      under(before, () => { grind([680 * j, 1000 * j, 780 * j, 1350 * j], d, 0.75, { peak: 0.55, from: 10, to: 22 }); crack(1500 * j, 0.16, d - 0.1); }); swell('sine', [44 * j, 52 * j, 47 * j], d, 0.7, { peak: 0.6, out: depth(0.03, 210) }); });
   },
   // it comes down: half a hill's weight on hard salt, and a wall shooting up out of the ground along it
   stillSet() {
-    if (!ready() || !gap('stillSet', 150)) return; const j = jitter(0.05);
-    noise(1300 * j, 0.8, 0.12, 0.85, 'bandpass', 0, 800); noise(3300 * j, 0.8, 0.03, 0.26, 'highpass'); tone('triangle', 680 * j, 300 * j, 0.18, 0.26); tone('sine', 120, 40, 0.4, 0.075);
-    for (let i = 0; i < 5; i++) noise((1100 + 420 * i) * j, 2.4, 0.045, 0.2 - 0.022 * i, 'bandpass', 0.06 + 0.035 * i); swell('noise', [1500 * j, 3800 * j], 0.24, 0.13, { delay: 0.04, peak: 0.75, q: 1.6 }); knock(390 * j, 0.07, 0.02, 1.8); patter(5, 0.22, 0.4, 0.045);
+    if (!ready() || !gap('stillSet', 150)) return; const j = jitter(0.06); makeRoom(0.6);
+    blow(1, { f: 46, bits: 3 }); for (let i = 0; i < 4; i++) noise((1000 + 460 * i) * j, 2.4, 0.05, 0.3 - 0.04 * i, 'bandpass', 0.07 + 0.035 * i); swell('noise', [1300 * j, 3600 * j], 0.26, 0.2, { delay: 0.05, peak: 0.75, q: 1.6 });
   },
   stillCock(secs = 0.5) {   // the small claw drawn back, click by click, like a spring being wound; the last click is at secs
     if (!ready() || !gap('stillCock', 100)) return; const j = jitter(0.05), d = Math.max(0.12, secs), n = Math.min(9, Math.max(4, Math.round(d * 12)));
@@ -2948,47 +3030,53 @@ export const sfx = {
     if (!ready() || !gap('stillCrumble', 60)) return; const j = jitter(0.1);
     quieter(0.45 + 0.55 * big, () => { [0, 0.035, 0.09].forEach((at, i) => noise((1700 - 330 * i) * j, 1.6, 0.05, 0.5 - 0.1 * i, 'bandpass', at)); swell('noise', [4300 * j, 2500 * j], 0.55, 0.15, { delay: 0.04, peak: 0.1, q: 0.7 }); patter(6, 0.08, 0.45, 0.05); });
   },
-  stillStep(k = 0.5) {   // one point of it put down on hard salt (k 0..1: how hard)
-    if (!ready() || !gap('stillStep', 45)) return; const j = jitter(0.12);
-    quieter(0.3 + 0.7 * k, () => { noise(2100 * j, 1.8, 0.022, 0.16, 'bandpass'); tone('triangle', 930 * j, 520 * j, 0.045, 0.07); noise(3900 * j, 2, 0.03, 0.03, 'bandpass', 0.025); });
+  stillStep(k = 0.5) {   // one point of it put down on hard salt (k 0..1: how hard): a tick, and the weight behind it
+    if (!ready() || !gap('stillStep', 45)) return; const j = jitter(0.16);
+    quieter(0.3 + 0.7 * k, () => { noise(1900 * j, 1.8, 0.022, 0.32, 'bandpass'); tone('triangle', 820 * j, 380 * j, 0.05, 0.1); noise(520 * j, 1.2, 0.07, 0.2, 'bandpass', 0.003, 260); if (k > 0.45) tone('triangle', 190 * j, 85 * j, 0.09, 0.12); });
   },
-  stillTurn() {   // it turns side-on: eight feet shuffling round, the whole shell scraping after them (0.8 s)
-    if (!ready() || !gap('stillTurn', 300)) return; const j = jitter(0.05);
-    for (let i = 0; i < 8; i++) noise((1500 + 260 * (i % 3)) * j, 2.2, 0.026, 0.34, 'bandpass', 0.085 * i + Math.random() * 0.02); grind([1100 * j, 760 * j, 1200 * j], 0.78, 0.2, { peak: 0.5, from: 11, to: 11 }); knock(520 * j, 0.08, 0.72);
+  stillTurn() {   // it turns side-on: eight feet shuffling round, the whole shell scraping after them, and it settles low (0.8 s)
+    if (!ready() || !gap('stillTurn', 300)) return; const j = jitter(0.05), before = taken;
+    quieter(0.8, () => { if (sample('still-drag', { urgent: true, steady: true, secs: 0.8, vol: 0.55 })) return;
+      under(before, () => grind([1100 * j, 760 * j, 1200 * j], 0.78, 0.3, { peak: 0.5, from: 11, to: 11 })); for (let i = 0; i < 8; i++) noise((1300 + 320 * (i % 3)) * j, 2.2, 0.026, 0.36, 'bandpass', 0.085 * i + Math.random() * 0.03); knock(470 * j, 0.1, 0.7); swell('sine', [58 * j, 44 * j], 0.78, 0.6, { peak: 0.8, out: depth(0.035, 210) }); });
   },
   stillRun(secs = 0.7) {   // the charge: feet too fast to count, and the weight of it going past; silent by secs
-    if (!ready() || !gap('stillRun', 200)) return; const j = jitter(0.05), d = Math.max(0.2, secs), n = Math.min(14, Math.round(d * 20));
-    for (let i = 0; i < n; i++) noise((1600 + 700 * (i % 2)) * j, 2, 0.022, 0.2, 'bandpass', (d - 0.06) * i / n); const t = now(), rush = tremolo(t, t + d, 21, 0.55); rush.out.connect(sfxBus);
-    swell('noise', [800 * j, 1700 * j, 1000 * j], d, 0.34, { peak: 0.6, q: 1, pan: [-0.4, 0.4], out: rush.out }); swell('sawtooth', [205 * j, 330 * j, 230 * j], d, 0.05, { peak: 0.6, out: rush.out });
+    if (!ready() || !gap('stillRun', 200)) return; const j = jitter(0.05), d = Math.max(0.2, secs), n = Math.min(4, Math.ceil(d * 5)); makeRoom(d + 0.2);
+    feet(d, 1.1); const t = now(), rush = tremolo(t, t + d, 21, 0.55); rush.out.connect(sfxBus);
+    swell('noise', [700 * j, 1700 * j, 900 * j], d, 0.6, { peak: 0.6, q: 1, pan: [-0.4, 0.4], out: rush.out }); swell('sawtooth', [150 * j, 260 * j, 170 * j], d, 0.08, { peak: 0.6, out: rush.out });
+    swell('sine', [48 * j, 60 * j, 50 * j], d - 0.04, 0.9, { peak: 0.6, out: depth(0.17, 210) }); for (let i = 0; i < n; i++) boom(62 * jitter(0.1), Math.min(0.16, d / 3), 0.26, (d - 0.17) * i / n);
   },
   stillSmash() {   // it runs through a piece: a wall gone to splinters all at once, thrown out ahead
-    if (!ready() || !gap('stillSmash', 60)) return; const j = jitter(0.09);
-    crack(2300 * j, 0.62); crack(1400 * j, 0.45, 0.02); tone('triangle', 1250 * j, 480 * j, 0.08, 0.24); for (let i = 0; i < 5; i++) tone('sine', (2300 + Math.random() * 2600) * j, 1900 * j, 0.05, 0.045, 0.03 + 0.035 * i); swell('noise', [3300 * j, 1500 * j], 0.4, 0.13, { delay: 0.03, peak: 0.1, q: 0.8 });
+    if (!ready() || !gap('stillSmash', 60)) return; const j = jitter(0.09); makeRoom(0.35);
+    shatter(1, 0.9); boom(70 * j, 0.21, 0.45); for (let i = 0; i < 4; i++) tone('sine', (2300 + Math.random() * 2600) * j, 1900 * j, 0.05, 0.05, 0.03 + 0.035 * i); swell('noise', [3300 * j, 1300 * j], 0.42, 0.2, { delay: 0.03, peak: 0.1, q: 0.8 });
   },
-  stillTip() {   // tipped over: it lands on its back and rocks there, an empty bowl on stone, slower and slower (1.6 s)
-    if (!ready() || !gap('stillTip', 500)) return; const j = jitter(0.04);
-    noise(1000 * j, 0.8, 0.12, 0.42, 'bandpass', 0, 650); tone('sine', 110, 36, 0.6, 0.14); [[0, 1], [0.34, 0.62], [0.72, 0.4], [1.18, 0.22]].forEach(([at, v], i) => knock((470 - 26 * i) * j, 0.24 * v, at, 2.2)); swell('noise', [1300 * j, 700 * j], 0.5, 0.07, { delay: 0.04, peak: 0.1, q: 1 }); patter(4, 0.4, 0.9, 0.04);
+  stillTip() {   // tipped over: all of it lands on its back and rocks there, an empty bowl on stone, slower and slower (1.6 s)
+    if (!ready() || !gap('stillTip', 500)) return; const j = jitter(0.04); makeRoom(0.8);
+    blow(0.95, { f: 42, rate: 0.9, bits: 3 }); [[0.34, 0.62], [0.72, 0.4], [1.18, 0.22]].forEach(([at, v], i) => knock((430 - 26 * i) * j, 0.3 * v, at, 2.2)); swell('noise', [1300 * j, 700 * j], 0.5, 0.1, { delay: 0.04, peak: 0.1, q: 1 });
   },
-  stillGrowl(secs = 1.2) {   // every shell on it rattling, a growl made of knocks: louder and louder, silent at secs
+  stillGrowl(secs = 1.2) {   // every shell on it rattling, a growl made of knocks over one you feel: louder and louder, silent at secs
     if (!ready() || !gap('stillGrowl', 200)) return; const j = jitter(0.04), d = Math.max(0.3, secs), t = now(), rattle = tremolo(t, t + d, 24, 0.9); rattle.lfo.type = 'triangle'; rattle.lfo.frequency.linearRampToValueAtTime(33, t + d); rattle.out.connect(sfxBus);
-    swell('noise', [1300 * j, 1500 * j, 2100 * j], d, 0.31, { peak: 0.9, q: 3.5, out: rattle.out }); swell('triangle', [610 * j, 640 * j, 820 * j], d, 0.07, { peak: 0.9, out: rattle.out }); groan([98 * j, 104 * j, 139 * j], d, 0.16, { peak: 0.88, shell: 900 });
+    const low = tremolo(t, t + d, 17, 0.5); low.lfo.frequency.linearRampToValueAtTime(27, t + d); low.out.connect(depth(0.22, 240));
+    swell('noise', [1200 * j, 1400 * j, 2100 * j], d, 0.42, { peak: 0.9, q: 3, out: rattle.out }); swell('triangle', [610 * j, 640 * j, 820 * j], d, 0.09, { peak: 0.9, out: rattle.out }); groan([98 * j, 104 * j, 139 * j], d, 0.26, { peak: 0.88, shell: 800 }); swell('sine', [49 * j, 52 * j, 69 * j], d - 0.03, 0.8, { peak: 0.9, out: low.out });
   },
-  stillBurst(i = 0) {   // a standing piece bursting (each i a little higher, so a row of them runs upward)
-    if (!ready() || !gap('stillBurst' + i, 50)) return; const j = jitter(0.05) * (1 + 0.07 * (i % 6));
-    noise(1700 * j, 0.8, 0.1, 0.66, 'bandpass', 0, 900 * j); noise(3600 * j, 0.8, 0.03, 0.22, 'highpass'); tone('triangle', 940 * j, 330 * j, 0.12, 0.2); tone('sine', 150 * j, 48, 0.25, 0.07); swell('noise', [2700 * j, 4600 * j], 0.4, 0.09, { delay: 0.03, peak: 0.1, q: 0.8 }); patter(4, 0.06, 0.35, 0.05);
+  stillBurst(i = 0) {   // a standing piece bursting (each i a little higher, so a row of them runs upward; of several at once only the first has the ground under it)
+    if (!ready() || !gap('stillBurst' + i, 50)) return; const j = jitter(0.05) * (1 + 0.07 * (i % 6)), first = gap('stillBursts', 110);
+    if (first) boom(64 * j, 0.19, 0.42);
+    quieter(first ? 1 : 0.6, () => { shatter(0.95, j); tone('triangle', 820 * j, 260 * j, 0.12, 0.22); swell('noise', [2600 * j, 4400 * j], 0.4, 0.13, { delay: 0.03, peak: 0.1, q: 0.8 }); patter(3, 0.06, 0.35, 0.07); });
   },
-  stillCreak(secs = 1.2) {   // both claws opening wide: two old hinges, one a little behind the other; silent by secs
-    if (!ready() || !gap('stillCreak', 200)) return; const j = jitter(0.05), d = Math.max(0.3, secs), t = now();
-    [[1, 0, 9, 26], [1.34, 0.12, 12, 31]].forEach(([k, at, a, b]) => { const hinge = tremolo(t + at * d, t + d, a, 0.92); hinge.lfo.frequency.linearRampToValueAtTime(b, t + d); hinge.out.connect(sfxBus); swell('sawtooth', [540 * k * j, 610 * k * j, 900 * k * j], d * (1 - at), 0.075, { delay: at * d, peak: 0.8, out: hinge.out }); swell('noise', [1900 * k * j, 2700 * k * j], d * (1 - at), 0.1, { delay: at * d, peak: 0.8, q: 5, out: hinge.out }); });
+  stillCreak(secs = 1.2) {   // both claws opening wide: two old hinges of shell, one a little behind the other, giving; silent by secs
+    if (!ready() || !gap('stillCreak', 200)) return; const j = jitter(0.05), d = Math.max(0.3, secs), t = now(), before = taken;
+    if (sample('still-creak', { urgent: true, steady: true, secs: d })) return;
+    under(before, () => [[1, 0, 9, 26], [1.34, 0.12, 12, 31]].forEach(([k, at, a, b]) => { const hinge = tremolo(t + at * d, t + d, a, 0.92); hinge.lfo.frequency.linearRampToValueAtTime(b, t + d); hinge.out.connect(sfxBus); swell('sawtooth', [440 * k * j, 510 * k * j, 800 * k * j], d * (1 - at), 0.09, { delay: at * d, peak: 0.8, out: hinge.out }); swell('noise', [1700 * k * j, 2600 * k * j], d * (1 - at), 0.14, { delay: at * d, peak: 0.8, q: 5, out: hinge.out }); }));
+    swell('sine', [43 * j, 47 * j, 64 * j], d - 0.03, 0.7, { peak: 0.88, out: depth(0.08, 210) });
   },
   stillGate() {   // and swinging shut: two slabs of shell meeting, one just after the other, and a wall thrown up between
-    if (!ready() || !gap('stillGate', 200)) return; const j = jitter(0.04);
-    swell('noise', [700 * j, 2300 * j], 0.09, 0.16, { peak: 0.9, q: 1 }); [[0.08, 0.75], [0.115, 1]].forEach(([at, v]) => noise(1150 * j, 0.9, 0.1, v, 'bandpass', at, 800)); noise(3000 * j, 0.8, 0.03, 0.24, 'highpass', 0.115);
-    knock(610 * j, 0.14, 0.08, 1.4); knock(478 * j, 0.18, 0.115, 2); tone('sine', 110, 40, 0.4, 0.07, 0.115); swell('noise', [1600 * j, 3600 * j], 0.3, 0.1, { delay: 0.16, peak: 0.6, q: 1.6 }); patter(4, 0.3, 0.35, 0.04);
+    if (!ready() || !gap('stillGate', 200)) return; const j = jitter(0.04), late = 0.03 + 0.02 * Math.random(); makeRoom(0.65);
+    swell('noise', [600 * j, 2300 * j], 0.09, 0.3, { peak: 0.9, q: 1 }); noise(1250 * j, 0.9, 0.08, 1, 'bandpass', 0.08, 800); knock(560 * j, 0.2, 0.08, 1.4); blow(1, { f: 52, rate: 1.1, delay: 0.08 + late, bits: 3 });
+    swell('noise', [1500 * j, 3600 * j], 0.3, 0.16, { delay: 0.16, peak: 0.6, q: 1.6 });
   },
   stillStomp() {   // Walk Over: one leg of it, straight down, all its weight on the point
-    if (!ready() || !gap('stillStomp', 70)) return; const j = jitter(0.08);
-    noise(1050 * j, 1, 0.09, 0.6, 'bandpass', 0, 700); tone('triangle', 560 * j, 210 * j, 0.13, 0.18); tone('sine', 130 * j, 45, 0.25, 0.055); crack(1900 * j, 0.14, 0.03); patter(3, 0.08, 0.25, 0.04);
+    if (!ready() || !gap('stillStomp', 70)) return;
+    blow(0.62, { f: 58, rate: 1.18, long: 0.6, bits: 3 });
   },
   stillOffer(secs = 1.6) {   // the Offer: the whole pan starts to hum, two notes too close together, and tightens; silent at secs
     if (!ready() || !gap('stillOffer', 500)) return; const j = jitter(0.01), d = Math.max(0.4, secs), peak = 1 - 0.06 / d;
@@ -2999,16 +3087,17 @@ export const sfx = {
     glass(1397 * j, 0.28, 0.075); glass(1865 * j, 0.2, 0.04, 0.012); noise(3000 * j, 2, 0.02, 0.1, 'bandpass');
   },
   stillShut() {   // the claws closing on where you stood: a hiss of shell along shell, then the bite
-    if (!ready() || !gap('stillShut', 200)) return; const j = jitter(0.04);
-    swell('noise', [1400 * j, 5200 * j], 0.12, 0.24, { peak: 0.92, q: 2 }); noise(2500 * j, 0.8, 0.06, 0.8, 'bandpass', 0.11); noise(1200 * j, 1, 0.1, 0.4, 'bandpass', 0.122, 800); noise(5000, 0.8, 0.02, 0.2, 'highpass', 0.11); tone('triangle', 1500 * j, 560 * j, 0.09, 0.2, 0.11); knock(700 * j, 0.14, 0.12, 1.2); tone('sine', 130, 45, 0.3, 0.05, 0.12);
+    if (!ready() || !gap('stillShut', 200)) return; const j = jitter(0.04); makeRoom(0.5);
+    swell('noise', [1200 * j, 5200 * j], 0.12, 0.4, { peak: 0.92, q: 2 }); noise(2500 * j, 0.8, 0.06, 1.1, 'bandpass', 0.11); knock(620 * j, 0.22, 0.12, 1.4); blow(0.85, { f: 60, rate: 1.3, delay: 0.112, long: 0.7, bits: 2 });
   },
   stillThrow(secs = 0.8) {   // everything still standing torn up out of the pan: roots of salt parting under one long heave; the last gives at secs
-    if (!ready() || !gap('stillThrow', 300)) return; const j = jitter(0.05), d = Math.max(0.3, secs);
-    groan([110 * j, 131 * j, 208 * j], d, 0.34, { peak: 0.9, shell: 850 }); swell('noise', [700 * j, 1300 * j, 3200 * j], d, 0.26, { peak: 0.9, q: 1.3 }); for (let i = 0; i < 5; i++) crack((1300 + 240 * i) * j, 0.14 + 0.03 * i, (d - 0.08) * Math.sqrt((i + 0.4) / 4.4));
+    if (!ready() || !gap('stillThrow', 300)) return; const j = jitter(0.05), d = Math.max(0.3, secs); makeRoom(d);
+    swell('sine', [46 * j, 55 * j, 82 * j], d - 0.03, 0.9, { peak: 0.9, out: depth(0.26, 220) }); groan([110 * j, 131 * j, 208 * j], d, 0.46, { peak: 0.9, shell: 850 }); swell('noise', [700 * j, 1300 * j, 3200 * j], d, 0.36, { peak: 0.9, q: 1.3 }); for (let i = 0; i < 5; i++) crack((1300 + 240 * i) * j, 0.2 + 0.05 * i, (d - 0.08) * Math.sqrt((i + 0.4) / 4.4));
   },
-  stillHurt() {   // hit hard (at most every 0.7 s): its shell cracks, and a short grunt comes out of the hollow
-    if (!ready() || !gap('stillHurt', 700)) return; const j = jitter(0.06);
-    crack(2500 * j, 0.24); knock(540 * j, 0.1, 0.005); groan([165 * j, 139 * j, 98 * j], 0.5, 0.36, { delay: 0.02, peak: 0.12, shell: 760 });
+  stillHurt() {   // hit hard (at most every 0.7 s): its shell cracks, and a grunt comes out of the hollow
+    if (!ready() || !gap('stillHurt', 700)) return; const j = jitter(0.08), before = taken;
+    if (sample('still-hurt')) return;
+    under(before, () => { crack(2300 * j, 0.32); knock(500 * j, 0.13, 0.005); groan([165 * j, 139 * j, 88 * j], 0.5, 0.5, { delay: 0.02, peak: 0.12, shell: 700 }); }); swell('sine', [74 * j, 56 * j, 46 * j], 0.4, 0.7, { peak: 0.1, out: depth(0.09) });
   },
   stillCrust(k = 0) {   // salt growing over the jelly (k 0..1, how much: higher and closer together): small crystals ticking into place
     if (!ready() || !gap('stillCrust', 120)) return; const f = 2100 * (1 + 0.5 * k) * jitter(0.03);
@@ -3080,8 +3169,8 @@ export const sfx = {
     noise(4600, 0.8, 0.03, 0.5, 'bandpass'); [1175, 1480, 1865].forEach((f) => tone('sawtooth', f * j, f * 0.985 * j, 0.32, 0.085)); noise(2200 * j, 1, 0.09, 0.45, 'bandpass', 0.01); [2349, 2960, 3729, 2637, 3322].forEach((f, i) => tone('sine', f * j, f * j, 0.14, 0.075, 0.05 + 0.045 * i));
   },
   stillStop() {   // the last blow: everything stops. One deep knock left ringing in the empty shell, and dust coming down (2 s)
-    if (!ready() || !gap('stillStop', 1500)) return; const j = jitter(0.02); makeRoom(3);
-    crack(1800 * j, 0.3); noise(800 * j, 0.8, 0.12, 0.3, 'bandpass'); knock(311 * j, 0.2, 0.01, 7); knock(466 * j, 0.09, 0.02, 5); tone('sine', 98, 40, 1.1, 0.14); swell('noise', [3600, 2400], 1.5, 0.035, { delay: 0.3, peak: 0.2, q: 0.7 });
+    if (!ready() || !gap('stillStop', 1500)) return; const j = jitter(0.02); makeRoom(3, 3);
+    crack(1800 * j, 0.4); noise(800 * j, 0.8, 0.12, 0.5, 'bandpass'); boom(40, 1.3, 0.48); knock(311 * j, 0.24, 0.01, 7); knock(466 * j, 0.11, 0.02, 5); swell('noise', [3600, 2400], 1.5, 0.04, { delay: 0.3, peak: 0.2, q: 0.7 });
   },
   stillSplit() {   // a line running across its back from one side to the other, slowly, then all at once (1.5 s)
     if (!ready() || !gap('stillSplit', 800)) return; const j = jitter(0.04);
