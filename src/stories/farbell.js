@@ -2,6 +2,7 @@
 import { PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
 import { ARENA } from '../farbell-tide.js';
+import { TEST_KEY } from '../coast-homes.js';
 import { EVERY_ATTACK, G, bellFight, checkAttack, fresh, holdJelly, ok, record, startBell, step, story, tp } from './kit.js';
 
 const SK = () => CONTENT.bosses.farbell.skills, r3 = (v) => +v.toFixed(3), { sin, cos, hypot, abs, max, min, atan2, PI } = Math, turn = (a) => atan2(sin(a), cos(a));
@@ -204,7 +205,7 @@ fbStory('swallow-is-swum', 'Near its end the bell comes down over everything. In
   const B = bellFight({ part: 3 }), out = {}, { player, input, run } = G(), P = player.position; B.hp = B.maxHp * 0.05; at(B, 0, 0.9); B.goOn(); step(60 * 3, () => B.state === 'swallow'); out.comes = B.state; const was = B.hp; step(60 * 3, () => B.inside_); B.damage(20); out.far = B.hp === was && B.state === 'swallow';
   const log = record('damage_taken'); through(B, 60 * 14); step(3); out.missed = [B.state, hits(log, 'swallow').length]; through(B); step(60 * 40, () => B.state === 'swallow'); out.again = B.state; step(60 * 4, () => B.inside_); let up = 0, swam = 0; at(B, 0.3, 0.1); input.keys = new Set(['KeyW']);
   step(60 * 11, (i) => { G().tpc.yaw = atan2(P.x - B.core.x, P.z - B.core.z); input.jumpQueued = i % 24 === 0; up = max(up, P.y - B.y0); swam = i / 60; if (B.within(SK().swallow.touch)) B.damage(5); return B.state !== 'swallow'; }); let end = null; run.later = (fn, ms) => { if (ms > 5000) end = [fn, ms]; }; step(5); input.keys = new Set(); out.up = r3(up); out.swam = r3(swam); out.ends = [B.state, B.dead];
-  step(60 * (SK().ends.time + 0.2)); out.ms = end?.[1]; out.gone = [B.sea.meshes.bell.visible, B.inner.mesh.visible]; end?.[0](); delete run.later; out.won = run.phase; return ok(out.comes === 'swallow' && out.far && out.missed.join() === 'spit,1' && out.again === 'swallow' && up > 0.5 && out.ends[0] === 'ends' && B.dead && out.ms >= SK().ends.time * 1000 && !out.gone.some((v) => v) && out.won === 'won', out);
+  step(60 * (SK().ends.time - 0.2)); out.waits = !end && run.phase === 'boss'; out.gone = [B.sea.meshes.bell.visible, B.inner.mesh.visible]; delete run.later; step(60 * 11, () => run.phase === 'won'); out.won = run.phase; return ok(out.comes === 'swallow' && out.far && out.missed.join() === 'spit,1' && out.again === 'swallow' && up > 0.5 && out.ends[0] === 'ends' && B.dead && out.waits && !out.gone.some((v) => v) && out.won === 'won', out);
 });
 
 fbStory('the-swallow-closes-in', 'In the Swallow the walls come in and take the jelly along. Hands reach out of them: each is seen, with its lane on the floor, for most of a second before it goes through; in the lane it hits, beside it or over it it does not. The first soldier hangs with its back to the jelly, then turns round, and looks at it from then on. Nothing of it is left after.', () => {
@@ -243,6 +244,37 @@ fbStory('ends-in-daylight', 'When its heart is hit it is small again, and it is 
   step(60 * (T.loose - 0.2)); const from = B.selves.list.map((s) => along(s.at)); out.before = [B.sea.holder.visible, B.model.at.distanceTo(P) < 1.6, r3(U.uNight.value / night)]; step(60 * (T.leaves - T.loose)); out.lights = B.sea.meshes.lights.visible && !B.sea.meshes.bell.visible; out.waits = B.model.at.y - B.y0 < 0.02; out.calls = log.filter((e) => e.kind === 'farbell-calls').length; const stood = along(B.model.at);
   step(60 * (T.time - T.leaves - 0.1)); const far = B.selves.list.map((s, i) => along(s.at) - from[i]); out.out = r3(min(...far)); out.last = r3(along(B.model.at) - stood); out.up = r3(B.model.at.y - B.y0); out.day = r3(U.uNight.value / night); out.sun = r3(U.uMorning.value.y); out.hurt = hurt.filter((d) => d.targetId === PLAYER).length; delete run.later; fresh(); step(5); out.dark = U.uNight.value === night && U.uAirLow.value.equals(low);
   return ok(!out.before[0] && out.before[1] && out.lights && out.waits && out.calls >= 1 && out.out > 0.4 && out.last > 0.4 && out.last < max(...far) && out.up > 0.4 && out.day > 1.3 && out.sun > 0.05 && !out.hurt && out.dark, out);
+});
+
+// the swim out (src/farbell-home.js), from the hit on its heart: `axes` is what the player pushes, `each` runs every frame of it
+const swimOut = (B, axes, { owed = 0, each = () => {} } = {}) => {
+  const { run, input, player } = G(), P = player.position, out = { secs: 0, jump: 0, sunk: 0, hud: false }, later = run.later, log = record('coast_sound'); run.later = () => {}; B.go('swallow'); step(60 * 4, () => B.inside_); B.outcome('struck'); step(60 * (SK().ends.time - 0.2)); run.later = later;
+  run.pendingLevels += owed; step(60); out.held = !B.home; out.asked = !!run.ui.open; run.pendingLevels = 0; if (owed) { run.ui.close?.(); document.querySelectorAll('.overlay').forEach((o) => { o.hidden = true; }); }
+  step(60 * 3, () => B.home); if (!B.home) return { ...out, never: true }; out.from = [P.x, P.z]; out.long = B.home.way.long; input.touchMove = axes; let was = P.clone(), lx = 0, lz = 0; const land = B.coast.land; log.length = 0;
+  step(60 * 14, () => { if (B.home) { out.secs += 1 / 60; const d = hypot(P.x - was.x, P.z - was.z); out.jump = max(out.jump, d); was.copy(P); lx = P.x; lz = P.z; if (max(abs(P.x), abs(P.z)) < 4.4) out.sunk = max(out.sunk, land.at(P.x, P.z) - P.y); out.hud ||= !G().hud?.el.hidden && B.home.t > 0.1; each(B.home, P); } return run.phase === 'won'; });
+  input.touchMove = null; const { toDawn: D } = B.tide; out.out = lx * D.x + lz * D.z; out.edge = max(abs(lx), abs(lz)); out.calls = log.filter((e) => e.kind === 'farbell-calls').map((e) => e.size); out.phase = run.phase; out.class = document.body.classList.contains('in-scene'); return out;
+};
+const swam = (o) => !o.never && o.phase === 'won' && o.jump < 0.06 && o.sunk < 0.02 && o.edge > 5 && o.out > 3 && !o.class;
+
+fbStory('swim-out', 'Then the jelly itself swims out, and all the player does is push on: about seven seconds through the open bay and out to the open sea, to one leap, and the run is won. The Elderbell is heard twice more, each time fainter. Pushing to the side gets it there too; and if nobody pushes the sea takes it, in under ten seconds.', () => {
+  const out = {}; for (const [name, axes] of [['on', { x: 0, y: 1 }], ['side', { x: 1, y: 0 }], ['back', { x: 0, y: -1 }], ['none', { x: 0, y: 0 }]]) { const o = out[name] = swimOut(bellFight({ part: 3 }), axes); for (const k of ['secs', 'jump', 'sunk', 'out', 'edge', 'long']) o[k] = r3(o[k] ?? 0); }
+  return ok(Object.values(out).every((o) => swam(o) && o.secs < 10 && o.calls.length === 2 && o.calls[1] < o.calls[0] / 2) && out.on.secs > 5 && out.on.secs < 7.5, out);
+});
+
+fbStory('swim-out-is-never-broken-into', 'A level still owed is picked before the swim begins, and nothing opens over it once it is on its way. Left in the middle, a new night begins as every night does.', () => {
+  let opened = 0; const B = bellFight({ part: 3 }), { run } = G(), out = swimOut(B, { x: 0, y: 1 }, { owed: 1, each: () => { if (run.ui.open) opened++; } });
+  const C = bellFight({ part: 3 }); C.go('ends'); C.st = SK().ends.time; step(60, () => C.home); step(60); const mid = !!C.home, body = document.body.classList; out.scene = [mid, body.contains('in-scene')]; fresh(); step(5); out.after = [body.contains('in-scene'), run.fade.style.opacity, run.phase]; out.opened = opened;
+  return ok(swam(out) && out.held && !opened && mid && out.scene[1] && !out.after[0] && +out.after[1] === 0 && out.after[2] === 'explore', out);
+});
+
+fbStory('swim-out-says-one-line-a-win', 'On the way out the Elderbell says one line, the next one at each win, all ten in their order; from the eleventh win on it says nothing, and the swim is the same. The line is gone when the run is won. The lights of the wins before are out there ahead.', () => {
+  const kept = localStorage.getItem(TEST_KEY), told = [], lights = []; let left = 0, won = 0, wide = 0; const homes = bellFight().coast.parts.find((p) => p.name === 'homes');
+  try { for (const n of [0, 1, 9, 10]) { localStorage.setItem(TEST_KEY, String(n)); let said = null, lit = false; const B = bellFight({ part: 3 }), { run } = G(), later = run.later; run.later = () => {}; B.go('swallow'); step(60 * 4, () => B.inside_); B.outcome('struck'); step(5); B.st = SK().ends.time; run.later = later; step(60 * 11, () => { const e = document.querySelector('.farewell.on'); if (e) { said = e.textContent; wide = max(wide, e.scrollWidth - innerWidth); } if (B.home?.t > 1.5) lit ||= homes.mesh.visible; return run.phase === 'won'; }); told.push(said); lights.push(lit); won += run.phase === 'won'; left += document.querySelectorAll('.farewell').length; } } finally { if (kept === null) localStorage.removeItem(TEST_KEY); else localStorage.setItem(TEST_KEY, kept); }
+  const F = CONTENT.bosses.farbell.farewell; return ok(F.length === 10 && told[0] === F[0] && told[1] === F[1] && told[2] === F[9] && told[3] === null && !left && won === 4 && wide <= 0 && lights.join() === 'false,true,true,true', { told, lights, left, won, wide });
+});
+
+fbStory('swim-out-costs-on-a-phone', 'All the way out the picture stays under 160 draws and 330,000 triangles.', () => {
+  const { APT, GAME } = window, seen = []; let n = 0; const B = bellFight({ part: 3 }), o = swimOut(B, { x: 0, y: 1 }, { each: () => { if (n++ % 20 === 0) { GAME.render(); const i = APT.renderer.info.render; seen.push([i.calls, i.triangles]); } } }), calls = max(...seen.map((s) => s[0])), tris = max(...seen.map((s) => s[1])); return ok(swam(o) && seen.length > 15 && calls < 160 && tris < 330000, { calls, tris, n: seen.length });
 });
 
 fbStory('never-twice-running', 'It never does the same twice running, and in a long fight every one of its attacks comes up in its own part.', () => {

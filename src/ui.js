@@ -307,12 +307,14 @@ body.calm .jf-tally .jf-stats > *, body.calm .jf-best.on, body.calm .jf-award, b
 .jf-board .jf-jelly { width: var(--board-jelly-size, 80px); height: var(--board-jelly-size, 80px); border-radius: 50%; box-shadow: 0 0 0 2px var(--ui-line), 0 4px 14px var(--ui-shade); flex: none; }
 .jf-board .jf-who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 14em; }
 .jf-board .jf-who .jf-sub { display: block; font-weight: 500; color: var(--ui-ink-dim); overflow: hidden; text-overflow: ellipsis; }
+.jf-board .jf-who .jf-world { color: var(--board-world-apartment, #ffd9a0); white-space: normal; }   /* never cut short: it wraps */
+.jf-board .jf-who .jf-world[data-world="light"] { color: var(--board-world-light, #8ff0dc); }
 .jf-board .jf-gap { color: var(--ui-ink-dim); letter-spacing: .3em; padding-left: .6em; }
-.jf-board-tabs { display: flex; max-width: 100%; overflow-x: auto; margin: 0 auto var(--ui-space-2); scrollbar-width: none; justify-content: flex-start; }
+.jf-board-tabs { flex: none; display: flex; max-width: 100%; overflow-x: auto; margin: 0 auto var(--ui-space-2); scrollbar-width: none; justify-content: flex-start; }
 .jf-board-tabs::-webkit-scrollbar { display: none; }
 .jf-board-tabs > button { flex: none; padding: 0 var(--ui-space-3); font-size: var(--ui-size-body); }
 .jf-board .jf-season { margin-left: var(--ui-space-2); vertical-align: middle; }
-.jf-board.jf-tabbed { display: flex; flex-direction: column; overflow: hidden; }
+.jf-board.jf-tabbed { width: min(980px, 94vw); display: flex; flex-direction: column; overflow: hidden; }
 .jf-board.jf-tabbed .jf-board-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 .jf-board.jf-tabbed .btns { flex: none; }
 .jf-board .jf-sec { font: 700 var(--ui-size-label)/1.3 var(--ui-font-text); letter-spacing: .16em; text-transform: uppercase; color: var(--ui-gold); }
@@ -321,6 +323,7 @@ body.calm .jf-tally .jf-stats > *, body.calm .jf-best.on, body.calm .jf-award, b
 .jf-champs .jf-jelly, .jf-past .jf-jelly { width: var(--board-champion-jelly-size, 56px); height: var(--board-champion-jelly-size, 56px); }
 .jf-champs .jf-nobody, .jf-champs .jf-none { color: var(--ui-ink-dim); }
 @media (min-width: 640px) { .jf-champs .jf-stats { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto; column-gap: var(--ui-space-4); } }
+@media (min-width: 701px) and (min-height: 521px) { .jf-champs .jf-stats { font-size: 19px; column-gap: var(--ui-space-3); } .jf-champs .jf-stats > b { font-size: 20px; } }   /* two columns on a desktop: room for a type, how it ended and its world */
 .jf-score { font-size: 1.5em; color: var(--ui-gold); }
 .jf-name { box-sizing: border-box; min-height: var(--ui-target); font: 600 16px var(--ui-font-text); width: 11em; max-width: 100%; padding: 6px 10px; border-radius: var(--ui-radius-s); border: 1px solid var(--ui-line); background: var(--ui-glass); color: var(--ui-ink); text-align: right; }
 .jf-name::placeholder { color: var(--ui-ink-dim); }

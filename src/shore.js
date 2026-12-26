@@ -16,6 +16,7 @@ import { bus } from './events.js';
 import { EXPERIMENTS } from './experiments.js';
 import { STAGE1 } from './stage1.js';
 import { STAGE3 } from './stage3.js';
+import { WalkIn } from './act-opening.js';
 import { CELL, HALF, N, PLAY, noise, rng, smooth } from './jungle-land.js';
 import { Weave, SIZE } from './jungle-weave.js';
 import { Wind } from './jungle-wind.js';
@@ -214,7 +215,7 @@ class Shore {
     this.t = this.ran = 0;                       // s into the night
     this.awake = uniforms.uAwake.value; this.waking = [false, false, false];
     this.rise = new Rise(this);                  // how the Stillclaw stands up at the night's end, and its fight
-    this.stage = this.makeStage();
+    this.stage = this.makeStage(); this.opening = new WalkIn(this);
     this.plan = [['Shore', [[-PLAY, -PLAY], [PLAY, -PLAY], [PLAY, PLAY], [-PLAY, PLAY]]]];
     this.last = new THREE.Vector3(...this.stage.start); this.stepped = 0; this.slow = 0; this.touch = 0; this.size = new THREE.Vector2();
     bus.on('land', ({ pos, drop }) => { this.ripples.push(pos.x, pos.z, 0.045, Math.min(1.4, 0.6 + drop * 4)); weave.pulse(pos.x, pos.z, Math.min(1.5, 0.7 + drop * 3)); weave.spot(weave.press, pos.x, pos.z, 0.16, 1); shaken(pos, drop, this.t); });
@@ -234,7 +235,7 @@ class Shore {
   sour() { return 0; }
 
   makeStage() {
-    const { at, slope, shore } = this.land, spots = [], random = this.random, { duration, clock, music, track, treasures, toughness, bugs, xpMult, eliteHp } = STAGE3, { id, power } = STAGE1, { start } = this;
+    const { at, slope, shore } = this.land, spots = [], random = this.random, { duration, clock, music, track, treasures, toughness, bugs, xpMult, eliteHp } = STAGE3, { id, power } = STAGE1, { start } = this, trees = this.parts.find((p) => p.nestSpots); let hung = null;
     const flat = (x, z) => { for (let i = 0; i < 8; i++) if (Math.abs(at(x + Math.cos(i * TAU / 8) * 0.05, z + Math.sin(i * TAU / 8) * 0.05) - at(x, z)) > 0.016) return false; return true; };
     for (let t = 0; t < 9000 && spots.length < 16; t++) {
       const x = (random() * 2 - 1) * (PLAY - 0.2), z = (random() * 2 - 1) * (PLAY - 0.2);
@@ -242,11 +243,11 @@ class Shore {
       spots.push({ at: [x, at(x, z), z], label: at(x, z) > 0.25 ? 'on high ground' : shore(x, z) < 0.25 ? 'by the brine' : 'out on the salt', area: `${x > 0 ? 'east' : 'west'} ${z > 0 ? 'south' : 'north'}` });
     }
     return {
-      id, duration, clock, music, track, treasures, toughness, power, bugs, xpMult, eliteHp,   // as long as the apartment's act 3, and paced as it is
+      id, duration, clock, music, track, treasures, toughness, power, bugPower: STAGE3.power, bugs, xpMult, eliteHp,   // as long as the apartment's act 3, and paced as it is
       name: 'The Paleshore', subtitle: 'A test world', rooms: ['Shore'], parts: [],
       tick: (run, dt) => { if (run.t < this.ran) this.sleep(); this.ran = run.t; this.rise.tick(run); for (const p of this.parts) p.tick?.(run, dt); },   // (a new night: it is all asleep again)
       test: true,                          // never saved, never scored: every run here is a dev run (run.js)
-      regrow: (beaten) => this.stage.elites.forEach((e) => { if (beaten.has(e.kind)) this.wake(e.top, 1); }),   // a run picked up part way: what its beaten Elites woke is awake
+      regrow: (beaten) => { this.sleep(); this.ran = 0; for (const e of this.stage.elites) if (beaten.has(e.kind)) this.wake(e.top, 1); },   // a run picked up part way: what its beaten Elites woke is awake
       wading: (p) => { const d = this.deep(p.x, p.z); return d > 0.012 && p.y < this.level(p.x, p.z) - 0.008; },
       downstream: (p, v) => { const c = this.bed.at(p.x, p.z), q = c && this.bed.next(c); if (!c || c === q) return 0; const l = Math.hypot(q.x - c.x, q.z - c.z) || 1, s = Math.hypot(v.x, v.z); return s > 0.05 ? Math.max(0, ((q.x - c.x) * v.x + (q.z - c.z) * v.z) / (l * s)) : 0; },   // 1 going down with the river (run.js)
       bed: 'shore', hears: (p) => this.hears(p),   // its own sound (ambience.js)
@@ -254,6 +255,7 @@ class Shore {
       ground: at, hills: at,
       start: [start.x, at(start.x, start.z) + 0.002, start.z], face: Math.atan2(-start.x, -start.z),   // at the bog's edge, the whole shore before it
       boss: this.rise.block(),
+      nests: { ...STAGE3.nests, spots: (wide, tall) => hung ||= trees.nestSpots(wide, tall) },   // act 3's Wasp nests, on the dead trees
       vents: [], climbs: [], walls: [], spots, elites: this.elites(),
       exits: Array.from({ length: 26 }, () => { for (;;) { const x = (random() * 2 - 1) * (PLAY - 0.3), z = (random() * 2 - 1) * (PLAY - 0.3); if (shore(x, z) > 0.04 && slope(x, z) < 0.4 && Math.hypot(x, z) > 1 && !this.taken(x, z, 0.05)) return [x, z, shore(x, z) < 0.3 ? 'floor damp' : 'floor shade']; } }),
     };

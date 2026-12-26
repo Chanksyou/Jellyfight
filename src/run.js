@@ -219,7 +219,7 @@ export class Run {
     // The run owns the jelly's health, slow and knockback, and what kills are worth
     bus.on('damage_taken', ({ targetId, amount, drain, from, contact, touch, body, knock, at, source, unit }) => {
       if (targetId !== PLAYER) return;
-      amount *= this.stage.power || 1;       // later acts hit harder (stage files)
+      amount *= this.hitPower(unit || this.enemies.byId.get(from)?.type || source);       // later acts hit harder (stage files)
       if (this.enemies.striking) { this.enemies.striking.hurt(amount); return; }   // a bug going for a Jelly Mould's jelly: its hit lands there (turrets.js)
       if (this.easy) amount *= EASY.taken;   // Easy mode (easy.js)
       const bug = from != null && this.mods.statusTaken.length ? this.enemies.byId.get(from) : null;
@@ -418,7 +418,7 @@ export class Run {
     this.elites?.start((this.stage.elites || []).filter((s) => !isRemoved('elite', s.kind) && !beaten.has(s.kind)), (this.stage.elites || []).filter((s) => beaten.has(s.kind)));   // an elite the dev editor removed doesn't spawn (duels, which pick one on purpose, still can)
     // the act's wasp nests hang from the start, or from `nests.from` seconds in (spawnWaves)
     this.nestsAt = this.stage.nests?.from > 0 ? this.stage.nests.from : null;
-    if (this.nestsAt == null) this.spawnNests();
+    if (this.nestsAt == null) this.spawnNests(); else this.nestSpots(this.stage.nests);   // (looked for now, not in play)
     this.roomTreasures?.forEach((t) => t.hide());
     this.treasureTimesLeft = [...(this.stage.treasures?.at || [])];   // seconds into the night each scheduled treasure appears
     this.bonusTreasureAt = new Set();                                  // which of those a Wind-Up Key added (they don't bring more)
@@ -460,6 +460,7 @@ export class Run {
     this.hitPush = null; this.frame = 0; this.shovedAt = -1;
     this.touchAt = new Map();         // body touches: when each bug (or the Boss) may next hurt by touch (hit, cfg.touchGap)
     this.startPicked = false;         // the run's opening tip is shown on its first frame
+    this.opened = false;              // an act of the new world has begun its opening (main.js beginOpening)
     this.hint = null; this.hintT = 0; this.hintAfter = null;
     this.ventHinted = true; try { this.ventHinted = !!localStorage.getItem(VENT_HINT_KEY); } catch {}
     this.tools = false;               // the dev tools had a hand in it (devRun)
@@ -584,7 +585,7 @@ export class Run {
       this.reborn = !!C.reborn;
       this.health = this.S.health;   // with what its evolution and treasures add
       this.rerolls += this.mods.extraRerolls;   // extra-rerolls (Cassette Tape), treasure-reroll (Receipt): more each act (a reload keeps what was left: resumeAct)
-      this.startPicked = true;        // you already have your treasures
+      this.startPicked = !this.wild || !!M;   // you already have your treasures (walking into an act of the new world still has its opening: main.js beginOpening)
     } else if (this.attack && CONTENT.jellies[this.jelly].start) this.owned.add(CONTENT.jellies[this.jelly].start);   // start-treasure= (the Summoner Jelly's Jelly Mould): owned from the start, not found
     this.rerolls = Math.max(0, this.rerolls - this.mods.fewerRerolls);   // fewer-rerolls (a Pressure); a reload's own count comes back in resumeAct
     this.spawnAcc = 0; this.arrived = 0; this.wallAfter = 0;
@@ -852,8 +853,9 @@ export class Run {
       this.startPicked = true;
       // a returning player's run opens with 1 of 3 Attack upgrades from the jelly's pool (not a first run, a dev run or a later act)
       if (!this.carry && (!this.dev || (this.stage.test && !this.duel)) && !this.firstRun.active) this.pickUpgrade(null, () => this.resume());
-      const hint = this.firstRun.startHint;   // a first run opens with how it's played (first-run.js)
-      if (hint && !document.body.classList.contains('calm')) { this.tpc.introSeconds = LOOK.num('intro-camera-seconds', 2); this.tpc.startIntro(); }   // the room first, then the usual view (Reduce effects: none)
+      if (this.opened && this.ui.open) this.ui._arm = 0.4;   // (a second tap to hurry the opening takes no card)
+      const hint = !this.carry && this.firstRun.startHint;   // a first run opens with how it's played (first-run.js)
+      if (hint && !this.opened && !document.body.classList.contains('calm')) { this.tpc.introSeconds = LOOK.num('intro-camera-seconds', 2); this.tpc.startIntro(); }   // the room first, then the usual view (Reduce effects, or an opening that showed it: none)
       if (hint) { this.hint = hint; this.hintT = 5; this.hintAfter = this.firstRun.playHint; }   // the opening, then how it's played
     }
     if (!this.duel?.roam) this.t += dt;   // free roam holds the night where it began
@@ -1055,7 +1057,7 @@ export class Run {
     if (this.phase === 'intro') this.updateBossIntro(dt);
     if (this.owedUpgrade && !this.ui.open && this.phase !== 'intro') { const ids = this.owedUpgrade; this.owedUpgrade = null; this.pickUpgrade(null, () => this.resume(), ids); }
     if (this.owedTreasure && !this.ui.open && this.phase !== 'intro') { const o = this.owedTreasure; this.owedTreasure = null; this.treasureMore = o.more || 0; this.dealTreasures(o.title, o.sub, o.source, this.couponNext(o.source, o.more || 0), o.bonus, o.spun || 0, o.ids); }
-    if (this.pendingLevels > 0 && !this.ui.open && this.phase !== 'intro') this.levelUp();
+    if (this.pendingLevels > 0 && !this.ui.open && this.phase !== 'intro' && !this.boss?.cut) this.levelUp();
     this.treasureLineBack(dt);   // after the picks above: a line comes back only once none is about to open
     this.refreshHud();
   }
@@ -1131,7 +1133,7 @@ export class Run {
 
   startBossFight(pick) {
     const scene = STAGES[pick.act - 1].stageDoor ? 2 : 1, world = pick.world || null;
-    if (world !== pageWorld()) { goToWorld(world, { boss: pick.name }, { act: pick.act, scene }); return; }
+    if (world !== pageWorld()) { goToWorld(world, { boss: pick.name }, { act: pick.act, scene, seed: 1 }); return; }
     // its arena is in another act, or the other side of this act's stage door
     if (pick.act !== this.stage.id || this.stage.stageDoor) { goToAct(pick.act, null, { boss: pick.name }, scene); return; }
     this.start();
@@ -1678,15 +1680,21 @@ export class Run {
     return amount;
   }
 
+  // how many times its number a hit does here (`kind`: what lands it). The act's `power`; its bugs' own where it has one (`bugPower`: the new world's acts)
+  hitPower(kind) { return (TYPES[kind] && this.stage.bugPower) || this.stage.power || 1; }
+
   tally(map, key, n) { if (n > 1e-9) map[key] = (map[key] || 0) + n; }
 
   // an enemy_killed event: { pos, r, xp, elite }
+  // where they can hang: the stage's list, or, on a land that is new every time, what it finds itself, once (shore.js)
+  nestSpots(N) { const r = CONTENT.enemies.nest.r; return typeof N.spots === 'function' ? N.spots(NEST.width * r, NEST.height * r) : N.spots; }
+
   // The act's wasp nests (stage.nests): `count` of its spots, each a different one, get a nest
   // hanging there (nestMiddle). They're as tough as the act's bugs.
   spawnNests(stage = this.stage) {
     const N = stage.nests;
-    if (!N?.spots?.length) return [];
-    const T = CONTENT.enemies.nest, spots = [...N.spots].sort(() => Math.random() - 0.5).slice(0, N.count ?? 1);
+    if (!N) return [];
+    const T = CONTENT.enemies.nest, spots = [...this.nestSpots(N)].sort(() => Math.random() - 0.5).slice(0, N.count ?? 1);
     return spots.map((spot) => {
       const e = this.enemies.spawn('nest', nestMiddle(spot, T.r), (stage.toughness ?? 1) * this.pressureMods.bugHealth);
       e.root.rotation.y = Math.atan2(spot.out[0], spot.out[1]);
@@ -2849,7 +2857,11 @@ export class Run {
       sfx.stamp();
     }
     // the last act's boss: straight on to the ending (nothing after it to grow into); otherwise the metamorphosis
-    this.later(() => { this.bossXp(); if (this.nextAct) this.metamorph(); else this.won(); }, this.boss.outro || 2200);
+    const on = () => { if (this.nextAct) { this.bossXp(); this.metamorph(); } else this.won(); }, B = this.boss;
+    if (B.outro === true) {   // (one whose ending is played, not waited for, says itself when it is over: main.js stepBossCut; and `goesUnder` as the screen fills with the sea before that: farbell-home.js)
+      B.goesUnder = () => { this.fade.style.background = LOOK.color('farbell-home-under', '#175c70'); this.fade.style.opacity = 1; };
+      B.over = () => { on(); this.fade.style.opacity = 0; this.later(() => { this.fade.style.background = this.fadeLook; }, 700); };
+    } else this.later(on, B.outro || 2200);
   }
   // a new world's Boss's XP, once its ending is over
   bossXp() { if (this.stage.test && this.bossWon && this.boss) this.xpDrops.drop(this.boss.center(), 1, 30); this.sweepXp(); }
@@ -2876,7 +2888,7 @@ export class Run {
     if (!this.dev) markPlayed();
     this.bossDeadT = false;
     this.collectAll = false;
-    this.sweepXp();   // whatever XP hadn't reached you still counts
+    this.bossXp();   // whatever XP hadn't reached you still counts
     this.hud.setBoss(null);
     if (document.pointerLockElement) document.exitPointerLock();
     this.victory.begin(() => this.endRun(`${icon('trophy')} Run complete`, '', 'Play again from act 1', { parts: true }));

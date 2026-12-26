@@ -8,7 +8,7 @@
 //
 // When you add a behaviour, add a story that proves it. When a story breaks, the game did.
 
-import { SAVE_KEY, currentAct, currentScene, goToAct } from './stages.js';
+import { SAVE_KEY, WILD_KEY, currentAct, currentScene, goToAct } from './stages.js';
 import { G, STORIES, restore, stillMismatch } from './stories/kit.js';
 import { DEFAULT_SEED, seededRandom, seedFor } from './story-random.mjs';
 import './stories/traversal.js';
@@ -153,6 +153,7 @@ import './stories/lampback.js';
 import './stories/loomwalker.js';
 import './stories/shellwarden.js';
 import './stories/shellwarden-life.js';
+import './stories/act-opening.js';
 import './stories/mire.js';
 import './stories/mire-hazards.js';
 import './stories/mire-animals.js';
@@ -197,6 +198,7 @@ import './stories/coast-walkers.js';
 import './stories/coast-swimmers.js';
 import './stories/coast-sound.js';
 import './stories/coast-air.js';
+import './stories/coast-homes.js';
 // the Nightmantle's
 import './stories/nightmantle.js';
 // the Holdfast's
@@ -225,7 +227,7 @@ export async function runStory(name, baseSeed = DEFAULT_SEED) {
   Math.random = seededRandom(seed);
   const t0 = performance.now();
   try {
-    localStorage.removeItem(SAVE_KEY);   // no kept run left by an earlier story (act 1 keeps its place every second while one plays)
+    localStorage.removeItem(SAVE_KEY); localStorage.removeItem(WILD_KEY);   // no kept run left by an earlier story (act 1 keeps its place every second while one plays)
     s.setup();
     const r = await s.play();
     const moved = stillMismatch();   // a furniture mover that skipped markMoved (static-batch.js)

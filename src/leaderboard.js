@@ -10,7 +10,7 @@
 export const BEST_KEY = 'jellyrun.best';   // also read by first-run.js: a saved best means a returning player
 import { RunLog } from './run-log.js';
 import { art, icon } from './icons.js';
-import { MAX_SCORE, DEPTH_MAX_BONUS } from './score.js';   // the most a run can score (a Deep End run: times the most its bonus pays)
+import { MAX_SCORE, DEPTH_MAX_BONUS, WORLD_NAMES, worldOf } from './score.js';   // the most a run can score (a Deep End run: times the most its bonus pays)
 const PLAYER_KEY = 'jellyrun.player';
 const API = 'api/scores';  // relative: works wherever the game is served from
 const PENDING_WAIT = 4000;  // ms between tries while the run log's last act is still on its way
@@ -259,10 +259,11 @@ export class Leaderboard {
     const i = this.shown().findIndex((r) => r.id === this.id); return i < 0 ? null : i + 1;
   }
 
-  // The pieces of a board row: who (name and second line), pic (their jelly), score
+  // The pieces of a board row: who (name, second line, and the world the score was made in), pic (their jelly), score
   lines(face, name, tab, tri = null) {
     const second = (r, withType) => esc([withType ? name(r.jelly) : null, r.won ? 'Won' : `Reached act ${r.acts || 1}`, tab !== 'champions' && r.clean > 0 ? `${r.clean} ${r.clean === 1 ? 'act' : 'acts'} untouched` : null].filter(Boolean).join(' · '));
-    const who = (r, withType) => `<span class="jf-who">${esc(r.name || 'A jelly')}${r.id === this.id ? ' <small>(you)</small>' : ''}<small class="jf-sub">${second(r, withType)}</small></span>`;
+    const where = (r) => { const w = worldOf(r.world); return w ? `<small class="jf-sub jf-world" data-world="${w}">${WORLD_NAMES[w]}</small>` : ''; };
+    const who = (r, withType) => `<span class="jf-who">${esc(r.name || 'A jelly')}${r.id === this.id ? ' <small>(you)</small>' : ''}<small class="jf-sub">${second(r, withType)}</small>${where(r)}</span>`;
     const pic = (r) => (face ? `<img class="jf-jelly" src="${face(r.look || { body: r.body }) || ''}" alt="">` : '');
     const score = (r) => `${r.depth ? `<small class="jf-depth">${tri ? tri(r) : ''}Depth ${Number(r.depth)}</small> ` : ''}${Number(r.score).toLocaleString()}${r.won ? ` ${icon('trophy', 'Won')}` : ''}`;   // a Deep End row: its Depth (and the Trident that win earned)
     return { who, pic, score };

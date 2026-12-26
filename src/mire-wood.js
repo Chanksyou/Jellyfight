@@ -70,7 +70,7 @@ export class Snags {
       quarters[(s.x > 0) + 2 * (s.z > 0)].push(...parts); all.push(...parts.filter((g) => g.big));   // (the water shows no twigs)
       const m = new THREE.Mesh(new THREE.CylinderGeometry(s.thick * 0.75, s.thick * 1.25, s.way === 'bowed' ? 0.2 : 0.6, 9), solids[0].material); m.name = 'a snag'; m.position.set(s.x, s.y + (s.way === 'bowed' ? 0.09 : 0.29), s.z); m.userData.noCollide = m.userData.noCameraFade = true; root.add(m); solids.push(m);
     }
-    for (const some of quarters) if (some.length) { const m = new THREE.Mesh(mergeGeometries(some), material); m.name = 'snags'; m.userData.structural = false; m.userData.noCollide = m.userData.noCameraFade = true; root.add(m); }
+    for (const some of quarters) if (some.length) { const m = new THREE.Mesh(mergeGeometries(some), material); m.name = 'snags'; m.userData.structural = false; m.userData.branches = true; m.userData.noCollide = m.userData.noCameraFade = true; root.add(m); }
     // (a Gulper's likeness is only its outline)
     for (const g of likenesses) all.push(bark(new THREE.LatheGeometry([[0.012, 0], [0.036, 0.06], [0.05, 0.13], [0.042, 0.22], [0.034, 0.27], [0.05, 0.3]].map(([x, y]) => new THREE.Vector2(x * g.size, y * g.size)), 9).translate(g.x, g.y, g.z), 2));
     this.mirror(root, uniforms, mergeGeometries(all.map((g) => g.rough?.() ?? g)));

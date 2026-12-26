@@ -56,7 +56,7 @@ import { LOOK } from './look.js';
 import { AirLight } from './air-light.js';
 import { Clock, GameplaySystem, LayoutSystem, TouchSystem, AvatarSystem, InputSystem, CameraSystem, ShadowSystem, HudSystem, DebugSystem, RenderSystem } from './systems.js';
 
-const BUILD = 'v1247';   // shown in the corner of the main screen, so you can tell which version is running
+const BUILD = 'v1254';   // shown in the corner of the main screen, so you can tell which version is running
 window.JF_BUILD = BUILD;
 import { Lash } from './combat.js';
 import { XpDrops } from './pickups.js';
@@ -880,7 +880,7 @@ const systems = {
   fx,
   layout: new LayoutSystem({ state }),
   // Keep captured thumbs alive beneath pick cards; gameplay still pauses until the cards close.
-  touch: new TouchSystem({ state, touch, run, menuOpen: () => controlsCovered() || (menus.open && !menus.picking) || run.victory.active, isTouch: IS_TOUCH }),
+  touch: new TouchSystem({ state, touch, run, menuOpen: () => controlsCovered() || (menus.open && !menus.picking) || run.victory.active, opening: () => !!JUNGLE?.opening?.on, isTouch: IS_TOUCH }),
   gameplay: new GameplaySystem({ state, run, menuOpen }),
   avatar: new AvatarSystem({ state, player, menuOpen }),
   input: new InputSystem({ state, input, menuOpen }),
@@ -944,7 +944,7 @@ function closeCreator() {
   mainMenu.refreshWardrobe();
   hud.el.hidden = false;
   camSys.clearCreatorView();
-  tpc.snapTo(player.position);
+  tpc.snapTo(state.follow || player.position);
   overlay.hidden = false;
 }
 
@@ -1278,15 +1278,17 @@ let bossCut = null;
 function stepBossCut(dt) {
   const B = run.boss, C = B?.cut;
   if (!C || run.phase !== 'boss' || !bossCut) {
-    if (bossCut) { hud.el.hidden = bossCut.hudHidden; tpc.snapTo(player.position); bossCut = null; }
+    if (bossCut) endBossCut();
     return false;
   }
   input.consumeMouse();
-  if (!overlay.hidden || run.paused || state.mode !== 'play') return true;
+  if (!overlay.hidden || run.paused || state.mode !== 'play' || menuOpen()) return true;   // (menuOpen: the turn-your-phone cover and the count after a pause too)
   juice.update(dt);
   B.update(dt, player);
+  if (B.over && !B.cut) { endBossCut(); B.over(); }   // its last scene, and the run's: on to the end at once, with no frame of play between
   return true;
 }
+function endBossCut() { hud.el.hidden = bossCut.hudHidden; document.body.classList.remove('in-scene'); tpc.snapTo(player.position); bossCut = null; }
 // (after the follow camera's own update, which this frame's shot replaces)
 function frameBossCut() {
   const C = bossCut && run.boss?.cut;
@@ -1298,19 +1300,21 @@ function frameBossCut() {
 }
 const cutShake = new THREE.Vector3();
 
-// The jungle's opening (jungle-birth.js): the Elderbell lets the jelly go. Until it lands the run isn't stepped, so its clock, the bugs and
-// every attack wait, and the HUD hides; the opening pick, which the run's first step opens, comes before it
-let birthHid = null;
-function beginBirth() {
-  if (run.startPicked || run.phase !== 'explore' || state.mode !== 'play' || menuOpen()) return;
-  JUNGLE.birth.begin(player, juice.calm);
+// How an act of the new world opens: a flight over it, and the jelly walks in (act-opening.js); in the jungle the Elderbell lets it go
+// (jungle-birth.js). Until it's there the run isn't stepped, so its clock, the bugs and
+// every attack wait, and the HUD hides; the opening pick, which the run's first step opens, comes after it
+let openHid = null;
+function beginOpening() {
+  if (run.opened || run.startPicked || run.phase !== 'explore' || state.mode !== 'play' || menuOpen()) return;
+  run.opened = true; JUNGLE.opening.begin(player, juice.calm, world);
 }
-function stepBirth(dt, holds) {
-  const B = JUNGLE.birth;
-  if (B.on && (run.phase !== 'explore' || state.mode !== 'play')) B.finish();
-  if (B.on) B.step(holds && !menuOpen() ? dt : 0, player);
-  if (B.on && birthHid === null) { birthHid = hud.el.hidden; hud.el.hidden = true; }
-  if (!B.on && birthHid !== null) { hud.el.hidden = birthHid; birthHid = null; }
+function stepOpening(dt, holds) {
+  const O = JUNGLE.opening;
+  if (O.on && (run.phase !== 'explore' || !run.opened)) O.finish();
+  if (O.on) O.step(holds && !menuOpen() && state.mode === 'play' ? dt : 0, player);
+  state.follow = O.on ? O.follow : null;
+  if (O.on) { openHid ??= hud.el.hidden; hud.el.hidden = true; input.consumeJump(); }   // (the Space that hurried it is no hop)
+  if (!O.on && openHid !== null) { hud.el.hidden = openHid; openHid = null; }
 }
 
 const GAME = {
@@ -1328,11 +1332,11 @@ const GAME = {
     run.gadgets.animate(dt,!bossScene && state.mode==='play' && !run.polypT && (run.phase==='explore'||run.phase==='boss'));
     systems.layout.update(dt);
     systems.touch.update(dt);
-    if (!bossScene && !bossCut && run.phase === 'boss' && run.boss?.cut) { bossCut = { hudHidden: hud.el.hidden }; hud.el.hidden = true; }
-    if (JUNGLE?.birth) beginBirth();
-    const born = JUNGLE?.birth?.on && run.startPicked;
-    if (bossScene) stepBossScene(dt); else if (!(bossCut && stepBossCut(dt)) && !(born && !menuOpen())) systems.gameplay.update(dt);
-    if (JUNGLE?.birth) stepBirth(dt, born);
+    if (!bossScene && !bossCut && run.phase === 'boss' && run.boss?.cut) { bossCut = { hudHidden: hud.el.hidden }; hud.el.hidden = true; document.body.classList.add('in-scene'); }
+    if (JUNGLE?.opening) beginOpening();
+    const opens = JUNGLE?.opening?.on;
+    if (bossScene) stepBossScene(dt); else if (!(bossCut && stepBossCut(dt)) && !opens) systems.gameplay.update(dt);
+    if (JUNGLE?.opening) stepOpening(dt, opens);
     menus.tick(dt);          // the pick screen's outro runs on this clock
     menuCursor.update();     // a pick under a held mouse points with its own cursor
     if (!bossScene && run.phase === 'boss' && run.boss?.dying && !run.boss.dead) {
@@ -1345,7 +1349,7 @@ const GAME = {
     systems.camera.update(dt);
     fx.cue.update(dt);       // after the Shots moved and the camera turned, so a cue is never a frame behind (shot-cue.js)
     frameBossCut();
-    if (JUNGLE?.birth?.on) gfx.focus = JUNGLE.birth.frame(camera);
+    if (JUNGLE?.opening?.on && state.mode === 'play') gfx.focus = JUNGLE.opening.frame(camera, player);
     mainMenu.update(dt, !overlay.hidden && state.mode === 'play', state.mode === 'creator');
     run.evolutionReveal.update(dt);   // the portrait animates while gameplay and menus hold the run still
     run.victory.update(dt);           // the ending: the jelly swimming home to the sea
@@ -2122,10 +2126,10 @@ GAME.frame = (now) => {
   sharpenTitle(title);
   let playing = !covered && state.mode === 'play' && !run.paused;
   // ?soon=1: the rest of the warm-up is built while the game stands still; the run's first moving frame (after its
-  // first step, which opens the opening pick) waits for it, so nothing is built during play
+  // first step, which opens the opening pick, or the first of an act's opening) waits for it, so nothing is built during play
   // (a build that never finishes can't keep the run waiting: past --soon-hold-max what is left is built when first drawn)
   if (holding && now - heldSince > LOOK.num('soon-hold-max', 20) * 1000) later.stop();
-  const warm = later.pending && (!playing || run.startPicked), held = warm && playing;
+  const warm = later.pending && (!playing || run.startPicked || run.opened), held = warm && playing;
   if (held && !holding) heldSince = now;
   if (held) playing = false;
   if (held !== holding) { holding = held; if (held) hud.toast('Getting ready…', 60000); else hud.untoast(); }

@@ -140,14 +140,16 @@ story('mire/a-reload-after-the-run-is-over', {
 
 // what an Elite's death wakes in the land stays awake when the run is picked up
 for (const [world, name] of [['shore', 'Paleshore'], ['coast', 'Morrowstrand']]) story(`${world}/a-run-picked-up-finds-it-awake`, {
-  about: `A run picked up in the ${name} with one Elite beaten finds that Elite gone and what it held back already let go, and the other two as they were. The act opened by its own address is only a visit, not a real run.`,
+  about: `A run picked up in the ${name} with one Elite beaten finds that Elite gone and what it held back already let go, and the other two as they were, with no opening again. Walked into from the act before, it has its opening, and no pick after it. The act opened by its own address is only a visit, not a real run.`,
   [world]: true,
   setup() { fresh(); },
   play: () => wildRun(async (run) => {
     const J = G().APT.jungle, first = run.stage.elites[0], on = () => [...(J.waking || J.freeing)], carry = run.carryOver(), visit = !run.wildRun && !carry.light;
     J.sleep(); run.carry = { ...carry, light: true, mid: { ...run.progress(), t: 90, eliteLog: [[first.kind, 60]] } }; run.resumed = false; run.start(); G().GAME.step(1 / 60);
     const awake = on(), left = run.elites.list.map((e) => e.spec.kind), real = run.wildRun && run.act === (world === 'shore' ? 3 : 4);
-    J.sleep();
-    return ok(visit && real && awake.filter(Boolean).length === 1 && awake[first.top] && left.length === 2 && !left.includes(first.kind), { real, awake, top: first.top, left });
+    const again = J.opening.on || !run.startPicked; run.carry = { ...carry, light: true }; run.start(); G().GAME.step(1 / 60);
+    const opens = J.opening.on, clock = run.t; let n = 0; while (J.opening.on && n++ < 400) G().GAME.step(1 / 60);
+    const waits = run.t === clock; G().GAME.step(1 / 60); const asks = G().menus.open; J.sleep();
+    return ok(!again && opens && waits && !asks && visit && real && awake.filter(Boolean).length === 1 && awake[first.top] && left.length === 2 && !left.includes(first.kind), { again, opens, waits, asks, real, awake, top: first.top, left });
   }),
 });

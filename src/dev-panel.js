@@ -53,7 +53,7 @@ export function initDevPanel(sheet, h) {
     else if (b.dataset.act === 'world') {   // the new world's acts (stages.js WORLDS): each its own address, so a pick loads the page there, on its title
       overlay.hidden = true;
       run.ui.message('🌿 New world (dev)', 'Pick an act to play it from its start. The game reloads into it: a new one grows each time. The apartment takes you back.', [],
-        [...[...WORLDS, { id: null, name: 'The apartment' }].map((w) => ({ label: w.name, onClick: () => goToWorld(w.id) })), { label: 'Back', go: true, onClick: back }]);
+        [...[...WORLDS, { id: null, name: 'The apartment' }].map((w) => ({ label: w.name, onClick: () => goToWorld(w.id, null, { seed: 1 }) })), { label: 'Back', go: true, onClick: back }]);
     }
     else if (b.dataset.act === 'bench') {   // the phone bench (bench.js): a page per act, then Copy or Send results
       overlay.hidden = true;
