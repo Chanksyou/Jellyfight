@@ -7,7 +7,7 @@ import { LOOK } from './look.js';
 import { juice } from './juice.js';
 import { INSIDE, Inner } from './farbell-inside.js';
 
-const { sin, cos, hypot, max, min, exp, atan2, abs, ceil, sqrt, PI } = Math, clamp = (x) => max(0, min(1, x)), smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
+const { sin, cos, hypot, max, min, exp, atan2, acos, abs, ceil, sqrt, PI } = Math, clamp = (x) => max(0, min(1, x)), smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 const V = () => new THREE.Vector3(), _a = V(), _b = V(), _h = V(), turn = (a) => atan2(sin(a), cos(a));
 // x: how far it stands up; low: its heart hangs under the hem; torn; wide, hem: over the whole flat, and down on it; burn: its eye; hot: its arms, the Tell of what it does; lean: m out over the jelly;
 // bow: rad its head is bent down (null: till its face is on the jelly); roll: tipped to a side; gape: its mouth; rear: its two front arms off the ground; stance: how wide it stands; w: how fast it goes to all that (a wind-up is slow, a blow is not)
@@ -141,10 +141,16 @@ export const LAST = {
     if (on > 0 && on < S.secs && t > A.next) { A.next = t + S.beat; if (blastHits(_a.set(0, this.y0, 0), S.radius, P, this.body)) this.struck(S.dmg, _a, S.knock, 'undertow', 0.05, 0.3); this.thud(cos(t * 9) * 0.25, sin(t * 9) * 0.25, 0.6); this.heave(2.6, -13, -1.1); this.say('jaws', this.at); } if (this.now(T + S.secs)) A.w = this.unsign(A.w); if (on > S.secs + S.rest) this.next();
   },
 
-  // The walls it has held back all this while are let go, from every side but one. Behind that one it is dry; then hop the wash
+  // how far the jelly has to go, m, to stand in the dry before the wall at `yaw`: straight there, or round what stands in the middle
+  toDry(P, yaw) { const c = 0.25, r = max(c, hypot(P.x, P.z)), off = max(0, abs(turn(atan2(P.x, P.z) - yaw)) - this.skill('longwave').safe * 0.75), bend = acos(c / r); return off < bend ? r * sin(off) : sqrt(r * r - c * c) + c * (off - bend); },
+  // The walls it has held back all this while are let go, from every side but one. Behind that one it is dry: never where the jelly stands now, and however wild it is, it winds up for as long as the jelly needs to get there. Then hop the wash
   longwave(dt, P) {
-    const S = this.skill('longwave'), A = this.A, G = this.to3, T = this.wind(S) * this.haste(), t = this.st, on = t - T, land = this.tide.landSide, yaws = [PI / 2, -PI / 2, 0, PI];
-    if (this.was === 0) { const sides = [0, 1, 2, 3].filter((i) => i !== land); A.dark = sides.sort((a, b) => abs(turn(yaws[a] - atan2(P.x, P.z))) - abs(turn(yaws[b] - atan2(P.x, P.z))))[1 + (Math.random() < 0.5)] ?? sides[0]; A.yaw = yaws[A.dark]; A.falls = sides.filter((i) => i !== A.dark); A.w = this.sign('wedge', 0, 0, { r: ARENA, half: PI - S.safe, height: 1, yaw: A.yaw + PI, wash: S.wash }); this.say('wave-up', this.at, T); }
+    const S = this.skill('longwave'), A = this.A, G = this.to3, land = this.tide.landSide, yaws = [PI / 2, -PI / 2, 0, PI], h = this.haste();
+    if (this.was === 0) {
+      const far = [0, 1, 2, 3].filter((i) => i !== land).map((i) => [i, this.toDry(P, yaws[i])]).filter((q) => q[1] > 0.2).sort((a, b) => a[1] - b[1]), [dark, walk] = far[+(far[1]?.[1] < far[0][1] + 0.2 && Math.random() < 0.5)];
+      A.dark = dark; A.yaw = yaws[dark]; A.T = max(this.wind(S) * h, walk / this.player.cfg.walkSpeed + S.sees * h - S.falls * 0.55); A.w = this.sign('wedge', 0, 0, { r: ARENA, half: PI - S.safe, height: 1, yaw: A.yaw + PI, wash: S.wash }); this.say('wave-up', this.at, A.T);
+    }
+    const T = A.T, t = this.st, on = t - T;
     const k = clamp(t / T), over = clamp((on - S.falls) / 1.5), run = smooth(0, S.falls, on); A.w?.set(k); G.hot = 0.5 * k * (on < 0); G.burn = 0.6 + 0.6 * k; G.x = 1 + 0.2 * smooth(0, 0.6, k) * (on < 0); Object.assign(G, on < -0.1 ? { lean: 0.02, bow: 0.5 - 0.22 * smooth(0, 0.6, k), rear: smooth(0.15, 0.7, k), gape: smooth(0.1, 0.6, k), roll: 0.05 * sin(t * (3 + 9 * k)), w: 6 } : on < 0.7 ? { x: 0.88, lean: 0.4, bow: 1.0, gape: 0, w: 15 } : {});
     // (it falls in to the middle, washes on over the land's side as it thins, and stands up again from where it stood)
     if (over < 1) for (const i of [0, 1, 2, 3]) if (i !== land) this.side(i, i === A.dark ? 0 : max(0.12 * smooth(0, 1, k), run) + 0.8 * over, i === A.dark ? 1 : over < 0.98 ? (1 + 0.4 * smooth(0, 0.9, k)) * (1 - 0.8 * run) * (1 - over) : 0, i === A.dark ? smooth(0, 0.35, k) * smooth(S.falls + 2.3, S.falls + 1.2, on) : 0);

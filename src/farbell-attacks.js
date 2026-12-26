@@ -29,7 +29,7 @@ export const ATTACKS = {
   strike(kind, x, z, more) { const q = { kind, x, z, t: 0, was: 0, yaw: 0, w: null, arm: null, hits: false, ...more }; if (kind !== 'hand') q.arm = this.arm(x, z, q.long); this.strikes.push(q); return q; },
   busy() { return this.strikes.some((q) => q.t < q.T + (q.swing || 0)); },
   passes(q, t) { return q.t >= t && q.was < t; },
-  callOff() { for (const q of this.strikes) { q.w = this.unmark(q.w); q.arm?.sink(); for (const a of q.arms || []) a.sink(); } this.strikes.length = 0; for (const p of this.arms.pools) if (p.bow) p.on = false; for (const a of this.arms.all) if (a.on && !a.going) a.sink(); },
+  callOff() { for (const q of this.strikes) { q.w = this.unmark(q.w); q.arm?.sink(); for (const a of q.arms || []) a?.sink(); } this.strikes.length = 0; for (const p of this.arms.pools) if (p.bow) p.on = false; for (const a of this.arms.all) if (a.on && !a.going) a.sink(); },
   // it comes through the floor: the water it stood under flies up
   through(a, big = 1) { a.breaks(); this.say('break', a.at, min(1, 0.7 * big)); this.shake('break', 0.12 * big); this.coast.ripples?.push(a.at.x, a.at.z, 0.09, 1.3 * big); this.coast.weave?.pulse(a.at.x, a.at.z, 0.5 * big); this.arms.splash(_c.copy(a.at).setY(this.y0 + 0.03), few(Math.round(26 * big)), 0.006, 0.75); },
   letGo(a) { if (!a?.on || a.going) return; a.sink(); this.say('sinks', a.at, 0.5); this.coast.ripples?.push(a.at.x, a.at.z, 0.06, 0.8); },
@@ -76,8 +76,8 @@ export const ATTACKS = {
   // Five of them round the circle: up, over whoever stands in it, and shut like a hand as it comes down
   hand(q) {
     const { T, S } = q, t = q.t, n = 5; if (!q.arms) { q.arms = []; q.turn = Math.random() * TAU; for (let i = 0; i < n; i++) { const w = q.turn + i / n * TAU, r = S.radius + 0.08; q.arms.push(this.arm(q.x + sin(w) * r, q.z + cos(w) * r, 0.6)); } this.say('grasp', q, T); }
-    q.arms.forEach((a, i) => { const at = T * 0.22 + i * 0.035, yaw = q.turn + i / n * TAU + PI; if (t < at) { a.swell = a.heat = smooth(0, at, t); return; } if (this.passes(q, at)) { a.pose(yaw, UP - 0.25, UP + 0.45, UP - 0.1); this.through(a, 0.55); } a.heat = t < T ? smooth(at, T, t) : max(0, 1 - 2 * (t - T));
-      if (t < T - 0.13) { const k = smooth(at, T - 0.13, t); a.quick = 24; a.stir = 0.18; a.pose(yaw, UP + 0.12, UP + 0.1 - 0.3 * k, 0.5 - 0.8 * k); } else if (t < T + 0.35) { a.quick = 44; a.stir = 0.02; a.pose(yaw, UP - 0.35, 0.1, -1.9, 0.5); } else { a.quick = 16; a.pose(yaw, UP, UP + 0.2, UP - 0.3); if (t > T + 0.45 + i * 0.07) this.letGo(a); } });
+    q.arms.forEach((a, i) => { if (!a) return; const at = T * 0.22 + i * 0.035, yaw = q.turn + i / n * TAU + PI; if (t < at) { a.swell = a.heat = smooth(0, at, t); return; } if (this.passes(q, at)) { a.pose(yaw, UP - 0.25, UP + 0.45, UP - 0.1); this.through(a, 0.55); } a.heat = t < T ? smooth(at, T, t) : max(0, 1 - 2 * (t - T));
+      if (t < T - 0.13) { const k = smooth(at, T - 0.13, t); a.quick = 24; a.stir = 0.18; a.pose(yaw, UP + 0.12, UP + 0.1 - 0.3 * k, 0.5 - 0.8 * k); } else if (t < T + 0.35) { a.quick = 44; a.stir = 0.02; a.pose(yaw, UP - 0.35, 0.1, -1.9, 0.5); } else { a.quick = 16; a.pose(yaw, UP, UP + 0.2, UP - 0.3); if (t > T + 0.45 + i * 0.07) { this.letGo(a); q.arms[i] = null; } } });      // (let go once: from then on it may be another blow's)
     q.over = t > T + 0.8;
   },
   // Bent far back, its end alight; and over: a Shot leaves the end of it
@@ -119,7 +119,7 @@ export const ATTACKS = {
       A.w.turn(M.face); A.w.move(this.at.x, this.at.z); A.w.size(S.width, A.len); A.w.set(t / T); M.ribs = clamp(t / T); W.lean = -0.9 * smooth(0, 0.75 * T, t); W.low = 0.55 * smooth(0.1 * T, T, t); W.gather = 0.6 * smooth(0.4 * T, T, t); if (t < T) return;
       A.gone = true; A.v = S.speed; A.d = 0; A.yaw = M.face; A.x = this.at.x; A.z = this.at.z; this.say('leap'); this.say('surge', this.at, max(0.4, min(0.8, A.len / S.speed + 0.15))); this.shake('surge', 0.2); this.thud(A.x, A.z, 0.8);
     }
-    const slow = A.len - A.d < S.slide || A.v < S.speed; if (slow && !A.skid) { A.skid = true; this.say('skid'); this.shake('skid', 0.12); this.unsign(A.w); if (this.part < 2 || A.again) { const B_ = this.skill('slap'), way = atan2(P.x - this.at.x, P.z - this.at.z); this.strike('slap', this.at.x + sin(A.yaw) * 0.2 + cos(way) * 0.14, this.at.z + cos(A.yaw) * 0.2 - sin(way) * 0.14, { T: this.wind(B_), S: B_, what: 'skip', reach: B_.reach, long: B_.reach * 1.06, yaw: way }); } }
+    const slow = A.len - A.d < S.slide || A.v < S.speed; if (slow && !A.skid) { A.skid = true; this.say('skid'); this.shake('skid', 0.12); this.unsign(A.w); if (this.part < 2 || A.again) { const B_ = this.skill('slap'), way = atan2(P.x - this.at.x, P.z - this.at.z), x = this.at.x + sin(A.yaw) * 0.2 + cos(way) * 0.14, z = this.at.z + cos(A.yaw) * 0.2 - sin(way) * 0.14; this.strike('slap', x, z, { T: this.wind(B_), S: B_, what: 'skip', reach: B_.reach, long: B_.reach * 1.06, yaw: atan2(P.x - x, P.z - z) }); } }
     if (slow) A.v = max(0, A.v - S.speed * S.speed / (2 * S.slide) * dt); const go = min(A.len - A.d, A.v * dt); _b.set(sin(A.yaw), 0, cos(A.yaw)); _a.set(A.x, this.y0, A.z).addScaledVector(_b, A.d); A.d += go;
     if (A.v > S.speed * 0.35 && laneHits(_a, _b, go + 0.04, S.width, S.height, P, this.body)) this.struck(S.dmg, _a, S.knock, 'skip', 0.08);
     this.at.x = A.x + _b.x * A.d; this.at.z = A.z + _b.z * A.d; this.at.y = this.y0 + (slow ? 0 : 0.022 * abs(sin(A.d * 9))); M.air = !slow; M.ribs = slow ? 0 : 0.6;

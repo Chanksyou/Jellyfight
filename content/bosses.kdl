@@ -345,11 +345,11 @@ boss "farbell" name="The Farbell" icon="🔔" hp=1400 contact=0 test=#true tip="
     // Volley: an arm `wide` m to each side of the jelly throws a Shot, then it throws `fan` itself, `apart` rad between two of them; `gap` s from throw to throw, `speed` m/s, `size` m round, as far as `reach` m
     volley  windup=0.8 gap=0.42 fan=3 apart=0.24 wide=0.95 speed=2.3 size=0.034 reach=5 dmg=6 knock=0.7 rest=0.4
     // Skip: down a lane `width` m wide, `reach` m at most, at `speed` m/s; it stops following `lock` s before, and brakes over the last `slide` m. In the second part it goes again, wound up `again` times as long
-    skip    windup=0.55 lock=0.36 width=0.28 reach=2.5 height=0.16 speed=3.2 slide=0.55 again=0.85 wash=0.07 dmg=9 knock=1.3 rest=0.4
+    skip    windup=0.55 lock=0.36 width=0.24 reach=2.5 height=0.16 speed=3.2 slide=0.55 again=1.3 wash=0.07 dmg=9 knock=1.3 rest=0.4
     // and where it stops an arm comes down along a strip `width` m wide and `reach` m long, `windup` s after it began to brake
-    slap    windup=0.7 width=0.19 reach=0.85 wash=0.08 dmg=9 knock=1.3
+    slap    windup=0.8 width=0.19 reach=0.85 wash=0.08 dmg=9 knock=1.3
     // Drop: it crouches `crouch` s, is up `high` m in `rises` s, hunts for `hunts` s; the circle shows for `windup` s. A ring runs on to `ring` m: hop it
-    drop    crouch=0.4 rises=0.35 hunts=0.3 windup=0.8 high=2.6 radius=0.28 ring=0.6 wash=0.1 ringSpeed=0.85 ringHeight=0.05 ringDmg=4 ringKnock=0.5 dmg=10 knock=1.4 rest=0.55
+    drop    crouch=0.4 rises=0.35 hunts=0.3 windup=1.1 high=2.6 radius=0.24 ring=0.6 wash=0.1 ringSpeed=0.85 ringHeight=0.05 ringDmg=4 ringKnock=0.5 dmg=10 knock=1.4 rest=0.55
     // Lash: a great arm at its side goes over the ground, `half` rad to each side and `reach` m out, in `swings` s; the second and the third (one from each side at once) are wound up `next` s. It comes on at `steps` m/s between them
     lash    windup=0.7 next=0.58 swings=0.26 reach=0.95 half=1.2 steps=0.7 wash=0.07 dmg=7 lastDmg=9 knock=1.2 rest=0.5
     // Grasp: `count` arms (`more` in the second part) `apart` s apart, each in a circle `radius` m round `lead` s ahead of where the jelly is going, shut `windup` s after it shows. The last stands there for `stays` s more
@@ -372,8 +372,8 @@ boss "farbell" name="The Farbell" icon="🔔" hp=1400 contact=0 test=#true tip="
     drowned first=0.5 windup=0.9 count=8 apart=0.34 lead=0.25 radius=0.17 from=1.2 lies=1.8 dmg=6 knock=0.7 kept=0.02 rest=1.1
     // Undertow: `pull` m/s toward the Well for `secs` s, and every `beat` s a crush `radius` m round it
     undertow windup=0.8 secs=3.0 pull=0.3 radius=0.32 beat=0.55 dmg=5 knock=0.8 rest=0.6
-    // the Long Wave: `falls` s to come down, over all but `safe` rad to each side of the dark wall. Then the wash
-    longwave windup=1.8 falls=0.55 safe=0.6 wash=0.1 dmg=12 knock=1.6 ringSpeed=1.0 ringHeight=0.055 ringDmg=4 ringKnock=0.6 rest=0.4
+    // the Long Wave: `falls` s to come down, over all but `safe` rad to each side of the dark wall. It winds up `windup` s, or as long as the jelly needs to walk there, and `sees` s more to see where. Then the wash
+    longwave windup=1.8 sees=0.8 falls=0.55 safe=0.6 wash=0.1 dmg=12 knock=1.6 ringSpeed=1.0 ringHeight=0.055 ringDmg=4 ringKnock=0.6 rest=0.4
     // the Swallow, from `at` this much of its Health, and again after `again` more attacks if it was missed: `secs` s of light, its heart `high` m up, reached within `touch` m; the jelly sinks at `sinks` m/s. Missed, it costs `dmg`
     // In there: its walls come in to `shut` m. The heart is `big` times itself; it hears the jelly within `hears` m, or a third of the way through, and takes `turns` s to turn round.
     // Hands reach out of the walls: the first after `first` s, then one every `every` s, `hurried` s by the end, `most` at once. One is `seen` for so long, stops following `lock` s before, goes through

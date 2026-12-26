@@ -17,6 +17,18 @@ const marked = (w, x, z, by = 0) => {
   return r < w.r + by && r > w.inner - by;
 };
 
+// The jelly itself (its own code, its own speed), standing still till `react` s after a Warning shows: then it takes the shortest way out of all it sees, and keeps to it. Call it every frame; the keys are up again after `play`
+const walker = (B, react = 0.25) => {
+  const { player, input, tpc } = G(), P = player.position, seen = new Map(), R = 0.031; let way = null; delete player.update;
+  return () => {
+    for (const w of B.warn) if (!seen.has(w)) seen.set(w, B.t); const all = B.warn.filter((w) => B.t - seen.get(w) >= react), on = (x, z) => all.some((w) => marked(w, x, z, R + 0.015)); input.keys = new Set(); if (!on(P.x, P.z)) { way = null; return; }
+    let least = 9, to = null; for (let j = way === null ? 0 : -1; j < 48; j++) { const a = j < 0 ? way : j / 24 * PI; let d = 0.03; for (; d < least; d += 0.03) { const x = P.x + sin(a) * d, z = P.z + cos(a) * d, r = hypot(x, z); if (r > ARENA - R || (B.part > 2 && r < 0.24)) d = 9; else if (!on(x, z)) break; } if (d < least) { least = j < 0 ? d - 0.12 : d; to = a; } }
+    if ((way = to) !== null) { tpc.yaw = way + PI; input.keys = new Set(['KeyW']); }
+  };
+};
+// what hits it on the way out (not the rings: those are hopped), from `n` places all the way round, `ds` m from the middle
+const caught = (B, name, ds, n = 8, react) => { const out = { runs: 0, hit: [] }, log = record('damage_taken'); for (const d of ds) for (let i = 0; i < n; i++) { const a = 0.2 + i / n * 2 * PI; for (const s of B.selves.list) s.to = s.side = 0; startBell(name, { B, x: sin(a) * d, z: cos(a) * d, d: 0.6 }); log.length = 0; through(B, 60 * 12, walker(B, react)); out.runs++; if (hits(log).some((h) => !h.from.endsWith('-ring'))) out.hit.push([d, i].join(':')); } G().input.keys = new Set(); return out; };
+
 fbStory('arrives', 'At the end of the night the sea goes out and stays out, one of the lights on its floor gets up and walks in, and the fight begins on the flat with the jelly where it can reach.', () => {
   const B = bellFight(), P = G().player.position, tide = B.tide; return ok(B.kind === 'farbell' && G().run.phase === 'boss' && hypot(P.x, P.z) < ARENA && abs(P.y - B.y0) < 0.02 && tide.y === B.y0, { at: P.toArray().map(r3), y0: r3(B.y0) });
 });
@@ -99,9 +111,18 @@ fbStory('grasp-goes-where-you-go', 'Arms come up one after another where the jel
   return ok(ways.size === SK().grasp.count && stood >= 2 && !moved && !!rooted && near > 0.06 && gone, { arms: ways.size, stood, moved, near: r3(near), gone });
 });
 
-fbStory('skip-ends-in-a-slap', 'Where the Skip stops, an arm comes up beside it and falls along a strip toward the jelly: on it, a hit; beside it, none.', () => {
-  const run = (off) => { const B = startBell('skip'), log = record('damage_taken'); step(60 * 5, () => B.strikes.find((q) => q.kind === 'slap')); const q = B.strikes.find((s) => s.kind === 'slap'); if (!q) return null; log.length = 0; const c = cos(q.yaw), s = sin(q.yaw); at(B, q.x + s * 0.45 + c * off, q.z + c * 0.45 - s * off); holdJelly(); through(B); return hits(log, 'skip').length; }, out = { on: run(0), beside: run(0.2) };
-  return ok(out.on === 1 && out.beside === 0, out);
+fbStory('skip-ends-in-a-slap', 'Where the Skip stops, an arm comes up beside it and falls along a strip toward the jelly: one that stays where it was is hit, and one on the strip; beside it, none.', () => {
+  const run = (off) => { const B = startBell('skip'), log = record('damage_taken'); step(60 * 5, () => B.strikes.find((q) => q.kind === 'slap')); const q = B.strikes.find((s) => s.kind === 'slap'); if (!q) return null; log.length = 0; const c = cos(q.yaw), s = sin(q.yaw); if (off !== null) at(B, q.x + s * 0.45 + c * off, q.z + c * 0.45 - s * off); holdJelly(); through(B); return hits(log, 'skip').length; }, out = { stays: run(null), on: run(0), beside: run(0.2) };
+  return ok(out.stays === 1 && out.on === 1 && out.beside === 0, out);
+});
+
+fbStory('lash-after-a-drop-has-its-arms', 'A Lash that comes straight after a Drop has all four of its arms, though the five that shut round the circle are still going down: each is up as its Warning is full, and the jelly before it is hit three times.', () => {
+  const B = startBell('drop'), log = record('damage_taken'), known = new Set(), up = []; B.reach = () => 0; const wait = B.next; B.next = () => { B.next = wait; log.length = 0; B.at.set(0, B.y0, 0); at(B, 0, 0.5); holdJelly(); B.go('lash'); }; step(60 * 9, () => { for (const q of B.strikes) if (q.kind === 'sweep' && q.t >= q.T && !known.has(q)) { known.add(q); up.push(r3(q.arm.up ? q.arm.out : 0)); } return B.state === 'wait'; });
+  const out = { up, hits: hits(log, 'lash').length }; return ok(up.length === 4 && min(...up) > 0.5 && out.hits === 3, out);
+});
+
+fbStory('a-mark-can-be-walked-out-of', 'A jelly that stands still when the Skip and the Drop show, and sees them 0.25 s later, walks out of each at its own plain speed, in the first part and in the second, wherever it stood.', () => {
+  const out = {}, bad = []; for (const part of [1, 2]) { const B = bellFight({ part }); for (const name of ['skip', 'drop']) { const r = out[name + part] = caught(B, name, [0.45, 1.2], 6); if (r.hit.length) bad.push(name + part); } } return ok(!bad.length, { bad, ...out });
 });
 
 fbStory('one-attack-calls-the-next', 'Some of its attacks come in pairs that belong together, with no rest between: a breath first, then the Skip that ends in a Lash, the Lash that a grasp follows. Harder in the second part, and never the same twice running.', () => {
@@ -160,6 +181,11 @@ fbStory('undertow-pulls', 'The film runs to the Well and takes the jelly along; 
 fbStory('long-wave-leaves-one-side', 'The walls come down over everything but the side that stays dark; there the jelly is dry, and has only the wash to hop.', () => {
   const run = (off, up = 0) => { const B = startBell('longwave'), log = record('damage_taken'); step(3); const y = B.A.yaw + off; at(B, sin(y) * 1.2, cos(y) * 1.2, up); holdJelly(); through(B); return hits(log).map((d) => d.from.slice(8)); }, out = { dark: run(0), hopped: run(0, 0.1), side: run(1.6), behind: run(PI) };
   return ok(out.dark.join() === 'longwave-ring' && !out.hopped.length && out.side[0] === 'longwave' && out.behind[0] === 'longwave', out);
+});
+
+fbStory('long-wave-can-be-reached', 'The side that stays dark is never the one the jelly stands before, and there is time to get there: it sees it after 0.25 s and walks, round the middle where it must, from anywhere on the flat, as the last part begins and near its end.', () => {
+  const B = bellFight({ part: 3 }), out = {}; let near = 0; for (const [name, hp] of [['calm', SK().stands.at * 0.93], ['wild', SK().swallow.at + 0.01]]) { B.hp = B.maxHp * hp; out[name] = caught(B, 'longwave', [0.4, 1.0, 1.7], 6); }
+  for (let i = 0; i < 24; i++) { const a = i / 24 * 2 * PI; startBell('longwave', { B, x: sin(a), z: cos(a) }); step(2); near += abs(turn(a - B.A.yaw)) < SK().longwave.safe * 0.5; } out.near = near; return ok(!out.calm.hit.length && !out.wild.hit.length && !near, out);
 });
 
 fbStory('swallow-is-swum', 'Near its end the bell comes down over everything. In there the jelly swims: every jump is a stroke, and it sinks slowly. At the heart a hit ends it; if the light goes first it is spat out hurt, the bell stands again, and it comes down again later.', () => {

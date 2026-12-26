@@ -104,7 +104,7 @@ story('coast/farbell-sound-each-warning-is-its-own', {
 });
 
 story('coast/farbell-sound-asked-for-on-the-bus', {
-  about: 'Every one of the Farbell\'s sounds plays when the bus asks for it, never the same shape twice running, and is as loud in a Boss fight as out of one. Before the first tap, or while muted, it makes nothing at all. The music and the jelly\'s own shots step back for the four heaviest, and for nothing else.',
+  about: 'Every one of the Farbell\'s sounds plays when the bus asks for it, never the same shape twice running, and is as loud in a Boss fight as out of one. Before the first tap, or while muted, it makes nothing at all. The music and the jelly\'s own shots step back for the four heaviest, and for nothing else; of a run of arms, for the first.',
   coast: true,
   setup() { fresh({ bubbles: false, elites: false }); step(2); },
   async play() {
@@ -112,7 +112,7 @@ story('coast/farbell-sound-asked-for-on-the-bus', {
     const locked = audio() ? 0 : ask(); setMuted(true); unlock(); for (let i = 0; i < 40 && audio().ctx.state !== 'running'; i++) await new Promise((r) => setTimeout(r, 25));
     const muted = ask(); setMuted(false); const A = S.outlet(); Object.assign(A, { stirred: {}, ringing: [] }); const on = ask(), again = ask();
     const dips = [], ramp = AudioParam.prototype.linearRampToValueAtTime; stub(AudioParam.prototype, 'linearRampToValueAtTime', function (v, t) { dips.push(v); return ramp.call(this, v, t); }); const heavy = names.filter((q) => FARBELL[q].room).sort((a, b) => FARBELL[a].room[0] - FARBELL[b].room[0]), near = (a, b) => Math.abs(a - b) < 1e-9; await new Promise((r) => setTimeout(r, 2600));
-    const steps = names.filter((q) => !FARBELL[q].room).concat(heavy).filter((kind) => { Object.assign(A, { stirred: {}, ringing: [] }); dips.length = 0; bus.emit('coast_sound', { kind, pos: P, size: 1 }); return heavy.some((q) => dips.some((v) => near(v, 0.57 ** FARBELL[q].room[1]))); }), room = steps.join() === heavy.join() && heavy.length === 4;
+    const dipped = (kind) => { Object.assign(A, { stirred: {}, ringing: [] }); dips.length = 0; bus.emit('coast_sound', { kind, pos: P, size: 1 }); return heavy.some((q) => dips.some((v) => near(v, 0.57 ** FARBELL[q].room[1]))); }, steps = names.filter((q) => !FARBELL[q].room).concat(heavy).filter(dipped), room = steps.join() === heavy.join() && heavy.length === 4 && !dipped('farbell-break');
     const takes = {}, k = []; for (const kind of names) stub(FARBELL[kind], 'play', (c, o, t, n, hard, take) => { (takes[kind] ||= []).push(take); }); const once = A.once; stub(A, 'once', function (e, ear, quiet) { k.push(quiet); return once.call(this, e, ear, quiet); }); stub(G().run, 'ambienceState', () => ({ boss: true, off: false }));
     for (let i = 0; i < 6; i++) for (const kind of names) { Object.assign(A, { stirred: {}, ringing: [] }); bus.emit('coast_sound', { kind, pos: P, size: 0.5 }); }
     const varied = names.every((q) => takes[q].length === 6 && takes[q].every((v, i) => v < FARBELL[q].takes && v !== takes[q][i - 1])), full = k.every((v) => v === 1);

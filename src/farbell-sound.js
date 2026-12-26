@@ -248,14 +248,15 @@ export const FARBELL = {
   } },
 };
 // How they are played. `most`: how many of one are heard at once; one more, and the oldest fades. `room`: [s, how deep], what the music and the jelly's own shots step back by, for the
-// heaviest: the game's own dip (sfx.js makeRoom), and only where the game is what is playing (a story draws these somewhere else)
+// heaviest: the game's own dip (sfx.js makeRoom), and only where the game is what is playing (a story draws these somewhere else). Of a run of arms only the first: while one still sounds the next takes no more room, or the jelly's shots would be faint for whole attacks
 const RINGING = {};                             // [{ c, g, end }] of each that has a `most`
 for (const [name, e] of Object.entries(FARBELL)) {
   e.own = true; if (!e.most && !e.room) continue; const { play } = e;
   e.play = (c, out, t, ...a) => {
-    if (e.room && audio()?.ctx === c) makeRoom(...e.room);
+    const on = RINGING[name] = (RINGING[name] ?? []).filter((v) => v.c === c && v.end > t);
+    if (e.room && !(e.most > 1 && on.length) && audio()?.ctx === c) makeRoom(...e.room);
     if (!e.most) return play(c, out, t, ...a);
-    const on = RINGING[name] = (RINGING[name] ?? []).filter((v) => v.c === c && v.end > t), g = c.createGain(); g.connect(out);
+    const g = c.createGain(); g.connect(out);
     if (on.length >= e.most) { const v = on.shift(); v.g.gain.setValueAtTime(1, t); v.g.gain.linearRampToValueAtTime(0, t + 0.09); }
     on.push({ c, g, end: t + e.long }); play(c, g, t, ...a);
   };
