@@ -2182,6 +2182,13 @@ export const sfx = {
     const j = jitter(0.12);
     noise(4200 * j, 3, 0.02, 0.1, 'bandpass'); tone('sine', 1300 * j, 900 * j, 0.12, 0.03, 0.01);
   },
+  // a thrown leaf biting into the scenery: a papery slap and a short flutter
+  leafStick() {
+    if (!ready() || !gap('pinStick', 60)) return;
+    const j = jitter(0.12);
+    noise(1500 * j, 1.6, 0.03, 0.12, 'bandpass'); tone('sine', 420 * j, 260 * j, 0.07, 0.04);
+    for (let i = 0; i < 4; i++) noise(2600 * j, 2, 0.018, 0.035 - i * 0.007, 'bandpass', 0.05 + i * 0.035);
+  },
   // the millipede: a clicking rattle as it coils (all those plates), a whirr that revs up, a rolling rumble
   milliCurl() {
     if (!ready()) return;
@@ -2403,6 +2410,14 @@ export const sfx = {
     o.start(t); o2.start(t); o.stop(t + dur + 0.08); o2.stop(t + dur + 0.08);
   },
   biteGo() { if (!ready() || !gap('biteGo', 80)) return; const j = jitter(0.12); noise(4200 * j, 2, 0.12, 0.05, 'bandpass', 0, 7000 * j); tone('sawtooth', 1100 * j, 1500 * j, 0.1, 0.02); },
+  // the vampire moth's: its wings beat faster and higher as it draws back (the same warning), then one rush of air
+  mothWind(dur = 0.35) {
+    if (!ready()) return;
+    const n = 7, k = jitter(0.08);
+    for (let i = 0; i < n; i++) { const u = i / n, at = dur * (1 - (1 - u) ** 1.5); noise((500 + 1100 * u) * k, 1.4, 0.04, 0.07 + 0.06 * u, 'bandpass', at, (300 + 600 * u) * k); }
+    tone('triangle', 300 * k, 760 * k, dur, 0.03);
+  },
+  mothGo() { if (!ready() || !gap('biteGo', 80)) return; const j = jitter(0.12); noise(900 * j, 1.2, 0.16, 0.12, 'bandpass', 0, 2600 * j); tone('triangle', 700 * j, 1050 * j, 0.1, 0.025); },
   bite() { if (!ready() || !gap('bite', 60)) return; const j = jitter(0.12); noise(6000 * j, 3, 0.03, 0.14, 'bandpass'); tone('sine', 1800 * j, 700 * j, 0.06, 0.05); },
   waspHatch() { if (!ready() || !gap('waspHatch', 300)) return; noise(3000, 3, 0.08, 0.05, 'bandpass'); tone('sawtooth', 220, 260, 0.25, 0.02, 0.05); },
   // the Clog: a deep gurgle rising out of the drain, a wet growl of a roar, hair ropes creaking

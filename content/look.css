@@ -1163,7 +1163,8 @@
   --barrowback-lure-well: #63cdb9; --barrowback-eye: #c8922e; --barrowback-mote: #e8ffd0;
   --barrowback-flash: 0.14;        /* (how white it goes when hit) */
   --barrowback-rim: 2.1;           /* how brightly its outline burns in the bog's mark (--mire-corrupt-edge) while it is sick, so it reads from the game camera */
-  --barrowback-bits: #3d5a22 #6a6a30 #4a3a24; --barrowback-mud: #2a2418 #3d3a22 #4a3a24; --barrowback-dust: #4a4a3a; --barrowback-scar: #1e1810;   /* what flies off its back, the mud it throws, where its jaws went in, where a gob lands */
+  --spray-puff: 0.6;               /* how thick the dust and spray thrown by a blow in the bog and on the shore is, 0..1 (spray.js) */
+  --barrowback-bits: #3d5a22 #6a6a30 #4a3a24; --barrowback-mud: #2a2418 #3d3a22 #4a3a24; --barrowback-dust: #5c5844; --barrowback-scar: #1e1810; --barrowback-heave-mud: 140;   /* what flies off its back, the mud it throws, where its jaws went in, where a gob lands */
   /* the Wrackhound's body (wrackhound-model.js): its eyes, the beads of salt on its mane; its outline in the shore's mark (--shore-mark-look); how much brighter its browns are once well; the dark under it; how deep a loose reflection hangs under its lane (1 = a true mirror) */
   --wrackhound-eye: #ffa21c;     --wrackhound-bead: #dfe9f4;
   --wrackhound-rim: 1.2;         --wrackhound-well: 1.35;       --wrackhound-shade: 0.55;   --wrackhound-ghost-deep: 0.8;
@@ -1259,7 +1260,7 @@
   --mire-water-tea: #5a3a1c;     --mire-water-black: #070d0d;   /* the water: brown over the shallows, black under them */
   --mire-sour: #c9f227;          --mire-sour-deep: #46540f;     /* sour water: its rim and its marbling, and the body of it. Never on anything that is safe */
   --mire-corrupt: #a020ff;       --mire-corrupt-edge: #b030ff;  --mire-corrupt-stain: #3a2a5c; --mire-corrupt-cracks: 0.9;   /* (the last two are for its Elites only) the corruption here: a hot violet, brightest round the edge so an outline shows from the game camera. Nothing else in the bog is this purple: it stands out from the sour water, the honey plants and the mauve Underbell. Paler looks pretty, pinker looks like a Warning */
-  --mire-honey: #ffae3d; --mire-swell: #a39a5c; --mire-wisp: #a8f0e0; --mire-wisp-tip: #ffd98a; --mire-swell-scraps: #a39a5c #6f6a3c #d6e07a;   /* the hazards: the glow inside Clasps, Dewhands and Gulpers, a Swell's skin, a Wisp's flame and its tip (mire-traps.js), the scraps of a burst Swell (mire-hazards.js). None is red */
+  --mire-honey: #ffae3d; --mire-clasp-throat: #5a1e2c; --mire-clasp-tooth: #e8dfb4; --mire-swell: #a39a5c; --mire-wisp: #a8f0e0; --mire-wisp-tip: #ffd98a; --mire-swell-scraps: #a39a5c #6f6a3c #d6e07a;   /* the hazards: the glow inside Clasps, Dewhands and Gulpers, a Swell's skin, a Wisp's flame and its tip (mire-traps.js), the scraps of a burst Swell (mire-hazards.js). A Clasp's throat is dark and wet, its teeth pale. None is lit red */
   --mire-fluff: #d8dccb;         --mire-ash: #cfc4b6;           /* cotton, drifting; ash, going up */
   --mire-ash-drift: 0.3 1.3;      /* the ash: how much of what floats in the air it is (0..1), and how bright */
   --mire-vapour: #dfe3c4;        --mire-vapour-thick: 1;     /* what curls up off sour water, and only there: its colour, and how thick it is */
@@ -1304,7 +1305,7 @@
   --stillclaw-set-shake: 0.22;  --stillclaw-flick-shake: 0.1;  --stillclaw-sidle-shake: 0.14;  --stillclaw-smash-shake: 0.16;  --stillclaw-burst-shake: 0.12;  --stillclaw-step-shake: 0.08;  --stillclaw-offer-shake: 0.34;
   /* the dead jellies it wears (src/stillclaw-worn*.js): the salt on them, their skin and how bright it is; each one's light. No gold among them, which is the crab's Warnings: Lightning is violet */
   --stillclaw-worn-salt: #cfd8e2;  --stillclaw-worn-pale: #aebbd0;  --stillclaw-worn-glow: 0.85;  --stillclaw-worn-size: 1.7;
-  --stillclaw-worn-wind: #bff0e0;  --stillclaw-worn-lightning: #b8a4ff;  --stillclaw-worn-fire: #ff6428;  --stillclaw-worn-ice: #62c6ff;  --stillclaw-worn-poison: #6fe05a;  --stillclaw-worn-prism: #ffa8ea;
+  --stillclaw-worn-wind: #bff0e0;  --stillclaw-worn-lightning: #b8a4ff;  --stillclaw-worn-fire: #ff6428;  --stillclaw-worn-ice: #62c6ff; --stillclaw-worn-ice-white: #cfe2ea;  --stillclaw-worn-poison: #6fe05a;  --stillclaw-worn-prism: #ffa8ea;
 
   /* --- the Paleshore (?shore=1, src/shore.js), the salt after the bog. As above: a `--shore-…` value stands in for the `--jungle-…` one of the
      same name there, and the rest are its own. Salt stays a night-time grey-blue: a white floor would swallow the jelly and every shot --- */
@@ -1429,6 +1430,8 @@
   --coast-wave: #cfe0f2;            /* the white water the long wave throws up (its glow is the sea's own fire) */
   --coast-hopper: #8f8a80;          /* sand hoppers running up from it */
   --coast-dust: #b3a9ae;            /* the haze over sand that slips off a dune, and the grains it throws */
+  --coast-slip-look: 0.032 0.008;   /* how high the front of sand that slips rolls, and how wide the crest's cracks gape before it goes (m) */
+  --coast-sink-look: 1 1 1;         /* sinking sand: how deep the furrows of its swirl are, how dark its middle, how pale the grains that slide in */
   --coast-sink: #6d6470;            /* wet sand thrown when sinking sand lets go */
 
 
@@ -1744,6 +1747,9 @@
   --hostile-pin: #ff1f78;        /* the ant's thrown pushpin: its halo and trail, hot scarlet-pink (between act 1's laser red and the Controller's magenta) */
   --pin-colors: #e01a1a #1f5fe0 #f2c21a #1f9e4a #f4f2ea;   /* the ants' thumbtacks: each ant spawns with one of these (red, blue, yellow, green, white) */
   --pin-size: 1.6;               /* a thrown pin is drawn this many times the size it has in the ant's jaws (hit size unchanged), so it reads from the camera */
+  --leaf-colors: #3f9a2a #d8e86a #a8203a #ffb08a #c88a1a #fff0a0;   /* the leaves the jungle's Leafcutter ants throw, in pairs (blade, then veins): each ant has one; drawn a little darker than typed */
+  --leaf-edge: #fff0a0;          /* the sawn rim of a leaf, so it reads as it spins */
+  --moth-size: 0.72;             /* the jungle's Vampire moth drawn at this share of its radius (where it can be hit and bite from stay the same) */
   --pin-stuck: 2;                /* seconds a missed pin stays stuck in the scenery */
   --hostile-missile: #ff2020;   /* the ladybug's lock-on reticle and missile glow */
   --safe-spot: #ffffff;           /* the one spot an attack spares (the Kettle's lid in Boil dry): white, neither hostile nor friendly */
@@ -2544,6 +2550,10 @@
   --guts-ants: #1c0a06 #5a1a0c #3a1a10;
   --guts-mosquito: #15151a #f4f4f0 #b0202a #b0202a;
   --guts-lanternfly: #cdb6a6 #16141a #d01e2a #e6b81e;
+  --guts-tigerbeetle: #a8501e #0f7a4a #4a2a8c #e8dcb0;   /* and the jungle's own */
+  --guts-leafcutter: #8a3412 #b05a22 #4a1808;
+  --guts-vampiremoth: #6a3a34 #e8b070 #b0202a #b0202a;
+  --guts-katydid: #7a5a38 #b8925a #d01e6a #e6b81e;
 
   /* --- how hard a moment lands (src/juice.js juice.feel): screen shake (0-1) and hit-stop (s).
      One ladder, quietest first, so an ordinary hit stays small and a boss kill can be loud

@@ -26,9 +26,13 @@ const GUTS_BUILTIN = {
   roach: ['#4a2210', '#8a4a1c', '#b27a40', '#e8d070'], ants: ['#1c0a06', '#5a1a0c', '#3a1a10'],
   mosquito: ['#15151a', '#f4f4f0', '#b0202a', '#b0202a'], lanternfly: ['#cdb6a6', '#16141a', '#d01e2a', '#e6b81e'], spider: ['#4a2c1c', '#9a7448', '#2a1a12', '#e8e4dc'], housefly: ['#16161a', '#6a6a72', '#8a2a12', '#d8c8a0'], millipede: ['#161a10', '#4a5428', '#d0581c', '#d6a074'], ladybug: ['#e8260e', '#0a0a0c', '#f4e8c8', '#e8260e'],
   hair: ['#3b2618', '#5a3a24'],
+  tigerbeetle: ['#a8501e', '#0f7a4a', '#4a2a8c', '#e8dcb0'], leafcutter: ['#8a3412', '#b05a22', '#4a1808'], vampiremoth: ['#6a3a34', '#e8b070', '#b0202a', '#b0202a'], katydid: ['#7a5a38', '#b8925a', '#d01e6a', '#e6b81e'],   // the jungle's own (jungle-bugs.js)
 };
 // --guts-<type> in content/look.css overrides these
 export const GUTS = Object.fromEntries(Object.entries(GUTS_BUILTIN).map(([k, v]) => [k, LOOK.list('guts-' + k, v)]));
+export const gutsOf = (type) => GUTS[TYPES[type]?.model] || GUTS[type];   // by its body: a world can give a bug another (content/worlds, bug)
+// bodies a world brings for its own bugs, by model name (jungle-bugs.js), so no other page loads them
+export const NATIVES = {};
 const UP_AXIS = new THREE.Vector3(0, 1, 0);
 export const FLASH = new THREE.MeshBasicMaterial({ color: 0xffffff });
 const BLOCK = new THREE.Color('#dfe8ff');
@@ -274,6 +278,8 @@ function buildGeometry(type) {
   return g;
 }
 
+// a pin in flight spins on its long axis, a leaf flat like a saw
+const turnShot = (s, dt) => (s.flat ? s.m.rotateY(s.roll * dt) : s.m.rotateZ(s.roll * dt));
 function makeLooks() {
   const fuzz = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
   const hairMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.1 });
@@ -303,6 +309,7 @@ function makeLooks() {
     nest: buildNest,
     beetle: buildBeetle,
     cicada: buildCicada,
+    ...NATIVES,
     fuzz, hairMat,
   };
 }
@@ -449,7 +456,7 @@ export class Enemies {
     const big = !!tough, elite = tough === true;
     let T = TYPES[type];
     const model = this.models.take(`${type}:${big}`, () => {
-      const { body: mesh, face, anim, ballRadius, deathParts, deathRig, shadowLinks } = this.looks[T.model || type]();
+      const { body: mesh, face, anim, ballRadius, deathParts, deathRig, shadowLinks, sounds } = this.looks[T.model || type]();
       const root = new THREE.Group();
       // the tough variant (a Big One, tough-bugs): a third bigger with a glowing ring over it, so every kind reads as tougher;
       // a still-bodied bug also glows amber and its eyes light (an animated one's many parts keep their own materials)
@@ -469,9 +476,9 @@ export class Enemies {
       }
       mesh.scale.multiplyScalar(T.r * (big ? 1.35 : 1));
       root.add(mesh, face);
-      return { root, mesh, face, anim, ballRadius, deathParts, deathRig, shadowLinks, size: mesh.scale.x };   // size: its kind's drawn size, before each life's variety
+      return { root, mesh, face, anim, ballRadius, deathParts, deathRig, shadowLinks, sounds, size: mesh.scale.x };   // size: its kind's drawn size, before each life's variety
     });
-    const { root, mesh, face, anim, ballRadius, deathParts, deathRig, shadowLinks, size } = model.value;
+    const { root, mesh, face, anim, ballRadius, deathParts, deathRig, shadowLinks, sounds, size } = model.value;
     if (big) {
       T = { ...T, xp: T.xp * 4, r: T.r * 1.35, dmg: T.dmg + 1 };
       hpScale *= 2.2;
@@ -482,7 +489,7 @@ export class Enemies {
     this.scene.add(root);
     batcher.track(root);                  // every part drawn instanced with the other bugs' (batch.js)
     const e = {
-      model, id: nextId(), type, T, root, mesh, face, anim, deathParts, deathRig, shadowLinks, elite, big: tough === 'big', pos: root.position, r: T.r, shootT: 0, aimT: 0, hold: false,
+      model, id: nextId(), type, T, root, mesh, face, anim, deathParts, deathRig, shadowLinks, sounds, elite, big: tough === 'big', pos: root.position, r: T.r, shootT: 0, aimT: 0, hold: false,
       hp: T.hp * hpScale, maxHp: T.hp * hpScale,
       vel: new THREE.Vector3(), vy: 0, grounded: false,
       state: 'approach', stateT: 0, dashDir: new THREE.Vector3(),
@@ -963,14 +970,15 @@ export class Enemies {
       const turn = count > 1 ? THREE.MathUtils.degToRad(spread) * (i / (count - 1) - 0.5) : 0;
       const v = aim.clone().applyAxisAngle(UP_AXIS, turn).multiplyScalar(speed);
       if (arc) v.y += 0.5 * arc * flight;                                // lobbed: up first, landing on target
-      const pooled = this.projectiles.take(`${kind}:${kind === 'pin' ? e.mesh.userData.pin : ''}`, () => ({ root: kind === 'pin' ? buildPushpin(e.mesh.userData.pin) : new THREE.Mesh(this.webGeo, this.webMat) }));
+      const own = kind === 'pin' ? e.mesh.userData.throws : null;   // what this body throws in place of a pushpin (jungle-bugs.js: a leaf, spun flat)
+      const pooled = this.projectiles.take(`${kind}:${own ? own.key : kind === 'pin' ? e.mesh.userData.pin : ''}`, () => ({ root: own ? own.make() : kind === 'pin' ? buildPushpin(e.mesh.userData.pin) : new THREE.Mesh(this.webGeo, this.webMat) }));
       const m = batcher.track(pooled.root);
       const pinR = e.r * LOOK.num('pin-size', 1.6);   // a pin in flight is drawn bigger than in the jaws so it reads from the camera
       if (kind === 'pin') m.scale.setScalar(pinR);
       m.position.copy(from).addScaledVector(v, (kind === 'pin' ? e.r * 0.94 : 0.03) / speed);   // leaves from in front of its mouth (a pin from its jaws)
       m.lookAt(m.position.clone().add(v));
       this.scene.add(m);
-      this.shots.push(Object.assign(pooled.value.state ||= {}, { done: false, stuckT: 0, pooled, m, v, t: life, dmg, from: e.id, back: null, unit: e.type, spin: kind === 'web' ? 6 : 0, roll: kind === 'pin' ? 16 : 0, r: kind === 'pin' ? pinR : e.r, source: kind, c: color, trailT: 0, slow, arc, web: kind === 'web' }));
+      this.shots.push(Object.assign(pooled.value.state ||= {}, { done: false, stuckT: 0, pooled, m, v, t: life, dmg, from: e.id, back: null, unit: e.type, spin: kind === 'web' ? 6 : 0, roll: kind === 'pin' ? 16 : 0, r: kind === 'pin' ? pinR : e.r, source: kind, c: color, trailT: 0, slow, arc, web: kind === 'web', flat: !!own?.flat, sink: own?.sink ?? 1, stick: e.sounds?.pinStick || 'pinStick' }));
     }
     this.shotRecoil(e, aim.x, aim.z, 1, 0.55);
     this.fx.impact(from.addScaledVector(aim, 0.03), color, 0.01, 4);   // the muzzle flash
@@ -1699,8 +1707,8 @@ export class Enemies {
   }
   // a mosquito's bite (the bite word): it draws back with its whine climbing, darts in with a zip, and
   // its bite pricks where its mouth meets you (enemies.js landed then answers if the hit got through)
-  biteWind(e, dur) { sfx.biteWind(dur); }
-  biteGo(e) { sfx.biteGo(); this.fx.puff(this.center(e, S.spot), 0xe8e4d8, e.r * 0.5, 0.2); }
+  biteWind(e, dur) { sfx[e.sounds?.biteWind || 'biteWind'](dur); }
+  biteGo(e) { sfx[e.sounds?.biteGo || 'biteGo'](); this.fx.puff(this.center(e, S.spot), 0xe8e4d8, e.r * 0.5, 0.2); }
   bite(e, c, dmg) {
     sfx.bite();
     this.fx.impact(this.center(e, S.spot).lerp(c.realPc || c.pc, 0.5), hostile(e.type), 0.016, 8);
@@ -1852,7 +1860,7 @@ export class Enemies {
     s.v.copy(to).multiplyScalar(speed / d);
     s.m.position.addScaledVector(s.v, dt);
     if (s.spin) s.m.rotateX(s.spin * dt);
-    if (s.roll) s.m.rotateZ(s.roll * dt);
+    if (s.roll) turnShot(s, dt);
     const small = s.spin || s.roll;
     this.fx.glow.hold(s.m.position, s.c, small ? 0.04 : 0.05, 0.9);
     if ((s.trailT -= dt) <= 0) { s.trailT = 0.016; this.fx.glow.emit(s.m.position, s.c, small ? 0.025 : 0.03, 0.006, 0.22, 0.8); }
@@ -1876,13 +1884,13 @@ export class Enemies {
       const wall = this.world.cast(s.m.position, S.ray.copy(s.v).normalize(), step + 0.004 + (s.roll ? s.r * 1.28 : 0));   // (a pin's tip is out in front)
       if (wall) {
         this.fx.impact(s.roll ? wall.point : s.m.position, s.c, 0.012, 6);   // scorches (or pings off) the wall
-        if (s.roll) { s.stuckT = LOOK.num('pin-stuck', 2); s.m.position.copy(wall.point).addScaledVector(S.ray, -s.r * 1); sfx.pinStick(); continue; }   // the needle sinks in
+        if (s.roll) { s.stuckT = LOOK.num('pin-stuck', 2); s.m.position.copy(wall.point).addScaledVector(S.ray, -s.r * s.sink); sfx[s.stick](); continue; }   // the needle sinks in (a leaf, its edge)
         s.done = true;
       }
       if (s.arc) s.v.y -= s.arc * dt;                    // a lobbed web ball falls
       s.m.position.addScaledVector(s.v, dt);
       if (s.spin) s.m.rotateX(s.spin * dt);              // web balls roll
-      if (s.roll) s.m.rotateZ(s.roll * dt);              // a pin spins on its long axis
+      if (s.roll) turnShot(s, dt);
       // a halo and a glowing trail, in the shooter's colour
       const small = s.spin || s.roll;
       this.fx.glow.hold(s.m.position, s.c, s.roll ? 0.065 : small ? 0.04 : 0.05, 0.9);

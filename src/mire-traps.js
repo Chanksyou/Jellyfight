@@ -30,7 +30,7 @@ const bead = (S, P, R, light) => S.sheet(4, 6, (u, v, k) => { const p = P(k), a 
 
 // --- the shapes: pose 1 is open, 0 shut ------------------------------------------------
 // a Clasp's half (side 1 or -1), `big` times life size about (x0, z0), its hinge lying at `yaw`. u: 0 at the hinge to 1 at the rim; thick: 0 on its inner face, 1 on its outer
-const W = 0.05, D = 0.058;
+const W = 0.05, D = 0.058, THROAT = 2, OUTSIDE = 3.4, TOOTH = 4;     // (what a part of it is, for `tune`: in the place of how far it bends, which nothing here does. THROAT: on to 3 at its lip; TOOTH: on to 5 at its tip)
 const lobe = (side, big, x0, z0, yaw, y0) => (u, v, k, thick = 0, past = 0) => {
   const a = v * 2 - 1, A = a * 1.5, th = mix(1.45, 0.2, k), rim = D * (0.3 + 0.7 * Math.cos(A) ** 0.62), X = mix(a * W * 0.8, W * 1.08 * Math.sin(A), u ** 0.9), Y = rim * u;
   const cup = mix(0.027, 0.011, k) * Math.sin(Math.PI * Math.min(1, 0.04 + 0.96 * u)) * (1 - 0.5 * a * a) - mix(0, 0.0045, k) * smooth(0.72, 1, u) + thick * 0.0026 * (1 - 0.6 * u ** 5) + 0.0006 * Math.sin(a * 21) * u;
@@ -44,11 +44,11 @@ function clasp(S, big, x0, z0, yaw, y0, fine) {
     const L = lobe(side, big, x0, z0, yaw, y0), rows = fine ? [0, 0.1, 0.22, 0.34, 0.45, 0.53, 0.58, 0.61, 0.67, 0.78, 0.9, 1] : [0, 0.2, 0.4, 0.58, 0.61, 0.72, 0.86, 1], inner = (u) => Math.min(1, u / 0.58), outer = (u) => 1 - Math.max(0, u - 0.61) / 0.39;
     // its inner face, over the lip, and down its back, in one skin
     S.sheet(rows, fine ? 18 : 8, (u, v, k) => (u <= 0.58 ? L(inner(u), v, k) : L(outer(u), v, k, 1)),
-      (u) => (u <= 0.6 ? [0.4 + 0.4 * inner(u), 0.42 * smooth(0.55, 1, inner(u)), 0.07 + 0.42 * (1 - inner(u)) ** 1.6 + 0.12 * smooth(0.84, 0.97, inner(u))] : [0.12, 1, 0]), (u, v) => (u <= 0.6 ? [Math.abs(v * 18 % 2 - 1), inner(u) * 0.9] : [Math.abs(v * 10 % 2 - 1), outer(u)]));
+      (u) => (u <= 0.6 ? [THROAT + inner(u), 0, 0.05 * (1 - inner(u)) ** 2] : [OUTSIDE, 1, 0]), (u, v) => (u <= 0.6 ? [Math.abs(v * 18 % 2 - 1), inner(u) * 0.9] : [Math.abs(v * 10 % 2 - 1), outer(u)]));
     const n = fine ? 15 : 7;
     for (let i = 0; i < n; i++) {
       const v = 0.035 + 0.93 * (i + (side > 0 ? 0.5 : 0)) / n, long = 0.0225 * (0.6 + 0.4 * Math.sin(Math.PI * v)) * (0.9 + 0.2 * ((i * 0.618) % 1));
-      spike(S, (u, k) => { const p = L(1, v, k, 0.5, long * u); p[1] += big * long * 0.25 * u * u * (1 - k); return p; }, (u) => big * 0.0017 * (1 - u) ** 0.7, { nu: fine ? 3 : 1, mat: (u) => [0.2, 0, 0.05 + 0.3 * u * u] });
+      spike(S, (u, k) => { const p = L(1, v, k, 0.5, long * u); p[1] += big * long * 0.25 * u * u * (1 - k); return p; }, (u) => big * 0.0024 * (1 - u) ** 0.7, { nu: fine ? 3 : 1, mat: (u) => [TOOTH + u, 0, 0] });
     }
     // three hairs to a side, a bead on each: these feel (their light goes by how much it has felt: over 1.5 in `tune`)
     if (fine) for (const v of [0.27, 0.5, 0.73]) {
@@ -58,7 +58,7 @@ function clasp(S, big, x0, z0, yaw, y0, fine) {
     }
   }
   // the ridge it hinges on
-  S.sheet(fine ? 8 : 4, fine ? 7 : 4, (u, v) => { const a = v * TAU, l = (u * 2 - 1) * W * 0.86 * big, R = big * 0.0062 * Math.sqrt(Math.max(0, 1 - (u * 2 - 1) ** 6)); const q = turn(yaw, l, 0, Math.cos(a) * R); return [x0 + q[0], y0 - big * 0.002 + Math.sin(a) * R, z0 + q[2]]; }, () => [0.2, 0, 0.34], (u, v) => [Math.abs(v * 6 % 2 - 1), u]);
+  S.sheet(fine ? 8 : 4, fine ? 7 : 4, (u, v) => { const a = v * TAU, l = (u * 2 - 1) * W * 0.86 * big, R = big * 0.0062 * Math.sqrt(Math.max(0, 1 - (u * 2 - 1) ** 6)); const q = turn(yaw, l, 0, Math.cos(a) * R); return [x0 + q[0], y0 - big * 0.002 + Math.sin(a) * R, z0 + q[2]]; }, () => [THROAT, 0, 0.02], (u, v) => [Math.abs(v * 6 % 2 - 1), u]);
 }
 
 // a Dewhand's arm lies straight in its shape, x along it, y off its upper face, z across it: armAt bends it. (x below 0: a leaf at its foot, left as it is)
@@ -153,7 +153,7 @@ export const ARM_LONG = REACH;
 
 // Lines put into the shader for living things: aLit (its light; that of what feels, over 1.5; how far down it a swallow is, 0 none),
 // a swaying in the wind, what swallows, and a clear view of the jelly through what stands before it
-function tune(material, { arm, stands }) {
+function tune(material, { arm, stands, jaws }) {
   const swap = (where, from, to) => { if (!material[where].includes(from)) throw new Error(`mire-traps.js: jungle-shader.js no longer has "${from}"`); material[where] = material[where].replace(from, () => to); };
   swap('vertexShader', 'void main() {', `attribute vec4 aLit; varying float vClear; uniform float uHer; ${ASIDE} ${arm ? ARMS : ''}\nvoid main() {`);
   if (arm) swap('vertexShader', 'vec3 p = mix(position, aOpen, k), n = normal;', `vec3 p = vec3(-position.x, position.yz), n = vec3(-normal.x, normal.yz);
@@ -164,6 +164,16 @@ function tune(material, { arm, stands }) {
   swap('vertexShader', 'vec4 mvPosition = viewMatrix * vec4(at, 1.0);', `vLife.y = aMat.z * (aMat.z > 1.5 ? aLit.y : aLit.x) + gulp * 0.55;
   { vec3 j = uJ + vec3(0.0, 0.05, 0.0), e = cameraPosition - j; float q = clamp(dot(at - j, e) / dot(e, e), 0.0, 1.0); vClear = ${stands ? 'max(smoothstep(0.05, 0.11, distance(at, j + e * q)), smoothstep(0.02, 0.0, q))' : '1.0'}; vClear *= aside(aRoot.xyz); }
   vec4 mvPosition = viewMatrix * vec4(at, 1.0);`);
+  if (jaws) {      // a Clasp: a dark wet throat, darker down its hinge, and pale teeth. Once it has felt something, light runs round its lips
+    swap('vertexShader', 'varying float vClear;', 'varying float vClear, vFelt;'); swap('vertexShader', 'vec3 at = aRoot.xyz + p;', 'vFelt = max(0.0, aLit.y - 0.35);\n  vec3 at = aRoot.xyz + p;');
+    material.uniforms.uThroat = { value: lit('mire-clasp-throat', '#5a1e2c') }; material.uniforms.uTooth = { value: lit('mire-clasp-tooth', '#e8dfb4') };
+    swap('fragmentShader', 'void main() {', 'uniform vec3 uThroat, uTooth; varying float vFelt;\nvoid main() {');
+    swap('fragmentShader', '  vec3 tint = vTint;', `  vec3 tint = vTint; float in_ = step(1.6, vLife.z) * step(vLife.z, 3.05), up_ = clamp(vLife.z - 2.0, 0.0, 1.0), tooth = step(3.7, vLife.z);
+  if (in_ > 0.5) tint = uThroat * mix(0.22, 1.25, up_ * up_) * (0.65 + 0.7 * mark.b) + uTooth * 0.22 * smoothstep(0.86, 0.98, up_); else if (tooth > 0.5) tint = mix(uTooth * vec3(0.62, 0.55, 0.42), uTooth, smoothstep(4.0, 4.5, vLife.z)) * 1.35;`);
+    swap('fragmentShader', '  float shine = max(0.0, dot(n, normalize(eye + uMoonDir)))', '  gloss = mix(gloss, 7.0 * (0.5 + skin.b), in_);\n  float shine = max(0.0, dot(n, normalize(eye + uMoonDir)))');
+    swap('fragmentShader', '* vLife.z * alive + vLife.x * (vein * 2.2 + edge * 1.9 + 0.16 * vLife.z)', '* min(vLife.z, 0.12) * (1.0 - in_) * (1.0 - tooth)');
+    swap('fragmentShader', '  col = mix(col, uMist * uMistLit.x', '  col += uGlow * uEmit * vFelt * (1.3 * in_ * smoothstep(0.74, 0.97, up_) + 0.28 * tooth * smoothstep(5.0, 4.0, vLife.z));\n  col = mix(col, uMist * uMistLit.x');
+  }
   swap('fragmentShader', 'void main() {', 'varying float vClear;\nvoid main() {');
   swap('fragmentShader', 'vec2 uv = vUv2, on = vSkin.xy; float solid = 1.0;', 'if (vClear < 0.99) { ivec2 c = ivec2(gl_FragCoord.xy) & 1; if (vClear < (float(c.x ^ c.y) * 2.0 + float(c.y) + 0.5) * 0.25) discard; }\n  vec2 uv = vUv2, on = vSkin.xy; float solid = 1.0;');
 }
@@ -173,7 +183,7 @@ export class Herd {
   constructor(root, shared, name, most, random) {
     const kind = TRAPS[name], M = livingMesh({ ...kind, posed: true, bend: 0 }, shared, most, random);
     this.mesh = M.mesh; this.data = M.data; this.triangles = M.triangles; this.n = 0; this.most = most;
-    tune(M.mesh.material, { arm: name === 'dewhand', stands: name !== 'clasp' });
+    tune(M.mesh.material, { arm: name === 'dewhand', stands: name !== 'clasp', jaws: name === 'clasp' });
     this.lit = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4).setUsage(THREE.DynamicDrawUsage); M.mesh.geometry.setAttribute('aLit', this.lit);
     M.mesh.name = name; root.add(M.mesh);
   }
