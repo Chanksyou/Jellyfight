@@ -140,7 +140,7 @@ pressure "badNight" name="Bad Night" icon="🌩️" text="Bosses fight harder." 
         bad-night "shark"
         bad-night "stillclaw"
     }
-    rank depth=1 text="And the Encore's silver DJ throws a Record every beat of his solo in place of every other beat. The Farbell throws a fan of 5 Shots in place of 3 and drops 10 lights in place of 8." short="Harder Bosses, all acts" next="act 4 Boss" {
+    rank depth=1 text="And the Encore's silver DJ throws a Record every beat of his solo in place of every other beat. The Farbell grabs with one more arm in a row and drops 10 lights in place of 8." short="Harder Bosses, all acts" next="act 4 Boss" {
         bad-night "vacuum"
         bad-night "tanglecrown"
         bad-night "clog"

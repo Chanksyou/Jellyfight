@@ -329,7 +329,7 @@ boss "stillclaw" name="The Stillclaw" icon="🦀" hp=11700 contact=0 test=#true 
     poison  falls=0.8 follow=2.1 speed=0.3 windup=1.0 radius=0.27 dmg=5 knock=0.5 stay=5 bite=2 gap=0.8 slow=0.3
     // Prism: a beam `width` m wide that splits in two at each piece it meets, `half` rad to each side, `deep` times; each stretch shows `next` s after the one before; it burns for `on` s
     prism   windup=2.1 next=0.35 width=0.13 height=0.25 half=0.6 deep=2 on=0.5 dmg=7 knock=0.6
-    // (7 pieces at most: what src/stillclaw-salt.js can draw)
+    // (7 pieces at most: src/stillclaw-salt.js MANY)
     bad-night {
         salt     most=7
         throwing count=7
@@ -414,7 +414,7 @@ boss "farbell" name="The Farbell" icon="🔔" hp=52500 contact=0 test=#true tip=
         - "Go on, little light. I won't call again."
     }
     bad-night {
-        volley  fan=5
+        grasp   count=4 more=5
         drowned count=10
     }
 }

@@ -16,7 +16,7 @@ import { SHARED, lit } from './jungle-shader.js';
 import { rng } from './jungle-land.js';
 
 const { hypot, max, min, sin, cos, abs, PI, exp } = Math, clamp = (x) => max(0, min(1, x)), TAU = PI * 2;
-const MANY = 150, FIELD = 70, LIES = 1.5;     // slabs drawn at most (standing, and lying broken); spikes on the floor; s a broken slab lies there before it has crumbled away
+const MANY = 175, FIELD = 70, LIES = 1.5;     // slabs drawn at most (standing, and lying broken); spikes on the floor; s a broken slab lies there before it has crumbled away
 const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _c = new THREE.Vector3();
 
 // A slab, 1 high, 1 across: six uneven sides, broken off at the top. The shader makes no two alike (aSlab.x)

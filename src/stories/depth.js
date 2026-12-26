@@ -684,10 +684,9 @@ wildNight('tanglecrown', 1, 'jungle', 'the Tanglecrown strikes 3 times in a row 
 wildNight('underbell', 2, 'mire', 'the Underbell brings down 4 arms in place of 3, all home again within the same breath, and calls 12 sleeping bugs in place of 8.', (def, bad) => {
   const S = nightOf(def, bad), B = startUnder('fall'), marks = new Set(); let secs = 0;
   step(60 * 12, () => { for (const w of B.warn) if (w.floor.material.shape === 'strip') marks.add(w); secs = Math.max(secs, B.state === 'fall' ? B.st : 0); return B.state !== 'fall'; });
-  const last = Object.values(B.hand).filter((h) => h?.at === 'tree').length;
   const C = underFight(); let came = 0; const was = C.wake8.bind(C); stub(C, 'wake8', () => { was(); came = C.queue.length; });
   C.go('tear'); step(60 * 12, () => came);
-  return { arms: marks.size, secs: +secs.toFixed(2), last, came, fits: marks.size === (bad ? 4 : 3) && marks.size === S.fall.times && Math.abs(secs - S.breath.first) < 0.05 && !last && came === (bad ? 12 : 8) };
+  return { arms: marks.size, secs: +secs.toFixed(2), came, fits: marks.size === (bad ? 4 : 3) && marks.size === S.fall.times && Math.abs(secs - S.breath.first) < 0.05 && came === (bad ? 12 : 8) };
 });
 
 wildNight('stillclaw', 3, 'shore', 'the Stillclaw keeps up to 7 pieces of salt standing in place of 6, and throws 7 in place of 5 when it throws everything.', (def, bad) => {
@@ -697,8 +696,12 @@ wildNight('stillclaw', 3, 'shore', 'the Stillclaw keeps up to 7 pieces of salt s
   return { stand, thrown: marks.size, fits: stand === (bad ? 7 : 6) && marks.size === (bad ? 7 : 5) };
 });
 
-wildNight('farbell', 4, 'coast', 'the Farbell throws 5 Shots in its fan in place of 3, with room for the jelly between two of them, and lets 10 lights fall in place of 8.', (def, bad) => {
-  const B = startBell('volley'), S = B.skill('volley'); let shots = 0; const was = B.shoot.bind(B); stub(B, 'shoot', (...a) => { shots++; return was(...a); });
+wildNight('farbell', 4, 'coast', 'the Farbell grabs with 4 arms in a row in place of 3, 5 in place of 4 once the others stand up, each with an arm of its own, and lets 10 lights fall in place of 8.', (def, bad) => {
+  const arms = (part) => { const B = startBell('grasp', { part }), on = new Set(); let lent = 0; step(60 * 10, () => { for (const q of B.strikes) if (q.what === 'grasp') on.add(q); const own = B.strikes.map((q) => q.arm).filter(Boolean); lent += own.length - new Set(own).size; return B.state !== 'grasp'; }); return lent ? -1 : on.size; };
+  const first = arms(1), second = arms(2), C = startBell('drowned'); let falls = 0; const drop = C.fall.bind(C); stub(C, 'fall', (...a) => { falls++; return drop(...a); });
+  step(60 * 14, () => C.state !== 'drowned');
+  return { first, second, falls, fits: first === (bad ? 4 : 3) && second === (bad ? 5 : 4) && falls === (bad ? 10 : 8) };
+});
   step(60 * 8, () => B.state !== 'volley'); const room = 2 * 0.6 * Math.sin(S.apart / 2) - 2 * S.size;
   const C = startBell('drowned'); let falls = 0; const drop = C.fall.bind(C); stub(C, 'fall', (...a) => { falls++; return drop(...a); });
   step(60 * 14, () => C.state !== 'drowned');

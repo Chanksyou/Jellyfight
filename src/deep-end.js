@@ -163,7 +163,7 @@ body.calm #deep-end .de-snow { animation: none; }
 `;
 
 export class DeepEndSheet {
-  constructor() { this.jelly = null; this.set = {}; this.undo = null; this.onClose = null; }
+  constructor() { this.jelly = null; this.set = {}; this.undo = null; this.says = ''; this.onClose = null; }
   get isOpen() { return !!this.root && !this.root.hidden; }
 
   mount(parent) {
@@ -214,7 +214,7 @@ export class DeepEndSheet {
   }
 
   open(jelly, onClose = null) {
-    this.jelly = jelly; this.onClose = onClose; this.undo = null;
+    this.jelly = jelly; this.onClose = onClose; this.undo = null; this.says = '';
     this.set = chosenSet(jelly);
     this.root.hidden = false;
     this.render();
@@ -233,12 +233,14 @@ export class DeepEndSheet {
     const p = CONTENT.pressures.find((x) => x.id === id), r = (this.set[id] | 0) + by;
     if (!p || r < 0 || r > p.ranks.length) return;
     if (r) this.set[id] = r; else delete this.set[id];
+    this.says = r ? p.ranks[r - 1].text : '';   // (what the rank just picked does, in the footer)
     this.undo = null;
     this.save();
   }
 
   // Clear all turns every Pressure off; the button then offers Undo until the next change (no confirm box)
   clearAll() {
+    this.says = '';
     if (this.undo) { this.set = this.undo; this.undo = null; }
     else if (depthOf(this.set)) { this.undo = { ...this.set }; this.set = {}; }
     else return;
@@ -293,10 +295,10 @@ export class DeepEndSheet {
       up.innerHTML = topped ? icon('check') : `+${R[r].depth}`;
       up.setAttribute('aria-label', topped ? `${p.name}: at its top rank` : `${p.name}: raise to rank ${r + 1} of ${n}, ${R[r].short}, Depth +${R[r].depth}`);
     });
-    // the footer: Clear all (or Undo just after it) and one line; the first open teaches what this is
+    // the footer: Clear all (or Undo just after it) and one line; the rank just picked in full, or where the choice is kept; the first open teaches what this is
     el.clear.innerHTML = this.undo ? `${icon('undo')}Undo` : 'Clear all';
     el.clear.setAttribute('aria-disabled', String(!this.undo && !depth));
-    el.hint.textContent = depth ? `Saved for ${name}. Other jelly types keep their own.`
+    el.hint.textContent = this.says ? this.says : depth ? `Saved for ${name}. Other jelly types keep their own.`
       : 'Turn on Pressures to make this jelly\'s runs harder. Deeper runs pay more score and Pearls.';
   }
 
