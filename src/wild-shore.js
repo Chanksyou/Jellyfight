@@ -88,14 +88,16 @@ export const hats = {
           color: (p, u, v) => ramp(SALT, 0.34 + 0.3 * u + 0.7 * (v - 0.5) * u + 0.25 * smooth(0.3, 0.1, u)), film: true, alpha: (p, u, v) => mix(0.9, 0.16 + 0.36 * v, smooth(0.06, 0.4, u)), rim: 0.9, nacre: 0.4, glow: (p, u, v) => 0.03 + 0.12 * v * u }));
         // what is lit inside it: a thread that thins out as it climbs
         const d = dir.clone().normalize(), pt = (f) => at.clone().addScaledVector(d, h * f);
-        if (i < 9) add(paint(tube([pt(0.08), pt(0.3), pt(0.7)], (u) => r * 0.3 * (1 - u) + 0.0004, { seg: 5, sides: 4 }), { color: (p, u) => ramp(['#c9fbf4', '#5cc0c4', '#1f4a62'], u), glow: (p, u) => 1.9 * (1 - u) ** 1.3, beat: 0.45, phase: i * 0.5 }));
+        if (i < 9) add(paint(tube([pt(0.08), pt(0.3), pt(0.7)], (u) => r * 0.36 * (1 - u) + 0.0005, { seg: 5, sides: 4 }), { color: (p, u) => ramp(['#c9fbf4', '#5cc0c4', '#1f4a62'], u), glow: (p, u) => 2.4 * (1 - u) ** 1.1, beat: 0.45, phase: i * 0.5 }));
       });
+      const deep = foot(-0.012, -0.02, -0.045);
+      addClear(paint(ball(0.075, 12, 9).translate(deep.x, deep.y, deep.z), { color: '#5fd0cc', halo: true, alpha: 0.4, glow: 0.7, beat: 0.45 }));
       for (const [x, z, s, tx, ty, tz] of [[0.062, 0.05, 0.03, 0.3, 0.5, -0.35], [0.094, 0.004, 0.0205, -0.2, 1.1, 0.5], [0.022, 0.086, 0.0165, 0.6, 0.2, 0.2], [-0.088, 0.045, 0.019, 0.4, 0.8, 0.4], [-0.066, -0.085, 0.027, -0.4, 0.3, 0.3], [0.072, -0.088, 0.017, 0.5, 0.9, -0.3]]) {
         const at = foot(x, z, -s * 0.45), g = hopper(s, 3, rnd).rotateY(ty).rotateX(tx).rotateZ(tz).translate(at.x, at.y, at.z);
-        add(paint(g, { color: (p, u, v) => ramp(['#e9f1f7', '#93a9bd', '#47627c', '#2b5a72'], u + 0.25 * (v - 0.5)), rim: 0.5, nacre: 0.3, glow: (p, u) => 0.06 + 0.7 * smooth(0.6, 1, u), beat: 0.4, phase: x * 30 }));
+        add(paint(g, { color: (p, u, v) => ramp(['#e9f1f7', '#93a9bd', '#47627c', '#2b5a72'], u + 0.25 * (v - 0.5)), rim: 0.5, nacre: 0.3, glow: (p, u) => 0.07 + 1.1 * smooth(0.6, 1, u), beat: 0.4, phase: x * 30 }));
       }
       for (let i = 0; i < 34; i++) {
-        const a = rnd() * TAU, r = 0.03 + 0.115 * sqrt(rnd()), x = sin(a) * r, z = cos(a) * r, s = 0.0045 + 0.012 * rnd() ** 2 * (1 - r * 4.5), at = foot(x, z, 0);
+        const a = rnd() * TAU, r = 0.03 + 0.098 * sqrt(rnd()), x = sin(a) * r, z = cos(a) * r, s = 0.0045 + 0.012 * rnd() ** 2 * (1 - r * 4.5), at = foot(x, z, 0);
         add(paint(grain(s * 1.4, rnd).translate(at.x, at.y, at.z), { color: ramp(SALT, 0.35 + rnd() * 0.6), rim: 0.6, glow: 0.05 }));
       }
     },
@@ -192,7 +194,7 @@ export const hats = {
       const claw = (s, bulk, tall, lift) => {   // s: -1 its left, the big one
         const Q = (x, y) => P((x - 0.135 + rc) * s, lift + y * tall), out = s < 0 ? 0.5 : 0, away = (v) => { const d = abs(v - out); return 1 - 2 * min(d, 1 - d); };   // away: 1 its outer edge, 0 its inner
         const warm = (p) => smooth(0.085, 0.01, hypot(p.x - e.x, p.y - e.y, p.z - e.z));   // what the ember lights
-        const look = (from) => ({ rim: 0.8, nacre: 0.12, glow: (p) => 0.03 + 0.9 * warm(p) ** 2, color: (p, u, v) => {
+        const look = (from) => ({ rim: 0.8, nacre: 0.12, glow: (p) => 0.08 + 0.9 * warm(p) ** 2, color: (p, u, v) => {
           const k = mix(from, 1, u), salt = smooth(0.62, 0.9, away(v) + 0.34 * crust(p, 48) + 0.2 * crust(p, 120)) * smooth(0.78, 0.55, k);
           return ramp(SHELL, 0.2 + 0.4 * away(v) + 0.12 * crust(p, 90)).lerp(ramp(SALT, 0.8), salt).lerp(ramp(['#0a1016'], 0), 0.85 * smooth(0.74, 0.92, k)).lerp(ramp(['#ff9a3a'], 0), 0.75 * warm(p)); } });
         // its arm, up out of the rim, and the soft red of its joints
