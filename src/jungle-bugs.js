@@ -3,7 +3,7 @@
 // same attack with the same Warning, another body. Built as critters.js builds its own: { body, face, anim(dt, e) } in radius
 // units, facing +z, posed by src/attack-motion.js. src/jungle.js bugs() loads this file, which hands them to the enemies (NATIVES).
 import * as THREE from 'three';
-import { NATIVES } from './enemies.js';   // (before critters.js, which it loads)
+import { NATIVES, standOut as lightUp } from './enemies.js';   // (before critters.js, which it loads)
 import { LOOK } from './look.js';
 import { coil, eyes, restEyes, heavy, knobs, lockBeat, quiver, recoilBell, recoilKick, settle, snap, stretch } from './attack-motion.js';
 import { spring } from './swim.js';
@@ -207,39 +207,96 @@ export function buildTigerBeetle() {
 
 // ------------------------------------------------------------------ leafcutter ant
 // A leafcutter soldier: rust red, spined along the back, a huge two-lobed head, a small bumpy gaster and long thin legs, carrying a
-// round of leaf it has sawn out, held up over its head like a sail. It throws it flat and spinning, a saw blade (the spit word), then
+// leaf the corruption is eating, held up over its head like a sail. It throws it flat and spinning, a saw blade (the spit word), then
 // a fresh one unrolls in its jaws. Each ant's leaves are one of the --leaf-colors (content/look.css: the blade, its veins).
-const LEAF = 0.62;   // its radius (in the ant's)
 const leafColors = () => LOOK.list('leaf-colors', ['#3f9a2a', '#d8e86a']);
-// the round of leaf, flat (y up) round the origin: toothed where it was sawn, cupped a little, its veins standing out, thick enough to see edge on
+const KINDS = () => max(1, Math.floor(leafColors().length / 2));
+// The leaf is a curled sheet and a picture with its outline cut out of it, so every tooth, bite and hole is as fine as it is painted. All of
+// them share one picture, side by side, and a second one of what burns in them: the corruption, eating in along the veins from each bite.
+const BLADE = 0.54, LONG = 0.76;   // half as wide and half as long as the picture is on the ant
+// how far its outline is from the midrib (in the picture's width) at v, stalk (0) to tip (1): widest a third of the way down, drawn out to a point
+const wide = (v) => (v < 0.09 ? 0.012 : 0.44 * sin(PI * clamp((v - 0.09) / 0.91, 0, 1) ** 0.68) ** 0.8);
+const FROM = 0.05, DOWN = 0.92;   // where in the picture the stalk starts, and how much of it the leaf runs down
 function leafGeometry(i) {
-  const L = leafColors(), blade = new THREE.Color(L[i * 2] || L[0]), vein = new THREE.Color(L[i * 2 + 1] || L[1]), rim = new THREE.Color(LOOK.color('leaf-edge', '#fff0a0'));
-  const N = 30, R = [0, 0.32, 0.64, 0.87, 1], E = R.length - 1, pos = [], col = [], uv = [], index = [], c = new THREE.Color();
-  for (const up of [1, -1]) R.forEach((r, j) => {
-    for (let a = 0; a <= N; a++) {
-      const w = (a % N) / N * PI * 2, tooth = j === E ? (a % 3 === 0 ? 1.1 : a % 3 === 1 ? 1.0 : 0.91) : 1, q = r * LEAF * tooth;   // (every tooth leans the way it turns: a saw)
-      const x = sin(w) * q, z = cos(w) * q;
-      // the midrib runs along z, side veins slant off it
-      const rib = 1 - S(abs(x), 0.015, 0.05), side = (1 - S(abs(((z - abs(x) * 0.7) / 0.17 + 40.5) % 1 - 0.5), 0.05, 0.2)) * S(abs(x), 0.02, 0.06) * 0.6;
-      pos.push(x, 0.1 * r * r - 0.045 * rib * up * -1 * 0.4 + up * 0.02 * (1 - 0.6 * r), z); uv.push(x, z);
-      c.copy(blade).multiplyScalar(up > 0 ? 1 : 0.75).lerp(vein, max(rib, side)).lerp(rim, j === E ? 0.85 : 0);
-      col.push(c.r, c.g, c.b);
-    }
-  });
-  const W = N + 1, at = (f, j, a) => (f * R.length + j) * W + a;
-  for (let f = 0; f < 2; f++) for (let j = 0; j < E; j++) for (let a = 0; a < N; a++) {
-    const p = at(f, j, a), q = at(f, j, a + 1), r = at(f, j + 1, a), s = at(f, j + 1, a + 1);
-    if (f) index.push(p, s, r, p, q, s); else index.push(p, r, s, p, s, q);
+  const R = seeded([7741, 992311, 60606][i % 3] + i), nx = 8, nz = 14, n = KINDS(), pos = [], uv = [], index = [], turn = R() * 6, curl = 0.2 + R() * 0.12, lean = (R() - 0.5) * 0.3;
+  for (let b = 0; b <= nz; b++) for (let a = 0; a <= nx; a++) {
+    // the sheet itself is roughly leaf-shaped, a little outside the picture's outline: a hit's white flash and a death's melt draw it without the picture
+    const x = (a / nx * 2 - 1) * min(1, 2.1 * wide(clamp((b / nz - FROM) / DOWN, 0, 1)) + 0.14), z = b / nz * 2 - 1, side = abs(x);
+    // folded up a little along its midrib, its tip and one side curling over, its edges rippling
+    const y = 0.17 * side ** 1.4 - curl * max(0, z - 0.1) ** 2 - 0.1 * max(0, -z - 0.4) + lean * x * max(0, side - 0.3) + 0.05 * side * sin(z * 5.5 + turn + x * 1.6) - 0.05;
+    pos.push(x * BLADE, y, z * LONG); uv.push((i + 0.5 + x / 2) / n, 1 - b / nz);
   }
-  for (let a = 0; a < N; a++) index.push(at(0, E, a), at(1, E, a), at(1, E, a + 1), at(0, E, a), at(1, E, a + 1), at(0, E, a + 1));
+  for (let b = 0; b < nz; b++) for (let a = 0; a < nx; a++) { const p = b * (nx + 1) + a, q = p + nx + 1; index.push(p, q, p + 1, p + 1, q, q + 1); }
   const g = new THREE.BufferGeometry().setIndex(index);
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
-  return merge([g.toNonIndexed()]);
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.computeVertexNormals(); g.computeBoundingSphere();
+  return g;
 }
 const leafGeo = (i) => (GEO['leaf' + i] ||= leafGeometry(i));
 
+// one leaf in a square of side s, its stalk at the top and its tip at the foot: `g` its picture, `f` what burns in it
+function paintLeaf(g, f, s, R, blade, vein, edge, burn) {
+  const c = (h, k = 1, to = null, q = 0) => { const o = new THREE.Color(h).multiplyScalar(k); if (to) o.lerp(new THREE.Color(to), q); return `#${o.getHexString()}`; };
+  const line = (q, P, w, style) => { q.strokeStyle = style; q.lineWidth = w; q.beginPath(); P.forEach(([x, y], j) => (j ? q.lineTo(x, y) : q.moveTo(x, y))); q.stroke(); };
+  const mid = (v) => s * (0.5 + 0.035 * sin(v * 3.4 + 0.6)), at = (v) => s * (FROM + DOWN * v);   // the midrib, bowed; v runs stalk to tip
+  // its outline, with teeth of every size that lean to the tip
+  const rim = [-1, 1].map((d) => { const P = []; let v = 0, tooth = 0.03, from = 0, deep = 0.1; const fat = 0.9 + R() * 0.12, r = R() * 6;
+    for (; v <= 1; v += 0.004) { if (v - from > tooth) { from = v; tooth = 0.018 + R() * 0.05; deep = 0.03 + R() * 0.11; }
+      P.push([mid(v) + d * s * wide(v) * fat * (1 + 0.05 * sin(v * 17 + r) - deep * (1 - (v - from) / tooth)), at(v)]); } return P; });
+  const outline = new Path2D(); [...rim[0], ...rim[1].reverse()].forEach(([x, y], j) => (j ? outline.lineTo(x, y) : outline.moveTo(x, y))); outline.closePath();
+  g.lineCap = f.lineCap = 'round'; g.lineJoin = f.lineJoin = 'round';
+  g.save(); g.clip(outline);
+  // the blade: darker by the midrib and the stalk, patched, freckled
+  const base = g.createLinearGradient(0, 0, 0, s); base.addColorStop(0, c(blade, 0.62)); base.addColorStop(0.4, c(blade)); base.addColorStop(1, c(blade, 1.05, vein, 0.22));
+  g.fillStyle = base; g.fillRect(0, 0, s, s);
+  for (let j = 0; j < 90; j++) { const x = R() * s, y = R() * s, r = s * (0.03 + R() * 0.09), q = g.createRadialGradient(x, y, 0, x, y, r), h = c(blade, R() < 0.6 ? 0.5 : 1.25, vein, R() * 0.15); q.addColorStop(0, h + '60'); q.addColorStop(1, h + '00'); g.fillStyle = q; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
+  // its veins: a dark furrow with a lit ridge in it, and the net of small ones between them
+  const veins = []; for (const d of [-1, 1]) for (let v = 0.15 + (d > 0 ? 0.03 : 0); v < 0.9; v += 0.075 + R() * 0.035) {
+    const P = [], reach = s * wide(min(0.97, v + 0.08)) * 1.05, drop = 0.13 + R() * 0.05; for (let q = 0; q <= 1.001; q += 0.1) P.push([mid(v) + d * reach * q, at(v + drop * q ** 1.5)]); veins.push(P); }
+  for (const P of veins) for (let j = 1; j < P.length - 1; j++) for (const d of [-1, 1]) {   // (the small ones branch off, wandering)
+    const N = [P[j]]; let a = d > 0 ? 0.9 : -0.9, [x, y] = P[j]; a += P[1][0] > P[0][0] ? 0.4 : PI - 0.4; for (let q = 0; q < 5; q++) { a += (R() - 0.5) * 1.1; x += cos(a) * s * 0.014; y += sin(a) * s * 0.014; N.push([x, y]); }
+    line(g, N, s * 0.0035, c(blade, 0.45) + '90'); }
+  const ribs = []; for (let v = 0; v <= 0.98; v += 0.03) ribs.push([mid(v), at(v)]);
+  for (const P of veins) { line(g, P, s * 0.02, c(blade, 0.42) + '70'); line(g, P, s * 0.008, c(vein, 0.85)); }
+  line(g, ribs, s * 0.036, c(blade, 0.38) + '90'); line(g, ribs, s * 0.017, c(vein, 0.95)); line(g, ribs.map(([x, y]) => [x - s * 0.003, y]), s * 0.006, c(vein, 1.15, '#ffffff', 0.3));
+  // it dries from the rim: a brown scorch, and the pale line of the cut itself
+  g.strokeStyle = '#3a1a0a66'; g.lineWidth = s * 0.07; g.stroke(outline); g.strokeStyle = '#3a1a0aa0'; g.lineWidth = s * 0.03; g.stroke(outline); g.strokeStyle = c(edge, 0.92); g.lineWidth = s * 0.012; g.stroke(outline);
+  g.restore();
+  // bites out of the rim and holes through the blade: [x, y, how far across]
+  const flip = R() < 0.5 ? -1 : 1;
+  const bites = [[-flip, 0.25 + R() * 0.15, 0.1 + R() * 0.04], [flip, 0.48 + R() * 0.16, 0.13 + R() * 0.05], [R() < 0.5 ? -1 : 1, 0.72 + R() * 0.08, 0.05 + R() * 0.03]].map(([d, v, r]) => [mid(v) + d * s * wide(v) * 0.98, at(v), r * s]);
+  for (const [d, v, r] of [[-0.45, 0.56, 0.04], [0.5, 0.3, 0.032], [0.3, 0.76, 0.022], [-0.6, 0.22, 0.018]]) bites.push([mid(v) + flip * (d + (R() - 0.5) * 0.3) * s * wide(v), at(v + (R() - 0.5) * 0.12), r * s]);
+  const ragged = (x, y, r) => { const p = new Path2D(), n = 26, a0 = R() * 6; for (let j = 0; j < n; j++) { const a = j / n * 2 * PI, q = r * (0.84 + 0.13 * sin(a * 3 + a0) + (j % 2) * 0.12 + R() * 0.13); p[j ? 'lineTo' : 'moveTo'](x + cos(a) * q, y + sin(a) * q); } p.closePath(); return p; };
+  g.globalCompositeOperation = 'source-atop';
+  const near = (x, y) => { let k = 0; for (const [a, b, r] of bites) k = max(k, 1 - S(Math.hypot(x - a, y - b) / s, r / s, r / s * 1.15 + 0.12)); return k; };
+  for (const [x, y, r] of bites) { const q = g.createRadialGradient(x, y, r * 0.7, x, y, r * 1.4 + s * 0.12); q.addColorStop(0, '#120406'); q.addColorStop(0.35, '#1c0608e0'); q.addColorStop(1, '#30080800'); g.fillStyle = q; g.fillRect(0, 0, s, s); }
+  // and from them it burns: out along the veins, and in cracks of its own
+  const glow = (P, w) => { for (let j = 1; j < P.length; j++) { const k = near(...P[j]); if (k < 0.04) continue; line(g, [P[j - 1], P[j]], w * (2.6 + k), `rgba(20,3,6,${0.7 * k})`); f.globalAlpha = 0.28 * k; line(f, [P[j - 1], P[j]], w * 3.4, burn); f.globalAlpha = min(1, 0.25 + k); line(f, [P[j - 1], P[j]], w * (0.35 + 0.65 * k), burn); } };
+  for (const P of veins) glow(P, s * 0.009); glow(ribs, s * 0.013);
+  for (const [x, y, r] of bites) for (let j = 0; j < 5; j++) { let a = j / 5 * 2 * PI + R(), p = x + cos(a) * r, q = y + sin(a) * r; const P = [[p, q]]; for (let n = 0; n < 9; n++) { a += (R() - 0.5) * 1.3; p += cos(a) * s * 0.02; q += sin(a) * s * 0.02; P.push([p, q]); } glow(P, s * 0.006); }
+  for (const [x, y, r] of bites) {
+    const p = ragged(x, y, r); f.globalAlpha = 0.35; f.strokeStyle = burn; f.lineWidth = s * 0.05; f.stroke(p); f.globalAlpha = 1; f.lineWidth = s * 0.02; f.stroke(p);
+    g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.fill(p); g.globalCompositeOperation = 'source-atop';
+  }
+  g.globalCompositeOperation = 'source-over';
+}
+function leafMat() {
+  const L = leafColors(), n = KINDS(), s = 384, burning = document.createElement('canvas'), f = burning.getContext('2d'); burning.width = n * s; burning.height = s;
+  f.fillStyle = '#000'; f.fillRect(0, 0, n * s, s);
+  const map = wingTexture(n * s, s, (g) => { for (let i = 0; i < n; i++) {
+    for (const q of [g, f]) { q.save(); q.beginPath(); q.rect(i * s, 0, s, s); q.clip(); q.translate(i * s, 0); }
+    paintLeaf(g, f, s, seeded([90210, 7177, 31337][i % 3] + i), L[i * 2], L[i * 2 + 1] || L[0], LOOK.color('leaf-edge', '#fff0a0'), LOOK.color('jungle-corrupt', '#ff1a0c'));
+    g.restore(); f.restore();
+  } });
+  const m = new THREE.MeshStandardMaterial({ map, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.5, metalness: 0.02,
+    emissive: 0xffffff, emissiveIntensity: LOOK.num('leaf-burn', 1.25), emissiveMap: wingTexture(n * s / 2, s / 2, (g, w, h) => g.drawImage(burning, 0, 0, w, h)) });
+  lightUp(m, { base: 0.57 * LOOK.num('bug-glow-scale', 1), rim: 0.4, ground: LOOK.num('bug-glow-ground', 1) });   // (not a bug's own streaks over it: its corruption is painted, along its veins)
+  return m;
+}
+const leafMesh = (i) => new THREE.Mesh(leafGeo(i), MAT.leaf ||= leafMat());
+
 function cutterParts() {
-  const rust = '#8a3412', pale = '#b05a22', dark = '#4a1808', leg = '#7a3012', jaw = '#240a04';
+  const rust = '#7e2c0e', pale = '#a84e1c', dark = '#4a1808', leg = '#7a3012', jaw = '#240a04';
   const thorax = loft([
     { z: -0.48, y: 0.62, rx: 0.045, ry: 0.045, color: dark, ao: 0.75 },
     { z: -0.41, y: 0.67, rx: 0.10, ry: 0.10, top: 1.2, color: rust, ao: 0.9 },
@@ -263,13 +320,25 @@ function cutterParts() {
     taperedLimb([V(s * 0.12, 0.68, 0.80), V(s * 0.2, 0.67, 0.93), V(s * 0.14, 0.66, 1.05), V(s * 0.01, 0.66, 1.1)], [0.055, 0.05, 0.034, 0.012], jaw, 7),
     ...[0, 1, 2].map((q) => paintWithUV(new THREE.ConeGeometry(0.016, 0.05, 4).rotateZ(s * PI / 2).translate(s * (0.13 - q * 0.035), 0.66, 0.95 + q * 0.045), jaw)),
   ]));
-  const front = merge([thorax, ...lobes, ...jaws, ...spine(0.12, 0.84, 0.14, 0.08, 0.17, 0.02), ...spine(0.07, 0.75, -0.04, 0.06, 0.13, -0.04), ...spine(0.08, 0.76, -0.26, 0.08, 0.15, -0.14), ...spine(0.2, 1.0, 0.36, 0.06, 0.1, -0.12)]);
-  const eye = merge([-1, 1].map((s) => ball(s * 0.33, 0.86, 0.66, 0.05, 0.06, 0.06, '#0c0504')));
   const R = seeded(23);
-  const gaster = merge([
+  // stiff pale bristles standing out of it, `n` of them over the top of a round of radii `q` about `c`
+  const bristles = (c, q, n) => Array.from({ length: n }, () => {
+    const a = R() * 2 * PI, h = 0.15 + R() * 0.85, w = Math.sqrt(1 - h * h), out = V(cos(a) * w, h, sin(a) * w), l = 0.09 + R() * 0.07;
+    return paintWithUV(new THREE.ConeGeometry(0.0085, l, 3, 1, true).translate(0, l * 0.4, 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), V(out.x, out.y, out.z - 0.35).normalize())).translate(c.x + out.x * q.x, c.y + out.y * q.y, c.z + out.z * q.z), '#e8b070');
+  });
+  // its hide: mottled, dark along the back and in the cleft of its head, warm on the cheeks
+  const hide = (geo) => recolor(geo, (p, c) => {
+    const m = sin(p.x * 23 + 1.7 * sin(p.z * 11)) * sin(p.z * 19 + 1.3 * sin(p.y * 17)), back = 1 - S(abs(p.x), 0.02, 0.1);
+    c.multiplyScalar((0.74 + 0.42 * m) * (1 - 0.65 * back * S(p.y, 0.6, 0.8)));
+  });
+  const brow = [-1, 1].map((s) => taperedLimb([V(s * 0.07, 0.99, 0.72), V(s * 0.13, 1.03, 0.62), V(s * 0.2, 1.08, 0.46)], [0.012, 0.026, 0.008], dark, 5));   // a ridge over each feeler's root
+  const front = hide(merge([thorax, ...lobes, ...jaws, ...brow, ...[-1, 1].flatMap((s) => bristles(V(s * 0.16, 0.86, 0.54), V(0.21, 0.22, 0.24), 13)), ...bristles(V(0, 0.72, 0.1), V(0.17, 0.17, 0.12), 8), ...spine(0.12, 0.84, 0.14, 0.08, 0.17, 0.02), ...spine(0.07, 0.75, -0.04, 0.06, 0.13, -0.04), ...spine(0.08, 0.76, -0.26, 0.08, 0.15, -0.14), ...spine(0.2, 1.0, 0.36, 0.06, 0.1, -0.12)]));
+  const eye = merge([-1, 1].map((s) => ball(s * 0.33, 0.86, 0.66, 0.05, 0.06, 0.06, '#0c0504')));
+  const gaster = hide(merge([
     segmentedAbdomen({ z0: -0.72, z1: -0.02, y0: 0.0, y1: 0.0, rx: 0.28, ry: 0.26, rings: 4, groove: 0.07, color: rust, bandColor: pale, top: 1.08, bot: 0.9, radial: 11, arch: 0.03 }),
     ...Array.from({ length: 16 }, () => { const a = (R() - 0.5) * 2.4, z = -0.12 - R() * 0.46, f = sin(PI * clamp(-z / 0.74, 0.05, 0.95)) ** 0.62; return ball(sin(a) * 0.28 * f, 0.03 + cos(a) * 0.28 * f, z, 0.022, 0.022, 0.022, dark, 5); }),   // its bumps
-  ]);
+    ...bristles(V(0, 0.02, -0.38), V(0.27, 0.26, 0.3), 16),
+  ]));
   const feeler = (s) => taperedLimb([V(0, 0, 0), V(s * 0.26, 0.3, 0.02), V(s * 0.36, 0.34, 0.3), V(s * 0.42, 0.22, 0.6)], [0.024, 0.018, 0.018, 0.012], leg, 6);
   const femur = taperedLimb([V(0, 0, 0), V(0.3, 0.015, 0), V(0.62, 0, 0)], [0.036, 0.042, 0.026], leg, 6);
   const tibia = taperedLimb([V(0, 0, 0), V(0.5, 0, 0), V(0.56, 0, 0), V(0.9, -0.03, 0)], [0.028, 0.022, 0.018, 0.008], dark, 6);
@@ -280,27 +349,27 @@ export function buildLeafcutter() {
   const G = (GEO.cutter ||= cutterParts()), M = mats();
   const outer = new THREE.Group(), body = new THREE.Group(), gaster = new THREE.Group(), hold = new THREE.Group(), leaf = new THREE.Group();
   outer.add(body);
-  const front = new THREE.Mesh(G.front, M.chitin), eye = new THREE.Mesh(G.eye, M.compoundEye);
-  gaster.position.set(0, 0.64, -0.44); gaster.add(new THREE.Mesh(G.gaster, M.chitin));
+  const front = new THREE.Mesh(G.front, M.velvet), eye = new THREE.Mesh(G.eye, M.compoundEye);
+  gaster.position.set(0, 0.64, -0.44); gaster.add(new THREE.Mesh(G.gaster, M.velvet));
   body.add(front, gaster, hold);
   const face = eyeGroup(body, [eye]);
-  const i = Math.floor(Math.random() * Math.floor(leafColors().length / 2));   // this ant's leaf, for the ones it throws too
-  const mesh = new THREE.Mesh(leafGeo(i), M.matte);
-  leaf.name = 'ant-leaf'; leaf.position.set(0, 0, LEAF * 0.92); leaf.add(mesh);   // gripped by its edge
+  const i = Math.floor(Math.random() * KINDS());   // this ant's leaf, for the ones it throws too
+  const mesh = leafMesh(i);
+  leaf.name = 'ant-leaf'; leaf.position.set(0, 0, LONG * 0.93); leaf.add(mesh);   // gripped by its stalk
   hold.position.set(0, 0.7, 1.02); hold.add(leaf);
-  outer.userData.throws = { key: 'leaf' + i, make: () => new THREE.Mesh(leafGeo(i), M.matte), flat: true, sink: 0.55 };   // what the spit word sends off (enemies.js spit)
+  outer.userData.throws = { key: 'leaf' + i, make: () => leafMesh(i), flat: true, sink: 0.4 };   // what the spit word sends off (enemies.js spit)
   const leg = { femur: G.femur, tibia: G.tibia, L1: 0.62, L2: 0.9 };
   const { legs, gait } = sixLegs(body, [
     { ...leg, x: 0.12, y: 0.6, z: 0.18, rx: 0.9, rz: 0.96 },
     { ...leg, x: 0.1, y: 0.58, z: -0.02, rx: 1.04, rz: 0.04 },
     { ...leg, x: 0.1, y: 0.58, z: -0.2, rx: 0.96, rz: -0.96 },
-  ], M.chitin, { stride: 0.56, stepH: 0.26, stepDur: 0.12 });
-  const ants = feelers(body, (s) => (s < 0 ? G.feelL : G.feelR), M.chitin, 0.13, 0.94, 0.74);
+  ], M.velvet, { stride: 0.56, stepH: 0.26, stepDur: 0.12 });
+  const ants = feelers(body, (s) => (s < 0 ? G.feelL : G.feelR), M.velvet, 0.13, 0.94, 0.74);
   const yaw = { x: 0, v: 0 }, pitch = { x: 0, v: 0 }, sail = { x: 0, v: 0 };
   let t = 0, k = 0, fired = 0, since = 9;
   // its throw (attack-motion "throw", the Ant's own timing): walking, it holds the leaf up like a sail that sways with its steps.
   // It braces and coils, the leaf sweeping back flat over its head; its head snaps to the line as the aim locks; dead still; then it
-  // whips head and leaf forward, lets go, and rocks back on its hind legs while a new round unrolls in its jaws
+  // whips head and leaf forward, lets go, and rocks back on its hind legs while a new leaf unrolls in its jaws
   const anim = (dt, e) => {
     const speed = Math.hypot(e.vel.x, e.vel.z);
     k += (min(1, speed * 7) - k) * (1 - Math.exp(-8 * dt));
