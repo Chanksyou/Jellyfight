@@ -40,6 +40,7 @@ import { buildHazards } from './coast-hazards.js';
 import { buildWrack } from './coast-wrack.js';
 import { buildWalkers } from './coast-walkers.js';
 import { buildSwimmers } from './coast-swimmers.js';
+import { buildAir } from './coast-air.js';
 import { buildSound } from './coast-sound.js';
 // (what fights here. Each keeps to the line under its own name, here and wherever else these four names stand in a row, so that they can be built side by side)
 // the Nightmantle's
@@ -62,7 +63,7 @@ const SICK = new THREE.Vector3();
 //   hold(on)            keep its hazard away (true), or let it come by itself again: most stories hold them all (stories/kit.js `fresh`)
 //   solids              meshes no one sees, already in the scene, that stop the jelly (userData.noCollide, as main.js adds them itself); with userData.crawl a bug climbs them
 //   over                meshes a bug climbs over that stop nobody
-const PARTS = [buildRocks, buildWell, buildHazards, buildWrack, buildWalkers, buildSwimmers, buildSound];
+const PARTS = [buildRocks, buildWell, buildHazards, buildWrack, buildWalkers, buildSwimmers, buildAir, buildSound];
 // Its own Elites, a row each: { kind, brain, make, near, load }, as in shore.js: `make` the high ground made for it (land.tops), `load` what must have come down before the coast is built.
 const ELITES = [
   // the Nightmantle's: make 'dune'
@@ -125,7 +126,7 @@ export function buildCoast(scene, seed) {
   hills.map = new THREE.DataTexture(rise, N, N, THREE.RGFormat, THREE.HalfFloatType);
   hills.map.minFilter = hills.map.magFilter = THREE.LinearFilter; hills.map.unpackAlignment = 2; hills.map.needsUpdate = true;
   hills.scale = 1 / (2 * HALF); hills.offset = 0.5;
-  const from = lightFrom(land), uniforms = Object.assign(jungleUniforms(weave), sandUniforms(land), skyUniforms(land, rng(seed + 7)), { uLand: { value: hills.map }, uHush: { value: LOOK.num('coast-quiet', 0.12) } }), wind = new Wind(uniforms.uNoise.value);
+  const from = lightFrom(land), uniforms = Object.assign(jungleUniforms(weave), sandUniforms(land), skyUniforms(land, rng(seed + 7)), { uLand: { value: hills.map }, uHush: { value: LOOK.num('coast-quiet', 0.12) } }), wind = new Wind(uniforms.uNoise.value, Math.atan2(land.wind.z, land.wind.x), 0);      // (it blows in off the sea, all night: the way its dunes lie)
   Object.assign(uniforms, wind.uniforms);
   uniforms.uMoonDir.value.copy(from);                  // (what the shared shaders call the moon is here the light before the sun)
   corruption.on = true; corruption.uT = uniforms.uT;   // (before any bug is built)
