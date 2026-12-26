@@ -73,9 +73,9 @@ fbStory('arms-stay-out-of-the-floor', 'An arm comes through the floor at one pla
   return ok(!bad.length, { bad, ...out });
 });
 
-fbStory('arms-move-alike-at-any-frame-rate', 'A Lash goes over the ground the same way at 24, 30 and 60 frames a second: the ends of its arms are where they would be.', () => {
-  const { GAME } = G(), run = (hz) => { const B = startBell('lash', { z: 0.6, d: 0 }), tips = []; B.reach = () => 0; B.skill('arms').watch = 0; for (let i = 1; i <= Math.round(2.4 * hz); i++) { GAME.step(1 / hz); const t = i / hz; for (const k of [0.5, 1, 1.5, 2]) if (abs(t - k) < 1e-6) for (const a of ARM(B)) tips.push([a.x[15], a.y[15], a.z[15]]); } return tips; };
-  const S = SK().arms, was = S.watch; try { const [a, b, c] = [60, 30, 24].map(run), apart = (p, q) => (p.length === q.length ? max(...p.map((v, i) => hypot(v[0] - q[i][0], v[1] - q[i][1], v[2] - q[i][2]))) : 99), out = { n: a.length, at30: r3(apart(a, b)), at24: r3(apart(a, c)) }; return ok(out.n >= 4 && out.at30 < 0.16 && out.at24 < 0.2, out); } finally { S.watch = was; }
+fbStory('arms-move-alike-at-any-frame-rate', 'An arm comes up, rears back and strikes across the same way at 24, 30 and 60 frames a second: the end of it is where it would be.', () => {
+  const B = bellFight(), A = B.arms, run = (hz) => { A.clear(); const a = A.take(0, 0, 1), tips = []; a.t = 0; a.breaks(); for (let i = 1; i <= hz * 1.5; i++) { const t = i / hz; a.quick = t > 0.501 ? 46 : 24; a.pose(t > 0.501 ? 1.2 : -1.2, t > 0.501 ? 0.34 : 1.4, t > 0.501 ? -0.1 : 2, t > 0.501 ? -0.12 : 0.8); A.update(1 / hz, null); for (const k of [1 / 6, 1 / 3, 0.5, 2 / 3, 5 / 6, 1.5]) if (abs(t - k) < 1e-6) tips.push([a.x[15], a.y[15], a.z[15]]); } A.clear(); return tips; };
+  const [p, q, r] = [60, 30, 24].map(run), apart = (m, n) => (m.length === n.length ? max(...m.map((v, i) => hypot(v[0] - n[i][0], v[1] - n[i][1], v[2] - n[i][2]))) : 99), out = { n: p.length, at30: r3(apart(p, q)), at24: r3(apart(p, r)) }; return ok(out.n === 6 && out.at30 < 0.05 && out.at24 < 0.06, out);
 });
 
 fbStory('grasp-goes-where-you-go', 'Arms come up one after another where the jelly is heading, each in its own small circle, and shut. One that stands still is hit by each, one that turns aside by none; and the last stays standing a while, to be gone round.', () => {
@@ -117,9 +117,9 @@ fbStory('the-others-choose', 'At 65% of its Health the pale ones stand up. Those
 });
 
 fbStory('rank-has-a-gap', 'The line comes across the whole flat with one place empty: only there does it go by. They leave the ground when the jelly does, so there is no way over. Who sees it come through goes over to it, and then holds a second place open.', () => {
-  const place = (B, i) => { const A = B.A, gap = 2 * (ARENA + 0.12) / A.places.length, x = (i - (A.places.length - 1) / 2) * gap; return [A.side.x * x, A.side.z * x]; }, run = (where, up = 0) => { const B = startBell('rank'), log = record('damage_taken'); step(3); const i = where === 'gap' ? B.A.gap : B.A.gap + (B.A.gap > 6 ? -2 : 2); at(B, ...place(B, i), up); holdJelly(); through(B); step(30); return { hits: hits(log, 'rank').length, mine: B.mine.length, B }; };
+  const place = (B, i) => { const A = B.A, gap = 2 * (ARENA + 0.12) / A.places.length, x = (i - (A.places.length - 1) / 2) * gap; return [A.side.x * x, A.side.z * x]; }, run = (where, up = 0) => { const B = startBell('rank'), log = record('damage_taken'); step(3); const i = where === 'gap' ? B.A.gap : B.A.gap + (B.A.gap > 6 ? -2 : 2); at(B, ...place(B, i), up); holdJelly(); const beside = [-1, 1].filter((k) => B.A.places[i + k]?.s).length; through(B); step(30); return { hits: hits(log, 'rank').length, mine: B.mine.length, beside, B }; };
   const gap = run('gap'), line = run('line'), over = run('line', 0.16); const B = gap.B, out = { gap: [gap.hits, gap.mine], line: line.hits, over: over.hits };
-  const C = startBell('rank'); C.A = {}; C.sideWith(C.selves.list[3], 1); step(30); C.go('rank'); step(3); out.holds = C.A.places.filter((q) => q?.holds).length; return ok(B && !gap.hits && gap.mine === 2 && line.hits && over.hits && out.holds === 1, out);
+  const C = startBell('rank'); C.A = {}; C.sideWith(C.selves.list[3], 1); step(30); C.go('rank'); step(3); out.holds = C.A.places.filter((q) => q?.holds).length; return ok(B && !gap.hits && gap.beside > 0 && gap.mine === gap.beside && line.hits && over.hits && out.holds === 1, out);
 });
 
 fbStory('one-reflection-is-wrong', 'It steps back into the crowd and looks like one of them; only its reflection is still far too big. Hit it, and the crowd steps back and it lies Stunned. Hit one of the others till it breaks, and one more goes over to the Boss.', () => {
