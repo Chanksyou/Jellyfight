@@ -20,7 +20,7 @@ scStory('last-minute', 'In the night\'s last minute the hill breathes shorter an
   return ok(!early && breaths.length > 8 && shorter && gaps.at(-1) < 0.35 * gaps[0] && birds.length > 0 && fled.at(-1) === birds.length && S.rise.breath > 0, { early, gaps: round(gaps), birds: birds.length, fled: fled.at(-1) });
 });
 
-scStory('slides-you-in', 'At 5:00 the plates slide the jelly into the pan from wherever it stands: every part of the shore, at 24, 30 and 60 frames a second alike, never through what is solid, and to a stop before the crab, not in it. It is dragged, not led: from standing to full speed in a third of a second, and fast, but never so fast that the eye loses it (4.8 m/s).', () => {
+scStory('slides-you-in', 'At the night\'s end the plates slide the jelly into the pan from wherever it stands: every part of the shore, at 24, 30 and 60 frames a second alike, never through what is solid, and to a stop before the crab, not in it. It is dragged, not led: from standing to full speed in a third of a second, and fast, but never so fast that the eye loses it (4.8 m/s).', () => {
   const { S, R } = eve(100), { land } = S, { ride } = R, { player } = G(), p = V(0, 0, 0), bad = []; ride.ways(); let n = 0;
   const N = 72, C = 7.2 / N, stop = DOWN; let most = 0; const sq = (x, z) => Math.floor((z + 3.6) / C) * N + Math.floor((x + 3.6) / C);
   for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) {

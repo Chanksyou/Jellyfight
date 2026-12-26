@@ -246,7 +246,7 @@ class Coast {
   stream(x, z) { if (this.tide?.on) return null; const { river, still } = this.land; let best = null, d = 1; for (let i = 0; i <= still; i++) { const p = river[i], q = (p.x - x) ** 2 + (p.z - z) ** 2; if (q < p.half * p.half && q < d) { d = q; best = p; } } return best; }
 
   makeStage() {
-    const { at, slope, shore } = this.land, spots = [], random = this.random, { music, track, toughness, eliteHp } = STAGE4, { id, clock, treasures, xpMult } = STAGE1, duration = 300, { start } = this;
+    const { at, slope, shore } = this.land, spots = [], random = this.random, { duration, clock, music, track, treasures, toughness, bugs, xpMult, eliteHp } = STAGE4, { id } = STAGE1, { start } = this;
     const flat = (x, z) => { for (let i = 0; i < 8; i++) if (Math.abs(at(x + Math.cos(i * TAU / 8) * 0.05, z + Math.sin(i * TAU / 8) * 0.05) - at(x, z)) > 0.016) return false; return true; };
     for (let t = 0; t < 9000 && spots.length < 16; t++) {
       const x = (random() * 2 - 1) * (PLAY - 0.2), z = (random() * 2 - 1) * (PLAY - 0.2);
@@ -254,9 +254,9 @@ class Coast {
       spots.push({ at: [x, at(x, z), z], label: at(x, z) > 0.3 ? 'on high ground' : shore(x, z) < 0.3 ? 'by the water' : 'out on the sand', area: `${x > 0 ? 'east' : 'west'} ${z > 0 ? 'south' : 'north'}` });
     }
     return {
-      id, duration, clock, music, track, treasures,
+      id, duration, clock, music, track, treasures, bugs, xpMult,   // as long as the apartment's act 4 night, and paced as it is
       toughness, eliteHp,                  // Health as in the apartment's act 4
-      power: 1, xpMult,
+      power: 1,
       name: 'The Morrowstrand', subtitle: 'A test world', rooms: ['Coast'], parts: [],
       tick: (run, dt) => { if (run.t < this.ran) this.sleep(); this.ran = run.t; for (const p of this.parts) p.tick?.(run, dt); },   // (a new night: it is all as it was)
       test: true,                          // never saved, never scored: every run here is a dev run (run.js)

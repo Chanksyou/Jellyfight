@@ -14,7 +14,7 @@ const arrive = (x, z, see = () => {}, dt = 1 / 60) => {
 };
 
 story('mire/underbell-arrives', {
-  about: 'The night ends in the Underbell\'s fight: at 5:00 there is no toast and no fade, the jelly is carried to the foot of her in view the whole way, and stands there facing her as the fight begins: no jump of the jelly or of the camera.',
+  about: 'The night ends in the Underbell\'s fight: at the night\'s end there is no toast and no fade, the jelly is carried to the foot of her in view the whole way, and stands there facing her as the fight begins: no jump of the jelly or of the camera.',
   mire: true,
   setup() { fresh({ elites: false }); },
   play() {
@@ -69,7 +69,7 @@ story('mire/hush-drains-the-bog', {
 });
 
 story('mire/hush-puts-everything-to-sleep', {
-  about: 'At 5:00 bugs and Elites fall asleep where they are: walkers and fliers lie still on the ground and hurt nobody, even ones the jelly lies among, the ground takes them, none is left near the middle when the fight begins, and nothing but her can be aimed at.',
+  about: 'At the night\'s end bugs and Elites fall asleep where they are: walkers and fliers lie still on the ground and hurt nobody, even ones the jelly lies among, the ground takes them, none is left near the middle when the fight begins, and nothing but her can be aimed at.',
   mire: true,
   setup() { fresh({ hurt: true }); },
   play() {
@@ -86,7 +86,7 @@ story('mire/hush-puts-everything-to-sleep', {
 });
 
 story('mire/hush-is-silent', {
-  about: 'At 5:00 the bog\'s own sound and the music both go, in well under a second, and stay gone for the whole ride; both are back as the fight begins. The toads and the rest of the small animals have gone to ground.',
+  about: 'At the night\'s end the bog\'s own sound and the music both go, in well under a second, and stay gone for the whole ride; both are back as the fight begins. The toads and the rest of the small animals have gone to ground.',
   mire: true,
   setup() { fresh({ elites: false }); },
   play() {

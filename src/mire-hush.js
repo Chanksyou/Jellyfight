@@ -1,6 +1,6 @@
 // The hush: how the Sourmere's night ends, and how the Underbell comes to be its Boss (mire.js).
 //
-// In the last minute her deep breaths come one after another and the marsh lights lean to her (`near`, `lean`). At 5:00 every sound stops, bugs and
+// In the last minute her deep breaths come one after another and the marsh lights lean to her (`near`, `lean`). At the night's end every sound stops, bugs and
 // Elites fall asleep where they are (run.js startBossIntro: the block's `silent` and `sleeps`), and she breathes in: every pool runs to her
 // (`uFall`: mire-water.js, mire-land.js `fallen`), the far ones first, and the last of the water carries the jelly along, by the nearest of her
 // roots, to the foot of her. No cut and no fade. On the way in the ground clears for her (`uHer`), and what lies there makes way, in a burst of
