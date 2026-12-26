@@ -46,12 +46,12 @@ export const ATTACKS = {
   },
   // Out of a blister of water, up and back over its shoulder; then down on one side of the wedge, and all the way across it, its end last
   sweep(q, dt, P) {
-    const { arm: a, T, S, dir } = q, t = q.t, up = T * 0.34, k = clamp((t - T) / q.swing), first = q.yaw - dir * (q.half + 0.1); q.w ||= this.mark('wedge', q.x, q.z, { r: q.reach, half: q.half, height: 0.12, yaw: q.yaw, wash: S.wash });
-    if (t < T * 0.45) { q.yaw += max(-2 * dt, min(2 * dt, turn(atan2(P.x - q.x, P.z - q.z) + (q.off || 0) - q.yaw))); q.w.turn(q.yaw); } q.w.set(t / T);
+    const { arm: a, T, S, dir } = q, t = q.t, up = T * 0.34, k = clamp((t - T) / q.swing), first = q.yaw - dir * (q.half + 0.1); const m = q.mate, off = q.off || 0; if (m) q.w = m.w; else q.w ||= this.mark('wedge', q.mx ?? q.x, q.mz ?? q.z, { r: q.reach, half: q.half + abs(off), height: 0.12, yaw: q.yaw - off, wash: S.wash });
+    if (t < T * 0.45 && m) q.yaw = m.yaw - m.off + off; else if (t < T * 0.45) { q.yaw += max(-2 * dt, min(2 * dt, turn(atan2(P.x - q.x, P.z - q.z) + off - q.yaw))); q.w.turn(q.yaw - off); } q.w?.set(t / T);
     if (t < up) { a.swell = smooth(0, up, t); a.heat = a.swell; return; } a.heat = t < T ? smooth(up, T, t) : 1 - 0.6 * k; if (this.passes(q, up)) this.through(a);
     if (t < T - 0.11) { a.quick = 24; a.stir = 0.15; a.pose(first - dir * 0.3, UP - 0.1, UP + 0.45, UP - 0.75, -dir * 0.6); return; }
     a.quick = 46; a.stir = 0.02; a.roll = dir * 0.8; const go = k * k * (3 - 2 * k); q.at = first + dir * (2 * q.half + 0.45) * go; a.pose(q.at, 0.34, -0.1, -0.12); if (t < T) return;
-    if (this.passes(q, T)) { this.say('swing', a.at, min(1, q.reach)); this.shake('swing', 0.14); } q.hits = t < T + q.swing + 0.14; q.w.fade(1 - smooth(0.3, 1, k)); const r = q.reach * 0.85, u = q.at - dir * 0.35; if (k < 1 && Math.random() < dt * 60) { this.coast.ripples?.push(q.x + sin(u) * r, q.z + cos(u) * r, 0.05, 0.9); this.fx.burst(_c.set(q.x + sin(u) * r, this.y0 + 0.02, q.z + cos(u) * r), SPRAY, 3, 0.005, 0.5, this.y0); }
+    if (this.passes(q, T)) { this.say('swing', a.at, min(1, q.reach)); this.shake('swing', 0.14); } q.hits = t < T + q.swing + 0.14; q.w?.fade(1 - smooth(0.3, 1, k)); const r = q.reach * 0.85, u = q.at - dir * 0.35; if (k < 1 && Math.random() < dt * 60) { this.coast.ripples?.push(q.x + sin(u) * r, q.z + cos(u) * r, 0.05, 0.9); this.fx.burst(_c.set(q.x + sin(u) * r, this.y0 + 0.02, q.z + cos(u) * r), SPRAY, 3, 0.005, 0.5, this.y0); }
     if (!q.hits) { q.w = this.unmark(q.w); a.roll = 0; this.letGo(a); q.over = true; }
   },
   // Straight up, held, trembling; then all of it down along the strip at once
@@ -157,8 +157,8 @@ export const ATTACKS = {
   lash(dt, P) {
     const S = this.skill('lash'), A = this.A, M = this.model, W = M.want, d = hypot(P.x - this.at.x, P.z - this.at.z); if (this.was === 0) { this.say('ribs', this.at, this.wind(S)); A.n = 0; A.next = 0; } this.grounded(dt);
     if (A.n < 3 && this.st >= A.next) {
-      const both = A.n === 2, f = atan2(P.x - this.at.x, P.z - this.at.z); A.beat = A.n; A.from = this.st; A.wind = A.n ? S.next : this.wind(S);
-      for (const dir of both ? [1, -1] : [A.n ? -1 : 1]) this.strike('sweep', this.at.x - dir * cos(f) * 0.16, this.at.z + dir * sin(f) * 0.16, { T: A.wind, S, what: 'lash', dmg: both ? S.lastDmg : S.dmg, dir, yaw: f - (both ? dir * 0.5 : 0), off: both ? -dir * 0.5 : 0, half: both ? S.half * 0.6 : S.half, reach: S.reach, swing: S.swings, long: S.reach * 1.1 }); A.n++; A.next = this.st + A.wind + S.swings;
+      const both = A.n === 2, f = atan2(P.x - this.at.x, P.z - this.at.z); A.beat = A.n; A.from = this.st; A.wind = A.n ? S.next : this.wind(S); let mate = null;      // (two at once share one wedge, from the middle: two that cross are hard to read)
+      for (const dir of both ? [1, -1] : [A.n ? -1 : 1]) mate = this.strike('sweep', this.at.x - dir * cos(f) * 0.16, this.at.z + dir * sin(f) * 0.16, { T: A.wind, S, what: 'lash', dmg: both ? S.lastDmg : S.dmg, dir, yaw: f - (both ? dir * 0.5 : 0), off: both ? -dir * 0.5 : 0, mate, mx: both ? this.at.x : undefined, mz: both ? this.at.z : undefined, half: both ? S.half * 0.6 : S.half, reach: S.reach, swing: S.swings, long: S.reach * 1.1 }); A.n++; A.next = this.st + A.wind + S.swings;
     }
     const on = this.st - A.from - A.wind, k = clamp(on / S.swings), w = clamp((this.st - A.from) / A.wind); M.lash(A.beat, k);
     if (on < 0) { if (w < 0.6) { this.square(dt, P, 6); if (d > S.reach * 0.6) this.reach(dt, P.x, P.z, S.steps); } M.ribs = w; W.spread = smooth(0, 0.7, w); W.low = 0.5 * w; W.lean = -0.5 * w; return; }
