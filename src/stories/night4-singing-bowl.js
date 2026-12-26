@@ -215,6 +215,36 @@ night4('bowl-hum-warning-fills-the-seat-bar-the-safe-circle', {
   },
 });
 
+night4('bowl-warnings-lie-on-the-sloping-cushion', {
+  about: 'The lounge chair\'s cushion slopes, so the strike\'s circle, the ring it rolls out, the Hum\'s rectangle and its white safe circle are tilted to lie on it: 0 to 1 cm over the cushion at their middle and out towards their edges, never sunk in it.',
+  setup() { startBowl(1); },
+  play() {
+    const gaps = {};
+    for (const attack of [0, 1]) {
+      const { e } = startBowl(attack), { run } = G();
+      step(60 * 5, () => e.tele.length);
+      step(2);
+      for (const m of e.tele.filter((t) => t.material.shape)) {
+        const g = gaps[`${attack} ${m.material.shape}`] = [];
+        for (const [u, v] of [[0, 0], [0.6, 0], [-0.6, 0], [0, 0.8], [0, -0.3]]) {
+          const p = m.localToWorld(V(u, 0, v)), top = run.elites.world.groundBelow(p.clone().setY(p.y + 0.05), 0.2);
+          g.push(top === null ? null : +((p.y - top) * 1000).toFixed(1));
+        }
+      }
+    }
+    startBowl(0);
+    const { run } = G();
+    step(60 * 8, () => run.elites.rings.some((r) => r.r > 0.12));
+    const r = run.elites.rings[0];
+    if (r) gaps.rolling = [0, 1, 2].map((k) => {                           // to each side and in front of the bowl
+      const p = r.m.localToWorld(V(Math.cos(k * Math.PI / 2), 0, Math.sin(k * Math.PI / 2))), top = run.elites.world.groundBelow(p.clone().setY(p.y + 0.05), 0.2);
+      return top === null ? null : +((p.y - top) * 1000).toFixed(1);
+    });
+    const all = Object.values(gaps).flat();
+    return ok(Object.keys(gaps).length === 4 && all.every((g) => g !== null && g > 0 && g < 10), gaps);
+  },
+});
+
 night4('bowl-leaving-the-chair-calls-off-the-hum-and-the-echo', {
   about: 'Leave the lounge chair while the hum is filling and its Warning goes, nothing is let go and the bowl goes back to rest; leave it while a ring waits at its reach or rolls back in and that ring is gone the same moment (it never reaches you again if you come back).',
   setup() { startBowl(1); },

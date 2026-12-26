@@ -1247,8 +1247,9 @@ export class Elites {
       this._warm.push(new THREE.Mesh(this.stripGeo, this.T.lane));
       this._warm.push(new THREE.Mesh(this.ringGeo, this.ringMat));
       this._warm.push(new THREE.Mesh(volumeGeometry('dome'), new VolumeMaterial(hostile('mug'))));   // every Warning volume shares this one program
+      for (const e of this.list) e.brain?.warm?.(at);                     // what the new world's Elites leave on the ground (ground-look.js)
       this._warm.forEach((m) => { m.visible = true; m.position.copy(at); m.scale.setScalar(m.geometry === this.flat ? 0.01 : 1); this.scene.add(m); });
-    } else (this._warm || []).forEach((m) => this.scene.remove(m));
+    } else { (this._warm || []).forEach((m) => this.scene.remove(m)); for (const e of this.list) e.brain?.warm?.(null); }
   }
 
   surfaceBelow(p) {
@@ -1312,6 +1313,17 @@ export class Elites {
     return m;
   }
 
+  // lays a mark flat on the Singing Bowl's cushion, which slopes: a level one sinks into its front half
+  onCushion(e, m, lift) {
+    const { x, z } = e.base, y = (dx, dz) => this.world.groundBelow(this._ringAt.set(x + dx, e.base.y + 0.06, z + dz), 0.12) ?? e.base.y;
+    const w = y(-0.12, 0.08), f = y(0.12, 0.08), back = y(0, -0.05), front = y(0, 0.2);
+    const sx = (f - w) / 0.24, sz = (front - back) / 0.25;
+    m.position.y = back + sx * (m.position.x - x) + sz * (m.position.z - z + 0.05) + lift;
+    m.quaternion.setFromUnitVectors(UP, this._ringAt.set(-sx, 1, -sz).normalize());
+    m.updateMatrixWorld(true);
+    return m;
+  }
+
   // a warning circle that fills from the middle as the hit gets closer (k 0..1); o: how strongly
   // it shows (an attack that lays many at once keeps each one quieter)
   warnCircle(pos, r, mat, o = 1) {
@@ -1354,17 +1366,18 @@ export class Elites {
   // onHit: called the frame it catches the jelly (that attack's own contact feedback)
   // echo: at its reach it holds, dim, for this many beats of the song, then rolls back in to where it
   // started, as bright as it left, and hits again (a ring walks out and back); owner: the Elite it is
-  // the attack of: it is gone when that one is dead or the jelly is off its ground
-  ring(at, color, skill, source, { h = skill.height, band = 0, speed = 0.75, max = 0.55, r = 0.03, follow = false, onHit = null, echo = null, onEcho = null, owner = null } = {}) {
+  // the attack of: it is gone when that one is dead or the jelly is off its ground; lies: it is laid on the bowl's sloping cushion, not level
+  ring(at, color, skill, source, { h = skill.height, band = 0, speed = 0.75, max = 0.55, r = 0.03, follow = false, onHit = null, echo = null, onEcho = null, owner = null, lies = false } = {}) {
     // (a ring that echoes dims and brightens on its own, so it has a band material of its own, not the colour's shared one)
     const own = echo != null, mat = own ? Object.assign(this.ringMat.clone(), { color: color.clone().multiplyScalar(1.6) }) : (this.ringMats[color.getHex()] ||= Object.assign(this.ringMat.clone(), { color: color.clone().multiplyScalar(1.6) }));
     const m = new THREE.Mesh(band ? this.bandGeo.clone() : this.ringGeo, mat);
     m.position.copy(at).setY(at.y + 0.006);
     m.scale.setScalar(r);
+    if (lies) this.onCushion(owner, m, 0.006);
     this.scene.add(m);
     const vol = this.volume(color, 'ring', at, new THREE.Vector3(r, h, r));   // the wall it rolls out as
     vol.material.progress = 1;
-    this.rings.push({ m, vol, at: at.clone(), y: at.y, r, min: r, max, speed, h, band, follow, skill, source, color, hit: false, onHit, echo, onEcho, owner, phase: 'out', own });
+    this.rings.push({ m, vol, at: at.clone(), y: at.y, r, min: r, max, speed, h, band, follow, skill, source, color, hit: false, onHit, echo, onEcho, owner, lies, phase: 'out', own });
   }
 
   // fire a Shot (fx.shot) from `from` at `to`; it hits for `damage` as `source`
@@ -3112,7 +3125,7 @@ export class Elites {
           const k = e.struckN, n = e.strikes.length;
           if (k < n) {
             const due = e.strikes[k], from = k ? e.strikes[k - 1] : e.fromBeat, u = THREE.MathUtils.clamp((beat - from) / (due - from), 0, 1);
-            if (!e.tele.length) e.tele.push(this.warnCircle(surf, R.warn, this.T.bowl), this.volume(col, 'ring', surf, new THREE.Vector3(R.warn, R.height, R.warn)));
+            if (!e.tele.length) e.tele.push(this.onCushion(e, this.warnCircle(surf, R.warn, this.T.bowl), 0.002), this.volume(col, 'ring', surf, new THREE.Vector3(R.warn, R.height, R.warn)));
             e.tele[0].userData.fill(u); e.tele[1].material.progress = u;
             M.pose('strike', u < 0.8 ? 1 - u / 0.8 : (u - 0.8) / 0.2);       // lifts up and back, then down onto the rim
             e.charge = u;
@@ -3125,7 +3138,7 @@ export class Elites {
               this.fx.burst(rim, LOOK.list('bowl-glints', ['#fff2c0', '#cba24b', '#ffffff']), 6, 0.0025, 0.25, e.base.y);
               this.fx.splat(surf, LOOK.color('bowl-shimmer', '#d8c890'), R.warn * LOOK.num('bowl-shimmer-size', 0.5), 'dust');   // a shimmer on the cushion, fading
               juice.feel('impact'); sfx.bowlStrike(angry && k % 2 === 1);
-              this.ring(surf, col, R, 'bowl-ring', { band: R.band, speed: angry && k % 2 ? R.angrySpeed : R.speed, max: R.reach, r: e.r * 0.4, follow: true, onHit: () => sfx.bowlHit(), echo: R.echo, owner: e,
+              this.ring(surf, col, R, 'bowl-ring', { band: R.band, speed: angry && k % 2 ? R.angrySpeed : R.speed, max: R.reach, r: e.r * 0.4, follow: true, lies: true, onHit: () => sfx.bowlHit(), echo: R.echo, owner: e,
                 onEcho: () => { sfx.bowlEcho(); this.fx.impact(surf, col, LOOK.num('bowl-echo-flash', 0.02), 6); } });   // it turns back: a chime and a flash at the bowl
             }
           } else if (beat > e.strikes[n - 1] + 1) { e.strikes = null; e.charge = 0; M.pose('rest'); e.state = 'idle'; e.cool = angry ? R.angryRest : R.rest; }
@@ -3140,9 +3153,9 @@ export class Elites {
             e.humDone = false; e.fromBeat = beat; e.turn = 0;
             const hw = (S.max[0] - S.min[0]) / 2, hd = (S.max[1] - S.min[1]) / 2, mid = this._mid2.set(S.min[0] + hw, e.base.y, S.min[1] + hd);
             e.tele.push(
-              this.mark(null, floorShapeGeometry('square'), this.T.bowlSeat, this._probe.set(mid.x, e.base.y + 0.002, mid.z), this._s3.set(hw, 1, hd)),
+              this.onCushion(e, this.mark(null, floorShapeGeometry('square'), this.T.bowlSeat, mid, this._s3.set(hw, 1, hd)), 0.002),
               this.volume(col, 'symbol-square', mid, this._s3.set(hw, H.height, hd)));
-            const safe = this.mark(e, this.flat, this.T.safe, this._probe.set(e.base.x, e.base.y + 0.004, e.base.z), this._s3.set(H.safe, H.safe, H.safe));
+            const safe = this.onCushion(e, this.mark(e, this.flat, this.T.safe, e.base, this._s3.set(H.safe, H.safe, H.safe)), 0.004);
             safe.material.progress = 1; safe.renderOrder = 4;   // the spared circle (white, as the Kettle's lid's), there from the start
             sfx.bowlSing((e.humAt - beat) * 60 / this.bpm);
           }
@@ -3580,7 +3593,7 @@ export class Elites {
       if (r.follow) {
         // drawn at the height of the bed under the jelly too (easing there), so where you are its wall is as it hits
         r.y += ((at ? at.y : r.at.y) - r.y) * (1 - Math.exp(-12 * dt));
-        r.m.position.y = r.y + 0.006;
+        if (!r.lies) r.m.position.y = r.y + 0.006;
         r.vol.position.y = r.y;
       }
       const back = r.phase === 'back', hitting = r.phase !== 'wait';

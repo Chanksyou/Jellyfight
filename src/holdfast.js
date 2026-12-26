@@ -31,6 +31,7 @@ import { bus, PLAYER } from './events.js';
 import { LOOK } from './look.js';
 import { juice } from './juice.js';
 import { IS_TOUCH } from './touch.js';
+import { ground, groundMaterial } from './ground-look.js';
 
 const TAU = Math.PI * 2, { sin, cos, hypot, atan2, abs, PI, max, min, exp, floor, sqrt, random, round } = Math, clamp = THREE.MathUtils.clamp, mix = THREE.MathUtils.lerp;
 export const STAND = { ...REST, ahead: 0, aside: 0, look: 1, eye: 1, breath: 0 }, CH = Object.keys(STAND).filter((q) => !['x', 'z', 'yaw', 'over', 's'].includes(q));      // ahead, aside: its body off its feet; look: how much its head follows you; eye: 1 one side of its head to you, 0 its face; breath: how hard it breathes
@@ -57,6 +58,40 @@ const TICK = 1e-7;
 // how long it is in the air, to come down d m off: fly= s, and longer from further than a jelly's stride or two
 const flight = (S, d) => S.fly * clamp(d / 0.8, 1, 1.6);
 
+// what it has sneezed, as it lies there: a crust of salt, thick by its nose and in scattered plates at the far end, with fine salt between them. It is cracked all through, and
+// what is still hot in it glows out of the cracks and crackles; as that cools they go dark. extra: how hot it still is. (Its wedge is coneHits': `half` rad to each side of +z)
+const crust = (half) => () => groundMaterial({
+  level: DROP, ragged: 0.03, reach: 'min(1.0 - length(p), p.y * WAY.x - abs(p.x) * WAY.y)',
+  pars: `const vec2 WAY = vec2(${sin(half).toFixed(4)}, ${cos(half).toFixed(4)});`,
+  uniforms: { uSalt: { value: new THREE.Color(LOOK.color('holdfast-crust', '#aca6ad')) }, uUnder: { value: new THREE.Color(LOOK.color('holdfast-crust-under', '#241a24')) }, uCrust: { value: new THREE.Vector2(...LOOK.nums('holdfast-crust-look', [0.9, 1.0])) } },
+  look: /* glsl */`
+    uniform vec3 uSalt, uUnder; uniform vec2 uCrust;
+    // plates: how far to the nearest crack, and which plate this is
+    vec3 plate(vec2 x) {
+      vec2 n = floor(x), f = fract(x), g, to = vec2(0.0), at = vec2(0.0); float near = 8.0;
+      for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 c = vec2(float(i), float(j)), o = c + 0.12 + 0.76 * vec2(hash(n + c), hash(n + c + 17.0)) - f; float d = dot(o, o); if (d < near) { near = d; to = o; at = n + c; } }
+      float edge = 8.0; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 c = vec2(float(i), float(j)), o = c + 0.12 + 0.76 * vec2(hash(n + c), hash(n + c + 17.0)) - f, d = o - to; if (dot(d, d) > 1e-4) edge = min(edge, dot(0.5 * (to + o), normalize(d))); }
+      return vec3(edge, at);
+    }
+    float grain(vec2 q) { return 0.4 * noise(q * 55.0) + 0.35 * noise(q * 130.0) + 0.25 * noise(q * 290.0); }
+    vec4 look(vec2 p, vec2 q, float into, float heat, float t) {
+      q = p + mod(floor(vSeed), 7.0);   // (its grain is so fine that a phone's floats run out with the shell's own, bigger seed)
+      float out_ = length(p), wide = noise(q * 4.3) * 0.65 + noise(q * 11.0) * 0.35; vec2 bent = q * 21.0 + 0.9 * vec2(noise(q * 9.0), noise(q * 9.0 + 31.0));
+      vec3 c = plate(bent); float own = hash(c.yz), thick = 1.05 - 0.95 * out_ + 0.8 * (wide - 0.5) + 0.4 * (own - 0.5);      // (whole plates are missing, more and more of them the further out)
+      float crusted = smoothstep(0.36, 0.44, thick + 0.12 * (noise(q * 40.0) - 0.5)), gap = 0.03 + 0.045 * noise(q * 6.0), crack = 1.0 - smoothstep(gap * 0.5, gap * 1.5, c.x), g = grain(q);
+      // light from one side over its grains and its lifted rims
+      float lit = 0.62 + 0.5 * (g - 0.5) + 1.5 * (g - grain(q + vec2(0.0028, 0.0019))) + 0.3 * (own - 0.5) + 0.35 * smoothstep(0.2, 0.06, c.x) * (1.0 - crack);
+      vec3 salt = uSalt * max(0.12, lit); float dust = smoothstep(0.52, 0.78, g * 0.6 + wide * 0.55 + 0.16 * (1.0 - out_));
+      vec3 col = mix(mix(uUnder, uSalt * (0.5 + 0.6 * g), dust), mix(salt, uUnder, crack), crusted); float al = mix(0.42 + 0.45 * dust, 0.96, crusted);
+      // what is hot: the cracks, each part of them with a flicker of its own; single grains between the plates; and the torn edge, which is where it stops burning
+      float beat = 0.6 + 0.4 * noise(q * 7.0 + vec2(t * 1.9, -t * 1.3)), pop = step(0.93, hash(floor(q * 34.0) + floor(t * 7.0 + 5.0 * own)));
+      float seam = crusted * (1.0 - smoothstep(gap * 0.2, gap * 1.25, c.x)) * beat, halo = crusted * exp(-c.x * 9.0) * 0.28 * beat, rim = 1.0 - smoothstep(0.004, 0.016, into), ember = (1.0 - crusted) * smoothstep(0.74, 0.84, noise(q * 105.0)) * beat;
+      float hot = heat * uCrust.x * (seam + halo + 0.8 * ember + rim * (0.55 + 0.45 * beat)) + pop * heat * 0.8 * (seam + ember);
+      col = mix(col, vTint * uCrust.y, min(1.0, hot * 1.3)) + vec3(0.9, 0.5, 0.2) * smoothstep(0.7, 1.2, seam * heat + pop * seam) * 0.7;
+      return vec4(col, min(1.0, al + hot) * smoothstep(0.0, 0.006, into));
+    }`,
+});
+
 export class Holdfast {
   // spec.jungle: the coast (coast.js elites())
   constructor(spec) {
@@ -72,13 +107,16 @@ export class Holdfast {
   reset() {
     Object.assign(this.base, STAND); for (const q of CH) this.rate[q] = this.off[q] = this.offV[q] = 0; for (const q of SPRINGS) Object.assign(this[q] ||= {}, { x: 0, v: 0 }); this.x = this.z = this.ox = this.oz = this.vx = this.vz = 0; this.yaw = this.face; this.spin = this.turning = this.gx = this.gz = this.gaining = 0;
     this.met = this.healed = false; this.sick = 1; this.wet = 0.5; this.line = -1; this.rage = this.heat = this.hope = 0; this.old = 1; this.peel = -1; this.clock = 0; this.force = null; this.did = null; this.last = {}; this.turnAt = 0; this.round_ = 1; this.pace = this.flipAt = this.gone = 0; this.side = 1; this.sideAt = 0; this.blinkAt = 2; this.gaze = 0; this.smoke = 1; this.ouch = this.hurtAt = this.keptAt = -9;
-    this.full = 0; this.keeping = true; this.paid = 0; this.hopY = this.hopTilt = this.over = this.s = 0; this.away = false; this.owed = this.skip = this.pop = 0; this.steps = 0; this.marks = []; this.aim = null; this.run.on = false; for (const s of this.salts) { s.t = 9; s.w = null; }
+    this.full = 0; this.keeping = true; this.paid = 0; this.hopY = this.hopTilt = this.over = this.s = 0; this.away = false; this.owed = this.skip = this.pop = 0; this.steps = 0; this.marks = []; this.aim = null; this.run.on = false; for (const s of this.salts) { s.t = 9; this.sweep(s); }
     this.px = this.pz = undefined; this.stone.clear(); this.model.lit.fill(0); this.show = 0; this.life.reset(); this.play('alone', ALONE.secs, ALONE.keys); this.t = 1; this.cut = false; for (const q of CH) this.base[q] = ALONE.keys[q] ? flow(ALONE.keys[q], this.t) : STAND[q];
     this.model.stands({ ...REST, ...this.base, x: 0, z: 0, yaw: this.yaw, over: 0, s: 0 }); this.tell(); this.model.reset();
   }
-  clearPrints() { this.stone.clear(); }
-  dispose() { this.stone.dispose(); this.model.dispose(); }
+  clearPrints() { for (const s of this.salts) { s.t = 9; this.sweep(s); } this.stone.clear(); }
+  dispose() { for (const s of this.salts) this.sweep(s); this.stone.dispose(); this.model.dispose(); }
   meet(owner, e) { this.owner = owner; this.e = e; }
+  get crusts() { const half = this.e.def.skills.sneeze.half, G = this.crusts_ ||= ground(this.owner.scene, 'holdfast salt', crust(half)); G.geo = this.wedge(half); return G; }      // (laid only as wide as it is)
+  sweep(s) { if (s.w) this.crusts.lift(s.w); s.w = null; }
+  warm(at) { if (this.warmed) { this.crusts.lift(this.warmed); this.warmed = null; } if (at) this.warmed = this.crusts.lay(at, 0.01); }
 
   play(move, secs, keys = NONE) { this.cut = true; this.move = move; this.t = 0; this.secs = secs; this.keys = keys; this.fade = 0.14; this.tailing = null; }
   stand() { this.play('stand', 9e9); this.turnAt = min(this.turnAt, this.clock + 0.15); }
@@ -228,7 +266,7 @@ export class Holdfast {
     if ((was === 'leap' || was === 'climb' || was === 'butt') && this.did !== 'bite' && this.under(S.bite) && !this.force) { this.force = 'bite'; e.cool = 0.05; }      // (still under its nose)
   }
   // you left its ground (its Warnings are gone with e.tele)
-  cancel() { this.marks = []; this.aim = null; this.daze = 0; this.heat = 0; for (const s of this.salts) { s.t = 9; s.w = null; } if (this.over || this.away) { this.over = 0; this.away = false; if (this.nearest(this.x, this.z, _a)) { this.x = _a.x; this.z = _a.z; } this.putDown(); } this.hopY = this.hopTilt = 0; this.stand(); }
+  cancel() { this.marks = []; this.aim = null; this.daze = 0; this.heat = 0; for (const s of this.salts) { s.t = 9; this.sweep(s); } if (this.over || this.away) { this.over = 0; this.away = false; if (this.nearest(this.x, this.z, _a)) { this.x = _a.x; this.z = _a.z; } this.putDown(); } this.hopY = this.hopTilt = 0; this.stand(); }
 
   // ---- the attacks' pieces
   get color() { return this.hue ||= hostile('holdfast'); }
@@ -316,15 +354,15 @@ export class Holdfast {
       this.drop(this.marks[0]); this.marks[0] = null; const c = this.spot(A.x, A.z, new THREE.Vector3()), dx = sin(A.yaw), dz = cos(A.yaw), O = this.owner; this.sound('holdfast-sneezes', 1); juice.feel('impact'); this.tip.v -= 5; this.quake(1, A.x + dx * 0.5, A.z + dz * 0.5);
       if (this.level(c.y) && coneHits(c, _dir.set(dx, 0, dz), S.length, S.half, this.P, this.jelly)) this.struck(S.dmg, c, S.knock);
       const n = this.model.nose, pale = LOOK.color('holdfast-salt', '#e6e2da'); for (let i = 0; i < 60; i++) { const a = A.yaw + (random() * 2 - 1) * S.half * 0.9, v = S.length * (0.9 + 3.6 * random()), hot = i % 3 === 0; _hot.set(hot ? this.color : pale); if (!hot) _hot.multiplyScalar(0.55); O.fx.glow.emit(n, _hot, 0.016 + 0.014 * random(), hot ? 0.02 : 0.10 + 0.05 * random(), 0.26 + 0.22 * random(), hot ? 0.9 : 0.34, _c.set(sin(a) * v, 0.02 + 0.10 * random(), cos(a) * v), 0.5); } O.fx.burst(n, LOOK.list('holdfast-brine', ['#e6e2da', '#ffb39a']), 18, 0.005, 1.2, c.y);
-      const s = this.salts.reduce((a, b) => (b.t > a.t ? b : a)); if (s.w) this.drop(s.w); Object.assign(s, { t: 0, x: c.x, y: c.y, z: c.z, dx, dz, yaw: A.yaw, next: S.every, L: S.length, w: null });
+      const s = this.salts.reduce((a, b) => (b.t > a.t ? b : a)); this.sweep(s); Object.assign(s, { t: 0, x: c.x, y: c.y, z: c.z, dx, dz, yaw: A.yaw, next: S.every, L: S.length, w: null });
     }
     return this.over_(S, 'sneeze', t, w);
   }
   // the salt it has sneezed: hot, on the rock, for salt= s. It burns whatever of you is down in it
   burns(dt, S) {
-    const O = this.owner; for (const s of this.salts) {
-      if (s.t > S.salt) { if (s.w) { this.drop(s.w); s.w = null; } continue; } const was = s.t; s.t += dt; const left = clamp((S.salt - s.t) / 0.35, 0, 1);
-      if (!s.w || !this.e.tele.includes(s.w[0])) { const m = this.tele('salt', S.half, 'wedge'); m.uniforms.uWash.value = 0.22; const f = O.mark(this.e, this.wedge(S.half), m, _w.set(s.x, s.y + 0.003, s.z), _a.set(s.L, 1, s.L), s.yaw); s.w = [f]; } s.w[0].material.progress = 1 - s.t / S.salt; s.w[0].material.opacity = left * min(1, s.t * 6);
+    const O = this.owner; this.crusts.tick(dt); for (const s of this.salts) {
+      if (s.t > S.salt) { this.sweep(s); continue; } const was = s.t; s.t += dt; const left = clamp((S.salt - s.t) / 0.35, 0, 1);
+      const w = s.w ||= this.crusts.lay(_w.set(s.x, s.y, s.z), s.L, s.yaw), cool = s.t / S.salt; w.userData.color.copy(this.color); w.userData.extra = 1 - 0.55 * cool * cool; w.userData.opacity = left * min(1, s.t * 10);
       for (let n = floor(s.t * 60) - floor(was * 60); n > 0; n--) { const d = s.L * sqrt(random()) * 0.98, a = s.yaw + (random() * 2 - 1) * S.half * 0.94, x = s.x + sin(a) * d, z = s.z + cos(a) * d; if (abs(this.jungle.land.at(x, z) - s.y) < DROP) O.fx.glow.emit(_b.set(x, this.jungle.land.at(x, z) + 0.006, z), n % 2 ? _hot.copy(this.color) : _hot.set('#ffd9c4'), 0.010, 0.003, 0.35, 0.55 * left, _c.set(0, 0.05 + 0.06 * random(), 0), -0.05); }
       if (s.t < s.next || s.t > S.salt) continue; s.next += S.every; const P = this.P, r = this.jelly.radius, low = P.y - this.jungle.land.at(P.x, P.z) < 0.03; if (low && this.level(s.y) && coneHits(_w.set(s.x, s.y, s.z), _dir.set(s.dx, 0, s.dz), s.L - r, S.half, P, this.jelly)) { this.hit(S.burn, 'holdfast', _w.clone()); this.sound('holdfast-burns', 0.6, P); O.fx.impact(_b.copy(P).setY(P.y + 0.03), this.color, 0.02, 6); }
     }
@@ -415,7 +453,7 @@ export class Holdfast {
   wash(S) { const E = this.B; this.drop(this.marks[0]); this.marks = []; this.daze = S.stun; this.over = 0; this.x = E.x - E.nx * INLAND; this.z = E.z - E.nz * INLAND; this.yaw = atan2(-E.nx, -E.nz); this.putDown(); this.tip.v += 12; this.lean.v += 10 * this.side; this.sound('holdfast-stopped', 0.8); juice.feel('impact-big'); const p = this.spot(E.x + E.nx * 0.03, E.z + E.nz * 0.03, _b, 0.03); p.y = E.y + 0.02; this.owner.fx.burst(p, LOOK.list('holdfast-spray', ['#dff1f4', '#a9d5de', '#ffffff']), 26, 0.007, 1, E.y); }
 
   // ---- beaten: it isn't broken, it's well
-  beaten() { this.marks = []; this.aim = null; this.daze = 0; for (const s of this.salts) { s.t = 9; s.w = null; } this.keeping = false; this.healed = true; this.show = 1; this.heat = 0; this.run.on = false; if (this.over || this.away) { this.over = 0; this.away = false; const E = this.B; this.x = E.x - E.nx * INLAND; this.z = E.z - E.nz * INLAND; this.putDown(); } this.hopTilt = 0; this.rage0 = this.rage; this.fell = this.hopY; this.play('heal', HEAL.secs, HEAL.keys); this.sound('holdfast-lets-go', 1);
+  beaten() { this.marks = []; this.aim = null; this.daze = 0; for (const s of this.salts) { s.t = 9; this.sweep(s); } this.keeping = false; this.healed = true; this.show = 1; this.heat = 0; this.run.on = false; if (this.over || this.away) { this.over = 0; this.away = false; const E = this.B; this.x = E.x - E.nx * INLAND; this.z = E.z - E.nz * INLAND; this.putDown(); } this.hopTilt = 0; this.rage0 = this.rage; this.fell = this.hopY; this.play('heal', HEAL.secs, HEAL.keys); this.sound('holdfast-lets-go', 1);
     for (let i = 0; i < SPINES; i += 2) { this.model.lit[i] = this.model.lit[i + 1] = 0; this.owner?.fx.glow.emit(this.crestAt(i, _b), _hot.set(LOOK.color('holdfast-rose', '#c44a4e')), 0.02, 0.006, 1.2 + random(), 0.7, _c.set((random() - 0.5) * 0.1, 0.18 + 0.15 * random(), (random() - 0.5) * 0.1), -0.05); } }
   // for the rest of the run (elites.js decor): it lives here (holdfast-life.js)
   after(dt, P, quiet) {
