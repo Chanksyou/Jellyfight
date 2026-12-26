@@ -235,7 +235,7 @@ class Shore {
   sour() { return 0; }
 
   makeStage() {
-    const { at, slope, shore } = this.land, spots = [], random = this.random, { duration, clock, music, track, treasures, toughness, bugs, xpMult, eliteHp } = STAGE3, { id, power } = STAGE1, { start } = this;
+    const { at, slope, shore } = this.land, spots = [], random = this.random, { duration, clock, music, track, treasures, toughness, bugs, xpMult, eliteHp } = STAGE3, { id, power } = STAGE1, { start } = this, trees = this.parts.find((p) => p.nestSpots); let hung = null;
     const flat = (x, z) => { for (let i = 0; i < 8; i++) if (Math.abs(at(x + Math.cos(i * TAU / 8) * 0.05, z + Math.sin(i * TAU / 8) * 0.05) - at(x, z)) > 0.016) return false; return true; };
     for (let t = 0; t < 9000 && spots.length < 16; t++) {
       const x = (random() * 2 - 1) * (PLAY - 0.2), z = (random() * 2 - 1) * (PLAY - 0.2);
@@ -243,7 +243,7 @@ class Shore {
       spots.push({ at: [x, at(x, z), z], label: at(x, z) > 0.25 ? 'on high ground' : shore(x, z) < 0.25 ? 'by the brine' : 'out on the salt', area: `${x > 0 ? 'east' : 'west'} ${z > 0 ? 'south' : 'north'}` });
     }
     return {
-      id, duration, clock, music, track, treasures, toughness, power, bugs, xpMult, eliteHp,   // as long as the apartment's act 3, and paced as it is
+      id, duration, clock, music, track, treasures, toughness, power, bugPower: STAGE3.power, bugs, xpMult, eliteHp,   // as long as the apartment's act 3, and paced as it is
       name: 'The Paleshore', subtitle: 'A test world', rooms: ['Shore'], parts: [],
       tick: (run, dt) => { if (run.t < this.ran) this.sleep(); this.ran = run.t; this.rise.tick(run); for (const p of this.parts) p.tick?.(run, dt); },   // (a new night: it is all asleep again)
       test: true,                          // never saved, never scored: every run here is a dev run (run.js)
@@ -255,6 +255,7 @@ class Shore {
       ground: at, hills: at,
       start: [start.x, at(start.x, start.z) + 0.002, start.z], face: Math.atan2(-start.x, -start.z),   // at the bog's edge, the whole shore before it
       boss: this.rise.block(),
+      nests: { ...STAGE3.nests, spots: (wide, tall) => hung ||= trees.nestSpots(wide, tall) },   // act 3's Wasp nests, on the dead trees
       vents: [], climbs: [], walls: [], spots, elites: this.elites(),
       exits: Array.from({ length: 26 }, () => { for (;;) { const x = (random() * 2 - 1) * (PLAY - 0.3), z = (random() * 2 - 1) * (PLAY - 0.3); if (shore(x, z) > 0.04 && slope(x, z) < 0.4 && Math.hypot(x, z) > 1 && !this.taken(x, z, 0.05)) return [x, z, shore(x, z) < 0.3 ? 'floor damp' : 'floor shade']; } }),
     };
