@@ -1765,14 +1765,14 @@
   --pin-stuck: 2;                /* seconds a missed pin stays stuck in the scenery */
   --hostile-bell: #ffd400;       /* the Diving bell spider's bell: the light in it, its Warning and its burst: hot yellow, apart from the bog's violet corruption and its sour green water */
   --hostile-cage: #ff2030;       /* the Phantom crane fly's ring and the points its feet come down on: hot red */
-  --hostile-egg: #ff2a80;        /* the Bee fly's egg: the light in it, the three circles it comes down on and the line between them */
+  --hostile-egg: #ff6430;        /* the Bee fly's egg: the light in it, the three circles it comes down on and the line between them: hot coral, clear of the shore's magenta */
   --egg-size: 0.42; --egg-heart: 0.3; --egg-glow: 0.6;   /* that egg: its size against the fly's, the light in it against the egg, how far that glows */
   --egg-salt: #fbf6f2 #e4d4dc #b8a0ac; --egg-roe: #3a0c22 #7a1a48 #e0288c;   /* the salt it sheds as it bounces, and what is inside when it breaks */
-  --egg-warning-opacity: 0.6;
+  --egg-dust: #b8a8b4; --egg-warning-opacity: 0.6;   /* the dust each bounce raises */
   --hostile-boil: #ff9a1f;       /* the Bombardier beetle's boiling shot: its light, its line and circle and its burst */
   --boil-size: 0.4; --boil-heat: 0.9;   /* the gout at its tail just before it fires, against the beetle's size; how bright the liquid burns */
-  --boil-steam: #f4e6dc; --boil-drops: #ffd070 #ff8a28 #b8400c;   /* its steam; what it throws up where it lands (the last also its stain) */
-  --boil-warning-opacity: 0.5;
+  --boil-steam: #c8b4a8; --boil-drops: #ffd070 #ff8a28 #b8400c;   /* its steam; what it throws up where it lands (the last also its stain) */
+  --boil-warning-opacity: 0.38;
   --swat-warning-opacity: 0.6;   /* the wedge before a Camel spider's bite */
   --salt-worm-thick: 0.1;        /* how thick the Salt worm is, against its size */
   --bell-air: #b8d4e0; --bell-clear: 0.5; --bell-rim: 1.9;   /* the skin of air the Diving bell spider wears: its colour, how solid (0 to 1), how bright its edge */
@@ -2468,6 +2468,7 @@
   --glitter-cloud-fall: 0.2;     /* how fast they sink while they hang there, m/s a second (a plain bomb's flakes: 0.6) */
   --glitter-showcase-more: 1.8;  /* the pick screen's stage only: a burst throws this many times the flakes */
   --puff-showcase-soft: 0.8;     /* the pick screen's stage only: how far in from its edge a puff (gas, smoke, a pop) fades in (0: a hard ball) */
+  --puff-wild-soft: 2.6;         /* the same in the new world (jungle, bog, shore, coast), in play: over 1 there is no edge left to see */
   --glitter-showcase-pool: 1000; /* and how many flakes it holds (a crit burst there throws ~420: two overlap whole) */
   --glitter-cloud-life: 0.5;     /* s a burst counts as showing (stories) */
   /* ice (Freezer Pack): its shards, the frost flower where one strikes, a chilled bug's crown (ice-looks.js, enemies.js) */

@@ -490,6 +490,7 @@ export function buildPotter() {
 }
 // Its nest: jugs of mud and brine built one on another against the wood, each coiled up in rings, with a flared lip; salt has come out of the
 // clay and grown on it, and what is wrong with the shore shows in the throats. As big as the paper nest is (critters.js NEST), and it hangs the same
+const BIG = 3.2;   // its shapes are made this much smaller and drawn that much bigger: the corruption's streaks go by a shape's own size, and would be a net over it
 const POTS = [   // x, y, z of its middle, its radius, the way its mouth looks (turn, tilt down), and what became of it
   { at: [0.2, -1.5, -0.7], r: 4.0, turn: 0.1, dip: 0.42, open: true },
   { at: [-2.3, 3.3, -2.0], r: 2.65, turn: -0.5, dip: 0.05, open: true },
@@ -520,7 +521,7 @@ function potParts() {
   // the light in the open throats, and the cracks it has run out along
   const lit = merge(POTS.flatMap((P, i) => { const n = facing(P), side = V(0, 1, 0).cross(n).normalize(), up = n.clone().cross(side), on = (a, z, q) => V(...P.at).addScaledVector(n, z * P.r).addScaledVector(side, cos(a) * q * P.r).addScaledVector(up, sin(a) * q * P.r);
     return Array.from({ length: i ? 4 : 8 }, (_, j) => { let a = j / (i ? 4 : 8) * 2 * PI + R() * 0.5; const pts = Array.from({ length: 9 }, (_, m) => { const z = 0.95 - m * 0.17; a += (R() - 0.5) * 0.5; return on(a, z, Math.sqrt(max(0.05, 1 - z * z)) * 1.03); }); return taperedLimb(pts, pts.map((_, m) => P.r * 0.024 * (1 - m / 9) + 0.004), '#ffffff', 4); }); }));
-  return { mud, lit };
+  return { mud: mud.scale(1 / BIG, 1 / BIG, 1 / BIG), lit: lit.scale(1 / BIG, 1 / BIG, 1 / BIG) };
 }
 const mudTexture = () => { const R = seeded(431), T = wingTexture(512, 512, (g, w, h) => {   // dabs of a wasp's jaws, laid like scales
   g.fillStyle = '#c8b8ac'; g.fillRect(0, 0, w, h);
@@ -531,7 +532,7 @@ export function buildPots() {
   const G = (GEO.pots ||= potParts());
   if (!MAT.mud) { MAT.mud = new THREE.MeshStandardMaterial({ map: mudTexture(), vertexColors: true, roughness: 0.95 }); standOut(MAT.mud, { base: 0.4, ground: 0.25, rim: 0.12 }); }
   const outer = new THREE.Group(), body = new THREE.Group(); outer.add(body);
-  body.add(new THREE.Mesh(G.mud, MAT.mud), new THREE.Mesh(G.lit, burn()));
+  for (const m of [new THREE.Mesh(G.mud, MAT.mud), new THREE.Mesh(G.lit, burn())]) { m.scale.setScalar(BIG); body.add(m); }
   const main = POTS[0], door = V(...main.at).addScaledVector(facing(main), main.r * NECK), UPV = V(0, 1, 0), thud = { x: 0, v: 0 };
   let t = 0, shake = 0;
   // before each wasp comes out (the brood word's timer, only if one will) the pots draw in, tight and trembling, then swell as it is let go

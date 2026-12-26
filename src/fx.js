@@ -13,7 +13,7 @@ import { juice } from './juice.js';
 import { DeathRemains } from './death-remains.js';
 import { ShotCue } from './shot-cue.js';
 import { MARKS, CELLS, SHEET, paintFloorMarks } from './floor-marks.js';
-import { GlowPoints, TeleMaterial, VolumeMaterial, volumeGeometry, shotHits, CRIT } from './vfx.js';
+import { corruption, GlowPoints, TeleMaterial, VolumeMaterial, volumeGeometry, shotHits, CRIT } from './vfx.js';
 
 const WHITE = new THREE.Color(1, 1, 1);
 const _ahead = new THREE.Vector3();   // scratch: which way a Shot is flying
@@ -90,6 +90,7 @@ export class Fx {
     const per = (m) => { m.userData.perInstance = true; return m; };
     this.puffMat = per(new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false }));
     if (showcase) this.puffMat.userData.soft = LOOK.num('puff-showcase-soft', 0.8);   // (the pick screen's stage: puffs fade to their edges, gas not balls)
+    else if (corruption.on) this.puffMat.userData.soft = LOOK.num('puff-wild-soft', 2.6);   // (and so in the new world: smoke, dust and steam among real ones)
     this.chunkMat = per(new THREE.MeshStandardMaterial({ roughness: 0.5, transparent: true }));
     // wet marks on the floor: flat, drawn over it (polygon offset), never hiding what stands on them
     this.splatMat = per(new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));

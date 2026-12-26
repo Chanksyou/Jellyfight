@@ -10,7 +10,7 @@ import { sfx } from './sfx.js';
 import { juice } from './juice.js';
 import { hostile, TeleMaterial, blastHits } from './vfx.js';
 
-const _v = new THREE.Vector3(), _p = new THREE.Vector3();
+const _v = new THREE.Vector3(), _p = new THREE.Vector3(), _d = new THREE.Vector3();
 export const SKIPS = 3;
 
 export class SkipEggs {
@@ -94,7 +94,7 @@ export class SkipEggs {
     const color = hostile('egg'), salt = LOOK.list('egg-salt', ['#fbf6f2', '#e4d4dc', '#b8a0ac']), hurt = !E.hurt && blastHits(at, E.r, player.position, player), y = at.y;
     this.fx.ring(_v.set(at.x, y + 0.003, at.z), color, E.r, 0.28);   // the Blast's real reach
     this.fx.impact(_v.set(at.x, y + 0.012, at.z), color, E.r * (last ? 0.32 : 0.22), last ? 14 : 8);
-    this.fx.puff(_v, salt[0], E.r * (last ? 0.7 : 0.45), 0.4, 0.6);
+    for (let i = 0; i < (last ? 4 : 2); i++) this.fx.puff(_d.set(at.x + Math.cos(i * 1.7 + E.spin) * E.r * 0.4, y + 0.01, at.z + Math.sin(i * 1.7 + E.spin) * E.r * 0.4), LOOK.color('egg-dust', '#b8a8b4'), E.r * (last ? 0.6 : 0.45), 0.5 + 0.06 * i, 0.5);   // salt dust, rolling out low
     this.fx.burst(_v, salt, last ? 10 : 5, last ? 0.0045 : 0.0035, last ? 0.5 : 0.38, y);
     if (last) { this.fx.burst(_v, LOOK.list('egg-roe', ['#3a0c22', '#7a1a48', '#e0288c']), 6, 0.0035, 0.35, y); this.fx.splat(_v.set(at.x, y, at.z), LOOK.list('egg-roe', ['#3a0c22'])[0], E.r * 0.45, 'slime'); }
     sfx.eggTouch(E.leg, last, hurt);

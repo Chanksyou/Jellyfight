@@ -10,8 +10,10 @@ import { sfx } from './sfx.js';
 import { juice } from './juice.js';
 import { hostile, TeleMaterial, blastHits } from './vfx.js';
 
-const _v = new THREE.Vector3(), _p = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1);
-const steam = () => LOOK.color('boil-steam', '#f4e6dc'), drops = () => LOOK.list('boil-drops', ['#ffd070', '#ff8a28', '#b8400c']);
+const _v = new THREE.Vector3(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1);
+const steam = () => LOOK.color('boil-steam', '#c8b4a8');
+let DROPS = null;   // (Colors, made once: glow.emit keeps the one it is given)
+const drops = () => (DROPS ||= LOOK.list('boil-drops', ['#ffd070', '#ff8a28', '#b8400c']).map((c) => new THREE.Color(c)));
 
 export class BoilShots {
   constructor(scene, fx, pool, world) {
@@ -52,7 +54,7 @@ export class BoilShots {
     this.fx.glow.emit(from, color, p.size * 2, p.size * 4.5, 0.14, 1.5);
     this.fx.impact(from, color, p.size * 0.35, 14);
     for (let i = 0; i < 4; i++) this.fx.puff(_p.copy(from).addScaledVector(_v, 0.02 * i), steam(), p.size * (0.5 + 0.15 * i), 0.5 + 0.1 * i, 0.6);
-    this.fx.burst(from, drops(), 8, 0.004, 0.6);
+    for (let i = 0; i < 8; i++) this.fx.glow.emit(from, drops()[i % 3], p.size * 0.28, p.size * 0.06, 0.4, 1, _p.copy(s.v).multiplyScalar(0.3 + 0.08 * i).add(_s.set(Math.sin(i * 2.4) * 0.22, 0.25, Math.cos(i * 2.4) * 0.22)), 2);
     sfx.boilFire();
   }
 
@@ -67,7 +69,7 @@ export class BoilShots {
         continue;
       }
       const k = e.ballK, at = tail(e, _p);
-      this.place(e.boilMark ||= this.mark(e), at, e.boilAt, e.boilR, e.boilWide, k, LOOK.num('boil-warning-opacity', 0.5) * (0.85 + 0.15 * Math.abs(Math.sin(t * (e.aimLocked ? 24 : 11)))));
+      this.place(e.boilMark ||= this.mark(e), at, e.boilAt, e.boilR, e.boilWide, k, LOOK.num('boil-warning-opacity', 0.38) * (0.85 + 0.15 * Math.abs(Math.sin(t * (e.aimLocked ? 24 : 11)))));
       this.fx.glow.hold(at, hostile('boil'), e.r * (0.6 + 1.5 * k), 0.25 + 0.5 * k);
       if (puff) { this.fx.puff(at, steam(), e.r * (0.25 + 0.45 * k), 0.45, 0.3 + 0.4 * k); if (k > 0.35) this.fx.glow.emit(at, hostile('boil'), 0.012, 0.003, 0.35, 1, _v.set(Math.sin(t * 37) * 0.18, 0.25, Math.cos(t * 29) * 0.18), 1.4); }
       sfx.boilBubble(k);
@@ -79,7 +81,7 @@ export class BoilShots {
       const grow = Math.min(1, 0.6 + B.t * 5), w = 0.1 * Math.sin(t * 41 + B.spin);
       R.position.copy(at); R.quaternion.setFromUnitVectors(Z, _v.copy(s.v).normalize()); R.rotateZ(B.spin + t * 5);
       R.scale.set(B.size * grow * (1 + w), B.size * grow * (1 - w), B.size * grow * 1.15);
-      B.mark && this.place(B.mark, B.from, B.to, B.r, B.size * 1.4, 1, LOOK.num('boil-warning-opacity', 0.5));
+      B.mark && this.place(B.mark, B.from, B.to, B.r, B.size * 1.4, 1, LOOK.num('boil-warning-opacity', 0.38));
       if ((B.steamT -= dt) <= 0) { B.steamT = 0.035; this.fx.puff(at, steam(), B.size * 0.75, 0.55, 0.5); this.fx.glow.emit(at, drops()[1], B.size * 0.35, B.size * 0.1, 0.35, 1, _v.set(Math.sin(t * 53) * 0.2, 0.1, Math.cos(t * 47) * 0.2), 2); }
     }
     if (this.shots.some((B) => B.done)) this.shots = this.shots.filter((B) => !B.done);
@@ -96,10 +98,9 @@ export class BoilShots {
     for (let i = 0; i < 12; i++) {
       const a = i / 12 * Math.PI * 2 + B.spin, q = R * (i % 2 ? 0.75 : 0.4);
       this.fx.glow.emit(at, D[i % D.length], R * 0.11, R * 0.03, 0.55, 1, _v.set(Math.cos(a) * R * 2.2, 0.75 + 0.2 * (i % 3), Math.sin(a) * R * 2.2), 2.6);
-      if (i % 2) this.fx.puff(_v.set(at.x + Math.cos(a) * q, y + 0.02, at.z + Math.sin(a) * q), steam(), R * 0.38, 0.75 + 0.05 * i, 0.6);
+      if (i % 2) this.fx.puff(_v.set(at.x + Math.cos(a) * q, y + 0.02, at.z + Math.sin(a) * q), steam(), R * (0.36 + 0.03 * (i % 5)), 0.75 + 0.05 * i, 0.55);
     }
     this.fx.puff(_v.set(at.x, y + R * 0.3, at.z), steam(), R * 0.7, 0.8, 0.65);
-    this.fx.burst(_v.set(at.x, y + 0.02, at.z), D, 14, 0.005, 0.6, y);
     this.fx.splat(_v.set(at.x, y, at.z), D[2], R * 0.55, 'slime');
     sfx.boilBurst(hurt);
     if (!hurt) { if (player.position.distanceTo(at) < 0.4) juice.feel('impact'); return; }
