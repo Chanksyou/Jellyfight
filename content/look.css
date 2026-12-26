@@ -1162,7 +1162,7 @@
   --barrowback-flash: 0.14;        /* (how white it goes when hit) */
   --barrowback-rim: 2.1;           /* how brightly its outline burns in the bog's mark (--mire-corrupt-edge) while it is sick, so it reads from the game camera */
   --spray-puff: 0.6;               /* how thick the dust and spray thrown by a blow in the bog and on the shore is, 0..1 (spray.js) */
-  --barrowback-bits: #3d5a22 #6a6a30 #4a3a24; --barrowback-mud: #2a2418 #3d3a22 #4a3a24; --barrowback-dust: #5c5844; --barrowback-scar: #1e1810; --barrowback-heave-mud: 140;   /* what flies off its back, the mud it throws, where its jaws went in, where a gob lands */
+  --barrowback-bits: #3d5a22 #6a6a30 #4a3a24; --barrowback-mud: #2a2418 #3d3a22 #4a3a24; --barrowback-dust: #5c5844; --barrowback-scar: #1e1810; --barrowback-heave-mud: 140; --barrowback-print: #0d0b06; --barrowback-print-lip: #3d3720; --barrowback-print-sheen: #8fa3a8; --barrowback-print-secs: 9; --barrowback-print-fade: 3;   /* what flies off its back, the mud it throws, where its jaws went in, where a gob lands; its shell's print in the mud, the lip round it, its wet shine, how long it lasts and how much of that it takes to fade (s) */
   /* the Wrackhound's body (wrackhound-model.js): its eyes, the beads of salt on its mane; its outline in the shore's mark (--shore-mark-look); how much brighter its browns are once well; the dark under it; how deep a loose reflection hangs under its lane (1 = a true mirror) */
   --wrackhound-eye: #ffa21c;     --wrackhound-bead: #dfe9f4;
   --wrackhound-rim: 1.2;         --wrackhound-well: 1.35;       --wrackhound-shade: 0.55;   --wrackhound-ghost-deep: 0.8;
