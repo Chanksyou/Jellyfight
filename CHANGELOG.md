@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1226 stops the camera turning right round in an instant on desktop: a lone huge mouse move that the browser reports by mistake is ignored, for the camera and for the cursor on level-up cards. Real flicks turn the camera as before.
+
 v1225 makes the harmless animals of the Paleshore (the hidden test shore, `?shore=1`) part of the background, so that what moves near the jelly is an enemy: the Rosewades are under half their size, a pale dusty sand, and stand in two or three small flocks in open water, well off the roads and the Elites' grounds but in plain sight from them, and every minute or two one flock goes round far out over the brine; every other animal is 5 cm long at most, shorter than the smallest bug; none of them follows or circles the jelly any more (moths, reef fish, Glasswings, glass fry and the Mole-eel look on from a way off, and the Shellkin wait until a fight is over to come out for a fallen bug); and the sea sparks are under half as bright, so no row of lights in a pool looks like a shot.
 
 v1224 lets the bugs and Elites on the Paleshore (the hidden test shore, `?shore=1`) stand out from it. All of its scenery sinks a little further into the haze, from just behind the jelly to the far shore: everything is still there, only quieter. The salt the wind blows along the ground is half as thick, and thins again while a bug is close. Nothing that fights fades with it, nor does what else can hurt the jelly: the tide, the thin salt it breaks and the lightning.

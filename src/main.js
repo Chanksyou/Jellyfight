@@ -56,7 +56,7 @@ import { LOOK } from './look.js';
 import { AirLight } from './air-light.js';
 import { Clock, GameplaySystem, LayoutSystem, TouchSystem, AvatarSystem, InputSystem, CameraSystem, ShadowSystem, HudSystem, DebugSystem, RenderSystem } from './systems.js';
 
-const BUILD = 'v1225';   // shown in the corner of the main screen, so you can tell which version is running
+const BUILD = 'v1226';   // shown in the corner of the main screen, so you can tell which version is running
 window.JF_BUILD = BUILD;
 import { Lash } from './combat.js';
 import { XpDrops } from './pickups.js';
@@ -2069,6 +2069,7 @@ function sharpenTitle(title) {
 // One animation frame. The governor's pixel-ratio change goes in before the frame is drawn:
 // resizing the canvas clears it, so a change made after drawing showed as a whole black frame.
 GAME.frame = (now) => {
+  input.frameAt = performance.now();
   if (warming) return;
   const covered = !overlay.hidden || menus.open || kit.open;
   const title = titleView();
