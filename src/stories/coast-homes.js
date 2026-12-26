@@ -35,7 +35,7 @@ story('coast/a-win-here-counts-for-no-record', {
   play: () => tallied('2', '7', () => {
     const { run } = G(), rest = () => JSON.stringify(Object.entries(localStorage).filter(([k]) => k !== TEST_KEY).sort()), before = night();
     const B = bellFight({ part: 3 }), fight = shown(), was = rest();
-    B.go('ends'); B.st = CONTENT.bosses.farbell.skills.ends.time; step(60 * 2); const early = localStorage.getItem(TEST_KEY); step(60 * 10, () => run.phase === 'won'); const won = [localStorage.getItem(TEST_KEY), run.bossWon, shown()]; step(5); const same = rest() === was && localStorage.getItem(TEST_KEY) === '3', after = night();
+    B.go('ends'); step(5); B.st = CONTENT.bosses.farbell.skills.ends.time; step(60 * 2); const early = localStorage.getItem(TEST_KEY); step(60 * 10, () => run.phase === 'won'); const won = [localStorage.getItem(TEST_KEY), run.bossWon, shown()]; step(5); const same = rest() === was && localStorage.getItem(TEST_KEY) === '3', after = night();
     bus.emit('got_home', { dev: false }); const real = [localStorage.getItem(TEST_KEY), localStorage.getItem(HOMES_KEY)];
     stub(coast().stage, 'test', false); coast().sleep(); step(2); const act = shown();
     return ok(before === 2 && fight === 0 && early === '2' && won[0] === '3' && won[1] && same && after === 3 && real.join() === '3,8' && act === 8 && !moves(TEST_KEY) && moves(HOMES_KEY), { before, fight, early, won, same, after, real, act });
