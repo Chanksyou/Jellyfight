@@ -683,6 +683,7 @@ export const sfx = {
     if (kind === 'wickmother') return sfx.wickCall('wake');
     if (kind === 'wrackhound') return sfx.wrackCall('wake');
     if (kind === 'saltwright') return sfx.saltCall('wake');
+    if (kind === 'holdfast') return;      // (it says so itself: coast-sound.js)
     tone('triangle', 390, 210, 0.18, 0.035);
   },
   roomDetail(vol = 1) {
@@ -4303,6 +4304,7 @@ export const sfx = {
     under(before, () => { tone('triangle', 1250 * j, 820 * j, 0.05, 0.12); noise(2900 * j, 2, 0.025, 0.08, 'bandpass'); tone('triangle', 1900 * j, 2400 * j, 0.05, 0.03, 0.03); });
   },
   // beaten, it heals (played in place of boom): salt running off it, and crystals ringing one above another
+  holdHeal() {},      // the Holdfast lets go: coast-sound.js 'holdfast-lets-go', where it is
   saltHeal() {
     if (!ready() || !gap('saltHeal', 500)) return; const j = jitter(0.015), f = 164.8 * j, before = taken;
     if (sample('salt-heal')) return;

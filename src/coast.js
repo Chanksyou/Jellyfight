@@ -44,6 +44,7 @@ import { buildSound } from './coast-sound.js';
 // (what fights here. Each keeps to the line under its own name, here and wherever else these four names stand in a row, so that they can be built side by side)
 // the Nightmantle's
 // the Holdfast's
+import { Holdfast } from './holdfast.js';
 // the Broodkeeper's
 // the first soldier's
 
@@ -67,6 +68,7 @@ const PARTS = [buildRocks, buildWell, buildHazards, buildWrack, buildWalkers, bu
 const ELITES = [
   // the Nightmantle's: make 'dune'
   // the Holdfast's: make 'columns'
+  { kind: 'holdfast', brain: Holdfast, make: 'columns', near: 1.95 },
   // the Broodkeeper's: make 'comb'
 ];
 export const loadCoast = () => Promise.all(ELITES.map((e) => e.load?.()));

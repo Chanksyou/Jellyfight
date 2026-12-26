@@ -342,6 +342,7 @@ const needProps = (node, keys, where, label) => { for (const k of keys) if (type
 const ELITE_KINDS = ['controller', 'mug', 'kettle', 'soap', 'clock', 'whipper', 'croc', 'bull', 'coffer', 'bowl', 'pillow', 'headphones', 'veilcrane', 'lampback', 'loomwalker', 'barrowback', 'wrackhound', 'gloamwing', 'wickmother', 'saltwright', 'shellwarden',
   // the Nightmantle's
   // the Holdfast's
+  'holdfast',
   // the Broodkeeper's
 ];
 export function compileElites(nodes, file = 'content/elites.kdl') {

@@ -352,4 +352,22 @@ elite "shellwarden" name="The Shellwarden" icon="🐙" hp=320 aggro=1.25 angry=0
 // ----- the Morrowstrand's three (?coast=1), test=#true like the shore's. Each keeps to the lines under its own name
 // ===== the Nightmantle
 // ===== the Holdfast
+// On the Black Stair (src/holdfast.js; s are real s, m). It picks by where you are, never the same twice running; what it has not done for longest comes first.
+//   leap:   it crouches, and comes down windup= s later where you were at lock= of that, on radius= round it (no further than reach=). It is in the air for fly= s, and the column it lands on
+//           stays broken for crack= s. Angry: a second one, again= s after the first
+//   butt:   three nods in windup= s, at you till lock= of it, then down a lane width= wide and at most length= long at speed= m/s. A taller column in the way stops it: Stunned for stun= s
+//   sneeze: a wedge length= long, half= rad each side, at you till lock= of windup= s. Its salt lies there for salt= s, and burns what stands in it for burn= every= s
+//   tail:   you are behind it: a half circle radius= wide in windup= s, then whip= s round it, height= high. Jump it
+//   hold:   each hit you land lights a spine (one every gap= s at most). At crest= of them (angry: angryCrest=) it gives them all back where you stood: circles windup= s long, every= s apart, oldest
+//           first. Hits from within same= m of each other come up as one, radius= times the root of how many (at most widest=), for dmg= and more= for each further one (at most most=); no more
+//           than circles= in all. Then open= s with its crest dark, when nothing is kept
+//   climb:  angry only. run= m/s to the nearest edge, under= s out of sight, up over the edge nearest you, and windup= s later it lands on you, as a leap does
+elite "holdfast" name="The Holdfast" icon="🦎" hp=340 aggro=1.7 angry=0.65 sight=#false test=#true tip="The Holdfast gives back every hit you land. Keep moving, then attack while its crest is dark." proof="coast/holdfast-gives-every-hit-back" {
+    leap dmg=5 windup=1.0 again=0.85 lock=0.42 fly=0.32 radius=0.175 reach=1.5 crack=5 knock=0.8 settle=0.4 rest=0.45
+    butt dmg=5 windup=0.9 lock=0.42 width=0.35 height=0.13 length=1.5 speed=2.6 knock=1.2 stun=1.0 settle=0.4 rest=0.45
+    sneeze dmg=3 windup=0.8 lock=0.25 length=1.2 half=0.34 burn=1 every=0.5 salt=2.0 knock=0.4 settle=0.45 rest=0.4
+    tail dmg=4 windup=0.7 whip=0.22 radius=0.65 height=0.07 knock=1.1 settle=0.4 rest=0.35
+    hold dmg=2 more=0.5 most=8 crest=14 angryCrest=7 gap=0.15 same=0.16 circles=7 windup=1.2 every=0.25 radius=0.09 widest=0.34 knock=0.6 launch=0.6 open=2.0
+    climb dmg=5 run=1.9 under=0.5 windup=1.0 lock=0.42 fly=0.32 radius=0.175 reach=1.6 crack=5 knock=0.8 stun=1.0 settle=0.4 rest=0.45
+}
 // ===== the Broodkeeper

@@ -1,0 +1,3 @@
+Short: Hidden coast: its first Elite, an iguana that hits back.
+
+adds the Holdfast to the hidden Morrowstrand (`?coast=7`), a marine iguana on the Black Stair. It keeps every hit you land, a lit spine for each, and when its crest is full it hits every spot you attacked from, oldest first; then it lies there for two seconds with its crest dark. It leaps, butts (a taller column stops it and Stuns it), sneezes salt that burns, whips its tail behind it, and under 65% Health climbs the rock's sides and comes over any edge. Healed, it goes into the sea and comes back to lie on the highest column with small crabs on its back.

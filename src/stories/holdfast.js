@@ -1,0 +1,139 @@
+// Stories: the Holdfast (src/holdfast.js, src/holdfast-model.js, src/holdfast-stone.js, src/holdfast-life.js), the Morrowstrand's Elite on the Black Stair, on coast number 7. Shared helpers are in
+// ./kit.js; src/stories.js imports this file in order.
+
+import { PLAYER } from '../events.js';
+import { CONFIG } from '../config.js';
+import { CONTENT } from '../content.js';
+import { juice } from '../juice.js';
+import { SPINES } from '../holdfast-sculpt.js';
+import { EVERY_ATTACK, G, V, checkAttack, fillCrest, fresh, holdJelly, holdSpot, holdfast, ok, record, shownWarnings, startHoldfast, step, story, tp } from './kit.js';
+
+const WALK = CONFIG.player.walkSpeed, coast = () => G().APT.jungle, SK = () => CONTENT.elites.holdfast.skills, { sin, cos, hypot, abs, max, min, PI } = Math;
+const hits = (log) => log.filter((d) => d.source === 'holdfast' && d.targetId === PLAYER), say = (o) => JSON.parse(JSON.stringify(o, (_, v) => (typeof v === 'number' ? +v.toFixed(3) : v)));
+const hold = (name, about, play, more = {}) => story('coast/holdfast-' + name, { about, coast: true, setup() { fresh({ bubbles: false, lash: false }); }, play, ...more });
+// put the held jelly at (x, z) m from its spot, standing, or `up` over the rock
+function put(e, x, z, up = 0) { const P = G().player.position, B = e.brain; P.x = B.home.x + x; P.z = B.home.z + z; P.y = coast().land.at(P.x, P.z) + 0.001 + up; }
+// play one attack to its end; each(i) before every frame, `fps` of them a second
+function whole(e, each = () => {}, fps = 60, most = 12) { let began = false, n = 0; for (; n < most * fps; n++) { each(n); if (fps === 60) step(1); else G().GAME.step(1 / fps); began ||= e.state === 'windup'; if (began && e.state === 'idle') break; } e.cool = 1e9; return n / fps; }
+// level places on its ground, all round it
+const around = (B, d, n = 12) => Array.from({ length: n }, (_, i) => [sin(i / n * 2 * PI) * d, cos(i / n * 2 * PI) * d]).filter(([x, z]) => B.open(x, z));
+
+hold('waits-on-the-black-stair', 'It lies on the high ground of black columns like one more rock, down flat, its eyes shut, and nothing you do from below hurts it. Come up, and the eye on your side opens; then it is on its feet, its crest up.', () => {
+  const e = holdfast(), B = e.brain, T = coast().land.tops[e.spec.top]; step(30); const asleep = B.move, low = B.model.chest.y - e.base.y, hp = e.hp; e.damage(9); const immune = e.hp === hp, P = holdSpot(0, 0.5); tp(P.x, P.y, P.z); holdJelly(); let high = 0, eye = 0, up = 0; e.cool = 1e9;
+  for (let i = 1; i <= 120; i++) { step(1); high = max(high, B.model.chest.y - e.base.y); if (!eye && B.model.pose.lids > 0.8) eye = i; if (!up && B.model.chest.y - e.base.y > 0.05) up = i; }
+  return ok(T.make === 'columns' && asleep === 'alone' && immune && low < 0.03 && high > 0.05 && B.met && eye && up && eye < up, say({ make: T.make, asleep, immune, low, high, eye, up }));
+});
+
+hold('every-attack-warns', 'Each of its attacks shows a floor shape with a volume over it, the two filling together, builds no shader, and leaves no Warning behind (the salt it sneezes lies on a while, as its own).', () => {
+  const out = {}, bad = []; for (const [name, a] of Object.entries(EVERY_ATTACK.coast.holdfast)) { const r = out[name] = checkAttack('holdfast', name, a); if (name === 'sneeze') { step(60 * 3); r.gone = !shownWarnings().floor.length; } if (!(r.shown && r.filling && r.gone && r.newShaders === 0)) bad.push(name); } return ok(!bad.length, { bad, ...out });
+});
+
+hold('never-does-the-same-twice', 'Fought for three quarters of a minute, standing about or swimming round it, calm or angry, it never does the same thing twice running, and you see at least four different attacks.', () => {
+  const out = {}; for (const [name, angry, turn] of [['still', false, 0], ['round', false, 1], ['angry', true, 1]]) {
+    const e = startHoldfast(null, { at: [0, 0.45], angry }), B = e.brain, did = []; let a = 0; e.cool = 0; const pick = B.pick; B.pick = function () { const n = pick.call(this); did.push(n); return n; };
+    for (let i = 0; i < 60 * 45; i++) { if (turn) { a += WALK / 60 / 0.5; put(e, sin(a) * 0.5, cos(a) * 0.5); } else if (i % 300 === 0) { const p = around(B, 0.5)[(i / 300 * 5) % around(B, 0.5).length]; put(e, ...p); } if (i % 24 === 0) e.damage(0.001); step(1); } delete B.pick; out[name] = did;
+  }
+  return ok(Object.values(out).every((d) => d.length > 9 && d.every((n, i) => !i || n !== d[i - 1]) && new Set(d).size >= 4) && Object.values(out).every((d) => d.includes('hold')) && out.angry.includes('climb') && !out.round.includes('climb'), Object.fromEntries(Object.entries(out).map(([k, d]) => [k, d.join()])));
+});
+
+// deal it `n` hits from (x, z), far enough apart in time to count
+function deal(e, x, z, n) { const S = SK().hold; put(e, x, z); step(2); for (let i = 0; i < n; i++) { e.damage(0.01); step(Math.ceil(S.gap * 60) + 1); } }
+
+hold('gives-every-hit-back', 'Every hit you land lights a spine, from its tail on. When its crest is full it digs in and hits every spot you attacked from, the oldest first, a quarter of a second apart; hits from one spot come up as one circle, wider and harder. It reaches the spot however far off that is. Stand on one and it hits you; anywhere else it does not.', () => {
+  const S = SK().hold, out = []; let lit = null, last = 0; for (const where of ['first', 'second', 'away']) {
+    const e = startHoldfast(null, { at: [0, 0.45] }), B = e.brain, spots = around(B, 0.55).slice(0, 5), A = spots[0], C = spots[Math.floor(spots.length / 2)], D = spots[spots.length - 1], many = S.crest - 5; B.turnAt = 1e9;
+    deal(e, ...A, many); if (!lit) lit = [...B.model.lit]; deal(e, ...C, 4); deal(e, ...D, 1); const full = B.full, log = record('damage_taken'), at = []; e.cool = 0; step(60, () => B.move === 'hold'); const P = B.pays.map((p) => ({ n: p.n, r: p.r, at: p.at, d: min(...[A, C, D].map(([x, z]) => hypot(p.x - x, p.z - z))) })); put(e, ...(where === 'first' ? A : where === 'second' ? C : [A[0] * -0.4, A[1] * -0.4]));
+    let paid = B.paid; whole(e, () => { if (B.paid !== paid) { paid = B.paid; at.push(B.t); } last = max(last, B.model.lit.reduce((s, v) => s + v, 0)); }); out.push({ where, full, P, hits: hits(log).map((d) => d.amount), at });
+  }
+  const [a, b, c] = out, on = lit.reduce((s, v) => s + v, 0), P = a.P; return ok(a.full === S.crest && on === Math.floor((S.crest - 5) / S.crest * SPINES) && lit[SPINES - 1] === 1 && lit[0] === 0 && P.length === 3 && P.map((p) => p.n).join() === `${S.crest - 5},4,1` && P[0].r > P[1].r && P[1].r > P[2].r && P.every((p, i) => p.d < 0.05 && abs(p.at - S.windup - i * S.every) < 1e-6)
+    && a.hits.join() === `${min(S.most, S.dmg + S.more * (S.crest - 6))}` && b.hits.join() === `${S.dmg + S.more * 3}` && !c.hits.length && a.at.length === 3, say({ on, out }));
+});
+
+hold('its-crest-dark-is-your-moment', 'Paid out, it lies there for two seconds with its crest dark and its eyes half shut. Nothing you land then is kept, and all of it hurts.', () => {
+  const S = SK().hold, e = startHoldfast('hold', { at: [0, 0.6] }), B = e.brain; whole(e, () => put(e, 0, -0.5)); const move = B.move; let kept = 0, lids = 1, lit = 1, n = 0; const hp = e.hp; for (; n < 400 && B.move === 'spent'; n++) { if (n % 20 === 0) e.damage(5); kept = max(kept, B.full); step(1); if (n === 60) { lids = B.model.pose.lids; lit = max(...B.model.shown); } }
+  const took = hp - e.hp; e.damage(1); return ok(move === 'spent' && abs(n / 60 - S.open) < 0.1 && kept === 0 && B.full === 1 && took === Math.ceil(n / 20) * 5 && lids < 0.6 && lit < 0.1, say({ move, secs: n / 60, kept, after: B.full, took, lids, lit }));
+});
+
+hold('leaps-where-you-were', "It leaps onto where you were as its circle locked: stand still and it lands on you; walk on at a new jelly's own pace and it doesn't. The column it comes down on is broken for a while. Angry it leaps twice.", () => {
+  const S = SK().leap, out = {}; for (const how of ['stay', 'walk', 'angry']) {
+    const e = startHoldfast('leap', { at: [0, 0.6], angry: how === 'angry' }), B = e.brain, log = record('damage_taken'), way = around(B, 0.6)[0]; let spot = null, cracks = 0, high = 0, d = 0, lands = []; const crack = B.stone.crack; B.stone.crack = function (...a) { cracks++; lands.push([B.x, B.z]); return crack.apply(this, a); };
+    put(e, way[0], way[1]); whole(e, () => { high = max(high, B.hopY); if (how === 'walk' && B.move === 'leap' && B.t > B.when.w * S.lock) { const n = hypot(B.x - way[0], B.z - way[1]) || 1; spot ||= [-(way[1] - B.z) / n, (way[0] - B.x) / n]; d += WALK / 60; put(e, way[0] + spot[0] * d, way[1] + spot[1] * d); } });
+    out[how] = { hits: hits(log).map((q) => q.amount), cracks, high, off: hypot(lands[0][0] - way[0], lands[0][1] - way[1]), broken: B.stone.mesh.visible }; delete B.stone.crack;
+  }
+  return ok(out.stay.hits.join() === `${S.dmg}` && !out.walk.hits.length && out.angry.hits.length >= 1 && out.stay.cracks === 1 && out.angry.cracks === 2 && out.stay.high > 0.12 && out.stay.off < 0.12 && out.stay.broken, say(out));
+});
+
+hold('a-taller-column-stops-it', "It nods three times and charges down a lane as wide as it is long to its shoulders: step out, or jump over it, and it goes by, and stops itself before the rock ends. Have one of the taller columns in its way and it runs into that instead, and is Stunned for a second.", () => {
+  const S = SK().butt, out = {}, L = coast().land;
+  for (const how of ['stay', 'aside', 'jump']) { const e = startHoldfast('butt', { at: [0, 0.6] }), B = e.brain, way = around(B, 0.5).find(([x, z]) => { const l = hypot(x, z), r = B.runway(x / l, z / l, S.length); return !r.stop && r.d > 0.7; }), log = record('damage_taken'); let d = 0, up = 0, edge = 0; put(e, ...way); const l = hypot(...way), n = [way[1] / l, -way[0] / l];
+    whole(e, () => { if (B.move !== 'butt') return; if (how === 'aside' && B.t > S.windup * S.lock) { d += WALK / 60; put(e, way[0] + n[0] * d, way[1] + n[1] * d); } if (how === 'jump') { up = B.t > S.windup - 0.05 && B.t < S.windup + 0.6 ? S.height + 0.08 : 0; put(e, way[0], way[1], up); } edge = max(edge, abs(L.at(B.home.x + B.x, B.home.z + B.z) - B.home.y)); }); out[how] = { hits: hits(log).map((q) => q.amount), dazed: B.move === 'dazed', edge, went: hypot(B.x, B.z) }; }
+  const e = startHoldfast('butt', { at: [0, 0.6] }), B = e.brain, q = B.tall.map((t) => [t.x - B.home.x, t.z - B.home.z]).find(([x, z]) => B.runway(x / hypot(x, z), z / hypot(x, z), S.length).stop), l = hypot(...q); put(e, q[0] * (l - 0.32) / l, q[1] * (l - 0.32) / l); whole(e); const move = B.move; e.cool = 1e9; let n = 0; for (; n < 200 && B.move === 'dazed'; n++) step(1); const gap = hypot(B.x - q[0], B.z - q[1]);
+  return ok(out.stay.hits.join() === `${S.dmg}` && !out.aside.hits.length && !out.jump.hits.length && Object.values(out).every((o) => !o.dazed && o.edge < 0.05 && o.went > 0.5) && move === 'dazed' && abs(n / 60 - S.stun) < 0.08 && gap > 0.15 && gap < 0.36, say({ ...out, move, secs: n / 60, gap }));
+});
+
+hold('its-salt-burns', "It tips its head back and sneezes a wedge of hot brine at where you were. The salt lies there for two seconds: standing in it burns, being in the air over it doesn't, nor standing beside it, and then it is gone.", () => {
+  const S = SK().sneeze, out = {}; for (const how of ['stay', 'over', 'beside']) { const e = startHoldfast('sneeze', { at: [0, 0.45] }), B = e.brain, way = around(B, 0.45)[0], log = record('damage_taken'); put(e, ...way); let after = 0, n = 0, spot = way; whole(e, () => { if (B.move === 'sneeze' && B.t > S.windup * S.lock && how === 'beside') { const l = hypot(...way); spot = [way[0] - way[1] / l * 0.32, way[1] + way[0] / l * 0.32]; put(e, ...spot); } }); const first = hits(log).length; step(60 * 3, () => { if (how === 'over') put(e, ...way, 0.09); after = max(after, shownWarnings().floor.length); n++; return B.salts.every((s) => s.t > S.salt) && !shownWarnings().floor.length; }); out[how] = { first, all: hits(log).map((q) => q.amount).join(), gone: !shownWarnings().floor.length, n }; }
+  const burns = Math.ceil(S.salt / S.every) - 1; return ok(out.stay.all === [S.dmg, ...Array(burns).fill(S.burn)].join() && out.over.all.split(',').length < burns && out.over.first >= 1 && !out.beside.all && Object.values(out).every((o) => o.gone), say(out));
+});
+
+hold('jump-its-tail', "Come up behind it and it drags its tail to one side and whips it low through the half circle behind it. It hits you on the rock there; it passes under you in the air, and never reaches in front of it.", () => {
+  const S = SK().tail, out = {}; for (const how of ['behind', 'air', 'ahead']) { const e = startHoldfast(null, { at: [0, 0.4] }), B = e.brain, log = record('damage_taken'); B.x = B.z = 0; const yaw = B.yaw = B.face, s = how === 'ahead' ? 1 : -1; put(e, sin(yaw) * 0.4 * s, cos(yaw) * 0.4 * s); step(1); const picks = how === 'behind' ? (B.last = {}, B.pick()) : null; B.yaw = yaw; B.force = 'tail'; e.cool = 0; let tip = [], most = 0; whole(e, () => { if (B.move !== 'tail') return; if (how === 'air') put(e, -sin(yaw) * 0.4, -cos(yaw) * 0.4, abs(B.t - S.windup - S.whip / 2) < 0.3 ? S.height + 0.02 : 0); if (B.t > S.windup * 0.8) { const M = B.model, a = Math.atan2(M.tip.x - M.chest.x, M.tip.z - M.chest.z) - yaw - PI; tip.push(Math.atan2(sin(a), cos(a))); most = max(most, hypot(M.tip.x - M.chest.x, M.tip.z - M.chest.z)); } }); out[how] = { hits: hits(log).map((q) => q.amount).join(), picks, swept: max(...tip) - min(...tip), most }; }
+  return ok(out.behind.picks === 'tail' && out.behind.hits === `${S.dmg}` && !out.air.hits && !out.ahead.hits && out.behind.swept > 2, say(out));
+});
+
+hold('angry-its-old-skin-goes', 'Under 65% Health it drags itself along the rock and its old skin tears off in strips, and what is under that is bright. From then on half a crest is enough for it.', () => {
+  const S = SK().hold, e = startHoldfast(null, { at: [0, 0.5] }), B = e.brain, M = B.model, was = [B.old, B.rage, B.need(S)]; e.hp = e.maxHp * 0.6; e.cool = 1e9; let strips = 0, move = null; for (let i = 0; i < 60 * 4; i++) { step(1); if (B.move === 'show') move = 'show'; strips = max(strips, B.peel); }
+  fillCrest(e); const full = B.full; e.cool = 0; step(30, () => B.move === 'hold'); return ok(move === 'show' && e.angry && was.join() === `1,0,${S.crest}` && B.old === 0 && B.rage === 1 && strips > 1.7 && full === S.angryCrest && B.move === 'hold' && M.uniforms.uRage.value === 1, say({ move, was, old: B.old, rage: B.rage, strips, full, next: B.move }));
+});
+
+hold('climbs-over-any-edge', 'Angry it goes over the edge of the rock, out of sight, and comes up over the one nearest you, claws first, with its circle on you filling all the while; and leaps from there. Stay and it lands on you, walk on and it does not.', () => {
+  const S = SK().climb, out = {}; for (const how of ['stay', 'walk']) { const e = startHoldfast('climb', { at: [0, 0.5], angry: true }), B = e.brain, log = record('damage_taken'), way = around(B, 0.4)[2]; let gone = 0, shown = 0, d = 0, jump = 0, was = null; put(e, ...way); whole(e, () => { if (B.away) gone++; if (B.over && !B.away && B.when && B.t > B.when.up) { shown++; if (how === 'walk' && B.t > B.when.up + S.windup * S.lock) d += WALK / 60; } else if (how === 'walk' && d) d += WALK / 60; if (d) put(e, way[0] + d * way[1] / 0.4, way[1] - d * way[0] / 0.4); const H = B.model.chest; if (was && !B.away && !was.away) jump = max(jump, H.distanceTo(was.at)); was = { at: H.clone(), away: B.away }; }); out[how] = { hits: hits(log).map((q) => q.amount).join(), gone: gone / 60, shown: shown / 60, near: hypot(B.B.x - way[0], B.B.z - way[1]), jump, edges: B.edges.length }; }
+  return ok(out.stay.hits === `${S.dmg}` && !out.walk.hits && out.stay.gone > 0.3 && out.stay.gone < 1 && out.stay.shown > 0.45 && out.stay.edges > 5 && out.stay.jump < 0.12, say(out));
+});
+
+hold('the-long-wave-knocks-it-over', 'Hanging from the edge when the long wave comes round the foot of the rock, it is knocked back up onto it and off its feet for a second, and its leap comes to nothing.', () => {
+  const S = SK().climb, e = startHoldfast('climb', { at: [0, 0.5], angry: true }), B = e.brain, log = record('damage_taken'), U = coast().swell.uniforms.uLong.value, was = U.clone(); step(60 * 5, () => B.over === 1 && !B.away && B.t > B.when.up + 0.1); let t = null; for (let k = -2; k < 24 && t === null; k += 0.1) { U.set(k, 1); if (B.washed()) t = k; } step(3); const move = B.move, on = B.open(B.x, B.z, 0.06); let n = 3; for (; n < 200 && B.move === 'dazed'; n++) step(1); U.copy(was); return ok(t !== null && move === 'dazed' && on && abs(n / 60 - S.stun) < 0.12 && !hits(log).length && !shownWarnings().floor.length, say({ t, move, on, secs: n / 60, hits: hits(log).length }));
+});
+
+hold('no-spot-is-safe', 'Attack it from wherever you like and never move, on its rock, at the rim of it, or up on one of the taller columns: it gets you there. Go down the steps, off its rock, and it lies down again and nothing you do hurts it.', () => {
+  const out = {}; for (const where of ['near', 'rim', 'column', 'steps']) {
+    const e = startHoldfast(null, { at: [0, 0.45] }), B = e.brain, L = coast().land, P = G().player.position, log = record('damage_taken'); if (where === 'rim') { const E = B.edges[0]; put(e, E.x - E.nx * 0.05, E.z - E.nz * 0.05); } if (where === 'column') { const q = B.tall[0]; P.set(q.x, q.y + 0.001, q.z); } if (where === 'steps') { const E = B.edges[Math.floor(B.edges.length / 2)]; put(e, E.x + E.nx * 0.2, E.z + E.nz * 0.2); }
+    const at = P.clone(); e.cool = 0; let n = 0; for (; n < 60 * 16 && !hits(log).length; n++) { P.copy(at); if (n % 25 === 0) e.damage(0.01); step(1); } const hp = e.hp; e.damage(5); out[where] = { secs: n / 60, hit: hits(log)[0]?.amount ?? 0, by: B.move, safe: e.hp < hp };
+  }
+  return ok(Object.entries(out).every(([w, o]) => (w === 'steps' ? !o.safe || o.hit : o.hit > 0)), say(out));
+});
+
+hold('never-leaves-its-rock', 'Whatever it does and wherever you stand, calm or angry, it keeps the top of its rock under it, but for when it means to go over the edge; and it is never put anywhere in one frame.', () => {
+  let drop = 0, jump = 0, odd = 0, when = '', seen = new Set(); for (const angry of [false, true]) { const e = startHoldfast(null, { at: [0, 0.5], angry }), B = e.brain, L = coast().land; e.cool = 0; let a = 0, was = null; for (let i = 0; i < 60 * 40; i++) { a += 0.011; const r = 0.35 + 0.3 * sin(i * 0.004); put(e, sin(a) * r, cos(a) * r); if (i % 30 === 0) e.damage(0.001); step(1); seen.add(B.move); const M = B.model, c = M.chest; for (const p of [c, M.headAt, M.tip, M.hipsAt]) if (!Number.isFinite(p.x + p.y + p.z) || p.distanceTo(c) > 0.66) odd++; if (!B.over && !B.away) drop = max(drop, abs(L.at(B.home.x + B.x, B.home.z + B.z) - B.home.y)); const now = { at: c.clone(), away: B.away }; if (was && !was.away && !now.away) { const d = c.distanceTo(was.at); if (d > jump) { jump = d; when = `${B.move} ${B.t.toFixed(2)} ${(c.y - was.at.y).toFixed(3)}`; } } was = now; } }
+  return ok(drop < 0.06 && jump < 0.12 && !odd && ['leap', 'butt', 'sneeze', 'hold', 'climb', 'spent'].every((m) => seen.has(m)), say({ drop, jump, when, odd, seen: [...seen] }));
+});
+
+hold('holds-at-any-frame-rate', 'At 24, 30 and 50 frames a second it fights as it does at 60: the same hits, in the same time, and it never comes apart.', () => {
+  const run = (fps) => { const got = []; let far = 0, secs = 0; for (const [name, angry] of [['leap', true], ['butt', false], ['sneeze', false], ['hold', false], ['climb', true]]) { const e = startHoldfast(name, { at: [0, 0.45], angry }), B = e.brain, M = B.model, log = record('damage_taken'); secs += whole(e, () => { for (const p of [M.headAt, M.hipsAt, M.tip]) { const d = p.distanceTo(M.chest); far = Number.isFinite(d) ? max(far, d) : 9; } }, fps); got.push(hits(log).length); } return { got: got.join(), far, secs }; };
+  const at = Object.fromEntries([60, 50, 30, 24].map((f) => [f, run(f)])); return ok(Object.values(at).every((r) => r.got === at[60].got && r.far < 0.66 && abs(r.secs - at[60].secs) < 0.35), say(at));
+});
+
+hold('moves-like-one-body', 'Its hips come round after its shoulders and its tail after those, it looks at you with one eye and then the other, it blinks, a hit goes through it, and on Reduce effects a hit does not rock it.', () => {
+  const e = startHoldfast(null, { at: [0, 0.6] }), B = e.brain, M = B.model; let sides = new Set(), shut = 0, late = 0, whip = 0; B.turnAt = 0; for (let i = 0; i < 60 * 9; i++) { const a = i / 60 * 0.8; put(e, sin(a) * 0.6, cos(a) * 0.6); step(1); if (abs(M.pose.hyaw) > 0.25) sides.add(Math.sign(M.pose.hyaw)); if (M.pose.lids < 0.3) shut++; late = max(late, abs(Math.atan2(sin(M.hips.yaw - B.yaw), cos(M.hips.yaw - B.yaw)))); whip = max(whip, abs(M.links[7].av)); }
+  const rock = (calm) => { const f = startHoldfast(null, { at: [0, 0.6] }), q = f.brain; step(60); const was = juice.calm; juice.calm = calm; let most = 0; f.damage(20); for (let i = 0; i < 20; i++) { step(1); most = max(most, abs(q.tip.x) + abs(q.lean.x), abs(q.model.pose.roll)); } const roll = abs(q.model.pose.roll); juice.calm = was; return [most, roll, f.brain.model.pose.pitch]; };
+  const [hard] = rock(false); return ok(sides.size === 2 && shut > 4 && late > 0.25 && whip > 1 && hard > 0.05, say({ sides: [...sides], shut, late, whip, hard }));
+});
+
+hold('is-cheap-to-draw', 'Its body is 7,000 triangles in two draws, and what it breaks is one more, there only while something is broken. Nothing is built again when it changes or heals.', () => {
+  const e = startHoldfast(null, { at: [0, 0.5] }), B = e.brain, tris = (m) => m.geometry.index.count / 3 * (m.geometry.instanceCount && m.geometry.instanceCount !== Infinity ? m.geometry.instanceCount : 1), all = [], draws = () => B.model.holder.children.filter((m) => m.visible).length; const calm = draws(); B.model.holder.traverse((m) => m.isMesh && all.push([m.name, tris(m)])); const geos = B.model.holder.children.map((m) => m.geometry.uuid).join(); B.force = 'leap'; e.cool = 0; whole(e); const broken = draws(); step(60 * 7); const mended = draws();
+  return ok(calm === 2 && broken === 3 && mended === 2 && all.find(([n]) => n === 'holdfast skin')[1] < 7500 && all.reduce((s, [, n]) => s + n, 0) < 8600 && geos === B.model.holder.children.map((m) => m.geometry.uuid).join(), { calm, broken, mended, all });
+});
+
+hold('lets-go', 'Beaten, everything it still held goes up out of its crest, and it is well from its nose to its tail. Its high ground wakes. It hurts nobody again: it goes over the edge into the sea, comes back up, and lies on the highest column facing the dawn, small crabs on its back; it nods when you come up to it.', () => {
+  const e = startHoldfast('sneeze', { at: [0, 0.5] }), B = e.brain, J = coast(), top = e.spec.top, log = record('damage_taken'), did = new Set(), q = B.tall.reduce((a, b) => (b.y > a.y ? b : a)); step(40); e.damage(9999); step(1); const left = shownWarnings().floor.length, waking = J.freeing[top]; let sick = 1, wet = 0, away = 0, bask = 0, crabs = 0, nods = 0, bad = 0, on = 9, faces = 9, t = 0;
+  for (; t < 60 * 70; t++) { step(1); did.add(B.move); sick = B.sick; wet = max(wet, B.wet); if (B.away) away++; if (B.move === 'greet') nods++; for (const p of [B.model.chest, B.model.tip]) if (!Number.isFinite(p.x + p.y + p.z)) bad++; if (B.move === 'bask' && ++bask > 420) { crabs = B.life.crabs.filter((c) => c.on === 1).length; on = hypot(B.home.x + B.x - q.x, B.home.z + B.z - q.z); faces = abs(Math.atan2(sin(B.life.dawn - B.yaw), cos(B.life.dawn - B.yaw))); if (crabs === 4) break; } }
+  put(e, B.x - 0.3, B.z); step(30); B.life.met = 0; B.life.day = B.life.wait(9); B.play('amble', 9e9, {}); for (let i = 0; i < 60 * 9 && !nods; i++) { put(e, B.x + 0.3, B.z); step(1); if (B.move === 'greet') nods++; }
+  return ok(left === 0 && waking && sick === 0 && away > 60 && wet > 0.9 && bask > 60 && crabs === 4 && on < 0.06 && faces < 0.15 && nods && !bad && !hits(log).length && did.has('over'), say({ left, waking, sick, away: away / 60, wet, secs: t / 60, crabs, on, faces, nods, bad, did: [...did] }));
+});
+
+story('coast/some-columns-stand-taller', {
+  about: "On the Black Stair's top a few columns never broke off level with the rest: in clumps wide apart, off the trail and the river, solid to the jelly, with room to walk all round the middle.",
+  coast: true, setup() { fresh({ bubbles: false, elites: false }); },
+  play() { const J = coast(), T = J.land.tops.find((t) => t.make === 'columns'), all = J.rocks.tall, { player } = G(), up = all.map((q) => q.y - T.y), mid = min(...all.map((q) => hypot(q.x - T.x, q.z - T.z))), q = all.reduce((a, b) => (b.y > a.y ? b : a)); tp(q.x, q.y + 0.04, q.z); step(40); const P = player.position, on = abs(P.y - q.y) < 0.02; const apart = max(...all.map((a) => max(...all.map((b) => hypot(a.x - b.x, a.z - b.z)))));
+    return ok(all.length >= 4 && up.every((h) => h > 0.07 && h < 0.2) && mid > 0.45 && apart > 0.8 && on, say({ n: all.length, up, mid, apart, on, at: P.y - q.y })); },
+});

@@ -101,6 +101,21 @@ function column(pile, x, z, corners, y, low, { own, plain = false, film = 0, dis
 }
 const hash = (a, b) => { const s = sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 
+// A few columns of the Black Stair's top never broke off level with the rest (the Holdfast's: what stops its charge, and the highest is where it lies once it is well).
+// Three clumps, wide apart, clear of the middle, the edges, the trail and the river: the highest out toward the sea. Each is one of `standing`, raised by `tall` m
+export const TALL = [[0.165, 0.12, 0.085], [0.13, 0.095], [0.115]];
+function stoodUp(T, standing, { at, toWay, toRiver, dx }) {
+  const level = (q) => q && q.o < -0.12 && q.y > T.y - 0.015 && hypot(q.x - T.x, q.z - T.z) > 0.5 && toWay(q.x, q.z) > HEX + 0.13 && toRiver(q.x, q.z)[0] > HEX + 0.02 && abs(at(q.x, q.z) - q.y) < 0.012, picked = [];
+  for (const clump of TALL) {
+    let best = null, good = -9; for (const q of standing) { if (!level(q)) continue; const d = hypot(q.x - T.x, q.z - T.z), apart = picked.reduce((n, p) => min(n, hypot(p.x - q.x, p.z - q.z)), 1.3); if (apart < 0.55) continue;
+      const v = (picked.length ? apart : ((q.x - T.x) * T.sx + (q.z - T.z) * T.sz) / d) - 1.2 * abs(d - 0.78) + 0.05 * q.own; if (v > good) { good = v; best = q; } }
+    if (!best) break;
+    const near = standing.filter((q) => q !== best && level(q) && hypot(q.x - best.x, q.z - best.z) < dx * 1.2).sort((a, b) => a.own - b.own);
+    clump.forEach((h, i) => { const q = i ? near[i - 1] : best; if (!q) return; q.tall = h; q.y += h; picked.push(q); });
+  }
+  return picked;
+}
+
 // the line round where a map of the squares is below 0: the longest there is, as corners [x, z]
 function edgeOf(F) {
   const next = new Map(), at = (e) => { const h = e & 1, k = e >> 1, i = k % N, j = (k / N) | 0, a = F[k], b = F[h ? k + N : k + 1], t = a / (a - b); return [(i + 0.5 + (h ? 0 : t)) * CELL - HALF, (j + 0.5 + (h ? t : 0)) * CELL - HALF]; };
@@ -141,6 +156,7 @@ export function buildRocks(ctx) {
     }
     const q = { x: X, z: Z, y, own: c.own, i, j, o, wet, up }; grid.set(i * 1000 + j, q); standing.push(q);
   }
+  const tall = stoodUp(T, standing, { at, toWay, toRiver, dx });
   const wet = new Set(); for (let k = 0; k < N * N; k++) { const x = mid(k % N), z = mid((k / N) | 0); if (x * T.sx < 0.4 || z * T.sz < 0.4) continue; const c = T.columnAt(x, z); if (!c) continue; const q = find(...spot(c.x, c.z)); if (q) { q.squares = (q.squares || 0) + 1; drawn[k] = min(q.y - 0.02, lowest(H, k) - 0.004); wet.add(k); } }
   const corner = (x, z) => { const a = round(x * 500), c = round(z * 500); return [x + 0.017 * (hash(a, c) - 0.5), z + 0.017 * (hash(c, a + 9) - 0.5)]; };
   const beside = (q) => { const o = q.j & 1; return [[q.i + o, q.j + 1], [q.i + o - 1, q.j + 1], [q.i - 1, q.j], [q.i + o - 1, q.j - 1], [q.i + o, q.j - 1], [q.i + 1, q.j]].map(([i, j]) => find(i, j)); };
@@ -152,6 +168,7 @@ export function buildRocks(ctx) {
     const away = near.reduce((v, n, k) => { if (!n || n.y < q.y - 0.12) { const a = (60 + 60 * k) * TAU / 360; v[0] += cos(a); v[1] += sin(a); } return v; }, [0, 0]), l = hypot(...away) || 1, out = (far && edge ? 0.03 + 0.05 * hash(q.i, q.j) : edge && q.own < 0.16 ? 0.014 : 0) * (l > 0.5 ? 1 : 0);
     const first = stair.ix.length; column(stair, q.x, q.z, corners, q.y, low, { own: q.own, open, plain: q.o > 0.25, film: q.wet < 0.02 ? 0 : smooth(0.35, 0.75, hash(q.i + 3, q.j)) * (0.6 + 0.4 * smooth(0.3, 0, q.wet)), dish: 0.0015 + 0.003 * hash(q.j, q.i), lean: [away[0] / l * out, away[1] / l * out], tilt: broke ? [away[0] / l * -0.16, away[1] / l * -0.16] : far ? [0.3 * (hash(q.i, q.j + 5) - 0.5), 0.3 * (hash(q.i + 5, q.j) - 0.5)] : [0, 0] });
     if (q.o < 0.1 || q.up > 0.5) stair.hard(first, q.up > 0.5 ? 'face' : 'block');
+    if (q.tall) { for (let i = first; i < stair.ix.length; i++) (stair.throws ||= []).push(stair.ix[i]); rooted.push({ x: q.x, z: q.z, r: HEX, tall: 0 }); }
   }
 
   // --- a face of the old stone, hung along a line: [{ x, z, nx, nz, s, top, foot, back }] (`back`: rows behind its edge, [how far, how high]); shape(p, y): how far out of the line it stands there; kind(p, y)
@@ -269,13 +286,13 @@ export function buildRocks(ctx) {
   });
 
   return {
-    solids, seen, arch, blocks, columns: standing, feet,      // (feet: the lowest corners of the columns, [x, y, z]: for the stories, as the rest of this line)
+    solids, seen, arch, blocks, columns: standing.filter((q) => !q.tall), tall, feet,      // (tall: the columns that stand up out of the Stair's top, `y` their tops; feet: the lowest corners of the columns, [x, y, z]: for the stories, as the rest of this line)
     // what stands clear of the land throws its shadow away from the low light (the land's own is there already), and it is dark at its foot
     shade(q, px, m_) {
       const c = document.createElement('canvas'), n = q.canvas.width; c.width = c.height = n; const e = c.getContext('2d'), throw_ = (p, ix) => { for (let t = 0; t < ix.length; t += 3) { for (let k = 0; k < 3; k++) { const o = ix[t + k] * 3, x = p.at[o], z = p.at[o + 2], s = min(1.1, max(0, p.at[o + 1] - at(x, z)) / rise); e[k ? 'lineTo' : 'moveTo'](px(x - lx * s), px(z - lz * s)); } e.closePath(); } };
-      e.fillStyle = 'rgb(0,150,0)'; e.beginPath(); throw_(comb, comb.solid.arch || []); e.fill(); e.beginPath(); for (const p of [cliff, comb, crust]) throw_(p, p.solid.block || []); e.fill();
+      e.fillStyle = 'rgb(0,150,0)'; e.beginPath(); throw_(comb, comb.solid.arch || []); e.fill(); e.beginPath(); for (const p of [cliff, comb, crust]) throw_(p, p.solid.block || []); throw_(stair, stair.throws || []); e.fill();
       q.save(); q.filter = `blur(${0.012 * m_}px)`; q.drawImage(c, 0, 0); q.restore();
-      for (const p of [...blocks, ...(arch ? [{ ...arch.foot, r: 0.12 }] : [])]) { const r = p.r * 1.9 * m_, g = q.createRadialGradient(px(p.x), px(p.z), r * 0.3, px(p.x), px(p.z), r); g.addColorStop(0, 'rgb(0,120,0)'); g.addColorStop(1, 'rgb(0,0,0)'); q.fillStyle = g; q.fillRect(px(p.x) - r, px(p.z) - r, 2 * r, 2 * r); }
+      for (const p of [...blocks, ...tall.map((q) => ({ ...q, r: HEX * 0.8 })), ...(arch ? [{ ...arch.foot, r: 0.12 }] : [])]) { const r = p.r * 1.9 * m_, g = q.createRadialGradient(px(p.x), px(p.z), r * 0.3, px(p.x), px(p.z), r); g.addColorStop(0, 'rgb(0,120,0)'); g.addColorStop(1, 'rgb(0,0,0)'); q.fillStyle = g; q.fillRect(px(p.x) - r, px(p.z) - r, 2 * r, 2 * r); }
     },
   };
 }

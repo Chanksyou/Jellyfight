@@ -162,6 +162,8 @@
 //               whether you're on one of its threads, and spears at least every third time (its legs stick: the opening).
 //   shellwarden the Shellwarden on the Paleshore's stepped high ground (shellwarden.js), a brain the same way: it picks by where you
 //               are, and every third is its long Reach (all eight arms stick: the opening).
+//   holdfast    the Holdfast on the Morrowstrand's Black Stair (holdfast.js), a brain the same way: it keeps every hit you land (`brain.hurt`),
+//               and with its crest full it gives them back where you stood to deal them. Then it is spent: the opening.
 //
 // To the rest of the game each elite is a "proxy" enemy (enemies.addProxy), so bubbles,
 // tentacles, treasures and the minimap treat it like any other target.
@@ -200,6 +202,8 @@ export const ATTACKS = {
   shellwarden: ['reach', 'shell', 'cloak'],
   barrowback: ['snap', 'heave', 'spit', 'lure'], wrackhound: ['forerun', 'bites', 'shake'], gloamwing: ['circle', 'dive', 'clap'], wickmother: ['wick', 'breath', 'toss', 'vigil'],
   saltwright: ['jabs', 'lift', 'twice'],
+  // the Morrowstrand's
+  holdfast: ['leap', 'butt', 'sneeze', 'tail', 'hold', 'climb'],
 };
 
 const DOWN = new THREE.Vector3(0, -1, 0);
@@ -722,6 +726,9 @@ function veilcraneModel(spec) {
   return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.3, 0), r: 0.12, barY: 0.58, hitAt: new THREE.Vector3(0, 0.15, 0) };   // (hit at the belly: its breast is out of a new jelly's 30 cm Range from beside its Turn)
 }
 
+// the coast's (src/holdfast.js)
+function holdfastModel(spec) { const brain = new spec.brain(spec); return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.1, 0), r: 0.13, barY: 0.22, hitAt: new THREE.Vector3(0, 0.05, 0) }; }
+
 const BALLOON = 0.15;      // the Cream Whipper's balloons: scale of the model (about 18 cm tall, 15 cm across)
 export const BALLOON_MID = 0.6;   // the middle of a balloon's body above its knot, in its model's units (whipper-model.js: the body is 1.2 tall)
 
@@ -753,6 +760,7 @@ const KINDS = {
   lampback: { name: 'The Lampback', build: lampbackModel, down: 'lampHeal' },
   loomwalker: { name: 'The Loomwalker', build: loomwalkerModel, down: 'loomHeal' },
   shellwarden: { name: 'The Shellwarden', build: shellwardenModel, down: 'shellHeal' },
+  holdfast: { name: 'The Holdfast', build: holdfastModel, down: 'holdHeal' },      // (its sounds are the coast's: coast-sound.js)
 };
 const ONE = new THREE.Vector3(1, 1, 1);
 // the Wall Clock's attacks in 3D (m): the sweeping hand's volume and each chime's ring wall are this
@@ -910,7 +918,7 @@ class Elite {
   damage(amount, color = '#fff', feedback = {}) {
     if (this.dead || this.immune) return;
     this.hp -= amount;
-    this.hitPop = 1;
+    this.hitPop = 1; this.brain?.hurt?.(amount);      // (the Holdfast keeps what hits it)
     const heavy = amount >= 15;
     this.flinchSide = -this.flinchSide;
     this.springYV -= heavy ? 3.2 : 1.9;
