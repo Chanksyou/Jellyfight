@@ -718,6 +718,21 @@
   --mystery-tint: 1;           /* 1: a locked jelly's "?" glows in its own colour; 0: plain white, no clue */
   --pick-roll-time: 0.58;      /* seconds the Random (?) tile sweeps across unlocked jellies before landing */
   --pick-roll-steps: 10;       /* hops the Random (?) roulette makes before landing */
+  /* "Where will you wake?" (src/world-pick.js): the pick between the apartment and the new world */
+  --worlds-warm: #2b1219;      /* the screen on the apartment's side, and what its card goes into */
+  --worlds-between: #0d0a12;
+  --worlds-dark: #020a0c;      /* the new world's side */
+  --worlds-frame: #f2a65a;     /* the apartment card's chunky frame, and the shade under it */
+  --worlds-frame-deep: #9c4a26;
+  --worlds-cream: #fff4dc;     /* its name */
+  --worlds-pale: #dcf5ee;      /* the new world's name, its line, and the light behind it on each beat */
+  --worlds-mist: #93bdb6;
+  --worlds-glow: #6fe8d2;
+  --worlds-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", "Noto Serif", Georgia, serif;
+  --worlds-fps: 30;            /* frames a second each card's picture draws at */
+  --worlds-sharpness: 1.5;     /* the most picture pixels per screen pixel (each way) */
+  --worlds-sway: 0.05;         /* how far the eye drifts and follows the mouse (0: still) */
+  --worlds-dive: 0.8;          /* seconds a picked card takes to open over the screen */
   --pick-squeeze: 0.08;        /* seconds the Play button squeezes before the run starts (the start waits this long) */
   --pick-aura-fps: 30;         /* frames a second the elements round the jellies on the cards draw at */
   --pick-aura-strength: 1;     /* how bright those elements are (0 hides them) */

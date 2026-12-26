@@ -58,7 +58,8 @@ export function goToAct(act, carry = null, then = null, scene = 1) {
 // The same into a new world's act (WORLDS id), or out to the apartment's (null): another address. A new one grows on each visit
 export function goToWorld(world, then = null, act = 1, scene = 1) {
   save({ act, scene, carry: null, then });
-  nav.open(world ? `?${world}=1` : '');
+  const q = [world && `${world}=1`, EXPERIMENTS.worlds && 'worlds=1'].filter(Boolean).join('&');
+  nav.open(q && `?${q}`);
 }
 // A run kept on the device (localStorage) from the start of the act it reached, so a closed tab or a
 // phone dropping the page can pick it up again: the act 1 menu offers "Continue act N". Written as

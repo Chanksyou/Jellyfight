@@ -8,15 +8,15 @@ import { portraitLayers, freePortraitLayers } from '../jelly-portrait.js';
 // The pick screen's pictures (this and attack-preview.js) are drawn by the game's renderer into the
 // bottom-left corner of its canvas, `px` square, and copied straight onto the card's canvas (`size`
 // square): no second WebGL context, no pixel read back. paint(corner) draws; corner() points the
-// renderer at that corner. The renderer is put back as it was; exposure is the portraits'.
-export function drawToCard(R, ctx, px, size, paint) {
+// renderer at that corner. A picture that isn't square also gives its height (`tall` drawn, `high` on the card). The renderer is put back as it was; exposure is the portraits'.
+export function drawToCard(R, ctx, px, size, paint, tall = px, high = size) {
   const gl = R.domElement, ratio = R.getPixelRatio();
   const was = { target: R.getRenderTarget(), vp: R.getViewport(new THREE.Vector4()), sc: R.getScissor(new THREE.Vector4()), test: R.getScissorTest(),
     color: R.getClearColor(new THREE.Color()), alpha: R.getClearAlpha(), exposure: R.toneMappingExposure };
   try {
     R.toneMappingExposure = LOOK.num('portrait-exposure', was.exposure || 1);
-    paint(() => { R.setRenderTarget(null); R.setViewport(0, 0, px / ratio, px / ratio); R.setScissor(0, 0, px / ratio, px / ratio); R.setScissorTest(true); });
-    ctx.drawImage(gl, 0, gl.height - px, px, px, 0, 0, size, size);   // the viewport is the canvas's bottom-left corner
+    paint(() => { R.setRenderTarget(null); R.setViewport(0, 0, px / ratio, tall / ratio); R.setScissor(0, 0, px / ratio, tall / ratio); R.setScissorTest(true); });
+    ctx.drawImage(gl, 0, gl.height - tall, px, tall, 0, 0, size, high);   // the viewport is the canvas's bottom-left corner
   } finally {
     R.setRenderTarget(was.target); R.setViewport(was.vp); R.setScissor(was.sc); R.setScissorTest(was.test);
     R.setClearColor(was.color, was.alpha); R.toneMappingExposure = was.exposure;
