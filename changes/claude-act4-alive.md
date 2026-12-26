@@ -1,0 +1,4 @@
+Short: The hidden test shore is alive: mist, birds, drifting lights.
+
+fills the Morrowstrand's air, ground and sound, still only in the hidden test world (`?coast=1`). Ribbons of sea mist come in low over the sand and open round you. Small dim lights leave the Well and drift inland over your head all night. A flock of small birds wheels over the sea, and every half minute or so crosses the strand low and turns together. Sand smokes along the ground in the gusts, hoppers leap from under your feet, and on wet sand sparks of the sea's own light do.
+Every few seconds there is something small to hear: a plover far off, terns, wet sand ticking, a gust going by, and each high ground answering the wind in its own voice. The coast's wind now always blows in off the sea. All of it steps back when bugs are near. The trails no longer have a small step near the Well that stopped you until you hopped.
