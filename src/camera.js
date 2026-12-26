@@ -128,6 +128,7 @@ export class ThirdPersonCamera {
     this.fixtureHit = false;   // the last clearTo stopped at a fixture that never fades (the kitchen) or a door leaf, not a wall
     this.lift = 0;             // 0..1: how far the view has tilted steeper to look over such a fixture
     this.hills = null;         // on open land (the jungle and the Sourmere): how high the ground is at (x, z). What rises behind the jelly is looked over, not backed into
+    this.rise = 0;             // rad steeper a fight's view with `rises` looks for the same
     this.steep = 0;            // rad steeper it looks for that
     this._rayEnd = new THREE.Vector3();
     this._hit = hitSpot();
@@ -425,7 +426,7 @@ export class ThirdPersonCamera {
 
     const over = !!(k && this.hills && this.fight?.over);
     if (this.hills) {
-      const yaw = this.yaw, own = over ? this.overWay(this.viewPitch, this.currentDistance) : k && !F.rises ? 0 : this.overHills(this.viewPitch, this.currentDistance, c.maxPitch, 0.05);      // (a fight's view with `rises`: it too tilts up to look over what is behind the jelly, before it comes closer)
+      const yaw = this.yaw, own = over ? this.overWay(this.viewPitch, this.currentDistance) : k ? 0 : this.overHills(this.viewPitch, this.currentDistance, c.maxPitch, 0.05);
       this.yaw += THREE.MathUtils.clamp(this.turn * 0.2, -1, 1);   // and what the turn is about to bring round
       const want = Math.max(own, this.overHills(this.viewPitch, c.clearMin, OVERHEAD, 0.05)) - this.viewPitch;
       this.yaw = yaw;
@@ -434,6 +435,14 @@ export class ThirdPersonCamera {
       // (in a fight's view too) for the closest the lens comes, and clearTo keeps it in front of the land from there out
       this.viewPitch = over ? Math.min(OVERHEAD, this.viewPitch + this.steep) : Math.max(this.viewPitch + this.steep, this.overHills(this.viewPitch, c.clearMin, OVERHEAD, 0.01));   // (a ride's lens never comes close)
     }
+    // a fight's view with `rises` tilts up to look over what is behind the jelly before it comes any closer, and back down once it could see from a little lower
+    if (k && F.rises) {
+      const blocked = (up) => { this.dirAt(this.viewPitch + up, this._dir); return this.currentDistance - this.clearTo(this._dir, this.currentDistance) > c.clearEase + 0.01; }, most = OVERHEAD - this.viewPitch;
+      if (cut) for (this.rise = 0; this.rise < most && blocked(this.rise); this.rise += 0.1);
+      else if (blocked(this.rise)) this.rise += 4 * dt;
+      else if (this.rise > 0 && !blocked(Math.max(0, this.rise - 0.15))) this.rise -= 1.5 * dt;
+      this.rise = THREE.MathUtils.clamp(this.rise, 0, Math.max(0, most)); this.viewPitch += this.rise * k;
+    } else this.rise = 0;
     this.dirAt(this.viewPitch, this._dir);
     // Clearance: in, gliding, before a wall would be in the way, back out after a pause (the view's
     // yaw and tilt are never touched: only how far along them the camera sits)
