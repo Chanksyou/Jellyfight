@@ -18,7 +18,7 @@ story('shore/the-first-minute-is-alive', {
   shore: true,
   setup() { fresh({ waves: true }); },
   play() {
-    const S = shore(), go = walker(), kinds = {}, asleep = S.awake.every((a) => a === 0); let looks = 0, moving = 0, two = 0, still = 0, longest = 0, most = 0;
+    const S = shore(), go = walker(), kinds = {}, asleep = S.awake.toArray().every((a) => a === 0); let looks = 0, moving = 0, two = 0, still = 0, longest = 0, most = 0;
     for (let i = 0; i < 3600; i++) {
       go(); if (i % 30) continue;
       const there = S.living().filter((a) => a.moving), of = new Set(there.map((a) => a.kind)); looks++; for (const k of of) kinds[k] = (kinds[k] ?? 0) + 1;
