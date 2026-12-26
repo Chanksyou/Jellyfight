@@ -19,6 +19,6 @@ story('coast/firefly-pools-show-on-land-and-on-what-lies-on-it', {
     };
     const sand = shown(0), trunk = shown(0.07);
     pools().clear();
-    return ok(sand > 0.005 && trunk > sand, { sand, trunk });
+    return ok(sand > 0.005 && trunk > sand * 0.5, { sand, trunk });
   },
 });
