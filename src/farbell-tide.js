@@ -42,25 +42,31 @@ uniform vec4 uNear, uTall, uDark; uniform vec2 uLandWay; uniform vec3 uDeepSea, 
 vec4 sidesOf(vec2 l) { vec4 w = smoothstep(0.55, 0.85, vec4(l.x, -l.x, l.y, -l.y)); return w / max(1e-4, w.x + w.y + w.z + w.w); }
 float gapAt(vec2 l) { return smoothstep(0.8, 0.99, towardSun(l)); }      // (they stand lower and further off where the light is coming from)
 float outAt(vec2 l) { return uWallLook.y + 2.0 * gapAt(l) + 2.4 * (texture2D(uNoise, l * 0.21 + 0.37).r - 0.5) + 0.7 * (texture2D(uNoise, l * 0.8 + 0.1).g - 0.5); }
-float highAt(vec2 l) { return uWallLook.x * (1.0 - 0.62 * gapAt(l)) * (1.0 + 0.5 * (texture2D(uNoise, l * 0.12 + 0.71).g - 0.5)); }
+float highAt(vec2 l) { return uWallLook.x * (1.0 - 0.62 * gapAt(l)) * (1.0 + 0.4 * (texture2D(uNoise, l * 0.07 + 0.71).g - 0.5)); }
 float roundAt(vec2 l) { return atan(dot(l, vec2(-uLandWay.y, uLandWay.x)), -dot(l, uLandWay)) * 0.159155 + 0.5; }      // 0..1 once round, its seam on the land's side
-// what is seen of a wall of water: u once round, y m up it, H: how high it is there, d: the way it is looked at. over: above 0 past its torn edge
-vec3 wallAt(vec2 l, float u, float y, float H, vec3 d, float dark, float go, float fine, out float over) {
-  float still = 1.0 - 0.92 * dark, v = y / max(0.05, H);
-  vec4 a = texture2D(uNoise, vec2(u * 7.0, y * 0.11 + uT * 0.03 * still)), b = texture2D(uNoise, vec2(u * 29.0, y * 0.21 + uT * 0.1 * still + a.r * 0.2)), c = texture2D(uNoise, vec2(u * 83.0, y * 0.42 + uT * 0.24 * still + b.g * 0.15));
-  float torn = 0.16 * (texture2D(uNoise, vec2(u * 6.0 + uT * 0.004 * still, uT * 0.017 * still)).g - 0.35) + (0.035 + 0.1 * go) * (texture2D(uNoise, vec2(u * 31.0, uT * 0.05 * still)).r - 0.4) + 0.02 * (c.b - 0.5) * fine; over = v - (1.0 - max(0.0, torn));
-  float down = max(0.0, -over), swells = texture2D(uNoise, vec2(u * 13.0 + 0.1 * a.r, y * 0.3 + 0.16 * a.b - uT * 0.012 * still)).g, thin = 0.72 * exp(-down * (7.5 - 4.0 * go)) + 0.28 * exp(-down * (2.2 - go)), run = smoothstep(0.3, 0.7, a.g * 0.3 + b.g * 0.2 + c.g * 0.12 + swells * 0.38);
-  vec3 behind = skyAt(normalize(vec3(d.x + 0.2 * (b.r - 0.5), 0.03 + 0.1 * thin + 0.06 * (a.b - 0.5), d.z + 0.2 * (c.r - 0.5))));
-  vec3 col = uDeepSea * (uSky * 0.55 + uUnder * 0.4) * (0.55 + 0.7 * run) + uShoal * uSky * 0.07 * run * (0.3 + 0.7 * v);
-  col = mix(col, uShoal * (behind * 1.8 + uSky * 0.75) * (0.6 + 1.1 * run) + behind * 0.2 * thin, min(0.95, uWallLook.z * thin * (0.6 + 0.6 * run)) * (1.0 - 0.9 * dark));
-  col += behind * (1.0 - 0.8 * dark) * smoothstep(0.6, 0.76, c.g * 0.4 + b.r * 0.4 + a.b * 0.2) * 0.09 * (0.35 + 0.65 * v);      // (what runs down it catches the sky)
+// what is seen of a wall of water: u once round, v up it (its lip at about 0.86), y the same in m, H: how high it is there, d: the way it is looked at, go: how far it has come. over: above 0 past its lip
+vec3 wallAt(vec2 l, float u, float v, float y, float H, vec3 d, float dark, float go, float fine, out float over) {
+  float still = uT * (1.0 - 0.92 * dark), m = u * 44.0;
+  vec4 a = texture2D(uNoise, vec2(m * 0.09 + 0.006 * still, y * 0.17 - 0.008 * still)), b = texture2D(uNoise, vec2(m * 0.33 + 0.2 * a.r, y * 0.42 + 0.3 * a.b - 0.02 * still)), c = texture2D(uNoise, vec2(m * 1.1, y * 0.9 + 0.09 * still + 0.2 * b.g)), s = texture2D(uNoise, vec2(m * 1.7 + 0.25 * a.g, y * 0.16 + 0.12 * still));
+  // its lip: long slow swells, and only the finest of it torn
+  over = v - 0.86 - 0.2 * (texture2D(uNoise, vec2(m * 0.021 + 0.004 * still, 0.008 * still)).g - 0.5) - (0.016 + 0.2 * go) * (texture2D(uNoise, vec2(m * 0.27, 0.03 * still)).r - 0.5) - (0.006 * fine + 0.12 * go) * (c.b - 0.5);
+  float sheet_ = texture2D(uNoise, vec2(m * 0.05 + 0.003 * still, y * 0.2 + 0.3 * a.r - 0.01 * still)).g, down = max(0.0, -over), band = exp(-down * (4.0 - 1.6 * go)), lip = exp(-down * 11.0); vec2 g = (a.gb - 0.5) * 0.9 + (b.rg - 0.5) * 0.6 + (c.rg - 0.5) * 0.25 * fine;
+  // what comes through it: the sky behind, bent by it, most where it is thin
+  vec3 behind = skyAt(normalize(vec3(d.x - l.y * g.x * 0.25, 0.04 + 0.12 * band + 0.05 * g.y, d.z + l.x * g.x * 0.25))), col = uDeepSea * (uSky * 0.5 + uUnder * 0.35) * (0.3 + 0.9 * v) * (0.5 + 0.7 * sheet_ + 0.3 * b.g);
+  col = mix(col, uShoal * (behind * 2.3 + uSky * 0.65) * (0.35 + 1.1 * sheet_ + 0.25 * b.g), min(0.95, uWallLook.z * band * (0.62 + 0.75 * sheet_)) * (1.0 - 0.9 * dark)); col += (uShoal * behind * 0.7 * band * smoothstep(0.16, 0.0, abs(b.r + 0.2 * (c.g - 0.5) - 0.5)) + behind * 0.34 * lip) * (1.0 - 0.9 * dark);
+#ifdef SKIN
+  // and what lies on it: the sky in its slow swells, the moon, the streams that run down it
+  { vec3 n = normalize(vec3(-l.x - l.y * g.x * 0.45, 0.16 + 0.45 * g.y, -l.y + l.x * g.x * 0.45)), r = reflect(d, n); r.y = abs(r.y) + 0.01; r = normalize(r); float glance = 0.05 + 0.4 * pow(1.0 - clamp(-dot(n, d), 0.0, 1.0), 3.0); col = mix(col, skyAt(r) * 0.85, glance * (1.0 - 0.6 * dark)); col += uMoon * pow(max(0.0, dot(r, uMoonDir)), 90.0) * 0.05 * (1.0 - dark); }
+#endif
+  col += (behind * 0.07 + uSky * 0.05) * smoothstep(0.48, 0.8, s.r * 0.6 + s.b * 0.25 + c.r * 0.15) * smoothstep(0.02, 0.3, down) * (0.25 + 0.75 * v) * (1.0 - 0.8 * dark);
   // the drowned are in it too, hung at all heights, dim
-  vec2 g = vec2(u * 74.0, y * 1.75 + 0.03 * uT * still), k = floor(g); float own = fract(sin(dot(k, vec2(12.99, 78.23))) * 43758.5); if (own > 0.6) { float o = fract(own * 57.3), beat = sin(uT * (0.9 + o) + own * 40.0); vec2 e = (fract(g) - vec2(0.25 + 0.5 * o, 0.5 + 0.3 * fract(own * 23.0))) / (0.09 + 0.06 * fract(own * 91.7)); e.x /= 1.0 + 0.1 * beat; float r = length(e * vec2(1.0, 1.15)), dome = smoothstep(1.05, 0.75, r) * smoothstep(-0.5, -0.25, e.y), tail = smoothstep(0.75, 0.0, abs(e.x + 0.18 * sin(e.y * 2.0 + uT * 0.8 + o * 9.0))) * smoothstep(-3.6, -0.8, e.y) * smoothstep(-0.2, -0.6, e.y) * (0.35 + 0.65 * smoothstep(0.1, 0.9, 0.5 + 0.5 * sin(e.x * 13.0 + sin(e.y * 1.6 + uT * 0.6))));
-    col += uLoosed * uEmit * uWallLook.w * (dome * (0.3 + 0.7 * smoothstep(0.3, 0.95, r)) + 0.35 * tail) * (0.35 + 0.65 * o) * smoothstep(0.03, 0.16, down) * smoothstep(0.12, 0.3, y) * (1.0 - 0.7 * dark); }
-  // its edge, and what has just come off it: white, and lit from behind
-  float froth = smoothstep(0.028 + 0.16 * go, 0.0, down + 0.02 * (c.r - 0.5)) * (0.45 + 0.55 * smoothstep(0.35, 0.6, b.b)) + (0.5 + 0.6 * go) * smoothstep(0.52, 0.72, texture2D(uNoise, vec2(u * 47.0, y * 0.16 + uT * 0.12 * still)).r * 0.6 + c.b * 0.4) * exp(-down * (6.0 - 3.5 * go)); col = mix(col, uFoam * (behind * 1.05 + uSky * 0.34), clamp(froth, 0.0, 1.0) * (1.0 - 0.75 * dark));
+  vec2 q = vec2(m * 1.68, y * 1.75 + 0.03 * still), k = floor(q); float own = fract(sin(dot(k, vec2(12.99, 78.23))) * 43758.5); if (own > 0.68) { float o = fract(own * 57.3), beat = sin(uT * (0.9 + o) + own * 40.0); vec2 e = (fract(q) - vec2(0.25 + 0.5 * o, 0.5 + 0.3 * fract(own * 23.0))) / (0.08 + 0.06 * fract(own * 91.7)); e.x /= 1.0 + 0.1 * beat; float r = length(e * vec2(1.0, 1.15)), dome = smoothstep(1.1, 0.65, r) * smoothstep(-0.5, -0.2, e.y), tail = smoothstep(0.75, 0.0, abs(e.x + 0.18 * sin(e.y * 2.0 + uT * 0.8 + o * 9.0))) * smoothstep(-3.6, -0.8, e.y) * smoothstep(-0.2, -0.6, e.y) * (0.35 + 0.65 * smoothstep(0.1, 0.9, 0.5 + 0.5 * sin(e.x * 13.0 + sin(e.y * 1.6 + uT * 0.6))));
+    col += uLoosed * uEmit * uWallLook.w * (dome * (0.35 + 0.65 * smoothstep(0.3, 0.95, r)) + 0.35 * tail) * (0.3 + 0.7 * o) * smoothstep(0.03, 0.16, down) * smoothstep(0.12, 0.3, y) * (1.0 - 0.7 * dark) * (1.0 - go); }
+  // white: a thread of it along the lip; and when it runs in, all down its face, and boiling at its foot
+  float lace = min(abs(b.g + 0.5 * (c.r - 0.5) - 0.5), abs(c.g - 0.5) * 1.2), white = smoothstep(0.03 + 0.25 * go, 0.0, down + 0.05 * (c.r - 0.5)) * mix(smoothstep(0.42, 0.66, b.b * 0.6 + c.g * 0.4) * 0.8, 1.0, go) + go * (smoothstep(0.01 + 0.15 * go * go, 0.0, lace) * (0.15 + 0.85 * go * go) + smoothstep(0.3 + 0.4 * go, 0.0, y / max(0.3, H) + 0.7 * (b.r - 0.5)) * (0.5 + 0.5 * c.g));
+  col = mix(col, uFoam * (behind * 0.7 + uSky * 0.55) * (0.72 + 0.56 * c.r), clamp(white, 0.0, 1.0) * (1.0 - 0.8 * dark));
   // and mist lies at the foot of it
-  float low = (1.0 - dark) * smoothstep(0.55 * (0.4 + 1.2 * texture2D(uNoise, vec2(u * 9.0 + uT * 0.006, uT * 0.011)).r), 0.0, y); col = mix(col, uFoam * (behind * 0.8 + uSky * 0.3), go * (1.0 - dark) * smoothstep(0.16, 0.02, y + 0.12 * (c.g - 0.5)) * smoothstep(0.3, 0.6, b.g * 0.6 + c.r * 0.4)); return mix(col, uMist * 0.55 + behind * 0.14, 0.7 * low * (1.0 - 0.75 * go));
+  float low = (1.0 - dark) * smoothstep(0.5 * (0.4 + 1.2 * texture2D(uNoise, vec2(u * 9.0 + uT * 0.006, uT * 0.011)).r), 0.0, y); return mix(col, uMist * 0.55 + behind * 0.14, 0.6 * low * (1.0 - go));
 }`;
 const HEAD = `#include <common>\n#include <logdepthbuf_pars_vertex>\n${SHARED}\n${SKY}\n`, PARS = `#include <common>\n#include <logdepthbuf_pars_fragment>\n${SHARED}\n${SKY}\n`;
 const AIR = /* glsl */`float seaAir(float far) { return 1.0 - (1.0 - hazeAt(min(far, 4.0))) * exp(-max(0.0, far - 4.0) * 0.02); }`;
@@ -70,22 +76,30 @@ const WALL_V = /* glsl */`${HEAD}uniform float uFloor;${STAND}
 varying vec4 vL; varying vec3 vAt, vIs;
 void main() {
   float v = position.y, a = position.x; vec2 l = vec2(cos(a) * -uLandWay.x - sin(a) * uLandWay.y, cos(a) * -uLandWay.y + sin(a) * uLandWay.x); vec4 w = sidesOf(l); float R = outAt(l), H = highAt(l) * dot(w, uTall); H *= 1.0 + 0.7 * smoothstep(0.7, 1.0, dot(w, uNear)) * (texture2D(uNoise, vec2(a * 2.3, uT * 0.03)).g - 0.5);
-  vec4 n = w * uNear; float go = clamp(n.x + n.y + n.z + n.w, 0.0, 1.0); vec2 p = l * R, in_ = normalize(-l * (1.0 - go) + vec2(w.y - w.x, w.w - w.z) * go + 1e-5); p -= p * min(vec2(n.x + n.y, n.z + n.w), 1.0); float past = max(0.0, n.x + n.y + n.z + n.w - 1.0); in_ = normalize(mix(in_, uLandWay, smoothstep(0.0, 0.25, past)) + 1e-5); p += uLandWay * past * 8.0;      // (and once past the middle it washes out over the land's side)
-  float face = min(v, 1.0), top = max(0.0, v - 1.0), u = a * 0.159155 + 0.5, swing = texture2D(uNoise, vec2(u * 5.0, face * 0.2 + uT * 0.013)).r - 0.5;
-  p += in_ * (0.55 * pow(1.0 - face, 2.5) * min(1.0, H) + (0.06 + 0.42 * go) * face * face * face * H + 0.6 * swing * (1.0 - 0.4 * go) + go * 0.3 * (texture2D(uNoise, vec2(u * 23.0, 0.3 + uT * 0.05)).g - 0.5) - top * 1.6); vAt = vec3(p.x, uFloor + H * (face - 0.12 * top), p.y); vL = vec4(l, u, v); vIs = vec3(H, dot(w, uDark), go);
+  vec4 n = w * uNear / max(0.02, dot(w, step(0.001, uTall))); float s = n.x + n.y + n.z + n.w, go = clamp(s, 0.0, 1.0), past = max(0.0, s - 1.0); vec2 p = l * R, in_ = normalize(-l * (1.0 - go) + vec2(w.y - w.x, w.w - w.z) * go + 1e-5); in_ = normalize(mix(in_, uLandWay, smoothstep(0.0, 0.25, past)) + 1e-5); p -= p * min(vec2(n.x + n.y, n.z + n.w), 1.0); p += uLandWay * past * 8.0;      // (and once past the middle it washes out over the land's side)
+  // it topples as it comes: its lip is thrown forward and falls, and over the middle there is only a low sheet of it left
+  float face = min(v, 1.0), top = max(0.0, v - 1.0), u = a * 0.159155 + 0.5, m = u * 44.0, over_ = smoothstep(0.1, 0.6, go), uneven = texture2D(uNoise, vec2(m * 0.21, uT * 0.04)).g, swing = texture2D(uNoise, vec2(u * 5.0, face * 0.2 + uT * 0.013)).r - 0.5; H *= mix(1.0, 0.02, smoothstep(0.45, 1.0, go + 0.25 * (uneven - 0.5) * go * (1.0 - go) * 4.0));
+  float throw_ = (0.07 + 1.0 * over_ * (0.4 + 1.2 * uneven)) * pow(face, 3.5) * H, foot = 0.6 * swing * (1.0 - 0.4 * go) + go * (0.45 * (texture2D(uNoise, vec2(m * 0.31, 0.3 + uT * 0.05)).g - 0.5) + 0.22 * (texture2D(uNoise, vec2(m * 1.1, uT * 0.09)).r - 0.5));
+  p += in_ * (0.55 * pow(1.0 - face, 2.5) * min(1.0, H) + throw_ + foot - top * 1.6); vAt = vec3(p.x, uFloor + H * (face - 0.12 * top - 0.42 * over_ * smoothstep(0.7, 1.0, face) * exp(-top * 1.5)), p.y); vL = vec4(l, u, v); vIs = vec3(H, dot(w, uDark), go);
   vec4 mvPosition = viewMatrix * vec4(vAt, 1.0); gl_Position = projectionMatrix * mvPosition;
   #include <logdepthbuf_vertex>
 }`;
-const WALL_F = /* glsl */`${PARS}uniform float uFloor;${STAND}
+const WALL_F = /* glsl */`#define SKIN
+${PARS}uniform float uFloor;${STAND}
 ${AIR}
 varying vec4 vL; varying vec3 vAt, vIs;
 void main() {
   #include <logdepthbuf_fragment>
-  if (vIs.x < 0.03) discard; vec3 eye = vAt - cameraPosition; float far = length(eye), over; vec3 d = eye / far, col = wallAt(vL.xy, vL.z, vAt.y - uFloor, vIs.x, d, vIs.y, vIs.z, smoothstep(12.0, 5.0, far), over);
-  float low = smoothstep(0.6, 0.15, vIs.x), past = smoothstep(0.85, 1.0, vIs.z), on_ = past * max(low, smoothstep(1.0, 1.25, vL.w)); if (on_ > 0.0) { vec2 q = vAt.xz - uLandWay * uT * 0.5; vec4 a = texture2D(uNoise, q * 0.7), b = texture2D(uNoise, q * 2.9 + 0.3); vec3 n = normalize(vec3((a.r - 0.5) * 0.5 + (b.g - 0.5) * 0.3, 1.0, (a.b - 0.5) * 0.5 + (b.r - 0.5) * 0.3)), r = reflect(d, n); r.y = abs(r.y); float glance = 0.05 + 0.95 * pow(1.0 - clamp(-dot(n, d), 0.0, 1.0), 4.0), lace = smoothstep(0.11, 0.02, min(abs(a.g + 0.4 * (b.b - 0.5) - 0.5), abs(b.r - 0.5) * 1.6)); vec3 on = mix(uDeepSea * uSky * 0.8 + uShoal * uSky * 0.12, skyAt(r), glance); col = mix(col, mix(on, uFoam * (uSky * 0.9 + 0.03), clamp(lace * 0.7 + low * 0.3 * a.r, 0.0, 1.0)), on_); if (vL.w > 1.0) over = mix(over, -1.0, step(0.99, past)); }      // (what follows the crest is seen from above)
-  float px = fwidth(over); if (over > px || (vIs.z > 0.0 && vAt.y - uFloor < 0.09 * vIs.z * min(1.0, vIs.x * 3.0) * texture2D(uNoise, vAt.xz * 2.1 + uT * 0.05).g - 0.02)) discard;      // (and running in, its foot is torn too)
+  if (vIs.x < 0.02) discard; vec3 eye = vAt - cameraPosition; float far = length(eye), y = vAt.y - uFloor, go = vIs.z, over; vec3 d = eye / far, col = wallAt(vL.xy, vL.z, min(vL.w, 1.0), y, vIs.x, d, vIs.y, go, smoothstep(12.0, 5.0, far), over);
+  // what follows the lip, and all of it once it is low: broken water seen from above, that the floor shows through as it drains
+  float low = smoothstep(0.7, 0.2, vIs.x) * smoothstep(0.5, 0.9, go), on_ = max(low, smoothstep(1.0, 1.2, vL.w) * smoothstep(0.05, 0.3, go)) * smoothstep(0.25, 0.75, abs(normalize(cross(dFdx(vAt), dFdy(vAt)) + 1e-9).y) + smoothstep(0.3, 0.1, vIs.x)); if (vL.w > 1.03 && go < 0.02) discard;
+  if (on_ > 0.0) { vec2 q = vAt.xz - uLandWay * uT * 0.35; vec4 a = texture2D(uNoise, q * 0.6), b = texture2D(uNoise, q * 2.3 + 0.3 * a.r), c = texture2D(uNoise, q * 7.0); vec3 n = normalize(vec3((a.r - 0.5) * 0.5 + (b.g - 0.5) * 0.3, 1.0, (a.b - 0.5) * 0.5 + (b.r - 0.5) * 0.3)), r = reflect(d, n); r.y = abs(r.y); float glance = 0.05 + 0.95 * pow(1.0 - clamp(-dot(n, d), 0.0, 1.0), 4.0), lace = min(abs(a.g + 0.5 * (b.b - 0.5) - 0.5), abs(b.r + 0.3 * (c.g - 0.5) - 0.5)), web = smoothstep(0.13, 0.03, lace + 0.05 * (c.r - 0.5));
+    if (low > 0.0 && lace + 0.12 * mix(0.5, c.b, smoothstep(6.0, 2.0, far)) > (0.05 + 5.0 * max(0.0, vIs.x - 0.02)) * mix(1.0, smoothstep(0.98, 1.35, vL.w + 0.35 * (a.r - 0.5)), low) + (1.0 - low)) discard;
+    col = mix(col, mix(uDeepSea * uSky * 0.7 + uShoal * uSky * 0.15 + skyAt(r) * glance, uFoam * (uSky * 0.85 + 0.02) * (0.7 + 0.6 * c.r), web * 0.85), on_); over = mix(over, -1.0, step(0.05, on_)); }
+  // spray stands off the lip, and the wind takes it: against the sky, which is all there is behind it
+  float px = fwidth(over); if (over > -px) { float up = max(0.0, over), blown = texture2D(uNoise, vec2(vL.z * 44.0 * 0.4 - up * 1.2 - uT * 0.03, up * 1.6 - uT * 0.05)).r * 0.6 + texture2D(uNoise, vec2(vL.z * 44.0 * 1.7 - up * 3.0 - uT * 0.09, up * 5.0)).g * 0.4, spray = smoothstep(0.14, 0.0, up) * smoothstep(0.34, 0.7, blown + 0.25 * smoothstep(0.05, 0.0, up)) * (1.0 - vIs.y) * (1.0 - smoothstep(0.02, 0.3, go)); if (over > px && (spray < 0.02 || vL.w > 0.999)) discard; vec3 sky = skyAt(d); col = mix(col, mix(sky, uFoam * (sky * 0.9 + uSky * 0.35), spray * 0.6), clamp(0.5 + 0.5 * over / px, 0.0, 1.0)); }
+  if (go > 0.0 && vL.w < 0.5 && y < 0.14 * go * min(1.0, vIs.x * 2.0) * texture2D(uNoise, vAt.xz * 2.1 + uT * 0.05).g - 0.02) discard;      // (and running in, its foot is torn too)
   vec3 j = uJ - vAt; col += uJellyColor * uJellyLight * 0.05 / (dot(j, j) + 0.1); col = mix(col, hazeOf(d), seaAir(far) * 0.3);
-  if (over > -px) col = mix(col, skyAt(d), clamp(0.5 + 0.5 * over / px, 0.0, 1.0));      // (its edge is soft against the sky, which is all there is behind it)
   gl_FragColor = vec4(col, 1.0);${END}}`;
 
 // --- the floor
@@ -103,11 +117,11 @@ float bedAt(vec2 p) {      // (coast-sea.js: the ground as a curve, so that the 
 vec3 liesAt(vec3 p, vec3 r, float fine) {
   vec3 col = skyAt(r); float flat_ = max(1e-4, length(r.xz)); vec2 l = r.xz / flat_, to = normalize(p.xz + l * 9.0); float b = dot(p.xz, l), c = dot(p.xz, p.xz), t = 0.0, R;
   for (int i = 0; i < 2; i++) { R = outAt(to); t = -b + sqrt(max(0.0, b * b - c + R * R)); to = normalize(p.xz + l * t); }
-  vec4 w = sidesOf(to), n = w * uNear; float go = 0.0;
-  if (dot(uNear, vec4(1.0)) > 0.001) for (int i = 0; i < 4; i++) { float k = uNear[i], s = i == 0 || i == 2 ? 1.0 : -1.0; if (k < 0.001) continue; vec2 e = i < 2 ? vec2(s, 0.0) : vec2(0.0, s); float on = dot(l, e), q = (outAt(e) * (1.0 - k) - dot(p.xz, e)) / max(1e-3, on); vec2 at = p.xz + l * q; if (on > 0.01 && q > 0.0 && q < t && abs(dot(at, e.yx)) < 5.0) { t = q; to = normalize(vec2(e * outAt(e)) + at - e * dot(at, e)); w = sidesOf(to); go = k; } }
-  float H = highAt(to) * dot(w, uTall), y = r.y / flat_ * t; if (H > 0.03 && y < H) { float over; vec3 wall = wallAt(to, roundAt(to), y, H, r, dot(w, uDark), go, fine, over); col = mix(mix(wall, hazeOf(r), 0.1), col, smoothstep(-0.02, 0.02, over)); }
+  vec4 w = sidesOf(to), n = w * uNear; float go = 0.0, ends = 1.0;
+  if (dot(uNear, vec4(1.0)) > 0.001) for (int i = 0; i < 4; i++) { float k = uNear[i], s = i == 0 || i == 2 ? 1.0 : -1.0; if (k < 0.001) continue; vec2 e = i < 2 ? vec2(s, 0.0) : vec2(0.0, s); float on = dot(l, e), q = (outAt(e) * (1.0 - k) - dot(p.xz, e)) / max(1e-3, on); vec2 at = p.xz + l * q; if (on > 0.01 && q > 0.0 && q < t && abs(dot(at, e.yx)) < 5.0) { t = q; to = normalize(vec2(e * outAt(e)) + at - e * dot(at, e)); w = sidesOf(to); go = k; ends = smoothstep(4.8, 3.2, abs(dot(at, e.yx))); } }
+  float H = highAt(to) * ends * dot(w, uTall) * mix(1.0, 0.02, smoothstep(0.45, 1.0, go)), y = r.y / flat_ * t; if (H > 0.03 && y < H) { float over; vec3 wall = wallAt(to, roundAt(to), y / H, y, H, r, dot(w, uDark), go, fine, over); col = mix(mix(wall, hazeOf(r), 0.1), col, smoothstep(-0.02, 0.02, over)); }
   // the land that is left, dark against that: a few steps along the look, where it goes by a corner
-  vec2 end = p.xz + l * (-b + sqrt(max(0.0, b * b - c + 14.4))); float corner = min(abs(end.x), abs(end.y)); if (corner > 0.9 || dot(end, uLandWay) > 2.0) { float dark = 0.0; for (int i = 0; i < 5; i++) { float s = -b + sqrt(max(0.0, b * b - c + pow(2.7 + 0.38 * float(i), 2.0))), up = texture2D(uLand, onMap(p.xz + l * s)).r - uFloor; dark = max(dark, smoothstep(-0.05, 0.05, up - 0.03 - r.y / flat_ * s)); } col = mix(col, mix(uSandB * (uSky * 0.5 + uUnder * 0.25) * 0.55, hazeOf(r), 0.22), dark * 0.95); }
+  vec2 end = p.xz + l * (-b + sqrt(max(0.0, b * b - c + 14.4))); float corner = min(abs(end.x), abs(end.y)); if (corner > 0.9 || dot(end, uLandWay) > 2.0) { float dark = 0.0; for (int i = 0; i < 5; i++) { float s = -b + sqrt(max(0.0, b * b - c + pow(2.7 + 0.38 * float(i), 2.0))), up = texture2D(uLand, onMap(p.xz + l * s)).r - uFloor; dark = max(dark, smoothstep(-0.09, 0.09, up - 0.05 - r.y / flat_ * s + 0.12 * (texture2D(uNoise, (p.xz + l * s) * 0.9).r - 0.5))); } col = mix(col, mix(uSandB * (uSky * 0.5 + uUnder * 0.25) * 0.55, hazeOf(r), 0.22), dark * 0.8); }
   return col;
 }
 void main() {
@@ -119,21 +133,21 @@ void main() {
   if (max(abs(p.x), abs(p.y)) < ${f(HALF - CELL / 2)}) { float bed = bedAt(p) - uFloor; edge = 0.0016 - 0.0012 * b.g - 0.0009 * c.g - bed; if (edge < 0.0) discard; edge = smoothstep(0.0, 0.0011, edge); }
   else { float up = dot(p, uLandWay), along = dot(p, vec2(-uLandWay.y, uLandWay.x)), inland = up - 4.6 - 0.5 * max(0.0, abs(along) - 4.0) + 2.2 * (texture2D(uNoise, p * 0.043).r - 0.5) + 0.5 * (a.g - 0.5); if (inland > -0.05) discard; }
   // the sand: ripples of it a few cm apart, that wander, fork and die out; the water lies in their troughs, and here and there over all of it
-  vec2 way = normalize(uLandWay + 0.55 * (vec2(a.r, a.b) - 0.5) * 2.0); float s = dot(p, uLandWay) * 31.0 + 6.0 * (a.g - 0.5) + 1.1 * (b.g - 0.5) + 0.3 * (c.r - 0.5), ridge_ = 0.5 + 0.5 * sin(s * 6.28318), seen = smoothstep(0.014, 0.004, px), high = pow(ridge_, 1.5) * (0.4 + 0.9 * b.a) + 0.35 * (c.b - 0.5), dry = smoothstep(0.42, 0.62, a.a * 0.55 + b.b * 0.45 + uFloorLook.y - 0.5 + 0.5 * (1.0 - edge));
+  vec2 way = normalize(uLandWay + 0.55 * (vec2(a.r, a.b) - 0.5) * 2.0); float s = dot(p, uLandWay) * 34.0 + 5.0 * (a.g - 0.5) + 0.9 * (b.g - 0.5) + 0.3 * (c.r - 0.5), ridge_ = 0.5 + 0.5 * sin(s * 6.28318), seen = smoothstep(0.014, 0.004, px), high = pow(ridge_, 1.5) * (0.4 + 0.9 * b.a) + 0.35 * (c.b - 0.5), dry = smoothstep(0.42, 0.62, a.a * 0.55 + b.b * 0.45 + uFloorLook.y - 0.5 + 0.5 * (1.0 - edge));
   float out_ = smoothstep(0.52, 0.72, high * dry * seen + (1.0 - seen) * 0.2 * dry), slope = cos(s * 6.28318) * seen * (0.4 + 0.9 * b.a);
   // the water: glass, or stirred; and where it slides, long streaks go with it
   vec3 wave = rippleAt(p); float slide = length(uSlide), loose = 1.0 - uStill; vec2 swell = (texture2D(uNoise, (p - uSlid) * 0.9 + uT * vec2(0.012, -0.008)).ga - 0.5) * 0.9 + (texture2D(uNoise, (p - uSlid) * 3.3 - uT * vec2(0.02, 0.015)).gb - 0.5) * 0.5;
   vec2 tilt = swell * (0.012 * uFloorLook.w + 0.09 * loose + 0.05 * min(1.0, slide)) - wave.xy * 0.34 * (1.0 - 0.6 * out_); float streak = 0.0;
   if (slide > 0.01) { vec2 e = uSlide / slide, q = p - uSlid; streak = smoothstep(0.52, 0.72, texture2D(uNoise, vec2(dot(q, e) * 0.35, dot(q, vec2(-e.y, e.x)) * 4.2)).g * 0.65 + texture2D(uNoise, vec2(dot(q, e) * 1.1, dot(q, vec2(-e.y, e.x)) * 11.0)).b * 0.35) * min(1.0, slide * 1.6); tilt += vec2(-e.y, e.x) * (streak - 0.4) * 0.05 * min(1.0, slide); }
   if (uDraw > 0.01) { float u = roundAt(p / max(r0, 1e-3)), k = min(1.0, uDraw * 1.6), s2 = smoothstep(0.52, 0.72, textureLod(uNoise, vec2((r0 + uDrew) * 0.35, u * 19.0), 0.0).g * 0.65 + textureLod(uNoise, vec2((r0 + uDrew) * 1.1, u * 53.0), 0.0).b * 0.35) * k * smoothstep(0.1, 0.4, r0); streak = max(streak, s2); tilt += vec2(-p.y, p.x) / max(r0, 0.1) * (s2 - 0.4 * k) * 0.05; }      // (and where it is drawn to the middle they all run in there)
-  tilt -= uLandWay * slope * 0.16 * out_; vec3 n = normalize(vec3(tilt.x, 1.0, tilt.y)), r = reflect(-v, n); r.y = max(0.004, abs(r.y)); r = normalize(r);
-  float look = clamp(dot(n, v), 0.0, 1.0), glance = 0.03 + 0.97 * pow(1.0 - look, 4.4);
+  tilt -= uLandWay * slope * 0.05 * out_; vec3 n = normalize(vec3(tilt.x, 1.0, tilt.y)), r = reflect(-v, n); r.y = max(0.004, abs(r.y)); r = normalize(r);
+  float look = clamp(dot(n, v), 0.0, 1.0), glance = 0.1 + 0.9 * pow(1.0 - look, 3.2);
   // the sand under it, wet and dark, lit by the sky, the low light and the jelly
   vec3 up = normalize(vec3(-uLandWay.x * slope * 0.4 + (c.g - 0.5) * 0.3, 1.0, -uLandWay.y * slope * 0.4 + (c.a - 0.5) * 0.3)), j = uJ + vec3(0.0, 0.07, 0.0) - vAt; float dj = dot(j, j);
   vec3 L = mix(uUnder, uSky, up.y * 0.5 + 0.5) * uNight * 0.8 + uMoon * max(0.0, dot(up, uMoonDir) * 0.86 + 0.06) + uJellyColor * uJellyLight * 1.25 / (dj + uJellySoft.x) * mix(uJellySoft.y, 1.0, max(0.0, dot(j / sqrt(dj + 1e-6), up)));
-  vec3 sand = mix(uSandA, uSandB, clamp(0.35 + 0.6 * (b.g - 0.5) + 0.5 * (a.g - 0.5) + 0.22 * (high - 0.5) * seen + 0.35 * (c.b - 0.5), 0.0, 1.0)) * uFloorLook.x * mix(0.85, 1.0, out_) * (1.0 - 0.22 * smoothstep(0.35, 0.1, ridge_) * seen * dry) * L;
+  vec3 sand = mix(uSandA, uSandB, clamp(0.35 + 0.6 * (b.g - 0.5) + 0.5 * (a.g - 0.5) + 0.16 * (high - 0.5) * seen * dry + 0.22 * (c.b - 0.5), 0.0, 1.0)) * uFloorLook.x * mix(0.85, 1.0, out_) * (1.0 - 0.16 * smoothstep(0.35, 0.1, ridge_) * seen * dry) * L;
   vec3 lies = liesAt(vAt, r, smoothstep(5.0, 2.0, far)); lies = held(vAt, r, lies);
-  float hold = min(1.0, glance * uFloorLook.z * mix(1.0, 0.6, out_ * seen)); vec3 col = sand * (1.0 - glance) + lies * hold;
+  float hold = min(1.0, glance * uFloorLook.z * mix(1.0, 0.85, out_ * seen)); vec3 col = sand * (1.0 - glance) + lies * hold;
   // the jelly in it, and what its ripples catch
   vec3 to = uJ + vec3(0.0, 0.05, 0.0) - vAt; float miss = length(to - r * max(0.0, dot(to, r))); col += uJellyColor * (smoothstep(0.055, 0.012, miss) * 0.4 + exp(-miss * 22.0) * 0.16) * (0.25 + glance) * (1.0 - 0.6 * out_);
   col += uJellyColor * pow(max(0.0, dot(n, normalize(v + normalize(to)))), 60.0) * min(1.0, length(wave.xy) * 4.0) * exp(-length(to) * 3.5) * 0.5; col += lies * streak * 0.35 + uFoam * uSky * streak * 0.05;
@@ -178,7 +192,8 @@ const RUNS_V = /* glsl */`${HEAD}uniform highp sampler2D uLand; uniform vec3 uRu
 float lies(vec2 p) { return max(texture2D(uLand, onMap(p)).r, uFloor); }
 void main() {
   vec2 e = uRunsTo.xy, q = vec2(position.x * 0.62, position.y * 1.25 - 0.18), p = uRuns.xy + e * q.y + vec2(-e.y, e.x) * q.x; const float s = ${f(CELL)}; vC = vec2(position.x, position.y) * 2.0;
-  vAt = vec3(p.x, max(lies(p), 0.25 * (lies(p + vec2(s, 0.0)) + lies(p - vec2(s, 0.0)) + lies(p + vec2(0.0, s)) + lies(p - vec2(0.0, s)))) + 0.007, p.y); vN = normalize(vec3(lies(p - vec2(s, 0.0)) - lies(p + vec2(s, 0.0)), 2.0 * s, lies(p - vec2(0.0, s)) - lies(p + vec2(0.0, s))));
+  vAt = vec3(p.x, max(lies(p), 0.25 * (lies(p + vec2(s, 0.0)) + lies(p - vec2(s, 0.0)) + lies(p + vec2(0.0, s)) + lies(p - vec2(0.0, s)))) + 0.007, p.y); vAt.y = min(vAt.y, lies(uRuns.xy) + 0.03 + 0.6 * length(p - uRuns.xy));      // (it does not run up a cliff)
+  vN = normalize(vec3(lies(p - vec2(s, 0.0)) - lies(p + vec2(s, 0.0)), 2.0 * s, lies(p - vec2(0.0, s)) - lies(p + vec2(0.0, s))));
   vec4 mvPosition = viewMatrix * vec4(vAt, 1.0); gl_Position = projectionMatrix * mvPosition;
   #include <logdepthbuf_vertex>
 }`;
@@ -362,4 +377,3 @@ function drowned() {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(ix); return g;
 }
 
-// ------------------------------------------------------------------------------------------------------------------------------------------------------------
