@@ -83,7 +83,7 @@ export function growSkin() {
     // his teeth: needles, longest at the tip, leaning back, the upper ones outside the lower jaw and the lower ones between them
     for (const jaw of [0, 1]) for (let i = 0; i < 9; i++) { const u = 0.003 + 0.0105 * (i + (jaw ? 0.5 : 0)), w = girth(u, 1) * 10, s = jaw ? 1 : -1, l = (i === 0 ? 0.090 : 0.042 + 0.028 * abs(sin(i * 2.1 + jaw))) * (1 - 0.35 * i / 9), x = w * (jaw ? 0.84 : 0.98), r = 0.0085 + l * 0.05; tube([[x * d, -s * 0.012, 0, r], [(x + l * 0.16) * d, s * l * 0.5, -l * 0.06, r * 0.7], [(x + l * 0.10) * d, s * l, -l * 0.28, 0.0006]], 4, u, { jaw: jaw ? 1 : -0.22, own: 9 }); }
   }
-  for (const [u, y, tall, back, r] of [[0.092, .080, .085, .11, .017], [0.118, .125, .13, .16, .022], [0.142, .200, .22, .25, .030], [0.166, .235, .30, .36, .034], [0.190, .215, .22, .34, .029]]) tube([[0, y - 0.03, .04, r], [0, y + tall * .42, -back * .12, r * .82], [0, y + tall * .78, -back * .45, r * .5], [0, y + tall, -back, .001]], 5, u, { flat: 0.5, light: tall > 0.2 });
+  for (const [u, y, tall, back, r] of [[0.092, .080, .085, .11, .017], [0.118, .125, .13, .16, .022], [0.142, .200, .22, .25, .030], [0.166, .235, .30, .36, .034], [0.190, .215, .22, .34, .029]]) tube([[0, y - 0.03, .04, r], [0, y + tall * .38, -back * .07, r * .84], [0, y + tall * .68, -back * .26, r * .62], [0, y + tall * .89, -back * .58, r * .36], [0, y + tall, -back, .001]], 5, u, { flat: 0.5, light: tall > 0.2 });
   // spines along his ridges, hooked back, longer and shorter by turns; none under him where his eggs are
   for (let r = Math.ceil(ARMOR * RINGS) + 1; r < RINGS - 3; r++) KEELS.forEach((a, i) => {
     const u = (r + 0.8) / RINGS, back = i === 1 || i === 2, side = i === 0 || i === 3, big = back ? (r % 3 === 0 ? 1.9 : 0.8) : side ? (r % 3 === 1 ? 1.5 : r % 3 === 2 ? 0 : 0.55) : r % 2 ? 0.55 : 0; if (!big || (!back && u > 0.53 && (!side || u < 0.79))) return;
@@ -103,8 +103,12 @@ export function growSkin() {
       weave(full, from, S, all(4), all(S), true); weave(far, from, S, [0, 1, 3], [0, 2, 4, 6], true); }); }
 
   // each triangle faces the way its corners do; then each corner that isn't `fixed` faces as the triangles round it do
-  const P = (i) => { const k = i * 4, r = what[k] === THORN || what[k] === FIN ? 1 : 0; return [on[k] + rise[k] * r, on[k + 1] + rise[k + 1] * r, on[k + 2] + rise[k + 2] * r - on[k + 3] * LEN]; }, sum = new Float32Array(n * 3);
-  for (const I of [full, far]) for (let t = 0; t < I.length; t += 3) { const a = P(I[t]), b = P(I[t + 1]), c = P(I[t + 2]), u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], N = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; let k = 0; for (let q = 0; q < 3; q++) for (let m = 0; m < 3; m++) k += N[m] * nor[I[t + q] * 3 + m]; const s = k < 0 ? -1 : 1; if (s < 0) { const q = I[t]; I[t] = I[t + 1]; I[t + 1] = q; } if (I === full) for (let q = 0; q < 3; q++) for (let m = 0; m < 3; m++) sum[I[t + q] * 3 + m] += N[m] * s; }
+  const at_ = new Float32Array(n * 3), sum = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const k = i * 4, r = what[k] === THORN || what[k] === FIN ? 1 : 0; for (let m = 0; m < 3; m++) at_[i * 3 + m] = on[k + m] + rise[k + m] * r; at_[i * 3 + 2] -= on[k + 3] * LEN; }
+  for (const I of [full, far]) for (let t = 0; t < I.length; t += 3) {
+    const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3, ux = at_[b] - at_[a], uy = at_[b + 1] - at_[a + 1], uz = at_[b + 2] - at_[a + 2], vx = at_[c] - at_[a], vy = at_[c + 1] - at_[a + 1], vz = at_[c + 2] - at_[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
+    const s = x * (nor[a] + nor[b] + nor[c]) + y * (nor[a + 1] + nor[b + 1] + nor[c + 1]) + z * (nor[a + 2] + nor[b + 2] + nor[c + 2]) < 0 ? -1 : 1; if (s < 0) { const q = I[t]; I[t] = I[t + 1]; I[t + 1] = q; }
+    if (I === full) for (const q of [a, b, c]) { sum[q] += x * s; sum[q + 1] += y * s; sum[q + 2] += z * s; }
+  }
   for (let i = 0; i < n; i++) { const l = hypot(sum[i * 3], sum[i * 3 + 1], sum[i * 3 + 2]); if (!fixed[i] && l > 0) for (let m = 0; m < 3; m++) nor[i * 3 + m] = sum[i * 3 + m] / l; }
   const g = grown = new THREE.BufferGeometry(), set = (name, a, k) => g.setAttribute(name, new THREE.Float32BufferAttribute(a, k)); set('position', new Float32Array(n * 3), 3); set('normal', nor, 3); set('aOn', on, 4); set('aRise', rise, 4); set('aWhat', what, 4); g.setIndex([...far, ...full]); g.userData = { far: far.length, full: full.length };
   return g;
