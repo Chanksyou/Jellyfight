@@ -4,6 +4,8 @@
 import * as THREE from 'three';
 import { SPECIES, OPTIONS, DEFAULT_LOOK, PRINTS, buildCharacter } from '../character.js';
 import { LOOK } from '../look.js';
+import { juice } from '../juice.js';
+import { WILD_EYES, WILD_TENTACLES, WILD_ARMS } from '../wild.js';
 import { ok, story } from './kit.js';
 
 const ACC = '#ff00ff', idle = { speed: 0, walkSpeed: 1, grounded: true, vy: 0 };
@@ -53,7 +55,7 @@ story('look/second-color-lights-rim-and-tips', {
 });
 
 story('look/arm-and-tentacle-styles', {
-  about: 'Every arm style and tentacle style changes the jelly: pom-poms end in a puff, ribbons are flat, beads bulge, curls wind, and the reach stays the same.',
+  about: 'Every arm style and tentacle style changes the jelly: pom-poms end in a puff, ribbons are flat, beads bulge, curls wind, and the reach stays the same. The new world\'s are one draw an arm and one for all the tentacles, as the plain ones are, still burn on a Lash, and their lights hold still under Reduce effects.',
   setup() {},
   play() {
     const arms = {}, tents = {};
@@ -67,7 +69,43 @@ story('look/arm-and-tentacle-styles', {
     const n = SPECIES.nettle.arms.n;
     const armsOk = arms.pompoms.n === 2 * n && ['curly', 'streamers', 'pompoms'].every((k) => Math.abs(arms[k].shape - arms.frilly.shape) > 1e-3);
     const tentsOk = ['curly', 'beaded', 'ribbon'].every((k) => Math.abs(tents[k].shape - tents.straight.shape) > 1e-3) && Object.values(tents).every((t) => t.length === tents.straight.length);
-    return ok(armsOk && tentsOk, { arms, tents });
+    // the new world's (wild-limbs.js)
+    const draws = (c) => { let k = 0; c.root.traverse((o) => { if (o.isMesh) k++; }); return k; }, plain = build({ body: 'nettle' }), most = draws(plain), wild = {}, calm = juice.calm;
+    plain.dispose();
+    try {
+      for (const id of Object.keys(WILD_ARMS)) {
+        const c = build({ body: 'nettle', arms: id }), own = [];
+        c.root.traverse((o) => { if (o.isMesh && o.geometry.attributes.armDepth) own.push(o); });
+        wild[id] = own.length === n && draws(c) === most && own.every((o) => o.geometry.attributes.position.array.every(Number.isFinite));
+        arms[id].shape = shape(own); c.dispose();
+      }
+      for (const id of Object.keys(WILD_TENTACLES)) {
+        const c = build({ body: 'nettle', tentacles: id }), rig = c.tentacles, clock = rig.uniforms.uLimbT, at = (reduced) => { juice.calm = reduced; const t = clock.value; c.update(1 / 60, idle); return clock.value > t; };
+        const runs = at(false), still = !at(true);
+        rig.aim(0, c.root.localToWorld(new THREE.Vector3(0, 0.2, 2)), 1); c.update(1 / 60, idle);
+        const burns = rig.glows[0].w === 1 && rig.glows[1].w === 0;
+        wild[id] = runs && still && burns && draws(c) === most; c.dispose();
+      }
+    } finally { juice.calm = calm; }
+    const shapes = new Set([...Object.values(arms), ...Object.values(tents)].map((x) => x.shape.toFixed(3)));
+    return ok(armsOk && tentsOk && Object.values(wild).every(Boolean) && shapes.size === OPTIONS.arms.length + OPTIONS.tentacles.length, { arms, tents, wild });
+  },
+});
+
+story('look/new-world-eyes', {
+  about: 'The new world\'s eyes are one flat painted piece each: a pair on every species, inside the bell\'s face, and they blink.',
+  setup() {},
+  play() {
+    const bad = [];
+    for (const body of Object.keys(SPECIES)) for (const eyes of Object.keys(WILD_EYES)) {
+      const c = build({ body, eyes, mouth: 'none' }), own = [];
+      c.root.getObjectByName('Face').traverse((o) => { if (o.isMesh) own.push(o); });
+      c.wince(0.2); c.update(1 / 60, idle);
+      const shut = own.every((o) => o.parent.scale.y < 0.5);
+      if (own.length !== 2 || !own.every((o) => o.material.map && o.geometry.attributes.position.array.every(Number.isFinite)) || !shut) bad.push(`${body}/${eyes}`);
+      c.dispose();
+    }
+    return ok(!bad.length, { bad });
   },
 });
 

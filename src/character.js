@@ -21,8 +21,9 @@ import { juice } from './juice.js';
 const FINE_SIDES = 8;   // sides of a fringe hair on the title
 import { IS_TOUCH } from './touch.js';
 import { growHat } from './wild-looks.js';
-import { WILD_HATS, WILD_PATTERNS } from './wild.js';
+import { WILD_HATS, WILD_PATTERNS, WILD_EYES, WILD_TENTACLES, WILD_ARMS } from './wild.js';
 import { WILD_FINISHES, growSkin } from './wild-finishes.js';
+import { eyeMaterial, eyePiece } from './wild-limbs.js';
 
 // The jelly is drawn a little bigger (--jelly-draw on a desktop, --phone-jelly-draw on a phone): the picture only; hit size, camera and
 // effect sizes stay as they are. Everything placed on the body reads the drawn height through this.
@@ -165,7 +166,8 @@ export const OPTIONS = {
   eyes: [['round', 'Dots'], ['big', 'Big'], ['sleepy', 'Sleepy'], ['angry', 'Fierce'], ['cyclops', 'Cyclops'],
     ['lynx','Cat eyes'], ['wink','Wink'], ['joy','Joy'], ['nova','Starstruck'], ['oracle','Third eye'],
     ['googly', 'Googly eyes'], ['hearts', 'Heart eyes'], ['stars', 'Star eyes'], ['snorkel', 'Snorkel mask'], ['monocle', 'Monocle'], ['glasses3d', '3D glasses'],
-    ['goldmask', 'Golden mask'], ['shades', 'Gold shades'], ['goldspecs', 'Bookworm specs'], ['pixelshades', 'Pixel shades']],
+    ['goldmask', 'Golden mask'], ['shades', 'Gold shades'], ['goldspecs', 'Bookworm specs'], ['pixelshades', 'Pixel shades'],
+    ...Object.entries(WILD_EYES).map(([id, w]) => [id, w.name])],
   mouth: [['smile', 'Smile'], ['open', 'Open'], ['fangs', 'Fangs'], ['purr','Whiskers'], ['smirk','Smirk'], ['grin','Grin'], ['pout','Pout'],
     ['none', 'None'], ['moustache', 'Moustache'], ['tongue', 'Tongue out'], ['bubblegum', 'Bubble gum'], ['goldtooth', 'Gold tooth']],
   top: [['none', 'None'], ['antennae', 'Antennae'], ['sprout', 'Sprout'], ['partyhat', 'Party hat'], ['bow', 'Bow'], ['crown', 'Crown'], ['horns', 'Horns'],
@@ -186,8 +188,10 @@ export const OPTIONS = {
     ['koi','Koi'], ['orca','Orca'], ['galaxy','Galaxy'], ['lava','Lava lamp'], ['bone','Skeleton'], ['glass','Stained glass'], ['rosette','Leopard'], ['yin','Yin yang'],
     ...Object.entries(PRINTS).map(([id,[name]]) => [id,name]),
     ...Object.entries(WILD_PATTERNS).map(([id, w]) => [id, w.name])],   // drawn on the inner bell in the second color
-  arms: [['frilly', 'Frilly'], ['curly', 'Curly'], ['pompoms', 'Pom-poms'], ['streamers', 'Streamers']],   // the oral arms' style
-  tentacles: [['straight', 'Straight'], ['curly', 'Curly'], ['beaded', 'Beaded'], ['ribbon', 'Ribbon']],   // the hunting tentacles' style (the same reach)
+  arms: [['frilly', 'Frilly'], ['curly', 'Curly'], ['pompoms', 'Pom-poms'], ['streamers', 'Streamers'],
+    ...Object.entries(WILD_ARMS).map(([id, w]) => [id, w.name])],   // the oral arms' style
+  tentacles: [['straight', 'Straight'], ['curly', 'Curly'], ['beaded', 'Beaded'], ['ribbon', 'Ribbon'],
+    ...Object.entries(WILD_TENTACLES).map(([id, w]) => [id, w.name])],   // the hunting tentacles' style (the same reach)
   finish: [['glow', 'Glow'], ['glass','Glass'], ['pearl','Pearlescent'], ['frost','Frosted'], ['neon','Neon'],
     ['gummy','Gummy'], ['opal','Opal'], ['obsidian','Obsidian'], ['gilded', 'Gilded'],
     ...Object.entries(WILD_FINISHES).map(([id, f]) => [id, f.name])],
@@ -828,8 +832,9 @@ export function buildCharacter(look, heightMeters) {
   const gold = { color: M.award.color, emissive: new THREE.Color(GOLD_GLOW), roughness: 0.22, metalness: 0.9 };
   const armMat = new THREE.MeshStandardMaterial({ color: acc, emissive: acc, roughness: 0.4, ...(gilded && gold), emissiveIntensity: LOOK.num('jelly-arm-glow', 0.55) * glow, side: THREE.DoubleSide, forceSinglePass: true, transparent: true, opacity: 0.9 });
   // the arms' style (look.arms) stretches the species' own arms: longer, narrower, coiled, or ending in a puff
-  const AS = ARM_STYLES[look.arms] || ARM_STYLES.frilly;
-  const A = { ...sp.arms, len: sp.arms.len * AS.len, width: sp.arms.width * AS.width, frill: sp.arms.frill * AS.frill, twist: sp.arms.twist * AS.twist };
+  const wildArm = WILD_ARMS[look.arms], armTint = armMat.color.clone(), AS = wildArm || ARM_STYLES[look.arms] || ARM_STYLES.frilly;
+  wildArm?.material(armMat);   // (the new world's arms are built in wild-limbs.js)
+  const A = { ...sp.arms, len: Math.min(sp.arms.len * AS.len, AS.most ?? Infinity), width: sp.arms.width * AS.width, frill: sp.arms.frill * AS.frill, twist: sp.arms.twist * AS.twist };
   arms = new ArmRig(A.len, scaler, root);   // each arm swings on its own chain (arms.js), with its own copy of armMat
   for (let k = 0; k < A.n; k++) {
     const a = (k / A.n) * Math.PI * 2 + Math.PI / 4;
@@ -839,6 +844,7 @@ export function buildCharacter(look, heightMeters) {
     pivot.rotation.y = a;
     bell.add(pivot);
     riders.push([pivot, pivot.position.clone()]);
+    if (wildArm) { mesh(wildArm.build(k, A, armTint, gilded), arms.add(pivot, armMat), pivot); continue; }
     const L = A.len, half = A.width / 2, armGeo = new THREE.PlaneGeometry(A.width, L, 6, 28).translate(0, -L / 2, 0);
     const ap = armGeo.attributes.position;
     for (let q = 0; q < ap.count; q++) {
@@ -935,7 +941,7 @@ export function buildCharacter(look, heightMeters) {
   // (on a flat bell, like a moon jelly's, they shrink so they stay below its top; a fierce eye
   // leaves room for its brow)
   const room = (shape.bellTop - shape.faceY) / (shape.faceScale || 1);
-  const eyeR = Math.min({ round: 0.075, big: 0.12, sleepy: 0.11, angry: 0.11, cyclops: 0.17, goldmask: 0.11, shades: 0.12, googly: 0.13, hearts: 0.12, stars: 0.12, pixelshades: 0.12 }[look.eyes] ?? 0.11, room * (look.eyes === 'angry' ? 0.5 : 0.68));
+  const eyeR = Math.min({ round: 0.075, big: 0.12, sleepy: 0.11, angry: 0.11, cyclops: 0.17, goldmask: 0.11, shades: 0.12, googly: 0.13, hearts: 0.12, stars: 0.12, pixelshades: 0.12 }[look.eyes] ?? WILD_EYES[look.eyes]?.r ?? 0.11, room * (look.eyes === 'angry' ? 0.5 : 0.68));
   const googly = [];                         // googly eyes' pupils, which roll as the jelly moves
   const twinkle = [];                        // heart and star eyes: a beat or a twinkle
   // eyewear doesn't blink (the eyes behind it do, but you can't see them through the frames)
@@ -955,11 +961,13 @@ export function buildCharacter(look, heightMeters) {
     for (let i = 0; i <= n * 2; i++) { const a = Math.PI / 2 + (i * Math.PI) / n, r = i % 2 ? ri : ro; i ? st.lineTo(Math.cos(a) * r, Math.sin(a) * r) : st.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
     return st;
   };
+  const wildEye = WILD_EYES[look.eyes], wildEyeMat = wildEye && eyeMaterial(wildEye, look.eyeColor);
   const eyeAt = (x) => {
     const g = new THREE.Group(), R = eyeR;
     g.position.set(x, 0, -R * 0.12);
     face.add(g);
     eyes.push(g);
+    if (wildEye) { mesh(eyePiece(wildEye, R, x), wildEyeMat, g); return g; }
     if (look.eyes === 'joy' || (look.eyes === 'wink' && x > 0)) {
       const arc = new THREE.Shape();
       arc.moveTo(-R,-0.35*R); arc.quadraticCurveTo(0,1.65*R,R,-0.35*R);
@@ -2014,6 +2022,8 @@ export function buildCharacter(look, heightMeters) {
   const glints = [];
   { const gems = new Set([M.ruby, M.sapphire, M.emerald, M.amber, M.moonstone, M.diamond]);
     top.traverse((o) => { if (o.isMesh && gems.has(o.material) && !glints.some(([m]) => m === o.material)) glints.push([o.material, o.material.emissiveIntensity]); }); }
+
+  if (wildEyeMat) glints.push([wildEyeMat, wildEyeMat.emissiveIntensity]);   // the new world's eyes stir now and then too
 
   // how high the hat reaches, in shares of the jelly's height (adornments.js keeps the halo above it)
   root.updateMatrixWorld(true);
