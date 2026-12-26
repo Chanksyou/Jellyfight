@@ -127,6 +127,14 @@ Object.assign(SPECIES, {
     profile: [[1,-0.07],[0.72,0.18],[1.06,0.6],[1.06,1.05],[0.78,1.29],[0,1.31]],
     canals: 8, crownSpots: 0,
   },
+  // the new world's: the Elderbell (jungle-elder.js) as small as you are, its hem in deep folds, four spheres of light hung from it
+  elderbell: {
+    name: 'Little Elderbell', blurb: 'A wide, folded bell with four lit hearts and four spheres of light.',
+    R: 0.3, ribs: [16, 0.035, 8, 0.1], profile: [[1.06, -0.12], [1.13, -0.02], [1.08, 0.1], [1.01, 0.24], [0.97, 0.42], [0.92, 0.62], [0.83, 0.82], [0.68, 1.01], [0.48, 1.15], [0.25, 1.23], [0, 1.25]],
+    canals: 32, crownSpots: 34, lobes: 8, lobeAmp: 0.06, fringe: [72, 0.05, 0.2, 0.0035], organs: 0,
+    arms: { n: 6, len: 0.62, width: 0.12, frill: 0.03, twist: 2.6 },
+    tentacles: { count: 6, length: 1, thickness: 0.017, flare: 0.16 }, outer: 0.24, extra: 'spheres',
+  },
 });
 
 // Trophy prints are painted once on the same texture as ordinary patterns.
@@ -314,6 +322,21 @@ function squarish(geo, b = 'z') {
   }
   geo.computeVertexNormals();
   return geo;
+}
+
+// a folded bell: `ribs` [how many run from crown to rim, how deep, how many folds its hem hangs in, how deep], drawn inwards
+// of the outline, so what sits on the bell (the face, a hat) still touches it
+function fold(g, sp, size) {
+  const [n, deep, hem, hang] = sp.ribs, p = g.attributes.position, tall = sp.profile[sp.profile.length - 1][1] * size;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i), a = Math.atan2(x, z), low = 1 - Math.min(1, Math.max(0, p.getY(i) / tall));
+    const k = 1 - deep * Math.min(1, low * 3) * (0.5 - 0.5 * Math.cos(a * n)) - hang * low ** 6 * (0.5 + 0.5 * Math.sin(a * hem));   // (in step with the rim's lobes)
+    p.setX(i, x * k); p.setZ(i, z * k);
+  }
+  g.computeVertexNormals();
+  const at = g.attributes.normal, row = sp.profile.length, last = p.count - row;   // (the seam where the outline meets itself)
+  for (let i = 0; i < row; i++) at.setXYZ(last + i, at.getX(i), at.getY(i), at.getZ(i));
+  return g;
 }
 
 function makeMaterials(look) {
@@ -576,9 +599,10 @@ export function buildCharacter(look, heightMeters) {
   const trimCol = gilded ? rimCol : acc.clone();
   const R = sp.R, box = !!sp.square;
   const lathe = (k) => {
-    const n = sp.sides || 48;
+    const n = sp.sides || (sp.ribs ? 128 : 48);
     let g = new THREE.LatheGeometry(sp.profile.map(([r, y]) => new THREE.Vector2(r * R * k, y * R * k)), n, sp.sides ? Math.PI / n : 0, Math.PI * 2);
     if (sp.sides) { g = g.toNonIndexed(); g.computeVertexNormals(); }   // flat facets
+    if (sp.ribs) fold(g, sp, R * k);
     return box ? squarish(g) : g;
   };
   // inner bell (u runs around the bell, canvas top = the crown): dark, with glowing canals,
@@ -600,6 +624,10 @@ export function buildCharacter(look, heightMeters) {
     for (let k = 0; k < sp.crownSpots; k++) {                                              // spots on the crown
       g.fillStyle = k % 3 ? '#fff6b0' : css(rimCol);
       g.beginPath(); g.ellipse(rnd() * w, h * (0.04 + rnd() * 0.32), 2.5 + rnd() * 4, 2 + rnd() * 3, 0, 0, 7); g.fill();
+    }
+    if (sp.extra === 'spheres') for (let k = 0; k < 4; k++) for (const [size, a, tone] of [[1, 0.35, 1], [0.72, 0.9, 1], [0.4, 1, 0.55]]) {   // the Elderbell's four hearts, seen through it
+      g.globalAlpha = a; g.fillStyle = css(acc.clone().lerp(new THREE.Color('#ffffff'), 1 - tone));
+      g.beginPath(); g.ellipse((k + 0.5) / 4 * w, h * 0.3, w * 0.085 * size, h * 0.12 * size, 0, 0, 7); g.fill();
     }
     // the bell pattern, in the arm color, glowing through the clear outer bell (the texture wraps
     // round the bell, so a shape near an edge is drawn again on the other side)
@@ -852,6 +880,20 @@ export function buildCharacter(look, heightMeters) {
     const rows = mesh(lathe(1.015), new THREE.MeshBasicMaterial({ map: combs, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), bell);
     rows.renderOrder = 2;
     scrollers.push([combs, LOOK.num('comb-ripple', 0.35)]);
+  } else if (sp.extra === 'spheres') {
+    // the Elderbell's (its four lit hearts are drawn on the inner bell): four spheres of light hung from the hem's folds on
+    // curling stems, each with a bud beside it. One piece, one draw
+    const parts = [], point = (a, r, y) => new THREE.Vector3(Math.sin(a) * r, y, Math.cos(a) * r);
+    for (let k = 0; k < 4; k++) {
+      const a = (k / 4) * Math.PI * 2 + Math.PI / 4, s = point(a, R * 0.97, -0.13);
+      const stem = (line, r) => parts.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(line), 14, r, 5, false));
+      stem([point(a, R * 0.98, -0.02), point(a + 0.1, R * 1.06, -0.06), point(a + 0.06, R * 1.03, -0.1), s], 0.0045);
+      parts.push(new THREE.SphereGeometry(0.034, 16, 12).translate(s.x, s.y - 0.02, s.z));
+      const curl = Array.from({ length: 9 }, (_, i) => { const t = i / 8 * 5, q = 0.03 * (1 - i / 11); return point(a - 0.17 - (Math.sin(t) * q) / R, R * 1.0, -0.075 - i * 0.002 + (Math.cos(t) - 1) * q); });
+      stem([point(a - 0.12, R * 0.98, -0.02), ...curl], 0.0035);
+    }
+    for (const g of parts) g.deleteAttribute('uv');
+    mesh(mergeGeometries(parts), lit(acc, 0.8), bell);
   } else if (sp.extra === 'pedalia') {
     // box jelly: a fleshy pad at each corner that the tentacles hang from
     for (let k = 0; k < 4; k++) {
