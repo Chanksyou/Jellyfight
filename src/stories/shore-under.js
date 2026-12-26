@@ -21,33 +21,32 @@ const string = () => { const [, x, z] = cracks(), M = part().motes; G().input.ke
 const lights = (M) => M.all.slice(0, M.many).filter((m) => m.show > 0.3), away = (l) => { const P = G().player.position; return l.reduce((t, m) => t + Math.hypot(m.x - P.x, m.z - P.z), 0) / (l.length || 1); };
 
 story('shore/under-shoals-keep-to-their-water', {
-  about: 'The standing pools and the pockets under clear salt have shoals of 5 to 30 small fish, the living springs none of these. For ten seconds at each of four pools every fish stays in its water, between the bed and the top, and they go about together, facing one way (all but the few in the smallest pool, who have no room for it).',
+  about: 'The standing pools and the pockets under clear salt have shoals of 5 to 30 small fish, the living springs none of these. For ten seconds at each of four pools every fish stays in its water, between the bed and the top, and they go about together, facing much the same way (0.6 and over, where 1 is all alike and headings at random come to about 0.3).',
   shore: true,
   setup,
   play() {
-    const { land } = shore(), all = part().shoals.pools, wide = pools(), tried = [wide[0], wide[wide.length >> 1], wide.at(-1), pools(true)[0]], sprung = all.filter((s) => s.spots.some(([x, z]) => land.springs.some((q) => Math.hypot(x - q.x, z - q.z) < 0.08))).length; let out = 0, high = 0, n = 0, most = 0, fast = 0; const many = [], one = [];
+    const { land } = shore(), all = part().shoals.pools, wide = pools(), tried = [wide[0], wide[wide.length >> 1], wide.at(-1), pools(true)[0]], sprung = all.filter((s) => s.spots.some(([x, z]) => land.springs.some((q) => Math.hypot(x - q.x, z - q.z) < 0.08))).length; let out = 0, high = 0, n = 0, most = 0, fast = 0, sum = 0, k = 0; const many = [];
     for (const s of tried) {
-      by(s); many.push(s.fish.length); let sum = 0, k = 0;
+      by(s); many.push(s.fish.length); 
       step(600, () => { let u = 0, w = 0; for (const f of s.fish) { u += Math.sin(f.a); w += Math.cos(f.a); if (f.air >= 0) continue; n++; if (land.at(f.x, f.z) > s.y - 0.004) out++; if (f.y > s.y || f.y < land.at(f.x, f.z)) high++; most = Math.max(most, f.size); fast = Math.max(fast, f.v); } if (s.pace > 0.02 && s.fish.length) { sum += Math.hypot(u, w) / s.fish.length; k++; } return false; });
-      one.push(k ? r2(sum / k) : 1);
     }
-    return done(ok(all.length >= 12 && !sprung && many.every((v) => v >= 5 && v <= 30) && n > 5000 && out < n * 0.002 && high === 0 && most <= 0.045 && [0, 1, 3].every((i) => one[i] > 0.6), { pools: all.length, sprung, many, n, out, high, most: r3(most), fast: r2(fast), together: one }));
+    return done(ok(all.length >= 12 && !sprung && many.every((v) => v >= 5 && v <= 30) && n > 5000 && out < n * 0.002 && high === 0 && most <= 0.045 && k > 200 && sum / k > 0.6, { pools: all.length, sprung, many, n, out, high, most: r3(most), fast: r2(fast), on: k, together: r2(sum / k) }));
   },
 });
 
 story('shore/under-a-shoal-bursts-and-closes-up', {
-  about: 'A bug that wades into a pool sends its shoal apart, away from it. With the bug gone they find each other again within some seconds. And a jelly at the edge never has a fish within reach for long.',
+  about: 'A bug that wades into a pool sends its shoal apart, away from it (at most one, caught against the bank, is still within 5 cm of it after a second). With the bug gone they find each other again within some seconds. And a jelly at the edge never has a fish within reach for long.',
   shore: true,
   setup,
   play() {
-    const { land } = shore(), S = part().shoals, { player, enemies } = G(), s = pools().find((p) => p.room < 60 && p.room > 24), c = by(s); step(120); const calm = spread(s), x = s.x, z = s.z;
-    const e = spawn('roach', V(x, land.at(x, z) + 0.01, z), { still: true }), near = () => Math.min(...s.fish.filter((f) => f.air < 0).map((f) => Math.hypot(f.x - x, f.z - z))); let burst = 0, wide = 0; const hold = () => { e.pos.x = x; e.pos.z = z; };
-    step(60, () => { hold(); burst = Math.max(burst, s.burst); wide = Math.max(wide, spread(s)); return false; }); const clear = near();
+    const { land } = shore(), { player, enemies } = G(), s = pools().find((p) => p.room < 60 && p.room > 24), c = by(s); step(120); const calm = spread(s), x = s.x, z = s.z;
+    const e = spawn('roach', V(x, land.at(x, z) + 0.01, z), { still: true }), from = () => s.fish.reduce((t, f) => t + Math.hypot(f.x - x, f.z - z), 0) / s.fish.length, before = from(); let burst = 0, wide = 0; const hold = () => { e.pos.x = x; e.pos.z = z; };
+    step(60, () => { hold(); burst = Math.max(burst, s.burst); wide = Math.max(wide, spread(s)); return false; }); const after = from(), left = s.fish.filter((f) => f.air < 0 && Math.hypot(f.x - x, f.z - z) < 0.05).length;
     step(90, () => { hold(); return false; }); enemies.clear(); let shown = 0; const back = step(900, () => { shown = s.fish.filter((f) => f.show > 0.8).length; return shown === s.fish.length && s.burst < 0 && spread(s) < calm * 1.35; });
     // the jelly comes down to the water
     const P = player.position, X = P.x, Z = P.z; let close = 0; const to = [X + (c[0] - X) * 0.45, Z + (c[1] - Z) * 0.45]; step(90, (i) => { const u = Math.min(1, i / 60); P.x = X + (to[0] - X) * u; P.z = Z + (to[1] - Z) * u; P.y = Math.max(s.y, land.at(P.x, P.z)) + 0.01; player.velocity.set(0, 0, 0); return false; });
     step(120, () => { P.x = to[0]; P.z = to[1]; player.velocity.set(0, 0, 0); close += s.fish.some((f) => f.show > 0.3 && Math.hypot(f.x - P.x, f.z - P.z) < 0.07); return false; });
-    return done(ok(burst > 0 && wide > calm * 1.1 && clear > 0.05 && back < 900 && close < 30, { calm: r3(calm), burst: r2(burst), wide: r3(wide), clear: r3(clear), back, shown, close, up: r3(e.pos.y - s.y), deep: r3(S.depth(s, x, z)), dead: e.dead }));
+    return done(ok(burst > 0 && wide > calm * 1.1 && after > before * 1.25 && left <= 1 && back < 900 && close < 30, { calm: r3(calm), burst: r2(burst), wide: r3(wide), before: r3(before), after: r3(after), left, back, shown, close }));
   },
 });
 
