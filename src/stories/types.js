@@ -10,7 +10,7 @@ import { jellyStats, typeBars, typeDetails, barSegments, TYPE_PICK, LAST_JELLY_K
 import { picksType } from '../first-run.js';
 import { SHADERS } from '../pick-aura.js';
 import { SAVE_KEY, STAGES, carried, keepRun } from '../stages.js';
-import { G, asPlayer, fresh, give, ok, record, restore, roachAt, setupFight, spy, step, story, stub } from './kit.js';
+import { G, asPlayer, fresh, give, ok, record, restore, roachAt, setupFight, spy, step, story, stub, toWorld } from './kit.js';
 
 const TYPE_IDS = ['normal', 'fire', 'lightning', 'ice', 'poison', 'wind', 'glitter', 'summoner', 'prism', 'plunder', 'tentacle'];
 
@@ -221,7 +221,7 @@ const cardName = (picker) => picker.nameEl.textContent;
 story('types/pick-screen-shows-every-type', {
   about: 'A returning player\'s Play opens the pick screen on the last type picked, with one roster tile per type in content/jellies.kdl plus the Random tile, six bars in the Spotlight, and its details panel; arrow keys, wheel on the Spotlight, swipe, and tapping a tile select that type; Play starts the run as the selected type.',
   setup() {},
-  play() {
+  async play() {
     const { picker, run } = G(), back = asPlayer(true), hadFavs = localStorage.getItem(FAV_JELLIES_KEY);
     localStorage.removeItem(FAV_JELLIES_KEY);
     try {
@@ -245,7 +245,7 @@ story('types/pick-screen-shows-every-type', {
       const swiped = picker.centre === 'poison';
       picker.tiles[ids.indexOf('ice')].click();
       const before = run.jelly;
-      picker.play();
+      picker.play(); await toWorld('apartment');
       const played = !picker.isOpen && run.jelly === 'ice' && run.stats.health === 31 && before === 'fire';
       return ok(open && bars && panel && right && left && wheel && tap && swiped && played, { open, bars, panel, right, left, wheel, tap, swiped, played, jelly: run.jelly });
     } finally {
@@ -258,11 +258,11 @@ story('types/pick-screen-shows-every-type', {
 story('types/pick-screen-motion', {
   about: 'Play squeezes for --pick-squeeze (80 ms at most) before the run starts, and with Reduce effects it starts at once; the title\'s tiles come in one after another.',
   setup() {},
-  play() {
+  async play() {
     const { picker, run } = G(), back = asPlayer(true), calm = juice.calm;
     try {
       pressPlay('normal');
-      juice.calm = false;
+      juice.calm = false; const real = window.setTimeout;
       picker.go(1);
       // Play: squeezes, waits at most 80 ms, then starts the run
       let timer = null, delay = 0;
@@ -272,13 +272,13 @@ story('types/pick-screen-motion', {
       const squeezing = picker.panel.play.classList.contains('tp-squeeze') && picker.isOpen && delay > 0 && delay <= 80;
       picker.confirm();   // a second press does nothing
       const once = picker.confirming === true;
-      timer();
+      timer(); window.setTimeout = real; await toWorld('apartment');
       const started = !picker.isOpen && run.jelly === picker.centre && run.jelly !== before;
       // Reduce effects: no squeeze, no wait
       pressPlay('normal');
-      juice.calm = true; timer = null;
-      picker.confirm();
-      const calmNow = timer === null && !picker.isOpen;
+      juice.calm = true; let waits = 0; window.setTimeout = () => { waits++; return 1; };
+      picker.confirm(); window.setTimeout = real;
+      const calmNow = waits === 0 && !picker.isOpen; await toWorld();
       // the title's tiles
       const over = document.getElementById('g-over'), had = over.classList.contains('menu-home');
       over.classList.add('menu-home');
@@ -294,7 +294,7 @@ story('types/pick-screen-motion', {
 story('types/pick-screen-favorites-and-random', {
   about: 'Starring a jelly pins it to the front of the roster grid (after Random) and persists in localStorage; the Random (?) tile sweeps across unlocked tiles and lands on an unlocked jelly in the Spotlight (instant with Reduce effects); playing saves the last picked jelly.',
   setup() {},
-  play() {
+  async play() {
     const { picker } = G(), back = asPlayer(true), calm = juice.calm;
     const hadFavs = localStorage.getItem(FAV_JELLIES_KEY), hadLast = localStorage.getItem(LAST_JELLY_KEY);
     localStorage.removeItem(FAV_JELLIES_KEY); localStorage.removeItem(LAST_JELLY_KEY);
@@ -324,7 +324,7 @@ story('types/pick-screen-favorites-and-random', {
       // Playing persists last jelly
       const picked = picker.centre;
       picker.play();
-      const saved = savedJelly() === picked;
+      const saved = savedJelly() === picked; await toWorld();
       return ok(randomFirst && pinned && rolling && sawHighlight && landed && calmJump && saved,
         { randomFirst, pinned, rolling, sawHighlight, landed, calmJump, saved, picked });
     } finally {
@@ -339,17 +339,17 @@ story('types/pick-screen-favorites-and-random', {
 story('types/pick-screen-squeeze-onto-locked-card', {
   about: 'Switched onto a locked jelly while Play squeezes, nothing starts and Play is pressable again; back on an open jelly it starts the run.',
   setup() {},
-  play() {
+  async play() {
     const { picker } = G(), back = asPlayer(true, { feats: { elites: 4 } }), calm = juice.calm;
     try {
       pressPlay('normal');
       juice.calm = false;
-      let timer = null;
+      let timer = null; const real = window.setTimeout;
       stub(window, 'setTimeout', (fn) => { timer = fn; return 1; });
       picker.confirm(); picker.go(picker.ids.indexOf('glitter')); timer();
       const held = picker.isOpen && !picker.confirming && !picker.panel.play.classList.contains('tp-squeeze');
       picker.go(0); timer = null; picker.confirm(); timer?.();
-      const again = !picker.isOpen;
+      const again = !picker.isOpen; window.setTimeout = real; await toWorld();
       return ok(held && again, { held, again });
     } finally { juice.calm = calm; back(); picker.close(); G().mainMenu.home = false; }
   },
@@ -378,7 +378,7 @@ story('types/pick-screen-locked-card-says-how-to-open', {
 story('types/pick-screen-locked-card-cannot-play', {
   about: 'A locked type is dimmed in the roster and its Spotlight panel shows the unlock goal and progress ("Defeat 6 Elites: 4/6", from the save\'s real Elite count) instead of Play; Play and Enter do nothing on it, and an open type plays.',
   setup() {},
-  play() {
+  async play() {
     const { picker, run } = G(), back = asPlayer(true, { feats: { elites: 4 }, book: { bosses: STAGES.map((st) => st.boss.kind) } });
     try {
       fresh({ types: 'normal' });
@@ -393,7 +393,7 @@ story('types/pick-screen-locked-card-cannot-play', {
       const enter = picker.isOpen && run.jelly === 'normal';
       picker.go(picker.ids.indexOf('tentacle'));
       const next = picker.centre === 'tentacle' && !picker.panel.play.hidden && picker.panel.goal.hidden;
-      picker.play();
+      picker.play(); await toWorld('apartment');
       return ok(shown && refused && enter && next && run.jelly === 'tentacle', { shown, refused, enter, next, jelly: run.jelly });
     } finally { back(); picker.close(); G().mainMenu.home = false; }
   },

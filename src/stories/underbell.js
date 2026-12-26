@@ -111,14 +111,14 @@ ubStory('holds-her-breath', 'At 10% of her Health nothing moves for three second
   return ok(out.state === 'hold' && out.hp >= 0.06 && out.immune && out.flow < 0.05 && out.dark >= 5 && !out.quiet && out.gap > 0.14 && out.pull < -1.5 && out.hits === 1 && out.after === 'limp' && out.open && out.once && out.hurts === 20, out);
 });
 
-ubStory('comes-back', 'Beaten, she stops; then the beat of the Elderbell comes down the great root, she rolls onto her back and opens, rose instead of violet; the water comes back clean and the lights of the ones she kept go home. Nothing of hers hurts any more, and then the act is won.', () => {
+ubStory('comes-back', 'Beaten, she stops; then the beat of the Elderbell comes down the great root, she rolls onto her back and opens, rose instead of violet; the water comes back clean and the lights of the ones she kept go home. Nothing of hers hurts any more, and only then does the jelly grow for act 3.', () => {
   const B = underFight({ part: 3, hurt: true }), { run, player } = G(), M = B.model, P = player.position, log = record('damage_taken'); underHold(B, 0.5, 0.4); delete player.update; let won = null, ms = 0; const later = run.later; run.later = (f, t) => { won ||= f; ms ||= t; };      // (the win waits in real time)
   B.heldOnce = true; B.go('keep'); step(50); B.hp = 5; B.damage(50); log.length = 0;
   const out = { dead: B.dead, warnings: shownWarnings().floor.length, state: B.state }; let souls = 0, wait = 0; step(60 * 9, () => { souls = max(souls, B.souls || 0); if (run.phase !== 'boss') return true; wait++; });
   const U = M.uniforms.uState.value, up = at_().set(0, 1, 0).applyQuaternion(M.q).y, s = B.mire.land.sours[0];
   Object.assign(out, { secs: r3(wait / 60), rose: r3(U.x), sick: r3(U.w), up: r3(up), dome: r3(M.skin.dome), souls, wet: B.mire.deep(s.x, s.z) > 0, sour: r3(B.mire.sour(s.x, s.z)), hits: hits(log).length, jelly: r3(P.y - B.mire.land.at(P.x, P.z)), at: r3(hypot(P.x, P.z)) });
-  run.later = later; delete run.later; out.waits = ms; run.pendingLevels = 0; won?.(); out.phase = run.phase;
-  return ok(out.dead && !out.warnings && out.state === 'home' && out.rose > 1 && out.sick < 0.05 && out.up > 0.99 && out.dome < 0.05 && souls > 10 && out.wet && out.sour < 0.1 && !out.hits && out.jelly > -0.01 && ms > 8000 && out.phase === 'won', out);
+  run.later = later; delete run.later; out.waits = ms; out.grows = 0; run.metamorph = () => { out.grows++; }; won?.(); delete run.metamorph;
+  return ok(out.dead && !out.warnings && out.state === 'home' && out.rose > 1 && out.sick < 0.05 && out.up > 0.99 && out.dome < 0.05 && souls > 10 && out.wet && out.sour < 0.1 && !out.hits && out.jelly > -0.01 && ms > 8000 && out.grows === 1, out);
 });
 
 ubStory('whole-fight-at-any-frame-rate', 'Played from the first breath to the last at 60 and at 30 steps a second by a jelly that swims anywhere and hops, no blow carries her past a part, no arm of hers goes far from her or under the mud, the jelly is never lost or moved in a jump, nothing is left behind, and no shader is built on the way.', () => {

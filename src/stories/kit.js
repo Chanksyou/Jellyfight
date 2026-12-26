@@ -46,6 +46,12 @@ export function asPlayer(returning, { feats = null, book = null } = {}) {
   if (book) localStorage.setItem(FOUND_KEY, JSON.stringify(book));
   return () => keys.forEach((k, i) => (was[i] === null ? localStorage.removeItem(k) : localStorage.setItem(k, was[i])));
 }
+// "Where will you wake?" opens a moment after the jelly pick's Play: wait for it, and take a world ('apartment', 'wild') if one is named
+export async function toWorld(id = null) {
+  for (let i = 0; i < 200 && !window.worlds?.isOpen; i++) await new Promise((r) => setTimeout(r, 25));
+  window.worlds.openedAt = -1e4;   // (past the moment it lets a double tap go)
+  if (id) { const { calm } = window.worlds; window.worlds.calm = () => true; window.worlds.choose(id); window.worlds.calm = calm; }
+}
 // stub obj[key] with a pass-through that logs each call's arguments in the returned list
 export function spy(obj, key) { const log = [], real = obj[key]; stub(obj, key, function (...a) { log.push(a); return real.apply(this, a); }); return log; }
 export const offs = [];
@@ -67,6 +73,7 @@ export function fresh({ waves = false, treasures = false, hurt = false, levels =
   freeVoices();   // every recorded voice free (sfx.js)
   TYPE_PICK.start = types || 'normal';
   mainMenu.restore(); mainMenu.cancelLaunch();
+  window.worlds?.close();
   mainMenu.home = false;
   mainMenu.overlay.classList.remove('menu-home');   // stories enter gameplay without the title transition
   document.getElementById('g-over').hidden = true;   // the game doesn't step behind the pause menu
