@@ -96,8 +96,8 @@ export const stand = (geo, at, dir, turn = 0) => geo.applyQuaternion(new THREE.Q
 //   color '#rrggbb' (or a THREE.Color, already linear: ramp()), glow its own light (1 = as bright as its colour),
 //   nacre 0-1 mother-of-pearl, rim how light catches its edge, sway how far it moves in the water (units: 0.02 is a lot
 //   for a leaf's tip, 0 at its root), phase (radians) so that neighbours don't move together, beat how much its glow
-//   breathes (0-1), alpha (only in a see-through part)
-export function paint(geo, { color = '#ffffff', glow = 0, nacre = 0, rim = 0, sway = 0, phase = 0, beat = 0, alpha = 1 } = {}) {
+//   breathes (0-1), alpha (only in a see-through part), film (true: a thin clear wall, denser where you look along it), halo (true: a soft light, gone at its edge; for a ball)
+export function paint(geo, { color = '#ffffff', glow = 0, nacre = 0, rim = 0, sway = 0, phase = 0, beat = 0, alpha = 1, film = false, halo = false } = {}) {
   if (geo.index) { const g = geo.toNonIndexed(); geo.dispose(); geo = g; }   // (keeps its smooth normals)
   const p = geo.attributes.position, uv = geo.attributes.uv, n = p.count, q = v3(0, 0, 0);
   const col = new Float32Array(n * 4), fx = new Float32Array(n * 4), at = new Float32Array(n * 2), flat = typeof color === 'string' ? linear(color) : color;
@@ -107,7 +107,7 @@ export function paint(geo, { color = '#ffffff', glow = 0, nacre = 0, rim = 0, sw
     const u = uv ? uv.getX(i) : 0, v = uv ? uv.getY(i) : 0;
     let c = typeof flat === 'function' ? flat(q, u, v) : flat;
     if (typeof c === 'string') c = ramp([c, c], 0);
-    col.set([c.r, c.g, c.b, val(alpha, u, v)], i * 4);
+    col.set([c.r, c.g, c.b, val(alpha, u, v) * (film ? -1 : 1) + (halo ? 2 : 0)], i * 4);
     fx.set([val(glow, u, v), val(nacre, u, v), val(rim, u, v), val(sway, u, v)], i * 4);
     at.set([val(phase, u, v), val(beat, u, v)], i * 2);
   }
@@ -139,6 +139,8 @@ function compile(shader) {
     .replace('#include <common>', '#include <common>\nvarying vec4 vWild; varying vec3 vWildP;' + NACRE)
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       { float nv = saturate(abs(dot(normal, normalize(vViewPosition)))), edge = pow(1.0 - nv, 3.0);
+        if (diffuseColor.a < 0.0) diffuseColor.a = mix(-diffuseColor.a, 0.92, pow(1.0 - nv, 2.2));
+        if (diffuseColor.a > 1.5) diffuseColor.a = (diffuseColor.a - 2.0) * nv * nv * nv;
         vec3 own = diffuseColor.rgb, pearl = nacre(nv, vWildP);
         diffuseColor.rgb = mix(own, own * pearl, vWild.y);
         totalEmissiveRadiance += own * vWild.x + own * (pearl * 0.35 + edge * 0.5) * vWild.y + (own * 0.8 + 0.2 * dot(own, vec3(0.33))) * edge * vWild.z; }`);
