@@ -183,7 +183,9 @@ That's act 1; act 2 is the hallway and the bathroom (below).
   A player is new until a run of theirs ends (dried out or the boss beaten) and has no saved best score (the leaderboard's player id can't tell: it's made on the first load).
   Act 2 and the dev modes (1 on 1, fight the boss) are never a first run, and a dev run doesn't count as played.
   The stories `first-run/the-first-minute` and `phone/the-first-minute` play the whole sequence.
-- **Two worlds:** after the jelly pick, "Where will you wake?" offers two games (`src/world-pick.js`): Escape the Apartment, and Again, Little Light, four acts through the Living Jungle, the Sourmere, the Paleshore and the Morrowstrand that count for no scores, Pearls or unlocks yet.
+- **Two worlds:** after the jelly pick, "Where will you wake?" offers two games (`src/world-pick.js`): Escape the Apartment, and Again, Little Light, four acts through the Living Jungle, the Sourmere, the Paleshore and the Morrowstrand.
+  A run there counts as the apartment's does: score, Pearls, Achievements (all but those about the apartment's own Bosses, Elites and rooms), golden awards, jelly types and the Deep End.
+  Dev tools, or one of its later acts opened by its own address, save nothing.
 - **Jelly types:** every run after a player's first starts on the pick screen: Normal, Fire, Lightning, Ice, Poison, Wind, Glitter or Tentacle (`content/jellies.kdl`, `src/jelly-types.js`).
   Each has its own base stats, one attack, and a look drawn on the jelly.
   A first-time player has Normal only; the others unlock for good by finishing an act or defeating Elites across all runs (`unlock-act=`, `unlock-elites=`).

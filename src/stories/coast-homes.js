@@ -29,7 +29,7 @@ story('coast/a-light-at-sea-for-each-win', {
 });
 
 story('coast/a-win-here-counts-for-no-record', {
-  about: 'Swimming out to sea after the Farbell in the test world counts once, and not before the jelly is out there, in a tally of its own: every other thing saved in the browser is as it was, the real tally too, and no backup carries it. The new light is there the next night, in the same page, not during this one. A real win counts in the real tally, which the shore shows once it is no test world.',
+  about: 'Swimming out to sea after the Farbell on a visit to this act by its own address counts once, and not before the jelly is out there, in a tally of its own: every other thing saved in the browser is as it was, the real tally too, and no backup carries it. The new light is there the next night, in the same page, not during this one. A win in a real run counts in the real tally, which the shore shows in a real run.',
   coast: true,
   setup() { fresh({ elites: false }); },
   play: () => tallied('2', '7', () => {
@@ -37,7 +37,7 @@ story('coast/a-win-here-counts-for-no-record', {
     const B = bellFight({ part: 3 }), fight = shown(), was = rest();
     B.go('ends'); step(5); B.st = CONTENT.bosses.farbell.skills.ends.time; step(60 * 2); const early = localStorage.getItem(TEST_KEY); step(60 * 10, () => run.phase === 'won'); const won = [localStorage.getItem(TEST_KEY), run.bossWon, shown()]; step(5); const same = rest() === was && localStorage.getItem(TEST_KEY) === '3', after = night();
     bus.emit('got_home', { dev: false }); const real = [localStorage.getItem(TEST_KEY), localStorage.getItem(HOMES_KEY)];
-    stub(coast().stage, 'test', false); coast().sleep(); step(2); const act = shown();
+    run.dev = false; coast().sleep(); step(2); const act = shown(); run.dev = true;
     return ok(before === 2 && fight === 0 && early === '2' && won[0] === '3' && won[1] && same && after === 3 && real.join() === '3,8' && act === 8 && !moves(TEST_KEY) && moves(HOMES_KEY), { before, fight, early, won, same, after, real, act });
   }),
 });

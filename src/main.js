@@ -19,7 +19,7 @@ import { Creator } from './creator.js';
 import { MainMenu } from './main-menu.js';
 import { ADORNMENTS } from './words.js';
 import { Hud, inPoly } from './hud.js';
-import { LIGHT_OPEN, STAGES, clockText, nav, currentStage, carried, forgetRun, forgetWild, goOn, goToAct, goToWorld, keptRun, keptWild, pageWorld, pendingAction, peekAction, stageOf, wildAct } from './stages.js';
+import { APARTMENT, LIGHT_OPEN, STAGES, clockText, nav, currentStage, carried, forgetRun, forgetWild, goOn, goToAct, goToWorld, keptRun, keptWild, pageWorld, pendingAction, peekAction, stageOf, wildAct } from './stages.js';
 import { prepareApartment, addStageWalls, Traversal, meshesNamed } from './traversal.js';
 import { updateForceFields } from './forcefield.js';
 import { addBathroomDetails } from './bathroom.js';
@@ -56,7 +56,7 @@ import { LOOK } from './look.js';
 import { AirLight } from './air-light.js';
 import { Clock, GameplaySystem, LayoutSystem, TouchSystem, AvatarSystem, InputSystem, CameraSystem, ShadowSystem, HudSystem, DebugSystem, RenderSystem } from './systems.js';
 
-const BUILD = 'v1254';   // shown in the corner of the main screen, so you can tell which version is running
+const BUILD = 'v1255';   // shown in the corner of the main screen, so you can tell which version is running
 window.JF_BUILD = BUILD;
 import { Lash } from './combat.js';
 import { XpDrops } from './pickups.js';
@@ -1972,6 +1972,7 @@ if (continuing) {
   overlay.querySelector('.cont-note').textContent = JUNGLE ? `Act ${wildAct()}` : stage.subtitle;
 }
 // a run kept from a closed tab (stages.js): the act 1 menu offers to pick it up at the act it reached
+const keptScore = (k) => ` · Score ${(+(k.carry.mid?.now.score ?? k.carry.score) || 0).toLocaleString()}`;
 function showKept() {
   if (mainMenu.home && !overlay.hidden) checkSaving();
   // a run kept in each world: the title offers the one played last (the other is asked about once its world is picked)
@@ -1979,8 +1980,8 @@ function showKept() {
   const k = wild && !(kept?.at > wild.at) ? wild : kept, btn = overlay.querySelector('.resume');
   btn.hidden = !k;
   btn.dataset.world = k && k === wild ? 'wild' : 'apartment';
-  if (k && k === wild) btn.innerHTML = `Continue act ${k.act}<small>${k.place} · Level ${k.carry.mid?.now.level ?? k.carry.level}</small>`;
-  else if (k) btn.innerHTML = `Continue act ${k.act}<small>${stageOf(k.act, k.scene).subtitle} · Level ${k.carry.mid?.now.level ?? k.carry.level} · Score ${(+(k.carry.mid?.now.score ?? k.carry.score) || 0).toLocaleString()}</small>`;
+  if (k && k === wild) btn.innerHTML = `Continue act ${k.act}<small>${k.place} · Level ${k.carry.mid?.now.level ?? k.carry.level}${keptScore(k)}</small>`;
+  else if (k) btn.innerHTML = `Continue act ${k.act}<small>${(k.act === 1 ? APARTMENT[0] : stageOf(k.act, k.scene)).subtitle} · Level ${k.carry.mid?.now.level ?? k.carry.level}${keptScore(k)}</small>`;
 }
 showKept();
 GAME.showKept = showKept;

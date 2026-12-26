@@ -1,7 +1,7 @@
 // The Morrowstrand's lights far out at sea: one for each time the Farbell was beaten. They are the jellies that got home, and they are there from the next run on.
 //
-// How many is kept in this browser and nowhere else is touched: a real win counts in HOMES, a dev run's (every run in the test world is one) in TEST, which no backup
-// carries. The shore shows TEST while it is a test world and HOMES once it is an act, so whoever plays it first then starts with an empty sea. `?homes=12` shows so many and keeps nothing.
+// How many is kept in this browser and nowhere else is touched: a real run's win counts in HOMES, a dev run's (Dev tools, or a visit to this act by its own address) in TEST, which no backup
+// carries. The shore shows the tally of the run being played, so a real one's first sight of it is an empty sea. `?homes=12` shows so many and keeps nothing.
 //
 // Each has its own place by its number, so a new one never moves the others: spread over the sea to either side of the dawn, well past the land's edge. One draw for all of them,
 // none without a win: a card each, standing on the water as far as the light goes, and lying on it from there to the eye for its glimmer. They go out as the sea draws off for the Boss.
@@ -69,12 +69,13 @@ export function buildHomes({ root, land, uniforms, start }) {
   const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ name: 'coast homes', uniforms: { ...uniforms, ...own }, vertexShader: VERTEX, fragmentShader: FRAGMENT, side: THREE.DoubleSide, forceSinglePass: true, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }));
   mesh.name = 'coast homes'; mesh.frustumCulled = false; mesh.renderOrder = 1; mesh.visible = false; g.instanceCount = 0; mesh.userData.noCollide = mesh.userData.noCameraFade = true; root.add(mesh);
   bus.on('got_home', ({ dev }) => another(dev));      // (told as the jelly is out at sea, not at the Boss's last hit: a run left before that has lost neither its light nor its line)
-  let fresh = true;                                  // (counted again as a night begins, and never during it)
+  let fresh = true, dev = true;                          // (counted again as a night begins, and never during it)
   return {
     name: 'homes', mesh,
     sleep() { fresh = true; },
+    tick(run) { if (run.dev !== dev) { dev = run.dev; fresh = true; } },
     update(dt, { coast }) {
-      if (fresh) { fresh = false; g.instanceCount = Math.min(MOST, EXPERIMENTS.homes ?? homes(coast.stage.test)); }
+      if (fresh) { fresh = false; g.instanceCount = Math.min(MOST, EXPERIMENTS.homes ?? homes(dev)); }
       own.uStir.value = juice.calm ? 0 : 1; const out = coast.tide.run?.boss?.home;      // (and once more at the very end, ahead of the jelly on its own way out: farbell-home.js)
       own.uShow.value = out ? Math.min(1, out.t) : 1 - coast.tide.near; mesh.visible = g.instanceCount > 0 && (!!out || !coast.tide.on) && own.uShow.value > 0;
     },

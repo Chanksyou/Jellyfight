@@ -3,6 +3,14 @@
 import { G, asPlayer, fresh, ok, story, stub, toWorld } from './kit.js';
 import { SAVE_KEY, WILD_KEY, forgetRun, keepRun, keepWild, keptRun, keptWild, nav, peekAction } from '../stages.js';
 import { juice } from '../juice.js';
+import { FEATS_KEY, LIGHT, PEARLS_KEY, bank, buy, lifetime, needText, opened, unlocked, unlockedAwards } from '../cosmetics.js';
+import { FOUND_KEY, isFound } from '../collection.js';
+import { ACHIEVEMENTS_KEY, earnedAchievements } from '../achievements.js';
+import { DEPTH_KEY, DEPTH_SET_KEY, choose, chosenSet, deepOpen, depthOf } from '../depth.js';
+import { EASY_KEY } from '../easy.js';
+import { typeLock } from '../jelly-types.js';
+import { BEST_KEY } from '../leaderboard.js';
+import { actScore } from '../score.js';
 
 const over = () => document.getElementById('g-over'), sheet = () => over().querySelector('.menu-fresh');
 const until = async (f) => { for (let i = 0; i < 200 && !f(); i++) await new Promise((r) => setTimeout(r, 25)); return !!f(); };
@@ -98,7 +106,7 @@ story('wild/the-jungle-leads-on-to-the-bog', {
 });
 
 story('wild/a-run-is-picked-up-and-ends', {
-  about: 'A new world run is kept as it is played and comes back where it stood, on the same land. Dying ends it: nothing is kept, the apartment\'s kept run is untouched, the end screen says this world has no scores yet, and Try again begins a new run in the jungle.',
+  about: 'A new world run is kept as it is played and comes back where it stood, on the same land. Dying ends it: nothing is kept, the apartment\'s kept run is untouched, the end screen shows its score and its Pearls, and Try again begins a new run in the jungle.',
   jungle: true,
   setup() { fresh(); },
   play: () => wildRun(async (run, went) => {
@@ -110,7 +118,80 @@ story('wild/a-run-is-picked-up-and-ends', {
     const gone = !keptWild() && keptRun()?.act === 2;
     button(run, /Try again/).click(); if (G().picker.isOpen) G().picker.play();
     const anew = went.pop(), to = state();
-    return ok(kept && back && open && gone && /Again, Little Light/.test(says) && !/Dev run/.test(says) && /^\?jungle=\d+$/.test(anew) && to.then?.fresh && !to.carry, { kept, back, open, gone, says: says.slice(0, 200), anew, to });
+    return ok(kept && back && open && gone && /Score/.test(says) && /Pearls/.test(says) && !/Dev run/.test(says) && /^\?jungle=\d+$/.test(anew) && to.then?.fresh && !to.carry, { kept, back, open, gone, says: says.slice(0, 200), anew, to });
+  }),
+});
+
+// what a run here saves, from an empty save: `rows` the run log's. Everything is put back after
+async function saving(f) {
+  const keys = [FEATS_KEY, PEARLS_KEY, FOUND_KEY, ACHIEVEMENTS_KEY, DEPTH_KEY, BEST_KEY, EASY_KEY], was = keys.map((k) => localStorage.getItem(k));
+  try {
+    return await wildRun(async (run) => {
+      const rows = [], start = (carry, tools) => {
+        keys.forEach((k) => localStorage.removeItem(k)); rows.length = 0;
+        run.carry = carry; run.resumed = false; run.start(); run.startPicked = true; if (tools) run.devRun();
+        stub(run, 'telemetryDisabled', false); stub(run, 'board', { runLog: {}, status: 'offline', saveRun: (row) => rows.push(row), keepBest: (e) => { localStorage.setItem(BEST_KEY, JSON.stringify(e)); return true; } });
+        run.logStarted = !run.dev;
+      };
+      const saved = () => keys.filter((k) => (k === DEPTH_KEY ? deepOpen(run.jelly) : localStorage.getItem(k) !== null));   // (the Deep End's first read writes an empty record)
+      return f(run, start, rows, saved);
+    });
+  } finally { keys.forEach((k, i) => (was[i] === null ? localStorage.removeItem(k) : localStorage.setItem(k, was[i]))); }
+}
+// an Elite and the Boss of this act beaten, as the fights end them
+function beat(run) {
+  const e = run.elites.list[0]; run.eliteDefeated(e); run.kills += 40; run.t = run.duration + 60; run.bossStartT = run.duration;
+  run.boss = { center: () => run.player.position.clone(), dispose() {}, hp: 0, maxHp: 1, outro: 1e9 }; run.onBossDead({ impact: false, announced: true }); run.finishChallengeBoss();
+  return e.kind;
+}
+
+for (const [world, act] of [['jungle', 1], ['coast', 4]]) story(`${world === 'jungle' ? 'wild' : world}/a-real-run-counts`, {
+  about: `A real new world run counts as the apartment's does (act ${act}): its Elite and Boss are remembered, its Pearls are paid at the same rates, its log names its world and its own act, adds up to its score, and ${act === 4 ? 'its win opens the jelly type\'s Deep End' : 'its act 1 opens what act 1 opens'}. No Achievement about the apartment's own Bosses is given for it. The same with Dev tools${act === 4 ? ', or the act opened by its own address,' : ''} saves nothing.`,
+  [world]: true,
+  setup() { fresh(); },
+  play: () => saving(async (run, start, rows, saved) => {
+    const carry = () => (act === 1 ? null : { ...first, light: true, score: 9000, challenges: { ...first.challenges, eligible: true, bosses: [1, 2, 3], perfect: [] } });
+    run.carry = null; run.start(); const first = run.carryOver();
+    start(carry()); const real = !run.dev && run.wildRun, kind = beat(run);
+    const early = act !== 4 || deepOpen(run.jelly); if (act === 4) { run.phase = 'won'; run.settleWin(); }   // (open as the Boss falls: a page closed during the ending keeps it)
+    run.flushFeats(act === 4 ? { runs: 1, wins: 1 } : {}); run.recordRun(act === 4 ? 'won' : 'next-act');
+    const L = lifetime(), row = rows.at(-1), d = row?.details || {}, boss = run.stage.boss.kind;
+    const paid = 3 + 10 + 25 + 4 + (act === 4 ? 5 + 20 : 0);   // an Elite, a Boss and its first time, 41 bugs, a run ended and won
+    const pearls = bank().pearls, counts = L[`elite_${kind}`] === 1 && L.elites === 1 && L.kills === 41 && isFound('bosses', boss) && isFound('elites', kind) && pearls === paid;
+    const logged = row?.act === act && d.world === 'light' && row.outcome === (act === 4 ? 'won' : 'next-act') && row.score === run.score() && row.score - (run.carry?.score || 0) === actScore({ ...d.score, act, won: true, elites: d.elitesBeaten });
+    const opens = act === 4 ? early && !!run.deepWin : typeLock('fire') === null && /the Vacuum/.test(needText({ boss: 'vacuum' }));
+    const score = run.score(), own = Object.keys(earnedAchievements()), apart = !['dust-settles', 'plunged', 'bigger-boat', 'rough-crowd'].some((id) => own.includes(id));
+    const quiet = [];
+    for (const [c, tools] of [[carry(), true], ...(act === 4 ? [[null, false]] : [])]) { start(c, tools); beat(run); if (act === 4) { run.phase = 'won'; run.settleWin(); } run.flushFeats({ runs: 1, wins: 1 }); run.recordRun('won'); quiet.push([run.dev, rows.length, saved().join()]); }
+    return ok(real && counts && logged && opens && apart && quiet.every(([dev, n, kept]) => dev && !n && !kept), { real, L, pearls: [pearls, paid], row: row && [row.act, row.outcome, row.score, score, d.world], opens, own, quiet });
+  }),
+});
+
+story('wild/a-real-run-opens-its-looks', {
+  about: 'The new world\'s cosmetics open by what a real run there does: beating an Elite puts its look up for sale, for Pearls, and beating the Tanglecrown gives the Tangled crown. The same run with Dev tools opens nothing.',
+  jungle: true,
+  setup() { fresh(); },
+  play: () => saving(async (run, start) => {
+    start(null, true); beat(run); run.flushFeats({ runs: 1 }); const tools = [...opened(), ...unlockedAwards()];
+    start(null); const before = opened().length, kind = beat(run); run.flushFeats({ runs: 1 });
+    const sale = opened(), due = Object.entries(LIGHT).flatMap(([key, ids]) => Object.entries(ids).filter(([, r]) => r.opens && Object.keys(r.opens).join() === `elite_${kind}`).map(([id]) => `${key}:${id}`));
+    const [key, id] = sale[0]?.split(':') || [], poor = !buy(key, id); localStorage.setItem(PEARLS_KEY, JSON.stringify({ pearls: 999, bought: [] }));
+    const bought = buy(key, id) && unlocked(key, id);
+    return ok(!tools.length && !before && due.length && sale.join() === due.join() && poor && bought && unlocked('top', 'tanglecrown'), { kind, tools, before, sale, due, poor, bought });
+  }),
+});
+
+story('wild/bad-night-adds-no-depth', {
+  about: 'The Deep End works in the new world, but its Bosses have no Bad Night: a run there with it chosen leaves it out, so it is worth no Depth, score or Pearls. The other Pressures count in full, and the choice itself is kept for the apartment.',
+  jungle: true,
+  setup() { fresh(); },
+  play: () => saving(async (run, start) => {
+    start(null); const set = { hardBacks: 2, badNight: 4 }, old = localStorage.getItem(DEPTH_SET_KEY);
+    localStorage.setItem(DEPTH_KEY, JSON.stringify({ v: 1, types: { [run.jelly]: { open: '2026-12-26T00:00:00.000Z', best: 0, paid: 0, tridents: {} } } })); choose(run.jelly, set);
+    try {
+      run.carry = null; run.start(); const at = [run.depth, JSON.stringify(run.pressures)];
+      return ok(at.join() === '2,{"hardBacks":2}' && depthOf(chosenSet(run.jelly)) === 6, { at, chosen: chosenSet(run.jelly) });
+    } finally { if (old === null) localStorage.removeItem(DEPTH_SET_KEY); else localStorage.setItem(DEPTH_SET_KEY, old); }
   }),
 });
 

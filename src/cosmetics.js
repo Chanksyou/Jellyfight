@@ -36,7 +36,7 @@ import { refundStarters } from './cloud-save.js';
 import { BEST_KEY } from './leaderboard.js';
 import { found } from './collection.js';
 import { CONTENT } from './content.js';
-import { LIGHT_OPEN, STAGES, WORLDS } from './stages.js';
+import { APARTMENT, LIGHT_OPEN, WORLDS } from './stages.js';
 import { ACHIEVEMENTS, earnedAchievements } from './achievements.js';
 import { OPTIONS, SPECIES, PRINTS } from './character.js';
 
@@ -193,7 +193,7 @@ export function needShort(need, f) {
 // What a locked option asks for, in words, for the creator (with how far along you are, given f)
 export const requirementText = (need, f = null) => (need ? 'Earned: ' + needText(need, f) : '');
 const theName = (n) => n.replace(/^The /, 'the ');
-const bossName = (kind) => theName(STAGES.find((s) => s.boss?.kind === kind)?.boss.name || WORLDS.find((w) => w.boss?.toLowerCase() === 'the ' + kind)?.boss || kind);
+const bossName = (kind) => theName(APARTMENT.find((s) => s.boss.kind === kind)?.boss.name || WORLDS.find((w) => w.boss?.toLowerCase() === 'the ' + kind)?.boss || kind);
 export function needText(need, f = null) {
   if (!need) return '';
   const so = (k, v) => (f && typeof v === 'number' && v > 1 && k in f ? ` (${Number(f[k] || 0).toLocaleString()} so far)` : '');
