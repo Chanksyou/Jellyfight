@@ -215,6 +215,9 @@ function suit(material, { tall, floats }) {
 }
 
 class Mire {
+  // its own bugs in place of the apartment's (content/worlds/wild.kdl, bug … in="mire"), their bodies in mire-bugs.js (loaded once the content is read: boot.js)
+  get place() { return 'mire'; }
+  bugs() { return import('./mire-bugs.js'); }
   constructor(parts) {
     Object.assign(this, parts);
     const { root, uniforms, spots, land, weave } = this;

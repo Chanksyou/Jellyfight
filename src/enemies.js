@@ -16,6 +16,7 @@ import { CONTENT } from './content.js';
 import { hitBy } from './words.js';
 import { corruption, hostile, FRIENDLY, TeleMaterial, blastHits, shotHits } from './vfx.js';
 const FRIENDLY_TEXT = () => LOOK.color('friendly', '#5ff0ff');
+import { GasBells } from './gas-bells.js';
 import { GlowPools } from './glow-pools.js';
 import { PrismBalls } from './prism-balls.js';
 import { EnergyBalls } from './energy-ball.js';
@@ -27,12 +28,14 @@ const GUTS_BUILTIN = {
   mosquito: ['#15151a', '#f4f4f0', '#b0202a', '#b0202a'], lanternfly: ['#cdb6a6', '#16141a', '#d01e2a', '#e6b81e'], spider: ['#4a2c1c', '#9a7448', '#2a1a12', '#e8e4dc'], housefly: ['#16161a', '#6a6a72', '#8a2a12', '#d8c8a0'], millipede: ['#161a10', '#4a5428', '#d0581c', '#d6a074'], ladybug: ['#e8260e', '#0a0a0c', '#f4e8c8', '#e8260e'],
   hair: ['#3b2618', '#5a3a24'],
   tigerbeetle: ['#a8501e', '#0f7a4a', '#4a2a8c', '#e8dcb0'], leafcutter: ['#8a3412', '#b05a22', '#4a1808'], vampiremoth: ['#6a3a34', '#e8b070', '#b0202a', '#b0202a'], katydid: ['#7a5a38', '#b8925a', '#d01e6a', '#e6b81e'],   // the jungle's own (jungle-bugs.js)
+  scorpionfly: ['#b8741e', '#1c100a', '#a02c10', '#e8c070'], bellspider: ['#4a1e16', '#1a0c0a', '#b0744a', '#d8e8f0'], molecricket: ['#6a4222', '#2a160c', '#b88242', '#f0c070'], phantom: ['#16121a', '#f4eee0', '#4a4458', '#8a3aa0'],   // and the Sourmere's (mire-bugs.js)
 };
 // --guts-<type> in content/look.css overrides these
 export const GUTS = Object.fromEntries(Object.entries(GUTS_BUILTIN).map(([k, v]) => [k, LOOK.list('guts-' + k, v)]));
 export const gutsOf = (type) => GUTS[TYPES[type]?.model] || GUTS[type];   // by its body: a world can give a bug another (content/worlds, bug)
 // bodies a world brings for its own bugs, by model name (jungle-bugs.js), so no other page loads them
 export const NATIVES = {};
+const CAGE_FEET = 6;   // a crane fly's (the cage word)
 const UP_AXIS = new THREE.Vector3(0, 1, 0);
 export const FLASH = new THREE.MeshBasicMaterial({ color: 0xffffff });
 const BLOCK = new THREE.Color('#dfe8ff');
@@ -343,6 +346,7 @@ export class Enemies {
     this.heldOrbs = [];
     this.sparkShots = [];     // stag beetles' balls in flight (the charge-shot word): fx.shot Shots
     this.glowPools = new GlowPools(scene, fx);   // fireflies' lobs in flight and the glowing pools they leave (the lob word)
+    this.gasBells = new GasBells(scene, fx, this.projectiles);   // diving bell spiders' bells in flight (the bell word)
     this.prismBalls = new PrismBalls(scene, fx, world);   // butterflies' prism balls in flight and the rings of bolts they fire (the prism word)
     // a web ball: a fluffy white wad of silk with loose strands sticking out (the spider's spit)
     const wad = new THREE.IcosahedronGeometry(0.009, 2), wp = wad.attributes.position;
@@ -371,6 +375,7 @@ export class Enemies {
     this.missiles = [];       // ladybugs' homing missiles in flight (the sortie word)
     this.passes = [];         // Newton's Cradle: leftover damage on its way to the next bug
     this.lockMarks = [];      // pooled: the reticle round you while a ladybug locks on
+    this.cageMarks = [];      // pooled: the ring under each crane fly about to stab (the cage word)
     this.chargeMarks = [];    // pooled: the lane in front of each millipede about to roll (the ball-charge word)
 
     // Everything that happens to an enemy arrives as an event; this system owns their HP,
@@ -849,6 +854,7 @@ export class Enemies {
     e.dead = true;
     e.chargeSound?.();                    // a dragonfly killed mid-charge goes quiet
     this.byId.delete(e.id);
+    e.model?.value.anim?.whole?.();       // one that fades (a crane fly) falls in its full colours
     this.scene.remove(e.root);
     if (!e.proxy) e.pos = e.pos.clone();   // keep the gameplay death position while feedback moves the body
     // the ground under it (a flyer dies up in the air): where its parts, splats and corpse land
@@ -891,6 +897,7 @@ export class Enemies {
     for (const w of this.whirls || []) if (w.live) this.endWhirl(w);
     this.pull = null;
     this.glowPools.clear();
+    this.gasBells.clear();
     this.prismBalls.clear();
   }
 
@@ -1185,15 +1192,33 @@ export class Enemies {
 
   // A millipede's ball (the ball-charge word): a clicking rattle as it coils, a rising whirr and
   // kicked-up dust as it revs, a rumble as it rolls
-  ballCurl(e) { sfx.milliCurl(); }
-  ballRev(e, dur) { sfx.milliRev(dur); }
+  ballCurl(e) { sfx[e.sounds?.ballCurl || 'milliCurl'](); }
+  ballRev(e, dur) { sfx[e.sounds?.ballRev || 'milliRev'](dur); }
   ballDust(e) {
     if ((e.dustT = (e.dustT || 0) - 1) > 0) return;
     e.dustT = 5;                                              // every few frames
     const back = S.away.set(-Math.sin(e.root.rotation.y), 0, -Math.cos(e.root.rotation.y));
     this.fx.puff(e.pos.clone().addScaledVector(back, e.r * 1.4).setY(e.pos.y + e.r * 0.3), 0xc8b8a0, e.r * 0.9, 0.3);
   }
-  ballGo(e, dur) { sfx.milliRoll(dur); }
+  ballGo(e, dur) { sfx[e.sounds?.ballGo || 'milliRoll'](dur); }
+  // ball-charge mud=#true: it ploughs. Clods fly off either side and a furrow is left behind it (from: where the last bit of it was laid)
+  plough(e) {
+    const at = e.ploughAt ||= new THREE.Vector3(9e9, 0, 0);
+    if (at.distanceToSquared(e.pos) < 0.0064) return;   // (every 8 cm)
+    const colors = LOOK.list('mud-clods', ['#2a1c12', '#4a3420', '#6a4e30']);
+    at.copy(e.pos);
+    this.fx.splat(at, colors[0], e.r * 1.1, 'slime');
+    const side = S.away.set(e.dashDir.z, 0, -e.dashDir.x);
+    for (const k of [-1, 1]) this.fx.burst(S.spot.copy(at).addScaledVector(side, k * e.r * 0.9).setY(at.y + e.r * 0.4), colors, 5, e.r * 0.2, 0.55, at.y);
+    this.fx.puff(S.spot.copy(at).setY(at.y + e.r * 0.4), colors[0], e.r * 1.1, 0.4);
+  }
+  // and stops nose down in the heap it pushed up
+  heap(e) {
+    const colors = LOOK.list('mud-clods', ['#2a1c12', '#4a3420', '#6a4e30']), at = S.spot.copy(e.pos).addScaledVector(e.dashDir, e.r * 1.2);
+    this.fx.burst(at.setY(e.pos.y + e.r * 0.5), colors, 16, e.r * 0.24, 0.65, e.pos.y);
+    this.fx.puff(at, colors[0], e.r * 2, 0.5); this.fx.splat(at.setY(e.pos.y), colors[0], e.r * 1.8, 'slime');
+    sfx.moleStop();
+  }
 
   // the warning in front of every millipede revving up to roll: its lane on the floor, filling as
   // the roll comes, then flashing while it rolls
@@ -1696,6 +1721,59 @@ export class Enemies {
     this.glowPools.throw(from, S.away.set(c.foot.x, floor, c.foot.z), p, e.id, e.type);
     this.shotRecoil(e, c.foot.x - from.x, c.foot.z - from.z, 1.15, 0.55);
   }
+  // ---------------------------------------------------------------- the diving bell spider (bell)
+  bellWind(e, dur) { sfx.bellWind(dur); }
+  // the throw: off its back, at the floor under `at`
+  bell(e, at, p) {
+    const k = e.mesh.scale.x, a = e.root.rotation.y, floor = this.floorBelow(at, at.y, 0.6, 0.05);
+    const from = S.spot.set(e.pos.x - Math.sin(a) * k * 0.7, e.pos.y + k * 1.5, e.pos.z - Math.cos(a) * k * 0.7);
+    this.gasBells.throw(from, S.away.set(at.x, floor, at.z), p, e.mesh.userData.throws, k * LOOK.num('bell-size', 0.78), e.id, e.type);
+    this.shotRecoil(e, at.x - from.x, at.z - from.z, 1, 0.55);
+  }
+  // ---------------------------------------------------------------- the phantom crane fly (cage)
+  cageWind(e, dur) { sfx.cageWind(dur); }
+  // it has locked: where each foot will come down, on the ground there (CAGE_FEET, round the way it faces)
+  cageLock(e, radius) {
+    const F = e.cageFeet ||= new Float32Array(CAGE_FEET), at = e.cageAt;
+    for (let i = 0; i < CAGE_FEET; i++) { const a = e.root.rotation.y + (i + 0.5) / CAGE_FEET * Math.PI * 2; F[i] = this.floorBelow(S.spot.set(at.x + Math.sin(a) * radius, at.y, at.z + Math.cos(a) * radius), at.y, 0.6, 0.1); }
+    sfx.cageLock();
+  }
+  // six feet come down: a Blast as wide as the ring they stand in. True if it caught you
+  cage(e, c, p) {
+    const at = e.cageAt, color = hostile('cage'), hurt = blastHits(at, p.radius, c.realFoot || c.foot, this.player), colors = LOOK.list('mud-clods', ['#2a1c12', '#4a3420', '#6a4e30']);
+    for (let i = 0; i < CAGE_FEET; i++) {
+      const a = e.root.rotation.y + (i + 0.5) / CAGE_FEET * Math.PI * 2, foot = S.spot.set(at.x + Math.sin(a) * p.radius, e.cageFeet?.[i] ?? at.y, at.z + Math.cos(a) * p.radius);
+      this.fx.glow.emit(foot, color, 0.03, 0.06, 0.18, 1.2);
+      this.fx.burst(foot, colors, 3, 0.004, 0.35, foot.y); this.fx.splat(foot, colors[0], 0.022, 'slime');
+    }
+    this.fx.impact(S.spot.copy(at).setY(at.y + 0.02), color, p.radius * 0.28, 12);
+    this.fx.ring(S.spot.copy(at).setY(at.y + 0.004), color, p.radius, 0.35);
+    sfx.cageShut(hurt); juice.feel(hurt ? 'impact' : 'hit');
+    if (hurt) bus.emit('damage_taken', { targetId: PLAYER, amount: p.dmg, source: e.type, from: e.id, at: at.clone() });
+    return hurt;
+  }
+  cageFree(e) { sfx.cageFree(); this.fx.puff(S.spot.copy(e.cageAt).setY(e.cageAt.y + 0.01), LOOK.color('bug-scuff', '#4a3c30'), e.r * 1.6, 0.4); }
+  // the Warning under each: the ring its feet will stand in, filling, and a hot point where each foot is to come down, lit one after another
+  drawCages(t) {
+    let n = 0;
+    for (const e of this.list) {
+      if (e.dead || !e.cageAt || (e.state !== 'loom' && e.state !== 'stab')) continue;
+      let M = this.cageMarks[n];
+      if (!M) {
+        M = { floor: new THREE.Mesh(new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2), new TeleMaterial(hostile('cage'), 'circle')), vol: this.fx.volume(hostile('cage'), 'dome', S.spot.set(0, 0, 0), 1) };
+        M.floor.renderOrder = 3; this.scene.add(M.floor); this.cageMarks.push(M);
+      }
+      const k = e.state === 'stab' ? 1 : e.loomK, r = e.cageR, locked = e.faceLock;
+      M.floor.position.copy(e.cageAt).setY(e.cageAt.y + 0.003); M.vol.position.copy(e.cageAt);
+      M.floor.scale.setScalar(r); M.vol.scale.setScalar(r);
+      M.floor.material.progress = M.vol.material.progress = k;
+      M.floor.material.opacity = LOOK.num('cage-warning-opacity', 0.6) * (0.85 + 0.15 * Math.abs(Math.sin(t * (locked ? 24 : 12))));
+      M.floor.visible = M.vol.visible = true;
+      for (let i = 0; i < CAGE_FEET; i++) if (k * CAGE_FEET * 1.5 > i) { const a = e.root.rotation.y + (i + 0.5) / CAGE_FEET * Math.PI * 2; this.fx.glow.hold(S.spot.set(e.cageAt.x + Math.sin(a) * r, (locked ? e.cageFeet[i] : e.cageAt.y) + 0.006, e.cageAt.z + Math.cos(a) * r), hostile('cage'), locked ? 0.03 : 0.02, locked ? 1 : 0.6); }
+      n++;
+    }
+    for (let i = n; i < this.cageMarks.length; i++) this.cageMarks[i].floor.visible = this.cageMarks[i].vol.visible = false;
+  }
   // ---------------------------------------------------------------- the butterfly (prism)
   prismWind(e, dur) { sfx.prismWind(dur); }
   // the fling: from between its forelegs, at the floor under where you are now
@@ -1726,10 +1804,11 @@ export class Enemies {
 
   // A fly's straw reaches full length (the poke word): a sharp jab sound, and you're hit if you're
   // still where it aimed (within your radius of the line from its head to the tip)
-  poke(e, c, dmg) {
-    sfx.flyPoke();
-    const a = e.pos, b = e.pokeAt, ab = S.dir.copy(b).sub(a), t = THREE.MathUtils.clamp(S.away.copy((c.realPc || c.pc)).sub(a).dot(ab) / Math.max(1e-6, ab.lengthSq()), 0, 1);
-    const near = S.spot.copy(a).addScaledVector(ab, t).distanceTo((c.realPc || c.pc)) < (this.playerRadius || 0.03) + 0.008;
+  pokeWind(e, dur) { if (e.sounds?.pokeWind) sfx[e.sounds.pokeWind](dur); }
+  poke(e, c, dmg, blocked = false) {   // blocked: a body that darts (poke dart=) was stopped on the way: it stings nothing
+    sfx[e.sounds?.poke || 'flyPoke']();
+    const a = e.pokeFrom || e.pos, b = e.pokeAt, ab = S.dir.copy(b).sub(a), t = THREE.MathUtils.clamp(S.away.copy((c.realPc || c.pc)).sub(a).dot(ab) / Math.max(1e-6, ab.lengthSq()), 0, 1);
+    const near = !blocked && S.spot.copy(a).addScaledVector(ab, t).distanceTo((c.realPc || c.pc)) < (this.playerRadius || 0.03) + 0.008;
     this.fx.impact(b.clone(), hostile('fly'), near ? 0.018 : 0.01, near ? 10 : 5);
     if (near) bus.emit('damage_taken', { targetId: PLAYER, amount: dmg, source: e.type, from: e.id });
   }
@@ -1747,7 +1826,7 @@ export class Enemies {
         this.scene.add(M);
         this.pokeMarks.push(M);
       }
-      const from = e.pos, to = e.pokeAt;
+      const from = (e.state === 'poke' && e.pokeFrom) || e.pos, to = e.pokeAt;
       const dx = to.x - from.x, dz = to.z - from.z, len = Math.max(0.02, Math.hypot(dx, dz) + 0.015);
       M.position.set(from.x, e.pokeFloor + 0.003, from.z);
       M.rotation.y = Math.atan2(dx, dz);
@@ -2141,11 +2220,13 @@ export class Enemies {
     this.updateShots(dt);
     this.updateSparkShots(dt);
     this.glowPools.update(dt, player, t);
+    this.gasBells.update(dt, player, t);
     this.prismBalls.update(dt, player, this.beat ?? t * 2);
     this.drawSparkBalls();
     this.drawLeaps(t);
     this.drawPokes(t);
     this.drawCharges(t);
+    this.drawCages(t);
     this.updateWhirls(dt);
     this.drawParasites(t);
     this.drawBurrows(t, dt);
