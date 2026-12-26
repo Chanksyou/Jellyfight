@@ -13,7 +13,8 @@ const ALL = {
   underKept: [[], 1.5], underHold: [[3], 3], underSleepers: [[], 2, 1], underHeal: [[], 1.2, 1], underHurt: [[], 0.9], underFree: [[], 4.2], underBeat: [[], 2.3], underBloom: [[5], 5], underSoul: [[0], 1.7],
 };
 // each call ([name, args, seconds]; a name may be a list of calls made together) drawn in its own stretch of one offline render: its peak,
-// the share of its energy above 400 Hz (a high-pass, as sounds.html measures a take), its nodes, and how loud it is from a to b
+// the share of its energy above 400 Hz (a high-pass, as sounds.html measures a take), how loud that part alone is in its loudest tenth of a second (`phone`,
+// RMS: all a phone's speaker plays of it), its nodes, and how loud it is from a to b
 export async function draw(calls) {
   const S = await freshSfx(), from = []; let n = 0;
   for (const [, , secs] of calls) { from.push(n); n += secs + 0.3; }
@@ -25,7 +26,8 @@ export async function draw(calls) {
   return calls.map(([name, , secs], i) => {
     const a = Math.round((from[i] + 0.05) * R), cut = (d) => d.subarray(a, a + Math.round((secs + 0.2) * R)), d = cut(all), energy = (x) => x.reduce((s, v) => s + v * v, 0);
     const loud = (t0, t1) => { let m = 0; for (let k = Math.round(t0 * R); k < Math.min(d.length, t1 * R); k++) m = Math.max(m, Math.abs(d[k])); return m; };
-    return { name, nodes: nodes[i], peak: loud(0, secs + 0.2), share: energy(cut(hi)) / energy(d), loud, after: loud(secs, secs + 0.2) };
+    let phone = 0; const h = cut(hi), w = R / 10; for (let k = 0; k + w <= h.length; k += w / 4) phone = Math.max(phone, Math.sqrt(energy(h.subarray(k, k + w)) / w));
+    return { name, nodes: nodes[i], peak: loud(0, secs + 0.2), share: energy(h) / energy(d), phone, loud, after: loud(secs, secs + 0.2) };
   });
 }
 

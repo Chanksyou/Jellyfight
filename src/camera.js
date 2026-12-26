@@ -134,7 +134,7 @@ export class ThirdPersonCamera {
     this.wallNeed = 0;         // the least pull that keeps the lens in front of the walls (the last clearTo): never eased
     this.cut = true;           // the next update is somewhere new: no glide from the last view
     this.turn = 0;             // rad/s the view is turning, smoothed (lookAhead)
-    this._yaw = 0;
+    this._yaw = 0; this._round = 1;
     this._move = new THREE.Vector3();   // m/s the focus is moving, smoothed
     this._was = new THREE.Vector3();
     this._due = Infinity;      // s until what lookAhead found is in the way
@@ -381,6 +381,14 @@ export class ThirdPersonCamera {
     const F = this._fightView, k = F ? this.fightK : 0;
     this.viewPitch = k ? this.pitch + (F.pitch - this.pitch) * k : this.pitch;
     this.currentDistance = k ? this.distance + (F.distance - this.distance) * k : this.distance;
+    // a fight view with `toward` (a point that moves) comes round by itself till that stands before the jelly, `turn` rad/s at the most; not for a second after the player has turned it
+    this._hands = mouse.x ? 0 : (this._hands ?? 9) + dt;
+    if (k && this.fight?.toward && this._hands > 1) {
+      const x = this.focus.x - F.toward.x, z = this.focus.z - F.toward.z; let off = Math.atan2(x, z) - this.yaw; off = Math.atan2(Math.sin(off), Math.cos(off));
+      if (Math.abs(off) > 2.6 && off * this._round < 0) off += 2 * Math.PI * this._round;      // (right behind: it goes on the way it was going)
+      this._round = Math.sign(off) || 1; const go = Math.min(F.turn, Math.max(0, Math.abs(off) - 0.45) * 2) * Math.min(1, Math.hypot(x, z) / 0.35) * k;
+      this.yaw += this._round * (this._swing = (this._swing || 0) + (go - (this._swing || 0)) * (1 - Math.exp(-4 * dt))) * dt;
+    } else this._swing = 0;
     if (this.intro) {
       this.intro = Math.max(0, this.intro - dt / ((mouse.x || mouse.y || mouse.wheel) ? 0.25 : this.introSeconds));
       const e = this.intro * this.intro * (3 - 2 * this.intro);   // smoothstep: settles gently

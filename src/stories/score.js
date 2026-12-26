@@ -3,7 +3,9 @@
 import { bus, PLAYER } from '../events.js';
 import { SCORE, SEASON, actParts, actScore, MAX_SCORE } from '../score.js';
 import { STAGES } from '../stages.js';
-import { G, fresh, give, near, ok, setupFight, spawn, step, story, stub } from './kit.js';
+import { BEST_KEY, Leaderboard } from '../leaderboard.js';
+import { feats } from '../cosmetics.js';
+import { G, asPlayer, fresh, give, near, ok, setupFight, spawn, step, story, stub } from './kit.js';
 
 const PERFECT = { nightShare: 1, bossShare: 1, won: true, elites: 3, bugsOut: 40, bugsCleared: 40, damageTaken: 0, bossSeconds: 45 };
 const NOTHING = { nightShare: 0, bossShare: 0, won: false, elites: 0, bugsOut: 0, bugsCleared: 0, damageTaken: 0, bossSeconds: null };
@@ -147,5 +149,32 @@ story('score/the-worker-scores-the-run-log-the-same', {
     const row = rows.at(-1), d = row?.details || {};
     const worker = actScore({ ...d.score, elites: d.elitesBeaten, won: row?.outcome === 'next-act' || row?.outcome === 'won' });
     return ok(row && worker === carry.score && row.score === carry.score && d.season === SEASON, { worker, carried: carry?.score, logged: row?.score, season: d.season });
+  },
+});
+
+story('score/a-dev-run-never-replaces-your-best', {
+  about: 'A dev run or a hidden test world\'s run (?jungle, ?mire, ?shore) that outscores your saved best leaves it as it was, so it also earns no golden award that reads it; a normal run with the same score replaces it.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { run } = G(), back = asPlayer(true), mine = JSON.stringify({ score: 1000, level: 3, kills: 5, won: false, jelly: 'normal' });
+    // a run with a high score, ended: the best saved after it
+    const end = (kind) => {
+      localStorage.setItem(BEST_KEY, mine);
+      if (kind === 'world') stub(run.stage, 'test', true);
+      run.start();
+      if (kind === 'dev') run.devRun(); else if (kind === 'normal') run.dev = false;
+      const board = new Leaderboard();
+      stub(run, 'board', board);
+      Object.assign(run, { bossWon: true, level: 40, kills: 900, phase: 'won' });
+      run.endRun('Run complete', '', 'Again');
+      const got = { dev: run.dev, best: localStorage.getItem(BEST_KEY), shown: board.localBest.score, feats: feats() };
+      run.ui.close();
+      return got;
+    };
+    try {
+      const normal = end('normal'), dev = end('dev'), world = end('world');
+      const held = (r) => r.dev && r.best === mine && r.shown === 1000 && !r.feats.won && r.feats.bestKills === 5;
+      return ok(!normal.dev && JSON.parse(normal.best).score > 1000 && normal.feats.won && held(dev) && held(world), { normal, dev, world });
+    } finally { back(); }
   },
 });
