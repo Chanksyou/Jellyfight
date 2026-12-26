@@ -1742,7 +1742,7 @@
   --hostile-nightmantle: #a24bff;   /* the Nightmantle's: violet */
   --hostile-holdfast: #ff2438;      /* the Holdfast's: red */
   --hostile-broodkeeper: #ff2f9e;   /* the Broodkeeper's: pink */
-  --hostile-farbell: #ff5a14;       /* the first soldier's: orange (nearest to the bugs' amber: test this one first) */
+  --hostile-farbell: #ff6208;       /* the first soldier's: orange (nearest to the bugs' amber: test this one first) */
   --hostile-stillclaw: #ff7a00;   /* everything of the Stillclaw's, and of the jellies it wears: gold (measure it on the salt: the picture brightens a Warning) */
   --headphones-shove: #f4f8ff;   /* the Headphones' shove waves: white (they shove, they don't hurt) */
   --headphones-wave-warning: 0.15; /* how strongly a shove wave's white floor strip shows (white blooms on the glass table: kept faint; it shoves, never hurts, so it stays under the hurting Warnings), */
