@@ -2069,7 +2069,7 @@ export class Run {
   // a dev mode's run (1 on 1, fight the boss): played as a normal run, and not counted as one
   disqualifyChallenges() { this.challenges.eligible = false; }
 
-  // a dev run: no Pearls, finds, achievements, run log or leaderboard
+  // a dev run: no Pearls, finds, achievements, saved best, run log or leaderboard
   devRun() { this.dev = true; this.easy = false; this.challenges.eligible = false; this.firstRun = new FirstRun(false); }
 
   // Pick 1 of 3 treasures you can still take (unique ones you don't have, stackable ones below
@@ -2738,8 +2738,8 @@ export class Run {
       const swims = pull(P.position, this.liftT, dt, P);   // (how the jelly holds itself on the way, if it says: character.js update)
       P.syncMesh();
       P.avatar?.update(dt, swims || { speed: 0, walkSpeed: 1, grounded: true, vy: 0 });
-      if (B.carried) {   // it takes you all the way there, seen: the camera comes round behind you, to look over you at the arena's middle
-        const turn = Math.atan2(P.position.x - (B.arenaMin[0] + B.arenaMax[0]) / 2, P.position.z - (B.arenaMin[2] + B.arenaMax[2]) / 2) - this.tpc.yaw;
+      if (B.carried) {   // it takes you all the way there, seen: the camera comes round behind you, to look over you at the arena's middle (or at what it says: `look`)
+        const [lx, lz] = B.look || [(B.arenaMin[0] + B.arenaMax[0]) / 2, (B.arenaMin[2] + B.arenaMax[2]) / 2], turn = Math.atan2(P.position.x - lx, P.position.z - lz) - this.tpc.yaw;
         this.tpc.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-LOOK.num('boss-carry-turn', 2.4) * dt));
       } else this.fade.style.opacity = THREE.MathUtils.clamp((this.liftT - this.stage.boss.pullSecs + 0.9) / 0.75, 0, 1);
     } else if (!pull && this.liftT < 1.4) {
@@ -2815,7 +2815,7 @@ export class Run {
     const still = juice.calm || this.fx.reducedMotion?.matches;   // the device asks for reduced motion: no slow motion or shake
     if (impact) { sfx.bossDefeat(); juice.feel('boss-kill'); juice.bloomPulse(LOOK.num('bloom-pulse-boss', 0.65)); if (!still) juice.slow(...LOOK.list('boss-kill-slow', [0.7, 0.25]).map(Number)); sfx.boom(); }
     const c = this.boss.center();
-    this.fx.puff(c, 0x5a4030, 0.12, 0.8);
+    if (!this.boss.outro) this.fx.puff(c, 0x5a4030, 0.12, 0.8);      // (one with an ending of its own has no need of it)
     this.xpDrops.drop(c, 1, 30);
     this.feedTreasures(this.mods.bossLevels);
     for (const e of this.enemies.list) if (!e.dead && !e.proxy) this.enemies.kill(e, true);
@@ -2951,7 +2951,7 @@ export class Run {
     const shown = deep ? Math.round(score * depthBonus(deep)) : score;   // the Deep End: the whole run's score times its Depth bonus (your best keeps the score before it)
     const entry = { score, season: SEASON, run: this.logId, jelly: this.jelly, upgrades: [...this.upgrades], body: this.playerBody?.() || 'nettle', look: this.playerLook?.() || null, level: this.level, kills: this.kills, time: Math.round(this.t), won: this.bossWon, build: (typeof window !== 'undefined' && window.JF_BUILD) || '' };
     const B = this.board;
-    const best = B && !this.easy ? B.keepBest(entry) : false;    // your best in this browser, posted or not (a Deep run's before its bonus)
+    const best = B && !this.dev && !this.easy ? B.keepBest(entry) : false;    // your best in this browser, posted or not (a Deep run's before its bonus); never a dev run's
     const posting = deep ? { ...entry, score: shown, depth: deep } : entry;   // a Deep run posts its score with the bonus, to the Deep End's board
     // the run counts toward earned cosmetics; anything it unlocked is shown here (a boss or an Elite
     // can unlock one mid-run), with the Pearls it earned
@@ -3432,7 +3432,7 @@ export class Run {
     return { song: null, intensity: 0, fade: this.hushed ? LOOK.num('ambience-hush', 0.6) : undefined };
   }
   // a Boss that comes in silence (its block's `silent`): not a sound until its fight begins
-  get hushed() { return this.phase === 'intro' && !!this.stage.boss.silent; }
+  get hushed() { return this.phase === 'intro' ? !!this.stage.boss.silent : this.phase === 'explore' && !!this.stage.hush?.(); }
 
   // What the room tone (ambience.js) should do: which act's bed, how far the sun is up (act 4's birds), and
   // whether to step back (a Boss, bugs close in, paused) or fall silent (the Encore's arena plays only its recording)

@@ -164,6 +164,7 @@ import './stories/stillclaw.js';
 import './stories/stillclaw-body.js';
 import './stories/stillclaw-rise.js';
 import './stories/stillclaw-worn.js';
+import './stories/stillclaw-dread.js';
 import './stories/shore.js';
 import './stories/shore-plants.js';
 import './stories/shore-salts.js';
@@ -194,6 +195,7 @@ import './stories/coast-sound.js';
 // the Broodkeeper's
 // the first soldier's
 import './stories/farbell-body.js';
+import './stories/farbell.js';
 import './stories/tanglecrown.js';
 import './stories/barrowback.js';
 import './stories/wrackhound.js';

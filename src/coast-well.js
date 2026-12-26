@@ -21,7 +21,7 @@ const PARS = `
 #include <common>
 #include <logdepthbuf_pars_fragment>
 varying vec3 vW;
-uniform vec3 uSandA, uDeepLight, uLoosed; uniform float uBreath;
+uniform vec3 uSandA, uDeepLight, uLoosed; uniform float uBreath, uWell;
 ${SHARED}
 ${RIPPLE}
 ${SKY}
@@ -34,7 +34,7 @@ float wide(float a, float y) { vec2 c = vec2(cos(a), sin(a)); return ${f(WELL)} 
 void main() {
   #include <logdepthbuf_fragment>
   vec2 p = vW.xz; vec3 eye = cameraPosition - vW; float far = length(eye); vec3 v = eye / far; vec4 weave = texture2D(uWeave, onMap(p));
-  float a = atan(p.y, p.x), r = length(p), rim = wide(a, 0.0), in_ = smoothstep(rim + 0.075, rim - 0.03, r + 0.03 * (texture2D(uNoise, p * 2.3).g - 0.5)); if (in_ < 0.004) discard;
+  float a = atan(p.y, p.x), r = length(p), rim = wide(a, 0.0), in_ = smoothstep(rim + 0.075, rim - 0.03, r + 0.03 * (texture2D(uNoise, p * 2.3).g - 0.5) + 0.6 * (1.0 - uWell)); if (in_ < 0.004) discard;      // (uWell: how far open it is. The sand closes over it from the rim)
   // the water comes up in the middle of it and slides off outward: slow low domes of it
   vec2 out_ = p / max(r, 0.02); vec3 wave = rippleAt(p); vec4 w1 = texture2D(uNoise, p * 0.9 - out_ * uT * 0.016), w2 = texture2D(uNoise, p * 2.6 - out_ * uT * 0.03);
   vec2 tilt = (w1.ga - 0.5) * 0.17 + (w2.gb - 0.5) * 0.11 + wave.xy * 0.4; vec3 n = normalize(vec3(-tilt.x, 1.0, -tilt.y)), d = refract(-v, n, 0.752);
@@ -93,13 +93,13 @@ void main() {
 }`;
 const MIST_F = /* glsl */`#include <common>
 #include <logdepthbuf_pars_fragment>
-varying vec2 vAt; varying vec3 vW; varying float vGo, vOwn; uniform vec3 uDeepLight; uniform float uBreath, uMistUp;
+varying vec2 vAt; varying vec3 vW; varying float vGo, vOwn; uniform vec3 uDeepLight; uniform float uBreath, uMistUp, uWell;
 ${SHARED}
 ${SKY}
 void main() {
   #include <logdepthbuf_fragment>
   float l = length(vAt), torn = texture2D(uNoise, vAt * 0.16 + vec2(vOwn * 3.0, -uT * 0.02 - vGo * 0.2)).r * 0.6 + texture2D(uNoise, vAt * 0.43 + vec2(vOwn, -uT * 0.035)).g * 0.4;
-  vec3 eye = cameraPosition - vW; float far = length(eye), k = smoothstep(1.0, 0.15, l) * smoothstep(0.4, 0.68, torn) * smoothstep(0.0, 0.2, vGo) * smoothstep(1.0, 0.45, vGo) * smoothstep(0.0, 0.06, vW.y) * uMistUp * (1.0 + 0.5 * uDawn + uBreath * (1.0 - uBreath) * 3.0) * smoothstep(0.35, 0.8, far) * smoothstep(0.1, 0.35, distance(vW.xz, uJ.xz) + smoothstep(0.1, 0.35, vW.y));      // (it thins before the lens and round the jelly)
+  vec3 eye = cameraPosition - vW; float far = length(eye), k = smoothstep(1.0, 0.15, l) * smoothstep(0.4, 0.68, torn) * smoothstep(0.0, 0.2, vGo) * smoothstep(1.0, 0.45, vGo) * smoothstep(0.0, 0.06, vW.y) * uMistUp * uWell * (1.0 + 0.5 * uDawn + uBreath * (1.0 - uBreath) * 3.0) * smoothstep(0.35, 0.8, far) * smoothstep(0.1, 0.35, distance(vW.xz, uJ.xz) + smoothstep(0.1, 0.35, vW.y));      // (it thins before the lens and round the jelly)
   if (k < 0.004) discard;
   vec3 col = uMist * (0.8 + 0.3 * uDawn) + (uRose * 0.3 + uApricot * 0.2) * uDawn * vGo + uDeepLight * uEmit * 0.3 * (1.0 - vGo) * (1.0 - vGo);
   gl_FragColor = vec4(mix(col, hazeOf(-eye), hazeAt(far)), 1.0);
@@ -117,16 +117,16 @@ void main() {
 }`;
 const SPARK_F = /* glsl */`#include <common>
 #include <logdepthbuf_pars_fragment>
-varying vec2 vAt; varying vec3 vW; varying float vGo, vOwn; uniform vec3 uDeepLight; uniform float uBreath;
+varying vec2 vAt; varying vec3 vW; varying float vGo, vOwn; uniform vec3 uDeepLight; uniform float uBreath, uWell;
 ${SHARED}
 void main() {
   #include <logdepthbuf_fragment>
-  float l = length(vAt), k = (smoothstep(0.35, 0.0, l) + 0.25 * smoothstep(1.0, 0.0, l)) * smoothstep(0.0, 0.08, vGo) * smoothstep(1.0, 0.3, vGo) * (0.55 + 0.45 * sin(uT * 3.0 + vOwn * 40.0)) * (0.5 + 0.5 * step(vOwn, 0.4 + 0.6 * uBreath)); if (k < 0.01) discard;
+  float l = length(vAt), k = (smoothstep(0.35, 0.0, l) + 0.25 * smoothstep(1.0, 0.0, l)) * smoothstep(0.0, 0.08, vGo) * smoothstep(1.0, 0.3, vGo) * (0.55 + 0.45 * sin(uT * 3.0 + vOwn * 40.0)) * (0.5 + 0.5 * step(vOwn, 0.4 + 0.6 * uBreath)) * uWell; if (k < 0.01) discard;
   gl_FragColor = vec4(mix(uDeepLight, uSky, 0.25) * uEmit * 1.3 * k * (1.0 - hazeAt(distance(cameraPosition, vW))), 0.0);
 }`;
 
 export function buildWell(ctx) {
-  const { root, uniforms, land, seed } = ctx, random = rng(seed + 61), shared = Object.assign(uniforms, { uDeepLight: { value: lit('coast-well-light', '#4fb4d8') }, uLoosed: { value: lit('coast-well-loosed', '#b9d8e2') }, uBreath: { value: 0 }, uMistUp: { value: LOOK.num('coast-well-mist', 0.5) }, uInland: { value: new THREE.Vector2(...land.m) } });
+  const { root, uniforms, land, seed } = ctx, random = rng(seed + 61), shared = Object.assign(uniforms, { uDeepLight: { value: lit('coast-well-light', '#4fb4d8') }, uLoosed: { value: lit('coast-well-loosed', '#b9d8e2') }, uBreath: { value: 0 }, uWell: { value: 1 }, uWellUp: { value: -0.004 }, uMistUp: { value: LOOK.num('coast-well-mist', 0.5) }, uInland: { value: new THREE.Vector2(...land.m) } });
   const put = (name, geometry, order, material) => { const m = new THREE.Mesh(geometry, new THREE.ShaderMaterial({ name, ...premultiplied, uniforms: shared, ...material })); m.name = name; m.frustumCulled = false; m.renderOrder = order; m.userData.noCollide = m.userData.noCameraFade = true; root.add(m); return m; };
   const disc = new THREE.CircleGeometry(OUT, 40).rotateX(-Math.PI / 2);
   put('coast well', disc, -1, { fragmentShader: WATER, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, vertexShader: `#include <common>
@@ -134,7 +134,8 @@ export function buildWell(ctx) {
     varying vec3 vW;
     ${SHARED}
     ${SWELL}
-    void main() { vW = vec3(position.x, max(seaAt(swellAt(position.xz)), -0.004) + 0.0025, position.z); vec4 mvPosition = viewMatrix * vec4(vW, 1.0); gl_Position = projectionMatrix * mvPosition;
+    uniform float uWellUp;
+    void main() { vW = vec3(position.x, max(seaAt(swellAt(position.xz)), uWellUp) + 0.0025, position.z); vec4 mvPosition = viewMatrix * vec4(vW, 1.0); gl_Position = projectionMatrix * mvPosition;
     #include <logdepthbuf_vertex>
     }` });
   const cards = (n, own) => { const g = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(1, 1)), o = new Float32Array(n * 4); for (let i = 0; i < n; i++) o.set(own(i), i * 4); g.setAttribute('aOwn', new THREE.InstancedBufferAttribute(o, 4)); g.instanceCount = n; return g; };

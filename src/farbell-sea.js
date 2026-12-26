@@ -21,8 +21,9 @@ const TAU = Math.PI * 2, ARMS = 9, LIGHTS = 84, DROPS = 130, f = (x) => x.toFixe
 const HIGH = 1.55, HEM = 0.62, BROAD = 0.72;                                                                // m: its crown, its hem, half its width
 
 const SHAPE = /* glsl */`
-uniform vec3 uAt; uniform vec4 uBell; uniform vec2 uLean, uEyes; uniform vec3 uHot; uniform float uFace; uniform vec4 uFeet[${ARMS}];      // uBell: how far it has stood up (0..1), its beat (-1..1), how much it swells, how far it is torn; uEyes: how the pearl and the burning eye glow; uFeet: where an arm stands, w: how hot it is
-float tall() { return ${f(HIGH)} * uBell.x; } float hemAt() { return ${f(HEM)} * uBell.x * uBell.x; } float broad() { return ${f(BROAD)} * (0.45 + 0.55 * uBell.x) * (1.0 + 0.05 * uBell.z); }
+uniform vec3 uAt; uniform vec4 uBell; uniform vec3 uDrop; uniform vec2 uLean, uEyes; uniform vec3 uHot; uniform float uFace; uniform vec4 uFeet[${ARMS}];      // uBell: how far it has stood up (0..1), its beat (-1..1), how much it swells, how far it is torn; uDrop: how low its hem has come down (0..1), how much wider it is, how low its heart hangs (0..1); uEyes: how the pearl and the burning eye glow; uFeet: where an arm stands, w: how hot it is
+float tall() { return ${f(HIGH)} * uBell.x; } float hemAt() { return ${f(HEM)} * uBell.x * uBell.x * (1.0 - uDrop.x); } float broad() { return ${f(BROAD)} * (0.45 + 0.55 * uBell.x) * (1.0 + 0.05 * uBell.z + uDrop.y); }
+float heartAt() { return mix(mix(hemAt(), tall(), 0.36), 0.3, uDrop.z); }
 // its skin: a, round it; t, from the crown (0) to the hem (1)
 vec3 skin(float a, float t) {
   vec2 c = vec2(cos(a), sin(a)); float s = sin(min(1.0, t * 1.02) * 1.5708), r = broad() * pow(max(s, 1e-4), 0.74), y = mix(tall(), hemAt(), 1.0 - pow(max(cos(t * 1.5708), 0.0), 0.86));
@@ -40,7 +41,7 @@ uniform vec3 uTintA, uTintB, uFoam, uLoosed;
 // what a look comes out at, through the water: the sky, or under that the dark flat with a little sky on it
 vec3 beyond(vec3 d) { vec3 up = skyAt(vec3(d.x, abs(d.y), d.z)); return d.y > 0.0 ? up : mix(up, up * 0.22 + uAirHigh * 0.12, smoothstep(0.0, -0.25, d.y)); }
 // it parts between the camera and the jelly, and just before the camera
-float partedAt(vec3 at) { vec3 j = uJ + vec3(0.0, 0.06, 0.0), e = cameraPosition - j; float l = length(e), k = clamp(dot(at - j, e) / (l * l), 0.0, 1.0); return max(smoothstep(0.16, 0.34, distance(at, j + e * k)), smoothstep(0.12, 0.05, k * l)) * smoothstep(0.12, 0.4, distance(at, cameraPosition)); }
+float partedAt(vec3 at) { vec3 j = uJ + vec3(0.0, 0.06, 0.0), e = cameraPosition - j; float l = length(e), k = clamp(dot(at - j, e) / (l * l), 0.0, 1.0); return max(uDrop.x, max(smoothstep(0.16, 0.34, distance(at, j + e * k)), smoothstep(0.12, 0.05, k * l))) * smoothstep(0.12, 0.4, distance(at, cameraPosition)); }
 // st: how thick the water is here; foam: how much of it is white
 vec3 waterAt(vec3 n, vec3 v, float st, float foam) {
   float nv = abs(dot(n, v)), rim = pow(1.0 - nv, 2.6); vec3 through = beyond(normalize(refract(-v, n, 0.86) + 1e-5));
@@ -102,7 +103,7 @@ const LIGHT_V = /* glsl */`${HEAD}
 attribute vec4 aOwn; varying vec2 vAt; varying float vOwn, vDim; uniform float uHeart;
 void main() {
   float heart = step(aOwn.x, 0.0), T = fract(uT * aOwn.w + aOwn.x * 7.31), up = smoothstep(0.0, 0.34, T), over = smoothstep(0.3, 1.0, T), a = aOwn.x * 41.0 + uT * (0.1 + 0.12 * aOwn.y) + up * 4.0; vec3 hold = skin(a, 0.18 + 0.7 * over) - uAt;
-  vec3 at = mix(vec3(cos(a) * 0.05, (hemAt() + 0.3 * uBell.x) * up, sin(a) * 0.05), vec3(hold.x * aOwn.y, hold.y - 0.07, hold.z * aOwn.y), smoothstep(0.22, 0.5, T)) + uAt; at = mix(at, uAt + vec3(uLean.x, 0.0, uLean.y) * hemAt() + vec3(0.0, mix(hemAt(), tall(), 0.36) + 0.02 * sin(uT * 0.9), 0.0), heart);
+  vec3 at = mix(vec3(cos(a) * 0.05, (hemAt() + 0.3 * uBell.x) * up, sin(a) * 0.05), vec3(hold.x * aOwn.y, hold.y - 0.07, hold.z * aOwn.y), smoothstep(0.22, 0.5, T)) + uAt; at = mix(at, uAt + vec3(uLean.x, 0.0, uLean.y) * hemAt() + vec3(0.0, heartAt() + 0.02 * sin(uT * 0.9), 0.0), heart);
   float beat = sin(uT * (2.0 + aOwn.y) + aOwn.x * 30.0), size = mix(aOwn.z, uHeart, heart); vAt = position.xy * vec2(2.6, 5.0) - vec2(0.0, 1.35); vOwn = aOwn.x; vDim = mix(smoothstep(0.02, 0.12, T) * smoothstep(1.0, 0.86, T), 1.0, heart) * smoothstep(0.4, 1.0, uBell.x);
   vec4 mvPosition = viewMatrix * vec4(at, 1.0); mvPosition.xy += position.xy * size * vec2(1.3 * (1.0 + 0.12 * beat), 2.5 * (1.0 - 0.06 * beat));
   // where a look at it comes in through the skin: there it is put, a hair before it (an egg of about the bell's shape)
@@ -160,7 +161,7 @@ const sheet = (across, down, at) => { const v = [], ix = []; for (let j = 0; j <
 export function standingUniforms(coast) {
   if (coast.standing) return coast.standing; const random = rng(41), c = (n, d) => ({ value: lit(n, d) }), hot = new THREE.Color(hostile('farbell')).convertSRGBToLinear(), look = LOOK.list('farbell-sea', ['0.34', '0.2']).map(Number);
   const feet = Array.from({ length: ARMS }, (_, i) => { const a = (i + 0.5) / ARMS * TAU + 0.2 * (random() - 0.5), r = BROAD * (1.15 + 0.3 * random()); return new THREE.Vector4(Math.cos(a) * r, 0, Math.sin(a) * r, 0); });
-  return coast.standing = { ...coast.uniforms, uAt: { value: new THREE.Vector3(0, coast.land.at(0, 0), 0) }, uBell: { value: new THREE.Vector4(0, 0, 0, 0) }, uLean: { value: new THREE.Vector2() }, uEyes: { value: new THREE.Vector2(1, 1) }, uFace: { value: 0 }, uFeet: { value: feet }, uHot: { value: hot }, uHeart: { value: look[1] },
+  return coast.standing = { ...coast.uniforms, uAt: { value: new THREE.Vector3(0, coast.land.at(0, 0), 0) }, uBell: { value: new THREE.Vector4(0, 0, 0, 0) }, uDrop: { value: new THREE.Vector3() }, uLean: { value: new THREE.Vector2() }, uEyes: { value: new THREE.Vector2(1, 1) }, uFace: { value: 0 }, uFeet: { value: feet }, uHot: { value: hot }, uHeart: { value: look[1] },
     uTintA: c('farbell-sea-deep', '#4b7a86'), uTintB: c('farbell-sea-light', '#a9d8d6'), uFoam: c('farbell-sea-foam', '#c9d6dc') };
 }
 
@@ -180,5 +181,8 @@ export class Standing {
     };
   }
   update(dt) { this.t += dt; const U = this.uniforms, s = Math.sin(this.t * 1.15); U.uBell.value.y = s * Math.abs(s) ** 0.4; }
+  show(on) { this.holder.visible = on; if (!on) this.uniforms.uBell.value.x = 0; }
+  // where its heart is: as the shader has it
+  heart(out) { const U = this.uniforms, x = U.uBell.value.x, D = U.uDrop.value, L = U.uLean.value, hem = HEM * x * x * (1 - D.x), mid = hem + (HIGH * x - hem) * 0.36; return out.set(L.x * hem, mid + (0.3 - mid) * D.z, L.y * hem).add(U.uAt.value); }
   dispose() { this.holder.removeFromParent(); for (const m of Object.values(this.meshes)) { m.geometry.dispose(); m.material.dispose(); } }
 }

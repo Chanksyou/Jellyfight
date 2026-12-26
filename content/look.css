@@ -1267,11 +1267,15 @@
   --underbell-outro: 9500;       /* ms from her last blow to the end of the night: she comes back to life */
   /* the Stillclaw awake, the Paleshore's Boss (src/stillclaw*.js): what flies up where it strikes; its camera; how hard Set Down shakes; ms from its last blow to the end of the night */
   --stillclaw-bits: #d5dee8 #9fb0c2 #f2f6fa;
-  --stillclaw-camera-distance: 1.25;  --stillclaw-camera-distance-phone: 1.25;  --stillclaw-camera-tilt: 0.55;  --stillclaw-camera-ahead: 0.35;  --stillclaw-camera-wide: 6;  --stillclaw-camera-blur: 0.25;
+  --stillclaw-camera-distance: 1.25;  --stillclaw-camera-distance-phone: 1.25;  --stillclaw-camera-tilt: 0.32;  --stillclaw-camera-over: 0.7;  --stillclaw-camera-turn: 1.5;  --stillclaw-camera-ahead: 0.35;  --stillclaw-camera-wide: 6;  --stillclaw-camera-blur: 0.25;
   --stillclaw-shell: #5b8aa6;  --stillclaw-salt-warm: #c08a62;  --stillclaw-joint: #7a3f2a;  --stillclaw-eye: #ffb02e;  --stillclaw-soft: #e8c4b8;  --stillclaw-soft-dark: #b8776c;  --stillclaw-shade: 0.62;  --stillclaw-light: 1.4;   /* its body (src/stillclaw-skin.js): its shell where the light falls (its dark is --shore-shell-a), the orange patches in its salt, its joints and mouth, its eyes, the soft crab inside it, how dark the ground is under it, and how much more light it takes than the ground does, so it stands out from it */
   --stillclaw-outro: 11400;
+  /* what it does to the shore (src/stillclaw-dread.js), for each part of its fight: how dark the night gets, how hard the salt storm blows, how hard its heart beats (0-1), and how often (a minute) */
+  --stillclaw-dark: 0.35 0.6 0.88;  --stillclaw-gust: 0.35 0.65 1;  --stillclaw-beat: 0.35 0.65 1;  --stillclaw-heart-rate: 58 84 124;
+  --stillclaw-night: 0.58 0.74 0.74 0.62 0.4 0.35;   /* at its darkest, how much is gone (0-1) of: the sky's light, the moon's on the land, the haze, the sky, the light in the trails, what falls on the jelly and the bugs */
+  --stillclaw-pan-a: #2e333d;  --stillclaw-pan-b: #979da8;  --stillclaw-pan-stain: #3a2f2a;  --stillclaw-heart: #e0288c;  --stillclaw-storm: #8d94a3;  --stillclaw-storm-thick: 0.95;  --stillclaw-rubble-pale: #a4abb6;  --stillclaw-rubble-deep: #333c48;   /* the pan's salt, in its hollows and on its edges, and what has stained it; the light its heart sends through the cracks (the corruption's: --shore-corrupt); the storm, and how thick it is; the slabs of the floor it throws up */
   /* how it gets up (src/stillclaw-rise.js), and how it ends (stillclaw-end.js): s from 5:00 to the fight; s before 5:00 that its breaths begin to shorten; what pours off it */
-  --stillclaw-rise: 3.4;  --stillclaw-rise-last: 60;  --stillclaw-rise-brine: #a9ccd4 #6f97a2 #46574a #dfe9ee;  --stillclaw-soul: #c9d6f2;
+  --stillclaw-rise: 4.2;  --stillclaw-rise-last: 60;  --stillclaw-rise-brine: #a9ccd4 #6f97a2 #46574a #dfe9ee;  --stillclaw-soul: #c9d6f2;
   /* its salt (src/stillclaw-salt.js): white where it is broken off, blue inside, its edges against the light, what shines in its cracks; and how hard the screen shakes for each blow (0-1) */
   --stillclaw-salt-pale: #e4edf5;  --stillclaw-salt-deep: #3f6687;  --stillclaw-salt-rim: #a9cfe8;  --stillclaw-salt-hot: #ffb000;
   --stillclaw-set-shake: 0.22;  --stillclaw-flick-shake: 0.1;  --stillclaw-sidle-shake: 0.14;  --stillclaw-smash-shake: 0.16;  --stillclaw-burst-shake: 0.12;  --stillclaw-step-shake: 0.08;  --stillclaw-offer-shake: 0.34;
@@ -1424,6 +1428,13 @@
   /* the first soldier (farbell-model.js): the light in it, its worn glass, its blind eye; how bright it is inside, how bright its glass, how frosted, how much light stands round it */
   --farbell-ivory: #ffe4c8;      --farbell-glass: #c3cdbd;       --farbell-pearl: #f0e4e0;     --farbell-look: 1.7 1 1 0.3;
   --farbell-pale: #b4c0d4;       --farbell-selves: 1.7 0.34 0.9 0.9;   /* the past selves; how bright, how solid, the thread of whose they are, the light in their eyes */
+  /* the sea gone out, for its fight (farbell-tide.js) */
+  --farbell-tide: 3;                       /* s the arrival takes: the jelly is carried, then it has control again */
+  --farbell-wall-look: 1.95 7 0.9 0.55;    /* the sea standing back: how high (m), how far out (m), how much light comes through it, how bright the drowned in it are */
+  --farbell-floor-look: 0.75 0.52 1 1;     /* the floor: how light the sand is, how much of it stands out of the water, how strong the mirror, how much that is broken far off */
+  --farbell-lights: 0.8;                   /* how bright the drowned lie there */
+  --farbell-likeness-first: 7;             /* how many times its size its likeness is as it walks in */
+  --farbell-camera-distance: 1.5;  --farbell-camera-distance-phone: 1.5;  --farbell-camera-tilt: 0.13;  --farbell-camera-ahead: 1.2;  --farbell-camera-wide: 10;  --farbell-camera-rise: 0.5;  --farbell-camera-blur: 0.25;
 
   /* --- the dawn (act 4's living room): each value at 6:00 AM, then "-late" at 8:00 AM; the look moves between
      them across the 3 minutes. A bit brighter than the night but still dim, so cool friendly and hot hostile
@@ -1740,7 +1751,7 @@
   --hostile-nightmantle: #a24bff;   /* the Nightmantle's: violet */
   --hostile-holdfast: #ff2438;      /* the Holdfast's: red */
   --hostile-broodkeeper: #ff2f9e;   /* the Broodkeeper's: pink */
-  --hostile-farbell: #ff5a14;       /* the first soldier's: orange (nearest to the bugs' amber: test this one first) */
+  --hostile-farbell: #ff6208;       /* the first soldier's: orange (nearest to the bugs' amber: test this one first) */
   --hostile-stillclaw: #ff7a00;   /* everything of the Stillclaw's, and of the jellies it wears: gold (measure it on the salt: the picture brightens a Warning) */
   --headphones-shove: #f4f8ff;   /* the Headphones' shove waves: white (they shove, they don't hurt) */
   --headphones-wave-warning: 0.15; /* how strongly a shove wave's white floor strip shows (white blooms on the glass table: kept faint; it shoves, never hurts, so it stays under the hurting Warnings), */

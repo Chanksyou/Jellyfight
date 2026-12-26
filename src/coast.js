@@ -46,6 +46,7 @@ import { buildSound } from './coast-sound.js';
 // the Holdfast's
 // the Broodkeeper's
 // the first soldier's
+import { Tide } from './farbell-tide.js';
 
 const TAU = Math.PI * 2, TILE = 44, ROOM = 66000;    // (TILE: squares a side of one piece of ground, a draw each; ROOM: triangles for the plants)
 const COMING = 9;                                    // s the light takes to come up its third once an Elite falls
@@ -213,6 +214,7 @@ class Coast {
     this.corrupt = new THREE.Color(LOOK.color('jungle-corrupt', '#f4e6d0')); this.halo = LOOK.num('jungle-corrupt-halo', 0.1); this.trail = LOOK.nums('jungle-corrupt-trail', [0.02, 0.6]);
     this.t = this.ran = 0;                       // s into the night
     this.freed = [0, 0, 0]; this.freeing = [false, false, false];       // how far each high ground's Elite has let go, 0..1
+    this.parts.push(this.tide = new Tide(this));                        // (the last of them: how the night ends)
     this.stage = this.makeStage();
     this.plan = [['Coast', [[-PLAY, -PLAY], [PLAY, -PLAY], [PLAY, PLAY], [-PLAY, PLAY]]]];
     this.last = new THREE.Vector3(...this.stage.start); this.stepped = 0; this.slow = 0; this.touch = 0;
@@ -230,11 +232,11 @@ class Coast {
   wake(i, at_ = 0) { if (this.freeing[i]) return; this.freeing[i] = true; this.freed[i] = Math.max(this.freed[i], at_); for (const p of this.parts) p.wake?.(i); bus.emit('coast_wakes', { top: i }); }
 
   // --- the water: how high it stands here now, whether or not the ground is higher; and how deep that is (below 0: how far over it the ground is)
-  level(x, z) { const y = this.land.level(x, z); if (y > 0.001) return y; const s = this.stream(x, z); return s ? s.y : this.land.shore(x, z) < 1.5 ? this.swell.level(x, z) : -9; }
+  level(x, z) { if (this.tide?.on) return this.tide.y + 0.002; const y = this.land.level(x, z); if (y > 0.001) return y; const s = this.stream(x, z); return s ? s.y : this.land.shore(x, z) < 1.5 ? this.swell.level(x, z) : -9; }
   deep(x, z) { return this.level(x, z) - this.land.at(x, z); }
   sour() { return 0; }
   // the river's own piece here, or null
-  stream(x, z) { const { river, still } = this.land; let best = null, d = 1; for (let i = 0; i <= still; i++) { const p = river[i], q = (p.x - x) ** 2 + (p.z - z) ** 2; if (q < p.half * p.half && q < d) { d = q; best = p; } } return best; }
+  stream(x, z) { if (this.tide?.on) return null; const { river, still } = this.land; let best = null, d = 1; for (let i = 0; i <= still; i++) { const p = river[i], q = (p.x - x) ** 2 + (p.z - z) ** 2; if (q < p.half * p.half && q < d) { d = q; best = p; } } return best; }
 
   makeStage() {
     const { at, slope, shore } = this.land, spots = [], random = this.random, { music, track } = STAGE4, { id, clock, treasures, xpMult } = STAGE1, duration = 300, { start } = this;
@@ -257,7 +259,7 @@ class Coast {
       night: 4,                            // act 4's bugs come out here, at this stage's own `toughness` (run.js nightOf)
       ground: at, hills: at,
       start: [start.x, at(start.x, start.z) + 0.002, start.z], face: Math.atan2(-start.x, -start.z),   // on a rise of sand under the old cliff, the whole strand before it and the dawn over that
-      openEnd: true, boss: { name: 'No Boss yet', kind: null, walls: [] },   // (the night runs on past its end until it has one)
+      boss: this.tide.block(), hush: () => this.tide.hush,
       vents: [], climbs: [], walls: [], spots, elites: this.elites(),
       exits: Array.from({ length: 26 }, () => { for (;;) { const x = (random() * 2 - 1) * (PLAY - 0.3), z = (random() * 2 - 1) * (PLAY - 0.3); if (at(x, z) > 0.05 && slope(x, z) < 0.4 && Math.hypot(x, z) > 1 && !this.taken(x, z, 0.05)) return [x, z, shore(x, z) < 0.3 ? 'floor damp' : 'floor shade']; } }),
     };
