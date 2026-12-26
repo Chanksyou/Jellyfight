@@ -305,10 +305,10 @@ function linesOf(id, block, file) {
 
 // bad-night { skill key=number … }: the Deep End's Bad Night (content/pressures.kdl, word bad-night) for
 // one Boss. It names skills and keys the plain fight already has and may only raise them, and only keys on
-// NIGHT_KEYS: how many of a thing (flies, leaps, waves, pools), never a time, speed or size, so every windup,
+// NIGHT_KEYS: how many of a thing (flies, leaps, waves, pools, strikes in a row, Shots in a fan), never a time, speed or size, so every windup,
 // lock, tell and Warning stays readable (docs/agents/attack-feel.md). A new key here is a deliberate yes
 // after a fairness check. Story bosses/bad-night-keeps-every-warning.
-export const NIGHT_KEYS = ['count', 'max', 'waves'];
+export const NIGHT_KEYS = ['count', 'max', 'waves', 'times', 'rawTimes', 'fan', 'most'];
 // and how often, in whole beats (the Encore's songs): `every` may come down, never below 1 beat, and stays whole
 export const NIGHT_SOONER = ['every'];
 function badNightOf(id, n, skills, file) {

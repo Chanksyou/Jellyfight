@@ -13,7 +13,7 @@
 //
 //   bad-night { skill key=number … }   its Bad Night (the Deep End's Pressure, content/pressures.kdl):
 //            numbers over the plain ones for a Deep run that picks it. Only raises keys the plain
-//            fight has, and only counts (src/content.js NIGHT_KEYS: count, max, waves); never a
+//            fight has, and only counts (src/content.js NIGHT_KEYS: count, max, waves, times…); never a
 //            windup, lock, tell, Warning, time, speed or size. A lowered number is refused, but for
 //            `every` in beats (NIGHT_SOONER: the Encore's), which may come down to a whole beat.
 
@@ -219,6 +219,10 @@ boss "tanglecrown" name="The Tanglecrown" icon="🐍" hp=1400 contact=0 test=#tr
     shed    at=0.5 time=3.2
     // at each of these shares of its Health the walls split and `roaches` roaches pour out
     swarm   roaches=8 first=0.75 second=0.5 third=0.25
+    bad-night {
+        strike times=3 rawTimes=4
+        fell   times=4 rawTimes=5
+    }
 }
 
 // The Underbell: the Sourmere's Boss (?mire=1), a jelly as old as the Elderbell (src/underbell.js). test=#true: it lives only in the test world, so no book lists it.
@@ -262,6 +266,11 @@ boss "underbell" name="The Underbell" icon="🔔" hp=3500 contact=0 test=#true t
     sleepers count=8 from=2.2 pace=0.35 near=0.2 heal=0.01 tough=2
     // beaten: still for `still` s, then a beat of the Elderbell's every `beat` s
     home    still=1.9 beat=1.5
+    // (a 4th arm still falls, and the last drags home, inside her first breath's 6 s)
+    bad-night {
+        fall     times=4
+        sleepers count=12
+    }
 }
 
 // The Stillclaw: the Paleshore's Boss (?shore=1), a crab as old as the shore (src/stillclaw.js). test=#true: it lives only in the test world, so no book lists it.
@@ -320,6 +329,11 @@ boss "stillclaw" name="The Stillclaw" icon="🦀" hp=11700 contact=0 test=#true 
     poison  falls=0.8 follow=2.1 speed=0.3 windup=1.0 radius=0.27 dmg=5 knock=0.5 stay=5 bite=2 gap=0.8 slow=0.3
     // Prism: a beam `width` m wide that splits in two at each piece it meets, `half` rad to each side, `deep` times; each stretch shows `next` s after the one before; it burns for `on` s
     prism   windup=2.1 next=0.35 width=0.13 height=0.25 half=0.6 deep=2 on=0.5 dmg=7 knock=0.6
+    // (7 pieces at most: what src/stillclaw-salt.js can draw)
+    bad-night {
+        salt     most=7
+        throwing count=7
+    }
 }
 
 // The Farbell: the Boss of the Morrowstrand (?coast=1; src/farbell.js). Every number is a first guess. `windup` is how long its ribs fill before it does it, `rest` how long it is spent after
@@ -398,5 +412,9 @@ boss "farbell" name="The Farbell" icon="🔔" hp=52500 contact=0 test=#true tip=
         - "We held back the morning, because morning is when you would leave."
         - "The jungle gives, the bog takes, the shore keeps. Only the sea lets go."
         - "Go on, little light. I won't call again."
+    }
+    bad-night {
+        volley  fan=5
+        drowned count=10
     }
 }

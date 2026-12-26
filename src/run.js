@@ -407,7 +407,6 @@ export class Run {
     const beaten = new Set((M?.eliteLog || []).map(([kind]) => kind));
     // the Deep End's Pressures (depth.js): read once as the run begins, then carried with it; Depth 0 is {}
     this.pressures = this.carry ? cleanSet(this.carry.pressures) : runPressures(this.carry?.jelly || startingJelly(), { easy: easyChosen(), firstRun: FirstRun.forStage(s).active });
-    if (this.wild) { const { badNight, ...rest } = this.pressures; this.pressures = rest; }   // the new world's Bosses have no Bad Night (content/bosses.kdl): it would be Depth, and score, for nothing
     this.depth = depthOf(this.pressures);   // the run's Depth: its score and Pearls are worth depthBonus(depth) (score.js)
     this.depthPearls = 0;             // the fraction of a Pearl the Depth bonus has carried to the next award
     this.deepWin = null;              // what a full win changed in the Deep End (depth.js deepWin), for the end screen
