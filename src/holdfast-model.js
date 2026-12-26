@@ -31,6 +31,7 @@ export const REST = {
   jaw: 0, puff: 0, lids: 1, wink: 0,                // its mouth open; its throat full; both eyes open 0..1; one shut (1 its left, -1 its right)
   crest: 0.75, tail: 0, lift: 0, stiff: 0,          // its crest up (0 laid back); its tail curled round (+ to its left), held up (m at the tip), and how hard it holds it so
   reach: 0, brace: 0, grip: 0, shake: 0,            // in the air: its forefeet out ahead, claws first (0 tucked in); on the ground: its forefeet dug in ahead; its claws in the rock; a shudder
+  air: 0,                                           // is it off the rock? (a leap that goes close over a column is, however near)
   over: 0, s: 0,                                    // how far it goes by its way over an edge (`edge`), and where on that its chest is: 0 at the edge, below 0 on top, above it down the side (m)
 };
 export const SIZE = 1.45;      // how big it is drawn
@@ -220,12 +221,12 @@ export class HoldfastModel {
   trail(dt) {
     const o = this.pose, H = this.hips, L = TRUNK * (1 + 0.16 * o.long); let yaw = atan2(o.x - H.x, o.z - H.z); if (hypot(o.x - H.x, o.z - H.z) > 0.6) yaw = o.yaw;
     const want = o.yaw - o.bend; yaw += wrap(want - yaw) * (1 - exp(-dt * (7 + 26 * clamp(o.stiff)))); const off = wrap(yaw - want); if (abs(off) > 0.75) yaw = want + 0.75 * Math.sign(off);
-    if (dt > 0 && o.y <= 0.02 && !o.over) { const X = this.home.x + o.x, Z = this.home.z + o.z; this.skirt(H, yaw, X, Z, this.ground(X, Z) + 0.03, L, 0.034, dt); yaw += H.round; } else H.round = 0; H.yaw = wrap(yaw); H.x = o.x - sin(yaw) * L; H.z = o.z - cos(yaw) * L;
+    if (dt > 0 && !o.air && !o.over) { const X = this.home.x + o.x, Z = this.home.z + o.z; this.skirt(H, yaw, X, Z, this.ground(X, Z) + 0.03, L, 0.034, dt); yaw += H.round; } else H.round = 0; H.yaw = wrap(yaw); H.x = o.x - sin(yaw) * L; H.z = o.z - cos(yaw) * L;
     const V = this.vel; if (dt > 0) { const k = 1 - exp(-dt * 22); V.x += ((o.x - V.wx) / dt - V.x) * k; V.z += ((o.z - V.wz) / dt - V.z) * k; V.wx = o.x; V.wz = o.z; }
   }
   // its feet: each holds on till it is left behind, one of a pair at a time, and comes down ahead of where it stands
   tread(dt) {
-    const o = this.pose, V = this.vel, fast = hypot(V.x, V.z), air = o.y > 0.02; let busy = 0; for (const f of this.feet) if (f.k < 1) busy |= 1 << f.i;
+    const o = this.pose, V = this.vel, fast = hypot(V.x, V.z), air = o.air; let busy = 0; for (const f of this.feet) if (f.k < 1) busy |= 1 << f.i;
     for (const f of this.feet) {
       const fore = f.i < 2, side = f.i % 2 ? -1 : 1; this.homeOf(f, _v);
       if (air || o.over > 0.5) { f.air = true; f.k = 1; f.x = _v[0]; f.z = _v[2]; f.yaw = this.footYaw(f); f.up = 0; continue; }
@@ -244,13 +245,13 @@ export class HoldfastModel {
     { let p = this.past[this.now]; if (t - p.t > 0.006) { this.now = (this.now + 1) % HIST; p = this.past[this.now]; } p.t = t; p.y = this.ground(H.x + o.x, H.z + o.z) + o.y; p.pitch = o.pitch; }
     let late = this.past[this.now].y, tilt = o.pitch; { let i = this.now, b = this.past[i]; for (let n = 1; n < HIST; n++) { const a = this.past[(i + HIST - n) % HIST]; if (a.t > b.t) break; if (a.t <= t - 0.075) { const k = b.t > a.t ? clamp((t - 0.075 - a.t) / (b.t - a.t)) : 1; late = mix(a.y, b.y, k); tilt = mix(a.pitch, b.pitch, k); break; } b = a; } }
     const press = clamp(o.crouch, -0.5, 1.1), flat = 1 - 0.26 * press, low = STAND * (1 - 0.36 * press) + 0.0012 * breath, X = H.x + o.x, Z = H.z + o.z, hx = H.x + hips.x, hz = H.z + hips.z, shiver = o.shake * sin(t * 47) * 0.05;
-    const gc = this.ground(X, Z), gw = clamp(this.ground(hx, hz), gc - 0.075, gc + 0.1), gh = this.stern = this.stern === null || dt === 0 ? gw : mix(this.stern, gw, 1 - exp(-20 * dt));  late = o.y > 0.02 || late - gc > 0.02 ? max(0, late - gh) : 0; const C = J[CHEST].at, P = J[HIPS].at, next = mix(max(gc, this.ground(X + sin(o.yaw) * 0.05, Z + cos(o.yaw) * 0.05)), gc, 0.5), floorY = this.floor = o.y > 0.02 || this.floor === null || dt === 0 ? (o.y > 0.02 ? gc : next) : mix(this.floor, next, 1 - exp(-26 * dt));      // (it clambers up a step, it isn't put there)
-    C[0] = X; C[1] = floorY + low + o.y + max(0, sin(o.pitch)) * 0.05; C[2] = Z; P[0] = hx; P[1] = gh + low * 0.98 + (o.y > 0.02 || late > 0.02 ? late : 0) - sin(tilt) * (late > 0.02 ? 0.06 : 0) + 0.10 * max(0, -sin(tilt)) * (late > 0.02 ? 0 : 1); P[2] = hz;
+    const gc = this.ground(X, Z), gw = clamp(this.ground(hx, hz), gc - 0.075, gc + 0.1), gh = this.stern = this.stern === null || dt === 0 ? gw : mix(this.stern, gw, 1 - exp(-20 * dt));  late = o.air || late - gc > 0.02 ? max(0, late - gh) : 0; const C = J[CHEST].at, P = J[HIPS].at, next = mix(max(gc, this.ground(X + sin(o.yaw) * 0.05, Z + cos(o.yaw) * 0.05)), gc, 0.5), floorY = this.floor = o.air || this.floor === null || dt === 0 ? (o.air ? gc : next) : mix(this.floor, next, 1 - exp(-26 * dt));      // (it clambers up a step, it isn't put there)
+    C[0] = X; C[1] = floorY + low + o.y + max(0, sin(o.pitch)) * 0.05; C[2] = Z; P[0] = hx; P[1] = gh + low * 0.98 + (o.air || late > 0.02 ? late : 0) - sin(tilt) * (late > 0.02 ? 0.06 : 0) + 0.10 * max(0, -sin(tilt)) * (late > 0.02 ? 0 : 1); P[2] = hz;
     const lean = atan2(C[1] - P[1], TRUNK), yawC = o.yaw + shiver, pc = lean + o.pitch * 0.8, ph = lean - o.arch * 0.5;
     // its trunk, shoulders to hips, in one curve; and its neck from its shoulders on
     const bow = (j, k) => { const J_ = J[j].at, L = TRUNK * 1.15, a = (2 * k - 3) * k * k + 1, b = ((k - 2) * k + 1) * k, c = (3 - 2 * k) * k * k, d = (k - 1) * k * k, hump = sin(PI * k); pointing(yawC, pc - o.arch * 0.5, _d); pointing(hips.yaw - shiver, ph, _v); for (let i = 0; i < 3; i++) J_[i] = a * C[i] - b * _d[i] * L + c * P[i] - d * _v[i] * L; J_[1] += o.arch * 0.022 * hump; J_[0] += cos(o.yaw) * o.sway * 0.02 * hump; J_[2] -= sin(o.yaw) * o.sway * 0.02 * hump; };
     for (let j = CHEST + 1; j < HIPS; j++) bow(j, (j - CHEST) / (HIPS - CHEST));
-    if (!o.over) for (let j = CHEST; j <= HIPS; j++) this.clears(j, J[j].at, baked.deep[j] * (o.y > 0.02 ? 1 : flat), dt);
+    if (!o.over) for (let j = CHEST; j <= HIPS; j++) this.clears(j, J[j].at, baked.deep[j] * (o.air ? 1 : flat), dt);
     const ny = yawC + o.nyaw, np = pc + o.neck; pointing(yawC + o.nyaw * 0.45, pc + o.neck * 0.55, _d); for (let i = 0; i < 3; i++) J[1].at[i] = C[i] + _d[i] * SEG; pointing(ny, np, _d); for (let i = 0; i < 3; i++) J[0].at[i] = J[1].at[i] + _d[i] * SEG;
     if (!o.over) this.chin(o, ny, np, dt);
     this.drag(dt, o, P, gh, late);
@@ -305,14 +306,14 @@ export class HoldfastModel {
     spin(R, side * (fore ? 0.024 : 0.026), -0.010, fore ? 0.006 : -0.002, body.at, a.at);
     // where its foot is: on the rock; or in the air, tucked in or reaching; or along its way over an edge
     // (never down the side of what it lies on, nor with its toes in what stands up beside it: it is drawn in till it has room)
-    let fx = H.x + f.x, fz = H.z + f.z, gy = this.ground(fx, fz); if (o.y <= 0.02 && !o.over) {
+    let fx = H.x + f.x, fz = H.z + f.z, gy = this.ground(fx, fz); if (!o.air && !o.over) {
       const X = body.at[0], Z = body.at[2], top = this.ground(X, Z), tx = sin(f.yaw), tz = cos(f.yaw), stands = (x, z, y) => this.ground(x + tx * 0.062, z + tz * 0.062) > y || this.ground(x + tx * 0.05 + tz * 0.028, z + tz * 0.05 - tx * 0.028) > y || this.ground(x + tx * 0.05 - tz * 0.028, z + tz * 0.05 + tx * 0.028) > y; let k = 1; for (; k > 0.2; k -= 0.1) { const x = mix(X, fx, k), z = mix(Z, fz, k), y = this.ground(x, z); if (y > top - 0.045 && y < top + 0.06 && !stands(x, z, y + 0.03)) break; } if (k < 0.15) k = 0.3;
       f.in = dt > 0 ? (f.in ?? 1) + (k - (f.in ?? 1)) * (1 - exp(-dt * 28)) : k; fx = mix(X, fx, f.in); fz = mix(Z, fz, f.in); gy = this.ground(fx, fz); if (gy < top - 0.045 || gy > top + 0.06) gy = top;
     }
     // (it lies as the rock does under its toes, or on whichever of the two is higher)
     const tx = fx + sin(f.yaw) * 0.034, tz = fz + cos(f.yaw) * 0.034, rise = clamp(this.ground(tx, tz) - gy, -0.012, 0.045), tilt = f.k < 1 ? rise * f.k : rise; f.lie = dt > 0 ? (f.lie || 0) + (tilt - (f.lie || 0)) * (1 - exp(-dt * 30)) : tilt;
     _v[0] = fx; _v[1] = gy + ANKLE + 0.002 + f.up + max(0, f.lie) * 0.75; _v[2] = fz; pointing(f.yaw, -f.up * 14 + f.lie * 7, _s); f.n[0] = 0; f.n[1] = 1; f.n[2] = 0; let grip = o.grip;
-    if (o.y > 0.02) {
+    if (o.air) {
       const k = smooth(0.02, 0.07, o.y), out = clamp(o.reach), ahead = fore ? mix(-0.012, 0.078, out) : mix(0.03, -0.075, clamp(1 - out * 1.2)), wide = fore ? mix(0.060, 0.044, out) : 0.064, down = fore ? mix(-0.050, -0.030, out) : -0.044; spin(R, side * wide, down, ahead, body.at, _w); _w[1] = max(_w[1], this.ground(_w[0], _w[2]) + ANKLE);
       for (let q = 0; q < 3; q++) { _v[q] = mix(_v[q], _w[q], k); _s[q] = mix(_s[q], R[q * 3 + 2] - (fore ? 0.35 : 0.9) * R[q * 3 + 1] + side * 0.35 * R[q * 3], k); f.n[q] = mix(f.n[q], R[q * 3 + 1], k); } grip = mix(grip, 0.9 * out - 0.4, k);
     }
@@ -350,7 +351,7 @@ export class HoldfastModel {
     const off = clamp(1 - (C[1] - gy - STAND) / 0.35) * (1 - o.over); F.uTrunk.value.set(C[0], C[2], D[0], D[2]); this.feet.forEach((f, i) => F.uFeet.value[i].set(J[LEG(i) + 2].at[0], J[LEG(i) + 2].at[2], clamp(1 - (J[LEG(i) + 2].at[1] - gy - ANKLE) / 0.05) * (1 - o.over), 0.85 * off)); this.shade.visible = off > 0.02;
   }
   // what its fight says of where it is, in the world's metres
-  stands(o) { for (const q in this.pose) this.pose[q] = o[q]; for (const q of ['x', 'z', 'y', 's']) this.pose[q] /= SIZE; }
+  stands(o) { for (const q in this.pose) this.pose[q] = o[q]; for (const q of ['x', 'z', 'y', 's']) this.pose[q] /= SIZE; this.pose.air ||= this.pose.y > 0.02; }
   // the edge it goes over ({ x, y, z } in the world; way: 1 down, -1 up)
   rim(E) { const g = this.edge; Object.assign(g, E); for (const q of ['x', 'y', 'z']) g[q] = E[q] / SIZE; if (E.nx !== undefined) this.pave(); }
   // where bone `a` is in the world, k of the way to `b`; and forefoot i

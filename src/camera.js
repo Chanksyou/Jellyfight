@@ -465,7 +465,7 @@ export class ThirdPersonCamera {
     if (cut && need >= this.pull) { this.pull = need; this._hold = c.clearHold; }
     else if (need >= this.pull - 1e-3 || ahead > 0) {   // (as good as there counts: easing out only ever nears it)
       // an even glide in; a wall it is too late to glide for is the one thing that moves it at once
-      this.pull = Math.max(this.pull + Math.max(ahead * dt, Math.min(need - this.pull, c.clearSpeed * dt)), this.wallNeed);
+      this.pull = Math.max(this.pull + Math.max(ahead * dt, Math.min(need - this.pull, c.clearSpeed * dt)), F?.rises ? Math.min(this.wallNeed, this.pull + 12 * dt) : this.wallNeed);      // (a view that `rises` has looked over all it can by then: it comes in fast, but never in one frame)
       this._hold = c.clearHold;
     } else if ((this._hold -= dt) <= 0) this.pull = Math.max(rest + (this.pull - rest) * Math.exp(-c.clearRecover * dt), this.pull - c.clearSpeedOut * dt);
     const dist = Math.max(this.currentDistance - this.pull, Math.min(this.currentDistance, c.clearMin));

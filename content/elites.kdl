@@ -373,7 +373,7 @@ elite "nightmantle" name="The Nightmantle" icon="🌌" hp=330 aggro=1.4 angry=0.
 }
 // ===== the Holdfast
 // On the Black Stair (src/holdfast.js; s are real s, m). It picks by where you are, never the same twice running; what it has not done for longest comes first.
-// It goes on: times= rounds of one thing (angry: angryTimes=), each after the first again= s in coming, link= s after the last; settle= s after them all, and rest= s till the next thing
+// It goes on: times= rounds of one thing (angry: angryTimes=), each after the first again= s after the one before (its Warning shows as that one lands, while its body still finishes for link= s; the tail comes round first, and then back); settle= s after them all, and rest= s till the next thing
 //   leap:   it crouches, and comes down windup= s later where you were at lock= of that, on radius= round it (no further than reach=). It is in the air for fly= s, and the column it lands on
 //           stays broken for crack= s
 //   bite:   you are close ahead of it: a wedge length= long, half= rad each side, at you till lock= of windup= s
@@ -385,11 +385,11 @@ elite "nightmantle" name="The Nightmantle" icon="🌌" hp=330 aggro=1.4 angry=0.
 //           than circles= in all. Then open= s with its crest dark, when nothing is kept
 //   climb:  angry only. run= m/s to the nearest edge, under= s out of sight, up over the edge nearest you, and windup= s later it lands on you, as a leap does
 elite "holdfast" name="The Holdfast" icon="🦎" hp=340 aggro=1.7 angry=0.65 sight=#false test=#true tip="The Holdfast gives back every hit you land. Keep moving, then attack while its crest is dark." proof="coast/holdfast-gives-every-hit-back" {
-    leap dmg=5 windup=0.95 again=0.7 times=2 angryTimes=3 lock=0.35 fly=0.32 radius=0.21 reach=1.6 crack=5 knock=0.9 link=0.14 settle=0.35 rest=0.3
-    bite dmg=5 windup=0.55 again=0.5 times=1 angryTimes=2 lock=0.1 length=0.46 half=0.55 knock=0.8 link=0.12 settle=0.3 rest=0.3
-    butt dmg=5 windup=0.85 again=0.6 times=2 angryTimes=3 lock=0.42 width=0.40 height=0.15 length=1.7 speed=3.0 knock=1.3 stun=1.2 link=0.12 settle=0.35 rest=0.3
-    sneeze dmg=3 windup=0.8 again=0.55 times=1 angryTimes=2 lock=0.25 length=1.3 half=0.36 burn=1 every=0.5 salt=2.5 knock=0.4 link=0.16 settle=0.4 rest=0.3
-    tail dmg=4 windup=0.65 again=0.45 times=2 angryTimes=3 whip=0.2 radius=0.8 height=0.08 knock=1.1 link=0.16 settle=0.35 rest=0.25
+    leap dmg=5 windup=0.95 again=0.88 times=2 angryTimes=3 lock=0.35 fly=0.32 radius=0.21 reach=1.6 crack=5 knock=0.9 link=0.14 settle=0.35 rest=0.3
+    bite dmg=5 windup=0.72 again=0.68 times=1 angryTimes=2 lock=0.1 length=0.44 half=0.5 knock=0.8 link=0.12 settle=0.3 rest=0.3
+    butt dmg=5 windup=0.85 again=0.78 times=2 angryTimes=3 lock=0.3 width=0.36 height=0.15 length=1.7 speed=3.0 knock=1.3 stun=1.2 link=0.12 settle=0.35 rest=0.3
+    sneeze dmg=3 windup=0.88 again=0.85 times=1 angryTimes=2 lock=0.2 length=1.3 half=0.33 burn=1 every=0.5 salt=2.5 knock=0.4 link=0.16 settle=0.4 rest=0.3
+    tail dmg=4 windup=0.65 again=0.45 times=2 angryTimes=3 whip=0.2 radius=0.72 height=0.08 knock=1.1 link=0.16 settle=0.35 rest=0.25
     hold dmg=2 more=0.5 most=8 crest=14 angryCrest=7 gap=0.15 same=0.16 circles=7 windup=1.1 every=0.2 radius=0.11 widest=0.38 knock=0.6 launch=0.6 open=2.0
     climb dmg=6 run=2.3 under=0.5 windup=0.95 lock=0.33 fly=0.32 radius=0.23 reach=1.7 crack=5 knock=0.9 stun=1.2 settle=0.35 rest=0.3
 }

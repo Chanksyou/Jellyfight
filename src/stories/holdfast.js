@@ -89,6 +89,15 @@ hold('goes-on', "It doesn't stop at one: it leaps, charges and whips its tail tw
   return ok(!bad.length && ['leap', 'butt', 'tail'].every((q) => SK()[q].times === 2) && ['leap', 'bite', 'butt', 'sneeze', 'tail'].every((q) => SK()[q].angryTimes === SK()[q].times + 1), say({ bad, ...out }));
 });
 
+hold('every-round-can-be-walked-out-of', "Stand still until a quarter of a second after a Warning shows, then set off at a new jelly's own pace: out of every leap, bite, charge and sneeze you still get away, the quicker rounds after the first too, and from as close as it ever starts one.", () => {
+  const e = startHoldfast(null, { at: [0, 0.5], angry: true }), B = e.brain, L = coast().land, tall = B.tall, out = {}, bad = [], a = Array.from({ length: 24 }, (_, i) => i / 24 * 2 * PI).find((q) => [0.3, 0.5, 0.7, 0.9].every((d) => abs(L.at(B.home.x + sin(q) * d, B.home.z + cos(q) * d) - e.base.y) < 0.03)) ?? 0; B.tall = [];      // (nothing in its way)
+  for (const [name, from, ways] of [['leap', [0.35, 0.45], [0, PI]], ['butt', [0.3, 0.6], [PI / 2, -PI / 2]], ['sneeze', [0.5, 0.7], [PI / 2, -PI / 2]], ['bite', [0.2, 0.27, 0.4], [0, PI * 0.75, -PI * 0.75]]]) for (const d of from) for (const round of [0, 1]) {
+    let free = false; for (const way of ways) { if (free) break; const log = record('damage_taken'); let x = sin(a) * d, z = cos(a) * d, v = 0, t = null, n = 0; e.cool = 1e9; B.stand(); B.turnAt = 1e9; put(e, x, z); step(3); B.x = B.z = 0; B.yaw = a; B.run.on = false; for (const q of B.salts) q.t = 9; B.roundsOf = () => round + 1; B.force = name; e.cool = 0;
+      for (; n < 200; n++) { if (t === null && e.state === 'windup') { t = 0; if (round) { for (const w of B.marks) B.drop(w); B.marks = []; B.round = 1; B[name + 'Start'](SK()[name]); } } if (t !== null && (t += 1 / 60) > 0.25) { v = min(WALK, v + WALK / 5); x += sin(a + way) * v / 60; z += cos(a + way) * v / 60; } put(e, x, z); step(1); if (t !== null && e.state === 'idle') break; } more(B); free = t !== null && !hits(log).some((h) => h.amount !== SK().sneeze.burn); }
+    out[`${name} ${d} ${round + 1}`] = free; if (!free) bad.push([name, d, round + 1]);
+  } B.tall = tall; return ok(!bad.length, say({ bad, out }));
+});
+
 hold('is-never-still', "Between its attacks it is never still. It prowls round you at its own slant, its nose never in you, its back swinging over its steps; stop it where it stands and it still breathes, sways, shivers its crest and lashes its tail. It never stops for as long as a fifth of a second.", () => {
   const e = startHoldfast(null, { at: [0, 0.6] }), B = e.brain, M = B.model, P = G().player.position, bones = ['headAt', 'chest', 'hipsAt', 'tip'], out = {}; for (const how of ['free', 'held']) {
     if (how === 'held') B.prowl = () => {}; B.turnAt = B.clock + 0.3; let was = null, frozen = 0, run = 0, went = 0, near = 9, far = 0, back = [9, -9], tail = [9, -9], crest = [9, -9]; const range = (r, v) => { r[0] = min(r[0], v); r[1] = max(r[1], v); };
@@ -122,7 +131,7 @@ hold('angry-its-old-skin-goes', 'Under 65% Health it drags itself along the rock
 
 hold('climbs-over-any-edge', 'Angry it goes over the edge of the rock, out of sight, and comes up over the one nearest you, claws first, with its circle on you filling all the while; and leaps from there. Stay and it lands on you, walk on and it does not.', () => {
   const S = SK().climb, out = {}; for (const how of ['stay', 'walk']) { const e = startHoldfast('climb', { at: [0, 0.5], angry: true }), B = e.brain, log = record('damage_taken'), way = around(B, 0.4)[2]; let gone = 0, shown = 0, d = 0, jump = 0, was = null; put(e, ...way); whole(e, () => { if (B.away) gone++; if (B.over && !B.away && B.when && B.t > B.when.up) { shown++; if (how === 'walk' && B.t > B.when.up + S.windup * S.lock) d += WALK / 60; } else if (how === 'walk' && d) d += WALK / 60; if (d) put(e, way[0] + d * way[1] / 0.4, way[1] - d * way[0] / 0.4); const H = B.model.chest; if (was && !B.away && !was.away) jump = max(jump, H.distanceTo(was.at)); was = { at: H.clone(), away: B.away }; }); out[how] = { hits: hits(log).map((q) => q.amount).join(), gone: gone / 60, shown: shown / 60, near: hypot(B.B.x - way[0], B.B.z - way[1]), jump, edges: B.edges.length }; }
-  return ok(out.stay.hits === `${S.dmg}` && !out.walk.hits && out.stay.gone > 0.3 && out.stay.gone < 1 && out.stay.shown > 0.45 && out.stay.edges > 5 && out.stay.jump < 0.13, say(out));
+  return ok(out.stay.hits === `${S.dmg}` && !out.walk.hits && out.stay.gone > 0.3 && out.stay.gone < 1 && out.stay.shown > 0.45 && out.stay.edges > 5 && out.stay.jump < 0.1 && out.walk.jump < 0.1, say(out));
 });
 
 hold('the-long-wave-knocks-it-over', 'Hanging from the edge when the long wave comes round the foot of the rock, it is knocked back up onto it and off its feet for a second, and its leap comes to nothing.', () => {
@@ -147,10 +156,12 @@ hold('holds-at-any-frame-rate', 'At 24, 30 and 50 frames a second it fights as i
   const at = Object.fromEntries([60, 50, 30, 24].map((f) => [f, run(f)])); return ok(Object.values(at).every((r) => r.got === at[60].got && r.far < 0.66 * SIZE && abs(r.secs - at[60].secs) < 0.35), say(at));
 });
 
-hold('the-view-looks-over-the-columns', "Its fight is seen from low, so that it stands over you. With one of the taller columns right behind you the view tilts up and looks over it; what little it still comes closer, you stay in the picture and nothing stands before you.", () => {
+hold('the-view-looks-over-the-columns', "Its fight is seen from low, so that it stands over you. With one of the taller columns right behind you the view tilts up and looks over it; what little it still comes closer, you stay in the picture and nothing stands before you, and it never jumps.", () => {
   const e = startHoldfast(null, { at: [0, 0.5] }), B = e.brain, { tpc, player } = G(), P = player.position, V = B.camera, got = []; e.cool = 1e9;
-  for (const q of B.tall) { const x = q.x - B.home.x, z = q.z - B.home.z, l = hypot(x, z) || 1, X = x * (l - 0.2) / l, Z = z * (l - 0.2) / l; if (!B.open(X, Z, 0.03)) continue; put(e, X, Z); tpc.yaw = Math.atan2(x, z); let near = 9, low = 1; step(90, (i) => { put(e, X, Z); if (i > 45) { near = min(near, tpc.camera.position.distanceTo(P)); tpc.camera.updateMatrixWorld(); low = min(low, P.clone().project(tpc.camera).y); } }); got.push([near, tpc.viewPitch, low]); }
-  return ok(got.length && got.every(([d, , y]) => d > 0.3 && y > -0.95) && got.some(([, p]) => p > V.pitch + 0.04), say({ got }));
+  for (const q of B.tall) { const x = q.x - B.home.x, z = q.z - B.home.z, l = hypot(x, z) || 1, X = x * (l - 0.15) / l, Z = z * (l - 0.15) / l; if (!B.open(X, Z, 0.03)) continue; put(e, X, Z); tpc.yaw = Math.atan2(x, z); let near = 9, low = 1; step(90, (i) => { put(e, X, Z); if (i > 45) { near = min(near, tpc.camera.position.distanceTo(P)); tpc.camera.updateMatrixWorld(); low = min(low, P.clone().project(tpc.camera).y); } }); got.push([near, tpc.viewPitch, low]); }
+  // round the rock's far side, where one stands close behind you: the view may come in fast, never in one frame
+  let jump = 0, was = null; for (let i = 0; i < 100; i++) { const a = -4.15 - i * WALK / 60 / 0.8; put(e, sin(a) * 0.8, cos(a) * 0.8); tpc.yaw = a; step(1); if (was && i > 20) jump = max(jump, tpc.camera.position.distanceTo(was)); was = tpc.camera.position.clone(); }
+  return ok(got.length && got.every(([d, , y]) => d > 0.3 && y > -0.95) && got.some(([, p]) => p > V.pitch + 0.04) && jump < 0.25, say({ got, jump }));
 });
 
 hold('moves-like-one-body', 'Its hips come round after its shoulders and its tail after those, it looks at you with one eye and then the other, it blinks, a hit goes through it, and on Reduce effects a hit does not rock it.', () => {
