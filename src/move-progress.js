@@ -2,7 +2,7 @@
 // each its own storage), so Settings shows a code holding this browser's save to paste into the other.
 // The code is every `jellyrun.*` key except a run in progress and what belongs to this screen or the dev tools.
 const PREFIX = 'jellyrun.', TAG = 'JR1.';
-const SKIP = new Set(['jellyrun.run', 'jellyrun.fps', 'jellyrun.graphics', 'jellyrun.dev', 'jellyrun.dev-group', 'jellyrun.soon-split']);
+const SKIP = new Set(['jellyrun.run', 'jellyrun.fps', 'jellyrun.graphics', 'jellyrun.dev', 'jellyrun.dev-group', 'jellyrun.soon-split', 'jellyrun.homes.test']);
 export const moves = (k) => k.startsWith(PREFIX) && !SKIP.has(k);
 
 export function progressCode(store = localStorage) {
