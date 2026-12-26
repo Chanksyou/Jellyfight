@@ -148,6 +148,24 @@ night4('firefly-pool-lasts-10s', {
   },
 });
 
+night4('firefly-pools-burn', {
+  about: 'Firefly pools are drawn in one draw by a shader that builds without a complaint; each splashes down white-hot, cools dark within a second, and keeps its full strength until it fades.',
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); },
+  play() {
+    const { GAME, APT, batcher } = G();
+    throwAt(near(0.3, 0)); step(30); throwAt(near(-0.3, 0));
+    step(60 * 2, () => pools().pools.length === 1); step(1);
+    const [a] = pools().pools, splash = a.m.userData.extra;
+    step(60 * 2, () => pools().pools.length === 2); step(1);
+    const older = a.m.userData.extra, newer = pools().pools[1].m.userData.extra;
+    GAME.render();
+    const g = batcher.all.find((x) => x.src === a.m.material), bad = APT.renderer.info.programs.filter((p) => p.diagnostics && !p.diagnostics.runnable).length;
+    step(60);
+    const cooled = pools().pools.every((D) => D.m.userData.extra === 0 && D.m.userData.opacity === 1);
+    return ok(splash > 0.9 && newer > 0.9 && older < newer && g?.n === 2 && !bad && cooled, { splash, older, newer, drawn: g?.n, bad, cooled });
+  },
+});
+
 night4('firefly-pools-stack', {
   about: 'Two firefly pools on top of each other drain twice as fast as one.',
   setup() { fresh({ hurt: true, elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); },

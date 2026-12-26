@@ -9,22 +9,102 @@ import { batcher } from './batch.js';
 import { LOOK } from './look.js';
 import { sfx } from './sfx.js';
 import { juice } from './juice.js';
-import { hostile, TeleMaterial, blastHits } from './vfx.js';
+import { hostile, hills, TeleMaterial, blastHits } from './vfx.js';
 
+const LEVEL = 0.02;   // m: how far above or below a pool feet can stand and still burn
 const FADE = 0.4;   // s a pool takes to fade out (at the end of its time, or retired early by a newer one)
+const COOL = 0.7;   // s it takes to cool after the splash
 const _v = new THREE.Vector3(), _p = new THREE.Vector3();
 
-// the pool: a soft acid-yellow glow with a brighter rim, so its edge (where it stops hurting) reads
-function poolTexture() {
-  const c = document.createElement('canvas'), g = c.getContext('2d');
-  c.width = c.height = 128;
-  const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  r.addColorStop(0, 'rgba(255,255,255,0.4)'); r.addColorStop(0.6, 'rgba(255,255,255,0.25)');
-  r.addColorStop(0.86, 'rgba(255,255,255,0.95)'); r.addColorStop(0.97, 'rgba(255,255,255,0.3)'); r.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = r; g.fillRect(0, 0, 128, 128);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
+// the pool: burning venom. A dark liquid that churns, hot veins tearing open in it, blisters that swell and
+// pop, and a ragged hot rim whose tips are where it stops hurting. It covers the floor (a Warning only tints it), so the
+// two can't be mistaken for each other. Tint and fade come per pool; extra is its heat, 1 at the splash and 0 once it has cooled.
+function poolMaterial() {
+  const m = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 }, uCrust: { value: new THREE.Color(LOOK.color('firefly-pool-crust', '#2a1c04')) }, uBurn: { value: new THREE.Color(LOOK.color('firefly-pool-burn', '#ff7a00')) },
+      ...(hills.map && { uHills: { value: hills.map }, uHillsMap: { value: new THREE.Vector2(hills.scale, hills.offset) } }),
+    },
+    defines: hills.map ? { HILLS: 1 } : {},
+    vertexShader: /* glsl */`
+      #include <common>
+      #include <logdepthbuf_pars_vertex>
+      #ifdef USE_INSTANCING
+      attribute float instanceOpacity, instanceExtra;
+      #endif
+      varying vec2 vP; varying vec3 vTint; varying float vOp, vHeat, vSeed;
+      #ifdef HILLS
+      uniform sampler2D uHills; uniform vec2 uHillsMap; varying vec3 vOn;
+      #endif
+      void main() {
+        vP = position.xz; vTint = vec3(1.0); vOp = 1.0; vHeat = 0.0;
+        mat4 world = modelMatrix;
+        #ifdef USE_INSTANCING
+        world *= instanceMatrix; vOp = instanceOpacity; vHeat = instanceExtra;
+        #endif
+        #ifdef USE_INSTANCING_COLOR
+        vTint = instanceColor;
+        #endif
+        vSeed = floor(fract(world[3].x * 7.31 + world[3].z * 3.17) * 400.0) + 0.5;   // where it lies: no two alike
+        vec4 w = world * vec4(position, 1.0);
+        #ifdef HILLS
+        vOn = vec3(w.xz * uHillsMap.x + uHillsMap.y, world[3].y);
+        w.y = max(w.y - 0.02, texture2D(uHills, vOn.xy).r) + 0.003;
+        #endif
+        gl_Position = projectionMatrix * viewMatrix * w;
+        #include <logdepthbuf_vertex>
+      }`,
+    fragmentShader: /* glsl */`
+      #include <logdepthbuf_pars_fragment>
+      uniform float uTime; uniform vec3 uCrust, uBurn;
+      varying vec2 vP; varying vec3 vTint; varying float vOp, vHeat, vSeed;
+      #ifdef HILLS
+      uniform sampler2D uHills; varying vec3 vOn;
+      #endif
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float noise(vec2 p) {
+        vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+      }
+      void main() {
+        #include <logdepthbuf_fragment>
+        float r = length(vP), a = atan(vP.y, vP.x), t = uTime, seed = floor(vSeed);   // (whole: a hash of an uneven one would speckle)
+        vec2 q = vP + seed, way = vec2(cos(a), sin(a));
+        float edge = 1.0 - 0.05 * noise(way * 3.0 + seed + t * 0.15) - 0.02 * noise(way * 11.0 - seed);   // never past 1: the real reach
+        float into = edge - r;
+        #ifdef HILLS
+        float dy = texture2D(uHills, vOn.xy).r - vOn.z, up = ${LEVEL.toFixed(3)} * (1.0 - 0.3 * noise(q * 6.0)) - abs(dy);   // on a slope it only burns feet level with it: its rim runs there too
+        into = min(into, up * length(fwidth(vP)) / max(1e-6, length(vec2(dFdx(dy), dFdy(dy)))));
+        #endif
+        if (into < 0.0) discard;
+        // it churns: slow liquid folding over itself, hot veins opening and closing where the dark skin on it tears
+        vec2 fold = vec2(noise(q * 2.6 + t * 0.22), noise(q * 2.6 + 9.0 - t * 0.19));
+        float body = noise(q * 3.4 + fold * 2.6 - t * 0.12), fine = noise(q * 9.0 + fold * 4.0 + t * 0.3);
+        float vein = pow(1.0 - abs(2.0 * mix(body, fine, 0.25) - 1.0), 7.0) * (0.35 + 0.65 * smoothstep(0.35, 0.75, fold.x));
+        // blisters swell up through it, each a dark dome with a lit lip and a wet glint, and pop
+        float lip = 0.0, dome = 0.0, glint = 0.0;
+        for (int i = 0; i < 4; i++) {
+          float k = float(i), age = t * (0.32 + 0.05 * k) + k * 0.37, turn = floor(age); age -= turn;
+          float an = 6.2832 * hash(vec2(k, turn + seed)), far = 0.78 * sqrt(hash(vec2(turn, k + seed))), size = (0.06 + 0.09 * hash(vec2(k, k + turn))) * sqrt(age);
+          vec2 c = vP - far * vec2(cos(an), sin(an)); float d = length(c) / size, on = 1.0 - smoothstep(0.86, 1.0, age);
+          float shell = 1.0 - smoothstep(0.92, 1.06, d);
+          lip = max(lip, on * shell * smoothstep(0.55, 0.97, d)); dome = max(dome, on * shell); glint = max(glint, on * (1.0 - smoothstep(0.12, 0.26, length(c / size - vec2(-0.35, -0.4)))));
+        }
+        vein *= 1.0 - dome * 0.8;
+        float beat = 0.8 + 0.2 * sin(t * 3.0 + seed);
+        float rim = (1.0 - smoothstep(0.012, 0.05, into)) * (0.6 + 0.4 * noise(way * 7.0 - t * 0.6)), scald = 1.0 - smoothstep(0.0, 0.28, into);
+        float heat = clamp(vein * beat + scald * 0.45 + body * 0.22 + lip * 0.5 + vHeat * (0.5 + 0.5 * fine), 0.0, 1.0);
+        vec3 col = mix(uCrust, uBurn, smoothstep(0.1, 0.6, heat));                          // dark, then ember,
+        col = mix(col, vTint, clamp(smoothstep(0.5, 0.95, heat) + rim + lip * 0.55, 0.0, 1.0));   // then the firefly's own yellow
+        col += vec3(0.7) * glint;
+        float al = (0.88 + 0.12 * heat) * smoothstep(0.0, 0.012, into) * vOp;
+        gl_FragColor = vec4(col * al, al);
+      }`,
+    transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2,
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+  });
+  m.userData.perInstance = m.userData.extra = true;
+  return m;
 }
 
 export class GlowPools {
@@ -36,8 +116,8 @@ export class GlowPools {
     this.spare = [];    // pool meshes not in use
     this.marks = [];    // pooled Warnings: { floor, vol, busy }
     this.geo = new THREE.CircleGeometry(1, 32).rotateX(-Math.PI / 2);
-    this.mat = new THREE.MeshBasicMaterial({ map: poolTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2 });
-    this.mat.userData.perInstance = true;
+    this.poolGeo = hills.map ? new THREE.RingGeometry(0, 1, 32, 6).rotateX(-Math.PI / 2) : this.geo;   // (ringed on open hills, so it lies on the bumps)
+    this.mat = poolMaterial();
     this.color = new THREE.Color();
     this.sizzleT = 0;
   }
@@ -94,16 +174,18 @@ export class GlowPools {
     if (this.lobs.some((L) => L.done)) this.lobs = this.lobs.filter((L) => !L.done);
 
     // on the floor: each one drains while the jelly stands in it (feet on its surface); they add up
-    const base = LOOK.num('firefly-pool-opacity', 0.4);
+    const base = LOOK.num('firefly-pool-opacity', 1);
+    this.mat.uniforms.uTime.value = t;
     this.color.copy(hostile('firefly')).multiplyScalar(LOOK.num('firefly-pool-glow', 1.4));
     let drain = 0, from = null;
     for (const D of this.pools) {
       D.t -= dt;
       const fade = Math.min(1, Math.max(0, D.t) / FADE);   // full size from the splash: where it shows is where it hurts
       D.m.userData.color.copy(this.color);
-      D.m.userData.opacity = base * fade * (0.85 + 0.15 * Math.sin(t * 3 + D.phase));   // a slow throb: it's still live
-      if (D.live && D.t > FADE && player.grounded && Math.abs(P.y - D.at.y) < 0.02 && Math.hypot(P.x - D.at.x, P.z - D.at.z) < D.r) { drain += D.drain; from = D; }
-      if (D.live && Math.random() < dt * 3) glow.emit(_p.set(D.at.x + (Math.random() - 0.5) * D.r, D.at.y + 0.004, D.at.z + (Math.random() - 0.5) * D.r), this.color, 0.008, 0.002, 0.9, 0.8, _v.set(0, 0.025, 0), 0);   // motes rising off it
+      D.m.userData.opacity = base * fade;
+      D.m.userData.extra = Math.max(0, 1 - (D.last - D.t) / COOL) ** 2;                  // white-hot as it splashes, then it cools dark
+      if (D.live && D.t > FADE && player.grounded && Math.abs(P.y - D.at.y) < LEVEL && Math.hypot(P.x - D.at.x, P.z - D.at.z) < D.r) { drain += D.drain; from = D; }
+      if (D.live && Math.random() < dt * 5) this.spit(D);
       if (D.t <= 0) { this.scene.remove(D.m); this.spare.push(D.m); D.done = true; }
     }
     if (this.pools.some((D) => D.done)) this.pools = this.pools.filter((D) => !D.done);
@@ -111,6 +193,14 @@ export class GlowPools {
       bus.emit('damage_taken', { targetId: PLAYER, amount: drain * dt, source: from.source, drain: true });
       if ((this.sizzleT -= dt) <= 0) { this.sizzleT = 0.25; this.fx.impact(_p.copy(P).setY(P.y + 0.01), this.color, 0.008, 3); sfx.glowSizzle(); }   // the jelly answers: it fizzes where it stands
     } else this.sizzleT = 0;
+  }
+
+  // a blister pops somewhere on it: a hot bead or two jump up and fall back, and a mote of its glow drifts off
+  spit(D) {
+    const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * D.r * 0.85, glow = this.fx.glow;
+    _p.set(D.at.x + Math.cos(a) * d, D.at.y + 0.004, D.at.z + Math.sin(a) * d);
+    glow.emit(_p, this.color, 0.009, 0.003, 0.4, 1, _v.set((Math.random() - 0.5) * 0.08, 0.22 + Math.random() * 0.12, (Math.random() - 0.5) * 0.08), 1.4);
+    glow.emit(_p, this.mat.uniforms.uBurn.value, 0.014, 0.004, 0.9, 0.5, _v.set(0, 0.05, 0), 0);
   }
 
   // it lands: a Blast where it comes down, then the pool (the oldest goes if there are too many)
@@ -132,16 +222,16 @@ export class GlowPools {
     const live = this.pools.filter((D) => D.live);
     for (let i = 0; i <= live.length - L.most; i++) { live[i].live = false; live[i].t = Math.min(live[i].t, FADE); }   // the oldest fade first
     const m = this.pool(at, R);
-    this.pools.push({ m, at: at.clone(), r: R, t: L.last, drain: L.drain, live: true, source: L.source, phase: Math.random() * 6 });
+    this.pools.push({ m, at: at.clone(), r: R, t: L.last, last: L.last, drain: L.drain, live: true, source: L.source });
   }
 
   // a pool's mesh, shown at `at` (drawn instanced with the others: batch.js tracks it while it's in the scene)
   pool(at, R) {
-    const m = this.spare.pop() || new THREE.Mesh(this.geo, this.mat);
+    const m = this.spare.pop() || new THREE.Mesh(this.poolGeo, this.mat);
     m.userData.color ||= new THREE.Color();
     m.position.copy(at).setY(at.y + 0.0012);
     m.scale.setScalar(R);
-    m.userData.opacity = 0;
+    m.userData.opacity = 0; m.userData.extra = 1;
     this.scene.add(m);
     batcher.track(m);
     return m;
@@ -156,7 +246,7 @@ export class GlowPools {
     const M = this.mark(), m = this.pool(at, 0.05);
     M.floor.position.copy(at); M.vol.position.copy(at); M.vol.scale.setScalar(0.05);
     m.userData.color.set(1, 1, 1); m.userData.opacity = 1;
-    this.pools.push({ m, at: at.clone(), r: 0.05, t: 0, drain: 0, live: false, phase: 0 });
+    this.pools.push({ m, at: at.clone(), r: 0.05, t: 0, drain: 0, live: false, last: 0 });
   }
 
   clear() {
