@@ -1259,8 +1259,8 @@
   --mire-corrupt-size: 1;        --mire-corrupt-halo: 0.15;   /* (the jungle's bigger bugs, 1.25, are not asked for here yet) */
   --mire-bell-ash-a: #4b4652;    --mire-bell-ash-b: #b3adb8;   /* the Underbell: her ash, dark to light; what is under it and comes back as she heals; her lamps */
   --mire-bell-mauve: #8d5583;    --mire-bell-pink: #f0a9c6;    --mire-bell-lamp: #7fe0d0;    --mire-bell-aura: 0.1;   /* (and how much of her light hangs in the air) */
-  /* the hush (src/mire-hush.js): how its night ends. Seconds are from 5:00 on */
-  --mire-hush-near: 60;          /* s before 5:00 her deep breaths start coming closer together and the marsh lights to lean to her */
+  /* the hush (src/mire-hush.js): how its night ends. Seconds are from the night's end on */
+  --mire-hush-near: 60;          /* s before the night's end her deep breaths start coming closer together and the marsh lights to lean to her */
   --mire-hush-drink: 0.1 2.6;    --mire-hush-ride: 0.3 3.3;    /* s: she drinks the pools from, to; the last of the water carries the jelly from, to */
   --mire-hush-clear: 1;          --mire-hush-wake: 1.05;       /* s before the ride ends: the ground starts to clear for her; she starts to get up */
   --mire-hush-sway: 0.035 0.022 0.32;   /* the ride: how far it swings to the sides (m), how high it rides (m), how far it tips (rad) */
@@ -1289,7 +1289,7 @@
   --stillclaw-dark: 0.35 0.6 0.88;  --stillclaw-gust: 0.35 0.65 1;  --stillclaw-beat: 0.35 0.65 1;  --stillclaw-heart-rate: 58 84 124;
   --stillclaw-night: 0.58 0.74 0.74 0.62 0.4 0.35;   /* at its darkest, how much is gone (0-1) of: the sky's light, the moon's on the land, the haze, the sky, the light in the trails, what falls on the jelly and the bugs */
   --stillclaw-pan-a: #2e333d;  --stillclaw-pan-b: #979da8;  --stillclaw-pan-stain: #3a2f2a;  --stillclaw-heart: #e0288c;  --stillclaw-storm: #8d94a3;  --stillclaw-storm-thick: 0.95;  --stillclaw-rubble-pale: #a4abb6;  --stillclaw-rubble-deep: #333c48;   /* the pan's salt, in its hollows and on its edges, and what has stained it; the light its heart sends through the cracks (the corruption's: --shore-corrupt); the storm, and how thick it is; the slabs of the floor it throws up */
-  /* how it gets up (src/stillclaw-rise.js), and how it ends (stillclaw-end.js): s from 5:00 to the fight; s before 5:00 that its breaths begin to shorten; what pours off it */
+  /* how it gets up (src/stillclaw-rise.js), and how it ends (stillclaw-end.js): s from the night's end to the fight; s before the night's end that its breaths begin to shorten; what pours off it */
   --stillclaw-rise: 4.2;  --stillclaw-rise-last: 60;  --stillclaw-rise-brine: #a9ccd4 #6f97a2 #46574a #dfe9ee;  --stillclaw-soul: #c9d6f2;
   /* its salt (src/stillclaw-salt.js): white where it is broken off, blue inside, its edges against the light, what shines in its cracks; and how hard the screen shakes for each blow (0-1) */
   --stillclaw-salt-pale: #e4edf5;  --stillclaw-salt-deep: #3f6687;  --stillclaw-salt-rim: #a9cfe8;  --stillclaw-salt-hot: #ffb000;

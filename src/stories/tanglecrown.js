@@ -27,7 +27,7 @@ function sidestep(B, lane, d) {
 // play its attack to its end (back to watching)
 function through(B, most = 60 * 8, each = () => {}) { let n = 0; for (; n < most; n++) { each(n); step(1); if (B.state === 'stalk' && n > 2) break; } return n; }
 
-tcStory('arrives-at-five-minutes', "At 5:00 roots burst out of the ground round the jelly, wrap it and drag it under, the screen goes black, and it wakes in the Tanglecrown's Hollow: the jungle hidden, the Hollow shown, the Tanglecrown coiled round the taproot.", () => {
+tcStory('arrives-when-the-night-ends', "At the night's end roots burst out of the ground round the jelly, wrap it and drag it under, the screen goes black, and it wakes in the Tanglecrown's Hollow: the jungle hidden, the Hollow shown, the Tanglecrown coiled round the taproot.", () => {
   fresh({ bubbles: false, lash: false, elites: false });
   const { run, player, APT } = G(), J = APT.jungle, from = player.position.clone();
   step(30); run.t = run.duration - 0.05;
