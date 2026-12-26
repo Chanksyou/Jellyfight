@@ -18,6 +18,20 @@ import { BRIM, outOf } from './shore-land.js';
 
 const f = (x) => x.toFixed(5), mid = (i) => (i + 0.5) * CELL - HALF;
 
+// The rafts of thin salt adrift on sleeping brine: how much of one lies on the water at p, 0..1 (plates of it, close together in the middle of a raft and
+// smaller toward its edge). deep: m of water; moved: how stirred it is; c: the fine noise there. (What swims under them asks too: shore-under.js)
+export const RAFT = /* glsl */`
+float raftAt(vec2 p, float deep, float moved, vec4 c) {
+  vec2 adrift = p + uT * vec2(0.0011, -0.0008) + (c.rg - 0.5) * 0.006; float pack = smoothstep(0.5, 0.68, texture2D(uNoise, adrift * 0.62 + 0.4).g), gap = texture2D(uSalt, onMap(adrift.yx * vec2(1.0, -1.0) * 0.9)).g * 0.024;
+  return smoothstep(0.0, 0.0014, gap - mix(0.026, 0.0022, pack)) * smoothstep(0.35, 0.05, moved) * smoothstep(0.003, 0.01, deep);
+}
+`;
+
+// the ground's height, evened out over its squares
+export const BED = /* glsl */`
+float bedAt(vec2 p) { vec2 m = onMap(p); const float e = ${f(0.55 / N)}; return (texture2D(uLand, m + vec2(e, e)).r + texture2D(uLand, m + vec2(-e, e)).r + texture2D(uLand, m + vec2(e, -e)).r + texture2D(uLand, m - vec2(e, e)).r) * 0.25; }
+`;
+
 const FRAGMENT = /* glsl */`
 #include <common>
 #include <logdepthbuf_pars_fragment>
@@ -28,8 +42,8 @@ ${WATER}
 ${CALM}
 ${SKY}
 ${SALT}
-// the ground's height, evened out over its squares
-float bedAt(vec2 p) { vec2 m = onMap(p); const float e = ${f(0.55 / N)}; return (texture2D(uLand, m + vec2(e, e)).r + texture2D(uLand, m + vec2(-e, e)).r + texture2D(uLand, m + vec2(e, -e)).r + texture2D(uLand, m - vec2(e, e)).r) * 0.25; }
+${RAFT}
+${BED}
 void main() {
   #include <logdepthbuf_fragment>
   vec2 p = vW.xz; float near = distance(vW, uJ); vec4 b = texture2D(uNoise, p * 2.6 + uT * vec2(0.004, -0.003)), c = texture2D(uNoise, p * 9.1);
@@ -62,9 +76,7 @@ void main() {
   float specks = smoothstep(0.6, 0.76, c.b) + 0.3 * smoothstep(0.55, 0.65, b.b);
   col += mix(uAlive, live, awake * 0.5) * uEmit * (1.0 - 0.8 * w.b) * (1.0 - bog) * ((moved * 0.7 + w.r * 0.6 + w.a * 0.15) * (0.04 + 0.3 * specks));
   // rafts of thin salt lie on it asleep, and a crust along its edge
-  // (plates of it, close together in the middle of a raft and smaller toward its edge)
-  vec2 adrift = p + uT * vec2(0.0011, -0.0008) + (c.rg - 0.5) * 0.006; float pack = smoothstep(0.5, 0.68, texture2D(uNoise, adrift * 0.62 + 0.4).g), gap = texture2D(uSalt, onMap(adrift.yx * vec2(1.0, -1.0) * 0.9)).g * 0.024;
-  float raft = smoothstep(0.0, 0.0014, gap - mix(0.026, 0.0022, pack)) * (1.0 - awake) * (1.0 - bog) * smoothstep(0.35, 0.05, moved) * smoothstep(0.003, 0.01, deep), rim = smoothstep(0.0052, 0.0012, deep + 0.003 * (c.g - 0.5)) * (1.0 - 0.8 * bog);
+  float raft = raftAt(p, deep, moved, c) * (1.0 - awake) * (1.0 - bog), rim = smoothstep(0.0052, 0.0012, deep + 0.003 * (c.g - 0.5)) * (1.0 - 0.8 * bog);
   col = mix(col, uRim * (light * 0.8 + 0.02) * (0.6 + 0.7 * c.g), max(raft * (0.55 + 0.35 * c.r), rim * 0.8));
   col = mix(col, col * vec3(0.5, 0.4, 0.4), w.b) + uCorrupt * uBlight * w.b * w.b * 0.18 * specks;
   float fog = clamp(mistAt(vW, 0.0, texture2D(uGlowMap, onMap(p)).a), 0.0, 1.0), cover = max(max(take, glance), max(max(raft, rim), fog)) * smoothstep(0.0, 0.0025, deep);

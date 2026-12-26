@@ -142,6 +142,24 @@ float glassAt(vec2 p) {
 }
 `;
 
+// How far off the salt's picture is read at a spot (`q` in FRAGMENT), which is what makes the cracks wander, from the 128 x 128 noise picture: into `out`, [x, z] in m
+export function wander(noise, x, z, out) {
+  const D = noise.image.data; out[0] = out[1] = 0;
+  for (let n = 0; n < 2; n++) {
+    const k = n ? 8.3 * 128 : 1.9 * 128, much = n ? 0.007 : 0.034, X = x * k - 0.5, Z = z * k - 0.5, i = Math.floor(X), j = Math.floor(Z), u = X - i, v = Z - j, a = i & 127, b = (i + 1) & 127, c = (j & 127) * 128, d = ((j + 1) & 127) * 128;
+    for (let h = 0; h < 2; h++) out[h] += much * (((D[(c + a) * 4 + h] * (1 - u) + D[(c + b) * 4 + h] * u) * (1 - v) + (D[(d + a) * 4 + h] * (1 - u) + D[(d + b) * 4 + h] * u) * v) / 255 - 0.5);
+  }
+  return out;
+}
+// The same cracks for whatever shines down in one (shore-under.js): how far in the crack p is, 0..1, how much of its light reaches the salt beside it there, and whether there is a crack to be seen here at all. px: m to a pixel. Needs SHARED and SALT
+export const CRACK = /* glsl */`
+vec3 crackAt(vec2 p, float px) {
+  vec4 a = texture2D(uNoise, p * 0.43 + 0.3), b = texture2D(uNoise, p * 1.9), c = texture2D(uNoise, p * 8.3), kind = texture2D(uKind, onMap(p));
+  float d0 = texture2D(uSalt, onMap(p + (b.rg - 0.5) * 0.034 + (c.rg - 0.5) * 0.007)).r * ${f(WIDE)}, wide = mix(0.3, 1.15, smoothstep(0.3, 0.72, a.b * 0.62 + b.a * 0.38));
+  return vec3(smoothstep(0.0055 + px, 0.0012, d0 / max(0.55, wide)), exp(-d0 * 90.0), smoothstep(0.02, 0.008, d0)) * (1.0 - 0.85 * smoothstep(0.35, 0.8, kind.r)) * (1.0 - smoothstep(0.45, 0.8, kind.b)) * (1.0 - kind.a);
+}
+`;
+
 const VERTEX = /* glsl */`
 #include <common>
 #include <logdepthbuf_pars_vertex>
