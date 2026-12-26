@@ -17,6 +17,8 @@ import { hitBy } from './words.js';
 import { corruption, hostile, FRIENDLY, TeleMaterial, blastHits, shotHits } from './vfx.js';
 const FRIENDLY_TEXT = () => LOOK.color('friendly', '#5ff0ff');
 import { GasBells } from './gas-bells.js';
+import { SkipEggs } from './skip-eggs.js';
+import { BoilShots } from './boil-shots.js';
 import { GlowPools } from './glow-pools.js';
 import { PrismBalls } from './prism-balls.js';
 import { EnergyBalls } from './energy-ball.js';
@@ -28,7 +30,9 @@ const GUTS_BUILTIN = {
   mosquito: ['#15151a', '#f4f4f0', '#b0202a', '#b0202a'], lanternfly: ['#cdb6a6', '#16141a', '#d01e2a', '#e6b81e'], spider: ['#4a2c1c', '#9a7448', '#2a1a12', '#e8e4dc'], housefly: ['#16161a', '#6a6a72', '#8a2a12', '#d8c8a0'], millipede: ['#161a10', '#4a5428', '#d0581c', '#d6a074'], ladybug: ['#e8260e', '#0a0a0c', '#f4e8c8', '#e8260e'],
   hair: ['#3b2618', '#5a3a24'],
   tigerbeetle: ['#a8501e', '#0f7a4a', '#4a2a8c', '#e8dcb0'], leafcutter: ['#8a3412', '#b05a22', '#4a1808'], vampiremoth: ['#6a3a34', '#e8b070', '#b0202a', '#b0202a'], katydid: ['#7a5a38', '#b8925a', '#d01e6a', '#e6b81e'],   // the jungle's own (jungle-bugs.js)
-  scorpionfly: ['#b8741e', '#1c100a', '#a02c10', '#e8c070'], bellspider: ['#4a1e16', '#1a0c0a', '#b0744a', '#d8e8f0'], molecricket: ['#6a4222', '#2a160c', '#b88242', '#f0c070'], phantom: ['#16121a', '#f4eee0', '#4a4458', '#8a3aa0'],   // and the Sourmere's (mire-bugs.js)
+  scorpionfly: ['#b8741e', '#1c100a', '#a02c10', '#e8c070'], bellspider: ['#4a1e16', '#1a0c0a', '#b0744a', '#d8e8f0'], molecricket: ['#6a4222', '#2a160c', '#b88242', '#f0c070'], phantom: ['#16121a', '#f4eee0', '#4a4458', '#8a3aa0'],   // the Sourmere's (mire-bugs.js)
+  beefly: ['#b8601c', '#f0b048', '#22100c', '#f4e4c4'], camelspider: ['#a4541c', '#f0c48a', '#2c120a', '#5a1408'], saltworm: ['#e8c4b4', '#b0707a', '#7a3044', '#fbf6f0'], bombardier: ['#c04a14', '#1c3a6a', '#f0a040', '#0c1626'],   // and the Paleshore's (shore-bugs.js)
+  earwig: ['#8a3a14', '#260e08', '#e8b868', '#4a1408'], potterwasp: ['#120c0e', '#b04014', '#f8dc9c'], pots: ['#b07850', '#7a4a34', '#e8d8cc', '#f6f2ee'],
 };
 // --guts-<type> in content/look.css overrides these
 export const GUTS = Object.fromEntries(Object.entries(GUTS_BUILTIN).map(([k, v]) => [k, LOOK.list('guts-' + k, v)]));
@@ -346,6 +350,9 @@ export class Enemies {
     this.heldOrbs = [];
     this.sparkShots = [];     // stag beetles' balls in flight (the charge-shot word): fx.shot Shots
     this.glowPools = new GlowPools(scene, fx);   // fireflies' lobs in flight and the glowing pools they leave (the lob word)
+    this.skipEggs = new SkipEggs(scene, fx, this.projectiles, world);   // bee flies' eggs skipping over the ground (the skip word)
+    this.boilShots = new BoilShots(scene, fx, this.projectiles, world);   // bombardier beetles' boiling shots, and their Warnings (charge-shot, boil)
+    this.swatMarks = [];     // the Warning before a swat that has one (mark)
     this.gasBells = new GasBells(scene, fx, this.projectiles);   // diving bell spiders' bells in flight (the bell word)
     this.prismBalls = new PrismBalls(scene, fx, world);   // butterflies' prism balls in flight and the rings of bolts they fire (the prism word)
     // a web ball: a fluffy white wad of silk with loose strands sticking out (the spider's spit)
@@ -897,7 +904,7 @@ export class Enemies {
     for (const w of this.whirls || []) if (w.live) this.endWhirl(w);
     this.pull = null;
     this.glowPools.clear();
-    this.gasBells.clear();
+    this.gasBells.clear(); this.skipEggs.clear(); this.boilShots.clear();
     this.prismBalls.clear();
   }
 
@@ -1525,7 +1532,7 @@ export class Enemies {
     const count = calm ? 0 : this.fx.low() ? 6 : 14;
     let n = 0;
     for (const e of this.list) {
-      if (e.dead || e.state !== 'charge' || !(e.ballK > 0)) continue;
+      if (e.dead || e.state !== 'charge' || !(e.ballK > 0) || e.boilAt) continue;
       const k = e.ballK, at = this.muzzle(e, S.o), color = hostile(e.type), r = e.mesh.scale.x;
       const lift = stagLift(k), a = e.root.rotation.y;
       at.y += r * 3.16 * lift;
@@ -1555,9 +1562,10 @@ export class Enemies {
   }
 
   // ---------------------------------------------------------------- the mantis (swat) and its worm (burst, whip)
+  swatWind(e, dur) { if (e.sounds?.swatWind) sfx[e.sounds.swatWind](dur); }
   // The forelegs snap shut: you're hit if you're inside the wedge it locked onto
   swat(e, c, { reach, arc, dmg }) {
-    sfx.mantisSwat();
+    sfx[e.sounds?.swat || 'mantisSwat']();
     const dx = (c.realFoot || c.foot).x - e.pos.x, dz = (c.realFoot || c.foot).z - e.pos.z, d = Math.hypot(dx, dz);
     const off = d > 1e-4 ? Math.acos(THREE.MathUtils.clamp((dx * e.swatDir.x + dz * e.swatDir.z) / d, -1, 1)) : 0;
     const pad = (this.playerRadius || 0.03), half = THREE.MathUtils.degToRad(arc) / 2;
@@ -1598,11 +1606,22 @@ export class Enemies {
     M.visible = true;
     return M;
   }
-  // the Warnings: the line before a whip, the circle before a burst (a swat has none: the rearing up is its warning)
+  // the Warnings: the line before a whip, the circle before a burst (a swat only with mark: the rearing up is its warning)
   drawParasites(t) {
-    let b = 0, k = 0;
+    let b = 0, k = 0, w = 0;
     for (const e of this.list) {
       if (e.dead) continue;
+      if (e.swatMark && (e.state === 'windup' || e.state === 'swat')) {
+        const { reach, arc } = e.swatMark, half = THREE.MathUtils.degToRad(arc) / 2, up = e.state === 'swat' ? 1 : 1 - Math.max(0, e.stateT) / e.swatMax;
+        const M = this.swatMarks[w++] ||= { floor: new THREE.Mesh(new THREE.RingGeometry(1e-4, 1, 24, 8, -half, half * 2).rotateX(-Math.PI / 2).rotateY(-Math.PI / 2), new TeleMaterial(hostile('mantis'), 'wedge', half)), vol: this.fx.volume(hostile('mantis'), 'cone', S.spot, 1) };
+        if (!M.floor.parent) { M.floor.renderOrder = 3; this.scene.add(M.floor); }
+        M.floor.position.copy(e.pos).setY(e.pos.y + 0.003); M.vol.position.copy(e.pos);
+        M.floor.rotation.y = M.vol.rotation.y = Math.atan2(e.swatDir.x, e.swatDir.z);
+        M.floor.scale.setScalar(reach); M.vol.scale.set(reach * Math.tan(half), reach, reach);
+        M.floor.material.progress = M.vol.material.progress = up;
+        M.floor.material.opacity = LOOK.num('swat-warning-opacity', 0.6) * (0.85 + 0.15 * Math.abs(Math.sin(t * (up > 0.5 ? 26 : 13))));
+        M.floor.visible = M.vol.visible = true;
+      }
       if (e.whipDir && (e.state === 'windup' || e.state === 'lash')) {
         const M = this.mark(this.whipMarks, b++, () => new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, 0.5), new TeleMaterial(hostile('worm'), 'strip')));
         const from = e.emergeAt || e.pos;
@@ -1622,6 +1641,7 @@ export class Enemies {
         M.material.opacity = LOOK.num('burst-warning-opacity', 0.3) + LOOK.num('burst-warning-pulse', 0.06) * Math.abs(Math.sin(t * 18));
       }
     }
+    for (let i = w; i < this.swatMarks.length; i++) this.swatMarks[i].floor.visible = this.swatMarks[i].vol.visible = false;
     for (let i = b; i < this.whipMarks.length; i++) this.whipMarks[i].visible = false;
     for (let i = k; i < this.burstMarks.length; i++) this.burstMarks[i].visible = false;
   }
@@ -1709,7 +1729,7 @@ export class Enemies {
     sfx.waspSting();
     this.fx.impact((c.realPc || c.pc).clone(), hostile(e.type), 0.025, 14);
     bus.emit('damage_taken', { targetId: PLAYER, amount: dmg, source: e.type, from: e.id });
-    this.fx.burst(this.center(e, S.spot), ['#121010', '#f2d21a', '#e08a1c'], 6, e.r * 0.25, 0.3, this.floorBelow(e.pos, e.pos.y - 0.1));   // it breaks up, spent
+    this.fx.burst(this.center(e, S.spot), gutsOf(e.type) || ['#121010', '#f2d21a', '#e08a1c'], 6, e.r * 0.25, 0.3, this.floorBelow(e.pos, e.pos.y - 0.1));   // it breaks up, spent
     this.kill(e, true);
   }
   // ---------------------------------------------------------------- the firefly (lob)
@@ -1729,6 +1749,37 @@ export class Enemies {
     const from = S.spot.set(e.pos.x - Math.sin(a) * k * 0.7, e.pos.y + k * 1.5, e.pos.z - Math.cos(a) * k * 0.7);
     this.gasBells.throw(from, S.away.set(at.x, floor, at.z), p, e.mesh.userData.throws, k * LOOK.num('bell-size', 0.78), e.id, e.type);
     this.shotRecoil(e, at.x - from.x, at.z - from.z, 1, 0.55);
+  }
+  // ---------------------------------------------------------------- the bee fly (skip)
+  skipWind(dur) { sfx.eggWind(dur); }
+  // the flick: off the end of its tail, curled forward under it, at three places on the ground along the line to where it aims
+  skipEgg(e, c, p) {
+    const k = e.mesh.scale.x, at = e.whirlAt, dx = at.x - e.pos.x, dz = at.z - e.pos.z, far = Math.hypot(dx, dz) || 1, near = Math.min(p.gap, far * 0.6), y = c.foot.y;
+    const from = S.away.set(e.pos.x + dx / far * k * 0.7, e.pos.y - k * 0.9, e.pos.z + dz / far * k * 0.7), spots = [];
+    for (let i = 0, d = far - near; i < 3; i++, d += i > 1 ? p.gap : near) { const s = new THREE.Vector3(e.pos.x + dx / far * d, y, e.pos.z + dz / far * d); s.y = this.floorBelow(s, y, 0.6, 0.12); spots.push(s); }
+    this.skipEggs.throw(from, spots, p, e.mesh.userData.throws, k * LOOK.num('egg-size', 0.42), e.id, e.type);
+    this.shotRecoil(e, dx, dz, 1, 0.4);
+  }
+  // ---------------------------------------------------------------- the bombardier beetle (charge-shot, boil)
+  // the tip of its tail, in the world
+  boilTail(e, out) {
+    const k = e.mesh.scale.x, a = e.root.rotation.y;
+    if (e.up) return out.set(0, 0.8 * k, -2 * k).applyQuaternion(e.root.quaternion).add(e.pos);   // (on open hills its body tilts)
+    return out.set(e.pos.x - Math.sin(a) * k * 2, e.pos.y + k * 0.8, e.pos.z - Math.cos(a) * k * 2);
+  }
+  // where it will come down: the ground under you, or whatever stands in the line from its tail to there, until its aim locks (boil-shots.js
+  // draws the Warning, on the ground below)
+  boilAim(e, c, p) {
+    (e.boilAt ||= new THREE.Vector3()).copy(c.foot); e.boilAt.y = this.floorBelow(c.foot, c.foot.y, 0.6, 0.12);
+    const from = this.boilTail(e, S.away), way = S.want.copy(e.boilAt).sub(from), len = way.length(), hit = len > 0.02 && this.world.cast(from, way.divideScalar(len), len - 0.01, null, false, FLOOR_HIT);
+    e.boilFloor = e.boilAt.y;
+    if (hit) { e.boilAt.copy(hit.point).addScaledVector(way, -0.005); e.boilFloor = this.floorBelow(e.boilAt, e.boilAt.y, 0.6, 0.01); }
+    e.boilR = p.blast; e.boilWide = p.size * 1.4;
+  }
+  boilShot(e, p) {
+    const from = this.boilTail(e, S.away);
+    this.boilShots.fire(from, e.boilAt, p, e.mesh.userData.throws, e.boilMark, e.id, e.type, e.boilFloor); e.boilMark = null;
+    this.shotRecoil(e, e.boilAt.x - from.x, e.boilAt.z - from.z, 1.3, 0.65);
   }
   // ---------------------------------------------------------------- the phantom crane fly (cage)
   cageWind(e, dur) { sfx.cageWind(dur); }
@@ -2222,6 +2273,8 @@ export class Enemies {
     this.updateSparkShots(dt);
     this.glowPools.update(dt, player, t);
     this.gasBells.update(dt, player, t);
+    this.skipEggs.update(dt, player, t);
+    this.boilShots.update(dt, player, t, this.list, this.boilTail);
     this.prismBalls.update(dt, player, this.beat ?? t * 2);
     this.drawSparkBalls();
     this.drawLeaps(t);

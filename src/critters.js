@@ -2837,8 +2837,9 @@ export function buildCicada() {
 // The worm is a chain of short tube pieces (one geometry: drawn as one instanced batch) laid along
 // a curve that blends between its poses every frame.
 const WORM = { n: 64, thick: 0.085 };
-export function buildWorm() {
-  const carcass = buildMantis({ dead: true }), M = mats(), low = isLowGfx();
+// (another world's worm brings its own: the `carcass` it comes out of, what it is made of (`skin`, `bead`) and a `head` for its tip)
+export function buildWorm({ carcass = buildMantis({ dead: true }), skin = null, bead = null, head = null, thick = WORM.thick } = {}) {
+  const M = mats(), low = isLowGfx();
   if (!M.worm) {
     M.worm = new THREE.MeshStandardMaterial({ color: 0x1e130c, roughness: 0.22, metalness: 0.1, ...(low ? {} : { normalMap: bugNormalMap('velvet', 2), normalScale: new THREE.Vector2(0.3, 0.3) }) });
     standOut(M.worm, { base: 0.15, rim: 0.7, sheen: 0.22 });
@@ -2850,7 +2851,7 @@ export function buildWorm() {
   body.updateMatrixWorld(true);
   const base = carcass.rig.tail.getWorldPosition(new THREE.Vector3());   // in the outer group's space (radius units)
   const beads = [];   // born too small to see, not hidden: the warm-up shows a worm before it moves, and a hidden piece builds no shader
-  for (let i = 0; i < WORM.n; i++) { const b = new THREE.Mesh(GEO.wormBead, M.worm); b.scale.setScalar(0.001); outer.add(b); beads.push(b); }
+  for (let i = 0; i < WORM.n; i++) { const b = new THREE.Mesh((i === WORM.n - 1 && head) || bead || GEO.wormBead, skin || M.worm); b.scale.setScalar(0.001); outer.add(b); beads.push(b); }
   const pts = Array.from({ length: WORM.n + 1 }, () => new THREE.Vector3()), tmp = new THREE.Vector3(), PA = new THREE.Vector3(), PB = new THREE.Vector3();
   const UPV = V(0, 1, 0), FWD = V(0, 0, 1), q = new THREE.Quaternion(), dir = new THREE.Vector3();
   // the poses, s from 0 (in the head) to 1 (the tip); d: the way it lashes (local, flat)
@@ -2909,7 +2910,7 @@ export function buildWorm() {
     // the pieces, each from one point to the next (a little longer, so the joins close), thinning to the tip
     for (let i = 0; i < WORM.n; i++) {
       const b = beads[i], p = pts[i], n = pts[i + 1];
-      const l = tmp.copy(n).sub(p).length(), th = WORM.thick * (1 - 0.55 * i / WORM.n) * (1 - thin);
+      const l = tmp.copy(n).sub(p).length(), th = thick * (1 - 0.55 * i / WORM.n) * (1 - thin);
       b.visible = grow > 0.02;
       b.position.copy(p).add(n).multiplyScalar(0.5);
       if (l > 1e-5) b.quaternion.copy(q.setFromUnitVectors(FWD, tmp.divideScalar(l)));
@@ -3047,9 +3048,11 @@ function waspParts() {
   };
 }
 
-export function buildWasp() {
-  const G = (GEO.wasp ||= waspParts()), M = mats(), low = isLowGfx();
-  if (!M.wpGaster) {
+// (another world's wasp brings its own parts and materials: `parts`, named as waspParts does, and `skins`)
+export function buildWasp({ parts = null, skins = null } = {}) {
+  const G = parts || (GEO.wasp ||= waspParts()), low = isLowGfx(); let M = mats();
+  if (skins) M = skins;
+  else if (!M.wpGaster) {
     M.wpGaster = new THREE.MeshPhysicalMaterial({ map: G.gaster, roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.2, ...(low ? {} : { normalMap: bugNormalMap('chitin', 3), normalScale: new THREE.Vector2(0.32, 0.32) }) });
     M.wpThorax = new THREE.MeshStandardMaterial({ map: G.thorax, roughness: 0.58, ...(low ? {} : { normalMap: bugNormalMap('velvet', 3), normalScale: new THREE.Vector2(0.38, 0.38) }) });
     M.wpEye = new THREE.MeshPhysicalMaterial({ map: G.eye, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.05, ...(low ? {} : { normalMap: bugNormalMap('ommatidia', 3), normalScale: new THREE.Vector2(0.7, 0.7) }) });
