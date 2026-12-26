@@ -23,6 +23,7 @@ const HOLD = 0.4;
 const MIN_FADE = 0.08925 * 2;  // fallback cutoff (2x jelly height at scale 1) if cfg.minFadeSize isn't set
 const FLAT_FLOOR = 0.05;       // m above y=0: thin items lying flat on the floor never hide the jelly
 const BODY = 0.05;             // m round the jelly's middle that nothing of the shell may hide (clearBacks)
+const SLIDE = 0.36;            // m: the furthest on from the jelly a fight's view with `rises` stands
 const OVERHEAD = 1.5;          // rad: the steepest it tilts to stay out of open land (just short of straight down)
 const LAYERS = 5;              // how many things one ray may look through
 const UP = new THREE.Vector3(0, 1, 0);
@@ -129,6 +130,7 @@ export class ThirdPersonCamera {
     this.lift = 0;             // 0..1: how far the view has tilted steeper to look over such a fixture
     this.hills = null;         // on open land (the jungle and the Sourmere): how high the ground is at (x, z). What rises behind the jelly is looked over, not backed into
     this.rise = 0;             // rad steeper a fight's view with `rises` looks for the same
+    this.slide = 0;            // m it then stands further on than the jelly, where even straight overhead is under something that leans
     this.steep = 0;            // rad steeper it looks for that
     this._rayEnd = new THREE.Vector3();
     this._hit = hitSpot();
@@ -442,7 +444,12 @@ export class ThirdPersonCamera {
       else if (blocked(this.rise)) this.rise += 4 * dt;
       else if (this.rise > 0 && !blocked(Math.max(0, this.rise - 0.15))) this.rise -= 1.5 * dt;
       this.rise = THREE.MathUtils.clamp(this.rise, 0, Math.max(0, most)); this.viewPitch += this.rise * k;
-    } else this.rise = 0;
+      // still blocked straight overhead, close under rock that leans out over the jelly: the lens moves on from over the jelly to over the open ground before it
+      const top = this.rise >= most - 1e-3, on = (m) => { this.focus.x -= Math.sin(this.yaw) * m; this.focus.z -= Math.cos(this.yaw) * m; }, clear = (m) => { on(m); const b = !blocked(0), far = this._ray.copy(this.focus).addScaledVector(this._dir, this.currentDistance); on(-m); const len = far.sub(this.focus).length(); return b && !this.world.cast(this.focus, far.multiplyScalar(1 / len), len, this.keep, true, this._hit); };
+      let want = top ? 0 : SLIDE + 1; while (want <= SLIDE && !clear(want)) want += 0.05; if (want > SLIDE) want = 0;      // (nowhere on is any better: it stays)
+      this.slide = cut ? want : THREE.MathUtils.clamp(want, this.slide - 0.5 * dt, this.slide + dt);
+      on(this.slide);      // (put back once the view is set)
+    } else this.rise = this.slide = 0;
     this.dirAt(this.viewPitch, this._dir);
     // Clearance: in, gliding, before a wall would be in the way, back out after a pause (the view's
     // yaw and tilt are never touched: only how far along them the camera sits)
@@ -472,10 +479,11 @@ export class ThirdPersonCamera {
     this.camera.position.copy(this.focus).addScaledVector(this._dir, dist);
     if (over) this.camera.position.y = Math.max(this.camera.position.y, this.hills(this.camera.position.x, this.camera.position.z) + c.clearMargin);
     this.clearBacks(!this.hills && dist < c.clearMin + 1e-3);   // (open land is never between them, and a piece of it not drawn is a hole in the map)
-    const aim = k ? (F.ahead || 0) * k * (F.rises ? dist / this.currentDistance : 1) : 0, squeezed = k * this.pull / this.currentDistance;
+    const aim = k ? Math.max((F.ahead || 0) * k * (F.rises ? dist / this.currentDistance : 1) - this.slide, this.slide && 0.02) : 0, squeezed = k * this.pull / this.currentDistance;
     this.wide = k ? (F.wide || 0) * squeezed : 0;
     if (aim) this.camera.lookAt(this._ray.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)).multiplyScalar(aim).add(this.focus).setY(this.focus.y + (F.rise || 0) * squeezed + (F.up || 0) * k));
     else this.camera.lookAt(this.focus);
+    if (this.slide) { this.focus.x += Math.sin(this.yaw) * this.slide; this.focus.z += Math.cos(this.yaw) * this.slide; }
     this.findOver(this.camera.position);
     this.fade(dt);
   }
