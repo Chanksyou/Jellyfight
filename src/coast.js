@@ -261,7 +261,7 @@ class Coast {
       power: 1, bugPower: STAGE4.power,   // (what a bug's hit is multiplied by: act 4's)
       name: 'The Morrowstrand', subtitle: 'A test world', rooms: ['Coast'], parts: [],
       tick: (run, dt) => { if (run.t < this.ran) this.sleep(); this.ran = run.t; for (const p of this.parts) p.tick?.(run, dt); },   // (a new night: it is all as it was)
-      test: true,                          // never saved, never scored: every run here is a dev run (run.js)
+      test: true,                          // not the apartment's: only a real run through the new world is saved and scored here, a visit is a dev run (run.js wildRun)
       won: 'You are home, little light.',   // the ending's line (victory.js)
       regrow: (beaten) => { this.sleep(); this.ran = 0; for (const e of this.stage.elites) if (beaten.has(e.kind)) this.wake(e.top, 1); },   // a run picked up part way: what its beaten Elites freed is free
       wading: (p) => { const d = this.deep(p.x, p.z); return d > 0.012 && p.y < this.level(p.x, p.z) - 0.008; },
