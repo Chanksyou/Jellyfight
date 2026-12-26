@@ -4,12 +4,15 @@
 // back takes it along, a push to the side only sways it, and the sea takes it by itself if nobody does (`idle`). The others wait along both sides of the way and fall in as it goes by. The Elderbell's beat
 // is called twice more from behind, each fainter, and then it is not heard again. At the end it leaps, once, against the sun, and goes under: from there victory.js has it.
 //
+// One line of the Elderbell's is shown on the way, another at each win, and none once all are told (`farewell` in the same place).
+//
 // It is played as a `cut` (main.js stepBossCut): the run holds still, so nothing can open over it, and the camera is this file's own. Numbers: `home` in `boss "farbell"`, content/bosses.kdl.
 import * as THREE from 'three';
 import { LOOK } from './look.js';
 import { juice } from './juice.js';
 import { HALF, PLAY } from './jungle-land.js';
 import { even } from './mire-hush.js';
+import { before } from './coast-homes.js';
 
 const { sin, cos, hypot, max, min, exp, atan2, abs, PI } = Math, clamp = (x) => max(0, min(1, x)), smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a + (b - a) * k, turn = (a) => atan2(sin(a), cos(a));
 const V = () => new THREE.Vector3(), _a = V(), _b = V(), SLOW = 0.3;      // (SLOW: how fast it sets off, against how fast it would go all the way at one speed)
@@ -40,7 +43,7 @@ export const HOME = {
     if (!H) {
       if (this.over_ || run.pendingLevels > 0) return; const eye = run.tpc.camera;      // (a level still owed is picked first: nothing opens once it is on its way)
       H = this.home = { way: wayHome(this.coast, this.tide, P, S.out), t: 0, u: 0, push: 0, side: 0, aside: 0, y: P.y, leap: -1, at: {}, to: {}, ahead: {}, face: J.facing, stroke: 0, from: eye.position.clone(), turned: eye.quaternion.clone(), eye: V(), look: V(), swims: { speed: 0, walkSpeed: J.cfg.walkSpeed, grounded: false, vy: 0, swim: 0, vel: V(), push: 1 } };
-      this.cut = { t: 1, length: 1, from: H.eye, to: H.eye, look: H.look }; J.velocity.set(0, 0, 0); J.flight = null; J.spin = 0; this.say('out');
+      this.cut = { t: 1, length: 1, from: H.eye, to: H.eye, look: H.look }; J.velocity.set(0, 0, 0); J.flight = null; J.spin = 0; this.say('out'); H.said = this.tells(this.def.farewell[before(run.stage.test)]);
       H.slots = this.selves.list.map((s, i) => ({ s: H.way.long * (0.34 + 0.05 * i), side: (i % 2 ? 1 : -1) * (0.34 + 0.2 * ((i * 0.618) % 1)), up: 0.1 + 0.26 * ((i * 0.382 + 0.3) % 1) }));
     }
     this.selves.afloat = H.u > 0.3; H.t += dt; const { way: W, at: A, swims } = H, axes = run.input.moveAxes(), was = H.u;
@@ -60,8 +63,11 @@ export const HOME = {
     // the Elderbell, from behind: twice more, and then no more
     if (was < 0.12 && H.u >= 0.12) this.say('calls', _a.set(-A.dx * 4, 0, -A.dz * 4), 0.55); if (was < 0.42 && H.u >= 0.42) this.say('calls', _a.set(-A.dx * 4, 0, -A.dz * 4), 0.22);
     if (q >= 0.94 && !H.under) { H.under = true; _a.copy(P); this.fx.burst(_a, this.spray ||= LOOK.list('farbell-spray', ['#b9cfd8', '#7e98a8', '#dfeaee']), 22, 0.006, 0.9, _a.y - 0.05); this.goesUnder?.(); }
-    if (q >= 1 + 0.45 / S.leap) { this.over_ = true; this.home = null; this.cut = null; }
+    H.said?.classList.toggle('on', H.t > 0.5 && q < 0.9);
+    if (q >= 1 + 0.45 / S.leap) { H.said?.remove(); this.over_ = true; this.home = null; this.cut = null; }
   },
+  // the line, low on the screen; no line, nothing there
+  tells(text) { document.querySelector('.farewell')?.remove(); if (!text) return null; const e = document.createElement('div'); e.className = 'farewell'; e.setAttribute('role', 'status'); e.textContent = text; document.body.appendChild(e); return e; },
   shut(W, x, z, y) { return (max(abs(x), abs(z)) < HALF && this.coast.land.at(x, z) > y + 0.01) || W.hard.some((h) => hypot(x - h.x, z - h.z) < h.r - 0.04); },
   // the light it leaves on the water, and the drops it throws
   wake(dt, P, A, speed) {

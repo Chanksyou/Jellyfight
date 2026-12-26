@@ -143,6 +143,10 @@ body.calm #hud .shield-bar.charging > i::after { animation: none; opacity: 0; }
 #hud .hint { text-align: center; position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 60px); transform: translateX(-50%); padding: 6px 14px; border: 1px solid var(--ui-line); border-radius: var(--ui-radius-pill);
   background: var(--ui-panel); box-shadow: 0 4px 16px var(--ui-shade); opacity: 0; transition: opacity var(--ui-mid); }
 #hud .hint.on { opacity: 1; }
+/* the one line said over the last act's last scene (farbell-home.js), when all of #hud is away */
+.farewell { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 7vh); width: min(620px, 62vw); transform: translateX(-50%); z-index: 8; pointer-events: none; text-align: center; text-wrap: balance;
+  color: var(--ui-ink); font: 500 var(--ui-size-title)/1.25 var(--ui-font-display); text-shadow: 0 1px 3px #04101ccc, 0 0 18px #04101c99; opacity: 0; transition: opacity .7s; }
+.farewell.on { opacity: 1; }
 #hud kbd { background: var(--ui-glass-strong); border: 1px solid var(--ui-line); border-radius: 4px; padding: 0 5px; font: inherit; }
 /* a note in the middle of the screen: the kit's .ui-toast, on one line */
 #hud .toast { position: absolute; left: 50%; top: 24%; transform: translateX(-50%); display: block; max-width: 92vw; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;

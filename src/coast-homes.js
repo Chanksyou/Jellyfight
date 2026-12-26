@@ -19,6 +19,8 @@ const WIDE = 0.95, NEAR = 8, FAR = 17;               // how far to either side o
 const UP = 0.5, TOP = 1.5, LOW = -2.4;               // in a card's own size: how high the light is over the water, where the card ends, and how far its glimmer reaches
 
 export const homes = (test) => { try { return Math.max(0, parseInt(localStorage.getItem(test ? TEST_KEY : HOMES_KEY), 10) || 0); } catch { return 0; } };
+// how many were won before this one, once it is won (its light is counted already): what `?homes=` says, or the tally
+export const before = (test) => EXPERIMENTS.homes ?? Math.max(0, homes(test) - 1);
 const another = (test) => { try { localStorage.setItem(test ? TEST_KEY : HOMES_KEY, String(homes(test) + 1)); } catch {} };
 
 // where they lie on this coast, in the order they come: [x, z, its own number 0..1] each. Each next one falls in the widest gap, and those that no hill hides from where the jelly starts come first
@@ -73,7 +75,8 @@ export function buildHomes({ root, land, uniforms, start }) {
     sleep() { fresh = true; },
     update(dt, { coast }) {
       if (fresh) { fresh = false; g.instanceCount = Math.min(MOST, EXPERIMENTS.homes ?? homes(coast.stage.test)); }
-      own.uStir.value = juice.calm ? 0 : 1; own.uShow.value = 1 - coast.tide.near; mesh.visible = g.instanceCount > 0 && !coast.tide.on && own.uShow.value > 0;
+      own.uStir.value = juice.calm ? 0 : 1; const out = coast.tide.run?.boss?.home;      // (and once more at the very end, ahead of the jelly on its own way out: farbell-home.js)
+      own.uShow.value = out ? Math.min(1, out.t) : 1 - coast.tide.near; mesh.visible = g.instanceCount > 0 && (!!out || !coast.tide.on) && own.uShow.value > 0;
     },
   };
 }
