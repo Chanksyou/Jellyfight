@@ -47,7 +47,7 @@ export const INSIDE = {
     const A = this.A, I = this.inner, core = this.core; A.next ??= S.first; let busy = 0; for (const h of I.hands) if (h.on) busy++;
     if (on > A.next && busy < min(S.most, 1 + (gone > 0.3) + (gone > 0.65)) && on < S.secs - S.seen) {
       // out of the wall before the jelly, to one side or the other of the heart; and not twice from the same side
-      const h = I.hands.find((q) => !q.on); this.hand = -(this.hand || 1); Object.assign(h, { on: true, t: 0, hit: false, a: atan2(core.x - P.x, core.z - P.z) + this.hand * mix(0.45, 1.25, Math.random()), up: P.y - this.y0 + 0.1 * (Math.random() - 0.5), own: Math.random(), seen: S.seen * mix(1, 0.86, gone) }); h.to.copy(P); h.to.y += 0.045; A.next = on + mix(S.every, S.hurried, gone); h.w = this.sign('strip', 0, 0, { width: S.width, len: 1, height: S.tall }); this.say('break', I.root(this, h, h.from));
+      const h = I.hands.find((q) => !q.on); A.left = -(A.left || 1); Object.assign(h, { on: true, t: 0, hit: false, a: atan2(core.x - P.x, core.z - P.z) + A.left * mix(0.45, 1.25, Math.random()), up: P.y - this.y0 + 0.1 * (Math.random() - 0.5), own: Math.random(), seen: S.seen * mix(1, 0.86, gone) }); h.to.copy(P); h.to.y += 0.045; A.next = on + mix(S.every, S.hurried, gone); h.w = this.sign('strip', 0, 0, { width: S.width, len: 1, height: S.tall }); this.say('break', I.root(this, h, h.from));
     }
     for (const h of I.hands) {
       if (!h.on) continue; const was = h.t, T = h.seen; h.t += dt; const t = h.t, end = T + S.strikes + S.holds, out = end + 0.8;
