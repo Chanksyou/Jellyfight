@@ -1,3 +1,0 @@
-Short: The Paleshore is alive from the first second, above and below.
-
-brings the Paleshore to life while its rivers still sleep. Flocks of tiny salt birds pour across the picture, part round you and settle to feed; small crabs work the open salt round their holes, wave, quarrel and run home as you come; shoals turn in the pools, and strings of soft lights travel through the cracks. You can see a gust cross the ground, mist lies over the water, and now and then something vast goes over high above and only its shadow is seen. The animals that waited for the rivers are up from the start, and the shore has a sound of its own from the first second. Everything harmless is still small and dim beside a bug, and each Elite's fall still wakes the land.
