@@ -9,27 +9,11 @@ import { coil, eyes, restEyes, knobs, lockBeat, quiver, recoilBell, recoilKick, 
 import { spring } from './swim.js';
 import { V, eyeGroup, mats, rodGeo, seeded, standOut, wingTexture } from './critters.js';
 import { loft, segmentedAbdomen, taperedLimb, paintWithUV } from './critter-kit.js';
-import { TMP, ball, calmFeelers, feelers, merge, recolor, sheet, sixLegs } from './native-kit.js';
+import { TMP, ball, banded, calmFeelers, clearWing, feelers, hairs, merge, recolor, sheet, sixLegs } from './native-kit.js';
 import { solveLeg2Bone } from './bug-gait.js';
 
 const GEO = {}, MAT = {};
 const { sin, cos, abs, min, max, PI } = Math, clamp = THREE.MathUtils.clamp, S = THREE.MathUtils.smoothstep, mix = THREE.MathUtils.lerp;
-
-// a see-through wing: its picture carries how clear it is
-function clearWing(map, base = 0.3) {
-  const m = new THREE.MeshStandardMaterial({ map, transparent: true, side: THREE.DoubleSide, forceSinglePass: true, roughness: 0.25, depthWrite: false });
-  standOut(m, { base, rim: 0.4 });
-  return m;
-}
-// `n` hairs standing out of the top of a round of radii `q` about `c`, swept back
-function hairs(R, c, q, n, hex, long = 0.12, thick = 0.01) {
-  return Array.from({ length: n }, () => {
-    const a = R() * 2 * PI, h = 0.1 + R() * 0.9, w = Math.sqrt(1 - h * h), out = V(cos(a) * w, h, sin(a) * w), l = long * (0.7 + 0.6 * R()), at = V(c.x + out.x * q.x, c.y + out.y * q.y, c.z + out.z * q.z);
-    return paintWithUV(rodGeo(at, at.clone().addScaledVector(V(out.x, out.y, out.z - 0.7).normalize(), l), thick, 0.0015, 3), hex);
-  });
-}
-// a limb's colour in bands along x: from each [x, colour] on
-const banded = (geo, bands) => recolor(geo, (p, c) => { let h = bands[0][1]; for (const [x, hex] of bands) if (p.x >= x) h = hex; const k = max(c.r, c.g, c.b); c.set(h).multiplyScalar(0.75 + 0.25 * k); });
 
 // a straight limb out along x in hard-edged bands: `shape` [x, radius]…, `bands` as above (a ring of points either side of every edge)
 function bandedLimb(shape, bands, lift = 0, sides = 9) {

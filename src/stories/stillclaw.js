@@ -103,9 +103,9 @@ scStory('swarm-in-shells', 'At 75, 45 and 20% of its Health eight bugs climb in 
   return ok(out.waves.every(([n, gap, shell]) => n === 8 && gap < 1.4 && shell === 8) && out.first === 0 && out.broke === 1 && out.second > 0, out);
 });
 
-scStory('a-worm-out-of-its-swarm-comes-warm', 'A mantis of its swarm dies and the horsehair worm in it comes out: all of it was built as the game loaded, so no shader is built in the middle of the fight.', () => {
+scStory('a-worm-out-of-its-swarm-comes-warm', 'A mantis of its swarm dies and the worm in it comes out: all of it was built as the game loaded, so no shader is built in the middle of the fight.', () => {
   const B = stillFight(), { enemies, batcher, GAME, APT } = G(), programs = () => APT.renderer.info.programs; const at = new Vector3(0.4, B.y0 + 0.003, 0.4), mantis = enemies.spawn('mantis', at); step(5); batcher.sync(); GAME.compile(); const built = new Set(programs());
-  enemies.kill(mantis); let worm = null, out = 0; for (; out < 300; out++) { step(1); worm ||= enemies.list.find((e) => e.type === 'worm'); let seen = 0; worm?.mesh.traverse((o) => { if (o.geometry?.type === 'CylinderGeometry' && o.visible && o.scale.x > 0.01) seen++; }); if (seen > 30) break; }
+  enemies.kill(mantis); let worm = null, out = 0; for (; out < 300; out++) { step(1); worm ||= enemies.list.find((e) => e.type === 'worm'); let seen = 0; worm?.mesh.traverse((o) => { if (o.isMesh && o.visible && o.scale.x > 0.01) seen++; }); if (seen > 30) break; }
   batcher.sync(); GAME.compile(); const more = programs().filter((p) => !built.has(p)).length; return ok(worm && out < 300 && !more, { worm: !!worm, out, more });
 });
 
