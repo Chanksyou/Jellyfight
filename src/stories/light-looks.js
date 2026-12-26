@@ -178,3 +178,16 @@ story('light-looks/a-run-from-before-carries-on', {
     } finally { menus.close(); }
   }),
 });
+
+story('light-looks/a-new-look-is-ready-for-its-mirage', {
+  about: 'A look put on after the game has loaded has its Mirage, and the Mirage\'s shaders, built there and then, not in the middle of a run.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { run, APT } = G(), was = run.playerLook(), kept = localStorage.getItem('jellyrun.look.v2');
+    try {
+      run.onWear('finish', 'nacre');
+      const M = run.mirage, bare = M.materials.filter((m) => !APT.renderer.properties.get(m).currentProgram).length;
+      return ok(M.avatar.look.finish === 'nacre' && M.source === run.player.avatar && M.materials.length > 5 && !bare, { bare, of: M.materials.length });
+    } finally { run.onWear('finish', was.finish); if (kept === null) localStorage.removeItem('jellyrun.look.v2'); else localStorage.setItem('jellyrun.look.v2', kept); }
+  },
+});
