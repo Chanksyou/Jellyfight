@@ -12,7 +12,7 @@ import { bus } from './events.js';
 import { juice } from './juice.js';
 import { DeathRemains } from './death-remains.js';
 import { ShotCue } from './shot-cue.js';
-import { MARKS, paintFloorMarks } from './floor-marks.js';
+import { MARKS, CELLS, SHEET, paintFloorMarks } from './floor-marks.js';
 import { GlowPoints, TeleMaterial, VolumeMaterial, volumeGeometry, shotHits, CRIT } from './vfx.js';
 
 const WHITE = new THREE.Color(1, 1, 1);
@@ -56,7 +56,7 @@ export class Fx {
       critColor: LOOK.color('crit', '#e6fbff'), flare: LOOK.num('number-crit-flare', 0.24),
       lane: LOOK.num('number-lane-space', 22), accents: LOOK.num('number-accent-limit', 20),
     };
-    this.numberColors = Object.fromEntries(Object.entries({ fire: '#ffae62', ice: '#bdeeff', lightning: '#fff27a', acid: '#adff79', wind: '#eef8ff', glitter: '#ffb1ec', mixed: '#d6f1ff' }).map(([k, c]) => [k, LOOK.color('number-' + k, c)]));
+    this.numberColors = Object.fromEntries(Object.entries({ fire: '#ffae62', ice: '#bdeeff', lightning: '#fff27a', acid: '#8affc0', wind: '#eef8ff', glitter: '#ffb1ec', mixed: '#d6f1ff' }).map(([k, c]) => [k, LOOK.color('number-' + k, c)]));
     this.puffs = [];
     this.puffGeo = new THREE.SphereGeometry(1, 12, 8);
     this.rings = [];
@@ -99,7 +99,7 @@ export class Fx {
     sheet.colorSpace = THREE.SRGBColorSpace;
     this.splatMats = Object.fromEntries(MARKS.map((k, i) => {
       const t = sheet.clone(), m = per(this.splatMat.clone());
-      t.repeat.set(0.5, 0.5); t.offset.set((i % 2) * 0.5, i < 2 ? 0.5 : 0);
+      t.repeat.set(1 / SHEET[0], 1 / SHEET[1]); t.offset.set(CELLS[i][0] / SHEET[0], 1 - (CELLS[i][1] + 1) / SHEET[1]);
       m.map = t;
       return [k, m];
     }));
@@ -260,7 +260,7 @@ export class Fx {
 
   // A mark on the floor where something burst: spreads a little, holds, then fades over
   // --splat-life s. Harmless leftovers only (never something that still hurts). At the cap
-  // (--splat-most) the oldest one goes. `mark` is its shape: splash, scorch, ink or dust (floor-marks.js).
+  // (--splat-most) the oldest one goes. `mark` is its shape: splash, scorch, ink, dust or slime (floor-marks.js).
   splat(pos, color = null, radius = 0.01, mark = 'splash') {
     let s = this.splats.find((x) => !x.alive);
     if (!s) {

@@ -860,6 +860,36 @@ act2('clog-comb', {
   },
 });
 
+act2('clog-hair-curtains', {
+  readback: true,   // reads the picture back, so tests/run.mjs plays it before the stories that queue frames
+  about: "The comb's hair curtains (src/clog-hair.js) start up in the last moment of the Warning and stand along the whole lane, as tall as it, on the very frame it hits, tips lit; then each slaps down inside its lane, leaves wet smears and is gone before that lane's next Warning is full. They are one draw, their shader compiles, and a comb cut short by the acid leaves none standing.",
+  setup() {},
+  play() {
+    const B = clogFight(), H = B.hair, S = B.def.skills.comb, len = B.arena.arenaMax[2] - B.arena.arenaMin[2], out = {}, { APT, gfx } = G();
+    clogAgain(B, 'comb', 0.75);
+    step(60 * 2, () => H.mesh.visible);
+    out.rising = B.comb.wave === 0 && H.list.every((c) => !c.on || c.t <= 0);
+    step(60, () => B.comb.wave === 1);
+    const up = H.list.filter((c) => c.on);
+    out.onTheHit = up.length === 3 && up.every((c) => c.t === 0 && Math.abs(c.len - len) < 1e-6 && c.width === S.width && c.height === S.height && B.combX.includes(c.x));
+    const gl = APT.renderer.getContext(), shot = () => { gfx.render(); const a = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, a); return a; };
+    const A = shot(); H.mesh.visible = false; const C = shot(); H.mesh.visible = true;
+    let drawn = 0; for (let i = 0; i < A.length; i += 4) if (Math.abs(A[i] - C[i]) + Math.abs(A[i + 1] - C[i + 1]) + Math.abs(A[i + 2] - C[i + 2]) > 24) drawn++;
+    out.share = +(drawn / (A.length / 4)).toFixed(3);   // of the picture
+    const built = APT.renderer.info.programs.filter((p) => p.name === 'clog hair');
+    out.shader = built.length === 1 && !built.some((p) => p.diagnostics && !p.diagnostics.runnable);
+    const smears = B.fx.splats.filter((s) => s.alive).length;
+    step(60, () => up.every((c) => c.down));
+    out.smears = B.fx.splats.filter((s) => s.alive).length > smears;
+    step(60, () => up.every((c) => !c.on || c.t <= 0));   // (0 or below: its lane striking again)
+    out.goneInTime = up.every((c) => !c.on);
+    clogAgain(B, 'comb', 0.75); step(60 * 2, () => H.mesh.visible);
+    B.acidDone = 0; B.hp = B.maxHp * 0.7; step(2);
+    out.cutShort = B.state === 'acid' && !H.mesh.visible;
+    return ok(out.rising && out.onTheHit && out.share > 0.03 && out.shader && out.smears && out.goneInTime && out.cutShort, out);
+  },
+});
+
 // --- how the Clog's attacks land (docs/agents/attack-feel.md): each story runs one attack on a
 // jelly held in its way and checks its feedback fires on the real hit: the flash where it leaves,
 // the flash on the jelly, the shake steps, the harmless gunk smears it leaves, the layered sound

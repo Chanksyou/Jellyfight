@@ -1539,9 +1539,9 @@ export class Enemies {
     sfx.wormBurst();
     this.fx.impact(at, col, radius * 0.4, 16);
     this.fx.ring(at.clone().setY(e.pos.y + 0.003), col, radius * 1.05, 0.4);
-    this.fx.puff(at, 0x8ab840, radius * 0.7, 0.45);
-    this.fx.burst(at, [0x6aa826, 0x94c440, 0x2a1a10], 14, 0.004, 0.4, e.pos.y);
-    this.fx.splat(S.spot.set(at.x, e.pos.y, at.z), LOOK.color('worm-gore', '#4a6a1a'), radius * 0.4);   // what it burst out of, spattered (fades)
+    this.fx.puff(at, LOOK.color('worm-gore-puff', '#6f6a55'), radius * 0.7, 0.45);
+    this.fx.burst(at, LOOK.list('worm-gore-bits', ['#4c4a34', '#69654a', '#2a1a10']), 14, 0.004, 0.4, e.pos.y);
+    this.fx.splat(S.spot.set(at.x, e.pos.y, at.z), LOOK.color('worm-gore', '#4d4a38'), radius * 0.4, 'slime');   // what it burst out of, spattered (fades)
     if (this.player && blastHits(at, radius, this.player.position, this.player)) bus.emit('damage_taken', { targetId: PLAYER, amount: dmg, source: e.type, from: e.id, at });
   }
   // The worm cracks down along its line: you're hit if you're on it and not jumping over it

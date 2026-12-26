@@ -906,7 +906,7 @@
   --number-fire: #ffae62;
   --number-ice: #bdeeff;
   --number-lightning: #fff27a;
-  --number-acid: #adff79;
+  --number-acid: #8affc0;
   --number-wind: #eef8ff;
   --number-glitter: #ffb1ec;
   --number-mixed: #d6f1ff;
@@ -1796,7 +1796,9 @@
   --hurt-arc-size: 1.35;         /* how far out from the jelly's middle, x its radius */
   --hurt-goo: #8fd8ff #dff8ff;   /* drops of jelly a bug's hit knocks off; they splat on the floor and fade (harmless) */
   --bug-scuff: #4a3c30;          /* the fading dust mark where a lanternfly slams down or a worm cracks the floor */
-  --worm-gore: #4a6a1a;          /* the fading spatter where the worm bursts out of the mantis */
+  --worm-gore: #4d4a38;          /* the dull, drying slime where the worm bursts out of the mantis (harmless, it fades): no green, or it reads as acid */
+  --worm-gore-puff: #6f6a55;     /* the puff off it, */
+  --worm-gore-bits: #4c4a34 #69654a #2a1a10;   /* and the bits flung out */
   --hostile-beetle: #ff9a1f;     /* the stag beetle's ball: its halo, trail, sparks and burst, hot electric orange (the sprite's trail). Nothing in act 3 is near it (worm #ff3c00, mantis #ffcc00); the Mug's orange and the millipede's amber either side of it are acts 1 and 2 */
   --hostile-bowl: #ff7a14;       /* the Singing Bowl's rim rings and hum: hot bronze orange, its metal made hot (between act 4's mantis gold and worm red, apart from the sun's pale gold and the bass wave's red) */
   --bowl-strike-flash: 0.03;     /* the Singing Bowl: the flash where its striker meets the rim (m), */
@@ -2237,6 +2239,16 @@
   --cream-splat-size: 0.022;
   --balloon-scrap-size: 0.016;   /* the burst balloon's limp rubber scrap on the floor */
   --clog-gunk: #3a2a16;          /* the Clog's wet hair-and-gunk smears on the tub floor */
+  /* its hair curtains (the comb, src/clog-hair.js); the tips are lit in --hostile-clog while they hurt */
+  --clog-hair-dark: #0d0705;
+  --clog-hair-light: #38200f;
+  --clog-hair-shine: #a9bcc4;    /* the wet gloss along them, and their drops */
+  --clog-hair-glow: 1.7;         /* how bright the tips are */
+  --clog-hair-rise: 0.12;        /* s before the hit they start to whip up */
+  --clog-hair-stand: 0.17;       /* s after it they stand, */
+  --clog-hair-fall: 0.15;        /* slap down, */
+  --clog-hair-lie: 0.1;          /* lie there, dark, */
+  --clog-hair-back: 0.28;        /* and slide back */
   --clog-scum: #8a9a7a;          /* the scum rings the drained acid leaves on the tub floor */
   --clog-acid: #4b1d6b;          /* the Clog's acid filling the tub (acid phases): toxic violet goo, the ducks' yellow's complement */
   --clog-acid-deep: #1c062d;     /* Beer-Lambert deep absorption tint in troughs & funnel eyes */
@@ -2352,8 +2364,8 @@
   --bolt-width: 0.005;          /* m, a bolt at its thickest (the middle; it tapers to both ends) */
   --bolt-jag: 0.22;             /* how far a bolt bends off the straight line, as a share of its length */
   --bolt-most: 12;              /* chain bolts and forks flickering at once (more are skipped) */
-  --acid-deep: #1f8a06;         /* the acid puddle: its deep toxic middle */
-  --acid-bright: #b8ff4a;       /* and its glowing rim, ripples and blisters */
+  --acid-deep: #067a4a;         /* the acid puddle: its deep toxic middle */
+  --acid-bright: #5cff9e;       /* and its glowing rim, ripples and blisters */
   --hit-flash: 0.07;            /* s a bug flashes white when hit, */
   --hit-flash-gap: 0.2;         /* and how long before it can flash again (steady fire: it blinks, not stays white) */
   --bug-beat-pulse: 0.12;       /* how much bigger a bug with on-beat (src/words.js) pumps on each beat */
@@ -2369,11 +2381,12 @@
   --wind-swirl-time: 0.45;       /* s the little whirlwind where it hits lasts */
   --wind-blow-time: 0.7;         /* s a bug takes to be blown away */
   /* acid (Nail Polish): its real drops, the spots they leave, a bug it finishes melting (acid-looks.js) */
-  --acid-drop: #7aff2a;
-  --acid-drop-glow: #2aa800;
-  --acid-spot: #3aff00;          /* the green spot a drop (or a melted bug) leaves, fading */
-  --acid-fizz: #b8ff6a;          /* the fizz where a drop lands and off a melting bug */
-  --acid-goo: #5aff1a;           /* what a melting bug turns into */
+  /* all a cool green (cool means yours): lime reads as the Clog's or the Firefly's */
+  --acid-drop: #35f08c;
+  --acid-drop-glow: #00935a;
+  --acid-spot: #1ce58a;          /* the green spot a drop (or a melted bug) leaves, fading */
+  --acid-fizz: #a8ffd4;          /* the fizz where a drop lands and off a melting bug */
+  --acid-goo: #28f08c;           /* what a melting bug turns into */
   --acid-melt-time: 0.8;         /* s a bug takes to melt into the floor */
   /* glitter (Glitter): the bomb's real flakes (glitter-looks.js), the pop, a glitter-finished bug bursting */
   --glitter-flakes: #ff2ab0 #ffc81a #2ae0ff #b04aff #6aff6a #ffffff;
