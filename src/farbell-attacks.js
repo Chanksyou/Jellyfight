@@ -69,9 +69,9 @@ export const ATTACKS = {
   // Up through the middle of the circle, spread open; and it shuts. `stays`: it is left standing there so many seconds, and has to be gone round
   grab(q) {
     const { arm: a, T, S } = q, t = q.t, up = T * 0.6; if (!q.w && t < T) { q.w = this.mark('disc', q.x, q.z, { r: S.radius, height: S.radius, wash: S.wash }); this.say('grasp', q, T); } q.w?.set(t / T);
-    if (t < up) { a.swell = a.heat = smooth(0, up, t); return; } a.heat = t < T ? 1 : max(0.1, 1 - 2 * (t - T)); if (this.passes(q, up)) { a.pose(q.yaw, UP - 0.4, UP + 0.75, UP + 0.15, 0.5); this.through(a, 0.8); } if (t < T - 0.05) { a.quick = 30; a.stir = 0.2; return; }
+    if (t < up) { a.swell = a.heat = smooth(0, up, t); return; } a.heat = t < T ? 1 : max(0.1, 1 - 2 * (t - T)); if (this.passes(q, up)) { q.lean = Math.random() < 0.5 ? -1 : 1; a.pose(q.yaw + 1.2 * q.lean, UP - 0.55, UP + 0.6, UP - 0.45, -1.3 * q.lean); this.through(a, 0.8); } if (t < T - 0.05) { a.quick = 30; a.stir = 0.2; return; }
     if (t < T + 0.45) { a.quick = 48; a.stir = 0.02; a.pose(q.yaw, UP - 0.25, 0.0, -3.4, 0.8); } if (this.passes(q, T)) { q.w = this.unmark(q.w); this.thud(q.x, q.z, 1.1); this.shake('grasp', 0.22); if (blastHits(_a.set(q.x, this.y0, q.z), S.radius, this.P, this.body)) this.lands(q, q.x, q.z, 0.14); }
-    if (t < T + 0.45) return; if (q.stays) { a.solid = q.stays; a.quick = 9; a.stir = 0.4; a.pose(q.yaw, UP - 0.35, UP + 0.45, 0.5); } else this.letGo(a); q.over = true;
+    if (t < T + 0.45) return; if (q.stays) { a.solid = q.stays; a.quick = 9; a.stir = 0.4; feels(a, this.P, 0.9); } else this.letGo(a); q.over = true;
   },
   // Five of them round the circle: up, over whoever stands in it, and shut like a hand as it comes down
   hand(q) {
@@ -83,7 +83,7 @@ export const ATTACKS = {
   // Bent far back, its end alight; and over: a Shot leaves the end of it
   fling(q, dt, P) {
     const { arm: a, T, S } = q, t = q.t, up = T * 0.34; if (t < up) { a.swell = a.heat = smooth(0, up, t); return; } a.heat = t < T ? smooth(up, T, t) : max(0, 1 - 4 * (t - T)); if (this.passes(q, up)) { a.pose(q.yaw, UP - 0.35, UP + 0.6, UP); this.through(a, 0.8); }
-    if (t < T) q.yaw = atan2(P.x - q.x, P.z - q.z); if (t < T - 0.07) { a.quick = 24; a.stir = 0.1; a.pose(q.yaw, UP + 0.1, UP + 0.8, UP + 1.9); } else { a.quick = 42; a.stir = 0.03; a.pose(q.yaw, UP - 0.15, 0.75, -0.3); }
+    if (t < T) q.yaw = atan2(P.x - q.x, P.z - q.z); if (t < T - 0.07) { a.quick = 24; a.stir = 0.1; a.hook = 1.5; a.pose(q.yaw, UP - 0.25, UP + 0.95, UP + 1.5); } else { a.quick = 42; a.stir = 0.03; a.hook = 0.6; a.pose(q.yaw, UP - 0.15, 0.75, -0.3); }
     if (this.passes(q, T)) { this.say('swing', a.at, 0.7); this.shoot(a.tip(_c).clone(), S, q.what); this.shake('shot', 0.08); } if (t > T + 0.4) { this.letGo(a); q.over = true; }
   },
   // Between strikes: out at the edge, behind it, one or two stand and feel about, close on nothing, tremble; and the one a grasp left standing does. And now and then something under the floor is heard
@@ -93,7 +93,7 @@ export const ATTACKS = {
       if (!a.on || a.going) continue; if (a.solid > 0) { const d = hypot(P.x - a.at.x, P.z - a.at.z) || 1e-3, by = a.r[0] + this.body.radius + 0.01 - d; if (by > 0 && P.y < this.y0 + a.long * 0.6) { P.x += (P.x - a.at.x) / d * by; P.z += (P.z - a.at.z) / d * by; } a.heat = 0.25 + 0.2 * sin(a.t * 1.7); feels(a, P, 0.9); if ((a.solid -= dt) <= 0) this.letGo(a); continue; }
       if (!a.idle) continue; n++; const I = a.idle; I.t += dt; if (n > many || I.t > I.long) { this.letGo(a); continue; } if (I.t < I.up) { a.swell = smooth(0, I.up, I.t); continue; } if (I.t - dt < I.up) { a.breaks(); this.coast.ripples?.push(a.at.x, a.at.z, 0.08, 1); } a.heat = this.strikes.length ? 0.55 : 0.18; feels(a, P, 1);
     }
-    if (n < many) for (let i = 0; i < many; i++) if ((this.watchers[i] -= dt) <= 0) { this.watchers[i] = 1.2 + 2.5 * Math.random(); const w = atan2(this.at.x - P.x, this.at.z - P.z) + (n % 2 ? 1 : -1) * (0.3 + 0.55 * Math.random()), r = ARENA + 0.16 + 0.2 * Math.random(), a = A.take(sin(w) * r, cos(w) * r, S.tall * (0.8 + 0.3 * Math.random())); if (a) { a.quick = 7; a.stir = 0.22; a.idle = { t: 0, up: 0.7, long: 5 + 5 * Math.random() }; a.pose(atan2(P.x - a.at.x, P.z - a.at.z), UP - 0.45, UP + 0.6, UP - 1.0, i ? 0.6 : -0.6); } break; }
+    if (n < many) for (let i = 0; i < many; i++) if ((this.watchers[i] -= dt) <= 0) { this.watchers[i] = 1.2 + 2.5 * Math.random(); const w = atan2(this.at.x - P.x, this.at.z - P.z) + (n % 2 ? 1 : -1) * (0.3 + 0.55 * Math.random()), r = ARENA + 0.16 + 0.2 * Math.random(), a = A.take(sin(w) * r, cos(w) * r, S.tall * (0.8 + 0.3 * Math.random())); if (a) { a.quick = 7; a.stir = 0.22; a.idle = { t: 0, up: 0.7, long: 5 + 5 * Math.random() }; feels(a, P, 1); } break; }
     if (this.state !== 'rest' || this.part > 2 || this.strikes.length) this.growls = max(this.growls, 0.4); else if ((this.growls -= dt) <= 0) { this.growls = S.growl * (1 + 0.7 * Math.random()); this.say('growl', this.at, 0.6 + 0.4 * Math.random()); }
   },
   // A string of attacks is made up as the first of it is picked, and a breath under the floor says so
@@ -241,8 +241,8 @@ function within(w, x, z, by) {
 }
 // an arm with nothing to do. It stands in an S, its root leaning to the jelly, its hook over it and pointing there; sways, each in its own time; and now and then it bends down for a closer look
 function feels(a, P, k) {
-  const T = a.t, o = a.own * 20, sway = sin(T * 0.62 + o), slow = sin(T * 0.41 + o * 1.7), down = smooth(0.62, 0.97, sin(T * 0.47 + o * 2.3)); a.hook = 1.2 - 0.5 * down + 0.25 * sin(T * 1.1 + o);
-  a.pose(atan2(P.x - a.at.x, P.z - a.at.z) + 0.28 * sway * (1 - 0.7 * down), UP - 0.45 + 0.10 * slow - 0.25 * down, UP + 0.55 * k + 0.16 * sway - 0.95 * down, 0.55 + 0.25 * slow - 1.0 * down, (0.65 * sin(T * 0.53 + o * 1.3)) * (1 - 0.6 * down));
+  const T = a.t, o = a.own * 20, by = a.own < 0.5 ? -1 : 1, sway = sin(T * 0.62 + o), slow = sin(T * 0.41 + o * 1.7), down = smooth(0.62, 0.97, sin(T * 0.47 + o * 2.3)); a.hook = 1.2 - 0.5 * down + 0.25 * sin(T * 1.1 + o);
+  a.pose(atan2(P.x - a.at.x, P.z - a.at.z) + by * 1.15 * (1 - 0.8 * down) + 0.28 * sway * (1 - 0.7 * down), UP - 0.5 + 0.10 * slow - 0.25 * down, UP + 0.62 * k + 0.16 * sway - 1.0 * down, 0.65 + 0.25 * slow - 1.1 * down, (-by * 1.15 + 0.4 * sin(T * 0.53 + o * 1.3)) * (1 - 0.8 * down));
 }
 
 // one of the crowd, as the jelly's attacks know it (enemies.js addProxy). It has little to lose, and once it is broken it is gone, and one more has seen who did it

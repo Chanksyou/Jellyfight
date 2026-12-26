@@ -58,7 +58,7 @@ class Arm {
     // under the floor it lies straight below the hole, the way its root points, but always steep: one that lies flat would show where it ends
     const e0 = max(1.05, min(PI - 1.05, this.el[0])), a0 = this.ya[0]; let x = this.at.x + cos(e0) * sin(a0) * s0, y = y0 + sin(e0) * s0, z = this.at.z + cos(e0) * cos(a0) * s0;
     for (let j = 0; j < N; j++) {
-      const s = s0 + (j + 0.5) * ds, b = smooth(-0.5 * ds, 0.09, s), el = mix(e0, this.el[j], b), ya = a0 + (this.ya[j] - a0) * b, ce = cos(el), se = sin(el), sa = sin(ya), ca = cos(ya), ro = this.roll * b, cr = cos(ro), sr = sin(ro); this.x[j] = x; this.y[j] = y; this.z[j] = z;
+      const s = s0 + (j + 0.5) * ds, b = smooth(-1.5 * ds, 0.15, s), el = mix(e0, this.el[j], b), ya = a0 + (this.ya[j] - a0) * b, ce = cos(el), se = sin(el), sa = sin(ya), ca = cos(ya), ro = this.roll * b, cr = cos(ro), sr = sin(ro); this.x[j] = x; this.y[j] = y; this.z[j] = z;
       this.nx[j] = se * sa * cr + ca * sr; this.ny[j] = -ce * cr; this.nz[j] = se * ca * cr - sa * sr;      // (the side its hooks are on: the way it bends over; `roll` turns that along the floor)
       x += ce * sa * ds; y += se * ds; z += ce * ca * ds; const low = y0 + this.r[min(N - 1, j + 1)] * 0.8; if (s > 0.05 && y < low) { if (this.ev[j] < -5 && j > 4) slap(this, x, z, -this.ev[j], j); if (this.ev[j] < 0) this.ev[j] *= -0.12; const was = this.y[j]; y = low; this.el[j] = asin(max(-1, min(1, (y - was) / ds))); }
     }
@@ -82,7 +82,7 @@ void main() {
   vec3 at = 0.5 * (2.0 * p1.xyz + (p2.xyz - p0.xyz) * k + (2.0 * p0.xyz - 5.0 * p1.xyz + 4.0 * p2.xyz - p3.xyz) * k2 + (3.0 * p1.xyz - p0.xyz - 3.0 * p2.xyz + p3.xyz) * k3), way = normalize((p2.xyz - p0.xyz) + 2.0 * (2.0 * p0.xyz - 5.0 * p1.xyz + 4.0 * p2.xyz - p3.xyz) * k + 3.0 * (3.0 * p1.xyz - p0.xyz - 3.0 * p2.xyz + p3.xyz) * k2 + vec3(0.0, 1e-6, 0.0));
   vec3 n = mix(joint(i, own + 1).xyz, joint(i + 1, own + 1).xyz, k); n = normalize(n - way * dot(n, way)); vec3 side = cross(way, n); vHow = texelFetch(uChain, ivec2(${N}, own), 0); float seed = vHow.z, flesh = 1.0 - smoothstep(${(CLAW - 0.03).toFixed(2)}, ${(CLAW + 0.05).toFixed(2)}, m);
   // long muscles down its sides, knuckles where it bends, a groove at every band; the claw is flat at its sides and sharp along its inside
-  vec3 out_ = n * cos(a) + side * sin(a); vec4 lump = texture2D(uNoise, vec2(m * 1.7 + seed, a * 0.15915)); float knee = exp(-pow2((m - 0.40) / 0.06)) + 0.8 * exp(-pow2((m - 0.68) / 0.045)), band = smoothstep(0.80, 1.0, sin(m * 58.0 + seed * 9.0));
+  vec3 out_ = n * cos(a) + side * sin(a); vec4 lump = texture2D(uNoise, vec2(m * 1.7 + seed, a * 0.15915)); float knee = exp(-pow2((m - 0.40) / 0.06)) + 0.8 * exp(-pow2((m - 0.68) / 0.045)), band = smoothstep(0.80, 1.0, sin(m * 58.0 + seed * 9.0 + 0.9 * sin(m * 17.0 + seed * 31.0)));
   float r = mix(p1.w, p2.w, k) * (1.0 + flesh * (0.26 * (lump.r - 0.5) + 0.05 * cos(a * 4.0 + m * 5.0) - 0.07 * band) + 0.20 * knee - (1.0 - flesh) * 0.34 * abs(sin(a))); r *= 1.0 + 0.09 * vHow.x * flesh * sin(m * 16.0 - uT * 9.0);      // (it swallows upward as it winds up)
   vW = at + out_ * r; vX = way; vN = out_; vAt = vec4(a, m, knee, vW.y - uFloor);
 #ifdef MIRRORED
@@ -111,20 +111,20 @@ void main() {
 #endif
   // the great one's own skin (Great in farbell-model.js: keep the two alike), as it is with the sky on it and no water over it
   float u = a * 0.15915, claw = smoothstep(${(CLAW - 0.02).toFixed(2)}, ${(CLAW + 0.06).toFixed(2)}, m); vec4 grain = texture2D(uNoise, vec2(u * 3.0 + seed * 3.7, m * 1.1)), fine = texture2D(uNoise, vec2(u * 11.0 + seed, m * 4.0)), run = texture2D(uNoise, vec2(u * 4.0 + seed, high * 1.3 + uT * 0.55 + grain.g * 0.2));
-  vec3 n = normalize(vN), way = normalize(vX), side = normalize(cross(way, n) + 1e-5); float ring = sin(m * 58.0 + seed * 9.0), seam = smoothstep(0.86, 0.99, ring) * (1.0 - claw);
-  n = normalize(n + (vec3(fine.r, grain.g, fine.g) - 0.5) * 0.55 * (1.0 - 0.7 * claw) + way * cos(m * 58.0 + seed * 9.0) * smoothstep(0.55, 0.95, ring) * 0.35 * (1.0 - claw) + side * sin(a * 4.0 + m * 5.0) * 0.16 * (1.0 - claw));
+  vec3 n = normalize(vN), way = normalize(vX), side = normalize(cross(way, n) + 1e-5); float turn_ = m * 58.0 + seed * 9.0 + 0.9 * sin(m * 17.0 + seed * 31.0) + 0.5 * (grain.r - 0.5), ring = sin(turn_), seam = smoothstep(0.90, 0.995, ring) * (1.0 - claw) * (0.25 + 0.75 * fract(floor(turn_ * 0.15915 + 0.25) * 0.618 + seed));
+  n = normalize(n + (vec3(fine.r, grain.g, fine.g) - 0.5) * 0.55 * (1.0 - 0.7 * claw) + way * cos(turn_) * smoothstep(0.55, 0.95, ring) * 0.35 * (1.0 - claw) + side * sin(a * 4.0 + m * 5.0) * 0.16 * (1.0 - claw));
   float nv = clamp(dot(n, v), 0.0, 1.0), rim = pow(1.0 - nv, 2.4), dawn = pow2(towardSun(normalize(-v.xz + 1e-5))), low = 1.0 - 0.7 * smoothstep(0.35, 0.0, high) * smoothstep(0.4, -0.6, n.y), light = max(0.0, dot(n, normalize(vec3(uSunWay.x, 0.28, uSunWay.y))));
   vec3 sky = mix(uUnder, uSky, 0.5 + 0.5 * n.y), lay = normalize(vec3(uMoonDir.x, 0.8, uMoonDir.z)), col = uAbyss * (0.35 + 0.65 * n.y * n.y * step(0.0, n.y)) + sky * uDeepLook.y * uArmLook.x * (0.50 * rim * (0.35 + 0.9 * grain.b) + 0.17 * max(0.0, 0.35 + 0.65 * n.y) * grain.g); col += uMoon * pow(max(0.0, dot(reflect(-v, n), lay)), 24.0) * 0.45 * uDeepLook.y;
-  col *= 0.65; col += sky * uDeepLook.y * 0.14 * knee * grain.g + (uApricot * 0.6 + uRose * 0.4) * light * (0.05 + 0.10 * grain.b) * uArmLook.x;
+  col *= 0.65; col += sky * uDeepLook.y * 0.14 * knee * grain.g + (uApricot * 0.6 + uRose * 0.4) * light * (0.08 + 0.16 * grain.b) * uArmLook.x;
   vec3 horn = uAbyss * 0.6 + uMoon * 0.5 * pow(max(0.0, dot(reflect(-v, n), lay)), 40.0) + sky * 0.35 * rim; col = mix(col, horn, claw) * low;
   // wet: the sky in it, broken where it runs, and the dawn along its edge
-  vec3 r = reflect(-v, n); r.y = abs(r.y) + 0.015; r = normalize(r); float gleam = (0.03 + 0.62 * pow(1.0 - nv, 3.6)) * mix(0.45, 1.25, smoothstep(0.35, 0.65, run.r)) * uArmLook.w; col = mix(col, skyAt(r), clamp(gleam, 0.0, 0.8) * low);
+  vec3 r = reflect(-v, n); r.y = abs(r.y) + 0.015; r = normalize(r); float gleam = (0.07 + 0.62 * pow(1.0 - nv, 3.0)) * mix(0.35, 1.5, smoothstep(0.40, 0.62, run.r)) * uArmLook.w; col = mix(col, skyAt(r), clamp(gleam, 0.0, 0.8) * low);
   col += mix(uSky * 0.35, uApricot * 1.0 + uRose * 0.55, 0.15 + 0.85 * dawn) * pow(1.0 - nv, 4.5) * 0.9 * uArmLook.y * low; col += (uApricot * 0.8 + uSky * 0.4) * pow(max(0.0, dot(r, normalize(vec3(uSunWay.x, 0.2, uSunWay.y)))), 60.0) * uArmLook.w * 0.7;
   col += uJellyColor * uJellyLight * 0.10 * max(0.0, dot(n, normalize(uJ + vec3(0.0, 0.05, 0.0) - vW))) / (dot(uJ - vW, uJ - vW) + 0.03);
   // the ember, only in its bands and in the cracks that run up it: smoldering, and up it in long gulps as it winds up
   float gulp = 0.55 + 0.45 * sin(m * 13.0 - uT * (1.6 + 7.0 * vHow.x) + seed * 20.0), smolder = smoothstep(0.42, 0.66, texture2D(uNoise, vec2(u * 2.3 + seed * 2.1, m * 0.8 + uT * 0.021)).r), hot = (uDeepLook.z * 0.75 * smolder + (0.25 + 1.5 * uDeepLook.w * gulp) * vHow.x) * uArmLook.z;
   float vein = smoothstep(0.060 * (1.0 - 0.8 * m), 0.0, abs(fract(u * 2.0 + 0.5 + 0.12 * sin(m * 11.0 + seed * 9.0) + 0.06 * sin(m * 31.0 + seed * 5.0)) - 0.5)) * smoothstep(0.38, 0.55, grain.b); col *= 1.0 - 0.6 * max(vein, 0.7 * seam);
-  col += uHot * hot * (1.1 * vein + 0.42 * seam * smoothstep(0.3, 0.6, fine.b)) * (1.0 - claw) * (1.0 - 0.55 * m) + vec3(1.0, 0.55, 0.2) * hot * 0.22 * vein * vein * vHow.x * (1.0 - claw);
+  col += uHot * hot * (1.1 * vein + 0.34 * seam * smoothstep(0.38, 0.62, fine.b * 0.6 + grain.a * 0.4)) * (1.0 - claw) * (1.0 - 0.55 * m) + vec3(1.0, 0.55, 0.2) * hot * 0.22 * vein * vein * vHow.x * (1.0 - claw);
   { float wade = smoothstep(0.035, 0.0, high + 0.03 * (run.b - 0.5)); col = mix(col, uFoam * (uSky * 0.7 + uRose * 0.15), wade * 0.45 * smoothstep(0.42, 0.62, fine.b)); }
   col = mix(col, hazeOf(-v), hazeAt(far) * 0.6);
 #ifdef MIRRORED
@@ -154,7 +154,7 @@ vec3 put(float a, float t) {
 }
 void main() {
   if (position.z > 0.5 && (iAt.w < 0.0 || iAt.w > 0.68 || iWay.z > 0.0)) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
-  float a = position.x, t = position.y; vW = put(a, t); vAt = position; vec3 e = put(a + 0.1, t) - put(a - 0.1, t), g = put(a, min(1.0, t + 0.06)) - put(a, max(0.0, t - 0.06)); vN = normalize(cross(g, e) + vec3(0.0, 1e-6, 0.0)); vHow = vec4(iHow.xyz, iAt.w); if (iWay.z > 0.0) vHow.y = -iWay.z;
+  float a = position.x, t = position.y; vW = put(a, t); vAt = position; vec3 e = put(a + 0.1, t) - put(a - 0.1, t), g = put(a, min(1.0, t + 0.06)) - put(a, max(0.0, t - 0.06)); vN = normalize(cross(g, e) + vec3(0.0, 1e-6, 0.0)); if (iAt.w < 0.0 && iWay.z <= 0.0) vN = normalize(mix(vec3(0.0, 1.0, 0.0), vN, smoothstep(0.02, 0.30, t))); vHow = vec4(iHow.xyz, iAt.w); if (iWay.z > 0.0) vHow.y = -iWay.z;
   vec4 mvPosition = viewMatrix * vec4(vW, 1.0);${TAIL}`;
 const POOL_F = /* glsl */`${PIXEL}
 varying vec3 vW, vN; varying vec4 vHow; varying vec3 vAt; uniform vec3 uTintA, uFoam, uHot; uniform float uFloor;
@@ -166,15 +166,15 @@ void main() {
   vec4 w = texture2D(uNoise, vW.xz * 2.7 + uT * 0.02), w2 = texture2D(uNoise, vW.xz * 8.0 - uT * 0.03); vec3 lit_ = uFoam * (uSky * 0.75 + uRose * 0.25 + uApricot * 0.35 * towardSun(normalize(-v.xz + 1e-5)));
   if (vAt.z > 0.5) {
     // the sheet: long threads up the way it flies. Clear in the middle, gathered at every edge, where the light is; it tears from its top down
-    vec4 s1 = texture2D(uNoise, vec2(a * 0.95493 + vHow.z * 0.01, t * 0.30 - age * 0.45)), s2 = texture2D(uNoise, vec2(a * 2.54648, t * 0.75 - age * 0.9)), s3 = texture2D(uNoise, vec2(a * 5.0930, t * 2.4 - age * 1.6));
-    float h = s1.g * 0.45 + s2.r * 0.35 + s3.b * 0.20, open = 0.30 + 0.20 * t + 0.34 * smoothstep(0.05, 0.60, age), body = smoothstep(open, open + 0.05, h), edge = body * smoothstep(open + 0.15, open + 0.05, h);
+    vec4 s1 = texture2D(uNoise, vec2(a * 0.95493, t * 0.22 - age * 0.35)), s2 = texture2D(uNoise, vec2(a * 3.18310, t * 0.42 - age * 0.7)), s3 = texture2D(uNoise, vec2(a * 7.00282, t * 1.5 - age * 1.3));
+    float h = s1.g * 0.34 + s2.r * 0.40 + s3.b * 0.26, open = 0.33 + 0.17 * t + 0.28 * smoothstep(0.05, 0.60, age), body = smoothstep(open - 0.01, open + 0.07, h), edge = smoothstep(open, open + 0.035, h) * smoothstep(open + 0.10, open + 0.035, h), thread = smoothstep(0.045, 0.0, abs(s2.g * 0.6 + s3.r * 0.4 - 0.5)) * body;
     n = normalize(n + vec3(s2.r - 0.5, 0.4 * (s1.b - 0.5), s3.g - 0.5) * 0.9); float nv = abs(dot(n, v)), fres = 0.06 + 0.94 * pow(1.0 - nv, 3.0); vec3 r = reflect(-v, n); r.y = abs(r.y) + 0.01;
-    float fade = smoothstep(0.66, 0.42, age) * smoothstep(0.0, 0.05, vW.y - uFloor + 0.03); solid = body * (0.10 + 0.22 * (1.0 - t)) + 0.25 * edge; glow = body * (skyAt(normalize(r)) * fres * 0.85 + uTintA * uSky * 0.10) + edge * lit_ * (0.30 + 0.35 * t); glow *= fade; solid *= fade;
+    float fade = smoothstep(0.66, 0.42, age) * smoothstep(0.0, 0.05, vW.y - uFloor + 0.03); solid = body * (0.16 + 0.30 * (1.0 - t)) + 0.18 * edge + 0.12 * thread; glow = body * (skyAt(normalize(r)) * fres * 0.42 + uTintA * uSky * 0.05) + (edge * (0.16 + 0.5 * s3.g) + thread * 0.45 * (0.3 + s1.b)) * lit_ * (0.55 + 0.45 * t) + lit_ * 0.8 * pow(max(0.0, dot(normalize(r), normalize(vec3(uSunWay.x, 0.25, uSunWay.y)))), 30.0) * body; glow *= fade; solid *= fade;
   } else if (bow > 0.0 || age < 0.0) {
     // the floor, risen: what it mirrors slides over it
     n = normalize(n + vec3(w.g - 0.5, 0.0, w2.r - 0.5) * (bow > 0.0 ? 0.30 : 0.10)); float nv = clamp(dot(n, v), 0.0, 1.0), fres = 0.10 + 0.90 * pow(1.0 - nv, 3.2); vec3 r = reflect(-v, n); r.y = abs(r.y) + 0.008; vec3 sky = skyAt(normalize(r));
     if (bow > 0.0) { solid = smoothstep(1.0, 0.74, t) * smoothstep(0.001, 0.02, vW.y - uFloor - 0.0035) * 0.92; float crest = smoothstep(0.62, 1.0, smoothstep(0.25, 0.75, w.r * 0.5 + w2.g * 0.5) * 0.75 + exp(-pow2((t - 0.63) * 6.0)) * 0.45); glow = (sky * fres + uTintA * uSky * 0.16) * solid + lit_ * crest * 0.55 * solid; }
-    else { float k = vHow.x, mid = max(0.0, 1.0 - t); solid = smoothstep(1.0, 0.45, t) * smoothstep(0.0, 0.25, k) * (0.88 - 0.35 * k * mid); glow = (sky * fres + uTintA * uSky * 0.07) * solid; glow += uHot * k * k * (0.42 * mid * mid * mid * (0.5 + w2.g) + 0.10 * mid * smoothstep(0.08, 0.0, abs(w.r * 0.6 + w2.b * 0.4 - 0.5))); }
+    else { float k = vHow.x, mid = max(0.0, 1.0 - t); solid = smoothstep(1.0, 0.45, t) * smoothstep(0.0, 0.25, k) * (0.88 - 0.35 * k * mid); glow = (sky * fres + uTintA * uSky * 0.07) * solid; glow += uHot * k * k * (0.10 * mid * mid * mid + 0.12 * mid * mid * smoothstep(0.09, 0.0, abs(w.r * 0.6 + w2.b * 0.4 - 0.5))); }
   } else {
     float stay = smoothstep(0.9, 1.3, age), band = exp(-pow2((t - 0.5) * 3.6)), much = mix(pow2(max(0.0, 1.0 - age)) * 0.75, 0.30 * vHow.z, stay); float web = smoothstep(0.10, 0.0, abs(w.r * 0.55 + w2.g * 0.45 - 0.5)) * 0.65 + smoothstep(0.48, 0.70, w2.r * 0.6 + w.b * 0.4) * 0.8; solid = band * min(1.0, web) * much; glow = lit_ * solid * 0.9;
   }
@@ -192,7 +192,7 @@ varying vec2 vAt; varying vec3 vW; varying float vMuch; uniform vec3 uTintA, uFo
 void main() {
   #include <logdepthbuf_fragment>
   float r2 = dot(vAt, vAt); if (r2 > 1.0) discard; vec3 v = normalize(cameraPosition - vW); float rim = smoothstep(0.25, 0.95, r2), solid = smoothstep(1.0, 0.72, r2) * vMuch; vec3 d = normalize(vec3(-v.x, 0.12 + 0.35 * rim, -v.z));
-  vec3 c = uTintA * uSky * 0.12 + skyAt(d) * (0.25 + 0.75 * rim) + uFoam * (uSky * 0.6 + uApricot * 0.5) * smoothstep(0.16, 0.0, dot(vAt - vec2(0.28, 0.38), vAt - vec2(0.28, 0.38))) * 0.9; solid *= 0.35 + 0.5 * rim; gl_FragColor = vec4(c * solid, 1.0);${OUT}gl_FragColor.a = solid; }`;
+  vec3 c = uTintA * uSky * 0.15 + (skyAt(d) + uSky * 0.35) * (0.25 + 0.85 * rim) + uFoam * (uSky * 0.6 + uApricot * 0.5) * smoothstep(0.16, 0.0, dot(vAt - vec2(0.28, 0.38), vAt - vec2(0.28, 0.38))) * 0.9; solid *= 0.35 + 0.5 * rim; gl_FragColor = vec4(c * solid, 1.0);${OUT}gl_FragColor.a = solid; }`;
 
 function armShape(sides, rings) {
   const at = [], ix = []; for (let j = 0; j <= rings; j++) for (let i = 0; i <= sides; i++) { at.push((i / sides - 0.5) * TAU, j / rings, 0); if (i && j) { const k = at.length / 3 - 1, o = k - sides - 1; ix.push(o - 1, o, k - 1, k - 1, o, k); } }
