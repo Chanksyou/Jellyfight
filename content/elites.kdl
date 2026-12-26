@@ -394,7 +394,7 @@ elite "holdfast" name="The Holdfast" icon="🦎" hp=340 aggro=1.7 angry=0.65 sig
 // A leafy sea dragon father whose eggs are shut in pearl (src/broodkeeper.js; s are real s, m). test=#true: only on the test coast (?coast=1). He picks by
 // where you are, never the same twice running, and every third attack is the whistle. All first guesses:
 //   sip:     a lane width= wide, up to length= long, fills for windup= s, following you until lock= of that. Then for hold= s what is in it is drawn to his mouth at pull=
-//            m/s, and his mouth shuts on what is within snap= of it (dmg=). height=: jump over it
+//            m/s, and he lunges lunge= m down it, his jaws shutting on what is within snap= (dmg=). height=: jump over it. Angry: angryTimes= bites, the later ones again= as long a wind-up
 //   whistle: he goes to his wall in go= s and blows; one after another, every= s apart, a hole's lane (width= wide, up to length= long) fills for windup= s and the wind comes out
 //            of it. The lanes all lie the same way, toward you, no more than slant= off straight. Angry: there along the row and back. Then he counts his eggs for count= s
 //            (angry: angryCount=): hit him
@@ -402,12 +402,16 @@ elite "holdfast" name="The Holdfast" icon="🦎" hp=340 aggro=1.7 angry=0.65 sig
 //            strikes in a wedge reach= long, half= its half-angle, following you until lock=. Hit him before that and he is Stunned for stun= s. times= places (angryTimes=)
 //   swing:   he takes the arch by his tail in go= s; a curved strip width= wide, up to length= long, through you and past= beyond, bowed by bow= of its length, fills for
 //            windup= s, following you until lock=. He runs it at speed= m/s, turns in turn= s and runs it back; body= from his middle hits. Jump it: he is height= high at most
-//   curl:    within a stride: a circle radius= fills for windup= s, and every spine stands out
+//            Angry: twice
+//   curl:    within a stride: a circle radius= fills for windup= s, and every spine stands out. Angry: quills= of them fly, each down its own lane quillWidth= wide out to quillReach= at
+//            quillSpeed= m/s (quillDmg=, once)
+//   lash:    his tail cracks down over his head times= times (angryTimes=), every= s apart, each on a lane length= by width= laid where you stand when its wind-up begins; he throws himself lunge= m down it as it lands
 // settle= is how long each takes to come to rest, rest= the breath before the next
-elite "broodkeeper" name="The Broodkeeper" icon="🌿" hp=320 aggro=1.5 angry=0.65 sight=#false test=#true tip="Hit the Broodkeeper while he counts his eggs. When he hides, hit the weed that sways late." proof="coast/broodkeeper-whistle-leaves-him-counting" {
-    sip dmg=5 windup=0.7 lock=0.65 hold=0.45 pull=1.5 snap=0.5 length=2.2 width=0.18 height=0.12 knock=1.1 settle=0.5 rest=0.7
-    whistle dmg=5 go=0.7 windup=0.7 every=0.55 length=2.2 width=0.2 height=0.14 slant=0.6 knock=1.0 settle=0.35 count=2.4 angryCount=1.9
-    drift dmg=6 out=0.45 come=0.5 still=1.9 angryStill=1.3 windup=1.1 lock=0.2 near=0.55 reach=0.8 half=0.32 stun=1.0 times=1 angryTimes=2 knock=1.2 settle=0.55 rest=0.6
-    swing dmg=5 go=0.7 windup=1.0 lock=0.55 length=2.4 past=0.35 bow=0.24 width=0.4 body=0.17 height=0.12 speed=2.6 turn=0.22 knock=1.2 settle=0.6 rest=0.7
-    curl dmg=5 windup=0.95 radius=0.35 knock=1.4 settle=0.55 rest=0.6
+elite "broodkeeper" name="The Broodkeeper" icon="🌿" hp=450 aggro=1.5 angry=0.65 sight=#false test=#true tip="Hit the Broodkeeper while he counts his eggs. When he hides, hit the weed that sways late." proof="coast/broodkeeper-whistle-leaves-him-counting" {
+    sip dmg=7 windup=0.65 again=0.85 lock=0.6 hold=0.42 pull=1.6 snap=0.55 lunge=0.42 length=2.2 width=0.18 height=0.12 knock=1.2 settle=0.55 rest=0.6 angryTimes=2
+    whistle dmg=6 go=0.65 windup=0.7 every=0.5 length=2.2 width=0.2 height=0.14 slant=0.6 knock=1.0 settle=0.35 count=2.2 angryCount=1.7
+    drift dmg=8 out=0.4 come=0.45 still=1.5 angryStill=1.0 windup=1.1 lock=0.2 near=0.55 reach=0.8 half=0.32 stun=1.0 times=1 angryTimes=3 knock=1.3 settle=0.5 rest=0.5
+    swing dmg=7 go=0.6 windup=0.9 lock=0.5 length=2.4 past=0.35 bow=0.24 width=0.4 body=0.18 height=0.12 speed=3.0 turn=0.22 knock=1.3 settle=0.55 rest=0.5
+    curl dmg=7 windup=1.0 radius=0.35 knock=1.4 settle=0.55 rest=0.4 quills=10 quillDmg=4 quillReach=1.25 quillSpeed=2.2 quillWidth=0.05 height=0.14
+    lash dmg=6 windup=0.75 every=0.68 lunge=0.46 length=0.72 width=0.13 height=0.12 knock=0.9 settle=0.5 rest=0.5 times=3 angryTimes=5
 }
