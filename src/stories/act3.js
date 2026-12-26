@@ -312,6 +312,14 @@ act3('shark-bite-hits-on-jaw-closure',{
     step(120,()=>{lunge=Math.max(lunge,B.position.distanceTo(B.start));if(hits.some(h=>h.from==='shark-bite')){gape=B.model.rig.jaw.rotation.x;return true;}});
     return ok(gape!==null&&gape<.15&&lunge>.02&&B.prey>0&&B.frenzy>0&&B.bleed>0,{gape,lunge,prey:B.prey,frenzy:B.frenzy});},
 });
+act3('shark-warnings-show-on-the-water',{
+  about:'Every Great White One Warning, its mirage\'s too, is drawn on top of the flooded bed and over a feeding-frenzy pool; what it hits is still measured from the bed.',setup(){},
+  play(){const boss=sharkFight({hurt:false}),P=holdJelly(),out={};
+    boss.ghost.position.copy(boss.position);boss.ghost.floor=boss.floor;
+    for(const [who,B] of [['',boss],['mirage ',boss.ghost]])for(const n of ['bite','rear','combo','spin','leap','dive']){B.clearHazards();B.begin(n,P);const w=B.warning,top=boss.waterFloor+B.def.skills.arrival.depth;B.pool(w.at);const pool=B.pools.at(-1);
+      out[who+n]={above:+((w.floor.position.y-top)*1000).toFixed(1),overPool:w.floor.position.y>pool.floor.position.y&&w.floor.renderOrder>pool.floor.renderOrder,bed:Math.abs(w.at.y-B.floorAt(w.at))<.02};}
+    return ok(Object.values(out).every(o=>o.above>2&&o.above<20&&o.overPool&&o.bed),out);},
+});
 act3('shark-leap-reaches-every-standing-spot',{
   about:'A stationary jelly is inside the locked leap splash everywhere on the playable bed, including all edges and corners; the shark itself stays inside its body clearance.',setup(){},
   play(){const B=sharkFight({hurt:false}),P=holdJelly(),A=B.arena,hits=record('damage_taken'),misses=[];let tested=0,outside=false;
