@@ -3565,13 +3565,14 @@ export class Run {
       h.setItems([...this.evolved.map((id) => EVOLUTIONS.find((e) => e.id === id)), ...[...this.owned].map((id) => { const t = TREASURES.find((x) => x.id === id), n = this.owned.count(id); return n > 1 ? { ...t, count: n } : t; })]);
     }
     h.setCooldowns(this.cooldowns());
-    const [c0, c1] = this.stage.clock;
+    const [c0, c1] = this.stage.clock, signs = this.stage.signs;
     const mins = c0 + (c1 - c0) * this.night;
     const hh = Math.floor(mins / 60), mm = Math.floor(mins % 60);
     const left = Math.max(0, Math.ceil(this.duration - this.t));
     // big: how long until the boss; small: the night's clock and who's coming
-    const clock = `${hh === 0 ? 12 : hh}:${String(mm).padStart(2, '0')} AM`;
     const exploring = this.phase === 'explore';
+    // (the new world has no hours: its lands each have their own signs of the night going, `signs`, the last of them once the Boss is up)
+    const clock = signs ? signs[exploring ? Math.min(signs.length - 2, Math.floor(this.night * (signs.length - 1))) : signs.length - 1] : `${hh === 0 ? 12 : hh}:${String(mm).padStart(2, '0')} AM`;
     const until = this.stage.openEnd ? clock : `${this.stage.stageDoor ? 'Stage door' : 'Boss'} in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
     h.setClock(exploring ? (this.doorOpen ? 'Stage door open' : until) : clock, exploring && left <= 20 && !this.doorOpen && !this.stage.openEnd);
     h.setStage(this.duel?.roam ? 'Dev: free roam · pause to pick another act' : this.duel ? `Dev: 1 on 1 with ${this.duel.name} · pause to pick another` : exploring ? (this.stage.openEnd ? this.stage.name : `${clock} · ${this.stage.boss.name}`) : '');

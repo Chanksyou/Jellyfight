@@ -32,7 +32,8 @@ import { shadePicture } from './shore-salt.js';
 import { FLAT, makeCoast } from './coast-land.js';
 import { PERIOD, Swell } from './coast-swell.js';
 import { sandMaterial, sandUniforms } from './coast-sand.js';
-import { buildSky, lightFrom, skyUniforms } from './coast-horizon.js';
+import { SKY, buildSky, lightFrom, skyUniforms } from './coast-horizon.js';
+import { ElderRoot, brightIn } from './elder-root.js';
 import { Sea, seaUniforms } from './coast-sea.js';
 import { COAST_PLANTS, likesRim, placed, settled, suitCoast } from './coast-plants.js';
 import { buildRocks } from './coast-rocks.js';
@@ -69,7 +70,8 @@ const SICK = new THREE.Vector3();
 //   hold(on)            keep its hazard away (true), or let it come by itself again: most stories hold them all (stories/kit.js `fresh`)
 //   solids              meshes no one sees, already in the scene, that stop the jelly (userData.noCollide, as main.js adds them itself); with userData.crawl a bug climbs them
 //   over                meshes a bug climbs over that stop nobody
-const PARTS = [buildRocks, buildWell, buildHazards, buildWrack, buildWalkers, buildSwimmers, buildAir, buildSound, buildHomes];
+const buildElder = ({ root, land, uniforms, seed }) => ElderRoot.lay(root, uniforms, { at: land.at, way: land.wayIn, seed, thick: 0.0065, off: 0.11, stop: 1.05, dive: 0.85, bright: brightIn('coast', 0.4), sky: SKY });   // (a thread of it, that gives out short of the Well)
+const PARTS = [buildRocks, buildWell, buildHazards, buildWrack, buildWalkers, buildSwimmers, buildAir, buildSound, buildHomes, buildElder];
 // Its own Elites, a row each: { kind, brain, make, near, load }, as in shore.js: `make` the high ground made for it (land.tops), `load` what must have come down before the coast is built.
 const ELITES = [
   // the Nightmantle's: make 'dune'
@@ -238,7 +240,7 @@ class Coast {
   get rocks() { return this.parts.find((p) => p.columns); }
 
   // --- an Elite lets go of its high ground, and the light comes up a third
-  wake(i, at_ = 0) { if (this.freeing[i]) return; this.freeing[i] = true; this.freed[i] = Math.max(this.freed[i], at_); for (const p of this.parts) p.wake?.(i); bus.emit('coast_wakes', { top: i }); }
+  wake(i, at_ = 0) { if (this.freeing[i]) return; this.freeing[i] = true; this.freed[i] = Math.max(this.freed[i], at_); for (const p of this.parts) p.wake?.(i, at_); bus.emit('coast_wakes', { top: i }); }
 
   // --- the water: how high it stands here now, whether or not the ground is higher; and how deep that is (below 0: how far over it the ground is)
   level(x, z) { if (this.tide?.on) return this.tide.y + 0.002; const y = this.land.level(x, z); if (y > 0.001) return y; const s = this.stream(x, z); return s ? s.y : this.land.shore(x, z) < 1.5 ? this.swell.level(x, z) : -9; }
@@ -260,6 +262,7 @@ class Coast {
       id, duration, clock, music, track, treasures, bugs, xpMult,   // as long as the apartment's act 4 night, and paced as it is
       toughness, eliteHp,                  // Health as in the apartment's act 4
       power: 1, bugPower: STAGE4.power,   // (what a bug's hit is multiplied by: act 4's)
+      signs: ['High tide', 'Tide turning', 'Tide going out', 'Tide far out', 'Low tide', 'The sea gone out'],   // how far the night has gone, in place of the hour (run.js)
       name: 'The Morrowstrand', subtitle: 'A test world', rooms: ['Coast'], parts: [],
       tick: (run, dt) => { if (run.t < this.ran) this.sleep(); this.ran = run.t; for (const p of this.parts) p.tick?.(run, dt); },   // (a new night: it is all as it was)
       test: true,                          // not the apartment's: only a real run through the new world is saved and scored here, a visit is a dev run (run.js wildRun)

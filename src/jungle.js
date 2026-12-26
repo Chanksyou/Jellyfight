@@ -46,6 +46,7 @@ import { corruption, hills } from './vfx.js';
 
 const TAU = Math.PI * 2, TILE = 22;      // squares a side of one piece of ground (N / TILE pieces each way)
 const TRAILS = 20, HEARTS = 6, STONES = 30, POOLS = 14, BLOOMS = 40, PUFFS = 320, SPORES = 700;
+const WANES = LOOK.num('jungle-moon-wanes', 0.35);   // how much of its moonlight has gone by the end of the night
 const ROOM = 172000;   // triangles for the plants and the floor's litter together
 const EMBER = new THREE.Vector3(), UNSEEN = new THREE.MeshBasicMaterial({ visible: false });
 
@@ -396,7 +397,9 @@ class Jungle {
     const { id, duration, clock, music, track, treasures, toughness, power, xpMult, eliteHp } = STAGE1, { start } = this;
     return {
       id, duration, clock, music, track, treasures, toughness, power, xpMult, eliteHp,
+      signs: ['Moon high', 'Moon sinking', 'Moon in the leaves', 'Moon low', 'Moon setting', 'Moon down'],   // how far the night has gone, in place of the hour (run.js)
       name: 'The Living Jungle', subtitle: 'A test world', rooms: ['Jungle'], parts: [],
+      tick: (run) => { this.uniforms.uMoon.value.copy(this.moonlight ||= this.uniforms.uMoon.value.clone()).multiplyScalar(1 - WANES * (run.boss ? 0 : run.night)); },   // its moon goes down (not over the Boss's Hollow)
       test: true,                          // not the apartment's: only a real run through the new world is saved and scored here, a visit is a dev run (run.js wildRun)
       wading: (p) => this.land.water(p.x, p.z) > 0.012 && p.y < at(p.x, p.z) + this.land.water(p.x, p.z) - 0.008,   // in the river: slower (run.js)
       downstream: (p, v) => this.land.downstream(p, v),   // unless it goes with the current

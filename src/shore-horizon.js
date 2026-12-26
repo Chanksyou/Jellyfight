@@ -28,7 +28,7 @@ const CLOUD = [0.05, 0.13, 0.14, 0.4];                                 // how bi
 const HIGH = 3.2;                                                      // how high over the pools the Great one's likeness goes (m): the higher, the smaller
 
 export const SKY = /* glsl */`
-uniform sampler2D uSkyline, uStars; uniform vec3 uAirLow, uAirHigh, uMoonAt, uMoonGlow, uDawnA, uDawnB, uBogAir; uniform vec2 uHomeWay, uDawnWay, uBandWay; uniform float uDawn, uHeld;
+uniform sampler2D uSkyline, uStars; uniform vec3 uAirLow, uAirHigh, uMoonAt, uMoonGlow, uDawnA, uDawnB, uBogAir; uniform vec2 uHomeWay, uDawnWay, uBandWay; uniform float uDawn, uHeld, uPales;
 uniform vec4 uCloud;       // the way the thin cloud slides (x, z), how far it has, and how much it hides
 uniform vec2 uTurn;        // how far round the stars have gone (cos, sin)
 uniform vec4 uMeteor, uMeteorWay;   // a shooting star: where it is, how bright; and which way its streak trails, how long (rad)
@@ -41,7 +41,7 @@ vec3 hazeOf(vec3 d) { vec2 l = normalize(d.xz + 1e-5); float m = dot(l, normaliz
 vec3 starsAt(vec3 d) {
   vec2 l = d.xz / (1.0 + max(d.y, 0.0)); l = vec2(l.x * uTurn.x - l.y * uTurn.y, l.x * uTurn.y + l.y * uTurn.x);
   float s = texture2D(uStars, l * 0.498 + 0.5).r, own = texture2D(uNoise, l * 0.9).b, a = dot(l, uBandWay) - 0.14 + 0.3 * (texture2D(uNoise, l * 0.27).r - 0.5), dust = texture2D(uNoise, l * 0.8 + 0.3).g;
-  vec3 col = (mix(vec3(0.7, 0.83, 1.0), vec3(1.0, 0.8, 0.6), smoothstep(0.6, 0.68, own)) * s * 2.4 + mix(vec3(0.3, 0.43, 0.64), vec3(0.5, 0.56, 0.5), exp(-a * a * 90.0) * 0.5) * exp(-a * a * 20.0) * smoothstep(0.3, 0.72, dust) * 0.2) * (1.0 - 0.6 * uDawn);
+  vec3 col = (mix(vec3(0.7, 0.83, 1.0), vec3(1.0, 0.8, 0.6), smoothstep(0.6, 0.68, own)) * s * 2.4 + mix(vec3(0.3, 0.43, 0.64), vec3(0.5, 0.56, 0.5), exp(-a * a * 90.0) * 0.5) * exp(-a * a * 20.0) * smoothstep(0.3, 0.72, dust) * 0.2) * (1.0 - 0.6 * uDawn) * (1.0 - uPales);     // (uPales: how far the night has gone: they go out)
   if (uMeteor.w > 0.0) { float u = clamp(dot(d, uMeteorWay.xyz) / max(0.1, dot(d, uMeteor.xyz)) / uMeteorWay.w, 0.0, 1.0), off = length(d - normalize(uMeteor.xyz + uMeteorWay.xyz * uMeteorWay.w * u)), w = 0.003 * (1.0 - 0.6 * u); col += vec3(0.8, 0.95, 1.0) * uMeteor.w * (1.0 - u) * ((1.0 - u) * exp(-off * off / (w * w)) * 4.0 + 0.3 * exp(-off * 60.0)); }
   return col;
 }
@@ -101,7 +101,7 @@ vec3 skyAt(vec3 d) {
 export function skyUniforms(land, random, moon) {
   const c = (n, d) => ({ value: lit(n, d) }), l = Math.hypot(land.home.sx, land.home.sz), at = Math.atan2(moon.z, moon.x), dawn = at + (random() < 0.5 ? -1 : 1) * 0.95, band = random() * TAU, way = new THREE.Vector2(Math.cos(band), Math.sin(band)), v4 = (...a) => ({ value: new THREE.Vector4(...a) });
   return {
-    uMoonAt: { value: moon.clone().setY(LOOK.num('shore-moon-hangs', 0.16)).normalize() }, uSkyline: { value: skyline(land, random, at) }, uStars: { value: stars(random, way) }, uBandWay: { value: way }, uAirLow: c('shore-air-low', '#3d5272'), uAirHigh: c('shore-air-high', '#070b18'), uMoonGlow: c('shore-moon-glow', '#e6ebf2'),
+    uMoonAt: { value: moon.clone().setY(LOOK.num('shore-moon-hangs', 0.16)).normalize() }, uSkyline: { value: skyline(land, random, at) }, uStars: { value: stars(random, way) }, uPales: { value: 0 }, uBandWay: { value: way }, uAirLow: c('shore-air-low', '#3d5272'), uAirHigh: c('shore-air-high', '#070b18'), uMoonGlow: c('shore-moon-glow', '#e6ebf2'),
     uBogAir: c('shore-bog-air', '#0f1a18'), uDawn: { value: 0 }, uHeld: { value: LOOK.num('shore-air-dawn-held', 0.12) }, uDawnA: c('shore-dawn-a', '#ff9a52'), uDawnB: c('shore-dawn-b', '#d2567a'), uDawnWay: { value: new THREE.Vector2(Math.cos(dawn), Math.sin(dawn)) }, uHomeWay: { value: new THREE.Vector2(land.home.sx / l, land.home.sz / l) },
     uCloud: v4(-Math.sin(at), Math.cos(at), 0, LOOK.num('shore-air-cloud', 0.75)), uTurn: { value: new THREE.Vector2(1, 0) }, uMeteor: v4(0, 1, 0, 0), uMeteorWay: v4(1, 0, 0, 0.3), uSkein: v4(0, 1, 0, 0), uSkeinWay: v4(1, 0, 0, 0), uFlash: { value: new THREE.Vector3(1, 0, 0) }, uGreat: v4(0, 0, 0, 0), uGreatHow: v4(1, 0, 0, 0),
   };
