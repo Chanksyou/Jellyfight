@@ -2808,7 +2808,7 @@ export class Run {
     const first = this.found('bosses', this.stage.boss.kind, this.stage.boss.name);
     if (!this.dev) {
       this.earn(pearlsFor({ bosses: 1, firstBosses: first ? 1 : 0 }));
-      if (!this.bossHurt) addFeats({ flawless: 1 });
+      if (!this.bossHurt) addFeats({ flawless: 1, [`flawless_${this.stage.boss.kind}`]: 1 });
     }
     this.bossTime = this.t - (this.bossStartT ?? this.t);
     this.fightLine = this.boss.fightLine?.(this.bossTime) ?? null;   // (before it remembers this one: the best it beat)

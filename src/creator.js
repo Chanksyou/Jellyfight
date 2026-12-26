@@ -1,7 +1,7 @@
 // Creator changes stay in the draft until Save. Purchases, gifts and explicit slot saves persist.
 import { PRINTS, SPECIES, SWATCHES, MOODS, OPTIONS, OWN_COLOR_TOPS, normalizeLook, randomLook } from './character.js';
 import { esc } from './leaderboard.js';
-import { requirement, unlocked, requirementText, feats, price, bank, buy, starterCredit, gifts, claim, hasGift, GOAL, trackedLook, histories } from './cosmetics.js';
+import { requirement, unlocked, closed, shown, ofLight, needText, requirementText, feats, price, bank, buy, starterCredit, gifts, claim, hasGift, GOAL, trackedLook, histories } from './cosmetics.js';
 import { icon } from './icons.js';
 import { portraitCard, sendPicture } from './share-card.js';
 import { shareUrl } from './source.js';
@@ -230,14 +230,16 @@ export class Creator {
     this.panel.querySelector('.pearls').innerHTML = icon('pearl') + B.pearls.toLocaleString() + ' Pearls';
     this.panel.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===tab));
     const tile = (k,v,label) => {
-      const cost = price(k,v), need = requirement(k,v), open = unlocked(k,v,F,B.bought);
-      const extra = open ? '' : need ? icon('star')+icon('lock') : icon('pearl')+' '+cost;
-      const kind = need ? 'award' : cost ? 'shop' : 'free';
+      const cost = price(k,v), shut = closed(k,v,F), need = requirement(k,v) || shut, open = unlocked(k,v,F,B.bought);
+      const extra = open ? '' : need ? (shut ? icon('pearl')+' '+cost+' ' : icon('star'))+icon('lock') : icon('pearl')+' '+cost;
+      const kind = need && !shut ? 'award' : cost ? 'shop' : 'free';
       const fresh = this.fresh?.has(k+':'+v);
       return `<button class="ui-chip ${open?'':'locked'}" data-kind="${kind}" data-k="${k}" data-v="${v}" aria-pressed="${L[k]===v}" aria-label="${esc(label+(fresh?', new':'')+(open?'':need?', locked':', '+cost+' Pearls'))}">${art(k,v)}<span>${esc(label)}</span>${extra ? '<small>'+extra+'</small>':''}${fresh ? '<i class="new" aria-hidden="true">New</i>':''}</button>`;
     };
+    // the new world's own, under the others (none of them before it is open to players)
+    const light = (k,list) => { const own = list.filter(([v])=>ofLight(k,v)&&shown(k,v)); return own.length ? '<p class="light">From Again, Little Light</p><div class="chips">'+own.map(([v,n])=>tile(k,v,n)).join('')+'</div>' : ''; };
     const section = (k,list=OPTIONS[k]) => `<section><h3>${parts[k]}${button('shuffle','Mix','data-key="'+k+'"')}${button('lock',this.locks.has(k)?'Pinned':'Pin','data-key="'+k+'" aria-pressed="'+this.locks.has(k)+'"')}</h3>
-      <div class="chips">${list.map(([v,n])=>tile(k,v,n)).join('')}</div></section>`;
+      <div class="chips">${list.filter(([v])=>!ofLight(k,v)).map(([v,n])=>tile(k,v,n)).join('')}</div>${light(k,list)}</section>`;
     const colors = (k,label) => `<h3>${label}</h3><div class="sw">${SWATCHES.map((v,i)=>`<button data-k="${k}" data-v="${v}" aria-label="${names[i]}" style="--c:${v}" aria-pressed="${L[k].toLowerCase()===v}"></button>`).join('')}<input type="color" aria-label="Custom ${label}" data-k="${k}" value="${L[k]}"></div>`;
     const gift = hasGift(B) ? `<h3>First run · pick one free</h3><div class="chips">${gifts.filter(g=>!B.bought.includes(g)).map(g=>{
       const [k,v]=g.split(':');
@@ -286,12 +288,12 @@ export class Creator {
 
   tryOn(b,k,v) {
     this.clear();
-    const name = OPTIONS[k].find(x=>x[0]===v)[1], cost=price(k,v), have=bank().pearls;
-    const says = name + ' · ' + (cost ? cost+' Pearls' : requirementText(requirement(k,v),feats()));
+    const name = OPTIONS[k].find(x=>x[0]===v)[1], cost=price(k,v), have=bank().pearls, F=feats(), shut=closed(k,v,F);
+    const says = name + ' · ' + (shut ? cost+' Pearls, once you '+needText(shut,F) : cost ? cost+' Pearls' : requirementText(requirement(k,v),F));
     this.trying = [k,v]; this.controls(); b.classList.add('try');
     this.note.dataset.for = k;
-    this.note.innerHTML = `<span>${esc(says)}${cost>have?' · '+(cost-have)+' more':''}</span>` +
-      (cost && cost<=have ? button('buy','Buy & equip',`data-buy="${k}" data-v="${v}"`) :
+    this.note.innerHTML = `<span>${esc(says)}${!shut&&cost>have?' · '+(cost-have)+' more':''}</span>` +
+      (cost && !shut && cost<=have ? button('buy','Buy & equip',`data-buy="${k}" data-v="${v}"`) :
         button('track',read(GOAL)===k+':'+v?'Untrack':'Track'));
     this.hint.textContent = 'Trying it on · '+says;
     if (k==='body' && this.body.querySelector('.blurb')) this.body.querySelector('.blurb').textContent = SPECIES[v].blurb;
