@@ -1,0 +1,162 @@
+// The Farbell's sounds: the sea leaving, the first soldier's duel, the others getting up, and its reflection as a bell of standing water. Glass, water, breath and one deep
+// bell; worked out here, no recordings. They are put into the strand's own (coast-sound.js SOUNDS) and played as those are: bus.emit('coast_sound', { kind, pos, size }).
+//
+// `size` is s for the ones that take as long as they are told (ribs, undertow); which way or whose for lash and chooses; how hard, 0..1, for the rest.
+// Each Warning is known by its shape: ribs climb and stop dead · leap goes up and is gone · light falls · the Toll thins out upward to nothing · the wave sinks away, side after
+// side · the undertow drags · the rim shuts everything from the top down.
+import { aside, plink, tone } from './ambience.js';
+import { hiss, rnd } from './shore-sound.js';
+
+// up to `level` at `peak` (0..1 of `dur`) and down to nothing at `dur`; a peak near 1 is a stress let go all at once
+const swell = (g, t, dur, level, peak) => { const top = t + Math.min(dur * peak, dur - 0.012); g.gain.setValueAtTime(level * 0.03, t); g.gain.exponentialRampToValueAtTime(level, top); if (peak < 0.9) g.gain.exponentialRampToValueAtTime(level * 0.02, t + dur - 0.01); g.gain.linearRampToValueAtTime(0, t + dur); };
+const slide = (p, path, t, dur) => { p.setValueAtTime(path[0], t); path.slice(1).forEach((f, i) => p.exponentialRampToValueAtTime(f, t + dur * (i + 1) / (path.length - 1))); };
+// water, breath, sand: noise through a filter that slides along `path` (Hz)
+function wash(c, out, n, t, path, q, dur, level, peak = 0.4, type = 'bandpass') {
+  const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = n; s.loop = true; f.type = type; f.Q.value = q; slide(f.frequency, path, t, dur); swell(g, t, dur, level, peak);
+  s.connect(f).connect(g).connect(out); s.start(t, Math.random()); s.stop(t + dur + 0.02);
+}
+// a note that swells, sliding along `path` (Hz)
+function sing(c, out, t, path, dur, level, peak = 0.4, type = 'sine') { const o = c.createOscillator(), g = c.createGain(); o.type = type; slide(o.frequency, path, t, dur); swell(g, t, dur, level, peak); o.connect(g).connect(out); o.start(t); o.stop(t + dur + 0.02); }
+// what goes through it shakes, `a` to `b` times a second, by `depth`
+function shake(c, out, t, dur, a, b, depth, type = 'sine') { const g = c.createGain(), o = c.createOscillator(), d = c.createGain(); g.gain.value = 1 - depth / 2; d.gain.value = depth / 2; o.type = type; o.frequency.setValueAtTime(a, t); o.frequency.linearRampToValueAtTime(b, t + dur); o.connect(d).connect(g.gain); g.connect(out); o.start(t); o.stop(t + dur + 0.02); return g; }
+// what goes through it crosses from one side to the other
+function cross(c, out, t, dur, from, to) { const p = aside(c, out, from); if (p !== out) { p.pan.setValueAtTime(from, t); p.pan.linearRampToValueAtTime(to, t + dur); } return p; }
+// sea glass struck: its note, and the two above it that are not in tune with it
+const glass = (c, out, t, f, dur, k) => { tone(c, out, t, f, f * 0.996, dur, k); tone(c, out, t, f * 2.32, f * 2.31, dur * 0.55, k * 0.32); tone(c, out, t, f * 3.87, f * 3.86, dur * 0.22, k * 0.12); };
+// The bell: each note of it twice, not quite together, so that it beats slowly; the higher, the sooner gone
+const BELL = [[1, 0.3, 1], [2, 0.42, 0.9], [2.38, 0.3, 0.75], [3, 0.36, 0.7], [4, 0.72, 0.62], [5.3, 0.42, 0.42], [6.7, 0.24, 0.3]];
+const bell = (c, out, t, f, dur, k) => BELL.forEach(([r, a, l], i) => { tone(c, out, t, f * r, f * r, dur * l, k * a, i ? 'sine' : 'triangle'); if (i < 5) tone(c, out, t, f * r * 1.006 + 0.4, f * r * 1.006 + 0.4, dur * l * 0.9, k * a * 0.6); });
+const DEEP = 58.27, NOTES = [233, 277, 311, 349, 466, 523, 622, 698];           // the Well's own note, and the ones the others hum
+const some = (k) => Array.from({ length: k }, (_, i) => (k > 1 ? 1.7 * i / (k - 1) - 0.85 : 0));   // k places across, side to side
+const secs = (s, lo, hi) => Math.min(hi, Math.max(lo, s));
+
+// level, reach, gap, long, takes, own: as in shore-sound.js SOUNDS (all are `own`: a Boss fight turns the rest of the strand down, not these)
+export const FARBELL = {
+  // ---- it comes
+  // the sea leaves, all of it: a long breath going away, taking the small stones along; and after it nothing at all
+  'farbell-breath': { level: 0.22, reach: 60, gap: 3, long: 5.1, takes: 2, play(c, out, t, n, hard, take) {
+    wash(c, out, n, t, [900, 1500, 620, 240], 0.7, 5, 0.75, 0.24); wash(c, aside(c, out, -0.6), n, t, [2400, 2900, 1300, 700], 0.8, 4.4, 0.3, 0.3); wash(c, aside(c, out, 0.6), n, t + 0.25, [2100, 2600, 1100, 600], 0.8, 4.2, 0.3, 0.3);
+    sing(c, out, t, [DEEP * 2, DEEP * 1.9, DEEP * 1.4], 4.8, 0.05, 0.3, 'triangle'); sing(c, out, t + 0.4, [466, 440, 349], 4.2, 0.035, 0.35);
+    for (let i = 0, k = 12 + 3 * take; i < k; i++) { const u = (i / k) ** 0.8; hiss(c, aside(c, out, rnd(-0.8, 0.8)), n, t + 0.5 + 3.2 * u, rnd(1700, 2500), 1300, 3, 0.02, 0.3 * (1 - u)); }
+  } },
+  // ---- how it moves
+  // one arm-tip put down on wet sand: a tick of glass, a press; nothing over
+  'farbell-step': { level: 0.079, reach: 5, gap: 0.05, takes: 3, play(c, out, t, n, hard, take) { const f = [880, 988, 784][take] * rnd(0.985, 1.015); tone(c, out, t, f, f * 0.99, 0.05, 0.3); tone(c, out, t, f * 0.5, f * 0.36, 0.03, 0.4); hiss(c, out, n, t, 1500, 900, 1.1, 0.03, 0.8, 0.003); } },
+  // the Tell of everything it does: its ribs fill. A wet finger round the rim of a glass, harder and harder, and it stops dead at `size` s
+  'farbell-ribs': { level: 0.14, reach: 14, gap: 0.15, long: 1.8, takes: 2, play(c, out, t, n, s, take) {
+    const d = secs(s, 0.2, 3), f = [622, 587][take], rub = shake(c, out, t, d, 9, 27, 0.55);
+    sing(c, rub, t, [f, f * 1.12, f * 1.68], d, 0.6, 0.97); sing(c, rub, t, [f * 1.012, f * 1.15, f * 1.78], d, 0.45, 0.97); sing(c, rub, t, [f * 2.32, f * 2.6, f * 3.6], d, 0.08, 0.97); wash(c, rub, n, t, [f * 1.4, f * 1.6, f * 2.4], 7, d, 0.9, 0.97);
+  } },
+  // a flick of the bell, and a Shot away: a lip of glass, and air after it
+  'farbell-shot': { level: 0.26, reach: 14, gap: 0.07, takes: 3, play(c, out, t, n, hard, take) { const f = [523, 587, 494][take] * rnd(0.98, 1.02); tone(c, out, t, f * 1.6, f * 0.8, 0.11, 0.6, 'triangle'); tone(c, out, t, f * 2.32, f * 2.1, 0.09, 0.14); hiss(c, out, n, t, 1900, 1100, 1, 0.035, 0.9, 0.002); wash(c, out, n, t + 0.02, [1700, 1200, 620], 1.8, 0.34, 0.7, 0.2); } },
+  // one skip over the wet sand: three touches, further and further apart; and the brake, all its arms dragging, cut off
+  'farbell-skid': { level: 0.24, reach: 14, gap: 0.3, long: 1, takes: 2, play(c, out, t, n, hard, take) {
+    wash(c, out, n, t, [700, 1700, 1100], 1.2, 0.42, 0.9, 0.5); [0, 0.09, 0.22].forEach((at, i) => { hiss(c, out, n, t + at, 1500, 700, 0.9, 0.06, 0.8 - 0.12 * i, 0.003); tone(c, out, t + at, 620 - 40 * i, 330, 0.05, 0.4); });
+    const drag = shake(c, out, t + 0.34, 0.5, 34 + 4 * take, 15, 0.7); wash(c, drag, n, t + 0.34, [1300, 1900, 2300], 1.5, 0.5, 1.5, 0.35); sing(c, drag, t + 0.34, [392, 466, 587], 0.46, 0.18, 0.5, 'triangle'); hiss(c, out, n, t + 0.84, 1500, 900, 1, 0.12, 0.25, 0.005);
+  } },
+  // straight up: the sand lets go, and a breath goes up out of hearing
+  'farbell-leap': { level: 0.3, reach: 14, gap: 0.25, long: 0.7, takes: 2, play(c, out, t, n, hard, take) { tone(c, out, t, 330, 660, 0.12, 0.4, 'triangle'); hiss(c, out, n, t, 800, 1500, 0.8, 0.1, 0.8, 0.004); wash(c, out, n, t + 0.02, [500, 1500, 2500], 2, 0.6, 1.8, 0.22); sing(c, out, t + 0.03, [440 + 50 * take, 830, 1245], 0.5, 0.16, 0.2); } },
+  // and down: its own small weight, very fast, on sand under a hair of water; the ring of it running out, and its glass left humming
+  'farbell-drop': { level: 0.17, reach: 14, gap: 0.2, long: 1, takes: 3, play(c, out, t, n, hard, take) {
+    tone(c, out, t, 170, 52, 0.3, 0.3); tone(c, out, t, 620, 210, 0.13, 0.7, 'triangle'); hiss(c, out, n, t, 1300, 420, 0.7, 0.16, 1.2, 0.002); wash(c, aside(c, out, -0.5), n, t + 0.05, [1100, 1900, 2300], 0.9, 0.62, 0.6, 0.25); wash(c, aside(c, out, 0.5), n, t + 0.05, [1000, 1700, 2100], 0.9, 0.7, 0.6, 0.25);
+    const f = [466, 494, 440][take]; tone(c, out, t + 0.01, f, f * 0.98, 0.8, 0.16); tone(c, out, t + 0.01, f * 1.03, f, 0.7, 0.11);
+  } },
+  // all its arms at once, low and wide: 0 left to right, 0.5 right to left (a little higher), 1 both, which meet in front of you
+  'farbell-lash': { level: 0.25, reach: 14, gap: 0.12, long: 0.6, takes: 2, play(c, out, t, n, beat, take) {
+    const both = beat > 0.75, up = beat > 0.25 && !both ? 1.22 : 1;
+    for (const way of both ? [-1, 1] : beat > 0.25 ? [1] : [-1]) { const p = cross(c, out, t, 0.34, 0.8 * way, both ? 0 : -0.8 * way); for (let i = 0; i < 3; i++) wash(c, p, n, t + i * 0.028, [520, (1500 + 260 * i) * up * rnd(0.95, 1.05), 640], 1.6, 0.34 + 0.03 * take, (both ? 0.9 : 1.1) - 0.15 * i, 0.5); sing(c, p, t, [415 * up, 554 * up, 370 * up], 0.32, 0.16, 0.45, 'triangle'); }
+    if (both) { hiss(c, out, n, t + 0.24, 1500, 600, 0.8, 0.14, 0.9, 0.004); tone(c, out, t + 0.24, 560, 200, 0.16, 0.45, 'triangle'); }
+  } },
+  // ---- what is done to it
+  // sea glass struck: dull with years, but glass
+  'farbell-hurt': { level: 0.18, reach: 14, gap: 0.14, takes: 3, play(c, out, t, n, hard, take) { const k = 0.6 + 0.4 * hard, f = [784, 740, 831][take] * rnd(0.99, 1.01); glass(c, out, t, f, 0.36, 0.6 * k); tone(c, out, t, f * 0.52, f * 0.4, 0.07, 0.6 * k, 'triangle'); hiss(c, out, n, t, 2100, 1300, 1.2, 0.03, 0.9 * k, 0.002); } },
+  // it drops: its note falls with it, a small wet landing, and its light stutters, trying to hold
+  'farbell-stun': { level: 0.24, reach: 14, gap: 0.8, long: 2, takes: 2, play(c, out, t, n, hard, take) {
+    glass(c, out, t, 659, 0.4, 0.5); sing(c, out, t, [784, 523, 233], 0.44, 0.35, 0.15, 'triangle'); tone(c, out, t + 0.4, 260, 120, 0.14, 0.6, 'triangle'); hiss(c, out, n, t + 0.4, 1200, 500, 0.8, 0.16, 0.8, 0.004);
+    const lit = c.createGain(); lit.connect(out); lit.gain.setValueAtTime(0, t); for (let at = t + 0.55, on = 1; at < t + 1.85; at += on ? rnd(0.04, 0.09) : rnd(0.05, 0.2), on ^= 1) lit.gain.setTargetAtTime(on ? rnd(0.5, 1) : rnd(0.02, 0.2), at, 0.012);
+    sing(c, lit, t + 0.5, [587, 622, 554], 1.45, 0.3, 0.2); sing(c, lit, t + 0.5, [594, 627, 566], 1.45, 0.2, 0.2); sing(c, lit, t + 0.5, [1362, 1443, 1285], 1.3, 0.05, 0.2); wash(c, lit, n, t + 0.5, [1700, 1300], 4, 1.4, 0.35 + 0.1 * take, 0.2);
+  } },
+  // a stage ends: behind the walls the sea leans, and groans
+  'farbell-change': { level: 0.14, reach: 60, gap: 2, long: 3.6, takes: 2, play(c, out, t, n, hard, take) {
+    const heave = shake(c, out, t, 3.5, 5, 2.4, 0.45); [[-0.7, 0, 1], [0.7, 0.35, 1.19], [0, 0.8, 0.84]].forEach(([side, at, r]) => { const p = aside(c, heave, side), f = (82 + 6 * take) * r; for (const [hz, q, k] of [[520, 6, 3], [880, 7, 2.4]]) { const b = c.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = hz * r; b.Q.value = q; b.connect(p); sing(c, b, t + at, [f, f * 1.32, f * 0.78], 2.6, k, 0.42, 'sawtooth'); } });
+    wash(c, out, n, t, [160, 420, 130], 0.7, 3.5, 0.3, 0.4, 'lowpass'); wash(c, out, n, t + 0.3, [600, 1300, 500], 0.7, 3, 0.6, 0.45); sing(c, out, t, [DEEP, DEEP * 1.12, DEEP * 0.9], 3.4, 0.1, 0.4);
+  } },
+  // ---- the others
+  // the pale ones get up, all round: wet sand letting go of each, and under its breath the note it had
+  'farbell-selves': { level: 0.24, reach: 60, gap: 2, long: 3.4, takes: 2, play(c, out, t, n, hard, take) {
+    some(8).forEach((side, i) => { const k = (i * 5 + take * 3) % 8, at = t + k * 0.24 + rnd(0, 0.08), p = aside(c, out, side), f = NOTES[[3, 0, 6, 2, 5, 1, 7, 4][k]]; wash(c, p, n, at, [600, 1600], 1.3, 0.3, 0.6, 0.6); sing(c, p, at + 0.12, [f * 0.944, f, f * 1.004], 1.4, 0.26, 0.3); });
+    sing(c, out, t, [DEEP * 2, DEEP * 2.02], 3.3, 0.05, 0.5, 'triangle');
+  } },
+  // they step together, once: ten small feet that are one, and the short hum of the line
+  'farbell-march': { level: 0.15, reach: 60, gap: 0.2, long: 0.6, takes: 3, play(c, out, t, n, hard, take) { some(7).forEach((side, i) => hiss(c, aside(c, out, side), n, t + rnd(0, 0.035), rnd(900, 1300), 560, 1, 0.13, 1.5, 0.005)); tone(c, out, t + 0.012, 150 + 8 * take, 78, 0.18, 0.35, 'triangle'); [311, 466, 554].forEach((f, i) => sing(c, out, t + 0.02, [f, f * 0.985], 0.42, [0.12, 0.2, 0.14][i], 0.12, 'triangle')); } },
+  // one takes a side: its (size 0): the note sours and a thread of heat runs into it; yours (1): it finds the fifth, and opens
+  'farbell-chooses': { level: 0.16, reach: 60, gap: 0.06, long: 1.2, takes: 3, play(c, out, t, n, yours, take) {
+    const f = [466, 523, 587][take]; if (yours > 0.5) { sing(c, out, t, [f, f, f * 1.5, f * 1.5], 0.95, 0.6, 0.3); sing(c, out, t + 0.3, [f * 1.5, f * 1.502], 0.8, 0.3, 0.25); plink(c, out, t + 0.32, f * 3, 0.14, 0.5); return; }
+    const hot = shake(c, out, t, 0.8, 22, 38, 0.8); sing(c, out, t, [f, f, f * 0.93, f * 0.89], 0.85, 0.5, 0.35); sing(c, hot, t + 0.12, [f * 1.06, f * 0.98, f * 0.94], 0.7, 0.4, 0.6, 'triangle'); wash(c, hot, n, t + 0.1, [900, 1500, 1200], 3, 0.7, 0.9, 0.6);
+  } },
+  // one of yours takes a hit for you: it breaks, and its light goes out
+  'farbell-guard': { level: 0.21, reach: 14, gap: 0.1, long: 1.2, takes: 3, play(c, out, t, n, hard, take) { const f = [523, 587, 466][take]; hiss(c, out, n, t, 1700, 700, 0.9, 0.09, 1, 0.002); glass(c, out, t, f * 1.5, 0.4, 0.5); sing(c, out, t + 0.06, [f, f * 0.97, f * 0.7], 1.1, 0.42, 0.12); wash(c, out, n, t + 0.1, [1400, 800, 420], 1, 0.9, 0.3, 0.2); } },
+  // you hit the one whose reflection is wrong: something very big answers from under it; and all of them step back from it
+  'farbell-found': { level: 0.24, reach: 60, gap: 1, long: 2, takes: 2, play(c, out, t, n, hard, take) {
+    glass(c, out, t, 698, 0.5, 0.45); hiss(c, out, n, t, 1900, 900, 1, 0.05, 0.9, 0.002); [174.6, 233, 440, 466, 622].forEach((f, i) => tone(c, out, t + 0.03, f, f * 0.985, 1.6 - 0.2 * i, [0.13, 0.16, 0.3, 0.34, 0.2][i], i < 2 ? 'triangle' : 'sine'));
+    some(7).forEach((side, i) => hiss(c, aside(c, out, side), n, t + 0.42 + ((i * 3 + take) % 7) * 0.05 + rnd(0, 0.03), rnd(900, 1300), 600, 1, 0.12, 0.7, 0.02)); wash(c, out, n, t + 0.4, [1500, 900, 500], 0.8, 1.1, 0.5, 0.25);
+  } },
+  // ---- the reflection stands up
+  // the sea goes down the Well, faster and faster round, and there is a moment with nothing in it; then it climbs out again, and it is a bell
+  'farbell-stands': { level: 0.24, reach: 60, gap: 3, long: 4.6, takes: 2, play(c, out, t, n, hard, take) {
+    const round = shake(c, out, t, 1.8, 2, 11 + 2 * take, 0.6); wash(c, round, n, t, [2300, 1300, 420], 0.9, 1.8, 1.5, 0.7); wash(c, round, n, t, [900, 500, 170], 0.8, 1.85, 0.5, 0.75, 'lowpass'); sing(c, round, t + 0.2, [440, 311, 116], 1.6, 0.3, 0.7, 'triangle');
+    wash(c, out, n, t + 2, [150, 420, 700], 0.7, 2.3, 0.6, 0.62, 'lowpass'); wash(c, aside(c, out, -0.6), n, t + 2.1, [500, 1500, 2300], 0.8, 2.2, 0.8, 0.6); wash(c, aside(c, out, 0.6), n, t + 2.2, [450, 1300, 2100], 0.8, 2.1, 0.8, 0.6);
+    BELL.slice(0, 6).forEach(([r, a], i) => { const at = 2.05 + 0.18 * i, f = DEEP * 2 * r; for (const k of [1, 1.007]) sing(c, out, t + at, [f * 0.89 * k, f * k, f * k], 4.6 - at, a * 0.3, 0.55, i ? 'sine' : 'triangle'); });
+  } },
+  // the Toll's Warning: the water draws up off the sand, and takes the sound with it: thinner, higher, less, and then nothing for the last moment
+  'farbell-toll-up': { level: 0.21, reach: 60, gap: 0.6, long: 1.2, takes: 2, play(c, out, t, n, hard, take) { wash(c, out, n, t, [480, 1200, 2300], 1.4, 1, 1.8, 0.16); wash(c, out, n, t, [300, 900, 1700], 1, 0.8, 1, 0.14); sing(c, out, t, [349, 698, 740], 0.95, 0.22, 0.18, 'triangle'); sing(c, out, t + 0.1, [932 + 50 * take, 1397, 1480], 0.98, 0.11, 0.4); } },
+  // and the Toll: the ground first, then the bell, the size of a sea, and the water coming down round it
+  'farbell-toll': { level: 0.25, reach: 60, gap: 0.8, long: 4.8, takes: 2, play(c, out, t, n, hard, take) {
+    sing(c, out, t, [42, 58, 48], 1.1, 0.3, 0.12); const at = t + 0.09; hiss(c, out, n, at, 1300, 400, 0.7, 0.2, 0.9, 0.004); bell(c, out, at, DEEP * 2 * [1, 0.944][take], 5.6, 0.42); tone(c, out, at, 560, 300, 0.12, 0.4, 'triangle');
+    wash(c, aside(c, out, -0.6), n, at + 0.05, [700, 1700, 900], 0.7, 1.6, 0.55, 0.2); wash(c, aside(c, out, 0.6), n, at + 0.1, [650, 1500, 800], 0.7, 1.8, 0.55, 0.2);
+  } },
+  // one of the drowned lets go above you (a Warning): a small light, falling, faster and further off; it is gone just before it lands
+  'farbell-light': { level: 0.14, reach: 14, gap: 0.06, long: 0.9, takes: 3, play(c, out, t, n, hard, take) { const f = [1175, 1047, 1319][take] * rnd(0.98, 1.02), d = 0.86, lit = shake(c, out, t, d, 7, 13, 0.7); tone(c, out, t, f, f * 1.01, 0.16, 0.35); sing(c, lit, t, [f, f * 0.96, f * 0.82, f * 0.5], d, 0.6, 0.6); sing(c, lit, t, [f * 1.5, f * 1.42, f * 1.2, f * 0.74], d, 0.12, 0.6); wash(c, lit, n, t + 0.1, [1900, 1500, 800], 3, d - 0.1, 0.16, 0.35); } },
+  // and lands, like a stone in water: a plunge, the hole closing over it, drops
+  'farbell-lands': { level: 0.2, reach: 14, gap: 0.05, long: 0.6, takes: 3, play(c, out, t, n, hard, take) { const f = [620, 680, 560][take] * rnd(0.96, 1.04); tone(c, out, t, f, f * 0.4, 0.13, 0.7, 'triangle'); hiss(c, out, n, t, 1500, 600, 0.8, 0.12, 1.3, 0.003); tone(c, out, t + 0.1, f * 0.7, f * 1.5, 0.09, 0.45); wash(c, out, n, t + 0.09, [900, 1700, 1300], 1, 0.4, 0.3, 0.2); for (let i = 0; i < 1 + take; i++) tone(c, out, t + 0.24 + 0.09 * i, f * 1.5, f * 2, 0.05, 0.14); } },
+  // water sliding back over sand, toward it, the whole flat of it, for `size` s: it drags, in pulls, and grain after grain goes along
+  'farbell-undertow': { level: 0.2, reach: 60, gap: 0.3, long: 4, takes: 2, play(c, out, t, n, s, take) {
+    const d = secs(s, 0.3, 5), pull = shake(c, out, t, d, 2.6, 4.2 + take, 0.5), grit = shake(c, pull, t, d, 19, 31, 0.8, 'triangle');
+    wash(c, pull, n, t, [1500, 1050, 700], 0.8, d, 1.3, 0.4); wash(c, grit, n, t, [2500, 2100, 1600], 1.2, d, 1.2, 0.45); wash(c, pull, n, t, [320, 250, 180], 0.9, d, 0.4, 0.7, 'lowpass'); sing(c, pull, t, [466, 415, 311], d, 0.09, 0.7, 'triangle');
+  } },
+  // the Long Wave's Warning: one wall after another leans, and what sound there was sinks away, down and out; one low note is left, and stops
+  'farbell-wave-up': { level: 0.11, reach: 60, gap: 1, long: 1.8, takes: 2, play(c, out, t, n, hard, take) {
+    [-0.8, 0.8, 0].forEach((side, i) => { const p = aside(c, out, take ? -side : side), at = t + 0.26 * i; wash(c, p, n, at, [1500, 620, 190], 0.8, 0.95, 1.9 - 0.3 * i, 0.12); sing(c, p, at, [622 / 1.06 ** (2 * i), 466 / 1.06 ** (2 * i), 233], 0.85, 0.24, 0.15, 'triangle'); });
+    sing(c, out, t + 0.2, [DEEP * 6, DEEP * 4, DEEP * 3.8], 1.5, 0.12, 0.4, 'triangle');
+  } },
+  // three walls fall: left, right, and the one before you; the roar of them running together, and the foam coming down after
+  'farbell-wave': { level: 0.3, reach: 60, gap: 1.2, long: 3.4, takes: 2, play(c, out, t, n, hard, take) {
+    [-0.8, 0.8, 0].forEach((side, i) => { const p = aside(c, out, take ? -side : side), at = t + [0, 0.19, 0.42][i]; tone(c, p, at, 150, 44, 0.55, 0.3); hiss(c, p, n, at, 1300, 380, 0.5, 0.8, 1, 0.02); wash(c, p, n, at + 0.03, [1500, 1900, 750], 0.6, 2.3, 0.8, 0.12); });
+    wash(c, out, n, t, [500, 750, 300], 0.6, 2.6, 0.35, 0.25, 'lowpass'); wash(c, out, n, t + 0.8, [2600, 2300, 1800], 0.8, 2.5, 0.14, 0.2);
+  } },
+  // the rim comes down all round: every high sound shut off from the top, from both sides, and at the end it touches, and seals
+  'farbell-swallow': { level: 0.18, reach: 60, gap: 1, long: 2, takes: 2, play(c, out, t, n, hard, take) {
+    for (const way of [-1, 1]) { const p = cross(c, out, t, 1.3, 0.85 * way, 0); wash(c, p, n, t, [3400, 1700, 560], 0.5, 1.42, 1, 0.88, 'lowpass'); sing(c, p, t, [way > 0 ? 698 : 740, 523, 233], 1.36, 0.18, 0.8, 'triangle'); }
+    const at = t + 1.3; tone(c, out, at, 170, 62, 0.5, 0.35, 'triangle'); tone(c, out, at, 520, 190, 0.2, 0.5, 'triangle'); hiss(c, out, n, at, 900, 260, 0.7, 0.45, 0.9, 0.012, 'lowpass'); for (let i = 0; i < 5 + take; i++) { const f = rnd(400, 700); tone(c, aside(c, out, rnd(-0.6, 0.6)), at + 0.12 + i * rnd(0.05, 0.09), f, f * 1.7, 0.06, 0.3); }
+  } },
+  // Inside: shut water, your own heart, and the others humming. It fades in and out over its first and last 0.6 s: asked for again every 5 s it goes on without a seam
+  'farbell-inside': { level: 0.13, reach: 60, gap: 4, long: 5.6, takes: 2, play(c, out, t, n, hard, take) {
+    const all = c.createGain(); all.gain.setValueAtTime(0, t); all.gain.linearRampToValueAtTime(1, t + 0.6); all.gain.setValueAtTime(1, t + 5); all.gain.linearRampToValueAtTime(0, t + 5.6); all.connect(out);
+    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = n; s.loop = true; f.type = 'lowpass'; f.frequency.value = 480; g.gain.value = 0.4; s.connect(f).connect(g).connect(all); s.start(t, Math.random()); s.stop(t + 5.62);
+    for (let i = 0; i < 5; i++) { tone(c, all, t + 0.7 + i, 124, 58, 0.2, 0.5, 'triangle'); tone(c, all, t + 0.96 + i, 104, 52, 0.17, 0.3, 'triangle'); }
+    [3, 0, 5, 2, 6, 4].forEach((j, i) => { const v = NOTES[(j + take) % 8], p = aside(c, all, [-0.7, 0.5, -0.3, 0.75, 0, -0.55][i]); sing(c, p, t + 0.45 * i, [v * 0.985, v, v * 0.99], 5.6 - 0.45 * i - 0.2 * (5 - i), 0.26, 0.5); });
+  } },
+  // you hit its heart: the glass of it, all the way through, and the whole bell answers
+  'farbell-heart': { level: 0.21, reach: 60, gap: 0.2, long: 1.8, takes: 3, play(c, out, t, n, hard, take) { const f = [466, 494, 440][take]; hiss(c, out, n, t, 1500, 500, 0.8, 0.1, 1, 0.002); glass(c, out, t, f * 1.5, 0.7, 0.5); tone(c, out, t, 230, 80, 0.3, 0.35, 'triangle'); [0.5, 1, 1.19, 1.012].forEach((r, i) => tone(c, out, t + 0.02, f * r, f * r * 0.97, 1.7 - 0.2 * i, [0.18, 0.5, 0.28, 0.28][i])); wash(c, out, n, t + 0.05, [420, 900, 500], 0.9, 1.1, 0.35, 0.2); } },
+  // out of time: it spits you out: a rush of bubbles up into the open air, and you are slapped down on the sand
+  'farbell-spit': { level: 0.21, reach: 60, gap: 1, long: 1.5, takes: 2, play(c, out, t, n, hard, take) { wash(c, out, n, t, [260, 800, 2600], 0.8, 0.6, 1, 0.85); for (let i = 0; i < 8 + 2 * take; i++) { const f = rnd(380, 520) * (1 + 0.1 * i); tone(c, aside(c, out, rnd(-0.7, 0.7)), t + 0.05 * i, f, f * 1.8, 0.06, 0.4); } const at = t + 0.62; tone(c, out, at, 560, 170, 0.2, 0.7, 'triangle'); hiss(c, out, n, at, 1500, 500, 0.7, 0.3, 1.1, 0.003); wash(c, out, n, at + 0.05, [1500, 1900, 1100], 0.8, 0.75, 0.3, 0.15); } },
+  // it lets go. The bell sinks out of its own note and falls as rain, and the rain thins; one small light is left; and the first ordinary wave comes home
+  'farbell-end': { level: 0.29, reach: 60, gap: 5, long: 9, takes: 2, play(c, out, t, n, hard, take) {
+    BELL.slice(0, 5).forEach(([r, a], i) => sing(c, out, t, [DEEP * 2 * r, DEEP * 2 * r, DEEP * 1.5 * r], 2.6 - 0.2 * i, a * 0.4, 0.08, i ? 'sine' : 'triangle'));
+    wash(c, out, n, t + 0.5, [600, 1500, 1900, 2100], 0.6, 4.8, 0.9, 0.22); wash(c, out, n, t + 0.4, [300, 520, 240], 0.7, 2.6, 0.3, 0.3, 'lowpass');
+    for (let i = 0, k = 14 + 2 * take; i < k; i++) { const u = i / k; plink(c, aside(c, out, rnd(-0.8, 0.8)), t + 1.2 + 4.2 * u ** 1.3, NOTES[4 + (i * 3 + take) % 4] * (i % 3 ? 2 : 1), 0.13 * (1 - 0.6 * u), 0.3); }
+    sing(c, out, t + 4.6, [698, 698, 784, 784], 3, 0.1, 0.3); sing(c, out, t + 4.6, [349, 349, 392, 392], 2.8, 0.09, 0.35);
+    wash(c, aside(c, out, -0.25), n, t + 5.8, [260, 900, 420], 0.6, 2.4, 0.4, 0.5, 'lowpass'); wash(c, aside(c, out, 0.2), n, t + 6.4, [900, 2100, 2500, 1500], 0.7, 2.6, 0.7, 0.38);
+  } },
+};
+for (const e of Object.values(FARBELL)) e.own = true;

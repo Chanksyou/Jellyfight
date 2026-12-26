@@ -4,6 +4,7 @@
 //   bus.emit('coast_sound', { kind, pos, size })   kind: a name in SOUNDS; pos: where; size: 0..1, how hard, how big. A name it does not know is ignored
 import { ambienceLevel, aside, plink, tone } from './ambience.js';
 import { bus } from './events.js';
+import { FARBELL } from './farbell-sound.js';
 import { audio, isMuted } from './sfx.js';
 import { hiss, knock, outlet, rnd, sound } from './shore-sound.js';
 import { HOLDFAST } from './holdfast-sound.js';
@@ -192,6 +193,7 @@ Object.assign(SOUNDS, {
   'brood-hatch': { level: 0.05, reach: 4, gap: 0.4, long: 0.8, takes: 3, sure: true, play(c, out, t, n, hard, take) { knock(c, out, n, t, 1700 + 120 * take, 0.6); knock(c, out, n, t + 0.09, 2100, 0.5); for (let i = 0; i < 3 + take; i++) plink(c, out, t + 0.18 + 0.075 * i, SONG[3 + (i + take) % 4] * 2, 0.25 / (1 + 0.3 * i), 0.22); pipe(c, out, t + 0.3, [1865, 2350, 2093], 0.3, 0.12); } },
   'brood-chord': { level: 0.05, reach: 8, gap: 1, long: 3.6, takes: 2, sure: true, play(c, out, t, n, hard, take) { const k = 1 + Math.round(6 * hard); for (let i = 0; i < k; i++) { const f = SONG[(2 + 3 * i) % 7]; pipe(c, aside(c, out, 0.5 * Math.sin(i * 2.4 + take)), t + 0.1 * i, [f * 0.985, f, f, f * 0.995], 2.6, 0.5 / Math.sqrt(k)); } hiss(c, out, n, t, 700, 1000, 0.8, 2.6, 0.18, 1.1); } },
   // the first soldier's
+  ...FARBELL,
 });
 
 // (the Broodkeeper's) the notes of the wind in the Comb, and a voice like a reed under water: `path` (Hz) over `dur` s, thin at the top, with a shake in it
