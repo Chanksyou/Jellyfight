@@ -1,6 +1,6 @@
 // The Slip: sand stands on a dune's lee as steep as it can. Weight on the crest is too much for it.
 //
-// The crest hums and trembles for a moment and runs of sand trickle off it, and then its slip face lets go: a sheet of sand runs down it in tongues and out over its foot,
+// The crest hums and trembles for a moment, cracks open along it and sand trickles out of them, and then its slip face lets go: a sheet of sand runs down it in tongues and out over its foot,
 // slows and stops. What is on the face, or in the way at its foot, it carries along and hurts, the jelly and the bugs alike: step off the crest in time, back up the wind's side,
 // and it takes only what was coming up at you. The same face can go again after a rest, once the wind has put the ripples back.
 //
@@ -63,25 +63,39 @@ export function brow(land, ways) {
   return all.filter((q) => q.length > 3);
 }
 
-const SLOTS = 3, U = 17, V = 21, PUFFS = 18, GRAINS = 26, _d = new THREE.Vector3(), _a = new THREE.Vector3(), mix = (a, b, k) => a + (b - a) * k;
+const SLOTS = 3, U = 19, V = 25, PUFFS = 24, GRAINS = 40, _d = new THREE.Vector3(), _a = new THREE.Vector3(), mix = (a, b, k) => a + (b - a) * k;
 // How far down the sand has got, `t` s after the crest began to hum: a little of it trickles first. The shader has the same, torn into tongues
 const gone = (t) => { const x = Math.min(1, Math.max(0, (t - SLIP.hum) / SLIP.runs)); return 1 - (1 - x) * (1 - x); };
 const side = (u) => mix(0.3, 1, smooth(1, 0.5, Math.abs(u)));
 
 // aRun: across it (-1..1), down it (m), how far it runs here (m). aHow: which way that is (x, z), a number of its own, which of uSlips is its clock (s since it began to hum, below 0: idle)
 const FLOW = /* glsl */`
-uniform vec3 uSlips; varying vec4 vRun; varying vec4 vHow;
+uniform vec3 uSlips; uniform vec2 uSlipLook; varying vec4 vRun; varying vec4 vHow;
 const vec2 BACK = vec2(${(SLIP.hum + SLIP.runs + 2.5).toFixed(2)}, ${(SLIP.hum + SLIP.rest).toFixed(2)});      // from when to when the ripples come back
 float slipT(float slot) { return slot < 0.5 ? uSlips.x : slot < 1.5 ? uSlips.y : uSlips.z; }
 float goneAt(float t) { float x = clamp((t - ${SLIP.hum.toFixed(2)}) / ${SLIP.runs.toFixed(2)}, 0.0, 1.0); return 1.0 - (1.0 - x) * (1.0 - x); }
-// how far its front has got at u: long tongues and short ones, and before that a trickle here and there
+// how far its front has got at u: long tongues and short ones
 float frontAt(float u, float run, float own, float t) {
-  float n = texture2D(uNoise, vec2(u * 0.23 + own, own * 0.7)).r * 0.65 + texture2D(uNoise, vec2(u * 0.71 - own, own * 1.3)).g * 0.35, tongue = 0.62 + 0.38 * smoothstep(0.34, 0.66, n);
-  float drip = 0.17 * smoothstep(0.0, ${SLIP.hum.toFixed(2)}, t) * smoothstep(0.5, 0.68, texture2D(uNoise, vec2(u * 1.3 + own * 3.0, own)).b);
-  return max(drip, run * tongue * mix(0.3, 1.0, smoothstep(1.0, 0.5, abs(u))) * goneAt(t));
+  float n = texture2D(uNoise, vec2(u * 0.21 + own, own * 0.7)).r * 0.7 + texture2D(uNoise, vec2(u * 0.53 - own, own * 1.3)).g * 0.3, tongue = 0.74 + 0.26 * smoothstep(0.34, 0.66, n);
+  return run * tongue * mix(0.3, 1.0, smoothstep(1.0, 0.5, abs(u))) * goneAt(t);
 }
 // how thick it lies: a rolling lip in front, a skin behind that the face drains of
-float thickAt(float v, float front, float run, float t) { float x = goneAt(t), d = front - v; return smoothstep(0.0, 0.05, d) * (0.011 * mix(1.0, 0.3 + 0.7 * smoothstep(0.0, 0.5 * run, v), x) + 0.009 * exp(-(d - 0.045) * (d - 0.045) * 700.0) * (1.0 - 0.55 * x)); }
+float thickAt(float v, float front, float run, float t) { float x = goneAt(t), d = front - v; return smoothstep(0.0, 0.035, d) * (0.011 * mix(1.0, 0.3 + 0.7 * smoothstep(0.0, 0.5 * run, v), x) + uSlipLook.x * exp(-(d - 0.045) * (d - 0.045) * 420.0) * smoothstep(0.0, 0.08, x) * (1.0 - 0.8 * x * x)); }
+#ifdef SLIP
+// where the crest has split: cracks along it one behind another, the first at the very lip. Each opens from the middle out and gapes as the hum goes on
+float splitAt(vec4 r, float own, vec4 b, vec4 c) {
+  float k = clamp(r.w / ${SLIP.hum.toFixed(2)}, 0.0, 1.0), all = 0.0;
+  for (int i = 0; i < 3; i++) { float n = float(i), at = 0.004 + 0.034 * n + 0.034 * (texture2D(uNoise, vec2(r.x * 0.42 + own + n * 0.37, 0.2 * n)).g - 0.5) + 0.016 * (c.g - 0.5) + 0.02 * (b.r - 0.5), open_ = smoothstep(0.12 * n, 0.45 + 0.2 * n, k), reach = max(1e-4, open_ * (1.08 - 0.22 * n));
+    float gape = uSlipLook.y * open_ * (1.0 - 0.25 * n) * smoothstep(reach, reach * 0.55, abs(r.x)) * (0.1 + 1.9 * smoothstep(0.25, 0.75, b.a)) * (i == 0 ? 1.0 : 1.0 - 0.8 * goneAt(r.w)); all = max(all, smoothstep(gape + 0.0015, gape * 0.45, abs(r.y - at)) * step(0.0005, gape)); }
+  return all;
+}
+// threads of sand that trickle out of them, each from its own moment on, further and further, and spread a little at the end
+float rillAt(vec4 r, float own, vec4 c) {
+  float k = clamp(r.w / ${SLIP.hum.toFixed(2)}, 0.0, 1.0), x = r.x * 7.5 + 1.5 * (texture2D(uNoise, vec2(r.y * 0.8, own + r.x * 0.15)).r - 0.5) + 0.7 * (texture2D(uNoise, vec2(r.y * 2.7, r.x * 0.3)).g - 0.5), cell = floor(x), n = fract(sin(cell * 91.7 + own * 47.3) * 4375.5), m = fract(n * 37.7), far = r.z * (0.25 + 0.5 * m) * smoothstep(0.1 + 0.4 * n, 1.05, k), d = far - r.y;
+  float wide = max(1e-4, (0.07 + 0.1 * m + 0.16 * smoothstep(0.09, 0.0, d)) * smoothstep(0.0, 0.03, far) * (0.85 + 0.5 * (c.g - 0.2))), run = texture2D(uNoise, vec2(x * 0.6, r.y * 1.6 - r.w * 1.5)).g;
+  return smoothstep(wide, wide * 0.5, abs(x - cell - 0.3 - 0.4 * m)) * smoothstep(0.0, 0.03, d + 0.03 * (c.b - 0.5)) * smoothstep(0.0, 0.012, r.y - 0.004) * smoothstep(0.95, 0.8, abs(r.x)) * (0.55 + 0.9 * run);
+}
+#endif
 `;
 const SKIN = /* glsl */`
 #include <common>
@@ -109,9 +123,9 @@ attribute float aSlot;
 varying vec2 vC; varying vec3 vW; varying vec4 vD;
 void main() {
   float own = aGo.w, s = fract(own * 7.31), t = slipT(aSlot) - ${SLIP.hum.toFixed(2)} - 0.75 * s, life = aFrom.w < 0.5 ? 2.6 : 0.6 + 0.5 * fract(own * 3.7), k = t / life, on = step(0.0, t) * step(k, 1.0);
-  float got = goneAt(${SLIP.hum.toFixed(2)} + 0.75 * s + min(t, 0.9)) * (0.45 + 0.5 * fract(own * 5.9)); vec3 at = aFrom.xyz + aGo.xyz * got; float big, show;
-  if (aFrom.w < 0.5) { at.y += 0.015 + 0.07 * (1.0 - exp(-t * 1.3)); at.xz += aGo.xz * 0.05 * t; big = 0.05 + 0.1 * (1.0 - exp(-t * 1.6)); show = 0.17 * smoothstep(0.0, 0.14, k) * smoothstep(1.0, 0.25, k); }
-  else { float f = k * life; at.y += 0.006 + (0.16 + 0.2 * fract(own * 9.1)) * f - 1.0 * f * f; big = 0.0011 + 0.0014 * fract(own * 11.3); show = 0.8 * smoothstep(1.0, 0.7, k); }
+  float got = goneAt(${SLIP.hum.toFixed(2)} + 0.75 * s + min(t, 0.9)) * (aFrom.w < 0.5 ? 0.7 + 0.32 * fract(own * 5.9) : 0.45 + 0.55 * fract(own * 5.9)); vec3 at = aFrom.xyz + aGo.xyz * got; float big, show;
+  if (aFrom.w < 0.5) { at.y += 0.015 + 0.07 * (1.0 - exp(-t * 1.3)); at.xz += aGo.xz * 0.05 * t; big = 0.045 + 0.115 * (1.0 - exp(-t * 1.6)); show = 0.3 * smoothstep(0.0, 0.14, k) * smoothstep(1.0, 0.25, k); }
+  else { float f = k * life; at.y += 0.006 + (0.16 + 0.2 * fract(own * 9.1)) * f - 1.0 * f * f; big = 0.0011 + 0.0014 * fract(own * 11.3) + 0.0025 * step(0.72, fract(own * 17.9)); show = 0.8 * smoothstep(1.0, 0.7, k); }
   vec4 mvPosition = viewMatrix * vec4(at, 1.0); float a = own * 40.0 + 0.4 * t; mvPosition.xy += mat2(cos(a), sin(a), -sin(a), cos(a)) * position.xy * big * on;
   vC = position.xy; vW = at; vD = vec4(own * 9.0, on * show * smoothstep(0.1, 0.4, -mvPosition.z), hazeAt(-mvPosition.z), aFrom.w); gl_Position = projectionMatrix * mvPosition;
   #include <logdepthbuf_vertex>
@@ -135,13 +149,13 @@ void main() {
 export class Slip {
   constructor({ root, uniforms, land, ways, start, seed }) {
     this.land = land; this.faces = faces(land, ways, start); this.brow = brow(land, ways); this.random = rng(seed + 409);
-    this.clock = uniforms.uSlips = { value: new THREE.Vector3(-1, -1, -1) };
+    this.clock = uniforms.uSlips = { value: new THREE.Vector3(-1, -1, -1) }; uniforms.uSlipLook = { value: new THREE.Vector2(...LOOK.nums('coast-slip-look', [0.032, 0.008])) };      // how high its front rolls, how wide its cracks gape (m)
     this.slots = Array.from({ length: SLOTS }, (_, i) => ({ i, t: -1, face: null, a: 0, b: 0, mid: null, grip: new Grip(SLIP, 'sand-slide', LOOK.color('coast-dust', '#b3a9ae')), way: (p, out) => { const l = this.under(this.slots[i], p); return l && out.set(l.dx, 0, l.dz); } }));
     // the skins: a strip of ground for each
     const g = this.skin = new THREE.BufferGeometry(), n = SLOTS * U * V, ix = []; for (const [name, size] of [['position', 3], ['normal', 3], ['aRun', 3], ['aHow', 4]]) g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(n * size), size));
     for (let s = 0; s < SLOTS; s++) for (let v = 0; v < V - 1; v++) for (let u = 0; u < U - 1; u++) { const k = s * U * V + v * U + u; ix.push(k, k + U, k + 1, k + 1, k + U, k + U + 1); } g.setIndex(ix);
     const mesh = (geometry, material, name, order) => { const m = new THREE.Mesh(geometry, material); m.name = name; m.visible = m.frustumCulled = false; m.renderOrder = order; m.userData.noCollide = m.userData.noCameraFade = true; root.add(m); return m; };
-    this.mesh = mesh(g, sandMaterial({ ...uniforms, uHush: { value: 0 } }, { name: 'coast slip', vertexShader: SKIN, defines: { RUN: 1 }, flow: FLOW, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }), 'the slip', -4);
+    this.mesh = mesh(g, sandMaterial({ ...uniforms, uHush: { value: 0 } }, { name: 'coast slip', vertexShader: SKIN, defines: { RUN: 1, SLIP: 1 }, flow: FLOW, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }), 'the slip', -4);
     // the dust and the grains thrown up
     const d = this.dust = new THREE.InstancedBufferGeometry(), m = SLOTS * (PUFFS + GRAINS); d.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); d.setIndex([0, 1, 2, 0, 2, 3]); d.instanceCount = m;
     for (const [name, size] of [['aFrom', 4], ['aGo', 4], ['aSlot', 1]]) d.setAttribute(name, new THREE.InstancedBufferAttribute(new Float32Array(m * size), size));
@@ -186,7 +200,7 @@ export class Slip {
     const { land } = this, own = this.random(), { position, normal, aRun, aHow } = this.skin.attributes, { aFrom, aGo, aSlot } = this.dust.attributes;
     const lip = (u) => { const q = a + (b - a) * (u + 1) / 2, j = Math.min(b - 1, Math.floor(q)), k = q - j, A = face[j], B = face[j + 1]; return ['x', 'y', 'z', 'dx', 'dz', 'run', 'drop'].map((n) => mix(A[n], B[n], k)); };
     for (let c = 0; c < U; c++) { const u = c / (U - 1) * 2 - 1, [x, , z, dx, dz, run] = lip(u); for (let r = 0; r < V; r++) {
-      const k = i * U * V + r * U + c, v = mix(-0.03, run, r / (V - 1)), X = x + dx * v, Z = z + dz * v, e = 0.03, y = land.at(X, Z); _a.set(land.at(X - e, Z) - land.at(X + e, Z), 2 * e, land.at(X, Z - e) - land.at(X, Z + e)).normalize();
+      const k = i * U * V + r * U + c, v = mix(-0.045, run, r / (V - 1)), X = x + dx * v, Z = z + dz * v, e = 0.03, y = land.at(X, Z); _a.set(land.at(X - e, Z) - land.at(X + e, Z), 2 * e, land.at(X, Z - e) - land.at(X, Z + e)).normalize();
       position.setXYZ(k, X, y, Z); normal.setXYZ(k, _a.x, _a.y, _a.z); aRun.setXYZ(k, u, v, run); aHow.setXYZW(k, dx, dz, own, i);
     } }
     for (let j = 0; j < PUFFS + GRAINS; j++) { const k = i * (PUFFS + GRAINS) + j, u = this.random() * 1.6 - 0.8, [x, y, z, dx, dz, run, drop] = lip(u); aFrom.setXYZW(k, x, y, z, j < PUFFS ? 0 : 1); aGo.setXYZW(k, dx * run, -drop, dz * run, this.random()); aSlot.setX(k, i); }

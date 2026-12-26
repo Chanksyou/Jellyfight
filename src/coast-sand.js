@@ -14,7 +14,7 @@ import { RIPPLE } from './jungle-water.js';
 import { PERIOD, SWELL } from './coast-swell.js';
 import { SKY } from './coast-horizon.js';
 
-const f = (x) => x.toFixed(5);
+const f = (x) => x.toFixed(5), SINKS = 5;      // SINKS: the most patches of sinking sand a coast has (coast-land.js)
 
 export function rockPicture(land) {
   const d = new Uint8Array(N * N * 4), wander = noise(rng(land.seed + 71)), { m, b } = land; for (let k = 0; k < d.length; k++) d[k] = 255 * Math.max(0, Math.min(1, land.rock[k]));
@@ -32,6 +32,8 @@ export function sandUniforms(land) {
   const c = (n, d) => ({ value: lit(n, d) });
   return {
     uRock: { value: rockPicture(land) }, uSandA: c('coast-sand-low', '#6d6762'), uSandB: c('coast-sand', '#a89d8e'), uSandC: c('coast-sand-dune', '#b5a792'), uBlack: c('coast-basalt', '#3a3f4a'), uBlackWorn: c('coast-basalt-worn', '#7a8394'), uStone: c('coast-stone', '#7d6459'), uStoneB: c('coast-stone-pale', '#a9947f'), uSaltA: c('coast-salt', '#8f99ac'), uSaltB: c('coast-salt-pale', '#b4bccb'), uTrail: c('coast-trail', '#63cdb9'), uFireLow: c('coast-sea-fire', '#3f8fe8'), uFoamLow: c('coast-sea-foam', '#d6dde6'),
+    uSinks: { value: Array.from({ length: SINKS }, (_, i) => { const q = land.sinks[i]; return q ? new THREE.Vector4(q.x, q.z, q.r, i * 0.37) : new THREE.Vector4(99, 99, 1, 0); }) }, uSinkRim: { value: Array.from({ length: SINKS }, (_, i) => new THREE.Vector2(land.sinks[i]?.a1 ?? 0, land.sinks[i]?.a2 ?? 0)) }, uSwirl: { value: 0 },      // where sand gives way: (x, z, how wide, a number of its own), how its rim runs (coast-land.js `edge`), and how far it has turned (s: coast-sinks.js)
+    uSinkLook: { value: new THREE.Vector3(...LOOK.nums('coast-sink-look', [1, 1, 1])) },
     uWindWay: { value: new THREE.Vector2(land.wind.x, land.wind.z) }, uBlown: { value: LOOK.num('coast-air-sand', 0.5) }, uSandLook: { value: new THREE.Vector4(...LOOK.nums('coast-sand-look', [1, 1, 0.5, 0.8])) },   // how deep its ripples are, how dark it goes wet, how much it glints, how much of the sky it holds
   };
 }
@@ -99,8 +101,20 @@ ${ROCK}
 uniform sampler2D uPaint, uRock;     // uPaint r: the trails' light, g: shade, b: where the sand gives way (coast-sinks.js)
 uniform vec3 uSandA, uSandB, uSandC, uTrail, uFireLow, uFoamLow;
 uniform vec4 uSandLook; uniform vec2 uWindWay; uniform float uBlown;      // uBlown: how much of the sand smokes along the ground in a gust
+uniform vec4 uSinks[${SINKS}]; uniform vec2 uSinkRim[${SINKS}]; uniform vec3 uSinkLook; uniform float uSwirl;      // uSinkLook: how deep the swirl's furrows are, how dark its middle, how pale the grains that slide in
 varying vec3 vAt, vN;
 //FLOW
+// Sinking sand at p. Everything in it lies along arms that wind in to the middle, and slides down them, finer and finer: a turn that never winds itself up. Gives how far in p is (0 the middle, 1 the
+// rim, where it takes hold), how much of a furrow it lies on, and how many grains ride by; and which way the ground leans there
+vec3 swirlAt(vec2 p, float px, out vec2 lean) {
+  vec4 s = uSinks[0]; vec2 e = uSinkRim[0]; float near = 99.0; for (int i = 0; i < ${SINKS}; i++) { vec2 q = p - uSinks[i].xy; float d = dot(q, q); if (d < near) { near = d; s = uSinks[i]; e = uSinkRim[i]; } }
+  vec2 q = p - s.xy; float d = max(0.004, length(q)), a = atan(q.y, q.x), in_ = d / (s.z * (1.0 + 0.13 * cos(2.0 * (a - e.x)) + 0.07 * sin(3.0 * a + e.y))), deep = log(d / s.z), turn = a / 6.283185;
+  vec2 out_ = q / d; float lod = log2(max(1.0, px / d * 420.0));      // (its own: across the seam of the turn the picture's would jump)
+  float arm = 3.0 * turn + 1.1 * deep + s.w + 0.06 * uSwirl, along = 0.42 * deep + 0.032 * uSwirl;
+  vec4 wide = texture2DLodEXT(uNoise, vec2(arm, along), lod), thin = texture2DLodEXT(uNoise, vec2(arm * 3.0, along * 2.0 + 0.3), lod + 1.5), grain = texture2DLodEXT(uNoise, vec2(arm * 5.0 + 0.5, along * 14.0), lod + 2.3);
+  float furrow = clamp(0.5 + 1.4 * (0.62 * wide.g + 0.38 * thin.b - 0.5), 0.0, 1.0); lean = normalize(vec2(-out_.y, out_.x) * 0.48 + out_ * 1.1) * (furrow - 0.5) * 1.5 * uSinkLook.x + out_ * 0.22 * smoothstep(0.0, 0.3, in_);
+  return vec3(in_, furrow, smoothstep(0.58, 0.72, grain.g * 0.7 + thin.g * 0.3));
+}
 // a ripple of sand, 0..1 over one: a long back and a short steep front
 float ridge(float u, float sharp) { float x = fract(u); return smoothstep(0.0, sharp, x) * smoothstep(1.0, sharp, x); }
 void main() {
@@ -110,16 +124,33 @@ void main() {
   vec4 a = texture2D(uNoise, p * 0.43 + 0.3), b = texture2D(uNoise, p * 1.9), c = texture2D(uNoise, p * 8.3), g = texture2D(uNoise, p * 27.0);
   float ragged = 0.7 * (b.g - 0.5) + 0.35 * (c.g - 0.5), black = smoothstep(0.42, 0.58, rock.r + 0.5 * ragged), stone = max(smoothstep(0.42, 0.58, rock.g + 0.5 * ragged), smoothstep(0.7, 0.58, n0.y + 0.2 * ragged) * smoothstep(0.05, 0.1, vAt.y) * smoothstep(0.01, 0.04, rock.g)) * (1.0 - black),      // (by the Comb, what stands steeper than sand can lie is stone)
     sand = 1.0 - max(black, stone), loose = rock.a * sand, cover = 1.0;
+  float split = 0.0, rill = 0.0, clod = 0.5, flow = 1.0;
   #ifdef RUN      // (sand that has run down a dune, laid over the ground: coast-slip.js. Dry, smooth but for its runs, torn at the edges, and worn away again until the ripples under it are back)
     black = stone = 0.0; sand = loose = 1.0; float up = vRun.y + 0.05 * (c.g - 0.5), wide = abs(vRun.x) + 0.35 * (b.g - 0.5) + 0.12 * (c.r - 0.5), back = smoothstep(BACK.x, BACK.y, vRun.w);
-    cover = smoothstep(0.0, 0.016, vHow.w - vRun.y + 0.09 * (c.g - 0.5) + 0.05 * (b.r - 0.5) - 0.006) * smoothstep(-0.03, 0.02, up) * smoothstep(1.0, 0.86, wide) * smoothstep(1.35 * back - 0.35, 1.35 * back, 0.5 + 0.9 * (b.g - 0.5) + 0.7 * (c.b - 0.5)); if (cover < 0.01) discard;
+    cover = smoothstep(0.0, 0.016, vHow.w - vRun.y + 0.09 * (c.g - 0.5) + 0.05 * (b.r - 0.5) - 0.006) * smoothstep(-0.03, 0.02, up) * smoothstep(1.0, 0.86, wide) * smoothstep(1.35 * back - 0.35, 1.35 * back, 0.5 + 0.9 * (b.g - 0.5) + 0.7 * (c.b - 0.5)); 
+    #ifdef SLIP      // (while it hums: the crest splits, crack behind crack, and sand trickles out of them in threads. Once it goes they are the scar it leaves)
+      split = splitAt(vRun, vHow.z, b, c) * (1.0 - back); rill = rillAt(vRun, vHow.z, c) * smoothstep(1.0, 0.6, goneAt(vRun.w) * 2.0);
+      float d0 = vHow.w - vRun.y; { vec4 q = texture2D(uNoise, vec2(vRun.x * 1.9 + vHow.z, d0 * 5.0 - vRun.w * 0.25)), q2 = texture2D(uNoise, vec2(vRun.x * 4.3 - vHow.z, d0 * 11.0 - vRun.w * 0.7)); clod = 0.6 * q.g + 0.4 * q2.b; }
+      flow = cover; float ahead = 0.75 * smoothstep(-0.06, 0.0, d0 + 0.05 * (c.g - 0.5)) * smoothstep(0.02, 0.0, d0) * smoothstep(0.02, 0.12, goneAt(vRun.w)) * min(1.0, 2.0 * (1.0 - goneAt(vRun.w))) * smoothstep(1.0, 0.8, wide);      // (its shadow runs ahead of it)
+      split = max(split, ahead * (1.0 - cover)); cover = max(cover, max(split, 0.9 * rill));
+    #endif
+    if (cover < 0.01) discard;
   #endif
   float level = smoothstep(0.72, 0.94, n0.y), sheer = 1.0 - smoothstep(0.45, 0.75, n0.y), fine = smoothstep(0.016, 0.003, px), h = vAt.y;
   // --- how wet it is. The sea has just been here (s ago), or the water under the sand is near
   float ago = h < 0.16 && tide.a < 1.5 ? sinceAt(tide, h + 0.003 * (c.g - 0.5) + 0.006 * (b.g - 0.5)) : 99.0, under = smoothstep(0.05, 0.004, h + 0.012 * (b.r - 0.5)) * smoothstep(1.4, 0.2, tide.a);
   float wet = max(max(exp(-max(0.0, ago) * 0.11), under * 0.8), smoothstep(0.02, -0.02, tide.a)), full = max(smoothstep(4.5, 0.4, ago), 0.55 * under);
   float pressed = smoothstep(0.1, 0.7, w.a) * sand; full *= 1.0 - 0.8 * pressed;
-  float gives = paint.b > 0.004 ? smoothstep(0.22, 0.95, paint.b + 1.3 * ragged + 0.7 * (a.r - 0.5)) * sand : 0.0; wet = max(wet, 0.62 * gives); full = max(full, gives * (0.25 + 0.75 * smoothstep(0.4, 0.56, b.r * 0.6 + c.r * 0.4 + 0.12 * gives)));      // (sand that gives way holds its water: no ripples, dark, and it shines)
+  float gives = 0.0, lip = 0.0, crumbs = 0.0; vec3 swirl = vec3(2.0, 0.5, 0.0); vec2 slope = vec2(0.0);
+  #ifndef RUN
+  if (paint.b > 0.004) {      // (its lip breaks off in bites: a step down into it, another where a slab has slumped, and cracks in the dry sand behind that will go next)
+    swirl = swirlAt(p, px, slope); float r = swirl.x + 0.3 * (b.g - 0.5) + 0.13 * (c.g - 0.5) + 0.03 * (g.g - 0.5), step_ = 0.86 + 0.1 * (a.g - 0.5), slab = smoothstep(0.42, 0.58, b.r); gives = smoothstep(1.02, 0.97, r) * sand;
+    lip = max((0.3 + 0.7 * smoothstep(0.35, 0.6, c.a * 0.4 + a.g * 0.6)) * smoothstep(0.86, 0.985, r) * smoothstep(1.02, 0.995, r), 0.75 * slab * smoothstep(step_ - 0.09, step_ - 0.01, r) * smoothstep(step_ + 0.02, step_, r));
+    { float k = abs(r - 1.1 - 0.12 * (a.b - 0.5)); lip = max(lip, 0.8 * smoothstep(0.022, 0.006, k) * smoothstep(0.46, 0.6, b.a)); }
+    crumbs = smoothstep(0.6, 0.7, c.b * 0.5 + g.b * 0.5) * smoothstep(0.62, 0.95, r) * gives; lip *= sand; slope *= gives; swirl.y = mix(0.5, swirl.y, gives); swirl.z *= gives;
+  }
+  #endif
+  wet = max(wet, 0.62 * gives); full = max(full, gives * (1.0 - 0.8 * crumbs) * (0.45 + 0.55 * smoothstep(0.6, 0.42, swirl.y)));      // (sand that gives way holds its water: no ripples, dark, and it shines)
   #ifdef RUN
     wet *= 0.25; full = 0.0;
   #endif
@@ -135,16 +166,25 @@ void main() {
     // where it has slid: runs of it, straight down
     float slid = smoothstep(0.88, 0.8, n0.y) * loose; if (slid > 0.0) { vec2 down = normalize(n0.xz + 1e-5); vec4 q = texture2D(uNoise, vec2(dot(p, vec2(-down.y, down.x)) * 5.2, dot(p, down) * 0.9)); bump += vec2(-down.y, down.x) * (q.g - 0.5) * 0.7 * slid * fine; tone += (q.b - 0.5) * 0.3 * slid; }
     #ifdef RUN
-      { vec2 over = vec2(-vHow.y, vHow.x); float go = vRun.y - 0.75 * vRun.z * goneAt(vRun.w); vec4 q = texture2D(uNoise, vec2(vRun.x * 0.9 + vHow.z, go * 0.7)), q2 = texture2D(uNoise, vec2(vRun.x * 2.7 - vHow.z, go * 2.1)); bump = over * ((q.g - 0.5) * 0.75 + (q2.g - 0.5) * 0.5) * fine; float on = 1.0 - goneAt(vRun.w); tone = (q.b - 0.5) * (0.5 + 0.7 * on) + (q2.b - 0.5) * (0.35 + 0.9 * on); crest = 0.0; }
+      { vec2 over = vec2(-vHow.y, vHow.x); float go = vRun.y - 0.75 * vRun.z * goneAt(vRun.w); vec4 q = texture2D(uNoise, vec2(vRun.x * 0.9 + vHow.z, go * 0.7)), q2 = texture2D(uNoise, vec2(vRun.x * 2.7 - vHow.z, go * 2.1)); bump = over * ((q.g - 0.5) * 0.75 + (q2.g - 0.5) * 0.5) * fine; float on = 1.0 - goneAt(vRun.w); tone = (q.b - 0.5) * (0.5 + 0.7 * on) + (q2.b - 0.5) * (0.35 + 0.9 * on); crest = 0.0;
+        #ifdef SLIP      // (its front rolls over itself, all lumps, and lies down as it stops)
+          float roll = smoothstep(0.2, 0.06, vHow.w - vRun.y) * smoothstep(0.0, 0.1, goneAt(vRun.w)) * min(1.0, 0.25 + 1.6 * on); tone += 2.4 * (clod - 0.5) * roll; bump += (vec2(clod, c.r) - 0.5) * 2.2 * roll * fine;
+        #endif
+      }
     #endif
-    bump += ((g.gb - 0.5) * 0.3 + (texture2D(uNoise, p * 61.0).gb - 0.5) * 0.34 * smoothstep(0.003, 0.0009, px)) * (1.0 - 0.6 * full) * sand * fine;
+    bump += slope * fine; tone += 1.5 * (swirl.y - 0.5) + 0.5 * crumbs; bump += ((g.gb - 0.5) * 0.3 + (texture2D(uNoise, p * 61.0).gb - 0.5) * 0.34 * smoothstep(0.003, 0.0009, px)) * (1.0 - 0.6 * full) * sand * fine;
   }
   vec3 col = mix(uSandA, uSandB, clamp(0.55 + 0.7 * (b.g - 0.5) + 0.5 * (a.g - 0.5) + 0.45 * crest + tone + 0.3 * (g.b - 0.5), 0.0, 1.0));
   col = mix(col, uSandC * (0.86 + 0.3 * b.g + 0.24 * crest), 0.75 * loose * (1.0 - wet)); float gloss = 0.0;
   // (dark grains gather in the troughs, and shell dust lies in drifts)
   col *= 1.0 - 0.3 * smoothstep(0.55, 0.75, c.a * 0.5 + g.g * 0.5) * smoothstep(0.1, -0.4, crest) * fine; col = mix(col, uFoamLow * 0.42, 0.35 * smoothstep(0.66, 0.78, g.b * 0.55 + b.a * 0.45) * smoothstep(0.02, 0.09, h) * (1.0 - loose) * fine * sand);
+  col *= mix(1.0, 0.6 + 0.8 * swirl.y, gives); col = mix(col, uSandC * 1.15, 0.8 * swirl.z * smoothstep(0.1, 0.45, swirl.x) * uSinkLook.z); col *= (1.0 - 0.62 * lip) * (1.0 - 0.6 * uSinkLook.y * gives * smoothstep(0.62, 0.05, swirl.x)) * (1.0 + 0.25 * smoothstep(1.0, 1.04, swirl.x) * smoothstep(1.16, 1.06, swirl.x) * sand);      // (grains that slide in, the shade under its lip, the dark it all goes down to, and its dry rim)
   #ifdef RUN      // (its rolling lip, fresh and pale, and the dark under that)
-    { float d = vHow.w - vRun.y + 0.09 * (c.g - 0.5) + 0.05 * (b.r - 0.5); col *= (1.0 + 0.3 * exp(-(d - 0.05) * (d - 0.05) * 900.0)) * (1.0 - 0.5 * smoothstep(0.026, 0.006, d)); }
+    { float d = vHow.w - vRun.y + 0.09 * (c.g - 0.5) + 0.05 * (b.r - 0.5); float some = 1.0; 
+      #ifdef SLIP
+        some = flow * smoothstep(0.0, 0.06, goneAt(vRun.w)); col = mix(col, uSandC * (0.8 + 0.9 * c.b), rill * (1.0 - some)); col *= (1.0 - 0.78 * split) * (1.0 - 0.75 * some * min(1.0, 2.0 * (1.0 - goneAt(vRun.w))) * smoothstep(0.62, 0.4, clod) * smoothstep(0.2, 0.05, vHow.w - vRun.y));
+      #endif
+      col *= (1.0 + 0.3 * some * exp(-(d - 0.05) * (d - 0.05) * 900.0)) * (1.0 - 0.5 * some * smoothstep(0.026, 0.006, d)); }
   #endif
   // the three rocks, where they lie bare: what stands up of them is coast-rocks.js
   vec3 rn = n0, w3 = facesOf(n0); float hole = 0.0;
@@ -166,7 +206,7 @@ void main() {
   // --- what the wet of it holds of the sky, and the jelly in that
   float film = full * smoothstep(0.9, 0.985, n0.y) * uSandLook.w, sheen = max(film, max(0.22 * wet * sand, gloss * 0.35));
   if (sheen > 0.01) {
-    vec3 wave = rippleAt(p) * (1.0 + 2.0 * gives), nw = normalize(mix(n, vec3((b.g - 0.5) * 0.03 - wave.x * 0.3, 1.0, (b.a - 0.5) * 0.03 - wave.y * 0.3), film * 0.94)), r = reflect(-v, nw); r.y = abs(r.y); float glance = 0.045 + 0.34 * gives * film + 0.955 * pow(1.0 - clamp(dot(nw, v), 0.0, 1.0), 4.2 - 1.8 * gives);
+    vec3 wave = rippleAt(p); wave.xy += 1.1 * slope; vec3 nw = normalize(mix(n, vec3((b.g - 0.5) * 0.03 - wave.x * 0.3, 1.0, (b.a - 0.5) * 0.03 - wave.y * 0.3), film * 0.94)), r = reflect(-v, nw); r.y = abs(r.y); float glance = 0.045 + 0.5 * gives * film + 0.955 * pow(1.0 - clamp(dot(nw, v), 0.0, 1.0), 4.2 - 1.8 * gives);
     vec3 to = uJ + vec3(0.0, 0.05, 0.0) - vAt; float miss = length(to - r * max(0.0, dot(to, r))); col = mix(col, col * 0.55, film * 0.6) + skyAt(r) * glance * sheen * (1.0 - 0.5 * dark) + uJellyColor * (smoothstep(0.05, 0.012, miss) * 0.16 + exp(-miss * 24.0) * 0.1) * film;
   }
   // grains that catch the light, each only from where it faces
