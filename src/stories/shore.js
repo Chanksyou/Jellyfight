@@ -96,12 +96,12 @@ story('shore/a-river-wakes-its-third', {
 });
 
 story('shore/act-3s-bugs-cope-with-the-ground', {
-  about: "Act 3's bugs come out here and no others; each of them reaches a jelly up on the stepped high ground from every side, never sinks into the salt on the way, and hits it there.",
+  about: "Act 3's bugs come out here, its Wasp nests and their wasps too, and no others; each that comes on its own reaches a jelly up on the stepped high ground from every side, never sinks into the salt on the way, and hits it there.",
   shore: true,
   setup() { fresh({ waves: true, bubbles: false, lash: false, elites: false, hurt: true }); },
   play() {
     const { run, enemies } = G(), L = shore().land, top = L.tops.find((t) => t.make === 'steps'), act3 = ['dragonfly', 'mantis', 'beetle'], out = new Set(), seen = {}; run.health = run.maxHealth = 1e5;
-    stand(...L.roads[0][30]); for (let i = 0; i < 20 && out.size < 3; i++) { run.t = 100; enemies.clear(); step(60 * 10, () => { for (const e of enemies.list) if (!e.dead) out.add(e.type); }); }      // (a Stag beetle comes in 4 of 10)
+    stand(...L.roads[0][30]); for (let i = 0; i < 20 && !act3.every((t) => out.has(t)); i++) { run.t = 100; enemies.clear(); step(60 * 10, () => { for (const e of enemies.list) if (!e.dead) out.add(e.type); }); }      // (a Stag beetle comes in 4 of 10)
     run.t = 1; run.spawnWaves = () => {};
     for (const type of act3) {
       enemies.clear(); stand(top.x, top.z);
@@ -111,7 +111,7 @@ story('shore/act-3s-bugs-cope-with-the-ground', {
       seen[type] = { sunk: r3(sunk), near: near.map(r3), hits: log.filter((d) => d.targetId === PLAYER).length };
     }
     delete run.spawnWaves; enemies.clear(); G().GAME.render();
-    return ok([...out].every((t) => act3.includes(t)) && out.size === 3 && Object.values(seen).every((s) => s.sunk < 0.012 && Math.max(...s.near) < 0.6 && s.hits > 0), { out: [...out], ...seen });
+    return ok([...out].every((t) => [...act3, 'nest', 'wasp'].includes(t)) && act3.every((t) => out.has(t)) && Object.values(seen).every((s) => s.sunk < 0.012 && Math.max(...s.near) < 0.6 && s.hits > 0), { out: [...out], ...seen });
   },
 });
 
