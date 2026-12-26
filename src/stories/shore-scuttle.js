@@ -28,10 +28,11 @@ story('shore/crabs-never-pop', {
   shore: true,
   setup,
   play() {
-    const Z = life(), C = colony(0.6), L = shore().land, view = shore().view, was = new Map(); let jump = 0, gone = 0, wet = 0, seen = 0;
+    // (a crab reaches 0.29 of its width up when drawn together, and sinks by 0.52 of it: from 0.77 of the way down none of it is above the salt)
+    const UNDER = 0.77, Z = life(), C = colony(0.6), L = shore().land, view = shore().view, was = new Map(); let jump = 0, gone = 0, wet = 0, seen = 0;
     step(3600, (i) => {
       if (i % 900 === 450) bus.emit('land', { pos: V(C.x, L.at(C.x, C.z), C.z), drop: 0.5 });
-      for (const c of Z.crabs) { if (!c.C.live) { was.delete(c); continue; } const w = was.get(c), inside = view.sees(c.x, c.y, c.z); if (inside) seen++; if (w) { if (inside && Math.hypot(w.x - c.x, w.z - c.z) > 0.014 && c.deep < 0.95) jump++; if (inside && w.inside && w.shown && !c.shown && w.deep < 0.9 && w.far < 1.9) gone++; w.x = c.x; w.z = c.z; w.deep = c.deep; w.shown = c.shown; w.inside = inside; w.far = c.shown ? G().tpc.camera.position.distanceTo(V(c.x, c.y, c.z)) : 9; } else was.set(c, { x: c.x, z: c.z, deep: c.deep, shown: c.shown, inside, far: 9 }); if (L.shore(c.x, c.z) < 0) wet++; }
+      for (const c of Z.crabs) { if (!c.C.live) { was.delete(c); continue; } const w = was.get(c), inside = view.sees(c.x, c.y, c.z); if (inside) seen++; if (w) { if (inside && Math.hypot(w.x - c.x, w.z - c.z) > 0.014 && c.deep < 0.95) jump++; if (inside && w.inside && w.shown && !c.shown && w.deep < UNDER && w.far < 1.75) gone++; w.x = c.x; w.z = c.z; w.deep = c.deep; w.shown = c.shown; w.inside = inside; w.far = c.shown ? G().tpc.camera.position.distanceTo(V(c.x, c.y, c.z)) : 9; } else was.set(c, { x: c.x, z: c.z, deep: c.deep, shown: c.shown, inside, far: 9 }); if (L.shore(c.x, c.z) < 0) wet++; }
       return false;
     });
     return done(ok(jump === 0 && gone === 0 && wet === 0 && seen > 3600, { jump, gone, wet, seen }));

@@ -22,10 +22,10 @@ const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease 
 const mid = (i) => (i + 0.5) * CELL - HALF, square = (x, z) => clamp(Math.floor((z + HALF) / CELL), 0, N - 1) * N + clamp(Math.floor((x + HALF) / CELL), 0, N - 1);
 
 const MANY = 38;                     // the most colonies
-const LIVE = 1.7, FAR = 2.3;         // m from where the player looks: colonies within this go about their lives; and from the eye: none is drawn beyond this (it is a speck there)
+const LIVE = 1.7, FAR = 2.1;         // m from where the player looks: colonies within this go about their lives; and from the eye: none is drawn beyond this (it is a speck there)
 const LINES = 7, PELLET = 0.0068;    // the lines a crab feeds along, all round its hole; m from one pellet to the next
-const FINE = 14, COARSE = 28, LYING = 104;   // the most crabs drawn finely, and coarsely, and the most that lies on the ground
-const EACH = 24, LIE = 8;            // numbers a crab, and a thing that lies there
+const FINE = 11, COARSE = 36, LYING = 120;   // the most crabs drawn finely, and coarsely, and the most that lies on the ground
+const EACH = 24, LIE = 12;           // numbers a crab, and a thing that lies there
 const SIZE = LOOK.num('shore-scuttle-size', 0.038);      // m: how wide the biggest stand, across the legs
 const BEAT = 0.62;                   // s: one lift of a waving claw
 
@@ -54,7 +54,7 @@ function crabShape(fine) {
     lump(fine ? [0, 0.3, 0.72, 1] : [0, 0.5, 1], fine ? 5 : 4, (u) => { const s = Math.sin(Math.PI * clamp(u, 0, 1)); return [0.05 * s ** 0.6 * (1.2 - 0.5 * u), 0.075 * s ** 0.6 * (1.15 - 0.6 * u), 0.22 * u]; }, [3, side, 0]);
     if (fine) limb([0, 0.5, 1], (u) => (u > 0.9 ? 0 : 0.028), 4, side, 0);
     if (fine) limb([0, 1], () => 0.014, 5, side, 0);
-    lump([0, 0.5, 1], fine ? 4 : 3, (u) => { const s = Math.sin(Math.PI * clamp(u, 0, 1)); return [0.03 * s, 0.04 * s, 0.056 * (u - 0.5)]; }, [6, side, 0]);
+    if (fine) lump([0, 0.5, 1], 4, (u) => { const s = Math.sin(Math.PI * clamp(u, 0, 1)); return [0.03 * s, 0.04 * s, 0.056 * (u - 0.5)]; }, [6, side, 0]);
   }
   lump([0, 0.5, 1], 4, (u) => { const s = Math.sin(Math.PI * clamp(u, 0, 1)); return [0.085 * s, 0.075 * s, 0.17 * (u - 0.5)]; }, [7, 0, 0]);
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(out, 3)); g.setAttribute('aPart', new THREE.Float32BufferAttribute(part, 4)); g.setIndex(ix);
@@ -141,7 +141,7 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-// What lies on the ground, each a small sheet that takes the ground's shape. aAt: where (x, z), how wide, what (0 a hole and the pellets round it, 1 a crab's shade, 2 crumbs)
+// What lies on the ground, each a small sheet that takes the ground's shape. aAt: where (x, z), how wide, what (0 a hole and the pellets round it, up to 0.4 the more bog mud it is dug in; 1 a crab's shade, 2 crumbs)
 //   a hole   aHow: how wide, how far on its owner is with its lines (0..LINES), a number of its own, its heap (0..1) · aWay: which way its first line goes, how long they are, how they bend, how much of it shows
 //   shade    aHow: how strong                       crumbs   aHow: how many are left, of how many, a number of its own
 const LIES_VERTEX = /* glsl */`
@@ -185,25 +185,25 @@ void main() {
   if (kind > 1.5) {
     for (float i = 0.0; i < 6.0; i++) { if (i >= vA.y) break; float a = i * 2.4 + vA.w * 40.0, l = vC.z * 0.75 * sqrt((i + 0.6) / 6.0); vec2 e = vQ - vec2(sin(a), cos(a)) * l; float t = a * 3.0; e = vec2(e.x * cos(t) - e.y * sin(t), e.x * sin(t) + e.y * cos(t)) * vec2(1.0, 1.5); lump(e, 0.0036 * (0.75 + 0.5 * dice(i, vA.w)), px, uCrumb, 1.0); }
   } else {
-    float R = vA.y, fed = vA.z, own = vA.w, a = atan(vQ.x, vQ.y), len = vB.z;
+    vec3 salt = uSalt_ * mix(vec3(1.0), vec3(0.2, 0.185, 0.17), min(1.0, kind * 2.5)); float R = vA.y, fed = vA.z, own = vA.w, a = atan(vQ.x, vQ.y), len = vB.z;
     if (R > 0.0004) {
       float edge = R * (1.0 + 0.09 * sin(a * 3.0 + own * 40.0) + 0.06 * sin(a * 5.0 + own * 90.0)), d = r - edge; vec4 g = texture2D(uNoise, vQ * 9.0 + own);
       // what was dug out lies round it as a low crumbly bank, lit on the side by the moon and dark on the other; the salt is damp there
       lay(vec3(0.0), 0.3 * smoothstep(R * 2.0, 0.0, d) * (0.6 + 0.6 * g.g));
       float bank = smoothstep(R * 1.3, R * 0.1, d) * (0.35 + 1.1 * g.b); vec2 out_ = vQ / max(r, 1e-5); float turn = dot(out_, normalize(uMoonDir.xz)) * mix(-0.9, 1.0, smoothstep(0.0, R * 0.6, d)) + (g.g - 0.5) * 2.0;
-      lay(uSalt_ * lightOn(vAt, normalize(vec3(out_.x * 0.5, 1.0, out_.y * 0.5) + vec3(uMoonDir.x, 0.0, uMoonDir.z) * turn * 0.5), dark, 1.0), 0.45 * bank * smoothstep(-0.2, 0.9, turn)); lay(vec3(0.0), 0.35 * bank * smoothstep(0.2, -0.9, turn));
+      lay(salt * lightOn(vAt, normalize(vec3(out_.x * 0.5, 1.0, out_.y * 0.5) + vec3(uMoonDir.x, 0.0, uMoonDir.z) * turn * 0.5), dark, 1.0), 0.45 * bank * smoothstep(-0.2, 0.9, turn)); lay(vec3(0.0), 0.35 * bank * smoothstep(0.2, -0.9, turn));
       // down in it: how far down the eye meets its wall
-      float in_ = smoothstep(max(px, R * 0.12), -max(px, R * 0.06), d); if (in_ > 0.0) { vec2 h = eye.xz / max(0.25, eye.y); float q = dot(h, h) + 1e-4, b = dot(vQ, h), t = (b + sqrt(max(0.0, b * b + q * max(0.0, edge * edge - r * r)))) / q; lay(uSalt_ * 0.7 * lightOn(vAt, vec3(0.0, 1.0, 0.0), 0.6, 0.6) * exp(-t / (R * 0.5)), in_); }
+      float in_ = smoothstep(max(px, R * 0.12), -max(px, R * 0.06), d); if (in_ > 0.0) { vec2 h = eye.xz / max(0.25, eye.y); float q = dot(h, h) + 1e-4, b = dot(vQ, h), t = (b + sqrt(max(0.0, b * b + q * max(0.0, edge * edge - r * r)))) / q; lay(salt * 0.7 * lightOn(vAt, vec3(0.0, 1.0, 0.0), 0.6, 0.6) * exp(-t / (R * 0.5)), in_); }
     }
     // the lines it has fed along, out from the hole, and the pellets in a row down either side of each
     if (len > 0.0 && r > R * 1.5 && r < len) {
       float step_ = 6.28318 / ${LINES.toFixed(1)}, b = (a - vB.y - vB.w * r / len) / step_, i = floor(b + 0.5), line = mod(i, ${LINES.toFixed(1)}), w = (b - i - 0.5 * (fract(own * 5.3 + line * 0.414) - 0.5)) * step_ * r, age = mod(fed - line, ${LINES.toFixed(1)}), from = R * 1.7; len *= 0.62 + 0.38 * fract(own * 13.7 + line * 0.618); float n = floor((r - from) / ${PELLET}), side = w < 0.0 ? -1.0 : 1.0;
       float o = dice(n + line * 13.0, own + side), o2 = dice(n * 1.7 + line * 7.0, own - side), at = from + (n + 0.5 + 0.3 * (o - 0.5)) * ${PELLET}, reach = age < 1.0 ? mix(from, len, age) : len, on = step(0.0, n) * step(at, reach - 0.004) * smoothstep(${(LINES - 1).toFixed(1)}, ${(LINES - 2).toFixed(1)}, age);
-      if (on > 0.0) lump(vec2(w - side * (0.0044 + 0.002 * (o2 - 0.5)), r - at), 0.0017 + 0.0012 * o * o2 + 0.0003 * o, px, uSalt_ * (0.66 + 0.26 * o2), on);
+      if (on > 0.0) lump(vec2(w - side * (0.0044 + 0.002 * (o2 - 0.5)), r - at), 0.0017 + 0.0012 * o * o2 + 0.0003 * o, px, salt * (0.66 + 0.26 * o2), on);
       float furrow = age < 1.0 ? smoothstep(reach, reach - 0.006, r) : smoothstep(len, len - 0.012, r) * smoothstep(${(LINES - 1).toFixed(1)}, ${(LINES - 2).toFixed(1)}, age); lay(vec3(0.0), 0.2 * furrow * smoothstep(0.0035, 0.0, abs(w)) * step(0.0, n));      // (and the salt is scraped between them)
     }
     // its heap of what it has carried out
-    if (vB.x > 0.02) { float h = vB.y + 0.45 + vB.w * 0.3; vec2 m = vec2(sin(h), cos(h)) * (R * 2.6 + 0.004), q = vQ - m; if (dot(q, q) < 0.0004) for (float i = 0.0; i < 8.0; i++) { if (i >= vB.x * 8.0) break; float t = i * 2.4 + own * 30.0; lump(q - vec2(sin(t), cos(t)) * 0.0042 * sqrt(i), 0.0032 + 0.0012 * dice(i, own), px, uSalt_ * (0.85 + 0.25 * dice(own, i)), min(1.0, vB.x * 8.0 - i)); } }
+    if (vB.x > 0.02) { float h = vB.y + 0.45 + vB.w * 0.3; vec2 m = vec2(sin(h), cos(h)) * (R * 2.6 + 0.004), q = vQ - m; if (dot(q, q) < 0.0004) for (float i = 0.0; i < 8.0; i++) { if (i >= vB.x * 8.0) break; float t = i * 2.4 + own * 30.0; lump(q - vec2(sin(t), cos(t)) * 0.0042 * sqrt(i), 0.0032 + 0.0012 * dice(i, own), px, salt * (0.75 + 0.25 * dice(own, i)), min(1.0, vB.x * 8.0 - i)); } }
   }
   vec2 m = onMap(vAt.xz); vec3 col = sum.a > 0.0 ? sum.rgb / sum.a : vec3(0.0); col = mix(col, mistLit(vec3(0.0)), mistAt(vAt, 0.0, texture2D(uGlowMap, m).a)); col = mix(col, hazeOf(-eye), hazeAt(far)); gl_FragColor = vec4(col, sum.a * show);
   #include <tonemapping_fragment>
@@ -273,11 +273,11 @@ export class Scuttle {
   }
   // one of them: its holes, each with room to feed round it. A few stand empty
   colony(p, random) {
-    const { land, here } = this.ctx, holes = [], C = { x: 0, z: 0, r: 0, holes, ways: [], tone: random(), live: false, near: 9, out: 0, wave: 3 + 6 * random(), run: 0 };
+    const { land, here, stain } = this.ctx, holes = [], C = { x: 0, z: 0, r: 0, holes, ways: [], tone: random(), live: false, near: 9, out: 0, wave: 3 + 6 * random(), run: 0 };
     for (let t = 0; t < 1800 && holes.length < 27; t++) {
       const a = random() * TAU, d = 0.36 * Math.sqrt(random()) * (0.86 + 0.14 * Math.sin(3 * a + p.x * 9)), x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d, gap = 0.074 + 0.03 * random();
       if (this.may(x, z) !== 2 || here(x, z).crack < 0.014 || land.slope(x, z) > 0.28 || holes.some((h) => hypot(h.x - x, h.z - z) < gap) || !this.flat(x, z)) continue;
-      holes.push({ x, z, y: land.at(x, z), r: 0.008, own: random(), turn: random() * TAU, bend: (random() - 0.5) * 0.9, len: 0, fed: random() * LINES, heap: random() * 0.7, open: 1, owner: null, C, pit: false });
+      holes.push({ x, z, y: land.at(x, z), r: 0.008, own: random(), turn: random() * TAU, bend: (random() - 0.5) * 0.9, len: 0, fed: random() * LINES, heap: random() * 0.7, open: 1, owner: null, C, pit: false, mud: smooth(0.26, 0.55, stain(x, z)) });
     }
     if (holes.length < 7) return null;
     for (const h of holes) { let len = 0.066; for (const o of holes) if (o !== h) len = Math.min(len, 0.6 * hypot(o.x - h.x, o.z - h.z)); for (let i = 0; i < 12; i++) for (const l of [0.03, 0.05, 0.066]) if (!this.may(h.x + Math.cos(i * TAU / 12) * l, h.z + Math.sin(i * TAU / 12) * l)) len = Math.min(len, l - 0.012); h.len = Math.max(0.026, len); }
@@ -294,7 +294,7 @@ export class Scuttle {
 
   // a new night: every one by its own hole, most of them out
   deal() {
-    const r = this.random = rng(this.ctx.seed * 173 + 9); this.crabs = []; this.crumbs = Array.from({ length: 4 }, () => ({ x: 0, z: 0, left: 0, max: 0, own: 0, t: 0, show: 0 })); this.pits = Array.from({ length: 14 }, () => ({ x: 0, z: 0, y: 0, r: 0.008, own: 0, turn: 0, bend: 0, len: 0, fed: 0, heap: 0, open: 0, owner: null, C: null, pit: true }));
+    const r = this.random = rng(this.ctx.seed * 173 + 9); this.crabs = []; this.crumbs = Array.from({ length: 4 }, () => ({ x: 0, z: 0, left: 0, max: 0, own: 0, t: 0, show: 0 })); this.pits = Array.from({ length: 14 }, () => ({ x: 0, z: 0, y: 0, r: 0.008, own: 0, turn: 0, bend: 0, len: 0, fed: 0, heap: 0, open: 0, owner: null, C: null, pit: true, mud: 0 }));
     this.band = null; this.next = 7; this.spats = 0; this.since = 9; this.ids = 1; for (const a of [...this.alarms, ...this.waves]) a.t = 9;
     this.told = { alarms: 0, waves: 0, spats: 0, bands: 0, arrived: 0, fetched: 0, dug: 0, tidied: 0 };      // (of this night: stories count these)
     for (const C of this.colonies) {
@@ -342,7 +342,7 @@ export class Scuttle {
     if (c.hole && hypot(c.hole.x - c.x, c.hole.z - c.z) < 0.15) { c.den = c.hole; c.job = 'run'; return; }
     let best = null, d = 0.1; for (const C of this.live_) if (hypot(C.x - c.x, C.z - c.z) < C.r + 0.1) for (const h of C.holes) if (!h.owner && h.open > 0.9) { const l = hypot(h.x - c.x, h.z - c.z); if (l < d) { d = l; best = h; } }
     if (best) { best.owner = c; c.den = best; c.job = 'run'; return; }
-    for (const p of this.pits) if (!p.owner && p.open < 0.02) { p.owner = c; p.x = c.x; p.z = c.z; p.y = c.y; p.r = 0.27 * c.S; p.own = c.own; p.open = 0.02; c.den = p; c.job = 'dig'; c.t = 0; c.spin = 9 * (c.own < 0.5 ? 1 : -1); this.told.dug++; this.say('scuttle-dig', c.x, c.z, 0.3); return; }
+    for (const p of this.pits) if (!p.owner && p.open < 0.02) { p.owner = c; p.x = c.x; p.z = c.z; p.y = c.y; p.r = 0.27 * c.S; p.own = c.own; p.mud = c.hole ? c.hole.mud : 0; p.open = 0.02; c.den = p; c.job = 'dig'; c.t = 0; c.spin = 9 * (c.own < 0.5 ? 1 : -1); this.told.dug++; this.say('scuttle-dig', c.x, c.z, 0.3); return; }
     if (c.hole) { c.den = c.hole; c.job = 'run'; } else { c.job = c.band ? 'march' : 'idle'; c.wait = 0.5; }
   }
 
@@ -503,23 +503,23 @@ export class Scuttle {
     this.fine = buffer(FINE, EACH); this.coarse = buffer(COARSE, EACH); const a = crabShape(true), b = crabShape(false); put(a, this.fine, names); put(b, this.coarse, names); this.each = { fine: a.index.count / 3, coarse: b.index.count / 3 };
     this.fineMesh = add('scuttle crabs', a, crab, -1.45); this.coarseMesh = add('scuttle crabs far off', b, crab, -1.45);
     const g = new THREE.InstancedBufferGeometry(), at = [], ix = []; for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { at.push(i / 1.5 - 1, 0, j / 1.5 - 1); if (i < 3 && j < 3) { const k = j * 4 + i; ix.push(k, k + 4, k + 5, k, k + 5, k + 1); } }
-    g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setIndex(ix); this.lies = buffer(LYING, 12); put(g, this.lies, ['aAt', 'aHow', 'aWay']); this.liesMesh = add('scuttle ground', g, { vertexShader: LIES_VERTEX, fragmentShader: LIES_FRAGMENT, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }, -1.55);
+    g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setIndex(ix); this.lies = buffer(LYING, LIE); put(g, this.lies, ['aAt', 'aHow', 'aWay']); this.liesMesh = add('scuttle ground', g, { vertexShader: LIES_VERTEX, fragmentShader: LIES_FRAGMENT, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }, -1.55);
   }
-  lie(n, x, z, wide, what, a, b, c, d, e, f, g, h) { const A = this.lies.array, o = n * 12; A[o] = x; A[o + 1] = z; A[o + 2] = wide; A[o + 3] = what; A[o + 4] = a; A[o + 5] = b; A[o + 6] = c; A[o + 7] = d; A[o + 8] = e; A[o + 9] = f; A[o + 10] = g; A[o + 11] = h; return n + 1; }
+  lie(n, x, z, wide, what, a, b, c, d, e, f, g, h) { const A = this.lies.array, o = n * LIE; A[o] = x; A[o + 1] = z; A[o + 2] = wide; A[o + 3] = what; A[o + 4] = a; A[o + 5] = b; A[o + 6] = c; A[o + 7] = d; A[o + 8] = e; A[o + 9] = f; A[o + 10] = g; A[o + 11] = h; return n + 1; }
   draw(view) {
-    const { camera } = view, sees = view.sees, eye = camera.matrixWorld.elements, ex = eye[12], ey = eye[13], ez = eye[14]; let fine = 0, coarse = 0, n = 0; if (!sees) return;
+    const { camera } = view, sees = view.sees, eye = camera.matrixWorld.elements, ex = eye[12], ey = eye[13], ez = eye[14]; let fine = 0, coarse = 0, n = 0; if (!sees) return; this.left = 0;
     const most = LYING - FINE - COARSE;      // (room for the shade of every crab)
-    for (const C of this.live_) for (const h of C.holes) { if (n >= most) break; const far = hypot(h.x - ex, h.y - ey, h.z - ez); if (far < FAR && sees(h.x, h.y, h.z, 0.12)) n = this.lie(n, h.x, h.z, h.len + 0.008, 0, h.r, h.fed, h.own, h.heap, h.turn, h.len, h.bend, smooth(FAR, FAR - 0.6, far)); }
-    for (const p of this.pits) if (n < LYING && p.open > 0.01 && sees(p.x, p.y, p.z, 0.1)) n = this.lie(n, p.x, p.z, p.r * 3.2, 0, p.r * smooth(0, 1, p.open), 0, p.own, 0, 0, 0, 0, Math.min(1, p.open * 3));
+    for (const C of this.live_) for (const h of C.holes) { if (n >= most) break; const far = hypot(h.x - ex, h.y - ey, h.z - ez); if (far < FAR && sees(h.x, h.y, h.z, 0.12)) n = this.lie(n, h.x, h.z, h.len + 0.008, 0.4 * h.mud, h.r, h.fed, h.own, h.heap, h.turn, h.len, h.bend, smooth(FAR, FAR - 0.6, far)); }
+    for (const p of this.pits) if (n < LYING && p.open > 0.01 && sees(p.x, p.y, p.z, 0.1)) n = this.lie(n, p.x, p.z, p.r * 3.2, 0.4 * p.mud, p.r * smooth(0, 1, p.open), 0, p.own, 0, 0, 0, 0, Math.min(1, p.open * 3));
     for (const F of this.crumbs) if (n < LYING && F.show > 0 && F.left > 0) n = this.lie(n, F.x, F.z, 0.026, 2, F.left, F.max, F.own, 0, 0, 0, 0, F.show);
     for (const C of this.live_) for (const c of C.crabs) {
-      c.shown = false; if (c.deep > 0.985) continue; const far = hypot(c.x - ex, c.y - ey, c.z - ez); if (far > FAR || !sees(c.x, c.y, c.z, 0.06)) continue; const near = far < 1.3 && fine < FINE; if (!near && coarse >= COARSE) continue; c.shown = true;
+      c.shown = false; if (c.deep > 0.985) continue; const far = hypot(c.x - ex, c.y - ey, c.z - ez); if (far > FAR || !sees(c.x, c.y, c.z, 0.06)) continue; const near = far < 1.2 && fine < FINE; if (!near && coarse >= COARSE) { this.left++; continue; } c.shown = true;
       const E = near ? this.fine.array : this.coarse.array, o = (near ? fine++ : coarse++) * EACH, S = c.S * smooth(FAR, FAR - 0.35, far);
       _q.setFromUnitVectors(_up, _n.set(-c.gx, 1, -c.gz).normalize()).multiply(_turn.setFromAxisAngle(_up, c.yaw)).multiply(_roll.setFromAxisAngle(_z, c.tilt - c.dx * 1.6 * c.deep * (1 - c.deep) * c.go));
       E[o] = c.x; E[o + 1] = c.y - 0.52 * S * c.deep; E[o + 2] = c.z; E[o + 3] = S; _q.toArray(E, o + 4); E[o + 8] = c.walk % 64; E[o + 9] = c.go * (1 - c.deep); E[o + 10] = c.dx; E[o + 11] = c.dz; E[o + 12] = c.waving < 0 ? 0 : (c.waving / BEAT) % 1; E[o + 13] = c.feed; E[o + 14] = smooth(0.08, 0.55, c.deep); E[o + 15] = c.eyes; E[o + 16] = c.own; E[o + 17] = c.tone; E[o + 18] = c.load < 0.02 ? 0 : c.crumb ? 1 + c.load : c.load * 0.99; E[o + 19] = c.hand; E[o + 20] = c.push; E[o + 21] = c.stride; E[o + 22] = c.look; E[o + 23] = c.crouch;
       if (n < LYING) n = this.lie(n, c.x, c.z, S * 0.62, 1, 1 - smooth(0.1, 0.6, c.deep), 0, 0, 0, 0, 0, 0, 1);
     }
-    this.fineMesh.geometry.instanceCount = fine; this.coarseMesh.geometry.instanceCount = coarse; this.liesMesh.geometry.instanceCount = n; upload(this.fine, fine * EACH); upload(this.coarse, coarse * EACH); upload(this.lies, n * 12);
+    this.fineMesh.geometry.instanceCount = fine; this.coarseMesh.geometry.instanceCount = coarse; this.liesMesh.geometry.instanceCount = n; upload(this.fine, fine * EACH); upload(this.coarse, coarse * EACH); upload(this.lies, n * LIE);
   }
 }
 
