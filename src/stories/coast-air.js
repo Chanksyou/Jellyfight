@@ -18,7 +18,7 @@ function alone(n) {
   S.look = () => { P.y = Math.max(0, land.at(P.x, P.z)); const o = 0.595 * Math.cos(1.05); cam.position.set(P.x + Math.sin(S.yaw) * o, P.y + 0.07 + 0.595 * Math.sin(1.05), P.z + Math.cos(S.yaw) * o); cam.lookAt(P.x, P.y + 0.07, P.z); cam.updateMatrixWorld(); };
   // how large a thing of `size` m is in a phone's picture (px of 390), 0 if it is out of it or behind the land
   S.seen = (x, y, z, size) => { at.set(x, y, z); const e = cam.position, d = at.distanceTo(e); at.project(cam); if (at.z > 1 || Math.abs(at.x) > 0.97 || Math.abs(at.y) > 0.97) return 0; for (let i = 1; i < 16; i++) { const u = i / 16; if (land.at(e.x + (x - e.x) * u, e.z + (z - e.z) * u) > e.y + (y - e.y) * u + 0.02) return 0; } return size * 390 / (2 * Math.tan(Math.PI / 6) * d); };
-  S.frame = () => { S.t += 1 / 60; wind.set(S.t); swell.set(S.t, 0, 0); S.look(); A.update(1 / 60, { player: { position: P }, bugs: [], camera: cam }); };
+  S.frame = (bugs = []) => { S.t += 1 / 60; wind.set(S.t); swell.set(S.t, 0, 0); S.look(); A.update(1 / 60, { player: { position: P }, bugs, camera: cam }); };
   return S;
 }
 
@@ -72,6 +72,17 @@ story('coast/the-air-makes-room', {
     // what a landing sends up
     const send = (x, z) => { for (const b of A.bits) b.life = 0; const n = A.kick(x, land.at(x, z), z, 6); return [n, A.bits.filter((b) => b.life > 0 && b.spark).length]; }, dry = send(s[0], s[2]), rock = land.tops.find((t) => t.make === 'columns'), stone = send(rock.x, rock.z); let wet = null; for (let a = 0; a < 6.3 && !wet?.[1]; a += 0.1) wet = send(Math.cos(a) * 0.75, Math.sin(a) * 0.75);
     return ok(came && went < 60 * 25 && close > 0.05 && burst === 1 && after > before && !crossed && calm < 0.7 && by > 0.05 && dry[0] === 6 && dry[1] === 0 && wet[1] > 0 && stone[0] === 0 && !!e, { came, close: r2(close), burst: r2(burst), before: r2(before), after: r2(after), crossed, calm: r2(calm), by: r2(by), dry, wet, stone });
+  },
+});
+
+story('coast/the-air-is-still-in-a-fight', {
+  about: 'While an Elite is awake, or a Boss stands, the flock stays out over the sea and none of the coast\'s small voices is heard, however far off it is; an Elite asleep, or a beaten one, changes nothing.',
+  coast: true,
+  setup() { start(); },
+  play() {
+    const out = {}, time = (bugs) => { const S = alone(7), A = S.A, heard = record('coast_sound'); let over = 0; A.lead.wait = 0; for (let i = 0; i < 45 * 60; i++) { S.frame(bugs); if (A.lead.mode === 'over') over++; } return [over, heard.length]; }, pos = V(9, 0, 9);
+    out.elite = time([{ proxy: { awake: true }, pos }]); out.boss = time([{ proxy: {}, boss: true, pos }]); out.asleep = time([{ proxy: { awake: false }, pos }]); out.beaten = time([{ proxy: { awake: true }, dead: true, pos }]);
+    return ok([out.elite, out.boss].every(([over, heard]) => !over && !heard) && [out.asleep, out.beaten].every(([over, heard]) => over && heard > 5), out);
   },
 });
 

@@ -10,7 +10,7 @@
 //   the voices   every few seconds something is heard, and never the same twice running: a bird a long way off, wet sand ticking as it dries, a gust going by, and each high ground's answer to the wind
 //                (coast-sound.js has what each is)
 //
-// (The sand that smokes along the ground in a gust is drawn by the ground itself, coast-sand.js `uBlown`.) None of it harms or helps, and all of it steps back while a bug is near the jelly.
+// (The sand that smokes along the ground in a gust is drawn by the ground itself, coast-sand.js `uBlown`.) None of it harms or helps, and all of it steps back while a bug is near the jelly; in an Elite's fight, or the Boss's, its voices are still.
 // What drifts is kept within REACH of what the camera looks at and is faded out before the edge of that, so nothing is ever seen to come or go. Costs: four draws, and one upload each.
 import * as THREE from 'three';
 import { LOOK } from './look.js';
@@ -181,7 +181,7 @@ export class Air {
 
   // a new night, from its beginning
   sleep() {
-    const r = this.random = rng(this.seed * 97 + 11); this.t = 0; this.calm = 1; this.near = false; this.slow = 0; this.idle = 0.4; this.moved = 0; this.say = 1.6; this.last = ''; this.rested = {};
+    const r = this.random = rng(this.seed * 97 + 11); this.t = 0; this.calm = 1; this.near = this.fight = false; this.slow = 0; this.idle = 0.4; this.moved = 0; this.say = 1.6; this.last = ''; this.rested = {};
     for (const h of this.haar) this.lay(h, true); for (const l of this.lights) this.loose(l, true); for (const b of this.bits) b.life = 0;
     const [x, z] = this.sites[0], L = this.lead = { x, y: 0.4, z, yaw: r() * TAU, turn: 0, bank: 0, vy: 0, v: FLOCK.sea, site: 0, side: 1, flip: 3, mode: 'sea', way: [], wait: FLOCK.first, fright: 0, burst: 0,      // (fright: how scared they are just now; burst: how far apart that has thrown them)
       left: 0, n: 0, heard: false };
@@ -209,7 +209,7 @@ export class Air {
     if (this.jx === undefined || Math.hypot(P.x - this.jx, P.z - this.jz) > 1) this.reset(P);      // (it has been put somewhere else)
     if (dt > 0) {
       dt = Math.min(dt, 0.05); this.t += dt;
-      if ((this.slow -= dt) <= 0) { this.slow = 0.15; this.near = bugs.some((b) => !b.dead && !b.proxy && Math.hypot(b.pos.x - P.x, b.pos.z - P.z) < FLOCK.clear); }
+      if ((this.slow -= dt) <= 0) { this.slow = 0.15; this.fight = bugs.some((b) => !b.dead && (b.boss || b.proxy?.awake)); this.near = this.fight || bugs.some((b) => !b.dead && !b.proxy && Math.hypot(b.pos.x - P.x, b.pos.z - P.z) < FLOCK.clear); }      // (fight: an Elite's, awake, or the Boss's, wherever it stands)
       this.calm += ((this.near ? 0.55 : 1) - this.calm) * ease(1.2, dt); this.mid.w = this.calm;
       this.drift(dt, P); this.fly(dt, P); this.leap(dt, P, player); this.speak(dt, P);
     }
@@ -285,7 +285,7 @@ export class Air {
 
   // --- the voices. Each: how often it is likely here, where it comes from. The next is never more than 6 s off
   speak(dt, P) {
-    if ((this.say -= dt) > 0) return; const r = this.random, { land, wind } = this; this.say = 3 + 3 * r(); const h = land.at(P.x, P.z), g = wind.at(P.x, P.z), far = (d) => { const [x, z] = this.sites[(r() * this.sites.length) | 0], l = Math.hypot(x - P.x, z - P.z); return { x: P.x + (x - P.x) / l * d, y: 0.5, z: P.z + (z - P.z) / l * d }; }, by = (d) => { const a = r() * TAU; return { x: P.x + Math.cos(a) * d, y: h, z: P.z + Math.sin(a) * d }; }, deck = [];
+    if ((this.say -= dt) > 0 || this.fight) return; const r = this.random, { land, wind } = this; this.say = 3 + 3 * r(); const h = land.at(P.x, P.z), g = wind.at(P.x, P.z), far = (d) => { const [x, z] = this.sites[(r() * this.sites.length) | 0], l = Math.hypot(x - P.x, z - P.z); return { x: P.x + (x - P.x) / l * d, y: 0.5, z: P.z + (z - P.z) / l * d }; }, by = (d) => { const a = r() * TAU; return { x: P.x + Math.cos(a) * d, y: h, z: P.z + Math.sin(a) * d }; }, deck = [];
     const put = (kind, much, pos, rest = 0) => { if (much > 0 && kind !== this.last && this.t > (this.rested[kind] ?? -99) + rest) deck.push([kind, much, pos]); };
     put('far-plover', 0.9 * this.calm, far(5), 9); put('far-terns', 0.6 * this.calm, far(6), 14); put('wet-ticks', h < 0.05 || Math.hypot(P.x, P.z) < FLAT ? 1.4 : 0.35, by(0.4)); put('gust-by', 0.35 + 1.6 * g, { x: P.x - wind.x * 0.6, y: h, z: P.z - wind.z * 0.6 }, 5);
     for (const t of land.tops) { const d = Math.hypot(t.x - P.x, t.z - P.z); put({ columns: 'columns-breathe', dune: 'crest-smokes', comb: 'comb-horn' }[t.make], 0.5 + 1.2 * smooth(3.2, 1, d) + 0.6 * wind.at(t.x, t.z), { x: t.x, y: t.y, z: t.z }, 17); }
