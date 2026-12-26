@@ -1,3 +1,0 @@
-Short: The Broodkeeper whips his tail, lunges and chains his attacks.
-
-makes the Broodkeeper fight like the last act. He is a quarter larger and moves as one ribbon, each part of him following the one before, with his tail off the ground. His bite lunges now. New attack: he flips head over tail and cracks his tail down three times, five when angry. Angry, he bites twice, strikes from three places in the weed, swings twice, and his spines fly when he uncurls. He feints, hisses and roars between attacks. His Health goes from 320 to 450, his hits do 1 to 2 more, and he rests half as long when angry.
