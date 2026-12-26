@@ -2986,6 +2986,13 @@ export const sfx = {
     swell('sawtooth', [220 * j, 170 * j, 120 * j], 1.5, 0.04, { peak: 0.3, out: creak.out });
     [1175, 1568, 2349].forEach((f, i) => swell('sine', [f * j * 0.97, f * j], 1.3, 0.018, { delay: 1.1 + i * 0.12, peak: 0.85 }));
   },
+  // a soldier's light in its side: 'offer' the wood splitting over it and a small glass call, 'free' out it comes, 'guard' it takes a hit and goes out
+  tangleLight(what) {
+    if (!ready() || !gap('tangleLight-' + what, 150)) return; const j = jitter(0.03);
+    if (what === 'offer') { noise(2100 * j, 1.5, 0.05, 0.10, 'bandpass'); patter(3, 0.03, 0.15, 0.025); glass(880 * j, 0.5, 0.05, 0.08); glass(1320 * j, 0.7, 0.045, 0.24); }
+    else if (what === 'free') { bubbles(4, 0, 0.18, 0.04, 700); [587, 880, 1175].forEach((f, i) => glass(f * j, 0.5, 0.055, 0.04 + i * 0.08)); }
+    else { noise(3200 * j, 1, 0.05, 0.14, 'bandpass'); tone('triangle', 420 * j, 210 * j, 0.12, 0.13); glass(1760 * j, 0.6, 0.075); glass(1175 * j, 0.9, 0.05, 0.12); glass(587 * j, 1.1, 0.04, 0.3); }
+  },
   rootsGrab() {   // roots burst out of the ground round the jelly, snap tight and drag it under
     if (!ready() || !gap('rootsGrab', 400)) return;
     if (sample('roots-grab', { urgent: true })) return;

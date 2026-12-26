@@ -3,8 +3,10 @@
 
 import { PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
+import { LOOK } from '../look.js';
 import { tapR } from '../jungle-hollow.js';
-import { HEAD, SEG, girth } from '../tanglecrown-model.js';
+import { HEAD, LIGHTS, SEG, girth } from '../tanglecrown-model.js';
+import { DEATHS_KEY, remember } from '../deaths.js';
 import { EVERY_ATTACK, G, checkAttack, fresh, ok, record, shownWarnings, startTangle, step, story, tangleFight, tangleHold, tp, uncoil } from './kit.js';
 
 const SK = () => CONTENT.bosses.tanglecrown.skills;
@@ -248,6 +250,43 @@ tcStory('never-goes-through-itself', "Through a whole fight, unwinding from the 
   const all = ['rise', 'stalk', 'shed', 'death'].every((s) => seen[s]) && Object.keys(seen).length >= 9;
   return ok(all && deep / frames < 0.015 && worst.tree < 0.35 && worst.stretch < 0.25 && worst.high < 0.65 && worst.snap < 0.6, { frames, deep, bad, selfWorst: r3(worst.self), treeWorst: r3(worst.tree), stretchWorst: r3(worst.stretch), highWorst: r3(worst.high), snapWorst: r3(worst.snap), seen });
 });
+
+// play with these deaths remembered ([what killed it, its jelly type, its colour], the last first), and put this browser's own back after
+const withDeaths = (dead, play) => async () => {
+  const was = localStorage.getItem(DEATHS_KEY); localStorage.removeItem(DEATHS_KEY);
+  try { for (const [by, jelly, color] of dead.slice().reverse()) remember({ place: 'jungle', by, jelly, look: color ? { color } : null }); return await play(); }
+  finally { if (was === null) localStorage.removeItem(DEATHS_KEY); else localStorage.setItem(DEATHS_KEY, was); }
+};
+const DEAD = [['roach', 'ice', '#8fb4ff'], ['tanglecrown', 'poison', '#8be36a'], ['tanglecrown', 'normal', null]];
+// its fangs stuck, nothing having hit the jelly on the way: the light its side is cracked over, if any
+function openUp(B) { const { run } = G(); run.iFrames = 1e9; startTangle('strike', B); step(60 * 8, () => B.opening); run.iFrames = 0; return B.lights.shown; }
+const touch = (L) => { tp(L.at.x, L.at.y - 0.045, L.at.z); step(1); };
+
+tcStory('your-dead-are-its-lights', "The first of the seven lights in its flanks are the player's own dead in their own colours, those it killed first; the rest are nobody's, and with no deaths all seven are. They are part of its body's one draw.", withDeaths(DEAD, () => {
+  const of = (B) => B.lights.list.map((L) => (L.own ? '#' + L.color.getHexString() : 'nobody')), B = tangleFight(), mine = of(B), U = B.model.uniforms, meshes = B.model.holder.children.length;
+  const drawn = B.lights.list.every((L) => { const c = L.color.clone().convertSRGBToLinear(), k = U.uKin.value[L.i]; return Math.abs(c.r - k.x) + Math.abs(c.g - k.y) + Math.abs(c.b - k.z) < 1e-4 && k.w > 0.5 && L.size > 0.08; });
+  localStorage.removeItem(DEATHS_KEY); const none = of(tangleFight());
+  return ok(mine.slice(0, 3).join() === `#8be36a,${LOOK.color('type-normal', '')},#8fb4ff` && mine.slice(3).every((c) => c === 'nobody') && mine.length === LIGHTS && none.every((c) => c === 'nobody') && none.length === LIGHTS && drawn && meshes === 5, { mine, none, drawn, meshes });
+}));
+
+tcStory('a-freed-light-takes-a-hit', "In an opening its side cracks over one light, the player's own dead first, and shuts again after `offer` s. Touched, that one comes loose and swims with the jelly, and no other is offered meanwhile; it takes the next hit whole, shove and all, and is out for the fight. The hit after that costs Health.", withDeaths(DEAD, () => {
+  const B = tangleFight({ hurt: true }), { run, player } = G(), A = B.lights, S = SK().lights, crack = B.model.uniforms.uCrack.value, out = (state) => A.list.filter((L) => L.state === state).length;
+  const one = openUp(B); step(1); const offered = { own: one?.own, open: B.opening, cracked: crack.w > 0, many: out('offered') };
+  run.iFrames = 1e9; const x = B.C.x - one.at.x, z = B.C.z - one.at.z, d = Math.hypot(x, z) || 1; tp(B.C.x + x / d, B.floor + 0.05, B.C.z + z / d); step(Math.ceil(S.offer * 60) + 2); const shut = !A.shown && !A.mate && one.state === 'held' && crack.w === 0;
+  const L = openUp(B); touch(L); const loose = A.mate === L && !A.shown; run.iFrames = 1e9; step(60); const beside = L.at.distanceTo(player.position), again = !!openUp(B) || out('with') !== 1;
+  run.health = run.S.health; run.shield.hp = 0;
+  const hit = () => { const was = run.health, push = record('knockback'); run.iFrames = 0; B.struck(5, B.pos.clone(), 1, 'strike', player); return { cost: was - run.health, shoved: push.filter((k) => k.targetId === PLAYER).length }; };
+  const first = hit(), left = B.leaves()[L.i], second = hit(); step(60);
+  return ok(offered.own && offered.open && offered.cracked && offered.many === 1 && shut && loose && beside < 0.16 && !again && first.cost === 0 && first.shoved === 0 && left === 'used' && !A.mate && second.cost > 0 && second.shoved === 1 && L.size === 0, { offered, shut, loose, beside: r3(beside), again, first, left, second, size: L.size });
+}));
+
+tcStory('its-lights-fly-home', "Beaten, only the lights it still has fly home, the one swimming with the jelly too: `leaves()` calls those whole and the one that took a hit used, and the run keeps that. They are gone before its climb is over, and the next fight begins with all seven.", withDeaths(DEAD, () => {
+  const B = tangleFight(), A = B.lights, free = () => { const L = openUp(B); touch(L); return L; }, spent = free(); A.take(); const mate = free();
+  B.damage(B.hp + 10); step(2); const left = B.leaves(), told = G().run.selves.slice(-LIGHTS).join() === left.join(), up = A.list.map(() => 0);
+  step(60 * 3.7, () => { for (const L of A.list) if (L.state === 'home' && L.size > 0) up[L.i] = Math.max(up[L.i], L.at.y - B.floor); });
+  const gone = A.list.every((L) => L.size === 0), flew = A.list.every((L) => (L === spent ? up[L.i] === 0 : up[L.i] > 1)), next = tangleFight();
+  return ok(spent !== mate && left.length === LIGHTS && left.filter((v) => v === 'used').length === 1 && left[spent.i] === 'used' && left[mate.i] === 'whole' && told && gone && flew && next !== B && next.leaves().every((v) => v === 'whole') && !next.lights.mate, { left, told, gone, up: up.map(r3) });
+}));
 
 tcStory('beaten-climbs-the-taproot', "Beaten, the fight ends at once; it climbs the Elderbell's taproot and coils round it, the Elderbell's light running up it from the tail, and no Warning is left. Only then does the run go on: a Legendary Treasure for act 2.", async () => {
   const B = tangleFight(), { run } = G(); tangleHold(B, 0.45); B.go('strike'); step(20);

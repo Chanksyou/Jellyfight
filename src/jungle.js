@@ -406,6 +406,7 @@ class Jungle {
       hills: (x, z) => this.ground(x, z) + this.crawl.rise(x, z),   // what the camera looks over: that, and the Heartroots and stones on it (camera.js)
       start: [start.x, at(start.x, start.z) + 0.002, start.z], face: Math.atan2(-start.x, -start.z),   // looking across the clearing at the Elderbell and the three roads
       boss: this.bossBlock(),
+      soften: (run, amount) => (amount > 0 && run.boss?.lights?.take() ? 0 : amount),   // a light freed from the Tanglecrown takes the jelly's next hit (tanglecrown-lights.js)
       vents: [], climbs: [], walls: [], spots,
       elites: [{ kind: 'veilcrane', brain: Veilcrane, near: 1.55, low: 0.35 }, { kind: 'loomwalker', brain: Loomwalker, near: 1.55, low: 0.35 }, { kind: 'lampback', brain: Lampback, near: 1.55, low: 0.35 }].map(({ kind, brain, near = 2.15, low = 0.15 }, i) => { const t = this.land.tops[i], box = (s) => (s > 0 ? [near, 3.5] : [-3.5, -near]),   // (near, low: how far down its road it still fights you; one with a long reach needs room to be dodged)
         [x0, x1] = box(t.sx), [z0, z1] = box(t.sz); return { kind, brain, jungle: this, at: [t.x, at(t.x, t.z), t.z], face: Math.atan2(-t.x, -t.z), area: `${t.sx > 0 ? 'east' : 'west'} ${t.sz > 0 ? 'south' : 'north'} high ground`, wake: { min: [x0, t.y - low, z0], max: [x1, t.y + 0.9, z1] } }; }),
