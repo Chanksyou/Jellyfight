@@ -74,7 +74,7 @@ story('motion/frozen-copy-keeps-its-bend', {
     const dummy = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>' };
     copy.onBeforeCompile(dummy);
     const kept = dummy.uniforms.bellFlex.value;
-    const armDummy = { uniforms: {}, vertexShader: dummy.vertexShader };
+    const armDummy = { uniforms: {}, vertexShader: dummy.vertexShader, fragmentShader: '' };
     armCopy.onBeforeCompile(armDummy);
     const armKept = armDummy.uniforms.armBend.value[4], armMoved = A.bend[4].distanceTo(armThen);
     c.dispose();
