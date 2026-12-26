@@ -8,6 +8,7 @@ import { soundOf } from '../surfaces.js';
 import { TYPE_PICK, SEEN_JELLIES_KEY, openTypes } from '../jelly-types.js';
 import { STAGES } from '../stages.js';
 import { bus } from '../events.js';
+import { OpeningVoice } from '../opening-voice.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let copies = 0;
@@ -1345,5 +1346,39 @@ story('sound/hits-and-kills-are-heard-from-the-bugs-side', {
     return ok(loaded && got.hitLeft[0] < -0.1 && got.hitRight[0] > 0.1 && got.killLeft[0] < -0.1 && got.lightningRight.length > 0 && got.lightningRight.every((p) => p > 0)
       && all.every((p) => Math.abs(p) <= 0.5) && near === 0 && got.farFiltered === 1, { loaded, ...got, near });
 
+  },
+});
+
+story('sound/the-openings-voice', {
+  about: "The voice over how an act of the new world opens (src/opening-voice.js): each of the four has its own recording, longer than its opening and silent at its end. It starts with the opening, waits under the pause menu and picks up at the same place, comes in part way when sound comes on late, fades without a jump when the opening is hurried, rings on past an opening left to finish, and stays out while there is no sound to hear.",
+  setup() { fresh(); },
+  async play() {
+    const files = {};
+    for (const [world, opens] of [['jungle', 6.2], ['mire', 3], ['shore', 3], ['coast', 3]]) {
+      const b = await new OfflineAudioContext(2, 1, 48000).decodeAudioData(await (await fetch(`./assets/audio/opening-${world}.mp3`)).arrayBuffer()), d = b.getChannelData(0);
+      let top = 0, end = 0; for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); top = Math.max(top, v); if (i > d.length - 4800) end = Math.max(end, v); }
+      files[world] = b.duration > opens + 2 && top > 0.2 && top < 0.98 && end < 0.01;
+    }
+    const plays = [], ctx = { state: 'running', currentTime: 0, decodeAudioData: async () => ({ duration: 8 }),
+      createGain: () => ({ gain: { value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, cancelAndHoldAtTime() {}, setTargetAtTime() {} }, connect: (n) => n }),
+      createBufferSource: () => { const s = { connect: (n) => n, start: (t, from) => { s.from = from; }, stop: (t) => { s.ends = t; } }; plays.push(s); return s; } };
+    const A = { ctx, music: {} }, voice = async () => { const v = new OpeningVoice('./assets/audio/opening-mire.mp3'); await v.load(ctx); plays.length = 0; return v; };
+    const O = { on: true, moves: true, hurried: false, ran: 0.02 }, v = await voice();
+    v.follow(null, O); const silent = !plays.length && !v.leads;
+    v.follow(A, O); v.follow(A, O); const starts = plays.length === 1 && plays[0].from === 0.02 && v.leads;
+    O.moves = false; O.ran = 1; v.follow(A, O); const waits = plays[0].ends < 0.5 && !v.leads;
+    O.moves = true; v.follow(A, O); const resumes = plays.length === 2 && plays[1].from === 1;
+    O.on = false; v.follow(A, O); const rings = plays[1].ends === undefined && !v.leads;
+    const h = await voice(), P = { on: true, moves: true, hurried: false, ran: 0.6 };
+    h.follow(A, P); const late = plays[0].from === 0.6;
+    P.hurried = true; h.follow(A, P); h.follow(A, P); const fades = plays.length === 1 && plays[0].ends > 0.5 && plays[0].ends < 1.5;
+    // a real fade, hurried a second and a half in: it slides down from the voice's own level, and never jumps
+    const X = new OfflineAudioContext(1, 48000 * 3, 48000), one = X.createBuffer(1, 48000 * 3, 48000); one.getChannelData(0).fill(1);
+    const R = { ctx: { state: 'running', get currentTime() { return X.currentTime; }, decodeAudioData: async () => one, createGain: () => X.createGain(), createBufferSource: () => X.createBufferSource() }, music: X.destination };
+    const f = new OpeningVoice('./assets/audio/opening-mire.mp3'), Q = { on: true, moves: true, hurried: false, ran: 0 }; await f.load(R.ctx); f.follow(R, Q);
+    X.suspend(1.5).then(() => { Q.hurried = true; f.follow(R, Q); X.resume(); });
+    const out = (await X.startRendering()).getChannelData(0); let drop = 0; for (let i = 4800; i < 48000 * 2.3; i++) drop = Math.max(drop, Math.abs(out[i] - out[i - 48]));
+    const slides = drop < 0.02 && out[48000] > 0.5 && Math.abs(out[48000 * 2.5]) < 1e-4;
+    return ok(Object.values(files).every(Boolean) && slides && silent && starts && waits && resumes && rings && late && fades, { files, slides, drop, silent, starts, waits, resumes, rings, late, fades });
   },
 });

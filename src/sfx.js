@@ -400,6 +400,8 @@ let hush = 0;
 // fn's sounds don't play (the pick screen's attack preview runs the real attacks, quietly)
 export function hushed(fn) { hush++; try { return fn(); } finally { hush--; } }
 
+// sound is wanted but the browser still waits for a press to let it start
+export const isAsleep = () => !!ctx && ctx.state !== 'running' && !isMuted();
 const ready = () => ctx && (at !== null || ctx.state === 'running') && !isMuted() && !hush;
 
 // Deepened sound (the Cream Whipper's balloon): for `hold` s everything (music and sound effects)
