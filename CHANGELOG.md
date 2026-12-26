@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1265 the Leafcutter ant's leaf is a real one: a torn outline, bites and holes, painted veins, a curl to the blade, and the corruption burning in from each bite along the veins, both in its jaws and as it flies. The ant itself is matt, mottled and bristled, with ridges over its feelers. Speed, damage, hit size and Warnings are the same. Colours: `--leaf-colors`, `--leaf-edge` and the new `--leaf-burn` in `content/look.css`.
+
 v1264 a phone can't mix an old version's files with a new one's any more: every deploy names its code and content files by what's in them, so refreshing right after an update (stuck on "Downloading the apartment…") and coming back to an old tab ("no elite called…") both load the new version. Saves are untouched. A page whose code can't start now reloads once by itself, then asks for a tap, and tells the server why.
 
 v1263 the jungle's four borrowed apartment bugs are now its own: a Tiger beetle (for the Cockroach), a Leafcutter ant that throws a spinning round of leaf (for the Ant and its pushpin), a Vampire moth (for the Mosquito) and a Peacock katydid that flashes two great eyes as it leaps (for the Spotted lanternfly). Health, damage, speed, timing and Warnings are the same. The bodies are `src/jungle-bugs.js`; their names are `bug` lines in `content/worlds/wild.kdl`.
