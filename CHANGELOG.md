@@ -2,6 +2,12 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1254 adds "Where will you wake?" after the jelly pick: two living cards, Escape the Apartment and Again, Little Light. The second is a new game of four acts, the Living Jungle, the Sourmere, the Paleshore and the Morrowstrand, now played as one run: after each Boss you choose a Legendary Treasure and an Attack upgrade and go on with your level, stats and Treasures. A run there is kept apart from an apartment run, so you can leave either and continue it later. Scores, Pearls and unlocks don't count there yet.
+
+v1253 adds the end of the Morrowstrand: when the Farbell has let everyone go, the player pushes on and the jelly swims out through the open bay, past the surf and into the open sea, with the others beside it and the Elderbell's beat fading behind. About seven seconds of holding forward, under ten if nobody touches anything; one leap against the sun, and the night is won. On the way the Elderbell says one line, a new one at each win, ten in all (`farewell` in `content/bosses.kdl`), and after the tenth it is silent. The lights of earlier wins lie ahead.
+
+v1252 leaves a small light far out at sea for each time you beat the Farbell, the Boss of the hidden sand-and-sea stage (`?coast=1`): the jellies that made it home. They show from the next run on, toward the dawn, each with its glimmer on the water; tilt the view low to see them. Wins in the test world keep a tally of their own and change no record. `?coast=7&homes=12` shows twelve (`src/coast-homes.js`).
+
 v1251 gives the hidden new world's bugs the apartment's numbers: their hits do what they do in the matching apartment act (acts 2 to 4 of the new world had act 1's), and the Paleshore has act 3's Wasp nests, two a night from 1:30, on dead trees that never fall. Its Elites, Bosses and hazards hit as before, the jungle's bugs stay 25% bigger, and the apartment is as it was.
 
 v1250 redraws the far edge of the test jungle: the flat columns with neon lines are now giant trunks with ridged bark, buttressed feet, limbs, lianas and bracket fungi, with ferns and hanging leaves round them and rows of trees sinking into the haze behind. The Elderbell's light still climbs them on each beat, now faint and down between the ridges of the bark.

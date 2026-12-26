@@ -3,7 +3,7 @@ import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import worker from '../worker/index.js';
-import { CloudSave, CODE_KEY, cleanCode, mergeSaves, showCode, rememberSave, welcome } from '../src/cloud-save.js';
+import { CloudSave, CODE_KEY, cleanCode, mergeSaves, saveOf, showCode, rememberSave, welcome } from '../src/cloud-save.js';
 import { BACKUP_KEY, PICK_KEY, undoProgress } from '../src/move-progress.js';
 
 const sqlite = new DatabaseSync(':memory:');
@@ -221,4 +221,9 @@ test('Undo to a save with no code: the new code takes the cookie with its first 
   assert.notEqual(mine, first);
   assert.equal(cookieCode(tab), mine, 'the chosen code holds a backup now, and the cookie follows it');
   assert.equal(fresh.getItem(PICK_KEY), null);
+});
+
+test('the lights off the Morrowstrand: the higher count is kept, and a test world\'s never leaves the device', () => {
+  assert.equal(mergeSaves({ 'jellyrun.homes': '9' }, { 'jellyrun.homes': '12' })['jellyrun.homes'], '12');
+  assert.deepEqual(saveOf(store({ 'jellyrun.homes': '3', 'jellyrun.homes.test': '5' })), { 'jellyrun.homes': '3' });
 });

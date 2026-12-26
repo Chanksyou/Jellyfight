@@ -19,7 +19,7 @@ import { Creator } from './creator.js';
 import { MainMenu } from './main-menu.js';
 import { ADORNMENTS } from './words.js';
 import { Hud, inPoly } from './hud.js';
-import { STAGES, clockText, nav, currentStage, carried, forgetRun, goToAct, keptRun, pendingAction, peekAction, stageOf } from './stages.js';
+import { LIGHT_OPEN, STAGES, clockText, nav, currentStage, carried, forgetRun, forgetWild, goOn, goToAct, goToWorld, keptRun, keptWild, pageWorld, pendingAction, peekAction, stageOf, wildAct } from './stages.js';
 import { prepareApartment, addStageWalls, Traversal, meshesNamed } from './traversal.js';
 import { updateForceFields } from './forcefield.js';
 import { addBathroomDetails } from './bathroom.js';
@@ -56,7 +56,7 @@ import { LOOK } from './look.js';
 import { AirLight } from './air-light.js';
 import { Clock, GameplaySystem, LayoutSystem, TouchSystem, AvatarSystem, InputSystem, CameraSystem, ShadowSystem, HudSystem, DebugSystem, RenderSystem } from './systems.js';
 
-const BUILD = 'v1251';   // shown in the corner of the main screen, so you can tell which version is running
+const BUILD = 'v1254';   // shown in the corner of the main screen, so you can tell which version is running
 window.JF_BUILD = BUILD;
 import { Lash } from './combat.js';
 import { XpDrops } from './pickups.js';
@@ -443,6 +443,19 @@ creator.mount(ui);
 TYPE_PICK.start = savedJelly();
 const picker = new TypePicker({ calm: () => juice.calm, look: () => state.look, portrait: (id, turn) => jellyPortrait(renderer, state.look, { turn, room: LOOK.num('pick-portrait-room', 1.3) }), live: new AttackPreview(renderer, () => gfx.quality) });
 picker.mount(ui);
+// "Where will you wake?", the pick between the apartment and the new world (world-pick.js), after the jelly's. Its file and
+// pictures load only as the jelly pick opens. A new world's later act opened on purpose (?shore=1) plays that act; one
+// reloaded after its run was over (its address has the land's own number, and nothing is carried) picks a world as the title does
+let worlds = null, worldsWait = false;
+const strayed = () => wildAct() > 1 && !run.carry && APT.seed === EXPERIMENTS[pageWorld()] && !devSession();
+const worldsOpen = () => LIGHT_OPEN && stage.id === 1 && (wildAct() < 2 || strayed());
+async function loadWorlds() {
+  if (worlds) return worlds;
+  const { WorldPicker } = await import('./world-pick.js');
+  if (!worlds) { worlds = new WorldPicker(renderer, { calm: () => juice.calm || fx.reducedMotion.matches }); worlds.mount(ui); window.worlds = worlds; }
+  return worlds;
+}
+const picking = () => picker.isOpen || !!worlds?.isOpen;   // a pick screen covers the whole game
 
 // --- World --------------------------------------------------------------------------
 const ARENA = APT.arena || null;       // an act in a built arena (act 4's concert: boot.js), not the apartment
@@ -599,6 +612,7 @@ const run = new Run({
   scene, stage, plan, world, player, cfg: CONFIG.player, enemies, lash, xpDrops, gfx,
   traversal, hud, ui: menus, fx, tpc, input, setNight, touch: IS_TOUCH, apartment: APT.root,
   carry: carried(),                    // a later act: the run so far (stages.js)
+  seed: APT.seed,                      // a new world's: which land it grew (boot.js)
   arena: ARENA, song,                  // act 4's built arena and the song its boss plays to (encore.js)
 });
 wireFeedback(fx, targetId => {
@@ -615,8 +629,9 @@ run.board = board;
 run.onFirstMove = () => visit.mark('move');   // the visit row's last step (visit.js)
 run.telemetryDisabled = ['story', 'stories', 'bench'].some((k) => new URLSearchParams(location.search).has(k));
 addEventListener('online', () => { void board.runLog?.flush(); });
-// the end-of-run screen's 🏠 Main menu: back to act 1's menu (a later act reloads into act 1)
+// the end-of-run screen's 🏠 Main menu: back to act 1's menu (a later act reloads into act 1, the new world into the apartment's)
 run.onMainMenu = () => {
+  if (run.wild) { run.keepProgress(); goToWorld(null); return; }
   if (stage.id > 1) { goToAct(1); return; }
   run.start();
   mainMenu.show();
@@ -671,28 +686,51 @@ function play() {
 // first-time player never does (first-run.js): their run is Normal. Pausing mid-run and Play resumes as before.
 // A run kept from another visit (Continue act N) is asked about first, and only let go once the new run is really
 // in play (inPlay): a Back, a cancelled pick or a mouse lock that never came leaves it there to continue.
-let forgetOnPlay = false;
+let forgetOnPlay = false, freshGo = null;   // freshGo: what Start fresh begins, once the jelly and the world are picked
 function inPlay() {
   saveWarn.hidden = welcomeBack.hidden = true;
   if (!forgetOnPlay) return;
   forgetOnPlay = false;
-  forgetRun(); showKept();
+  if (JUNGLE) forgetWild(); else forgetRun();
+  showKept();
 }
 function startRun(fresh = false) {
-  const begin = (fresh = false) => { if (fresh && !JUNGLE) forgetOnPlay = true; play(); endContinue(); tellSilent(); };   // fresh: a new run from the title (not a Resume, nor a run picked up)
-  if (stage.id !== 1 || !mainMenu.home) return begin();
-  const k = JUNGLE ? null : keptRun();   // (a run in the test jungle counts for nothing, so it never replaces a kept one)
-  if (k && !fresh) { sheets.fresh.querySelector('.fresh-act').textContent = `act ${k.act}`; openSheet('fresh'); return; }
-  const choose = (id) => { TYPE_PICK.start = id; if (picksType()) saveJelly(id); if (run.jelly !== id || JSON.stringify(run.pressures) !== JSON.stringify(runPressures(id, { easy: easyChosen() }))) run.start(); begin(true); };   // a new type, or its Deep End changed since this run was readied: start it again
+  if (worldsWait) return;   // the pick of a world is on its way
+  const begin = (fresh = false) => { if (fresh && wildAct() < 2) forgetOnPlay = true; play(); endContinue(); tellSilent(); };   // fresh: a new run from the title (not a Resume, nor a run picked up). A later act opened by its own address replaces no kept run
+  if (stage.id !== 1 || !mainMenu.home || overlay.classList.contains('cont')) return begin();
+  // a run kept in the world picked is asked about, once it's known which: each world keeps its own
+  const kept = (wild, go = null) => {
+    const k = wild ? keptWild() : keptRun();
+    if (!k || fresh) return false;
+    freshGo = go; sheets.fresh.dataset.world = wild ? 'wild' : 'apartment';
+    sheets.fresh.querySelector('.fresh-act').textContent = `act ${k.act}`; openSheet('fresh');
+    return true;
+  };
+  if (!(worldsOpen() && picksType()) && wildAct() < 2 && kept(!!JUNGLE)) return;
+  const choose = (id) => { TYPE_PICK.start = id; if (picksType()) saveJelly(id); if (run.resumed || run.jelly !== id || JSON.stringify(run.pressures) !== JSON.stringify(runPressures(id, { easy: easyChosen() }))) run.start(); begin(true); };   // a kept run picked up behind the title, a new type, or its Deep End changed since this run was readied: start it again
   if (!picksType()) choose('normal');
-  else picker.open({ start: TYPE_PICK.start, onPlay: choose, onBack: () => {} });
+  else {
+    const pick = () => picker.open({ start: TYPE_PICK.start, onPlay: worldsOpen() ? wake : choose, onBack: () => {} });
+    const wake = (id) => {   // a world, then: this page's starts the run here, the other is another page that goes straight into play
+      TYPE_PICK.start = id; saveJelly(id); worldsWait = true;
+      const take = (world) => {
+        const wild = world === 'wild', go = () => ((wild ? wildAct() === 1 : !JUNGLE) ? choose(id) : goToWorld(wild ? 'jungle' : null, { continue: true, fresh: true }));
+        if (!kept(wild, go)) go();
+      };
+      loadWorlds().then((W) => { worldsWait = false; picker.close(); W.open({ onBack: pick, onPick: take }); },
+        () => { worldsWait = false; take(JUNGLE ? 'wild' : 'apartment'); });   // the screen wouldn't load: the world this page is
+    };
+    if (worldsOpen()) loadWorlds().then((W) => W.preload(), () => {});
+    pick();
+  }
 }
 // the end screen's Try again: a returning player picks a type again (true: the screen took it over)
-run.pickType = () => {
+// go: how the new run begins
+run.pickType = (go = () => { run.start(); run.resume(); }) => {
   if (!picksType()) { TYPE_PICK.start = 'normal'; return false; }   // a first-time player's run is Normal
   const [only, ...more] = openTypes();   // one jelly type open and no Deep End to choose: nothing to pick, so Try again goes to the Attack upgrade pick (the title's Play still shows the screen, locked types and all)
   if (only && !more.length && !deepShown(only)) { TYPE_PICK.start = only; saveJelly(only); return false; }
-  picker.open({ start: TYPE_PICK.start, onPlay: (id) => { TYPE_PICK.start = id; saveJelly(id); run.start(); run.resume(); } });
+  picker.open({ start: TYPE_PICK.start, onPlay: (id) => { TYPE_PICK.start = id; saveJelly(id); go(); } });
   return true;
 };
 function pause() {
@@ -802,7 +840,7 @@ const mainMenu = new MainMenu({ overlay, player, camera, gfx, scene, height: CON
   onPoke: () => { unlockAudio(); sfx.pop(); },
 });
 board.onChange = () => mainMenu.refreshGreeting();
-if (stage.id !== 1 || peekAction()?.continue || peekAction()?.duel || peekAction()?.roam || peekAction()?.boss || peekAction()?.layout) {
+if (stage.id !== 1 || (wildAct() > 1 && carried()) || peekAction()?.continue || peekAction()?.duel || peekAction()?.roam || peekAction()?.boss || peekAction()?.layout) {
   mainMenu.home = false; overlay.classList.remove('menu-home');
 }
 let bossScene = null;
@@ -825,7 +863,7 @@ function countTick(dt) {
   countEl.animate(fade ? [{ opacity: 0 }, { opacity: 1, offset: .2 }, { opacity: 1, offset: .75 }, { opacity: 0 }]
     : [{ opacity: 0, transform: 'scale(1.5)' }, { opacity: 1, transform: 'scale(1)', offset: .25 }, { opacity: 1, transform: 'scale(.92)', offset: .75 }, { opacity: 0, transform: 'scale(.8)' }], { duration: ms, easing: fade ? 'linear' : 'cubic-bezier(.34, 1.5, .64, 1)' });
 }
-const controlsCovered = () => upright.on || picker.isOpen || !!bossScene || mainMenu.launching || !overlay.hidden || kit.open || tuner.open || state.mode === 'creator' || state.mode === 'layout';
+const controlsCovered = () => upright.on || picking() || !!bossScene || mainMenu.launching || !overlay.hidden || kit.open || tuner.open || state.mode === 'creator' || state.mode === 'layout';
 // a first run's stop card (teach-card.js): the game stands still under it like under a pick, and a held thumb keeps its stick (touch's own list leaves it out)
 const teach = new TeachCard({ camera });
 run.teach = teach;
@@ -1238,15 +1276,17 @@ let bossCut = null;
 function stepBossCut(dt) {
   const B = run.boss, C = B?.cut;
   if (!C || run.phase !== 'boss' || !bossCut) {
-    if (bossCut) { hud.el.hidden = bossCut.hudHidden; tpc.snapTo(player.position); bossCut = null; }
+    if (bossCut) endBossCut();
     return false;
   }
   input.consumeMouse();
-  if (!overlay.hidden || run.paused || state.mode !== 'play') return true;
+  if (!overlay.hidden || run.paused || state.mode !== 'play' || menuOpen()) return true;   // (menuOpen: the turn-your-phone cover and the count after a pause too)
   juice.update(dt);
   B.update(dt, player);
+  if (B.over && !B.cut) { endBossCut(); B.over(); }   // its last scene, and the run's: on to the end at once, with no frame of play between
   return true;
 }
+function endBossCut() { hud.el.hidden = bossCut.hudHidden; document.body.classList.remove('in-scene'); tpc.snapTo(player.position); bossCut = null; }
 // (after the follow camera's own update, which this frame's shot replaces)
 function frameBossCut() {
   const C = bossCut && run.boss?.cut;
@@ -1284,13 +1324,13 @@ const GAME = {
     countTick(dt);
     teach.tick(dt);          // a first run's stop card counts its guard on it (the pick screen's own explainer too)
     picker.intro.tick(dt);
-    if (picker.isOpen) return;   // the pick screen covers the whole game and renders its own preview
+    if (picking()) return;   // the pick screen covers the whole game and renders its own preview
     systems.traversal.update(dt, { pixelRatio: gfx.drawnRatio, low: gfx.quality === 'low', calm: juice.calm });
     systems.fx.update(dt);
     run.gadgets.animate(dt,!bossScene && state.mode==='play' && !run.polypT && (run.phase==='explore'||run.phase==='boss'));
     systems.layout.update(dt);
     systems.touch.update(dt);
-    if (!bossScene && !bossCut && run.phase === 'boss' && run.boss?.cut) { bossCut = { hudHidden: hud.el.hidden }; hud.el.hidden = true; }
+    if (!bossScene && !bossCut && run.phase === 'boss' && run.boss?.cut) { bossCut = { hudHidden: hud.el.hidden }; hud.el.hidden = true; document.body.classList.add('in-scene'); }
     if (JUNGLE?.opening) beginOpening();
     const opens = JUNGLE?.opening?.on;
     if (bossScene) stepBossScene(dt); else if (!(bossCut && stepBossCut(dt)) && !opens) systems.gameplay.update(dt);
@@ -1466,7 +1506,7 @@ overlay.addEventListener('click', (e) => {
   // the tap that paused (the Pause button sits where Resume does) ends as a click on the menu it just opened: not a Resume
   if (e.isTrusted && b.classList.contains('pause-resume') && performance.now() - shownAt < 400) return;
   sfx.tap();
-  if (b.classList.contains('resume')) { const k = keptRun(); if (k) goToAct(k.act, k.carry, { continue: true }, k.scene); }
+  if (b.classList.contains('resume')) goOn(b.dataset.world === 'wild');
   else if (b.classList.contains('play') || b.classList.contains('pause-resume')) { startRun(); if (IS_TOUCH && b.classList.contains('pause-resume') && overlay.hidden) countStart(); }
   else if (b.dataset.pick != null) {   // the Treasure shelf: read one at a time
     for (const t of sheet.querySelectorAll('.pz-t')) t.setAttribute('aria-pressed', String(t === b));
@@ -1528,8 +1568,8 @@ overlay.addEventListener('click', (e) => {
   }
   else if (b.dataset.act === 'dev-unlock') unlockDev();
   else if (b.dataset.act === 'install') { installOffer?.prompt(); installOffer = null; installBtn.hidden = true; }
-  else if (b.dataset.act === 'fresh-keep') { openSheet(null); const k = keptRun(); if (k) goToAct(k.act, k.carry, { continue: true }, k.scene); }
-  else if (b.dataset.act === 'fresh-go') { openSheet(null); startRun(true); }
+  else if (b.dataset.act === 'fresh-keep') { openSheet(null); goOn(sheets.fresh.dataset.world === 'wild'); }
+  else if (b.dataset.act === 'fresh-go') { openSheet(null); const go = freshGo; freshGo = null; if (go) go(); else startRun(true); }
   else if (b.dataset.act === 'lock-retry') lockPointer();
   else if (b.dataset.act === 'lock-drag') { dragLook(); play(); }
   else if (b.dataset.act === "soft-note") { gpuNote.hidden = true; if (!playBtn.disabled) playBtn.click(); }
@@ -1921,19 +1961,24 @@ function uploadAll(gamePasses = false, hidden = true) {
 overlay.hidden = false;
 // On from the act before (run.actComplete): no main menu, just the act's name while it loads,
 // then straight into it. Phones start on their own, unless full screen needs a tap first (diveIn); desktop needs one click to lock the mouse.
-const continuing = !!peekAction()?.continue && !!carried();
+// The same for a new run sent here by the pick of a world (`fresh`: startRun)
+const continuing = !!peekAction()?.continue && (!!carried() || !!peekAction().fresh);
 const titleEl = overlay.querySelector('h1');
 if (continuing) {
   overlay.classList.add('cont');
-  titleEl.textContent = `Act ${stage.id} · ${clockText(stage.clock[0])}`;
-  overlay.querySelector('.cont-note').textContent = stage.subtitle;
+  titleEl.textContent = JUNGLE ? stage.name : `Act ${stage.id} · ${clockText(stage.clock[0])}`;
+  overlay.querySelector('.cont-note').textContent = JUNGLE ? `Act ${wildAct()}` : stage.subtitle;
 }
 // a run kept from a closed tab (stages.js): the act 1 menu offers to pick it up at the act it reached
 function showKept() {
   if (mainMenu.home && !overlay.hidden) checkSaving();
-  const k = stage.id === 1 && !continuing && !JUNGLE ? keptRun() : null, btn = overlay.querySelector('.resume');
+  // a run kept in each world: the title offers the one played last (the other is asked about once its world is picked)
+  const on = !continuing && worldsOpen(), kept = on ? keptRun() : null, wild = on ? keptWild() : null;
+  const k = wild && !(kept?.at > wild.at) ? wild : kept, btn = overlay.querySelector('.resume');
   btn.hidden = !k;
-  if (k) btn.innerHTML = `Continue act ${k.act}<small>${stageOf(k.act, k.scene).subtitle} · Level ${k.carry.mid?.now.level ?? k.carry.level} · Score ${(+(k.carry.mid?.now.score ?? k.carry.score) || 0).toLocaleString()}</small>`;
+  btn.dataset.world = k && k === wild ? 'wild' : 'apartment';
+  if (k && k === wild) btn.innerHTML = `Continue act ${k.act}<small>${k.place} · Level ${k.carry.mid?.now.level ?? k.carry.level}</small>`;
+  else if (k) btn.innerHTML = `Continue act ${k.act}<small>${stageOf(k.act, k.scene).subtitle} · Level ${k.carry.mid?.now.level ?? k.carry.level} · Score ${(+(k.carry.mid?.now.score ?? k.carry.score) || 0).toLocaleString()}</small>`;
 }
 showKept();
 GAME.showKept = showKept;
@@ -2091,7 +2136,7 @@ GAME.frame = (now) => {
   noteSilent(playing && !(count.left > 0) && run.startPicked && !(run.hintT > 0) && !run.hintAfter);   // once the opening pick and tips are done
   if (!due) return;
   if (warm) {   // on a frame that is drawn: on Low its corner of the screen is drawn over at once (warm-later.js)
-    later.tick(held ? 60 : 30, !picker.isOpen);
+    later.tick(held ? 60 : 30, !picking());
     if (later.failed) { reportError(later.failed, 'preparing graphics'); later.failed = null; }
   }
   const t0 = playing ? performance.now() : 0;
@@ -2101,7 +2146,7 @@ GAME.frame = (now) => {
   try {
     if (playing) adapt(ms);
     if (!held) GAME.step(dt);
-    if (!picker.isOpen) GAME.render();   // the pick screen covers the whole game: only its own pictures draw
+    if (!picking()) GAME.render();   // the pick screen covers the whole game: only its own pictures draw
     lastWork = playing ? performance.now() - t0 : 0;   // the script time of the frame whose interval comes next
     if (playing) field.work(lastWork);
     frameFails = 0;

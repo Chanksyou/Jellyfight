@@ -723,6 +723,21 @@
   --mystery-tint: 1;           /* 1: a locked jelly's "?" glows in its own colour; 0: plain white, no clue */
   --pick-roll-time: 0.58;      /* seconds the Random (?) tile sweeps across unlocked jellies before landing */
   --pick-roll-steps: 10;       /* hops the Random (?) roulette makes before landing */
+  /* "Where will you wake?" (src/world-pick.js): the pick between the apartment and the new world */
+  --worlds-warm: #2b1219;      /* the screen on the apartment's side, and what its card goes into */
+  --worlds-between: #0d0a12;
+  --worlds-dark: #020a0c;      /* the new world's side */
+  --worlds-frame: #f2a65a;     /* the apartment card's chunky frame, and the shade under it */
+  --worlds-frame-deep: #9c4a26;
+  --worlds-cream: #fff4dc;     /* its name */
+  --worlds-pale: #dcf5ee;      /* the new world's name, its line, and the light behind it on each beat */
+  --worlds-mist: #93bdb6;
+  --worlds-glow: #6fe8d2;
+  --worlds-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", "Noto Serif", Georgia, serif;
+  --worlds-fps: 30;            /* frames a second each card's picture draws at */
+  --worlds-sharpness: 1.5;     /* the most picture pixels per screen pixel (each way) */
+  --worlds-sway: 0.05;         /* how far the eye drifts and follows the mouse (0: still) */
+  --worlds-dive: 0.8;          /* seconds a picked card takes to open over the screen */
   --pick-squeeze: 0.08;        /* seconds the Play button squeezes before the run starts (the start waits this long) */
   --pick-aura-fps: 30;         /* frames a second the elements round the jellies on the cards draw at */
   --pick-aura-strength: 1;     /* how bright those elements are (0 hides them) */
@@ -1446,6 +1461,7 @@
   --coast-swim-far: #141b2c;     /* the back and the seabirds far out (the Loosed have --coast-well-loosed: they are the same jellies) */
   --coast-swim-look: 0.6 1.05 0.9 0.45;    /* how bright a shoal's sparks are, the Loosed's light, a fish's silver, how dark their shadows are */
   --coast-swim-back-every: 90 150;       /* s from one coming up of the far back to the next (a first guess) */
+  --coast-home: #a8ecff;         --coast-home-look: 0.25 1.6 0.6 0.35;   /* the lights far out at sea, one for each win (coast-homes.js); how big, how bright, how much of it lies on the water, how far each sinks as it breathes */
   /* the Nightmantle */
   --nightmantle-back: #141629;   --nightmantle-back-lit: #2c2a52;  --nightmantle-belly: #5b5578;  --nightmantle-gum: #3a1c22;   /* its back, dark and catching light; its belly; down its throat */
   --nightmantle-dawn: #ff6a45;   --nightmantle-dawn-hot: #ffc27a;  --nightmantle-star: #dfe8ff;   /* the dawn it swallowed, at its edge and at its heart; the stars on its back */
@@ -1499,6 +1515,7 @@
   --farbell-day: 1.3;  --farbell-day-sun: 0.11;  --farbell-day-glare: 22;
   --farbell-day-low: #93c2dc;  --farbell-day-high: #2c70b4;  --farbell-day-far: #7fb2d2;  --farbell-day-rose: #f2ab92;  --farbell-day-gold: #ffcf90;  --farbell-day-belt: #9dc0da;
   --farbell-day-sky: #9dbfda;  --farbell-day-under: #6f6e6a;  --farbell-day-light: #ffdcae;  --farbell-day-pale: #eafcf6;
+  --farbell-home-eye: 0.62 0.2 0.86 0.27;  --farbell-home-under: #175c70;   /* the jelly's way out (farbell-home.js): how far behind it the camera is and how high over it (m), as it sets off and out at sea; what the screen fills with as it goes under */
   --farbell-pale: #b4c0d4;       --farbell-selves: 1.7 0.5 0.9 0.9;  --farbell-selves-size: 1.55;   /* the past selves; how bright, how solid, the light of whose they are, that light in the hollows of their eyes; how many times the size of the jelly */
   /* its great arms (farbell-arms.js), which have the great one's colors: the light on them, the dawn on their rims, the ember in them, how much they glisten; the water they break */
   --farbell-arm-look: 1 1 1 1;  --farbell-arm-water: #587482;
