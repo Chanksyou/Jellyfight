@@ -1438,6 +1438,32 @@
   --nightmantle-camera-distance: 1.1;      --nightmantle-camera-tilt: 0.72;        --nightmantle-camera-ahead: 0.12;        /* its fight view: how far back (x the usual), how steep (rad), how far ahead of you it looks */
   --nightmantle-camera-distance-phone: 1.15; --nightmantle-camera-tilt-phone: 0.78; --nightmantle-camera-ahead-phone: 0.1;
   /* the Holdfast */
+  --holdfast-dark: #2a2226;            /* its skin as the sea has left it: near black, */
+  --holdfast-rust: #6d342a;            /* rust in it, */
+  --holdfast-dust: #8d8078;            /* dust on its back, */
+  --holdfast-salt: #e6e2da;            /* and salt on its crown; and what it blows out of its nose */
+  --holdfast-pearl: #f1dfd6;           /* mother-of-pearl, one way and the other: its crest, and what is under its old skin */
+  --holdfast-pearl-b: #b9cfd4;
+  --holdfast-rose: #b84c4f;            /* well again: rose red, */
+  --holdfast-sea: #55837a;             /* and sea green */
+  --holdfast-eye: #f0a63a;
+  --holdfast-mouth: #8d3f42;
+  --holdfast-horn: #2b2526;            /* its claws, and the roots of its spines */
+  --holdfast-crab: #e0713e;            /* the small crabs on its back, once it is well */
+  --holdfast-rim: 1;                   /* the light round its edge */
+  --holdfast-marked: 0.14;             /* how much of the sickness shows on it */
+  --holdfast-shade: 0.85;              /* the dark under it */
+  --holdfast-flash: 0.14;              /* how white a hit makes its edge */
+  --holdfast-chips: #4a4148, #8b7d78, #241d22;   /* the rock it breaks */
+  --holdfast-brine: #e6e2da, #ffb39a;            /* what it sneezes */
+  --holdfast-spray: #dff1f4, #a9d5de, #ffffff;   /* the long wave, where it hits the rock it climbs */
+  --holdfast-camera-distance: 0.72;       /* its fight's view: m back, how far down it looks, how far ahead of the jelly */
+  --holdfast-camera-tilt: 0.6;
+  --holdfast-camera-ahead: 0.2;
+  --holdfast-camera-distance-phone: 0.85;
+  --holdfast-camera-tilt-phone: 0.66;
+  --holdfast-camera-ahead-phone: 0.16;
+  --holdfast-warning-glow: 0.5;        /* how bright its Warnings are: at the others' 1.45 its red goes pink */
   /* the Broodkeeper */
   --broodkeeper-olive: #6b6a42;  --broodkeeper-gold: #a88a4c;    --broodkeeper-plum: #4a2b45;   --broodkeeper-ridge: #cbbb94;  --broodkeeper-bar: #8f83b4;   --broodkeeper-thin: #7c5a5c;   /* his skin: its clouds, the bone along his rings, the bars down his sides; and beneath the leaves he tears off */
   --broodkeeper-iris: #e9b45a;   --broodkeeper-pearl-a: #f2e4dc; --broodkeeper-pearl-b: #c9cfe6; --broodkeeper-egg: #ff9a5e;   /* his eyes; the pearl round an egg, and the light inside */
@@ -1774,7 +1800,7 @@
   --hostile-shellwarden: #7a18f0;   /* the Shellwarden's arms, thrown shells and Cloak: purple; a Warning is drawn brighter, so this deep one comes out clear of the shore's magenta */
   /* the Morrowstrand's four, first guesses: measure each on dry sand, wet sand and black rock, for a Warning is drawn brighter than this. They keep clear of the bugs' yellow, amber and acid green here, and of the pearl of the corruption */
   --hostile-nightmantle: #5c1aff;   /* the Nightmantle's: violet */
-  --hostile-holdfast: #ff2438;      /* the Holdfast's: red */
+  --hostile-holdfast: #ff0010;      /* the Holdfast's: red (with any more green or blue in it than this it comes out pink) */
   --hostile-broodkeeper: #ff2f9e;   /* the Broodkeeper's: pink */
   --hostile-farbell: #ff2000;       /* the first soldier's. It comes out a deep, true orange on screen (#ff4000 and up come out gold, #ff2438 rose) */
   --hostile-stillclaw: #ff7a00;   /* everything of the Stillclaw's, and of the jellies it wears: gold (measure it on the salt: the picture brightens a Warning) */
