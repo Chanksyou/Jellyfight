@@ -44,7 +44,7 @@ const HUGE = 9;                                           // how big a self's li
 const EYE = [0.112, 0.172, 0.086, 0.074];                 // its sockets: how far out, how high, and how wide and tall (half of it; units)
 const FACE = [0.122, 0.190, 0.080, 0.062];                // and those of the great one
 const free = (i) => i !== 3 && i !== 5;                   // the two it stands on while the rest strike
-const grown = (size) => smooth(1.4, 3.2, size);           // how much of a likeness this big is the great one
+const grown = (size) => smooth(2, 3.2, size), small = (size) => 1 - smooth(1.2, 2, size);           // how much of a likeness this big is the great one, and how much is still its own (never both: two bodies' triangles)
 
 // a value on a spring: `w` how stiff (rad/s), `z` how damped (1: it does not swing past). Solved exactly for any dt
 class Spring {
@@ -379,13 +379,13 @@ const over = (f) => Float32Array.from({ length: JOINTS }, (_, j) => f(j / (JOINT
 const chain = (more) => ({ hip: V(), goal: line(), was: line(), x: line(), v: line(), p: line(), len: new Float32Array(JOINTS), ...more });
 const starts = (l) => { for (let j = 0; j < JOINTS; j++) { l.x[j].copy(l.goal[j]); l.was[j].copy(l.goal[j]); l.p[j].copy(l.goal[j]); l.v[j].set(0, 0, 0); } };
 // each point of it on a spring to where it is told to be (`goal`), the further out the later: `stiff` at its root, `slack` at its end (rad/s), never further off than `most` m there. `held` (j's share, 0..1) is how much of it is exactly where it should be
-function swing(l, h, stiff, slack, z, most, held, floorY) {
+function swing(l, h, stiff, slack, z, most, held, floorY, roofY = 1e9) {
   const { x, v, p, goal: G, was, len } = l, last = JOINTS - 1; p[0].copy(G[0]); x[0].copy(G[0]); was[0].copy(G[0]);
   for (let j = 1; j < JOINTS; j++) {
     const s = j / last, w = mix(stiff, slack, s ** 0.7), wd = w * sqrt(1 - z * z), e = exp(-z * w * h), c = cos(wd * h), n = sin(wd * h) / wd; let lag = 0;
     for (let a = 0; a < 3; a++) { const q = XYZ[a], u = (G[j][q] - was[j][q]) / h, y = x[j][q] - was[j][q] + 2 * z * u / w, r = v[j][q] - u; x[j][q] = G[j][q] - 2 * z * u / w + e * (y * c + (r + z * w * y) * n); v[j][q] = u + e * (r * c - (z * w * r + w * w * y) * n); lag += (x[j][q] - G[j][q]) ** 2; }
     was[j].copy(G[j]); const far = most * (0.15 + 0.85 * s), off = sqrt(lag); if (off > far) x[j].sub(G[j]).multiplyScalar(far / off).add(G[j]);
-    const k = held ? held[j] : 0; p[j].copy(x[j]).lerp(G[j], k); if (k < 1) { len[j] = G[j].distanceTo(G[j - 1]); _t.subVectors(p[j], p[j - 1]); const d = _t.length() || 1e-6, m = clamp(d, len[j] * 0.75, len[j] * 1.18); if (m !== d) p[j].lerp(_t.multiplyScalar(m / d).add(p[j - 1]), 1 - k); } p[j].y = max(p[j].y, floorY);
+    const k = held ? held[j] : 0; p[j].copy(x[j]).lerp(G[j], k); if (k < 1) { len[j] = G[j].distanceTo(G[j - 1]); _t.subVectors(p[j], p[j - 1]); const d = _t.length() || 1e-6, m = clamp(d, len[j] * 0.75, len[j] * 1.18); if (m !== d) p[j].lerp(_t.multiplyScalar(m / d).add(p[j - 1]), 1 - k); } p[j].y = min(roofY, max(p[j].y, floorY));
   }
 }
 
@@ -421,7 +421,7 @@ class Great {
     this.turn += wrap(this.toward(o) - this.turn) * (1 - exp(-1.6 * h)); this.rear.to(tell * (1 - hit), hit ? 16 : 5, 0.9, h); if (this.told > 0.6 && tell < 0.6 || hit && !this.hit) this.lunge.v += 7; this.told = tell; this.hit = hit; this.lunge.to(0, 4.5, 0.62, h); this.sag.to(n.stun, 3.5, 0.8, h);
     _b.subVectors(J, this.mid); const d = hypot(_b.x, _b.z) || 1e-3, off = wrap(atan2(_b.x, _b.z) - this.turn); this.side.to(clamp(off, -0.9, 0.9) * -0.22 * smooth(0, 0.5, d), 2.6, 0.7, h); this.nod.to(0.05 * clamp(d / this.K - 0.7, -1, 1), 2.6, 0.7, h); if (o.flash > 0.95) { this.side.v += 0.9 * (sin(this.t * 7) > 0 ? 1 : -1); this.nod.v -= 0.6; }
     const l = _b.length() || 1; this.gx.to(clamp(_b.dot(this.x) / l * 1.4, -1, 1), 11, 0.95, h); this.gy.to(clamp(_b.dot(this.y) / l * 1.4, -1, 1), 11, 0.95, h);
-    this.lie(o); for (const a of this.arms) { this.pose(o, a); swing(a, h, 11 + 7 * this.rear.x, 3.4 + 4 * n.rage + 5 * max(0, this.lunge.x), 0.72, 0.35 * this.K, null, -1e9); }
+    this.lie(o); for (const a of this.arms) { this.pose(o, a); swing(a, h, 11 + 7 * this.rear.x, 3.4 + 4 * n.rage + 5 * max(0, this.lunge.x), 0.72, 0.35 * this.K, null, -1e9, o.floor - 0.004 * this.K); }
   }
 }
 
@@ -591,7 +591,7 @@ export class Soldier {
     for (const l of this.soft) { _b.set(cos(l.a + this.turn), 0, -sin(l.a + this.turn)); this.row(ARMS + l.i, l, S, 0, tell * 0.5); }
     const L = this.likeness, big = grown(L.size), there = this.coast.selves, own = !there || n.pale < 0.999; this.beneath(L.show * big, big); this.tex.needsUpdate = true;
     const [A, B, C] = this.points; A.p.copy(this.mid).addScaledVector(_y, 0.17 * S); A.r = 0.27 * S; B.p.copy(this.mid).addScaledVector(_y, 0.0); B.r = 0.24 * S; C.p.copy(this.mid).lerp(this.here, 0.45); C.r = 0.2 * S;
-    U.uLike.value.set(L.size, L.show * (1 - big) * (there ? 1 - n.pale : 1), L.lead.x, L.lead.y); for (const q in this.meshes) if (q !== 'great') this.meshes[q].visible = own; this.meshes.likeness.visible = own && U.uLike.value.y > 0.01; there?.guest(n.pale > 0.001 ? this : null);
+    U.uLike.value.set(L.size, L.show * small(L.size) * (there ? 1 - n.pale : 1), L.lead.x, L.lead.y); for (const q in this.meshes) if (q !== 'great') this.meshes[q].visible = own; this.meshes.likeness.visible = own && U.uLike.value.y > 0.01; there?.guest(n.pale > 0.001 ? this : null);
   }
   // the great one
   beneath(show, big) {
@@ -629,7 +629,7 @@ export class Selves {
   write(o, s, m) {
     const [A, P_, H, W, L, K, F] = this.rows, i = o * 4, l = s.like, up = clamp(s.down); A.array[i] = s.at.x; A.array[i + 1] = s.at.y; A.array[i + 2] = s.at.z; A.array[i + 3] = s.face; P_.array[i] = clamp(s.show); P_.array[i + 1] = m.pitch.x * up; P_.array[i + 2] = m.low.x; P_.array[i + 3] = up; H.array[i] = s.side; H.array[i + 1] = clamp(s.hot); H.array[i + 2] = m.own; H.array[i + 3] = m.roll.x * up;
     W.array[i] = m.phase + m.own * 0.12; W.array[i + 1] = m.sx; W.array[i + 2] = m.sz; W.array[i + 3] = smooth(0.02, 0.09, abs(s.at.y - this.uniforms.uFloor.value)); F.array[o * 3] = m.fx.x; F.array[o * 3 + 1] = m.fy.x; F.array[o * 3 + 2] = m.fz.x;
-    if (l) { L.array[i] = 1; L.array[i + 1] = l.show * (1 - grown(l.size)); L.array[i + 2] = l.lead.x; L.array[i + 3] = l.lead.y; } else { const d = hypot(this.eye.x - s.at.x, this.eye.z - s.at.z) || 1, a = 0.25 * clamp(s.wrong); L.array[i] = mix(1, HUGE, clamp(s.wrong)); L.array[i + 1] = 1; L.array[i + 2] = (this.eye.x - s.at.x) / d * a; L.array[i + 3] = (this.eye.z - s.at.z) / d * a; }
+    if (l) { L.array[i] = 1; L.array[i + 1] = l.show * small(l.size); L.array[i + 2] = l.lead.x; L.array[i + 3] = l.lead.y; } else { const d = hypot(this.eye.x - s.at.x, this.eye.z - s.at.z) || 1, a = 0.25 * clamp(s.wrong); L.array[i] = mix(1, HUGE, clamp(s.wrong)); L.array[i + 1] = 1; L.array[i + 2] = (this.eye.x - s.at.x) / d * a; L.array[i + 3] = (this.eye.z - s.at.z) / d * a; }
     const shut = m.blink < 0.26 ? sin(PI * m.blink / 0.26) : 0; K.array[i] = m.gx.x; K.array[i + 1] = m.gy.x; K.array[i + 2] = up * 0.86 * (1 - shut); K.array[i + 3] = max(0, s.flash || 0);
   }
   update(dt) {
