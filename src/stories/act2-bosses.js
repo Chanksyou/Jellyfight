@@ -881,8 +881,8 @@ act2('clog-hair-curtains', {
     const smears = B.fx.splats.filter((s) => s.alive).length;
     step(60, () => up.every((c) => c.down));
     out.smears = B.fx.splats.filter((s) => s.alive).length > smears;
-    step(60, () => up.every((c) => !c.on || c.t < 0.1));
-    out.goneInTime = B.comb.wave < 3;
+    step(60, () => up.every((c) => !c.on || c.t <= 0));   // (0 or below: its lane striking again)
+    out.goneInTime = up.every((c) => !c.on);
     clogAgain(B, 'comb', 0.75); step(60 * 2, () => H.mesh.visible);
     B.acidDone = 0; B.hp = B.maxHp * 0.7; step(2);
     out.cutShort = B.state === 'acid' && !H.mesh.visible;

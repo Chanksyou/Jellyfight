@@ -1,8 +1,8 @@
 // The Clog's hair curtains (its comb): a lane's worth of wet hair that whips up out of the tub floor
 // as the hit lands, stands the lane's full length and height with its tips lit in the Clog's colour,
 // then goes dark, slaps down along the lane and slides back where it came from.
-//   strike(i, x, z, len, width, height, t)  lane i's curtain, `t` s from its hit (below 0: on its way up)
-//   update(dt)                              moves them all on; landed(x, z, len) as each one slaps down
+//   strike(i, at, len, width, height, t)    lane i's curtain, `t` s from its hit (below 0: on its way up)
+//   update(dt)                              moves them all on; landed(curtain) as each one slaps down
 // Every curtain is one instanced draw of flat locks, thin strands and falling drops, all moved in the
 // vertex shader. Looks only: clog.js decides who is hit. Colours and times in content/look.css (--clog-hair-*).
 import * as THREE from 'three';
@@ -38,32 +38,34 @@ const VERTEX = /* glsl */`
   #include <common>
   #include <logdepthbuf_pars_vertex>
   attribute vec4 aRoot, aHair;
+  vec4 own;                // its root's numbers, turned over lane by lane so no two curtains are alike
   attribute vec4 aLane;    // its length, width, height, and seconds from the hit
   uniform float uTime, uRise, uStand, uFall, uLie, uBack, uCalm;
   varying vec3 vAlong; varying vec4 vHair; varying float vHot, vSeed;
   // where a lock is at s (0 root .. 1 tip), from its root
   vec3 hang(float s, float t, float tall) {
-    float late = 0.05 * aRoot.w, up = clamp((t + uRise) / uRise * (1.25 - 0.25 * aRoot.z), 0.0, 1.0);
+    float late = 0.05 * own.w, up = clamp((t + uRise) / uRise * (1.25 - 0.25 * own.z), 0.0, 1.0);
     float down = clamp((t - uStand - late) / uFall, 0.0, 1.0), back = clamp((t - uStand - uFall - uLie - late) / uBack, 0.0, 1.0);
-    float side = aRoot.z < 0.5 ? -1.0 : 1.0;
+    float side = own.z < 0.5 ? -1.0 : 1.0;
     // it comes up curled over and cracks straight; it falls root first, the tip whipping over after
-    float lean = side * ((1.0 - up) * 1.9 * s + 0.16 * (aRoot.w - 0.3) + (1.0 - down) * 0.35 * aRoot.z * s * s * s + down * down * (1.45 - 0.25 * (1.0 - down) * s));   // (wet, so its tip droops over)
+    float lean = side * ((1.0 - up) * 1.9 * s + 0.16 * (own.w - 0.3) + (1.0 - down) * 0.35 * own.z * s * s * s + down * down * (1.45 - 0.25 * (1.0 - down) * s));   // (wet, so its tip droops over)
     float grown = tall * (1.0 - (1.0 - up) * (1.0 - up)) * (1.0 - back * back) * s;
     float live = (1.0 - down) * (1.0 - uCalm), lies = down * (1.0 - 0.6 * back);
     vec3 p = vec3(0.0, cos(lean), sin(lean)) * grown;
-    p.x += aLane.y * s * (0.2 * sin(s * 7.0 + aRoot.z * 40.0) + 0.05 * live * sin(uTime * 17.0 + aRoot.w * 30.0 - s * 5.0) + 0.14 * lies * sin(s * 11.0 + aRoot.w * 50.0));
-    p.z += tall * s * (0.09 * sin(s * 8.0 + aRoot.w * 40.0) + 0.05 * live * sin(uTime * 13.0 + aRoot.z * 30.0 - s * 6.0));
-    p.y = max(p.y, 0.0015 + 0.004 * aRoot.w * min(1.0, s * 6.0));
+    p.x += aLane.y * s * (0.2 * sin(s * 7.0 + own.z * 40.0) + 0.05 * live * sin(uTime * 17.0 + own.w * 30.0 - s * 5.0) + 0.14 * lies * sin(s * 11.0 + own.w * 50.0));
+    p.z += tall * s * (0.09 * sin(s * 8.0 + own.w * 40.0) + 0.05 * live * sin(uTime * 13.0 + own.z * 30.0 - s * 6.0));
+    p.y = max(p.y, 0.0015 + 0.004 * own.w * min(1.0, s * 6.0));
     return p;
   }
   void main() {
-    float t = aLane.w, s = aHair.x, tall = aLane.z * (0.62 + 0.38 * aRoot.w);
+    own = vec4(aRoot.xy, fract(aRoot.zw + instanceMatrix[3].x * vec2(7.13, 3.71)));
+    float t = aLane.w, s = aHair.x, tall = aLane.z * (0.62 + 0.38 * own.w);
     vec3 root = vec3(aRoot.x * aLane.y, 0.0, aRoot.y * aLane.x), p, along;
     float wide = aHair.z;
     if (aHair.w > 0.5) {            // a drop, flung off a tip and falling
-      float age = t - uStand * 0.8 * aRoot.w, y = tall * 0.95 + 0.25 * age - 3.2 * age * age;
+      float age = t - uStand * 0.8 * own.w, y = tall * 0.95 + 0.25 * age - 3.2 * age * age;
       along = vec3(0.0, 1.0, 0.0);
-      p = root + vec3(0.12 * aLane.y * sin(aRoot.z * 40.0), y + (s - 0.5) * wide * 5.0, 0.0);
+      p = root + vec3(0.12 * aLane.y * sin(own.z * 40.0), y + (s - 0.5) * wide * 5.0, 0.0);
       wide *= step(0.0, age) * step(0.0, y) * (1.0 - uCalm);
     } else {
       vec3 a = hang(s, t, tall), b = hang(s + 0.04, t, tall);
@@ -74,8 +76,8 @@ const VERTEX = /* glsl */`
     vec3 at = (modelMatrix * instanceMatrix * vec4(p, 1.0)).xyz, eye = cameraPosition - at;
     vec3 across = normalize(cross(along, eye) + vec3(1e-6, 0.0, 0.0));
     at += across * aHair.y * max(wide, step(1e-6, wide) * length(eye) * 0.0007);           // a far strand keeps about a pixel
-    vAlong = along; vHair = aHair; vSeed = aRoot.z;
-    vHot = (aHair.z > 0.0025 || aRoot.w < 0.4 ? 1.0 : 0.15) * smoothstep(-uRise * 0.6, 0.0, t)   // (every lock's tip, and some of the strands')
+    vAlong = along; vHair = aHair; vSeed = own.z;
+    vHot = (aHair.z > 0.0025 || own.w < 0.4 ? 1.0 : 0.15) * smoothstep(-uRise * 0.6, 0.0, t)   // (every lock's tip, and some of the strands')
       * (1.0 - smoothstep(uStand * 0.75, uStand + uFall * 0.6, t));
     gl_Position = projectionMatrix * viewMatrix * vec4(at, 1.0);
     #include <logdepthbuf_vertex>
@@ -91,7 +93,7 @@ const FRAGMENT = /* glsl */`
     vec3 T = normalize(vAlong); vec3 col;
     float s = vHair.x, u = vHair.y;
     if (vHair.w > 0.5) {
-      if (u * u + pow(s * 2.0 - 1.0, 2.0) > 1.0) discard;
+      if (u * u + pow2(s * 2.0 - 1.0) > 1.0) discard;
       col = mix(uShine, uHot, 0.45 * vHot);
     } else {
       float fibre = 0.5 + 0.5 * sin(u * 13.0 + vSeed * 60.0 + s * 5.0);                    // the hairs stuck together in it
