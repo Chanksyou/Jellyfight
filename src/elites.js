@@ -183,6 +183,7 @@ import { sfx, deepen } from './sfx.js';
 import { bus, PLAYER } from './events.js';
 import { CONTENT } from './content.js';
 import { hills, hostile, TeleMaterial, VolumeMaterial, volumeGeometry, FLOOR_SHAPES, floorShapeGeometry, floorShapeHits, blastHits, coneHits, coneVolume, laneHits, shotHits, ringHits, arcHits, ARC_IN, ARC_STEP, shotTarget, SHOT_HEIGHT } from './vfx.js';
+import { RollWave } from './roll-wave.js';
 import { buildClock, CLOCK } from './clock-model.js';
 import { buildWhipper, buildBalloon } from './whipper-model.js';
 import { buildCroc } from './croc-model.js';
@@ -1036,9 +1037,7 @@ export class Elites {
     this._beadDir = new THREE.Vector3(); this._beadAt = new THREE.Vector3();
     this.rings = [];         // and its rings rolling out (the clock's chimes, the Singing Bowl's rim rings)
     this.halfGeo = new THREE.CircleGeometry(1, 48, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2).rotateY(-Math.PI / 2);   // a half circle pointing +z
-    this.ringMat = new THREE.MeshBasicMaterial({ color: hostile('clock').clone().multiplyScalar(1.6), transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, forceSinglePass: true });
-    this.ringMats = {};      // the ring walls' bands, one per hostile colour (all one program: ringMat's)
-    this.bandGeo = new THREE.RingGeometry(0.5, 1, 64, 1).rotateX(-Math.PI / 2);   // a thick band (ring()): each copy's inner edge moves
+    this.ringFree = [];      // the wave meshes not in use (roll-wave.js)
     this._probe = new THREE.Vector3(); this._ringAt = new THREE.Vector3(); this._glowAt = new THREE.Vector3();   // scratch for the rings
     this.soapBubbles = [];   // the Soap Dispenser's bubble rings, drifting outward
     this.traps = [];         // the Soap Dispenser's bubble traps, drifting after you
@@ -1053,7 +1052,6 @@ export class Elites {
     this.flat = (hills.map ? new THREE.RingGeometry(0, 1, 48, 9) : new THREE.CircleGeometry(1, 36)).rotateX(-Math.PI / 2);   // (ringed on open hills, so it lies on the bumps)
     this.arrowGeo = new THREE.ExtrudeGeometry(new THREE.Shape(ARROW_OUTLINE.map(([x, y]) => new THREE.Vector2(x, y))), { depth: 0.3, bevelEnabled: false }).translate(0, 0, -0.15);
     this.arrowMat = std(0x2a2a30, { roughness: 0.4, emissive: hostile('controller'), emissiveIntensity: 1.2 });
-    this.ringGeo = new THREE.RingGeometry(0.9, 1, 40).rotateX(-Math.PI / 2);
     // (on open hills it needs points all along it, or it goes through every bump between its corners)
     this.stripGeo = new THREE.PlaneGeometry(1, 1, ...(hills.map ? [6, 30] : [])).rotateX(-Math.PI / 2).translate(0, 0, 0.5);
     // a 50° wedge pointing +z (Circle geometry's sector starts at +x, so rotate it round)
@@ -1199,7 +1197,7 @@ export class Elites {
     this.decor.forEach((e) => e.remove());
     this.decor = [];
     for (const w of this.thrown) { this.scene.remove(w.m); this.fx.free(w.shot.m); }
-    for (const r of this.rings) { this.scene.remove(r.m); this.scene.remove(r.vol); if (r.band) r.m.geometry.dispose(); }
+    for (const r of this.rings) { this.scene.remove(r.m); this.scene.remove(r.vol); this.ringFree.push(r.m); }
     for (const b of this.balloons) { this.scene.remove(b.m); this.scene.remove(b.warn); }
     for (const b of this.beads) { b.m.visible = false; this.beadFree.push(b.m); }
     this.thrown = []; this.rings = []; this.balloons = []; this.beads = [];
@@ -1250,7 +1248,7 @@ export class Elites {
       if (has('headphones')) { const phones = buildHeadphones(); lit(phones); for (const m of phones.glows) m.material.opacity = 0.5; add(phones); }   // the Headphones, their speakers glowing
       if (has('kettle') || has('pillow')) this.steam(at, 0, 0, 0, 0.001, 99, at.y);
       this._warm.push(new THREE.Mesh(this.stripGeo, this.T.lane));
-      this._warm.push(new THREE.Mesh(this.ringGeo, this.ringMat));
+      this._warm.push(new RollWave());                                    // every wave shares this one program (the Clog's too)
       this._warm.push(new THREE.Mesh(volumeGeometry('dome'), new VolumeMaterial(hostile('mug'))));   // every Warning volume shares this one program
       this._warm.forEach((m) => { m.visible = true; m.position.copy(at); m.scale.setScalar(m.geometry === this.flat ? 0.01 : 1); this.scene.add(m); });
     } else { (this._warm || []).forEach((m) => this.scene.remove(m)); this._billows?.clear(); for (const m of this.toadstools) m.visible = false; }
@@ -1407,25 +1405,23 @@ export class Elites {
     return b;
   }
 
-  // a ring wall rolling out from `at` (see the rings in update): a glowing band on the surface with
-  // its volume, a 'ring' wall `h` tall (default skill.height), round it; it hits the jelly once for
-  // skill.dmg (read as it hits, so live edits land) as `source`. band: how thick the band is (m,
-  // the same all the way out; 0: a thin ring that widens as it goes); follow: see update
+  // a wave rolling out from `at` (see the rings in update): a crest `h` tall (default skill.height) and
+  // `band` thick (m, the same all the way out) that you jump (roll-wave.js), with its hidden 'ring' volume;
+  // it hits the jelly once for skill.dmg (read as it hits, so live edits land) as `source`; follow: see update
   // onHit: called the frame it catches the jelly (that attack's own contact feedback)
   // echo: at its reach it holds, dim, for this many beats of the song, then rolls back in to where it
-  // started, as bright as it left, and hits again (a ring walks out and back); owner: the Elite it is
-  // the attack of: it is gone when that one is dead or the jelly is off its ground; lies: it is laid on the bowl's sloping cushion, not level
-  ring(at, color, skill, source, { h = skill.height, band = 0, speed = 0.75, max = 0.55, r = 0.03, follow = false, onHit = null, echo = null, onEcho = null, owner = null, lies = false } = {}) {
-    // (a ring that echoes dims and brightens on its own, so it has a band material of its own, not the colour's shared one)
-    const own = echo != null, mat = own ? Object.assign(this.ringMat.clone(), { color: color.clone().multiplyScalar(1.6) }) : (this.ringMats[color.getHex()] ||= Object.assign(this.ringMat.clone(), { color: color.clone().multiplyScalar(1.6) }));
-    const m = new THREE.Mesh(band ? this.bandGeo.clone() : this.ringGeo, mat);
-    m.position.copy(at).setY(at.y + 0.006);
-    m.scale.setScalar(r);
-    if (lies) this.onCushion(owner, m, 0.006);
+  // started, as bright as it left, and hits again (a ring walks out and back); on: the Elite it is the attack
+  // of; owned: it is gone when that one is dead or the jelly is off its ground; lies: it is laid on the bowl's sloping cushion, not level
+  ring(on, at, skill, source, { h = skill.height, band, speed = 0.75, max = 0.55, r = 0.03, follow = false, onHit = null, echo = null, onEcho = null, owned = false, lies = false }) {
+    const color = hostile(on.kind), S = on.spec.seat, box = S ? { min: [S.min[0], 0, S.min[1]], max: [S.max[0], 0, S.max[1]] } : on.spec.wake, m = (this.ringFree.pop() || new RollWave()).start(on.kind, { band, reach: max, speed, box });
+    m.position.copy(at).setY(at.y + 0.002);
+    m.quaternion.identity();
+    m.roll(r, h, 1, 0);
+    if (lies) this.onCushion(on, m, 0.002);
     this.scene.add(m);
     const vol = this.volume(color, 'ring', at, new THREE.Vector3(r, h, r));   // the wall it rolls out as
     vol.material.progress = 1;
-    this.rings.push({ m, vol, at: at.clone(), y: at.y, r, min: r, max, speed, h, band, follow, skill, source, color, hit: false, onHit, echo, onEcho, owner, lies, phase: 'out', own });
+    this.rings.push({ m, vol, at: at.clone(), y: at.y, r, min: r, max, speed, h, band, follow, skill, source, color, hit: false, onHit, echo, onEcho, owner: owned ? on : null, lies, phase: 'out' });
   }
 
   // fire a Shot (fx.shot) from `from` at `to`; it hits for `damage` as `source`
@@ -2217,7 +2213,7 @@ export class Elites {
             e.kick = 1; e.springYV += 2.4; e.spoonV -= 10;
             this.fx.impact(muzzle, hostile('mug'), 0.025, 10);
             this.fx.burst(muzzle, ['#3a2214', '#6a4a2a', '#f1e7d3'], 8, 0.003, 0.25, e.base.y);
-            this.ring(surf, hostile('mug'), S, 'mug-stir', { band: 0.045, speed: S.speed, max: S.radius, r: e.r * 0.6, h: S.height, follow: true, onHit: () => sfx.mugSplash(true) });
+            this.ring(e, surf, S, 'mug-stir', { band: 0.045, speed: S.speed, max: S.radius, r: e.r * 0.6, h: S.height, follow: true, onHit: () => sfx.mugSplash(true) });
             juice.feel('impact'); sfx.mugStir(true);
             e.state = 'idle'; e.cool = S.rest;
           }
@@ -2777,7 +2773,7 @@ export class Elites {
               this.fx.impact(at, hostile('croc'), 0.025, 10);
               this.fx.burst(at, LOOK.list('croc-fluff', ['#7fa36a', '#a8c690', '#ffffff']), 6, 0.003, 0.25, e.slamAt.y);
               this.fx.splat(e.slamAt, LOOK.color('croc-frost-splat', '#dfe8ff'), CROC_SLAM_WARN * LOOK.num('croc-dent-size', 0.6), 'dust');   // a dent in the quilt, fading
-              this.ring(e.slamAt, hostile('croc'), T, 'croc-tail', { band: T.band, speed: T.speed, max: T.reach, follow: true });
+              this.ring(e, e.slamAt, T, 'croc-tail', { band: T.band, speed: T.speed, max: T.reach, follow: true });
             }
           } else if (s > due + 0.45) { e.rhythm = null; e.locked = false; e.state = 'idle'; e.cool = angry ? T.angryRest : T.rest; }
         } else {
@@ -3187,7 +3183,7 @@ export class Elites {
               this.fx.burst(rim, LOOK.list('bowl-glints', ['#fff2c0', '#cba24b', '#ffffff']), 6, 0.0025, 0.25, e.base.y);
               this.fx.splat(surf, LOOK.color('bowl-shimmer', '#d8c890'), R.warn * LOOK.num('bowl-shimmer-size', 0.5), 'dust');   // a shimmer on the cushion, fading
               juice.feel('impact'); sfx.bowlStrike(angry && k % 2 === 1);
-              this.ring(surf, col, R, 'bowl-ring', { band: R.band, speed: angry && k % 2 ? R.angrySpeed : R.speed, max: R.reach, r: e.r * 0.4, follow: true, lies: true, onHit: () => sfx.bowlHit(), echo: R.echo, owner: e,
+              this.ring(e, surf, R, 'bowl-ring', { band: R.band, speed: angry && k % 2 ? R.angrySpeed : R.speed, max: R.reach, r: e.r * 0.4, follow: true, lies: true, onHit: () => sfx.bowlHit(), echo: R.echo, owned: true,
                 onEcho: () => { sfx.bowlEcho(); this.fx.impact(surf, col, LOOK.num('bowl-echo-flash', 0.02), 6); } });   // it turns back: a chime and a flash at the bowl
             }
           } else if (beat > e.strikes[n - 1] + 1) { e.strikes = null; e.charge = 0; M.pose('rest'); e.state = 'idle'; e.cool = angry ? R.angryRest : R.rest; }
@@ -3626,30 +3622,23 @@ export class Elites {
       else if (r.phase === 'out') r.r = Math.min(r.max, r.r + dt * r.speed);
       else if (r.phase === 'back') r.r = Math.max(r.min, r.r - dt * r.speed);
       if (r.phase === 'out' && r.r >= r.max && r.echo != null) { r.phase = 'wait'; r.backAt = this.beat + r.echo; }
-      r.m.scale.setScalar(r.r);
-      if (r.band) {
-        // a band of the same thickness all the way out: its inner edge kept `band` inside the outer one
-        const p = r.m.geometry.attributes.position, n = p.count / 2, k = Math.max(0, 1 - r.band / r.r);
-        for (let i = 0; i < n; i++) p.setXYZ(i, p.getX(i + n) * k, 0, p.getZ(i + n) * k);
-        p.needsUpdate = true;
-      }
-      // an echoing ring never fades away: it dims as it goes out, holds dim (harmless) at its reach and
-      // brightens through the last beat before it comes back, then fades again as it rolls home
-      const fade = r.echo == null ? 1 - r.r / r.max : r.phase === 'wait' ? 0.25 + 0.75 * Math.max(0, 1 - (r.backAt - this.beat)) : r.phase === 'back' ? 1 - 0.7 * (1 - r.r / r.max) : 1 - 0.75 * r.r / r.max;
-      r.m.material.opacity = 0.9 * fade;
+      // it stays plain to see until it's nearly spent (it hits all the way out), then sinks away. An echoing ring never
+      // fades away: it dims as it goes out, holds dim (harmless) at its reach and brightens through the last beat
+      // before it comes back, then fades again as it rolls home
+      const k = r.r / r.max, fade = r.echo == null ? 1 - k ** 6 : r.phase === 'wait' ? 0.25 + 0.75 * Math.max(0, 1 - (r.backAt - this.beat)) : r.phase === 'back' ? 1 - 0.7 * (1 - k) : 1 - 0.75 * k ** 4;
+      r.m.roll(r.r, r.h, 0.95 * fade, dt, r.phase === 'back');
       r.vol.scale.set(r.r, r.h, r.r);
       r.vol.material.opacity = fade;
-      this.fx.glow.hold(this._glowAt.set(r.at.x + r.r, r.m.position.y + 0.004, r.at.z), r.color, 0.03, 0.5);
       const at = !r.follow ? r.at : under != null && Math.abs(under - r.at.y) < 0.06 ? this._ringAt.set(r.at.x, under, r.at.z) : null;
       if (r.follow) {
         // drawn at the height of the bed under the jelly too (easing there), so where you are its wall is as it hits
         r.y += ((at ? at.y : r.at.y) - r.y) * (1 - Math.exp(-12 * dt));
-        if (!r.lies) r.m.position.y = r.y + 0.006;
+        if (!r.lies) r.m.position.y = r.y + 0.002;
         r.vol.position.y = r.y;
       }
       const back = r.phase === 'back', hitting = r.phase !== 'wait';
       if (!r.hit && hitting && at && (back ? ringHits(at, Math.max(0, r.r - r.band), was, r.h, P, cfg) : ringHits(at, Math.max(0, was - r.band), r.r, r.h, P, cfg))) { r.hit = true; this.fx.impact(this._scuff.set(P.x, r.y + 0.01, P.z), r.color, 0.02, 8); hit(r.skill.dmg, r.source, r.at); if (r.skill.knock) knock(r.at, r.skill.knock); r.onHit?.(); }   // (a wave with knock= shoves you on, away from where it started)
-      if (back ? r.r <= r.min : r.r >= r.max && r.echo == null) { r.done = true; this.scene.remove(r.m); this.scene.remove(r.vol); if (r.band) r.m.geometry.dispose(); if (r.own) r.m.material.dispose(); }
+      if (back ? r.r <= r.min : r.r >= r.max && r.echo == null) { r.done = true; this.scene.remove(r.m); this.scene.remove(r.vol); this.ringFree.push(r.m); }
     }
     this.rings = this.rings.filter((r) => !r.done);
 

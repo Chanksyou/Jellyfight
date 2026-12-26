@@ -1779,6 +1779,21 @@
   --firefly-pool-crust: #1c1203;     /* the dark liquid of it, so it covers the floor where a Warning only tints it */
   --firefly-pool-burn: #e85200;      /* the heat round its veins and rim, and what drifts off it */
   --firefly-pool-glow: 1.15;         /* how far past white its veins and rim burn (bloom lifts it; no lights) */
+  /* --- the low waves you jump (src/roll-wave.js): deep is the shade inside, thin where light comes through it, foam what
+     breaks and flies off it. Each one's hot lip is its owner's --hostile-* colour. */
+  --wave-lip-glow: 1.6;             /* how hot the lip burns (bloom lifts it; no lights) */
+  --wave-mug-deep: #3a1a0a;          /* coffee */
+  --wave-mug-thin: #b0581c;
+  --wave-mug-foam: #dcae78;
+  --wave-croc-deep: #40352c;         /* the bedding, and the dust and fluff off it */
+  --wave-croc-thin: #a08873;
+  --wave-croc-foam: #ddd2ca;
+  --wave-bowl-deep: #6a4a34;         /* the note */
+  --wave-bowl-thin: #ff9a50;
+  --wave-bowl-foam: #ffe2b8;
+  --wave-clog-deep: #3a3c1c;         /* old bath water, its scum */
+  --wave-clog-thin: #b09c44;
+  --wave-clog-foam: #d6d3a0;
   --hostile-butterfly: #ffb300;  /* the butterfly's prism: its Warning and burst (the ball and bolts run round --prism-colors) */
   --prism-colors: #ff2a2a #ff7a1a #ffcc1a #ff4fa0 #ff2ad4;   /* the hot rainbow (never blue or green: those are the jelly's) */
   --prism-glow: 1;               /* how far over white the bolts and the ball's shell are pushed, for bloom */

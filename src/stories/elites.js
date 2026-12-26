@@ -6,6 +6,7 @@ import { CONTENT } from '../content.js';
 import { juice } from '../juice.js';
 import { sfx } from '../sfx.js';
 import { bus } from '../events.js';
+import { RollWave } from '../roll-wave.js';
 import { FLOOR_SHAPES, floorShapeHits, shotTarget, hostile, TeleMaterial, VolumeMaterial } from '../vfx.js';
 import { CONTROLLER_AT, G, JUMP_FEET, V, feelVoices, fresh, holdJelly, offs, ok, record, shownWarnings, startCoffeeLob, startController, startKettle, step, story, stub, theKettle, tp, warningsAt } from './kit.js';
 
@@ -197,6 +198,40 @@ story('elites/mug-coffee-blast-misses-just-outside', {
     step(30, () => !G().run.elites.blobs.includes(b2));
     const edge = hits.length - outside;
     return ok(outside === 0 && edge === 1, { outside, edge });
+  },
+});
+story('elites/waves-stand-up-where-they-hit', {
+  about: "The four low waves you jump (the Mug's stirred coffee, the Alligator's tail slam, the Singing Bowl's rim ring, the Clog's pinball slam) are drawn standing up off the floor to about the height they hit and never over it, with their front on the ring's radius (a ring rolling back in, on its inner edge). The Mug's rolls out as its own ring does.",
+  readback: true,
+  setup() { startCoffeeLob(); },
+  play() {
+    const { APT, run } = G(), r = APT.renderer, E = CONTENT.elites, P = CONTENT.bosses.clog.skills.pinball, W = 512, R = 0.2, SPAN = 0.25, out = {}, wrong = [];
+    const waves = [['mug', E.mug.skills.stir.height, 0.045], ['croc', E.croc.skills.tail.height, E.croc.skills.tail.band], ['bowl', E.bowl.skills.ring.height, E.bowl.skills.ring.band], ['clog', P.ringH, 0.03]];
+    const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-SPAN, SPAN, SPAN, -SPAN, 0.01, 4), rt = new THREE.WebGLRenderTarget(W, W), px = new Uint8Array(W * W * 4), was = r.getRenderTarget();
+    // what it draws from one side: the lit pixels' places (m; the shadow is black, so it doesn't count)
+    const lit = (x, y, z) => {
+      cam.position.set(x, y, z); cam.up.set(0, y ? 0 : 1, y ? -1 : 0); cam.lookAt(0, 0, 0); cam.updateMatrixWorld();
+      r.setRenderTarget(rt); r.setClearColor(0x000000, 0); r.clear(); r.render(scene, cam); r.readRenderTargetPixels(rt, 0, 0, W, W, px);
+      const at = []; for (let i = 0; i < W * W; i++) if (px[i * 4] + px[i * 4 + 1] + px[i * 4 + 2] > 90) at.push([((i % W) + 0.5) / W * 2 * SPAN - SPAN, (Math.floor(i / W) + 0.5) / W * 2 * SPAN - SPAN]);
+      return at;
+    };
+    const color = r.getClearColor(new THREE.Color()), alpha = r.getClearAlpha();
+    for (const [kind, h, band] of waves) {
+      const w = new RollWave().start(kind, { band, reach: 0.3, speed: 0.5, box: { min: [-9, 0, -9], max: [9, 0, 9] } }), far = (a) => a.map((p) => Math.hypot(...p));
+      scene.add(w); w.roll(R, h, 1, 0.1); w.material.uniforms.uSpray.value = 0;
+      const tall = lit(0, 0, 2).reduce((m, p) => Math.max(m, p[1]), 0), front = far(lit(0, 2, 0)).reduce((m, d) => Math.max(m, d), 0);
+      w.roll(R, h, 1, 0, true); w.material.uniforms.uSpray.value = 0;
+      const inner = far(lit(0, 2, 0)).reduce((m, d) => Math.min(m, d), 9);
+      scene.remove(w); w.material.dispose();
+      out[kind] = { h, tall: +tall.toFixed(3), front: +front.toFixed(3), inner: +inner.toFixed(3) };
+      if (tall < h * 0.7 || tall > h + 0.002 || front > R + 0.002 || front < R - band * 0.3 || inner < R - band - 0.002 || inner > R - band * 0.65) wrong.push(kind);
+    }
+    r.setRenderTarget(was); r.setClearColor(color, alpha); rt.dispose();
+    const mug = run.elites.list.find((x) => x.kind === 'mug'); mug.next = 2; holdJelly();
+    step(180, () => run.elites.rings.length); step(8);
+    const ring = run.elites.rings[0], size = ring && new THREE.Box3().setFromObject(ring.m);
+    const own = !!ring && Math.abs(size.max.x - ring.at.x - ring.r) < 1e-3 && Math.abs(size.max.y - ring.m.position.y - ring.h) < 1e-3;
+    return ok(!wrong.length && own, { wrong, own, ...out });
   },
 });
 story('elites/mug-coffee-builds-no-shader', {

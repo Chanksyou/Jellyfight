@@ -797,20 +797,21 @@ act2('clog-hops-and-slams-into-you', {
   },
 });
 act2('clog-pinball', {
-  about: 'Pinball: three leaps at you, each landing spot a circle with a half sphere over it, filling together and following you until just before it lands, then a Blast there (3); a jelly that stays put is hit. The last slam rolls a ring wave out.',
+  about: 'Pinball: three leaps at you, each landing spot a circle with a half sphere over it, filling together and following you until just before it lands, then a Blast there (3); a jelly that stays put is hit. The last slam rolls a ring wave out, drawn as tall and as wide as it hits.',
   setup() {},
   play() {
     const B = clogFight(), hits = bossHits();
     const player = clogAgain(B, 'pinball', 0.75);
-    let warned = false, together = true, landings = 0, waved = false, lastK = 0;
+    let warned = false, together = true, landings = 0, waved = false, drawn = true, lastK = 0;
     step(60 * 6, () => {
       if (B.state === 'pinball' && B.pinTele.visible) { warned ||= B.pinVol.visible; if (B.pinVol.visible) together &&= Math.abs(B.pinVol.material.progress - B.pinTele.material.progress) < 1e-6; }
       if (B.pin && B.pin.k > lastK) { landings++; lastK = B.pin.k; }
       waved ||= !!B.wave;
+      if (B.wave && B.waveMesh.visible) drawn &&= Math.abs(B.waveMesh.scale.x - B.wave.r) < 1e-6 && B.waveMesh.scale.y === B.def.skills.pinball.ringH;
       return B.state === 'chase' && lastK >= 3;
     });
     const pinHits = hits.filter((h) => h.amount === 3).length;
-    return ok(warned && together && landings === 3 && waved && pinHits >= 3, { warned, together, landings, waved, pinHits, hits: hits.map((h) => h.amount) });
+    return ok(warned && together && landings === 3 && waved && drawn && pinHits >= 3, { warned, together, landings, waved, drawn, pinHits, hits: hits.map((h) => h.amount) });
   },
 });
 act2('clog-pinball-dodged', {
