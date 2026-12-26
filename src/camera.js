@@ -364,9 +364,19 @@ export class ThirdPersonCamera {
     for (;; pitch += step) {
       if (pitch >= max) return max;
       this.dirAt(pitch, d);
-      let k = 0.2; while (k <= 1 && this.focus.y + d.y * far * k > this.hills(this.focus.x + d.x * far * k, this.focus.z + d.z * far * k) + c.clearMargin) k += 0.1;
+      let k = 0.2; while (k <= 1 && this.focus.y + d.y * far * k > this.hills(this.focus.x + d.x * far * k, this.focus.z + d.z * far * k) + c.clearMargin) k += Math.min(0.1, 0.09 / far);
       if (k > 1) return pitch;
     }
+  }
+
+  // the same for a ride (a fight's view with `over`: the jelly is carried across the land): the most tilt it needs here or anywhere it is about to be
+  overWay(pitch, distance) {
+    const { x, y, z } = this.focus, M = this._move; let most = pitch;
+    for (let t = 0; t < 0.7; t += 0.13) {
+      const u = x + M.x * t, v = z + M.z * t; this.focus.set(u, Math.max(y + Math.min(0, M.y) * t, this.hills(u, v) + this.cfg.height), v);
+      most = Math.max(most, this.overHills(pitch, distance, OVERHEAD, 0.05));
+    }
+    this.focus.set(x, y, z); return most;
   }
 
   update(dt, mouse, target) {
@@ -413,15 +423,16 @@ export class ThirdPersonCamera {
     }
     this.cut = false; this._yaw = this.yaw; this._was.copy(this.focus);
 
+    const over = !!(k && this.hills && this.fight?.over);
     if (this.hills) {
-      const yaw = this.yaw, own = k ? 0 : this.overHills(this.viewPitch, this.currentDistance, c.maxPitch, 0.05);
+      const yaw = this.yaw, own = over ? this.overWay(this.viewPitch, this.currentDistance) : k ? 0 : this.overHills(this.viewPitch, this.currentDistance, c.maxPitch, 0.05);
       this.yaw += THREE.MathUtils.clamp(this.turn * 0.2, -1, 1);   // and what the turn is about to bring round
       const want = Math.max(own, this.overHills(this.viewPitch, c.clearMin, OVERHEAD, 0.05)) - this.viewPitch;
       this.yaw = yaw;
-      this.steep = cut ? want : this.steep + (want - this.steep) * (1 - Math.exp(-c.fixtureRate * dt));
+      this.steep = cut ? want : this.steep + (want - this.steep) * (1 - Math.exp(-(over && want > this.steep ? 7 : c.fixtureRate) * dt));
       // the land isn't drawn from beneath, so a lens in it sees out through the whole map: it is steep enough at once
       // (in a fight's view too) for the closest the lens comes, and clearTo keeps it in front of the land from there out
-      this.viewPitch = Math.max(this.viewPitch + this.steep, this.overHills(this.viewPitch, c.clearMin, OVERHEAD, 0.01));
+      this.viewPitch = over ? Math.min(OVERHEAD, this.viewPitch + this.steep) : Math.max(this.viewPitch + this.steep, this.overHills(this.viewPitch, c.clearMin, OVERHEAD, 0.01));   // (a ride's lens never comes close)
     }
     this.dirAt(this.viewPitch, this._dir);
     // Clearance: in, gliding, before a wall would be in the way, back out after a pause (the view's
@@ -429,7 +440,9 @@ export class ThirdPersonCamera {
     // Where the kitchen is in the way the view also tilts steeper (it looks over the counter more than
     // through it), then the dolly keeps the lens in front of it. What's in the way is judged at the
     // player's own tilt, so the tilt eases back as the jelly leaves, never chasing itself.
-    let need = this.currentDistance - this.clearTo(this._dir, this.currentDistance);
+    // (a ride goes over the land, never closer in: what is under the lens then may be sinking, and its colliders wait till it lies still)
+    if (over) this.soon = this.wallNeed = 0;
+    let need = over ? 0 : this.currentDistance - this.clearTo(this._dir, this.currentDistance);
     this.lift += ((this.fixtureHit && !this.fight ? 1 : 0) - this.lift) * (1 - Math.exp(-c.fixtureRate * dt));
     if (this.lift < 5e-3) this.lift = 0;
     if (this.lift) {
@@ -439,7 +452,7 @@ export class ThirdPersonCamera {
       need = this.currentDistance - this.clearTo(this._dir, this.currentDistance);
       this.fixtureHit = hit;
     }
-    const ahead = cut || !(dt > 0) ? 0 : this.lookAhead(dt, this.viewPitch), rest = cut ? need : Math.max(need, this.soon);
+    const ahead = cut || over || !(dt > 0) ? 0 : this.lookAhead(dt, this.viewPitch), rest = cut ? need : Math.max(need, this.soon);
     if (cut && need >= this.pull) { this.pull = need; this._hold = c.clearHold; }
     else if (need >= this.pull - 1e-3 || ahead > 0) {   // (as good as there counts: easing out only ever nears it)
       // an even glide in; a wall it is too late to glide for is the one thing that moves it at once
@@ -448,6 +461,7 @@ export class ThirdPersonCamera {
     } else if ((this._hold -= dt) <= 0) this.pull = Math.max(rest + (this.pull - rest) * Math.exp(-c.clearRecover * dt), this.pull - c.clearSpeedOut * dt);
     const dist = Math.max(this.currentDistance - this.pull, Math.min(this.currentDistance, c.clearMin));
     this.camera.position.copy(this.focus).addScaledVector(this._dir, dist);
+    if (over) this.camera.position.y = Math.max(this.camera.position.y, this.hills(this.camera.position.x, this.camera.position.z) + c.clearMargin);
     this.clearBacks(!this.hills && dist < c.clearMin + 1e-3);   // (open land is never between them, and a piece of it not drawn is a hole in the map)
     const aim = k ? (F.ahead || 0) * k : 0, squeezed = k * this.pull / this.currentDistance;
     this.wide = k ? (F.wide || 0) * squeezed : 0;

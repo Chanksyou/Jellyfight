@@ -21,6 +21,21 @@ fbStory('arrives', 'At the end of the night the sea goes out and stays out, one 
   const B = bellFight(), P = G().player.position, tide = B.tide; return ok(B.kind === 'farbell' && G().run.phase === 'boss' && hypot(P.x, P.z) < ARENA && abs(P.y - B.y0) < 0.02 && tide.y === B.y0, { at: P.toArray().map(r3), y0: r3(B.y0) });
 });
 
+fbStory('the-ride-is-one-smooth-look', 'From six places on the strand, by the cliffs, among the dunes and at the Well, the camera goes with the jelly over the land in one glide: never faster than 3.6 m/s, never in or under the ground, and nothing of the land between it and the jelly for more than a moment.', () => {
+  const out = []; let fine = true;
+  for (const [x, z] of [[2.78, -2.78], [0.8, 0.8], [-1.6, 1.6], [2.2, 1.5], [0.3, -2.6], [0.2, 0.4]]) {
+    fresh({ bubbles: false, lash: false, elites: false }); const { run, player, tpc } = G(), { land } = G().APT.jungle, cam = tpc.camera.position; tp(x, land.at(x, z) + 0.01, z); step(30); run.t = run.duration - 0.2; const was = cam.clone(); let most = 0, low = 9, hid = 0, rode = 0;
+    step(60 * 7, () => { most = max(most, cam.distanceTo(was)); was.copy(cam); if (run.phase !== 'intro') return; rode++; low = min(low, cam.y - land.at(cam.x, cam.z)); const P = player.position; for (let k = 0.15; k < 1; k += 0.05) if (land.at(P.x + (cam.x - P.x) * k, P.z + (cam.z - P.z) * k) > P.y + 0.06 + (cam.y - P.y - 0.06) * k) { hid++; break; } });
+    fine &&= rode > 60 && most < 0.06 && low > 0.03 && hid < 20; out.push([r3(most), r3(low), hid, rode].join());
+  }
+  return ok(fine, { out });
+});
+
+fbStory('elites-are-out-of-it', 'When the sea goes out, the Elites on their high grounds stay where they are, and their Health bars go: on the ride and in the fight.', () => {
+  fresh({ bubbles: false, lash: false, elites: true }); const { run } = G(), { elites } = run; run.t = run.duration - 0.2; step(6); const shown = () => elites.list.filter((e) => !e.dead && e.bar.visible).length, before = shown(); step(60); const ride = [run.phase, shown()]; step(60 * 14, () => run.phase === 'boss' && run.boss); step(60);
+  return ok(before > 0 && ride[0] === 'intro' && !ride[1] && run.phase === 'boss' && !shown(), { before, ride, fight: shown(), elites: elites.list.length });
+});
+
 fbStory('fight-boss-goes-straight-to-it', 'The dev tools\' Fight boss, picked on the strand, starts a new run with the sea already going out.', () => {
   fresh({ elites: false }); const { run } = G(), pick = run.bossChoices().find((p) => p.world === 'coast'); if (!pick) return ok(false, { pick }); run.startBossFight(pick); const intro = run.phase; step(60 * 14, () => run.phase === 'boss' && run.boss); return ok(intro === 'intro' && run.boss?.kind === 'farbell' && run.boss.tide.on, { intro, boss: run.boss?.kind });
 });
@@ -82,10 +97,10 @@ fbStory('the-others-choose', 'At 65% of its Health the pale ones stand up. Those
   return ok(out.state === 'call' && out.hp > 0.6 && out.safe && out.up === 14 && out.none.join() === '0,0' && out.kept.join() === '1,2' && !out.first && out.second === 1, out);
 });
 
-fbStory('rank-has-a-gap', 'The line comes across the whole flat with one place empty: only there does it go by. They leave the ground when the jelly does, so there is no way over. Who sees it come through goes over to it, and then holds a second place open.', () => {
-  const place = (B, i) => { const A = B.A, gap = 2 * (ARENA + 0.12) / A.places.length, x = (i - (A.places.length - 1) / 2) * gap; return [A.side.x * x, A.side.z * x]; }, run = (where, up = 0) => { const B = startBell('rank'), log = record('damage_taken'); step(3); const i = where === 'gap' ? B.A.gap : B.A.gap + (B.A.gap > 6 ? -2 : 2); at(B, ...place(B, i), up); holdJelly(); through(B); step(30); return { hits: hits(log, 'rank').length, mine: B.mine.length, B }; };
-  const gap = run('gap'), line = run('line'), over = run('line', 0.16); const B = gap.B, out = { gap: [gap.hits, gap.mine], line: line.hits, over: over.hits };
-  const C = startBell('rank'); C.A = {}; C.sideWith(C.selves.list[3], 1); step(30); C.go('rank'); step(3); out.holds = C.A.places.filter((q) => q?.holds).length; return ok(B && !gap.hits && gap.mine === 2 && line.hits && over.hits && out.holds === 1, out);
+fbStory('rank-has-a-gap', 'The line comes across the whole flat with one place empty: only there does it go by. They leave the ground when the jelly does, so there is no way over. Those of the crowd who stood beside that place see it come through and go over to it, and one of them then holds a second place open.', () => {
+  const place = (B, i) => { const A = B.A, gap = 2 * (ARENA + 0.12) / A.places.length, x = (i - (A.places.length - 1) / 2) * gap; return [A.side.x * x, A.side.z * x]; }, run = (where, up = 0) => { const B = startBell('rank'), log = record('damage_taken'); step(3); const i = where === 'gap' ? B.A.gap : B.A.gap + (B.A.gap > 6 ? -2 : 2); at(B, ...place(B, i), up); holdJelly(); const beside = [B.A.gap - 1, B.A.gap + 1].filter((q) => B.A.places[q]?.s).length; through(B); step(30); return { hits: hits(log, 'rank').length, mine: B.mine.length, beside, B }; };
+  const gap = run('gap'), line = run('line'), over = run('line', 0.16); const B = gap.B, out = { gap: [gap.hits, gap.mine, gap.beside], line: line.hits, over: over.hits };
+  const C = startBell('rank'); C.A = {}; C.sideWith(C.selves.list[3], 1); step(30); C.go('rank'); step(3); out.holds = C.A.places.filter((q) => q?.holds).length; return ok(B && !gap.hits && gap.beside > 0 && gap.mine === gap.beside && line.hits && over.hits && out.holds === 1, out);
 });
 
 fbStory('one-reflection-is-wrong', 'It steps back into the crowd and looks like one of them; only its reflection is still far too big. Hit it, and the crowd steps back and it lies Stunned. Hit one of the others till it breaks, and one more goes over to the Boss.', () => {
