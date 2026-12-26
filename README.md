@@ -92,13 +92,13 @@ already installed.
 Keep its image version and version check in
 `.github/workflows/game-checks.yml` aligned with the pinned Playwright dependency
 in `tests/package.json`.
-The guards and the balance smoke check each run on a runner of their own, beside eight
-story runners (`--shard=1/8` through `--shard=8/8`).
+The guards and the balance smoke check each run on a runner of their own, beside ten
+story runners (`--shard=1/10` through `--shard=10/10`).
 Booting the game costs far more than a story (about 80 s against about 0.45 s), so under `--shard` each runner lists the stories from the page it plays first, plays every part of an act it is dealt on one page, and act 1 (about 800 stories) is split as many ways as brings the slowest runner down; each runner logs what it plays on its
 `Story shard` line, and `--plan` prints every runner's deal without playing.
 The reload and mobile touch checks are included exactly once.
 A page that crashes (the browser's "Target crashed") is replayed once on a fresh page from the story it was playing, with a warning on the run; a second crash fails it.
-The required `Game checks` result passes only when the guards, the balance smoke check and all eight
+The required `Game checks` result passes only when the guards, the balance smoke check and all ten
 runners pass.
 A partial shard never records `tests/.last-green` or skips
 because of it.
