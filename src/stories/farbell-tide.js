@@ -21,9 +21,9 @@ for (const [name, fps, at] of [['a-high-ground', 60, (L) => [L.tops[0].x, L.tops
   tideStory('comes-from-' + name, `At 5:00 the last of the water takes the jelly from ${name.replaceAll('-', ' ').replace('seas', "sea's")} to the flat (at ${fps} frames a second): never through anything, never under the ground or off the coast, no jump, and it is let go again in about 3 s.`, () => {
     const L = coast().land, [x, z] = at(L), { run, M, T, P } = eve(0.001, x, z), from = P.clone(), was = P.clone(), way = [], q = V(0, 0, 0), wide = G().player.cfg.radius; let first = -1, fast = 0, under = 9, off = 0;
     const secs = run_(6, fps, (t) => { if (run.phase === 'intro' && first < 0) first = t; if (first >= 0) fast = max(fast, P.distanceTo(was) * fps); was.copy(P); under = min(under, P.y - M.land.at(P.x, P.z)); off = max(off, abs(P.x), abs(P.z)); if (first >= 0 && P.distanceTo(from) > 0.15) way.push(P.clone()); return run.phase === 'boss' && !!run.boss; });
-    const out = { took: secs - first, fast, under, off, moved: P.distanceTo(from), drift: hypot(P.x - from.x, P.z - from.z), r: hypot(P.x, P.z) }, home = hypot(x, z) < ARENA; run_(0.5, fps); out.stands = P.y - T.y;
+    const out = { took: secs - first, fast, under, off, moved: P.distanceTo(from), drift: hypot(P.x - from.x, P.z - from.z), r: hypot(P.x, P.z) }, home = hypot(x, z) < ARENA; run_(0.5, fps); out.stands = P.y - T.y; out.phase = run.phase;
     fresh({ bubbles: false, lash: false, elites: false }); let clear = 9; for (const p of way) if (hypot(p.x, p.z) > 2.6) for (const m of M.solids) { if (m.name === 'coast edge') continue; const h = m.geometry.boundsTree?.closestPointToPoint(q.copy(p).setY(p.y + 0.05)); if (h) clear = min(clear, h.distance); } out.clear = clear;      // (against the rocks as they stood before they went under)
-    return ok(run.phase === 'boss' && out.took > 2.5 && out.took < 3.5 && fast < 4.8 && under > -0.02 && out.clear > wide && off < PLAY && out.r < ARENA && (!home || out.drift < 0.2) && abs(out.stands) < 0.02, round(out));
+    return ok(out.phase === 'boss' && out.took > 2.5 && out.took < 3.5 && fast < 4.8 && under > -0.02 && out.clear > wide && off < PLAY && out.r < ARENA && (!home || out.drift < 0.2) && abs(out.stands) < 0.02, round(out));
   });
 
 tideStory('sea-goes-first', "In the night's last seconds the sea draws off and the sound goes with it, no hazard starts, and the jelly still does as it likes until 5:00.", () => {
@@ -49,7 +49,7 @@ tideStory('a-new-night-has-the-sea-back', 'After the arrival, the fight and the 
 });
 
 tideStory('sea-comes-home', 'At the end the walls go down and the sea comes in again while the jelly stands where it is: beyond the arena the land is as it was, and under the jelly nothing moves.', () => {
-  const B = bellFight(), M = coast(), T = B.tide, P = G().player.position, y = P.y; let sank = 0, up = 0; for (let i = 1; i <= 90; i++) { T.back(i / 90); G().GAME.step(1 / 30); sank = max(sank, abs(P.y - y)); up = max(...T.u.uTall.value.toArray()); }
+  const B = bellFight(), M = coast(), T = B.tide, P = G().player.position, y = P.y; let sank = 0, up = 0; for (let i = 1; i <= 90; i++) { T.back(i / 90); up = max(...T.u.uTall.value.toArray()); G().GAME.step(1 / 30); sank = max(sank, abs(P.y - y)); }
   let off = 0; for (let k = 0; k < T.was.length; k++) if (T.r[k] > ARENA + 0.65) off = max(off, abs(M.land.H[k] - T.was[k])); return ok(sank < 0.02 && up < 1e-6 && off < 1e-6 && M.sea.mesh.visible, round({ sank, up, off, sea: M.sea.mesh.visible }));
 });
 
