@@ -46,6 +46,7 @@ import { buildSound } from './coast-sound.js';
 import { Nightmantle } from './nightmantle.js';
 // the Holdfast's
 // the Broodkeeper's
+import { Broodkeeper } from './broodkeeper.js';
 // the first soldier's
 import { Tide } from './farbell-tide.js';
 
@@ -71,6 +72,7 @@ const ELITES = [
   { kind: 'nightmantle', brain: Nightmantle, make: 'dune' },
   // the Holdfast's: make 'columns'
   // the Broodkeeper's: make 'comb'
+  { kind: 'broodkeeper', brain: Broodkeeper, make: 'comb', near: 1.8 },
 ];
 export const loadCoast = () => Promise.all(ELITES.map((e) => e.load?.()));
 

@@ -837,6 +837,19 @@ export function startWarden(atk, { at = [0, 0.4], angry = false, hold = true, bu
   e.brain.force = atk; e.cool = atk ? 0 : 1e9;
   return e;
 }
+// the Broodkeeper on the Morrowstrand's Comb (broodkeeper.js): `at` is [along his wall, inland of the middle of his ground] in m. `atk` makes the next one that
+export const brood = () => G().run.elites.list.find((e) => e.kind === 'broodkeeper');
+export const broodSpot = (x, z) => { const { home, wall: W, jungle } = brood().brain, X = home.x - W.ox * z + W.oz * x, Z = home.z - W.oz * z - W.ox * x; return V(X, jungle.land.at(X, Z) + 0.001, Z); };
+export function startBrood(atk, { at = [0, 0.35], angry = false, hold = true, bubbles = false } = {}) {
+  fresh({ bubbles, lash: false });
+  const e = brood(), P = broodSpot(...at), W = e.brain.wall;
+  tp(P.x, P.y, P.z, Math.atan2(-W.ox, -W.oz));
+  if (hold) holdJelly();
+  e.cool = 1e9; step(150);                                             // he has seen you, and called out
+  if (angry) { e.hp = e.maxHp * 0.6; step(160); }
+  e.brain.force = atk; e.cool = atk ? 0 : 1e9;
+  return e;
+}
 export const clogFight = () => {
   fresh({ hurt: true, bubbles: false, lash: false });
   const { run, menus } = G();
@@ -998,6 +1011,8 @@ export function startStill(name, { d = 0.6, a = 0, part = name === 'offer' || na
   for (let i = 0; i < salt; i++) { const w = f + 0.9 + i * 1.7, x = B.at.x + Math.sin(w) * 0.62, z = B.at.z + Math.cos(w) * 0.62; B.salt.put([{ x: x - 0.12, z }, { x, z: z + 0.03 }, { x: x + 0.12, z }]); }
   if (salt) step(30); B.go(name); return B;
 }
+// the Morrowstrand's Broodkeeper (src/coast.js; checked by coast/broodkeeper-every-attack-warns)
+Object.assign(EVERY_ATTACK.coast ||= {}, { broodkeeper: Object.fromEntries(ELITE_ATTACKS.broodkeeper.map((name) => [name, { is: 'volume', start: () => startBrood(name) }])) });
 // The Farbell's fight (the Morrowstrand's Boss), the night's end played through to it, and on to its second or third part; then it waits for the story to pick (B.goOn() lets it choose again)
 export function bellFight({ hurt = false, part = 1, ...more } = {}) {
   fresh({ bubbles: false, lash: false, elites: false, hurt, ...more }); const { run } = G(); run.t = run.duration - 0.001; step(60 * 14, () => run.phase === 'boss' && run.boss);
