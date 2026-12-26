@@ -2,6 +2,12 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1272 rebuilds how the apartment's Elites' hazards look, so each one is what it is and looks like it hurts. The Mug leaves glossy coffee with a scalding rim that keeps its full size until it stops hurting; the Soap Dispenser a rainbow film of soap; the Cream Whipper ridged piped cream with a violet foot; the Kettle real steam, lit orange while it scalds; the Mushroom Pillow columns of violet dust, from spotted toadstools that swell before they burst. The waves you jump (the Mug, the Alligator, the Singing Bowl, the Clog) stand up as tall as they hit, in coffee, bedding, sound and tub water. The Headphones' right half is rose red, no longer the jelly's own mint. Damage, reach, speed and timing are unchanged.
+
+v1271 the Great White One's pools look like what they are. A blood pool is dark, churning water in a slow whirl, with a broken rim of foam, a hot edge where it stops hurting, and fins cutting round in it. The whirlpool its Maelstrom opens, which only slows you, is cold blue-grey with white foam and no fins. Where they reach, what they do and how long they last is unchanged.
+
+v1270 fixes the start of the Underbell's last part: as her bell comes down she now draws a jelly at the far edge in under her, a little slower than it swims. That pull never ran, so the last part could begin with the jelly outside her, and her edge then hauled it in.
+
 v1269 presses the Barrowback's shell and feet into the mud where it crashes down: wet hollows for each plate, with a lip squeezed up round them, that dry out after a few seconds. The print hurts nobody, and the crash itself is unchanged.
 
 v1268 gives two Elites' leftovers a look of their own, in place of the Warning they came from. What the Holdfast sneezes lies there as a crust of cracked white salt, thick by its nose and scattered at the far end, with red heat in its cracks that cools as it goes. The Veilcrane's steps leave pressed, wet crane prints with a sour glow in the toes; the filling circle comes back only over a print about to burst. What they do is as it was. Also builds the horsehair worm's look as the game loads, so the first one out of a mantis no longer makes a phone hitch.

@@ -2,6 +2,7 @@
 
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
+import { CONTENT } from '../content.js';
 import { bus } from '../events.js';
 import { isDeep } from '../sfx.js';
 import { juice } from '../juice.js';
@@ -797,20 +798,21 @@ act2('clog-hops-and-slams-into-you', {
   },
 });
 act2('clog-pinball', {
-  about: 'Pinball: three leaps at you, each landing spot a circle with a half sphere over it, filling together and following you until just before it lands, then a Blast there (3); a jelly that stays put is hit. The last slam rolls a ring wave out.',
+  about: 'Pinball: three leaps at you, each landing spot a circle with a half sphere over it, filling together and following you until just before it lands, then a Blast there (3); a jelly that stays put is hit. The last slam rolls a ring wave out, drawn as tall and as wide as it hits.',
   setup() {},
   play() {
     const B = clogFight(), hits = bossHits();
     const player = clogAgain(B, 'pinball', 0.75);
-    let warned = false, together = true, landings = 0, waved = false, lastK = 0;
+    let warned = false, together = true, landings = 0, waved = false, drawn = true, lastK = 0;
     step(60 * 6, () => {
       if (B.state === 'pinball' && B.pinTele.visible) { warned ||= B.pinVol.visible; if (B.pinVol.visible) together &&= Math.abs(B.pinVol.material.progress - B.pinTele.material.progress) < 1e-6; }
       if (B.pin && B.pin.k > lastK) { landings++; lastK = B.pin.k; }
       waved ||= !!B.wave;
+      if (B.wave && B.waveMesh.visible) drawn &&= Math.abs(B.waveMesh.scale.x - B.wave.r) < 1e-6 && B.waveMesh.scale.y === B.def.skills.pinball.ringH;
       return B.state === 'chase' && lastK >= 3;
     });
     const pinHits = hits.filter((h) => h.amount === 3).length;
-    return ok(warned && together && landings === 3 && waved && pinHits >= 3, { warned, together, landings, waved, pinHits, hits: hits.map((h) => h.amount) });
+    return ok(warned && together && landings === 3 && waved && drawn && pinHits >= 3, { warned, together, landings, waved, drawn, pinHits, hits: hits.map((h) => h.amount) });
   },
 });
 act2('clog-pinball-dodged', {
@@ -1023,5 +1025,18 @@ act2('clog-jelly-cannot-perch-on-the-tub-rim', {
     }
     const good = Object.values(jumps).every((j) => j.top > 0.7 && j.past < 0.03 && !j.perched);
     return ok(good, { jumps, walls: run.stage.boss.walls.length });
+  },
+});
+
+act2('soap-and-cream-show-where-they-catch-you', {
+  about: "A slick of soap is drawn at its full size for as long as it takes your grip; the Cream Whipper's cream is ridged, and stays inside the 4 cm wide and tall bead that hits.",
+  setup() { startPiping(); },
+  play() {
+    const { player, beads } = swimPiping(), { run, GAME, APT } = G(), E = run.elites, b = beads[14], H = CONTENT.elites.whipper.skills.piping.height; step(1); GAME.render();
+    const box = new THREE.Box3().setFromBufferAttribute(b.m.geometry.attributes.position), top = box.max.y * b.m.scale.y, wide = Math.max(-box.min.x, box.max.x) * b.m.scale.x;
+    const p = b.m.geometry.attributes.position, round = []; for (let i = 0; i < 36; i++) round.push(Math.hypot(p.getX(5 * 37 + i), p.getY(5 * 37 + i) - 0.8)); const ridged = Math.min(...round) / Math.max(...round);
+    E.slick(player.position.clone(), 0.05, 1); const s = E.slicks.at(-1), m = s.m; step(45); GAME.render(); const soap = { scale: m.scale.x, opacity: +m.userData.opacity.toFixed(2) }; step(20); const gone = !m.parent;
+    const broken = APT.renderer.info.programs.filter((x) => x.diagnostics && !x.diagnostics.runnable).length;
+    return ok(top <= H && top > H * 0.8 && wide <= H / 2 && wide > H * 0.4 && ridged < 0.85 && soap.scale === 0.05 && soap.opacity > 0.5 && gone && !broken, { top, wide, ridged: +ridged.toFixed(2), soap, gone, broken });
   },
 });

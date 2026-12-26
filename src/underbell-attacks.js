@@ -224,10 +224,9 @@ export const ATTACKS = {
   ahead(P, s, out) { const v = this.player.velocity; return out.set(P.x + v.x * s, 0, P.z + v.z * s); },
 
   // ---------------------------------------------------------------- 30%: her bell comes down over the jelly
-  settle(dt, P) {
+  settle() {
     const S = this.skill('settle'), W = this.want, t = this.st, k = t / S.time; if (this.was === 0) { this.clearAll(); sfx.underIn(S.time * 0.5); }
     W.rate = 2.2; W.spread = mix(1, S.spread, smooth(0.2, 0.7, k)); W.lamps = mix(0.7, 1, k); this.air = -1; this.gust = 1.5; W.clench = 0.6 * smooth(0, 0.3, k) * smooth(0.5, 0.35, k); W.y = k < 0.42 ? this.rest.y + 0.22 : this.y0 + S.high; W.arms = 'short'; W.view_distance = k < 0.5 ? 1.45 : undefined;
-    const d = hypot(P.x, P.z); if (d > S.inside - 0.12) { const go = min(d - S.inside + 0.12, 0.9 * dt); P.x -= P.x / d * go; P.z -= P.z / d * go; }     // (nobody is left outside)
     this.dim(smooth(0.35, 0.95, k)); this.model.uniforms.uInside.value = smooth(0.45, 0.8, k); if (this.now(S.time * 0.62)) { sfx.underDrop(); juice.shake(0.12); this.wash(1); }
     if (k < 1) return; this.part = 3; this.breaths = 0; this.lately.length = 0; this.rest.y = this.y0 + S.high; this.wake8(); this.next();
   },

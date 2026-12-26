@@ -131,12 +131,15 @@
   --shark-water-deep: #0e2433;      /* Beer-Lambert deep absorption tint in troughs & grazing angles */
   --shark-water-sss: #3b8a99;       /* moonlit subsurface scatter through raised wave crests */
   --shark-water-wave-amp: 0.018;    /* m: max physical vertical displacement of interactive water waves */
-  --shark-pool-deep: #0b1326;       /* deep abyssal ocean-indigo vortex eye of a feeding-frenzy pool */
-  --shark-pool-shallow: #c42830;    /* crimson-coral chum churn inside the vortex */
   --shark-water-foam: #c8d8dc;
   --shark-water-glint: 0.34;
-  --shark-pool-warning-opacity: 0.11;
-  --shark-pool-boundary: #ff5a42;   /* crisp hostile coral rim around each feeding-frenzy pool */
+  --shark-pool-gore: #160200;       /* a blood pool's dark troughs and its sunken eye */
+  --shark-pool-blood: #68070a;      /* the blood where the water stands up, and its spray */
+  --shark-pool-scum: #b2624f;       /* the dirty pink foam on it, and the wakes of its fins */
+  --shark-pool-fin: #5d6b78;        /* the fins that circle in it */
+  --shark-pool-deep: #142631;       /* the whirl that only slows: its troughs, */
+  --shark-pool-cold: #4f7488;       /* its crests */
+  --shark-pool-foam: #dbe6ea;       /* and its clean white foam */
   --shark-wall-height: 0.095;       /* m: height of the carved stone basin walls rising around the bed */
   --shark-wall-thick: 0.052;        /* m: thickness of the stone blocks framing the shark arena */
   --shark-wall-skin: #56636f;       /* the jaw wall's grey shark back (and the fins' base) */
@@ -573,6 +576,15 @@
   --mug-detail-far: 1.4;         /* simplify beyond this distance, leaving a band to avoid flicker */
   --mug-coffee: #3a2214;         /* coffee drops flying off a lob or the spill */
   --mug-coffee-light: #6a4a2a;
+  /* the Kettle's steam (src/billows.js): vapour lit from above, */
+  --steam-lit: #e9edf0;
+  --steam-shade: #77818e;         /* its underside and creases, */
+  --steam-glow: #ff6410;          /* what lights it from inside while it still scalds (then it is plain vapour), */
+  --steam-opacity: 0.62;          /* how thick, */
+  --steam-drag: 6;                /* how soon the air stops it (a second), */
+  --steam-lift: 0.09;             /* how fast it rises (m/s), */
+  --steam-jet-rate: 200;          /* and wisps a second in the Whistle's jet */
+  --billow-over-jelly: 0.3;       /* how much of a steam or dust cloud is left where it is over the jelly */
   --kettle-wet: #b8c8d8;         /* the harmless wet marks steam and boiling drops leave (fx.splat) */
   --kettle-wet-size: 0.03;
   --kettle-ball-size: 0.016;     /* the steam ball the Kettle charges at its spout and fires (orb core radius, m) */
@@ -1781,6 +1793,21 @@
   --firefly-pool-crust: #1c1203;     /* the dark liquid of it, so it covers the floor where a Warning only tints it */
   --firefly-pool-burn: #e85200;      /* the heat round its veins and rim, and what drifts off it */
   --firefly-pool-glow: 1.15;         /* how far past white its veins and rim burn (bloom lifts it; no lights) */
+  /* --- the low waves you jump (src/roll-wave.js): deep is the shade inside, thin where light comes through it, foam what
+     breaks and flies off it. Each one's hot lip is its owner's --hostile-* colour. */
+  --wave-lip-glow: 1.6;             /* how hot the lip burns (bloom lifts it; no lights) */
+  --wave-mug-deep: #3a1a0a;          /* coffee */
+  --wave-mug-thin: #b0581c;
+  --wave-mug-foam: #dcae78;
+  --wave-croc-deep: #40352c;         /* the bedding, and the dust and fluff off it */
+  --wave-croc-thin: #a08873;
+  --wave-croc-foam: #ddd2ca;
+  --wave-bowl-deep: #6a4a34;         /* the note */
+  --wave-bowl-thin: #ff9a50;
+  --wave-bowl-foam: #ffe2b8;
+  --wave-clog-deep: #3a3c1c;         /* old bath water, its scum */
+  --wave-clog-thin: #b09c44;
+  --wave-clog-foam: #d6d3a0;
   --hostile-butterfly: #ffb300;  /* the butterfly's prism: its Warning and burst (the ball and bolts run round --prism-colors) */
   --prism-colors: #ff2a2a #ff7a1a #ffcc1a #ff4fa0 #ff2ad4;   /* the hot rainbow (never blue or green: those are the jelly's) */
   --prism-glow: 1;               /* how far over white the bolts and the ball's shell are pushed, for bloom */
@@ -1826,7 +1853,14 @@
   --pillow-inhale: 0.16;         /* how far its cap squashes as it breathes in, */
   --pillow-pop: 0.18;            /* and pops up as it puffs, */
   --pillow-return-time: 0.5;      /* and the real pillow growing back into its place on the sofa once it is beaten (s) */
-  --pillow-puff: #f0c8ff;        /* the pale spore cloud it puffs, and that rises off a burst, */
+  --spores-lit: #8f50b8;         /* the spore dust it puffs and its bursts throw up (src/billows.js): lit, */
+  --spores-shade: #2e1048;       /* in its creases, */
+  --spores-glow: #b01ae6;        /* and lit from inside as it bursts, */
+  --spores-hot: 0.25;            /* for this long (s), */
+  --spores-opacity: 0.75;        /* how thick, */
+  --spores-grain: 0.85;          /* how grainy (0 vapour .. 1 fine dust), */
+  --spores-drag: 7;              /* how soon the air stops it (a second), */
+  --spores-lift: -0.07;          /* and how fast it sinks then (m/s, under 0 down), */
   --pillow-puff-size: 0.12;      /* the puff's size (m), */
   --pillow-puff-flash: 0.03;     /* the flash as it puffs (m), */
   --pillow-spore-size: 0.008;    /* a spore drifting (m), */
@@ -1837,11 +1871,14 @@
   --pillow-column-burst: 0.5;    /* how strongly a burst's column shows as it fades, */
   --pillow-burst-flash: 0.03;    /* the flash at a spot's foot as it bursts (m), */
   --pillow-column-life: 0.3;     /* how long a burst's column lingers, fading (s), */
-  --pillow-dust: #c9a0d8;        /* the harmless spore dust a burst leaves (fading), */
-  --pillow-dust-size: 0.7;       /* its size as a part of the spot's radius, */
-  --pillow-cap: #ff7ae8;         /* the little caps of its Fairy ring as they sprout */
+  --pillow-dust: #b088cc;        /* the harmless spore dust a burst leaves (fading), */
+  --pillow-dust-size: 0.95;       /* its size as a part of the spot's radius, */
+  --pillow-cap: #6a0ab0;         /* the little spotted caps of its Fairy ring, */
+  --pillow-cap-gills: #4a0c5e;   /* the gills under them, */
+  --pillow-cap-glow: 0.18;       /* how much they glow in their own colours, */
+  --pillow-cap-swell: 0.45;      /* and how much fatter they swell over the beat before they burst */
   --hostile-headphones: #5a40ff; /* the Headphones' Stereo, the half the low-x cup marks and bursts: hot electric indigo, the one hue apart from act 4's dawn oranges, golds and reds, the pillow's violet and the cicada's green (its shove waves are white, --headphones-shove: they don't hurt) */
-  --hostile-headphones-right: #00ffa8; /* and the half the other cup does: hot spearmint, the second hue the two cups' halves tell apart by (cooler than the cicada's acid green, greener than the friendly cyan) */
+  --hostile-headphones-right: #ff0a38; /* and the half the other cup does: hot rose red, far from the indigo and lighter than it, so the two cups' halves tell apart (redder than the pillow's violet and the Encore's magenta, pinker than act 4's worm red and oranges; it was spearmint, too near the jelly's own) */
   --hostile-veilcrane: #ffa51e;  /* the Veilcrane's steps, lane, waltz ring and landing: sour amber, the jungle's nectar gone bad (apart from its reds, its cyans and the Heartroots' violet) */
   --hostile-tanglecrown: #ff2a14; /* the Tanglecrown's strike lane, coil, rattle, pods and root flood: its sap made hot, the red that marks what it rules (apart from the Veilcrane's amber and the jungle's cyans) */
   --hostile-underbell: #ff4e12;  /* everything of the Underbell's: her lamps' light turned sour, a hot peach orange that stands off her violet and the bog's greens (apart from the Barrowback's rose and the Wickmother's ember) */
@@ -2243,8 +2280,13 @@
   --clock-scuff: #6a5426;        /* a dull gilt scuff where the clock's hand, wreath or chime struck */
   --clock-glints: #fff0b0 #ffc23a #e0b048;   /* gilt glints thrown off where it struck */
   --cream-splat: #fff6e8;        /* whipped cream splatted on the floor under a jelly the piping caught */
-  --whipper-bead: #f8ecff;       /* the Cream Whipper's piped bead of cream and its stream (a hint of its violet) */
-  --whipper-bead-bright: 1.8;    /* how much brighter than lit it's drawn, so it reads as cream in the night hall */
+  --cream-lit: #fff3e2;          /* the Cream Whipper's piped cream and its stream, in the light, */
+  --cream-shade: #8a78b4;        /* in its grooves (a hint of its violet), */
+  --cream-bright: 0.62;          /* and how bright it is drawn in the night hall: over about 0.9 its ridges wash out */
+  --coffee-deep: #1a0a04;        /* the Mug's puddles: where the coffee is deep, */
+  --coffee-thin: #7a3a12;        /* where it thins, */
+  --coffee-crema: #d79a56;       /* and the film of crema turning on it (its scalding rim is --hostile-mug) */
+  --soap-film: #ff9cc6;          /* the Soap Dispenser's slick, under the rainbow sliding over it */
   --cream-splat-size: 0.022;
   --balloon-scrap-size: 0.016;   /* the burst balloon's limp rubber scrap on the floor */
   --clog-gunk: #3a2a16;          /* the Clog's wet hair-and-gunk smears on the tub floor */

@@ -170,7 +170,7 @@ function playFairy(e, during) {
   out.plan = plan;
   return out;
 }
-const aliveCaps = () => G().fx.orbs.filter((o) => o.alive).length;
+const aliveCaps = () => G().run.elites.toadstools.filter((m) => m.visible).length;
 
 night4('pillow-fairy-ring-hold-still-is-safe', {
   about: 'Fairy ring: the cap breathes in while a circle follows the jelly, then on a beat eight caps sprout in a 12 cm ring round where it stands, each with its Warning (a circle and the column over it, in the pillow\'s violet) filling together to the burst on the bar. A jelly that holds still in the middle is not hit. The caps are pooled instanced pieces: no light is added.',
@@ -244,12 +244,41 @@ night4('pillow-calls-off-an-attack-when-the-beat-jumps', {
       const warned = e.tele.length > 0;
       run.beat += 6;
       step(2);
-      const off = e.state === 'idle' && !e.tele.length && !e.spores && !e.plan && flat(e.holder.position, e.base) < 1e-6 && !fx.orbs.some((o) => o.alive);
+      const off = e.state === 'idle' && !e.tele.length && !e.spores && !e.plan && flat(e.holder.position, e.base) < 1e-6 && !fx.orbs.some((o) => o.alive) && !aliveCaps();
       let again = false;
       step(60 * 4, () => (again = e.state !== 'idle'));
       out[atk ? 'fairy' : 'spores'] = { warned, off, again };
     }
     return ok(Object.values(out).every((r) => r.warned && r.off && r.again), out);
+  },
+});
+
+night4('pillow-spores-are-dust-thrown-up-and-sinking', {
+  about: 'A spore spot bursts as a column of fine violet dust (billows.js, the grainy look), from the seat up most of the height it hits, there on the frame it hurts and glowing hostile violet; then it cools and drifts down. The Fairy ring\'s caps are little spotted toadstools that swell over their last beat before they burst the same way.',
+  setup() { startPillow(0); },
+  play() {
+    const { APT, batcher } = G(), programs = APT.renderer.info.programs.length;
+    const { e } = startPillow(0), { run } = G(), E = run.elites, tall = LOOK.num('pillow-column', 0.35), S = SK().spores;
+    const { spots } = playSpores(e), dust = E.billows.where();
+    const of = (at, list) => list.filter((w) => flat(w.at, at) < S.radius);
+    const there = spots.every((at) => of(at, dust).length >= 6), hot = dust.filter((w) => w.at.y < spots[0].y + tall).every((w) => w.hot > 0.9 || w.age > 0.1);
+    const violet = dust.every((w) => w.glow.b > w.glow.g * 3 && w.glow.r > w.glow.g * 3), grainy = E.SPORES.grain > 0.5;
+    e.cool = 99; step(25);
+    const mid = E.billows.where(), top = Math.max(...mid.map((w) => w.at.y + w.size)) - spots[0].y, height = mid.reduce((s, w) => s + w.at.y, 0) / mid.length;
+    step(30);
+    const late = E.billows.where(), sank = height - late.reduce((s, w) => s + w.at.y, 0) / late.length, cooled = late.every((w) => w.hot === 0);
+    const f = startPillow(1).e, wide = [];
+    let caps = 0, painted = false;
+    playFairy(f, (i, plan) => {
+      const R = plan?.ring; if (!R || R.gone) return;
+      const c = R.caps[0].cap; caps = Math.max(caps, aliveCaps()); painted ||= !!c.geometry.attributes.color;
+      if (run.beat >= R.settle) wide.push(c.scale.x);
+    });
+    const swell = wide.at(-1) / wide[0];
+    startPillow(1); step(600, () => aliveCaps()); step(10); batcher.sync(); G().GAME.compile();   // its caps and dust on show: no shader is built for them now
+    const newShaders = APT.renderer.info.programs.length - programs;
+    return ok(newShaders === 0 && there && hot && violet && grainy && top > tall * 0.6 && sank > 0.01 && cooled && caps === SK().fairy.caps && painted && swell > 1.25,
+      { newShaders, there, hot, violet, grainy, top: +top.toFixed(3), sank: +sank.toFixed(3), cooled, caps, painted, swell: +swell.toFixed(2) });
   },
 });
 
