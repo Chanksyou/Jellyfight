@@ -135,7 +135,7 @@ class Flock {
     this.G = { x: 0, z: 0, yaw: 0, turn: 0, v: PACE, up: 0.14, far: 0 }; this.trail = new Float64Array(TRAIL * 4);     // the leader; and where it has been: x, z, how high over what stands there, which way
     this.F = { x: 0, z: 0, rx: 1, rz: 0, fx: 0, fz: 1, w: 0.7, h: 0.5, vx: 0, vz: 0 };                                 // the picture on the ground: its middle, its right and its way ahead, half its size (m), and how fast it moves
     this.goals = new Float64Array(8); this.stops = 0; this.goal = 0; this.spot = { x: 0, z: 0, ax: 1, az: 0 }; this.to = { x: 0, z: 0 };
-    this.threats = Array.from({ length: THREATS }, () => ({ who: null, kind: '', x: 0, y: 0, z: 0, r: 0, lx: 0, lz: 0 })); this.rolls = Array.from({ length: 4 }, () => ({ at: 9, side: 1, far: 0 })); this.nextRoll = 0; this.close = [];
+    this.threats = Array.from({ length: THREATS }, () => ({ who: null, kind: '', d: 0, x: 0, y: 0, z: 0, r: 0, lx: 0, lz: 0 })); this.rolls = Array.from({ length: 4 }, () => ({ at: 9, side: 1, far: 0 })); this.nextRoll = 0; this.close = [];
     this.pin = { on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, roll: 0, beat: 0, past: false, wait: 30 };
     this.t = this.frame = this.slow = this.rolling = this.landing = this.tight = this.pass = this.from = this.round = 0; this.grip = 1;      // (grip: how wide the sheet is spread)
     this.passed = false; this.stat = { lifts: 0, landings: 0, entries: 0, stoops: 0 }; this.survey(); this.make();
@@ -193,10 +193,10 @@ class Flock {
   }
   put(u, w, to = this.to) { const F = this.F; to.x = F.x + F.rx * u * F.w + F.fx * w * F.h; to.z = F.z + F.rz * u * F.w + F.fz * w * F.h; return to; }
 
-  // what they keep clear of: the jelly, the Pin and the nearest bugs; each also all along the line from the camera to it, so that they never hide it
+  // what they keep clear of: the jelly, the Pin and the bugs nearest to them; each also all along the line from the camera to it, so that they never hide it
   look(dt, { foes, camera }) {
     const T = this.threats, E = camera.matrixWorld.elements, F = this.F; T[0].who = this.P; T[0].kind = 'jelly'; T[1].who = this.pin.on ? this.pin : null; T[1].kind = 'pin';
-    if ((this.slow -= dt) <= 0) { this.slow = 0.16; let n = 2; this.crowded = 0; this.fight = null; for (const e of foes) { const d = hypot(e.pos.x - F.x, e.pos.z - F.z); if (e.proxy && (d < BIG_FIGHT || hypot(e.pos.x - this.P.x, e.pos.z - this.P.z) < BIG_FIGHT)) this.fight = e.pos; if (d < 1) this.crowded++; if (n < THREATS && d < 1.5) { T[n].who = e; T[n++].kind = 'bug'; } } for (; n < THREATS; n++) T[n].who = null; }
+    if ((this.slow -= dt) <= 0) { this.slow = 0.16; const by = this.state === 'down' ? this.spot : this.state === 'up' ? this.G : F; let n = 2; this.crowded = 0; this.fight = null; for (const e of foes) { const d = hypot(e.pos.x - F.x, e.pos.z - F.z); if (e.proxy && (d < BIG_FIGHT || hypot(e.pos.x - this.P.x, e.pos.z - this.P.z) < BIG_FIGHT)) this.fight = e.pos; if (d < 1) this.crowded++; const near = hypot(e.pos.x - by.x, e.pos.z - by.z); if (min(d, near) > 1.5 || n === THREATS && near >= T[n - 1].d) continue; let i = n < THREATS ? n++ : n - 1; for (; i > 2 && T[i - 1].d > near; i--) { T[i].who = T[i - 1].who; T[i].d = T[i - 1].d; } T[i].who = e; T[i].d = near; T[i].kind = 'bug'; } for (; n < THREATS; n++) T[n].who = null; }
     for (const q of T) { if (!q.who) continue; const p = q.who.pos || q.who; q.x = p.x; q.y = p.y; q.z = p.z; q.r = ROOM[q.kind] + (q.kind === 'bug' ? q.who.r || 0 : 0); const h = max(0.3, E[13] - p.y), on = q.kind === 'pin' ? 0 : 1; q.lx = (E[12] - p.x) / h * on; q.lz = (E[14] - p.z) / h * on; }
   }
   about(x, z) { return atan2(x - this.P.x, z - this.P.z); }      // which way (x, z) lies from the jelly
@@ -288,8 +288,14 @@ class Flock {
   }
   // it has been where it was going: down on open ground, if there is any; else about the picture again (`more`), or off
   rest(more) { const { G, spot } = this; if (this.clock > 1.2 && this.crowded < 7 && this.random() < 0.9 && this.find()) { this.goal = this.stops; this.landing = this.clock; this.outX = spot.x; this.outZ = spot.z; } else if (more) this.ways(G.x, G.z, sin(G.yaw), cos(G.yaw)); else this.leave(); }
-  // off by whichever edge is before them
-  leave() { const { G, F } = this, a = G.yaw + 0.6 * (this.random() - 0.5); this.goal = this.stops; this.left = this.clock; this.outX = G.x + sin(a) * 4 + F.vx; this.outZ = G.z + cos(a) * 4 + F.vz; }
+  // off by whichever edge is before them; from a great fight by the nearest there is, so that a flock only just come in wheels round and goes
+  leave() {
+    const { G, F } = this; let a = G.yaw + 0.6 * (this.random() - 0.5); if (this.fight) {
+      const u = ((G.x - F.x) * F.rx + (G.z - F.z) * F.rz) / F.w, w = ((G.x - F.x) * F.fx + (G.z - F.z) * F.fz) / F.h; let best = 99;
+      for (let i = 0; i < 12; i++) { const b = G.yaw + i * TAU / 12, s = sin(b), c = cos(b), p = (s * F.rx + c * F.rz) / F.w, q = (s * F.fx + c * F.fz) / F.h, off = abs(wrap(b - G.yaw)), out = min(p ? ((p < 0 ? -1.2 : 1.2) - u) / p : 9, q ? ((q < 0 ? -1.2 : 1.2) - w) / q : 9), v = max(0, out) + 0.12 * off; if (v < best) { best = v; a = b; } }
+    }
+    this.goal = this.stops; this.left = this.clock; this.outX = G.x + sin(a) * 4 + F.vx; this.outZ = G.z + cos(a) * 4 + F.vz;
+  }
   comeDown() {
     const { G, spot } = this, side = spot.ax * sin(G.yaw) + spot.az * cos(G.yaw) < 0 ? -1 : 1; this.landing = 0; this.state = 'down'; this.clock = 0; this.stay = 8 + 8 * this.random(); this.chat = 2; this.stat.landings++; this.passed = false; this.settleAt(side);
     for (let i = 0; i < this.many; i++) this.when[i] = this.t + max(0, 1 - this.a[i]) * 0.36 + 0.22 * this.random(); this.say('flock-settle', spot.x, spot.z, 0.5);

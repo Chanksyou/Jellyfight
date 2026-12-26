@@ -23,6 +23,39 @@ story('shore/crabs-run-for-their-holes', {
   },
 });
 
+story('shore/crabs-never-run-on-the-spot', {
+  about: 'With ground it may not enter between a crab and its hole, though that is near, a crab that is frightened, tired or carrying something home does not run against it: it digs itself in where it is, at once if it is frightened and else within a few seconds, and later it is at home again. Nor does any run on the spot in a walk round the colonies.',
+  shore: true,
+  setup,
+  play() {
+    const Z = life(), C = colony(), out = {}, worst = { n: 0 }, runs = new Map(), met = new Set();
+    // how long one goes on running without getting anywhere (frames)
+    const watch = () => { for (const D of Z.live_) for (const c of D.crabs) { const o = runs.get(c) || { n: 0 }, moved = Math.hypot(c.x - o.x, c.z - o.z); o.n = Math.hypot(c.vx, c.vz) > 0.03 && moved < 0.0001 ? o.n + 1 : 0; o.x = c.x; o.z = c.z; runs.set(c, o); if (o.n > worst.n) { worst.n = o.n; worst.job = c.job; } } return false; };
+    for (const job of ['run', 'rest', 'carry', 'back']) {
+      // one with open ground 12 cm out from its hole, on some side
+      const open = (h) => { for (let a = 0; a < 6.3; a += 0.2) if (Z.clear(h.x, h.z, h.x + Math.sin(a) * 0.12, h.z + Math.cos(a) * 0.12)) return a; return -1; }, c = C.crabs.find((q) => q.job === 'feed' && !met.has(q) && open(q.hole) >= 0), h = c.hole, a = open(h); met.add(c);
+      c.x = h.x + Math.sin(a) * 0.12; c.z = h.z + Math.cos(a) * 0.12; const s = Math.sin(a), k = Math.cos(a), real = Z.may; Z.may = function (x, z) { const X = x - h.x, W = z - h.z, on = X * s + W * k, off = X * k - W * s; return on > 0.05 && on < 0.075 && Math.abs(off) < 0.2 ? 0 : real.call(this, x, z); };
+      if (job === 'run') Z.startle(c, 0.02, 1); else { c.job = job; c.stage = 0; c.crumb = job === 'carry' ? 1 : 0; }
+      const pits = Z.told.dug, down = step(420, () => { watch(); return c.deep > 0.95; }), dug = Z.told.dug > pits; delete Z.may; stand(C.x + (C.x > 0 ? -3 : 3), C.z); step(20); const home = c.den === h && far(c, h) < 0.01; colony(); out[job] = [down, dug, home];
+    }
+    for (const D of Z.colonies.slice(0, 6)) { stand(D.x + 0.5, D.z); step(60, watch); stand(D.x + 0.12, D.z); step(240, watch); }
+    return done(ok(Object.values(out).every(([down, dug, home]) => down < 420 && dug && home) && out.run[0] < 60 && worst.n < 105, { ...out, worst }));
+  },
+});
+
+story('shore/crabs-left-behind-are-done', {
+  about: 'What a colony was about when the jelly went off does not count against the rest of the shore: two quarrels and a band left behind are over, every crab has a hole, and elsewhere they quarrel and set off as before.',
+  shore: true,
+  setup,
+  play() {
+    const Z = life(), A = colony(); for (const c of A.crabs) if (Z.spats < 2 && c.job === 'feed' && !c.spat) Z.start(c); const two = Z.spats, more = A.crabs.some((c) => c.job === 'feed' && Z.start(c));
+    const away = Z.colonies.filter((D) => far(D, A) > 3.4).sort((a, b) => b.crabs.length - a.crabs.length), B = away.find((D) => D.ways.length && D.crabs.length >= 10 && D.ways.some((w) => far(w.to, A) > 0.1)) || away[0]; stand(B.x + 0.7, B.z); step(15); const left = A.crabs.filter((c) => c.spat).length, told = Z.told.spats; step(60 * 30, () => { if (Z.told.spats === told) for (const c of B.crabs) if (c.job === 'feed' && !c.spat && Z.start(c)) break; return Z.told.spats > told; }); const again = Z.told.spats > told;
+    let sent = 0; for (let k = 0; k < 3 && !sent; k++) for (const D of Z.colonies) { if (sent || !D.ways.length || D.crabs.length < 10) continue; stand(D.x + 0.7, D.z); Z.next = 99; step(200 + 100 * k); if (Z.set()) sent = Z.band.n; } step(120); const { A: from } = Z.band || { A }, on = !!Z.band, off = Z.colonies.reduce((b, D) => (far(D, from) > far(b, from) ? D : b)); stand(off.x + 0.6, off.z); step(30);
+    const homes = Z.crabs.filter((c) => c.hole && c.hole.owner === c && !c.band).length, held = Z.pits.filter((p) => p.owner && !p.owner.C.live).length;
+    return done(ok(two === 2 && !more && !left && again && sent > 4 && on && !Z.band && homes === Z.crabs.length && held === 0, { two, more, left, again, sent, on, band: !!Z.band, homes, all: Z.crabs.length, held }));
+  },
+});
+
 story('shore/crabs-never-pop', {
   about: 'Over a minute beside a colony, a crab in the picture never jumps, and only ever goes from sight down a hole and comes back out of one. None stands in the water.',
   shore: true,
