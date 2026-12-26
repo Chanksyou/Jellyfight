@@ -140,8 +140,8 @@ export class TeleMaterial extends THREE.ShaderMaterial {
               if (uShape < 1.5) { vec2 q = vUv * 2.0 - 1.0; by = (uHalf - abs(atan(q.y, q.x))) * r; one = fwidth(by); thin = step(1.0, r); }
               else { by = min(vUv.x, 1.0 - vUv.x); one = fwidth(vUv.x); float lane = abs(fract(vUv.x * uLanes + 0.5) - 0.5); thin = 0.3 * (1.0 - smoothstep(0.5, 1.5, lane / max(1e-5, fwidth(vUv.x * uLanes)))); float end = min(vUv.y, 1.0 - vUv.y); thin = max(thin, 1.0 - smoothstep(1.5, 3.0, end / max(1e-5, fwidth(vUv.y)))); }
               a = max(a, max(thin, 1.0 - smoothstep(2.0, 4.0, by / max(1e-5, one))));
-              a += (uWash * 0.8) * step(r, uProgress);   // (and what has filled is a little stronger)
             }
+            if (uLanes > 0.0) a += uWash * 0.8 * step(r, uProgress);   // (and what has filled is a little stronger)
             col = uColor;
           }
           float al = clamp(a, 0.0, 1.0) * uOpacity;

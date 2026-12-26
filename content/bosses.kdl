@@ -347,15 +347,15 @@ boss "farbell" name="The Farbell" icon="🔔" hp=1400 contact=0 test=#true tip="
     // and where it stops an arm comes down along a strip `width` m wide and `reach` m long, `windup` s after it began to brake
     slap    windup=0.7 width=0.19 reach=0.85 wash=0.08 dmg=9 knock=1.3
     // Drop: it crouches `crouch` s, is up `high` m in `rises` s, hunts for `hunts` s; the circle shows for `windup` s. A ring runs on to `ring` m: hop it
-    drop    crouch=0.4 rises=0.35 hunts=0.3 windup=0.8 high=2.6 radius=0.28 ring=0.6 ringSpeed=0.85 ringHeight=0.05 ringDmg=4 ringKnock=0.5 dmg=10 knock=1.4 rest=0.55
+    drop    crouch=0.4 rises=0.35 hunts=0.3 windup=0.8 high=2.6 radius=0.28 ring=0.6 wash=0.1 ringSpeed=0.85 ringHeight=0.05 ringDmg=4 ringKnock=0.5 dmg=10 knock=1.4 rest=0.55
     // Lash: a great arm at its side goes over the ground, `half` rad to each side and `reach` m out, in `swings` s; the second and the third (one from each side at once) are wound up `next` s. It comes on at `steps` m/s between them
     lash    windup=0.7 next=0.58 swings=0.26 reach=0.95 half=1.2 steps=0.7 wash=0.07 dmg=7 lastDmg=9 knock=1.2 rest=0.5
     // Grasp: `count` arms (`more` in the second part) `apart` s apart, each in a circle `radius` m round `lead` s ahead of where the jelly is going, shut `windup` s after it shows. The last stands there for `stays` s more
-    grasp   windup=0.85 count=3 more=4 apart=0.42 lead=0.28 radius=0.16 long=0.62 stays=6 dmg=8 knock=1.2 rest=0.6
+    grasp   windup=0.85 count=3 more=4 apart=0.42 lead=0.28 radius=0.16 long=0.62 stays=6 wash=0.1 dmg=8 knock=1.2 rest=0.6
     // the others stand up `at` this much of its Health. No more than `most` stand with the jelly at once
     call    at=0.65 time=4.0 most=3
     // Rank: `forms` s to line up, then the Warning; the line walks at `speed` m/s, hits `deep` m before it, and is dragged by arms `behind` m behind it
-    rank    forms=1.3 windup=1.4 speed=0.85 deep=0.05 behind=0.14 height=0.3 gather=0.7 wash=0.05 dmg=9 knock=1.4
+    rank    forms=1.3 windup=1.4 speed=0.85 deep=0.05 behind=0.14 height=0.3 gather=0.7 wash=0.025 dmg=9 knock=1.4
     // Among them: `most` of them in a circle `ring` m round, going round at `round` rad/s, for `time` s at most; from `first` s on, every `every` s, `count` of them throw. One of them has `hp` of its Health
     among   first=1.3 time=13 most=9 ring=1.15 round=0.14 every=1.5 count=2 windup=0.75 speed=1.6 size=0.024 reach=4 dmg=5 knock=0.5 hp=0.03 stun=2.0
     // and when a wrong one is struck, an arm beside it swipes at the jelly, as the Lash does; not `again` for so long

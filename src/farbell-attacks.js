@@ -67,7 +67,7 @@ export const ATTACKS = {
   },
   // Up through the middle of the circle, spread open; and it shuts. `stays`: it is left standing there so many seconds, and has to be gone round
   grab(q) {
-    const { arm: a, T, S } = q, t = q.t, up = T * 0.6; if (!q.w && t < T) { q.w = this.mark('disc', q.x, q.z, { r: S.radius, height: S.radius }); this.say('grasp', q, T); } q.w?.set(t / T);
+    const { arm: a, T, S } = q, t = q.t, up = T * 0.6; if (!q.w && t < T) { q.w = this.mark('disc', q.x, q.z, { r: S.radius, height: S.radius, wash: S.wash }); this.say('grasp', q, T); } q.w?.set(t / T);
     if (t < up) { a.swell = a.heat = smooth(0, up, t); return; } a.heat = t < T ? 1 : max(0.1, 1 - 2 * (t - T)); if (this.passes(q, up)) { a.pose(q.yaw, UP, UP + 0.3, UP + 1.0); this.through(a, 0.8); } if (t < T - 0.05) { a.quick = 30; a.stir = 0.2; return; }
     if (t < T + 0.45) { a.quick = 48; a.stir = 0.02; a.pose(q.yaw, UP - 0.25, 0.0, -3.4, 0.8); } if (this.passes(q, T)) { q.w = this.unmark(q.w); this.thud(q.x, q.z, 1.1); this.shake('grasp', 0.22); if (blastHits(_a.set(q.x, this.y0, q.z), S.radius, this.P, this.body)) this.lands(q, q.x, q.z, 0.14); }
     if (t < T + 0.45) return; if (q.stays) { a.solid = q.stays; a.quick = 9; a.stir = 0.4; a.pose(q.yaw, UP, UP - 0.1, 0.3); } else this.letGo(a); q.over = true;
@@ -92,7 +92,7 @@ export const ATTACKS = {
       if (!a.on || a.going) continue; if (a.solid > 0) { const d = hypot(P.x - a.at.x, P.z - a.at.z) || 1e-3, by = a.r[0] + this.body.radius + 0.01 - d; if (by > 0 && P.y < this.y0 + a.long * 0.6) { P.x += (P.x - a.at.x) / d * by; P.z += (P.z - a.at.z) / d * by; } a.heat = 0.25 + 0.2 * sin(a.t * 1.7); feels(a, P, 0.9); if ((a.solid -= dt) <= 0) this.letGo(a); continue; }
       if (!a.idle) continue; n++; const I = a.idle; I.t += dt; if (n > many || I.t > I.long) { this.letGo(a); continue; } if (I.t < I.up) { a.swell = smooth(0, I.up, I.t); continue; } if (I.t - dt < I.up) { a.breaks(); this.coast.ripples?.push(a.at.x, a.at.z, 0.08, 1); } a.heat = this.strikes.length ? 0.55 : 0.18; feels(a, P, 1);
     }
-    if (n < many) for (let i = 0; i < many; i++) if ((this.watchers[i] -= dt) <= 0) { this.watchers[i] = 1.2 + 2.5 * Math.random(); const w = atan2(this.at.x - P.x, this.at.z - P.z) + (n % 2 ? 1 : -1) * (0.3 + 0.55 * Math.random()), r = ARENA + 0.16 + 0.2 * Math.random(), a = A.take(sin(w) * r, cos(w) * r, S.tall * (0.8 + 0.3 * Math.random())); if (a) { a.quick = 8; a.stir = 0.45; a.idle = { t: 0, up: 0.7, long: 5 + 5 * Math.random() }; a.pose(atan2(P.x - a.at.x, P.z - a.at.z), UP, UP, UP); } break; }
+    if (n < many) for (let i = 0; i < many; i++) if ((this.watchers[i] -= dt) <= 0) { this.watchers[i] = 1.2 + 2.5 * Math.random(); const w = atan2(this.at.x - P.x, this.at.z - P.z) + (n % 2 ? 1 : -1) * (0.3 + 0.55 * Math.random()), r = ARENA + 0.16 + 0.2 * Math.random(), a = A.take(sin(w) * r, cos(w) * r, S.tall * (0.8 + 0.3 * Math.random())); if (a) { a.quick = 8; a.stir = 0.45; a.idle = { t: 0, up: 0.7, long: 5 + 5 * Math.random() }; a.pose(atan2(P.x - a.at.x, P.z - a.at.z), UP - 0.05, UP + 0.35, UP - 1.1, i ? 0.6 : -0.6); } break; }
     if (this.state !== 'rest' || this.part > 2 || this.strikes.length) this.growls = max(this.growls, 0.4); else if ((this.growls -= dt) <= 0) { this.growls = S.growl * (1 + 0.7 * Math.random()); this.say('growl', this.at, 0.6 + 0.4 * Math.random()); }
   },
   // A string of attacks is made up as the first of it is picked, and a breath under the floor says so
@@ -144,7 +144,7 @@ export const ATTACKS = {
       const e = 1 - exp(-9 * dt); A.x += (P.x - A.x) * e; A.z += (P.z - A.z) * e; const l = hypot(A.x, A.z), R = ARENA - 0.1; if (l > R) { A.x *= R / l; A.z *= R / l; } this.at.x = A.x; this.at.z = A.z; return;
     }
     if (t < hit) {
-      if (!A.w) { A.w = this.sign('disc', A.x, A.z, { r: S.radius, height: S.radius }); this.strike('hand', A.x, A.z, { T: hit - t, S, what: 'drop' }); } const k = (t - falls) / (hit - falls); A.w.set(k); M.air = true; M.ribs = 1; W.low = 0.4; W.look = _c.set(A.x, this.y0, A.z);
+      if (!A.w) { A.w = this.sign('disc', A.x, A.z, { r: S.radius, height: S.radius, wash: S.wash }); this.strike('hand', A.x, A.z, { T: hit - t, S, what: 'drop' }); } const k = (t - falls) / (hit - falls); A.w.set(k); M.air = true; M.ribs = 1; W.low = 0.4; W.look = _c.set(A.x, this.y0, A.z);
       this.at.set(A.x, this.y0 + S.high * (1 - k ** 3), A.z); M.likeness.size = 2 + (this.def.skills.look.size - 2) * k * k; return;
     }
     if (this.now(hit)) {
@@ -195,8 +195,8 @@ export const ATTACKS = {
     const f = { x: sin(A.yaw), z: cos(A.yaw) }, T = S.forms + this.wind(S), t = this.st, k = clamp((t - S.forms) / (T - S.forms)), x = (i) => (i - (PLACES - 1) / 2) * gap; if (this.now(S.forms)) this.say('ribs', this.at, T - S.forms);
     if (t > T) { if (this.now(T)) this.say('march', this.at, (A.far - A.u) / S.speed); A.u += S.speed * dt; } const swell = t > T ? 0 : -0.05 * smooth(0.6, 1, k);
     // what drags them on: an arm behind every second one of them, bent over their heads
-    if (this.now(S.forms * 0.8)) { const all = A.places.map((q, i) => (q && !q.holds ? i : -1)).filter((i) => i >= 0); for (let i = 0; i < 6; i++) { const at = all[Math.round(i / 5 * (all.length - 1))]; if (!A.pulls.some((p) => p.i === at)) A.pulls.push({ i: at, a: this.arm(f.x * (A.u - S.behind) + A.side.x * x(at), f.z * (A.u - S.behind) + A.side.z * x(at), 0.5) }); } }
-    for (const p of A.pulls) { const a = p.a, u = A.u + swell - S.behind; if (!a.on) continue; a.at.x = f.x * u + A.side.x * x(p.i); a.at.z = f.z * u + A.side.z * x(p.i); const at = 0.12 + 0.04 * p.i; if (t < T - 0.6 + at) { a.swell = smooth(0, at + 0.2, t - T + 0.8); a.quick = 26; a.stir = 0.2; a.pose(A.yaw, UP + 0.1, UP + 0.1, 0.2); } else if (!a.up && !a.going) this.through(a, 0.6); a.heat = k; if (t > T) { a.quick = 20; a.pose(A.yaw, 1.05 + 0.12 * sin(t * 6 + p.i), 0.75, -1.5); if (Math.random() < dt * 9) { this.coast.ripples?.push(a.at.x, a.at.z, 0.06, 0.9); this.fx.burst(_c.copy(a.at).setY(this.y0 + 0.02), SPRAY, 2, 0.005, 0.4, this.y0); } } }
+    if (this.now(S.forms * 0.8)) { const all = A.places.map((q, i) => (q && !q.holds ? i : -1)).filter((i) => i >= 0); for (let i = 0; i < 6; i++) { const at = all[Math.round(i / 5 * (all.length - 1))]; if (!A.pulls.some((p) => p.i === at)) A.pulls.push({ i: at, a: this.arm(f.x * (A.u - S.behind) + A.side.x * x(at), f.z * (A.u - S.behind) + A.side.z * x(at), 0.85) }); } }
+    for (const p of A.pulls) { const a = p.a, u = A.u + swell - S.behind; if (!a.on) continue; a.at.x = f.x * u + A.side.x * x(p.i); a.at.z = f.z * u + A.side.z * x(p.i); const at = 0.12 + 0.04 * p.i; if (t < T - 0.6 + at) { a.swell = smooth(0, at + 0.2, t - T + 0.8); a.quick = 26; a.stir = 0.2; a.pose(A.yaw, UP + 0.1, UP + 0.1, 0.2); } else if (!a.up && !a.going) this.through(a, 0.6); a.heat = k; if (t > T) { a.quick = 20; a.pose(A.yaw, 1.2 + 0.1 * sin(t * 6 + p.i), 1.0 + 0.15 * sin(t * 5 + p.i * 2), -1.1); if (Math.random() < dt * 9) { this.coast.ripples?.push(a.at.x, a.at.z, 0.06, 0.9); this.fx.burst(_c.copy(a.at).setY(this.y0 + 0.02), SPRAY, 2, 0.005, 0.4, this.y0); } } }
     A.places.forEach((q, i) => {
       if (!q) return; const X = f.x * (A.u + swell) + A.side.x * x(i), Z = f.z * (A.u + swell) + A.side.z * x(i);
       if (q.boss) { this.reach(dt, X, Z, t > T ? S.speed * 1.4 : 1.6); if (t > T) W.lean = 0.25; M.face += turn(A.yaw - M.face) * (1 - exp(-8 * dt)); M.ribs = k; this.leaps(this.at, P, dt); M.air = this.at.y > this.y0 + 0.01; }

@@ -148,7 +148,7 @@ vec3 put(float a, float t, out float up) {
   float k = iHow.y, tall = max(0.0, 2.9 * c - 4.4 * c * c) * (0.55 + 0.95 * n.g + 0.5 * (f.g - 0.5)), r1 = wide * (0.72 + 1.15 * smoothstep(0.0, SKIRT, t) * (0.5 + min(1.0, c * 2.5))), y1 = 0.012 * iHow.z * smoothstep(0.0, 0.1, t) * smoothstep(SKIRT, 0.12, t); if (up > 0.0) { r1 = wide * 0.86 + (0.35 * wide + 0.55 * c) * k * pow(up, 1.4) * (0.8 + 0.7 * f.b); y1 = tall * k * wide * 7.0 * up; }
   float broke = smoothstep(-0.02, 0.05, age), r = mix(r0, r1, broke), y = mix(y0, y1, broke);
   // a bow wave: heaped in front, drawn out behind
-  if (iWay.z > 0.0) { float w = iWay.z; r = t * wide * (1.25 - 0.25 * along + 1.6 * smoothstep(0.0, -1.0, along)) * (1.0 + 0.3 * (f.r - 0.5)); y = w * wide * (0.95 * exp(-pow2((t - 0.55) * 3.6)) * smoothstep(-0.75, 0.75, along) + 0.22 * exp(-pow2((t - 0.6) * 4.0))) * (0.75 + 0.8 * f.g); up = smoothstep(0.35, 0.75, t) * smoothstep(-0.5, 0.6, along); }
+  if (iWay.z > 0.0) { float w = iWay.z; r = t * wide * (1.25 - 0.25 * along + 1.6 * smoothstep(0.0, -1.0, along)) * (1.0 + 0.3 * (f.r - 0.5)); y = w * wide * (0.62 * exp(-pow2((t - 0.6) * (t > 0.6 ? 4.6 : 2.6))) * smoothstep(-0.7, 0.8, along) + 0.13 * exp(-pow2((t - 0.62) * 5.0))) * (0.7 + 0.45 * n.g + 0.4 * f.g) * smoothstep(1.0, 0.86, t); up = exp(-pow2((t - 0.63) * 5.5)) * smoothstep(-0.6, 0.5, along); }
   return vec3(iAt.x + d.x * r, uFloor + 0.0035 + y, iAt.y + d.y * r);
 }
 void main() {
@@ -160,13 +160,13 @@ void main() {
   #include <logdepthbuf_fragment>
   vec3 eye = cameraPosition - vW; float far = length(eye), a = vAt.x, t = vAt.y, up = vAt.z, age = vHow.w, bow = max(0.0, -vHow.y); vec3 v = eye / far, n = normalize(vN); if (dot(n, v) < 0.0) n = -n;
   vec4 s1 = texture2D(uNoise, vec2(a * 0.31831 + vHow.w * 0.1, up * 0.34 - age * 0.5)), s2 = texture2D(uNoise, vec2(a * 0.95493, up * 0.9 - age * 0.8)), w = texture2D(uNoise, vW.xz * 2.7 + uT * 0.02), w2 = texture2D(uNoise, vW.xz * 8.0 - uT * 0.03); float white, foam = min(abs(w.r + 0.4 * (w2.g - 0.5) - 0.5), abs(w2.r - 0.5) * 1.2);
-  if (bow > 0.0) { white = 0.25 + 0.75 * up; if (t > 0.72 + 0.4 * (w.g - 0.5) + 0.2 * (w2.r - 0.5) || (up < 0.4 && foam > 0.1 + 0.1 * t)) discard; white *= smoothstep(0.42, 0.62, w2.g * 0.6 + w.b * 0.4 + 0.25 * up); }
+  if (bow > 0.0) { white = max(smoothstep(0.6, 0.95, up + 0.9 * (w2.g - 0.5)) * 0.8, smoothstep(0.07, 0.015, foam) * (0.35 + 0.65 * up)); if (vW.y < uFloor + 0.012 && foam > 0.07) discard; }
   else if (age < 0.0) { white = 0.35 * smoothstep(0.55, 0.9, t) * smoothstep(0.5, 0.62, w2.g); if (t > 0.86 + 0.25 * (w.r - 0.5)) discard; }
   else if (up > 0.0) { float torn = s1.g * 0.55 + s2.r * 0.45, gone = smoothstep(0.0, 0.62, age); if (torn < 0.2 + 0.26 * up + 0.42 * gone || vW.y < uFloor + 0.002) discard; white = smoothstep(0.35, 0.65, s2.g * 0.6 + 0.45 * up + 0.3 * gone); }
   else { white = smoothstep(0.11, 0.02, foam); if (white * vHow.z < 0.22 + 0.7 * smoothstep(0.1, 0.4, t)) discard; }
-  n = normalize(n + vec3(s1.r - 0.5, 0.3 * (s2.b - 0.5), s2.g - 0.5) * 0.7); float nv = abs(dot(n, v)), st = clamp(0.4 + 1.3 * (s1.r - 0.5) + 0.7 * (s2.g - 0.5), 0.0, 1.0); vec3 d = normalize(refract(-v, n, 0.86) + 1e-5), sky = skyAt(vec3(d.x, abs(d.y) + 0.01, d.z)), r = reflect(-v, n); r.y = abs(r.y) + 0.01;
-  float dome = age < 0.0 ? 1.0 : bow > 0.0 ? 0.5 : 0.0; vec3 col = mix(sky * mix(uTintA, uTintB, st) * (0.7 + 0.8 * st), uTintA * uSky * 0.25, dome * 0.85) + skyAt(normalize(r)) * (0.05 + 0.9 * pow(1.0 - nv, 3.5)); col = mix(col, uFoam * (uSky * 0.85 + uApricot * 0.3 * towardSun(normalize(-v.xz + 1e-5)) + 0.01), clamp(white, 0.0, 1.0) * 0.85);
-  if (age < 0.0) col += uHot * vHow.x * vHow.x * 0.55 * pow2(max(0.0, 1.0 - t * 1.25)) * (0.5 + s2.g);      // (what comes, seen through it)
+  n = normalize(n + vec3(s1.r - 0.5, 0.3 * (s2.b - 0.5), s2.g - 0.5) * 0.45); float nv = abs(dot(n, v)), st = clamp(0.4 + 1.3 * (s1.r - 0.5) + 0.7 * (s2.g - 0.5), 0.0, 1.0); vec3 d = normalize(refract(-v, n, 0.86) + 1e-5), sky = skyAt(vec3(d.x, abs(d.y) + 0.01, d.z)), r = reflect(-v, n); r.y = abs(r.y) + 0.01;
+  float dome = age < 0.0 ? 0.7 : bow > 0.0 ? 0.35 : 0.0; vec3 col = mix(sky * mix(uTintA, uTintB, st) * (0.7 + 0.8 * st), uTintA * uSky * 0.4, dome * 0.85) + skyAt(normalize(r)) * (0.12 + 0.88 * pow(1.0 - nv, 2.6)) * (0.6 + 0.4 * dome); col = mix(col, uFoam * (uSky * 0.85 + uApricot * 0.3 * towardSun(normalize(-v.xz + 1e-5)) + 0.01), clamp(white, 0.0, 1.0) * 0.85);
+  if (age < 0.0) col += uHot * vHow.x * vHow.x * 0.22 * pow2(max(0.0, 1.0 - t * 1.25)) * (0.5 + s2.g);      // (what comes, seen through it)
   gl_FragColor = vec4(mix(col, hazeOf(-v), hazeAt(far) * 0.6), 1.0);${OUT}}`;
 
 function armShape(sides, rings, extras) {
