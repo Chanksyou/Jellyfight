@@ -6,6 +6,7 @@ import { ambienceLevel, aside, plink, tone } from './ambience.js';
 import { bus } from './events.js';
 import { audio, isMuted } from './sfx.js';
 import { hiss, knock, outlet, rnd, sound } from './shore-sound.js';
+import { HOLDFAST } from './holdfast-sound.js';
 
 // a whistle that slides through `path` (Hz) in `dur` s
 const pipe = (c, out, t, path, dur, k) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(path[0], t); path.slice(1).forEach((f, i) => o.frequency.exponentialRampToValueAtTime(f, t + dur * (i + 1) / (path.length - 1))); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(k, t + dur * 0.3); g.gain.linearRampToValueAtTime(0, t + dur); o.connect(g).connect(out); o.start(t); o.stop(t + dur + 0.02); };
@@ -51,7 +52,7 @@ export const SOUNDS = {
   // something very large breathes, far out: the air first, and what falls back after it
   'far-blow': { level: 0.05, reach: 60, gap: 6, long: 3.2, takes: 2, sure: true, play(c, out, t, n, hard, take) { hiss(c, out, n, t, 620, 330, 0.7, 1.5, 0.9, 0.12); hiss(c, out, n, t + 0.1, 1500, 700, 0.6, 1.9, 0.3, 0.35); tone(c, out, t + 0.05, 74 - 8 * take, 52, 1.3, 0.35); } },
   // the sand under the jelly: dry and loose (a hush), or damp and packed (a small firm press); and water
-  'sand-step': { level: 0.024, reach: 2, gap: 0.1, takes: 3, own: true, play(c, out, t, n, hard, take) { hiss(c, out, n, t, rnd(1900, 2500), 1300, 0.6, 0.08 + 0.02 * take, 0.55, 0.022); hiss(c, out, n, t + 0.03, 4800, 3600, 0.8, 0.07, 0.18, 0.02); } },
+  'sand-step': { level: 0.026, reach: 2, gap: 0.1, takes: 3, own: true, play(c, out, t, n, hard, take) { hiss(c, out, n, t, rnd(1900, 2500), 1300, 0.6, 0.08 + 0.02 * take, 0.55, 0.022); hiss(c, out, n, t + 0.03, 4800, 3600, 0.8, 0.07, 0.18, 0.02); } },
   'damp-step': { level: 0.02, reach: 2, gap: 0.1, takes: 3, own: true, play(c, out, t, n, hard, take) { const f = [300, 350, 410][take] * rnd(0.94, 1.06); tone(c, out, t, f, f * 0.7, 0.03, 0.3); hiss(c, out, n, t, 1500, 800, 0.8, 0.045, 0.7, 0.006); } },
   'wade-step': { level: 0.018, reach: 2, gap: 0.1, takes: 3, own: true, play(c, out, t, n, hard, take) { const f = [480, 590, 700][take] * rnd(0.92, 1.08) / (1 + 0.5 * hard); tone(c, out, t, f, f * 1.7, 0.05, 0.55); hiss(c, out, n, t, 2400 - 900 * hard, 1000, 0.7, 0.09 + 0.05 * hard, 0.5, 0.015); } },
   'sand-land': { level: 0.05, reach: 2, gap: 0.12, takes: 3, own: true, play(c, out, t, n, hard, take) { const k = 0.5 + 0.5 * hard; hiss(c, out, n, t, 1200, 380, 0.5, 0.12 + 0.06 * hard, 0.65 * k, 0.01); tone(c, out, t, 190, 96, 0.08, 0.4 * k); hiss(c, out, n, t + 0.06, rnd(4200, 5200), 3200, 0.8, 0.2 + 0.07 * take + 0.15 * hard, 0.13 * k, 0.06); } },
@@ -156,6 +157,7 @@ Object.assign(SOUNDS, {
     };
   })(),
   // the Holdfast's
+  ...HOLDFAST,
   // the Broodkeeper's: SONG, the notes of the wind in the Comb (ambience.js), low to high; reed: his voice
   // his voice is a reed under water: a short glad creak when he sees you; a long cry when he wakes; one that breaks as his leaves come off; and small ones when he's hurt
   'brood-stir': { level: 0.045, reach: 4, gap: 0.6, long: 0.7, takes: 3, own: true, play(c, out, t, n, hard, take) { const f = [262, 294, 233][take] * rnd(0.97, 1.03); reed(c, out, t, [f, f * 1.12, f * 1.4, f * 1.33], 0.5, 0.6); hiss(c, out, n, t, 2600, 1700, 0.9, 0.3, 0.14, 0.06); } },

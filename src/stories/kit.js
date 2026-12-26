@@ -798,6 +798,18 @@ export function startManta(atk, { at = [0, 0.4], angry = false, hold = true, bub
   e.brain.force = atk; e.cool = atk ? 0 : 1e9;
   return e;
 }
+
+// The Holdfast, on the Morrowstrand's Black Stair, with the jelly up there with it: at [x, z] m from its spot, z toward the middle of the map
+export const holdfast = () => G().run.elites.list.find((e) => e.kind === 'holdfast');
+export const holdSpot = (x, z) => topSpot(holdfast().spec.top, x, z);
+export function startHoldfast(atk, { at = [0, 0.5], angry = false, hold = true, bubbles = false } = {}) {
+  fresh({ bubbles, lash: false }); const e = holdfast(), P = holdSpot(...at);
+  tp(P.x, P.y, P.z, Math.atan2(P.x - e.base.x, P.z - e.base.z)); if (hold) holdJelly();
+  e.cool = 1e9; step(130); if (angry) { e.hp = e.maxHp * 0.6; step(160); } e.brain.turnAt = 1e9; if (atk === 'hold') fillCrest(e);
+  e.brain.force = atk; e.cool = atk ? 0 : 1e9; return e;
+}
+// what it keeps, as full as it gets: every hit dealt from where the jelly is now, or from each of `from` ([x, z] world) in turn
+export function fillCrest(e, from = null) { const b = e.brain, S = e.def.skills.hold, most = b.need(S), was = [b.px, b.pz]; for (let i = b.full; i < most; i++) { if (from) { const p = from[Math.floor(i / most * from.length)]; b.px = p[0] - b.home.x; b.pz = p[1] - b.home.z; } b.keptAt = -9; b.keep(); } [b.px, b.pz] = was; }
 // the Lampback on the third high ground, where the Kettle stood (lampback.js): `at` as for the Veilcrane. It picks its own attacks; `atk` makes the next one that
 export const lamp = () => G().run.elites.list.find((e) => e.kind === 'lampback');
 export const lampSpot = (x, z) => topSpot(2, x, z);
@@ -996,6 +1008,7 @@ Object.assign(EVERY_ATTACK.coast ||= {}, {
   // the Nightmantle's: its stars are Shots
   nightmantle: Object.fromEntries(ELITE_ATTACKS.nightmantle.map((name) => [name, { is: name === 'nightfall' ? 'shot' : 'volume', start: () => startManta(name) }])),
 });
+Object.assign(EVERY_ATTACK.coast ||= {}, { holdfast: Object.fromEntries(ELITE_ATTACKS.holdfast.map((name) => [name, { is: 'volume', start: () => startHoldfast(name, { angry: name === 'climb' }) }])) });
 // The Stillclaw's fight (the Paleshore's Boss), the night's end played through to it, and on to its second or third part; then it waits for the story to pick (B.goOn() lets it choose again)
 export function stillFight({ hurt = false, part = 1, ...more } = {}) {
   fresh({ bubbles: false, lash: false, elites: false, hurt, ...more }); const { run } = G(); run.t = run.duration - 0.001; step(60 * 9, () => run.phase === 'boss' && run.boss);

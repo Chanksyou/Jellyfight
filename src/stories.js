@@ -194,6 +194,7 @@ import './stories/coast-air.js';
 // the Nightmantle's
 import './stories/nightmantle.js';
 // the Holdfast's
+import './stories/holdfast.js';
 // the Broodkeeper's
 import './stories/broodkeeper.js';
 import './stories/broodkeeper-life.js';
