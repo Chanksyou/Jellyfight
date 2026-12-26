@@ -210,10 +210,10 @@ export class Farbell {
   }
   // the eye: close and low for the duel, back and up under the bell; and it comes round till what matters stands before the jelly
   look(dt) {
-    const S = this.def.skills, V_ = this.inside_ ? S.swim : this.part > 2 || this.state === 'stands' ? S.under : this.state === 'comes' ? this.view : S.duel, C = this.camera, k = 1 - exp(-1.6 * dt), far = this.part > 2; for (const n of ['distance', 'pitch', 'ahead', 'up', 'rise', 'wide']) C[n] = (C[n] || 0) + ((V_[n] || 0) - (C[n] || 0)) * k;
+    const S = this.def.skills, V_ = this.dead && this.st > 1 ? S.seaward : this.inside_ ? S.swim : this.part > 2 || this.state === 'stands' ? S.under : this.state === 'comes' ? this.view : S.duel, C = this.camera, k = 1 - exp(-1.6 * dt), far = this.part > 2; for (const n of ['distance', 'pitch', 'ahead', 'up', 'rise', 'wide']) C[n] = (C[n] || 0) + ((V_[n] || 0) - (C[n] || 0)) * k;
     if (far && !this.inside_ && !this.dead) { const up = max(0, this.S3.rear || 0), q = 1 - exp(-5 * dt); C.up += (S.under.up + S.under.rears * up - C.up) * q; C.distance += (S.under.distance + 0.5 * S.under.rears * up - C.distance) * q; }      // (when it rears the eye goes up with its head)
     if (this.inside_) { const over = clamp(1 - (this.core.y - this.P.y) / S.swallow.high); C.pitch += V_.level * over * k; C.up -= V_.up * over * k; }      // (the nearer the jelly is to its heart's height, the more the eye looks down on both)
-    C.toward = juice.calm ? null : this.inside_ ? this.core : far ? (this.mid ||= V()).set(0, this.y0, 0) : this.state === 'among' ? null : this.at; C.turn = LOOK.num('farbell-camera-turn', 1.2);
+    C.toward = juice.calm ? null : this.inside_ ? this.core : this.dead ? (this.mid ||= V()).set(this.tide.toDawn.x * 40, this.y0, this.tide.toDawn.z * 40) : far ? (this.mid ||= V()).set(0, this.y0, 0) : this.state === 'among' ? null : this.at; C.turn = LOOK.num('farbell-camera-turn', 1.2);
   }
 
   // the sea it holds back: three sides of it, each as near, as tall and as dark as whatever moves it says this frame, and else going back to where they stand
@@ -221,7 +221,7 @@ export class Farbell {
   walls(dt) { if (this.dead || this.tide.t < this.tide.long + 1) return; const k = 1 - exp(-1.7 * dt); this.sides.forEach((s, i) => { if (i === this.tide.landSide) return; if (!s.held) { if (s.tall < 0.05) s.near = 0; s.near -= s.near * k; s.tall += (1 - s.tall) * k; s.dark -= s.dark * k; } s.held = false; this.tide.wall(i, s.near, s.tall, s.dark); }); }
 
   warm() { this.tide.warm(); this.warmed = [this.mark('disc', 0, 0.4, { r: 0.1 }), this.mark('strip', 0, 0.4, { width: 0.1, len: 0.3 }), this.mark('wedge', 0, 0.4, { r: 0.1, half: 1 })]; this.model.awake(); this.sea.show(true); this.inner.go(this, 1, 0); this.arms.warm(); for (const s of this.selves.list) s.show = 1; this.selves.update(0); }
-  dispose() { this.arms.clear(); this.strikes.length = 0; this.clearWarnings(); for (const s of this.shots) this.fx.free(s.m); this.shots.length = 0; this.waves.dispose?.(); for (const s of this.selves.list) s.show = 0; this.selves.update(0); this.sea.show(false); this.inner.go(this, 0, 0); this.model.sleep(); this.tide.mirror.uDraw.value = 0; this.tide.cool(); }
+  dispose() { this.arms.clear(); this.strikes.length = 0; this.clearWarnings(); for (const s of this.shots) this.fx.free(s.m); this.shots.length = 0; this.waves.dispose?.(); for (const s of this.selves.list) s.show = 0; this.selves.update(0); this.sea.show(false); this.inner.go(this, 0, 0); this.model.sleep(); this.daybreak(0); this.tide.mirror.uDraw.value = 0; this.tide.cool(); }
 }
 // a flat shape 1 m across its middle; a ring's own middle is `inner` of the way out
 function flatShape(shape, inner, half) {

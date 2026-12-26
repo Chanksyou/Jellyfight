@@ -184,14 +184,18 @@ void main() {
 
 // a light: a small bell seen through the water, always turned to the camera. aOwn: its own number, how far out it goes, how big, how fast. The first is the heart
 const LIGHT_V = /* glsl */`${HEAD}
-attribute vec4 aOwn; varying vec2 vAt; varying float vOwn, vDim; uniform float uHeart;
+attribute vec4 aOwn; varying vec2 vAt; varying float vOwn, vDim; uniform float uHeart, uFree; uniform vec2 uSunWay;
 void main() {
   float heart = step(aOwn.x, 0.0), T = fract(uT * aOwn.w + aOwn.x * 7.31), up = smoothstep(0.0, 0.34, T), over = smoothstep(0.3, 1.0, T), a = aOwn.x * 41.0 + uT * (0.1 + 0.12 * aOwn.y) + up * 4.0; vec3 hold = hide(a, 0.18 + 0.7 * over);
   vec3 at = mix(vec3(cos(a) * 0.05, (hemAt() + 0.3 * uBell.x) * up, sin(a) * 0.05), vec3(hold.x * aOwn.y, hold.y - 0.07, hold.z * aOwn.y), smoothstep(0.22, 0.5, T)); at = mix(uAt + at + vec3(uLean.x, 0.0, uLean.y) * pow2(min(1.0, at.y)), placed(at), smoothstep(0.22, 0.5, T)); at = mix(at, mix(placed(vec3(0.0, heartAt() + 0.02 * sin(uT * 0.9), 0.0)), uAt + vec3(uLean.x, 0.0, uLean.y) * 0.4 + vec3(0.0, 0.3, 0.0), uDrop.z), heart);
   float beat = sin(uT * (2.0 + aOwn.y) + aOwn.x * 30.0), size = mix(aOwn.z, uHeart, heart); vAt = position.xy * vec2(2.6, 5.0) - vec2(0.0, 1.35); vOwn = aOwn.x; vDim = mix(smoothstep(0.02, 0.12, T) * smoothstep(1.0, 0.86, T) * (1.0 - 0.85 * smoothstep(1.0, 0.6, abs(fromFace(a))) * smoothstep(0.25, 0.4, T)), 1.0, heart) * smoothstep(0.4, 1.0, uBell.x);
-  vec4 mvPosition = viewMatrix * vec4(at, 1.0); mvPosition.xy += position.xy * size * vec2(1.3 * (1.0 + 0.12 * beat), 2.5 * (1.0 - 0.06 * beat));
+  float least = 0.0; if (uFree > 0.0) {      // let go: one after another they come up out of the Well, hang there a moment, and go out over the sea
+    float s = max(0.0, uFree - 5.5 * aOwn.x), o = aOwn.x * 41.0, out_ = 0.05 * s * s + 0.004 * s * s * s; vec2 side = vec2(-uSunWay.y, uSunWay.x); vec2 to = uSunWay * out_ + side * (sin(o) * (0.10 + 0.22 * out_) + 0.05 * sin(s * 0.8 + o)) + vec2(cos(o + s), sin(o + s)) * 0.10 * exp(-s * 0.5);
+    at = uAt + vec3(to.x, (0.35 + 0.95 * aOwn.y) * (1.0 - exp(-0.55 * s)) - 0.08 + 0.03 * sin(s * 1.3 + o) + 0.05 * out_, to.y); vDim = (1.0 - heart) * smoothstep(0.0, 0.7, s) * smoothstep(26.0, 12.0, out_); size *= 1.25; least = 0.004;
+  }
+  vec4 mvPosition = viewMatrix * vec4(at, 1.0); mvPosition.xy += position.xy * max(size, -mvPosition.z * least) * vec2(1.3 * (1.0 + 0.12 * beat), 2.5 * (1.0 - 0.06 * beat));
   // where a look at it comes in through the skin: there it is put, a hair before it (an egg of about the bell's shape)
-  vec3 low = vec3(0.0, hemAt(), 0.0), egg = vec3(broad() * 1.2, (tall() - hemAt()) * 1.1, broad() * 1.2), from = unplaced(cameraPosition), to = unplaced(at), e = (from - low) / egg, d = (to - from) / egg; float A = dot(d, d), B = dot(e, d), C = dot(e, e) - 1.0, D = B * B - A * C, in_ = D > 0.0 && C > 0.0 && to.y > hemAt() * 0.92 ? clamp((-B - sqrt(D)) / A, 0.0, 1.0) : 1.0;
+  vec3 low = vec3(0.0, hemAt(), 0.0), egg = vec3(broad() * 1.2, (tall() - hemAt()) * 1.1, broad() * 1.2), from = unplaced(cameraPosition), to = unplaced(at), e = (from - low) / egg, d = (to - from) / egg; float A = dot(d, d), B = dot(e, d), C = dot(e, e) - 1.0, D = B * B - A * C, in_ = D > 0.0 && C > 0.0 && to.y > hemAt() * 0.92 ? clamp((-B - sqrt(D)) / A, 0.0, 1.0) : 1.0; if (uFree > 0.0) in_ = 1.0;
   gl_Position = projectionMatrix * mvPosition; vec4 nearer = projectionMatrix * vec4(mvPosition.xyz * in_, 1.0);
   #ifdef USE_LOGDEPTHBUF
     vFragDepth = 1.0 + nearer.w; vIsPerspective = 1.0;
@@ -202,12 +206,12 @@ void main() {
 const LIGHT_F = /* glsl */`#include <common>
 #include <logdepthbuf_pars_fragment>
 ${SHARED}
-varying vec2 vAt; varying float vOwn, vDim; uniform vec3 uLoosed, uHot;
+varying vec2 vAt; varying float vOwn, vDim; uniform vec3 uLoosed, uHot; uniform float uFree;
 void main() {
   #include <logdepthbuf_fragment>
   vec2 e = vAt; float l = length(e), th = atan(e.y, e.x), dome = smoothstep(1.0, 0.82, l + 0.018 * sin(th * 16.0)) * smoothstep(-0.42, -0.3, e.y + 0.05 * sin(e.x * 14.0));
   float body = dome * (0.16 + 0.5 * smoothstep(0.55, 1.0, l) + 0.35 * smoothstep(0.35, 1.0, abs(sin(atan(e.x, e.y + 1.2) * 9.0))) * smoothstep(0.2, 0.7, l)), tail = smoothstep(0.75, 0.0, abs(e.x + 0.14 * sin(e.y * 2.2 + uT * 1.1 + vOwn * 60.0))) * smoothstep(-3.7, -1.0, e.y) * smoothstep(-0.2, -0.6, e.y) * smoothstep(0.2, 1.0, 0.5 + 0.5 * sin(e.x * 15.0 + 1.6 * sin(e.y * 1.4 + uT * 0.8))) * 0.55;
-  float k = (body + tail) * vDim; if (k < 0.01) discard; bool heart = vOwn <= 0.0; gl_FragColor = vec4((heart ? uHot * 1.7 + vec3(0.12, 0.05, 0.02) : uLoosed * uEmit * 0.62) * k * partedLight(), 0.0);${OUT}}`.replace('* partedLight()', '');
+  float k = (body + tail) * vDim; if (k < 0.01) discard; bool heart = vOwn <= 0.0; gl_FragColor = vec4((heart ? uHot * 1.7 + vec3(0.12, 0.05, 0.02) : uLoosed * uEmit * 0.62) * k, 0.0); if (uFree > 0.0) gl_FragColor = vec4((uLoosed * uEmit * 0.6 + vec3(0.30, 0.26, 0.20)) * k * 1.5, k * 0.45);${OUT}}`;
 
 const DROP_V = /* glsl */`${HEAD}
 attribute vec4 aOwn; varying vec2 vAt; varying float vDim;
@@ -246,7 +250,7 @@ const sheet = (across, down, at) => { const v = [], ix = []; for (let j = 0; j <
 export function standingUniforms(coast) {
   if (coast.standing) return coast.standing; const random = rng(41), c = (n, d) => ({ value: lit(n, d) }), hot = new THREE.Color(hostile('farbell')).convertSRGBToLinear(), look = LOOK.list('farbell-sea', ['0.34', '0.2']).map(Number);
   const feet = Array.from({ length: ARMS }, (_, i) => { const a = (i + 0.5) / ARMS * TAU + 0.2 * (random() - 0.5), r = BROAD * (1.15 + 0.3 * random()); return new THREE.Vector4(Math.cos(a) * r, 0, Math.sin(a) * r, 0); });
-  return coast.standing = { ...coast.uniforms, uAt: { value: new THREE.Vector3(0, coast.land.at(0, 0), 0) }, uBell: { value: new THREE.Vector4(0, 0, 0, 0) }, uDrop: { value: new THREE.Vector3() }, uLean: { value: new THREE.Vector2() }, uLag: { value: new THREE.Vector2() }, uPose: { value: new THREE.Vector4() }, uGaze: { value: new THREE.Vector3() }, uLids: { value: new THREE.Vector4(0.6, 0.6, 0, 0) }, uKnees: { value: feet.map((f) => new THREE.Vector3(f.x * 0.9, 0.6, f.z * 0.9)) }, uEyes: { value: new THREE.Vector2(1, 1) }, uFace: { value: 0 }, uFeet: { value: feet }, uHot: { value: hot }, uHeart: { value: look[1] },
+  return coast.standing = { ...coast.uniforms, uAt: { value: new THREE.Vector3(0, coast.land.at(0, 0), 0) }, uBell: { value: new THREE.Vector4(0, 0, 0, 0) }, uDrop: { value: new THREE.Vector3() }, uFree: { value: 0 }, uLean: { value: new THREE.Vector2() }, uLag: { value: new THREE.Vector2() }, uPose: { value: new THREE.Vector4() }, uGaze: { value: new THREE.Vector3() }, uLids: { value: new THREE.Vector4(0.6, 0.6, 0, 0) }, uKnees: { value: feet.map((f) => new THREE.Vector3(f.x * 0.9, 0.6, f.z * 0.9)) }, uEyes: { value: new THREE.Vector2(1, 1) }, uFace: { value: 0 }, uFeet: { value: feet }, uHot: { value: hot }, uHeart: { value: look[1] },
     uTintA: c('farbell-sea-deep', '#4b7a86'), uTintB: c('farbell-sea-light', '#a9d8d6'), uFoam: c('farbell-sea-foam', '#c9d6dc') };
 }
 
@@ -267,7 +271,9 @@ export class Standing {
     };
   }
   update(dt) { this.t += dt; const U = this.uniforms, s = Math.sin(this.t * 1.15); U.uBell.value.y = s * Math.abs(s) ** 0.4; }
-  show(on) { this.holder.visible = on; if (!on) this.uniforms.uBell.value.x = 0; }
+  show(on) { this.holder.visible = on; if (!on) this.uniforms.uBell.value.x = 0; if (this.uniforms.uFree.value) this.frees(0); }
+  // it is gone, and only the lights it held are left, `s` s after the first of them came up (0: as before)
+  frees(s) { this.uniforms.uFree.value = s; if (s) this.holder.visible = true; for (const m of Object.values(this.meshes)) m.visible = !s || m === this.meshes.lights; }
   // a point of its head as it would be upright (x, y, z from where it stands), put where it is: `placed` in the shader
   placed(x, y, z, out) {
     const U = this.uniforms, up = U.uBell.value.x, P = U.uPose.value, L = U.uLean.value, nk = NECK * up * up * (1 - U.uDrop.value.x), fx = cos(U.uFace.value), fz = sin(U.uFace.value), u = y - nk, g = x * fx + z * fz, s = z * fx - x * fz, cb = cos(P.x), sb = sin(P.x), cr = cos(P.y), sr = sin(P.y), s2 = s * cr + u * sr, u2 = u * cr - s * sr, g2 = g * cb + u2 * sb;
