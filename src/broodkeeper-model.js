@@ -181,7 +181,7 @@ void main() {
   vec4 a = texture2D(uNoise, vec2(u * 0.9 + own, e * 0.22 + own * 3.0)), f = texture2D(uNoise, vec2(u * 3.1 + own * 5.0, e * 0.8 + own));
   vec3 base = mix(uLeafA, uLeafB, smoothstep(0.35, 0.9, own * 0.55 + 0.4 * f.r + 0.25 * u)); base = mix(base, uLeafC, 0.8 * smoothstep(0.55, 1.0, u + 0.5 * (a.g - 0.5)) * step(0.4, own) * blade); base = mix(base, uLeafD, 0.55 * under); base = mix(base, uLeafD * 0.8, 0.8 * edge * smoothstep(0.1, 0.4, u));
   base = mix(base, mix(uLeafA, uLeafD, 0.25 + 0.3 * own) * 1.15, 0.45 * vOwn.w); base *= (0.75 + 0.5 * f.b) * (1.0 - 0.45 * vein) * mix(1.0, uWeed, vOwn.w) * mix(1.0, mix(0.42, 1.0, smoothstep(0.0, 0.45, u)) * mix(0.6, 1.1, vLeaf.w), blade);      // (dark where leaves crowd at the stalk)
-  float beside, m = dot(n, uMoonDir), nv = max(0.0, dot(n, v)); vec3 L = lightAt(vP, n, vLow, mix(0.45, 1.0, vLeaf.w), beside); vec3 col = base * L * 1.35 + (base * 1.6 + vec3(0.03, 0.013, 0.004)) * uMoon * max(0.0, 0.25 - 0.75 * m) * (1.0 - 0.6 * vein) * (1.0 - 0.6 * edge) * blade * 1.2;
+  float beside, m = dot(n, uMoonDir), nv = max(0.0, dot(n, v)); vec3 L = lightAt(vP, n, vLow, mix(0.45, 1.0, vLeaf.w), beside); vec3 col = base * L * 1.7 + (base * 1.6 + vec3(0.03, 0.013, 0.004)) * uMoon * max(0.0, 0.25 - 0.75 * m) * (1.0 - 0.6 * vein) * (1.0 - 0.6 * edge) * blade * 1.2;
   col += uMoon * mix(vec3(1.0), base * 3.0, 0.6) * (pow(max(0.0, dot(n, normalize(v + uMoonDir))), 60.0) * 0.22 + 0.06 * pow(1.0 - nv, 3.0)) * (1.0 - 0.6 * vOwn.w) * (1.0 - 0.7 * under);
   col = shoreMark(col, vec3(e * 0.03, u * 0.15 + own, own * 0.7), vOwn.x, uSick * (1.0 - vOwn.w) * blade * smoothstep(0.3, 0.9, u) * 0.3 * (1.0 - vOwn.y), 0.0);
   col += uFlash * (1.0 - vOwn.w);
