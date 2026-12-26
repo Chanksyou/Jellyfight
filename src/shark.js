@@ -172,10 +172,13 @@ export class Shark {
     if(!juice.calm){this.squash=.85;this.squashV=0;}
     juice.feel('boss-kill');
   }
+  // the water's top over `at`. The bed is stepped, so a mark laid at the shark's own height can sink into the mattress, and pools cover it
+  topAt(at){return Math.max(at.y+.012,((this.real||this).waterFloor??at.y)+this.def.skills.arrival.depth+.004);}
+  // The circle is drawn on the water's top, over any pool; what it hits is still measured from `at`, on the bed
   warn(at,r,height=.12){
     this.clearWarning();
     const floor=new THREE.Mesh(this.circleGeo,this.fx.tele(this.color,'circle'));
-    floor.position.copy(at).add(V(0,.004,0));floor.scale.setScalar(r);floor.renderOrder=3;this.scene.add(floor);
+    floor.position.copy(at).setY(this.topAt(at)+.004);floor.scale.setScalar(r);floor.renderOrder=5;this.scene.add(floor);
     const volume=this.fx.volume(this.color,'disc',at,V(r,height,r));
     this.warning={floor,volume,at:at.clone(),r,height};
   }
@@ -184,9 +187,9 @@ export class Shark {
     this.settle=1;
     this.squash=Math.max(this.squash,heavy?.62:.38);this.squashV+=heavy?6.8:4.2;
     (this.real||this).waterSim?.splash(at.x,at.z,Math.max(.14,r*.85),heavy?1.15:.72,heavy?1:.75);
-    this.fx.impact(at,this.color,r*.25,heavy?18:10);this.fx.ring(at,this.color,r,.4);
+    this.fx.impact(at,this.color,r*.25,heavy?18:10);const top=at.clone().setY(this.topAt(at));this.fx.ring(top,this.color,r,.4);
     for(let i=0;i<6;i++){const a=i*Math.PI/3;this.fx.puff(at.clone().add(V(Math.sin(a)*r*.5,.025,Math.cos(a)*r*.5)),this.dust,.028,.5);}
-    this.fx.splat(at,this.dust,r*.7, 'dust');juice.feel(heavy?'impact-big':'impact');sfx.sharkSlam(heavy);
+    this.fx.splat(top,this.dust,r*.7, 'dust');juice.feel(heavy?'impact-big':'impact');sfx.sharkSlam(heavy);
   }
   begin(name,player=this.player){
     if(!player||this.dead||this.dying)return;
@@ -234,7 +237,7 @@ export class Shark {
     const sk=this.def.skills.pools,owner=this.real||this;
     if(this.pools.length>=sk.max)this.removePool(this.pools.shift());
     const boundCol=LOOK.color('shark-pool-boundary','#ff5a42'),baseOp=LOOK.num('shark-pool-warning-opacity',.24);
-    const poolY=Math.max(at.y+.012,(owner.waterFloor??at.y)+this.def.skills.arrival.depth+.004);
+    const poolY=this.topAt(at);
     const floor=new THREE.Mesh(this.circleGeo,this.fx.tele(this.color,'circle'));
     floor.position.copy(at).setY(poolY+.002);floor.scale.setScalar(r);floor.material.progress=1;floor.renderOrder=4;this.scene.add(floor);
     floor.material.opacity=baseOp;
