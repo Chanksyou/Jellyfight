@@ -1306,6 +1306,9 @@ story('vocabulary/world-bugs', {
       let said = ''; try { compileWorld(parse(line, 'w'), [], 'w'); } catch (err) { said = err.message; }
       if (!said.includes(want)) bad.push(`${line}: "${said}"`);
     }
+    // a line with words of its own in { } does those, and only those; its numbers stay the bug's
+    const c = { treasures: [], enemies: compileEnemies(CONTENT.nodes.enemies) }, was = c.enemies.spider; applyWorld({ ...world, place: 'mire' }, c); const now = c.enemies.spider;
+    if (!now.vocabulary.includes('bell') || now.vocabulary.includes('spit') || now.words.length !== now.vocabulary.length || now.hp !== was.hp || !now.attack) bad.push(`mire spider: ${now.vocabulary}`);
     if (CONTENT.enemies.roach.name !== 'Cockroach') bad.push('the shipped game lost its Cockroach');
     return ok(!bad.length, { bad });
   },
@@ -1381,8 +1384,9 @@ story('vocabulary/icons-show-on-windows-10', {
 story('vocabulary/every-word-documented-used-and-proven', {
   about: 'Every behaviour word has a description, is used by some bug, and has a words/ story.',
   setup() {},
-  play() {
-    const used = new Set(Object.values(CONTENT.enemies).flatMap((T) => T.vocabulary));
+  async play() {
+    const file = 'content/worlds/wild.kdl', { bugs } = compileWorld(parse(await (await fetch(`/${file}`)).text(), file), CONTENT.treasures, file);   // (a world's bugs can have words of their own)
+    const used = new Set([CONTENT.enemies, ...Object.values(bugs)].flatMap((b) => Object.values(b)).flatMap((T) => T.vocabulary || []));
     const problems = [];
     for (const [w, def] of Object.entries(ENEMY_WORDS)) {
       if (!def.doc) problems.push(`${w}: no doc`);

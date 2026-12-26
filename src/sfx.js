@@ -2210,6 +2210,47 @@ export const sfx = {
     const j = jitter(0.1);
     noise(260 * j, 0.8, dur, 0.22, 'lowpass', 0, 520 * j); tone('sine', 90 * j, 60, dur, 0.12);
   },
+  // the Sourmere's own bugs (mire-bugs.js). Mole cricket: a gritty shuffle as it digs in, claws raking faster and faster, a wet
+  // rumble of earth as it ploughs, a thud and falling clods as it stops
+  moleDown() { if (!ready()) return; const j = jitter(0.1); noise(420 * j, 1, 0.3, 0.16, 'lowpass', 0, 200); patter(5, 0.05, 0.35); },
+  moleDig(dur = 1) {
+    if (!ready()) return;
+    const n = 15, k = jitter(0.08);
+    for (let i = 0; i < n; i++) { const u = i / n; noise((700 + 900 * u) * k, 1.6, 0.05, 0.07 + 0.08 * u, 'bandpass', dur * (1 - (1 - u) ** 1.7), 380 * k); }
+    tone('sawtooth', 55 * k, 120 * k, dur, 0.03);
+  },
+  moleGo(dur = 0.8) { if (!ready()) return; const j = jitter(0.1); noise(340 * j, 0.7, dur, 0.26, 'lowpass', 0, 620 * j); noise(1500 * j, 1, dur * 0.8, 0.06, 'bandpass', 0.03, 700 * j); tone('sine', 74 * j, 48, dur, 0.14); },
+  moleStop() { if (!ready() || !gap('moleStop', 80)) return; const j = jitter(0.12); noise(260 * j, 0.8, 0.2, 0.26, 'lowpass', 0, 110); tone('sine', 110 * j, 44, 0.2, 0.18); patter(7, 0.08, 0.45); },
+  // scorpionfly: its tail creaks up over it joint by joint with a dry rattle, then cracks out like a whip with a wet stab
+  stingWind(dur = 0.5) {
+    if (!ready() || !gap('stingWind', 90)) return;
+    const k = jitter(0.1); for (let i = 0; i < 8; i++) noise((1700 + 260 * i) * k, 7, 0.018, 0.09, 'bandpass', dur * 0.6 * i / 8); tone('sawtooth', 150 * k, 330 * k, dur, 0.022);
+  },
+  stingStab() { if (!ready() || !gap('flyPoke', 90)) return; const j = jitter(0.1); noise(5200 * j, 2, 0.03, 0.16, 'bandpass', 0, 1500 * j); noise(900 * j, 1, 0.08, 0.14, 'lowpass', 0.02, 260); tone('triangle', 620 * j, 130 * j, 0.09, 0.08); },
+  // diving bell spider: silk stretching and gas bubbling into it, a heavy wet lob, a gulp and a hiss as it bursts
+  bellWind(dur = 0.7) {
+    if (!ready() || !gap('bellWind', 120)) return;
+    const k = jitter(0.1); for (let i = 0; i < 7; i++) { const f = (150 + 45 * i) * k; tone('sine', f, f * 1.9, 0.07, 0.055, dur * 0.85 * i / 7); } noise(2400 * k, 5, dur, 0.022, 'bandpass', 0, 4200 * k);
+  },
+  bellThrow(flight = 0.9) { if (!ready() || !gap('bellThrow', 90)) return; const j = jitter(0.12); noise(600 * j, 1.4, 0.12, 0.16, 'bandpass', 0, 1500 * j); tone('sine', 260 * j, 120 * j, 0.12, 0.12); tone('sine', 520 * j, 240 * j, flight * 0.5, 0.018, flight * 0.5); },
+  bellBurst(hit = false) {
+    if (!ready() || !gap('bellBurst', 70)) return; const j = jitter(0.12);
+    tone('sine', 340 * j, 62, 0.2, 0.2); noise(1300 * j, 1, 0.1, 0.2, 'bandpass', 0, 400); noise(3800 * j, 0.8, 0.6, 0.05, 'highpass', 0.04, 6200);
+    if (hit) tone('sine', 120 * j, 55, 0.16, 0.13); patter(4, 0.08, 0.3, 0.03);
+  },
+  // phantom crane fly: a breath sinking over you with joints ticking open, a click as it locks, six feet down in a flurry; sucking free of the mud
+  cageWind(dur = 1.1) {
+    if (!ready() || !gap('cageWind', 120)) return;
+    const k = jitter(0.06); noise(2600 * k, 3, dur, 0.05, 'bandpass', 0, 700 * k); tone('sine', 880 * k, 440 * k, dur, 0.022); tone('sine', 932 * k, 466 * k, dur, 0.018);
+    for (let i = 0; i < 6; i++) noise(3400 * k, 9, 0.014, 0.07, 'bandpass', dur * (0.08 + i * 0.08));
+  },
+  cageLock() { if (!ready() || !gap('cageLock', 80)) return; const j = jitter(0.05); tone('triangle', 1250 * j, 1250 * j, 0.05, 0.06); tone('triangle', 1870 * j, 1870 * j, 0.05, 0.04, 0.05); },
+  cageShut(hit = false) {
+    if (!ready() || !gap('cageShut', 70)) return; const j = jitter(0.1);
+    for (let i = 0; i < 6; i++) { noise((900 + Math.random() * 500) * j, 1.4, 0.035, 0.13, 'bandpass', i * 0.012, 300); }
+    noise(5400 * j, 2, 0.04, 0.12, 'bandpass'); tone('sine', 150 * j, 50, 0.16, 0.17); if (hit) tone('sine', 240 * j, 80, 0.14, 0.12);
+  },
+  cageFree() { if (!ready() || !gap('cageFree', 80)) return; const j = jitter(0.15); for (let i = 0; i < 4; i++) tone('sine', (160 + 40 * i) * j, (380 + 70 * i) * j, 0.07, 0.07, i * 0.06); noise(700 * j, 1, 0.2, 0.08, 'bandpass', 0, 1800 * j); },
   // the dragonfly: a dry papery whirr as it darts, a sharper one as it dodges a hit
   zip() { if (!ready() || !gap('zip', 120)) return; const j = jitter(0.15); noise(1800 * j, 2, 0.08, 0.05, 'bandpass', 0, 3400 * j); },
   evade() { if (!ready()) return; noise(1400, 1.5, 0.14, 0.12, 'bandpass', 0, 5200); tone('triangle', 900, 1600, 0.08, 0.03); },

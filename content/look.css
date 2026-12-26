@@ -1765,6 +1765,14 @@
   --leaf-burn: 1.25;             /* how bright the corruption burns in a leaf, round its bites and out along its veins (its colour: --jungle-corrupt) */
   --moth-size: 0.72;             /* the jungle's Vampire moth drawn at this share of its radius (where it can be hit and bite from stay the same) */
   --pin-stuck: 2;                /* seconds a missed pin stays stuck in the scenery */
+  --hostile-bell: #ffd400;       /* the Diving bell spider's bell: the light in it, its Warning and its burst: hot yellow, apart from the bog's violet corruption and its sour green water */
+  --hostile-cage: #ff2030;       /* the Phantom crane fly's ring and the points its feet come down on: hot red */
+  --bell-air: #b8d4e0; --bell-clear: 0.5; --bell-rim: 1.9;   /* the skin of air the Diving bell spider wears: its colour, how solid (0 to 1), how bright its edge */
+  --bell-gas: #2a1c38; --bell-rags: #d8d0c4 #8a8090 #4a3a58;   /* the gas in the bell it throws (also its smoke and stain), and the rags of silk it leaves */
+  --bell-size: 0.78; --bell-heart: 0.2; --bell-glow: 0.8;   /* that bell: its size against the spider's, the light in it against the bell, how far that glows */
+  --bell-warning-opacity: 0.55; --cage-warning-opacity: 0.6;
+  --mud-clods: #2a1c12 #4a3420 #6a4e30;   /* what a Mole cricket throws up and a crane fly's feet splash: furrow, clods, dust */
+  --phantom-fade: 0.22; --phantom-fade-speed: 0.9;   /* how dark a Phantom crane fly goes between two showings as it drifts (1 = never), and how fast it comes and goes. Its streaks never fade */
   --hostile-missile: #ff2020;   /* the ladybug's lock-on reticle and missile glow */
   --safe-spot: #ffffff;           /* the one spot an attack spares (the Kettle's lid in Boil dry): white, neither hostile nor friendly */
   --hostile-whipper: #a65aff;    /* the Cream Whipper's balloon bursts and its piping's wake: violet */
@@ -2598,6 +2606,10 @@
   --guts-leafcutter: #8a3412 #b05a22 #4a1808;
   --guts-vampiremoth: #6a3a34 #e8b070 #b0202a #b0202a;
   --guts-katydid: #7a5a38 #b8925a #d01e6a #e6b81e;
+  --guts-scorpionfly: #b8741e #1c100a #a02c10 #e8c070;   /* and the Sourmere's */
+  --guts-bellspider: #4a1e16 #1a0c0a #b0744a #d8e8f0;
+  --guts-molecricket: #6a4222 #2a160c #b88242 #f0c070;
+  --guts-phantom: #16121a #f4eee0 #4a4458 #8a3aa0;
 
   /* --- how hard a moment lands (src/juice.js juice.feel): screen shake (0-1) and hit-stop (s).
      One ladder, quietest first, so an ordinary hit stays small and a boss kill can be loud

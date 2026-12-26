@@ -342,9 +342,9 @@ export const ENEMY_WORDS = {
   },
 
   'ball-charge': {
-    doc: 'Up close (within `range` m) every `every` s or so, curls into an armoured ball over `curl` s (hits on it do 75% less while it is curled up), spins up in place for `spin` s while a line on the floor shows where it will go (the aim locks halfway through), then rolls along it at `speed` m/s for `time` s, hitting for `dmg`. It uncurls over `uncurl` s and rests `rest` s. List it after the walking word.',
+    doc: 'Up close (within `range` m) every `every` s or so, curls into an armoured ball over `curl` s (hits on it do 75% less while it is curled up), spins up in place for `spin` s while a line on the floor shows where it will go (the aim locks halfway through), then rolls along it at `speed` m/s for `time` s, hitting for `dmg`. It uncurls over `uncurl` s and rests `rest` s. With `mud` it ploughs: clods fly, it leaves a furrow, and it is stuck with its armour off from the moment it stops. List it after the walking word.',
     phases: { curl: 'build', spin: 'build', dash: 'swing', uncurl: 'recoil', rest: 'recoil' }, lock: { spin: 0.5 },   // how its attack moves (src/attack-motion.js)
-    props: { range: 0.4, curl: 0.45, spin: 0.9, speed: 0.95, time: 0.7, dmg: 4, uncurl: 0.5, rest: 0.8, every: 2.5 },
+    props: { range: 0.4, curl: 0.45, spin: 0.9, speed: 0.95, time: 0.7, dmg: 4, uncurl: 0.5, rest: 0.8, every: 2.5, mud: false },
     make: (_, p) => ({
       rollDmg: p.dmg,                     // touching you mid-roll hits this hard (Run.contactDamage)
       chargeLen: p.speed * p.time,
@@ -353,7 +353,7 @@ export const ENEMY_WORDS = {
         const live = c.slow > 0 ? 1 : 0;   // frozen or stunned: it holds whatever shape it's in
         e.stateT -= c.dt * live;
         e.ballCd -= c.dt;
-        if (e.state === 'rest' && e.curlK > 0) { e.state = 'uncurl'; e.stateT = p.uncurl; }   // rolled into a wall (Enemies.moveGround)
+        if (e.state === 'rest' && e.curlK > 0) { e.state = 'uncurl'; e.stateT = p.uncurl; if (p.mud) en.heap(e); }   // rolled into a wall (Enemies.moveGround)
         if (e.state === 'approach') {
           if (c.flat < p.range && e.grounded && e.ballCd <= 0 && live && go(c)) { e.state = 'curl'; e.stateT = p.curl; en.ballCurl(e); }
         } else if (e.state === 'curl') {
@@ -376,7 +376,8 @@ export const ENEMY_WORDS = {
           c.speed = p.speed * c.slow;
           c.dir.copy(e.dashDir);
           e.spinV = 26;
-          if (e.stateT <= 0) { e.state = 'uncurl'; e.stateT = p.uncurl; }
+          if (p.mud) en.plough(e);
+          if (e.stateT <= 0) { e.state = 'uncurl'; e.stateT = p.uncurl; if (p.mud) en.heap(e); }
           e.heading?.copy(e.dashDir);                            // it carries on the way it rolled
         } else if (e.state === 'uncurl') {
           c.speed = 0;
@@ -388,16 +389,16 @@ export const ENEMY_WORDS = {
           if (e.stateT <= 0) e.state = 'approach';
         }
         e.spinA += e.spinV * c.dt * live;
-        e.armor = e.curlK > 0.5 ? 0.75 : 0;                       // curled up: armoured, hits do 75% less
+        e.armor = e.curlK > 0.5 && !(p.mud && e.state === 'uncurl') ? 0.75 : 0;                       // curled up: armoured, hits do 75% less
         e.hitR = e.armor && e.ballR ? e.ballR : 0;               // and as big as its ball
       },
     }),
   },
 
   poke: {
-    doc: 'Up close (within `range` m) every `every` s or so, hangs beside you rubbing its front legs for `windup` s while a short line on the floor shows where it will strike (the aim locks halfway through), then shoots its straw of a mouth out up to `reach` m in `time` s: you take `dmg` if you are at the end of it. It holds it out `hold` s, pulls it back and rests `rest` s. List it after the flying word.',
+    doc: 'Up close (within `range` m) every `every` s or so, hangs beside you rubbing its front legs for `windup` s while a short line on the floor shows where it will strike (the aim locks halfway through), then shoots its straw of a mouth out up to `reach` m in `time` s: you take `dmg` if you are at the end of it. With `dart` it strikes with its body: it flies down that line itself, stopping `dart` of its own radii short of the end (how far out its sting is), and stings nothing if something stops it on the way. It holds it out `hold` s, pulls it back and rests `rest` s. List it after the flying word.',
     phases: { windup: 'build', poke: 'swing', retract: 'recoil', rest: 'recoil' }, lock: { windup: 0.5 },   // how its attack moves (src/attack-motion.js)
-    props: { range: 0.14, windup: 0.5, reach: 0.15, dmg: 3, time: 0.08, hold: 0.15, rest: 0.7, every: 1.4 },
+    props: { range: 0.14, windup: 0.5, reach: 0.15, dmg: 3, time: 0.08, hold: 0.15, rest: 0.7, every: 1.4, dart: 0 },
     make: (_, p) => {
       // aim at your middle (no farther than it reaches); how long the straw must get, and its tilt
       const lock = (e, c) => {
@@ -414,16 +415,20 @@ export const ENEMY_WORDS = {
           e.stateT -= c.dt * live;
           e.pokeCd -= c.dt;
           if (e.state === 'approach') {
-            if (c.dist < p.range && e.pokeCd <= 0 && live && go(c)) { e.state = 'windup'; e.stateT = e.pokeMax = p.windup; e.flyHeld = true; lock(e, c); }
+            if (c.dist < p.range && e.pokeCd <= 0 && live && go(c)) { e.state = 'windup'; e.stateT = e.pokeMax = p.windup; e.flyHeld = true; lock(e, c); en.pokeWind(e, p.windup); }
           } else if (e.state === 'windup') {
             e.vel.multiplyScalar(Math.exp(-10 * c.dt));
             en.move(e, e.vel, c.dt * live);
             if (e.stateT > p.windup * 0.5) lock(e, c);
             else e.faceLock = true;                                     // locked on: it stops turning after you
-            if (e.stateT <= 0) { e.state = 'poke'; e.stateT = p.time + p.hold; e.pokeHit = false; }
+            if (e.stateT <= 0) { e.state = 'poke'; e.stateT = p.time + p.hold; e.pokeHit = false; if (p.dart) (e.pokeFrom ||= new THREE.Vector3()).copy(e.pos); }
           } else if (e.state === 'poke') {
             e.pokeK = Math.min(1, (p.time + p.hold - e.stateT) / p.time);
-            if (e.pokeK >= 1 && !e.pokeHit) { e.pokeHit = true; en.poke(e, c, p.dmg); }
+            if (p.dart && !e.pokeHit) {   // (accelerating all the way in)
+              const far = e.pokeFrom.distanceTo(e.pokeAt), go = Math.max(0, far - p.dart * e.r) / Math.max(far, 1e-6);
+              e.vel.set(0, 0, 0); en.moveTo(e, _spot.lerpVectors(e.pokeFrom, e.pokeAt, go * e.pokeK * e.pokeK));
+            }
+            if (e.pokeK >= 1 && !e.pokeHit) { e.pokeHit = true; en.poke(e, c, p.dmg, p.dart > 0 && e.pos.distanceTo(e.pokeAt) > p.dart * e.r + 0.03); }
             if (e.stateT <= 0) { e.state = 'retract'; e.stateT = p.time * 2; }
           } else if (e.state === 'retract') {
             e.pokeK = Math.max(0, e.stateT / (p.time * 2));
@@ -457,6 +462,65 @@ export const ENEMY_WORDS = {
       },
       };
     },
+  },
+
+  bell: {
+    doc: 'Every `every` s, if you are within `reach` m, stands still for `aim` s while a bell of dark gas swells on its back (the aim locks halfway through), then throws it in a high arc (rising `peak` m) at the ground where you were. A Warning circle fills there for the `flight` s it is in the air; it bursts as a Blast `radius` m wide each way for `dmg` and slows you for `slow` s. List it after the walking word.',
+    phases: 'shot', lock: { aim: 0.5 }, thrown: true,   // how its attack moves (src/attack-motion.js)
+    props: { every: 2.4, reach: 1, aim: 0.7, flight: 0.9, peak: 0.25, radius: 0.1, dmg: 3, slow: 2 },
+    make: (_, p) => ({
+      init(e) { e.shootT = 1 + Math.random() * 1.5; e.aimT = 0; },
+      tick(e, c, en) {
+        const live = c.slow > 0 ? 1 : 0;   // frozen or stunned: it holds
+        if (e.firedT > 0) e.firedT -= c.dt;
+        if (e.aimT > 0) {
+          e.aimT -= c.dt * live; c.speed = 0;
+          if (e.aimT > p.aim * 0.5) e.aimAt.copy(c.foot);
+          if (e.aimT <= 0) { e.aimT = 0; e.shootT = p.every - p.aim; e.firedT = 0.65; en.bell(e, e.aimAt, p); }
+        } else if ((e.shootT -= c.dt * live) <= 0) {
+          if (c.dist < p.reach && live && go(c)) { e.aimT = e.aimMax = p.aim; (e.aimAt ||= new THREE.Vector3()).copy(c.foot); en.bellWind(e, p.aim); }
+        }
+        if (e.firedT > 0) c.speed = 0;
+      },
+    }),
+  },
+
+  cage: {
+    doc: 'Within `range` m every `every` s or so, drifts in over your head, `height` m up, for `loom` s, its legs opening round you while a ring `radius` m wide each way fills on the ground under it. It keeps over you at up to `follow` m/s until it locks (`lock` of the way through), then drops in `time` s and stabs all its feet down round that ring: a Blast for `dmg`. If it caught you it lets go after `hold` s; if not its feet are stuck in the ground for `stick` s, low and still. List it after the flying word.',
+    phases: { loom: 'build', stab: 'swing', stuck: 'recoil' }, lock: { loom: (p) => p.lock },   // how its attack moves (src/attack-motion.js)
+    props: { range: 0.35, loom: 1.1, lock: 0.6, height: 0.17, follow: 0.55, radius: 0.13, dmg: 5, time: 0.1, hold: 0.45, stick: 1.3, every: 3 },
+    make: (_, p) => ({
+      init(e) { e.cageCd = 1 + Math.random() * 2; e.cageR = p.radius; e.loomK = 0; },
+      tick(e, c, en) {
+        const live = c.slow > 0 ? 1 : 0;   // frozen or stunned: it holds
+        if (e.state === 'approach') {
+          if ((e.cageCd -= c.dt) <= 0 && live && !e.flyHeld && c.flat < p.range && go(c)) { e.state = 'loom'; e.stateT = p.loom; e.loomK = 0; e.flyHeld = e.airborne = true; (e.cageAt ||= new THREE.Vector3()).copy(c.foot); en.cageWind(e, p.loom); }
+          else return;
+        }
+        e.stateT -= c.dt * live;
+        if (e.state === 'loom') {
+          e.loomK = 1 - Math.max(0, e.stateT) / p.loom;
+          if (!e.faceLock) {   // what it will strike is what is under it
+            _spot.set(e.pos.x, c.foot.y, e.pos.z);
+            e.cageAt.set(e.pos.x, en.floorBelow(_spot, c.foot.y, 0.6, 0.1), e.pos.z);
+            if (e.loomK >= p.lock) { e.faceLock = true; en.cageLock(e, p.radius); }
+          }
+          const over = e.faceLock ? e.cageAt : c.foot;
+          _spot.set(over.x, e.cageAt.y + p.height, over.z).sub(e.pos);
+          const flat = Math.hypot(_spot.x, _spot.z), s = Math.min(1, p.follow * c.dt * live / Math.max(flat, 1e-6));
+          e.vel.set(_spot.x * s, _spot.y * (1 - Math.exp(-6 * c.dt * live)), _spot.z * s);
+          en.move(e, e.vel); e.vel.multiplyScalar(c.dt > 0 ? 1 / c.dt : 0);
+          if (e.stateT <= 0) { e.state = 'stab'; e.stateT = p.time; e.vel.set(0, 0, 0); (e.cageFrom ||= new THREE.Vector3()).copy(e.pos); }
+        } else if (e.state === 'stab') {
+          const u = 1 - Math.max(0, e.stateT) / p.time;
+          en.moveTo(e, _spot.copy(e.cageAt).setY(e.cageAt.y + e.r * 1.9).lerp(e.cageFrom, 1 - u * u));
+          if (e.stateT <= 0) { const caught = en.cage(e, c, p); e.state = 'stuck'; e.stateT = caught ? p.hold : p.stick; e.airborne = caught; }   // (airborne: over you and holding you, its body never hurts by touch: the stab does)
+        } else if (e.state === 'stuck') {
+          e.vel.set(0, 0, 0);
+          if (e.stateT <= 0) { e.state = 'approach'; e.flyHeld = e.faceLock = e.airborne = false; e.cageCd = p.every; en.cageFree(e); }
+        }
+      },
+    }),
   },
 
   zip: {

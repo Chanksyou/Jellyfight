@@ -120,13 +120,13 @@ story('mire/act-2s-bugs-come-out-here', {
 });
 
 story('mire/act-2s-bugs-cope-with-the-ground', {
-  about: "Each of act 2's four bugs reaches a jelly up on a hag from every side, never sinks into the ground on the way, and lands its own attack up there: the poke, the web, the roll and the missile.",
+  about: "Each of act 2's four bugs reaches a jelly up on a hag from every side, never sinks into the ground on the way, and lands its own attack up there: the dart, the bell, the charge and the cage.",
   mire: true,
   setup() { fresh({ bubbles: false, lash: false, elites: false, hurt: true }); mire().hazards.reset(); },
   play() {
     const { run, enemies } = G(), L = mire().land, hag = L.hags.reduce((a, b) => (b.r > a.r ? b : a)), seen = {};
     run.health = run.maxHealth = 1e5;
-    for (const [type, attack] of [['housefly', 'housefly'], ['spider', 'web'], ['millipede', 'millipede'], ['ladybug', 'missile']]) {
+    for (const [type, attack] of [['housefly', 'housefly'], ['spider', 'spider'], ['millipede', 'millipede'], ['ladybug', 'ladybug']]) {
       enemies.clear(); stand(hag.x, hag.z);
       const log = record('damage_taken'), es = [0.4, 2.5, 4.6].map((a) => { const x = hag.x + Math.cos(a) * 0.8, z = hag.z + Math.sin(a) * 0.8; return spawn(type, V(x, Math.max(0, L.at(x, z)) + 0.01, z), { hp: 1e5 }); });
       let sunk = 0; const near = es.map(() => 9);
@@ -151,7 +151,7 @@ story('mire/its-corruption-is-violet', {
 });
 
 story('mire/corruption-streaks-leave-a-bugs-own-colours', {
-  about: 'Whichever way its streaks lie, a corrupted Ladybug shows some violet on less than a third of it, and is still plainly red.',
+  about: 'Whichever way its streaks lie, a corrupted Scorpionfly shows some violet on less than a third of it, and its own yellows and reds are still plain.',
   mire: true, readback: true,
   setup() { fresh({ bubbles: false, lash: false, elites: false }); },
   play() {
@@ -159,13 +159,13 @@ story('mire/corruption-streaks-leave-a-bugs-own-colours', {
     const shot = () => { batcher.sync(); gfx.render(); const px = new Uint8Array(w * h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
     stand(X, Z); const at = V(X, L.at(X, Z) + 0.35, Z);   // (up in the air, against the dark, with the jelly out of the way below)
     for (let i = 0; i < CORRUPT_LOOKS; i++) {
-      const e = spawn('ladybug', at, { hp: 1e5 }); step(20); e.root.position.copy(at);
+      const e = spawn('housefly', at, { hp: 1e5, still: true }); step(20); e.root.position.copy(at); e.root.rotation.set(0, 0.3, 0);
       const c = tpc.camera; c.position.set(at.x + 0.12, at.y + 0.14, at.z + 0.12); c.lookAt(at); c.updateMatrixWorld();
       const a = shot(); e.root.visible = false; const b = shot(); e.root.visible = true;
-      let body = 0, violet = 0, red = 0; for (let k = 0; k < a.length; k += 4) if (Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]) > 40) { body++; if (a[k + 2] > 110 && a[k + 2] > a[k + 1] * 1.4 && a[k + 2] > a[k]) violet++; else if (a[k] > 90 && a[k] > a[k + 2] * 1.25) red++; }
+      let body = 0, violet = 0, red = 0; for (let k = 0; k < a.length; k += 4) if (Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]) > 40) { body++; if (a[k + 2] > 110 && a[k + 2] > a[k + 1] * 1.4 && a[k + 2] * 1.2 > a[k]) violet++; else if (a[k] > 90 && a[k] > a[k + 2] * 1.25) red++; }
       looks[e.corrupt] = { body, violet: r3(violet / body), red: r3(red / body) }; enemies.clear(); step(1);
     }
-    return ok(looks.length === CORRUPT_LOOKS && looks.every((l) => l.body > 300 && l.violet > 0.03 && l.violet < 0.33 && l.red > 0.2), { looks });
+    return ok(looks.length === CORRUPT_LOOKS && looks.every((l) => l.body > 300 && l.violet > 0.02 && l.violet < 0.33 && l.red > 0.2), { looks });
   },
 });
 

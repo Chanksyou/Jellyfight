@@ -23,6 +23,39 @@ bug "ants" in="jungle" name="Leafcutter ant" model="leafcutter" tip="Leafcutter 
 bug "mosquito" in="jungle" name="Vampire moth" model="vampiremoth" tip="A Vampire moth draws back with its wings beating faster before it bites. Move off then and the bite misses."
 bug "lanternfly" in="jungle" name="Peacock katydid" model="katydid"
 
+// --- and the Sourmere's. A line with words of its own in { } does those and none of the apartment bug's (its hp, r, dmg and xp stay enemies.kdl's)
+// The scorpionfly hangs further off than the House fly, winds its tail up over its head while a line fills, then darts in tail first: dart= is how far out its sting is, in its own radii
+bug "housefly" in="mire" name="Scorpionfly" model="scorpionfly" tip="A Scorpionfly curls its tail over its head before it darts. Step off the line on the ground and the sting misses." proof="mire/a-scorpionfly-darts-in-tail-first" {
+    death-motion "flutter" weight="light"
+    attack-motion "lunge" tier="light"
+    hover 0.2 above=0.05 speed=0.42 circle=0.9
+    poke range=0.3 windup=0.5 reach=0.3 dmg=4 time=0.12 hold=0.15 rest=1 every=1.5 dart=2.8
+}
+// The diving bell spider keeps its distance as the House spider does, but its shot is a Blast on the ground: a longer wait between two makes up for it
+bug "spider" in="mire" name="Diving bell spider" model="bellspider" tip="A Diving bell spider throws its bell where you stood. Swim out of the circle before it fills." proof="mire/a-diving-bell-spider-throws-its-bell" {
+    head-up 0.3
+    death-motion "curl-pop" weight="mid"
+    attack-motion "throw" tier="mid"
+    chase 0.3 stop=0.55 bursts=2 go=0.6 side=0.05 hug=0.4
+    climbs 0.15 wall=0.3 drop=0.2
+    bell every=2.4 reach=1 aim=0.7 flight=0.9 peak=0.25 radius=0.1 dmg=3 slow=2
+}
+// The mole cricket's charge is the millipede's, blow for blow; it is stuck in its own heap longer and gets its wits back sooner, so the wait between two is the same
+bug "millipede" in="mire" name="Mole cricket" model="molecricket" tip="A Mole cricket digs its claws in and lights its lane before it charges. Step out of the lane, then hit it while it is stuck." proof="mire/a-mole-cricket-ploughs" {
+    hard-shell
+    death-motion "belly-up" weight="heavy"
+    attack-motion "roll" tier="mid"
+    chase 0.27 weave=0.12 rate=0.6 turn=3
+    ball-charge range=0.25 curl=0.75 spin=1 speed=2 time=0.8 dmg=5 uncurl=1.1 rest=2.4 every=2.5 mud=#true
+}
+// The phantom crane fly's cage takes the place of the Ladybug's missile
+bug "ladybug" in="mire" name="Phantom crane fly" model="phantom" tip="A Phantom crane fly locks its ring before its legs come down. Swim out of it then, and its feet stick in the mud." proof="mire/a-crane-fly-cages-you" {
+    death-motion "flutter" weight="mid"
+    attack-motion "pounce" tier="mid"
+    hover 0.28 above=0.13 speed=0.4 circle=0.5 bob=0.04
+    cage range=0.4 loom=1.1 lock=0.6 height=0.17 follow=0.55 radius=0.13 dmg=5 time=0.1 hold=0.45 stick=1.3 every=3.5
+}
+
 keep "feather" "snailShell" "rabbitsFoot" "twinCherries" "reedStick" "bloodyFangs" "bioWake" "tetherCurrent" "pressedClover"
 
 // --- Common

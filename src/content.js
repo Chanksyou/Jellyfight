@@ -40,6 +40,29 @@ function tipOf(n, where) {
   return tip == null ? null : { tip, proof };
 }
 
+// what a bug does, from its words: a bug's own (enemies.kdl), or the ones a world gives it instead (content/worlds, bug)
+function behaviour(id, children, file, where) {
+  const words = children.map((w) => makeWord(ENEMY_WORDS, w, `${file}:${w.line}`));
+  if (!words.some((w) => w.ground || w.fly)) throw new Error(`${where}: "${id}" has no way to move (give it chase, hover or sortie)`);
+  const T = {
+    words,
+    fly: words.some((w) => w.fly),
+    rolls: words.some((w) => w.rolls),
+    wallShare: words.find((w) => w.wallShare)?.wallShare ?? 0,   // the share of its arrivals that come down a wall (the climbs word's wall)
+    dropShare: words.find((w) => w.dropShare)?.dropShare ?? 0,   // the share of its arrivals that lower on a silk thread (the climbs word's drop)
+    digsOut: words.some((w) => w.digsOut),   // it arrives digging out of open floor, in view or not (the digs-out word)
+    headUp: words.find((w) => w.headUp)?.headUp ?? 0,   // radians its nose lifts while it notices you (the head-up word)
+    rooted: words.some((w) => w.rooted),   // never moved by anything (rooted, hangs)
+    rollDmg: words.find((w) => w.rollDmg != null)?.rollDmg ?? null,
+    vocabulary: children.map((w) => w.name),
+    attack: attackPhases(children),
+    attackMotion: words.find((w) => w.attackMotion)?.attackMotion || null,   // src/attack-motion.js
+    reach: Math.max(0, ...children.map((w) => { const p = { ...ENEMY_WORDS[w.name].props, ...w.props }; return Math.max(+p.range || 0, +p.reach || 0); })),   // the farthest its attack words start or strike from (m): enemies.js moves a bug farther than this on alternate frames
+  };
+  if (T.attackMotion && !T.attack && T.attackMotion.style !== 'nip') throw new Error(`${where}: "${id}" has attack-motion but no attack word that names its phases`);
+  return T;
+}
+
 export function compileEnemies(nodes, file = 'content/enemies.kdl') {
   const out = {};
   for (const n of nodes) {
@@ -48,26 +71,11 @@ export function compileEnemies(nodes, file = 'content/enemies.kdl') {
     const id = n.args[0];
     if (typeof id !== 'string') throw new Error(`${where}: enemy needs an id, like enemy "roach"`);
     need(n, ['hp', 'r', 'dmg', 'xp'], where);
-    const words = n.children.map((w) => makeWord(ENEMY_WORDS, w, `${file}:${w.line}`));
-    if (!words.some((w) => w.ground || w.fly)) throw new Error(`${where}: "${id}" has no way to move (give it chase, hover or sortie)`);
     out[id] = {
       id, name: n.props.name || id, hp: n.props.hp, r: n.props.r, dmg: n.props.dmg, xp: n.props.xp, model: n.props.model || id,
       ...tipOf(n, where),
-      words,
-      fly: words.some((w) => w.fly),
-      rolls: words.some((w) => w.rolls),
-      wallShare: words.find((w) => w.wallShare)?.wallShare ?? 0,   // the share of its arrivals that come down a wall (the climbs word's wall)
-      dropShare: words.find((w) => w.dropShare)?.dropShare ?? 0,   // the share of its arrivals that lower on a silk thread (the climbs word's drop)
-      digsOut: words.some((w) => w.digsOut),   // it arrives digging out of open floor, in view or not (the digs-out word)
-      headUp: words.find((w) => w.headUp)?.headUp ?? 0,   // radians its nose lifts while it notices you (the head-up word)
-      rooted: words.some((w) => w.rooted),   // never moved by anything (rooted, hangs)
-      rollDmg: words.find((w) => w.rollDmg != null)?.rollDmg ?? null,
-      vocabulary: n.children.map((w) => w.name),
-      attack: attackPhases(n.children),
-      attackMotion: words.find((w) => w.attackMotion)?.attackMotion || null,   // src/attack-motion.js
-      reach: Math.max(0, ...n.children.map((w) => { const p = { ...ENEMY_WORDS[w.name].props, ...w.props }; return Math.max(+p.range || 0, +p.reach || 0); })),   // the farthest its attack words start or strike from (m): enemies.js moves a bug farther than this on alternate frames
+      ...behaviour(id, n.children, file, where),
     };
-    if (out[id].attackMotion && !out[id].attack && out[id].attackMotion.style !== 'nip') throw new Error(`${where}: "${id}" has attack-motion but no attack word that names its phases`);
   }
   return out;
 }
@@ -557,7 +565,7 @@ function owned(m, id, apply) {
 // A world's words for the Treasures (content/worlds/<world>.kdl): names, stand-in icons and pick-text swaps that
 // replace the apartment's in what players read. Ids, numbers and effects never change, so saves, the Treasure Book
 // and the run log are the same in every world. A `bug` line gives one of a place's bugs another name, body and tip the
-// same way (its numbers and words stay enemies.kdl's). compileWorld checks the sheet; applyWorld lays it over compiled content.
+// same way (its numbers stay enemies.kdl's, and its words too, unless the line has its own in { }: then those are all it does). compileWorld checks the sheet; applyWorld lays it over compiled content.
 export function compileWorld(nodes, treasures, file, enemies = CONTENT.enemies) {
   const ids = new Set(treasures.map((t) => t.id)), out = { keep: new Set(), treasures: {}, bugs: {} };
   const known = (id, where) => { if (!ids.has(id)) throw new Error(`${where}: there is no treasure called "${id}"`); if (out.keep.has(id) || out.treasures[id]) throw new Error(`${where}: "${id}" is named twice`); };
@@ -565,13 +573,13 @@ export function compileWorld(nodes, treasures, file, enemies = CONTENT.enemies) 
     const where = `${file}:${n.line}`;
     if (n.name === 'keep') { for (const id of n.args) { known(id, where); out.keep.add(id); } continue; }
     if (n.name === 'bug') {
-      const id = n.args[0], { in: place, name, model, tip } = n.props;
+      const id = n.args[0], { in: place, name, model, tip, proof } = n.props;
       if (!enemies[id]) throw new Error(`${where}: there is no bug called "${id}"`);
       for (const [k, v] of Object.entries({ in: place, name, model })) if (typeof v !== 'string') throw new Error(`${where}: "${id}" needs ${k}="…"`);
       if (!!tip !== !!enemies[id].tip) throw new Error(`${where}: "${id}" ${tip ? 'has no tip to replace' : 'needs its own tip="…"'}`);
       const bugs = (out.bugs[place] ||= {});
       if (bugs[id]) throw new Error(`${where}: "${id}" is named twice in "${place}"`);
-      bugs[id] = tip ? { name, model, tip } : { name, model };
+      bugs[id] = { name, model, ...(tip && { tip }), ...(proof && { proof }), ...(n.children.length && behaviour(id, n.children, file, where)) };
       continue;
     }
     if (n.name !== 'treasure') throw new Error(`${where}: expected "treasure", "keep" or "bug", got "${n.name}"`);

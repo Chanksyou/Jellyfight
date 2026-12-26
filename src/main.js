@@ -57,7 +57,7 @@ import { LOOK } from './look.js';
 import { AirLight } from './air-light.js';
 import { Clock, GameplaySystem, LayoutSystem, TouchSystem, AvatarSystem, InputSystem, CameraSystem, ShadowSystem, HudSystem, DebugSystem, RenderSystem } from './systems.js';
 
-const BUILD = 'v1273';   // shown in the corner of the main screen, so you can tell which version is running
+const BUILD = 'v1274';   // shown in the corner of the main screen, so you can tell which version is running
 window.JF_BUILD = BUILD;
 import { Lash } from './combat.js';
 import { XpDrops } from './pickups.js';
@@ -1719,6 +1719,7 @@ async function warmUp() {
   run.wake.warm(true, P.clone().setY(P.y + 0.002));
   run.turrets.warm(true, P.clone().setX(P.x + 0.05));
   enemies.glowPools.warm(true, P.clone().setY(P.y + 0.002));   // a firefly's glowing pool and its Warning
+  enemies.gasBells.warm(true, P.clone().setY(P.y + 0.002));   // a gas bell's Warning (a crane fly's is the same two shaders)
   enemies.prismBalls.warm(true, P.clone().setY(P.y + 0.02));
   enemies.energyBalls.warm(true, P.clone().setY(P.y + 0.02));   // a stag beetle's ball   // a butterfly's bolt and its Warning
   const warmAdorn = ADORNMENTS.map(k => run.adorn.piece(k).group);
@@ -1777,6 +1778,7 @@ async function warmUp() {
   run.wake.warm(false);
   run.turrets.warm(false);
   enemies.glowPools.warm(false);
+  enemies.gasBells.warm(false);
   enemies.prismBalls.warm(false);
   enemies.energyBalls.warm(false);
   run.evolutionReveal.warm(false);

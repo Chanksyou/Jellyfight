@@ -7,72 +7,12 @@ import { NATIVES, standOut as lightUp } from './enemies.js';   // (before critte
 import { LOOK } from './look.js';
 import { coil, eyes, restEyes, heavy, knobs, lockBeat, quiver, recoilBell, recoilKick, settle, snap, stretch } from './attack-motion.js';
 import { spring } from './swim.js';
-import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
-import { V, eyeGroup, mats, rodGeo, seeded, standOut, wingTexture } from './critters.js';
+import { V, eyeGroup, mats, rodGeo, seeded, wingTexture } from './critters.js';
 import { loft, segmentedAbdomen, taperedLimb, paintWithUV } from './critter-kit.js';
-import { GaitRig } from './bug-gait.js';
+import { TMP, ball, bumpAt, calmFeelers, feelers, merge, recolor, sheet, sixLegs, wingMat } from './native-kit.js';
 
 const GEO = {}, MAT = {};
 const { sin, cos, abs, min, max, PI } = Math, clamp = THREE.MathUtils.clamp, S = THREE.MathUtils.smoothstep;
-// parts as one, round where they are round (a crease under about 50 degrees is smoothed away)
-// (and their colours taken down as a painted picture's are, so a body and its painted wings match)
-const merge = (parts) => { const g = toCreasedNormals(mergeGeometries(parts), 0.9), c = g.attributes.color.array; for (let i = 0; i < c.length; i++) c[i] **= 1.7; g.computeBoundingSphere(); return g; };
-const ball = (x, y, z, rx, ry, rz, hex, seg = 12) => paintWithUV(new THREE.SphereGeometry(1, seg, Math.round(seg * 0.8)).scale(rx, ry, rz).translate(x, y, z), hex, 0.1);
-
-// paint a merged part again by where each vertex is: fn(p, colour) changes the colour in place
-function recolor(geo, fn) {
-  const p = geo.attributes.position, c = geo.attributes.color, at = V(0, 0, 0), col = new THREE.Color();
-  for (let i = 0; i < p.count; i++) { col.fromBufferAttribute(c, i); fn(at.fromBufferAttribute(p, i), col); c.setXYZ(i, col.r, col.g, col.b); }
-  return geo;
-}
-
-// A wing (or a leaf) as a sheet from its root at the origin back along -z, spreading to side s: `lo(u)` and `hi(u)` are its inner and
-// outer edge at u along it, `lift(u, v)` how it curves. Its picture runs root to tip and inner to outer edge over `wide`.
-// Each side is its own geometry: a mirrored mesh draws inside out in a batch (critters.js FLAT_MIRROR).
-function sheet(s, { len, lo, hi, wide, lift = () => 0, nu = 26, nv = 6 }) {
-  const pos = [], uv = [], index = [];
-  const least = -(wide[0] || 0), span = wide[0] + wide[1];
-  for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) {
-    const u = i / nu, w = THREE.MathUtils.lerp(lo(u), hi(u), j / nv);
-    pos.push(s * w, lift(u, w), -u * len); uv.push(u, (w - least) / span);
-  }
-  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
-    const a = i * (nv + 1) + j, b = a + nv + 1;
-    if (s > 0) index.push(a, a + 1, b, a + 1, b + 1, b); else index.push(a, b, a + 1, a + 1, b, b + 1);
-  }
-  const g = new THREE.BufferGeometry().setIndex(index);
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.computeVertexNormals(); g.computeBoundingSphere();
-  return g;
-}
-function wingMat(map, base) {
-  const m = new THREE.MeshStandardMaterial({ map, side: THREE.DoubleSide, roughness: 0.62, metalness: 0.02 });
-  standOut(m, { base, rim: 0.55 });
-  return m;
-}
-
-// six jointed legs on one gait: LEGS a row a pair, front to back: hip (x, y, z), standing foot (rx, rz), thigh and shin with their lengths
-function sixLegs(body, LEGS, mat, gait) {
-  const legs = [];
-  for (const s of [-1, 1]) LEGS.forEach((P, i) => {
-    const hip = new THREE.Group(), swing = new THREE.Group(), femur = new THREE.Group(), knee = new THREE.Group();
-    hip.position.set(s * P.x, P.y, P.z);
-    hip.add(swing); swing.add(femur); femur.add(new THREE.Mesh(P.femur, mat), knee);
-    knee.position.x = P.L1; knee.add(new THREE.Mesh(P.tibia, mat));
-    body.add(hip);
-    legs.push({ hip, swing, femur, knee, L1: P.L1, L2: P.L2, restX: s * P.rx, restZ: P.rz, group: (i + (s > 0 ? 1 : 0)) % 2, pair: i, s });
-  });
-  return { legs, gait: new GaitRig(legs, gait) };
-}
-// a pair of feelers, each built at its base so it can whip on a spring
-function feelers(body, make, mat, x, y, z) {
-  return [-1, 1].map((s) => {
-    const p = new THREE.Group();
-    p.position.set(s * x, y, z); p.add(new THREE.Mesh(make(s), mat)); body.add(p);
-    return { p, s, x: { x: 0, v: 0 }, y: { x: 0, v: 0 } };
-  });
-}
-const calmFeelers = (list) => { for (const a of list) { a.x.x = a.x.v = a.y.x = a.y.v = 0; a.p.rotation.set(0, 0, 0); } };
 
 // ------------------------------------------------------------------ tiger beetle
 // A splendid tiger beetle: copper wing cases edged in emerald and violet (its back is what the camera sees, and green would be lost
@@ -142,7 +82,6 @@ function tigerParts() {
     (p, c) => c.lerp(TMP.set('#241408'), S(abs(p.x), 0.25, 0.5)));
   return { cases, body, head, eye, jawL: jaw(-1), jawR: jaw(1), femur: merge([femur]), tibia, feelL: merge([feeler(-1)]), feelR: merge([feeler(1)]) };
 }
-const TMP = new THREE.Color();
 
 export function buildTigerBeetle() {
   const G = (GEO.tiger ||= tigerParts()), M = mats();
@@ -486,7 +425,6 @@ function mothParts() {
   });
   return { body, eye, feelL: feeler(-1), feelR: feeler(1), tongue, femur: [femurL, femur], shin: [shinL, shin], fore: [sheet(-1, foreShape), sheet(1, foreShape)], hind: [sheet(-1, hindShape), sheet(1, hindShape)], foreMap: fore, hindMap: hind };
 }
-const bumpAt = (u, at, w) => Math.exp(-(((u - at) / w) ** 2));
 
 const TRAIL = [-0.1, 0.25, 0.6], REACH = [0.9, 0.3, -0.2];   // how each pair of its legs hangs, and reaches as it bites
 export function buildVampireMoth() {
