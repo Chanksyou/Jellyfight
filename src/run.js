@@ -2738,8 +2738,8 @@ export class Run {
       const swims = pull(P.position, this.liftT, dt, P);   // (how the jelly holds itself on the way, if it says: character.js update)
       P.syncMesh();
       P.avatar?.update(dt, swims || { speed: 0, walkSpeed: 1, grounded: true, vy: 0 });
-      if (B.carried) {   // it takes you all the way there, seen: the camera comes round behind you, to look over you at the arena's middle
-        const turn = Math.atan2(P.position.x - (B.arenaMin[0] + B.arenaMax[0]) / 2, P.position.z - (B.arenaMin[2] + B.arenaMax[2]) / 2) - this.tpc.yaw;
+      if (B.carried) {   // it takes you all the way there, seen: the camera comes round behind you, to look over you at the arena's middle (or at what it says: `look`)
+        const [lx, lz] = B.look || [(B.arenaMin[0] + B.arenaMax[0]) / 2, (B.arenaMin[2] + B.arenaMax[2]) / 2], turn = Math.atan2(P.position.x - lx, P.position.z - lz) - this.tpc.yaw;
         this.tpc.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-LOOK.num('boss-carry-turn', 2.4) * dt));
       } else this.fade.style.opacity = THREE.MathUtils.clamp((this.liftT - this.stage.boss.pullSecs + 0.9) / 0.75, 0, 1);
     } else if (!pull && this.liftT < 1.4) {
@@ -3432,7 +3432,7 @@ export class Run {
     return { song: null, intensity: 0, fade: this.hushed ? LOOK.num('ambience-hush', 0.6) : undefined };
   }
   // a Boss that comes in silence (its block's `silent`): not a sound until its fight begins
-  get hushed() { return this.phase === 'intro' && !!this.stage.boss.silent; }
+  get hushed() { return this.phase === 'intro' ? !!this.stage.boss.silent : this.phase === 'explore' && !!this.stage.hush?.(); }
 
   // What the room tone (ambience.js) should do: which act's bed, how far the sun is up (act 4's birds), and
   // whether to step back (a Boss, bugs close in, paused) or fall silent (the Encore's arena plays only its recording)
