@@ -53,25 +53,25 @@ story('shore/the-bogs-toads-stay-behind', {
     const M = shore(), [sx, , sz] = M.stage.start, l = Math.hypot(sx, sz), out = (d) => { const h = hear(sx * (1 - d / l), sz * (1 - d / l)); return { ...h, gust: 0.2 }; };
     // (each spot is held against itself with the toads hushed: how much water lies by it, and the wind, differ from one to the next)
     const steps = [0, 0.7, 0.95, 1.5].map(out), heard = await Promise.all(steps.map((h) => bed('shore', () => h, 20, TOADS))), hushed = await Promise.all(steps.map((h) => bed('shore', () => ({ ...h, calm: 0 }), 20, TOADS)));
-    const over = heard.map((b, i) => b.notes.map((v, k) => v / hushed[i].notes[k])), trill = over.map((o) => o.filter((v) => v > 1.75).length) /* (a hushed one still hears its neighbour, up to 1.5) */, there = over[0].every((v) => v > 2), fewer = String(trill) === '3,2,1,0', none = over[3].every((v) => v < 1.6), way = Array.from({ length: 31 }, (_, i) => out(i * 0.05).bog), evenly = way[0] > 0.95 && way[30] === 0 && way.every((v, i) => !i || (v <= way[i - 1] && way[i - 1] - v < 0.1));
+    const over = heard.map((b, i) => b.notes.map((v, k) => v / hushed[i].notes[k])), trill = over.map((o) => o.filter((v) => v > 1.6).length) /* (a hushed one still hears its neighbour, up to 1.5) */, there = over[0].every((v) => v > 2), fewer = String(trill) === '3,2,1,0', none = over[3].every((v) => v < 1.3), way = Array.from({ length: 31 }, (_, i) => out(i * 0.05).bog), evenly = way[0] > 0.95 && way[30] === 0 && way.every((v, i) => !i || (v <= way[i - 1] && way[i - 1] - v < 0.1));
     const drips = (b) => ONCE.shore.filter((e) => e.name.startsWith('last-')).every((e) => (b.bog > 0 ? e.when({ hears: b }) > 0 : e.when({ hears: b }) === 0)), behind = Math.sign(steps[0].bogSide) === Math.sign(sx);
     return ok(there && none && fewer && evenly && behind && drips(steps[0]) && drips(steps[3]), round({ there, none, trill, evenly, behind, bog: steps.map((h) => h.bog), over }));
   },
 });
 
-story('shore/its-bed-is-nearly-silent', {
-  about: 'Out on the sleeping salt there is less than two thirds of the sound there is in the bog or the jungle, and the wind that makes it dies almost away between its swells. The sleeper is a low note heard only by the hill. Each third that wakes adds to it. Nothing clips, it takes no more voices than the bog, and it plays no recordings of rooms.',
+story('shore/its-bed-breathes', {
+  about: 'Out on the sleeping salt there is no more sound than in the bog or the jungle, but it is never silent either, and it comes and goes: with the gusts, and with the far surf. Most of it can be heard on a phone. The sleeper is a low note heard only by the hill. Each third that wakes adds to it. Nothing clips, it takes no more voices than the bog, and it plays no recordings of rooms.',
   shore: true,
   setup() { fresh({ bubbles: false }); },
   async play() {
     const M = shore(), pan = { ...hear(...M.land.roads[0][60]), gust: 0.2 }, BOG = { water: 0.05, side: 0, calm: 1, gust: 0.2, rain: 0, sour: 0, sourSide: 0, gas: 0.5, wade: 0, her: 0.2, herSide: 0, breath: 0, deep: 0, sigh: 0 }, LOW = [[60, 1]];
     const [bog, jungle, open, far, hill, one, two, all, most] = await Promise.all([['mire', BOG], ['jungle', BOG], ['shore', { ...pan, her: 0, lap: 0 }], ['shore', { ...hear(1.9, 0), gust: 0.2, lap: 0, breath: 1 }], ['shore', { ...hear(0.4, 0), gust: 0.2, lap: 0, breath: 1 }],
-      ...[1, 2, 3].map((k) => ['shore', { ...pan, her: 0, lap: 0.4, awake: 1, woke: k / 3 }]), ['shore', { ...pan, her: 1, breath: 1, lap: 1, awake: 1, woke: 1, water: 1, rush: 1, gust: 1 }]].map(([act, h]) => bed(act, () => h, 24, LOW)));
-    const quiet = open.all < bog.all * 0.66 && open.all < jungle.all * 0.66 && open.all > 0.0008, dies = Math.min(...open.loud.slice(2)) < Math.max(...open.loud) * 0.35, sleeper = hill.notes[0] > far.notes[0] * 4, adds = open.all < one.all && one.all < two.all && two.all < all.all;
+      ...[1, 2, 3].map((k) => ['shore', { ...pan, her: 0, lap: 0.4, awake: 1, woke: k / 3 }]), ['shore', { ...pan, her: 1, breath: 1, lap: 1, awake: 1, woke: 1, water: 1, rush: 1, gust: 1 }]].map(([act, h]) => bed(act, () => h, 24, LOW))), blown = await bed('shore', (t) => ({ ...pan, her: 0, lap: 0, gust: 0.5 - 0.5 * Math.cos(t / 12 * Math.PI) }), 24, [[2600, 0.7]]);
+    const quiet = open.all < bog.all * 1.05 && open.all < jungle.all && Math.min(...open.loud.slice(2)) > 0.003, dies = Math.max(...blown.loud.slice(9, 16)) > Math.min(...blown.loud.slice(2)) * 2.5 && blown.notes[0] > blown.all * 0.35, sleeper = hill.notes[0] > far.notes[0] * 4, adds = open.all < one.all && one.all < two.all && two.all < all.all;
     const c = new OfflineAudioContext(1, 128, RATE), A = new Ambience(c, c.destination), S = { ...ROOM, act: 'shore', hears: pan }; let rooms = 0; stub(sfx, 'roomDetail', () => { rooms++; });
     A.update(0, S, HERE); A.detailAt = -1; A.update(0, S, HERE); const plays = A.layers.length; for (let i = 0; i < 40; i++) A.update(0.1, S, HERE, true);
     return ok(quiet && dies && sleeper && adds && most.peak < 0.35 && open.sources <= bog.sources && rooms === 0 && plays > 0 && !A.layers.length,
-      round({ quiet, dies, sleeper, adds, bog: bog.all, jungle: jungle.all, open: open.all, hill: [far.notes[0], hill.notes[0]], thirds: [one.all, two.all, all.all], peak: most.peak, sources: [open.sources, bog.sources], rooms, muted: A.layers.length }));
+      round({ quiet, dies, sleeper, adds, bog: bog.all, jungle: jungle.all, open: open.all, blown: blown.loud, high: blown.notes[0], hill: [far.notes[0], hill.notes[0]], thirds: [one.all, two.all, all.all], peak: most.peak, sources: [open.sources, bog.sources], rooms, muted: A.layers.length }));
   },
 });
 
@@ -145,7 +145,7 @@ story('shore/each-place-has-a-bed-of-its-own', {
 });
 
 story('shore/from-one-place-to-the-next', {
-  about: 'Walking right round the shore, past the spring, the reef, the pools, the crater and the dunes, nothing begins or ends at a line: what the jelly hears changes little in any 5 cm. What is out of hearing is put away, so there are never more voices going than in the bog, and few on the open salt.',
+  about: 'Walking right round the shore, past the spring, the reef, the pools, the crater and the dunes, nothing begins or ends at a line: what the jelly hears changes little in any 5 cm. What is out of hearing is put away, so there are never more voices going than in the bog, and no more than twelve on the open salt.',
   shore: true,
   setup() { fresh({ bubbles: false }); shore().sleep(); },
   async play() {
@@ -159,7 +159,7 @@ story('shore/from-one-place-to-the-next', {
     now(0); for (let i = 1; i < 598; i++) c.suspend(i * 0.1).then(() => { now(i); c.resume(); });
     // (water lapping at one pond, stood beside, goes up by 3 in half a second of itself)
     const s = (await c.startRendering()).getChannelData(0), at = Array.from({ length: 119 }, (_, i) => level(s, i * RATE / 2, (i + 1) * RATE / 2)), leap = Math.max(...at.slice(5).map((v, i) => Math.max(v, 0.001) / Math.max(at[i + 4], 0.001)));
-    return ok(keys.every((k) => most[k] < 0.12) && met && sided && Math.max(...live) <= 32 && live.at(-1) <= 6 && leap < 3, round({ most, met, sided, voices: [Math.max(...live), live.at(-1)], leap }));
+    return ok(keys.every((k) => most[k] < 0.12) && met && sided && Math.max(...live) <= 32 && live.at(-1) <= 12 && leap < 3, round({ most, met, sided, voices: [Math.max(...live), live.at(-1)], leap }));
   },
 });
 
