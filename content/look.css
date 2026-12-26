@@ -1417,6 +1417,13 @@
   --coast-hatchling: #3b4048;    --coast-hatchling-edge: #8d9196;   /* a hatchling's shell, and the pale rim of that and its flippers */
 
 
+  /* the coast: what is in its air (coast-air.js) */
+  --coast-air-mist: #8797b6;     --coast-air-mist-look: 12 0.6;   /* the ribbons of sea mist; how many there are about, and how thick */
+  --coast-air-light: #9cc6e0;    --coast-air-light-look: 30 0.5;  /* the lights that go inland from the Well (they are half this, half --coast-well-light); how many, how bright: never as bright as a bug */
+  --coast-air-flock: 40;         --coast-air-bird: #3f3d47;       --coast-air-bird-under: #8f94a0;   /* how many of the small birds; their backs, and their pale sides as they turn */
+  --coast-air-sand: 0.6;         /* how much sand smokes along the ground in a gust */
+
+
   /* the coast: what swims there (coast-swimmers.js) */
   --coast-swim-back: #1c2a33;    --coast-swim-side: #9fb2bd;     --coast-swim-ray: #57504a;     /* a fish from above and from its side; a ray, near the sand's own colour */
   --coast-swim-far: #141b2c;     /* the back and the seabirds far out (the Loosed have --coast-well-loosed: they are the same jellies) */

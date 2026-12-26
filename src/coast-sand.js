@@ -32,7 +32,7 @@ export function sandUniforms(land) {
   const c = (n, d) => ({ value: lit(n, d) });
   return {
     uRock: { value: rockPicture(land) }, uSandA: c('coast-sand-low', '#6d6762'), uSandB: c('coast-sand', '#a89d8e'), uSandC: c('coast-sand-dune', '#b5a792'), uBlack: c('coast-basalt', '#3a3f4a'), uBlackWorn: c('coast-basalt-worn', '#7a8394'), uStone: c('coast-stone', '#7d6459'), uStoneB: c('coast-stone-pale', '#a9947f'), uSaltA: c('coast-salt', '#8f99ac'), uSaltB: c('coast-salt-pale', '#b4bccb'), uTrail: c('coast-trail', '#63cdb9'), uFireLow: c('coast-sea-fire', '#3f8fe8'), uFoamLow: c('coast-sea-foam', '#d6dde6'),
-    uWindWay: { value: new THREE.Vector2(land.wind.x, land.wind.z) }, uSandLook: { value: new THREE.Vector4(...LOOK.nums('coast-sand-look', [1, 1, 0.5, 0.8])) },   // how deep its ripples are, how dark it goes wet, how much it glints, how much of the sky it holds
+    uWindWay: { value: new THREE.Vector2(land.wind.x, land.wind.z) }, uBlown: { value: LOOK.num('coast-air-sand', 0.5) }, uSandLook: { value: new THREE.Vector4(...LOOK.nums('coast-sand-look', [1, 1, 0.5, 0.8])) },   // how deep its ripples are, how dark it goes wet, how much it glints, how much of the sky it holds
   };
 }
 
@@ -98,7 +98,7 @@ ${RIPPLE}
 ${ROCK}
 uniform sampler2D uPaint, uRock;     // uPaint r: the trails' light, g: shade, b: where the sand gives way (coast-sinks.js)
 uniform vec3 uSandA, uSandB, uSandC, uTrail, uFireLow, uFoamLow;
-uniform vec4 uSandLook; uniform vec2 uWindWay;
+uniform vec4 uSandLook; uniform vec2 uWindWay; uniform float uBlown;      // uBlown: how much of the sand smokes along the ground in a gust
 varying vec3 vAt, vN;
 //FLOW
 // a ripple of sand, 0..1 over one: a long back and a short steep front
@@ -159,6 +159,10 @@ void main() {
   vec3 L = mix(uUnder, uSky, n.y * 0.5 + 0.5) * uNight * (1.0 - 0.38 * dark) + uMoon * max(0.0, dot(n, uMoonDir) * 0.86 + 0.06) * (1.0 - 0.88 * dark) * (1.0 + 0.35 * uDawn);
   vec3 j = uJ + vec3(0.0, 0.07, 0.0) - vAt; float dj = dot(j, j), glow = uJellyLight * 1.25 / (dj + uJellySoft.x); L += uJellyColor * glow * mix(uJellySoft.y, 1.0, max(0.0, dot(j / sqrt(dj + 1e-6), n))); L += ground.rgb * 2.2 * uEmit;
   col *= L;
+  #ifndef RUN      // a gust goes over dry sand: long threads of it run ahead along the ground, and over a crest. The same gusts as bow the grass (jungle-wind.js)
+  { float dry = sand * (1.0 - wet) * (1.0 - gives) * smoothstep(0.05, 0.12, h) * (0.55 + 0.45 * loose), gust = dry > 0.02 ? wind(p) * dry * uBlown : 0.0;
+    if (gust > 0.01) { vec2 q = p - uWindAt * 2.3; float u = dot(q, uWind.xy), v = dot(q, vec2(-uWind.y, uWind.x)) + 0.035 * (a.g - 0.5); float run = texture2D(uNoise, vec2(u * 0.35, v * 1.15)).g * 0.62 + texture2D(uNoise, vec2(u * 0.5 + 0.3, v * 2.1)).b * 0.38; col = mix(col, uSandC * L * 1.4, min(0.75, gust * smoothstep(0.42, 0.74, run))); } }
+  #endif
   // --- what the wet of it holds of the sky, and the jelly in that
   float film = full * smoothstep(0.9, 0.985, n0.y) * uSandLook.w, sheen = max(film, max(0.22 * wet * sand, gloss * 0.35));
   if (sheen > 0.01) {
