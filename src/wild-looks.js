@@ -96,11 +96,11 @@ export const stand = (geo, at, dir, turn = 0) => geo.applyQuaternion(new THREE.Q
 //   color '#rrggbb' (or a THREE.Color, already linear: ramp()), glow its own light (1 = as bright as its colour),
 //   nacre 0-1 mother-of-pearl, rim how light catches its edge, sway how far it moves in the water (units: 0.02 is a lot
 //   for a leaf's tip, 0 at its root), phase (radians) so that neighbours don't move together, beat how much its glow
-//   breathes (0-1), alpha (only in a see-through part)
-export function paint(geo, { color = '#ffffff', glow = 0, nacre = 0, rim = 0, sway = 0, phase = 0, beat = 0, alpha = 1 } = {}) {
+//   breathes (0-1), alpha (only in a see-through part), lift how far it slowly rises and falls along its own normal (a wing)
+export function paint(geo, { color = '#ffffff', glow = 0, nacre = 0, rim = 0, sway = 0, phase = 0, beat = 0, alpha = 1, lift = 0 } = {}) {
   if (geo.index) { const g = geo.toNonIndexed(); geo.dispose(); geo = g; }   // (keeps its smooth normals)
   const p = geo.attributes.position, uv = geo.attributes.uv, n = p.count, q = v3(0, 0, 0);
-  const col = new Float32Array(n * 4), fx = new Float32Array(n * 4), at = new Float32Array(n * 2), flat = typeof color === 'string' ? linear(color) : color;
+  const col = new Float32Array(n * 4), fx = new Float32Array(n * 4), at = new Float32Array(n * 3), flat = typeof color === 'string' ? linear(color) : color;
   const val = (f, u, v) => (typeof f === 'function' ? f(q, u, v) : f);
   for (let i = 0; i < n; i++) {
     q.fromBufferAttribute(p, i);
@@ -109,11 +109,11 @@ export function paint(geo, { color = '#ffffff', glow = 0, nacre = 0, rim = 0, sw
     if (typeof c === 'string') c = ramp([c, c], 0);
     col.set([c.r, c.g, c.b, val(alpha, u, v)], i * 4);
     fx.set([val(glow, u, v), val(nacre, u, v), val(rim, u, v), val(sway, u, v)], i * 4);
-    at.set([val(phase, u, v), val(beat, u, v)], i * 2);
+    at.set([val(phase, u, v), val(beat, u, v), val(lift, u, v)], i * 3);
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 4));
   geo.setAttribute('wildFx', new THREE.BufferAttribute(fx, 4));
-  geo.setAttribute('wildAt', new THREE.BufferAttribute(at, 2));
+  geo.setAttribute('wildAt', new THREE.BufferAttribute(at, 3));
   for (const k of Object.keys(geo.attributes)) if (!['position', 'normal', 'color', 'wildFx', 'wildAt'].includes(k)) geo.deleteAttribute(k);
   return geo;
 }
@@ -128,12 +128,12 @@ function compile(shader) {
   Object.assign(shader.uniforms, this.userData.wild);
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', `#include <common>
-      attribute vec4 wildFx; attribute vec2 wildAt; uniform float wildT; uniform vec3 wildDrift;
+      attribute vec4 wildFx; attribute vec3 wildAt; uniform float wildT; uniform vec3 wildDrift;
       varying vec4 vWild; varying vec3 vWildP;`)
     .replace('#include <begin_vertex>', `#include <begin_vertex>
       vWildP = position;
       { float a = wildAt.x, s = wildFx.w;
-        transformed += s * (vec3(sin(wildT * 1.3 + a + position.y * 7.0), 0.45 * sin(wildT * 1.7 + a * 1.7), cos(wildT * 1.1 + a * 1.3 + position.x * 7.0)) + wildDrift); }
+        transformed += s * (vec3(sin(wildT * 1.3 + a + position.y * 7.0), 0.45 * sin(wildT * 1.7 + a * 1.7), cos(wildT * 1.1 + a * 1.3 + position.x * 7.0)) + wildDrift) + normal * wildAt.z * sin(wildT * 0.9 + a); }
       vWild = vec4(wildFx.x * (1.0 - wildAt.y * (0.5 + 0.5 * sin(wildT * 1.5 + wildAt.x * 2.0))), wildFx.yz, 1.0);`);
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', '#include <common>\nvarying vec4 vWild; varying vec3 vWildP;' + NACRE)
