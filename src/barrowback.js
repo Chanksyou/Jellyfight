@@ -78,7 +78,7 @@ const HEAL = { secs: 7, rise: [1.2, 3.6], up: 4.3, call: 5.2, keys: {
 
 // ------------------------------------------------------------------ where its whole weight came down: its shell and its feet, pressed into the mud
 // Drawn PRINT.r across its middle: each plate of the shell a wet hollow, a ridge of mud between, and a lip squeezed up all round. It hurts nobody and never glows
-export const PRINT = { r: 0.25, secs: 9, fade: 3 };
+export const PRINT = { r: 0.25, secs: LOOK.num('barrowback-print-secs', 9), fade: LOOK.num('barrowback-print-fade', 3) };
 const f3 = (x) => x.toFixed(3), vec = (x, z) => `vec2(${f3(x / PRINT.r)}, ${f3(z / PRINT.r)})`;
 const printLook = () => Object.assign(groundMaterial({
   ragged: 0.03, level: 0.05,
@@ -91,7 +91,6 @@ const printLook = () => Object.assign(groundMaterial({
   look: /* glsl */`
     // how deep the mud is pressed (under 0), or squeezed up (over it), at p
     float mudAt(vec2 p, vec2 q) {
-      p += 0.11 * (vec2(noise(q * 4.0), noise(q * 4.0 + 5.0)) - 0.5) + 0.05 * (vec2(noise(q * 11.0), noise(q * 11.0 + 3.0)) - 0.5);   // it slumps: nothing in mud stays straight
       float e = shell(p), f = foot(p) + 0.22 * abs(sin(atan(abs(p.x) - 0.6, abs(p.y) - 0.52) * 2.5)), n = noise(q * 9.0), a = 9.0, b = 9.0; vec2 m = vec2(abs(p.x), p.y);
       for (int i = 0; i < 9; i++) {   // five plates down the middle, four each side: how near the two nearest are
         float k = float(i); vec2 c = i < 5 ? vec2(0.0, 0.3 * (k - 2.0)) : vec2(0.36, 0.3 * (k - 6.5)); float d = length((m - c) * vec2(0.9, 1.0)); if (d < a) { b = a; a = d; } else b = min(b, d);
@@ -102,7 +101,8 @@ const printLook = () => Object.assign(groundMaterial({
       return mix(-0.75 + 0.1 * n, mix(h, max(h, 0.3), smoothstep(1.35, 1.1, f)), smoothstep(0.85, 1.05, f));
     }
     vec4 look(vec2 p, vec2 q, float into, float wet, float t) {
-      const float D = 0.012; q = p + mod(floor(vSeed), 7.0); float h = mudAt(p, q), x = mudAt(p + vec2(D, 0.0), q + vec2(D, 0.0)) - h, z = mudAt(p + vec2(0.0, D), q + vec2(0.0, D)) - h;
+      const float D = 0.012; q = p + mod(floor(vSeed), 7.0); p += 0.11 * (vec2(noise(q * 4.0), noise(q * 4.0 + 5.0)) - 0.5) + 0.05 * (vec2(noise(q * 11.0), noise(q * 11.0 + 3.0)) - 0.5);   // it slumps: nothing in mud stays straight
+      float h = mudAt(p, q), x = mudAt(p + vec2(D, 0.0), q + vec2(D, 0.0)) - h, z = mudAt(p + vec2(0.0, D), q + vec2(0.0, D)) - h;
       vec3 n = normalize(vec3(-x, D * 5.0, -z)); float lit = max(0.0, dot(n, normalize(vec3(-0.6, 0.7, 0.4)))), up = smoothstep(-0.7, 0.5, h);
       float shine = pow(max(0.0, dot(n, normalize(vec3(-0.35, 0.85, 0.4)))), 40.0) * (0.25 + 0.75 * wet) * (1.0 - 0.6 * up);
       vec3 col = mix(uDeep, uLip, up) * (0.3 + 0.95 * lit) * (0.8 + 0.4 * noise(q * 23.0));
