@@ -1,10 +1,11 @@
 // Stories: the firefly (act 4) and its `lob`. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
-import { G, fresh, near, night4, ok, record, spawn, step, stub, tp, story } from './kit.js';
+import { juice } from '../juice.js';
+import { G, fresh, near, night4, ok, record, spawn, step, story, stub, tp } from './kit.js';
 
 // the firefly's lob, as content/enemies.kdl gives it (for pools thrown straight in, below)
 const LOB = { flight: 1.2, peak: 0.2, radius: 0.14, dmg: 2, drain: 1, last: 10, most: 12 };
-const pools = () => G().enemies.glowPools;
-const throwAt = (to, from = to.clone().setY(to.y + 0.15)) => pools().throw(from, to, LOB, -1, 'firefly');
+export const pools = () => G().enemies.glowPools;
+export const throwAt = (to, from = to.clone().setY(to.y + 0.15)) => pools().throw(from, to, LOB, -1, 'firefly');
 const drained = (log) => log.filter((d) => d.source === 'firefly' && d.drain).reduce((s, d) => s + d.amount, 0);
 const settle = () => { const { run } = G(); stub(run, 'song', null); run.beat = 1.3; };
 
@@ -145,6 +146,27 @@ night4('firefly-pool-lasts-10s', {
     step(60 * 0.7);
     const at10 = pools().pools.length;
     return ok(Math.abs(standing - 1) < 0.05 && air > 5 && jumping === 0 && at9 === 1 && at10 === 0, { standing: +standing.toFixed(3), airFrames: air, jumping, at9, at10 });
+  },
+});
+
+night4('firefly-pools-burn', {
+  about: 'Firefly pools are drawn in one draw by a shader that builds without a complaint; each splashes down white-hot, cools dark within a second, and keeps its full strength until it fades. They are drawn under the bubbles and shadows over them, and lie still with Reduce effects on.',
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); },
+  play() {
+    const { GAME, APT, batcher } = G(), wasCalm = juice.calm;
+    throwAt(near(0.3, 0)); step(30); throwAt(near(-0.3, 0));
+    step(60 * 2, () => pools().pools.length === 1); step(1);
+    const [a] = pools().pools, splash = a.m.userData.extra;
+    step(60 * 2, () => pools().pools.length === 2); step(1);
+    const older = a.m.userData.extra, newer = pools().pools[1].m.userData.extra;
+    GAME.render();
+    const g = batcher.all.find((x) => x.src === a.m.material), bad = APT.renderer.info.programs.filter((p) => p.diagnostics && !p.diagnostics.runnable).length;
+    step(60);
+    const cooled = pools().pools.every((D) => D.m.userData.extra === 0 && D.m.userData.opacity === 1);
+    const clock = a.m.material.uniforms.uTime, churn = clock.value; step(10); const moves = clock.value - churn;
+    juice.calm = true; step(10); const still = clock.value - churn - moves; juice.calm = wasCalm;
+    const under = g?.mesh.renderOrder;                                    // before the bugs' shadows and every bubble: it covers what it's drawn over
+    return ok(splash > 0.9 && newer > 0.9 && older < newer && g?.n === 2 && under < -1 && !bad && cooled && moves > 0.1 && still === 0, { splash, older, newer, drawn: g?.n, under, bad, cooled, moves, still });
   },
 });
 
