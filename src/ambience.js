@@ -163,10 +163,10 @@ const lastToads = (pitch, shake, level, from, leaves, talk) => near(crickets(pit
 // seven seconds of air, another in each ear, and white: the noise the rooms share has next to nothing over 2 kHz. Worked out once
 let AIR = null;
 const openAir = () => { if (AIR) return AIR; const R = 32000; AIR = new AudioBuffer({ numberOfChannels: 2, length: R * 7, sampleRate: R }); for (const k of [0, 1]) { const d = AIR.getChannelData(k); for (let i = 0; i < d.length; i++) d[i] = rnd() * 2 - 1; } return AIR; };
-// one voice of it, and ways out of that: each a filter, a level and a side of its own
+// one voice of it, and ways out of that: each a filter, a level and a side of its own (k-rate: a filter that glides is worked out again 350 times a second and not 48,000, which is most of what all this costs)
 const stream = (c, out) => {
   const s = c.createBufferSource(); s.buffer = openAir(); s.loop = true; s.start(0, rnd() * 6);
-  return { stop: (at) => s.stop(at), way(type, hz, q) { const f = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner?.(); f.type = type; f.frequency.value = hz; f.Q.value = q; g.gain.value = 0; s.connect(f).connect(g); if (p) g.connect(p).connect(out); else g.connect(out); return { f, g, p }; } };
+  return { stop: (at) => s.stop(at), way(type, hz, q) { const f = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner?.(); f.type = type; f.frequency.automationRate = 'k-rate'; f.frequency.value = hz; f.Q.value = q; g.gain.value = 0; s.connect(f).connect(g); if (p) g.connect(p).connect(out); else g.connect(out); return { f, g, p }; } };
 };
 // the wind: the far one, that swells and dies; and over the ground the one that is seen (`gust`), a rush with the salt it carries hissing in it. Now and then as it swells it finds a note: hollow in
 // a dead tree, glassy in a salt tower, from where they stand. Where the river has been it is lower and softer
@@ -423,10 +423,10 @@ const FAR_BIRDS = { name: 'far-birds', every: [3.5, 10], at: null, reach: 1, lev
 // a drop, tuned: it scoops up to its note as the bubble under it shuts
 export const plink = (c, out, t, f, k, dur = 0.24) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(f * 0.78, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.03); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(k, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g).connect(out); o.start(t); o.stop(t + dur + 0.02); };
 // Many small things done at once, in one voice: noise through `body` ([[Hz, q, how loud]]), opened and shut by a line drawn beforehand, `draw(d)` (RATE points a second). from, to: the side it goes from and to
-export const RATE = 1500; const drawn = (dur, draw) => { const d = new Float32Array(Math.ceil(dur * RATE)); draw(d); d[d.length - 1] = 0; return d; };
+export const RATE = 1000; const drawn = (dur, draw) => { const d = new Float32Array(Math.ceil(dur * RATE)); draw(d); d[d.length - 1] = 0; return d; };
 export function swarm(c, out, n, t, dur, level, body, draw, from = 0, to = from, end = 1) {
   const s = c.createBufferSource(), g = c.createGain(), v = c.createGain(), p = c.createStereoPanner?.(); s.buffer = n; s.loop = true; g.gain.setValueAtTime(0, t); g.gain.setValueCurveAtTime(drawn(dur, draw), t, dur); v.gain.value = level;
-  for (const [hz, q, k] of body) { const f = c.createBiquadFilter(), a = c.createGain(); f.type = 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(hz, t); f.frequency.linearRampToValueAtTime(hz * end, t + dur); a.gain.value = k; g.connect(f).connect(a).connect(v); }
+  for (const [hz, q, k] of body) { const f = c.createBiquadFilter(), a = c.createGain(); f.type = 'bandpass'; f.Q.value = q; f.frequency.automationRate = 'k-rate'; f.frequency.setValueAtTime(hz, t); f.frequency.linearRampToValueAtTime(hz * end, t + dur); a.gain.value = k; g.connect(f).connect(a).connect(v); }
   s.connect(g); if (p) { p.pan.setValueAtTime(from, t); p.pan.linearRampToValueAtTime(to, t + dur); v.connect(p).connect(out); } else v.connect(out);
   s.start(t, Math.random()); s.stop(t + dur + 0.02);
 }
@@ -459,17 +459,18 @@ const WINGS_BY = { name: 'wings-by', every: [8, 21], at: null, reach: 1, level: 
   for (let i = 0; i < k; i++) swarm(c, away(c, out, 0, roll(0, 0.5)), openAir(), t + i * roll(0.1, 0.3), dur, 1 / (1 + i), [[hz * (1 + 0.2 * i), 0.9, 1], [hz * 2.7, 1.2, 0.45]], (d) => { wing(d, 0, dur, beat * roll(0.9, 1.15), 0.9, 0.15); for (let j = 0; j < d.length; j++) d[j] *= Math.sin(Math.PI * j / d.length) ** 1.5; }, from, -from * roll(0.5, 1), 0.82);
 } };
 // --- and far off. Each has a voice; one calls, and out on the other side another of its kind answers, a step or two away in the scale, or does not; and as the shore wakes there are more to answer
-const sing = (c, out, t, dur, k, line, over = [[1, 1], [2, 0.22], [3, 0.07]], shake = 0) => {   // a note that goes along `line` ([[u, Hz]]), soft at both its ends
-  const g = c.createGain(), stops = []; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(k, t + Math.min(0.05, dur * 0.3)); g.gain.linearRampToValueAtTime(k * 0.7, t + dur * 0.6); g.gain.linearRampToValueAtTime(0, t + dur);
+// one voice with all its overtones (how loud each is, the note itself first)
+export const voiced = (c, over) => { const o = c.createOscillator(); o.setPeriodicWave(c.createPeriodicWave(new Float32Array(over.length + 1), new Float32Array([0, ...over]), { disableNormalization: true })); return o; };
+const sing = (c, out, t, dur, k, line, over = [1, 0.22, 0.07], shake = 0) => {   // a note that goes along `line` ([[u, Hz]]), soft at both its ends
+  const g = c.createGain(), o = voiced(c, over), stops = [o]; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(k, t + Math.min(0.05, dur * 0.3)); g.gain.linearRampToValueAtTime(k * 0.7, t + dur * 0.6); g.gain.linearRampToValueAtTime(0, t + dur);
   if (shake) { const v = c.createGain(), l = c.createOscillator(), m = c.createGain(); v.gain.value = 0.55; m.gain.value = 0.45; l.frequency.value = shake; l.connect(m).connect(v.gain); g.connect(v).connect(out); stops.push(l); } else g.connect(out);
-  for (const [m, a] of over) { const o = c.createOscillator(), b = c.createGain(); line.forEach(([u, hz], i) => (i ? o.frequency.exponentialRampToValueAtTime(hz * m, t + dur * u) : o.frequency.setValueAtTime(hz * m, t))); b.gain.value = a; o.connect(b).connect(g); stops.push(o); }
-  for (const o of stops) { o.start(t); o.stop(t + dur + 0.02); }
+  line.forEach(([u, hz], i) => (i ? o.frequency.exponentialRampToValueAtTime(hz, t + dur * u) : o.frequency.setValueAtTime(hz, t))); o.connect(g); for (const q of stops) { q.start(t); q.stop(t + dur + 0.02); }
 };
 const VOICES = [
   { from: 4, to: 8, say(c, o, t, f) { const k = 2 + Math.floor(Math.random() * 2), l = roll(0.24, 0.36); for (let i = 0, at = t; i < k; i++) { const g = f * [1, 0.84, 0.75][i]; sing(c, o, at, l * (1 + 0.35 * i), 0.8 - 0.12 * i, [[0, g * 0.9], [0.18, g * 1.03], [1, g * 0.94]]); at += l * (1.1 + 0.35 * i); } return 0.9; } },   // a wader: two or three clear notes, coming down
   { from: 5, to: 9, say(c, o, t, f) { const k = 2 + Math.floor(Math.random() * 4); for (let i = 0, at = t; i < k; i++, at += roll(0.21, 0.42)) { const g = f * (Math.random() < 0.25 ? 1.125 : 1); tone(c, o, at, g * 0.97, g, 0.13, 0.75 - 0.1 * i); tone(c, o, at, g * 2.71, g * 2.7, 0.04, 0.16); } return 0.8; } },   // a bell toad: small glass bells, never evenly
-  { from: 2, to: 6, say(c, o, t, f) { const l = roll(0.55, 0.95); sing(c, o, t, l, 0.8, [[0, f * 0.93], [0.15, f], [1, f * 0.82]], [[1, 1], [2, 0.3], [3, 0.12]], roll(19, 27)); if (Math.random() < 0.4) sing(c, o, t + l * 1.15, l * 0.6, 0.5, [[0, f * 0.9], [1, f * 0.76]], [[1, 1], [2, 0.3]], roll(17, 23)); return l; } },   // a churr: one note, shaken, sinking
-  { from: 1, to: 5, say(c, o, t, f) { const l = roll(1.1, 1.7), up = pick([1.335, 1.5]); sing(c, o, t, l, 0.6, [[0, f], [0.22, f * 1.01], [0.36, f * up], [0.62, f * up * 0.99], [1, f * 0.89]], [[1, 1], [2, 0.34], [3, 0.1]]); return l; } },   // and one that is only heard at night: a long note that breaks up into a higher one, and falls back
+  { from: 2, to: 6, say(c, o, t, f) { const l = roll(0.55, 0.95); sing(c, o, t, l, 0.8, [[0, f * 0.93], [0.15, f], [1, f * 0.82]], [1, 0.3, 0.12], roll(19, 27)); if (Math.random() < 0.4) sing(c, o, t + l * 1.15, l * 0.6, 0.5, [[0, f * 0.9], [1, f * 0.76]], [1, 0.3], roll(17, 23)); return l; } },   // a churr: one note, shaken, sinking
+  { from: 1, to: 5, say(c, o, t, f) { const l = roll(1.1, 1.7), up = pick([1.335, 1.5]); sing(c, o, t, l, 0.6, [[0, f], [0.22, f * 1.01], [0.36, f * up], [0.62, f * up * 0.99], [1, f * 0.89]], [1, 0.34, 0.1]); return l; } },   // and one that is only heard at night: a long note that breaks up into a higher one, and falls back
 ];
 let lastVoice = -1;
 const SHORE_CALL = { name: 'shore-call', every: [4.4, 12], at: null, reach: 1, level: 0.075, when: (s) => (rnd() < 0.72 + 0.28 * (s.hears?.woke ?? 0) ? (1 - 0.7 * (s.hears?.bog ?? 0)) * (0.75 + 0.25 * calm(s)) : 0), play(c, out, t, n, _, s) {

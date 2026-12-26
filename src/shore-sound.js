@@ -6,7 +6,7 @@
 //
 // Each is heard from where it happens (its side, and fainter with distance: Ambience.once), and never twice running in the same shape (`takes`), nor in the
 // same notes. With bugs all round, what is only scenery steps back as the bed does; what happens to the jelly itself (`own`) does not.
-import { Ambience, RATE, SCALE, ambienceLevel, aside, away, foot, plink, swarm, tone, wing } from './ambience.js';
+import { Ambience, RATE, SCALE, ambienceLevel, aside, away, foot, plink, swarm, tone, voiced, wing } from './ambience.js';
 import { bus } from './events.js';
 import { audio, isMuted } from './sfx.js';
 
@@ -226,7 +226,7 @@ export const SOUNDS = {
   } },
   // --- the flock (shore-flock.js). Hundreds of small wings lifting at once: one soft tearing purr that opens upward, thick at first, then each for itself; and one or two of them say so
   'flock-rise': { level: 0.17, reach: 5, gap: 0.5, long: 1.2, takes: 4, moves: true, play(c, out, t, n, hard, take, note, side) {
-    const dur = rnd(0.95, 1.3), k = Math.round(16 + 26 * hard), hz = [1500, 1750, 1350, 1600][take] * rnd(0.94, 1.06), way = over(side);
+    const dur = rnd(0.95, 1.3), k = Math.round(10 + 14 * hard), hz = [1500, 1750, 1350, 1600][take] * rnd(0.94, 1.06), way = over(side);
     for (const e of [-1, 1]) swarm(c, out, n, t, dur, 0.4 + 0.3 * hard, [[hz * (e > 0 ? 1.12 : 1), 0.8, 1], [hz * 2.6, 1, 0.42]], (d) => { for (let i = 0; i < k; i++) wing(d, 0.34 * Math.random() ** 1.8, rnd(0.35, 0.85), rnd(17, 29), 2.4 / k * rnd(0.5, 1), 0.3); }, held(side * 0.7 + e * 0.25), held(side * 0.5 - way * 0.2 + e * 0.6), 1.45);
     swarm(c, out, n, t, dur * 0.7, 0.5 * hard, [[420, 0.8, 1]], (d) => { d.fill(1); swell(d, 0.25); }, side * 0.7);                                                                                    // (the air they push down)
     for (let i = 0; i < 1 + take; i++) peep(c, aside(c, out, rnd(-0.8, 0.8)), t + rnd(0.12, 0.8), SCALE[4 + Math.floor(Math.random() * 6)] * 2, 0.05);
@@ -271,7 +271,8 @@ export const SOUNDS = {
   // --- under the salt (shore-under.js). A light going by down there: water moved aside, heard through the crust, with a note in it as thin as the light
   'under-pass': { level: 0.11, reach: 3, gap: 0.8, long: 1.8, takes: 3, moves: true, play(c, out, t, n, hard, take, note, side) {
     const dur = rnd(1.3, 1.9), way = over(side), f = SCALE[Math.round(note * 5) + take]; swarm(c, out, n, t, dur, 0.8 + 0.4 * hard, [[640, 1.6, 1], [1250, 3, 0.5]], (d) => { d.fill(1); lull(d, 3.1, 0.25); swell(d, 0.45); }, way * 0.8, -way * 0.8, 0.8);
-    for (const [m, k] of [[1, 0.13], [1.004, 0.1], [2, 0.03]]) { const o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(f * m * 1.01, t); o.frequency.linearRampToValueAtTime(f * m * 0.985, t + dur); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(k, t + dur * 0.45); g.gain.linearRampToValueAtTime(0, t + dur); o.connect(g).connect(aside(c, out, way * 0.3)); o.start(t); o.stop(t + dur + 0.02); }
+    const by = aside(c, out, way * 0.7); by.pan?.setValueAtTime(way * 0.7, t); by.pan?.linearRampToValueAtTime(-way * 0.7, t + dur);      // (its hum goes over with it)
+    for (const [m, k] of [[1, 0.13], [1.004, 0.1], [2, 0.03]]) { const o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(f * m * 1.01, t); o.frequency.linearRampToValueAtTime(f * m * 0.985, t + dur); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(k, t + dur * 0.45); g.gain.linearRampToValueAtTime(0, t + dur); o.connect(g).connect(by); o.start(t); o.stop(t + dur + 0.02); }
   } },
   // it turns on the spot: a flick of water, and a bubble or three come loose
   'under-turn': { level: 0.12, reach: 2.6, gap: 0.3, long: 0.6, takes: 3, play(c, out, t, n, hard, take) {
@@ -293,12 +294,14 @@ export const SOUNDS = {
     const dur = rnd(4, 5), way = over(side); swarm(c, out, n, t, dur, 1, [[210, 0.9, 1], [430, 1.1, 0.8], [860, 1.4, 0.22]], (d) => { d.fill(1); lull(d, take ? 0.7 : 0.9, 0.14); swell(d, 0.5); swell(d, 0.5); }, way * 0.7, -way * 0.7, 0.8);
   } },
   // and its voice, once it is a long way off: low, slow and gentle, up a little and down again; or down, and down again; and the flats give it back twice. (What a phone hears of it is its third, fourth and fifth part)
-  'great-call': { level: 0.12, reach: 40, gap: 4, long: 7, takes: 3, sure: true, play(c, out, t, n, hard, take) {
+  'great-call': { level: 0.1, reach: 40, gap: 4, long: 7, takes: 3, sure: true, play(c, out, t, n, hard, take) {
     const f = [146.8, 155.6, 130.8][take] * rnd(0.985, 1.015), o1 = away(c, out, rnd(-0.6, 0.6), 1);
     const say = (at, dur, line, k) => {
-      const g = c.createGain(), v = c.createOscillator(), w = c.createGain(); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(k, at + dur * 0.3); g.gain.linearRampToValueAtTime(k * 0.75, at + dur * 0.6); g.gain.linearRampToValueAtTime(0, at + dur); g.connect(o1);
-      v.frequency.value = rnd(3.4, 4.4); w.gain.setValueAtTime(0, at); w.gain.linearRampToValueAtTime(14, at + dur); v.connect(w); v.start(at); v.stop(at + dur + 0.02);
-      for (const [m, a, late] of [[1, 0.4, 0], [2, 0.5, 0], [3, 0.6, 0.02], [4, 0.5, 0.08], [5, 0.3, 0.15], [6, 0.16, 0.2], [8, 0.06, 0.25]]) { const o = c.createOscillator(), e = c.createGain(); line.forEach(([u, r], i) => (i ? o.frequency.exponentialRampToValueAtTime(f * m * r, at + dur * u) : o.frequency.setValueAtTime(f * m * r, at))); w.connect(o.detune); e.gain.setValueAtTime(late ? 0 : a, at); if (late) { e.gain.linearRampToValueAtTime(a, at + dur * (0.3 + late)); e.gain.linearRampToValueAtTime(0, at + dur * 0.92); } o.connect(e).connect(g); o.start(at); o.stop(at + dur + 0.02); }
+      const g = c.createGain(), o = voiced(c, [0.4, 0.5, 0.6, 0.5, 0.32, 0.18, 0.1, 0.07]), v = c.createOscillator(), w = c.createGain(), mouth = c.createBiquadFilter();      // (it opens as it swells, and shuts)
+      g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(k, at + dur * 0.3); g.gain.linearRampToValueAtTime(k * 0.75, at + dur * 0.6); g.gain.linearRampToValueAtTime(0, at + dur);
+      mouth.type = 'lowpass'; mouth.Q.value = 1; mouth.frequency.setValueAtTime(320, at); mouth.frequency.exponentialRampToValueAtTime(1100, at + dur * 0.42); mouth.frequency.exponentialRampToValueAtTime(380, at + dur);
+      line.forEach(([u, r], i) => (i ? o.frequency.exponentialRampToValueAtTime(f * r, at + dur * u) : o.frequency.setValueAtTime(f * r, at)));
+      v.frequency.value = rnd(3.4, 4.4); w.gain.setValueAtTime(0, at); w.gain.linearRampToValueAtTime(14, at + dur); v.connect(w).connect(o.detune); o.connect(mouth).connect(g).connect(o1); for (const q of [o, v]) { q.start(at); q.stop(at + dur + 0.02); }
     };
     if (take === 0) say(t, rnd(3, 3.6), [[0, 0.94], [0.35, 1.19], [0.6, 1.17], [1, 0.89]], 0.8);
     if (take === 1) { say(t, 1.7, [[0, 0.97], [0.2, 1], [1, 0.87]], 0.8); say(t + 1.95, 2.5, [[0, 0.82], [0.25, 0.84], [1, 0.66]], 0.7); }
@@ -369,7 +372,8 @@ export function buildSound({ land }) {
       if ((slow += dt) > 0.1) { const A = run && S.outlet(); if (A) M.tick(slow, run.ambienceState(), A.ctx.currentTime); if (shore.heard) M.into(shore.heard); slow = 0; }
     },
     wake(i) { S.play('river-crack', land.channels[i].line[0], 1); },
-    reset() { was = 0; within = true; },
+    calm() { Object.assign(M, { wide: 1, hush: 0, till: -9 }); if (shore?.heard) M.into(shore.heard); },
+    reset() { was = 0; within = true; S.calm(); },
   };
   // (a gust comes from where the wind does)
   bus.on('shore_sound', ({ what, pos, hard, note }) => S.play(what, what === 'gust-over' && shore ? { x: ear.x - shore.wind.x, z: ear.z - shore.wind.z } : pos, hard, note));
