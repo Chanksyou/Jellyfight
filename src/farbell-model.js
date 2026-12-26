@@ -25,7 +25,7 @@ import { rng, smooth } from './jungle-land.js';
 import { SHARED, lit } from './jungle-shader.js';
 import { hostile } from './vfx.js';
 
-const { sin, cos, exp, min, max, sqrt, abs, hypot, floor, atan2, PI } = Math, TAU = PI * 2, f = (x) => x.toFixed(4);
+const { sin, cos, exp, min, max, sqrt, abs, hypot, floor, sign, atan2, PI } = Math, TAU = PI * 2, f = (x) => x.toFixed(4);
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (x, a = 0, b = 1) => max(a, min(b, x)), mix = (a, b, k) => a + (b - a) * k, wrap = (a) => atan2(sin(a), cos(a));
 const XYZ = ['x', 'y', 'z'], _a = V(), _b = V(), _c = V(), _d = V(), _g = V(), _o = V(), _t = V(), _x = V(), _y = V(), _z = V(), UP = V(0, 1, 0), _q = new THREE.Quaternion(), _r = new THREE.Euler();
 const NETTLE = SPECIES.nettle, R = NETTLE.R, P = [...NETTLE.profile].reverse(), CROWN = P[0][1] * R;     // (its own units: 1 is its height, 0 the middle of its bell's rim)
@@ -139,7 +139,7 @@ void main() {
   vec3 sky = mix(uUnder, uSky, 0.5 + 0.5 * n.y), day = sky * 0.55 + uMoon * 0.35 * (0.5 + 0.5 * dot(n, uMoonDir)), c; float live = uLight.x;
   if (kind < 0.5) {
     float rib = ribAt(u, t), full = fullAt(u, t), hem = smoothstep(0.86, 0.97, t);
-    c = uIvory * (live * (0.20 + 0.26 * (1.0 - t) * (1.0 - t) + 0.16 * nv + 0.85 * rib * (0.35 + 0.65 * t) + 1.0 * hem) + (within ? 0.25 * live : 0.0)) + uGlass * day * 0.35;
+    vec3 deep = uIvory * uIvory; c = deep * live * (0.10 + 0.16 * (1.0 - t) * (1.0 - t) + 0.12 * nv + (within ? 0.25 : 0.0)) + uIvory * live * (0.95 * rib * (0.35 + 0.65 * t) + 1.0 * hem) + uGlass * day * 0.22;
     c = mix(c, uHot * (0.38 + 2.3 * rib + 1.5 * hem) + vec3(1.0, 0.75, 0.4) * rib * 0.35, full * (0.72 + 0.28 * rib)); c += uHot * 1.4 * full * smoothstep(0.88, 1.0, 1.0 - abs(uRibs * 1.15 - (1.0 - t)) * 3.0) * (1.0 - uRibs);
   } else if (kind > 3.5) {
     // an arm: clouded glass, lit from its root, worn pale where it bends, dark in the joints of its rings
@@ -166,11 +166,11 @@ void main() {
   // its eyes, set in the glass: its right sees, its left has gone to pearl
   float cloud = texture2D(uNoise, vP.xy * 2.3 + 0.2).r; for (int i = 0; i < 2; i++) {
     float s = i == 0 ? -1.0 : 1.0; vec2 e = (vP.xy - vec2(s * 0.106, 0.150)) / vec2(0.076, 0.083); float r = vP.z > 0.0 ? length(e) : 9.0, in_ = smoothstep(1.0, 0.92, r), socket = smoothstep(1.38, 0.95, r);
-    c = mix(c, uGlass * day * 0.10, socket * 0.55); a = max(a, socket * 0.75); vec3 eye;
-    if (i == 0) { vec2 g = e - uEye.xy * vec2(0.34, 0.30); float q = length(g); eye = mix(mix(uGlass, uIvory, 0.5) * (day * 0.9 + 0.35 * uEye.w), vec3(0.012, 0.010, 0.014), smoothstep(0.80, 0.70, q)); eye += uIvory * uEye.w * (0.30 * smoothstep(0.10, 0.0, abs(q - 0.60)) + 1.8 * smoothstep(0.17, 0.09, length(g - vec2(-0.24, 0.30)))) ; }
-    else { eye = uPearl * (day * 0.85 + 0.42 * uEye.w * (0.6 + 0.8 * cloud)) * (1.0 - 0.45 * smoothstep(0.35, 0.95, r)) + mix(vec3(0.25, 0.10, 0.18), vec3(0.08, 0.22, 0.24), 0.5 + 0.5 * sin(r * 6.0 + e.y * 4.0 + dot(v, vec3(9.0, 3.0, 7.0)))) * 0.35 * uEye.w; }
+    vec3 eye; lit_ = c + uIvory * uLight.x * 0.10; c = mix(c, vec3(0.05, 0.03, 0.03), socket * 0.5); a = max(a, socket * 0.7);
+    if (i == 0) { vec2 g = e - uEye.xy * vec2(0.34, 0.30); float q = length(g); eye = mix(uIvory * (day * 0.5 + 0.42 * uEye.w), vec3(0.010, 0.008, 0.012), smoothstep(0.90, 0.80, q)); eye += uIvory * uEye.w * (0.10 * smoothstep(0.22, 0.0, abs(q - 0.56)) + 1.6 * smoothstep(0.12, 0.05, length(g - vec2(-0.22, 0.30)))); }
+    else { eye = uPearl * (day * 0.30 + 0.62 * uEye.w * (0.45 + 1.0 * cloud)) * (1.0 - 0.6 * smoothstep(0.3, 1.0, r)) + mix(vec3(0.30, 0.10, 0.16), vec3(0.05, 0.20, 0.20), 0.5 + 0.5 * sin(r * 5.0 + e.y * 3.0 + cloud * 5.0 + dot(v, vec3(6.0, 3.0, 5.0)))) * 0.4 * uEye.w; }
     // its lids are heavy, and come down toward the middle of its face
-    float open = i == 0 ? uEye.z : 0.80, over = e.y + 0.22 * e.x * s * -1.0, lid = smoothstep(-0.05, 0.05, over - mix(-1.05, 0.92, open)); eye = mix(eye, mix(uGlass, uIvory, 0.35) * (day * 0.55 + 0.12 * uLight.x) * (0.75 + 0.25 * fine.g), lid); eye = mix(eye, vec3(0.01), smoothstep(0.10, 0.0, abs(over - mix(-1.05, 0.92, open))) * 0.7);
+    float open = i == 0 ? uEye.z : 0.80, over = e.y - 0.10 * e.x * s, lid = smoothstep(-0.05, 0.05, over - mix(-1.05, 0.92, open)); eye = mix(eye, lit_, lid); eye = mix(eye, vec3(0.01), smoothstep(0.12, 0.0, abs(over - mix(-1.05, 0.92, open))) * 0.45);
     c = mix(c, eye, in_); a = max(a, in_);
   }
   c = mix(c, vec3(2.2, 2.1, 1.9), uFlash); a = mix(a, 1.0, uFlash);
@@ -187,7 +187,7 @@ void main() {
     float rib = ribAt(u, t); full = fullAt(u, t); c = mix(uIvory * (0.22 + 0.36 * rib + 0.4 * rim), uIvory * (0.012 + 0.10 * rib * (0.3 + 0.7 * t) + 0.34 * rim * rim) + uSky * 0.05 * rim, great); c = mix(c, uHot * (0.25 + 1.2 * rib + 0.5 * rim), full * 0.8); a = mix(0.66 + 0.3 * rim, 0.88, great);
     if (vP.z > 0.0) for (int i = 0; i < 2; i++) { float s = i == 0 ? -1.0 : 1.0; vec2 e = (vP.xy - vec2(s * 0.106, 0.150)) / vec2(0.076, 0.083); float r = length(e); c = mix(c, vec3(0.004), smoothstep(1.25, 0.85, r) * mix(0.7, 0.95, great)); vec3 own = i == 0 ? mix(uIvory, uHot, smoothstep(0.1, 0.6, uRibs)) : uPearl; c += own * uEye.w * (i == 0 ? smoothstep(0.62, 0.30, length(e - uEye.xy * 0.25)) * smoothstep(0.0, 0.5, uEye.z) : 0.55 * smoothstep(0.8, 0.15, r)) * mix(0.35, 0.85, great); }
   }
-  a *= held; gl_FragColor = vec4(c, 1.0);${OUT}gl_FragColor.rgb *= a; gl_FragColor.a = a; }`;
+  c *= 0.12 + 0.88 * uEye.w; a *= held; gl_FragColor = vec4(c, 1.0);${OUT}gl_FragColor.rgb *= a; gl_FragColor.a = a; }`;
 const HALO_V = /* glsl */`${HEAD}uniform vec3 uMid; uniform float uUnit; varying vec2 vAt; varying float vUp; uniform float uFloor; void main() { vAt = position.xy * 2.0; vec4 mvPosition = viewMatrix * vec4(uMid + vec3(0.0, 0.12 * uUnit, 0.0), 1.0); mvPosition.xy += position.xy * 1.75 * uUnit; vUp = (inverse(viewMatrix) * mvPosition).y - uFloor;${TAIL}`;
 const HALO_F = /* glsl */`${PIXEL}${GLASS}varying vec2 vAt; varying float vUp; void main() {
   #include <logdepthbuf_fragment>
@@ -234,7 +234,7 @@ void main() {
   vec3 v = normalize(cameraPosition - vW), n = normalize(vN); float nv = abs(dot(n, v)), rim = pow2(1.0 - nv), u = vPart.y, t = vPart.z, hot = vHow.y, a; vec3 c, tint = vHow.x < 0.0 ? uHot : uTeal; float whose = abs(vHow.x), show = vShow.x; vec4 grain = texture2D(uNoise, vec2(u * 3.0 + vHow.z * 5.0, t * 1.2));
   if (show < 0.99 && show < 0.15 + 0.8 * (grain.r * 0.6 + grain.b * 0.4) * (0.5 + 0.5 * t)) discard;
   vec3 day = mix(uUnder, uSky, 0.5 + 0.5 * n.y) * 0.5 + uMoon * 0.3 * (0.5 + 0.5 * dot(n, uMoonDir)); float lit_ = uSelf.x * (0.85 + 0.15 * sin(uT * 0.7 + vHow.z * 30.0));
-  if (vPart.x > 3.5) { a = mix(0.62, 0.30, t) + 0.35 * rim; c = uPale * (day * 0.5 + lit_ * (0.24 + 0.45 * rim) * (1.0 - 0.5 * t)); float thread = whose * smoothstep(0.75, 1.0, nv) * (1.0 - t); c += tint * thread * uSelf.z * 0.35 + tint * hot * (0.35 + 0.8 * rim); }
+  if (vPart.x > 3.5) { a = mix(0.80, 0.50, t) + 0.2 * rim; c = uPale * (day * 0.5 + lit_ * (0.24 + 0.45 * rim) * (1.0 - 0.45 * t)); float thread = whose * smoothstep(0.75, 1.0, nv) * (1.0 - t); c += tint * thread * uSelf.z * 0.35 + tint * hot * (0.35 + 0.8 * rim); }
   else {
     float rib = ribAt(u, t), hem = smoothstep(0.90, 0.99, t), cloud = grain.r; a = clamp(uSelf.y * (0.8 + 0.5 * cloud) + 0.60 * rim + 0.30 * rib + 0.4 * hem, 0.0, 0.95); c = uPale * (day * 0.45 + lit_ * (0.10 + 0.62 * rim + 0.42 * rib * (0.3 + 0.7 * t) + 0.5 * hem + 0.12 * (1.0 - t)));
     float one = step(0.5, fract(floor(u * 14.0 + 0.5) * 0.5)) * rib; c += tint * whose * one * uSelf.z * smoothstep(0.1, 0.9, t); c = mix(c, tint * (0.30 + 2.0 * rib + 0.9 * hem), hot * smoothstep(0.0, 0.25, hot * 1.25 - (1.0 - t))); a = max(a, hot * 0.6);
@@ -273,7 +273,7 @@ export class Soldier {
     const S = () => new Spring(); this.eased = { lean: S(), low: S(), spread: S(), gather: S(), stun: S(), pale: S(), dim: S(), big: S(), lids: S() }; this.sway = { x: S(), y: S(), z: S() }; this.tilt = { pitch: S(), roll: S(), yaw: S() }; this.bend = { x: S(), z: S() }; this.drag = { x: S(), y: S(), z: S() }; this.shut = S(); this.drawn = S(); this.gaze = { x: S(), y: S() }; this.high = S();
     this.q = new THREE.Quaternion(); this.mid = V(); this.here = V(); this.was = V(); this.prev = V(); this.go = V(); this.gone = V(); this.wasFace = 0; this.turn = 0; this.phase = 0; this.fast = 0; this.stroke = { on: 0, beat: 0, k: 0, w: 0 }; this.throw = { on: 0, k: 1 }; this.blink = 3; this.pace = 0;
     this.points = [{ p: V(), r: 0 }, { p: V(), r: 0 }, { p: V(), r: 0 }];
-    this.arms = Array.from({ length: ARMS }, (_, i) => { const side = i < 4 ? 1 : -1, m = i < 3 ? i : i > 5 ? 8 - i : 3, line = () => Array.from({ length: JOINTS }, () => V()); return { i, a: (i + 0.5) / ARMS * TAU, side: i === 4 ? 1 : side, m, off: (i * 4 % ARMS) / ARMS, foot: V(), from: V(), toe: V(0, 0, 1), k: 1, long: 0.1, down: true, g: 1, hip: V(), out: V(), goal: line(), was: line(), x: line(), v: line(), p: line(), len: new Float32Array(JOINTS), own: i * 2.399 % 1 }; });
+    this.arms = Array.from({ length: ARMS }, (_, i) => { const side = i < 4 ? 1 : -1, m = i < 3 ? i : i > 5 ? 8 - i : 3, line = () => Array.from({ length: JOINTS }, () => V()); return { i, a: (i + 0.5) / ARMS * TAU, side: i === 4 ? 1 : side, m, off: (i * 4 % ARMS) / ARMS, foot: V(), from: V(), toe: V(0, 0, 1), beat: 0, arc: 0, skew: 0, k: 1, long: 0.1, down: true, g: 1, hip: V(), out: V(), goal: line(), was: line(), x: line(), v: line(), p: line(), len: new Float32Array(JOINTS), own: i * 2.399 % 1 }; });
     this.settle();
   }
   settle() { Object.assign(this.want, { lean: 0, low: 0, spread: 0, gather: 0, look: null, lids: 1, stun: 0, pale: 0, dim: 0, big: 1 }); this.ribs = 0; this.flash = 0; this.air = false; this.likeness.size = 1; this.likeness.show = 1; this.likeness.lead.set(0, 0); }
@@ -286,21 +286,21 @@ export class Soldier {
     for (const l of this.arms) { this.home(l, l.foot); l.toe.copy(l.out); l.k = 1; l.down = !this.air; l.g = this.air ? 0 : 1; this.pose(l); for (let j = 0; j < JOINTS; j++) { l.x[j].copy(l.goal[j]); l.was[j].copy(l.goal[j]); l.p[j].copy(l.goal[j]); l.v[j].set(0, 0, 0); } }
     this.draw(0);
   }
-  lash(beat, k) { Object.assign(this.stroke, { on: 2, beat, k }); }
+  lash(beat, k) { const s = this.stroke; s.on = 2; s.beat = beat; s.k = k; }
   throwing(k) { this.throw.on = 2; this.throw.k = k; }
   // struck from `dir` (Vector3 or null: the way it is thrown)
-  wince(dir) { this.flash = 1; const s = sin(this.turn), c = cos(this.turn), x = dir ? dir.x * c - dir.z * s : 0, z = dir ? dir.x * s + dir.z * c : -1, l = hypot(x, z) || 1; this.sway.x.v += x / l * 0.42; this.sway.z.v += z / l * 0.42; this.sway.y.v -= 0.18; this.tilt.pitch.v += z / l * 6; this.tilt.roll.v -= x / l * 6; this.shut.v += 7; this.blink = 0.16; }
+  wince(dir) { this.flash = 1; const s = sin(this.turn), c = cos(this.turn), x = dir ? dir.x * c - dir.z * s : 0, z = dir ? dir.x * s + dir.z * c : -1, l = hypot(x, z) || 1; this.sway.x.v += x / l * 0.9; this.sway.z.v += z / l * 0.9; this.sway.y.v -= 0.3; this.tilt.pitch.v += z / l * 12; this.tilt.roll.v -= x / l * 12; this.shut.v += 7; this.blink = 0.16; }
   get floor() { return this.coast.tide?.y ?? this.coast.land.at(0, 0); }
   get ground() { return this.air ? this.floor : this.here.y; }
 
   height() { const n = this.now, up = mix(mix(STANDS, 0.30, n.low) - 0.05 * n.gather - 0.10 * n.spread, 0.30, this.stroke.w); return this.air ? 0.60 : mix(mix(up, 0.42, this.fast), 0.14, n.stun); }
   // the way its bell lies, and where the middle of its rim is
   frame() {
-    const { now: n, sway, tilt } = this, S = this.unit * n.big, k = this.throw.k, flick = this.throw.on > 0 ? sin(PI * clamp(k / 0.45)) * 0.34 - 0.16 * sin(PI * clamp((k - 0.45) / 0.55)) : 0;
+    const { now: n, sway, tilt } = this, S = this.unit * n.big, k = this.throw.k, flick = this.throw.on > 0 ? sin(PI * clamp(k / 0.45)) * 0.62 - 0.26 * sin(PI * clamp((k - 0.45) / 0.55)) : 0;
     _r.set(n.lean * 0.52 + tilt.pitch.x + flick + 0.10 * n.spread + 0.16 * n.stun, this.turn + tilt.yaw.x, tilt.roll.x + 0.34 * n.stun, 'YXZ'); this.q.setFromEuler(_r); this.flick = flick;
     this.mid.set(sway.x.x, 0, sway.z.x + (n.lean * 0.17 + flick * 0.35) * S).applyAxisAngle(UP, this.turn).add(this.here); this.mid.y += (this.high.x + 0.16) * S + sway.y.x + 0.0035 * S * sin(this.t * 0.9) * (1 - n.dim); _a.set(0, -0.16 * S, 0).applyQuaternion(this.q); this.mid.add(_a);
   }
-  home(l, o) { const n = this.now, r = (0.40 + 0.16 * n.low + 0.5 * n.stun - 0.14 * n.gather) * this.unit * n.big, a = l.a + this.turn; o.set(this.here.x + sin(a) * r, 0, this.here.z + cos(a) * r); o.y = this.ground + 0.016 * this.unit * n.big; return o; }
+  home(l, o) { const n = this.now, r = (0.36 + 0.18 * n.low + 0.5 * n.stun - 0.12 * n.gather) * this.unit * n.big, a = l.a + this.turn; o.set(this.here.x + sin(a) * r, 0, this.here.z + cos(a) * r); o.y = this.ground + 0.016 * this.unit * n.big; return o; }
 
   update(dt) {
     if (!this.holder.visible || !(dt >= 0)) return;
@@ -319,13 +319,13 @@ export class Soldier {
     _b.subVectors(this.here, this.prev).multiplyScalar(1 / h); this.prev.copy(this.here); this.gone.copy(go); go.lerp(_b, 1 - exp(-30 * h)); _c.subVectors(go, this.gone).applyAxisAngle(UP, -this.turn); _d.copy(go).applyAxisAngle(UP, -this.turn); const pace = this.pace = hypot(go.x, go.z);
     sway.x.v -= _c.x * 0.30; sway.z.v -= _c.z * 0.30; sway.y.v -= _c.y * (_c.y > 0 && !this.air ? 0.30 : 0.05); tilt.pitch.v -= _c.z * 2.0; tilt.roll.v += _c.x * 2.0; this.bend.x.v -= _c.x * 2.6; this.bend.z.v -= _c.z * 2.6; if (_c.y > 0) this.shut.v += _c.y * (this.air ? 2.2 : 1.0); this.drag.x.v -= _c.x * 5; this.drag.y.v -= _c.y * 5; this.drag.z.v -= _c.z * 5;
     sway.x.to(0, 12, 0.92, h); sway.y.to(0, 15, 0.92, h); sway.z.to(0, 12, 0.92, h); sway.x.x = clamp(sway.x.x, -0.6 * S, 0.6 * S); sway.z.x = clamp(sway.z.x, -0.6 * S, 0.6 * S); sway.y.x = clamp(sway.y.x, -0.30 * S, 0.12 * S);
-    const lie = this.air ? 0.05 : 0.10; tilt.pitch.to(clamp(_d.z * lie, -0.42, 0.42), 11, 0.92, h); tilt.roll.to(clamp(-_d.x * lie, -0.42, 0.42), 11, 0.92, h); tilt.yaw.to(0, 12, 0.9, h); tilt.pitch.x = clamp(tilt.pitch.x, -0.8, 0.8); tilt.roll.x = clamp(tilt.roll.x, -0.8, 0.8);
+    const lie = this.air ? 0.05 : 0.10 + 0.10 * this.fast, over = 0.42 + 0.43 * this.fast, soon = 11 + 9 * this.fast; tilt.pitch.to(clamp(_d.z * lie, -over, over), soon, 0.92, h); tilt.roll.to(clamp(-_d.x * lie, -over, over), soon, 0.92, h); tilt.yaw.to(0, 12, 0.9, h); tilt.pitch.x = clamp(tilt.pitch.x, -0.95, 0.95); tilt.roll.x = clamp(tilt.roll.x, -0.95, 0.95);
     for (const q in this.bend) { const s = this.bend[q]; s.to(clamp(-_d[q] * 0.02, -0.07, 0.07), 17, 0.6, h); s.x = clamp(s.x, -0.12, 0.12); } for (const q in this.drag) { const s = this.drag[q]; s.to(clamp(-_d[q] * 0.16, -0.32, 0.4), 11, 0.55, h); s.x = clamp(s.x, -0.35, 0.45); }
     const k = this.throw.k, flick = this.throw.on > 0 ? sin(PI * clamp(k / 0.5)) : 0; this.shut.to(0.55 * n.gather + 0.18 * n.low + 0.40 * this.fast + 0.75 * flick + 0.25 * stroke.w + (this.air ? clamp(abs(go.y) * 0.09, 0, 0.5) : 0) - 0.12 * n.spread, 24, 0.85, h); this.shut.x = clamp(this.shut.x, -0.35, 1.15); this.drawn.to((this.air ? clamp(abs(go.y) * 0.035, 0, 0.2) : 0) - 0.14 * n.gather * n.low + 0.05 * this.fast, 20, 0.85, h);
     // past a run it skims; and it goes on doing that only as long as it is not pulling up
     const slowing = pace < hypot(this.gone.x, this.gone.z) - 6 * h; this.skim = !this.air && pace > (slowing ? 5 : 1.5); this.fast += ((this.skim ? 1 : 0) - this.fast) * (1 - exp(-(this.skim ? 18 : 30) * h)); if (this.fast < 0.001) this.fast = 0;
     this.high.to(this.height(), this.air ? 16 : 19, 0.96, h); this.frame();
-    this.walk(h, abs(spin)); for (const l of this.arms) { this.pose(l); this.follow(l, h); }
+    this.walk(h, abs(spin)); const less = exp(-h / 0.045); for (const l of this.arms) { this.pose(l); this.follow(l, h); l.skew *= less; }
     stroke.on--; this.throw.on--; if (this.throw.on < 0) this.throw.on = 0; if (stroke.on < 0) stroke.on = 0;
   }
 
@@ -337,7 +337,7 @@ export class Soldier {
       if (!on) { l.down = false; l.k = 1; l.g *= exp(-(this.air ? 20 : 26) * h); if (l.g < 0.002) l.g = 0; continue; }
       let long = 0;      // (s that its next step takes; 0: it stays down)
       if (!l.down && l.k >= 1) long = 0.07 + 0.02 * (l.i % 3);                                                  // (it comes down on them: the feet go straight there)
-      else if (l.k >= 1) { const off = this.home(l, _a).distanceTo(l.foot); long = off > 0.115 ? 0.075 : going > 0.05 ? (floor(this.phase + l.off) !== floor(was + l.off) ? swing : 0) : off > 0.13 * S && up < (n.stun > 0.2 || n.low > 0.2 ? 4 : 2) ? 0.15 : 0; }
+      else if (l.k >= 1) { const off = this.home(l, _a).distanceTo(l.foot); long = off > 0.115 ? 0.075 : going > 0.05 ? (floor(this.phase + l.off) !== floor(was + l.off) ? swing : 0) : off > 0.13 * S && up < (n.stun > 0.2 || n.low > 0.2 ? 4 : 3) ? 0.13 : 0; }
       if (long) { l.from.copy(l.g > 0.5 ? l.foot : l.p[7]); l.k = 0; l.long = long; l.down = false; up++; }
       if (l.k < 1) {
         l.k = min(1, l.k + h / l.long); this.home(l, _a); const left = (1 - l.k) * l.long, ahead = pace > 0.03 ? min(0.05, 0.5 * max(0, stride - pace * l.long)) / pace : 0; _a.x += go.x * (left + ahead); _a.z += go.z * (left + ahead); _b.subVectors(_a, this.here); const far = hypot(_b.x, _b.z), most = 0.16; if (far > most) { _a.x = this.here.x + _b.x * most / far; _a.z = this.here.z + _b.z * most / far; }
@@ -352,8 +352,8 @@ export class Soldier {
     const O = l.out.set(sin(l.a + this.turn), 0, cos(l.a + this.turn)), G = l.goal, last = JOINTS - 1, g = l.g, open = free(l.i), sp = open ? n.spread : 0, la = open ? stroke.w : 0, st = this.air ? 0 : n.stun; for (let j = 0; j < JOINTS; j++) G[j].set(0, 0, 0);
     // standing: out from under the hem, over, and down; the end of it lies along the sand and turns up
     if (g > 0) {
-      const F = l.foot, d = H.distanceTo(F), slack = max(0, LONG * S - d), up = max(0, H.y - F.y); _c.copy(H).addScaledVector(O, 0.13 * S + 0.36 * slack).addScaledVector(UP, -0.03 * S + 0.24 * slack); _d.copy(F).addScaledVector(l.toe, 0.03 * S + 0.12 * slack).addScaledVector(UP, 0.24 * up + 0.10 * slack);
-      for (let j = 0; j < 8; j++) { const w = j / 7, k = 1 - w; G[j].set(0, 0, 0).addScaledVector(H, k * k * k).addScaledVector(_c, 3 * k * k * w).addScaledVector(_d, 3 * k * w * w).addScaledVector(F, w * w * w); } const curl = clamp(l.k < 1 ? 1.6 : 1); G[8].copy(F).addScaledVector(l.toe, 0.075 * S).addScaledVector(UP, 0.004 * S); G[9].copy(F).addScaledVector(l.toe, 0.135 * S).addScaledVector(UP, 0.045 * S * curl);
+      const F = l.foot, d = H.distanceTo(F), slack = max(0, LONG * S - d), up = max(0, H.y - F.y); _c.copy(H).addScaledVector(O, 0.08 * S + 0.34 * slack).addScaledVector(UP, -0.08 * S + 0.14 * slack); _d.copy(F).addScaledVector(l.toe, 0.03 * S + 0.12 * slack).addScaledVector(UP, 0.24 * up + 0.10 * slack);
+      for (let j = 0; j < 8; j++) { const w = j / 7, k = 1 - w; G[j].set(0, 0, 0).addScaledVector(H, k * k * k).addScaledVector(_c, 3 * k * k * w).addScaledVector(_d, 3 * k * w * w).addScaledVector(F, w * w * w); } const curl = clamp(l.k < 1 ? 1.6 : 1); G[8].copy(F).addScaledVector(l.toe, 0.075 * S).addScaledVector(UP, 0.004 * S); G[9].copy(F).addScaledVector(l.toe, 0.135 * S).addScaledVector(UP, 0.03 * S * curl);
       if (st > 0) for (let j = 1; j < JOINTS; j++) { const s = j / last, r = (0.10 + 1.02 * s) * S, w = 0.13 * S * sin(s * 5 + l.i * 2.1) * s; _t.set(H.x + O.x * r + O.z * w, mix(low, H.y, 1 - smooth(0, 0.32, s)) + 0.03 * S * max(0, sin(t * 7 + l.i * 1.9) - 0.75) * s, H.z + O.z * r - O.x * w); G[j].lerp(_t, min(1, st)); }
     }
     // hanging, or streaming behind it
@@ -368,7 +368,9 @@ export class Soldier {
     // and round, all of them at once, low over the sand
     if (la > 0) {
       const both = stroke.beat === 2, side = both ? l.side : stroke.beat ? -1 : 1, order = both ? l.m / 3 : (l.side > 0 ? l.m : 3 + (2 - min(2, l.m))) / 5, far = REACH * n.big * mix(0.5, 1, smooth(0, 0.22, stroke.k)) * (1 - 0.3 * smooth(0.9, 1, stroke.k)) * (1 - 0.07 * order);
-      for (let j = 1; j < JOINTS; j++) { const s = j / last, at = LASH_AT(clamp(stroke.k * 1.24 - 0.14 * order - 0.10 * s)), a = this.turn - side * HALF_ROUND * (both ? min(at, 0.12) : at), r = mix(0.2 * S, far, s ** 0.9); _t.set(this.here.x + sin(a) * r, mix(H.y, low + 0.010 + 0.05 * S * order, smooth(0, 0.34, s)), this.here.z + cos(a) * r); G[j].lerp(_t, la); }
+      // where the last beat left it is not always where this one starts: it is flung there round behind its back
+      const end = LASH_AT(clamp(stroke.k * 1.24 - 0.14 * order - 0.10)), arc = -side * HALF_ROUND * (both ? min(end, 0.12) : end); if (l.beat !== stroke.beat) { l.beat = stroke.beat; let d = la > 0.3 ? wrap(l.arc - arc) : 0; if (abs(d) > 1 && cos(arc + d / 2) > 0) d -= sign(d) * TAU; l.skew = d; } l.arc = arc + l.skew;
+      for (let j = 1; j < JOINTS; j++) { const s = j / last, at = LASH_AT(clamp(stroke.k * 1.24 - 0.14 * order - 0.10 * s)), a = this.turn + l.skew - side * HALF_ROUND * (both ? min(at, 0.12) : at), r = mix(0.2 * S, far, s ** 0.9); _t.set(this.here.x + sin(a) * r, mix(H.y, low + 0.010 + 0.05 * S * order, smooth(0, 0.34, s)), this.here.z + cos(a) * r); G[j].lerp(_t, la); }
     }
   }
   // and where it is: each point of it on a spring to that, the further out the later. A foot that is down is exactly where it stands
@@ -386,7 +388,7 @@ export class Soldier {
   draw(dt) {
     const { now: n, want: W, uniforms: U, unit } = this, S = unit * n.big, M = U.uFrame.value.elements, J = this.joints, hurt = this.flash; _x.set(1, 0, 0).applyQuaternion(this.q); _y.set(0, 1, 0).applyQuaternion(this.q); _z.set(0, 0, 1).applyQuaternion(this.q); M[0] = _x.x * S; M[1] = _x.y * S; M[2] = _x.z * S; M[3] = _y.x * S; M[4] = _y.y * S; M[5] = _y.z * S; M[6] = _z.x * S; M[7] = _z.y * S; M[8] = _z.z * S;
     this.flash = max(0, this.flash - dt * 6); U.uMid.value.copy(this.mid); U.uFoot.value.copy(this.here); U.uUnit.value = S; U.uGround.value = this.ground; U.uFloor.value = this.floor; U.uBell.value.set(this.shut.x, this.drawn.x, n.stun, 0); U.uBend.value.set(this.bend.x.x, this.bend.z.x); U.uDrag.value.set(this.drag.x.x, this.drag.y.x, this.drag.z.x);
-    const flicker = 1 - n.stun * (0.30 + 0.16 * sin(this.t * 23) * sin(this.t * 7.3)); U.uLight.value.x = this.glow * (1 - 0.92 * n.dim) * flicker * (0.94 + 0.06 * sin(this.t * 0.9)); U.uRibs.value = clamp(this.ribs) * (1 - n.pale); U.uFlash.value = hurt * hurt * 0.85; U.uGone.value = n.pale;
+    const flicker = 1 - n.stun * (0.30 + 0.16 * sin(this.t * 23) * sin(this.t * 7.3)); U.uLight.value.x = this.glow * (1 - 0.92 * n.dim) * flicker * (0.94 + 0.06 * sin(this.t * 0.9)); U.uRibs.value = clamp(this.ribs) * (1 - n.pale); U.uFlash.value = hurt * hurt * 0.85; U.uGone.value = this.coast.selves ? n.pale : 0;
     // what it looks at, and its one lid: a slow blink, and none while it is about to strike
     const look = W.look || this.jelly; _a.subVectors(look, this.mid).addScaledVector(UP, 0.03); const far = _a.length() || 1; this.gaze.x.to(clamp(_a.dot(_x) / far * 1.5, -1, 1) * (1 - n.stun * 0.7), 20, 0.95, dt); this.gaze.y.to(clamp(_a.dot(_y) / far * 1.4, -1, 1) - 0.5 * n.stun - 0.6 * n.dim, 20, 0.95, dt);
     this.blink -= dt; if (this.blink < 0) this.blink = this.ribs > 0.05 || this.stroke.w > 0.1 ? 0.8 : 4.2 + 2.6 * abs(sin(this.t * 7.7)); const shut = this.blink < 0.24 ? sin(PI * this.blink / 0.24) : 0; n.lids = this.eased.lids.to(W.lids * (1 - 0.55 * n.stun) * (1 - n.dim), 22, 0.95, dt); U.uEye.value.set(this.gaze.x.x, this.gaze.y.x, clamp(n.lids * 0.86 * (1 - shut)), (1 - 0.9 * n.dim) * (1 - 0.3 * n.stun));
@@ -394,11 +396,11 @@ export class Soldier {
       const hot = free(l.i) ? this.stroke.w * smooth(0.02, 0.16, this.stroke.k) * (1 - smooth(0.9, 1, this.stroke.k)) : 0; _t.subVectors(l.p[1], l.p[0]).normalize(); _b.set(cos(l.a + this.turn), 0.05, -sin(l.a + this.turn)); _b.addScaledVector(_t, -_b.dot(_t)).normalize();
       for (let j = 0; j < JOINTS; j++) {      // (the way across it is carried along it, so that no ring of it ever turns on the one before)
         const o = (l.i * 2 * JOINTS + j) * 4, q = o + JOINTS * 4, s = j / (JOINTS - 1), a = l.p[max(0, j - 1)], b = l.p[min(JOINTS - 1, j + 1)]; _t.subVectors(b, a); if (_t.lengthSq() > 1e-12) _t.normalize(); _c.copy(_b).addScaledVector(_t, -_b.dot(_t)); if (_c.lengthSq() > 1e-4) _b.copy(_c).normalize();
-        J[o] = l.p[j].x; J[o + 1] = l.p[j].y; J[o + 2] = l.p[j].z; J[o + 3] = (0.026 * (1 - 0.66 * s) + 0.010 * (1 - s) ** 4) * S * (1 + 0.5 * hot * sin(PI * min(1, s * 1.1))); J[q] = _b.x; J[q + 1] = _b.y; J[q + 2] = _b.z; J[q + 3] = max(hot * smooth(0, 0.35, s), clamp(this.ribs) * 0.55 * (1 - smooth(0, 0.5, s)));
+        J[o] = l.p[j].x; J[o + 1] = l.p[j].y; J[o + 2] = l.p[j].z; J[o + 3] = (0.0225 * (1 - 0.62 * s) + 0.008 * (1 - s) ** 4) * S * (1 + 1.1 * hot * sin(PI * min(1, s * 1.1))); J[q] = _b.x; J[q + 1] = _b.y; J[q + 2] = _b.z; J[q + 3] = max(hot * smooth(0, 0.35, s), clamp(this.ribs) * 0.55 * (1 - smooth(0, 0.5, s)));
       }
     } this.tex.needsUpdate = true;
     const [A, B, C] = this.points; A.p.copy(this.mid).addScaledVector(_y, 0.17 * S); A.r = 0.29 * S; B.p.copy(this.mid).addScaledVector(_y, -0.06 * S); B.r = 0.24 * S; C.p.copy(this.mid).lerp(this.here, 0.55); C.r = 0.2 * S;
-    const L = this.likeness; U.uLike.value.set(L.size, L.show * (1 - n.pale), L.lead.x, L.lead.y); const own = n.pale < 0.999, there = this.coast.selves; for (const q in this.meshes) this.meshes[q].visible = own; this.meshes.likeness.visible = own && L.show > 0.01; there?.guest(n.pale > 0.001 ? this : null);
+    const L = this.likeness; U.uLike.value.set(L.size, 0, L.lead.x, L.lead.y); const there = this.coast.selves, own = !there || n.pale < 0.999; U.uLike.value.y = there ? L.show * (1 - n.pale) : L.show; for (const q in this.meshes) this.meshes[q].visible = own; this.meshes.likeness.visible = own && L.show > 0.01; there?.guest(n.pale > 0.001 ? this : null);
   }
   dispose() { this.sleep(); this.holder.removeFromParent(); this.tex.dispose(); for (const m of Object.values(this.meshes)) { m.geometry.dispose(); m.material.dispose(); } }
 }

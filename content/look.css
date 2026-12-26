@@ -1426,8 +1426,8 @@
   /* the Holdfast */
   /* the Broodkeeper */
   /* the first soldier (farbell-model.js): the light in it, its worn glass, its blind eye; how bright it is inside, how bright its glass, how frosted, how much light stands round it */
-  --farbell-ivory: #ffe4c8;      --farbell-glass: #c3cdbd;       --farbell-pearl: #dfe2ee;     --farbell-look: 1.7 1 1 0.3;
-  --farbell-pale: #b4c0d4;       --farbell-selves: 0.8 0.24 0.9 0.9;   /* the past selves; how bright, how solid, the thread of whose they are, the light in their eyes */
+  --farbell-ivory: #ffe4c8;      --farbell-glass: #c3cdbd;       --farbell-pearl: #f0e4e0;     --farbell-look: 1.7 1 1 0.3;
+  --farbell-pale: #b4c0d4;       --farbell-selves: 1.7 0.34 0.9 0.9;   /* the past selves; how bright, how solid, the thread of whose they are, the light in their eyes */
   /* the sea gone out, for its fight (farbell-tide.js) */
   --farbell-tide: 3;                       /* s the arrival takes: the jelly is carried, then it has control again */
   --farbell-wall-look: 2.2 6.3 0.9 0.4;    /* the sea standing back: how high (m), how far out (m), how much light comes through it, how bright the drowned in it are */
