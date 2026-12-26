@@ -667,6 +667,7 @@ class Reef {
     this.beadMesh.geometry.instanceCount = n; if (n) { upload(A, n * 4); upload(C, n * 4); }
     if (dt > 0) for (const c of this.clams) if (c.open > 0.15) view.glow.hold(_at.set(c.it.x, c.it.y + c.it.wide * 0.6, c.it.z), this.clamGlow, c.it.wide * 2.6, 0.07 * c.open);
   }
+  living(add) { for (const f of this.fish) add('fish', f.x, f.y, f.z, f.state !== 'hide'); for (const { it } of this.stars) add('starfish', it.x, it.y, it.z, false); for (const { it, held } of this.clams) add('clam', it.x, it.y, it.z, held > 2.5); }
   wake() { this.woken = true; }
   sleep() { this.woken = false; for (const it of this.items) it.awake = this.ctx.awakeAt(it.x, it.z); this.reset(); }
   reset() { for (const a of [this.shut, this.hold, this.front, this.sick]) a.fill(0); for (const w of this.waves) w.on = false; for (const b of this.beads) b.t = b.life; for (const c of this.clams) { c.held = 0; c.open = 0.9; } for (const f of this.fish) { f.state = 'roam'; f.t = 0; f.sick = 0; } this.still = this.walked = 0; this.calm = 9; this.inside = false; }

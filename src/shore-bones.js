@@ -406,6 +406,7 @@ export class Bones {
     mesh.geometry.instanceCount = o / 8; if (o) upload(data, o);
   }
   reset() { this.settle(); }
+  living(add) { for (const h of this.troop) if (h.sunk < 0.6) add('Sandhopper', h.x, h.y, h.z, h.state !== 'sit'); add('Mole-eel', this.eel.x, this.land.at(this.eel.x, this.eel.z), this.eel.z, this.eel.speed > 0.05); }
 
   shade(q, px, m) {
     const M = this.u.uMoonDir.value, l = hypot(M.x, M.z), up = M.y / l; q.lineCap = q.lineJoin = 'round';
@@ -419,5 +420,5 @@ export function buildBones(ctx) {
   ctx.rooted.push({ x: B.foot.x, z: B.foot.z, r: 0.22 }); for (const p of B.under) ctx.rooted.push({ x: p.x, z: p.z, r: 0.1 });
   bus.on('land', ({ pos, drop }) => { if (B.near(pos.x, pos.z, 0) && drop > 0.05) B.shake(min(1, 0.4 + drop * 3)); });
   bus.on('impact', ({ pos }) => { if (B.near(pos.x, pos.z, 0)) B.shake(0.4); });
-  return { solids: B.solids, shade: (...a) => B.shade(...a), update: (dt, view) => B.update(dt, view), reset: () => B.reset(), bones: B };
+  return { solids: B.solids, living: (add) => B.living(add), shade: (...a) => B.shade(...a), update: (dt, view) => B.update(dt, view), reset: () => B.reset(), bones: B };
 }

@@ -467,6 +467,7 @@ class Rosewades {
     if (this.awakeAt(x, z) > 0.6) { Object.assign(a, { mode: 'feed', dozes: false, fed: 1.2 * a.need, colour: 1, salt: 0, act: 2 * a.own }); this.rest(a); this.hold(a, POSE.easy); } else this.asleep(a, 0, 9);
     a.v.set(a.to);
   }
+  living(add) { for (const a of this.birds) add('Rosewade', a.x, a.y + 0.2 * a.size, a.z, a.mode !== 'asleep' && a.mode !== 'look'); }
   sleep() { if (this.felled.size) { this.felled.clear(); this.range.clear(); } this.flown = false; this.gather = 0; this.next = 25; this.loose.left.fill(0); for (const a of this.birds) this.settle(a); }
 
   // how deep the water is; and how high what it stands on or runs over is

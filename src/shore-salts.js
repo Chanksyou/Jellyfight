@@ -876,6 +876,7 @@ export function buildSalts(ctx) {
         worn[i] = awake; answer[i] = ANSWER * smooth(0, 1.2, b.t) * (1 - smooth(1.4, 3.8, b.t)) + KEPT * awake * (0.85 + 0.15 * sin(sleeper.t * 0.9 + i * 2));
       }
     },
+    living(add) { folk.homes.forEach(({ p }, i) => { const out = folk.out.array[i * 2]; if (out > 0.5) add('Shy', ...p, out < 0.95); }); },
     wake(i) { coming[i] = true; },
     sleep() { sleeper.sleep(); coming.fill(false); for (const b of stopped) { b.t = 9; b.rest = 0; b.armed = true; } },
   };

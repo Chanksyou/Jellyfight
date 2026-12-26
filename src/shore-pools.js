@@ -468,6 +468,7 @@ class Life {
   }
   // the free seat a hop nearer home
   toward(s) { let best = 9, to = null; for (const q of this.seats) { const d = Math.hypot(q.x - s.x, q.z - s.z); if (q.who || d < 0.08 || d > 0.42) continue; const v = Math.hypot(q.x - s.home.x, q.z - s.home.z); if (v < best) { best = v; to = q; } } return to; }
+  living(add) { for (const f of this.fry) add('fry', f.x, f.y, f.z, true); for (const s of this.skips) add('skipper', s.x, s.y, s.z, s.t < 1 || s.look > 0); for (const r of this.rimlings) add('limpet', r.x, r.y ?? 0, r.z, false); }
   show(on) { for (const name in this.M) this.M[name].mesh.visible = on; }
 }
 
@@ -511,6 +512,7 @@ export function buildPools(ctx) {
       }
       if (far < 3.6) life.update(dt, P, bugs, shore.ripples);
     },
+    living: (add) => life.living(add),
     reset() { life.settle(); for (const p of pool) p.set(0, 0); stirred.fill(0); due.fill(-1); was = -1; },
   };
 }

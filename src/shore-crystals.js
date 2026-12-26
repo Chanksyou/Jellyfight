@@ -496,6 +496,8 @@ export class Crater {
 
   reset() { this.due.length = 0; this.still = 0; for (const b of this.bells) { b.rung = -9; b.k = 0; } for (const r of this.rings) r.set(-1e3, 0, 0, 0); this.last.set(1e3, 0, 0); this.settle(); }
 
+  living(add) { for (const m of this.flock) add('Glasswing', m.x, m.y, m.z, m.up); for (const s of this.herd) add('Lapidary', s.x, s.y, s.z, s.k > 0.6); }
+
   shade(q, px, m) {
     const { x, z } = this.u.uMoonDir.value, up = this.u.uMoonDir.value.y / hypot(x, z), l = hypot(x, z); q.lineCap = 'round';
     for (const k of this.list) if (k.great) { const X = k.x + k.d[0] * k.long, Z = k.z + k.d[2] * k.long, h = k.d[1] * k.long / up; q.strokeStyle = 'rgba(0,120,0,0.55)'; q.lineWidth = m * (k.rx + k.rz); q.beginPath(); q.moveTo(px(k.x), px(k.z)); q.lineTo(px(X - x / l * h), px(Z - z / l * h)); q.stroke(); }
@@ -509,5 +511,5 @@ export function buildCrystals(ctx) {
   for (const k of C.list) for (let u = 0; u <= k.long; u += 0.03) ctx.spikes.push({ x: k.x + k.d[0] * u, y: k.y + k.d[1] * u, z: k.z + k.d[2] * u, r: k.rx });
   bus.on('land', ({ pos, drop }) => { if (C.near(pos.x, pos.z, 0.1) && drop > 0.03) C.wave(pos.x, pos.z, min(1, 0.55 + drop * 3)); });
   bus.on('impact', ({ pos }) => { if (C.near(pos.x, pos.z, 0)) C.wave(pos.x, pos.z, 0.4); });
-  return { solids: C.solids, shade: (...a) => C.shade(...a), update: (dt, view) => C.update(dt, view), reset: () => C.reset(), crater: C };
+  return { solids: C.solids, shade: (...a) => C.shade(...a), living: (add) => C.living(add), update: (dt, view) => C.update(dt, view), reset: () => C.reset(), crater: C };
 }
