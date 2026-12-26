@@ -24,8 +24,13 @@ function bendShader(bend) {
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nuniform vec3 armBend[5];\nattribute float armDepth;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat armF = armDepth * 4.0;\nfor (int k = 0; k < 5; k++) transformed += armBend[k] * max(0.0, 1.0 - abs(armF - float(k)));');
-    // (an arm coloured point by point glows in those colours too: wild-limbs.js)
-    sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_COLOR\ntotalEmissiveRadiance *= vColor.rgb;\n#endif');
+    // (an arm coloured point by point (wild-limbs.js) glows in those colours too; its material is plain white, so what a Mirage
+    // or the dried-out jelly tints and fades shows by how far it is from that, and there its own colours give way)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+#ifdef USE_COLOR
+{ float copied = saturate(2.0 * (1.0 - min(diffuse.r, min(diffuse.g, diffuse.b))) + 1.2 * (1.0 - opacity));
+diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * 0.8, copied); totalEmissiveRadiance *= mix(vColor.rgb, vec3(1.0), copied); }
+#endif`);
   };
 }
 

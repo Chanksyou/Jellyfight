@@ -165,7 +165,7 @@ vLimb = vec2(aTentacle.y / ${SEG}.0, cos(aTentacle.z));`)
 function patchTubeMaterial(mat, uniforms, style) {
   const st = STYLES[style], own = st.fragment ? 'varying vec2 vLimb;\n' : '';
   mat.customProgramCacheKey = () => 'gpuTentacles' + (own && style);
-  if (st.clear) mat.transparent = true;
+  if (st.clear) { mat.transparent = true; mat.depthWrite = false; }
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uChainTex = uniforms.uChainTex;
     shader.uniforms.uStyle = uniforms.uStyle;
@@ -178,7 +178,7 @@ function patchTubeMaterial(mat, uniforms, style) {
       .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = tPos;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\n' + (own && own + 'uniform float uLimbT; uniform vec3 uLimbTip;\n') + GLOW_FRAG_COMMON)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (st.fragment || '') + GLOW_FRAG_EMISSIVE + (st.clear ? 'diffuseColor.a = mix(diffuseColor.a, 1.0, tGlow.a);\n' : ''));
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (st.fragment || '') + GLOW_FRAG_EMISSIVE + (st.clear ? 'diffuseColor.a = mix(diffuseColor.a, opacity, tGlow.a);\n' : ''));
   };
 }
 
@@ -244,7 +244,7 @@ export class TentacleRig {
       uStyle: { value: new THREE.Vector3(st.wide, st.thin, st.twist) },
       uFloorPlane: { value: new THREE.Vector3(-1e6, 0, 0) },
       uTentacleGlow: { value: this.glows },
-      uLimbT: { value: 0 }, uLimbTip: { value: (opts.tipMaterial || opts.material).emissive },   // (a new world style's clock and second colour)
+      uLimbT: { value: 0 }, uLimbTip: { value: null },   // (a new world style's clock and second colour)
     };
 
     const hasOwnTip = !!opts.tipMaterial && opts.tipMaterial !== opts.material;
@@ -254,7 +254,7 @@ export class TentacleRig {
     this.tubeMesh.frustumCulled = false;
 
     this.tipMat = (hasOwnTip ? opts.tipMaterial : opts.material).clone();
-    patchTipMaterial(this.tipMat, this.uniforms);
+    patchTipMaterial(this.tipMat, this.uniforms); this.uniforms.uLimbTip.value = this.tipMat.emissive;
     this.tipMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), this.tipMat, opts.count);
     this.tipMesh.frustumCulled = false;
     // Parent tips under tubeMesh so hiding tubeMesh (e.g. dried-out.js) hides both tubes and tips.

@@ -93,7 +93,7 @@ export function eyePiece(E, r, side) {
 // As STYLES in tentacles.js, and: rings, how many to each link of its chain; clear: seen through; vertex, run where a
 // ring is shaped (tC and tS go round it, tR its radius, tWide and tThin its two half-widths, tPush how far it is pushed
 // off its flat side); fragment, before the strike's burn (which covers it): vLimb (0 root to 1 tip, -1 to 1 across),
-// uLimbT its clock, which holds still under Reduce effects, uLimbTip the tip's colour.
+// uLimbT its clock, which holds still under Reduce effects, uLimbTip the tip's colour. What it draws fades with `opacity`.
 // Its lights sit on every third link, seven to a tentacle: limbAt counts them from the root
 const LIGHTS = 'float limbAt = vLimb.x * 6.6667 - 0.3333, limbN = floor(limbAt + 0.5), limbD = limbAt - limbN;';
 export const tentacleStyles = {
@@ -106,7 +106,7 @@ export const tentacleStyles = {
       vec3 light = mix(uLimbTip, vec3(1.0), 0.4 * on);
       diffuseColor.rgb *= 0.3;
       totalEmissiveRadiance = emissive * (0.08 + 0.8 * edge + 0.35 * nerve) + light * (lamp * (0.5 + 2.6 * on) + halo * on * 0.55);
-      diffuseColor.a = saturate(0.1 + 0.6 * edge + 0.25 * nerve + lamp * (0.6 + on) + halo * on * 0.3);
+      diffuseColor.a = opacity * saturate(0.1 + 0.6 * edge + 0.25 * nerve + lamp * (0.6 + on) + halo * on * 0.3);
     }` },
   // the sea's own weed: a dark strap ruffled down both edges, its bladders lit from inside
   kelp: { name: 'Kelp', bead: 1, wide: 1.9, thin: 0.3, twist: Math.PI * 1.3, rings: 3,
@@ -122,7 +122,7 @@ export const tentacleStyles = {
       float pod = exp(-off * off), halo = exp(-off * 0.45), edge = smoothstep(0.6, 1.0, x), rib = 1.0 - smoothstep(0.0, 0.12, x);
       float vein = 0.5 + 0.5 * sin(x * 13.0 - vLimb.x * 170.0), breath = 0.7 + 0.3 * sin(uLimbT * 1.1 - limbN * 0.9 + vTentacleId * 2.4);
       vec3 weed = mix(vec3(0.03, 0.05, 0.018), emissive * 0.12, 0.45);
-      diffuseColor.rgb = weed * (1.0 + 0.2 * vein);
+      diffuseColor.rgb = mix(weed * (1.0 + 0.2 * vein), diffuseColor.rgb, smoothstep(1.0, 0.5, opacity));   // (a Mirage's is as pale as the rest of it)
       totalEmissiveRadiance = weed * (0.2 + 0.1 * vein) + emissive * (0.4 * edge * edge * edge + 0.05 * rib) + mix(emissive, uLimbTip, 0.4) * breath * (pod * (0.4 + 1.1 * nv) + 0.16 * halo);
     }` },
 };
