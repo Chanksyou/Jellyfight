@@ -87,7 +87,7 @@ export const SOUNDS = {
     for (let i = 0; i < k; i++) splinter(c, aside(c, out, rnd(-0.5, 0.5)), t + wide * (i / k) ** 1.4 + rnd(0, 0.012), low * rnd(1, 2.6), (0.4 + 0.2 * hard) * (1 - 0.7 * i / k));
   } },
   // thin ice, or a crust over water, taking weight: a tick underfoot and the crack running away through it, and back
-  'thin-crack': { level: 0.055, reach: 4, gap: 0.12, takes: 3, play(c, out, t, n, hard, take) {
+  'thin-crack': { level: 0.055, reach: 4, gap: 0.12, takes: 3, sure: true, play(c, out, t, n, hard, take) {
     const f = rnd(2700, 3900) * (1.1 - 0.25 * hard), side = rnd(0.3, 0.8) * (Math.random() < 0.5 ? -1 : 1), k = 1 + take + Math.round(hard);
     hiss(c, out, n, t, 4800, 3200, 1.4, 0.012, 0.5);
     for (let i = 0, at = t; i < k; i++, at += rnd(0.05, 0.17)) chirp(c, aside(c, out, side * (i % 2 ? -1 : 1) * (0.3 + 0.7 * i / k)), at, f * rnd(0.75, 1.15), 0.6 / (1 + 0.5 * i));

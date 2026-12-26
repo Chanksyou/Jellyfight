@@ -270,13 +270,28 @@ async function lone(i, h, secs) {
   now(0); for (let t = 0.25; t < secs; t += 0.25) c.suspend(t).then(() => { now(t); c.resume(); }); return (await c.startRendering()).getChannelData(0);
 }
 
+story('shore/nothing-of-the-bed-is-worked-out-in-play', {
+  about: 'Every sample the shore\'s bed plays is worked out when the bed is made. Coming for the first time to a spring, the stacked pools, the reef, the crater, the bones or a river let go works out none, so it costs no hitch; and a cricket stays where it is as the camera turns.',
+  shore: true,
+  setup() { fresh({ bubbles: false }); },
+  play() {
+    const c = new OfflineAudioContext(2, RATE, RATE), A = new Ambience(c, c.destination), here = shore().hears(HERE), Real = window.AudioBuffer; let made = 0; A.once = () => false;
+    const t = performance.now(); A.setAct('shore'); const ms = performance.now() - t; window.AudioBuffer = class extends Real { constructor(o) { super(o); made++; } }; for (const k of ['createBuffer']) { const real = c[k].bind(c); c[k] = (...a) => { made++; return real(...a); }; }
+    const all = Object.fromEntries(Object.keys(here).map((k) => [k, k.endsWith('Side') ? 0.5 : 1])); let started = 0; const real = c.createBufferSource.bind(c); c.createBufferSource = () => { started++; return real(); };
+    for (const k of ['spring', 'pools', 'reef', 'crystals', 'bones', 'rush', 'water', 'woke']) A.update(1 / 60, { ...ROOM, act: 'shore', hears: { ...all, held: 0, hush: 0, bog: 0, spring: 0, pools: 0, reef: 0, crystals: 0, bones: 0, rush: 0, water: 0, woke: 0, [k]: 1 } }, HERE); window.AudioBuffer = Real;
+    const sides = BEDS.shore.map((make) => { const o = new OfflineAudioContext(2, 128, RATE), pans = [], real = o.createStereoPanner.bind(o); o.createStereoPanner = () => { const p = real(), set = p.pan.setTargetAtTime.bind(p.pan); p.pan.setTargetAtTime = (v, ...a) => { pans.at(-1).push(v); return set(v, ...a); }; pans.push([]); return p; }; const L = make(o, o.destination, A.noise), h = { ...all, held: 0, hush: 0, bog: 0, reef: 0, crystals: 0 }; for (let t = 0; t < 60; t += 3) { L.listen({ x: 0, z: 0, rx: 1, rz: 0 }, t, null, h); L.listen({ x: 0, z: 0, rx: -1, rz: 0 }, t, null, h); } return pans; });
+    const turn = sides.slice(8, 11).every((p) => p.some((v) => v.some((q, i) => i && Math.abs(q + v[i - 1]) < 1e-6 && Math.abs(q) > 0.1)));
+    return ok(made === 0 && started >= 3 && turn, round({ made, started, turn, ms }));
+  },
+});
+
 story('shore/small-things-hold-still-for-a-great-shadow', {
-  about: 'While something great goes over, the crickets, the ticking salt and everything small are hushed, and then begin again; the wind and the jelly\'s own steps go on. Nothing of it is left when the jelly is put somewhere else.',
+  about: 'While something great goes over, the crickets, the ticking salt and everything small are hushed, and then begin again; the wind, the jelly\'s own steps and the creak that warns of thin salt go on. Nothing of it is left when the jelly is put somewhere else.',
   shore: true,
   setup() { fresh({ bubbles: false, elites: false }); step(2); },
   async play() {
     const pan = { ...hear(...shore().land.roads[0][60]), gust: 0, lap: 0, her: 0, bog: 0, crystals: 0, pools: 0, reef: 0 }, S = part(), P = G().player.position;
-    const M = mood(), at = (from, to) => { for (let t = from; t < to; t += 0.1) M.tick(0.1, { hears: pan, intensity: 0 }, t); return M.hush; }, may = (w, t) => M.lets(w, t, 0.5), before = may('scuttle-run', 0) && may('great-shadow', 0), under = at(0, 1.5), held = !may('scuttle-run', 1.5) && !may('shell-tap', 1.5) && may('salt-step', 1.5) && may('great-call', 1.5), after = at(1.5, 9), again = may('scuttle-run', 9);
+    const M = mood(), at = (from, to) => { for (let t = from; t < to; t += 0.1) M.tick(0.1, { hears: pan, intensity: 0 }, t); return M.hush; }, may = (w, t) => M.lets(w, t, 0.5), before = may('scuttle-run', 0) && may('great-shadow', 0), under = at(0, 1.5), held = !may('scuttle-run', 1.5) && !may('shell-tap', 1.5) && may('salt-step', 1.5) && may('thin-crack', 1.5) && may('great-call', 1.5), after = at(1.5, 9), again = may('scuttle-run', 9);
     // each layer alone, with and without: which are gone, and which go on? (the wind, the surf and the water at the edge are the first, sixth and seventh)
     const kept = []; for (const i of BEDS.shore.keys()) { const [free, hush] = await Promise.all([0, 1].map((k) => lone(i, { ...pan, calm: 1, wide: 1, hush: k }, 16))), l = level(free, RATE, free.length); if (l > 1e-5) kept.push([i, level(hush, RATE, hush.length) / l]); }
     const gone = kept.filter(([, k]) => k < 0.05).map(([i]) => i), quiet = gone.length >= 4 && [0, 5, 6].every((i) => kept.some(([q, k]) => q === i && k > 0.9));

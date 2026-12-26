@@ -204,16 +204,16 @@ const SURF = (c, out) => {
 };
 // The places. All that has a note here has it out of one scale, the wind's too: B flat, C, E flat, F, G, and round again
 export const SCALE = [466, 523, 622, 698, 784, 932, 1047, 1245, 1397, 1568];
-// Some seconds of small things, worked out once: `fill(d, R)` puts them in, d the two ears, R samples a second. However many there are they cost one voice. The end runs over into the start, and it is
+// Some seconds of small things, worked out once, when the bed is made and not in play (it takes a frame or more): `fill(d, R)` puts them in, d the two ears, R samples a second. However many there are they cost one voice. The end runs over into the start, and it is
 // played now a little faster, now slower (drift), so that it never comes round the same
 const worked = (secs, fill, f0, level, how, side, drift = 0.12, R = 24000) => {
-  let b = null;
-  return near((c, to) => {
-    if (!b) { b = new AudioBuffer({ numberOfChannels: 2, length: Math.round(R * secs), sampleRate: R }); fill([b.getChannelData(0), b.getChannelData(1)], R); }
+  let b = null; const ready = () => { if (!b) { b = new AudioBuffer({ numberOfChannels: 2, length: Math.round(R * secs), sampleRate: R }); fill([b.getChannelData(0), b.getChannelData(1)], R); } };
+  const layer = near((c, to) => {
     const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), o = drift && c.createOscillator(); s.buffer = b; s.loop = true; f.type = 'lowpass'; f.frequency.value = f0; f.Q.value = -3; g.gain.value = level;
     s.connect(f).connect(g).connect(to); s.start(0, rnd() * (secs - 0.1)); if (o) { const by = c.createGain(); o.frequency.value = 0.07; by.gain.value = drift; o.connect(by).connect(s.playbackRate); o.start(); }
     return { stop: (at) => { s.stop(at); o && o.stop(at); } };
   }, how, side);
+  return (c, out, n) => { ready(); return layer(c, out, n); };
 };
 // one ringing thing in it: from sample `at`, `hz` bending up by `bend`, dying in `l` samples; p: which ear, 0..1
 const struck = ([a, b], R, at, hz, l, k, bend, p, soft = 20) => { const m = Math.floor(l * 5), fade = Math.exp(-1 / l), w = 6.2832 * hz / R; for (let j = 0; j < m; j++, k *= fade) { const v = k * Math.min(1, j / soft) * Math.sin(w * j * (1 + bend * j / m)), i = (at + j) % a.length; a[i] += v * (1 - p) * 1.4; b[i] += v * p * 1.4; } };
@@ -229,9 +229,9 @@ const LAPS = (d, R) => {
 };
 // the salt drying: single dry ticks high up, all round, and now and then two or three together
 const TICKING = (d, R) => { for (let i = 0; i < 70; i++) { const at = Math.floor(rnd() * d[0].length), p = rnd(), hz = 2600 + 4600 * rnd(); for (let j = 0, k = rnd() < 0.2 ? 3 : 1; j < k; j++) struck(d, R, at + Math.floor(j * R * (0.02 + 0.05 * rnd())), hz * (0.9 + 0.2 * rnd()), (0.0006 + 0.0012 * rnd()) * R, 0.45 + 0.35 * rnd(), 0, p, 3); } };
-// a salt cricket: eight chirps, each three or four quick strokes, over and over; but it sings for a while and rests for a while, never twice as long, and stops with a bug by. (gap: s from chirp to chirp; own: its turn)
-const cricket = (hz, gap, own, level, side) => worked(8 * gap, (d, R) => { for (let i = 0; i < 8; i++) for (let q = 0, m = 3 + (i * 5 + own) % 2; q < m; q++) struck(d, R, Math.floor(((i + 0.03 * nth(i + own)) * gap + q * 0.027) * R), hz * (1 + 0.004 * q), 0.0042 * R, (0.5 + 0.17 * q) * (0.75 + 0.25 * nth(i * 3 + own)), 0, 0.5, 90); }, 7000, level,
-  (h, t) => { const k = Math.sin(t * 0.61 + own) + Math.sin(t * 0.271 + own * 2.3) + 0.7 * Math.sin(t * 0.113 + own * 5) - 0.1; return (0.12 + 0.88 * h.calm) * (1 - 0.7 * h.bog) * (1 - 0.8 * h.crystals) * small(h) * still(h) * Math.min(1, Math.max(0, k * 2)); }, () => side, 0, 12000);
+// a salt cricket: eight chirps, each three or four quick strokes, over and over; but it sings for a while and rests for a while, never twice as long, and stops with a bug by. (gap: s from chirp to chirp; own: its turn; x, z: which way it lies, so that it stays there as the camera turns)
+const cricket = (hz, gap, own, level, x, z) => worked(8 * gap, (d, R) => { for (let i = 0; i < 8; i++) for (let q = 0, m = 3 + (i * 5 + own) % 2; q < m; q++) struck(d, R, Math.floor(((i + 0.03 * nth(i + own)) * gap + q * 0.027) * R), hz * (1 + 0.004 * q), 0.0042 * R, (0.5 + 0.17 * q) * (0.75 + 0.25 * nth(i * 3 + own)), 0, 0.5, 90); }, 7000, level,
+  (h, t) => { const k = Math.sin(t * 0.61 + own) + Math.sin(t * 0.271 + own * 2.3) + 0.7 * Math.sin(t * 0.113 + own * 5) - 0.1; return (0.12 + 0.88 * h.calm) * (1 - 0.7 * h.bog) * (1 - 0.8 * h.crystals) * small(h) * still(h) * Math.min(1, Math.max(0, k * 2)); }, (h, p) => p.rx * x + p.rz * z, 0, 12000);
 // where the water has a sound of its own, what any water has steps back
 const plain = (h) => 1 - 0.7 * Math.max(h.pools, 0.6 * h.reef, h.crystals), alone = (h) => h.spring * plain(h) * still(h);
 // Glass, down in the crater: long notes, each swelling and dying in a time of its own, so that no two chords are the same; and under them two so close that they turn slowly against each other
@@ -270,7 +270,7 @@ const SHORE = [
   SURF,
   worked(11, LAPS, 5200, 0.14, (h) => (0.18 + 0.82 * h.lap) * plain(h) * still(h) * (1 - 0.7 * h.bones), (h) => h.lapSide, 0.12, 16000),   // water, never far off, and loud beside it
   worked(9, TICKING, 9000, 0.13, (h) => (1 - 0.8 * h.awake) * (1 - h.bones) * (0.35 + 0.65 * h.gust) * small(h) * still(h), () => 0),
-  cricket(3136, 0.47, 1, 0.11, -1.2), cricket(3729, 0.61, 4, 0.09, 1.3), cricket(2793, 0.74, 8, 0.07, 0.5),   // (F, G and A flat, high up)
+  cricket(3136, 0.47, 1, 0.11, -1.2, 0.3), cricket(3729, 0.61, 4, 0.09, 1.1, 0.7), cricket(2793, 0.74, 8, 0.07, 0.4, -1.2),   // (F, G and A flat, high up)
   ...RIVER.map((layer) => asNeeded(layer, (h) => h.water)),
   near(air('bandpass', 620, 0.4, 0.17, 0.071, 0.3), (h) => h.woke * still(h), () => 0),   // water everywhere, a long way off: more with every third that wakes
   near(air('lowpass', 460, 0.6, 0.26, 0.83, 0.18), (h) => h.rush, (h) => h.rushSide), near(air('bandpass', 1700, 0.5, 0.2, 2.1, 0.25), (h) => h.rush * h.rush, (h) => h.rushSide),   // a river let go, coming: its weight, and its foam
