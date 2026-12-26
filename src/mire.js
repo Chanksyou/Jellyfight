@@ -241,7 +241,7 @@ class Mire {
   sour(x, z) { return this.deep(x, z) > 0 ? smooth(SPILL - 0.12, SPILL + 0.12, this.land.sour(x, z) * (1 - this.uniforms.uFall.value.y)) : 0; }
 
   makeStage() {
-    const { at, slope, shore } = this.land, spots = [], random = this.random, { music, track, toughness, eliteHp } = STAGE2, { id, duration, clock, treasures, power, xpMult } = STAGE1, { start } = this;
+    const { at, slope, shore } = this.land, spots = [], random = this.random, { duration, clock, music, track, treasures, toughness, bugs, xpMult, eliteHp } = STAGE2, { id, power } = STAGE1, { start } = this;
     const flat = (x, z) => { for (let i = 0; i < 8; i++) if (Math.abs(at(x + Math.cos(i * TAU / 8) * 0.05, z + Math.sin(i * TAU / 8) * 0.05) - at(x, z)) > 0.014) return false; return true; };
     for (let t = 0; t < 9000 && spots.length < 16; t++) {
       const x = (random() * 2 - 1) * (PLAY - 0.2), z = (random() * 2 - 1) * (PLAY - 0.2);
@@ -249,7 +249,7 @@ class Mire {
       spots.push({ at: [x, at(x, z), z], label: at(x, z) > 0.2 ? 'on high ground' : shore(x, z) < 0.25 ? 'by the water' : 'on a ridge', area: `${x > 0 ? 'east' : 'west'} ${z > 0 ? 'south' : 'north'}` });
     }
     return {
-      id, duration, clock, music, track, treasures, toughness, power, xpMult, eliteHp,
+      id, duration, clock, music, track, treasures, toughness, power, bugs, xpMult, eliteHp,   // as long as the apartment's act 2, and paced as it is
       name: 'The Sourmere', subtitle: 'A test world', rooms: ['Mire'], parts: [],
       test: true,                          // never saved, never scored: every run here is a dev run (run.js)
       wading: (p) => { const d = this.deep(p.x, p.z); return (d > 0.012 && p.y < this.level(p.x, p.z) - 0.008 && this.sour(p.x, p.z) < 0.3) || (d <= 0 && at(p.x, p.z) > 0 && this.land.water(p.x, p.z) > 0.012); },   // slower in clean water; never in sour, which hurts instead

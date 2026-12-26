@@ -2942,7 +2942,7 @@ export const sfx = {
     if (!ready() || !gap('stillStir', 1500)) return; const j = jitter(0.05);
     quieter(0.45 + 0.55 * k, () => { swell('sine', [44 * j, (50 + 8 * k) * j, 41 * j], 2.6, 0.5, { peak: 0.45, out: depth(0.09 + 0.1 * k, 210) }); groan([78 * j, (96 + 30 * k) * j, 74 * j], 2.6, 0.2, { peak: 0.45, shell: 560 }); swell('noise', [500 * j, 900 * j, 450 * j], 2.4, 0.11, { peak: 0.45, q: 0.9 }); swell('noise', [4200, 3000], 1.1, 0.03, { delay: 0.9, peak: 0.2, q: 0.8 }); patter(5, 0.9, 1.1, 0.03); });
   },
-  stillIn(secs = 2.5) {   // 5:00: it draws one breath in, through all its empty shell: a hollow wind that climbs, salt running in after it; stops dead at secs
+  stillIn(secs = 2.5) {   // the night's end: it draws one breath in, through all its empty shell: a hollow wind that climbs, salt running in after it; stops dead at secs
     if (!ready() || !gap('stillIn', 1000)) return; const j = jitter(0.03), d = Math.max(0.4, secs), peak = 1 - 0.05 / d; makeRoom(d + 0.3);
     swell('noise', [380 * j, 700 * j, 1500 * j], d, 0.42, { peak, q: 5 }); swell('noise', [900 * j, 1500 * j, 2700 * j], d, 0.2, { peak, q: 7 }); swell('noise', [3400, 6000], d, 0.05, { peak, q: 0.8 }); groan([74 * j, 82 * j, 123 * j], d, 0.1, { peak });
   },
@@ -3194,7 +3194,7 @@ export const sfx = {
   // off, mud, breath and glass lamps, all round the Elderbell's note, D: minor while she is sick, opening to major as she heals.
   // Her attacks and their tells are dry and mostly above 400 Hz; what is sad or kind rings. All synthesized: no pack has a role for her
   // yet, and check.mjs refuses a role no pack has, so each one's sample line (role under-hush for underHush) goes in after its guard with its pack.
-  underHush() {   // 5:00: everything stops. One enormous soft breath in (2.2 s), then the floor drops out, and nothing (3.3 s in all)
+  underHush() {   // the night's end: everything stops. One enormous soft breath in (2.2 s), then the floor drops out, and nothing (3.3 s in all)
     if (!ready() || !gap('underHush', 3000)) return; const j = jitter(0.03); makeRoom(3.3);
     swell('noise', [320 * j, 800 * j, 2400 * j], 2.2, 0.26, { peak: 0.93, q: 1.1 }); swell('noise', [2400 * j, 5200 * j], 2.2, 0.06, { peak: 0.93, q: 0.8 });
     swell('sine', [294 * j, 440 * j], 2.2, 0.03, { peak: 0.95 }); swell('sine', [587 * j, 880 * j], 2.2, 0.02, { peak: 0.95 });
