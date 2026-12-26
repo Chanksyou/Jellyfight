@@ -34,7 +34,7 @@ import { IS_TOUCH } from './touch.js';
 
 const TAU = Math.PI * 2, { sin, cos, hypot, atan2, abs, PI, max, min, exp, floor, sqrt, random, round } = Math, clamp = THREE.MathUtils.clamp, mix = THREE.MathUtils.lerp;
 export const STAND = { ...REST, ahead: 0, aside: 0, look: 1, eye: 1, breath: 0 }, CH = Object.keys(STAND).filter((q) => !['x', 'z', 'yaw', 'over', 's'].includes(q));      // ahead, aside: its body off its feet; look: how much its head follows you; eye: 1 one side of its head to you, 0 its face; breath: how hard it breathes
-const TRUNK = SEG * (HIPS - CHEST) * SIZE, NOSE = 0.158 * SIZE, DROP = 0.15, STEP = 0.05, CLEAR = 0.13, HEX = 0.085, INLAND = 0.40, SPRINGS = ['tip', 'lean', 'wave', 'toss'];     // from its shoulders to its hips, and its chest to its nose; how far off its own ground what it throws along the rock still reaches; the most the ground may rise or fall under it, and how far round it that is asked (m); a column's middle to its corner; how far in from an edge all of it is on the rock, its back to the drop
+const TRUNK = SEG * (HIPS - CHEST) * SIZE, NOSE = 0.158 * SIZE, DROP = 0.15, STEP = 0.05, LEVEL = 0.055, CLEAR = 0.13, HEX = 0.085, INLAND = 0.40, SPRINGS = ['tip', 'lean', 'wave', 'toss'];     // from its shoulders to its hips, and its chest to its nose; how far off its own ground what it throws along the rock still reaches; the most the ground may rise or fall under it, and how far round it that is asked; how far off its spot's own height it ever stands (m); a column's middle to its corner; how far in from an edge all of it is on the rock, its back to the drop
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _w = new THREE.Vector3(), _dir = new THREE.Vector3(), _hot = new THREE.Color(), NONE = {}, BACKS = new Set(['stand', 'wake', 'show', 'hold', 'spent', 'dazed', 'leap', 'bite']);      // when it is free to shift its feet
 
 // ------------------------------------------------------------------ what it does between attacks
@@ -93,7 +93,7 @@ export class Holdfast {
   // ---- the rock under it
   // is there level ground under all of it at (x, z), and nothing standing there?
   open(x, z, r = CLEAR) {
-    const J = this.jungle, L = J.land, X = this.home.x + x, Z = this.home.z + z, y = L.at(X, Z); if (abs(y - this.home.y) > 0.16) return false;
+    const J = this.jungle, L = J.land, X = this.home.x + x, Z = this.home.z + z, y = L.at(X, Z); if (abs(y - this.home.y) > LEVEL) return false;
     for (let i = 0; i < 8; i++) if (abs(L.at(X + sin(i * PI / 4) * r, Z + cos(i * PI / 4) * r) - y) > STEP) return false;
     const R = J.rooted || []; for (let i = 0; i < R.length; i++) { const p = R[i], a = p.x - X, b = p.z - Z, c = p.r + 0.075; if (a * a + b * b < c * c) return false; } return true;
   }
@@ -107,7 +107,7 @@ export class Holdfast {
     let d = 0; for (; d < far; d += 0.03) if (!this.clear(this.x + dx * (d + 0.03), this.z + dz * (d + 0.03), stop)) break;
     if (d < far - 0.03) return { d, stop: null }; return { d: far, stop };
   }
-  clear(x, z, but) { const L = this.jungle.land, X = this.home.x + x, Z = this.home.z + z, y = L.at(X, Z); if (abs(y - this.home.y) > 0.16) return false; for (let i = 0; i < 6; i++) if (abs(L.at(X + sin(i * PI / 3) * 0.07, Z + cos(i * PI / 3) * 0.07) - y) > STEP) return false; return !this.jungle.rooted?.some((p) => (!but || hypot(p.x - but.x, p.z - but.z) > 0.2) && hypot(p.x - X, p.z - Z) < p.r + 0.05); }
+  clear(x, z, but) { const L = this.jungle.land, X = this.home.x + x, Z = this.home.z + z, y = L.at(X, Z); if (abs(y - this.home.y) > LEVEL) return false; for (let i = 0; i < 6; i++) if (abs(L.at(X + sin(i * PI / 3) * 0.07, Z + cos(i * PI / 3) * 0.07) - y) > STEP) return false; return !this.jungle.rooted?.some((p) => (!but || hypot(p.x - but.x, p.z - but.z) > 0.2) && hypot(p.x - X, p.z - Z) < p.r + 0.05); }
   // the edges it can go over: all along the two sides where the rock falls to the sea, from its spot as it is walked. { x, z (from its spot), nx, nz, y }
   findEdges() {
     const T = this.stair, L = this.jungle.land, H = this.home, out = []; for (const [nx, nz] of [[T.sx, 0], [0, T.sz]]) for (let k = -0.7; k <= 0.71; k += 0.1) { const x0 = abs(nz) * k, z0 = abs(nx) * k; let d = 0; while (d < 1.6 && L.at(H.x + x0 + nx * (d + 0.02), H.z + z0 + nz * (d + 0.02)) > H.y - 0.14) d += 0.02;
