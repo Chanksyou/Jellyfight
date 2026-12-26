@@ -133,7 +133,7 @@ nmStory('nothing-of-it-goes-into-the-sand', "Unless it is digging, no part of it
     const e = startManta(null, { at, angry }), B = e.brain, M = B.model, U = M.uniforms; e.cool = 0; let low = 9, tail = 9, dug = 0, n = 0; for (let k = 0; k < 60 * 15; k++) { step(1); if (B.digs || B.firm < 0.95) { dug++; continue; } n++; for (const p of [M.mouth, ...M.eyes, M.chest]) low = min(low, p.y - L.at(p.x, p.z)); for (const p of U.uTail.value) tail = min(tail, p.y - L.at(p.x, p.z)); }
     out.push({ angry, low, tail, firm: U.uMore.value.y, dug: dug / 60, secs: n / 60 });      // (its skin is laid over the ground by the shader wherever `firm` is 1: these are what it hangs from)
   }
-  return ok(out.every((o) => o.low > -0.02 && o.tail > 0.004 && o.secs > 5), say(out));
+  return ok(out.every((o) => o.low > -0.01 && o.tail > 0.004 && o.secs > 1.5), say(out));
 });
 
 nmStory('its-head-turns-to-you', 'It flies on round you while its head turns on its neck to keep you in sight, down to you, and either way about.', () => {

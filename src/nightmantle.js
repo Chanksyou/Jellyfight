@@ -258,7 +258,7 @@ export class Nightmantle {
   // Breach: under, away to where it has room, and up: it hangs over you spread out, and comes down flat
   breachStart(S) {
     const again = this.round > 0, w = again ? S.again : this.e.angry ? S.angryWindup : S.windup, end = w + 0.12; this.when = { w, up: w * 0.36, lock: w * S.lock }; this.aim = null; const under = this.e.angry ? 0.09 : UNDER;
-    this.play('breach', end, { y: [[0, this.base.y], [w * 0.1, this.base.y + 0.03], [w * 0.28, under], [w * 0.36, under], [w * 0.7, S.high, 'out'], [w * 0.8, S.high + 0.015], [w, 0.03, 'in'], [end, 0.014]], pitch: [[0, 0], [w * 0.1, 0.2], [w * 0.24, -0.7], [w * 0.36, 0.9, 'out'], [w * 0.55, 1.1], [w * 0.78, 0.12], [w, -0.05], [end, 0]], roll: [[w * 0.36, 0], [w * 0.6, 0.35 * this.side], [w * 0.85, 0]],
+    this.play('breach', end, { y: [[0, this.base.y], [w * 0.1, this.base.y + 0.03], [w * 0.28, under], [w * 0.36, under], [w * 0.7, S.high, 'out'], [w * 0.8, S.high + 0.015], [w, 0.045, 'in'], [end, 0.026]], pitch: [[0, 0], [w * 0.1, 0.2], [w * 0.24, -0.7], [w * 0.36, 0.9, 'out'], [w * 0.55, 1.1], [w * 0.78, 0.12], [w, -0.05], [end, 0]], roll: [[w * 0.36, 0], [w * 0.6, 0.35 * this.side], [w * 0.85, 0]],
       flap: [[0, 0.1], [w * 0.1, 0.6, 'out'], [w * 0.28, -0.3], [w * 0.36, 0.5], [w * 0.5, -0.75, 'out'], [w * 0.72, 0.25], [w * 0.85, 0.12], [w, 0.55, 'in'], [end, -0.08, 'out']], amp: [[0, 0.2], [w * 0.15, 0]], curl: [[0, 0.3], [w * 0.5, -0.4], [w * 0.75, 0.15], [w, 0.6], [end, 0]], arch: [[0, 0], [w * 0.36, 0.6], [w * 0.65, -0.9], [w * 0.8, 0.2], [w, 0.7], [end, -0.2]],
       dawn: [[0, 0.7], [w * 0.36, 0.5], [w * 0.5, 1.6, 'out'], [w - 0.2, 1.1], [w - 0.06, 0.05], [w, 0.05], [end, 1.6, 'out']], mouth: [[0, 0.1], [w * 0.4, 0.9, 'out'], [w * 0.8, 0.5], [w, 0.2], [end, 0.8]], lobe: [[0, 0.3], [w * 0.3, 1], [w * 0.5, -0.4], [w, 0.4]], ty: [[w * 0.36, 0], [w * 0.6, 0.6 * this.side], [w * 0.9, 0]], tl: [[0, 0], [w * 0.7, -0.4], [w, 0.7], [end, 0.4]] }, 0.1);
     if (!this.e.angry) this.say('under');
@@ -266,7 +266,7 @@ export class Nightmantle {
   breach(S) {
     const t = this.t, dt = this.dt, { w, up, lock } = this.when;
     if (!this.aim || t < lock) { const T = this.landing(this.inside(this.px, this.pz, _i, ROAM + 0.05), S.radius), a = atan2(this.x - T.x, this.z - T.z); this.aim = { x: T.x, z: T.z, a: this.aim?.a ?? a }; }
-    const A = this.aim;
+    const A = this.aim; if (t > w - 0.12) this.chin = max(this.chin, 0.45 * smooth(w - 0.12, w + 0.04, t));      // (it lands on its chest: its head whips up, not into the sand)
     if (t < w) {
       this.warnA ||= this.circle(A.x, A.z, S.radius); this.place(this.warnA, A.x, A.z); this.fill(this.warnA, t / w);
       if (t < up) { this.inside(A.x + sin(A.a) * S.back, A.z + cos(A.a) * S.back, _i, ROAM + 0.1); this.slide(_i.x, _i.z, 1.3, dt); this.turnTo(A.a + PI, 10, dt, 10); if (!this.e.angry) { this.sand.lay(this.x, this.z, this.yaw, 0.42, 0.42); this.mound(); } this.x0 = this.x; this.z0 = this.z; }
