@@ -16,7 +16,7 @@ export class AcidLooks {
   constructor(scene, fx) {
     Object.assign(this, { scene, fx });
     this.mesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({
-      color: LOOK.color('acid-drop', '#7aff2a'), emissive: LOOK.color('acid-drop-glow', '#2aa800'), emissiveIntensity: 0.9,
+      color: LOOK.color('acid-drop', '#35f08c'), emissive: LOOK.color('acid-drop-glow', '#00935a'), emissiveIntensity: 0.9,
       roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.9,
     }), DROPS);
     this.mesh.name = 'Acid drops'; this.mesh.frustumCulled = false; this.mesh.userData.noCollide = true;
@@ -25,9 +25,9 @@ export class AcidLooks {
     this.next = 0; this.busy = false;
     scene.add(this.mesh);
     // the goo a melting bug turns into: one shared material, the real ones put back after
-    this.gooMat = new THREE.MeshStandardMaterial({ color: LOOK.color('acid-goo', '#5aff1a'), emissive: LOOK.color('acid-drop-glow', '#2aa800'), emissiveIntensity: 1, roughness: 0.1, transparent: true, opacity: 0.85 });
+    this.gooMat = new THREE.MeshStandardMaterial({ color: LOOK.color('acid-goo', '#28f08c'), emissive: LOOK.color('acid-drop-glow', '#00935a'), emissiveIntensity: 1, roughness: 0.1, transparent: true, opacity: 0.85 });
     this.melts = [];
-    this.spot = LOOK.color('acid-spot', '#3aff00');
+    this.spot = LOOK.color('acid-spot', '#1ce58a');
   }
 
   // n drops from pos at about `speed` m/s, up and out, falling onto `floor`, each about `size` m across
@@ -88,7 +88,7 @@ export class AcidLooks {
       if (k === 1) { this.free(c); this.melts.splice(i, 1); }
     }
   }
-  spotColor() { return (this._sc ||= new THREE.Color(LOOK.color('acid-fizz', '#b8ff6a'))); }
+  spotColor() { return (this._sc ||= new THREE.Color(LOOK.color('acid-fizz', '#a8ffd4'))); }
 
   get live() { return this.list.filter((d) => d.life).length + this.melts.length; }
 
