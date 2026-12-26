@@ -232,7 +232,7 @@ export class Broodkeeper {
       if (laneHits(from, _dir, L.len, S.width, S.height, this.P, this.jelly)) { this.caught = true; const d = (this.px - L.x) * L.dx + (this.pz - L.z) * L.dz, v = S.pull * smooth(0.02, 0.16, d); this.owner.pull = (this.pulling ||= new THREE.Vector3()).set(-L.dx * v, 0, -L.dz * v); }      // (to his mouth, and no further)
     }
     if (this.now(h)) {
-      L.warn = this.drop(L.warn); this.sound('brood-snap', 1); juice.feel('impact-big'); const on = this.lunge, m = this.spot(L.x + L.dx * (0.08 + on * 0.7), L.z + L.dz * (0.08 + on * 0.7), _a, 0.06); this.owner.fx.impact(m, this.color, 0.055, 18); this.blow(0.7);
+      L.warn = this.drop(L.warn); this.sound('brood-snap', 1); juice.feel('impact-big'); const on = this.lunge, m = this.spot(L.x + L.dx * (0.08 + on * 0.7), L.z + L.dz * (0.08 + on * 0.7), _a, 0.06); this.owner.fx.impact(m, this.color, 0.085, 24); for (let i = 0; i < 10; i++) { const a = this.aim + (i - 4.5) * 0.28; this.streak(m, sin(a) * 1.3, cos(a) * 1.3, 0.02, 0.28, 0.2); } this.blow(0.7);
       from.addScaledVector(_dir, -0.1); if (laneHits(from, _dir, min(L.len, S.snap) + 0.1, S.width, S.height, this.P, this.jelly)) this.struck(S.dmg, this.spot(this.x, this.z, _c), S.knock); this.quake(L.x + L.dx * on, L.z + L.dz * on, 1.1); this.dust(L.x + L.dx * on, L.z + L.dz * on, 8, 0.6);
     }
     if (t < end) return false; if (++this.round < (this.e.angry ? S.angryTimes : 1)) { this.sipStart(S); return false; } return true;
@@ -257,8 +257,8 @@ export class Broodkeeper {
       if (this.now(L.from + 0.001) || (L.i === 0 && !L.geo)) { L.a = this.toward; const off = 0.06; L.x = this.x + sin(L.a) * off; L.z = this.z + cos(L.a) * off; L.dx = sin(L.a); L.dz = cos(L.a); L.geo = this.cutLane('lash' + (L.i % 2), L.x, L.z, L.dx, L.dz, S.width, S.length); L.len = L.geo.len; L.warn = this.warn('lane', L.x, L.z, L.geo, this.tele('strip'), _a.set(S.width, 1, L.len), _c.set(S.width, S.height, L.len), L.a); this.sound('brood-coil', min(1, 0.25 + 0.2 * L.i)); }
       if (L.warn && t < L.at) this.fill(L.warn, (t - L.from) / (L.at - L.from));
       if (this.now(L.at)) {
-        L.warn = this.drop(L.warn); this.sound('brood-crack', 1); juice.feel('impact-big'); this.blow(0.9); const hit = min(L.len, 0.4); this.owner.fx.impact(this.spot(L.x + L.dx * hit, L.z + L.dz * hit, _a, 0.03), this.color, 0.06, 20);
-        for (let i = 0; i < 14; i++) { const d = L.len * i / 14, s = (Math.random() - 0.5) * S.width; this.streak(this.spot(L.x + L.dx * d + L.dz * s, L.z + L.dz * d - L.dx * s, _a, 0.015), L.dx * 1.8, L.dz * 1.8, 0.016, 0.26, 0.35 * Math.random()); if (i % 3 === 0) { this.dust(L.x + L.dx * d, L.z + L.dz * d, 5, 0.6); this.quake(L.x + L.dx * d, L.z + L.dz * d, 1.1); } }
+        L.warn = this.drop(L.warn); this.sound('brood-crack', 1); juice.feel('impact-big'); this.blow(0.9); const hit = min(L.len, 0.4); this.owner.fx.impact(this.spot(L.x + L.dx * hit, L.z + L.dz * hit, _a, 0.03), this.color, 0.10, 26); this.owner.fx.puff(this.spot(L.x + L.dx * hit, L.z + L.dz * hit, _a, 0.02), LOOK.color('broodkeeper-puff', '#c9a99a'), 0.16, 0.5, 0.4);
+        for (let i = 0; i < 26; i++) { const d = L.len * i / 26, s = (Math.random() - 0.5) * S.width; this.streak(this.spot(L.x + L.dx * d + L.dz * s, L.z + L.dz * d - L.dx * s, _a, 0.015), L.dx * 1.8, L.dz * 1.8, 0.024, 0.34, 0.5 * Math.random()); if (i % 3 === 0) { this.dust(L.x + L.dx * d, L.z + L.dz * d, 5, 0.6); this.quake(L.x + L.dx * d, L.z + L.dz * d, 1.1); } }
         if (laneHits(this.spot(L.x, L.z, _b), _dir.set(L.dx, 0, L.dz), L.len, S.width, S.height, this.P, this.jelly)) this.struck(S.dmg, this.spot(this.x, this.z, _c), S.knock);
         this.vx += L.dx * 0.25; this.vz += L.dz * 0.25; this.vh = -0.4;
       }
