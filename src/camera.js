@@ -465,7 +465,7 @@ export class ThirdPersonCamera {
     this.clearBacks(!this.hills && dist < c.clearMin + 1e-3);   // (open land is never between them, and a piece of it not drawn is a hole in the map)
     const aim = k ? (F.ahead || 0) * k : 0, squeezed = k * this.pull / this.currentDistance;
     this.wide = k ? (F.wide || 0) * squeezed : 0;
-    if (aim) this.camera.lookAt(this._ray.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)).multiplyScalar(aim).add(this.focus).setY(this.focus.y + (F.rise || 0) * squeezed));
+    if (aim) this.camera.lookAt(this._ray.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)).multiplyScalar(aim).add(this.focus).setY(this.focus.y + (F.rise || 0) * squeezed + (F.up || 0) * k));
     else this.camera.lookAt(this.focus);
     this.findOver(this.camera.position);
     this.fade(dt);

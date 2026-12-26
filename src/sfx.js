@@ -297,7 +297,7 @@ function warnRoom() {
   g.linearRampToValueAtTime(1, holdEnd + release);
 }
 // deep: how far down the music and the rest go (1: a Warning's dip; more: nearly out, for the Stillclaw's roar and hush)
-function makeRoom(duration = 0.3, deep = 1) {
+export function makeRoom(duration = 0.3, deep = 1) {
   const t = now(), end = t + duration;
   if (end <= recoverAt) return;
   recoverAt = end;
