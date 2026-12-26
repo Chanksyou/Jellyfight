@@ -786,7 +786,7 @@ class Rosewades {
     camera.updateMatrixWorld(); _view.setFromProjectionMatrix(_vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth); const C = camera.position, { near, far, likeness, shades } = this;
     let n = 0, f_ = 0, g = 0, l = 0, s = 0; for (const a of this.birds) a.off = hypot(a.x - C.x, a.y + 0.25 * BIG - C.y, a.z - C.z);
     for (const a of this.order.sort((a, b) => a.off - b.off)) {
-      this.write(a, n); _ball.center.copy(a.at).y -= 0.1 * BIG; _ball.radius = 0.42 * BIG; const seen = _view.intersectsSphere(_ball), over = a.y - a.level; _ball.center.y = 2 * a.level - a.at.y; const down = a.off < 5.5 && _view.intersectsSphere(_ball); _ball.center.copy(a.at); _ball.radius = 1.25 * BIG; const cast = a.off < 4 && a.y - this.land.at(a.x, a.z) < 0.3 && _view.intersectsSphere(_ball);
+      this.write(a, n); _ball.center.copy(a.at).y -= 0.1 * BIG; _ball.radius = 0.42 * BIG; const seen = _view.intersectsSphere(_ball), over = a.y - a.level; _ball.center.y = 2 * a.level - a.at.y; const down = a.off < (high ? 5.5 : 4.5) && _view.intersectsSphere(_ball); _ball.center.copy(a.at); _ball.radius = 1.25 * BIG; const cast = a.off < 4 && a.y - this.land.at(a.x, a.z) < 0.3 && _view.intersectsSphere(_ball);
       if (seen) { if (f_ < (low ? 1 : high ? 3 : 2) && a.off < 2.6 * BIG) near.row.array[f_++] = n; else far.row.array[g++] = n; } if (down) likeness.row.array[l++] = n; if (cast && !low) shades.row.array[s++] = n;
       if (seen || down || cast) n++;
     }

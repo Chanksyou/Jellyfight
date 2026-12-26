@@ -95,7 +95,7 @@ story('shore/what-sits-on-the-lips-minds-the-jelly', {
 
 story('shore/fry-and-skippers-live-in-the-brine-too', {
   about: 'Half of the glass fry and half of the skippers live out in the brine, by whatever pool the player is near: the fry one shoal in water, the skippers on its edge, and they jump clear over a corner of it when the jelly comes. In the first minute of a run some are in the picture, and none is set down, or taken away, where it is seen.',
-  shore: true, setup() { fresh({ waves: true, bubbles: true }); G().tpc.pitch = 1.05; },
+  shore: true, setup() { fresh({ waves: true, bubbles: true }); G().tpc.pitch = 1.05; shore().sleep(); },
   play() {
     const M = shore(), L = M.land, { life } = part(), P = G().player.position, all = [...life.fry, ...life.skips].filter((q) => q.out), was = all.map((q) => [q.x, q.z, false]), go = walker(); let jumps = 0, seen = 0, dry = 0, wide = 0, hops = 0, n = 0, close = 0;
     for (let i = 0; i < 60 * 60; i++) {

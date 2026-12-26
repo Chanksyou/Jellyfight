@@ -159,7 +159,7 @@ story('shore/small-life-new-night', {
 
 // the first minute of a run, the jelly on its way along the roads: `each(seconds)` after every step
 const minute = (secs, each) => { const go = walker(); for (let i = 1; i <= secs * 60; i++) { go(); each(i / 60, i); } };
-const normal = () => { fresh({ waves: true, bubbles: true }); G().tpc.pitch = 1.05; };
+const normal = () => { fresh({ waves: true, bubbles: true }); G().tpc.pitch = 1.05; shore().sleep(); };      // (a new night sets them all down again: before the story looks, not in its first frame)
 
 story('shore/shellkin-are-where-the-player-is', {
   about: 'In the first minute of a normal run, every river asleep and the bugs coming, there are Shellkin out in the open in the picture for most of the time, wherever the jelly goes, and they walk there in families, one behind another. None is ever set down, or taken away, where it is seen.',
