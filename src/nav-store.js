@@ -33,7 +33,7 @@ class Hash {
 export const SOURCES = ['src/bug-nav.js', 'src/bug-climb.js', 'src/collision.js', 'vendor/three-mesh-bvh.module.js'].map(fileUrl);
 export function codeKey(texts) {
   const h = new Hash();
-  h.text(THREE.REVISION + import.meta.resolve?.('three') || '');   // (its address names its exact version)
+  h.text(THREE.REVISION + (import.meta.resolve?.('three') || ''));   // (its address names its exact version)
   for (const t of texts) { h.word(t.length); h.text(t); }
   return h.done();
 }

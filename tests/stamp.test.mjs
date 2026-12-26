@@ -103,16 +103,38 @@ test('a page that stays old after its reload plays on instead of looping', { tim
 
 test('code that can\'t start reports itself, reloads once, then asks for a tap', { timeout: 60000 }, async () => {
   // what a refresh in WebKit gave before the stamps: this version's boot.js with last version's modules
-  const { page, close, pages } = await open((f) => f === 'index.html' ? now.html : f === 'stamp.json' ? JSON.stringify(now.stamp) : f === 'src/experiments.js' ? 'export const EXPERIMENTS = {};' : undefined);
+  // (and the player looked away first, which must not hide why it failed)
+  const away = now.html.replace('<script type="importmap">', `<script>Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); delete document.hidden;</script>$&`);
+  const { page, close, pages } = await open((f) => f === 'index.html' ? away : f === 'stamp.json' ? JSON.stringify(now.stamp) : f === 'src/experiments.js' ? 'export const EXPERIMENTS = {};' : undefined);
   await until('the tap line', () => page.evaluate(() => /Tap to try again/.test(document.querySelector('#loading p')?.textContent)).catch(() => false));
   assert.equal(pages(), 3, 'one fetch past the cache and one reload');
   const errors = site.posts.filter(([to]) => to === 'api/errors').map(([, b]) => b), visits = site.posts.filter(([to]) => to === 'api/visits').map(([, b]) => b);
   assert.equal(errors.length, 2);
   assert.match(errors[0].msg, /worldOf/);
   assert.equal(errors[0].where, 'before start'); assert.equal(errors[0].build, now.stamp.build);
-  assert.deepEqual(visits.map((b) => [b.id, b.last]), errors.map((b) => [b.visit, 'code never started']));
+  assert.deepEqual(visits.map((b) => [b.id, b.last]).sort(), errors.flatMap((b) => [[b.visit, 'code never started'], [b.visit, 'left before the code started']]).sort());
   assert.equal(await best(page), '{"score":123}');
+  assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('loading')).cursor), 'pointer', 'an iPhone sends no click for a tap without it');
   await page.mouse.click(50, 50);
   await until('the tap to reload', () => pages() >= 5);
+  await close();
+});
+
+test('someone else\'s script failing first doesn\'t stop the game or make a tap reload it', { timeout: 60000 }, async () => {
+  const foreign = now.html.replace('<script type="importmap">', `<script>throw new ReferenceError("Can't find variable: _AutofillCallbackHandler");</script><script src="/not-ours.js"></script>$&`);
+  const { page, close, pages } = await open((f) => f === 'index.html' ? foreign : f === 'stamp.json' ? JSON.stringify(now.stamp) : f.startsWith('assets/apartment') ? HOLD : undefined);
+  await until('the game\'s code to run', () => page.evaluate(() => window.JF_EARLY.done));
+  await page.mouse.click(50, 50);
+  await new Promise((r) => setTimeout(r, 1500));
+  assert.equal(pages(), 1);
+  assert.deepEqual(site.posts.filter(([to]) => to === 'api/errors'), []);
+  await close();
+});
+
+test('a missing import as WebKit reports it is caught, and a reload nobody answers doesn\'t hang the page', { timeout: 60000 }, async () => {
+  const webkit = now.html.replace('<script type="importmap">', `<script>addEventListener('DOMContentLoaded', () => dispatchEvent(new ErrorEvent('error', { message: "SyntaxError: Importing binding name 'worldOf' is not found.", filename: '', error: new SyntaxError("Importing binding name 'worldOf' is not found.") })));</script>$&`);
+  let given = 0;
+  const { page, close } = await open((f) => f === 'index.html' ? (given++ === 1 ? HOLD : webkit) : f === 'stamp.json' ? JSON.stringify(now.stamp) : f === 'src/boot.js' ? '' : undefined);
+  await until('the tap line', () => page.evaluate(() => /Tap to try again/.test(document.querySelector('#loading p')?.textContent)).catch(() => false), 30000);
   await close();
 });

@@ -1,8 +1,8 @@
 // Is this page the version the server has now? A phone can hold on to an old one: WebKit brings a dropped tab back with
 // all the code it had, and on a refresh keeps the modules it has in memory, while content/*.kdl comes fresh. Old code
 // reading new content can't load (Dec 25: `no elite called "veilcrane"`), and a new boot.js importing from an old module
-// never even starts. A deployed page names its files by their contents (tools/stamp.mjs), so its files always belong
-// together; all that is left to ask is whether the page itself is old, and one reload fetches the new one.
+// never even starts. A deployed page names its files by their contents (tools/stamp.mjs), so no cache can hand it
+// another version's; all that is left to ask is whether the page itself is old, and one reload fetches the new one.
 import { nav } from './stages.js';
 
 // room to remember every file the page loads, so a stale page can name what to fetch again
