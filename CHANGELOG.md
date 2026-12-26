@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1277 lays the Warning lane of a charging bug (the Sourmere's Mole cricket) and the line of a darting one (the Scorpionfly) on the hills they cross. They were one flat piece from end to end, so a rise in the bog could hide most of a lane. Nothing about the attacks changes, and the apartment's flat floors look the same.
+
 v1276 gives the opening of each act of Again, Little Light its own voice: one woman, no words, over the wide view of the map. It thins as the camera comes down to the jelly and hands over to the act's music, and it's lower and darker each act. It follows the Music and Sound settings, waits while the game is paused, and fades when the opening is hurried.
 
 v1275 gives you 33 s to reach a Treasure in all four acts of Again, Little Light (was 22 s), since its areas are much bigger, and never puts one more than 3.6 m from you, about half the map. One that turns up close to the end counts down to the Boss's arrival instead. The apartment is as it was.
