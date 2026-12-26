@@ -5,7 +5,7 @@
 // It rings. A step beside a crystal lights it from the foot up in the jelly's colour, and it hands the light on to its neighbours, a little less each time,
 // until it is gone (`ring`, `pass`). A landing sets off the whole crater, in a wave going out from where it was. A bug sets them off too, in the corruption's
 // colour, so one is seen coming. Stand still, and they breathe light, all in time.
-// Glasswings rest on the crystals like petals. One that rings throws them off: they go round over the pool, on the side the jelly is not, and settle on another. A few slow
+// Glasswings rest on the crystals like petals. One that rings throws them off: they go round over the pool, on the side the jelly is not, and settle on another; and every few seconds a few go up by themselves (`stir`). A few slow
 // Lapidaries graze the crystals' feet, points of their own on their backs, and what they rasp rings very faintly; a landing makes them draw in.
 //
 // Drawing: every crystal is one box of the same mesh, bent into a prism, a blade or a cube by four attributes. There is no second look at the scene: a pixel
@@ -441,6 +441,8 @@ export class Crater {
   wave(x, z, hard) { this.bells.forEach((b, i) => { const d = hypot(b.x - x, b.z - z); this.ring(i, hard * (1 - 0.35 * min(1, d)), 0, d / 1.3, false, i % 3 === 0 || d < 0.3); }); }
   near(x, z, m = 0.35) { return hypot(x - this.place.x, z - this.place.z) < this.place.r + m; }
 
+  // every few seconds one goes up for nothing, and some of those about it go after it
+  stir() { const r = this.random, one = this.flock[(r() * this.flock.length) | 0]; this.whim = between(r, 2.5, 6); if (!one || one.up) return; for (const m of this.flock) if (!m.up && (m === one || (hypot(m.x - one.x, m.z - one.z) < 0.25 && r() < 0.5))) this.lift(m); }
   lift(m) { m.seat.taken = null; m.up = true; m.left = between(this.random, 2.6, 5.5); m.vy = 0.35; m.goal = null; }
   fly(m, dt, P, close) {
     // round over the pool, or off to the side the jelly is not on; then down on a crystal that isn't ringing
@@ -483,7 +485,7 @@ export class Crater {
     if ((this.bugs -= dt) < 0) { this.bugs = 0.2; for (const e of bugs) if (!e.dead && !e.proxy && this.near(e.pos.x, e.pos.z)) this.bells.forEach((b, i) => { if (hypot(b.x - e.pos.x, b.z - e.pos.z) < 0.1 + b.thick + e.r && this.t - b.rung > 1.4) this.ring(i, 0.5, 1, 0, false); }); }
     this.pass();
     if (far > 1.6) return;
-    const by = this.near(P.x, P.z, 0.1);
+    const by = this.near(P.x, P.z, 0.1); if ((this.whim = (this.whim ?? 1) - dt) < 0) this.stir();
     for (const m of this.flock) {
       if (m.up) { this.fly(m, dt, P, by); continue; }
       if (hypot(m.x - P.x, m.y - P.y - 0.06, m.z - P.z) < 0.2) this.lift(m); else { const a = this.t * 0.9 + m.own * 40; m.open += (0.62 + 0.3 * Math.max(0, sin(a)) ** 6 - m.open) * ease(5, dt); m.roll *= 1 - ease(8, dt); m.nose += (m.seat.nose - m.nose) * ease(8, dt); }
@@ -495,6 +497,8 @@ export class Crater {
   lay({ mesh, data }, list) { const A = data.array; let o = 0; for (const m of list) { A[o++] = m.x; A[o++] = m.y; A[o++] = m.z; A[o++] = m.size; A[o++] = m.yaw; A[o++] = m.k ?? m.open; A[o++] = m.roll + Math.round(m.nose * 50) * TAU; A[o++] = m.own; } mesh.geometry.instanceCount = list.length; upload(data, o); }
 
   reset() { this.due.length = 0; this.still = 0; for (const b of this.bells) { b.rung = -9; b.k = 0; } for (const r of this.rings) r.set(-1e3, 0, 0, 0); this.last.set(1e3, 0, 0); this.settle(); }
+
+  living(add) { for (const m of this.flock) add('Glasswing', m.x, m.y, m.z, m.up); for (const s of this.herd) add('Lapidary', s.x, s.y, s.z, s.k > 0.6); }
 
   shade(q, px, m) {
     const { x, z } = this.u.uMoonDir.value, up = this.u.uMoonDir.value.y / hypot(x, z), l = hypot(x, z); q.lineCap = 'round';
@@ -509,5 +513,5 @@ export function buildCrystals(ctx) {
   for (const k of C.list) for (let u = 0; u <= k.long; u += 0.03) ctx.spikes.push({ x: k.x + k.d[0] * u, y: k.y + k.d[1] * u, z: k.z + k.d[2] * u, r: k.rx });
   bus.on('land', ({ pos, drop }) => { if (C.near(pos.x, pos.z, 0.1) && drop > 0.03) C.wave(pos.x, pos.z, min(1, 0.55 + drop * 3)); });
   bus.on('impact', ({ pos }) => { if (C.near(pos.x, pos.z, 0)) C.wave(pos.x, pos.z, 0.4); });
-  return { solids: C.solids, shade: (...a) => C.shade(...a), update: (dt, view) => C.update(dt, view), reset: () => C.reset(), crater: C };
+  return { solids: C.solids, shade: (...a) => C.shade(...a), living: (add) => C.living(add), update: (dt, view) => C.update(dt, view), reset: () => C.reset(), crater: C };
 }
