@@ -82,11 +82,10 @@ test('an old page a phone brought back reloads once into the new version, saves 
   const old = now.html.replace(now.stamp.id, '0ldpage000');
   let given = 0;
   const { page, close, pages } = await open((f) => f === 'index.html' ? (given++ ? now.html : old) : f === 'stamp.json' ? JSON.stringify(now.stamp) : f.startsWith('assets/apartment') ? HOLD : undefined);
-  await until('the new page', () => page.evaluate((id) => window.JF_STAMP?.id === id, now.stamp.id).catch(() => false));
-  const after = given;
+  await until('the reload', () => pages() >= 3);
   await new Promise((r) => setTimeout(r, 4000));
-  assert.equal(given, after, 'and stays there');
-  assert.ok(pages() <= 3, `one fetch past the cache and one reload, not ${pages()} pages`);
+  assert.equal(pages(), 3, 'one fetch past the cache and one reload, and it stays there');
+  assert.equal(await page.evaluate(() => window.JF_STAMP.id), now.stamp.id);
   assert.equal(await best(page), '{"score":123}');
   await close();
 });
