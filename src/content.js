@@ -343,6 +343,7 @@ const ELITE_KINDS = ['controller', 'mug', 'kettle', 'soap', 'clock', 'whipper', 
   // the Nightmantle's
   'nightmantle',
   // the Holdfast's
+  'holdfast',
   // the Broodkeeper's
   'broodkeeper',
 ];
