@@ -1,5 +1,5 @@
 // Stories: the Paleshore's Saltlings, the flock of tiny waders that lives where the player looks, and the Pin that hunts them (src/shore-flock.js), played on shore number 7 (`shore: true`)
-import { G, fresh, ok, record, spawn, step, story, tp } from './kit.js';
+import { G, V, fresh, ok, record, spawn, step, story, tp } from './kit.js';
 import { rng } from '../jungle-land.js';
 import { walker } from './shore-alive.js';
 
@@ -72,6 +72,20 @@ story('shore/flock-lifts-in-a-wave', {
     let { far, first, near, by } = comes(); while (first && by > 0.345 && ++tries < 5) { came = landed(F); ({ far, first, near, by } = comes()); }      // (they also go up of themselves, or from something else: then once more)
     const order = all(F).sort((a, b) => far[a] - far[b]), mean = (list) => list.reduce((a, i) => a + at.get(i) / list.length, 0), third = Math.floor(F.many / 3), early = mean(order.slice(0, third)), late = mean(order.slice(-third)), last = Math.max(...at.values());
     return ok(came && first && at.size === F.many && late > early + 0.08 && last < 1.3 && near > 0.06 && sounds.some((s) => s.what === 'flock-rise'), { came, first, up: at.size, early, late, last, near, by, tries });
+  },
+});
+
+story('shore/flock-minds-the-nearest-bugs', {
+  about: 'A bug that walks up to the flock where it feeds sends it up before it is among them, with no other bug about and just as well with a dozen more in the picture, whichever were there first.',
+  shore: true,
+  setup() { night(true); },
+  play() {
+    const L = shore().land, out = []; for (const others of [0, 12]) {
+      G().enemies.clear(); const F = night(true); if (!landed(F)) { out.push('never down'); continue; } F.stay = 99; const { x, z } = F.spot, a0 = Math.atan2(x - P().x, z - P().z);
+      for (let i = 0; i < others; i++) { const a = a0 + Math.PI * (0.55 + 0.9 * i / others), X = x - Math.sin(a0) * 0.3 + Math.sin(a) * 0.62, Z = z - Math.cos(a0) * 0.3 + Math.cos(a) * 0.62; spawn('roach', V(X, L.at(X, Z) + 0.01, Z), { still: true, hp: 99 }); } step(30); F.stay = 99; const calm = F.state === 'down';
+      const b = spawn('roach', V(x + Math.sin(a0) * 0.9, L.at(x + Math.sin(a0) * 0.9, z + Math.cos(a0) * 0.9) + 0.01, z + Math.cos(a0) * 0.9), { still: true, hp: 99 }); let near = 9; const n = step(240, (i) => { const d = 0.9 - 0.9 * Math.min(1, i / 180); b.pos.set(x + Math.sin(a0) * d, 0, z + Math.cos(a0) * d); b.pos.y = L.at(b.pos.x, b.pos.z) + 0.01; F.clock = Math.min(F.clock, 1); if (F.state === 'down') near = d; return F.state !== 'down'; }); out.push([calm, n < 240, +near.toFixed(2)]);
+    }
+    G().enemies.clear(); return ok(out.every(([calm, up, near]) => calm && up && near > 0.1), { out });
   },
 });
 

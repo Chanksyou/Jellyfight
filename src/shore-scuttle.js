@@ -23,6 +23,7 @@ const mid = (i) => (i + 0.5) * CELL - HALF, square = (x, z) => clamp(Math.floor(
 
 const MANY = 38;                     // the most colonies
 const LIVE = 1.7, FAR = 2.1;         // m from where the player looks: colonies within this go about their lives; and from the eye: none is drawn beyond this (it is a speck there)
+const MINDED = 64;                   // how many at once can frighten them: the jelly, and every bug near it
 const LINES = 7, PELLET = 0.0068;    // the lines a crab feeds along, all round its hole; m from one pellet to the next
 const FINE = 11, COARSE = 36, LYING = 120;   // the most crabs drawn finely, and coarsely, and the most that lies on the ground
 const EACH = 24, LIE = 12;           // numbers a crab, and a thing that lies there
@@ -218,7 +219,7 @@ const within = (d, S) => smooth(0.52 * S, 0.1 * S, d);
 export class Scuttle {
   constructor(ctx) {
     this.ctx = ctx; this.land = ctx.land; this.frame = 0; this.jelly = new THREE.Vector3(9, 9, 9); this.vx = this.vz = this.speed = 0;
-    this.threats = new Float32Array(32 * 4); this.many = 0;                                                                             // what frightens: x, y, z, how far off
+    this.threats = new Float32Array(MINDED * 4); this.many = 0;                                                                             // what frightens: x, y, z, how far off
     this.alarms = Array.from({ length: 6 }, () => ({ x: 0, z: 0, t: 9, id: 0, reach: 0, hard: false })); this.waves = Array.from({ length: 3 }, () => ({ x: 0, z: 0, t: 9, id: 0 }));
     this.map = this.chart(); this.colonies = this.settle(rng(ctx.seed * 61 + 23)); this.live_ = [];
     for (const C of this.colonies) { ctx.rooted.push({ x: C.x, z: C.z, r: C.r * 0.72, tall: 0 }); }                                        // (nothing takes root among them)
@@ -337,13 +338,15 @@ export class Scuttle {
       if (a.hard) this.startle(c, 0.02 + 0.05 * c.own, 0.8 + 2 * (1 - c.bold) + 0.7 * c.own); else if (near < 1.1 + 0.25 * (1 - c.bold)) this.startle(c, 0.05 + 0.1 * c.own, 0.4 + 1.2 * (1 - c.bold) + 0.5 * c.own); else if (c.job === 'feed' || c.job === 'idle') { c.job = 'wary'; c.wait = 0.5 + 0.9 * c.own; c.waving = -1; }
     }
   }
-  // where it hides: its own hole, if that is near; another that stands empty; or a pit it digs where it is
-  flee(c) {
-    if (c.hole && hypot(c.hole.x - c.x, c.hole.z - c.z) < 0.15) { c.den = c.hole; c.job = 'run'; return; }
-    let best = null, d = 0.1; for (const C of this.live_) if (hypot(C.x - c.x, C.z - c.z) < C.r + 0.1) for (const h of C.holes) if (!h.owner && h.open > 0.9) { const l = hypot(h.x - c.x, h.z - c.z); if (l < d) { d = l; best = h; } }
+  // where it hides: its own hole, if that is near and nothing stands between; another that stands empty; or a pit it digs where it is (`dig`: that at once, for there is no getting to the one it ran for)
+  flee(c, dig = false) {
+    const own = c.hole, D = c.den, free = (h) => this.clear(c.x, c.z, h.x, h.z); c.stuck = 0;
+    if (!dig && D && D !== own && D.owner === c && this.at(c, D, 0.06) && free(D)) { c.job = 'run'; return; }      // (the pit it is only just out of)
+    this.leave(c); if (!dig && own && this.at(c, own, 0.15) && free(own)) { c.den = own; c.job = 'run'; return; }
+    let best = null, d = dig ? 0 : 0.1; for (const C of this.live_) if (hypot(C.x - c.x, C.z - c.z) < C.r + 0.1) for (const h of C.holes) if (!h.owner && h.open > 0.9) { const l = hypot(h.x - c.x, h.z - c.z); if (l < d && free(h)) { d = l; best = h; } }
     if (best) { best.owner = c; c.den = best; c.job = 'run'; return; }
     for (const p of this.pits) if (!p.owner && p.open < 0.02) { p.owner = c; p.x = c.x; p.z = c.z; p.y = c.y; p.r = 0.27 * c.S; p.own = c.own; p.mud = c.hole ? c.hole.mud : 0; p.open = 0.02; c.den = p; c.job = 'dig'; c.t = 0; c.spin = 9 * (c.own < 0.5 ? 1 : -1); this.told.dug++; this.say('scuttle-dig', c.x, c.z, 0.3); return; }
-    if (c.hole) { c.den = c.hole; c.job = 'run'; } else { c.job = c.band ? 'march' : 'idle'; c.wait = 0.5; }
+    if (own && !dig && free(own)) { c.den = own; c.job = 'run'; } else { c.den = own; c.job = c.band ? 'march' : 'idle'; c.wait = 0.5; }
   }
 
   // --- going: it speeds up and slows down, sideways on if it can. How far it still has to go
@@ -373,8 +376,8 @@ export class Scuttle {
     switch (c.job) {
       case 'look': if (c.wait <= 0) this.flee(c); return;
       case 'dig': c.sinkTo = 1; c.spin = 11 * (c.own < 0.5 ? 1 : -1) * (1 - c.sink); D.open = Math.min(1, D.open + dt * 7); if (c.sink > 0.97) { c.job = 'in'; c.wait = c.hide; } return;
-      case 'run': c.sinkTo = 1; c.eyesTo = 0.5; if (this.to(c, D.x, D.z, 0.36 + 0.12 * c.own, dt) < 0.12 * S && c.sink > 0.96) { c.job = 'in'; c.wait = c.hide; if (c.crumb) { c.crumb = 0; c.loadTo = c.load = 0; this.told.fetched++; } } return;
-      case 'rest': c.sinkTo = this.at(c, D, 0.5 * S) ? 1 : 0; if (this.to(c, D.x, D.z, 0.05, dt) < 0.12 * S && c.sink > 0.96) { c.job = 'in'; c.wait = c.crumb ? 6 + 6 * r() : 4 + 9 * r(); if (c.crumb) { c.crumb = 0; c.loadTo = c.load = 0; this.told.fetched++; } } return;
+      case 'run': c.sinkTo = 1; c.eyesTo = 0.5; if (this.to(c, D.x, D.z, 0.36 + 0.12 * c.own, dt) < 0.12 * S && c.sink > 0.96) { c.job = 'in'; c.wait = c.hide; if (c.crumb) { c.crumb = 0; c.loadTo = c.load = 0; this.told.fetched++; } } else if (c.stuck > 0.3) this.flee(c, true); return;
+      case 'rest': c.sinkTo = this.at(c, D, 0.5 * S) ? 1 : 0; if (this.to(c, D.x, D.z, 0.05, dt) < 0.12 * S && c.sink > 0.96) { c.job = 'in'; c.wait = c.crumb ? 6 + 6 * r() : 4 + 9 * r(); if (c.crumb) { c.crumb = 0; c.loadTo = c.load = 0; this.told.fetched++; } } else if (c.stuck > 1) this.blocked(c); return;
       case 'in':
         c.sinkTo = 1; this.to(c, D.x, D.z, 0.1, dt); c.eyesTo = 0.4;
         if (D !== h && h && !this.seen(h) && !this.seen(D)) { this.leave(c); c.den = h; c.x = h.x; c.z = h.z; return; }      // (dug in far from home: it comes up there, once no one is looking)
@@ -389,28 +392,32 @@ export class Scuttle {
     switch (c.job) {
       case 'wary': c.eyesTo = 1.15; if (hypot(h.x - c.x, h.z - c.z) > S * 1.1 && c.wait < 0.6) this.to(c, h.x, h.z, 0.12, dt); if (c.wait <= 0) this.choose(c); return;
       case 'idle': c.eyesTo = 0.9; if (c.wait <= 0) this.choose(c); return;
-      case 'back': if (this.to(c, h.x, h.z, 0.1, dt) < 1.2 * S) { if (D !== h) this.leave(c); c.den = h; c.job = 'feed'; } else if (D !== h && hypot(D.x - c.x, D.z - c.z) > 1.1 * S) { this.leave(c); c.den = h; } if (c.stuck > 1.5) { c.stuck = 0; this.flee(c); c.hide = 6; } return;
+      case 'back': if (this.to(c, h.x, h.z, 0.1, dt) < 1.2 * S) { if (D !== h) this.leave(c); c.den = h; c.job = 'feed'; } else if (D !== h && hypot(D.x - c.x, D.z - c.z) > 1.1 * S) { this.leave(c); c.den = h; } if (c.stuck > 1.5) this.blocked(c); return;
       case 'feed': {
         const k = Math.floor(h.fed), from = h.r * 1.7, long = this.long(h, k), u = from + (long - from) * (h.fed - k); this.along(h, k, u);
-        if (this.to(c, _p.x, _p.z, u < from + 0.004 ? 0.2 : 0.06, dt) > 0.0025) return; c.feedTo = 1; if ((c.bite -= dt) > 0) return;
+        if (this.to(c, _p.x, _p.z, u < from + 0.004 ? 0.2 : 0.06, dt) > 0.0025) { if (c.stuck > 1.5) this.blocked(c); return; } c.feedTo = 1; if ((c.bite -= dt) > 0) return;
         c.bite = 0.22 + 0.4 * r(); h.fed += PELLET / (long - from); if (h.fed >= k + 1) { h.fed = (k + 1) % LINES; c.lines++; this.choose(c); } return;
       }
       case 'tidy':          // in, and up again with a lump of salt, which goes on its heap
         if (c.stage === 0) { c.sinkTo = this.at(c, h, 0.5 * S) ? 0.9 : 0; if (this.to(c, h.x, h.z, 0.07, dt) < 0.12 * S && c.sink > 0.8) { c.stage = 1; c.wait = 0.6 + 0.8 * r(); this.say('scuttle-dig', c.x, c.z, 0.2); } }
         else if (c.stage === 1) { c.sinkTo = 0.95; if (c.wait <= 0) { c.stage = 2; c.crumb = 0; c.loadTo = 1; c.wait = 0.3; } }
         else if (c.stage === 2) { const a = h.turn + 0.45 + h.bend * 0.3, l = h.r * 2.6 + 0.004 + 0.36 * S; if (c.wait <= 0 && this.to(c, h.x + Math.sin(a) * l, h.z + Math.cos(a) * l, 0.055, dt) < 0.003) { c.face = a + Math.PI; if (Math.abs(wrap(c.face - c.yaw)) < 0.3) { c.stage = 3; c.wait = 0.35; c.loadTo = 0; h.heap = h.heap > 0.95 ? 0.3 : Math.min(1, h.heap + 0.13); this.told.tidied++; } } }
-        else if (c.wait <= 0) { if (r() < 0.6) c.stage = 0; else this.choose(c); } return;
+        else if (c.wait <= 0) { if (r() < 0.6) c.stage = 0; else this.choose(c); } if (c.stuck > 1.5) this.blocked(c); return;
       case 'fetch': {       // out to what has fallen, take a piece, and home with it
         const F = c.to; if (!F || (c.stage === 0 && F.left <= 0)) { c.to = null; c.job = 'back'; return; }
         if (c.stage === 0) { if (c.wait > 0) return; const a = c.own * TAU; if (this.to(c, F.x + Math.sin(a) * 0.016, F.z + Math.cos(a) * 0.016, 0.13, dt) < 0.006) { c.stage = 1; c.wait = 0.5 + 0.5 * r(); } else if (c.stuck > 1) { c.to = null; c.job = 'back'; } }
         else { c.feedTo = 1; c.face = Math.atan2(F.x - c.x, F.z - c.z); if (c.wait <= 0) { if (F.left > 0) { F.left--; c.crumb = 1; c.loadTo = 1; } c.to = null; c.job = 'carry'; } } return;
       }
-      case 'carry': if (this.to(c, h.x, h.z, 0.085, dt) < S) c.job = 'rest'; if (c.stuck > 1.5) { c.stuck = 0; c.loadTo = 0; c.crumb = 0; c.job = 'back'; } return;
+      case 'carry': if (this.to(c, h.x, h.z, 0.085, dt) < S) c.job = 'rest'; if (c.stuck > 1.5) this.blocked(c); return;
       case 'spat': this.quarrel(c, dt); return;
       case 'march': this.march(c, dt); return;
       default: c.job = 'feed';
     }
   }
+  // no way on from here to its hole: it digs itself in, and once no one is looking it comes up at home
+  blocked(c) { c.crumb = 0; c.loadTo = 0; this.flee(c, true); c.hide = 6; }
+  // where no one can see it: home, whatever it was about
+  home(c) { if (c.spat) this.part(c.spat); if (!c.hole) return; this.leave(c); if (c.den !== c.hole || c.stuck > 0.3) { c.den = c.hole; c.x = c.hole.x; c.z = c.hole.z; c.vx = c.vz = c.stuck = 0; c.job = 'in'; c.wait = 1 + 3 * c.own; c.sink = c.sinkTo = c.deep = 1; c.crumb = 0; c.loadTo = c.load = 0; c.to = null; this.settleDown(c); } }
   at(c, h, d) { return hypot(h.x - c.x, h.z - c.z) < d; }
   leave(c) { if (c.den && c.den !== c.hole && c.den.owner === c) c.den.owner = null; }
   seen(p) { return !this.view || this.view.sees(p.x, p.y, p.z, 0.15); }
@@ -424,11 +431,11 @@ export class Scuttle {
   // a quarrel: it goes over to a neighbour's hole, who comes running; they push each other to and fro, and one of them runs home
   start(c) {
     if (this.spats > 1) return false; let foe = null, d = 0.17; for (const o of c.C.crabs) if (o !== c && !o.spat && (o.job === 'feed' || o.job === 'idle') && o.waving < 0) { const l = hypot(o.hole.x - c.x, o.hole.z - c.z); if (l < d) { d = l; foe = o; } } if (!foe) return false;
-    const a = Math.atan2(c.x - foe.hole.x, c.z - foe.hole.z), out = foe.hole.r + 0.5 * foe.S; const Q = { a: c, b: foe, t: 0, on: false, long: 1.6 + 1.8 * this.random(), way: a, x: foe.hole.x + Math.sin(a) * (out + 0.36 * foe.S), z: foe.hole.z + Math.cos(a) * (out + 0.36 * foe.S), taps: 0, beat: 0 }; if (!this.may(Q.x, Q.z)) return false;
-    c.spat = foe.spat = Q; c.job = foe.job = 'spat'; this.spats++; this.told.spats++; return true;
+    const a = Math.atan2(c.x - foe.hole.x, c.z - foe.hole.z), out = foe.hole.r + 0.5 * foe.S; const Q = { a: c, b: foe, t: 0, on: false, long: 1.6 + 1.8 * this.random(), way: a, x: foe.hole.x + Math.sin(a) * (out + 0.36 * foe.S), z: foe.hole.z + Math.cos(a) * (out + 0.36 * foe.S), taps: 0, beat: 0 }; if (!this.clear(c.x, c.z, Q.x, Q.z) || !this.clear(foe.x, foe.z, Q.x, Q.z)) return false;
+    c.spat = foe.spat = Q; c.job = foe.job = 'spat'; c.stuck = foe.stuck = 0; this.spats++; this.told.spats++; return true;
   }
   quarrel(c, dt) {
-    const Q = c.spat, first = c === Q.a, o = first ? Q.b : Q.a, way = first ? 1 : -1; if (first) Q.t += dt; if (Q.t > 9) return this.part(Q);
+    const Q = c.spat, first = c === Q.a, o = first ? Q.b : Q.a, way = first ? 1 : -1; if (first) Q.t += dt; if (Q.t > 9 || c.stuck > 1) return this.part(Q);
     const shove = Q.on ? 0.0045 * Math.sin(Q.t * 6.5) + 0.0025 * Math.sin(Q.t * 15) : 0, gap = 0.37 * c.S + (Q.on ? 0 : first ? 0.012 : 0), x = Q.x + Math.sin(Q.way) * (way * gap + shove), z = Q.z + Math.cos(Q.way) * (way * gap + shove);
     if (!first && !Q.on && Q.t < 0.35) { c.face = Math.atan2(o.x - c.x, o.z - c.z); c.eyesTo = 1.1; return; }
     const d = this.to(c, x, z, Q.on ? 0.06 : first ? 0.06 : 0.16, dt); c.pushTo = Q.on ? 1 : 0.4; if (d < 0.006 || Q.on) { c.face = Q.way + (first ? Math.PI : 0); c.vx *= 0.9; c.vz *= 0.9; }
@@ -454,8 +461,9 @@ export class Scuttle {
     const s = M.s - c.place; if (s < 0) { c.eyesTo = 1; return; } this.spot(M, s, c.off + 0.008 * Math.sin(s * 17 + c.own * 30)); const d = this.to(c, _p.x, _p.z, 0.19, dt); if (d < 0.02 && M.rest) c.feedTo = 0.8;
     if (c.stuck > 0.3) { c.stuck = 0; c.off *= 0.5; } if (s < M.long - 0.75 * M.B.r) return;
     let best = null, near = 9; for (const h of M.B.holes) if (!h.owner) { const l = hypot(h.x - c.x, h.z - c.z); if (l < near) { near = l; best = h; } } if (!best) return;
-    best.owner = c; best.r = 0.27 * c.S; best.len = Math.max(best.len, best.r * 1.7 + 0.014); if (c.den) this.leave(c); c.hole = c.den = best; c.C = M.B; c.band = null; c.job = 'back'; c.lines = 0; M.list.splice(M.list.indexOf(c), 1); this.told.arrived++;
+    this.moveIn(c, best);
   }
+  moveIn(c, h) { const M = c.band; this.leave(c); h.owner = c; h.r = 0.27 * c.S; h.len = Math.max(h.len, h.r * 1.7 + 0.014); c.hole = c.den = h; c.C = M.B; c.band = null; c.job = 'back'; c.lines = 0; M.list.splice(M.list.indexOf(c), 1); this.told.arrived++; }
   // a bug has fallen: some of what it was is left lying on the salt, and those who live near by come for it once it is quiet
   fallen(pos, r) {
     if (this.random() > 0.75 || !this.may(pos.x, pos.z) || this.land.slope(pos.x, pos.z) > 0.4) return; let C = null, d = 0.5; for (const o of this.live_) { const l = hypot(o.x - pos.x, o.z - pos.z) - o.r; if (l < d) { d = l; C = o; } } if (!C) return;
@@ -475,12 +483,13 @@ export class Scuttle {
     this.draw(view);
   }
   // who is near enough to live, the nearest first
-  gather(E) { const l = this.live_; l.length = 0; for (const C of this.colonies) { C.near = hypot(C.x - E.x, C.z - E.z); C.live = C.near < LIVE + C.r; if (!C.live) continue; let i = l.length; l.push(C); while (i > 0 && l[i - 1].near > C.near) { l[i] = l[i - 1]; i--; } l[i] = C; C.out = 0; for (const c of C.crabs) if (c.deep < 0.5) C.out++; } }
+  // (one that is left behind stands still from then on: so what its crabs had begun, a quarrel or a pit, is over with, and does not count against the rest of the shore)
+  gather(E) { const l = this.live_; l.length = 0; for (const C of this.colonies) { C.near = hypot(C.x - E.x, C.z - E.z); const was = C.live; C.live = C.near < LIVE + C.r; if (!C.live) { if (was) for (const c of C.crabs) this.home(c); continue; } let i = l.length; l.push(C); while (i > 0 && l[i - 1].near > C.near) { l[i] = l[i - 1]; i--; } l[i] = C; C.out = 0; for (const c of C.crabs) if (c.deep < 0.5) C.out++; } }
   // what frightens them, and from how far: the jelly by where it will be in a moment, more the faster it goes; a bug by its size
   watch(dt, { player, foes }) {
     const P = player.position, J = this.jelly, T = this.threats, dx = P.x - J.x, dz = P.z - J.z, put = hypot(dx, dz) > 0.5, k = ease(12, dt); this.vx += ((put ? 0 : dx / dt) - this.vx) * k; this.vz += ((put ? 0 : dz / dt) - this.vz) * k; J.copy(P); this.speed = hypot(this.vx, this.vz); const f = Math.min(1, 0.6 / (this.speed + 1e-3)) * 0.2;
     T[0] = P.x + this.vx * f; T[1] = P.y; T[2] = P.z + this.vz * f; T[3] = 0.15 + 0.08 * smooth(0.05, 0.4, this.speed); this.many = 1;
-    for (const e of foes) if (this.many < 32) { const x = e.pos.x, z = e.pos.z; if (Math.abs(x - P.x) > 2 || Math.abs(z - P.z) > 2) continue; const o = this.many++ * 4; T[o] = x; T[o + 1] = e.pos.y; T[o + 2] = z; T[o + 3] = 0.12 + 1.1 * e.r; }
+    for (const e of foes) if (this.many < MINDED) { const x = e.pos.x, z = e.pos.z; if (Math.abs(x - P.x) > 2 || Math.abs(z - P.z) > 2) continue; const o = this.many++ * 4; T[o] = x; T[o + 1] = e.pos.y; T[o + 2] = z; T[o + 3] = 0.12 + 1.1 * e.r; }
   }
   step(dt) {
     for (const a of this.alarms) a.t += dt; for (const w of this.waves) w.t += dt;
@@ -488,7 +497,7 @@ export class Scuttle {
       C.run -= dt; if ((C.wave -= dt) <= 0) { C.wave = 4 + 6 * this.random(); let who = null; for (const c of C.crabs) if (c.job === 'idle' || (c.job === 'feed' && this.random() < 0.3)) who = c; if (who && C.out > 4) { let w = this.waves[0]; for (const o of this.waves) if (o.t > w.t) w = o; w.x = who.x; w.z = who.z; w.t = 0; w.id = ++this.ids; w.C = C; this.told.waves++; this.say('scuttle-wave', C.x, C.z, 0.3); } }
       for (const c of C.crabs) { for (const w of this.waves) if (w.C === C && w.t < 1.6 && c.saw < w.id && (c.job === 'feed' || c.job === 'idle') && w.t > hypot(w.x - c.x, w.z - c.z) / 0.5) { c.saw = w.id; if (c.own < 0.85) { c.waving = 0; c.beats = 2 + Math.round(c.bold); c.faces = Math.atan2(w.x - c.x, w.z - c.z); } } this.live(c, dt); this.body(c, dt); }
     }
-    const M = this.band; if (M) { M.t += dt; let slow = 0; for (const c of M.list) if (c.job !== 'march') slow++; const q = Math.sin(M.t * 0.9 + 0.4); M.rest = q < -0.72; if (slow < M.list.length * 0.4 || M.t > 40) M.s += (M.rest ? 0 : 0.075) * dt; if (!M.list.length || !(M.A.live || M.B.live)) { if (!M.list.length) { this.band = null; this.next = 14 + 14 * this.random(); } } } else if ((this.next -= dt) <= 0) { if (!this.set()) this.next = 3; }
+    const M = this.band; if (M) { M.t += dt; let slow = 0; for (const c of M.list) if (c.job !== 'march') slow++; const q = Math.sin(M.t * 0.9 + 0.4); M.rest = q < -0.72; if (slow < M.list.length * 0.4 || M.t > 40) M.s += (M.rest ? 0 : 0.075) * dt; if (!M.A.live && !M.B.live) for (const c of [...M.list]) { const h = M.B.holes.find((o) => !o.owner); if (h) { this.moveIn(c, h); c.stuck = 1; this.home(c); } } if (!M.list.length) { this.band = null; this.next = 14 + 14 * this.random(); } } else if ((this.next -= dt) <= 0) { if (!this.set()) this.next = 3; }
     for (const F of this.crumbs) if (F.max && (F.left > 0 || F.show > 0)) this.ask(F, dt);
     for (const p of this.pits) if (!p.owner && p.open > 0) p.open = Math.max(0, p.open - dt * 0.6);      // (it fills in again behind it)
   }

@@ -75,7 +75,8 @@ story('shore/under-lights-in-the-cracks', {
     const came = step(1500, (i) => {
       if (states.at(-1) !== M.state[0]) { if (M.state === 'come') { const n = net.nodes[M.leg(M.first).A.length ? (M.leg(M.first).A[1] ? net.edges[M.leg(M.first).A[0]].a : net.edges[M.leg(M.first).A[0]].b) : 0]; seen += view.sees(n.x, n.y, n.z); } states += M.state[0]; }
       if (i % 20 === 0) for (const m of lights(M).slice(0, 6)) { checked++; off = Math.max(off, onCrack(m)); }
-      const l = lights(M).filter((m) => Math.hypot(m.x - P.x, m.z - P.z) < 0.35), a = l.map((m) => Math.atan2(m.x - P.x, m.z - P.z)); both ||= a.some((q) => a.some((w) => Math.cos(q - w) < -0.5));
+      // (some go by the one way round the plate and some by the other, at once)
+      const ways = [0, 0]; for (const m of lights(M)) { let k = M.last; while (k > M.first && M.leg(k).s > m.s) k--; const L = M.leg(k); if (L.B.length && Math.hypot(m.x - P.x, m.z - P.z) < 0.45) ways[m.side]++; } both ||= ways[0] > 1 && ways[1] > 1;
       return M.state === 'gather' && M.t > (both ? 4 : 8);
     });
     const l = lights(M), near = away(l), many = l.length; bus.emit('land', { pos: P.clone(), drop: 0.3 }); step(70); const far = away(lights(M));
@@ -104,7 +105,7 @@ story('shore/under-costs-little-and-keeps-off-the-pan', {
   setup,
   play() {
     const U = part(), M = shore(), go = walker(), pan = M.rise.pan; let most = 0, low = 0; const count = () => { let n = 0; for (let i = 0; i < 900; i++) { go(); n = Math.max(n, U.mesh.geometry.instanceCount * 2); } return n; };
-    most = count(); const view = M.view, was = view.low; M.sleep(); const update = U.update; stub(U, 'update', (dt, v) => { const w = v.low; v.low = true; update(dt, v); v.low = w; }); low = count(); view.low = was;
+    most = count(); const view = M.view; M.sleep(); const update = U.update; let set = true; stub(U, 'update', (dt, v) => { const w = v.low; v.low = set || w; update(dt, v); v.low = w; }); low = count(); set = false;
     const T = string(); step(480, () => lights(T).length >= 8); const lit = lights(T).length, swell = M.uniforms.uSwell.value, P = G().player.position, r = Math.hypot(P.x, P.z), keep = [swell.x, swell.y]; swell.x = r - 0.1; swell.y = 1; for (let i = 0; i < 40; i++) T.update(1 / 60, view, { n: 0, list: [] });      // (the tide itself sets it anew each frame)
     const dark = lights(T).filter((m) => Math.abs(Math.hypot(m.x, m.z) - r) < 0.4).length; [swell.x, swell.y] = keep;
     stub(pan, 'has', () => true); step(2); const drawn = U.drawn;
