@@ -7,15 +7,15 @@ const begin = () => { const { run, menus, GAME } = G(); menus.close(); run.start
 
 const opens = (world) => {
   story(`${world}/opens-with-a-flight-and-a-walk-in`, {
-    about: "A run opens with the camera hovering in over the land, clear of the ground, rock and branches, and coming round without a jump to the play camera's own view, in 3 seconds at most. The jelly walks in from the edge meanwhile, for the last second or so, to where the run starts. The night's clock and everything else wait, and the HUD is hidden. A key or a touch hurries it, and is no hop after it. The pause menu holds it, and so does Change your look, with the HUD still hidden.",
+    about: "A run opens with the camera hovering in over the land, clear of the ground, rock and branches, and coming round without a jump to the play camera's own view, in 3 seconds at most. The jelly walks in from the edge meanwhile, for the last second or so, to where the run starts. The night's clock and everything else wait, and the HUD is hidden. A key or a touch hurries it, and is no hop after it. The opening pick comes after it, once. The pause menu holds it, and so does Change your look, with the HUD still hidden.",
     [world]: true,
     setup() { fresh(); },
     play() {
       const { run, player, menus, hud, APT, mainMenu } = G(), J = APT.jungle, O = J.opening, C = APT.camera, P = player.position, S = run.stage.start, was = new THREE.Vector3(), look = new THREE.Vector3(), looked = new THREE.Vector3();
       const branches = []; J.root.traverse((o) => { if (o.userData.branches) branches.push(o.geometry.attributes.position.array); });
       const once = (hurry) => {
-        begin(); const pick = menus.open && O.on, from = C.position.clone(); step(30); const waits = O.t === 0 && C.position.distanceTo(from) < 1e-6; menus.close();
-        const clock = run.t; let n = 0, jump = 0, turn = 0, low = 9, near = 9, hidden = true, walked = 0, sunk = 0, x = P.x, z = P.z;
+        begin(); const first = O.on && !menus.open;
+        const clock = run.t; let n = 0, early = false, jump = 0, turn = 0, low = 9, near = 9, hidden = true, walked = 0, sunk = 0, x = P.x, z = P.z;
         const far = Math.hypot(C.position.x - S[0], C.position.z - S[2]); was.copy(C.position); C.getWorldDirection(looked);
         const seen = () => {
           jump = Math.max(jump, C.position.distanceTo(was)); was.copy(C.position); C.getWorldDirection(look); turn = Math.max(turn, look.angleTo(looked)); looked.copy(look);
@@ -25,19 +25,19 @@ const opens = (world) => {
         for (; n < 400 && O.on; n++) {
           if (hurry && n === 20) { dispatchEvent(new PointerEvent('pointerdown')); G().input.jumpQueued = true; }   // (a key would start the page's sound too, and the stories after this one would keep time by it)
          
-          step(1); seen(); if (O.on) hidden &&= hud.el.hidden;
+          step(1); seen(); if (O.on) { hidden &&= hud.el.hidden; early ||= menus.open; }
           walked += (P.x - x) * -S[0] / Math.hypot(S[0], S[2]) + (P.z - z) * -S[2] / Math.hypot(S[0], S[2]); x = P.x; z = P.z; sunk = Math.max(sunk, Math.abs(P.y - J.land.at(P.x, P.z)));
         }
-        let hop = 0;
-        const held = run.t - clock, off = Math.hypot(P.x - S[0], P.z - S[2]); step(20, () => { n++; seen(); hop = Math.max(hop, P.y - J.land.at(P.x, P.z)); });
-        return { pick, waits, far, took: (n - 20) / 60, jump, turn, low, near, hidden, walked, sunk, hop, held, off, shown: !hud.el.hidden, goes: run.t - clock > 0.25, flew: !!O.flight.way };
+        let hop = 0; step(1); const pick = first && !early && menus.open && !O.on; menus.close();
+        const held = run.t - clock, off = Math.hypot(P.x - S[0], P.z - S[2]); step(20, () => { n++; seen(); early ||= O.on || menus.open; hop = Math.max(hop, P.y - J.land.at(P.x, P.z)); });
+        return { pick, once: !early, far, took: (n - 20) / 60, jump, turn, low, near, hidden, walked, sunk, hop, held, off, shown: !hud.el.hidden, goes: run.t - clock > 0.25, flew: !!O.flight.way };
       };
       const slow = once(false), fast = once(true);
       begin(); menus.close(); step(60);
       const cover = mainMenu.overlay, t0 = O.t; cover.hidden = false; step(20); dispatchEvent(new PointerEvent('pointerdown')); step(20);
       const paused = O.on && O.t === t0 && !O.hurried; 
       cover.querySelector('[data-act="creator"]').click(); step(20); const look2 = O.on && O.t === t0 && hud.el.hidden; document.querySelector('[data-act="cancel"]').click(); step(5); const still = O.on && O.t === t0 && hud.el.hidden; cover.hidden = true; for (let i = 0; i < 300 && O.on; i++) step(1);
-      const good = (r) => r.pick && r.waits && r.flew && r.far > 2 && r.low > 0.1 && r.near > 0.05 && r.hidden && r.walked > 0.4 && r.walked < 0.7 && r.sunk < 0.03 && r.hop < 0.03 && r.held < 0.02 && r.off < 0.03 && r.shown && r.goes;
+      const good = (r) => r.pick && r.once && r.flew && r.far > 2 && r.low > 0.1 && r.near > 0.05 && r.hidden && r.walked > 0.4 && r.walked < 0.7 && r.sunk < 0.03 && r.hop < 0.03 && r.held < 0.02 && r.off < 0.03 && r.shown && r.goes;
       return ok(good(slow) && good(fast) && slow.took > 2 && slow.took < 3.1 && slow.jump < 0.05 && slow.turn < 0.08 && fast.took < 1.1 && paused && look2 && still && !O.on && !hud.el.hidden, { slow, fast, paused, look2, still });
     },
   });

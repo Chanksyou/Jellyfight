@@ -338,21 +338,20 @@ story('jungle/siltlings-carry-the-rivers-gifts-home', {
 });
 
 story('jungle/the-elderbell-lets-the-jelly-go', {
-  about: "A run opens with a flight in over the jungle to the jelly hanging in the Elderbell's heart. After the opening pick the bell beats and lets it go, and it drifts down on to clear ground under the bell. Until it lands the night's clock stands still, nothing comes, and the HUD is hidden; the view flows into the play camera without a jump. A key hurries it, the pause menu holds it. Every run opens so.",
+  about: "A run opens with a flight in over the jungle to the jelly hanging in the Elderbell's heart. The bell beats and lets it go, and it drifts down on to clear ground under the bell. Until it lands the night's clock stands still, nothing comes, and the HUD is hidden; the view flows into the play camera without a jump. Then comes the opening pick, once. A key hurries it, the pause menu holds it. Every run opens so.",
   jungle: true,
   setup() { fresh(); },
   play() {
     const { run, player, menus, hud, APT, GAME } = G(), J = jungle(), B = J.opening, C = APT.camera, was = new THREE.Vector3(), P = player.position;
     const open = (hurry) => {
       menus.close(); run.start(); run.startPicked = false; GAME.step(1 / 60);
-      const pick = menus.open && B.on, high = P.y - J.land.at(0, 0); step(30); const waits = B.ran === 0, far = Math.hypot(C.position.x, C.position.z);
-      menus.close(); GAME.step(1 / 60); was.copy(C.position);
+      const first = B.on && !menus.open, high = P.y - J.land.at(0, 0), far = Math.hypot(C.position.x, C.position.z); was.copy(C.position); let early = false;
       const clock = run.t; let jump = 0, n = 0, hidden = true, rose = 0, last = P.y;
       for (; n < 600 && B.on; n++) { if (hurry && n === 20) { dispatchEvent(new PointerEvent('pointerdown')); G().input.jumpQueued = true; }   // (a key would start the page's sound too, and the stories after this one would keep time by it)
-          GAME.step(1 / 60); jump = Math.max(jump, C.position.distanceTo(was)); was.copy(C.position); if (B.on) hidden &&= hud.el.hidden; rose = Math.max(rose, P.y - last); last = P.y; }
+          GAME.step(1 / 60); jump = Math.max(jump, C.position.distanceTo(was)); was.copy(C.position); if (B.on) { hidden &&= hud.el.hidden; early ||= menus.open; } rose = Math.max(rose, P.y - last); last = P.y; }
       const held = run.t - clock, at = [P.x, P.z], off = Math.hypot(P.x - run.stage.start[0], P.z - run.stage.start[2]), low = Math.abs(P.y - J.land.at(P.x, P.z));
-      step(30); jump = Math.max(jump, 0);
-      return { pick, waits, far, high: +high.toFixed(2), took: +(n / 60).toFixed(2), jump: +jump.toFixed(3), hidden, rose: +rose.toFixed(4), held: +held.toFixed(3), off, low, shown: !hud.el.hidden, goes: run.t - clock > 0.4, stays: Math.hypot(P.x - at[0], P.z - at[1]) < 0.01 && player.grounded };
+      step(1); const pick = first && !early && menus.open && !B.on; menus.close(); step(30); const once = !B.on && !menus.open;
+      return { pick, once, far, high: +high.toFixed(2), took: +(n / 60).toFixed(2), jump: +jump.toFixed(3), hidden, rose: +rose.toFixed(4), held: +held.toFixed(3), off, low, shown: !hud.el.hidden, goes: run.t - clock > 0.4, stays: Math.hypot(P.x - at[0], P.z - at[1]) < 0.01 && player.grounded };
     };
     const slow = open(false), fast = open(true);
     // the pause menu holds it where it is, and the press that closes the menu doesn't hurry it
@@ -361,7 +360,7 @@ story('jungle/the-elderbell-lets-the-jelly-go', {
     cover.hidden = false; step(20); dispatchEvent(new PointerEvent('pointerdown')); step(20);
     const paused = B.on && B.t === t0 && !B.hurried; cover.hidden = true; step(1);
     const on = B.t > t0 && B.t < t0 + 0.03; for (let i = 0; i < 400 && B.on; i++) step(1);
-    const good = (r) => r.pick && r.waits && r.far > 2 && r.high > 0.25 && r.hidden && r.jump < 0.2 && r.held < 0.02 && r.off < 0.01 && r.low < 0.02 && r.shown && r.goes && r.stays;
+    const good = (r) => r.pick && r.once && r.far > 2 && r.high > 0.25 && r.hidden && r.jump < 0.2 && r.held < 0.02 && r.off < 0.01 && r.low < 0.02 && r.shown && r.goes && r.stays;
     return ok(good(slow) && good(fast) && slow.jump < 0.04 && slow.took > 5 && slow.took < 6.6 && fast.took < 2 && paused && on, { slow, fast, paused, on });
   },
 });

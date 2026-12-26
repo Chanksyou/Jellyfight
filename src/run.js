@@ -460,6 +460,7 @@ export class Run {
     this.hitPush = null; this.frame = 0; this.shovedAt = -1;
     this.touchAt = new Map();         // body touches: when each bug (or the Boss) may next hurt by touch (hit, cfg.touchGap)
     this.startPicked = false;         // the run's opening tip is shown on its first frame
+    this.opened = false;              // an act of the new world has begun its opening (main.js beginOpening)
     this.hint = null; this.hintT = 0; this.hintAfter = null;
     this.ventHinted = true; try { this.ventHinted = !!localStorage.getItem(VENT_HINT_KEY); } catch {}
     this.dev = !!this.stage.test;     // a dev mode's run (1 on 1, fight the boss) or a test world's (jungle.js): never a first run, never counts as played
@@ -832,7 +833,7 @@ export class Run {
       // a returning player's run opens with 1 of 3 Attack upgrades from the jelly's pool (not a first run, a dev run or a later act)
       if (!this.carry && (!this.dev || (this.stage.test && !this.duel)) && !this.firstRun.active) this.pickUpgrade(null, () => this.resume());
       const hint = this.firstRun.startHint;   // a first run opens with how it's played (first-run.js)
-      if (hint && !document.body.classList.contains('calm')) { this.tpc.introSeconds = LOOK.num('intro-camera-seconds', 2); this.tpc.startIntro(); }   // the room first, then the usual view (Reduce effects: none)
+      if (hint && !this.opened && !document.body.classList.contains('calm')) { this.tpc.introSeconds = LOOK.num('intro-camera-seconds', 2); this.tpc.startIntro(); }   // the room first, then the usual view (Reduce effects, or an opening that showed it: none)
       if (hint) { this.hint = hint; this.hintT = 5; this.hintAfter = this.firstRun.playHint; }   // the opening, then how it's played
     }
     if (!this.duel?.roam) this.t += dt;   // free roam holds the night where it began

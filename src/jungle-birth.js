@@ -2,7 +2,7 @@
 // beats and lets it go, it drifts down, and play starts where it lands, under the bell in the widest gap between the three roots.
 //
 // main.js holds the run while it is `on` (no clock, no bugs, no attacks) and draws it from `frame`: the flight, then a low view up at the heart that
-// flows into wherever the play camera already is, so there is no cut. The opening pick comes first, over the jelly waiting in the heart.
+// flows into wherever the play camera already is, so there is no cut. The opening pick comes once it is down.
 // A key or a touch hurries it. Reduce effects: the play camera from the start.
 import * as THREE from 'three';
 import { bus } from './events.js';
@@ -50,7 +50,7 @@ export class Birth {
     return u;
   }
 
-  // one step of it. dt 0: it waits (a pick or the pause menu is open)
+  // one step of it. dt 0: it waits (the pause menu is open)
   step(dt, player) {
     this.moves = dt > 0;                       // (a press on Resume is not a press to hurry it)
     dt = this.pace(dt); this.t += dt;

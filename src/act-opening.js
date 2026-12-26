@@ -2,7 +2,7 @@
 // behind the jelly, which walks in from the act before meanwhile. The jungle's flight (jungle-birth.js) goes the same way, up to the Elderbell's heart.
 //
 // main.js holds the run while it is `on` (no clock, no bugs, no attacks) and draws it from `frame`, which has flowed into the play camera's
-// view by the end, so there is no cut. The opening pick comes first, over the flight's first view. A key or a touch hurries it.
+// view by the end, so there is no cut. The opening pick comes after it. A key or a touch hurries it.
 // Reduce effects: the play camera from the start, and only the walk.
 import * as THREE from 'three';
 import { LOOK } from './look.js';
@@ -94,7 +94,7 @@ export class WalkIn {
     player.avatar?.update(dt, { speed: goes ? c.walkSpeed : 0, walkSpeed: c.walkSpeed, grounded: true, vy: 0, swim: player.swim, vel: player.velocity, push: goes ? 1 : 0 });
   }
 
-  // one step of it. dt 0: it waits (a pick or the pause menu is open)
+  // one step of it. dt 0: it waits (the pause menu is open)
   step(dt, player) {
     this.moves = dt > 0;                       // (a press on Resume is not a press to hurry it)
     dt = this.pace(dt); this.t += dt;

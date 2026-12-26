@@ -1260,11 +1260,11 @@ const cutShake = new THREE.Vector3();
 
 // How an act of the new world opens: a flight over it, and the jelly walks in (act-opening.js); in the jungle the Elderbell lets it go
 // (jungle-birth.js). Until it's there the run isn't stepped, so its clock, the bugs and
-// every attack wait, and the HUD hides; the opening pick, which the run's first step opens, comes before it
+// every attack wait, and the HUD hides; the opening pick, which the run's first step opens, comes after it
 let openHid = null;
 function beginOpening() {
-  if (run.startPicked || run.phase !== 'explore' || state.mode !== 'play' || menuOpen()) return;
-  JUNGLE.opening.begin(player, juice.calm, world);
+  if (run.opened || run.startPicked || run.phase !== 'explore' || state.mode !== 'play' || menuOpen()) return;
+  run.opened = true; JUNGLE.opening.begin(player, juice.calm, world);
 }
 function stepOpening(dt, holds) {
   const O = JUNGLE.opening;
@@ -1292,8 +1292,8 @@ const GAME = {
     systems.touch.update(dt);
     if (!bossScene && !bossCut && run.phase === 'boss' && run.boss?.cut) { bossCut = { hudHidden: hud.el.hidden }; hud.el.hidden = true; }
     if (JUNGLE?.opening) beginOpening();
-    const opens = JUNGLE?.opening?.on && run.startPicked;
-    if (bossScene) stepBossScene(dt); else if (!(bossCut && stepBossCut(dt)) && !(opens && !menuOpen())) systems.gameplay.update(dt);
+    const opens = JUNGLE?.opening?.on;
+    if (bossScene) stepBossScene(dt); else if (!(bossCut && stepBossCut(dt)) && !opens) systems.gameplay.update(dt);
     if (JUNGLE?.opening) stepOpening(dt, opens);
     menus.tick(dt);          // the pick screen's outro runs on this clock
     menuCursor.update();     // a pick under a held mouse points with its own cursor
@@ -2079,10 +2079,10 @@ GAME.frame = (now) => {
   sharpenTitle(title);
   let playing = !covered && state.mode === 'play' && !run.paused;
   // ?soon=1: the rest of the warm-up is built while the game stands still; the run's first moving frame (after its
-  // first step, which opens the opening pick) waits for it, so nothing is built during play
+  // first step, which opens the opening pick, or the first of an act's opening) waits for it, so nothing is built during play
   // (a build that never finishes can't keep the run waiting: past --soon-hold-max what is left is built when first drawn)
   if (holding && now - heldSince > LOOK.num('soon-hold-max', 20) * 1000) later.stop();
-  const warm = later.pending && (!playing || run.startPicked), held = warm && playing;
+  const warm = later.pending && (!playing || run.startPicked || run.opened), held = warm && playing;
   if (held && !holding) heldSince = now;
   if (held) playing = false;
   if (held !== holding) { holding = held; if (held) hud.toast('Getting ready…', 60000); else hud.untoast(); }
