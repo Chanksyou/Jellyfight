@@ -556,14 +556,25 @@ function owned(m, id, apply) {
 
 // A world's words for the Treasures (content/worlds/<world>.kdl): names, stand-in icons and pick-text swaps that
 // replace the apartment's in what players read. Ids, numbers and effects never change, so saves, the Treasure Book
-// and the run log are the same in every world. compileWorld checks the sheet; applyWorld lays it over compiled content.
-export function compileWorld(nodes, treasures, file) {
-  const ids = new Set(treasures.map((t) => t.id)), out = { keep: new Set(), treasures: {} };
+// and the run log are the same in every world. A `bug` line gives one of a place's bugs another name, body and tip the
+// same way (its numbers and words stay enemies.kdl's). compileWorld checks the sheet; applyWorld lays it over compiled content.
+export function compileWorld(nodes, treasures, file, enemies = CONTENT.enemies) {
+  const ids = new Set(treasures.map((t) => t.id)), out = { keep: new Set(), treasures: {}, bugs: {} };
   const known = (id, where) => { if (!ids.has(id)) throw new Error(`${where}: there is no treasure called "${id}"`); if (out.keep.has(id) || out.treasures[id]) throw new Error(`${where}: "${id}" is named twice`); };
   for (const n of nodes) {
     const where = `${file}:${n.line}`;
     if (n.name === 'keep') { for (const id of n.args) { known(id, where); out.keep.add(id); } continue; }
-    if (n.name !== 'treasure') throw new Error(`${where}: expected "treasure" or "keep", got "${n.name}"`);
+    if (n.name === 'bug') {
+      const id = n.args[0], { in: place, name, model, tip } = n.props;
+      if (!enemies[id]) throw new Error(`${where}: there is no bug called "${id}"`);
+      for (const [k, v] of Object.entries({ in: place, name, model })) if (typeof v !== 'string') throw new Error(`${where}: "${id}" needs ${k}="…"`);
+      if (!!tip !== !!enemies[id].tip) throw new Error(`${where}: "${id}" ${tip ? 'has no tip to replace' : 'needs its own tip="…"'}`);
+      const bugs = (out.bugs[place] ||= {});
+      if (bugs[id]) throw new Error(`${where}: "${id}" is named twice in "${place}"`);
+      bugs[id] = tip ? { name, model, tip } : { name, model };
+      continue;
+    }
+    if (n.name !== 'treasure') throw new Error(`${where}: expected "treasure", "keep" or "bug", got "${n.name}"`);
     const id = n.args[0];
     known(id, where);
     for (const k of ['name', 'icon']) if (typeof n.props[k] !== 'string') throw new Error(`${where}: "${id}" needs ${k}="…"`);
@@ -576,6 +587,7 @@ export function compileWorld(nodes, treasures, file) {
   return out;
 }
 export function applyWorld(world, c = CONTENT) {
+  for (const [id, b] of Object.entries(world.bugs[world.place] || {})) if (c.enemies) Object.assign(c.enemies[id], b);
   const was = new Map(c.treasures.map((t) => [t.id, t.name]));
   const renames = c.treasures.filter((t) => world.treasures[t.id]).map((t) => [t.name, world.treasures[t.id].name]).sort((a, b) => b[0].length - a[0].length);
   const say = (text) => (typeof text === 'string' ? renames.reduce((s, [a, b]) => s.replaceAll(a, b), text) : text);
@@ -593,7 +605,7 @@ export function applyWorld(world, c = CONTENT) {
 }
 
 // base: another folder's copy (tools); the game's own is named by the page (look.js fileUrl)
-export async function loadContent(base = null, world = null) {
+export async function loadContent(base = null, world = null, place = null) {
   const read = async (f) => { const r = await fetch(base ? base + f : fileUrl('content/' + f)); if (!r.ok) throw new Error(`content/${f}: couldn't load (${r.status})`); return r.text(); };
   const [enemies, waves, treasures, evolutions, bosses, elites, levelups, jellies, upgrades, props, pressures] = await Promise.all([read('enemies.kdl'), read('waves.kdl'), read('treasures.kdl'), read('evolutions.kdl'), read('bosses.kdl'), read('elites.kdl'), read('levelups.kdl'), read('jellies.kdl'), read('upgrades.kdl'), read('props.kdl'), read('pressures.kdl')]);
   // The parsed files are kept (CONTENT.nodes): the dev balance editor edits their numbers and
@@ -613,6 +625,7 @@ export async function loadContent(base = null, world = null) {
   if (world) {   // ?jungle=, ?mire= or ?world=wild (boot.js): that world's words in place of the apartment's
     const file = `content/worlds/${world}.kdl`;
     CONTENT.world = compileWorld(parse(await read(`worlds/${world}.kdl`), file), CONTENT.treasures, file);
+    CONTENT.world.place = place;   // where in it this page plays (experiments.js placeOf): whose bugs
     applyWorld(CONTENT.world);
     worldArt(world, 'treasures', [...Object.keys(CONTENT.world.treasures), ...CONTENT.world.keep]);   // its own pictures, never the apartment's objects
   }

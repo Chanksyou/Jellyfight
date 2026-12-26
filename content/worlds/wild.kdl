@@ -9,9 +9,19 @@
 //     swap "old words" "new words"     the same change in its pick text, at every level (numbers stay in treasures.kdl)
 //   keep "id" …                         Treasures whose names already fit this world, shown as they are
 //
+//   bug "id" in="place" name="…" model="…" tip="…"
+//                                      in that place only, the bug's name, body (jungle-bugs.js) and death tip (if it has one);
+//                                      its numbers, words, attack and Warning stay in enemies.kdl, and saves and run logs keep the id
+//
 // Any other text that names a Treasure (another Treasure's, an Attack upgrade's, a jelly type's) follows on its own.
 // The story vocabulary/world-names checks that every Treasure is named or kept, names are new and unique, and no
 // apartment word is left.
+
+// --- the jungle's own bugs
+bug "roach" in="jungle" name="Tiger beetle" model="tigerbeetle"
+bug "ants" in="jungle" name="Leafcutter ant" model="leafcutter" tip="Leafcutter ants coil back before they throw a leaf. Step aside once it is coiled and the leaf misses."
+bug "mosquito" in="jungle" name="Vampire moth" model="vampiremoth" tip="A Vampire moth draws back with its wings beating faster before it bites. Move off then and the bite misses."
+bug "lanternfly" in="jungle" name="Peacock katydid" model="katydid"
 
 keep "feather" "snailShell" "rabbitsFoot" "twinCherries" "reedStick" "bloodyFangs" "bioWake" "tetherCurrent" "pressedClover"
 

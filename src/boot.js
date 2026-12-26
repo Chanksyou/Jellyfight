@@ -197,7 +197,8 @@ try {
   useStage(jungle.stage);
   scene.environment = roomEnvironment(renderer, 1);
   window.APT = { root: jungle.root, plan: jungle.plan, jungle, seed: grown, doors: {}, scene, renderer, camera, lights: { rescan() {} }, load: async () => [] };
-  await loadContent(undefined, worldOf(EXPERIMENTS));
+  await loadContent(undefined, worldOf(EXPERIMENTS), jungle.place);
+  await jungle.bugs?.();   // its own bodies for them, once the bugs are read
   await startGame();
   }else{
   // only the rooms this act is played in (apartment.js; stages.js picks the act)
