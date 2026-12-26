@@ -187,7 +187,7 @@ class Shoals {
     const { land } = this; s.t -= dt; s.wave += dt; s.burst -= dt;
     // --- what one mind does
     const dj = Math.hypot(P.x - s.x, P.z - s.z), high = P.y - s.y; let near = high < 0.4 ? dj : 9, tx = P.x, tz = P.z, wades = high < 0.02 && this.depth(s, P.x, P.z) > 0.01 && dj < 0.5;
-    for (let i = 0; i < alarm.n; i++) { const b = alarm.list[i], d = Math.hypot(b.x - s.x, b.z - s.z); if (b.y - s.y < 0.3 && d < near) { near = d; tx = b.x; tz = b.z; wades = b.y < s.y + 0.045 && this.depth(s, b.x, b.z) > 0.008; } }
+    for (let i = 0; i < alarm.n; i++) { const b = alarm.list[i], d = Math.hypot(b.x - s.x, b.z - s.z); if (b.y - s.y < 0.3 && d < near) { near = d; tx = b.x; tz = b.z; wades = b.y < s.y + 0.07 && this.depth(s, b.x, b.z) > 0.008; } }
     const wide = Math.min(0.045 * Math.sqrt(s.room), s.long * 0.62 * Math.sqrt(s.fish.length)), scared = near < 0.17 + wide;
     if (scared && s.burst < 0 && wades && near < 0.1 + wide) { this.startle(s, tx, tz, 1); ripples.push(s.x, s.z, 0.03, 0.35); }
     if (scared && (s.want < 0.06 || s.t < 0)) { this.choose(s, view, tx, tz, true); s.want = wades ? 0.17 : 0.085; s.t = 0.8; }
@@ -223,7 +223,7 @@ class Shoals {
       f.w += (clamp(by * 7, -m, m) - f.w) * ease(dt, 13); f.a += f.w * dt; const go = Math.max(0, wx * Math.sin(f.a) + wz * Math.cos(f.a)), push = idle ? go : go * (0.75 + 0.5 * Math.max(0, Math.sin(this.clock * 2.3 + f.own * 50)));      // (a few beats, and a glide)
       f.v += (push - f.v) * ease(dt, push > f.v ? 10 : 2.6);
       const x = f.x + Math.sin(f.a) * f.v * dt + wx * 0.25 * dt, z = f.z + Math.cos(f.a) * f.v * dt + wz * 0.25 * dt, E = this.depth(s, x, z); if (E > 0.0085 || E > this.depth(s, f.x, f.z)) { f.x = x; f.z = z; } else { f.v *= 0.5; f.a += 6 * dt * (by > 0 ? 1 : -1); }
-      const at = this.depth(s, f.x, f.z), down = clamp(f.deep * (s.thin ? 0.6 : 1) + 0.006 * s.tight + 0.02 * s.hid, 0.005, Math.max(0.005, at - 0.004)); f.y += (s.y - down - f.y) * ease(dt, 3);
+      const at = this.depth(s, f.x, f.z), down = clamp(f.deep * (s.thin ? 0.6 : 1) + 0.006 * s.tight + 0.02 * s.hid, 0.005, Math.max(0.005, at - 0.004)); f.y = Math.max(f.y + (s.y - down - f.y) * ease(dt, 3), s.y - at + 0.002);
       if (f.flip > 0) f.flip -= dt * 1.5; const roll = clamp(f.w * 0.2, -1.05, 1.05) + f.side * 0.95 * Math.sin(Math.PI * clamp(f.flip, 0, 1)); f.roll += (roll - f.roll) * ease(dt, Math.abs(roll) > Math.abs(f.roll) ? 14 : 4.5);
       f.bend += (clamp(f.w * 0.045, -0.3, 0.3) - f.bend) * ease(dt, 12); f.amp += (clamp(0.028 + f.v * 1.1, 0, 0.2) - f.amp) * ease(dt, 8);
     }
@@ -315,7 +315,7 @@ class Motes {
       const E = edges[e], b = nodes[E.a === this.node ? E.b : E.a], x = b.x - n.x, z = b.z - n.z, d = Math.hypot(x, z) || 1; if (e === this.from && n.out.length > 1) continue;
       // (how far the best way on from there gets them, for how far it is; how plain a crack; how straight on)
       let v = (x * gx + z * gz) / E.long; for (const f of b.out) if (f !== e) { const F = edges[f], c = nodes[F.a === (E.a === this.node ? E.b : E.a) ? F.b : F.a]; v = Math.max(v, ((c.x - n.x) * gx + (c.z - n.z) * gz) / (E.long + F.long)); }
-      v += 0.45 * E.open + 0.15 * (this.from < 0 ? 0 : (x * this.hx + z * this.hz) / d) + (fast > 0.2 ? 0.1 : 0.3) * R(); const near = Math.hypot(b.x - P.x, b.z - P.z); if (near < 0.1) v -= 0.5; for (let i = 0; i < this.bugs.n; i++) { const q = this.bugs.list[i]; if (Math.hypot(q.x - b.x, q.z - b.z) < 0.16) v -= 0.8; } if (b.out.length < 2) v -= 2; if (v > best) { best = v; to = e; }
+      v += 0.7 * E.open + 0.15 * (this.from < 0 ? 0 : (x * this.hx + z * this.hz) / d) + (fast > 0.2 ? 0.1 : 0.3) * R(); const near = Math.hypot(b.x - P.x, b.z - P.z); if (near < 0.1) v -= 0.5; for (let i = 0; i < this.bugs.n; i++) { const q = this.bugs.list[i]; if (Math.hypot(q.x - b.x, q.z - b.z) < 0.16) v -= 0.8; } if (b.out.length < 2) v -= 2; if (v > best) { best = v; to = e; }
     }
     const E = edges[to], on = E.a === this.node, b = nodes[on ? E.b : E.a], d = Math.hypot(b.x - n.x, b.z - n.z) || 1; this.add(_leg(to, on), null); this.hx = (b.x - n.x) / d; this.hz = (b.z - n.z) / d; this.node = on ? E.b : E.a; this.from = to;
     if (n.out.length > 2 && !off && R() < 0.5) this.hold = (0.12 + 0.4 * R()) * (fast > 0.2 ? 0.5 : 1);      // (it hesitates)
@@ -347,8 +347,8 @@ class Motes {
       else { want = clamp(this.go * (this.head > m.back ? 0.8 : 1) + (this.head - m.back * this.spread - m.s) * (2.2 + 2.6 * m.own), -0.05, 1.25) + (this.state === 'gather' ? 0.014 * Math.sin(this.t * (0.8 + m.own) + m.own * 40) : 0); m.v += (want - m.v) * ease(dt, 4 + 4 * m.own); }
       m.s = Math.max(low - 1, m.s + m.v * dt); while (m.s > this.end - 0.001 || this.head > this.end - 0.001) this.next(view);
       this.place(Math.max(low, m.s), m.side, p); const o = 0.0028 * Math.sin(this.t * (2 + 2 * m.own) + m.own * 50), qx = p.x + p.w * o, qz = p.z - p.u * o, u = ease(dt, 26); if (m.show < 0.01) { m.x = qx; m.z = qz; m.y = p.y; m.a = Math.atan2(p.u, p.w); } else { m.x += (qx - m.x) * u; m.z += (qz - m.z) * u; m.y += (p.y - m.y) * u; m.a += turn(m.a, Math.atan2(p.u * Math.sign(m.v || 1), p.w * Math.sign(m.v || 1))) * ease(dt, 10); }
-      // it goes dark under a bug, and before the tide
-      let show = m.s < low ? 0 : 1; for (let q = 0; q < alarm.n; q++) { const b = alarm.list[q]; if ((b.x - m.x) ** 2 + (b.z - m.z) ** 2 < 0.0196) show *= 0.12; } if (swell.y > 0.02 && Math.abs(Math.hypot(m.x, m.z) - swell.x - 0.1) < 0.5) show = 0;
+      // it shows where there is a crack to be seen, and goes dark under a bug, and before the tide
+      let show = m.s < low ? 0 : smooth(0.03, 0.25, p.open); for (let q = 0; q < alarm.n; q++) { const b = alarm.list[q]; if ((b.x - m.x) ** 2 + (b.z - m.z) ** 2 < 0.0196) show *= 0.12; } if (swell.y > 0.02 && Math.abs(Math.hypot(m.x, m.z) - swell.x - 0.1) < 0.5) show = 0;
       if (pan?.has(m.x, m.z)) { show = 0; m.show = 0; }
       m.show += (show - m.show) * ease(dt, show > m.show ? 3.5 : 6); m.open = p.open; m.lit = m.show * (0.72 + 0.28 * Math.sin(this.t * (1.1 + m.own) + m.own * 30)); if (m.show > 0.03 && view.sees(m.x, m.y, m.z, 0.06)) left++;
     }
@@ -359,8 +359,8 @@ const _l = [0, true], _leg = (e, on) => { _l[0] = e; _l[1] = on; return _l; };
 
 export function buildUnder(ctx) {
   const { root, uniforms, land } = ctx, shoals = new Shoals(ctx), motes = new Motes(ctx), moon = ctx.moonAt, flat = Math.hypot(moon.x, moon.z) || 1, three = (n, d) => ({ value: LOOK.list(n, d).map((c) => new THREE.Color(c).convertSRGBToLinear()) });
-  const MOST = 2 * FISH + MOTES, g = new THREE.InstancedBufferGeometry(), each = {}; g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = 0;
-  for (const n of ['aAt', 'aGo', 'aIs', 'aIn']) { each[n] = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 4), 4); each[n].setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, each[n]); }
+  const MOST = 2 * FISH + MOTES, g = new THREE.InstancedBufferGeometry(), each = {}, all = []; g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = 0;
+  for (const n of ['aAt', 'aGo', 'aIs', 'aIn']) { each[n] = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 4), 4); each[n].setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, each[n]); all.push(each[n]); }
   const own = { ...uniforms, uRipple: { value: null }, uSheet: { value: new THREE.Vector2(1e6, 1e6) }, uBack: three('shore-under-back', ['#93a184', '#a89c6c', '#a3b0ae']), uFlank: three('shore-under-flank', ['#e4ecc8', '#f0e2b0', '#f2f6ec']), uMote: three('shore-under-mote', ['#e0d2a0', '#b9c892']), uSeen: { value: new THREE.Vector4(...LOOK.nums('shore-under', [14, 0.6, 1.8, 1.7])) } };
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ name: 'under the salt', transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, uniforms: own, vertexShader: VERTEX, fragmentShader: FRAGMENT, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }));
   m.name = 'under the salt'; m.frustumCulled = false; m.renderOrder = -0.5; m.userData.noCollide = m.userData.noCameraFade = true; root.add(m);      // (after the brine and the clear salt over it, before any Warning: it hides none)
@@ -377,7 +377,7 @@ export function buildUnder(ctx) {
       if (bare) for (const s of shoals.pools) if (s.on) for (const f of s.fish) if (f.show > 0.02 && !pan?.has(f.x, f.z)) { const bed = land.at(f.x, f.z), h = f.y - bed, x = f.x - moon.x / flat * h * 0.95, z = f.z - moon.z / flat * h * 0.95; put(x, land.at(x, z) + 0.0015, z, f.size * 0.47, f.a, 0, 0, f.beat, f.bend, f.amp, 0, f.own, s.y, f.show, s.thinned && s.thin ? s.thinned : 0, s.kind); }
       for (const s of shoals.pools) if (s.on) for (const f of s.fish) if (f.show > 0.02 && !pan?.has(f.x, f.z)) put(f.x, f.y, f.z, f.size * 0.47, f.a, f.air >= 0 ? Math.atan2(f.up - 2.7 * f.air, 0.17) : 0, f.roll, f.beat, f.bend, f.amp, 1, f.own, s.y, f.show, s.thin ? s.thinned : 0, s.kind);
       for (let i = 0; i < motes.many; i++) { const q = motes.all[i]; if (q.show > 0.02) put(q.x, q.y + 0.002, q.z, q.size, q.a, 0, 0, 0, 0, 0, 2, clamp(motes.hue * 0.7 + 0.3 * q.own, 0, 1), land.level(q.x, q.z) > q.y ? land.level(q.x, q.z) : -9, q.lit, 0, 0); }
-      g.instanceCount = n; for (const a of [aAt, aGo, aIs, aIn]) upload(a, n * 4);
+      g.instanceCount = n; for (const a of all) upload(a, n * 4);
     },
     living(add) {
       const pan = shore?.rise?.pan; for (const s of shoals.pools) if (s.on) for (const f of s.fish) if (f.show > 0.3 && !pan?.has(f.x, f.z)) add('shoal', f.x, f.y, f.z, f.v > 0.004 || f.air >= 0);

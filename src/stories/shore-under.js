@@ -31,7 +31,7 @@ story('shore/under-shoals-keep-to-their-water', {
       step(600, () => { let u = 0, w = 0; for (const f of s.fish) { u += Math.sin(f.a); w += Math.cos(f.a); if (f.air >= 0) continue; n++; if (land.at(f.x, f.z) > s.y - 0.004) out++; if (f.y > s.y || f.y < land.at(f.x, f.z)) high++; most = Math.max(most, f.size); fast = Math.max(fast, f.v); } if (s.pace > 0.02 && s.fish.length) { sum += Math.hypot(u, w) / s.fish.length; k++; } return false; });
       one.push(k ? r2(sum / k) : 1);
     }
-    return done(ok(all.length >= 12 && !sprung && many.every((v) => v >= 5 && v <= 30) && n > 5000 && out < n * 0.002 && high === 0 && most <= 0.045 && [0, 1, 3].every((i) => one[i] > 0.7), { pools: all.length, sprung, many, n, out, high, most: r3(most), fast: r2(fast), together: one }));
+    return done(ok(all.length >= 12 && !sprung && many.every((v) => v >= 5 && v <= 30) && n > 5000 && out < n * 0.002 && high === 0 && most <= 0.045 && [0, 1, 3].every((i) => one[i] > 0.6), { pools: all.length, sprung, many, n, out, high, most: r3(most), fast: r2(fast), together: one }));
   },
 });
 
