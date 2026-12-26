@@ -1,3 +1,0 @@
-Short: The Nightmantle has teeth, torn wings and fiercer attacks.
-
-remakes the Nightmantle, the test-only Morrowstrand's manta ray (`?coast=1`), for the last act. It has a sculpted body: needle teeth, slit eyes under heavy brows, horns, thorns and pearl plates, and wings that tear open and burn at the edges as you hurt it. It turns its head to watch you, snaps as it circles, ripples as it flies and keeps out of the sand it isn't digging in. It has 400 Health (was 330) and rests less. Its furrows, claps and tail lash come in twos and threes, its pit bursts, a second wave follows its leap once it's hurt, and it has a new attack, the daybreak: it opens its jaws and sweeps a line of light across the sand, twice. Healed, its thorns and teeth go and it is a plain manta again.

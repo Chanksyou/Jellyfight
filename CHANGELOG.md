@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1239 remakes the Nightmantle, the test-only Morrowstrand's manta ray (`?coast=1`), for the last act. It has a sculpted body: needle teeth, slit eyes under heavy brows, horns, thorns and pearl plates, and wings that tear open and burn at the edges as you hurt it. It turns its head to watch you, snaps as it circles, ripples as it flies and keeps out of the sand it isn't digging in. It has 400 Health (was 330) and rests less. Its furrows, claps and tail lash come in twos and threes, its pit bursts, a second wave follows its leap once it's hurt, and it has a new attack, the daybreak: it opens its jaws and sweeps a line of light across the sand, twice. Healed, its thorns and teeth go and it is a plain manta again.
+
 v1238 makes the Broodkeeper fight like the last act. He is a quarter larger and moves as one ribbon, each part of him following the one before, with his tail off the ground. His bite lunges now. New attack: he flips head over tail and cracks his tail down three times, five when angry. Angry, he bites twice, strikes from three places in the weed, swings twice, and his spines fly when he uncurls. He feints, hisses and roars between attacks. His Health goes from 320 to 450, his hits do 1 to 2 more, and he rests half as long when angry.
 
 v1237 rebuilds how the Broodkeeper looks: a horned head with slit pupils and a mouth full of needles, overlapping plates with a pink heat between them once he is angry, hooked spines, a sail that stands up, and leaves that curl, with ribs and a dark underside. His leaves no longer cover his face. Healed, his eyes go round and gentle. His attacks and Health are the same.
