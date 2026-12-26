@@ -115,12 +115,13 @@ export const ATTACKS = {
 
   // It steps back among them, and they do the fighting. They are all one size and all look at the jelly; only what the wet sand holds of one of them does not fit
   among(dt, P) {
-    const S = this.skill('among'), A = this.A, M = this.model, W = M.want, t = this.st; if (this.was === 0) { const some = this.up.filter((s) => (s.to || 0) <= 0); A.all = some.slice(0, S.most); A.at = floor(Math.random() * (A.all.length + 1)); A.turn = Math.random() * 6.3; A.wait = S.first; A.hot = []; this.say('selves'); A.all.forEach((s) => { s.hp = this.maxHp * S.hp; }); }
+    const S = this.skill('among'), A = this.A, M = this.model, W = M.want, t = this.st; if (this.was === 0) { const some = this.up.filter((s) => (s.to || 0) <= 0); A.all = some.slice(0, S.most); A.at = floor(Math.random() * (A.all.length + 1)); A.turn = Math.random() * 6.3; A.wait = S.first; A.hot = []; this.say('selves'); A.all.forEach((s) => { s.hp = this.maxHp * S.hp; s.shoots = 1; });      // (all in its color, as it is: only its reflection tells)
+    }
     this.grounded(dt); const n = A.all.length + 1; A.turn += S.round * dt; const place = (i) => { const a = A.turn + i / n * PI * 2 + 0.12 * sin(i * 5.1); return { x: sin(a) * S.ring * (1 + 0.1 * sin(i * 3.7)), z: cos(a) * S.ring * (1 + 0.1 * sin(i * 3.7)) }; };
     let i = 0; A.all.forEach((s) => { if (i === A.at) i++; if (!s.out) s.go = { ...place(i), v: 1.3 }; i++; }); const own = place(A.at); this.reach(dt, own.x, own.z, 1.3); M.face += turn(atan2(P.x - this.at.x, P.z - this.at.z) - M.face) * (1 - exp(-6 * dt)); W.pale = smooth(0.1, 0.9, t); W.lean = 0;
     A.mixed = t > S.first * 0.75; if (A.mixed && !this.marks?.length) this.offer(A.all);
     if ((A.wait -= dt) <= 0) { A.wait = S.every; const can = A.all.filter((s) => !s.out && !A.hot.some((h) => h.s === s) && hypot(s.at.x - P.x, s.at.z - P.z) < S.reach).sort(() => Math.random() - 0.5).slice(0, S.count + (this.its.length > 3 ? 1 : 0)); for (const s of can) A.hot.push({ s, t: 0 }); if (can.length) this.say('ribs', can[0].at, S.windup); }
-    for (const h of A.hot) { h.t += dt; h.s.shoots = 1; h.s.hot = clamp(h.t / S.windup); if (h.t >= S.windup && !h.s.out) { h.s.shoots = 0; h.done = true; this.shoot(_a.copy(h.s.at).setY(h.s.at.y + 0.08), S, 'among'); } else if (h.s.out) h.done = true; } A.hot = A.hot.filter((h) => !h.done);
+    for (const h of A.hot) { h.t += dt; h.s.hot = clamp(h.t / S.windup); if (h.t >= S.windup && !h.s.out) { h.done = true; this.shoot(_a.copy(h.s.at).setY(h.s.at.y + 0.08), S, 'among'); } else if (h.s.out) h.done = true; } A.hot = A.hot.filter((h) => !h.done);
     if (t > S.time) { this.scatter(); this.next(); }
   },
   // the right one: the crowd steps back, and it stands alone
