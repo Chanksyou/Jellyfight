@@ -64,6 +64,9 @@
   #loading .first.tap { margin-top: 10px; font-size: 18px; font-weight: 600; color: var(--ui-ink, #f1fbff); }   /* Tap for full screen (boot.js) */
   #loading.gone h1 { visibility: hidden; }   /* the title screen's own "Jelly Run" arrives under the fade: one title at a time */
   #loading .bar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #1fa8e0, var(--ui-mint, #7ef7df)); transform-origin: left; transform: scaleX(0); transition: transform .3s; }
+  /* the new world's acts have a card of their own (src/place-card.js): dark until it is in, never the apartment's jelly */
+  #loading.place { background: var(--place-night, #04090c); color: var(--worlds-pale, #dcf5ee); }
+  #loading.place :is(.jelly, h1, .how, .first) { display: none; }
   #loading .bar::after { content: ""; position: absolute; inset: 0; width: 40%; background: linear-gradient(90deg, transparent, #ffffff66, transparent); animation: jf-shine 1.4s linear infinite; }
   #loading p { color: var(--ui-ink-dim, #a9c7da); font-size: 14px; margin-top: 10px; }
   /* A jelly that keeps swimming while the page is busy building the game: transform and opacity
@@ -176,6 +179,13 @@
 <link rel="modulepreload" href="./src/bake-lights.js">
 <link rel="modulepreload" href="./src/mist.js">
 <link rel="modulepreload" href="./src/skyline.js">
+<link rel="modulepreload" href="./src/place-card.js">
+<link rel="modulepreload" href="./src/stages.js">
+<link rel="modulepreload" href="./src/stage1.js">
+<link rel="modulepreload" href="./src/stage2.js">
+<link rel="modulepreload" href="./src/stage3.js">
+<link rel="modulepreload" href="./src/stage4.js">
+<link rel="modulepreload" href="./src/sfx.js">
 <link rel="modulepreload" href="./src/content.js">
 <link rel="modulepreload" href="./src/kdl.js">
 <link rel="modulepreload" href="./src/pick-aura.js">
@@ -193,15 +203,11 @@
 <link rel="modulepreload" href="./src/words.js">
 <link rel="modulepreload" href="./src/collision.js">
 <link rel="modulepreload" href="./src/attack-motion.js">
-<link rel="modulepreload" href="./src/stages.js">
-<link rel="modulepreload" href="./src/stage1.js">
-<link rel="modulepreload" href="./src/stage2.js">
-<link rel="modulepreload" href="./src/stage3.js">
-<link rel="modulepreload" href="./src/stage4.js">
 <link rel="modulepreload" href="./src/fresh.js">
 <link rel="modulepreload" href="./src/gl-context.js">
 <link rel="modulepreload" href="./src/cloud-save.js">
 <link rel="modulepreload" href="./src/move-progress.js">
+<link rel="modulepreload" href="./src/deaths.js">
 <link rel="modulepreload" href="./src/main.js" fetchpriority="low">
 <link rel="modulepreload" href="./src/in-app.js" fetchpriority="low">
 <link rel="modulepreload" href="./src/config.js" fetchpriority="low">
@@ -246,7 +252,6 @@
 <link rel="modulepreload" href="./src/balance-editor.js" fetchpriority="low">
 <link rel="modulepreload" href="./src/creator.js" fetchpriority="low">
 <link rel="modulepreload" href="./src/share-card.js" fetchpriority="low">
-<link rel="modulepreload" href="./src/sfx.js" fetchpriority="low">
 <link rel="modulepreload" href="./src/wardrobe.js" fetchpriority="low">
 <link rel="modulepreload" href="./src/main-menu.js" fetchpriority="low">
 <link rel="modulepreload" href="./src/first-run.js" fetchpriority="low">
@@ -390,6 +395,10 @@
 <body>
 <canvas id="c"></canvas>
 <div id="loading"><div><div class="jelly" aria-hidden="true"><i></i><i></i><i></i></div><h1>Jelly Run</h1><div class="bar"><i></i></div><p role="status">Downloading the apartment…</p><p class="first" hidden></p><svg class="how" viewBox="0 0 300 112" aria-hidden="true"><g class="phone"><circle class="ring" cx="62" cy="40" r="26"/><circle class="dot" cx="62" cy="40" r="7"/><text x="62" y="96">Left thumb: swim</text><rect class="ring" x="196" y="12" width="70" height="26" rx="13"/><circle class="dot" cx="231" cy="25" r="7"/><text x="231" y="54">Right thumb: look</text><circle class="ring" cx="262" cy="76" r="13"/><text x="262" y="106">Jump</text></g><g class="desk"><text x="62" y="46">W A S D</text><text x="62" y="86">swim</text><text x="150" y="46">Mouse</text><text x="150" y="86">look</text><text x="238" y="46">Space</text><text x="238" y="86">jump</text></g></svg><div class="turn"><b>Turn your phone sideways</b><span>Jelly Run plays in landscape</span></div></div></div>
+<script>
+// on into an act of the new world: src/place-card.js decides, this only keeps the apartment's loading picture from flashing up before it
+try { if (/[?&](jungle|mire|shore|coast)=/.test(location.search) && /"continue":true/.test(sessionStorage.getItem('jellyrun.act') || window.name)) { document.getElementById('loading').classList.add('place'); document.querySelector('#loading p').textContent = 'Loading…'; } } catch (e) {}
+</script>
 <script type="module" src="./src/boot.js"></script>
 </body>
 </html>

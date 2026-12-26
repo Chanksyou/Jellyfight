@@ -88,6 +88,7 @@ import { visit } from './visit.js';
 import { Ambient, AMBIENT, FIRM } from './ambient.js';
 import { readMist, setMist, updateMist } from './mist.js';
 import { TouchControls, IS_TOUCH, canGoFull, goFull } from './touch.js';
+import { placeCard } from './place-card.js';
 import { MenuCursor } from './menu-cursor.js';
 import { TeachCard } from './teach-card.js';
 import { WarmLater } from './warm-later.js';
@@ -658,7 +659,7 @@ input.touchOnly = IS_TOUCH;
 // menu says so and offers Try again, or Drag to look (no capture: the camera turns while a mouse button is held)
 const lockMsg = overlay.querySelector('.lock-msg'), DRAG_KEY = 'jellyrun.dragLook', LOCK_WAIT_MS = 1000;
 let lockTry = 0, lockWait = 0;
-const lockRefused = (t) => { if (t === lockTry && !document.pointerLockElement && !overlay.hidden) lockMsg.hidden = false; };   // only the latest try's answer counts
+const lockRefused = (t) => { if (t === lockTry && !document.pointerLockElement && !overlay.hidden) { lockMsg.hidden = false; placeCard.close(); } };   // only the latest try's answer counts
 function lockPointer() {
   if (input.drag) return;
   const t = ++lockTry, canvas = renderer.domElement;
@@ -691,6 +692,7 @@ function play() {
 // in play (inPlay): a Back, a cancelled pick or a mouse lock that never came leaves it there to continue.
 let forgetOnPlay = false, freshGo = null;   // freshGo: what Start fresh begins, once the jelly and the world are picked
 function inPlay() {
+  placeCard.close();
   saveWarn.hidden = welcomeBack.hidden = true;
   if (!forgetOnPlay) return;
   forgetOnPlay = false;
@@ -2002,6 +2004,7 @@ function endContinue() {
 // The next act is ready. A phone starts by itself when it's full screen already (a tap while it loaded, boot.js) or can't
 // be; else the act waits for a tap, so it never plays between the browser's bars until a pause and Resume.
 function diveIn() {
+  if (placeCard.on) return placeCard.ready(() => startRun());   // the new world's own card has the tap (place-card.js)
   const go = () => { if (overlay.classList.contains('cont')) { play(); endContinue(); } };
   if (IS_TOUCH && !canGoFull()) return go();
   playBtn.textContent = IS_TOUCH ? 'Tap to dive in' : 'Click to dive in';
