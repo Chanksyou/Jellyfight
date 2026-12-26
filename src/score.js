@@ -18,6 +18,11 @@
 // run-log act and score post. Ending a season is bumping this number, only when the owner asks.
 export const SEASON = 1;
 
+// The worlds a run can be played in: they share one board, and each score there says which it was made in. A run's log
+// names its world (run.js recordRun `details.world`); one that names none is the apartment's, as every score was before Dec 26 2026.
+export const WORLD_NAMES = { apartment: 'Escape the Apartment', light: 'Again, Little Light' };
+export const worldOf = (v) => (v == null ? 'apartment' : Object.hasOwn(WORLD_NAMES, v) ? v : null);   // null: no world we know
+
 export const SCORE = {
   night: 2000,          // Night survived: all of it for the whole night
   bossDamage: 3000,     // <Boss> damage: all of it for all its Health

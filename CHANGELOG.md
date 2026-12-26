@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1248 adds a line under every score on the leaderboard naming the world it was made in. Every score already there says Escape the Apartment. The board is a little wider on a desktop, and its tabs no longer get cut off at the bottom on a phone.
+
 v1247 times the hidden new world's acts as the apartment's: the Tanglecrown comes after 4:20 (was 5:00) and the Farbell after 3:00 (was 5:00), and each act's clock, Treasure times, number of bugs and XP a bug drops are its apartment act's. The apartment is as it was.
 
 v1246 raises the hidden new world's Health act by act as the apartment's does: act 2's, 3's and 4's bugs have the Health the apartment's bugs have, their Elites about 960, 2160 and 3840 (about 250, 265 and 400 before), and their Bosses 3500, 11700 and 52500 (all 1400 before). The jungle and the apartment are as they were.
