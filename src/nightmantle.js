@@ -34,8 +34,8 @@ import { Life } from './nightmantle-life.js';
 
 const TAU = Math.PI * 2, { sin, cos, hypot, atan2, asin, abs, PI, max, min, exp, random } = Math;
 const clamp = THREE.MathUtils.clamp, mix = THREE.MathUtils.lerp, wrap = (a) => atan2(sin(a), cos(a));
-export const FLY = { ...REST, flap: 0.1, amp: 0.42, rate: 0.55, sand: 0 }, CH = Object.keys(FLY);      // flap: what its wings beat about; amp, rate: how wide and how often (rad, a second); sand: how high it lifts the sand it is under (m)
-export const ROAM = 0.8, KEEP = 0.36, SPEED = 0.5;                         // how far from the middle of its ground it goes; how far from you it flies round you (m), and how fast (m/s)
+export const FLY = { ...REST, flap: 0.1, amp: 0.5, rate: 0.72, sand: 0 }, CH = Object.keys(FLY);      // flap: what its wings beat about; amp, rate: how wide and how often (rad, a second); sand: how high it lifts the sand it is under (m)
+export const ROAM = 0.8, KEEP = 0.28, SPEED = 0.5;                         // how far from the middle of its ground it goes; how far from you it flies round you (m), and how fast (m/s)
 const AHEAD = [[0.16, 0], [0.38, 0], [0.62, 0], ...[0.2, 0.4].flatMap((w) => [[0, w], [0, -w], [0.3, w], [0.3, -w]])];      // where it looks for a bank to rise over: how far on, how far to the side (m)
 const UNDER = -0.13, DISH = [1.2, 1.14];                                   // how deep it swims (m); how much wider and longer than itself the ground it folds over is
 // how its body follows what it is told, channel by channel: how fast (Hz), how damped (under 1 it swings past and settles), how much it leads
@@ -78,7 +78,7 @@ export class Nightmantle {
   }
   reset() {
     Object.assign(this.base, FLY); this.x = this.mid.x; this.z = this.mid.z; this.yaw = this.face; this.sp = 0; this.turning = this.bank = 0; this.phase = 0; this.floor = null;
-    this.met = this.healed = false; this.clock = 0; this.voice = 9; this.sick = 1; this.line = -1; this.leak = 0; this.count = 0; this.force = null; this.did = null; this.side = 1; this.round = 0; this.caught = false; this.buried = 0; this.tail = 0; this.digs = this.dug = false; this.firm = 1; this.vx = this.vz = 0; this.lx = null; this.gapeAt = 3; this.gape = 9; this.look = null;
+    this.met = this.healed = false; this.clock = 0; this.voice = 9; this.sick = 1; this.line = -1; this.leak = 0; this.count = 0; this.force = null; this.did = null; this.side = 1; this.round = 0; this.caught = false; this.buried = 0; this.tail = 0; this.digs = this.dug = false; this.firm = 1; this.chin = 0; this.vx = this.vz = 0; this.lx = null; this.gapeAt = 3; this.gape = 9; this.look = null;
     this.turnedAt = this.hurtAt = this.criedAt = this.blinkAt = this.beatAt = -9; this.popped = 0; this.wink = [9, 9]; this.lid = 9; this.nextBlink = 2; this.lastHp = null; this.gx = this.gy = 0; this.owed = this.skip = 0; this.open = false; this.pour = 0; this.far = 9; this.near = false;
     for (const q of FLOWS) this.flow[q].y = NaN; this.clearPrints(); this.life.reset(); this.sleep(); Object.assign(this.base, { y: 0.012, lie: 1, amp: 0, flap: 0, curl: 0, right: 0, left: 0, lobe: 0.9 }); this.fade = 0; this.model.stars.fill(0);
     for (const q in REST) this.model.pose[q] = this.base[q]; Object.assign(this.model.pose, { x: this.x, z: this.z, yaw: this.yaw }); this.model.floor = this.land.at(this.home.x + this.x, this.home.z + this.z); this.model.leak = 0; this.model.sick = 1; this.model.line = -1; this.model.reset(); this.sand.reset(); this.heap(0.024);
@@ -105,7 +105,7 @@ export class Nightmantle {
     return to;
   }
   // how far a furrow can run from here before the ground falls away
-  runs(x, z, yaw, len) { const y = this.ground(x, z), s = sin(yaw), c = cos(yaw); for (let d = 0.05; d < len; d += 0.05) { const X = x + s * d, Z = z + c * d, E = PLAY - 0.05; if (abs(this.ground(X, Z) - y) > 0.13 || abs(X + this.home.x) > E || abs(Z + this.home.z) > E) return max(0.3, d - 0.05); } return len; }
+  runs(x, z, yaw, len, least = 0.3) { const y = this.ground(x, z), s = sin(yaw), c = cos(yaw); for (let d = 0.05; d < len; d += 0.05) { const X = x + s * d, Z = z + c * d, E = PLAY - 0.05; if (abs(this.ground(X, Z) - y) > 0.13 || abs(X + this.home.x) > E || abs(Z + this.home.z) > E) return max(least, d - 0.05); } return len; }
   turnTo(yaw, rate, dt, most = 9) { this.yaw += clamp(wrap(yaw - this.yaw) * (1 - exp(-rate * dt)), -most * dt, most * dt); }
   // it only ever swims the way it faces: it turns toward (x, z) and goes, and banks into the turn
   swim(x, z, pace, dt, rate = 3, most = 3) { const dx = x - this.x, dz = z - this.z, d = hypot(dx, dz); if (d > 0.02) this.turnTo(atan2(dx, dz), rate, dt, most); this.sp += (pace * min(1, d * 6) - this.sp) * (1 - exp(-2.6 * dt)); this.glide(dt); return d; }
@@ -136,7 +136,7 @@ export class Nightmantle {
   }
   // round you and round you, side on, so that one eye is always on you; when its ground ends it goes the other way about
   round_you(dt) {
-    const out = atan2(this.x - this.px, this.z - this.pz), off = clamp((this.far - KEEP) * 5, -1.1, 1.25), at = (s) => out + s * (PI / 2 + off), ahead = (s) => this.inside(this.x + sin(at(s)) * 0.3, this.z + cos(at(s)) * 0.3, _i) && hypot(_i.x - this.x - sin(at(s)) * 0.3, _i.z - this.z - cos(at(s)) * 0.3);
+    const out = atan2(this.x - this.px, this.z - this.pz), off = clamp((this.far - KEEP) * 8, -1.1, 1.3), at = (s) => out + s * (PI / 2 + off), ahead = (s) => this.inside(this.x + sin(at(s)) * 0.3, this.z + cos(at(s)) * 0.3, _i) && hypot(_i.x - this.x - sin(at(s)) * 0.3, _i.z - this.z - cos(at(s)) * 0.3);
     if (this.clock > this.turnedAt + 1.2 && ahead(this.side) > 0.1 && ahead(-this.side) < ahead(this.side) - 0.05) { this.side = -this.side; this.turnedAt = this.clock; }
     this.turnTo(at(this.side), 3.2, dt, 3.4); this.sp += (SPEED * (this.e.angry ? 1.4 : 1) * (0.85 + 0.25 * sin(this.phase + 2.4)) - this.sp) * (1 - exp(-2.4 * dt)); this.glide(dt);
   }
@@ -202,8 +202,8 @@ export class Nightmantle {
     if (t < lock) {      // it lines up: off to a run-up from you, one tip's line through you
       const a = atan2(this.x - this.px, this.z - this.pz) + (this.round && t < 0.2 ? this.side_ * 5 * dt : 0); this.inside(this.px + sin(a) * S.back, this.pz + cos(a) * S.back, _i, ROAM + 0.05); this.slide(_i.x, _i.z, this.e.angry ? 1.2 : 0.8, dt);
       const d = max(S.side + 0.02, hypot(this.px - this.x, this.pz - this.z)), yaw = atan2(this.px - this.x, this.pz - this.z) - this.side_ * asin(S.side / d); this.turnTo(yaw, 11, dt, 11); const len = this.runs(this.x, this.z, this.yaw, S.length), y = this.ground(this.x, this.z), c = cos(this.yaw) * S.side, n = sin(this.yaw) * S.side;
-      // (each furrow as far as its own ground goes; none where that has fallen away already. The one through you always comes as far as you)
-      this.line_ = { x: this.x, z: this.z, yaw: this.yaw, len, at: 0, lens: [1, -1].map((s) => { const X = this.x + c * s, Z = this.z - n * s, on = abs(this.ground(X, Z) - y) < 0.13 ? min(len, this.runs(X, Z, this.yaw, S.length)) : 0; return s === this.side_ ? max(on, min(S.length, Math.sqrt(d * d - S.side * S.side) + 0.05)) : on; }) }; this.line_.len = max(...this.line_.lens);
+      // (each furrow as far as its own ground goes; none where that has fallen away already. The first one through you always comes as far as you)
+      this.line_ = { x: this.x, z: this.z, yaw: this.yaw, len, at: 0, lens: [1, -1].map((s) => { const X = this.x + c * s, Z = this.z - n * s, on = abs(this.ground(X, Z) - y) < 0.13 ? min(len, this.runs(X, Z, this.yaw, S.length, 0)) : 0; return s === this.side_ && !this.round ? max(on, min(S.length, Math.sqrt(d * d - S.side * S.side) + 0.05)) : on; }) }; this.line_.len = max(...this.line_.lens);
     }
     const L = this.line_, sx = sin(L.yaw), sz = cos(L.yaw), from = (s) => [L.x + sz * s * S.side, L.z - sx * s * S.side];
     if (this.now(lock) || !this.shot) { if (!this.shot && t < lock) this.say('runs'); this.shot = true; }
@@ -418,8 +418,9 @@ export class Nightmantle {
     // its head: turned to you, held level while its body beats, its brows down and its thorns up as it draws back to strike; and now and then it opens its jaws at you
     const blow = e?.state === 'windup' && this.when.w ? smooth(0, this.when.w * 0.8, t) * smooth(this.when.w + 0.7, this.when.w, t) : 0, awake = this.move === 'sleep' || O.lie > 0.5 && !this.buried && this.move !== 'strand' ? 0 : 1, to = this.look ?? off, held = awake * smooth(1.1, 0.7, this.far) * (abs(to) > 2.5 ? 0.6 : 1);
     if (this.look === null || this.move === 'daybreak') { O.bend += clamp(to, -0.62, 0.62) * held; O.nod += clamp(down * 0.7 - O.pitch * 0.45, -0.45, 0.4) * held; } O.bend += clamp(this.turning * 0.1, -0.3, 0.3) * air; const mad = this.healed ? 0 : e?.angry ? 0.25 : 0; O.scowl = this.healed ? 0.35 * (1 - (this.shed_ ?? 1)) : O.scowl * awake + mad + 0.6 * blow; O.bristle = this.healed ? 1 - (this.shed_ ?? 1) : 0.8 + 0.2 * awake + 0.6 * mad + 0.55 * blow; O.breath = air_ * 2 - 1; O.rip = (0.7 + 1.1 * smooth(0.2, 1.2, abs(this.sp))) * (1 - 0.9 * O.lie) * calm;
-    if (this.move === 'hover' && !this.healed) { this.gapeAt -= dt; if (this.gapeAt < 0) { this.gapeAt = 1.6 + 2.4 * random(); this.gape = 0; } } this.gape += dt; if (this.gape < 0.8) { const q = smooth(0, 0.22, this.gape) * smooth(0.62, 0.55, this.gape); O.mouth = max(O.mouth, 1.05 * q); O.lobe -= 0.45 * q; O.scowl += 0.5 * q; O.dawn += 0.6 * q; if (this.gape - dt < 0.55 && this.gape >= 0.55) this.shove('nod', -2.5); }
+    if (this.move === 'hover' && !this.healed) { this.gapeAt -= dt; if (this.gapeAt < 0) { this.gapeAt = 1.6 + 2.4 * random(); this.gape = 0; } } this.gape += dt; if (this.gape < 0.8) { const q = smooth(0, 0.22, this.gape) * smooth(0.62, 0.55, this.gape); O.mouth = max(O.mouth, 1.05 * q); O.lobe -= 0.45 * q; O.scowl += 0.5 * q; O.dawn += 0.6 * q; if (this.gape - dt < 0.55 && this.gape >= 0.55) { this.shove('nod', -2.5); this.say('snap'); } }
     if (this.digs) { if (O.y < 0) this.dug = true; else if (this.dug && O.y > 0.09) this.digs = false; } this.firm += ((this.digs ? 0 : 1) - this.firm) * (1 - exp(-20 * dt)); O.firm = this.digs ? 0 : this.firm;
+    { const m = M.mouth, low = O.firm > 0.5 && dt > 0 ? this.land.at(m.x, m.z) + 0.024 - m.y : -1; this.chin = clamp(this.chin + (low > 0 ? low * 130 : -1.2) * dt, 0, 0.8); O.nod += this.chin; }      // (it keeps its chin off the sand)
     this.settle(O, dt); O.scowl = clamp(O.scowl, -0.1, 1.25); O.bristle = max(0, O.bristle); O.yaw = this.yaw; O.x = this.x; O.z = this.z; if (this.move !== 'breach' && this.move !== 'undertow' && O.lie < 0.5 && O.sand === 0 && this.base.y > 0.05) O.y = max(O.y, 0.05);
     if (this.move === 'breach' && t > this.when.up + 0.3 && O.y < 0.01) { const s = this.flow.y; O.y = s.y = 0.01; s.v = max(0, s.v); }      // (it falls on the sand, not into it)
     // the ground it is over, evened out: it doesn't ride every ripple

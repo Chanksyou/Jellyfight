@@ -74,12 +74,12 @@ export function sculpt() {
 
   // ---- its horns: ribbed, flat, rolled a little inward, each ending in a hook; and its brows, eyes and the lids round them
   for (const d of [-1, 1]) {
-    const C = new THREE.CatmullRomCurve3([[0.036, 0.001, 0.078], [0.049, 0.004, 0.116], [0.056, 0.001, 0.152], [0.053, -0.011, 0.184], [0.041, -0.026, 0.206], [0.026, -0.038, 0.213]].map(([x, y, z]) => new THREE.Vector3(d * x, y, z))), k0 = P.length / 3, NU = 32, NV = 12, S = new THREE.Vector3(), U = new THREE.Vector3();
+    const C = new THREE.CatmullRomCurve3([[0.036, 0.001, 0.078], [0.049, 0.004, 0.116], [0.056, 0.001, 0.152], [0.055, -0.011, 0.184], [0.047, -0.026, 0.206], [0.036, -0.038, 0.214]].map(([x, y, z]) => new THREE.Vector3(d * x, y, z))), k0 = P.length / 3, NU = 32, NV = 12, S = new THREE.Vector3(), U = new THREE.Vector3();
     const wide = (u) => 0.0175 * pow(max(0, 1 - pow(u, 2.2)), 0.6) * mix(1.1, 0.75, u), fat = (u) => 0.0085 * mix(1.25, 0.5, u) * sqrt(max(0, 1 - u ** 4));
     const place = (u, a) => { const p = C.getPoint(u), T = C.getTangent(u); S.set(0, 1, 0).cross(T).normalize(); U.crossVectors(T, S); const rib = 1 + 0.07 * pow(abs(sin(u * 34)), 3) * smooth(1, 0.7, u), w = wide(u) * rib, t = fat(u) * rib, tw = 0.45 * u * d, cup = -0.35 * d * wide(u) * sin(a) ** 2, x = cos(a) * t + cup, y = sin(a) * w; return [p, x * cos(tw) - y * sin(tw), x * sin(tw) + y * cos(tw), y]; };
     for (let i = 0; i <= NU; i++) for (let j = 0; j < NV; j++) { const u = i / NU, a = j / NV * TAU, [p, x, y, q] = place(u, a); put(p.x + S.x * x + U.x * y, p.y + S.y * x + U.y * y, p.z + S.z * x + U.z * y, [2, d, u, 1], [d * (0.9 + q * 10), 1.2 + 3 * u, 0.3 + 0.4 * cos(a) * d]); }
     weave(k0, NU, NV, true, false);
-    { const p = C.getPoint(0.97), T = C.getTangent(0.97); thorn([p.x, p.y, p.z], [T.x, T.y, T.z], 0.02, 0.0042, [-d * 0.5, -0.1, -0.45], [2, d, 0.97, 1], undefined, [1, 1, 1]); }
+    { const p = C.getPoint(0.97), T = C.getTangent(0.97); thorn([p.x, p.y, p.z], [T.x, T.y, T.z], 0.016, 0.0042, [-d * 0.35, -0.15, -0.4], [2, d, 0.97, 1], undefined, [1, 1, 1]); }
     for (let i = 0; i < 6; i++) { const u = 0.3 + 0.115 * i, [p, x, y] = place(u, -PI / 2); thorn([p.x + S.x * x + U.x * y, p.y + S.y * x + U.y * y, p.z + S.z * x + U.z * y], [d * 0.3 - U.x, -U.y, -U.z + 0.35], 0.0105 - 0.0008 * i, 0.0024, [0, 0, -0.35], [2, d, u, 1], undefined, [1, 0, 0]); }
     // an eye in its lids, sunk under its brow
     for (const [r, sx, sy, sz, kind, dx, nu, nv] of [[0.0162, 0.8, 0.95, 1.35, 2, -0.0068, 12, 16], [0.0108, 1, 1, 1.05, 3, 0.0012, 12, 16]]) {

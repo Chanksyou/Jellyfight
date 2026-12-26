@@ -144,8 +144,8 @@ void main() {
   #include <logdepthbuf_fragment>
   float u = vQ.y, end = smoothstep(1.0, 0.8, u), face = abs(dot(normalize(vN), normalize(cameraPosition - vW))), run = texture2D(uNoise, vec2(vQ.x * 0.5 + u * 0.2, u * 1.3 - uT * 2.6)).g, fine = texture2D(uNoise, vec2(vQ.x, u * 3.1 - uT * 4.3)).b; vec3 col;
   if (vQ.z > 1.5) col = mix(uColor, uDawnRed, 0.55) * pow(1.0 - abs(vQ.x), 2.0) * (0.35 + 0.8 * run) * 0.8;
-  else if (vQ.z > 0.5) col = mix(uColor * 1.3, uDawnRed * 1.2, smoothstep(0.3, 0.75, face * 0.6 + run * 0.5)) * pow(face, 1.3) * (0.15 + 1.5 * smoothstep(0.35, 0.7, run)) * 0.9;
-  else col = mix(uDawnRed, mix(uDawnGold, vec3(1.0, 0.95, 0.85), 0.5), smoothstep(0.2, 0.75, face * 0.7 + fine * 0.4)) * face * 2.0;
+  else if (vQ.z > 0.5) col = mix(uColor * 1.3, uDawnRed * 1.2, smoothstep(0.3, 0.75, face * 0.6 + run * 0.5)) * pow(face, 1.3) * (0.15 + 1.5 * smoothstep(0.35, 0.7, run)) * 0.6;
+  else col = mix(uDawnRed, mix(uDawnGold, vec3(1.0, 0.95, 0.85), 0.2), smoothstep(0.35, 0.95, face * 0.7 + fine * 0.5)) * face * (0.6 + 0.9 * fine);
   gl_FragColor = vec4(col * end * min(1.0, uBeam.w * 1.2), 0.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -155,7 +155,7 @@ void main() {
 uniform vec4 uTrail[${LONG * 2}]; varying vec3 vQ;
 void main() {
   int i = int(position.y + 0.5), o = int(position.z + 0.5) * ${LONG}; vec4 t = uTrail[o + i]; vec3 a = uTrail[o + max(i - 1, 0)].xyz, b = uTrail[o + min(i + 1, ${LONG - 1})].xyz; float k = position.y / ${(LONG - 1).toFixed(1)}; vec3 side = cross(a - b, cameraPosition - t.xyz); side /= max(1e-6, length(side));
-  vQ = vec3(position.x, k, max(0.0, t.w)); vec4 mvPosition = viewMatrix * vec4(t.xyz + side * position.x * 0.011 * (1.0 - 0.8 * k), 1.0); gl_Position = projectionMatrix * mvPosition;
+  vQ = vec3(position.x, k, max(0.0, t.w)); vec4 mvPosition = viewMatrix * vec4(t.xyz + side * position.x * 0.0075 * smoothstep(0.0, 0.2, k) * (1.0 - 0.8 * k), 1.0); gl_Position = projectionMatrix * mvPosition;
   #include <logdepthbuf_vertex>
 }`, /* glsl */`
 #include <common>
@@ -163,7 +163,7 @@ void main() {
 uniform vec3 uColor, uDawnRed, uDawnGold; varying vec3 vQ;
 void main() {
   #include <logdepthbuf_fragment>
-  float c = 1.0 - vQ.x * vQ.x; vec3 col = mix(uColor * 0.8, mix(uDawnRed, uDawnGold, c * c), vQ.z) * c * c * (1.0 - vQ.y) * vQ.z * 0.9; gl_FragColor = vec4(col, 0.0);
+  float c = 1.0 - vQ.x * vQ.x; vec3 col = mix(uColor * 0.8, mix(uDawnRed, uDawnGold, c * c), vQ.z) * c * c * smoothstep(0.0, 0.15, vQ.y) * (1.0 - vQ.y) * vQ.z * 0.7; gl_FragColor = vec4(col, 0.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`];

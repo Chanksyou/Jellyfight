@@ -84,7 +84,7 @@ Object.assign(SOUNDS, {
     const star = (c, out, t, k, dur = 0.5) => { const f = 1864 * [1, 1.122, 1.335, 1.5, 1.68][Math.floor(Math.random() * 5)] * rnd(0.995, 1.005); tone(c, out, t, f, f * 0.998, dur, k); tone(c, out, t, f * 2.5, f * 2.49, dur * 0.3, k * 0.3); };
     return {
       // it wakes: one low breath that slides up, and sinks
-      'mantle-wake': { level: 0.075, reach: 12, gap: 1, long: 1.7, takes: 3, own: true, play(c, out, t, n, hard, take) { voice(c, out, n, t, [[92, 176, 158, 84], [104, 156, 196, 98], [84, 132, 147, 74]][take], 1.65, 0.6, 0.6, 4.5, [0.4, 0.55]); hiss(c, out, n, t, 300, 900, 0.7, 1.6, 0.25, 0.6); } },
+      'mantle-wake': { level: 0.075, reach: 12, gap: 1, long: 1.7, takes: 3, own: true, play(c, out, t, n, hard, take) { voice(c, out, n, t, [[58, 117, 104, 49], [65, 104, 124, 55], [52, 87, 98, 46]][take], 1.65, 0.9, 0.95, 6, [0.4, 0.6]); voice(c, aside(c, out, 0.3), n, t + 0.04, [[87, 185, 156, 73], [98, 156, 196, 82], [78, 131, 156, 69]][take], 1.55, 0.3, 0.9, 5, [0.4, 0.6]); hiss(c, out, n, t, 300, 900, 0.7, 1.6, 0.25, 0.6); } },
       // down into the sand: it closes over, soft and heavy; and up out of it: the burst, and a wing's flat of air
       'mantle-under': { level: 0.07, reach: 8, gap: 0.3, long: 0.6, takes: 3, own: true, play(c, out, t, n, hard, take) { const f = [112, 126, 100][take]; tone(c, out, t + 0.04, f, f * 0.4, 0.5, 0.7); hiss(c, out, n, t, 1000, 170, 0.6, 0.8, 0.9, 0.09, 'lowpass'); hiss(c, out, n, t + 0.03, 1900 + 250 * take, 520, 0.7, 0.75, 0.45, 0.12); grains(c, out, n, t + 0.15, 4 + 2 * take, 0.35, 0.25, -1); } },
       'mantle-out': { level: 0.085, reach: 9, gap: 0.3, long: 0.6, takes: 3, own: true, play(c, out, t, n, hard, take) { const w = t + [0.13, 0.17, 0.1][take]; hiss(c, out, n, t, 320, 900, 0.7, 0.5, 0.7, 0.06, 'lowpass'); hiss(c, out, n, t, 1500, 2700, 0.5, 0.65, 0.6, 0.04); tone(c, out, w, 150 - 14 * take, 58, 0.26, 0.7); hiss(c, out, n, w, 850, 260, 0.7, 0.24, 0.9, 0.008); grains(c, out, n, w, 7 + 2 * take, 0.4, 0.3, -1); } },
@@ -122,9 +122,17 @@ Object.assign(SOUNDS, {
       // hurt: a breath, caught; and its cry when the light begins to run out of it
       'mantle-hurt': { level: 0.024, reach: 7, gap: 0.55, takes: 3, own: true, play(c, out, t, n, hard, take) { voice(c, out, n, t, [[190, 232, 140], [220, 196, 128], [170, 247, 165]][take], 0.34, 0.7, 1, 4, [0.25, 0.4]); } },
       'mantle-torn': { level: 0.055, reach: 14, gap: 2, long: 2.4, takes: 2, own: true, sure: true, play(c, out, t, n, hard, take) {
-        const p = [[131, 294, 277, 220, 104], [147, 247, 311, 208, 110]][take]; voice(c, out, n, t, p, 1.85, 0.7, 0.6, 5, [0.25, 0.55]); voice(c, aside(c, out, 0.4), n, t + 0.09, p.map((f) => f * 1.498), 1.7, 0.22, 0.7, 3, [0.3, 0.5]); tone(c, out, t, 84, 46, 1.2, 0.5);
+        const p = [[98, 220, 208, 165, 69], [110, 185, 233, 156, 73]][take]; voice(c, out, n, t, p, 1.85, 0.8, 1, 6, [0.2, 0.6]); voice(c, out, n, t, p.map((f) => f / 2), 1.9, 0.5, 1, 6, [0.2, 0.6]); voice(c, aside(c, out, 0.4), n, t + 0.09, p.map((f) => f * 1.41), 1.7, 0.26, 0.9, 3, [0.3, 0.5]); tone(c, out, t, 84, 46, 1.2, 0.5);
         hiss(c, out, n, t + 0.2, 1200, 4200, 0.8, 1.9, 0.3, 0.6); for (let i = 0; i < 9; i++) star(c, aside(c, out, rnd(-0.7, 0.7)), t + 0.45 + 0.14 * i + rnd(0, 0.08), 0.16 - 0.012 * i, 0.6);
       } },
+      // hurt: it draws the light up into its throat, tighter and tighter, and holds it; and pours it out, a roar with fire in it
+      'mantle-dawns': { level: 0.08, reach: 12, gap: 0.6, long: 1.15, takes: 3, own: true, play(c, out, t, n, hard, take) { const f = [58, 65, 52][take]; voice(c, out, n, t, [f, f * 1.12, f * 1.5, f * 2.6], 1.1, 0.7, 0.7, 6, [0.88, 0.94]); hiss(c, out, n, t, 240, 3400, 1.4, 1.1, 0.7, 1.0); hiss(c, out, n, t + 0.1, 90, 420, 0.7, 1.0, 0.9, 0.9, 'lowpass'); for (let i = 0; i < 6; i++) star(c, aside(c, out, i % 2 ? 0.5 : -0.5), t + 0.3 + 0.12 * i, 0.05 + 0.025 * i, 0.3); } },
+      'mantle-daybreak': { level: 0.055, reach: 14, gap: 0.6, long: 1.6, takes: 3, own: true, sure: true, play(c, out, t, n, hard, take) {
+        const f = [70, 63, 78][take]; voice(c, out, n, t, [f * 2.1, f * 1.7, f * 1.5, f], 1.5, 0.9, 1, 7, [0.02, 0.8]); voice(c, aside(c, out, take % 2 ? 0.4 : -0.4), n, t + 0.02, [f * 3.17, f * 2.5, f * 2.2, f * 1.4], 1.4, 0.35, 1, 5, [0.03, 0.75]); tone(c, out, t, 96, 38, 1.3, 0.8);
+        hiss(c, out, n, t, 900, 260, 0.5, 1.45, 1.1, 0.012, 'lowpass'); hiss(c, out, n, t, 2600, 1500, 0.6, 1.4, 0.7, 0.015); hiss(c, out, n, t + 0.7, 1700, 3100, 0.7, 0.75, 0.45, 0.2); grains(c, out, n, t + 0.05, 24 + 4 * take, 1.3, 0.3, -1);
+      } },
+      // it opens its jaws at you as it goes round, and claps them shut
+      'mantle-snap': { level: 0.09, reach: 6, gap: 0.8, takes: 3, own: true, play(c, out, t, n, hard, take) { [0, 0.011, 0.024 + 0.006 * take].forEach((d, i) => hiss(c, out, n, t + d, 2900 - 500 * i, 1300, 2.2, 0.03, 0.9 - 0.2 * i, 0.001)); tone(c, out, t, 190 - 16 * take, 82, 0.09, 0.8); hiss(c, out, n, t + 0.03, 640, 260, 0.8, 0.2, 0.4, 0.01, 'lowpass'); } },
       // sand slumps over it
       'mantle-buried': { level: 0.065, reach: 7, gap: 0.6, long: 1.1, takes: 3, own: true, play(c, out, t, n, hard, take) { tone(c, out, t + 0.05, 96 - 8 * take, 44, 0.7, 0.5); hiss(c, out, n, t, 620, 140, 0.6, 1.1, 0.9, 0.16, 'lowpass'); hiss(c, out, n, t + 0.04, 1800, 700, 0.6, 1.2, 0.5, 0.2); for (let i = 0; i < 1 + take; i++) hiss(c, aside(c, out, rnd(-0.6, 0.6)), n, t + 0.25 + 0.2 * i, 2700, 1200, 0.8, 0.5, 0.35, 0.1); } },
       // one slow beat of the wings
