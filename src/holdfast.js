@@ -34,7 +34,7 @@ import { IS_TOUCH } from './touch.js';
 
 const TAU = Math.PI * 2, { sin, cos, hypot, atan2, abs, PI, max, min, exp, floor, sqrt, random, round } = Math, clamp = THREE.MathUtils.clamp, mix = THREE.MathUtils.lerp;
 export const STAND = { ...REST, ahead: 0, aside: 0, look: 1, eye: 1, breath: 0 }, CH = Object.keys(STAND).filter((q) => !['x', 'z', 'yaw', 'over', 's'].includes(q));      // ahead, aside: its body off its feet; look: how much its head follows you; eye: 1 one side of its head to you, 0 its face; breath: how hard it breathes
-const TRUNK = SEG * (HIPS - CHEST) * SIZE, NOSE = 0.115 * SIZE, DROP = 0.15, STEP = 0.05, CLEAR = 0.12, HEX = 0.085, SPRINGS = ['tip', 'lean', 'wave', 'toss'];     // from its shoulders to its hips, and its chest to its nose; how far off its own ground what it throws along the rock still reaches; the most the ground may rise or fall under it, and how far round it that is asked (m); a column's middle to its corner
+const TRUNK = SEG * (HIPS - CHEST) * SIZE, NOSE = 0.158 * SIZE, DROP = 0.15, STEP = 0.05, CLEAR = 0.13, HEX = 0.085, INLAND = 0.40, SPRINGS = ['tip', 'lean', 'wave', 'toss'];     // from its shoulders to its hips, and its chest to its nose; how far off its own ground what it throws along the rock still reaches; the most the ground may rise or fall under it, and how far round it that is asked (m); a column's middle to its corner; how far in from an edge all of it is on the rock, its back to the drop
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _w = new THREE.Vector3(), _dir = new THREE.Vector3(), _hot = new THREE.Color(), NONE = {}, BACKS = new Set(['stand', 'wake', 'show', 'hold', 'spent', 'dazed', 'leap', 'bite']);      // when it is free to shift its feet
 
 // ------------------------------------------------------------------ what it does between attacks
@@ -95,8 +95,10 @@ export class Holdfast {
   open(x, z, r = CLEAR) {
     const J = this.jungle, L = J.land, X = this.home.x + x, Z = this.home.z + z, y = L.at(X, Z); if (abs(y - this.home.y) > 0.16) return false;
     for (let i = 0; i < 8; i++) if (abs(L.at(X + sin(i * PI / 4) * r, Z + cos(i * PI / 4) * r) - y) > STEP) return false;
-    const R = J.rooted || []; for (let i = 0; i < R.length; i++) { const p = R[i], a = p.x - X, b = p.z - Z, c = p.r + 0.055; if (a * a + b * b < c * c) return false; } return true;
+    const R = J.rooted || []; for (let i = 0; i < R.length; i++) { const p = R[i], a = p.x - X, b = p.z - Z, c = p.r + 0.075; if (a * a + b * b < c * c) return false; } return true;
   }
+  // and room for the rest of it to swing round there, whichever way it turns?
+  roomy(x, z) { const G = this.ground, X = this.home.x + x, Z = this.home.z + z, y = G(X, Z); for (let i = 0; i < 8; i++) if (abs(G(X + sin(i * PI / 4) * TRUNK, Z + cos(i * PI / 4) * TRUNK) - y) > 0.07) return false; return true; }
   // the nearest such place to (x, z), into `to` (x, z); false if there is none about
   nearest(x, z, to) { for (let d = 0; d < 0.7; d += 0.045) for (let i = 0, n = d ? 14 : 1; i < n; i++) { const a = atan2(this.x - x, this.z - z) + (i % 2 ? -1 : 1) * ((i + 1) >> 1) / n * TAU, X = x + sin(a) * d, Z = z + cos(a) * d; if (this.open(X, Z)) { to.x = X; to.z = Z; return true; } } to.x = this.x; to.z = this.z; return false; }
   // how far it can run that way before the rock ends or something stands there; `stop`: a column taller than the rest does
@@ -109,7 +111,7 @@ export class Holdfast {
   // the edges it can go over: all along the two sides where the rock falls to the sea, from its spot as it is walked. { x, z (from its spot), nx, nz, y }
   findEdges() {
     const T = this.stair, L = this.jungle.land, H = this.home, out = []; for (const [nx, nz] of [[T.sx, 0], [0, T.sz]]) for (let k = -0.7; k <= 0.71; k += 0.1) { const x0 = abs(nz) * k, z0 = abs(nx) * k; let d = 0; while (d < 1.6 && L.at(H.x + x0 + nx * (d + 0.02), H.z + z0 + nz * (d + 0.02)) > H.y - 0.14) d += 0.02;
-      if (d > 1.55 || d < 0.3) continue; const x = x0 + nx * d, z = z0 + nz * d; if (L.at(H.x + x + nx * 0.14, H.z + z + nz * 0.14) < H.y - 0.17 && this.open(x - nx * 0.15, z - nz * 0.15, 0.08)) out.push({ x, z, nx, nz, y: L.at(H.x + x - nx * 0.05, H.z + z - nz * 0.05) }); } return out;
+      if (d > 1.55 || d < 0.3) continue; const x = x0 + nx * d, z = z0 + nz * d; if (L.at(H.x + x + nx * 0.14, H.z + z + nz * 0.14) < H.y - 0.17 && this.open(x - nx * 0.17, z - nz * 0.17, 0.09) && this.open(x - nx * 0.36, z - nz * 0.36, 0.09)) out.push({ x, z, nx, nz, y: L.at(H.x + x - nx * 0.05, H.z + z - nz * 0.05) }); } return out;
   }
   // of those the best by score(edge)
   edgeBy(score) { let best = null, good = -1e9; for (const E of this.edges) { const v = score(E); if (v > good) { good = v; best = E; } } return best; }
@@ -149,8 +151,8 @@ export class Holdfast {
   }
   // turned round at the rim, its back would hang out over the drop (or lie up on the step behind it): it walks forward till all of it is on the rock
   backs(dt) {
-    if (this.run.on || this.over || this.away || this.hopY || !BACKS.has(this.move)) return; const s = sin(this.yaw), c = cos(this.yaw), y = this.home.y, off = (d) => abs(this.ground(this.home.x + this.x - s * d, this.home.z + this.z - c * d) - y) > 0.07;
-    if (off(TRUNK + 0.03) || off(TRUNK * 0.6)) { const v = 0.4 * dt; if (this.clear(this.x + s * v * 3, this.z + c * v * 3)) { this.x += s * v; this.z += c * v; } }
+    if (this.run.on || this.over || this.away || this.hopY || !(BACKS.has(this.move) || (this.move === 'butt' || this.move === 'sneeze') && this.t < this.w * this.e.def.skills[this.move].lock)) return; const s = sin(this.yaw), c = cos(this.yaw), y = this.home.y, off = (d) => abs(this.ground(this.home.x + this.x - s * d, this.home.z + this.z - c * d) - y) > 0.07;
+    if (off(TRUNK + 0.03) || off(TRUNK * 0.6)) { const v = 0.7 * dt; if (this.clear(this.x + s * v * 2, this.z + c * v * 2)) { this.x += s * v; this.z += c * v; } }
   }
   // how fast it goes, and gathers way
   going(dt, yaw0) { if (dt <= 0) return; const k = 1 - exp(-18 * dt), s = sin(this.yaw), c = cos(this.yaw), was = this.gx * s + this.gz * c, vx = (this.x - this.ox) / dt, vz = (this.z - this.oz) / dt, jump = hypot(vx, vz) > 8; this.gx += ((jump ? 0 : vx) - this.gx) * k; this.gz += ((jump ? 0 : vz) - this.gz) * k; this.ox = this.x; this.oz = this.z; this.gaining += ((this.gx * s + this.gz * c - was) / dt - this.gaining) * k; this.turning += (wrap(this.yaw - yaw0) / dt - this.turning) * (1 - exp(-12 * dt)); }
@@ -166,7 +168,7 @@ export class Holdfast {
   }
   // round you, low, at a slant that brings it no nearer than its bite; the other way when the rock ends
   prowl(dt, you) {
-    if (dt <= 0 || this.turning_) return; const d = this.far, slant = this.round_ * clamp(1.35 - (d - 0.5) * 1.4, 0.5, 1.7), h = you + slant, s = sin(this.yaw), c = cos(this.yaw), free = this.open(this.x + s * 0.09, this.z + c * 0.09); this.turnTo(h, 5, dt, 3.2);
+    if (dt <= 0 || this.turning_) return; const d = this.far, slant = this.round_ * clamp(1.35 - (d - 0.5) * 1.4, 0.5, 1.7), tight = !this.roomy(this.x, this.z), h = tight && hypot(this.x, this.z) > 0.2 ? atan2(-this.x, -this.z) : you + slant, s = sin(this.yaw), c = cos(this.yaw), free = this.open(this.x + s * 0.09, this.z + c * 0.09) && (tight || this.roomy(this.x + s * 0.09, this.z + c * 0.09)); this.turnTo(h, 5, dt, 3.2);
     const v = (this.e.angry ? 0.30 : 0.21) * (free ? 1 : 0) * smooth(1.2, 0.4, abs(wrap(h - this.yaw))) * (0.75 + 0.25 * sin(this.clock * 3.1)); this.pace += (v - this.pace) * (1 - exp(-7 * dt)); if (!free && this.clock > this.flipAt) { this.round_ = -this.round_; this.flipAt = this.clock + 0.7; }
     const x = this.x + s * this.pace * dt, z = this.z + c * this.pace * dt; if (this.open(x, z)) { this.x = x; this.z = z; } else this.pace = 0;
   }
@@ -253,14 +255,14 @@ export class Holdfast {
   }
   // where a leap would come down (x, z), and the middle of its circle (cx, cz, how high)
   takeAim(S) {
-    const A = this.aim, q = this.onTall(); if (q) { A.cx = q.x - this.home.x; A.cz = q.z - this.home.z; A.cy = q.y; const a = atan2(this.x - A.cx, this.z - A.cz); A.x = A.cx + sin(a) * 0.15; A.z = A.cz + cos(a) * 0.15; if (!this.clear(A.x, A.z, q)) this.nearest(A.x, A.z, A); return; }
+    const A = this.aim, q = this.onTall(); if (q) { A.cx = q.x - this.home.x; A.cz = q.z - this.home.z; A.cy = q.y; const a = atan2(this.x - A.cx, this.z - A.cz); A.x = A.cx + sin(a) * 0.21; A.z = A.cz + cos(a) * 0.21; if (!this.clear(A.x, A.z, q)) this.nearest(A.x, A.z, A); return; }
     const d = min(this.far, S.reach), k = d / max(1e-6, this.far); this.nearest(this.x + (this.px - this.x) * k, this.z + (this.pz - this.z) * k, A); A.cx = A.x; A.cz = A.z; A.cy = this.spot(A.x, A.z, _a).y;
   }
   // off at `up`, down at `w`
   fly(S, up, w, settle) {
     const t = this.t + TICK, A = this.aim, W = this.marks[0], f = clamp((t - up) / (w - up), 0, 1); if (W) this.fill(W, t / w);
     if (this.now(up)) { A.x0 = this.x; A.z0 = this.z; A.y0 = this.ground(this.home.x + this.x, this.home.z + this.z); A.y1 = this.ground(this.home.x + A.x, this.home.z + A.z); A.d = hypot(A.x - this.x, A.z - this.z); A.yaw = A.d < 0.06 ? this.yaw : atan2(A.x - this.x, A.z - this.z); this.over = 0; this.sound('holdfast-leaps', 0.8); this.chips(this.x, this.z, 5); this.quake(0.5); this.smokes(6); }
-    if (t >= up && A.d !== undefined && f < 1) { this.turnTo(A.yaw, 22, this.dt, 14); const h = 0.14 + 0.12 * A.d; this.x = mix(A.x0, A.x, f); this.z = mix(A.z0, A.z, f); this.hopY = max(0.01, (this.up = mix(A.y0, A.y1, f) + 4 * h * f * (1 - f)) - this.ground(this.home.x + this.x, this.home.z + this.z)); this.hopTilt = mix(0.6, -0.55, smooth(0, 1, f)); }
+    if (t >= up && A.d !== undefined && f < 1) { this.turnTo(A.yaw, 22, this.dt, 14); const h = 0.14 + 0.12 * A.d; this.x = mix(A.x0, A.x, f); this.z = mix(A.z0, A.z, f); this.hopY = max(0.01, (this.up = mix(A.y0, A.y1, f) + 4 * h * f * (1 - f)) - this.ground(this.home.x + this.x, this.home.z + this.z)); this.hopTilt = mix(0.6, -0.36, smooth(0, 1, f)); }
     else if (f >= 1) { this.hopY *= exp(-60 * this.dt); if (this.hopY < 0.002) this.hopY = 0; this.hopTilt *= exp(-22 * this.dt); }
     if (this.now(w)) {
       this.x = A.x; this.z = A.z; this.hopY = 0; this.drop(W); this.marks[0] = null; const c = this.spot(A.cx, A.cz, new THREE.Vector3()); c.y = A.cy; this.sound('holdfast-lands', 1); juice.feel('impact-big'); if (blastHits(c, S.radius, this.P, this.jelly)) this.struck(S.dmg, c, S.knock);
@@ -406,10 +408,10 @@ export class Holdfast {
   putDown() { this.model.stands({ ...this.pose, x: this.x, z: this.z, y: this.hopY, yaw: this.yaw, over: this.over, s: this.s }); this.model.reset(); this.ox = this.x; this.oz = this.z; }
   // the long wave has the foot of the rock it hangs from
   washed() { const E = this.B, W = this.jungle.swell; return W && W.uniforms.uLong.value.y > 0 && [0.3, 0.6, 0.9].some((d) => W.longAt(this.home.x + E.x + E.nx * d, this.home.z + E.z + E.nz * d) > 0.035); }
-  wash(S) { const E = this.B; this.drop(this.marks[0]); this.marks = []; this.daze = S.stun; this.over = 0; this.x = E.x - E.nx * 0.2; this.z = E.z - E.nz * 0.2; this.yaw = atan2(-E.nx, -E.nz); this.putDown(); this.tip.v += 12; this.lean.v += 10 * this.side; this.sound('holdfast-stopped', 0.8); juice.feel('impact-big'); const p = this.spot(E.x + E.nx * 0.03, E.z + E.nz * 0.03, _b, 0.03); p.y = E.y + 0.02; this.owner.fx.burst(p, LOOK.list('holdfast-spray', ['#dff1f4', '#a9d5de', '#ffffff']), 26, 0.007, 1, E.y); }
+  wash(S) { const E = this.B; this.drop(this.marks[0]); this.marks = []; this.daze = S.stun; this.over = 0; this.x = E.x - E.nx * INLAND; this.z = E.z - E.nz * INLAND; this.yaw = atan2(-E.nx, -E.nz); this.putDown(); this.tip.v += 12; this.lean.v += 10 * this.side; this.sound('holdfast-stopped', 0.8); juice.feel('impact-big'); const p = this.spot(E.x + E.nx * 0.03, E.z + E.nz * 0.03, _b, 0.03); p.y = E.y + 0.02; this.owner.fx.burst(p, LOOK.list('holdfast-spray', ['#dff1f4', '#a9d5de', '#ffffff']), 26, 0.007, 1, E.y); }
 
   // ---- beaten: it isn't broken, it's well
-  beaten() { this.marks = []; this.aim = null; this.daze = 0; for (const s of this.salts) { s.t = 9; s.w = null; } this.keeping = false; this.healed = true; this.show = 1; this.heat = 0; this.run.on = false; if (this.over || this.away) { this.over = 0; this.away = false; const E = this.B; this.x = E.x - E.nx * 0.2; this.z = E.z - E.nz * 0.2; this.putDown(); } this.hopTilt = 0; this.rage0 = this.rage; this.fell = this.hopY; this.play('heal', HEAL.secs, HEAL.keys); this.sound('holdfast-lets-go', 1);
+  beaten() { this.marks = []; this.aim = null; this.daze = 0; for (const s of this.salts) { s.t = 9; s.w = null; } this.keeping = false; this.healed = true; this.show = 1; this.heat = 0; this.run.on = false; if (this.over || this.away) { this.over = 0; this.away = false; const E = this.B; this.x = E.x - E.nx * INLAND; this.z = E.z - E.nz * INLAND; this.putDown(); } this.hopTilt = 0; this.rage0 = this.rage; this.fell = this.hopY; this.play('heal', HEAL.secs, HEAL.keys); this.sound('holdfast-lets-go', 1);
     for (let i = 0; i < SPINES; i += 2) { this.model.lit[i] = this.model.lit[i + 1] = 0; this.owner?.fx.glow.emit(this.crestAt(i, _b), _hot.set(LOOK.color('holdfast-rose', '#c44a4e')), 0.02, 0.006, 1.2 + random(), 0.7, _c.set((random() - 0.5) * 0.1, 0.18 + 0.15 * random(), (random() - 0.5) * 0.1), -0.05); } }
   // for the rest of the run (elites.js decor): it lives here (holdfast-life.js)
   after(dt, P, quiet) {
