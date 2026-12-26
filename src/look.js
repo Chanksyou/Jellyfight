@@ -48,7 +48,10 @@ export function parseLook(css) {
   return vars;
 }
 
-export async function loadLook(url = './content/look.css') {
+// A game file's address as this page names it: a deployed page's import map names each by its contents (tools/stamp.mjs)
+export const fileUrl = (file) => import.meta.resolve?.('../' + file) ?? new URL('../' + file, import.meta.url).href;
+
+export async function loadLook(url = fileUrl('content/look.css')) {
   try {
     const res = await fetch(url);
     if (!res.ok) throw new Error(`${url}: ${res.status}`);
