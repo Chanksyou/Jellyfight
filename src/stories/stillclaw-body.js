@@ -10,7 +10,7 @@ function run(M, hz, secs, act, each = () => {}) {
 }
 const raise = (M) => (t) => { const c = M.claws[0]; c.guard = false; if (t < 1) { c.to.set(0.21, 1.12, 0.35); c.way.set(0, 1, 0.1).normalize(); } else { c.to.set(0.21, 0.15, 1.23); c.way.set(0, -0.05, 1).normalize(); c.w = 40; } };
 // the fastest that any of its pieces went from one frame to the next (m/s, at its joint and 15 cm along it), and if any was nowhere;
-// its eyes and their stalks by themselves (`eyes`): one jerks off to the side now and then, when depends on how long it has been drawn before
+// its eyes and their lids by themselves (`eyes`): one jerks off to the side now and then, when depends on how long it has been drawn before
 function fastest(M) {
   const B = M.skin.bones, was = new Float32Array(B.length); let top = 0, eyes = 0, lost = false, on = false;
   return { each(dt) { if (on) for (let o = 0; o < B.length; o += 16) { const v = (Math.hypot(B[o + 2] - was[o + 2], B[o + 6] - was[o + 6], B[o + 10] - was[o + 10]) * 0.15 + Math.hypot(B[o + 3] - was[o + 3], B[o + 7] - was[o + 7], B[o + 11] - was[o + 11])) / dt, e = o / 16 >= 10 && o / 16 < 14; if (e) eyes = Math.max(eyes, v); else top = Math.max(top, v); lost ||= v !== v; } was.set(B); on = true; }, get top() { return +top.toFixed(1); }, get eyes() { return +eyes.toFixed(1); }, get lost() { return lost; } };
@@ -65,7 +65,7 @@ bodyStory('leaps', 'Lifted off the ground the Stillclaw draws its legs in under 
 
 bodyStory('threatens', 'Threatening, the Stillclaw stands far taller and wider than it does at rest, its face to the jelly and its mouth open; it comes out of it again, and nothing of it jumps.', (M) => {
   const size = () => [Math.max(...M.claws.map((c) => c.tip.y)), M.claws[0].tip.distanceTo(M.claws[1].tip), M.skin.uniforms.uMaw.value]; let rest, up; const F = fastest(M); run(M, 60, 3.5, (t) => { M.want.threat = t > 0.5 && t < 2 ? 1 : 0; if (t > 0.49 && t < 0.51) rest = size(); if (t > 1.8 && t < 1.82) up = size(); }, F.each);
-  const back = size(); return ok(up[0] > rest[0] * 2 && up[1] > rest[1] * 1.6 && up[2] > 0.5 && Math.abs(back[0] - rest[0]) < 0.12 && back[2] < 0.3 && !F.lost && F.top < 22 && F.eyes < 22, { rest: rest.map((v) => +v.toFixed(2)), up: up.map((v) => +v.toFixed(2)), back: back.map((v) => +v.toFixed(2)), top: F.top });
+  const back = size(); return ok(up[0] > rest[0] * 2 && up[1] > rest[1] * 1.6 && up[2] > 0.5 && Math.abs(back[0] - rest[0]) < 0.12 && back[2] < 0.3 && !F.lost && F.top < 22 && F.eyes < 22, { rest: rest.map((v) => +v.toFixed(2)), up: up.map((v) => +v.toFixed(2)), back: back.map((v) => +v.toFixed(2)), top: F.top, eyes: F.eyes });
 });
 
 bodyStory('is-where-it-is-drawn', 'The lumps that shots and the jelly meet are where the Stillclaw is drawn: on its shell, its claws and its legs, whatever it is doing.', (M) => {
