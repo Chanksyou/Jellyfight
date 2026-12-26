@@ -62,6 +62,14 @@ export const SOUNDS = {
   } },
 };
 
+// What fights here has its own, put into SOUNDS under its own name
+Object.assign(SOUNDS, {
+  // the Nightmantle's
+  // the Holdfast's
+  // the Broodkeeper's
+  // the first soldier's
+});
+
 export function buildSound({ land }) {
   const ear = { x: 0, z: 0, rx: 1, rz: 0 };         // where the jelly is, and which way is right
   let own = null, run = null, coast = null, was = 0, since = 0, within = true;   // (since: s since the last step was heard; within: it is in water)

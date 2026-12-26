@@ -41,6 +41,11 @@ import { buildWrack } from './coast-wrack.js';
 import { buildWalkers } from './coast-walkers.js';
 import { buildSwimmers } from './coast-swimmers.js';
 import { buildSound } from './coast-sound.js';
+// (what fights here. Each keeps to the line under its own name, here and wherever else these four names stand in a row, so that they can be built side by side)
+// the Nightmantle's
+// the Holdfast's
+// the Broodkeeper's
+// the first soldier's
 
 const TAU = Math.PI * 2, TILE = 44, ROOM = 66000;    // (TILE: squares a side of one piece of ground, a draw each; ROOM: triangles for the plants)
 const COMING = 9;                                    // s the light takes to come up its third once an Elite falls
@@ -58,8 +63,13 @@ const SICK = new THREE.Vector3();
 //   solids              meshes no one sees, already in the scene, that stop the jelly (userData.noCollide, as main.js adds them itself); with userData.crawl a bug climbs them
 //   over                meshes a bug climbs over that stop nobody
 const PARTS = [buildRocks, buildWell, buildHazards, buildWrack, buildWalkers, buildSwimmers, buildSound];
-// Its own Elites, a row each: { kind, brain, make, load }, as in shore.js. None yet: the three high grounds wait for them
-const ELITES = [];
+// Its own Elites, a row each: { kind, brain, make, near, load }, as in shore.js: `make` the high ground made for it (land.tops), `load` what must have come down before the coast is built.
+const ELITES = [
+  // the Nightmantle's: make 'dune'
+  // the Holdfast's: make 'columns'
+  // the Broodkeeper's: make 'comb'
+];
+export const loadCoast = () => Promise.all(ELITES.map((e) => e.load?.()));
 
 // what a spot is like, for the plants to choose by: here(x, z) gives a Spot. taken(x, z, r): something stands there
 export function spotter({ land, swell, weave, seed, ways, taken }) {
@@ -211,6 +221,10 @@ class Coast {
     bus.on('elite_defeated', ({ elite }) => { if (elite.spec?.top >= 0) this.wake(elite.spec.top); });
     this.sleep();
   }
+
+  // --- the parts that what fights here has to do with: the hazards (`wave`, `slip`, `sinks`: coast-hazards.js), and the rocks (`columns`, `arch`, `blocks`: coast-rocks.js)
+  get hazards() { return this.parts.find((p) => p.sinks); }
+  get rocks() { return this.parts.find((p) => p.columns); }
 
   // --- an Elite lets go of its high ground, and the light comes up a third
   wake(i, at_ = 0) { if (this.freeing[i]) return; this.freeing[i] = true; this.freed[i] = Math.max(this.freed[i], at_); for (const p of this.parts) p.wake?.(i); bus.emit('coast_wakes', { top: i }); }
