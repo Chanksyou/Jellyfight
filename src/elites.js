@@ -189,7 +189,8 @@ import { buildCroc } from './croc-model.js';
 import { buildBull, buildMiniBull } from './bull-model.js';
 import { buildCoffer, COFFER } from './coffer-model.js';
 import { buildBowl } from './bowl-model.js';
-import { buildPillow } from './pillow-model.js';
+import { buildPillow, toadstoolGeometry } from './pillow-model.js';
+import { Billows, billowLook } from './billows.js';
 import { buildHeadphones } from './headphones-model.js';
 import { BAKED_LAYOUT } from './layout-baked.js';
 import { movables } from './layout.js';
@@ -956,7 +957,7 @@ class Elite {
   // the Mushroom Pillow's spores still out (drifting or settled): back to the pool
   dropSpores() {
     for (const s of this.spores || []) this.owner.fx.free(s.orb);
-    for (const R of [this.plan?.ring, this.plan?.second]) if (R && !R.gone) for (const k of R.caps) this.owner.fx.free(k.cap);   // (and the Fairy ring's caps)
+    for (const R of [this.plan?.ring, this.plan?.second]) if (R && !R.gone) for (const k of R.caps) k.cap.visible = false;   // (and the Fairy ring's caps)
     this.spores = null;
   }
 
@@ -1020,6 +1021,7 @@ export class Elites {
     this.balloonPool = []; this.wreathPool = [];
     this.blobs = [];
     this.steams = [];        // the Kettle's steam ball bursting (steamBurst)
+    this.toadstools = [];    // the Fairy ring's little caps (toadstool), kept
     this.puddles = [];
     this.decor = [];         // things that only hang there (the hall clock when it isn't fighting)
     this.decorSpecs = [];    // set by the run: this act's decor (stage.decor)
@@ -1042,6 +1044,7 @@ export class Elites {
     this.traps = [];         // the Soap Dispenser's bubble traps, drifting after you
     this.slicks = [];        // and the slippery soap its squirts leave
     this._dir = new THREE.Vector3();   // scratch for the bubbles' wall raycasts
+    this._go = new THREE.Vector3(); this._wisp = new THREE.Vector3();   // scratch for the wisps of steam and dust
     this.bubbleGeo = new THREE.SphereGeometry(1, 16, 12);
     this.bubbleMat = new THREE.MeshStandardMaterial({ color: 0xffe0ee, transparent: true, opacity: 0.4, roughness: 0.02, metalness: 0.3, emissive: 0xff4a9a, emissiveIntensity: 0.35, depthWrite: false });
     this.soapMat = new THREE.MeshStandardMaterial({ color: 0xffb8d4, transparent: true, opacity: 0.75, roughness: 0.05, emissive: 0xff4a9a, emissiveIntensity: 0.25 });
@@ -1206,6 +1209,7 @@ export class Elites {
     for (const p of [...this.puddles, ...this.slicks, ...this.soapBubbles]) this.scene.remove(p.m);
     for (const b of this.steams) { this.scene.remove(b.warn); this.scene.remove(b.vol); }
     this.steams = [];
+    this._billows?.clear(); for (const m of this.toadstools) m.visible = false;
     this.bullets = []; this.blobs = []; this.puddles = []; this.slicks = []; this.soapBubbles = [];
     for (const B of this.traps) { this.scene.remove(B.m); this.scene.remove(B.warn); B.entry.dead = true; }
     this.traps = []; this.washT = 0;
@@ -1242,13 +1246,58 @@ export class Elites {
         for (const o of coffer.loose) { const c = o.clone(); c.visible = true; if (c.isInstancedMesh) c.count = 1; this._warm.push(c); }
       }
       if (has('bowl')) { const bowl = buildBowl(); lit(bowl); bowl.song.material.opacity = 0.5; add(bowl); }   // the Singing Bowl, its cushion and striker
-      if (has('pillow')) { const pillow = buildPillow(); lit(pillow); pillow.glow.material.opacity = 0.5; add(pillow); }   // the Mushroom Pillow, its spots glowing
+      if (has('pillow')) { const pillow = buildPillow(); lit(pillow); pillow.glow.material.opacity = 0.5; add(pillow); const cap = this.toadstool(); cap.position.copy(at); cap.scale.setScalar(0.01); }   // the Mushroom Pillow, its spots glowing
       if (has('headphones')) { const phones = buildHeadphones(); lit(phones); for (const m of phones.glows) m.material.opacity = 0.5; add(phones); }   // the Headphones, their speakers glowing
+      if (has('kettle') || has('pillow')) this.steam(at, 0, 0, 0, 0.001, 99, at.y);
       this._warm.push(new THREE.Mesh(this.stripGeo, this.T.lane));
       this._warm.push(new THREE.Mesh(this.ringGeo, this.ringMat));
       this._warm.push(new THREE.Mesh(volumeGeometry('dome'), new VolumeMaterial(hostile('mug'))));   // every Warning volume shares this one program
       this._warm.forEach((m) => { m.visible = true; m.position.copy(at); m.scale.setScalar(m.geometry === this.flat ? 0.01 : 1); this.scene.add(m); });
-    } else (this._warm || []).forEach((m) => this.scene.remove(m));
+    } else { (this._warm || []).forEach((m) => this.scene.remove(m)); this._billows?.clear(); for (const m of this.toadstools) m.visible = false; }
+  }
+
+  // The Kettle's steam and the Mushroom Pillow's spore dust (billows.js), made in the acts that have them (warm). One wisp each at p, thrown
+  // along (x, y, z) m/s; `hot` s: how long it still scalds (or stings), lit from inside
+  get billows() {
+    if (!this._billows) { this._billows = new Billows(this.scene); this.STEAM = billowLook('steam'); this.JET = { ...this.STEAM, lift: this.STEAM.lift * 0.3 }; this.SPORES = billowLook('spores'); }
+    return this._billows;
+  }
+  steam(p, x, y, z, size, life, floor, hot = 0, opacity = 1, stretch = 1) { const B = this.billows; B.puff(p, this._go.set(x, y, z), stretch > 1 ? this.JET : this.STEAM, size, life, floor, hot, opacity, stretch); }
+  spores(p, x, y, z, size, life, floor, hot = 0, opacity = 1) { const B = this.billows; B.puff(p, this._go.set(x, y, z), this.SPORES, size, life, floor, hot, opacity); }
+  // n wisps this frame at `rate` a second (whole ones, the rest carried over); half as many on Low
+  wisps(dt, rate) { this.owed = (this.owed || 0) + dt * rate * (this.fx.low() ? 0.5 : 1); const n = Math.floor(this.owed); this.owed -= n; return Math.min(n, 6); }
+
+  // a cloud of steam thrown over the disc of radius r round `at`, thickest in the middle, there from its first frame and rolling out to the rim.
+  // skip: { at, r } it leaves clear (the lid's circle in Boil dry)
+  steamCloud(at, r, n, size, hot, life = 1, skip = null) {
+    const B = this.billows, D = this.STEAM.drag, p = this._wisp;
+    if (this.fx.low()) { n = Math.ceil(n * 0.6); size *= 1.32; }
+    for (let i = 0; i < n; i++) {
+      const a = i * 2.39996 + B.rand() * 0.15, d = Math.max(0, r - size * 0.4) * Math.sqrt((i + 0.5) / n), c = Math.cos(a), q = Math.sin(a), s = size * (0.75 + B.rand() * 0.5);   // (a sunflower's spread: no gaps)
+      if (skip && Math.hypot(at.x + c * d - skip.at.x, at.z + q * d - skip.at.z) < skip.r + s * 0.4) continue;
+      p.set(at.x + c * d * 0.94, at.y + s * 0.3, at.z + q * d * 0.94);
+      this.steam(p, c * d * 0.06 * D, (0.1 + B.rand() * 0.35) * r * D * (1.1 - d / r), q * d * 0.06 * D, s, life * (0.75 + B.rand() * 0.5), at.y, hot);
+    }
+  }
+  // a column of spore dust thrown up `tall` m off a disc of radius r, then drifting down
+  sporeColumn(at, r, tall) {
+    const B = this.billows, D = this.SPORES.drag, p = this._wisp, col = hostile('pillow'), low = this.fx.low(), n = low ? 8 : 11, wide = low ? 1.25 : 1;
+    for (let i = 0; i < n; i++) {
+      const h = (i + 0.5) / n, a = i * 2.39996, d = r * 0.35, c = Math.cos(a), q = Math.sin(a), out = r * (0.05 + 0.3 * h * h) * D;   // a stalk, opening at its top
+      p.set(at.x + c * d, at.y + 0.004 + h * tall * 0.35, at.z + q * d);
+      this.spores(p, c * out, h * tall * 0.6 * D, q * out, r * (0.7 + h * 0.5) * wide, 1.3 + B.rand() * 0.7, at.y, LOOK.num('spores-hot', 0.25));
+    }
+    for (let i = low ? 6 : 0; i < 12; i++) { const c = B.rand() * 6.283, v = r * (0.4 + B.rand()); this.fx.glow.emit(p.copy(at).setY(at.y + 0.01), col, 0.007, 0.003, 0.6 + B.rand() * 0.8, 1, this._go.set(Math.cos(c) * v, tall * (1 + B.rand() * 2), Math.sin(c) * v), tall * 2.6); }   // the grains it flings, falling back
+  }
+  // one of the Fairy ring's little toadstools (kept, drawn instanced)
+  toadstool() {
+    let m = this.toadstools.find((x) => !x.visible);
+    if (!m) {
+      this.toadMat ||= Object.assign(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, emissive: 0xffffff, emissiveIntensity: LOOK.num('pillow-cap-glow', 0.3) }), { userData: { perInstance: true, selfLit: true } });
+      m = this.fx.piece(this.toadGeo ||= toadstoolGeometry(LOOK.color('pillow-cap', '#b018d0'), LOOK.color('pillow-cap-gills', '#5a1070')), this.toadMat); this.toadstools.push(m);
+    }
+    m.visible = true; m.userData.color.setScalar(1);
+    return m;
   }
 
   surfaceBelow(p) {
@@ -1650,7 +1699,7 @@ export class Elites {
           this.fx.puff(c, 0xffd23a, e.r * 2.5, 0.6);
           this.fx.ring(e.base.clone().setY(e.base.y + 0.004), 0xffd23a, e.r * 3, 0.6);
           if (e.kind === 'mug') this.fx.burst(c, ['#f1e7d3', '#7e8f74', '#3a2214'], 12, 0.004, 0.35, e.base.y);
-          else if (e.kind === 'kettle') { this.fx.burst(c, ['#dce0e4', '#16161a', '#ff7a3a'], 12, 0.004, 0.35, e.base.y); this.fx.puff(c, 0xffffff, e.r * 2.2, 0.65); }
+          else if (e.kind === 'kettle') { this.fx.burst(c, ['#dce0e4', '#16161a', '#ff7a3a'], 12, 0.004, 0.35, e.base.y); this.steamCloud(e.base, e.r * 2, 14, e.r, 0, 1.2); }
           else if (e.kind === 'controller') this.fx.burst(c, ['#2a2a32', '#3a8aff', '#d83a3a', '#3ad86a'], 12, 0.0035, 0.32, e.base.y);
           if (e.wall) { e.retire(); this.decor.push(e); }   // back up on its wall, just a clock again
           else { e.remove(true); this.giveBack(e); }
@@ -2228,9 +2277,10 @@ export class Elites {
             if (!e.ball) e.ball = this.fx.orb(hostile('kettle'), 0.002);
             const O = e.ball.userData.orb, wob = 1 + Math.sin(e.t * 45) * 0.08 * k;
             O.size = (0.002 + (big - 0.002) * k) * wob;
-            e.ball.scale.setScalar(O.size);
+            e.ball.scale.setScalar(O.size * 0.55);   // only the hot heart of it: the rest is steam
             e.ball.position.copy(muzzle).addScaledVector(fwd, O.size);
-            this.fx.orbTick(e.ball, dt, glow);
+            this.fx.orbTick(e.ball, dt, glow * 0.6);
+            for (let n = this.wisps(dt, 30 + 40 * k); n > 0; n--) { const B = this.billows, a = B.rand() * 6.283, v = 0.12 * k; this.steam(e.ball.position, Math.cos(a) * v, 0.05 + B.rand() * v, Math.sin(a) * v, O.size * (1.1 + B.rand() * 1.1), 0.35 + B.rand() * 0.25, surf.y, 0.2); }   // boiling: steam rolls off it
           };
           if (s < charge) {
             const k = s / charge, kk = k * k;
@@ -2240,10 +2290,6 @@ export class Elites {
             g.scale.y *= 1 + 0.08 * kk; g.scale.x *= 1 - 0.04 * kk; g.scale.z *= 1 - 0.04 * kk;   // swelling up with the pressure
             M.lid.position.y = 0.112 + Math.abs(Math.sin(e.t * (30 + 30 * k))) * (0.003 + 0.006 * k);
             M.led.material.emissiveIntensity = 2 + 4 * k;
-            if (Math.random() < dt * (10 + 30 * k)) {                                            // steam drawn into the ball
-              const a = Math.random() * Math.PI * 2, d = 0.02 + Math.random() * 0.02;
-              this.fx.puff(this._mid.copy(e.ball.position).add(new THREE.Vector3(Math.cos(a) * d, (Math.random() - 0.3) * d, Math.sin(a) * d)), 0xffffff, 0.006 + 0.006 * k, 0.25);
-            }
           } else {
             e.fired ||= 0; e.flights ||= []; e.bursts ||= [];
             e.sinceShot = (e.sinceShot ?? 1e9) + dt;
@@ -2253,7 +2299,7 @@ export class Elites {
               this.fx.free(e.ball); e.ball = null;
               const at = this.platformTarget(e, P.clone().addScaledVector(player.velocity, B.lead * B.flight).setY(P.y), R * 0.5);   // where you'll be as it lands, if you keep going: change direction
               e.kick = 1; e.springYV -= 2.0; M.lid.position.y = 0.13; M.led.material.emissiveIntensity = 2 + 2 * (B.shots - e.fired);
-              this.fx.impact(muzzle, hostile('kettle'), 0.025, 12); this.fx.puff(muzzle, 0xffffff, 0.03, 0.35);
+              this.fx.impact(muzzle, hostile('kettle'), 0.025, 12); for (let i = 0; i < 6; i++) { const v = 0.35 + i * 0.12; this.steam(muzzle, fwd.x * v, 0.1 + 0.03 * i, fwd.z * v, 0.022, 0.5, surf.y, 0.12); }
               juice.feel('hit'); sfx.kettleBlast();
               e.flights.push(this.lob(muzzle, at, B.flight, hostile('kettle'), this.T.orange, R, (p) => { e.bursts.push(this.steamBurst(p, R, B)); }, { dome: true, arc: 0.1, size: big }));
             } else if (e.fired < B.shots) {
@@ -2262,7 +2308,7 @@ export class Elites {
               g.rotation.z = Math.sin(e.t * 50) * 0.05;
             }
             M.lid.position.y += (0.112 - M.lid.position.y) * (1 - Math.exp(-10 * dt));
-            for (const f of e.flights) if (!f.done && Math.random() < dt * 30) this.fx.puff(f.m.position, 0xf2f6ff, 0.012, 0.35);   // a steam trail behind each
+            for (const f of e.flights) if (!f.done) { f.m.scale.setScalar(big * 0.55); for (let n = this.wisps(dt, 45); n > 0; n--) this.steam(f.m.position, 0, 0.04, 0, big * (1.5 + this.billows.rand()), 0.55, surf.y, 0.18); }   // a steam trail behind each
             if (e.fired >= B.shots && e.flights.every((f) => f.done) && e.bursts.length >= e.flights.length && e.bursts.every((b) => b.done)) {   // once every gust is over
               e.launched = false; e.fired = 0; e.sinceShot = null; e.flights = []; e.bursts = [];
               e.state = 'idle'; e.cool = 1.6; M.lid.position.y = 0.112; M.led.material.emissiveIntensity = 2;
@@ -2289,6 +2335,7 @@ export class Elites {
             e.holder.rotation.y = e.whistleDir - half * u;
             g.scale.y *= 1 + u * 0.08;
             M.lid.position.y = 0.112 + Math.abs(Math.sin(e.t * (35 + 30 * u))) * (0.004 + 0.005 * u);
+            for (let n = this.wisps(dt, 14 + 30 * u); n > 0; n--) this.steam(muzzle, fwd.x * 0.3 * u, 0.12 + 0.2 * u, fwd.z * 0.3 * u, 0.012 + 0.012 * u, 0.5, surf.y, 0.1);   // it leaks from the spout, faster and faster
             M.led.material.emissiveIntensity = 2 + 4 * u;
           } else if (s < W.windup + W.sweep) {
             if (!e.whistleSweep) {
@@ -2300,13 +2347,15 @@ export class Elites {
             const curYaw = e.whistleDir - half + sm * (half * 2);
             e.holder.rotation.y = curYaw;
             M.lid.position.y = 0.118 + Math.abs(Math.sin(e.t * 50)) * 0.004;
-            if (!quiet && Math.random() < dt * 36) {
-              const r = e.r + Math.random() * (W.reach - e.r);
-              this.fx.puff(this._mid.set(e.base.x + Math.sin(curYaw) * r, e.base.y + 0.03, e.base.z + Math.cos(curYaw) * r), 0xf2f6ff, 0.022, 0.3);
-            }
+            // the jet: from the spout down on to the surface and out to its reach, tight and fast at the spout, wider and torn further out
+            const mouth = this._mid2.set(e.base.x + Math.sin(curYaw) * Math.hypot(muzzle.x - e.base.x, muzzle.z - e.base.z), muzzle.y, e.base.z + Math.cos(curYaw) * Math.hypot(muzzle.x - e.base.x, muzzle.z - e.base.z));
+            const from = Math.hypot(mouth.x - e.base.x, mouth.z - e.base.z), D = this.JET.drag, low = surf.y + W.height * 0.45;
+            const blow = (v, yaw, size, life, go, opacity, stretch) => { const out = from + (W.reach - size - from) * v, c = Math.sin(yaw), q = Math.cos(yaw); this.steam(this._wisp.set(e.base.x + c * out, mouth.y + (low - mouth.y) * Math.min(1, v * 1.5), e.base.z + q * out), c * go, v < 0.6 ? -go * 0.15 : 0, q * go, size, life, surf.y, 0.06, opacity, stretch); };
+            for (let i = 0; i < 7; i++) blow((i + 0.5 * this.billows.rand()) / 7 - 0.04, curYaw, 0.011 + 0.003 * i, 0.085, 1.6, 1.6, 4 - 0.35 * i);   // its core, new each frame so it stays straight as it turns
+            for (let n = this.wisps(dt, LOOK.num('steam-jet-rate', 200)); n > 0; n--) { const v = Math.sqrt(this.billows.rand()); blow(v * 0.92, curYaw + (this.billows.rand() - 0.5) * 0.1, 0.01 + 0.024 * v, 0.1 + 0.35 * v * v, 0.4, 0.7, 1.6); }   // and what tears off it, billowing at the far end
             if (!e.whistleHit && arcHits(e.base, e.r * 0.5, W.reach, e.whistlePrev, curYaw, W.height, P, cfg)) {
               e.whistleHit = true; hit(W.dmg, 'kettle', e.base); knock(e.base, W.push);
-              this.fx.puff(pc, 0xffffff, 0.025, 0.4); sfx.kettleGust(true, false); juice.feel('impact-big');
+              this.steamCloud(pc, 0.03, 5, 0.022, 0.1, 0.6); sfx.kettleGust(true, false); juice.feel('impact-big');
             }
             e.whistlePrev = curYaw;
           } else {
@@ -2347,8 +2396,9 @@ export class Elites {
             F.lid.position.lerpVectors(F.at, F.from, ret);
             F.lid.position.y += Math.sin(ret * Math.PI) * 0.08;
           }
+          if (s < fill) for (let n = this.wisps(dt, 12 + 40 * k); n > 0; n--) { const B = this.billows, a = B.rand() * 6.283, v = 0.05 + 0.1 * k; this.steam(this._wisp.copy(e.base).setY(e.base.y + 0.11 * e.size), Math.cos(a) * v, 0.25 + 0.7 * k, Math.sin(a) * v, 0.016 + 0.03 * k, 0.7 + B.rand() * 0.4, surf.y, 0.1 + 0.25 * k); }   // steam pours out of its open top, harder as it boils
           if (u >= 1 && !F.landed) {   // it clatters down: its safe circle shows
-            F.landed = true; sfx.kettleDrop(false); this.fx.puff(F.at, 0xffffff, 0.02, 0.3);
+            F.landed = true; sfx.kettleDrop(false);
             const safe = this.mark(e, this.flat, this.T.safe, F.at.clone().setY(F.at.y + 0.003), new THREE.Vector3(D.safe, D.safe, D.safe));
             safe.material.progress = 1; safe.renderOrder = 4;
           }
@@ -2360,11 +2410,11 @@ export class Elites {
             // the steam: a Blast over all its reach, except the lid's circle
             F.steamed = true; e.clearTele();
             this.fx.impact(surf.clone().setY(surf.y + 0.01), hostile('kettle'), 0.05, 20);
-            for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2, r = D.reach * (0.3 + 0.6 * Math.random()); this.fx.puff(this._mid.set(e.base.x + Math.sin(a) * r, e.base.y + 0.02, e.base.z + Math.cos(a) * r), 0xffffff, D.reach * 0.35, 0.6); }
+            this.steamCloud(surf, D.reach, 70, D.reach * 0.3, 0.3, 1.1, { at: F.at, r: D.safe });
             this.fx.ring(surf, hostile('kettle'), D.reach, 0.4);
             juice.feel('impact-big'); sfx.kettleGust(false, true);
             const safe = Math.hypot(P.x - F.at.x, P.z - F.at.z) < D.safe;
-            if (!safe && blastHits(e.base, D.reach, P, cfg)) { hit(D.dmg, 'kettle', e.base); knock(e.base, 0.8); this.fx.puff(pc, 0xffffff, 0.025, 0.4); sfx.kettleGust(true, false); }
+            if (!safe && blastHits(e.base, D.reach, P, cfg)) { hit(D.dmg, 'kettle', e.base); knock(e.base, 0.8); this.steamCloud(pc, 0.03, 5, 0.022, 0.15, 0.6); sfx.kettleGust(true, false); }
           }
           if (s > fill + 0.5) { this.scene.remove(F.lid); M.lid.visible = true; e.lidFly = null; e.clearTele(); M.led.material.emissiveIntensity = 2; M.lid.position.y = 0.112; e.state = 'idle'; e.cool = 1.8; }
         }
@@ -3222,7 +3272,7 @@ export class Elites {
               return { at, from: muzzle.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.12, 0, (Math.random() - 0.5) * 0.12)), orb, phase: Math.random() * 6.28 };
             });
             e.pop = 1; e.charge = 0.4;
-            this.fx.puff(muzzle, LOOK.color('pillow-puff', '#f0c8ff'), LOOK.num('pillow-puff-size', 0.12), 0.7, 0.5);
+            for (let i = 0; i < 14; i++) { const a = i * 2.4, v = 0.25 + 0.05 * i; this.spores(muzzle, Math.cos(a) * v, 0.5 + 0.09 * (i % 5), Math.sin(a) * v, LOOK.num('pillow-puff-size', 0.12) * (0.3 + 0.04 * (i % 4)), 1 + 0.1 * (i % 5), e.base.y, 0.2); }   // the cap lets go a cloud of dust
             this.fx.impact(muzzle, col, LOOK.num('pillow-puff-flash', 0.03), 10);
             juice.feel('hit'); sfx.pillowPuff();
           }
@@ -3236,12 +3286,13 @@ export class Elites {
               sp.orb.position.lerpVectors(sp.from, sp.at, ease);
               sp.orb.position.y += Math.sin(Math.min(1, u * 1.4) * Math.PI) * arc + LOOK.num('pillow-spore-size', 0.008);
               sp.orb.position.x += Math.sin(u * 9 + sp.phase) * 0.02 * (1 - u); sp.orb.position.z += Math.cos(u * 7 + sp.phase) * 0.02 * (1 - u);
-              this.fx.orbTick(sp.orb, dt, u < 1 ? 1 : 0.7 + flash * 0.9);
+              this.fx.orbTick(sp.orb, dt, u < 1 ? 0.6 : 0.5 + flash * 0.9);
+              if (u < 1) for (let n = this.wisps(dt, 12); n > 0; n--) this.spores(sp.orb.position, 0, 0.02, 0, 0.018, 0.6, e.base.y, 0.3);   // dust drifting along with it
             });
             e.charge = 0.4 + flash * 0.6;
             if (beat >= L.settle && !L.settled) {                            // they settle on their spots
               L.settled = true;
-              for (const sp of e.spores) this.fx.puff(sp.at.clone().setY(sp.at.y + 0.01), LOOK.color('pillow-puff', '#f0c8ff'), S.radius * 0.6, 0.35, 0.35);
+              for (const sp of e.spores) for (let i = 0; i < 3; i++) this.spores(sp.at, Math.cos(i * 2.1) * 0.12, 0.03, Math.sin(i * 2.1) * 0.12, S.radius * 0.4, 0.6, sp.at.y, 0.1, 0.7);
               sfx.pillowSettle(e.spores.length);
             }
             if (beat >= L.burst) {                                           // the burst, on the bar: columns
@@ -3254,7 +3305,7 @@ export class Elites {
                 pulse.material.progress = 1;
                 this.controllerPulses.push({ m: pulse, t: 0, life: LOOK.num('pillow-column-life', 0.3), o: LOOK.num('pillow-column-burst', 0.5) });
                 this.fx.impact(mid, col, LOOK.num('pillow-burst-flash', 0.03), 8);
-                for (const h of [0.1, 0.45, 0.8]) this.fx.puff(this._probe.copy(at).setY(at.y + h * LOOK.num('pillow-column', 0.35)), LOOK.color('pillow-puff', '#f0c8ff'), S.radius * 0.9, 0.45, 0.4);
+                this.sporeColumn(at, S.radius, LOOK.num('pillow-column', 0.35));
                 this.fx.splat(at, LOOK.color('pillow-dust', '#c9a0d8'), S.radius * LOOK.num('pillow-dust-size', 0.7), 'dust');   // spore dust, fading
               });
               if (struck) { hit(S.dmg, 'pillow-spores', P); this.fx.impact(pc, col, 0.02, 8); }
@@ -3285,16 +3336,16 @@ export class Elites {
               const v = this.volume(col, 'disc', at, this._s3.set(F.radius, tall, F.radius));
               v.material.opacity = cdim;
               e.tele.push(this.warnCircle(at, F.radius, this.T.pillow, LOOK.num('pillow-spot-warning', 0.6)), v);
-              const cap = this.fx.orb(col, 0.001);                            // (a pooled, instanced sphere, squashed to a cap)
-              cap.userData.color.set(LOOK.color('pillow-cap', '#ff7ae8'));
-              R.caps.push({ at, cap });
+              const cap = this.toadstool();
+              cap.rotation.set(0, i * 2.4, 0.12 * Math.sin(i * 5)); cap.position.copy(at); cap.scale.setScalar(0);
+              R.caps.push({ at, cap, size: 0.85 + 0.3 * ((i * 0.618) % 1) });   // (no two the same size)
             }
-            this.fx.puff(this._probe.copy(c).setY(c.y + 0.01), LOOK.color('pillow-puff', '#f0c8ff'), F.ring, 0.5, 0.45);
+            for (const { at } of R.caps) for (let i = 0; i < 2; i++) this.spores(at, (at.x - c.x) * (i ? 3 : -1.5), 0.12, (at.z - c.z) * (i ? 3 : -1.5), F.radius * 0.6, 0.7, c.y, 0.1, 0.7);   // each pushes up in a breath of dust
             this.fx.impact(c.clone().setY(c.y + 0.01), col, LOOK.num('pillow-puff-flash', 0.03), 10);
             juice.feel('hit'); sfx.pillowPuff();
             return R;
           };
-          const dropRing = (R) => { for (const k of R.caps) { k.cap.visible = false; this.fx.free(k.cap); } e.clearTele(); };
+          const dropRing = (R) => { for (const k of R.caps) k.cap.visible = false; e.clearTele(); };
           const inColumn = (at) => Math.hypot(P.x - at.x, P.z - at.z) < F.radius + cfg.radius && P.y + cfg.height > at.y && P.y < at.y + tall;
           if (beat < L.puff) {                                               // breathing in, the circle following you
             inhale(L.from, L.puff);
@@ -3311,10 +3362,11 @@ export class Elites {
             const k = THREE.MathUtils.clamp((beat - R.from) / (R.burst - R.from), 0, 1), grow = THREE.MathUtils.clamp((beat - R.from) / Math.max(0.01, R.settle - R.from), 0, 1);
             const flash = beat >= R.settle ? +(Math.sin((beat - R.settle) * Math.PI * 4) > 0) : 0, o = cdim;
             R.caps.forEach((s, i) => {
-              const w = e.tele[i * 2], v = e.tele[i * 2 + 1], size = F.radius * 0.9 * grow;
+              const w = e.tele[i * 2], v = e.tele[i * 2 + 1], last = THREE.MathUtils.clamp(beat - R.settle, 0, 1), size = F.radius * 0.62 * s.size * grow;
               w.userData.fill(k); v.material.progress = k;
               if (beat >= R.settle) { w.material.opacity = 0.5 + 0.5 * flash; v.material.opacity = o + (1 - o) * flash; }
-              s.cap.position.set(s.at.x, s.at.y + size * 0.3, s.at.z); s.cap.scale.set(size, size * 0.5, size);
+              const fat = size * (1 + last * last * LOOK.num('pillow-cap-swell', 0.45) + (quiet ? 0 : 0.03 * Math.sin(e.t * 40) * last));   // it swells, trembling, till it bursts
+              s.cap.scale.set(fat, size * (1 + 0.12 * last), fat); s.cap.userData.color.setScalar(1 + last * (0.5 + 0.7 * flash));
               if (!R.struck && beat > R.from + 0.25 && inColumn(s.at)) {      // run into a cap and its column goes off (a quarter beat after it sprouts)
                 R.struck = true; hit(F.dmg, 'pillow-fairy', P); this.fx.impact(pc, col, 0.02, 8); juice.feel('impact'); sfx.pillowBurst(true);
               }
@@ -3329,7 +3381,7 @@ export class Elites {
                 pulse.material.progress = 1;
                 this.controllerPulses.push({ m: pulse, t: 0, life: LOOK.num('pillow-column-life', 0.3), o: LOOK.num('pillow-column-burst', 0.5) });
                 this.fx.impact(this._mid.copy(at).setY(at.y + 0.02), col, LOOK.num('pillow-burst-flash', 0.03), 8);
-                for (const h of [0.1, 0.45, 0.8]) this.fx.puff(this._probe.copy(at).setY(at.y + h * tall), LOOK.color('pillow-puff', '#f0c8ff'), F.radius * 0.9, 0.45, 0.4);
+                this.sporeColumn(at, F.radius, tall);
                 this.fx.splat(at, LOOK.color('pillow-dust', '#c9a0d8'), F.radius * LOOK.num('pillow-dust-size', 0.7), 'dust');
               }
               if (struck && !R.struck) { hit(F.dmg, 'pillow-fairy', P); this.fx.impact(pc, col, 0.02, 8); }
@@ -3752,19 +3804,13 @@ export class Elites {
       b.warn.material.opacity = 0.55 + Math.sin(b.t * 40) * 0.2;
       b.vol.material.opacity = Math.max(0.2, 1 - b.k / S.gusts);
       while (b.k < S.gusts && b.t >= b.k * S.gap) {
-        const first = b.k === 0, a = b.k * 2.4 + Math.random(), off = first ? 0 : b.r * 0.35;
-        const p = this._mid.set(b.at.x + Math.cos(a) * off, b.at.y + 0.01, b.at.z + Math.sin(a) * off);
-        this.fx.puff(p, 0xffffff, b.r * (first ? 1.6 : 1.1 + Math.random() * 0.3), 0.55);   // a gust boiling up and out
-        for (let i = 0, n = first ? 6 : 3; i < n; i++) {
-          const q = a + i * Math.PI * 2 / n;
-          this.fx.puff(this._mid2.set(b.at.x + Math.cos(q) * b.r * 0.7, b.at.y + 0.006, b.at.z + Math.sin(q) * b.r * 0.7), 0xf2f6ff, b.r * 0.6, 0.45);
-        }
-        this.fx.puff(p.setY(p.y + b.r * 0.8), 0xf2f6ff, b.r * 0.9, 0.8);
+        const first = b.k === 0;
+        this.steamCloud(b.at, b.r, first ? 18 : 12, b.r * (first ? 0.72 : 0.66), S.gap + 0.11, first ? 1.1 : 0.9);   // a gust boiling up and out over what it hits, hot till the next (or till it's over)
         this.fx.ring(b.at.clone().setY(b.at.y + 0.004), kettle, b.r * (first ? 1.5 : 1.15), 0.35);   // its reach
         if (first) { this.fx.impact(b.at.clone().setY(b.at.y + 0.01), kettle, 0.035, 16); this.fx.burst(b.at.clone().setY(b.at.y + 0.01), [0xffffff, 0xd8ecff, kettle.getHex()], 10, 0.004, 0.4, b.at.y); }
         const struck = blastHits(b.at, b.r, P, cfg);
         if (struck) { hit(S.dmg, 'kettle', b.at); knock(b.at, 0.8); }
-        if (struck && !b.struck) { b.struck = true; this.fx.impact(pc, kettle, 0.025, 10); this.fx.puff(pc, 0xffffff, 0.025, 0.4); juice.feel('impact'); }   // scalded where it reaches you
+        if (struck && !b.struck) { b.struck = true; this.fx.impact(pc, kettle, 0.025, 10); this.steamCloud(pc, 0.03, 5, 0.022, 0.15, 0.6); juice.feel('impact'); }   // scalded where it reaches you
         else if (first) juice.feel('hit');
         sfx.kettleGust(struck, first);
         b.k++;
@@ -3776,6 +3822,7 @@ export class Elites {
       }
     }
     this.steams = this.steams.filter((b) => !b.done);
+    this._billows?.update(dt, pc, juice.calm || this.fx.reducedMotion.matches);   // (after all that makes a wisp this frame)
 
     // scalding puddles
     let scalded = false;

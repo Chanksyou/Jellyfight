@@ -550,14 +550,15 @@ story('elites/kettle-boil-dry', {
     return ok(stay.hits[0] === 3 && stay.farFromStart >= D.away - 0.01 && stay.filling && !lid.hits.length && !o.hits.length && stay.lidBack, out);
   },
 });
-for (const [atk, name] of [[0, 'steam-ball'], [1, 'boil-dry']]) {
+for (const [atk, name] of [[0, 'steam-ball'], [1, 'boil-dry'], [2, 'whistle']]) {
   story(`elites/kettle-${name}-builds-no-shader`, {
     about: `Starting the Kettle's ${name} builds no new shader: its Warning's floor shape and volume were built behind Play.`,
     setup() { startKettle(atk); },
     play() {
       const { APT, batcher } = G(), programs = APT.renderer.info.programs.length;
       let shown;
-      if (atk === 0) { const b = firstBall(); step(5); shown = warningsAt(b.to); } else { const e = theKettle(); step(400, () => e.lidFly && e.tele.length >= 2); step(5); shown = warningsAt(e.base); }
+      if (atk === 0) { const b = firstBall(); step(5); shown = warningsAt(b.to); } else { const e = theKettle(); step(400, () => (atk === 2 ? e.whistleDir !== undefined : e.lidFly) && e.tele.length >= 2); step(5); shown = atk === 2 ? { floor: e.tele[0], volume: e.tele[1] } : warningsAt(e.base); }
+      step(300, () => G().run.elites.billows.mesh.visible && !theKettle().tele.length && !G().run.elites.steams.length);   // on to its steam
       batcher.sync(); G().GAME.compile();
       const newShaders = APT.renderer.info.programs.length - programs;
       return ok(shown.floor && shown.volume && newShaders === 0, { newShaders, volume: !!shown.volume });
@@ -650,6 +651,39 @@ story('elites/kettle-steam-ball-feel', {
     const wet = fx.splats.filter((s) => s.alive).length;
     return ok(n.kettleCharge.length === 1 && shaking && released && hits.length >= 1 && feels.includes('impact') && n.kettleGust.length === e.def.skills.ball.shots * e.def.skills.ball.gusts && wet >= 3,
       { charge: n.kettleCharge.length, shaking, released, hits: hits.length, feels: [...new Set(feels)], gusts: n.kettleGust.length, wet });
+  },
+});
+// how much of `points` the Kettle's steam covers while it glows hot (over half)
+function steamOver(points) {
+  const wisps = G().run.elites.billows.where().filter((w) => w.hot > 0.5);
+  return points.filter((p) => wisps.some((w) => { const x = p.x - w.at.x, z = p.z - w.at.z, u = (x * w.go.x + z * w.go.z) / w.long, v = x * w.go.z - z * w.go.x; return (w.long > 1 ? Math.hypot(u, v) : Math.hypot(x, z)) < w.size * 0.8; })).length / points.length;
+}
+const discPoints = (at, r) => Array.from({ length: 60 }, (_, i) => { const d = r * 0.95 * Math.sqrt((i + 0.5) / 60), a = i * 2.39996; return { x: at.x + Math.cos(a) * d, z: at.z + Math.sin(a) * d }; });
+story('elites/kettle-steam-fills-what-it-scalds', {
+  about: "The Kettle's steam (billows.js) is there wherever and whenever it scalds, lit orange from inside: over each ball's circle from its first gust to its last, over all of Boil dry's reach but the lid's circle on the frame it hits, along the Whistle's jet as it sweeps. A moment after, what drifts on is plain white vapour. On Low graphics too.",
+  setup() { startKettle(0); },
+  play() {
+    const out = {};
+    for (const low of [false, true]) {
+      stub(G().fx, 'low', () => low);
+      startKettle(0); holdJelly();
+      const E = G().run.elites, e = () => theKettle();
+      let gusts = 1;
+      step(600, () => { for (const b of E.steams) if (b.k < b.skill.gusts) gusts = Math.min(gusts, steamOver(discPoints(b.at, b.r))); return e().state === 'idle' && e().cool > 0; });
+      const orange = E.STEAM.hot.r > E.STEAM.hot.b * 5 && E.STEAM.lit.r - E.STEAM.lit.b < 0.1;
+      e().cool = 99; step(30);
+      const cold = E.billows.where().every((w) => w.hot < 0.05);
+      startKettle(1); holdJelly();
+      let lid = null, F = null;
+      step(400, () => { F = e().lidFly || F; return F?.steamed; });
+      const D = e().def.skills.boil, boil = steamOver(discPoints(e().base, D.reach).filter((p) => Math.hypot(p.x - F.at.x, p.z - F.at.z) > D.safe + 0.04)); lid = steamOver([F.at]);
+      startKettle(2); holdJelly();
+      const W = e().def.skills.whistle, n = 8;
+      let swept = 0, jet = 1;
+      step(400, () => { const k = e(); if (k.whistleSweep && k.whistlePrev !== undefined && ++swept > 3) jet = Math.min(jet, steamOver(Array.from({ length: n }, (_, i) => { const r = 0.17 + (W.reach - 0.19) * i / 7; return { x: k.base.x + Math.sin(k.whistlePrev) * r, z: k.base.z + Math.cos(k.whistlePrev) * r }; }))); return swept > 0 && k.state === 'idle'; });
+      out[low ? 'low' : 'medium'] = { gusts, boil, lid, jet, swept, orange, cold };
+    }
+    return ok(Object.values(out).every((o) => o.gusts > 0.85 && o.boil > 0.85 && o.jet > 0.8 && !o.lid && o.swept > 20 && o.orange && o.cold), out);
   },
 });
 story('elites/kettle-boil-dry-feel', {
