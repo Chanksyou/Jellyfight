@@ -43,6 +43,9 @@ import { buildBones } from './shore-bones.js';
 import { buildPools } from './shore-pools.js';
 import { buildAir } from './shore-air.js';
 import { buildSound } from './shore-sound.js';
+import { buildFlock } from './shore-flock.js';
+import { buildScuttle } from './shore-scuttle.js';
+import { buildUnder } from './shore-under.js';
 import { Wrackhound } from './wrackhound.js';
 import { loadWrackhound } from './wrackhound-model.js';
 import { Saltwright } from './saltwright.js';
@@ -53,19 +56,22 @@ import { loadStillclaw } from './stillclaw-skin.js';
 const TAU = Math.PI * 2, TILE = 44, ROOM = 104000;   // (TILE: squares a side of one piece of ground, a draw each: nearly all of them are in view at once; ROOM: triangles for the plants)
 const COMING = 15;                                   // s the river takes to come all the way down its channel and out over its third
 const SLEEP = 12;                                    // s from one breath of the sleeper under the hill to the next
-const SICK = new THREE.Vector3(), PLACE_SIDE = { pools: 'poolsSide', reef: 'reefSide', crystals: 'crystalsSide', bones: 'bonesSide' };
+const LIVELY = LOOK.num('shore-lively', 0.7);        // how much of what lives here is up and about while the land still sleeps (`ctx.livelyAt`, for animals; the land, its plants and its water go by `awakeAt`)
+const SICK = new THREE.Vector3(), SEEN = new THREE.Matrix4(), PLACE_SIDE = { pools: 'poolsSide', reef: 'reefSide', crystals: 'crystalsSide', bones: 'bonesSide' };
 // The parts of the shore that live in files of their own. Each is built before the plants, in this order, from one `ctx` (buildShore), and stands clear of
 // what is in `ctx.rooted` ([{ x, z, r, tall? }]: `tall` for what is low, m), adding its own there, and puts where a bird may land in `ctx.perches` ([{ x, y, z }]) and what
 // stops nobody but would stick through a bird in `ctx.spikes` ([{ x, y, z, r }], points along it); `ctx.solids` has the `solids` of those built before it. What it gives back may have, all of them optional:
 //   shade(q, px, m)     draws its shadow, and the dark at its foot, on the ground's shade: canvas `q`, `px(x)` metres to pixels, `m` pixels to a metre; green, added
 //   light(map, n)       adds the light that lies about it to the glow map: n x n squares, four bytes each (rgb light, a mist)
-//   update(dt, view)    once a frame, after the camera has moved. view: { shore, player, bugs, elites, camera, color, low, high, glow, renderer }
+//   update(dt, view)    once a frame, after the camera has moved. view: { shore, player, bugs, foes, elites, camera, color, low, high, glow, renderer, eye, sees }: `foes` whom an animal minds (`look`), `eye` { x, z, r } the ground in the middle of the picture, and how far from
+//                       there the picture reaches (m); `sees(x, y, z, more)` is that spot in the picture, or within `more` of its edge (0.2: a fifth of the picture's half)? So nothing that lives has to come or go where it is seen
+//   living(add)         tells of each animal it has: add(kind, x, y, z, moving). (`Shore.living`: how much is going on where the player looks)
 //   tick(run, dt)       once a step of the game, for what it does to the jelly and the bugs
 //   wake(i), sleep()    high ground `i` has let its river go (how far that has come: ctx.awakeAt(x, z), 0..1); and a new night: all as it was
 //   reset(P)            the jelly has been put somewhere else
 //   solids              meshes no one sees, already in the scene, that stop the jelly (userData.noCollide, as main.js adds them itself); with userData.crawl a bug climbs them
 //   over                meshes a bug climbs over that stop nobody
-const PARTS = [buildReef, buildCrystals, buildBones, buildPools, buildSalts, buildTrees, buildBirds, buildShells, buildThins, buildBolt, buildAir, buildSound];
+const PARTS = [buildReef, buildCrystals, buildBones, buildPools, buildSalts, buildTrees, buildBirds, buildShells, buildThins, buildBolt, buildUnder, buildScuttle, buildFlock, buildAir, buildSound];
 // Its own Elites, a row each: { kind, brain, make, load }, `load` what must have come down before the shore is built (loadShore), `make` the high ground made for it (land.tops): 'mirror' the Wrackhound's, 'towers' the Saltwright's,
 // 'steps' the Shellwarden's. Beaten, each lets its own river go (`spec.top`, wake).
 const ELITES = [
@@ -124,7 +130,7 @@ export function buildShore(scene, seed) {
   const here = (x, z) => new Spot(x, z);
   const rooted = land.thins.map((p) => ({ x: p.x, z: p.z, r: p.r * 1.25, tall: 0 })); if (land.heap) rooted.push({ ...land.heap, tall: 0 });   // (nothing stands on thin salt, or where the Shellwarden heaps its shells)
   const taken = (x, z, r) => Math.hypot(start.x - x, start.z - z) < 0.2 + r || rooted.some((p) => Math.abs(p.x - x) < 0.4 && Math.hypot(p.x - x, p.z - z) < p.r + r);
-  const ctx = { root, land, weave, uniforms, here, start, stain, seed, moonAt, rooted, taken, ways, scene, perches: [], spikes: [], solids: [], awakeAt: (x, z) => awakeAt(land, uniforms.uAwake.value, x, z) }, parts = PARTS.map((build) => { const p = build(ctx); ctx.solids.push(...p.solids || []); return p; });
+  const ctx = { root, land, weave, uniforms, here, start, stain, seed, moonAt, rooted, taken, ways, scene, perches: [], spikes: [], solids: [], awakeAt: (x, z) => awakeAt(land, uniforms.uAwake.value, x, z), livelyAt: (x, z) => LIVELY + (1 - LIVELY) * awakeAt(land, uniforms.uAwake.value, x, z) }, parts = PARTS.map((build) => { const p = build(ctx); ctx.solids.push(...p.solids || []); return p; });
   const stone = stoneOver(land, ctx.solids, ctx.spikes), spots = settled(drifts(land, here, rng(seed + 21), stone), land, here, stone, taken, ctx.hides);
 
   uniforms.uGlowMap.value = glowMap(); uniforms.uCast.value = castMap(); uniforms.uPaint.value = paint();
@@ -293,6 +299,7 @@ class Shore {
       H.held = Math.max(H.held, smooth(0, 0.015, a) * smooth(0.13, 0.075, a));
     }
     let fear = 0; for (let k = 0; k < 6; k++) fear = Math.max(fear, W.read(W.fear, x + Math.cos(k) * 0.3, z + Math.sin(k) * 0.3));
+    if (this.foes?.some((e) => e.proxy && Math.hypot(e.pos.x - x, e.pos.z - z) < 1.6)) fear = 1;      // (an Elite or a Boss leaves no fear in the ground, and is a fight all the same)
     H.calm += ((fear > 0.25 ? 0 : 1) - H.calm) * (1 - Math.exp(Math.min(0, H.t - t) * 1.8)); H.t = t;
     return H;
   }
@@ -324,9 +331,23 @@ class Shore {
     }
     this.yaw = Math.atan2(camera.matrixWorld.elements[8], camera.matrixWorld.elements[10]);
     this.meadow.update(camera, dt, low ? 0.45 : 1, ROOM);
-    for (const p of this.parts) p.update?.(dt, view);
+    this.look(view); for (const p of this.parts) p.update?.(dt, view);
     this.rise.update(dt, view);
   }
+
+  // where the player is looking, for what lives here (`eye`, `sees`: PARTS)
+  look(view) {
+    const { camera } = view, P = view.player.position, E = this.eye ||= { x: 0, z: 0, r: 1 }, M = SEEN.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements;
+    // (the ground through the middle of the picture; the camera can look level, and then it is a little before the jelly)
+    const e = camera.matrixWorld.elements, down = Math.max(0.35, e[9]), far = Math.max(0.2, e[13] - P.y) / down; E.x = e[12] - e[8] * far; E.z = e[14] - e[10] * far; const d = Math.hypot(E.x - P.x, E.z - P.z); if (d > 0.6) { E.x = P.x + (E.x - P.x) * 0.6 / d; E.z = P.z + (E.z - P.z) * 0.6 / d; }
+    E.r = far * Math.tan(camera.fov * Math.PI / 360) * Math.hypot(1, camera.aspect); view.eye = E;
+    view.sees = (x, y, z, more = 0) => { const w = M[3] * x + M[7] * y + M[11] * z + M[15]; return w > 0 && Math.abs(M[0] * x + M[4] * y + M[8] * z + M[12]) < w * (1 + more) && Math.abs(M[1] * x + M[5] * y + M[9] * z + M[13]) < w * (1 + more); };
+    // whom an animal minds (`foes`): every bug, an Elite once it is awake, and a Boss that is up. (Elites and Bosses stand in the bugs' list as stand-ins, `proxy`: src/enemies.js)
+    const F = view.foes = this.foes ||= []; F.length = 0; for (const e of view.bugs) if (!e.dead && (!e.proxy || !(e.proxy.dead || e.proxy.decor || (e.proxy.awake === false && e.proxy.state === 'idle')))) F.push(e);
+    this.view = view;
+  }
+  // every animal in the picture just now: [{ kind, x, y, z, moving }]
+  living() { const out = [], { view } = this; if (view) for (const p of this.parts) p.living?.((kind, x, y, z, moving) => { if (view.sees(x, y, z)) out.push({ kind, x, y, z, moving }); }); return out; }
 
   stirWater(dt, P, speed, bugs) {
     const R = this.ripples, low = (x, y, z) => y - this.land.at(x, z) < 0.03;

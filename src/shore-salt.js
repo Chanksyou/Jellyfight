@@ -21,6 +21,7 @@ import { SKY } from './shore-horizon.js';
 
 const WIDE = 0.064, FINE = 0.024, SMALL = 0.075;   // m: the furthest from a great crack and from a small one that is told apart; how far apart the small plates lie
 export const MIRROR = 1.12;                         // m: how far round the middle of its high ground the film of water lies that nothing breaks
+export const WANDERS = [0.9, 0.13];                 // how much the front of a gust wanders (m), and how often (shore-air.js `gustAt` has the same sum)
 const f = (x) => x.toFixed(5);
 
 const picture = (d, n, more) => Object.assign(new THREE.DataTexture(d, n, n, THREE.RGBAFormat), { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, needsUpdate: true, ...more });
@@ -114,7 +115,7 @@ export function shadePicture(land, moon, q, n) {
 export function saltUniforms(land, stain) {
   const c = (n, d) => ({ value: lit(n, d) }), glass = land.tops.find((t) => t.make === 'mirror');
   return {
-    uSalt: { value: saltPicture(land) }, uKind: { value: kindPicture(land, stain) }, uThirds: { value: thirdPicture(land) }, uTint: { value: tintPicture(land) }, uAwake: { value: new THREE.Vector3() }, uSwell: { value: new THREE.Vector2() }, uSwellLit: { value: lit('shore-tide', '#dcecff').multiplyScalar(LOOK.num('shore-tide-light', 2.6)) }, uMirror: { value: new THREE.Vector3(glass.x, glass.z, MIRROR) },
+    uSalt: { value: saltPicture(land) }, uKind: { value: kindPicture(land, stain) }, uThirds: { value: thirdPicture(land) }, uTint: { value: tintPicture(land) }, uAwake: { value: new THREE.Vector3() }, uSwell: { value: new THREE.Vector2() }, uGust: { value: new THREE.Vector4(1, 0, 0, 0) }, uSwellLit: { value: lit('shore-tide', '#dcecff').multiplyScalar(LOOK.num('shore-tide-light', 2.6)) }, uMirror: { value: new THREE.Vector3(glass.x, glass.z, MIRROR) },
     uTrees: { value: null },   // (what stands and can fall draws its own shadow: shore-trees.js)
     uSaltA: c('shore-salt-a', '#3b4658'), uSaltB: c('shore-salt-b', '#8794a8'), uSaltC: c('shore-salt-dust', '#6d6a6c'), uCrack: c('shore-crack', '#10141f'), uPeat: c('shore-peat', '#17130f'), uMossy: c('shore-moss', '#4a5138'), uEarth: c('shore-root-earth', '#4b4438'), uGrown: { value: new THREE.Vector2(...LOOK.nums('shore-root-ground', [0.7, 1])) },
     uBrine: c('shore-brine', '#0b1a33'), uRoot: c('shore-trail', '#63cdb9'), uCrackLit: { value: new THREE.Vector4(...LOOK.nums('shore-crack-light', [1.5, 0.55, 0.3, 1.25])) }, uFilm: { value: LOOK.num('shore-film', 0.6) }, uGlint: { value: LOOK.num('shore-glint', 0.5) }, uMineral: { value: LOOK.num('shore-mineral', 1.7) }, uGritty: { value: LOOK.num('shore-corrupt-grit', 0.8) },
@@ -125,6 +126,11 @@ export function saltUniforms(land, stain) {
 export const SALT = /* glsl */`
 uniform sampler2D uSalt, uKind, uThirds, uTint; uniform vec3 uAwake;
 uniform vec3 uMirror;             // the high ground that lies under water all the time: where, and how far round
+uniform vec4 uGust;               // a gust going over the land (shore-air.js, roll): which way it goes (x, z), how far along that way its front has got (m), how strong it is (0: none)
+// how far behind that front a spot is (m; below 0: it is still to come). The front is one broad line that wanders
+float gustPast(vec2 p) { return uGust.z - dot(p, uGust.xy) + ${WANDERS[0].toFixed(2)} * (texture2D(uNoise, p * ${WANDERS[1].toFixed(2)}).r - 0.5); }
+// how hard it blows there, 0..1: up within a hand's breadth, and off again over most of a metre
+float gustAt(vec2 p) { if (uGust.w <= 0.0) return 0.0; float d = gustPast(p); return uGust.w * smoothstep(-0.1, 0.16, d) * smoothstep(0.95, 0.2, d); }
 // how awake this spot is, 0..1: whose it is, and whether the river's coming has reached it yet
 float awakeAt(vec2 p) { vec4 t = texture2D(uThirds, onMap(p)); return smoothstep(0.02, 0.98, 1.0 - dot(t.rgb, 1.0 - smoothstep(vec3(t.a), vec3(t.a + 0.07), uAwake * 1.07))); }
 // that high ground's film: how much of a mirror it is here
@@ -133,6 +139,24 @@ float sheetAt(vec2 p) { return smoothstep(uMirror.z, uMirror.z - 0.05, distance(
 float glassAt(vec2 p) {
   vec4 k = texture2D(uKind, onMap(p)); float brine = smoothstep(0.2, 0.19, k.g), a = texture2D(uNoise, p * 0.43 + 0.3).g, plates = awakeAt(p) * (1.0 - smoothstep(0.3, 0.6, k.r)) * smoothstep(0.012, 0.022, texture2D(uSalt, onMap(p)).r * 0.064) * smoothstep(0.62, 0.5, texture2D(uSalt, onMap(p)).a * 0.55 + a * 0.5);
   return max(brine, max(sheetAt(p), plates * 0.8)) * (1.0 - k.b) * (1.0 - k.a);
+}
+`;
+
+// How far off the salt's picture is read at a spot (`q` in FRAGMENT), which is what makes the cracks wander, from the 128 x 128 noise picture: into `out`, [x, z] in m
+export function wander(noise, x, z, out) {
+  const D = noise.image.data; out[0] = out[1] = 0;
+  for (let n = 0; n < 2; n++) {
+    const k = n ? 8.3 * 128 : 1.9 * 128, much = n ? 0.007 : 0.034, X = x * k - 0.5, Z = z * k - 0.5, i = Math.floor(X), j = Math.floor(Z), u = X - i, v = Z - j, a = i & 127, b = (i + 1) & 127, c = (j & 127) * 128, d = ((j + 1) & 127) * 128;
+    for (let h = 0; h < 2; h++) out[h] += much * (((D[(c + a) * 4 + h] * (1 - u) + D[(c + b) * 4 + h] * u) * (1 - v) + (D[(d + a) * 4 + h] * (1 - u) + D[(d + b) * 4 + h] * u) * v) / 255 - 0.5);
+  }
+  return out;
+}
+// The same cracks for whatever shines down in one (shore-under.js): how far in the crack p is, 0..1, how much of its light reaches the salt beside it there, and whether there is a crack to be seen here at all. px: m to a pixel. Needs SHARED and SALT
+export const CRACK = /* glsl */`
+vec3 crackAt(vec2 p, float px) {
+  vec4 a = texture2D(uNoise, p * 0.43 + 0.3), b = texture2D(uNoise, p * 1.9), c = texture2D(uNoise, p * 8.3), kind = texture2D(uKind, onMap(p));
+  float d0 = texture2D(uSalt, onMap(p + (b.rg - 0.5) * 0.034 + (c.rg - 0.5) * 0.007)).r * ${f(WIDE)}, wide = mix(0.3, 1.15, smoothstep(0.3, 0.72, a.b * 0.62 + b.a * 0.38));
+  return vec3(smoothstep(0.0055 + px, 0.0012, d0 / max(0.55, wide)), exp(-d0 * 90.0), smoothstep(0.02, 0.008, d0)) * (1.0 - 0.85 * smoothstep(0.35, 0.8, kind.r)) * (1.0 - smoothstep(0.45, 0.8, kind.b)) * (1.0 - kind.a);
 }
 `;
 
