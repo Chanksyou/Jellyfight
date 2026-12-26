@@ -35,7 +35,7 @@ import { refundStarters } from './cloud-save.js';
 import { BEST_KEY } from './leaderboard.js';
 import { found } from './collection.js';
 import { CONTENT } from './content.js';
-import { STAGES } from './stages.js';
+import { APARTMENT } from './stages.js';
 import { ACHIEVEMENTS, earnedAchievements } from './achievements.js';
 import { OPTIONS, SPECIES, PRINTS } from './character.js';
 
@@ -175,7 +175,7 @@ export function needText(need, f = null) {
     if (k === 'bestLevel') return `reach Level ${v}`;
     if (k === 'bestKills') return `${v} kills in a run`;
     if (k === 'flawless') return 'beat a Boss without losing Health';
-    if (k === 'boss') return `beat ${theName(STAGES.find((s) => s.boss.kind === v)?.boss.name || v)}`;
+    if (k === 'boss') return `beat ${theName(APARTMENT.find((s) => s.boss.kind === v)?.boss.name || v)}`;
     if (k === 'winAs') return `win a run as a ${SPECIES[v]?.name || v}`;
     if (k === 'book') return v >= 1 ? 'find every Treasure' : `find ${Math.round(v * 100)}% of all Treasures` + (f && 'book' in f ? ` (${Math.round(f.book * 100)}% so far)` : '');
     if (k === 'allGold') return 'earn every other golden award';

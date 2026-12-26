@@ -574,15 +574,16 @@ story('jungle/a-lanternfly-hops-onto-the-hill', {
   },
 });
 
-story('jungle/a-run-there-counts-for-nothing', {
-  about: "A run in the test jungle is a dev run: three Elites, its own Boss when the clock runs out (the Tanglecrown: tanglecrown/*), a Treasure spot or more to find, and no kept run left behind.",
+story('jungle/its-night-and-what-is-in-it', {
+  about: "A run in the jungle is a real one (wild/a-real-run-counts), unless Dev tools have a hand in it: three Elites, its own Boss when the clock runs out (the Tanglecrown: tanglecrown/*), a Treasure spot or more to find, and no apartment run kept.",
   jungle: true,
   setup() { fresh(); },
   play() {
     const { run } = G();
     step(30); run.t = run.duration + 1; step(120);
     const kept = localStorage.getItem('jellyrun.run');
-    return ok(run.dev && ['intro', 'boss'].includes(run.phase) && run.stage.boss.kind === 'tanglecrown' && run.stage.elites.length === 3 && run.stage.spots.length >= 8 && run.stage.exits.length >= 8 && kept === null, { dev: run.dev, phase: run.phase, spots: run.stage.spots.length, exits: run.stage.exits.length, kept });
+    const real = !run.dev; run.devRun();
+    return ok(real && run.dev && ['intro', 'boss'].includes(run.phase) && run.stage.boss.kind === 'tanglecrown' && run.stage.elites.length === 3 && run.stage.spots.length >= 8 && run.stage.exits.length >= 8 && kept === null, { real, dev: run.dev, phase: run.phase, spots: run.stage.spots.length, exits: run.stage.exits.length, kept });
   },
 });
 

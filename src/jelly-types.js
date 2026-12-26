@@ -4,7 +4,7 @@ import { CONTENT } from './content.js';
 import { BASE_STATS, STAT_INFO } from './stats.js';
 import { found } from './collection.js';
 import { lifetime } from './cosmetics.js';
-import { STAGES } from './stages.js';
+import { APARTMENT, WORLDS } from './stages.js';
 import { LOOK } from './look.js';
 
 export const TYPE_PICK = { start: 'normal' };
@@ -109,14 +109,14 @@ export const typeDetails = (id) => {
 
 // Is a type open to pick? null, or what unlocks it: { goal, have, need } (docs/jelly-types/spec-meta.md).
 // Read from what the save already keeps, so an unlock is for good and an older save gets its at once:
-// unlock-act=N is the Treasure book's beaten bosses (collection.js), unlock-elites=N the lifetime Elite
-// count (cosmetics.js). Neither counts a dev run (run.js), so a dev run unlocks nothing.
+// unlock-act=N is the Treasure book's beaten bosses (collection.js), act N's Boss in either world; unlock-elites=N the
+// lifetime Elite count (cosmetics.js). Neither counts a dev run (run.js), so a dev run unlocks nothing.
+export const actCleared = (n, beaten = found().bosses) => Array.isArray(beaten) && [APARTMENT[n - 1]?.boss.kind, WORLDS[n - 1]?.kind].some((k) => k && beaten.includes(k));
 export function typeLock(id) {
   const U = CONTENT.jellies[id]?.unlock;
   if (!U) return null;
   if (U.act) {
-    const beaten = found().bosses, kind = STAGES[U.act - 1]?.boss.kind;
-    return Array.isArray(beaten) && beaten.includes(kind) ? null : { goal: `Finish act ${U.act}`, have: 0, need: 1 };
+    return actCleared(U.act) ? null : { goal: `Finish act ${U.act}`, have: 0, need: 1 };
   }
   const have = lifetime().elites;
   return have >= U.elites ? null : { goal: `Defeat ${U.elites} Elites`, have, need: U.elites };
@@ -125,7 +125,7 @@ export function typeLock(id) {
 // (left: Elites still to go, 0 for an act type), or null. The death screen shows it as its "?" card.
 // An act type is in reach when it is the only act in 1..N not yet beaten; one act weighs about 3 Elites.
 export function nearestLock() {
-  const beaten = found().bosses, did = (n) => Array.isArray(beaten) && beaten.includes(STAGES[n - 1]?.boss.kind);
+  const beaten = found().bosses, did = (n) => actCleared(n, beaten);
   let best = null;
   for (const [id, J] of Object.entries(CONTENT.jellies)) {
     const lock = typeLock(id);
