@@ -16,7 +16,7 @@ export function walker() {
 story('shore/the-first-minute-is-alive', {
   about: 'A normal run on the Paleshore, its rivers asleep and its bugs coming, the jelly walking the roads for a minute: something harmless moves in the picture nearly all the time, most often two kinds at once, five kinds and more over the minute, and never four seconds without any.',
   shore: true,
-  setup() { fresh({ waves: true }); },
+  setup() { fresh({ waves: true }); shore().sleep(); },
   play() {
     const S = shore(), go = walker(), kinds = {}, asleep = S.awake.toArray().every((a) => a === 0); let looks = 0, moving = 0, two = 0, still = 0, longest = 0, most = 0;
     for (let i = 0; i < 3600; i++) {
@@ -32,7 +32,7 @@ story('shore/the-first-minute-is-alive', {
 story('shore/life-gives-a-great-fight-room', {
   about: 'An Elite that sleeps is nobody\'s business. Once it is awake beside the jelly, and when a Boss is, the Saltlings go within a few seconds and stay away, the small crabs near it are down their holes, and the shore\'s sound draws in; when it is over they come again.',
   shore: true,
-  setup() { fresh({ elites: false, bubbles: false }); },
+  setup() { fresh({ elites: false, bubbles: false }); G().tpc.pitch = 1.05; },
   play() {
     const S = shore(), { player, enemies } = G(), P = player.position, F = shore().parts.find((p) => p.trail);
     const looks = (secs) => { let n = 0; step(secs * 60, () => { n += F.state !== 'away' && [...Array(F.many).keys()].some((i) => S.view.sees(F.x[i], F.y[i], F.z[i])); return false; }); return n / secs / 60; };

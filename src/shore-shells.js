@@ -352,9 +352,11 @@ export class Shellkin {
   // --- what frightens them
   // (shut within r of it; out to twice that, or `felt` m, they only jump where they stand)
   fright(pos, r, felt) { for (const c of this.kin) { const d = Math.hypot(c.x - pos.x, c.z - pos.z); if (d > felt || Math.abs(c.y - pos.y) > 0.4) continue; if (d < r) this.startle(c, 0.9 + 0.9 * c.own + 0.6 * (1 - d / r)); else if (!c.swap && !c.hop && !c.vy && c.out > 0.6) { c.vy = (0.1 + 0.1 * c.own) * (1.2 - d / felt); c.rockV += (c.own - 0.5) * 6; } } }
+  // does it sit on the rim of the Stillclaw's fight? (src/stillclaw-end.js gives those homes that are none of the shore's.) It stays there, in its shell or looking out, till it is sent to the empty shell: it goes nowhere by itself
+  sits(c) { return !this.homes.includes(c.home); }
   // something is coming by: out of its way in a run, each its own way, and then on with what it was about
   dash(c, x, z) {
-    if (c.tired > 0 || c.line || c.swap || c.out < 0.5) return; const r = this.random, away = Math.atan2(c.x - x, c.z - z);
+    if (c.tired > 0 || c.line || c.swap || c.out < 0.5 || this.sits(c)) return; const r = this.random, away = Math.atan2(c.x - x, c.z - z);
     for (let i = 0; i < 6; i++) { const a = away + (r() - 0.5) * (1.6 + 0.4 * i), d = 0.09 + 0.07 * r(), X = c.x + Math.sin(a) * d, Z = c.z + Math.cos(a) * d; if (this.may(X, Z) !== 2 || !this.clear(c.x, c.z, X, Z)) continue; c.dash = 1.1; c.tired = 1.6 + c.own; c.tx = X; c.tz = Z; c.stuck = 0; if (c.mode === 'greet') c.mode = 'rest'; return; }
   }
   startle(c, long) {
@@ -365,7 +367,7 @@ export class Shellkin {
   // something has fallen: those near by will come a little closer to it, each in its own time
   beckon(pos) { for (const c of this.kin) if (Math.hypot(c.x - pos.x, c.z - pos.z) < 1.1 && !c.line && !c.swap) { c.call = 0.8 + 2.2 * c.own; c.cx = pos.x; c.cz = pos.z; } }
   come(c) {
-    const dx = c.cx - c.x, dz = c.cz - c.z, d = Math.hypot(dx, dz) + 1e-5;
+    if (this.sits(c)) return; const dx = c.cx - c.x, dz = c.cz - c.z, d = Math.hypot(dx, dz) + 1e-5;
     for (const far of [0.3, 0.18, 0.09]) { const l = Math.min(far, d - 0.09), x = c.x + dx / d * l, z = c.z + dz / d * l; if (l < 0.03 || this.may(x, z) !== 2 || !this.clear(c.x, c.z, x, z)) continue; c.tx = x; c.tz = z; c.mode = 'walk'; c.after = null; c.proud = Math.max(c.proud, 12); c.stuck = 0; return; }
   }
   sense(c, dt, bugs) {
@@ -424,7 +426,7 @@ export class Shellkin {
 
   // --- one step of a life
   live(c, dt) {
-    const r = this.random; c.v = 0; c.outTo = 0; c.eyesTo = 0; c.feeds = false; c.wait -= dt; c.knock += dt;
+    const r = this.random; c.v = 0; c.outTo = 0; c.eyesTo = 0; c.feeds = false; c.wait -= dt; c.knock += dt; const sits = this.sits(c); if (sits) { c.trek = c.dash = 0; c.stroll = false; if (c.mode === 'walk') c.mode = 'rest'; }
     if (c.scare > 0) { c.mode = 'peek'; c.wait = 0.45 + 0.6 * c.own; c.hold = c.dash = 0; return; }      // (its eyes come first, then the rest of it)
     if (c.mode === 'peek') { c.eyesTo = 1; if (c.wait <= 0) { c.mode = c.line ? 'line' : c.after ? 'after' : 'rest'; c.wait = c.line ? 0 : c.after ? 24 : 0.3 + r(); if (c.stroll) { c.stroll = false; if (this.course(c, 0.15, 0.45)) c.mode = 'walk'; } if (c.trek && !c.after && !c.line) c.mode = 'walk'; } return; }
     if (c.line) return;                                                 // (the chain says where it goes: `queue`)
@@ -444,7 +446,7 @@ export class Shellkin {
       if (this.to(c, c.tx, c.tz, v, dt, c.trek ? 1 : 2) < 0.006 || c.stuck > 1.8) { c.stuck = c.trek = 0; c.mode = 'feed'; c.wait = 1.5 + 3 * r(); } return;
     }
     if (c.mode === 'feed') { c.outTo = c.eyesTo = 1; c.feeds = true; if (c.wait <= 0) { c.mode = 'rest'; c.wait = 0; } return; }
-    if (c.wait > 0) return;
+    if (c.wait > 0) return; if (sits) { c.mode = 'peek'; c.wait = 0.8 + 2 * r(); return; }
     const kin = c.home.kin;
     if (c === kin[0]) { if (this.husks.includes(c.home.find)) c.wait = 1; else if (++c.home.moves % 4 && this.trek(c)) return; else if (this.course(c, 0.1, 0.45)) { c.mode = 'walk'; this.lead(c, 26); } else c.wait = 1 + 2 * r(); }      // the biggest first, and the rest in a line after it
     else if (r() < 0.7 && this.course(c, 0.04, 0.2)) c.mode = 'walk'; else { c.mode = 'peek'; c.wait = 0.6 + r(); }

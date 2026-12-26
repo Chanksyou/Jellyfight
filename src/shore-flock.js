@@ -29,6 +29,7 @@ const LONG = 0.43, WIDE = 0.22, THICK = 0.075;        // the sheet they fly in (
 const PATCH = [0.27, 0.135];                          // half the length and breadth of the ground they settle on (m)
 const ROOM = { jelly: 0.19, bug: 0.13, pin: 0.12 };   // m they leave round each in the air
 const BIG_FIGHT = 1.7;                                // an Elite or a Boss as near as this to the jelly, or to the middle of the picture (m): the flock goes
+const FAR = [4.5, 6.5];                               // m from the jelly: from here on they are drawn smaller, and here they are too far off to see (looking along the ground nothing else would ever end the picture)
 const THREATS = 9;                                    // the jelly, the Pin and the nearest bugs
 
 // --- one of them, 1 long from bill to tail, facing +z, its left to +x: its wings out, and where each corner of a wing lies when it is shut (aShut)
@@ -249,7 +250,8 @@ class Flock {
     x += sx * 0.06; z += sz * 0.06; this.lead(x, z, yaw, 0.2); this.G.v = PACE; this.state = 'up'; this.clock = this.visit = this.landing = 0; this.show = 11 + 7 * random(); this.passed = false; this.stat.entries++;
     for (let i = 0; i < this.all; i++) { this.a[i] = this.A[i]; this.b[i] = this.B[i]; this.doing[i] = UP; this.when[i] = 1e9; this.place(i); this.x[i] = this.tx; this.y[i] = this.ty; this.z[i] = this.tz; this.vx[i] = -sx * PACE; this.vz[i] = -sz * PACE; this.vy[i] = 0; this.yaw[i] = yaw; this.roll[i] = this.tip[i] = this.shut[i] = 0; this.wide[i] = 0.7; }
   }
-  gone(wait) { for (let i = 0; i < this.many; i++) if (this.view.sees(this.x[i], this.y[i], this.z[i], 0.02)) { this.unseen = 0; return; } this.state = 'away';      // (not while a single one is still in the picture)
+  seen(i, more) { return hypot(this.x[i] - this.P.x, this.z[i] - this.P.z) < FAR[1] && this.view.sees(this.x[i], this.y[i], this.z[i], more); }
+  gone(wait) { for (let i = 0; i < this.many; i++) if (this.seen(i, 0.02)) { this.unseen = 0; return; } this.state = 'away';      // (not while a single one is still in the picture)
     this.clock = this.unseen = 0; this.wait = wait; }
   rollOver() { const r = this.rolls[this.nextRoll++ & 3]; r.at = 1.35; r.side = this.random() < 0.5 ? -1 : 1; r.far = 1.05 + 0.5 * this.random(); }
 
@@ -259,7 +261,7 @@ class Flock {
     if (this.state === 'away') { if (this.clock > this.wait && !this.fight) this.enter(); return; }
     if (this.fight && (this.state === 'down' || this.landing || this.goal < this.stops)) { if (this.state === 'down') this.lift(this.fight.x, this.fight.z, 0.8); this.landing = 0; this.leave(); }
     // (is any of them in the picture? asked of an eighth of them a frame)
-    let seen = false; for (let i = this.frame & 7; i < many && !seen; i += 8) seen = view.sees(this.x[i], this.y[i], this.z[i], 0.1); this.unseen = seen ? 0 : this.unseen + dt;
+    let seen = false; for (let i = this.frame & 7; i < many && !seen; i += 8) seen = this.seen(i, 0.1); this.unseen = seen ? 0 : this.unseen + dt;
     for (const r of this.rolls) if (r.at > -1.6) r.at -= dt * 3.1;
     if (this.state === 'down') {
       if (this.unseen > 2.5) return this.gone(1 + 3 * random());
@@ -369,7 +371,7 @@ class Flock {
 
   draw() {
     const D = this.data.array, { x, y, z, yaw, tip, roll, beat, wide, shut, feet, own, big } = this, p = this.pin; let n = 0;
-    if (this.state !== 'away') for (let i = 0; i < this.many; i++) { const o = n++ * EACH, s = big[i]; D[o] = x[i]; D[o + 1] = y[i] + s * 0.2; D[o + 2] = z[i]; D[o + 3] = s; D[o + 4] = yaw[i]; D[o + 5] = tip[i]; D[o + 6] = roll[i]; D[o + 7] = own[i]; D[o + 8] = beat[i]; D[o + 9] = wide[i]; D[o + 10] = shut[i]; D[o + 11] = feet[i]; }
+    if (this.state !== 'away') for (let i = 0; i < this.many; i++) { const o = n++ * EACH, s = big[i] * smooth(FAR[1], FAR[0], hypot(x[i] - this.P.x, z[i] - this.P.z)); D[o] = x[i]; D[o + 1] = y[i] + s * 0.2; D[o + 2] = z[i]; D[o + 3] = s; D[o + 4] = yaw[i]; D[o + 5] = tip[i]; D[o + 6] = roll[i]; D[o + 7] = own[i]; D[o + 8] = beat[i]; D[o + 9] = wide[i]; D[o + 10] = shut[i]; D[o + 11] = feet[i]; }
     if (p.on) { const o = n++ * EACH; D[o] = p.x; D[o + 1] = p.y; D[o + 2] = p.z; D[o + 3] = this.size * 1.75; D[o + 4] = p.yaw; D[o + 5] = clamp(p.vy, -0.6, 0.6); D[o + 6] = p.roll; D[o + 7] = 2.5; D[o + 8] = p.beat; D[o + 9] = p.past ? 0.55 : 0.12; D[o + 10] = p.past ? 0 : 0.3; D[o + 11] = p.y - this.land.at(p.x, p.z); }
     this.birds.geometry.instanceCount = this.shades.geometry.instanceCount = n; if (n) upload(this.data, n * EACH);
   }

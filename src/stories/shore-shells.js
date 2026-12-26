@@ -197,6 +197,18 @@ story('shore/shellkin-mind-the-bugs-and-the-birds', {
   },
 });
 
+story('shore/shellkin-sit-out-the-great-fight', {
+  about: 'The Shellkin the Stillclaw\'s hill leaves on the rim of its fight stay where they are, whatever comes by or falls: in their shells, or looking out. So each still goes to the empty shell when it is sent there.',
+  shore: true,
+  setup,
+  play() {
+    const K = kin(), all = family(), homes = all.map((c) => c.home), from = all.map((c) => ({ x: c.x, z: c.z })), H = K.homes[0]; all.forEach((c, i) => Object.assign(c, { home: { ...c.home, edge: [], kin: [c] }, mode: i ? 'rest' : 'walk', wait: 0.2 * i, after: null, trek: i % 2, tired: 0 }));
+    let looks = 0; const to = { x: H.x + 1, z: H.z + 1 }; all[0].tx = to.x; all[0].tz = to.z; go(H.x + 0.3, H.z, 60); K.beckon({ x: H.x + 0.5, z: H.z }); step(60 * 12, () => { looks += all.some((c) => c.mode === 'peek' && c.scare <= 0); return false; }); go(H.x - 0.6, H.z + 0.1, 90); step(60 * 4);
+    const went = Math.max(...all.map((c, i) => far(c, from[i]))), c = all[0]; c.scare = 0; c.tx = c.x; c.tz = c.z + 0.1; const goal = { x: c.tx, z: c.tz }; step(240); const kept = c.tx === goal.x && c.tz === goal.z;
+    all.forEach((c, i) => { c.home = homes[i]; }); return done(ok(went < 0.01 && looks > 30 && kept, { went: r2(went), looks, kept }));
+  },
+});
+
 story('shore/small-life-budget', {
   about: 'The small life costs 7 draws at the most, and under 25,000 triangles from anywhere the jelly stands, near the Shellkin or in a woken pool.',
   shore: true,

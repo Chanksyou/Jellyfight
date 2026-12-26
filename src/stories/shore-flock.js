@@ -6,7 +6,7 @@ import { walker } from './shore-alive.js';
 const DOWN = 0, UP = 1, shore = () => G().APT.jungle, flock = () => shore().parts.find((p) => p.trail), all = (F) => Array.from({ length: F.many }, (_, i) => i), P = () => G().player.position;
 const shown = (F, more = 0) => (F.state === 'away' ? 0 : all(F).filter((i) => shore().view.sees(F.x[i], F.y[i], F.z[i], more)).length), off = (F, i, q = P()) => Math.hypot(F.x[i] - q.x, F.y[i] - q.y, F.z[i] - q.z);
 // a new night, the flock's own dice the same every time, and the jelly at the way in; or (`wide`) on the road where the most open ground is about it
-const night = (wide) => { fresh({ elites: false, bubbles: false }); const F = flock(), about = ([x, z]) => { let n = 0; for (let i = 0; i < 64; i++) { const a = i * 2.4, d = 0.4 + 0.006 * i, X = Math.floor((x + Math.sin(a) * d + 4.4) / 0.05), Z = Math.floor((z + Math.cos(a) * d + 4.4) / 0.05); n += F.open[Z * 176 + X] || 0; } return n; };
+const night = (wide) => { fresh({ elites: false, bubbles: false }); G().tpc.pitch = 1.05; const F = flock(), about = ([x, z]) => { let n = 0; for (let i = 0; i < 64; i++) { const a = i * 2.4, d = 0.4 + 0.006 * i, X = Math.floor((x + Math.sin(a) * d + 4.4) / 0.05), Z = Math.floor((z + Math.cos(a) * d + 4.4) / 0.05); n += F.open[Z * 176 + X] || 0; } return n; };
   const [x, z] = shore().land.roads.flat().reduce((a, b) => (about(b) > about(a) ? b : a)), p = wide ? [x, 0, z] : shore().stage.start; tp(p[0], shore().land.at(p[0], p[2]) + 0.01, p[2], Math.atan2(p[0], p[2])); step(30); F.sleep(); F.random = rng(11); F.pin.wait = 1e9; Object.assign(F.stat, { lifts: 0, landings: 0, entries: 0, stoops: 0 }); return F; };
 // in the picture they are asked to look for ground every half second, sooner than they would themselves
 const ask = (F, i) => { if (i % 30 === 0 && F.state === 'up' && !F.landing && !F.unseen && F.clock > 1.5) F.rest(true); };
@@ -45,6 +45,18 @@ story('shore/flock-forgets-a-landing-broken-off', {
     const one = landing(); for (let k = 0; k < 9 && F.state !== 'down'; k++) { F.sleep(); step(10, () => F.state === 'down'); } const p = P(), was = F.state; F.lift(p.x, p.z, 0.5); const lifted = up();
     const two = landing(); F.state = 'away'; F.clock = 9; F.wait = 0; F.stat.entries = 0; step(600, () => F.stat.entries); const came = up();
     return ok(one && was === 'down' && lifted === 60 && two && F.stat.entries === 1 && came === 60, { one, was, lifted, two, entries: F.stat.entries, came });
+  },
+});
+
+story('shore/flock-goes-out-of-sight-along-the-ground', {
+  about: 'With the camera low there is no edge of the picture for the Saltlings to go out by: off over the land they get smaller, and are gone when they are too small to see, never before.',
+  shore: true,
+  setup() { night(true); G().tpc.pitch = 0.3; },
+  play() {
+    const F = flock(), p = P(), { fx, fz } = F.F, big = () => { let most = 0; if (F.state !== 'away') for (const i of all(F)) if (shore().view.sees(F.x[i], F.y[i], F.z[i])) most = Math.max(most, F.data.array[i * 12 + 3]); return most; };
+    step(5400, () => F.state === 'down'); const near = big(); F.lift(p.x, p.z, 0.8); F.leave(); let last = near, jump = 0, far = 0;
+    const secs = step(60 * 40, () => { F.stay = 99; F.outX = p.x + fx * 20; F.outZ = p.z + fz * 20; F.landing = 0; F.goal = F.stops; F.left = F.clock; const now = big(); if (F.state === 'away') return true; jump = Math.max(jump, last - now); last = now; far = Math.max(far, off(F, 0)); return false; }) / 60;
+    return ok(near > 0 && F.state === 'away' && secs < 20 && far > 5 && last < near * 0.05 && jump < near * 0.2, { near, secs, far, last, jump, state: F.state });
   },
 });
 
