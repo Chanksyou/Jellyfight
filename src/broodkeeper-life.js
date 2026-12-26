@@ -64,7 +64,7 @@ export class Life {
       Y.vx += (wx - Y.vx) * k; Y.vy += (wy - Y.vy) * k; Y.vz += (wz - Y.vz) * k; Y.x += Y.vx * dt; Y.y += Y.vy * dt; Y.z += Y.vz * dt;
     }
     this.young = this.young.filter((Y) => Y.t < GONE); const last = this.young.at(-1); if (last) { if (last.t < dt * 1.5) this.watching.set(last.x, last.y, last.z); else this.watching.lerp(_p.set(last.x, last.y, last.z), 1 - exp(-6 * dt)); }
-    this.young.forEach((Y, i) => { this.at.setXYZW(i, Y.x, Y.y, Y.z, 0.034 * smooth(0, 1.4, Y.t) * smooth(GONE, GONE - 3, Y.t)); this.way.setXYZW(i, atan2(Y.vx, Y.vz), Math.atan2(Y.vy, hypot(Y.vx, Y.vz) + 0.05), Y.own, smooth(2.5, 0.2, Y.t)); }); this.at.needsUpdate = this.way.needsUpdate = true; this.mesh.geometry.instanceCount = this.young.length; this.mesh.visible = this.young.length > 0;
+    this.young.forEach((Y, i) => { this.at.setXYZW(i, Y.x, Y.y, Y.z, 0.052 * smooth(0, 1.4, Y.t) * smooth(GONE, GONE - 3, Y.t)); this.way.setXYZW(i, atan2(Y.vx, Y.vz), Math.atan2(Y.vy, hypot(Y.vx, Y.vz) + 0.05), Y.own, smooth(2.5, 0.2, Y.t)); }); this.at.needsUpdate = this.way.needsUpdate = true; this.mesh.geometry.instanceCount = this.young.length; this.mesh.visible = this.young.length > 0;
   }
 }
 const _p = new THREE.Vector3(), mix = (a, b, k) => a + (b - a) * k;
