@@ -3,7 +3,8 @@
 //   node tools/look-shots.mjs out.png top:fernring "top:fernring,body:moon,color:#ff6fb5" pattern:koi
 //
 // One row for each look, one column for each view: the wardrobe's three-quarter view, the front, from behind as in a run
-// (the play camera's steep angle), and close on the crown. --size=420 the tile in px, --views=0,2 only some of them,
+// (the play camera's steep angle), and close on the crown; asked for, 4 the arms and tentacles from the side and 5 the face up close.
+// --size=420 the tile in px, --views=0,2 only some of them, --calm with Reduce effects on, --strike a tentacle mid-Lash,
 // --swim swimming hard to the front, --t=2.5 seconds in, --world=night the new world's dark instead of the menu's water.
 // --each: every picture its own .jpg in the folder `out` names, as <file>-<view>.jpg (a look may say file:… and bg:#…)
 // (The light is close to the menu's, without bloom. Look at the finished piece in the game too.)
@@ -31,6 +32,7 @@ try {
     const { patchLegacyFalloff } = await import('./src/legacy-lighting.js'); patchLegacyFalloff(THREE);
     const { loadLook } = await import('./src/look.js'); await loadLook();
     const { buildCharacter, DEFAULT_LOOK } = await import('./src/character.js');
+    (await import('./src/juice.js')).juice.calm = !!flags.calm;
     const renderer = new THREE.WebGLRenderer({ canvas: document.querySelector('canvas'), antialias: true, preserveDrawingBuffer: true });
     renderer.setSize(size, size, false); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
     const sheet = document.createElement('canvas'); sheet.width = size * views.length; sheet.height = size * list.length;
@@ -43,19 +45,20 @@ try {
       scene.add(a.root);
       const T = +flags.t || 1.2;
       for (let t = 0; t < T; t += 1 / 60) a.update(1 / 60, swim ? { speed: 0.42, walkSpeed: 0.42, grounded: false, vy: 0, vel: new THREE.Vector3(0, 0, 4.7), swim: (t * 1.4) % 1 } : { speed: 0, walkSpeed: 1, grounded: true, vy: 0 });
+      if (flags.strike) { a.tentacles.aim(0, new THREE.Vector3(0.9, 0.3, 0.9), 1); a.update(1 / 60, { speed: 0, walkSpeed: 1, grounded: true, vy: 0 }); }
       a.root.updateMatrixWorld(true);
       const top = Math.max(1, a.hatTop), cam = new THREE.PerspectiveCamera(30, 1, 0.01, 50);
-      const at = [[-0.45, 0.35, top * 0.58, top * 1.28], [0, 0.12, (0.62 + top) / 2 + 0.03, 0.95 + (top - 1) * 0.8], [Math.PI + 0.25, 1.05, 0.7, 1.7], [-0.55, 0.55, (0.98 + top) / 2 - 0.03, 0.62 + (top - 1) * 0.6]];
-      let draws = 0, tris = 0, hat = a.root.getObjectByName('Top');
+      const at = [[-0.45, 0.35, top * 0.58, top * 1.28], [0, 0.12, (0.62 + top) / 2 + 0.03, 0.95 + (top - 1) * 0.8], [Math.PI + 0.25, 1.05, 0.7, 1.7], [-0.55, 0.55, (0.98 + top) / 2 - 0.03, 0.62 + (top - 1) * 0.6], [-0.45, 0.02, 0.33, 0.92], [0, 0.1, 0.8, 0.62]];
+      let draws = 0, tris = 0, all = '', hat = a.root.getObjectByName('Top');
       hat.traverse((o) => { if (o.isMesh) { draws++; tris += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3; } });
       for (const [col, v] of views.entries()) {
         const [turn, tilt, y, room] = at[v], d = room * 1.9;
         cam.position.set(Math.sin(turn) * Math.cos(tilt) * d, y + Math.sin(tilt) * d, Math.cos(turn) * Math.cos(tilt) * d); cam.lookAt(0, y, 0);
-        renderer.render(scene, cam);
+        renderer.render(scene, cam); all = `${renderer.info.render.calls} draws, ${renderer.info.render.triangles} triangles`;
         if (flags.each) each.push([`${look.file || row}-${v}.jpg`, renderer.domElement.toDataURL('image/jpeg', 0.9)]);
         else ctx.drawImage(renderer.domElement, col * size, row * size);
       }
-      info.push(`${JSON.stringify(look)}: hat ${draws} draws, ${Math.round(tris)} triangles, top at ${a.hatTop.toFixed(2)}`);
+      info.push(`${JSON.stringify(look)}: hat ${draws} draws, ${Math.round(tris)} triangles, top at ${a.hatTop.toFixed(2)}; all of it ${all}`);
       a.dispose();
     }
     return { url: flags.each ? '' : sheet.toDataURL('image/png'), info, each };
