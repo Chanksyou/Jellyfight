@@ -3,10 +3,10 @@
 import * as THREE from 'three';
 import { roomExits, preferred, byEdge } from './habitats.js';
 import { addForceField, showForceField } from './forcefield.js';
-import { startingJelly, jellyStats, jellyAttack, typeLock, typeShown, nearestLock, openTypes, seenJellies, markSeen, saveJelly, TYPE_PICK } from './jelly-types.js';
+import { actCleared, startingJelly, jellyStats, jellyAttack, typeLock, typeShown, nearestLock, openTypes, seenJellies, markSeen, saveJelly, TYPE_PICK } from './jelly-types.js';
 import { BASE_STATS, isFocus, focused, knockFor, cardsNotFor, rollCards, rollTreasures, threeOfAKind, threeOfAKindTreasures, treasureTier, applyCard, fireRateMult, xpToNext, TREASURES, EVOLUTIONS, MAX_BUBBLES, MAX_DODGE, MAX_TENTACLES, DISPLAY_STATS, CHEST_WEIGHTS, RARITY } from './stats.js';
 import { inPoly } from './hud.js';
-import { STAGES, WORLDS, clockText, forgetRun, forgetWild, goToAct, goToWorld, keepAct, keepRun, keepWild, pageWorld, wildAct } from './stages.js';
+import { APARTMENT, STAGES, WORLDS, clockText, forgetRun, forgetWild, goToAct, goToWorld, keepAct, keepRun, keepWild, pageWorld, wildAct } from './stages.js';
 import { STAGE1 } from './stage1.js';
 import { fitMark } from './floor-marks.js';
 import { Vacuum } from './vacuum.js';
@@ -407,6 +407,7 @@ export class Run {
     const beaten = new Set((M?.eliteLog || []).map(([kind]) => kind));
     // the Deep End's Pressures (depth.js): read once as the run begins, then carried with it; Depth 0 is {}
     this.pressures = this.carry ? cleanSet(this.carry.pressures) : runPressures(this.carry?.jelly || startingJelly(), { easy: easyChosen(), firstRun: FirstRun.forStage(s).active });
+    if (this.wild) { const { badNight, ...rest } = this.pressures; this.pressures = rest; }   // the new world's Bosses have no Bad Night (content/bosses.kdl): it would be Depth, and score, for nothing
     this.depth = depthOf(this.pressures);   // the run's Depth: its score and Pearls are worth depthBonus(depth) (score.js)
     this.depthPearls = 0;             // the fraction of a Pearl the Depth bonus has carried to the next award
     this.deepWin = null;              // what a full win changed in the Deep End (depth.js deepWin), for the end screen
@@ -464,7 +465,7 @@ export class Run {
     this.hint = null; this.hintT = 0; this.hintAfter = null;
     this.ventHinted = true; try { this.ventHinted = !!localStorage.getItem(VENT_HINT_KEY); } catch {}
     this.tools = false;               // the dev tools had a hand in it (devRun)
-    this.dev = !!this.stage.test;     // a dev mode's run (1 on 1, fight the boss) or a test world's (jungle.js): never a first run, never counts as played
+    this.dev = !!this.stage.test && !this.wildRun;   // a dev mode's run (1 on 1, fight the boss) or a visit to a new world's act by its own address: never a first run, never counts as played
     this.easy = this.carry ? !!this.carry.easy : easyChosen();   // Easy mode (easy.js): fixed for the whole run
     this.easyPearls = 0;
     this.jelly = this.carry?.jelly || startingJelly();   // the jelly type (content/jellies.kdl): Normal for a first run, else the pick (pick-screen.js)
@@ -563,7 +564,8 @@ export class Run {
     // a later act: the run carries on from the act before (main.js gives it: stages.js), or from
     // where this act stood when the page went (its level, Treasures, stats as they were then)
     const C = M ? { ...this.carry, ...M.now } : this.carry;
-    this.challenges = newChallenges(s.id, C?.challenges);
+    this.challenges = newChallenges(this.act, C?.challenges);
+    this.challenges.light = !!this.wild;
     if (balanceChanges().length || Object.keys(loadLayout(s.id)).length) this.disqualifyChallenges();
     this.newAchievements = [];
     this.scheduledTreasureSlots = Object.fromEntries((s.treasures?.at || []).map((at, i) => [at, i]));
@@ -633,9 +635,9 @@ export class Run {
   // around you, an Elite or boss fight under way and XP on the floor start over. Act 1 has
   // Act 1 keeps itself on the device the same way (the title then offers Continue act 1), once the run is under way;
   // a guided first run keeps nothing. A dev run or a beaten boss keeps nothing.
-  // The new world's runs, dev runs all, are kept too, in their own place, from its first act on.
+  // The new world's runs are kept too, in their own place, from its first act on.
   keepProgress() {
-    if ((this.dev && !this.wildRun) || this.duel || this.bossWon || !['explore', 'intro', 'boss'].includes(this.phase)) return;
+    if (this.dev || this.duel || this.bossWon || !['explore', 'intro', 'boss'].includes(this.phase)) return;
     if (this.wildRun) {
       if (!this.startPicked) return;
       const { mid, ...C } = this.carry || { ...this.carryOver(), score: 0, act1: true };
@@ -651,10 +653,10 @@ export class Run {
   }
   // A REAL NEW WORLD RUN: one that began in the jungle and came here through the acts before (its carry says so: `light`), with no Dev tools. Not one: a
   // later act opened by its own address (?shore=1: nothing carried), a Boss or 1 on 1 fight, a tab with the Dev tools open.
-  // (`dev` is true for every run in the new world, so ask this, never `dev`, what a new world's run may keep or count)
+  // (`dev` is false for it and true for the others, so what a run may save asks `dev`, in either world; ask this only for what is the new world's alone)
   get wildRun() { return !!this.wild && !this.tools && !this.duel && (this.wild === 1 || !!this.carry?.light); }
   // the run is over, or moves into its last fight's ending: what was kept of it goes (never another run's)
-  forget() { if (this.wildRun) forgetWild(); else if (!this.dev) forgetRun(); }
+  forget() { if (this.dev) return; if (this.wild) forgetWild(); else forgetRun(); }
   // which act of the new world this is, 1 to 4 (0: the apartment); the act a player is told they're in; and the one after it
   // ({ id, subtitle }), if there is one
   get wild() { return this.stage.test ? wildAct() : 0; }
@@ -1885,10 +1887,10 @@ export class Run {
     if (this.mods.eliteJump) this.eliteJumpT = this.mods.eliteJump.time;
     this.challenges.eliteKills++;
     this.earnEarly();
-    const list = this.challenges.elites[this.stage.id] ||= [];
+    const list = this.challenges.elites[this.act] ||= [];
     if (this.phase === 'explore' && this.t < this.duration && !list.includes(e.spec.kind)) {
       list.push(e.spec.kind);
-      if (this.stage.id === 1 && list.length === 3 && this.t < 180) this.challenges.early = true;
+      if (this.act === 1 && list.length === 3 && this.t < 180) this.challenges.early = true;
     }
     this.kills++;
     this.elitesBeaten++;
@@ -2643,7 +2645,7 @@ export class Run {
       const r = t.update(dt, this.t, this.player.position);
       if (r === 'taken') {
         if (t.scheduledSlot != null) {
-          const slots = this.challenges.scheduled[this.stage.id] ||= [];
+          const slots = this.challenges.scheduled[this.act] ||= [];
           if (!slots.includes(t.scheduledSlot)) slots.push(t.scheduledSlot);
         }
         this.treasureOpened();
@@ -2842,6 +2844,7 @@ export class Run {
     this.bossTime = this.t - (this.bossStartT ?? this.t);
     this.fightLine = this.boss.fightLine?.(this.bossTime) ?? null;   // (before it remembers this one: the best it beat)
     if (!this.dev) this.boss.remember?.(this.bossTime, this.depth, this.easy);   // (the Encore remembers its wins and their Ticket stubs: encore-memory.js)
+    if (!this.nextAct) this.settleWin();   // before the ending, which can take 20 s: a page closed during it keeps what the win opened
     if (!this.boss.outro) this.tpc.fight = null;   // back to the player's own view (a Boss with an `outro` keeps its own till that's over)
     this.tpc.dropKeep();
     const still = juice.calm || this.fx.reducedMotion?.matches;   // the device asks for reduced motion: no slow motion or shake
@@ -2880,11 +2883,9 @@ export class Run {
   won() {
     if (this.phase === 'dead') return;   // lingering damage can end the run before the delayed victory callback
     if ((this.ui.open && !this.ui.closing) || this.pendingLevels > 0) { this.later(() => this.won(), 250); return; }   // (a pick still open finishes first)
-    this.finishChallengeBoss();
     this.phase = 'won';
     this.forget();
-    this.settleDeep();
-    if (this.stage.id === STAGES.length && this.bossWon && !this.challenges.awarded) this.newAchievements.push(...awardAchievements(this.challenges, true, this.dev));
+    this.settleWin();
     if (!this.dev) markPlayed();
     this.bossDeadT = false;
     this.collectAll = false;
@@ -2894,9 +2895,16 @@ export class Run {
     this.victory.begin(() => this.endRun(`${icon('trophy')} Run complete`, '', 'Play again from act 1', { parts: true }));
   }
 
+  // what the last act's Boss beaten opens for good, once
+  settleWin() {
+    this.finishChallengeBoss();
+    this.settleDeep();
+    if (!this.nextAct && this.bossWon && !this.challenges.awarded) this.newAchievements.push(...awardAchievements(this.challenges, true, this.dev));
+  }
+
   // the Deep End (depth.js): a full win from act 1 (the Achievements' bar: all four Bosses, no dev tools), not a dev run and
   // not Easy, opens this jelly type's Deep End, raises its best Depth, earns its Tridents and pays the first-clear Pearls
-  settleDeep(act = this.stage.id) {
+  settleDeep(act = this.act) {
     const C = this.challenges, full = act === STAGES.length && this.bossWon && C.eligible && !C.awarded && [1, 2, 3, 4].every((a) => C.bosses.includes(a));
     if (!full || this.dev || this.easy || this.deepWin) return;
     this.deepWin = deepWin(this.jelly, this.depth);
@@ -2945,7 +2953,7 @@ export class Run {
     this.tpc.dropKeep();
     this.forget();
     if (!this.dev) markPlayed();
-    if (!this.dev && this.stage.id === 1) noteAct1Death();   // the death screen offers Easy mode after the second (easy.js)
+    if (!this.dev && this.act === 1) noteAct1Death();   // the death screen offers Easy mode after the second (easy.js)
     this.health = 0;
     if (document.pointerLockElement) document.exitPointerLock();
     this.hud.setBoss(null);
@@ -2960,7 +2968,7 @@ export class Run {
   scoreFacts() {
     const B = this.boss, round = (n, k = 100) => Math.round(n * k) / k;
     return {
-      act: this.stage.id, nightShare: round(Math.min(1, this.t / STAGES[this.stage.id - 1].duration)),   // the act's night (in act 4's arena, the room's)
+      act: this.act, nightShare: round(Math.min(1, this.t / STAGES[this.stage.id - 1].duration)),   // the act's night (in act 4's arena, the room's)
       bossShare: round(B ? 1 - Math.max(0, B.hp) / B.maxHp : 0), won: this.bossWon, elites: this.elitesBeaten,
       bugsOut: this.bugsOut, bugsCleared: this.bugsCleared, damageTaken: round(this.taken, 10), bossSeconds: this.bossTime == null ? null : round(this.bossTime, 10),
     };
@@ -2987,7 +2995,7 @@ export class Run {
     this.recordRun(this.phase === 'won' ? 'won' : this.phase === 'dead' ? 'died' : 'ended');
     const score = this.score(), deep = this.depth, DW = this.deepWin;
     const shown = deep ? Math.round(score * depthBonus(deep)) : score;   // the Deep End: the whole run's score times its Depth bonus (your best keeps the score before it)
-    const entry = { score, season: SEASON, run: this.logId, jelly: this.jelly, upgrades: [...this.upgrades], body: this.playerBody?.() || 'nettle', look: this.playerLook?.() || null, level: this.level, kills: this.kills, time: Math.round(this.t), won: this.bossWon, build: (typeof window !== 'undefined' && window.JF_BUILD) || '' };
+    const entry = { score, season: SEASON, run: this.logId, jelly: this.jelly, upgrades: [...this.upgrades], body: this.playerBody?.() || 'nettle', look: this.playerLook?.() || null, level: this.level, kills: this.kills, time: Math.round(this.t), won: this.bossWon, ...(this.wild ? { world: 'light' } : {}), build: (typeof window !== 'undefined' && window.JF_BUILD) || '' };
     const B = this.board;
     const best = B && !this.dev && !this.easy ? B.keepBest(entry) : false;    // your best in this browser, posted or not (a Deep run's before its bonus); never a dev run's
     const posting = deep ? { ...entry, score: shown, depth: deep } : entry;   // a Deep run posts its score with the bonus, to the Deep End's board
@@ -3003,7 +3011,7 @@ export class Run {
     const typeIds = openTypes().filter((id) => !this.typesBefore.includes(id)), types = typeIds.map((id) => CONTENT.jellies[id].name);
     let typed = B?.mine?.name || savedName();
     // a death: how close it came, your best, and the unlock you're nearest, to pull you into the next run
-    const dead = this.phase === 'dead', near = dead ? this.howClose() : null, hook = dead && this.firstRun.active, goal = dead && !hook && !this.dev && trackedLook(), jelly = dead && !hook && !goal && !this.dev ? nearestLock() : null, next = dead && !hook && !jelly && !this.wild ? nextAward() : null;   // a tracked Wardrobe goal comes first, then a jelly type within reach (as its "?"), then the nearest cosmetic; a first run's recap points at the Attack upgrade pick instead of an unlock
+    const dead = this.phase === 'dead', near = dead ? this.howClose() : null, hook = dead && this.firstRun.active, goal = dead && !hook && !this.dev && trackedLook(), jelly = dead && !hook && !goal && !this.dev ? nearestLock() : null, next = dead && !hook && !jelly ? nextAward() : null;   // a tracked Wardrobe goal comes first, then a jelly type within reach (as its "?"), then the nearest cosmetic; a first run's recap points at the Attack upgrade pick instead of an unlock
     // your own jelly wearing it (jelly-portrait.js, as the leaderboard draws players)
     const unlockFace = next && this.jellyFace?.({ ...(this.playerLook?.() || {}), [next.key]: next.id });
     // Keep one progress row. The first run keeps its attack hint and shows the reward beside Pearls.
@@ -3015,9 +3023,9 @@ export class Run {
       ...(goal ? [['Wardrobe', esc(goal)]] : jelly ? [['Next jelly', `<span class="jf-lockq" style="color:${typeShown(jelly.id).mark}">?</span> ${jelly.goal}${jelly.left ? ` <small>· ${jelly.left} to go</small>` : ''}`]] : next ? [[`${icon('lock')} Next unlock`, `${unlockFace ? `<img class="jf-unlock" src="${unlockFace}" alt="">` : ''}${OPTIONS[next.key].find(([v]) => v === next.id)?.[1] || next.id} <small>· ${needShort(next.need, feats())}</small>`]] : []),
     ];
     // Easy mode offered after a second act 1 death by a player who has never cleared it (easy.js)
-    const offerEasy = dead && !this.dev && !this.easy && this.stage.id === 1 && easyOffered(isFound('bosses', STAGES[0].boss.kind));
+    const offerEasy = dead && !this.dev && !this.easy && this.act === 1 && easyOffered(actCleared(1));
     // a death in act 1 or 2: one random hint for doing better next run (first-run.js)
-    const hint = offerEasy ? 'Try Easy mode: you do 2x damage, take 50% less and earn 50% fewer Pearls. Your score is not on the leaderboard. Turn it off in Settings.' : dead && this.stage.id <= 2 ? this.deathTip() || deathHint(!!this.attack) : parts ? this.scoreHint(this.scoreParts()) : '';   // or, on a win, what Clean play and Boss pace are
+    const hint = offerEasy ? 'Try Easy mode: you do 2x damage, take 50% less and earn 50% fewer Pearls. Your score is not on the leaderboard. Turn it off in Settings.' : dead && this.act <= 2 ? this.deathTip() || deathHint(!!this.attack) : parts ? this.scoreHint(this.scoreParts()) : '';   // or, on a win, what Clean play and Boss pace are
     const killer = dead ? this.killerName() : '', top = topDamage(this.dealt), loss = dead ? this.biggestLoss() : '';
     const one = dead && killer && this.killedBy.source === this.topLoss()?.[0];   // the same source dried you out and took the most: one row says both
     const discovery = (entry) => {
@@ -3052,7 +3060,7 @@ export class Run {
       // only a score that makes the board's top 10 can be entered (leaderboard.js qualifies)
       const high = !B || B.qualifies(shown, entry.jelly), canPost = B && !this.dev && !this.easy && B.status !== 'offline' && high && !result?.posted && !['readonly', 'lower', 'unverified', 'sending'].includes(result?.why);
       if (this.easy) rows.push(['Easy mode', '<small>score not on the leaderboard</small>']);
-      else if (this.dev) rows.push(this.wildRun ? ['Again, Little Light', '<small class="jf-wrap">scores, Pearls and unlocks don\'t count here yet</small>'] : ['Dev run', '<small>score not on the leaderboard</small>']);
+      else if (this.dev) rows.push(['Dev run', '<small>score not on the leaderboard</small>']);
       else if (B && B.status !== 'offline' && !high && !result) { const on = `${B.web ? ' with this jelly type' : ''}`; rows.push(['Leaderboard', B.mineOf(entry.jelly)?.score >= shown ? `<small>your best on the board${on} is higher</small>` : `<small>not enough for the top 10${on} this time (#10: ${B.cutoff(entry.jelly).toLocaleString()})</small>`]); }
       // your name for the board: whatever you typed last time, or Guest if you leave it empty
       // (a name someone else has: said beside the box, which is scrolled to and picked so typing replaces it)
@@ -3126,7 +3134,7 @@ export class Run {
       if (!typed) { this.showFeedback(back, entry, 'Type something first.'); return; }
       this.ui.message(title, 'Sending…', [], [{ label: 'Back', onClick: back }]);
       const device = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches ? 'phone' : 'desktop';
-      this.board.feedback({ text: typed, build: entry.build, act: this.stage.id, won: entry.won, score: entry.score, device, from: fromTag(), screen: entry.screen || 'end' }).then((r) => {
+      this.board.feedback({ text: typed, build: entry.build, act: this.act, won: entry.won, score: entry.score, device, from: fromTag(), screen: entry.screen || 'end' }).then((r) => {
         if (this.endView !== 'feedback') return;
         if (r.sent) this.ui.message('Message received!', 'Your note just floated up to us. Thanks for helping the jelly grow!', [], [{ label: 'Back', go: true, onClick: back }]);
         else this.showFeedback(back, entry, r.why === 'slow' ? 'Please wait a moment before sending more.' : 'Couldn\'t send it. Check your connection and try again.', typed);
@@ -3142,19 +3150,18 @@ export class Run {
     if (this.dev || !this.logStarted || !this.board?.runLog || this.telemetryDisabled) return;
     if (outcome === 'in-progress') {
       if (this.phase === 'dead') outcome = 'died';
-      else if (this.phase === 'won') outcome = this.stage.id < STAGES.length ? 'next-act' : 'won';
-      else if (this.bossWon) outcome = this.stage.id < STAGES.length ? 'next-act' : 'won';
+      else if (this.phase === 'won' || this.bossWon) outcome = this.nextAct ? 'next-act' : 'won';
     }
     if (['died', 'won', 'ended', 'next-act'].includes(outcome)) this.logFinal = outcome;
     outcome = this.logFinal || outcome;
     const B = this.boss, round = (n) => Math.round(n * 10) / 10, tens = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, round(v)])), field = (() => { try { return this.fieldNumbers?.(); } catch { return null; } })();
     const row = {
-      run: this.logId, build: (typeof window !== 'undefined' && window.JF_BUILD) || '', act: this.stage.id, outcome,
+      run: this.logId, build: (typeof window !== 'undefined' && window.JF_BUILD) || '', act: this.act, outcome,
       score: this.score(), time: Math.round(this.t), level: this.level, kills: this.kills, body: this.playerBody?.() || '',
       treasures: [...this.owned].map((id) => [id, this.owned.count(id)]), evolutions: [...this.evolved],
       lost: Object.fromEntries(Object.entries(this.lost).map(([k, v]) => [k, round(v)])),
-      details: { season: SEASON, from: fromTag(), easy: this.easy, jelly: this.jelly, ...(this.depth ? { depth: this.depth, pressures: { ...this.pressures } } : {}), upgrades: [...this.upgrades], elitesBeaten: this.elitesBeaten, score: (({ won, elites, act, ...f }) => f)(this.scoreFacts()), elites: [...this.eliteLog], treasuresObtained: this.treasuresObtained,
-        pickups: [...this.pickupLog], ...(this.firstRun.log.length ? { stops: this.firstRun.log.map((x) => [x.id, x.seconds, +x.skip]) } : {}), offers: this.offerLog.map((o) => [...o]), cards: this.cardLog.map((c) => [...c]), dealt: Object.fromEntries(Object.entries(this.dealt).map(([k, v]) => [k, round(v)])), healed: tens(this.healed), overheal: tens(this.overheal), prevented: tens(this.prevented), shieldRefilled: round(this.shieldRefilled), bossDoor: this.bossDoor, ...(this.stage.id === 1 ? { thumbs: this.thumbs?.details } : {}), killedBy: outcome === 'died' ? this.killedBy : null, perf: field?.perf, settings: field?.settings },
+      details: { season: SEASON, ...(this.wild ? { world: 'light' } : {}), from: fromTag(), easy: this.easy, jelly: this.jelly, ...(this.depth ? { depth: this.depth, pressures: { ...this.pressures } } : {}), upgrades: [...this.upgrades], elitesBeaten: this.elitesBeaten, score: (({ won, elites, act, ...f }) => f)(this.scoreFacts()), elites: [...this.eliteLog], treasuresObtained: this.treasuresObtained,
+        pickups: [...this.pickupLog], ...(this.firstRun.log.length ? { stops: this.firstRun.log.map((x) => [x.id, x.seconds, +x.skip]) } : {}), offers: this.offerLog.map((o) => [...o]), cards: this.cardLog.map((c) => [...c]), dealt: Object.fromEntries(Object.entries(this.dealt).map(([k, v]) => [k, round(v)])), healed: tens(this.healed), overheal: tens(this.overheal), prevented: tens(this.prevented), shieldRefilled: round(this.shieldRefilled), bossDoor: this.bossDoor, ...(this.act === 1 ? { thumbs: this.thumbs?.details } : {}), killedBy: outcome === 'died' ? this.killedBy : null, perf: field?.perf, settings: field?.settings },
       bossLeft: B && !this.bossWon ? Math.round((100 * Math.max(0, B.hp)) / B.maxHp) : null,
       device: typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches ? 'phone' : 'desktop',
     };
@@ -3219,9 +3226,9 @@ export class Run {
 
   // What the run takes into the next act (stages.js; Run.start reads it back as this.carry)
   finishChallengeBoss() {
-    if (!this.bossWon || this.challenges.bosses.includes(this.stage.id)) return;
-    this.challenges.bosses.push(this.stage.id);
-    if (!this.bossHurt) this.challenges.perfect.push(this.stage.id);
+    if (!this.bossWon || this.challenges.bosses.includes(this.act)) return;
+    this.challenges.bosses.push(this.act);
+    if (!this.bossHurt) this.challenges.perfect.push(this.act);
     this.earnEarly();
   }
 
@@ -3293,7 +3300,7 @@ export class Run {
       this.flushFeats(); this.recordRun('next-act');
       if (next.world) {   // another address, on land of its own
         const seed = 2 + Math.floor(Math.random() * 1e6);
-        if (this.wildRun) keepWild(seed, carry, next.world);
+        if (!this.dev) keepWild(seed, carry, next.world);
         goToWorld(next.world, { continue: true }, { carry, seed });
         return;
       }
@@ -3326,8 +3333,8 @@ export class Run {
       ...jellies,
       sec('Treasures', 'treasures', [...treasures, ...(types ? evolutions : [])].sort((a, b) => a.rank - b.rank)),
       ...(types ? [] : [sec('Evolutions', 'evolutions', evolutions)]),
-      sec('Elites', 'elites', Object.values(CONTENT.elites).filter((e) => e.id && !e.test).map((e) => ({ id: e.id, icon: e.icon, name: e.name, text: 'beaten.' }))),
-      sec('Bosses', 'bosses', STAGES.map((st) => {
+      sec('Elites', 'elites', Object.values(CONTENT.elites).filter((e) => e.id && (!e.test || isFound('elites', e.id, f))).map((e) => ({ id: e.id, icon: e.icon, name: e.name, text: 'beaten.' }))),
+      sec('Bosses', 'bosses', [...APARTMENT, ...WORLDS.filter((w) => isFound('bosses', w.kind, f)).map((w) => ({ boss: { kind: w.kind, name: w.boss } }))].map((st) => {   // (the new world's as they are met: beaten)
         const boss = Object.values(CONTENT.bosses).find((b) => b.name === st.boss.name);   // the Clog's discovery key differs from its content ID
         return { id: st.boss.kind, artId: boss?.id, icon: boss?.icon, name: st.boss.name, text: 'beaten.' };
       })),

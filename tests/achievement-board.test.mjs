@@ -720,3 +720,18 @@ test('a board from before worlds gains the column, its scores untouched and show
   assert.equal((await read()).top[1].world, 'apartment');
   sqlite.exec('DROP VIEW all_board');
 });
+
+test('a full run through the new world passes every check at its acts\' own shortest nights, and one act of it alone or a quicker night does not', async () => {
+  const src = (f) => readFileSync(new URL('../src/' + f, import.meta.url), 'utf8');
+  // each new act takes its night from its apartment act, so the limits set for those hold for it
+  for (const [file, stage] of [['jungle.js', 'STAGE1'], ['mire.js', 'STAGE2'], ['shore.js', 'STAGE3'], ['coast.js', 'STAGE4']]) assert.match(src(file), new RegExp(`\\{[^{}]*\\bduration\\b[^{}]*\\} = ${stage}\\b`), file);
+  const nights = ['stage1.js', 'stage2.js', 'stage3.js', 'stage4.js'].map((f) => +[...src(f).matchAll(/^\s*duration: (\d+),/gm)].at(-1)[1]);
+  assert.deepEqual(nights, [260, 260, 260, 180]);
+  const light = { details: JSON.stringify({ world: 'light', jelly: 'normal', upgrades: ['a', 'b', 'c', 'd'] }) };
+  const play = (run, times, from = 1) => { times.forEach((time, i) => logAct('player-one', run, from + i, from + i === 4 ? 'won' : 'next-act', { ...light, time, level: [18, 24, 28, 32][from + i - 1], score: 9000 * (i + 1) })); clearRates(); return request('/api/scores', { id: 'player-one', name: 'Jelly', run, score: 9000 * times.length, jelly: 'normal', season: SEASON }); };
+  assert.equal((await play('run-whole', nights.map((n) => n + 10))).data.posted, true);
+  const row = (await request('/api/scores?me=player-one&tab=normal')).data.mine;
+  assert.deepEqual([row.score, row.world, row.acts], [36000, 'light', 4]);
+  assert.equal((await play('run-coast', [190], 4)).data.why, 'unverified');       // act 4 by itself
+  assert.equal((await play('run-quick', [270, 200, 270, 190])).data.why, 'unverified');
+});
