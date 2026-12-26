@@ -58,8 +58,8 @@ const TICK = 1e-7;
 // how long it is in the air, to come down d m off: fly= s, and longer from further than a jelly's stride or two
 const flight = (S, d) => S.fly * clamp(d / 0.8, 1, 1.6);
 
-// what it has sneezed, as it lies there: a crust of salt, thick by its nose and in scattered plates at the far end, with fine salt between them. It is cracked all through, and
-// what is still hot in it glows out of the cracks and crackles; as that cools they go dark. extra: how hot it still is. (Its wedge is coneHits': `half` rad to each side of +z)
+// what it has sneezed, as it lies there: a crust of salt, thick by its nose and in scattered plates at the far end, with fine salt between them. It is cracked in places, and
+// what is still hot in it glows out of the deepest cracks, along its edge and crackles; as that cools they dim. extra: how hot it still is. (Its wedge is coneHits': `half` rad to each side of +z)
 const crust = (half) => () => groundMaterial({
   level: DROP, ragged: 0.03, reach: 'min(1.0 - length(p), p.y * WAY.x - abs(p.x) * WAY.y)',
   pars: `const vec2 WAY = vec2(${sin(half).toFixed(4)}, ${cos(half).toFixed(4)});`,
@@ -73,21 +73,26 @@ const crust = (half) => () => groundMaterial({
       float edge = 8.0; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 c = vec2(float(i), float(j)), o = c + 0.12 + 0.76 * vec2(hash(n + c), hash(n + c + 17.0)) - f, d = o - to; if (dot(d, d) > 1e-4) edge = min(edge, dot(0.5 * (to + o), normalize(d))); }
       return vec3(edge, at);
     }
-    float grain(vec2 q) { return 0.4 * noise(q * 55.0) + 0.35 * noise(q * 130.0) + 0.25 * noise(q * 290.0); }
+    const mat2 TURN = mat2(0.8, 0.6, -0.6, 0.8);      // (each finer layer turned, or its squares show)
+    float grain(vec2 q) { q = TURN * q; float g = 0.4 * noise(q * 55.0); q = TURN * q; g += 0.35 * noise(q * 130.0); return g + 0.25 * noise(TURN * q * 290.0); }
+    float heap(vec2 q) { return 0.65 * noise(q * 16.0) + 0.35 * noise(TURN * q * 37.0); }
     vec4 look(vec2 p, vec2 q, float into, float heat, float t) {
       q = p + mod(floor(vSeed), 7.0);   // (its grain is so fine that a phone's floats run out with the shell's own, bigger seed)
-      float out_ = length(p), wide = noise(q * 4.3) * 0.65 + noise(q * 11.0) * 0.35; vec2 bent = q * 21.0 + 0.9 * vec2(noise(q * 9.0), noise(q * 9.0 + 31.0));
-      vec3 c = plate(bent); float own = hash(c.yz), thick = 1.05 - 0.95 * out_ + 0.8 * (wide - 0.5) + 0.4 * (own - 0.5);      // (whole plates are missing, more and more of them the further out)
-      float crusted = smoothstep(0.36, 0.44, thick + 0.12 * (noise(q * 40.0) - 0.5)), gap = 0.03 + 0.045 * noise(q * 6.0), crack = 1.0 - smoothstep(gap * 0.5, gap * 1.5, c.x), g = grain(q);
-      // light from one side over its grains and its lifted rims
-      float lit = 0.62 + 0.5 * (g - 0.5) + 1.5 * (g - grain(q + vec2(0.0028, 0.0019))) + 0.3 * (own - 0.5) + 0.35 * smoothstep(0.2, 0.06, c.x) * (1.0 - crack);
-      vec3 salt = uSalt * max(0.12, lit); float dust = smoothstep(0.52, 0.78, g * 0.6 + wide * 0.55 + 0.16 * (1.0 - out_));
-      vec3 col = mix(mix(uUnder, uSalt * (0.5 + 0.6 * g), dust), mix(salt, uUnder, crack), crusted); float al = mix(0.42 + 0.45 * dust, 0.96, crusted);
-      // what is hot: the cracks, each part of them with a flicker of its own; single grains between the plates; and the torn edge, which is where it stops burning
-      float beat = 0.6 + 0.4 * noise(q * 7.0 + vec2(t * 1.9, -t * 1.3)), pop = step(0.93, hash(floor(q * 34.0) + floor(t * 7.0 + 5.0 * own)));
-      float seam = crusted * (1.0 - smoothstep(gap * 0.2, gap * 1.25, c.x)) * beat, halo = crusted * exp(-c.x * 9.0) * 0.28 * beat, rim = 1.0 - smoothstep(0.004, 0.016, into), ember = (1.0 - crusted) * smoothstep(0.74, 0.84, noise(q * 105.0)) * beat;
-      float hot = heat * uCrust.x * (seam + halo + 0.8 * ember + rim * (0.55 + 0.45 * beat)) + pop * heat * 0.8 * (seam + ember);
-      col = mix(col, vTint * uCrust.y, min(1.0, hot * 1.3)) + vec3(0.9, 0.5, 0.2) * smoothstep(0.7, 1.2, seam * heat + pop * seam) * 0.7;
+      float out_ = length(p), wide = noise(q * 4.3) * 0.65 + noise(q * 11.0) * 0.35;
+      vec2 bent = q * 17.0 + 1.5 * vec2(noise(q * 7.0), noise(q * 7.0 + 31.0)) + 0.25 * vec2(noise(q * 27.0), noise(q * 27.0 + 31.0));
+      vec3 c = plate(bent); float own = hash(c.yz), thick = 1.05 - 0.95 * out_ + 0.9 * (wide - 0.5) + 0.3 * (own - 0.5) - 0.45 * (1.0 - smoothstep(0.0, 0.09, into));      // (thinner and thinner the further out, and to its sides)
+      float g = grain(q), crusted = smoothstep(0.34, 0.5, thick + 0.35 * (g - 0.5) + 0.3 * (noise(TURN * q * 34.0) - 0.5)), split = smoothstep(0.3, 0.6, noise(q * 5.0 + 9.0));      // (some of its cracks run right through, some never opened)
+      float gap = (0.025 + 0.11 * noise(q * 13.0)) * split, crack = split * (1.0 - smoothstep(gap * 0.6, gap + 0.03, c.x + 0.05 * (g - 0.5)));
+      // light from one side over its lumps, its grains and its lifted rims
+      vec2 to = vec2(0.012, 0.008); float lump = heap(q) - heap(q + to);
+      float lit = 0.56 + 2.6 * lump + 1.3 * (g - grain(q + vec2(0.0028, 0.0019))) + 0.35 * (g - 0.5) + 0.22 * (own - 0.5) + 0.25 * (1.0 - smoothstep(0.04, 0.16, c.x)) * (1.0 - crack) * split;
+      vec3 salt = uSalt * clamp(lit, 0.1, 1.25); float dust = smoothstep(0.5, 0.74, g * 0.75 + wide * 0.45 + 0.2 * (1.0 - out_));
+      vec3 col = mix(mix(uUnder, uSalt * (0.35 + 0.8 * g), dust), mix(salt, uUnder, crack * 0.9), crusted); float al = mix(0.35 + 0.55 * dust, 0.97, crusted);
+      // what is hot: deep in some of its cracks and up through the salt round them, each part with a flicker of its own; single grains; and grains along the torn edge, which is where it stops burning
+      float beat = 0.6 + 0.4 * noise(q * 7.0 + vec2(t * 1.9, -t * 1.3)), pop = step(0.95, hash(floor(q * 34.0) + floor(t * 7.0 + 5.0 * own))), deep = smoothstep(0.32, 0.72, noise(q * 3.1 + 4.0) + 0.25 * (1.0 - out_));
+      float seam = crusted * split * (1.0 - smoothstep(gap * 0.15, gap * 0.75 + 0.01, c.x)) * deep * beat, halo = crusted * exp(-c.x * 7.0) * deep * split * 0.34 * beat * (0.5 + g), rim = (1.0 - smoothstep(0.0, 0.03, into)) * mix(0.5, 1.0, smoothstep(0.42, 0.62, g)), ember = (1.0 - crusted) * smoothstep(0.76, 0.86, noise(q * 105.0)) * beat;
+      float hot = heat * uCrust.x * (seam + halo + 0.8 * ember + rim * (0.6 + 0.4 * beat)) + pop * heat * 0.8 * (seam + ember);
+      col = mix(col, vTint * uCrust.y, min(1.0, hot * 1.2)) + vec3(0.9, 0.5, 0.2) * smoothstep(0.55, 1.1, seam * heat + pop * seam) * 0.8;
       return vec4(col, min(1.0, al + hot) * smoothstep(0.0, 0.006, into));
     }`,
 });
