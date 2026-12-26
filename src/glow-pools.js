@@ -22,7 +22,7 @@ const _v = new THREE.Vector3(), _p = new THREE.Vector3();
 function poolMaterial() {
   const m = new THREE.ShaderMaterial({
     uniforms: {
-      uTime: { value: 0 }, uCrust: { value: new THREE.Color(LOOK.color('firefly-pool-crust', '#2a1c04')) }, uBurn: { value: new THREE.Color(LOOK.color('firefly-pool-burn', '#ff7a00')) },
+      uTime: { value: 0 }, uCrust: { value: new THREE.Color(LOOK.color('firefly-pool-crust', '#1c1203')) }, uBurn: { value: new THREE.Color(LOOK.color('firefly-pool-burn', '#e85200')) },
       ...(hills.map && { uHills: { value: hills.map }, uHillsMap: { value: new THREE.Vector2(hills.scale, hills.offset) } }),
     },
     defines: hills.map ? { HILLS: 1 } : {},
@@ -32,9 +32,11 @@ function poolMaterial() {
       #ifdef USE_INSTANCING
       attribute float instanceOpacity, instanceExtra;
       #endif
-      varying vec2 vP; varying vec3 vTint; varying float vOp, vHeat, vSeed;
+      uniform float uTime;
+      varying vec2 vP; varying vec3 vTint; varying float vOp, vHeat, vSeed; varying vec4 vBlister[4];
+      float chance(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       #ifdef HILLS
-      uniform sampler2D uHills; uniform vec2 uHillsMap; varying vec3 vOn;
+      varying float vLies; uniform sampler2D uHills; uniform vec2 uHillsMap; varying vec3 vOn;
       #endif
       void main() {
         vP = position.xz; vTint = vec3(1.0); vOp = 1.0; vHeat = 0.0;
@@ -46,10 +48,16 @@ function poolMaterial() {
         vTint = instanceColor;
         #endif
         vSeed = floor(fract(world[3].x * 7.31 + world[3].z * 3.17) * 400.0) + 0.5;   // where it lies: no two alike
+        for (int i = 0; i < 4; i++) {   // its blisters: where each is, how big, and how whole (0 once it has popped)
+          float k = float(i), s = floor(vSeed), age = uTime * (0.32 + 0.05 * k) + k * 0.37, turn = floor(age); age -= turn;
+          float an = 6.2832 * chance(vec2(k, turn + s)), far = 0.78 * sqrt(chance(vec2(turn, k + s)));
+          vBlister[i] = vec4(far * cos(an), far * sin(an), max(0.01, (0.06 + 0.09 * chance(vec2(k, k + turn))) * sqrt(age)), 1.0 - smoothstep(0.86, 1.0, age));
+        }
         vec4 w = world * vec4(position, 1.0);
         #ifdef HILLS
         vOn = vec3(w.xz * uHillsMap.x + uHillsMap.y, world[3].y);
-        w.y = max(w.y - 0.02, texture2D(uHills, vOn.xy).r) + 0.003;
+        vLies = step(abs(texture2D(uHills, world[3].xz * uHillsMap.x + uHillsMap.y).r - world[3].y), 0.01);   // on the land itself; on a trunk or a stone it stays flat and whole
+        if (vLies > 0.5) w.y = max(w.y - 0.02, texture2D(uHills, vOn.xy).r) + 0.003;
         #endif
         gl_Position = projectionMatrix * viewMatrix * w;
         #include <logdepthbuf_vertex>
@@ -57,9 +65,9 @@ function poolMaterial() {
     fragmentShader: /* glsl */`
       #include <logdepthbuf_pars_fragment>
       uniform float uTime; uniform vec3 uCrust, uBurn;
-      varying vec2 vP; varying vec3 vTint; varying float vOp, vHeat, vSeed;
+      varying vec2 vP; varying vec3 vTint; varying float vOp, vHeat, vSeed; varying vec4 vBlister[4];
       #ifdef HILLS
-      uniform sampler2D uHills; varying vec3 vOn;
+      varying float vLies; uniform sampler2D uHills; varying vec3 vOn;
       #endif
       float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float noise(vec2 p) {
@@ -68,13 +76,13 @@ function poolMaterial() {
       }
       void main() {
         #include <logdepthbuf_fragment>
-        float r = length(vP), a = atan(vP.y, vP.x), t = uTime, seed = floor(vSeed);   // (whole: a hash of an uneven one would speckle)
-        vec2 q = vP + seed, way = vec2(cos(a), sin(a));
-        float edge = 1.0 - 0.05 * noise(way * 3.0 + seed + t * 0.15) - 0.02 * noise(way * 11.0 - seed);   // never past 1: the real reach
+        float r = length(vP), t = uTime, seed = floor(vSeed);   // (whole: a hash of an uneven one would speckle)
+        vec2 q = vP + seed, way = vP / max(r, 1e-5);
+        float edge = 1.0 - 0.03 * noise(way * 3.0 + seed + t * 0.15) - 0.02 * noise(way * 11.0 - seed);   // never past 1: the real reach
         float into = edge - r;
         #ifdef HILLS
-        float dy = texture2D(uHills, vOn.xy).r - vOn.z, up = ${LEVEL.toFixed(3)} * (1.0 - 0.3 * noise(q * 6.0)) - abs(dy);   // on a slope it only burns feet level with it: its rim runs there too
-        into = min(into, up * length(fwidth(vP)) / max(1e-6, length(vec2(dFdx(dy), dFdy(dy)))));
+        float dy = texture2D(uHills, vOn.xy).r - vOn.z, lean = length(vec2(dFdx(dy), dFdy(dy))), wide = length(fwidth(vP)), up = ${LEVEL.toFixed(3)} * (1.0 - 0.3 * noise(q * 6.0)) - abs(dy);   // on a slope it only burns feet level with it: its rim runs there too
+        if (vLies > 0.5) into = min(into, up * wide / max(1e-6, lean));
         #endif
         if (into < 0.0) discard;
         // it churns: slow liquid folding over itself, hot veins opening and closing where the dark skin on it tears
@@ -84,11 +92,9 @@ function poolMaterial() {
         // blisters swell up through it, each a dark dome with a lit lip and a wet glint, and pop
         float lip = 0.0, dome = 0.0, glint = 0.0;
         for (int i = 0; i < 4; i++) {
-          float k = float(i), age = t * (0.32 + 0.05 * k) + k * 0.37, turn = floor(age); age -= turn;
-          float an = 6.2832 * hash(vec2(k, turn + seed)), far = 0.78 * sqrt(hash(vec2(turn, k + seed))), size = (0.06 + 0.09 * hash(vec2(k, k + turn))) * sqrt(age);
-          vec2 c = vP - far * vec2(cos(an), sin(an)); float d = length(c) / size, on = 1.0 - smoothstep(0.86, 1.0, age);
+          vec4 b = vBlister[i]; vec2 c = (vP - b.xy) / b.z; float d = length(c), on = b.w;
           float shell = 1.0 - smoothstep(0.92, 1.06, d);
-          lip = max(lip, on * shell * smoothstep(0.55, 0.97, d)); dome = max(dome, on * shell); glint = max(glint, on * (1.0 - smoothstep(0.12, 0.26, length(c / size - vec2(-0.35, -0.4)))));
+          lip = max(lip, on * shell * smoothstep(0.55, 0.97, d)); dome = max(dome, on * shell); glint = max(glint, on * (1.0 - smoothstep(0.12, 0.26, length(c - vec2(-0.35, -0.4)))));
         }
         vein *= 1.0 - dome * 0.8;
         float beat = 0.8 + 0.2 * sin(t * 3.0 + seed);
@@ -98,12 +104,15 @@ function poolMaterial() {
         col = mix(col, vTint, clamp(smoothstep(0.5, 0.95, heat) + rim + lip * 0.55, 0.0, 1.0));   // then the firefly's own yellow
         col += vec3(0.7) * glint;
         float al = (0.88 + 0.12 * heat) * smoothstep(0.0, 0.012, into) * vOp;
-        gl_FragColor = vec4(col * al, al);
+        gl_FragColor = vec4(col, al);
+        #include <colorspace_fragment>
+        gl_FragColor.rgb *= al;
       }`,
     transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2,
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
   });
   m.userData.perInstance = m.userData.extra = true;
+  m.userData.renderOrder = -2;   // it covers what is under it, so it's drawn before everything see-through over it: a bug's shadow (-1), bubbles
   return m;
 }
 
@@ -112,7 +121,7 @@ export class GlowPools {
     this.scene = scene;
     this.fx = fx;
     this.lobs = [];     // in flight: { m (fx.orb), from, to, t, T, peak, r, dmg, drain, last, most, mark, from id }
-    this.pools = [];    // on the floor: { m, at, r, t, drain, live }
+    this.pools = [];    // on the floor: { m, at, r, t, last, drain, live }
     this.spare = [];    // pool meshes not in use
     this.marks = [];    // pooled Warnings: { floor, vol, busy }
     this.geo = new THREE.CircleGeometry(1, 32).rotateX(-Math.PI / 2);
@@ -175,8 +184,8 @@ export class GlowPools {
 
     // on the floor: each one drains while the jelly stands in it (feet on its surface); they add up
     const base = LOOK.num('firefly-pool-opacity', 1);
-    this.mat.uniforms.uTime.value = t;
-    this.color.copy(hostile('firefly')).multiplyScalar(LOOK.num('firefly-pool-glow', 1.4));
+    if (!juice.calm) this.mat.uniforms.uTime.value += dt;   // (Reduce effects: it lies still)
+    this.color.copy(hostile('firefly')).multiplyScalar(LOOK.num('firefly-pool-glow', 1.15));
     let drain = 0, from = null;
     for (const D of this.pools) {
       D.t -= dt;
@@ -185,7 +194,7 @@ export class GlowPools {
       D.m.userData.opacity = base * fade;
       D.m.userData.extra = Math.max(0, 1 - (D.last - D.t) / COOL) ** 2;                  // white-hot as it splashes, then it cools dark
       if (D.live && D.t > FADE && player.grounded && Math.abs(P.y - D.at.y) < LEVEL && Math.hypot(P.x - D.at.x, P.z - D.at.z) < D.r) { drain += D.drain; from = D; }
-      if (D.live && Math.random() < dt * 5) this.spit(D);
+      if (D.live && !juice.calm && Math.random() < dt * 5) this.spit(D);
       if (D.t <= 0) { this.scene.remove(D.m); this.spare.push(D.m); D.done = true; }
     }
     if (this.pools.some((D) => D.done)) this.pools = this.pools.filter((D) => !D.done);
@@ -195,7 +204,7 @@ export class GlowPools {
     } else this.sizzleT = 0;
   }
 
-  // a blister pops somewhere on it: a hot bead or two jump up and fall back, and a mote of its glow drifts off
+  // a blister pops somewhere on it: a hot bead jumps up and falls back, and a mote of its glow drifts off
   spit(D) {
     const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * D.r * 0.85, glow = this.fx.glow;
     _p.set(D.at.x + Math.cos(a) * d, D.at.y + 0.004, D.at.z + Math.sin(a) * d);

@@ -1,4 +1,5 @@
 // Stories: the firefly (act 4) and its `lob`. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
+import { juice } from '../juice.js';
 import { G, fresh, near, night4, ok, record, spawn, step, stub, tp, story } from './kit.js';
 
 // the firefly's lob, as content/enemies.kdl gives it (for pools thrown straight in, below)
@@ -149,10 +150,10 @@ night4('firefly-pool-lasts-10s', {
 });
 
 night4('firefly-pools-burn', {
-  about: 'Firefly pools are drawn in one draw by a shader that builds without a complaint; each splashes down white-hot, cools dark within a second, and keeps its full strength until it fades.',
+  about: 'Firefly pools are drawn in one draw by a shader that builds without a complaint; each splashes down white-hot, cools dark within a second, and keeps its full strength until it fades. They are drawn under the bubbles and shadows over them, and lie still with Reduce effects on.',
   setup() { fresh({ elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); },
   play() {
-    const { GAME, APT, batcher } = G();
+    const { GAME, APT, batcher } = G(), wasCalm = juice.calm;
     throwAt(near(0.3, 0)); step(30); throwAt(near(-0.3, 0));
     step(60 * 2, () => pools().pools.length === 1); step(1);
     const [a] = pools().pools, splash = a.m.userData.extra;
@@ -162,7 +163,10 @@ night4('firefly-pools-burn', {
     const g = batcher.all.find((x) => x.src === a.m.material), bad = APT.renderer.info.programs.filter((p) => p.diagnostics && !p.diagnostics.runnable).length;
     step(60);
     const cooled = pools().pools.every((D) => D.m.userData.extra === 0 && D.m.userData.opacity === 1);
-    return ok(splash > 0.9 && newer > 0.9 && older < newer && g?.n === 2 && !bad && cooled, { splash, older, newer, drawn: g?.n, bad, cooled });
+    const clock = a.m.material.uniforms.uTime, churn = clock.value; step(10); const moves = clock.value - churn;
+    juice.calm = true; step(10); const still = clock.value - churn - moves; juice.calm = wasCalm;
+    const under = g?.mesh.renderOrder;                                    // before the bugs' shadows and every bubble: it covers what it's drawn over
+    return ok(splash > 0.9 && newer > 0.9 && older < newer && g?.n === 2 && under < -1 && !bad && cooled && moves > 0.1 && still === 0, { splash, older, newer, drawn: g?.n, under, bad, cooled, moves, still });
   },
 });
 
@@ -226,5 +230,25 @@ story('bugs/firefly-j-swoop', {
     const flashes = rows.filter((r, i) => r.on && !rows[i - 1]?.on).map((r) => +r.b.toFixed(2));
     return ok(sinks && climbs && (lowest.b > 3.6 || lowest.b < 0.5) && highest.y - lowest.y > 0.6 && flashes.length >= 3 && flashes.every((b) => b < 0.3),
       { sinks, climbs, lowestAt: +lowest.b.toFixed(2), swing: +(highest.y - lowest.y).toFixed(2), flashes });
+  },
+});
+
+story('coast/firefly-pools-show-on-land-and-on-what-lies-on-it', {
+  coast: true, readback: true,
+  about: 'On open hills a Firefly\'s pool is drawn wherever it can burn you: lying on the sand, and whole and flat on a trunk or a stone standing out of it.',
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); step(2); },
+  play() {
+    const { APT, batcher, gfx } = G(), gl = APT.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, land = APT.jungle.land;
+    const shot = () => { batcher.sync(); gfx.render(); const px = new Uint8Array(w * h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
+    const shown = (over) => {
+      const to = near(0, 0.1); to.y = land.at(to.x, to.z) + over;
+      pools().clear(); throwAt(to); step(120); const D = pools().pools[0];
+      const on = shot(); D.m.visible = false; const off = shot(); D.m.visible = true;
+      let n = 0; for (let i = 0; i < on.length; i += 4) if (Math.abs(on[i] - off[i]) + Math.abs(on[i + 1] - off[i + 1]) + Math.abs(on[i + 2] - off[i + 2]) > 60) n++;
+      return +(n / (w * h)).toFixed(4);
+    };
+    const sand = shown(0), trunk = shown(0.07);
+    pools().clear();
+    return ok(sand > 0.005 && trunk > sand, { sand, trunk });
   },
 });
