@@ -34,6 +34,7 @@ import { hostile, TeleMaterial, laneHits, blastHits, ringHits, shotTarget, SHOT_
 import { sfx } from './sfx.js';
 import { juice } from './juice.js';
 import { CONTENT } from './content.js';
+import { RollWave } from './roll-wave.js';
 import { stepChain } from './chain.js';
 import { IS_TOUCH } from './touch.js';
 import { ClogHair } from './clog-hair.js';
@@ -44,6 +45,7 @@ const _rel = new THREE.Vector3();
 const GUNK = () => LOOK.color('clog-gunk', '#3a2a16');   // its wet smears (fx.splat: harmless, they fade)
 const HAIR = ['#1e130c', '#2a1a10', '#33200f', '#3b2618', '#24160e', '#4a2a16', '#5a3418', '#7a7470', '#b8904a'];   // mostly dark brown; a grey and a blonde one
 
+const WAVE_BAND = 0.03;   // m: how thick the wave its last pinball slam rolls out is
 const ROPE_SEG = 14;   // segments along each braided hair rope (15 chain points)
 const ROPE_RAD = 8;    // vertices around each rope ring
 
@@ -394,11 +396,10 @@ export class Clog {
     this.rollAt = new THREE.Vector3();
     this.rollDir = new THREE.Vector3();
     // pinball: where it will land (a circle and a half sphere, scaled to the slam's radius); the ring
-    // wave its last slam rolls out (a glowing ring on the floor and its low 'ring' wall)
+    // wave its last slam rolls out (roll-wave.js, and its hidden 'ring' wall)
     this.pinTele = tele('circle', new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2));
     this.pinVol = vol('dome', 1);
-    this.waveMesh = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: hostile('clog').clone().multiplyScalar(1.6), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
-    this.waveMesh.renderOrder = 3; this.waveMesh.visible = false; scene.add(this.waveMesh);
+    this.waveMesh = new RollWave(); this.waveMesh.visible = false; scene.add(this.waveMesh);
     this.waveVol = vol('ring', V(1, 1, 1));
     this.wave = null;
     // comb: the lanes its hair curtains slam down in (strips across the tub, each with its tall lane)
@@ -1520,7 +1521,7 @@ export class Clog {
         this.fx.ring(this._puff.copy(J.at).setY(this.floor + 0.004), hostile('clog'), R * 1.2, 0.35);
         if (blastHits(this._at.copy(J.at).setY(this.floor), R, P, player.cfg)) { out.hit = S.dmg; this.knockBack(_rel.copy(P).sub(J.at), S.knock); }
         J.k++; J.phase = 'land'; J.t = 0;
-        if (J.k >= S.count) this.wave = { at: J.at.clone(), r: this.r, hit: false };
+        if (J.k >= S.count) { this.wave = { at: J.at.clone(), r: this.r, hit: false }; this.waveMesh.start('clog', { band: WAVE_BAND, reach: S.ring, speed: S.ringSpeed, box: { min: this.arena.arenaMin, max: this.arena.arenaMax } }); }
       }
       return 1;
     }
@@ -1538,14 +1539,13 @@ export class Clog {
     W.r = Math.min(S.ring, W.r + dt * S.ringSpeed);
     const k = W.r / S.ring;
     this.waveMesh.visible = this.waveVol.visible = true;
-    this.waveMesh.position.copy(W.at).setY(this.floor + 0.004);
-    this.waveMesh.scale.setScalar(W.r);
-    this.waveMesh.material.opacity = 0.9 * (1 - k);
+    this.waveMesh.position.copy(W.at).setY(this.floor + 0.002);
+    this.waveMesh.roll(W.r, S.ringH, 0.95 * (1 - k ** 6), dt);   // (plain to see until it's nearly spent: it hits all the way out)
     this.waveVol.position.copy(W.at).setY(this.floor);
     this.waveVol.scale.set(W.r, S.ringH, W.r);
     this.waveVol.material.progress = 1;
     this.waveVol.material.opacity = 1 - k;
-    if (!W.hit && ringHits(this._at.copy(W.at).setY(this.floor), Math.max(0, was - 0.03), W.r, S.ringH, P, player.cfg)) {
+    if (!W.hit && ringHits(this._at.copy(W.at).setY(this.floor), Math.max(0, was - WAVE_BAND), W.r, S.ringH, P, player.cfg)) {
       W.hit = true; out.hit = Math.max(out.hit, S.ringDmg); this.knockBack(_rel.copy(P).sub(W.at), 0.5);
     }
     if (W.r >= S.ring) this.wave = null;
