@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1245 in the Holdfast's fight (`?coast=7`), close under the high rock whose columns lean out over you, the view was pushed right up to you, on phones above all. It now goes overhead and out over the open ground.
+
 v1244 no longer cuts the camera when the night ends in the middle of an Elite's fight: on the sand and sea shore and on the salt shore it glides from the Elite's view to the ride's in 1.4 s (`src/camera.js`: any fight view set straight after another starts from what was last seen).
 
 v1243 makes the Holdfast (`?coast=7`) half as big again, a metre from nose to tail, with a horned, salt-crusted head, slit eyes under heavy brows, two rows of teeth, a tall ragged crest, a spiked tail, barnacles, and cracks in its skin that glow red, hotter when it is angry. It no longer stands still between attacks: it prowls round you, its back swinging, and snarls. It has a new attack, a bite, for whoever stays close ahead of it. It leaps, charges and whips its tail twice in a row, and once more of everything when it is angry; the Warning for each further round shows as the last blow lands, and leaves you time to walk out of it. You see it from lower down now, so it stands over you, and the view looks over a column behind you instead of closing in.
