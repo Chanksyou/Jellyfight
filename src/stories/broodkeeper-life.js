@@ -18,7 +18,7 @@ lifeStory('is-well-again', 'Beaten in the middle of a drift, he is not broken: h
 lifeStory('lets-them-go-one-by-one', 'For a minute after, a pearl cracks every 5 to 9 seconds. Out of each a small dragon goes up round his head and away over the sea, he watches it, and he has one egg fewer. The Comb has one voice more each time.', () => {
   const e = healed(), B = e.brain, L = B.life, W = B.wall, sung = record('coast_sound'), when = [], out = []; let was = L.gone, watched = 0;
   for (let i = 0; i < 60 * 60; i++) { step(1); if (L.gone > was) { was = L.gone; when.push(i / 60); } if (B.eyes[0] === 2) watched++; for (const Y of L.young) if (Y.t > 12) out.push((Y.x - B.home.x) * W.ox + (Y.z - B.home.z) * W.oz); }
-  const gaps = when.slice(1).map((t, i) => t - when[i]), voices = sung.filter((s) => s.kind === 'brood-chord').map((s) => s.size);
+  const gaps = when.slice(1).map((t, i) => t - when[i]), voices = sung.filter((s) => s.kind === 'brood-chord' && s.size !== 0.4).map((s) => s.size);      // (0.4: the breath he blows through his wall now and then)
   return ok(when.length >= 6 && gaps.every((g) => g > 4.9 && g < 9.1) && out.length && min(...out) > 1 && watched > 600 && B.model.hatched > 5 && B.model.hatched <= L.gone && voices.length >= when.length && voices.at(-1) > voices[0] && L.mesh.geometry.instanceCount <= 8, say({ when, gaps, far: min(...out), watched, hatched: B.model.hatched, voices }));
 });
 
