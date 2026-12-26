@@ -17,6 +17,7 @@
 // the first load. Act 2 and later are never a first run: getting there means a run was played.
 // The dev modes (1 on 1, fight the boss) never are either, and never count as a played run.
 import { BEST_KEY } from './leaderboard.js';
+import { CONTENT } from './content.js';
 
 export const PLAYED_KEY = 'jellyrun.played';
 export const TAUGHT_KEY = 'jellyrun.taught';   // the stops a device has closed, as ids
@@ -58,7 +59,7 @@ export const DEATH_HINTS = [
 ];
 export const deathHint = (types = false) => {
   const list = types ? [...DEATH_HINTS, ...TYPE_HINTS] : DEATH_HINTS;
-  return list[Math.floor(Math.random() * list.length)];
+  return list[Math.floor(Math.random() * list.length)].replace('Mosquito', CONTENT.enemies.mosquito.name);   // (a world can have its own: content/worlds, bug)
 };
 
 export function isNewPlayer() {
