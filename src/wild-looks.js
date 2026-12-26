@@ -96,8 +96,9 @@ export const stand = (geo, at, dir, turn = 0) => geo.applyQuaternion(new THREE.Q
 //   color '#rrggbb' (or a THREE.Color, already linear: ramp()), glow its own light (1 = as bright as its colour),
 //   nacre 0-1 mother-of-pearl, rim how light catches its edge, sway how far it moves in the water (units: 0.02 is a lot
 //   for a leaf's tip, 0 at its root), phase (radians) so that neighbours don't move together, beat how much its glow
-//   breathes (0-1), alpha (only in a see-through part), lift how far it slowly rises and falls along its own normal (a wing)
-export function paint(geo, { color = '#ffffff', glow = 0, nacre = 0, rim = 0, sway = 0, phase = 0, beat = 0, alpha = 1, lift = 0 } = {}) {
+//   breathes (0-1), alpha (only in a see-through part), lift how far it slowly rises and falls along its own normal (a wing),
+//   matte 0-1 no shine on it (only in a solid one)
+export function paint(geo, { color = '#ffffff', glow = 0, nacre = 0, rim = 0, sway = 0, phase = 0, beat = 0, alpha = 1, lift = 0, matte = 0 } = {}) {
   if (geo.index) { const g = geo.toNonIndexed(); geo.dispose(); geo = g; }   // (keeps its smooth normals)
   const p = geo.attributes.position, uv = geo.attributes.uv, n = p.count, q = v3(0, 0, 0);
   const col = new Float32Array(n * 4), fx = new Float32Array(n * 4), at = new Float32Array(n * 3), flat = typeof color === 'string' ? linear(color) : color;
@@ -107,7 +108,7 @@ export function paint(geo, { color = '#ffffff', glow = 0, nacre = 0, rim = 0, sw
     const u = uv ? uv.getX(i) : 0, v = uv ? uv.getY(i) : 0;
     let c = typeof flat === 'function' ? flat(q, u, v) : flat;
     if (typeof c === 'string') c = ramp([c, c], 0);
-    col.set([c.r, c.g, c.b, val(alpha, u, v)], i * 4);
+    col.set([c.r, c.g, c.b, val(alpha, u, v) * (1 - val(matte, u, v))], i * 4);
     fx.set([val(glow, u, v), val(nacre, u, v), val(rim, u, v), val(sway, u, v)], i * 4);
     at.set([val(phase, u, v), val(beat, u, v), val(lift, u, v)], i * 3);
   }
@@ -135,6 +136,7 @@ function compile(shader) {
       { float a = wildAt.x, s = wildFx.w;
         transformed += s * (vec3(sin(wildT * 1.3 + a + position.y * 7.0), 0.45 * sin(wildT * 1.7 + a * 1.7), cos(wildT * 1.1 + a * 1.3 + position.x * 7.0)) + wildDrift) + normal * wildAt.z * sin(wildT * 0.9 + a); }
       vWild = vec4(wildFx.x * (1.0 - wildAt.y * (0.5 + 0.5 * sin(wildT * 1.5 + wildAt.x * 2.0))), wildFx.yz, 1.0);`);
+  if (!this.userData.clear) shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(1.0, roughnessFactor, vColor.a); diffuseColor.a = opacity;');
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', '#include <common>\nvarying vec4 vWild; varying vec3 vWildP;' + NACRE)
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
@@ -145,8 +147,8 @@ function compile(shader) {
 }
 const material = (clear, wild) => {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, side: THREE.DoubleSide, transparent: clear, depthWrite: !clear, forceSinglePass: true });
-  m.userData.wild = wild;
-  m.onBeforeCompile = compile; m.customProgramCacheKey = () => 'wild';
+  m.userData.wild = wild; m.userData.clear = clear;      // (a Mirage makes a solid one see-through too: matte is not how solid it is)
+  m.onBeforeCompile = compile; m.customProgramCacheKey = () => (clear ? 'wild-clear' : 'wild');
   return m;
 };
 
