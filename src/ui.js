@@ -1,4 +1,5 @@
 // Full-screen choices and messages: level-up cards, treasure reveal, metamorphosis, run end.
+import { wildBody } from './wild-bodies.js';
 import { STAT_INFO, cardText, FOCUS_EVERY, isFocus, focused, focusTipDue, FOCUS_TIP } from './stats.js';
 import { esc } from './leaderboard.js';
 import { sfx } from './sfx.js';
@@ -116,6 +117,15 @@ const CSS = `
   42%, 58% { transform: translate(0, 0) scaleX(-1); }   /* it stops in the middle and looks at you */
   70% { transform: translate(40%, -4px) scaleX(-1); } 80% { transform: translate(60%, 0) scaleX(-1); }
   99% { opacity: 1; } 100% { opacity: 0; transform: translateX(100%) scaleX(-1); }
+}
+/* the new world's Omen Moth flies across instead, its wings beating (the picture is narrower and wider again) */
+.jf-cat-slot.moth.walk span { animation-name: jfMothFly; }
+@keyframes jfMothFly {
+  0% { opacity: 1; transform: translate(-100%, -20px) scaleX(1); } 6% { transform: translate(-82%, -44px) scaleX(.45); } 12% { transform: translate(-64%, -30px) scaleX(1); }
+  18% { transform: translate(-46%, -58px) scaleX(.45); } 24% { transform: translate(-28%, -44px) scaleX(1); } 30% { transform: translate(-12%, -62px) scaleX(.45); }
+  38%, 58% { transform: translate(0, -48px) scaleX(1); } 48% { transform: translate(0, -52px) scaleX(.7); }   /* it hangs in the middle, facing you */
+  66% { transform: translate(18%, -66px) scaleX(.45); } 74% { transform: translate(38%, -50px) scaleX(1); } 82% { transform: translate(58%, -74px) scaleX(.45); }
+  90% { transform: translate(78%, -60px) scaleX(1); } 99% { opacity: 1; } 100% { opacity: 0; transform: translate(100%, -84px) scaleX(.45); }
 }
 body.calm .jf-cat-slot.walk span { animation: jfCatFade 1.6s ease var(--ui-mid) both; transform: none; }
 @media (prefers-reduced-motion: reduce) { .jf-cat-slot.walk span { animation: jfCatFade 1.6s ease var(--ui-mid) both; transform: none; } }
@@ -494,7 +504,7 @@ export class UI {
           const dots = `<span class="jf-dots" aria-label="${focus ? 'Focus pick' : `${n % FOCUS_EVERY} of ${FOCUS_EVERY} toward Focus`}">${Array.from({ length: FOCUS_EVERY }, (_, k) => `<i${focus || k < n % FOCUS_EVERY ? ' class="on"' : ''}></i>`).join('')}</span>`;
           return tierCard({ i, tier: c.rarity, icon: art('stats', c.stat, info.icon), name: (focus ? `<s class="jf-was">${esc(cardText(c).split(' ')[0])}</s> ` : '') + hi(head), body: [...more, `now ${info.fmt(stats[c.stat])}`].map(hi).join('<br>'), foot: dots, d: at[i],
             badges: focus ? '<span class="jf-focus-tag">Focus x2</span>' : '', cls: focus ? ' jf-focus' : '' });
-        }).join('')}${cat && cards.length < 3 ? `<div class="jf-cat-slot${walk ? ' walk' : ''}" aria-hidden="true"><span>${art('treasures', 'blackCat', '')}</span><i><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="4" cy="10" r="2.5"/><circle cx="9" cy="5" r="2.5"/><circle cx="15" cy="5" r="2.5"/><circle cx="20" cy="10" r="2.5"/><path d="M5 18Q12 3 19 18Q20 23 12 20Q4 23 5 18Z"/></svg></i></div>` : ''}</div>
+        }).join('')}${cat && cards.length < 3 ? `<div class="jf-cat-slot${walk ? ' walk' : ''}${wildBody() ? ' moth' : ''}" aria-hidden="true"><span>${art('treasures', 'blackCat', '')}</span><i>${wildBody() ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 8Q5 1 1 5Q2 13 9 13Q4 15 6 20Q10 21 12 15Q14 21 18 20Q20 15 15 13Q22 13 23 5Q19 1 12 8Z"/></svg>' : '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="4" cy="10" r="2.5"/><circle cx="9" cy="5" r="2.5"/><circle cx="15" cy="5" r="2.5"/><circle cx="20" cy="10" r="2.5"/><path d="M5 18Q12 3 19 18Q20 23 12 20Q4 23 5 18Z"/></svg>'}</i></div>` : ''}</div>
         <div class="btns jf-btn-in"><button class="ui-btn" data-act="reroll" ${rerolls > 0 ? '' : 'disabled'}>${icon('reroll')} Reroll (${rerolls}) <span class="jf-key">[R]</span></button></div></div>`;
       if (fromRects) flipFromRects([...this.modal.querySelectorAll('.jf-pick .ui-card')], fromRects, at);
       this.dealSound(at, cards.map((c) => c.rarity?.name));
