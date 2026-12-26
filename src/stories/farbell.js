@@ -3,7 +3,7 @@ import { PLAYER } from '../events.js';
 import { CONTENT, withBadNight } from '../content.js';
 import { ARENA } from '../farbell-tide.js';
 import { TEST_KEY } from '../coast-homes.js';
-import { EVERY_ATTACK, G, bellFight, checkAttack, fresh, holdJelly, ok, record, startBell, step, story, tp } from './kit.js';
+import { EVERY_ATTACK, G, bellFight, checkAttack, fresh, holdJelly, ok, record, startBell, step, story, tp, withDead } from './kit.js';
 
 const SK = () => CONTENT.bosses.farbell.skills, r3 = (v) => +v.toFixed(3), { sin, cos, hypot, abs, max, min, atan2, PI } = Math, turn = (a) => atan2(sin(a), cos(a));
 const hits = (log, what) => log.filter((d) => d.targetId === PLAYER && d.source === 'boss' && (!what || d.from.startsWith('farbell-' + what)));
@@ -163,6 +163,25 @@ fbStory('the-others-choose', 'At 65% of its Health the pale ones stand up. Those
   const out = {}; let B = bellFight(); B.goOn(); B.damage(B.maxHp * 0.6); out.state = B.state; out.hp = r3(B.hp / B.maxHp); const hp = B.hp; B.damage(50); out.safe = B.hp === hp; step(60 * 8, () => B.part === 2); step(5); out.up = B.up.length; out.none = [B.mine.length, B.its.length];
   B = bellFight(); B.record = ['whole', 'broken', 'used']; B.crowd(); B.pick = () => 'rest'; B.goOn(); B.damage(B.maxHp * 0.4); step(60 * 8, () => B.part === 2); step(40); out.kept = [B.mine.length, B.its.length]; const log = record('damage_taken'), P = G().player.position; B.struck(8, P.clone().setX(P.x + 0.2), 1, 'skip'); out.first = hits(log).length; step(60); B.struck(8, P.clone().setX(P.x + 0.2), 1, 'skip'); out.second = hits(log).length;
   return ok(out.state === 'call' && out.hp > 0.6 && out.safe && out.up === 14 && out.none.join() === '0,0' && out.kept.join() === '1,2' && !out.first && out.second === 1, out);
+});
+
+fbStory('the-others-are-your-dead', "The crowd is the player's own dead, as many as there are, spread among those that are nobody's, each in its own colours. While one has a side they give way: the light in it says whose it is. When it is over and they go free, their colours come up whole. For someone who never died they are as they always were.", () => {
+  const list = (n) => Array.from({ length: n }, (_, i) => ['normal', i % 2 ? '#ff2020' : '#2060ff', '#ffe020']), out = {}, row = (B, s) => { const S = B.selves, o = S.order.indexOf(s.i); return [S.rows[6].getW(o), S.rows[7].getW(o)].map(r3); };
+  for (const n of [14, 5, 0]) withDead(list(n), () => {
+    const B = bellFight({ part: 2 }), L = B.selves.list, mine = L.filter((s) => s.own), r = out[n] = { mine: mine.length, reds: mine.filter((s) => s.own.skin.r > s.own.skin.b).length, free: L.every((s) => row(B, s).join() === (s.own ? '1,0' : '0,0')) };
+    B.pick = () => 'rest'; B.sideWith(L[0], 1); B.sideWith(L[5], -1); step(60 * 4); r.sides = [L[0], L[5]].map((s) => [r3(s.side), ...row(B, s)].join(' ')); r.fits = [L[0], L[5]].every((s) => row(B, s)[0] < 0.05 && !row(B, s)[1]);
+  });
+  return ok(out[14].mine === 14 && out[5].mine === 5 && out[5].reds === 2 && !out[0].mine && [14, 5, 0].every((n) => out[n].free && out[n].fits), out);
+});
+
+fbStory('reads-how-the-run-left-them', "It reads how the Bosses before it left the ones they held: all whole, all broken, a run's worth, or no word at all. The whole ones go to the jelly, a few at most, the rest to it, and the second part plays with each.", () => {
+  const out = {}, bad = [];
+  for (const [name, record, its] of [['whole', Array(14).fill('whole'), 0], ['broken', Array(14).fill('broken'), 14], ['run', ['used', 'broken', 'whole', 'whole', 'whole', 'whole', 'whole', 'broken', 'whole'], 3], ['none', [], 0]]) {
+    const B = bellFight(); B.record = record; B.crowd(); B.pick = () => 'rest'; B.go('call'); step(60 * 12, () => B.part === 2 && B.state === 'wait'); step(30); const most = min(SK().call.most, record.filter((r) => r === 'whole').length), r = out[name] = { up: B.up.length, mine: B.mine.length, its: B.its.length };
+    for (const a of ['rank', 'among']) { B.go(a); step(60 * 20, () => B.state !== a); r[a] = B.state; }
+    if (r.up !== 14 || r.mine !== most || r.its !== its || r.rank === 'rank' || r.among === 'among') bad.push(name);
+  }
+  return ok(!bad.length, { bad, ...out });
 });
 
 fbStory('rank-has-a-gap', 'The line comes across the whole flat with one place empty: only there does it go by. They leave the ground when the jelly does, so there is no way over. Those of the crowd who stood beside that place see it come through and go over to it, and one of them then holds a second place open.', () => {

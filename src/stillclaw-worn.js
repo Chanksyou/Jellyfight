@@ -1,4 +1,4 @@
-// The dead jellies the Stillclaw wears (stillclaw.js): three of a pool of six, dealt anew each fight, sitting in the salt on its back with their long arms hanging over the
+// The dead jellies the Stillclaw wears (stillclaw.js): the player's own last three (deaths.js `pastSelves`), each with its own type's attack where the pool of six has it, the rest dealt anew each fight, never two alike; sitting in the salt on its back with their long arms hanging over the
 // rim of its shell. They hang limp, and swing as it moves, until the second part (`light`); then they jerk awake, and each keeps to its own Element's attack, laid over whatever the crab itself is doing.
 //
 //   each is its own target with its own small Health. What can be reached of it is its arms, at the rim on its side: stand in front of the crab and you hit the crab,
@@ -10,6 +10,8 @@
 // Every blow of theirs is answered by the floor (`fight.dread`), always inside what was marked.
 // How all of it looks is stillclaw-worn-looks.js. Numbers: content/bosses.kdl (worn, and one line for each).
 import * as THREE from 'three';
+import { pastSelves } from './deaths.js';
+import { coloursOf } from './underbell-kept.js';
 import { BEAM, BOLT, CLOUD, FLAME, GUST, ICE, POISON, SCORCH, WornLooks } from './stillclaw-worn-looks.js';
 import { PAN } from './stillclaw-pan.js';
 import { SIZE } from './stillclaw-model.js';
@@ -32,15 +34,19 @@ export class Worn {
   constructor(scene, shore, fight) {
     this.scene = scene; this.shore = shore; this.fight = fight; this.S = fight.def.skills; this.looks = new WornLooks(scene, shore.uniforms.uJ); this.size = LOOK.num('stillclaw-worn-size', 1.7) * SIZE; this.heart = 0;
     this.t = 0; this.lit = false; this.push = V(); this.cast = null; this.wait = this.S.worn.first; this.bag = []; this.left = []; this.bit = {}; this.was = V(); this.going = V();
-    this.jellies = [0, 1, 2].map((i) => new Bell(this, i)); this.deal(this.draw()); this.place(0);
+    this.dead = pastSelves('stillclaw', 'shore', 3); this.jellies = [0, 1, 2].map((i) => new Bell(this, i, this.dead[i])); this.deal(this.draw()); this.place(0);
   }
-  draw() { const l = [...POOL]; return [0, 1, 2].map(() => l.splice(Math.floor(Math.random() * l.length), 1)[0]); }
+  draw() {
+    const three = [0, 1, 2].map((i) => { const own = this.dead[i]?.jelly; return POOL.includes(own) && this.dead.findIndex((d) => d.jelly === own) === i ? own : null; }), l = POOL.filter((n) => !three.includes(n));
+    return three.map((n) => n || l.splice(Math.floor(Math.random() * l.length), 1)[0]);
+  }
   deal(three) { this.three = three; this.jellies.forEach((j, i) => { j.name = three[i]; j.color.set(LOOK.color('stillclaw-worn-' + j.name, '#ffffff')); }); }
   get alive() { let n = 0; for (const j of this.jellies) if (!j.dead) n++; return n; }
   // they wake: from now on they can be hit, and cast
   light() { if (this.lit) return; this.lit = true; const hp = Math.round(this.fight.maxHp * this.S.worn.hp); for (const j of this.jellies) { j.hp = j.maxHp = hp; j.wakes = 0.28 * j.i; this.fight.enemies.addProxy(j); } }
   // jelly i's light is let go (the ending): it is empty then, and nothing breaks
   free(i) { const j = this.jellies[i]; if (j.freed) return null; j.freed = j.dead = true; this.unlist(j); return j.at; }
+  leaves() { return this.jellies.map((j) => (j.dead && !j.freed ? 'broken' : 'whole')); }
   unlist(j) { if (j.entry) { j.entry.dead = true; this.fight.enemies.byId.delete(j.entry.id); j.entry = null; } }
 
   update(dt, P) {
@@ -79,7 +85,7 @@ export class Worn {
       const gx = _a.x * limp + _b.x * lean, gz = _a.z * limp + _b.z * lean; swing(W, gx, gz, up ? 15 : 6.5, up ? 0.32 : 0.13, dt); const l = hypot(W.x, W.z); if (l > 1.1) { W.x *= 1.1 / l; W.z *= 1.1 / l; }
       _c.copy(s.up); _c.x += W.x + shiver * _b.z; _c.z += W.z - shiver * _b.x; _c.normalize(); _q.setFromUnitVectors(UP, _c);
       const yaw = atan2(_b.x, _b.z), rest = atan2(_a.x, _a.z); j.yaw += turn((up ? yaw : rest) - j.yaw) * (1 - exp(-(c ? 12 : 5) * dt)); _q.multiply(_p.setFromAxisAngle(UP, j.yaw));
-      this.looks.bell(j.i, j.at, _q, this.size, j.position, j.color, j.show, j.lit, j.strain, j.flash, j.broken, (W.x - gx) * 0.22, (W.z - gz) * 0.22);
+      this.looks.bell(j.i, j.at, _q, this.size, j.position, j.color, j.own, j.show, j.lit, j.strain, j.flash, j.broken, (W.x - gx) * 0.22, (W.z - gz) * 0.22);
       if (up) F.fx.glow.hold(j.at, j.color, 0.14 + 0.05 * this.heart + 0.12 * j.strain, 0.08 + 0.12 * this.heart + 0.32 * j.strain);
     }
   }
@@ -137,7 +143,8 @@ const lub = (t) => { t -= Math.floor(t); return exp(-(((t - 0.08) / 0.055) ** 2)
 
 // one of them, as the player's shots know it (enemies.js addProxy): `position` is where its arms go over the rim, the part of it that can be reached
 class Bell {
-  constructor(worn, i) { Object.assign(this, { worn, i, name: '', color: new THREE.Color(), position: V(), at: V(), r: 0.07, hp: 1, maxHp: 1, dead: false, freed: false, awake: false, wakes: 0, show: 0, lit: 0, strain: 0, kick: 0, sways: { x: 0, z: 0, vx: 0, vz: 0 }, old: V(), goes: V(), seen: false, flash: 0, broken: 0, yaw: 0, soul: null }); }
+  constructor(worn, i, dead) { Object.assign(this, { worn, i, own: dead ? coloursOf(dead, true) : null,      // (own: its own colours, when it was the player's)
+    name: '', color: new THREE.Color(), position: V(), at: V(), r: 0.07, hp: 1, maxHp: 1, dead: false, freed: false, awake: false, wakes: 0, show: 0, lit: 0, strain: 0, kick: 0, sways: { x: 0, z: 0, vx: 0, vz: 0 }, old: V(), goes: V(), seen: false, flash: 0, broken: 0, yaw: 0, soul: null }); }
   center(out = V()) { return out.copy(this.position); }
   get immune() { return !this.awake || this.worn.fight.immune; }
   damage(amount, color = '#fff', feedback = {}) { if (!this.dead && !this.immune) this.worn.hurt(this, amount, color, feedback); }

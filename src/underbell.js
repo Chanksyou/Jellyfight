@@ -16,7 +16,7 @@ import * as THREE from 'three';
 import { UnderbellModel } from './underbell-model.js';
 import { ARMS, HANGS, LIES, NODES, Skin, clamp, girth, mix, smooth } from './underbell-body.js';
 import { ATTACKS } from './underbell-attacks.js';
-import { Kept } from './underbell-kept.js';
+import { Kept, MOST } from './underbell-kept.js';
 import { CONTENT } from './content.js';
 import { LOOK } from './look.js';
 import { bus, PLAYER } from './events.js';
@@ -80,6 +80,7 @@ export class Underbell {
   get immune() { return this.dead || this.changing || this.state === 'hold' && !this.open; }
   get angry() { return this.part > 1; }
   skill(name) { return this.def.skills[name]; }
+  leaves() { return Array(MOST).fill('whole'); }          // how she leaves the ones she kept (run.js `selves`): she lets them go, and they are soldiers again
   get breath() { const S = this.skill('breath'); return [S.first, S.second, S.third][this.part - 1]; }
 
   damage(amount, color = '#fff', feedback = {}) {
