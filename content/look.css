@@ -131,12 +131,15 @@
   --shark-water-deep: #0e2433;      /* Beer-Lambert deep absorption tint in troughs & grazing angles */
   --shark-water-sss: #3b8a99;       /* moonlit subsurface scatter through raised wave crests */
   --shark-water-wave-amp: 0.018;    /* m: max physical vertical displacement of interactive water waves */
-  --shark-pool-deep: #0b1326;       /* deep abyssal ocean-indigo vortex eye of a feeding-frenzy pool */
-  --shark-pool-shallow: #c42830;    /* crimson-coral chum churn inside the vortex */
   --shark-water-foam: #c8d8dc;
   --shark-water-glint: 0.34;
-  --shark-pool-warning-opacity: 0.11;
-  --shark-pool-boundary: #ff5a42;   /* crisp hostile coral rim around each feeding-frenzy pool */
+  --shark-pool-gore: #160200;       /* a blood pool's dark troughs and its sunken eye */
+  --shark-pool-blood: #68070a;      /* the blood where the water stands up, and its spray */
+  --shark-pool-scum: #b2624f;       /* the dirty pink foam on it, and the wakes of its fins */
+  --shark-pool-fin: #5d6b78;        /* the fins that circle in it */
+  --shark-pool-deep: #142631;       /* the whirl that only slows: its troughs, */
+  --shark-pool-cold: #4f7488;       /* its crests */
+  --shark-pool-foam: #dbe6ea;       /* and its clean white foam */
   --shark-wall-height: 0.095;       /* m: height of the carved stone basin walls rising around the bed */
   --shark-wall-thick: 0.052;        /* m: thickness of the stone blocks framing the shark arena */
   --shark-wall-skin: #56636f;       /* the jaw wall's grey shark back (and the fins' base) */

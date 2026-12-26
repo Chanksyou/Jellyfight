@@ -231,10 +231,24 @@ act3('shark-water-slows-grounded-feet-by-15-percent',{
     P.grounded=false;P.position.y=B.waterFloor+.2;B.update(1/60,P);P.grounded=true;P.position.y=B.waterFloor-.3;B.update(1/60,P);P.position.set(B.arena.arenaMax[0]+.2,B.waterFloor+.003,B.water.position.z);B.update(1/60,P);
     return ok(wet.length===1&&wet[0].strength===.15&&wet[0].duration===1/60&&!log.some(e=>e.targetId===PLAYER&&e.status==='slow'),{wet,unwanted:log.length});},
 });
-act3('shark-pools-are-murky-and-the-fish-stay-visible',{
-  about:'Feeding-frenzy fish pools have a churning crimson-indigo vortex surface, a crisp honest boundary, and 8 breaching predatory fish.',setup(){},
-  play(){const B=sharkFight({hurt:false}),P=holdJelly();B.pool(P.position);B.hazards(.02,P);const p=B.pools[0],U=p.surface.material.uniforms;
-    return ok(U.uMurky.value===1&&U.uTime.value>0&&p.floor.material.opacity<=.14&&p.volume.material.opacity<=.14&&B.fish.count===8&&p.surface.position.y<P.position.y+CONTENT.bosses.shark.skills.arrival.depth+.015,{murky:U.uMurky.value,warning:p.floor.material.opacity,fish:B.fish.count,y:+(p.surface.position.y-P.position.y).toFixed(4)});},
+act3('shark-pools-bite-red-and-only-slow-blue',{
+  about:'What the Great White One leaves in the water is water, never its Warning\'s shape: a blood pool is dark red and hot at its edge, with fins cutting round in it and fish leaping; the whirl that only slows is blue-grey with neither. Both lie on top of the sea at their real reach from first to last, only fading, and go with the shark.',readback:true,setup(){},
+  play(){const B=sharkFight({hurt:false}),P=holdJelly();B.state='idle';B.elapsed=-1e6;
+    const at=P.position.clone(),far=at.clone();far.x+=.45;B.pool(at);B.pool(far,.17,true);const [red,blue]=B.pools,mats=red.m.material;step(12);
+    const shown={fins:B.fins.count,fish:B.fish.count},onTop=[red,blue].every(p=>p.m.position.y>B.waterFloor+CONTENT.bosses.shark.skills.arrival.depth),
+      kinds=red.m.userData.extra===1&&blue.m.userData.extra===0&&mats.userData.renderOrder<5&&red.m.material===blue.m.material&&!red.floor&&!red.volume;
+    const near=[0,1,2].every(k=>{const m=new THREE.Matrix4(),p=new THREE.Vector3();B.fins.getMatrixAt(k,m);p.setFromMatrixPosition(m);return Math.hypot(p.x-at.x,p.z-at.z)<red.r;});
+    // the two on their own, from above: what colour each comes out
+    const swatch=(extra)=>{const r=G().APT.renderer,R=64,rt=new THREE.WebGLRenderTarget(R,R),S=new THREE.Scene(),cam=new THREE.OrthographicCamera(-1,1,1,-1,.1,10),
+      g=new THREE.CircleGeometry(1,32).rotateX(-Math.PI/2),m=new THREE.InstancedMesh(g,mats,1),px=new Uint8Array(R*R*4);
+      g.setAttribute('instanceOpacity',new THREE.InstancedBufferAttribute(new Float32Array([1]),1));g.setAttribute('instanceExtra',new THREE.InstancedBufferAttribute(new Float32Array([extra]),1));
+      m.setMatrixAt(0,new THREE.Matrix4());m.setColorAt(0,B.color);S.add(m);cam.position.y=5;cam.up.set(0,0,-1);cam.lookAt(0,0,0);
+      const was=r.getRenderTarget();r.setRenderTarget(rt);r.clear();r.render(S,cam);r.readRenderTargetPixels(rt,0,0,R,R,px);r.setRenderTarget(was);rt.dispose();g.dispose();m.dispose();
+      const sum=[0,0,0];let n=0;for(let i=0;i<px.length;i+=4)if(px[i+3]>200){n++;for(let c=0;c<3;c++)sum[c]+=px[i+c];}return {rgb:sum.map(v=>Math.round(v/Math.max(1,n))),cover:+(n/(R*R*Math.PI/4)).toFixed(2)};};
+    const hot=swatch(1),cold=swatch(0);
+    red.life=.2;blue.life=.2;B.hazards(.02,P);const full=red.m.scale.x===red.r&&red.m.userData.opacity<.5;
+    B.clearHazards();const gone=!red.m.parent&&!blue.m.parent&&!B.fins.count&&!B.fish.count;
+    return ok(shown.fins===3&&shown.fish===4&&onTop&&kinds&&near&&hot.rgb[0]>hot.rgb[2]*1.8&&cold.rgb[2]>cold.rgb[0]&&hot.cover>.8&&cold.cover>.8&&full&&gone,{...shown,onTop,kinds,near,hot,cold,full,gone});},
 });
 act3('shark-jaws-and-fins-are-articulated',{
   about:'The connected chin rotates around its cheek hinge, the head leads, and the fins and tail have independent poses.',setup(){},
@@ -317,7 +331,7 @@ act3('shark-warnings-show-on-the-water',{
   play(){const boss=sharkFight({hurt:false}),P=holdJelly(),out={};
     boss.ghost.position.copy(boss.position);boss.ghost.floor=boss.floor;
     for(const [who,B] of [['',boss],['mirage ',boss.ghost]])for(const n of ['bite','rear','combo','spin','leap','dive']){B.clearHazards();B.begin(n,P);const w=B.warning,top=boss.waterFloor+B.def.skills.arrival.depth;B.pool(w.at);const pool=B.pools.at(-1);
-      out[who+n]={above:+((w.floor.position.y-top)*1000).toFixed(1),overPool:w.floor.position.y>pool.floor.position.y&&w.floor.renderOrder>pool.floor.renderOrder,bed:Math.abs(w.at.y-B.floorAt(w.at))<.02};}
+      out[who+n]={above:+((w.floor.position.y-top)*1000).toFixed(1),overPool:w.floor.position.y>pool.m.position.y&&w.floor.renderOrder>pool.m.material.userData.renderOrder,bed:Math.abs(w.at.y-B.floorAt(w.at))<.02};}
     return ok(Object.values(out).every(o=>o.above>2&&o.above<20&&o.overPool&&o.bed),out);},
 });
 act3('shark-leap-reaches-every-standing-spot',{
@@ -649,7 +663,7 @@ act3('dust-drifts-in-the-moonlight', {
   },
 });
 act3('shark-living-motion-and-frenzy-pools', {
-  about: 'The Great White One has plush bounce springs, reactive hit flinch, a sinuous stalking fin, and churning feeding-frenzy fish vortex pools (8 leaping fish per pool); Reduce effects stills the vortex spin and flinch springs.',
+  about: 'The Great White One has plush bounce springs, reactive hit flinch, a sinuous stalking fin, and churning blood pools whose fins move with the whirl; Reduce effects stills the whirl, its fins and the flinch springs.',
   setup() {},
   play() {
     const B = sharkFight({ hurt: false }), P = holdJelly(), wasCalm = juice.calm;
@@ -659,7 +673,9 @@ act3('shark-living-motion-and-frenzy-pools', {
     B.pool(B.position);
     step(20);
     const pool = B.pools[0];
-    const vortexLive = pool && pool.surface.material.uniforms.uTime.value > 0 && B.fish.count >= 8;
+    const clock = pool.m.material.uniforms.uTime, finAt = () => [...B.fins.instanceMatrix.array.slice(12, 15)];
+    const was = clock.value, fin = finAt(); step(5);
+    const whirls = clock.value > was && Math.hypot(...finAt().map((v, i) => v - fin[i])) > 0.001;
     // stalking dorsal fin banks and sways while buried
     B.begin('dive', P); B.release(P);
     let finSway = 0;
@@ -667,10 +683,10 @@ act3('shark-living-motion-and-frenzy-pools', {
     // Reduce effects stills vortex spin and flinch springs
     juice.calm = true;
     B.recover(); B.damage(50);
-    step(5);
-    const calmStill = B.flinch === 0 && B.headKick === 0 && (!B.pools[0] || B.pools[0].surface.material.uniforms.uTime.value === 0);
+    step(1); const held = clock.value, heldFin = finAt(); step(5);
+    const calmStill = B.flinch === 0 && B.headKick === 0 && B.pools.length > 0 && clock.value === held && finAt().every((v, i) => v === heldFin[i]);
     juice.calm = wasCalm;
-    return ok(flinched && vortexLive && finSway > 0.05 && calmStill, { flinched, vortexLive, fish: B.fish.count, finSway: +finSway.toFixed(3), calmStill });
+    return ok(flinched && whirls && finSway > 0.05 && calmStill, { flinched, whirls, finSway: +finSway.toFixed(3), calmStill });
   },
 });
 

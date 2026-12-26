@@ -168,7 +168,7 @@ export function sharkWaterMaterial() {
   shared = new THREE.ShaderMaterial({
     uniforms: {
       ...BAKED_LIGHT.uniforms,
-      uTime: { value: 0 }, uFill: { value: 0 }, uReach: { value: 1 }, uMurky: { value: 0 }, uCircular: { value: 0 },
+      uTime: { value: 0 }, uFill: { value: 0 }, uReach: { value: 1 },
       uCalm: { value: 0 }, uDepth: { value: 0.03 }, uWaveAmp: { value: LOOK.num('shark-water-wave-amp', 0.018) },
       uCenter: { value: new THREE.Vector2() }, uExtent: { value: new THREE.Vector2(1, 1) }, uSource: { value: new THREE.Vector2() },
       uPlayer: { value: new THREE.Vector2(1000, 1000) }, uWake: { value: 0 },
@@ -176,8 +176,6 @@ export function sharkWaterMaterial() {
       uClear: { value: new THREE.Color(LOOK.color('shark-water', '#254854')) },
       uDeepWater: { value: new THREE.Color(LOOK.color('shark-water-deep', '#0e2433')) },
       uSss: { value: new THREE.Color(LOOK.color('shark-water-sss', '#3b8a99')) },
-      uDeep: { value: new THREE.Color(LOOK.color('shark-pool-deep', '#0b1326')) },
-      uShallow: { value: new THREE.Color(LOOK.color('shark-pool-shallow', '#c42830')) },
       uFoam: { value: new THREE.Color(LOOK.color('shark-water-foam', '#c8d8dc')) },
       uGlint: { value: LOOK.num('shark-water-glint', 0.34) },
     },
@@ -185,7 +183,7 @@ export function sharkWaterMaterial() {
       #include <common>
       #include <logdepthbuf_pars_vertex>
       uniform sampler2D uWaveMap;
-      uniform float uFill, uReach, uMurky, uDepth, uWaveAmp, uTime, uCalm;
+      uniform float uFill, uReach, uDepth, uWaveAmp, uTime, uCalm;
       uniform vec2 uCenter, uExtent, uSource;
       varying vec3 vWorld;
       varying vec2 vWuv;
@@ -195,23 +193,19 @@ export function sharkWaterMaterial() {
         vec4 w = modelMatrix * vec4(position, 1.0);
         vec2 local = (w.xz - uCenter) / max(uExtent, vec2(1e-4));
         vWuv = local * 0.5 + 0.5;
-        vWaveH = 0.0;
-        vLip = 0.0;
-        if (uMurky < 0.5) {
-          float front = uFill * uReach;
-          float dist = distance(w.xz, uSource);
-          float spread = 1.0 - smoothstep(front - 0.09, front, dist);
-          float lip = exp(-pow((dist - front + 0.032) / 0.045, 2.0)) * (1.0 - smoothstep(0.86, 1.0, uFill));
-          float spring = exp(-dist * dist / 0.016) * (1.0 - smoothstep(0.75, 1.0, uFill));
-          float simH = (texture2D(uWaveMap, clamp(vWuv, 0.004, 0.996)).r - 0.5) * 2.0;
-          float ambient = (1.0 - uCalm) * (sin(w.x * 13.0 + uTime * 2.1) * cos(w.z * 11.0 - uTime * 1.7)) * 0.0022;
-          float disp = (simH * uWaveAmp + ambient) * smoothstep(0.0, 0.25, uFill) * spread;
-          // smooth water elevation from 0 at the leading edge up to full depth
-          float rise = uDepth * smoothstep(0.0, 0.35, spread) * clamp(uFill * 1.35, 0.0, 1.0);
-          w.y += rise + disp + lip * 0.011 + spring * 0.009;
-          vWaveH = simH;
-          vLip = lip;
-        }
+        float front = uFill * uReach;
+        float dist = distance(w.xz, uSource);
+        float spread = 1.0 - smoothstep(front - 0.09, front, dist);
+        float lip = exp(-pow((dist - front + 0.032) / 0.045, 2.0)) * (1.0 - smoothstep(0.86, 1.0, uFill));
+        float spring = exp(-dist * dist / 0.016) * (1.0 - smoothstep(0.75, 1.0, uFill));
+        float simH = (texture2D(uWaveMap, clamp(vWuv, 0.004, 0.996)).r - 0.5) * 2.0;
+        float ambient = (1.0 - uCalm) * (sin(w.x * 13.0 + uTime * 2.1) * cos(w.z * 11.0 - uTime * 1.7)) * 0.0022;
+        float disp = (simH * uWaveAmp + ambient) * smoothstep(0.0, 0.25, uFill) * spread;
+        // smooth water elevation from 0 at the leading edge up to full depth
+        float rise = uDepth * smoothstep(0.0, 0.35, spread) * clamp(uFill * 1.35, 0.0, 1.0);
+        w.y += rise + disp + lip * 0.011 + spring * 0.009;
+        vWaveH = simH;
+        vLip = lip;
         vWorld = w.xyz;
         gl_Position = projectionMatrix * viewMatrix * w;
         #include <logdepthbuf_vertex>
@@ -220,9 +214,9 @@ export function sharkWaterMaterial() {
       #include <logdepthbuf_pars_fragment>
       ${GRID_GLSL}
       uniform sampler2D uWaveMap;
-      uniform float uTime, uFill, uReach, uMurky, uCircular, uWake, uGlint, uCalm, uDepth;
+      uniform float uTime, uFill, uReach, uWake, uGlint, uCalm, uDepth;
       uniform vec2 uCenter, uExtent, uSource, uPlayer;
-      uniform vec3 uClear, uDeepWater, uSss, uDeep, uShallow, uFoam;
+      uniform vec3 uClear, uDeepWater, uSss, uFoam;
       uniform vec3 lbGlowPos, lbGlowColor;
       uniform float lbGlowDist, lbGlowDecay;
       varying vec3 vWorld;
@@ -265,43 +259,11 @@ export function sharkWaterMaterial() {
         #include <logdepthbuf_fragment>
         vec2 p = vWorld.xz;
         vec2 local = (p - uCenter) / max(uExtent, vec2(1e-4));
-        float rad = length(local);
-        float edge = mix(max(abs(local.x), abs(local.y)), rad, uCircular);
+        float edge = max(abs(local.x), abs(local.y));
         float front = uFill * uReach;
         float dist = distance(p, uSource);
         float spread = 1.0 - smoothstep(front - 0.032, front, dist);
         if (uFill < 0.001 || spread < 0.001) discard;
-
-        // Feeding-frenzy pools (uMurky > 0): keep high-contrast hostile crimson-indigo vortex
-        if (uMurky > 0.5) {
-          vec2 slope = vec2(0.0);
-          float h = wave(p, vec2(0.83, 0.55), 57.0, 1.5, 0.0016, slope) + wave(p, vec2(-0.80, 0.60), 89.0, 1.1, 0.0011, slope);
-          float ang = atan(local.y, local.x);
-          float spin = ang - uTime * (2.9 + 1.7 / (rad + 0.20)) + log(rad + 0.07) * 4.2;
-          float warp = sin(rad * 14.0 - uTime * 4.2) * 1.1 + cos(ang * 3.0 + uTime * 2.1) * 0.6;
-          float swirlArms = smoothstep(0.25, 1.0, 0.5 + 0.5 * sin(spin * 3.0 + warp)) * smoothstep(1.0, 0.14, rad);
-          float veins = smoothstep(0.66, 1.0, 0.5 + 0.5 * sin(spin * 7.0 - warp * 1.3 + rad * 10.0));
-          swirlArms = clamp(swirlArms * 0.65 + veins * 0.6, 0.0, 1.0);
-          float froth = smoothstep(0.76, 1.0, 0.5 + 0.5 * sin(spin * 5.0 + rad * 16.0 - uTime * 5.5)) * smoothstep(0.96, 0.25, rad);
-          float pulse = 0.5 + 0.5 * sin(rad * 16.0 - uTime * 7.0);
-          slope += normalize(local + vec2(1e-4)) * cos(rad * 16.0 - uTime * 7.0) * 0.055;
-          float rimWave = 0.5 + 0.5 * sin(ang * 7.0 + uTime * 5.5);
-          float frenzyRim = smoothstep(0.82, 0.97, rad) * smoothstep(1.02, 0.95, rad) * (0.6 + 0.4 * rimWave + 0.2 * pulse);
-          vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y));
-          vec3 view = normalize(cameraPosition - vWorld);
-          float fresnel = 0.02 + 0.98 * pow(1.0 - max(dot(n, view), 0.0), 5.0);
-          float lightLines = caustic(p * 65.0 + slope * 420.0, uTime * 0.9);
-          vec3 poolCore = mix(uDeep, uShallow, clamp(0.12 + swirlArms * 0.72 + rad * 0.18, 0.0, 1.0));
-          poolCore = mix(poolCore, uDeep * 0.35, smoothstep(0.42, 0.0, rad));
-          poolCore += uShallow * lightLines * 0.22 + mix(uFoam, uShallow, 0.55) * froth * 0.45;
-          vec3 col = mix(poolCore, uFoam * 0.4, fresnel * 0.18);
-          col += mix(uShallow, uFoam, 0.35) * frenzyRim * 0.95;
-          float alpha = (0.90 * smoothstep(1.02, 0.88, rad) + frenzyRim * 0.22) * spread;
-          gl_FragColor = vec4(col, clamp(alpha, 0.0, 1.0));
-          #include <tonemapping_fragment>
-          #include <colorspace_fragment>
-          return;
-        }
 
         // --- Arena Interactive Water ---
         vec2 uv = clamp(vWuv, 0.004, 0.996);
