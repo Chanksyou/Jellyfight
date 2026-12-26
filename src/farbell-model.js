@@ -100,7 +100,7 @@ float heldAt(vec3 at, float far, float size) {
 const SOLDIER = /* glsl */`${HEAD}${VARY}
 attribute vec4 aPart;
 uniform vec3 uMid, uFoot; uniform mat3 uFrame; uniform vec4 uBell, uLike; uniform vec2 uBend; uniform vec3 uDrag; uniform float uUnit, uGround; uniform sampler2D uArms;      // uBell: squeezed, drawn up, sagging, swollen
-varying float vHot;
+varying float vHot; vec3 spine; float along;      // (an arm's middle there, and how far along it)
 ${MIRRORED}
 vec3 bent(vec3 p) {
   float h = clamp(p.y / ${f(CROWN)}, -0.5, 1.0), low = 1.0 - max(h, 0.0); float a = atan(p.x, p.z);
@@ -114,7 +114,7 @@ void place() {
     int own = int(aPart.w + 0.5); float t = aPart.z * ${f(JOINTS - 1)}; int i = min(int(t), ${JOINTS - 2}); float k = t - float(i), k2 = k * k, k3 = k2 * k; vec4 a = joint(i - 1, own * 2), b = joint(i, own * 2), c = joint(i + 1, own * 2), d = joint(i + 2, own * 2); if (i == 0) a.xyz = 2.0 * b.xyz - c.xyz; if (i == ${JOINTS - 2}) d.xyz = 2.0 * c.xyz - b.xyz;
     vec3 at = 0.5 * (2.0 * b.xyz + (c.xyz - a.xyz) * k + (2.0 * a.xyz - 5.0 * b.xyz + 4.0 * c.xyz - d.xyz) * k2 + (3.0 * b.xyz - a.xyz - 3.0 * c.xyz + d.xyz) * k3), way = normalize((c.xyz - a.xyz) + 2.0 * (2.0 * a.xyz - 5.0 * b.xyz + 4.0 * c.xyz - d.xyz) * k + 3.0 * (3.0 * b.xyz - a.xyz - 3.0 * c.xyz + d.xyz) * k2 + vec3(0.0, 1e-6, 0.0));
     vec4 n0 = joint(i, own * 2 + 1), n1 = joint(i + 1, own * 2 + 1); vec3 n = mix(n0.xyz, n1.xyz, k); n = normalize(n - way * dot(n, way)); vec3 side = cross(way, n); float r = position.x, thick = mix(b.w, c.w, k) * (1.0 + 0.05 * sin(aPart.z * 60.0 + aPart.w)) * smoothstep(1.0, 0.965, aPart.z);
-    vN = n * cos(r) + side * sin(r); vW = at + vN * thick; vHot = mix(n0.w, n1.w, k); return;
+    vN = n * cos(r) + side * sin(r); spine = at; along = aPart.z; vW = at + vN * thick; vHot = mix(n0.w, n1.w, k); return;
   }
   if (aPart.x > 4.5) { vN = vec3(0.0, 1.0, 0.0); vW = vec3(uMid.x + p.x * uUnit * 0.85, uFloor - 0.003, uMid.z + p.z * uUnit * 0.85); return; }
   if (aPart.x > 2.5) p.xyz += uDrag * pow2(aPart.z) + vec3(sin(uT * 0.8 + aPart.w * 2.0 + aPart.z * 3.0), 0.0, cos(uT * 0.7 + aPart.w + aPart.z * 3.0)) * 0.012 * aPart.z; else if (aPart.x > 1.5) p.xz += uBend * aPart.z * 0.8 + vec2(sin(uT * 1.1 + aPart.w), cos(uT * 0.9 + aPart.w * 1.7)) * 0.008 * aPart.z;
@@ -122,13 +122,18 @@ void place() {
 }
 `;
 const BODY_V = `${SOLDIER}void main() { place(); vec4 mvPosition = viewMatrix * vec4(vW, 1.0);${TAIL}`;
-const LIKE_V = `${SOLDIER}varying float vFar; void main() { place(); if (aPart.x < 4.5) { float h = vW.y - uFoot.y; vFar = clamp(h / (0.98 * uUnit), 0.0, 1.0); vW = mirrored(vW, uFoot, uLike.x, uLike.zw); vN.y = -vN.y; } else vFar = 0.0; vec4 mvPosition = viewMatrix * vec4(vW, 1.0);${TAIL}`;
+const LIKE_V = `${SOLDIER}varying float vFar; void main() { place(); if (aPart.x < 4.5) { float h = vW.y - uFoot.y; vFar = clamp(h / (0.98 * uUnit), 0.0, 1.0); float great = smoothstep(1.0, 2.5, uLike.x);
+  // great, it does not reach any wider than a little more than it stands: past that its arms are drawn in; and they are as round there as they are here
+  if (aPart.x > 3.5) { vec2 q = spine.xz - uFoot.xz; float r = length(q), rest = 0.40 * uUnit, most = 0.55 * uUnit; if (r > rest) spine.xz = uFoot.xz + q / r * mix(r, rest + (most - rest) * (1.0 - exp((rest - r) / (most - rest))), great); vN.y = -vN.y; vW = mirrored(spine, uFoot, uLike.x, uLike.zw) + vN * uUnit * 0.026 * (1.0 - 0.8 * along) * smoothstep(1.0, 0.94, along) * pow(uLike.x, 0.8); }
+  else { vW = mirrored(vW, uFoot, uLike.x, uLike.zw); vN.y = -vN.y; } } else vFar = 0.0; vec4 mvPosition = viewMatrix * vec4(vW, 1.0);${TAIL}`;
 
 const GLASS = /* glsl */`
-uniform vec3 uIvory, uGlass, uPearl, uHot; uniform vec4 uLight; uniform float uRibs, uFlash, uGone; uniform vec4 uEye;      // uLight: the inside, the outside, how frosted, the halo; uEye: which way it looks (x, y), how open, how much light is in it
+uniform vec3 uIvory, uGlass, uPearl, uHot, uMid; uniform vec4 uLight; uniform float uRibs, uFlash, uGone; uniform vec4 uEye;      // uLight: the inside, the outside, how frosted, the halo; uEye: which way it looks (x, y), how open, how much light is in it
 // a rib: 16 of them up its bell, fine, and a little crooked
 float ribAt(float u, float t) { float q = abs(fract(u * 16.0 + 0.10 * sin(t * 9.0 + floor(u * 16.0) * 2.4)) - 0.5) * 2.0; return smoothstep(0.70, 0.95, q) * smoothstep(0.02, 0.2, t); }
 // how full of the hot light it is this high up it: from the hem, with a ragged top
+// a lamp seen across the flat: the further it is looked at from, the more of it is light
+float lampAt() { return 1.0 + 0.45 * smoothstep(0.7, 1.9, distance(cameraPosition, uMid)); }
 float fullAt(float u, float t) { return smoothstep(-0.05, 0.05, uRibs * 1.15 - (1.0 - t) - 0.09 * sin(floor(u * 16.0) * 2.7) * (1.0 - uRibs)) * step(0.001, uRibs); }
 `;
 const BODY_F = /* glsl */`${PIXEL}${VARY}varying float vHot;${GLASS}
@@ -136,14 +141,14 @@ void main() {
   #include <logdepthbuf_fragment>
   vec3 v = normalize(cameraPosition - vW), n = normalize(vN); bool within = dot(n, v) < 0.0; if (within) n = -n; float nv = max(0.0, dot(n, v)), rim = pow2(1.0 - nv), kind = vPart.x, u = vPart.y, t = vPart.z; vec4 grain = texture2D(uNoise, vec2(u * 3.0 + vPart.w * 0.37, t * 1.3));
   if (uGone > 0.001 && uGone * 1.1 > grain.r * 0.6 + grain.b * 0.5) discard;
-  vec3 sky = mix(uUnder, uSky, 0.5 + 0.5 * n.y), day = sky * 0.55 + uMoon * 0.35 * (0.5 + 0.5 * dot(n, uMoonDir)), c; float live = uLight.x;
+  vec3 sky = mix(uUnder, uSky, 0.5 + 0.5 * n.y), day = sky * 0.55 + uMoon * 0.35 * (0.5 + 0.5 * dot(n, uMoonDir)), c; float live = uLight.x * lampAt();
   if (kind < 0.5) {
     float rib = ribAt(u, t), full = fullAt(u, t), hem = smoothstep(0.86, 0.97, t);
-    vec3 deep = uIvory * uIvory; c = deep * live * (0.10 + 0.16 * (1.0 - t) * (1.0 - t) + 0.12 * nv + (within ? 0.25 : 0.0)) + uIvory * live * (0.95 * rib * (0.35 + 0.65 * t) + 1.0 * hem) + uGlass * day * 0.22;
+    vec3 deep = uIvory * uIvory; c = deep * live * (0.34 + 0.16 * t + 0.22 * nv + (within ? 0.25 : 0.0)) + uIvory * live * (0.95 * rib * (0.35 + 0.65 * t) + 1.0 * hem) + uGlass * day * 0.22;
     c = mix(c, uHot * (0.38 + 2.3 * rib + 1.5 * hem) + vec3(1.0, 0.75, 0.4) * rib * 0.35, full * (0.72 + 0.28 * rib)); c += uHot * 1.4 * full * smoothstep(0.88, 1.0, 1.0 - abs(uRibs * 1.15 - (1.0 - t)) * 3.0) * (1.0 - uRibs);
   } else if (kind > 3.5) {
     // an arm: clouded glass, lit from its root, worn pale where it bends, dark in the joints of its rings
-    float ring = 0.5 + 0.5 * sin(t * 60.0 + vPart.w), worn = smoothstep(0.5, 0.75, grain.g); c = mix(uGlass, uIvory, 0.45) * day * (0.75 + 0.35 * worn) + uIvory * live * (0.34 * (1.0 - 0.45 * t) + 0.42 * rim) * (0.72 + 0.28 * ring);
+    float ring = 0.5 + 0.5 * sin(t * 60.0 + vPart.w), worn = smoothstep(0.5, 0.75, grain.g); c = mix(uGlass, uIvory, 0.45) * day * (0.75 + 0.35 * worn) + uIvory * live * (0.44 * (1.0 - 0.45 * t) + 0.42 * rim) * (0.72 + 0.28 * ring);
     c = mix(c, uHot * (0.9 + 1.5 * rim) + vec3(1.0, 0.8, 0.5) * 0.35 * nv, vHot);
   } else { float k = kind < 2.5 ? 1.0 - 0.75 * t : 0.75 - 0.4 * t; c = uGlass * day * 0.6 + uIvory * live * k * (0.35 + 0.5 * rim); c = mix(c, uHot * k * 1.2, 0.6 * smoothstep(0.0, 0.25, uRibs)); }
   gl_FragColor = vec4(mix(c, vec3(2.2, 2.1, 1.9), uFlash), 1.0);${OUT}}`;
@@ -160,8 +165,8 @@ void main() {
   float thin = smoothstep(0.52, 0.72, broad.r), pits = smoothstep(0.60, 0.72, fine.b), scratch = 0.0;
   for (int i = 0; i < 4; i++) { float q = float(i), a = 0.5 + q * 1.9; vec2 s = vec2(vP.x + vP.z * (0.3 - 0.2 * q), vP.y) * mat2(cos(a), sin(a), -sin(a), cos(a)); scratch = max(scratch, smoothstep(0.0045, 0.0, abs(fract(s.x * 1.7 + q * 0.31 + 0.02 * broad.g) - 0.5) / 1.7) * smoothstep(0.42, 0.6, texture2D(uNoise, vec2(s.y * 1.3 + q * 0.2, q * 0.21)).a)); }
   vec3 sky = mix(uUnder, uSky, 0.5 + 0.5 * n.y), day = sky * 0.6 + uMoon * 0.55 * pow2(0.5 + 0.5 * dot(n, uMoonDir)); float edge = smoothstep(0.045, 0.0, hem);
-  vec3 lit_ = mix(uIvory, uHot * 1.5, 0.75 * fullAt(u, t)) * uLight.x;
-  vec3 c = uGlass * day * uLight.y * (0.30 + 0.9 * rim + 0.35 * (1.0 - thin) + 0.35 * pits + 0.9 * scratch) + lit_ * (0.10 + 0.24 * thin + 0.55 * rim + 0.5 * edge); float a = clamp(0.16 + 0.24 * (1.0 - thin) * uLight.z + 0.62 * rim + 0.14 * pits + 0.35 * scratch + 0.6 * edge, 0.0, 0.94);
+  vec3 lit_ = mix(uIvory, uHot * 1.5, 0.75 * fullAt(u, t)) * uLight.x * lampAt();
+  vec3 c = uGlass * day * uLight.y * (0.30 + 0.9 * rim + 0.35 * (1.0 - thin) + 0.35 * pits + 0.9 * scratch) + lit_ * (0.16 + 0.24 * thin + 0.55 * rim + 0.5 * edge); float a = clamp(0.16 + 0.24 * (1.0 - thin) * uLight.z + 0.62 * rim + 0.14 * pits + 0.35 * scratch + 0.6 * edge, 0.0, 0.94);
   float shine = pow(max(0.0, dot(reflect(-v, n), normalize(vec3(uMoonDir.x, 0.45, uMoonDir.z)))), 14.0); c += uMoon * shine * 0.7; a = max(a, shine * 0.5);
   // its eyes, set in the glass: its right sees, its left has gone to pearl
   float cloud = texture2D(uNoise, vP.xy * 2.3 + 0.2).r; for (int i = 0; i < 2; i++) {
@@ -182,16 +187,16 @@ void main() {
   float show = uLike.y, great = smoothstep(1.4, 5.0, uLike.x), a; vec3 c;
   if (vPart.x > 4.5) { a = 0.62 * exp(-dot(vP.xz, vP.xz) * 5.5) * show * smoothstep(1.0, 0.8, length(vP.xz)) * uDeepest.x; c = vec3(0.0); gl_FragColor = vec4(c, a); return; }
   vec3 v = normalize(cameraPosition - vW), n = normalize(vN); float nv = abs(dot(n, v)), rim = pow2(1.0 - nv), u = vPart.y, t = vPart.z, held = heldAt(vW, vFar, uLike.x) * show, full;
-  if (vPart.x > 3.5) { c = mix(uIvory * (0.30 + 0.3 * rim), uIvory * (0.035 + 0.16 * rim) + uSky * 0.03, great); c = mix(c, uHot * 1.1, vHot * 0.8); a = mix(0.72, 0.86, great); }
+  if (vPart.x > 3.5) { c = mix(uIvory * (0.30 + 0.3 * rim), uIvory * (0.035 + 0.16 * rim) + uSky * 0.03, great); c = mix(c, uHot * mix(0.5, 0.20, great), vHot * 0.7); a = mix(0.72, 0.86, great); }
   else {
-    float rib = ribAt(u, t); full = fullAt(u, t); c = mix(uIvory * (0.22 + 0.36 * rib + 0.4 * rim), uIvory * (0.012 + 0.10 * rib * (0.3 + 0.7 * t) + 0.34 * rim * rim) + uSky * 0.05 * rim, great); c = mix(c, uHot * (0.25 + 1.2 * rib + 0.5 * rim), full * 0.8); a = mix(0.66 + 0.3 * rim, 0.88, great);
-    if (vP.z > 0.0) for (int i = 0; i < 2; i++) { float s = i == 0 ? -1.0 : 1.0; vec2 e = (vP.xy - vec2(s * 0.106, 0.150)) / vec2(0.076, 0.083); float r = length(e); c = mix(c, vec3(0.004), smoothstep(1.25, 0.85, r) * mix(0.7, 0.95, great)); vec3 own = i == 0 ? mix(uIvory, uHot, smoothstep(0.1, 0.6, uRibs)) : uPearl; c += own * uEye.w * (i == 0 ? smoothstep(0.62, 0.30, length(e - uEye.xy * 0.25)) * smoothstep(0.0, 0.5, uEye.z) : 0.55 * smoothstep(0.8, 0.15, r)) * mix(0.35, 0.85, great); }
+    float rib = ribAt(u, t); full = fullAt(u, t); c = mix(uIvory * (0.22 + 0.36 * rib + 0.4 * rim), uIvory * (0.012 + 0.10 * rib * (0.3 + 0.7 * t) + 0.34 * rim * rim) + uSky * 0.05 * rim, great); c = mix(c, uHot * mix(0.13 + 0.6 * rib + 0.25 * rim, 0.025 + 0.34 * rib + 0.10 * rim, great), full * 0.85); a = mix(0.66 + 0.3 * rim, 0.88, great);
+    if (vP.z > 0.0) for (int i = 0; i < 2; i++) { float s = i == 0 ? -1.0 : 1.0; vec2 e = (vP.xy - vec2(s * 0.106, 0.150)) / vec2(0.076, 0.083); float r = length(e); c = mix(c, vec3(0.004), smoothstep(1.25, 0.85, r) * mix(0.7, 0.95, great)); vec3 own = i == 0 ? mix(uIvory, uHot, 0.5 * smoothstep(0.1, 0.6, uRibs)) : uPearl; c += own * uEye.w * (i == 0 ? smoothstep(0.62, 0.30, length(e - uEye.xy * 0.25)) * smoothstep(0.0, 0.5, uEye.z) : 0.55 * smoothstep(0.8, 0.15, r)) * mix(0.35, 0.85, great); }
   }
   c *= 0.12 + 0.88 * uEye.w; a *= held; gl_FragColor = vec4(c, 1.0);${OUT}gl_FragColor.rgb *= a; gl_FragColor.a = a; }`;
-const HALO_V = /* glsl */`${HEAD}uniform vec3 uMid; uniform float uUnit; varying vec2 vAt; varying float vUp; uniform float uFloor; void main() { vAt = position.xy * 2.0; vec4 mvPosition = viewMatrix * vec4(uMid + vec3(0.0, 0.12 * uUnit, 0.0), 1.0); mvPosition.xy += position.xy * 1.75 * uUnit; vUp = (inverse(viewMatrix) * mvPosition).y - uFloor;${TAIL}`;
+const HALO_V = /* glsl */`${HEAD}uniform vec3 uMid; uniform float uUnit; varying vec2 vAt; varying float vUp; uniform float uFloor; void main() { vAt = position.xy * 2.0; vec4 mvPosition = viewMatrix * vec4(uMid + vec3(0.0, 0.12 * uUnit, 0.0), 1.0); mvPosition.xy += position.xy * uUnit * (1.75 + 0.75 * smoothstep(0.7, 1.9, -mvPosition.z)); vUp = (inverse(viewMatrix) * mvPosition).y - uFloor;${TAIL}`;
 const HALO_F = /* glsl */`${PIXEL}${GLASS}varying vec2 vAt; varying float vUp; void main() {
   #include <logdepthbuf_fragment>
-  float r = length(vAt), k = pow2(max(0.0, 1.0 - r)) * uLight.w * uLight.x * smoothstep(0.0, 0.05, vUp) * (1.0 - uGone); if (k < 0.002) discard; gl_FragColor = vec4(mix(uIvory, uHot * 1.8, 0.85 * smoothstep(0.0, 0.8, uRibs)) * k, 1.0);${OUT}gl_FragColor.a = 0.0; }`;
+  float r = length(vAt), k = pow2(max(0.0, 1.0 - r)) * uLight.w * uLight.x * smoothstep(0.0, 0.05, vUp) * (1.0 - uGone); if (k < 0.002) discard; gl_FragColor = vec4(mix(uIvory * mix(vec3(1.0), uIvory, 0.6), uHot * 1.8, 0.85 * smoothstep(0.0, 0.8, uRibs)) * k, 1.0);${OUT}gl_FragColor.a = 0.0; }`;
 
 // a self, by itself: where every point of it is comes out of its row of numbers, so 15 of them cost one draw
 const SELF = /* glsl */`${HEAD}${VARY}
@@ -211,8 +216,8 @@ void place() {
   if (aPart.x > 3.5) {
     vec3 hang = vec3(iFling.x * cf - iFling.z * sf, iFling.y, iFling.x * sf + iFling.z * cf); float a = (aPart.w + 0.5) * ${f(TAU / LEGS)}, t = aPart.z, foot = t; vec3 o = vec3(sin(a), 0.0, cos(a)), hip = FELL(tip * vec3(o.x * ${f(R * 0.92)}, -0.17, o.z * ${f(R * 0.92)})) + pivot;
     float go = fract(iWalk.x + aPart.w * ${f(3 / LEGS)}), swing = max(0.0, (go - 0.62) / 0.38), at = go < 0.62 ? 0.5 - go / 0.62 : -0.5 + swing * swing * (3.0 - 2.0 * swing); vec3 stride = vec3(dot(iWalk.yz, vec2(cf, -sf)), 0.0, dot(iWalk.yz, vec2(sf, cf))) / S;
-    vec3 stand = o * mix(0.46, 0.56, iPose.z) + stride * at + vec3(0.0, 0.016 + 0.15 * sin(3.14159 * swing) * min(1.0, length(stride) * 4.0), 0.0), away = normalize(FELL(vec3(0.0, -1.0, 0.0)) + 1e-4), limp = hip * vec3(1.0, 0.0, 1.0) + away * vec3(0.85, 0.0, 0.85) + vec3(away.z, 0.0, -away.x) * (0.42 * sin(a * 2.0 + own * 9.0)) + vec3(0.0, 0.016, 0.0), end = mix(limp, stand, smoothstep(0.1, 0.75, up)); end = mix(end, hip + o * 0.16 + vec3(0.05 * sin(uT * 1.4 + a * 2.0 + own * 9.0), -0.60, 0.05 * cos(uT * 1.2 + a * 3.0)), iWalk.w); end.xyz += hang * iWalk.w * vec3(1.0, 0.8, 1.0);
-    float slack = max(0.0, 1.0 - distance(hip, end)) * smoothstep(0.2, 0.9, up); vec3 c1 = hip + mix(away * 0.2, o * (0.14 + 0.4 * slack) + vec3(0.0, 0.02 + 0.22 * slack, 0.0), right), c2 = end + o * 0.05 * right + vec3(0.0, 0.26 * mix(hip.y, 0.5, iWalk.w), 0.0) * right; float w = min(1.0, t / 0.86), k = 1.0 - w;
+    vec3 stand = o * mix(0.33, 0.46, iPose.z) + stride * at + vec3(0.0, 0.016 + 0.15 * sin(3.14159 * swing) * min(1.0, length(stride) * 4.0), 0.0), away = normalize(FELL(vec3(0.0, -1.0, 0.0)) + 1e-4), limp = hip * vec3(1.0, 0.0, 1.0) + away * vec3(0.85, 0.0, 0.85) + vec3(away.z, 0.0, -away.x) * (0.42 * sin(a * 2.0 + own * 9.0)) + vec3(0.0, 0.016, 0.0), end = mix(limp, stand, smoothstep(0.1, 0.75, up)); end = mix(end, hip + o * 0.16 + vec3(0.05 * sin(uT * 1.4 + a * 2.0 + own * 9.0), -0.60, 0.05 * cos(uT * 1.2 + a * 3.0)), iWalk.w); end.xyz += hang * iWalk.w * vec3(1.0, 0.8, 1.0);
+    float slack = max(0.0, 1.0 - distance(hip, end)) * smoothstep(0.2, 0.9, up); vec3 c1 = hip + mix(away * 0.2, o * (0.10 + 0.30 * slack) + vec3(0.0, 0.10 * slack - 0.06, 0.0), right), c2 = end + o * 0.05 * right + vec3(0.0, 0.26 * mix(hip.y, 0.5, iWalk.w), 0.0) * right; float w = min(1.0, t / 0.86), k = 1.0 - w;
     q = hip * k * k * k + c1 * 3.0 * k * k * w + c2 * 3.0 * k * w * w + end * w * w * w; vec3 way = normalize((c1 - hip) * k * k + 2.0 * (c2 - c1) * k * w + (end - c2) * w * w + 1e-5); if (t > 0.861) { q += o * (t - 0.86) * 0.9; way = normalize(o + vec3(0.0, 0.2, 0.0)); }
     vec3 x = normalize(cross(way, vec3(o.z, 0.11, -o.x))), z = cross(way, x); n = x * cos(position.x) + z * sin(position.x); q += n * 0.024 * (1.0 - 0.62 * t); q.y = max(q.y, mix(0.004, -1.0, iWalk.w));
   } else {
@@ -226,7 +231,7 @@ const SELF_V = `${SELF}void main() { ${HIDDEN} place(); vec4 mvPosition = viewMa
 const SELF_LIKE_V = `${SELF}void main() { ${HIDDEN} place(); if (aPart.x < 4.5) { vW = mirrored(vW, vec3(iAt.x, iAt.y, iAt.z), iLike.x, iLike.zw); vN.y = -vN.y; } vec4 mvPosition = viewMatrix * vec4(vW, 1.0);${TAIL}`;
 const PALE = /* glsl */`
 uniform vec3 uPale, uHot, uTeal, uPearl; uniform vec4 uSelf; varying vec4 vHow, vLook; varying vec2 vShow; varying float vFar, vSize;      // uSelf: how bright, how solid, the thread, its eyes
-float ribAt(float u, float t) { float q = abs(fract(u * 14.0) - 0.5) * 2.0; return smoothstep(0.66, 0.95, q) * smoothstep(0.02, 0.2, t); }
+float ribAt(float u, float t) { float q = abs(fract(u * 14.0) - 0.5) * 2.0; return smoothstep(0.80, 0.97, q) * smoothstep(0.02, 0.2, t); }
 `;
 const SELF_F = /* glsl */`${PIXEL}${VARY}${PALE}
 void main() {
@@ -236,7 +241,7 @@ void main() {
   vec3 day = mix(uUnder, uSky, 0.5 + 0.5 * n.y) * 0.5 + uMoon * 0.3 * (0.5 + 0.5 * dot(n, uMoonDir)); float lit_ = uSelf.x * (0.85 + 0.15 * sin(uT * 0.7 + vHow.z * 30.0));
   if (vPart.x > 3.5) { a = mix(0.80, 0.50, t) + 0.2 * rim; c = uPale * (day * 0.5 + lit_ * (0.24 + 0.45 * rim) * (1.0 - 0.45 * t)); float thread = whose * smoothstep(0.75, 1.0, nv) * (1.0 - t); c += tint * thread * uSelf.z * 0.35 + tint * hot * (0.35 + 0.8 * rim); }
   else {
-    float rib = ribAt(u, t), hem = smoothstep(0.90, 0.99, t), cloud = grain.r; a = clamp(uSelf.y * (0.8 + 0.5 * cloud) + 0.60 * rim + 0.30 * rib + 0.4 * hem, 0.0, 0.95); c = uPale * (day * 0.45 + lit_ * (0.10 + 0.62 * rim + 0.42 * rib * (0.3 + 0.7 * t) + 0.5 * hem + 0.12 * (1.0 - t)));
+    float rib = ribAt(u, t), hem = smoothstep(0.90, 0.99, t), cloud = grain.r; a = clamp(uSelf.y * (0.75 + 0.6 * cloud) + 0.45 * rim + 0.18 * rib + 0.4 * hem, 0.0, 0.95); c = uPale * (day * 0.45 + lit_ * a * (0.20 + 0.14 * cloud + 0.34 * rim + 0.26 * rib * (0.3 + 0.7 * t) + 0.40 * hem + 0.10 * t));
     float one = step(0.5, fract(floor(u * 14.0 + 0.5) * 0.5)) * rib; c += tint * whose * one * uSelf.z * smoothstep(0.1, 0.9, t); c = mix(c, tint * (0.30 + 2.0 * rib + 0.9 * hem), hot * smoothstep(0.0, 0.25, hot * 1.25 - (1.0 - t))); a = max(a, hot * 0.6);
     // hollow eyes: both the same, and each with one far point of light in it
     if (vP.z > 0.0) for (int i = 0; i < 2; i++) { vec2 e = (vP.xy - vec2(i == 0 ? -0.106 : 0.106, 0.150)) / vec2(0.072, 0.080); float r = length(e), in_ = smoothstep(1.05, 0.86, r), lid = smoothstep(-0.06, 0.06, e.y - mix(-1.05, 0.95, vLook.z)); vec3 eye = vec3(0.010, 0.012, 0.020) + uPale * uSelf.w * (0.9 * smoothstep(0.26, 0.10, length(e - vLook.xy * vec2(0.42, 0.36))) + 0.10 * smoothstep(0.7, 1.0, r)); eye = mix(eye, uPale * (day * 0.4 + 0.12 * lit_), lid); c = mix(c, eye, in_); a = max(a, in_ * 0.96); }
@@ -249,7 +254,7 @@ void main() {
   if (vPart.x > 4.5) { gl_FragColor = vec4(0.0, 0.0, 0.0, 0.62 * exp(-dot(vP.xz, vP.xz) * 5.5) * vShow.x * smoothstep(1.0, 0.8, length(vP.xz)) * uDeepest.x); return; }
   vec3 v = normalize(cameraPosition - vW), n = normalize(vN), tint = vHow.x < 0.0 ? uHot : uTeal; float nv = abs(dot(n, v)), rim = pow2(1.0 - nv), u = vPart.y, t = vPart.z;
   if (vPart.x > 3.5) { c = mix(uPale * (0.16 + 0.2 * rim), uPale * (0.05 + 0.2 * rim), great); a = mix(0.45, 0.86, great); }
-  else { float rib = ribAt(u, t); c = mix(uPale * (0.12 + 0.30 * rib + 0.4 * rim), uPale * (0.02 + 0.13 * rib * (0.3 + 0.7 * t) + 0.42 * rim * rim), great); c += tint * vHow.y * (0.2 + rib); a = mix(0.42 + 0.35 * rim, 0.88, great);
+  else { float rib = ribAt(u, t); c = mix(uPale * (0.17 + 0.18 * rib + 0.35 * rim), uPale * (0.02 + 0.13 * rib * (0.3 + 0.7 * t) + 0.42 * rim * rim), great); c += tint * vHow.y * (0.2 + rib); a = mix(0.42 + 0.35 * rim, 0.88, great);
     if (vP.z > 0.0) for (int i = 0; i < 2; i++) { vec2 e = (vP.xy - vec2(i == 0 ? -0.106 : 0.106, 0.150)) / vec2(0.074, 0.081); float r = length(e); c = mix(c, vec3(0.004), smoothstep(1.2, 0.85, r) * 0.9); c += (i == 0 ? uPale : uPearl) * great * uSelf.w * 0.8 * smoothstep(0.6, 0.25, r); } }
   a *= heldAt(vW, vFar, vSize) * show; gl_FragColor = vec4(c, 1.0);${OUT}gl_FragColor.rgb *= a; gl_FragColor.a = a; }`;
 
@@ -396,7 +401,7 @@ export class Soldier {
       const hot = free(l.i) ? this.stroke.w * smooth(0.02, 0.16, this.stroke.k) * (1 - smooth(0.9, 1, this.stroke.k)) : 0; _t.subVectors(l.p[1], l.p[0]).normalize(); _b.set(cos(l.a + this.turn), 0.05, -sin(l.a + this.turn)); _b.addScaledVector(_t, -_b.dot(_t)).normalize();
       for (let j = 0; j < JOINTS; j++) {      // (the way across it is carried along it, so that no ring of it ever turns on the one before)
         const o = (l.i * 2 * JOINTS + j) * 4, q = o + JOINTS * 4, s = j / (JOINTS - 1), a = l.p[max(0, j - 1)], b = l.p[min(JOINTS - 1, j + 1)]; _t.subVectors(b, a); if (_t.lengthSq() > 1e-12) _t.normalize(); _c.copy(_b).addScaledVector(_t, -_b.dot(_t)); if (_c.lengthSq() > 1e-4) _b.copy(_c).normalize();
-        J[o] = l.p[j].x; J[o + 1] = l.p[j].y; J[o + 2] = l.p[j].z; J[o + 3] = (0.0225 * (1 - 0.62 * s) + 0.008 * (1 - s) ** 4) * S * (1 + 1.1 * hot * sin(PI * min(1, s * 1.1))); J[q] = _b.x; J[q + 1] = _b.y; J[q + 2] = _b.z; J[q + 3] = max(hot * smooth(0, 0.35, s), clamp(this.ribs) * 0.55 * (1 - smooth(0, 0.5, s)));
+        J[o] = l.p[j].x; J[o + 1] = l.p[j].y; J[o + 2] = l.p[j].z; J[o + 3] = (0.029 * (1 - 0.62 * s) + 0.008 * (1 - s) ** 4) * S * (1 + 1.1 * hot * sin(PI * min(1, s * 1.1))); J[q] = _b.x; J[q + 1] = _b.y; J[q + 2] = _b.z; J[q + 3] = max(hot * smooth(0, 0.35, s), clamp(this.ribs) * 0.55 * (1 - smooth(0, 0.5, s)));
       }
     } this.tex.needsUpdate = true;
     const [A, B, C] = this.points; A.p.copy(this.mid).addScaledVector(_y, 0.17 * S); A.r = 0.29 * S; B.p.copy(this.mid).addScaledVector(_y, -0.06 * S); B.r = 0.24 * S; C.p.copy(this.mid).lerp(this.here, 0.55); C.r = 0.2 * S;
