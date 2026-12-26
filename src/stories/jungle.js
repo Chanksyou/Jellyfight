@@ -444,14 +444,14 @@ story('jungle/its-own-bugs', {
 });
 
 story('jungle/a-leafcutter-throws-a-leaf', {
-  about: "A Leafcutter ant coils and throws as the Ant does (aim lock, dotted line, the same speed and damage), but what flies is the round of leaf from its jaws, level and spinning flat like a saw. One that misses sticks where it lands, then goes.",
+  about: "A Leafcutter ant coils and throws as the Ant does (aim lock, dotted line, the same speed and damage), but what flies is the leaf from its jaws, level and spinning flat like a saw. Its outline is torn, holes are eaten through it and the corruption burns in it, no two kinds alike. One that misses sticks where it lands, then goes.",
   jungle: true,
   setup() { fresh({ hurt: true, elites: false, bubbles: false, lash: false }); stand(1.2, 0.4); },
   play() {
     const J = jungle(), { run, enemies, GAME } = G(), P = G().player.position, log = record('damage_taken'), x = 1.6, z = 0.4;   // (an open, even spot)
     const e = enemies.spawn('ants', V(x, J.land.at(x, z) + 0.01, z), 1000);
     run.iFrames = 0;
-    const up = V(0, 0, 0), way = V(0, 0, 0); let tilt = 0, turned = 0, was = null, held = false, speed = 0, aimed = 0;
+    const up = V(0, 0, 0), way = V(0, 0, 0); let tilt = 0, turned = 0, was = null, held = false, speed = 0, aimed = 0, mat = null;
     step(60 * 8, () => {
       if (e.aimT > 0) aimed = Math.max(aimed, e.aimMax);
       const s = enemies.shots.find((q) => q.roll);
@@ -459,7 +459,7 @@ story('jungle/a-leafcutter-throws-a-leaf', {
         up.set(0, 1, 0).applyQuaternion(s.m.quaternion); way.copy(s.v).normalize(); speed = s.v.length();
         tilt = Math.max(tilt, Math.abs(up.dot(way)));   // (its flat side never turns to face the way it flies)
         const face = V(0, 0, 1).applyQuaternion(s.m.quaternion); if (was) turned += face.angleTo(was); was = face;
-        held ||= !!e.root.getObjectByName('ant-leaf')?.getObjectByProperty('geometry', s.m.geometry);
+        mat = s.m.material; held ||= !!e.root.getObjectByName('ant-leaf')?.getObjectByProperty('geometry', s.m.geometry);
       }
       return log.some((d) => d.source === 'pin');
     });
@@ -469,7 +469,16 @@ story('jungle/a-leafcutter-throws-a-leaf', {
     const s = enemies.shots.at(-1); let stuck = false; step(60, () => (stuck ||= s.stuckT > 0));
     step(60 * (LOOK.num('pin-stuck', 2) + 0.2), () => !enemies.shots.includes(s)); const gone = !enemies.shots.includes(s);
     enemies.clear(); GAME.render();
-    return ok(hit === 2 && Math.abs(speed - 0.8) < 0.01 && Math.abs(aimed - 0.7) < 0.01 && held && tilt < 0.05 && turned > 2 && stuck && gone, { hit, speed, aimed, held, tilt, turned, stuck, gone });
+    // its picture: each kind in a square of its own. How much of the square is leaf, how much of that burns, and how many gaps a line down one half of it crosses
+    const kinds = LOOK.list('leaf-colors', []).length / 2, look = (map) => { const c = map.image, n = c.width / kinds; return Array.from({ length: kinds }, (_, i) => ({ n, d: c.getContext('2d').getImageData(i * n, 0, n, n).data })); };
+    const cut = look(mat.map), burn = look(mat.emissiveMap), leaves = cut.map(({ n, d }, i) => {
+      let leaf = 0, lit = 0, gaps = 0; for (let j = 3; j < d.length; j += 4) if (d[j] > 127) leaf++;
+      for (let j = 0; j < burn[i].d.length; j += 4) if (burn[i].d[j] > 127) lit++;
+      for (let x = Math.round(n * 0.15); x < n * 0.85; x++) for (let y = 1; y < n; y++) if (d[((y - 1) * n + x) * 4 + 3] > 127 && d[(y * n + x) * 4 + 3] <= 127) gaps++;
+      return { leaf: leaf / n / n, lit: lit / burn[i].n ** 2, gaps: gaps / (n * 0.7) };
+    });
+    const eaten = leaves.every((l, i) => l.leaf > 0.25 && l.leaf < 0.6 && l.lit > 0.02 && l.lit < 0.25 && l.gaps > 1.15 && leaves.every((o, j) => i === j || Math.abs(o.leaf - l.leaf) + Math.abs(o.lit - l.lit) > 0.002)) && mat.emissiveIntensity > 0;
+    return ok(hit === 2 && Math.abs(speed - 0.8) < 0.01 && Math.abs(aimed - 0.7) < 0.01 && held && tilt < 0.05 && turned > 2 && stuck && gone && eaten, { hit, speed, aimed, held, tilt, turned, stuck, gone, leaves });
   },
 });
 

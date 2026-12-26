@@ -1744,8 +1744,9 @@
   --hostile-pin: #ff1f78;        /* the ant's thrown pushpin: its halo and trail, hot scarlet-pink (between act 1's laser red and the Controller's magenta) */
   --pin-colors: #e01a1a #1f5fe0 #f2c21a #1f9e4a #f4f2ea;   /* the ants' thumbtacks: each ant spawns with one of these (red, blue, yellow, green, white) */
   --pin-size: 1.6;               /* a thrown pin is drawn this many times the size it has in the ant's jaws (hit size unchanged), so it reads from the camera */
-  --leaf-colors: #3f9a2a #d8e86a #a8203a #ffb08a #c88a1a #fff0a0;   /* the leaves the jungle's Leafcutter ants throw, in pairs (blade, then veins): each ant has one; drawn a little darker than typed */
-  --leaf-edge: #fff0a0;          /* the sawn rim of a leaf, so it reads as it spins */
+  --leaf-colors: #3f9a2a #d8e86a #a8203a #ffb08a #c88a1a #fff0a0;   /* the leaves the jungle's Leafcutter ants throw, in pairs (blade, then veins): each ant has one */
+  --leaf-edge: #fff0a0;          /* the pale cut line round a leaf, so it reads as it spins */
+  --leaf-burn: 1.25;             /* how bright the corruption burns in a leaf, round its bites and out along its veins (its colour: --jungle-corrupt) */
   --moth-size: 0.72;             /* the jungle's Vampire moth drawn at this share of its radius (where it can be hit and bite from stay the same) */
   --pin-stuck: 2;                /* seconds a missed pin stays stuck in the scenery */
   --hostile-missile: #ff2020;   /* the ladybug's lock-on reticle and missile glow */
