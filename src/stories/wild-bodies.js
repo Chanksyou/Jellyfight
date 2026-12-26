@@ -13,7 +13,7 @@ const killed = (at) => lucky(() => bus.emit('enemy_killed', { type: 'roach', pos
 const roach = () => roachAt(0.12, 0), crowd = () => { roachAt(0.2, 0); roachAt(0.22, 0.03); };
 export const BODIES = {
   legoBrick: { body: 'burstPod', bugs: crowd },
-  marble: { body: 'geode', bugs: () => { const f = G().player.facing || V(0, 0, 1); roachAt(f.x * 0.12, f.z * 0.12); } },
+  marble: { body: 'geode' },
   toyMouse: { body: 'beetle', bugs: () => roachAt(0.25, 0) },
   nightLight: { body: 'wardGlow', start: () => { const { run } = G(); run.gadgets.plugIn(near(0.09, 0), run.mods.nightLight); } },
   fairyLights: { body: 'firefly', bugs: () => roachAt(0.1, 0) },
