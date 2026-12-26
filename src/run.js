@@ -2987,7 +2987,7 @@ export class Run {
     const typeIds = openTypes().filter((id) => !this.typesBefore.includes(id)), types = typeIds.map((id) => CONTENT.jellies[id].name);
     let typed = B?.mine?.name || savedName();
     // a death: how close it came, your best, and the unlock you're nearest, to pull you into the next run
-    const dead = this.phase === 'dead', near = dead ? this.howClose() : null, hook = dead && this.firstRun.active, goal = dead && !hook && !this.dev && trackedLook(), jelly = dead && !hook && !goal && !this.dev ? nearestLock() : null, next = dead && !hook && !jelly ? nextAward() : null;   // a tracked Wardrobe goal comes first, then a jelly type within reach (as its "?"), then the nearest cosmetic; a first run's recap points at the Attack upgrade pick instead of an unlock
+    const dead = this.phase === 'dead', near = dead ? this.howClose() : null, hook = dead && this.firstRun.active, goal = dead && !hook && !this.dev && trackedLook(), jelly = dead && !hook && !goal && !this.dev ? nearestLock() : null, next = dead && !hook && !jelly && !this.wild ? nextAward() : null;   // a tracked Wardrobe goal comes first, then a jelly type within reach (as its "?"), then the nearest cosmetic; a first run's recap points at the Attack upgrade pick instead of an unlock
     // your own jelly wearing it (jelly-portrait.js, as the leaderboard draws players)
     const unlockFace = next && this.jellyFace?.({ ...(this.playerLook?.() || {}), [next.key]: next.id });
     // Keep one progress row. The first run keeps its attack hint and shows the reward beside Pearls.
