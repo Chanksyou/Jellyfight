@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1257 adds the cosmetics of "Again, Little Light": hats that sway in the water, patterns, three finishes and the Little Elderbell, each opened by something done in the new world (an Elite or a Boss beaten there), some of them then bought with Pearls. They sit in a group of their own in the wardrobe.
+
 v1256 makes the pool a Firefly's lob leaves look dangerous: it splashes down white-hot, then churns as a dark liquid with glowing veins, blisters that pop and spit, and a ragged burning rim, where it was a flat yellow circle that looked like the Warning before it. The rim is still where it stops hurting, and nothing about its damage, size or timing changes. On open hills it lies on the slope and shows only where it can burn you.
 
 v1255 makes a run through Again, Little Light count the way an apartment run does. Its score goes on the same leaderboard with its world's name, its bugs, Elites and Bosses pay Pearls, and they add to golden awards and jelly types. Beating the fourth Boss opens that jelly type's Deep End, for both worlds. Bad Night does nothing to the new world's Bosses, so it adds no Depth there. The new world's Elites and Bosses join the Treasure book as you beat them, and the lights far out at sea now count your real wins from zero. Achievements about the apartment's own Bosses, Elites and rooms are still earned in the apartment. A run started before this update can be finished, but its score can't go on the leaderboard.
