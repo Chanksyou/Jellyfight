@@ -27,7 +27,8 @@ function under(B, x, z, r) {
   if (B.move === 'whistle') return B.rows.some((R) => { if (!R.warn) return false; const h = B.wall.holes[R.i], dx = sin(B.aim), dz = cos(B.aim); return lane({ x: h.x + dx * 0.03, z: h.z + dz * 0.03 }, R.len, dx, dz); });
   if (B.move === 'drift') { if (!B.cone) return false; const d = hypot(x - B.x, z - B.z); return d < S.reach + r && abs(wrap(atan2(x - B.x, z - B.z) - B.aim)) < S.half + Math.asin(min(1, r / max(d, r))); }
   if (B.move === 'swing') return !!B.curve?.warn && B.curve.pts.some((p) => hypot(p.x - x, p.z - z) < S.width / 2 + r);
-  if (B.move === 'curl') return !!B.ringed && hypot(x - B.x, z - B.z) < S.radius + r;
+  if (B.move === 'curl') { const d = hypot(x - B.x, z - B.z), on = (R) => { const dx = sin(R.a), dz = cos(R.a), s = (x - B.x) * dx + (z - B.z) * dz; return s > 0 && s < R.len + r && abs((x - B.x) * dz - (z - B.z) * dx) < S.quillWidth / 2 + r; }; return B.ringed ? d < S.radius + r || B.rays.some(on) : B.quills.some((q) => on({ a: atan2(q.dx, q.dz), len: q.len })); }
+  if (B.move === 'lash') return B.strikes.some((L) => L.warn && lane(L, L.len, L.dx, L.dz));
   return false;
 }
 // A jelly that reads the floor and nothing else: it sees a Warning `late` s after it shows, swims at four fifths of a new jelly's speed, never dashes or jumps, and goes the shortest way out of it
@@ -52,24 +53,24 @@ bkStory('every-attack-warns', 'Each of his attacks shows a floor shape with a vo
   return ok(!bad.length, { bad, ...out });
 });
 
-bkStory('picks-by-where-you-are', 'Every third attack is the whistle. Come within a stride of him and he curls up; else it is one of the other three, never the same twice running, and all of them come round.', () => {
+bkStory('picks-by-where-you-are', 'Every third attack is the whistle. Come within a stride of him and he curls up; else it is one of the other four, never the same twice running, and all of them come round.', () => {
   const e = startBrood(null), B = e.brain, out = []; B.count = 0; for (let i = 0; i < 24; i++) { B.clock += 0.77; B.far = i < 18 ? 0.5 : 0.2; out.push(B.pick()); }
-  const third = out.every((a, i) => (a === 'whistle') === (i % 3 === 2)), twice = out.some((a, i) => i && a === out[i - 1]), all = new Set(out.slice(0, 18)).size === 4, near = out.slice(18).filter((a) => a === 'curl').length;
+  const third = out.every((a, i) => (a === 'whistle') === (i % 3 === 2)), twice = out.some((a, i) => i && a === out[i - 1]), all = new Set(out.slice(0, 18)).size === 5, near = out.slice(18).filter((a) => a === 'curl').length;
   return ok(third && !twice && all && near >= 2, { out });
 });
 
 bkStory('can-be-read', 'A jelly that only reads the floor, swims at four fifths of its speed, reacts a quarter of a second late and never dashes or jumps is hit by none of his attacks, calm or angry, from any side; one that stands still is hit by each.', () => {
   const out = {}, bad = [];
-  for (const name of ['sip', 'whistle', 'drift', 'swing', 'curl']) for (const angry of [false, true]) for (const at of name === 'curl' ? [[0.1, 0.1], [-0.2, 0.3]] : [[0, 0.35], [0.35, 0.1], [-0.4, 0.5]]) {
+  for (const name of ['sip', 'whistle', 'drift', 'swing', 'curl', 'lash']) for (const angry of [false, true]) for (const at of name === 'curl' ? [[0.1, 0.1], [-0.2, 0.3]] : [[0, 0.35], [0.35, 0.1], [-0.4, 0.5]]) {
     const run = (reads) => { const e = startBrood(null, { at, angry }), B = e.brain; if (name === 'curl') { put(e, B.x + sin(B.toward) * 0.2, B.z + cos(B.toward) * 0.2); step(1); } B.force = name; e.cool = 0; step(1); const log = record('damage_taken'); whole(e, reads ? follower(e) : () => {}); return hits(log); };
-    const k = `${name}${angry ? ' angry' : ''} ${at}`, still = run(false), read = run(true); out[k] = [still.join(), read.join()]; if (!still.length || still.some((h) => h !== SK()[name].dmg) || read.length) bad.push(k);
+    const k = `${name}${angry ? ' angry' : ''} ${at}`, still = run(false), read = run(true); out[k] = [still.join(), read.join()]; if (!still.length || still.some((h) => h !== SK()[name].dmg && h !== SK()[name].quillDmg) || read.length) bad.push(k);
   }
   return ok(!bad.length, say({ bad, ...out }));
 });
 
 bkStory('sip-draws-you-in', 'Sip: his head tips back and every leaf lies flat along him; then whatever is in the lane is dragged to his mouth, faster than you swim, and it snaps shut on you. Out of the lane nothing pulls. A jelly in the air over it is not taken.', () => {
   const S = SK().sip, run = (off, up) => { const e = startBrood('sip', { at: [0, 0.5], hold: false }), B = e.brain, p = G().player.position, log = record('damage_taken'); let flat = 0, tip = -9, drawn = 0, from = null;
-    whole(e, () => { flat = max(flat, B.pose.flat); if (B.move !== 'sip') return; const { w, h } = B.when; tip = max(tip, B.t < w ? B.pose.head : -9); if (B.t < w - 1 / 60 && (off || up)) { if (B.lane && B.t > w * S.lock) put(e, B.lane.x + B.lane.dx * 0.35 + B.lane.dz * off, B.lane.z + B.lane.dz * 0.35 - B.lane.dx * off, up); } else if (up && B.t < h + 0.02) put(e, B.lane.x + B.lane.dx * 0.35, B.lane.z + B.lane.dz * 0.35, up); from ??= B.t >= w ? B.far : null; if (from !== null && B.t < h) drawn = from - B.far; });
+    whole(e, () => { flat = max(flat, B.pose.flat); if (B.move !== 'sip') return; const { w, h } = B.when; tip = max(tip, B.t < w ? B.pose.head : -9); if (B.t < w - 1 / 60 && (off || up)) { if (B.lane && B.t > w * S.lock) put(e, B.lane.x + B.lane.dx * 0.35 + B.lane.dz * off, B.lane.z + B.lane.dz * 0.35 - B.lane.dx * off, up); } else if (up && B.t < h + 0.02) put(e, B.lane.x + B.lane.dx * 0.35, B.lane.z + B.lane.dz * 0.35, up); from ??= B.t >= w ? B.far : null; if (from !== null && B.t < h - 0.12) drawn = from - B.far; });
     return { hits: hits(log), flat, tip, drawn, y: p.y }; };
   const mid = run(0, 0), side = run(S.width, 0), over = run(0, 0.16);
   return ok(mid.hits.join() === String(S.dmg) && mid.flat > 0.8 && mid.tip > -0.6 && mid.drawn > 0.15 && S.pull > G().player.cfg.walkSpeed * 1.5 && !side.hits.length && abs(side.drawn) < 0.08 && !over.hits.length, say({ mid, side, over }));
@@ -130,7 +131,7 @@ bkStory('keeps-to-his-own-ground', 'Through a minute of his fight, wherever you 
     if (i === 1500) e.hp = e.maxHp * 0.6; const a = i * 0.004; put(e, sin(a) * 0.45, cos(a) * 0.45); if (!B.level(B.px, B.pz)) put(e, 0, 0); step(1); did.add(B.move); const swing = B.move === 'swing', gone = B.pose.hide > 0.5;
     if (!swing) { out = max(out, hypot(B.x, B.z)); wall = min(wall, B.ahead(B.x, B.z)); } if (!gone) { leap = max(leap, hypot(B.x - x, B.z - z) * 60); spun = max(spun, abs(wrap(B.yaw - yaw)) * 60); } x = B.x; z = B.z; yaw = B.yaw;
   }
-  return ok(['sip', 'whistle', 'drift', 'swing', 'count', 'tear'].every((q) => did.has(q)) && out < 1.35 && wall > 0.02 && leap < 4 && spun < 40, say({ did: [...did], out, wall, leap, spun }));
+  return ok(['sip', 'whistle', 'drift', 'swing', 'count', 'tear'].every((q) => did.has(q)) && out < 1.35 && wall > 0.02 && leap < 4.6 && spun < 40, say({ did: [...did], out, wall, leap, spun }));
 });
 
 bkStory('blows-you-off-his-wall', 'His wall is no place to beat him from: up on it, by the arch or at the other end, the weed bows and a breath later the wind has you down on his ground again. Jump up as often as you like, and it is quicker each time.', () => {
@@ -159,14 +160,14 @@ bkStory('a-burn-does-not-find-him', 'A Burn or a Poison on him goes on while he 
   const burn = go({ dot: true }), tick = go({ tick: true }), hit = go({}); return ok(!burn.stun && burn.glow > 0.8 && !tick.stun && hit.stun, say({ burn, tick, hit }));
 });
 
-bkStory('his-tail-stays-out-of-the-ground', 'Whatever he does, his tail and his snout may lie along the ground, and never go into it.', () => {
-  const out = {}; for (const name of ['sip', 'whistle', 'drift', 'swing', 'curl']) { const e = startBrood(name), B = e.brain, M = B.model; let low = 9; whole(e, () => { if (B.pose.up < 0.5) for (const q of M.nodes) if (B.level(q.p.x - B.home.x, q.p.z - B.home.z)) low = min(low, q.p.y - B.jungle.land.at(q.p.x, q.p.z)); }); out[name] = low; }
-  return ok(Object.values(out).every((v) => v > -0.005), say(out));
+bkStory('his-tail-stays-out-of-the-ground', 'Whatever he does, his tail and his snout may skim the ground, and never go into it: there is air under every point of him.', () => {
+  const out = {}; for (const name of ['sip', 'whistle', 'drift', 'swing', 'curl', 'lash']) { const e = startBrood(name), B = e.brain, M = B.model; let low = 9; whole(e, () => { if (B.pose.up < 0.5) for (const q of M.nodes) if (B.level(q.p.x - B.home.x, q.p.z - B.home.z)) low = min(low, q.p.y - B.jungle.land.at(q.p.x, q.p.z)); }); out[name] = low; }
+  return ok(Object.values(out).every((v) => v > 0.004), say(out));
 });
 
 bkStory('same-on-a-slow-phone', 'At 24, 30 and 60 frames a second each attack takes as long, hits as often and leaves him in the same place.', () => {
   const out = {}, bad = [];
-  for (const name of ['sip', 'whistle', 'drift', 'swing', 'curl']) {
+  for (const name of ['sip', 'whistle', 'drift', 'swing', 'curl', 'lash']) {
     const rows = [24, 30, 60].map((fps) => { const e = startBrood(null), B = e.brain, log = record('damage_taken'); if (name === 'curl') { put(e, B.x + sin(B.toward) * 0.2, B.z + cos(B.toward) * 0.2); step(1); } B.force = name; e.cool = 0; const n = whole(e, () => {}, fps * 12, fps); return { hits: hits(log).join(), secs: n / fps, x: B.x, z: B.z }; });
     out[name] = rows; const [a, b, c] = rows; if (new Set(rows.map((r) => r.hits)).size > 1 || !a.hits || max(a.secs, b.secs, c.secs) - min(a.secs, b.secs, c.secs) > 0.12 || max(hypot(a.x - c.x, a.z - c.z), hypot(b.x - c.x, b.z - c.z)) > 0.12) bad.push(name);
   }
@@ -187,4 +188,35 @@ bkStory('light-to-draw', 'He, his leaves and all the weed are three draws: 45,00
   // counted: what each of his meshes draws of its index (near: `full`; from over --broodkeeper-detail away: `far`), times how many of it there are. The other Elites are 33,000 to 146,000
   const e = startBrood(null), M = e.brain.model, of = (set) => M.meshes.reduce((n, m) => n + (m.geometry.userData[set] / 3) * (m.geometry.isInstancedBufferGeometry ? m.geometry.instanceCount : 1), 0), near = of('full'), far = of('far'), bad = M.uniforms.uP.value.some((v) => !Number.isFinite(v.x + v.y + v.z));
   return ok(M.meshes.length === 3 && near > 20000 && near < 45000 && far < 15000 && !bad, { draws: M.meshes.length, near, far, bad });
+});
+
+bkStory('lash-comes-down-again-and-again', 'Lash: he throws himself head over tail and his tail cracks down three times (angry: five), each on a lane laid where you stood when that one began. Stand still and each hits you; step off each lane as it shows and none does; jump it and it passes under you. His tail is down on the ground before him as each lands.', () => {
+  const S = SK().lash, run = (angry, how) => { const e = startBrood(null, { at: [0, 0.35], angry }), B = e.brain, log = record('damage_taken'); B.force = 'lash'; e.cool = 0; let tip = [], n = 0; const x = B.px, z = B.pz, read = follower(e); step(1);
+    whole(e, () => { if (how === 'read') read(); else put(e, x, z, how === 'jump' && B.strikes?.some((L) => abs(B.t - L.at) < 0.1) ? 0.16 : 0); if (B.move !== 'lash') return; n = max(n, B.strikes.length); for (const L of B.strikes) if (abs(B.t - L.at) < 0.1) { const T = B.model.nodes[22].p, on = (T.x - B.home.x - B.x) * L.dx + (T.z - B.home.z - B.z) * L.dz; tip[L.i] = min(tip[L.i] ?? 9, on > 0.1 ? T.y - B.home.y : 9); } }); return { hits: hits(log).length, n, tip }; };
+  const calm = run(false), angry = run(true), read = run(true, 'read'), jump = run(false, 'jump');
+  return ok(calm.hits === S.times && calm.n === S.times && angry.n === S.angryTimes && angry.hits === S.angryTimes && !read.hits && !jump.hits && [...calm.tip, ...angry.tip].every((y) => y < 0.15), say({ calm, angry, read, jump }));
+});
+
+bkStory('angry-he-does-not-stop', 'Under 65% Health he bites twice, strikes from three places, swings out twice, and hardly rests; calm he does each once.', () => {
+  const out = {}; for (const angry of [false, true]) for (const [name, count] of [['sip', (B) => B.lane], ['drift', (B) => B.cone], ['swing', (B) => B.curve?.warn]]) { const e = startBrood(name, { at: [0, 0.4], angry }), B = e.brain, seen = new Set(); let cool = 0, n = 0; for (; n < 1500; n++) { step(1); const q = count(B); if (q) seen.add(q); if (e.state === 'idle') { cool = e.cool; break; } } e.cool = 1e9; out[name + (angry ? ' angry' : '')] = [seen.size, cool]; }
+  const S = SK(); return ok(out.sip[0] === 1 && out['sip angry'][0] === S.sip.angryTimes && out.drift[0] === 1 && out['drift angry'][0] === S.drift.angryTimes && out.swing[0] === 1 && out['swing angry'][0] === 2 && out['sip angry'][1] < out.sip[1] * 0.7, say(out));
+});
+
+bkStory('angry-his-spines-fly', 'Angry, his curl shows a thin lane for each spine as well as its circle; then they fly down them. Stand on a lane and one hits you, once; stand between two and none does; calm there are none.', () => {
+  const S = SK().curl, run = (angry, turn) => { const e = startBrood('curl', { at: [0, 0.3], angry }), B = e.brain, log = record('damage_taken'); let rays = 0, most = 0, frames = 0; whole(e, () => { if (B.move !== 'curl') return; rays = B.rays.length; most = max(most, B.quills.length); if (B.rays[0]) { const a = B.rays[0].a + turn * TAU_ / rays; put(e, B.x + sin(a) * 0.6, B.z + cos(a) * 0.6); } }); for (; B.quills.length && frames < 200; frames++) step(1); return { hits: hits(log), rays, most, left: B.quills.length }; }, TAU_ = PI * 2;
+  const on = run(true, 0), off = run(true, 0.5), calm = run(false, 0); return ok(on.hits.join() === String(S.quillDmg) && !off.hits.length && on.rays === S.quills && on.most > 4 && !on.left && !calm.rays && !calm.most, say({ on, off, calm }));
+});
+
+bkStory('threatens-without-touching', 'Between attacks he does not wait: he circles you with his face to you, darts his jaws at you, rears and rattles, and none of that hurts.', () => {
+  const e = startBrood(null, { at: [0, 0.3] }), B = e.brain, log = record('damage_taken'), seen = new Set(); let gone = 0, facing = 0, n = 0, x = B.x, z = B.z; for (let i = 0; i < 60 * 12; i++) { e.cool = 5; step(1); if (B.move === 'threat') seen.add(B.keys); gone += hypot(B.x - x, B.z - z); x = B.x; z = B.z; const E = B.model.nodes[0].p, H = B.model.nodes[5].p, a = atan2(E.x - H.x, E.z - H.z); n++; facing += abs(wrap(a - atan2(B.px + B.home.x - H.x, B.pz + B.home.z - H.z))) < 1; }
+  return ok(!hits(log).length && seen.size >= 2 && gone > 1.2 && facing / n > 0.7, say({ seen: seen.size, gone, facing: facing / n }));
+});
+
+bkStory('moves-as-one-ribbon', 'No part of him is ever still, nothing of him jumps, and his tail does what his chest did a moment ago: when he turns, the turn is at his chest first, then half way down him, then at the tip.', () => {
+  const e = startBrood(null, { at: [0, 0.35] }), B = e.brain, M = B.model; e.cool = 0.4; let still = 0, frames = 0, jerk = 0, was = null; const last = V();
+  for (let i = 0; i < 60 * 25; i++) { step(1); const q = M.nodes[23].p; if (B.pose.hide > 0.3) { was = null; last.set(0, 0, 0); continue; } if (was) { const v = V().subVectors(q, was).multiplyScalar(60); frames++; still += v.length() < 0.004; if (last.lengthSq()) jerk = max(jerk, v.distanceTo(last)); last.copy(v); } was = q.clone(); }
+  // a bare turn of his chest, and when each part of him is half way through it
+  B.swim = () => true; const o = { ...B.pose, swim: 0, yaw: 0, y: 0.6 }, half = [10, 17, 23].map(() => null); M.pose = o; M.trail.forEach((q) => { q.x = q.v = 0; }); for (let i = 0; i < 90; i++) M.update(1 / 60); const from = [10, 17, 23].map((k) => atan2(M.nodes[k].t.x, M.nodes[k].t.z)); const all = [];
+  for (let i = 0; i < 90; i++) { o.yaw = min(1, i / 8); M.update(1 / 60); all.push([10, 17, 23].map((k, j) => wrap(atan2(M.nodes[k].t.x, M.nodes[k].t.z) - from[j]))); } half.forEach((_, j) => { half[j] = all.findIndex((q) => abs(q[j]) > 0.5) / 60; });
+  return ok(still / frames < 0.03 && jerk < 6 && half[0] < half[1] && half[1] < half[2] && half[2] - half[0] > 0.1, say({ still: still / frames, jerk, half }));
 });

@@ -202,7 +202,7 @@ export const ATTACKS = {
   bowl: ['ring', 'hum'], pillow: ['spores', 'fairy'], headphones: ['shove', 'stereo'],
   veilcrane: ['steps', 'reach', 'turn', 'leap'], lampback: ['slam', 'lob', 'tail', 'roll'], loomwalker: ['spear', 'snap', 'pluck', 'drop'],
   shellwarden: ['reach', 'shell', 'cloak'],
-  broodkeeper: ['sip', 'whistle', 'drift', 'swing', 'curl'],
+  broodkeeper: ['sip', 'whistle', 'drift', 'swing', 'curl', 'lash'],
   barrowback: ['snap', 'heave', 'spit', 'lure'], wrackhound: ['forerun', 'bites', 'shake'], gloamwing: ['circle', 'dive', 'clap'], wickmother: ['wick', 'breath', 'toss', 'vigil'],
   saltwright: ['jabs', 'lift', 'twice'],
   nightmantle: ['furrow', 'fold', 'breach', 'undertow', 'nightfall', 'lash'],
@@ -726,7 +726,7 @@ function shellwardenModel(spec) {
 // the Broodkeeper (the Morrowstrand; broodkeeper-model.js): the same way, and he hangs in the air
 function broodkeeperModel(spec) {
   const brain = new spec.brain(spec);
-  return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.16, 0), r: 0.13, barY: 0.42, hitAt: new THREE.Vector3(0, 0.05, 0) };
+  return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.16, 0), r: 0.15, barY: 0.52, hitAt: new THREE.Vector3(0, 0.05, 0) };
 }
 // the Nightmantle (nightmantle-model.js): the same, in its dune or just over it
 function nightmantleModel(spec) {

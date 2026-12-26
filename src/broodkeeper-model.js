@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { LOOK } from './look.js';
 import { SHARED, SOFT_EDGE, lit } from './jungle-shader.js';
 import { MARK, markUniforms } from './shore-mark.js';
-import { RINGS, EGG, EGGS, EYE, EYEBALL, FIN, HINGE, HORN, LEN, MOUTH, SKIN, THORN, girth, growLimb, growSkin } from './broodkeeper-skin.js';
+import { RINGS, EGG, EGGS, EYE, EYEBALL, FIN, HINGE, HORN, LEN, MOUTH, SKIN, THORN, girth, growLimb, growSkin, SIZE } from './broodkeeper-skin.js';
 export { EGGS };
 
 const TAU = Math.PI * 2, { sin, cos, sqrt, abs, min, max, floor, PI, hypot, exp, pow } = Math;
@@ -20,20 +20,23 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), f1 = (v) => v.toF
 
 export const NODES = 25, CHEST = 10;                                  // how many points his spine has, and which one he is moved by
 const STEP = LEN / (NODES - 1);
-const LIE = 0.03;                                                     // m over the ground his tail and his snout begin to give
+const LIE = 0.022;                                                    // m of air there is always under his tail and his snout
 
 // One moment of him. Metres from his spot, radians
 export const REST = {
-  x: 0, y: 0.2, z: 0, yaw: 0, pitch: 0.42, roll: 0,                   // his chest: over the ground of his spot, which way he faces, breast up, over on his left side
-  neck: 0.62, nyaw: 0, head: -1.12, hyaw: 0,                          // his neck arched up, and to his left; his head on it, the same
-  belly: 0.12, tail: 0.5, tail2: 0.62, curl: 1.9, tyaw: 0, tyaw2: 0,  // the bends behind his chest, under him: his belly, his tail, the end of it, its tip; and to his left
-  gape: 0, ruff: 0, leaf: 1, flat: 0, spread: 0, up: 0,               // his mouth (0..1); his thorns standing out; his leaves' size, laid back along him, spread wide, and all turned to stand up like weed
+  x: 0, y: 0.27, z: 0, yaw: 0, pitch: 0.5, roll: 0,                   // his chest: over the ground of his spot, which way he faces, breast up, over on his left side
+  neck: 0.7, nyaw: 0, head: -1.3, hyaw: 0,                            // his neck arched up, and to his left; his head on it, the same
+  belly: 0.3, tail: 0.5, tail2: -0.7, curl: -2.1, tyaw: 0, tyaw2: 0,  // the bends behind his chest, under him (less than 0: up over him): his belly, his tail, the end of it, its tip; and to his left
+  gape: 0.06, ruff: 0, leaf: 1, flat: 0, spread: 0, up: 0,            // his mouth (0..1); his spines standing out and his sail open; his leaves' size, laid back along him, spread wide, and all turned to stand up like weed
   hide: 0, glow: 0, eye: 1, breath: 0, swim: 1,                       // how far he can't be seen; his pearls alight; his lids (0 shut); his chest full; how much of a wave runs down him
 };
 // where along him each bend is made: [the pose's name, from, to, up and down (1) or across (0)]
 const BENDS = [['neck', 0.24, 0.4, 1], ['nyaw', 0.24, 0.4, 0], ['head', 0.14, 0.26, 1], ['hyaw', 0.14, 0.26, 0], ['belly', 0.42, 0.56, 1], ['tail', 0.54, 0.74, 1], ['tyaw', 0.5, 0.74, 0], ['tail2', 0.72, 0.88, 1], ['tyaw2', 0.72, 0.92, 0], ['curl', 0.84, 1, 1]].map(([name, a, b, up]) => {
   const w = Array.from({ length: NODES - 1 }, (_, i) => { const u = (i + 0.5) / (NODES - 1); return max(0, sin(PI * clamp((u - a) / (b - a)))) ** 0.7; }), all = w.reduce((p, q) => p + q, 0); return { name, up, w: w.map((v) => v / all) };
 });
+// He moves as a ribbon in water does, not as a figure with joints: each point of his spine does what his chest did a moment ago (LATE: s, by point), so that every turn, lunge and crack runs down
+// him and out at the tip of his tail. PAST is how many moments he remembers, TOLD what of each
+const LATE = Array.from({ length: NODES }, (_, i) => (i < CHEST ? 0.045 * (CHEST - i) / CHEST : 0.24 * ((i - CHEST) / (NODES - 1 - CHEST)) ** 1.15)), PAST = 72, TOLD = [...BENDS.map((B) => B.name), 'pitch', 'yaw'], P_ = TOLD.length - 2, Y_ = TOLD.length - 1;
 // his leaf limbs: [where along him, how far round (PI/2: his back), how long its stalk, how big its leaves (dm), how far it leans back]
 const LIMBS = [[.214, PI / 2 + .5, .30, .36, 1.2], [.214, PI / 2 - .5, .30, .36, 1.2], [.186, -PI / 2, .18, .26, .9], [.262, PI / 2 + .25, .60, .52, .4], [.262, PI / 2 - .35, .55, .50, .4], [.37, PI / 2 + .2, .62, .58, .6], [.37, PI / 2 - .3, .60, .55, .6], [.47, PI / 2, .62, .60, .7], [.33, -PI / 2 + .3, .42, .46, .7], [.33, -PI / 2 - .3, .42, .46, .7], [.485, -PI / 2, .40, .44, .8], [.575, PI / 2, .55, .52, .7], [.665, PI / 2 + .2, .50, .46, .7], [.755, PI / 2, .42, .38, .8], [.84, PI / 2, .30, .28, .8], [.84, -PI / 2, .26, .24, .8]];
 export const TORN = [1, 4, 6, 8, 11, 13, 14];                         // the ones he loses when he is angry
@@ -64,7 +67,7 @@ void main() {
   else if (kind == ${EGG}.0) { float gone = clamp(uHatch - aWhat.y, 0.0, 1.0); p -= aRise.xyz * (gone * 0.62 + 0.10 * sin(gone * 3.14159)); }
   else { p += aRise.xyz * uChest; float g = uGape * 0.62 * aRise.w, c = cos(g), s = sin(g), ahead = (${f1(HINGE + 0.008)} - aOn.w) * ${f1(LEN)} + p.z; vec2 q = vec2(p.y * c - ahead * s, ahead * c + p.y * s); p.z += q.y - ahead; p.y = q.x; n.yz = vec2(n.y * c - n.z * s, n.z * c + n.y * s); }      // (his jaw hangs from its hinge)
   p.xy *= b.fat; mat3 M = mat3(b.side, b.up, b.on); vP = b.at + M * p; vN = M * n; vNb = n; vLook = (cameraPosition - vP) * M;
-  vB = vec3(aOn.xy + aRise.xy, aOn.w * ${f1(LEN)} - aOn.z); vWhat = aWhat; vU = aOn.w; vHeat = b.heat;
+  vB = (vec3(aOn.xy + aRise.xy, aOn.w * ${f1(LEN)} - aOn.z)) / ${f1(SIZE)}; vWhat = aWhat; vU = aOn.w; vHeat = b.heat;
   vec4 w = texture2D(uWeave, onMap(vP.xz)), g = texture2D(uGlowMap, onMap(vP.xz)); vLow = (g.rgb * 1.6 + uPulse * w.r * 1.2) * exp(-max(0.0, vP.y - uGround) * 5.0);
   vec4 mv = viewMatrix * vec4(vP, 1.0); gl_Position = projectionMatrix * mv; vHaze = hazeAt(-mv.z);
   #include <logdepthbuf_vertex>
@@ -196,7 +199,7 @@ export class BroodkeeperModel {
   // world: the stage he lives in (its uniforms and land); home: the ground he was put on. Add `holder` to the scene
   constructor(world, home) {
     this.home = home.clone(); this.land = world.land; this.t = 0; this.pose = { ...REST };
-    this.nodes = Array.from({ length: NODES }, () => ({ p: V(), t: V(0, 0, 1), u: V(0, 1, 0), s: V(1, 0, 0) })); this.fat = 1; this.torn = 0; this.sick = 1; this.line = -1; this.hope = 0; this.rage = 0; this.flash = 0; this.hatched = 0; this.heat = null;
+    this.nodes = Array.from({ length: NODES }, () => ({ p: V(), t: V(0, 0, 1), u: V(0, 1, 0), s: V(1, 0, 0) })); this.fat = 1; this.torn = 0; this.sick = 1; this.line = -1; this.hope = 0; this.rage = 0; this.flash = 0; this.hatched = 0; this.heat = null; this.lag = 1;
     const c = (n, d) => ({ value: lit('broodkeeper-' + n, d) }), n = (v) => ({ value: v }), U0 = world.uniforms, vec = () => Array.from({ length: NODES }, () => new THREE.Vector4(0, 0, 0, 1));
     const both = { ...U0, ...markUniforms(U0), uGround: n(home.y), uSick: n(1), uHope: n(0), uFlash: n(0), uHot: { value: lit('hostile-broodkeeper', '#ff2f9e') } };
     const U = this.uniforms = { ...both, uP: n(vec()), uU: n(vec()), uRuff: n(0), uChest: n(0), uBeat: n(0), uHatch: n(0), uGape: n(0), uGlow: n(0), uHide: n(0), uRage: n(0), uLine: n(-1), uLidL: n(1), uLidR: n(1), uRimK: n(LOOK.num('broodkeeper-rim', 0.35)), uGazeL: n(V(1, 0, 0)), uGazeR: n(V(-1, 0, 0)),
@@ -210,21 +213,33 @@ export class BroodkeeperModel {
     const random = rng(77); this.tips = LIMBS.map(() => ({ o: V(), v: V(), p: V(), own: random(), fresh: true, big: 1 }));
     this.meshes = [this.mesh, this.leafMesh, this.weedMesh]; const off = LOOK.num('broodkeeper-detail', 2.4); for (const m of this.meshes) { const g = m.geometry, { far, full } = g.userData; m.onBeforeRender = (r, s, cam) => { const away = this.chest.distanceTo(_x.setFromMatrixPosition(cam.matrixWorld)) > off; g.setDrawRange(away ? 0 : far, away ? far : full); }; }      // (from far off, the light set)
     this.clumps = [];                                                 // the weed: { x, z (from his spot), tall (m), grown 0..1, own, sway: V (how far its top is off), turn }
-    this.chest = V(); this.eyeAt = V(); this.mouth = V(); this.eggsAt = V(); this.tailAt = V(); this.trail = [0, 1, 2, 3].map(() => ({ x: 0, v: 0 })); this.was = V(); this.wasYaw = 0; this.spin = 0; this.loose = true;
+    this.chest = V(); this.eyeAt = V(); this.mouth = V(); this.eggsAt = V(); this.tailAt = V(); this.trail = [0, 1, 2, 3].map(() => ({ x: 0, v: 0 })); this.was = V(); this.loose = true;
     this.gaze = [V(1, 0, 0), V(-1, 0, 0)]; this.reset();
   }
   dispose() { this.holder.removeFromParent(); for (const m of this.meshes) { m.geometry.dispose(); m.material.dispose(); } }
   ground(x, z) { return this.land.at(this.home.x + x, this.home.z + z) - this.home.y; }
   reset() { this.loose = true; for (const q of this.trail) q.x = q.v = 0; for (const t of this.tips) { t.fresh = true; t.big = 1; } this.update(0); }
 
-  // his spine, from `pose` (o): out from his chest both ways, turning a little at each point
+  // remember this moment of him
+  told(o, fresh) { const Q = this.past ||= { n: 0, t: new Float32Array(PAST), v: new Float32Array(PAST * TOLD.length), q: Array.from({ length: NODES }, () => new Float32Array(TOLD.length)) }; if (fresh) Q.n = 0; else if (Q.n && this.t - Q.t[(Q.n - 1) % PAST] < 1e-4) Q.n--; const i = Q.n++ % PAST; Q.t[i] = this.t; TOLD.forEach((name, k) => { Q.v[i * TOLD.length + k] = o[name]; }); }
+  unwind(n) { const Q = this.past; for (let i = 0; i < PAST; i++) Q.v[i * TOLD.length + P_] -= n; }
+  // what he was told `late` s ago, into `to`
+  then(late, to) { const Q = this.past, K = TOLD.length, at = this.t - late, first = max(0, Q.n - PAST); let i = Q.n - 1; while (i > first && Q.t[i % PAST] > at) i--; const a = i % PAST, b = min(Q.n - 1, i + 1) % PAST, k = b === a ? 0 : clamp((at - Q.t[a]) / (Q.t[b] - Q.t[a] || 1)); for (let q = 0; q < K; q++) to[q] = mix(Q.v[a * K + q], Q.v[b * K + q], k); return to; }
+
+  // his spine, from `pose` (o): out from his chest both ways, turning a little at each point, each later than the last
   spine(o) {
-    const N = this.nodes, t = this.t, [a, b, c, d] = this.trail; _e.set(-o.pitch, o.yaw, -o.roll); _r.setFromEuler(_e); const root = N[CHEST]; root.t.set(0, 0, 1).applyQuaternion(_r); root.u.set(0, 1, 0).applyQuaternion(_r); root.p.set(this.home.x + o.x, this.home.y + o.y, this.home.z + o.z);
+    const N = this.nodes, t = this.t, w = this.wave || 0, [a, b, c, d] = this.trail, Q = this.past.q, fast = min(1, this.speed || 0); _e.set(-o.pitch, o.yaw, -o.roll); _r.setFromEuler(_e); const root = N[CHEST]; root.t.set(0, 0, 1).applyQuaternion(_r); root.u.set(0, 1, 0).applyQuaternion(_r); root.p.set(this.home.x + o.x, this.home.y + o.y, this.home.z + o.z);
     const turned = (from, to, up, side) => { _t.copy(from.t); _u.copy(from.u); _s.crossVectors(_u, _t); const cu = cos(up), su = sin(up); to.t.copy(_t).multiplyScalar(cu).addScaledVector(_u, su); _x.copy(_u).multiplyScalar(cu).addScaledVector(_t, -su); const cs = cos(side), ss = sin(side); _z.copy(to.t); to.t.multiplyScalar(cs).addScaledVector(_s, ss); to.u.copy(_x); };
-    const bend = (i) => { let up = 0, side = 0; for (const B of BENDS) if (B.w[i]) { if (B.up) up += o[B.name] * B.w[i]; else side += o[B.name] * B.w[i]; } return [up, side]; };
-    for (let i = CHEST; i > 0; i--) { const [up, side] = bend(i - 1); turned(N[i], N[i - 1], up + 0.010 * o.swim * sin(t * 1.9 + i * 0.5), side + 0.012 * o.swim * sin(t * 1.3 + i * 0.4)); N[i - 1].p.copy(N[i].p).addScaledVector(_d.copy(N[i].t).add(N[i - 1].t).normalize(), STEP); }
-    for (let i = CHEST; i < NODES - 1; i++) { const [up, side] = bend(i), k = (i - CHEST) / (NODES - 1 - CHEST), late = i < 14 ? a : i < 17 ? b : i < 20 ? c : d; turned(N[i], N[i + 1], up + o.swim * 0.02 * (0.3 + k) * sin(t * 1.7 - k * 4) + this.dip * 0.05 * k, side + late.x * 0.12 + o.swim * 0.045 * (0.2 + k) * sin(t * 2.1 - k * 4.6)); N[i + 1].p.copy(N[i].p).addScaledVector(_d.copy(N[i].t).add(N[i + 1].t).normalize(), -STEP); }
-    for (let i = 0; i < NODES; i++) if (i !== CHEST) { const p = N[i].p, low = this.land.at(p.x, p.z) + girth(i / (NODES - 1), 2) * this.fat, d = p.y - low; if (d < LIE) p.y = low + LIE * Math.exp(d / LIE - 1); }      // (his tail and his snout lie along the ground, and don't go into it)
+    const bend = (i, q) => { let up = 0, side = 0; for (let k = 0; k < BENDS.length; k++) { const B = BENDS[k]; if (B.w[i]) { if (B.up) up += q[k] * B.w[i]; else side += q[k] * B.w[i]; } } return [up, side]; };
+    // no point of him goes into the ground: where one would, he bends along it
+    const clear = (i, from) => { const p = N[i].p, low = this.land.at(p.x, p.z) + girth(i / (NODES - 1), 2) * this.fat + LIE * (i === 0 || i === NODES - 1 ? 0.6 : 1); if (p.y >= low) return; const f = N[from].p, dy = clamp(low - f.y, -STEP, STEP), l = hypot(p.x - f.x, p.z - f.z) || 1e-4, k = sqrt(max(0, STEP * STEP - dy * dy)) / l; p.set(f.x + (p.x - f.x) * k, f.y + dy, f.z + (p.z - f.z) * k); };
+    for (let i = 0; i < NODES; i++) this.then(LATE[i] * this.lag, Q[i]);
+    for (let i = CHEST; i > 0; i--) { const k = (CHEST - i) / CHEST, [up, side] = bend(i - 1, Q[i - 1]); turned(N[i], N[i - 1], up + o.swim * 0.020 * sin(w * 0.9 + k * 3.4), side + o.swim * 0.026 * sin(w * 0.62 + k * 3.0)); N[i - 1].p.copy(N[i].p).addScaledVector(_d.copy(N[i].t).add(N[i - 1].t).normalize(), STEP); clear(i - 1, i); }
+    for (let i = CHEST; i < NODES - 1; i++) {
+      const k = (i - CHEST) / (NODES - 1 - CHEST), [up, side] = bend(i, Q[i + 1]), late = i < 14 ? a : i < 17 ? b : i < 20 ? c : d, was = Q[i], then = Q[i + 1]; turned(N[i], N[i + 1], up + then[P_] - was[P_] + o.swim * (0.055 + 0.03 * fast) * (0.35 + k) * sin(w - k * 4.2) + this.dip * 0.05 * k, side + then[Y_] - was[Y_] + late.x * 0.085 + o.swim * (0.085 + 0.06 * fast) * (0.25 + k) * sin(w * 1.23 - k * 4.8));
+      N[i + 1].p.copy(N[i].p).addScaledVector(_d.copy(N[i].t).add(N[i + 1].t).normalize(), -STEP); clear(i + 1, i);
+    }
+    for (let i = 0; i < NODES; i++) if (i !== CHEST) { const q = N[i]; q.t.copy(N[max(0, i - 1)].p).sub(N[min(NODES - 1, i + 1)].p).normalize(); q.u.addScaledVector(q.t, -q.u.dot(q.t)).normalize(); }
   }
   // a place on him in the world: u down him, x across, y up (m)
   on(u, x, y, to) { const f = clamp(u) * (NODES - 1), i = min(NODES - 2, floor(f)), k = f - i, A = this.nodes[i], B = this.nodes[i + 1]; _t.copy(A.t).lerp(B.t, k).normalize(); _u.copy(A.u).lerp(B.u, k).normalize(); _s.crossVectors(_u, _t); return to.copy(A.p).lerp(B.p, k).addScaledVector(_s, x * this.fat).addScaledVector(_u, y * this.fat); }      // (and leaves its way on, up and across in _t, _u, _s)
@@ -234,22 +249,23 @@ export class BroodkeeperModel {
   // Draw `pose`, dt later than the last time
   update(dt) {
     this.t += dt; const o = Object.assign(_o, this.pose), U = this.uniforms, N = this.nodes, t = this.t, wind = this.wind || (this.wind = V());
-    // what his tail trails: he turns, or goes sideways, and each piece of it follows, slower and further than the last
-    const fresh = this.loose; if (fresh) { this.was.set(o.x, o.y, o.z); this.wasYaw = o.yaw; this.spin = 0; this.dip = 0; }
-    if (dt > 0) { const w = Math.atan2(sin(o.yaw - this.wasYaw), cos(o.yaw - this.wasYaw)) / dt, vx = (o.x - this.was.x) / dt, vy = (o.y - this.was.y) / dt, vz = (o.z - this.was.z) / dt, across = vx * cos(o.yaw) - vz * sin(o.yaw), want = clamp(w * 0.55 + across * 2.6, -4.5, 4.5); this.dip += (clamp(-vy * 5, -3, 3) - this.dip) * (1 - exp(-6 * dt)); let to = want; const n = max(1, Math.ceil(dt / 0.008)), h = dt / n; this.trail.forEach((q, i) => { const s = (TAU * [2.6, 1.9, 1.5, 1.2][i]) ** 2, d = 2 * [0.6, 0.5, 0.42, 0.36][i] * sqrt(s); for (let k = 0; k < n; k++) { q.v += (s * (to - q.x) - d * q.v) * h; q.x += q.v * h; } to = q.x * 1.05; }); }
-    this.was.set(o.x, o.y, o.z); this.wasYaw = o.yaw; this.spine(o);
+    // what his tail trails: he goes sideways, and each piece of it follows, slower and further than the last
+    const fresh = this.loose; if (fresh) { this.was.set(o.x, o.y, o.z); this.dip = 0; }
+    if (dt > 0) { const vx = (o.x - this.was.x) / dt, vy = (o.y - this.was.y) / dt, vz = (o.z - this.was.z) / dt, across = vx * cos(o.yaw) - vz * sin(o.yaw), want = clamp(across * 2.6, -4.5, 4.5); this.dip += (clamp(-vy * 5, -3, 3) - this.dip) * (1 - exp(-6 * dt)); let to = want; const n = max(1, Math.ceil(dt / 0.008)), h = dt / n; this.trail.forEach((q, i) => { const s = (TAU * [2.6, 1.9, 1.5, 1.2][i]) ** 2, d = 2 * [0.6, 0.5, 0.42, 0.36][i] * sqrt(s); for (let k = 0; k < n; k++) { q.v += (s * (to - q.x) - d * q.v) * h; q.x += q.v * h; } to = q.x * 1.05; }); }
+    if (dt > 0) { const v = hypot(o.x - this.was.x, o.y - this.was.y, o.z - this.was.z) / dt; this.speed = (this.speed || 0) + (min(2, v) - (this.speed || 0)) * (1 - exp(-7 * dt)); this.wave = (this.wave || 0) + dt * (2.0 + 5.5 * this.speed + 1.4 * this.rage); }      // (the faster he goes and the angrier he is, the faster the wave down him)
+    this.was.set(o.x, o.y, o.z); this.told(o, fresh); this.spine(o);
     const heat = this.heat; N.forEach((q, i) => { U.uP.value[i].set(q.p.x, q.p.y, q.p.z, this.fat); U.uU.value[i].set(q.u.x, q.u.y, q.u.z, heat ? heat(i / (NODES - 1)) : 0); });
     this.chest.copy(N[CHEST].p); this.on(EYE, 0, 0.003, this.eyeAt); this.on(0, 0, 0, this.mouth); this.on(0.66, 0, -girth(0.66, 2), this.eggsAt); this.on(0.9, 0, 0, this.tailAt);
     U.uRuff.value = o.ruff; U.uChest.value = o.breath + 0.35 * sin(t * 1.6); U.uBeat.value = t * 34; U.uHatch.value = this.hatched; U.uGape.value = o.gape; U.uGlow.value = o.glow; U.uHide.value = clamp(o.hide); U.uRage.value = this.rage; U.uLine.value = this.line; U.uLidL.value = U.uLidR.value = o.eye;
     for (const W of [U, this.leaves]) { W.uSick.value = this.sick; W.uHope.value = this.hope; W.uFlash.value = this.flash; } U.uGazeL.value.copy(this.gaze[0]); U.uGazeR.value.copy(this.gaze[1]);
     this.leafy(dt, o, fresh); this.loose = false;
-    const S = this.mesh.geometry.boundingSphere; S.center.copy(N[12].p); let far = 0; for (const q of N) far = max(far, S.center.distanceTo(q.p)); S.radius = far + 0.07;
+    const S = this.mesh.geometry.boundingSphere; S.center.copy(N[12].p); let far = 0; for (const q of N) far = max(far, S.center.distanceTo(q.p)); S.radius = far + 0.1;
   }
   leafy(dt, o, fresh) {
     let { iAt, iTurn, iBend, iWhat } = this.inst[true]; const n = max(1, Math.ceil(dt / 0.012)), h = dt / n; let k = 0; const set = (a, x, y, z, w) => { a.array[k * 4] = x; a.array[k * 4 + 1] = y; a.array[k * 4 + 2] = z; a.array[k * 4 + 3] = w; };
     const S = this.leafMesh.geometry.boundingSphere; S.center.copy(this.home); let far = 0.3;
     LIMBS.forEach(([u, round, stalk, size, back], i) => {
-      const T = this.tips[i], c = cos(round), s = sin(round), gone = this.torn && TORN.includes(i) ? this.torn : 0; T.big = (1 - gone) * (1 - 0.999 * clamp(o.up)); const long = (stalk + size * 0.9) * 0.1 * o.leaf * T.big * 1.05; this.on(u, c * girth(u, 1) * 0.9, s * girth(u, 2) * 0.9, _p);
+      const T = this.tips[i], c = cos(round), s = sin(round), gone = this.torn && TORN.includes(i) ? this.torn : 0; T.big = (1 - gone) * (1 - 0.999 * clamp(o.up)); const long = (stalk + size * 0.9) * 0.1 * SIZE * o.leaf * T.big * 1.05; this.on(u, c * girth(u, 1) * 0.9, s * girth(u, 2) * 0.9, _p);
       // which way it stands: out from him, leaning back; laid flat along him; or (hidden: o.up) none of it: then he is `self`, a clump among the clumps
       const wide = 1 + 0.35 * o.spread; _d.copy(_s).multiplyScalar(c * wide).addScaledVector(_u, s).addScaledVector(_t, -back * 0.5 * (1 - 0.6 * o.spread) - 2.6 * o.flat).normalize();
       _x.copy(_t).addScaledVector(_d, -_t.dot(_d)); if (_x.lengthSq() < 1e-4) _x.copy(_s); _x.normalize(); _z.crossVectors(_x, _d); _m.makeBasis(_x, _d, _z); _r.setFromRotationMatrix(_m);
