@@ -596,12 +596,12 @@ class Reef {
   }
   swim(dt, P, speed) {
     const { fish, p, land, B, tide } = this, D = this.far(P), here = D < p.r + 0.3; this.calm = speed > 0.22 ? 0 : this.calm + dt; let out = 0; for (const f of fish) if (f.state === 'look') out++;
-    if (here && !this.inside) this.scare(P.x, P.z, 1.1); this.inside = here;      // (it has waded in)
+    if (here && !this.inside) this.scare(P.x, P.z, 0.55); this.inside = here;      // (it has waded in: those near it go; the others have only seen it)
     for (const f of fish) {
       const dx = f.x - P.x, dz = f.z - P.z, d = Math.hypot(dx, dz) || 1e-3; f.t -= dt; let quick = 0.13, look = false;
       if (speed > 0.3 && d < 0.34) this.hide(f, P.x, P.z);
       if (f.state === 'hide') {
-        quick = 0.95; if (f.t <= 0 && (!here || this.calm > 0.9)) { if (here && d > 0.3 && out < Math.min(4, 1 + this.calm * 0.7)) { f.state = 'look'; f.t = B(3, 6.5); out++; } else if (here) f.t = B(0.3, 0.9); else { f.state = 'roam'; f.t = 0; } }
+        quick = 0.95; if (f.t <= 0 && (!here || this.calm > 0.9 || d > 0.6)) { if (here && this.calm > 0.9 && d > 0.3 && out < Math.min(4, 1 + this.calm * 0.7)) { f.state = 'look'; f.t = B(3, 6.5); out++; } else if (here && d <= 0.6) f.t = B(0.3, 0.9); else { f.state = 'roam'; f.t = 0; } }
       } else if (f.state === 'look') {
         const a = Math.atan2(dz, dx) + 0.25 * Math.sin(f.t * 0.7 + f.own * 9), r = 0.42 + 0.12 * f.own, X = P.x + Math.cos(a) * r, Z = P.z + Math.sin(a) * r, k = Math.min(1, p.r / Math.hypot(X - p.x, Z - p.z)); f.gx = p.x + (X - p.x) * k; f.gz = p.z + (Z - p.z) * k; f.gy = P.y + 0.05 + 0.09 * f.own + 0.012 * Math.sin(f.t * 1.7); quick = 0.16; look = d < r + 0.12;
         if (f.t <= 0 || !here) { f.state = 'roam'; f.t = 0; }
@@ -648,7 +648,7 @@ class Reef {
   live(dt, view, P, away) {
     const step = Math.hypot(P.x - this.last.x, P.z - this.last.z), speed = step > 0.4 ? 0 : step / dt, here = this.far(P) < this.p.r + 0.25; this.last.copy(P);
     if ((this.slow -= dt) <= 0) {
-      this.slow = 0.1; for (const e of view.bugs) if (!e.dead && !e.proxy && this.far(e.pos) < this.p.r + 0.9) { this.hit(e.pos.x, e.pos.z, 0.24 + e.r, 1.6, 0.35); this.scare(e.pos.x, e.pos.z, 0.38); this.calm = 0; for (const c of this.clams) if (Math.hypot(c.it.x - e.pos.x, c.it.z - e.pos.z) < 0.2) this.snap(c); }
+      this.slow = 0.1; for (const e of view.foes) if (this.far(e.pos) < this.p.r + 0.9) { this.hit(e.pos.x, e.pos.z, 0.24 + e.r, 1.6, 0.35); this.scare(e.pos.x, e.pos.z, 0.38); this.calm = 0; for (const c of this.clams) if (Math.hypot(c.it.x - e.pos.x, c.it.z - e.pos.z) < 0.2) this.snap(c); }
       if (this.woken) for (const it of this.items) if (it.awake < 1) { const a = this.ctx.awakeAt(it.x, it.z); if (it.awake < 0.5 && a >= 0.5) this.spawn(it, 7); it.awake = a; }
     }
     if (away) return;
@@ -667,6 +667,7 @@ class Reef {
     this.beadMesh.geometry.instanceCount = n; if (n) { upload(A, n * 4); upload(C, n * 4); }
     if (dt > 0) for (const c of this.clams) if (c.open > 0.15) view.glow.hold(_at.set(c.it.x, c.it.y + c.it.wide * 0.6, c.it.z), this.clamGlow, c.it.wide * 2.6, 0.07 * c.open);
   }
+  living(add) { for (const f of this.fish) add('fish', f.x, f.y, f.z, f.state !== 'hide'); for (const { it } of this.stars) add('starfish', it.x, it.y, it.z, false); for (const { it, held } of this.clams) add('clam', it.x, it.y, it.z, held > 2.5); }
   wake() { this.woken = true; }
   sleep() { this.woken = false; for (const it of this.items) it.awake = this.ctx.awakeAt(it.x, it.z); this.reset(); }
   reset() { for (const a of [this.shut, this.hold, this.front, this.sick]) a.fill(0); for (const w of this.waves) w.on = false; for (const b of this.beads) b.t = b.life; for (const c of this.clams) { c.held = 0; c.open = 0.9; } for (const f of this.fish) { f.state = 'roam'; f.t = 0; f.sick = 0; } this.still = this.walked = 0; this.calm = 9; this.inside = false; }

@@ -60,14 +60,14 @@ story('shore/the-sleeper-stirs', {
 });
 
 story('shore/the-shy-go-in', {
-  about: 'One of the Shy, in a hole of a salt tower, is in as soon as the jelly comes by, stays in while it is there, and comes out again when it has been gone a while. One further off does not mind.',
+  about: 'One of the Shy, in a hole of a salt tower, is in as soon as the jelly is close, stays in while it is there, and looks out again a moment after it has gone. One further off does not mind.',
   shore: true,
   setup: quiet,
   play() {
     const { folk } = salts(), { at, home } = shore().land, out = (i) => folk.out.array[i * 2], far = ([x, y, z]) => Math.hypot(p[0] - x, p[1] - y, p[2] - z), low = folk.homes.map(({ p: q, d }, i) => ({ i, up: q[1] - at(q[0] + d[0] * 0.2, q[2] + d[2] * 0.2) })).sort((a, b) => a.up - b.up)[0].i, { p, d } = folk.homes[low];
-    const other = folk.homes.map((h, i) => ({ i, d: far(h.p) })).sort((a, b) => b.d - a.d)[0].i, away = () => stand(home.sx * 2.78, home.sz * 2.78);
-    away(); step(420); const before = out(low); stand(p[0] + d[0] * 0.16, p[2] + d[2] * 0.16); step(20); const by = out(low), calm = out(other); step(120); const still = out(low); away(); step(420);
-    return ok(before > 0.95 && by < 0.05 && still < 0.05 && calm > 0.95 && out(low) > 0.95, { before, by, still, calm, after: out(low), homes: folk.homes.length });
+    const other = folk.homes.map((h, i) => ({ i, d: far(h.p) })).sort((a, b) => b.d - a.d)[0].i, away = () => stand(home.sx * 2.78, home.sz * 2.78), most = (i, n) => { let m = 0; step(n, () => { m = Math.max(m, out(i)); }); return m; };      // (now and then one draws in by itself)
+    away(); step(240); const before = most(low, 180); stand(p[0] + d[0] * 0.16, p[2] + d[2] * 0.16); step(20); const by = out(low); let calm = 0; const still = most(low, 180); calm = most(other, 180); away(); const after = most(low, 420);
+    return ok(before > 0.95 && by < 0.05 && still < 0.05 && calm > 0.95 && after > 0.95, { before, by, still, calm, after, homes: folk.homes.length });
   },
 });
 

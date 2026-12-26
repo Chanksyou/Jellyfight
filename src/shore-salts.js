@@ -11,7 +11,7 @@
 //   lids, and `sleeper.body` all of them. Then `sleeper.pose()`.
 //
 // The towers have come up round old springs, in twos and threes, some grown together into an arch. In their holes sit small crystals, or one of the Shy, which is
-// in before the jelly gets there and out again when it has gone.
+// in just before the jelly gets there and out again a moment after; left alone it draws in now and then, and looks out again.
 //
 // The Stopped are jellies like the player's, caught mid-swim in blocks of clear salt. There is no jelly in there to draw: the block's shader bends the eye's
 // ray at the face it goes in by, and follows it (STOPPED), so what is inside shifts against the surface as the camera moves. Come close to one, and a light
@@ -630,9 +630,9 @@ class Shy {
   update(dt, p, bugs) {
     const { homes, wait, out } = this, n = homes.length, o = out.array; this.turn = (this.turn + 1) % 6;
     for (let i = 0; i < n; i++) {
-      const h = homes[i].p; let near = (p.x - h[0]) ** 2 + (p.y + 0.05 - h[1]) ** 2 + (p.z - h[2]) ** 2 < 0.1;
+      const h = homes[i].p; let near = (p.x - h[0]) ** 2 + (p.y + 0.05 - h[1]) ** 2 + (p.z - h[2]) ** 2 < 0.05;
       if (!near && i % 6 === this.turn) for (const e of bugs) if (!e.dead && (e.pos.x - h[0]) ** 2 + (e.pos.y - h[1]) ** 2 + (e.pos.z - h[2]) ** 2 < 0.04) near = true;
-      if (near) wait[i] = 1.6 + 3 * o[i * 2 + 1]; else wait[i] -= dt;
+      if (near) wait[i] = 0.9 + 1.8 * o[i * 2 + 1]; else if ((wait[i] -= dt) < -5 - 11 * o[i * 2 + 1]) wait[i] = 0.5;      // (left alone they draw in now and then, and look out again)
       const to = wait[i] > 0 ? 0 : wait[i] > -1.4 ? 0.55 : 1; o[i * 2] += (to - o[i * 2]) * min(1, dt * (to ? 3.5 : 16));
     }
     out.needsUpdate = true;
@@ -876,6 +876,7 @@ export function buildSalts(ctx) {
         worn[i] = awake; answer[i] = ANSWER * smooth(0, 1.2, b.t) * (1 - smooth(1.4, 3.8, b.t)) + KEPT * awake * (0.85 + 0.15 * sin(sleeper.t * 0.9 + i * 2));
       }
     },
+    living(add) { folk.homes.forEach(({ p }, i) => { const out = folk.out.array[i * 2]; if (out > 0.5) add('Shy', ...p, out < 0.95); }); },
     wake(i) { coming[i] = true; },
     sleep() { sleeper.sleep(); coming.fill(false); for (const b of stopped) { b.t = 9; b.rest = 0; b.armed = true; } },
   };
