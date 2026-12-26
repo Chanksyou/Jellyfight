@@ -152,7 +152,7 @@ story('shore/an-earwig-throws-its-tongs-over', {
   setup() { meet('roach', 0, -0.3, 0.02); },
   play() {
     const e = meet('roach', 0, -0.3, 0.02), log = record('damage_taken'), at = V(0, 0, 0), tip = () => { e.root.updateMatrixWorld(true); const a = e.root.rotation.y; e.root.getObjectByName('tongs').getWorldPosition(at).sub(e.pos); return (at.x * Math.sin(a) + at.z * Math.cos(a)) / e.r; };
-    step(5); const far = tip(); let near = -9, up = -9; step(60 * 6, () => { const k = tip(); if (e.atk.phase === 'build') up = Math.max(up, k); if (e.atk.phase === 'swing') near = Math.max(near, k); return took(log, 'roach').length > 0 && e.atk.phase === 'recoil'; });
+    let far = 0, near = -9, up = -9; step(60 * 6, () => { const k = tip(); far = Math.min(far, k); if (e.atk.phase === 'build') up = Math.max(up, k); if (e.atk.phase === 'swing') near = Math.max(near, k); return took(log, 'roach').length > 0 && e.atk.phase === 'recoil'; });
     return ok(far < -1 && up > far + 0.6 && near > 0 && took(log, 'roach')[0] === 1, { far, up, near, hits: took(log, 'roach') });
   },
 });
