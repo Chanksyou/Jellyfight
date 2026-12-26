@@ -452,7 +452,7 @@ const worldsOpen = () => LIGHT_OPEN && stage.id === 1 && (wildAct() < 2 || stray
 async function loadWorlds() {
   if (worlds) return worlds;
   const { WorldPicker } = await import('./world-pick.js');
-  if (!worlds) { worlds = new WorldPicker(renderer, { calm: () => juice.calm || fx.reducedMotion.matches, look: () => state.look }); worlds.mount(ui); window.worlds = worlds; }
+  if (!worlds) { worlds = new WorldPicker(renderer, { calm: () => juice.calm || fx.reducedMotion.matches }); worlds.mount(ui); window.worlds = worlds; }
   return worlds;
 }
 const picking = () => picker.isOpen || !!worlds?.isOpen;   // a pick screen covers the whole game

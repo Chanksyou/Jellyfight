@@ -9,7 +9,6 @@ import { LOOK } from './look.js';
 import { sfx } from './sfx.js';
 import { icon } from './icons.js';
 import { drawToCard } from './pick-auras/painter.js';
-import { portraitLayers, freePortraitLayers } from './jelly-portrait.js';
 import { PLATES, VERTEX, FRAGMENT } from './world-pick-shader.js';
 
 // every word on the screen
@@ -79,9 +78,9 @@ const CSS = `
 `;
 
 export class WorldPicker {
-  // renderer: the game's. calm: Reduce effects is on. look(): the player's jelly
-  constructor(renderer, { calm = () => false, look = () => null } = {}) {
-    Object.assign(this, { renderer, calm, look });
+  // renderer: the game's. calm: Reduce effects is on.
+  constructor(renderer, { calm = () => false } = {}) {
+    Object.assign(this, { renderer, calm });
     this.scene = new THREE.Scene(); this.camera = new THREE.OrthographicCamera();
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.scene.add(this.quad);
     this.eye = new THREE.Vector2(); this.aim = new THREE.Vector2(); this.raf = 0; this.time = 0; this.turn = 0;
@@ -125,7 +124,7 @@ export class WorldPicker {
     for (const c of this.cards) {
       const P = PLATES[c.id], u = (value) => ({ value });
       const mat = c.mat = new THREE.ShaderMaterial({ name: `world card ${c.id}`, vertexShader: VERTEX, fragmentShader: FRAGMENT[c.id], depthTest: false, depthWrite: false,
-        uniforms: { uColor: u(null), uDepth: u(null), uBug: u(null), uJelly: u(null), uHasJelly: u(0), uTime: u(0), uWake: u(0.7), uPush: u(0), uNear: u(P.near), uTan: u(Math.tan(P.fov * Math.PI / 360)), uEye: u(new THREE.Vector2()), uMid: u(new THREE.Vector2(...P.mid)), uCrop: u(new THREE.Vector4(0, 0, 1, 1)), uBell: u(new THREE.Vector4(...(P.bell || [0, 0, 1, 1]))), uBellAt: u(P.bellAt || 1) } });
+        uniforms: { uColor: u(null), uDepth: u(null), uBug: u(null), uTime: u(0), uWake: u(0.7), uPush: u(0), uNear: u(P.near), uTan: u(Math.tan(P.fov * Math.PI / 360)), uEye: u(new THREE.Vector2()), uMid: u(new THREE.Vector2(...P.mid)), uCrop: u(new THREE.Vector4(0, 0, 1, 1)), uBell: u(new THREE.Vector4(...(P.bell || [0, 0, 1, 1]))), uBellAt: u(P.bellAt || 1) } });
       this.quad.material = mat;
       const R = this.renderer, was = R.getRenderTarget(); let built;
       try { R.setRenderTarget(null); built = Promise.resolve(R.compileAsync?.(this.scene, this.camera)).catch(() => {}); } finally { R.setRenderTarget(was); }
@@ -141,7 +140,6 @@ export class WorldPicker {
       if (c.mat) { for (const k of ['uColor', 'uDepth', 'uBug']) c.mat.uniforms[k].value?.dispose(); c.mat.dispose(); }
       c.mat = null; c.ready = c.drawn = false; c.canvas.classList.remove('lit');
     }
-    freePortraitLayers();
   }
 
   open({ onPick, onBack }) {
@@ -238,7 +236,6 @@ export class WorldPicker {
     const u = c.mat.uniforms, want = w / h, plate = 4 / 3, room = 0.95;   // (a little of the picture is kept back at its edges, for the eye to move into)
     const cw = room * Math.min(1, want / plate), ch = room * Math.min(1, plate / want);
     u.uCrop.value.set((1 - cw) / 2, (1 - ch) * (want > plate ? 0.42 : 0.5), cw, ch);
-    try { u.uJelly.value = portraitLayers(R, this.look(), { room: LOOK.num('pick-portrait-room', 1.3) }).color.texture; u.uHasJelly.value = 1; } catch { u.uHasJelly.value = 0; }
     u.uTime.value = t; u.uWake.value = still ? 0.8 : c.wake; u.uPush.value = still ? 0 : c.push;
     const sway = LOOK.num('worlds-sway', 0.05);
     if (still) u.uEye.value.set(0, 0); else u.uEye.value.set(sway * (0.6 * Math.sin(t * 0.33 + (c.id === 'wild' ? 2 : 0)) + 1.3 * this.eye.x), sway * 0.6 * (0.5 * Math.sin(t * 0.27) + this.eye.y));
