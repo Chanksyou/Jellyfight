@@ -1,6 +1,7 @@
 // Stories: the Sourmere itself (src/mire.js, its land, plants, water and the Underbell), played on bog number 7. What bites is in ./mire-hazards.js. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 import { G, V, cameraOnHills, fresh, ok, record, sim, spawn, step, story, tp } from './kit.js';
 import { PLAYER } from '../events.js';
+import { CONTENT } from '../content.js';
 import { CORRUPT_LOOKS } from '../enemies.js';
 import { LOOK } from '../look.js';
 import { cut, lost } from '../jungle-land.js';
@@ -102,7 +103,7 @@ story('mire/its-plants-answer-light', {
 });
 
 story('mire/act-2s-bugs-come-out-here', {
-  about: "A night in the bog sends act 2's four bugs and no others, at the Health of a run's first act.",
+  about: "A night in the bog sends act 2's four bugs and no others, at the Health they have in the apartment's act 2 (twice what content/enemies.kdl says).",
   mire: true,
   setup() { fresh({ waves: true, bubbles: false, lash: false, elites: false }); mire().hazards.reset(); },
   play() {
@@ -114,7 +115,7 @@ story('mire/act-2s-bugs-come-out-here', {
       step(60 * 12, look); for (let i = 0; at === 130 && seen.size < act2.length && i < 12; i++) { enemies.clear(); step(60 * 12, look); }   // (which one comes next is a roll, and none come while the bog is full)
     }
     enemies.clear();
-    return ok([...seen.keys()].sort().join() === act2.join() && run.stage.toughness < 1, { seen: Object.fromEntries(seen), toughness: run.stage.toughness });
+    return ok([...seen.keys()].sort().join() === act2.join() && [...seen].every(([id, hp]) => hp === CONTENT.enemies[id].hp * 2), { seen: Object.fromEntries(seen), toughness: run.stage.toughness });
   },
 });
 

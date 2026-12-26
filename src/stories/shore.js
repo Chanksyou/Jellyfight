@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { G, V, cameraOnHills, fresh, ok, record, sim, spawn, step, story, tp } from './kit.js';
 import { PLAYER } from '../events.js';
+import { CONTENT } from '../content.js';
 import { LOOK } from '../look.js';
 import { CELL, HALF, N, PLAY, rng } from '../jungle-land.js';
 import { makeShore } from '../shore-land.js';
@@ -26,6 +27,16 @@ story('shore/off-unless-asked', {
     step(30); run.t = run.duration + 1; step(120);
     const kept = localStorage.getItem('jellyrun.run');
     return ok(read[0] === null && read[1] === 1 && read[2] === null && read[3] === null && run.dev && run.phase === 'intro' && run.stage.boss.kind === 'stillclaw' && run.stage.spots.length >= 8 && kept === null, { read, dev: run.dev, phase: run.phase, spots: run.stage.spots.length, kept });
+  },
+});
+
+story('shore/health-is-act-3s', {
+  about: 'The Paleshore\'s bugs have the Health they have in the apartment\'s act 3, and its Elites and its Boss the Health their act is meant to have.',
+  shore: true,
+  setup() { fresh(); },
+  play() {
+    const { run } = G(), S = run.stage, elites = run.elites.list.map((e) => [e.kind, e.maxHp]);
+    return ok(S.night === 3 && S.toughness === 3 && elites.length === 3 && elites.every(([k, hp]) => hp === Math.round(CONTENT.elites[k].hp * 2.25)) && S.bossHp === undefined, { toughness: S.toughness, elites });
   },
 });
 
