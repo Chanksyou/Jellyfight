@@ -392,7 +392,7 @@ class Jungle {
       const S = this.here(x, z);
       spots.push({ at: [x, at(x, z), z], label: S.pool < 0.4 ? 'by a pool' : S.heart < 0.5 ? 'by a Heartroot' : S.low < -0.05 ? 'on high ground' : S.thick > 0.6 ? 'in the ferns' : 'in a clearing', area: `${x > 0 ? 'east' : 'west'} ${z > 0 ? 'south' : 'north'}` });
     }
-    const { id, clock, music, track, treasures, toughness, power, xpMult, eliteHp } = STAGE1, { start } = this, duration = 300;   // (its Boss comes at 5:00)
+    const { id, duration, clock, music, track, treasures, toughness, power, xpMult, eliteHp } = STAGE1, { start } = this;
     return {
       id, duration, clock, music, track, treasures, toughness, power, xpMult, eliteHp,
       name: 'The Living Jungle', subtitle: 'A test world', rooms: ['Jungle'], parts: [],
@@ -413,7 +413,7 @@ class Jungle {
     };
   }
 
-  // the Boss: the Tanglecrown (tanglecrown.js), fought in its Hollow (jungle-hollow.js). At 5:00 roots burst out of the ground
+  // the Boss: the Tanglecrown (tanglecrown.js), fought in its Hollow (jungle-hollow.js). At the night's end roots burst out of the ground
   // wherever the jelly is, grab it and drag it under (pull, run.js updateBossIntro), the screen goes black, and it wakes in there
   bossBlock() {
     const H = this.hollow, C = H.center, y = H.y;

@@ -9,6 +9,10 @@ import { LOOK } from '../look.js';
 import { readExperiments } from '../experiments.js';
 import { FOOTING, HALF, cliffs, cut, lost, makeLand } from '../jungle-land.js';
 import { SAVE_KEY, keepRun, keptRun } from '../stages.js';
+import { STAGE1 } from '../stage1.js';
+import { STAGE2 } from '../stage2.js';
+import { STAGE3 } from '../stage3.js';
+import { STAGE4 } from '../stage4.js';
 import { SHARED, wake } from '../jungle-shader.js';
 import { PLANTS, RICH, RICH_PLANTS } from '../jungle-plants.js';
 import { along } from '../jungle-trails.js';
@@ -1158,5 +1162,17 @@ story('jungle/its-noise-has-no-edge', {
       let all = 0; for (let k = 0; k < n; k++) all += step(k) / n; seams.push(+(step(n - 1) / all).toFixed(2));
     }
     return ok(seams.every((s) => s < 1.6), { seams });
+  },
+});
+
+// each new act is as long as its apartment act, and fills up at its pace
+for (const [world, A, night] of [['jungle', STAGE1, 260], ['mire', STAGE2, 260], ['shore', STAGE3, 260], ['coast', STAGE4, 180]]) story(`${world}/timed-like-act-${A.id}`, {
+  about: `Its Boss comes after ${night} s, as in the apartment's act ${A.id} (there the stage door opens, in act 4), and not before; its clock, its Treasures' times, how many bugs come and the XP they drop are that act's too.`,
+  [world]: true,
+  setup() { fresh({ bubbles: false, lash: false, elites: false }); },
+  play() {
+    const { run } = G(), S = run.stage, same = ['duration', 'clock', 'bugs', 'xpMult', 'treasures'].filter((k) => JSON.stringify(S[k]) !== JSON.stringify(A[k]));
+    run.t = night - 1; step(30); const before = run.phase; step(60);
+    return ok(!same.length && S.duration === night && before === 'explore' && run.phase === 'intro', { differs: same, night: S.duration, before, after: run.phase });
   },
 });

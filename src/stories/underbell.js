@@ -175,7 +175,7 @@ ubStory('fits-a-phone', 'On a phone she never fills the screen: through each par
   return ok(!bad.length, { bad, ...out });
 });
 
-ubStory('in-the-boss-picker', 'The dev tools\' Fight boss list offers her once, beside the apartment\'s Bosses, and picking her starts a fresh run at her arrival, with no wait for 5:00.', () => {
+ubStory('in-the-boss-picker', 'The dev tools\' Fight boss list offers her once, beside the apartment\'s Bosses, and picking her starts a fresh run at her arrival, with no wait for the night\'s end.', () => {
   fresh(); const { run } = G(), picks = run.bossChoices(), hers = picks.filter((p) => p.world === 'mire'); run.startBossFight(hers[0]); const intro = run.phase === 'intro', secs = step(60 * 12, () => run.phase === 'boss') / 60;
   return ok(hers.length === 1 && hers[0].name.startsWith(run.stage.boss.name) && picks.some((p) => p.name === 'The Vacuum (boss, act 1)') && intro && run.phase === 'boss' && !!run.boss, { hers: hers.map((p) => p.name), intro, phase: run.phase, secs });
 });
