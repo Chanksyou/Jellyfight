@@ -164,6 +164,21 @@ hold('the-view-looks-over-the-columns', "Its fight is seen from low, so that it 
   return ok(got.length && got.every(([d, , y]) => d > 0.3 && y > -0.95) && got.some(([, p]) => p > V.pitch + 0.04) && jump < 0.25, say({ got, jump }));
 });
 
+// is there room for the jelly at (x, z) on the top of its rock, nothing standing in it?
+const free = (B, x, z) => { const at = (p, q) => B.ground(B.home.x + p, B.home.z + q), y = at(x, z); return abs(y - B.home.y) < 0.06 && Array.from({ length: 8 }, (_, i) => i * PI / 4).every((a) => at(x + sin(a) * 0.05, z + cos(a) * 0.05) - y < 0.06); };
+hold('the-view-gets-out-from-under-the-high-rock', 'The high rock beside its ground leans out over whoever stands close under it. Stand there with your back to it and the view goes overhead and out over the open ground: it never sits right on you, and you stay in the picture.', () => {
+  const e = startHoldfast(null, { at: [0, 0.5] }), B = e.brain, { tpc, player } = G(), P = player.position, near = []; let views = 0, out = 0; e.cool = 1e9;
+  for (let z = -0.8; z < 0.91; z += 0.085) { let x = 1; while (x > 0.4 && !free(B, x, z)) x -= 0.02; if (x <= 0.4) continue; for (const yaw of [0.3, 0.5, 0.7]) { tpc.yaw = yaw * PI; put(e, x, z); tpc.snapTo(P); for (let i = 0; i < 2; i++) { step(1); put(e, x, z); } views++; near.push(tpc.camera.position.distanceTo(P)); tpc.camera.updateMatrixWorld(); const at = P.clone().project(tpc.camera); if (max(abs(at.x), abs(at.y)) > 0.95) out++; } }
+  return ok(views > 20 && min(...near) > 0.5 && !out, say({ views, near: min(...near), bad: near.filter((d) => d < 0.5).length, out }));
+});
+
+hold('the-view-eases-back-under-the-high-rock', 'When the fight ends with you under the leaning high rock, the view eases back to your own without a jump.', () => {
+  const out = []; for (const z of [-0.45, 0.05, 0.25, 0.5]) {
+    const e = startHoldfast(null, { at: [0, 0.5] }), B = e.brain, { tpc, player } = G(), P = player.position; e.cool = 1e9; let x = 1; while (x > 0.4 && !free(B, x, z)) x -= 0.02; tpc.yaw = PI / 2; for (let i = 0; i < 90; i++) { put(e, x, z); step(1); } const slid = tpc.slide, k = tpc.fightK; const view = B.camera; B.camera = null; let jump = 0, was = null, n = 0;
+    for (; n < 300 && tpc.fightK; n++) { put(e, x, z); step(1); if (was) jump = max(jump, tpc.camera.position.distanceTo(was)); was = tpc.camera.position.clone(); } for (let i = 0; i < 3; i++) { put(e, x, z); step(1); jump = max(jump, tpc.camera.position.distanceTo(was)); was = tpc.camera.position.clone(); } out.push({ x, z, slid, k, n, jump, still: !!tpc.fight }); B.camera = view; }
+  return ok(out.some((o) => o.slid > 0.1) && out.every((o) => o.k > 0.8 && o.jump < 0.22 && !o.still), say(out));
+});
+
 hold('moves-like-one-body', 'Its hips come round after its shoulders and its tail after those, it looks at you with one eye and then the other, it blinks, a hit goes through it, and on Reduce effects a hit does not rock it.', () => {
   const e = startHoldfast(null, { at: [0, 0.6] }), B = e.brain, M = B.model; let sides = new Set(), shut = 0, late = 0, whip = 0; B.turnAt = 0; for (let i = 0; i < 60 * 14; i++) { const a = i / 60 * 0.8; put(e, sin(a) * 0.6, cos(a) * 0.6); step(1); if (abs(M.pose.hyaw) > 0.25) sides.add(Math.sign(M.pose.hyaw)); if (M.pose.lids < 0.3) shut++; late = max(late, abs(Math.atan2(sin(M.hips.yaw - B.yaw), cos(M.hips.yaw - B.yaw)))); whip = max(whip, abs(M.links[7].av)); }
   const rock = (calm) => { const f = startHoldfast(null, { at: [0, 0.6] }), q = f.brain; step(60); const was = juice.calm; juice.calm = calm; let most = 0; f.damage(20); for (let i = 0; i < 20; i++) { step(1); most = max(most, abs(q.tip.x) + abs(q.lean.x), abs(q.model.pose.roll)); } const roll = abs(q.model.pose.roll); juice.calm = was; return [most, roll, f.brain.model.pose.pitch]; };
