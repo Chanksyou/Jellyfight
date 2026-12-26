@@ -135,7 +135,7 @@ function compile(shader) {
       { float a = wildAt.x, s = wildFx.w;
         transformed += s * (vec3(sin(wildT * 1.3 + a + position.y * 7.0), 0.45 * sin(wildT * 1.7 + a * 1.7), cos(wildT * 1.1 + a * 1.3 + position.x * 7.0)) + wildDrift); }
       vWild = vec4(wildFx.x * (1.0 - wildAt.y * (0.5 + 0.5 * sin(wildT * 1.5 + wildAt.x * 2.0))), wildFx.yz, 1.0);`);
-  if (!this.transparent) shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(1.0, roughnessFactor, vColor.a);');
+  if (!this.userData.clear) shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(1.0, roughnessFactor, vColor.a); diffuseColor.a = opacity;');
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', '#include <common>\nvarying vec4 vWild; varying vec3 vWildP;' + NACRE)
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
@@ -146,7 +146,7 @@ function compile(shader) {
 }
 const material = (clear, wild) => {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, side: THREE.DoubleSide, transparent: clear, depthWrite: !clear, forceSinglePass: true });
-  m.userData.wild = wild;
+  m.userData.wild = wild; m.userData.clear = clear;      // (a Mirage makes a solid one see-through too: matte is not how solid it is)
   m.onBeforeCompile = compile; m.customProgramCacheKey = () => (clear ? 'wild-clear' : 'wild');
   return m;
 };
