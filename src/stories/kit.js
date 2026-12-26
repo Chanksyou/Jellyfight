@@ -1009,7 +1009,7 @@ export function bellFight({ hurt = false, part = 1, ...more } = {}) {
 const BELL_PART = { rank: 2, among: 2, toll: 3, drowned: 3, undertow: 3, longwave: 3, swallow: 3 };
 // the jelly held at (x, z), and one of its attacks begun, itself `d` m the other way from the middle (parts 1 and 2)
 export function startBell(name, { x = 0, z = 0.9, d = 0.7, part = BELL_PART[name] || 1, B = bellFight({ part }) } = {}) {      // (`B`: the same fight again, not a new one)
-  B.waves.clear(); B.last = {}; if (part < 3) { const r = Math.hypot(x, z) || 1; B.at.set(-x / r * d, B.y0, -z / r * d); B.model.face = Math.atan2(x - B.at.x, z - B.at.z); } tp(x, B.y0 + 0.01, z); holdJelly(); B.go(name); return B;
+  B.waves.clear(); B.callOff(); B.arms.clear(); B.last = {}; if (part < 3) { const r = Math.hypot(x, z) || 1; B.at.set(-x / r * d, B.y0, -z / r * d); B.model.face = Math.atan2(x - B.at.x, z - B.at.z); } tp(x, B.y0 + 0.01, z); holdJelly(); B.go(name); return B;
 }
 Object.assign(EVERY_ATTACK.coast ||= {}, {
   // the Boss, the Farbell (farbell.js; checked by coast/farbell-every-attack-warns). What it throws is Shots, by itself and from the crowd
