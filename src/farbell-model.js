@@ -25,7 +25,7 @@ import { rng, smooth } from './jungle-land.js';
 import { SHARED, lit } from './jungle-shader.js';
 import { hostile } from './vfx.js';
 
-const { sin, cos, exp, min, max, sqrt, abs, hypot, floor, atan2, PI } = Math, TAU = PI * 2, f = (x) => x.toFixed(4);
+const { sin, cos, exp, min, max, sqrt, abs, hypot, floor, sign, atan2, PI } = Math, TAU = PI * 2, f = (x) => x.toFixed(4);
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (x, a = 0, b = 1) => max(a, min(b, x)), mix = (a, b, k) => a + (b - a) * k, wrap = (a) => atan2(sin(a), cos(a));
 const XYZ = ['x', 'y', 'z'], _a = V(), _b = V(), _c = V(), _d = V(), _g = V(), _o = V(), _t = V(), _x = V(), _y = V(), _z = V(), UP = V(0, 1, 0), _q = new THREE.Quaternion(), _r = new THREE.Euler();
 const NETTLE = SPECIES.nettle, R = NETTLE.R, P = [...NETTLE.profile].reverse(), CROWN = P[0][1] * R;     // (its own units: 1 is its height, 0 the middle of its bell's rim)
@@ -234,7 +234,7 @@ void main() {
   vec3 v = normalize(cameraPosition - vW), n = normalize(vN); float nv = abs(dot(n, v)), rim = pow2(1.0 - nv), u = vPart.y, t = vPart.z, hot = vHow.y, a; vec3 c, tint = vHow.x < 0.0 ? uHot : uTeal; float whose = abs(vHow.x), show = vShow.x; vec4 grain = texture2D(uNoise, vec2(u * 3.0 + vHow.z * 5.0, t * 1.2));
   if (show < 0.99 && show < 0.15 + 0.8 * (grain.r * 0.6 + grain.b * 0.4) * (0.5 + 0.5 * t)) discard;
   vec3 day = mix(uUnder, uSky, 0.5 + 0.5 * n.y) * 0.5 + uMoon * 0.3 * (0.5 + 0.5 * dot(n, uMoonDir)); float lit_ = uSelf.x * (0.85 + 0.15 * sin(uT * 0.7 + vHow.z * 30.0));
-  if (vPart.x > 3.5) { a = mix(0.62, 0.30, t) + 0.35 * rim; c = uPale * (day * 0.5 + lit_ * (0.24 + 0.45 * rim) * (1.0 - 0.5 * t)); float thread = whose * smoothstep(0.75, 1.0, nv) * (1.0 - t); c += tint * thread * uSelf.z * 0.35 + tint * hot * (0.35 + 0.8 * rim); }
+  if (vPart.x > 3.5) { a = mix(0.80, 0.50, t) + 0.2 * rim; c = uPale * (day * 0.5 + lit_ * (0.24 + 0.45 * rim) * (1.0 - 0.45 * t)); float thread = whose * smoothstep(0.75, 1.0, nv) * (1.0 - t); c += tint * thread * uSelf.z * 0.35 + tint * hot * (0.35 + 0.8 * rim); }
   else {
     float rib = ribAt(u, t), hem = smoothstep(0.90, 0.99, t), cloud = grain.r; a = clamp(uSelf.y * (0.8 + 0.5 * cloud) + 0.60 * rim + 0.30 * rib + 0.4 * hem, 0.0, 0.95); c = uPale * (day * 0.45 + lit_ * (0.10 + 0.62 * rim + 0.42 * rib * (0.3 + 0.7 * t) + 0.5 * hem + 0.12 * (1.0 - t)));
     float one = step(0.5, fract(floor(u * 14.0 + 0.5) * 0.5)) * rib; c += tint * whose * one * uSelf.z * smoothstep(0.1, 0.9, t); c = mix(c, tint * (0.30 + 2.0 * rib + 0.9 * hem), hot * smoothstep(0.0, 0.25, hot * 1.25 - (1.0 - t))); a = max(a, hot * 0.6);
@@ -273,7 +273,7 @@ export class Soldier {
     const S = () => new Spring(); this.eased = { lean: S(), low: S(), spread: S(), gather: S(), stun: S(), pale: S(), dim: S(), big: S(), lids: S() }; this.sway = { x: S(), y: S(), z: S() }; this.tilt = { pitch: S(), roll: S(), yaw: S() }; this.bend = { x: S(), z: S() }; this.drag = { x: S(), y: S(), z: S() }; this.shut = S(); this.drawn = S(); this.gaze = { x: S(), y: S() }; this.high = S();
     this.q = new THREE.Quaternion(); this.mid = V(); this.here = V(); this.was = V(); this.prev = V(); this.go = V(); this.gone = V(); this.wasFace = 0; this.turn = 0; this.phase = 0; this.fast = 0; this.stroke = { on: 0, beat: 0, k: 0, w: 0 }; this.throw = { on: 0, k: 1 }; this.blink = 3; this.pace = 0;
     this.points = [{ p: V(), r: 0 }, { p: V(), r: 0 }, { p: V(), r: 0 }];
-    this.arms = Array.from({ length: ARMS }, (_, i) => { const side = i < 4 ? 1 : -1, m = i < 3 ? i : i > 5 ? 8 - i : 3, line = () => Array.from({ length: JOINTS }, () => V()); return { i, a: (i + 0.5) / ARMS * TAU, side: i === 4 ? 1 : side, m, off: (i * 4 % ARMS) / ARMS, foot: V(), from: V(), toe: V(0, 0, 1), k: 1, long: 0.1, down: true, g: 1, hip: V(), out: V(), goal: line(), was: line(), x: line(), v: line(), p: line(), len: new Float32Array(JOINTS), own: i * 2.399 % 1 }; });
+    this.arms = Array.from({ length: ARMS }, (_, i) => { const side = i < 4 ? 1 : -1, m = i < 3 ? i : i > 5 ? 8 - i : 3, line = () => Array.from({ length: JOINTS }, () => V()); return { i, a: (i + 0.5) / ARMS * TAU, side: i === 4 ? 1 : side, m, off: (i * 4 % ARMS) / ARMS, foot: V(), from: V(), toe: V(0, 0, 1), beat: 0, arc: 0, skew: 0, k: 1, long: 0.1, down: true, g: 1, hip: V(), out: V(), goal: line(), was: line(), x: line(), v: line(), p: line(), len: new Float32Array(JOINTS), own: i * 2.399 % 1 }; });
     this.settle();
   }
   settle() { Object.assign(this.want, { lean: 0, low: 0, spread: 0, gather: 0, look: null, lids: 1, stun: 0, pale: 0, dim: 0, big: 1 }); this.ribs = 0; this.flash = 0; this.air = false; this.likeness.size = 1; this.likeness.show = 1; this.likeness.lead.set(0, 0); }
@@ -325,7 +325,7 @@ export class Soldier {
     // past a run it skims; and it goes on doing that only as long as it is not pulling up
     const slowing = pace < hypot(this.gone.x, this.gone.z) - 6 * h; this.skim = !this.air && pace > (slowing ? 5 : 1.5); this.fast += ((this.skim ? 1 : 0) - this.fast) * (1 - exp(-(this.skim ? 18 : 30) * h)); if (this.fast < 0.001) this.fast = 0;
     this.high.to(this.height(), this.air ? 16 : 19, 0.96, h); this.frame();
-    this.walk(h, abs(spin)); for (const l of this.arms) { this.pose(l); this.follow(l, h); }
+    this.walk(h, abs(spin)); const less = exp(-h / 0.045); for (const l of this.arms) { this.pose(l); this.follow(l, h); l.skew *= less; }
     stroke.on--; this.throw.on--; if (this.throw.on < 0) this.throw.on = 0; if (stroke.on < 0) stroke.on = 0;
   }
 
@@ -337,7 +337,7 @@ export class Soldier {
       if (!on) { l.down = false; l.k = 1; l.g *= exp(-(this.air ? 20 : 26) * h); if (l.g < 0.002) l.g = 0; continue; }
       let long = 0;      // (s that its next step takes; 0: it stays down)
       if (!l.down && l.k >= 1) long = 0.07 + 0.02 * (l.i % 3);                                                  // (it comes down on them: the feet go straight there)
-      else if (l.k >= 1) { const off = this.home(l, _a).distanceTo(l.foot); long = off > 0.115 ? 0.075 : going > 0.05 ? (floor(this.phase + l.off) !== floor(was + l.off) ? swing : 0) : off > 0.13 * S && up < (n.stun > 0.2 || n.low > 0.2 ? 4 : 2) ? 0.15 : 0; }
+      else if (l.k >= 1) { const off = this.home(l, _a).distanceTo(l.foot); long = off > 0.115 ? 0.075 : going > 0.05 ? (floor(this.phase + l.off) !== floor(was + l.off) ? swing : 0) : off > 0.13 * S && up < (n.stun > 0.2 || n.low > 0.2 ? 4 : 3) ? 0.13 : 0; }
       if (long) { l.from.copy(l.g > 0.5 ? l.foot : l.p[7]); l.k = 0; l.long = long; l.down = false; up++; }
       if (l.k < 1) {
         l.k = min(1, l.k + h / l.long); this.home(l, _a); const left = (1 - l.k) * l.long, ahead = pace > 0.03 ? min(0.05, 0.5 * max(0, stride - pace * l.long)) / pace : 0; _a.x += go.x * (left + ahead); _a.z += go.z * (left + ahead); _b.subVectors(_a, this.here); const far = hypot(_b.x, _b.z), most = 0.16; if (far > most) { _a.x = this.here.x + _b.x * most / far; _a.z = this.here.z + _b.z * most / far; }
@@ -368,7 +368,9 @@ export class Soldier {
     // and round, all of them at once, low over the sand
     if (la > 0) {
       const both = stroke.beat === 2, side = both ? l.side : stroke.beat ? -1 : 1, order = both ? l.m / 3 : (l.side > 0 ? l.m : 3 + (2 - min(2, l.m))) / 5, far = REACH * n.big * mix(0.5, 1, smooth(0, 0.22, stroke.k)) * (1 - 0.3 * smooth(0.9, 1, stroke.k)) * (1 - 0.07 * order);
-      for (let j = 1; j < JOINTS; j++) { const s = j / last, at = LASH_AT(clamp(stroke.k * 1.24 - 0.14 * order - 0.10 * s)), a = this.turn - side * HALF_ROUND * (both ? min(at, 0.12) : at), r = mix(0.2 * S, far, s ** 0.9); _t.set(this.here.x + sin(a) * r, mix(H.y, low + 0.010 + 0.05 * S * order, smooth(0, 0.34, s)), this.here.z + cos(a) * r); G[j].lerp(_t, la); }
+      // where the last beat left it is not always where this one starts: it is flung there round behind its back
+      const end = LASH_AT(clamp(stroke.k * 1.24 - 0.14 * order - 0.10)), arc = -side * HALF_ROUND * (both ? min(end, 0.12) : end); if (l.beat !== stroke.beat) { l.beat = stroke.beat; let d = la > 0.3 ? wrap(l.arc - arc) : 0; if (abs(d) > 1 && cos(arc + d / 2) > 0) d -= sign(d) * TAU; l.skew = d; } l.arc = arc + l.skew;
+      for (let j = 1; j < JOINTS; j++) { const s = j / last, at = LASH_AT(clamp(stroke.k * 1.24 - 0.14 * order - 0.10 * s)), a = this.turn + l.skew - side * HALF_ROUND * (both ? min(at, 0.12) : at), r = mix(0.2 * S, far, s ** 0.9); _t.set(this.here.x + sin(a) * r, mix(H.y, low + 0.010 + 0.05 * S * order, smooth(0, 0.34, s)), this.here.z + cos(a) * r); G[j].lerp(_t, la); }
     }
   }
   // and where it is: each point of it on a spring to that, the further out the later. A foot that is down is exactly where it stands
