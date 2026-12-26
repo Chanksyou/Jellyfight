@@ -16,12 +16,12 @@ const LASH = (S) => (t) => { S.want.spread = t < 0.4 ? 1 : 0; if (t >= 0.4 && t 
 const SKIP = (S) => (t) => { S.want.lean = t < 0.4 ? -1 : 0; S.at.z = 1.8 * Math.min(1, Math.max(0, (t - 0.4) / 0.4)); };
 const tip = (S, i) => { const o = (i * 2 * ARM + ARM - 1) * 4; return V(S.joints[o], S.joints[o + 1], S.joints[o + 2]); };
 
-bodyStory('costs-little', 'The first soldier and what the floor shows of it are at most 4 draws and 11,500 triangles at once, whichever likeness it has (its own or the great one, never both); the 14 past selves and theirs are 2 draws, about 450 triangles each; and all of their shaders build.', (S, L) => {
+bodyStory('costs-little', 'The first soldier and what the floor shows of it are at most 4 draws and 11,500 triangles at once, whichever likeness it has (its own or the great one, never both); the 14 past selves and theirs are 2 draws, and 1,100 triangles for each with its own; and all of their shaders build.', (S, L) => {
   const { gfx, APT } = G(), tris = (m) => m.geometry.index.count / 3 * (m.geometry.instanceCount ?? 1), n = APT.renderer.info.programs.length; run(S, L, 60, 0.1, () => {}); L.list.forEach((s, i) => { s.at.set((i % 7 - 3) * 0.2, S.floor, -0.3); s.show = s.down = 1; }); L.update(1 / 60);
   const parts = [...S.holder.children, ...L.holder.children]; for (const m of parts) APT.renderer.compile(m, APT.camera, APT.scene); gfx.render();
   const bad = APT.renderer.info.programs.filter((p) => p.diagnostics && !p.diagnostics.runnable).map((p) => p.name), own = {}, most = {}, each = L.holder.children.map((m) => tris(m) / m.geometry.instanceCount);
   for (const size of [1, 1.6, 2, 2.6, 8]) { S.likeness.size = size; S.update(1 / 60); const on = S.holder.children.filter((m) => m.visible); own[size] = on.reduce((a, m) => a + tris(m), 0); most[size] = on.length; }
-  return ok(!bad.length && Object.values(most).every((k) => k <= 4) && Object.values(own).every((k) => k <= 11500) && L.holder.children.length === 2 && each.every((k) => k <= 450), { draws: most, own, each, bad, built: APT.renderer.info.programs.length - n });
+  return ok(!bad.length && Object.values(most).every((k) => k <= 4) && Object.values(own).every((k) => k <= 11500) && L.holder.children.length === 2 && each[0] + each[1] <= 1100, { draws: most, own, each, bad, built: APT.renderer.info.programs.length - n });
 });
 
 bodyStory('moves-alike-at-any-frame-rate', 'It leaps, lashes and skips the same way at 24, 30 and 60 frames a second: its bell and the ends of its arms are where they would be.', (S, L) => {
@@ -60,6 +60,11 @@ bodyStory('lash-reaches-65-cm', 'Its arms sweep almost half a circle, low, 65 cm
   let far = 0, high = 0; const ends = [[9, -9], [9, -9], [9, -9]];
   run(S, L, 60, 1.6, LASH(S), () => { const s = S.stroke; if (s.on < 1 || s.k < 0.12 || s.k > 0.88) return; for (const i of [0, 1, 2, 4, 6, 7, 8]) { const p = tip(S, i), r = Math.hypot(p.x - S.at.x, p.z - S.at.z); far = Math.max(far, r); if (r > 0.5) { const a = Math.atan2(p.x - S.at.x, p.z - S.at.z), e = ends[s.beat]; e[0] = Math.min(e[0], a); e[1] = Math.max(e[1], a); high = Math.max(high, p.y - S.floor); } } });
   const wide = ends.map(([a, b]) => +(b - a).toFixed(2)); return ok(far > 0.58 && far < 0.72 && high < 0.10 && wide.every((w) => w > 2.2), { far: +far.toFixed(2), high: +high.toFixed(3), wide });
+});
+
+bodyStory('past-selves-are-whole-bells', 'A past self is a jelly: its bell is a dome no wider than the jelly\'s own, closed at the crown, and it has arms that reach the sand. What is broken off it is taken from that.', (S, L) => {
+  const got = L.holder.children.map((m) => { const { position: p, aPart: k, normal: n } = m.geometry.attributes, used = new Set(m.geometry.index.array), arms = new Set(); let wide = 0, crown = 0, top = 0; for (const i of used) { if (k.getX(i) === 4) arms.add(k.getW(i)); if (k.getX(i) !== 1) continue; const r = Math.hypot(p.getX(i), p.getZ(i)); wide = Math.max(wide, r); top = Math.max(top, p.getY(i)); if (k.getZ(i) === 0) crown = Math.max(crown, r); } return { wide: +wide.toFixed(3), crown: +crown.toFixed(3), top: +top.toFixed(3), arms: arms.size, n: n.count }; });
+  return ok(got.length === 2 && got.every((g) => g.wide > 0.2 && g.wide < 0.34 && g.crown < 0.04 && g.top > 0.35 && g.top < 0.45 && g.arms === 7), got);
 });
 
 bodyStory('great-one-stays-under-the-floor', 'With a likeness of 8 the great one is under the floor and its own small one is gone: its arms keep moving when nothing else does, none of it comes up through the floor, not at a Tell and not in a rage, and with a likeness of 1 it is not there.', (S, L) => {
