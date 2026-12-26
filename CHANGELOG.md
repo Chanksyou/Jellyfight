@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1259 makes two of the new world cosmetics read from the play camera: the Torn veils are longer and stream out past the bell, and the lights of the Lantern line are bigger and brighter.
+
 v1258 adds seven more cosmetics from "Again, Little Light": the Loom, Wrack and Dawn eyes, the Lantern line and Kelp tentacles, and the Torn veils and Warden arms. Each is opened by an Elite or a Boss beaten there; some are then bought with Pearls.
 
 v1257 adds the cosmetics of "Again, Little Light": hats that sway in the water, patterns, three finishes and the Little Elderbell, each opened by something done in the new world (an Elite or a Boss beaten there), some of them then bought with Pearls. They sit in a group of their own in the wardrobe.
