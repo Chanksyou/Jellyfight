@@ -116,3 +116,18 @@ story('light-looks/a-boss-untouched-is-remembered-by-name', {
     return ok(none === 0 && count() === 1, { none, count: count() });
   }),
 });
+
+story('light-looks/the-end-names-what-is-for-sale', {
+  about: 'The end screen names the new world looks this run\'s deeds put up for sale ("New to buy"), and not the ones that already were.',
+  setup() { fresh({ elites: false }); },
+  play: () => clean(() => {
+    const { run, menus } = G();
+    try {
+      localStorage.setItem(FEATS_KEY, JSON.stringify({ elite_veilcrane: 1 })); run.openedBefore = opened(); run.awardsBefore = unlockedAwards();
+      localStorage.setItem(FEATS_KEY, JSON.stringify({ elite_veilcrane: 2, elite_barrowback: 1 }));
+      stub(run, 'board', null); run.phase = 'dead'; run.endRun('You were popped', 'dead', 'Try again');
+      const end = document.querySelector('.jf-modal')?.innerText || '';
+      return ok(/New to buy\s*Ghost caps/.test(end) && !/Fern ring/.test(end), { end: end.slice(0, 300) });
+    } finally { menus.close(); }
+  }),
+});
