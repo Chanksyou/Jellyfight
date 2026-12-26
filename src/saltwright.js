@@ -24,6 +24,7 @@ import { SaltwrightModel, REST, STANCE, STANDING, FRONT, REACH, swing } from './
 import { Plates } from './saltwright-plates.js';
 import { smooth } from './barrowback-model.js';
 import { read } from './barrowback.js';
+import { CHIP, PUFF } from './spray.js';
 import { TeleMaterial, hostile, laneHits, blastHits } from './vfx.js';
 import { bus, PLAYER } from './events.js';
 import { LOOK } from './look.js';
@@ -280,6 +281,13 @@ export class Saltwright {
     for (let i = 0, n = round(7 * k), a0 = Math.random() * TAU; i < n; i++) { const a = a0 + i / n * TAU; this.streak(this.spot(x + sin(a) * 0.04, z + cos(a) * 0.04, _w, 0.012), sin(a) * 1.1 * k, cos(a) * 1.1 * k, 0.014); }
     this.quake(x, z, 1.1 * k); this.bounce(3 * k);
   }
+  // the salt a blow of `k` breaks out of the ground, down again as far as it hurts (`r`): the harder, the more, the bigger and the higher
+  shatter(x, z, r, k) {
+    const { spray, land } = this.jungle, X = this.home.x + x, Z = this.home.z + z, colors = LOOK.list('saltwright-chips', ['#d9e2ea', '#9fb0c0', '#5f6e80']), hot = this.color, low = this.owner.fx.low();
+    spray.burst(CHIP, land, X, Z, round(14 * k ** 2.6), r * 0.2, r * 0.6, r, { secs: 0.24 * k, high: 0.05 * k * k, size: 0.0065 * k, life: 0.8 * k, colors, hot });
+    if (k > 1) spray.burst(CHIP, land, X, Z, 9, r * 0.2, r * 0.3, r * 0.85, { secs: 0.4, high: 0.17, size: 0.019, life: 1.8, colors, hot });       // (whole pieces of the crust)
+    spray.burst(PUFF, land, X, Z, round((low ? 1.3 : 2.5) * k * k), r * 0.3, r * 0.55, r, { secs: 0.35 * k, high: 0.03 * k, size: 0.05 * k, life: 0.45 * k, colors: this.pales ||= colors.slice(1), hot });
+  }
   // light running through the cracks from its fists to a plate: a crooked line of sparks, there when the plate begins to fill
   shine(dt) {
     for (let i = this.lights.length - 1; i >= 0; i--) {
@@ -422,7 +430,7 @@ export class Saltwright {
       if (k < 1) for (const f of this.feet) { this.wants(f.i, _a); f.x += (_a.x - f.x) * l; f.z += (_a.z - f.z) * l; const u = t * 42 + (SETS[0].includes(f.i) ? 0 : PI) - (f.i >> 1), v = hypot(this.gx, this.gz), s = min(0.03, v * 0.03) * cos(u) / max(v, 1e-4); f.x += this.gx * s * l; f.z += this.gz * s * l; f.t = 1; f.up = min(0.018, v * 0.02) * max(0, -sin(u)); } else for (const f of this.feet) if (f.t >= 1) { if (f.up) f.up = 0; this.wants(f.i, _a); if (hypot(_a.x - f.x, _a.z - f.z) > 0.025) this.step(f.i, _a.x, _a.z, 0.12, 0.01); }
     }
     if (M[0].w) this.fill(M[0].w, t / h);
-    const land = (r, dmg, push, k) => { const c = this.spot(A.x, A.z, new THREE.Vector3()); this.drop(M[M.length - 1].w); M[M.length - 1].w = null; sfx.saltCrack(k); juice.feel('impact-big'); if (blastHits(c, r, this.P, this.jelly)) this.struck(dmg, c, push); this.crack(A.x, A.z, k); };
+    const land = (r, dmg, push, k) => { const c = this.spot(A.x, A.z, new THREE.Vector3()); this.drop(M[M.length - 1].w); M[M.length - 1].w = null; sfx.saltCrack(k); juice.feel('impact-big'); if (blastHits(c, r, this.P, this.jelly)) this.struck(dmg, c, push); this.crack(A.x, A.z, k); this.shatter(A.x, A.z, r, k); };
     if (this.now(h)) {
       land(S.radius, S.dmg, S.knock, 1);
       const R = S.radius * S.grow; M.push({ w: this.warn('dome', A.x, A.z, this.owner.flat, this.tele('circle'), _a.setScalar(R), _c.setScalar(R)) });

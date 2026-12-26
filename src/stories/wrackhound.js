@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
 import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx.js';
-import { EVERY_ATTACK, G, checkAttack, fresh, hound, houndSpot, ok, record, shownWarnings, startHound, step, story, tp, noChests } from './kit.js';
+import { builds, flung, reach, EVERY_ATTACK, G, checkAttack, fresh, hound, houndSpot, ok, record, shownWarnings, startHound, step, story, tp, noChests } from './kit.js';
 
 const SK = () => CONTENT.elites.wrackhound.skills, { sin, cos, abs, hypot, atan2, PI, max, min } = Math;
 const hits = (log) => log.filter((d) => d.source === 'wrackhound' && d.targetId === PLAYER);
@@ -282,4 +282,13 @@ whStory('it-costs-little-from-far-off', 'Close by, it and its dead are drawn who
   const near = cost(0.8), mid = cost(3), far = cost(6), behind = cost(3, -1);
   let out = 0; e.cool = 0; for (let k = 0; k < 60 * 20; k++) { step(1); if (k === 60 * 8) e.hp = e.maxHp * 0.6; for (const o of [M.skin, M.coat]) for (const p of [M.headAt, M.mouth, M.backAt, M.J[M.at.pelvis].at, M.J[12].at, M.J[24].at]) if (hypot((p.x ?? p[0]) - o.boundingSphere.center.x, (p.y ?? p[1]) - o.boundingSphere.center.y, (p.z ?? p[2]) - o.boundingSphere.center.z) > o.boundingSphere.radius - 0.1) out++; }
   return ok(near < 155000 && mid < 45000 && far < 30000 && behind === 0 && !out, { near, mid, far, behind, out });
+});
+
+whStory('every-bead-bursts', 'Each bead of its Shake bursts where it comes down, every one of them: grains of salt out to the edge of its circle, and none past it.', () => {
+  const S = SK().shake, e = startHound('shake'), B = e.brain, J = G().APT.jungle; let had = -1, got = null;
+  step(900, () => { if (B.move === 'shake' && B.when && B.t < B.when.lands[0] - 1e-6) had = J.spray.thrown; else if (had >= 0 && !got) got = flung(had); return got; }); e.cool = 1e9;
+  const beads = Array.from({ length: S.outers }, (_, k) => B.y1 + k * 2 * PI / S.outers).filter((a) => B.bead(a, S.outer)).map((a) => ({ x: B.home.x + B.x1 + sin(a) * S.outer, z: B.home.z + B.z1 + cos(a) * S.outer, n: 0, far: 0 })); let stray = 0;
+  for (const p of got) { const b = beads.reduce((q, o) => (hypot(o.x - p.x, o.z - p.z) < hypot(q.x - p.x, q.z - p.z) ? o : q)), d = reach(p, b.x, b.z); if (d > S.radius * 1.0001) stray++; b.n++; b.far = max(b.far, d / S.radius); }
+  G().GAME.render(); const built = builds('spray');
+  return ok(built && beads.length > 4 && !stray && beads.every((b) => b.n > 8 && b.far > 0.8), say({ built, stray, beads: beads.map((b) => [b.n, b.far]) }));
 });

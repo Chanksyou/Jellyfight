@@ -1,12 +1,14 @@
-// Sinking sand: patches of low ground (`land.sinks`: coast-land.js) with water held in them. No ripple lies on one and it shines like wet sand where all round is dry.
+// Sinking sand: patches of low ground (`land.sinks`: coast-land.js) with water held in them. It shines like wet sand where all round is dry.
 //
 // It takes the jelly's feet: the longer it stays, the deeper it is in and the slower it goes, and once it is deep the sand's weight hurts, once a second. Swimming on does not
 // get it out for long; a jump does, at once. Bugs that walk do not jump: well in, they are held, go down and are gone. An Elite is too strong for it, and what flies never knows.
 //
-// How a patch looks is the sand's own shader (coast-sand.js), told where by the ground picture's blue: no draw of its own.
+// How a patch looks is the sand's own shader (coast-sand.js `swirlAt`): wet sand that turns slowly in to its middle inside a lip that crumbles. The ground picture's blue tells it where
+// to look at all; no draw of its own.
 import * as THREE from 'three';
 import { LOOK } from './look.js';
 import { bus, PLAYER } from './events.js';
+import { juice } from './juice.js';
 
 // Every number of its rules. First guesses, to be judged by playing. The ones to change first: `takes`, `hurt`
 export const SINK = {
@@ -19,7 +21,7 @@ export const SINK = {
 const BEAT = 0.1;
 
 export class Sinks {
-  constructor({ land }) { this.land = land; this.list = land.sinks; this.color = new THREE.Color(LOOK.color('coast-sink', '#6d6470')); this.bugs = []; this.depth = this.beat = this.pain = 0; this.told = false; }
+  constructor({ land, uniforms }) { this.land = land; this.swirl = uniforms.uSwirl; this.list = land.sinks; this.color = new THREE.Color(LOOK.color('coast-sink', '#6d6470')); this.bugs = []; this.depth = this.beat = this.pain = 0; this.told = false; }
   // whether p is on one, further in than `share` of the way from its middle to its rim
   in(p, share = 1) { for (const s of this.list) { const x = p.x - s.x, z = p.z - s.z, d = Math.hypot(x, z); if (d < s.r * 1.3 && d < s.edge(Math.atan2(z, x)) * share && Math.abs(p.y - this.land.at(p.x, p.z)) < 0.04) return true; } return false; }
   say(kind, p, size) { bus.emit('coast_sound', { kind, pos: { x: p.x, y: p.y, z: p.z }, size }); }
@@ -51,7 +53,8 @@ export class Sinks {
     }
   }
   // the body stands lower the deeper it is in (its place, and what can hit it, stay where they were)
-  update(dt, view) { const p = view?.player; if (this.depth && p && !p.spin) p.mesh.position.y = p.position.y - SINK.down * this.depth; }
+  // (and the sand goes on turning, but with Reduce effects. Round in 1000 s, where every picture of it in the shader has come round too)
+  update(dt, view) { if (!juice.calm) this.swirl.value = (this.swirl.value + dt) % 1000; const p = view?.player; if (this.depth && p && !p.spin) p.mesh.position.y = p.position.y - SINK.down * this.depth; }
   // where they lie, in the ground picture's blue: soft, and ragged once the shader has torn it
   shade(q, px, m) {
     q.fillStyle = 'rgb(0,0,26)';

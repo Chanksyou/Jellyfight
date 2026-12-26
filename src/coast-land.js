@@ -208,7 +208,7 @@ function shape(random, { tops, shelf, m, b, put, sun }) {
     const lax = t >= 900 ? 1 : 0, dice = lax ? again : random, x = (dice() * 2 - 1) * 3.1, z = (dice() * 2 - 1) * 3.1, r = 0.17 + 0.1 * dice() - 0.02 * lax, h = H[cell(x, z)];
     if (h < 0.03 - 0.006 * lax || h > (t < 500 ? 0.13 : 0.2) || Math.hypot(x, z) < 1.05 + r || toRoad(x, z) < r + 0.3 || Math.hypot(shelf.x - x, shelf.z - z) < 2.1 - 0.2 * lax || gutAt(x, z) < r + 0.12 - 0.08 * lax || sinks.some((p) => Math.hypot(p.x - x, p.z - z) < p.r + r + 0.5 - 0.1 * lax) || river.some((p, i) => i % 4 === 0 && Math.hypot(p.x - x, p.z - z) < r + 0.3)) continue;
     let ok = true; for (let a = 0; a < 12; a++) for (const l of [0.6, 1.2]) { const X = x + Math.cos(a / 12 * TAU) * r * l, Z = z + Math.sin(a / 12 * TAU) * r * l; if (Math.abs(H[cell(X, Z)] - h) > 0.05 + 0.03 * lax || rock[cell(X, Z) * 4] > 0.1) ok = false; } if (!ok) continue;
-    const a1 = dice() * TAU, a2 = dice() * TAU; sinks.push({ x, z, r, y: h, edge: (a) => r * (1 + 0.13 * Math.cos(2 * (a - a1)) + 0.07 * Math.sin(3 * a + a2)) });
+    const a1 = dice() * TAU, a2 = dice() * TAU; sinks.push({ x, z, r, y: h, a1, a2, edge: (a) => r * (1 + 0.13 * Math.cos(2 * (a - a1)) + 0.07 * Math.sin(3 * a + a2)) });
   }
   for (const p of sinks) each((h, x, z) => { const d = Math.hypot(x - p.x, z - p.z); if (d > p.r * 1.8) return h; return mix(p.y - 0.012 * smooth(1, 0.4, d / p.r), h, smooth(p.r * 0.95, p.r * 1.8, d)); });
 

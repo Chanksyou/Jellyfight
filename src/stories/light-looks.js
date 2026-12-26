@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { OPTIONS, SPECIES, buildCharacter } from '../character.js';
 import { LIGHT, NEEDS, PRICES, FEATS_KEY, PEARLS_KEY, bank, buy, closed, feats, needText, nextAward, opened, price, requirement, shown, unlocked, unlockedAwards } from '../cosmetics.js';
 import { FOUND_KEY } from '../collection.js';
-import { WILD_HATS, WILD_PATTERNS } from '../wild.js';
+import { WILD_HATS, WILD_PATTERNS, WILD_EYES, WILD_TENTACLES, WILD_ARMS } from '../wild.js';
 import { WILD_FINISHES } from '../wild-finishes.js';
 import { tintSkin } from '../bell-flex.js';
 import { G, fresh, ok, step, story, stub } from './kit.js';
@@ -20,7 +20,7 @@ story('light-looks/a-deed-there-comes-first', {
   about: 'Every new world cosmetic is a real option with one rule: a deed there earns it, or opens it for sale. Pearls alone buy none of them, the deed alone gives only the awards, and the apartment\'s golden set asks for none of them.',
   setup() {},
   play: () => clean(() => {
-    const F = feats(), info = {}, all = [...Object.keys(WILD_HATS).map((id) => ['top', id]), ...Object.keys(WILD_PATTERNS).map((id) => ['pattern', id]), ...Object.keys(WILD_FINISHES).map((id) => ['finish', id])];
+    const F = feats(), info = {}, all = [...Object.keys(WILD_HATS).map((id) => ['top', id]), ...Object.keys(WILD_PATTERNS).map((id) => ['pattern', id]), ...Object.keys(WILD_FINISHES).map((id) => ['finish', id]), ...Object.keys(WILD_EYES).map((id) => ['eyes', id]), ...Object.keys(WILD_TENTACLES).map((id) => ['tentacles', id]), ...Object.keys(WILD_ARMS).map((id) => ['arms', id])];
     info.real = each.filter(([k, id, r]) => !OPTIONS[k].some(([v]) => v === id) || !!r.need === !!(r.opens && r.cost) || PRICES[k]?.[id] || NEEDS[k]?.[id]).map(([k, id]) => `${k}:${id}`);
     info.ruled = all.filter(([k, id]) => !LIGHT[k]?.[id]).map((a) => a.join(':'));   // (a piece with no rule would be free)
     localStorage.setItem(PEARLS_KEY, JSON.stringify({ pearls: 99999, bought: [] }));
@@ -144,18 +144,23 @@ story('light-looks/copies-fade-and-dry-out', {
     const shot = () => { R.render(scene, cam); const d = new Uint8Array(size * size * 4); gl.readPixels(0, 0, size, size, gl.RGBA, gl.UNSIGNED_BYTE, d); return d; };
     const apart = (a, b) => { let n = 0; for (let i = 0; i < a.length; i++) n = Math.max(n, Math.abs(a[i] - b[i])); return n; };
     try {
-      const none = shot();
-      for (const look of [...Object.keys(WILD_FINISHES).map((finish) => ({ finish })), ...['saltspires', 'ghostshell', 'stillclaw'].map((top) => ({ top }))]) {
-        const c = buildCharacter({ ...look }, 1), id = look.finish || look.top, mats = [];
+      const none = shot(), empty = none.reduce((n, v, i) => n + (i % 4 < 3 ? v : 0), 0) / 1000;
+      for (const look of [...Object.keys(WILD_FINISHES).map((finish) => ({ finish })), ...['saltspires', 'ghostshell', 'stillclaw'].map((top) => ({ top })), ...Object.keys(WILD_EYES).map((eyes) => ({ eyes })), ...Object.keys(WILD_TENTACLES).map((tentacles) => ({ tentacles })), ...Object.keys(WILD_ARMS).map((arms) => ({ arms }))]) {
+        const c = buildCharacter({ ...look }, 1), id = Object.values(look)[0], mats = [], T = look.tentacles && c.tentacles;
         c.update(0.01, { speed: 0, walkSpeed: 1, grounded: true, vy: 0 });
-        c.root.traverse((o) => { if (o.material) { mats.push(o.material); const mine = look.top ? o.material.userData.wild : o.material.customProgramCacheKey?.().includes(id); o.visible = true; if (!mine) o.layers.set(30); } });
+        c.root.traverse((o) => { if (o.material) { mats.push(o.material); const mine = look.top ? o.material.userData.wild : look.finish ? o.material.customProgramCacheKey?.().includes(id) : T ? T.list.some((t) => t.mesh === o) || o.material === T.tubeMat : look.arms ? o.geometry.attributes.armDepth : o.geometry.attributes.faceBend && o.material.map; o.visible = true; if (!mine) o.layers.set(30); } });
         scene.add(c.root);
         const own = mats.map((m) => m.opacity), whole = shot(), full = apart(whole, none), fade = (k) => mats.forEach((m, i) => { m.transparent = true; m.depthWrite = false; m.needsUpdate = true; m.opacity = own[i] * k; });
         // (a hat's clear parts lie over one another: what tells is that nothing of it shows brighter, faded, than it did whole)
         fade(0.03); const faint = apart(shot(), none); let husk = 0, over = 0;
         if (look.top) { fade(0.38); const d = shot(); for (let i = 0; i < d.length; i++) over = Math.max(over, d[i] - whole[i]); }
         if (look.finish) { mats.forEach((m, i) => { m.opacity = own[i]; m.emissive?.set('#000000'); tintSkin(m, new THREE.Color('#000000'), 1, 0); }); const d = shot(); for (let i = 0; i < d.length; i += 4) husk = Math.max(husk, d[i], d[i + 1], d[i + 2]); }
-        out[id] = { full, faint, husk, over, ok: full > 60 && faint < (look.finish ? 25 : 80) && husk < 60 && over < 110 };
+        // (a Mirage's colours reach dark limbs too, and a strike burns white in the picture)
+        let ghost = 255, burn = 255;
+        const light = () => { const d = shot(); let n = 0; for (let i = 0; i < d.length; i += 4) n += d[i] + d[i + 1] + d[i + 2]; return n / 1000; };
+        if (id === 'wardenarms' || id === 'kelp') { fade(0.38); for (const m of mats) { m.color?.lerp(new THREE.Color('#bcecff'), 0.6); m.emissive?.set('#bcecff'); if (m.emissive) m.emissiveIntensity = 1.1; } ghost = light() - empty; }
+        if (T) { fade(1); const before = light(); T.glows.forEach((g) => g.set(1, 1, 1, 1)); burn = light() - before; }
+        out[id] = { ghost, burn, full, faint, husk, over, ok: full > 60 && faint < (look.finish ? 25 : 80) && husk < 60 && over < 110 && ghost > (id === 'kelp' ? 24 : 45) && burn > 20 };
         scene.remove(c.root); c.dispose();
       }
       return ok(Object.values(out).every((o) => o.ok), out);
