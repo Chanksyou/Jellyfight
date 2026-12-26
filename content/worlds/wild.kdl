@@ -56,6 +56,39 @@ bug "ladybug" in="mire" name="Phantom crane fly" model="phantom" tip="A Phantom 
     cage range=0.4 loom=1.1 lock=0.6 height=0.17 follow=0.55 radius=0.13 dmg=5 time=0.1 hold=0.45 stick=1.3 every=3.5
 }
 
+// --- and the Paleshore's
+// The bee fly hangs and darts as the Dragonfly does. In place of its rotor, one egg that skips over the salt: three small Blasts in a line, and it can only hurt you once
+bug "dragonfly" in="shore" name="Bee fly" model="beefly" {
+    head-up 0.3
+    death-motion "flutter" weight="mid"
+    attack-motion "throw" tier="mid"
+    zip distance=0.2 above=0.06 speed=1.25 length=0.2 pause=0.35
+    skip range=0.8 every=4 windup=0.5 lock=0.6 speed=0.5 gap=0.2 hop=0.05 radius=0.08 dmg=3 rest=0.5 lead=1
+    evade every=5 distance=0.25 speed=2.2
+}
+// The camel spider hunts and bites as the Praying mantis does, blow for blow, but its reach shows on the ground (mark). What bursts out of it is the Salt worm
+bug "mantis" in="shore" name="Camel spider" model="camelspider" {
+    head-up 0.3
+    attack-motion "swipe" tier="heavy"
+    chase 0.4 sway=0.25 stalk=0.85 rush=0.8 rushx=1.5 lead=1.2
+    climbs 0.12
+    swat range=0.3 windup=0.5 reach=0.2 arc=120 dmg=4 rest=0.5 every=1 mark=#true
+    hatch "worm"
+}
+bug "worm" in="shore" name="Salt worm" model="saltworm"
+// The bombardier beetle turns its back to fire: a faster shot than the Stag beetle's ball, but it lands where you were when it locked, not on you, and the Warning shows the whole of it
+bug "beetle" in="shore" name="Bombardier beetle" model="bombardier" {
+    hard-shell
+    head-up 0.3
+    death-motion "shell" weight="heavy"
+    attack-motion "throw" tier="heavy"
+    chase 0.14 turn=1.5
+    charge-shot range=0.6 charge=2 lock=0.5 speed=1.2 dmg=5 size=0.05 blast=0.3 knock=0.6 rest=0.7 every=3.5 boil=#true
+}
+bug "nest" in="shore" name="Potter wasps' pots" model="pots"
+bug "wasp" in="shore" name="Potter wasp" model="potterwasp"
+bug "roach" in="shore" name="Shore earwig" model="earwig"   // (only in the Stillclaw's swarm)
+
 keep "feather" "snailShell" "rabbitsFoot" "twinCherries" "reedStick" "bloodyFangs" "bioWake" "tetherCurrent" "pressedClover"
 
 // --- Common

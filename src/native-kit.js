@@ -1,8 +1,8 @@
-// What the new world's own bugs (jungle-bugs.js, mire-bugs.js) are built with, on top of critters.js and critter-kit.js.
+// What the new world's own bugs (jungle-bugs.js, mire-bugs.js, shore-bugs.js) are built with, on top of critters.js and critter-kit.js.
 import * as THREE from 'three';
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import './enemies.js';   // (before critters.js, which it loads)
-import { V, standOut } from './critters.js';
+import { V, rodGeo, standOut } from './critters.js';
 import { paintWithUV } from './critter-kit.js';
 import { GaitRig } from './bug-gait.js';
 
@@ -44,6 +44,22 @@ export function wingMat(map, base) {
   standOut(m, { base, rim: 0.55 });
   return m;
 }
+
+// a see-through wing: its picture carries how clear it is
+export function clearWing(map, base = 0.3) {
+  const m = new THREE.MeshStandardMaterial({ map, transparent: true, side: THREE.DoubleSide, forceSinglePass: true, roughness: 0.25, depthWrite: false });
+  standOut(m, { base, rim: 0.4 });
+  return m;
+}
+// `n` hairs standing out of the top of a round of radii `q` about `c`, swept back
+export function hairs(R, c, q, n, hex, long = 0.12, thick = 0.01) {
+  return Array.from({ length: n }, () => {
+    const a = R() * 2 * Math.PI, h = 0.1 + R() * 0.9, w = Math.sqrt(1 - h * h), out = V(Math.cos(a) * w, h, Math.sin(a) * w), l = long * (0.7 + 0.6 * R()), at = V(c.x + out.x * q.x, c.y + out.y * q.y, c.z + out.z * q.z);
+    return paintWithUV(rodGeo(at, at.clone().addScaledVector(V(out.x, out.y, out.z - 0.7).normalize(), l), thick, 0.0015, 3), hex);
+  });
+}
+// a limb's colour in bands along x: from each [x, colour] on
+export const banded = (geo, bands) => recolor(geo, (p, c) => { let h = bands[0][1]; for (const [x, hex] of bands) if (p.x >= x) h = hex; const k = Math.max(c.r, c.g, c.b); c.set(h).multiplyScalar(0.75 + 0.25 * k); });
 
 // six jointed legs on one gait: LEGS a row a pair, front to back: hip (x, y, z), standing foot (rx, rz), thigh and shin with their lengths
 export function sixLegs(body, LEGS, mat, gait) {

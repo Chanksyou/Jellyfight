@@ -1765,6 +1765,16 @@
   --pin-stuck: 2;                /* seconds a missed pin stays stuck in the scenery */
   --hostile-bell: #ffd400;       /* the Diving bell spider's bell: the light in it, its Warning and its burst: hot yellow, apart from the bog's violet corruption and its sour green water */
   --hostile-cage: #ff2030;       /* the Phantom crane fly's ring and the points its feet come down on: hot red */
+  --hostile-egg: #ff2a80;        /* the Bee fly's egg: the light in it, the three circles it comes down on and the line between them */
+  --egg-size: 0.42; --egg-heart: 0.3; --egg-glow: 0.6;   /* that egg: its size against the fly's, the light in it against the egg, how far that glows */
+  --egg-salt: #fbf6f2 #e4d4dc #b8a0ac; --egg-roe: #3a0c22 #7a1a48 #e0288c;   /* the salt it sheds as it bounces, and what is inside when it breaks */
+  --egg-warning-opacity: 0.6;
+  --hostile-boil: #ff9a1f;       /* the Bombardier beetle's boiling shot: its light, its line and circle and its burst */
+  --boil-size: 0.4; --boil-heat: 0.9;   /* the gout at its tail just before it fires, against the beetle's size; how bright the liquid burns */
+  --boil-steam: #f4e6dc; --boil-drops: #ffd070 #ff8a28 #b8400c;   /* its steam; what it throws up where it lands (the last also its stain) */
+  --boil-warning-opacity: 0.5;
+  --swat-warning-opacity: 0.6;   /* the wedge before a Camel spider's bite */
+  --salt-worm-thick: 0.1;        /* how thick the Salt worm is, against its size */
   --bell-air: #b8d4e0; --bell-clear: 0.5; --bell-rim: 1.9;   /* the skin of air the Diving bell spider wears: its colour, how solid (0 to 1), how bright its edge */
   --bell-gas: #2a1c38; --bell-rags: #d8d0c4 #8a8090 #4a3a58;   /* the gas in the bell it throws (also its smoke and stain), and the rags of silk it leaves */
   --bell-size: 0.78; --bell-heart: 0.2; --bell-glow: 0.8;   /* that bell: its size against the spider's, the light in it against the bell, how far that glows */
@@ -2608,6 +2618,13 @@
   --guts-bellspider: #4a1e16 #1a0c0a #b0744a #d8e8f0;
   --guts-molecricket: #6a4222 #2a160c #b88242 #f0c070;
   --guts-phantom: #16121a #f4eee0 #4a4458 #8a3aa0;
+  --guts-beefly: #b8601c #f0b048 #22100c #f4e4c4;   /* and the Paleshore's */
+  --guts-camelspider: #a4541c #f0c48a #2c120a #5a1408;
+  --guts-saltworm: #e8c4b4 #b0707a #7a3044 #fbf6f0;
+  --guts-bombardier: #c04a14 #1c3a6a #f0a040 #0c1626;
+  --guts-earwig: #8a3a14 #260e08 #e8b868 #4a1408;
+  --guts-potterwasp: #120c0e #b04014 #f8dc9c;
+  --guts-pots: #b07850 #7a4a34 #e8d8cc #f6f2ee;
 
   /* --- how hard a moment lands (src/juice.js juice.feel): screen shake (0-1) and hit-stop (s).
      One ladder, quietest first, so an ordinary hit stays small and a boss kill can be loud

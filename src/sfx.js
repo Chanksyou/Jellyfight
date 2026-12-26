@@ -2249,6 +2249,30 @@ export const sfx = {
     noise(5400 * j, 2, 0.04, 0.12, 'bandpass'); tone('sine', 150 * j, 50, 0.16, 0.17); if (hit) tone('sine', 240 * j, 80, 0.14, 0.12);
   },
   cageFree() { if (!ready() || !gap('cageFree', 80)) return; const j = jitter(0.15); for (let i = 0; i < 4; i++) tone('sine', (160 + 40 * i) * j, (380 + 70 * i) * j, 0.07, 0.07, i * 0.06); noise(700 * j, 1, 0.2, 0.08, 'bandpass', 0, 1800 * j); },
+  // the Paleshore's own bugs (shore-bugs.js). Bee fly: its hum climbing to a whine as salt crackles onto the egg; a flick; a chip of
+  // stone at each skip, higher each time, and a wet crack at the last
+  eggWind(dur = 0.5) { if (!ready() || !gap('eggWind', 120)) return; const k = jitter(0.08); tone('sawtooth', 210 * k, 520 * k, dur, 0.022); tone('triangle', 420 * k, 1040 * k, dur, 0.02); for (let i = 0; i < 7; i++) noise((4200 + 300 * i) * k, 8, 0.012, 0.05, 'bandpass', dur * i / 8); },
+  eggThrow() { if (!ready() || !gap('eggThrow', 80)) return; const j = jitter(0.12); noise(1500 * j, 1.5, 0.09, 0.15, 'bandpass', 0, 4200 * j); tone('triangle', 300 * j, 900 * j, 0.07, 0.06); },
+  eggTouch(i = 0, last = false, hit = false) {
+    if (!ready() || !gap('eggTouch', 60)) return; const j = jitter(0.06), f = (900 + 260 * i) * j;
+    noise(3800 * j, 2.5, 0.03, 0.17, 'bandpass', 0, 1800 * j); tone('triangle', f, f * 0.7, 0.06, 0.09); tone('sine', 170 * j, 70, 0.08, 0.12);
+    if (last) { noise(900 * j, 0.9, 0.16, 0.16, 'lowpass', 0.01, 250); patter(6, 0.06, 0.35); } if (hit) tone('sine', 130 * j, 55, 0.16, 0.13);
+  },
+  // camel spider: its jaws sawing, a dry rattle that quickens and stops dead before the bite; four blades shut, one after another, and a crunch
+  camelRattle(dur = 0.5) { if (!ready() || !gap('camelRattle', 100)) return; const k = jitter(0.1), n = 16; for (let i = 0; i < n; i++) { const u = i / n; noise((i % 2 ? 1500 : 2300) * k * (1 + 0.3 * u), 5, 0.022, 0.06 + 0.07 * u, 'bandpass', dur * 0.82 * (1 - (1 - u) ** 1.6), 700 * k); } tone('sawtooth', 70 * k, 130 * k, dur * 0.85, 0.028); },
+  camelBite() { if (!ready() || !gap('mantisSwat', 70)) return; const j = jitter(0.1); for (let i = 0; i < 4; i++) noise((2900 - 300 * i) * j, 3, 0.03, 0.17, 'bandpass', i * 0.022, 700); tone('square', 520 * j, 130, 0.06, 0.05); tone('sine', 150 * j, 48, 0.16, 0.18); noise(600 * j, 1, 0.12, 0.16, 'lowpass', 0.05, 160); },
+  // bombardier beetle: bubbles rising faster as it heats (k 0 to 1); a string of steam cracks as it goes off; a scalding splash
+  boilBubble(k) { if (!ready() || !gap('boilBubble', 130 - 85 * k)) return; const j = jitter(0.25), f = (130 + 330 * k) * j; tone('sine', f, f * 2, 0.05, 0.03 + 0.05 * k); noise((1800 + 3200 * k) * j, 2, 0.07, 0.015 + 0.045 * k, 'bandpass'); },
+  boilFire() {
+    if (!ready() || !gap('boilFire', 80)) return; const j = jitter(0.08);
+    for (let i = 0; i < 6; i++) { noise((2600 - 220 * i) * j, 0.9, 0.04, 0.26 - 0.03 * i, 'bandpass', i * 0.045, 700); tone('square', (240 - 14 * i) * j, 70, 0.035, 0.06, i * 0.045); }
+    tone('sine', 170 * j, 45, 0.24, 0.22); noise(5200 * j, 0.7, 0.6, 0.09, 'highpass', 0.04, 7500);
+  },
+  boilBurst(hit = false) {
+    if (!ready() || !gap('boilBurst', 70)) return; const j = jitter(0.1);
+    tone('sine', 140 * j, 38, 0.36, 0.28); noise(900 * j, 0.8, 0.3, 0.26, 'lowpass', 0, 200); noise(3600 * j, 0.7, 0.9, 0.12, 'highpass', 0.03, 6800);
+    for (let i = 0; i < 8; i++) { const f = (300 + 90 * (i % 4)) * j; tone('sine', f, f * 1.9, 0.045, 0.05, 0.12 + i * 0.07); } if (hit) tone('sine', 230 * j, 70, 0.18, 0.14);
+  },
   // the dragonfly: a dry papery whirr as it darts, a sharper one as it dodges a hit
   zip() { if (!ready() || !gap('zip', 120)) return; const j = jitter(0.15); noise(1800 * j, 2, 0.08, 0.05, 'bandpass', 0, 3400 * j); },
   evade() { if (!ready()) return; noise(1400, 1.5, 0.14, 0.12, 'bandpass', 0, 5200); tone('triangle', 900, 1600, 0.08, 0.03); },
