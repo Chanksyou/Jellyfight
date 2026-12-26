@@ -164,6 +164,8 @@
 //               whether you're on one of its threads, and spears at least every third time (its legs stick: the opening).
 //   shellwarden the Shellwarden on the Paleshore's stepped high ground (shellwarden.js), a brain the same way: it picks by where you
 //               are, and every third is its long Reach (all eight arms stick: the opening).
+//   broodkeeper the Broodkeeper on the Morrowstrand's Comb (broodkeeper.js), a brain the same way: it picks by where you are, and every
+//               third is its whistle, after which it counts its eggs with its back to you: the opening. Hidden in the weed it is `immune`.
 //
 // To the rest of the game each elite is a "proxy" enemy (enemies.addProxy), so bubbles,
 // tentacles, treasures and the minimap treat it like any other target.
@@ -200,6 +202,7 @@ export const ATTACKS = {
   bowl: ['ring', 'hum'], pillow: ['spores', 'fairy'], headphones: ['shove', 'stereo'],
   veilcrane: ['steps', 'reach', 'turn', 'leap'], lampback: ['slam', 'lob', 'tail', 'roll'], loomwalker: ['spear', 'snap', 'pluck', 'drop'],
   shellwarden: ['reach', 'shell', 'cloak'],
+  broodkeeper: ['sip', 'whistle', 'drift', 'swing', 'curl'],
   barrowback: ['snap', 'heave', 'spit', 'lure'], wrackhound: ['forerun', 'bites', 'shake'], gloamwing: ['circle', 'dive', 'clap'], wickmother: ['wick', 'breath', 'toss', 'vigil'],
   saltwright: ['jabs', 'lift', 'twice'],
   nightmantle: ['furrow', 'fold', 'breach', 'undertow', 'nightfall', 'lash'],
@@ -720,6 +723,11 @@ function shellwardenModel(spec) {
   const brain = new spec.brain(spec);
   return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.12, 0), r: 0.13, barY: 0.3, hitAt: new THREE.Vector3(0, 0.05, 0) };
 }
+// the Broodkeeper (the Morrowstrand; broodkeeper-model.js): the same way, and he hangs in the air
+function broodkeeperModel(spec) {
+  const brain = new spec.brain(spec);
+  return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.16, 0), r: 0.13, barY: 0.42, hitAt: new THREE.Vector3(0, 0.05, 0) };
+}
 // the Nightmantle (nightmantle-model.js): the same, in its dune or just over it
 function nightmantleModel(spec) {
   const brain = new spec.brain(spec);
@@ -762,6 +770,7 @@ const KINDS = {
   lampback: { name: 'The Lampback', build: lampbackModel, down: 'lampHeal' },
   loomwalker: { name: 'The Loomwalker', build: loomwalkerModel, down: 'loomHeal' },
   shellwarden: { name: 'The Shellwarden', build: shellwardenModel, down: 'shellHeal' },
+  broodkeeper: { name: 'The Broodkeeper', build: broodkeeperModel, down: 'shellHeal' },
 };
 const ONE = new THREE.Vector3(1, 1, 1);
 // the Wall Clock's attacks in 3D (m): the sweeping hand's volume and each chime's ring wall are this
@@ -914,12 +923,13 @@ class Elite {
 
   // Asleep (you're off its ground, or past its aggro): it can't hurt you, so you can't hurt it.
   // Attacks skip it (enemies.js, combat.js), so a long Range can't plink an Elite from a spot it can't reach
-  get immune() { return !this.awake && this.state === 'idle'; }
+  // (nor can one that has hidden itself: the Broodkeeper in the weed)
+  get immune() { return !this.awake && this.state === 'idle' || !!this.brain?.hidden; }
 
   damage(amount, color = '#fff', feedback = {}) {
     if (this.dead || this.immune) return;
     const k = this.brain?.takes?.() ?? 1; if (k !== 1) amount *= k;   // (one that can be caught open: the Nightmantle's throat)
-    this.hp -= amount;
+    this.hp -= amount; if (!feedback.tick && !feedback.dot) this.direct = (this.direct || 0) + 1;      // (hits that were aimed, or landed: not a Burn's or a Poison's)
     this.hitPop = 1;
     const heavy = amount >= 15;
     this.flinchSide = -this.flinchSide;
