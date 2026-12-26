@@ -1,11 +1,11 @@
 // Stories: the firefly (act 4) and its `lob`. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 import { juice } from '../juice.js';
-import { G, fresh, near, night4, ok, record, spawn, step, stub, tp, story } from './kit.js';
+import { G, fresh, near, night4, ok, record, spawn, step, story, stub, tp } from './kit.js';
 
 // the firefly's lob, as content/enemies.kdl gives it (for pools thrown straight in, below)
 const LOB = { flight: 1.2, peak: 0.2, radius: 0.14, dmg: 2, drain: 1, last: 10, most: 12 };
-const pools = () => G().enemies.glowPools;
-const throwAt = (to, from = to.clone().setY(to.y + 0.15)) => pools().throw(from, to, LOB, -1, 'firefly');
+export const pools = () => G().enemies.glowPools;
+export const throwAt = (to, from = to.clone().setY(to.y + 0.15)) => pools().throw(from, to, LOB, -1, 'firefly');
 const drained = (log) => log.filter((d) => d.source === 'firefly' && d.drain).reduce((s, d) => s + d.amount, 0);
 const settle = () => { const { run } = G(); stub(run, 'song', null); run.beat = 1.3; };
 
@@ -230,25 +230,5 @@ story('bugs/firefly-j-swoop', {
     const flashes = rows.filter((r, i) => r.on && !rows[i - 1]?.on).map((r) => +r.b.toFixed(2));
     return ok(sinks && climbs && (lowest.b > 3.6 || lowest.b < 0.5) && highest.y - lowest.y > 0.6 && flashes.length >= 3 && flashes.every((b) => b < 0.3),
       { sinks, climbs, lowestAt: +lowest.b.toFixed(2), swing: +(highest.y - lowest.y).toFixed(2), flashes });
-  },
-});
-
-story('coast/firefly-pools-show-on-land-and-on-what-lies-on-it', {
-  coast: true, readback: true,
-  about: 'On open hills a Firefly\'s pool is drawn wherever it can burn you: lying on the sand, and whole and flat on a trunk or a stone standing out of it.',
-  setup() { fresh({ elites: false, bubbles: false, lash: false }); step(2); },
-  play() {
-    const { APT, batcher, gfx } = G(), gl = APT.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, land = APT.jungle.land;
-    const shot = () => { batcher.sync(); gfx.render(); const px = new Uint8Array(w * h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
-    const shown = (over) => {
-      const to = near(0, 0.1); to.y = land.at(to.x, to.z) + over;
-      pools().clear(); throwAt(to); step(120); const D = pools().pools[0];
-      const on = shot(); D.m.visible = false; const off = shot(); D.m.visible = true;
-      let n = 0; for (let i = 0; i < on.length; i += 4) if (Math.abs(on[i] - off[i]) + Math.abs(on[i + 1] - off[i + 1]) + Math.abs(on[i + 2] - off[i + 2]) > 60) n++;
-      return +(n / (w * h)).toFixed(4);
-    };
-    const sand = shown(0), trunk = shown(0.07);
-    pools().clear();
-    return ok(sand > 0.005 && trunk > sand, { sand, trunk });
   },
 });
