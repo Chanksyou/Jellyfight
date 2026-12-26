@@ -177,9 +177,9 @@ export class Underbell {
     if (this.taken) { this.bound = 9; return _push; }
     const hold = this.dead ? 0 : this.holding(P); if (hold > 0.5 && this.held <= 0.5 && abs(this.flow) > 0.3) sfx.underLampOn(2); this.held += (hold - this.held) * (1 - exp(-14 * this.dt));
     const v = this.dead ? 0 : this.flow * S.speed * this.gust * (1 - this.held); _push.set(x * v, 0, z * v); if (one && v > 0) _push.multiplyScalar(smooth(EDGE, EDGE - 0.1, d)); if (v < 0) _push.multiplyScalar(smooth(0.2, 0.32, d));
-    // the edge of where they fight: her rim, or (hanging) the bog's own bank, or the skirt that hangs round it
+    // the edge of where they fight: her rim, or (hanging) the bog's own bank, or the skirt that hangs round it; coming down over the jelly she draws it in from the one to the other, so nobody is left outside
     // (it closes in on a jelly outside it at 0.5 m/s, never all at once: that would put it inside a hill)
-    const to = this.dead ? 9 : one ? this.off ? 9 : min(EDGE, this.model.skin.wide - 0.09) : this.part === 2 ? S.bank : S.inside, edge = this.bound = max(to, min(this.bound ?? 9, d) - 0.5 * this.dt), by = d - edge; if (by > 0) { const k = min(1.6, by * 22); _push.x -= x * k; _push.z -= z * k; if (by > 0.07) { P.x = x * (edge + 0.07); P.z = z * (edge + 0.07); } }
+    const to = this.dead ? 9 : one ? this.off ? 9 : min(EDGE, this.model.skin.wide - 0.09) : this.part === 2 ? mix(S.bank, S.inside, this.state === 'settle' ? smooth(0.1, 0.9, this.st / this.skill('settle').time) : 0) : S.inside, edge = this.bound = max(to, min(this.bound ?? 9, d) - 0.5 * this.dt), by = d - edge; if (by > 0) { const k = min(1.6, by * 22); _push.x -= x * k; _push.z -= z * k; if (by > 0.07) { P.x = x * (edge + 0.07); P.z = z * (edge + 0.07); } }
     // her arms
     if (!this.dead && !this.changing) for (const A of this.model.arms) for (let n = 1; n < NODES; n++) {
       const o = n * 3, y = A.x[o + 1], g = girth(n / (NODES - 1)) * A.thin * 0.85 + R; if (P.y > y + g * 0.8 || P.y + 0.09 < y - g) continue; const dx = P.x - A.x[o], dz = P.z - A.x[o + 2], q = dx * dx + dz * dz; if (q >= g * g) continue;
