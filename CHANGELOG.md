@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1260 makes three hazards look like what they are. The Clog's hair curtains whip up out of the tub as dark, dripping hair along the whole lane, tips lit while they hurt, then go dark and slap down. The slime a horsehair worm bursts out of is dull and drying, since it never hurt. Your own acid is a cooler green, so it can't be taken for an enemy's. Damage, reach and timing are unchanged.
+
 v1259 makes two of the new world cosmetics read from the play camera: the Torn veils are longer and stream out past the bell, and the lights of the Lantern line are bigger and brighter.
 
 v1258 adds seven more cosmetics from "Again, Little Light": the Loom, Wrack and Dawn eyes, the Lantern line and Kelp tentacles, and the Torn veils and Warden arms. Each is opened by an Elite or a Boss beaten there; some are then bought with Pearls.
