@@ -320,7 +320,7 @@ boss "stillclaw" name="The Stillclaw" icon="🦀" hp=1400 contact=0 test=#true t
 }
 
 // The Farbell: the Boss of the Morrowstrand (?coast=1; src/farbell.js). Every number is a first guess. `windup` is how long its ribs fill before it does it, `rest` how long it is spent after
-boss "farbell" name="The Farbell" icon="🔔" hp=1400 contact=0 test=#true tip="It does what you do. Look down: the wet sand shows you where it is." proof="coast/farbell-duel" {
+boss "farbell" name="The Farbell" icon="🔔" hp=1400 contact=0 test=#true tip="It does what you do. Look down: the wet sand shows you where it is." proof="coast/farbell-meets-you-over-the-light" {
     // it stands `start` s before the first attack. Between two attacks it is across the Well from the jelly for `one`, `two` or `three` s (by part), as far out as the jelly but `near`..`far` m, `speed` m/s at most.
     // In the last part it winds up `quicker` times as long (half of that sooner in the second)
     rest    start=1.0 one=1.3 two=1.0 three=0.9 near=0.6 far=1.6 speed=0.75 quicker=0.85
@@ -331,7 +331,7 @@ boss "farbell" name="The Farbell" icon="🔔" hp=1400 contact=0 test=#true tip="
     // its likeness in the wet sand is this many times its size
     look    size=8
     // the eye: in the duel and among the others, under the bell, and in the Swallow (as camera.js `fight`)
-    duel    distance=1.05 pitch=0.32 ahead=0.5 rise=0.08 wide=6
+    duel    distance=1.1 pitch=0.42 ahead=0.5 rise=0.08 wide=6
     under   distance=1.8 pitch=0.17 ahead=1.0 rise=0.7 wide=13
     swim    distance=0.8 pitch=0.05 ahead=0.4 rise=0.12 wide=6
     // jump within `near` m of the Well's middle and it jumps too: they meet after `leaps` s, and it lies Stunned for `stun` s; not `again` for so long
