@@ -12,14 +12,20 @@
 //
 // What moves up there (`Heavens`): thin cloud, which takes a little of the moon's light off the whole land as it slides over it; the stars, round and round
 // very slowly; a shooting star, a skein of birds a long way up, and lightning so far off that it has no sound, each every so often.
+//
+// And the Great one: about once a minute something vast and gentle goes over, high above. No one ever sees more of it than its shadow, long soft wings beating slowly as it
+// slides over the land and over whatever stands there, and its likeness going by in the pools. It only ever darkens, so nothing that fights can be taken for it.
 import * as THREE from 'three';
 import { LOOK } from './look.js';
 import { noise, rng, smooth } from './jungle-land.js';
 import { SHARED, lit } from './jungle-shader.js';
+import { bus } from './events.js';
 
 const TAU = Math.PI * 2, W = 4096, H = 384, UP = 0.62;   // the picture of the edge, and how far up the sky it reaches (as rise over run)
 const STARS = 2048, BAND = 0.14;                                       // the picture of the stars; and how far off the top of the sky the pale band runs
 const CLOUD = [0.05, 0.13, 0.14, 0.4];                                 // how big its thin cloud is, twice over: along the way it slides, and across
+
+const HIGH = 3.2;                                                      // how high over the pools the Great one's likeness goes (m): the higher, the smaller
 
 export const SKY = /* glsl */`
 uniform sampler2D uSkyline, uStars; uniform vec3 uAirLow, uAirHigh, uMoonAt, uMoonGlow, uDawnA, uDawnB, uBogAir; uniform vec2 uHomeWay, uDawnWay, uBandWay; uniform float uDawn, uHeld;
@@ -44,6 +50,16 @@ float cloudAt(vec3 d) {
   vec2 q = d.xz / (max(d.y, 0.0) + 0.22); q = vec2(dot(q, uCloud.xy) - uCloud.z, dot(q, vec2(-uCloud.y, uCloud.x)));
   return smoothstep(0.44, 0.74, texture2D(uNoise, q * vec2(${CLOUD[0]}, ${CLOUD[1]})).r * 0.6 + texture2D(uNoise, q * vec2(${CLOUD[2]}, ${CLOUD[3]}) + 0.37).g * 0.4);
 }
+uniform vec4 uGreat;       // what goes over high above: the middle of its shadow (x, z), which way it goes (rad), and how much of it there is (0: none)
+uniform vec4 uGreatHow;    // half as far as it is from one wing's tip to the other's (m), where its wings are in their beat (rad), and where its likeness lies in the sky (x, z)
+// how far in it a spot is, 0..1. A blunt head, long wings swept back whose tips come after, a thin tail; soft (in lengths of a wing) at its edge
+float greatAt(vec2 p, float soft) {
+  float c = cos(uGreat.z), s = sin(uGreat.z), beat = uGreatHow.y; p = vec2(dot(p, vec2(c, s)), dot(p, vec2(-s, c))) / uGreatHow.x; if (dot(p, p) > 4.5) return 0.0;
+  float w = abs(p.y) / (0.88 + 0.12 * cos(beat - 0.5)), x = p.x + 0.15 * w * w * sin(beat - 1.5 * w), tail = 0.07 * (p.x + 0.4) * sin(beat * 0.5 + p.x * 2.6);
+  float lead = 0.4 - 0.66 * pow(w, 1.7), trail = -0.25 - 0.24 * exp(-w * w * 26.0) - 0.05 * sin(min(w, 1.0) * 3.1416);
+  float body = min(min(lead - x, x - trail) * 1.25, (1.04 - w) * 0.55), thin_ = min(0.052 * smoothstep(-1.45, -0.4, p.x) + 0.35 * soft - abs(p.y - tail), min(p.x + 1.5, -0.3 - p.x));
+  return max(smoothstep(-soft, soft, body), 0.8 * smoothstep(0.0, 0.7 * soft, thin_));
+}
 vec3 skyAt(vec3 d) {
   float up = max(d.y, 0.0), run = max(1e-3, length(d.xz)), rise = up / run, round_ = atan(d.z, d.x), m = max(0.0, dot(d, uMoonAt)); vec2 l = d.xz / run;
   vec3 air = hazeOf(d), ink = uAirHigh * 0.55; float home = pow(max(0.0, dot(l, uHomeWay)), 4.0), dawn = dawnAt(l); vec3 fire = mix(vec3(0.6, 0.55, 0.3), uDawnA, uDawn), over_ = mix(vec3(0.24, 0.3, 0.24), uDawnB * 0.55, uDawn);      // (as long as it is held it is only a straw-coloured paleness)
@@ -65,6 +81,7 @@ vec3 skyAt(vec3 d) {
       vec2 p = vec2(dot(o, uSkeinWay.xyz), dot(o, cross(uSkeinWay.xyz, uSkein.xyz))) / uSkein.w; float bird = 0.0;
       for (int i = 0; i < 9; i++) { float k = float(i), n = floor(k * 0.5 + 0.5), s = mod(k, 2.0) * 2.0 - 1.0; vec2 b = p - vec2(0.62 - n * (s > 0.0 ? 0.26 : 0.2) + 0.03 * sin(uT * 0.4 + k * 2.0), s * n * 0.07 + 0.018 * sin(uT * 0.5 + k * 4.0)); float w = abs(b.x) / 0.062; bird = max(bird, smoothstep(0.022, 0.008, abs(b.y - w * (0.026 * sin(uT * 5.0 + k * 1.7) + 0.008)) + 0.006 * w) * step(w, 1.0)); }
       col = mix(col, ink, 0.85 * bird); } }
+    if (uGreat.w > 0.0 && d.y > 0.2) col = mix(col, ink * 0.5, 0.88 * uGreat.w * greatAt(uGreatHow.zw + d.xz / d.y * ${HIGH.toFixed(1)}, 0.07));
     if (uFlash.z > 0.0) col += (uAirLow * 3.0 + 0.3) * uFlash.z * pow(max(0.0, dot(l, uFlash.xy)), 30.0) * exp(-up * 14.0) * (0.35 + 1.3 * texture2D(uNoise, vec2(round_ * 0.9, up * 2.2)).r);      // (far lightning, in the cloud it comes from)
   }
   // what stands along the edge, furthest first, each paler for the haze before it, with mist about its foot
@@ -86,7 +103,7 @@ export function skyUniforms(land, random, moon) {
   return {
     uMoonAt: { value: moon.clone().setY(LOOK.num('shore-moon-hangs', 0.16)).normalize() }, uSkyline: { value: skyline(land, random, at) }, uStars: { value: stars(random, way) }, uBandWay: { value: way }, uAirLow: c('shore-air-low', '#3d5272'), uAirHigh: c('shore-air-high', '#070b18'), uMoonGlow: c('shore-moon-glow', '#e6ebf2'),
     uBogAir: c('shore-bog-air', '#0f1a18'), uDawn: { value: 0 }, uHeld: { value: LOOK.num('shore-air-dawn-held', 0.12) }, uDawnA: c('shore-dawn-a', '#ff9a52'), uDawnB: c('shore-dawn-b', '#d2567a'), uDawnWay: { value: new THREE.Vector2(Math.cos(dawn), Math.sin(dawn)) }, uHomeWay: { value: new THREE.Vector2(land.home.sx / l, land.home.sz / l) },
-    uCloud: v4(-Math.sin(at), Math.cos(at), 0, LOOK.num('shore-air-cloud', 0.75)), uTurn: { value: new THREE.Vector2(1, 0) }, uMeteor: v4(0, 1, 0, 0), uMeteorWay: v4(1, 0, 0, 0.3), uSkein: v4(0, 1, 0, 0), uSkeinWay: v4(1, 0, 0, 0), uFlash: { value: new THREE.Vector3(1, 0, 0) },
+    uCloud: v4(-Math.sin(at), Math.cos(at), 0, LOOK.num('shore-air-cloud', 0.75)), uTurn: { value: new THREE.Vector2(1, 0) }, uMeteor: v4(0, 1, 0, 0), uMeteorWay: v4(1, 0, 0, 0.3), uSkein: v4(0, 1, 0, 0), uSkeinWay: v4(1, 0, 0, 0), uFlash: { value: new THREE.Vector3(1, 0, 0) }, uGreat: v4(0, 0, 0, 0), uGreatHow: v4(1, 0, 0, 0),
   };
 }
 
@@ -121,6 +138,53 @@ export class Heavens {
     // two or three slow breaths of light, one running into the next: never a flicker
     if (next[2] <= 0) { next[2] = this.bolts * (0.6 + 0.8 * random()); const a = eye + (random() - 0.5) * 1.6; this.bolt = { t: 0, on: [0, 0.35 + 0.2 * random(), 0.95 + 0.4 * random()] }; u.uFlash.value.set(Math.sin(a), Math.cos(a), 0); }
     if (this.bolt) { const b = this.bolt; b.t += dt; let k = 0; b.on.forEach((s, i) => { const v = b.t - s; if (v > 0) k = Math.max(k, [0.6, 1, 0.45][i] * smooth(0, 0.14, v) * smooth(0.75, 0.14, v)); }); u.uFlash.value.z = k; if (b.t > 2.2) this.bolt = null; }
+  }
+}
+
+// The Great one's shadow. It is laid over the whole picture once all the scenery is in it, and takes the same share of the light from everything it falls on, near and far, whatever that is
+// made of: so for each spot of the picture the ground behind it is found first (a few steps down the way the eye looks, by the land's own height), and the shadow bends over a ledge as the land does.
+// What makes its own light (a Warning, a shot, the jelly, the glimmers) is drawn after it, and shines out of it. One draw of two triangles, and only while it goes over.
+const SOFT = 0.13, LOW = 0.5;      // how soft its edge is (in lengths of a wing); and how far to a side a metre of height throws it
+export class Great {
+  // now: { x, z, on }, for whoever looks up (ctx.great)
+  constructor(root, uniforms, random, now) {
+    this.u = uniforms; this.random = random; this.now = now; [this.from, this.to, this.wide, this.dark] = LOOK.nums('shore-great', [40, 70, 1.8, 0.34]); this.go = null; this.off = new THREE.Vector2(); this.passes = this.y = 0; this.still();
+    const g = this.g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = 0;
+    const m = this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
+      name: 'shore great shadow', transparent: true, depthWrite: false, depthTest: false, uniforms: { ...uniforms, uDark: { value: this.dark } }, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
+      vertexShader: `varying vec3 vWay; void main() { vec4 far = inverse(projectionMatrix * viewMatrix) * vec4(position.xy, 1.0, 1.0); vWay = far.xyz / far.w - cameraPosition; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+      fragmentShader: `#include <common>
+        varying vec3 vWay; uniform highp sampler2D uLand; uniform float uDark;
+        ${SHARED}
+        ${SKY}
+        void main() {
+          vec3 d = normalize(vWay); if (d.y > -0.06) discard;
+          float y = uJ.y; vec2 p; for (int i = 0; i < 4; i++) { p = cameraPosition.xz + d.xz * (cameraPosition.y - y) / -d.y; y = mix(y, texture2D(uLand, onMap(p)).r, i < 2 ? 0.8 : 0.5); }
+          p -= uMoonDir.xz * y * ${LOW.toFixed(1)};
+          // (the jelly's own light fills it in close by; and what little is left of the light in it is the sky's, which is blue)
+          float k = uGreat.w * greatAt(p - uGreat.xy, ${SOFT}) * (1.0 - 0.45 * smoothstep(0.24, 0.04, distance(p, uJ.xz))) * smoothstep(-0.06, -0.3, d.y); if (k < 0.004) discard;
+          gl_FragColor = vec4(1.0 - k * uDark * vec3(1.75, 1.6, 1.32), 1.0);
+          #include <colorspace_fragment>
+        }`,
+    }));
+    m.name = 'shore great shadow'; m.frustumCulled = false; m.renderOrder = 0.35; m.userData.noCollide = m.userData.noCameraFade = true; root.add(m);
+  }
+  still() { this.go = null; this.next = 11 + 8 * this.random(); this.now.on = 0; this.u.uGreat.value.w = 0; if (this.g) this.g.instanceCount = 0; }
+  // it comes: down the picture or up it, a little across, so that its wings lie along the picture's wide way and all of it is seen, over whatever lies in the middle. eye: that spot; yaw: which way the camera looks
+  come(eye, yaw, y) {
+    const { random } = this, a = Math.atan2(Math.cos(yaw), Math.sin(yaw)) + (random() < 0.5 ? Math.PI : 0) + (random() - 0.5) * 1.3, half = this.wide * (0.9 + 0.2 * random()) / 2, reach = eye.r, by = (random() - 0.5) * 0.3;
+    this.go = { t: 0, long: 8 + 1.2 * random(), a, reach, half, x: eye.x - Math.sin(a) * by, z: eye.z + Math.cos(a) * by, ex: eye.x, ez: eye.z, beat: random() * 6, came: false, calls: this.passes++ % 2 === 0, called: false }; this.off.set(0, 0); this.y = y;
+  }
+  update(dt, eye, yaw, camera, P, held) {
+    const { now, go: G } = this, u = this.u.uGreat.value, how = this.u.uGreatHow.value, M = this.u.uMoonDir.value; if (!G) { if ((this.next -= dt) <= 0 && !held) this.come(eye, yaw, P.y); return; }
+    // (it goes at its own pace, but keeps by the jelly: how far that has run since is made up slowly, so it is never left behind nor seen to turn)
+    G.t += dt; const e = 1 - Math.exp(-dt * 0.9), k = G.t / G.long, d = -G.reach - 0.55 * G.half + k * (2 * G.reach + 2 * G.half), c = Math.cos(G.a), s = Math.sin(G.a); this.off.x += (eye.x - G.ex - this.off.x) * e; this.off.y += (eye.z - G.ez - this.off.y) * e; this.y += (P.y - this.y) * e;
+    const x = G.x + this.off.x + c * d, z = G.z + this.off.y + s * d, w = smooth(0, 0.08, k) * smooth(1.08, 0.98, k); G.beat += dt * 1.75; u.set(x - M.x * LOW * this.y, z - M.z * LOW * this.y, G.a + 0.07 * Math.sin(k * 5), w); how.x = G.half; how.y = G.beat; now.x = x; now.z = z; now.on = w; this.g.instanceCount = w > 0 ? 1 : 0;
+    // its likeness: where the water in the middle of the picture shows the sky, the one goes by as the other does
+    const m = camera.matrixWorld.elements, up = Math.max(0.35, m[9]); how.z = eye.x - x + m[8] / up * HIGH; how.w = eye.z - z + m[10] / up * HIGH;
+    if (!G.came && k > 0.1) { G.came = true; bus.emit('shore_sound', { what: 'great-shadow', pos: new THREE.Vector3(x, P.y + 1, z), hard: 1 }); }
+    if (G.calls && !G.called && k > 0.52) { G.called = true; bus.emit('shore_sound', { what: 'great-call', pos: new THREE.Vector3(x, P.y + 2, z), hard: 1 }); }
+    if (k >= 1.08) { this.still(); this.next = this.from + (this.to - this.from) * this.random() - G.long; }
   }
 }
 const HEAD = new THREE.Vector3(), TAIL = new THREE.Vector3(), way = (round, up) => new THREE.Vector3(Math.cos(up) * Math.sin(round), Math.sin(up), Math.cos(up) * Math.cos(round));

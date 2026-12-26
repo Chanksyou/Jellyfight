@@ -414,6 +414,12 @@ export function suitShore(material, kind) {
     #endif
     at.y += clamp(off, -0.08, 0.06) * smoothstep(0.05, 0.015, abs(up));
     at.y += clamp(under + clamp(up * 0.3, 0.0008, 0.003) - at.y, 0.0, aPart.w < -1.5 ? 0.0 : max(clamp((up - sunk) * 3.0, 0.0, 0.03), 0.06 * smoothstep(0.2, 0.5, aMat.x)));`);
+  // a gust's front goes over them (shore-salt.js `gustAt`): each bows as it comes by, the tall ones far down, and springs back with a sway or two. All of a drift do it in turn, as one wave
+  if (kind.bend) cut('// and whatever it is, it lies down', `if (uGust.w > 0.0) {
+      float past = gustPast(aRoot.xz) - 0.1 * mood, bows = 0.62 * smoothstep(-0.08, 0.2, past) * smoothstep(0.62, 0.2, past) + 0.3 * smoothstep(0.42, 0.62, past) * exp(-3.0 * max(0.0, past - 0.5)) * sin((past - 0.6) * (10.0 + 4.0 * mood));
+      p.xz += uGust.xy * abs(up) * (uGust.w * ${Math.min(1.25, 0.5 + 0.45 * kind.bend).toFixed(2)} * (0.85 + 0.3 * each)) * bows; p.y *= 1.0 - 0.45 * uGust.w * bows * bows;
+    }
+    // and whatever it is, it lies down`);
   cut('  n = normalize(n);\n', `  n = normalize(n);
   float dead = smoothstep(uFoot.w, uFoot.w * 0.8, dice(aTurn.w, 5.0)), creep = ${kind.lichen || kind.stone ? 'mix(uFoot.x, uFoot.y, dead)' : kind.under ? `${(kind.tall * 0.75).toFixed(4)} * aRoot.w` : `min(mix(uFoot.x, uFoot.y, dead), ${kind.tall.toFixed(3)} * aRoot.w * mix(0.22, 0.5, dead))`} * (0.6 + 0.8 * dice(aTurn.w, 9.0));   // (never most of a low plant, or its leaf tips lie about loose)
   vFoot = vec4(mix(${kind.under ? 'mossy(at.xz)' : 'salts(aRoot.xz)'}, uSaltB * 1.1, aPart.w < -1.5 ? 0.1 : 0.3 * dead), aPart.w < -1.5 ? -1.0 : ${kind.floats ? '9.0' : kind.trails ? 'position.x / 0.012' : `max(0.0, at.y - texture2D(uLand, onMap(at.xz)).r) / creep`});
@@ -454,8 +460,9 @@ ${kind.lichen ? `  { vec2 q = vec2(vUv2.x, vUv2.y * 2.0 - 1.0), at = (cameraPosi
   // seed: out of its head as the jolt goes by, up a little way, then off down the wind as it sinks
   cut('  n = normalize(n);\n', `  if (aPart.w < -0.5 && aPart.w > -1.5) {
     float most = 0.0; vec3 to = vec3(0.0);
-    for (int i = 0; i < 2; i++) {
-      vec4 q = uShaken[i]; float d = distance(aRoot.xz, q.xy), own_ = dice(seed, aPart.x * 97.0 + aPart.y * 31.0 + float(i)), age = uT - q.z - d * 0.8 - 0.3 * own_, there = q.w * smoothstep(0.8, 0.4, d) * smoothstep(0.0, 0.15, age) * smoothstep(1.6 + 1.4 * own_, 0.9, age);
+    for (int i = 0; i < 3; i++) {
+      vec4 q = uShaken[min(i, 1)]; float d = distance(aRoot.xz, q.xy), own_ = dice(seed, aPart.x * 97.0 + aPart.y * 31.0 + float(i)), age = uT - q.z - d * 0.8 - 0.3 * own_, there = q.w * smoothstep(0.8, 0.4, d) * smoothstep(0.0, 0.15, age) * smoothstep(1.6 + 1.4 * own_, 0.9, age);
+      if (i == 2) { float some = dice(seed, 33.0); age = gustPast(aRoot.xz) / 0.7 - 0.5 * own_ - 0.15; there = uGust.w * step(some, 0.3) * 0.9 * smoothstep(0.0, 0.15, age) * smoothstep(1.3 + own_, 0.8, age); }      // (a gust takes some of a few heads' with it)
       if (there > most) { most = there; float a = own_ * 40.0 + age * 1.6; to = vec3(uWind.x, 0.0, uWind.y) * 0.045 * age * (0.6 + own_) + vec3(cos(a), 0.0, sin(a)) * 0.014 * min(1.0, age) + vec3(0.0, 0.14 * age * exp(-1.1 * age) * (0.5 + own_), 0.0); }
     }
     vec3 eye = normalize(cameraPosition - at), side = normalize(vec3(eye.z, 0.0, -eye.x)); vec2 c = vec2(aUv.x, aUv.y * 2.0 - 1.0); turnBy(seed * 20.0 + uT * 1.5, c);
