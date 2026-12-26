@@ -2,6 +2,7 @@
 // The quilt is its sea: only a dorsal fin remains above it during a dive.
 import * as THREE from 'three';
 import { buildShark, ghostly, finCloth } from './shark-model.js';
+import { ground, groundMaterial } from './ground-look.js';
 import { sharkWaterMaterial, SharkWaterSim, buildSharkArena } from './shark-water.js';
 import { CONTENT } from './content.js';
 import { LOOK } from './look.js';
@@ -18,6 +19,36 @@ const ease=x=>THREE.MathUtils.smoothstep(x,0,1);
 // its size: the model's scale, and K, the body's other measures against the size it was built at (0.60)
 const SIZE=.45,K=SIZE/.60;
 export const ATTACKS={calm:['bite','leap','combo','spin','rear','dive','burrowBite','maelstrom'],angry:['bite','combo','dive','tornado','leap','spin','maelstrom','burrowBite','rear'],always:['pools']};
+// what its pools are made of: water torn into a slow whirl round a sunken eye, under a broken rim of foam. `extra` 1: it bites, so it's
+// blood-dark with hot tips where it stops hurting, and fins circle in it (their wakes are drawn here, on the same clock). 0: it only slows, so it's cold blue-grey
+const FINS=3,FIN_SPEED=1.15,FIN_NEAR=.46,FIN_STEP=.13;   // how many to a pool, radians a second, and how far out the first is and each after it (parts of the radius)
+const chum=()=>groundMaterial({order:3,ragged:.09,   // over the sea it lies on (2), under every Warning (5)
+  uniforms:Object.fromEntries([['uGore','gore','#160200'],['uBlood','blood','#68070a'],['uScum','scum','#b2624f'],['uDeep','deep','#142631'],['uCold','cold','#4f7488'],['uFoam','foam','#dbe6ea']].map(([u,n,d])=>[u,{value:new THREE.Color(LOOK.color('shark-pool-'+n,d))}])),
+  look:/* glsl */`
+    uniform vec3 uGore,uBlood,uScum,uDeep,uCold,uFoam;
+    vec2 whirl(vec2 p,float t){float a=1.75*log(length(p)+0.14)-t*0.8,c=cos(a),s=sin(a);return vec2(c*p.x-s*p.y,s*p.x+c*p.y);}   // wound round the eye, turning as one
+    float swell(vec2 w,float t){w+=0.30*vec2(noise(w*2.3+t*0.25),noise(w*2.3+5.0-t*0.2));return 0.55*noise(w*3.6+t*0.12)+0.30*noise(w*8.0-t*0.2)+0.15*noise(w*19.0+t*0.35);}   // it folds over itself as it goes, so no arm runs clean
+    vec4 look(vec2 p,vec2 q,float into,float bites,float t){
+      float r=length(p);vec2 seed=q-p,w=whirl(p,t)+seed;
+      float h=swell(w,t),lit=h-swell(whirl(p+vec2(0.030,0.045),t)+seed,t),fine=noise(w*24.0+t*0.3);   // how high the water stands, and which side of it the light catches
+      float eye=1.0-smoothstep(0.03,0.36,r);
+      float fold=smoothstep(0.38,0.78,h)*(1.0-0.85*eye);
+      vec3 col=mix(mix(uDeep,uCold,fold),mix(uGore,uBlood,fold),bites);
+      col*=1.0+clamp(lit*3.2,-0.6,1.4);
+      // foam: torn along the arms, and heaped in a broken ring at the edge
+      float ring=(1.0-smoothstep(0.03,0.17,into))*smoothstep(0.38,0.72,noise(w*4.0+7.0)+0.3*fine);
+      float arms=smoothstep(0.60,0.80,h*0.75+fine*0.30)*smoothstep(0.25,0.7,r)*mix(0.8,0.45,bites);
+      float foam=clamp(ring+arms,0.0,1.0)*(0.55+0.45*fine);
+      if(bites>0.5){   // the wake each fin leaves: two lines opening behind it
+        float turn=6.28319/${FINS}.0,a=t*${FIN_SPEED}-atan(p.y,p.x),k=floor(a/turn),back=a-k*turn;
+        k=floor(mod(-k+0.5,${FINS}.0));float off=abs(r-(${FIN_NEAR}+${FIN_STEP}*k)),line=1.0-smoothstep(0.012,0.045,abs(off-back*0.075));
+        foam=max(foam,line*(1.0-smoothstep(0.15,1.25,back))*(0.55+0.45*fine));
+      }
+      col=mix(col,mix(uFoam,uScum,bites),foam*0.85);
+      col+=vec3(0.75)*smoothstep(0.10,0.17,lit)*smoothstep(0.45,0.7,fine)*(1.0-foam);   // wet glints
+      float tip=1.0-smoothstep(0.010,0.045,into);col=mix(col,vTint,tip*bites*0.85);
+      return vec4(col,mix(0.86,0.96,bites)*smoothstep(0.0,0.012,into));
+    }`});
 let SHARED_HAZARDS=null;
 function hazardAssets(color){
   if(SHARED_HAZARDS)return SHARED_HAZARDS;
@@ -45,7 +76,11 @@ function hazardAssets(color){
   const tubeFlat=tube.toNonIndexed(),funnelFlat=funnel.toNonIndexed(),tornadoGeo=mergeGeometries([tubeFlat,funnelFlat]);
   tube.dispose();funnel.dispose();tubeFlat.dispose();funnelFlat.dispose();
   const tornadoMat=new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.35,roughness:.55,side:THREE.DoubleSide});
-  return SHARED_HAZARDS={fishGeo,fishMat,tornadoGeo,tornadoMat};
+  // the fin that cuts round a blood pool: raked back, notched, nose first along +z
+  const f=new THREE.Shape();f.moveTo(.030,-.012);f.quadraticCurveTo(.020,.052,-.022,.088);f.quadraticCurveTo(-.010,.036,-.022,-.012);f.closePath();
+  const finGeo=new THREE.ExtrudeGeometry(f,{depth:.005,bevelEnabled:true,bevelThickness:.003,bevelSize:.0015,bevelSegments:1,curveSegments:5}).translate(0,0,-.0025).rotateY(-Math.PI/2);
+  const finMat=new THREE.MeshStandardMaterial({color:LOOK.color('shark-pool-fin','#5d6b78'),emissive:LOOK.color('shark-pool-fin','#5d6b78'),emissiveIntensity:.28,roughness:.32,metalness:.1});
+  return SHARED_HAZARDS={fishGeo,fishMat,tornadoGeo,tornadoMat,finGeo,finMat};
 }
 
 export class Shark {
@@ -97,6 +132,8 @@ export class Shark {
     this.circleGeo=new THREE.CircleGeometry(1,48).rotateX(-Math.PI/2);
     Object.assign(this,hazardAssets(this.color));
     this.fish=new THREE.InstancedMesh(this.fishGeo,this.fishMat,96);this.fish.count=0;this.fish.userData.noCollide=true;this.fish.frustumCulled=false;scene.add(this.fish);
+    this.fins=new THREE.InstancedMesh(this.finGeo,this.finMat,FINS*Math.max(this.def.skills.pools.max,8));this.fins.count=0;this.fins.userData.noCollide=true;this.fins.frustumCulled=false;scene.add(this.fins);
+    this.ground=ground(scene,'shark',chum);this.gore=new THREE.Color(LOOK.color('shark-pool-blood','#68070a'));
     this._matrix=new THREE.Matrix4();this._quat=new THREE.Quaternion();this._euler=new THREE.Euler(0,0,0,'YXZ');this._pos=V();this._scale=V(1,1,1);this._up=V(0,1,0);this._front=V();this._move=V();
     this.off=bus.on('player_hurt',e=>{
       // only a hit this shark is landing right now (hit()): the shark and its illusion each keep their own Prey and frenzy
@@ -117,9 +154,13 @@ export class Shark {
     if(this.illusion){this.hp=0;this.holder.visible=false;this.summoned=false;return;}   // hidden until summon()
     this.warn(this.position,.1,.1); // include the warning material in main.js's existing shader warmup
     this.fish.count=1;this._matrix.makeTranslation(this.position.x,this.position.y,this.position.z);this.fish.setMatrixAt(0,this._matrix);this.fish.instanceMatrix.needsUpdate=true;
+    this.fins.count=1;this.fins.setMatrixAt(0,this._matrix);
     this.ghost=new Shark(scene,enemies,fx,arena,world,{illusion:true});this.ghost.real=this;   // made now so its see-through shaders are built with the rest
   }
-  warm(on){this.ghost.holder.visible=on;}   // main.js warmUp: show the illusion so its shaders are built before the fight
+  warm(on){   // main.js warmUp: show the illusion and a pool so their shaders are built before the fight
+    this.ghost.holder.visible=on;
+    if(on){this.warmPool=this.ground.lay(this.position,.05);this.warmPool.userData.opacity=1;}else if(this.warmPool){this.ground.lift(this.warmPool);this.warmPool=null;}
+  }
   // At `illusion at` of its Health the illusion surfaces beside the jelly, a different attack next in its
   // list than the shark's and a longer rest between attacks, so the two drift apart instead of striking together.
   summon(player){
@@ -236,23 +277,12 @@ export class Shark {
   pool(at,r=this.def.skills.pools.radius,slow=false){
     const sk=this.def.skills.pools,owner=this.real||this;
     if(this.pools.length>=sk.max)this.removePool(this.pools.shift());
-    const boundCol=LOOK.color('shark-pool-boundary','#ff5a42'),baseOp=LOOK.num('shark-pool-warning-opacity',.24);
-    const poolY=this.topAt(at);
-    const floor=new THREE.Mesh(this.circleGeo,this.fx.tele(this.color,'circle'));
-    floor.position.copy(at).setY(poolY+.002);floor.scale.setScalar(r);floor.material.progress=1;floor.renderOrder=4;this.scene.add(floor);
-    floor.material.opacity=baseOp;
-    floor.material.uniforms.uColor.value.set(boundCol);
-    const volume=this.fx.volume(this.color,'disc',at,V(r,sk.height,r));volume.material.progress=1;
-    volume.material.opacity=baseOp*.75;
-    volume.material.uniforms.uColor.value.set(boundCol);
-    const surface=new THREE.Mesh(this.circleGeo,sharkWaterMaterial().clone()),U=surface.material.uniforms;
-    surface.position.copy(at).setY(poolY);surface.scale.setScalar(r);surface.renderOrder=3;surface.userData.noCollide=true;this.scene.add(surface);
-    U.uMurky.value=1;U.uCircular.value=1;U.uCenter.value.set(at.x,at.z);U.uExtent.value.set(r,r);U.uSource.value.set(at.x,at.z);U.uReach.value=r+.025;U.uFill.value=1;U.uWake.value=0;
+    const m=this.ground.lay(this._pos.copy(at).setY(this.topAt(at)),r);m.userData.color.copy(this.color);m.userData.extra=slow?0:1;
     owner.waterSim?.splash(at.x,at.z,r*.75,.65,.6);
-    this.pools.push({at:at.clone(),r,floor,volume,surface,life:slow?this.def.skills.maelstrom.life:sk.life,slow,age:0,baseOp});
+    this.pools.push({at:at.clone(),r,m,life:slow?this.def.skills.maelstrom.life:sk.life,slow,age:0});
     this.fx.impact(at,this.color,.045,10);this.fx.ring(at,this.color,r*.85,.35);sfx.sharkFish(true);
   }
-  removePool(p){for(const m of [p.floor,p.volume,p.surface]){this.scene.remove(m);m.material.dispose();}}
+  removePool(p){this.ground.lift(p.m);}
   launchTornadoes(){
     const sk=this.def.skills.tornado;sfx.sharkTornado();
     for(let i=0;i<3;i++){
@@ -268,7 +298,8 @@ export class Shark {
     this.fx.impact(from,this.color,.02,5);sfx.sharkFish();
   }
   hazards(dt,player){
-    const sk=this.def.skills.pools, T=this.def.skills.tornado, calm=juice.calm;let fish=0;
+    const sk=this.def.skills.pools, T=this.def.skills.tornado, calm=juice.calm;let fish=0,fins=0;
+    if(!this.illusion)this.ground.tick(dt);   // one clock for its illusion's pools too
     const drawFish=(p,yaw,pitch=0,roll=0,scale=1)=>{
       if(fish>=96)return;
       this._euler.set(pitch,yaw,roll);this._quat.setFromEuler(this._euler);this._scale.setScalar(scale);
@@ -276,24 +307,26 @@ export class Shark {
     };
     this.poolFxT=Math.max(0,this.poolFxT-dt);
     for(let i=this.pools.length-1;i>=0;i--){
-      const p=this.pools[i];p.life-=dt;p.age+=dt;p.floor.material.time=this.t;
-      p.surface.material.uniforms.uTime.value=calm?0:this.t;
+      const p=this.pools[i];p.life-=dt;p.age+=dt;
       if(p.life<=0){this.removePool(p);this.pools.splice(i,1);continue;}
-      // spring pop-in & smooth shrink-out on the visual vortex sheet
-      const pop=p.age<.22?Math.sin(clamp(p.age/.22,0,1)*Math.PI*.66)*1.12:1;
-      const fade=clamp(p.life/.45,0,1);
-      const vs=p.r*Math.min(1.08,pop)*(.25+.75*fade);
-      p.surface.scale.setScalar(vs);
-      const pulse=calm?1:.82+.22*Math.sin(this.t*6+i);
-      p.floor.material.opacity=p.baseOp*pulse*fade;
-      p.volume.material.opacity=p.baseOp*.75*pulse*fade;
+      // full size from first to last: where it shows is where it hurts, so it comes and goes by fading alone
+      const fade=clamp(p.age/.12,0,1)*clamp(p.life/.45,0,1);p.m.userData.opacity=fade;
       if(Math.hypot(player.position.x-p.at.x,player.position.z-p.at.z)<p.r+player.cfg.radius&&player.position.y<p.at.y+sk.height&&player.position.y+player.cfg.height>p.at.y){
         if(p.slow)bus.emit('status_applied',{targetId:PLAYER,status:'slow',duration:.15});
         else{bus.emit('status_applied',{targetId:PLAYER,status:'slow',strength:sk.slow,duration:.15});bus.emit('damage_taken',{targetId:PLAYER,amount:sk.dmg*dt,source:'boss',drain:true});}
         if(this.dead||this.dying)return;
       }
-      // 8 predatory fish per pool: layered vortex rings, leaping breaches with pitch/bank, and thrashing tail wag
-      const nFish=8;
+      if(p.slow)continue;   // the pool that only slows has nothing in it that bites
+      // fins cut round it with the whirl, on the shader's own clock: it draws the wake behind each
+      const water=this.topAt(p.at),clock=this.ground.mat.uniforms.uTime.value;
+      for(let k=0;k<FINS&&fins<this.fins.instanceMatrix.count;k++){
+        const a=clock*FIN_SPEED+k*Math.PI*2/FINS,rad=p.r*(FIN_NEAR+FIN_STEP*k),dip=.006*Math.sin(clock*2.3+k*2.1+i);
+        this._pos.set(p.at.x+Math.cos(a)*rad,water+dip-.004,p.at.z+Math.sin(a)*rad);
+        this._euler.set(0,-a,0);this._quat.setFromEuler(this._euler);this._scale.setScalar(fade*(1-.12*k));
+        this._matrix.compose(this._pos,this._quat,this._scale);this.fins.setMatrixAt(fins++,this._matrix);
+      }
+      // and a few fish leap out of it
+      const nFish=4;
       for(let k=0;k<nFish;k++){
         const ring=k%2?.76:.44, dir=k%2?1:-1;
         const speed=(k%2?3.2:4.4)*dir, a=this.t*speed+k*(Math.PI*2/nFish)+i*1.1;
@@ -313,7 +346,7 @@ export class Shark {
       if(!calm&&this.poolFxT<=0&&Math.random()<.28){
         this.poolFxT=.14;
         const sa=Math.random()*Math.PI*2,sr=p.r*(.3+Math.random()*.55);
-        this.fx.puff(this._pos.set(p.at.x+Math.sin(sa)*sr,p.at.y+.016,p.at.z+Math.cos(sa)*sr),this.color,.014,.28);
+        this.fx.puff(this._pos.set(p.at.x+Math.sin(sa)*sr,p.at.y+.016,p.at.z+Math.cos(sa)*sr),this.gore,.014,.28);
       }
     }
     for(let i=this.tornadoes.length-1;i>=0;i--){
@@ -338,6 +371,7 @@ export class Shark {
       drawFish(s.m.position,ang,-Math.cos(t*Math.PI)*.95,Math.sin(this.t*26)*.65,1.45);
       if(t>=1){this.burst(s.to,.08);this.hit(player,s.to,.08,.10,T.fishDmg,false,false);if(this.dead||this.dying)return;this.pool(s.to);this.fx.free(s.m);this.shots.splice(i,1);}
     }
+    this.fins.count=fins;this.fins.visible=fins>0;if(fins>0)this.fins.instanceMatrix.needsUpdate=true;
     this.fish.count=fish;this.fish.visible=fish>0;if(fish>0){this.fish.instanceMatrix.clearUpdateRanges();this.fish.instanceMatrix.addUpdateRange(0,fish*16);this.fish.instanceMatrix.needsUpdate=true;}
   }
   hitTornado(q,dt,player){
@@ -347,7 +381,7 @@ export class Shark {
   clearHazards(){
     for(const p of this.pools)this.removePool(p);this.pools.length=0;
     for(const q of this.tornadoes)q.m.visible=false;this.tornadoes.length=0;
-    for(const s of this.shots)this.fx.free(s.m);this.shots.length=0;this.fish.count=0;
+    for(const s of this.shots)this.fx.free(s.m);this.shots.length=0;this.fish.count=this.fins.count=0;
   }
   recover(){this.clearWarning();this.phase='rest';this.elapsed=0;this.model.visible=true;this.fin.visible=false;this.lift=0;this.crouch=0;this.settle=Math.max(this.settle,.75);}
   updateWater(dt,player){
@@ -681,12 +715,13 @@ export class Shark {
     return{push:null};
   }
   dispose(){
+    if(this.ghost)this.warm(false);   // (main.js drops the one it warmed up with)
     this.ghost?.dispose();   // (its see-through materials stay alive like the shared ones: disposing them would drop the built shaders)
     this.off();this.offStatus();this.clearWarning();this.clearHazards();
-    this.scene.remove(this.holder,this.fin,this.fish,this.water,...this.tornadoVisuals);
+    this.scene.remove(this.holder,this.fin,this.fish,this.fins,this.water,...this.tornadoVisuals);
     if(this.arenaWalls){this.scene.remove(this.arenaWalls.group);this.arenaWalls.dispose();}
     // Shark model geometry/materials are shared with the warmed template and stay alive.
-    this.fin.geometry.dispose();this.circleGeo.dispose();this.fish.dispose(); // hazard geometry/materials stay warmed too
+    this.fin.geometry.dispose();this.circleGeo.dispose();this.fish.dispose();this.fins.dispose(); // hazard geometry/materials stay warmed too
     this.water?.geometry.dispose();this.waterSim?.dispose();
     this.model.traverse(o=>{if(o.isSkinnedMesh)o.skeleton.dispose();});
   }
