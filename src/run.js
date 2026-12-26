@@ -2069,7 +2069,7 @@ export class Run {
   // a dev mode's run (1 on 1, fight the boss): played as a normal run, and not counted as one
   disqualifyChallenges() { this.challenges.eligible = false; }
 
-  // a dev run: no Pearls, finds, achievements, run log or leaderboard
+  // a dev run: no Pearls, finds, achievements, saved best, run log or leaderboard
   devRun() { this.dev = true; this.easy = false; this.challenges.eligible = false; this.firstRun = new FirstRun(false); }
 
   // Pick 1 of 3 treasures you can still take (unique ones you don't have, stackable ones below
@@ -2951,7 +2951,7 @@ export class Run {
     const shown = deep ? Math.round(score * depthBonus(deep)) : score;   // the Deep End: the whole run's score times its Depth bonus (your best keeps the score before it)
     const entry = { score, season: SEASON, run: this.logId, jelly: this.jelly, upgrades: [...this.upgrades], body: this.playerBody?.() || 'nettle', look: this.playerLook?.() || null, level: this.level, kills: this.kills, time: Math.round(this.t), won: this.bossWon, build: (typeof window !== 'undefined' && window.JF_BUILD) || '' };
     const B = this.board;
-    const best = B && !this.easy ? B.keepBest(entry) : false;    // your best in this browser, posted or not (a Deep run's before its bonus)
+    const best = B && !this.dev && !this.easy ? B.keepBest(entry) : false;    // your best in this browser, posted or not (a Deep run's before its bonus); never a dev run's
     const posting = deep ? { ...entry, score: shown, depth: deep } : entry;   // a Deep run posts its score with the bonus, to the Deep End's board
     // the run counts toward earned cosmetics; anything it unlocked is shown here (a boss or an Elite
     // can unlock one mid-run), with the Pearls it earned
