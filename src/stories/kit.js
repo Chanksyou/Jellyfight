@@ -973,7 +973,7 @@ EVERY_ATTACK.shore = {
   saltwright: Object.fromEntries(ELITE_ATTACKS.saltwright.map((name) => [name, { is: 'volume', start: () => startSalty(name) }])),
   shellwarden: Object.fromEntries(ELITE_ATTACKS.shellwarden.map((name) => [name, { is: 'volume', start: () => startWarden(name) }])),
   // and its Boss, the Stillclaw (stillclaw.js; checked by shore/stillclaw-every-attack-warns)
-  stillclaw: Object.fromEntries(['set', 'flick', 'sidle', 'growl', 'gate', 'over', 'offer', 'throwing'].map((name) => [name, { is: 'volume', start: () => startStill(name) }]).concat(['wind', 'lightning', 'fire', 'ice', 'poison', 'prism'].map((name) => [name, { is: 'volume',
+  stillclaw: Object.fromEntries(['set', 'flick', 'sidle', 'growl', 'gate', 'over', 'leap', 'offer', 'throwing'].map((name) => [name, { is: 'volume', start: () => startStill(name) }]).concat(['wind', 'lightning', 'fire', 'ice', 'poison', 'prism'].map((name) => [name, { is: 'volume',
     // (what the jellies it wears do: laid over its own attacks, so the state of the Boss says nothing)
     start: () => { const B = stillFight(), W = B.worn; W.deal([name, ...['wind', 'fire', 'ice', 'poison'].filter((n) => n !== name).slice(0, 2)]); W.light(); step(70); W.wait = 1e9; stillHold(B, 0.8, 0.1); step(10); W.begin(name, W.jellies[0]); },
     during: () => G().run.boss.worn.cast?.name === name, end: () => step(60 * 12, () => !G().run.boss.worn.cast) }]))),
@@ -993,7 +993,7 @@ export function stillFight({ hurt = false, part = 1, ...more } = {}) {
 }
 // the jelly held `d` m in front of it (`a`: rad round from straight ahead), and one of its attacks begun
 export function stillHold(B, d, a = 0) { const w = B.model.face + a, x = B.at.x + Math.sin(w) * d, z = B.at.z + Math.cos(w) * d; tp(x, B.y0 + 0.01, z); return holdJelly(); }
-export function startStill(name, { d = 0.6, a = 0, part = name === 'offer' || name === 'throwing' ? 3 : name === 'gate' || name === 'over' ? 2 : 1, salt = name === 'flick' ? 1 : name === 'growl' ? 3 : 0, ...more } = {}) {
+export function startStill(name, { d = 0.6, a = 0, part = name === 'offer' || name === 'throwing' ? 3 : name === 'gate' || name === 'over' || name === 'leap' ? 2 : 1, salt = name === 'flick' ? 1 : name === 'growl' ? 3 : 0, ...more } = {}) {
   const B = stillFight({ part, ...more }), f = B.model.face; B.worn.lit = false; B.worn.stop(); stillHold(B, d, a); B.salt.clear();      // (its own attack alone: what it wears keeps still)
   for (let i = 0; i < salt; i++) { const w = f + 0.9 + i * 1.7, x = B.at.x + Math.sin(w) * 0.62, z = B.at.z + Math.cos(w) * 0.62; B.salt.put([{ x: x - 0.12, z }, { x, z: z + 0.03 }, { x: x + 0.12, z }]); }
   if (salt) step(30); B.go(name); return B;

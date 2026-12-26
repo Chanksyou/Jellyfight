@@ -69,7 +69,7 @@ story('coast/sand-under-the-jelly', {
     const M = coast(), { player, input } = G(), { land } = M, S = part(), asked = []; stub(S, 'play', (what) => { asked.push(what); return false; });
     const flat = (want) => { for (let i = 0; i < 9000; i++) { const x = ((i * 0.618034) % 1) * 6 - 3, z = ((i * 0.754878) % 1) * 6 - 3; if ([0, 0.15, 0.3, 0.45].every((d) => S.under({ x, z: z - d }) === want && land.slope(x, z - d) < 0.3 && !M.taken(x, z - d, 0.05)) && Math.hypot(x, z) > 0.9) return [x, z]; } return null; };
     const walk = ([x, z], n) => { tp(x, land.at(x, z) + 0.01, z, 0); step(3); asked.length = 0; input.keys = new Set(['KeyW']); step(n); input.keys = new Set(); return asked.filter((w) => w.endsWith('-step')); }, drop = ([x, z]) => { tp(x, land.at(x, z) + 0.01, z, 0); player.grounded = false; player.peakY = player.position.y + 0.25; asked.length = 0; step(40); return asked.filter((w) => w.endsWith('-land')); };
-    const [dry, damp, wet] = ['sand', 'damp', 'water'].map(flat), steps = [walk(dry, 45), walk(damp, 45), walk(wet, 80)], falls = [dry, wet].map(drop); asked.length = 0; M.wake(0); const woke = [...asked];
+    const [dry, damp, wet] = ['sand', 'damp', 'water'].map(flat), steps = [walk(dry, 45), walk(damp, 45), walk(wet, 80)], falls = [dry, wet].map(drop); asked.length = 0; M.wake(0); const woke = [...asked]; M.sleep();
     return ok(steps[0].length > 0 && steps[0].every((w) => w === 'sand-step') && steps[1].includes('damp-step') && steps[2].length > 0 && steps[2].every((w) => w === 'wade-step') && falls[0].includes('sand-land') && falls[1].includes('water-land') && woke.includes('well-breath'), { dry, damp, wet, steps, falls, woke });
   },
 });

@@ -109,6 +109,23 @@
         "roots-grab": { "cue": ["rootsGrab"], "vol": 0.5, "mode": "replace", "takes": ["boss-tanglecrown/grab-1.wav"] }
       }
     },
+    "boss-stillclaw": {
+      "for": ["boss stillclaw"],
+      "native24": true,
+      "kbps": 48,
+      "trimQuiet": true,
+      "gap": 0.055,
+      "roles": {
+        "still-roar": { "cue": ["stillRoar", 1], "vol": 1.5, "mode": "layer", "takes": ["boss-stillclaw/roar-1.wav", "boss-stillclaw/roar-2.wav"] },
+        "still-slam": { "cue": ["stillSlam", 1], "vol": 1.2, "mode": "layer", "takes": ["boss-stillclaw/slam-1.wav", "boss-stillclaw/slam-2.wav", "boss-stillclaw/slam-3.wav"] },
+        "still-crack": { "cue": ["stillBurst", 0], "vol": 0.8, "mode": "layer", "takes": ["boss-stillclaw/crack-1.wav", "boss-stillclaw/crack-2.wav", "boss-stillclaw/crack-3.wav"] },
+        "still-scuttle": { "cue": ["stillScuttle", 1], "vol": 0.5, "mode": "layer", "takes": ["boss-stillclaw/scuttle-1.wav", "boss-stillclaw/scuttle-2.wav"] },
+        "still-creak": { "cue": ["stillCreak", 1.3], "vol": 0.5, "mode": "layer", "takes": ["boss-stillclaw/creak-1.wav"] },
+        "still-drag": { "cue": ["stillDrag", 1.2], "vol": 0.6, "mode": "layer", "takes": ["boss-stillclaw/drag-1.wav"] },
+        "still-hurt": { "cue": ["stillHurt"], "vol": 0.3, "mode": "layer", "takes": ["boss-stillclaw/hurt-1.wav", "boss-stillclaw/hurt-2.wav"] },
+        "still-hush": { "cue": ["stillHush"], "vol": 0.55, "mode": "layer", "takes": ["boss-stillclaw/hush-1.wav"] }
+      }
+    },
     "elite-barrowback": {
       "for": ["elite barrowback"],
       "native24": true,
