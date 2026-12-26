@@ -42,6 +42,7 @@ const REACH = 0.65, HALF_ROUND = 1.45;                    // m: how far a lash g
 const MANY = 14, LEGS = 7;                                // the selves, and the arms of one
 const HUGE = 9;                                           // how big a self's likeness is when it is the wrong one
 const EYE = [0.112, 0.172, 0.086, 0.074];                 // its sockets: how far out, how high, and how wide and tall (half of it; units)
+const FACE = [0.122, 0.190, 0.080, 0.062];                // and those of the great one
 const free = (i) => i !== 3 && i !== 5;                   // the two it stands on while the rest strike
 const grown = (size) => smooth(1.4, 3.2, size);           // how much of a likeness this big is the great one
 
@@ -59,10 +60,11 @@ export const LASH_AT = (k) => { const u = clamp((k - 0.12) / 0.74); return -1 - 
 const INNER = 0, SHELL = 1, HAIR = 2, GROWN = 3, ARM = 4, SPOT = 5;
 const profile = (t) => { const q = t * (P.length - 1), i = min(P.length - 2, floor(q)), k = q - i, at = (j, c) => P[clamp(j, 0, P.length - 1)][c], cr = (c) => { const a = i ? at(i - 1, c) : c ? at(1, 1) : -at(1, 0), b = at(i, c), d = at(i + 1, c), e = at(i + 2, c); return 0.5 * (2 * b + (d - a) * k + (2 * a - 5 * b + 4 * d - e) * k * k + (3 * b - a - 3 * d + e) * k * k * k); }; return [max(0, cr(0)) * R, cr(1) * R]; };
 // the skin of its bell at (u, t), `out` over it: worn out of round, its crown sunk to one side, and in front the two sockets under a heavy brow
-function skin(u, t, out = 0, deep = 1) {
+// (`way` -1: it hangs, and its brow is on the hem's side)
+function skin(u, t, out = 0, deep = 1, eye = EYE, way = 1) {
   const a = u * TAU, [r, y] = profile(t), low = 1 - t; let k = r * (1 + (0.030 * sin(a * 3 + 1.1 + t * 2) + 0.022 * sin(a * 5 + t * 5)) * deep) + out, X = sin(a) * k + 0.030 * low * low * deep, Z = cos(a) * k, Y = y * (1 - 0.05 * deep * low * max(0, sin(a + 0.8))) + out * low;
   if (Z > 0 && deep) for (const s of [-1, 1]) {
-    const e = (X - s * EYE[0]) / (EYE[2] * 1.15), g = (Y - EYE[1]) / (EYE[3] * 1.15), d = e * e + g * g, over = (Y - EYE[1] - EYE[3] * 1.05 - 0.30 * (X * s - EYE[0])) / 0.036, b = 0.030 * exp(-over * over - (e * 0.75) ** 2) - 0.058 * deep * exp(-d * d); X += sin(a) * b; Z += cos(a) * b;
+    const e = (X - s * eye[0]) / (eye[2] * 1.08), g = (Y - eye[1]) / (eye[3] * 1.08), d = e * e + g * g, over = (way * (Y - eye[1]) - eye[3] * 1.10 - 0.36 * (X * s - eye[0])) / 0.034, b = 0.036 * exp(-over * over - (e * 0.75) ** 2) - 0.058 * deep * exp(-d * d); X += sin(a) * b; Z += cos(a) * b;
   }
   return [X, Y, Z];
 }
@@ -70,8 +72,8 @@ function maker() {
   const at = [], nor = [], part = [], put = (x, y, z, nx, ny, nz, kind, u, t, own = 0) => { at.push(x, y, z); nor.push(nx, ny, nz); part.push(kind, u, t, own); return at.length / 3 - 1; };
   const sheet = (ix, across, down, vertex) => { const from = at.length / 3; for (let j = 0; j <= down; j++) for (let i = 0; i <= across; i++) vertex(i / across, j / down); for (let j = 0; j < down; j++) for (let i = 0; i < across; i++) { const a = from + j * (across + 1) + i, b = a + across + 1; if (ix.round) ix.push(a, a + 1, b + 1, a, b + 1, b); else { if (j) ix.push(a, b + 1, a + 1); ix.push(a, b, b + 1); } } };
   // (`tight`: how much closer its columns stand in front, where the face is)
-  const bell = (ix, kind, out, across, down, tight = 0, deep = 0) => sheet(ix, across, down, (q, t) => {
-    const u = q - tight * sin(q * TAU) / TAU, e = 0.004, A = skin(u, t, out, deep), a = skin(u - e, t, out, deep), b = skin(u + e, t, out, deep), c = skin(u, max(0, t - e), out, deep), d = skin(u, min(1, t + e), out, deep), du = V(b[0] - a[0], b[1] - a[1], b[2] - a[2]), dt = V(d[0] - c[0], d[1] - c[1], d[2] - c[2]), n = t < 0.01 ? V(0, 1, 0) : dt.cross(du).normalize(); put(...A, n.x, n.y, n.z, kind, u, t);
+  const bell = (ix, kind, out, across, down, tight = 0, deep = 0, ...face) => sheet(ix, across, down, (q, t) => {
+    const u = q - tight * sin(q * TAU) / TAU, e = 0.004, of = (u, t) => skin(u, t, out, deep, ...face), A = of(u, t), a = of(u - e, t), b = of(u + e, t), c = of(u, max(0, t - e)), d = of(u, min(1, t + e)), du = V(b[0] - a[0], b[1] - a[1], b[2] - a[2]), dt = V(d[0] - c[0], d[1] - c[1], d[2] - c[2]), n = t < 0.01 ? V(0, 1, 0) : dt.cross(du).normalize(); put(...A, n.x, n.y, n.z, kind, u, t);
   });
   const tube = (ix, sides, down, own) => { ix.round = true; sheet(ix, sides, down, (u, t) => put(u * TAU, t, own, 0, 1, 0, ARM, u, t, own)); ix.round = false; };
   const spot = (ix) => { const s = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => put(x, 0, z, 0, 1, 0, SPOT, 0, 0)); ix.push(s[0], s[2], s[1], s[0], s[3], s[2]); };
@@ -80,19 +82,19 @@ function maker() {
 }
 function soldierShape() {
   const m = maker(), body = [], shell = [], arms = [], dark = [], random = rng(907);
-  m.bell(body, INNER, -0.030, 28, 8, 0, 0.6); m.bell(shell, SHELL, 0, 40, 15, 0.45, 1);
+  m.bell(body, INNER, -0.034, 30, 10, 0.4, 1.15); m.bell(shell, SHELL, 0, 40, 15, 0.45, 1);
   // the fringe at its hem: long torn strands of it, and gaps
   for (let k = 0; k < 44; k++) { const u = (k + 0.7 * random()) / 44; if (random() < 0.25) continue; const a = u * TAU, long = 0.05 + 0.22 * random() ** 3, w = 0.006 + 0.007 * random(), [r, y] = profile(1), i = [-1, 1].map((s) => m.put(sin(a) * r + cos(a) * s * w, y + 0.03, cos(a) * r - sin(a) * s * w, sin(a), 0, cos(a), HAIR, u, 0, k)), e = m.put(sin(a) * r * 1.05, y - long, cos(a) * r * 1.05, sin(a), 0, cos(a), HAIR, u, 1, k); body.push(i[0], i[1], e); }
   // what has grown on it: barnacles, thick on the crown's one side and along the hem; and what it was hit with, broken off in it
   const on = (u, t, high) => { const [x, y, z] = skin(u, t), [a, b, c] = skin(u, t, high); return [V(x, y, z), V(a - x, b - y, c - z).normalize()]; };
   const cone = (u, t, wide, high, tip, own, sides, tilt = 0) => { const [at, n] = on(u, t, 0.02); n.x += tilt * (random() - 0.5); n.y += tilt * random(); n.normalize(); const x = V(n.y, -n.x, 0.2).cross(n).normalize(), z = V().crossVectors(n, x), ring = (r, h, q) => Array.from({ length: sides }, (_, i) => { const a = i / sides * TAU, o = V().addScaledVector(x, cos(a)).addScaledVector(z, sin(a)), p = V().copy(at).addScaledVector(n, h).addScaledVector(o, r); return m.put(p.x, p.y, p.z, o.x, o.y, o.z, GROWN, i / sides, q, own); }), lo = ring(wide, -0.012, 0), hi = ring(wide * tip, high, 1); for (let i = 0; i < sides; i++) { const j = (i + 1) % sides; body.push(lo[i], hi[j], lo[j], lo[i], hi[i], hi[j]); } if (tip > 0.2) { const c = V().copy(at).addScaledVector(n, high * 0.35), e = m.put(c.x, c.y, c.z, n.x, n.y, n.z, GROWN, 0, 0.2, 2); for (let i = 0; i < sides; i++) body.push(hi[i], e, hi[(i + 1) % sides]); } };
-  for (let k = 0; k < 17; k++) { const near = k < 9; cone(near ? 0.14 + 0.16 * random() : 0.2 + 0.62 * random(), near ? 0.16 + 0.34 * random() : 0.80 + 0.13 * random(), 0.013 + 0.014 * random(), 0.016 + 0.018 * random(), 0.55, 0, 6, 0.3); }
-  for (const [u, t, long, w] of [[0.80, 0.30, 0.20, 0.011], [0.845, 0.42, 0.12, 0.009], [0.60, 0.24, 0.26, 0.012], [0.33, 0.52, 0.15, 0.010]]) cone(u, t, w, long, 0.05, 1, 4, 0.9);
-  for (let i = 0; i < ARMS; i++) m.tube(arms, 6, 17, i); for (let i = 0; i < SOFT; i++) m.tube(arms, 6, 13, ARMS + i); m.spot(dark);
+  for (let k = 0; k < 17; k++) { const near = k < 9; cone(near ? 0.14 + 0.16 * random() : 0.2 + 0.62 * random(), near ? 0.16 + 0.34 * random() : 0.80 + 0.13 * random(), 0.016 + 0.016 * random(), 0.003 + 0.007 * random(), 0.48, 0, 6, 0.2); }
+  for (const [u, t, long, w] of [[0.80, 0.30, 0.21, 0.009], [0.835, 0.42, 0.10, 0.008], [0.62, 0.24, 0.27, 0.010]]) cone(u, t, w, long, 0.05, 1, 4, 0.9);
+  for (let i = 0; i < ARMS; i++) m.tube(arms, 6, 17, i); for (let i = 0; i < SOFT; i++) m.tube(arms, 6, 19, ARMS + i); m.spot(dark);
   return { body: m.finish([...body, ...arms]), shell: m.finish(shell), likeness: m.finish([...dark, ...shell, ...arms]) };
 }
 // the great one: the four arms furthest off, its bell, and the five nearest over it (which arm is which row of the numbers is sorted every frame)
-function greatShape() { const m = maker(), ix = []; m.spot(ix); for (let i = 0; i < GREAT; i++) { if (i === 4) m.bell(ix, SHELL, 0, 60, 24, 0.5, 1.15); m.tube(ix, 7, 20, ARMS + SOFT + i); } return m.finish(ix); }
+function greatShape() { const m = maker(), ix = []; m.spot(ix); for (let i = 0; i < GREAT; i++) { if (i === 4) m.bell(ix, SHELL, 0, 60, 26, 0.5, 1.2, FACE, -1); m.tube(ix, 7, 20, ARMS + SOFT + i); } return m.finish(ix); }
 function selfShape() {
   const m = maker(), ix = [], like = []; m.bell(ix, SHELL, 1, 16, 7); for (let i = 0; i < LEGS; i++) m.tube(ix, 3, 5, i);
   const spot = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => m.put(x, 0, z, 0, 1, 0, SPOT, 0, 0)); like.push(spot[0], spot[2], spot[1], spot[0], spot[3], spot[2], ...ix);
@@ -143,8 +145,8 @@ void tubeAt(float turn, float s, int own) {
   float t = s * ${f(JOINTS - 1)}; int i = min(int(t), ${JOINTS - 2}); float k = t - float(i), k2 = k * k, k3 = k2 * k; vec4 a = joint(i - 1, own * 2), b = joint(i, own * 2), c = joint(i + 1, own * 2), d = joint(i + 2, own * 2); if (i == 0) a.xyz = 2.0 * b.xyz - c.xyz; if (i == ${JOINTS - 2}) d.xyz = 2.0 * c.xyz - b.xyz;
   vec3 at = 0.5 * (2.0 * b.xyz + (c.xyz - a.xyz) * k + (2.0 * a.xyz - 5.0 * b.xyz + 4.0 * c.xyz - d.xyz) * k2 + (3.0 * b.xyz - a.xyz - 3.0 * c.xyz + d.xyz) * k3), way = normalize((c.xyz - a.xyz) + 2.0 * (2.0 * a.xyz - 5.0 * b.xyz + 4.0 * c.xyz - d.xyz) * k + 3.0 * (3.0 * b.xyz - a.xyz - 3.0 * c.xyz + d.xyz) * k2 + vec3(0.0, 1e-6, 0.0));
   vec4 n0 = joint(i, own * 2 + 1), n1 = joint(i + 1, own * 2 + 1); vec3 n = mix(n0.xyz, n1.xyz, k); n = normalize(n - way * dot(n, way)); vec3 side = cross(way, n); float c_ = cos(turn), s_ = sin(turn), thick = mix(b.w, c.w, k), o = float(own); bool soft = own >= ${ARMS} && own < ${ARMS + SOFT};
-  if (soft) { float ruff = sin(s * 24.0 + o * 2.1 + uT * 0.6) * abs(c_), torn = 0.62 + 0.38 * sin(s * 37.0 + o * 5.0 + sign(c_) * 1.7); thick *= smoothstep(1.02, 0.90, s); vN = normalize(n * c_ * 0.35 + side * s_ + n * 0.25 * ruff); vW = at + n * c_ * thick * torn + side * (s_ * 0.24 + 0.55 * ruff) * thick; }
-  else { float knee = exp(-pow2((s - ${f(KNEE)}) / 0.045)) * 0.55 + exp(-pow2((s - 0.70) / 0.035)) * 0.35; thick *= (1.0 + knee) * smoothstep(1.005, 0.93, s); vN = n * c_ + side * s_; vW = at + vN * thick; }
+  if (soft) { float ruff = sin(s * 17.0 + o * 2.1 + uT * 0.6) * abs(c_), torn = 0.70 + 0.30 * sin(s * 19.0 + o * 5.0 + sign(c_) * 1.7); thick *= smoothstep(1.02, 0.90, s); vN = normalize(n * c_ * 0.35 + side * s_ + n * 0.25 * ruff); vW = at + n * c_ * thick * torn + side * (s_ * 0.24 + 0.55 * ruff) * thick; }
+  else { float knee = exp(-pow2((s - ${f(KNEE)}) / 0.065)) * 0.50 + exp(-pow2((s - 0.70) / 0.050)) * 0.35; thick *= (1.0 + knee) * smoothstep(1.005, 0.93, s); vN = n * c_ + side * s_; vW = at + vN * thick; }
   spine = at; along = s; vHot = mix(n0.w, n1.w, k);
 }
 `;
@@ -183,11 +185,11 @@ vec2 crackAt(float u, float t, float wide) { vec4 c = texture2D(uCracks, vec2(u,
 vec3 socketAt(vec2 e, vec3 v, float s, float way, float size, vec3 day, vec3 warm, out float a) {
   float r = length(e * vec2(1.0, 1.0 + 0.12 * sin(e.x * 3.0))), slant = way * e.y - 0.50 * e.x * s; a = smoothstep(1.06, 0.88, r); if (a < 0.004) return vec3(0.0); vec2 in_ = e - v.xy / max(0.45, v.z) * size; float q = length(in_); vec3 c = vec3(0.004, 0.003, 0.004);
   // its wall, lit from the bell behind and by the day on the lower edge
-  c += warm * 0.05 * smoothstep(0.55, 1.1, q) + day * 0.10 * smoothstep(0.7, 1.05, r) * smoothstep(0.2, -0.9, way * e.y);
+  c += warm * 0.012 * smoothstep(0.55, 1.1, q) + day * 0.07 * smoothstep(0.7, 1.05, r) * smoothstep(0.2, -0.9, way * e.y);
   if (s < 0.0) {
     // the ember: a slit of it, narrow, that opens as it is about to strike. All of the hole glows round it
     vec2 g = in_ - uEye.xy * vec2(0.36, 0.26); g.y -= 0.42 * g.x * s * way; float open = mix(0.16, 0.62, uEye.z), d = length(g * vec2(1.0, 1.0 / open)), burn = uEye.w * (0.9 + 0.1 * sin(uT * 9.0) * sin(uT * 23.0));
-    c += uHot * burn * (0.32 * exp(-q * q * 1.7) + 1.5 * smoothstep(0.80, 0.25, d)) + vec3(1.0, 0.66, 0.30) * burn * (2.2 * smoothstep(0.42, 0.05, d)) * smoothstep(0.02, 0.15, uEye.z + uEye.w * 0.1);
+    c += uHot * burn * (0.09 * exp(-q * q * 1.7) + 1.3 * smoothstep(0.75, 0.25, d)) + vec3(1.0, 0.66, 0.30) * burn * (2.2 * smoothstep(0.42, 0.05, d)) * smoothstep(0.02, 0.15, uEye.z + uEye.w * 0.1);
   } else {
     // the dead one: clouded, sunk, and split
     vec2 g = in_ * 1.12 - vec2(0.05, 0.10 * way); float d = length(g); vec3 n = vec3(g, sqrt(max(0.0, 1.0 - d * d))); float cloud = texture2D(uNoise, g * 0.35 + 0.31).r, split = abs(g.x + 0.10 * sin(g.y * 7.0) + 0.05 * sin(g.y * 17.0)); vec3 ball = uPearl * day * (0.10 + 0.75 * pow2(cloud) * n.z) * (0.4 + 0.6 * smoothstep(-0.9, 0.6, way * -g.y + 0.4)); ball *= smoothstep(0.03, 0.13, split); ball += uHot * smoothstep(0.10, 0.0, split) * (0.10 + 0.9 * uRage + 1.2 * uRibs) * uEye.w; c = mix(c, ball, smoothstep(0.92, 0.72, d));
@@ -211,19 +213,20 @@ void main() {
   if (kind < 0.5) {
     vec3 d = normalize(-v * uFrame); float rib = ribAt(u, t), full = fullAt(u, t), hem = smoothstep(0.90, 0.99, t);
     c = within ? uIvory * uHot * live * 0.10 : inside(vP, d, live); c = c * (1.0 - 0.80 * rib) + uGlass * day * 0.03 + uIvory * live * hem * 0.10;
+    { float own = floor(u * 16.0 + 0.5), left = step(0.55, fract(own * 0.618 + 0.2)) * smoothstep(-0.7, 0.4, sin(uT * (0.7 + fract(own * 0.37)) + own * 2.0) + 0.5 * sin(uT * 13.0 + own)); c += (uIvory * 0.35 + uHot * 0.5) * live * 0.55 * rib * left * t * t * (1.0 - full); }      // (a few of them still light, and flicker)
     c += uHot * full * (0.10 + 1.9 * rib + 0.9 * hem) + vec3(1.0, 0.65, 0.3) * full * rib * 0.35; c += uHot * 1.3 * full * smoothstep(0.88, 1.0, 1.0 - abs(uRibs * 1.15 - (1.0 - t)) * 3.0) * (1.0 - uRibs);
   } else if (kind > 3.5 && vPart.w < ${f(ARMS - 0.5)}) {
     // an arm it walks on: worn glass over something dark, pale where the joints rub, black horn at the claw
     float knee = exp(-pow2((t - ${f(KNEE)}) / 0.05)) + 0.7 * exp(-pow2((t - 0.70) / 0.04)), claw = smoothstep(0.76, 0.90, t), plate = 0.5 + 0.5 * sin(t * 74.0 + vPart.w), worn = smoothstep(0.45, 0.72, grain.g);
     c = mix(uHorn, uGlass, 0.16 + 0.34 * worn * (1.0 - claw) + 0.45 * knee) * day * (0.55 + 0.45 * smoothstep(0.1, 0.5, plate)) + uIvory * day * 0.55 * rim * (1.0 - 0.6 * claw) + uMoon * shine * (0.35 + 0.5 * claw);
-    float vein = smoothstep(0.05, 0.0, abs(grain.r - 0.5 + 0.12 * sin(t * 21.0 + u * 6.28))) * (1.0 - claw); c += uHot * vein * (0.10 + 0.5 * uRage + 0.8 * vHot) + uIvory * live * 0.10 * smoothstep(0.16, 0.0, t);
+    float vein = smoothstep(0.05, 0.0, abs(grain.r - 0.5 + 0.12 * sin(t * 21.0 + u * 6.28))) * (1.0 - claw); c += uHot * vein * (0.10 + 0.5 * uRage + 0.8 * vHot); c *= mix(0.35, 1.0, smoothstep(0.0, 0.16, t));
     c = mix(c, uHot * (0.85 + 1.3 * rim) + vec3(1.0, 0.75, 0.42) * 0.35 * nv, vHot * (0.55 + 0.45 * smoothstep(0.2, 0.6, plate)));
   } else if (kind > 3.5) {
     // what is left of its mouth arms, and its veil: rags, thin enough for the light in it to come through at the root
     float k = 1.0 - t, hole = grain.b * 0.6 + grain.r * 0.4; if (t > 0.35 && hole < 0.36 * smoothstep(0.3, 1.0, t)) discard; c = mix(uHorn, uGlass, 0.35 + 0.45 * rim) * day * (0.55 + 0.7 * hole) + uIvory * live * 0.16 * k * k * (0.4 + rim) + uHot * (0.10 + 0.9 * uRibs + 0.3 * uRage) * k * k * 0.7 * (0.3 + rim); c = mix(c, uHot, vHot * 0.6);
   } else if (kind > 2.5) {
     // grown on it, or left in it: chalk with a black mouth; a splinter of black glass
-    c = vPart.w > 1.5 ? vec3(0.004) : vPart.w > 0.5 ? uHorn * day * 0.45 + uMoon * shine * 0.6 + uHot * 0.5 * smoothstep(0.25, 0.0, t) * (0.25 + uRage + uRibs) : mix(uGlass, uPearl, 0.5) * day * (0.55 + 0.5 * t) * (0.55 + 0.45 * smoothstep(0.2, 0.6, abs(fract(u * 6.0) - 0.5) * 2.0));
+    c = vPart.w > 1.5 ? vec3(0.004) : vPart.w > 0.5 ? uHorn * day * 0.45 + uMoon * shine * 0.6 + uHot * 0.5 * smoothstep(0.25, 0.0, t) * (0.25 + uRage + uRibs) : mix(uGlass, uPearl, 0.5) * day * (0.9 + 0.9 * t) * (0.55 + 0.45 * smoothstep(0.2, 0.6, abs(fract(u * 6.0) - 0.5) * 2.0));
   } else { float k = 1.0 - 0.75 * t; c = mix(uHorn, uGlass, 0.5) * day * 0.8 + uIvory * live * k * 0.10 + uHot * k * 0.9 * smoothstep(0.0, 0.25, uRibs); }
   gl_FragColor = vec4(mix(c, vec3(2.2, 2.1, 1.9), uFlash), 1.0);${OUT}}`;
 const SHELL_F = /* glsl */`${PIXEL}${VARY}varying float vHot;${GLASS}
@@ -236,16 +239,16 @@ void main() {
   if (uGone > 0.001 && uGone * 1.1 > broad.r * 0.6 + fine.b * 0.5) discard;
   n = normalize(n + (vec3(fine.r, broad.g, fine.g) - 0.5) * 0.7 * uLight.z); float nv = abs(dot(n, v)), rim = pow2(1.0 - nv), rib = ribAt(u, t), full = fullAt(u, t);
   // smoked glass: clouded, thin here and there; salt has dried on it, thickest at the crown; long scratches catch the sky
-  float thin = smoothstep(0.50, 0.70, broad.r), salt = smoothstep(0.56, 0.70, fine.b * 0.55 + broad.a * 0.45 + 0.16 * smoothstep(0.55, 0.0, t) + 0.10 * smoothstep(0.12, 0.0, hem)), scratch = 0.0;
+  float thin = smoothstep(0.50, 0.70, broad.r), salt = smoothstep(0.50, 0.78, fine.b * 0.28 + broad.a * 0.72 + 0.16 * smoothstep(0.55, 0.0, t) + 0.10 * smoothstep(0.12, 0.0, hem)), scratch = 0.0;
   for (int i = 0; i < 3; i++) { float q = float(i), a = 0.5 + q * 1.9; vec2 s = vec2(vP.x + vP.z * (0.3 - 0.2 * q), vP.y) * mat2(cos(a), sin(a), -sin(a), cos(a)); scratch = max(scratch, smoothstep(0.006, 0.0, abs(fract(s.x * 1.7 + q * 0.31 + 0.02 * broad.g) - 0.5) / 1.7) * smoothstep(0.42, 0.6, texture2D(uNoise, vec2(s.y * 1.3 + q * 0.2, q * 0.21)).a)); }
   vec3 sky = mix(uUnder, uSky, 0.5 + 0.5 * n.y), day = sky * 0.6 + uMoon * 0.75 * pow2(0.5 + 0.5 * dot(n, uMoonDir)), warm = uIvory * uLight.x * (1.0 + 0.4 * far); float edge = smoothstep(0.05, 0.0, hem);
   vec3 c = mix(uHorn, uGlass, 0.22 + 0.25 * thin) * day * uLight.y * (0.55 + 0.4 * broad.g) + uGlass * day * uLight.y * (0.75 * rim + 0.8 * scratch + 0.5 * edge) + mix(uGlass, uPearl, 0.6) * day * salt * 0.75 + warm * (0.05 * thin + 0.10 * rim * smoothstep(0.4, 1.0, t)); float a = clamp(0.50 - 0.34 * thin * (1.0 - salt) + 0.45 * rim + 0.55 * salt + 0.35 * scratch + 0.5 * edge + 0.22 * rib, 0.0, 0.96);
   float shine = pow(max(0.0, dot(reflect(-v, n), normalize(vec3(uMoonDir.x, 0.45, uMoonDir.z)))), 26.0); c += uMoon * shine * 0.9 * (1.0 - 0.7 * salt); a = max(a, shine * 0.6);
   // where the light gets out: through its ribs from below, and through every crack that has opened
-  c = mix(c, uHot * (0.35 + 1.5 * rib), 0.55 * full * (0.35 + 0.65 * rib)); vec2 crack = crackAt(u, t, 0.0042 + 0.0050 * far); float leak = (0.55 + 1.5 * uRage + 2.4 * uRibs) * (0.8 + 0.2 * sin(uT * (2.0 + 3.0 * uRage) + u * 20.0)) * (1.0 - 0.9 * step(uLight.x, 0.12));
+  c = mix(c, uHot * (0.35 + 1.5 * rib), 0.55 * full * (0.35 + 0.65 * rib)); vec2 crack = crackAt(u, t, 0.0042 + 0.0050 * far); float leak = (0.55 + 0.7 * uRage + 1.3 * uRibs) * (0.8 + 0.2 * sin(uT * (2.0 + 3.0 * uRage) + u * 20.0)) * (1.0 - 0.9 * step(uLight.x, 0.12));
   c = mix(c, uHorn * 0.05, crack.x * 0.6); c += uHot * leak * (1.7 * crack.x + 0.34 * crack.y) + vec3(1.0, 0.6, 0.25) * leak * 0.5 * crack.x * crack.x; a = max(a, max(crack.x, crack.y * 0.5));
   for (int i = 0; i < 2; i++) {
-    float s = i == 0 ? -1.0 : 1.0, hole; if (vP.z < 0.0) break; vec2 e = (vP.xy - vec2(s * ${f(EYE[0])}, ${f(EYE[1])})) / vec2(${f(EYE[2])}, ${f(EYE[3])}); vec3 eye = socketAt(e, own, s, 1.0, 0.85, day, warm, hole); float r = length(e);
+    float s = i == 0 ? -1.0 : 1.0, hole; if (vP.z < 0.0) break; vec2 e = (vP.xy - vec2(s * ${f(EYE[0])}, ${f(EYE[1])})) / vec2(${f(EYE[2])}, ${f(EYE[3])}); vec3 eye = socketAt(e, own, s, 1.0, 0.42, day, warm, hole); float r = length(e);
     c *= 1.0 - 0.55 * smoothstep(1.75, 1.0, r) * smoothstep(-0.2, 0.7, e.y - 0.5 * e.x * s); c = mix(c, eye, hole); a = max(a, hole); if (i == 0) { c += uHot * uEye.w * (0.10 + 0.55 * far) * exp(-r * r * 0.9) * (0.4 + 0.6 * uEye.z); a = max(a, 0.5 * exp(-r * r * 0.9)); }
   }
   c = mix(c, vec3(2.2, 2.1, 1.9), uFlash); a = mix(a, 1.0, uFlash);
@@ -278,7 +281,7 @@ void main() {
   else {
     if (aPart.x > 3.5) tubeAt(position.x, aPart.z, int(aPart.w + 0.5));
     else { float low = 1.0 - clamp(p.y / ${f(CROWN)}, 0.0, 1.0); p.xz *= 1.0 + (0.05 + 0.07 * uDeep.y) * low * low + 0.05 * low * low * low * sin(atan(p.x, p.z) * 8.0 + uT * 0.4); p.y *= 1.0 - 0.04 * uDeep.y; vN = normalize(uDeepFrame * normal); vW = uDeepMid + uDeepFrame * p; }
-    float w = (uFloor - vW.y) * 5.0; vW.xz += (vec2(sin(w * 1.7 + uT * 0.9 + vW.x * 3.0), sin(w * 1.3 - uT * 0.8 + vW.z * 3.0)) * 0.7 + vec2(sin(w * 4.1 - uT * 1.7), cos(w * 3.7 + uT * 1.4)) * 0.3) * 0.006 * K; vW.y = min(vW.y, uFloor - 0.004);
+    float w = (uFloor - vW.y) * 5.0; vW.xz += (vec2(sin(w * 1.7 + uT * 0.9 + vW.x * 3.0), sin(w * 1.3 - uT * 0.8 + vW.z * 3.0)) * 0.7 + vec2(sin(w * 4.1 - uT * 1.7), cos(w * 3.7 + uT * 1.4)) * 0.3) * 0.009 * K; vW.y = min(vW.y, uFloor - 0.004);
   }
   vec4 mvPosition = viewMatrix * vec4(vW, 1.0);${TAIL}`;
 const GREAT_F = /* glsl */`${PIXEL}${VARY}varying float vHot;${GLASS}${RIPPLE}
@@ -287,20 +290,20 @@ void main() {
   #include <logdepthbuf_fragment>
   // the place on the floor it is seen through: the water's long glints lie over it, and every ring that goes by breaks it
   vec3 look = vW - cameraPosition; float s_ = (uFloor - cameraPosition.y) / min(-1e-4, look.y), deep = uFloor - vW.y; vec2 on = cameraPosition.xz + look.xz * s_, way = normalize(look.xz + 1e-5), l = vec2(dot(on, vec2(-way.y, way.x)), dot(on, way)); vec3 wave = rippleAt(on);
-  float glint = smoothstep(0.52, 0.72, texture2D(uNoise, l * vec2(0.55, 3.4) + vec2(uT * 0.010, uT * 0.016)).g * 0.6 + texture2D(uNoise, l * vec2(1.2, 9.0) - uT * 0.013).r * 0.4), held = uDeep.x * smoothstep(3.1, 2.3, length(on)) * (1.0 - 0.55 * glint) * (1.0 - clamp(length(wave.xy) * 1.6, 0.0, 0.7));
+  float glint = smoothstep(0.52, 0.72, texture2D(uNoise, l * vec2(0.55, 3.4) + vec2(uT * 0.010, uT * 0.016)).g * 0.6 + texture2D(uNoise, l * vec2(1.2, 9.0) - uT * 0.013).r * 0.4), held = uDeep.x * smoothstep(3.1, 2.3, length(on)) * (1.0 - 0.62 * glint) * mix(0.70, 1.0, exp(-deep * 0.9)) * (1.0 - 0.45 * smoothstep(0.30, 0.12, -normalize(look).y)) * (1.0 - clamp(length(wave.xy) * 1.6, 0.0, 0.7));
   if (vPart.x > 4.5) { gl_FragColor = vec4(0.0, 0.0, 0.0, 0.55 * exp(-dot(vP.xz, vP.xz) * 3.2) * smoothstep(1.0, 0.7, length(vP.xz)) * held); return; }
   vec3 v = -normalize(look), n = normalize(vN); float u = vPart.y, t = vPart.z, sink = exp(-deep * 0.55), burn = uDeep.z, a = uDeepLook.x; vec4 grain = texture2D(uNoise, vec2(u * 3.0 + vPart.w * 0.37, t * 1.1)), fine = texture2D(uNoise, vec2(u * 11.0 + vPart.w, t * 4.0)); n = normalize(n + (vec3(fine.r, grain.g, fine.g) - 0.5) * 0.55);
-  float nv = max(0.0, dot(n, v)), rim = pow(1.0 - nv, 2.4); vec3 sky = mix(uUnder, uSky, 0.5 + 0.5 * n.y), c = uAbyss * (0.35 + 0.65 * n.y * n.y * step(0.0, n.y)) + sky * uDeepLook.y * (0.55 * rim + 0.16 * max(0.0, n.y) * grain.g); c += uMoon * pow(max(0.0, dot(reflect(-v, n), normalize(vec3(uMoonDir.x, 0.8, uMoonDir.z)))), 24.0) * 0.45 * uDeepLook.y;
+  float nv = max(0.0, dot(n, v)), rim = pow(1.0 - nv, 2.4); vec3 sky = mix(uUnder, uSky, 0.5 + 0.5 * n.y), c = uAbyss * (0.35 + 0.65 * n.y * n.y * step(0.0, n.y)) + sky * uDeepLook.y * (0.55 * rim * (0.35 + 0.9 * grain.b) + 0.16 * max(0.0, n.y) * grain.g); c += uMoon * pow(max(0.0, dot(reflect(-v, n), normalize(vec3(uMoonDir.x, 0.8, uMoonDir.z)))), 24.0) * 0.45 * uDeepLook.y;
   float smolder = smoothstep(0.42, 0.66, texture2D(uNoise, vec2(u * 2.3 + vPart.w * 0.21, t * 0.8 + uT * 0.021)).r) * (0.7 + 0.3 * sin(uT * 0.8 + u * 12.0)), hot = uDeepLook.z * smolder * (0.6 + 0.8 * uRage) + uDeepLook.w * burn;
   if (vPart.x > 3.5) {
-    float knee = exp(-pow2((t - ${f(KNEE)}) / 0.05)) + 0.8 * exp(-pow2((t - 0.70) / 0.04)), seam = smoothstep(0.86, 0.99, sin(t * 58.0 + vPart.w * 2.0)) * (1.0 - smoothstep(0.7, 0.85, t)), vein = smoothstep(0.045, 0.0, abs(grain.r - 0.5 + 0.10 * sin(t * 17.0 + u * 6.28)));
-    c += sky * uDeepLook.y * 0.22 * knee * grain.g; c += uHot * hot * (0.9 * vein + 0.35 * seam) * (1.0 - 0.7 * t); c += uHot * vHot * (0.5 + 0.8 * rim);
+    float knee = exp(-pow2((t - ${f(KNEE)}) / 0.05)) + 0.8 * exp(-pow2((t - 0.70) / 0.04)), seam = smoothstep(0.86, 0.99, sin(t * 58.0 + vPart.w * 2.0)) * (1.0 - smoothstep(0.7, 0.85, t)), vein = smoothstep(0.055 * (1.0 - t), 0.0, abs(fract(u + 0.5 + 0.09 * sin(t * 11.0 + vPart.w * 2.0) + 0.05 * sin(t * 31.0 + vPart.w)) - 0.5)) * smoothstep(0.38, 0.55, grain.b);
+    c *= 0.65; c += sky * uDeepLook.y * 0.14 * knee * grain.g; c += uHot * hot * (1.1 * vein + 0.12 * seam) * (1.0 - 0.7 * t); c = mix(c, uAbyss * 0.6 + uMoon * 0.5 * pow(max(0.0, dot(reflect(-v, n), normalize(vec3(uMoonDir.x, 0.8, uMoonDir.z)))), 40.0) + sky * 0.35 * rim, smoothstep(0.76, 0.88, t));
   } else {
-    float q = abs(fract(u * 16.0 + 0.10 * sin(t * 9.0 + floor(u * 16.0) * 2.4)) - 0.5) * 2.0, groove = smoothstep(0.80, 0.985, q) * smoothstep(0.02, 0.2, t), ridge = smoothstep(0.75, 0.2, q); vec2 crack = crackAt(u, t, 0.0075); float hem = smoothstep(0.93, 1.0, t - 0.06 * smoothstep(0.5, 0.7, fine.g));
-    c *= 0.55 + 0.6 * ridge; c += uHot * hot * (1.15 * groove * (0.25 + 0.75 * t) + 1.3 * crack.x + 0.20 * crack.y + 0.5 * hem) + vec3(1.0, 0.55, 0.2) * burn * 0.4 * (groove + crack.x); c += sky * uDeepLook.y * 0.35 * smoothstep(0.60, 0.72, fine.b * 0.5 + grain.a * 0.5) * nv;
+    float q = abs(fract(u * 16.0 + 0.10 * sin(t * 9.0 + floor(u * 16.0) * 2.4)) - 0.5) * 2.0, groove = smoothstep(0.80, 0.985, q) * smoothstep(0.02, 0.2, t), ridge = smoothstep(0.75, 0.2, q); vec2 crack = crackAt(u, t, 0.0052) * (0.45 + 0.9 * fine.r); float hem = smoothstep(0.93, 1.0, t - 0.06 * smoothstep(0.5, 0.7, fine.g)); a *= smoothstep(1.02, 0.90, t + 0.10 * (fine.g - 0.3));
+    c *= 0.55 + 0.6 * ridge; c += smoothstep(0.02, 0.42, t) * uHot * hot * (1.15 * groove * (0.25 + 0.75 * t) + 0.95 * crack.x + 0.16 * crack.y + 0.5 * hem) + vec3(1.0, 0.55, 0.2) * burn * 0.25 * (groove + crack.x); c += sky * uDeepLook.y * 0.35 * smoothstep(0.60, 0.72, fine.b * 0.5 + grain.a * 0.5) * nv;
     vec3 own = normalize(v * uDeepFrame); for (int i = 0; i < 2; i++) {
-      float s = i == 0 ? -1.0 : 1.0, hole; if (vP.z < 0.0) break; vec2 e = (vP.xy - vec2(s * ${f(EYE[0])}, ${f(EYE[1])})) / (vec2(${f(EYE[2])}, ${f(EYE[3])}) * 1.12); vec3 eye = socketAt(e, own, s, -1.0, 0.9, sky * uDeepLook.y, uHot * (0.4 + burn), hole); float r = length(e);
-      c *= 1.0 - 0.75 * smoothstep(1.9, 1.0, r); c += sky * uDeepLook.y * 0.55 * smoothstep(0.30, 0.0, abs(r - 1.12)) * smoothstep(-0.2, 0.8, e.y); c = mix(c, eye * (1.0 + 0.8 * burn), hole); if (i == 0) c += uHot * uEye.w * (0.10 + 0.30 * burn) * exp(-r * r * 0.7);
+      float s = i == 0 ? -1.0 : 1.0, hole; if (vP.z < 0.0) break; vec2 e = (vP.xy - vec2(s * ${f(FACE[0])}, ${f(FACE[1])})) / vec2(${f(FACE[2])}, ${f(FACE[3])}); vec3 eye = socketAt(e, own, s, -1.0, 0.22, sky * uDeepLook.y, uHot * (0.4 + burn), hole); float r = length(e);
+      c *= 1.0 - 0.75 * smoothstep(1.9, 1.0, r); c += sky * uDeepLook.y * 0.30 * (0.3 + 1.2 * grain.g) * smoothstep(0.30, 0.0, abs(r - 1.12)) * smoothstep(-0.2, 0.8, e.y); c = mix(c, eye * (1.0 + 0.8 * burn), hole); if (i == 0) c += uHot * uEye.w * (0.05 + 0.10 * burn) * exp(-r * r * 0.9);
     }
   }
   c *= mix(0.45, 1.0, sink); c += uSky * wave.z * 0.10; a *= held; gl_FragColor = vec4(c, 1.0);${OUT}gl_FragColor.rgb *= a; gl_FragColor.a = a; }`;
@@ -387,26 +390,26 @@ function swing(l, h, stiff, slack, z, most, held, floorY) {
 // ------------------------------------------------------------------ what it has become
 // a body under the floor, hung there by nine great arms. It does what it likes with them; the soldier only tells it where it is, what it looks at, how hot it is and how it stands
 class Great {
-  constructor(size) { this.K = 0; this.size = size; this.turn = 0; this.t = 0; this.mid = V(); this.at = V(); this.eye = V(0, 1, 0); this.held = new Float32Array(JOINTS); this.lean = new Spring(1); this.nod = new Spring(); this.side = new Spring(); this.rear = new Spring(); this.lunge = new Spring(); this.sag = new Spring(); this.big = new Spring(); this.gx = new Spring(); this.gy = new Spring(); this.x = V(); this.y = V(); this.z = V(); this.arms = Array.from({ length: GREAT }, (_, i) => chain({ i, side: i < 4 ? 1 : i > 4 ? -1 : 0.12, m: i < 4 ? i : i > 4 ? 8 - i : 4, far: 0 })); this.order = Array.from({ length: GREAT }, (_, i) => i); }
+  constructor(size) { this.K = 0; this.size = size; this.turn = 0; this.t = 0; this.mid = V(); this.at = V(); this.eye = V(0, 1, 0); this.held = new Float32Array(JOINTS); this.lean = new Spring(1); this.nod = new Spring(); this.side = new Spring(); this.rear = new Spring(); this.lunge = new Spring(); this.sag = new Spring(); this.big = new Spring(); this.gx = new Spring(); this.gy = new Spring(); this.x = V(); this.y = V(); this.z = V(); this.arms = Array.from({ length: GREAT }, (_, i) => chain({ i, side: i < 4 ? 1 : i > 4 ? -1 : 0.12, way: i < 4 ? 1 : i > 4 ? -1 : 0, m: i < 4 ? i : i > 4 ? 8 - i : 4, far: 0 })); this.order = Array.from({ length: GREAT }, (_, i) => i); }
   // (m: how big. The smaller it still is, the nearer to what it is a likeness of)
   target(o) { const s = o.likeness.size; return max(1e-3, o.unit0 * s * mix(1.1, this.size, smooth(1.5, 7, s)) * mix(1, 0.62, o.now.pale) * o.now.big); }
   begin(o) { this.K = this.target(o); this.big.set(this.K); this.turn = this.toward(o); for (const s of [this.nod, this.side, this.rear, this.lunge, this.sag, this.gx, this.gy]) s.set(0); this.lie(o); for (const l of this.arms) { this.pose(o, l); starts(l); } }
   // which way its face is turned: between whoever looks and the jelly, which are mostly the same way
   toward(o) { const J = o.jelly, a = atan2(this.eye.x - o.here.x, this.eye.z - o.here.z), b = atan2(J.x - o.here.x, J.z - o.here.z); return a + clamp(wrap(b - a), -0.6, 0.6); }
   lie(o) {
-    const K = this.K, r = this.rear.x, g = this.sag.x, tilt = 1.02 - 0.16 * r + 0.05 * sin(this.t * 0.31) + this.nod.x + 0.35 * g, a = this.turn, F = _a.set(sin(a), 0, cos(a)), L = o.likeness.lead;
+    const K = this.K, r = this.rear.x, g = this.sag.x, tilt = 0.64 + 0.12 * r + 0.05 * sin(this.t * 0.31) + this.nod.x + 0.35 * g, a = this.turn, F = _a.set(sin(a), 0, cos(a)), L = o.likeness.lead;
     this.y.copy(F).multiplyScalar(sin(tilt)).setY(-cos(tilt)); this.z.copy(F).multiplyScalar(cos(tilt)).setY(sin(tilt)); this.x.crossVectors(this.y, this.z); _q.setFromAxisAngle(this.z, 0.10 * sin(this.t * 0.23) + this.side.x + 0.16 * g); this.x.applyQuaternion(_q); this.y.applyQuaternion(_q);
-    this.mid.copy(o.here).setY(o.floor - K * (0.30 + 0.015 * sin(this.t * 0.62) - 0.03 * r + 0.10 * g)).addScaledVector(F, K * (0.10 + 0.05 * this.lunge.x)); this.mid.x += L.x * 0.5; this.mid.z += L.y * 0.5;
+    this.mid.copy(o.here).setY(o.floor - K * (0.26 + 0.015 * sin(this.t * 0.62) - 0.03 * r + 0.10 * g)).addScaledVector(F, K * (0.10 + 0.05 * this.lunge.x)); this.mid.x += L.x * 0.5; this.mid.z += L.y * 0.5;
   }
   // an arm: out from under its hem, down and round, and up to the glass, where the claw of it lies along the underside
   pose(o, l) {
-    const { K, t, turn } = this, J = o.jelly, m = l.m, a = (l.i + 0.5) / GREAT * TAU, own = t * (0.42 + 0.05 * (l.i % 3)) + l.i * 2.4, open = 0.5 + 0.5 * sin(own), lift = max(0, sin(own * 0.71 + l.i)) ** 3, r = this.rear.x, g = this.sag.x, y0 = o.floor, fx = sin(turn), fz = cos(turn), near = smooth(0.4, 1.0, K) * (1 - o.now.pale);
+    const { K, t, turn } = this, J = o.jelly, m = l.m, a = PI + l.way * [2.25, 1.75, 1.2, 0.6, 0][m], own = t * (0.42 + 0.05 * (l.i % 3)) + l.i * 2.4, open = 0.5 + 0.5 * sin(own), lift = max(0, sin(own * 0.71 + l.i)) ** 3, r = this.rear.x, g = this.sag.x, y0 = o.floor, fx = sin(turn), fz = cos(turn), near = smooth(0.4, 1.0, K) * (1 - o.now.pale);
     const H = l.hip.copy(this.mid).addScaledVector(this.x, sin(a) * R * 0.94 * K).addScaledVector(this.z, cos(a) * R * 0.94 * K).addScaledVector(this.y, 0.02 * K);
-    let side = [0.44, 0.84, 0.94, 0.62, 0.5][m] * l.side * (0.80 + 0.28 * open), fwd = [1.00, 0.62, 0.06, -0.42, -0.56][m] * (0.90 + 0.16 * open) + (m < 3 ? 0.14 * this.lunge.x : 0); const back = 1 - (m < 3 ? 0.30 : 0.1) * r - 0.35 * g; side *= back; fwd *= back;
+    let side = [0.52, 0.86, 0.92, 0.60, 0.5][m] * l.side * (0.80 + 0.28 * open), fwd = [0.98, 0.62, 0.10, -0.34, -0.50][m] * (0.90 + 0.16 * open) + (m < 3 ? 0.14 * this.lunge.x : 0); const back = 1 - (m < 3 ? 0.30 : 0.1) * r - 0.35 * g; side *= back; fwd *= back;
     let X = o.here.x + (fx * fwd + fz * side) * K, Z = o.here.z + (fz * fwd - fx * side) * K;
     if (m < 2) { const k = (m ? 0.18 : 0.45) * near * (1 - r) * (1 - g), w = l.side * (0.16 + 0.14 * open + 0.18 * m); X += (J.x + fz * w - fx * 0.05 - X) * k; Z += (J.z - fx * w - fz * 0.05 - Z) * k; }
     const Y = y0 - K * (0.018 + 0.10 * lift + 0.10 * r + 0.16 * g), ox = X - H.x, oz = Z - H.z, d = hypot(ox, oz) || 1e-6, ux = ox / d, uz = oz / d, G = l.goal, bow = 0.20 + 0.10 * r;
-    _c.set(H.x + ux * d * 0.18 + fz * l.side * 0.16 * K, H.y - bow * K, H.z + uz * d * 0.18 - fx * l.side * 0.16 * K); _d.set(X - ux * d * 0.10, Y - (0.26 + 0.08 * open) * K, Z - uz * d * 0.10);
+    const wide = (m < 2 ? 0.34 : 0.14) * l.side * K; _c.set(H.x + ux * d * 0.10 + fz * wide, H.y - bow * K, H.z + uz * d * 0.10 - fx * wide); _d.set(X - ux * d * 0.10, Y - (0.26 + 0.08 * open) * K, Z - uz * d * 0.10);
     for (let j = 0; j < 8; j++) { const w = j / 7, k = 1 - w; G[j].set(0, 0, 0).addScaledVector(H, k * k * k).addScaledVector(_c, 3 * k * k * w).addScaledVector(_d, 3 * k * w * w); G[j].x += X * w * w * w; G[j].y += Y * w * w * w; G[j].z += Z * w * w * w; }
     // (its claw: over, and in toward the middle; as it closes it is drawn along the glass)
     const c = l.side * (0.9 - 0.7 * open), hx = -fz * c + fx * (m < 3 ? 0.55 : -0.3), hz = fx * c + fz * (m < 3 ? 0.55 : -0.3), hl = (0.075 / (hypot(hx, hz) || 1)) * K; G[8].set(X + hx * hl, Y + 0.004 * K, Z + hz * hl); G[9].set(X + hx * hl * 2, Y - 0.045 * K * (1 + r), Z + hz * hl * 2);
@@ -524,7 +527,7 @@ export class Soldier {
 
   // where an arm would be if it did as it was told at once
   pose(l) {
-    const { now: n, go, stroke, t } = this, S = this.size, low = this.ground + 0.010 * S, q = clamp(this.shut.x, -0.3, 1), rr = R * 0.92 * (1 - 0.34 * q + 0.16 * n.stun), H = l.hip.set(sin(l.a) * rr + this.bend.x.x, 0.0, cos(l.a) * rr + this.bend.z.x).multiplyScalar(S).applyQuaternion(this.q).add(this.mid); H.y = max(H.y, low);
+    const { now: n, go, stroke, t } = this, S = this.size, low = this.ground + 0.010 * S, q = clamp(this.shut.x, -0.3, 1), rr = R * 0.80 * (1 - 0.34 * q + 0.16 * n.stun), H = l.hip.set(sin(l.a) * rr + this.bend.x.x, 0.03, cos(l.a) * rr + this.bend.z.x).multiplyScalar(S).applyQuaternion(this.q).add(this.mid); H.y = max(H.y, low);
     const O = l.out.set(sin(l.a + this.turn), 0, cos(l.a + this.turn)), G = l.goal, last = JOINTS - 1, g = l.g, open = free(l.i), sp = open ? n.spread : 0, la = open ? stroke.w : 0, st = this.air ? 0 : min(1, n.stun); for (let j = 0; j < JOINTS; j++) G[j].set(0, 0, 0);
     // standing: up from under the hem to a knee higher than that, and down on its claw. (Two bones: the lower it hangs between them the higher its knees)
     if (g > 0) {
@@ -593,7 +596,7 @@ export class Soldier {
     const g = this.great, m = this.meshes.great, U = this.uniforms, K = g.K, n = this.now; m.visible = show > 0.01; if (!m.visible) return; if (g.idle) { g.idle = false; g.begin(this); }
     const M = U.uDeepFrame.value.elements; g.x.toArray(M, 0); g.y.toArray(M, 3); g.z.toArray(M, 6); for (let i = 0; i < 9; i++) M[i] *= g.K; U.uDeepMid.value.copy(g.mid); const tell = clamp(this.ribs), live = (1 - 0.9 * n.dim) * (1 - 0.6 * min(1, n.stun)); U.uDeep.value.set(show, sin(g.t * 0.62) + 0.8 * g.rear.x, max(tell, 0.5 * max(0, g.lunge.x)) * live, K); m.material.uniforms.uEye.value.set(g.gx.x, g.gy.x, clamp(0.34 + 0.6 * tell) * live, (0.75 + 0.9 * tell + 0.3 * n.rage) * live);
     const { order, arms, eye } = g; for (const l of arms) l.far = l.p[5].distanceToSquared(eye); for (let i = 1; i < GREAT; i++) { const o = order[i]; let j = i; while (j > 0 && arms[order[j - 1]].far < arms[o].far) { order[j] = order[j - 1]; j--; } order[j] = o; }      // (the furthest first)
-    for (let i = 0; i < GREAT; i++) { const l = arms[order[i]]; _b.set(0.02, 1, 0.03); this.row(ARMS + SOFT + i, l, (s) => (0.056 * (1 - s) ** 1.3 + 0.017 * (1 - 0.55 * s)) * K, (s) => tell * 0.35 * smooth(0.95, 0.5, s) * smooth(0.0, 0.3, s)); }
+    for (let i = 0; i < GREAT; i++) { const l = arms[order[i]]; _b.set(0.02, 1, 0.03); this.row(ARMS + SOFT + i, l, (s) => (0.034 * (1 - s) ** 1.2 + 0.013 * (1 - 0.6 * s)) * K, (s) => 0); }
   }
   dispose() { this.sleep(); this.holder.removeFromParent(); this.tex.dispose(); this.uniforms.uCracks.value.dispose(); for (const m of Object.values(this.meshes)) { m.geometry.dispose(); m.material.dispose(); } }
 }

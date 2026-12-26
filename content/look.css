@@ -1433,9 +1433,9 @@
   /* the Holdfast */
   /* the Broodkeeper */
   /* the first soldier (farbell-model.js): the light in it, its worn glass, its blind eye; how bright it is inside, how bright its glass, how frosted, how much light stands round it */
-  --farbell-ivory: #ffe4c8;      --farbell-glass: #c3cdbd;       --farbell-pearl: #f0e4e0;     --farbell-look: 1.8 1 1 0.7;
+  --farbell-ivory: #ffe4c8;      --farbell-glass: #c3cdbd;       --farbell-pearl: #f0e4e0;     --farbell-look: 1.8 1 1 0.5;
   --farbell-horn: #2a2230;       --farbell-abyss: #0a0c18;       --farbell-size: 1.55;          /* its claws and the smoke in its glass; the dark of the great one under the floor; how many times the size of the jelly it is */
-  --farbell-likeness-size: 1.55;  --farbell-likeness-look: 0.94 1 0.5 1.6;   /* the great one: how big (on top of what the fight says); how solid, how light its edges, how bright its embers smolder, and burn at a Tell */
+  --farbell-likeness-size: 2.15;  --farbell-likeness-look: 0.84 2.1 1.3 1.2;   /* the great one: how big (on top of what the fight says); how solid, how light its edges, how bright its embers smolder, and burn at a Tell */
   --farbell-pale: #b4c0d4;       --farbell-selves: 1.7 0.5 0.9 0.9;   /* the past selves; how bright, how solid, the thread of whose they are, the light in their eyes */
   /* the sea gone out, for its fight (farbell-tide.js) */
   --farbell-tide: 3;                       /* s the arrival takes: the jelly is carried, then it has control again */
