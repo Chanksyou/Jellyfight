@@ -715,11 +715,6 @@ wildNight('farbell', 4, 'coast', 'the Farbell grabs with 4 arms in a row in plac
   step(60 * 14, () => C.state !== 'drowned');
   return { first, second, falls, fits: first === (bad ? 4 : 3) && second === (bad ? 5 : 4) && falls === (bad ? 10 : 8) };
 });
-  step(60 * 8, () => B.state !== 'volley'); const room = 2 * 0.6 * Math.sin(S.apart / 2) - 2 * S.size;
-  const C = startBell('drowned'); let falls = 0; const drop = C.fall.bind(C); stub(C, 'fall', (...a) => { falls++; return drop(...a); });
-  step(60 * 14, () => C.state !== 'drowned');
-  return { shots, falls, room: +room.toFixed(3), fits: shots === 2 + (bad ? 5 : 3) && falls === (bad ? 10 : 8) && room > 2 * G().player.cfg.radius };
-});
 
 story('words/bad-night', {
   about: 'bad-night: a rank lists its Bosses, each once, in the run\'s combined effects; naming a Boss with no bad-night block in content/bosses.kdl is a mistake caught when the Pressures load.',

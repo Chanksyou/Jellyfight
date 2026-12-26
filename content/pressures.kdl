@@ -122,17 +122,17 @@ pressure "bigFinish" name="Big Finish" icon="👑" text="Bosses have more Health
 // Bad Night: each rank adds the next act's Boss, the apartment's and the new world's, to the Bosses fighting their
 // bad-night block (content/bosses.kdl: only raised numbers, never a Warning or windup)
 pressure "badNight" name="Bad Night" icon="🌩️" text="Bosses fight harder." {
-    rank depth=1 text="The Vacuum sends 6 flies in place of 4 and can raise its shield twice. The Tanglecrown strikes 3 times in place of 2 and its tail falls 4 times in place of 3." short="Harder act 1 Boss" next="act 1 Boss" {
+    rank depth=1 text="The Vacuum sends 6 flies in place of 4 and can raise its shield twice. The Tanglecrown strikes 3 times in place of 2 and its tail falls 4 times in place of 3." short="Act 1 Boss" next="act 1" {
         bad-night "vacuum"
         bad-night "tanglecrown"
     }
-    rank depth=1 text="And the Clog leaps 4 times in place of 3 and combs 4 waves of hair in place of 3. The Underbell brings down 4 arms in place of 3 and calls 12 bugs in place of 8." short="Harder act 1-2 Bosses" next="act 2 Boss" {
+    rank depth=1 text="And the Clog leaps 4 times in place of 3 and combs 4 waves of hair in place of 3. The Underbell brings down 4 arms in place of 3 and calls 12 bugs in place of 8." short="Act 1-2 Bosses" next="act 2" {
         bad-night "vacuum"
         bad-night "tanglecrown"
         bad-night "clog"
         bad-night "underbell"
     }
-    rank depth=1 text="And the Great White One dives 5 times in place of 4 and keeps up to 8 pools in place of 6. The Stillclaw keeps up to 7 pieces of salt in place of 6 and throws 7 in place of 5." short="Harder act 1-3 Bosses" next="act 3 Boss" {
+    rank depth=1 text="And the Great White One dives 5 times in place of 4 and keeps up to 8 pools in place of 6. The Stillclaw keeps up to 7 pieces of salt in place of 6 and throws 7 in place of 5." short="Act 1-3 Bosses" next="act 3" {
         bad-night "vacuum"
         bad-night "tanglecrown"
         bad-night "clog"
@@ -140,7 +140,7 @@ pressure "badNight" name="Bad Night" icon="🌩️" text="Bosses fight harder." 
         bad-night "shark"
         bad-night "stillclaw"
     }
-    rank depth=1 text="And the Encore's silver DJ throws a Record every beat of his solo in place of every other beat. The Farbell grabs with one more arm in a row and drops 10 lights in place of 8." short="Harder Bosses, all acts" next="act 4 Boss" {
+    rank depth=1 text="And the Encore's silver DJ throws a Record every beat of his solo in place of every other beat. The Farbell grabs with one more arm in a row and drops 10 lights in place of 8." short="All Bosses" next="act 4" {
         bad-night "vacuum"
         bad-night "tanglecrown"
         bad-night "clog"
