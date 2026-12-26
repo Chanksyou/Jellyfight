@@ -162,7 +162,7 @@
 //               whether you're on one of its threads, and spears at least every third time (its legs stick: the opening).
 //   shellwarden the Shellwarden on the Paleshore's stepped high ground (shellwarden.js), a brain the same way: it picks by where you
 //               are, and every third is its long Reach (all eight arms stick: the opening).
-//   holdfast    the Holdfast on the Morrowstrand's Black Stair (holdfast.js), a brain the same way: it keeps every hit you land (`brain.hurt`),
+//   holdfast    the Holdfast on the Morrowstrand's Black Stair (holdfast.js), a brain the same way: it keeps every hit you land (`brain.keep`),
 //               and with its crest full it gives them back where you stood to deal them. Then it is spent: the opening.
 //
 // To the rest of the game each elite is a "proxy" enemy (enemies.addProxy), so bubbles,
@@ -913,12 +913,13 @@ class Elite {
 
   // Asleep (you're off its ground, or past its aggro): it can't hurt you, so you can't hurt it.
   // Attacks skip it (enemies.js, combat.js), so a long Range can't plink an Elite from a spot it can't reach
-  get immune() { return !this.awake && this.state === 'idle'; }
+  // (nor can one that is out of sight: the Holdfast over its edge)
+  get immune() { return !this.awake && this.state === 'idle' || !!this.brain?.hidden; }
 
   damage(amount, color = '#fff', feedback = {}) {
     if (this.dead || this.immune) return;
     this.hp -= amount;
-    this.hitPop = 1; this.brain?.hurt?.(amount);      // (the Holdfast keeps what hits it)
+    this.hitPop = 1; if (!feedback.tick && !feedback.dot) this.brain?.keep?.();      // (the Holdfast keeps every hit that lands, though not what a Burn or Poison does after it)
     const heavy = amount >= 15;
     this.flinchSide = -this.flinchSide;
     this.springYV -= heavy ? 3.2 : 1.9;

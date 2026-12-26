@@ -127,6 +127,22 @@ hold('lets-you-go', 'Leave its rock in the middle of any attack, even while it i
   return ok(Object.values(out).every((o) => o.from[0] !== 'stand' && !o.left && o.home < 0.05 && o.whole && o.fell && o.again === 'windup') && out['climb 0.9'].from[1], say(out));
 });
 
+hold('ends-where-its-rock-does', "What it throws along the rock ends at the rock's edge: its sneeze, the salt it leaves and its tail draw nothing further than 15 cm above or below the ground it stands on, and hurt nothing there.", () => {
+  const out = {}, L = coast().land; for (const name of ['sneeze', 'tail']) {
+    const e = startHoldfast(null, { at: [0, 0.45] }), B = e.brain, S = SK()[name], E = B.edges[Math.floor(B.edges.length / 2)], far = name === 'sneeze' ? 0.4 : 0.42, x = E.x + E.nx * 0.15, z = E.z + E.nz * 0.15; B.x = E.x - E.nx * (far - 0.15); B.z = E.z - E.nz * (far - 0.15); B.yaw = Math.atan2(E.nx, E.nz) + (name === 'tail' ? PI : 0); put(e, x, z); const low = B.home.y - L.at(B.home.x + x, B.home.z + z), y = L.at(B.home.x + B.x, B.home.z + B.z); B.sense(0, G().player.position, true); const log = record('damage_taken'); B.begin(name); e.state = 'windup'; let cut = [];
+    // held level with it, out over the drop: only that there is no rock there keeps it off you
+    for (let i = 0; i < 60 * 3.2; i++) { put(e, x, z, low); step(1); for (const w of e.tele) if (w.material.uniforms.uCut) cut.push(w.material.uniforms.uCut.value); } out[name] = { low, hits: hits(log).length, cut: min(...cut), y };
+  }
+  return ok(Object.values(out).every((o) => o.low > 0.16 && !o.hits && o.cut === 0.15), say(out));
+});
+
+hold('keeps-what-you-land', "A Burn or a Poison lights no spine: only hits that land do. Over the edge, out of sight, nothing hurts it or is kept. What it kept of you up on a taller column it gives back up there, even for a single hit.", () => {
+  const S = SK().hold, e = startHoldfast(null, { at: [0, 0.5] }), B = e.brain; e.cool = 1e9; for (let i = 0; i < 5; i++) { e.damage(1, '#fff', { tick: true }); e.damage(1, '#fff', { dot: true }); step(20); } const ticks = B.full; e.damage(1); const landed = B.full;
+  const f = startHoldfast('climb', { at: [0, 0.5], angry: true }), C = f.brain; step(60 * 5, () => C.away); const hp = f.hp, full = C.full; f.damage(5); const hidden = f.hp === hp && C.full === full;
+  const out = B.tall.map((q) => { const g = startHoldfast(null, { at: [0, 0.45] }), D = g.brain, P = G().player.position, log = record('damage_taken'); P.set(q.x, q.y + 0.001, q.z); step(2); g.damage(0.01); D.force = 'hold'; g.cool = 0; whole(g, () => P.set(q.x, q.y + 0.001, q.z)); return hits(log).map((h) => h.amount).join(); });
+  return ok(!ticks && landed === 1 && hidden && out.length && out.every((h) => h === `${S.dmg}`), say({ ticks, landed, hidden, out }));
+});
+
 hold('is-cheap-to-draw', 'Its body is 7,000 triangles in two draws, and what it breaks is one more, there only while something is broken. Nothing is built again when it changes or heals.', () => {
   const e = startHoldfast(null, { at: [0, 0.5] }), B = e.brain, tris = (m) => m.geometry.index.count / 3 * (m.geometry.instanceCount && m.geometry.instanceCount !== Infinity ? m.geometry.instanceCount : 1), all = [], draws = () => B.model.holder.children.filter((m) => m.visible).length; const calm = draws(); B.model.holder.traverse((m) => m.isMesh && all.push([m.name, tris(m)])); const geos = B.model.holder.children.map((m) => m.geometry.uuid).join(); B.force = 'leap'; e.cool = 0; whole(e); const broken = draws(); step(60 * 7); const mended = draws();
   return ok(calm === 2 && broken === 3 && mended === 2 && all.find(([n]) => n === 'holdfast skin')[1] < 7500 && all.reduce((s, [name, n]) => s + (name === 'holdfast crabs' ? 0 : n), 0) < 8600 && geos === B.model.holder.children.map((m) => m.geometry.uuid).join(), { calm, broken, mended, all });

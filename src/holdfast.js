@@ -7,7 +7,7 @@
 //   butt     three quick nods, then down a lane at you. A column that stands taller than the rest stops it, and it is Stunned
 //   sneeze   its head tips back and its throat fills; a wedge of hot brine, and the salt lies there and burns
 //   tail     you are behind it. The tail is dragged round to one side first, then low through a half circle: jump it
-//   hold     every hit you land it keeps, and each lights a spine (`hurt`), from its tail to its neck. When its crest is full it digs in and gives every one of them back, out of the
+//   hold     every hit you land it keeps, and each lights a spine (`keep`), from its tail to its neck. When its crest is full it digs in and gives every one of them back, out of the
 //            rock you stood on to deal it, the oldest first; those from one spot come up as one, wide. That reaches as far as you do. Then it has nothing left: your moment, and hits
 //            aren't kept
 // Under angry= of its Health its old skin tears off it. From then on it pays back at half a crest, leaps twice, and
@@ -32,7 +32,7 @@ import { IS_TOUCH } from './touch.js';
 
 const TAU = Math.PI * 2, { sin, cos, hypot, atan2, abs, PI, max, min, exp, floor, sqrt, random, round } = Math, clamp = THREE.MathUtils.clamp, mix = THREE.MathUtils.lerp;
 export const STAND = { ...REST, ahead: 0, aside: 0, look: 1, eye: 1, breath: 0 }, CH = Object.keys(STAND).filter((q) => !['x', 'z', 'yaw', 'over', 's'].includes(q));      // ahead, aside: its body off its feet; look: how much its head follows you; eye: 1 one side of its head to you, 0 its face; breath: how hard it breathes
-const NOSE = 0.155, STEP = 0.05, CLEAR = 0.10, HEX = 0.085, SPRINGS = ['tip', 'lean', 'wave', 'toss'];     // from its chest to its nose; the most the ground may rise or fall under it, and how far round it that is asked (m); a column's middle to its corner
+const NOSE = 0.155, DROP = 0.15, STEP = 0.05, CLEAR = 0.10, HEX = 0.085, SPRINGS = ['tip', 'lean', 'wave', 'toss'];     // from its chest to its nose; how far off its own ground what it throws along the rock still reaches; the most the ground may rise or fall under it, and how far round it that is asked (m); a column's middle to its corner
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _w = new THREE.Vector3(), _dir = new THREE.Vector3(), _hot = new THREE.Color(), NONE = {}, BACKS = new Set(['stand', 'wake', 'show', 'hold', 'spent', 'dazed', 'leap']);      // when it is free to shift its feet
 
 // ------------------------------------------------------------------ what it does between attacks
@@ -80,7 +80,12 @@ export class Holdfast {
 
   play(move, secs, keys = NONE) { this.cut = true; this.move = move; this.t = 0; this.secs = secs; this.keys = keys; this.fade = 0.14; }
   stand() { this.play('stand', 9e9); this.turnAt = min(this.turnAt, this.clock + 0.15); }
+  get hidden() { return this.away; }      // over the edge: nothing reaches it (elites.js `immune`)
   now(at) { at -= TICK; return this.t >= at && this.t - this.dt < at; }
+  // the same place, up on the taller column if one stands there
+  top(x, z, to, h = 0) { return to.set(this.home.x + x, this.ground(this.home.x + x, this.home.z + z) + h, this.home.z + z); }
+  // is what lies under you no further off `y` than what goes along the rock reaches? (past an edge its Warnings end too: `uCut`)
+  level(y, P = this.P) { return abs(this.jungle.land.at(P.x, P.z) - y) < DROP; }
   spot(x, z, to = new THREE.Vector3(), h = 0) { return to.set(this.home.x + x, this.jungle.land.at(this.home.x + x, this.home.z + z) + h, this.home.z + z); }
 
   // ---- the rock under it
@@ -169,7 +174,7 @@ export class Holdfast {
 
   // ---- what it keeps
   // a hit (elites.js `damage`): it remembers where you stood, and a spine lights
-  hurt() {
+  keep() {
     const S = this.e?.def.skills.hold; if (!S || !this.keeping || !this.met || this.move === 'spent' || this.move === 'hold' || this.clock < this.keptAt + S.gap) return; this.keptAt = this.clock; const most = this.need(S);
     if (this.full >= this.kept.length || this.full >= most) return; const k = this.kept[this.full++]; k.x = this.px; k.z = this.pz; const lit = this.model.lit, on = floor(this.full / most * SPINES + 1e-6); for (let i = SPINES - on; i < SPINES; i++) lit[i] = 1;
     this.sound('holdfast-spine', this.full / most); const p = this.crestAt(SPINES - on, _b); this.owner.fx.glow.emit(p, this.color, 0.03, 0.008, 0.3, 0.8, _c.set(0, 0.1, 0), 0.2); if (this.full === most) { this.sound('holdfast-full', 1); juice.feel('hit'); }
@@ -204,13 +209,13 @@ export class Holdfast {
 
   // ---- the attacks' pieces
   get color() { return this.hue ||= hostile('holdfast'); }
-  tele(name, half, shape = name) { const T = this.teles ||= {}; if (!T[name]) { T[name] = new TeleMaterial(this.color, shape, half); T[name].uniforms.uGlow.value = LOOK.num('holdfast-warning-glow', 0.5); } return T[name]; }      // (under the others' glow: bright red goes pink)
+  tele(name, half, shape = name) { const T = this.teles ||= {}; if (!T[name]) { T[name] = new TeleMaterial(this.color, shape, half); T[name].uniforms.uGlow.value = LOOK.num('holdfast-warning-glow', 0.5); if (half) T[name].uniforms.uCut.value = DROP; } return T[name]; }      // (under the others' glow: bright red goes pink)
   // a wedge, `half` rad to each side of +z, with points all over it, so that it lies on the columns' tops
   wedge(half) { return (this.wedges ||= {})[half] ||= new THREE.RingGeometry(0, 1, half > 1 ? 40 : 14, 9, -half, 2 * half).rotateX(-PI / 2).rotateY(-PI / 2); }
-  warn(kind, x, z, geo, mat, size, volume, yaw = 0) { const O = this.owner, at = this.spot(x, z, _w, 0.003), f = O.mark(this.e, geo, mat, at, size, yaw), v = O.volume(this.color, kind, at, volume); v.rotation.y = yaw; this.e.tele.push(v); return [f, v]; }
+  warn(kind, x, z, geo, mat, size, volume, yaw = 0) { const O = this.owner, at = this.top(x, z, _w, 0.003), f = O.mark(this.e, geo, mat, at, size, yaw), v = O.volume(this.color, kind, at, volume); v.rotation.y = yaw; this.e.tele.push(v); return [f, v]; }
   fill(w, k) { for (const m of w) m.material.progress = clamp(k, 0, 1); }
   drop(w) { if (w) this.owner.dropTele(this.e, w); }
-  place(w, x, z, yaw) { const at = this.spot(x, z, _w, 0.003); for (const m of w) { m.position.copy(at); m.rotation.y = yaw; } }
+  place(w, x, z, yaw) { const at = this.top(x, z, _w, 0.003); for (const m of w) { m.position.copy(at); m.rotation.y = yaw; } }
   circle(x, z, r) { return this.warn('dome', x, z, this.owner.flat, this.tele('circle'), _a.setScalar(r), _c.setScalar(r)); }
   quake(k, x = this.x, z = this.z) { const W = this.jungle.weave; W.pulse(this.home.x + x, this.home.z + z, k); }
   chips(x, z, n, speed = 0.5) { const p = this.spot(x, z, _b, 0.01); this.owner.fx.burst(p, LOOK.list('holdfast-chips', ['#4a4148', '#8b7d78', '#241d22']), n, 0.005, speed, p.y - 0.01); }
@@ -286,7 +291,7 @@ export class Holdfast {
     if (this.marks[0] && t < w) { this.fill(this.marks[0], t / w); const M = this.model; if (random() < this.dt * 30) this.owner.fx.glow.emit(_b.copy(M.nose).addScaledVector(M.noseWay, 0.03), _hot.copy(this.color), 0.012, 0.003, 0.2, 0.6 * t / w, _c.copy(M.noseWay).multiplyScalar(-0.15), 0); }
     if (this.now(w)) {
       this.drop(this.marks[0]); this.marks[0] = null; const c = this.spot(A.x, A.z, new THREE.Vector3()), dx = sin(A.yaw), dz = cos(A.yaw), O = this.owner; this.sound('holdfast-sneezes', 1); juice.feel('impact'); this.tip.v -= 5; this.quake(1, A.x + dx * 0.5, A.z + dz * 0.5);
-      if (coneHits(c, _dir.set(dx, 0, dz), S.length, S.half, this.P, this.jelly)) this.struck(S.dmg, c, S.knock);
+      if (this.level(c.y) && coneHits(c, _dir.set(dx, 0, dz), S.length, S.half, this.P, this.jelly)) this.struck(S.dmg, c, S.knock);
       const n = this.model.nose, pale = LOOK.color('holdfast-salt', '#e6e2da'); for (let i = 0; i < 60; i++) { const a = A.yaw + (random() * 2 - 1) * S.half * 0.9, v = S.length * (0.9 + 3.6 * random()), hot = i % 3 === 0; _hot.set(hot ? this.color : pale); if (!hot) _hot.multiplyScalar(0.55); O.fx.glow.emit(n, _hot, 0.016 + 0.014 * random(), hot ? 0.02 : 0.10 + 0.05 * random(), 0.26 + 0.22 * random(), hot ? 0.9 : 0.34, _c.set(sin(a) * v, 0.02 + 0.10 * random(), cos(a) * v), 0.5); } O.fx.burst(n, LOOK.list('holdfast-brine', ['#e6e2da', '#ffb39a']), 18, 0.005, 1.2, c.y);
       const s = this.salts[0].t > this.salts[1].t ? this.salts[0] : this.salts[1]; if (s.w) this.drop(s.w); Object.assign(s, { t: 0, x: c.x, y: c.y, z: c.z, dx, dz, yaw: A.yaw, next: S.every, L: S.length, w: null });
     }
@@ -297,8 +302,8 @@ export class Holdfast {
     const O = this.owner; for (const s of this.salts) {
       if (s.t > S.salt) { if (s.w) { this.drop(s.w); s.w = null; } continue; } const was = s.t; s.t += dt; const left = clamp((S.salt - s.t) / 0.35, 0, 1);
       if (!s.w || !this.e.tele.includes(s.w[0])) { const m = this.tele('salt', S.half, 'wedge'); m.uniforms.uWash.value = 0.22; const f = O.mark(this.e, this.wedge(S.half), m, _w.set(s.x, s.y + 0.003, s.z), _a.set(s.L, 1, s.L), s.yaw); s.w = [f]; } s.w[0].material.progress = 1 - s.t / S.salt; s.w[0].material.opacity = left * min(1, s.t * 6);
-      for (let n = floor(s.t * 60) - floor(was * 60); n > 0; n--) { const d = s.L * sqrt(random()) * 0.98, a = s.yaw + (random() * 2 - 1) * S.half * 0.94, x = s.x + sin(a) * d, z = s.z + cos(a) * d; O.fx.glow.emit(_b.set(x, this.jungle.land.at(x, z) + 0.006, z), n % 2 ? _hot.copy(this.color) : _hot.set('#ffd9c4'), 0.010, 0.003, 0.35, 0.55 * left, _c.set(0, 0.05 + 0.06 * random(), 0), -0.05); }
-      if (s.t < s.next || s.t > S.salt) continue; s.next += S.every; const P = this.P, r = this.jelly.radius, low = P.y - this.jungle.land.at(P.x, P.z) < 0.03; if (low && coneHits(_w.set(s.x, s.y, s.z), _dir.set(s.dx, 0, s.dz), s.L - r, S.half, P, this.jelly)) { this.hit(S.burn, 'holdfast', _w.clone()); this.sound('holdfast-burns', 0.6, P); O.fx.impact(_b.copy(P).setY(P.y + 0.03), this.color, 0.02, 6); }
+      for (let n = floor(s.t * 60) - floor(was * 60); n > 0; n--) { const d = s.L * sqrt(random()) * 0.98, a = s.yaw + (random() * 2 - 1) * S.half * 0.94, x = s.x + sin(a) * d, z = s.z + cos(a) * d; if (abs(this.jungle.land.at(x, z) - s.y) < DROP) O.fx.glow.emit(_b.set(x, this.jungle.land.at(x, z) + 0.006, z), n % 2 ? _hot.copy(this.color) : _hot.set('#ffd9c4'), 0.010, 0.003, 0.35, 0.55 * left, _c.set(0, 0.05 + 0.06 * random(), 0), -0.05); }
+      if (s.t < s.next || s.t > S.salt) continue; s.next += S.every; const P = this.P, r = this.jelly.radius, low = P.y - this.jungle.land.at(P.x, P.z) < 0.03; if (low && this.level(s.y) && coneHits(_w.set(s.x, s.y, s.z), _dir.set(s.dx, 0, s.dz), s.L - r, S.half, P, this.jelly)) { this.hit(S.burn, 'holdfast', _w.clone()); this.sound('holdfast-burns', 0.6, P); O.fx.impact(_b.copy(P).setY(P.y + 0.03), this.color, 0.02, 6); }
     }
   }
 
@@ -313,7 +318,7 @@ export class Holdfast {
     if (this.marks[0]) this.fill(this.marks[0], t / w); if (this.now(w)) { this.sound('holdfast-whips', 1); this.quake(0.8); juice.feel('impact'); }
     if (t >= w && t < w + S.whip + this.dt) {      // the bearing its tail has got to: it starts out on side `s` (its left if +) and goes round behind it
       const k = clamp((t - w) / S.whip, 0, 1) ** 1.3, at = A.yaw + PI + s * -(PI / 2) * (1 - 2 * k), was = A.was ?? at, c = this.spot(A.x, A.z, _w); A.was = at; 
-      if (!A.caught && arcHits(c, 0.05, S.radius, was, at, S.height, this.P, this.jelly)) { A.caught = true; this.struck(S.dmg, c.clone(), S.knock, 0.5); }
+      if (!A.caught && this.level(c.y) && arcHits(c, 0.05, S.radius, was, at, S.height, this.P, this.jelly)) { A.caught = true; this.struck(S.dmg, c.clone(), S.knock, 0.5); }
       for (let i = 0; i < 5; i++) { const r = S.radius * (0.55 + 0.42 * random()), a = mix(was, at, random()); this.owner.fx.glow.emit(this.spot(A.x + sin(a) * r, A.z + cos(a) * r, _b, 0.02), _hot.copy(this.color), 0.022, 0.006, 0.2, 0.8, _c.set(0, 0.04, 0), 0.2); } this.chips(A.x + sin(at) * S.radius * 0.8, A.z + cos(at) * S.radius * 0.8, 2, 0.4);
     }
     if (this.now(w + S.whip)) { this.drop(this.marks[0]); this.marks[0] = null; }
@@ -333,7 +338,7 @@ export class Holdfast {
     const t = this.t, lit = this.model.lit; this.heat = smooth(0.1, S.windup, t); if (this.now(0.32)) { this.sound('holdfast-digs', 1); juice.feel('impact'); this.dug(1); this.chips(this.x, this.z, 8); this.quake(1.2); }
     this.pays.forEach((p, i) => {
       if (this.now(p.from) || !i && t === this.dt && !p.w) p.w = this.circle(p.x, p.z, p.r); if (p.w) this.fill(p.w, (t - p.from) / S.windup); if (!p.w || t < p.at - 1e-7) return;
-      this.drop(p.w); p.w = null; const c = this.spot(p.x, p.z, new THREE.Vector3()), O = this.owner; this.gave += p.n; for (let k = SPINES - 1, on = round((1 - this.gave / this.had) * SPINES); k >= 0; k--) lit[k] = k < on ? 1 : 0; this.paid++;
+      this.drop(p.w); p.w = null; const c = this.top(p.x, p.z, new THREE.Vector3()), O = this.owner; this.gave += p.n; for (let k = SPINES - 1, on = round((1 - this.gave / this.had) * SPINES); k >= 0; k--) lit[k] = k < on ? 1 : 0; this.paid++;
       if (blastHits(c, p.r, this.P, this.jelly)) this.struck(p.dmg, c, S.knock, S.launch); this.stone.spike(c.x, c.y, c.z, p.r); this.sound('holdfast-pays', min(1, 0.45 + p.n * 0.08), c); juice.feel(p.n > 3 ? 'impact-big' : 'impact'); O.fx.impact(_w.copy(c).setY(c.y + 0.02), this.color, 0.03 + p.r * 0.06, 12); this.chips(p.x, p.z, min(16, 4 + p.n), 0.6); this.ring(c, p.r, 8 + min(8, p.n)); this.quake(0.7 + 0.1 * p.n, p.x, p.z); this.owner.fx.glow.emit(this.crestAt(clamp(round((1 - this.gave / this.had) * SPINES), 0, SPINES - 1), _b), this.color, 0.05, 0.01, 0.3, 0.9, _c.set(0, 0.15, 0), 0);
     });
     return t >= this.secs;

@@ -796,7 +796,7 @@ export function startHoldfast(atk, { at = [0, 0.5], angry = false, hold = true, 
   e.brain.force = atk; e.cool = atk ? 0 : 1e9; return e;
 }
 // what it keeps, as full as it gets: every hit dealt from where the jelly is now, or from each of `from` ([x, z] world) in turn
-export function fillCrest(e, from = null) { const b = e.brain, S = e.def.skills.hold, most = b.need(S), was = [b.px, b.pz]; for (let i = b.full; i < most; i++) { if (from) { const p = from[Math.floor(i / most * from.length)]; b.px = p[0] - b.home.x; b.pz = p[1] - b.home.z; } b.keptAt = -9; b.hurt(1); } [b.px, b.pz] = was; }
+export function fillCrest(e, from = null) { const b = e.brain, S = e.def.skills.hold, most = b.need(S), was = [b.px, b.pz]; for (let i = b.full; i < most; i++) { if (from) { const p = from[Math.floor(i / most * from.length)]; b.px = p[0] - b.home.x; b.pz = p[1] - b.home.z; } b.keptAt = -9; b.keep(); } [b.px, b.pz] = was; }
 // the Lampback on the third high ground, where the Kettle stood (lampback.js): `at` as for the Veilcrane. It picks its own attacks; `atk` makes the next one that
 export const lamp = () => G().run.elites.list.find((e) => e.kind === 'lampback');
 export const lampSpot = (x, z) => topSpot(2, x, z);

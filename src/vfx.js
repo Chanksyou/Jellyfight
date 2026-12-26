@@ -70,6 +70,7 @@ export class TeleMaterial extends THREE.ShaderMaterial {
         uRing: { value: 0.05 },   // how wide that outline is, as a share of the radius
         uFlow: { value: shape === 'circle' ? 1 : -1 },   // stripes run in to the middle of a circle, out along a wedge or strip
         uGlow: { value: LOOK.num('warning-floor-glow', 1.45) },
+        uCut: { value: 0 },    // over 0, on open hills: none of it is drawn where the ground is further than this (m) above or below its middle. The hit has to end there too
         ...(hills.map && { uHills: { value: hills.map }, uHillsMap: { value: new THREE.Vector2(hills.scale, hills.offset) } }),
       },
       defines: hills.map ? { HILLS: 1 } : {},
@@ -77,13 +78,13 @@ export class TeleMaterial extends THREE.ShaderMaterial {
         ${LOGV_PARS}
         varying vec2 vUv;
         #ifdef HILLS
-        uniform sampler2D uHills; uniform vec2 uHillsMap;
+        uniform sampler2D uHills; uniform vec2 uHillsMap; varying vec3 vOn;
         #endif
         void main() {
           vUv = uv;
           vec4 at = modelViewMatrix * vec4(position, 1.0);
           #ifdef HILLS
-          vec4 w = modelMatrix * vec4(position, 1.0);
+          vec4 w = modelMatrix * vec4(position, 1.0); vOn = vec3(w.xz * uHillsMap.x + uHillsMap.y, modelMatrix[3].y);
           if (abs(modelMatrix[3].y - texture2D(uHills, modelMatrix[3].xz * uHillsMap.x + uHillsMap.y).r) < 0.05) w.y = max(texture2D(uHills, w.xz * uHillsMap.x + uHillsMap.y).r, modelMatrix[3].y - 0.07) + 0.004;   // (a wide one doesn't hang down a cliff)
           at = viewMatrix * w;
           at.xyz *= 0.995;   // a few millimetres nearer the eye, on the same pixel: a big shape's flat pieces don't sink into a bump
@@ -93,10 +94,16 @@ export class TeleMaterial extends THREE.ShaderMaterial {
         }`,
       fragmentShader: /* glsl */`
         ${LOGF_PARS}
-        uniform vec3 uColor; uniform float uProgress, uTime, uShape, uHalf, uOpacity, uFlow, uGlow, uWash, uRing;
+        uniform vec3 uColor; uniform float uProgress, uTime, uShape, uHalf, uOpacity, uFlow, uGlow, uWash, uRing, uCut;
         varying vec2 vUv;
+        #ifdef HILLS
+        uniform sampler2D uHills; varying vec3 vOn;
+        #endif
         void main() {
           #include <logdepthbuf_fragment>
+          #ifdef HILLS
+          if (uCut > 0.0 && abs(texture2D(uHills, vOn.xy).r - vOn.z) > uCut) discard;
+          #endif
           float r, edge, inner = 0.0;
           if (uShape > 5.5) {
             r = vUv.x; float aa = fwidth(vUv.y);              // its outline is as wide all the way round, however near its middle the edge comes
@@ -157,7 +164,7 @@ export class TeleMaterial extends THREE.ShaderMaterial {
   set opacity(v) { if (this.uniforms) this.uniforms.uOpacity.value = v; }
   get progress() { return this.uniforms.uProgress.value; }
   set progress(v) { this.uniforms.uProgress.value = v; }
-  clone() { const m = new TeleMaterial(this.uniforms.uColor.value, this.shape, this.uniforms.uHalf.value); m.opacity = this.opacity; for (const k of ['uWash', 'uRing', 'uGlow']) m.uniforms[k].value = this.uniforms[k].value; return m; }
+  clone() { const m = new TeleMaterial(this.uniforms.uColor.value, this.shape, this.uniforms.uHalf.value); m.opacity = this.opacity; for (const k of ['uWash', 'uRing', 'uGlow', 'uCut']) m.uniforms[k].value = this.uniforms[k].value; return m; }
   onBeforeRender() { this.uniforms.uTime.value = performance.now() / 1000; }
 }
 
