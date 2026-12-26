@@ -82,3 +82,21 @@ export function buildPillow() {
 
   return { group: g, stem, cap, glow, eyes, capY: CAP_Y };
 }
+
+// One little toadstool of the Fairy ring, 1 across the cap's radius, its foot on y = 0: a pale stem with its ragged skirt, a round cap with raised cream
+// warts, and dark gills under its lip. One geometry, painted, so a ring of them is one instanced draw.
+export function toadstoolGeometry(capColor, gillColor) {
+  const lathe = (pts, n) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(Math.max(0.0001, r), y)), n), cream = new THREE.Color(SPOT), red = new THREE.Color(capColor), gill = new THREE.Color(gillColor);
+  const stem = paint(lathe([[0.42, 0], [0.36, 0.12], [0.25, 0.4], [0.22, 0.75], [0.24, 1]], 10), (x, y, z, o) => o.copy(cream).multiplyScalar(0.45 + 0.45 * Math.min(1, y + 0.2)));
+  const skirt = paint(lathe([[0.22, 0.72], [0.4, 0.58], [0.46, 0.5]], 10), (x, y, z, o) => o.copy(cream).multiplyScalar(0.85));
+  const under = lathe([[0.96, 0.84], [0.6, 0.93], [0.22, 0.98]], 40);
+  paint(under, (x, y, z, o) => o.copy(gill).lerp(cream, 0.5 * (0.5 + 0.5 * Math.cos(Math.atan2(z, x) * 20))));   // the gills, thin plates running out from the stem
+  const cap = paint(lathe([[0.96, 0.84], [1, 0.9], [0.95, 1.05], [0.8, 1.24], [0.55, 1.4], [0.28, 1.48], [0, 1.5]], 24), (x, y, z, o) => o.copy(red).multiplyScalar(0.5 + 0.7 * THREE.MathUtils.smoothstep(y, 0.84, 1.3)));
+  const warts = [[0, 0, 0.17], ...Array.from({ length: 5 }, (_, i) => [0.5, i * 1.257 + 0.3, 0.15]), ...Array.from({ length: 8 }, (_, i) => [0.83, i * 0.785, 0.1 + 0.03 * (i % 2)])].map(([d, a, r]) => {
+    const y = d < 0.1 ? 1.49 : d < 0.6 ? 1.42 : 1.2;
+    return paint(new THREE.SphereGeometry(r, 7, 4).scale(1, 0.55, 1).rotateZ(-d * 0.9).rotateY(-a).translate(Math.cos(a) * d, y, Math.sin(a) * d), (X, Y, Z, o) => o.copy(cream));
+  });
+  const all = [stem, skirt, under, cap, ...warts], merged = mergeGeometries(all);
+  all.forEach((g) => g.dispose());
+  return merged;
+}

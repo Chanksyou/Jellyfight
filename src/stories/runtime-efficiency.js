@@ -63,7 +63,7 @@ story('engine/elite-effect-pools-reuse-and-reset', {
       f.material.progress=1;f.material.opacity=.1;f.rotation.order='YXZ';f.rotation.x=1;
       vol.material.progress=1;vol.material.opacity=.1;vol.rotation.z=1;
       E.puddle(at);E.slick(at);e.clearTele();E.clear();
-      const now=[E.warningPool.length,E.volumePool.length,E.puddleMeshes.length,E.slickMeshes.length];
+      const now=[E.warningPool.length,E.volumePool.length,E.coffee.spare.length,E.soap.spare.length];
       if(!counts) counts=now;else reset &&= now.every((n,k)=>n===counts[k]);
     }
     return ok(reset && simultaneous && disposed===0 && first.f.material!==E.T.red,{reset,simultaneous,disposed,counts});

@@ -6,6 +6,7 @@ import { CONTENT } from '../content.js';
 import { juice } from '../juice.js';
 import { sfx } from '../sfx.js';
 import { bus } from '../events.js';
+import { RollWave } from '../roll-wave.js';
 import { FLOOR_SHAPES, floorShapeHits, shotTarget, hostile, TeleMaterial, VolumeMaterial } from '../vfx.js';
 import { CONTROLLER_AT, G, JUMP_FEET, V, feelVoices, fresh, holdJelly, offs, ok, record, shownWarnings, startCoffeeLob, startController, startKettle, step, story, stub, theKettle, tp, warningsAt } from './kit.js';
 
@@ -197,6 +198,42 @@ story('elites/mug-coffee-blast-misses-just-outside', {
     step(30, () => !G().run.elites.blobs.includes(b2));
     const edge = hits.length - outside;
     return ok(outside === 0 && edge === 1, { outside, edge });
+  },
+});
+story('elites/waves-stand-up-where-they-hit', {
+  about: "The four low waves you jump (the Mug's stirred coffee, the Alligator's tail slam, the Singing Bowl's rim ring, the Clog's pinball slam) are drawn standing up off the floor to about the height they hit and never over it, with their front on the ring's radius (a ring rolling back in, on its inner edge). The Mug's rolls out as its own ring does.",
+  readback: true,
+  setup() { startCoffeeLob(); },
+  play() {
+    const { APT, run } = G(), r = APT.renderer, E = CONTENT.elites, P = CONTENT.bosses.clog.skills.pinball, W = 512, R = 0.2, SPAN = 0.25, out = {}, wrong = [];
+    const waves = [['mug', E.mug.skills.stir.height, 0.045], ['croc', E.croc.skills.tail.height, E.croc.skills.tail.band], ['bowl', E.bowl.skills.ring.height, E.bowl.skills.ring.band], ['clog', P.ringH, 0.03]];
+    const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-SPAN, SPAN, SPAN, -SPAN, 0.01, 4), rt = new THREE.WebGLRenderTarget(W, W), px = new Uint8Array(W * W * 4), was = r.getRenderTarget();
+    // what it draws from one side: the lit pixels' places (m; the shadow is black, so it doesn't count)
+    const lit = (x, y, z) => {
+      cam.position.set(x, y, z); cam.up.set(0, y ? 0 : 1, y ? -1 : 0); cam.lookAt(0, 0, 0); cam.updateMatrixWorld();
+      r.setRenderTarget(rt); r.setClearColor(0x000000, 0); r.clear(); r.render(scene, cam); r.readRenderTargetPixels(rt, 0, 0, W, W, px);
+      const at = []; for (let i = 0; i < W * W; i++) if (px[i * 4] + px[i * 4 + 1] + px[i * 4 + 2] > 90) at.push([((i % W) + 0.5) / W * 2 * SPAN - SPAN, (Math.floor(i / W) + 0.5) / W * 2 * SPAN - SPAN]);
+      return at;
+    };
+    const color = r.getClearColor(new THREE.Color()), alpha = r.getClearAlpha();
+    for (const [kind, h, band] of waves) {
+      const w = new RollWave().start(kind, { band, reach: 0.3, speed: 0.5, box: { min: [-9, 0, -9], max: [9, 0, 9] } }), far = (a) => a.map((p) => Math.hypot(...p));
+      scene.add(w); w.roll(R, h, 1, 0.1); w.material.uniforms.uSpray.value = 0;
+      cam.far = 2; cam.updateProjectionMatrix(); const crest = new Map(); for (const [x, y] of lit(0, 0, 2)) if (Math.abs(x) < R * 0.8) crest.set(x, Math.max(y, crest.get(x) || 0));   // its near half only: how tall it stands all along
+      const tall = Math.max(...crest.values()), low = Math.min(...crest.values()); cam.far = 4; cam.updateProjectionMatrix();
+      const front = far(lit(0, 2, 0)).reduce((m, d) => Math.max(m, d), 0);
+      w.roll(R, h, 1, 0, true); w.material.uniforms.uSpray.value = 0;
+      const inner = far(lit(0, 2, 0)).reduce((m, d) => Math.min(m, d), 9);
+      scene.remove(w); w.material.dispose();
+      out[kind] = { h, tall: +tall.toFixed(3), low: +low.toFixed(3), front: +front.toFixed(3), inner: +inner.toFixed(3) };
+      if (low < h * 0.7 || tall > h + 0.002 || front > R + 0.002 || front < R - band * 0.3 || inner < R - band - 0.002 || inner > R - band * 0.65) wrong.push(kind);
+    }
+    r.setRenderTarget(was); r.setClearColor(color, alpha); rt.dispose();
+    const mug = run.elites.list.find((x) => x.kind === 'mug'); mug.next = 2; holdJelly();
+    step(180, () => run.elites.rings.length); step(8);
+    const ring = run.elites.rings[0], size = ring && new THREE.Box3().setFromObject(ring.m);
+    const own = !!ring && Math.abs(size.max.x - ring.at.x - ring.r) < 1e-3 && Math.abs(size.max.y - ring.m.position.y - ring.h) < 1e-3;
+    return ok(!wrong.length && own, { wrong, own, ...out });
   },
 });
 story('elites/mug-coffee-builds-no-shader', {
@@ -550,14 +587,15 @@ story('elites/kettle-boil-dry', {
     return ok(stay.hits[0] === 3 && stay.farFromStart >= D.away - 0.01 && stay.filling && !lid.hits.length && !o.hits.length && stay.lidBack, out);
   },
 });
-for (const [atk, name] of [[0, 'steam-ball'], [1, 'boil-dry']]) {
+for (const [atk, name] of [[0, 'steam-ball'], [1, 'boil-dry'], [2, 'whistle']]) {
   story(`elites/kettle-${name}-builds-no-shader`, {
     about: `Starting the Kettle's ${name} builds no new shader: its Warning's floor shape and volume were built behind Play.`,
     setup() { startKettle(atk); },
     play() {
       const { APT, batcher } = G(), programs = APT.renderer.info.programs.length;
       let shown;
-      if (atk === 0) { const b = firstBall(); step(5); shown = warningsAt(b.to); } else { const e = theKettle(); step(400, () => e.lidFly && e.tele.length >= 2); step(5); shown = warningsAt(e.base); }
+      if (atk === 0) { const b = firstBall(); step(5); shown = warningsAt(b.to); } else { const e = theKettle(); step(400, () => (atk === 2 ? e.whistleDir !== undefined : e.lidFly) && e.tele.length >= 2); step(5); shown = atk === 2 ? { floor: e.tele[0], volume: e.tele[1] } : warningsAt(e.base); }
+      step(300, () => G().run.elites.billows.mesh.visible && !theKettle().tele.length && !G().run.elites.steams.length);   // on to its steam
       batcher.sync(); G().GAME.compile();
       const newShaders = APT.renderer.info.programs.length - programs;
       return ok(shown.floor && shown.volume && newShaders === 0, { newShaders, volume: !!shown.volume });
@@ -650,6 +688,39 @@ story('elites/kettle-steam-ball-feel', {
     const wet = fx.splats.filter((s) => s.alive).length;
     return ok(n.kettleCharge.length === 1 && shaking && released && hits.length >= 1 && feels.includes('impact') && n.kettleGust.length === e.def.skills.ball.shots * e.def.skills.ball.gusts && wet >= 3,
       { charge: n.kettleCharge.length, shaking, released, hits: hits.length, feels: [...new Set(feels)], gusts: n.kettleGust.length, wet });
+  },
+});
+// how much of `points` the Kettle's steam covers while it glows hot (over half)
+function steamOver(points) {
+  const wisps = G().run.elites.billows.where().filter((w) => w.hot > 0.5);
+  return points.filter((p) => wisps.some((w) => { const x = p.x - w.at.x, z = p.z - w.at.z, u = (x * w.go.x + z * w.go.z) / w.long, v = x * w.go.z - z * w.go.x; return (w.long > 1 ? Math.hypot(u, v) : Math.hypot(x, z)) < w.size * 0.8; })).length / points.length;
+}
+const discPoints = (at, r) => Array.from({ length: 60 }, (_, i) => { const d = r * 0.95 * Math.sqrt((i + 0.5) / 60), a = i * 2.39996; return { x: at.x + Math.cos(a) * d, z: at.z + Math.sin(a) * d }; });
+story('elites/kettle-steam-fills-what-it-scalds', {
+  about: "The Kettle's steam (billows.js) is there wherever and whenever it scalds, lit orange from inside: over each ball's circle from its first gust to its last, over all of Boil dry's reach but the lid's circle on the frame it hits, along the Whistle's jet as it sweeps. A moment after, what drifts on is plain white vapour. On Low graphics too.",
+  setup() { startKettle(0); },
+  play() {
+    const out = {};
+    for (const low of [false, true]) {
+      stub(G().fx, 'low', () => low);
+      startKettle(0); holdJelly();
+      const E = G().run.elites, e = () => theKettle();
+      let gusts = 1;
+      step(600, () => { for (const b of E.steams) if (b.k < b.skill.gusts) gusts = Math.min(gusts, steamOver(discPoints(b.at, b.r))); return e().state === 'idle' && e().cool > 0; });
+      const orange = E.STEAM.hot.r > E.STEAM.hot.b * 5 && E.STEAM.lit.r - E.STEAM.lit.b < 0.1;
+      e().cool = 99; step(30);
+      const cold = E.billows.where().every((w) => w.hot < 0.05);
+      startKettle(1); holdJelly();
+      let lid = null, F = null;
+      step(400, () => { F = e().lidFly || F; return F?.steamed; });
+      const D = e().def.skills.boil, boil = steamOver(discPoints(e().base, D.reach).filter((p) => Math.hypot(p.x - F.at.x, p.z - F.at.z) > D.safe + 0.04)); lid = steamOver([F.at]);
+      startKettle(2); holdJelly();
+      const W = e().def.skills.whistle, n = 8;
+      let swept = 0, jet = 1;
+      step(400, () => { const k = e(); if (k.whistleSweep && k.whistlePrev !== undefined && ++swept > 3) jet = Math.min(jet, steamOver(Array.from({ length: n }, (_, i) => { const r = 0.17 + (W.reach - 0.19) * i / 7; return { x: k.base.x + Math.sin(k.whistlePrev) * r, z: k.base.z + Math.cos(k.whistlePrev) * r }; }))); return swept > 0 && k.state === 'idle'; });
+      out[low ? 'low' : 'medium'] = { gusts, boil, lid, jet, swept, orange, cold };
+    }
+    return ok(Object.values(out).every((o) => o.gusts > 0.85 && o.boil > 0.85 && o.jet > 0.8 && !o.lid && o.swept > 20 && o.orange && o.cold), out);
   },
 });
 story('elites/kettle-boil-dry-feel', {
@@ -786,5 +857,19 @@ story('elites/mug-model-is-light', {
       verts += o.geometry.attributes.position.count;
     });
     return ok(bytes < 0.6e6, { mb: +(bytes / 1e6).toFixed(3), verts });
+  },
+});
+
+story('elites/coffee-scalds-as-far-and-as-long-as-it-shows', {
+  about: 'A coffee puddle keeps its full size until it stops scalding and fades where it lies, and it is coffee, not the circle that warned of it.',
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); step(30); },
+  play() {
+    const { run, player, GAME, APT } = G(), E = run.elites, P = holdJelly(), hurts = []; offs.push(bus.on('damage_taken', (d) => d.source === 'coffee' && hurts.push(d)));
+    E.puddle(P.position.clone(), 0.045, 1); const p = E.puddles[0], m = p.m; step(20); GAME.render();
+    const drawn = !!m.parent && m.material.uniforms.uCrema && !(m.material instanceof TeleMaterial), full = m.scale.x === p.r && m.userData.opacity === 1;
+    step(30); const late = { scale: m.scale.x, opacity: +m.userData.opacity.toFixed(2), left: +p.t.toFixed(2) }, before = hurts.length; step(1); const still = hurts.length > before;
+    step(20); const gone = !m.parent && !E.puddles.length, n = hurts.length; step(5);
+    const broken = APT.renderer.info.programs.filter((x) => x.diagnostics && !x.diagnostics.runnable).length;
+    return ok(drawn && full && late.scale === p.r && late.opacity > 0.3 && still && gone && hurts.length === n && !broken, { drawn: !!drawn, full, late, still, gone, broken });
   },
 });
