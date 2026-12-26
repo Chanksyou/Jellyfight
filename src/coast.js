@@ -43,6 +43,7 @@ import { buildWalkers } from './coast-walkers.js';
 import { buildSwimmers } from './coast-swimmers.js';
 import { buildAir } from './coast-air.js';
 import { buildSound } from './coast-sound.js';
+import { buildHomes } from './coast-homes.js';
 // (what fights here. Each keeps to the line under its own name, here and wherever else these four names stand in a row, so that they can be built side by side)
 // the Nightmantle's
 import { Nightmantle } from './nightmantle.js';
@@ -68,7 +69,7 @@ const SICK = new THREE.Vector3();
 //   hold(on)            keep its hazard away (true), or let it come by itself again: most stories hold them all (stories/kit.js `fresh`)
 //   solids              meshes no one sees, already in the scene, that stop the jelly (userData.noCollide, as main.js adds them itself); with userData.crawl a bug climbs them
 //   over                meshes a bug climbs over that stop nobody
-const PARTS = [buildRocks, buildWell, buildHazards, buildWrack, buildWalkers, buildSwimmers, buildAir, buildSound];
+const PARTS = [buildRocks, buildWell, buildHazards, buildWrack, buildWalkers, buildSwimmers, buildAir, buildSound, buildHomes];
 // Its own Elites, a row each: { kind, brain, make, near, load }, as in shore.js: `make` the high ground made for it (land.tops), `load` what must have come down before the coast is built.
 const ELITES = [
   // the Nightmantle's: make 'dune'
