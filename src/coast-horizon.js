@@ -65,12 +65,13 @@ export function buildSky(root, uniforms) {
       }`,
     fragmentShader: `#include <common>
       #include <logdepthbuf_pars_fragment>
-      varying vec3 vWay;
+      varying vec3 vWay; uniform vec3 uDeepSea;
       ${SHARED}
       ${SKY}
       void main() {
       #include <logdepthbuf_fragment>
-      vec3 d = normalize(vWay); gl_FragColor = vec4(skyAt(d), 1.0);
+      // (well under the horizon it is only ever seen through the clear water, past where the sea's bed ends: there it is the dark of the deep, not sky)
+      vec3 d = normalize(vWay); gl_FragColor = vec4(mix(skyAt(d), uDeepSea * (uSky * uNight + uUnder * 0.5), 0.85 * smoothstep(-0.035, -0.1, d.y)), 1.0);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       }`,
