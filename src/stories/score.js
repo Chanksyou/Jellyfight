@@ -4,7 +4,7 @@ import { bus, PLAYER } from '../events.js';
 import { SCORE, SEASON, actParts, actScore, MAX_SCORE } from '../score.js';
 import { STAGES } from '../stages.js';
 import { BEST_KEY, Leaderboard } from '../leaderboard.js';
-import { feats } from '../cosmetics.js';
+import { feats, unlockedAwards } from '../cosmetics.js';
 import { G, asPlayer, fresh, give, near, ok, setupFight, spawn, step, story, stub } from './kit.js';
 
 const PERFECT = { nightShare: 1, bossShare: 1, won: true, elites: 3, bugsOut: 40, bugsCleared: 40, damageTaken: 0, bossSeconds: 45 };
@@ -175,6 +175,25 @@ story('score/a-dev-run-never-replaces-your-best', {
       const normal = end('normal'), dev = end('dev'), world = end('world');
       const held = (r) => r.dev && r.best === mine && r.shown === 1000 && !r.feats.won && r.feats.bestKills === 5;
       return ok(!normal.dev && JSON.parse(normal.best).score > 1000 && normal.feats.won && held(dev) && held(world), { normal, dev, world });
+    } finally { back(); }
+  },
+});
+
+story('score/a-test-worlds-end-names-no-award-you-had', {
+  about: 'A run in a hidden test world ends without naming or revealing the golden awards you already had as newly unlocked.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { run } = G(), back = asPlayer(true), shown = [];
+    try {
+      stub(run.stage, 'test', true);
+      stub(run.ui, 'award', (list) => shown.push(...list));
+      run.start();
+      const had = unlockedAwards().length;
+      run.phase = 'won';
+      run.endRun('Run complete', '', 'Again');
+      const named = /Unlocked/.test(run.ui.modal.innerText);
+      run.ui.close();
+      return ok(run.dev && had > 0 && !named && !shown.length, { dev: run.dev, had, named, shown: shown.map((a) => a.name) });
     } finally { back(); }
   },
 });
