@@ -1432,10 +1432,10 @@
   --nightmantle-camera-distance-phone: 1.15; --nightmantle-camera-tilt-phone: 0.78; --nightmantle-camera-ahead-phone: 0.1;
   /* the Holdfast */
   /* the Broodkeeper */
-  --broodkeeper-olive: #4c5230;  --broodkeeper-gold: #9c7a3c;    --broodkeeper-plum: #3a1f3a;   --broodkeeper-ridge: #cbbb94;  --broodkeeper-bar: #8f83b4;   --broodkeeper-thin: #7c5a5c;   /* his skin: its clouds, the bone along his rings, the bars down his sides; and beneath the leaves he tears off */
+  --broodkeeper-olive: #41482a;  --broodkeeper-gold: #86622f;    --broodkeeper-plum: #3a1f3a;   --broodkeeper-ridge: #cbbb94;  --broodkeeper-bar: #7564a6;   --broodkeeper-thin: #7c5a5c;   /* his skin: its clouds, the bone along his rings, the bars down his sides; and beneath the leaves he tears off */
   --broodkeeper-iris: #e9b45a;   --broodkeeper-flesh: #8a2c3c;   --broodkeeper-pearl-a: #f2e4dc; --broodkeeper-pearl-b: #c9cfe6; --broodkeeper-egg: #ff9a5e;   /* his eyes; the inside of his mouth; the pearl round an egg, and the light inside */
   --broodkeeper-leaf-a: #4c5a3a; --broodkeeper-leaf-b: #a08a44;  --broodkeeper-leaf-tip: #a85c58; --broodkeeper-leaf-edge: #4d2f48;   /* his leaves; the weed's are the same, --broodkeeper-weed of them as bright */
-  --broodkeeper-weed: 0.42;      --broodkeeper-rim: 0.35;        --broodkeeper-flash: 0.09;     --broodkeeper-detail: 2.4;   /* the weed; how bright the pearl's edge on him; a hit; how far off his thorns and fins are no longer drawn (m) */
+  --broodkeeper-weed: 0.42;      --broodkeeper-rim: 0.35;        --broodkeeper-flash: 0.09;     --broodkeeper-detail: 2.4;   /* the weed; how bright the pearl's edge on him; a hit; how far off he and the weed are drawn with fewer triangles (m) */
   --broodkeeper-young: #ffc48a;  --broodkeeper-young-tip: #f2e4dc; --broodkeeper-hatch-every: 5 9;   /* those that hatch once he is well, and the s between one and the next */
   --broodkeeper-dust: #c9b49a #a8937c #e2d2ba;   --broodkeeper-leaf-bits: #8a7a3c #5c6640 #a0584e;
   --broodkeeper-camera-distance: 0.95;   --broodkeeper-camera-distance-phone: 0.98;   --broodkeeper-camera-tilt: 0.62;   --broodkeeper-camera-tilt-phone: 0.7;   --broodkeeper-camera-ahead: 0.2;   --broodkeeper-camera-ahead-phone: 0.2;   /* his fight view */

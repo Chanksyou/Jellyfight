@@ -46,6 +46,16 @@ export function growSkin() {
   const all = (k) => Array.from({ length: k }, (_, i) => i), both = (from, rows, wide, loop) => { weave(full, from, wide, all(rows), all(wide), loop); weave(far, from, wide, all(rows), all(wide), loop); };
   const M = CORNERS.length, half = CORNERS.findIndex((a) => abs(a - PI) < 1e-6);
 
+  // a horn, a spine or a tooth: a tapering tube through `pts` ([across, up, ahead, how thick], dm), moving with him as one piece from `u`; flat: how thin across. `jaw`: how it goes with his jaw
+  const tube = (pts, sides, u, { kind = HORN, jaw = 0, flat = 1, ruff = false, own = 0, light = false, knob = 0 } = {}) => {
+    const P = pts.map((p) => p.map((v) => v / 10)), from = n, O = P[0]; P.forEach((p, j) => {
+      const a = P[max(0, j - 1)], b = P[min(P.length - 1, j + 1)], t = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = hypot(...t) || 1; t.forEach((v, i) => { t[i] = v / l; });
+      let s = abs(t[1]) > 0.98 ? [1, 0, 0] : [t[2], 0, -t[0]]; const k = hypot(...s) || 1; s = s.map((v) => v / k); const o = [t[1] * s[2] - t[2] * s[1], t[2] * s[0] - t[0] * s[2], t[0] * s[1] - t[1] * s[0]], v = j / (P.length - 1), r = p[3] * (1 + knob * (j % 2 ? 1 : -1) * (1 - v));
+      for (let i = 0; i < sides; i++) { const q = i / sides * TAU, e = [0, 1, 2].map((m) => s[m] * cos(q) * r * flat + o[m] * sin(q) * r), N = [0, 1, 2].map((m) => s[m] * cos(q) + o[m] * sin(q) + t[m] * 0.2); if (ruff) put(O[0] + (j ? 0 : e[0]), O[1] + (j ? 0 : e[1]), O[2] + (j ? 0 : e[2]), u, N, j ? [p[0] - O[0] + e[0], p[1] - O[1] + e[1], p[2] - O[2] + e[2], 0] : [0, 0, 0, 0], kind, v, own, 0.55 + 0.45 * v); else put(p[0] + e[0], p[1] + e[1], p[2] + e[2], u, N, [0, 0, 0, jaw], kind, v, own, 0.6 + 0.4 * v); }
+    });
+    weave(full, from, sides, all(P.length), all(sides), true); if (light) weave(far, from, sides, all(P.length).filter((j) => j % 2 === 0 || j === P.length - 1), sides > 4 ? [0, 2, 4] : all(sides), true);
+  };
+
   { // his head behind the hinge, and all the rest of him: five rows to a ring of armor
     const us = [], few = []; for (let i = 0; i <= 27; i++) { if (i % 3 === 0) few.push(us.length); us.push(mix(HINGE, 0.2115, i / 27)); }
     for (let r = Math.ceil(ARMOR * RINGS); r < RINGS; r++) [0, 0.32, 0.64, 0.91, 0.985].forEach((f, i) => { const u = (r + f) / RINGS; if (i === 0 || i === 3) few.push(us.length); us.push(u); }); few.push(us.length); us.push(1);
@@ -61,17 +71,9 @@ export function growSkin() {
       const in_ = n; for (const [u, z, k] of us) for (let i = 0; i < 7; i++) { const v = i / 3 - 1, a = v < 0 ? PI : 0, q = at(u, a), d = girth(u, 2); put(abs(q.x) * v * k, (jaw ? -1 : 1) * d * 0.55 * (1 - v * v) * k * (jaw ? 0.9 + 0.25 * cos(v * 9) : 1), z, u, [0, jaw ? 1 : -1, 0], [0, 0, 0, turn], MOUTH, 0, u / HINGE, 1 - 0.7 * (u / HINGE) * (1 - v * v)); }
       weave(full, in_, 7, rows, all(7), false);
     }
+    tube([[0, -.030, 0, .012], [0, -.022, .12, .013], [0, -.014, .24, .011], [0, -.018, .34, .008], [0, -.004, .42, .001]], 6, 0.104, { kind: MOUTH, jaw: 1, flat: 2, own: 0.45 });
     const back = n; for (const [k, z] of [[0.97, 0.0004], [0.5, -0.004], [0.02, -0.007]]) for (const a of CORNERS) { const q = at(HINGE, a); put(q.x * k, q.y * k, z, HINGE, [0, 0, 1], [0, 0, 0, 0], MOUTH, 0, 1.2, 0.3); } weave(full, back, M, all(3), all(M), true);      // (the back of his throat)
   }
-  // a horn, a spine or a tooth: a tapering tube through `pts` ([across, up, ahead, how thick], dm), moving with him as one piece from `u`; flat: how thin across. `jaw`: how it goes with his jaw
-  const tube = (pts, sides, u, { kind = HORN, jaw = 0, flat = 1, ruff = false, own = 0, light = false, knob = 0 } = {}) => {
-    const P = pts.map((p) => p.map((v) => v / 10)), from = n, O = P[0]; P.forEach((p, j) => {
-      const a = P[max(0, j - 1)], b = P[min(P.length - 1, j + 1)], t = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = hypot(...t) || 1; t.forEach((v, i) => { t[i] = v / l; });
-      let s = abs(t[1]) > 0.98 ? [1, 0, 0] : [t[2], 0, -t[0]]; const k = hypot(...s) || 1; s = s.map((v) => v / k); const o = [t[1] * s[2] - t[2] * s[1], t[2] * s[0] - t[0] * s[2], t[0] * s[1] - t[1] * s[0]], v = j / (P.length - 1), r = p[3] * (1 + knob * (j % 2 ? 1 : -1) * (1 - v));
-      for (let i = 0; i < sides; i++) { const q = i / sides * TAU, e = [0, 1, 2].map((m) => s[m] * cos(q) * r * flat + o[m] * sin(q) * r), N = [0, 1, 2].map((m) => s[m] * cos(q) + o[m] * sin(q) + t[m] * 0.2); if (ruff) put(O[0] + (j ? 0 : e[0]), O[1] + (j ? 0 : e[1]), O[2] + (j ? 0 : e[2]), u, N, j ? [p[0] - O[0] + e[0], p[1] - O[1] + e[1], p[2] - O[2] + e[2], 0] : [0, 0, 0, 0], kind, v, own, 0.55 + 0.45 * v); else put(p[0] + e[0], p[1] + e[1], p[2] + e[2], u, N, [0, 0, 0, jaw], kind, v, own, 0.6 + 0.4 * v); }
-    });
-    weave(full, from, sides, all(P.length), all(sides), true); if (light) weave(far, from, sides, all(P.length).filter((j) => j % 2 === 0 || j === P.length - 1), sides > 4 ? [0, 2, 4] : all(sides), true);
-  };
   // his horns: a brow that starts low by his snout, roofs his eye, and goes back from there in a long horn; a blade over his nose and three up his crown; spikes off his cheek plates and his chin
   for (const d of [1, -1]) {
     tube([[.088, .070, .275, .012], [.140, .105, .175, .034], [.176, .142, .070, .046], [.186, .172, -.045, .050], [.188, .206, -.155, .046], [.206, .262, -.270, .040], [.240, .336, -.385, .033], [.282, .420, -.490, .025], [.322, .515, -.570, .016], [.345, .610, -.615, .002]].map(([x, y, z, r]) => [x * d, y, z, r]), 7, EYE, { light: true, knob: 0.09 });
@@ -84,8 +86,8 @@ export function growSkin() {
   for (const [u, y, tall, back, r] of [[0.092, .080, .085, .11, .017], [0.118, .125, .13, .16, .022], [0.142, .200, .22, .25, .030], [0.166, .235, .30, .36, .034], [0.190, .215, .22, .34, .029]]) tube([[0, y - 0.03, .04, r], [0, y + tall * .42, -back * .12, r * .82], [0, y + tall * .78, -back * .45, r * .5], [0, y + tall, -back, .001]], 5, u, { flat: 0.5, light: tall > 0.2 });
   // spines along his ridges, hooked back, longer and shorter by turns; none under him where his eggs are
   for (let r = Math.ceil(ARMOR * RINGS) + 1; r < RINGS - 3; r++) KEELS.forEach((a, i) => {
-    const u = (r + 0.8) / RINGS, back = i === 1 || i === 2, side = i === 0 || i === 3, big = back ? (r % 3 === 0 ? 1.5 : 0.75) : side ? (r % 3 === 1 ? 1.5 : r % 3 === 2 ? 0 : 0.55) : r % 2 ? 0.55 : 0; if (!big || (!back && !side && u > 0.53)) return;
-    const w = girth(u, 1) * 10, l = big * (0.045 + 0.52 * w), q = at(u, a), k = 0.93, x = q.x * 10 * k, y = q.y * 10 * k, c = cos(a), s = sin(a), t = 0.012 + l * 0.085; tube([[x, y, 0, t], [x + c * l * 0.45, y + s * l * 0.45, -l * 0.10, t * 0.72], [x + c * l * 0.82, y + s * l * 0.82, -l * 0.38, t * 0.38], [x + c * l, y + s * l, -l * 0.80, 0.0008]], back || side ? 5 : 4, u, { kind: THORN, ruff: true, own: a, light: big > 1 });
+    const u = (r + 0.8) / RINGS, back = i === 1 || i === 2, side = i === 0 || i === 3, big = back ? (r % 3 === 0 ? 1.9 : 0.8) : side ? (r % 3 === 1 ? 1.5 : r % 3 === 2 ? 0 : 0.55) : r % 2 ? 0.55 : 0; if (!big || (!back && u > 0.53 && (!side || u < 0.79))) return;
+    const w = girth(u, 1) * 10, l = big * (0.045 + 0.52 * w), q = at(u, a), k = 0.93, x = q.x * 10 * k, y = q.y * 10 * k, c = cos(a), s = sin(a), t = 0.013 + l * 0.10; tube([[x, y, 0, t], [x + c * l * 0.45, y + s * l * 0.45, -l * 0.10, t * 0.72], [x + c * l * 0.82, y + s * l * 0.82, -l * 0.38, t * 0.38], [x + c * l, y + s * l, -l * 0.80, 0.0008]], back || side ? 5 : 4, u, { kind: THORN, ruff: true, own: a, light: big > 1 });
   });
   // fins, each a fan of rays with skin between them, torn along its edge: the sail down his back, which stands when he is angry; the small one that drives him; one behind each cheek
   const fan = (rays, own, root, out) => { const from = n, sub = 3, wide = (rays - 1) * sub + 1, tall = 5; for (let j = 0; j < tall; j++) for (let i = 0; i < wide; i++) { const x = i / (wide - 1), ray = i % sub === 0, v = j / (tall - 1) * (ray ? 1 : 0.80 - 0.1 * (i % 2) * random()), R = root(x), O = out(x), bow = ray ? 0.0012 : -0.0006; put(R.x + R.n[0] * bow, R.y + R.n[1] * bow, R.z || 0, R.u, R.n, [O[0] * v, O[1] * v, O[2] * v * (0.6 + 0.4 * v), v], FIN, own, x * (rays - 1), ray ? 1 : 0.55); } both(from, tall, wide, false); };
@@ -108,19 +110,20 @@ export function growSkin() {
   return g;
 }
 
-// one limb, 1 long: a stalk up +y and its leaves, all round it, each cupped, curled back at its tip and ruffled along its edges. `full`: his own; if not, the weed's, lighter to draw
+// one limb, 1 long: a stalk up +y and its leaves, all round it, each cupped, curled back at its tip and ruffled along its edges; in its index twice over too, the light set first. `full`: his own; if not, the weed's, lighter to draw
 const limbs = {};
 export function growLimb(full) {
   if (limbs[full]) return limbs[full];
-  const at = [], leaf = [], ix = [], random = rng(5), sides = full ? 5 : 3, up = full ? 7 : 5, across = full ? 5 : 3, J = full ? 9 : 6, count = full ? 9 : 7; let n = 0; const put = (p, l) => { at.push(...p); leaf.push(...l); return n++; };
+  const at = [], leaf = [], ix = [], few = [], random = rng(5), sides = full ? 5 : 3, up = full ? 7 : 5, across = full ? 5 : 3, J = full ? 9 : 6, count = full ? 9 : 7; let n = 0; const put = (p, l) => { at.push(...p); leaf.push(...l); return n++; };
   const stem = (t) => [0.10 * sin(t * 3.2) * t, t * 0.62, 0.07 * sin(t * 5) * t];
-  for (let j = 0; j < up; j++) { const t = j / (up - 1), c = stem(t), r = 0.032 * (1 - 0.72 * t) * (j % 2 ? 1.18 : 0.9); for (let i = 0; i < sides; i++) { const a = i / sides * TAU; put([c[0] + cos(a) * r, c[1], c[2] + sin(a) * r], [t, 0, 2, t * 0.6]); } } for (let j = 0; j < up - 1; j++) for (let i = 0; i < sides; i++) { const a = j * sides + i, b = j * sides + (i + 1) % sides; ix.push(a, b, a + sides, a + sides, b, b + sides); }
+  for (let j = 0; j < up; j++) { const t = j / (up - 1), c = stem(t), r = 0.032 * (1 - 0.72 * t) * (j % 2 ? 1.18 : 0.9); for (let i = 0; i < sides; i++) { const a = i / sides * TAU; put([c[0] + cos(a) * r, c[1], c[2] + sin(a) * r], [t, 0, 2, t * 0.6]); } } for (let j = 0; j < up - 1; j++) for (let i = 0; i < sides; i++) { const a = j * sides + i, b = j * sides + (i + 1) % sides; ix.push(a, b, a + sides, a + sides, b, b + sides); if (j % 2 === 0) few.push(a, b, a + sides * 2, a + sides * 2, b, b + sides * 2); }
   for (let k = 0; k < count; k++) {
     const last = k === count - 1, t = 0.22 + 0.78 * k / (count - 1), c = stem(t), s = k % 2 ? 1 : -1, a = last ? 0.1 : s * (0.95 + 0.25 * random()), round = last ? 0 : (random() - 0.5) * 2.0, len = (last ? 0.50 : 0.28 + 0.17 * random()), wide = len * (0.20 + 0.06 * random()), curl = (last ? 0.9 : 1.1 + 0.7 * random()) * (random() < 0.3 ? -1 : 1), twist = (random() - 0.5) * 1.5, own = random() * 9, lobes = 2.5 + random(), from = n;
     const D = [sin(a) * cos(round), cos(a), sin(a) * sin(round)], S0 = new THREE.Vector3(...D), F = new THREE.Vector3(0, 0, 1).addScaledVector(S0, -S0.z).normalize(), W = new THREE.Vector3().crossVectors(S0, F), p = new THREE.Vector3(...c), d = new THREE.Vector3(), f = new THREE.Vector3(), w_ = new THREE.Vector3(), o = new THREE.Vector3();
     for (let j = 0; j <= J; j++) { const v = j / J, bend = curl * v * v * 0.95 - 0.22, tw = twist * v; d.copy(S0).multiplyScalar(cos(bend)).addScaledVector(F, -sin(bend)); f.copy(F).multiplyScalar(cos(bend)).addScaledVector(S0, sin(bend)); if (j) p.addScaledVector(d, len / J); w_.copy(W).multiplyScalar(cos(tw)).addScaledVector(f, sin(tw)); f.multiplyScalar(cos(tw)).addScaledVector(W, -sin(tw)); const w = wide * (0.14 + 0.95 * max(0, sin(PI * (v * 0.94 + 0.03) ** 0.62)) ** 0.75);
       for (let i = 0; i < across; i++) { const e = i / (across - 1) * 2 - 1, x = abs(e) ** 0.8 * Math.sign(e), ruff = full ? sin(v * lobes * TAU + own + (e > 0 ? 1.6 : 0)) * 0.42 * x * x * smooth(0.05, 0.3, v) : 0; o.copy(p).addScaledVector(w_, x * w * (1 - 0.12 * x * x)).addScaledVector(f, w * (0.48 * x * x + ruff)); put([o.x, o.y, o.z], [v, x, k / count, min(1, t * 0.6 + v * 0.5)]); } }
     for (let j = 0; j < J; j++) for (let i = 0; i < across - 1; i++) { const q = from + j * across + i; ix.push(q, q + 1, q + across, q + across, q + 1, q + across + 1); }
+    const wide_ = across > 3 ? 2 : 1, long_ = across * 3; for (let j = 0; j < J; j += 3) for (let i = 0; i < across - 1; i += wide_) { const q = from + j * across + i; few.push(q, q + wide_, q + long_, q + long_, q + wide_, q + long_ + wide_); }
   }
-  const g = limbs[full] = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('aLeaf', new THREE.Float32BufferAttribute(leaf, 4)); g.setIndex(ix); g.computeVertexNormals(); return g;
+  const g = limbs[full] = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('aLeaf', new THREE.Float32BufferAttribute(leaf, 4)); g.setIndex(ix); g.computeVertexNormals(); g.setIndex([...few, ...ix]); g.userData = { far: few.length, full: ix.length }; return g;
 }

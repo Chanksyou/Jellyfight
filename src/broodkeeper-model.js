@@ -35,7 +35,7 @@ const BENDS = [['neck', 0.24, 0.4, 1], ['nyaw', 0.24, 0.4, 0], ['head', 0.14, 0.
   const w = Array.from({ length: NODES - 1 }, (_, i) => { const u = (i + 0.5) / (NODES - 1); return max(0, sin(PI * clamp((u - a) / (b - a)))) ** 0.7; }), all = w.reduce((p, q) => p + q, 0); return { name, up, w: w.map((v) => v / all) };
 });
 // his leaf limbs: [where along him, how far round (PI/2: his back), how long its stalk, how big its leaves (dm), how far it leans back]
-const LIMBS = [[.176, PI / 2 + .35, .40, .42, .6], [.176, PI / 2 - .35, .40, .42, .6], [.160, -PI / 2, .20, .28, .7], [.262, PI / 2 + .25, .60, .52, .4], [.262, PI / 2 - .35, .55, .50, .4], [.37, PI / 2 + .2, .62, .58, .6], [.37, PI / 2 - .3, .60, .55, .6], [.47, PI / 2, .62, .60, .7], [.33, -PI / 2 + .3, .42, .46, .7], [.33, -PI / 2 - .3, .42, .46, .7], [.485, -PI / 2, .40, .44, .8], [.575, PI / 2, .55, .52, .7], [.665, PI / 2 + .2, .50, .46, .7], [.755, PI / 2, .42, .38, .8], [.84, PI / 2, .30, .28, .8], [.84, -PI / 2, .26, .24, .8]];
+const LIMBS = [[.214, PI / 2 + .5, .30, .36, 1.2], [.214, PI / 2 - .5, .30, .36, 1.2], [.186, -PI / 2, .18, .26, .9], [.262, PI / 2 + .25, .60, .52, .4], [.262, PI / 2 - .35, .55, .50, .4], [.37, PI / 2 + .2, .62, .58, .6], [.37, PI / 2 - .3, .60, .55, .6], [.47, PI / 2, .62, .60, .7], [.33, -PI / 2 + .3, .42, .46, .7], [.33, -PI / 2 - .3, .42, .46, .7], [.485, -PI / 2, .40, .44, .8], [.575, PI / 2, .55, .52, .7], [.665, PI / 2 + .2, .50, .46, .7], [.755, PI / 2, .42, .38, .8], [.84, PI / 2, .30, .28, .8], [.84, -PI / 2, .26, .24, .8]];
 export const TORN = [1, 4, 6, 8, 11, 13, 14];                         // the ones he loses when he is angry
 export const CLUMPS = 9, BLADES = 3;                                  // the most clumps of weed there can be, and limbs to a clump
 
@@ -78,14 +78,15 @@ vec3 lightAt(vec3 p, vec3 n, vec3 low, float ao, out float beside) {
 }
 // thinned out dot by dot
 void thin(float much) { if (much < 0.004) return; ivec2 c = ivec2(gl_FragCoord.xy) & 3; int a = c.x ^ c.y; float d = float(((a & 1) << 3) | ((c.y & 1) << 2) | (a & 2) | ((c.y & 2) >> 1)); if (much > (d + 0.5) / 16.0) discard; }`;
+const BUMP = /* glsl */`// n, tipped by a height h (m) that is only known pixel by pixel
+vec3 bumped(vec3 n, float h) { vec3 dx = dFdx(vP), dy = dFdy(vP), a = cross(dy, n), b = cross(n, dx); float det = dot(dx, a); vec3 g = sign(det) * (dFdx(h) * a + dFdy(h) * b); return normalize(abs(det) * n - g); }`;
 const FRAGMENT = /* glsl */`${SHARED}
 #include <common>
 #include <logdepthbuf_pars_fragment>
 ${MARK}${LIGHT}
 uniform float uGlow, uHatch, uHide, uRimK, uRage, uLine, uLidL, uLidR, uGape, uSlit; uniform vec3 uOlive, uGold, uPlum, uPale, uBar, uPearlA, uPearlB, uYolk, uIris, uGazeL, uGazeR, uThin, uFlesh;
 varying vec3 vN, vP, vB, vNb, vLow, vLook; varying vec4 vWhat; varying float vU, vHeat, vHaze;
-// n, tipped by a height h (m) that is only known pixel by pixel
-vec3 bumped(vec3 n, float h) { vec3 dx = dFdx(vP), dy = dFdy(vP), a = cross(dy, n), b = cross(n, dx); float det = dot(dx, a); vec3 g = sign(det) * (dFdx(h) * a + dFdy(h) * b); return normalize(abs(det) * n - g); }
+${BUMP}
 // what is wet shines twice: a broad sheen and a hard glint, and the sky in it, most where it turns away
 vec3 wet(vec3 v, vec3 n, float ao, float how) {
   vec3 h = normalize(v + uMoonDir), j = uJ + vec3(0.0, 0.07, 0.0) - vP; float nh = max(0.0, dot(n, h)), away = pow(1.0 - max(0.0, dot(n, v)), 4.0);
@@ -100,11 +101,11 @@ void main() {
   if (kind == ${EYEBALL}.0) {
     // an eye with a depth to it: under a clear dome, a disc of gold fibers set back in the dark, and in that a slit. His lids slant down to his snout while he is sick, and he glares from under them
     vec3 d = normalize(vNb), look = normalize(vLook); float left = step(0.0, vB.x); vec3 g = mix(uGazeR, uGazeL, left); float lid = mix(uLidR, uLidL, left); vec3 in_ = refract(-look, d, 0.72); float down = dot(in_, g); vec3 q = d + in_ * clamp((0.66 - dot(d, g)) / min(down, -0.15), 0.0, 1.2) - g * 0.66;
-    vec3 up = normalize(vec3(0.0, 1.0, 0.0) - g * g.y), across = cross(up, g); vec2 e = vec2(dot(q, across), dot(q, up)); float r = length(e), a = atan(e.y, e.x), px = max(fwidth(r), 1e-3), open = mix(0.27, 0.075, uSlit * uSick);
-    float slit = abs(e.x) - open * sqrt(max(0.0, 1.0 - pow(abs(e.y) / 0.56, 2.0))) * (1.0 - 0.18 * sin(e.y * 26.0) * uSick), pupil = max(1.0 - smoothstep(-px, px, slit), 0.0) * step(abs(e.y), 0.56), iris = smoothstep(0.70 + px, 0.70 - px, r);
+    vec3 up = normalize(vec3(0.0, 1.0, 0.0) - g * g.y), across = cross(up, g); vec2 e = vec2(dot(q, across), dot(q, up)); float r = length(e), a = atan(e.y, e.x), px = max(fwidth(r), 1e-3), open = mix(0.31, 0.075, uSlit * uSick), tall = mix(0.33, 0.56, uSlit * uSick), far = smoothstep(0.04, 0.13, px);
+    float slit = abs(e.x) - open * sqrt(max(0.0, 1.0 - pow(abs(e.y) / tall, 2.0))) * (1.0 - 0.18 * sin(e.y * 26.0) * uSick), pupil = max(1.0 - smoothstep(-px, px, slit), 0.0) * step(abs(e.y), tall), iris = smoothstep(0.70 + px, 0.70 - px, r);
     float ray = texture2D(uNoise, vec2(a * 1.6, r * 0.22)).g, fine = texture2D(uNoise, vec2(a * 4.2, r * 0.5 + 0.3)).r, ring = smoothstep(0.05, 0.13, max(slit, 0.0)); vec3 fibers = mix(uIris * 1.5, mix(uIris, uHot, 0.55 * uRage * sick) * vec3(0.8, 0.42, 0.25), smoothstep(0.16, 0.62, r + 0.25 * (ray - 0.5))) * (0.25 + 1.6 * ray * ray + 0.9 * fine * fine) * mix(1.4, 0.8, ring) * mix(1.0, 0.12, smoothstep(0.54, 0.70, r));
     vec3 white = mix(uPlum * 0.22, uHot * 0.25, 0.5 * sick * smoothstep(0.62, 0.70, texture2D(uNoise, vec2(a * 0.8, r * 0.9)).a)); vec3 L = lightAt(vP, n, vLow, 1.0, beside), inside = mix(white, fibers, iris) * (1.0 - pupil); float shade = smoothstep(0.75, 0.1, d.y) * 0.6 + 0.4;
-    col = inside * (0.30 + 0.95 * L) * shade + fibers * iris * (1.0 - pupil) * (0.12 + (0.30 + 0.5 * uRage) * sick) + uHot * hot * 0.35 * iris;
+    col = inside * (0.30 + 0.95 * L) * shade + fibers * iris * (1.0 - pupil) * (0.12 + (0.30 + 0.5 * uRage + 0.8 * far) * sick) + uHot * hot * 0.35 * iris;
     float slant = uSlit * uSick * 0.46 * d.z, line = d.y + slant, top = mix(-0.35, mix(0.98, 0.50, uSlit * uSick), lid), shut = max(smoothstep(-0.02, 0.02, line - top), smoothstep(-0.02, 0.02, mix(-0.38, -0.86, lid) - d.y + 0.2 * slant)); vec3 lidded = mix(uPlum * 0.5, uGold * 0.62, 0.5 + 0.5 * sin(line * 34.0)) * L; lidded += wet(v, n, 1.0, 0.6);
     col = mix(col + uMoon * 2.6 * pow(max(0.0, dot(n, normalize(v + uMoonDir))), 420.0) + wet(v, n, 1.0, 0.9), lidded, shut); col *= 1.0 - 0.75 * smoothstep(0.10, 0.0, abs(line - top)) * step(line, top);
   } else if (kind == ${EGG}.0) {
@@ -120,20 +121,22 @@ void main() {
     float ray = pow(abs(cos(vWhat.z * 3.14159)), 10.0), tip = length(vB.xy) * 9.0; vec4 a = texture2D(uNoise, vB.yz * 9.0); vec3 L = lightAt(vP, n, vLow, mix(0.6, 1.0, ray), beside), skin = mix(mix(uPlum, uThin, a.r), uBar, 0.35 * a.g);
     col = mix(skin * (0.7 + 0.5 * a.b), uPale * 0.8, ray) * L + skin * 1.7 * uMoon * max(0.0, -dot(n, uMoonDir) * 0.8 + 0.2) * (1.0 - ray) + wet(v, n, 0.7, 0.5); col += uHot * sick * (0.05 + 0.5 * uRage + hot) * (1.0 - ray) * (0.3 + 0.7 * smoothstep(0.35, 0.8, a.r)) * 0.5;
   } else if (kind == ${MOUTH}.0) {
-    // the wet red of his mouth, ribbed, and a glow far down in it
-    float deep = smoothstep(0.35, 1.1, vWhat.z), rib = 0.5 + 0.5 * sin(vWhat.z * 46.0); vec3 L = lightAt(vP, n, vLow, ao, beside); col = uFlesh * (0.55 + 0.45 * rib) * L * ao * 1.2 + wet(v, n, ao, 0.8); col += uHot * sick * clamp(uGape, 0.0, 1.0) * (0.06 + 1.1 * deep * deep) * (0.7 + 0.3 * rib) * (0.8 + 0.2 * sin(uT * 9.0));
+    // the wet dark red of his mouth: folds across it, a vein or two, dark down the middle; and only far back in his throat, a glow
+    float deep = smoothstep(0.55, 1.15, vWhat.z), tongue = step(0.01, vWhat.y); vec4 a = texture2D(uNoise, vB.xz * vec2(26.0, 14.0)), f = texture2D(uNoise, vB.xz * 60.0 + 0.3); float fold = 0.5 + 0.5 * sin(vB.z * 1500.0 + 5.0 * a.r + abs(vB.x) * 900.0);
+    n = bumped(n, smoothstep(0.0010, 0.0002, near) * (0.0006 * fold + 0.0005 * f.g)); vec3 L = lightAt(vP, n, vLow, ao, beside), flesh = mix(uFlesh * 0.35, uFlesh, clamp(0.25 + 0.55 * a.g + 0.35 * fold, 0.0, 1.0)); flesh = mix(flesh, uPlum * 0.35, 0.65 * smoothstep(0.45, 0.70, a.a)); flesh = mix(flesh, flesh * 1.4 + 0.03, tongue);
+    col = flesh * L * mix(0.35, 1.25, ao) + wet(v, n, ao, 0.9) + uHot * sick * clamp(uGape, 0.0, 1.0) * deep * deep * (0.35 + 0.4 * a.b) * (0.8 + 0.2 * sin(uT * 9.0));
   } else {
     // his armor: near black in its joints, olive and old gold over its plates, bone along every ridge and lip, violet bars down his sides; and his horns, spines and teeth, bone at the tip and dark at the root
     vec3 w3 = abs(normalize(vNb)); w3 /= w3.x + w3.y + w3.z; vec3 q = vB * 7.0; vec4 a = texture2D(uNoise, q.zy) * w3.x + texture2D(uNoise, q.xz + 0.4) * w3.y + texture2D(uNoise, q.xy) * w3.z, f = texture2D(uNoise, vB.zy * 31.0) * w3.x + texture2D(uNoise, vB.xz * 31.0) * (1.0 - w3.x), g = texture2D(uNoise, vB.zy * 74.0 + 0.2) * w3.x + texture2D(uNoise, vB.xz * 74.0) * (1.0 - w3.x);
     bool bone = kind == ${THORN}.0 || kind == ${HORN}.0; float v_ = bone ? vWhat.y : 0.0, high = bone ? 0.0 : clamp(vWhat.y, 0.0, 1.0), tooth = bone && kind == ${HORN}.0 && vWhat.z > 8.0 ? 1.0 : 0.0, armor = smoothstep(${f1(0.212)}, 0.235, vU), side = 1.0 - abs(vNb.y);
-    float wart = smoothstep(0.46, 0.74, f.g), fade = smoothstep(0.0010, 0.0002, near); vec3 bent = bumped(n, fade * (bone ? 0.0007 * sin(v_ * 60.0) * (1.0 - v_) * (1.0 - tooth) : 0.0007 * wart));
-    vec3 base = mix(uOlive, uGold, smoothstep(0.34, 0.66, a.r * 0.6 + f.g * 0.4 + 0.12 * uHope)); base = mix(base, uPlum, 0.85 * smoothstep(0.50, 0.70, a.a)); base = mix(base, uPlum * 0.45, 0.80 * smoothstep(0.55, 0.25, ao) * (1.0 - high)); base = mix(base, uPale, 0.85 * smoothstep(0.35, 0.95, high) * (0.55 + 0.45 * f.r)); base = mix(base, uGold * 1.15, 0.35 * wart * (1.0 - high));
+    float wart = smoothstep(0.46, 0.74, f.g), fade = smoothstep(0.0010, 0.0002, near); vec3 bent = bumped(n, fade * (bone ? 0.0004 * sin(v_ * 60.0) * (1.0 - v_) * (1.0 - tooth) * step(4.5, kind) : 0.0007 * wart));
+    vec3 base = mix(uOlive, uGold, smoothstep(0.34, 0.66, a.r * 0.6 + f.g * 0.4 + 0.12 * uHope)); base = mix(base, uPlum, 0.85 * smoothstep(0.50, 0.70, a.a)); base = mix(base, uPlum * 0.45, 0.80 * smoothstep(0.55, 0.25, ao) * (1.0 - high)); base = mix(base, uPale, 0.85 * smoothstep(0.35, 0.95, high) * (0.55 + 0.45 * f.r)); base = mix(base, uGold * 1.15, 0.35 * wart * (1.0 - high)); base = mix(base, uPlum * 0.5, 0.75 * smoothstep(0.0, 0.95, vNb.y + 0.3 * (a.g - 0.5)) * (1.0 - high));      // (dark along his back, as what lives in the sea is)
     float bars = smoothstep(0.35, 0.8, sin(vU * 3.14159 * 23.0 + 1.6 * (a.g - 0.5))) * smoothstep(0.24, 0.28, vU) * smoothstep(0.62, 0.50, vU) * smoothstep(0.30, 0.75, side); base = mix(base, uBar, 0.75 * bars * (1.0 - 0.7 * high));
     vec2 e = vec2((vU - ${f1(EYE)}) * 6.0, vB.y * 10.0 - 0.36); float er = length(e * vec2(1.0, 1.0)); base = mix(base, uPlum * 0.4, 0.9 * smoothstep(0.35, 0.8, abs(sin(atan(e.y, e.x) * 5.5 + 0.6 * a.g))) * smoothstep(0.42, 0.16, er) * (1.0 - armor)); base = mix(base, uPlum * 0.25, smoothstep(0.17, 0.12, er) * (1.0 - armor));      // (dark round his eyes, and rays out from them)
     if (bone) { base = mix(mix(uPlum * 0.7, uOlive, 0.4 * a.r), uPale * 1.05, smoothstep(0.05, 0.85, v_ + 0.25 * (f.g - 0.5))); base = mix(base, mix(uGold * 0.7, uPale * 1.25, smoothstep(0.0, 0.45, v_)), tooth); }
     base = mix(base, uThin, 0.4 * uRage * (1.0 - high) * float(!bone) * smoothstep(0.24, 0.34, vU)); base *= 0.62 + 0.62 * f.r;
     vec3 L = lightAt(vP, bent, vLow, ao, beside); col = base * L * 1.4 * mix(0.45, 1.0, ao) + base * vec3(1.0, 0.5, 0.25) * uMoon * pow(clamp(1.0 - abs(dot(bent, uMoonDir)), 0.0, 1.0), 3.0) * 0.3 + wet(v, normalize(n * 1.5 + bent), ao, bone ? 0.8 : 0.55 + 0.6 * g.b);
-    col = shoreMark(col, vB * 1.3, 0.7, sick * mix(0.25, 1.0, armor) * (bone ? 0.35 * (1.0 - v_) : 1.0) * (1.0 - tooth) * (1.0 + 0.3 * uRage) * (1.0 - uHide), smoothstep(0.45, 0.1, nv) * uRimK);
+    col = shoreMark(col, vB * 2.6, 0.7, sick * mix(0.25, 1.0, armor) * (bone ? 0.35 * (1.0 - v_) : 1.0) * (1.0 - tooth) * (1.0 + 0.3 * uRage) * (1.0 - uHide), smoothstep(0.45, 0.1, nv) * uRimK);
     col += uPulse * uHope * (1.0 - sick) * 0.10 * smoothstep(0.75, 1.0, sin(uT * 1.1 - vU * 9.0)) + uCorruptEdge * uSick * smoothstep(0.03, 0.0, abs(vU - uLine)) * step(0.0, uLine) * 0.8;
     // in his joints a heat shows between the plates, more of it the angrier he is, going down him in slow waves
     float step_ = fract(vU * ${f1(RINGS)}), joint = bone ? 0.0 : (smoothstep(0.30, 0.02, step_) + smoothstep(0.95, 1.0, step_)) * armor * (1.0 - 0.6 * high); col += uHot * joint * sick * (0.05 + 0.75 * uRage) * (0.45 + 0.55 * sin(uT * 3.4 - vU * 21.0)) * (0.4 + 1.2 * a.b);
@@ -164,18 +167,23 @@ const LEAF_FRAGMENT = /* glsl */`${SHARED}
 #include <logdepthbuf_pars_fragment>
 ${MARK}${LIGHT}
 uniform vec3 uLeafA, uLeafB, uLeafC, uLeafD; uniform float uWeed; varying vec3 vN, vP, vLow; varying vec4 vLeaf, vOwn; varying float vHaze;
+${BUMP}
 void main() {
   #include <logdepthbuf_fragment>
   // (weed between you and the jelly, or right at your eye, lets you through)
   vec3 to_ = uJ + vec3(0.0, 0.05, 0.0) - cameraPosition, q_ = vP - cameraPosition; float l_ = length(to_), on_ = dot(q_, to_ / l_), veil = vOwn.w * max(smoothstep(0.42, 0.3, on_), 0.75 * step(on_, l_ - 0.02) * smoothstep(0.13, 0.08, length(q_ - to_ / l_ * on_)));
   thin(max(vOwn.y, veil)); float stalk = step(1.5, vLeaf.z), e = vLeaf.y, u = vLeaf.x, own = fract(vOwn.x * 7.3 + vLeaf.z * 1.37), alpha = 1.0;
-  if (stalk < 0.5) { float lobes = 3.0 + 2.5 * own, out_ = 0.52 + 0.48 * pow(abs(sin(u * lobes * 3.14159 + own * 9.0 + (e > 0.0 ? 1.1 : 0.0))), 0.7), tip = smoothstep(1.0, 0.86, u); out_ *= mix(0.35, 1.0, tip); float w = fwidth(e); alpha = clamp((out_ - abs(e)) / max(w, 1e-4) + 0.5, 0.0, 1.0); if (alpha < 0.02) discard; }
-  vec3 v = normalize(cameraPosition - vP), n = normalize(vN); if (dot(n, v) < 0.0) n = -n;
-  vec4 a = texture2D(uNoise, vec2(u * 0.9 + own, e * 0.22 + own * 3.0)); float vein = (1.0 - stalk) * (smoothstep(0.12, 0.02, abs(e)) + 0.45 * smoothstep(0.8, 1.0, abs(sin(u * 20.0 + abs(e) * 4.0))) * smoothstep(0.25, 0.08, fwidth(u * 20.0)));
-  vec3 base = mix(uLeafA, uLeafB, smoothstep(0.3, 0.85, own * 0.6 + a.r * 0.6)); base = mix(base, uLeafC, 0.75 * smoothstep(0.45, 0.95, u + 0.6 * (a.g - 0.5)) * step(0.4, own) * (1.0 - stalk)); base = mix(base, uLeafD, 0.7 * smoothstep(0.35, 0.7, abs(e)) * (1.0 - stalk)); base = mix(base, mix(uLeafA, uLeafD, 0.25 + 0.3 * own) * 1.15, 0.45 * vOwn.w); base *= (0.7 + 0.6 * a.b) * (1.0 - 0.3 * vein) * mix(1.0, uWeed, vOwn.w);
-  float beside, m = dot(n, uMoonDir); vec3 L = lightAt(vP, n, vLow, mix(0.65, 1.0, vLeaf.w), beside); vec3 col = base * L * 1.25 + (base * 1.6 + vec3(0.05, 0.022, 0.006)) * uMoon * max(0.0, 0.25 - 0.75 * m) * (1.0 - 0.45 * vein) * (1.0 - stalk) * 1.3;
-  col += uMoon * (pow(max(0.0, dot(n, normalize(v + uMoonDir))), 40.0) * 0.35 + 0.10 * pow(1.0 - max(0.0, dot(n, v)), 3.0)) * (1.0 - 0.6 * vOwn.w); col *= 1.0 + 0.5 * (1.0 - stalk) * smoothstep(0.78, 0.95, abs(e));      // (wet, and a lit edge where it is thick)
-  col = shoreMark(col, vec3(e * 0.012, u * 0.05 + own, own * 0.7), vOwn.x, uSick * (1.0 - vOwn.w) * (1.0 - stalk) * smoothstep(0.3, 0.9, u) * 0.3 * (1.0 - vOwn.y), 0.0);
+  float edge = 0.0; if (stalk < 0.5) { float lobes = 3.0 + 2.5 * own, out_ = 0.52 + 0.48 * pow(abs(sin(u * lobes * 3.14159 + own * 9.0 + (e > 0.0 ? 1.1 : 0.0))), 0.7), tip = smoothstep(1.0, 0.86, u); out_ *= mix(0.35, 1.0, tip); float w = fwidth(e); alpha = clamp((out_ - abs(e)) / max(w, 1e-4) + 0.5, 0.0, 1.0); if (alpha < 0.02) discard; edge = smoothstep(0.20, 0.03, out_ - abs(e)); }
+  // a leaf is thick: a rib down it, veins off that toward its tip, and between them it swells. Its underside is another color, so that where it curls it shows
+  vec3 v = normalize(cameraPosition - vP), n = normalize(vN); float blade = 1.0 - stalk, under = blade * (gl_FrontFacing ? 0.0 : 1.0), near = length(dFdx(vP)), row = u * 9.0 - abs(e) * 2.2 + own; if (dot(n, v) < 0.0) n = -n;
+  float rib = smoothstep(0.16, 0.0, abs(e)), swell = abs(sin(row * 3.14159)), fine = smoothstep(0.55, 0.15, fwidth(row)), vein = blade * max(rib, 0.8 * fine * smoothstep(0.35, 0.05, swell) * (1.0 - 0.5 * abs(e)));
+  n = bumped(n, blade * smoothstep(0.0012, 0.0003, near) * (0.0011 * sqrt(swell) * smoothstep(0.02, 0.25, abs(e)) + 0.0010 * rib * (under * 2.0 - 1.0)));
+  vec4 a = texture2D(uNoise, vec2(u * 0.9 + own, e * 0.22 + own * 3.0)), f = texture2D(uNoise, vec2(u * 3.1 + own * 5.0, e * 0.8 + own));
+  vec3 base = mix(uLeafA, uLeafB, smoothstep(0.35, 0.9, own * 0.55 + 0.4 * f.r + 0.25 * u)); base = mix(base, uLeafC, 0.8 * smoothstep(0.55, 1.0, u + 0.5 * (a.g - 0.5)) * step(0.4, own) * blade); base = mix(base, uLeafD, 0.75 * under); base = mix(base, uLeafD * 0.8, 0.8 * edge * smoothstep(0.1, 0.4, u));
+  base = mix(base, mix(uLeafA, uLeafD, 0.25 + 0.3 * own) * 1.15, 0.45 * vOwn.w); base *= (0.75 + 0.5 * f.b) * (1.0 - 0.45 * vein) * mix(1.0, uWeed, vOwn.w) * mix(1.0, mix(0.42, 1.0, smoothstep(0.0, 0.45, u)) * mix(0.6, 1.1, vLeaf.w), blade);      // (dark where leaves crowd at the stalk)
+  float beside, m = dot(n, uMoonDir), nv = max(0.0, dot(n, v)); vec3 L = lightAt(vP, n, vLow, mix(0.45, 1.0, vLeaf.w), beside); vec3 col = base * L * 1.35 + (base * 1.6 + vec3(0.03, 0.013, 0.004)) * uMoon * max(0.0, 0.25 - 0.75 * m) * (1.0 - 0.6 * vein) * (1.0 - 0.6 * edge) * blade * 1.2;
+  col += uMoon * mix(vec3(1.0), base * 3.0, 0.6) * (pow(max(0.0, dot(n, normalize(v + uMoonDir))), 60.0) * 0.22 + 0.06 * pow(1.0 - nv, 3.0)) * (1.0 - 0.6 * vOwn.w) * (1.0 - 0.7 * under);
+  col = shoreMark(col, vec3(e * 0.03, u * 0.15 + own, own * 0.7), vOwn.x, uSick * (1.0 - vOwn.w) * blade * smoothstep(0.3, 0.9, u) * 0.3 * (1.0 - vOwn.y), 0.0);
   col += uFlash * (1.0 - vOwn.w);
   gl_FragColor = vec4(mix(col, uHaze, vHaze), alpha);
   #include <tonemapping_fragment>
@@ -197,11 +205,11 @@ export class BroodkeeperModel {
     this.holder = new THREE.Group(); this.holder.name = 'broodkeeper';
     const add = (g, mat, name) => { const m = new THREE.Mesh(g, mat); m.name = name; m.userData.noCollide = m.userData.noCameraFade = true; m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; g.boundingSphere = new THREE.Sphere(V(), 0.5); this.holder.add(m); return m; };
     this.mesh = add(growSkin().clone(), new THREE.ShaderMaterial({ name: 'broodkeeper skin', uniforms: U, vertexShader: VERTEX, fragmentShader: FRAGMENT, side: THREE.DoubleSide }), 'broodkeeper skin');
-    { const g = this.mesh.geometry, { far, full } = growSkin().userData, off = LOOK.num('broodkeeper-detail', 2.4); this.mesh.onBeforeRender = (r, s, cam) => { const away = g.boundingSphere.center.distanceTo(_x.setFromMatrixPosition(cam.matrixWorld)) > off; g.setDrawRange(away ? 0 : far, away ? far : full); }; }      // (from far off, the light set)
     this.inst = {}; const paint = new THREE.ShaderMaterial({ name: 'broodkeeper leaves', uniforms: this.leaves, vertexShader: LEAF_VERTEX, fragmentShader: LEAF_FRAGMENT, side: THREE.DoubleSide, ...SOFT_EDGE });
-    [this.leafMesh, this.weedMesh] = [[true, LIMBS.length], [false, CLUMPS * BLADES]].map(([his, most]) => { const G = new THREE.InstancedBufferGeometry(), L = growLimb(his), inst = this.inst[his] = {}; for (const k in L.attributes) G.setAttribute(k, L.attributes[k]); G.setIndex(L.index); for (const k of ['iAt', 'iTurn', 'iBend', 'iWhat']) { inst[k] = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4); inst[k].setUsage(THREE.DynamicDrawUsage); G.setAttribute(k, inst[k]); } G.instanceCount = most; return add(G, paint, his ? 'broodkeeper leaves' : 'broodkeeper weed'); });
+    [this.leafMesh, this.weedMesh] = [[true, LIMBS.length], [false, CLUMPS * BLADES]].map(([his, most]) => { const G = new THREE.InstancedBufferGeometry(), L = growLimb(his), inst = this.inst[his] = {}; for (const k in L.attributes) G.setAttribute(k, L.attributes[k]); G.setIndex(L.index); G.userData = L.userData; for (const k of ['iAt', 'iTurn', 'iBend', 'iWhat']) { inst[k] = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4); inst[k].setUsage(THREE.DynamicDrawUsage); G.setAttribute(k, inst[k]); } G.instanceCount = most; return add(G, paint, his ? 'broodkeeper leaves' : 'broodkeeper weed'); });
     const random = rng(77); this.tips = LIMBS.map(() => ({ o: V(), v: V(), p: V(), own: random(), fresh: true, big: 1 }));
-    this.meshes = [this.mesh, this.leafMesh, this.weedMesh]; this.clumps = [];                                                 // the weed: { x, z (from his spot), tall (m), grown 0..1, own, sway: V (how far its top is off), turn }
+    this.meshes = [this.mesh, this.leafMesh, this.weedMesh]; const off = LOOK.num('broodkeeper-detail', 2.4); for (const m of this.meshes) { const g = m.geometry, { far, full } = g.userData; m.onBeforeRender = (r, s, cam) => { const away = this.chest.distanceTo(_x.setFromMatrixPosition(cam.matrixWorld)) > off; g.setDrawRange(away ? 0 : far, away ? far : full); }; }      // (from far off, the light set)
+    this.clumps = [];                                                 // the weed: { x, z (from his spot), tall (m), grown 0..1, own, sway: V (how far its top is off), turn }
     this.chest = V(); this.eyeAt = V(); this.mouth = V(); this.eggsAt = V(); this.tailAt = V(); this.trail = [0, 1, 2, 3].map(() => ({ x: 0, v: 0 })); this.was = V(); this.wasYaw = 0; this.spin = 0; this.loose = true;
     this.gaze = [V(1, 0, 0), V(-1, 0, 0)]; this.reset();
   }
