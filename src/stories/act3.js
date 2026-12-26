@@ -243,12 +243,13 @@ act3('shark-pools-bite-red-and-only-slow-blue',{
       g=new THREE.CircleGeometry(1,32).rotateX(-Math.PI/2),m=new THREE.InstancedMesh(g,mats,1),px=new Uint8Array(R*R*4);
       g.setAttribute('instanceOpacity',new THREE.InstancedBufferAttribute(new Float32Array([1]),1));g.setAttribute('instanceExtra',new THREE.InstancedBufferAttribute(new Float32Array([extra]),1));
       m.setMatrixAt(0,new THREE.Matrix4());m.setColorAt(0,B.color);S.add(m);cam.position.y=5;cam.up.set(0,0,-1);cam.lookAt(0,0,0);
-      const was=r.getRenderTarget();r.setRenderTarget(rt);r.clear();r.render(S,cam);r.readRenderTargetPixels(rt,0,0,R,R,px);r.setRenderTarget(was);rt.dispose();g.dispose();m.dispose();
+      const was=r.getRenderTarget(),alpha=r.getClearAlpha();r.setRenderTarget(rt);r.setClearAlpha(0);r.clear();r.render(S,cam);r.setClearAlpha(alpha);r.readRenderTargetPixels(rt,0,0,R,R,px);r.setRenderTarget(was);rt.dispose();g.dispose();m.dispose();
       const sum=[0,0,0];let n=0;for(let i=0;i<px.length;i+=4)if(px[i+3]>200){n++;for(let c=0;c<3;c++)sum[c]+=px[i+c];}return {rgb:sum.map(v=>Math.round(v/Math.max(1,n))),cover:+(n/(R*R*Math.PI/4)).toFixed(2)};};
     const hot=swatch(1),cold=swatch(0);
     red.life=.2;blue.life=.2;B.hazards(.02,P);const full=red.m.scale.x===red.r&&red.m.userData.opacity<.5;
     B.clearHazards();const gone=!red.m.parent&&!blue.m.parent&&!B.fins.count&&!B.fish.count;
-    return ok(shown.fins===3&&shown.fish===4&&onTop&&kinds&&near&&hot.rgb[0]>hot.rgb[2]*1.8&&cold.rgb[2]>cold.rgb[0]&&hot.cover>.8&&cold.cover>.8&&full&&gone,{...shown,onTop,kinds,near,hot,cold,full,gone});},
+    B.warm(true);const warmed=B.warmPool;const held=!!warmed.parent;B.dispose();const swept=held&&!warmed.parent;   // the one laid while the game loads doesn't stay on the bed
+    return ok(swept&&shown.fins===3&&shown.fish===4&&onTop&&kinds&&near&&hot.rgb[0]>hot.rgb[2]*1.8&&cold.rgb[2]>cold.rgb[0]&&hot.cover>.8&&cold.cover>.8&&full&&gone,{...shown,onTop,kinds,near,hot,cold,full,gone,swept});},
 });
 act3('shark-jaws-and-fins-are-articulated',{
   about:'The connected chin rotates around its cheek hinge, the head leads, and the fins and tail have independent poses.',setup(){},

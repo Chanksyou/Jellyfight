@@ -41,7 +41,7 @@ const chum=()=>groundMaterial({order:3,ragged:.09,   // over the sea it lies on 
       float foam=clamp(ring+arms,0.0,1.0)*(0.55+0.45*fine);
       if(bites>0.5){   // the wake each fin leaves: two lines opening behind it
         float turn=6.28319/${FINS}.0,a=t*${FIN_SPEED}-atan(p.y,p.x),k=floor(a/turn),back=a-k*turn;
-        k=mod(-k,${FINS}.0);float off=abs(r-(${FIN_NEAR}+${FIN_STEP}*k)),line=1.0-smoothstep(0.012,0.045,abs(off-back*0.075));
+        k=floor(mod(-k+0.5,${FINS}.0));float off=abs(r-(${FIN_NEAR}+${FIN_STEP}*k)),line=1.0-smoothstep(0.012,0.045,abs(off-back*0.075));
         foam=max(foam,line*(1.0-smoothstep(0.15,1.25,back))*(0.55+0.45*fine));
       }
       col=mix(col,mix(uFoam,uScum,bites),foam*0.85);
@@ -715,6 +715,7 @@ export class Shark {
     return{push:null};
   }
   dispose(){
+    if(this.ghost)this.warm(false);   // (main.js drops the one it warmed up with)
     this.ghost?.dispose();   // (its see-through materials stay alive like the shared ones: disposing them would drop the built shaders)
     this.off();this.offStatus();this.clearWarning();this.clearHazards();
     this.scene.remove(this.holder,this.fin,this.fish,this.fins,this.water,...this.tornadoVisuals);
