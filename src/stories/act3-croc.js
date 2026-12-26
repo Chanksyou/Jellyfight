@@ -120,9 +120,9 @@ act3('croc-tail-rings-roll-out-and-are-jumped', {
       step(60 * 8, () => {
         const r = first ||= run.elites.rings[0];                          // the first ring, all the way out
         if (r && !r.done) {
-          const b = new THREE.Box3().setFromObject(r.vol), p = r.m.geometry.attributes.position, n = p.count / 2;
-          walls.push(+(b.max.y - r.vol.position.y).toFixed(3));
-          bands.push(+((1 - Math.hypot(p.getX(0), p.getZ(0))) * r.r).toFixed(3));
+          const b = new THREE.Box3().setFromObject(r.m);
+          walls.push(+(b.max.y - r.m.position.y).toFixed(3));
+          bands.push(r.m.material.uniforms.uBand.value);
           radii.push(r.r);
         }
         return e.state === 'idle' && e.slams && !run.elites.rings.length;
