@@ -11,7 +11,6 @@
 // tone: agx or aces tone mapping A/B switch;
 // bubblesynth: 1 = the jelly's bubble pop synthesized from the bubble's size; room: 1 = one short room reverb under hits and kills (sfx.js soundX);
 // world: wild = the new world's Treasure names (content/worlds/wild.kdl) in any act; the jungle, the bog, the shore and the coast show them anyway;
-// worlds: 1 = the pick between the apartment and the new world after the jelly pick (world-pick.js), kept on from one to the other;
 // jungle: 1 = act 1 is played in a living jungle, a new one each load; any other number is always that jungle (jungle.js). Its runs are dev runs;
 // mire: the same for the bog that comes after it, the Sourmere (mire.js); shore: and for the salt the bog runs out into, the Paleshore (shore.js); coast: and for the sand and the open sea at the end of them all, the Morrowstrand (coast.js); awake: how many of its three rivers run, or how far its dawn has come,
 // from the start (until its Elites are there to be beaten);
@@ -41,7 +40,6 @@ export function readExperiments(search) {
     coast: /^[1-9]\d{0,8}$/.test(q.get('coast') || '') ? +q.get('coast') : null,
     awake: pick('awake', ['1', '2', '3']),
     world: pick('world', ['wild']),
-    worlds: q.get('worlds') === '1' ? 1 : null,
   };
 }
 // Whose words players read (content/worlds/<world>.kdl, content.js applyWorld): the hidden new worlds and ?world=wild

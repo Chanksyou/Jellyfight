@@ -6,7 +6,7 @@ import { addForceField, showForceField } from './forcefield.js';
 import { startingJelly, jellyStats, jellyAttack, typeLock, typeShown, nearestLock, openTypes, seenJellies, markSeen, saveJelly, TYPE_PICK } from './jelly-types.js';
 import { BASE_STATS, isFocus, focused, knockFor, cardsNotFor, rollCards, rollTreasures, threeOfAKind, threeOfAKindTreasures, treasureTier, applyCard, fireRateMult, xpToNext, TREASURES, EVOLUTIONS, MAX_BUBBLES, MAX_DODGE, MAX_TENTACLES, DISPLAY_STATS, CHEST_WEIGHTS, RARITY } from './stats.js';
 import { inPoly } from './hud.js';
-import { STAGES, WORLDS, clockText, forgetRun, goToAct, goToWorld, keepAct, keepRun, pageWorld } from './stages.js';
+import { STAGES, WORLDS, clockText, forgetRun, forgetWild, goToAct, goToWorld, keepAct, keepRun, keepWild, pageWorld, wildAct } from './stages.js';
 import { STAGE1 } from './stage1.js';
 import { fitMark } from './floor-marks.js';
 import { Vacuum } from './vacuum.js';
@@ -462,6 +462,7 @@ export class Run {
     this.startPicked = false;         // the run's opening tip is shown on its first frame
     this.hint = null; this.hintT = 0; this.hintAfter = null;
     this.ventHinted = true; try { this.ventHinted = !!localStorage.getItem(VENT_HINT_KEY); } catch {}
+    this.tools = false;               // the dev tools had a hand in it (devRun)
     this.dev = !!this.stage.test;     // a dev mode's run (1 on 1, fight the boss) or a test world's (jungle.js): never a first run, never counts as played
     this.easy = this.carry ? !!this.carry.easy : easyChosen();   // Easy mode (easy.js): fixed for the whole run
     this.easyPearls = 0;
@@ -616,7 +617,7 @@ export class Run {
     this.setNight(s.clock[0]);
     this.adorn.update(0, this);       // reset evolution visuals even when the main menu pauses the run
     this.shield.update(0);            // a later act starts with its Shield full
-    if (M) this.resumeAct(M);
+    if (M) { this.resumeAct(M); s.regrow?.(beaten); }
     this.logResumed = !!M;
     this.keepT = 1;
     if (devSession()) this.devRun();  // a tab with the dev tools unlocked never plays a run that counts
@@ -629,8 +630,15 @@ export class Run {
   // around you, an Elite or boss fight under way and XP on the floor start over. Act 1 has
   // Act 1 keeps itself on the device the same way (the title then offers Continue act 1), once the run is under way;
   // a guided first run keeps nothing. A dev run or a beaten boss keeps nothing.
+  // The new world's runs, dev runs all, are kept too, in their own place, from its first act on.
   keepProgress() {
-    if (this.dev || this.duel || this.bossWon || !['explore', 'intro', 'boss'].includes(this.phase)) return;
+    if ((this.dev && !this.wildRun) || this.duel || this.bossWon || !['explore', 'intro', 'boss'].includes(this.phase)) return;
+    if (this.wildRun) {
+      if (!this.startPicked) return;
+      const { mid, ...C } = this.carry || { ...this.carryOver(), score: 0, act1: true };
+      keepWild(this.seed, { ...C, mid: this.progress() });
+      return;
+    }
     if (!this.carry) {
       if (this.stage.id === 1 && this.logStarted && !this.firstRun.active) keepRun(1, { ...this.carryOver(), score: 0, act1: true, mid: this.progress() });   // score 0: no earlier acts
       return;
@@ -638,6 +646,17 @@ export class Run {
     const { mid, ...C } = this.carry;
     keepAct({ ...C, mid: this.progress() });
   }
+  // A REAL NEW WORLD RUN: one that began in the jungle and came here through the acts before, with no Dev tools. Not one: a
+  // later act opened by its own address (?shore=1: nothing carried), a Boss or 1 on 1 fight, a tab with the Dev tools open.
+  // (`dev` is true for every run in the new world, so ask this, never `dev`, what a new world's run may keep or count)
+  get wildRun() { return !!this.wild && !this.tools && !this.duel && (this.wild === 1 || !!this.carry); }
+  // the run is over, or moves into its last fight's ending: what was kept of it goes (never another run's)
+  forget() { if (this.wildRun) forgetWild(); else if (!this.dev) forgetRun(); }
+  // which act of the new world this is, 1 to 4 (0: the apartment); the act a player is told they're in; and the one after it
+  // ({ id, subtitle }), if there is one
+  get wild() { return this.stage.test ? wildAct() : 0; }
+  get act() { return this.wild || this.stage.id; }
+  get nextAct() { const w = this.wild && WORLDS[this.wild]; return this.wild ? w && { id: this.wild + 1, subtitle: w.place, world: w.id } : STAGES[this.stage.id]; }
   // where the act stands now (keepProgress, throughStageDoor), as resumeAct reads it back
   progress() {
     return {
@@ -1110,7 +1129,7 @@ export class Run {
 
   startBossFight(pick) {
     const scene = STAGES[pick.act - 1].stageDoor ? 2 : 1, world = pick.world || null;
-    if (world !== pageWorld()) { goToWorld(world, { boss: pick.name }, pick.act, scene); return; }
+    if (world !== pageWorld()) { goToWorld(world, { boss: pick.name }, { act: pick.act, scene }); return; }
     // its arena is in another act, or the other side of this act's stage door
     if (pick.act !== this.stage.id || this.stage.stageDoor) { goToAct(pick.act, null, { boss: pick.name }, scene); return; }
     this.start();
@@ -2071,7 +2090,7 @@ export class Run {
   disqualifyChallenges() { this.challenges.eligible = false; }
 
   // a dev run: no Pearls, finds, achievements, saved best, run log or leaderboard
-  devRun() { this.dev = true; this.easy = false; this.challenges.eligible = false; this.firstRun = new FirstRun(false); }
+  devRun() { this.dev = this.tools = true; this.easy = false; this.challenges.eligible = false; this.firstRun = new FirstRun(false); }
 
   // Pick 1 of 3 treasures you can still take (unique ones you don't have, stackable ones below
   // their stack=N) from a treasure chest.
@@ -2800,7 +2819,7 @@ export class Run {
   }
 
   onBossDead({ impact = true, announced = false } = {}) {
-    if (!this.dev && !STAGES[this.stage.id]) forgetRun();
+    if (!this.nextAct) this.forget();
     this.bossDeadT = true;
     bus.emit('moment', 'boss');
     this.collectAll = true;           // the boss's XP and its summons' all come to you
@@ -2819,7 +2838,7 @@ export class Run {
     if (impact) { sfx.bossDefeat(); juice.feel('boss-kill'); juice.bloomPulse(LOOK.num('bloom-pulse-boss', 0.65)); if (!still) juice.slow(...LOOK.list('boss-kill-slow', [0.7, 0.25]).map(Number)); sfx.boom(); }
     const c = this.boss.center();
     if (!this.boss.outro) this.fx.puff(c, 0x5a4030, 0.12, 0.8);      // (one with an ending of its own has no need of it)
-    if (!this.stage.test) this.xpDrops.drop(c, 1, 30);      // (a test world's run ends here: what its Boss was worth is counted in won(), so that no level-up card opens over its ending)
+    if (!this.stage.test) this.xpDrops.drop(c, 1, 30);      // (a new world's Boss has an ending to watch: what it was worth comes after that, in bossXp(), so that no level-up card opens over it)
     this.feedTreasures(this.mods.bossLevels);
     for (const e of this.enemies.list) if (!e.dead && !e.proxy) this.enemies.kill(e, true);
     if (!announced) {
@@ -2828,8 +2847,10 @@ export class Run {
       sfx.stamp();
     }
     // the last act's boss: straight on to the ending (nothing after it to grow into); otherwise the metamorphosis
-    this.later(() => (STAGES[this.stage.id] && !this.stage.test ? this.metamorph() : this.won()), this.boss.outro || 2200);   // (a test world's Boss: its run ends there, never carried into a real act)
+    this.later(() => { this.bossXp(); if (this.nextAct) this.metamorph(); else this.won(); }, this.boss.outro || 2200);
   }
+  // a new world's Boss's XP, once its ending is over
+  bossXp() { if (this.stage.test && this.bossWon && this.boss) this.xpDrops.drop(this.boss.center(), 1, 30); this.sweepXp(); }
 
   // boss-levels (Fish Food): `n` Treasures that still have levels to go, picked at random, each go up one
   feedTreasures(n) {
@@ -2847,13 +2868,12 @@ export class Run {
     if ((this.ui.open && !this.ui.closing) || this.pendingLevels > 0) { this.later(() => this.won(), 250); return; }   // (a pick still open finishes first)
     this.finishChallengeBoss();
     this.phase = 'won';
-    if (!this.dev) forgetRun();
+    this.forget();
     this.settleDeep();
     if (this.stage.id === STAGES.length && this.bossWon && !this.challenges.awarded) this.newAchievements.push(...awardAchievements(this.challenges, true, this.dev));
     if (!this.dev) markPlayed();
     this.bossDeadT = false;
     this.collectAll = false;
-    if (this.stage.test && this.bossWon && this.boss) this.xpDrops.drop(this.boss.center(), 1, 30);
     this.sweepXp();   // whatever XP hadn't reached you still counts
     this.hud.setBoss(null);
     if (document.pointerLockElement) document.exitPointerLock();
@@ -2883,7 +2903,7 @@ export class Run {
     this.sweepXp();
     this.hud.setBoss(null);
     if (document.pointerLockElement) document.exitPointerLock();
-    const next = STAGES[this.stage.id];           // the act after this one, if there is one
+    const next = this.nextAct;                    // the act after this one, if there is one
     // no separate evolution pick (they're in the Legendary pick), then an Attack upgrade
     if (next) this.pickLegendary('A Legendary Treasure', `Choose a Treasure for act ${next.id}.`, () => { this.phase = 'won'; this.pickUpgrade(next, () => this.actComplete(next)); });
     else { this.phase = 'won'; this.endRun(`${icon('trophy')} You won!`, this.stage.won || 'Your jelly is a full-grown Medusa, and the apartment is yours.', 'Play again from act 1', { parts: true }); }
@@ -2909,7 +2929,7 @@ export class Run {
     if (this.phase === 'dead') return;
     this.phase = 'dead';
     this.tpc.dropKeep();
-    if (!this.dev) forgetRun();
+    this.forget();
     if (!this.dev) markPlayed();
     if (!this.dev && this.stage.id === 1) noteAct1Death();   // the death screen offers Easy mode after the second (easy.js)
     this.health = 0;
@@ -2934,7 +2954,7 @@ export class Run {
   scoreParts() {
     const boss = this.stage.boss.name;
     const label = { night: 'Night survived', bossDamage: `${boss} damage`, bossBeaten: `${boss} beaten`, elites: 'Elites beaten', bugs: 'Bugs cleared', clean: 'Clean play', pace: 'Boss pace' };
-    return [...(this.carry && this.stage.id > 1 ? [['Earlier acts', this.carry.score]] : []), ...actParts(this.scoreFacts()).map(([k, v]) => [label[k], v])];
+    return [...(this.carry && this.act > 1 ? [['Earlier acts', this.carry.score]] : []), ...actParts(this.scoreFacts()).map(([k, v]) => [label[k], v])];
   }
   // a short line on the two parts that need one, the first time an end screen shows them
   scoreHint(parts) {
@@ -2949,7 +2969,7 @@ export class Run {
   // Leaderboard, given by main.js), and a button to see the board
   // (parts: also list what the score is made of, as the winning end does)
   endRun(title, sub, again, { parts = false } = {}) {
-    if (!this.dev) forgetRun();   // a finished run can't be continued (stages.js)
+    this.forget();   // a finished run can't be continued (stages.js)
     this.recordRun(this.phase === 'won' ? 'won' : this.phase === 'dead' ? 'died' : 'ended');
     const score = this.score(), deep = this.depth, DW = this.deepWin;
     const shown = deep ? Math.round(score * depthBonus(deep)) : score;   // the Deep End: the whole run's score times its Depth bonus (your best keeps the score before it)
@@ -3015,14 +3035,19 @@ export class Run {
       // only a score that makes the board's top 10 can be entered (leaderboard.js qualifies)
       const high = !B || B.qualifies(shown, entry.jelly), canPost = B && !this.dev && !this.easy && B.status !== 'offline' && high && !result?.posted && !['readonly', 'lower', 'unverified', 'sending'].includes(result?.why);
       if (this.easy) rows.push(['Easy mode', '<small>score not on the leaderboard</small>']);
-      else if (this.dev) rows.push(['Dev run', '<small>score not on the leaderboard</small>']);
+      else if (this.dev) rows.push(this.wildRun ? ['Again, Little Light', '<small class="jf-wrap">no scores, Pearls or unlocks in this world yet</small>'] : ['Dev run', '<small>score not on the leaderboard</small>']);
       else if (B && B.status !== 'offline' && !high && !result) { const on = `${B.web ? ' with this jelly type' : ''}`; rows.push(['Leaderboard', B.mineOf(entry.jelly)?.score >= shown ? `<small>your best on the board${on} is higher</small>` : `<small>not enough for the top 10${on} this time (#10: ${B.cutoff(entry.jelly).toLocaleString()})</small>`]); }
       // your name for the board: whatever you typed last time, or Guest if you leave it empty
       // (a name someone else has: said beside the box, which is scrolled to and picked so typing replaces it)
       if (canPost) rows.push(['Name', `<input name="player" class="jf-name" maxlength="20" placeholder="Guest" autocomplete="nickname" value="${esc(typed)}">${result?.why === 'taken' ? '<small class="jf-wrap jf-taken">That name is already in use. Type another.</small>' : ''}`]);
       const buttons = [];
       // a run always starts over from act 1; after a death, starting again is the big button (Enter still submits)
-      const tryAgain = { label: again, go: dead || !canPost, onClick: () => { if (this.stage.id > 1 || this.stage.test) goToAct(1); else if (!this.pickType?.()) { this.start(); this.resume(); } } };
+      const tryAgain = { label: again, go: dead || !canPost, onClick: () => {
+        // a new world's run begins again in its first act, on new land; a later act opened by its own address, there
+        if (this.wild === 1 || (this.wild && this.carry)) { const anew = () => goToWorld(WORLDS[0].id, { continue: true, fresh: true }); if (!this.pickType?.(anew)) anew(); }
+        else if (this.stage.id > 1 || this.wild) goToAct(1);
+        else if (!this.pickType?.()) { this.start(); this.resume(); }
+      } };
       if (dead) buttons.push(tryAgain);
       if (offerEasy) buttons.push({ label: 'Try Easy mode', onClick: () => { chooseEasy(true); tryAgain.onClick(); } });
       if (canPost) {
@@ -3247,9 +3272,20 @@ export class Run {
     const carry = this.carryOver(), score = carry.score;
     this.recordRun('next-act');
     endStyles();
-    this.ui.message(`${stamp()} Act ${this.stage.id} complete`, `Next: ${next.subtitle}, ${clockText(next.clock[0])}`,
+    const go = () => {
+      this.flushFeats(); this.recordRun('next-act');
+      if (next.world) {   // another address, on land of its own
+        const seed = 2 + Math.floor(Math.random() * 1e6);
+        if (this.wildRun) keepWild(seed, carry, next.world);
+        goToWorld(next.world, { continue: true }, { carry, seed });
+        return;
+      }
+      if (!this.dev) keepRun(next.id, carry);
+      goToAct(next.id, carry, { continue: true });
+    };
+    this.ui.message(`${stamp()} Act ${this.act} complete`, `Next: ${next.subtitle}${next.clock ? `, ${clockText(next.clock[0])}` : ''}`,
       [['Score so far', `<span class="jf-score">${counter(score, '', this.carry?.score || 0)}</span>`], ...this.scoreParts().filter(([, v]) => v).map(([k, v]) => [k, counter(v, '+')])],
-      [{ label: `On to act ${next.id} →`, go: true, onClick: () => { this.flushFeats(); this.recordRun('next-act'); if (!this.dev) keepRun(next.id, carry); goToAct(next.id, carry, { continue: true }); } }], 'jf-end', this.scoreHint(this.scoreParts()));   // straight into it, no main menu
+      [{ label: `On to act ${next.id} →`, go: true, onClick: go }], 'jf-end', this.scoreHint(this.scoreParts()));   // straight into it, no main menu
     dressEnd(this.ui.modal, this);   // time, Level and bugs; the Treasures taken
     sfx.stamp();
   }

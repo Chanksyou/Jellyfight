@@ -3,7 +3,7 @@
 // after it, stages.js WORLDS). The pictures are world-pick-shader.js: a photograph and its depth for each, so nothing of
 // either world is loaded to show them; until a shader is built, or with the graphics chip gone, the photograph shows.
 //
-// Hidden for now: only ?worlds=1 or a tab with the Dev tools open shows it (worldsOpen), and only then is this file loaded.
+// This file and its pictures are loaded only as the jelly pick opens (main.js loadWorlds).
 import * as THREE from 'three';
 import { LOOK } from './look.js';
 import { sfx } from './sfx.js';
