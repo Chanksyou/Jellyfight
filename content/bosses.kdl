@@ -332,7 +332,7 @@ boss "farbell" name="The Farbell" icon="🔔" hp=1400 contact=0 test=#true tip="
     look    size=8
     // the eye: in the duel and among the others, under the bell, and in the Swallow (as camera.js `fight`)
     duel    distance=1.1 pitch=0.42 ahead=0.5 rise=0.08 wide=6
-    under   distance=1.8 pitch=0.17 ahead=1.0 rise=0.7 wide=13
+    under   distance=1.5 pitch=0.13 ahead=1.0 up=0.42 rise=0.7 wide=13
     // (`up`: it looks this much higher, m, at the heart over the jelly; `level`: as the jelly comes up to the heart it lifts this much, rad, and looks level)
     swim    distance=0.8 pitch=0.05 ahead=0.4 up=0.4 rise=0.12 wide=6 level=0.34
     // jump within `near` m of the Well's middle and it jumps too: they meet after `leaps` s, and it lies Stunned for `stun` s; not `again` for so long
@@ -353,7 +353,9 @@ boss "farbell" name="The Farbell" icon="🔔" hp=1400 contact=0 test=#true tip="
     among   first=1.3 time=13 most=9 ring=1.15 round=0.14 every=1.5 count=2 windup=0.75 speed=1.6 size=0.024 reach=4 dmg=5 knock=0.5 hp=0.03 stun=2.0
     // its reflection stands up `at` this much of its Health
     stands  at=0.3 time=5.6
-    // Toll: one ring from the Well (`edge` m) over the whole flat, then `falls` circles, `apart` s apart, the first `then` s after it; what falls on them lands `windup` s after they show
+    // its fury: by the end of its Health it does all this `quicker` times sooner. Twice on the way it howls, for `howls` s, and does nothing else
+    wild    quicker=0.25 howls=1.7
+    // Toll: one ring from the Well (`edge` m) over the whole flat, then `falls` circles, `apart` s apart, the first `then` s after it; its arms strike them `windup` s after they show
     toll    windup=1.2 edge=0.42 ringSpeed=1.15 ringHeight=0.06 ringDmg=6 ringKnock=0.8 dmg=8 knock=1.3 falls=6 then=0.55 apart=0.2 radius=0.15 rest=1.1
     // the Drowned: `count` of them, `apart` s apart, each lands `windup` s after its circle shows, `lead` s ahead of where the jelly is going, and `lies` there. Each of the jelly's own does `kept` of its Health to it instead
     drowned first=0.5 windup=0.9 count=8 apart=0.34 lead=0.25 radius=0.17 from=1.2 lies=1.8 dmg=6 knock=0.7 kept=0.02 rest=1.1
