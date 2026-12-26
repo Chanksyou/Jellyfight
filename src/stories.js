@@ -193,6 +193,7 @@ import './stories/coast-sound.js';
 // the Holdfast's
 // the Broodkeeper's
 // the first soldier's
+import './stories/farbell-sound.js';
 import './stories/tanglecrown.js';
 import './stories/barrowback.js';
 import './stories/wrackhound.js';
