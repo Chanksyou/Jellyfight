@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { LOOK } from './look.js';
 import { HALF, smooth } from './jungle-land.js';
+import { isAsleep } from './sfx.js';
 
 const HURRY = 5;                      // how many times as fast when hurried
 const ARRIVE = 0.86;                  // how far through it the camera is there; the jelly walks the last of its way into the middle of the view
@@ -17,9 +18,11 @@ const WAYS = [{ from: [2.3, 2.7, 0.55], by: [0.9, 1.6, 0.75] }, { from: [2.9, 2.
 const LONG = 1 / STEPS;
 const V = () => new THREE.Vector3(), A = V(), B = V(), D = V();
 
-// A key or a touch hurries `o` along while it runs, but not the press that began it, nor one on a menu over it
+// A key or a touch hurries `o` along while it runs, but not the press that began it, nor one on a menu over it, nor the page's first
+// real one while the browser waits for it to let sound start (an iPhone, after each act's reload): that one brings the voice in (opening-voice.js)
 export function hurried(o) {
-  const hurry = (e) => { if (o.on && o.moves && o.ran > 0.15 && !e.repeat && e.key !== 'Escape') o.hurried = true; };
+  let woke = false;
+  const hurry = (e) => { if (!woke && e.isTrusted && isAsleep()) { woke = true; return; } if (o.on && o.moves && o.ran > 0.15 && !e.repeat && e.key !== 'Escape') o.hurried = true; };
   addEventListener('keydown', hurry); addEventListener('pointerdown', hurry, true);   // (before a touch button keeps it to itself)
   return (dt) => { o.ran += dt; return o.hurried ? dt * HURRY : dt; };
 }

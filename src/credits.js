@@ -3,7 +3,7 @@
 // what is not cleared to ship stays out of this list until the owner decides (polish-1.0/audio-inventory.md).
 export const CREDITS = [
   ['Made by', ['Chan']],
-  ['Music', ['Act music beds generated with Soundza (AI-generated), soundza.com']],
+  ['Music', ['Act music beds, and the voice over each opening of Again, Little Light, generated with Soundza (AI-generated), soundza.com']],
   ['Sound effects', ['Soundza library, soundza.com', 'Recordings from Freesound by AGFX, Angel_Perez_Grandi, Benboncan, dheming, Dynamicell, HerbertBoland and InspectorJ, edited for the game (CC BY 3.0, creativecommons.org/licenses/by/3.0; some CC0)', 'Original sounds made for the game']],
   ['Fonts', ['Inter and Fredoka, SIL Open Font License']],
   ['Built with', ['three.js', 'n8ao', 'three-mesh-bvh']],

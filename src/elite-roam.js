@@ -20,7 +20,7 @@ export function clear(c, x, z, room, ok = level) {
 // somewhere else to be, `near` to `far` m off, rather ahead of it than behind; null when there's nowhere
 export function spot(c, room, near, far, ok = level) {
   let best = null, most = -1;
-  for (let i = 0; i < 24; i++) {
+  for (let i = 0; i < 24 || !best && i < 240; i++) {   // (from a corner of its ground few ways are clear: it keeps looking)
     const a = roll(-PI, PI), d = roll(near, far), x = c.x + sin(a) * d, z = c.z + cos(a) * d; if (!clear(c, x, z, room, ok)) continue;
     const v = Math.random() + 0.35 * cos(wrap(a - c.yaw)); if (v > most) { most = v; best = { x, z }; }
   }
