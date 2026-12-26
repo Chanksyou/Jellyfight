@@ -373,7 +373,7 @@ export class Shellkin {
     // (it is what moves that frightens: a jelly that keeps still beside them can watch)
     if (Math.abs(J.y - c.y) < 0.16) { const close = c.awake > 0.6 ? 0.7 * NEAR : NEAR; if (this.speed > (c.near < 0.075 ? 0.01 : c.near < close ? 0.05 : Infinity)) this.startle(c, 0.8 + 0.8 * c.own); else if (c.near < WARY && this.speed > 0.12 && (J.x - c.x) * this.gone.x + (J.z - c.z) * this.gone.z < 0) this.dash(c, J.x, J.z); } c.tired -= dt; c.met -= dt;
     if ((this.frame + c.i) % 6 === 0) {
-      for (const e of bugs) if (!e.dead && !e.proxy && Math.abs(e.pos.y - c.y) < 0.3) { const d = Math.hypot(e.pos.x - c.x, e.pos.z - c.z) - e.r; if (d < 0.07) { this.startle(c, 0.9 + 0.7 * c.own); break; } if (d < 0.2) this.dash(c, e.pos.x, e.pos.z); }
+      for (const e of bugs) if (Math.abs(e.pos.y - c.y) < 0.3) { const d = Math.hypot(e.pos.x - c.x, e.pos.z - c.z) - e.r; if (d < 0.07) { this.startle(c, 0.9 + 0.7 * c.own); break; } if (d < 0.2) this.dash(c, e.pos.x, e.pos.z); }
       for (const a of this.birds) if (a.mode !== 'fly' && a.speed > 0.01 && Math.hypot(a.x - c.x, a.z - c.z) < 0.075) { this.dash(c, a.x, a.z); break; }      // (from under a Rosewade's foot)
       c.awake = this.ctx.awakeAt(c.x, c.z);
     }
@@ -627,10 +627,10 @@ export class Shellkin {
   lies(s) { const D = this.sizes[s.kind], r = s.settling ? Math.PI + s.roll : s.roll, a = Math.abs(Math.sin(r)); return s.q * (a * D.side + (1 - a) * (Math.cos(r) < 0 ? D.up : D.down) - (s.kind < OWN ? 0.05 : 0.01)); }
 
   update(dt, view) {
-    const { player, bugs, camera } = view; if (view.eye) { this.eye = view.eye; this.sees = view.sees; this.elites = view.elites; if (!this.veil && view.shore.meadow) this.veiled(view.shore.meadow); if (!this.birds.length) this.birds = view.shore.parts.find((p) => p.flocks)?.birds || []; }
+    const { player, foes: bugs, camera } = view; if (view.eye) { this.eye = view.eye; this.sees = view.sees; this.elites = view.elites; if (!this.veil && view.shore.meadow) this.veiled(view.shore.meadow); if (!this.birds.length) this.birds = view.shore.parts.find((p) => p.flocks)?.birds || []; }
     if (dt > 0) {
       dt = Math.min(dt, 0.05); this.frame++; this.t += dt; this.since += dt; this.found += dt; const P = player.position, J = this.jelly, d = Math.hypot(P.x - J.x, P.z - J.z), k = d > 0.5 ? 0 : 1 / dt; this.speed += (d * k - this.speed) * ease(14, dt); this.gone.x += ((P.x - J.x) * k - this.gone.x) * ease(2, dt); this.gone.z += ((P.z - J.z) * k - this.gone.z) * ease(2, dt); J.copy(P); if (view.eye) this.follow(dt, view);
-      if (this.frame % 12 === 0) this.fight = bugs.some((e) => !e.dead && !e.proxy && Math.hypot(e.pos.x - P.x, e.pos.z - P.z) < 1.2);
+      if (this.frame % 12 === 0) this.fight = bugs.some((e) => Math.hypot(e.pos.x - P.x, e.pos.z - P.z) < 1.2);
       for (const c of this.kin) { this.sense(c, dt, bugs); if (c.swap) { c.v = 0; c.knock += dt; this.change(c, dt); } else this.live(c, dt); }
       this.rest -= dt; if (this.rest <= 0 || this.chain) this.queue(dt);
       this.part(dt);

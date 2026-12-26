@@ -63,7 +63,7 @@ const SICK = new THREE.Vector3(), SEEN = new THREE.Matrix4(), PLACE_SIDE = { poo
 // stops nobody but would stick through a bird in `ctx.spikes` ([{ x, y, z, r }], points along it); `ctx.solids` has the `solids` of those built before it. What it gives back may have, all of them optional:
 //   shade(q, px, m)     draws its shadow, and the dark at its foot, on the ground's shade: canvas `q`, `px(x)` metres to pixels, `m` pixels to a metre; green, added
 //   light(map, n)       adds the light that lies about it to the glow map: n x n squares, four bytes each (rgb light, a mist)
-//   update(dt, view)    once a frame, after the camera has moved. view: { shore, player, bugs, elites, camera, color, low, high, glow, renderer, eye, sees }: `eye` { x, z, r } the ground in the middle of the picture, and how far from
+//   update(dt, view)    once a frame, after the camera has moved. view: { shore, player, bugs, foes, elites, camera, color, low, high, glow, renderer, eye, sees }: `foes` whom an animal minds (`look`), `eye` { x, z, r } the ground in the middle of the picture, and how far from
 //                       there the picture reaches (m); `sees(x, y, z, more)` is that spot in the picture, or within `more` of its edge (0.2: a fifth of the picture's half)? So nothing that lives has to come or go where it is seen
 //   living(add)         tells of each animal it has: add(kind, x, y, z, moving). (`Shore.living`: how much is going on where the player looks)
 //   tick(run, dt)       once a step of the game, for what it does to the jelly and the bugs
@@ -299,6 +299,7 @@ class Shore {
       H.held = Math.max(H.held, smooth(0, 0.015, a) * smooth(0.13, 0.075, a));
     }
     let fear = 0; for (let k = 0; k < 6; k++) fear = Math.max(fear, W.read(W.fear, x + Math.cos(k) * 0.3, z + Math.sin(k) * 0.3));
+    if (this.foes?.some((e) => e.proxy && Math.hypot(e.pos.x - x, e.pos.z - z) < 1.6)) fear = 1;      // (an Elite or a Boss leaves no fear in the ground, and is a fight all the same)
     H.calm += ((fear > 0.25 ? 0 : 1) - H.calm) * (1 - Math.exp(Math.min(0, H.t - t) * 1.8)); H.t = t;
     return H;
   }
@@ -341,6 +342,8 @@ class Shore {
     const e = camera.matrixWorld.elements, down = Math.max(0.35, e[9]), far = Math.max(0.2, e[13] - P.y) / down; E.x = e[12] - e[8] * far; E.z = e[14] - e[10] * far; const d = Math.hypot(E.x - P.x, E.z - P.z); if (d > 0.6) { E.x = P.x + (E.x - P.x) * 0.6 / d; E.z = P.z + (E.z - P.z) * 0.6 / d; }
     E.r = far * Math.tan(camera.fov * Math.PI / 360) * Math.hypot(1, camera.aspect); view.eye = E;
     view.sees = (x, y, z, more = 0) => { const w = M[3] * x + M[7] * y + M[11] * z + M[15]; return w > 0 && Math.abs(M[0] * x + M[4] * y + M[8] * z + M[12]) < w * (1 + more) && Math.abs(M[1] * x + M[5] * y + M[9] * z + M[13]) < w * (1 + more); };
+    // whom an animal minds (`foes`): every bug, an Elite once it is awake, and a Boss that is up. (Elites and Bosses stand in the bugs' list as stand-ins, `proxy`: src/enemies.js)
+    const F = view.foes = this.foes ||= []; F.length = 0; for (const e of view.bugs) if (!e.dead && (!e.proxy || !(e.proxy.dead || e.proxy.decor || (e.proxy.awake === false && e.proxy.state === 'idle')))) F.push(e);
     this.view = view;
   }
   // every animal in the picture just now: [{ kind, x, y, z, moving }]

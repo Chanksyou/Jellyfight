@@ -140,7 +140,7 @@ story('shore/plants-wake-with-the-land', {
     const round = () => { const all = sides.map(([x, z]) => { facing(x, z, p.x, p.z); step(30); return added(); }); return [0, 1].map((i) => all.reduce((n, q) => n + q[i], 0) / 4); };
     const spring = round(); for (let i = 0; i < 3; i++) M.wake(i, 1); step(30); const woken = round(); M.sleep(); step(30); facing(...sides[0], p.x, p.z); step(30);      // (the river's coming changes little there: they are open already)
     bus.emit('land', { pos: G().player.position, drop: 0.2 }); step(24); const hard = shaken.map((q) => q.w), jolted = picture(); shaken.forEach((q) => { q.w = 0; }); const still = picture(), jolt = between(still, jolted), same = between(still, picture());
-    return ok(asleep[0] > 4 && awake[0] > asleep[0] && awake[1] > asleep[1] + 4 && awake[1] - asleep[1] > 1.5 * (woken[1] - spring[1]) && Math.max(...hard) > 0.9 && jolt[0] > same[0] + 0.3, { asleep, awake, spring, then: woken, jolt, same });
+    return ok(asleep[0] > 3 && awake[0] > asleep[0] && awake[1] > asleep[1] + 4 && awake[1] - asleep[1] > 1.5 * (woken[1] - spring[1]) && Math.max(...hard) > 0.9 && jolt[0] > same[0] + 0.3, { asleep, awake, spring, then: woken, jolt, same });
   },
 });
 

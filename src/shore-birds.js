@@ -705,7 +705,7 @@ class Rosewades {
   update(dt, view) {
     const J = this.J = view.player.position; if (!this.ripples) { const R = this.ripples = view.shore.ripples; this.glass.uRipple.value = R.texture; this.glass.uSheet.value = R.middle; for (const p of view.shore.parts) { if (p.trees && p !== this) { this.trees = p.trees; this.wood = p; } if (p.clouds) this.clouds = p.clouds; } }     // (what else lives here: shore-trees.js, shore-shells.js)
     this.t += dt;
-    if (dt > 0) { this.plans(dt, view.bugs); for (const a of this.birds) this.live(a, dt, J, view.bugs); this.fall(dt); }
+    if (dt > 0) { this.plans(dt, view.foes); for (const a of this.birds) this.live(a, dt, J, view.foes); this.fall(dt); }
     this.draw(view);
   }
   // what they do together, thought of four times a second
@@ -715,7 +715,7 @@ class Rosewades {
     // (a tree that has come down is in their way from then on)
     for (const t of this.trees) if (t.state === 'lies' && !this.felled.has(t)) { this.felled.add(t); for (const b of t.bones) { const p = this.wood.gone(t, b, t.over, _v); this.range.put(p.x, p.y, p.z, b.r); } }
     const up = this.birds.filter((a) => a.mode === 'feed'), A = this.uniforms.uAwake.value, whole = this.flocks.filter((F) => up.filter((a) => a.flock === F).length > 2);
-    if (bugs.some((e) => !e.dead && hypot(e.pos.x - this.J.x, e.pos.z - this.J.z) < 1.6)) this.next = max(this.next, 8);      // (never while there is a fight to look at)
+    if (bugs.some((e) => hypot(e.pos.x - this.J.x, e.pos.z - this.J.z) < 1.6)) this.next = max(this.next, 8);      // (never while there is a fight to look at)
     if (!this.flown && up.length === this.birds.length && min(A.x, A.y, A.z) >= 0.999) { if ((this.gather += dt) > 9 && (this.gather > 50 || this.birds.every((a) => a.fed > 20))) {     // (with some colour in all of them)
       this.flown = true; this.together(); this.next = 60; } }
     else if ((this.next -= dt) < 0 && whole.length) { const F = whole[(this.random() * whole.length) | 0]; this.next = 60 + 60 * this.random(); this.outing(F, up.filter((a) => a.flock === F)); }
@@ -733,7 +733,7 @@ class Rosewades {
     if ((a.glance -= dt) < 0) {
       a.glance = 0.25; a.wary = max(0, a.wary - 0.25); a.flee = max(0, a.flee - 0.25);
       if (a.mode === 'asleep' || a.mode === 'feed' || a.mode === 'look') {
-        let bug = null, d = 0.42; for (const e of bugs) if (!e.dead && !e.proxy) { const q = hypot(e.pos.x - a.x, e.pos.z - a.z); if (q < d) { d = q; bug = e; } }
+        let bug = null, d = 0.42; for (const e of bugs) { const q = hypot(e.pos.x - a.x, e.pos.z - a.z); if (q < d) { d = q; bug = e; } }
         if (bug && d < 0.19 + bug.r && !a.flee) { a.flee = a.dozes ? 6 : 14; if (a.dozes || !(this.flush(a, bug.pos) || this.flit(a))) this.leave(a, bug.pos); }
         else if (bug && !a.wary && a.mode !== 'look') { a.bug = bug; a.eyes.copy(bug.pos); a.mode = 'look'; a.left = 1.5 + this.random(); a.wary = 9 + 8 * this.random(); }
       }

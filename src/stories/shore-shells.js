@@ -83,7 +83,7 @@ story('shore/shellkin-keep-to-the-salt', {
   shore: true,
   setup,
   play() {
-    const K = kin(), M = shore(), L = M.land, { player, tpc } = G(), view = { player, bugs: [], camera: tpc.camera }; stand(M.stage.start[0], M.stage.start[2]);
+    const K = kin(), M = shore(), L = M.land, { player, tpc } = G(), view = { player, foes: [], camera: tpc.camera }; stand(M.stage.start[0], M.stage.start[2]);
     const road = K.kin.map(() => 0); let bad = 0, longest = 0;
     const live = (s) => { const n = [0, 0], w = [0, 0]; for (let i = 0; i < s * 60; i++) { K.update(1 / 60, view); for (const c of K.kin) { const a = +(c.awake > 0.5); n[a]++; if (c.go > 0.3) w[a]++; if (i % 6) continue; if (L.shore(c.x, c.z) < 0 || Math.max(Math.abs(c.x), Math.abs(c.z)) > PLAY || !K.may(c.x, c.z)) bad++; road[c.i] = K.may(c.x, c.z) === 1 ? road[c.i] + 0.1 : 0; longest = Math.max(longest, road[c.i]); } } return w.map((v, a) => r2(v / Math.max(1, n[a]))); };
     const many = K.kin.length, [asleep] = live(60);

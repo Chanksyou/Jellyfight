@@ -203,7 +203,7 @@ class Air {
     const S = this.stirs, V = this.own.uStir.value;
     if ((this.slow -= dt) <= 0) {
       this.slow = 0.15; S[0].who = P; let k = 1; this.fright = false;
-      for (const e of bugs) { if (e.dead || e.proxy) continue; const d = Math.hypot(e.pos.x - P.x, e.pos.z - P.z); if (d < 1.1) this.fright = true; if (k < STIRS && d < 1.8 && !e.T.fly) S[k++].who = e; }
+      for (const e of bugs) { const d = Math.hypot(e.pos.x - P.x, e.pos.z - P.z); if (d < 1.1) this.fright = true; if (k < STIRS && d < 1.8 && !e.T.fly) S[k++].who = e; }
       for (; k < STIRS; k++) S[k].who = null;
     }
     for (let i = 0; i < STIRS; i++) {
@@ -306,7 +306,7 @@ class Air {
       d.way += Math.max(-2.6, Math.min(2.6, best * 4 + (best ? 0 : Math.sin(want - d.way)))) * dt; const ahead = this.against(d.x + Math.cos(d.way) * 0.1, d.z + Math.sin(d.way) * 0.1, y), go = (0.13 + 0.12 * wind.at(d.x, d.z)) * (1 - ahead);
       const x = d.x + Math.cos(d.way) * go * dt, z = d.z + Math.sin(d.way) * go * dt, wet = land.level(x, z) > -1; if (!wet) { d.x = x; d.z = z; } d.stuck = wet || ahead > 0.6 ? d.stuck + dt : 0;
       // (its top comes after its foot, so it leans back from the way it goes, and over as it turns)
-      const hit = Math.hypot(P.x - d.x, P.z - d.z) < 0.075 && P.y - y < 0.3 ? P : bugs.find((e) => !e.dead && !e.proxy && Math.hypot(e.pos.x - d.x, e.pos.z - d.z) < 0.03 + e.r)?.pos;
+      const hit = Math.hypot(P.x - d.x, P.z - d.z) < 0.075 && P.y - y < 0.3 ? P : bugs.find((e) => Math.hypot(e.pos.x - d.x, e.pos.z - d.z) < 0.03 + e.r)?.pos;
       if (hit) this.breakUp(hit); else if (d.t > d.last || d.stuck > 0.9) { d.state = 'spent'; d.t = 0; }
       if ((d.foot += dt) > 0.12) { d.foot = 0; const a = random() * TAU, r = 0.03; this.puff(random() < 0.3 ? 1 : 0, d.x + Math.cos(a) * r, y + 0.01, d.z + Math.sin(a) * r, -Math.sin(a) * 0.2, 0.05, Math.cos(a) * 0.2, 0.014, 0.04, 0.6, 0.34 * d.on); this.weave?.spot(this.weave.press, d.x, d.z, 0.08, 0.2); this.lift(d.x, d.z, 0.2, 0.5); }
     }
@@ -429,7 +429,7 @@ class Air {
   // (nothing vast goes over while a Boss or an Elite is up)
   tick(run) { this.held = run.phase !== 'explore' || run.elites.alive.some((e) => e.awake); }
   living(add) { for (const m of this.moths) add('moth', m.x, m.y, m.z, m.sit <= 0); }
-  update(dt, { shore, player, bugs, camera, low, eye, sees }) {
+  update(dt, { shore, player, foes: bugs, camera, low, eye, sees }) {
     if (!(dt > 0)) return;
     // (the front of a gust is part of the one wind, for all who ask it: the animals, the seeds, the sound; not while a story holds the wind)
     if (!this.joined) { const w = this.wind = shore.wind, ordinary = w.at.bind(w); this.blows ??= w.k; if ((this.joined = !Object.hasOwn(w, 'at'))) w.at = (x, z) => Math.max(ordinary(x, z), this.gustAt(x, z)); }

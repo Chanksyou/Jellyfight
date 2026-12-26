@@ -648,7 +648,7 @@ class Reef {
   live(dt, view, P, away) {
     const step = Math.hypot(P.x - this.last.x, P.z - this.last.z), speed = step > 0.4 ? 0 : step / dt, here = this.far(P) < this.p.r + 0.25; this.last.copy(P);
     if ((this.slow -= dt) <= 0) {
-      this.slow = 0.1; for (const e of view.bugs) if (!e.dead && !e.proxy && this.far(e.pos) < this.p.r + 0.9) { this.hit(e.pos.x, e.pos.z, 0.24 + e.r, 1.6, 0.35); this.scare(e.pos.x, e.pos.z, 0.38); this.calm = 0; for (const c of this.clams) if (Math.hypot(c.it.x - e.pos.x, c.it.z - e.pos.z) < 0.2) this.snap(c); }
+      this.slow = 0.1; for (const e of view.foes) if (this.far(e.pos) < this.p.r + 0.9) { this.hit(e.pos.x, e.pos.z, 0.24 + e.r, 1.6, 0.35); this.scare(e.pos.x, e.pos.z, 0.38); this.calm = 0; for (const c of this.clams) if (Math.hypot(c.it.x - e.pos.x, c.it.z - e.pos.z) < 0.2) this.snap(c); }
       if (this.woken) for (const it of this.items) if (it.awake < 1) { const a = this.ctx.awakeAt(it.x, it.z); if (it.awake < 0.5 && a >= 0.5) this.spawn(it, 7); it.awake = a; }
     }
     if (away) return;

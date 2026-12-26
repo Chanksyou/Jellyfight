@@ -407,11 +407,11 @@ export class Bones {
   }
 
   update(dt, view) {
-    const { player, bugs, camera } = view; this.t = this.u.uT.value; const P = player.position, far = hypot(camera.position.x - this.place.x, camera.position.z - this.place.z) - this.place.r, show = far < GONE, close = far < 2.2;
+    const { player, foes, camera } = view; this.t = this.u.uT.value; const P = player.position, far = hypot(camera.position.x - this.place.x, camera.position.z - this.place.z) - this.place.r, show = far < GONE, close = far < 2.2;
     this.bones.visible = show; this.dust.visible = far < 2.8; this.ridge.visible = close; for (const k of ['hoppers', 'eyes']) this[k].mesh.geometry.instanceCount = 0; this.sprouts.mesh.visible = show;
     if (dt <= 0) return; this.kin ||= view.shore?.parts.find((p) => p.kin)?.kin;
     // how far the river's coming has got here: what grows on them, and where birds may land
-    if ((this.bugs -= dt) < 0) { this.bugs = 0.2; const w = this.awakeAt(this.place.x, this.place.z); if (abs(w - this.awake) > 0.004) this.wake(w); this.threats = bugs.filter((b) => !b.dead && !b.proxy && (this.near(b.pos.x, b.pos.z) || this.troop.some((h) => h.band && hypot(b.pos.x - h.x, b.pos.z - h.z) < 0.5))); }
+    if ((this.bugs -= dt) < 0) { this.bugs = 0.2; const w = this.awakeAt(this.place.x, this.place.z); if (abs(w - this.awake) > 0.004) this.wake(w); this.threats = foes.filter((b) => this.near(b.pos.x, b.pos.z) || this.troop.some((h) => h.band && hypot(b.pos.x - h.x, b.pos.z - h.z) < 0.5)); }
     this.follow(dt, view, P); this.hoppersOn(dt, P, close, view.sees, view.low); if (!close) return;
     const dx = P.x - this.last.x, dz = P.z - this.last.z, step = hypot(dx, dz); this.last.copy(P); this.slow = step / dt > 0.04 ? 0 : this.slow + dt;
     const s = this.under_(P); if (s > CHEST[0] - 0.05 && this.t - this.lit > 6.5) this.run(s); else if (s < 0 && hypot(P.x - this.foot.x, P.z - this.foot.z) < 0.16 && P.y < this.y0 + 0.2 && this.t - this.lit > 6.5) this.run(0.02);

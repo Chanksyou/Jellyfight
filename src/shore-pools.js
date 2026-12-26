@@ -445,7 +445,7 @@ class Life {
   update(dt, P, bugs, ripples, close = true, sees = null) {
     const { basins, rimlings, fry, skips, M, random, p } = this; this.t += dt; const t = this.t;
     const v = dt > 0 ? Math.hypot(P.x - this.last.x, P.z - this.last.z) / dt : 0; this.last.x = P.x; this.last.z = P.z; this.still = v < 0.04 ? this.still + dt : 0;
-    const K = skips[skips.length - 1]; this.bugs = 0; for (const e of bugs) if (!e.dead && !e.proxy && !e.T?.fly && this.bugs < 6 && (Math.hypot(e.pos.x - this.place.x, e.pos.z - this.place.z) < this.place.r + 0.3 || Math.hypot(e.pos.x - this.shoal.x, e.pos.z - this.shoal.z) < 0.5 || (K && Math.hypot(e.pos.x - K.x, e.pos.z - K.z) < 0.8))) { const n = this.near[this.bugs++]; n.x = e.pos.x; n.z = e.pos.z; }
+    const K = skips[skips.length - 1]; this.bugs = 0; for (const e of bugs) if (!e.T?.fly && this.bugs < 6 && (Math.hypot(e.pos.x - this.place.x, e.pos.z - this.place.z) < this.place.r + 0.3 || Math.hypot(e.pos.x - this.shoal.x, e.pos.z - this.shoal.z) < 0.5 || (K && Math.hypot(e.pos.x - K.x, e.pos.z - K.z) < 0.8))) { const n = this.near[this.bugs++]; n.x = e.pos.x; n.z = e.pos.z; }
     const wades = this.at(P.x, P.z), inIt = wades >= 0 && P.y < basins[wades].y + 0.06 ? wades : -1;
     let A = M.rimling.data.array, o = 0;
     if (close) for (const r of rimlings) {
@@ -535,7 +535,7 @@ export function buildPools(ctx) {
     // the stone shades its own feet
     shade(q, px, m) { for (const { run } of runs) for (const p of run) if (p.k % 3 === 0 && p.into < 0) { q.fillStyle = `rgba(0, 120, 0, ${0.3 * Math.min(1, p.drop / 0.08)})`; q.beginPath(); q.arc(px(p.x + p.ox * 0.06), px(p.z + p.oz * 0.06), m * 0.05, 0, TAU); q.fill(); } },
     update(dt, view) {
-      const { player, bugs, camera, shore } = view;
+      const { player, foes: bugs, camera, shore } = view;
       const P = player.position, far = Math.hypot(camera.position.x - place.x, camera.position.z - place.z), plain = far > PLAIN, here = far < GONE;
       stone.visible = water.visible = here; S.g.setDrawRange(plain ? S.fine : 0, plain ? S.plain : S.fine);
       if (!(dt > 0)) return;

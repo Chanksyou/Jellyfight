@@ -28,6 +28,7 @@ const PACE = 0.56;                                    // m/s they fly at
 const LONG = 0.43, WIDE = 0.22, THICK = 0.075;        // the sheet they fly in (m): along, across, and how far its edges rise and dip
 const PATCH = [0.27, 0.135];                          // half the length and breadth of the ground they settle on (m)
 const ROOM = { jelly: 0.19, bug: 0.13, pin: 0.12 };   // m they leave round each in the air
+const BIG_FIGHT = 1.7;                                // an Elite or a Boss as near as this to the jelly, or to the middle of the picture (m): the flock goes
 const THREATS = 9;                                    // the jelly, the Pin and the nearest bugs
 
 // --- one of them, 1 long from bill to tail, facing +z, its left to +x: its wings out, and where each corner of a wing lies when it is shut (aShut)
@@ -192,9 +193,9 @@ class Flock {
   put(u, w, to = this.to) { const F = this.F; to.x = F.x + F.rx * u * F.w + F.fx * w * F.h; to.z = F.z + F.rz * u * F.w + F.fz * w * F.h; return to; }
 
   // what they keep clear of: the jelly, the Pin and the nearest bugs; each also all along the line from the camera to it, so that they never hide it
-  look(dt, { bugs, camera }) {
+  look(dt, { foes, camera }) {
     const T = this.threats, E = camera.matrixWorld.elements, F = this.F; T[0].who = this.P; T[0].kind = 'jelly'; T[1].who = this.pin.on ? this.pin : null; T[1].kind = 'pin';
-    if ((this.slow -= dt) <= 0) { this.slow = 0.16; let n = 2; this.crowded = 0; for (const e of bugs) { if (e.dead || e.proxy) continue; const d = hypot(e.pos.x - F.x, e.pos.z - F.z); if (d < 1) this.crowded++; if (n < THREATS && d < 1.5) { T[n].who = e; T[n++].kind = 'bug'; } } for (; n < THREATS; n++) T[n].who = null; }
+    if ((this.slow -= dt) <= 0) { this.slow = 0.16; let n = 2; this.crowded = 0; this.fight = null; for (const e of foes) { const d = hypot(e.pos.x - F.x, e.pos.z - F.z); if (e.proxy && (d < BIG_FIGHT || hypot(e.pos.x - this.P.x, e.pos.z - this.P.z) < BIG_FIGHT)) this.fight = e.pos; if (d < 1) this.crowded++; if (n < THREATS && d < 1.5) { T[n].who = e; T[n++].kind = 'bug'; } } for (; n < THREATS; n++) T[n].who = null; }
     for (const q of T) { if (!q.who) continue; const p = q.who.pos || q.who; q.x = p.x; q.y = p.y; q.z = p.z; q.r = ROOM[q.kind] + (q.kind === 'bug' ? q.who.r || 0 : 0); const h = max(0.3, E[13] - p.y), on = q.kind === 'pin' ? 0 : 1; q.lx = (E[12] - p.x) / h * on; q.lz = (E[14] - p.z) / h * on; }
   }
   about(x, z) { return atan2(x - this.P.x, z - this.P.z); }      // which way (x, z) lies from the jelly
@@ -254,7 +255,9 @@ class Flock {
 
   plan(dt) {
     const { G, F, random, many, view, land } = this; this.clock += dt; this.visit += dt;
-    if (this.state === 'away') { if (this.clock > this.wait) this.enter(); return; }
+    // (an Elite that is awake or a Boss is no place for them: they go, and stay away until it is over)
+    if (this.state === 'away') { if (this.clock > this.wait && !this.fight) this.enter(); return; }
+    if (this.fight && (this.state === 'down' || this.landing || this.goal < this.stops)) { if (this.state === 'down') this.lift(this.fight.x, this.fight.z, 0.8); this.landing = 0; this.leave(); }
     // (is any of them in the picture? asked of an eighth of them a frame)
     let seen = false; for (let i = this.frame & 7; i < many && !seen; i += 8) seen = view.sees(this.x[i], this.y[i], this.z[i], 0.1); this.unseen = seen ? 0 : this.unseen + dt;
     for (const r of this.rolls) if (r.at > -1.6) r.at -= dt * 3.1;

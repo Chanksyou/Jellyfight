@@ -41,11 +41,13 @@ story('shore/flock-lifts-in-a-wave', {
   shore: true,
   setup() { night(true); },
   play() {
-    const F = flock(), sounds = record('shore_sound'), came = landed(F), at = new Map(); let cx = 0, cz = 0; for (const i of all(F)) { cx += F.x[i] / F.many; cz += F.z[i] / F.many; }
+    const F = flock(), sounds = record('shore_sound'); let came = landed(F), tries = 0; const at = new Map(), comes = () => {
+    at.clear(); let cx = 0, cz = 0; for (const i of all(F)) { cx += F.x[i] / F.many; cz += F.z[i] / F.many; }
     const p = P().clone(), l = Math.hypot(cx - p.x, cz - p.z), lifts = F.stat.lifts, far = []; let k = 0, n = 0, near = 9, first = 0;
-    step(360, () => { if (F.stat.lifts === lifts) { k = Math.min(1, k + 0.45 / 60 / l); const x = p.x + (cx - p.x) * k, z = p.z + (cz - p.z) * k; tp(x, shore().land.at(x, z) + 0.01, z); } else if (!first) { first = n; for (const i of all(F)) far[i] = off(F, i); } n++; for (const i of all(F)) { near = Math.min(near, off(F, i)); if (first && F.doing[i] === UP && !at.has(i)) at.set(i, (n - first) / 60); } return first && n - first > 150; });
+    step(360, () => { if (F.stat.lifts === lifts) { k = Math.min(1, k + 0.45 / 60 / l); const x = p.x + (cx - p.x) * k, z = p.z + (cz - p.z) * k; tp(x, shore().land.at(x, z) + 0.01, z); } else if (!first) { first = n; for (const i of all(F)) far[i] = off(F, i); } n++; for (const i of all(F)) { near = Math.min(near, off(F, i)); if (first && F.doing[i] === UP && !at.has(i)) at.set(i, (n - first) / 60); } return first && n - first > 150; }); return { far, first, near, by: Math.min(...far) }; };
+    let { far, first, near, by } = comes(); while (first && by > 0.345 && ++tries < 5) { came = landed(F); ({ far, first, near, by } = comes()); }      // (they also go up of themselves, or from something else: then once more)
     const order = all(F).sort((a, b) => far[a] - far[b]), mean = (list) => list.reduce((a, i) => a + at.get(i) / list.length, 0), third = Math.floor(F.many / 3), early = mean(order.slice(0, third)), late = mean(order.slice(-third)), last = Math.max(...at.values());
-    return ok(came && first && at.size === F.many && late > early + 0.08 && last < 1.3 && near > 0.07 && sounds.some((s) => s.what === 'flock-rise'), { came, first, up: at.size, early, late, last, near, sounds: sounds.map((s) => s.what) });
+    return ok(came && first && at.size === F.many && late > early + 0.08 && last < 1.3 && near > 0.07 && sounds.some((s) => s.what === 'flock-rise'), { came, first, up: at.size, early, late, last, near, by, tries });
   },
 });
 

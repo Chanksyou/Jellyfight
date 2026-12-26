@@ -55,10 +55,11 @@ story('shore/under-a-fish-jumps-at-what-flies-over', {
   shore: true,
   setup,
   play() {
-    const S = part().shoals, M = shore(), s = pools()[0]; by(s); const rings = spy(M.ripples, 'push'), sounds = record('shore_sound'); let top = 0, wet = 0, flew = null, down = 0;
+    const S = part().shoals, M = shore(), s = pools()[0]; let over = false; by(s); for (const p of M.parts) if (p !== part()) stub(p, 'living', (add) => { if (over && p === M.parts[0]) add('moth', s.x, s.y + 0.1, s.z, true); });      // (nothing else flies there just now)
+    const rings = spy(M.ripples, 'push'), sounds = record('shore_sound'); let top = 0, wet = 0, flew = null, down = 0;
     const jumps = (secs) => { const was = S.jumps; step(secs * 60, () => { const f = s.fish.find((q) => q.air >= 0); if (f) { flew = f; top = Math.max(top, f.y - s.y); } else if (flew) { down++; wet += S.depth(s, flew.x, flew.z) > 0.008; flew = null; } return false; }); return S.jumps - was; };
     s.jump = 0; const first = jumps(3), ring = rings.length, heard = sounds.filter((q) => q.what === 'fry-jump').length;
-    const quiet = jumps(20), air = M.parts.find((p) => p !== part()); stub(air, 'living', (add) => add('moth', s.x, s.y + 0.1, s.z, true)); const busy = jumps(20);
+    const quiet = jumps(20); over = true; const busy = jumps(20);
     return done(ok(first > 0 && ring >= first * 2 - 1 && heard >= first && top > 0.02 && top < 0.12 && down > 0 && wet === down && busy > quiet, { first, ring, heard, top: r3(top), down, wet, quiet, busy }));
   },
 });

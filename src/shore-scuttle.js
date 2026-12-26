@@ -477,10 +477,10 @@ export class Scuttle {
   // who is near enough to live, the nearest first
   gather(E) { const l = this.live_; l.length = 0; for (const C of this.colonies) { C.near = hypot(C.x - E.x, C.z - E.z); C.live = C.near < LIVE + C.r; if (!C.live) continue; let i = l.length; l.push(C); while (i > 0 && l[i - 1].near > C.near) { l[i] = l[i - 1]; i--; } l[i] = C; C.out = 0; for (const c of C.crabs) if (c.deep < 0.5) C.out++; } }
   // what frightens them, and from how far: the jelly by where it will be in a moment, more the faster it goes; a bug by its size
-  watch(dt, { player, bugs }) {
+  watch(dt, { player, foes }) {
     const P = player.position, J = this.jelly, T = this.threats, dx = P.x - J.x, dz = P.z - J.z, put = hypot(dx, dz) > 0.5, k = ease(12, dt); this.vx += ((put ? 0 : dx / dt) - this.vx) * k; this.vz += ((put ? 0 : dz / dt) - this.vz) * k; J.copy(P); this.speed = hypot(this.vx, this.vz); const f = Math.min(1, 0.6 / (this.speed + 1e-3)) * 0.2;
     T[0] = P.x + this.vx * f; T[1] = P.y; T[2] = P.z + this.vz * f; T[3] = 0.15 + 0.08 * smooth(0.05, 0.4, this.speed); this.many = 1;
-    for (const e of bugs) if (!e.dead && !e.proxy && this.many < 32) { const x = e.pos.x, z = e.pos.z; if (Math.abs(x - P.x) > 2 || Math.abs(z - P.z) > 2) continue; const o = this.many++ * 4; T[o] = x; T[o + 1] = e.pos.y; T[o + 2] = z; T[o + 3] = 0.12 + 1.1 * e.r; }
+    for (const e of foes) if (this.many < 32) { const x = e.pos.x, z = e.pos.z; if (Math.abs(x - P.x) > 2 || Math.abs(z - P.z) > 2) continue; const o = this.many++ * 4; T[o] = x; T[o + 1] = e.pos.y; T[o + 2] = z; T[o + 3] = 0.12 + 1.1 * e.r; }
   }
   step(dt) {
     for (const a of this.alarms) a.t += dt; for (const w of this.waves) w.t += dt;

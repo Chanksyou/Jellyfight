@@ -371,7 +371,7 @@ export function buildUnder(ctx) {
     update(dt, view) {
       if (!shore) { shore = view.shore; own.uRipple.value = shore.ripples.texture; own.uSheet.value = shore.ripples.middle; shoals.thins = shore.parts.find((p) => p.thins)?.thins.list; shoals.self = part; }
       if (!(dt > 0)) return; const { eye: E } = view, pan = shore.rise?.pan; shoals.clock = shore.t;
-      if ((slow -= dt) <= 0) { slow = 0.1; alarm.n = 0; for (const e of view.bugs) if (!e.dead && !e.proxy && alarm.n < alarm.list.length && Math.hypot(e.pos.x - E.x, e.pos.z - E.z) < E.r + 0.3) { const b = alarm.list[alarm.n++]; b.x = e.pos.x; b.y = e.pos.y; b.z = e.pos.z; } }
+      if ((slow -= dt) <= 0) { slow = 0.1; alarm.n = 0; for (const e of view.foes) if (alarm.n < alarm.list.length && Math.hypot(e.pos.x - E.x, e.pos.z - E.z) < E.r + 0.3) { const b = alarm.list[alarm.n++]; b.x = e.pos.x; b.y = e.pos.y; b.z = e.pos.z; } }
       shoals.update(dt, view, alarm, shore.ripples); motes.update(dt, view, alarm);
       n = 0; const bare = !view.low;
       if (bare) for (const s of shoals.pools) if (s.on) for (const f of s.fish) if (f.show > 0.02 && !pan?.has(f.x, f.z)) { const bed = land.at(f.x, f.z), h = f.y - bed, x = f.x - moon.x / flat * h * 0.95, z = f.z - moon.z / flat * h * 0.95; put(x, land.at(x, z) + 0.0015, z, f.size * 0.47, f.a, 0, 0, f.beat, f.bend, f.amp, 0, f.own, s.y, f.show, s.thinned && s.thin ? s.thinned : 0, s.kind); }

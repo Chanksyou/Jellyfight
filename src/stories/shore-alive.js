@@ -1,5 +1,5 @@
 // Stories: is the Paleshore alive where the player looks? The first minute of a normal run, its rivers asleep and its bugs coming (src/shore.js `living`; each part's own `living`)
-import { G, fresh, ok, step, story } from './kit.js';
+import { G, fresh, ok, step, story, tp } from './kit.js';
 
 const shore = () => G().APT.jungle;
 // The jelly goes along the roads by itself: in along the nearest, over the middle and out along the next. `go()` is one step of the game
@@ -26,5 +26,21 @@ story('shore/the-first-minute-is-alive', {
     }
     const told = Object.fromEntries(Object.entries(kinds).map(([k, n]) => [k, `${Math.round(n / looks * 100)}%`]));
     return ok(asleep && moving > looks * 0.9 && two > looks * 0.6 && Object.keys(kinds).length >= 5 && longest <= 8, { asleep, moving: Math.round(moving / looks * 100), two: Math.round(two / looks * 100), longest: longest * 0.5, most, told });
+  },
+});
+
+story('shore/life-gives-a-great-fight-room', {
+  about: 'An Elite that sleeps is nobody\'s business. Once it is awake beside the jelly, and when a Boss is, the Saltlings go within a few seconds and stay away, the small crabs near it are down their holes, and the shore\'s sound draws in; when it is over they come again.',
+  shore: true,
+  setup() { fresh({ elites: false, bubbles: false }); },
+  play() {
+    const S = shore(), { player, enemies } = G(), P = player.position, F = shore().parts.find((p) => p.trail);
+    const looks = (secs) => { let n = 0; step(secs * 60, () => { n += F.state !== 'away' && [...Array(F.many).keys()].some((i) => S.view.sees(F.x[i], F.y[i], F.z[i])); return false; }); return n / secs / 60; };
+    const calm = () => { step(120); return S.hears(P).calm; };
+    const at = P.clone(); at.x += 0.5; at.y = S.land.at(at.x, at.z);
+    const elite = { position: at, r: 0.12, hp: 9, awake: false, state: 'idle', dead: false, damage() {} }, e = enemies.addProxy(elite), before = [looks(25), calm()], minded = S.view.foes.includes(e);
+    elite.awake = true; step(300); const fight = [looks(20), calm()]; e.dead = true; step(60); const after = [looks(30), calm()];
+    const boss = enemies.addProxy({ position: at, r: 0.3, hp: 9, dead: false, damage() {} }); step(300); const bossFight = [looks(10), calm()]; boss.dead = true; step(30);
+    return ok(!minded && before[0] > 0.2 && before[1] > 0.7 && fight[0] === 0 && fight[1] < 0.3 && after[0] > 0.2 && after[1] > 0.7 && bossFight[0] === 0 && bossFight[1] < 0.3, { minded, before, fight, after, bossFight });
   },
 });
