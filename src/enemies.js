@@ -1235,7 +1235,7 @@ export class Enemies {
       if (e.dead || !e.faceLock || (e.state !== 'spin' && e.state !== 'dash')) continue;
       let M = this.chargeMarks[n];
       if (!M) {
-        M = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, 0.5), new TeleMaterial(hostile('millipede'), 'strip'));
+        M = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 1, 32).rotateX(-Math.PI / 2).translate(0, 0, 0.5), new TeleMaterial(hostile('millipede'), 'strip'));   // (cut across, so on open hills it follows them: vfx.js lays each vertex on the land)
         M.renderOrder = 3;
         this.scene.add(M);
         this.chargeMarks.push(M);
@@ -1872,14 +1872,15 @@ export class Enemies {
       if (e.dead || !e.pokeAt || !['windup', 'poke'].includes(e.state)) continue;
       let M = this.pokeMarks[n];
       if (!M) {
-        M = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, 0.5), new TeleMaterial(hostile('fly'), 'strip'));
+        M = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 1, 8).rotateX(-Math.PI / 2).translate(0, 0, 0.5), new TeleMaterial(hostile('fly'), 'strip'));
         M.renderOrder = 3;
         this.scene.add(M);
         this.pokeMarks.push(M);
       }
       const from = (e.state === 'poke' && e.pokeFrom) || e.pos, to = e.pokeAt;
       const dx = to.x - from.x, dz = to.z - from.z, len = Math.max(0.02, Math.hypot(dx, dz) + 0.015);
-      M.position.set(from.x, e.pokeFloor + 0.003, from.z);
+      const hill = this.crawl && Math.abs(e.pokeFloor - this.crawl.land(to.x, to.z)) < 0.05;   // on open hills, with you on the ground: it starts from the ground under the fly, or it isn't laid on them (vfx.js)
+      M.position.set(from.x, (hill ? this.crawl.land(from.x, from.z) : e.pokeFloor) + 0.003, from.z);
       M.rotation.y = Math.atan2(dx, dz);
       M.scale.set(e.r * 1.2, 1, len);
       M.material.progress = e.state === 'poke' ? 1 : 1 - Math.max(0, e.stateT) / (e.pokeMax || 0.5);
