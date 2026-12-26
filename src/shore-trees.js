@@ -405,7 +405,7 @@ class Trees {
     const own = Object.assign(uniforms, { uFoot: { value: foot }, uFell: { value: this.fell }, uFed: { value: this.fed }, uWater: { value: water }, uWoodA: { value: lit('shore-wood-a', '#4d4a4a') }, uWoodB: { value: lit('shore-wood-b', '#d8d2c6') }, uWeed: { value: lit('shore-wood-weed', '#7d7a66') } });
     const put = (g, m, name) => { const M = new THREE.Mesh(g, m); M.name = name; M.frustumCulled = false; M.userData.noCollide = M.userData.noCameraFade = true; root.add(M); return M; };
     const after = fine.join(plain); for (const t of this.trees) t.plain = t.plain.map((k) => k + after);
-    this.mesh = put(fine.geometry(), new THREE.ShaderMaterial({ name: 'dead trees', vertexShader: TREE_VERTEX, fragmentShader: TREE_FRAGMENT, uniforms: own }), 'dead trees');
+    this.mesh = put(fine.geometry(), new THREE.ShaderMaterial({ name: 'dead trees', vertexShader: TREE_VERTEX, fragmentShader: TREE_FRAGMENT, uniforms: own }), 'dead trees'); this.mesh.userData.branches = true;
     const { renderOrder, ...laid } = LIKENESS;
     this.glass = put(glass.geometry(), new THREE.ShaderMaterial({ name: 'dead trees in the water', defines: { GLASS: 1 }, vertexShader: TREE_VERTEX, fragmentShader: TREE_FRAGMENT, uniforms: own, side: THREE.BackSide, ...laid }), 'dead trees in the water'); this.glass.renderOrder = renderOrder;
     // (what is drawn is laid out of all there is: at most every tree fine)

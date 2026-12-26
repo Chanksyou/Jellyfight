@@ -7,7 +7,7 @@ import { G, V, asPlayer, cameraOnHills, fresh, ok, sim, startCrane, startLamp, s
 import { bus } from '../events.js';
 import { LOOK } from '../look.js';
 import { readExperiments } from '../experiments.js';
-import { FOOTING, HALF, cliffs, cut, lost, makeLand } from '../jungle-land.js';
+import { FOOTING, HALF, cliffs, cut, lost, makeLand, PLAY } from '../jungle-land.js';
 import { SAVE_KEY, keepRun, keptRun } from '../stages.js';
 import { STAGE1 } from '../stage1.js';
 import { STAGE2 } from '../stage2.js';
@@ -342,20 +342,20 @@ story('jungle/siltlings-carry-the-rivers-gifts-home', {
 });
 
 story('jungle/the-elderbell-lets-the-jelly-go', {
-  about: "A run opens with the jelly hanging in the Elderbell's heart. After the opening pick the bell beats and lets it go, and it drifts down on to clear ground under the bell. Until it lands the night's clock stands still, nothing comes, and the HUD is hidden; the view flows into the play camera without a jump. A key hurries it, the pause menu holds it. Every run opens so.",
+  about: "A run opens with a flight in over the jungle to the jelly hanging in the Elderbell's heart. The bell beats and lets it go, and it drifts down on to clear ground under the bell. Until it lands the night's clock stands still, nothing comes, and the HUD is hidden; the view flows into the play camera without a jump. Then comes the opening pick, once. A key hurries it, the pause menu holds it. Every run opens so.",
   jungle: true,
   setup() { fresh(); },
   play() {
-    const { run, player, menus, hud, APT, GAME } = G(), J = jungle(), B = J.birth, C = APT.camera, was = new THREE.Vector3(), P = player.position;
+    const { run, player, menus, hud, APT, GAME } = G(), J = jungle(), B = J.opening, C = APT.camera, was = new THREE.Vector3(), P = player.position;
     const open = (hurry) => {
       menus.close(); run.start(); run.startPicked = false; GAME.step(1 / 60);
-      const pick = menus.open && B.on, high = P.y - J.land.at(0, 0); step(30); const waits = B.t < 0.05;
-      menus.close(); GAME.step(1 / 60); was.copy(C.position);
+      const first = B.on && !menus.open, high = P.y - J.land.at(0, 0), far = Math.hypot(C.position.x, C.position.z); was.copy(C.position); let early = false;
       const clock = run.t; let jump = 0, n = 0, hidden = true, rose = 0, last = P.y;
-      for (; n < 600 && B.on; n++) { if (hurry && n === 20) dispatchEvent(new KeyboardEvent('keydown', { key: ' ' })); GAME.step(1 / 60); jump = Math.max(jump, C.position.distanceTo(was)); was.copy(C.position); if (B.on) hidden &&= hud.el.hidden; rose = Math.max(rose, P.y - last); last = P.y; }
+      for (; n < 600 && B.on; n++) { if (hurry && n === 20) { dispatchEvent(new PointerEvent('pointerdown')); G().input.jumpQueued = true; }   // (a key would start the page's sound too, and the stories after this one would keep time by it)
+          GAME.step(1 / 60); jump = Math.max(jump, C.position.distanceTo(was)); was.copy(C.position); if (B.on) { hidden &&= hud.el.hidden; early ||= menus.open; } rose = Math.max(rose, P.y - last); last = P.y; }
       const held = run.t - clock, at = [P.x, P.z], off = Math.hypot(P.x - run.stage.start[0], P.z - run.stage.start[2]), low = Math.abs(P.y - J.land.at(P.x, P.z));
-      step(30); jump = Math.max(jump, 0);
-      return { pick, waits, high: +high.toFixed(2), took: +(n / 60).toFixed(2), jump: +jump.toFixed(3), hidden, rose: +rose.toFixed(4), held: +held.toFixed(3), off, low, shown: !hud.el.hidden, goes: run.t - clock > 0.4, stays: Math.hypot(P.x - at[0], P.z - at[1]) < 0.01 && player.grounded };
+      step(1); const pick = first && !early && menus.open && !B.on; menus.close(); step(30); const once = !B.on && !menus.open;
+      return { pick, once, far, high: +high.toFixed(2), took: +(n / 60).toFixed(2), jump: +jump.toFixed(3), hidden, rose: +rose.toFixed(4), held: +held.toFixed(3), off, low, shown: !hud.el.hidden, goes: run.t - clock > 0.4, stays: Math.hypot(P.x - at[0], P.z - at[1]) < 0.01 && player.grounded };
     };
     const slow = open(false), fast = open(true);
     // the pause menu holds it where it is, and the press that closes the menu doesn't hurry it
@@ -364,8 +364,8 @@ story('jungle/the-elderbell-lets-the-jelly-go', {
     cover.hidden = false; step(20); dispatchEvent(new PointerEvent('pointerdown')); step(20);
     const paused = B.on && B.t === t0 && !B.hurried; cover.hidden = true; step(1);
     const on = B.t > t0 && B.t < t0 + 0.03; for (let i = 0; i < 400 && B.on; i++) step(1);
-    const good = (r) => r.pick && r.waits && r.high > 0.25 && r.hidden && r.jump < 0.09 && r.held < 0.02 && r.off < 0.01 && r.low < 0.02 && r.shown && r.goes && r.stays;
-    return ok(good(slow) && good(fast) && slow.jump < 0.03 && slow.took > 3 && slow.took < 6 && fast.took < 1.6 && paused && on, { slow, fast, paused, on });
+    const good = (r) => r.pick && r.once && r.far > 2 && r.high > 0.25 && r.hidden && r.jump < 0.2 && r.held < 0.02 && r.off < 0.01 && r.low < 0.02 && r.shown && r.goes && r.stays;
+    return ok(good(slow) && good(fast) && slow.jump < 0.04 && slow.took > 5 && slow.took < 6.6 && fast.took < 2 && paused && on, { slow, fast, paused, on });
   },
 });
 
@@ -622,6 +622,24 @@ story('jungle/a-phone-can-draw-it', {
     }
     const more = APT.renderer.info.programs.length - built;
     return ok(seen.every(([d, t, n]) => d <= 120 && t < 330000 && n > 400) && more === 0 && pours, { seen, more, pours });
+  },
+});
+
+story('jungle/the-far-grove-stands-past-the-edge', {
+  about: 'The far trees stand outside the land all the way round, and only the part of them in view is drawn: whichever way you look, no part in sight is left out, and from near the middle never more than three quarters of them, or 9,000 triangles.',
+  jungle: true,
+  setup() { fresh(); },
+  play() {
+    const m = G().APT.scene.getObjectByName('the far grove'), g = m.geometry, P = g.attributes.position, ix = g.index, once = ix.count / 2, cam = new THREE.PerspectiveCamera(60, 844 / 390, 0.01, 50), v = V(0, 0, 0), seen = new Uint8Array(P.count);
+    let within = 0, most = 0, left = 0;
+    for (let i = 0; i < P.count; i++) if (Math.max(Math.abs(P.getX(i)), Math.abs(P.getZ(i))) < PLAY + 0.1 || !Number.isFinite(P.getY(i))) within++;
+    for (let k = 0; k < 24; k++) {
+      const a = k / 24 * Math.PI * 2; cam.position.set(1.5 * Math.cos(k), 1.4, 1.5 * Math.sin(k)); cam.lookAt(cam.position.x + Math.cos(a), 1.4 - (k % 3) * 0.3, cam.position.z + Math.sin(a)); cam.updateMatrixWorld(); m.userData.inView(cam);
+      const { start, count } = g.drawRange; seen.fill(0); for (let i = start; i < start + count; i++) seen[ix.getX(i)] = 1;
+      for (let i = 0; i < P.count; i++) if (!seen[i]) { v.fromBufferAttribute(P, i).project(cam); if (Math.abs(v.x) < 1 && Math.abs(v.y) < 1 && Math.abs(v.z) < 1) left++; }
+      most = Math.max(most, count / once);
+    }
+    return ok(!within && !left && most > 0.2 && most < 0.75 && most * once / 3 < 9000, { within, left, most, triangles: once / 3 });
   },
 });
 

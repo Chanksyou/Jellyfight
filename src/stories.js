@@ -152,6 +152,7 @@ import './stories/lampback.js';
 import './stories/loomwalker.js';
 import './stories/shellwarden.js';
 import './stories/shellwarden-life.js';
+import './stories/act-opening.js';
 import './stories/mire.js';
 import './stories/mire-hazards.js';
 import './stories/mire-animals.js';
