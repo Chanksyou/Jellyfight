@@ -2,6 +2,7 @@
 
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
+import { CONTENT } from '../content.js';
 import { bus } from '../events.js';
 import { isDeep } from '../sfx.js';
 import { juice } from '../juice.js';
@@ -994,5 +995,18 @@ act2('clog-jelly-cannot-perch-on-the-tub-rim', {
     }
     const good = Object.values(jumps).every((j) => j.top > 0.7 && j.past < 0.03 && !j.perched);
     return ok(good, { jumps, walls: run.stage.boss.walls.length });
+  },
+});
+
+act2('soap-and-cream-show-where-they-catch-you', {
+  about: "A slick of soap is drawn at its full size for as long as it takes your grip; the Cream Whipper's cream is ridged, and stays inside the 4 cm wide and tall bead that hits.",
+  setup() { startPiping(); },
+  play() {
+    const { player, beads } = swimPiping(), { run, GAME, APT } = G(), E = run.elites, b = beads[14], H = CONTENT.elites.whipper.skills.piping.height; step(1); GAME.render();
+    const box = new THREE.Box3().setFromBufferAttribute(b.m.geometry.attributes.position), top = box.max.y * b.m.scale.y, wide = Math.max(-box.min.x, box.max.x) * b.m.scale.x;
+    const p = b.m.geometry.attributes.position, round = []; for (let i = 0; i < 36; i++) round.push(Math.hypot(p.getX(5 * 37 + i), p.getY(5 * 37 + i) - 0.8)); const ridged = Math.min(...round) / Math.max(...round);
+    E.slick(player.position.clone(), 0.05, 1); const s = E.slicks.at(-1), m = s.m; step(45); GAME.render(); const soap = { scale: m.scale.x, opacity: +m.userData.opacity.toFixed(2) }; step(20); const gone = !m.parent;
+    const broken = APT.renderer.info.programs.filter((x) => x.diagnostics && !x.diagnostics.runnable).length;
+    return ok(top <= H && top > H * 0.8 && wide <= H / 2 && wide > H * 0.4 && ridged < 0.85 && soap.scale === 0.05 && soap.opacity > 0.5 && gone && !broken, { top, wide, ridged: +ridged.toFixed(2), soap, gone, broken });
   },
 });

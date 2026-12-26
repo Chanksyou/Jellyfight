@@ -1,3 +1,3 @@
-Short: The Great White One's Warnings no longer sink out of sight.
+Short: The apartment's Elites spill, steam and splash like the real thing.
 
-lifts Warnings you couldn't see: the Great White One's bite and spin circles were buried in the stepped mattress and covered by its pools, and the Singing Bowl's circles sank into its sloping cushion. Each now lies on top of what it marks. Where and when they hit is unchanged.
+rebuilds how the apartment's Elites' hazards look, so each one is what it is and looks like it hurts. The Mug leaves glossy coffee with a scalding rim that keeps its full size until it stops hurting; the Soap Dispenser a rainbow film of soap; the Cream Whipper ridged piped cream with a violet foot; the Kettle real steam, lit orange while it scalds; the Mushroom Pillow columns of violet dust, from spotted toadstools that swell before they burst. The waves you jump (the Mug, the Alligator, the Singing Bowl, the Clog) stand up as tall as they hit, in coffee, bedding, sound and tub water. The Headphones' right half is rose red, no longer the jelly's own mint. Damage, reach, speed and timing are unchanged.

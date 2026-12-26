@@ -192,6 +192,8 @@ import { buildCoffer, COFFER } from './coffer-model.js';
 import { buildBowl } from './bowl-model.js';
 import { buildPillow, toadstoolGeometry } from './pillow-model.js';
 import { Billows, billowLook } from './billows.js';
+import { ground } from './ground-look.js';
+import { coffee, cream, shellGeometry, soap } from './spills.js';
 import { buildHeadphones } from './headphones-model.js';
 import { BAKED_LAYOUT } from './layout-baked.js';
 import { movables } from './layout.js';
@@ -219,20 +221,11 @@ const DOWN = new THREE.Vector3(0, -1, 0);
 const ARROW_OUTLINE = [[0, 1], [0.9, 0.1], [0.35, 0.1], [0.35, -1], [-0.35, -1], [-0.35, 0.1], [-0.9, 0.1]];
 const ARROW_DIRS = ['down', 'left', 'right', 'up'];   // 'up' only once you are in the air
 
-// the Cream Whipper's Piping: how often it notes where you swam (s), and the bead's piece: a
-// star-ridged prism standing on y = 0 (2 tall, 2 wide), from z = 0 to 1; scale (R, R, length)
+// the Cream Whipper's Piping: how often it notes where you swam (s): a shell of cream (spills.js) for each
 const PIPE_STEP = 0.12;
 // the first snap= beats line (default 4: a bar) at or after beat `at`: act 4 Elites time their hits to it
 const flat2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const snapUp = (at, snap = 4) => Math.ceil(at / snap) * snap;
-function beadGeometry(points = 8) {
-  const star = new THREE.Shape();
-  for (let i = 0; i < points * 2; i++) {
-    const a = Math.PI * i / points, r = i % 2 ? 0.72 : 1;
-    star[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, 1 + Math.cos(a) * r);
-  }
-  return new THREE.ExtrudeGeometry(star, { depth: 1, bevelEnabled: false });
-}
 
 // the Wall Clock's wreath as Victory throws it: a glowing copy of the one in her hand
 function thrownWreath(wreath) {
@@ -1018,7 +1011,7 @@ export class Elites {
     this.bullets = [];
     this.controllerPulses = [];
     this.warningPool = []; this.volumePool = [];
-    this.puddleMeshes = []; this.slickMeshes = [];
+    this.coffee = ground(scene, 'coffee', coffee); this.soap = ground(scene, 'soap', soap);   // what the Mug and the Soap Dispenser spill
     this.balloonPool = []; this.wreathPool = [];
     this.blobs = [];
     this.steams = [];        // the Kettle's steam ball bursting (steamBurst)
@@ -1030,9 +1023,9 @@ export class Elites {
     this.thrown = [];        // the clock's wreath in flight
     this.returns = [];       // pieces coming back after their Elite is beaten (giveBack)
     this.balloons = [];      // the Cream Whipper's balloons, drifting after you
-    this.beads = []; this.beadFree = [];   // and the pieces of cream it pipes along your path (fx pieces: drawn instanced, the bits' shader)
+    this.beads = []; this.beadFree = [];   // and the pieces of cream it pipes along your path (fx pieces: drawn instanced, spills.js)
     this.stream = null;      // and the stream it pipes them with (one fx piece, made the first time)
-    this.beadGeo = beadGeometry();
+    this.beadGeo = shellGeometry(); this.creamMat = cream();
     this.streamGeo = new THREE.CylinderGeometry(1, 1, 1, 8, 1, true).translate(0, 0.5, 0).rotateX(Math.PI / 2);   // along +z, 0 to 1
     this._beadDir = new THREE.Vector3(); this._beadAt = new THREE.Vector3();
     this.rings = [];         // and its rings rolling out (the clock's chimes, the Singing Bowl's rim rings)
@@ -1046,9 +1039,7 @@ export class Elites {
     this._go = new THREE.Vector3(); this._wisp = new THREE.Vector3();   // scratch for the wisps of steam and dust
     this.bubbleGeo = new THREE.SphereGeometry(1, 16, 12);
     this.bubbleMat = new THREE.MeshStandardMaterial({ color: 0xffe0ee, transparent: true, opacity: 0.4, roughness: 0.02, metalness: 0.3, emissive: 0xff4a9a, emissiveIntensity: 0.35, depthWrite: false });
-    this.soapMat = new THREE.MeshStandardMaterial({ color: 0xffb8d4, transparent: true, opacity: 0.75, roughness: 0.05, emissive: 0xff4a9a, emissiveIntensity: 0.25 });
     // projectiles are glowing orbs (fx.orb) in each elite's hostile colour (vfx.js, look.css)
-    this.coffeeMat = std(0x3a2214, { roughness: 0.08 });
     this.flat = (hills.map ? new THREE.RingGeometry(0, 1, 48, 9) : new THREE.CircleGeometry(1, 36)).rotateX(-Math.PI / 2);   // (ringed on open hills, so it lies on the bumps)
     this.arrowGeo = new THREE.ExtrudeGeometry(new THREE.Shape(ARROW_OUTLINE.map(([x, y]) => new THREE.Vector2(x, y))), { depth: 0.3, bevelEnabled: false }).translate(0, 0, -0.15);
     this.arrowMat = std(0x2a2a30, { roughness: 0.4, emissive: hostile('controller'), emissiveIntensity: 1.2 });
@@ -1065,8 +1056,7 @@ export class Elites {
       drift: new TeleMaterial(hostile('controller'), 'strip'),
       whistle: new TeleMaterial(hostile('kettle'), 'wedge', Math.PI / 4),
       symbols: FLOOR_SHAPES.map(shape => new TeleMaterial(hostile('controller'), shape)),
-      puddle: new TeleMaterial(hostile('mug')),
-      soap: new TeleMaterial(hostile('soap')), soapRing: new TeleMaterial(hostile('soap')), slick: new TeleMaterial(hostile('soap')),
+      soap: new TeleMaterial(hostile('soap')), soapRing: new TeleMaterial(hostile('soap')),
       blast: new TeleMaterial(hostile('whipper')), pipe: new TeleMaterial(hostile('whipper'), 'strip'),
       sweep: new TeleMaterial(hostile('clock'), 'wedge', Math.PI / 2), beam: new TeleMaterial(hostile('clock'), 'strip'), wreath: new TeleMaterial(hostile('clock'), 'strip'), chime: new TeleMaterial(hostile('clock')),
       frost: new TeleMaterial(hostile('croc')), frostRing: new TeleMaterial(hostile('croc')), pounce: new TeleMaterial(hostile('croc')),
@@ -1199,16 +1189,15 @@ export class Elites {
     for (const w of this.thrown) { this.scene.remove(w.m); this.fx.free(w.shot.m); }
     for (const r of this.rings) { this.scene.remove(r.m); this.scene.remove(r.vol); this.ringFree.push(r.m); }
     for (const b of this.balloons) { this.scene.remove(b.m); this.scene.remove(b.warn); }
-    for (const b of this.beads) { b.m.visible = false; this.beadFree.push(b.m); }
-    this.thrown = []; this.rings = []; this.balloons = []; this.beads = [];
+    this.thrown = []; this.rings = []; this.balloons = [];
     for (const b of this.minis) this.scene.remove(b.m);
     this.minis = [];
     for (const b of [...this.bullets, ...this.blobs]) { this.fx.free(b.m); if (b.warn) this.scene.remove(b.warn); if (b.vol) this.scene.remove(b.vol); }
-    for (const p of [...this.puddles, ...this.slicks, ...this.soapBubbles]) this.scene.remove(p.m);
+    this.unspill(); for (const p of this.soapBubbles) this.scene.remove(p.m);
     for (const b of this.steams) { this.scene.remove(b.warn); this.scene.remove(b.vol); }
     this.steams = [];
     this._billows?.clear(); for (const m of this.toadstools) m.visible = false;
-    this.bullets = []; this.blobs = []; this.puddles = []; this.slicks = []; this.soapBubbles = [];
+    this.bullets = []; this.blobs = []; this.soapBubbles = [];
     for (const B of this.traps) { this.scene.remove(B.m); this.scene.remove(B.warn); B.entry.dead = true; }
     this.traps = []; this.washT = 0;
     this.waves = [];
@@ -1219,6 +1208,12 @@ export class Elites {
 
   get alive() { return this.list.filter((e) => !e.dead); }
 
+  // everything spilt is gone at once
+  unspill() {
+    for (const p of this.puddles) this.coffee.lift(p.m); for (const p of this.slicks) this.soap.lift(p.m); for (const b of this.beads) { b.m.visible = false; this.beadFree.push(b.m); }
+    this.puddles = []; this.slicks = []; this.beads = [];
+  }
+
   // Show one of each projectile and telegraph so their shaders compile before play (main.js warmUp), and
   // the models of the `kinds` this act has (each act is its own page: another act's never shows here)
   warm(on, at, kinds = Object.keys(KINDS)) {
@@ -1227,9 +1222,10 @@ export class Elites {
       const has = (k) => kinds.includes(k);
       const lit = (m) => standOut(m.group, { base: LOOK.num('elite-glow', 0.2), rim: LOOK.num('elite-rim', 0.6) });   // as it stands out in the room
       const add = (m) => m.group.traverse((o) => { if (o.isMesh) this._warm.push(o.clone()); });
-      this._warm = [...[this.T.brown, this.T.red, this.T.orange, this.T.puddle, this.T.soap, this.T.sweep, this.T.beam, this.T.drift, this.T.whistle, ...this.T.symbols].map((m) => new THREE.Mesh(this.flat, m)), new THREE.Mesh(this.arrowGeo, this.arrowMat), new THREE.Mesh(this.flat, this.coffeeMat), new THREE.Mesh(this.flat, this.soapMat), new THREE.Mesh(this.bubbleGeo, this.bubbleMat)];
-      if (has('soap')) add(soapModel());                                  // its own materials too
-      if (has('whipper')) { add(buildWhipper()); add(buildBalloon()); }
+      this._warm = [...[this.T.brown, this.T.red, this.T.orange, this.T.soap, this.T.sweep, this.T.beam, this.T.drift, this.T.whistle, ...this.T.symbols].map((m) => new THREE.Mesh(this.flat, m)), new THREE.Mesh(this.arrowGeo, this.arrowMat), new THREE.Mesh(this.bubbleGeo, this.bubbleMat)];
+      if (has('mug')) this.puddle(at, 0.01);
+      if (has('soap')) { add(soapModel()); this.slick(at, 0.01); }                                  // its own materials too
+      if (has('whipper')) { add(buildWhipper()); add(buildBalloon()); this.bead(at, at, { hit: true }, 1, 0).m.position.copy(at); this.beads.at(-1).m.scale.setScalar(0.01); }
       this._warm.push(new THREE.Mesh(this.flat, this.T.blast), new THREE.Mesh(this.flat, this.T.pipe));
       if (has('clock')) {
         const clock = buildClock();
@@ -1251,7 +1247,7 @@ export class Elites {
       this._warm.push(new RollWave());                                    // every wave shares this one program (the Clog's too)
       this._warm.push(new THREE.Mesh(volumeGeometry('dome'), new VolumeMaterial(hostile('mug'))));   // every Warning volume shares this one program
       this._warm.forEach((m) => { m.visible = true; m.position.copy(at); m.scale.setScalar(m.geometry === this.flat ? 0.01 : 1); this.scene.add(m); });
-    } else { (this._warm || []).forEach((m) => this.scene.remove(m)); this._billows?.clear(); for (const m of this.toadstools) m.visible = false; }
+    } else { (this._warm || []).forEach((m) => this.scene.remove(m)); this._billows?.clear(); this.unspill(); for (const m of this.toadstools) m.visible = false; }
   }
 
   // The Kettle's steam and the Mushroom Pillow's spore dust (billows.js), made in the acts that have them (warm). One wisp each at p, thrown
@@ -1431,37 +1427,11 @@ export class Elites {
     return s;
   }
 
-  puddle(at, r = 0.045, life = 3.5) {
-    let m = this.puddleMeshes.find(m => !m.parent);
-    if (!m) {
-      m = new THREE.Mesh(this.flat, this.coffeeMat);
-      const hot = new THREE.Mesh(this.flat, this.T.puddle.clone());
-      hot.position.y = 0.0006; hot.renderOrder = 3; m.add(hot);
-      this.puddleMeshes.push(m);
-    }
-    m.children[0].material.progress = 0; m.children[0].material.opacity = 1;
-    m.position.copy(at).setY(at.y + 0.0015);
-    m.scale.setScalar(r);
-    this.scene.add(m);
-    this.puddles.push({ m, r, t: life });
-  }
+  // coffee where a lob or the spill came down: it scalds for `life` s, as far as it shows
+  puddle(at, r = 0.045, life = 3.5) { const m = this.coffee.lay(at, r); m.userData.extra = 1; this.puddles.push({ m, r, t: life }); }
 
-  // a slick of soap where a squirt landed: slippery underfoot for `life` s (a glossy pink pool
-  // with a hazard edge)
-  slick(at, r = 0.05, life = 5) {
-    let m = this.slickMeshes.find(m => !m.parent);
-    if (!m) {
-      m = new THREE.Mesh(this.flat, this.soapMat);
-      const edge = new THREE.Mesh(this.flat, this.T.slick.clone());
-      edge.position.y = 0.0006; edge.renderOrder = 3; m.add(edge);
-      this.slickMeshes.push(m);
-    }
-    m.children[0].material.progress = 0; m.children[0].material.opacity = 1;
-    m.position.copy(at).setY(at.y + 0.0015);
-    m.scale.setScalar(r);
-    this.scene.add(m);
-    this.slicks.push({ m, r, t: life });
-  }
+  // a slick of soap where a squirt landed: slippery underfoot for `life` s
+  slick(at, r = 0.05, life = 5) { this.slicks.push({ m: this.soap.lay(at, r), r, t: life }); }
 
   // the Soap Dispenser's bubble trap: a big bubble that drifts after the jelly (see update), and a
   // target (enemies.addProxy) your attacks pop; its Warning is the pink circle under it
@@ -1500,13 +1470,15 @@ export class Elites {
   // so far; it stands for `life` s, then sags (see the beads in update). bead: the one piping's
   // bead it belongs to ({ hit }: it hurts once a piping)
   bead(a, to, bead, life, yaw) {
-    const m = this.beadFree.pop() || this.fx.piece(this.beadGeo, this.fx.chunkMat);
+    const m = this.beadFree.pop() || this.fx.piece(this.beadGeo, this.creamMat);
     m.visible = true; m.scale.setScalar(0);
-    m.userData.color.set(LOOK.color('whipper-bead', '#f8ecff')).multiplyScalar(LOOK.num('whipper-bead-bright', 1.8)); m.userData.opacity = 1;
+    this.creamTint(m); m.userData.opacity = 1;
     const b = { m, a, to, u: 0, yaw, t: 0, life, bead };
     this.beads.push(b);
     return b;
   }
+
+  creamTint(m) { m.userData.color.set(LOOK.color('cream-lit', '#fff3e2')).convertSRGBToLinear().multiplyScalar(LOOK.num('cream-bright', 0.62)); }
 
   wreath(source) {
     let m = this.wreathPool.find(m => !m.parent);
@@ -2255,7 +2227,7 @@ export class Elites {
             }
           } else { e.clearTele(); e.springYV += 1.4; e.locked = false; e.state = 'idle'; e.cool = 1.8; }
         }
-        if (Math.random() < dt * (lowHp ? 6 : 3)) this.fx.puff(e.base.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.02, 0.1, (Math.random() - 0.5) * 0.02)), 0xffffff, 0.008, 0.8);   // steam wisps
+        if (Math.random() < dt * (lowHp ? 6 : 3)) this.steam(this._wisp.copy(e.base).add(this._go.set((Math.random() - 0.5) * 0.02, 0.1, (Math.random() - 0.5) * 0.02)), 0, 0.05, 0, 0.022, 1.1, e.base.y, 0, 0.6);   // steam wisps
       }
 
       // ---------------------------------------------------------- kettle
@@ -2678,8 +2650,8 @@ export class Elites {
             M.lever.rotation.z = -0.3;
             gauges(0.8 + Math.sin(e.t * 12) * 0.1);
             e.holder.updateMatrixWorld(true);
-            const from = M.tip.getWorldPosition(this._mid), to = tip.setY(tip.y + PI.height * 0.8), st = (this.stream ||= this.fx.piece(this.streamGeo, this.fx.chunkMat));
-            st.visible = true; st.userData.color.set(LOOK.color('whipper-bead', '#f8ecff')).multiplyScalar(LOOK.num('whipper-bead-bright', 1.8)); st.userData.opacity = 1;
+            const from = M.tip.getWorldPosition(this._mid), to = tip.setY(tip.y + PI.height * 0.8), st = (this.stream ||= this.fx.piece(this.streamGeo, this.creamMat));
+            st.visible = true; this.creamTint(st); st.userData.opacity = 1;
             st.position.copy(from); st.lookAt(to);
             const w = PI.height * 0.16 * (1 + Math.sin(e.t * 40) * 0.15);
             st.scale.set(w, w, from.distanceTo(to));
@@ -3740,12 +3712,10 @@ export class Elites {
     // soap slicks: standing in one, you slip
     for (const p of this.slicks) {
       p.t -= dt;
-      p.m.scale.setScalar(p.r * Math.min(1, p.t * 2, (5 - p.t) * 8 + 0.2));
-      const edge = p.m.children[0].material;
-      edge.opacity = 0.35 + Math.sin(performance.now() / 200) * 0.1;
+      p.m.userData.opacity = Math.min(1, p.t * 3);
       const d = Math.hypot(P.x - p.m.position.x, P.z - p.m.position.z);
       if (d < p.r && Math.abs(P.y - p.m.position.y) < 0.02 && player.grounded) bus.emit('status_applied', { targetId: PLAYER, status: 'slip', duration: 0.35 });
-      if (p.t <= 0) this.scene.remove(p.m);
+      if (p.t <= 0) this.soap.lift(p.m);
     }
     this.slicks = this.slicks.filter((p) => p.t > 0);
 
@@ -3813,18 +3783,20 @@ export class Elites {
     this.steams = this.steams.filter((b) => !b.done);
     this._billows?.update(dt, pc, juice.calm || this.fx.reducedMotion.matches);   // (after all that makes a wisp this frame)
 
-    // scalding puddles
+    // scalding puddles, steaming
+    this.coffee.tick(dt); this.soap.tick(dt);
     let scalded = false;
     for (const p of this.puddles) {
       p.t -= dt;
-      p.m.scale.setScalar(p.r * Math.min(1, p.t * 2));
+      const u = p.m.userData; u.opacity = Math.min(1, p.t * 3); u.extra = Math.max(0, u.extra - dt * 2);   // (it fades where it lies: as long as it scalds it shows, at its full size)
       const d = Math.hypot(P.x - p.m.position.x, P.z - p.m.position.z);
       if (d < p.r && Math.abs(P.y - p.m.position.y) < 0.02 && player.grounded) { scalded = true; bus.emit('damage_taken', { targetId: PLAYER, amount: CONTENT.elites.mug.skills.coffee.drain * dt, source: 'coffee', drain: true }); bus.emit('status_applied', { targetId: PLAYER, status: 'slow', duration: 0.3 }); }
-      if (p.t <= 0) this.scene.remove(p.m);
+      if (p.t > 0.4) for (let n = this.wisps(dt, 2.5); n > 0; n--) { const B = this.billows, a = B.rand() * 6.283, d = p.r * 0.7 * B.rand(); this.steam(this._wisp.copy(p.m.position).add(this._go.set(Math.cos(a) * d, 0.002, Math.sin(a) * d)), 0, 0.03, 0, 0.022, 1.3, p.m.position.y, 0.2, 0.3); }   // it steams
+      if (p.t <= 0) this.coffee.lift(p.m);
     }
     // the jelly answers the scald: steam and a sizzle off it, a few times a second while it stands in one
     this.scaldT = scalded ? (this.scaldT || 0) - dt : 0;
-    if (scalded && this.scaldT <= 0) { this.scaldT = 0.25; this.fx.puff(P, 0xffffff, 0.015, 0.4); this.fx.impact(P, hostile('mug'), 0.008, 3); sfx.scald(); }
+    if (scalded && this.scaldT <= 0) { this.scaldT = 0.25; this.steam(P, 0, 0.12, 0, 0.03, 0.6, P.y, 0.3, 0.8); this.fx.impact(P, hostile('mug'), 0.008, 3); sfx.scald(); }
     this.puddles = this.puddles.filter((p) => p.t > 0);
   }
 }

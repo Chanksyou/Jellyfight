@@ -857,3 +857,17 @@ story('elites/mug-model-is-light', {
     return ok(bytes < 0.6e6, { mb: +(bytes / 1e6).toFixed(3), verts });
   },
 });
+
+story('elites/coffee-scalds-as-far-and-as-long-as-it-shows', {
+  about: 'A coffee puddle keeps its full size until it stops scalding and fades where it lies, and it is coffee, not the circle that warned of it.',
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); step(30); },
+  play() {
+    const { run, player, GAME, APT } = G(), E = run.elites, P = holdJelly(), hurts = []; offs.push(bus.on('damage_taken', (d) => d.source === 'coffee' && hurts.push(d)));
+    E.puddle(P.position.clone(), 0.045, 1); const p = E.puddles[0], m = p.m; step(20); GAME.render();
+    const drawn = !!m.parent && m.material.uniforms.uCrema && !(m.material instanceof TeleMaterial), full = m.scale.x === p.r && m.userData.opacity === 1;
+    step(30); const late = { scale: m.scale.x, opacity: +m.userData.opacity.toFixed(2), left: +p.t.toFixed(2) }, before = hurts.length; step(1); const still = hurts.length > before;
+    step(20); const gone = !m.parent && !E.puddles.length, n = hurts.length; step(5);
+    const broken = APT.renderer.info.programs.filter((x) => x.diagnostics && !x.diagnostics.runnable).length;
+    return ok(drawn && full && late.scale === p.r && late.opacity > 0.3 && still && gone && hurts.length === n && !broken, { drawn: !!drawn, full, late, still, gone, broken });
+  },
+});
