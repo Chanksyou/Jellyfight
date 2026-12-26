@@ -21,6 +21,10 @@ fbStory('arrives', 'At the end of the night the sea goes out and stays out, one 
   const B = bellFight(), P = G().player.position, tide = B.tide; return ok(B.kind === 'farbell' && G().run.phase === 'boss' && hypot(P.x, P.z) < ARENA && abs(P.y - B.y0) < 0.02 && tide.y === B.y0, { at: P.toArray().map(r3), y0: r3(B.y0) });
 });
 
+fbStory('fight-boss-goes-straight-to-it', 'The dev tools\' Fight boss, picked on the strand, starts a new run with the sea already going out.', () => {
+  fresh({ elites: false }); const { run } = G(), pick = run.bossChoices().find((p) => p.world === 'coast'); if (!pick) return ok(false, { pick }); run.startBossFight(pick); const intro = run.phase; step(60 * 14, () => run.phase === 'boss' && run.boss); return ok(intro === 'intro' && run.boss?.kind === 'farbell' && run.boss.tide.on, { intro, boss: run.boss?.kind });
+});
+
 fbStory('every-attack-warns', 'Each of its attacks shows a floor shape with a volume over it, the two filling together (what it and the crowd throw is Shots), builds no shader, and leaves no Warning behind.', () => {
   const out = {}, bad = [];
   for (const [name, a] of Object.entries(EVERY_ATTACK.coast.farbell)) { const r = out[name] = checkAttack('farbell', name, a); if (!(r.shown && (a.is === 'shot' || r.filling) && r.gone && r.newShaders === 0)) bad.push(name); }
