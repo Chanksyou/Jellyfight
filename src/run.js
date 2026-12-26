@@ -407,6 +407,7 @@ export class Run {
     const beaten = new Set((M?.eliteLog || []).map(([kind]) => kind));
     // the Deep End's Pressures (depth.js): read once as the run begins, then carried with it; Depth 0 is {}
     this.pressures = this.carry ? cleanSet(this.carry.pressures) : runPressures(this.carry?.jelly || startingJelly(), { easy: easyChosen(), firstRun: FirstRun.forStage(s).active });
+    if (this.wild) { const { badNight, ...rest } = this.pressures; this.pressures = rest; }   // the new world's Bosses have no Bad Night (content/bosses.kdl): it would be Depth, and score, for nothing
     this.depth = depthOf(this.pressures);   // the run's Depth: its score and Pearls are worth depthBonus(depth) (score.js)
     this.depthPearls = 0;             // the fraction of a Pearl the Depth bonus has carried to the next award
     this.deepWin = null;              // what a full win changed in the Deep End (depth.js deepWin), for the end screen
@@ -2841,6 +2842,7 @@ export class Run {
     this.bossTime = this.t - (this.bossStartT ?? this.t);
     this.fightLine = this.boss.fightLine?.(this.bossTime) ?? null;   // (before it remembers this one: the best it beat)
     if (!this.dev) this.boss.remember?.(this.bossTime, this.depth, this.easy);   // (the Encore remembers its wins and their Ticket stubs: encore-memory.js)
+    if (!this.nextAct) this.settleWin();   // before the ending, which can take 20 s: a page closed during it keeps what the win opened
     if (!this.boss.outro) this.tpc.fight = null;   // back to the player's own view (a Boss with an `outro` keeps its own till that's over)
     this.tpc.dropKeep();
     const still = juice.calm || this.fx.reducedMotion?.matches;   // the device asks for reduced motion: no slow motion or shake
@@ -2879,11 +2881,9 @@ export class Run {
   won() {
     if (this.phase === 'dead') return;   // lingering damage can end the run before the delayed victory callback
     if ((this.ui.open && !this.ui.closing) || this.pendingLevels > 0) { this.later(() => this.won(), 250); return; }   // (a pick still open finishes first)
-    this.finishChallengeBoss();
     this.phase = 'won';
     this.forget();
-    this.settleDeep();
-    if (!this.nextAct && this.bossWon && !this.challenges.awarded) this.newAchievements.push(...awardAchievements(this.challenges, true, this.dev));
+    this.settleWin();
     if (!this.dev) markPlayed();
     this.bossDeadT = false;
     this.collectAll = false;
@@ -2891,6 +2891,13 @@ export class Run {
     this.hud.setBoss(null);
     if (document.pointerLockElement) document.exitPointerLock();
     this.victory.begin(() => this.endRun(`${icon('trophy')} Run complete`, '', 'Play again from act 1', { parts: true }));
+  }
+
+  // what the last act's Boss beaten opens for good, once
+  settleWin() {
+    this.finishChallengeBoss();
+    this.settleDeep();
+    if (!this.nextAct && this.bossWon && !this.challenges.awarded) this.newAchievements.push(...awardAchievements(this.challenges, true, this.dev));
   }
 
   // the Deep End (depth.js): a full win from act 1 (the Achievements' bar: all four Bosses, no dev tools), not a dev run and
