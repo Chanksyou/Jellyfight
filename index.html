@@ -107,7 +107,7 @@
   function again() {
     if (E.done) return;
     var urls = [location.href.split('#')[0]], gone = false;
-    document.querySelectorAll('link[rel=modulepreload]').forEach(function (l) { if (l.href.indexOf(location.origin + '/') === 0) urls.push(l.href); });
+    document.querySelectorAll('link[rel=modulepreload], script[type=module]').forEach(function (l) { var u = l.href || l.src; if (ours(u)) urls.push(u); });
     function go() { if (!gone && !E.done) { gone = true; E.reload(); } }
     setTimeout(go, 8000);
     Promise.all(urls.map(function (u) { return fetch(u, { cache: 'reload' }).catch(function () {}); })).then(go);
@@ -126,7 +126,7 @@
     if (!said) return;
     said.textContent = "Jelly Run couldn't load. Tap to try again.";
     box.style.cursor = 'pointer';   // (an iPhone sends no click for a tap on plain text)
-    box.addEventListener('click', again);
+    box.addEventListener('click', function () { said.textContent = 'Trying again…'; again(); }, { once: true });
   };
   // only the game's own files: an extension's or an in-app browser's script failing doesn't stop the game
   function ours(url) { return !!url && url.indexOf(location.origin + '/') === 0 && /\/(src|vendor)\//.test(url); }

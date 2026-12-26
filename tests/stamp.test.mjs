@@ -107,6 +107,8 @@ test('code that can\'t start reports itself, reloads once, then asks for a tap',
   const { page, close, pages } = await open((f) => f === 'index.html' ? away : f === 'stamp.json' ? JSON.stringify(now.stamp) : f === 'src/experiments.js' ? 'export const EXPERIMENTS = {};' : undefined);
   await until('the tap line', () => page.evaluate(() => /Tap to try again/.test(document.querySelector('#loading p')?.textContent)).catch(() => false));
   assert.equal(pages(), 3, 'one fetch past the cache and one reload');
+  assert.equal(site.asked.filter((f) => f === now.named.get('src/boot.js').slice(2)).length, 3, 'the entry file is fetched again too, not only the preloaded ones');
+  await until('both loads to say so', () => site.posts.length >= 6);
   const errors = site.posts.filter(([to]) => to === 'api/errors').map(([, b]) => b), visits = site.posts.filter(([to]) => to === 'api/visits').map(([, b]) => b);
   assert.equal(errors.length, 2);
   assert.match(errors[0].msg, /worldOf/);
@@ -114,7 +116,7 @@ test('code that can\'t start reports itself, reloads once, then asks for a tap',
   assert.deepEqual(visits.map((b) => [b.id, b.last]).sort(), errors.flatMap((b) => [[b.visit, 'code never started'], [b.visit, 'left before the code started']]).sort());
   assert.equal(await best(page), '{"score":123}');
   assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('loading')).cursor), 'pointer', 'an iPhone sends no click for a tap without it');
-  await page.mouse.click(50, 50);
+  await page.mouse.click(50, 50); await page.mouse.click(50, 50);
   await until('the tap to reload', () => pages() >= 5);
   await close();
 });
@@ -122,7 +124,7 @@ test('code that can\'t start reports itself, reloads once, then asks for a tap',
 test('someone else\'s script failing first doesn\'t stop the game or make a tap reload it', { timeout: 60000 }, async () => {
   const foreign = now.html.replace('<script type="importmap">', `<script>throw new ReferenceError("Can't find variable: _AutofillCallbackHandler");</script><script src="/not-ours.js"></script>$&`);
   const { page, close, pages } = await open((f) => f === 'index.html' ? foreign : f === 'stamp.json' ? JSON.stringify(now.stamp) : f.startsWith('assets/apartment') ? HOLD : undefined);
-  await until('the game\'s code to run', () => page.evaluate(() => window.JF_EARLY.done));
+  await until('the game\'s code to run', () => page.evaluate(() => window.JF_EARLY?.done));
   await page.mouse.click(50, 50);
   await new Promise((r) => setTimeout(r, 1500));
   assert.equal(pages(), 1);
