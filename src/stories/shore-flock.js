@@ -36,6 +36,18 @@ story('shore/flock-settles-and-feeds', {
   },
 });
 
+story('shore/flock-forgets-a-landing-broken-off', {
+  about: 'Where the Saltlings were about to land when a night ended, or when they went out of the picture, is forgotten: when they next go up, or come in, they stay up.',
+  shore: true,
+  setup() { night(true); },
+  play() {
+    const F = flock(), landing = () => step(5400, (i) => (ask(F, i), F.state === 'up' && F.landing)) < 5400, up = () => step(60, () => F.state !== 'up');
+    const one = landing(); for (let k = 0; k < 9 && F.state !== 'down'; k++) { F.sleep(); step(10, () => F.state === 'down'); } const p = P(), was = F.state; F.lift(p.x, p.z, 0.5); const lifted = up();
+    const two = landing(); F.state = 'away'; F.clock = 9; F.wait = 0; F.stat.entries = 0; step(600, () => F.stat.entries); const came = up();
+    return ok(one && was === 'down' && lifted === 60 && two && F.stat.entries === 1 && came === 60, { one, was, lifted, two, entries: F.stat.entries, came });
+  },
+});
+
 story('shore/flock-lifts-in-a-wave', {
   about: 'The jelly comes at the Saltlings where they feed: they go up in a wave from its side, all of them within about a second, and it never gets among them.',
   shore: true,
