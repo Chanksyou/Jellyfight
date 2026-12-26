@@ -15,6 +15,11 @@ const NOISE = /* glsl */`
 float hash3(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 float noise3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 e = vec2(0.0, 1.0);
   return mix(mix(mix(hash3(i), hash3(i + e.yxx), f.x), mix(hash3(i + e.xyx), hash3(i + e.yyx), f.x), f.y), mix(mix(hash3(i + e.xxy), hash3(i + e.yxy), f.x), mix(hash3(i + e.xyy), hash3(i + e.yyy), f.x), f.y), f.z); }`;
+// broken plates: how far to the nearest one's middle, how much further to the next (0 on the crack between), and its own number
+const PLATES = /* glsl */`
+vec3 plates(vec2 p) { vec2 i = floor(p), f = fract(p); float a = 9.0, b = 9.0, own = 0.0;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y)); float h = hash3(vec3(i + g, 3.0)); float d = length(g + 0.15 + 0.7 * vec2(h, fract(h * 57.3)) - f); if (d < a) { b = a; a = d; own = fract(h * 17.1); } else if (d < b) b = d; }
+  return vec3(a, b - a, own); }`;
 const END = `#include <tonemapping_fragment>\n#include <colorspace_fragment>\ngl_FragColor.a = a; }`;
 
 // the Underbell's Kept's own shape, and ARMS long arms more (part 3: how far along; x: which side of it, y: which of them)
@@ -75,22 +80,37 @@ export class WornLooks {
           { vec3 to = uJ + vec3(0.0, 0.05, 0.0) - cameraPosition; float t = clamp(dot(-vEye, to) / dot(to, to), 0.0, 1.0); ivec2 q = ivec2(gl_FragCoord.xy) & 1; if (0.8 * smoothstep(0.15, 0.07, distance(-vEye, to * t)) * step(t, 0.95) > (float(q.x ^ q.y) * 2.0 + float(q.y) + 0.5) * 0.25) discard; }      // (what stands before the jelly thins out, as the shell does)
           gl_FragColor = vec4(c * uGlow * a, a);
           ${END}` }), 3);
-    // on the ground. iAt: x, y, z, yaw; iBig: half as wide, half as long, how far it has run out (0..1), how much of it is left (0..1); iKind: which, its own number
+    // on the ground. iAt: x, y, z, yaw; iBig: half as wide, half as long, how far it has run out (0..1), how much of it is left (0..1); iKind: which (ice: 0.4 more as it cools), its own number
     const quad = () => { const q = new THREE.PlaneGeometry(2, 2, 1, 14).rotateX(-Math.PI / 2); return q; }, f = quad(); this.fAt = each(f, 'iAt', FLOORS, 4); this.fBig = each(f, 'iBig', FLOORS, 4); this.fKind = each(f, 'iKind', FLOORS, 2); this.fTint = each(f, 'iTint', FLOORS, 3);
     this.floors = new THREE.InstancedMesh(f, new THREE.ShaderMaterial({
-      name: 'what the worn jellies leave on the ground', ...OVER, polygonOffset: true, polygonOffsetFactor: -1, uniforms: { uT },
-      vertexShader: `#include <common>\n#include <logdepthbuf_pars_vertex>\nattribute vec4 iAt, iBig; attribute vec2 iKind; attribute vec3 iTint; varying vec2 vQ, vM; varying vec4 vBig; varying vec3 vTint; flat varying vec2 vKind;
-        void main() { vQ = position.xz; vM = position.xz * iBig.xy; vBig = iBig; vKind = iKind; vTint = iTint; float c = cos(iAt.w), s = sin(iAt.w); vec4 mvPosition = viewMatrix * vec4(iAt.x + c * vM.x + s * vM.y, iAt.y, iAt.z - s * vM.x + c * vM.y, 1.0); mvPosition.xyz *= 0.997; gl_Position = projectionMatrix * mvPosition;\n#include <logdepthbuf_vertex>\n}`,
-      fragmentShader: `#include <common>\n#include <logdepthbuf_pars_fragment>\n${NOISE}\nuniform float uT; varying vec2 vQ, vM; varying vec4 vBig; varying vec3 vTint; flat varying vec2 vKind;
+      name: 'what the worn jellies leave on the ground', ...OVER, polygonOffset: true, polygonOffsetFactor: -1, uniforms: { uT, uJ, uIce: { value: new THREE.Color(LOOK.color('stillclaw-worn-ice-white', '#cfe2ea')) }, uHot: { value: new THREE.Color(LOOK.color('hostile-stillclaw', '#ff7a00')) } },
+      vertexShader: `#include <common>\n#include <logdepthbuf_pars_vertex>\nattribute vec4 iAt, iBig; attribute vec2 iKind; attribute vec3 iTint; varying vec2 vQ, vM, vLean; varying vec4 vBig; varying vec3 vTint, vFrom; flat varying vec2 vKind;
+        void main() { vQ = position.xz; vM = position.xz * iBig.xy; vBig = iBig; vKind = iKind; vTint = iTint; float c = cos(iAt.w), s = sin(iAt.w); vec4 mvPosition = viewMatrix * vec4(iAt.x + c * vM.x + s * vM.y, iAt.y, iAt.z - s * vM.x + c * vM.y, 1.0); vec3 e = cameraPosition - iAt.xyz - vec3(c * vM.x + s * vM.y, 0.0, c * vM.y - s * vM.x); vLean = vec2(c * e.x - s * e.z, s * e.x + c * e.z) / max(0.05, e.y); vFrom = -e;   // (how slantwise it is seen, across and along: what lies deeper shifts)
+          mvPosition.xyz *= 0.997; gl_Position = projectionMatrix * mvPosition;\n#include <logdepthbuf_vertex>
+          if (iKind.x > 0.5 && iKind.x < 1.5 && iKind.x < 1.4) {      // (ice running out: the blow heaves the pan's plates up over it, stillclaw-dread.js, so it is judged by where a plate would hide it)
+            vec4 near_ = projectionMatrix * viewMatrix * vec4(cameraPosition - e * (1.0 - min(0.5, 0.125 * (1.4 - iKind.x) / max(0.05, e.y))), 1.0); gl_Position.z = near_.z / near_.w * gl_Position.w;
+            #ifdef USE_LOGARITHMIC_DEPTH_BUFFER
+              vFragDepth = 1.0 + near_.w;
+            #endif
+          }
+        }`,
+      fragmentShader: `#include <common>\n#include <logdepthbuf_pars_fragment>\n${NOISE}${PLATES}\nuniform float uT; uniform vec3 uIce, uHot, uJ; varying vec2 vQ, vM, vLean; varying vec4 vBig; varying vec3 vTint, vFrom; flat varying vec2 vKind;
         void main() {
           #include <logdepthbuf_fragment>
           float a = 0.0, r = length(vQ), left = vBig.w, n = noise3(vec3(vM * 34.0, vKind.y * 9.0)), m = noise3(vec3(vM * 90.0, vKind.y * 5.0 + 2.0)); vec3 c = vec3(0.0);
           if (vKind.x < 0.5) {           // embers: a black crust with fire in its cracks, licking inward from the rim
             float rag = r + (n - 0.5) * 0.22, in_ = smoothstep(1.0, 0.86, rag), lick = noise3(vec3(vM * 26.0, uT * 1.7 + vKind.y)), hot = smoothstep(0.38, 0.72, lick) * (0.55 + 0.45 * m) + smoothstep(0.62, 0.95, rag) * 0.7;
             a = in_ * mix(0.0, 0.86, smoothstep(0.0, 0.25, left)); c = mix(vec3(0.03, 0.012, 0.01), mix(vTint, vec3(1.0, 0.82, 0.45), smoothstep(0.6, 1.3, hot)) * 1.5, min(1.0, hot) * smoothstep(0.0, 0.45, left)) * a;
-          } else if (vKind.x < 1.5) {    // ice: clear blue glass, white at its edges and in its cracks, running out from the crab
-            float run = (vQ.y * 0.5 + 0.5), edge = abs(vQ.x) + (n - 0.5) * 0.28, in_ = smoothstep(1.0, 0.9, edge) * smoothstep(vBig.z + 0.005, vBig.z - 0.02, run) * smoothstep(0.0, 0.02, run), web = smoothstep(0.05, 0.0, abs(n - 0.5)) + 0.6 * smoothstep(0.04, 0.0, abs(m - 0.5)), front = smoothstep(vBig.z - 0.10, vBig.z, run) * step(vBig.z, 0.995);
-            a = in_ * (0.42 + 0.25 * smoothstep(0.6, 0.95, edge) + 0.3 * web + 0.4 * front) * smoothstep(0.0, 0.3, left); c = (vTint * vec3(0.55, 0.85, 1.1) * (0.40 + 0.6 * smoothstep(0.6, 0.95, edge)) + vec3(0.6, 0.85, 1.0) * (0.42 * web + front)) * a;
+          } else if (vKind.x < 1.5) {    // ice: clear and dark, broken into plates; white where it is cracked and along its broken rim. It cuts only while it runs out, and its rim and cracks burn then; after that it is only cold, and slippery
+            float ran = vBig.z, cold = (vKind.x - 1.0) / 0.4, run = vQ.y * 0.5 + 0.5; vec2 at = vM + vKind.y * 3.1; vec3 top = plates(at * 17.0), low = plates((at - vLean * 0.022) * 27.0 + 40.0), chip = plates(at * 52.0 + 9.0);
+            float edge = abs(vQ.x) + (top.z - 0.5) * 0.24 + (chip.z - 0.5) * 0.14, in_ = smoothstep(1.0, 0.985, edge) * step(run, ran - 0.04 * top.z * step(ran, 0.999)) * smoothstep(0.0, 0.015, run - 0.02 * chip.z), front = smoothstep(ran - 0.16, ran, run) * step(ran, 0.999);
+            float crack = smoothstep(0.075, 0.015, top.y + (n - 0.5) * 0.05), hair = smoothstep(0.045, 0.0, chip.y) * smoothstep(0.55, 0.8, n), deep = smoothstep(0.12, 0.0, low.y), frost = smoothstep(0.60, 0.97, edge) * (0.45 + 0.9 * m), air = smoothstep(0.30, 0.22, chip.x) * step(0.86, chip.z) * step(edge, 0.8);
+            vec2 tip = (vec2(top.z, fract(top.z * 7.7)) - 0.5) * 0.55; float shine = pow(max(0.0, 1.0 - length(vLean * 0.8 + vec2(0.25, -0.5) + tip)), 6.0);
+            float hot = (1.0 - cold) * (0.55 + 0.45 * front), white = min(1.0, crack * 0.75 + hair * 0.4 + frost * 0.75 + air * 0.35 + front * 0.6);
+            a = in_ * max(0.58, white) * smoothstep(0.0, 0.3, left);
+            { vec3 to = uJ + vec3(0.0, 0.035, 0.0) - cameraPosition; a *= 1.0 - (1.0 - cold) * smoothstep(0.085, 0.05, distance(vFrom, to * min(1.0, dot(vFrom, to) / dot(to, to)))); }      // (drawn over the plates while it burns, but never over the jelly)
+            c = mix(vTint * vec3(0.10, 0.15, 0.19) * (0.6 + 0.8 * top.z) + vec3(0.12, 0.20, 0.25) * deep * 0.7, uIce * (0.50 + 0.35 * m), white) + uIce * shine * 0.9;
+            c = (c + uHot * hot * (1.3 * smoothstep(0.80, 0.97, edge) + 1.1 * crack + 0.9 * front * m)) * a;
           } else if (vKind.x < 2.5) {    // poison: a thick skin, bubbles rising and bursting in it
             float rag = r + (noise3(vec3(vQ * 3.0, vKind.y + uT * 0.25)) - 0.5) * 0.26, in_ = smoothstep(1.0, 0.92, rag); vec2 cell = floor(vM * 26.0), f = fract(vM * 26.0) - 0.5; float own = hash3(vec3(cell, vKind.y + 1.0)), life = fract(uT * (0.5 + own) + own * 7.0), b = length(f - (own - 0.5) * 0.4) / (0.10 + 0.32 * life), bub = own > 0.45 ? smoothstep(1.0, 0.85, b) * (0.35 + 0.9 * smoothstep(0.55, 0.95, b)) * (1.0 - smoothstep(0.9, 1.0, life)) : 0.0;
             a = in_ * 0.72 * smoothstep(0.0, 0.2, left); c = (vTint * (0.16 + 0.34 * noise3(vec3(vM * 15.0, uT * 0.5)) + 0.6 * smoothstep(0.80, 0.94, rag)) + (vTint + 0.25) * bub) * a;
@@ -125,7 +145,7 @@ export class WornLooks {
     this.lying = []; this.flying = []; this.spare = { floor: [], line: [] };
   }
   // on the ground at (x, y, z): `wide` and `long` are half its size (m); it lasts `life` s. run: how far out it is (0..1), set by whoever laid it
-  floor(kind, x, y, z, yaw, wide, long, life, color) { const o = this.lying.length < FLOORS ? this.spare.floor.pop() || {} : this.lying.shift(); Object.assign(o, { kind, x, y, z, yaw, wide, long, life, color, t: 0, run: 1, own: Math.random() * 9 }); this.lying.push(o); return o; }
+  floor(kind, x, y, z, yaw, wide, long, life, color) { const o = this.lying.length < FLOORS ? this.spare.floor.pop() || {} : this.lying.shift(); Object.assign(o, { kind, x, y, z, yaw, wide, long, life, color, t: 0, run: 1, cold: 0, was: -1, own: Math.random() * 9 }); this.lying.push(o); return o; }
   line(kind, a, b, wide, life, color) { const o = this.flying.length < LINES ? this.spare.line.pop() || { a: V(), b: V(), v: V() } : this.flying.shift(); o.a.copy(a); o.b.copy(b); o.v.set(0, 0, 0); Object.assign(o, { kind, wide, life, color, t: 0, own: Math.random() * 9 }); this.flying.push(o); return o; }
   bell(i, at, q, size, end, color, shown, lit, strain, struck, broken, sx = 0, sz = 0) {
     _m.compose(at, q, _s.setScalar(size)); this.bells.setMatrixAt(i, _m); color.toArray(this.tint.array, i * 3); end.toArray(this.end.array, i * 3); this.how.setXYZW(i, shown, lit, strain, struck); this.more.setXYZW(i, broken, i, sx, sz);
@@ -133,7 +153,7 @@ export class WornLooks {
   update(dt) {
     this.uT.value = this.t += dt; let n = 0; const keep = (l, spare) => { let k = 0; for (const o of l) { o.t += dt; if (o.t < o.life) l[k++] = o; else spare.push(o); } l.length = k; };
     keep(this.lying, this.spare.floor); keep(this.flying, this.spare.line);
-    for (const o of this.lying) { this.fAt.setXYZW(n, o.x, o.y, o.z, o.yaw); this.fBig.setXYZW(n, o.wide, o.long, o.run, min(1, (o.life - o.t) / (o.kind === SCORCH ? o.life : 0.6))); this.fKind.setXY(n, o.kind, o.own); o.color.toArray(this.fTint.array, n++ * 3); } this.floors.count = n; n = 0;
+    for (const o of this.lying) { this.fAt.setXYZW(n, o.x, o.y, o.z, o.yaw); if (o.kind === ICE) { if (o.run >= 1 || o.run === o.was) o.cold = min(1, o.cold + dt / 0.5); o.was = o.run; } this.fBig.setXYZW(n, o.wide, o.long, o.run, min(1, (o.life - o.t) / (o.kind === SCORCH ? o.life : 0.6))); this.fKind.setXY(n, o.kind + 0.4 * o.cold, o.own); o.color.toArray(this.fTint.array, n++ * 3); } this.floors.count = n; n = 0;
     for (const o of this.flying) { o.a.addScaledVector(o.v, dt); o.b.addScaledVector(o.v, dt); o.a.toArray(this.lA.array, n * 3); o.b.toArray(this.lB.array, n * 3); this.lIs.setXYZW(n, o.wide, o.kind, max(0, 1 - o.t / o.life) ** 0.5, o.own); o.color.toArray(this.lTint.array, n++ * 3); } this.lines.count = n;
     for (const a of [this.tint, this.how, this.more, this.end, this.bells.instanceMatrix, this.fAt, this.fBig, this.fKind, this.fTint, this.lA, this.lB, this.lIs, this.lTint]) a.needsUpdate = true;
   }

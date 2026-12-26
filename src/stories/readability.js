@@ -1,4 +1,5 @@
 // Stories: keeping a crowded fight readable. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
+import * as THREE from 'three';
 import { bus } from '../events.js';
 import { G, V, fresh, ok, spawn, step, story, tp } from './kit.js';
 import { LOOK } from '../look.js';
@@ -66,17 +67,17 @@ story('readability/new-effect-pieces-start-small', {
 });
 
 story('readability/floor-marks-have-shapes', {
-  about: 'The harmless marks left on the floor are painted shapes, not flat discs: a splash, a scorch, an ink blot and dust each show their own cell of one sheet painted at startup (one image for all, never read back: that stalls a page on a GPU canvas), an unknown shape falls back to the splash, and a reused mark takes its new shape.',
+  about: 'The harmless marks left on the floor are painted shapes, not flat discs: a splash, a scorch, an ink blot, dust and drying slime each show their own cell of one sheet painted at startup (one image for all, never read back: that stalls a page on a GPU canvas), an unknown shape falls back to the splash, and a reused mark takes its new shape.',
   setup() { fresh({ elites: false, bubbles: false, lash: false }); },
   play() {
     const { fx, player } = G(), at = player.position.clone(), seen = {};
-    for (const k of ['splash', 'scorch', 'ink', 'dust', 'nonsense']) { fx.splat(at, 0xffffff, 0.02, k); seen[k] = fx.splats.find((s) => s.alive && s.t === 0 && !Object.values(seen).includes(s)); }
+    for (const k of ['splash', 'scorch', 'ink', 'dust', 'slime', 'nonsense']) { fx.splat(at, 0xffffff, 0.02, k); seen[k] = fx.splats.find((s) => s.alive && s.t === 0 && !Object.values(seen).includes(s)); }
     const mats = Object.values(fx.splatMats), image = mats[0].map.image;
-    const shapes = ['splash', 'scorch', 'ink', 'dust'].map((k) => seen[k].m.material === fx.splatMats[k]);
+    const shapes = ['splash', 'scorch', 'ink', 'dust', 'slime'].map((k) => seen[k].m.material === fx.splatMats[k]);
     fx.splats.forEach((s) => { s.alive = false; });   // the next mark reuses the first free piece: the splash
     fx.splat(at, 0xffffff, 0.02, 'ink');
     const reused = fx.splats.find((s) => s.alive) === fx.splats.find((s) => s.m.material === fx.splatMats.ink && s.alive) && fx.splats.find((s) => s.alive).m.material === fx.splatMats.ink;
-    return ok(shapes.every(Boolean) && mats.every((m) => m.map.image === image) && new Set(mats.map((m) => m.map.offset.x + ',' + m.map.offset.y)).size === 4
+    return ok(shapes.every(Boolean) && mats.every((m) => m.map.image === image) && new Set(mats.map((m) => m.map.offset.x + ',' + m.map.offset.y)).size === 5
       && seen.nonsense.m.material === fx.splatMats.splash && reused, { shapes });
   },
 });
@@ -88,5 +89,18 @@ story('readability/warnings-glow-from-look-css', {
     const floor = new TeleMaterial('#ff3a3a').uniforms.uGlow.value, volume = new VolumeMaterial('#ff3a3a').uniforms.uGlow.value;
     const want = { floor: LOOK.num('warning-floor-glow', -1), volume: LOOK.num('warning-volume-glow', -1) };
     return ok(floor === want.floor && volume === want.volume && floor > 1 && floor < 1.7 && volume > 1 && volume < 1.5, { floor, volume, want });
+  },
+});
+
+story('readability/harmless-slime-is-dull-and-your-acid-is-cool', {
+  about: "Colour says whose it is: the slime a horsehair worm bursts out of never hurts, so it is a dull, drying skin (its own floor mark, hardly any colour in it), and every colour of the jelly's own acid is a cool green, away from the lime the Clog and the Firefly hurt with.",
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); },
+  play() {
+    const { fx, enemies, player } = G(), hsl = (c) => new THREE.Color(c).getHSL({}, THREE.SRGBColorSpace);
+    spawn('roach', player.position.clone().add(V(0, 0, -0.4)), { still: true });
+    enemies.burst(enemies.list.at(-1), { radius: 0.05, dmg: 0 });
+    const slime = fx.splats.find((s) => s.alive && s.m.material === fx.splatMats.slime), gore = ['worm-gore', 'worm-gore-puff'].map((k) => hsl(LOOK.color(k)).s);
+    const acid = ['deep', 'bright', 'drop', 'drop-glow', 'spot', 'fizz', 'goo'].map((k) => +hsl(LOOK.color('acid-' + k)).h.toFixed(3));
+    return ok(!!slime && gore.every((x) => x < 0.25) && acid.every((h) => h > 0.38 && h < 0.5), { slime: !!slime, gore, acid });
   },
 });

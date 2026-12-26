@@ -77,9 +77,9 @@ export function showKill(fx, isBurning, { targetId, type, pos, floor: flyHeight,
     // one hero prop (shell/pushpin/eyes) bobs on top of the puddle before sinking last
     fx.acid.melt(body, floor);
     fx.acid.drops(pos, big ? 10 : 6, 0.25, floor, r * 0.25);
-    fx.splat(pos.clone().setY(floor), LOOK.color('acid-spot', '#3aff00'), r * 1.5);
-    fx.puff(pos, 0x9ab08a, r * 1.8, 0.6);
-    if (remains) fx.deaths.ejectParts(remains, { mode: 'float-sink', dir, count: 1, splatColor: LOOK.color('acid-spot', '#3aff00') });
+    fx.splat(pos.clone().setY(floor), LOOK.color('acid-spot', '#1ce58a'), r * 1.5);
+    fx.puff(pos, 0x8fb0a2, r * 1.8, 0.6);
+    if (remains) fx.deaths.ejectParts(remains, { mode: 'float-sink', dir, count: 1, splatColor: LOOK.color('acid-spot', '#1ce58a') });
     sfx.acidMelt(big);
   } else if (blown) {
     // finished by wind: tumbles off along the gust while lightweight parts peel into the slipstream

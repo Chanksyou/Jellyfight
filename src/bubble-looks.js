@@ -27,7 +27,7 @@ const C = (hex) => new THREE.Color(hex);
 const COL = {
   bolt: C(0xffe640), spark: C(0xfff8c0),
   frost: C(0x6ad0ff), snow: C(0xe8f8ff),
-  acid: C(0x5aff1a), drip: C(0x3aff00), fume: C(0xb8ff8a),
+  acid: C(LOOK.color('acid-goo', '#28f08c')), drip: C(LOOK.color('acid-spot', '#1ce58a')), fume: C(LOOK.color('acid-fizz', '#a8ffd4')),
   wisp: [C(0xffffff), C(0xbfe6ff)],
   glitter: [C(0xff2ab0), C(0xffc81a), C(0x2ae0ff), C(0xb04aff), C(0x6aff6a)],
 };
@@ -49,7 +49,7 @@ export class AcidMaterial extends THREE.ShaderMaterial {
     super({
       uniforms: {
         uTime: { value: 0 }, uSeed: { value: 0 }, uFade: { value: 1 }, uDry: { value: 0 },
-        uDeep: { value: C(LOOK.color('acid-deep', '#1f8a06')) }, uBright: { value: C(LOOK.color('acid-bright', '#b8ff4a')) },
+        uDeep: { value: C(LOOK.color('acid-deep', '#067a4a')) }, uBright: { value: C(LOOK.color('acid-bright', '#5cff9e')) },
       },
       vertexShader: /* glsl */`
         #include <common>
@@ -173,11 +173,11 @@ export class BubbleLooks {
         [ball, lit(0x2a9aff, 0.12), { s: [1.1, 1.1, 2.0] }],   // a faint cold haze (the shard itself is what reads)
       ],
       acid: [
-        [ball, lit(0x5aee10), { name: 'blob' }],
-        [ball, lit(0x1acc00, 0.35), { s: [1.45, 1.45, 1.45] }],
-        [ball, lit(0xc8ff6a), { name: 'bub', s: [0.36, 0.36, 0.36] }],
-        [ball, lit(0x46d80c), { name: 'tail1', s: [0.62, 0.62, 0.8], at: [0, 0, -1.25] }],   // a sloshing tail
-        [ball, lit(0x34b808), { name: 'tail2', s: [0.38, 0.38, 0.55], at: [0, 0, -2.05] }],
+        [ball, lit(0x1ee07c), { name: 'blob' }],
+        [ball, lit(0x00b468, 0.35), { s: [1.45, 1.45, 1.45] }],
+        [ball, lit(0xa8ffd4), { name: 'bub', s: [0.36, 0.36, 0.36] }],
+        [ball, lit(0x18c86c), { name: 'tail1', s: [0.62, 0.62, 0.8], at: [0, 0, -1.25] }],   // a sloshing tail
+        [ball, lit(0x10a85a), { name: 'tail2', s: [0.38, 0.38, 0.55], at: [0, 0, -2.05] }],
       ],
       poison: [   // a darker core seen through a see-through wobbling body, a wet highlight on top
         [ball, lit(PZ.deep), { name: 'core', s: [0.66, 0.66, 0.66] }],
@@ -334,7 +334,7 @@ export class BubbleLooks {
         const ang = k * 0.63 + Math.random() * 0.3;
         glow.emit(pos, k % 3 ? COL.acid : COL.fume, r * 0.7, r * 0.35, 0.5 + Math.random() * 0.25, 1, _v.set(Math.cos(ang) * 0.12, 0.16 + Math.random() * 0.1, Math.sin(ang) * 0.12), 1.3);
       }
-      this.fx.puff(_p.copy(pos).setY(pos.y + r), 0x9ab08a, r * 2.4, 0.6);                      // the sizzle's smoke
+      this.fx.puff(_p.copy(pos).setY(pos.y + r), 0x8fb0a2, r * 2.4, 0.6);                      // the sizzle's smoke
     } else if (el === 'poison') {
       glow.emit(pos, a, r * 4.5, r * 2, 0.2, 0.7);
       for (let k = 0; k < 8; k++) {                                                             // a crown of green drops thrown up and falling
@@ -466,7 +466,7 @@ export class BubbleLooks {
     const glow = this.fx.glow;
     glow.emit(pos, COL.acid, r * 1.2, r * 0.4, 0.2, 0.8);
     for (let k = 0; k < 4; k++) glow.emit(pos, COL.fume, r * 0.25, 0, 0.35, 1, _v.set((Math.random() - 0.5) * 0.06, 0.08 + Math.random() * 0.05, (Math.random() - 0.5) * 0.06), 0.6);
-    this.fx.puff(_p.copy(pos).setY(pos.y + r * 0.5), 0x9ab08a, r * 1.1, 0.45);
+    this.fx.puff(_p.copy(pos).setY(pos.y + r * 0.5), 0x8fb0a2, r * 1.1, 0.45);
     // froth: green bubbles welling up over the bug as the acid eats at it, a drop or two running off
     for (let k = 0; k < 6; k++) glow.emit(_p.copy(pos).add(_v.set((Math.random() - 0.5) * r * 1.6, Math.random() * r * 1.4, (Math.random() - 0.5) * r * 1.6)), k % 2 ? COL.acid : COL.drip, r * 0.18, r * 0.32, 0.3 + Math.random() * 0.2, 0.9, _a.set(0, 0.01, 0));
     if (Math.random() < 0.5) this.fx.acid.drops(_p.copy(pos).setY(pos.y + r), 2, 0.15, pos.y - r * 0.6, r * 0.12);

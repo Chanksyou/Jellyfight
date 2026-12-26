@@ -4,7 +4,8 @@
 import { PLAYER } from '../events.js';
 import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx.js';
 import { CONTENT } from '../content.js';
-import { EVERY_ATTACK, G, checkAttack, fresh, gloam, gloamSpot, ok, record, shownWarnings, startGloam, step, story, tp, noChests, hurtCues } from './kit.js';
+import { FLAKE, PUFF } from '../spray.js';
+import { builds, flung, reach, EVERY_ATTACK, G, checkAttack, fresh, gloam, gloamSpot, ok, record, shownWarnings, startGloam, step, story, tp, noChests, hurtCues } from './kit.js';
 
 const SK = () => CONTENT.elites.gloamwing.skills;
 const hits = (log) => log.filter((d) => d.source === 'gloamwing' && d.targetId === PLAYER);
@@ -177,4 +178,12 @@ gwStory('it-is-cheap-to-draw', 'A whole fight and its healing build no shader, i
   e.cool = 0; for (let k = 0; k < 60 * 16; k++) { step(1); if (k % 5 === 0) look(); if (k % 240 === 0) G().GAME.render(); }
   e.damage(1e6); for (let k = 0; k < 60 * 12; k++) { step(1); if (k % 5 === 0) look(); } G().GAME.render(); let tris = 0; for (const m of M.holder.children) tris += m.geometry.index.count / 3;
   return ok(!bad && far < 0.42 && APT.renderer.info.programs.length === built && M.holder.children.length === 3 && tris < 9500, say({ bad, far, built, now: APT.renderer.info.programs.length, tris }));
+});
+
+gwStory('dust-is-thick-while-it-hurts', "Scales drift down onto a patch of its dust all the while it fills. It bursts in a cloud over the whole patch, not past it, that is gone in under a second; the scales come down slower.", () => {
+  const S = SK().circle, e = startGloam('circle'), B = e.brain, J = G().APT.jungle; let p = null, n = 0, falling = 0, got = null;
+  step(900, () => { p ||= B.puffs[0]; if (!p) return false; if (B.puffs.includes(p)) { falling = flung(n0(p)).filter((q) => q.kind === FLAKE && Math.hypot(q.x - B.home.x - p.x, q.z - B.home.z - p.z) < S.radius).length; n = J.spray.thrown; return false; } got = flung(n).filter((q) => Math.hypot(q.x - B.home.x - p.x, q.z - B.home.z - p.z) < S.radius * 1.0001 && Math.hypot(q.x0 - q.x, q.z0 - q.z) > 1e-4); return true; });
+  function n0(q) { return q.from ??= J.spray.thrown; }
+  const cloud = got.filter((q) => q.kind === PUFF), flakes = got.filter((q) => q.kind === FLAKE), far = Math.max(...cloud.map((q) => reach(q, B.home.x + p.x, B.home.z + p.z))) / S.radius; G().GAME.render(); const built = builds('spray');
+  return ok(built && falling > 20 && cloud.length >= 8 && flakes.length >= 30 && far > 0.7 && far <= 1.0001, say({ built, falling, cloud: cloud.length, flakes: flakes.length, far }));
 });
