@@ -102,10 +102,10 @@ export const ATTACKS = {
     A.places.forEach((q, i) => {
       if (!q) return; const X = f.x * (A.u + swell) + A.side.x * x(i), Z = f.z * (A.u + swell) + A.side.z * x(i);
       if (q.boss) { this.reach(dt, X, Z, t > T ? S.speed * 1.4 : 1.6); if (t > T) W.lean = 0.25; M.face += turn(A.yaw - M.face) * (1 - exp(-8 * dt)); M.ribs = k; this.leaps(this.at, P, dt); M.air = this.at.y > this.y0 + 0.01; }
-      else { q.s.go = { x: X, z: Z, v: t > T ? S.speed * 1.4 : 1.7, face: A.yaw }; q.s.shoots = 1; q.s.hot = q.holds ? 0 : 0.85 * k; this.leaps(q.s.at, P, dt); }
+      else { q.s.go = { x: X, z: Z, v: t > T ? S.speed * 1.4 : 1.7, face: A.yaw }; q.s.shoots = q.holds ? 0 : 1; q.s.hot = q.holds ? 0 : 0.85 * k; this.leaps(q.s.at, P, dt); }
       const at = q.boss ? this.at : q.s.at, dx = P.x - at.x, dz = P.z - at.z, along = dx * f.x + dz * f.z, over = dx * A.side.x + dz * A.side.z; if (t > T && !q.holds && abs(over) < gap / 2 + this.body.radius * 0.5 && abs(along) < S.deep + this.body.radius && P.y - at.y < S.height && this.struck(S.dmg, _a.copy(at), S.knock, 'rank', 0.08)) A.hit = true;
     });
-    for (const w of A.w) { w.w ||= t > S.forms * 0.8 ? this.sign('strip', 0, 0, { height: S.height }) : null; if (!w.w) continue; const mid = x(w.from + (w.n - 1) / 2), u = min(A.far - 0.02, max(A.u, -ARENA)); w.w.move(f.x * u + A.side.x * mid, f.z * u + A.side.z * mid); w.w.turn(A.yaw); w.w.size(w.n * gap, max(0.02, A.far - u)); w.w.set(k); }
+    for (const w of A.w) { w.w ||= t > S.forms * 0.8 ? this.sign('strip', 0, 0, { height: S.height, wash: S.wash }) : null; if (!w.w) continue; const mid = x(w.from + (w.n - 1) / 2), u = min(A.far - 0.02, max(A.u, -ARENA)); w.w.move(f.x * u + A.side.x * mid, f.z * u + A.side.z * mid); w.w.turn(A.yaw); w.w.size(w.n * gap, max(0.02, A.far - u)); w.w.set(k); }
     if (A.u < A.far) return;
     // who saw the jelly come through goes over to it; if it did not, one more goes over to the other
     for (const w of A.w) w.w = this.unsign(w.w); const sides = [A.gap - 1, A.gap + 1].map((i) => A.places[i]).filter((q) => q?.s && !q.s.to).map((q) => q.s); if (A.hit) this.sideWith(sides[0], -1); else for (const s of sides) this.sideWith(s, 1); this.scatter(); this.next();

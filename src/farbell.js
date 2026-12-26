@@ -35,7 +35,7 @@ export class Farbell {
     this.model = B.tide.soldier; this.selves = B.tide.selves ||= new Selves(this.coast); this.sea = B.tide.standing ||= new Standing(this.coast); this.inner = B.tide.inner ||= new Inner(this.coast); this.core = V(); this.model.awake();
     this.pos = V(); this.r = 0.055; this.P = V(); this.t = this.st = this.was = this.dt = 0; this.state = 'comes'; this.part = 1; this.A = {}; this.lately = []; this.since = {}; this.last = {}; this.hurtT = 0; this.met = -99; this.tolls = 0;
     this.warn = []; this.signs = []; this.shots = []; this.bites = []; this.waves = new SlapRipples(this.coast.land, scene, this.color); this.caught = (w) => this.struck(w.dmg, _b.set(w.x, this.y0, w.z), w.knock, w.what); this.passing = (w, x, z) => { if (Math.random() < 0.3) this.coast.ripples?.push(x, z, 0.03, 0.5); };
-    this.S3 = { x: 0, v: 0, low: 0, torn: 0, wide: 0, hem: 0, burn: 0, hot: 0, lx: 0, lz: 0 }; this.to3 = { ...REST3 }; this.view = { ...B.view }; this.camera = { ...B.view }; this.outro = LOOK.num('farbell-outro', 9000); this.crowd();
+    this.sides = [0, 1, 2, 3].map(() => ({ near: 0, tall: 1, dark: 0 })); this.S3 = { x: 0, v: 0, low: 0, torn: 0, wide: 0, hem: 0, burn: 0, hot: 0, lx: 0, lz: 0 }; this.to3 = { ...REST3 }; this.view = { ...B.view }; this.camera = { ...B.view }; this.outro = LOOK.num('farbell-outro', 9000); this.crowd();
     this.sea.show(false); this.nearest(_a.set(0, this.y0, 1));
   }
   get position() { return this.pos; }
@@ -63,11 +63,11 @@ export class Farbell {
   }
 
   // ---------------------------------------------------------------- Warnings
-  // a floor shape in its colour with the volume over it (vfx.js); `set` fills both, and they go together. disc: r. ring: r, inner. wedge: r, half, yaw. strip: from (x, z), width, len, yaw.
+  // a floor shape in its colour with the volume over it (vfx.js); `set` fills both, and they go together. disc: r. ring: r, inner. wedge: r, half, yaw. strip: from (x, z), width, len, yaw. `wash`: a big one, mostly outline.
   // It is there till `unmark`; `sign` is the same, but goes by itself when the state changes. (As the Stillclaw's: this floor is level, so they need no fine mesh)
-  mark(shape, x, z, { r = 1, inner = 0, half = 0.5, width = 0.1, len = 1, yaw = 0, height = 0.12 } = {}) {
+  mark(shape, x, z, { r = 1, inner = 0, half = 0.5, width = 0.1, len = 1, yaw = 0, height = 0.12, wash = 0 } = {}) {
     const key = shape + (shape === 'ring' ? (inner / r).toFixed(2) : shape === 'wedge' ? half.toFixed(2) : ''), G = (Farbell.geo ||= {}), y = this.y0, m = new THREE.Mesh(G[key] ||= flatShape(shape, inner / r, half), new TeleMaterial(this.color, shape === 'ring' ? 'annulus' : shape === 'disc' ? 'circle' : shape, half));
-    m.position.set(x, y + 0.008, z); m.scale.set(shape === 'strip' ? width : r, 1, shape === 'strip' ? len : r); m.rotation.y = yaw; m.renderOrder = 3; m.name = 'farbell warning'; m.userData.noCollide = m.userData.noCameraFade = true; m.frustumCulled = false; this.scene.add(m);
+    m.position.set(x, y + 0.008, z); m.scale.set(shape === 'strip' ? width : r, 1, shape === 'strip' ? len : r); m.rotation.y = yaw; m.renderOrder = 3; m.name = 'farbell warning'; m.userData.noCollide = m.userData.noCameraFade = true; m.frustumCulled = false; this.scene.add(m); if (wash) { m.material.uniforms.uWash.value = wash; m.material.uniforms.uRing.value = 0.02; }
     const v = this.fx.volume(this.color, { disc: 'dome', ring: 'annulus', wedge: 'cone', strip: 'lane' }[shape], _c.set(x, y, z), shape === 'strip' ? _d.set(width, height, len) : shape === 'wedge' ? _d.set(r * Math.tan(min(1.3, half)), height, r) : shape === 'disc' ? r : _d.set(r, height, r)); v.rotation.y = yaw;
     const w = { floor: m, vol: v, shape, inner, half, x, z, yaw, len, width, height, r, set: (k) => { m.material.progress = v.material.progress = clamp(k); }, turn: (a) => { w.yaw = m.rotation.y = v.rotation.y = a; }, fade: (k) => { m.material.opacity = k; }, size: (wide, l) => { w.width = m.scale.x = v.scale.x = wide; w.len = m.scale.z = v.scale.z = l; }, move: (X, Z) => { w.x = X; w.z = Z; m.position.set(X, y + 0.008, Z); v.position.set(X, y, Z); }, done: () => { m.removeFromParent(); m.material.dispose(); v.removeFromParent(); v.material.dispose(); } };
     this.warn.push(w); return w;
@@ -109,7 +109,7 @@ export class Farbell {
     const P = player.position, M = this.model, W = M.want; this.dt = dt; this.t += dt; if (this.tide.t < this.tide.long + 1) this.tide.at(min(this.tide.long + 1, this.tide.t + dt)); this.was = this.st; this.st += dt; this.hurtT -= dt; this.P = P; this.player = player; this.body ||= { radius: player.cfg.radius, height: player.cfg.height };
     this.floats = P.y - this.y0; Object.assign(W, { lean: 0, low: 0, spread: 0, gather: 0, lids: 1, stun: 0, pale: 0, dim: 0, look: P }); M.ribs = 0; M.likeness.size += (this.def.skills.look.size - M.likeness.size) * (1 - exp(-3 * dt)); this.open = this.brakes = this.onHeart = false; this.pull = 0;
     Object.assign(this.to3, REST3); if (!this.dead && this.crossing(P)) this.go('meet');
-    this[this.state](dt, P); this.flying(dt); this.waves.update(dt, P, this.body, this.caught, this.passing); this.stand(dt, P); M.update(dt); this.selves.update(dt); if (this.part > 2 || this.state === 'stands') this.bell(dt); this.nearest(P); this.look(dt);
+    this[this.state](dt, P); this.flying(dt); this.waves.update(dt, P, this.body, this.caught, this.passing); this.stand(dt, P); M.update(dt); this.selves.update(dt); if (this.part > 2 || this.state === 'stands') this.bell(dt); this.nearest(P); this.look(dt); this.walls(dt);
     if (!this.dead || this.st < 1.6) bus.emit('boss_health', { name: this.dead && this.st > 1.2 ? null : this.B.name, hp: max(0, this.hp), maxHp: this.maxHp, shielded: this.changing && !this.dead, shieldText: 'CHANGING' });
     return { push: this.carry(player) };
   }
@@ -174,17 +174,17 @@ export class Farbell {
     this.record.slice(0, MOST).forEach((how, i) => { this.selves.list[(i * 5) % MOST].was = how; });
   }
   get up() { return this.selves.list.filter((s) => !s.out && s.show > 0.5); }
-  get mine() { return this.selves.list.filter((s) => !s.out && s.show > 0.5 && s.side > 0.5); }
-  get its() { return this.selves.list.filter((s) => !s.out && s.show > 0.5 && s.side < -0.5); }
-  sideWith(s, side) { if (!s || s.out || s.to === side) return; s.to = side; this.say('chooses', s.at, side > 0 ? 1 : 0); this.fx.impact(_a.copy(s.at).setY(this.y0 + 0.06), side > 0 ? LOOK.color('farbell-teal', '#7fe9d8') : this.color, 0.035, 8); }
+  get mine() { return this.selves.list.filter((s) => !s.out && s.show > 0.5 && s.to > 0); }
+  get its() { return this.selves.list.filter((s) => !s.out && s.show > 0.5 && s.to < 0); }
+  sideWith(s, side) { if (!s || s.out || s.to === side || (side > 0 && this.mine.length >= this.def.skills.call.most)) return; s.to = side; this.say('chooses', s.at, side > 0 ? 1 : 0); this.fx.impact(_a.copy(s.at).setY(this.y0 + 0.06), side > 0 ? LOOK.color('farbell-teal', '#7fe9d8') : this.color, 0.035, 8); }
   // one that stood with the jelly takes a hit for it, and goes out
   lose(s, at) { s.out = true; s.at.set(at.x, this.y0, at.z); s.guard = 0.9; this.say('guard', at); this.fx.impact(at, LOOK.color('farbell-teal', '#7fe9d8'), 0.06, 20); juice.feel('impact-big'); }
   // each of them goes where it has been sent, or home to the edge; the jelly's own keep behind it
   stand(dt, P) {
     if (this.part !== 2 && this.state !== 'call') return; let n = 0; const speed = this.def.skills.rank.gather;
     for (const s of this.selves.list) {
-      s.side += ((s.to || 0) - s.side) * (1 - exp(-5 * dt)); if (s.out) { s.guard -= dt; s.show = max(0, min(1, s.guard * 2)); s.low = 1 - s.show; continue; } if (s.show < 0.02 && !s.go) continue;
-      let x = sin(s.home) * (ARENA + 0.16), z = cos(s.home) * (ARENA + 0.16), v = speed; if (s.go) { x = s.go.x; z = s.go.z; v = s.go.v ?? speed; } else if (s.side > 0.5 && this.part === 2) { const a = this.coast.yaw || 0, k = (n % 2 ? 1 : -1) * (0.5 + 0.35 * (n >> 1)); n++; x = P.x + sin(a + k) * 0.3; z = P.z + cos(a + k) * 0.3; v = 1.2; }
+      s.side += ((s.shoots ? -1 : s.to) - s.side) * (1 - exp(-5 * dt)); if (s.out) { s.guard -= dt; s.show = max(0, min(1, s.guard * 2)); s.low = 1 - s.show; continue; } if (s.show < 0.02 && !s.go) continue;
+      let x = sin(s.home) * (ARENA + 0.16), z = cos(s.home) * (ARENA + 0.16), v = speed; if (s.go) { x = s.go.x; z = s.go.z; v = s.go.v ?? speed; } else if (s.to > 0) { const a = atan2(P.x - this.at.x, P.z - this.at.z) + (n % 2 ? 1 : -1) * (1.25 + 0.4 * (n >> 1)); n++; x = P.x + sin(a) * 0.32; z = P.z + cos(a) * 0.32; v = 1.2; }
       const dx = x - s.at.x, dz = z - s.at.z, d = hypot(dx, dz), go = min(d, min(v, d * 6) * dt); if (d > 0.003) { s.at.x += dx / d * go; s.at.z += dz / d * go; } s.far = d;
       const to = s.go?.face ?? atan2(P.x - s.at.x, P.z - s.at.z); s.face += turn(to - s.face) * (1 - exp(-6 * dt)); s.lean = min(0.4, d * 2) * (v > 0 ? 1 : 0); if (!s.shoots) s.hot = max(0, s.hot - 3 * dt);
     }
@@ -203,13 +203,17 @@ export class Farbell {
   nearest(P) {
     if (this.dead) { this.pos.set(0, -50, 0); return; } if (this.part < 3) { this.r = 0.055; this.pos.copy(this.at).setY(this.at.y + 0.06); return; }
     let best = 1e9; const put = (x, y, z, r, heart) => { const d = hypot(x - P.x, (y - P.y - 0.04) * 0.7, z - P.z) - r; if (d < best) { best = d; this.pos.set(x, y, z); this.r = r; this.onHeart = heart; } };
-    this.heart(_c); if (this.state !== 'swallow') { for (const f of this.sea.feet) for (const k of [0, 0.35]) put(this.sea.uniforms.uAt.value.x + f.x * (1 - 0.3 * k), this.y0 + 0.06 + 0.6 * k, this.sea.uniforms.uAt.value.z + f.z * (1 - 0.3 * k), 0.06, false); put(0, this.y0 + 0.12, 0, 0.18, false); } if (this.S3.low > 0.5 || this.state === 'swallow') { best += 0.35; put(_c.x, _c.y, _c.z, 0.1, true); }
+    const low = this.S3.low > 0.5 || this.state === 'swallow'; this.heart(_c); if (low) put(_c.x, _c.y, _c.z, 0.1, true); else { for (const f of this.sea.feet) for (const k of [0, 0.35]) put(this.sea.uniforms.uAt.value.x + f.x * (1 - 0.3 * k), this.y0 + 0.06 + 0.6 * k, this.sea.uniforms.uAt.value.z + f.z * (1 - 0.3 * k), 0.06, false); put(0, this.y0 + 0.12, 0, 0.18, false); }
   }
   // the eye: close and low for the duel, back and up under the bell; and it comes round till what matters stands before the jelly
   look(dt) {
-    const S = this.def.skills, V_ = this.inside_ ? S.swim : this.part > 2 ? S.under : this.view, C = this.camera, k = 1 - exp(-1.6 * dt), far = this.part > 2; for (const n of ['distance', 'pitch', 'ahead', 'rise']) C[n] += (V_[n] - C[n]) * k;
+    const S = this.def.skills, V_ = this.inside_ ? S.swim : this.part > 2 || this.state === 'stands' ? S.under : this.state === 'comes' ? this.view : S.duel, C = this.camera, k = 1 - exp(-1.6 * dt), far = this.part > 2; for (const n of ['distance', 'pitch', 'ahead', 'rise', 'wide']) C[n] += (V_[n] - C[n]) * k;
     C.toward = juice.calm ? null : far ? (this.mid ||= V()).set(0, this.y0, 0) : this.state === 'among' ? null : this.at; C.turn = LOOK.num('farbell-camera-turn', 1.2);
   }
+
+  // the sea it holds back: three sides of it, each as near, as tall and as dark as whatever moves it says this frame, and else going back to where they stand
+  side(i, near, tall, dark) { Object.assign(this.sides[i], { near, tall, dark, held: true }); }
+  walls(dt) { if (this.dead || this.tide.t < this.tide.long + 1) return; const k = 1 - exp(-1.7 * dt); this.sides.forEach((s, i) => { if (i === this.tide.landSide) return; if (!s.held) { s.near -= s.near * k; s.tall += (1 - s.tall) * k; s.dark -= s.dark * k; } s.held = false; this.tide.wall(i, s.near, s.tall, s.dark); }); }
 
   warm() { this.tide.warm(); this.warmed = [this.mark('disc', 0, 0.4, { r: 0.1 }), this.mark('strip', 0, 0.4, { width: 0.1, len: 0.3 }), this.mark('wedge', 0, 0.4, { r: 0.1, half: 1 })]; this.model.awake(); this.sea.show(true); this.inner.go(this, 1, 0); for (const s of this.selves.list) s.show = 1; this.selves.update(0); }
   dispose() { this.clearWarnings(); for (const s of this.shots) this.fx.free(s.m); this.shots.length = 0; this.waves.dispose?.(); for (const s of this.selves.list) s.show = 0; this.selves.update(0); this.sea.show(false); this.inner.go(this, 0, 0); this.model.sleep(); this.tide.mirror.uDraw.value = 0; this.tide.cool(); }

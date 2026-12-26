@@ -330,9 +330,10 @@ boss "farbell" name="The Farbell" icon="🔔" hp=1400 contact=0 test=#true tip="
     throws  bites=3 apart=0.6 bite=1 chill=1.4 slow=0.35
     // its likeness in the wet sand is this many times its size
     look    size=8
-    // the eye under the bell, and in the Swallow
-    under   distance=1.25 pitch=0.2 ahead=0.0 rise=0.3
-    swim    distance=0.85 pitch=0.05 ahead=0.0 rise=0.12
+    // the eye: in the duel and among the others, under the bell, and in the Swallow (as camera.js `fight`)
+    duel    distance=1.05 pitch=0.32 ahead=0.5 rise=0.08 wide=6
+    under   distance=1.8 pitch=0.17 ahead=1.0 rise=0.7 wide=13
+    swim    distance=0.8 pitch=0.05 ahead=0.4 rise=0.12 wide=6
     // jump within `near` m of the Well's middle and it jumps too: they meet after `leaps` s, and it lies Stunned for `stun` s; not `again` for so long
     meet    near=0.34 leaps=0.32 stun=2.0 again=9
     // Volley: `shots` Shots, `gap` s apart, `speed` m/s, `size` m round, as far as `reach` m
@@ -343,10 +344,10 @@ boss "farbell" name="The Farbell" icon="🔔" hp=1400 contact=0 test=#true tip="
     drop    crouch=0.4 rises=0.35 hunts=0.35 windup=0.8 high=2.6 radius=0.27 ring=0.6 ringSpeed=0.85 ringHeight=0.05 ringDmg=4 ringKnock=0.5 dmg=9 knock=1.4 rest=0.7
     // Lash: `half` rad to each side, `reach` m out, `height` m high, each stroke `swings` s; the second and third are wound up `next` s. It comes on at `steps` m/s between them
     lash    windup=0.5 next=0.42 swings=0.16 reach=0.65 half=1.4 height=0.075 steps=0.5 dmg=5 lastDmg=7 knock=0.9 rest=0.55
-    // the others stand up `at` this much of its Health
-    call    at=0.65 time=4.0
+    // the others stand up `at` this much of its Health. No more than `most` stand with the jelly at once
+    call    at=0.65 time=4.0 most=3
     // Rank: `forms` s to line up, then the Warning; the line walks at `speed` m/s and hits `deep` m before and behind it
-    rank    forms=1.3 windup=1.4 speed=0.85 deep=0.05 height=0.13 gather=0.7 dmg=8 knock=1.2
+    rank    forms=1.3 windup=1.4 speed=0.85 deep=0.05 height=0.13 gather=0.7 wash=0.1 dmg=8 knock=1.2
     // Among them: `most` of them in a circle `ring` m round, going round at `round` rad/s, for `time` s at most; from `first` s on, every `every` s, `count` of them throw. One of them has `hp` of its Health
     among   first=1.3 time=13 most=9 ring=1.15 round=0.14 every=1.5 count=2 windup=0.75 speed=1.6 size=0.024 reach=4 dmg=5 knock=0.5 hp=0.03 stun=2.0
     // its reflection stands up `at` this much of its Health
@@ -358,7 +359,7 @@ boss "farbell" name="The Farbell" icon="🔔" hp=1400 contact=0 test=#true tip="
     // Undertow: `pull` m/s toward the Well for `secs` s, and every `beat` s a crush `radius` m round it
     undertow windup=0.8 secs=3.0 pull=0.3 radius=0.32 beat=0.55 dmg=5 knock=0.8 rest=0.6
     // the Long Wave: `falls` s to come down, over all but `safe` rad to each side of the dark wall. Then the wash
-    longwave windup=1.8 falls=0.55 safe=0.6 dmg=12 knock=1.6 ringSpeed=1.0 ringHeight=0.055 ringDmg=4 ringKnock=0.6 rest=0.4
+    longwave windup=1.8 falls=0.55 safe=0.6 wash=0.1 dmg=12 knock=1.6 ringSpeed=1.0 ringHeight=0.055 ringDmg=4 ringKnock=0.6 rest=0.4
     // the Swallow, from `at` this much of its Health, and again after `again` more attacks if it was missed: `secs` s of light, its heart `high` m up, reached within `touch` m; the jelly sinks at `sinks` m/s. Missed, it costs `dmg`
     swallow at=0.07 windup=2.4 secs=11 high=0.95 touch=0.36 sinks=0.2 dmg=14 knock=1.8 again=3 rest=1.4
     // how it ends: it `looks` at the jelly till then, `walks` m/s after the others, and the sea is `back` from then on

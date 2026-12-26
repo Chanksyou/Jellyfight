@@ -27,12 +27,12 @@ fbStory('every-attack-warns', 'Each of its attacks shows a floor shape with a vo
   return ok(!bad.length, { bad, ...out });
 });
 
-fbStory('hits-where-it-marks', 'Wherever the jelly stands, what hits it was marked there first, and full; a ring that passes over the floor is the one thing that needs no mark. And in the middle of a full mark it is always hit.', () => {
-  const out = {}, bad = [], R = 0.03;
-  for (const [name, places] of Object.entries({ skip: [0.4, 1.0], drop: [0.5, 1.2], lash: [0.35, 0.5], rank: [0.6, 1.2], toll: [0.3, 0.9], drowned: [0.8, 1.4], undertow: [0.25, 0.9], longwave: [0.5, 1.2] })) {
+for (const [part, name, all] of [[1, 'duel', { skip: [0.4, 1.0], drop: [0.5, 1.2], lash: [0.35, 0.5] }], [2, 'crowd', { rank: [0.6, 1.2] }], [3, 'bell', { toll: [0.3, 0.9], drowned: [0.8, 1.4], undertow: [0.25, 0.9], longwave: [0.5, 1.2] }]]) fbStory(name + '-hits-where-it-marks', 'Wherever the jelly stands, what hits it was marked there first, and full; a ring that passes over the floor is the one thing that needs no mark. And in the middle of a full mark it is always hit.', () => {
+  const out = {}, bad = [], R = 0.03, B = bellFight({ part }), log = record('damage_taken');
+  for (const [name, places] of Object.entries(all)) {
     const r = out[name] = { hits: 0, unmarked: 0, early: 0, spared: 0 };
     for (const d of places) for (const a of [0.4, 2.6]) {
-      const B = startBell(name, { x: sin(a) * d, z: cos(a) * d, d: name === 'lash' ? 0 : 0.6 }), log = record('damage_taken'), P = G().player.position, seen = []; let any = false;
+      startBell(name, { B, x: sin(a) * d, z: cos(a) * d, d: name === 'lash' ? 0 : 0.6 }); log.length = 0; const P = G().player.position, seen = []; let any = false; for (const s of B.selves.list) if (part === 2) s.to = s.side = 0;
       through(B, 60 * 14, () => {
         for (const w of B.warn) { const on = marked(w, P.x, P.z, R + 0.03); if (on) { const q = seen.find((s) => s.w === w) || (seen.push({ w, k: 0 }), seen.at(-1)); q.k = max(q.k, w.floor.material.progress); q.t = B.t; q.deep = marked(w, P.x, P.z, -0.05); } }
         for (const h of hits(log)) { any = true; if (h.from.endsWith('-ring')) continue; r.hits++; const near = seen.filter((s) => B.t - s.t < 1.2); if (!near.length) r.unmarked++; else if (max(...near.map((s) => s.k)) < 0.9) r.early++; } log.length = 0;
