@@ -15,6 +15,8 @@
 //   machinery   "Domestic Machinery", the Vacuum, after deadmau5's "HR 8938 Cephei" with a dubby
 //               twist: F minor, 4/4 at 128 BPM, pumping supersaw chords, a wobbling reese bass,
 //               risers, and a supersaw lead once the fight gets desperate.
+//   stillclaw   "Slack Water", the Stillclaw: D and the note against it, 72 BPM. A heart that beats once in a long bar, a
+//               bowed groan, dry salt; then more of each, and stabbing strings, until it has no silence left in it.
 //
 // Intensity (0..1) is set by the game (run.js musicState: bugs close by, elites, how late the
 // night is, the boss's health); each layer fades in or out at the start of a bar, so changes
@@ -202,6 +204,35 @@ const MACHINERY = {
   },
 };
 
+// The Stillclaw (the Paleshore's Boss): almost nothing, so that what it does is heard. D with the E flat over it and the A flat
+// across it, 4/4 at 72 BPM, eight bars round. In its first part (0.62 up) one heartbeat a bar, a bowed groan that slides out of
+// tune and grains of dry salt, and every fourth bar nothing at all. From its second (0.78) the heart beats twice, bones knock
+// under it and a thin high bow leans on the note beside its own. From its third (0.93) low strings stab, first in eighths; near
+// the end (1.0) in sixteenths over a heart four times as fast, and the empty bars are gone. All of it low: the blows go over it.
+const STILLCLAW = {
+  name: 'Slack Water', bpm: 72, steps: 16, sub: 1, air: 7000,
+  layers: { heart: -1, groan: -1, bones: 0.74, bow: 0.76, stab: 0.89, last: 0.98 },
+  chords: [{ root: 38 }],
+  heart: [[0], [0, 8], [0, 4, 8, 12], [0, 2, 4, 6, 8, 10, 12, 14]],     // the steps it beats on, by how far gone the fight is
+  groans: [[0, 2, 38, 37, 22], [2, 0, 39, 38, 26], [4, 4, 38, 44, 20], [6, 0, 45, 38, 24]],   // [bar, step, from, to, steps]
+  bones: [3, 6, 10, 11, 14],
+  stab: [0, 0, 1, 0, 0, 6, 1, 0, 0, 0, 1, 0, 6, 0, 1, -1],                 // semitones over the root
+  tick(m, s, bar, t, L) {
+    const dur = m.stepDur, I = m.I, b = bar % 8, far = I > 1 ? 3 : I > 0.92 ? 2 : I > 0.77 ? 1 : 0, empty = bar % 4 === 3 && far < 2;
+    if (!empty && this.heart[far].includes(s)) { m.thud(t, 0.44, 58); m.thud(t + (far > 2 ? 0.11 : 0.24 - 0.04 * far), 0.36, 49); }
+    if (!empty || far) for (const [at, st, from, to, len] of this.groans) if (at === b && st === s) { m.bow(from, to, t, dur * len, 0.08, 900 + 1500 * (I - 0.6)); if (far > 1) m.bow(from + 12.5, to + 13, t, dur * len, 0.045, 1700); }
+    // salt: single dry grains, never on the same step twice running
+    const grain = (bar * 7 + s * 5 + ((bar * s) % 3)) % 11;
+    if (!empty && grain < 1 + 2 * far) m.noiseHit(t + 0.02 * (grain % 2), 'bandpass', grain % 2 ? 3400 : 2300, 4, 0.035, 0.13 + 0.03 * far);
+    if (L.bones && !empty && this.bones.includes(s) && (s + bar) % (far > 1 ? 1 : 2) === 0) { m.tom(t, s === 10 ? 82 : 110, 0.16 * L.bones); m.noiseHit(t, 'bandpass', 900, 3, 0.05, 0.2 * L.bones); }
+    if (L.bow && s === 0 && b % 4 === 0) m.bow(74, 75, t, dur * 28, 0.032 * L.bow, 3400);
+    if (L.bow && far > 1 && s === 0 && b % 4 === 2) m.bow(80, 81.3, t, dur * 26, 0.03 * L.bow, 3600);
+    if (L.stab && (s % 2 === 0 || L.last)) m.bass(this.chords[0].root + this.stab[s] + (L.last && b > 5 ? 1 : 0), t, dur * 0.42, (s % 4 === 0 ? 0.12 : 0.075) * L.stab, 0.45 + 0.45 * L.last);
+    if (far && s === 0 && b === 0) m.drop(t, 0.06);
+    if (L.last && s === 0 && b % 4 === 3) m.riser(t, dur * 16, 0.03 * L.last);
+  },
+};
+
 // The Encore (act 4's boss floor): an original French-house track for the concert floor, in the style of the
 // late-90s Paris filter-house records, none of their melodies: D minor, 4/4 at 121 BPM, through
 // Dm9, Bbmaj7, F and C6. An octave-jumping disco bass whose filter opens with intensity, chopped
@@ -305,7 +336,7 @@ const kit = (bpm) => ({
   },
 });
 
-export const SONGS = { drift: DRIFT, tide: TIDE, bloom: BLOOM, machinery: MACHINERY, encore: ENCORE, sunrise: SUNRISE, kit112: kit(112), kit124: kit(124), kit128: kit(128) };
+export const SONGS = { drift: DRIFT, tide: TIDE, bloom: BLOOM, machinery: MACHINERY, stillclaw: STILLCLAW, encore: ENCORE, sunrise: SUNRISE, kit112: kit(112), kit124: kit(124), kit128: kit(128) };
 
 // --------------------------------------------------------------------------- the engine
 export class Music {
@@ -635,6 +666,29 @@ export class Music {
 
 
 
+
+  // a heart, or a bow dragged over a string as thick as an arm: the Stillclaw's
+  thud(t, vol, f) {
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain();
+    o.type = 'triangle';   // (its overtones, 170 Hz and up, are what a phone plays of it)
+    o.frequency.setValueAtTime(f * 2.4, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.06);
+    this.env(g, t, 0.006, vol, 0.03, t + 0.3);
+    o.connect(g).connect(this.drumBus); o.start(t); o.stop(t + 0.32);
+    this.noiseHit(t, 'bandpass', 520, 1.2, 0.08, vol * 0.6);
+  }
+  // note `n` sliding to `to` over `dur` s: two strings a little out with each other and a third an octave up, the bow catching on them
+  bow(n, to, t, dur, vol, cutoff) {
+    const c = this.ctx, f = c.createBiquadFilter(), g = c.createGain(), rub = c.createOscillator(), much = c.createGain(), end = t + dur;
+    f.type = 'lowpass'; f.frequency.setValueAtTime(cutoff * 0.6, t); f.frequency.linearRampToValueAtTime(cutoff, t + dur * 0.6); f.frequency.linearRampToValueAtTime(cutoff * 0.5, end); f.Q.value = 2;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + dur * 0.55); g.gain.linearRampToValueAtTime(0, end);
+    rub.frequency.setValueAtTime(5, t); rub.frequency.linearRampToValueAtTime(8.5, end); much.gain.value = cutoff * 0.22; rub.connect(much).connect(f.frequency); rub.start(t); rub.stop(end);
+    for (const off of [-13, 16, 1206]) {
+      const o = c.createOscillator();
+      o.type = 'sawtooth'; o.detune.value = off; o.frequency.setValueAtTime(mtof(n), t); o.frequency.setValueAtTime(mtof(n), t + dur * 0.35); o.frequency.exponentialRampToValueAtTime(mtof(to), t + dur * 0.8);
+      o.connect(f); o.start(t); o.stop(end);
+    }
+    f.connect(g); g.connect(this.bus); g.connect(this.rev);
+  }
 
   // a deep tom: a tuned skin falling in pitch, with a soft thud of noise
   tom(t, f, vol) {

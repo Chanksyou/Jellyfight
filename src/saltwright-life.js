@@ -194,7 +194,8 @@ export class Life {
       const go = ahead ? 0 : this.gait * PACE * smooth(0.9, 0.25, off) * min(1, 0.35 + d / 0.1);
       this.pace += (go - this.pace) * (1 - exp(-6 * dt));
       if (this.gait || off > 0.5) b.turnTo(a, 2.2, dt, 1);
-      if (this.pace > 0.002 && !this.creep(min(this.pace, d / max(dt, 1e-4)), dt)) this.stroll();
+      // (at the edge of its ground, its nose still out over it: it turns first. Only what is in its way once it faces there sends it elsewhere)
+      if (this.pace > 0.002 && !this.creep(min(this.pace, d / max(dt, 1e-4)), dt)) { this.pace = 0; if (off < 0.3) this.stroll(); }
       return true;
     }
     this.pace = 0; const A = this.act; if (!A) { this.stroll(); return true; }
