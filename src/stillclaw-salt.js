@@ -16,7 +16,7 @@ import { SHARED, lit } from './jungle-shader.js';
 import { rng } from './jungle-land.js';
 
 const { hypot, max, min, sin, cos, abs, PI, exp } = Math, clamp = (x) => max(0, min(1, x)), TAU = PI * 2;
-const MANY = 150, FIELD = 70, LIES = 1.5;     // slabs drawn at most (standing, and lying broken); spikes on the floor; s a broken slab lies there before it has crumbled away
+const MANY = 175, FIELD = 70, LIES = 1.5;     // slabs drawn at most (standing, and lying broken); spikes on the floor; s a broken slab lies there before it has crumbled away
 const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _c = new THREE.Vector3();
 
 // A slab, 1 high, 1 across: six uneven sides, broken off at the top. The shader makes no two alike (aSlab.x)
@@ -73,8 +73,8 @@ export function slabs(shore, most, name) {
 }
 
 export class Salt {
-  constructor(scene, shore, fight, most = 6) {
-    this.scene = scene; this.shore = shore; this.fight = fight; this.most = most; this.list = []; this.bits = []; this.bristle = 0; this.at_ = {}; this.to_ = {}; this.near_ = [null, 9]; this.met = [];
+  constructor(scene, shore, fight) {
+    this.scene = scene; this.shore = shore; this.fight = fight; this.list = []; this.bits = []; this.bristle = 0; this.at_ = {}; this.to_ = {}; this.near_ = [null, 9]; this.met = [];
     this.dust = LOOK.list('stillclaw-bits', ['#d5dee8', '#9fb0c2', '#f2f6fa']); this.mesh = slabs(shore, MANY + FIELD, 'salt the Stillclaw left'); scene.add(this.mesh);
     const r = rng(41); this.field = Array.from({ length: FIELD }, (_, i) => { const a = i * 2.39996, d = 0.27 + 1.03 * Math.sqrt((i + 0.5) / FIELD); return { x: sin(a) * d, z: cos(a) * d, h: 0.09 + 0.13 * r(), w: 0.035 + 0.03 * r(), a: r() * TAU, own: r() * 50, late: 0.3 * r() }; });
   }
@@ -88,7 +88,7 @@ export class Salt {
       const s = { u, side, h: h * tall, w: small ? rnd(0.035, 0.055) : r * rnd(1.7, 2.3), d: small ? rnd(0.03, 0.05) : r * rnd(1.7, 2.3), a: Math.random() * TAU, lean: (small ? 0.5 : 0.13) * (side > 0 ? 1 : -1) * rnd(0.5, 1.2), roll: rnd(-0.14, 0.14), own: Math.random() * 60, late: abs(u - 0.5) * 0.6 + (small ? 0.25 : 0) };
       if (pts.length < 2) { const a = i / n * TAU; s.ox = sin(a) * r * (small ? 1 : 0.42); s.oz = cos(a) * r * (small ? 1 : 0.42); } q.slabs.push(s);
     }
-    this.list.push(q); while (this.standing.length > this.most) this.crumble(this.standing[0]); return q;
+    this.list.push(q); while (this.standing.length > this.fight.skill('salt').most) this.crumble(this.standing[0]); return q;
   }
   get standing() { return this.list.filter((q) => q.on); }
   middle(q) { q.mid.x = q.pts.reduce((a, p) => a + p.x, 0) / q.pts.length; q.mid.z = q.pts.reduce((a, p) => a + p.z, 0) / q.pts.length; }

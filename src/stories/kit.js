@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { bus, PLAYER } from '../events.js';
 import { ENEMY_WORDS, elementParams } from '../words.js';
-import { CONTENT } from '../content.js';
+import { CONTENT, withBadNight } from '../content.js';
 import { PUFF, SPREAD } from '../spray.js';
 import { BASE_STATS, xpToNext } from '../stats.js';
 import { FirstRun, PLAYED_KEY, TAUGHT_KEY } from '../first-run.js';
@@ -1037,8 +1037,8 @@ export function stillFight({ hurt = false, part = 1, ...more } = {}) {
 }
 // the jelly held `d` m in front of it (`a`: rad round from straight ahead), and one of its attacks begun
 export function stillHold(B, d, a = 0) { const w = B.model.face + a, x = B.at.x + Math.sin(w) * d, z = B.at.z + Math.cos(w) * d; tp(x, B.y0 + 0.01, z); return holdJelly(); }
-export function startStill(name, { d = 0.6, a = 0, part = name === 'offer' || name === 'throwing' ? 3 : name === 'gate' || name === 'over' || name === 'leap' ? 2 : 1, salt = name === 'flick' ? 1 : name === 'growl' ? 3 : 0, ...more } = {}) {
-  const B = stillFight({ part, ...more }), f = B.model.face; B.worn.lit = false; B.worn.stop(); stillHold(B, d, a); B.salt.clear();      // (its own attack alone: what it wears keeps still)
+export function startStill(name, { d = 0.6, a = 0, part = name === 'offer' || name === 'throwing' ? 3 : name === 'gate' || name === 'over' || name === 'leap' ? 2 : 1, salt = name === 'flick' ? 1 : name === 'growl' ? 3 : 0, night = '', ...more } = {}) {      // (`night`: with its Bad Night's numbers)
+  const B = stillFight({ part, ...more }), f = B.model.face; if (night) B.def = withBadNight(B.def); B.worn.lit = false; B.worn.stop(); stillHold(B, d, a); B.salt.clear();      // (its own attack alone: what it wears keeps still)
   for (let i = 0; i < salt; i++) { const w = f + 0.9 + i * 1.7, x = B.at.x + Math.sin(w) * 0.62, z = B.at.z + Math.cos(w) * 0.62; B.salt.put([{ x: x - 0.12, z }, { x, z: z + 0.03 }, { x: x + 0.12, z }]); }
   if (salt) step(30); B.go(name); return B;
 }

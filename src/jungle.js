@@ -413,6 +413,11 @@ class Jungle {
     };
   }
 
+  // its own bugs in place of the apartment's: their names and bodies in content/worlds/wild.kdl (bug … in="jungle"),
+  // the bodies built by jungle-bugs.js (loaded once the content is read: boot.js)
+  get place() { return 'jungle'; }
+  bugs() { return import('./jungle-bugs.js'); }
+
   // the Boss: the Tanglecrown (tanglecrown.js), fought in its Hollow (jungle-hollow.js). At the night's end roots burst out of the ground
   // wherever the jelly is, grab it and drag it under (pull, run.js updateBossIntro), the screen goes black, and it wakes in there
   bossBlock() {

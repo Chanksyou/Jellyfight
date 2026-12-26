@@ -13,7 +13,7 @@ import { IS_TOUCH, canGoFull, goFull } from './touch.js';
 import { loadLook } from './look.js';
 import { loadContent } from './content.js';
 import { currentAct, currentStage, keptRun, peekAction, useStage } from './stages.js';
-import { serverBuild, reloadIfStale, reloadAfterFailure } from './fresh.js';
+import { STAMP, serverStamp, reloadIfStale, reloadAfterFailure } from './fresh.js';
 import { EXPERIMENTS, worldOf } from './experiments.js';
 import { createWithFallback, showNoGraphics } from './gl-context.js';
 import { rememberSave } from './cloud-save.js';
@@ -122,7 +122,7 @@ window.JF_LOAD = {
       bar.style.transition = `transform ${secs}s cubic-bezier(.2, .6, .4, 1)`;
       bar.style.transform = `scaleX(${Math.max(to, f, now)})`;   // (never back down: a step that ends past its creep mark just stays)
     } else { bar.style.transition = ''; bar.style.transform = `scaleX(${f})`; }
-    if (text && said.textContent !== text) { said.textContent = text; this.steps.push([text, f, performance.now()]); }
+    if (text && said.textContent !== text) { said.textContent = text; this.steps.push([text, f, performance.now()]); visit.beat(); }
     else if (this.steps.length) this.steps.at(-1)[1] = f;
   },
   step(f, text, to, secs) { this.at(f, text, to, secs); return shown(); },
@@ -135,15 +135,17 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) hiddenAt = performance.now();
   else if (hiddenAt) { loading.hiddenMs += performance.now() - hiddenAt; hiddenAt = 0; }
 });
-// A page that never said goodbye (no pagehide) while a run was kept: a phone dropping the page from memory, found on its reload
+// A page that never said goodbye (no pagehide) while it was loading or a run was kept: a phone dropping the page from memory, found on its reload
 try {
-  const before = sessionStorage.getItem('jf-alive');
-  if (before && keptRun()) reportDied(before);
-  sessionStorage.setItem('jf-alive', visit.id);
+  const [before, was] = (sessionStorage.getItem('jf-alive') || '').split(':');
+  if (before && (was || keptRun())) reportDied(before, was);
+  sessionStorage.setItem('jf-alive', visit.id + ':loading');
   addEventListener('pagehide', () => { try { sessionStorage.removeItem('jf-alive'); } catch {} });
 } catch {}
 // which version the server has now, asked while the rest loads (fresh.js)
-const asked = serverBuild();
+const server = serverStamp(), asked = STAMP ? Promise.resolve(STAMP.build) : server.then((s) => s?.build || null);   // asked: this page's build, as far as it can know
+// an old page (a tab the phone brought back) reloads into the new version as soon as the server answers, before the game starts
+const leaving = STAMP ? reloadIfStale(server) : Promise.resolve(false);
 // the honest wait: a first visit, or the first after an update, downloads everything (main.js notes the build it loaded)
 try {
   const seen = localStorage.getItem('jf-loaded-build'), first = document.querySelector('#loading .first');
@@ -156,17 +158,19 @@ try {
   } else if (!seen) line('First visit: about 20 seconds. Next time, about 3.');
   else asked.then((b) => { if (b && b !== seen) line('Updating to the new version: about 20 seconds. Then back to about 3.'); });
 } catch {}
-// the visit row (visit.js) wants the build before main.js can say it: the server's, which is this page's unless a deploy landed mid-load
+// the visit row (visit.js) wants the build before main.js can say it: the deploy's stamp, or on an unstamped page the server's
 visit.set({ from: fromTag() });
 asked.then((b) => { if (!b) return; let first = null; try { first = localStorage.getItem('jf-loaded-build') !== b ? 1 : 0; } catch {} visit.set({ build: b, first }); });
+setTimeout(() => visit.beat(), 1500);   // still alive, on whatever step it is
 // a browser with no restore code asks the server which backup it remembers (Safari's 7-day wipe), while the rest loads (cloud-save.js)
 const remembered = rememberSave();
-// main.js: the game, then its graphics prepared (warmUp); old code with new content reloads first
+// main.js: the game, then its graphics prepared (warmUp); an old page reloads first
 async function startGame() {
   await remembered;   // the save joined in before the game reads it
+  if (await leaving) await new Promise(() => {});
   loading.mark('import0');
   const game = await import('./main.js');
-  if (await reloadIfStale(asked)) await new Promise(() => {});
+  if (!STAMP && await reloadIfStale(server)) await new Promise(() => {});   // (an unstamped page knows its version only now)
   await game.ready;
 }
 try {
@@ -193,7 +197,8 @@ try {
   useStage(jungle.stage);
   scene.environment = roomEnvironment(renderer, 1);
   window.APT = { root: jungle.root, plan: jungle.plan, jungle, seed: grown, doors: {}, scene, renderer, camera, lights: { rescan() {} }, load: async () => [] };
-  await loadContent(undefined, worldOf(EXPERIMENTS));
+  await loadContent(undefined, worldOf(EXPERIMENTS), jungle.place);
+  await jungle.bugs?.();   // its own bodies for them, once the bugs are read
   await startGame();
   }else{
   // only the rooms this act is played in (apartment.js; stages.js picks the act)
@@ -215,9 +220,11 @@ try {
   }
   hideLoading();
   visit.mark('ready');
+  try { if (sessionStorage.getItem('jf-alive')) sessionStorage.setItem('jf-alive', visit.id); } catch {}
 } catch (e) {
-  // files from two versions (a deploy, a cached module) fail here before main.js can tell: fetch them fresh and reload, once (fresh.js)
+  // an old page is already on its way to the new one; anything else: fetch every file fresh and reload, once (fresh.js)
+  if (await leaving) await new Promise(() => {});   // (what failed is only the old page stopping)
   reportError(e, 'loading');
-  if (await reloadAfterFailure(asked)) await new Promise(() => {});
+  if (await reloadAfterFailure(server)) await new Promise(() => {});
   fatal(e, 'loading');
 }

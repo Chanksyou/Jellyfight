@@ -40,6 +40,17 @@ crStory('steps-come-down-where-you-were', 'Long steps: every stamp is aimed at w
   return ok(stood >= 1 && prints >= 2 && left === 0 && hits(b).filter((d) => d.amount === S.dmg).length === 0, { stood, prints, left, swimming: hits(b).length });
 });
 
+crStory('its-prints-are-footprints', "What a step leaves is a pressed footprint, pointing the way the foot did, as wide as it stings and never a Warning's circle. The circle comes back only once it's heartbroken, over a print about to burst.", () => {
+  const S = SK().steps, out = {};
+  for (const angry of [false, true]) {
+    const e = startCrane('steps', { at: [0, 0.4], angry }), B = e.brain, r = out[angry ? 'angry' : 'calm'] = { lies: 0, wide: true, early: 0, missing: 0, bursting: 0 };
+    whole(e, () => { for (const p of B.prints) { r.lies++; r.wide &&= Math.abs(p.mud.scale.x - S.radius * 0.8) < 1e-6 && !!p.mud.parent; const burst = p.again && p.t > p.again; if (burst) { r.bursting++; if (!p.edge.visible) r.missing++; } else if (p.edge.visible) r.early++; } });
+    step(60 * 5); r.left = B.prints.length;
+  }
+  const broken = G().APT.renderer.info.programs.filter((p) => p.diagnostics && !p.diagnostics.runnable).length;
+  return ok(Object.values(out).every((r) => r.lies > 30 && r.wide && !r.early && !r.missing && !r.left) && !out.calm.bursting && out.angry.bursting > 10 && !broken, say({ ...out, broken }));
+});
+
 crStory('reach-strikes-down-its-lane', "Reach: the neck comes down the lane in under a second, and hits what's still in it. The aim is locked before the strike, so a side step is enough; the beak then sticks in the ground.", () => {
   const S = SK().reach, e = startCrane('reach'), a = record('damage_taken'); let low = 9, stuck = 0, first = 0; const track = [];
   whole(e, (i) => { const b = e.brain.model.beak, h = b.y - G().APT.jungle.land.at(b.x, b.z); low = Math.min(low, h); if (e.brain.move === 'reach' && i % 4 === 0) track.push(h); if (h < 0.03) { stuck++; first ||= i; } });

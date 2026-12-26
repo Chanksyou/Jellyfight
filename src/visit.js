@@ -5,17 +5,18 @@
 import { IS_TOUCH } from './touch.js';
 
 const STEPS = { ready: 1, play: 2, move: 3 };   // 0 is the page opening; the Worker's row only moves forward
-const MAX_POSTS = 12;                           // a page flipping between hidden and shown must not flood
+const BEAT_MS = 400;                            // between the posts loading makes on its own (the Worker takes one per 300 ms)
+const MAX_POSTS = 16;                           // a page flipping between hidden and shown must not flood
 
 export class Visit {
-  constructor(post = defaultPost) {
+  constructor(post = defaultPost, id) {
     this.post = post;
-    this.id = Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => b.toString(16).padStart(2, '0')).join('');
+    this.id = id || Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => b.toString(16).padStart(2, '0')).join('');
     this.step = 0;
     this.t = { open: Math.round(performance.now()) };
-    this.facts = { build: null, first: null, from: null, app: null, load: null };   // app: the in-app browser's name (set where it is known)
+    this.facts = { build: window.JF_STAMP?.build || null, first: null, from: null, app: null, load: null };   // app: the in-app browser's name (set where it is known)
     this.upMs = 0; this.upAt = 0;   // time held upright under the sideways cover
-    this.sent = 0;
+    this.sent = 0; this.sentAt = 0;
     this.send();
   }
 
@@ -27,6 +28,9 @@ export class Visit {
     this.step = Math.max(this.step, n);
     this.send();
   }
+
+  // loading moved on: say so before the step's work blocks the page, so a page that freezes or dies there leaves its last step
+  beat() { if (this.step === 0 && performance.now() - this.sentAt >= BEAT_MS) this.send(); }
 
   // something learned about this visit (build, first, load…); sent with the next post, never on its own
   set(facts) { Object.assign(this.facts, facts); }
@@ -52,7 +56,7 @@ export class Visit {
 
   send() {
     if (this.sent >= MAX_POSTS) return;
-    this.sent++;
+    this.sent++; this.sentAt = performance.now();
     try { this.post(this.body()); } catch {}
   }
 }
@@ -63,7 +67,7 @@ const defaultPost = (body) => {
   fetch('api/visits', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => {});
 };
 
-export const visit = new Visit();
+export const visit = new Visit(defaultPost, window.JF_EARLY?.id);
 // (a hidden phone page may never run a timer again, so the leave is sent at once, with keepalive)
 document.addEventListener('visibilitychange', () => { if (document.hidden) visit.leave(); });
 addEventListener('pagehide', () => visit.leave());

@@ -181,8 +181,8 @@ story('wild/a-real-run-opens-its-looks', {
   }),
 });
 
-story('wild/bad-night-adds-no-depth', {
-  about: 'The Deep End works in the new world, but its Bosses have no Bad Night: a run there with it chosen leaves it out, so it is worth no Depth, score or Pearls. The other Pressures count in full, and the choice itself is kept for the apartment.',
+story('wild/bad-night-counts', {
+  about: 'The Deep End works the same in the new world: every Pressure chosen counts there in full, Bad Night too (its four Bosses each have one).',
   jungle: true,
   setup() { fresh(); },
   play: () => saving(async (run, start) => {
@@ -190,7 +190,7 @@ story('wild/bad-night-adds-no-depth', {
     localStorage.setItem(DEPTH_KEY, JSON.stringify({ v: 1, types: { [run.jelly]: { open: '2026-12-26T00:00:00.000Z', best: 0, paid: 0, tridents: {} } } })); choose(run.jelly, set);
     try {
       run.carry = null; run.start(); const at = [run.depth, JSON.stringify(run.pressures)];
-      return ok(at.join() === '2,{"hardBacks":2}' && depthOf(chosenSet(run.jelly)) === 6, { at, chosen: chosenSet(run.jelly) });
+      return ok(at.join() === '6,{"hardBacks":2,"badNight":4}' && depthOf(chosenSet(run.jelly)) === 6, { at, chosen: chosenSet(run.jelly) });
     } finally { if (old === null) localStorage.removeItem(DEPTH_SET_KEY); else localStorage.setItem(DEPTH_SET_KEY, old); }
   }),
 });
