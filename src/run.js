@@ -442,6 +442,7 @@ export class Run {
     this.gadgets.reset();
     this.boss?.dispose();
     this.boss = null;
+    this.stage.boss?.leave?.();       // (what the Boss's arrival did to the land goes back before the jelly is put down on it: farbell-tide.js)
     this.traversal.bossMode = false;
     this.bossWalls.forEach((m) => { m.visible = false; if (m.userData.field) showForceField(m.userData.field, false); });
     this.bossSet.apply(false);
@@ -2722,7 +2723,8 @@ export class Run {
     bus.emit('moment', 'boss');
     const B = this.stage.boss;
     if (this.duration && !B.silent) this.hud.toast(`Time's up! ${B.name} is coming…`, 2400, 'clock');
-    if (B.sleeps) { this.enemies.lull(B.sleeps); this.elites.lull(); this.hud.setElite(null); this.tpc.fight = B.view || null; }   // everything falls asleep where it is, and lies there as you go by
+    if (B.sleeps || B.carried) { this.elites.lull(); this.hud.setElite(null); this.tpc.fight = B.view || null; }   // (a ride you see)
+    if (B.sleeps) this.enemies.lull(B.sleeps);   // everything falls asleep where it is, and lies there as you go by
     else for (const e of this.enemies.list) if (!e.dead) this.enemies.kill(e, true);
     this.endNightXp();
   }
@@ -2734,12 +2736,13 @@ export class Run {
       this.elites.update(dt, P, this.cfg); this.enemies.update(dt, { position: P.position, height: this.cfg.height, radius: this.cfg.radius, grounded: false, velocity: P.velocity }, this.t);
       this.bubbles.update(dt, this._mouth.copy(P.position).setY(P.position.y + this.cfg.height * 0.75), this.S, this.mods, true, this.attack); this.lash.animate(dt, this._origin);
     }
+    else if (B.carried) this.elites.update(dt, P, this.cfg);   // (a ride you see: what lives on the high grounds still moves as you go by, and hurts nobody)
     if (pull && this.liftT < B.pullSecs) {   // its own way of taking you to its arena (the jungle's: roots grab the jelly and drag it under, jungle-hollow.js Grab; the bog's: its water carries it, mire-hush.js)
       const swims = pull(P.position, this.liftT, dt, P);   // (how the jelly holds itself on the way, if it says: character.js update)
       P.syncMesh();
       P.avatar?.update(dt, swims || { speed: 0, walkSpeed: 1, grounded: true, vy: 0 });
-      if (B.carried) {   // it takes you all the way there, seen: the camera comes round behind you, to look over you at the arena's middle
-        const turn = Math.atan2(P.position.x - (B.arenaMin[0] + B.arenaMax[0]) / 2, P.position.z - (B.arenaMin[2] + B.arenaMax[2]) / 2) - this.tpc.yaw;
+      if (B.carried) {   // it takes you all the way there, seen: the camera comes round behind you, to look over you at the arena's middle (or at what it says: `look`)
+        const [lx, lz] = B.look || [(B.arenaMin[0] + B.arenaMax[0]) / 2, (B.arenaMin[2] + B.arenaMax[2]) / 2], turn = Math.atan2(P.position.x - lx, P.position.z - lz) - this.tpc.yaw;
         this.tpc.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-LOOK.num('boss-carry-turn', 2.4) * dt));
       } else this.fade.style.opacity = THREE.MathUtils.clamp((this.liftT - this.stage.boss.pullSecs + 0.9) / 0.75, 0, 1);
     } else if (!pull && this.liftT < 1.4) {
@@ -3426,13 +3429,13 @@ export class Run {
       for (const e of this.enemies.list) if (!e.dead && e.pos.distanceTo(P) < 0.7) near += e.proxy ? 4 : 1;   // elites count for more
       return { song: this.stage.music || 'drift', track: this.stage.track, intensity: Math.min(1, 0.12 + 0.6 * Math.min(1, near / 10) + 0.3 * this.night) };
     }
-    if (this.phase === 'boss' && this.boss && !this.boss.dead && !this.boss.falling) return { song: this.boss.music || 'machinery', track: this.stage.boss.track, intensity: 0.62 + 0.45 * (1 - this.boss.hp / this.boss.maxHp), suck: this.boss.state === 'suction', muffle: this.boss.muffle ?? 0 };
+    if (this.phase === 'boss' && this.boss && !this.boss.dead && !this.boss.falling) return { song: this.boss.music === null ? null : this.boss.music || 'machinery', track: this.stage.boss.track, intensity: 0.62 + 0.45 * (1 - this.boss.hp / this.boss.maxHp), suck: this.boss.state === 'suction', muffle: this.boss.muffle ?? 0 };
     // under the death and win screens: the act's bed, very quiet and muffled (Music Off keeps it silent, main.js); the Encore's arena plays only its recording
     if ((this.phase === 'dead' || this.phase === 'won') && this.stage.track && !this.stage.arena) return { song: this.stage.music || 'drift', track: this.stage.track, intensity: 0, hush: 1, muffle: 1 };
     return { song: null, intensity: 0, fade: this.hushed ? LOOK.num('ambience-hush', 0.6) : undefined };
   }
   // a Boss that comes in silence (its block's `silent`): not a sound until its fight begins
-  get hushed() { return this.phase === 'intro' && !!this.stage.boss.silent; }
+  get hushed() { return this.phase === 'intro' ? !!this.stage.boss.silent : this.phase === 'explore' && !!this.stage.hush?.(); }
 
   // What the room tone (ambience.js) should do: which act's bed, how far the sun is up (act 4's birds), and
   // whether to step back (a Boss, bugs close in, paused) or fall silent (the Encore's arena plays only its recording)
