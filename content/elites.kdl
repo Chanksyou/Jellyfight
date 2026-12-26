@@ -367,7 +367,8 @@ elite "shellwarden" name="The Shellwarden" icon="🐙" hp=320 aggro=1.25 angry=0
 //   nightfall: count= stars, one each every= s, at speed= m/s, each to where you are then; they fly far= m
 //   lash:      within near= behind it. Its tail comes down on a lane length= long and width= wide (angry: angryLashes=)
 //   daybreak:  from back= away it opens its jaws at a cone reach= long, half= rad to each side, that follows you until lock=. Then it pours the dawn from one side of it to the other in
-//              sweep= s, sweeps= times, turning about in turn= s: a line of light width= wide and height= high. Jump it, or walk out of the cone. Angry, in place of the undertow
+//              sweep= s, sweeps= times, turning about in turn= s: a line of light width= wide and height= high. One jump clears both sweeps; it never
+//              hits outside the cone. Angry, in place of the undertow
 elite "nightmantle" name="The Nightmantle" icon="🌌" hp=400 aggro=1.4 angry=0.65 sight=#false test=#true tip="Lead the Nightmantle's leap to the crest of its dune, and step out. Hit it while it lies stranded." proof="coast/nightmantle-a-missed-breach-strands-it" {
     furrow dmg=5 windup=1.0 angryWindup=0.8 again=0.75 lock=0.55 passes=2 angryPasses=3 back=0.46 length=1.15 width=0.15 side=0.28 height=0.08 run=0.38 settle=0.4 knock=0.8 rest=0.2
     fold dmg=6 windup=0.9 angryWindup=0.85 again=0.8 angryClaps=2 lock=0.35 strike=0.12 height=0.3 high=0.42 settle=0.6 knock=1.0 rest=0.2
@@ -375,7 +376,7 @@ elite "nightmantle" name="The Nightmantle" icon="🌌" hp=400 aggro=1.4 angry=0.
     undertow dmg=4 burstDmg=6 windup=0.8 hold=2.4 burstWarn=0.8 burst=0.24 off=0.2 radius=0.6 bite=0.17 every=0.7 height=0.12 pull=0.2 pullNear=0.32 throat=1.6 settle=0.6 knock=1.0 rest=0.2
     nightfall dmg=4 windup=0.8 count=7 every=0.2 speed=1.2 size=0.012 far=2.8 settle=0.4 knock=0.4 rest=0.2
     lash dmg=5 windup=0.6 lock=0.6 angryLashes=2 near=0.55 strike=0.09 length=0.56 width=0.14 height=0.14 settle=0.35 knock=1.2 rest=0.2
-    daybreak dmg=7 windup=1.15 lock=0.5 back=0.42 reach=1.0 half=0.62 width=0.1 height=0.09 sweep=0.6 sweeps=2 turn=0.18 settle=0.6 knock=0.9 rest=0.25
+    daybreak dmg=7 windup=1.15 lock=0.5 back=0.42 reach=1.0 half=0.62 width=0.1 height=0.06 sweep=0.5 sweeps=2 turn=0.1 settle=0.6 knock=0.9 rest=0.25
 }
 // ===== the Holdfast
 // On the Black Stair (src/holdfast.js; s are real s, m). It picks by where you are, never the same twice running; what it has not done for longest comes first.

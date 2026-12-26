@@ -107,14 +107,14 @@ nmStory('get-off-the-pit-before-it-bursts', 'Its jaws shut in the pit and a circ
   return ok(shown === 1 && !hits(log).some((h) => h.amount === S.burstDmg), say({ shown, got: hits(log).map((h) => h.amount) }));
 });
 
-nmStory('daybreak-sweeps-over-you', 'Hurt, it pours the dawn over the sand from one side of you to the other and back. Stand still and it hits you both times; be in the air as it comes by and it does not; right behind its Warning you are safe.', () => {
-  const S = SK().daybreak, out = {};
-  for (const way of ['stand', 'jump', 'beside']) {
+nmStory('daybreak-sweeps-over-you', 'Hurt, it pours the dawn over the sand from one side of you to the other and back. Stand still and it hits you both times; one jump of a new jelly, begun as it starts to turn to you, clears both; just off its Warning, on either side, you are safe.', () => {
+  const S = SK().daybreak, out = {}, { gravity: fall, jumpHeight } = G().player.cfg, v = Math.sqrt(2 * fall * jumpHeight);
+  for (const way of ['stand', 'jump', 'beside', 'other side', 'beside its mouth']) {
     const e = startManta('daybreak', { at: [0, 0.35], angry: true }), B = e.brain, log = record('damage_taken'); let from = null, warned = 0, lit = 0; whole(e, () => { if (B.move !== 'daybreak') return; if (B.t < B.when.w) warned = max(warned, shownWarnings().floor.length); else if (B.sand.beam.visible) lit++;
-      if (B.t < B.when.lock) return; from ||= { x: B.px, z: B.pz }; if (way === 'jump') put(e, from.x, from.z, B.t > B.when.w - 0.02 ? S.height + 0.02 : 0); if (way === 'beside') { const a = B.aim + S.half + 0.35; put(e, B.root.x + sin(a) * 0.35, B.root.z + cos(a) * 0.35); } }); step(5);
+      if (B.t < B.when.lock) return; from ||= { x: B.px, z: B.pz }; if (way === 'jump') { const u = max(0, B.t - (B.when.w + S.sweep / 2 - 0.35)); put(e, from.x, from.z, max(0, v * u - fall / 2 * u * u)); } if (/side/.test(way)) { const d = /mouth/.test(way) ? 0.15 : 0.5, a = B.aim + (way === 'other side' ? -1 : 1) * (S.half + Math.asin((G().player.cfg.radius + 0.005) / d)); put(e, B.root.x + sin(a) * d, B.root.z + cos(a) * d); } }); step(5);
     out[way] = { hits: hits(log).map((h) => h.amount), warned, lit: lit / 60, left: B.sand.beam.visible };
   }
-  return ok(out.stand.hits.length === S.sweeps && out.stand.hits.every((h) => h === S.dmg) && !out.jump.hits.length && !out.beside.hits.length && Object.values(out).every((o) => o.warned === 1 && o.lit > S.sweep && !o.left), say(out));
+  return ok(out.stand.hits.length === S.sweeps && out.stand.hits.every((h) => h === S.dmg) && ['jump', 'beside', 'other side', 'beside its mouth'].every((w) => !out[w].hits.length) && Object.values(out).every((o) => o.warned === 1 && o.lit > S.sweep && !o.left), say(out));
 });
 
 nmStory('hurt-a-second-wave-follows', 'Hurt, a second wave runs out behind the first (its second leap is left out here). A new jelly clears them both with one jump, begun as the first comes up to it.', () => {
