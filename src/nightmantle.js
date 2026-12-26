@@ -199,7 +199,7 @@ export class Nightmantle {
       const a = atan2(this.x - this.px, this.z - this.pz) + (this.round && t < 0.2 ? this.side_ * 5 * dt : 0); this.inside(this.px + sin(a) * S.back, this.pz + cos(a) * S.back, _i, ROAM + 0.05); this.slide(_i.x, _i.z, this.e.angry ? 1.2 : 0.8, dt);
       const d = max(S.side + 0.02, hypot(this.px - this.x, this.pz - this.z)), yaw = atan2(this.px - this.x, this.pz - this.z) - this.side_ * asin(S.side / d); this.turnTo(yaw, 11, dt, 11); const len = this.runs(this.x, this.z, this.yaw, S.length), y = this.ground(this.x, this.z), c = cos(this.yaw) * S.side, n = sin(this.yaw) * S.side;
       // (each furrow as far as its own ground goes; none where that has fallen away already. The one through you always comes as far as you)
-      this.line_ = { x: this.x, z: this.z, yaw: this.yaw, len, at: 0, lens: [1, -1].map((s) => { const X = this.x + c * s, Z = this.z - n * s, on = abs(this.ground(X, Z) - y) < 0.13 ? min(len, this.runs(X, Z, this.yaw, S.length)) : 0; return s === this.side_ ? max(on, min(S.length, d)) : on; }) }; this.line_.len = max(...this.line_.lens);
+      this.line_ = { x: this.x, z: this.z, yaw: this.yaw, len, at: 0, lens: [1, -1].map((s) => { const X = this.x + c * s, Z = this.z - n * s, on = abs(this.ground(X, Z) - y) < 0.13 ? min(len, this.runs(X, Z, this.yaw, S.length)) : 0; return s === this.side_ ? max(on, min(S.length, Math.sqrt(d * d - S.side * S.side) + 0.05)) : on; }) }; this.line_.len = max(...this.line_.lens);
     }
     const L = this.line_, sx = sin(L.yaw), sz = cos(L.yaw), from = (s) => [L.x + sz * s * S.side, L.z - sx * s * S.side];
     if (this.now(lock) || !this.shot) { if (!this.shot && t < lock) this.say('runs'); this.shot = true; }
