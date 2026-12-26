@@ -5,7 +5,7 @@ import { bus } from '../events.js';
 import { audio, setMuted, unlock } from '../sfx.js';
 import { SOUNDS } from '../coast-sound.js';
 import { FARBELL } from '../farbell-sound.js';
-import { outlet } from '../shore-sound.js';
+import { outlet, sound } from '../shore-sound.js';
 import { PERIOD } from '../coast-swell.js';
 import { coast } from './coast.js';
 
@@ -60,6 +60,20 @@ story('coast/each-small-sound-is-heard-where-it-is', {
     const takes = {}; for (const k of names) stub(SOUNDS[k], 'play', (c_, o, t, n, hard, take) => { (takes[k] ||= []).push(take); }); for (let i = 0; i < 6; i++) for (const kind of names) { A.stirred = {}; A.ringing = []; bus.emit('coast_sound', { kind, pos: P, size: 0.5 }); }
     const varied = names.every((k) => takes[k].length === 6 && takes[k].every((v, i) => v < SOUNDS[k].takes && (SOUNDS[k].takes === 1 || v !== takes[k][i - 1])));
     return ok(!heard.length && left.l > left.r && past.peak === 0 && no.peak === 0 && varied, round({ wrong: heard, left, past: past.peak, no: no.peak, varied }));
+  },
+});
+
+story('coast/broodkeeper-sounds-carry', {
+  about: 'On a phone\'s small speaker, with nothing under 200 Hz, every threat of the Broodkeeper\'s is still heard. His wind-ups end louder than they begin. A dozen of his spines let go one after another do not clip, nor hush each other.',
+  coast: true,
+  setup() { fresh({ bubbles: false, elites: false }); },
+  async play() {
+    const secs = 2, winds = ['draw', 'breath', 'glow', 'creak', 'coil'], names = [...winds, 'roar', 'call', 'tear', 'sip', 'snap', 'blow', 'lash', 'crack', 'swoop', 'spines', 'hiss'], c = new OfflineAudioContext(1, RATE * secs * (names.length + 1), RATE), hp = [0.54, 1.31].map((Q) => new BiquadFilterNode(c, { type: 'highpass', frequency: 200, Q: 20 * Math.log10(Q) })), A = outlet(c, hp[0]);
+    hp[0].connect(hp[1]).connect(c.destination); names.forEach((k, i) => c.suspend(i * secs).then(() => { sound(A, `brood-${k}`, HERE, 1, HERE, 1, 0, SOUNDS); c.resume(); }));
+    const from = names.length * secs, let_ = []; for (let i = 0; i < 12; i++) c.suspend(from + 0.048 * i).then(() => { let_.push(sound(A, 'brood-quill', HERE, 1, HERE, 1, 0, SOUNDS)); c.resume(); });
+    const d = (await c.startRendering()).getChannelData(0), part = (at, a, b) => level(d, Math.round((at + a) * RATE), Math.round((at + b) * RATE)), heard = names.map((k, i) => { let best = 0; for (let t = 0; t < 1.6; t += 0.1) best = Math.max(best, part(i * secs, t, t + 0.1)); return [k, best]; });
+    const climbs = winds.map((k, i) => { const end = SOUNDS[`brood-${k}`].long * 0.8; return [k, part(i * secs, end - 0.15, end) / part(i * secs, 0.02, 0.17)]; }), peak = d.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+    return ok(heard.every(([, v]) => v > 0.012) && climbs.every(([, v]) => v > 1.5) && let_.length === 12 && let_.every(Boolean) && peak < 0.3, round({ heard, climbs, let_: let_.length, peak }));
   },
 });
 

@@ -7,21 +7,24 @@
 //   fold       the sand sinks in its own shape under you: it comes up and shuts its wings like a book. Out past its head or its tail, never past a wing
 //   breach     it leaps, hangs, and falls flat; its shadow and the circle close together. One low wave of sand runs out from there: jump it.
 //              Miss, and it lies stranded for strand= s: your moment. Bring it down under the crest, and the slide it starts buries it too (buried= s)
-//   undertow   a pit drains, its open mouth at the bottom. Run round the slope and out. What you shoot down its throat hurts it more (throat=)
+//   undertow   a pit drains, its open mouth at the bottom. Run round the slope and out. What you shoot down its throat hurts it more (throat=). Then it shuts, and bursts up out of it
 //   nightfall  seven stars light on its back and fall at you, one after another, each to where you are then. This is what finds you far off
 //   lash       its tail, for whoever hides behind it
-// Never the same twice running, and every third is the breach. Under angry= of its Health it doesn't dive any more: it skims the ground, its shadow is what warns you, it cuts twice
-// and leaps twice, and with every wound more of the dawn gets out, so the fight goes from night to morning as it gets harder.
+//   daybreak   only when it is hurt: it rears up, the light runs along its gills into its throat, and it pours the dawn out over the sand from one side of you to the other and back.
+//              Out of the wedge, or over it as it comes by
+// Never the same twice running, and every third is the breach. Under angry= of its Health it doesn't dive any more: it skims the ground, its shadow is what warns you, it cuts three
+// times, folds twice, lashes twice and leaps twice, its wave has a second behind it, half its stars go where you are going, and with every wound more of the dawn gets out, so the fight goes from night to morning as it gets harder.
 //
 // Every move is a set of `keys` (channel: [[time, value, ease], …], times in s) read over FLY, blended in from whatever it was doing. What they ask for its body then follows on
-// springs (FLOW), and its wings and tail come later still (the model bends them along where they have been). Between moves it never stops: it flies round you, one eye on you.
+// springs (FLOW), and its wings and tail come later still (the model bends them along where they have been). Between moves it never stops: it flies round you, its head turned
+// to you on its neck and level while its body beats, and opens its jaws at you now and then. `digs`: it is on its way into the sand; at any other time nothing of it can go in (firm).
 import * as THREE from 'three';
 import { NightmantleModel, REST, STARS, front, back } from './nightmantle-model.js';
 import { NightmantleSand } from './nightmantle-sand.js';
 import { SlapRipples } from './shellwarden-ripples.js';
 import { smooth } from './barrowback-model.js';
 import { read } from './barrowback.js';
-import { TeleMaterial, hostile, laneHits, blastHits, shotTarget } from './vfx.js';
+import { TeleMaterial, hostile, laneHits, coneHits, blastHits, shotTarget } from './vfx.js';
 import { PLAY } from './jungle-land.js';
 import { LOOK } from './look.js';
 import { bus } from './events.js';
@@ -31,12 +34,12 @@ import { Life } from './nightmantle-life.js';
 
 const TAU = Math.PI * 2, { sin, cos, hypot, atan2, asin, abs, PI, max, min, exp, random } = Math;
 const clamp = THREE.MathUtils.clamp, mix = THREE.MathUtils.lerp, wrap = (a) => atan2(sin(a), cos(a));
-export const FLY = { ...REST, flap: 0.1, amp: 0.42, rate: 0.55, sand: 0 }, CH = Object.keys(FLY);      // flap: what its wings beat about; amp, rate: how wide and how often (rad, a second); sand: how high it lifts the sand it is under (m)
-export const ROAM = 0.8, KEEP = 0.36, SPEED = 0.4;                         // how far from the middle of its ground it goes; how far from you it flies round you (m), and how fast (m/s)
+export const FLY = { ...REST, flap: 0.1, amp: 0.5, rate: 0.72, sand: 0 }, CH = Object.keys(FLY);      // flap: what its wings beat about; amp, rate: how wide and how often (rad, a second); sand: how high it lifts the sand it is under (m)
+export const ROAM = 0.8, KEEP = 0.28, SPEED = 0.5;                         // how far from the middle of its ground it goes; how far from you it flies round you (m), and how fast (m/s)
 const AHEAD = [[0.16, 0], [0.38, 0], [0.62, 0], ...[0.2, 0.4].flatMap((w) => [[0, w], [0, -w], [0.3, w], [0.3, -w]])];      // where it looks for a bank to rise over: how far on, how far to the side (m)
 const UNDER = -0.13, DISH = [1.2, 1.14];                                   // how deep it swims (m); how much wider and longer than itself the ground it folds over is
 // how its body follows what it is told, channel by channel: how fast (Hz), how damped (under 1 it swings past and settles), how much it leads
-const FLOW = { y: [2.6, 0.62, 1.4], pitch: [2.2, 0.5, 1.3], roll: [1.7, 0.45, 1], flap: [2.4, 0.42, 1.2], curl: [1.9, 0.4, 1], asym: [1.8, 0.4, 1], arch: [2.4, 0.42, 1.2], mouth: [3.4, 0.6, 1.2], lobe: [2.6, 0.45, 1.1], ty: [2.4, 0.4, 1.2], tl: [2.0, 0.4, 1] }, FLOWS = Object.keys(FLOW);
+const FLOW = { y: [2.6, 0.62, 1.4], pitch: [2.2, 0.5, 1.3], roll: [1.7, 0.45, 1], flap: [2.4, 0.42, 1.2], curl: [1.9, 0.4, 1], asym: [1.8, 0.4, 1], arch: [2.4, 0.42, 1.2], mouth: [3.4, 0.6, 1.2], lobe: [2.6, 0.45, 1.1], ty: [2.4, 0.4, 1.2], tl: [2.0, 0.4, 1], bend: [1.7, 0.5, 1.2], nod: [2.0, 0.5, 1.2], scowl: [3, 0.7, 1.2], bristle: [3.6, 0.3, 1.3] }, FLOWS = Object.keys(FLOW);
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _w = new THREE.Vector3(), _dir = new THREE.Vector3(), _pull = new THREE.Vector3(), _i = { x: 0, z: 0 };
 
 // ------------------------------------------------------------------ what it does besides its attacks
@@ -67,24 +70,24 @@ export class Nightmantle {
     this.jungle = spec.jungle; this.land = this.jungle.land; this.home = new THREE.Vector3(...spec.at); this.face = spec.face ?? 0; const l = hypot(this.home.x, this.home.z) || 1;
     this.mid = { x: -this.home.x / l * 0.12, z: -this.home.z / l * 0.12 };      // the middle of the ground it may use: a little inward of its spot, away from the wall behind
     this.model = new NightmantleModel(this.jungle, this.home); this.sand = new NightmantleSand(this.jungle, this.home, this.model);
-    this.wave = new SlapRipples(this.land, this.model.holder, this.color); this.wave.material.uniforms.uSalt.value.set(LOOK.color('nightmantle-wave', '#d8c2ae')); this.wave.material.uniforms.uGlow.value = LOOK.num('nightmantle-wave-glow', 0.4); this.wave.mesh.name = 'nightmantle wave';
+    this.wave = new SlapRipples(this.land, this.model.holder, this.color); this.sand.beam.material.uniforms.uColor.value.copy(this.color); this.wave.material.uniforms.uSalt.value.set(LOOK.color('nightmantle-wave', '#d8c2ae')); this.wave.material.uniforms.uGlow.value = LOOK.num('nightmantle-wave-glow', 0.4); this.wave.mesh.name = 'nightmantle wave';
     this.pose = { ...FLY }; this.base = { ...FLY }; this.from = { ...FLY }; this.flow = Object.fromEntries(FLOWS.map((q) => [q, { x: 0, y: NaN, v: 0 }]));
     this.cuts = []; this.shots = []; this.below = 0.07; this.aloft = true; this.when = {}; this.dish = this.outline();
     const ph = IS_TOUCH ? '-phone' : ''; this.camera = { distance: LOOK.num('nightmantle-camera-distance' + ph, 1.1), pitch: LOOK.num('nightmantle-camera-tilt' + ph, 0.72), ahead: LOOK.num('nightmantle-camera-ahead' + ph, 0.12) };
-    this.show = 0; this.life = new Life(this); this.reset();
+    this.show = 0; this.firm = 1; this.life = new Life(this); this.reset();
   }
   reset() {
     Object.assign(this.base, FLY); this.x = this.mid.x; this.z = this.mid.z; this.yaw = this.face; this.sp = 0; this.turning = this.bank = 0; this.phase = 0; this.floor = null;
-    this.met = this.healed = false; this.clock = 0; this.voice = 9; this.sick = 1; this.line = -1; this.leak = 0; this.count = 0; this.force = null; this.did = null; this.side = 1; this.round = 0; this.caught = false; this.buried = 0; this.tail = 0;
+    this.met = this.healed = false; this.clock = 0; this.voice = 9; this.sick = 1; this.line = -1; this.leak = 0; this.count = 0; this.force = null; this.did = null; this.side = 1; this.round = 0; this.caught = false; this.buried = 0; this.tail = 0; this.firm = 1; this.chin = 0; this.vx = this.vz = 0; this.lx = null; this.gapeAt = 3; this.gape = 9; this.look = null;
     this.turnedAt = this.hurtAt = this.criedAt = this.blinkAt = this.beatAt = -9; this.popped = 0; this.wink = [9, 9]; this.lid = 9; this.nextBlink = 2; this.lastHp = null; this.gx = this.gy = 0; this.owed = this.skip = 0; this.open = false; this.pour = 0; this.far = 9; this.near = false;
-    for (const q of FLOWS) this.flow[q].y = NaN; this.clearPrints(); this.life.reset(); this.sleep(); Object.assign(this.base, { y: 0.012, lie: 1, amp: 0, flap: 0, curl: 0, right: 0, left: 0, lobe: 0.9 }); this.fade = 0; this.model.stars.fill(0);
+    for (const q of FLOWS) this.flow[q].y = NaN; this.clearPrints(); this.life.reset(); this.sleep(); this.digs = this.dug = false; Object.assign(this.base, { y: 0.012, lie: 1, amp: 0, flap: 0, curl: 0, right: 0, left: 0, lobe: 0.9 }); this.fade = 0; this.model.stars.fill(0);
     for (const q in REST) this.model.pose[q] = this.base[q]; Object.assign(this.model.pose, { x: this.x, z: this.z, yaw: this.yaw }); this.model.floor = this.land.at(this.home.x + this.x, this.home.z + this.z); this.model.leak = 0; this.model.sick = 1; this.model.line = -1; this.model.reset(); this.sand.reset(); this.heap(0.024);
   }
-  clearPrints() { this.stretch = 1; for (const s of this.shots) if (!s.done) { this.owner.fx.free(s.m); s.done = true; } this.shots.length = 0; this.wave.clear(); this.warnA = this.warnB = null; this.pitAt = null; const U = this.sand.uniforms; U.uPit.value.z = U.uDish.value.z = U.uMound.value.z = 0; this.sand.cutting = false; }
+  clearPrints() { this.stretch = 1; for (const s of this.shots) if (!s.done) { this.owner.fx.free(s.m); s.done = true; } this.shots.length = 0; this.wave.clear(); this.warnA = this.warnB = null; this.pitAt = null; this.echo = null; this.look = null; this.sand.pour(null); const U = this.sand.uniforms; U.uPit.value.z = U.uDish.value.z = U.uMound.value.z = 0; this.sand.cutting = false; }
   dispose() { this.clearPrints(); this.wave.dispose(); this.sand.dispose(); this.model.dispose(); }
   meet(owner, e) { this.owner = owner; this.e = e; }
 
-  play(move, secs, keys, fade = 0.16) { Object.assign(this.from, this.base); this.move = move; this.t = 0; this.secs = secs; this.keys = keys; this.fade = fade; }
+  play(move, secs, keys, fade = 0.16) { Object.assign(this.from, this.base); this.move = move; this.t = 0; this.secs = secs; this.keys = keys; this.fade = fade; this.dug = this.pose.y < 0; this.digs = this.dug || !!keys.y?.some((k) => k[1] < -0.05); }
   hover() { this.play('hover', 9e9, this.e?.angry && !this.healed ? { y: [[0, 0.17]], rate: [[0, 0.8]], dawn: [[0, 0.9]] } : {}, 0.45); }
   sleep() { this.play('sleep', 3.4, ASLEEP, 0.9); }
   now(at) { at -= 1e-7; return this.t >= at && this.t - this.dt < at; }   // (slack: an `at` on a frame boundary still fires once)
@@ -102,7 +105,7 @@ export class Nightmantle {
     return to;
   }
   // how far a furrow can run from here before the ground falls away
-  runs(x, z, yaw, len) { const y = this.ground(x, z), s = sin(yaw), c = cos(yaw); for (let d = 0.05; d < len; d += 0.05) { const X = x + s * d, Z = z + c * d, E = PLAY - 0.05; if (abs(this.ground(X, Z) - y) > 0.13 || abs(X + this.home.x) > E || abs(Z + this.home.z) > E) return max(0.3, d - 0.05); } return len; }
+  runs(x, z, yaw, len, least = 0.3) { const y = this.ground(x, z), s = sin(yaw), c = cos(yaw); for (let d = 0.05; d < len; d += 0.05) { const X = x + s * d, Z = z + c * d, E = PLAY - 0.05; if (abs(this.ground(X, Z) - y) > 0.13 || abs(X + this.home.x) > E || abs(Z + this.home.z) > E) return max(least, d - 0.05); } return len; }
   turnTo(yaw, rate, dt, most = 9) { this.yaw += clamp(wrap(yaw - this.yaw) * (1 - exp(-rate * dt)), -most * dt, most * dt); }
   // it only ever swims the way it faces: it turns toward (x, z) and goes, and banks into the turn
   swim(x, z, pace, dt, rate = 3, most = 3) { const dx = x - this.x, dz = z - this.z, d = hypot(dx, dz); if (d > 0.02) this.turnTo(atan2(dx, dz), rate, dt, most); this.sp += (pace * min(1, d * 6) - this.sp) * (1 - exp(-2.6 * dt)); this.glide(dt); return d; }
@@ -114,6 +117,7 @@ export class Nightmantle {
   // ---- every frame: `P` the jelly's feet, `body` its size, awake: it knows you're there
   sense(dt, P, quiet) {
     this.dt = dt; this.t += dt; this.clock += dt; this.P = P; this.quiet = quiet; this.px = P.x - this.home.x; this.pz = P.z - this.home.z; this.far = hypot(this.px - this.x, this.pz - this.z); this.near = this.far < 2.2;
+    if (dt > 0) { const k = 1 - exp(-9 * dt), q = (now_, was) => clamp((now_ - was) / dt, -1, 1); if (this.lx !== null) { this.vx += (q(this.px, this.lx) - this.vx) * k; this.vz += (q(this.pz, this.lz) - this.vz) * k; } this.lx = this.px; this.lz = this.pz; }      // (which way you are going)
     this.open = false; return atan2(this.px - this.x, this.pz - this.z);
   }
   update(dt, P, body, awake, hit, knock, quiet) {
@@ -123,7 +127,7 @@ export class Nightmantle {
     else {
       if (!this.met) { this.met = true; this.play('wake', WAKE.secs, WAKE.keys, 0.3); e.cool = max(e.cool, WAKE.secs - 0.3); }
       else if (this.move === 'sleep' || this.move === 'home') this.hover();
-      if (!e.angry && e.hp < e.maxHp * e.def.angry && (this.move === 'hover' || this.move === 'risen')) { e.angry = true; e.cool = max(e.cool, TORN.secs); this.play('torn', TORN.secs, TORN.keys); }
+      if (!e.angry && e.hp < e.maxHp * e.def.angry && (this.move === 'hover' || this.move === 'risen')) { e.angry = true; e.cool = max(e.cool, TORN.secs); this.play('torn', TORN.secs, TORN.keys); this.force = 'daybreak'; }
       if (this.move === 'wake') this.waking(); if (this.move === 'torn') this.tear(); if (this.move === 'strand') this.reel(dt);
       if (this.t > this.secs) this.hover();
       if (this.move === 'hover' || this.move === 'risen' || (this.move === 'wake' && this.t > WAKE.off + 0.2)) this.round_you(dt); else if (this.move === 'torn') { this.sp *= exp(-2 * dt); this.glide(dt); this.turnTo(you, 2, dt); }
@@ -132,24 +136,24 @@ export class Nightmantle {
   }
   // round you and round you, side on, so that one eye is always on you; when its ground ends it goes the other way about
   round_you(dt) {
-    const out = atan2(this.x - this.px, this.z - this.pz), off = clamp((this.far - KEEP) * 5, -1.1, 1.25), at = (s) => out + s * (PI / 2 + off), ahead = (s) => this.inside(this.x + sin(at(s)) * 0.3, this.z + cos(at(s)) * 0.3, _i) && hypot(_i.x - this.x - sin(at(s)) * 0.3, _i.z - this.z - cos(at(s)) * 0.3);
+    const out = atan2(this.x - this.px, this.z - this.pz), off = clamp((this.far - KEEP) * 8, -1.1, 1.3), at = (s) => out + s * (PI / 2 + off), ahead = (s) => this.inside(this.x + sin(at(s)) * 0.3, this.z + cos(at(s)) * 0.3, _i) && hypot(_i.x - this.x - sin(at(s)) * 0.3, _i.z - this.z - cos(at(s)) * 0.3);
     if (this.clock > this.turnedAt + 1.2 && ahead(this.side) > 0.1 && ahead(-this.side) < ahead(this.side) - 0.05) { this.side = -this.side; this.turnedAt = this.clock; }
-    this.turnTo(at(this.side), 3.2, dt, 3.4); this.sp += (SPEED * (this.e.angry ? 1.25 : 1) * (0.85 + 0.25 * sin(this.phase + 2.4)) - this.sp) * (1 - exp(-2.4 * dt)); this.glide(dt);
+    this.turnTo(at(this.side), 3.2, dt, 3.4); this.sp += (SPEED * (this.e.angry ? 1.4 : 1) * (0.85 + 0.25 * sin(this.phase + 2.4)) - this.sp) * (1 - exp(-2.4 * dt)); this.glide(dt);
   }
   // which attack (elites.js asks, then calls begin)
   pick() {
     if (this.force) { const f = this.force; this.force = null; return f; }
     const S = this.e.def.skills, to = atan2(this.px - this.x, this.pz - this.z), behind = abs(wrap(to - this.yaw)) > 1.9 && this.far < S.lash.near, level = hypot(this.px - this.mid.x, this.pz - this.mid.z) < ROAM + 0.15 && this.level(this.px, this.pz, 0.2);
     if (this.count % 3 === 2 && this.did !== 'breach') return 'breach';
-    if (!level || this.far > 0.8) return this.did !== 'nightfall' ? 'nightfall' : this.runs(this.x, this.z, to, this.far) >= this.far - 0.05 ? 'furrow' : 'fold';      // (a furrow only where the ground runs on as far as you)
+    if (this.e.angry && level && this.far > 0.8 && this.did !== 'daybreak' && random() < 0.5) return 'daybreak'; if (!level || this.far > 0.8) return this.did !== 'nightfall' ? 'nightfall' : this.runs(this.x, this.z, to, this.far) >= this.far - 0.05 ? 'furrow' : 'fold';      // (a furrow only where the ground runs on as far as you)
     if (behind && this.did !== 'lash' && random() < 0.6) return 'lash';
-    const pool = ['furrow', 'fold', 'nightfall', ...(this.e.angry ? [] : ['undertow'])].filter((q) => q !== this.did && q !== this.before); return pool[Math.floor(random() * pool.length)];
+    const pool = ['furrow', 'fold', 'nightfall', this.e.angry ? 'daybreak' : 'undertow'].filter((q) => q !== this.did && q !== this.before); return pool[Math.floor(random() * pool.length)];
   }
   begin(name) { this.before = this.did; this.round = 0; this.count++; this.did = name; this.caught = false; this.buried = 0; this.warnA = this.warnB = null; this[name + 'Start'](this.e.def.skills[name]); }
   rest(S) {
     const e = this.e, was = this.move, K = S[was]; e.state = 'idle'; e.locked = false; this.sand.cutting = false; this.sand.uniforms.uMound.value.z = 0;
     if (was === 'breach' && !this.caught) { const s = this.buried ? K.buried : e.angry ? K.angryStrand : K.strand; e.cool = s + K.rest; this.play('strand', s, stranded(s), 0.05); if (this.buried) { this.say('buried'); } this.sp = 0; return; }
-    e.cool = K.rest * (e.angry ? 0.75 : 1); const s = was === 'nightfall' || was === 'lash' ? 0 : 0.8; if (s) this.play('risen', s, RISEN(s, this.base.y), 0.1); else this.hover();
+    this.look = null; e.cool = K.rest * (e.angry ? 0.6 : 1); const s = was === 'nightfall' || was === 'lash' ? 0 : 0.8; if (s) this.play('risen', s, RISEN(s, this.base.y), 0.1); else this.hover();
   }
   cancel() { this.clearPrints(); this.sp = 0; this.hover(); }                         // you left its ground (its Warnings are gone with e.tele)
   // nobody about: it swims back to the middle of its dune, and lets the sand cover it
@@ -162,7 +166,7 @@ export class Nightmantle {
     const h = this.sand.uniforms.uHeap.value; if (h.z > 0) this.heap(max(0, h.z - this.dt * 0.03)); if (this.t > 0.5 && this.t < 2.2) this.pour = 1;
     if (this.now(WAKE.call)) { this.say('wake'); this.voice = 0; juice.shake(0.12); } if (this.now(WAKE.off)) { this.say('out'); this.sand.spray(this.x, this.z, 0.2, 40, 0.7, 0.5, 6); this.gust(1.2); }
   }
-  tear() { if (this.t > TORN.cry && this.t < 1.7) this.glow(3, 0.16, 0.5); if (this.now(TORN.cry)) { this.say('torn'); this.voice = 0; juice.feel('impact'); this.gust(1.4); this.glow(30, 0.1, 0.9); } }
+  tear() { if (this.t > TORN.cry && this.t < 1.7) { this.glow(3, 0.16, 0.5); if (random() < this.dt * 12) juice.shake(0.09); } if (this.now(TORN.cry)) { this.say('torn'); this.voice = 0; juice.feel('impact'); this.gust(2); this.glow(46, 0.1, 1.2); this.sand.spray(this.x, this.z, 0.25, 60, 0.8, 1.1, 14); if (this.far < 0.75) this.knock(this.spot(this.x, this.z, _a), 0.9); } }
   // down on the sand: every try at its wings throws a little of it about
   reel(dt) {
     const s = this.secs; for (const at of [s * 0.18, s * 0.42, s * 0.64]) if (this.now(at)) { this.say('under', this.x, this.z, 0.4); this.sand.spray(this.x, this.z, 0.25, 12, 0.35, 0.3, 2); }
@@ -187,7 +191,7 @@ export class Nightmantle {
 
   // Furrow: it backs off and goes under, and comes along a line that puts one wingtip through you. Hurt, it skims over the sand instead and dips its tips, and comes back across it
   furrowStart(S) {
-    const low = this.e.angry, again = this.round > 0, w = again ? S.again : low ? S.angryWindup : S.windup, h = w + S.run, end = h + S.settle; this.when = { w, h, lock: w * S.lock }; this.line_ = null; this.side_ = again ? -this.side_ : random() < 0.5 ? 1 : -1; this.across = this.yaw; this.shot = false;
+    this.caught = false; const low = this.e.angry, again = this.round > 0, w = again ? S.again : low ? S.angryWindup : S.windup, h = w + S.run, end = h + S.settle; this.when = { w, h, lock: w * S.lock }; this.line_ = null; this.side_ = again ? -this.side_ : random() < 0.5 ? 1 : -1; this.shot = false;
     this.play('furrow', end, low ? { y: [[0, this.base.y], [w * 0.5, 0.22, 'out'], [w, 0.19], [w + 0.08, 0.15], [h, 0.15], [end, 0.2]], flap: [[0, 0.1], [w * 0.4, 0.55, 'out'], [w * 0.85, 0.75], [w + 0.06, -0.42, 'out'], [h, -0.42], [end, 0.4]], pitch: [[0, 0], [w * 0.5, 0.28], [w, -0.22], [h, -0.05], [end, 0.25]] }
       : { y: [[0, this.base.y], [w * 0.16, this.base.y + 0.045, 'out'], [w * 0.46, UNDER, 'in'], [h, UNDER], [end, 0.1, 'out']], flap: [[0, 0.1], [w * 0.16, 0.7, 'out'], [w * 0.42, -0.25], [w * 0.75, 0.2], [w, 0.95], [h, 0.95], [end, -0.2]], pitch: [[0, 0], [w * 0.16, 0.3, 'out'], [w * 0.4, -0.75], [w * 0.6, 0], [h, 0], [h + S.settle * 0.5, 0.7, 'out'], [end, 0.4]] });
     Object.assign(this.keys, { amp: [[0, 0.3], [w * 0.2, 0], [end, 0]], curl: [[0, 0.3], [w * 0.8, 0.5], [w, 0.1], [h, 0.1], [end, 0.6]], dawn: [[0, 0.7], [w - 0.18, 0.7], [w - 0.05, 0.05], [h, 0.1], [end, 1.4, 'out']], mouth: [[0, 0.1], [w, 0], [h, 0], [h + 0.1, 0.7, 'out'], [end, 0.2]], lobe: [[0, 0.3], [w * 0.7, 1], [h, 1], [end, 0.2]], asym: [[0, 0]], ty: [[0, 0], [w * 0.5, 0.3], [w, 0], [end, 0]] });
@@ -198,8 +202,8 @@ export class Nightmantle {
     if (t < lock) {      // it lines up: off to a run-up from you, one tip's line through you
       const a = atan2(this.x - this.px, this.z - this.pz) + (this.round && t < 0.2 ? this.side_ * 5 * dt : 0); this.inside(this.px + sin(a) * S.back, this.pz + cos(a) * S.back, _i, ROAM + 0.05); this.slide(_i.x, _i.z, this.e.angry ? 1.2 : 0.8, dt);
       const d = max(S.side + 0.02, hypot(this.px - this.x, this.pz - this.z)), yaw = atan2(this.px - this.x, this.pz - this.z) - this.side_ * asin(S.side / d); this.turnTo(yaw, 11, dt, 11); const len = this.runs(this.x, this.z, this.yaw, S.length), y = this.ground(this.x, this.z), c = cos(this.yaw) * S.side, n = sin(this.yaw) * S.side;
-      // (each furrow as far as its own ground goes; none where that has fallen away already. The one through you always comes as far as you)
-      this.line_ = { x: this.x, z: this.z, yaw: this.yaw, len, at: 0, lens: [1, -1].map((s) => { const X = this.x + c * s, Z = this.z - n * s, on = abs(this.ground(X, Z) - y) < 0.13 ? min(len, this.runs(X, Z, this.yaw, S.length)) : 0; return s === this.side_ ? max(on, min(S.length, Math.sqrt(d * d - S.side * S.side) + 0.05)) : on; }) }; this.line_.len = max(...this.line_.lens);
+      // (each furrow as far as its own ground goes; none where that has fallen away already. The first one through you always comes as far as you)
+      this.line_ = { x: this.x, z: this.z, yaw: this.yaw, len, at: 0, lens: [1, -1].map((s) => { const X = this.x + c * s, Z = this.z - n * s, on = abs(this.ground(X, Z) - y) < 0.13 ? min(len, this.runs(X, Z, this.yaw, S.length, 0)) : 0; return s === this.side_ && !this.round ? max(on, min(S.length, Math.sqrt(d * d - S.side * S.side) + 0.05)) : on; }) }; this.line_.len = max(...this.line_.lens);
     }
     const L = this.line_, sx = sin(L.yaw), sz = cos(L.yaw), from = (s) => [L.x + sz * s * S.side, L.z - sx * s * S.side];
     if (this.now(lock) || !this.shot) { if (!this.shot && t < lock) this.say('runs'); this.shot = true; }
@@ -208,16 +212,16 @@ export class Nightmantle {
       this.sand.lay(this.x, this.z, this.yaw, 0.42, 0.42); if (!this.e.angry) this.mound(); if (t > lock) { const back_ = 0.06 * smooth(lock, w, t); this.x = L.x - sx * back_; this.z = L.z - sz * back_; } if (this.now(w * 0.46) && !this.e.angry) { this.sand.spray(this.x, this.z, 0.16, 26, 0.55, 0.35, 4); this.gust(0.8); } return false;
     }
     const k = clamp((t - w) / S.run, 0, 1), at = L.len * (k * (0.45 + 0.55 * k)), was = L.at; L.at = at;
-    if (this.now(w)) { this.warnA = this.drop(this.warnA); this.warnB = this.drop(this.warnB); this.say('cuts'); juice.shake(0.18); this.sand.lay(L.x + sx * L.len / 2, L.z + sz * L.len / 2, L.yaw, S.side + 0.16, L.len / 2 + 0.16); U.uCutWay.value.set(sx, sz); this.sand.cutting = true; }
+    if (this.now(w)) { this.warnA = this.drop(this.warnA); this.warnB = this.drop(this.warnB); this.say('cuts'); juice.shake(0.18); this.sand.lay(L.x + sx * L.len / 2, L.z + sz * L.len / 2, L.yaw, S.side + 0.16, L.len / 2 + 0.16); U.uCutWay.value.set(sx, sz); this.sand.cutting = true; U.uHot.value = this.e.angry ? 1 : 0; }
     if (t < h + dt) {
       this.x = L.x + sx * at; this.z = L.z + sz * at; this.sp = 1.2; if (!this.e.angry) this.mound(0.8);
       [1, -1].forEach((s, i) => { const [x, z] = from(s), X = x + sx * at, Z = z + sz * at, c = U.uCuts.value[i], len = L.lens[i]; if (len < 0.1) { c.w = 0; return; } c.set(this.home.x + x, this.home.z + z, max(0.01, min(at, len)), 1); if (at > len) return; this.spot(X, Z, _a, 0.01);
-        for (let n = 0; n < 4; n++) { const o = (random() - 0.3) * 1.1 * s, up = 0.35 + 0.5 * random(); this.sand.fly(0, _a.x, _a.y, _a.z, sz * o + sx * 0.4, up, -sx * o + sz * 0.4, 0.55 + 0.6 * up, 0.0024); } if (random() < 0.4) this.sand.fly(1, _a.x, _a.y + 0.02, _a.z, sz * s * 0.2, 0.1, -sx * s * 0.2, 0.9, 0.05); this.owner.fx.glow.emit(_a, this.color, 0.03, 0.006, 0.18, 0.8, _w.set(0, 0.12, 0), 0);
+        for (let n = 0; n < 7; n++) { const o = (random() - 0.3) * 1.1 * s, up = 0.45 + 0.75 * random(); this.sand.fly(0, _a.x, _a.y, _a.z, sz * o + sx * 0.4, up, -sx * o + sz * 0.4, 0.55 + 0.6 * up, 0.0024); } if (random() < 0.75) this.sand.fly(1, _a.x, _a.y + 0.02, _a.z, sz * s * 0.25, 0.22, -sx * s * 0.25, 1, 0.065); if (this.e.angry) for (let n = 0; n < 2; n++) this.sand.fly(2, _a.x, _a.y, _a.z, (random() - 0.5) * 0.3, 0.3 + 0.4 * random(), (random() - 0.5) * 0.3, 0.8 + 0.5 * random(), 0.007 + 0.006 * random()); this.owner.fx.glow.emit(_a, this.color, 0.03, 0.006, 0.18, 0.8, _w.set(0, 0.12, 0), 0);
         if (!this.caught && at > was) { this.spot(x + sx * was, z + sz * was, _b, 0); _b.y = min(_b.y, this.P.y + 0.02) ; _b.y = this.ground(this.px, this.pz); if (laneHits(_b, _dir.set(sx, 0, sz), at - was + 0.04, S.width, S.height, this.P, this.jelly)) this.struck(S.dmg, this.spot(this.x, this.z, _a), S.knock); } });
       if (this.now(h - 0.02)) this.sand.cutting = false; return false;
     }
     this.sand.cutting = false; this.glide(dt); this.sp *= exp(-3 * dt); this.pour = 1; U.uMound.value.z = 0; if (this.now(h + S.settle * 0.25) && !this.e.angry) { this.say('out'); this.sand.spray(this.x, this.z, 0.2, 30, 0.6, 0.4, 4); }
-    if (t < this.secs) return false; if (this.e.angry && !this.round) { this.round = 1; this.furrowStart(S); return false; } return true;
+    if (t < this.secs) return false; if (this.round < (this.e.angry ? S.angryPasses : S.passes) - 1) { this.round++; this.furrowStart(S); return false; } return true;
   }
 
   // Fold: the sand sinks under you in its own shape. It comes up out of it and shuts its wings over what is there. Hurt, it does it from above, and shuts them downward
@@ -231,8 +235,8 @@ export class Nightmantle {
   // is any of the jelly over the ground it folds over?
   folded(x, z, yaw, height) { const dx = this.px - x, dz = this.pz - z, u = abs(dx * cos(yaw) - dz * sin(yaw)) / DISH[0], v = (dx * sin(yaw) + dz * cos(yaw)) / DISH[1], r = this.jelly.radius; if (u > 0.35 + r) return false; const s = min(1, u / 0.35); return v < front(s) + r && v > back(s) - r && this.P.y < this.ground(x, z) + height; }
   foldStart(S) {
-    const low = this.e.angry, w = low ? S.angryWindup : S.windup, h = w + S.strike, end = h + S.settle; this.when = { w, h, lock: w * S.lock }; this.at = null;
-    this.play('fold', end, low ? { y: [[0, this.base.y], [w * 0.55, S.high, 'out'], [w, S.high + 0.02], [h, 0.13, 'in'], [h + 0.25, 0.12], [end, 0.17]], flap: [[0, 0.3], [w * 0.5, 0.5], [w, 0.9], [h, -1.25, 'in'], [h + 0.22, -1.3], [end, 0.2, 'out']], pitch: [[0, 0.3], [w * 0.4, 0.4], [w * 0.8, 0], [end, 0]], curl: [[0, 0.3], [w, 0.5], [h, -0.7, 'in'], [end, 0.3]] }
+    this.caught = false; const low = this.e.angry, w = this.round ? S.again : low ? S.angryWindup : S.windup, h = w + S.strike, end = h + S.settle; this.when = { w, h, lock: w * S.lock }; this.at = null;
+    this.play('fold', end, low ? { y: [[0, this.base.y], [w * 0.55, S.high, 'out'], [w, S.high + 0.02], [h, 0.13, 'in'], [h + 0.25, 0.12], [end, 0.17]], flap: [[0, 0.3], [w * 0.5, 0.5], [w - 0.14, 0.9], [w - 0.02, -1.25, 'in'], [h + 0.22, -1.3], [end, 0.2, 'out']], pitch: [[0, 0.3], [w * 0.4, 0.4], [w * 0.8, 0], [end, 0]], curl: [[0, 0.3], [w, 0.5], [h, -0.7, 'in'], [end, 0.3]] }
       : { y: [[0, this.base.y], [w * 0.18, this.base.y + 0.05, 'out'], [w * 0.46, UNDER, 'in'], [w, UNDER], [h, 0.05, 'out'], [h + 0.25, 0.09], [end, 0.16]], flap: [[0, 0.1], [w * 0.18, 0.7, 'out'], [w * 0.45, -0.2], [w * 0.7, 0], [w, -0.12], [h, 1.42, 'in'], [h + 0.26, 1.5], [end, 0.1, 'out']], pitch: [[0, 0], [w * 0.18, 0.3], [w * 0.4, -0.7], [w * 0.62, 0], [end, 0]], curl: [[0, 0.3], [w, 0], [h, 0.5, 'in'], [h + 0.2, 0.3], [end, 0.3]] });
     Object.assign(this.keys, { amp: [[0, 0.2], [w * 0.2, 0], [end, 0]], dawn: [[0, 0.7], [w - 0.18, 0.8], [w - 0.05, 0.05], [h, 0.1], [h + 0.1, 1.9, 'out'], [end, 0.7]], mouth: [[0, 0.1], [w, 0], [h, 0.8, 'in'], [h + 0.25, 0.7], [end, 0.15]], lobe: [[0, 0.3], [w, 0.9], [h, -0.2], [end, 0.3]], arch: [[0, 0], [w, 0.3], [h, -0.9, 'in'], [h + 0.25, -0.6], [end, 0]] });
     this.say(low ? 'beat' : 'under'); this.say('sinks', this.px, this.pz);
@@ -247,14 +251,14 @@ export class Nightmantle {
       return false;
     }
     if (this.now(w)) { this.say('folds'); this.x = A.x; this.z = A.z; this.yaw = A.yaw; if (!low) this.sand.spray(A.x, A.z, 0.3, 90, 0.95, 0.4, 14); }
-    if (this.now(h)) { this.warnA = this.drop(this.warnA); juice.feel('impact'); this.gust(1.4); if (this.folded(A.x, A.z, A.yaw, S.height)) this.struck(S.dmg, this.spot(A.x, A.z, _a), S.knock); for (const T of this.model.tips) this.owner.fx.impact(T, this.color, 0.03, 8); this.sand.spray(A.x, A.z, 0.2, 24, 0.7, 0.6, 4); }
-    D.z = max(0, D.z - dt * 0.05); if (t > h && t < h + 0.5) this.pour = 1; return t >= this.secs;
+    if (this.now(h)) { this.warnA = this.drop(this.warnA); juice.feel('impact'); this.gust(1.4); if (this.folded(A.x, A.z, A.yaw, S.height)) this.struck(S.dmg, this.spot(A.x, A.z, _a), S.knock); for (const T of this.model.tips) this.owner.fx.impact(T, this.color, 0.04, 12); this.sand.spray(A.x, A.z, 0.24, 70, 0.95, 0.8, 14); if (low) this.glow(16, 0.12, 0.8); }
+    D.z = max(0, D.z - dt * 0.05); if (t > h && t < h + 0.5) this.pour = 1; if (t < this.secs - (low && !this.round ? S.settle * 0.45 : 0)) return false; if (low && this.round < S.angryClaps - 1) { this.round++; this.foldStart(S); return false; } return true;
   }
 
   // Breach: under, away to where it has room, and up: it hangs over you spread out, and comes down flat
   breachStart(S) {
     const again = this.round > 0, w = again ? S.again : this.e.angry ? S.angryWindup : S.windup, end = w + 0.12; this.when = { w, up: w * 0.36, lock: w * S.lock }; this.aim = null; const under = this.e.angry ? 0.09 : UNDER;
-    this.play('breach', end, { y: [[0, this.base.y], [w * 0.1, this.base.y + 0.03], [w * 0.28, under], [w * 0.36, under], [w * 0.7, S.high, 'out'], [w * 0.8, S.high + 0.015], [w, 0.03, 'in'], [end, 0.014]], pitch: [[0, 0], [w * 0.1, 0.2], [w * 0.24, -0.7], [w * 0.36, 0.9, 'out'], [w * 0.55, 1.1], [w * 0.78, 0.12], [w, -0.05], [end, 0]], roll: [[w * 0.36, 0], [w * 0.6, 0.35 * this.side], [w * 0.85, 0]],
+    this.play('breach', end, { y: [[0, this.base.y], [w * 0.1, this.base.y + 0.03], [w * 0.28, under], [w * 0.36, under], [w * 0.7, S.high, 'out'], [w * 0.8, S.high + 0.015], [w, 0.045, 'in'], [end, 0.026]], pitch: [[0, 0], [w * 0.1, 0.2], [w * 0.24, -0.7], [w * 0.36, 0.9, 'out'], [w * 0.55, 1.1], [w * 0.78, 0.12], [w, -0.05], [end, 0]], roll: [[w * 0.36, 0], [w * 0.6, 0.35 * this.side], [w * 0.85, 0]],
       flap: [[0, 0.1], [w * 0.1, 0.6, 'out'], [w * 0.28, -0.3], [w * 0.36, 0.5], [w * 0.5, -0.75, 'out'], [w * 0.72, 0.25], [w * 0.85, 0.12], [w, 0.55, 'in'], [end, -0.08, 'out']], amp: [[0, 0.2], [w * 0.15, 0]], curl: [[0, 0.3], [w * 0.5, -0.4], [w * 0.75, 0.15], [w, 0.6], [end, 0]], arch: [[0, 0], [w * 0.36, 0.6], [w * 0.65, -0.9], [w * 0.8, 0.2], [w, 0.7], [end, -0.2]],
       dawn: [[0, 0.7], [w * 0.36, 0.5], [w * 0.5, 1.6, 'out'], [w - 0.2, 1.1], [w - 0.06, 0.05], [w, 0.05], [end, 1.6, 'out']], mouth: [[0, 0.1], [w * 0.4, 0.9, 'out'], [w * 0.8, 0.5], [w, 0.2], [end, 0.8]], lobe: [[0, 0.3], [w * 0.3, 1], [w * 0.5, -0.4], [w, 0.4]], ty: [[w * 0.36, 0], [w * 0.6, 0.6 * this.side], [w * 0.9, 0]], tl: [[0, 0], [w * 0.7, -0.4], [w, 0.7], [end, 0.4]] }, 0.1);
     if (!this.e.angry) this.say('under');
@@ -262,7 +266,7 @@ export class Nightmantle {
   breach(S) {
     const t = this.t, dt = this.dt, { w, up, lock } = this.when;
     if (!this.aim || t < lock) { const T = this.landing(this.inside(this.px, this.pz, _i, ROAM + 0.05), S.radius), a = atan2(this.x - T.x, this.z - T.z); this.aim = { x: T.x, z: T.z, a: this.aim?.a ?? a }; }
-    const A = this.aim;
+    const A = this.aim; if (t > w - 0.12) this.chin = max(this.chin, 0.45 * smooth(w - 0.12, w + 0.04, t));      // (it lands on its chest: its head whips up, not into the sand)
     if (t < w) {
       this.warnA ||= this.circle(A.x, A.z, S.radius); this.place(this.warnA, A.x, A.z); this.fill(this.warnA, t / w);
       if (t < up) { this.inside(A.x + sin(A.a) * S.back, A.z + cos(A.a) * S.back, _i, ROAM + 0.1); this.slide(_i.x, _i.z, 1.3, dt); this.turnTo(A.a + PI, 10, dt, 10); if (!this.e.angry) { this.sand.lay(this.x, this.z, this.yaw, 0.42, 0.42); this.mound(); } this.x0 = this.x; this.z0 = this.z; }
@@ -272,36 +276,38 @@ export class Nightmantle {
     }
     if (this.now(w)) {
       this.warnA = this.drop(this.warnA); const at = this.spot(A.x, A.z, _a), O = this.owner; this.x = A.x; this.z = A.z; this.say('lands'); juice.feel('impact-big'); this.gust(2);
-      if (blastHits(at, S.radius, this.P, this.jelly)) this.struck(S.dmg, at, S.knock); O.fx.impact(_c.copy(at).setY(at.y + 0.02), this.color, 0.05, 18); this.sand.spray(A.x, A.z, S.radius, 110, 0.75, 0.8, 26);
-      const one = { hit: false }; for (let i = 0; i < 6; i++) { this.wave.send(at.x, at.z, (i + 0.5) * TAU / 6, PI / 6, S.radius * 0.8, S.reach, S.speed, S.wave); this.wave.all.at(-1).one = one; }
-      const slip = this.jungle.hazards?.slip, hit = !this.caught && slip?.shed(at.x, at.z, S.brow); if (hit) this.buried = 1;
+      if (blastHits(at, S.radius, this.P, this.jelly)) this.struck(S.dmg, at, S.knock); O.fx.impact(_c.copy(at).setY(at.y + 0.02), this.color, 0.05, 18); this.sand.spray(A.x, A.z, S.radius, 170, 1.05, 0.95, 40); this.ring(at.x, at.z, S);
+      const slip = this.jungle.hazards?.slip, hit = !this.caught && slip?.shed(at.x, at.z, S.brow); if (hit) this.buried = 1; if (this.e.angry) { this.echo = { at: this.clock + S.apart, x: at.x, z: at.z }; this.glow(26, 0.2, 0.9); }
     }
     if (t < this.secs) return false; if (this.e.angry && !this.round && !this.caught) { this.round = 1; this.breachStart(S); return false; } return true;
   }
+  ring(x, z, S) { const one = { hit: false }; for (let i = 0; i < 6; i++) { this.wave.send(x, z, (i + 0.5) * TAU / 6, PI / 6, S.radius * 0.8, S.reach, S.speed, S.wave); this.wave.all.at(-1).one = one; } }
   // what its leap set going, on its way out: the slide at the brow, and the low wave it throws up
   rolling(dt, S) {
+    if (this.echo && this.clock >= this.echo.at) { this.ring(this.echo.x, this.echo.z, S); this.say('folds', this.echo.x - this.home.x, this.echo.z - this.home.z, 0.5); this.echo = null; }
     this.jungle.hazards?.slip.flow({ player: { position: this.P }, enemies: this.owner.enemies }, dt, true);
     this.wave.update(dt, this.P, this.jelly, (w) => { if (w.one?.hit) return; if (w.one) w.one.hit = true; const was = this.caught; this.struck(S.waveDmg, _a.set(w.x, this.P.y, w.z), S.knock * 0.6); this.caught = was; }, (w, x, z) => { const y = this.land.at(x, z); this.sand.fly(1, x, y + 0.02, z, 0, 0.12, 0, 0.7, 0.03); this.sand.fly(0, x, y + 0.03, z, (random() - 0.5) * 0.3, 0.35, (random() - 0.5) * 0.3, 0.6, 0.0022); });
   }
 
-  // Undertow: the sand runs away under you into its open mouth
+  // Undertow: the sand runs away under you into its open mouth; it shuts, and comes up through it
   undertowStart(S) {
-    const w = S.windup, h = w + S.hold, end = h + S.settle; this.when = { w, h }; this.nextBite = w; this.shut = 1; const a = atan2(this.x - this.px, this.z - this.pz); this.inside(this.px + sin(a) * S.off, this.pz + cos(a) * S.off, _i, ROAM); this.landing(_i, 0.32); this.pitAt = { x: _i.x, z: _i.z };
-    this.play('undertow', end, { y: [[0, this.base.y], [0.14, this.base.y + 0.04, 'out'], [0.42, UNDER, 'in'], [w, -0.17], [h, -0.17], [h + 0.2, 0.1, 'out'], [end, 0.2]], pitch: [[0, 0], [0.14, 0.3], [0.36, -0.8], [w, 1.35], [h, 1.4], [h + 0.25, 0.9], [end, 0.3]], flap: [[0, 0.1], [0.14, 0.7, 'out'], [0.4, -0.2], [w, 0.5], [h, 0.5], [h + 0.2, -0.7, 'out'], [end, 0.2]], amp: [[0, 0.2], [0.2, 0], [w, 0.12], [h, 0.12], [end, 0]], rate: [[0, 0.6], [w, 2.4]],
-      mouth: [[0, 0.1], [w * 0.5, 0], [w, 1.4], [h, 1.4], [end, 0.2]], lobe: [[0, 0.3], [w * 0.6, 1], [w, -0.3], [h, -0.3], [end, 0.3]], dawn: [[0, 0.7], [w - 0.15, 0.1], [w + 0.1, 1.8, 'out'], [h, 1.8], [end, 0.6]], ty: [[0, 0]], curl: [[0, 0.3]] });
+    const w = S.windup, b = w + S.hold, h = b + S.burstWarn, end = h + S.settle; this.when = { w, b, h }; this.nextBite = w; this.shut = 1; const a = atan2(this.x - this.px, this.z - this.pz); this.inside(this.px + sin(a) * S.off, this.pz + cos(a) * S.off, _i, ROAM); this.landing(_i, 0.32); this.pitAt = { x: _i.x, z: _i.z };
+    this.play('undertow', end, { y: [[0, this.base.y], [0.14, this.base.y + 0.04, 'out'], [0.42, UNDER, 'in'], [w, -0.17], [b, -0.17], [h - 0.12, -0.24], [h, -0.1, 'in'], [h + 0.22, 0.42, 'out'], [end, 0.24]], pitch: [[0, 0], [0.14, 0.3], [0.36, -0.8], [w, 1.35], [h, 1.4], [h + 0.25, 1.1], [end, 0.3]], flap: [[0, 0.1], [0.14, 0.7, 'out'], [0.4, -0.2], [w, 0.5], [h, 0.5], [h + 0.2, -0.7, 'out'], [end, 0.2]], amp: [[0, 0.2], [0.2, 0], [w, 0.12], [h, 0.12], [end, 0]], rate: [[0, 0.6], [w, 2.4]],
+      mouth: [[0, 0.1], [w * 0.5, 0], [w, 1.4], [b, 1.4], [b + 0.08, 0, 'in'], [h - 0.05, 0], [h + 0.08, 1.5, 'out'], [end, 0.2]], lobe: [[0, 0.3], [w * 0.6, 1], [w, -0.3], [h, -0.3], [end, 0.3]], dawn: [[0, 0.7], [w - 0.15, 0.1], [w + 0.1, 1.8, 'out'], [b, 1.8], [b + 0.1, 0.05], [h, 0.05], [h + 0.1, 2.2, 'out'], [end, 0.6]], ty: [[0, 0]], curl: [[0, 0.3]] });
     this.say('under'); this.say('drains', _i.x, _i.z);
   }
   undertow(S) {
-    const t = this.t, dt = this.dt, { w, h } = this.when, A = this.pitAt, U = this.sand.uniforms.uPit.value, dx = A.x - this.px, dz = A.z - this.pz, d = hypot(dx, dz) || 1e-6;
+    const t = this.t, dt = this.dt, { w, b, h } = this.when, A = this.pitAt, U = this.sand.uniforms.uPit.value, dx = A.x - this.px, dz = A.z - this.pz, d = hypot(dx, dz) || 1e-6;
     if (t < w) { this.slide(A.x, A.z, 1.5 * smooth(0, 0.35, t), dt); this.mound(smooth(w, 0.45, t)); if (this.now(0.42)) this.sand.spray(this.x, this.z, 0.16, 20, 0.5, 0.3, 3); this.warnA ||= this.circle(A.x, A.z, S.bite); this.fill(this.warnA, t / w); if (t < 0.45) this.turnTo(atan2(dx, dz) + PI, 6, dt); }
-    this.sand.lay(A.x, A.z, 0, 0.42, 0.42); const open_ = smooth(w * 0.15, w, t) * smooth(h + 0.35, h, t); this.shut = min(1, this.shut + dt * 5); const gape = smooth(w * 0.6, w, t) * (this.shut < 0.5 ? 1 - this.shut * 2 : this.shut * 2 - 1); U.set(this.home.x + A.x, this.home.z + A.z, open_, 1 - gape * smooth(h + 0.1, h, t));
+    this.sand.lay(A.x, A.z, 0, 0.42, 0.42); const open_ = smooth(w * 0.15, w, t) * smooth(h + 0.35, h, t) * mix(1, 0.8, smooth(b, h, t)); this.shut = min(1, this.shut + dt * 5); const gape = smooth(w * 0.6, w, t) * (this.shut < 0.5 ? 1 - this.shut * 2 : this.shut * 2 - 1); U.set(this.home.x + A.x, this.home.z + A.z, open_, 1 - gape * smooth(b + 0.1, b, t));
     if (this.now(w)) this.warnA = this.drop(this.warnA);      // (from here the pit and the mouth in it are what you see: it reaches as far as its lips)
-    if (t >= w && t < h) {
+    if (t >= b && t < h) { this.warnA ||= this.circle(A.x, A.z, S.burst); this.fill(this.warnA, (t - b) / (h - b)); if (this.now(b)) { this.say('runs', A.x, A.z); juice.shake(0.1); } if (random() < dt * 60) this.sand.spray(A.x, A.z, S.burst * 0.8, 2, 0.3, 0.05, random() < 0.2 ? 1 : 0); }
+    if (t >= w && t < b) {
       this.open = true; if (d < S.radius) { const k = mix(S.pullNear, S.pull, smooth(0.1, S.radius, d)); this.owner.pull = _pull.set(dx / d * k, 0, dz / d * k); }
       if (t >= this.nextBite) { this.nextBite += S.every; this.shut = 0; this.say('bites', A.x, A.z); if (d < S.bite + this.jelly.radius && this.P.y < this.ground(A.x, A.z) + S.height) { this.struck(S.dmg, this.spot(A.x, A.z, _a), -0.2); } }
       if (random() < dt * 90) { const a = random() * TAU, r = 0.2 + 0.32 * random(); this.spot(A.x + sin(a) * r, A.z + cos(a) * r, _b, 0.006); this.sand.fly(0, _b.x, _b.y, _b.z, -sin(a) * 0.35 + cos(a) * 0.2, 0.16, -cos(a) * 0.35 - sin(a) * 0.2, 0.5, 0.002); } if (random() < dt * 14) this.sand.fly(2, this.home.x + A.x, this.ground(A.x, A.z), this.home.z + A.z, 0, 0.25, 0, 1.1, 0.009);
     }
-    if (this.now(h)) { this.say('out'); this.sand.spray(A.x, A.z, 0.18, 50, 0.9, 0.35, 7); this.gust(1.2); this.sp = 0.3; } if (t > h) { this.pour = 1; this.glide(dt); }
+    if (this.now(h)) { this.warnA = this.drop(this.warnA); const at = this.spot(A.x, A.z, _a); this.say('leaps'); juice.feel('impact'); this.sand.spray(A.x, A.z, S.burst * 0.8, 130, 1.25, 0.6, 22); this.glow(22, 0.12, 0.9); this.gust(1.8); this.sp = 0.3; if (blastHits(at, S.burst, this.P, this.jelly)) this.struck(S.burstDmg, at, S.knock); } if (t > h) { this.pour = 1; this.glide(dt); }
     return t >= this.secs;
   }
   takes() { return this.open ? this.e.def.skills.undertow.throat : 1; }      // (elites.js damage)
@@ -315,7 +321,7 @@ export class Nightmantle {
   nightfall(S) {
     const t = this.t, dt = this.dt, { w } = this.when, M = this.model; this.turnTo(atan2(this.px - this.x, this.pz - this.z), 5, dt, 5); this.sp *= exp(-3 * dt); this.glide(dt);
     for (let i = this.gone; i < STARS; i++) M.stars[i] = 1.4 * smooth(w * i / S.count, w * i / S.count + 0.12, t);
-    if (this.gone < S.count && t >= w + this.gone * S.every) { const i = this.gone++, p = M.star(i % STARS, _a); M.stars[i % STARS] = 0; this.shots.push(this.owner.fx.shot(this.color, p, shotTarget(this.P, this.jelly), { speed: S.speed, size: S.size, life: S.far / S.speed })); this.say('star'); this.shove('pitch', -1.6); this.shove('roll', (i & 1 ? 1 : -1) * 1.5); }
+    if (this.gone < S.count && t >= w + this.gone * S.every) { const i = this.gone++, p = M.star(i % STARS, _a); M.stars[i % STARS] = 0; this.shots.push(this.owner.fx.shot(this.color, p, shotTarget(this.P, this.jelly), { speed: S.speed, size: S.size, life: S.far / S.speed })); if (this.e.angry && this.gone % 2 === 0) { const T = shotTarget(this.P, this.jelly), q = _b.copy(p).distanceTo(T) / S.speed; T.x += this.vx * q; T.z += this.vz * q; this.shots.push(this.owner.fx.shot(this.color, p, T, { speed: S.speed, size: S.size, life: S.far / S.speed })); } this.say('star'); this.shove('pitch', -1.6); this.shove('roll', (i & 1 ? 1 : -1) * 1.5); }
     return t >= this.secs;
   }
   falling(dt, S) {
@@ -325,7 +331,7 @@ export class Nightmantle {
 
   // Lash: its tail winds up to one side, and cracks out straight behind it
   lashStart(S) {
-    const w = S.windup, h = w + S.strike, end = h + S.settle; this.when = { w, h, lock: w * S.lock }; const s = this.tail = -this.side;
+    this.caught = false; const w = S.windup, h = w + S.strike, end = h + S.settle; this.when = { w, h, lock: w * S.lock }; const s = this.tail = this.round ? -this.tail : -this.side;
     this.play('lash', end, { ty: [[0, 0], [w * 0.55, 1.5 * s, 'out'], [w, 1.75 * s], [h, -0.25 * s, 'in'], [h + 0.16, -0.7 * s, 'out'], [end, 0]], tl: [[0, 0], [w * 0.6, 0.5], [w, 0.55], [h, -0.25, 'in'], [end, 0.05]], roll: [[0, 0], [w * 0.7, -0.35 * s], [h, 0.3 * s, 'in'], [end, 0]], pitch: [[0, 0], [w * 0.7, -0.15], [h, 0.22, 'in'], [end, 0]], amp: [[0, 0.3], [w * 0.4, 0.05], [end, 0.3]], y: [[0, this.base.y], [w * 0.7, 0.14], [h, 0.1, 'in'], [end, 0.16]], dawn: [[0, 0.7], [w - 0.15, 0.7], [w - 0.03, 0.05], [h + 0.1, 0.9], [end, 0.6]], flap: [[0, 0.1], [w, 0.4], [h, -0.35, 'in'], [end, 0.1]] }, 0.1);
     this.say('tail');
   }
@@ -337,8 +343,38 @@ export class Nightmantle {
       this.say('lash'); juice.shake(0.12); this.warnA = this.drop(this.warnA); _b.set(this.home.x + x, this.ground(this.px, this.pz), this.home.z + z); if (laneHits(_b, _dir.set(sin(a), 0, cos(a)), S.length, S.width, S.height, this.P, this.jelly)) this.struck(S.dmg, _b, S.knock);
       for (let i = 0; i < 14; i++) { const d = S.length * (i + 1) / 14; this.spot(x + sin(a) * d, z + cos(a) * d, _a, 0.012); this.owner.fx.glow.emit(_a, this.color, 0.022, 0.004, 0.22, 0.8, _w.set((random() - 0.5) * 0.4, 0.15, (random() - 0.5) * 0.4), 0); this.sand.fly(0, _a.x, _a.y, _a.z, (random() - 0.5) * 0.5, 0.5, (random() - 0.5) * 0.5, 0.8, 0.0022); }
     }
-    if (t < this.secs) return false; this.stretch = 1; return true;
+    if (t < this.secs) return false; this.stretch = 1; if (this.e.angry && this.round < S.angryLashes - 1) { this.round++; this.lashStart(S); return false; } return true;
   }
+
+  // Daybreak: it can't hold it any more. It backs off and rears, the light runs along its gills into its throat, its jaws come open; and it pours the dawn over the sand, across and back
+  daybreakStart(S) {
+    const w = S.windup, h = w + S.sweep * S.sweeps + S.turn * (S.sweeps - 1), end = h + S.settle; this.when = { w, h, lock: w * S.lock }; this.burnt = -1; this.first = random() < 0.5 ? 1 : -1; this.aim = null;
+    this.play('daybreak', end, { y: [[0, this.base.y], [w * 0.55, 0.3, 'out'], [w * 0.85, 0.31], [w, 0.13, 'in'], [h, 0.13], [h + 0.2, 0.2], [end, 0.17]], pitch: [[0, 0], [w * 0.55, 0.6, 'out'], [w * 0.85, 0.7], [w, -0.12, 'in'], [h, -0.08], [h + 0.25, 0.3], [end, 0]], arch: [[0, 0], [w * 0.6, 1.4], [w * 0.88, 1.8], [w, -0.7, 'in'], [h, -0.4], [end, 0]],
+      flap: [[0, 0.1], [w * 0.6, 0.75, 'out'], [w * 0.88, 0.95], [w, 0.3, 'in'], [h, 0.4], [end, 0.1]], amp: [[0, 0.3], [w * 0.3, 0.03], [w, 0.05], [h, 0.05], [end, 0.4]], rate: [[0, 0.7], [w * 0.4, 7], [h, 8], [end, 0.8]], curl: [[0, 0.3], [w * 0.8, 0.8], [w, -0.2], [end, 0.3]], mouth: [[0, 0.1], [w * 0.35, 0], [w * 0.75, 0.5], [w, 1.6, 'in'], [h, 1.5], [h + 0.2, 0.2], [end, 0.15]], lobe: [[0, 0.3], [w * 0.5, 1], [w, -0.7, 'in'], [h, -0.6], [end, 0.3]],
+      dawn: [[0, 0.7], [w * 0.3, 0.2], [w * 0.9, 2.4, 'in'], [w, 3, 'out'], [h, 2.6], [h + 0.15, 0.2, 'out'], [end, 0.7]], ty: [[0, 0], [w * 0.7, 0.9 * this.first], [w, -0.5 * this.first], [h, 0.5 * this.first], [end, 0]], tl: [[0, 0], [w * 0.8, 0.6], [w, 0.1], [end, 0]] }, 0.14);
+    this.say('dawns');
+  }
+  daybreak(S) {
+    const t = this.t, dt = this.dt, { w, h, lock } = this.when, R = S.reach, you = atan2(this.px - this.x, this.pz - this.z); this.sp *= exp(-5 * dt);
+    if (t < lock || this.aim === null) { this.inside(this.px - sin(you) * S.back, this.pz - cos(you) * S.back, _i, ROAM); this.slide(_i.x, _i.z, 0.9, dt); this.turnTo(you, 9, dt, 9); this.aim = t < lock ? you : this.yaw; this.root = { x: this.x + sin(you) * 0.1, z: this.z + cos(you) * 0.1 }; }
+    const A = this.root;
+    if (t < w) {
+      if (t >= lock) this.turnTo(this.aim, 9, dt, 9); this.look = 0; this.warnA ||= this.warn('cone', A.x, A.z, this.wedge ||= new THREE.RingGeometry(0, 1, 20, 9, -S.half, 2 * S.half).rotateX(-PI / 2).rotateY(-PI / 2), this.tele('wedge', S.half), _a.set(R, 1, R), _c.set(R * Math.tan(S.half), R * Math.tan(S.half), R), this.aim); this.place(this.warnA, A.x, A.z, this.aim); this.fill(this.warnA, t / w);
+      if (t > w * 0.3) { const m = this.model.mouth; for (let n = dt * 80 * smooth(w * 0.3, w, t); n > random(); n--) { const a = random() * TAU, d = 0.12 + 0.14 * random(), q = 0.4 + 0.2 * random(); this.sand.fly(2, m.x + sin(a) * d, m.y + 0.1 * (random() - 0.3), m.z + cos(a) * d, -sin(a) * d / q * 1.4, 0, -cos(a) * d / q * 1.4, q, 0.007); } }      // (light drawn in to its jaws)
+      return false;
+    }
+    if (this.now(w)) { this.warnA = this.drop(this.warnA); this.say('daybreak'); juice.feel('impact'); this.gust(1.8); }
+    if (t < h) {
+      const each = S.sweep + S.turn, i = Math.floor((t - w) / each), u = min(1, (t - w - i * each) / S.sweep), side = this.first * (i % 2 ? -1 : 1), k = u * (0.6 + 0.4 * u * (3 - 2 * u)), a = side * (S.half - S.width / 2 / R) * (1 - 2 * k), yaw = this.aim + a, sx = sin(yaw), sz = cos(yaw), m = this.model.mouth; this.turnTo(this.aim + a * 0.6, 16, dt, 9); this.look = wrap(yaw - this.yaw);
+      this.sand.pour(m, atan2(this.home.x + A.x + sx * R - m.x, this.home.z + A.z + sz * R - m.z), hypot(this.home.x + A.x + sx * R - m.x, this.home.z + A.z + sz * R - m.z), smooth(w - 0.02, w + 0.07, t) * smooth(h, h - 0.08, t)); if (random() < dt * 14) juice.shake(0.08);
+      _b.set(this.home.x + A.x, this.ground(this.px, this.pz), this.home.z + A.z); _c.set(sin(this.aim), 0, cos(this.aim));
+      if (this.burnt < i && u < 1 && coneHits(_b, _c, R, S.half, this.P, this.jelly) && laneHits(_b, _dir.set(sx, 0, sz), R, S.width, S.height, this.P, this.jelly)) { this.burnt = i; this.struck(S.dmg, this.spot(this.x, this.z, _a), S.knock); }      // (off its Warning it misses, near its mouth too)
+      for (let n = dt * 260; n > random(); n--) { const d = R * Math.sqrt(random()), o = (random() - 0.5) * S.width, q = this.spot(A.x + sx * d + sz * o, A.z + sz * d - sx * o, _a, 0.01), up = 0.2 + 0.6 * random(), f = random(); if (f < 0.55) this.sand.fly(2, q.x, q.y, q.z, sx * 0.5 + (random() - 0.5) * 0.4, up, sz * 0.5 + (random() - 0.5) * 0.4, 0.7 + 0.7 * random(), 0.006 + 0.008 * random()); else if (f < 0.9) this.sand.fly(0, q.x, q.y, q.z, sx * 0.5 + (random() - 0.5) * 0.5, up, sz * 0.5 + (random() - 0.5) * 0.5, 0.8, 0.0028); else this.sand.fly(1, q.x, q.y + 0.02, q.z, sx * 0.4, 0.15, sz * 0.4, 1.1, 0.06); }
+      return false;
+    }
+    if (this.now(h) || this.look !== null) { this.sand.pour(null); this.look = null; } return t >= this.secs;
+  }
+
 
   // ---- beaten: it isn't broken, it's well
   beaten() { this.clearPrints(); this.healed = true; this.stretch = 1; this.sp = 0; this.play('heal', HEAL.secs, HEAL.keys, 0.35); this.heap(0); }
@@ -346,7 +382,7 @@ export class Nightmantle {
   after(dt, P, quiet) {
     const you = this.sense(dt, P, quiet), yaw0 = this.yaw; this.jelly ||= { height: 0.1, radius: 0.03 };
     if (this.move === 'heal') {
-      const t = this.t, [a, b] = HEAL.rise; this.show = 1; this.line = t < a ? -1 : mix(-0.05, 1.12, clamp((t - a) / (b - a), 0, 1)); this.leak = max(0, this.leak - dt * 0.12);
+      const t = this.t, [a, b] = HEAL.rise; this.show = 1; this.shed_ = smooth(a, b, t); this.line = t < a ? -1 : mix(-0.05, 1.12, clamp((t - a) / (b - a), 0, 1)); this.leak = max(0, this.leak - dt * 0.12);
       if (this.now(HEAL.land)) { this.sand.spray(this.x, this.z, 0.25, 24, 0.4, 0.4, 5); this.gust(0.9); } if (this.now(HEAL.lets)) { this.say('heals'); this.voice = 0; }
       if (t > HEAL.lets + 0.2 && t < 5.2) { const m = this.model.mouth, s = sin(this.yaw), c = cos(this.yaw); if (random() < dt * 90) { const o = random() - 0.5; this.sand.fly(2, m.x + c * o * 0.06, m.y + 0.01, m.z - s * o * 0.06, s * 0.6 + c * o * 0.8, 0.45 + 0.4 * random(), c * 0.6 - s * o * 0.8, 2 + 1.5 * random(), 0.008 + 0.012 * random()); } }
       if (this.now(b)) { this.sick = 0; this.line = -1; this.leak = 0; this.gust(1.6); } if (this.now(HEAL.off)) { this.say('out'); this.sand.spray(this.x, this.z, 0.2, 30, 0.6, 0.4, 4); this.gust(1); } if (t > 6 && t < 7.8) this.pour = 1;
@@ -377,10 +413,16 @@ export class Nightmantle {
     const pop = e?.dead ? 0 : e?.hitPop || 0;
     if (pop > 0.5 && pop > this.popped && c > this.hurtAt + 0.12) {
       const lost = (this.lastHp ?? e.hp) - e.hp, big = lost >= 15 || lost >= e.maxHp * 0.05, q = (this.move !== 'hover' ? 0.45 : 1) * (c - this.hurtAt < 0.7 ? 0.5 : 1) * calm; this.hurtAt = c; if (c > this.criedAt + 0.55) { this.criedAt = c; this.say('hurt'); }
-      this.shove('roll', -right * 2.4 * q); this.shove('y', -0.35 * q); this.shove('arch', -5 * q); this.shove('lobe', 7 * q); this.shove('flap', 3.2 * q); if (big) { this.wink[right > 0 ? 0 : 1] = 0; this.shove('asym', right * 7 * q); this.shove('curl', 7 * q); this.shove('pitch', 2 * q); } this.glow(big ? 8 : 2 + Math.round(3 * this.leak), 0.1, 0.35);
+      this.shove('bend', -right * 6 * q); this.shove('bristle', 9 * q); this.shove('scowl', 6 * q); this.shove('roll', -right * 3 * q); this.shove('y', -0.35 * q); this.shove('arch', -5 * q); this.shove('lobe', 7 * q); this.shove('flap', 3.2 * q); if (big) { this.wink[right > 0 ? 0 : 1] = 0; this.shove('asym', right * 7 * q); this.shove('curl', 7 * q); this.shove('pitch', 2 * q); } this.glow(big ? 8 : 2 + Math.round(3 * this.leak), 0.1, 0.35);
     }
     this.popped = pop; this.lastHp = e ? e.hp : null;
-    this.settle(O, dt); O.yaw = this.yaw; O.x = this.x; O.z = this.z; if (this.move !== 'breach' && this.move !== 'undertow' && O.lie < 0.5 && O.sand === 0 && this.base.y > 0.05) O.y = max(O.y, 0.05);
+    // its head: turned to you, held level while its body beats, its brows down and its thorns up as it draws back to strike; and now and then it opens its jaws at you
+    const blow = e?.state === 'windup' && this.when.w ? smooth(0, this.when.w * 0.8, t) * smooth(this.when.w + 0.7, this.when.w, t) : 0, awake = this.move === 'sleep' || O.lie > 0.5 && !this.buried && this.move !== 'strand' ? 0 : 1, to = this.look ?? off, held = awake * smooth(1.1, 0.7, this.far) * (abs(to) > 2.5 ? 0.6 : 1);
+    if (this.look === null || this.move === 'daybreak') { O.bend += clamp(to, -0.62, 0.62) * held; O.nod += clamp(down * 0.7 - O.pitch * 0.45, -0.45, 0.4) * held; } O.bend += clamp(this.turning * 0.1, -0.3, 0.3) * air; const mad = this.healed ? 0 : e?.angry ? 0.25 : 0; O.scowl = this.healed ? 0.35 * (1 - (this.shed_ ?? 1)) : O.scowl * awake + mad + 0.6 * blow; O.bristle = this.healed ? 1 - (this.shed_ ?? 1) : 0.8 + 0.2 * awake + 0.6 * mad + 0.55 * blow; O.breath = air_ * 2 - 1; O.rip = (0.7 + 1.1 * smooth(0.2, 1.2, abs(this.sp))) * (1 - 0.9 * O.lie) * calm;
+    if (this.move === 'hover' && !this.healed) { this.gapeAt -= dt; if (this.gapeAt < 0) { this.gapeAt = 1.6 + 2.4 * random(); this.gape = 0; } } this.gape += dt; if (this.gape < 0.8) { const q = smooth(0, 0.22, this.gape) * smooth(0.62, 0.55, this.gape); O.mouth = max(O.mouth, 1.05 * q); O.lobe -= 0.45 * q; O.scowl += 0.5 * q; O.dawn += 0.6 * q; if (this.gape - dt < 0.55 && this.gape >= 0.55) { this.shove('nod', -2.5); this.say('snap'); } }
+    if (this.digs) { if (O.y < 0) this.dug = true; else if (this.dug && O.y > 0.09) this.digs = false; } this.firm += ((this.digs ? 0 : 1) - this.firm) * (1 - exp(-20 * dt)); O.firm = this.digs ? 0 : this.firm;
+    { const m = M.mouth, low = O.firm > 0.5 && dt > 0 ? this.land.at(m.x, m.z) + 0.024 - m.y : -1; this.chin = clamp(this.chin + (low > 0 ? low * 300 : -1.2) * dt, 0, 0.8); O.nod += this.chin; }      // (it keeps its chin off the sand)
+    this.settle(O, dt); O.scowl = clamp(O.scowl, -0.1, 1.25); O.bristle = max(0, O.bristle); O.yaw = this.yaw; O.x = this.x; O.z = this.z; if (this.move !== 'breach' && this.move !== 'undertow' && O.lie < 0.5 && O.sand === 0 && this.base.y > 0.05) O.y = max(O.y, 0.05);
     if (this.move === 'breach' && t > this.when.up + 0.3 && O.y < 0.01) { const s = this.flow.y; O.y = s.y = 0.01; s.v = max(0, s.v); }      // (it falls on the sand, not into it)
     // the ground it is over, evened out: it doesn't ride every ripple
     const X = this.x, Z = this.z; let y = (this.ground(X, Z) * 2 + this.ground(X + 0.12, Z) + this.ground(X - 0.12, Z) + this.ground(X, Z + 0.12) + this.ground(X, Z - 0.12)) / 6; if (this.healed) {      // (well, it goes out over the water, and rises in good time for a bank ahead of it or beside it)
@@ -390,8 +432,8 @@ export class Nightmantle {
     // sand runs off its wings when it has been in it; and the morning leaks from it
     if (this.pour > 0 && this.near) for (let n = this.pour * dt * 130; n > random(); n--) { const w = random() < 0.5 ? 0 : 1, T = M.tips[w], q = random(), a = M.chest; this.sand.fly(0, mix(a.x, T.x, q), mix(a.y, T.y, q) - 0.004, mix(a.z, T.z, q), (random() - 0.5) * 0.08, -0.05, (random() - 0.5) * 0.08, 0.7, 0.0026); } this.pour = max(0, this.pour - dt * 3);
     if (!this.healed && this.leak > 0.12 && this.near && random() < dt * 16 * this.leak) this.glow(1, 0.2, 0.05);
-    for (const q in REST) M.pose[q] = O[q];
-    M.sick = this.sick; M.line = this.line; M.leak = this.leak; M.stretch = this.stretch || 1; M.flash = pop * (this.flash ??= LOOK.num('nightmantle-flash', 0.12)); this.owed += dt; if (this.far > 2.8 && e?.state !== 'windup' && ++this.skip % 4) return; M.update(this.owed); this.owed = 0;
+    for (const q in REST) M.pose[q] = O[q]; M.pose.breath = O.breath;
+    M.sick = this.sick; M.line = this.line; M.leak = this.leak; M.stretch = this.stretch || 1; M.flash = pop * (this.flash ??= LOOK.num('nightmantle-flash', 0.12)); this.owed += dt; if (this.far > 2.8 && e?.state !== 'windup' && ++this.skip % 4) return; M.update(this.owed); this.sand.trail(M.tips, this.owed, O.y > -0.02 && !this.healed ? 0.35 + 0.65 * this.leak : 0); this.owed = 0;
   }
   // it has turned over `n` times: all it remembers of that is wound back, so it doesn't unwind it in the air
   unwind(n) { const a = n * TAU, f = this.flow.pitch; this.base.pitch -= a; this.from.pitch -= a; this.pose.pitch -= a; f.x -= a; f.y -= a; for (const p of this.model.past) p.pitch -= a; }
