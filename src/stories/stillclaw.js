@@ -3,6 +3,7 @@ import { PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
 import { juice } from '../juice.js';
 import { LOOK } from '../look.js';
+import { Vector3 } from 'three';
 import { EVERY_ATTACK, G, checkAttack, holdJelly, ok, record, startStill, step, stillFight, stillHold, story, tp } from './kit.js';
 
 const SK = () => CONTENT.bosses.stillclaw.skills, r3 = (v) => +v.toFixed(3), { sin, cos, hypot, abs, max, min, atan2, PI } = Math;
@@ -100,6 +101,12 @@ scStory('swarm-in-shells', 'At 75, 45 and 20% of its Health eight bugs climb in 
   for (const at of [S.first, S.second, S.third]) { for (const e of mine()) enemies.kill(e, true); step(30); B.hp = B.maxHp * at - 1; let seen = new Set(), dirs = []; step(90, () => { for (const e of mine()) if (!seen.has(e)) { seen.add(e); dirs.push(atan2(e.pos.x, e.pos.z)); } return false; }); dirs.sort((a, b) => a - b); const gap = max(...dirs.map((d, i) => (i ? d - dirs[i - 1] : d + 2 * PI - dirs.at(-1)))); out.waves.push([seen.size, r3(gap), mine().filter((e) => e.guards === 1).length]); }
   const e = mine()[0], hp = e.hp; enemies.applyDamage(e, 5); out.first = hp - e.hp; const shells = B.crust.bugs.length; step(2); out.broke = shells - B.crust.bugs.length; enemies.applyDamage(e, 5); out.second = hp - e.hp;
   return ok(out.waves.every(([n, gap, shell]) => n === 8 && gap < 1.4 && shell === 8) && out.first === 0 && out.broke === 1 && out.second > 0, out);
+});
+
+scStory('a-worm-out-of-its-swarm-comes-warm', 'A mantis of its swarm dies and the horsehair worm in it comes out: all of it was built as the game loaded, so no shader is built in the middle of the fight.', () => {
+  const B = stillFight(), { enemies, batcher, GAME, APT } = G(), programs = () => APT.renderer.info.programs; const at = new Vector3(0.4, B.y0 + 0.003, 0.4), mantis = enemies.spawn('mantis', at); step(5); batcher.sync(); GAME.compile(); const built = new Set(programs());
+  enemies.kill(mantis); let worm = null, out = 0; for (; out < 300; out++) { step(1); worm ||= enemies.list.find((e) => e.type === 'worm'); let seen = 0; worm?.mesh.traverse((o) => { if (o.geometry?.type === 'CylinderGeometry' && o.visible && o.scale.x > 0.01) seen++; }); if (seen > 30) break; }
+  batcher.sync(); GAME.compile(); const more = programs().filter((p) => !built.has(p)).length; return ok(worm && out < 300 && !more, { worm: !!worm, out, more });
 });
 
 scStory('never-the-same-twice', 'It never does the same thing twice running, uses all it has in each part, never bursts the salt the Offer has just shut round the jelly, and runs sooner when the floor is full of walls.', () => {
