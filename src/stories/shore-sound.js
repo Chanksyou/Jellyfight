@@ -262,7 +262,7 @@ story('shore/what-goes-by-is-heard-going-by', {
 });
 
 // the loudest a hit on the jelly gets (through the master, which the shore's own sounds here are not)
-async function loudestHurt() { const { preview, sfx: own } = await import('../sfx.js?shore=1'), oc = new OfflineAudioContext(1, RATE, RATE), at = preview(oc, oc.destination); at.when(0); own.hurt(); return (await oc.startRendering()).getChannelData(0).reduce((a, v) => Math.max(a, Math.abs(v)), 0) / 0.55; }
+async function loudestHurt() { const { preview, sfx: own } = await import('../sfx.js?shore=1'), oc = new OfflineAudioContext(1, RATE * 8, RATE), at = preview(oc, oc.destination); for (let i = 0; i < 8; i++) { at.when(i); own.hurt(); } return (await oc.startRendering()).getChannelData(0).reduce((a, v) => Math.max(a, Math.abs(v)), 0) / 0.55; }      // (it is never twice the same: the loudest of eight)
 
 // one layer of the shore's bed by itself, hearing the same all the while
 async function lone(i, h, secs) {
