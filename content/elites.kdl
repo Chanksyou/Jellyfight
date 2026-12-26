@@ -413,5 +413,5 @@ elite "broodkeeper" name="The Broodkeeper" icon="🌿" hp=450 aggro=1.5 angry=0.
     drift dmg=8 out=0.4 come=0.45 still=1.5 angryStill=1.0 windup=1.1 lock=0.2 near=0.55 reach=0.8 half=0.32 stun=1.0 times=1 angryTimes=3 knock=1.3 settle=0.5 rest=0.5
     swing dmg=7 go=0.6 windup=0.9 lock=0.5 length=2.4 past=0.35 bow=0.24 width=0.4 body=0.18 height=0.12 speed=3.0 turn=0.22 knock=1.3 settle=0.55 rest=0.5
     curl dmg=7 windup=1.0 radius=0.35 knock=1.4 settle=0.55 rest=0.4 quills=10 quillDmg=4 quillReach=1.25 quillSpeed=2.2 quillWidth=0.05 height=0.14
-    lash dmg=6 windup=0.75 every=0.68 lunge=0.42 length=0.72 width=0.13 height=0.12 knock=0.9 settle=0.5 rest=0.5 times=3 angryTimes=5
+    lash dmg=6 windup=0.75 every=0.68 lunge=0.46 length=0.72 width=0.13 height=0.12 knock=0.9 settle=0.5 rest=0.5 times=3 angryTimes=5
 }

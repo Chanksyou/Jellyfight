@@ -94,7 +94,7 @@ export class Broodkeeper {
   // how far a lane from (x, z) stays on his ground, `most` at the furthest
   runway(x, z, dx, dz, most, w = 0.06) { let d = 0; for (; d < most; d += 0.03) for (const s of w ? [-w, 0, w] : [0]) if (!this.level(x + dx * (d + 0.03) + dz * s, z + dz * (d + 0.03) - dx * s, 0.1)) return d; return most; }
   // how far he can throw himself that way, over his ground and short of his wall
-  room(dx, dz, most) { const on = this.runway(this.x, this.z, dx, dz, most, 0.04); let d = 0; while (d < on && this.ahead(this.x + dx * (d + 0.03), this.z + dz * (d + 0.03)) > 0.12) d += 0.03; return min(d, on); }
+  room(dx, dz, most, { x, z } = this) { const on = this.runway(x, z, dx, dz, most, 0.04); let d = 0; while (d < on && this.ahead(x + dx * (d + 0.03), z + dz * (d + 0.03)) > 0.12) d += 0.03; return min(d, on); }
   // a lane's Warning cut off the same way, each strip of its width for itself; how far the longest goes is its `len`. `from`: m before (x, z) starts to count
   // (`rock`: and where his wall is)
   cutLane(name, x, z, dx, dz, wide, most, from = 0, rock = true) {
@@ -259,7 +259,7 @@ export class Broodkeeper {
   lash(S, dt) {
     const t = this.t; this.eyes = [0, 0]; const now = this.strikes.find((q) => t < q.at + 0.06) || this.strikes.at(-1);
     for (const L of this.strikes) {
-      if (this.now(L.from + 0.001) || (L.i === 0 && !L.geo)) { const o = this.stance, off = 0.06; L.a = atan2(this.px - o.x, this.pz - o.z); L.x = o.x + sin(L.a) * off; L.z = o.z + cos(L.a) * off; L.dx = sin(L.a); L.dz = cos(L.a); L.geo = this.cutLane('lash' + (L.i % 2), L.x, L.z, L.dx, L.dz, S.width, S.length); L.len = L.geo.len; L.on = this.room(L.dx, L.dz, S.lunge); L.warn = this.warn('lane', L.x, L.z, L.geo, this.tele('strip'), _a.set(S.width, 1, L.len), _c.set(S.width, S.height, L.len), L.a); this.sound('brood-coil', min(1, 0.25 + 0.2 * L.i)); }
+      if (this.now(L.from + 0.001) || (L.i === 0 && !L.geo)) { const o = this.stance, off = 0.06; L.a = atan2(this.px - o.x, this.pz - o.z); L.x = o.x + sin(L.a) * off; L.z = o.z + cos(L.a) * off; L.dx = sin(L.a); L.dz = cos(L.a); L.geo = this.cutLane('lash' + (L.i % 2), L.x, L.z, L.dx, L.dz, S.width, S.length); L.len = L.geo.len; L.on = this.room(L.dx, L.dz, S.lunge, o); L.warn = this.warn('lane', L.x, L.z, L.geo, this.tele('strip'), _a.set(S.width, 1, L.len), _c.set(S.width, S.height, L.len), L.a); this.sound('brood-coil', min(1, 0.25 + 0.2 * L.i)); }
       if (L.warn && t < L.at) this.fill(L.warn, (t - L.from) / (L.at - L.from));
       if (this.now(L.at)) {
         L.warn = this.drop(L.warn); this.sound('brood-crack', 1); juice.feel('impact-big'); this.blow(0.9); for (const d of [0.15, 0.45, 0.75]) if (d < L.len) this.owner.fx.impact(this.spot(L.x + L.dx * d, L.z + L.dz * d, _a, 0.02), this.color, 0.06, 14);      // (a crack all down it)
