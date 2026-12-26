@@ -257,7 +257,7 @@ class Coast {
     return {
       id, duration, clock, music, track, treasures, bugs, xpMult,   // as long as the apartment's act 4 night, and paced as it is
       toughness, eliteHp,                  // Health as in the apartment's act 4
-      power: 1,
+      power: 1, bugPower: STAGE4.power,   // (what a bug's hit is multiplied by: act 4's)
       name: 'The Morrowstrand', subtitle: 'A test world', rooms: ['Coast'], parts: [],
       tick: (run, dt) => { if (run.t < this.ran) this.sleep(); this.ran = run.t; for (const p of this.parts) p.tick?.(run, dt); },   // (a new night: it is all as it was)
       test: true,                          // never saved, never scored: every run here is a dev run (run.js)
