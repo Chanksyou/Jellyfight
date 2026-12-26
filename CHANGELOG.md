@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1271 the Great White One's pools look like what they are. A blood pool is dark, churning water in a slow whirl, with a broken rim of foam, a hot edge where it stops hurting, and fins cutting round in it. The whirlpool its Maelstrom opens, which only slows you, is cold blue-grey with white foam and no fins. Where they reach, what they do and how long they last is unchanged.
+
 v1270 fixes the start of the Underbell's last part: as her bell comes down she now draws a jelly at the far edge in under her, a little slower than it swims. That pull never ran, so the last part could begin with the jelly outside her, and her edge then hauled it in.
 
 v1269 presses the Barrowback's shell and feet into the mud where it crashes down: wet hollows for each plate, with a lip squeezed up round them, that dry out after a few seconds. The print hurts nobody, and the crash itself is unchanged.
