@@ -596,12 +596,12 @@ class Reef {
   }
   swim(dt, P, speed) {
     const { fish, p, land, B, tide } = this, D = this.far(P), here = D < p.r + 0.3; this.calm = speed > 0.22 ? 0 : this.calm + dt; let out = 0; for (const f of fish) if (f.state === 'look') out++;
-    if (here && !this.inside) this.scare(P.x, P.z, 1.1); this.inside = here;      // (it has waded in)
+    if (here && !this.inside) this.scare(P.x, P.z, 0.55); this.inside = here;      // (it has waded in: those near it go; the others have only seen it)
     for (const f of fish) {
       const dx = f.x - P.x, dz = f.z - P.z, d = Math.hypot(dx, dz) || 1e-3; f.t -= dt; let quick = 0.13, look = false;
       if (speed > 0.3 && d < 0.34) this.hide(f, P.x, P.z);
       if (f.state === 'hide') {
-        quick = 0.95; if (f.t <= 0 && (!here || this.calm > 0.9)) { if (here && d > 0.3 && out < Math.min(4, 1 + this.calm * 0.7)) { f.state = 'look'; f.t = B(3, 6.5); out++; } else if (here) f.t = B(0.3, 0.9); else { f.state = 'roam'; f.t = 0; } }
+        quick = 0.95; if (f.t <= 0 && (!here || this.calm > 0.9 || d > 0.6)) { if (here && this.calm > 0.9 && d > 0.3 && out < Math.min(4, 1 + this.calm * 0.7)) { f.state = 'look'; f.t = B(3, 6.5); out++; } else if (here && d <= 0.6) f.t = B(0.3, 0.9); else { f.state = 'roam'; f.t = 0; } }
       } else if (f.state === 'look') {
         const a = Math.atan2(dz, dx) + 0.25 * Math.sin(f.t * 0.7 + f.own * 9), r = 0.42 + 0.12 * f.own, X = P.x + Math.cos(a) * r, Z = P.z + Math.sin(a) * r, k = Math.min(1, p.r / Math.hypot(X - p.x, Z - p.z)); f.gx = p.x + (X - p.x) * k; f.gz = p.z + (Z - p.z) * k; f.gy = P.y + 0.05 + 0.09 * f.own + 0.012 * Math.sin(f.t * 1.7); quick = 0.16; look = d < r + 0.12;
         if (f.t <= 0 || !here) { f.state = 'roam'; f.t = 0; }

@@ -630,9 +630,9 @@ class Shy {
   update(dt, p, bugs) {
     const { homes, wait, out } = this, n = homes.length, o = out.array; this.turn = (this.turn + 1) % 6;
     for (let i = 0; i < n; i++) {
-      const h = homes[i].p; let near = (p.x - h[0]) ** 2 + (p.y + 0.05 - h[1]) ** 2 + (p.z - h[2]) ** 2 < 0.1;
+      const h = homes[i].p; let near = (p.x - h[0]) ** 2 + (p.y + 0.05 - h[1]) ** 2 + (p.z - h[2]) ** 2 < 0.05;
       if (!near && i % 6 === this.turn) for (const e of bugs) if (!e.dead && (e.pos.x - h[0]) ** 2 + (e.pos.y - h[1]) ** 2 + (e.pos.z - h[2]) ** 2 < 0.04) near = true;
-      if (near) wait[i] = 1.6 + 3 * o[i * 2 + 1]; else wait[i] -= dt;
+      if (near) wait[i] = 0.9 + 1.8 * o[i * 2 + 1]; else if ((wait[i] -= dt) < -5 - 11 * o[i * 2 + 1]) wait[i] = 0.5;      // (left alone they draw in now and then, and look out again)
       const to = wait[i] > 0 ? 0 : wait[i] > -1.4 ? 0.55 : 1; o[i * 2] += (to - o[i * 2]) * min(1, dt * (to ? 3.5 : 16));
     }
     out.needsUpdate = true;

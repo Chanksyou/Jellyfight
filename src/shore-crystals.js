@@ -441,6 +441,8 @@ export class Crater {
   wave(x, z, hard) { this.bells.forEach((b, i) => { const d = hypot(b.x - x, b.z - z); this.ring(i, hard * (1 - 0.35 * min(1, d)), 0, d / 1.3, false, i % 3 === 0 || d < 0.3); }); }
   near(x, z, m = 0.35) { return hypot(x - this.place.x, z - this.place.z) < this.place.r + m; }
 
+  // every few seconds one goes up for nothing, and some of those about it go after it
+  stir() { const r = this.random, one = this.flock[(r() * this.flock.length) | 0]; this.whim = between(r, 2.5, 6); if (!one || one.up) return; for (const m of this.flock) if (!m.up && (m === one || (hypot(m.x - one.x, m.z - one.z) < 0.25 && r() < 0.5))) this.lift(m); }
   lift(m) { m.seat.taken = null; m.up = true; m.left = between(this.random, 2.6, 5.5); m.vy = 0.35; m.goal = null; }
   fly(m, dt, P, close) {
     // round over the pool, or off to the side the jelly is not on; then down on a crystal that isn't ringing
@@ -483,7 +485,7 @@ export class Crater {
     if ((this.bugs -= dt) < 0) { this.bugs = 0.2; for (const e of bugs) if (!e.dead && !e.proxy && this.near(e.pos.x, e.pos.z)) this.bells.forEach((b, i) => { if (hypot(b.x - e.pos.x, b.z - e.pos.z) < 0.1 + b.thick + e.r && this.t - b.rung > 1.4) this.ring(i, 0.5, 1, 0, false); }); }
     this.pass();
     if (far > 1.6) return;
-    const by = this.near(P.x, P.z, 0.1);
+    const by = this.near(P.x, P.z, 0.1); if ((this.whim = (this.whim ?? 1) - dt) < 0) this.stir();
     for (const m of this.flock) {
       if (m.up) { this.fly(m, dt, P, by); continue; }
       if (hypot(m.x - P.x, m.y - P.y - 0.06, m.z - P.z) < 0.2) this.lift(m); else { const a = this.t * 0.9 + m.own * 40; m.open += (0.62 + 0.3 * Math.max(0, sin(a)) ** 6 - m.open) * ease(5, dt); m.roll *= 1 - ease(8, dt); m.nose += (m.seat.nose - m.nose) * ease(8, dt); }
