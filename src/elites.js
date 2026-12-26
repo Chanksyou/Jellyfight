@@ -208,7 +208,7 @@ export const ATTACKS = {
   barrowback: ['snap', 'heave', 'spit', 'lure'], wrackhound: ['forerun', 'bites', 'shake'], gloamwing: ['circle', 'dive', 'clap'], wickmother: ['wick', 'breath', 'toss', 'vigil'],
   saltwright: ['jabs', 'lift', 'twice'],
   // the Morrowstrand's
-  nightmantle: ['furrow', 'fold', 'breach', 'undertow', 'nightfall', 'lash'],
+  nightmantle: ['furrow', 'fold', 'breach', 'undertow', 'nightfall', 'lash', 'daybreak'],
   holdfast: ['leap', 'butt', 'sneeze', 'tail', 'hold', 'climb'],
 };
 

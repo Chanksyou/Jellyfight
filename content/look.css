@@ -1435,6 +1435,7 @@
   --nightmantle-well: #5c6674;   --nightmantle-belly-well: #e2e2dc;   /* healed: a plain grey back, a white belly */
   --nightmantle-edge: #a24bff;   --nightmantle-rim: 0.7;        --nightmantle-shade: 0.6;       --nightmantle-flash: 0.12;     /* its violet edge and how strong, how dark its shadow is, how white it goes when hit */
   --nightmantle-wave: #d8c2ae;   --nightmantle-wave-glow: 0.4;   /* the wave of sand it throws up, and how violet it is */
+  --nightmantle-detail-near: 620; --nightmantle-detail-far: 230;   /* how many pixels across it is for its fullest shape, and under which it is drawn at its lightest */
   --nightmantle-camera-distance: 1.1;      --nightmantle-camera-tilt: 0.72;        --nightmantle-camera-ahead: 0.12;        /* its fight view: how far back (x the usual), how steep (rad), how far ahead of you it looks */
   --nightmantle-camera-distance-phone: 1.15; --nightmantle-camera-tilt-phone: 0.78; --nightmantle-camera-ahead-phone: 0.1;
   /* the Holdfast */
