@@ -28,11 +28,11 @@ import { attackClock, beginFrame, newAttack, WORK } from './attack-motion.js';
 const GUTS_BUILTIN = {
   roach: ['#4a2210', '#8a4a1c', '#b27a40', '#e8d070'], ants: ['#1c0a06', '#5a1a0c', '#3a1a10'],
   mosquito: ['#15151a', '#f4f4f0', '#b0202a', '#b0202a'], lanternfly: ['#cdb6a6', '#16141a', '#d01e2a', '#e6b81e'], spider: ['#4a2c1c', '#9a7448', '#2a1a12', '#e8e4dc'], housefly: ['#16161a', '#6a6a72', '#8a2a12', '#d8c8a0'], millipede: ['#161a10', '#4a5428', '#d0581c', '#d6a074'], ladybug: ['#e8260e', '#0a0a0c', '#f4e8c8', '#e8260e'],
-  hair: ['#3b2618', '#5a3a24'], wasp: ['#121010', '#f2d21a', '#e08a1c'],
+  hair: ['#3b2618', '#5a3a24'],
   tigerbeetle: ['#a8501e', '#0f7a4a', '#4a2a8c', '#e8dcb0'], leafcutter: ['#8a3412', '#b05a22', '#4a1808'], vampiremoth: ['#6a3a34', '#e8b070', '#b0202a', '#b0202a'], katydid: ['#7a5a38', '#b8925a', '#d01e6a', '#e6b81e'],   // the jungle's own (jungle-bugs.js)
-  scorpionfly: ['#b8741e', '#1c100a', '#a02c10', '#e8c070'], bellspider: ['#4a1e16', '#1a0c0a', '#b0744a', '#d8e8f0'], molecricket: ['#6a4222', '#2a160c', '#b88242', '#f0c070'], phantom: ['#16121a', '#f4eee0', '#4a4458', '#8a3aa0'],
+  scorpionfly: ['#b8741e', '#1c100a', '#a02c10', '#e8c070'], bellspider: ['#4a1e16', '#1a0c0a', '#b0744a', '#d8e8f0'], molecricket: ['#6a4222', '#2a160c', '#b88242', '#f0c070'], phantom: ['#16121a', '#f4eee0', '#4a4458', '#8a3aa0'],   // the Sourmere's (mire-bugs.js)
   beefly: ['#b8601c', '#f0b048', '#22100c', '#f4e4c4'], camelspider: ['#a4541c', '#f0c48a', '#2c120a', '#5a1408'], saltworm: ['#e8c4b4', '#b0707a', '#7a3044', '#fbf6f0'], bombardier: ['#c04a14', '#1c3a6a', '#f0a040', '#0c1626'],   // and the Paleshore's (shore-bugs.js)
-  earwig: ['#8a3a14', '#260e08', '#e8b868', '#4a1408'], potterwasp: ['#120c0e', '#b04014', '#f8dc9c'], pots: ['#b07850', '#7a4a34', '#e8d8cc', '#f6f2ee'],   // and the Sourmere's (mire-bugs.js)
+  earwig: ['#8a3a14', '#260e08', '#e8b868', '#4a1408'], potterwasp: ['#120c0e', '#b04014', '#f8dc9c'], pots: ['#b07850', '#7a4a34', '#e8d8cc', '#f6f2ee'],
 };
 // --guts-<type> in content/look.css overrides these
 export const GUTS = Object.fromEntries(Object.entries(GUTS_BUILTIN).map(([k, v]) => [k, LOOK.list('guts-' + k, v)]));
@@ -1729,7 +1729,7 @@ export class Enemies {
     sfx.waspSting();
     this.fx.impact((c.realPc || c.pc).clone(), hostile(e.type), 0.025, 14);
     bus.emit('damage_taken', { targetId: PLAYER, amount: dmg, source: e.type, from: e.id });
-    this.fx.burst(this.center(e, S.spot), gutsOf(e.type), 6, e.r * 0.25, 0.3, this.floorBelow(e.pos, e.pos.y - 0.1));   // it breaks up, spent
+    this.fx.burst(this.center(e, S.spot), gutsOf(e.type) || ['#121010', '#f2d21a', '#e08a1c'], 6, e.r * 0.25, 0.3, this.floorBelow(e.pos, e.pos.y - 0.1));   // it breaks up, spent
     this.kill(e, true);
   }
   // ---------------------------------------------------------------- the firefly (lob)
@@ -1767,14 +1767,18 @@ export class Enemies {
     if (e.up) return out.set(0, 0.8 * k, -2 * k).applyQuaternion(e.root.quaternion).add(e.pos);   // (on open hills its body tilts)
     return out.set(e.pos.x - Math.sin(a) * k * 2, e.pos.y + k * 0.8, e.pos.z - Math.cos(a) * k * 2);
   }
-  // where it will come down: the ground under you, until its aim locks (boil-shots.js draws the Warning)
+  // where it will come down: the ground under you, or whatever stands in the line from its tail to there, until its aim locks (boil-shots.js
+  // draws the Warning, on the ground below)
   boilAim(e, c, p) {
     (e.boilAt ||= new THREE.Vector3()).copy(c.foot); e.boilAt.y = this.floorBelow(c.foot, c.foot.y, 0.6, 0.12);
+    const from = this.boilTail(e, S.away), way = S.want.copy(e.boilAt).sub(from), len = way.length(), hit = len > 0.02 && this.world.cast(from, way.divideScalar(len), len - 0.01, null, false, FLOOR_HIT);
+    e.boilFloor = e.boilAt.y;
+    if (hit) { e.boilAt.copy(hit.point).addScaledVector(way, -0.005); e.boilFloor = this.floorBelow(e.boilAt, e.boilAt.y, 0.6, 0.01); }
     e.boilR = p.blast; e.boilWide = p.size * 1.4;
   }
   boilShot(e, p) {
     const from = this.boilTail(e, S.away);
-    this.boilShots.fire(from, e.boilAt, p, e.mesh.userData.throws, e.boilMark, e.id, e.type); e.boilMark = null;
+    this.boilShots.fire(from, e.boilAt, p, e.mesh.userData.throws, e.boilMark, e.id, e.type, e.boilFloor); e.boilMark = null;
     this.shotRecoil(e, e.boilAt.x - from.x, e.boilAt.z - from.z, 1.3, 0.65);
   }
   // ---------------------------------------------------------------- the phantom crane fly (cage)

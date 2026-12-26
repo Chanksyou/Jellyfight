@@ -156,3 +156,29 @@ story('shore/an-earwig-throws-its-tongs-over', {
     return ok(far < -1 && up > far + 0.6 && near > 0 && took(log, 'roach')[0] === 1, { far, up, near, hits: took(log, 'roach') });
   },
 });
+
+story('shore/an-egg-or-a-boiling-shot-stopped-short-is-marked-there', {
+  about: "On broken ground, with crests and crystals between you and them, a Bee fly's egg and a Bombardier beetle's shot go off only where a circle was drawn.",
+  shore: true,
+  setup() { meet('beetle', 0, -0.42, 0.02); },
+  play() {
+    fresh({ hurt: true, elites: false, bubbles: false, lash: false });
+    const L = shore().land, { enemies, player, world } = G(), K = enemies.skipEggs, B = enemies.boilShots, touch = K.touch, burst = B.burst;
+    const n = { eggs: 0, short: 0, boils: 0, cut: 0, off: 0 };
+    K.touch = function (E, at, ...r) { if (!E.mark.spots.some((s) => s.floor.visible && Math.hypot(s.floor.position.x - at.x, s.floor.position.y - 0.003 - at.y, s.floor.position.z - at.z) < 0.003)) n.off++; return touch.call(this, E, at, ...r); };
+    B.burst = function (S, at, direct, ...r) { const m = S.mark.floor.position; if (!direct && Math.hypot(m.x - at.x, m.z - at.z) > 0.003) n.off++; return burst.call(this, S, at, direct, ...r); };
+    try {
+      for (let i = 0; i < 40; i++) {
+        const a = i * 2.4, x = Math.cos(a) * (0.6 + i * 0.045), z = Math.sin(a) * (0.6 + i * 0.045), bx = x + Math.cos(i) * 0.42, bz = z + Math.sin(i) * 0.42;
+        enemies.clear(); tp(x, L.at(x, z) + 0.01, z); world.focus(player.position, 1);
+        const fly = enemies.spawn('dragonfly', V(bx, L.at(bx, bz) + 0.12, bz)), beetle = enemies.spawn('beetle', V(bx, L.at(bx, bz) + 0.02, bz)); step(1);
+        const c = { foot: player.position.clone() }; fly.whirlAt = c.foot.clone();
+        enemies.skipEgg(fly, c, { gap: 0.2, speed: 0.5, hop: 0.05, radius: 0.08, dmg: 3 }); const E = K.eggs[0]; n.eggs++; if (E.ends.length < 3) n.short++;
+        const P = { blast: 0.3, size: 0.05, speed: 1.2, dmg: 5, knock: 0.5 }; enemies.boilAim(beetle, c, P); if (Math.hypot(beetle.boilAt.x - x, beetle.boilAt.z - z) > 0.05) n.cut++;
+        beetle.boilMark = B.mark(beetle); B.place(beetle.boilMark, beetle.pos, beetle.boilAt, beetle.boilR, beetle.boilWide, 1, 1, beetle.boilFloor); beetle.state = 'charge'; enemies.boilShot(beetle, P); beetle.state = 'rest'; beetle.shotCd = fly.skipCd = 99; n.boils++;
+        step(120, () => !K.eggs.length && !B.shots.length);
+      }
+    } finally { delete K.touch; delete B.burst; }
+    return ok(!n.off && n.short > 0 && n.cut > 0, n);
+  },
+});
