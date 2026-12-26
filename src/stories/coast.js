@@ -49,6 +49,20 @@ story('coast/the-rock-pools-hold-their-water', {
   },
 });
 
+story('coast/the-wash-is-the-wave-beside-it', {
+  about: 'On five coasts the sand at the water\'s edge keeps the time of the water it lies next to: a wave that comes up a creek washes that creek\'s own banks, and its foam runs along the edge in one line, not in steps.',
+  coast: true,
+  setup() { fresh(); },
+  play() {
+    const maps = [1, 2, 3, 7, 4711].map((seed) => {
+      const L = makeCoast(seed), { T, A } = new Swell(L), sea = (k) => L.W[k] === 0; let edge = 0, off = 0;
+      for (let k = N; k < N * N - N; k++) for (const q of [k + 1, k + N]) if (k % N < N - 1 && sea(k) !== sea(q) && (A[k] > L.H[k] || A[q] > L.H[q])) { edge++; off += Math.abs(T[k] - T[q]) > 1.2; }
+      return { edge, off };
+    });
+    return ok(maps.every((m) => m.edge > 400 && m.off < 0.01 * m.edge), { maps });
+  },
+});
+
 story('coast/the-trails-stay-dry', {
   about: 'On eight coasts no common wave, however far up the sand it runs, reaches a trail, the start or a high ground, no creek crosses one deep enough to slow the jelly, and none has sinking sand on it.',
   coast: true,

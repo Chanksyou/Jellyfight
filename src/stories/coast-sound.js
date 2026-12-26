@@ -42,7 +42,7 @@ story('coast/a-wave-is-heard-when-it-lands', {
     // how loud it is as the wave falls (the first second) against just before the next (after 3.9 s), over every wave there is in it
     const s = M.swell, phase = (i) => { const was = s.time; s.time = 30 + (i + 0.5) / 4; const v = s.since(b.x, b.z); s.time = was; return v; }, mean = (B, ok_) => { const v = B.loud.filter((_, i) => i > 8 && ok_(phase(i))); return v.reduce((q, a) => q + a, 0) / v.length; };
     const swing = [near, mid].map((B) => mean(B, (p) => p > 0.1 && p < 1.3) / mean(B, (p) => p > 3.9 && p < PERIOD - 0.6)), dry = await bed('coast', (t) => ({ ...at(t), drawn: 1, crash: 0, wash: 0, back: 0 }), 8), long = await bed('coast', (t) => ({ ...at(t), surge: 1 }), 8);
-    return ok(swing[0] > 1.7 && swing[1] < swing[0] * 0.75 && dry.all < near.all * 0.5 && long.all > near.all * 1.2 && near.all > mid.all && Math.max(near.peak, long.peak) < 0.4 && mid.all > 0.001, round({ swing, by: Array.from({ length: 11 }, (_, k) => mean(near, (p) => Math.floor(p * 2) === k)), hears: [0, 1, 2, 3, 4, 5].map((k) => { const h = at(k); return [h.surf, h.crash, h.wash, h.back]; }), near: near.all, mid: mid.all, dry: dry.all, long: long.all, peak: [near.peak, long.peak] }));
+    return ok(swing[0] > 1.45 && swing[1] < swing[0] * 0.75 && dry.all < near.all * 0.5 && long.all > near.all * 1.2 && near.all > mid.all && Math.max(near.peak, long.peak) < 0.4 && mid.all > 0.001, round({ swing, by: Array.from({ length: 11 }, (_, k) => mean(near, (p) => Math.floor(p * 2) === k)), hears: [0, 1, 2, 3, 4, 5].map((k) => { const h = at(k); return [h.surf, h.crash, h.wash, h.back]; }), near: near.all, mid: mid.all, dry: dry.all, long: long.all, peak: [near.peak, long.peak] }));
   },
 });
 

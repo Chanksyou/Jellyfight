@@ -80,9 +80,17 @@ export class Swell {
         if (v < T[t]) { T[t] = v; carry[t] = carry[k] * Math.exp(-CELL * (0.1 + 0.012 / (depth(t) + 0.012))); put(v, t); }
       }
     }
-    // on dry land it goes on up the sand, from whichever water it leaves first; and it washes there as high as it does at the nearest
-    const seen = new Uint8Array(n); for (let k = 0; k < n; k++) if (done[k]) put(T[k], k);
-    while (heap.length) { const [, k] = take(), i = k % N, j = (k / N) | 0; if (seen[k]) continue; seen[k] = 1; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const I = i + a, J = j + b, t = J * N + I; if (I < 0 || J < 0 || I >= N || J >= N || done[t] || seen[t]) continue; const v = front(T, seen, I, J, CELL * UP); if (v < T[t]) { T[t] = v; put(v, t); } } }
+    // on dry land it goes on up the sand, straight out from the water that lies nearest (`dry`: how far that is), so on both sides of the water's edge it is the same wave; and it washes there as high as it does at the nearest
+    const seen = new Uint8Array(n), dry = new Float32Array(n).fill(1e9); for (let k = 0; k < n; k++) if (done[k]) { dry[k] = 0; put(0, k); }
+    while (heap.length) {
+      const [, k] = take(), i = k % N, j = (k / N) | 0; if (seen[k]) continue; let sum = 0, all = 0;
+      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const I = i + a, J = j + b, t = J * N + I; if (I < 0 || J < 0 || I >= N || J >= N) continue;
+        if (seen[t]) { const w = dry[k] - dry[t]; if (w > 0) { sum += w * (T[t] - UP * dry[t]); all += w; } }
+        else if (!done[t]) { seen[k] = 1; const v = front(dry, seen, I, J, CELL); if (v < dry[t]) { dry[t] = v; put(v, t); } }
+      }
+      seen[k] = 1; if (!done[k]) T[k] = sum / all + UP * dry[k];
+    }
     const from = Int32Array.from({ length: n }, (_, k) => (done[k] ? k : -1)), off = (k, q) => Math.hypot(k % N - q % N, ((k / N) | 0) - ((q / N) | 0));
     for (let go = 0; go < 2; go++) for (const [s, a, b] of [[1, 0, N], [-1, N - 1, -1]]) for (let j = a; j !== b; j += s) for (let i = a; i !== b; i += s) { const k = j * N + i; if (done[k]) continue; for (const [p, q] of [[-s, 0], [0, -s], [-s, -s], [s, -s]]) { const I = i + p, J = j + q; if (I < 0 || J < 0 || I >= N || J >= N) continue; const o = from[J * N + I]; if (o >= 0 && (from[k] < 0 || off(k, o) < off(k, from[k]))) from[k] = o; } }
     // (how high: from the most there is a little way out)
