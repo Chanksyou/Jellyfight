@@ -43,6 +43,7 @@ import { buildSwimmers } from './coast-swimmers.js';
 import { buildSound } from './coast-sound.js';
 // (what fights here. Each keeps to the line under its own name, here and wherever else these four names stand in a row, so that they can be built side by side)
 // the Nightmantle's
+import { Nightmantle } from './nightmantle.js';
 // the Holdfast's
 import { Holdfast } from './holdfast.js';
 // the Broodkeeper's
@@ -67,6 +68,7 @@ const PARTS = [buildRocks, buildWell, buildHazards, buildWrack, buildWalkers, bu
 // Its own Elites, a row each: { kind, brain, make, near, load }, as in shore.js: `make` the high ground made for it (land.tops), `load` what must have come down before the coast is built.
 const ELITES = [
   // the Nightmantle's: make 'dune'
+  { kind: 'nightmantle', brain: Nightmantle, make: 'dune' },
   // the Holdfast's: make 'columns'
   { kind: 'holdfast', brain: Holdfast, make: 'columns', near: 1.95 },
   // the Broodkeeper's: make 'comb'

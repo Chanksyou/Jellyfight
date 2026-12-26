@@ -156,6 +156,8 @@
 //               where you are, and every third is its vigil.
 //   saltwright  the Saltwright on the Paleshore's high ground of dry plates (saltwright.js), a brain the same way: it jabs close, lifts
 //               the plate under you further off, and every third is its double strike (its hammer sticks: the opening).
+//   nightmantle the Nightmantle in the Morrowstrand's great dune (nightmantle.js), a brain the same way: it picks by where you are,
+//               and every third is its leap (a miss strands it: the opening). `brain.takes`: how much more a hit does just now.
 //   lampback    the Lampback on another of the jungle's high grounds, a brain like the Veilcrane's (lampback.js):
 //               it picks its own attack by where you stand (`brain.pick`), and every third is its roll.
 //   loomwalker  the Loomwalker on another (loomwalker.js), a brain the same way: it picks by where you stand and
@@ -203,6 +205,7 @@ export const ATTACKS = {
   barrowback: ['snap', 'heave', 'spit', 'lure'], wrackhound: ['forerun', 'bites', 'shake'], gloamwing: ['circle', 'dive', 'clap'], wickmother: ['wick', 'breath', 'toss', 'vigil'],
   saltwright: ['jabs', 'lift', 'twice'],
   // the Morrowstrand's
+  nightmantle: ['furrow', 'fold', 'breach', 'undertow', 'nightfall', 'lash'],
   holdfast: ['leap', 'butt', 'sneeze', 'tail', 'hold', 'climb'],
 };
 
@@ -721,6 +724,11 @@ function shellwardenModel(spec) {
   const brain = new spec.brain(spec);
   return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.12, 0), r: 0.13, barY: 0.3, hitAt: new THREE.Vector3(0, 0.05, 0) };
 }
+// the Nightmantle (nightmantle-model.js): the same, in its dune or just over it
+function nightmantleModel(spec) {
+  const brain = new spec.brain(spec);
+  return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.12, 0), r: 0.14, barY: 0.28, hitAt: new THREE.Vector3(0, 0.05, 0) };
+}
 function veilcraneModel(spec) {
   const brain = new spec.brain(spec);                                // (jungle.js hands it over: the apartment's acts never load it)
   return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.3, 0), r: 0.12, barY: 0.58, hitAt: new THREE.Vector3(0, 0.15, 0) };   // (hit at the belly: its breast is out of a new jelly's 30 cm Range from beside its Turn)
@@ -757,6 +765,7 @@ const KINDS = {
   gloamwing: { name: 'The Gloamwing', build: gloamwingModel, down: 'gloamHeal' },
   wickmother: { name: 'The Wickmother', build: wickmotherModel, down: 'wickHeal' },
   saltwright: { name: 'The Saltwright', build: saltwrightModel, down: 'saltHeal' },
+  nightmantle: { name: 'The Nightmantle', build: nightmantleModel, down: 'mantleDown' },
   lampback: { name: 'The Lampback', build: lampbackModel, down: 'lampHeal' },
   loomwalker: { name: 'The Loomwalker', build: loomwalkerModel, down: 'loomHeal' },
   shellwarden: { name: 'The Shellwarden', build: shellwardenModel, down: 'shellHeal' },
@@ -918,6 +927,7 @@ class Elite {
 
   damage(amount, color = '#fff', feedback = {}) {
     if (this.dead || this.immune) return;
+    const k = this.brain?.takes?.() ?? 1; if (k !== 1) amount *= k;   // (one that can be caught open: the Nightmantle's throat)
     this.hp -= amount;
     this.hitPop = 1; if (!feedback.tick && !feedback.dot) this.brain?.keep?.();      // (the Holdfast keeps every hit that lands, though not what a Burn or Poison does after it)
     const heavy = amount >= 15;
