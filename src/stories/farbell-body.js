@@ -62,9 +62,10 @@ bodyStory('lash-reaches-65-cm', 'Its arms sweep almost half a circle, low, 65 cm
   const wide = ends.map(([a, b]) => +(b - a).toFixed(2)); return ok(far > 0.58 && far < 0.72 && high < 0.10 && wide.every((w) => w > 2.2), { far: +far.toFixed(2), high: +high.toFixed(3), wide });
 });
 
-bodyStory('past-selves-are-whole-bells', 'A past self is a jelly: its bell is a dome no wider than the jelly\'s own, closed at the crown, and it has arms that reach the sand. What is broken off it is taken from that.', (S, L) => {
+bodyStory('past-selves-are-whole-bells', 'A past self is a jelly: its bell is a dome no wider than the jelly\'s own, closed at the crown, and it has arms that reach the sand. What is broken off it is taken from that, and the Farbell among them is broken another way each time.', (S, L) => {
   const got = L.holder.children.map((m) => { const { position: p, aPart: k, normal: n } = m.geometry.attributes, used = new Set(m.geometry.index.array), arms = new Set(); let wide = 0, crown = 0, top = 0; for (const i of used) { if (k.getX(i) === 4) arms.add(k.getW(i)); if (k.getX(i) !== 1) continue; const r = Math.hypot(p.getX(i), p.getZ(i)); wide = Math.max(wide, r); top = Math.max(top, p.getY(i)); if (k.getZ(i) === 0) crown = Math.max(crown, r); } return { wide: +wide.toFixed(3), crown: +crown.toFixed(3), top: +top.toFixed(3), arms: arms.size, n: n.count }; });
-  return ok(got.length === 2 && got.every((g) => g.wide > 0.2 && g.wide < 0.34 && g.crown < 0.04 && g.top > 0.35 && g.top < 0.45 && g.arms === 7), got);
+  const its = new Set(); for (let i = 0; i < 6; i++) { L.guest(S); its.add(L.moving[14].own.toFixed(3)); L.guest(S); L.guest(null); }
+  return ok(its.size === 6 && got.length === 2 && got.every((g) => g.wide > 0.2 && g.wide < 0.34 && g.crown < 0.04 && g.top > 0.35 && g.top < 0.45 && g.arms === 7), got);
 });
 
 bodyStory('great-one-stays-under-the-floor', 'With a likeness of 8 the great one is under the floor and its own small one is gone: its arms keep moving when nothing else does, none of it comes up through the floor, not at a Tell and not in a rage, and with a likeness of 1 it is not there.', (S, L) => {

@@ -666,7 +666,8 @@ export class Selves {
     this.meshes = { bodies: meshOf('the past selves', many(body), this.uniforms, SELF_V, SELF_F, 1, { ...GHOST, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }), likenesses: meshOf('the past selves\' likenesses', many(like), this.uniforms, SELF_LIKE_V, SELF_LIKE_F, -1, { ...BELOW, side: THREE.DoubleSide }) };
     this.meshes.bodies.onBeforeRender = (r, s, camera) => { this.eye.setFromMatrixPosition(camera.matrixWorld); }; for (const m of Object.values(this.meshes)) { m.visible = false; this.holder.add(m); }
   }
-  guest(soldier) { if (this.host && !soldier) { this.host = null; this.moving[MANY].fresh = true; } else this.host = soldier; }
+  // (it is broken another way every time it comes among them: nobody is to know it by its bell)
+  guest(soldier) { if (soldier && !this.host) this.moving[MANY].own = (this.moving[MANY].own + 0.377) % 1; if (this.host && !soldier) { this.host = null; this.moving[MANY].fresh = true; } else this.host = soldier; }
   // one of them, dt later
   move(s, m, dt) {
     if (m.fresh || dt <= 0 || s.at.distanceTo(m.was) > 0.7) { if (m.fresh) { m.go.set(0, 0, 0); m.pitch.set(s.lean * 0.52); m.low.set(s.low); } m.was.copy(s.at); m.fresh = false; if (dt <= 0) return; }
