@@ -12,8 +12,8 @@ import { MARK, markUniforms } from './shore-mark.js';
 
 // its pieces, in the order of the rows of `uBones`: [which baked one, 1 for the left's, -1 for one turned over for the right]
 const two = (name) => [[name, 1], [name, -1]];
-export const PIECES = [['lid', 1], ['under', 1], ...two('door'), ...two('palp'), ...two('horn'), ...two('stalk'), ['eye', 1], ['eye', 1], ['brow', 1], ['brow', 1], ...['big', 'small'].flatMap((n) => [[n + 'Arm', 1], [n + 'Fore', 1], [n, 1], [n + 'Thumb', 1]]), ...[0, 1, 2, 3].flatMap(() => ['legHip', 'legShin', 'legFoot'].map((n) => [n, 1])), ...[0, 1, 2, 3].flatMap(() => ['backHip', 'backShin', 'backFoot'].map((n) => [n, 1]))];
-export const LID = 0, UNDER = 1, DOOR = 2, PALP = 4, HORN = 6, STALK = 8, EYEBALL = 10, BROW = 12, ARM = 14, LEG = 22, BACK = 34;
+export const PIECES = [['lid', 1], ['under', 1], ...two('door'), ...two('palp'), ...two('horn'), ...two('stalk'), ['eye', 1], ['eye', 1], ['brow', 1], ['brow', 1], ...['big', 'small'].flatMap((n) => [[n + 'Arm', 1], [n + 'Fore', 1], [n, 1], [n + 'Thumb', 1]]), ...[0, 1, 2, 3].flatMap(() => ['legHip', 'legShin', 'legFoot'].map((n) => [n, 1])), ...[0, 1, 2, 3].flatMap(() => ['backHip', 'backShin', 'backFoot'].map((n) => [n, 1])), ...two('horn'), ...two('horn')];      // (the last four: fangs in its mouth, of the same make as its feelers)
+export const LID = 0, UNDER = 1, DOOR = 2, PALP = 4, HORN = 6, STALK = 8, EYEBALL = 10, BROW = 12, ARM = 14, LEG = 22, BACK = 34, FANG = 46;
 
 let geometry = null, asked = null;
 export function loadStillclaw() { return asked ||= fetchBody().then((g) => (geometry = g)); }
@@ -57,7 +57,7 @@ ${SHARED}
 #include <common>
 #include <logdepthbuf_pars_fragment>
 ${SKY}
-uniform vec3 uSaltA, uSaltB, uSaltC, uShellA, uShellB, uDeep, uWarm, uMeat, uIris, uHot, uPale, uPaleB; uniform float uFlare, uDim, uCracks, uSplit, uSoft, uSick, uLight;
+uniform vec3 uSaltA, uSaltB, uSaltC, uShellA, uShellB, uDeep, uWarm, uMeat, uIris, uHot, uPale, uPaleB; uniform float uFlare, uDim, uCracks, uSplit, uSoft, uSick, uLight, uMaw; uniform vec3 uShellX, uShellZ;
 varying vec3 vAt, vN, vOn; varying vec4 vSkin; varying vec4 vWhat; varying float vSeam;
 ${MARK}
 vec4 grain(vec3 p, vec3 w) { return texture2D(uNoise, p.xz) * w.y + texture2D(uNoise, p.xy + 0.37) * w.z + texture2D(uNoise, p.zy + 0.71) * w.x; }
@@ -71,8 +71,8 @@ void main() {
   if (made == 2.0) {
     // --- an eye: black glass, and across it a slit of amber that opens on something burning a long way in
     vec3 d = normalize(vOn); float r = length(d.xy), ahead = step(0.0, d.z), ray = atan(d.y, d.x), fib = 0.55 + 0.45 * sin(ray * 46.0 + 6.0 * texture2D(uNoise, d.xy * 0.8).g);
-    float w = 0.30 * sqrt(max(0.0, 1.0 - d.x * d.x / 0.62)), band = smoothstep(w + 0.05, w - 0.05, abs(d.y)) * ahead, pupil = smoothstep(0.13, 0.06, abs(d.x)) * smoothstep(0.8, 0.5, r);
-    col = vec3(0.012, 0.016, 0.022); own = uIris * band * (0.35 + 0.65 * fib) * (1.0 - 0.94 * pupil) * smoothstep(0.86, 0.3, r) * 1.5 * awake_ + uIris * 0.10 * exp(-6.0 * max(0.0, abs(d.y) - w)) * ahead * awake_; own *= 1.0 - uSoft;
+    float w = mix(0.40, 0.24, min(1.0, hot)) * sqrt(max(0.0, 1.0 - d.x * d.x / 0.70)), band = smoothstep(w + 0.05, w - 0.05, abs(d.y)) * ahead, pupil = smoothstep(0.11, 0.05, abs(d.x)) * smoothstep(0.8, 0.5, r);      // (hot: how it burns; the angrier, the narrower)
+    col = vec3(0.012, 0.016, 0.022); own = uIris * band * (0.35 + 0.65 * fib) * (1.0 - 0.94 * pupil) * smoothstep(0.90, 0.3, r) * (1.1 + 2.1 * hot) * awake_ + mix(uIris, uHot, 0.6) * (0.06 + 0.26 * hot) * exp(-6.0 * max(0.0, abs(d.y) - w)) * ahead * awake_ + vec3(1.0, 0.75, 0.4) * hot * hot * 0.9 * band * smoothstep(0.42, 0.10, r) * (1.0 - pupil); own *= 1.0 - uSoft;
     shine = uSky * 0.6 * smoothstep(0.80, 0.93, dot(n0, normalize(v + vec3(0.0, 0.8, 0.0)))) + uMoon * pow(max(0.0, dot(n0, normalize(v + uMoonDir))), 140.0) * 1.6 + uJellyColor * pow(max(0.0, dot(n0, normalize(v + toJ))), 90.0) * 0.7;
   } else if (made == 1.0) {
     // --- a block of salt grown on it: dark and clear at its foot, clouded at its point
@@ -104,9 +104,20 @@ void main() {
   col = col * L * uLight * (1.0 - 0.35 * uDim) + shine;
   float sick = uSick * (1.0 - uSoft);
   if (made < 1.5) { col = shoreMark(col, vOn * 0.9, 2.3, sick * awake_ * (1.0 - 0.5 * vSkin.y) * smoothstep(0.40, 0.62, texture2D(uNoise, vOn.xz * 1.9 + vOn.y * 1.3 + 0.2).a), rim * 0.35); }
-  // about to strike: its worn edges and every streak on it burn in its Warning's own colour, from the tip back
-  if (hot > 0.0) { float tip = smoothstep(0.05, 0.95, max(vSkin.z, vWhat.w * 1.6)), vein = markAt(vOn * 1.7, 5.1).y; col = mix(col, col * 0.5, hot * 0.5) + uHot * hot * (0.55 * tip * tip + 0.75 * vein * (0.3 + 0.7 * tip) + 0.55 * rim); }
-  col += own; col = mix(col, vec3(1.0, 0.97, 0.9), uFlare * (0.12 + 0.45 * rim));
+  // down its open mouth: rows of black teeth against something that burns a long way down it, and heaves
+  if (uMaw > 0.02 && made < 0.5 && abs(vOn.x) < 0.1 && vOn.z > 0.14 && vOn.y < -0.01 && vOn.y > -0.14) {
+    vec2 in_ = vec2(dot(v, uShellX), v.y) / max(0.35, dot(v, uShellZ)), rough = texture2D(uNoise, vOn.xy * 4.0).rg - 0.5; float wide = min(1.0, uMaw), sag = 0.5 + 0.5 * sin(uT * 2.6); vec2 at = vOn.xy + vec2(0.0, 0.066) + rough * 0.012, size = vec2(0.010 + 0.056 * wide, 0.030 + 0.022 * wide), q = at / size, q2 = (at - in_ * 0.022) / size, q3 = (at - in_ * 0.07 + vec2(0.0, 0.006 * sag)) / size;
+    #define TEETH(p, n, off) (length(p) + 0.42 * pow(1.0 - abs(fract(atan(p.y, p.x) * n / 6.28319 + off) * 2.0 - 1.0), 1.3))
+    float gap = smoothstep(1.04, 0.92, length(q)), front = smoothstep(1.02, 0.95, TEETH(q, 11.0, 0.2)), back_ = smoothstep(0.98, 0.88, TEETH(q2, 9.0, 0.6)), d = length(q3);
+    vec3 throat = uMeat * uLight * 0.05 + front * vec3(0.20, 0.008, 0.004) * awake_ + front * back_ * (vec3(0.85, 0.045, 0.01) * exp(-2.6 * d * d) + (uHot * 1.5 + vec3(0.5, 0.3, 0.05)) * exp(-15.0 * d * d)) * (0.7 + 0.3 * sag) * awake_; col = mix(col, throat, gap * wide); own *= 1.0 - gap * wide; hot = 0.0;
+  }
+  // about to strike: it is hot inside. The shell chars, and splits in cracks that go from red to white, the wider the nearer its tip; its worn edges glow
+  if (hot > 0.0 && made < 1.5) {
+    vec3 w = pow(abs(n0), vec3(4.0)); w /= w.x + w.y + w.z; float tip = smoothstep(0.05, 0.95, max(vSkin.z, vWhat.w * 1.6)), heat = hot * (0.45 + 0.55 * tip); vec4 a = grain(vOn * 0.62 + 0.2, w), b = grain(vOn * 1.7 + 0.4, w), c = grain(vOn * 5.0, w); float line = min(abs(a.g + 0.22 * (b.r - 0.5) + 0.06 * (c.g - 0.5) - 0.5), abs(b.b + 0.10 * (c.r - 0.5) - 0.5) * 0.8 + 0.035 - 0.030 * heat), crack = smoothstep(0.004 + 0.022 * heat, 0.002, line), near_ = exp(-line * (30.0 - 12.0 * heat)), throb = 0.84 + 0.16 * sin(uT * 11.0 + vOn.z * 14.0);
+    col *= 1.0 - 0.80 * hot; own += (mix(vec3(0.75, 0.03, 0.0), uHot, smoothstep(0.3, 0.9, heat)) * (0.65 * near_ * near_ + 0.45 * tip * tip * hot + 0.45 * rim) * heat + (uHot * 1.7 + vec3(0.6, 0.42, 0.12) * heat) * crack * heat * 1.6) * throb;
+  }
+  // hurt, it stays black: what burns in its cracks and its eyes blazes up, and its edge catches the light
+  col += own * (1.0 + 0.9 * uFlare); col = mix(col, vec3(1.0, 0.97, 0.9), uFlare * (0.015 + 0.16 * rim));
   col = mix(col, mistLit(ground.rgb * 3.0 * uEmit), 0.7 * mistAt(vAt, max(0.0, vAt.y - 0.09), ground.a));
   gl_FragColor = vec4(mix(col, hazeOf(-eye), hazeAt(far)), 1.0);
   #include <tonemapping_fragment>
@@ -116,7 +127,7 @@ void main() {
 // one body of it: { mesh, uniforms, bones (a Float32Array, 16 numbers a piece: three rows of a matrix, and how hot it is), moved() }
 export function stillclawMesh(world, name) {
   const bones = new Float32Array(PIECES.length * 16), picture = new THREE.DataTexture(bones, 4, PIECES.length, THREE.RGBAFormat, THREE.FloatType); picture.needsUpdate = true;
-  const c = (n, d) => ({ value: lit(n, d) }), v = (x) => ({ value: x }), uniforms = { ...world.uniforms, ...markUniforms(world.uniforms), uBones: v(picture), uShell: v(new THREE.Vector4()), uShellX: v(new THREE.Vector3(1, 0, 0)), uShellZ: v(new THREE.Vector3(0, 0, 1)), uFlare: v(0), uDim: v(0), uCracks: v(0), uSplit: v(0), uSoft: v(0), uSick: v(1), uLight: v(LOOK.num('stillclaw-light', 1.4)),
+  const c = (n, d) => ({ value: lit(n, d) }), v = (x) => ({ value: x }), uniforms = { ...world.uniforms, ...markUniforms(world.uniforms), uBones: v(picture), uShell: v(new THREE.Vector4()), uShellX: v(new THREE.Vector3(1, 0, 0)), uShellZ: v(new THREE.Vector3(0, 0, 1)), uFlare: v(0), uDim: v(0), uCracks: v(0), uSplit: v(0), uSoft: v(0), uMaw: v(0), uSick: v(1), uLight: v(LOOK.num('stillclaw-light', 1.4)),
     uSaltA: c('shore-salt-a', '#4a515f'), uSaltB: c('shore-salt-b', '#a2a9b6'), uSaltC: c('shore-salt-dust', '#777273'), uShellA: c('shore-shell-a', '#17283a'), uShellB: c('stillclaw-shell', '#5b8aa6'), uDeep: c('shore-deep-light', '#3f86b8'), uWarm: c('stillclaw-salt-warm', '#c08a62'), uMeat: c('stillclaw-joint', '#7a3f2a'), uIris: c('stillclaw-eye', '#ffb02e'), uHot: c('hostile-stillclaw', '#ffb000'), uPale: c('stillclaw-soft', '#e8c4b8'), uPaleB: c('stillclaw-soft-dark', '#b8776c') };
   const mesh = new THREE.Mesh(geometry, new THREE.ShaderMaterial({ name: 'the Stillclaw', vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms })); mesh.name = name; mesh.frustumCulled = false; mesh.userData.noCollide = mesh.userData.noCameraFade = true;
   return { mesh, uniforms, bones, moved: () => { picture.needsUpdate = true; } };
