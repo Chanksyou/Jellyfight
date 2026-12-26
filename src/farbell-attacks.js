@@ -129,7 +129,7 @@ export const ATTACKS = {
 
   // what runs along under it: the wave it heaps up (0..1), and its backs
   wakes(A, k) {
-    const M = this.model, x = this.at.x, z = this.at.z, dx = sin(M.face), dz = cos(M.face); if (!A.bow) { A.bow = this.arms.pool(x, z, this.skill('skip').width * 0.72); A.backs = [-1, 1].map((s) => { const a = this.arm(x, z, 1.05); a.side_ = s; return a; }); }
+    const M = this.model, x = this.at.x, z = this.at.z, dx = sin(M.face), dz = cos(M.face); if (!A.bow) { A.bow = this.arms.pool(x, z, this.skill('skip').width * 0.55); A.backs = [-1, 1].map((s) => { const a = this.arm(x, z, 1.05); a.side_ = s; return a; }); }
     const yaw = A.gone ? A.yaw : M.face; Object.assign(A.bow, { x: x + dx * 0.05, z: z + dz * 0.05, dx, dz, bow: A.v === 0 ? 0 : max(1e-3, k), on: A.v !== 0 }); for (const a of A.backs) { if (!a.on) continue; a.heat = 0.6 * k; if (k > 0.02) a.swims(x + dx * (0.02 - 0.05 * a.side_) + dz * a.side_ * 0.055, z + dz * (0.02 - 0.05 * a.side_) - dx * a.side_ * 0.055, yaw, k); else if (a.back) a.sink(); }
   },
 

@@ -21,6 +21,7 @@ const { sin, cos, exp, min, max, sqrt, hypot, ceil, asin, PI } = Math, TAU = PI 
 const V = () => new THREE.Vector3(), _a = V(), _b = V(), _c = V();
 export const MANY = 6; const N = 16, POOLS = 10;               // arms; points along one; how many places the water can be broken at once
 const THICK = 0.06;                                           // m: half as thick as it is where it comes through, for one 1 m long
+const DEEP = 0.07;                                           // m: how much of it stays under the floor when all of it is out
 const thick = (m) => (1 - 0.8 * m) * (1 - smooth(0.93, 1, m) * 0.75);
 const quad = (a, b, c, q) => { const p = 1 - q; return a * p * p + (2 * b - 0.5 * a - 0.5 * c) * 2 * p * q + c * q * q; };      // (through a, b and c at 0, a half and 1)
 
@@ -44,15 +45,15 @@ class Arm {
     this.t += h; this.age += h; this.hot += (this.heat - this.hot) * (1 - exp(-12 * h)); this.wet = max(0.12, this.wet - 0.45 * h); if (this.back) { this.out = 1; this.runs(); return; }
     if (this.up || this.going) { const w = this.up ? 21 : 7, z = this.up ? 0.72 : 0.95, g = this.up ? 1 : -0.04, y = this.out - g, wd = w * sqrt(1 - z * z), e = exp(-z * w * h), c = cos(wd * h), s = sin(wd * h) / wd, v = this.vout; this.out = min(1.04, g + e * (y * c + (v + z * w * y) * s)); this.vout = e * (v * c - (z * w * v + w * w * y) * s); }
     if (this.going && this.out < 0.01) { this.hide(); return; }
-    const L = this.long, ds = L / (N - 1), s0 = -(1 - this.out) * L - 0.02, seen = max(0.05, L + s0), T = this.t, y0 = this.at.y, k = this.stir * (1 + 0.5 * this.hot), tremble = 0.05 * this.hot;
+    const L = this.long + DEEP, ds = L / (N - 1), s0 = -(1 - this.out) * L - 0.02 - DEEP, seen = max(0.05, L + s0), T = this.t, y0 = this.at.y, k = this.stir * (1 + 0.5 * this.hot), tremble = 0.05 * this.hot;
     // where each piece would go, and how it gets there: the end long after the root
     for (let j = 0; j < N; j++) {
       const u = j / (N - 1), s = s0 + (j + 0.5) * ds, q = clamp(s / seen), loose = q * q * k, w = this.quick * (1 - 0.66 * u), z = 0.62 - 0.14 * u, wd = w * sqrt(1 - z * z), e = exp(-z * w * h), c = cos(wd * h), sn = sin(wd * h) / wd;
       const el = quad(this.e0, this.e1, this.e2, q) + loose * (1.5 * sin(T * 1.9 + this.own * 9 - u * 4.5) + 0.9 * sin(T * 3.7 + this.own * 23 - u * 8)) + tremble * q * sin(T * 47 + u * 9), ya = this.yaw + this.side * q * q + loose * (1.7 * sin(T * 1.4 + this.own * 17 - u * 3.8) + 0.7 * sin(T * 3.1 + this.own * 5 - u * 7));
       let y = this.el[j] - el, v = this.ev[j]; this.el[j] = el + e * (y * c + (v + z * w * y) * sn); this.ev[j] = e * (v * c - (z * w * v + w * w * y) * sn); y = this.ya[j] - ya; v = this.yv[j]; this.ya[j] = ya + e * (y * c + (v + z * w * y) * sn); this.yv[j] = e * (v * c - (z * w * v + w * w * y) * sn);
     }
-    // under the floor it lies straight below the hole, the way its root points
-    const e0 = this.el[0], a0 = this.ya[0]; let x = this.at.x + cos(e0) * sin(a0) * s0, y = y0 + sin(e0) * s0, z = this.at.z + cos(e0) * cos(a0) * s0;
+    // under the floor it lies straight below the hole, the way its root points, but always steep: one that lies flat would show where it ends
+    const e0 = max(1.05, min(PI - 1.05, this.el[0])), a0 = this.ya[0]; let x = this.at.x + cos(e0) * sin(a0) * s0, y = y0 + sin(e0) * s0, z = this.at.z + cos(e0) * cos(a0) * s0;
     for (let j = 0; j < N; j++) {
       const s = s0 + (j + 0.5) * ds, b = smooth(-0.5 * ds, 0.09, s), el = mix(e0, this.el[j], b), ya = a0 + (this.ya[j] - a0) * b, ce = cos(el), se = sin(el), sa = sin(ya), ca = cos(ya), ro = this.roll * b, cr = cos(ro), sr = sin(ro); this.x[j] = x; this.y[j] = y; this.z[j] = z;
       this.nx[j] = se * sa * cr + ca * sr; this.ny[j] = -ce * cr; this.nz[j] = se * ca * cr - sa * sr;      // (the side its hooks are on: the way it bends over; `roll` turns that along the floor)
