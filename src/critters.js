@@ -12,7 +12,7 @@ import { standOut as standOutAny } from './enemies.js';
 // every bug's glow dims underneath (enemies.js), and all of it is scaled by --bug-glow-scale (a more natural look; 1 = as each bug sets it)
 // and every opaque body material takes each bug's own shade (batch.js userData.tint, set in enemies.js spawn); eyes pass `eye: true` and keep theirs
 // (in the jungle its see-through wings too: the shade carries which corruption it wears, enemies.js CORRUPT_LOOK)
-const standOut = (target, o = {}) => {
+export const standOut = (target, o = {}) => {
   const mark = (m) => { if (m?.isMaterial && !o.eye && (!m.transparent || corruption.on) && !m.userData.perInstance) m.userData.tint = true; };
   if (target.isMaterial) mark(target); else target.traverse((x) => { if (x.isMesh) [].concat(x.material).forEach(mark); });
   return standOutAny(target, { ground: LOOK.num('bug-glow-ground', 1), ...o, corrupt: corruption.on, base: (o.base ?? 0.28) * LOOK.num('bug-glow-scale', 1) });
@@ -25,7 +25,7 @@ import { prismFacets } from './prism-balls.js';
 import { loft, segmentedAbdomen, taperedLimb, paintWithUV, bugNormalMap, sculpt, bump } from './critter-kit.js';
 import { GaitRig } from './bug-gait.js';
 
-const V = (x, y, z) => new THREE.Vector3(x, y, z);
+export const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // Retain the sculpted grid so the phone renderer can sample every second latitude/longitude.
 function shellGrid(w, h, ...angles) {
@@ -46,7 +46,7 @@ function tint(geo, hex) {
 const ellipsoid = (sx, sy, sz, at, hex, seg = 16) => tint(new THREE.SphereGeometry(1, seg, Math.max(6, seg * 0.6)).scale(sx, sy, sz).translate(at.x, at.y, at.z), hex);
 const tube = (pts, r, hex, segs = 12) => tint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), segs, r, 5), hex);
 // a tapered rod from a to b
-function rodGeo(a, b, r0, r1, sides = 6) {
+export function rodGeo(a, b, r0, r1, sides = 6) {
   const d = b.clone().sub(a), len = d.length();
   // A tapered hair is narrower than a pixel in play. Keep the tip and length without two hidden caps.
   const hair = r0 <= 0.009 && r1 <= 0.002;
@@ -156,7 +156,7 @@ const ROACH_LEGS = [
 ];
 // A bug's real eyes, gathered in one group the attack cue swells (attack-motion.js eyes) and a death pops (deathRig.eyes).
 // `parts` are its modelled eye meshes, moved in where they stand; a merged pair is re-centred so it swells in place.
-function eyeGroup(parent, parts = []) {
+export function eyeGroup(parent, parts = []) {
   const g = new THREE.Group();
   parent.add(g);
   for (const m of parts) {
@@ -603,7 +603,7 @@ export function buildMosquito() {
 // antennae, a yellow abdomen banded black, and six black legs, the back pair long for jumping.
 // It crawls with a tripod gait; to attack it crouches, then springs high, wings flared, and
 // slams down. About 2.6 radii long.
-function wingTexture(w, h, paint) {
+export function wingTexture(w, h, paint) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
   paint(c.getContext('2d'), w, h);
@@ -612,7 +612,7 @@ function wingTexture(w, h, paint) {
   t.anisotropy = 4;
   return t;
 }
-function seeded(seed) { let s = seed; return () => ((s = Math.imul(s ^ (s >>> 15), 2246822507) + 0x9e3779b9 >>> 0) / 4294967296); }
+export function seeded(seed) { let s = seed; return () => ((s = Math.imul(s ^ (s >>> 15), 2246822507) + 0x9e3779b9 >>> 0) / 4294967296); }
 
 // a wing outline from its base (0, 0) back to the tip at (len, 0), `width` across at its widest;
 // laid flat with the base at the origin, pointing back (-z), spreading out to +x. UVs run base->tip
