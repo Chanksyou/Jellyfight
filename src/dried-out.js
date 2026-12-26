@@ -7,7 +7,7 @@ import { UnderwaterBackdrop } from './main-menu.js';
 import { LOOK } from './look.js';
 import { drawScale } from './character.js';
 import { juice } from './juice.js';
-import { freezeBell } from './bell-flex.js';
+import { freezeBell, tintSkin } from './bell-flex.js';
 import { freezeArm } from './arms.js';
 
 // it sags and settles: fast at first, then ever slower, no overshoot (the shape of --ui-ease-settle)
@@ -110,6 +110,7 @@ export class DriedOut {
       if (f.color) m.color.copy(f.color).lerp(this.husk, fade);
       if (f.emissive) m.emissive.copy(f.emissive).multiplyScalar(dim);
       m.opacity = f.opacity * (1 - 0.15 * u);
+      tintSkin(m, this.husk, fade, dim);
     }
     // the camera looks down on it from above, a step away; it lies low on the screen, off to the side on a wide one
     const w = innerWidth, ht = innerHeight, wide = w > ht, short = ht < 500 ? '-short' : '', d = h * LOOK.num(`death-camera-distance${short}`, 2.6);
