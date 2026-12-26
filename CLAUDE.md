@@ -53,7 +53,7 @@ than Claude should find also gets a short entry in `.agents/skills/` pointing at
    committed checkout and a full passing run on that exact commit, including any
    merge commit. GitHub merges do not run local hooks: record the required checks
    in the pull request and complete them before merging. Then update local `main`.
-   The required GitHub `Game checks` result requires guards, the balance smoke check and all eight story
+   The required GitHub `Game checks` result requires guards, the balance smoke check and all ten story
    shards to pass on the PR integration. Wait for it to pass; do not bypass it.
    Shards never record a local full-suite pass. Stories reset to a fixed
    seed per name; use `node tests/run.mjs --seed=N` to replay other rolls and keep
@@ -74,8 +74,8 @@ pushing again. After a second failure that isn't a runner flake, raise effort to
 if that fails too, take the log and what you tried to the owner. Wait for checks through
 the pull request's events rather than a timer: a green run takes about 12 minutes.
 
-**Keep the queue moving.** The account (GitHub Pro) runs 40 check jobs at once and every Game checks run is 11,
-so three or four runs fill it and the rest wait. Each push to a pull request cancels its run and
+**Keep the queue moving.** The account (GitHub Pro) runs 40 check jobs at once and every Game checks run is 13,
+so three runs fill it and the rest wait. Each push to a pull request cancels its run and
 queues a fresh one, so run the stories you touched locally and push once a round is done, not
 after every fix. When the `conflict` label or the Conflict watch comment arrives
 (`.github/workflows/conflict-watch.yml`), merge `origin/main` and push at once: GitHub runs
