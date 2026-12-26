@@ -334,9 +334,9 @@ boss "farbell" name="The Farbell" icon="🔔" hp=1400 contact=0 test=#true tip="
     throws  bites=3 apart=0.6 bite=1 chill=1.4 slow=0.35
     // its likeness in the wet sand is this many times its size
     look    size=8
-    // the eye: in the duel and among the others, under the bell, and in the Swallow (as camera.js `fight`)
+    // the eye: in the duel and among the others, under the bell (when it rears, `rears` m higher), and in the Swallow (as camera.js `fight`)
     duel    distance=1.1 pitch=0.42 ahead=0.5 rise=0.08 wide=6
-    under   distance=1.5 pitch=0.13 ahead=1.0 up=0.42 rise=0.7 wide=13
+    under   distance=1.5 pitch=0.13 ahead=1.0 up=0.45 rears=0.42 rise=0.7 wide=13
     // (`up`: it looks this much higher, m, at the heart over the jelly; `level`: as the jelly comes up to the heart it lifts this much, rad, and looks level)
     swim    distance=0.8 pitch=0.05 ahead=0.4 up=0.4 rise=0.12 wide=6 level=0.34
     // jump within `near` m of the Well's middle and it jumps too: they meet after `leaps` s, and it lies Stunned for `stun` s; not `again` for so long
