@@ -226,6 +226,7 @@ async function ridesDrawNothingNew() {
   const warm = new Set(), cold = [], rides = [];
   let tier, target;
   try {
+    tpc.unfadeAll();   // (a piece the last story's camera had faded would be drawn see-through here, and solid for the first time in a ride)
     into = warm;
     gfx.setQuality(gfx.quality === 'high' ? 'medium' : 'high');
     await gfx.ready;

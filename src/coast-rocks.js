@@ -106,7 +106,7 @@ const hash = (a, b) => { const s = sin(a * 127.1 + b * 311.7) * 43758.5453; retu
 // Three clumps, wide apart, clear of the middle, the edges, the trail and the river: the highest out toward the sea. Each is one of `standing`, raised by `tall` m
 export const TALL = [[0.165, 0.12, 0.085], [0.13, 0.095], [0.115]];
 function stoodUp(T, standing, { at, toWay, toRiver, dx }) {
-  const level = (q) => q && q.o < -0.12 && q.y > T.y - 0.015 && hypot(q.x - T.x, q.z - T.z) > 0.5 && toWay(q.x, q.z) > HEX + 0.13 && toRiver(q.x, q.z)[0] > HEX + 0.02 && abs(at(q.x, q.z) - q.y) < 0.012, picked = [];
+  const level = (q) => q && q.o < -0.12 && q.y > T.y - 0.015 && hypot(q.x - T.x, q.z - T.z) > 0.5 && toWay(q.x, q.z) > HEX + 0.13 && toRiver(q.x, q.z)[0] > HEX + 0.02 && abs(at(q.x, q.z) - q.y) < 0.012 && !high.some((n) => hypot(n.x - q.x, n.z - q.z) < 0.38), high = standing.filter((n) => n.y > T.y + 0.06), picked = [];      // (0.38: no pocket behind it that a jelly is thrown into and can't be seen in)
   for (const clump of TALL) {
     let best = null, good = -9; for (const q of standing) { if (!level(q)) continue; const d = hypot(q.x - T.x, q.z - T.z), apart = picked.reduce((n, p) => min(n, hypot(p.x - q.x, p.z - q.z)), 1.3); if (apart < 0.55) continue;
       const v = (picked.length ? apart : ((q.x - T.x) * T.sx + (q.z - T.z) * T.sz) / d) - 1.2 * abs(d - 0.78) + 0.05 * q.own; if (v > good) { good = v; best = q; } }

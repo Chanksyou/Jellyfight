@@ -103,7 +103,7 @@ export class ThirdPersonCamera {
     this.wide = 0;             // degrees wider than usual it sees now (systems.js sets the lens)
     this.fightK = 0;           // 0: the player's view .. 1: the fight's
     this._fightView = null;    // the last fight view, to ease back out of
-    this._seen = { pitch: 0, distance: 0, ahead: 0, up: 0, rise: 0, wide: 0 };   // the fight view as it is now: _fightView, or on the way to it from the one before
+    this._seen = { pitch: 0, distance: 0, ahead: 0, up: 0, rise: 0, wide: 0, rises: 0 };   // the fight view as it is now: _fightView, or on the way to it from the one before (`rises`: 0 .. 1)
     this._gap = { ...this._seen }; this._way = 0;   // how far off it was when it took over, and how much of the way is left (1 .. 0)
     // A first run's opening look at the room (run.js): `intro` is how far back and up the view still is
     // (0..1, eased out over its seconds); any camera input from the player cuts it short
@@ -130,6 +130,7 @@ export class ThirdPersonCamera {
     this.fixtureHit = false;   // the last clearTo stopped at a fixture that never fades (the kitchen) or a door leaf, not a wall
     this.lift = 0;             // 0..1: how far the view has tilted steeper to look over such a fixture
     this.hills = null;         // on open land (the jungle and the Sourmere): how high the ground is at (x, z). What rises behind the jelly is looked over, not backed into
+    this.rise = 0;             // rad steeper a fight's view with `rises` looks for the same
     this.steep = 0;            // rad steeper it looks for that
     this._rayEnd = new THREE.Vector3();
     this._hit = hitSpot();
@@ -394,7 +395,7 @@ export class ThirdPersonCamera {
     this.fightK += ((this.fight ? 1 : 0) - this.fightK) * (1 - Math.exp(-2.5 * dt));
     if (!this.fight && this.fightK < 1e-3) { this.fightK = 0; this._fightView = null; }
     const k = this._fightView ? this.fightK : 0, w = this._way = Math.max(0, this._way - dt / 1.4), left = w * w * (3 - 2 * w);   // (smoothstep, as the opening's)
-    if (k) for (const n in F) F[n] = (this._fightView[n] || 0) + G[n] * left;
+    for (const n in F) F[n] = k ? (this._fightView[n] || 0) + G[n] * left : 0;
     this.viewPitch = k ? this.pitch + (F.pitch - this.pitch) * k : this.pitch;
     this.currentDistance = k ? this.distance + (F.distance - this.distance) * k : this.distance;
     // a fight view with `toward` (a point that moves) comes round by itself till that stands before the jelly, `turn` rad/s at the most; not for a second after the player has turned it
@@ -440,6 +441,16 @@ export class ThirdPersonCamera {
       // (in a fight's view too) for the closest the lens comes, and clearTo keeps it in front of the land from there out
       this.viewPitch = over ? Math.min(OVERHEAD, this.viewPitch + this.steep) : Math.max(this.viewPitch + this.steep, this.overHills(this.viewPitch, c.clearMin, OVERHEAD, 0.01));   // (a ride's lens never comes close)
     }
+    // a fight's view with `rises` tilts up to look over what is behind the jelly before it comes any closer, and back down once it could see from a little lower
+    if (k && F.rises) {
+      const blocked = (up) => { this.dirAt(this.viewPitch + up, this._dir); return this.currentDistance - this.clearTo(this._dir, this.currentDistance) > c.clearEase + 0.01; }, most = OVERHEAD - this.viewPitch;
+      if (!over) {   // (a ride looks over the land its own way: what is left of the tilt only goes out)
+        if (cut) for (this.rise = 0; this.rise < most && blocked(this.rise); this.rise += 0.1);
+        else if (blocked(this.rise)) this.rise += 4 * dt;
+        else if (this.rise > 0 && !blocked(Math.max(0, this.rise - 0.15))) this.rise -= 1.5 * dt;
+      }
+      this.rise = THREE.MathUtils.clamp(this.rise, 0, Math.max(0, most)); this.viewPitch += this.rise * k * F.rises;
+    } else this.rise = 0;
     this.dirAt(this.viewPitch, this._dir);
     // Clearance: in, gliding, before a wall would be in the way, back out after a pause (the view's
     // yaw and tilt are never touched: only how far along them the camera sits)
@@ -462,15 +473,15 @@ export class ThirdPersonCamera {
     if (cut && need >= this.pull) { this.pull = need; this._hold = c.clearHold; }
     else if (need >= this.pull - 1e-3 || ahead > 0) {   // (as good as there counts: easing out only ever nears it)
       // an even glide in; a wall it is too late to glide for is the one thing that moves it at once
-      this.pull = Math.max(this.pull + Math.max(ahead * dt, Math.min(need - this.pull, c.clearSpeed * dt)), this.wallNeed);
+      this.pull = Math.max(this.pull + Math.max(ahead * dt, Math.min(need - this.pull, c.clearSpeed * dt)), F.rises ? Math.min(this.wallNeed, this.pull + 12 * dt) : this.wallNeed);      // (a view that `rises` has looked over all it can by then: it comes in fast, but never in one frame)
       this._hold = c.clearHold;
     } else if ((this._hold -= dt) <= 0) this.pull = Math.max(rest + (this.pull - rest) * Math.exp(-c.clearRecover * dt), this.pull - c.clearSpeedOut * dt);
     const dist = Math.max(this.currentDistance - this.pull, Math.min(this.currentDistance, c.clearMin));
     this.camera.position.copy(this.focus).addScaledVector(this._dir, dist);
     if (over) this.camera.position.y = Math.max(this.camera.position.y, this.hills(this.camera.position.x, this.camera.position.z) + c.clearMargin);
     this.clearBacks(!this.hills && dist < c.clearMin + 1e-3);   // (open land is never between them, and a piece of it not drawn is a hole in the map)
-    const aim = k && F.ahead * k, squeezed = k * this.pull / this.currentDistance;
-    this.wide = k && F.wide * squeezed;
+    const aim = F.ahead * k * (1 + (dist / this.currentDistance - 1) * F.rises), squeezed = k * this.pull / this.currentDistance;
+    this.wide = F.wide * squeezed;
     if (aim) this.camera.lookAt(this._ray.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)).multiplyScalar(aim).add(this.focus).setY(this.focus.y + F.rise * squeezed + F.up * k));
     else this.camera.lookAt(this.focus);
     this.findOver(this.camera.position);
