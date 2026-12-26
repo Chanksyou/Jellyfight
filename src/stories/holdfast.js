@@ -119,6 +119,14 @@ hold('moves-like-one-body', 'Its hips come round after its shoulders and its tai
   const [hard] = rock(false); return ok(sides.size === 2 && shut > 4 && late > 0.25 && whip > 1 && hard > 0.05, say({ sides: [...sides], shut, late, whip, hard }));
 });
 
+hold('lets-you-go', 'Leave its rock in the middle of any attack, even while it is over the edge: its Warnings go, it is seen again, whole and on its rock, and it goes back to its spot and lies down. Come back and it fights on.', () => {
+  const out = {}; for (const [name, at] of [['leap', 0.8], ['butt', 0.95], ['sneeze', 1], ['hold', 1.3], ['climb', 0.9], ['climb', 1.6]]) {
+    const e = startHoldfast(name, { at: [0, 0.5], angry: name === 'climb' }), B = e.brain, L = coast().land, T = L.tops[e.spec.top], P = G().player.position; step(60 * 4, () => B.move === name && B.t >= at); const from = [B.move, B.away]; P.x = T.x - 2.6 * T.sx; P.z = T.z - 2.6 * T.sz; P.y = L.at(P.x, P.z) + 0.001; step(60 * 5); const left = shownWarnings().floor.length;
+    step(60 * 12); const M = B.model, home = hypot(B.x, B.z), whole_ = M.hipsAt.distanceTo(M.chest) < 0.25 && M.skin.visible; put(e, 0, 0.5); e.cool = 1e9; step(90); e.cool = 0; step(60 * 2, () => e.state === 'windup'); out[`${name} ${at}`] = { from, left, home, whole: whole_, fell: abs(M.chest.y - B.home.y) < 0.2, again: e.state };
+  }
+  return ok(Object.values(out).every((o) => o.from[0] !== 'stand' && !o.left && o.home < 0.05 && o.whole && o.fell && o.again === 'windup') && out['climb 0.9'].from[1], say(out));
+});
+
 hold('is-cheap-to-draw', 'Its body is 7,000 triangles in two draws, and what it breaks is one more, there only while something is broken. Nothing is built again when it changes or heals.', () => {
   const e = startHoldfast(null, { at: [0, 0.5] }), B = e.brain, tris = (m) => m.geometry.index.count / 3 * (m.geometry.instanceCount && m.geometry.instanceCount !== Infinity ? m.geometry.instanceCount : 1), all = [], draws = () => B.model.holder.children.filter((m) => m.visible).length; const calm = draws(); B.model.holder.traverse((m) => m.isMesh && all.push([m.name, tris(m)])); const geos = B.model.holder.children.map((m) => m.geometry.uuid).join(); B.force = 'leap'; e.cool = 0; whole(e); const broken = draws(); step(60 * 7); const mended = draws();
   return ok(calm === 2 && broken === 3 && mended === 2 && all.find(([n]) => n === 'holdfast skin')[1] < 7500 && all.reduce((s, [name, n]) => s + (name === 'holdfast crabs' ? 0 : n), 0) < 8600 && geos === B.model.holder.children.map((m) => m.geometry.uuid).join(), { calm, broken, mended, all });
