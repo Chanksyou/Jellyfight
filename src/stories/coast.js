@@ -2,7 +2,7 @@
 import { G, V, cameraOnHills, fresh, ok, record, sim, spawn, step, story, tp } from './kit.js';
 import { PLAYER } from '../events.js';
 import { LOOK } from '../look.js';
-import { PLAY } from '../jungle-land.js';
+import { N, PLAY } from '../jungle-land.js';
 import { makeCoast } from '../coast-land.js';
 import { Swell } from '../coast-swell.js';
 import { readExperiments } from '../experiments.js';
@@ -32,6 +32,20 @@ story('coast/every-coast-can-be-played', {
       return { shut: shut(L.H) + shut(L.H, true), corners: new Set(L.tops.map((t) => `${t.x > 0}${t.z > 0}`)).size, makes: L.tops.map((t) => t.make).sort().join(), low: r3(Math.min(...L.tops.map((t) => L.at(t.x, t.z)))), wet: r3(wet) };
     });
     return ok(maps.every((m) => m.shut === 0 && m.corners === 3 && m.makes === 'columns,comb,dune' && m.low > 0.3 && m.wet > 0.15 && m.wet < 0.4) && new Set(maps.map((m) => `${m.low} ${m.wet}`)).size === 7, { maps });
+  },
+});
+
+story('coast/the-rock-pools-hold-their-water', {
+  about: 'On eight coasts the reef has at least five rock pools, and each stands inside its own rim: nowhere does its water end over ground that is lower than it.',
+  coast: true,
+  setup() { fresh(); },
+  play() {
+    const maps = Array.from({ length: 8 }, (_, i) => {
+      const { W, H, reef } = makeCoast(i + 1); let spilt = 0;
+      W.forEach((w, k) => { if (w > 0.001) for (const q of [k - 1, k + 1, k - N, k + N]) spilt += W[q] <= 0.001 && H[q] < w; });
+      return { pools: reef.filter((o) => o.pool).length, spilt };
+    });
+    return ok(maps.every((m) => m.pools >= 5 && !m.spilt), { maps });
   },
 });
 

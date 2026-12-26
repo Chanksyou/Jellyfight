@@ -173,12 +173,12 @@ function shape(random, { tops, shelf, m, b, put, sun }) {
   });
 
   // --- sand stands no steeper than it can: where a creek or a pool has cut into a hill, the hill has come down to meet it
-  const loose = (k) => Math.max(rock[k * 4], rock[k * 4 + 1], rock[k * 4 + 2]) < 0.3, lie = Float32Array.from({ length: N * N }, (_, k) => CELL * (0.6 + 0.24 * n1(mid(k % N) / 0.7 + 50, mid((k / N) | 0) / 0.7))), kept = (k) => Math.max(Math.abs(mid(k % N)), Math.abs(mid((k / N) | 0))) < PLAY;
+  const lax = Uint8Array.from({ length: N * N }, (_, k) => Math.max(rock[k * 4], rock[k * 4 + 1], rock[k * 4 + 2]) < 0.3), loose = (k) => lax[k] > 0, lie = Float32Array.from({ length: N * N }, (_, k) => CELL * (0.6 + 0.24 * n1(mid(k % N) / 0.7 + 50, mid((k / N) | 0) / 0.7))), kept = (k) => Math.max(Math.abs(mid(k % N)), Math.abs(mid((k / N) | 0))) < PLAY;
   const lies = Float32Array.from(H, (h, k) => (kept(k) ? h : 9));      // (worked out from inside the map only: at its edge the sea has cut the sand sheer)
   for (let go = 0; go < 2; go++) for (const way of [1, -1]) for (let i = 0; i < N * N; i++) { const k = way > 0 ? i : N * N - 1 - i, x = k % N; for (const [a, b] of [[1, 0], [0, 1], [1, 1], [-1, 1], [2, 1], [1, 2], [-1, 2], [-2, 1]]) { const l = Math.hypot(a, b), q = k - way * (b * N + a), c = x - way * a; if (q >= 0 && q < N * N && c >= 0 && c < N) lies[k] = Math.min(lies[k], lies[q] + lie[k] * l); } }
   // (how much of it has come down, evened out: worked out square by square, its slopes meet in edges)
-  let down = Float32Array.from(H, (h, k) => (loose(k) ? Math.max(0, h - lies[k]) : 0)); for (let go = 0; go < 7; go++) { const was = down; down = was.slice(); for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const k = j * N + i; if (loose(k)) down[k] = (4 * was[k] + 2 * (was[k - 1] + was[k + 1] + was[k - N] + was[k + N]) + was[k - N - 1] + was[k - N + 1] + was[k + N - 1] + was[k + N + 1]) / 16; } }
-  for (let k = 0; k < N * N; k++) if (loose(k)) H[k] -= down[k] * smooth(-0.004, 0.03, H[k]); else if (Math.hypot(mid(k % N) - pools.x, mid((k / N) | 0) - pools.z) < pools.r + 0.5) H[k] = Math.min(H[k], Math.max(lies[k], 0.2));   // (the reef keeps its ledges, but no hill stands on it)
+  let down = Float32Array.from(H, (h, k) => (loose(k) ? Math.max(0, h - lies[k]) : 0)); for (let go = 0; go < 7; go++) { const was = down; down = was.slice(); for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const k = j * N + i; if (!loose(k)) continue; let sum = 4 * was[k]; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (a || b) { const q = k + b * N + a; sum += (loose(q) ? was[q] : was[k]) * (a && b ? 1 : 2); } down[k] = sum / 16; } }      // (rock beside it says nothing of how far sand came down)
+  for (let k = 0; k < N * N; k++) if (loose(k)) H[k] -= down[k] * smooth(-0.004, 0.03, H[k]); else if (Math.hypot(mid(k % N) - pools.x, mid((k / N) | 0) - pools.z) < pools.r + 0.5) H[k] = Math.min(H[k], Math.max(lies[k], 0.2 * smooth(0.3, 0.6, rock[k * 4])));   // (the reef keeps its ledges, but no hill stands on it)
 
   // --- the roads, through all that: off the wet sand and up to their high grounds
   const firm = new Uint8Array(N * N);
@@ -236,9 +236,13 @@ function shape(random, { tops, shelf, m, b, put, sun }) {
   while (todo.length) { const k = todo.pop(), i = k % N, j = (k / N) | 0; for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const t = k + a + c * N; if (i + a < 0 || i + a >= N || j + c < 0 || j + c >= N || reach[t] || H[t] >= 0) continue; reach[t] = 1; todo.push(t); } }
   for (let k = 0; k < N * N; k++) { if (reach[k]) W[k] = 0; else if (H[k] < 0.012 && !wet[k]) H[k] = 0.012; }
   if (!reach[cell(0, 0)]) return null;                       // (the wet sand in the middle is the sea's too, or nothing comes and goes there)
-  for (const o of ledge) if (o.pool) { const q = o.pool; for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) { const x = q.x + i * CELL, z = q.z + j * CELL, k = cell(x, z); if (Math.hypot(mid(k % N) - q.x, mid((k / N) | 0) - q.z) < q.r * 1.15 && H[k] < q.y) W[k] = q.y; } }
-
   if (!openUp(H, firm)) return null;
+  // (a rock pool stands no higher than the lowest place in its own rim: over that it would hang in the air)
+  for (const o of ledge) if (o.pool) {
+    const q = o.pool, from = cell(q.x, q.z); let held = null;
+    for (; !held && q.y > H[from] + 0.008; q.y -= 0.003) { held = new Set([from]); for (const k of held) { if (Math.hypot(mid(k % N) - q.x, mid((k / N) | 0) - q.z) > q.r * 1.3 || W[k] === 0) { held = null; break; } for (const t of [k - 1, k + 1, k - N, k + N]) if (H[t] < q.y) held.add(t); } if (held) break; }
+    if (held) for (const k of held) W[k] = q.y; else o.pool = null;
+  }
   for (let k = 0; k < N * N; k++) if (W[k] === 0 && H[k] >= 0) W[k] = -9;
   return { H, W, rock, roads: roads.slice(0, 3), wayIn: roads[3], river, strands: 14, still: river.still, melts: 16, places, dunes, guts, gutAt, reef: ledge, columns, sinks, teeth, wind, wall, inland, firm };
 }
