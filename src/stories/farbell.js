@@ -43,6 +43,18 @@ fbStory('the-ride-is-one-smooth-look', 'From six places on the strand, by the cl
   return ok(fine, { out });
 });
 
+fbStory('the-ride-out-of-an-elites-fight-is-smooth-too', "Each of the three Elites has its own fight view. When the night ends in the middle of its fight, the camera glides from that view to the ride's: it never jumps, and never swings round in one frame.", () => {
+  const out = []; let fine = true;
+  for (let i = 0; i < 3; i++) {
+    fresh({ bubbles: false, lash: false, elites: true }); const { run, tpc } = G(), { land } = G().APT.jungle, cam = tpc.camera, e = run.elites.list.filter((o) => o.brain)[i], { x, z } = e.brain.home; e.cool = 1e9; tp(x, land.at(x, z + 0.45) + 0.01, z + 0.45); step(60 * 6, () => { e.cool = 1e9; return tpc.fight === e.brain.camera && tpc.fightK > 0.97; });
+    const own = tpc.fight === e.brain.camera && tpc.fightK > 0.97, was = cam.position.clone(), way = cam.quaternion.clone(); run.t = run.duration - 0.2; let most = 0, turned = 0, rode = 0;
+    step(60 * 7, () => { if (run.phase === 'intro') { rode++; most = max(most, cam.position.distanceTo(was)); turned = max(turned, cam.quaternion.angleTo(way)); } was.copy(cam.position); way.copy(cam.quaternion); });
+    fine &&= own && rode > 60 && most < 0.075 && turned < 0.06;      // (the ride itself comes down off the high ground at 4 m/s)
+    out.push({ e: e.kind, own, most: r3(most), turned: r3(turned), rode });
+  }
+  return ok(fine, { out });
+});
+
 fbStory('elites-are-out-of-it', 'When the sea goes out, the Elites on their high grounds stay where they are, and their Health bars go: on the ride and in the fight.', () => {
   fresh({ bubbles: false, lash: false, elites: true }); const { run } = G(), { elites } = run; run.t = run.duration - 0.2; step(6); const shown = () => elites.list.filter((e) => !e.dead && e.bar.visible).length, before = shown(); step(60); const ride = [run.phase, shown()]; step(60 * 14, () => run.phase === 'boss' && run.boss); step(60);
   return ok(before > 0 && ride[0] === 'intro' && !ride[1] && run.phase === 'boss' && !shown(), { before, ride, fight: shown(), elites: elites.list.length });
