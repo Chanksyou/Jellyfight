@@ -564,6 +564,7 @@ export class Run {
     // where this act stood when the page went (its level, Treasures, stats as they were then)
     const C = M ? { ...this.carry, ...M.now } : this.carry;
     this.challenges = newChallenges(this.act, C?.challenges);
+    this.selves = [...(C?.selves || [])];   // how each past self was left in the Boss fights so far, this run: 'whole', 'used' or 'broken' (a new world's Boss says, `leaves`; the Farbell reads it)
     this.challenges.light = !!this.wild;
     if (balanceChanges().length || Object.keys(loadLayout(s.id)).length) this.disqualifyChallenges();
     this.newAchievements = [];
@@ -2811,7 +2812,7 @@ export class Run {
         this.tpc.snapTo(P.position);
         this.tpc.yaw = -Math.PI / 2 + Math.PI;
       }
-      this.boss = makeBoss(B, this.scene, this.enemies, this.fx, this.world, { arena: this.arena, song: this.song, toughness: this.stage.toughness, jelly: this.jelly });
+      this.boss = makeBoss(B, this.scene, this.enemies, this.fx, this.world, { arena: this.arena, song: this.song, toughness: this.stage.toughness, jelly: this.jelly, selves: this.selves });
       if (this.mods.badNight.includes(this.boss.def?.id)) {   // bad-night (a Pressure): its raised numbers, read fresh each attack
         this.boss.def = withBadNight(this.boss.def);
         if (this.boss.ghost) this.boss.ghost.def = this.boss.def;   // (the Great White One's illusion fights with the same numbers)
@@ -2843,6 +2844,7 @@ export class Run {
     bus.emit('moment', 'boss');
     this.collectAll = true;           // the boss's XP and its summons' all come to you
     this.bossWon = true;
+    this.selves.push(...(this.boss.leaves?.() || []));
     const first = this.found('bosses', this.stage.boss.kind, this.stage.boss.name);
     if (!this.dev) {
       this.earn(pearlsFor({ bosses: 1, firstBosses: first ? 1 : 0 }));
@@ -3253,7 +3255,7 @@ export class Run {
       ...(this.wild ? { light: this.wildRun } : {}), score: this.score(), easy: this.easy, stats: this.stats, jelly: this.jelly, level: this.level, xp: this.xp, purse: this.purse,
       owned: [...this.owned].map((id) => [id, this.owned.count(id)]), grown: this.grown, growCount: this.growCount, growTotal: this.growTotal,
       chestsOpened: this.chestsOpened, saved: this.saved, reborn: this.reborn, evolved: this.evolved, upgrades: this.upgrades, newFinds: this.newFinds,
-      pearls: this.pearls, awardsBefore: this.awardsBefore, openedBefore: this.openedBefore, typesBefore: this.typesBefore, logId: this.logId, pressures: this.pressures, challenges: JSON.parse(JSON.stringify(this.challenges)),
+      selves: this.selves, pearls: this.pearls, awardsBefore: this.awardsBefore, openedBefore: this.openedBefore, typesBefore: this.typesBefore, logId: this.logId, pressures: this.pressures, challenges: JSON.parse(JSON.stringify(this.challenges)),
     };
   }
 
