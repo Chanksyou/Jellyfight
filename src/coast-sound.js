@@ -4,6 +4,7 @@
 //   bus.emit('coast_sound', { kind, pos, size })   kind: a name in SOUNDS; pos: where; size: 0..1, how hard, how big. A name it does not know is ignored
 import { ambienceLevel, aside, plink, tone } from './ambience.js';
 import { bus } from './events.js';
+import { FARBELL } from './farbell-sound.js';
 import { audio, isMuted } from './sfx.js';
 import { hiss, knock, outlet, rnd, sound } from './shore-sound.js';
 
@@ -68,6 +69,7 @@ Object.assign(SOUNDS, {
   // the Holdfast's
   // the Broodkeeper's
   // the first soldier's
+  ...FARBELL,
 });
 
 export function buildSound({ land }) {
