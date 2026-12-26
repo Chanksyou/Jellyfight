@@ -261,7 +261,7 @@ class Coast {
       tick: (run, dt) => { if (run.t < this.ran) this.sleep(); this.ran = run.t; for (const p of this.parts) p.tick?.(run, dt); },   // (a new night: it is all as it was)
       test: true,                          // never saved, never scored: every run here is a dev run (run.js)
       won: 'You are home, little light.',   // the ending's line (victory.js)
-      regrow: (beaten) => this.stage.elites.forEach((e) => { if (beaten.has(e.kind)) this.wake(e.top, 1); }),   // a run picked up part way: what its beaten Elites freed is free
+      regrow: (beaten) => { this.sleep(); this.ran = 0; for (const e of this.stage.elites) if (beaten.has(e.kind)) this.wake(e.top, 1); },   // a run picked up part way: what its beaten Elites freed is free
       wading: (p) => { const d = this.deep(p.x, p.z); return d > 0.012 && p.y < this.level(p.x, p.z) - 0.008; },
       downstream: (p, v) => { const c = this.stream(p.x, p.z), { river } = this.land, q = c && river[Math.min(this.land.still, river.indexOf(c) + 3)]; if (!c || c === q) return 0; const l = Math.hypot(q.x - c.x, q.z - c.z) || 1, s = Math.hypot(v.x, v.z); return s > 0.05 ? Math.max(0, ((q.x - c.x) * v.x + (q.z - c.z) * v.z) / (l * s)) : 0; },   // 1 going down with the river (run.js)
       bed: 'coast', hears: (p) => this.hears(p),   // its own sound (ambience.js)

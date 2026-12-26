@@ -1129,7 +1129,7 @@ export class Run {
 
   startBossFight(pick) {
     const scene = STAGES[pick.act - 1].stageDoor ? 2 : 1, world = pick.world || null;
-    if (world !== pageWorld()) { goToWorld(world, { boss: pick.name }, { act: pick.act, scene }); return; }
+    if (world !== pageWorld()) { goToWorld(world, { boss: pick.name }, { act: pick.act, scene, seed: 1 }); return; }
     // its arena is in another act, or the other side of this act's stage door
     if (pick.act !== this.stage.id || this.stage.stageDoor) { goToAct(pick.act, null, { boss: pick.name }, scene); return; }
     this.start();
@@ -2847,7 +2847,7 @@ export class Run {
       sfx.stamp();
     }
     // the last act's boss: straight on to the ending (nothing after it to grow into); otherwise the metamorphosis
-    this.later(() => { this.bossXp(); if (this.nextAct) this.metamorph(); else this.won(); }, this.boss.outro || 2200);
+    this.later(() => { if (this.nextAct) { this.bossXp(); this.metamorph(); } else this.won(); }, this.boss.outro || 2200);
   }
   // a new world's Boss's XP, once its ending is over
   bossXp() { if (this.stage.test && this.bossWon && this.boss) this.xpDrops.drop(this.boss.center(), 1, 30); this.sweepXp(); }
@@ -2874,7 +2874,7 @@ export class Run {
     if (!this.dev) markPlayed();
     this.bossDeadT = false;
     this.collectAll = false;
-    this.sweepXp();   // whatever XP hadn't reached you still counts
+    this.bossXp();   // whatever XP hadn't reached you still counts
     this.hud.setBoss(null);
     if (document.pointerLockElement) document.exitPointerLock();
     this.victory.begin(() => this.endRun(`${icon('trophy')} Run complete`, '', 'Play again from act 1', { parts: true }));
