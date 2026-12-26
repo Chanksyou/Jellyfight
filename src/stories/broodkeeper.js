@@ -216,7 +216,7 @@ bkStory('moves-as-one-ribbon', 'No part of him is ever still, nothing of him jum
   const e = startBrood(null, { at: [0, 0.35] }), B = e.brain, M = B.model; e.cool = 0.4; let still = 0, frames = 0, jerk = 0, was = null; const last = V();
   for (let i = 0; i < 60 * 25; i++) { step(1); const q = M.nodes[23].p; if (B.pose.hide > 0.3) { was = null; last.set(0, 0, 0); continue; } if (was) { const v = V().subVectors(q, was).multiplyScalar(60); frames++; still += v.length() < 0.004; if (last.lengthSq()) jerk = max(jerk, v.distanceTo(last)); last.copy(v); } was = q.clone(); }
   // a bare turn of his chest, and when each part of him is half way through it
-  B.swim = () => true; const o = { ...B.pose, swim: 0, yaw: 0, y: 0.6 }, half = [10, 17, 23].map(() => null); M.pose = o; M.trail.forEach((q) => { q.x = q.v = 0; }); for (let i = 0; i < 90; i++) M.update(1 / 60); const from = [10, 17, 23].map((k) => atan2(M.nodes[k].t.x, M.nodes[k].t.z)); const all = [];
-  for (let i = 0; i < 90; i++) { o.yaw = min(1, i / 8); M.update(1 / 60); all.push([10, 17, 23].map((k, j) => wrap(atan2(M.nodes[k].t.x, M.nodes[k].t.z) - from[j]))); } half.forEach((_, j) => { half[j] = all.findIndex((q) => abs(q[j]) > 0.5) / 60; });
+  const own = M.pose, o = { ...B.pose, swim: 0, yaw: 0, y: 0.6 }, half = [10, 17, 23].map(() => null); M.pose = o; M.trail.forEach((q) => { q.x = q.v = 0; }); for (let i = 0; i < 90; i++) M.update(1 / 60); const from = [10, 17, 23].map((k) => atan2(M.nodes[k].t.x, M.nodes[k].t.z)); const all = [];
+  for (let i = 0; i < 90; i++) { o.yaw = min(1, i / 8); M.update(1 / 60); all.push([10, 17, 23].map((k, j) => wrap(atan2(M.nodes[k].t.x, M.nodes[k].t.z) - from[j]))); } half.forEach((_, j) => { half[j] = all.findIndex((q) => abs(q[j]) > 0.5) / 60; }); M.pose = own;
   return ok(still / frames < 0.03 && jerk < 6 && half[0] < half[1] && half[1] < half[2] && half[2] - half[0] > 0.1, say({ still: still / frames, jerk, half }));
 });
