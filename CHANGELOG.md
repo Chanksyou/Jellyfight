@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1263 the jungle's four borrowed apartment bugs are now its own: a Tiger beetle (for the Cockroach), a Leafcutter ant that throws a spinning round of leaf (for the Ant and its pushpin), a Vampire moth (for the Mosquito) and a Peacock katydid that flashes two great eyes as it leaps (for the Spotted lanternfly). Health, damage, speed, timing and Warnings are the same. The bodies are `src/jungle-bugs.js`; their names are `bug` lines in `content/worlds/wild.kdl`.
+
 v1262 rebuilds how six dangers in the bog and on the shore look; what they do, how far and when is unchanged. A Clasp has a dark, wet throat and pale teeth, and light pulses round its lips once it has felt you. The Barrowback's crash throws a ring of mud out to exactly where it hurts. Every bead of the Wrackhound's Shake bursts where it lands. The Stillclaw's ice is clear, dark and cracked, and its edges burn while it can cut you. The Saltwright's second hit throws far more salt than its first. The Gloamwing's dust is a thick cloud of wing scales while it hurts, and thins once it's safe.
 
 v1261 makes the Morrowstrand's two sand hazards look like what they are. While a dune's crest hums, cracks open along it and sand trickles out of them; then a thick, lumpy front of sand rolls down with dust over it, and leaves a scar until the ripples are back. Sinking sand is wet, turns slowly in to its middle, and has a lip that crumbles; with Reduce effects on it lies still. What they do is as it was.
