@@ -7,7 +7,7 @@ import { moves } from '../move-progress.js';
 import { HOMES_KEY, MOST, TEST_KEY, places } from '../coast-homes.js';
 import { coast } from './coast.js';
 
-const part = () => coast().parts.find((p) => p.name === 'homes'), shown = () => (part().mesh.visible ? part().mesh.geometry.instanceCount : 0), night = () => { fresh({ elites: false }); step(3); return shown(); };
+const part = () => coast().parts.find((p) => p.name === 'homes'), shown = () => (part().mesh.visible ? part().mesh.geometry.instanceCount : 0), night = () => { fresh({ elites: false }); coast().sleep(); step(3); return shown(); };
 // play with these tallies (null: none), then put back what was there
 function tallied(test, real, play) {
   const keys = [TEST_KEY, HOMES_KEY], was = keys.map((k) => localStorage.getItem(k)), put = (all) => keys.forEach((k, i) => (all[i] === null ? localStorage.removeItem(k) : localStorage.setItem(k, all[i])));
