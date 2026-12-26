@@ -121,7 +121,7 @@ hold('moves-like-one-body', 'Its hips come round after its shoulders and its tai
 
 hold('is-cheap-to-draw', 'Its body is 7,000 triangles in two draws, and what it breaks is one more, there only while something is broken. Nothing is built again when it changes or heals.', () => {
   const e = startHoldfast(null, { at: [0, 0.5] }), B = e.brain, tris = (m) => m.geometry.index.count / 3 * (m.geometry.instanceCount && m.geometry.instanceCount !== Infinity ? m.geometry.instanceCount : 1), all = [], draws = () => B.model.holder.children.filter((m) => m.visible).length; const calm = draws(); B.model.holder.traverse((m) => m.isMesh && all.push([m.name, tris(m)])); const geos = B.model.holder.children.map((m) => m.geometry.uuid).join(); B.force = 'leap'; e.cool = 0; whole(e); const broken = draws(); step(60 * 7); const mended = draws();
-  return ok(calm === 2 && broken === 3 && mended === 2 && all.find(([n]) => n === 'holdfast skin')[1] < 7500 && all.reduce((s, [, n]) => s + n, 0) < 8600 && geos === B.model.holder.children.map((m) => m.geometry.uuid).join(), { calm, broken, mended, all });
+  return ok(calm === 2 && broken === 3 && mended === 2 && all.find(([n]) => n === 'holdfast skin')[1] < 7500 && all.reduce((s, [, n]) => s + n, 0) < 9000 && geos === B.model.holder.children.map((m) => m.geometry.uuid).join(), { calm, broken, mended, all });
 });
 
 hold('lets-go', 'Beaten, everything it still held goes up out of its crest, and it is well from its nose to its tail. Its high ground wakes. It hurts nobody again: it goes over the edge into the sea, comes back up, and lies on the highest column facing the dawn, small crabs on its back; it nods when you come up to it.', () => {

@@ -978,9 +978,7 @@ EVERY_ATTACK.shore = {
     during: () => G().run.boss.worn.cast?.name === name, end: () => step(60 * 12, () => !G().run.boss.worn.cast) }]))),
 };
 // the Morrowstrand's own (src/coast.js; checked by coast/<kind>-every-attack-warns)
-EVERY_ATTACK.coast = {
-  holdfast: Object.fromEntries(ELITE_ATTACKS.holdfast.map((name) => [name, { is: 'volume', start: () => startHoldfast(name, { angry: name === 'climb' }) }])),
-};
+Object.assign(EVERY_ATTACK.coast ||= {}, { holdfast: Object.fromEntries(ELITE_ATTACKS.holdfast.map((name) => [name, { is: 'volume', start: () => startHoldfast(name, { angry: name === 'climb' }) }])) });
 // The Stillclaw's fight (the Paleshore's Boss), the night's end played through to it, and on to its second or third part; then it waits for the story to pick (B.goOn() lets it choose again)
 export function stillFight({ hurt = false, part = 1, ...more } = {}) {
   fresh({ bubbles: false, lash: false, elites: false, hurt, ...more }); const { run } = G(); run.t = run.duration - 0.001; step(60 * 9, () => run.phase === 'boss' && run.boss);

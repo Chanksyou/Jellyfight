@@ -50,6 +50,8 @@ const SPENT = (s) => ({ eye: [[0, 0]], look: [[0, 0.15], [s - 0.35, 0.15], [s, 1
 // beaten: all it still held goes up out of its crest at once. Its claws come out of the rock one after another, and it lies there; the light goes down it from its nose; and it gets up lightly
 export const HEAL = { secs: 6.6, lets: [0.5, 0.75, 0.95, 1.1], rise: [1.4, 4], up: 4.4, call: 5.2, keys: { eye: [[0, 0], [4.8, 0], [5.4, 1]], look: [[0, 0], [4.6, 0], [5.2, 1]], lids: [[0, 1], [0.3, 0.3], [1.2, 0.05], [3.6, 0.05], [4.5, 0.9], [5.4, 1]], crouch: [[0, 0], [0.18, -0.3, 'out'], [0.55, 0.5], [1.1, 1], [2, 0.94], [2.8, 1], [3.6, 0.94], [4.3, 1], [4.75, -0.15], [5.3, 0]], arch: [[0, 0], [0.18, -0.9, 'out'], [0.7, 0.3], [1.3, 0], [4.3, 0.4], [4.75, -0.8], [5.4, 0]], crest: [[0, 0.8], [0.18, 1.3, 'out'], [0.9, 0.1], [4.2, 0.05], [4.85, 1], [6.6, 0.6]], hp: [[0, 0], [0.18, 0.7, 'out'], [1.1, -0.3], [3.8, -0.25], [4.75, 0.6], [5.6, 0.35], [6.6, 0.1]], jaw: [[0, 0], [0.18, 0.8, 'out'], [0.8, 0.1], [4.5, 0], [4.8, 0.8], [5.2, 0]], roll: [[0, 0], [0.55, 0.12], [0.8, -0.1], [1.2, 0.08], [4, 0.08], [4.6, 0]], grip: [[0, 1], [0.5, 1], [1.1, 0]], long: [[0, 0], [1.2, 0.3], [4.2, 0.2], [4.75, 1], [5.5, 0]], tail: [[0, 0], [1.1, 0.4], [4.2, 0.4], [4.9, -0.6], [5.7, 0.4], [6.6, 0]], shake: [[0, 0.9], [0.35, 0], [4.75, 0], [4.95, 0.9], [5.3, 0]], breath: [[0, 0], [1.2, 1], [3, 0.4], [4.2, 0]], htilt: [[0.6, 0], [1.2, 0.2], [4, 0.2], [4.6, 0]] } };
 
+// `now(at)` allows for this much rounding, so what is asked of the time beside it must too: or a frame that lands just under a moment misses it
+const TICK = 1e-7;
 // how long it is in the air, to come down d m off: fly= s, and longer from further than a jelly's stride or two
 const flight = (S, d) => S.fly * clamp(d / 0.8, 1, 1.6);
 
@@ -78,7 +80,7 @@ export class Holdfast {
 
   play(move, secs, keys = NONE) { this.cut = true; this.move = move; this.t = 0; this.secs = secs; this.keys = keys; this.fade = 0.14; }
   stand() { this.play('stand', 9e9); this.turnAt = min(this.turnAt, this.clock + 0.15); }
-  now(at) { at -= 1e-7; return this.t >= at && this.t - this.dt < at; }
+  now(at) { at -= TICK; return this.t >= at && this.t - this.dt < at; }
   spot(x, z, to = new THREE.Vector3(), h = 0) { return to.set(this.home.x + x, this.jungle.land.at(this.home.x + x, this.home.z + z) + h, this.home.z + z); }
 
   // ---- the rock under it
@@ -223,7 +225,7 @@ export class Holdfast {
     this.sound('holdfast-crouch', 0.7); this.when = { w, up }; this.aim = null; this.marks = [];
   }
   leap(S, you) {
-    const t = this.t, { w, up } = this.when, lock = w * S.lock, A = this.aim ||= { x: 0, z: 0, tx: 0, tz: 0 };
+    const t = this.t + TICK, { w, up } = this.when, lock = w * S.lock, A = this.aim ||= { x: 0, z: 0, tx: 0, tz: 0 };
     if (t < lock || !A.on) { A.on = true; this.takeAim(S); this.turnTo(you, 12, this.dt); if (!this.marks[0]) this.marks[0] = this.circle(A.cx, A.cz, S.radius); this.place(this.marks[0], A.cx, A.cz, 0); }
     return this.fly(S, up, w, S.settle);
   }
@@ -234,7 +236,7 @@ export class Holdfast {
   }
   // off at `up`, down at `w`
   fly(S, up, w, settle) {
-    const t = this.t, A = this.aim, W = this.marks[0], f = clamp((t - up) / (w - up), 0, 1); if (W) this.fill(W, t / w);
+    const t = this.t + TICK, A = this.aim, W = this.marks[0], f = clamp((t - up) / (w - up), 0, 1); if (W) this.fill(W, t / w);
     if (this.now(up)) { A.x0 = this.x; A.z0 = this.z; A.y0 = this.ground(this.home.x + this.x, this.home.z + this.z); A.y1 = this.ground(this.home.x + A.x, this.home.z + A.z); A.d = hypot(A.x - this.x, A.z - this.z); A.yaw = A.d < 0.06 ? this.yaw : atan2(A.x - this.x, A.z - this.z); this.over = 0; this.sound('holdfast-leaps', 0.8); this.chips(this.x, this.z, 5); this.quake(0.5); this.smokes(6); }
     if (t >= up && A.d !== undefined && f < 1) { this.turnTo(A.yaw, 22, this.dt, 14); const h = 0.14 + 0.12 * A.d; this.x = mix(A.x0, A.x, f); this.z = mix(A.z0, A.z, f); this.hopY = max(0.01, (this.up = mix(A.y0, A.y1, f) + 4 * h * f * (1 - f)) - this.ground(this.home.x + this.x, this.home.z + this.z)); this.hopTilt = mix(0.6, -0.55, smooth(0, 1, f)); }
     else if (f >= 1) { this.hopY *= exp(-60 * this.dt); if (this.hopY < 0.002) this.hopY = 0; this.hopTilt *= exp(-22 * this.dt); }
@@ -256,7 +258,7 @@ export class Holdfast {
     this.play('butt', 9, K); this.aim = null; this.ends = 0;
   }
   butt(S, you) {
-    const t = this.t, w = S.windup, A = this.aim ||= {}; for (const n of this.nods) if (this.now(n + 0.05)) { this.sound('holdfast-nods', 0.6); this.blows(2, 0.2); }
+    const t = this.t + TICK, w = S.windup, A = this.aim ||= {}; for (const n of this.nods) if (this.now(n + 0.05)) { this.sound('holdfast-nods', 0.6); this.blows(2, 0.2); }
     if (t < w * S.lock || !A.d) { const s = sin(you), c = cos(you), R = this.runway(s, c, S.length); A.yaw = you; A.d = R.d; A.stop = R.stop; A.x = this.x; A.z = this.z; this.turnTo(you, 14, this.dt); const L = max(0.2, R.d + NOSE); this.marks[0] ||= this.warn('lane', this.x, this.z, this.owner.stripGeo, this.tele('strip'), _a.set(S.width, 1, L), _c.set(S.width, S.height, L), you); this.place(this.marks[0], this.x, this.z, you); for (const m of this.marks[0]) m.scale.z = L; A.L = L; }
     else if (t < w) this.turnTo(A.yaw, 16, this.dt);
     if (t < w) { this.fill(this.marks[0], t / w); return false; }
@@ -280,7 +282,7 @@ export class Holdfast {
     const w = S.windup, T = w + S.settle; this.play('sneeze', T, { eye: [[0, 0]], look: [[0, 1], [w * 0.6, 0.6]], hp: [[0, 0], [w * 0.5, 0.65], [w * 0.62, 0.55], [w - 0.07, 1], [w + 0.03, -0.42, 'in'], [w + 0.2, -0.3], [T, 0]], neck: [[0, 0], [w * 0.5, 0.45], [w - 0.07, 0.75], [w + 0.03, -0.45, 'in'], [T, 0]], puff: [[0, 0], [w * 0.5, 0.5], [w * 0.62, 0.42], [w - 0.05, 1.1], [w + 0.04, 0, 'in']], lids: [[0, 1], [w * 0.4, 0.6], [w - 0.1, 0.05], [w + 0.15, 0.05], [w + 0.3, 1]], jaw: [[0, 0], [w * 0.5, 0.12], [w - 0.05, 0.35], [w + 0.02, 1, 'in'], [w + 0.2, 0.7], [T, 0]], crouch: [[0, 0], [w * 0.6, 0.2], [w - 0.05, -0.2], [w + 0.04, 0.75, 'in'], [T, 0]], ahead: [[0, 0], [w - 0.06, -0.04], [w + 0.03, 0.045, 'in'], [T, 0]], arch: [[0, 0], [w * 0.5, 0.3], [w - 0.05, -0.8], [w + 0.05, 0.9, 'in'], [T, 0]], crest: [[0, 0.75], [w - 0.05, 1.15], [w + 0.06, 0.3, 'in'], [T, 0.75]], tail: [[0, 0], [w, 0.4], [w + 0.08, -0.5, 'out'], [T, 0]], lift: [[0, 0], [w, 0.03], [w + 0.05, 0.08, 'out'], [T, 0]], shake: [[w * 0.55, 0], [w - 0.05, 0.4], [w + 0.05, 0]], grip: [[0, 0.2], [w - 0.1, 1], [T, 0]] }); this.sound('holdfast-gathers', 0.8); this.aim = null;
   }
   sneeze(S, you) {
-    const t = this.t, w = S.windup, A = this.aim ||= {}; if (t < w * S.lock || A.yaw === undefined) { A.yaw = you; this.turnTo(you, 14, this.dt); A.x = this.x + sin(you) * NOSE * 0.7; A.z = this.z + cos(you) * NOSE * 0.7; const n = S.length * Math.tan(S.half); this.marks[0] ||= this.warn('cone', A.x, A.z, this.wedge(S.half), this.tele('wedge', S.half), _a.set(S.length, 1, S.length), _c.set(n, n, S.length), you); this.place(this.marks[0], A.x, A.z, you); } else this.turnTo(A.yaw, 14, this.dt);
+    const t = this.t + TICK, w = S.windup, A = this.aim ||= {}; if (t < w * S.lock || A.yaw === undefined) { A.yaw = you; this.turnTo(you, 14, this.dt); A.x = this.x + sin(you) * NOSE * 0.7; A.z = this.z + cos(you) * NOSE * 0.7; const n = S.length * Math.tan(S.half); this.marks[0] ||= this.warn('cone', A.x, A.z, this.wedge(S.half), this.tele('wedge', S.half), _a.set(S.length, 1, S.length), _c.set(n, n, S.length), you); this.place(this.marks[0], A.x, A.z, you); } else this.turnTo(A.yaw, 14, this.dt);
     if (this.marks[0] && t < w) { this.fill(this.marks[0], t / w); const M = this.model; if (random() < this.dt * 30) this.owner.fx.glow.emit(_b.copy(M.nose).addScaledVector(M.noseWay, 0.03), _hot.copy(this.color), 0.012, 0.003, 0.2, 0.6 * t / w, _c.copy(M.noseWay).multiplyScalar(-0.15), 0); }
     if (this.now(w)) {
       this.drop(this.marks[0]); this.marks[0] = null; const c = this.spot(A.x, A.z, new THREE.Vector3()), dx = sin(A.yaw), dz = cos(A.yaw), O = this.owner; this.sound('holdfast-sneezes', 1); juice.feel('impact'); this.tip.v -= 5; this.quake(1, A.x + dx * 0.5, A.z + dz * 0.5);
@@ -307,7 +309,7 @@ export class Holdfast {
     this.sound('holdfast-drags', 0.7); this.marks = [this.warn('half', this.x, this.z, this.wedge(PI / 2), this.tele('half', PI / 2, 'wedge'), _a.set(S.radius, 1, S.radius), _c.set(S.radius, S.height, S.radius), this.yaw + PI)]; this.aim = { x: this.x, z: this.z, yaw: this.yaw, was: null, caught: false };
   }
   tail(S) {
-    const t = this.t, w = S.windup, A = this.aim, s = this.whip; this.yaw = A.yaw + s * (t < w ? -0.55 * smooth(w * 0.35, w - 0.04, t) : -0.55 + 1.35 * smooth(w, w + S.whip, t) - 0.8 * smooth(w + S.whip + 0.05, this.secs, t));      // (all of it goes: wound up one way, thrown round the other)
+    const t = this.t + TICK, w = S.windup, A = this.aim, s = this.whip; this.yaw = A.yaw + s * (t < w ? -0.55 * smooth(w * 0.35, w - 0.04, t) : -0.55 + 1.35 * smooth(w, w + S.whip, t) - 0.8 * smooth(w + S.whip + 0.05, this.secs, t));      // (all of it goes: wound up one way, thrown round the other)
     if (this.marks[0]) this.fill(this.marks[0], t / w); if (this.now(w)) { this.sound('holdfast-whips', 1); this.quake(0.8); juice.feel('impact'); }
     if (t >= w && t < w + S.whip + this.dt) {      // the bearing its tail has got to: it starts out on side `s` (its left if +) and goes round behind it
       const k = clamp((t - w) / S.whip, 0, 1) ** 1.3, at = A.yaw + PI + s * -(PI / 2) * (1 - 2 * k), was = A.was ?? at, c = this.spot(A.x, A.z, _w); A.was = at; 
@@ -344,7 +346,7 @@ export class Holdfast {
     this.play('climb', T, { eye: [[0, 0]], look: [[0, 0], [up, 0], [up + 0.3, 1]], hp: [[0, 0.1], [run, -0.2], [up, 0], [off, 0], [w - 0.05, -0.3], [w + 0.08, 0.3], [T, 0]], crest: [[0, 0.3], [up, 0.2], [up + 0.35, 0.9], [off, 0.3], [off + 0.1, 1.1], [T, 0.75]], long: [[0, 0.8], [run, 0.5], [up, 0], [off - 0.04, -0.6], [off + 0.08, 1.2, 'out'], [w, 0.4], [w + 0.07, -0.9, 'out'], [T, 0]], arch: [[up, 0], [off + 0.08, -0.7], [w + 0.08, 0.7], [T, 0]], reach: [[off, 0], [off + fly * 0.6, 1], [w + 0.1, 0.8], [w + 0.2, 0]], crouch: [[0, 0.2], [off, 0.1], [w, 0], [w + 0.06, 1, 'out'], [T, 0.1]], shake: [[up + 0.4, 0], [off - 0.02, 0.6], [off + 0.02, 0]], jaw: [[off, 0], [off + 0.15, 0.6], [w + 0.05, 0]], grip: [[0, 0]], lift: [[off, 0], [w, 0.09], [w + 0.15, 0]] }); this.sound('holdfast-scurry', 1);
   }
   climb(S, you) {
-    const t = this.t, { run, over, up, w, off } = this.when, A = this.aim, M = this.model;
+    const t = this.t + TICK, { run, over, up, w, off } = this.when, A = this.aim, M = this.model;
     if (t < run) { const k = smooth(0, 1, t / run) * 0.35 + 0.65 * (t / run); this.x = mix(A.x0, A.sx, k); this.z = mix(A.z0, A.sz, k); this.turnTo(A.d > 0.1 ? atan2(A.sx - A.x0, A.sz - A.z0) : atan2(this.A.nx, this.A.nz), 16, this.dt, 14); if (t > run - 0.12) this.turnTo(atan2(this.A.nx, this.A.nz), 22, this.dt, 16); return false; }
     if (t < up) {      // over, head first, and down out of sight
       if (this.now(run)) { this.hang(this.A, 1); this.sound('holdfast-climbs', 0.8); this.chips(this.x, this.z, 5); } const u = clamp((t - run) / (over - run), 0, 1); this.over = smooth(0, 0.25, u); this.s = mix(-0.16, 0.62, u * u * (1.6 - 0.6 * u)); this.yaw = atan2(this.A.nx, this.A.nz); const k = min(0.05, max(0, this.s)); this.x = this.A.x + this.A.nx * (min(0, this.s) + k); this.z = this.A.z + this.A.nz * (min(0, this.s) + k); this.away = t > over;
