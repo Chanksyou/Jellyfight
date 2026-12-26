@@ -122,12 +122,13 @@ story('shore/a-salt-devil-wanders-and-breaks-up', {
 });
 
 story('shore/moths-keep-to-their-springs', {
-  about: 'The moths fly about over the springs. When the jelly comes to stand by one they drift off to its other side: none comes round the jelly, and none goes far.',
+  about: 'The moths fly about over the columns of glimmers. When the jelly comes to stand by one they drift off to its other side: none comes round the jelly, and none goes far.',
   shore: true,
   setup() { fresh({ bubbles: false, elites: false, lash: false }); },
   play() {
-    const M = shore(), A = air(), P = G().player.position, s = A.moths[0].home, mine = A.moths.filter((m) => m.home === s), far = (m) => Math.hypot(m.x - s.x, m.z - s.z); let x = s.x, z = s.z; for (let a = 0; a < 6.28; a += 0.3) { const u = s.x + Math.cos(a) * 0.4, v = s.z + Math.sin(a) * 0.4; if (M.land.level(u, v) < -1 && M.land.slope(u, v) < 0.4) { x = u; z = v; break; } }
-    stand(x, z); step(60 * 3); let near = 9, off = 0, moved = 0; const was = mine.map((m) => [m.x, m.z]); step(60 * 15, () => { for (const m of mine) { near = Math.min(near, Math.hypot(m.x - P.x, m.z - P.z)); off = Math.max(off, far(m)); } }); moved = Math.max(...mine.map((m, i) => Math.hypot(m.x - was[i][0], m.z - was[i][1])));
+    const M = shore(), A = air(), P = G().player.position, far = (m) => Math.hypot(m.x - s.x, m.z - s.z); let s = A.moths[0].home, x = s.x, z = s.z; for (let a = 0; a < 6.28; a += 0.3) { const u = s.x + Math.cos(a) * 0.4, v = s.z + Math.sin(a) * 0.4; if (M.land.level(u, v) < -1 && M.land.slope(u, v) < 0.4) { x = u; z = v; break; } }
+    // (put down there, it is a new night for the moths, and they may choose another column by it)
+    stand(x, z); step(60 * 3); s = A.moths.map((m) => m.home).sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[0]; const mine = A.moths.filter((m) => m.home === s); let near = 9, off = 0, moved = 0; const was = mine.map((m) => [m.x, m.z]); step(60 * 15, () => { for (const m of mine) { near = Math.min(near, Math.hypot(m.x - P.x, m.z - P.z)); off = Math.max(off, far(m)); } }); moved = Math.max(...mine.map((m, i) => Math.hypot(m.x - was[i][0], m.z - was[i][1])));
     return ok(mine.length > 0 && near > 0.16 && off < s.r + 0.8 && moved > 0.03, { mine: mine.length, near: r3(near), off: r3(off), r: r3(s.r), moved: r3(moved) });
   },
 });
