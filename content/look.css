@@ -1450,12 +1450,12 @@
   --holdfast-chips: #4a4148, #8b7d78, #241d22;   /* the rock it breaks */
   --holdfast-brine: #e6e2da, #ffb39a;            /* what it sneezes */
   --holdfast-spray: #dff1f4, #a9d5de, #ffffff;   /* the long wave, where it hits the rock it climbs */
-  --holdfast-camera-distance: 0.72;       /* its fight's view: m back, how far down it looks, how far ahead of the jelly */
-  --holdfast-camera-tilt: 0.6;
-  --holdfast-camera-ahead: 0.2;
-  --holdfast-camera-distance-phone: 0.85;
-  --holdfast-camera-tilt-phone: 0.66;
-  --holdfast-camera-ahead-phone: 0.16;
+  --holdfast-camera-distance: 0.86;       /* its fight's view: m back, how far down it looks, how far ahead of the jelly */
+  --holdfast-camera-tilt: 0.44;
+  --holdfast-camera-ahead: 0.24;
+  --holdfast-camera-distance-phone: 0.98;
+  --holdfast-camera-tilt-phone: 0.5;
+  --holdfast-camera-ahead-phone: 0.2;
   --holdfast-warning-glow: 0.5;        /* how bright its Warnings are: at the others' 1.45 its red goes pink */
   /* the Broodkeeper */
   /* the first soldier */

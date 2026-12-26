@@ -1,5 +1,7 @@
-// The Holdfast's body: the Morrowstrand's marine iguana Elite, 70 cm from its nose to the tip of its tail (its fight is src/holdfast.js, its numbers content/elites.kdl).
+// The Holdfast's body: the Morrowstrand's marine iguana Elite, a metre from its nose to the tip of its tail (its fight is src/holdfast.js, its numbers content/elites.kdl).
 //
+// It was modelled, and moves, in metres of its own: SIZE of the world's to each. What its fight tells it (`stands`, `rim`) and what it says back (`chest`, `nose`, `boneAt`…) are the world's;
+// `ground`, `J`, `feet` and all in here are its own.
 // Two draws: its skin (src/holdfast-sculpt.js), bent by 29 bones in the vertex shader, and the dark under it. Nothing is allocated per frame.
 //
 // `pose` (REST) is what it is doing at one moment, as its fight has it. The rest of how it moves happens here, from that:
@@ -12,6 +14,7 @@ import * as THREE from 'three';
 import { SHARED, lit } from './jungle-shader.js';
 import { LOOK } from './look.js';
 import { MARK, markUniforms } from './shore-mark.js';
+import { drawByEye } from './shellwarden-model.js';
 import { hostile } from './vfx.js';
 import { ANKLE, BONES, CHEST, FACE, HEAD, HINGE, HIPS, JAW, KIND, LEG, LEGS, LONG, NODES, SEG, SPINES, scales, sculpt } from './holdfast-sculpt.js';
 
@@ -30,7 +33,8 @@ export const REST = {
   reach: 0, brace: 0, grip: 0, shake: 0,            // in the air: its forefeet out ahead, claws first (0 tucked in); on the ground: its forefeet dug in ahead; its claws in the rock; a shudder
   over: 0, s: 0,                                    // how far it goes by its way over an edge (`edge`), and where on that its chest is: 0 at the edge, below 0 on top, above it down the side (m)
 };
-export const STAND = 0.052, TRUNK = SEG * (HIPS - CHEST), REACH = 0.115;      // how high its spine is over the ground; from its shoulders to its hips; from its chest to its nose
+export const SIZE = 1.45;      // how big it is drawn
+const STAND = 0.052, TRUNK = SEG * (HIPS - CHEST);      // how high its spine is over the ground; from its shoulders to its hips
 const HOMES = [[0.066, 0.030], [-0.066, 0.030], [0.076, -0.004], [-0.076, -0.004]], TURNED = [0.35, 0.62];      // each foot from its shoulder or hip [aside, ahead]; how far out its toes point, fore and hind
 const ROUND = 0.05;                                  // m: how round an edge is that it goes over
 
@@ -50,6 +54,7 @@ void main() {
     int i = int(aFx.w + 0.5); float down = (1.0 - uRaise) * (1.12 - 0.25 * aFx.z), c = cos(down), s = sin(down); vec2 q = p.yz - aRoot.yz; p.yz = aRoot.yz + vec2(q.x * c + q.y * s, q.y * c - q.x * s); nn.yz = vec2(nn.y * c + nn.z * s, nn.z * c - nn.y * s);
     float tall = length(q); p.x += (uSway.x + 0.05 * sin(uT * 2.1 + aFx.z * 11.0)) * tall * t; p.z += uSway.y * tall * t; vMore = vec4(uCrest[i / 4][i % 4], t, aFx.w, 0.0);
   } else if (is(${KIND.toe}.0) || is(${KIND.claw}.0)) { float g = uToes[int(aFx.w + 0.5)]; p.y += g * (0.006 * sin(min(t, 1.0) * 3.1416) - 0.0075 * t * t); p.xz *= 1.0 - 0.10 * g * t; vMore.y = t; }
+  else if (is(${KIND.horn}.0) || is(${KIND.tooth}.0)) vMore.y = t;
   else if (is(${KIND.strip}.0)) {      // it flutters by its back end; then it lifts, turns over and is gone
     float own = fract(aFx.w * 0.618), go = max(0.0, uPeel - own * 0.7), k2 = go * go; vec3 out_ = normalize(vec3(aRoot.x, aRoot.y * 0.7, 0.0) + 1e-5), q = p - aRoot.xyz; float lift = 0.0035 * t * (0.6 + 0.4 * sin(uT * 3.3 + aFx.w * 5.0)) + t * t * smoothstep(0.0, 0.35, go) * 0.05; p += out_ * lift - vec3(0.0, 0.0, q.z * smoothstep(0.0, 0.5, go) * 0.6);
     float off = max(0.0, go - 0.25); fly = vec3(sign(aRoot.x) * (0.16 + 0.2 * own), 0.42 + 0.2 * own - 0.75 * off, 0.10 * sin(aFx.w * 9.0)) * off; if (off > 0.0) { float r = off * (5.0 + 6.0 * own), c = cos(r), s = sin(r); q = p - aRoot.xyz; q.yz = mat2(c, s, -s, c) * q.yz; p = aRoot.xyz + q * smoothstep(1.3, 0.8, off); nn.yz = mat2(c, s, -s, c) * nn.yz; } vMore = vec4(go, t, own, 0.0);
@@ -57,7 +62,7 @@ void main() {
   vec4 q = vec4(p, 1.0); vec3 at = vec3(dot(r0, q), dot(r1, q), dot(r2, q)) + fly, n = normalize(vec3(dot(r0.xyz, nn), dot(r1.xyz, nn), dot(r2.xyz, nn)));
   vP = position; vFx = aFx; vUv2 = aUv; vN = n; vV = cameraPosition - at;
   vec4 w = texture2D(uWeave, onMap(at.xz)), g = texture2D(uGlowMap, onMap(at.xz)); vec3 j = uJ + vec3(0.0, 0.07, 0.0) - at; float d2 = dot(j, j);
-  vL = uJellyColor * uJellyLight * 1.4 / (d2 + 0.010) * (0.3 + 0.7 * max(0.0, dot(j / sqrt(d2 + 1e-6), n))) + (g.rgb * 1.6 + uPulse * w.r) * exp(-max(0.0, at.y - uGround) * 7.0); vL /= 1.0 + 1.1 * max(vL.g, max(vL.r, vL.b)); vL = mix(vL, vec3(dot(vL, vec3(0.3, 0.5, 0.2))), 0.4);
+  vL = uJellyColor * uJellyLight * 1.4 / (d2 + 0.010) * (0.3 + 0.7 * max(0.0, dot(j / sqrt(d2 + 1e-6), n))) + (g.rgb * 1.6 + uPulse * w.r) * exp(-max(0.0, at.y - uGround) * 5.0); vL /= 1.0 + 1.1 * max(vL.g, max(vL.r, vL.b)); vL = mix(vL, vec3(dot(vL, vec3(0.3, 0.5, 0.2))), 0.4);
   vec4 mv = viewMatrix * vec4(at, 1.0); gl_Position = projectionMatrix * mv; vHaze = hazeAt(-mv.z);
   #include <logdepthbuf_vertex>
 }`;
@@ -73,12 +78,14 @@ void main() {
   #include <logdepthbuf_fragment>
   vec3 n = normalize(vN), v = normalize(vV); if (!gl_FrontFacing) n = -n; vec3 n0 = n;
   float s = uSick * smoothstep(uLine - 0.10, uLine + 0.02, vFx.z), healing = uSick * smoothstep(0.05, 0.0, abs(vFx.z - uLine)) * step(0.01, uLine), open = vFx.y, turned = clamp(1.0 - abs(dot(n, v)), 0.0, 1.0);
-  bool skin = is(${KIND.skin}.0), crest = is(${KIND.crest}.0), eye = is(${KIND.eye}.0), mouth = is(${KIND.mouth}.0), claw = is(${KIND.claw}.0), strip = is(${KIND.strip}.0), toe = is(${KIND.toe}.0);
+  bool horn = is(${KIND.horn}.0), tooth = is(${KIND.tooth}.0), skin = is(${KIND.skin}.0), crest = is(${KIND.crest}.0), eye = is(${KIND.eye}.0), mouth = is(${KIND.mouth}.0), claw = is(${KIND.claw}.0), strip = is(${KIND.strip}.0), toe = is(${KIND.toe}.0);
   vec3 col = vec3(0.0), base, own = vec3(0.0); float shine = 0.55, high = 1.0;
   vec4 big = texture2D(uNoise, vP.xz * 1.9 + vP.y * 1.3 + 0.21), mid_ = texture2D(uNoise, vP.zy * 5.1 + vP.x * 3.0);
   if (skin || toe || strip) {
     // pebbles, each a scale of its own: larger along its back, and what leans the light
-    vec2 q = vUv2; vec4 c = texture2D(uScales, q * (strip ? vec2(0.5, 3.0) : vec2(19.0))), f = texture2D(uScales, q * 43.0 + 0.3); vec3 dx = dFdx(-vV), dy = dFdy(-vV); vec2 ux = dFdx(q), uy = dFdy(q); vec3 p2 = cross(dy, n), p1 = cross(n, dx), T = p2 * ux.x + p1 * uy.x, B = p2 * ux.y + p1 * uy.y; float len = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-24)); vec2 lean = (c.rg - 0.5) * 1.5 + (f.rg - 0.5) * 0.6;
+    vec3 dx = dFdx(-vV), dy = dFdy(-vV), px = dFdx(vP), py = dFdy(vP); vec2 q = vUv2, ux = dFdx(q), uy = dFdy(q);
+    if (skin && vFx.z < 0.09) { vec3 w = abs(vec3(vP.x, (vP.y - 0.002) * 1.15, max(0.0, vP.z - 0.012) * 0.72)); if (w.z > w.x && w.z > w.y) { q = vP.xy; ux = px.xy; uy = py.xy; } else if (w.x > w.y) { q = vP.zy; ux = px.zy; uy = py.zy; } else { q = vP.xz; ux = px.xz; uy = py.xz; } }      // (its head: from its side, from above or from ahead, whichever it faces)
+    vec2 wide = strip ? vec2(0.5, 3.0) : vec2(19.0); vec4 c = textureGrad(uScales, q * wide, ux * wide, uy * wide), f = textureGrad(uScales, q * 43.0 + 0.3, ux * 43.0, uy * 43.0); vec3 p2 = cross(dy, n), p1 = cross(n, dx), T = p2 * ux.x + p1 * uy.x, B = p2 * ux.y + p1 * uy.y; float len = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-24)); vec2 lean = (c.rg - 0.5) * 1.5 + (f.rg - 0.5) * 0.6;
     n = normalize(n - (T * lean.x + B * lean.y) * len * (strip ? 0.4 : 0.9)); high = c.b; float up = smoothstep(-0.012, 0.016, vP.y), flank = smoothstep(0.10, 0.2, vFx.z) * smoothstep(0.62, 0.45, vFx.z), limb = toe || abs(vP.z) < 0.0001 ? 1.0 : 0.0;
     // as the sea has left it: near black, rust in it, dust on its back
     vec3 ill = mix(uDark, uRust, smoothstep(0.38, 0.66, big.r) * 0.85); ill = mix(ill, uPale, 0.5 * smoothstep(0.5, 0.72, mid_.g * 0.6 + big.b * 0.4) * up); ill *= 0.65 + 0.7 * c.a;
@@ -88,18 +95,24 @@ void main() {
     float nac = smoothstep(0.69 - 0.19 * uRage * s, 0.75 - 0.15 * uRage * s, big.a * 0.7 + mid_.r * 0.4 + 0.06 * flank) * (0.7 * s + 0.2); vec3 mother = pearl(turned * 1.4 + vP.z * 9.0, big.r * 2.0 + mid_.g);
     base = mix(base, mother * 0.38, nac * (skin ? 1.0 : 0.4)); shine = mix(0.5, 1.0, nac); own += mother * nac * 0.03;
     if (skin && vFx.w > 0.01) base = mix(base, uSalt * (0.24 + 0.34 * high), smoothstep(0.12, 0.42, vFx.w + 0.4 * (mid_.g - 0.5)));      // its white crown, salt it has sneezed
-    if (skin && vFx.z < 0.03) { vec3 hole = vec3(abs(vP.x) - 0.0068, vP.y - 0.0062, vP.z - 0.0440); base *= smoothstep(0.0016, 0.0034, length(hole * vec3(1.0, 1.25, 0.6))); base *= mix(0.45, 1.0, smoothstep(0.0, 0.0022, abs(vP.y + 0.0078))); }      // (its nostrils, and the line of its mouth)
-    if (strip) { base = mix(uPale * 0.75, uDark * 1.6, 0.6 * smoothstep(0.35, 0.65, big.r + 0.3 * (c.a - 0.5))); shine = 0.12; high = 0.8; if (texture2D(uNoise, vec2(vFx.w * 0.17, vUv2.y * 0.21)).g * 0.5 + 0.18 < abs(vUv2.x - 0.5) * (0.75 + 0.5 * vUv2.y)) discard; if (uOld < 0.01 || vMore.x > 1.7) discard; }
+    // what it won't let go of shows in the cracks between its plates: red, brighter as it grows angry, and hot when it pays back
+    float vein = abs(texture2D(uNoise, vP.zy * 2.3 + vP.x * 1.7 + 0.4).g - 0.5) + 0.35 * abs(mid_.a - 0.5), seam = smoothstep(0.050, 0.008, vein) * smoothstep(0.10, 0.22, vFx.z) * smoothstep(0.95, 0.5, vFx.z) * (1.0 - limb * 0.4);
+    base *= 1.0 - 0.75 * seam * s; if (skin) own += s * uHot * seam * (1.3 - high) * (0.35 + 1.5 * uRage + 1.6 * uHeat) * (0.75 + 0.25 * sin(uT * 2.2 - vFx.z * 14.0));
+    if (strip) { base = mix(uPale * 0.42, uDark * 1.3, 0.75 * smoothstep(0.35, 0.62, big.r + 0.3 * (c.a - 0.5))); shine = 0.12; high = 0.8; if (texture2D(uNoise, vec2(vFx.w * 0.17, vUv2.y * 0.21)).g * 0.5 + 0.18 < abs(vUv2.x - 0.5) * (0.75 + 0.5 * vUv2.y)) discard; if (uOld < 0.01 || vMore.x > 1.7) discard; }
     base *= 0.35 + 0.85 * high;
   } else if (crest) {
     // horn at its root and mother-of-pearl over that: dark till a hit lights it, and red hot as it gives that back
-    float on = vMore.x, t = vMore.y; vec3 mother = pearl(turned + t * 0.6, vMore.z * 0.13); base = mix(uHorn, mother * 0.75, smoothstep(0.02, 0.5, t) * mix(1.0, mix(0.20, 1.0, on), s)); shine = 0.9; float edge = smoothstep(0.2, 0.9, turned);
+    float on = vMore.x, t = vMore.y; vec3 mother = pearl(turned + t * 0.6, vMore.z * 0.13); base = mix(uHorn, mother * 0.75, smoothstep(0.02, 0.5, t) * mix(1.0, mix(0.34, 1.0, on), s)); base = mix(base, uSalt * 0.42, 0.7 * s * (1.0 - on) * smoothstep(0.45, 1.0, t + 0.5 * (mid_.g - 0.5))); base *= 0.72 + 0.28 * sin(vUv2.x * 25.0 + t * 9.0) * sin(t * 40.0 + vMore.z); shine = 0.9; float edge = smoothstep(0.2, 0.9, turned);
     own += s * on * (mother * (0.32 + 0.6 * t) + uHot * (0.55 * (1.0 - t) + 0.35 * edge)) * (0.9 + 0.1 * sin(uT * 5.0 + vMore.z)); own += s * uHot * uHeat * on * (0.5 + t) * 1.6; own += (1.0 - s) * mother * 0.05 * t;
   } else if (eye) {
-    vec2 q = vUv2; float r = length(q), open_ = vFx.w > 0.0 ? uLids.x : uLids.y, lid = q.y - (open_ * 1.75 - 0.85) + 0.18 * q.x * q.x, low = -q.y - (0.55 + 0.35 * open_);
-    float rays = texture2D(uNoise, vec2(atan(q.y, q.x) * 0.35, r * 0.4)).g; base = mix(uIris * 0.45, uIris * 1.5, rays); own += base * mix(0.10, 0.55, s) * (1.0 + 0.8 * uRage * s); float pupil = smoothstep(0.40, 0.33, length(q * vec2(1.35, 0.95))); base *= 1.0 - pupil; own *= 1.0 - pupil; base = mix(base, vec3(0.01), smoothstep(0.80, 0.92, r)); own *= smoothstep(0.92, 0.80, r); shine = 1.6;
+    vec2 q = vUv2; float r = length(q), open_ = vFx.w > 0.0 ? uLids.x : uLids.y, lid = q.y - (open_ * 1.75 - 0.85) + 0.18 * q.x * q.x + s * (0.36 - 0.34 * q.x * vFx.w), low = -q.y - (0.55 + 0.35 * open_);
+    float rays = texture2D(uNoise, vec2(atan(q.y, q.x) * 0.35, r * 0.4)).g; base = mix(uIris * 0.45, uIris * 1.5, rays); base = mix(base, mix(uIris, uHot, 0.45 * smoothstep(0.25, 0.85, r) + 0.45 * uRage) * (0.35 + 1.1 * rays) * smoothstep(1.0, 0.45, r), 0.9 * s); own += base * mix(0.10, 1.15, s) * (1.0 + 1.3 * uRage * s); float pupil = smoothstep(0.40, 0.33, length(q * mix(vec2(1.35, 0.95), vec2(3.4, 0.62), s)));      // (a slit while it is ill; round once it is well)
+    base *= 1.0 - pupil; own *= 1.0 - pupil; base = mix(base, vec3(0.01), smoothstep(0.80, 0.92, r)); own *= smoothstep(0.92, 0.80, r); shine = 1.6;
     float shut = max(smoothstep(-0.03, 0.03, lid), smoothstep(-0.03, 0.03, low)); base = mix(base, mix(uSeaC, uRust, s) * 0.8 * (0.7 + 0.3 * sin(q.y * 26.0)), shut); own *= 1.0 - shut; shine = mix(shine, 0.4, shut);
-  } else if (mouth) { base = uMouth * (0.45 + 0.6 * mid_.g); own += uHot * uHeat * 0.4; shine = 0.9; }
+  } else if (mouth) { base = uMouth * (0.45 + 0.6 * mid_.g) * mix(1.0, 1.5, vFx.w); own += uHot * s * (0.10 + 0.5 * uHeat + 0.25 * uRage); shine = 0.9; }
+  else if (horn) {      // dark at its foot and worn pale to its tip, ringed; salt dried on some of it (vFx.w: how much, 0..9, and its own number). Past the end of it (vMore.y over 1): down inside a barnacle
+    float t = vMore.y, pale = floor(vFx.w) / 9.0, id = fract(vFx.w); base = mix(mix(uDark, uRust, 0.35 * id + 0.2), mix(uPale, uSalt, pale) * 0.62, smoothstep(0.05, 0.75, t + 0.5 * (mid_.g - 0.5)) * (0.45 + 0.55 * pale)); base = mix(mix(uRoseC, uSalt * 0.7, 0.3 + 0.5 * t), base, 0.25 + 0.75 * s); base *= (0.80 + 0.20 * sin(t * 34.0 + id * 9.0)) * (0.72 + 0.4 * id) * smoothstep(2.0, 1.2, t); shine = 0.7; }
+  else if (tooth) { base = mix(vec3(0.30, 0.20, 0.13), vec3(0.80, 0.74, 0.62), smoothstep(0.0, 0.5, vMore.y)); shine = 1.2; }
   else { base = mix(uHorn, vec3(0.5, 0.46, 0.42), 0.35 * vMore.y); shine = 1.0; }
   // the light: the sky, what is low in the east, the jelly; and wet rock's own sheen
   vec3 light = (mix(uUnder, uSky, n.y * 0.5 + 0.5) * (0.35 + 0.65 * open) + uMoon * max(0.0, (dot(n, uMoonDir) + 0.2) / 1.2) * mix(0.4, 1.0, open)) * 0.62 + vL * (0.4 + 0.6 * open); col = base * light * 2.3;
@@ -121,7 +134,7 @@ const SHADEV = `${SHARED}
 #include <common>
 #include <logdepthbuf_pars_vertex>
 varying vec2 vAt; varying float vHaze;
-void main() { vAt = position.xz; vec4 mv = viewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; vHaze = hazeAt(-mv.z);
+void main() { vAt = position.xz / ${SIZE.toFixed(3)}; vec4 mv = viewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; vHaze = hazeAt(-mv.z);
   #include <logdepthbuf_vertex>
 }`;
 const SHADEF = `
@@ -149,7 +162,7 @@ export class HoldfastModel {
   // world: the coast ({ uniforms, land }); home: its spot; ground(x, z): how high what it stands on is there, columns and all
   constructor(world, home, ground) {
     baked ||= { skin: sculpt(), scales: scales() };
-    this.home = home.clone(); this.ground = ground; this.t = 0; this.pose = { ...REST }; this.lit = new Float32Array(SPINES); this.shown = new Float32Array(SPINES);
+    this.home = home.clone().divideScalar(SIZE); this.ground = (x, z) => ground(x * SIZE, z * SIZE) / SIZE; this.t = 0; this.pose = { ...REST }; this.lit = new Float32Array(SPINES); this.shown = new Float32Array(SPINES);
     this.J = Array.from({ length: BONES }, () => ({ R: turn(), at: vec(), x: 1, y: 1 })); this.rows = Array.from({ length: BONES * 3 }, () => new THREE.Vector4());
     this.feet = HOMES.map((_, i) => ({ x: 0, y: 0, z: 0, yaw: 0, up: 0, k: 1, secs: 0.1, fx: 0, fz: 0, fy: 0, fyaw: 0, n: vec(), d: vec(), grip: 0, i }));
     this.links = Array.from({ length: NODES - HIPS - 1 }, () => ({ a: 0, av: 0, y: 0, yv: 0 })); this.past = Array.from({ length: HIST }, () => ({ t: -1, y: 0, pitch: 0 })); this.now = 0;
@@ -161,8 +174,8 @@ export class HoldfastModel {
       uSick: v(1), uLine: v(-1), uHope: v(0), uFlash: v(0), uRage: v(0), uOld: v(1), uHeat: v(0), uWet: v(0.5), uRimK: v(LOOK.num('holdfast-rim', 1)), uMarked: v(LOOK.num('holdfast-marked', 0.14)), uHot: v(hostile('holdfast').clone().convertSRGBToLinear()),
       uDark: c('dark', '#2a2226'), uRust: c('rust', '#6d342a'), uPale: c('dust', '#8d8078'), uSalt: c('salt', '#e6e2da'), uPearlA: c('pearl', '#f1dfd6'), uPearlB: c('pearl-b', '#b9cfd4'), uRoseC: c('rose', '#c44a4e'), uSeaC: c('sea', '#3f9c86'), uIris: c('eye', '#f0a63a'), uMouth: c('mouth', '#8d3f42'), uHorn: c('horn', '#2b2526') };
     this.holder = new THREE.Group(); this.holder.name = 'holdfast';
-    const add = (g, m, name, order = 0) => { const o = new THREE.Mesh(g, m); o.name = 'holdfast ' + name; o.renderOrder = order; o.userData.noCollide = o.userData.noCameraFade = true; o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false; o.boundingSphere = new THREE.Sphere(home.clone(), 0.55); this.holder.add(o); return o; };      // (its points are the world's, so where it is comes from `update`)
-    this.skin = add(baked.skin, new THREE.ShaderMaterial({ name: 'holdfast skin', uniforms: U, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide }), 'skin');
+    const add = (g, m, name, order = 0) => { const o = new THREE.Mesh(g, m); o.name = 'holdfast ' + name; o.renderOrder = order; o.userData.noCollide = o.userData.noCameraFade = true; o.matrixAutoUpdate = o.matrixWorldAutoUpdate = false; o.boundingSphere = new THREE.Sphere(home.clone(), 0.55 * SIZE); this.holder.add(o); return o; };      // (its points are the world's, so where it is comes from `update`)
+    this.skin = add(baked.skin, new THREE.ShaderMaterial({ name: 'holdfast skin', uniforms: U, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide }), 'skin'); drawByEye(this.skin, baked.skin.userData.cuts);
     { const W = 9, L = 15, P = [], ix = []; for (let j = 0; j <= L; j++) for (let i = 0; i <= W; i++) { P.push(0, 0, 0); if (i < W && j < L) { const k = j * (W + 1) + i; ix.push(k, k + 1, k + W + 1, k + 1, k + W + 2, k + W + 1); } } this.sheet = [W, L]; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3).setUsage(THREE.DynamicDrawUsage)); g.setIndex(ix);
       this.shadeU = { ...U0, uFeet: v(Array.from({ length: 4 }, () => new THREE.Vector4())), uTrunk: v(new THREE.Vector4()), uDarkK: v(LOOK.num('holdfast-shade', 0.6)) }; this.shade = add(g, new THREE.ShaderMaterial({ name: 'holdfast shade', uniforms: this.shadeU, vertexShader: SHADEV, fragmentShader: SHADEF, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, side: THREE.DoubleSide }), 'shade', -2); }
     for (const k of ['headAt', 'nose', 'chest', 'hipsAt', 'tip', 'eyeL', 'eyeR']) this[k] = new THREE.Vector3();      // where those are in the world, and which way its nose points: its fight aims by them
@@ -204,7 +217,7 @@ export class HoldfastModel {
       if (f.air) { f.air = false; f.k = 0; f.secs = 0.05; f.fx = f.x; f.fz = f.z; f.fy = 0; f.fyaw = f.yaw; }
       const lead = 0.05 + 0.02 * fast, X = _v[0] + V.x * lead, Z = _v[2] + V.z * lead, yaw = this.footYaw(f), off = hypot(f.x - X, f.z - Z) + 0.03 * abs(wrap(f.yaw - yaw)), far = 0.022 + min(0.03, fast * 0.045), mate = 1 << (f.i ^ 1), behind = 1 << (f.i ^ 2);
       if (f.k >= 1 && off > far && (!(busy & (mate | behind)) || off > far * 2.2)) { f.k = 0; f.secs = clamp(0.17 - fast * 0.09, 0.055, 0.17); f.fx = f.x; f.fz = f.z; f.fyaw = f.yaw; f.fy = 0; busy |= 1 << f.i; }
-      if (f.k < 1) { f.k = min(1, f.k + dt / f.secs); const e = f.k * f.k * (3 - 2 * f.k), tx = _v[0] + V.x * (lead + 0.03), tz = _v[2] + V.z * (lead + 0.03); f.x = mix(f.fx, tx, e); f.z = mix(f.fz, tz, e); f.yaw = f.fyaw + wrap(yaw - f.fyaw) * e; f.up = sin(PI * f.k) * (0.016 + min(0.012, fast * 0.02)); if (f.k >= 1) { f.up = 0; this.steps++; this.stepAt.set(this.home.x + f.x, 0, this.home.z + f.z); this.stepAt.y = this.ground(this.stepAt.x, this.stepAt.z); } }
+      if (f.k < 1) { f.k = min(1, f.k + dt / f.secs); const e = f.k * f.k * (3 - 2 * f.k), tx = _v[0] + V.x * (lead + 0.03), tz = _v[2] + V.z * (lead + 0.03); f.x = mix(f.fx, tx, e); f.z = mix(f.fz, tz, e); f.yaw = f.fyaw + wrap(yaw - f.fyaw) * e; f.up = sin(PI * f.k) * (0.016 + min(0.012, fast * 0.02)); if (f.k >= 1) { f.up = 0; this.steps++; this.stepAt.set(this.home.x + f.x, 0, this.home.z + f.z); this.stepAt.y = this.ground(this.stepAt.x, this.stepAt.z); this.stepAt.multiplyScalar(SIZE); } }
     }
   }
 
@@ -283,20 +296,26 @@ export class HoldfastModel {
     const { J, rows, uniforms: U, home: H } = this;
     for (let b = 0; b < BONES; b++) {
       const { R, at, x, y } = J[b], z0 = b < NODES ? -b * SEG : b === HEAD ? -FACE : 0, leg = b >= LEG(0) ? (b - LEG(0)) % 3 : -1, pz = leg === 1 ? LEGS[(b - LEG(0)) / 6 | 0].l1 : z0;      // (where it hangs as it was modelled)
-      for (let r = 0; r < 3; r++) rows[b * 3 + r].set(R[r * 3] * x, R[r * 3 + 1] * y, R[r * 3 + 2], at[r] - R[r * 3 + 2] * pz);
+      for (let r = 0; r < 3; r++) rows[b * 3 + r].set(R[r * 3] * x, R[r * 3 + 1] * y, R[r * 3 + 2], at[r] - R[r * 3 + 2] * pz).multiplyScalar(SIZE);
     }
     const S = this.shown, k = dt > 0 ? 1 - exp(-dt * 13) : 1; for (let i = 0; i < SPINES; i++) { S[i] += (this.lit[i] - S[i]) * k; U.uCrest.value[i >> 2].setComponent(i & 3, S[i]); }
-    U.uToes.value.set(this.feet[0].grip, this.feet[1].grip, this.feet[2].grip, this.feet[3].grip); U.uRaise.value = o.crest; U.uPuff.value = o.puff; U.uGround.value = this.ground(H.x + o.x, H.z + o.z); U.uSick.value = this.sick; U.uLine.value = this.line; U.uHope.value = this.hope; U.uRage.value = this.rage; U.uHeat.value = this.heat; U.uWet.value = this.wet; U.uOld.value = this.old; U.uPeel.value = this.peel;
+    U.uToes.value.set(this.feet[0].grip, this.feet[1].grip, this.feet[2].grip, this.feet[3].grip); U.uRaise.value = o.crest; U.uPuff.value = o.puff; const gy = this.ground(H.x + o.x, H.z + o.z); U.uGround.value = gy * SIZE; U.uSick.value = this.sick; U.uLine.value = this.line; U.uHope.value = this.hope; U.uRage.value = this.rage; U.uHeat.value = this.heat; U.uWet.value = this.wet; U.uOld.value = this.old; U.uPeel.value = this.peel;
     const wink = clamp(o.wink, -1, 1); U.uLids.value.set(clamp(o.lids) * (1 - max(0, wink)), clamp(o.lids) * (1 - max(0, -wink)));
     // its crest is left behind by its shoulders, and swings on
     const W = this.sway, C = J[CHEST].at; if (!(abs(C[0] - W.wx) + abs(C[2] - W.wz) < 0.4)) { W.wx = C[0]; W.wz = C[2]; W.gx = W.gz = 0; }
     if (dt > 0) { const n = max(1, Math.ceil(dt / 0.009)), e = dt / n, vx = (C[0] - W.wx) / dt, vz = (C[2] - W.wz) / dt, side = clamp(-(vx * cos(o.yaw) - vz * sin(o.yaw)) * 0.8 - this.links[0].av * 0.05, -1, 1), back_ = clamp(-(vx * sin(o.yaw) + vz * cos(o.yaw)) * 0.4, -0.7, 0.5); W.wx = C[0]; W.wz = C[2]; for (let q = 0; q < n; q++) { W.vx += ((side - W.x) * 420 - W.vx * 14) * e; W.vz += ((back_ - W.z) * 420 - W.vz * 14) * e; W.x += W.vx * e; W.z += W.vz * e; } }
     U.uSway.value.set(clamp(W.x, -1.1, 1.1) + o.shake * 0.25 * sin(this.t * 43), clamp(W.z, -0.8, 0.6), 0);
-    const on = (b, x, y, z, to) => { spin(J[b].R, x, y, z, J[b].at, _v); return to.set(_v[0], _v[1], _v[2]); };
+    const on = (b, x, y, z, to) => { spin(J[b].R, x, y, z, J[b].at, _v); return to.set(_v[0], _v[1], _v[2]).multiplyScalar(SIZE); };
     on(HEAD, 0, 0.004, FACE, this.headAt); on(HEAD, 0, 0.005, FACE + 0.047, this.nose); on(HEAD, 0.021, 0.006, FACE + 0.011, this.eyeL); on(HEAD, -0.021, 0.006, FACE + 0.011, this.eyeR); on(CHEST, 0, 0, 0, this.chest); on(HIPS, 0, 0, 0, this.hipsAt); on(NODES - 1, 0, 0, 0, this.tip); const Q = J[HEAD].R; this.noseWay.set(Q[2], Q[5], Q[8]);
     this.skin.boundingSphere.center.lerpVectors(this.chest, this.hipsAt, 0.6); this.shade.boundingSphere.center.copy(this.skin.boundingSphere.center);
     // the dark under it
-    const F = this.shadeU, A = this.shade.geometry.attributes.position, yaw = o.yaw, sy = sin(yaw), cy = cos(yaw), [w, l] = this.sheet; let q = 0; for (let j = 0; j <= l; j++) for (let i = 0; i <= w; i++) { const a = (i / w - 0.5) * 0.36, b = (0.36 - j / l) * 0.62, x = this.chest.x + cy * a + sy * b, z = this.chest.z - sy * a + cy * b; A.array[q++] = x; A.array[q++] = this.ground(x, z) + 0.003; A.array[q++] = z; } A.needsUpdate = true;
-    const off = clamp(1 - (this.chest.y - U.uGround.value - STAND) / 0.35) * (1 - o.over); F.uTrunk.value.set(this.chest.x, this.chest.z, this.hipsAt.x, this.hipsAt.z); this.feet.forEach((f, i) => F.uFeet.value[i].set(J[LEG(i) + 2].at[0], J[LEG(i) + 2].at[2], clamp(1 - (J[LEG(i) + 2].at[1] - U.uGround.value - ANKLE) / 0.05) * (1 - o.over), 0.85 * off)); this.shade.visible = off > 0.02;
+    const F = this.shadeU, A = this.shade.geometry.attributes.position, D = J[HIPS].at, yaw = o.yaw, sy = sin(yaw), cy = cos(yaw), [w, l] = this.sheet; let q = 0; for (let j = 0; j <= l; j++) for (let i = 0; i <= w; i++) { const a = (i / w - 0.5) * 0.36, b = (0.36 - j / l) * 0.62, x = C[0] + cy * a + sy * b, z = C[2] - sy * a + cy * b; A.array[q++] = x * SIZE; A.array[q++] = this.ground(x, z) * SIZE + 0.003; A.array[q++] = z * SIZE; } A.needsUpdate = true;
+    const off = clamp(1 - (C[1] - gy - STAND) / 0.35) * (1 - o.over); F.uTrunk.value.set(C[0], C[2], D[0], D[2]); this.feet.forEach((f, i) => F.uFeet.value[i].set(J[LEG(i) + 2].at[0], J[LEG(i) + 2].at[2], clamp(1 - (J[LEG(i) + 2].at[1] - gy - ANKLE) / 0.05) * (1 - o.over), 0.85 * off)); this.shade.visible = off > 0.02;
   }
+  // what its fight says of where it is, in the world's metres
+  stands(o) { for (const q in this.pose) this.pose[q] = o[q]; for (const q of ['x', 'z', 'y', 's']) this.pose[q] /= SIZE; }
+  // the edge it goes over ({ x, y, z } in the world; way: 1 down, -1 up)
+  rim(E) { const g = this.edge; Object.assign(g, E); for (const q of ['x', 'y', 'z']) g[q] = E[q] / SIZE; }
+  // where bone `a` is in the world, k of the way to `b`; and forefoot i
+  boneAt(a, b, k, to) { const A = this.J[a].at, B = this.J[b].at; return to.set(mix(A[0], B[0], k), mix(A[1], B[1], k), mix(A[2], B[2], k)).multiplyScalar(SIZE); }
 }
