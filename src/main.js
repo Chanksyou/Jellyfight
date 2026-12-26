@@ -694,7 +694,7 @@ function inPlay() {
 }
 function startRun(fresh = false) {
   const begin = (fresh = false) => { if (fresh) forgetOnPlay = true; play(); endContinue(); tellSilent(); };   // fresh: a new run from the title (not a Resume, nor a run picked up)
-  if (stage.id !== 1 || (JUNGLE && run.carry && !run.carry.act1) || !mainMenu.home || overlay.classList.contains('cont')) return begin();
+  if (stage.id !== 1 || !mainMenu.home || overlay.classList.contains('cont')) return begin();
   // a run kept in the world picked is asked about, once it's known which: each world keeps its own
   const kept = (wild, go = null) => {
     const k = wild ? keptWild() : keptRun();
@@ -835,7 +835,7 @@ const mainMenu = new MainMenu({ overlay, player, camera, gfx, scene, height: CON
   onPoke: () => { unlockAudio(); sfx.pop(); },
 });
 board.onChange = () => mainMenu.refreshGreeting();
-if (stage.id !== 1 || peekAction()?.continue || peekAction()?.duel || peekAction()?.roam || peekAction()?.boss || peekAction()?.layout) {
+if (stage.id !== 1 || (wildAct() > 1 && carried()) || peekAction()?.continue || peekAction()?.duel || peekAction()?.roam || peekAction()?.boss || peekAction()?.layout) {
   mainMenu.home = false; overlay.classList.remove('menu-home');
 }
 let bossScene = null;
