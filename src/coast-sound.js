@@ -61,6 +61,23 @@ export const SOUNDS = {
   'well-breath': { level: 0.06, reach: 60, gap: 2, long: 6, takes: 2, sure: true, play(c, out, t, n, hard, take) {
     tone(c, out, t, 58.27, 116.5, 6, 0.8); hiss(c, out, n, t, 180, 900, 0.8, 6, 0.55, 2.6); [116.5, 174.6, 233.1, 349.2, 466.2, 698.5].forEach((f, i) => { const at = t + 0.5 + 0.55 * i; tone(c, aside(c, out, ((i + take) % 2 ? 1 : -1) * 0.12 * i), at, f, f * 1.122, 2.6, 0.32 / (1 + 0.3 * i)); }); for (let i = 0; i < 5; i++) plink(c, aside(c, out, rnd(-0.6, 0.6)), t + 3.4 + i * rnd(0.2, 0.4), 932 * [1, 1.122, 1.335, 1.5, 1.68][i], 0.08, 0.5);
   } },
+  // --- what is in the air (coast-air.js). A plover a long way off over the flats: two notes, or three, each falling away; and the terns out at sea, quarrelling
+  'far-plover': { level: 0.019, reach: 14, gap: 2, long: 2, takes: 3, play(c, out, t, n, hard, take) { const f = rnd(1180, 1420); for (let i = 0; i < 2 + (take === 2 ? 1 : 0); i++) pipe(c, out, t + i * (0.46 + 0.05 * take), [f * (0.92 + 0.05 * take), f * 1.06, f * 0.8], 0.4 - 0.04 * i, 0.6 - 0.14 * i); } },
+  'far-terns': { level: 0.011, reach: 14, gap: 2, long: 2, takes: 3, play(c, out, t, n, hard, take) { for (let i = 0, at = t; i < 3 + take; i++, at += rnd(0.16, 0.42)) { const to = aside(c, out, rnd(-0.6, 0.6)), f = rnd(2100, 2600), k = rnd(0.25, 0.5); pipe(c, to, at, [f, f * 1.12, f * 0.78], 0.13, k); hiss(c, to, n, at, f * 1.4, f, 3, 0.11, k * 0.5, 0.02); } } },
+  // wet sand as the water goes down out of it: a tick, a few more, one small bubble let go
+  'wet-ticks': { level: 0.024, reach: 2.6, gap: 0.5, takes: 3, play(c, out, t, n, hard, take) { for (let i = 0, at = t; i < 4 + 2 * take; i++, at += rnd(0.05, 0.26)) hiss(c, aside(c, out, rnd(-0.7, 0.7)), n, at, rnd(2600, 4800), 2400, 4, 0.012, rnd(0.3, 0.9)); bubbles(c, out, t + 0.5, 1 + take, 0.5, 380, 720, 0.3); } },
+  // a gust comes over the sand, goes by, and is gone: air first, then the dry grains it carries
+  'gust-by': { level: 0.05, reach: 4, gap: 1.5, long: 3.2, takes: 2, own: true, play(c, out, t, n, hard, take) { hiss(c, out, n, t, 260, 620 + 90 * take, 0.6, 1.5, 0.8, 1.2, 'lowpass'); hiss(c, out, n, t + 1.2, 620, 230, 0.6, 1.8, 0.7, 0.25, 'lowpass'); hiss(c, out, n, t + 0.7, 3600, 5200, 0.8, 1.7, 0.1 + 0.08 * hard, 0.8); } },
+  // forty small birds go by: all their wings at once, coming and going, and one thin word among them
+  'flock-over': { level: 0.034, reach: 3.5, gap: 2, long: 1.8, takes: 2, own: true, play(c, out, t, n, hard, take) { for (let i = 0; i < 24; i++) { const u = i / 23; hiss(c, aside(c, out, (u - 0.5) * (take ? 1.5 : -1.5)), n, t + 1.25 * u + rnd(0, 0.03), rnd(900, 1500), 600, 0.8, 0.06, 0.7 * Math.sin(Math.PI * u) ** 1.5, 0.02); } hiss(c, out, n, t, 700, 1300, 0.7, 1.4, 0.35, 0.6); const f = rnd(2700, 3100); pipe(c, out, t + 0.62, [f, f * 1.1, f * 0.95], 0.06, 0.16); } },
+  // what lives in the sand gets out of the way: a patter, dry and very small
+  'hoppers-go': { level: 0.032, reach: 3, gap: 0.6, takes: 3, play(c, out, t, n, hard, take) { for (let i = 0; i < 5 + 2 * take; i++) hiss(c, aside(c, out, rnd(-0.5, 0.5)), n, t + rnd(0, 0.42), rnd(3200, 5200), 2800, 2.5, 0.01, rnd(0.3, 0.8)); } },
+  // what each high ground answers the wind with. The black columns: one long low breath up through all their pipes, and spray falling back
+  'columns-breathe': { level: 0.05, reach: 11, gap: 4, long: 3.6, takes: 2, play(c, out, t, n, hard, take) { const f = [58.27, 65.4][take]; pipe(c, out, t, [f, f * 1.02, f * 0.98], 3, 0.8); pipe(c, out, t + 0.1, [f * 3, f * 3.03, f * 2.97], 2.6, 0.16); hiss(c, out, n, t, f * 4, f * 6, 3, 2.4, 0.5, 1); hiss(c, out, n, t + 1.4, 3000, 1500, 0.6, 1.7, 0.14, 0.4); } },
+  // the great dune: a hum under the hearing's edge, and its crest running off in the wind
+  'crest-smokes': { level: 0.044, reach: 10, gap: 4, long: 3.4, takes: 2, play(c, out, t, n, hard, take) { const f = [87.3, 98][take]; [1, 1.012, 2].forEach((k, i) => pipe(c, out, t, [f * k * 0.98, f * k, f * k * 0.97], 2.9, [0.5, 0.4, 0.12][i])); hiss(c, out, n, t + 0.4, 2600, 4200, 0.7, 2.6, 0.16, 1.3); } },
+  // the eaten sandstone: wind across one hole after another, a horn on a coast where there are no ships
+  'comb-horn': { level: 0.042, reach: 12, gap: 4, long: 3.8, takes: 3, play(c, out, t, n, hard, take) { const f = [174.6, 155.6, 196][take]; pipe(c, out, t, [f * 0.985, f, f * 0.99], 2.2, 0.5); pipe(c, out, t + 0.05, [f * 1.497, f * 1.5, f * 1.49], 1.9, 0.12); hiss(c, out, n, t, f * 2, f * 2.1, 7, 2.2, 0.9, 0.7); const low = f * 0.749; pipe(c, out, t + 1.9, [low, low * 1.005, low * 0.985], 1.8, 0.36); hiss(c, out, n, t + 1.9, low * 2, low * 2, 7, 1.7, 0.6, 0.5); } },
 };
 
 // What fights here has its own, put into SOUNDS under its own name
