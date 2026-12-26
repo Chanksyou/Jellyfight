@@ -11,9 +11,9 @@ const list = (jelly, n, top = 50000, extra = {}) => Array.from({ length: n }, (_
 
 // What the Worker answers for each tab (see its top-of-file note): me is 'me'
 export const fixture = () => ({
-  champions: { season: 1, tab: 'champions', mine: null, top: TYPES.map((t, i) => row(i, t, 40000 + i * 1000, t === 'ice' ? { id: 'me', name: 'Chan', clean: 3 } : { won: i % 2 === 0, acts: 3 })) },
-  all: { season: 1, tab: 'all', mine: { ...row(0, 'ice', 57300, { id: 'me', name: 'Chan', clean: 3 }), place: 1 }, top: [row(0, 'ice', 57300, { id: 'me', name: 'Chan', clean: 3 }), row(1, 'normal', 55120, { clean: 1 }), row(2, 'fire', 48200, { won: false, acts: 4 })] },
-  ice: { season: 1, tab: 'ice', mine: { ...row(0, 'ice', 57300, { id: 'me', name: 'Chan', clean: 3 }), place: 1 }, top: [row(0, 'ice', 57300, { id: 'me', name: 'Chan', clean: 3 }), row(1, 'ice', 55120, { clean: 1 }), row(2, 'ice', 48200, { won: false, acts: 4 }), row(3, 'ice', 37900, { won: false, acts: 3 }), row(4, 'ice', 24650, { won: false, acts: 2 })] },
+  champions: { season: 1, tab: 'champions', mine: null, top: TYPES.map((t, i) => row(i, t, 40000 + i * 1000, t === 'ice' ? { id: 'me', name: 'Chan', clean: 3 } : { won: i % 2 === 0, acts: 3, world: i % 2 ? 'light' : 'apartment' })) },
+  all: { season: 1, tab: 'all', mine: { ...row(0, 'ice', 57300, { id: 'me', name: 'Chan', clean: 3 }), place: 1 }, top: [row(0, 'ice', 57300, { id: 'me', name: 'Chan', clean: 3 }), row(1, 'normal', 55120, { clean: 1, world: 'light' }), row(2, 'fire', 48200, { won: false, acts: 4, world: 'apartment' })] },
+  ice: { season: 1, tab: 'ice', mine: { ...row(0, 'ice', 57300, { id: 'me', name: 'Chan', clean: 3 }), place: 1 }, top: [row(0, 'ice', 57300, { id: 'me', name: 'Chan', clean: 3 }), row(1, 'ice', 55120, { clean: 1, world: 'light' }), row(2, 'ice', 48200, { won: false, acts: 4 }), row(3, 'ice', 37900, { won: false, acts: 3 }), row(4, 'ice', 24650, { won: false, acts: 2 })] },
   fire: { season: 1, tab: 'fire', mine: null, top: list('fire', 3, 41000) },
   lightning: { season: 1, tab: 'lightning', mine: null, top: list('lightning', 10, 52000) },
   normal: { season: 1, tab: 'normal', mine: null, top: [] },
@@ -170,7 +170,25 @@ story('board/past-seasons-keep-the-old-champions', {
   },
 });
 
-// --- Deep End runs on the one leaderboard (worker/index.js all_board reads board and deep_board together)
+story('board/each-score-names-its-world', {
+  about: 'Every score on the board says which world it was made in, on its own line and never cut short: Again, Little Light or Escape the Apartment, on Champions, All and a jelly type\'s tab. A score with no world (from before there were two) is the apartment\'s, and an empty row names none.',
+  setup() { fresh({ elites: false }); },
+  async play() {
+    return withBoard(fixture(), async ({ run }) => {
+      const worlds = () => [...modal().querySelectorAll('.jf-who')].map((e) => { const w = e.querySelector('.jf-world'); return w ? w.textContent : '-'; }).join('|');
+      const A = 'Escape the Apartment', L = 'Again, Little Light';
+      run.showBoard(() => {}); await wait(150);
+      const champions = worlds(), uncut = () => [...modal().querySelectorAll('.jf-world')].every((e) => e.scrollWidth <= e.clientWidth + 1), champWhole = uncut();
+      tabBtn('all').click(); await wait(150);
+      const all = worlds();
+      tabBtn('ice').click(); await wait(150);
+      const ice = worlds(), whole = champWhole && uncut();
+      return ok(champions === [A, L, A, A, A, L, A, '-', '-', '-', '-'].join('|') && all === [A, L, A].join('|') && ice === [A, L, A, A, A].join('|') && whole, { champions, all, ice, whole });
+    });
+  },
+});
+
+// --- Deep End runs on the one leaderboard (worker/index.js world_board reads board and deep_board together)
 const deepFixture = () => { const f = fixture(), deepRow = row(0, 'fire', 62000, { depth: 18, name: 'Abyss' }), low = row(1, 'normal', 30000, { depth: 4, won: false, acts: 3 });
   return { ...f, all: { ...f.all, top: [deepRow, ...f.all.top] }, champions: { ...f.champions, top: [deepRow, low, ...f.champions.top.filter((r) => r.jelly !== 'fire' && r.jelly !== 'normal')] } }; };
 const buttonsText = () => [...modal().querySelectorAll('.btns button')].map((b) => b.textContent.trim());

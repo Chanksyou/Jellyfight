@@ -6,6 +6,7 @@ import { ARENA } from './farbell-tide.js';
 import { LOOK } from './look.js';
 import { juice } from './juice.js';
 import { INSIDE, Inner } from './farbell-inside.js';
+import { HOME } from './farbell-home.js';
 
 const { sin, cos, hypot, max, min, exp, atan2, acos, abs, ceil, sqrt, PI } = Math, clamp = (x) => max(0, min(1, x)), smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 const V = () => new THREE.Vector3(), _a = V(), _b = V(), _h = V(), turn = (a) => atan2(sin(a), cos(a));
@@ -20,7 +21,7 @@ const OUTCOMES = { struck: 'ends', missed: 'spit' };
 
 export { Inner };
 export const LAST = {
-  ...INSIDE,
+  ...INSIDE, ...HOME,
   // ---------------------------------------------------------------- its body
   // its fury, 0..1: how much of this last part's Health is gone. All it does is that much quicker and wilder, and it comes apart
   fury() { const S = this.def.skills; return this.part < 3 ? 0 : clamp(1 - (this.hp / this.maxHp - S.swallow.at) / (S.stands.at * 0.93 - S.swallow.at)); },
@@ -182,7 +183,7 @@ export const LAST = {
 
   // It ends small, and quiet. The water lets go of what it held: they come up out of the Well and go out over the sea, away from the land. From the land the Elderbell calls, slow;
   // the first soldier looks back once, and goes after them, the last of all. And the sun, which it had kept down all this while, comes up
-  // (the later way out, the jelly's own, starts where this stops: `S.time` s on the sea is home, the day is whole and the flat is open to the dawn side)
+  // Then it is the jelly's turn (farbell-home.js `sails`), from `S.time` s on: the sea is home, the day is whole and the flat is open to the dawn side
   ends(dt, P) {
     const S = this.skill('ends'), M = this.model, W = M.want, G = this.to3, t = this.st, J = this.player, A = this.A, { toDawn } = this.tide, sea = atan2(toDawn.x, toDawn.z); if (this.was === 0) {
       this.hp = 0; this.dead = true; this.clearWarnings(); this.waves.clear(); for (const s of this.shots) this.fx.free(s.m); this.shots.length = 0; this.bites.length = 0; M.at.copy(this.core).y -= 0.06; this.fx.impact(this.core, LOOK.color('farbell-ivory', '#fff1d6'), 0.2, 40); juice.feel('launched'); this.say('end'); this.let_out(); this.S3.torn = 1;
@@ -191,6 +192,7 @@ export const LAST = {
       this.selves.list.forEach((s, i) => { s.to = 1; s.out = false; s.go = null; s.fly = 0; s.turnsAt = S.loose + 0.35 * i; });
     }
     Object.assign(G, { x: 0, torn: 1, burn: 0, hot: 0, lean: 0 }); this.inner.go(this, 1 - smooth(0.2, 1.8, t), 0); if (J.velocity && t < 2.5) J.velocity.y = max(J.velocity.y, -0.35);
+    if (t >= S.time) { this.sea.frees(t - S.loose + 0.01); this.tide.back(1); this.daybreak(1); this.sails(dt, P); return; }
     // it comes down, its own size; looks at the jelly; hears the land, looks back at it; and is gone after the others
     const down = smooth(0.2, 2.2, t), going = smooth(S.leaves, S.leaves + 0.9, t), up = max(0, t - S.leaves - 0.5), back = t > S.hears && t < S.hears + 1.7;
     if (!up) M.at.lerpVectors(A.from, A.falls, down).y = A.from.y + (this.y0 - A.from.y) * down; else { M.at.y += (0.10 + 0.16 * smooth(0, 1.5, up)) * dt; const v = S.drift * smooth(0, 4, up); M.at.x += toDawn.x * v * dt; M.at.z += toDawn.z * v * dt; }

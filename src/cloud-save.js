@@ -99,7 +99,7 @@ function joinKey(k, a, b, cost) {
     }
     return JSON.stringify(o);
   }
-  if (k === 'jellyrun.act1deaths' && typeof x === 'number' && typeof y === 'number') return String(Math.max(x, y));
+  if ((k === 'jellyrun.act1deaths' || k === 'jellyrun.homes') && typeof x === 'number' && typeof y === 'number') return String(Math.max(x, y));
   if (isObj(x) && isObj(y) || Array.isArray(x) && Array.isArray(y)) return JSON.stringify(joinValue(x, y));   // Treasure book, Achievements, feats
   return a;
 }
