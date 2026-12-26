@@ -241,7 +241,7 @@ class Mire {
   sour(x, z) { return this.deep(x, z) > 0 ? smooth(SPILL - 0.12, SPILL + 0.12, this.land.sour(x, z) * (1 - this.uniforms.uFall.value.y)) : 0; }
 
   makeStage() {
-    const { at, slope, shore } = this.land, spots = [], random = this.random, { music, track } = STAGE2, { id, duration, clock, treasures, toughness, power, xpMult, eliteHp } = STAGE1, { start } = this;
+    const { at, slope, shore } = this.land, spots = [], random = this.random, { music, track, toughness, eliteHp } = STAGE2, { id, duration, clock, treasures, power, xpMult } = STAGE1, { start } = this;
     const flat = (x, z) => { for (let i = 0; i < 8; i++) if (Math.abs(at(x + Math.cos(i * TAU / 8) * 0.05, z + Math.sin(i * TAU / 8) * 0.05) - at(x, z)) > 0.014) return false; return true; };
     for (let t = 0; t < 9000 && spots.length < 16; t++) {
       const x = (random() * 2 - 1) * (PLAY - 0.2), z = (random() * 2 - 1) * (PLAY - 0.2);
@@ -255,7 +255,7 @@ class Mire {
       wading: (p) => { const d = this.deep(p.x, p.z); return (d > 0.012 && p.y < this.level(p.x, p.z) - 0.008 && this.sour(p.x, p.z) < 0.3) || (d <= 0 && at(p.x, p.z) > 0 && this.land.water(p.x, p.z) > 0.012); },   // slower in clean water; never in sour, which hurts instead
       downstream: () => 0,                 // still water carries nobody (run.js)
       bed: 'mire', hears: (p) => this.hears(p),   // its own sound (ambience.js)
-      night: 2,                            // act 2's bugs come out here, at this stage's own `toughness` (run.js nightOf)
+      night: 2,                            // act 2's bugs come out here, at act 2's Health (`toughness`; run.js nightOf)
       ground: at, hills: at,   // (hills: what the camera looks over, camera.js)
       tick: (run, dt) => { this.hush.tick(run); this.hazards.tick(run, dt); }, shun: (x, z) => this.hazards.shun(x, z),   // what it does to whoever is in it, and where bugs won't go (run.js, bug-nav.js)
       start: [start.x, at(start.x, start.z) + 0.002, start.z], face: Math.atan2(-start.x, -start.z),   // on the shelf, the whole bog before it

@@ -187,6 +187,9 @@ boss "encore" name="The Encore" icon="🎧" hp=18000 contact=0 {
     }
 }
 
+// The new world's four Bosses climb in Health act by act as the apartment's do once their act's bossHp is on
+// (960, 2400, 8000, 36000), 1 : 2.5 : 8.3 : 37.5 from the Tanglecrown's 1400. Theirs is all here: no bossHp on top.
+
 // The Tanglecrown: the test jungle's Boss (?jungle=1), a constrictor grown out of strangler fig (src/tanglecrown.js), fought
 // in its Hollow under the Elderbell (src/jungle-hollow.js). test=#true: it lives only in the test world, so no book lists it.
 boss "tanglecrown" name="The Tanglecrown" icon="🐍" hp=1400 contact=0 test=#true tip="It strikes more than once. After the last one its fangs stick in the soil: hit it while it pulls free." proof="tanglecrown/strike-sticks-its-fangs" {
@@ -219,7 +222,7 @@ boss "tanglecrown" name="The Tanglecrown" icon="🐍" hp=1400 contact=0 test=#tr
 }
 
 // The Underbell: the Sourmere's Boss (?mire=1), a jelly as old as the Elderbell (src/underbell.js). test=#true: it lives only in the test world, so no book lists it.
-boss "underbell" name="The Underbell" icon="🔔" hp=1400 contact=0 test=#true tip="Everything she lets out, she takes back. A glowing root holds you still when she pulls." proof="mire/underbell-arrives" {
+boss "underbell" name="The Underbell" icon="🔔" hp=3500 contact=0 test=#true tip="Everything she lets out, she takes back. A glowing root holds you still when she pulls." proof="mire/underbell-arrives" {
     // how long one breath of hers is (s) in each part of the fight: every attack goes out on the first half of it and comes home on the second
     breath  first=6 second=5 third=4
     // the water she breathes carries the jelly at `speed` m/s (it swims at 0.42), out and in; how far from her middle it can go while she hangs (`bank`)
@@ -256,13 +259,13 @@ boss "underbell" name="The Underbell" icon="🔔" hp=1400 contact=0 test=#true t
     // `time` s, the water pulling `pull` times as hard, and every arm snaps shut on a disc `middle` m round
     held    at=0.1 hush=3 time=1.9 count=26 kept=3 edge=0.76 home=0.62 speed=0.5 pull=2.6 shown=1.2 middle=0.26 swim=1.5 trail=0.35 warn=0.1 wide=0.04 dmg=8 keptDmg=5 knock=0.8
     // at the start of the second and third parts `count` bugs come walking from `from` m out, asleep, at `pace` of their speed; each that gets within `near` m heals her by `heal` of her Health
-    sleepers count=8 from=2.2 pace=0.35 near=0.2 heal=0.01 tough=1
+    sleepers count=8 from=2.2 pace=0.35 near=0.2 heal=0.01 tough=2
     // beaten: still for `still` s, then a beat of the Elderbell's every `beat` s
     home    still=1.9 beat=1.5
 }
 
 // The Stillclaw: the Paleshore's Boss (?shore=1), a crab as old as the shore (src/stillclaw.js). test=#true: it lives only in the test world, so no book lists it.
-boss "stillclaw" name="The Stillclaw" icon="🦀" hp=1400 contact=0 test=#true tip="What it puts down, stays. Bait its charge to break the walls." proof="shore/stillclaw-arrives" {
+boss "stillclaw" name="The Stillclaw" icon="🦀" hp=11700 contact=0 test=#true tip="What it puts down, stays. Bait its charge to break the walls." proof="shore/stillclaw-arrives" {
     // `most` pieces of salt stand at once: over that, the oldest crumbles
     salt    most=6
     // it shows itself for `start` s before the first attack. Between two attacks it stands dead still, bursts round the jelly, or makes as if to strike: `still` s is one stillness in the first part (shorter
@@ -280,7 +283,7 @@ boss "stillclaw" name="The Stillclaw" icon="🦀" hp=1400 contact=0 test=#true t
     flick   windup=1.1 lock=0.4 falls=0.12 width=0.16 height=0.24 least=0.3 speed=2.8 dmg=6 knock=1.0 rest=0.35
     // Sidle: it rocks `back` m back and runs across the pan at `speed` m/s along a lane `width` m wide. In the second part it may turn and come back, in the third once or twice, wound up `again` s each time.
     // If it broke a wall it lies on its back for `tripped` s, else it is out of breath for `bare` s, and `tired` more for each time it came back
-    sidle   windup=1.35 lock=0.95 width=0.62 height=0.3 back=0.14 speed=2.7 again=1.25 dmg=9 knock=1.4 tripped=2.1 bare=0.45 tired=0.35 bugDmg=60
+    sidle   windup=1.35 lock=0.95 width=0.62 height=0.3 back=0.14 speed=2.7 again=1.25 dmg=9 knock=1.4 tripped=2.1 bare=0.45 tired=0.35 bugDmg=225
     // Growl: every piece bursts, `past` m beyond itself all round (a stump `least` m more), one every `apart` s, nearest first
     growl   windup=1.35 past=0.1 least=0.03 apart=0.09 height=0.3 dmg=6 knock=0.9 rest=0.25
     // Gate: both claws swing in over `half` rad to either side, `reach` m out, in `shuts` s, `height` m high: hop it; a wall `bent` rad to either side stands there, and they are stuck `stay` s
@@ -301,7 +304,7 @@ boss "stillclaw" name="The Stillclaw" icon="🦀" hp=1400 contact=0 test=#true t
     wear    at=0.65 time=2.4
     grip    at=0.3 time=2.3
     // at each of these shares of its Health bugs climb in from all sides, `tough` Health each, in shells of salt that take the first hit
-    swarm   first=0.75 second=0.45 third=0.2 roach=5 mantis=3 tough=26
+    swarm   first=0.75 second=0.45 third=0.2 roach=5 mantis=3 tough=98
     // The jellies it wears: three of the six below, dealt anew each fight, lit from the second part on. Each has `hp` of its Health; one of them starts its attack `every` s
     // (the first after `first`; `faster` of that in the third part; `fewer` times as long for each one broken)
     worn    hp=0.07 every=1.9 first=0.8 faster=0.95 fewer=1.2
@@ -320,7 +323,7 @@ boss "stillclaw" name="The Stillclaw" icon="🦀" hp=1400 contact=0 test=#true t
 }
 
 // The Farbell: the Boss of the Morrowstrand (?coast=1; src/farbell.js). Every number is a first guess. `windup` is how long its ribs fill before it does it, `rest` how long it is spent after
-boss "farbell" name="The Farbell" icon="🔔" hp=1400 contact=0 test=#true tip="It does what you do. Look down: the wet sand shows you where it is." proof="coast/farbell-meets-you-over-the-light" {
+boss "farbell" name="The Farbell" icon="🔔" hp=52500 contact=0 test=#true tip="It does what you do. Look down: the wet sand shows you where it is." proof="coast/farbell-meets-you-over-the-light" {
     // it stands `start` s before the first attack. Between two attacks it is across the Well from the jelly for `one`, `two` or `three` s (by part), as far out as the jelly but `near`..`far` m, `speed` m/s at most.
     // In the last part it winds up `quicker` times as long (half of that sooner in the second)
     rest    start=1.0 one=0.75 two=0.5 three=0.9 near=0.6 far=1.6 speed=0.75 quicker=0.85

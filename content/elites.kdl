@@ -11,6 +11,9 @@
 // starts them anyway, wherever you are on its ground (the Controller's console props were safe spots, and the
 // ledges round the Shellwarden's heap).
 
+// The new world's Elites (test=#true) climb in Health act by act as the apartment's do, 1 : 4 : 9 : 16
+// once their act's eliteHp (src/stage1.js to stage4.js) is on: about 240, 960, 2160 and 3840.
+
 pace recover=1 tempo=1.4
 
 elite "controller" name="The Controller" icon="🎮" hp=250 aggro=1.1 step=0.2 sight=#false tip="The Controller marks its floor shapes with a Warning first. Step out of a shape before it fills, or jump it." proof="elites/controller-shapes-hit-and-can-be-dodged" {
@@ -211,7 +214,7 @@ elite "veilcrane" name="The Veilcrane" icon="🦢" hp=300 aggro=1.25 angry=0.65 
 //          over an edge, and its jaws stick in the mud for stuck= s (angry: angryStuck=): nothing comes, hit it. angry: it
 //          lunges angryLunges= times, whipping round to you in again= s between; only the last one sticks
 // settle= is how long each takes to come to rest, rest= the breath before the next
-elite "barrowback" name="The Barrowback" icon="🐢" hp=320 aggro=1.2 angry=0.65 test=#true tip="When the Barrowback goes still, mouth open, leave the lane. Hit it while its jaws are stuck." proof="mire/barrowback-lure-sticks-its-jaws" {
+elite "barrowback" name="The Barrowback" icon="🐢" hp=495 aggro=1.2 angry=0.65 test=#true tip="When the Barrowback goes still, mouth open, leave the lane. Hit it while its jaws are stuck." proof="mire/barrowback-lure-sticks-its-jaws" {
     snap dmg=5 snaps=2 angrySnaps=3 windup=0.46 angryWindup=0.38 again=0.85 lock=0.6 strike=0.07 settle=0.35 reach=0.4 half=0.34 knock=1.0 rest=0.3
     heave dmg=4 slams=2 angrySlams=3 windup=0.42 again=0.6 rise=0.3 hang=0.15 drop=0.12 settle=0.45 radius=0.36 grow=1.35 height=0.07 knock=1.1 rest=0.3
     spit dmg=3 spits=3 angrySpits=4 windup=0.75 every=0.45 lock=0.7 lead=0.6 flight=0.5 radius=0.11 reach=1.1 knock=0.6 settle=0.25 rest=0.3
@@ -232,7 +235,7 @@ elite "barrowback" name="The Barrowback" icon="🐢" hp=320 aggro=1.2 angry=0.65
 //   shake:   close, but not in front (or in front, right after bites). For windup= s it winds up, then shakes out waves= rings of salt beads (angryWaves=), every= s
 //            apart: outers= domes outer= m out, then inners= inner= m out. Each dome is radius= wide, height= tall, and shows tell= s
 // settle= is how long each takes to come to rest, rest= the breath before the next
-elite "wrackhound" name="The Wrackhound" icon="🐺" hp=340 aggro=1.2 angry=0.65 test=#true tip="Watch the floor, not the Wrackhound. Its reflection runs first. Hit it when its feet slip." proof="shore/wrackhound-third-run-slips" {
+elite "wrackhound" name="The Wrackhound" icon="🐺" hp=990 aggro=1.2 angry=0.65 test=#true tip="Watch the floor, not the Wrackhound. Its reflection runs first. Hit it when its feet slip." proof="shore/wrackhound-third-run-slips" {
     forerun dmg=5 windup=0.55 angryWindup=0.45 lock=0.8 ahead=0.42 angryAhead=0.36 every=0.62 again=0.05 speed=3.4 length=1.0 short=0.35 past=0.3 width=0.17 height=0.14 pack=3 slip=2.0 angrySlip=1.7 slide=0.14 knock=1.2 rest=0.35
     bites dmg=3 bites=3 angryBites=4 windup=0.5 angryWindup=0.4 again=0.8 lock=0.6 strike=0.08 step=0.07 turn=1.5 reach=0.36 half=0.5 last=1.3 settle=0.3 knock=0.9 rest=0.3
     shake dmg=2 windup=0.7 tell=0.6 every=0.5 outer=0.62 inner=0.33 outers=10 inners=6 radius=0.115 height=0.1 waves=2 angryWaves=3 settle=0.4 knock=0.6 rest=0.3
@@ -250,7 +253,7 @@ elite "wrackhound" name="The Wrackhound" icon="🐺" hp=340 aggro=1.2 angry=0.65
 //   clap:   within near= in front. It rears for windup= s (angryWindup=), turning to you until lock= of it, and claps over the
 //           half circle before it, radius= out and height= high
 // settle= is how long it takes to come to rest, rest= the breath before the next
-elite "gloamwing" name="The Gloamwing" icon="🦋" hp=300 aggro=1.25 angry=0.65 test=#true tip="When the Gloamwing's circle stops following you, leave it. Hit it while it lies dazed." proof="mire/gloamwing-a-missed-dive-dazes-it" {
+elite "gloamwing" name="The Gloamwing" icon="🦋" hp=465 aggro=1.25 angry=0.65 test=#true tip="When the Gloamwing's circle stops following you, leave it. Hit it while it lies dazed." proof="mire/gloamwing-a-missed-dive-dazes-it" {
     circle dmg=2 secs=3.3 angrySecs=2.8 from=0.46 to=0.32 angryTo=0.28 pace=1.75 angryPace=2.05 dart=0.38 hang=0.5 follow=1.8 first=0.06 every=0.1 fuse=0.7 radius=0.1 knock=0.4
     dive dmg=6 dives=1 angryDives=3 windup=0.95 angryWindup=0.8 again=0.75 lock=0.5 strike=0.18 high=0.35 back=0.2 radius=0.16 knock=1.2 daze=2.1 angryDaze=1.6 tumble=0.8 rest=0.2
     clap dmg=4 near=0.34 windup=0.62 angryWindup=0.5 lock=0.65 strike=0.1 radius=0.37 height=0.12 settle=0.5 knock=1.4 rest=0.25
@@ -268,7 +271,7 @@ elite "gloamwing" name="The Gloamwing" icon="🦋" hp=300 aggro=1.25 angry=0.65 
 //   vigil:  every third. She runs a ring round you in lap= s (angry: angryLap=) while a dome of radius= fills, and lights it:
 //           everything inside goes up. It takes all her flames: she lies spent for spent= s (angry: angrySpent=): hit her
 // settle= is how long each takes to come to rest, rest= the breath before the next
-elite "wickmother" name="The Wickmother" icon="🕯️" hp=310 aggro=1.2 angry=0.65 test=#true tip="Leave the Wickmother's ring before she closes it. Hit her while her flames are out." proof="mire/wickmother-vigil-leaves-her-spent" {
+elite "wickmother" name="The Wickmother" icon="🕯️" hp=480 aggro=1.2 angry=0.65 test=#true tip="Leave the Wickmother's ring before she closes it. Hit her while her flames are out." proof="mire/wickmother-vigil-leaves-her-spent" {
     wick dmg=4 gather=0.35 walk=1.5 angryWalk=1.9 speed=0.68 angrySpeed=1.2 turn=3 pass=0.1 width=0.25 height=0.1 run=0.3 burn=0.45 settle=0.25 knock=0.8 rest=0.2
     breath dmg=5 windup=0.87 angryWindup=0.65 lock=0.4 reach=0.5 half=0.56 burn=0.4 settle=0.25 knock=1.1 rest=0.2
     toss dmg=3 throws=2 angryThrows=3 windup=0.8 every=0.6 lock=0.7 flight=0.55 radius=0.13 reach=1.0 settle=0.2 knock=0.7 rest=0.2
@@ -287,7 +290,7 @@ elite "wickmother" name="The Wickmother" icon="🕯️" hp=310 aggro=1.2 angry=0
 //           it for dmg=; second= s later it hits the same spot again, grow= times as wide, for dmg2=. doubles= places (angry:
 //           angryDoubles=, each next one again= as long). Then its hammer is stuck for stuck= s (angry: angryStuck=): hit it
 // settle= is how long each takes to come to rest, rest= the breath before the next
-elite "saltwright" name="The Saltwright" icon="🔨" hp=330 aggro=1.25 angry=0.65 test=#true tip="The Saltwright hits the same spot twice, then its hammer sticks. Hit it while it's stuck." proof="shore/saltwright-the-second-hit-sticks" {
+elite "saltwright" name="The Saltwright" icon="🔨" hp=960 aggro=1.25 angry=0.65 test=#true tip="The Saltwright hits the same spot twice, then its hammer sticks. Hit it while it's stuck." proof="shore/saltwright-the-second-hit-sticks" {
     jabs dmg=3 blows=3 angryBlows=3 windup=0.55 every=0.38 angryEvery=0.56 lock=0.3 lead=2.4 apart=0.42 start=0.1 width=0.13 length=0.66 height=0.14 press=0.22 knock=0.6 settle=0.3 rest=0.2
     lift dmg=4 lifts=3 windup=0.6 every=0.6 fuse=0.8 run=0.35 up=0.13 air=0.42 height=0.12 launch=1.1 knock=0.7 settle=0.5 rest=0.2
     twice dmg=4 dmg2=6 doubles=1 angryDoubles=2 windup=0.9 angryWindup=0.8 again=1 lock=0.4 second=0.52 radius=0.16 grow=1.3 dart=0.42 knock=1.1 settle=0.22 stuck=2.0 angryStuck=1.6
@@ -343,7 +346,7 @@ elite "loomwalker" name="The Loomwalker" icon="🕷️" hp=300 aggro=1.25 angry=
 //   cloak: she gathers for gather= s while a circle radius= wide follows you, as far as leap= from her and never off her ground; it stops, she bunches
 //          up for bunch= s, and leaps high= up; air= s later she lands on it, the last drop= s a fall. Angry: angryLeaps= times, gathering for again= s
 // settle= is how long each takes to come to rest, rest= the breath before the next
-elite "shellwarden" name="The Shellwarden" icon="🐙" hp=320 aggro=1.25 angry=0.65 sight=#false test=#true tip="Step in behind each arm the Shellwarden slams, and jump the ripples. Hit her while all eight are stuck." proof="shore/shellwarden-long-reach-leaves-her-stuck" {
+elite "shellwarden" name="The Shellwarden" icon="🐙" hp=930 aggro=1.25 angry=0.65 sight=#false test=#true tip="Step in behind each arm the Shellwarden slams, and jump the ripples. Hit her while all eight are stuck." proof="shore/shellwarden-long-reach-leaves-her-stuck" {
     reach dmg=4 windup=0.95 rear=0.45 warn=0.75 every=0.14 ahead=2 laps=1 longLaps=2 angryLaps=2 angryLongLaps=3 again=0.25 angryAgain=0.5 lie=0.16 width=0.16 height=0.2 reach=0.52 gap=0.5 knock=0.5 ripple=1.25 rippleDmg=3 rippleSpeed=1.1 rippleHeight=0.055 rippleKnock=0.5 settle=0.3 stuck=2.0 angryStuck=1.6 rest=0.25
     shell dmg=4 dragDmg=3 throws=1 angryThrows=2 every=0.7 pick=0.34 windup=0.85 lock=0.6 flight=0.5 radius=0.13 reach=0.74 wait=0.7 drag=0.36 width=0.16 height=0.1 stow=0.6 knock=0.7 dragKnock=0.6 settle=0.3 rest=0.3
     cloak dmg=6 leaps=1 angryLeaps=2 gather=0.4 again=0.35 bunch=0.45 air=0.9 drop=0.16 high=0.36 leap=0.75 radius=0.32 knock=1.3 settle=0.5 rest=0.25
@@ -369,7 +372,7 @@ elite "shellwarden" name="The Shellwarden" icon="🐙" hp=320 aggro=1.25 angry=0
 //   daybreak:  from back= away it opens its jaws at a cone reach= long, half= rad to each side, that follows you until lock=. Then it pours the dawn from one side of it to the other in
 //              sweep= s, sweeps= times, turning about in turn= s: a line of light width= wide and height= high. One jump clears both sweeps; it never
 //              hits outside the cone. Angry, in place of the undertow
-elite "nightmantle" name="The Nightmantle" icon="🌌" hp=400 aggro=1.4 angry=0.65 sight=#false test=#true tip="Lead the Nightmantle's leap to the crest of its dune, and step out. Hit it while it lies stranded." proof="coast/nightmantle-a-missed-breach-strands-it" {
+elite "nightmantle" name="The Nightmantle" icon="🌌" hp=970 aggro=1.4 angry=0.65 sight=#false test=#true tip="Lead the Nightmantle's leap to the crest of its dune, and step out. Hit it while it lies stranded." proof="coast/nightmantle-a-missed-breach-strands-it" {
     furrow dmg=5 windup=1.0 angryWindup=0.8 again=0.75 lock=0.55 passes=2 angryPasses=3 back=0.46 length=1.15 width=0.15 side=0.28 height=0.08 run=0.38 settle=0.4 knock=0.8 rest=0.2
     fold dmg=6 windup=0.9 angryWindup=0.85 again=0.8 angryClaps=2 lock=0.35 strike=0.12 height=0.3 high=0.42 settle=0.6 knock=1.0 rest=0.2
     breach dmg=8 waveDmg=4 windup=1.35 angryWindup=1.25 again=1.25 apart=0.55 lock=0.2 high=0.55 back=0.3 fall=0.34 radius=0.34 knock=1.4 reach=1.05 speed=0.8 wave=0.05 brow=0.4 strand=2.0 angryStrand=1.7 buried=3.0 rest=0.1
@@ -391,7 +394,7 @@ elite "nightmantle" name="The Nightmantle" icon="🌌" hp=400 aggro=1.4 angry=0.
 //           first. Hits from within same= m of each other come up as one, radius= times the root of how many (at most widest=), for dmg= and more= for each further one (at most most=); no more
 //           than circles= in all. Then open= s with its crest dark, when nothing is kept
 //   climb:  angry only. run= m/s to the nearest edge, under= s out of sight, up over the edge nearest you, and windup= s later it lands on you, as a leap does
-elite "holdfast" name="The Holdfast" icon="🦎" hp=340 aggro=1.7 angry=0.65 sight=#false test=#true tip="The Holdfast gives back every hit you land. Keep moving, then attack while its crest is dark." proof="coast/holdfast-gives-every-hit-back" {
+elite "holdfast" name="The Holdfast" icon="🦎" hp=820 aggro=1.7 angry=0.65 sight=#false test=#true tip="The Holdfast gives back every hit you land. Keep moving, then attack while its crest is dark." proof="coast/holdfast-gives-every-hit-back" {
     leap dmg=5 windup=0.95 again=0.88 times=2 angryTimes=3 lock=0.35 fly=0.32 radius=0.21 reach=1.6 crack=5 knock=0.9 link=0.14 settle=0.35 rest=0.3
     bite dmg=5 windup=0.72 again=0.68 times=1 angryTimes=2 lock=0.1 length=0.44 half=0.5 knock=0.8 link=0.12 settle=0.3 rest=0.3
     butt dmg=5 windup=0.85 again=0.78 times=2 angryTimes=3 lock=0.3 width=0.36 height=0.15 length=1.7 speed=3.0 knock=1.3 stun=1.2 link=0.12 settle=0.35 rest=0.3
@@ -417,7 +420,7 @@ elite "holdfast" name="The Holdfast" icon="🦎" hp=340 aggro=1.7 angry=0.65 sig
 //            quillSpeed= m/s (quillDmg=, once)
 //   lash:    his tail cracks down over his head times= times (angryTimes=), every= s apart, each on a lane length= by width= laid where you stand when its wind-up begins; he throws himself lunge= m down it as it lands
 // settle= is how long each takes to come to rest, rest= the breath before the next
-elite "broodkeeper" name="The Broodkeeper" icon="🌿" hp=450 aggro=1.5 angry=0.65 sight=#false test=#true tip="Hit the Broodkeeper while he counts his eggs. When he hides, hit the weed that sways late." proof="coast/broodkeeper-whistle-leaves-him-counting" {
+elite "broodkeeper" name="The Broodkeeper" icon="🌿" hp=1090 aggro=1.5 angry=0.65 sight=#false test=#true tip="Hit the Broodkeeper while he counts his eggs. When he hides, hit the weed that sways late." proof="coast/broodkeeper-whistle-leaves-him-counting" {
     sip dmg=7 windup=0.65 again=0.85 lock=0.6 hold=0.42 pull=1.6 snap=0.55 lunge=0.42 length=2.2 width=0.18 height=0.12 knock=1.2 settle=0.55 rest=0.6 angryTimes=2
     whistle dmg=6 go=0.65 windup=0.7 every=0.5 length=2.2 width=0.2 height=0.14 slant=0.6 knock=1.0 settle=0.35 count=2.2 angryCount=1.7
     drift dmg=8 out=0.4 come=0.45 still=1.5 angryStill=1.0 windup=1.1 lock=0.2 near=0.55 reach=0.8 half=0.32 stun=1.0 times=1 angryTimes=3 knock=1.3 settle=0.5 rest=0.5

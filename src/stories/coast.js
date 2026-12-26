@@ -1,6 +1,7 @@
 // Stories: the Morrowstrand itself (src/coast.js, its land, swell, sea, sand and sky), played on coast number 7. Its parts have files of their own (./coast-*.js). Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 import { G, V, cameraOnHills, fresh, ok, record, sim, spawn, step, story, tp } from './kit.js';
 import { PLAYER } from '../events.js';
+import { CONTENT } from '../content.js';
 import { LOOK } from '../look.js';
 import { N, PLAY } from '../jungle-land.js';
 import { makeCoast } from '../coast-land.js';
@@ -19,6 +20,16 @@ story('coast/off-unless-asked', {
     const { run } = G(), read = ['', '?coast=1', '?coast=x', '?shore=1'].map((q) => readExperiments(q).coast);
     step(30); const kept = localStorage.getItem('jellyrun.run');
     return ok(read[0] === null && read[1] === 1 && read[2] === null && read[3] === null && run.dev && run.stage.spots.length >= 8 && kept === null, { read, dev: run.dev, spots: run.stage.spots.length, kept });
+  },
+});
+
+story('coast/health-is-act-4s', {
+  about: 'The Morrowstrand\'s bugs have the Health they have in the apartment\'s act 4, and its Elites and its Boss the Health their act is meant to have.',
+  coast: true,
+  setup() { fresh(); },
+  play() {
+    const { run } = G(), S = run.stage, elites = run.elites.list.map((e) => [e.kind, e.maxHp]);
+    return ok(S.night === 4 && S.toughness === 1 && elites.length === 3 && elites.every(([k, hp]) => hp === Math.round(CONTENT.elites[k].hp * 4)) && S.bossHp === undefined, { toughness: S.toughness, elites });
   },
 });
 

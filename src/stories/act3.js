@@ -609,6 +609,17 @@ act3('final-health-by-act',{
     return ok(JSON.stringify(got)===JSON.stringify(want),got);},
 });
 
+act3('new-world-health-climbs-like-the-apartment',{
+  about:'The new world\'s Bosses and Elites climb in Health from act to act as the apartment\'s do: Bosses 1 : 2.5 : 8.3 : 37.5, Elites 1 : 4 : 9 : 16 (each act\'s three on average).',setup(){},
+  play(){const E=CONTENT.elites,B=CONTENT.bosses,climb=(l)=>l.map((v)=>v/l[0]),avg=(l)=>l.reduce((a,b)=>a+b)/l.length;
+    const boss=(ids,k)=>climb(ids.map((id,i)=>B[id].hp*k[i])),elite=(acts)=>climb(acts.map((ids,i)=>avg(ids.map((id)=>E[id].hp))*STAGES[i].eliteHp));
+    const got={bosses:boss(['tanglecrown','underbell','stillclaw','farbell'],[1,1,1,1]),home:boss(['vacuum','clog','shark','encore'],[...STAGES.slice(0,3).map((s)=>s.bossHp),STAGES[3].stageDoor.to.bossHp]),
+      elites:elite([['veilcrane','loomwalker','lampback'],['barrowback','gloamwing','wickmother'],['wrackhound','saltwright','shellwarden'],['nightmantle','holdfast','broodkeeper']]),
+      homeElites:climb([['controller'],['soap'],['croc'],['bowl']].map(([id],i)=>E[id].hp*STAGES[i].eliteHp))};
+    const near=(a,b)=>a.every((v,i)=>Math.abs(v/b[i]-1)<.01);
+    return ok(near(got.bosses,got.home)&&near(got.elites,got.homeElites),got);},
+});
+
 act3('dust-drifts-in-the-moonlight', {
   readback: true,   // reads the picture back, so tests/run.mjs plays it before the stories that queue frames
   about: 'Dust drifts in the moonlight from the bedroom window (air-light.js, stage3.js motes): one draw of points that show only where the baked light grid says the moon comes through, so the room seen from the door shows some. Low graphics draws none; Reduce effects holds them still.',
