@@ -12,3 +12,19 @@ export function walker() {
     step(1);
   };
 }
+
+story('shore/the-first-minute-is-alive', {
+  about: 'A normal run on the Paleshore, its rivers asleep and its bugs coming, the jelly walking the roads for a minute: something harmless moves in the picture nearly all the time, most often two kinds at once, five kinds and more over the minute, and never four seconds without any.',
+  shore: true,
+  setup() { fresh({ waves: true }); },
+  play() {
+    const S = shore(), go = walker(), kinds = {}, asleep = S.awake.every((a) => a === 0); let looks = 0, moving = 0, two = 0, still = 0, longest = 0, most = 0;
+    for (let i = 0; i < 3600; i++) {
+      go(); if (i % 30) continue;
+      const there = S.living().filter((a) => a.moving), of = new Set(there.map((a) => a.kind)); looks++; for (const k of of) kinds[k] = (kinds[k] ?? 0) + 1;
+      if (there.length) { moving++; still = 0; } else longest = Math.max(longest, ++still); two += of.size > 1; most = Math.max(most, there.length);
+    }
+    const told = Object.fromEntries(Object.entries(kinds).map(([k, n]) => [k, `${Math.round(n / looks * 100)}%`]));
+    return ok(asleep && moving > looks * 0.9 && two > looks * 0.6 && Object.keys(kinds).length >= 5 && longest <= 8, { asleep, moving: Math.round(moving / looks * 100), two: Math.round(two / looks * 100), longest: longest * 0.5, most, told });
+  },
+});
