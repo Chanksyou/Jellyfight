@@ -200,6 +200,7 @@ import './stories/coast-sound.js';
 import './stories/coast-air.js';
 import './stories/coast-homes.js';
 import './stories/firefly-coast.js';
+import './stories/coast-sand-looks.js';
 // the Nightmantle's
 import './stories/nightmantle.js';
 // the Holdfast's
