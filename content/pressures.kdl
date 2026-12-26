@@ -119,25 +119,36 @@ pressure "bigFinish" name="Big Finish" icon="👑" text="Bosses have more Health
         boss-health 1.5
     }
 }
-// Bad Night: each rank adds the next act's Boss (in act order) to the Bosses fighting their
+// Bad Night: each rank adds the next act's Boss, the apartment's and the new world's, to the Bosses fighting their
 // bad-night block (content/bosses.kdl: only raised numbers, never a Warning or windup)
-pressure "badNight" name="Bad Night" icon="🌩️" text="The apartment's Bosses fight harder." {
-    rank depth=1 text="The Vacuum sends 6 flies in place of 4 and can raise its shield twice." short="Vacuum: 6 flies" next="Vacuum" {
+// The words stay vague on purpose (Chan, Dec 26): what gets harder is for players to find out.
+pressure "badNight" name="Bad Night" icon="🌩️" text="Bosses fight harder." {
+    rank depth=1 text="The act 1 Boss fights harder." short="Harder act 1 Boss" next="" {
         bad-night "vacuum"
+        bad-night "tanglecrown"
     }
-    rank depth=1 text="And the Clog leaps 4 times in place of 3 and combs 4 waves of hair in place of 3." short="+ Clog: 4 leaps, 4 combs" next="+ Clog" {
+    rank depth=1 text="The act 1 and 2 Bosses fight harder." short="Harder act 1-2 Bosses" next="" {
         bad-night "vacuum"
+        bad-night "tanglecrown"
         bad-night "clog"
+        bad-night "underbell"
     }
-    rank depth=1 text="And the Great White One dives 5 times in place of 4 and keeps up to 8 pools in place of 6." short="+ Shark: 5 dives, 8 pools" next="+ Shark" {
+    rank depth=1 text="The act 1 to 3 Bosses fight harder." short="Harder act 1-3 Bosses" next="" {
         bad-night "vacuum"
+        bad-night "tanglecrown"
         bad-night "clog"
+        bad-night "underbell"
         bad-night "shark"
+        bad-night "stillclaw"
     }
-    rank depth=1 text="And the Encore's silver DJ throws a Record every beat of his solo in place of every other beat." short="+ Encore: a Record a beat" next="+ Encore" {
+    rank depth=1 text="Every Boss fights harder." short="Every Boss harder" next="" {
         bad-night "vacuum"
+        bad-night "tanglecrown"
         bad-night "clog"
+        bad-night "underbell"
         bad-night "shark"
+        bad-night "stillclaw"
         bad-night "encore"
+        bad-night "farbell"
     }
 }

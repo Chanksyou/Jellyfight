@@ -123,9 +123,9 @@ const walks = (B, dt, until, most = 14) => {
   }
   out.hits = hits(log).map((h) => h.from.slice(10)); return out;
 };
-scStory('can-be-walked-out-of', 'A jelly that stands in the middle of every mark till it stops following, and then only walks, gets out of each blow of each attack, in every part of the fight, at 24, 30 and 60 frames a second. A wave it hops.', () => {
+scStory('can-be-walked-out-of', 'A jelly that stands in the middle of every mark till it stops following, and then only walks, gets out of each blow of each attack, in every part of the fight, at 24, 30 and 60 frames a second (of a Bad Night\'s seven thrown pieces, one may catch it). A wave it hops.', () => {
   const out = {}, bad = [];
-  for (const [name, part] of [['set', 1], ['set', 2], ['set', 3], ['sidle', 1], ['sidle', 3], ['growl', 2], ['gate', 2], ['leap', 2], ['leap', 3], ['over', 2], ['throwing', 3]]) for (const fps of [24, 30, 60]) { const B = startStill(name, { d: 0.95, a: 0.2, part }), r = out[name + part + '/' + fps] = walks(B, 1 / fps, () => B.state !== name); if (r.hits.length || !r.marks) bad.push(name + part + '/' + fps); }
+  for (const [name, part, night = ''] of [['set', 1], ['set', 2], ['set', 3], ['sidle', 1], ['sidle', 3], ['growl', 2], ['gate', 2], ['leap', 2], ['leap', 3], ['over', 2], ['throwing', 3], ['throwing', 3, ' on a Bad Night']]) for (const fps of [24, 30, 60]) { const B = startStill(name, { d: 0.95, a: 0.2, part, night }), r = out[name + part + night + '/' + fps] = walks(B, 1 / fps, () => B.state !== name); if (r.hits.length > (night ? 1 : 0) || !r.marks) bad.push(name + part + night + '/' + fps); }
   return ok(!bad.length, { bad, ...out });
 });
 

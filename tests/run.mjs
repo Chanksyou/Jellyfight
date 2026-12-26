@@ -246,6 +246,10 @@ if (shardArg) {
     else if (mine.has(j.P)) mine.get(j.P).names.push(...j.names);
     else mine.set(j.P, { P: j.P, names: [...j.names] });
   }
+  // A page's parts were dealt dearest first: put its stories back in the order src/stories.js loads them, which some depend on
+  // (coast/the-scenery-sits-back-from-a-fight passes only before a fight has been stepped on its page).
+  const at = new Map(all.map(([n], i) => [n, i]));
+  for (const j of mine.values()) j.names?.sort((a, b) => at.get(a) - at.get(b));
   jobs = [...mine.values()].map((j) => j.run ? j : pageJob(j));
 }
 jobs.sort((a, b) => (b.P === first) - (a.P === first));   // the listing page plays first, so two game pages are never open at once
