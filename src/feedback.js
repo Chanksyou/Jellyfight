@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { bus } from './events.js';
 import { juice } from './juice.js';
 import { sfx, queueKill, heardAt } from './sfx.js';
-import { GUTS } from './enemies.js';
+import { gutsOf } from './enemies.js';
 import { LOOK } from './look.js';
 
 let PRINT = null;   // the Prism kill's print of light (GlowPoints keep the colour object, so one shared)
@@ -63,7 +63,7 @@ export function showKill(fx, isBurning, { targetId, type, pos, floor: flyHeight,
     fx.splat(pos.clone().setY(floor), LOOK.color('beetle-scorch', '#2a1a12'), r * 1.6, 'scorch');
   }
   const big = r > 0.03;            // ant squads and mosquitoes land heavier than roaches
-  const gutsColor = (GUTS[type] || ['#d8c8a8'])[0];
+  const gutsColor = (gutsOf(type) || ['#d8c8a8'])[0];
   if (ice) {
     // it died chilled: it shatters into ice crystals plus frozen real bug parts
     fx.impact(pos, LOOK.color('ice-frost', '#9fe4ff'), r * 1.4, 10);
@@ -110,7 +110,7 @@ export function showKill(fx, isBurning, { targetId, type, pos, floor: flyHeight,
     const cause = killCause({ element, source, slam, sliced, trapped, crit, overkill });
     const hasBody = remains && fx.deaths.add({ ...remains, cause, dir, crit, overkill, splatColor: gutsColor });
     const chunks = hasBody ? (crit || overkill > 0.5 ? 7 : 4) : 10 + (big ? 6 : 0);
-    fx.burst(pos, GUTS[type] || ['#ffffff'], chunks, r * 0.28, crit ? 0.42 : 0.3, floor);
+    fx.burst(pos, gutsOf(type) || ['#ffffff'], chunks, r * 0.28, crit ? 0.42 : 0.3, floor);
     // Cause-specific floor evidence & comedic audio
     if (cause === 'zap') {
       fx.impact(pos, LOOK.color('stunned', '#fff27a'), r * 1.5, 10);

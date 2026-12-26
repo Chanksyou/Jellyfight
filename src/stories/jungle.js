@@ -3,7 +3,7 @@
 import { fallsOf } from '../jungle-falls.js';
 import { Banks } from '../jungle-bank.js';
 import * as THREE from 'three';
-import { G, V, asPlayer, cameraOnHills, fresh, ok, sim, restore, spawn, startCrane, startLamp, startLoom, step, story, stub, tp, toWorld } from './kit.js';
+import { G, V, asPlayer, cameraOnHills, fresh, ok, record, sim, restore, spawn, startCrane, startLamp, startLoom, step, story, stub, tp, toWorld } from './kit.js';
 import { PLAYER, bus } from '../events.js';
 import { stageBugs } from '../run.js';
 import { LOOK } from '../look.js';
@@ -19,6 +19,8 @@ import { PLANTS, RICH, RICH_PLANTS } from '../jungle-plants.js';
 import { along } from '../jungle-trails.js';
 import { BEDS, ONCE } from '../ambience.js';
 import { CORRUPT_LOOKS } from '../enemies.js';
+import { compileEnemies } from '../content.js';
+import { parse } from '../kdl.js';
 import { TeleMaterial, corruption, hostile } from '../vfx.js';
 import { GRADE } from '../graphics.js';
 
@@ -414,6 +416,58 @@ story('jungle/bugs-carry-the-corruption', {
     enemies.kill(e); step(60 * 5);
     const after = W.read(W.fear, ...at);
     return ok(keys.size && [...keys].every((k) => k.includes('corrupt')) && here > 0.4 && gone > 0.08 && behind > 0.15 && after < 0.05, { keys: [...keys], here, gone, behind, after });
+  },
+});
+
+// the jungle's bugs by their ids, as content/worlds/wild.kdl has them
+const NATIVE = { roach: ['Tiger beetle', 'tigerbeetle'], ants: ['Leafcutter ant', 'leafcutter'], mosquito: ['Vampire moth', 'vampiremoth'], lanternfly: ['Peacock katydid', 'katydid'] };
+story('jungle/its-own-bugs', {
+  about: "The jungle has its own four bugs: a Tiger beetle, a Leafcutter ant, a Vampire moth and a Peacock katydid, each with its own body and name, and every number and word of the apartment's bug whose place it takes.",
+  jungle: true,
+  setup() { fresh({ bubbles: false, lash: false }); stand(0, 0.9); },
+  async play() {
+    const J = jungle(), { enemies, GAME } = G(), more = LOOK.num('jungle-corrupt-size', 1), bad = [];
+    const file = compileEnemies(parse(await (await fetch('/content/enemies.kdl')).text(), 'content/enemies.kdl')), told = ({ name, model, tip, r, ...rest }) => JSON.stringify(rest);   // everything else it is made of
+    for (const [id, [name, model]] of Object.entries(NATIVE)) {
+      const e = enemies.spawn(id, V(0.5, J.land.at(0.5, 1.2) + 0.05, 1.2)), was = file[id], T = e.T;
+      if (T.name !== name || T.model !== model || enemies.looks[model] === enemies.looks[id]) bad.push(`${id}: ${T.name}, ${T.model}`);
+      if (Math.abs(T.r / was.r - more) > 0.001) bad.push(`${id} r: ${T.r}`);
+      if (told(T) !== told(was)) bad.push(`${id}: other numbers or words`);
+      if (!!T.tip !== !!was.tip || (T.tip && T.tip === was.tip)) bad.push(`${id}: tip "${T.tip}"`);
+      if (G().run.sourceName(id) !== name) bad.push(`${id}: named ${G().run.sourceName(id)}`);
+    }
+    step(30); enemies.clear(); GAME.render();   // (rendered, so no later story counts these bugs in its draws)
+    return ok(!bad.length, { bad });
+  },
+});
+
+story('jungle/a-leafcutter-throws-a-leaf', {
+  about: "A Leafcutter ant coils and throws as the Ant does (aim lock, dotted line, the same speed and damage), but what flies is the round of leaf from its jaws, level and spinning flat like a saw. One that misses sticks where it lands, then goes.",
+  jungle: true,
+  setup() { fresh({ hurt: true, elites: false, bubbles: false, lash: false }); stand(1.2, 0.4); },
+  play() {
+    const J = jungle(), { run, enemies, GAME } = G(), P = G().player.position, log = record('damage_taken'), x = 1.6, z = 0.4;   // (an open, even spot)
+    const e = enemies.spawn('ants', V(x, J.land.at(x, z) + 0.01, z), 1000);
+    run.iFrames = 0;
+    const up = V(0, 0, 0), way = V(0, 0, 0); let tilt = 0, turned = 0, was = null, held = false, speed = 0, aimed = 0;
+    step(60 * 8, () => {
+      if (e.aimT > 0) aimed = Math.max(aimed, e.aimMax);
+      const s = enemies.shots.find((q) => q.roll);
+      if (s) {
+        up.set(0, 1, 0).applyQuaternion(s.m.quaternion); way.copy(s.v).normalize(); speed = s.v.length();
+        tilt = Math.max(tilt, Math.abs(up.dot(way)));   // (its flat side never turns to face the way it flies)
+        const face = V(0, 0, 1).applyQuaternion(s.m.quaternion); if (was) turned += face.angleTo(was); was = face;
+        held ||= !!e.root.getObjectByName('ant-leaf')?.getObjectByProperty('geometry', s.m.geometry);
+      }
+      return log.some((d) => d.source === 'pin');
+    });
+    const hit = log.find((d) => d.source === 'pin')?.amount;
+    enemies.shots.forEach((s) => { s.t = 0; }); step(2);
+    enemies.spit(e, V(P.x + 0.2, J.land.at(P.x + 0.2, P.z) - 0.1, P.z), { speed: 0.8, life: 1, dmg: 2, shot: 'pin', height: 0.5 });   // into the ground
+    const s = enemies.shots.at(-1); let stuck = false; step(60, () => (stuck ||= s.stuckT > 0));
+    step(60 * (LOOK.num('pin-stuck', 2) + 0.2), () => !enemies.shots.includes(s)); const gone = !enemies.shots.includes(s);
+    enemies.clear(); GAME.render();
+    return ok(hit === 2 && Math.abs(speed - 0.8) < 0.01 && Math.abs(aimed - 0.7) < 0.01 && held && tilt < 0.05 && turned > 2 && stuck && gone, { hit, speed, aimed, held, tilt, turned, stuck, gone });
   },
 });
 
