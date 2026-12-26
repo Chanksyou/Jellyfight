@@ -11,7 +11,7 @@ import { juice } from './juice.js';
 const { sin, cos, hypot, max, min, exp, atan2, floor, abs, sqrt, PI } = Math, TAU = PI * 2, clamp = (x) => max(0, min(1, x)), smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 const V = () => new THREE.Vector3(), _a = V(), _b = V(), _c = V(), turn = (a) => atan2(sin(a), cos(a));
 const few = (n) => (juice.calm ? Math.ceil(n / 3) : n);      // (Reduce effects: a third of the drops)
-const UP = PI / 2, SPRAY = ['#b9cfd8', '#7e98a8', '#dfeaee'], FOLLOWS = { skip: 'lash', lash: 'grasp', grasp: 'skip', volley: 'skip', drop: 'lash', rank: 'grasp' };      // (which attack comes right after which, with no rest between)
+const UP = PI / 2, FOLLOWS = { skip: 'lash', lash: 'grasp', grasp: 'skip', volley: 'skip', drop: 'lash', rank: 'grasp' };      // (which attack comes right after which, with no rest between)
 export const PLACES = 14;                                          // places in the Rank, one of them empty
 
 export const ATTACKS = {
@@ -21,7 +21,7 @@ export const ATTACKS = {
   // ---------------------------------------------------------------- the arms
   armsAwake() {
     this.strikes = []; this.chain = 0; this.growls = 5; this.angered = -9; this.watchers = [0, 0, 0]; this.arms.clear(); this.arms.floor = this.y0;
-    this.arms.slapped = (a, x, z, v, j) => { if (this.t - (a.slapT ?? -9) < 0.03) return; a.slapT = this.t; this.coast.ripples?.push(x, z, 0.05, min(1.2, v * 0.05)); this.fx.burst(_c.set(x, this.y0 + 0.01, z), SPRAY, few(2), 0.005, 0.35, this.y0); };
+    this.arms.slapped = (a, x, z, v, j) => { if (this.t - (a.slapT ?? -9) < 0.03) return; a.slapT = this.t; this.coast.ripples?.push(x, z, 0.05, min(1.2, v * 0.05)); this.arms.splash(_c.set(x, this.y0 + 0.01, z), few(4), 0.005, 0.35); };
   },
   // an arm for (x, z): one that is not out, or whichever can best be spared
   arm(x, z, long) { return this.arms.take(x, z, long) || (this.arms.all.reduce((b, a) => { const w = (q) => (q.going ? q.out : q.idle ? 1 + q.out : 9); return w(a) < w(b) ? a : b; }).hide(), this.arms.take(x, z, long)); },
@@ -31,16 +31,16 @@ export const ATTACKS = {
   passes(q, t) { return q.t >= t && q.was < t; },
   callOff() { for (const q of this.strikes) { q.w = this.unmark(q.w); q.arm?.sink(); for (const a of q.arms || []) a.sink(); } this.strikes.length = 0; for (const p of this.arms.pools) if (p.bow) p.on = false; for (const a of this.arms.all) if (a.on && !a.going) a.sink(); },
   // it comes through the floor: the water it stood under flies up
-  through(a, big = 1) { a.breaks(); this.say('break', a.at, min(1, 0.7 * big)); this.shake('break', 0.12 * big); this.coast.ripples?.push(a.at.x, a.at.z, 0.09, 1.3 * big); this.coast.weave?.pulse(a.at.x, a.at.z, 0.5 * big); this.fx.burst(_c.copy(a.at).setY(this.y0 + 0.03), SPRAY, few(Math.round(12 * big)), 0.006, 0.75, this.y0); },
+  through(a, big = 1) { a.breaks(); this.say('break', a.at, min(1, 0.7 * big)); this.shake('break', 0.12 * big); this.coast.ripples?.push(a.at.x, a.at.z, 0.09, 1.3 * big); this.coast.weave?.pulse(a.at.x, a.at.z, 0.5 * big); this.arms.splash(_c.copy(a.at).setY(this.y0 + 0.03), few(Math.round(26 * big)), 0.006, 0.75); },
   letGo(a) { if (!a?.on || a.going) return; a.sink(); this.say('sinks', a.at, 0.5); this.coast.ripples?.push(a.at.x, a.at.z, 0.06, 0.8); },
   // one of them has the jelly: thrown the way it was going, and the water it brought goes over everything
   lands(q, x, z, launch = 0.08) {
     if (!this.struck(q.dmg ?? q.S.dmg, _b.set(x, this.y0, z), q.S.knock, q.what, launch, 0.35)) return; const P = this.P; this.arms.pool(P.x, P.z, 0.055, null, 1); juice.feel('launched');
-    const dx = P.x - x, dz = P.z - z, l = hypot(dx, dz) || 1; for (let i = 1; i < 4; i++) this.fx.burst(_c.set(P.x + dx / l * 0.07 * i, P.y + 0.05 * i, P.z + dz / l * 0.07 * i), SPRAY, few(7), 0.007 - 0.001 * i, 0.55, this.y0);
+    const dx = P.x - x, dz = P.z - z, l = hypot(dx, dz) || 1; for (let i = 1; i < 4; i++) this.arms.splash(_c.set(P.x + dx / l * 0.07 * i, P.y + 0.05 * i, P.z + dz / l * 0.07 * i), few(14), 0.007 - 0.001 * i, 0.55);
   },
   strikesOn(dt, P) {
     const A = this.arms; if (this.part > 2 && !A.holder.visible && !this.strikes.length) return; const off = this.dead || this.changing || this.state === 'meet' || this.state === 'found'; if (off && (this.strikes.length || A.all.some((a) => a.on && !a.going))) this.callOff();
-    for (const q of this.strikes) { q.was = q.t; q.t += dt; q.hits = false; this[q.kind](q, dt, P); } this.watches(dt, P, off); this.arms.update(dt, this.fx);
+    for (const q of this.strikes) { q.was = q.t; q.t += dt; q.hits = false; this[q.kind](q, dt, P); } this.watches(dt, P, off); this.arms.update(dt, juice.calm ? 0.33 : 1);
     // (what is hit: what the arm touches, now that it has moved, inside what was marked)
     for (const q of this.strikes) if (q.hits && within(q.w, P.x, P.z, this.body.radius) && q.arm.touches(P, this.body, _a)) { const go = q.dir || 0; this.lands(q, P.x - (cos(q.at) * go + 0.35 * sin(q.at)) * 0.2, P.z - (-sin(q.at) * go + 0.35 * cos(q.at)) * 0.2); }
     for (let i = this.strikes.length - 1; i >= 0; i--) if (this.strikes[i].over) this.strikes.splice(i, 1);
@@ -50,18 +50,18 @@ export const ATTACKS = {
     const { arm: a, T, S, dir } = q, t = q.t, up = T * 0.34, k = clamp((t - T) / q.swing), first = q.yaw - dir * (q.half + 0.1); const m = q.mate, off = q.off || 0; if (m) q.w = m.w; else q.w ||= this.mark('wedge', q.mx ?? q.x, q.mz ?? q.z, { r: q.reach, half: q.half + abs(off), height: 0.12, yaw: q.yaw - off, wash: S.wash });
     if (t < T * 0.45 && m) q.yaw = m.yaw - m.off + off; else if (t < T * 0.45) { q.yaw += max(-2 * dt, min(2 * dt, turn(atan2(P.x - q.x, P.z - q.z) + off - q.yaw))); q.w.turn(q.yaw - off); } q.w?.set(t / T);
     if (t < up) { a.swell = smooth(0, up, t); a.heat = a.swell; return; } a.heat = t < T ? smooth(up, T, t) : 1 - 0.6 * k; if (this.passes(q, up)) this.through(a);
-    if (t < T - 0.11) { a.quick = 24; a.stir = 0.15; a.pose(first - dir * 0.3, UP - 0.1, UP + 0.45, UP - 0.75, -dir * 0.6); return; }
-    a.quick = 46; a.stir = 0.02; a.roll = dir * 0.8; const go = k * k * (3 - 2 * k); q.at = first + dir * (2 * q.half + 0.45) * go; a.pose(q.at, 0.34, -0.1, -0.12); if (t < T) return;
-    if (this.passes(q, T)) { this.say('swing', a.at, min(1, q.reach)); this.shake('swing', 0.14); } q.hits = t < T + q.swing + 0.14; q.w?.fade(1 - smooth(0.3, 1, k)); const r = q.reach * 0.85, u = q.at - dir * 0.35; if (k < 1 && Math.random() < dt * 60) { this.coast.ripples?.push(q.x + sin(u) * r, q.z + cos(u) * r, 0.05, 0.9); this.fx.burst(_c.set(q.x + sin(u) * r, this.y0 + 0.02, q.z + cos(u) * r), SPRAY, few(3), 0.005, 0.5, this.y0); }
+    if (t < T - 0.11) { a.quick = 24; a.stir = 0.15; a.pose(first - dir * 0.3, UP - 0.42, UP + 0.62, UP - 0.75, -dir * 0.7); return; }
+    a.quick = 46; a.stir = 0.02; a.hook = 0.25; a.roll = dir * 0.8; const go = k * k * (3 - 2 * k); q.at = first + dir * (2 * q.half + 0.45) * go; a.pose(q.at, 0.34, -0.1, -0.12); if (t < T) return;
+    if (this.passes(q, T)) { this.say('swing', a.at, min(1, q.reach)); this.shake('swing', 0.14); } q.hits = t < T + q.swing + 0.14; q.w?.fade(1 - smooth(0.3, 1, k)); const r = q.reach * 0.85, u = q.at - dir * 0.35; if (k < 1 && Math.random() < dt * 60) { this.coast.ripples?.push(q.x + sin(u) * r, q.z + cos(u) * r, 0.05, 0.9); this.arms.splash(_c.set(q.x + sin(u) * r, this.y0 + 0.02, q.z + cos(u) * r), few(6), 0.005, 0.5); }
     if (!q.hits) { q.w = this.unmark(q.w); a.roll = 0; this.letGo(a); q.over = true; }
   },
   // Straight up, held, trembling; then all of it down along the strip at once
   slap(q) {
     const { arm: a, T, S } = q, t = q.t, up = T * 0.36; if (!q.w && t < T) q.w = this.mark('strip', q.x, q.z, { width: S.width, len: q.reach, height: 0.12, yaw: q.yaw, wash: S.wash }); q.w?.set(t / T);
     if (t < up) { a.swell = a.heat = smooth(0, up, t); return; } a.heat = t < T ? smooth(up, T, t) : max(0, 1 - 3 * (t - T)); if (this.passes(q, up)) this.through(a);
-    if (t < T - 0.15) { a.quick = 22; a.stir = 0.12; a.pose(q.yaw, UP + 0.05, UP + 0.4, UP - 0.7); return; } a.quick = 44; a.stir = 0.01; a.pose(q.yaw, 0.32, -0.12, -0.14); if (this.passes(q, T - 0.15)) this.say('swing', a.at, 0.8);
+    if (t < T - 0.15) { a.quick = 22; a.stir = 0.12; a.pose(q.yaw, UP - 0.35, UP + 0.6, UP - 0.7, 0.35); return; } a.quick = 44; a.stir = 0.01; a.hook = 0.3; a.pose(q.yaw, 0.32, -0.12, -0.14); if (this.passes(q, T - 0.15)) this.say('swing', a.at, 0.8);
     if (this.passes(q, T)) {
-      const dx = sin(q.yaw), dz = cos(q.yaw); q.w = this.unmark(q.w); this.say('slam', { x: q.x + dx * q.reach * 0.6, z: q.z + dz * q.reach * 0.6 }, 1); this.shake('slam', 0.36); for (const k of [0.4, 0.9]) { const x = q.x + dx * q.reach * k, z = q.z + dz * q.reach * k; this.arms.pool(x, z, 0.09, null, 1.1); this.coast.ripples?.push(x, z, 0.09, 1.4); this.fx.burst(_c.set(x, this.y0 + 0.02, z), SPRAY, few(9), 0.006, 0.8, this.y0); } this.coast.weave?.pulse(q.x + dx * 0.5, q.z + dz * 0.5, 0.8);
+      const dx = sin(q.yaw), dz = cos(q.yaw); q.w = this.unmark(q.w); this.say('slam', { x: q.x + dx * q.reach * 0.6, z: q.z + dz * q.reach * 0.6 }, 1); this.shake('slam', 0.36); for (const k of [0.4, 0.9]) { const x = q.x + dx * q.reach * k, z = q.z + dz * q.reach * k; this.arms.pool(x, z, 0.09, null, 1.1); this.coast.ripples?.push(x, z, 0.09, 1.4); this.arms.splash(_c.set(x, this.y0 + 0.02, z), few(18), 0.006, 0.8); } this.coast.weave?.pulse(q.x + dx * 0.5, q.z + dz * 0.5, 0.8);
       if (laneHits(_a.set(q.x, this.y0, q.z), _b.set(dx, 0, dz), q.reach, S.width, 0.12, this.P, this.body)) { const P = this.P, on = (P.x - q.x) * dz - (P.z - q.z) * dx > 0 ? 1 : -1; this.lands(q, P.x - (dz * on + dx * 0.4) * 0.2, P.z - (-dx * on + dz * 0.4) * 0.2, 0.12); }
     }
     if (t > T + 0.4) { this.letGo(a); q.over = true; }
@@ -69,20 +69,20 @@ export const ATTACKS = {
   // Up through the middle of the circle, spread open; and it shuts. `stays`: it is left standing there so many seconds, and has to be gone round
   grab(q) {
     const { arm: a, T, S } = q, t = q.t, up = T * 0.6; if (!q.w && t < T) { q.w = this.mark('disc', q.x, q.z, { r: S.radius, height: S.radius, wash: S.wash }); this.say('grasp', q, T); } q.w?.set(t / T);
-    if (t < up) { a.swell = a.heat = smooth(0, up, t); return; } a.heat = t < T ? 1 : max(0.1, 1 - 2 * (t - T)); if (this.passes(q, up)) { a.pose(q.yaw, UP, UP + 0.3, UP + 1.0); this.through(a, 0.8); } if (t < T - 0.05) { a.quick = 30; a.stir = 0.2; return; }
+    if (t < up) { a.swell = a.heat = smooth(0, up, t); return; } a.heat = t < T ? 1 : max(0.1, 1 - 2 * (t - T)); if (this.passes(q, up)) { a.pose(q.yaw, UP - 0.4, UP + 0.75, UP + 0.15, 0.5); this.through(a, 0.8); } if (t < T - 0.05) { a.quick = 30; a.stir = 0.2; return; }
     if (t < T + 0.45) { a.quick = 48; a.stir = 0.02; a.pose(q.yaw, UP - 0.25, 0.0, -3.4, 0.8); } if (this.passes(q, T)) { q.w = this.unmark(q.w); this.thud(q.x, q.z, 1.1); this.shake('grasp', 0.22); if (blastHits(_a.set(q.x, this.y0, q.z), S.radius, this.P, this.body)) this.lands(q, q.x, q.z, 0.14); }
-    if (t < T + 0.45) return; if (q.stays) { a.solid = q.stays; a.quick = 9; a.stir = 0.4; a.pose(q.yaw, UP, UP - 0.1, 0.3); } else this.letGo(a); q.over = true;
+    if (t < T + 0.45) return; if (q.stays) { a.solid = q.stays; a.quick = 9; a.stir = 0.4; a.pose(q.yaw, UP - 0.35, UP + 0.45, 0.5); } else this.letGo(a); q.over = true;
   },
   // Five of them round the circle: up, over whoever stands in it, and shut like a hand as it comes down
   hand(q) {
     const { T, S } = q, t = q.t, n = 5; if (!q.arms) { q.arms = []; q.turn = Math.random() * TAU; for (let i = 0; i < n; i++) { const w = q.turn + i / n * TAU, r = S.radius + 0.08; q.arms.push(this.arm(q.x + sin(w) * r, q.z + cos(w) * r, 0.6)); } this.say('grasp', q, T); }
-    q.arms.forEach((a, i) => { const at = T * 0.22 + i * 0.035, yaw = q.turn + i / n * TAU + PI; if (t < at) { a.swell = a.heat = smooth(0, at, t); return; } if (this.passes(q, at)) { a.pose(yaw, UP, UP + 0.2, UP + 0.2); this.through(a, 0.55); } a.heat = t < T ? smooth(at, T, t) : max(0, 1 - 2 * (t - T));
+    q.arms.forEach((a, i) => { const at = T * 0.22 + i * 0.035, yaw = q.turn + i / n * TAU + PI; if (t < at) { a.swell = a.heat = smooth(0, at, t); return; } if (this.passes(q, at)) { a.pose(yaw, UP - 0.25, UP + 0.45, UP - 0.1); this.through(a, 0.55); } a.heat = t < T ? smooth(at, T, t) : max(0, 1 - 2 * (t - T));
       if (t < T - 0.13) { const k = smooth(at, T - 0.13, t); a.quick = 24; a.stir = 0.18; a.pose(yaw, UP + 0.12, UP + 0.1 - 0.3 * k, 0.5 - 0.8 * k); } else if (t < T + 0.35) { a.quick = 44; a.stir = 0.02; a.pose(yaw, UP - 0.35, 0.1, -1.9, 0.5); } else { a.quick = 16; a.pose(yaw, UP, UP + 0.2, UP - 0.3); if (t > T + 0.45 + i * 0.07) this.letGo(a); } });
     q.over = t > T + 0.8;
   },
   // Bent far back, its end alight; and over: a Shot leaves the end of it
   fling(q, dt, P) {
-    const { arm: a, T, S } = q, t = q.t, up = T * 0.34; if (t < up) { a.swell = a.heat = smooth(0, up, t); return; } a.heat = t < T ? smooth(up, T, t) : max(0, 1 - 4 * (t - T)); if (this.passes(q, up)) { a.pose(q.yaw, UP, UP, UP); this.through(a, 0.8); }
+    const { arm: a, T, S } = q, t = q.t, up = T * 0.34; if (t < up) { a.swell = a.heat = smooth(0, up, t); return; } a.heat = t < T ? smooth(up, T, t) : max(0, 1 - 4 * (t - T)); if (this.passes(q, up)) { a.pose(q.yaw, UP - 0.35, UP + 0.6, UP); this.through(a, 0.8); }
     if (t < T) q.yaw = atan2(P.x - q.x, P.z - q.z); if (t < T - 0.07) { a.quick = 24; a.stir = 0.1; a.pose(q.yaw, UP + 0.1, UP + 0.8, UP + 1.9); } else { a.quick = 42; a.stir = 0.03; a.pose(q.yaw, UP - 0.15, 0.75, -0.3); }
     if (this.passes(q, T)) { this.say('swing', a.at, 0.7); this.shoot(a.tip(_c).clone(), S, q.what); this.shake('shot', 0.08); } if (t > T + 0.4) { this.letGo(a); q.over = true; }
   },
@@ -93,7 +93,7 @@ export const ATTACKS = {
       if (!a.on || a.going) continue; if (a.solid > 0) { const d = hypot(P.x - a.at.x, P.z - a.at.z) || 1e-3, by = a.r[0] + this.body.radius + 0.01 - d; if (by > 0 && P.y < this.y0 + a.long * 0.6) { P.x += (P.x - a.at.x) / d * by; P.z += (P.z - a.at.z) / d * by; } a.heat = 0.25 + 0.2 * sin(a.t * 1.7); feels(a, P, 0.9); if ((a.solid -= dt) <= 0) this.letGo(a); continue; }
       if (!a.idle) continue; n++; const I = a.idle; I.t += dt; if (n > many || I.t > I.long) { this.letGo(a); continue; } if (I.t < I.up) { a.swell = smooth(0, I.up, I.t); continue; } if (I.t - dt < I.up) { a.breaks(); this.coast.ripples?.push(a.at.x, a.at.z, 0.08, 1); } a.heat = this.strikes.length ? 0.55 : 0.18; feels(a, P, 1);
     }
-    if (n < many) for (let i = 0; i < many; i++) if ((this.watchers[i] -= dt) <= 0) { this.watchers[i] = 1.2 + 2.5 * Math.random(); const w = atan2(this.at.x - P.x, this.at.z - P.z) + (n % 2 ? 1 : -1) * (0.3 + 0.55 * Math.random()), r = ARENA + 0.16 + 0.2 * Math.random(), a = A.take(sin(w) * r, cos(w) * r, S.tall * (0.8 + 0.3 * Math.random())); if (a) { a.quick = 8; a.stir = 0.45; a.idle = { t: 0, up: 0.7, long: 5 + 5 * Math.random() }; a.pose(atan2(P.x - a.at.x, P.z - a.at.z), UP - 0.05, UP + 0.35, UP - 1.1, i ? 0.6 : -0.6); } break; }
+    if (n < many) for (let i = 0; i < many; i++) if ((this.watchers[i] -= dt) <= 0) { this.watchers[i] = 1.2 + 2.5 * Math.random(); const w = atan2(this.at.x - P.x, this.at.z - P.z) + (n % 2 ? 1 : -1) * (0.3 + 0.55 * Math.random()), r = ARENA + 0.16 + 0.2 * Math.random(), a = A.take(sin(w) * r, cos(w) * r, S.tall * (0.8 + 0.3 * Math.random())); if (a) { a.quick = 7; a.stir = 0.22; a.idle = { t: 0, up: 0.7, long: 5 + 5 * Math.random() }; a.pose(atan2(P.x - a.at.x, P.z - a.at.z), UP - 0.45, UP + 0.6, UP - 1.0, i ? 0.6 : -0.6); } break; }
     if (this.state !== 'rest' || this.part > 2 || this.strikes.length) this.growls = max(this.growls, 0.4); else if ((this.growls -= dt) <= 0) { this.growls = S.growl * (1 + 0.7 * Math.random()); this.say('growl', this.at, 0.6 + 0.4 * Math.random()); }
   },
   // A string of attacks is made up as the first of it is picked, and a breath under the floor says so
@@ -123,7 +123,7 @@ export const ATTACKS = {
     if (slow) A.v = max(0, A.v - S.speed * S.speed / (2 * S.slide) * dt); const go = min(A.len - A.d, A.v * dt); _b.set(sin(A.yaw), 0, cos(A.yaw)); _a.set(A.x, this.y0, A.z).addScaledVector(_b, A.d); A.d += go;
     if (A.v > S.speed * 0.35 && laneHits(_a, _b, go + 0.04, S.width, S.height, P, this.body)) this.struck(S.dmg, _a, S.knock, 'skip', 0.08);
     this.at.x = A.x + _b.x * A.d; this.at.z = A.z + _b.z * A.d; this.at.y = this.y0 + (slow ? 0 : 0.022 * abs(sin(A.d * 9))); M.air = !slow; M.ribs = slow ? 0 : 0.6;
-    if ((A.puff = (A.puff ?? 0) - go) <= 0) { A.puff = 0.11; this.coast.ripples?.push(this.at.x, this.at.z, 0.05, 0.9); this.fx.burst(_c.copy(this.at).setY(this.y0 + 0.01), this.spray ||= ['#b9cfd8', '#7e98a8', '#dfeaee'], slow ? 7 : 4, 0.004, slow ? 0.5 : 0.3, this.y0); }
+    if ((A.puff = (A.puff ?? 0) - go) <= 0) { A.puff = 0.11; this.coast.ripples?.push(this.at.x, this.at.z, 0.05, 0.9); this.arms.splash(_c.copy(this.at).setY(this.y0 + 0.01), few(slow ? 12 : 7), 0.0045, slow ? 0.6 : 0.4); }
     if (!slow) { W.lean = 1; W.spread = 0.3; this.wakes(A, 1); return; } this.wakes(A, clamp(A.v / S.speed)); A.on = (A.on || 0) + dt; this.brakes = true; W.lean = -0.8 * smooth(S.rest + 0.3, 0, A.on); W.low = 0.7 * smooth(S.rest + 0.3, 0.1, A.on); W.spread = 0.8 * smooth(S.rest, 0, A.on); this.square(dt, P, 8);
     if (A.v <= 0 && A.on > S.rest && !this.busy()) { if (this.part === 2 && !A.again) { this.go('skip'); this.A.again = true; } else this.next(); }
   },
@@ -179,7 +179,7 @@ export const ATTACKS = {
     const S = this.skill('call'), M = this.model, t = this.st, W = M.want; if (this.was === 0) { this.say('change'); this.shots.forEach((s) => this.fx.free(s.m)); this.shots.length = 0; } this.grounded(dt); this.reach(dt, -P.x * 0.6, -P.z * 0.6, 0.5); this.square(dt, P, 4);
     W.low = smooth(0, 0.3, t) * smooth(S.time * 0.55, S.time * 0.4, t); W.stun = 0.4 * W.low; W.lids = 1 - 0.8 * W.low; W.look = t < S.time * 0.45 ? null : P; M.ribs = 0.35 * smooth(S.time * 0.5, S.time, t); if (this.now(0.5)) this.say('selves');
     this.selves.list.forEach((s, i) => { const at = 0.5 + 0.09 * i; if (t < at || s.out) return; s.show = clamp((t - at) * 3); s.down = smooth(at + 0.1, at + 1.0, t); if (this.now(at)) this.coast.ripples?.push(s.at.x, s.at.z, 0.05, 0.7); if (this.now(S.time * 0.7 + 0.05 * i) && s.was) this.sideWith(s, s.was === 'whole' ? 1 : -1); });
-    if (this.now(S.time * 0.45)) { this.shake('call', 0.3); this.say('stands'); } if (t > S.time) { this.part = 2; this.next(); }
+    if (this.now(S.time * 0.45)) { this.shake('call', 0.3); this.say('stands'); } if (t > S.time) { this.part = 2; this.say('roar', this.at, 1); this.next(); }
   },
 
   // Its side walks across the flat shoulder to shoulder, and it with them; one place is empty. One of the jelly's own holds another open. They go off the ground when the jelly does, so there is no way over
@@ -197,7 +197,7 @@ export const ATTACKS = {
     if (t > T) { if (this.now(T)) this.say('march', this.at, (A.far - A.u) / S.speed); A.u += S.speed * dt; } const swell = t > T ? 0 : -0.05 * smooth(0.6, 1, k);
     // what drags them on: an arm behind every second one of them, bent over their heads
     if (this.now(S.forms * 0.8)) { const all = A.places.map((q, i) => (q && !q.holds ? i : -1)).filter((i) => i >= 0); for (let i = 0; i < 6; i++) { const at = all[Math.round(i / 5 * (all.length - 1))]; if (!A.pulls.some((p) => p.i === at)) A.pulls.push({ i: at, a: this.arm(f.x * (A.u - S.behind) + A.side.x * x(at), f.z * (A.u - S.behind) + A.side.z * x(at), 0.85) }); } }
-    for (const p of A.pulls) { const a = p.a, u = A.u + swell - S.behind; if (!a.on) continue; a.at.x = f.x * u + A.side.x * x(p.i); a.at.z = f.z * u + A.side.z * x(p.i); const at = 0.12 + 0.04 * p.i; if (t < T - 0.6 + at) { a.swell = smooth(0, at + 0.2, t - T + 0.8); a.quick = 26; a.stir = 0.2; a.pose(A.yaw, UP + 0.1, UP + 0.1, 0.2); } else if (!a.up && !a.going) this.through(a, 0.6); a.heat = k; if (t > T) { a.quick = 20; a.pose(A.yaw, 1.2 + 0.1 * sin(t * 6 + p.i), 1.0 + 0.15 * sin(t * 5 + p.i * 2), -1.1); if (Math.random() < dt * 9) { this.coast.ripples?.push(a.at.x, a.at.z, 0.06, 0.9); this.fx.burst(_c.copy(a.at).setY(this.y0 + 0.02), SPRAY, few(2), 0.005, 0.4, this.y0); } } }
+    for (const p of A.pulls) { const a = p.a, u = A.u + swell - S.behind; if (!a.on) continue; a.at.x = f.x * u + A.side.x * x(p.i); a.at.z = f.z * u + A.side.z * x(p.i); const at = 0.12 + 0.04 * p.i; if (t < T - 0.6 + at) { a.swell = smooth(0, at + 0.2, t - T + 0.8); a.quick = 26; a.stir = 0.2; a.pose(A.yaw, UP - 0.35, UP + 0.45, 0.4); } else if (!a.up && !a.going) this.through(a, 0.6); a.heat = k; if (t > T) { a.quick = 20; a.pose(A.yaw, 1.0 + 0.1 * sin(t * 6 + p.i), 1.5 + 0.15 * sin(t * 5 + p.i * 2), -0.5); if (Math.random() < dt * 9) { this.coast.ripples?.push(a.at.x, a.at.z, 0.06, 0.9); this.arms.splash(_c.copy(a.at).setY(this.y0 + 0.02), few(4), 0.005, 0.4); } } }
     A.places.forEach((q, i) => {
       if (!q) return; const X = f.x * (A.u + swell) + A.side.x * x(i), Z = f.z * (A.u + swell) + A.side.z * x(i);
       if (q.boss) { this.reach(dt, X, Z, t > T ? S.speed * 1.4 : 1.6); if (t > T) W.lean = 0.25; M.face += turn(A.yaw - M.face) * (1 - exp(-8 * dt)); M.ribs = k; this.leaps(this.at, P, dt); M.air = this.at.y > this.y0 + 0.01; }
@@ -239,8 +239,11 @@ function within(w, x, z, by) {
   if (!w) return false; const dx = x - w.x, dz = z - w.z, c = cos(w.yaw), s = sin(w.yaw); if (w.shape === 'strip') { const u = dx * s + dz * c; return u > -by && u < w.len + by && abs(dx * c - dz * s) < w.width / 2 + by; }
   const r = hypot(dx, dz); return r < w.r + by && (w.shape !== 'wedge' || max(0, abs(turn(atan2(dx, dz) - w.yaw)) - w.half) * r < by);
 }
-// an arm with nothing to do: it stands, leans to the jelly, feels about, and now and then shuts on nothing
-function feels(a, P, k) { const T = a.t, shut = smooth(0.72, 0.95, sin(T * 0.83 + a.own * 9)); a.pose(atan2(P.x - a.at.x, P.z - a.at.z) + 0.5 * sin(T * 0.61 + a.own * 5), UP - 0.08, UP - 0.12 * k + 0.22 * sin(T * 0.9 + a.own * 14), 0.55 + 0.7 * sin(T * 1.3 + a.own * 3) - 2.6 * shut, 0.6 * sin(T * 0.7 + a.own * 8)); }
+// an arm with nothing to do. It stands in an S, its root leaning to the jelly, its hook over it and pointing there; sways, each in its own time; and now and then it bends down for a closer look
+function feels(a, P, k) {
+  const T = a.t, o = a.own * 20, sway = sin(T * 0.62 + o), slow = sin(T * 0.41 + o * 1.7), down = smooth(0.62, 0.97, sin(T * 0.47 + o * 2.3)); a.hook = 1.2 - 0.5 * down + 0.25 * sin(T * 1.1 + o);
+  a.pose(atan2(P.x - a.at.x, P.z - a.at.z) + 0.28 * sway * (1 - 0.7 * down), UP - 0.45 + 0.10 * slow - 0.25 * down, UP + 0.55 * k + 0.16 * sway - 0.95 * down, 0.55 + 0.25 * slow - 1.0 * down, (0.65 * sin(T * 0.53 + o * 1.3)) * (1 - 0.6 * down));
+}
 
 // one of the crowd, as the jelly's attacks know it (enemies.js addProxy). It has little to lose, and once it is broken it is gone, and one more has seen who did it
 class Mark {

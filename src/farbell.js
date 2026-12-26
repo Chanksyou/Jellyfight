@@ -95,9 +95,11 @@ export class Farbell {
   wave(x, z, from, far, S, what) { for (let i = 0; i < 8; i++) { const n = this.waves.all.length; this.waves.send(x, z, i * PI / 4, 0.42, from, far, S.ringSpeed, S.ringHeight); if (this.waves.all.length > n) Object.assign(this.waves.all[n], { dmg: S.ringDmg, knock: S.ringKnock ?? 0.6, what: what + '-ring' }); } }
 
   // a Shot at where the jelly is now. It throws what the jelly throws: Fire's bites on, Ice's chills
-  shoot(from, S, what) { _a.copy(from); _b.copy(this.P).setY(this.P.y + this.body.height * 0.5); const s = this.fx.shot(this.color, _a, _b, { speed: S.speed, size: S.size, life: S.reach / S.speed }); s.S = S; s.what = what; this.shots.push(s); this.fx.impact(_a, this.color, 0.02, 6); this.say('shot', from); return s; }
+  shoot(from, S, what) { _a.copy(from); _b.copy(this.P).setY(this.P.y + this.body.height * 0.5); const s = this.fx.shot(this.color, _a, _b, { speed: S.speed, size: S.size, life: S.reach / S.speed }); s.S = S; s.what = what; s.lit = 0; this.kindles(s, 0); this.shots.push(s); this.fx.impact(_a, this.color, 0.02, 6); this.say('shot', from); return s; }
+  // (a Shot lights up from nothing, its glow with it)
+  kindles(s, dt) { if (s.lit >= 1) return; s.lit = min(1, s.lit + dt / 0.11); const k = max(0.02, s.lit * (2 - s.lit)); s.m.scale.setScalar(s.size * k); s.m.userData.orb.size = s.size * k; }
   flying(dt) {
-    for (const s of this.shots) if (this.fx.shotStep(s, dt, this.world, this.P, this.body)) {
+    for (const s of this.shots) this.kindles(s, dt); for (const s of this.shots) if (this.fx.shotStep(s, dt, this.world, this.P, this.body)) {
       if (!this.struck(s.S.dmg, _c.copy(s.m.position).addScaledVector(s.v, -0.05), s.S.knock, s.what, 0.03, 0.12)) continue; const E = this.def.skills.throws;
       if (this.throws === 'fire') this.bites.push({ n: E.bites, t: E.apart }); else if (this.throws === 'ice') bus.emit('status_applied', { targetId: PLAYER, status: 'slow', duration: E.chill, strength: E.slow });
     }
