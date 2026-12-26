@@ -798,6 +798,18 @@ export function startManta(atk, { at = [0, 0.4], angry = false, hold = true, bub
   e.brain.force = atk; e.cool = atk ? 0 : 1e9;
   return e;
 }
+
+// The Holdfast, on the Morrowstrand's Black Stair, with the jelly up there with it: at [x, z] m from its spot, z toward the middle of the map
+export const holdfast = () => G().run.elites.list.find((e) => e.kind === 'holdfast');
+export const holdSpot = (x, z) => topSpot(holdfast().spec.top, x, z);
+export function startHoldfast(atk, { at = [0, 0.5], angry = false, hold = true, bubbles = false } = {}) {
+  fresh({ bubbles, lash: false }); const e = holdfast(), P = holdSpot(...at);
+  tp(P.x, P.y, P.z, Math.atan2(P.x - e.base.x, P.z - e.base.z)); if (hold) holdJelly();
+  e.cool = 1e9; step(130); if (angry) { e.hp = e.maxHp * 0.6; step(160); } e.brain.turnAt = 1e9; if (atk === 'hold') fillCrest(e);
+  e.brain.force = atk; e.cool = atk ? 0 : 1e9; return e;
+}
+// what it keeps, as full as it gets: every hit dealt from where the jelly is now, or from each of `from` ([x, z] world) in turn
+export function fillCrest(e, from = null) { const b = e.brain, S = e.def.skills.hold, most = b.need(S), was = [b.px, b.pz]; for (let i = b.full; i < most; i++) { if (from) { const p = from[Math.floor(i / most * from.length)]; b.px = p[0] - b.home.x; b.pz = p[1] - b.home.z; } b.keptAt = -9; b.keep(); } [b.px, b.pz] = was; }
 // the Lampback on the third high ground, where the Kettle stood (lampback.js): `at` as for the Veilcrane. It picks its own attacks; `atk` makes the next one that
 export const lamp = () => G().run.elites.list.find((e) => e.kind === 'lampback');
 export const lampSpot = (x, z) => topSpot(2, x, z);
@@ -996,6 +1008,7 @@ Object.assign(EVERY_ATTACK.coast ||= {}, {
   // the Nightmantle's: its stars are Shots
   nightmantle: Object.fromEntries(ELITE_ATTACKS.nightmantle.map((name) => [name, { is: name === 'nightfall' ? 'shot' : 'volume', start: () => startManta(name) }])),
 });
+Object.assign(EVERY_ATTACK.coast ||= {}, { holdfast: Object.fromEntries(ELITE_ATTACKS.holdfast.map((name) => [name, { is: 'volume', start: () => startHoldfast(name, { angry: name === 'climb' }) }])) });
 // The Stillclaw's fight (the Paleshore's Boss), the night's end played through to it, and on to its second or third part; then it waits for the story to pick (B.goOn() lets it choose again)
 export function stillFight({ hurt = false, part = 1, ...more } = {}) {
   fresh({ bubbles: false, lash: false, elites: false, hurt, ...more }); const { run } = G(); run.t = run.duration - 0.001; step(60 * 9, () => run.phase === 'boss' && run.boss);
@@ -1013,6 +1026,23 @@ export function startStill(name, { d = 0.6, a = 0, part = name === 'offer' || na
 }
 // the Morrowstrand's Broodkeeper (src/coast.js; checked by coast/broodkeeper-every-attack-warns)
 Object.assign(EVERY_ATTACK.coast ||= {}, { broodkeeper: Object.fromEntries(ELITE_ATTACKS.broodkeeper.map((name) => [name, { is: 'volume', start: () => startBrood(name) }])) });
+// The Farbell's fight (the Morrowstrand's Boss), the night's end played through to it, and on to its second or third part; then it waits for the story to pick (B.goOn() lets it choose again)
+export function bellFight({ hurt = false, part = 1, ...more } = {}) {
+  fresh({ bubbles: false, lash: false, elites: false, hurt, ...more }); const { run } = G(); run.t = run.duration - 0.001; step(60 * 14, () => run.phase === 'boss' && run.boss);
+  const B = run.boss; B.wait = (dt) => { if (B.part < 3) B.grounded(dt); }; const next = B.next; B.next = () => B.go('wait'); step(60 * 9, () => B.state === 'wait');
+  for (const [n, way] of [[2, 'call'], [3, 'stands']]) if (part >= n) { B.go(way); step(60 * 12, () => B.part === n && B.state === 'wait'); }
+  B.goOn = () => { delete B.next; if (B.next !== next) B.next = next; B.next(); };
+  return B;
+}
+const BELL_PART = { rank: 2, among: 2, toll: 3, drowned: 3, undertow: 3, longwave: 3, swallow: 3 };
+// the jelly held at (x, z), and one of its attacks begun, itself `d` m the other way from the middle (parts 1 and 2)
+export function startBell(name, { x = 0, z = 0.9, d = 0.7, part = BELL_PART[name] || 1, B = bellFight({ part }) } = {}) {      // (`B`: the same fight again, not a new one)
+  B.waves.clear(); B.last = {}; if (part < 3) { const r = Math.hypot(x, z) || 1; B.at.set(-x / r * d, B.y0, -z / r * d); B.model.face = Math.atan2(x - B.at.x, z - B.at.z); } tp(x, B.y0 + 0.01, z); holdJelly(); B.go(name); return B;
+}
+Object.assign(EVERY_ATTACK.coast ||= {}, {
+  // the Boss, the Farbell (farbell.js; checked by coast/farbell-every-attack-warns). What it throws is Shots, by itself and from the crowd
+  farbell: Object.fromEntries(['volley', 'skip', 'drop', 'lash', 'rank', 'among', 'toll', 'drowned', 'undertow', 'longwave', 'swallow'].map((name) => [name, { is: name === 'volley' || name === 'among' ? 'shot' : 'volume', start: () => startBell(name) }])),
+});
 // the test jungle's own Elites (src/jungle.js; checked by veilcrane/every-attack-warns and lampback/every-attack-warns)
 EVERY_ATTACK.jungle = { veilcrane: Object.fromEntries(ELITE_ATTACKS.veilcrane.map((name) => [name, { is: 'volume', start: () => startCrane(name) }])),
   lampback: Object.fromEntries(ELITE_ATTACKS.lampback.map((name) => [name, { is: 'volume', start: () => startLamp(name) }])),
@@ -1054,7 +1084,7 @@ export function startTangle(name, B = tangleFight()) {
   return B;
 }
 // which Boss this act has (run.js BOSSES: the Clog's kind is 'hair')
-const bossKind = () => ({ vacuum: 'vacuum', shark: 'shark', encore: 'encore', tanglecrown: 'tanglecrown', underbell: 'underbell', stillclaw: 'stillclaw' })[G().run.stage.boss.kind] || 'clog';
+const bossKind = () => ({ vacuum: 'vacuum', shark: 'shark', encore: 'encore', tanglecrown: 'tanglecrown', underbell: 'underbell', stillclaw: 'stillclaw', farbell: 'farbell' })[G().run.stage.boss.kind] || 'clog';
 // the attacks the game has this act: each fighting Elite's, and the Boss's (calm and angry)
 function attacksInGame(act) {
   const { run } = G(), out = {}, boss = bossKind(), A = { vacuum: VACUUM_ATTACKS, clog: CLOG_ATTACKS, shark: SHARK_ATTACKS, encore: ENCORE_ATTACKS }[boss];

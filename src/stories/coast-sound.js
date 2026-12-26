@@ -4,6 +4,7 @@ import { Ambience, BEDS, ONCE } from '../ambience.js';
 import { bus } from '../events.js';
 import { audio, setMuted, unlock } from '../sfx.js';
 import { SOUNDS } from '../coast-sound.js';
+import { FARBELL } from '../farbell-sound.js';
 import { outlet } from '../shore-sound.js';
 import { PERIOD } from '../coast-swell.js';
 import { coast } from './coast.js';
@@ -51,7 +52,7 @@ story('coast/each-small-sound-is-heard-where-it-is', {
   coast: true,
   setup() { fresh({ bubbles: false, elites: false }); step(2); },
   async play() {
-    const P = G().player.position, names = Object.keys(SOUNDS), T = 8, plays = [...names.map((k) => [k, 1]), ['crab-click', -1], ['crab-click', -20], ['a-whistle', 0]], c = new OfflineAudioContext(2, RATE * T * plays.length, RATE), A = outlet(c, c.destination), e = G().tpc.camera.matrixWorld.elements; stub(part(), 'outlet', () => A);
+    const P = G().player.position, names = Object.keys(SOUNDS).filter((k) => !(k in FARBELL)), T = 8, plays = [...names.map((k) => [k, 1]), ['crab-click', -1], ['crab-click', -20], ['a-whistle', 0]], c = new OfflineAudioContext(2, RATE * T * plays.length, RATE), A = outlet(c, c.destination), e = G().tpc.camera.matrixWorld.elements; stub(part(), 'outlet', () => A);
     plays.forEach(([kind, d], i) => c.suspend(i * T).then(() => { bus.emit('coast_sound', { kind, pos: { x: P.x + e[0] * d, y: P.y, z: P.z + e[2] * d }, size: 0.8 }); c.resume(); }));
     const s = await c.startRendering(), got = plays.map(([kind], i) => { let peak = 0, end = 0; const [l, r] = [0, 1].map((k) => { const q = s.getChannelData(k).subarray(i * T * RATE, (i + 1) * T * RATE); for (let j = 0; j < q.length; j++) { const v = Math.abs(q[j]); peak = Math.max(peak, v); if (v > 4e-4) end = Math.max(end, j / RATE); } return level(q, 0, q.length); }); return { kind, peak, end, l, r }; });
     // (0.0015 is only `there at all`: silence is 0. The quietest, a step in sand, comes to about 0.002, a little more or less with the roll)

@@ -229,7 +229,7 @@ class Flock {
   // Something hard has come down at (x, z): those within r of it go up, and the rest after them
   startle(x, z, r, hard) { if (this.state !== 'down') return; for (let i = 0; i < this.many; i++) if (this.doing[i] !== UP && hypot(this.x[i] - x, this.z[i] - z) < r) { this.lift(x, z, min(1, 0.4 + hard * 2)); return; } }
   lift(x, z, hard = 0.5) {
-    let cx = 0, cz = 0, near = 9; const n = this.many; for (let i = 0; i < n; i++) { cx += this.x[i] / n; cz += this.z[i] / n; near = min(near, hypot(this.x[i] - x, this.z[i] - z)); } const G = this.G, away = atan2(cx - x, cz - z); this.state = 'up'; this.clock = 0; this.stat.lifts++;
+    let cx = 0, cz = 0, near = 9; const n = this.many; for (let i = 0; i < n; i++) { cx += this.x[i] / n; cz += this.z[i] / n; near = min(near, hypot(this.x[i] - x, this.z[i] - z)); } const G = this.G, away = atan2(cx - x, cz - z); this.state = 'up'; this.clock = this.landing = 0; this.stat.lifts++;      // (a landing broken off, last night's too, is not gone on with)
     this.ways(cx, cz, sin(away), cos(away)); const to = this.put(this.goals[0], this.goals[1]), yaw = atan2(to.x - cx, to.z - cz), s = sin(yaw), c = cos(yaw); this.lead(cx + s * LONG / 2, cz + c * LONG / 2, yaw, 0.1); G.v = 0.3; this.round = 0;
     for (let i = 0; i < n; i++) { const X = this.x[i] - cx, Z = this.z[i] - cz; this.a[i] = clamp((X * s + Z * c) / (LONG / 2), -1.15, 1.15); this.b[i] = clamp((X * c - Z * s) / (WIDE / 2), -1.5, 1.5); if (this.doing[i] === UP) { this.when[i] = 1e9; continue; } this.when[i] = this.t + (hypot(this.x[i] - x, this.z[i] - z) - near) / 0.9 + 0.12 * this.random(); }
     this.rollOver(); this.say('flock-rise', cx, cz, hard);
@@ -246,7 +246,7 @@ class Flock {
     const yaw = atan2(gx - x, gz - z), sx = -sin(yaw), sz = -cos(yaw);
     for (let t = 0; t < 14; t++, x += sx * 0.1, z += sz * 0.1) { let seen = false; for (const b of [-0.24, 0, 0.24]) for (const h of [0, 0.34]) { const X = x + sz * b, Z = z - sx * b; seen ||= view.sees(X, land.at(X, Z) + h, Z, 0.06); } if (!seen) break; }
     if (view.sees(x, land.at(x, z) + 0.1, z, 0)) { this.wait = 1; this.clock = 0; return; }      // (looking along the ground there may be no such place)
-    x += sx * 0.06; z += sz * 0.06; this.lead(x, z, yaw, 0.2); this.G.v = PACE; this.state = 'up'; this.clock = this.visit = 0; this.show = 11 + 7 * random(); this.passed = false; this.stat.entries++;
+    x += sx * 0.06; z += sz * 0.06; this.lead(x, z, yaw, 0.2); this.G.v = PACE; this.state = 'up'; this.clock = this.visit = this.landing = 0; this.show = 11 + 7 * random(); this.passed = false; this.stat.entries++;
     for (let i = 0; i < this.all; i++) { this.a[i] = this.A[i]; this.b[i] = this.B[i]; this.doing[i] = UP; this.when[i] = 1e9; this.place(i); this.x[i] = this.tx; this.y[i] = this.ty; this.z[i] = this.tz; this.vx[i] = -sx * PACE; this.vz[i] = -sz * PACE; this.vy[i] = 0; this.yaw[i] = yaw; this.roll[i] = this.tip[i] = this.shut[i] = 0; this.wide[i] = 0.7; }
   }
   gone(wait) { for (let i = 0; i < this.many; i++) if (this.view.sees(this.x[i], this.y[i], this.z[i], 0.02)) { this.unseen = 0; return; } this.state = 'away';      // (not while a single one is still in the picture)

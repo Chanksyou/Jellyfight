@@ -41,7 +41,7 @@ const SPRINGS = ['jig', 'tip', 'lean', 'wave', 'reared', 'sway', 'turn', 'perk',
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _s = new THREE.Vector3(), _w = new THREE.Vector3(), _dir = new THREE.Vector3(), _hot = new THREE.Color();
 
 // keys at t. One with a named ease is reached as barrowback's `read` does it; between the others it never stops at a key that lies on its way
-function flow(K, t) {
+export function flow(K, t) {
   let i = 1; while (i < K.length && t > K[i][0]) i++; if (t <= K[0][0] || i === K.length || K[i][2]) return read(K, t);
   const rate = (j) => (j > 0 && j < K.length && !K[j][2] && K[j][0] > K[j - 1][0] ? (K[j][1] - K[j - 1][1]) / (K[j][0] - K[j - 1][0]) : 0), a = rate(i - 1), m = rate(i), b = rate(i + 1), h = K[i][0] - K[i - 1][0], u = (t - K[i - 1][0]) / h;
   const s0 = a * m > 0 ? 2 * a * m / (a + m) : 0, s1 = b * m > 0 ? 2 * b * m / (b + m) : 0;

@@ -198,10 +198,15 @@ import './stories/coast-air.js';
 // the Nightmantle's
 import './stories/nightmantle.js';
 // the Holdfast's
+import './stories/holdfast.js';
 // the Broodkeeper's
 import './stories/broodkeeper.js';
 import './stories/broodkeeper-life.js';
 // the first soldier's
+import './stories/farbell-body.js';
+import './stories/farbell.js';
+import './stories/farbell-tide.js';
+import './stories/farbell-sound.js';
 import './stories/tanglecrown.js';
 import './stories/barrowback.js';
 import './stories/wrackhound.js';

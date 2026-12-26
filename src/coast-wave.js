@@ -136,7 +136,7 @@ export class LongWave {
   start() { this.end(); this.long.set(LONG.begins, 1); this.wait = WAVE.every[0] + (WAVE.every[1] - WAVE.every[0]) * Math.random(); this.mesh.visible = true; this.listen = 0; }
 
   tick(run, dt) {
-    if ((this.wait -= dt) <= 0 && !this.running) this.start();
+    if ((this.wait -= dt) <= 0 && !this.running && !(run.duration - run.t < LONG.ends - LONG.begins + 12)) this.start();      // (none so late that the night's end would cut it short)
     if (!this.running) return;
     if ((this.long.x += dt) > LONG.ends) { this.end(); return; }
     this.hear(run, dt);
