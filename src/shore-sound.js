@@ -6,7 +6,7 @@
 //
 // Each is heard from where it happens (its side, and fainter with distance: Ambience.once), and never twice running in the same shape (`takes`), nor in the
 // same notes. With bugs all round, what is only scenery steps back as the bed does; what happens to the jelly itself (`own`) does not.
-import { Ambience, SCALE, ambienceLevel, aside, plink, tone } from './ambience.js';
+import { Ambience, RATE, SCALE, ambienceLevel, aside, away, foot, plink, swarm, tone, voiced, wing } from './ambience.js';
 import { bus } from './events.js';
 import { audio, isMuted } from './sfx.js';
 
@@ -47,8 +47,17 @@ function phrase(t, note) {
   return SUNG.i += SUNG.way * (Math.abs(far) > 3 ? 2 : 1);
 }
 
+// many feet at once: `k` of them between u0 and u1 of `dur`, thickest in the middle, as a wave goes by
+const feet = (d, dur, k, u0, u1, loud, l = 0.002) => { for (let i = 0; i < k; i++) foot(d, dur * (u0 + (u1 - u0) * (Math.random() + Math.random()) / 2), loud * rnd(0.3, 1), l); for (let i = 0; i < d.length; i++) d[i] = Math.min(d[i], 0.8); };      // (however many come down at once)
+// a line that comes up from nothing, its best at `up` of the way, and goes again; and one that rocks, `hz` times a second, by `deep`
+const swell = (d, up = 0.4) => { for (let i = 0; i < d.length; i++) { const u = i / d.length; d[i] *= u < up ? Math.sin(Math.PI / 2 * u / up) : Math.cos(Math.PI / 2 * (u - up) / (1 - up)) ** 1.3; } };
+const lull = (d, hz, deep, from = rnd(0, 6)) => { for (let i = 0; i < d.length; i++) d[i] *= 1 - deep + deep * Math.sin(from + i / RATE * 6.2832 * hz); };
+const over = (side) => (Math.abs(side) > 0.15 ? Math.sign(side) : Math.random() < 0.5 ? -1 : 1), held = (side) => Math.max(-1, Math.min(1, side));              // (what goes by comes from its own side; from right here, from either)
+// a tiny bird's note: up quick and down slow, so that it never climbs as a bug's wind-up does
+const peep = (c, out, t, f, k, dur = rnd(0.035, 0.07)) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(f * 0.92, t); o.frequency.linearRampToValueAtTime(f * 1.04, t + dur * 0.25); o.frequency.exponentialRampToValueAtTime(f * rnd(0.74, 0.88), t + dur); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(k, t + dur * 0.3); g.gain.linearRampToValueAtTime(0, t + dur); o.connect(g).connect(out); o.start(t); o.stop(t + dur + 0.02); };
+
 // level, reach (m: as far as it carries), gap (s: asked for again sooner, it is not made), takes (how many shapes it has), own (it is of the jelly itself),
-// long (s: how long it goes on, if that is over half a second: of the scenery's no more than MANY sound at once, but for what is `sure`)
+// moves (it goes from its side to another by itself: `play` is told the side it is on, -0.8..0.8), long (s: how long it goes on, if that is over half a second: of the scenery's no more than MANY sound at once, but for what is `sure`)
 export const MANY = 14;
 export const SOUNDS = {
   // long dry wood: it climbs and catches; or goes twice, the second shorter; or lets itself down slowly and ticks
@@ -78,7 +87,7 @@ export const SOUNDS = {
     for (let i = 0; i < k; i++) splinter(c, aside(c, out, rnd(-0.5, 0.5)), t + wide * (i / k) ** 1.4 + rnd(0, 0.012), low * rnd(1, 2.6), (0.4 + 0.2 * hard) * (1 - 0.7 * i / k));
   } },
   // thin ice, or a crust over water, taking weight: a tick underfoot and the crack running away through it, and back
-  'thin-crack': { level: 0.055, reach: 4, gap: 0.12, takes: 3, play(c, out, t, n, hard, take) {
+  'thin-crack': { level: 0.055, reach: 4, gap: 0.12, takes: 3, sure: true, play(c, out, t, n, hard, take) {
     const f = rnd(2700, 3900) * (1.1 - 0.25 * hard), side = rnd(0.3, 0.8) * (Math.random() < 0.5 ? -1 : 1), k = 1 + take + Math.round(hard);
     hiss(c, out, n, t, 4800, 3200, 1.4, 0.012, 0.5);
     for (let i = 0, at = t; i < k; i++, at += rnd(0.05, 0.17)) chirp(c, aside(c, out, side * (i % 2 ? -1 : 1) * (0.3 + 0.7 * i / k)), at, f * rnd(0.75, 1.15), 0.6 / (1 + 0.5 * i));
@@ -116,7 +125,7 @@ export const SOUNDS = {
     tone(c, out, t, 170, 48, 0.35, 1); hiss(c, out, n, t + 0.05, 420, 70, 0.5, 1.1, 0.9, 0.04, 'lowpass'); for (let i = 0; i < 2 + take; i++) hiss(c, aside(c, out, rnd(-0.7, 0.7)), n, t + 0.45 + 0.4 * i + rnd(0, 0.15), rnd(180, 260), 60, 0.5, 0.9, 0.5 / (i + 1), 0.15, 'lowpass');
   } },
   // low, soft and through the nose: two notes. Down; or up, as if asking; or down, with another answering from beside it
-  'bird-call': { level: 0.05, reach: 9, gap: 0.5, long: 1, takes: 3, play(c, out, t, n, hard, take) {
+  'bird-call': { level: 0.075, reach: 9, gap: 0.5, long: 1, takes: 3, play(c, out, t, n, hard, take) {
     const say = (to, at, hz, end, dur, k) => {
       const o = c.createOscillator(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(hz * 0.94, at); o.frequency.linearRampToValueAtTime(hz, at + dur * 0.25); o.frequency.linearRampToValueAtTime(end, at + dur);
       g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(k, at + dur * 0.3); g.gain.linearRampToValueAtTime(k * 0.6, at + dur * 0.7); g.gain.linearRampToValueAtTime(0, at + dur);
@@ -131,9 +140,9 @@ export const SOUNDS = {
     const k = 3 + take + Math.round(2 * hard); let gap = rnd(0.21, 0.25) - 0.05 * hard;
     for (let i = 0, at = t; i < k; i++, at += gap, gap *= 0.95) { const l = (0.55 + 0.45 * Math.sin(Math.PI * (i + 0.7) / k)) * (0.7 + 0.3 * hard); hiss(c, out, n, at, 620, 230, 0.8, 0.17, l, 0.05); hiss(c, out, n, at + 0.03, 2500, 1500, 1, 0.09, l * 0.16, 0.03); }
   } },
-  'shell-tap': { level: 0.035, reach: 2.5, gap: 0.05, takes: 3, play(c, out, t, n, hard, take) { const f = [1350, 1650, 1980][take] * rnd(0.93, 1.07); knock(c, out, n, t, f, 0.5 + 0.4 * hard); if (Math.random() < 0.3) knock(c, out, n, t + rnd(0.05, 0.09), f * 1.1, 0.25); } },
+  'shell-tap': { level: 0.07, reach: 2.5, gap: 0.05, takes: 3, play(c, out, t, n, hard, take) { const f = [1350, 1650, 1980][take] * rnd(0.93, 1.07); knock(c, out, n, t, f, 0.5 + 0.4 * hard); if (Math.random() < 0.3) knock(c, out, n, t + rnd(0.05, 0.09), f * 1.1, 0.25); } },
   // trying another on for size: small knocks, quicker and quicker, a moment's thought, and it fits
-  'shell-swap': { level: 0.035, reach: 3, gap: 0.6, long: 1, takes: 2, play(c, out, t, n, hard, take) {
+  'shell-swap': { level: 0.055, reach: 3, gap: 0.6, long: 1, takes: 2, play(c, out, t, n, hard, take) {
     const f = rnd(1300, 1600), k = 5 + take * 2; let at = t; for (let i = 0; i < k; i++, at += 0.12 - 0.07 * i / k + rnd(0, 0.02)) knock(c, out, n, at, f * rnd(0.85, 1.25), 0.4 + 0.25 * Math.random());
     at += rnd(0.12, 0.2); knock(c, out, n, at, f * 1.05, 0.7); tone(c, out, at + 0.03, f * 1.26, f * 1.6, 0.05, 0.6); tone(c, out, at + 0.1, f * 1.89, f * 1.9, 0.16, 0.5);
   } },
@@ -177,7 +186,7 @@ export const SOUNDS = {
     for (let i = 0, k = 6 + Math.round(2 * hard), at = t + 0.15; i < k; i++, at += long * 0.72 / k * rnd(0.88, 1.12)) { const hz = SCALE[Math.min(TOP, i + take % 2)] / 2, l = (0.35 + 0.25 * hard) * Math.sin(Math.PI * (i + 1) / (k + 1)); tone(c, out, at, hz, hz * 0.998, 0.42, l); tone(c, out, at, hz * 3.93, hz * 3.9, 0.07, l * 0.4); }
   } },
   // a hopper off the sand: a tick, and the grains it threw coming down. A bigger one (hard over a half) is a small frog: it pushes off, and lands flat
-  'hop': { level: 0.036, reach: 2.2, gap: 0.06, takes: 4, play(c, out, t, n, hard, take) {
+  'hop': { level: 0.07, reach: 2.2, gap: 0.06, takes: 4, play(c, out, t, n, hard, take) {
     if (hard <= 0.5) { hiss(c, out, n, t, rnd(4600, 5800), 3600, 2, 0.01, 0.7); tone(c, out, t, rnd(1700, 2300), 1400, 0.012, 0.35); }
     else { const f = rnd(430, 540), at = t + rnd(0.15, 0.22); tone(c, out, t, f, f * 1.45, 0.035, 0.45); tone(c, out, at, f * 1.5, f * 0.8, 0.045, 0.5); hiss(c, out, n, at, 2300, 1200, 0.8, 0.035, 0.35); }
     for (let i = 0, at = t + rnd(0.05, 0.09) + (hard > 0.5 ? 0.16 : 0); i < 2 + take; i++, at += rnd(0.015, 0.05)) hiss(c, out, n, at, rnd(3400, 5600), 3000, 2.5, 0.009, 0.4 * (1 - i / (take + 4)));
@@ -207,7 +216,7 @@ export const SOUNDS = {
     s.start(t, Math.random()); turn.start(t); s.stop(t + long + 0.02); turn.stop(t + long + 0.02);
   } },
   // moths, or flies with wings of glass, going up: a soft purr that slows as they get away, and once or twice two wings touch
-  'wings-small': { level: 0.046, reach: 2.4, gap: 0.12, long: 0.6, takes: 3, play(c, out, t, n, hard, take) {
+  'wings-small': { level: 0.075, reach: 2.4, gap: 0.12, long: 0.6, takes: 3, play(c, out, t, n, hard, take) {
     for (let i = 0; i < 1 + Math.round(1.4 * hard); i++) {
       const at = t + i * rnd(0.05, 0.12), long = rnd(0.35, 0.55) + 0.12 * hard, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), beat = c.createOscillator(), d = c.createGain(), e = c.createGain(); s.buffer = n; s.loop = true;
       f.type = 'bandpass'; f.Q.value = 1.1; f.frequency.setValueAtTime(rnd(1500, 1900), at); f.frequency.linearRampToValueAtTime(rnd(2500, 3100), at + long); beat.frequency.setValueAtTime(rnd(33, 40), at); beat.frequency.linearRampToValueAtTime(rnd(20, 25), at + long); g.gain.value = 0.3; d.gain.value = 0.3;
@@ -215,6 +224,91 @@ export const SOUNDS = {
     }
     for (let i = 0; i < take; i++) { const hz = SCALE[5 + Math.floor(Math.random() * 5)] * 2; tone(c, out, t + rnd(0.08, 0.4), hz, hz, 0.12, 0.07); }
   } },
+  // --- the flock (shore-flock.js). Hundreds of small wings lifting at once: one soft tearing purr that opens upward, thick at first, then each for itself; and one or two of them say so
+  'flock-rise': { level: 0.16, reach: 5, gap: 0.5, long: 1.2, takes: 4, moves: true, play(c, out, t, n, hard, take, note, side) {
+    const dur = rnd(0.95, 1.3), k = Math.round(10 + 14 * hard), hz = [1500, 1750, 1350, 1600][take] * rnd(0.94, 1.06), way = over(side);
+    for (const e of [-1, 1]) swarm(c, out, n, t, dur, 0.4 + 0.3 * hard, [[hz * (e > 0 ? 1.12 : 1), 0.8, 1], [hz * 2.6, 1, 0.42]], (d) => { for (let i = 0; i < k; i++) wing(d, 0.34 * Math.random() ** 1.8, rnd(0.35, 0.85), rnd(17, 29), 2.4 / k * rnd(0.5, 1), 0.3); }, held(side * 0.7 + e * 0.25), held(side * 0.5 - way * 0.2 + e * 0.6), 1.45);
+    swarm(c, out, n, t, dur * 0.7, 0.5 * hard, [[420, 0.8, 1]], (d) => { d.fill(1); swell(d, 0.25); }, side * 0.7);                                                                                    // (the air they push down)
+    for (let i = 0; i < 1 + take; i++) peep(c, aside(c, out, rnd(-0.8, 0.8)), t + rnd(0.12, 0.8), SCALE[4 + Math.floor(Math.random() * 6)] * 2, 0.05);
+  } },
+  // and going by low overhead: it comes, is there, and has gone past, its wings a shade lower as they go away
+  'flock-pass': { level: 0.19, reach: 5, gap: 1, long: 1.7, takes: 3, moves: true, play(c, out, t, n, hard, take, note, side) {
+    const dur = rnd(1.3, 1.8), hz = rnd(1300, 1700), way = over(side), k = 14 + 6 * take;
+    swarm(c, out, n, t, dur, 0.5 + 0.3 * hard, [[hz, 0.8, 1], [hz * 2.9, 1.1, 0.4]], (d) => { for (let i = 0; i < k; i++) wing(d, dur * 0.55 * Math.random(), dur * rnd(0.4, 0.6), rnd(15, 24), 2.6 / k * rnd(0.5, 1)); swell(d, 0.45); }, way * 0.95, -way * 0.9, 0.72);
+    swarm(c, out, n, t + 0.05, dur, 0.45, [[560, 0.7, 1]], (d) => { d.fill(1); swell(d, 0.5); }, way * 0.8, -way * 0.8, 0.8);
+  } },
+  // coming down: the wings slow and stop one after another, and small feet land on the salt between them
+  'flock-settle': { level: 0.13, reach: 4, gap: 0.8, long: 1.2, takes: 3, play(c, out, t, n, hard, take) {
+    const dur = rnd(0.9, 1.3), k = 10 + 4 * take; swarm(c, out, n, t, dur, 0.6, [[rnd(1500, 1900), 0.8, 1], [4300, 1, 0.3]], (d) => { for (let i = 0; i < k; i++) wing(d, dur * 0.3 * Math.random(), dur * rnd(0.25, 0.65), rnd(16, 24), 2 / k * rnd(0.5, 1), 0.55); }, -0.3, 0.2, 0.75);
+    swarm(c, out, n, t, dur + 0.3, 0.8, [[4600, 1.3, 0.8], [2300, 5, 0.9]], (d) => feet(d, dur + 0.3, 12 + 5 * take, 0.25, 1, 0.75), 0.3, -0.25);
+    if (take) peep(c, out, t + dur + rnd(0.05, 0.25), SCALE[5 + Math.floor(Math.random() * 4)] * 2, 0.045);
+  } },
+  // talking among themselves on the ground: a run of tiny notes that comes down; or two that ask and one that answers; or anyone who likes
+  'flock-chatter': { level: 0.026, reach: 5, gap: 0.7, long: 0.9, takes: 4, play(c, out, t, n, hard, take) {
+    const m = 2 * rnd(0.98, 1.02), at = (i) => SCALE[Math.max(0, Math.min(TOP, i))] * m, i = 4 + Math.floor(Math.random() * 5); let u = t;
+    if (take === 0) for (let j = 0, k = 5 + Math.floor(5 * hard); j < k; j++, u += rnd(0.045, 0.1)) peep(c, aside(c, out, rnd(-0.5, 0.5)), u, at(i - (j >> 1)), 0.75 - 0.05 * j);
+    if (take === 1) { for (const j of [0, 1]) { peep(c, aside(c, out, -0.4), u, at(i + j), 0.7, 0.075); u += rnd(0.1, 0.15); } u += rnd(0.12, 0.3); for (const j of [1, -1]) { peep(c, aside(c, out, 0.5), u, at(i + j), 0.4, 0.07); u += rnd(0.08, 0.12); } }
+    if (take >= 2) for (let j = 0, k = 4 + take + Math.floor(4 * hard); j < k; j++) peep(c, aside(c, out, rnd(-0.7, 0.7)), t + 0.8 * Math.random(), at(i + Math.floor(rnd(-3, 3))), rnd(0.25, 0.75));
+  } },
+  // --- the ground's small animals (shore-scuttle.js). All of them running at once: a patter like rain on paper, that goes over the salt from one side to the other
+  'scuttle-run': { level: 0.18, reach: 3.5, gap: 0.4, long: 1.1, takes: 4, moves: true, play(c, out, t, n, hard, take, note, side) {
+    const dur = rnd(0.7, 1.15) * (0.8 + 0.4 * hard), k = Math.round(34 + 60 * hard), hz = [4300, 4900, 3900, 5300][take], way = over(side);
+    swarm(c, out, n, t, dur, 0.75, [[hz, 1.2, 0.8], [hz * 0.47, 4.5, 1.3]], (d) => feet(d, dur, k, 0, 1, 0.55 + 0.25 * hard), side * 0.8, held(side * 0.6 - way * 0.45), 0.92);
+    swarm(c, out, n, t + 0.03, dur, 0.16 + 0.12 * hard, [[2900, 0.7, 1]], (d) => { d.fill(1); swell(d, 0.35); }, side * 0.7, side * 0.4);                                                                 // (the salt they shift)
+  } },
+  // one foot, or a claw set down
+  'scuttle-tap': { level: 0.1, reach: 2.2, gap: 0.07, takes: 4, play(c, out, t, n, hard, take) { const f = [1650, 1900, 2200, 1450][take] * rnd(0.93, 1.07); knock(c, out, n, t, f, 0.4 + 0.4 * hard); if (take > 1) knock(c, out, n, t + rnd(0.06, 0.1), f * 0.92, 0.24); } },
+  // claws lifted and let fall one after another down the line of them, each its own small wooden note
+  'scuttle-wave': { level: 0.055, reach: 3, gap: 0.6, long: 0.9, takes: 3, moves: true, play(c, out, t, n, hard, take, note, side) {
+    const k = 6 + take + Math.round(4 * hard), way = over(side), from = Math.floor(rnd(0, 4)); let at = t;
+    for (let i = 0; i < k; i++, at += rnd(0.045, 0.085)) { const u = i / (k - 1), f = SCALE[Math.min(TOP, from + Math.round(4 * (take === 1 ? 1 - u : Math.sin(Math.PI * u))))] * 1.5, l = 0.3 + 0.5 * Math.sin(Math.PI * (u * 0.8 + 0.1)), o = aside(c, out, held(side * 0.7 + way * 0.5 * (0.5 - u))); tone(c, o, at, f, f * 0.96, 0.04, l); hiss(c, o, n, at, 3900, 3200, 1.6, 0.008, l * 0.6); }
+  } },
+  // going down into it: a few quick scrapes, each deeper, and the salt it threw out sliding back
+  'scuttle-dig': { level: 0.13, reach: 2.6, gap: 0.3, long: 0.9, takes: 3, play(c, out, t, n, hard, take) {
+    const k = 3 + take, gap = rnd(0.085, 0.12); for (let i = 0; i < k; i++) hiss(c, aside(c, out, i % 2 ? 0.2 : -0.2), n, t + i * gap * rnd(0.9, 1.1), rnd(2900, 3500) * (1 - 0.09 * i), 1700 * (1 - 0.07 * i), 0.9, 0.075, (0.75 - 0.08 * i) * (0.6 + 0.4 * hard), 0.018);
+    swarm(c, out, n, t + k * gap, 0.4, 0.9, [[5200, 1.5, 1], [3000, 2, 0.5]], (d) => { for (let i = 0; i < 16; i++) foot(d, 0.38 * Math.random() ** 1.6, 0.6 * rnd(0.3, 1), 0.0015); });
+  } },
+  // --- under the salt (shore-under.js). A light going by down there: water moved aside, heard through the crust, with a note in it as thin as the light
+  'under-pass': { level: 0.11, reach: 3, gap: 0.8, long: 1.8, takes: 3, moves: true, play(c, out, t, n, hard, take, note, side) {
+    const dur = rnd(1.3, 1.9), way = over(side), f = SCALE[Math.round(note * 5) + take]; swarm(c, out, n, t, dur, 0.8 + 0.4 * hard, [[640, 1.6, 1], [1250, 3, 0.5]], (d) => { d.fill(1); lull(d, 3.1, 0.25); swell(d, 0.45); }, way * 0.8, -way * 0.8, 0.8);
+    const by = aside(c, out, way * 0.7); by.pan?.setValueAtTime(way * 0.7, t); by.pan?.linearRampToValueAtTime(-way * 0.7, t + dur);      // (its hum goes over with it)
+    for (const [m, k] of [[1, 0.13], [1.004, 0.1], [2, 0.03]]) { const o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(f * m * 1.01, t); o.frequency.linearRampToValueAtTime(f * m * 0.985, t + dur); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(k, t + dur * 0.45); g.gain.linearRampToValueAtTime(0, t + dur); o.connect(g).connect(by); o.start(t); o.stop(t + dur + 0.02); }
+  } },
+  // it turns on the spot: a flick of water, and a bubble or three come loose
+  'under-turn': { level: 0.12, reach: 2.6, gap: 0.3, long: 0.6, takes: 3, play(c, out, t, n, hard, take) {
+    hiss(c, out, n, t, 700, 1900, 1.3, 0.13, 0.5 + 0.3 * hard, 0.06); hiss(c, out, n, t + 0.09, 1500, 560, 1.2, 0.26, 0.45, 0.04);
+    for (let i = 0, at = t + 0.18; i < 1 + take; i++, at += rnd(0.05, 0.12)) { const f = rnd(560, 980); tone(c, aside(c, out, rnd(-0.4, 0.4)), at, f, f * 1.5, 0.05, 0.28 - 0.05 * i); }
+  } },
+  // something the size of a grain of rice out of the water, and in again
+  'fry-jump': { level: 0.065, reach: 2.6, gap: 0.12, long: 0.6, takes: 4, play(c, out, t, n, hard, take) {
+    const f = rnd(820, 1150), air = rnd(0.16, 0.27) * (0.8 + 0.4 * hard); tone(c, out, t, f, f * 1.7, 0.03, 0.4); hiss(c, out, n, t, 3300, 2400, 1, 0.025, 0.3);
+    tone(c, out, t + air, f * 0.72, f * 1.25, 0.055, 0.75); hiss(c, out, n, t + air, 2500, 1200, 0.9, 0.05, 0.4); for (let i = 0; i < 1 + take; i++) plink(c, aside(c, out, rnd(-0.5, 0.5)), t + air + rnd(0.07, 0.25), SCALE[3 + Math.floor(Math.random() * 7)] * 2, 0.16, 0.09);
+  } },
+  // --- the air (shore-air.js). A gust's front going over: it comes up from its side, is all round for a moment with the salt hissing in it, and is off the other way
+  'gust-over': { level: 0.1, reach: 6, gap: 1.5, long: 3, takes: 3, moves: true, play(c, out, t, n, hard, take, note, side) {
+    const dur = rnd(2.2, 3), way = over(side), k = 0.6 + 0.4 * hard; swarm(c, out, n, t, dur, k, [[980, 0.7, 1], [2100, 0.9, 0.55]], (d) => { d.fill(1); lull(d, 0.97, 0.18); lull(d, 2.3, 0.12); swell(d, 0.42); }, way * 0.9, -way * 0.9, 1.25);
+    swarm(c, out, n, t + 0.25, dur, 0.5 * k, [[5400, 1, 1]], (d) => { d.fill(0.14); for (let i = 0; i < 90 + 40 * take; i++) foot(d, dur * Math.random(), 0.7 * rnd(0.2, 1), 0.004); swell(d, 0.4); }, way * 0.6, -way, 0.85);
+  } },
+  // something very large going over, with no sound of its own but the air it leans on; and everything small holds still for it (`mood`)
+  'great-shadow': { level: 0.075, reach: 20, gap: 3, long: 5, takes: 2, sure: true, moves: true, play(c, out, t, n, hard, take, note, side) {
+    const dur = rnd(4, 5), way = over(side); swarm(c, out, n, t, dur, 1, [[210, 0.9, 1], [430, 1.1, 0.8], [860, 1.4, 0.22]], (d) => { d.fill(1); lull(d, take ? 0.7 : 0.9, 0.14); swell(d, 0.5); swell(d, 0.5); }, way * 0.7, -way * 0.7, 0.8);
+  } },
+  // and its voice, once it is a long way off: low, slow and gentle, up a little and down again; or down, and down again; and the flats give it back twice. (What a phone hears of it is its third, fourth and fifth part)
+  'great-call': { level: 0.092, reach: 40, gap: 4, long: 7, takes: 3, sure: true, play(c, out, t, n, hard, take) {
+    const f = [146.8, 155.6, 130.8][take] * rnd(0.985, 1.015), o1 = away(c, out, rnd(-0.6, 0.6), 1);
+    const say = (at, dur, line, k) => {
+      const g = c.createGain(), o = voiced(c, [0.4, 0.5, 0.6, 0.5, 0.32, 0.18, 0.1, 0.07]), v = c.createOscillator(), w = c.createGain(), mouth = c.createBiquadFilter();      // (it opens as it swells, and shuts)
+      g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(k, at + dur * 0.3); g.gain.linearRampToValueAtTime(k * 0.75, at + dur * 0.6); g.gain.linearRampToValueAtTime(0, at + dur);
+      mouth.type = 'lowpass'; mouth.Q.value = 1; mouth.frequency.setValueAtTime(320, at); mouth.frequency.exponentialRampToValueAtTime(1100, at + dur * 0.42); mouth.frequency.exponentialRampToValueAtTime(380, at + dur);
+      line.forEach(([u, r], i) => (i ? o.frequency.exponentialRampToValueAtTime(f * r, at + dur * u) : o.frequency.setValueAtTime(f * r, at)));
+      v.frequency.value = rnd(3.4, 4.4); w.gain.setValueAtTime(0, at); w.gain.linearRampToValueAtTime(14, at + dur); v.connect(w).connect(o.detune); o.connect(mouth).connect(g).connect(o1); for (const q of [o, v]) { q.start(at); q.stop(at + dur + 0.02); }
+    };
+    if (take === 0) say(t, rnd(3, 3.6), [[0, 0.94], [0.35, 1.19], [0.6, 1.17], [1, 0.89]], 0.8);
+    if (take === 1) { say(t, 1.7, [[0, 0.97], [0.2, 1], [1, 0.87]], 0.8); say(t + 1.95, 2.5, [[0, 0.82], [0.25, 0.84], [1, 0.66]], 0.7); }
+    if (take === 2) { say(t, 2.1, [[0, 0.9], [0.4, 1], [1, 0.98]], 0.7); say(t + 1.95, 2.6, [[0, 1.3], [0.2, 1.335], [0.55, 1.19], [1, 0.95]], 0.8); }
+  } },
+  // salt that lay along a bone, shaken off it: a thin sheet of it coming down, and the last of it grain by grain
+  'salt-fall': { level: 0.07, reach: 5, gap: 0.8, long: 1.4, takes: 2, play(c, out, t, n, hard, take) { hiss(c, out, n, t, 5200, 3000, 0.7, 0.6 + 0.3 * hard, 0.4, 0.08); swarm(c, out, n, t + 0.1, 1.2, 1, [[4800, 1.6, 1], [2700, 3, 0.5]], (d) => { for (let i = 0; i < 40 + 20 * take; i++) foot(d, 1.15 * Math.random() ** 1.7, 0.6 * rnd(0.3, 1), 0.0016); }, -0.2, 0.25); } },
   // the river let go: the salt that held it shut splits, deep down, and the split runs off through the plates. (Then the held breath, and the water: ambience.js)
   'river-crack': { level: 0.066, reach: 40, gap: 1, long: 1.2, takes: 2, sure: true, play(c, out, t, n, hard, take) {
     t += 0.12; tone(c, out, t, 74, 34, 1.1, 0.8); tone(c, out, t, 168, 62, 0.6, 0.55, 'triangle'); hiss(c, out, n, t, 1500, 160, 0.6, 0.42, 0.7, 0.003, 'lowpass'); hiss(c, out, n, t, 3400, 1500, 0.8, 0.05, 0.5);
@@ -242,18 +336,30 @@ export function sound(A, what, pos, hard = 0.5, ear = null, quiet = 1, note = li
   if (!e || now < (A.stirred[what] ?? -9) + e.gap) return false;
   A.ringing = A.ringing.filter((end) => end > now); if (!e.own && !e.sure && A.ringing.length >= MANY) return false;
   let take = Math.floor(Math.random() * (what in last ? e.takes - 1 : e.takes)); if (take >= last[what]) take++;
-  if (!A.once({ name: what, level: e.level, reach: e.reach, at: [pos.x, 0, pos.z], play: (c, out, t, n) => e.play(c, out, t, n, hard, take, Math.min(1, Math.max(0, note))) }, ear, e.own ? 1 : quiet)) return false;
+  if (!A.once({ name: what, level: e.level, reach: e.reach, at: [pos.x, 0, pos.z], moves: e.moves, play: (c, out, t, n, side) => e.play(c, out, t, n, hard, take, Math.min(1, Math.max(0, note)), side) }, ear, e.own ? 1 : quiet)) return false;
   A.stirred[what] = now; last[what] = take; A.ringing.push(now + (e.long ?? 0.5));
   return true;
 }
 
+// What the bed is told besides `hears` (shore.js), on the same sheet. `wide`: 1 with no bug about; as they close in, what is far draws in at once, and it opens again slowly.
+// `hush`: a great shadow is going over (HUSH s, and more the bigger it is), and all that is small holds still for it, and only then begins again
+const HUSH = 3;
+export function mood() {
+  const M = { wide: 1, hush: 0, till: -9 };
+  return Object.assign(M, {
+    tick(dt, { hears, intensity = 0 }, now) { const open = (hears?.calm ?? 1) * (1 - 0.7 * Math.min(1, Math.max(0, (intensity - 0.25) / 0.5))), to = now < M.till ? 1 : 0; M.wide += (open - M.wide) * (1 - Math.exp(-dt * (open < M.wide ? 1.4 : 0.35))); M.hush += (to - M.hush) * (1 - Math.exp(-dt * (to ? 3 : 0.7))); },
+    into(hears) { hears.wide = M.wide; hears.hush = M.hush; },
+    lets(what, now, hard = 0.5) { if (what === 'great-shadow') M.till = now + HUSH + 1.5 * hard; const e = SOUNDS[what]; return !e || !!e.own || !!e.sure || M.hush < 0.5; },   // may it be heard now?
+  });
+}
+
 export function buildSound({ land }) {
   const ear = { x: 0, z: 0, rx: 1, rz: 0 };         // where the jelly is, and which way is right
-  let own = null, run = null, shore = null, was = 0, since = 0, within = true;   // (since: s since the last step was heard; within: it is in water)
+  const M = mood(); let own = null, run = null, shore = null, was = 0, since = 0, within = true, slow = 0;   // (since: s since the last step was heard; within: it is in water)
   const S = {
     // (none while sound is locked, muted or off: then nothing is made at all)
     outlet() { const A = audio(); return !A || A.ctx.state !== 'running' || isMuted() ? null : own ||= outlet(A.ctx, A.master); },
-    play(what, pos, hard, note) { const A = S.outlet(), quiet = A && run ? ambienceLevel(run.ambienceState()) : 1; return !!A && quiet > 0 && sound(A, what, pos ?? ear, hard, ear, quiet, note); },
+    play(what, pos, hard, note) { const A = S.outlet(), quiet = A && run ? ambienceLevel(run.ambienceState()) : 1; return !!A && quiet > 0 && M.lets(what, A.ctx.currentTime, hard) && sound(A, what, pos ?? ear, hard, ear, quiet, note); },
     wet: (p) => !!shore && shore.deep(p.x, p.z) > 0.003 ? 1 : shore?.ripples.wetAt(p.x, p.z) ? 0.4 : 0,   // 1 in water, less where only a film of it lies
     tick(r) { run = r; },
     update(dt, view) {
@@ -263,11 +369,14 @@ export function buildSound({ land }) {
       const wet = S.wet(P), into = wet === 1 && !within && shore.stepped > was && since > 0.15; since += dt;
       if (shore.stepped < was || into) { S.play(wet ? 'wet-step' : 'salt-step', P, wet || land.soft(P.x, P.z)); since = 0; }
       was = shore.stepped; within = wet === 1;
+      if ((slow += dt) > 0.1) { const A = run && S.outlet(); if (A) M.tick(slow, run.ambienceState(), A.ctx.currentTime); if (shore.heard) M.into(shore.heard); slow = 0; }
     },
     wake(i) { S.play('river-crack', land.channels[i].line[0], 1); },
-    reset() { was = 0; within = true; },
+    calm() { Object.assign(M, { wide: 1, hush: 0, till: -9 }); if (shore?.heard) M.into(shore.heard); },
+    reset() { was = 0; within = true; S.calm(); },
   };
-  bus.on('shore_sound', ({ what, pos, hard, note }) => S.play(what, pos, hard, note));
+  // (a gust comes from where the wind does)
+  bus.on('shore_sound', ({ what, pos, hard, note }) => S.play(what, what === 'gust-over' && shore ? { x: ear.x - shore.wind.x, z: ear.z - shore.wind.z } : pos, hard, note));
   bus.on('land', ({ pos, drop }) => S.play(S.wet(pos) ? 'wet-land' : land.soft(pos.x, pos.z) > 0.5 ? 'salt-puff' : 'salt-land', pos, Math.min(1, drop / 0.3)));
   return S;
 }
