@@ -643,7 +643,7 @@ story('ambient/dendi-breathes-in-view-and-costs-nothing-out-of-it', {
     const look = (yaw, x = 3.76, z = 4.05) => { tp(x, 0, z, yaw); tpc.yaw = yaw; tpc.snapTo(G().player.position); drawn(2, 0.1); };
     // in view: he moves, and costs his draws
     look(Math.PI);
-    const a = spine(); drawn(6, 0.1); const breathes = a.angleTo(spine()) > 1e-4;
+    const a = spine(); let breathes = false; for (let i = 0; i < 6; i++) { drawn(1, 0.1); breathes ||= a.angleTo(spine()) > 1e-4; }   // (at any of them: his breath starts anywhere, and is as full just before its top as just after)
     const withCat = calls(); d.group.visible = false; const without = calls(); d.group.visible = true;
     // out of view: no posing, no draw
     look(0, 3.5, 3.0);

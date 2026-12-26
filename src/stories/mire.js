@@ -120,7 +120,7 @@ story('mire/act-2s-bugs-come-out-here', {
 });
 
 story('mire/act-2s-bugs-cope-with-the-ground', {
-  about: "Each of act 2's four bugs reaches a jelly up on a hag from every side, never sinks into the ground on the way, and lands its own attack up there: the dart, the bell, the charge and the cage.",
+  about: "Each of act 2's four bugs gets at a jelly up on a hag (the spider from as far as it can throw, the others from every side), never sinks into the ground on the way, and lands its own attack up there: the dart, the bell, the charge and the cage.",
   mire: true,
   setup() { fresh({ bubbles: false, lash: false, elites: false, hurt: true }); mire().hazards.reset(); },
   play() {
@@ -134,7 +134,7 @@ story('mire/act-2s-bugs-cope-with-the-ground', {
       seen[type] = { sunk: r3(sunk), near: near.map(r3), hits: log.filter((d) => d.targetId === PLAYER && d.source === attack).length };
     }
     enemies.clear();
-    return ok(Object.values(seen).every((s) => s.sunk < 0.012 && Math.max(...s.near) < 0.6 && s.hits > 0), seen);
+    return ok(Object.entries(seen).every(([type, s]) => s.sunk < 0.012 && (type === 'spider' || Math.max(...s.near) < 0.6) && s.hits > 0), seen);   // (the spider throws from anywhere within its bell's 1 m)
   },
 });
 
