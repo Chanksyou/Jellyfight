@@ -33,7 +33,7 @@ import { Sunrise } from './sunrise.js';
 import { ConcertDressing } from './concert-dressing.js';
 import { SONGS } from './music.js';
 import { TRACKS, recordingOf, nextSixteenthDelay } from './song-track.js';
-import { recordLook, trackedLook, hasGift, addFeats, unlockedAwards, nextAward, needText, needShort, requirement, feats, addPearls, bank, pearlsFor, PEARLS } from './cosmetics.js';
+import { recordLook, trackedLook, hasGift, addFeats, unlockedAwards, opened, nextAward, needText, needShort, requirement, feats, addPearls, bank, pearlsFor, PEARLS } from './cosmetics.js';
 import { discover, isFound, found } from './collection.js';
 import { OPTIONS, PRINTS, drawScale } from './character.js';
 import { LOOK } from './look.js';
@@ -557,6 +557,7 @@ export class Run {
     this.fightLine = null;            // the Encore's line for the win screen (encore.js fightLine)
     this.pearls = 0;                  // Pearls this run has earned (cosmetics.js), already in the bank
     this.awardsBefore = unlockedAwards();   // golden awards held when the run began: the end screen names the new ones
+    this.openedBefore = opened();     // and the new world's looks already for sale (cosmetics.js LIGHT)
     seenJellies();                    // an older save's open types count as met before this run can open one (jelly-types.js)
     this.typesBefore = openTypes();   // jelly types open when the run began (jelly-types.js): the end screen names the new ones
     this.bossHurt = false;            // lost Health in this act's boss fight (the Diamond tiara asks for a fight without)
@@ -580,6 +581,7 @@ export class Run {
       this.newFinds = [...(C.newFinds || [])];
       this.pearls = C.pearls || 0;
       if (C.awardsBefore) this.awardsBefore = C.awardsBefore;
+      if (C.openedBefore) this.openedBefore = C.openedBefore;
       if (C.typesBefore) this.typesBefore = C.typesBefore;
       this.saved = !!C.saved;
       this.reborn = !!C.reborn;
@@ -2837,7 +2839,7 @@ export class Run {
     const first = this.found('bosses', this.stage.boss.kind, this.stage.boss.name);
     if (!this.dev) {
       this.earn(pearlsFor({ bosses: 1, firstBosses: first ? 1 : 0 }));
-      if (!this.bossHurt) addFeats({ flawless: 1 });
+      if (!this.bossHurt) addFeats({ flawless: 1, [`flawless_${this.stage.boss.kind}`]: 1 });
     }
     this.bossTime = this.t - (this.bossStartT ?? this.t);
     this.fightLine = this.boss.fightLine?.(this.bossTime) ?? null;   // (before it remembers this one: the best it beat)
@@ -3003,6 +3005,8 @@ export class Run {
     this.flushFeats({ runs: 1, wins: won ? 1 : 0, ...(won ? { [`won_${entry.body}`]: 1 } : {}) });
     if (!this.dev && entry.look) recordLook(entry.look, entry, won);
     const earned = unlockedAwards().filter((k) => !had.has(k)).map((k) => { const [key, id] = k.split(':'); return { key, id, name: OPTIONS[key].find(([v]) => v === id)?.[1] || id }; });
+    // the new world's looks its deeds put up for sale
+    const forSale = opened().filter((k) => !this.openedBefore.includes(k)).map((k) => { const [key, id] = k.split(':'); return OPTIONS[key].find(([v]) => v === id)[1]; });
     // jelly types this run opened (jelly-types.js typeLock), named with the awards
     const typeIds = openTypes().filter((id) => !this.typesBefore.includes(id)), types = typeIds.map((id) => CONTENT.jellies[id].name);
     let typed = B?.mine?.name || savedName();
@@ -3045,6 +3049,7 @@ export class Run {
       const rows = [['Score', `<span class="jf-score">${n(shown)}</span>${best && !deep ? ' <small class="jf-best">new best!</small>' : ''}${said}`],
         ...(this.fightLine && won ? [['The Encore', this.fightLine]] : []),
         ...(this.dev ? [] : [[`${icon('pearl')} Pearls`, `${n(this.pearls, '+')} <small>· ${freeAccessory ? 'Free accessory' : n(banked, '', Math.max(0, banked - this.pearls)) + ' in all'}</small>`], ...firstClear]),
+        ...(forSale.length ? [['New to buy', `<span class="jf-wrap">${forSale.slice(0, 3).join(', ')}${forSale.length > 3 ? ` <small>+${forSale.length - 3} more</small>` : ''}</span>`]] : []),
         ...(killer ? [['Dried out by', `<b>${esc(killer)}</b>${one ? ` <small>· ${Math.round(100 * this.topLoss()[2])}% of the Health you lost</small>` : ''}`]] : []), ...(top ? [['Most damage', `<span class="jf-wrap">${top}</span>`]] : []), ...(dead && loss && !one ? [['Hurt most by', `<b>${loss}</b>`]] : []),
         ...pull, ...(parts ? this.scoreParts().filter(([, v]) => v).map(([k, v]) => [k, n(v, '+')]) : []), ...(deep ? [[`Depth ${deep}`, `×${depthBonus(deep)}`]] : []), ...finds];
       const jellyName = esc(CONTENT.jellies[this.jelly]?.name || '');
@@ -3241,7 +3246,7 @@ export class Run {
       ...(this.wild ? { light: this.wildRun } : {}), score: this.score(), easy: this.easy, stats: this.stats, jelly: this.jelly, level: this.level, xp: this.xp, purse: this.purse,
       owned: [...this.owned].map((id) => [id, this.owned.count(id)]), grown: this.grown, growCount: this.growCount, growTotal: this.growTotal,
       chestsOpened: this.chestsOpened, saved: this.saved, reborn: this.reborn, evolved: this.evolved, upgrades: this.upgrades, newFinds: this.newFinds,
-      pearls: this.pearls, awardsBefore: this.awardsBefore, typesBefore: this.typesBefore, logId: this.logId, pressures: this.pressures, challenges: JSON.parse(JSON.stringify(this.challenges)),
+      pearls: this.pearls, awardsBefore: this.awardsBefore, openedBefore: this.openedBefore, typesBefore: this.typesBefore, logId: this.logId, pressures: this.pressures, challenges: JSON.parse(JSON.stringify(this.challenges)),
     };
   }
 

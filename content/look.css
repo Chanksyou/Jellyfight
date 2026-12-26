@@ -1594,6 +1594,8 @@
   --jelly-motion-arm-flare: 0.5;        /* how far the arms' ends are pushed out as the bell relaxes (share of arm length per unit of relax) */
   --comb-ripple: 0.35;         /* how fast the Comb Jelly's rainbow runs down its rows */
   --jelly-halo: 0.44;          /* the soft halo around the bell (shows on phones too) */
+  --wild-drift: 0.55;          /* the new world's hats (wild-looks.js): how far their loose parts stream back as the jelly swims */
+  --wild-drift-max: 2.2;       /* and the furthest they go, in times their own sway */
   --shield: #b8e6ff;            /* the Shield (shield.js): its faint shell on the jelly, its HUD bar and its burst */
   --shield-opacity: 0.22;       /* how faint the shell is; it flashes brighter when it's full again */
   --shield-hex: 80;             /* its hex cells per metre */
