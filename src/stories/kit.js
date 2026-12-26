@@ -837,6 +837,19 @@ export function startWarden(atk, { at = [0, 0.4], angry = false, hold = true, bu
   e.brain.force = atk; e.cool = atk ? 0 : 1e9;
   return e;
 }
+// the Broodkeeper on the Morrowstrand's Comb (broodkeeper.js): `at` is [along his wall, inland of the middle of his ground] in m. `atk` makes the next one that
+export const brood = () => G().run.elites.list.find((e) => e.kind === 'broodkeeper');
+export const broodSpot = (x, z) => { const { home, wall: W, jungle } = brood().brain, X = home.x - W.ox * z + W.oz * x, Z = home.z - W.oz * z - W.ox * x; return V(X, jungle.land.at(X, Z) + 0.001, Z); };
+export function startBrood(atk, { at = [0, 0.35], angry = false, hold = true, bubbles = false } = {}) {
+  fresh({ bubbles, lash: false });
+  const e = brood(), P = broodSpot(...at), W = e.brain.wall;
+  tp(P.x, P.y, P.z, Math.atan2(-W.ox, -W.oz));
+  if (hold) holdJelly();
+  e.cool = 1e9; step(150);                                             // he has seen you, and called out
+  if (angry) { e.hp = e.maxHp * 0.6; step(160); }
+  e.brain.force = atk; e.cool = atk ? 0 : 1e9;
+  return e;
+}
 export const clogFight = () => {
   fresh({ hurt: true, bubbles: false, lash: false });
   const { run, menus } = G();
@@ -998,6 +1011,8 @@ export function startStill(name, { d = 0.6, a = 0, part = name === 'offer' || na
   for (let i = 0; i < salt; i++) { const w = f + 0.9 + i * 1.7, x = B.at.x + Math.sin(w) * 0.62, z = B.at.z + Math.cos(w) * 0.62; B.salt.put([{ x: x - 0.12, z }, { x, z: z + 0.03 }, { x: x + 0.12, z }]); }
   if (salt) step(30); B.go(name); return B;
 }
+// the Morrowstrand's Broodkeeper (src/coast.js; checked by coast/broodkeeper-every-attack-warns)
+Object.assign(EVERY_ATTACK.coast ||= {}, { broodkeeper: Object.fromEntries(ELITE_ATTACKS.broodkeeper.map((name) => [name, { is: 'volume', start: () => startBrood(name) }])) });
 // The Farbell's fight (the Morrowstrand's Boss), the night's end played through to it, and on to its second or third part; then it waits for the story to pick (B.goOn() lets it choose again)
 export function bellFight({ hurt = false, part = 1, ...more } = {}) {
   fresh({ bubbles: false, lash: false, elites: false, hurt, ...more }); const { run } = G(); run.t = run.duration - 0.001; step(60 * 14, () => run.phase === 'boss' && run.boss);
@@ -1009,11 +1024,11 @@ export function bellFight({ hurt = false, part = 1, ...more } = {}) {
 const BELL_PART = { rank: 2, among: 2, toll: 3, drowned: 3, undertow: 3, longwave: 3, swallow: 3 };
 // the jelly held at (x, z), and one of its attacks begun, itself `d` m the other way from the middle (parts 1 and 2)
 export function startBell(name, { x = 0, z = 0.9, d = 0.7, part = BELL_PART[name] || 1, B = bellFight({ part }) } = {}) {      // (`B`: the same fight again, not a new one)
-  B.waves.clear(); B.last = {}; if (part < 3) { const r = Math.hypot(x, z) || 1; B.at.set(-x / r * d, B.y0, -z / r * d); B.model.face = Math.atan2(x - B.at.x, z - B.at.z); } tp(x, B.y0 + 0.01, z); holdJelly(); B.go(name); return B;
+  B.waves.clear(); B.callOff(); B.arms.clear(); B.last = {}; if (part < 3) { const r = Math.hypot(x, z) || 1; B.at.set(-x / r * d, B.y0, -z / r * d); B.model.face = Math.atan2(x - B.at.x, z - B.at.z); } tp(x, B.y0 + 0.01, z); holdJelly(); B.go(name); return B;
 }
 Object.assign(EVERY_ATTACK.coast ||= {}, {
   // the Boss, the Farbell (farbell.js; checked by coast/farbell-every-attack-warns). What it throws is Shots, by itself and from the crowd
-  farbell: Object.fromEntries(['volley', 'skip', 'drop', 'lash', 'rank', 'among', 'toll', 'drowned', 'undertow', 'longwave', 'swallow'].map((name) => [name, { is: name === 'volley' || name === 'among' ? 'shot' : 'volume', start: () => startBell(name) }])),
+  farbell: Object.fromEntries(['volley', 'skip', 'drop', 'lash', 'grasp', 'rank', 'among', 'toll', 'drowned', 'undertow', 'longwave', 'swallow'].map((name) => [name, { is: name === 'volley' || name === 'among' ? 'shot' : 'volume', start: () => startBell(name) }])),
 });
 // the test jungle's own Elites (src/jungle.js; checked by veilcrane/every-attack-warns and lampback/every-attack-warns)
 EVERY_ATTACK.jungle = { veilcrane: Object.fromEntries(ELITE_ATTACKS.veilcrane.map((name) => [name, { is: 'volume', start: () => startCrane(name) }])),

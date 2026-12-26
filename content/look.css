@@ -1417,6 +1417,13 @@
   --coast-hatchling: #3b4048;    --coast-hatchling-edge: #8d9196;   /* a hatchling's shell, and the pale rim of that and its flippers */
 
 
+  /* the coast: what is in its air (coast-air.js) */
+  --coast-air-mist: #8797b6;     --coast-air-mist-look: 12 0.6;   /* the ribbons of sea mist; how many there are about, and how thick */
+  --coast-air-light: #9cc6e0;    --coast-air-light-look: 30 0.5;  /* the lights that go inland from the Well (they are half this, half --coast-well-light); how many, how bright: never as bright as a bug */
+  --coast-air-flock: 40;         --coast-air-bird: #3f3d47;       --coast-air-bird-under: #8f94a0;   /* how many of the small birds; their backs, and their pale sides as they turn */
+  --coast-air-sand: 0.6;         /* how much sand smokes along the ground in a gust */
+
+
   /* the coast: what swims there (coast-swimmers.js) */
   --coast-swim-back: #1c2a33;    --coast-swim-side: #9fb2bd;     --coast-swim-ray: #57504a;     /* a fish from above and from its side; a ray, near the sand's own colour */
   --coast-swim-far: #141b2c;     /* the back and the seabirds far out (the Loosed have --coast-well-loosed: they are the same jellies) */
@@ -1432,10 +1439,21 @@
   --nightmantle-camera-distance-phone: 1.15; --nightmantle-camera-tilt-phone: 0.78; --nightmantle-camera-ahead-phone: 0.1;
   /* the Holdfast */
   /* the Broodkeeper */
+  --broodkeeper-olive: #6b6a42;  --broodkeeper-gold: #a88a4c;    --broodkeeper-plum: #4a2b45;   --broodkeeper-ridge: #cbbb94;  --broodkeeper-bar: #8f83b4;   --broodkeeper-thin: #7c5a5c;   /* his skin: its clouds, the bone along his rings, the bars down his sides; and beneath the leaves he tears off */
+  --broodkeeper-iris: #e9b45a;   --broodkeeper-pearl-a: #f2e4dc; --broodkeeper-pearl-b: #c9cfe6; --broodkeeper-egg: #ff9a5e;   /* his eyes; the pearl round an egg, and the light inside */
+  --broodkeeper-leaf-a: #4c5a3a; --broodkeeper-leaf-b: #a08a44;  --broodkeeper-leaf-tip: #a85c58; --broodkeeper-leaf-edge: #4d2f48;   /* his leaves; the weed's are the same, --broodkeeper-weed of them as bright */
+  --broodkeeper-weed: 0.42;      --broodkeeper-rim: 0.35;        --broodkeeper-flash: 0.09;     --broodkeeper-detail: 2.4;   /* the weed; how bright the pearl's edge on him; a hit; how far off his thorns and fins are no longer drawn (m) */
+  --broodkeeper-young: #ffc48a;  --broodkeeper-young-tip: #f2e4dc; --broodkeeper-hatch-every: 5 9;   /* those that hatch once he is well, and the s between one and the next */
+  --broodkeeper-dust: #c9b49a #a8937c #e2d2ba;   --broodkeeper-leaf-bits: #8a7a3c #5c6640 #a0584e;
+  --broodkeeper-camera-distance: 0.95;   --broodkeeper-camera-distance-phone: 0.98;   --broodkeeper-camera-tilt: 0.62;   --broodkeeper-camera-tilt-phone: 0.7;   --broodkeeper-camera-ahead: 0.2;   --broodkeeper-camera-ahead-phone: 0.2;   /* his fight view */
   /* the first soldier (farbell-model.js): the light in it, its worn glass, its blind eye; how bright it is inside, how bright its glass, how frosted, how much light stands round it */
-  --farbell-ivory: #ffe4c8;      --farbell-glass: #c3cdbd;       --farbell-pearl: #f0e4e0;     --farbell-look: 1.8 1 1 0.7;
+  --farbell-ivory: #ffe4c8;      --farbell-glass: #c3cdbd;       --farbell-pearl: #f0e4e0;     --farbell-look: 1.8 1 1 0.5;
+  --farbell-horn: #2a2230;       --farbell-abyss: #0a0c18;       --farbell-size: 1.55;          /* its claws and the smoke in its glass; the dark of the great one under the floor; how many times the size of the jelly it is */
+  --farbell-likeness-size: 2.15;  --farbell-likeness-look: 0.84 2.1 1.3 1.2;   /* the great one: how big (on top of what the fight says); how solid, how light its edges, how bright its embers smolder, and burn at a Tell */
   --farbell-inside-deep: #072a30;  --farbell-inside-light: #63bfa6;  --farbell-inside-flesh: #4a2f55;   /* in the Swallow (farbell-inside.js): the dark of its walls, the light through them, and what they are once that has gone */
   --farbell-pale: #b4c0d4;       --farbell-selves: 1.7 0.5 0.9 0.9;   /* the past selves; how bright, how solid, the thread of whose they are, the light in their eyes */
+  /* its great arms (farbell-arms.js): the dark of them and their skin where it is worn thin; the light on that, the dawn on their rims, the ember in them, how much they glisten; the water they break, in the shade and lit */
+  --farbell-arm-dark: #0b1020;  --farbell-arm-skin: #4a4458;  --farbell-arm-look: 1 1 1 1;  --farbell-arm-water: #587482;  --farbell-arm-water-lit: #c8d8dc;
   /* the sea gone out, for its fight (farbell-tide.js) */
   --farbell-tide: 3;                       /* s the arrival takes: the jelly is carried, then it has control again */
   --farbell-wall-look: 2.75 6 0.95 0.4;    /* the sea standing back: how high (m), how far out (m), how much light comes through it, how bright the drowned in it are */

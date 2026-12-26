@@ -260,7 +260,7 @@ export class Tide {
     return {
       name: 'The Farbell', kind: 'farbell', brain: Farbell, line: 'It was the first to be sent.', coast: this.coast, tide: this,
       arenaMin: [-ARENA, y, -ARENA], arenaMax: [ARENA, y + 2.5, ARENA], walls: [], playerStart: [-x * START, y + 0.01, -z * START], look: [x * 5, z * 5],
-      view: { distance: look('distance' + ph, 1.5), pitch: look('tilt', 0.13), ahead: look('ahead', 1.2), wide: look('wide', 10), rise: look('rise', 0.5), blur: look('blur', 0.25) },
+      view: { distance: look('distance' + ph, 1.5), pitch: look('tilt', 0.13), ahead: look('ahead', 1.2), wide: look('wide', 10), rise: look('rise', 0.5), blur: look('blur', 0.25), over: true },
       silent: true, pullSecs: this.long + 0.1, pull: (P, t, dt, player) => this.carry(P, t, dt, player), carried: () => this.there,
       leave: () => this.sleep(),
       enter: () => { if (!this.on) this.begin(_d.set(-x * START, y, -z * START)); this.at(this.long + 1); this.there = false; },
