@@ -14,7 +14,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { TentacleRig } from './tentacles.js';
 import { ArmRig, depth } from './arms.js';
 import { squeeze, thrust, thrustPeak, holdOf, strokeAt, sinkOf, spring } from './swim.js';
-import { bellFlex, flexWeights, patchBell, patchFace, RIM_LAG } from './bell-flex.js';
+import { bellFlex, flexWeights, patchBell, patchFace, wearSkin, RIM_LAG } from './bell-flex.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LOOK } from './look.js';
 import { juice } from './juice.js';
@@ -22,6 +22,7 @@ const FINE_SIDES = 8;   // sides of a fringe hair on the title
 import { IS_TOUCH } from './touch.js';
 import { growHat } from './wild-looks.js';
 import { WILD_HATS, WILD_PATTERNS } from './wild.js';
+import { WILD_FINISHES, growSkin } from './wild-finishes.js';
 
 // The jelly is drawn a little bigger (--jelly-draw on a desktop, --phone-jelly-draw on a phone): the picture only; hit size, camera and
 // effect sizes stay as they are. Everything placed on the body reads the drawn height through this.
@@ -180,7 +181,8 @@ export const OPTIONS = {
   arms: [['frilly', 'Frilly'], ['curly', 'Curly'], ['pompoms', 'Pom-poms'], ['streamers', 'Streamers']],   // the oral arms' style
   tentacles: [['straight', 'Straight'], ['curly', 'Curly'], ['beaded', 'Beaded'], ['ribbon', 'Ribbon']],   // the hunting tentacles' style (the same reach)
   finish: [['glow', 'Glow'], ['glass','Glass'], ['pearl','Pearlescent'], ['frost','Frosted'], ['neon','Neon'],
-    ['gummy','Gummy'], ['opal','Opal'], ['obsidian','Obsidian'], ['gilded', 'Gilded']],
+    ['gummy','Gummy'], ['opal','Opal'], ['obsidian','Obsidian'], ['gilded', 'Gilded'],
+    ...Object.entries(WILD_FINISHES).map(([id, f]) => [id, f.name])],
 };
 // tops that keep their own colour (the Hat colour row is hidden for them)
 export const OWN_COLOR_TOPS = ['none', 'sprout', 'chef', 'goldcrown', 'laurel', 'goldantlers', 'thimble', 'shell', 'fishbowl', 'coral',
@@ -201,6 +203,7 @@ const FINISH = {
   gummy: [0.86, 0.03, 0, '#ffffff', 0.45, 0, true],          // thick and glossy, the colour all the way through
   opal: [0.46, 0.2, 0.3, '#f4fff9', 0.95, 0.3],              // pale, with a strong second-colour glow
   obsidian: [0.78, 0.18, 0.87, '#080316', 0.07, 0.68],
+  ...Object.fromEntries(Object.entries(WILD_FINISHES).map(([id, f]) => [id, f.values])),   // (these draw the shell in their own shader too)
 };
 export const MOODS = ['chill', 'curious', 'sleepy', 'sassy', 'goofy', 'shy', 'royal', 'chaotic'];
 export const DEFAULT_LOOK = {
@@ -745,6 +748,8 @@ export function buildCharacter(look, heightMeters) {
     outer.emissive.copy(own ? base : acc); outer.emissiveIntensity = light;
     inner.emissiveIntensity *= canals;
   }
+  const skin = WILD_FINISHES[look.finish] ? growSkin(look.finish, base, acc, sp.profile[sp.profile.length - 1][1] * R) : null;
+  wearSkin(outer, skin);
   const shell = mesh(lathe(1), outer, bell);
   shell.renderOrder = 2;
   // underside (the subumbrella), seen when it jumps
@@ -2087,6 +2092,7 @@ export function buildCharacter(look, heightMeters) {
     rig?.update(dt, { localVel, contract, rim: rimAt, vy: s.vy || 0, rest: s.rest });
     arms?.update(dt, { contract, rest: s.rest });
     wildHat?.update(dt, localVel, s.rest);
+    if (skin && !juice.calm) skin.uniforms.uSkinT.value = s.rest ? 0 : skin.uniforms.uSkinT.value + dt;
 
 
     // Reduce effects (juice.calm): the hat's spinning, bobbing and swaying parts and its gems hold still
@@ -2186,6 +2192,7 @@ export function buildCharacter(look, heightMeters) {
       if (heatK > 0 || joyT > 0) g *= 1 + heatK * GLOW.heat + (joyT > 0 ? GLOW.joyGlow * Math.min(1, joyT / GLOW.joy) : 0);
     }
     inner.emissiveIntensity = g;
+    if (skin) skin.uniforms.uLive.value = g / wet.glow;   // (a new world finish hides most of the inner bell: it tells the same)
   }
   function dry(k) {
     dryK = k;
@@ -2193,6 +2200,7 @@ export function buildCharacter(look, heightMeters) {
     outer.roughness = wet.rough + (DRY.rough - wet.rough) * k;
     outer.clearcoatRoughness = wet.coat + (DRY.rough - wet.coat) * k;
     outer.color.copy(wet.color).lerp(DRY.tint, 0.5 * k);
+    if (skin) skin.uniforms.uDry.value = k;
   }
   function wince(s = GLOW.wince) { winceT = Math.max(winceT, s); }
   function joy(s = GLOW.joy) { joyT = Math.max(joyT, s); impactV -= GLOW.joyBounce; pulse(0.45); }
