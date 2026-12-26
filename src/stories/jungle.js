@@ -451,7 +451,7 @@ story('jungle/a-leafcutter-throws-a-leaf', {
     const J = jungle(), { run, enemies, GAME } = G(), P = G().player.position, log = record('damage_taken'), x = 1.6, z = 0.4;   // (an open, even spot)
     const e = enemies.spawn('ants', V(x, J.land.at(x, z) + 0.01, z), 1000);
     run.iFrames = 0;
-    const up = V(0, 0, 0), way = V(0, 0, 0); let tilt = 0, turned = 0, was = null, held = false, speed = 0, aimed = 0, mat = null;
+    const up = V(0, 0, 0), way = V(0, 0, 0); let tilt = 0, turned = 0, was = null, held = false, speed = 0, aimed = 0, mat = null, sheet = null;
     step(60 * 8, () => {
       if (e.aimT > 0) aimed = Math.max(aimed, e.aimMax);
       const s = enemies.shots.find((q) => q.roll);
@@ -459,7 +459,7 @@ story('jungle/a-leafcutter-throws-a-leaf', {
         up.set(0, 1, 0).applyQuaternion(s.m.quaternion); way.copy(s.v).normalize(); speed = s.v.length();
         tilt = Math.max(tilt, Math.abs(up.dot(way)));   // (its flat side never turns to face the way it flies)
         const face = V(0, 0, 1).applyQuaternion(s.m.quaternion); if (was) turned += face.angleTo(was); was = face;
-        mat = s.m.material; held ||= !!e.root.getObjectByName('ant-leaf')?.getObjectByProperty('geometry', s.m.geometry);
+        mat = s.m.material; sheet = s.m.geometry; held ||= !!e.root.getObjectByName('ant-leaf')?.getObjectByProperty('geometry', s.m.geometry);
       }
       return log.some((d) => d.source === 'pin');
     });
@@ -469,16 +469,25 @@ story('jungle/a-leafcutter-throws-a-leaf', {
     const s = enemies.shots.at(-1); let stuck = false; step(60, () => (stuck ||= s.stuckT > 0));
     step(60 * (LOOK.num('pin-stuck', 2) + 0.2), () => !enemies.shots.includes(s)); const gone = !enemies.shots.includes(s);
     enemies.clear(); GAME.render();
-    // its picture: each kind in a square of its own. How much of the square is leaf, how much of that burns, and how many gaps a line down one half of it crosses
+    if (!mat) return ok(false, { mat, aimed });
+    // its picture: each kind in a square of its own. How much of the square is leaf, how much of that burns, how much is eaten out of the middle
     const kinds = LOOK.list('leaf-colors', []).length / 2, look = (map) => { const c = map.image, n = c.width / kinds; return Array.from({ length: kinds }, (_, i) => ({ n, d: c.getContext('2d').getImageData(i * n, 0, n, n).data })); };
+    const sheets = [];
     const cut = look(mat.map), burn = look(mat.emissiveMap), leaves = cut.map(({ n, d }, i) => {
-      let leaf = 0, lit = 0, gaps = 0; for (let j = 3; j < d.length; j += 4) if (d[j] > 127) leaf++;
+      let leaf = 0, lit = 0; for (let j = 3; j < d.length; j += 4) if (d[j] > 127) leaf++;
       for (let j = 0; j < burn[i].d.length; j += 4) if (burn[i].d[j] > 127) lit++;
-      for (let x = Math.round(n * 0.15); x < n * 0.85; x++) for (let y = 1; y < n; y++) if (d[((y - 1) * n + x) * 4 + 3] > 127 && d[(y * n + x) * 4 + 3] <= 127) gaps++;
-      return { leaf: leaf / n / n, lit: lit / burn[i].n ** 2, gaps: gaps / (n * 0.7) };
+      // holes: runs of nothing with leaf round them, seen from the row and the column alike
+      const solid = (x, y) => d[(y * n + x) * 4 + 3] > 127, row = (y) => { let a = -1, b = -1; for (let x = 0; x < n; x++) if (solid(x, y)) { if (a < 0) a = x; b = x; } return [a, b]; };
+      const rows = Array.from({ length: n }, (_, y) => row(y)), top = [], foot = []; for (let x = 0; x < n; x++) for (let y = 0; y < n; y++) if (solid(x, y)) { top[x] ??= y; foot[x] = y; }
+      let hole = 0; rows.forEach(([a, b], y) => { for (let x = a + 1; x < b; x++) if (a >= 0 && !solid(x, y) && y > top[x] && y < foot[x]) hole++; });
+      sheets[i] = rows;
+      return { hole: hole / n / n, leaf: leaf / n / n, lit: lit / burn[i].n ** 2 };
     });
-    const eaten = leaves.every((l, i) => l.leaf > 0.25 && l.leaf < 0.6 && l.lit > 0.02 && l.lit < 0.25 && l.gaps > 1.15 && leaves.every((o, j) => i === j || Math.abs(o.leaf - l.leaf) + Math.abs(o.lit - l.lit) > 0.002)) && mat.emissiveIntensity > 0;
-    return ok(hit === 2 && Math.abs(speed - 0.8) < 0.01 && Math.abs(aimed - 0.7) < 0.01 && held && tilt < 0.05 && turned > 2 && stuck && gone && eaten, { hit, speed, aimed, held, tilt, turned, stuck, gone, leaves });
+    const eaten = leaves.every((l, i) => l.leaf > 0.25 && l.leaf < 0.6 && l.lit > 0.02 && l.lit < 0.25 && l.hole > 0.002 && leaves.every((o, j) => i === j || Math.abs(o.leaf - l.leaf) + Math.abs(o.lit - l.lit) > 0.01)) && mat.emissiveIntensity > 0;
+    // the sheet it is painted on is a leaf too (a hit's flash draws it bare), and none of the picture falls outside it
+    const uv = sheet.attributes.uv, k = Math.floor(uv.getX(4) * kinds), edge = (y) => { let at = 0; while (at < 13 && (at + 1) / 14 < y) at++; const q = y * 14 - at, side = (a) => ((uv.getX(at * 9 + a) * (1 - q) + uv.getX((at + 1) * 9 + a) * q) * kinds - k); return [side(0), side(8)]; };
+    const span = sheets[k].length, within = sheets[k].every(([a, b], y) => { const [l, r] = edge((y + 0.5) / span); return a < 0 || (a / span > l - 0.005 && (b + 1) / span < r + 0.005); }), ends = Math.max(...[0.02, 0.98].map((y) => edge(y)[1] - edge(y)[0]));
+    return ok(hit === 2 && Math.abs(speed - 0.8) < 0.01 && Math.abs(aimed - 0.7) < 0.01 && held && tilt < 0.05 && turned > 2 && stuck && gone && eaten && within && ends < 0.4, { within, ends, hit, speed, aimed, held, tilt, turned, stuck, gone, leaves });
   },
 });
 
