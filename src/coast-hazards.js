@@ -9,7 +9,7 @@ import { LongWave } from './coast-wave.js';
 export function buildHazards(ctx) {
   const wave = new LongWave(ctx), slip = new Slip(ctx), sinks = new Sinks(ctx), all = [wave, slip, sinks]; let held = false;
   return {
-    wave, slip, sinks, all,
+    wave, slip, sinks, all, get held() { return held; },
     tick(run, dt) { if (held) return; if (run.phase !== 'explore') { for (const h of all) h.end(); return; } for (const h of all) h.tick(run, dt); },      // (once the Boss is up they are over)
     update(dt, view) { for (const h of all) h.update?.(dt, view); },
     sleep() { for (const h of all) h.sleep(); },
