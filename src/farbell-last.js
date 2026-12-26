@@ -23,7 +23,7 @@ export const LAST = {
     const d = hypot(P.x, P.z) || 1; B.lx += (P.x / d * G.lean - B.lx) * (1 - exp(-1.5 * dt)); B.lz += (P.z / d * G.lean - B.lz) * (1 - exp(-1.5 * dt)); B.face = (B.face ?? 0) + turn(atan2(P.z, P.x) - (B.face ?? 0)) * (1 - exp(-2.2 * dt));
     U.uBell.value.x = B.x; U.uBell.value.z = B.v * 2; U.uBell.value.w = B.torn; U.uDrop.value.set(B.hem, B.wide, B.low); U.uLean.value.set(B.lx, B.lz); U.uFace.value = B.face; U.uEyes.value.set(0.75, B.burn);
     // its arms never all stand still: one after another they draw in a little and are put down again
-    this.steps ||= this.sea.feet.map((f) => ({ x: f.x, z: f.z })); this.sea.feet.forEach((f, i) => { const q = this.steps[i], w = 1 + 0.09 * sin(this.t * 0.7 + i * 2.1) + 1.6 * B.wide; f.x = q.x * w + 0.05 * sin(this.t * 0.9 + i * 1.7); f.z = q.z * w + 0.05 * cos(this.t * 0.8 + i * 2.9); f.w = B.hot * (0.8 + 0.2 * sin(this.t * 9 + i)); });
+    this.sea.feet.forEach((f, i) => { const q = this.sea.steps[i], w = 1 + 0.09 * sin(this.t * 0.7 + i * 2.1) + 1.6 * B.wide; f.x = q.x * w + 0.05 * sin(this.t * 0.9 + i * 1.7); f.z = q.z * w + 0.05 * cos(this.t * 0.8 + i * 2.9); f.w = B.hot * (0.8 + 0.2 * sin(this.t * 9 + i)); });
     if (this.part > 2 && this.state !== 'ends') { const h = this.heart(_a); M.at.set(h.x, h.y - 0.06, h.z); M.air = true; M.likeness.show = 0; M.want.spread = 0.3 + 0.2 * sin(this.t * 1.3); M.face += turn(atan2(P.x - h.x, P.z - h.z) - M.face) * (1 - exp(-3 * dt)); }
     if (this.fallen) this.raining(dt);
   },

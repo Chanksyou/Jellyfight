@@ -168,7 +168,8 @@ export function standingUniforms(coast) {
 
 export class Standing {
   constructor(coast) {
-    const random = rng(42), U = this.uniforms = standingUniforms(coast); this.coast = coast; this.t = 0; this.feet = U.uFeet.value;
+    const random = rng(42), U = this.uniforms = standingUniforms(coast); this.coast = coast; this.t = 0; this.feet = U.uFeet.value; this.steps = this.feet.map((f) => ({ x: f.x, z: f.z }));      // (steps: where its feet belong)
+   
     this.holder = new THREE.Group(); this.holder.name = 'the Farbell, standing'; coast.root.add(this.holder);
     const put = (name, g, vertexShader, fragmentShader, more, order) => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ name, uniforms: U, vertexShader, fragmentShader, ...more })); m.name = name; m.frustumCulled = false; m.renderOrder = order; m.userData.noCollide = m.userData.noCameraFade = true; this.holder.add(m); return m; };
     const geo = ({ v, ix }, name = 'position') => { const g = new THREE.BufferGeometry(); g.setAttribute(name, new THREE.Float32BufferAttribute(v, 3)); if (name !== 'position') g.setAttribute('position', g.getAttribute(name)); g.setIndex(ix); return g; };
