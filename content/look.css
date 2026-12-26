@@ -1421,7 +1421,9 @@
   /* the Nightmantle */
   /* the Holdfast */
   /* the Broodkeeper */
-  /* the first soldier */
+  /* the first soldier (farbell-model.js): the light in it, its worn glass, its blind eye; how bright it is inside, how bright its glass, how frosted, how much light stands round it */
+  --farbell-ivory: #ffe4c8;      --farbell-glass: #c3cdbd;       --farbell-pearl: #dfe2ee;     --farbell-look: 1.7 1 1 0.3;
+  --farbell-pale: #b4c0d4;       --farbell-selves: 0.8 0.24 0.9 0.9;   /* the past selves; how bright, how solid, the thread of whose they are, the light in their eyes */
 
   /* --- the dawn (act 4's living room): each value at 6:00 AM, then "-late" at 8:00 AM; the look moves between
      them across the 3 minutes. A bit brighter than the night but still dim, so cool friendly and hot hostile
