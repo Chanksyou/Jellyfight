@@ -50,6 +50,19 @@ export function faces(land, ways, start) {
   return all;
 }
 
+// The brow of the great dune, where its top breaks off toward the middle of the coast, as faces of its own (two, where the road parts it): { x, z, y, dx, dz, drop, run } along it, but for where the road climbs it. No weight on
+// it sets it off, or its Elite's ground would never be safe: only the Nightmantle coming down on it does (`shed`)
+export function brow(land, ways) {
+  const { at, tops } = land, t = tops.find((q) => q.make === 'dune'), road = ways.flat(), all = []; if (!t) return all; const home = Math.atan2(-t.x, -t.z);
+  for (let a = -1.3; a <= 1.3; a += 0.055) {
+    const s = Math.sin(home + a), c = Math.cos(home + a), y = (d) => at(t.x + s * d, t.z + c * d); let r = 0.7; while (r < 1.6 && y(r) - y(r + 0.12) < 0.05) r += 0.02; if (r >= 1.6) continue;
+    const x = t.x + s * r, z = t.z + c * r, e = 0.05, bx = x + s * 0.1, bz = z + c * 0.1, gx = at(bx - e, bz) - at(bx + e, bz), gz = at(bx, bz - e) - at(bx, bz + e), g = Math.hypot(gx, gz) || 1; let dx = gx / g + 0.7 * s, dz = gz / g + 0.7 * c; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+    let far = 0.12; while (far < 0.9 && at(x + dx * (far - 0.04), z + dz * (far - 0.04)) - at(x + dx * (far + 0.04), z + dz * (far + 0.04)) > 0.016) far += 0.03; const drop = at(x, z) - at(x + dx * far, z + dz * far);
+    if (drop > 0.075 && Math.max(Math.abs(x), Math.abs(z)) < 3.4 && !road.some(([u, v]) => Math.hypot(u - x, v - z) < 0.2 || Math.hypot(u - x - dx * far, v - z - dz * far) < 0.16)) { const was = all.at(-1)?.at(-1); if (!was || Math.hypot(was.x - x, was.z - z) > 0.16) all.push([]); all.at(-1).push({ x, z, y: at(x, z), dx, dz, drop, run: far + 0.06 }); }
+  }
+  return all.filter((q) => q.length > 3);
+}
+
 const SLOTS = 3, U = 17, V = 21, PUFFS = 18, GRAINS = 26, _d = new THREE.Vector3(), _a = new THREE.Vector3(), mix = (a, b, k) => a + (b - a) * k;
 // How far down the sand has got, `t` s after the crest began to hum: a little of it trickles first. The shader has the same, torn into tongues
 const gone = (t) => { const x = Math.min(1, Math.max(0, (t - SLIP.hum) / SLIP.runs)); return 1 - (1 - x) * (1 - x); };
@@ -121,7 +134,7 @@ void main() {
 
 export class Slip {
   constructor({ root, uniforms, land, ways, start, seed }) {
-    this.land = land; this.faces = faces(land, ways, start); this.random = rng(seed + 409);
+    this.land = land; this.faces = faces(land, ways, start); this.brow = brow(land, ways); this.random = rng(seed + 409);
     this.clock = uniforms.uSlips = { value: new THREE.Vector3(-1, -1, -1) };
     this.slots = Array.from({ length: SLOTS }, (_, i) => ({ i, t: -1, face: null, a: 0, b: 0, mid: null, grip: new Grip(SLIP, 'sand-slide', LOOK.color('coast-dust', '#b3a9ae')), way: (p, out) => { const l = this.under(this.slots[i], p); return l && out.set(l.dx, 0, l.dz); } }));
     // the skins: a strip of ground for each
@@ -140,10 +153,15 @@ export class Slip {
   show() { this.mesh.visible = this.haze.visible = this.slots.some((s) => s.t >= 0); const [a, b, c] = this.slots; this.clock.value.set(a.t, b.t, c.t); }
 
   tick(run, dt) {
-    const P = run.player.position; let busy = false;
+    const P = run.player.position;
     if (run.player.grounded) for (const face of this.faces) for (let i = 0; i < face.length; i++) { const l = face[i]; if (Math.abs(l.x - P.x) < SLIP.near && Math.hypot(l.x - P.x, l.z - P.z) < SLIP.near && Math.abs(P.y - l.y) < 0.05) { this.start(face, i); break; } }
+    this.flow(run, dt);
+  }
+  // what is moving goes on. (own: what the Nightmantle shed. That is part of its fight, which moves it on itself, also while the hazards are held)
+  flow(run, dt, own = false) {
+    const P = run.player.position; let busy = false;
     for (const s of this.slots) {
-      if (s.t < 0) continue; busy = true; const was = s.t, far = Math.hypot(P.x - s.mid.x, P.z - s.mid.z); s.t += dt;
+      if (s.t < 0 || !!s.own !== own) continue; busy = true; const was = s.t, far = Math.hypot(P.x - s.mid.x, P.z - s.mid.z); s.t += dt;
       if (s.t < SLIP.hum) { if (far < 1 && Math.floor(s.t / 0.16) > Math.floor(was / 0.16)) juice.shake(0.05 + 0.05 * s.t); }
       else if (was < SLIP.hum) { bus.emit('coast_sound', { kind: 'dune-slips', pos: { x: s.mid.x, y: s.mid.y, z: s.mid.z }, size: Math.min(1, s.mid.drop * 3) }); if (far < 1.2) juice.shake(0.3); }
       if (s.t >= SLIP.hum && s.t < SLIP.hum + SLIP.bites) this.catch(s, run);
@@ -155,8 +173,13 @@ export class Slip {
   start(face, i) {
     const need = Math.round(SLIP.half / LIP), a = Math.max(0, i - need), b = Math.min(face.length - 1, i + need); if (this.slots.some((s) => s.face === face && s.a <= b && a <= s.b)) return;
     const s = this.slots.find((q) => q.t < 0); if (!s) return;
-    Object.assign(s, { t: 0, face, a, b, mid: face[(a + b) >> 1] }); this.lay(s); this.show();
+    Object.assign(s, { t: 0, own: this.brow.includes(face), face, a, b, mid: face[(a + b) >> 1] }); this.lay(s); this.show();
     bus.emit('coast_sound', { kind: 'dune-hum', pos: { x: s.mid.x, y: s.mid.y, z: s.mid.z }, size: Math.min(1, s.mid.drop * 3) });
+  }
+  // something heavy has come down at (x, z): if that is within `near` m of the great dune's brow, it goes there, almost at once. True if it does
+  shed(x, z, near) {
+    let i = -1, d = near, face = null; for (const f of this.brow) f.forEach((l, k) => { const q = Math.hypot(l.x - x, l.z - z); if (q < d) { d = q; i = k; face = f; } }); if (!face) return false;
+    this.start(face, i); const s = this.slots.find((q) => q.own && q.t === 0); if (s) s.t = SLIP.hum - 0.12; return true;
   }
   // its skin laid on the ground from the crest to past the foot, and its dust along the crest
   lay({ i, face, a, b }) {

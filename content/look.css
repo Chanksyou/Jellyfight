@@ -1419,6 +1419,13 @@
   --coast-swim-look: 0.6 1.05 0.9 0.45;    /* how bright a shoal's sparks are, the Loosed's light, a fish's silver, how dark their shadows are */
   --coast-swim-back-every: 90 150;       /* s from one coming up of the far back to the next (a first guess) */
   /* the Nightmantle */
+  --nightmantle-back: #141629;   --nightmantle-back-lit: #2c2a52;  --nightmantle-belly: #5b5578;  --nightmantle-gum: #3a1c22;   /* its back, dark and catching light; its belly; down its throat */
+  --nightmantle-dawn: #ff6a45;   --nightmantle-dawn-hot: #ffc27a;  --nightmantle-star: #dfe8ff;   /* the dawn it swallowed, at its edge and at its heart; the stars on its back */
+  --nightmantle-well: #5c6674;   --nightmantle-belly-well: #e2e2dc;   /* healed: a plain grey back, a white belly */
+  --nightmantle-edge: #a24bff;   --nightmantle-rim: 0.7;        --nightmantle-shade: 0.6;       --nightmantle-flash: 0.12;     /* its violet edge and how strong, how dark its shadow is, how white it goes when hit */
+  --nightmantle-wave: #d8c2ae;   --nightmantle-wave-glow: 0.4;   /* the wave of sand it throws up, and how violet it is */
+  --nightmantle-camera-distance: 1.1;      --nightmantle-camera-tilt: 0.72;        --nightmantle-camera-ahead: 0.12;        /* its fight view: how far back (x the usual), how steep (rad), how far ahead of you it looks */
+  --nightmantle-camera-distance-phone: 1.15; --nightmantle-camera-tilt-phone: 0.78; --nightmantle-camera-ahead-phone: 0.1;
   /* the Holdfast */
   /* the Broodkeeper */
   /* the first soldier */
@@ -1735,7 +1742,7 @@
   --hostile-loomwalker: #ff4d6d; /* the Loomwalker's spears, snaps, plucked threads and drop: hot rose, its threads' light gone sour (redder than the soaps' pink, pinker than the Mosquito's red) */
   --hostile-shellwarden: #7a18f0;   /* the Shellwarden's arms, thrown shells and Cloak: purple; a Warning is drawn brighter, so this deep one comes out clear of the shore's magenta */
   /* the Morrowstrand's four, first guesses: measure each on dry sand, wet sand and black rock, for a Warning is drawn brighter than this. They keep clear of the bugs' yellow, amber and acid green here, and of the pearl of the corruption */
-  --hostile-nightmantle: #a24bff;   /* the Nightmantle's: violet */
+  --hostile-nightmantle: #5c1aff;   /* the Nightmantle's: violet */
   --hostile-holdfast: #ff2438;      /* the Holdfast's: red */
   --hostile-broodkeeper: #ff2f9e;   /* the Broodkeeper's: pink */
   --hostile-farbell: #ff5a14;       /* the first soldier's: orange (nearest to the bugs' amber: test this one first) */

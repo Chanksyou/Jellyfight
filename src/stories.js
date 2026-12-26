@@ -190,6 +190,7 @@ import './stories/coast-walkers.js';
 import './stories/coast-swimmers.js';
 import './stories/coast-sound.js';
 // the Nightmantle's
+import './stories/nightmantle.js';
 // the Holdfast's
 // the Broodkeeper's
 // the first soldier's

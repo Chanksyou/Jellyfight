@@ -683,6 +683,7 @@ export const sfx = {
     if (kind === 'wickmother') return sfx.wickCall('wake');
     if (kind === 'wrackhound') return sfx.wrackCall('wake');
     if (kind === 'saltwright') return sfx.saltCall('wake');
+    if (kind === 'nightmantle') return;   // (it calls when it is awake: coast-sound.js `mantle-wake`)
     tone('triangle', 390, 210, 0.18, 0.035);
   },
   roomDetail(vol = 1) {
@@ -2780,6 +2781,8 @@ export const sfx = {
     if (!ready() || !gap('craneSour', 45)) return; const j = jitter(0.16);
     tone('sine', 420 * j, 980 * j, 0.055, 0.09); noise(1500 * j, 2, 0.03, 0.08, 'bandpass'); noise(5200 * j, 0.9, 0.16, 0.045, 'highpass', 0.02); patter(3, 0.05, 0.14, 0.025);
   },
+  // the Nightmantle lets go (played in place of boom): one low soft beat; the light it lets out has a sound of its own (coast-sound.js `mantle-heals`)
+  mantleDown() { if (!ready() || !gap('mantleDown', 500)) return; tone('sine', 98, 58, 0.7, 0.14); noise(260, 0.6, 0.35, 0.05, 'lowpass', 0, 90); },
   // beaten, it heals (played in place of boom): one deep clean bell beat, then warm glass tones opening upward for about 3 s
   craneHeal() {
     if (!ready() || !gap('craneHeal', 500)) return; const j = jitter(0.015), f = 147 * j;

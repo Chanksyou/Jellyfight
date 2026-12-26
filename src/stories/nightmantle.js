@@ -1,0 +1,202 @@
+// Stories: the Nightmantle (src/nightmantle.js, src/nightmantle-model.js, src/nightmantle-sand.js, src/nightmantle-life.js), the Morrowstrand's manta ray, on coast
+// number 7. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
+
+import { PLAYER, bus } from '../events.js';
+import { SOUNDS } from '../coast-sound.js';
+import { CONTENT } from '../content.js';
+import { ACTS } from '../nightmantle-life.js';
+import { EVERY_ATTACK, G, checkAttack, fresh, manta, mantaSpot, ok, record, shownWarnings, startManta, step, story, tp, noChests } from './kit.js';
+
+const SK = () => CONTENT.elites.nightmantle.skills, { sin, cos, hypot, atan2, PI, min, max, abs } = Math;
+const hits = (log) => log.filter((d) => d.source === 'nightmantle' && d.targetId === PLAYER);
+const say = (o) => JSON.parse(JSON.stringify(o, (_, v) => (typeof v === 'number' ? +v.toFixed(3) : v)));
+const nmStory = (name, about, play, more = {}) => story('coast/nightmantle-' + name, { about, coast: true, setup() { fresh({ bubbles: false, lash: false }); }, play, ...more });
+const body = () => G().player.cfg?.radius ?? 0.02, pace = () => G().player.cfg?.walkSpeed ?? 0.42;
+// put the held jelly at (x, z) from the middle of the high ground, on the sand
+function put(e, x, z, up = 0) { const { player, APT } = G(), P = player.position; P.x = e.brain.home.x + x; P.z = e.brain.home.z + z; P.y = APT.jungle.land.at(P.x, P.z) + 0.001 + up; }
+// `d` m from it, `a` rad round from straight ahead of it
+const around = (e, d, a = 0) => { const B = e.brain, y = B.yaw + a; put(e, B.x + sin(y) * d, B.z + cos(y) * d); };
+// play one attack to its end; each(i) runs before every frame
+function whole(e, each = () => {}, most = 900) { let was = null, n = 0; for (; n < most; n++) { each(n); step(1); was ||= e.state === 'windup' ? e.brain.move : null; if (was && (e.state === 'idle' || e.brain.move !== was)) break; } return n; }
+// walk out of one attack: from when its Warning stops following you, a moment later, the way way(B, S) says, at a new jelly's own pace
+const LOCKS = { fold: (B) => B.when.lock, furrow: (B) => B.when.lock, breach: (B) => B.when.lock, lash: (B) => B.when.lock };
+const OUT = {
+  fold: (B) => B.at.yaw, furrow: (B) => atan2(B.px - B.x, B.pz - B.z) - 0 + (B.side_ > 0 ? -1 : 1) * PI / 2, breach: (B) => (hypot(B.px - B.mid.x, B.pz - B.mid.z) > 0.05 ? atan2(B.mid.x - B.px, B.mid.z - B.pz) : 1), lash: (B) => B.yaw + PI / 2,
+};
+function walkOut(e, atk) {
+  const B = e.brain, log = record('damage_taken'); let from = null, n = 0, round = 0;
+  const secs = whole(e, () => { if (B.move !== atk || !B.when) return; if (B.round !== round) { round = B.round; from = null; n = 0; } if (B.t <= LOCKS[atk](B) || B.t > (B.when.h ?? B.when.w) + 0.05) return; from ||= { x: B.px, z: B.pz, a: OUT[atk](B) }; n++; const d = max(0, n / 60 - 0.08) * pace(); put(e, from.x + sin(from.a) * d, from.z + cos(from.a) * d); }) / 60;
+  return { hit: hits(log).filter((h) => h.amount === SK()[atk].dmg).length, secs, rounds: round + 1 };
+}
+function healed(at = [0, 0.7]) { const e = startManta(null, { at }); e.damage(1e6); step(60 * 12, () => e.brain.healed && e.brain.move !== 'heal'); noChests(); return e; }
+
+nmStory('sleeps-in-its-dune', 'It sleeps in the top of the great dune with sand drawn over it, until you come up: one eye opens, then the other, it lifts its wings out of the sand and is in the air.', () => {
+  const e = manta(), B = e.brain; step(30); const asleep = B.move, heap = B.sand.uniforms.uHeap.value.z, top = G().APT.jungle.land.tops[e.spec.top].make, P = mantaSpot(0, 0.5); tp(P.x, P.y, P.z); e.cool = 1e9; const eyes = [9, 9];
+  for (let i = 0; i < 200; i++) { step(1); if (B.move === 'wake') { if (B.pose.right > 0.5) eyes[0] = min(eyes[0], B.t); if (B.pose.left > 0.5) eyes[1] = min(eyes[1], B.t); } }
+  return ok(top === 'dune' && asleep === 'sleep' && heap > 0.015 && eyes[0] < eyes[1] && eyes[1] < 1 && B.move === 'hover' && B.pose.y > 0.1 && B.sand.uniforms.uHeap.value.z < 0.001, say({ top, asleep, heap, eyes, now: B.move, y: B.pose.y }));
+});
+
+nmStory('every-attack-warns', "Each of its attacks shows a floor shape with a volume over it, the two filling together (its stars are Shots), builds no shader, and leaves no Warning behind.", () => {
+  const out = {}, bad = [];
+  for (const [name, a] of Object.entries(EVERY_ATTACK.coast.nightmantle)) { const r = out[name] = checkAttack('nightmantle', name, a); if (!(r.shown && (a.is === 'shot' || r.filling) && r.gone && r.newShaders === 0)) bad.push(name); }
+  return ok(!bad.length, { bad, ...out });
+});
+
+nmStory('a-missed-breach-strands-it', "It leaps and falls on the circle. Stand still and it hits you, and flies on; walk out of the circle and it lies stranded on the sand for 2 s: hits on it then do their normal damage.", () => {
+  const S = SK().breach, out = [];
+  for (const dodge of [false, true]) {
+    const e = startManta('breach', { at: [0, 0.35] }), B = e.brain, log = record('damage_taken'), slip = G().APT.jungle.hazards.slip; const shed = slip.shed; slip.shed = () => false; let high = 0, from = null;      // (its slide is the next story)
+    whole(e, () => { high = max(high, B.model.chest.y - B.floor); if (dodge && B.t > B.when?.lock) { from ||= { x: B.px, z: B.pz }; if (B.t < B.when.w + 0.02) put(e, B.aim.x + S.radius + body() + 0.03, B.aim.z); } }); slip.shed = shed;
+    const after = B.move, hp = e.hp; e.cool = 1e9; put(e, B.aim.x - 0.5, B.aim.z); step(20); const low = B.model.chest.y - B.floor; e.damage(10); const took = hp - e.hp; let n = 20; for (; n < 400 && B.move === after; n++) step(1);
+    out.push({ caught: hits(log).map((d) => d.amount).filter((q) => q !== S.waveDmg), high, after, low, took, secs: n / 60, left: shownWarnings().floor.length });
+  }
+  return ok(out[0].caught[0] === S.dmg && out[0].after !== 'strand' && !out[1].caught.length && out[1].after === 'strand' && abs(out[1].secs - S.strand) < 0.1 && out[1].low < 0.05 && out.every((o) => o.high > 0.4 && o.took === 10 && !o.left), say(out));
+});
+
+nmStory('its-own-slide-buries-it', 'Led to the crest of its dune, it brings the slope down with itself on it, and lies buried a second longer. In the middle of the dune it does not, and the crest never runs where the road climbs.', () => {
+  const S = SK().breach, J = G().APT.jungle, slip = J.hazards.slip, faces = slip.brow, out = {}; const ways = J.stand?.ways || [];
+  for (const where of ['crest', 'middle']) {
+    const e = startManta(null, { at: [0, 0.35] }), B = e.brain, l = faces.flat().map((q) => ({ ...q, d: hypot(q.x - B.home.x, q.z - B.home.z) })).sort((a, b) => a.d - b.d)[0], at = where === 'crest' ? [(l.x - B.home.x) * 0.8, (l.z - B.home.z) * 0.8] : [B.mid.x - (l.x - B.home.x) * 0.55, B.mid.z - (l.z - B.home.z) * 0.55];
+    put(e, ...at); step(30); put(e, ...at); B.force = 'breach'; e.cool = 0; let moved = false; whole(e, () => { if (B.move === 'breach' && B.t > B.when.lock + 0.05 && B.t < B.when.w + 0.1) { moved = true; put(e, B.aim.x - Math.sign(at[0] || 1) * 0.55, B.aim.z - Math.sign(at[1] || 1) * 0.55); } });
+    const after = B.move, buried = B.buried, sliding = slip.slots.some((s) => s.own && s.t >= 0); let n = 0; for (; n < 400 && B.move === 'strand'; n++) step(1); out[where] = { after, buried, sliding, secs: n / 60, moved };
+  }
+  return ok(faces.length && out.crest.after === 'strand' && out.crest.buried && out.crest.sliding && abs(out.crest.secs - S.buried) < 0.1 && out.middle.after === 'strand' && !out.middle.buried && abs(out.middle.secs - S.strand) < 0.1, say(out));
+});
+
+nmStory('you-can-walk-out-of-it', "A new jelly, walking at its own pace a moment after each Warning stops following it, gets out of every one: hurt or not.", () => {
+  const out = {};
+  for (const angry of [false, true]) for (const atk of ['furrow', 'fold', 'breach', 'lash']) {
+    const e = startManta(atk, { at: atk === 'lash' ? [0, 0.25] : [0, 0.35], angry }); if (atk === 'lash') around(e, 0.3, PI);
+    out[atk + (angry ? ' hurt' : '')] = walkOut(e, atk);
+  }
+  return ok(Object.values(out).every((o) => !o.hit), say({ pace: pace(), body: body(), ...out }));
+});
+
+nmStory('stand-still-and-each-one-hits', 'Stand still and the furrow, the fold, the breach, the lash and the stars all hit you; stand between the two furrows and neither does.', () => {
+  const out = {};
+  for (const atk of ['furrow', 'fold', 'breach', 'lash', 'nightfall']) { const e = startManta(atk, { at: [0, 0.35] }), log = record('damage_taken'); if (atk === 'lash') around(e, 0.3, PI); whole(e); step(60); out[atk] = hits(log).length; }
+  const e = startManta('furrow', { at: [0, 0.35] }), B = e.brain, log = record('damage_taken'); whole(e, () => { if (B.line_ && B.t > B.when.lock) put(e, B.line_.x + sin(B.line_.yaw) * 0.4, B.line_.z + cos(B.line_.yaw) * 0.4); }); out.between = hits(log).length;
+  return ok(['furrow', 'fold', 'breach', 'lash', 'nightfall'].every((q) => out[q] >= 1) && !out.between, out);
+});
+
+nmStory('jump-its-wave', 'Where it falls, one low wave of sand runs out. On the ground it hits you once; in the air over it, it does not; and it stops short of the far side.', () => {
+  const S = SK().breach, out = {};
+  for (const [name, d, up] of [['ground', 0.6, 0], ['jump', 0.6, 0.12], ['far', S.reach + 0.15, 0]]) {
+    const e = startManta('breach', { at: [0, 0.35] }), B = e.brain, log = record('damage_taken'); let at = null; const stand = () => { at ||= { x: B.aim.x, z: B.aim.z, a: atan2(B.mid.x - B.aim.x, B.mid.z - B.aim.z) }; put(e, at.x + sin(at.a) * d, at.z + cos(at.a) * d, up); };
+    whole(e, () => { if (B.move === 'breach' && B.t > B.when.lock) stand(); }); for (let i = 0; i < 90; i++) { stand(); step(1); } out[name] = hits(log).map((h) => h.amount);
+  }
+  return ok(out.ground.join() === String(S.waveDmg) && !out.jump.length && !out.far.length, out);
+});
+
+nmStory('undertow-pulls-you-to-its-mouth', "The pit draws a held jelly in and its mouth bites; a jelly that walks away from the middle gets out unbitten, and while the mouth is open each hit does more.", () => {
+  const S = SK().undertow, out = {};
+  for (const walk of [false, true]) {
+    const e = startManta('undertow', { at: [0, 0.35], hold: !walk }), B = e.brain, log = record('damage_taken'), { player } = G(); let near = 9, took = null, shut = null;
+    if (!walk) { const hp = e.hp; e.damage(10); shut = hp - e.hp; }
+    whole(e, () => { if (B.move !== 'undertow') return; const A = B.pitAt, d = hypot(B.px - A.x, B.pz - A.z); if (B.t >= B.when.w) near = min(near, d); if (!walk && B.open && took === null) { const hp = e.hp; e.damage(10); took = hp - e.hp; }
+      if (B.t > 0.2) { const a = atan2(B.px - A.x, B.pz - A.z), v = walk ? pace() : 0, p = G().run.elites.pull, x = B.px + (sin(a) * v + (walk ? 0 : p?.x || 0)) / 60, z = B.pz + (cos(a) * v + (walk ? 0 : p?.z || 0)) / 60; if (walk ? d < S.radius : B.t >= B.when.w) put(e, x + (walk ? (p?.x || 0) / 60 : 0), z + (walk ? (p?.z || 0) / 60 : 0)); player.velocity?.set(0, 0, 0); } });
+    out[walk ? 'walks' : 'stands'] = { bites: hits(log).length, near, shut, took };
+  }
+  return ok(out.stands.bites >= 1 && out.stands.shut === 10 && abs(out.stands.took - 10 * S.throat) < 0.01 && !out.walks.bites, say(out));
+});
+
+nmStory('never-the-same-twice-running', 'Left to choose, it never does the same thing twice running, every third is the breach, and in a minute it shows five of its six; hurt, it no longer drains the sand.', () => {
+  const run = (angry) => { const e = startManta(null, { at: [0, 0.4], angry }), B = e.brain, did = []; let was = 0; e.cool = 0; B.count = 0; for (let k = 0; k < 60 * 75; k++) { if (k % 90 === 0) around(e, 0.35, k % 540 === 0 ? PI : k / 200); step(1); if (B.count !== was) { was = B.count; did.push(B.did); } } return did; };
+  const calm = run(false), hurt = run(true), twice = (d) => d.filter((q, i) => q === d[i - 1]).length, third = (d) => d.every((q, i) => i % 3 !== 2 || q === 'breach');
+  return ok(!twice(calm) && !twice(hurt) && third(calm) && third(hurt) && new Set(calm).size >= 5 && !hurt.includes('undertow') && calm.length >= 12, { calm, hurt });
+});
+
+nmStory('hurt-it-stays-up', "Under 65% Health the light bursts out of it; from then on it doesn't dive, cuts its furrows twice and leaps twice when it misses.", () => {
+  const e = startManta(null, { at: [0, 0.35] }), B = e.brain; e.hp = e.maxHp * 0.6; let torn = 0; step(60 * 5, () => { if (B.move === 'torn') torn++; return torn && B.move !== 'torn'; }); step(120); const leak = B.leak, out = {};
+  for (const atk of ['furrow', 'fold', 'breach']) { const f = startManta(atk, { at: [0, 0.35], angry: true }), C = f.brain; let low = 9, rounds = 0, from = null; whole(f, () => { if (C.move !== atk) return; low = min(low, C.pose.y); rounds = max(rounds, C.round + 1); if (atk === 'breach' && C.t > C.when.lock) { from = C.aim; put(f, from.x + 0.5, from.z); } }); out[atk] = { low, rounds }; }
+  return ok(torn > 60 && leak > 0.4 && Object.values(out).every((o) => o.low > -0.03) && out.furrow.rounds === 2 && out.breach.rounds === 2, say({ torn: torn / 60, leak, ...out }));
+});
+
+nmStory('its-light-goes-out-before-it-strikes', 'Just before the furrow, the fold, the breach and the stars, the light in its gills goes out, and it comes back after.', () => {
+  const out = {};
+  for (const atk of ['furrow', 'fold', 'breach', 'nightfall']) { const e = startManta(atk, { at: [0, 0.35] }), B = e.brain; let before = 0, dark = 9, after = 0; whole(e, () => { if (B.move !== atk) return; const d = B.pose.dawn, { w } = B.when; if (B.t < w * 0.55) before = max(before, d); else if (B.t < w + 0.1) dark = min(dark, d); }); step(60, () => { after = max(after, B.pose.dawn); }); out[atk] = { before, dark, after }; }
+  return ok(Object.values(out).every((o) => o.before > 0.4 && o.dark < 0.2 && o.after > 0.4), say(out));
+});
+
+nmStory('its-ground-has-an-edge', "At the brink of its dune no Warning hangs down the side, it never leaves its ground, and you, standing there, are still hit.", () => {
+  const L = G().APT.jungle.land, out = [], e0 = startManta(null), H = e0.brain.home, gy = (x, z) => L.at(H.x + x, H.z + z) - H.y, brinks = [];
+  for (let i = 0; i < 48; i++) { const a = i / 48 * PI * 2, s = sin(a), c = cos(a); for (let r = 0.4; r < 0.95; r += 0.01) if (gy(s * (r + 0.05), c * (r + 0.05)) < gy(s * r, c * r) - 0.06) { brinks.push([s * (r - 0.02), c * (r - 0.02)]); break; } }
+  const drop = (w) => { const p = w.position, ps = []; if (w.scale.x === w.scale.z) for (let i = 0; i < 16; i++) { const a = i / 16 * PI * 2; ps.push([p.x + sin(a) * w.scale.x, p.z + cos(a) * w.scale.x]); } else for (let i = 0; i <= 12; i++) ps.push([p.x + sin(w.rotation.y) * w.scale.z * i / 12, p.z + cos(w.rotation.y) * w.scale.z * i / 12]); const h = ps.map(([x, z]) => L.at(x, z)); return max(...h) - min(...h); };
+  for (const b of [brinks[0], brinks[brinks.length >> 1], brinks.at(-1)]) for (const atk of ['breach', 'furrow']) {
+    const e = startManta(null, { at: b.map((q) => q * 0.6) }), B = e.brain, log = record('damage_taken'); put(e, ...b); step(60); B.force = atk; e.cool = 0; let worst = 0, out_ = 0; whole(e, () => { for (const w of shownWarnings().floor) worst = max(worst, drop(w)); out_ = max(out_, hypot(B.x - B.mid.x, B.z - B.mid.z)); }); out.push({ atk, worst, out: out_, hit: hits(log).length });
+  }
+  return ok(brinks.length > 0 && out.every((o) => o.worst < 0.24 && o.out < 1.3 && o.hit >= 1), say({ brinks: brinks.length, out }));
+});
+
+nmStory('not-safe-from-far-off', "From the far side of its high ground, or off its edge where no Warning can lie, its stars still find you.", () => {
+  const out = {}; for (const [name, at] of [['far', [0, 1.05]], ['side', [0.9, -0.5]]]) { const e = startManta(null, { at: [0, 0.5] }), B = e.brain, log = record('damage_taken'); put(e, ...at); B.count = 0; e.cool = 0; const did = []; for (let k = 0; k < 60 * 20; k++) { step(1); if (B.did && did.at(-1) !== B.did) did.push(B.did); } out[name] = { hits: hits(log).length, did }; }
+  return ok(Object.values(out).every((o) => o.hits >= 3 && o.did.includes('nightfall')), out);
+});
+
+// the shortest Range a jelly starts with, in m (content/jellies.kdl): what it must always come back into
+nmStory('every-jelly-can-reach-it', "Between its attacks it flies where even a jelly with a 30 cm Range can hit it, and so does it lie stranded.", () => {
+  const e = startManta(null), B = e.brain, r = e.model.r ?? 0.13; let near = 0, all = 0; for (let n = 0; n < 60 * 8; n++) { step(1); const h = e.base.y + e.model.hitAt.y - G().player.position.y - 0.03; all++; if (hypot(B.far, h) - r < 0.3) near++; }
+  return ok(near / all > 0.9, say({ share: near / all }));
+});
+
+nmStory('real-bubbles-reach-it', "A new jelly's own Bubbles hit it as it flies round.", () => {
+  const e = startManta(null, { at: [0, 0.4], bubbles: true }), hp = e.hp; step(60 * 5); const took = hp - e.hp, each = G().run.stats.bubbleDamage; return ok(took >= each * 4, { took, each });
+});
+
+nmStory('beaten-it-heals', "Beaten, it isn't broken: it settles, opens its mouth and lets the morning out, the night runs off its back, and it goes up a plain grey manta, and hurts nobody. The dune wakes with it.", () => {
+  const { run, APT } = G(), e = startManta(null, { angry: true }), B = e.brain, log = record('damage_taken'); e.damage(1e6); step(150); const at = { move: B.move, sick: B.sick, mouth: B.pose.mouth, motes: B.sand.grains?.next ?? 1 }; step(60 * 9, () => B.move !== 'heal'); step(60); const freed = APT.jungle.freed?.[e.spec.top];
+  return ok(at.move === 'heal' && at.sick === 1 && at.mouth > 0.9 && B.sick === 0 && B.leak === 0 && B.healed && !hits(log).length && !run.elites.alive.includes(e) && freed > 0, say({ at, now: B.sick, move: B.move, freed }));
+});
+
+nmStory('well-it-never-does-the-same-thing-twice', 'Well again, it glides about its dune and out over the water, turns over, lies in the sun, goes under and shades the hatchlings: never either of the last two things. It stays out of the ground, and hurts nobody.', () => {
+  const L = G().APT.jungle.land, e = healed(), B = e.brain, life = B.life, away = mantaSpot(0, 2.2), log = record('damage_taken'), did = [], bad = []; tp(away.x, away.y, away.z); let act = null, out = 0, broken = 0, wet = 0, where = null; const all = Object.keys(ACTS).filter((k) => ACTS[k].odds);
+  for (let k = 0; k < 60 * 100 || (k < 60 * 400 && new Set(did).size < 5); k++) { step(1); if (life.act !== act) { act = life.act; if (act?.name !== 'greet') did.push(act.name); } const c = B.model.chest; out = max(out, hypot(B.x, B.z)); if (L.level(c.x, c.z) < 0.001 && L.at(c.x, c.z) < -0.03) wet++; if (!Number.isFinite(c.x + c.y + c.z) || (B.pose.y > 0.1 && c.y < L.at(c.x, c.z) + 0.01)) { broken++; where ||= [life.name, B.t, B.pose.y, c.y - L.at(c.x, c.z)]; } }
+  did.forEach((d, i) => { if (did.slice(max(0, i - 2), i).includes(d)) bad.push('again: ' + d); });
+  return ok(!bad.length && new Set(did).size >= 5 && out < 3.4 && !broken && !hits(log).length, say({ bad, did, all, out, broken, where, wet: wet / 60 }));
+});
+
+nmStory('well-it-goes-over-the-sea-and-back', 'Out over the breakers and home again, turning on the way, with no jolt and its wings clear of the banks.', () => {
+  const L = G().APT.jungle.land, e = healed(), B = e.brain, away = mantaSpot(0, 2.2); tp(away.x, away.y, away.z); B.life.wander('sea'); let wet = 0, y0 = null, v0 = null, jolt = 0, deep = 9, n = 0; const act = B.life.act;
+  for (; n < 60 * 60 && B.life.act === act; n++) { step(1); const c = B.model.chest, y = B.floor + B.pose.y, v = y0 === null ? null : (y - y0) * 60; if (v0 !== null) jolt = max(jolt, abs(v - v0) * 60); y0 = y; v0 = v; if (L.level(c.x, c.z) < 0.001 && L.at(c.x, c.z) < -0.03) wet++; deep = min(deep, c.y - L.at(c.x, c.z), B.model.root.y - L.at(B.model.root.x, B.model.root.z)); }
+  const home = hypot(B.x - B.mid.x, B.z - B.mid.z); return ok(act?.name === 'sea' && wet > 60 && home < 0.9 && jolt < 25 && deep > 0, say({ wet: wet / 60, home, jolt, deep, secs: n / 60 }));
+});
+
+nmStory('well-it-shades-the-hatchlings', 'When it goes over the hatchlings, turtles come up out of the sand below it and it stays over them.', () => {
+  const e = healed(), B = e.brain, away = mantaSpot(0, 2.4); tp(away.x, away.y, away.z); B.life.wander('shade'); const A = B.life.act, H = A.brood, n = H.all.length; let over = 0, all = 0;
+  for (let k = 0; k < 60 * 16 && B.life.act === A; k++) { step(1); if (k < 60 * 8) continue; const up = H.all.filter((a) => !a.gone); let x = 0, z = 0; for (const a of up) { x += a.x / up.length; z += a.z / up.length; } all++; if (hypot(B.home.x + B.x - x, B.home.z + B.z - z) < 0.5) over++; }
+  return ok(n >= 5 && all > 200 && over / all > 0.8, say({ n, over: over / all, all }));
+});
+
+nmStory('well-it-goes-round-you-once', 'Come up to it after a while away and it flies once round you, looking at you, without coming through you, wherever on its ground you stand; then it goes on.', () => {
+  const out = [];
+  for (const [a, r] of [[0, 0.3], [PI * 0.5, 0.6], [PI, 0.75], [PI * 1.5, 0.75]]) { const e = healed(), B = e.brain; const x = sin(a) * r, z = cos(a) * r; put(e, x, z); step(1); B.x = x * 0.4; B.z = z * 0.4; B.life.wander('loops'); B.life.shy = 0; B.life.apart = true; let met = false, near = 9, n = 0; for (let k = 0; k < 60 * 9; k++) { step(1); if (B.move === 'greet') { met = true; n++; if (B.t > 0.8) near = min(near, B.far); } else if (met) break; } out.push({ met, near, secs: n / 60 }); }
+  return ok(out.every((o) => o.met && o.near > 0.15 && o.secs < 7), say(out));
+});
+
+nmStory('it-gives-up-when-you-leave', 'Walk off its high ground in the middle of an attack and it stops: its Warnings go, and it swims back to the middle of its dune and lets the sand cover it.', () => {
+  const e = startManta('breach'), B = e.brain; step(30); const shown = shownWarnings().floor.length, P = mantaSpot(0, 2.6); tp(P.x, P.y, P.z); step(60); const w = shownWarnings(); step(60 * 12);
+  return ok(shown >= 1 && !w.floor.length && !w.volume.length && e.state === 'idle' && B.move === 'sleep' && B.sand.uniforms.uHeap.value.z > 0.01, say({ shown, left: w.floor.length, move: B.move, heap: B.sand.uniforms.uHeap.value.z }));
+});
+
+nmStory('cries-out-when-hit', "It cries out when a hit lands, at 60 and at 30 frames a second and in a second fight, but under a hit every few frames at most about twice a second, never one long noise.", () => {
+  const out = {};
+  for (const fps of [60, 30, 'again']) {
+    const e = startManta(null); if (fps === 'again') { e.brain.hurtAt = 1e3; e.brain.reset(); step(200); } e.cool = 1e9; e.hp = e.maxHp = 1e9; const log = record('coast_sound'), hz = fps === 30 ? 30 : 60;
+    const run = (secs, every) => { const n = log.length; for (let i = 0; i < secs * hz; i++) { if (every && i % every === 0) e.damage(1); G().GAME.step(1 / hz); } return log.slice(n).filter((c) => c.kind === 'mantle-hurt').length; }; out[fps] = [run(2, 0), run(1, 1e9), run(5, 4)];
+  }
+  return ok(Object.values(out).every(([none, one, many]) => none === 0 && one === 1 && many >= 7 && many <= 10), out);
+});
+
+nmStory('it-can-be-heard', 'Its fight, its slide and its healing play their own sounds: diving, cutting, folding, leaping, landing, the drain, the bite, the stars, the tail, waking and letting go.', () => {
+  const log = [], seen = new Set(), off = bus.on('coast_sound', (c) => log.push(c));      // (its own ear: each fight begun afresh clears the stories')
+  for (const atk of ['furrow', 'fold', 'breach', 'undertow', 'nightfall', 'lash']) { const e = startManta(atk, { at: [0, 0.35] }); if (atk === 'lash') around(e, 0.3, PI); whole(e); step(30); } const e = startManta(null); e.damage(1e6); step(60 * 9); off();
+  for (const c of log) seen.add(c.kind); const want = ['wake', 'under', 'runs', 'cuts', 'sinks', 'folds', 'leaps', 'falls', 'lands', 'drains', 'bites', 'lights', 'star', 'tail', 'lash', 'out', 'heals'].map((q) => 'mantle-' + q).filter((q) => !seen.has(q) || !SOUNDS[q]);
+  return ok(!want.length, { want, seen: [...seen].filter((q) => q.startsWith('mantle')) });
+});
+
+nmStory('it-is-cheap-to-draw', 'A whole fight and its healing build no shader, it stays under 9,000 triangles, and its wingtips and horns stay on its body whatever it does.', () => {
+  const { APT } = G(), e = startManta(null, { at: [0, 0.4] }), B = e.brain, M = B.model; G().GAME.render(); const built = APT.renderer.info.programs.length; let far = 0, bad = 0, tris = 0;
+  const look = () => { for (const p of [M.mouth, M.root, ...M.tips, ...M.eyes]) { const l = hypot(p.x - M.chest.x, p.y - M.chest.y, p.z - M.chest.z); if (!Number.isFinite(l)) bad++; else far = max(far, l); } };
+  e.cool = 0; for (let k = 0; k < 60 * 20; k++) { step(1); if (k % 5 === 0) look(); if (k % 240 === 0) G().GAME.render(); } e.damage(1e6); for (let k = 0; k < 60 * 12; k++) { step(1); if (k % 5 === 0) look(); } G().GAME.render(); M.holder.traverse((m) => { if (m.isMesh && m.name !== 'nightmantle wave') tris += (m.geometry.index?.count ?? 0) / 3 * (m.isInstancedMesh || m.geometry.isInstancedBufferGeometry ? 0 : 1); });
+  return ok(!bad && far < 0.5 && APT.renderer.info.programs.length === built && tris < 9000, say({ bad, far, built, now: APT.renderer.info.programs.length, tris }));
+});
