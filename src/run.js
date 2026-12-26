@@ -2537,7 +2537,9 @@ export class Run {
     const gift = this.firstRun.takeGift() ? this.giftSpot() : null;   // a first run's first Treasure: right by you, waits (first-run.js)
     const spot = gift || this.nextTreasureSpot();
     if (!spot) return;
-    const chest = this.placeTreasure(spot, gift ? Infinity : T.stay);
+    // a Boss's arrival clears the room's chests: a late one (Wind-Up Key) counts down to that, not past it
+    const stay = this.stage.boss && this.duration && !this.stage.openEnd && !this.stage.stageDoor ? Math.max(1, Math.min(T.stay, Math.floor(this.duration - this.t))) : T.stay;
+    const chest = this.placeTreasure(spot, gift ? Infinity : stay);
     chest.gift = !!gift;
     chest.scheduledSlot = bonus ? null : this.scheduledTreasureSlots[at] ?? null;
     // more-treasures (Wind-Up Key): a scheduled one may bring another, a little after it goes
@@ -2550,9 +2552,9 @@ export class Run {
     this.lastTreasureSpot = spot;
     this.recentTreasureSpots = [spot.label, ...this.recentTreasureSpots].slice(0, 3);
     if (gift && this.stop('treasure', () => [{ at: chest.pos.clone().setY(chest.pos.y + 0.03) }])) return;   // the first Treasure says it in a stop instead (first-run.js)
-    this.hud.toast(gift ? GIFT_LINE : `A Treasure appeared: ${spot.label}. ${T.stay} s to grab it!`, TREASURE_LINE * 1000);
+    this.hud.toast(gift ? GIFT_LINE : `A Treasure appeared: ${spot.label}. ${stay} s to grab it!`, TREASURE_LINE * 1000);
     this.treasureLine = { chest, label: spot.label, unread: TREASURE_LINE, covered: false };
-    if (!gift) this.stop('map', () => [{ sel: '#hud .map', round: true }], T.stay);   // a first run: the first Treasure to race for explains the minimap and the Elites on it
+    if (!gift) this.stop('map', () => [{ sel: '#hud .map', round: true }], stay);   // a first run: the first Treasure to race for explains the minimap and the Elites on it
   }
 
   // The game stood still behind a menu, a pick, pause or the resume count (GameplaySystem): an unread line's
@@ -2656,13 +2658,16 @@ export class Run {
 
   // somewhere else: away from you, in another part of the room from the last one, not one of the
   // last three spots (from the stage's open spots: flat, nothing overhead), never where the sun
-  // (a stage's `sun`) reaches before it fades
+  // (a stage's `sun`) reaches before it fades. In a new world also no farther than `treasures.within` on foot
   nextTreasureSpot() {
-    const P = this.player.position, last = this.lastTreasureSpot, until = this.t + (this.stage.treasures?.stay || 0);
+    const P = this.player.position, last = this.lastTreasureSpot, until = this.t + (this.stage.treasures?.stay || 0), { within = Infinity } = this.stage.treasures || {}, nav = this.enemies.nav;
+    const away = (sp) => { const line = Math.hypot(sp.at[0] - P.x, sp.at[2] - P.z), walk = nav?.ready ? nav.distAt(sp.at[0], sp.y, sp.at[2], 0.069) : Infinity; return walk < Infinity ? Math.max(line, walk) : line; };   // (the floor map can't say from everywhere: then the straight line)
+    let near = this.spots || [];
+    if (within < Infinity && near.length) { const d = new Map(near.map((sp) => [sp, away(sp)])), reach = Math.max(within, Math.min(...d.values())); near = near.filter((sp) => d.get(sp) <= reach); }   // (none that close: the closest)
     const ok = (sp, far, elsewhere) => Math.hypot(sp.at[0] - P.x, sp.at[2] - P.z) > far && this.sunrise.shaded(sp.at[2], until)
       && (!elsewhere || !last || (sp.area !== last.area && Math.hypot(sp.at[0] - last.at[0], sp.at[2] - last.at[2]) > 0.8 && !this.recentTreasureSpots.includes(sp.label)));
     for (const [far, elsewhere] of [[0.8, true], [0.5, true], [0.5, false], [0, false]]) {
-      const c = (this.spots || []).filter((sp) => ok(sp, far, elsewhere));
+      const c = near.filter((sp) => ok(sp, far, elsewhere));
       if (c.length) return c[Math.floor(Math.random() * c.length)];
     }
     return null;

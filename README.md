@@ -171,6 +171,7 @@ That's act 1; act 2 is the hallway and the bathroom (below).
   While an elite fights you, its name and health show under the clock (gold), and every elite has a big outlined health bar over it, green to red as it's worn down.
   Marked enemies (Sticky Note, acid puddles: they take 50% more damage) show a little skull with red eyes over them.
 - **Treasures in the room:** five a run, at 0:15, 1:00, 1:45, 2:45 and 3:45, a treasure turns up somewhere else in the room as a small golden chest (glowing softly and twinkling, and on the minimap) and waits 22 s, its ring on the floor draining and blinking as time runs out.
+  In Again, Little Light it waits 33 s, because the areas are bigger, and turns up at most 3.6 m away.
   Reach it in time for a treasure pick; otherwise it fades away.
   A chest's light tells what its pick holds: a room chest glows Rare blue (its ring too), an elite's chest Epic purple — and the pick keeps the promise, always holding a Rare from a room chest and an Epic from an elite's.
   Touch one and it strains first (shaking, squashing down, creaking, its glow swelling) then the lid pops with a thump and a little jingle as the treasure bursts out in that colour; then it sits open and glowing for a beat before the pick is offered, so the pop can actually be seen (the pick screen used to arrive on the pop's own frame and cover it): a room chest is a quick snap, an elite's builds for most of a second, and the ring's timer waits while it opens.

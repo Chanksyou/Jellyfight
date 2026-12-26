@@ -10,6 +10,10 @@ import { LOOK } from '../look.js';
 import { readExperiments } from '../experiments.js';
 import { FOOTING, HALF, cliffs, cut, lost, makeLand, PLAY } from '../jungle-land.js';
 import { SAVE_KEY, keepRun, keptRun } from '../stages.js';
+import { buildJungle } from '../jungle.js';
+import { buildMire } from '../mire.js';
+import { buildShore } from '../shore.js';
+import { buildCoast } from '../coast.js';
 import { STAGE1 } from '../stage1.js';
 import { STAGE2 } from '../stage2.js';
 import { STAGE3 } from '../stage3.js';
@@ -22,7 +26,7 @@ import { CORRUPT_LOOKS } from '../enemies.js';
 import { compileEnemies } from '../content.js';
 import { parse } from '../kdl.js';
 import { deathHint } from '../first-run.js';
-import { TeleMaterial, corruption, hostile } from '../vfx.js';
+import { TeleMaterial, corruption, hills, hostile } from '../vfx.js';
 import { GRADE } from '../graphics.js';
 
 const jungle = () => G().APT.jungle;
@@ -1262,13 +1266,42 @@ story('jungle/its-noise-has-no-edge', {
 
 // each new act is as long as its apartment act, and fills up at its pace
 for (const [world, A, night] of [['jungle', STAGE1, 260], ['mire', STAGE2, 260], ['shore', STAGE3, 260], ['coast', STAGE4, 180]]) story(`${world}/timed-like-act-${A.id}`, {
-  about: `Its Boss comes after ${night} s, as in the apartment's act ${A.id} (there the stage door opens, in act 4), and not before; its clock, its Treasures' times, how many bugs come and the XP they drop are that act's too.`,
+  about: `Its Boss comes after ${night} s, as in the apartment's act ${A.id} (there the stage door opens, in act 4), and not before; its clock, its Treasures' times, how many bugs come and the XP they drop are that act's too. A Treasure waits 33 s (half as long again as there), and one that turns up near the end only until the Boss comes.`,
+  [world]: true,
+  setup() { fresh({ bubbles: false, lash: false, elites: false, treasures: true }); },
+  play() {
+    const { run } = G(), S = run.stage, same = ['duration', 'clock', 'bugs', 'xpMult'].filter((k) => JSON.stringify(S[k]) !== JSON.stringify(A[k]));
+    const timed = JSON.stringify(S.treasures) === JSON.stringify({ at: A.treasures.at, stay: 33, within: 3.6 }), waits = [30, night - 27].map((t) => {
+      run.roomTreasures.forEach((c) => c.hide()); run.t = t; run.treasureTimesLeft = [t]; run.scheduleTreasures(); return run.roomTreasures.find((c) => c.active)?.stay;
+    });
+    run.roomTreasures.forEach((c) => c.hide()); run.treasureTimesLeft = [];
+    run.t = night - 1; step(30); const before = run.phase; step(60);
+    return ok(!same.length && timed && waits[0] === 33 && waits[1] === 27 && S.duration === night && before === 'explore' && run.phase === 'intro', { differs: same, treasures: S.treasures, waits, night: S.duration, before, after: run.phase });
+  },
+});
+
+// a Treasure is never across the map: from the middle, the sides and the corners it turns up within 3.6 m on foot, and not on top of you
+const BUILD = { jungle: buildJungle, mire: buildMire, shore: buildShore, coast: buildCoast };
+for (const world of Object.keys(BUILD)) story(`${world}/treasures-turn-up-within-reach`, {
+  about: 'From the middle, each side and each corner, a new Treasure is 0.5 to 3.6 m from the jelly (about half the map), measured on foot, with at least three places to choose from; two more maps, from other seeds, have as many.',
   [world]: true,
   setup() { fresh({ bubbles: false, lash: false, elites: false }); },
   play() {
-    const { run } = G(), S = run.stage, same = ['duration', 'clock', 'bugs', 'xpMult', 'treasures'].filter((k) => JSON.stringify(S[k]) !== JSON.stringify(A[k]));
-    run.t = night - 1; step(30); const before = run.phase; step(60);
-    return ok(!same.length && S.duration === night && before === 'explore' && run.phase === 'intro', { differs: same, night: S.duration, before, after: run.phase });
+    const { run, player, enemies, APT } = G(), at = [-3.3, 0, 3.3].flatMap((x) => [-3.3, 0, 3.3].map((z) => [x, z])), bad = [], few = {}; let far = 0, least = 9;
+    for (const [x, z] of at) {
+      tp(x, APT.jungle.land.at(x, z) + 0.01, z, 0); for (let i = 0; i < 400; i++) enemies.nav.update(1 / 30, player.position);   // (the floor map, flooded from here)
+      run.lastTreasureSpot = null; run.recentTreasureSpots = []; const seen = new Set();
+      for (let i = 0; i < 60; i++) {
+        const s = run.nextTreasureSpot(), P = player.position, line = Math.hypot(s.at[0] - P.x, s.at[2] - P.z), walk = enemies.nav.distAt(s.at[0], s.y, s.at[2], 0.069), d = walk < Infinity ? Math.max(line, walk) : line;
+        if (d > 3.6 || line < 0.5) bad.push([x, z, +d.toFixed(2)]);
+        far = Math.max(far, d); least = Math.min(least, line); seen.add(s); if (i % 2) { run.lastTreasureSpot = s; run.recentTreasureSpots = [s.label]; }
+      }
+      if (seen.size < 3) few[`7: ${x}, ${z}`] = seen.size;
+    }
+    stub(bus, 'on', () => () => {}); const kept = [{ ...hills }, { ...corruption }];   // (built out of sight, as in shore-plants.js)
+    for (const seed of [3, 12]) { const { spots } = BUILD[world](new THREE.Scene(), seed).stage; for (const [x, z] of at) { const n = spots.filter((s) => { const d = Math.hypot(s.at[0] - x, s.at[2] - z); return d > 0.5 && d < 3.6; }).length; if (n < 3) few[`${seed}: ${x}, ${z}`] = n; } }
+    Object.assign(hills, kept[0]); Object.assign(corruption, kept[1]);
+    return ok(!bad.length && !Object.keys(few).length, { bad: bad.slice(0, 5), few, far: +far.toFixed(2), least: +least.toFixed(2), spots: run.spots.length });
   },
 });
 
