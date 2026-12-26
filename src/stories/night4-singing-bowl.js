@@ -80,9 +80,9 @@ night4('bowl-rings-are-thin-and-low-and-jumped', {
       step(60 * 18, () => {
         const r = first ||= run.elites.rings[0];
         if (r && !r.done && r.phase === 'out') {
-          const b = new THREE.Box3().setFromObject(r.vol), p = r.m.geometry.attributes.position;
+          const b = new THREE.Box3().setFromObject(r.vol);
           walls.push(+(b.max.y - r.vol.position.y).toFixed(3));
-          bands.push(+((1 - Math.hypot(p.getX(0), p.getZ(0))) * r.r).toFixed(3));
+          bands.push(r.m.material.uniforms.uBand.value);
           radii.push(r.r);
         }
         if (first && e.state === 'idle') e.cool = 1e9;   // (just this attack's rings, not the next one's)

@@ -5,6 +5,7 @@ import { PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
 import { juice } from '../juice.js';
 import { CLOD } from '../spray.js';
+import { PRINT } from '../barrowback.js';
 import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx.js';
 import { builds, flung, reach, EVERY_ATTACK, G, barrow, barrowSpot, checkAttack, fresh, ok, record, shownWarnings, startBarrow, step, story, tp, noChests, hurtCues } from './kit.js';
 
@@ -201,6 +202,17 @@ bbStory('real-bubbles-reach-it', "The jelly's own Bubbles find it and take its H
 
 bbStory('cries-out-when-hit', "It cries out when a hit lands, at 60 and at 30 frames a second and in a second fight, but under a hit every few frames at most about twice a second, never one long noise.", () => {
   const r = hurtCues(startBarrow, 'barrowHurt'); return ok(r.good, r);
+});
+
+bbStory('crash-leaves-its-shell-in-the-mud', 'Where it crashes down, its shell stays pressed in the mud, well inside the hit, turned as it lay. The second crash presses the same place, not another print over it. It stays once the hit is over, hurts nobody, dries out and is gone.', () => {
+  const warm = builds('barrowback print');   // (built as the game loads, not at the first crash)
+  const S = SK().heave, e = startBarrow('heave', { at: [0, 0.6] }), B = e.brain, before = B.prints.length; let most = 0, slams = 0;
+  whole(e, () => { most = Math.max(most, B.prints.length); if (B.prints[0]?.t < 0.02) slams++; }); e.cool = 1e9;
+  const [p] = B.prints, m = p?.m, X = B.home.x + (p?.x ?? 9), Z = B.home.z + (p?.z ?? 9), lies = !!m && Math.hypot(m.position.x - X, m.position.z - Z) < 1e-4 && m.scale.x < S.radius * 0.8 && Math.abs(m.rotation.y - B.yaw) < 0.4, there = m?.userData.opacity;
+  G().GAME.render(); const built = builds('barrowback print');
+  tp(X, G().APT.jungle.land.at(X, Z), Z, 0); const log = record('damage_taken'); step(60); const hurt = hits(log).length;
+  step(60 * PRINT.secs);
+  return ok(!before && most === 1 && slams === S.slams && lies && there === 1 && warm && built && !hurt && !B.prints.length && !m.parent, say({ warm, before, most, slams, lies, there, built, hurt, left: B.prints.length }));
 });
 
 bbStory('its-sounds-are-recordings', 'Every sound role in its pack plays a real recording when its cue is called, and its fight plays its snap, heave, landing, gulp, spit, splat, lunge, bite and tug.', async () => {

@@ -9,8 +9,8 @@ const hits = (log, what) => log.filter((d) => d.targetId === PLAYER && d.source 
 const ubStory = (name, about, play, more = {}) => story('mire/underbell-' + name, { about, mire: true, setup() {}, play, ...more });
 const through = (B, most = 60 * 14, each = () => {}) => { const name = B.state; return step(most, () => { each(); return B.state !== name; }); };
 // how far from her middle the jelly can be (m), `on` s after she has turned over (0 till then): on her, 0.92 m. While she rolls nothing holds it: it slides off her to 1.13 m, then swims free for the
-// last 88% of the roll (Underbell.tear). From then on her edge comes in at 0.5 m/s, no further than `bank`. An edge gives by 0.07 m, and by what a hit or an arm of hers can add in one step at 30 a second (0.1 m: Underbell.carry)
-const reachOut = (B, on) => { if (B.part === 1 && !B.off) return 0.92 + 0.17; const S = SK(), swum = 1.13 + G().player.cfg.walkSpeed * S.turnover.roll * 0.88; return max(S.current.bank, swum - 0.5 * on) + 0.17; };
+// last 88% of the roll (Underbell.tear). From then on her edge comes in at 0.5 m/s, no further than `bank`, and in part 3 it is at `inside`. An edge gives by 0.07 m, and by what a hit or an arm of hers can add in one step at 30 a second (0.1 m: Underbell.carry)
+const reachOut = (B, on) => { if (B.part === 1 && !B.off) return 0.92 + 0.17; const S = SK(); if (B.part === 3) return S.current.inside + 0.17; const swum = 1.13 + G().player.cfg.walkSpeed * S.turnover.roll * 0.88; return max(S.current.bank, swum - 0.5 * on) + 0.17; };
 // is (x, z) inside what warning w marks (`by` m further out)?
 const marked = (w, x, z, by = 0) => {
   const f = w.floor, dx = x - f.position.x, dz = z - f.position.z, s = sin(w.yaw), c = cos(w.yaw), r = hypot(dx, dz), shape = f.material.shape;
@@ -85,14 +85,24 @@ ubStory('turns-over', 'At 65% of her Health, however hard the blow, she cannot b
     { state, hp: r3(hp), marks, hurt, tore, under: r3(under), jelly: r3(jelly), hop: r3(hop), jump: r3(jump), up: r3(up), dome: r3(M.skin.dome), at: r3(hypot(P.x, P.z)), secs: r3(n / 60) });
 });
 
-ubStory('brings-the-jelly-back', 'A jelly that swims straight away from her all the while she turns over gets no further than it can swim in that time, at 60 steps a second and at 30; then her edge brings it back in, though it still swims out.', () => {
+ubStory('brings-the-jelly-back', 'A jelly that swims straight away from her all the while she turns over gets no further than it can swim in that time, at 60 steps a second and at 30; then her edge brings it back in without a jump, though it still swims out.', () => {
   const out = {};
   for (const dt of [1 / 60, 1 / 30]) {
-    const { GAME, input, player, tpc } = G(), B = underFight(), P = player.position; underHold(B, 0.6, 0.4); delete player.update; B.go('tear'); let far = 0, on = 0, over = -9; input.keys = new Set(['KeyW']);
-    for (let t = 0; t < 9; t += dt) { tpc.yaw = Math.atan2(-P.x, -P.z); GAME.step(dt); if (B.part === 2) on += dt; const d = hypot(P.x, P.z); far = max(far, d); over = max(over, d - reachOut(B, on)); }
-    input.keys = new Set(); out[Math.round(1 / dt)] = { far: r3(far), over: r3(over), end: r3(hypot(P.x, P.z)) };
+    const { GAME, input, player, tpc } = G(), B = underFight(), P = player.position; underHold(B, 0.6, 0.4); delete player.update; B.go('tear'); let far = 0, on = 0, over = -9, jump = 0, was = P.clone(); input.keys = new Set(['KeyW']);
+    for (let t = 0; t < 9; t += dt) { tpc.yaw = Math.atan2(-P.x, -P.z); GAME.step(dt); if (B.part === 2) on += dt; jump = max(jump, hypot(P.x - was.x, P.z - was.z)); was.copy(P); const d = hypot(P.x, P.z); far = max(far, d); over = max(over, d - reachOut(B, on)); }
+    input.keys = new Set(); out[Math.round(1 / dt)] = { far: r3(far), over: r3(over), jump: r3(jump), end: r3(hypot(P.x, P.z)) };
   }
-  return ok(Object.values(out).every((r) => r.far > 1.8 && r.over < 0 && r.end < SK().current.bank + 0.1), out);
+  return ok(Object.values(out).every((r) => r.far > 1.8 && r.over < 0 && r.jump < 0.1 && r.end < SK().current.bank + 0.1), out);
+});
+
+ubStory('draws-the-jelly-in-under-her', 'As she comes down over it for the last part, a jelly at the far edge that swims straight out all the while is under her by the time it begins, at 60 steps a second and at 30, drawn in no faster than it swims.', () => {
+  const out = {};
+  for (const dt of [1 / 60, 1 / 30]) {
+    const { GAME, input, player, tpc } = G(), B = underFight({ part: 2 }), P = player.position; underHold(B, 1.24, 0.4); delete player.update; B.go('settle'); let quick = 0, was = hypot(P.x, P.z), from = was; input.keys = new Set(['KeyW']);
+    for (let t = 0; t < 6 && B.part === 2; t += dt) { tpc.yaw = Math.atan2(-P.x, -P.z); GAME.step(dt); const d = hypot(P.x, P.z); quick = max(quick, (was - d) / dt); was = d; }
+    input.keys = new Set(); out[Math.round(1 / dt)] = { from: r3(from), to: r3(was), quick: r3(quick), part: B.part };
+  }
+  return ok(Object.values(out).every((r) => r.from > 1.2 && r.part === 3 && r.to < SK().current.inside + 0.07 && r.quick < G().player.cfg.walkSpeed), out);
 });
 
 ubStory('the-sleepers-heal-her', 'When she has turned over, bugs come walking to her asleep, slowly, and pay the jelly no mind. Each that gets to her heals her by 1%; one that is killed on the way does not.', () => {

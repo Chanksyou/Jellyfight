@@ -42,9 +42,9 @@ and damage are unchanged. Body and eye shadows use the same floor cut.
 | Rear attack | Head and body turn visibly before a frontal bite; no backwards hit. |
 | Dive | Fin tracks, locks its eruption spot, shows a new warning, erupts and reburrows, exactly four times. |
 | Burrowed bite | A shorter, lower breach with a jaw snap and its own tell. |
-| Maelstrom | A churning slowing pool, tracking fin and warned leap out toward the jelly. |
+| Maelstrom | A cold blue-grey whirl that only slows, tracking fin and warned leap out toward the jelly. |
 | Tornado dive | Unlocks at 85% Health; a long tell, high breach, three spiral funnels carrying fish, arcing fish projectiles and a warned heavy landing. Longest recovery. |
-| Piranha pools | Hot rim plus honest finite-height volume, animated fish and a formation splash. Can be jumped. |
+| Piranha pools | A blood-dark whirl with a hot, broken rim at its real reach, three fins cutting round in it, leaping fish and a formation splash. Can be jumped. |
 
 Confirmed melee damage applies Prey and a short bleed. Prey makes fin tracking
 faster and tighter. A confirmed bite triggers Feeding Frenzy: 25% faster timing and
@@ -81,16 +81,15 @@ water spreads outward over 1.3 s before the attack rotation begins. `arrival` in
 `content/bosses.kdl` owns those durations, the 0.01 m water depth and 0.15 slow.
 The slow only applies to grounded feet within the covered bed footprint; it expires
 in the same frame, so air, below-bed and out-of-arena positions retain normal movement.
-Piranha pool damage, count and lifetimes remain unchanged. Their water is now brown,
-with ripples, small bubbles and foam. The paired footprint/height warning is a dim
-copper boundary instead of the former luminous orange fill. Fish swim above the
-surface and remain instanced. Phones pull the camera back during airborne poses.
+Piranha pool damage, count and lifetimes remain unchanged. What they look like is
+`chum` in `src/shark.js`, on the shared ground look (`src/ground-look.js`): never a
+Warning's shape. The fins circle on the shader's clock, which draws their wakes. Phones pull the camera back during airborne poses.
 
-The single bed-water mesh is a 12-triangle thin box. Every pool adds one 48-triangle
-surface draw (at most six); the existing paired warning and fish draws are retained.
+The single bed-water mesh is a 12-triangle thin box. All the pools are one
+instanced draw, their fins one more and the fish another.
 `src/shark-water.js` calculates ripple normals, view-dependent Fresnel, restrained
 specular glints, edge foam and movement wakes in its fragment shader. The material
-program is warmed with the boss; pool materials clone it and dispose on expiry.
+program is warmed with the boss, and so is the pools'.
 There is no reflection render target, second scene render, fluid simulation, new
 texture download or new game light. This is a fixed-cost visual approximation, not
 a claim of zero GPU cost or a physical-phone frame-time measurement.

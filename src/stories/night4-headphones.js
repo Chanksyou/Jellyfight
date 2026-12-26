@@ -171,8 +171,19 @@ function stereo(e, during) {
   return bursts;
 }
 
+night4('headphones-halves-wear-hostile-colours', {
+  about: 'No hostile colour of act 4 is near the jelly\'s own cyan and mint (hue 140 to 205), and the Headphones\' two halves tell apart from each other, and from every other source in the act.',
+  setup() {},
+  play() {
+    const hue = (n) => hostile(n).getHSL({}).h * 360, apart = (a, b) => { const d = Math.abs(hue(a) - hue(b)); return Math.min(d, 360 - d); };
+    const others = ['firefly', 'butterfly', 'cicada', 'bowl', 'pillow', 'mantis', 'worm', 'encore-silver', 'encore-gold', 'encore-wall', 'encore-disco'], all = [...others, 'headphones', 'headphones-right'];
+    const cool = all.filter((n) => hue(n) > 140 && hue(n) < 205), near = Math.min(...others.map((n) => apart('headphones-right', n)));
+    return ok(!cool.length && near > 8 && apart('headphones', 'headphones-right') > 60, { cool, near: +near.toFixed(1), halves: +apart('headphones', 'headphones-right').toFixed(1) });
+  },
+});
+
 night4('headphones-stereo-halves-burst-on-the-beat', {
-  about: 'Stereo: a line down the counter through the Headphones splits its ground into two halves. A cup lights up and marks its half, a floor square and a slab over it, each half in its own hostile colour (indigo, spearmint), filling to its beat; then that half bursts, the other cup\'s half two beats later, and so on. The first half is the one the jelly is standing on. Calm: no wave.',
+  about: 'Stereo: a line down the counter through the Headphones splits its ground into two halves. A cup lights up and marks its half, a floor square and a slab over it, each half in its own hostile colour (indigo, rose red), filling to its beat; then that half bursts, the other cup\'s half two beats later, and so on. The first half is the one the jelly is standing on. Calm: no wave.',
   setup() { startHeadphones(1, { hold: true }); },
   play() {
     const out = {}, { run } = G(), S = SK().stereo;
