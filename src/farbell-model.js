@@ -179,7 +179,7 @@ float farOff() { return smoothstep(0.7, 2.2, distance(cameraPosition, uMid)); }
 // how full of the hot light it is this high up it: from the hem, with a ragged top
 float fullAt(float u, float t) { return smoothstep(-0.05, 0.05, uRibs * 1.15 - (1.0 - t) - 0.09 * sin(floor(u * 16.0) * 2.7) * (1.0 - uRibs)) * step(0.001, uRibs); }
 // its cracks: x how much of a crack is here, y the light that spills out round it. The further gone it is the more of them are open, and at a Tell they all are
-vec2 crackAt(float u, float t, float wide) { vec4 c = texture2D(uCracks, vec2(u, t)); float d = (1.0 - c.r) * 0.04, open = smoothstep(c.g - 0.10, c.g + 0.12, 0.14 + 0.80 * uRage + 0.35 * uRibs) * step(0.02, c.r); return vec2(smoothstep(wide, wide * 0.35, d) * open, exp(-d * 75.0) * open * smoothstep(0.02, 0.3, c.r)); }
+vec2 crackAt(float u, float t, float wide) { vec4 c = texture2D(uCracks, vec2(u, t)); float d = (1.0 - c.r) * 0.04, open = smoothstep(c.g - 0.10, c.g + 0.12, 0.14 + 0.80 * uRage + 0.35 * uRibs + 0.5 * uFlash) * step(0.02, c.r); return vec2(smoothstep(wide, wide * 0.35, d) * open, exp(-d * 75.0) * open * smoothstep(0.02, 0.3, c.r)); }
 // a socket: a hole in the glass, with depth: what stands in it stands behind the hole, and moves against its edge as it is looked at from the side. e: where in it (1: its edge), v: the way to the eye, in its own axes; s: which one; way: 1 it stands on its hem, -1 it hangs
 // gives what is seen there; a: how much of it is hole
 vec3 socketAt(vec2 e, vec3 v, float s, float way, float size, vec3 day, vec3 warm, out float a) {
@@ -220,7 +220,7 @@ void main() {
     float knee = exp(-pow2((t - ${f(KNEE)}) / 0.05)) + 0.7 * exp(-pow2((t - 0.70) / 0.04)), claw = smoothstep(0.76, 0.90, t), plate = 0.5 + 0.5 * sin(t * 74.0 + vPart.w), worn = smoothstep(0.45, 0.72, grain.g);
     c = mix(uHorn, uGlass, 0.16 + 0.34 * worn * (1.0 - claw) + 0.45 * knee) * day * (0.55 + 0.45 * smoothstep(0.1, 0.5, plate)) + uIvory * day * 0.55 * rim * (1.0 - 0.6 * claw) + uMoon * shine * (0.35 + 0.5 * claw);
     float vein = smoothstep(0.05, 0.0, abs(grain.r - 0.5 + 0.12 * sin(t * 21.0 + u * 6.28))) * (1.0 - claw); c += uHot * vein * (0.10 + 0.5 * uRage + 0.8 * vHot); c *= mix(0.35, 1.0, smoothstep(0.0, 0.16, t));
-    c = mix(c, uHot * (0.85 + 1.3 * rim) + vec3(1.0, 0.75, 0.42) * 0.35 * nv, vHot * (0.55 + 0.45 * smoothstep(0.2, 0.6, plate)));
+    c = mix(c, uHot * (0.85 + 1.3 * rim) + vec3(1.0, 0.75, 0.42) * 0.35 * nv, vHot * (0.80 + 0.20 * smoothstep(0.2, 0.6, plate)));
   } else if (kind > 3.5) {
     // what is left of its mouth arms, and its veil: rags, thin enough for the light in it to come through at the root
     float k = 1.0 - t, hole = grain.b * 0.6 + grain.r * 0.4; if (t > 0.35 && hole < 0.36 * smoothstep(0.3, 1.0, t)) discard; c = mix(uHorn, uGlass, 0.35 + 0.45 * rim) * day * (0.55 + 0.7 * hole) + uIvory * live * 0.16 * k * k * (0.4 + rim) + uHot * (0.10 + 0.9 * uRibs + 0.3 * uRage) * k * k * 0.7 * (0.3 + rim); c = mix(c, uHot, vHot * 0.6);
@@ -228,7 +228,7 @@ void main() {
     // grown on it, or left in it: chalk with a black mouth; a splinter of black glass
     c = vPart.w > 1.5 ? vec3(0.004) : vPart.w > 0.5 ? uHorn * day * 0.45 + uMoon * shine * 0.6 + uHot * 0.5 * smoothstep(0.25, 0.0, t) * (0.25 + uRage + uRibs) : mix(uGlass, uPearl, 0.5) * day * (0.9 + 0.9 * t) * (0.55 + 0.45 * smoothstep(0.2, 0.6, abs(fract(u * 6.0) - 0.5) * 2.0));
   } else { float k = 1.0 - 0.75 * t; c = mix(uHorn, uGlass, 0.5) * day * 0.8 + uIvory * live * k * 0.10 + uHot * k * 0.9 * smoothstep(0.0, 0.25, uRibs); }
-  gl_FragColor = vec4(mix(c, vec3(2.2, 2.1, 1.9), uFlash), 1.0);${OUT}}`;
+  gl_FragColor = vec4(mix(c, vec3(1.5, 1.05, 0.75), uFlash * (kind < 0.5 ? 0.8 : 0.30 * (1.0 - t))), 1.0);${OUT}}`;
 const SHELL_F = /* glsl */`${PIXEL}${VARY}varying float vHot;${GLASS}
 // how near it is to one of its chips: bites out of the hem
 float hemAt(float u) { float a = texture2D(uNoise, vec2(u * 2.0, 0.17)).r, b = texture2D(uNoise, vec2(u * 7.0, 0.63)).g; return 1.0 - 0.26 * smoothstep(0.54, 0.74, a) - 0.10 * smoothstep(0.52, 0.62, b); }
@@ -245,13 +245,13 @@ void main() {
   vec3 c = mix(uHorn, uGlass, 0.22 + 0.25 * thin) * day * uLight.y * (0.55 + 0.4 * broad.g) + uGlass * day * uLight.y * (0.75 * rim + 0.8 * scratch + 0.5 * edge) + mix(uGlass, uPearl, 0.6) * day * salt * 0.75 + warm * (0.05 * thin + 0.10 * rim * smoothstep(0.4, 1.0, t)); float a = clamp(0.50 - 0.34 * thin * (1.0 - salt) + 0.45 * rim + 0.55 * salt + 0.35 * scratch + 0.5 * edge + 0.22 * rib, 0.0, 0.96);
   float shine = pow(max(0.0, dot(reflect(-v, n), normalize(vec3(uMoonDir.x, 0.45, uMoonDir.z)))), 26.0); c += uMoon * shine * 0.9 * (1.0 - 0.7 * salt); a = max(a, shine * 0.6);
   // where the light gets out: through its ribs from below, and through every crack that has opened
-  c = mix(c, uHot * (0.35 + 1.5 * rib), 0.55 * full * (0.35 + 0.65 * rib)); vec2 crack = crackAt(u, t, 0.0042 + 0.0050 * far); float leak = (0.55 + 0.7 * uRage + 1.3 * uRibs) * (0.8 + 0.2 * sin(uT * (2.0 + 3.0 * uRage) + u * 20.0)) * (1.0 - 0.9 * step(uLight.x, 0.12));
+  c = mix(c, uHot * (0.35 + 1.5 * rib), 0.55 * full * (0.35 + 0.65 * rib)); vec2 crack = crackAt(u, t, 0.0042 + 0.0050 * far); float leak = (0.55 + 0.7 * uRage + 1.3 * uRibs + 1.6 * uFlash) * (0.8 + 0.2 * sin(uT * (2.0 + 3.0 * uRage) + u * 20.0)) * (1.0 - 0.9 * step(uLight.x, 0.12));
   c = mix(c, uHorn * 0.05, crack.x * 0.6); c += uHot * leak * (1.7 * crack.x + 0.34 * crack.y) + vec3(1.0, 0.6, 0.25) * leak * 0.5 * crack.x * crack.x; a = max(a, max(crack.x, crack.y * 0.5));
   for (int i = 0; i < 2; i++) {
     float s = i == 0 ? -1.0 : 1.0, hole; if (vP.z < 0.0) break; vec2 e = (vP.xy - vec2(s * ${f(EYE[0])}, ${f(EYE[1])})) / vec2(${f(EYE[2])}, ${f(EYE[3])}); vec3 eye = socketAt(e, own, s, 1.0, 0.42, day, warm, hole); float r = length(e);
     c *= 1.0 - 0.55 * smoothstep(1.75, 1.0, r) * smoothstep(-0.2, 0.7, e.y - 0.5 * e.x * s); c = mix(c, eye, hole); a = max(a, hole); if (i == 0) { c += uHot * uEye.w * (0.10 + 0.55 * far) * exp(-r * r * 0.9) * (0.4 + 0.6 * uEye.z); a = max(a, 0.5 * exp(-r * r * 0.9)); }
   }
-  c = mix(c, vec3(2.2, 2.1, 1.9), uFlash); a = mix(a, 1.0, uFlash);
+  c = mix(c, vec3(1.8, 1.4, 1.1), uFlash * (0.30 + 0.5 * rim)); a = mix(a, 1.0, uFlash * 0.5);
   gl_FragColor = vec4(c, 1.0);${OUT}gl_FragColor.rgb *= a; gl_FragColor.a = a; }`;
 // its reflection, as long as that is no bigger than it is
 const LIKE_F = /* glsl */`${PIXEL}${VARY}varying float vHot, vFar;${GLASS}${HELD}uniform vec4 uLike;
@@ -269,7 +269,7 @@ void main() {
 const HALO_V = /* glsl */`${HEAD}uniform vec3 uMid; uniform float uUnit; varying vec2 vAt; varying float vUp; uniform float uFloor; void main() { vAt = position.xy * 2.0; vec4 mvPosition = viewMatrix * vec4(uMid + vec3(0.0, 0.17 * uUnit, 0.0), 1.0); mvPosition.xy += position.xy * uUnit * (1.45 + 0.55 * smoothstep(0.7, 1.9, -mvPosition.z)); vUp = (inverse(viewMatrix) * mvPosition).y - uFloor;${TAIL}`;
 const HALO_F = /* glsl */`${PIXEL}${GLASS}varying vec2 vAt; varying float vUp; void main() {
   #include <logdepthbuf_fragment>
-  float r = length(vAt), k = pow2(max(0.0, 1.0 - r)) * uLight.w * uLight.x * smoothstep(0.0, 0.05, vUp) * (1.0 - uGone); if (k < 0.002) discard; gl_FragColor = vec4(mix(mix(uIvory * uIvory, uHot, 0.35 + 0.4 * uRage), uHot * 1.8, 0.85 * smoothstep(0.0, 0.8, uRibs)) * k, 1.0);${OUT}gl_FragColor.a = 0.0; }`;
+  float r = length(vAt), k = 1.25 * pow(max(0.0, 1.0 - r), 2.8) * uLight.w * uLight.x * smoothstep(0.0, 0.05, vUp) * (1.0 - uGone); if (k < 0.002) discard; gl_FragColor = vec4(mix(mix(uIvory * uIvory, uHot, 0.35 + 0.4 * uRage), uHot * 1.8, 0.85 * smoothstep(0.0, 0.8, uRibs)) * k, 1.0);${OUT}gl_FragColor.a = 0.0; }`;
 
 // what it has become. uDeepMid, uDeepFrame: where its hem's middle is and how it lies; uDeep: how much of it there is, how it breathes, how hot it is (0: smoldering, 1: about to strike), how big (m)
 const GREAT_V = /* glsl */`${HEAD}${VARY}
@@ -374,6 +374,8 @@ const BELOW = { ...GHOST, depthWrite: false, depthFunc: THREE.GreaterDepth };   
 const meshOf = (name, g, uniforms, vertexShader, fragmentShader, order, more) => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ name, uniforms, vertexShader, fragmentShader, ...more })); m.name = name; m.frustumCulled = false; m.renderOrder = order; m.userData.noCollide = m.userData.noCameraFade = true; return m; };
 const unit = () => CONFIG.player.height * drawScale();      // m: as tall as the player's jelly is drawn
 const line = () => Array.from({ length: JOINTS }, () => V());
+const over = (f) => Float32Array.from({ length: JOINTS }, (_, j) => f(j / (JOINTS - 1))), THROWN = over((s) => sin(PI * min(1, s * 1.1))), OUTER = over((s) => smooth(0, 0.35, s)), ROOT = over((s) => 1 - smooth(0, 0.5, s));      // (along an arm: where a stroke swells it, where that is hot, where a Tell is)
+// (`wide`: how thick it is along it)
 const chain = (more) => ({ hip: V(), goal: line(), was: line(), x: line(), v: line(), p: line(), len: new Float32Array(JOINTS), ...more });
 const starts = (l) => { for (let j = 0; j < JOINTS; j++) { l.x[j].copy(l.goal[j]); l.was[j].copy(l.goal[j]); l.p[j].copy(l.goal[j]); l.v[j].set(0, 0, 0); } };
 // each point of it on a spring to where it is told to be (`goal`), the further out the later: `stiff` at its root, `slack` at its end (rad/s), never further off than `most` m there. `held` (j's share, 0..1) is how much of it is exactly where it should be
@@ -390,7 +392,7 @@ function swing(l, h, stiff, slack, z, most, held, floorY) {
 // ------------------------------------------------------------------ what it has become
 // a body under the floor, hung there by nine great arms. It does what it likes with them; the soldier only tells it where it is, what it looks at, how hot it is and how it stands
 class Great {
-  constructor(size) { this.K = 0; this.size = size; this.turn = 0; this.t = 0; this.mid = V(); this.at = V(); this.eye = V(0, 1, 0); this.held = new Float32Array(JOINTS); this.lean = new Spring(1); this.nod = new Spring(); this.side = new Spring(); this.rear = new Spring(); this.lunge = new Spring(); this.sag = new Spring(); this.big = new Spring(); this.gx = new Spring(); this.gy = new Spring(); this.x = V(); this.y = V(); this.z = V(); this.arms = Array.from({ length: GREAT }, (_, i) => chain({ i, side: i < 4 ? 1 : i > 4 ? -1 : 0.12, way: i < 4 ? 1 : i > 4 ? -1 : 0, m: i < 4 ? i : i > 4 ? 8 - i : 4, far: 0 })); this.order = Array.from({ length: GREAT }, (_, i) => i); }
+  constructor(size) { this.K = 0; this.size = size; this.turn = 0; this.t = 0; this.mid = V(); this.at = V(); this.eye = V(0, 1, 0); this.held = new Float32Array(JOINTS); this.lean = new Spring(1); this.nod = new Spring(); this.side = new Spring(); this.rear = new Spring(); this.lunge = new Spring(); this.sag = new Spring(); this.big = new Spring(); this.gx = new Spring(); this.gy = new Spring(); this.x = V(); this.y = V(); this.z = V(); this.arms = Array.from({ length: GREAT }, (_, i) => chain({ i, wide: over((s) => 0.034 * (1 - s) ** 1.2 + 0.013 * (1 - 0.6 * s)), side: i < 4 ? 1 : i > 4 ? -1 : 0.12, way: i < 4 ? 1 : i > 4 ? -1 : 0, m: i < 4 ? i : i > 4 ? 8 - i : 4, far: 0 })); this.order = Array.from({ length: GREAT }, (_, i) => i); }
   // (m: how big. The smaller it still is, the nearer to what it is a likeness of)
   target(o) { const s = o.likeness.size; return max(1e-3, o.unit0 * s * mix(1.1, this.size, smooth(1.5, 7, s)) * mix(1, 0.62, o.now.pale) * o.now.big); }
   begin(o) { this.K = this.target(o); this.big.set(this.K); this.turn = this.toward(o); for (const s of [this.nod, this.side, this.rear, this.lunge, this.sag, this.gx, this.gy]) s.set(0); this.lie(o); for (const l of this.arms) { this.pose(o, l); starts(l); } }
@@ -439,9 +441,9 @@ export class Soldier {
     const S = () => new Spring(); this.eased = { lean: S(), low: S(), spread: S(), gather: S(), stun: S(), pale: S(), dim: S(), big: S(), lids: S(), rage: S() }; this.sway = { x: S(), y: S(), z: S() }; this.tilt = { pitch: S(), roll: S(), yaw: S() }; this.bend = { x: S(), z: S() }; this.late = { x: S(), y: S(), z: S() }; this.shut = S(); this.drawn = S(); this.gaze = { x: S(), y: S() }; this.high = S(); this.burn = S();
     this.q = new THREE.Quaternion(); this.mid = V(); this.here = V(); this.was = V(); this.prev = V(); this.go = V(); this.gone = V(); this.wasFace = 0; this.turn = 0; this.phase = 0; this.fast = 0; this.stroke = { on: 0, beat: 0, k: 0, w: 0 }; this.throw = { on: 0, k: 1 }; this.blink = 3; this.pace = 0; this.twitch = 1; this.twitched = 0; this.held = new Float32Array(JOINTS);
     this.points = [{ p: V(), r: 0 }, { p: V(), r: 0 }, { p: V(), r: 0 }];
-    this.arms = Array.from({ length: ARMS }, (_, i) => { const side = i < 4 ? 1 : -1, m = i < 3 ? i : i > 5 ? 8 - i : 3; return chain({ i, a: (i + 0.5) / ARMS * TAU, side: i === 4 ? 1 : side, m, off: (i * 4 % ARMS) / ARMS, foot: V(), from: V(), toe: V(0, 0, 1), beat: 0, arc: 0, skew: 0, k: 1, long: 0.1, down: true, g: 1, out: V(), own: i * 2.399 % 1 }); });
+    this.arms = Array.from({ length: ARMS }, (_, i) => { const side = i < 4 ? 1 : -1, m = i < 3 ? i : i > 5 ? 8 - i : 3; return chain({ i, wide: over((s) => 0.030 * (1 - 0.70 * s) + 0.010 * (1 - s) ** 4), a: (i + 0.5) / ARMS * TAU, side: i === 4 ? 1 : side, m, off: (i * 4 % ARMS) / ARMS, foot: V(), from: V(), toe: V(0, 0, 1), beat: 0, arc: 0, skew: 0, k: 1, long: 0.1, down: true, g: 1, out: V(), own: i * 2.399 % 1 }); });
     // its mouth arms, round the middle; and its veil, from the back of its hem
-    this.soft = Array.from({ length: SOFT }, (_, i) => { const veil = i > 3; return chain({ i, veil, a: veil ? PI + (i - 5) * 0.75 : i / 4 * TAU + 0.6, r: veil ? 0.235 : 0.07, high: veil ? 0.03 : 0.05, long: veil ? 1.05 - 0.16 * abs(i - 5) : 0.60 + 0.16 * (i % 2), wide: veil ? 0.062 : 0.040 }); });
+    this.soft = Array.from({ length: SOFT }, (_, i) => { const veil = i > 3; return chain({ i, veil, a: veil ? PI + (i - 5) * 0.75 : i / 4 * TAU + 0.6, r: veil ? 0.235 : 0.07, high: veil ? 0.03 : 0.05, long: veil ? 1.05 - 0.16 * abs(i - 5) : 0.60 + 0.16 * (i % 2), wide: over((s) => (veil ? 0.062 : 0.040) * (0.75 + 0.55 * sin(PI * min(1, s * 0.9 + 0.1))) * (1 - 0.35 * s)) }); });
     this.settle();
   }
   settle() { Object.assign(this.want, { lean: 0, low: 0, spread: 0, gather: 0, look: null, lids: 1, stun: 0, pale: 0, dim: 0, big: 1, rage: 0 }); this.ribs = 0; this.flash = 0; this.air = false; this.likeness.size = 1; this.likeness.show = 1; this.likeness.lead.set(0, 0); }
@@ -465,7 +467,7 @@ export class Soldier {
   get floor() { return this.coast.tide?.y ?? this.coast.land.at(0, 0); }
   get ground() { return this.air ? this.floor : this.here.y; }
 
-  height() { const n = this.now, up = mix(mix(0.37, 0.17, n.low) - 0.03 * n.gather - 0.05 * n.spread - 0.04 * n.rage, 0.20, this.stroke.w); return this.air ? 0.34 : mix(mix(up, 0.30, this.fast), 0.05, min(1, n.stun)); }
+  height() { const n = this.now, up = mix(mix(0.31, 0.15, n.low) - 0.03 * n.gather - 0.05 * n.spread - 0.04 * n.rage, 0.20, this.stroke.w); return this.air ? 0.34 : mix(mix(up, 0.30, this.fast), 0.05, min(1, n.stun)); }
   // the way its bell lies, and where the middle of its rim is
   frame() {
     const { now: n, sway, tilt } = this, S = this.size, k = this.throw.k, flick = this.throw.on > 0 ? sin(PI * clamp(k / 0.45)) * 0.62 - 0.26 * sin(PI * clamp((k - 0.45) / 0.55)) : 0, breath = sin(this.t * (1.35 + 1.5 * n.rage)) * (1 - n.dim) * (1 - this.fast);
@@ -568,25 +570,25 @@ export class Soldier {
   }
 
   // --- and out to be drawn
-  // one arm into its row: where its points are, how thick (`wide` m at the root, by `shape`), which way is across it and how hot
-  row(o, l, width, heat) {
+  // one arm into its row: where its points are, how thick (`size`: m to its unit), which way is across it (_b, at its root) and how hot: `hot` as it strikes, `glow` at its root
+  row(o, l, size, hot, glow) {
     const J = this.joints; for (let j = 0; j < JOINTS; j++) {      // (the way across it is carried along it, so that no ring of it ever turns on the one before)
-      const i = (o * 2 * JOINTS + j) * 4, q = i + JOINTS * 4, s = j / (JOINTS - 1), a = l.p[max(0, j - 1)], b = l.p[min(JOINTS - 1, j + 1)]; _t.subVectors(b, a); if (_t.lengthSq() > 1e-12) _t.normalize(); _c.copy(_b).addScaledVector(_t, -_b.dot(_t)); if (_c.lengthSq() > 1e-4) _b.copy(_c).normalize();
-      J[i] = l.p[j].x; J[i + 1] = l.p[j].y; J[i + 2] = l.p[j].z; J[i + 3] = width(s); J[q] = _b.x; J[q + 1] = _b.y; J[q + 2] = _b.z; J[q + 3] = heat(s);
+      const i = (o * 2 * JOINTS + j) * 4, q = i + JOINTS * 4, a = l.p[max(0, j - 1)], b = l.p[min(JOINTS - 1, j + 1)]; _t.subVectors(b, a); if (_t.lengthSq() > 1e-12) _t.normalize(); _c.copy(_b).addScaledVector(_t, -_b.dot(_t)); if (_c.lengthSq() > 1e-4) _b.copy(_c).normalize();
+      J[i] = l.p[j].x; J[i + 1] = l.p[j].y; J[i + 2] = l.p[j].z; J[i + 3] = l.wide[j] * size * (1 + hot * THROWN[j]); J[q] = _b.x; J[q + 1] = _b.y; J[q + 2] = _b.z; J[q + 3] = max(hot * OUTER[j], glow * ROOT[j]);
     }
   }
   draw(dt) {
     const { now: n, want: W, uniforms: U } = this, S = this.size, M = U.uFrame.value.elements, hurt = this.flash; _x.set(1, 0, 0).applyQuaternion(this.q); _y.set(0, 1, 0).applyQuaternion(this.q); _z.set(0, 0, 1).applyQuaternion(this.q); M[0] = _x.x * S; M[1] = _x.y * S; M[2] = _x.z * S; M[3] = _y.x * S; M[4] = _y.y * S; M[5] = _y.z * S; M[6] = _z.x * S; M[7] = _z.y * S; M[8] = _z.z * S;
     this.flash = max(0, this.flash - dt * 6); U.uMid.value.copy(this.mid); U.uFoot.value.copy(this.here); U.uUnit.value = S; U.uGround.value = this.ground; U.uFloor.value = this.floor; U.uBell.value.set(this.shut.x, this.drawn.x, n.stun, 0); U.uBend.value.set(this.bend.x.x, this.bend.z.x); U.uLate.value.set(this.late.x.x, this.late.y.x, this.late.z.x); U.uRage.value = n.rage;
-    const flicker = 1 - n.stun * (0.45 + 0.25 * sin(this.t * 23) * sin(this.t * 7.3)); U.uLight.value.x = this.glow * (1 - 0.92 * n.dim) * flicker * (0.94 + 0.06 * sin(this.t * 0.9)); U.uRibs.value = clamp(this.ribs) * (1 - n.pale); U.uFlash.value = hurt * hurt * 0.7; U.uGone.value = this.coast.selves ? n.pale : 0;
+    const flicker = 1 - n.stun * (0.45 + 0.25 * sin(this.t * 23) * sin(this.t * 7.3)); U.uLight.value.x = this.glow * (1 - 0.92 * n.dim) * flicker * (0.94 + 0.06 * sin(this.t * 0.9)); U.uRibs.value = clamp(this.ribs) * (1 - n.pale); U.uFlash.value = hurt * hurt; U.uGone.value = this.coast.selves ? n.pale : 0;
     // what it looks at, and the ember it looks with: narrow, and wide open as it is about to strike
     const look = W.look || this.jelly; _a.subVectors(look, this.mid).addScaledVector(UP, 0.03); const far = _a.length() || 1, tell = clamp(this.ribs) * (1 - n.pale); this.gaze.x.to(clamp(_a.dot(_x) / far * 1.5, -1, 1) * (1 - n.stun * 0.7), 24, 0.95, dt); this.gaze.y.to(clamp(_a.dot(_y) / far * 1.4, -1, 1) - 0.5 * n.stun - 0.6 * n.dim, 24, 0.95, dt);
     this.blink -= dt; if (this.blink < 0) this.blink = this.ribs > 0.05 || this.stroke.w > 0.1 ? 0.8 : 4.2 + 2.6 * abs(sin(this.t * 7.7)); const shut = this.blink < 0.24 ? sin(PI * this.blink / 0.24) : 0; n.lids = this.eased.lids.to(W.lids * (1 - 0.55 * n.stun) * (1 - n.dim), 22, 0.95, dt); const burn = this.burn.to(0.62 + 0.25 * n.rage + 0.9 * tell, 16, 0.7, dt), eye = (1 - 0.95 * n.dim) * (1 - 0.6 * n.stun) * (1 - 0.7 * shut); U.uEye.value.set(this.gaze.x.x, this.gaze.y.x, clamp(n.lids * (0.26 + 0.12 * n.rage + 0.7 * tell) * (1 - shut)), max(0, burn) * eye * (1 - 0.5 * (1 - n.lids)));
     for (const l of this.arms) {
       const hot = free(l.i) ? this.stroke.w * smooth(0.02, 0.16, this.stroke.k) * (1 - smooth(0.9, 1, this.stroke.k)) : 0; _t.subVectors(l.p[1], l.p[0]).normalize(); _b.set(cos(l.a + this.turn), 0.05, -sin(l.a + this.turn)); _b.addScaledVector(_t, -_b.dot(_t)).normalize();
-      this.row(l.i, l, (s) => (0.030 * (1 - 0.70 * s) + 0.010 * (1 - s) ** 4) * S * (1 + 1.0 * hot * sin(PI * min(1, s * 1.1))), (s) => max(hot * smooth(0, 0.35, s), tell * 0.5 * (1 - smooth(0, 0.5, s))));
+      this.row(l.i, l, S, hot, tell * 0.5);
     }
-    for (const l of this.soft) { _b.set(cos(l.a + this.turn), 0, -sin(l.a + this.turn)); this.row(ARMS + l.i, l, (s) => l.wide * S * (0.75 + 0.55 * sin(PI * min(1, s * 0.9 + 0.1))) * (1 - 0.35 * s), (s) => tell * 0.5 * (1 - s) ** 2); }
+    for (const l of this.soft) { _b.set(cos(l.a + this.turn), 0, -sin(l.a + this.turn)); this.row(ARMS + l.i, l, S, 0, tell * 0.5); }
     const L = this.likeness, big = grown(L.size), there = this.coast.selves, own = !there || n.pale < 0.999; this.beneath(L.show * big, big); this.tex.needsUpdate = true;
     const [A, B, C] = this.points; A.p.copy(this.mid).addScaledVector(_y, 0.17 * S); A.r = 0.27 * S; B.p.copy(this.mid).addScaledVector(_y, 0.0); B.r = 0.24 * S; C.p.copy(this.mid).lerp(this.here, 0.45); C.r = 0.2 * S;
     U.uLike.value.set(L.size, L.show * (1 - big) * (there ? 1 - n.pale : 1), L.lead.x, L.lead.y); for (const q in this.meshes) if (q !== 'great') this.meshes[q].visible = own; this.meshes.likeness.visible = own && U.uLike.value.y > 0.01; there?.guest(n.pale > 0.001 ? this : null);
@@ -596,7 +598,7 @@ export class Soldier {
     const g = this.great, m = this.meshes.great, U = this.uniforms, K = g.K, n = this.now; m.visible = show > 0.01; if (!m.visible) return; if (g.idle) { g.idle = false; g.begin(this); }
     const M = U.uDeepFrame.value.elements; g.x.toArray(M, 0); g.y.toArray(M, 3); g.z.toArray(M, 6); for (let i = 0; i < 9; i++) M[i] *= g.K; U.uDeepMid.value.copy(g.mid); const tell = clamp(this.ribs), live = (1 - 0.9 * n.dim) * (1 - 0.6 * min(1, n.stun)); U.uDeep.value.set(show, sin(g.t * 0.62) + 0.8 * g.rear.x, max(tell, 0.5 * max(0, g.lunge.x)) * live, K); m.material.uniforms.uEye.value.set(g.gx.x, g.gy.x, clamp(0.34 + 0.6 * tell) * live, (0.75 + 0.9 * tell + 0.3 * n.rage) * live);
     const { order, arms, eye } = g; for (const l of arms) l.far = l.p[5].distanceToSquared(eye); for (let i = 1; i < GREAT; i++) { const o = order[i]; let j = i; while (j > 0 && arms[order[j - 1]].far < arms[o].far) { order[j] = order[j - 1]; j--; } order[j] = o; }      // (the furthest first)
-    for (let i = 0; i < GREAT; i++) { const l = arms[order[i]]; _b.set(0.02, 1, 0.03); this.row(ARMS + SOFT + i, l, (s) => (0.034 * (1 - s) ** 1.2 + 0.013 * (1 - 0.6 * s)) * K, (s) => 0); }
+    for (let i = 0; i < GREAT; i++) { const l = arms[order[i]]; _b.set(0.02, 1, 0.03); this.row(ARMS + SOFT + i, l, K, 0, 0); }
   }
   dispose() { this.sleep(); this.holder.removeFromParent(); this.tex.dispose(); this.uniforms.uCracks.value.dispose(); for (const m of Object.values(this.meshes)) { m.geometry.dispose(); m.material.dispose(); } }
 }
