@@ -40,7 +40,7 @@ story('shore/shellkin-tap-back', {
   play() {
     const all = family(), H = kin().homes[0]; for (const c of all) { c.mode = 'rest'; c.wait = 99; } step(60);
     const n = kin().taps, at = []; let last = n; shore().weave.pulse(H.x, H.z, 1); step(150, (i) => { if (kin().taps > last) { last = kin().taps; at.push(i); } return false; });
-    const back = kin().taps - n; shore().weave.pulse(H.x, H.z, 1); step(60); const again = kin().taps - n - back;
+    const told = all.filter((c) => c.quiet > 0), was = told.map((c) => c.quiet), back = told.length; shore().weave.pulse(H.x, H.z, 1); step(60); const again = told.filter((c, i) => c.quiet > was[i]).length;      // (one that the first light missed may answer the next)
     return done(ok(back >= 3 && back <= all.length && at.length >= 2 && again === 0, { back, at, again }));
   },
 });
@@ -194,6 +194,18 @@ story('shore/shellkin-mind-the-bugs-and-the-birds', {
     family(); const birds = K.birds, foot = { x: c.x + 0.05, z: c.z, mode: 'feed', speed: 0.05 }, at = { x: c.x, z: c.z }; c.tired = 0; K.birds = [foot]; step(75); const stepped = far(c, at); K.birds = birds;
     family(); const o = K.homes[1].kin[0]; Object.assign(o, { x: c.x + 0.05, z: c.z, mode: 'feed', wait: 99, scare: 0, met: 0, out: 1, line: null, swap: null, dash: 0 }); c.met = 0; c.mode = 'feed'; K.greet(c); const met = c.mode === 'greet' && o.mode === 'greet'; let knocks = 0; step(100, () => { if (c.knock === 0 || o.knock === 0 || c.knock < 0.017) knocks++; return false; });
     return done(ok(ran > 0.05 && !hid && stepped > 0.05 && met, { ran: r2(ran), hid, stepped: r2(stepped), met, knocks }));
+  },
+});
+
+story('shore/shellkin-sit-out-the-great-fight', {
+  about: 'The Shellkin the Stillclaw\'s hill leaves on the rim of its fight stay where they are, whatever comes by or falls: in their shells, or looking out. So each still goes to the empty shell when it is sent there.',
+  shore: true,
+  setup,
+  play() {
+    const K = kin(), all = family(), homes = all.map((c) => c.home), from = all.map((c) => ({ x: c.x, z: c.z })), H = K.homes[0]; all.forEach((c, i) => Object.assign(c, { home: { ...c.home, edge: [], kin: [c] }, mode: i ? 'rest' : 'walk', wait: 0.2 * i, after: null, trek: i % 2, tired: 0 }));
+    let looks = 0; const to = { x: H.x + 1, z: H.z + 1 }; all[0].tx = to.x; all[0].tz = to.z; go(H.x + 0.3, H.z, 60); K.beckon({ x: H.x + 0.5, z: H.z }); step(60 * 12, () => { looks += all.some((c) => c.mode === 'peek' && c.scare <= 0); return false; }); go(H.x - 0.6, H.z + 0.1, 90); step(60 * 4);
+    const went = Math.max(...all.map((c, i) => far(c, from[i]))), c = all[0]; c.scare = 0; c.tx = c.x; c.tz = c.z + 0.1; const goal = { x: c.tx, z: c.tz }; step(240); const kept = c.tx === goal.x && c.tz === goal.z;
+    all.forEach((c, i) => { c.home = homes[i]; }); return done(ok(went < 0.01 && looks > 30 && kept, { went: r2(went), looks, kept }));
   },
 });
 
