@@ -1430,8 +1430,8 @@
   --farbell-pale: #b4c0d4;       --farbell-selves: 1.7 0.34 0.9 0.9;   /* the past selves; how bright, how solid, the thread of whose they are, the light in their eyes */
   /* the sea gone out, for its fight (farbell-tide.js) */
   --farbell-tide: 3;                       /* s the arrival takes: the jelly is carried, then it has control again */
-  --farbell-wall-look: 2.2 6.3 0.9 0.4;    /* the sea standing back: how high (m), how far out (m), how much light comes through it, how bright the drowned in it are */
-  --farbell-floor-look: 0.7 0.4 1.2 1;     /* the floor: how light the sand is, how much of it stands out of the water, how strong the mirror, how much that is broken far off */
+  --farbell-wall-look: 2.75 6 0.95 0.4;    /* the sea standing back: how high (m), how far out (m), how much light comes through it, how bright the drowned in it are */
+  --farbell-floor-look: 0.5 0.34 1.1 1;     /* the floor: how light the sand is, how much of it stands out of the water, how strong the mirror, how much that is broken far off */
   --farbell-lights: 0.8;                   /* how bright the drowned lie there */
   --farbell-likeness-first: 7;             /* how many times its size its likeness is as it walks in */
   --farbell-camera-distance: 1.5;  --farbell-camera-distance-phone: 1.5;  --farbell-camera-tilt: 0.13;  --farbell-camera-ahead: 1.2;  --farbell-camera-wide: 10;  --farbell-camera-rise: 0.5;  --farbell-camera-blur: 0.25;
