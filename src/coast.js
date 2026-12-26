@@ -45,6 +45,7 @@ import { buildSound } from './coast-sound.js';
 // the Nightmantle's
 // the Holdfast's
 // the Broodkeeper's
+import { Broodkeeper } from './broodkeeper.js';
 // the first soldier's
 
 const TAU = Math.PI * 2, TILE = 44, ROOM = 66000;    // (TILE: squares a side of one piece of ground, a draw each; ROOM: triangles for the plants)
@@ -68,6 +69,7 @@ const ELITES = [
   // the Nightmantle's: make 'dune'
   // the Holdfast's: make 'columns'
   // the Broodkeeper's: make 'comb'
+  { kind: 'broodkeeper', brain: Broodkeeper, make: 'comb', near: 1.8 },
 ];
 export const loadCoast = () => Promise.all(ELITES.map((e) => e.load?.()));
 

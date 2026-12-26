@@ -21,7 +21,7 @@ import { SWELL } from './coast-swell.js';
 import { SKY } from './coast-horizon.js';
 
 const TAU = Math.PI * 2, BLACK = 0, STONE = 1, SALT = 2;      // (what a corner is made of. Between the last two: stone with that much of a crust of salt)
-const { min, max, abs, cos, sin, hypot, round, sqrt } = Math, mix = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => max(a, min(b, v));
+const { min, max, abs, cos, sin, atan2, hypot, round, sqrt } = Math, mix = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => max(a, min(b, v));
 const LOW = -0.4, TOP = 1.4;                                  // m: the heights the beds are kept for (ROCK reads them so)
 
 // --- the beds of the old stone, from the bottom up: { y0, y1, pale, hard, red }
@@ -188,7 +188,7 @@ export function buildRocks(ctx) {
   const worn = (p, y, much) => 0.036 * (beds.hard(y) - 0.5) * (0.5 + 0.9 * smooth(-0.3, 0.3, wild2(p.s / 0.5 + 20, y / 0.3))) + 0.05 * wild(p.s / 0.42, y / 0.5) + 0.022 * wild2(p.s / 0.12, y / 0.16) - 0.045 * smooth(0.1, 0.0, y - p.ground) * much;
   // (what looks out to sea is seen from afar, if at all: it is cut coarser)
   const lengths = (line, is) => line.reduce((l, p, i) => { if (is(p)) { if (!i || !is(line[i - 1])) l.push([]); l[l.length - 1].push(p); } return l; }, []).filter((l) => l.length > 2), rowsFor = (l, ...how) => rowsOf(l.reduce((q, p) => min(q, p.foot), 9), l.reduce((q, p) => max(q, p.top), -9), ...how);
-  for (const [is, ...how] of [[(p) => p.o <= 0.25, 0.05, 0.013], [(p) => p.o >= 0.2, 9, 0.05]]) for (const l of lengths(edge, is)) comb.hard(face(comb, l, { rows: rowsFor(l, ...how), shape: (p, y) => max(reach(p, y), (0.025 + worn(p, y, 1) - (p.o < 0.2 ? holes(p.s, y, 0.85, 0.3) : 0)) * (0.35 + 0.65 * p.bare)), kind: () => STONE }), 'face');
+  for (const [is, ...how] of [[(p) => p.o <= 0.25, 0.05, 0.02], [(p) => p.o >= 0.2, 9, 0.06]]) for (const l of lengths(edge, is)) comb.hard(face(comb, l, { rows: rowsFor(l, ...how), shape: (p, y) => max(reach(p, y), (0.025 + worn(p, y, 1) - (p.o < 0.2 ? holes(p.s, y, 0.85, 0.3) : 0)) * (0.35 + 0.65 * p.bare)), kind: () => STONE }), 'face');
 
   // its arch: a rib of the headland the sea has eaten through, from the edge out to a foot of its own. Where the ground before the face is low, dry and level, off the trail
   let best = null, good = -9; const tidy = (x, z, r) => hypot(start.x - x, start.z - z) > 0.55 + r && toWay(x, z) > r + 0.33 && !rooted.some((p) => hypot(p.x - x, p.z - z) < p.r + r) && toRiver(x, z)[0] > r + 0.1;
@@ -212,6 +212,44 @@ export function buildRocks(ctx) {
     const A = comb.at; comb.weave(from_, K, M, true, (k) => { const s = (((k - from_) / M) | 0) * M + from_; let x = 0, y = 0, z = 0; for (let i = 0; i < M; i++) { x += A[(s + i) * 3] / M; y += A[(s + i) * 3 + 1] / M; z += A[(s + i) * 3 + 2] / M; } return [A[k * 3] - x, A[k * 3 + 1] - y, A[k * 3 + 2] - z]; });
     comb.hard(first, 'arch'); comb.clear = 0; rooted.push({ x: best.fx, z: best.fz, r: 0.15 }); arch = { x: best.hx, z: best.hz, nx: p.nx, nz: p.nz, foot: { x: best.fx, z: best.fz }, y: best.Y };
   }
+
+  // and up on top the last of a higher bed: a low wall along the seaward side, with an eye worn through one end, and along its foot the row of holes the wind plays. What fights here lives
+  // before it (broodkeeper.js). It goes where the ground is level all along it, and level a good way before it. `pipes`: x, z, y its middle, ox, oz the way out to sea, along(t) a place t m along it,
+  // the holes and the eye
+  const pipes = (() => {
+    const own = rng(ctx.seed + 64), LONG = 0.86, BOW = 0.17, FAT = 0.075; let at_ = null, good = -9;
+    for (let turn = -0.6; turn < 0.61; turn += 0.1) for (let d = 0.4; d < 1; d += 0.05) for (const to of [0, -0.15, 0.15]) {
+      const a = atan2(C.sx, C.sz) + turn, ox = sin(a), oz = cos(a), x = C.x + ox * d + oz * to, z = C.z + oz * d - ox * to; let off = 0, room = 0;
+      for (let t = -1; t <= 1; t += 0.125) for (const q of [-0.1, 0.02]) { const o = q - BOW * t * t; off = max(off, over(x + ox * o + oz * t * LONG, z + oz * o - ox * t * LONG) + 0.13); off = max(off, abs(at(x + ox * o + oz * t * LONG, z + oz * o - ox * t * LONG) - C.y)); }
+      for (const t of [-0.6, 0, 0.6]) for (let q = 0.1; q < 1.5 && abs(at(x - ox * q + oz * t, z - oz * q - ox * t) - C.y) < 0.06; q += 0.1) room += 0.1;
+      const s = 0.25 * room + 0.4 * d - 9 * max(0, off - 0.025) - 0.12 * abs(turn) - 0.2 * abs(to); if (s > good) { good = s; at_ = { x, z, ox, oz }; }
+    }
+    const { x, z, ox, oz } = at_, side = own() < 0.5 ? -1 : 1, along = (t, q = 0) => { const o = q - BOW * (t / LONG) ** 2; return { x: x + ox * o + oz * t, z: z + oz * o - ox * t }; }, EYE = -0.5 * side, HIGH = 0.5, HALF_ = 0.235;
+    const holes = [-0.12, 0.13, 0.38, 0.63].map((t) => { const p = along(t * side, -FAT), o = 2 * BOW * t * side / LONG ** 2, l = hypot(1, o); return { t: t * side, x: p.x, z: p.z, y: at(p.x, p.z) + 0.075, nx: -(ox + oz * o) / l, nz: -(oz - ox * o) / l }; });
+    comb.clear = 1;
+    // the wall: a loop of corners round it, foot to foot over the top, every few cm along. Worn by its beds as the face below is; the four holes go well into it
+    const first = comb.ix.length, from_ = comb.n, M = 12, a0 = EYE * side + HALF_ - 0.005, K = 34, ring = [[-1, -0.1], [-1, 0.12], [-1, 0.2], [-1, 0.29], [-1, 0.4], [-1, 0.52], [-1, 0.66], [-0.95, 0.85], [-0.6, 1], [0.6, 1], [1, 0.75], [1, -0.1]];
+    for (let k = 0; k < K; k++) {
+      const u = k / (K - 1), t = mix(a0, LONG, u), end = smooth(1, 0.9, u), tall = (0.255 + 0.055 * wild(t / 0.3 + 3, 5.5) + 0.03 * wild2(t / 0.09, 2.2) + 0.10 * smooth(0.4, 0, u) - 0.07 * smooth(0.6, 1, u)) * mix(0.45, 1, end), P = along(t * side), foot = at(P.x, P.z);
+      ring.forEach(([s, h], i) => {
+        const y = foot + tall * h, in_ = holes.reduce((d, q) => { const e = ((t * side - q.t) / 0.075) ** 2 + ((y - foot - 0.078) / 0.066) ** 2; return e < 1 ? max(d, 0.115 * (1 - e) ** 0.4) : d; }, 0) * (s < 0 ? 1 : 0), w = FAT * mix(0.4, 1, end) * (1 - 0.35 * max(0, h)) + 0.03 * (beds.hard(y) - 0.5) + 0.03 * wild(t / 0.2 + s * 9, y / 0.2) + 0.012 * wild2(t / 0.05, y / 0.06) + 0.02 * smooth(0.12, 0, h), p = along(t * side, s * max(0.02, w) + in_);
+        comb.put(p.x, y, p.z, 0, 1, 0, STONE, 0, clamp(mix(0.55, 1, smooth(0, 0.3, h)) - 11 * in_, 0.04, 1));
+      });
+    }
+    { const A = comb.at; comb.weave(from_, K, M, false, (k) => { const i = (k - from_) % M, s = (((k - from_) / M) | 0) * M + from_, x = (A[s * 3] + A[(s + M - 1) * 3]) / 2, z = (A[s * 3 + 2] + A[(s + M - 1) * 3 + 2]) / 2; return i > 6 && i < 10 ? [0, 1, 0] : [A[k * 3] - x, 0, A[k * 3 + 2] - z]; }); }
+    comb.hard(first, 'block');
+    // its eye: as the arch below, square on top, but it stands on both its feet
+    const first2 = comb.ix.length, from2 = comb.n, K2 = 21, M2 = 10, mid_ = along(EYE), y0 = at(mid_.x, mid_.z), slope_ = 2 * BOW * EYE / LONG ** 2, sl = hypot(1, slope_), tx = (oz - ox * slope_) / sl, tz = (-ox - oz * slope_) / sl, nx = -tz, nz = tx;
+    for (let k = 0; k < K2; k++) {
+      const u = k / (K2 - 1), f = Math.PI * u, c = -cos(f), s = max(0, sin(f)), I = [Math.sign(c) * abs(c) ** 0.7 * (HALF_ - 0.055), s ** 0.6 * (HIGH - 0.09) - 0.05], O = [Math.sign(c) * abs(c) ** 0.42 * (HALF_ + 0.045 + 0.02 * wild(u * 5, 31)), s ** 0.32 * (HIGH + 0.02 * wild(u * 6, 37)) - 0.06], thick = 0.052 + 0.03 * abs(c) ** 3;
+      for (let i = 0; i < M2; i++) { const a = (i + 0.5) / M2 * TAU, e = cos(a), d = sin(a), q = 1 / (abs(e) ** 4 + abs(d) ** 4) ** 0.25, w = (d * q + 1) / 2, y = y0 + mix(I[1], O[1], w), t = mix(I[0], O[0], w), bite = 0.02 * (beds.hard(y) - 0.5) + 0.02 * wild(u * 6 + 19, a * 0.8 + 13), o = e * q * (thick + bite) + 0.02 * sin(u * 4 + 1); comb.put(mid_.x + tx * t + nx * o, y, mid_.z + tz * t + nz * o, 0, 1, 0, STONE, 0, clamp((0.66 + 0.34 * d) * mix(0.5, 1, smooth(0, 0.12, y - y0)) + 6 * min(0, bite), 0.25, 1)); }
+    }
+    { const A = comb.at; comb.weave(from2, K2, M2, true, (k) => { const s = (((k - from2) / M2) | 0) * M2 + from2; let x = 0, y = 0, z = 0; for (let i = 0; i < M2; i++) { x += A[(s + i) * 3] / M2; y += A[(s + i) * 3 + 1] / M2; z += A[(s + i) * 3 + 2] / M2; } return [A[k * 3] - x, A[k * 3 + 1] - y, A[k * 3 + 2] - z]; }); }
+    comb.hard(first2, 'arch'); comb.clear = 0;
+    for (let t = -LONG; t <= LONG; t += 0.12) { const p = along(t); rooted.push({ x: p.x, z: p.z, r: 0.1 }); }
+    { const p = along(0.75 * side); ctx.perches.push({ x: p.x, y: at(p.x, p.z) + 0.24, z: p.z }); }
+    return { x, z, y: C.y, ox, oz, side, along, holes, eye: { x: mid_.x, z: mid_.z, y: y0, high: HIGH - 0.09, half: HALF_ - 0.055, tx, tz, nx: Math.sign(nx * ox + nz * oz) * nx, nz: Math.sign(nx * ox + nz * oz) * nz }, long: LONG, fat: FAT };
+  })();
 
   // --- the old cliff: along the landward side, and on past the corner the jelly comes in by, into the sea. It stands higher than the ground behind it, in two steps, with gullies down it
   const side = []; for (let v = -2.6; v < HALF - 0.05; v += 0.03) side.push(put(PLAY + 0.075, v));
@@ -269,7 +307,7 @@ export function buildRocks(ctx) {
   });
 
   return {
-    solids, seen, arch, blocks, columns: standing, feet,      // (feet: the lowest corners of the columns, [x, y, z]: for the stories, as the rest of this line)
+    solids, seen, arch, pipes, blocks, columns: standing, feet,      // (feet: the lowest corners of the columns, [x, y, z]: for the stories, as the rest of this line)
     // what stands clear of the land throws its shadow away from the low light (the land's own is there already), and it is dark at its foot
     shade(q, px, m_) {
       const c = document.createElement('canvas'), n = q.canvas.width; c.width = c.height = n; const e = c.getContext('2d'), throw_ = (p, ix) => { for (let t = 0; t < ix.length; t += 3) { for (let k = 0; k < 3; k++) { const o = ix[t + k] * 3, x = p.at[o], z = p.at[o + 2], s = min(1.1, max(0, p.at[o + 1] - at(x, z)) / rise); e[k ? 'lineTo' : 'moveTo'](px(x - lx * s), px(z - lz * s)); } e.closePath(); } };

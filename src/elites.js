@@ -198,6 +198,7 @@ export const ATTACKS = {
   bowl: ['ring', 'hum'], pillow: ['spores', 'fairy'], headphones: ['shove', 'stereo'],
   veilcrane: ['steps', 'reach', 'turn', 'leap'], lampback: ['slam', 'lob', 'tail', 'roll'], loomwalker: ['spear', 'snap', 'pluck', 'drop'],
   shellwarden: ['reach', 'shell', 'cloak'],
+  broodkeeper: ['sip', 'whistle', 'drift', 'swing', 'curl'],
   barrowback: ['snap', 'heave', 'spit', 'lure'], wrackhound: ['forerun', 'bites', 'shake'], gloamwing: ['circle', 'dive', 'clap'], wickmother: ['wick', 'breath', 'toss', 'vigil'],
   saltwright: ['jabs', 'lift', 'twice'],
 };
@@ -717,6 +718,11 @@ function shellwardenModel(spec) {
   const brain = new spec.brain(spec);
   return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.12, 0), r: 0.13, barY: 0.3, hitAt: new THREE.Vector3(0, 0.05, 0) };
 }
+// the Broodkeeper (the Morrowstrand; broodkeeper-model.js): the same way, and he hangs in the air
+function broodkeeperModel(spec) {
+  const brain = new spec.brain(spec);
+  return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.16, 0), r: 0.13, barY: 0.42, hitAt: new THREE.Vector3(0, 0.05, 0) };
+}
 function veilcraneModel(spec) {
   const brain = new spec.brain(spec);                                // (jungle.js hands it over: the apartment's acts never load it)
   return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.3, 0), r: 0.12, barY: 0.58, hitAt: new THREE.Vector3(0, 0.15, 0) };   // (hit at the belly: its breast is out of a new jelly's 30 cm Range from beside its Turn)
@@ -753,6 +759,7 @@ const KINDS = {
   lampback: { name: 'The Lampback', build: lampbackModel, down: 'lampHeal' },
   loomwalker: { name: 'The Loomwalker', build: loomwalkerModel, down: 'loomHeal' },
   shellwarden: { name: 'The Shellwarden', build: shellwardenModel, down: 'shellHeal' },
+  broodkeeper: { name: 'The Broodkeeper', build: broodkeeperModel, down: 'shellHeal' },
 };
 const ONE = new THREE.Vector3(1, 1, 1);
 // the Wall Clock's attacks in 3D (m): the sweeping hand's volume and each chime's ring wall are this
@@ -905,7 +912,8 @@ class Elite {
 
   // Asleep (you're off its ground, or past its aggro): it can't hurt you, so you can't hurt it.
   // Attacks skip it (enemies.js, combat.js), so a long Range can't plink an Elite from a spot it can't reach
-  get immune() { return !this.awake && this.state === 'idle'; }
+  // (nor can one that has hidden itself: the Broodkeeper in the weed)
+  get immune() { return !this.awake && this.state === 'idle' || !!this.brain?.hidden; }
 
   damage(amount, color = '#fff', feedback = {}) {
     if (this.dead || this.immune) return;
