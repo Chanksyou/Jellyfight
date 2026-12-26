@@ -9,7 +9,7 @@ import { LOOK } from './look.js';
 import { HALF, smooth } from './jungle-land.js';
 
 const HURRY = 5;                      // how many times as fast when hurried
-const ARRIVE = 0.86;                  // how far through it the camera is behind the jelly; it follows it from there
+const ARRIVE = 0.86;                  // how far through it the camera is there; the jelly walks the last of its way into the middle of the view
 const STEPS = 24, SPREAD = 6;         // how closely a way is tried: points along it, and rays out from each
 // the ways in for an act that is walked into, on either side, the best first: m on from where the jelly starts, m aside, m up. It looks out over the
 // middle of the land, at the light on the far horizon, and never leaves the walls of the land (3.6 m: jungle-land.js PLAY)
@@ -20,7 +20,7 @@ const V = () => new THREE.Vector3(), A = V(), B = V(), D = V();
 // A key or a touch hurries `o` along while it runs, but not the press that began it, nor one on a menu over it
 export function hurried(o) {
   const hurry = (e) => { if (o.on && o.moves && o.ran > 0.15 && !e.repeat && e.key !== 'Escape') o.hurried = true; };
-  addEventListener('keydown', hurry); addEventListener('pointerdown', hurry);
+  addEventListener('keydown', hurry); addEventListener('pointerdown', hurry, true);   // (before a touch button keeps it to itself)
   return (dt) => { o.ran += dt; return o.hurried ? dt * HURRY : dt; };
 }
 
@@ -104,11 +104,14 @@ export class WalkIn {
 
   finish() { this.on = false; }
 
+  // what the play camera looks at meanwhile: where the jelly will stand. So the flight ends at the very spot it was tried to
+  get follow() { return this.end; }
+
   // after the play camera has moved: this frame's view
   frame(camera, player) {
     this.look.copy(player.position).y += player.cfg.height;
     if (!this.calm) {
-      if (this.flight.way === undefined) this.flight.choose(this.world, this.root, A.copy(camera.position).add(this.end).sub(player.position).clone());
+      if (this.flight.way === undefined) this.flight.choose(this.world, this.root, camera.position.clone());
       this.flight.view(camera, Math.min(1, this.t / (this.long * ARRIVE)));
     }
     return camera.position.distanceTo(this.look);

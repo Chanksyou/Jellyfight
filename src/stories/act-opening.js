@@ -7,7 +7,7 @@ const begin = () => { const { run, menus, GAME } = G(); menus.close(); run.start
 
 const opens = (world) => {
   story(`${world}/opens-with-a-flight-and-a-walk-in`, {
-    about: "A run opens with the camera hovering in over the land, clear of the ground, rock and branches, and coming round without a jump to the play camera's own view, in 3 seconds at most. The jelly walks in from the edge meanwhile, for the last second or so, to where the run starts. The night's clock and everything else wait, and the HUD is hidden. A key hurries it, and the pause menu holds it.",
+    about: "A run opens with the camera hovering in over the land, clear of the ground, rock and branches, and coming round without a jump to the play camera's own view, in 3 seconds at most. The jelly walks in from the edge meanwhile, for the last second or so, to where the run starts. The night's clock and everything else wait, and the HUD is hidden. A key or a touch hurries it, and is no hop after it. The pause menu holds it, and so does Change your look, with the HUD still hidden.",
     [world]: true,
     setup() { fresh(); },
     play() {
@@ -23,19 +23,22 @@ const opens = (world) => {
           if (n % 6 === 0) for (const p of branches) for (let i = 0; i < p.length; i += 3) near = Math.min(near, Math.hypot(p[i] - was.x, p[i + 1] - was.y, p[i + 2] - was.z));
         };
         for (; n < 400 && O.on; n++) {
-          if (hurry && n === 20) dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }));
+          if (hurry && n === 20) { dispatchEvent(new PointerEvent('pointerdown')); G().input.jumpQueued = true; }   // (a key would start the page's sound too, and the stories after this one would keep time by it)
+         
           step(1); seen(); if (O.on) hidden &&= hud.el.hidden;
           walked += (P.x - x) * -S[0] / Math.hypot(S[0], S[2]) + (P.z - z) * -S[2] / Math.hypot(S[0], S[2]); x = P.x; z = P.z; sunk = Math.max(sunk, Math.abs(P.y - J.land.at(P.x, P.z)));
         }
-        const held = run.t - clock, off = Math.hypot(P.x - S[0], P.z - S[2]); step(20, () => { n++; seen(); });
-        return { pick, waits, far, took: (n - 20) / 60, jump, turn, low, near, hidden, walked, sunk, held, off, shown: !hud.el.hidden, goes: run.t - clock > 0.25, flew: !!O.flight.way };
+        let hop = 0;
+        const held = run.t - clock, off = Math.hypot(P.x - S[0], P.z - S[2]); step(20, () => { n++; seen(); hop = Math.max(hop, P.y - J.land.at(P.x, P.z)); });
+        return { pick, waits, far, took: (n - 20) / 60, jump, turn, low, near, hidden, walked, sunk, hop, held, off, shown: !hud.el.hidden, goes: run.t - clock > 0.25, flew: !!O.flight.way };
       };
       const slow = once(false), fast = once(true);
       begin(); menus.close(); step(60);
       const cover = mainMenu.overlay, t0 = O.t; cover.hidden = false; step(20); dispatchEvent(new PointerEvent('pointerdown')); step(20);
-      const paused = O.on && O.t === t0 && !O.hurried; cover.hidden = true; for (let i = 0; i < 300 && O.on; i++) step(1);
-      const good = (r) => r.pick && r.waits && r.flew && r.far > 2 && r.low > 0.1 && r.near > 0.05 && r.hidden && r.walked > 0.4 && r.walked < 0.7 && r.sunk < 0.03 && r.held < 0.02 && r.off < 0.03 && r.shown && r.goes;
-      return ok(good(slow) && good(fast) && slow.took > 2 && slow.took < 3.1 && slow.jump < 0.05 && slow.turn < 0.08 && fast.took < 1.1 && paused && !O.on, { slow, fast, paused });
+      const paused = O.on && O.t === t0 && !O.hurried; 
+      cover.querySelector('[data-act="creator"]').click(); step(20); const look2 = O.on && O.t === t0 && hud.el.hidden; document.querySelector('[data-act="cancel"]').click(); step(5); const still = O.on && O.t === t0 && hud.el.hidden; cover.hidden = true; for (let i = 0; i < 300 && O.on; i++) step(1);
+      const good = (r) => r.pick && r.waits && r.flew && r.far > 2 && r.low > 0.1 && r.near > 0.05 && r.hidden && r.walked > 0.4 && r.walked < 0.7 && r.sunk < 0.03 && r.hop < 0.03 && r.held < 0.02 && r.off < 0.03 && r.shown && r.goes;
+      return ok(good(slow) && good(fast) && slow.took > 2 && slow.took < 3.1 && slow.jump < 0.05 && slow.turn < 0.08 && fast.took < 1.1 && paused && look2 && still && !O.on && !hud.el.hidden, { slow, fast, paused, look2, still });
     },
   });
   story(`${world}/reduce-effects-opens-without-the-flight`, {

@@ -348,7 +348,8 @@ story('jungle/the-elderbell-lets-the-jelly-go', {
       const pick = menus.open && B.on, high = P.y - J.land.at(0, 0); step(30); const waits = B.ran === 0, far = Math.hypot(C.position.x, C.position.z);
       menus.close(); GAME.step(1 / 60); was.copy(C.position);
       const clock = run.t; let jump = 0, n = 0, hidden = true, rose = 0, last = P.y;
-      for (; n < 600 && B.on; n++) { if (hurry && n === 20) dispatchEvent(new KeyboardEvent('keydown', { key: ' ' })); GAME.step(1 / 60); jump = Math.max(jump, C.position.distanceTo(was)); was.copy(C.position); if (B.on) hidden &&= hud.el.hidden; rose = Math.max(rose, P.y - last); last = P.y; }
+      for (; n < 600 && B.on; n++) { if (hurry && n === 20) { dispatchEvent(new PointerEvent('pointerdown')); G().input.jumpQueued = true; }   // (a key would start the page's sound too, and the stories after this one would keep time by it)
+          GAME.step(1 / 60); jump = Math.max(jump, C.position.distanceTo(was)); was.copy(C.position); if (B.on) hidden &&= hud.el.hidden; rose = Math.max(rose, P.y - last); last = P.y; }
       const held = run.t - clock, at = [P.x, P.z], off = Math.hypot(P.x - run.stage.start[0], P.z - run.stage.start[2]), low = Math.abs(P.y - J.land.at(P.x, P.z));
       step(30); jump = Math.max(jump, 0);
       return { pick, waits, far, high: +high.toFixed(2), took: +(n / 60).toFixed(2), jump: +jump.toFixed(3), hidden, rose: +rose.toFixed(4), held: +held.toFixed(3), off, low, shown: !hud.el.hidden, goes: run.t - clock > 0.4, stays: Math.hypot(P.x - at[0], P.z - at[1]) < 0.01 && player.grounded };

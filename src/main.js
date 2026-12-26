@@ -840,7 +840,7 @@ const systems = {
   fx,
   layout: new LayoutSystem({ state }),
   // Keep captured thumbs alive beneath pick cards; gameplay still pauses until the cards close.
-  touch: new TouchSystem({ state, touch, run, menuOpen: () => controlsCovered() || (menus.open && !menus.picking) || run.victory.active || !!JUNGLE?.opening?.on, isTouch: IS_TOUCH }),
+  touch: new TouchSystem({ state, touch, run, menuOpen: () => controlsCovered() || (menus.open && !menus.picking) || run.victory.active, opening: () => !!JUNGLE?.opening?.on, isTouch: IS_TOUCH }),
   gameplay: new GameplaySystem({ state, run, menuOpen }),
   avatar: new AvatarSystem({ state, player, menuOpen }),
   input: new InputSystem({ state, input, menuOpen }),
@@ -904,7 +904,7 @@ function closeCreator() {
   mainMenu.refreshWardrobe();
   hud.el.hidden = false;
   camSys.clearCreatorView();
-  tpc.snapTo(player.position);
+  tpc.snapTo(state.follow || player.position);
   overlay.hidden = false;
 }
 
@@ -1268,9 +1268,10 @@ function beginOpening() {
 }
 function stepOpening(dt, holds) {
   const O = JUNGLE.opening;
-  if (O.on && (run.phase !== 'explore' || state.mode !== 'play')) O.finish();
-  if (O.on) O.step(holds && !menuOpen() ? dt : 0, player);
-  if (O.on && openHid === null) { openHid = hud.el.hidden; hud.el.hidden = true; }
+  if (O.on && run.phase !== 'explore') O.finish();
+  if (O.on) O.step(holds && !menuOpen() && state.mode === 'play' ? dt : 0, player);
+  state.follow = O.on ? O.follow : null;
+  if (O.on) { openHid ??= hud.el.hidden; hud.el.hidden = true; input.consumeJump(); }   // (the Space that hurried it is no hop)
   if (!O.on && openHid !== null) { hud.el.hidden = openHid; openHid = null; }
 }
 
@@ -1306,7 +1307,7 @@ const GAME = {
     systems.camera.update(dt);
     fx.cue.update(dt);       // after the Shots moved and the camera turned, so a cue is never a frame behind (shot-cue.js)
     frameBossCut();
-    if (JUNGLE?.opening?.on) gfx.focus = JUNGLE.opening.frame(camera, player);
+    if (JUNGLE?.opening?.on && state.mode === 'play') gfx.focus = JUNGLE.opening.frame(camera, player);
     mainMenu.update(dt, !overlay.hidden && state.mode === 'play', state.mode === 'creator');
     run.evolutionReveal.update(dt);   // the portrait animates while gameplay and menus hold the run still
     run.victory.update(dt);           // the ending: the jelly swimming home to the sea
