@@ -8,8 +8,10 @@ const shown = (F, more = 0) => (F.state === 'away' ? 0 : all(F).filter((i) => sh
 // a new night, the flock's own dice the same every time, and the jelly at the way in; or (`wide`) on the road where the most open ground is about it
 const night = (wide) => { fresh({ elites: false, bubbles: false }); const F = flock(), about = ([x, z]) => { let n = 0; for (let i = 0; i < 64; i++) { const a = i * 2.4, d = 0.4 + 0.006 * i, X = Math.floor((x + Math.sin(a) * d + 4.4) / 0.05), Z = Math.floor((z + Math.cos(a) * d + 4.4) / 0.05); n += F.open[Z * 176 + X] || 0; } return n; };
   const [x, z] = shore().land.roads.flat().reduce((a, b) => (about(b) > about(a) ? b : a)), p = wide ? [x, 0, z] : shore().stage.start; tp(p[0], shore().land.at(p[0], p[2]) + 0.01, p[2], Math.atan2(p[0], p[2])); step(30); F.sleep(); F.random = rng(11); F.pin.wait = 1e9; Object.assign(F.stat, { lifts: 0, landings: 0, entries: 0, stoops: 0 }); return F; };
+// in the picture they are asked to look for ground every half second, sooner than they would themselves
+const ask = (F, i) => { if (i % 30 === 0 && F.state === 'up' && !F.landing && !F.unseen && F.clock > 1.5) F.rest(true); };
 // on till they stand in the picture; false: they never did
-const landed = (F, secs = 90) => step(secs * 60, () => F.state === 'down' && all(F).every((i) => F.doing[i] === DOWN)) < secs * 60;
+const landed = (F, secs = 90) => step(secs * 60, (i) => (ask(F, i), F.state === 'down' && all(F).every((i) => F.doing[i] === DOWN))) < secs * 60;
 
 story('shore/flock-comes-in-by-the-edge', {
   about: 'Over a minute\'s walk the Saltlings are often in the picture, and never appear or vanish in it: they fly in from outside it and are gone only when none is seen.',
@@ -27,7 +29,7 @@ story('shore/flock-settles-and-feeds', {
   shore: true,
   setup() { night(true); },
   play() {
-    const F = flock(); step(5400, () => F.stat.landings); const down = step(600, () => all(F).every((i) => F.doing[i] === DOWN)) / 60; step(60); const W = shore().wind || shore().view.shore.wind, up = Math.atan2(-W.x, -W.z), from = all(F).map((i) => [F.x[i], F.z[i]]), nods = new Set();
+    const F = flock(); step(5400, (i) => (ask(F, i), F.stat.landings)); const down = step(600, () => all(F).every((i) => F.doing[i] === DOWN)) / 60; step(60); const W = shore().wind || shore().view.shore.wind, up = Math.atan2(-W.x, -W.z), from = all(F).map((i) => [F.x[i], F.z[i]]), nods = new Set();
     const into = all(F).reduce((a, i) => a + Math.cos(F.yaw[i] - up) / F.many, 0), near = Math.min(...all(F).map((i) => off(F, i))), level = Math.max(...all(F).map((i) => Math.abs(F.y[i] - shore().land.at(F.x[i], F.z[i])))), open = all(F).filter((i) => shore().land.level(F.x[i], F.z[i]) < F.y[i] + 0.001).length / F.many;
     step(300, () => { for (const i of all(F)) if (F.tip[i] < -0.3) nods.add(i); return F.state !== 'down'; }); const went = all(F).map((i) => Math.hypot(F.x[i] - from[i][0], F.z[i] - from[i][1])), ran = went.filter((d) => d > 0.012).length / F.many;
     return ok(F.stat.landings === 1 && down < 3.5 && into > 0.6 && near > 0.18 && level < 0.004 && open === 1 && nods.size > F.many * 0.5 && ran > 0.15, { down, into, near, level, open, nods: nods.size, ran, state: F.state });
