@@ -27,7 +27,7 @@ export const stepOut = (road) => road.find(([x, z]) => Math.hypot(x, z) > FOOT +
 
 // a root along points { x, y, z, r, s }, each corner knowing how far along the road it is (m), which road's it is, and where round it.
 // `lobes`: how far it is from round, for it is many fibres grown together, twisting as they go
-function tube(points, who, seed, sides, lobes = 0) {
+export function tube(points, who, seed, sides, lobes = 0) {
   const at = [], nor = [], way = [], own = [], ix = [], side = new THREE.Vector3(), up = new THREE.Vector3(), dir = new THREE.Vector3();
   points.forEach((p, i) => {
     const a = points[Math.max(0, i - 1)], b = points[Math.min(points.length - 1, i + 1)];

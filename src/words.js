@@ -36,6 +36,11 @@ function aimAhead(e, c, en, p) {
   e.whirlAt.x += v.x * t * p.lead; e.whirlAt.z += v.z * t * p.lead;
 }
 const WHIRL_LEAD_MAX = 1.5;
+// turns a bug on the spot toward `yaw`, at most `most` radians a second
+function swing(e, yaw, most, dt) {
+  const d = yaw - e.root.rotation.y;
+  e.root.rotation.y += THREE.MathUtils.clamp(Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-12 * dt)), -most * dt, most * dt);
+}
 const LEAD_NEAR = 0.1, SWAP_LEAD = 0.3, JERK_SHARE = 0.2;   // the part of each `jerk` run the bug spends turning
 const FLIT_SNAP = 16, FLIT_ACCEL = 9, _flitV = new THREE.Vector3();   // the flit word: its spring (radians a second), how quickly a mosquito answers each swerve and dart; and the most its speed changes (m/s a second), so a dart eases in
 const STEER_EASE = 8;   // how fast a walking bug's heading follows the floor map's way (per second): no jitter between squares
@@ -683,18 +688,46 @@ export const ENEMY_WORDS = {
     }),
   },
 
-  swat: {
-    doc: 'Up close (within `range` m) every `every` s or so, rears up with its forelegs raised and opened for `windup` s (nothing shows on the floor: the rearing up is the warning; the aim locks halfway through), then lunges and snaps them shut, sweeping `arc` degrees across and `reach` m out: `dmg` if you are in that wedge. It rests `rest` s. List it after the walking word.',
-    phases: { windup: 'build', swat: 'swing', rest: 'recoil' }, lock: { windup: 0.5 },   // how its attack moves (src/attack-motion.js)
-    props: { range: 0.16, windup: 0.55, reach: 0.19, arc: 80, dmg: 3, rest: 0.8, every: 1.6 },
+  skip: {
+    doc: 'Within `range` m every `every` s or so, hangs still for `windup` s while an egg swells at the end of its tail (the aim locks `lock` of the way through), then flicks it at the ground, and it skips on at `speed` m/s: it comes down three times in a line, `gap` m apart and hopping `hop` m high (low enough to jump), the middle one where you were. Each has a Warning circle `radius` m wide each way from the throw on, and is a Blast; the egg hurts you once, for `dmg`. With `lead` (0 to 1: 0 aims at where you are, 1 at where you will be when it gets there) it leads you. It rests `rest` s. List it after the flying word.',
+    phases: { wind: 'build', flicked: 'fire' }, thrown: true, lock: { wind: (p) => p.lock }, timer: { wind: 'skipT', flicked: 'skipT' },   // how its attack moves (src/attack-motion.js)
+    props: { range: 0.8, every: 4, windup: 0.5, lock: 0.6, speed: 0.5, gap: 0.2, hop: 0.05, radius: 0.08, dmg: 3, rest: 0.5, lead: 0 },
     make: (_, p) => ({
-      init(e) { e.swatCd = 0.8 + Math.random(); e.swatDir = new THREE.Vector3(0, 0, 1); },
+      init(e) { e.skipCd = 4 + Math.random() * 2; e.whirlAt = new THREE.Vector3(); e.skipT = 0; },
+      tick(e, c, en) {
+        const live = c.slow > 0 ? 1 : 0;
+        e.skipCd -= c.dt;
+        if (e.state === 'wind') {
+          if (!live || e.dodgeLeft > 0) { e.state = 'approach'; e.faceLock = false; e.skipCd = 1.5; if (!live) e.flyHeld = false; return; }   // frozen, stunned or dodging: it draws the egg back in (a dodge holds it itself)
+          e.vel.set(0, 0, 0);
+          e.skipT -= c.dt;
+          if (1 - e.skipT / p.windup < p.lock) { aimAhead(e, c, en, p); e.root.rotation.y = Math.atan2(c.toP.x, c.toP.z); }
+          if (e.skipT <= 0) { en.skipEgg(e, c, p); e.state = 'flicked'; e.skipT = p.rest; }
+        } else if (e.state === 'flicked') {
+          e.skipT -= c.dt * live;
+          if (e.skipT <= 0) { e.state = 'approach'; e.flyHeld = e.faceLock = false; e.skipCd = p.every; }
+        } else if (e.state === 'approach' && live && !e.flyHeld && e.skipCd <= 0 && c.dist < p.range && go(c)) {
+          e.state = 'wind'; e.skipT = p.windup; e.flyHeld = e.faceLock = true;   // its own timer: other attack words run stateT down too
+          e.vel.set(0, 0, 0);
+          aimAhead(e, c, en, p);
+          en.skipWind(p.windup);
+        }
+      },
+    }),
+  },
+
+  swat: {
+    doc: 'Up close (within `range` m) every `every` s or so, rears up with its forelegs raised and opened for `windup` s (nothing shows on the floor: the rearing up is the warning; the aim locks halfway through), then lunges and snaps them shut, sweeping `arc` degrees across and `reach` m out: `dmg` if you are in that wedge. It rests `rest` s. With `mark` that wedge does show on the floor, filling as it rears. List it after the walking word.',
+    phases: { windup: 'build', swat: 'swing', rest: 'recoil' }, lock: { windup: 0.5 },   // how its attack moves (src/attack-motion.js)
+    props: { range: 0.16, windup: 0.55, reach: 0.19, arc: 80, dmg: 3, rest: 0.8, every: 1.6, mark: false },
+    make: (_, p) => ({
+      init(e) { e.swatCd = 0.8 + Math.random(); e.swatDir = new THREE.Vector3(0, 0, 1); if (p.mark) e.swatMark = p; },
       tick(e, c, en) {
         const live = c.slow > 0 ? 1 : 0;
         e.stateT -= c.dt * live;
         e.swatCd -= c.dt;
         if (e.state === 'approach') {
-          if (c.flat < p.range && Math.abs((c.realFoot || c.foot).y - e.pos.y) < 0.12 && e.grounded && e.swatCd <= 0 && live && go(c)) { e.state = 'windup'; e.stateT = e.swatMax = p.windup; e.swatDir.copy(c.flatDir); }
+          if (c.flat < p.range && Math.abs((c.realFoot || c.foot).y - e.pos.y) < 0.12 && e.grounded && e.swatCd <= 0 && live && go(c)) { e.state = 'windup'; e.stateT = e.swatMax = p.windup; e.swatDir.copy(c.flatDir); en.swatWind(e, p.windup); }
         } else if (e.state === 'windup') {
           c.speed = 0;
           if (e.stateT > p.windup * 0.5) { e.swatDir.copy(c.flatDir); e.root.rotation.y = Math.atan2(c.flatDir.x, c.flatDir.z); }
@@ -774,9 +807,9 @@ export const ENEMY_WORDS = {
   },
 
   'charge-shot': {
-    doc: 'Within `range` m every `every` s or so, stops, turns to you and charges a ball between its jaws for `charge` s (it grows, crackling; the aim locks `lock` of the way through, so stepping aside after that dodges), then fires it at your middle: a Shot `size` m across at `speed` m/s for up to `life` s. It explodes on whatever it meets (you, furniture, the floor, or the end of its flight): a Blast `blast` m round, `dmg` and a `knock` shove to anything of you inside it. It rests `rest` s. Freezing or stunning it breaks the charge off. List it after the walking word.',
+    doc: 'Within `range` m every `every` s or so, stops, turns to you and charges a ball between its jaws for `charge` s (it grows, crackling; the aim locks `lock` of the way through, so stepping aside after that dodges), then fires it at your middle: a Shot `size` m across at `speed` m/s for up to `life` s. It explodes on whatever it meets (you, furniture, the floor, or the end of its flight): a Blast `blast` m round, `dmg` and a `knock` shove to anything of you inside it. It rests `rest` s. Freezing or stunning it breaks the charge off. List it after the walking word. With `boil` it turns its back to you and fires a gout of boiling liquid from its tail instead, down a straight line at the ground where you were when it locked: the line and a circle the size of the Blast fill as it heats.',
     phases: { charge: 'build', rest: 'fire' }, lock: { charge: (p) => p.lock }, thrown: true,   // how its attack moves (src/attack-motion.js)
-    props: { range: 0.6, charge: 1, lock: 0.6, speed: 1.2, dmg: 3, size: 0.011, blast: 0.05, knock: 0.5, life: 1.2, rest: 0.7, every: 3.5 },
+    props: { range: 0.6, charge: 1, lock: 0.6, speed: 1.2, dmg: 3, size: 0.011, blast: 0.05, knock: 0.5, life: 1.2, rest: 0.7, every: 3.5, boil: false },
     make: (_, p) => ({
       init(e) { e.shotCd = 1 + Math.random() * 1.5; e.shotDir = new THREE.Vector3(0, 0, 1); e.shotAt = new THREE.Vector3(); e.ballK = 0; },
       tick(e, c, en) {
@@ -787,7 +820,7 @@ export const ENEMY_WORDS = {
           if (c.dist < p.range && e.shotCd <= 0 && live && go(c)) {
             e.state = 'charge'; e.stateT = p.charge; e.aimLocked = false; e.ballK = 0; e.faceLock = true;
             e.vel.set(0, 0, 0);
-            en.sparkCharge(e, p.charge);
+            if (p.boil) en.boilAim(e, c, p); else en.sparkCharge(e, p.charge);
           }
         } else if (e.state === 'charge') {
           c.speed = 0;
@@ -797,15 +830,15 @@ export const ENEMY_WORDS = {
           if (!e.aimLocked) {                                        // it turns after you until its aim locks
             e.shotDir.copy(c.flatDir);
             e.shotAt.copy(c.pc);
-            let d = Math.atan2(c.flatDir.x, c.flatDir.z) - e.root.rotation.y;
-            d = Math.atan2(Math.sin(d), Math.cos(d));
-            e.root.rotation.y += THREE.MathUtils.clamp(d * (1 - Math.exp(-12 * c.dt)), -5 * c.dt, 5 * c.dt);
+            if (p.boil) en.boilAim(e, c, p);
+            swing(e, Math.atan2(c.flatDir.x, c.flatDir.z) + (p.boil ? Math.PI : 0), 5, c.dt);
             if (e.ballK >= p.lock) e.aimLocked = true;
           }
-          if (e.stateT <= 0) { en.sparkShot(e, e.shotAt, p); e.state = 'rest'; e.stateT = p.rest; e.ballK = 0; e.firedT = 0.3; }
+          if (e.stateT <= 0) { if (p.boil) en.boilShot(e, p); else en.sparkShot(e, e.shotAt, p); e.state = 'rest'; e.stateT = p.rest; e.ballK = 0; e.firedT = 0.3; }
         } else if (e.state === 'rest') {
           c.speed = 0;
           e.stateT -= c.dt * live;
+          if (p.boil && live && e.stateT < p.rest * 0.6) swing(e, Math.atan2(c.flatDir.x, c.flatDir.z), 9, c.dt);   // and round again to look
           if (e.stateT <= 0) { e.state = 'approach'; e.faceLock = false; e.shotCd = p.every; }
         }
         if (e.firedT > 0) e.firedT -= c.dt;

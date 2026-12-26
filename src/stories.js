@@ -156,6 +156,7 @@ import './stories/shellwarden-life.js';
 import './stories/act-opening.js';
 import './stories/mire.js';
 import './stories/mire-bugs.js';
+import './stories/shore-bugs.js';
 import './stories/mire-hazards.js';
 import './stories/mire-animals.js';
 import './stories/mire-air.js';
@@ -200,6 +201,7 @@ import './stories/coast-swimmers.js';
 import './stories/coast-sound.js';
 import './stories/coast-air.js';
 import './stories/coast-homes.js';
+import './stories/land-links.js';
 import './stories/firefly-coast.js';
 import './stories/coast-sand-looks.js';
 // the Nightmantle's

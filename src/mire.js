@@ -31,7 +31,8 @@ import { Crawl } from './bug-crawl.js';
 import { corruption, hills } from './vfx.js';
 import { BREATH, fallen, leans, makeMire, tide } from './mire-land.js';
 import { ASIDE, MIRE, SOAK, SPILL, Sheet, mireUniforms } from './mire-water.js';
-import { buildSky, moonOver, skyUniforms } from './mire-horizon.js';
+import { HAZE, buildSky, moonOver, skyUniforms } from './mire-horizon.js';
+import { ElderRoot, brightIn } from './elder-root.js';
 import { JUNGLE_CAST, MIRE_PLANTS, MIRE_REGIONS } from './mire-plants.js';
 import { Snags, bankRoots, bark, placeSnags, tube } from './mire-wood.js';
 import { placeHazards } from './mire-beds.js';
@@ -46,6 +47,7 @@ import { Gloamwing } from './gloamwing.js';
 import { Wickmother } from './wickmother.js';
 import { Spray } from './spray.js';
 
+const LIFTS = LOOK.num('mire-mist-lifts', 0.45);     // how much of its mist has gone by the end of the night
 const TAU = Math.PI * 2, TILE = 22;
 const SPORES = 520, PUFFS = 380, ROOM = 116000;   // (ROOM: triangles for the plants and what lies on the ground)
 const EMBER = new THREE.Vector3();
@@ -204,7 +206,10 @@ export function buildMire(scene, seed) {
   const moon = new THREE.DirectionalLight(LOOK.color('jungle-actor-moon', '#dbe8f2'), LOOK.num('jungle-actor-key', 1.6));
   moon.position.copy(uniforms.uMoonDir.value); root.add(sky, moon);
 
-  return new Mire({ scene, root, seed, land, weave, random, uniforms, wind, spots, threads, trails, solids, here, share, regions, ripples, start, floor, ways, beds, snags, crawl: new Crawl(at, [], HALF) });
+  // the Elderbell's own root, beside the Underbell's great one (which lies the other way off the middle of the causeway: mire-underbell.js `runs`)
+  const elder = ElderRoot.lay(root, uniforms, { at, way: deepRoot, seed, thick: 0.012, off: -0.13 * land.side, stop: 0.72, dive: 0.68, bright: brightIn('mire', 0.8), sky: HAZE });
+
+  return new Mire({ elder, scene, root, seed, land, weave, random, uniforms, wind, spots, threads, trails, solids, here, share, regions, ripples, start, floor, ways, beds, snags, crawl: new Crawl(at, [], HALF) });
 }
 
 // what the bog asks of a plant besides the jungle's shader: a tall one right against the camera isn't there; the roots of a kind that
@@ -235,6 +240,8 @@ class Mire {
     this.last = new THREE.Vector3(...this.stage.start); this.stepped = 0; this.slow = 0; this.drip = 0; this.touch = 0; this.size = new THREE.Vector2();
     bus.on('land', ({ pos, drop }) => { this.ripples.push(pos.x, pos.z, 0.045, Math.min(1.4, 0.6 + drop * 4)); weave.pulse(pos.x, pos.z, Math.min(1.1, 0.55 + drop * 2)); weave.spot(weave.press, pos.x, pos.z, 0.14, 1); });
     bus.on('impact', ({ pos }) => weave.spot(weave.press, pos.x, pos.z, 0.2, 0.8));
+    bus.on('elite_defeated', ({ elite }) => { if (elite.spec?.top >= 0) this.elder.wake(elite.spec.top); });
+    this.ran = 0;            // how far into the night the run is
     // cotton: when light reaches a clump, or a deep breath, it lets a little go
     this.cotton = [];
     const C = spots.cottonstar; for (let i = 0; i < C.length; i += 8) { const x = C[i], y = C[i + 1], z = C[i + 2], tall = 0.075 * C[i + 3]; let ready = 0; const go = (strength) => { if (strength < 0.3 || this.t < ready) return; ready = this.t + 7 + 6 * C[i + 7]; this.spark(x, y + tall, z, 0.014, 2); this.spark(x, y + tall, z, 0.02, 2); }; weave.listen(x, z, go); this.cotton.push({ x, z, go }); }
@@ -257,6 +264,7 @@ class Mire {
     fill(random, 16, 0.9); fill(rng(99), 40, 0.6);   // (more between them, on dice of their own: a Treasure must find a few near you in any corner, stages.js WILD_REACH)
     return {
       id, duration, clock, music, track, treasures, toughness, power, bugPower: STAGE2.power, bugs, xpMult, eliteHp,   // as long as the apartment's act 2, and paced as it is
+      signs: ['Mist thick', 'Mist stirring', 'Mist thinning', 'Mist lifting', 'Mist in shreds', 'Mist gone up'],   // how far the night has gone, in place of the hour (run.js)
       name: 'The Sourmere', subtitle: 'A test world', rooms: ['Mire'], parts: [],
       test: true,                          // not the apartment's: only a real run through the new world is saved and scored here, a visit is a dev run (run.js wildRun)
       wading: (p) => { const d = this.deep(p.x, p.z); return (d > 0.012 && p.y < this.level(p.x, p.z) - 0.008 && this.sour(p.x, p.z) < 0.3) || (d <= 0 && at(p.x, p.z) > 0 && this.land.water(p.x, p.z) > 0.012); },   // slower in clean water; never in sour, which hurts instead
@@ -264,7 +272,8 @@ class Mire {
       bed: 'mire', hears: (p) => this.hears(p),   // its own sound (ambience.js)
       night: 2,                            // act 2's bugs come out here, at act 2's Health (`toughness`; run.js nightOf)
       ground: at, hills: at,   // (hills: what the camera looks over, camera.js)
-      tick: (run, dt) => { this.hush.tick(run); this.hazards.tick(run, dt); }, shun: (x, z) => this.hazards.shun(x, z),   // what it does to whoever is in it, and where bugs won't go (run.js, bug-nav.js)
+      regrow: (beaten) => { this.elder.sleep(); this.ran = 0; for (const e of this.stage.elites) if (beaten.has(e.kind)) this.elder.wake(e.top, 1); },   // a run picked up part way
+      tick: (run, dt) => { if (run.t < this.ran) this.elder.sleep(); this.ran = run.t; this.uniforms.uMistK.value = (this.mist ??= this.uniforms.uMistK.value) * (1 - LIFTS * run.night); this.hush.tick(run); this.hazards.tick(run, dt); }, shun: (x, z) => this.hazards.shun(x, z),   // what it does to whoever is in it, and where bugs won't go (run.js, bug-nav.js)
       start: [start.x, at(start.x, start.z) + 0.002, start.z], face: Math.atan2(-start.x, -start.z),   // on the shelf, the whole bog before it
       boss: this.hush.block(),
       vents: [], climbs: [], walls: [], spots, elites: this.elites(),
@@ -328,7 +337,7 @@ class Mire {
       }
       this.stirWater(dt, P, step / dt, bugs);
       const ctx = this.ctx ||= {}; ctx.player = player; ctx.P = P; ctx.speed = step / dt; ctx.bugs = bugs; ctx.glow = glow; ctx.camera = camera; ctx.low = low;
-      this.hush.update(glow); this.bell.update(dt, ctx); this.hazards.update(dt, ctx); this.animals.update(dt, ctx);
+      this.elder.update(dt); this.hush.update(glow); this.bell.update(dt, ctx); this.hazards.update(dt, ctx); this.animals.update(dt, ctx);
       W.update(dt);
     }
     this.yaw = Math.atan2(camera.matrixWorld.elements[8], camera.matrixWorld.elements[10]);
