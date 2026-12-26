@@ -66,7 +66,7 @@ story('coast/a-ray-lies-down-elsewhere', {
 });
 
 story('coast/the-loosed-keep-to-the-sea', {
-  about: 'Out past the breakers drift 10 to 20 of the Loosed; no more than two come into the bay, none ever within half a meter of the jelly, wherever it goes; and at dawn they are a little nearer.',
+  about: 'Out past the breakers drift 10 to 20 of the Loosed; no more than two come into the bay, each of those smaller than the smallest bug, none ever within half a meter of the jelly, wherever it goes; and at dawn they are a little nearer.',
   coast: true,
   setup() { calm(); },
   play() {
@@ -75,7 +75,8 @@ story('coast/the-loosed-keep-to-the-sea', {
     stand(0, 0.8); step(60 * 5, () => { look(); came = Math.max(came, L.loosed.filter((l) => wide(l) < PLAY).length); }); const night = far();
     const [bx, bz] = [Math.sign(hole.x) * (Math.abs(hole.x) > 2), Math.sign(hole.z) * (Math.abs(hole.z) > 2)]; wade(bx, bz, bx * 2.5, bz * 2.5, look); step(60 * 3, look); for (const { to } of L.loosed.filter((l) => l.bay).map((l) => l.bay)) { stand(...to); step(30, look); }      // (wading out to where they were, and put down there)
     for (const i of [0, 1, 2]) M.wake(i, 1); step(60 * 20); const dawn = far();
-    return ok(L.loosed.length >= 10 && L.loosed.length <= 20 && sea.length >= L.loosed.length - 2 && came >= 1 && most <= 2 && outer > 4.4 && near > 0.5 && fast < 0.3 && dawn < night * 0.95 && dawn > night * 0.7, { many: L.loosed.length, came, most, outer: r3(outer), near: r3(near), fast: r3(fast), night: r3(night), dawn: r3(dawn) });
+    const small = Math.max(...L.loosed.filter((l) => l.bay).map((l) => 2 * l.size));      // (a bell is two of its sizes wide)
+    return ok(small < 0.05 && L.loosed.length >= 10 && L.loosed.length <= 20 && sea.length >= L.loosed.length - 2 && came >= 1 && most <= 2 && outer > 4.4 && near > 0.5 && fast < 0.3 && dawn < night * 0.95 && dawn > night * 0.7, { many: L.loosed.length, small: r3(small), came, most, outer: r3(outer), near: r3(near), fast: r3(fast), night: r3(night), dawn: r3(dawn) });
   },
 });
 

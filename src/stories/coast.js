@@ -63,6 +63,30 @@ story('coast/the-wash-is-the-wave-beside-it', {
   },
 });
 
+story('coast/the-scenery-sits-back-from-a-fight', {
+  about: "All the strand's scenery sinks a little into its haze (look.css --coast-quiet) and nothing that hurts does: behind the same fight, on two grounds, the picture is at least 8% less busy than without it while the bugs look as they did, and neither the long wave nor the slipping sand has it. In the lagoon the blue plants' own light stays well under the bugs'.",
+  coast: true, readback: true,
+  setup() { fresh({ bubbles: false, lash: false }); },
+  play() {
+    const { APT, gfx, tpc, player, enemies, batcher } = G(), M = coast(), L = M.land, gl = APT.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, dial = new Set(), dangers = [], seen = [];
+    M.root.traverse((o) => { for (const m of [o.material].flat()) { const has = m?.uniforms?.uHush; if (/^coast (wave|slip|slip dust)$/.test(m?.name)) dangers.push([m.name, has.value]); else if (has?.value) dial.add(has); } });
+    const [quiet] = dial, set = quiet?.value ?? 0, shot = () => { batcher.sync(); gfx.render(); const px = new Uint8Array(w * h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
+    if (!quiet) return ok(false, { dial: dial.size });
+    const far = (a, k, b, q) => Math.abs(a[k] - b[q]) + Math.abs(a[k + 1] - b[q + 1]) + Math.abs(a[k + 2] - b[q + 2]), light = (a, k) => 0.21 * a[k] + 0.72 * a[k + 1] + 0.07 * a[k + 2], middle = (v) => v.sort((a, b) => a - b)[v.length >> 1] ?? 0, plants = M.meadow.kinds.filter((K) => ['seapen', 'fanworm', 'tubestar'].includes(K.name)).map((K) => K.mesh);
+    const show = (list, on) => { for (const o of list) o.visible = on; }, look = (x, z, yaw) => {
+      stand(x, z, yaw + Math.PI); player.facing = yaw; tpc.pitch = 0.4; step(20);
+      const who = [['roach', -0.45, 0.3], ['ladybug', 0.3, 0.36], ['spider', -0.8, 0.46], ['beetle', 0.6, 0.45]].map(([kind, a, r]) => { const X = x + Math.sin(yaw + a) * r, Z = z + Math.cos(yaw + a) * r; return spawn(kind, V(X, Math.max(L.at(X, Z), M.level(X, Z)) + 0.01, Z), { still: true, hp: 9999 }); }), bugs = who.map((e) => e.root);
+      step(20); const on = shot(); show(plants, false); const bare = shot(); show(plants, true); quiet.value = 0; const off = shot(); show(bugs, false); const none = shot(); show(bugs, true); quiet.value = set;
+      const busy = [0, 0], bug = [0, 0], land = [0, 0], lit = [[], []];
+      for (let j = 0; j < h - 1; j++) for (let i = 0; i < w - 1; i++) { const k = (j * w + i) * 4, r = k + 4, u = k + w * 4, d = far(off, k, none, k); if (d > 60) { bug[0] += far(on, k, off, k); bug[1]++; lit[0].push(light(on, k)); } else { if (far(on, k, bare, k) > 24) lit[1].push(light(on, k)); if (d < 6) { busy[0] += far(on, k, on, r) + far(on, k, on, u); busy[1] += far(off, k, off, r) + far(off, k, off, u); land[0] += far(on, k, off, k); land[1]++; } } }
+      enemies.clear(); seen.push({ less: r3(1 - busy[0] / busy[1]), bug: r3(bug[0] / bug[1]), land: r3(land[0] / land[1]), of: bug[1], lit: lit.map((v) => r3(middle(v))), plants: lit[1].length });
+    };
+    for (const kind of ['flats', 'quills']) { const p = L.places.find((q) => q.kind === kind); look(p.x * 0.72, p.z * 0.72, Math.atan2(p.x, p.z)); }
+    { const s = M.spots.fanworm; let best = 0, x = 0, z = 0; for (let i = 0; i < s.length; i += 8) { let n = 0; for (let j = 0; j < s.length; j += 8) n += Math.hypot(s[i] - s[j], s[i + 2] - s[j + 2]) < 0.3; if (n > best) { best = n; x = s[i]; z = s[i + 2]; } } const l = Math.hypot(x, z); look(x - 0.25 * x / l, z - 0.25 * z / l, Math.atan2(x, z)); }      // (over their thickest patch)
+    return ok(dial.size === 1 && dangers.length === 3 && dangers.every(([, has]) => has === 0) && seen.every((s) => s.less > 0.08 && s.of > 30 && s.bug < s.land / 2) && seen[2].plants > 100 && seen[2].lit[1] < seen[2].lit[0] * 0.8, { set, dangers, seen });
+  },
+});
+
 story('coast/the-trails-stay-dry', {
   about: 'On eight coasts no common wave, however far up the sand it runs, reaches a trail, the start or a high ground, no creek crosses one deep enough to slow the jelly, and none has sinking sand on it.',
   coast: true,

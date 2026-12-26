@@ -2,7 +2,7 @@
 //
 // It is told by the sea itself. First that goes quiet and draws off: the creeks run dry toward it, wet sand shines, and the hoppers that live there run uphill. Some 4 s
 // later all of it comes back as one wave, up the beach and up the creeks, with a torn white front. What that hits it hurts and carries along, the jelly and the bugs alike;
-// a jump clears it, and anyone a little way up the sand never meets it: its shape, and so how far it gets, is `LONG` in coast-swell.js, the same for the shaders, the feet and
+// where the water is shallow a jump clears it, and anyone a little way up the sand never meets it: its shape, and so how far it gets, is `LONG` in coast-swell.js, the same for the shaders, the feet and
 // the rules here. Then it runs off again.
 //
 // What the water's own surface can't show is the front's thrown water: some hundreds of soft bits along everywhere it will come, each with the moment it goes by there. So
@@ -124,7 +124,7 @@ export class LongWave {
     this.at = at;
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = at.length / 4;
     g.setAttribute('aAt', new THREE.InstancedBufferAttribute(new Float32Array(at), 4)); g.setAttribute('aBit', new THREE.InstancedBufferAttribute(new Float32Array(bit), 4));
-    const m = this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ name: 'coast wave', transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, uniforms: { ...uniforms, uHopper: { value: lit('coast-hopper', '#8f8a80') } }, vertexShader: VERTEX, fragmentShader: FRAGMENT }));
+    const m = this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ name: 'coast wave', transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, uniforms: { ...uniforms, uHush: { value: 0 }, uHopper: { value: lit('coast-hopper', '#8f8a80') } }, vertexShader: VERTEX, fragmentShader: FRAGMENT }));
     m.name = 'the long wave'; m.visible = false; m.frustumCulled = false; m.userData.noCollide = m.userData.noCameraFade = true; root.add(m);
     this.sleep();
   }
@@ -156,7 +156,7 @@ export class LongWave {
     const P = run.player.position, { at } = this; let best = -1, near = 1e9; for (let i = 0; i < at.length; i += 4) { const d = (at[i] - P.x) ** 2 + (at[i + 1] - P.z) ** 2; if (d < near) { near = d; best = i; } }
     const s = this.long.x - at[best + 2], size = Math.max(0.15, 1 - Math.sqrt(near) / WAVE.hears), now = s > 0 ? 3 : s > -2.6 ? 2 : s > -LONG.quiet + 0.6 ? 1 : 0; if (now <= this.heard) return;
     this.heard = now; bus.emit('coast_sound', { kind: ['sea-draws-off', 'long-wave-comes', 'long-wave-lands'][now - 1], pos: { x: at[best], y: 0.03, z: at[best + 1] }, size });
-    if (now === 1 && near < 0.5 && !this.told) { this.told = true; run.hud.toast('The sea draws off. Get up the sand, or jump the wave', 3600); }      // (once a night, and only to one who stands where it will come)
+    if (now === 1 && near < 0.5 && !this.told) { this.told = true; run.hud.toast('The sea draws off. Get up the sand', 3600); }      // (once a night, and only to one who stands where it will come)
     if (now === 3 && near < 0.8) juice.shake(0.25);
   }
 }

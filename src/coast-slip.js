@@ -128,11 +128,11 @@ export class Slip {
     const g = this.skin = new THREE.BufferGeometry(), n = SLOTS * U * V, ix = []; for (const [name, size] of [['position', 3], ['normal', 3], ['aRun', 3], ['aHow', 4]]) g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(n * size), size));
     for (let s = 0; s < SLOTS; s++) for (let v = 0; v < V - 1; v++) for (let u = 0; u < U - 1; u++) { const k = s * U * V + v * U + u; ix.push(k, k + U, k + 1, k + 1, k + U, k + U + 1); } g.setIndex(ix);
     const mesh = (geometry, material, name, order) => { const m = new THREE.Mesh(geometry, material); m.name = name; m.visible = m.frustumCulled = false; m.renderOrder = order; m.userData.noCollide = m.userData.noCameraFade = true; root.add(m); return m; };
-    this.mesh = mesh(g, sandMaterial(uniforms, { name: 'coast slip', vertexShader: SKIN, defines: { RUN: 1 }, flow: FLOW, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }), 'the slip', -4);
+    this.mesh = mesh(g, sandMaterial({ ...uniforms, uHush: { value: 0 } }, { name: 'coast slip', vertexShader: SKIN, defines: { RUN: 1 }, flow: FLOW, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }), 'the slip', -4);
     // the dust and the grains thrown up
     const d = this.dust = new THREE.InstancedBufferGeometry(), m = SLOTS * (PUFFS + GRAINS); d.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); d.setIndex([0, 1, 2, 0, 2, 3]); d.instanceCount = m;
     for (const [name, size] of [['aFrom', 4], ['aGo', 4], ['aSlot', 1]]) d.setAttribute(name, new THREE.InstancedBufferAttribute(new Float32Array(m * size), size));
-    this.haze = mesh(d, new THREE.ShaderMaterial({ name: 'coast slip dust', transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, uniforms: { ...uniforms, uDust: { value: lit('coast-dust', '#b3a9ae') } }, vertexShader: DUST[0], fragmentShader: DUST[1] }), 'the slip dust', 2);
+    this.haze = mesh(d, new THREE.ShaderMaterial({ name: 'coast slip dust', transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, uniforms: { ...uniforms, uHush: { value: 0 }, uDust: { value: lit('coast-dust', '#b3a9ae') } }, vertexShader: DUST[0], fragmentShader: DUST[1] }), 'the slip dust', 2);
   }
   sleep() { this.end(); }
   end() { for (const s of this.slots) this.stop(s); this.show(); }

@@ -261,11 +261,11 @@ class Drift {
     }
     return best;
   }
-  // sand drifted up here, a hand high at the most: the land itself is raised, before the ground, the shade and the sea are made of it
+  // sand drifted up here, a hand high at the most: the land itself is raised, before the ground, the shade and the sea are made of it; and so is what the ground is drawn from (coast-rocks.js)
   drift(x, z, tall, wide) {
-    const { H } = this.land, map = this.ctx.uniforms.uLand.value, q = Math.ceil(wide * 2.2 / CELL), ci = Math.round((x + HALF) / CELL - 0.5), cj = Math.round((z + HALF) / CELL - 0.5);
-    for (let j = cj - q; j <= cj + q; j++) for (let i = ci - q; i <= ci + q; i++) { if (i < 1 || j < 1 || i > N - 2 || j > N - 2) continue; const k = j * N + i; if (H[k] < 0.004) continue; H[k] += tall * exp(-(((mid(i) - x) ** 2 + (mid(j) - z) ** 2) / (wide * wide))); map.image.data[k * 2] = THREE.DataUtils.toHalfFloat(H[k]); }
-    map.needsUpdate = true;
+    const { H } = this.land, { uLand: { value: map }, uDrawn: { value: drawn } } = this.ctx.uniforms, q = Math.ceil(wide * 2.2 / CELL), ci = Math.round((x + HALF) / CELL - 0.5), cj = Math.round((z + HALF) / CELL - 0.5);
+    for (let j = cj - q; j <= cj + q; j++) for (let i = ci - q; i <= ci + q; i++) { if (i < 1 || j < 1 || i > N - 2 || j > N - 2) continue; const k = j * N + i; if (H[k] < 0.004) continue; const up = tall * exp(-(((mid(i) - x) ** 2 + (mid(j) - z) ** 2) / (wide * wide))); H[k] += up; drawn.image.data[k] += up; map.image.data[k * 2] = THREE.DataUtils.toHalfFloat(H[k]); }
+    map.needsUpdate = drawn.needsUpdate = true;
   }
   greatThings() {
     const { land, ctx, R } = this, { at } = land, sea = (x, z) => land.shore(x, z), flats = land.places.find((p) => p.kind === 'flats'), any = () => ({ x: R(-1, 1) * (PLAY - 0.15), z: R(-1, 1) * (PLAY - 0.15), a: R(0, TAU) });

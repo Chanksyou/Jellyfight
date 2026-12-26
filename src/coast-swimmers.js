@@ -78,14 +78,14 @@ export class Life {
       const a = B(0, TAU), r = 4.9 + 8.4 * R() ** 1.5, x = Math.cos(a) * r, z = Math.sin(a) * r, u = x * land.m[0] + z * land.m[1]; if (u > -0.4 || Math.max(Math.abs(x), Math.abs(z)) < 4.9 || list.some((o) => Math.hypot(o.hx - x, o.hz - z) < (t < 500 ? 1.5 : 0.8))) continue;
       list.push({ hx: x, hz: z, x, z, up: 0, yaw: B(0, TAU), size: B(0.042, 0.062), own: R(), p: B(0, TAU), q: B(0, TAU), bay: null, in: 0, show: 1 });
     }
-    // those two go in and out by the bay's mouth, the way that keeps clearest of the rocks and has most water over the bar
+    // those two, small ones (nothing harmless is as big as the smallest bug where the jelly can go), go in and out by the bay's mouth, the way that keeps clearest of the rocks and has most water over the bar
     const { kelp } = this.places, v0 = kelp.x * land.b[0] + kelp.z * land.b[1] > 0 ? 1 : -1, along = kelp.x * land.m[0] + kelp.z * land.m[1], ways = [];
     for (let k = -0.8; k <= 0.8; k += 0.1) for (let h = -0.3; h <= 0.31; h += 0.2) {
       const from = land.put(along + k, 5.3 * v0), to = land.put(along + h, 3.05 * v0); let room = 0.25, bar = 0.06; for (let i = 0; i <= 14; i++) { const x = mix(from[0], to[0], i / 14), z = mix(from[1], to[1], i / 14); for (const q of land.teeth) room = Math.min(room, Math.hypot(x - q.x, z - q.z) - q.r); if (Math.max(Math.abs(x), Math.abs(z)) < HALF - 0.1) bar = Math.min(bar, land.water(x, z)); }
       ways.push({ from, to, room: room + 3 * bar + Math.min(0.1, land.water(...to)), k });
     }
     ways.sort((a, b) => b.room - a.room); const two = [ways[0], ways.find((w) => Math.abs(w.k - ways[0].k) > 0.35) || ways[0]];
-    two.forEach((bay, i) => list.push({ hx: 0, hz: 0, x: bay.to[0], z: bay.to[1], up: -0.05, yaw: 0, size: B(0.042, 0.055), own: R(), p: B(0, TAU), q: B(0, TAU), bay, dive: 0, in: i ? 0 : 1, goes: i ? 0 : 1, wait: i ? B(60, 110) : B(30, 60), show: 1 }));
+    two.forEach((bay, i) => list.push({ hx: 0, hz: 0, x: bay.to[0], z: bay.to[1], up: -0.05, yaw: 0, size: B(0.019, 0.024), own: R(), p: B(0, TAU), q: B(0, TAU), bay, dive: 0, in: i ? 0 : 1, goes: i ? 0 : 1, wait: i ? B(60, 110) : B(30, 60), show: 1 }));
   }
 
   // w: { P: where the jelly is, bugs, fear(x, z), dawn: 0..1, look: which way the camera looks (an angle) }

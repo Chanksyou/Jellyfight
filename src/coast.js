@@ -115,7 +115,7 @@ export function buildCoast(scene, seed) {
   hills.map = new THREE.DataTexture(rise, N, N, THREE.RGFormat, THREE.HalfFloatType);
   hills.map.minFilter = hills.map.magFilter = THREE.LinearFilter; hills.map.unpackAlignment = 2; hills.map.needsUpdate = true;
   hills.scale = 1 / (2 * HALF); hills.offset = 0.5;
-  const from = lightFrom(land), uniforms = Object.assign(jungleUniforms(weave), sandUniforms(land), skyUniforms(land, rng(seed + 7)), { uLand: { value: hills.map } }), wind = new Wind(uniforms.uNoise.value);
+  const from = lightFrom(land), uniforms = Object.assign(jungleUniforms(weave), sandUniforms(land), skyUniforms(land, rng(seed + 7)), { uLand: { value: hills.map }, uHush: { value: LOOK.num('coast-quiet', 0.12) } }), wind = new Wind(uniforms.uNoise.value);
   Object.assign(uniforms, wind.uniforms);
   uniforms.uMoonDir.value.copy(from);                  // (what the shared shaders call the moon is here the light before the sun)
   corruption.on = true; corruption.uT = uniforms.uT;   // (before any bug is built)
@@ -199,6 +199,7 @@ class Coast {
     const { root, uniforms, spots, weave } = this;
     this.meadow = new Meadow(root, uniforms, spots, rng(this.seed + 3), COAST_PLANTS);
     for (const K of this.meadow.kinds) suitCoast(K.mesh.material, K.kind, K.name);
+    this.uniforms = { ...uniforms, uHush: { value: 0 } };      // (what fights here takes these: only the scenery is quieter, as in shore.js)
     this.corrupt = new THREE.Color(LOOK.color('jungle-corrupt', '#f4e6d0')); this.halo = LOOK.num('jungle-corrupt-halo', 0.1); this.trail = LOOK.nums('jungle-corrupt-trail', [0.02, 0.6]);
     this.t = this.ran = 0;                       // s into the night
     this.freed = [0, 0, 0]; this.freeing = [false, false, false];       // how far each high ground's Elite has let go, 0..1
@@ -259,7 +260,8 @@ class Coast {
 
   // What reaches the jelly at p, for its bed of sound (ambience.js COAST says what each is)
   hears(p) {
-    const { land, swell, weave: W, uniforms: U, t } = this, { x, z } = p, H = this.heard ||= { calm: 1, t }, E = this.earshot ||= this.listenTo();
+    const { land, swell, weave: W, uniforms: U, t } = this, { x, z } = p, H = this.heard ||= { calm: 1, t: -1 }, E = this.earshot ||= this.listenTo();
+    if (t >= H.t && t < H.t + 0.1) return H;      // (ten times a second is enough: the bed follows it more slowly than that)
     H.gust = this.wind.at(x, z); H.dawn = U.uDawn.value; H.sea = smooth(3.4, 0.2, land.inland(x, z));
     // the waves are the ones that are seen: each stretch of beach is asked how long ago the last one got there (coast-swell.js), and how far the long one has it now
     let all = 1e-9, most = 0, side = 0, crash = 0, wash = 0, back = 0, long = 0;

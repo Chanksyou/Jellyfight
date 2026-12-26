@@ -1351,6 +1351,7 @@
   --coast-air-low: #56668f;      --coast-air-high: #101838;      --coast-air-shade: #2d3b61;   /* the sky near the horizon, overhead, and in the earth's shadow across from the dawn */
   --coast-rose: #b0707f;         --coast-apricot: #e0a088;       --coast-belt: #80658a;        /* the dawn: over the light, in it, and the hem of the shadow across from it */
   --coast-air-cloud: 0.8;        --coast-air-morning: 0.9;       /* how much cloud; how bright the last star is */
+  --coast-quiet: 0.12;           /* how far all the strand's scenery sinks into its haze, so that the bugs stand out: 0 not at all, 0.4 a lot. Nothing that fights has it, nor the long wave, the slipping sand and the sinking sand */
   --haze-coast: 0.13;            --haze-color-coast: #4a5a82;    --coast-mist: 0.5;  --coast-mist-color: #7484a6;  --coast-mist-wade: 0.24 0.74;
   --coast-sand: #a2988c;         --coast-sand-low: #625d5c;      --coast-sand-dune: #b0a392;   /* the sand: where it is pale, in its hollows, and blown clean on the dunes */
   --coast-sand-look: 1 1 0.5 0.8;   /* how deep its ripples are, how dark it goes when it is wet, how much it glints, how much of the sky it holds */
@@ -1369,8 +1370,8 @@
 
   /* the coast: its plants (coast-plants.js) */
   --coast-plant-kelp: #434539 #4c483d #5f5d50 #27566f;      --coast-plant-eelgrass: #30524c #405a48 #5c6c58 #27566f;   /* each kind: its two tints, what of it is pale, and its own light */
-  --coast-plant-seapen: #76859f #8d8896 #8c8890 #4a9cf0;    --coast-plant-fanworm: #6f8794 #93887c #5c5851 #4a9cf0;
-  --coast-plant-tubestar: #7f8b9c #6f888a #4c4742 #4a9cf0;  --coast-plant-beadlet: #2c4038 #4a3b2f #3f4b44 #4a9cf0;
+  --coast-plant-seapen: #76859f #8d8896 #8c8890 #3a7bbd;    --coast-plant-fanworm: #6f8794 #93887c #5c5851 #3a7bbd;
+  --coast-plant-tubestar: #7f8b9c #6f888a #4c4742 #3a7bbd;  --coast-plant-beadlet: #2c4038 #4a3b2f #3f4b44 #4a9cf0;
   --coast-plant-wrackweed: #34372d #433e34 #5c5749 #1f4152; --coast-plant-reefcrust: #465252 #55524d #48605e #7fb8c8;
   --coast-plant-marram: #5f6f64 #727468 #a3adb2 #b4cfe6;    --coast-plant-seaoats: #6f7365 #7c776b #948a7f #c6cfd6;
   --coast-plant-goatsfoot: #46645a #587060 #75695c #9fcfc4; --coast-plant-holly: #5f7684 #71878f #5a7272 #5f7f94;

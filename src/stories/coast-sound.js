@@ -11,7 +11,7 @@ import { coast } from './coast.js';
 const RATE = 16000, HERE = { x: 0, z: 0, rx: 1, rz: 0 }, ROOM = { off: false, boss: false, intensity: 0, paused: false, dawn: 0 }, part = () => coast().parts.find((p) => p.outlet);
 const level = (d, from, to) => { let sum = 0; for (let i = from; i < to; i++) sum += d[i] * d[i]; return Math.sqrt(sum / (to - from)); }, round = (o) => JSON.parse(JSON.stringify(o, (k, v) => (typeof v === 'number' ? +v.toPrecision(3) : v)));
 // what the jelly hears standing at (x, z), looking north, `t` s into the night: a copy
-const hear = (x, z, t = 30) => { const M = coast(), was = [M.t, M.yaw, M.swell.time]; M.t = t; M.yaw = 0; M.swell.time = t; const H = { ...M.hears({ x, y: 0, z }) }; [M.t, M.yaw, M.swell.time] = was; return H; };
+const hear = (x, z, t = 30) => { const M = coast(), was = [M.t, M.yaw, M.swell.time]; M.t = t; M.yaw = 0; M.swell.time = t; if (M.heard) M.heard.t = -1; const H = { ...M.hears({ x, y: 0, z }) }; [M.t, M.yaw, M.swell.time] = was; return H; };
 // the bed on its own for `secs`, hearing hears(t): how loud each quarter second of it is, on each side, and its loudest sample
 async function bed(act, hears, secs) {
   const c = new OfflineAudioContext(2, RATE * secs, RATE), A = new Ambience(c, c.destination); A.once = () => false;

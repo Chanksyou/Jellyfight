@@ -105,7 +105,8 @@ story('coast/hatchlings-hurry-by-the-jelly', {
   coast: true,
   setup() { start(); },
   play() {
-    const w = walkers(), T = w.hatchlings, { land } = coast(), go = (by) => { T.sleep(); T.hatch(0); pass(26); const a = T.all.filter((q) => q.afloat < 0.1 && q.mode !== 'dig')[0], P = G().player.position, home = P.clone(); if (by) P.set(a.x + 0.1, land.at(a.x + 0.1, a.z), a.z); const x = a.x, z = a.z; let near = 9; pass(5, () => { near = Math.min(near, ...T.all.map((q) => far(q, P))); }); const d = Math.hypot(a.x - x, a.z - z); P.copy(home); return { d: r3(d), near: r3(near) }; };
+    const w = walkers(), T = w.hatchlings, { land } = coast(), go = (by) => { T.sleep(); T.hatch(0); pass(26); const a = T.all.filter((q) => q.afloat < 0.1 && q.mode !== 'dig')[0], P = G().player.position, home = P.clone(); if (by) P.set(a.x + 0.1, land.at(a.x + 0.1, a.z), a.z); const x = a.x, z = a.z; let near = 9, n = 0; pass(5, () => { if (++n > 60) near = Math.min(near, ...T.all.map((q) => far(q, P))); });      // (from a second on: the jelly is set down among them, and one may be right there)
+      const d = Math.hypot(a.x - x, a.z - z); P.copy(home); return { d: r3(d), near: r3(near) }; };
     const alone = go(false), prints = T.prints.filter((p) => p.left > 0).length, beside = go(true); for (const a of T.all) a.gone = true; pass(62);
     return ok(beside.d > alone.d * 1.2 && beside.near > 0.03 && prints > 5 && T.prints.every((p) => p.left <= 0), { alone, beside, prints });
   },

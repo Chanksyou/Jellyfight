@@ -67,7 +67,7 @@ export const COAST_PLANTS = {
   seapen: {
     many: 230, per: 4.4, size: [0.65, 1.3], tall: 0.06, far: [2.7, 3.8], shade: 0, clump: 0.13, tilt: 0.25, lies: 0, wades: true, stands: false, sway: [0.35, 0.5, 0, 0.25], ring: [3, 0.3],
     lives: [1, 1.5, 1, 0], combed: ['water', 1.6],
-    cut: 'fern', pairs: 13, tint: ['#76859f', '#8d8896'], pale: '#8c8890', glow: '#4a9cf0', skin: ['blade', 'cap'], open: [0.55, 0.3, 0, 1.8], veins: [0.7, 0.4], bend: 1.3, sheen: 0.5, dew: 0,
+    cut: 'fern', pairs: 13, tint: ['#76859f', '#8d8896'], pale: '#8c8890', glow: '#3a7bbd', skin: ['blade', 'cap'], open: [0.55, 0.3, 0, 1.8], veins: [0.7, 0.4], bend: 1.3, sheen: 0.5, dew: 0,
     where: (S) => S.near('quills') && S.deep > 0.03 && 36 * S.near('quills') * drift(S, 3, 0.4),
     holds: (S) => S.deep > 0.026,
     shape: (S, r) => ring(S, 3, r, (yaw, i) => {
@@ -81,7 +81,7 @@ export const COAST_PLANTS = {
   fanworm: {
     many: 200, per: 4.5, size: [0.6, 1.3], tall: 0.034, far: [2.4, 3.5], shade: 0, clump: 0.08, tilt: 0.2, lies: 0.3, wades: true, sway: [0.08, 0.2, 0, 0], ring: [5, 0.1],
     lives: [0.9, 1.9, 1, 0], combed: ['water', 3],
-    cut: 'star', pairs: 15, tint: ['#6f8794', '#93887c'], pale: '#5c5851', glow: '#4a9cf0', skin: ['cap', 'blade'], open: [0.5, 0.3, 0, 2.2], veins: [0.6, 0.5], bend: 0.5, sheen: 0.2, dew: 0,
+    cut: 'star', pairs: 15, tint: ['#6f8794', '#93887c'], pale: '#5c5851', glow: '#3a7bbd', skin: ['cap', 'blade'], open: [0.5, 0.3, 0, 2.2], veins: [0.6, 0.5], bend: 0.5, sheen: 0.2, dew: 0,
     where: (S) => S.near('quills') && S.deep > 0.02 && 17 * S.near('quills') * drift(S, 4, 0.33),
     holds: (S) => S.deep > 0.018 && S.near('quills') > 0,
     shape: (S, r) => ring(S, 6, r, (yaw, i) => {
@@ -94,7 +94,7 @@ export const COAST_PLANTS = {
   tubestar: {
     many: 80, per: 2.4, size: [0.75, 1.4], tall: 0.036, far: [2.5, 3.6], shade: 0, clump: 0.13, tilt: 0.15, lies: 0, wades: true, sway: [0.15, 0.7, 0.3, 0.1], ring: [2.4, 0.3],
     lives: [0.8, 1.7, 1, 0], combed: ['water', 3],
-    cut: 'star', pairs: 13, tint: ['#7f8b9c', '#6f888a'], pale: '#4c4742', glow: '#4a9cf0', skin: ['blade', 'cap'], open: [0.5, 0.3, 0, 2], veins: [0.2, 0.2], bend: 2, sheen: 0.3, dew: 0,
+    cut: 'star', pairs: 13, tint: ['#7f8b9c', '#6f888a'], pale: '#4c4742', glow: '#3a7bbd', skin: ['blade', 'cap'], open: [0.5, 0.3, 0, 2], veins: [0.2, 0.2], bend: 2, sheen: 0.3, dew: 0,
     where: (S) => S.near('quills') && S.deep > 0.032 && 15 * S.near('quills') * (0.25 + drift(S, 5, 0.3)),
     holds: (S) => S.deep > 0.028 && S.near('quills') > 0,
     shape: (S, r) => {

@@ -21,6 +21,7 @@ const f = (x) => x.toFixed(5), mid = (i) => (i + 0.5) * CELL - HALF, REACH = 0.1
 
 // what the sea looks like at a point: needs vW (where), and gives colour and cover. `FAR` is the ocean's
 const SURFACE = /* glsl */`
+float loud = 0.0;      // how much of the long wave's front there is here: that stands out at full strength (uHush)
 uniform vec3 uShoal, uDeepSea, uFoam, uFire; uniform vec4 uSeaLook;    // uSeaLook: how clear it is, how much foam, how much sea-fire, how rough
 // a net of foam: lines where two drifting noises cross, wider the more there is (much: 0..1)
 float laceAt(vec2 p, float much) { vec4 a = texture2D(uNoise, p * 2.3), b = texture2D(uNoise, p * 5.9 + 0.37); float web = min(abs(a.r + 0.35 * (b.g - 0.5) - 0.5), abs(a.g + 0.3 * (b.r - 0.5) - 0.5) * 1.1) * (1.0 + 0.9 * b.b), soft = fwidth(web); return smoothstep(0.02 + 0.2 * much + soft, 0.004 + 0.1 * much - soft, web) * smoothstep(0.0, 0.14, much) / (1.0 + 5.0 * soft); }
@@ -59,7 +60,7 @@ vec4 sea(vec3 at, float deep, vec4 w, vec2 g, float still, float far) {
     behind = w.b * strong * exp(-age * 0.55) * (1.0 - still), edge = smoothstep(0.013, 0.002, deep) * open_ * smoothstep(-0.5, -0.1, w.a), blaze = 0.0;
   // (the long wave's front, where the bed is near enough to break it: white water all through, torn along both sides, and blue with sea-fire)
   if (uLong.y > 0.0) { vec2 l = longAt(); float s = l.x + 0.3 * (texture2D(uNoise, p * 1.7).r - 0.5) + 0.12 * (s2.y + 0.5), c = (s - 0.05) / (s < 0.05 ? 0.13 : 0.26), quiet = 1.0 - hushAt(); l.y *= (1.0 - still) * smoothstep(0.34, 0.12, deep);
-    crest = crest * quiet + l.y * exp(-c * c) * (0.62 + 0.8 * texture2D(uNoise, p * 3.1 + 0.2).g); blaze = l.y * smoothstep(-0.5, -0.05, s) * exp(-max(0.0, s) * 1.6);
+    crest = crest * quiet + l.y * exp(-c * c) * (0.62 + 0.8 * texture2D(uNoise, p * 3.1 + 0.2).g); blaze = l.y * smoothstep(-0.5, -0.05, s) * exp(-max(0.0, s) * 1.6); loud = l.y * smoothstep(-0.5, -0.05, s) * exp(-max(0.0, s) * 0.8);
     behind = max(behind * quiet, l.y * smoothstep(0.0, 0.25, s) * exp(-max(0.0, s) * 0.8) * 0.85); edge = max(edge, smoothstep(0.013, 0.002, deep) * l.y * smoothstep(-0.2, 0.1, s) * smoothstep(5.0, 3.0, s)); }
   float much = clamp(uSeaLook.y * (behind * 0.95 + edge * 0.55), 0.0, 1.0), froth = texture2D(uNoise, p * 13.0 + uT * 0.03).b * 0.6 + texture2D(uNoise, p * 31.0).g * 0.4;
   float foam = max(laceAt(drift, much) * (0.35 + 0.6 * much), smoothstep(0.25, 0.8, crest * uSeaLook.y + 0.7 * (froth - 0.5)) * mix(0.95, 0.15 + 0.8 * laceAt(drift * 1.7, 0.55), sand)) * smoothstep(0.0, 0.0022, deep);
@@ -83,7 +84,11 @@ ${SHARED}
 ${RIPPLE}
 ${SKY}
 ${SWELL}
-${SURFACE}`;
+${SURFACE}
+// the air before the open sea: past the land it thickens far more slowly
+float seaAir(float far) { return 1.0 - (1.0 - hazeAt(min(far, 4.5))) * exp(-max(0.0, far - 4.5) * 0.028); }
+// how far from the middle a place is (m, along whichever side is nearest)
+float outward(vec2 p) { return max(abs(p.x), abs(p.y)); }`;
 
 const NEAR = /* glsl */`${PARS}
 // the ground's height, drawn through its squares as a curve (a plain look-up is a plane in each, and the water's edge on it a string of straight lines)
@@ -97,9 +102,10 @@ void main() {
   float level = still > 0.5 ? vStill : seaAt(w); vec2 g = vec2(0.0);
   if (still < 0.5) { const float e = 0.022; g = vec2(seaAt(swellAt(p + vec2(e, 0.0))), seaAt(swellAt(p + vec2(0.0, e)))) - level; g = g / e * smoothstep(0.02, -0.12, w.a); }
   float deep = level - bed + (0.002 + 0.014 * hushAt() * smoothstep(0.02, 0.04, bed)) * (texture2D(uNoise, p * 6.1).g - 0.5); if (deep < 0.0) discard;
-  vec4 c = sea(vec3(p.x, level, p.y), deep, w, g, still, far);
+  float open_ = smoothstep(${f(HALF - 0.7)} + 0.5 * (texture2D(uNoise, p * 0.31).g - 0.5), ${f(HALF - 0.06)}, outward(p)) * smoothstep(0.03, 0.1, deep);      // (toward the map's edge it goes over into the ocean, which has no bed)
+  vec4 c = sea(vec3(p.x, level, p.y), mix(deep, max(deep, 0.3), open_), w, g, still, far);
   c.a *= smoothstep(0.0, 0.0035, deep); float fog = clamp(mistAt(vW, 0.0, texture2D(uGlowMap, onMap(p)).a), 0.0, 1.0); c.rgb = mix(c.rgb, uMist * 0.8, fog * 0.6); c.a = max(c.a, fog * smoothstep(0.0, 0.004, deep) * 0.6);
-  float air = hazeAt(far); gl_FragColor = vec4(mix(c.rgb, hazeOf(vW - cameraPosition), air), 1.0);
+  float air = mix(hazeAt(far, 0.0), seaAir(far), open_), quiet = mix(hazeAt(far, uHush * (1.0 - loud)), air, open_); gl_FragColor = vec4(mix(c.rgb, hazeOf(vW - cameraPosition), quiet), 1.0);      // (quiet: its own colour sits back from a fight; what is down in it is hidden no more for that)
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   gl_FragColor *= mix(c.a, 1.0, air * step(0.0035, deep));
@@ -114,7 +120,7 @@ void main() {
   vec2 p = vW.xz; float far = distance(cameraPosition, vW), T = (dot(p, uWay) + uFrom) / ${f(SPEED)}, up = dot(p, uSide.xy), along = dot(p, uSide.zw);
   vec4 big = texture2D(uNoise, p * 0.043), small = texture2D(uNoise, p * 0.31);
   float inland = up - 4.6 - 0.5 * max(0.0, abs(along) - 4.0) + 2.2 * (big.r - 0.5) + 0.5 * (small.g - 0.5), off = max(0.0, -inland);
-  T += 1.6 * (texture2D(uNoise, p * 0.07).r - 0.5); float beach = exp(-off * 1.1); vec4 w = vec4(T, ${f(TALL)} * (1.0 + 0.4 * (big.g - 0.5)), beach * 0.8, -1.0 - off); surge = vec2(T * ${f(LONG.pace)}, 1.0);
+  float gone = smoothstep(4.4, 5.4, outward(p)); T += gone * 1.6 * (texture2D(uNoise, p * 0.07).r - 0.5); float beach = exp(-off * 1.1); vec4 w = vec4(T, ${f(TALL)} * (1.0 + gone * 0.4 * (big.g - 0.5)), beach * 0.8, -1.0 - off); surge = vec2(T * ${f(LONG.pace)}, 1.0);
   const float e = 0.05; vec2 g = uWay * (seaAt(w + vec4(e / ${f(SPEED)}, 0.0, 0.0, 0.0)) - seaAt(w)) / e * smoothstep(26.0, 4.0, far);
   vec3 col = sea(vW, 0.3 + off, w, g, 0.0, far).rgb;
   if (inland > -0.3) {
@@ -123,7 +129,7 @@ void main() {
     vec3 land = mix(uSandA, uSandB, clamp(0.5 + (small.b - 0.5) * 0.8 + 0.4 * (big.g - 0.5) + 0.5 * smoothstep(0.1, 0.62, ridge), 0.0, 1.0)) * (1.0 - 0.45 * wet) * (1.0 - 0.6 * lee * smoothstep(0.8, 2.5, inland)) * (mix(uUnder, uSky, 0.8) * uNight + uMoon * max(0.0, dot(n, uMoonDir)));
     col = mix(col, land, smoothstep(-0.02, 0.05, inland - 0.1 * sin(uSea * ${f(Math.PI * 2 / PERIOD)} + along * 1.3)));
   }
-  float air = 1.0 - (1.0 - hazeAt(min(far, 4.5))) * exp(-max(0.0, far - 4.5) * 0.028);
+  float air = seaAir(far);
   gl_FragColor = vec4(mix(col, hazeOf(vW - cameraPosition), air), 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

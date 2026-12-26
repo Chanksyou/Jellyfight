@@ -16,8 +16,8 @@ const coasts = () => eight ||= [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => {
   const near = new Float32Array(N * N).fill(0.6), mid = (i) => (i + 0.5) * CELL - HALF, q = Math.ceil(0.6 / CELL);
   for (const [a, b] of ways.flat()) { const ci = Math.floor((a + HALF) / CELL), cj = Math.floor((b + HALF) / CELL); for (let j = Math.max(0, cj - q); j <= Math.min(N - 1, cj + q); j++) for (let i = Math.max(0, ci - q); i <= Math.min(N - 1, ci + q); i++) near[j * N + i] = Math.min(near[j * N + i], Math.hypot(mid(i) - a, mid(j) - b)); }
   const square = (v) => Math.max(0, Math.min(N - 1, Math.floor((v + HALF) / CELL))), here = (x, z) => ({ road: near[square(z) * N + square(x)], black: land.rockAt[0](x, z), stone: land.rockAt[1](x, z), salt: land.rockAt[2](x, z), calm: smooth(0.72, 0.95, Math.min(...land.tops.map((t) => Math.hypot(t.x - x, t.z - z)))) });
-  const ctx = { root: new THREE.Group(), land, swell, here, start, seed, from: lightFrom(land), rooted: [...sinks], perches: [], taken: (x, z, r) => Math.hypot(start.x - x, start.z - z) < 0.2 + r || sinks.some((p) => Math.hypot(p.x - x, p.z - z) < p.r + r), uniforms: { uLand: { value: { image: { data: new Uint16Array(N * N * 2) } } } } };
-  return { seed, land, swell, start, road, sinks, D: buildWrack(ctx).drift };
+  const ctx = { root: new THREE.Group(), land, swell, here, start, seed, from: lightFrom(land), rooted: [...sinks], perches: [], taken: (x, z, r) => Math.hypot(start.x - x, start.z - z) < 0.2 + r || sinks.some((p) => Math.hypot(p.x - x, p.z - z) < p.r + r), uniforms: { uLand: { value: { image: { data: new Uint16Array(N * N * 2) } } }, uDrawn: { value: { image: { data: Float32Array.from(land.H) } } } } };
+  return { seed, land, swell, start, road, sinks, D: buildWrack(ctx).drift, drawn: ctx.uniforms.uDrawn.value.image.data };
 });
 
 story('coast/wrack-marks-where-the-long-wave-stops', {
@@ -48,6 +48,17 @@ story('coast/wrack-lies-on-the-ground', {
   play() {
     const maps = coasts().map(({ seed, D }) => { let up = -9, gone = 0, worst = ''; for (const p of D.laid) { const { foot, top } = D.heights(p), over = foot - (p.up || 0); if (over > up) { up = over; worst = p.kind; } gone += top < 0.0004; } return { seed, pieces: D.laid.length, up: +up.toFixed(5), worst, gone: r3(gone / D.laid.length) }; });
     return ok(maps.every((m) => m.up < 0.001 && m.gone < 0.02 && m.pieces > 900), { maps });
+  },
+});
+
+story('coast/sand-is-drawn-where-it-is-walked-on', {
+  about: 'Where sand is banked up against the tree and the ribs, it is drawn as high as it is stood on: everywhere on eight coasts without their rocks, and beside each of the great things on this one.',
+  coast: true,
+  setup() { fresh(); },
+  play() {
+    const off = (H, drawn, of = () => true) => H.reduce((n, y, k) => n + (of(k) && Math.abs(y - drawn[k]) > 0.001), 0), mid = (i) => (i + 0.5) * CELL - HALF, M = coast(), spots = drift().big.flatMap((b) => b.spots), by = (k) => spots.some((q) => Math.hypot(mid(k % N) - q.x, mid((k / N) | 0) - q.z) < q.r + 0.04);
+    const eight_ = coasts().map(({ land, drawn }) => off(land.H, drawn)), was = makeCoast(M.seed).H, raised = off(M.land.H, was, by), here = off(M.land.H, M.uniforms.uDrawn.value.image.data, by);
+    return ok(eight_.every((n) => n === 0) && raised > 50 && here === 0, { eight: eight_, raised, here });
   },
 });
 

@@ -45,7 +45,7 @@ story('coast/long-wave-carries-what-it-hits', {
 });
 
 story('coast/hazards-keep-off-the-trails', {
-  about: 'On eight coasts the long wave at its highest reaches no trail, nor the start, nor a high ground; no slip runs out over one; and no sinking sand lies on one. Every coast has a face that slips and three to five patches of sinking sand.',
+  about: 'On eight coasts the long wave at its highest reaches no trail, nor the start, nor a high ground; no slip runs out over one; and no sinking sand lies on one. Each of the eight has a face that slips (about one coast in twenty has none) and three to five patches of sinking sand.',
   coast: true,
   setup() { begin(); },
   play() {
