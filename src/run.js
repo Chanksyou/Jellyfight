@@ -2819,7 +2819,7 @@ export class Run {
     if (impact) { sfx.bossDefeat(); juice.feel('boss-kill'); juice.bloomPulse(LOOK.num('bloom-pulse-boss', 0.65)); if (!still) juice.slow(...LOOK.list('boss-kill-slow', [0.7, 0.25]).map(Number)); sfx.boom(); }
     const c = this.boss.center();
     if (!this.boss.outro) this.fx.puff(c, 0x5a4030, 0.12, 0.8);      // (one with an ending of its own has no need of it)
-    this.xpDrops.drop(c, 1, 30);
+    if (!this.stage.test) this.xpDrops.drop(c, 1, 30);      // (a test world's run ends here: what its Boss was worth is counted in won(), so that no level-up card opens over its ending)
     this.feedTreasures(this.mods.bossLevels);
     for (const e of this.enemies.list) if (!e.dead && !e.proxy) this.enemies.kill(e, true);
     if (!announced) {
@@ -2853,6 +2853,7 @@ export class Run {
     if (!this.dev) markPlayed();
     this.bossDeadT = false;
     this.collectAll = false;
+    if (this.stage.test && this.bossWon && this.boss) this.xpDrops.drop(this.boss.center(), 1, 30);
     this.sweepXp();   // whatever XP hadn't reached you still counts
     this.hud.setBoss(null);
     if (document.pointerLockElement) document.exitPointerLock();

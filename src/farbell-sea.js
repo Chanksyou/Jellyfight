@@ -41,7 +41,7 @@ vec3 unplaced(vec3 w) { return neck() + untipped(w - uAt - neck() - raised()); }
 float socketAt(float d, float t) { vec2 e = vec2((abs(d) - ${f(EYE.round)}) * 0.66, (t - ${f(EYE.down)}) * 0.95); return smoothstep(0.21, 0.07, length(e * vec2(0.92, 1.0 + 0.25 * step(e.y, 0.0)))); }
 float browAt(float d, float t) { float at = ${f(EYE.down)} - 0.105 - 0.17 * (abs(d) - ${f(EYE.round)}); return exp(-pow((t - at) / 0.055, 2.0)) * smoothstep(0.95, 0.55, abs(d)) * smoothstep(0.02, 0.2, abs(d)); }
 // the arch of its mouth: how far up from the hem it is open
-float mouthAt(float d) { float w = 0.62 + 0.25 * uPose.z; return (0.02 + 0.44 * uPose.z) * sqrt(max(0.0, 1.0 - d * d / (w * w))); }
+float mouthAt(float d) { float w = 0.62 + 0.25 * uPose.z; return (0.02 + 0.33 * uPose.z) * sqrt(max(0.0, 1.0 - d * d / (w * w))); }
 // its skin, upright: a, round it; t, from the crown (0) to the hem (1)
 vec3 hide(float a, float t) {
   vec2 c = vec2(cos(a), sin(a)); float d = fromFace(a), near = 1.0 - min(1.0, uDrop.y), s = sin(min(1.0, t * 1.02) * 1.5708), r = broad() * pow(max(s, 1e-4), 0.74), y = mix(tall(), hemAt(), 1.0 - pow(max(cos(t * 1.5708), 0.0), 0.86));
