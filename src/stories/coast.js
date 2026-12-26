@@ -102,6 +102,20 @@ story('coast/the-trails-stay-dry', {
   },
 });
 
+story('coast/the-trails-have-no-step', {
+  about: 'On twelve coasts each trail is an even walk from the flat round the Well up to its high ground: nowhere a step the jelly would have to hop.',
+  coast: true,
+  setup() { fresh(); },
+  play() {
+    const worst = Array.from({ length: 12 }, (_, i) => {
+      const L = makeCoast(i + 1); let steep = 0;
+      for (const road of [...L.roads, L.wayIn]) for (let k = 1; k < road.length; k++) { const [a, b] = road[k - 1], [x, z] = road[k], l = Math.hypot(x - a, z - b); steep = Math.max(steep, Math.abs(L.at(x, z) - L.at(a, b)) / l); }
+      return r3(steep);
+    });
+    return ok(worst.every((v) => v < 0.8), { worst });
+  },
+});
+
 story('coast/water-slows-you', {
   about: 'Wading in the lagoon slows the jelly by a quarter, and dry sand does not.',
   coast: true,

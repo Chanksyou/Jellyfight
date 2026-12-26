@@ -345,6 +345,7 @@ const ELITE_KINDS = ['controller', 'mug', 'kettle', 'soap', 'clock', 'whipper', 
   // the Holdfast's
   'holdfast',
   // the Broodkeeper's
+  'broodkeeper',
 ];
 export function compileElites(nodes, file = 'content/elites.kdl') {
   const out = { pace: null };
