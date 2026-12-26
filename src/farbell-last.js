@@ -36,7 +36,7 @@ export const LAST = {
     const S = this.skill('stands'), T = S.time, t = this.st, M = this.model, W = M.want, G = this.to3; G.x = 0;
     if (this.was === 0) { this.kept = this.mine.slice(); this.shots.forEach((s) => this.fx.free(s.m)); this.shots.length = 0; this.say('change'); this.fallen = []; this.S3.x = this.S3.v = 0; this.selves.list.forEach((s) => { if (!s.out) s.go = { x: 0, z: 0, v: 0.9 + 0.5 * Math.random() }; }); }
     for (const s of this.selves.list) if (s.go && !s.out) { const d = hypot(s.at.x, s.at.z); if (d < 0.3) { s.at.y = this.y0 - 0.3 * smooth(0.3, 0.08, d); s.show = min(s.show, smooth(0.04, 0.26, d)); if (d < 0.1) s.go = null; } }
-    const down = T * 0.32; this.tide.mirror?.uSlide?.value.set(1.2 * smooth(0, 0.6, t) * smooth(T, T * 0.7, t), 0);
+    const down = T * 0.32; this.tide.mirror.uDraw.value = 1.2 * smooth(0, 0.6, t) * smooth(T, T * 0.7, t);
     if (t < down) { this.grounded(dt); this.reach(dt, 0, 0, 1.1); W.stun = 0.5 * smooth(0, 0.3, t) * smooth(down, down * 0.6, t); M.ribs = smooth(down * 0.4, down, t); W.low = 0.6 * M.ribs; this.square(dt, P, 5); }
     else { const k = clamp((t - down) / 0.55); this.at.set(0, this.y0 + 0.16 * sin(PI * min(1, k * 1.25)) - 0.5 * k * k, 0); M.air = true; W.gather = 1; W.dim = k; M.likeness.show = 1 - k; if (this.now(down + 0.45)) this.thud(0, 0, 1.6); }
     if (this.now(T * 0.45)) { this.sea.show(true); this.say('stands'); juice.shake(LOOK.num('farbell-stands-shake', 0.5)); } if (t > T * 0.45) { G.x = smooth(T * 0.42, T * 0.86, t); G.burn = smooth(T * 0.82, T * 0.95, t); if (Math.random() < dt * 30) { const a = Math.random() * 6.3; this.coast.ripples?.push(cos(a) * 0.45, sin(a) * 0.45, 0.06, 1); } }
@@ -45,7 +45,7 @@ export const LAST = {
 
   // ---------------------------------------------------------------- what falls out of it
   // one more circle: `S.windup` s till something lands on (x, z). `self`: one of the drowned, which lies there a while
-  fall(x, z, S, what, self) { const l = hypot(x, z) || 1e-3, far = min(ARENA - 0.1, max(0.34, l)); x *= far / l; z *= far / l; const w = this.mark('disc', x, z, { r: S.radius, height: S.radius }); this.fallen.push({ x, z, S, what, self, w, t: 0 }); if (self) { self.out = false; self.to = 0; self.side = 0; self.down = 0; self.low = 0; self.hot = 0.6; self.at.set(x, this.y0 + S.from, z); } }
+  fall(x, z, S, what, self) { const l = hypot(x, z) || 1e-3, far = min(ARENA - 0.1, max(0.34, l)); x *= far / l; z *= far / l; const w = this.mark('disc', x, z, { r: S.radius, height: S.radius }); this.fallen.push({ x, z, S, what, self, w, t: 0 }); if (self) { self.out = false; self.to = 0; self.side = 0; self.down = 0; self.low = 0; self.hot = 0.6; self.at.set(x, this.y0 + S.from, z); } },
   raining(dt) {
     for (const q of this.fallen) {
       const T = q.S.windup, was = q.t; q.t += dt; const k = q.t / T, s = q.self; if (s) { s.show = q.t < T ? smooth(0, 0.25, q.t) : smooth(T + q.S.lies, T + q.S.lies - 0.5, q.t); const f = clamp((q.t - T + 0.42) / 0.42); s.at.y = this.y0 + q.S.from * (1 - f * f); s.hot = q.t < T ? 0.6 : max(0, s.hot - 2 * dt); }
@@ -77,17 +77,17 @@ export const LAST = {
   // Everything runs back to it and takes the jelly along; its heart hangs low while it draws. Round it, never away
   undertow(dt, P) {
     const S = this.skill('undertow'), A = this.A, G = this.to3, T = this.wind(S), t = this.st, on = t - T; if (this.was === 0) { this.say('undertow', this.at, T + S.secs); A.w = this.sign('disc', 0, 0, { r: S.radius, height: 0.3 }); A.next = T; }
-    const k = clamp(t / T), pull = smooth(0, 0.5, on) * smooth(S.secs, S.secs - 0.4, on); A.w?.set(k); this.pull = S.pull * pull; this.tide.mirror?.uSlide?.value.set(1.4 * smooth(0, T, t) * smooth(T + S.secs, T + S.secs - 0.4, t), 0); G.low = t > T * 0.3 && on < S.secs + S.rest ? 1 : 0; G.hot = 0.35 * k; G.x = 1 - 0.1 * k; G.burn = 1; G.lean = 0;
+    const k = clamp(t / T), pull = smooth(0, 0.5, on) * smooth(S.secs, S.secs - 0.4, on); A.w?.set(k); this.pull = S.pull * pull; this.tide.mirror.uDraw.value = 1.4 * smooth(0, T, t) * smooth(T + S.secs, T + S.secs - 0.4, t); G.low = t > T * 0.3 && on < S.secs + S.rest ? 1 : 0; G.hot = 0.35 * k; G.x = 1 - 0.1 * k; G.burn = 1; G.lean = 0;
     if (pull > 0.05 && Math.random() < dt * 26) { const a = Math.random() * 6.3, r = 0.5 + 1.3 * Math.random(); _b.set(-cos(a), 0, -sin(a)); this.fx.glow.emit(_a.set(cos(a) * r, this.y0 + 0.01, sin(a) * r), this.pale ||= new THREE.Color(LOOK.color('farbell-sea-foam', '#c9d6dc')), 0.012, 0.03, 0.6, 0.35, _b.multiplyScalar(0.9)); }
     if (on > 0 && on < S.secs && t > A.next) { A.next = t + S.beat; if (blastHits(_a.set(0, this.y0, 0), S.radius, P, this.body)) this.struck(S.dmg, _a, S.knock, 'undertow', 0.05, 0.3); this.thud(cos(t * 9) * 0.25, sin(t * 9) * 0.25, 0.6); } if (this.now(T + S.secs)) A.w = this.unsign(A.w); if (on > S.secs + S.rest) this.next();
   },
 
   // The walls it has held back all this while are let go, from every side but one. Behind that one it is dry; then hop the wash
   longwave(dt, P) {
-    const S = this.skill('longwave'), A = this.A, G = this.to3, T = this.wind(S), t = this.st, on = t - T, land = this.tide.landSide ?? -1, yaws = [PI / 2, -PI / 2, 0, PI];
+    const S = this.skill('longwave'), A = this.A, G = this.to3, T = this.wind(S), t = this.st, on = t - T, land = this.tide.landSide, yaws = [PI / 2, -PI / 2, 0, PI];
     if (this.was === 0) { const sides = [0, 1, 2, 3].filter((i) => i !== land); A.dark = sides.sort((a, b) => abs(turn(yaws[a] - atan2(P.x, P.z))) - abs(turn(yaws[b] - atan2(P.x, P.z))))[1 + (Math.random() < 0.5)] ?? sides[0]; A.yaw = yaws[A.dark]; A.falls = sides.filter((i) => i !== A.dark); A.w = this.sign('wedge', 0, 0, { r: ARENA, half: PI - S.safe, height: 1, yaw: A.yaw + PI }); this.say('wave-up', this.at, T); }
     const k = clamp(t / T), run = smooth(0, S.falls, on) - smooth(S.falls + 0.5, S.falls + 2.3, on); A.w?.set(k); G.hot = 0.5 * k * (on < 0); G.burn = 0.6 + 0.6 * k; G.x = 1 + 0.08 * k * (on < 0); G.lean = 0;
-    for (const i of [0, 1, 2, 3]) if (i !== land) this.tide.wall?.(i, i === A.dark ? 0 : max(0.1 * smooth(0, 1, k) * (on < S.falls ? 1 : run), run), 1 + 0.35 * smooth(0, 0.9, k) * (1 - smooth(S.falls + 1, S.falls + 2.3, on)), i === A.dark ? smooth(0, 0.35, k) * smooth(S.falls + 2.3, S.falls + 1.2, on) : 0);
+    for (const i of [0, 1, 2, 3]) if (i !== land) this.tide.wall(i, i === A.dark ? 0 : max(0.1 * smooth(0, 1, k) * (on < S.falls ? 1 : run), run), 1 + 0.35 * smooth(0, 0.9, k) * (1 - smooth(S.falls + 1, S.falls + 2.3, on)), i === A.dark ? smooth(0, 0.35, k) * smooth(S.falls + 2.3, S.falls + 1.2, on) : 0);
     if (this.now(T)) { this.say('wave', this.at); this.shake('wave', 0.7); }
     if (on > S.falls * 0.55 && !A.hit) { const a = abs(turn(atan2(P.x, P.z) - A.yaw)), safe = hypot(P.x, P.z) > 0.2 && a < S.safe + this.body.radius / max(0.2, hypot(P.x, P.z)); A.hit = true; this.unsign(A.w); A.w = null; if (!safe) this.struck(S.dmg, _a.copy(P).addScaledVector(_b.set(sin(A.yaw), 0, cos(A.yaw)), -0.5), S.knock, 'longwave', 0.2); }
     if (this.now(T + S.falls + 0.15)) for (const w of [-0.75, 0, 0.75]) { const n = this.waves.all.length; this.waves.send(0, 0, A.yaw + w, 0.42, 0.3, ARENA + 0.2, S.ringSpeed, S.ringHeight); if (this.waves.all.length > n) Object.assign(this.waves.all[n], { dmg: S.ringDmg, knock: S.ringKnock, what: 'longwave-ring' }); }
@@ -125,9 +125,9 @@ export const LAST = {
     }
     Object.assign(G, { x: 0, torn: 1, burn: 0, hot: 0, lean: 0 }); this.inner.go(this, 1 - smooth(0.2, 1.8, t), 0); if (J.velocity && t < 2.5) J.velocity.y = max(J.velocity.y, -0.35);
     const down = smooth(0.2, 2.2, t), y = this.y0 + (this.core.y - 0.06 - this.y0) * (1 - down); M.at.y = y; M.air = down < 0.98; M.ribs = 0; W.stun = 0.5 * smooth(1.6, 2.2, t) * smooth(3.4, 2.8, t); W.lids = smooth(1, 2.8, t); M.likeness.show = down; M.likeness.size = max(1, 1 + 8 * (1 - smooth(1.8, 3.4, t))); if (this.now(2.1)) { this.say('step', M.at); this.coast.ripples?.push(M.at.x, M.at.z, 0.05, 0.6); }
-    const sea = this.tide.dawnYaw ?? 0, going = smooth(S.looks, S.looks + 0.8, t); W.look = going < 0.5 ? P : null; M.face += turn((going > 0.3 ? sea : atan2(P.x - M.at.x, P.z - M.at.z)) - M.face) * (1 - exp(-3 * dt)); if (going > 0.3) { W.lean = 0.2; M.at.x += sin(M.face) * S.walks * going * dt; M.at.z += cos(M.face) * S.walks * going * dt; }
+    const { toDawn } = this.tide, sea = atan2(toDawn.x, toDawn.z), going = smooth(S.looks, S.looks + 0.8, t); W.look = going < 0.5 ? P : null; M.face += turn((going > 0.3 ? sea : atan2(P.x - M.at.x, P.z - M.at.z)) - M.face) * (1 - exp(-3 * dt)); if (going > 0.3) { W.lean = 0.2; M.at.x += sin(M.face) * S.walks * going * dt; M.at.z += cos(M.face) * S.walks * going * dt; }
     for (const s of this.selves.list) { const at = 1.0 + 0.12 * s.i, go = max(0, t - at); s.side += (1 - s.side) * (1 - exp(-1.5 * dt)); s.show = min(1, s.show + dt) * smooth(S.time, S.time - 1.5, t); s.at.y += (this.y0 - s.at.y) * (1 - exp(-1.1 * dt)); s.lean = 0.2 * clamp(go); s.face += turn(sea - s.face) * (1 - exp(-1.5 * dt)); s.at.x += sin(sea) * S.walks * clamp(go * 0.5) * dt; s.at.z += cos(sea) * S.walks * clamp(go * 0.5) * dt; }
-    if (t > 2.2) this.sea.show(false); if (t > 1.9) this.inner.go(this, 0, 0); this.tide.back?.(smooth(S.back, S.time, t));
+    if (t > 2.2) this.sea.show(false); if (t > 1.9) this.inner.go(this, 0, 0); this.tide.back(smooth(S.back, S.time, t));
   },
 };
 

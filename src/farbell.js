@@ -106,7 +106,7 @@ export class Farbell {
 
   // ---------------------------------------------------------------- the fight
   update(dt, player) {
-    const P = player.position, M = this.model, W = M.want; this.dt = dt; this.t += dt; this.was = this.st; this.st += dt; this.hurtT -= dt; this.P = P; this.player = player; this.body ||= { radius: player.cfg.radius, height: player.cfg.height };
+    const P = player.position, M = this.model, W = M.want; this.dt = dt; this.t += dt; if (this.tide.t < this.tide.long + 1) this.tide.at(min(this.tide.long + 1, this.tide.t + dt)); this.was = this.st; this.st += dt; this.hurtT -= dt; this.P = P; this.player = player; this.body ||= { radius: player.cfg.radius, height: player.cfg.height };
     this.floats = P.y - this.y0; Object.assign(W, { lean: 0, low: 0, spread: 0, gather: 0, lids: 1, stun: 0, pale: 0, dim: 0, look: P }); M.ribs = 0; M.likeness.size += (this.def.skills.look.size - M.likeness.size) * (1 - exp(-3 * dt)); this.open = this.brakes = this.onHeart = false; this.pull = 0;
     Object.assign(this.to3, REST3); if (!this.dead && this.crossing(P)) this.go('meet');
     this[this.state](dt, P); this.flying(dt); this.waves.update(dt, P, this.body, this.caught, this.passing); this.stand(dt, P); M.update(dt); this.selves.update(dt); if (this.part > 2 || this.state === 'stands') this.bell(dt); this.nearest(P); this.look(dt);
@@ -118,7 +118,7 @@ export class Farbell {
   next() { this.go('rest'); }
   // it walks in from the dawn, and only then looks up
   comes(dt, P) {
-    const S = this.def.skills.rest, T = this.tide.walks ?? 0, M = this.model; this.tide.walkIn?.(this.st); M.want.look = this.st < T ? null : P; M.likeness.size = max(M.likeness.size, 9 * smooth(T + 0.5, T - 1, this.st));
+    const S = this.def.skills.rest, T = this.tide.walks ?? 0, M = this.model; if (this.st <= T + dt) this.tide.walkIn(this.st); M.want.look = this.st < T ? null : P;
     if (this.st >= T) this.square(dt, P, 6); if (this.st > T + S.start) this.next();
   }
 
@@ -170,7 +170,7 @@ export class Farbell {
   // ---------------------------------------------------------------- the crowd
   // the past selves, lying out on the sea floor till they are called. `side`: -1 its, 0 nobody's, 1 the jelly's
   crowd() {
-    this.selves.list.forEach((s, i) => { const a = (i + 0.5) / MOST * PI * 2; Object.assign(s, { i, show: 0, down: 0, side: 0, hot: 0, wrong: 0, lean: 0, low: 0, out: false, home: a, go: null }); s.at.set(sin(a) * (ARENA + 0.22), this.y0, cos(a) * (ARENA + 0.22)); s.face = a + PI; });
+    this.selves.list.forEach((s, i) => { const a = (i + 0.5) / MOST * PI * 2; Object.assign(s, { i, show: 0, down: 0, side: 0, to: 0, was: null, shoots: 0, hot: 0, wrong: 0, lean: 0, low: 0, out: false, home: a, go: null }); s.at.set(sin(a) * (ARENA + 0.22), this.y0, cos(a) * (ARENA + 0.22)); s.face = a + PI; });
     this.record.slice(0, MOST).forEach((how, i) => { this.selves.list[(i * 5) % MOST].was = how; });
   }
   get up() { return this.selves.list.filter((s) => !s.out && s.show > 0.5); }
@@ -203,7 +203,7 @@ export class Farbell {
   nearest(P) {
     if (this.dead) { this.pos.set(0, -50, 0); return; } if (this.part < 3) { this.r = 0.055; this.pos.copy(this.at).setY(this.at.y + 0.06); return; }
     let best = 1e9; const put = (x, y, z, r, heart) => { const d = hypot(x - P.x, (y - P.y - 0.04) * 0.7, z - P.z) - r; if (d < best) { best = d; this.pos.set(x, y, z); this.r = r; this.onHeart = heart; } };
-    this.heart(_c); if (this.state !== 'swallow') { for (const f of this.sea.feet) for (const k of [0, 0.35]) put(this.sea.uniforms.uAt.value.x + f.x * (1 - 0.3 * k), this.y0 + 0.06 + 0.6 * k, this.sea.uniforms.uAt.value.z + f.z * (1 - 0.3 * k), 0.06, false); put(0, this.y0 + 0.12, 0, 0.18, false); } if (this.S3.low > 0.5 || this.state === 'swallow') { best -= 0.35; put(_c.x, _c.y, _c.z, 0.1, true); }
+    this.heart(_c); if (this.state !== 'swallow') { for (const f of this.sea.feet) for (const k of [0, 0.35]) put(this.sea.uniforms.uAt.value.x + f.x * (1 - 0.3 * k), this.y0 + 0.06 + 0.6 * k, this.sea.uniforms.uAt.value.z + f.z * (1 - 0.3 * k), 0.06, false); put(0, this.y0 + 0.12, 0, 0.18, false); } if (this.S3.low > 0.5 || this.state === 'swallow') { best += 0.35; put(_c.x, _c.y, _c.z, 0.1, true); }
   }
   // the eye: close and low for the duel, back and up under the bell; and it comes round till what matters stands before the jelly
   look(dt) {
@@ -211,8 +211,8 @@ export class Farbell {
     C.toward = juice.calm ? null : far ? (this.mid ||= V()).set(0, this.y0, 0) : this.state === 'among' ? null : this.at; C.turn = LOOK.num('farbell-camera-turn', 1.2);
   }
 
-  warm() { this.warmed = [this.mark('disc', 0, 0.4, { r: 0.1 }), this.mark('strip', 0, 0.4, { width: 0.1, len: 0.3 }), this.mark('wedge', 0, 0.4, { r: 0.1, half: 1 })]; this.model.awake(); this.sea.show(true); this.inner.go(this, 1, 0); for (const s of this.selves.list) s.show = 1; this.selves.update(0); }
-  dispose() { this.clearWarnings(); for (const s of this.shots) this.fx.free(s.m); this.shots.length = 0; this.waves.dispose?.(); for (const s of this.selves.list) s.show = 0; this.selves.update(0); this.sea.show(false); this.inner.go(this, 0, 0); this.model.sleep(); this.tide.mirror?.uSlide?.value.set?.(0, 0); }
+  warm() { this.tide.warm(); this.warmed = [this.mark('disc', 0, 0.4, { r: 0.1 }), this.mark('strip', 0, 0.4, { width: 0.1, len: 0.3 }), this.mark('wedge', 0, 0.4, { r: 0.1, half: 1 })]; this.model.awake(); this.sea.show(true); this.inner.go(this, 1, 0); for (const s of this.selves.list) s.show = 1; this.selves.update(0); }
+  dispose() { this.clearWarnings(); for (const s of this.shots) this.fx.free(s.m); this.shots.length = 0; this.waves.dispose?.(); for (const s of this.selves.list) s.show = 0; this.selves.update(0); this.sea.show(false); this.inner.go(this, 0, 0); this.model.sleep(); this.tide.mirror.uDraw.value = 0; this.tide.cool(); }
 }
 // a flat shape 1 m across its middle; a ring's own middle is `inner` of the way out
 function flatShape(shape, inner, half) {

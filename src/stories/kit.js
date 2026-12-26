@@ -996,7 +996,7 @@ export function startBell(name, { x = 0, z = 0.9, d = 0.7, part = BELL_PART[name
 Object.assign(EVERY_ATTACK.coast ||= {}, {
   // the Boss, the Farbell (farbell.js; checked by coast/farbell-every-attack-warns). What it throws is Shots, by itself and from the crowd
   farbell: Object.fromEntries(['volley', 'skip', 'drop', 'lash', 'rank', 'among', 'toll', 'drowned', 'undertow', 'longwave', 'swallow'].map((name) => [name, { is: name === 'volley' || name === 'among' ? 'shot' : 'volume', start: () => startBell(name) }])),
-};
+});
 // the test jungle's own Elites (src/jungle.js; checked by veilcrane/every-attack-warns and lampback/every-attack-warns)
 EVERY_ATTACK.jungle = { veilcrane: Object.fromEntries(ELITE_ATTACKS.veilcrane.map((name) => [name, { is: 'volume', start: () => startCrane(name) }])),
   lampback: Object.fromEntries(ELITE_ATTACKS.lampback.map((name) => [name, { is: 'volume', start: () => startLamp(name) }])),
