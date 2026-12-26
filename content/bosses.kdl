@@ -323,7 +323,11 @@ boss "stillclaw" name="The Stillclaw" icon="🦀" hp=1400 contact=0 test=#true t
 boss "farbell" name="The Farbell" icon="🔔" hp=1400 contact=0 test=#true tip="It does what you do. Look down: the wet sand shows you where it is." proof="coast/farbell-meets-you-over-the-light" {
     // it stands `start` s before the first attack. Between two attacks it is across the Well from the jelly for `one`, `two` or `three` s (by part), as far out as the jelly but `near`..`far` m, `speed` m/s at most.
     // In the last part it winds up `quicker` times as long (half of that sooner in the second)
-    rest    start=1.0 one=1.3 two=1.0 three=0.9 near=0.6 far=1.6 speed=0.75 quicker=0.85
+    rest    start=1.0 one=0.75 two=0.5 three=0.9 near=0.6 far=1.6 speed=0.75 quicker=0.85
+    // how often an attack is followed by the one that belongs to it with no rest between, in the first part and the second; and `more`: how often in the second a third comes after that
+    pairs   one=0.6 two=0.85 more=0.45
+    // its great arms: `watch` of them stand at the edge between strikes, about `tall` m; and at least `growl` s between two growls under the floor
+    arms    watch=2 tall=1.25 growl=7
     // how much more a hit does: while it lies Stunned, while it brakes, on its heart
     soft    stun=0.6 brake=0.3 heart=0.5
     // what it throws takes after the jelly's own Element: Fire's hits bite `bites` times more, `apart` s apart; Ice's slow it by `slow` for `chill` s
@@ -336,20 +340,26 @@ boss "farbell" name="The Farbell" icon="🔔" hp=1400 contact=0 test=#true tip="
     swim    distance=0.8 pitch=0.05 ahead=0.4 rise=0.12 wide=6
     // jump within `near` m of the Well's middle and it jumps too: they meet after `leaps` s, and it lies Stunned for `stun` s; not `again` for so long
     meet    near=0.34 leaps=0.32 stun=2.0 again=9
-    // Volley: `shots` Shots, `gap` s apart, `speed` m/s, `size` m round, as far as `reach` m
-    volley  windup=0.6 shots=3 gap=0.3 speed=1.9 size=0.026 reach=5 dmg=5 knock=0.5 rest=0.5
+    // Volley: an arm `wide` m to each side of the jelly throws a Shot, then it throws `fan` itself, `apart` rad between two of them; `gap` s from throw to throw, `speed` m/s, `size` m round, as far as `reach` m
+    volley  windup=0.8 gap=0.42 fan=3 apart=0.24 wide=0.95 speed=2.3 size=0.034 reach=5 dmg=6 knock=0.7 rest=0.4
     // Skip: down a lane `width` m wide, `reach` m at most, at `speed` m/s; it stops following `lock` s before, and brakes over the last `slide` m. In the second part it goes again, wound up `again` times as long
-    skip    windup=0.5 lock=0.36 width=0.22 reach=2.5 height=0.16 speed=3.0 slide=0.55 again=0.9 dmg=8 knock=1.2 rest=0.45
+    skip    windup=0.55 lock=0.36 width=0.28 reach=2.5 height=0.16 speed=3.2 slide=0.55 again=0.85 wash=0.07 dmg=9 knock=1.3 rest=0.4
+    // and where it stops an arm comes down along a strip `width` m wide and `reach` m long, `windup` s after it began to brake
+    slap    windup=0.7 width=0.19 reach=0.85 wash=0.08 dmg=9 knock=1.3
     // Drop: it crouches `crouch` s, is up `high` m in `rises` s, hunts for `hunts` s; the circle shows for `windup` s. A ring runs on to `ring` m: hop it
-    drop    crouch=0.4 rises=0.35 hunts=0.35 windup=0.8 high=2.6 radius=0.27 ring=0.6 ringSpeed=0.85 ringHeight=0.05 ringDmg=4 ringKnock=0.5 dmg=9 knock=1.4 rest=0.7
-    // Lash: `half` rad to each side, `reach` m out, `height` m high, each stroke `swings` s; the second and third are wound up `next` s. It comes on at `steps` m/s between them
-    lash    windup=0.5 next=0.42 swings=0.16 reach=0.65 half=1.4 height=0.075 steps=0.5 dmg=5 lastDmg=7 knock=0.9 rest=0.55
+    drop    crouch=0.4 rises=0.35 hunts=0.3 windup=0.8 high=2.6 radius=0.28 ring=0.6 wash=0.1 ringSpeed=0.85 ringHeight=0.05 ringDmg=4 ringKnock=0.5 dmg=10 knock=1.4 rest=0.55
+    // Lash: a great arm at its side goes over the ground, `half` rad to each side and `reach` m out, in `swings` s; the second and the third (one from each side at once) are wound up `next` s. It comes on at `steps` m/s between them
+    lash    windup=0.7 next=0.58 swings=0.26 reach=0.95 half=1.2 steps=0.7 wash=0.07 dmg=7 lastDmg=9 knock=1.2 rest=0.5
+    // Grasp: `count` arms (`more` in the second part) `apart` s apart, each in a circle `radius` m round `lead` s ahead of where the jelly is going, shut `windup` s after it shows. The last stands there for `stays` s more
+    grasp   windup=0.85 count=3 more=4 apart=0.42 lead=0.28 radius=0.16 long=0.62 stays=6 wash=0.1 dmg=8 knock=1.2 rest=0.6
     // the others stand up `at` this much of its Health. No more than `most` stand with the jelly at once
     call    at=0.65 time=4.0 most=3
-    // Rank: `forms` s to line up, then the Warning; the line walks at `speed` m/s and hits `deep` m before and behind it
-    rank    forms=1.3 windup=1.4 speed=0.85 deep=0.05 height=0.13 gather=0.7 wash=0.1 dmg=8 knock=1.2
+    // Rank: `forms` s to line up, then the Warning; the line walks at `speed` m/s, hits `deep` m before it, and is dragged by arms `behind` m behind it
+    rank    forms=1.3 windup=1.4 speed=0.85 deep=0.05 behind=0.14 height=0.3 gather=0.7 wash=0.025 dmg=9 knock=1.4
     // Among them: `most` of them in a circle `ring` m round, going round at `round` rad/s, for `time` s at most; from `first` s on, every `every` s, `count` of them throw. One of them has `hp` of its Health
     among   first=1.3 time=13 most=9 ring=1.15 round=0.14 every=1.5 count=2 windup=0.75 speed=1.6 size=0.024 reach=4 dmg=5 knock=0.5 hp=0.03 stun=2.0
+    // and when a wrong one is struck, an arm beside it swipes at the jelly, as the Lash does; not `again` for so long
+    swipe   windup=0.7 again=2.8 swings=0.24 reach=0.85 half=0.85 wash=0.07 dmg=7 knock=1.1
     // its reflection stands up `at` this much of its Health
     stands  at=0.3 time=5.6
     // Toll: one ring from the Well (`edge` m) over the whole flat, then `falls` circles, `apart` s apart, the first `then` s after it; what falls on them lands `windup` s after they show

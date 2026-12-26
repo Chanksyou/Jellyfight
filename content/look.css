@@ -1451,6 +1451,8 @@
   --farbell-horn: #2a2230;       --farbell-abyss: #0a0c18;       --farbell-size: 1.55;          /* its claws and the smoke in its glass; the dark of the great one under the floor; how many times the size of the jelly it is */
   --farbell-likeness-size: 2.15;  --farbell-likeness-look: 0.84 2.1 1.3 1.2;   /* the great one: how big (on top of what the fight says); how solid, how light its edges, how bright its embers smolder, and burn at a Tell */
   --farbell-pale: #b4c0d4;       --farbell-selves: 1.7 0.5 0.9 0.9;   /* the past selves; how bright, how solid, the thread of whose they are, the light in their eyes */
+  /* its great arms (farbell-arms.js): the dark of them and their skin where it is worn thin; the light on that, the dawn on their rims, the ember in them, how much they glisten; the water they break, in the shade and lit */
+  --farbell-arm-dark: #0b1020;  --farbell-arm-skin: #4a4458;  --farbell-arm-look: 1 1 1 1;  --farbell-arm-water: #587482;  --farbell-arm-water-lit: #c8d8dc;
   /* the sea gone out, for its fight (farbell-tide.js) */
   --farbell-tide: 3;                       /* s the arrival takes: the jelly is carried, then it has control again */
   --farbell-wall-look: 2.75 6 0.95 0.4;    /* the sea standing back: how high (m), how far out (m), how much light comes through it, how bright the drowned in it are */

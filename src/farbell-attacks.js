@@ -1,46 +1,137 @@
 // What the Farbell does in the first two parts of its fight (farbell.js): the duel, and the others choosing. Numbers: content/bosses.kdl.
 // Each is a state of its own, stepped with (dt, P): `st` is how long it has gone on, `A` its own scratch, `now(t)` true on the one frame that passes `t`. Every one of them fills its ribs first.
+// What it calls up out of the floor are its great arms (farbell-arms.js). Each blow of one is a `strike`, with a Warning of its own, and goes on by itself whatever the soldier does meanwhile:
+//   sweep   low over the floor, across a wedge. slap   straight down along a strip. grab   up in the middle of a circle, and shut. hand   five of them round the Drop's circle. fling   a Shot, thrown from its end
 import * as THREE from 'three';
-import { laneHits, arcHits, blastHits } from './vfx.js';
+import { laneHits, blastHits } from './vfx.js';
 import { ARENA } from './farbell-tide.js';
 import { LOOK } from './look.js';
 import { juice } from './juice.js';
 
-const { sin, cos, hypot, max, min, exp, atan2, floor, abs, sqrt, PI } = Math, clamp = (x) => max(0, min(1, x)), smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
+const { sin, cos, hypot, max, min, exp, atan2, floor, abs, sqrt, PI } = Math, TAU = PI * 2, clamp = (x) => max(0, min(1, x)), smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 const V = () => new THREE.Vector3(), _a = V(), _b = V(), _c = V(), turn = (a) => atan2(sin(a), cos(a));
+const few = (n) => (juice.calm ? Math.ceil(n / 3) : n);      // (Reduce effects: a third of the drops)
+const UP = PI / 2, SPRAY = ['#b9cfd8', '#7e98a8', '#dfeaee'], FOLLOWS = { skip: 'lash', lash: 'grasp', grasp: 'skip', volley: 'skip', drop: 'lash', rank: 'grasp' };      // (which attack comes right after which, with no rest between)
 export const PLACES = 14;                                          // places in the Rank, one of them empty
 
 export const ATTACKS = {
   // how far it is from (x, z) along `yaw` to the flat's edge
   chord(x, z, yaw) { const dx = sin(yaw), dz = cos(yaw), b = x * dx + z * dz, r = ARENA - 0.08; return max(0.2, -b + sqrt(max(0, b * b - x * x - z * z + r * r))); },
 
-  // Three Shots, each at where the jelly is as it leaves. In the second part two of its own throw one more each
+  // ---------------------------------------------------------------- the arms
+  armsAwake() {
+    this.strikes = []; this.chain = 0; this.growls = 5; this.angered = -9; this.watchers = [0, 0, 0]; this.arms.clear(); this.arms.floor = this.y0;
+    this.arms.slapped = (a, x, z, v, j) => { if (this.t - (a.slapT ?? -9) < 0.03) return; a.slapT = this.t; this.coast.ripples?.push(x, z, 0.05, min(1.2, v * 0.05)); this.fx.burst(_c.set(x, this.y0 + 0.01, z), SPRAY, few(2), 0.005, 0.35, this.y0); };
+  },
+  // an arm for (x, z): one that is not out, or whichever can best be spared
+  arm(x, z, long) { return this.arms.take(x, z, long) || (this.arms.all.reduce((b, a) => { const w = (q) => (q.going ? q.out : q.idle ? 1 + q.out : 9); return w(a) < w(b) ? a : b; }).hide(), this.arms.take(x, z, long)); },
+  // one blow of a great arm at (x, z): `T` s of Warning, then it lands. more: S (its numbers: dmg, knock…), what, yaw, long, and what its kind asks for
+  strike(kind, x, z, more) { const q = { kind, x, z, t: 0, was: 0, yaw: 0, w: null, arm: null, hits: false, ...more }; if (kind !== 'hand') q.arm = this.arm(x, z, q.long); this.strikes.push(q); return q; },
+  busy() { return this.strikes.some((q) => q.t < q.T + (q.swing || 0)); },
+  passes(q, t) { return q.t >= t && q.was < t; },
+  callOff() { for (const q of this.strikes) { q.w = this.unmark(q.w); q.arm?.sink(); for (const a of q.arms || []) a.sink(); } this.strikes.length = 0; for (const p of this.arms.pools) if (p.bow) p.on = false; for (const a of this.arms.all) if (a.on && !a.going) a.sink(); },
+  // it comes through the floor: the water it stood under flies up
+  through(a, big = 1) { a.breaks(); this.say('break', a.at, min(1, 0.7 * big)); this.shake('break', 0.12 * big); this.coast.ripples?.push(a.at.x, a.at.z, 0.09, 1.3 * big); this.coast.weave?.pulse(a.at.x, a.at.z, 0.5 * big); this.fx.burst(_c.copy(a.at).setY(this.y0 + 0.03), SPRAY, few(Math.round(12 * big)), 0.006, 0.75, this.y0); },
+  letGo(a) { if (!a?.on || a.going) return; a.sink(); this.say('sinks', a.at, 0.5); this.coast.ripples?.push(a.at.x, a.at.z, 0.06, 0.8); },
+  // one of them has the jelly: thrown the way it was going, and the water it brought goes over everything
+  lands(q, x, z, launch = 0.08) {
+    if (!this.struck(q.dmg ?? q.S.dmg, _b.set(x, this.y0, z), q.S.knock, q.what, launch, 0.35)) return; const P = this.P; this.arms.pool(P.x, P.z, 0.055, null, 1); juice.feel('launched');
+    const dx = P.x - x, dz = P.z - z, l = hypot(dx, dz) || 1; for (let i = 1; i < 4; i++) this.fx.burst(_c.set(P.x + dx / l * 0.07 * i, P.y + 0.05 * i, P.z + dz / l * 0.07 * i), SPRAY, few(7), 0.007 - 0.001 * i, 0.55, this.y0);
+  },
+  strikesOn(dt, P) {
+    const A = this.arms; if (this.part > 2 && !A.holder.visible && !this.strikes.length) return; const off = this.dead || this.changing || this.state === 'meet' || this.state === 'found'; if (off && (this.strikes.length || A.all.some((a) => a.on && !a.going))) this.callOff();
+    for (const q of this.strikes) { q.was = q.t; q.t += dt; q.hits = false; this[q.kind](q, dt, P); } this.watches(dt, P, off); this.arms.update(dt, this.fx);
+    // (what is hit: what the arm touches, now that it has moved, inside what was marked)
+    for (const q of this.strikes) if (q.hits && within(q.w, P.x, P.z, this.body.radius) && q.arm.touches(P, this.body, _a)) { const go = q.dir || 0; this.lands(q, P.x - (cos(q.at) * go + 0.35 * sin(q.at)) * 0.2, P.z - (-sin(q.at) * go + 0.35 * cos(q.at)) * 0.2); }
+    for (let i = this.strikes.length - 1; i >= 0; i--) if (this.strikes[i].over) this.strikes.splice(i, 1);
+  },
+  // Out of a blister of water, up and back over its shoulder; then down on one side of the wedge, and all the way across it, its end last
+  sweep(q, dt, P) {
+    const { arm: a, T, S, dir } = q, t = q.t, up = T * 0.34, k = clamp((t - T) / q.swing), first = q.yaw - dir * (q.half + 0.1); const m = q.mate, off = q.off || 0; if (m) q.w = m.w; else q.w ||= this.mark('wedge', q.mx ?? q.x, q.mz ?? q.z, { r: q.reach, half: q.half + abs(off), height: 0.12, yaw: q.yaw - off, wash: S.wash });
+    if (t < T * 0.45 && m) q.yaw = m.yaw - m.off + off; else if (t < T * 0.45) { q.yaw += max(-2 * dt, min(2 * dt, turn(atan2(P.x - q.x, P.z - q.z) + off - q.yaw))); q.w.turn(q.yaw - off); } q.w?.set(t / T);
+    if (t < up) { a.swell = smooth(0, up, t); a.heat = a.swell; return; } a.heat = t < T ? smooth(up, T, t) : 1 - 0.6 * k; if (this.passes(q, up)) this.through(a);
+    if (t < T - 0.11) { a.quick = 24; a.stir = 0.15; a.pose(first - dir * 0.3, UP - 0.1, UP + 0.45, UP - 0.75, -dir * 0.6); return; }
+    a.quick = 46; a.stir = 0.02; a.roll = dir * 0.8; const go = k * k * (3 - 2 * k); q.at = first + dir * (2 * q.half + 0.45) * go; a.pose(q.at, 0.34, -0.1, -0.12); if (t < T) return;
+    if (this.passes(q, T)) { this.say('swing', a.at, min(1, q.reach)); this.shake('swing', 0.14); } q.hits = t < T + q.swing + 0.14; q.w?.fade(1 - smooth(0.3, 1, k)); const r = q.reach * 0.85, u = q.at - dir * 0.35; if (k < 1 && Math.random() < dt * 60) { this.coast.ripples?.push(q.x + sin(u) * r, q.z + cos(u) * r, 0.05, 0.9); this.fx.burst(_c.set(q.x + sin(u) * r, this.y0 + 0.02, q.z + cos(u) * r), SPRAY, few(3), 0.005, 0.5, this.y0); }
+    if (!q.hits) { q.w = this.unmark(q.w); a.roll = 0; this.letGo(a); q.over = true; }
+  },
+  // Straight up, held, trembling; then all of it down along the strip at once
+  slap(q) {
+    const { arm: a, T, S } = q, t = q.t, up = T * 0.36; if (!q.w && t < T) q.w = this.mark('strip', q.x, q.z, { width: S.width, len: q.reach, height: 0.12, yaw: q.yaw, wash: S.wash }); q.w?.set(t / T);
+    if (t < up) { a.swell = a.heat = smooth(0, up, t); return; } a.heat = t < T ? smooth(up, T, t) : max(0, 1 - 3 * (t - T)); if (this.passes(q, up)) this.through(a);
+    if (t < T - 0.15) { a.quick = 22; a.stir = 0.12; a.pose(q.yaw, UP + 0.05, UP + 0.4, UP - 0.7); return; } a.quick = 44; a.stir = 0.01; a.pose(q.yaw, 0.32, -0.12, -0.14); if (this.passes(q, T - 0.15)) this.say('swing', a.at, 0.8);
+    if (this.passes(q, T)) {
+      const dx = sin(q.yaw), dz = cos(q.yaw); q.w = this.unmark(q.w); this.say('slam', { x: q.x + dx * q.reach * 0.6, z: q.z + dz * q.reach * 0.6 }, 1); this.shake('slam', 0.36); for (const k of [0.4, 0.9]) { const x = q.x + dx * q.reach * k, z = q.z + dz * q.reach * k; this.arms.pool(x, z, 0.09, null, 1.1); this.coast.ripples?.push(x, z, 0.09, 1.4); this.fx.burst(_c.set(x, this.y0 + 0.02, z), SPRAY, few(9), 0.006, 0.8, this.y0); } this.coast.weave?.pulse(q.x + dx * 0.5, q.z + dz * 0.5, 0.8);
+      if (laneHits(_a.set(q.x, this.y0, q.z), _b.set(dx, 0, dz), q.reach, S.width, 0.12, this.P, this.body)) { const P = this.P, on = (P.x - q.x) * dz - (P.z - q.z) * dx > 0 ? 1 : -1; this.lands(q, P.x - (dz * on + dx * 0.4) * 0.2, P.z - (-dx * on + dz * 0.4) * 0.2, 0.12); }
+    }
+    if (t > T + 0.4) { this.letGo(a); q.over = true; }
+  },
+  // Up through the middle of the circle, spread open; and it shuts. `stays`: it is left standing there so many seconds, and has to be gone round
+  grab(q) {
+    const { arm: a, T, S } = q, t = q.t, up = T * 0.6; if (!q.w && t < T) { q.w = this.mark('disc', q.x, q.z, { r: S.radius, height: S.radius, wash: S.wash }); this.say('grasp', q, T); } q.w?.set(t / T);
+    if (t < up) { a.swell = a.heat = smooth(0, up, t); return; } a.heat = t < T ? 1 : max(0.1, 1 - 2 * (t - T)); if (this.passes(q, up)) { a.pose(q.yaw, UP, UP + 0.3, UP + 1.0); this.through(a, 0.8); } if (t < T - 0.05) { a.quick = 30; a.stir = 0.2; return; }
+    if (t < T + 0.45) { a.quick = 48; a.stir = 0.02; a.pose(q.yaw, UP - 0.25, 0.0, -3.4, 0.8); } if (this.passes(q, T)) { q.w = this.unmark(q.w); this.thud(q.x, q.z, 1.1); this.shake('grasp', 0.22); if (blastHits(_a.set(q.x, this.y0, q.z), S.radius, this.P, this.body)) this.lands(q, q.x, q.z, 0.14); }
+    if (t < T + 0.45) return; if (q.stays) { a.solid = q.stays; a.quick = 9; a.stir = 0.4; a.pose(q.yaw, UP, UP - 0.1, 0.3); } else this.letGo(a); q.over = true;
+  },
+  // Five of them round the circle: up, over whoever stands in it, and shut like a hand as it comes down
+  hand(q) {
+    const { T, S } = q, t = q.t, n = 5; if (!q.arms) { q.arms = []; q.turn = Math.random() * TAU; for (let i = 0; i < n; i++) { const w = q.turn + i / n * TAU, r = S.radius + 0.08; q.arms.push(this.arm(q.x + sin(w) * r, q.z + cos(w) * r, 0.6)); } this.say('grasp', q, T); }
+    q.arms.forEach((a, i) => { const at = T * 0.22 + i * 0.035, yaw = q.turn + i / n * TAU + PI; if (t < at) { a.swell = a.heat = smooth(0, at, t); return; } if (this.passes(q, at)) { a.pose(yaw, UP, UP + 0.2, UP + 0.2); this.through(a, 0.55); } a.heat = t < T ? smooth(at, T, t) : max(0, 1 - 2 * (t - T));
+      if (t < T - 0.13) { const k = smooth(at, T - 0.13, t); a.quick = 24; a.stir = 0.18; a.pose(yaw, UP + 0.12, UP + 0.1 - 0.3 * k, 0.5 - 0.8 * k); } else if (t < T + 0.35) { a.quick = 44; a.stir = 0.02; a.pose(yaw, UP - 0.35, 0.1, -1.9, 0.5); } else { a.quick = 16; a.pose(yaw, UP, UP + 0.2, UP - 0.3); if (t > T + 0.45 + i * 0.07) this.letGo(a); } });
+    q.over = t > T + 0.8;
+  },
+  // Bent far back, its end alight; and over: a Shot leaves the end of it
+  fling(q, dt, P) {
+    const { arm: a, T, S } = q, t = q.t, up = T * 0.34; if (t < up) { a.swell = a.heat = smooth(0, up, t); return; } a.heat = t < T ? smooth(up, T, t) : max(0, 1 - 4 * (t - T)); if (this.passes(q, up)) { a.pose(q.yaw, UP, UP, UP); this.through(a, 0.8); }
+    if (t < T) q.yaw = atan2(P.x - q.x, P.z - q.z); if (t < T - 0.07) { a.quick = 24; a.stir = 0.1; a.pose(q.yaw, UP + 0.1, UP + 0.8, UP + 1.9); } else { a.quick = 42; a.stir = 0.03; a.pose(q.yaw, UP - 0.15, 0.75, -0.3); }
+    if (this.passes(q, T)) { this.say('swing', a.at, 0.7); this.shoot(a.tip(_c).clone(), S, q.what); this.shake('shot', 0.08); } if (t > T + 0.4) { this.letGo(a); q.over = true; }
+  },
+  // Between strikes: out at the edge, behind it, one or two stand and feel about, close on nothing, tremble; and the one a grasp left standing does. And now and then something under the floor is heard
+  watches(dt, P, off) {
+    const S = this.skill('arms'), A = this.arms, many = off || this.part > 2 || this.state === 'comes' || this.state === 'drop' || this.state === 'rank' ? 0 : this.state === 'grasp' ? 1 : S.watch; let n = 0;
+    for (const a of A.all) {
+      if (!a.on || a.going) continue; if (a.solid > 0) { const d = hypot(P.x - a.at.x, P.z - a.at.z) || 1e-3, by = a.r[0] + this.body.radius + 0.01 - d; if (by > 0 && P.y < this.y0 + a.long * 0.6) { P.x += (P.x - a.at.x) / d * by; P.z += (P.z - a.at.z) / d * by; } a.heat = 0.25 + 0.2 * sin(a.t * 1.7); feels(a, P, 0.9); if ((a.solid -= dt) <= 0) this.letGo(a); continue; }
+      if (!a.idle) continue; n++; const I = a.idle; I.t += dt; if (n > many || I.t > I.long) { this.letGo(a); continue; } if (I.t < I.up) { a.swell = smooth(0, I.up, I.t); continue; } if (I.t - dt < I.up) { a.breaks(); this.coast.ripples?.push(a.at.x, a.at.z, 0.08, 1); } a.heat = this.strikes.length ? 0.55 : 0.18; feels(a, P, 1);
+    }
+    if (n < many) for (let i = 0; i < many; i++) if ((this.watchers[i] -= dt) <= 0) { this.watchers[i] = 1.2 + 2.5 * Math.random(); const w = atan2(this.at.x - P.x, this.at.z - P.z) + (n % 2 ? 1 : -1) * (0.3 + 0.55 * Math.random()), r = ARENA + 0.16 + 0.2 * Math.random(), a = A.take(sin(w) * r, cos(w) * r, S.tall * (0.8 + 0.3 * Math.random())); if (a) { a.quick = 8; a.stir = 0.45; a.idle = { t: 0, up: 0.7, long: 5 + 5 * Math.random() }; a.pose(atan2(P.x - a.at.x, P.z - a.at.z), UP - 0.05, UP + 0.35, UP - 1.1, i ? 0.6 : -0.6); } break; }
+    if (this.state !== 'rest' || this.part > 2 || this.strikes.length) this.growls = max(this.growls, 0.4); else if ((this.growls -= dt) <= 0) { this.growls = S.growl * (1 + 0.7 * Math.random()); this.say('growl', this.at, 0.6 + 0.4 * Math.random()); }
+  },
+  // A string of attacks is made up as the first of it is picked, and a breath under the floor says so
+  plan(what) { const S = this.skill('pairs'); this.chain = this.part < 3 && FOLLOWS[what] && Math.random() < (this.part > 1 ? S.two : S.one) ? (this.part > 1 && Math.random() < S.more ? 2 : 1) : 0; if (this.chain) this.say('rage', this.at, 1); },
+  follow() { const n = this.part < 3 && this.chain > 0 && FOLLOWS[this.state]; if (!n) return null; this.chain--; return this.note(n); },
+
+  // Three throws: an arm on one side of the jelly, an arm on the other, and then its own, three Shots in a fan. Each is at where the jelly is as it leaves
   volley(dt, P) {
-    const S = this.skill('volley'), M = this.model, T = this.wind(S), t = this.st - T; if (this.was === 0) { this.say('ribs', this.at, T); this.A.own = this.its.filter((s) => hypot(s.at.x - P.x, s.at.z - P.z) < 4).slice(0, 2); }
-    this.grounded(dt); this.square(dt, P, 7); const k = clamp(this.st / T); for (const s of this.A.own) { s.shoots = 1; s.hot = t < S.gap * S.shots ? k : max(0, s.hot - 4 * dt); }
-    if (t < 0) { M.ribs = k; M.want.gather = 0.8 * smooth(0.25, 1, k); M.want.lean = -0.35 * smooth(0.3, 0.9, k); return; }
-    M.ribs = clamp(1 - t / (S.gap * S.shots)); const u = t / S.gap; if (u < S.shots) { M.throwing(clamp((u - floor(u)) * 2)); M.want.lean = 0.5 * exp(-5 * (u - floor(u))); }
-    for (let i = 0; i < S.shots; i++) if (this.now(T + i * S.gap)) { _a.set(this.at.x + sin(M.face) * 0.05, this.at.y + 0.08, this.at.z + cos(M.face) * 0.05); this.shoot(_a, S, 'volley'); juice.shake(LOOK.num('farbell-shot-shake', 0.05)); }
-    this.A.own.forEach((s, i) => { if (this.now(T + (i + 0.5) * S.gap)) this.shoot(_a.copy(s.at).setY(s.at.y + 0.08), S, 'volley'); });
-    if (t > S.gap * S.shots + S.rest) { for (const s of this.A.own) s.shoots = 0; this.next(); }
+    const S = this.skill('volley'), A = this.A, M = this.model, T = this.wind(S), t = this.st - T, own = t - 2 * S.gap;
+    if (this.was === 0) { this.say('ribs', this.at, T); const f = atan2(P.x - this.at.x, P.z - this.at.z), side = Math.random() < 0.5 ? 1 : -1; for (let i = 0; i < 2; i++) { const s = i ? -side : side; let x = P.x + cos(f) * s * S.wide - sin(f) * 0.25, z = P.z - sin(f) * s * S.wide - cos(f) * 0.25; const l = hypot(x, z), far = ARENA + 0.1; if (l > far) { x *= far / l; z *= far / l; } this.strike('fling', x, z, { T: T + i * S.gap, S, what: 'volley', long: 0.75 }); } A.thrown = false; }
+    this.grounded(dt); this.square(dt, P, 7); const k = clamp(this.st / (T + 2 * S.gap)); if (own < 0) { M.ribs = k; M.want.gather = 0.8 * smooth(0.25, 1, k); M.want.lean = -0.35 * smooth(0.3, 0.9, k); return; }
+    M.ribs = clamp(1 - own * 3); if (own < 0.35) M.throwing(clamp(own / 0.35)); M.want.lean = 0.6 * exp(-5 * own);
+    if (this.now(T + 2 * S.gap)) { _a.set(this.at.x + sin(M.face) * 0.05, this.at.y + 0.08, this.at.z + cos(M.face) * 0.05); const c = _c.copy(_a).clone(); for (let i = 0; i < S.fan; i++) { const s = this.shoot(c, S, 'volley'), w = (i - (S.fan - 1) / 2) * S.apart, x = s.v.x, z = s.v.z; s.v.x = x * cos(w) + z * sin(w); s.v.z = z * cos(w) - x * sin(w); } this.shake('shot', 0.1); }
+    if (own > S.rest && !this.strikes.length) this.next();
   },
 
-  // One skip over the wet sand, right through where the jelly is. It brakes hard, and turns before it has stopped: the time to hit it. In the second part it goes twice
+  // One skip over the wet sand, right through where the jelly is, and what is under it runs with it like a shark: a wave heaped up before it, two backs breaking the floor beside it. Where it stops an arm comes down. It brakes hard, and turns before it has stopped: the time to hit it. In the second part it goes twice
   skip(dt, P) {
     const S = this.skill('skip'), A = this.A, M = this.model, T = this.wind(S) * (A.again ? S.again : 1), t = this.st, W = M.want;
     if (this.was === 0) this.say('ribs', this.at, T);
     if (!A.gone) {
-      this.grounded(dt); if (t < T - S.lock || !A.w) this.square(dt, P, A.w ? 9 : 99); A.len = min(S.reach, this.chord(this.at.x, this.at.z, M.face)); A.w ||= this.sign('strip', this.at.x, this.at.z, { width: S.width, height: S.height });
+      this.grounded(dt); if (t < T - S.lock || !A.w) this.square(dt, P, A.w ? 9 : 99); A.len = min(S.reach, this.chord(this.at.x, this.at.z, M.face)); A.w ||= this.sign('strip', this.at.x, this.at.z, { width: S.width, height: S.height, wash: S.wash }); this.wakes(A, clamp(t / T) * 0.45);
       A.w.turn(M.face); A.w.move(this.at.x, this.at.z); A.w.size(S.width, A.len); A.w.set(t / T); M.ribs = clamp(t / T); W.lean = -0.9 * smooth(0, 0.75 * T, t); W.low = 0.55 * smooth(0.1 * T, T, t); W.gather = 0.6 * smooth(0.4 * T, T, t); if (t < T) return;
-      A.gone = true; A.v = S.speed; A.d = 0; A.yaw = M.face; A.x = this.at.x; A.z = this.at.z; this.say('leap'); this.thud(A.x, A.z, 0.6);
+      A.gone = true; A.v = S.speed; A.d = 0; A.yaw = M.face; A.x = this.at.x; A.z = this.at.z; this.say('leap'); this.say('surge', this.at, max(0.4, min(0.8, A.len / S.speed + 0.15))); this.shake('surge', 0.2); this.thud(A.x, A.z, 0.8);
     }
-    const slow = A.len - A.d < S.slide || A.v < S.speed; if (slow && !A.skid) { A.skid = true; this.say('skid'); this.shake('skid', 0.12); this.unsign(A.w); }
+    const slow = A.len - A.d < S.slide || A.v < S.speed; if (slow && !A.skid) { A.skid = true; this.say('skid'); this.shake('skid', 0.12); this.unsign(A.w); if (this.part < 2 || A.again) { const B_ = this.skill('slap'), way = atan2(P.x - this.at.x, P.z - this.at.z); this.strike('slap', this.at.x + sin(A.yaw) * 0.2 + cos(way) * 0.14, this.at.z + cos(A.yaw) * 0.2 - sin(way) * 0.14, { T: this.wind(B_), S: B_, what: 'skip', reach: B_.reach, long: B_.reach * 1.06, yaw: way }); } }
     if (slow) A.v = max(0, A.v - S.speed * S.speed / (2 * S.slide) * dt); const go = min(A.len - A.d, A.v * dt); _b.set(sin(A.yaw), 0, cos(A.yaw)); _a.set(A.x, this.y0, A.z).addScaledVector(_b, A.d); A.d += go;
     if (A.v > S.speed * 0.35 && laneHits(_a, _b, go + 0.04, S.width, S.height, P, this.body)) this.struck(S.dmg, _a, S.knock, 'skip', 0.08);
     this.at.x = A.x + _b.x * A.d; this.at.z = A.z + _b.z * A.d; this.at.y = this.y0 + (slow ? 0 : 0.022 * abs(sin(A.d * 9))); M.air = !slow; M.ribs = slow ? 0 : 0.6;
     if ((A.puff = (A.puff ?? 0) - go) <= 0) { A.puff = 0.11; this.coast.ripples?.push(this.at.x, this.at.z, 0.05, 0.9); this.fx.burst(_c.copy(this.at).setY(this.y0 + 0.01), this.spray ||= ['#b9cfd8', '#7e98a8', '#dfeaee'], slow ? 7 : 4, 0.004, slow ? 0.5 : 0.3, this.y0); }
-    if (!slow) { W.lean = 1; W.spread = 0.3; return; } A.on = (A.on || 0) + dt; this.brakes = true; W.lean = -0.8 * smooth(S.rest + 0.3, 0, A.on); W.low = 0.7 * smooth(S.rest + 0.3, 0.1, A.on); W.spread = 0.8 * smooth(S.rest, 0, A.on); this.square(dt, P, 8);
-    if (A.v <= 0 && A.on > S.rest) { if (this.part === 2 && !A.again) { this.go('skip'); this.A.again = true; } else this.next(); }
+    if (!slow) { W.lean = 1; W.spread = 0.3; this.wakes(A, 1); return; } this.wakes(A, clamp(A.v / S.speed)); A.on = (A.on || 0) + dt; this.brakes = true; W.lean = -0.8 * smooth(S.rest + 0.3, 0, A.on); W.low = 0.7 * smooth(S.rest + 0.3, 0.1, A.on); W.spread = 0.8 * smooth(S.rest, 0, A.on); this.square(dt, P, 8);
+    if (A.v <= 0 && A.on > S.rest && !this.busy()) { if (this.part === 2 && !A.again) { this.go('skip'); this.A.again = true; } else this.next(); }
+  },
+
+  // what runs along under it: the wave it heaps up (0..1), and its backs
+  wakes(A, k) {
+    const M = this.model, x = this.at.x, z = this.at.z, dx = sin(M.face), dz = cos(M.face); if (!A.bow) { A.bow = this.arms.pool(x, z, this.skill('skip').width * 0.55); A.backs = [-1, 1].map((s) => { const a = this.arm(x, z, 1.05); a.side_ = s; return a; }); }
+    const yaw = A.gone ? A.yaw : M.face; Object.assign(A.bow, { x: x + dx * 0.05, z: z + dz * 0.05, dx, dz, bow: A.v === 0 ? 0 : max(1e-3, k), on: A.v !== 0 }); for (const a of A.backs) { if (!a.on) continue; a.heat = 0.6 * k; if (k > 0.02) a.swims(x + dx * (0.02 - 0.05 * a.side_) + dz * a.side_ * 0.055, z + dz * (0.02 - 0.05 * a.side_) - dx * a.side_ * 0.055, yaw, k); else if (a.back) a.sink(); }
   },
 
   // Straight up out of sight, and down where the jelly stands: what is under its feet in the wet sand is it, coming. Then a ring runs out
@@ -54,27 +145,32 @@ export const ATTACKS = {
       const e = 1 - exp(-9 * dt); A.x += (P.x - A.x) * e; A.z += (P.z - A.z) * e; const l = hypot(A.x, A.z), R = ARENA - 0.1; if (l > R) { A.x *= R / l; A.z *= R / l; } this.at.x = A.x; this.at.z = A.z; return;
     }
     if (t < hit) {
-      A.w ||= this.sign('disc', A.x, A.z, { r: S.radius, height: S.radius }); const k = (t - falls) / (hit - falls); A.w.set(k); M.air = true; M.ribs = 1; W.low = 0.4; W.look = _c.set(A.x, this.y0, A.z);
+      if (!A.w) { A.w = this.sign('disc', A.x, A.z, { r: S.radius, height: S.radius, wash: S.wash }); this.strike('hand', A.x, A.z, { T: hit - t, S, what: 'drop' }); } const k = (t - falls) / (hit - falls); A.w.set(k); M.air = true; M.ribs = 1; W.low = 0.4; W.look = _c.set(A.x, this.y0, A.z);
       this.at.set(A.x, this.y0 + S.high * (1 - k ** 3), A.z); M.likeness.size = 2 + (this.def.skills.look.size - 2) * k * k; return;
     }
     if (this.now(hit)) {
-      this.unsign(A.w); this.at.y = this.y0; this.thud(A.x, A.z, 1.6); this.say('drop', this.at, 1); this.shake('drop', 0.4); juice.feel('impact-big'); if (blastHits(_a.set(A.x, this.y0, A.z), S.radius, P, this.body)) this.struck(S.dmg, _a, S.knock, 'drop', 0.12); else this.wave(A.x, A.z, S.radius * 0.6, S.ring, S, 'drop');
+      this.unsign(A.w); this.at.y = this.y0; this.thud(A.x, A.z, 1.6); this.say('drop', this.at, 1); this.shake('drop', 0.4); juice.feel('impact-big'); if (blastHits(_a.set(A.x, this.y0, A.z), S.radius, P, this.body)) this.lands({ S, what: 'drop' }, A.x, A.z, 0.12); else this.wave(A.x, A.z, S.radius * 0.6, S.ring, S, 'drop');
     }
     M.air = false; const on = t - hit; this.brakes = on < S.rest; W.low = smooth(S.rest, 0.05, on); W.spread = 0.7 * W.low; if (on > S.rest * 0.4) this.square(dt, P, 5); if (on > S.rest) this.next();
   },
 
-  // All its arms at once, low and very wide: left, right, and then both together. Out, or over the top
+  // It strokes, and what is under it does the same: a great arm comes out of the floor at its side and goes over the ground in front of it. From the left, from the right, and then one from each side at once. Out, or over the top
   lash(dt, P) {
-    const S = this.skill('lash'), A = this.A, M = this.model, T = this.wind(S), W = M.want; A.beat ??= 0; A.t = (A.t ?? 0) + dt; if (this.was === 0) this.say('ribs', this.at, T);
-    this.grounded(dt); const wait = A.beat ? S.next : T, on = A.t - wait;
-    if (on < 0) {
-      const k = clamp(A.t / wait); if (k < 0.6) { this.square(dt, P, A.beat ? 4 : 8); const d = hypot(P.x - this.at.x, P.z - this.at.z); if (d > S.reach * 0.7) this.reach(dt, P.x, P.z, S.steps); }
-      A.w ||= this.sign('wedge', this.at.x, this.at.z, { r: S.reach, half: S.half, height: S.height }); A.w.move(this.at.x, this.at.z); A.w.turn(M.face); A.w.set(k); M.ribs = A.beat ? 0.5 + 0.5 * k : k; W.spread = smooth(0, 0.7, k); W.low = 0.5 * k; W.lean = -0.4 * k; M.lash(A.beat, 0); return;
+    const S = this.skill('lash'), A = this.A, M = this.model, W = M.want, d = hypot(P.x - this.at.x, P.z - this.at.z); if (this.was === 0) { this.say('ribs', this.at, this.wind(S)); A.n = 0; A.next = 0; } this.grounded(dt);
+    if (A.n < 3 && this.st >= A.next) {
+      const both = A.n === 2, f = atan2(P.x - this.at.x, P.z - this.at.z); A.beat = A.n; A.from = this.st; A.wind = A.n ? S.next : this.wind(S); let mate = null;      // (two at once share one wedge, from the middle: two that cross are hard to read)
+      for (const dir of both ? [1, -1] : [A.n ? -1 : 1]) mate = this.strike('sweep', this.at.x - dir * cos(f) * 0.16, this.at.z + dir * sin(f) * 0.16, { T: A.wind, S, what: 'lash', dmg: both ? S.lastDmg : S.dmg, dir, yaw: f - (both ? dir * 0.5 : 0), off: both ? -dir * 0.5 : 0, mate, mx: both ? this.at.x : undefined, mz: both ? this.at.z : undefined, half: both ? S.half * 0.6 : S.half, reach: S.reach, swing: S.swings, long: S.reach * 1.1 }); A.n++; A.next = this.st + A.wind + S.swings;
     }
-    const k = clamp(on / S.swings), was = clamp((on - dt) / S.swings), both = A.beat === 2; if (!A.said) { A.said = true; this.say('lash', this.at, A.beat / 2); this.shake('lash', both ? 0.26 : 0.14); this.unsign(A.w); A.w = null; }
-    M.lash(A.beat, k); M.ribs = 1 - k; W.lean = 0.6 * (1 - k); W.low = 0.5; const f = M.face, h = S.half, arm = (from, to) => arcHits(_a.copy(this.at).setY(this.y0), 0, S.reach, f + from + (to - from) * was, f + from + (to - from) * k, S.height, P, this.body);
-    if (k < 1 || was < 1) { const hit = both ? arm(h, 0) || arm(-h, 0) : A.beat ? arm(-h, h) : arm(h, -h); if (hit) this.struck(both ? S.lastDmg : S.dmg, _a.copy(this.at), S.knock, 'lash', 0.05, 0.3); if (Math.random() < dt * 50) { const a = f + (A.beat ? -h + 2 * h * k : h - 2 * h * k); this.coast.ripples?.push(this.at.x + sin(a) * S.reach * 0.8, this.at.z + cos(a) * S.reach * 0.8, 0.04, 0.8); } }
-    if (on < S.swings + (both ? S.rest : 0.06)) { this.brakes = both && k >= 1; return; } if (both) this.next(); else { A.beat++; A.t = 0; A.said = false; }
+    const on = this.st - A.from - A.wind, k = clamp(on / S.swings), w = clamp((this.st - A.from) / A.wind); M.lash(A.beat, k);
+    if (on < 0) { if (w < 0.6) { this.square(dt, P, 6); if (d > S.reach * 0.6) this.reach(dt, P.x, P.z, S.steps); } M.ribs = w; W.spread = smooth(0, 0.7, w); W.low = 0.5 * w; W.lean = -0.5 * w; return; }
+    if (!A.said || A.said < A.n) { A.said = A.n; this.say('lash', this.at, A.beat / 2); } M.ribs = 1 - k; W.lean = 0.7 * (1 - k); W.low = 0.5; this.brakes = A.n > 2 && k >= 1; if (this.brakes && on > S.swings + S.rest && !this.busy()) this.next();
+  },
+
+  // It drives its arms into the floor, and they come up where the jelly is going: one after another, each in a circle of its own, and shut. The last one stays
+  grasp(dt, P) {
+    const S = this.skill('grasp'), A = this.A, M = this.model, W = M.want, n = this.part > 1 ? S.more : S.count, t = this.st, T = this.wind(S); if (this.was === 0) { A.n = 0; this.say('ribs', this.at, T); } this.grounded(dt); this.square(dt, P, 6);
+    if (A.n < n && t >= A.n * S.apart) { const v = this.player.velocity; let x = P.x + (v?.x || 0) * S.lead, z = P.z + (v?.z || 0) * S.lead; const l = hypot(x, z), far = ARENA - 0.06; if (l > far) { x *= far / l; z *= far / l; } A.n++; this.strike('grab', x, z, { T, S, what: 'grasp', yaw: atan2(this.at.x - x, this.at.z - z), long: S.long, stays: A.n === n ? S.stays : 0 }); }
+    const last = (n - 1) * S.apart + T, on = t - last; M.ribs = on < 0 ? 0.6 + 0.4 * sin(t / S.apart * TAU) : 0; W.low = on < 0 ? 0.8 * smooth(0, 0.25, t) : 0.8 * smooth(S.rest, 0, on); W.lean = 0.5 * W.low; W.spread = 0.6 * W.low; this.brakes = on > 0; if (on > S.rest && !this.busy()) this.next();
   },
 
   // ---------------------------------------------------------------- the others choose
@@ -95,20 +191,23 @@ export const ATTACKS = {
       const free = () => A.places.map((q, i) => (q || i === A.gap ? -1 : i)).filter((i) => i >= 0), near = (x) => free().reduce((b, i) => (abs(i - x) < abs(b - x) ? i : b), 99);
       const own = this.mine[0]; if (own) { const i = near(slot(mine - way * off)); A.places[i] = { s: own, holds: true }; } A.places[near((PLACES - 1) / 2 + side(this.at) / gap)] = { boss: true };      // (`holds`: it stands in the line and does nothing)
       const line = this.up.filter((q) => (q.to || 0) <= 0).sort((a, b) => side(a.at) - side(b.at)); for (const q of line) { const i = near(slot(side(q.at))); if (i === 99) break; A.places[i] = { s: q }; }
-      A.u = -(ARENA + 0.2); A.far = ARENA + 0.12; this.say('stands'); A.w = []; let run = null; A.places.forEach((q, i) => { const bad = q && !q.holds; if (bad) { if (!run) A.w.push(run = { from: i, n: 0 }); run.n++; } else run = null; });
+      A.u = -(ARENA + 0.2); A.far = ARENA + 0.12; this.say('stands'); A.pulls = []; A.w = []; let run = null; A.places.forEach((q, i) => { const bad = q && !q.holds; if (bad) { if (!run) A.w.push(run = { from: i, n: 0 }); run.n++; } else run = null; });
     }
     const f = { x: sin(A.yaw), z: cos(A.yaw) }, T = S.forms + this.wind(S), t = this.st, k = clamp((t - S.forms) / (T - S.forms)), x = (i) => (i - (PLACES - 1) / 2) * gap; if (this.now(S.forms)) this.say('ribs', this.at, T - S.forms);
     if (t > T) { if (this.now(T)) this.say('march', this.at, (A.far - A.u) / S.speed); A.u += S.speed * dt; } const swell = t > T ? 0 : -0.05 * smooth(0.6, 1, k);
+    // what drags them on: an arm behind every second one of them, bent over their heads
+    if (this.now(S.forms * 0.8)) { const all = A.places.map((q, i) => (q && !q.holds ? i : -1)).filter((i) => i >= 0); for (let i = 0; i < 6; i++) { const at = all[Math.round(i / 5 * (all.length - 1))]; if (!A.pulls.some((p) => p.i === at)) A.pulls.push({ i: at, a: this.arm(f.x * (A.u - S.behind) + A.side.x * x(at), f.z * (A.u - S.behind) + A.side.z * x(at), 0.85) }); } }
+    for (const p of A.pulls) { const a = p.a, u = A.u + swell - S.behind; if (!a.on) continue; a.at.x = f.x * u + A.side.x * x(p.i); a.at.z = f.z * u + A.side.z * x(p.i); const at = 0.12 + 0.04 * p.i; if (t < T - 0.6 + at) { a.swell = smooth(0, at + 0.2, t - T + 0.8); a.quick = 26; a.stir = 0.2; a.pose(A.yaw, UP + 0.1, UP + 0.1, 0.2); } else if (!a.up && !a.going) this.through(a, 0.6); a.heat = k; if (t > T) { a.quick = 20; a.pose(A.yaw, 1.2 + 0.1 * sin(t * 6 + p.i), 1.0 + 0.15 * sin(t * 5 + p.i * 2), -1.1); if (Math.random() < dt * 9) { this.coast.ripples?.push(a.at.x, a.at.z, 0.06, 0.9); this.fx.burst(_c.copy(a.at).setY(this.y0 + 0.02), SPRAY, few(2), 0.005, 0.4, this.y0); } } }
     A.places.forEach((q, i) => {
       if (!q) return; const X = f.x * (A.u + swell) + A.side.x * x(i), Z = f.z * (A.u + swell) + A.side.z * x(i);
       if (q.boss) { this.reach(dt, X, Z, t > T ? S.speed * 1.4 : 1.6); if (t > T) W.lean = 0.25; M.face += turn(A.yaw - M.face) * (1 - exp(-8 * dt)); M.ribs = k; this.leaps(this.at, P, dt); M.air = this.at.y > this.y0 + 0.01; }
       else { q.s.go = { x: X, z: Z, v: t > T ? S.speed * 1.4 : 1.7, face: A.yaw }; q.s.shoots = q.holds ? 0 : 1; q.s.hot = q.holds ? 0 : 0.85 * k; this.leaps(q.s.at, P, dt); }
-      const at = q.boss ? this.at : q.s.at, dx = P.x - at.x, dz = P.z - at.z, along = dx * f.x + dz * f.z, over = dx * A.side.x + dz * A.side.z; if (t > T && !q.holds && abs(over) < gap / 2 + this.body.radius * 0.5 && abs(along) < S.deep + this.body.radius && P.y - at.y < S.height && this.struck(S.dmg, _a.copy(at), S.knock, 'rank', 0.08)) A.hit = true;
+      const at = q.boss ? this.at : q.s.at, dx = P.x - at.x, dz = P.z - at.z, along = dx * f.x + dz * f.z, over = dx * A.side.x + dz * A.side.z; if (t > T && !q.holds && abs(over) < gap / 2 + this.body.radius * 0.5 && along < S.deep + this.body.radius && along > -S.behind - 0.05 - this.body.radius && P.y - at.y < S.height) { this.lands({ S, what: 'rank' }, P.x - f.x * 0.2, P.z - f.z * 0.2); A.hit = true; }
     });
-    for (const w of A.w) { w.w ||= t > S.forms * 0.8 ? this.sign('strip', 0, 0, { height: S.height, wash: S.wash }) : null; if (!w.w) continue; const mid = x(w.from + (w.n - 1) / 2), u = min(A.far - 0.02, max(A.u, -ARENA)); w.w.move(f.x * u + A.side.x * mid, f.z * u + A.side.z * mid); w.w.turn(A.yaw); w.w.size(w.n * gap, max(0.02, A.far - u)); w.w.set(k); }
+    for (const w of A.w) { w.w ||= t > S.forms * 0.8 ? this.sign('strip', 0, 0, { height: S.height, wash: S.wash }) : null; if (w.w) w.w.floor.material.uniforms.uLanes.value = w.n; if (!w.w) continue; const mid = x(w.from + (w.n - 1) / 2), u = min(A.far - 0.02, max(A.u, -ARENA)); w.w.move(f.x * u + A.side.x * mid, f.z * u + A.side.z * mid); w.w.turn(A.yaw); w.w.size(w.n * gap, max(0.02, A.far - u)); w.w.set(k); }
     if (A.u < A.far) return;
     // who saw the jelly come through goes over to it; if it did not, one more goes over to the other
-    for (const w of A.w) w.w = this.unsign(w.w); const sides = [A.gap - 1, A.gap + 1].map((i) => A.places[i]).filter((q) => q?.s && !q.s.to).map((q) => q.s); if (A.hit) this.sideWith(sides[0], -1); else for (const s of sides) this.sideWith(s, 1); this.scatter(); this.next();
+    for (const p of A.pulls) this.letGo(p.a); for (const w of A.w) w.w = this.unsign(w.w); const sides = [A.gap - 1, A.gap + 1].map((i) => A.places[i]).filter((q) => q?.s && !q.s.to).map((q) => q.s); if (A.hit) this.sideWith(sides[0], -1); else for (const s of sides) this.sideWith(s, 1); this.scatter(); this.next();
   },
   // the ones near the jelly go off the ground as it does
   leaps(at, P, dt) { const near = hypot(P.x - at.x, P.z - at.z) < 0.55 ? max(0, this.floats) : 0; at.y += (this.y0 + (near > 0.012 ? near : 0) - at.y) * (1 - exp(-20 * dt)); },
@@ -122,8 +221,10 @@ export const ATTACKS = {
     A.mixed = t > S.first * 0.75; if (A.mixed && !this.marks?.length) { this.sheds(); this.offer(A.all); }
     if ((A.wait -= dt) <= 0) { A.wait = S.every; const can = A.all.filter((s) => !s.out && !A.hot.some((h) => h.s === s) && hypot(s.at.x - P.x, s.at.z - P.z) < S.reach).sort(() => Math.random() - 0.5).slice(0, S.count + (this.its.length > 3 ? 1 : 0)); for (const s of can) A.hot.push({ s, t: 0 }); if (can.length) this.say('ribs', can[0].at, S.windup); }
     for (const h of A.hot) { h.t += dt; h.s.hot = clamp(h.t / S.windup); if (h.t >= S.windup && !h.s.out) { h.done = true; this.shoot(_a.copy(h.s.at).setY(h.s.at.y + 0.08), S, 'among'); } else if (h.s.out) h.done = true; } A.hot = A.hot.filter((h) => !h.done);
-    if (t > S.time) { this.scatter(); this.next(); }
+    if (t > S.time && !this.busy()) { this.scatter(); this.next(); }
   },
+  // the wrong one was struck: an arm comes up beside it and takes a swipe at the jelly
+  angers(s) { const S = this.skill('swipe'), P = this.P; if (this.state !== 'among' || this.t - this.angered < S.again) return; this.angered = this.t; const yaw = atan2(P.x - s.at.x, P.z - s.at.z), d = hypot(P.x - s.at.x, P.z - s.at.z), from = max(0, d - S.reach * 0.6), dir = Math.random() < 0.5 ? 1 : -1; this.strike('sweep', s.at.x + sin(yaw) * from, s.at.z + cos(yaw) * from, { T: this.wind(S), S, what: 'among', dir, yaw, half: S.half, reach: S.reach, swing: S.swings, long: S.reach * 1.1 }); },
   // the right one: the crowd steps back, and it stands alone
   found(dt) { const S = this.skill('among'); if (this.was === 0) { this.scatter(); this.say('found'); this.say('stun'); this.fx.impact(_a.copy(this.at).setY(this.at.y + 0.06), LOOK.color('farbell-ivory', '#fff1d6'), 0.09, 26); juice.feel('impact-big'); this.shake('meet', 0.3); } this.lie(dt, this.st, S.stun); },
   // what the jelly's attacks can find in the crowd besides the right one
@@ -133,13 +234,21 @@ export const ATTACKS = {
   withdraw() { for (const m of this.marks || []) { m.entry.dead = true; this.enemies.byId.delete(m.entry.id); } this.marks = null; },
 };
 
+// is (x, z) inside Warning `w`, or `by` m from it?
+function within(w, x, z, by) {
+  if (!w) return false; const dx = x - w.x, dz = z - w.z, c = cos(w.yaw), s = sin(w.yaw); if (w.shape === 'strip') { const u = dx * s + dz * c; return u > -by && u < w.len + by && abs(dx * c - dz * s) < w.width / 2 + by; }
+  const r = hypot(dx, dz); return r < w.r + by && (w.shape !== 'wedge' || max(0, abs(turn(atan2(dx, dz) - w.yaw)) - w.half) * r < by);
+}
+// an arm with nothing to do: it stands, leans to the jelly, feels about, and now and then shuts on nothing
+function feels(a, P, k) { const T = a.t, shut = smooth(0.72, 0.95, sin(T * 0.83 + a.own * 9)); a.pose(atan2(P.x - a.at.x, P.z - a.at.z) + 0.5 * sin(T * 0.61 + a.own * 5), UP - 0.08, UP - 0.12 * k + 0.22 * sin(T * 0.9 + a.own * 14), 0.55 + 0.7 * sin(T * 1.3 + a.own * 3) - 2.6 * shut, 0.6 * sin(T * 0.7 + a.own * 8)); }
+
 // one of the crowd, as the jelly's attacks know it (enemies.js addProxy). It has little to lose, and once it is broken it is gone, and one more has seen who did it
 class Mark {
   constructor(fight, s) { this.fight = fight; this.s = s; this.r = 0.05; this.position = V(); }
   center(out = V()) { return out.copy(this.position.copy(this.s.at).setY(this.s.at.y + 0.06)); }
   get immune() { return this.s.out || this.s.to > 0; }
   damage(amount, color = '#fff', feedback = {}) {
-    const s = this.s, F = this.fight; if (this.immune) return; s.hp -= amount; s.low = 0.5; F.fx.number(_c.copy(s.at).setY(s.at.y + 0.13), amount, color, 14, feedback); if (s.hp > 0) return;
+    const s = this.s, F = this.fight; if (this.immune) return; s.hp -= amount; s.low = 0.5; F.angers(s); F.fx.number(_c.copy(s.at).setY(s.at.y + 0.13), amount, color, 14, feedback); if (s.hp > 0) return;
     s.out = true; s.guard = 0.6; F.say('hurt', s.at, 0.5); F.fx.burst(_c.copy(s.at).setY(s.at.y + 0.05), ['#cfd6e4', '#8f9ab0'], 10, 0.005, 0.4, F.y0); F.sideWith(F.up.find((q) => !q.to), -1);
   }
 }

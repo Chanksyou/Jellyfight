@@ -68,6 +68,7 @@ export class TeleMaterial extends THREE.ShaderMaterial {
         uOpacity: { value: 1 },
         uWash: { value: 0 },   // over 0: mostly outline, the inside one flat wash this strong, with a thin line running out to the rim as the hit nears
         uRing: { value: 0.05 },   // how wide that outline is, as a share of the radius
+        uLanes: { value: 0 },  // over 0, with a wash: its straight sides are drawn too, as wide on screen at any size, and a strip has this many lanes marked in it
         uFlow: { value: shape === 'circle' ? 1 : -1 },   // stripes run in to the middle of a circle, out along a wedge or strip
         uGlow: { value: LOOK.num('warning-floor-glow', 1.45) },
         ...(hills.map && { uHills: { value: hills.map }, uHillsMap: { value: new THREE.Vector2(hills.scale, hills.offset) } }),
@@ -93,7 +94,7 @@ export class TeleMaterial extends THREE.ShaderMaterial {
         }`,
       fragmentShader: /* glsl */`
         ${LOGF_PARS}
-        uniform vec3 uColor; uniform float uProgress, uTime, uShape, uHalf, uOpacity, uFlow, uGlow, uWash, uRing;
+        uniform vec3 uColor; uniform float uProgress, uTime, uShape, uHalf, uOpacity, uFlow, uGlow, uWash, uRing, uLanes;
         varying vec2 vUv;
         void main() {
           #include <logdepthbuf_fragment>
@@ -134,6 +135,13 @@ export class TeleMaterial extends THREE.ShaderMaterial {
           if (uWash > 0.0) {
             float line = smoothstep(0.03, 0.0, abs(r - uProgress)) * step(0.01, uProgress);
             a = uWash + max(max(inner, edge * smoothstep(0.97 - uRing, 1.0 - uRing, r)), line * 0.35);
+            if (uLanes > 0.0 && uShape > 0.6 && uShape < 2.5) {
+              float by, one, thin = 0.0;
+              if (uShape < 1.5) { vec2 q = vUv * 2.0 - 1.0; by = (uHalf - abs(atan(q.y, q.x))) * r; one = fwidth(by); thin = step(1.0, r); }
+              else { by = min(vUv.x, 1.0 - vUv.x); one = fwidth(vUv.x); float lane = abs(fract(vUv.x * uLanes + 0.5) - 0.5); thin = 0.3 * (1.0 - smoothstep(0.5, 1.5, lane / max(1e-5, fwidth(vUv.x * uLanes)))); float end = min(vUv.y, 1.0 - vUv.y); thin = max(thin, 1.0 - smoothstep(1.5, 3.0, end / max(1e-5, fwidth(vUv.y)))); }
+              a = max(a, max(thin, 1.0 - smoothstep(2.0, 4.0, by / max(1e-5, one))));
+            }
+            if (uLanes > 0.0) a += uWash * 0.8 * step(r, uProgress);   // (and what has filled is a little stronger)
             col = uColor;
           }
           float al = clamp(a, 0.0, 1.0) * uOpacity;
