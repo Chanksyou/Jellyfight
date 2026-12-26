@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1228 keeps a dev run, or a run in a hidden test world (`?jungle`, `?mire`, `?shore`), from replacing the best score saved in the browser. A win saved that way could also unlock golden awards that ask for a win, a score, a Level or kills, and open a jelly type's Deep End; now only a real run's best counts toward them.
+
 v1227 makes the Paleshore's Boss frightening. It is 40% bigger and seen from low down against a dark sky, and the view comes round by itself so it is always in front of you. It holds dead still, then scuttles; its claws coil, speed up into the blow and stick in the floor. Its blows come in chains that grow longer in each part, and from part 2 it drops in on you from above. The floor heaves and breaks, the night and a salt storm close in, and its heart beats in the cracks. It drags you in and hauls itself out over you, the dead jellies on its back jerk awake and reach for you, and it has its own voice, recorded blows and its own song. A jelly held against a wall of salt no longer sinks into it. The Clock, Controller, Kettle, Mug, Soap and Whipper sound the same from smaller files.
 
 v1226 stops the camera turning right round in an instant on desktop: a lone huge mouse move that the browser reports by mistake is ignored, for the camera and for the cursor on level-up cards. Real flicks turn the camera as before.
