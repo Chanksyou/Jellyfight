@@ -102,7 +102,7 @@ story('shore/each-small-sound-is-heard-where-it-is', {
     plays.forEach(([what, d, hard], i) => c.suspend(i * T).then(() => { bus.emit('shore_sound', { what, pos: to(d), hard }); const n = A.fired.length; bus.emit('shore_sound', { what, pos: to(d), hard }); twice += A.fired.length - n; c.resume(); }));
     const s = await c.startRendering(), got = plays.map(([what, d, hard], i) => { let peak = 0, end = 0; const [l, r] = [0, 1].map((k) => { const q = s.getChannelData(k).subarray(i * T * 24000, (i + 1) * T * 24000); for (let j = 0; j < q.length; j++) { const v = Math.abs(q[j]); peak = Math.max(peak, v); if (v > 3e-4) end = Math.max(end, j / 24000); } return level(q, 0, q.length); }); return { what, d, hard, peak, end, l, r }; });
     const known = got.slice(0, WHATS.length), [soft, hit, left, far, past, no, not] = got.slice(WHATS.length), heard = known.every((g) => g.peak > 0.0025 && g.r > g.l * 1.1 && g.end < T - 0.2);
-    const hurt = await hit();
+    const hurt = await loudestHurt();
     const spots = left.l > left.r * 1.1 && far.l < left.l * 0.6 && far.peak > 0 && past.peak === 0 && no.peak === 0 && not.peak === 0, bigger = Math.hypot(hit.l, hit.r) > Math.hypot(soft.l, soft.r) * 1.3;
     const takes = {}; for (const w of WHATS) stub(SOUNDS[w], 'play', (c_, out, t, n, hard, take) => { (takes[w] ||= []).push(take); }); for (let k = 0; k < 8; k++) for (const w of WHATS) { A.stirred = {}; A.ringing = []; bus.emit('shore_sound', { what: w, pos: P, hard: 0.5 }); }
     const varied = WHATS.every((w) => takes[w].length === 8 && takes[w].every((v, k) => v < SOUNDS[w].takes && v !== takes[w][k - 1]));
@@ -254,7 +254,7 @@ story('shore/what-goes-by-is-heard-going-by', {
     A.bus.disconnect(); A.bus.connect(split); A.bus.connect(a).connect(b).connect(top); [0, 1].forEach((i) => { split.connect(all, i, i); top.connect(all, i, i + 2); }); all.connect(c.destination); stub(S, 'outlet', () => A);
     plays.forEach(([what, d], i) => c.suspend(i * T).then(() => { S.calm(); bus.emit('shore_sound', { what, pos: to(d), hard: 0.6 }); c.resume(); })); const s = await c.startRendering(); S.calm();
     const got = plays.map(([what, d], i) => { const from = i * T * RATE, of = (k, u, v) => level(s.getChannelData(k), Math.floor(from + u * RATE), Math.floor(from + v * RATE)), loud = Array.from({ length: T * 20 }, (_, j) => Math.hypot(of(0, j / 20, (j + 1) / 20), of(1, j / 20, (j + 1) / 20))), most = Math.max(...loud), start = loud.findIndex((v) => v > most * 0.1) / 20, end = loud.findLastIndex((v) => v > most * 0.1) / 20, third = (end - start) / 3, lean = (u) => of(1, u, u + third) / of(0, u, u + third); let peak = 0; for (const k of [0, 1]) for (const v of s.getChannelData(k).subarray(from, from + T * RATE)) peak = Math.max(peak, Math.abs(v)); return { what, d, peak, end: end - start, best: loud.indexOf(most) / 20 - start, first: lean(start), last: lean(end - third), phone: ((of(2, 0, T) ** 2 + of(3, 0, T) ** 2) / (of(0, 0, T) ** 2 + of(1, 0, T) ** 2)) }; });
-    const passes = got.slice(0, 3).every((g) => g.first > 1.3 && g.last < 0.77) && got.slice(3, 6).every((g) => g.first < 0.77 && g.last > 1.3), phone = got.every((g) => g.peak > 0.004 && g.phone > 0.25), hurt = await hit(), low = got.every((g) => g.peak <= hurt), call = got.at(-1), gentle = call.end > 2.4 && call.best > 0.35;
+    const passes = got.slice(0, 3).every((g) => g.first > 1.3 && g.last < 0.77) && got.slice(3, 6).every((g) => g.first < 0.77 && g.last > 1.3), phone = got.every((g) => g.peak > 0.004 && g.phone > 0.25), hurt = await loudestHurt(), low = got.every((g) => g.peak <= hurt), call = got.at(-1), gentle = call.end > 2.4 && call.best > 0.35;
     // (a gust comes from where the wind does, wherever it was said to be)
     const asked = spy(A, 'once'); A.stirred = {}; A.ringing = []; bus.emit('shore_sound', { what: 'gust-over', pos: P, hard: 0.5 }); const [x, , z] = asked[0][0].at, blows = (x - P.x) * M.wind.x + (z - P.z) * M.wind.z < -0.9;
     return ok(passes && phone && low && gentle && blows, round({ passes, phone, low, gentle, blows, hurt, got }));
@@ -262,7 +262,7 @@ story('shore/what-goes-by-is-heard-going-by', {
 });
 
 // the loudest a hit on the jelly gets (through the master, which the shore's own sounds here are not)
-async function hit() { const { preview, sfx: own } = await import('../sfx.js?shore=1'), oc = new OfflineAudioContext(1, RATE, RATE), at = preview(oc, oc.destination); at.when(0); own.hurt(); return (await oc.startRendering()).getChannelData(0).reduce((a, v) => Math.max(a, Math.abs(v)), 0) / 0.55; }
+async function loudestHurt() { const { preview, sfx: own } = await import('../sfx.js?shore=1'), oc = new OfflineAudioContext(1, RATE, RATE), at = preview(oc, oc.destination); at.when(0); own.hurt(); return (await oc.startRendering()).getChannelData(0).reduce((a, v) => Math.max(a, Math.abs(v)), 0) / 0.55; }
 
 // one layer of the shore's bed by itself, hearing the same all the while
 async function lone(i, h, secs) {
