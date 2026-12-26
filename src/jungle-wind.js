@@ -28,19 +28,20 @@ const mirrored = (v) => 127 * (1 - Math.abs(1 - (v - 2 * Math.floor(v / 2))));  
 
 export class Wind {
   // noise: the 128 x 128 noise picture (a DataTexture)
-  constructor(noise) {
+  // from, turn: which way it blows at first (radians), and how fast it turns, where a land has its own (the coast's sea wind)
+  constructor(noise, from = FROM, turn = LOOK.num('jungle-wind-turn', 0.03)) {
     const [size, speed] = LOOK.nums('jungle-wind-gusts', [0.5, 0.35]);
-    this.data = noise.image.data; this.k = LOOK.num('jungle-wind', 1); this.speed = speed; this.turn = LOOK.num('jungle-wind-turn', 0.03);
+    this.data = noise.image.data; this.k = LOOK.num('jungle-wind', 1); this.speed = speed; this.from = from; this.turn = turn;
     this.w = 1 / (8 * size); this.x = 0; this.z = 0; this.ox = 0; this.oz = 0;
     this.uniforms = { uWind: { value: new THREE.Vector4(0, 0, this.k, this.w) }, uWindAt: { value: new THREE.Vector2() }, uSigh: { value: new THREE.Vector2() } };
     this.set(0);
   }
   // the wind at time t (s): its way (x, z) and how far its gusts have slid, for everything at once
   set(t) {
-    const a = FROM + this.turn * t, s = this.speed;
+    const a = this.from + this.turn * t, s = this.speed;
     this.x = Math.cos(a); this.z = Math.sin(a);
     // (the way the gusts have slid is the sum of its ways so far: worked out, not added up, so any t gives the same answer)
-    const ox = this.turn ? s / this.turn * (Math.sin(a) - Math.sin(FROM)) : s * t * this.x, oz = this.turn ? s / this.turn * (Math.cos(FROM) - Math.cos(a)) : s * t * this.z;
+    const ox = this.turn ? s / this.turn * (Math.sin(a) - Math.sin(this.from)) : s * t * this.x, oz = this.turn ? s / this.turn * (Math.cos(this.from) - Math.cos(a)) : s * t * this.z;
     this.ox = ox; this.oz = oz;   // (turning, it never gets far: within 2 x speed / turn)
     this.uniforms.uWind.value.set(this.x, this.z, this.k, this.w); this.uniforms.uWindAt.value.set(this.ox, this.oz);
   }
