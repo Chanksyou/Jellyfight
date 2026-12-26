@@ -78,9 +78,9 @@ fbStory('meets-you-over-the-light', 'Jump over the Well and it jumps too. They m
 // what the arms are at the moment: how many, how much of them, and where each point of them is
 const ARM = (B) => B.arms.all.filter((a) => a.on && a.out > 0);
 
-fbStory('arms-cost-little', 'With all six of its great arms out, they, what the floor shows of them and the water they break are 3 draws and at most 6,000 triangles.', () => {
+fbStory('arms-cost-little', 'With all six of its great arms out, they, what the floor shows of them, the water they break and its drops are 4 draws and at most 9,000 triangles.', () => {
   const B = startBell('drop'); step(60 * 3, () => B.A.w); step(24); const { APT, gfx } = G(), of = (m) => (m.visible ? m.geometry.index.count / 3 * m.geometry.instanceCount : 0), all = B.arms.holder.children; gfx.render(); const bad = APT.renderer.info.programs.filter((p) => p.diagnostics && !p.diagnostics.runnable).map((p) => p.name), out = { arms: ARM(B).length, draws: all.length, now: all.reduce((n, m) => n + of(m), 0), six: (all[0].geometry.index.count + all[1].geometry.index.count) * 2, bad };
-  return ok(out.arms >= 5 && out.draws === 3 && out.now <= 6000 && out.six <= 5000 && !bad.length, out);
+  return ok(out.arms >= 5 && out.draws === 4 && out.now <= 9000 && out.six <= 5500 && !bad.length, out);
 });
 
 fbStory('arms-stay-out-of-the-floor', 'An arm comes through the floor at one place and nowhere else, whatever it does; its root stands where its water broke, and no part of it is longer than it is.', () => {

@@ -30,7 +30,7 @@ class Arm {
   constructor(i) {
     this.i = i; for (const n of ['el', 'ev', 'ya', 'yv', 'x', 'y', 'z', 'ox', 'oy', 'oz', 'nx', 'ny', 'nz', 'r']) this[n] = new Float32Array(N); this.at = V(); this.own = i * 2.399 % 1; this.t = i * 3.7; this.hide();
   }
-  hide() { this.on = this.up = this.going = false; this.out = this.vout = this.swell = this.heat = this.hot = this.wet = 0; this.fresh = true; this.age = 9; this.idle = null; this.solid = 0; this.back = 0; }
+  hide() { this.on = this.up = this.going = false; this.out = this.vout = this.swell = this.heat = this.hot = this.wet = 0; this.fresh = true; this.age = 9; this.idle = null; this.solid = 0; this.back = 0; this.by = 0; }
   set(x, z, y0, long) { this.hide(); this.on = true; this.at.set(x, y0, z); this.long = long; this.quick = 26; this.stir = 0.12; this.roll = 0; this.hook = 1.2; this.pose(0, UP, UP, UP, 0); this.fresh = true; const R = THICK * sqrt(long); for (let j = 0; j < N; j++) this.r[j] = R * thick(j / (N - 1)); return this; }
   // (the short way round; and the first time it is bent like that already, under the floor)
   pose(yaw, e0, e1, e2, side = 0) { this.yaw = this.fresh ? yaw : this.yaw + wrap(yaw - this.yaw); this.e0 = e0; this.e1 = e1; this.e2 = e2; this.side = side; if (this.fresh) { this.fresh = false; for (let j = 0; j < N; j++) { const q = j / (N - 1); this.el[j] = this.bend(q); this.ya[j] = yaw + side * q * q; } this.ev.fill(0); this.yv.fill(0); } }
@@ -41,7 +41,7 @@ class Arm {
   // only its back shows, in loops, as it runs along just under the floor: its head at (x, z), going `yaw`; `k`: how much of it is out
   swims(x, z, yaw, k) { if (!this.up) { this.up = true; this.age = 0; this.wet = 1; } this.back = max(1e-3, k); this.at.x = x; this.at.z = z; this.yaw = yaw; }
   runs() {
-    const dx = sin(this.yaw), dz = cos(this.yaw), ds = this.long / (N - 1) * 0.72; for (let j = 0; j < N; j++) { const s = j * ds, w = s * 17 + this.own * 6 - this.t * 7, off = 0.022 * sin(s * 9 + this.own * 20 - this.t * 5), on = this.back * smooth(0, 0.12, s) * smooth(this.long * 0.72, this.long * 0.45, s); this.x[j] = this.at.x - dx * s + dz * off; this.z[j] = this.at.z - dz * s - dx * off; this.y[j] = this.at.y - 0.075 + 0.13 * on * sin(w); this.nx[j] = dx * 0.3; this.ny[j] = -1; this.nz[j] = dz * 0.3; }
+    const dx = sin(this.yaw), dz = cos(this.yaw), ds = this.long / (N - 1) * 0.72; for (let j = 0; j < N; j++) { const s = j * ds, w = s * 10.5 + this.own * 6 - this.t * 6, off = 0.022 * sin(s * 9 + this.own * 20 - this.t * 5), on = this.back * smooth(0, 0.12, s) * smooth(this.long * 0.72, this.long * 0.45, s); this.x[j] = this.at.x - dx * s + dz * off; this.z[j] = this.at.z - dz * s - dx * off; this.y[j] = this.at.y - 0.085 + 0.105 * on * sin(w); this.nx[j] = dx * 0.3; this.ny[j] = -1; this.nz[j] = dz * 0.3; }
   }
   // on by h s. `slap(x, z, v)`: a piece of it hits the floor
   step(h, slap) {
@@ -58,7 +58,7 @@ class Arm {
     // under the floor it lies straight below the hole, the way its root points, but always steep: one that lies flat would show where it ends
     const e0 = max(1.05, min(PI - 1.05, this.el[0])), a0 = this.ya[0]; let x = this.at.x + cos(e0) * sin(a0) * s0, y = y0 + sin(e0) * s0, z = this.at.z + cos(e0) * cos(a0) * s0;
     for (let j = 0; j < N; j++) {
-      const s = s0 + (j + 0.5) * ds, b = smooth(-1.5 * ds, 0.15, s), el = mix(e0, this.el[j], b), ya = a0 + (this.ya[j] - a0) * b, ce = cos(el), se = sin(el), sa = sin(ya), ca = cos(ya), ro = this.roll * b, cr = cos(ro), sr = sin(ro); this.x[j] = x; this.y[j] = y; this.z[j] = z;
+      const s = s0 + (j + 0.5) * ds, b = smooth(-0.6 * ds, 0.13, s), el = mix(e0, this.el[j], b), ya = a0 + (this.ya[j] - a0) * b, ce = cos(el), se = sin(el), sa = sin(ya), ca = cos(ya), ro = this.roll * b, cr = cos(ro), sr = sin(ro); this.x[j] = x; this.y[j] = y; this.z[j] = z;
       this.nx[j] = se * sa * cr + ca * sr; this.ny[j] = -ce * cr; this.nz[j] = se * ca * cr - sa * sr;      // (the side its hooks are on: the way it bends over; `roll` turns that along the floor)
       x += ce * sa * ds; y += se * ds; z += ce * ca * ds; const low = y0 + this.r[min(N - 1, j + 1)] * 0.8; if (s > 0.05 && y < low) { if (this.ev[j] < -5 && j > 4) slap(this, x, z, -this.ev[j], j); if (this.ev[j] < 0) this.ev[j] *= -0.12; const was = this.y[j]; y = low; this.el[j] = asin(max(-1, min(1, (y - was) / ds))); }
     }
@@ -93,6 +93,11 @@ void main() {
 #endif
 ${TAIL}`;
 const ARM_F = /* glsl */`${PIXEL}
+#ifdef MIRRORED
+#define RIM 0.25
+#else
+#define RIM 0.9
+#endif
 varying vec3 vW, vN, vX; varying vec4 vAt, vHow; uniform float uFloor; uniform vec3 uHot, uAbyss, uFoam; uniform vec4 uDeepLook, uArmLook;      // vHow: how hot, how wet, its own number; uDeepLook: the great one's (farbell-model.js); uArmLook: the light on its skin, the dawn on its rim, the ember in it, how much it glistens
 void main() {
   #include <logdepthbuf_fragment>
@@ -113,21 +118,22 @@ void main() {
   float u = a * 0.15915, claw = smoothstep(${(CLAW - 0.02).toFixed(2)}, ${(CLAW + 0.06).toFixed(2)}, m); vec4 grain = texture2D(uNoise, vec2(u * 3.0 + seed * 3.7, m * 1.1)), fine = texture2D(uNoise, vec2(u * 11.0 + seed, m * 4.0)), run = texture2D(uNoise, vec2(u * 4.0 + seed, high * 1.3 + uT * 0.55 + grain.g * 0.2));
   vec3 n = normalize(vN), way = normalize(vX), side = normalize(cross(way, n) + 1e-5); float turn_ = m * 58.0 + seed * 9.0 + 0.9 * sin(m * 17.0 + seed * 31.0) + 0.5 * (grain.r - 0.5), ring = sin(turn_), seam = smoothstep(0.90, 0.995, ring) * (1.0 - claw) * (0.25 + 0.75 * fract(floor(turn_ * 0.15915 + 0.25) * 0.618 + seed));
   n = normalize(n + (vec3(fine.r, grain.g, fine.g) - 0.5) * 0.55 * (1.0 - 0.7 * claw) + way * cos(turn_) * smoothstep(0.55, 0.95, ring) * 0.35 * (1.0 - claw) + side * sin(a * 4.0 + m * 5.0) * 0.16 * (1.0 - claw));
-  float nv = clamp(dot(n, v), 0.0, 1.0), rim = pow(1.0 - nv, 2.4), dawn = pow2(towardSun(normalize(-v.xz + 1e-5))), low = 1.0 - 0.7 * smoothstep(0.35, 0.0, high) * smoothstep(0.4, -0.6, n.y), light = max(0.0, dot(n, normalize(vec3(uSunWay.x, 0.28, uSunWay.y))));
-  vec3 sky = mix(uUnder, uSky, 0.5 + 0.5 * n.y), lay = normalize(vec3(uMoonDir.x, 0.8, uMoonDir.z)), col = uAbyss * (0.35 + 0.65 * n.y * n.y * step(0.0, n.y)) + sky * uDeepLook.y * uArmLook.x * (0.50 * rim * (0.35 + 0.9 * grain.b) + 0.17 * max(0.0, 0.35 + 0.65 * n.y) * grain.g); col += uMoon * pow(max(0.0, dot(reflect(-v, n), lay)), 24.0) * 0.45 * uDeepLook.y;
+  float nv = clamp(dot(n, v), 0.0, 1.0), rim = pow(1.0 - nv, 2.4), dawn = pow2(towardSun(normalize(-v.xz + 1e-5))), low = 1.0 - 0.7 * smoothstep(0.35, 0.0, high) * smoothstep(0.4, -0.6, n.y), light = max(0.0, dot(n, normalize(vec3(uSunWay.x, 0.28, uSunWay.y)))), along = 1.0 - 0.85 * smoothstep(0.45, 0.9, abs(dot(v, way)));      // (along: one that points at the lens is all edge, and would be all light)
+  vec3 sky = mix(uUnder, uSky, 0.5 + 0.5 * n.y), lay = normalize(vec3(uMoonDir.x, 0.8, uMoonDir.z)), col = uAbyss * (0.35 + 0.65 * n.y * n.y * step(0.0, n.y)) + sky * uDeepLook.y * uArmLook.x * (0.50 * rim * along * (0.35 + 0.9 * grain.b) + 0.17 * max(0.0, 0.35 + 0.65 * n.y) * grain.g); col += uMoon * pow(max(0.0, dot(reflect(-v, n), lay)), 24.0) * 0.45 * uDeepLook.y;
   col *= 0.65; col += sky * uDeepLook.y * 0.14 * knee * grain.g + (uApricot * 0.6 + uRose * 0.4) * light * (0.08 + 0.16 * grain.b) * uArmLook.x;
-  vec3 horn = uAbyss * 0.6 + uMoon * 0.5 * pow(max(0.0, dot(reflect(-v, n), lay)), 40.0) + sky * 0.35 * rim; col = mix(col, horn, claw) * low;
+  vec3 horn = uAbyss * 0.6 + uMoon * 0.5 * pow(max(0.0, dot(reflect(-v, n), lay)), 40.0) + sky * 0.35 * rim * along; col = mix(col, horn, claw) * low;
   // wet: the sky in it, broken where it runs, and the dawn along its edge
-  vec3 r = reflect(-v, n); r.y = abs(r.y) + 0.015; r = normalize(r); float gleam = (0.07 + 0.62 * pow(1.0 - nv, 3.0)) * mix(0.35, 1.5, smoothstep(0.40, 0.62, run.r)) * uArmLook.w; col = mix(col, skyAt(r), clamp(gleam, 0.0, 0.8) * low);
-  col += mix(uSky * 0.35, uApricot * 1.0 + uRose * 0.55, 0.15 + 0.85 * dawn) * pow(1.0 - nv, 4.5) * 0.9 * uArmLook.y * low; col += (uApricot * 0.8 + uSky * 0.4) * pow(max(0.0, dot(r, normalize(vec3(uSunWay.x, 0.2, uSunWay.y)))), 60.0) * uArmLook.w * 0.7;
+  vec3 r = reflect(-v, n); r.y = abs(r.y) + 0.015; r = normalize(r); float gleam = (0.07 + 0.62 * along * pow(1.0 - nv, 3.0)) * mix(0.35, 1.5, smoothstep(0.40, 0.62, run.r)) * uArmLook.w; col = mix(col, skyAt(r), clamp(gleam, 0.0, 0.8) * low);
+  col += mix(uSky * 0.35, uApricot * 1.0 + uRose * 0.55, 0.15 + 0.85 * dawn) * pow(1.0 - nv, 4.5) * RIM * along * uArmLook.y * low; col += (uApricot * 0.8 + uSky * 0.4) * pow(max(0.0, dot(r, normalize(vec3(uSunWay.x, 0.2, uSunWay.y)))), 60.0) * uArmLook.w * 0.7;
   col += uJellyColor * uJellyLight * 0.10 * max(0.0, dot(n, normalize(uJ + vec3(0.0, 0.05, 0.0) - vW))) / (dot(uJ - vW, uJ - vW) + 0.03);
   // the ember, only in its bands and in the cracks that run up it: smoldering, and up it in long gulps as it winds up
-  float gulp = 0.55 + 0.45 * sin(m * 13.0 - uT * (1.6 + 7.0 * vHow.x) + seed * 20.0), smolder = smoothstep(0.42, 0.66, texture2D(uNoise, vec2(u * 2.3 + seed * 2.1, m * 0.8 + uT * 0.021)).r), hot = (uDeepLook.z * 0.75 * smolder + (0.25 + 1.5 * uDeepLook.w * gulp) * vHow.x) * uArmLook.z;
+  float gulp = 0.55 + 0.45 * sin(m * 13.0 - uT * (1.6 + 7.0 * vHow.x) + seed * 20.0), smolder = smoothstep(0.42, 0.66, texture2D(uNoise, vec2(u * 2.3 + seed * 2.1, m * 0.8 + uT * 0.021)).r), hot = (uDeepLook.z * 0.60 * smolder + (0.25 + 1.5 * uDeepLook.w * gulp) * vHow.x) * uArmLook.z;
   float vein = smoothstep(0.060 * (1.0 - 0.8 * m), 0.0, abs(fract(u * 2.0 + 0.5 + 0.12 * sin(m * 11.0 + seed * 9.0) + 0.06 * sin(m * 31.0 + seed * 5.0)) - 0.5)) * smoothstep(0.38, 0.55, grain.b); col *= 1.0 - 0.6 * max(vein, 0.7 * seam);
   col += uHot * hot * (1.1 * vein + 0.34 * seam * smoothstep(0.38, 0.62, fine.b * 0.6 + grain.a * 0.4)) * (1.0 - claw) * (1.0 - 0.55 * m) + vec3(1.0, 0.55, 0.2) * hot * 0.22 * vein * vein * vHow.x * (1.0 - claw);
   { float wade = smoothstep(0.035, 0.0, high + 0.03 * (run.b - 0.5)); col = mix(col, uFoam * (uSky * 0.7 + uRose * 0.15), wade * 0.45 * smoothstep(0.42, 0.62, fine.b)); }
   col = mix(col, hazeOf(-v), hazeAt(far) * 0.6);
 #ifdef MIRRORED
+  col *= 0.75;
   vec2 on = from.xz - v.xz * far * (uFloor - from.y) / max(1e-3, vW.y - from.y); float show = (0.3 + 0.7 * pow(1.0 - clamp(-v.y, 0.0, 1.0), 2.2)) * smoothstep(0.24, 0.42, texture2D(uNoise, on * vec2(1.7, 5.0) + uT * 0.013).g * 0.6 + texture2D(uNoise, on * 9.0 - uT * 0.02).r * 0.4 + 0.12 - 0.16 * smoothstep(0.1, 1.0, high)) * 0.94;
   gl_FragColor = vec4(col, 1.0);${OUT}gl_FragColor *= show;
 #else
@@ -144,9 +150,9 @@ vec3 put(float a, float t) {
   if (position.z > 0.5) {      // thrown: up and out in fingers, thinner and thinner, and down again
     float k = iHow.y, tall = max(0.0, 2.9 * c - 4.4 * c * c) * (0.35 + 0.9 * smoothstep(0.35, 0.7, n.g) + 0.75 * smoothstep(0.42, 0.68, f.g)); r = wide * 0.80 + (0.30 * wide + 0.50 * c) * k * pow(t, 1.5) * (0.75 + 0.8 * f.b); y = tall * k * wide * 6.2 * t;
   } else if (iWay.z > 0.0) {      // a bow wave: heaped in front, drawn out behind
-    float w = iWay.z, along = dot(d, iWay.xy); r = t * wide * (1.25 - 0.25 * along + 1.6 * smoothstep(0.0, -1.0, along)) * (1.0 + 0.3 * (f.r - 0.5)); y = w * wide * (0.62 * exp(-pow2((t - 0.6) * (t > 0.6 ? 4.6 : 2.6))) * smoothstep(-0.7, 0.8, along) + 0.13 * exp(-pow2((t - 0.62) * 5.0))) * (0.7 + 0.45 * n.g + 0.4 * f.g) * smoothstep(1.0, 0.86, t);
+    float w = iWay.z, along = dot(d, iWay.xy); r = t * wide * (1.25 - 0.25 * along + 1.6 * smoothstep(0.0, -1.0, along)) * (1.0 + 0.3 * (f.r - 0.5)); y = w * wide * (0.62 * exp(-pow2((t - 0.6) * (t > 0.6 ? 4.6 : 2.6))) * smoothstep(-0.7, 0.8, along) + 0.13 * exp(-pow2((t - 0.62) * 5.0))) * 1.25 * (0.7 + 0.45 * n.g + 0.4 * f.g) * smoothstep(1.0, 0.86, t);
   } else if (age < 0.0) {      // heaved up: low, and flat at its edge; it shivers
-    float k = iHow.x, l = 1.0 - t * t; r = t * wide * 2.3 * (1.0 + 0.16 * (n.r - 0.5)); y = wide * k * l * l * (0.62 + 0.25 * (n.b - 0.5) + 0.045 * sin(t * 17.0 - uT * 34.0 + 2.0 * sin(a * 2.0 + uT * 11.0)));
+    float k = iHow.x, l = 1.0 - t * t; vec2 q = d * t; r = t * wide * 2.3 * (1.0 + 0.16 * (n.r - 0.5) * t); y = wide * k * l * l * (0.62 + 0.10 * dot(q, vec2(sin(seed * 40.0), cos(seed * 40.0))) + 0.035 * sin(q.x * 9.0 - uT * 23.0 + seed * 9.0) * sin(q.y * 8.0 + uT * 19.0));
   } else {      // and the ring that runs out; once that is gone, a little that turns round what still stands there
     float away = 1.0 - exp(-2.4 * c), stay = smoothstep(0.9, 1.3, c), mid = mix(wide * (1.0 + 2.3 * away), wide * 0.95, stay), band = wide * mix(0.45 + 0.5 * away, 0.35, stay); r = mid + (t - 0.5) * 2.0 * band * (1.0 + 0.5 * (f.r - 0.5)) + wide * 0.5 * (n.r - 0.5); y = wide * 0.16 * sin(3.14159 * t) * max(0.0, 1.0 - 2.5 * c);
   }
@@ -162,18 +168,18 @@ void main() {
   #include <logdepthbuf_fragment>
   vec3 eye = cameraPosition - vW; float far = length(eye), a = vAt.x, t = vAt.y, age = vHow.w, bow = max(0.0, -vHow.y), solid = 0.0; vec3 v = eye / far, n = normalize(vN), glow = vec3(0.0); if (dot(n, v) < 0.0) n = -n;
   // nothing of it right before the lens, and little of it on the lens' side of the jelly
-  float near = smoothstep(0.22, 0.42, far); { vec3 j = uJ + vec3(0.0, 0.045, 0.0), e = cameraPosition - j; float l = length(e), k = clamp(dot(vW - j, e) / (l * l), 0.0, 1.0); near *= mix(0.10, 1.0, max(smoothstep(0.05, 0.15, distance(vW, j + e * k)), smoothstep(0.03, 0.0, k * l))); } if (near < 0.01) discard;
+  float near = smoothstep(0.30, 0.50, far); { vec3 j = uJ + vec3(0.0, 0.045, 0.0), e = cameraPosition - j; float l = length(e), k = clamp(dot(vW - j, e) / (l * l), 0.0, 1.0); near *= mix(bow > 0.0 ? 0.35 : 0.08, 1.0, max(smoothstep(0.05, 0.15, distance(vW, j + e * k)), smoothstep(0.03, 0.0, k * l))); } if (near < 0.01) discard;
   vec4 w = texture2D(uNoise, vW.xz * 2.7 + uT * 0.02), w2 = texture2D(uNoise, vW.xz * 8.0 - uT * 0.03); vec3 lit_ = uFoam * (uSky * 0.75 + uRose * 0.25 + uApricot * 0.35 * towardSun(normalize(-v.xz + 1e-5)));
   if (vAt.z > 0.5) {
     // the sheet: long threads up the way it flies. Clear in the middle, gathered at every edge, where the light is; it tears from its top down
-    vec4 s1 = texture2D(uNoise, vec2(a * 0.95493, t * 0.22 - age * 0.35)), s2 = texture2D(uNoise, vec2(a * 3.18310, t * 0.42 - age * 0.7)), s3 = texture2D(uNoise, vec2(a * 7.00282, t * 1.5 - age * 1.3));
+    vec4 s1 = texture2D(uNoise, vec2(a * 0.95493, t * 0.22 - age * 0.35)), s2 = texture2D(uNoise, vec2(a * 3.18310, t * 0.42 - age * 0.7)), s3 = texture2D(uNoise, vec2(a * 4.77465, t * 1.3 - age * 1.3));
     float h = s1.g * 0.34 + s2.r * 0.40 + s3.b * 0.26, open = 0.33 + 0.17 * t + 0.28 * smoothstep(0.05, 0.60, age), body = smoothstep(open - 0.01, open + 0.07, h), edge = smoothstep(open, open + 0.035, h) * smoothstep(open + 0.10, open + 0.035, h), thread = smoothstep(0.045, 0.0, abs(s2.g * 0.6 + s3.r * 0.4 - 0.5)) * body;
     n = normalize(n + vec3(s2.r - 0.5, 0.4 * (s1.b - 0.5), s3.g - 0.5) * 0.9); float nv = abs(dot(n, v)), fres = 0.06 + 0.94 * pow(1.0 - nv, 3.0); vec3 r = reflect(-v, n); r.y = abs(r.y) + 0.01;
-    float fade = smoothstep(0.66, 0.42, age) * smoothstep(0.0, 0.05, vW.y - uFloor + 0.03); solid = body * (0.16 + 0.30 * (1.0 - t)) + 0.18 * edge + 0.12 * thread; glow = body * (skyAt(normalize(r)) * fres * 0.42 + uTintA * uSky * 0.05) + (edge * (0.16 + 0.5 * s3.g) + thread * 0.45 * (0.3 + s1.b)) * lit_ * (0.55 + 0.45 * t) + lit_ * 0.8 * pow(max(0.0, dot(normalize(r), normalize(vec3(uSunWay.x, 0.25, uSunWay.y)))), 30.0) * body; glow *= fade; solid *= fade;
+    float fade = smoothstep(0.66, 0.42, age) * smoothstep(0.0, 0.05, vW.y - uFloor + 0.03); solid = body * (0.16 + 0.30 * (1.0 - t)) + 0.18 * edge + 0.12 * thread; glow = body * (skyAt(normalize(r)) * fres * 0.42 + uTintA * uSky * 0.05) + (edge * (0.16 + 0.5 * s3.g) + thread * 0.45 * (0.3 + s1.b)) * lit_ * (0.55 + 0.45 * t) * (1.0 - 0.45 * t) + lit_ * 0.8 * pow(max(0.0, dot(normalize(r), normalize(vec3(uSunWay.x, 0.25, uSunWay.y)))), 30.0) * body; glow *= fade; solid *= fade;
   } else if (bow > 0.0 || age < 0.0) {
     // the floor, risen: what it mirrors slides over it
-    n = normalize(n + vec3(w.g - 0.5, 0.0, w2.r - 0.5) * (bow > 0.0 ? 0.30 : 0.10)); float nv = clamp(dot(n, v), 0.0, 1.0), fres = 0.10 + 0.90 * pow(1.0 - nv, 3.2); vec3 r = reflect(-v, n); r.y = abs(r.y) + 0.008; vec3 sky = skyAt(normalize(r));
-    if (bow > 0.0) { solid = smoothstep(1.0, 0.74, t) * smoothstep(0.001, 0.02, vW.y - uFloor - 0.0035) * 0.92; float crest = smoothstep(0.62, 1.0, smoothstep(0.25, 0.75, w.r * 0.5 + w2.g * 0.5) * 0.75 + exp(-pow2((t - 0.63) * 6.0)) * 0.45); glow = (sky * fres + uTintA * uSky * 0.16) * solid + lit_ * crest * 0.55 * solid; }
+    n = normalize(n + vec3(w.g - 0.5, 0.0, w2.r - 0.5) * (bow > 0.0 ? 0.30 : 0.16)); float nv = clamp(dot(n, v), 0.0, 1.0), fres = 0.10 + 0.90 * pow(1.0 - nv, 3.2); vec3 r = reflect(-v, n); r.y = abs(r.y) + 0.008; vec3 sky = skyAt(normalize(r));
+    if (bow > 0.0) { solid = smoothstep(1.0, 0.74, t) * smoothstep(0.001, 0.02, vW.y - uFloor - 0.0035) * 0.92; float crest = smoothstep(0.62, 0.95, smoothstep(0.30, 0.70, w.r * 0.45 + w2.g * 0.55) * 0.70 + exp(-pow2((t - 0.63) * 5.0)) * 0.50); glow = (sky * (0.08 + fres) + uTintA * uSky * 0.18) * solid + lit_ * crest * 0.85 * solid; }
     else { float k = vHow.x, mid = max(0.0, 1.0 - t); solid = smoothstep(1.0, 0.45, t) * smoothstep(0.0, 0.25, k) * (0.88 - 0.35 * k * mid); glow = (sky * fres + uTintA * uSky * 0.07) * solid; glow += uHot * k * k * (0.10 * mid * mid * mid + 0.12 * mid * mid * smoothstep(0.09, 0.0, abs(w.r * 0.6 + w2.b * 0.4 - 0.5))); }
   } else {
     float stay = smoothstep(0.9, 1.3, age), band = exp(-pow2((t - 0.5) * 3.6)), much = mix(pow2(max(0.0, 1.0 - age)) * 0.75, 0.30 * vHow.z, stay); float web = smoothstep(0.10, 0.0, abs(w.r * 0.55 + w2.g * 0.45 - 0.5)) * 0.65 + smoothstep(0.48, 0.70, w2.r * 0.6 + w.b * 0.4) * 0.8; solid = band * min(1.0, web) * much; glow = lit_ * solid * 0.9;
@@ -184,7 +190,7 @@ void main() {
 const DROP_V = /* glsl */`${HEAD}
 attribute vec4 iFrom, iGo; uniform float uFloor, uClock; varying vec2 vAt; varying vec3 vW; varying float vMuch;
 void main() {
-  float t = uClock - iFrom.w; vec3 p = iFrom.xyz + iGo.xyz * t, go = iGo.xyz; p.y -= ${(FALLS / 2).toFixed(2)} * t * t; go.y -= ${FALLS.toFixed(2)} * t; vAt = position.xy; vW = p; vec4 mvPosition = viewMatrix * vec4(p, 1.0); vMuch = smoothstep(0.24, 0.45, -mvPosition.z) * smoothstep(0.0, 0.02, p.y - uFloor);
+  float t = uClock - iFrom.w; vec3 p = iFrom.xyz + iGo.xyz * t, go = iGo.xyz; p.y -= ${(FALLS / 2).toFixed(2)} * t * t; go.y -= ${FALLS.toFixed(2)} * t; vAt = position.xy; vW = p; vec4 mvPosition = viewMatrix * vec4(p, 1.0); vMuch = smoothstep(0.32, 0.52, -mvPosition.z) * smoothstep(0.0, 0.02, p.y - uFloor);
   if (t < 0.0 || t > 1.6 || p.y < uFloor || vMuch < 0.01) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   vec2 way = (viewMatrix * vec4(go, 0.0)).xy; float fast = length(way); way = fast > 1e-4 ? way / fast : vec2(0.0, 1.0); mvPosition.xy += (way * position.y * (1.0 + 2.6 * fast) + vec2(way.y, -way.x) * position.x * (1.0 - 0.3 * min(1.0, fast))) * iGo.w;${TAIL}`;
 const DROP_F = /* glsl */`${PIXEL}
@@ -199,7 +205,7 @@ function armShape(sides, rings) {
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('iOwn', new THREE.InstancedBufferAttribute(new Float32Array(MANY), 1).setUsage(THREE.DynamicDrawUsage)); g.setIndex(ix); g.instanceCount = 0; return g;
 }
 function poolShape() {
-  const at = [], ix = []; for (const [part, rows, across] of [[0, 8, 26], [1, 7, 36]]) for (let j = 0; j <= rows; j++) for (let i = 0; i <= across; i++) { at.push(i / across * TAU, j / rows, part); if (i && j) { const k = at.length / 3 - 1, o = k - across - 1; ix.push(o - 1, k - 1, o, o, k - 1, k); } }
+  const at = [], ix = []; for (const [part, rows, across] of [[0, 7, 22], [1, 6, 30]]) for (let j = 0; j <= rows; j++) for (let i = 0; i <= across; i++) { at.push(i / across * TAU, j / rows, part); if (i && j) { const k = at.length / 3 - 1, o = k - across - 1; ix.push(o - 1, k - 1, o, o, k - 1, k); } }
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setIndex(ix); for (const [n, w] of [['iAt', 4], ['iHow', 4], ['iWay', 3]]) g.setAttribute(n, new THREE.InstancedBufferAttribute(new Float32Array(POOLS * w), w).setUsage(THREE.DynamicDrawUsage)); g.instanceCount = 0; return g;
 }
 function dropShape() {
@@ -213,8 +219,8 @@ export class Arms {
     this.pools = Array.from({ length: POOLS }, () => ({ on: false, x: 0, z: 0, wide: 0.1, age: 0, heave: 0, crown: 0, churn: 0, seed: 0, dx: 0, dz: 1, bow: 0, by: null })); this.clock = 0; this.wetTill = -1; this.next = 0;
     this.holder = new THREE.Group(); this.holder.name = 'the Farbell\'s arms'; coast.root.add(this.holder); this.holder.visible = false;
     const put = (name, g, order, vertexShader, fragmentShader, more) => { const o = new THREE.Mesh(g, new THREE.ShaderMaterial({ name, vertexShader, fragmentShader, uniforms: U, side: THREE.DoubleSide, ...more })); o.name = name; o.renderOrder = order; o.frustumCulled = false; o.userData.noCollide = o.userData.noCameraFade = true; this.holder.add(o); return o; };
-    this.arms = put('the Farbell\'s arms', armShape(12, 38), 0, ARM_V, ARM_F); this.mirrored = put('the Farbell\'s arms in the floor', armShape(7, 20), -1, ARM_V, ARM_F, { defines: { MIRRORED: 1 }, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, depthWrite: false, depthFunc: THREE.GreaterDepth });
-    const clear = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }; this.water = put('the Farbell\'s arms\' water', poolShape(), 0.1, POOL_V, POOL_F, clear); this.beads = put('the Farbell\'s arms\' drops', dropShape(), 0.2, DROP_V, DROP_F, clear); this.floor = 0; this.slap = (...a) => this.slapped?.(...a);
+    this.arms = put('the Farbell\'s arms', armShape(11, 32), 0, ARM_V, ARM_F); this.mirrored = put('the Farbell\'s arms in the floor', armShape(6, 15), -1, ARM_V, ARM_F, { defines: { MIRRORED: 1 }, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, depthWrite: false, depthFunc: THREE.GreaterDepth });
+    const clear = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }; this.water = put('the Farbell\'s arms\' water', poolShape(), 3.4, POOL_V, POOL_F, clear); this.beads = put('the Farbell\'s arms\' drops', dropShape(), 3.5, DROP_V, DROP_F, clear); this.floor = 0; this.slap = (...a) => this.slapped?.(...a);
   }
   clear() { for (const a of this.all) a.hide(); for (const p of this.pools) p.on = false; this.wetTill = -1; this.draw(); this.holder.visible = false; }
   take(x, z, long = 1) { const a = this.all.find((q) => !q.on); if (!a) return null; a.set(x, z, this.floor, long); a.pool = this.pool(x, z, THICK * sqrt(long) * 1.5, a); return a; }

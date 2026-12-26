@@ -93,7 +93,7 @@ export const ATTACKS = {
       if (!a.on || a.going) continue; if (a.solid > 0) { const d = hypot(P.x - a.at.x, P.z - a.at.z) || 1e-3, by = a.r[0] + this.body.radius + 0.01 - d; if (by > 0 && P.y < this.y0 + a.long * 0.6) { P.x += (P.x - a.at.x) / d * by; P.z += (P.z - a.at.z) / d * by; } a.heat = 0.25 + 0.2 * sin(a.t * 1.7); feels(a, P, 0.9); if ((a.solid -= dt) <= 0) this.letGo(a); continue; }
       if (!a.idle) continue; n++; const I = a.idle; I.t += dt; if (n > many || I.t > I.long) { this.letGo(a); continue; } if (I.t < I.up) { a.swell = smooth(0, I.up, I.t); continue; } if (I.t - dt < I.up) { a.breaks(); this.coast.ripples?.push(a.at.x, a.at.z, 0.08, 1); } a.heat = this.strikes.length ? 0.55 : 0.18; feels(a, P, 1);
     }
-    if (n < many) for (let i = 0; i < many; i++) if ((this.watchers[i] -= dt) <= 0) { this.watchers[i] = 1.2 + 2.5 * Math.random(); const w = atan2(this.at.x - P.x, this.at.z - P.z) + (n % 2 ? 1 : -1) * (0.3 + 0.55 * Math.random()), r = ARENA + 0.16 + 0.2 * Math.random(), a = A.take(sin(w) * r, cos(w) * r, S.tall * (0.8 + 0.3 * Math.random())); if (a) { a.quick = 7; a.stir = 0.22; a.idle = { t: 0, up: 0.7, long: 5 + 5 * Math.random() }; feels(a, P, 1); } break; }
+    if (n < many) for (let i = 0; i < many; i++) if ((this.watchers[i] -= dt) <= 0) { this.watchers[i] = 1.2 + 2.5 * Math.random(); const w = atan2(this.at.x - P.x, this.at.z - P.z) + (n % 2 ? 1 : -1) * (0.3 + 0.55 * Math.random()), r = ARENA + 0.16 + 0.2 * Math.random(), a = A.take(sin(w) * r, cos(w) * r, S.tall * (0.8 + 0.3 * Math.random())); if (a) { a.quick = 7; a.stir = 0.22; a.idle = { t: 0, up: 0.7, long: 5 + 5 * Math.random() }; { const to = atan2(P.x - a.at.x, P.z - a.at.z), on = atan2(this.at.x - P.x, this.at.z - P.z); a.by = abs(sin(to + 1.15 - on)) > abs(sin(to - 1.15 - on)) ? 1 : -1; } feels(a, P, 1); } break; }      // (`by`: to the side it is seen from, so its S shows)
     if (this.state !== 'rest' || this.part > 2 || this.strikes.length) this.growls = max(this.growls, 0.4); else if ((this.growls -= dt) <= 0) { this.growls = S.growl * (1 + 0.7 * Math.random()); this.say('growl', this.at, 0.6 + 0.4 * Math.random()); }
   },
   // A string of attacks is made up as the first of it is picked, and a breath under the floor says so
@@ -241,8 +241,8 @@ function within(w, x, z, by) {
 }
 // an arm with nothing to do. It stands in an S, its root leaning to the jelly, its hook over it and pointing there; sways, each in its own time; and now and then it bends down for a closer look
 function feels(a, P, k) {
-  const T = a.t, o = a.own * 20, by = a.own < 0.5 ? -1 : 1, sway = sin(T * 0.62 + o), slow = sin(T * 0.41 + o * 1.7), down = smooth(0.62, 0.97, sin(T * 0.47 + o * 2.3)); a.hook = 1.2 - 0.5 * down + 0.25 * sin(T * 1.1 + o);
-  a.pose(atan2(P.x - a.at.x, P.z - a.at.z) + by * 1.15 * (1 - 0.8 * down) + 0.28 * sway * (1 - 0.7 * down), UP - 0.5 + 0.10 * slow - 0.25 * down, UP + 0.62 * k + 0.16 * sway - 1.0 * down, 0.65 + 0.25 * slow - 1.1 * down, (-by * 1.15 + 0.4 * sin(T * 0.53 + o * 1.3)) * (1 - 0.8 * down));
+  const T = a.t, o = a.own * 20, by = a.by || (a.own < 0.5 ? -1 : 1), sway = sin(T * 0.62 + o), slow = sin(T * 0.41 + o * 1.7), down = smooth(0.62, 0.97, sin(T * 0.47 + o * 2.3)); a.hook = 1.8 - 0.8 * down + 0.25 * sin(T * 1.1 + o);
+  a.pose(atan2(P.x - a.at.x, P.z - a.at.z) + by * 1.15 * (1 - 0.45 * down) + 0.28 * sway * (1 - 0.7 * down), UP - 0.72 + 0.10 * slow - 0.1 * down, UP + 0.80 * k + 0.18 * sway - 1.75 * down, 0.65 + 0.25 * slow - 1.5 * down, (-by * 1.15 + 0.4 * sin(T * 0.53 + o * 1.3)) * (1 - 0.45 * down));
 }
 
 // one of the crowd, as the jelly's attacks know it (enemies.js addProxy). It has little to lose, and once it is broken it is gone, and one more has seen who did it
