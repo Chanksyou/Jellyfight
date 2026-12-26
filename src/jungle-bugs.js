@@ -214,24 +214,24 @@ const leafColors = () => LOOK.list('leaf-colors', ['#3f9a2a', '#d8e86a']);
 // the round of leaf, flat (y up) round the origin: toothed where it was sawn, cupped a little, its veins standing out, thick enough to see edge on
 function leafGeometry(i) {
   const L = leafColors(), blade = new THREE.Color(L[i * 2] || L[0]), vein = new THREE.Color(L[i * 2 + 1] || L[1]), rim = new THREE.Color(LOOK.color('leaf-edge', '#fff0a0'));
-  const N = 36, R = [0, 0.22, 0.46, 0.7, 0.87, 1], pos = [], col = [], uv = [], index = [], c = new THREE.Color();
+  const N = 30, R = [0, 0.32, 0.64, 0.87, 1], E = R.length - 1, pos = [], col = [], uv = [], index = [], c = new THREE.Color();
   for (const up of [1, -1]) R.forEach((r, j) => {
     for (let a = 0; a <= N; a++) {
-      const w = (a % N) / N * PI * 2, tooth = j === 5 ? (a % 3 === 0 ? 1.1 : a % 3 === 1 ? 1.0 : 0.91) : 1, q = r * LEAF * tooth;   // (every tooth leans the way it turns: a saw)
+      const w = (a % N) / N * PI * 2, tooth = j === E ? (a % 3 === 0 ? 1.1 : a % 3 === 1 ? 1.0 : 0.91) : 1, q = r * LEAF * tooth;   // (every tooth leans the way it turns: a saw)
       const x = sin(w) * q, z = cos(w) * q;
       // the midrib runs along z, side veins slant off it
       const rib = 1 - S(abs(x), 0.015, 0.05), side = (1 - S(abs(((z - abs(x) * 0.7) / 0.17 + 40.5) % 1 - 0.5), 0.05, 0.2)) * S(abs(x), 0.02, 0.06) * 0.6;
       pos.push(x, 0.1 * r * r - 0.045 * rib * up * -1 * 0.4 + up * 0.02 * (1 - 0.6 * r), z); uv.push(x, z);
-      c.copy(blade).multiplyScalar(up > 0 ? 1 : 0.75).lerp(vein, max(rib, side)).lerp(rim, j === 5 ? 0.85 : 0);
+      c.copy(blade).multiplyScalar(up > 0 ? 1 : 0.75).lerp(vein, max(rib, side)).lerp(rim, j === E ? 0.85 : 0);
       col.push(c.r, c.g, c.b);
     }
   });
   const W = N + 1, at = (f, j, a) => (f * R.length + j) * W + a;
-  for (let f = 0; f < 2; f++) for (let j = 0; j < 5; j++) for (let a = 0; a < N; a++) {
+  for (let f = 0; f < 2; f++) for (let j = 0; j < E; j++) for (let a = 0; a < N; a++) {
     const p = at(f, j, a), q = at(f, j, a + 1), r = at(f, j + 1, a), s = at(f, j + 1, a + 1);
     if (f) index.push(p, s, r, p, q, s); else index.push(p, r, s, p, s, q);
   }
-  for (let a = 0; a < N; a++) index.push(at(0, 5, a), at(1, 5, a), at(1, 5, a + 1), at(0, 5, a), at(1, 5, a + 1), at(0, 5, a + 1));
+  for (let a = 0; a < N; a++) index.push(at(0, E, a), at(1, E, a), at(1, E, a + 1), at(0, E, a), at(1, E, a + 1), at(0, E, a + 1));
   const g = new THREE.BufferGeometry().setIndex(index);
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
   return merge([g.toNonIndexed()]);
@@ -288,7 +288,7 @@ export function buildLeafcutter() {
   const mesh = new THREE.Mesh(leafGeo(i), M.matte);
   leaf.name = 'ant-leaf'; leaf.position.set(0, 0, LEAF * 0.92); leaf.add(mesh);   // gripped by its edge
   hold.position.set(0, 0.7, 1.02); hold.add(leaf);
-  outer.userData.throws = { key: 'leaf' + i, make: () => new THREE.Mesh(leafGeo(i), M.matte), flat: true, sink: 0.35 };   // what the spit word sends off (enemies.js spit)
+  outer.userData.throws = { key: 'leaf' + i, make: () => new THREE.Mesh(leafGeo(i), M.matte), flat: true, sink: 0.55 };   // what the spit word sends off (enemies.js spit)
   const leg = { femur: G.femur, tibia: G.tibia, L1: 0.62, L2: 0.9 };
   const { legs, gait } = sixLegs(body, [
     { ...leg, x: 0.12, y: 0.6, z: 0.18, rx: 0.9, rz: 0.96 },
@@ -419,6 +419,7 @@ function mothParts() {
 }
 const bumpAt = (u, at, w) => Math.exp(-(((u - at) / w) ** 2));
 
+const TRAIL = [-0.1, 0.25, 0.6], REACH = [0.9, 0.3, -0.2];   // how each pair of its legs hangs, and reaches as it bites
 export function buildVampireMoth() {
   const G = (GEO.moth ||= mothParts()), M = mats();
   MAT.mothFore ||= wingMat(G.foreMap, 0.3); MAT.mothHind ||= wingMat(G.hindMap, 0.3);
@@ -460,7 +461,7 @@ export function buildVampireMoth() {
       back = -0.3 * A.vary * (1 - s) + 0.1 * s; rear = 0.42 * A.vary * (1 - s) + 0.1 * s; reach = 1; dart = min(1, s); still = 1;
       len = A.smear ? knobs().smear : 1 + (A.tier.stretch - 1) * min(1, s);
     } else if (ph === 'recoil') {
-      const b = settle(A.k, A.style.bounces, A.style.damp) * min(1, A.pt / 0.05); reach = max(0, 1 - A.k * 3);
+      const b = settle(A.k, A.style.bounces, A.style.damp) * min(1, A.pt / 0.05); reach = max(0, 1 - A.k * 3); dart = max(0, 1 - A.pt / 0.09);   // (its wings open again, not snap)
       if (A.hit) { back = -0.5 * b; len = 1 - 0.2 * max(0, b); rear = -0.2 * b; } else { back = 0.2 * b; roll = A.side * 0.44 * b; rear = -0.15 * b; }
     }
     // wings: deep rowing beats you can see (about 9 a second, quicker as it draws back), the hindwings a touch late; thrown up to
@@ -474,7 +475,7 @@ export function buildVampireMoth() {
     }
     const free = (1 - reach * 0.6) * (1 - still), trail = clamp(fwd * 1.2, -0.4, 0.9) * (1 - dart) + dart * 1.1;
     for (const L of legs) {
-      spring(L.sp, trail * (L.i ? 1 : 0.7) + [-0.1, 0.25, 0.6][L.i] - reach * [0.9, 0.3, -0.2][L.i], 0.07 + 0.02 * L.i, 2.2, dt);
+      spring(L.sp, trail * (L.i ? 1 : 0.7) + TRAIL[L.i] - reach * REACH[L.i], 0.07 + 0.02 * L.i, 2.2, dt);
       L.sway += (clamp(-side * 1.5, -0.5, 0.5) - L.sway) * (1 - Math.exp(-4 * dt));
       L.hip.rotation.set(L.sp.x + sin(t * 2.6 + L.own) * 0.12 * free, 0, L.sway * 0.6 + L.s * reach * 0.15);
       L.knee.rotation.x = sin(t * 3.4 + L.own) * 0.18 * free + (L.i ? 0.1 : -0.35 * reach);
@@ -559,7 +560,8 @@ function katydidParts() {
     for (let i = 0; i < 150; i++) { const x = R() * w, y = R() * h; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 26 * (R() - 0.3), y + 24 * (R() - 0.5)); g.stroke(); }
     for (let i = 0; i < 9; i++) { const x = w * (0.12 + R() * 0.76), y = h * (0.42 + R() * 0.45), r = 9 + R() * 20; g.fillStyle = '#2a140c'; g.beginPath(); g.ellipse(x, y, r, r * 0.8, R() * 3, 0, 7); g.fill(); g.strokeStyle = '#d8b070'; g.lineWidth = 4; g.stroke(); }   // mould
   });
-  const hind = wingTexture(1024, 1024, (g, w, h) => {
+  const hind = wingTexture(512, 512, (g) => {
+    const w = 1024, h = 1024; g.scale(0.5, 0.5);
     g.fillStyle = '#a04a1e'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 420; i++) { g.strokeStyle = R() < 0.55 ? 'rgba(48,16,10,.5)' : 'rgba(246,176,92,.4)'; g.lineWidth = 3 + R() * 6; const x = R() * w, y = R() * h; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 30, y + 26 * (R() - 0.5), x + 60 + R() * 40, y + 40 * (R() - 0.5)); g.stroke(); }
     g.strokeStyle = 'rgba(40,12,8,.55)'; g.lineWidth = 5; for (let i = 0; i < 13; i++) { g.beginPath(); g.moveTo(0, h * 0.09); g.lineTo(w * cos(i * 0.12) * 1.3, h * (0.09 + sin(i * 0.12) * 1.3)); g.stroke(); }

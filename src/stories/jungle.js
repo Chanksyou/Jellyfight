@@ -21,6 +21,7 @@ import { BEDS, ONCE } from '../ambience.js';
 import { CORRUPT_LOOKS } from '../enemies.js';
 import { compileEnemies } from '../content.js';
 import { parse } from '../kdl.js';
+import { deathHint } from '../first-run.js';
 import { TeleMaterial, corruption, hostile } from '../vfx.js';
 import { GRADE } from '../graphics.js';
 
@@ -422,7 +423,7 @@ story('jungle/bugs-carry-the-corruption', {
 // the jungle's bugs by their ids, as content/worlds/wild.kdl has them
 const NATIVE = { roach: ['Tiger beetle', 'tigerbeetle'], ants: ['Leafcutter ant', 'leafcutter'], mosquito: ['Vampire moth', 'vampiremoth'], lanternfly: ['Peacock katydid', 'katydid'] };
 story('jungle/its-own-bugs', {
-  about: "The jungle has its own four bugs: a Tiger beetle, a Leafcutter ant, a Vampire moth and a Peacock katydid, each with its own body and name, and every number and word of the apartment's bug whose place it takes.",
+  about: "The jungle has its own four bugs: a Tiger beetle, a Leafcutter ant, a Vampire moth and a Peacock katydid, each with its own body and name (the death hints say it too), and every number and word of the apartment's bug whose place it takes.",
   jungle: true,
   setup() { fresh({ bubbles: false, lash: false }); stand(0, 0.9); },
   async play() {
@@ -436,6 +437,7 @@ story('jungle/its-own-bugs', {
       if (!!T.tip !== !!was.tip || (T.tip && T.tip === was.tip)) bad.push(`${id}: tip "${T.tip}"`);
       if (G().run.sourceName(id) !== name) bad.push(`${id}: named ${G().run.sourceName(id)}`);
     }
+    const hints = Array.from({ length: 200 }, () => deathHint(true)); if (hints.some((h) => h.includes('Mosquito')) || !hints.some((h) => h.startsWith('Vampire moth'))) bad.push('the death hints');
     step(30); enemies.clear(); GAME.render();   // (rendered, so no later story counts these bugs in its draws)
     return ok(!bad.length, { bad });
   },
