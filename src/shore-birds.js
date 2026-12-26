@@ -1,13 +1,13 @@
 // The Rosewades: small wading birds that stand well off by the pools of the Paleshore, part of the view and never of a fight. They harm nobody and nothing harms them.
 // How big they are is one number in look.css (`BIG`), and every distance they keep goes by it.
 //
-// Two or three flocks of four or five, close together in open shallows where the roads see them from a way off with nothing between (`roosts`, `hides`), and what each does goes by the ground it stands on (`ctx.awakeAt`), so a flock at a living spring
-// (`land.springs`) is up, pale and feeding as the night opens. Where the ground sleeps they do too: a step darker, on one leg in the shallows, the head laid
+// Two or three flocks of four or five, close together in open shallows where the roads see them from a way off with nothing between (`roosts`, `hides`), and what each does goes by the ground it stands on (`ctx.livelyAt`, and `ctx.awakeAt` for how far it goes), so a flock at a living spring
+// (`land.springs`) is up, pale and feeding as the night opens. Where the ground still sleeps most of them feed too, dull and dusted with salt, but one in `NAPS` sleeps on: on one leg in the shallows, the head laid
 // back in the feathers and salt on their backs; they breathe, sway, change legs. A heavy landing near by makes them look up one after another; one the jelly or
 // a bug comes right up to steps away on long careful legs, and goes back to sleep. When the river has reached their pool each wakes in its own time, stretches,
 // wades in and feeds as flamingos do, the head upside down and swinging from side to side, where the shrimp are if there are any near (`clouds()` of the shells);
 // and what they eat turns them, feather by feather, from the bill and the wings outward, a pale sand colour (nothing that lives here is pink: that is the
-// corruption's). Awake, they march together and fly off a bug that comes close to another pool. Every minute or two, when there is no fight, one flock goes once round far out over
+// corruption's). Awake, they march together, and when a bug comes close to one the whole flock goes up, that one first, low over the water, round and home (`flush`). Every minute or two, when there is no fight, one flock goes once round far out over
 // the brine (`outing`), and now and then one of it comes down on a dead tree for a while (`ctx.perches`); and once all three thirds are awake they fly together round the whole shore, and come down in the pools again.
 //
 // How one is made: a single shape in parts (birdShape), each part lying the way its own piece of the bird needs: rings round the neck, rings down a leg, every
@@ -416,15 +416,16 @@ const _view = new THREE.Frustum(), _vp = new THREE.Matrix4(), _ball = new THREE.
 const _v = new THREE.Vector3();
 const NEAR = 0.21;                         // m: nearer than this and one moves off
 const CRUISE = 1.3 * AIR;                  // m/s, flying
+const DULL = LOOK.num('shore-bird-dull', 0.4), NAPS = 4;      // how much of its colour one has that feeds where no river has come; and one in so many of those sleeps on till it does
 
 export const buildBirds = (ctx) => new Rosewades(ctx);
 class Rosewades {
   constructor(ctx) {
-    const { root, land, uniforms, start, rooted, solids, spikes, seed, awakeAt, weave } = ctx; this.perches = ctx.perches ||= [];      // (flat places up on dead trees and bones: [{ x, y, z }])
-    Object.assign(this, { land, uniforms, awakeAt, random: rng(seed * 173 + 29) }); const random = this.random;
+    const { root, land, uniforms, start, rooted, solids, spikes, seed, awakeAt, livelyAt, weave } = ctx; this.perches = ctx.perches ||= [];      // (flat places up on dead trees and bones: [{ x, y, z }])
+    Object.assign(this, { land, uniforms, awakeAt, livelyAt, random: rng(seed * 173 + 29) }); const random = this.random;
     this.range = rangeOf(land, start, rooted, solids, spikes); this.rooted = rooted.filter((p) => !(p.tall < 0.15)); this.flocks = roosts(land, this.range, random, awakeAt);
     this.t = 0; this.voice = 3; this.flown = false; this.gather = 0; this.next = 25; this.think = 0; this.way = random() < 0.5 ? 1 : -1; this.ripples = null; this.trees = []; this.felled = new Set(); this.clouds = () => [];
-    this.looks = this.moved = this.marches = this.flights = 0;                                          // (stories count these)
+    this.looks = this.moved = this.marches = this.flights = this.flushes = 0;                                          // (stories count these)
     this.birds = this.flocks.flatMap((F) => F.stands.slice(0, F.n).map((p) => ({ born: F, home: p }))).slice(0, MOST);
     // no two the same size: one from each step of the way from the smallest to the biggest, dealt out
     const n = this.birds.length, sizes = this.birds.map((_, i) => BIG * (0.76 + 0.31 * (i + 0.15 + 0.7 * random()) / n)).map((s) => [random(), s]).sort((a, b) => a[0] - b[0]);
@@ -459,15 +460,16 @@ class Rosewades {
     const p = this.loose.m = new THREE.Points(g, new THREE.ShaderMaterial({ name: 'shore birds\' loose things', vertexShader: LOOSE_VERTEX, fragmentShader: LOOSE_FRAGMENT, uniforms: { ...uniforms, uScale: { value: 400 } }, transparent: true, depthWrite: false })); p.name = 'what falls off the shore birds'; p.frustumCulled = false; p.userData.noCollide = p.userData.noCameraFade = true; root.add(p);
   }
 
-  // --- where it lives, as the night begins: asleep and grey, or, where the ground never slept, up, fed and in full colour
+  // --- where it lives, as the night begins: up and feeding, dull and salted (one in NAPS asleep and grey), or, where the ground never slept, all of them up, fed and in full colour
   settle(a) {
     const { x, z } = a.home; let face = a.own * TAU; for (let i = 0; i < 12; i++) { if (this.wet(x + sin(face) * 0.1 * a.size, z + cos(face) * 0.1 * a.size) > 0.004) break; face += 0.55; }
-    Object.assign(a, { x, z, y: 0, yaw: face, speed: 0, flock: a.born, perch: null, goal: null, mode: 'asleep', dozes: true, act: 4 + 20 * this.random(), both: 0, leg: a.own < 0.5 ? 0 : 1, peek: 0, due: -1, left: 0, startled: -1, fed: 0, colour: 0, salt: 0.75 + 0.25 * a.own, shake: 0, reach: 0.5, sweep: a.own * 9, gx: x, gz: z, stuck: 0, seen: 0, phase: a.own * 6, bug: null, tired: 0, level: this.land.level(x, z), rate: 1, step: 0, face: null, glance: a.own * 0.25, wary: 0, flee: 0 });
+    Object.assign(a, { x, z, y: 0, yaw: face, speed: 0, flock: a.born, perch: null, goal: null, mode: 'asleep', dozes: true, act: 4 + 20 * this.random(), both: 0, leg: a.own < 0.5 ? 0 : 1, peek: 0, due: -1, left: 0, startled: -1, fed: 0, colour: 0, salt: 0.75 + 0.25 * a.own, shake: 0, reach: 0.5, sweep: a.own * 9, gx: x, gz: z, stuck: 0, seen: 0, phase: a.own * 6, bug: null, tired: 0, level: this.land.level(x, z), rate: 1, step: 0, face: null, glance: a.own * 0.25, wary: 0, flee: 0, dull: this.awakeAt(x, z) <= 0.6 });
     for (const p of a.feet) { this.wants(a, p); p.t = 1; p.up = 0; } a.y = this.footing(a); a.v.fill(0); a.s.fill(0); a.to.fill(0);
-    if (this.awakeAt(x, z) > 0.6) { Object.assign(a, { mode: 'feed', dozes: false, fed: 1.2 * a.need, colour: 1, salt: 0, act: 2 * a.own }); this.rest(a); this.hold(a, POSE.easy); } else this.asleep(a, 0, 9);
+    if (!a.dull || (this.livelyAt(x, z) > 0.6 && a.i % NAPS)) { Object.assign(a, { mode: 'feed', dozes: false, fed: 1.2 * a.need, colour: a.dull ? DULL : 1, salt: a.dull ? 0.4 * a.salt : 0, act: 2 * a.own }); this.rest(a); this.hold(a, POSE.easy); } else this.asleep(a, 0, 9);
     a.v.set(a.to);
   }
-  sleep() { if (this.felled.size) { this.felled.clear(); this.range.clear(); } this.flown = false; this.gather = 0; this.next = 25; this.loose.left.fill(0); for (const a of this.birds) this.settle(a); }
+  living(add) { for (const a of this.birds) add('Rosewade', a.x, a.y + 0.2 * a.size, a.z, a.mode !== 'asleep' && a.mode !== 'look'); }
+  sleep() { if (this.felled.size) { this.felled.clear(); this.range.clear(); } this.flown = false; this.gather = 0; this.next = 25; this.loose.left.fill(0); for (const F of this.flocks) { F.rest = undefined; F.flushed = 0; } for (const a of this.birds) this.settle(a); }
 
   // how deep the water is; and how high what it stands on or runs over is
   wet(x, z) { return this.land.water(x, z); }
@@ -500,8 +502,10 @@ class Rosewades {
     const other = 1 - a.leg; if (a.both <= 0) { to[AT.lift0 + other] = 1; to[AT.aside] = (a.leg ? -1 : 1) * 0.0105 + 0.0022 * sin(t * 0.47 + 0.6); }
     if ((a.act -= dt) < 0) { a.act = 9 + 22 * this.random(); const k = this.random(); if (k < 0.45) { a.both = 1.5; a.leg = other; } else if (k < 0.75) a.peek = 1.2 + this.random(); else { a.shake = 0.35; this.shed(a, 2, 0); } }
     to[AT.ruff] = 0.1 + 0.4 * a.shake;
-    if (dt > 0 && this.awakeAt(a.x, a.z) > 0.6) { if (a.due < 0) a.due = 0.4 + 5.5 * this.random(); if ((a.due -= dt) <= 0) { a.dozes = false; a.mode = 'waking'; a.left = 7; a.step = 0; this.say('bird-call', a, 0.35); } }
+    this.wakes(a, dt);
   }
+  // the river has come to where it stands, and it was asleep there or dull: in its own time it shakes itself out of the salt (`waking`)
+  wakes(a, dt) { if (dt > 0 && this.awakeAt(a.x, a.z) > 0.6) { if (a.due < 0) a.due = 0.4 + 5.5 * this.random(); if ((a.due -= dt) <= 0) { a.dozes = a.dull = false; a.due = -1; a.mode = 'waking'; a.left = 7; a.step = 0; this.say('bird-call', a, 0.35); } } }
   // it has heard something: up comes the head, and turns to it; a while, and it is tucked away again
   look(a, dt) {
     const to = a.to, one = a.dozes && a.left > 0 ? 1 - a.leg : -1; this.rest(a); if (a.bug) a.eyes.copy(a.bug.pos);
@@ -536,7 +540,7 @@ class Rosewades {
   }
   // Head down and upside down, the bill swung from side to side through the water; a step, and again; now and then up for a look round
   feed(a, dt, near, J) {
-    const to = a.to; this.rest(a); a.rate = 0.95;
+    const to = a.to; this.rest(a); a.rate = 0.95; if (a.dull) this.wakes(a, dt); if (a.mode !== 'feed') return;
     if (a.left > 0) {                          // up: a swallow, a look about; or a while spent on its feathers
       const t = a.left -= dt, preens = a.step === 9; if (preens) { this.hold(a, POSE.preen); to[AT.neck0 + 4] += 0.16 * sin(this.t * 3.1); to[AT.headUp] += 0.14 * sin(this.t * 9); to[AT.bill] = 0.05 + 0.05 * sin(this.t * 13); to[AT.ruff] = 0.35; to[AT.open0 + (a.hand > 0 ? 0 : 1)] = 0.16; }
       else { this.hold(a, POSE.up, POSE.easy, 0.35 + 0.4 * a.own, a.turn * sin(this.t * 0.8 + a.own * 20)); to[AT.bill] = t > a.seen ? 0.12 * max(0, sin(this.t * 14)) : 0; }
@@ -664,11 +668,13 @@ class Rosewades {
   along(a, u, out) { const P = a.path, n = a.points, i = min(n - 2, Math.floor(u)), k = u - i, A = max(0, i - 1) * 3, B = i * 3, C = (i + 1) * 3, D = min(n - 1, i + 2) * 3; for (let j = 0; j < 3; j++) { const p = P[A + j], q = P[B + j], r = P[C + j], s = P[D + j]; out[j] = 0.5 * (2 * q + (r - p) * k + (2 * p - 5 * q + 4 * r - s) * k * k + (3 * q - p - 3 * r + s) * k * k * k); } return out; }
   off(a, to, wait, hops, wide) { if (!this.plan(a, to, hops, wide)) return false; a.mode = 'fly'; a.wait = wait; a.speed = 0; a.step = 0; a.phase = 0; a.goal = to; this.flights++; return true; }
   // a flock up together: every one to a place in its own pool (the one it lives in, if that is awake), though not the one it left
-  rise(F, all, wide) { all.forEach((a, i) => { if (this.awakeAt(a.born.x, a.born.z) > 0.6) a.flock = a.born; const { stands } = a.flock; for (let k = 1; k <= stands.length; k++) { const p = stands[(i + k) % stands.length]; if (!this.birds.some((b) => b !== a && (b.goal === p || (b.flock !== F && b.mode !== 'fly' && hypot(b.x - p.x, b.z - p.z) < 0.2 * BIG))) && this.off(a, p, 0.3 + 2.2 * this.random() * a.own, false, wide)) return; } }); }
+  rise(F, all, wide, wait = (a) => 0.3 + 2.2 * this.random() * a.own) { all.forEach((a, i) => { if (this.livelyAt(a.born.x, a.born.z) > 0.6) a.flock = a.born; const { stands } = a.flock; for (let k = 1; k <= stands.length; k++) { const p = stands[(i + k) % stands.length]; if (!this.birds.some((b) => b !== a && (b.goal === p || (b.flock !== F && b.mode !== 'fly' && hypot(b.x - p.x, b.z - p.z) < 0.2 * BIG))) && this.off(a, p, wait(a), false, wide)) return; } }); }
+  // something has come right up to one of a flock: all of it goes, that one first and the rest as the fright gets to them, low over the water and off round the brine
+  flush(a, pos) { const F = a.flock, all = this.birds.filter((b) => b.flock === F && !b.dozes && (b.mode === 'feed' || b.mode === 'look' || b.mode === 'away')); if (F.flushed > 0 || all.length < 3) return false; F.flushed = 40; this.flushes++; this.rise(F, all, true, (b) => 0.05 + 0.9 * hypot(b.x - pos.x, b.z - pos.z)); return a.mode === 'fly'; }
   together() { for (const F of this.flocks) this.rise(F, this.birds.filter((a) => a.flock === F && a.mode !== 'fly')); }
   // one by itself, to another pool that is awake: home, if it has been away; failing that round to its own again
   flit(a, wait = 0) {
-    const can = (F) => F.stands.filter((p) => this.awakeAt(p.x, p.z) > 0.6 && hypot(p.x - a.x, p.z - a.z) > 0.3 && !this.taken(a, p.x, p.z, 0.2 * BIG)), others = this.flocks.filter((F) => F !== a.flock).sort(() => this.random() - 0.5); if (a.flock !== a.born && this.random() < 0.6) others.unshift(a.born);
+    const can = (F) => F.stands.filter((p) => this.livelyAt(p.x, p.z) > 0.6 && hypot(p.x - a.x, p.z - a.z) > 0.3 && !this.taken(a, p.x, p.z, 0.2 * BIG)), others = this.flocks.filter((F) => F !== a.flock).sort(() => this.random() - 0.5); if (a.flock !== a.born && this.random() < 0.6) others.unshift(a.born);
     for (const F of [...(a.perch ? [a.flock] : []), ...others, a.flock]) for (const p of can(F)) if (this.off(a, p, wait, true)) { a.flock = F; return true; }
     return false;
   }
@@ -714,8 +720,8 @@ class Rosewades {
       this.flown = true; this.together(); this.next = 60; } }
     else if ((this.next -= dt) < 0 && whole.length) { const F = whole[(this.random() * whole.length) | 0]; this.next = 60 + 60 * this.random(); this.outing(F, up.filter((a) => a.flock === F)); }
     for (const F of this.flocks) {
-      if (F.march) continue;
-      F.rest = (F.rest ?? 22 + 20 * this.random()) - dt * (up.some((a) => a.flock === F) ? 1 : 0); if (F.rest > 0) continue;
+      F.flushed = (F.flushed || 0) - dt; if (F.march) continue;
+      F.rest = (F.rest ?? 6 + 14 * this.random()) - dt * (up.some((a) => a.flock === F) ? 1 : 0); if (F.rest > 0) continue;
       const mine = up.filter((a) => a.flock === F && a.left <= 0 && a.fed > 12); F.rest = 5; if (mine.length < 2) continue;
       for (let i = 0; i < 14; i++) { const yaw = this.random() * TAU, X = sin(yaw) * 0.36 * PACE, Z = cos(yaw) * 0.36 * PACE; if (!mine.every((a) => this.canGo(a.x, a.z, a.x + X, a.z + Z))) continue; F.march = { t: 0, yaw }; F.rest = 45 + 45 * this.random(); this.marches++; for (const a of mine) { a.mode = 'marching'; a.step = 0; a.beat = -1; } this.say('bird-call', mine[0], 0.6); break; }
     }
@@ -723,12 +729,12 @@ class Rosewades {
   live(a, dt, J, bugs) {
     const near = hypot(J.x - a.x, J.z - a.z), beside = near < NEAR * (0.7 + 0.3 * a.size / BIG) && abs(J.y - a.y) < 0.3, free = a.mode !== 'fly' && a.mode !== 'marching' && a.mode !== 'perched';
     if (beside && free && (a.mode !== 'away' || hypot(a.gx - J.x, a.gz - J.z) < NEAR + 0.04 || a.speed < 0.02 * PACE) && (a.tired -= dt) <= 0) { a.tired = 0.5; this.leave(a, J); }
-    // a bug going by has its head turn after it. One that comes close: awake, it is off to another pool; asleep, it steps out of the way
+    // a bug going by has its head turn after it. One that comes close: up, it is off and its flock with it; asleep, it steps out of the way
     if ((a.glance -= dt) < 0) {
       a.glance = 0.25; a.wary = max(0, a.wary - 0.25); a.flee = max(0, a.flee - 0.25);
       if (a.mode === 'asleep' || a.mode === 'feed' || a.mode === 'look') {
         let bug = null, d = 0.42; for (const e of bugs) if (!e.dead && !e.proxy) { const q = hypot(e.pos.x - a.x, e.pos.z - a.z); if (q < d) { d = q; bug = e; } }
-        if (bug && d < 0.19 + bug.r && !a.flee) { a.flee = a.dozes ? 6 : 14; if (a.dozes || !this.flit(a)) this.leave(a, bug.pos); }
+        if (bug && d < 0.19 + bug.r && !a.flee) { a.flee = a.dozes ? 6 : 14; if (a.dozes || !(this.flush(a, bug.pos) || this.flit(a))) this.leave(a, bug.pos); }
         else if (bug && !a.wary && a.mode !== 'look') { a.bug = bug; a.eyes.copy(bug.pos); a.mode = 'look'; a.left = 1.5 + this.random(); a.wary = 9 + 8 * this.random(); }
       }
     }
@@ -736,7 +742,7 @@ class Rosewades {
     this[a.mode](a, dt, near, J);
     // each part of it goes to where it is wanted as a weight on a spring does, never past it
     const { v, s, to } = a; for (let i = 0; i < v.length; i++) { const w = QUICK[i] * a.rate, d = v[i] - to[i], q = (s[i] + w * d) * dt, e = exp(-w * dt); v[i] = to[i] + (d + q) * e; s[i] = (s[i] - w * q) * e; }
-    a.shake = max(0, a.shake - dt * 1.3); a.colour += (clamp(a.fed / a.need) - a.colour) * min(1, dt * 0.8); if (a.perch) { if (a.mode !== 'fly') for (const p of a.feet) { this.wants(a, p); p.t = 1; p.up = 0; p.y = a.perch.y; a.y += (p.y - a.y) * min(1, dt * 5); } } else if (a.mode !== 'fly') { this.feet(a, dt); a.y += (this.footing(a) - a.y) * min(1, dt * 7); }
+    a.shake = max(0, a.shake - dt * 1.3); a.colour += ((a.dull ? DULL : 1) * clamp(a.fed / a.need) - a.colour) * min(1, dt * 0.8); if (a.perch) { if (a.mode !== 'fly') for (const p of a.feet) { this.wants(a, p); p.t = 1; p.up = 0; p.y = a.perch.y; a.y += (p.y - a.y) * min(1, dt * 5); } } else if (a.mode !== 'fly') { this.feet(a, dt); a.y += (this.footing(a) - a.y) * min(1, dt * 7); }
     const y = this.land.level(a.x, a.z); if (y > -1) a.level = a.mode === 'fly' ? y : a.level + (y - a.level) * min(1, dt * 6); else if (a.mode !== 'fly') a.level += (this.land.at(a.x, a.z) - a.level) * min(1, dt * 3);
   }
 
@@ -776,12 +782,12 @@ class Rosewades {
     a.at.set(a.x, a.y + 0.24 * a.size, a.z);
   }
   // the birds in view: the nearest finely made, and in still water all of them again
-  draw({ camera, low, renderer }) {
+  draw({ camera, low, high, renderer }) {
     camera.updateMatrixWorld(); _view.setFromProjectionMatrix(_vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth); const C = camera.position, { near, far, likeness, shades } = this;
     let n = 0, f_ = 0, g = 0, l = 0, s = 0; for (const a of this.birds) a.off = hypot(a.x - C.x, a.y + 0.25 * BIG - C.y, a.z - C.z);
     for (const a of this.order.sort((a, b) => a.off - b.off)) {
       this.write(a, n); _ball.center.copy(a.at).y -= 0.1 * BIG; _ball.radius = 0.42 * BIG; const seen = _view.intersectsSphere(_ball), over = a.y - a.level; _ball.center.y = 2 * a.level - a.at.y; const down = a.off < 5.5 && _view.intersectsSphere(_ball); _ball.center.copy(a.at); _ball.radius = 1.25 * BIG; const cast = a.off < 4 && a.y - this.land.at(a.x, a.z) < 0.3 && _view.intersectsSphere(_ball);
-      if (seen) { if (f_ < (low ? 1 : 3) && a.off < 2.6 * BIG) near.row.array[f_++] = n; else far.row.array[g++] = n; } if (down) likeness.row.array[l++] = n; if (cast && !low) shades.row.array[s++] = n;
+      if (seen) { if (f_ < (low ? 1 : high ? 3 : 2) && a.off < 2.6 * BIG) near.row.array[f_++] = n; else far.row.array[g++] = n; } if (down) likeness.row.array[l++] = n; if (cast && !low) shades.row.array[s++] = n;
       if (seen || down || cast) n++;
     }
     for (const [m, k] of [[near, f_], [far, g], [likeness, l], [shades, s]]) { m.g.instanceCount = k; m.m.visible = k > 0; if (k) m.row.needsUpdate = true; }

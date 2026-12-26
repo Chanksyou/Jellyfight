@@ -7,7 +7,7 @@
 //   Running    the water on its way down: sheets, threads, drips off the fringe, the rings where it lands, and rills out over the foot that lose themselves in the pan
 //   Springs    at every living spring (land.springs), the same signs, so a player learns that this light means still alive: strings of bubbles, a light
 //              under the water that swells and sinks, a warm mist over it
-//   Life       limpets on the lips, fry of glass in the pools, skippers that sit on the edge
+//   Life       limpets on the lips, fry of glass in the pools, skippers that sit on the edge. Half of the fry and skippers live out in the brine, by whatever pool the player is near (`roam`)
 //
 // Costs: 6 draws and up to 31,500 triangles beside it, half the stone from 2.5 m, the springs alone from 4.2 m; nothing allocated once made.
 //
@@ -374,9 +374,12 @@ const turnTo = (a, to, most) => { const d = Math.atan2(Math.sin(to - a), Math.co
 
 // Limpets creep along the lips; fry swim in the pools; skippers sit on the edge. The jelly wading in sends the fry over the lip into the next basin down, and once it is quiet
 // again they climb back up the wet stone, one at a time. From a jelly that keeps still they hold off on the far side. The skippers keep a few hops away from it, and come home one by one
+// Half of the fry and half of the skippers live out in the brine instead, wherever the player is (`roam`): a shoal that goes about a pool as one and shoots off from the jelly wading in, and
+// a few skippers along the water's edge, that go over it from bank to bank. Left behind out of sight, they are set down again on ahead
+const ROVERS = 4, SHOAL = 9, WET = 0.018;            // skippers out there; fry there; and m of water a fry needs
 class Life {
   constructor(root, uniforms, stack, random) {
-    Object.assign(this, stack); this.random = random; this.t = 0; this.still = 0; this.gap = 0; this.home = 0; this.climb = 0; this.last = { x: 0, z: 0 }; this.near = Array.from({ length: 6 }, () => ({ x: 0, z: 0 })); this.bugs = 0; this.p = {};
+    Object.assign(this, stack); this.think = 0; this.moved = 0; this.shoal = { x: 0, z: 0, gx: 0, gz: 0, a: 0, t: 0, dart: 0, on: false }; this.may = (x, z) => this.land.water(x, z) > WET; this.random = random; this.t = 0; this.still = 0; this.gap = 0; this.home = 0; this.climb = 0; this.last = { x: 0, z: 0 }; this.near = Array.from({ length: 6 }, () => ({ x: 0, z: 0 })); this.bugs = 0; this.p = {};
     const { runs, basins, falls } = this;
     this.M = Object.fromEntries(Object.entries(LIFE).map(([name, kind]) => { const [a, b, pale, glow] = LOOK.list(...kind.colours), M = livingMesh({ ...kind, tint: [a, b], pale, glow, posed: true, bend: 0, veins: [0, 0] }, uniforms, kind.many, random); M.mesh.name = name; root.add(M.mesh); return [name, M]; }));
     const long = runs.filter(({ run }) => run.length > 12);
@@ -385,14 +388,42 @@ class Life {
     const rooms = basins.map((b, i) => i).filter((i) => i && basins[i].r > 0.12 && this.exits[i].length), shoals = rooms.filter((_, k) => k % Math.max(1, Math.floor(rooms.length / 5)) === 0).slice(0, 5);
     this.fry = Array.from({ length: shoals.length ? LIFE.glassfry.many : 0 }, (_, n) => ({ home: shoals[n % shoals.length], b: 0, x: 0, y: 0, z: 0, a: 0, mode: 0, t: 0, fall: null, via: [], wait: 0, nose: 0, beat: random() * 9, size: 0.6 + 0.38 * random(), seed: random() }));
     this.seats = runs.flatMap(({ i, run }) => run.filter((p, k) => k % 4 === 2 && p.drop > 0.02 && Math.max(Math.abs(p.x), Math.abs(p.z)) < 3.5).map((p) => ({ i, x: p.x, y: p.y + 0.004, z: p.z, a: Math.atan2(p.ox, p.oz), who: null })));
+    this.shore(random);
     this.skips = Array.from({ length: Math.min(LIFE.saltskip.many, this.seats.length >> 2) }, (_, n) => ({ home: this.seats[Math.floor((n + 0.5 * random()) / 8 * this.seats.length)], seat: null, from: null, t: 1, T: 1, x: 0, y: 0, z: 0, a: 0, k: 0, look: 0, wait: 0, idle: 2 + 6 * random(), size: 0.5 + 0.17 * random(), seed: random() }));
     for (const [M, all] of this.all = [[this.M.rimling, this.rimlings], [this.M.glassfry, this.fry], [this.M.saltskip, this.skips]]) M.mesh.geometry.instanceCount = all.length;
+    this.fry.forEach((f, n) => { f.out = n >= this.fry.length - SHOAL; }); this.skips.forEach((s, n) => { s.out = n >= this.skips.length - ROVERS; });
     this.settle();
     bus.on('land', ({ pos, drop }) => this.landed(pos, drop));
+  }
+  // seats all along the brine's edge, a hand apart (not where one would be in the stacked pools)
+  shore(random) {
+    const { land, place } = this, rim = []; this.lips = this.seats.length;
+    for (let k = 0; k < N * N; k++) { const x = (k % N + 0.5) * CELL - HALF, z = (((k / N) | 0) + 0.5) * CELL - HALF, d = land.shore(x, z); if (d < 0.004 || d > 0.05 || Math.max(Math.abs(x), Math.abs(z)) > 3.35 || Math.hypot(x - place.x, z - place.z) < place.r + 0.15 || land.slope(x, z) > 0.5 || random() < 0.4 || rim.some((q) => Math.hypot(q.x - x, q.z - z) < 0.1)) continue; const e = 0.05, a = Math.atan2(land.shore(x - e, z) - land.shore(x + e, z), land.shore(x, z - e) - land.shore(x, z + e)); rim.push({ i: -1, x, y: land.at(x, z) + 0.002, z, a, who: null }); }
+    this.seats.push(...rim);
+  }
+  // the ones out in the brine: near the player, set down where nobody sees it
+  roam(dt, view, P) {
+    const { eye: E, sees } = view; if (!E || (this.think -= dt) > 0) return; this.think = 0.5; const r = this.random, S = this.shoal, off = (q, m) => Math.hypot(q.x - E.x, q.z - E.z) > E.r + m;
+    if ((!S.on || off(S, 0.6)) && this.fry.every((f) => !f.out || !S.on || !sees(f.x, f.y, f.z, 0.2))) for (let i = 0; i < 30; i++) {
+      const a = r() * TAU, d = E.r * (0.35 + 1.05 * r()), x = E.x + Math.cos(a) * d, z = E.z + Math.sin(a) * d; if (this.land.shore(x, z) > -0.07 || !this.may(x, z) || Math.hypot(x - this.place.x, z - this.place.z) < this.place.r + 0.2 || sees(x, this.land.level(x, z), z, 0.3)) continue;
+      Object.assign(S, { x, z, gx: x, gz: z, a: r() * TAU, t: 0, dart: 0, on: true }); this.moved++; for (const f of this.fry) if (f.out) { f.x = x + (r() - 0.5) * 0.06; f.z = z + (r() - 0.5) * 0.06; f.y = this.land.level(x, z) - 0.01; f.a = S.a; } break;
+    }
+    const out = this.skips.filter((s) => s.out); if (out.length && out.every((s) => s.t >= 1 && off(s, 0.6) && !sees(s.x, s.y, s.z, 0.2))) {
+      let best = 9, seat = null; for (let i = this.lips; i < this.seats.length; i++) { const q = this.seats[i], d = Math.hypot(q.x - E.x, q.z - E.z); if (!q.who && d < E.r + 0.5 && d * (0.7 + 0.6 * r()) < best && !sees(q.x, q.y, q.z, 0.12)) { best = d; seat = q; } }
+      if (seat) { this.moved++; const by = this.seats.filter((q, i) => i >= this.lips && !sees(q.x, q.y, q.z, 0.12)).sort((a, b) => Math.hypot(a.x - seat.x, a.z - seat.z) - Math.hypot(b.x - seat.x, b.z - seat.z)); out.forEach((s, n) => { const q = by[n]; if (!q || (q.who && !q.who.out)) return; if (s.seat.who === s) s.seat.who = null; s.home = s.seat = q; q.who = s; s.x = q.x; s.y = q.y; s.z = q.z; s.a = q.a; s.wait = 0; s.idle = 0.6 + 2.5 * r(); }); }
+    }
+  }
+  // the shoal in the brine: where the middle of it goes. About its pool, now this way and now that; and away from the jelly or a bug, all at once
+  swim(dt, P) {
+    const S = this.shoal, r = this.random; if (!S.on) return; S.t -= dt; S.dart = Math.max(0, S.dart - dt);
+    const from = this.scared(P, S.x, S.z, 0.26); if (from && S.dart < 0.4 && (from !== P || this.still < 1.2)) { S.dart = 1.1; S.t = 0; S.from = from; for (const s of [0, 1]) this.ripples?.push(S.x + s * 0.03, S.z, 0.02, 0.35); }
+    if (S.t <= 0 || Math.hypot(S.gx - S.x, S.gz - S.z) < 0.04) { S.t = 2.5 + 3 * r(); let best = -9; for (let i = 0; i < 14; i++) { const a = r() * TAU, d = 0.1 + 0.3 * r(), x = S.x + Math.cos(a) * d, z = S.z + Math.sin(a) * d; if (this.land.shore(x, z) > -0.045 || !this.may(x, z) || !this.may((x + S.x) / 2, (z + S.z) / 2)) continue; const s = (S.dart ? 3 * Math.hypot(x - S.from.x, z - S.from.z) : Math.min(0.4, Math.hypot(x - P.x, z - P.z))) + 0.2 * r(); if (s > best) { best = s; S.gx = x; S.gz = z; } } }
+    S.a = turnTo(S.a, Math.atan2(S.gx - S.x, S.gz - S.z), dt * (S.dart ? 12 : 2)); const l = Math.min(Math.hypot(S.gx - S.x, S.gz - S.z), dt * (S.dart ? 0.34 : 0.05)), x = S.x + Math.sin(S.a) * l, z = S.z + Math.cos(S.a) * l; if (this.may(x, z)) { S.x = x; S.z = z; } else S.t = 0;
   }
   // all of them where they belong
   settle() {
     for (const f of this.fry) { const b = this.basins[f.home], a = f.seed * TAU * 7; f.b = f.home; f.mode = 0; f.via.length = 0; f.x = b.x + Math.cos(a) * b.r * 0.4; f.z = b.z + Math.sin(a) * b.r * 0.4; f.a = a; }
+    this.shoal.on = false; this.think = 0;
     for (const s of this.seats) s.who = null;
     for (const s of this.skips) { s.seat = s.home; s.seat.who = s; s.t = 1; s.x = s.seat.x; s.y = s.seat.y; s.z = s.seat.z; s.a = s.seat.a + s.seed * 4; s.wait = 0; }
     for (const r of this.rimlings) { r.shut = 0; r.k = 1; }
@@ -410,21 +441,27 @@ class Life {
   }
   // what scares something at (x, z), from r m off: the jelly, or a bug
   scared(P, x, z, r) { if (Math.hypot(P.x - x, P.z - z) < r) return P; for (let n = 0; n < this.bugs; n++) if (Math.hypot(this.near[n].x - x, this.near[n].z - z) < r * 0.8) return this.near[n]; return null; }
-  update(dt, P, bugs, ripples) {
+  // (`close`: the stacked pools are near enough to be worth it; `sees`: view.sees, for only drawing what is in the picture)
+  update(dt, P, bugs, ripples, close = true, sees = null) {
     const { basins, rimlings, fry, skips, M, random, p } = this; this.t += dt; const t = this.t;
     const v = dt > 0 ? Math.hypot(P.x - this.last.x, P.z - this.last.z) / dt : 0; this.last.x = P.x; this.last.z = P.z; this.still = v < 0.04 ? this.still + dt : 0;
-    this.bugs = 0; for (const e of bugs) if (!e.dead && !e.proxy && !e.T?.fly && this.bugs < 6 && Math.hypot(e.pos.x - this.place.x, e.pos.z - this.place.z) < this.place.r + 0.3) { const n = this.near[this.bugs++]; n.x = e.pos.x; n.z = e.pos.z; }
+    const K = skips[skips.length - 1]; this.bugs = 0; for (const e of bugs) if (!e.dead && !e.proxy && !e.T?.fly && this.bugs < 6 && (Math.hypot(e.pos.x - this.place.x, e.pos.z - this.place.z) < this.place.r + 0.3 || Math.hypot(e.pos.x - this.shoal.x, e.pos.z - this.shoal.z) < 0.5 || (K && Math.hypot(e.pos.x - K.x, e.pos.z - K.z) < 0.8))) { const n = this.near[this.bugs++]; n.x = e.pos.x; n.z = e.pos.z; }
     const wades = this.at(P.x, P.z), inIt = wades >= 0 && P.y < basins[wades].y + 0.06 ? wades : -1;
     let A = M.rimling.data.array, o = 0;
-    for (const r of rimlings) {
+    if (close) for (const r of rimlings) {
       if (this.scared(P, r.x, r.z, 0.15)) r.shut = Math.max(r.shut, 1.2 + 2 * r.seed); r.shut -= dt;
       r.k += ((r.shut > 0 ? 0 : 1) - r.k) * (1 - Math.exp(-dt * (r.shut > 0 ? 22 : 1.6))); r.s += r.way * dt * 0.0075 * (0.5 + r.seed) * (r.k > 0.9 ? 0.55 + 0.45 * Math.sin(t * 1.7 + r.seed * 40) : 0); if (r.s < r.s0 || r.s > r.s1) { r.s = clamp(r.s, r.s0, r.s1); r.way = -r.way; }
       along(r.run, r.s, p); const e = 0.006 + 0.014 * Math.sin(r.s * 21 + r.seed * 30); r.x = p.x + p.ox * e; r.z = p.z + p.oz * e; r.a = turnTo(r.a ?? 0, Math.atan2(p.oz * r.way, -p.ox * r.way), dt * 0.8);
       A[o++] = r.x; A[o++] = p.y + 0.0035; A[o++] = r.z; A[o++] = r.size; A[o++] = r.a; A[o++] = r.k; A[o++] = 0; A[o++] = r.seed;
     }
-    A = M.glassfry.data.array; o = 0; this.climb -= dt;
+    A = M.glassfry.data.array; o = 0; this.climb -= dt; this.ripples = ripples; this.swim(dt, P);
     for (const f of fry) {
-      const b = basins[f.b]; let speed = 0.035, tx = b.x, tz = b.z, near = 0; f.wait -= dt;
+      if (f.out) {              // (each a little to its own side of the middle, and just under the water)
+        const S = this.shoal; if (!S.on) continue; const w = 0.02 + 0.035 * f.seed, q = f.seed * 40 + t * (0.5 + 0.4 * f.seed), dx = S.x + Math.cos(q) * w + Math.sin(S.a) * 0.03 * Math.sin(f.seed * 90) - f.x, dz = S.z + Math.sin(q) * w + Math.cos(S.a) * 0.03 * Math.sin(f.seed * 90) - f.z, l = Math.hypot(dx, dz) + 1e-5, speed = Math.min(S.dart ? 0.5 : 0.09, l * 3.5);
+        f.a = turnTo(f.a, Math.atan2(dx, dz), dt * (S.dart ? 16 : 5)); const x = f.x + dx / l * speed * dt, z = f.z + dz / l * speed * dt; if (this.may(x, z)) { f.x = x; f.z = z; } f.y += (this.land.level(f.x, f.z) - 0.0055 - f.y) * (1 - Math.exp(-dt * 12)); f.beat += dt * (5 + speed * 95); if (sees && !sees(f.x, f.y, f.z, 0.2)) continue;
+        A[o++] = f.x; A[o++] = f.y; A[o++] = f.z; A[o++] = f.size; A[o++] = f.a; A[o++] = 0.5 + 0.5 * Math.sin(f.beat); A[o++] = 0.12 * Math.sin(f.beat * 0.5); A[o++] = f.seed; continue;
+      }
+      if (!close) continue; const b = basins[f.b]; let speed = 0.035, tx = b.x, tz = b.z, near = 0; f.wait -= dt;
       if (f.mode === 1) {       // over the lip with the water
         const q = f.fall, low = basins[q.into].y - BRIM - 0.005; f.t += dt / 0.46; const u = Math.min(1, f.t); f.x = q.lip[0] + (q.x - q.lip[0]) * u; f.z = q.lip[2] + (q.z - q.lip[2]) * u; f.y = q.lip[1] + 0.006 + (low - q.lip[1] - 0.006) * u * u; f.nose = -1.1 * u; f.a = turnTo(f.a, Math.atan2(q.ox, q.oz), dt * 14); speed = 0.3;
         if (u >= 1) { f.mode = 0; f.b = q.into; f.via.push(q); f.wait = 3.5 + 4 * random(); ripples.push(f.x, f.z, 0.02, 0.4); }
@@ -448,27 +485,28 @@ class Life {
       f.beat += dt * (5 + speed * 95);
       A[o++] = f.x; A[o++] = f.y; A[o++] = f.z; A[o++] = f.size; A[o++] = f.a; A[o++] = 0.5 + 0.5 * Math.sin(f.beat); A[o++] = NOSE(f.nose) + 0.12 * Math.sin(f.beat * 0.5); A[o++] = f.seed;
     }
-    A = M.saltskip.data.array; o = 0; this.gap -= dt; this.home -= dt;
+    M.glassfry.mesh.geometry.instanceCount = o / 8; A = M.saltskip.data.array; o = 0; this.gap -= dt; this.home -= dt;
     for (const s of skips) {
-      let nose = 0, k = 0;
+      if (!s.out && !close) continue; let nose = 0, k = 0;
       if (s.t < 1) {
         s.t += dt / s.T; const u = Math.min(1, s.t), q = s.seat; s.x = s.fx + (q.x - s.fx) * u; s.z = s.fz + (q.z - s.fz) * u; s.y = s.fy + (q.y - s.fy) * u + s.high * 4 * u * (1 - u); s.a = turnTo(s.a, Math.atan2(q.x - s.fx, q.z - s.fz), dt * 16); nose = 0.7 * (1 - 2 * u); k = Math.sin(Math.PI * Math.min(1, u * 1.15)) ** 0.5;
-        if (u >= 1) { s.idle = 1 + 5 * random(); s.look = 0.35; this.pour(q.i, 0.22); ripples.push(q.x, q.z, 0.022, 0.5); for (const r of rimlings) if (Math.hypot(r.x - q.x, r.z - q.z) < 0.07) r.shut = 1.5 + random(); }
+        if (u >= 1) { s.idle = 1 + 5 * random(); s.look = 0.35; if (q.i >= 0) this.pour(q.i, 0.22); ripples.push(q.x, q.z, 0.022, 0.5); for (const r of rimlings) if (Math.hypot(r.x - q.x, r.z - q.z) < 0.07) r.shut = 1.5 + random(); }
       } else {
         const who = this.scared(P, s.x, s.z, 0.36); s.idle -= dt; s.look = Math.max(0, s.look - dt); k = 0.35 * smooth(0, 0.3, s.look);
         if (s.wait > 0 && (s.wait -= dt) <= 0) this.hop(s, P.x, P.z);
         else if (who && this.gap < 0 && (who !== P || this.still < 1.5 || Math.hypot(P.x - s.x, P.z - s.z) < 0.14)) { this.hop(s, who.x, who.z); this.gap = 0.07 + 0.12 * random(); }
         else if (s.seat !== s.home && !s.home.who && this.home < 0 && s.idle < 0 && !this.scared(P, s.home.x, s.home.z, 0.55)) { this.hop(s, 0, 0, Math.hypot(s.home.x - s.x, s.home.z - s.z) < 0.45 ? s.home : this.toward(s)); this.home = 0.8 + 1.2 * random(); }
+        else if (s.out && s.idle < 0 && random() < 0.6) { this.hop(s, P.x, P.z); s.home = s.seat; for (const o of skips) if (o !== s && o.out && o.t >= 1 && random() < 0.6) o.wait = 0.12 + 0.5 * random(); }      // (one goes, and some of the others after it)
         else if (s.idle < 0) { s.idle = 2 + 5 * random(); s.look = 0.9; }      // (up on its arms, sail out: it has a look round, at the jelly if that is near)
         if (s.look > 0) s.a = turnTo(s.a, Math.hypot(P.x - s.x, P.z - s.z) < 1.3 ? Math.atan2(P.x - s.x, P.z - s.z) : s.seat.a + Math.sin(s.seed * 50 + t * 0.3) * 2, dt * 3.5);
       }
-      s.k += (k - s.k) * (1 - Math.exp(-dt * 18)); A[o++] = s.x; A[o++] = s.y; A[o++] = s.z; A[o++] = s.size; A[o++] = s.a; A[o++] = s.k; A[o++] = NOSE(nose); A[o++] = s.seed;
+      s.k += (k - s.k) * (1 - Math.exp(-dt * 18)); if (sees && !sees(s.x, s.y, s.z, 0.2)) continue; A[o++] = s.x; A[o++] = s.y; A[o++] = s.z; A[o++] = s.size; A[o++] = s.a; A[o++] = s.k; A[o++] = NOSE(nose); A[o++] = s.seed;
     }
-    for (const [m, all] of this.all) upload(m.data, all.length * 8);
+    M.saltskip.mesh.geometry.instanceCount = o / 8; M.rimling.mesh.visible = close; for (const [m, all] of this.all) upload(m.data, all.length * 8);
   }
   // the free seat a hop nearer home
   toward(s) { let best = 9, to = null; for (const q of this.seats) { const d = Math.hypot(q.x - s.x, q.z - s.z); if (q.who || d < 0.08 || d > 0.42) continue; const v = Math.hypot(q.x - s.home.x, q.z - s.home.z); if (v < best) { best = v; to = q; } } return to; }
-  show(on) { for (const name in this.M) this.M[name].mesh.visible = on; }
+  living(add) { for (const f of this.fry) if (!f.out || this.shoal.on) add('fry', f.x, f.y, f.z, true); for (const s of this.skips) add('skipper', s.x, s.y, s.z, s.t < 1 || s.look > 0); for (const r of this.rimlings) add('limpet', r.x, r.y ?? 0, r.z, false); }
 }
 
 const ADDED = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };      // what it throws back is added, what it hides is taken away
@@ -488,7 +526,7 @@ export function buildPools(ctx) {
   for (let k = 0; k < N * N; k++) { const x = (k % N + 0.5) * CELL - HALF, z = (((k / N) | 0) + 0.5) * CELL - HALF; if (Math.hypot(x - place.x, z - place.z) < place.r + 0.1) whose[k] = basins.findIndex((b) => outOf(b, x, z) < 0); }
   // stir(red): how much more runs over its lip for a moment; and what it hands on to those below, once that has fallen so far
   const stirred = new Float32Array(basins.length), due = new Float32Array(basins.length).fill(-1), more = new Float32Array(basins.length), pour = (i, much) => { stirred[i] = Math.max(stirred[i], much); if (much > 0.12) for (const c of flow[i]) { more[c] = Math.max(due[c] > 0 ? more[c] : 0, much * 0.84); if (due[c] <= 0) due[c] = 0.24 + 0.1 * random(); } };
-  const life = new Life(root, uniforms, { place, basins, runs, falls: R.falls, at, pour, pool }, random);
+  const life = new Life(root, uniforms, { land, place, basins, runs, falls: R.falls, at, pour, pool }, random);
   for (const { run } of runs.slice(0, 9)) { const p = run[run.length >> 1]; ctx.perches.push({ x: p.x, y: p.y + 0.004, z: p.z }); }      // (basins go from the top down: so do these)
   for (const b of basins) ctx.rooted.push({ x: b.x, z: b.z, r: b.r + 0.03 });
   let was = -1, wading = 0, drop = 0;
@@ -496,9 +534,10 @@ export function buildPools(ctx) {
     basins, falls: R.falls, rills: R.rills, flow, life, stone, water, springs, pool, pour,
     // the stone shades its own feet
     shade(q, px, m) { for (const { run } of runs) for (const p of run) if (p.k % 3 === 0 && p.into < 0) { q.fillStyle = `rgba(0, 120, 0, ${0.3 * Math.min(1, p.drop / 0.08)})`; q.beginPath(); q.arc(px(p.x + p.ox * 0.06), px(p.z + p.oz * 0.06), m * 0.05, 0, TAU); q.fill(); } },
-    update(dt, { player, bugs, camera, shore }) {
+    update(dt, view) {
+      const { player, bugs, camera, shore } = view;
       const P = player.position, far = Math.hypot(camera.position.x - place.x, camera.position.z - place.z), plain = far > PLAIN, here = far < GONE;
-      stone.visible = water.visible = here; life.show(far < 3.2); S.g.setDrawRange(plain ? S.fine : 0, plain ? S.plain : S.fine);
+      stone.visible = water.visible = here; S.g.setDrawRange(plain ? S.fine : 0, plain ? S.plain : S.fine);
       if (!(dt > 0)) return;
       // the springs' water is never quite still (the ripples are a sheet round the jelly: jungle-water.js)
       if ((drop -= dt) < 0) { drop = 0.07 + 0.1 * random(); for (const s of land.springs) if (s.eye && Math.hypot(s.eye.x - P.x, s.eye.z - P.z) < 1.2) { const a = random() * TAU, d = 0.12 * random(); shore.ripples.push(s.eye.x + Math.cos(a) * d, s.eye.z + Math.sin(a) * d, 0.014, 0.18); } const f = R.falls[Math.floor(random() * R.falls.length)]; if (here && f.into >= 0 && Math.hypot(f.x - P.x, f.z - P.z) < 1.1) shore.ripples.push(f.x, f.z, 0.012 + f.half * 0.4, 0.2); }
@@ -509,8 +548,9 @@ export function buildPools(ctx) {
         if (due[q] > 0 && (due[q] -= dt) <= 0) { due[q] = -1; pour(q, more[q]); }
         const p = pool[q]; stirred[q] *= Math.exp(-dt / 0.85); p.x += (stirred[q] - p.x) * (1 - Math.exp(-dt * 9)); p.y = Math.max(0, p.y - dt / 14); for (const c of flow[q]) if (p.y * 0.7 > pool[c].y) pool[c].y += (p.y * 0.7 - pool[c].y) * dt * 1.2;
       }
-      if (far < 3.6) life.update(dt, P, bugs, shore.ripples);
+      life.roam(dt, view, P); life.update(dt, P, bugs, shore.ripples, far < 3.4, view.sees);
     },
+    living: (add) => life.living(add),
     reset() { life.settle(); for (const p of pool) p.set(0, 0); stirred.fill(0); due.fill(-1); was = -1; },
   };
 }
