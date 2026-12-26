@@ -8,6 +8,7 @@
 //
 // It is played as a `cut` (main.js stepBossCut): the run holds still, so nothing can open over it, and the camera is this file's own. Numbers: `home` in `boss "farbell"`, content/bosses.kdl.
 import * as THREE from 'three';
+import { bus } from './events.js';
 import { LOOK } from './look.js';
 import { juice } from './juice.js';
 import { HALF, PLAY } from './jungle-land.js';
@@ -43,14 +44,14 @@ export const HOME = {
     if (!H) {
       if (this.over_ || run.pendingLevels > 0) return; const eye = run.tpc.camera;      // (a level still owed is picked first: nothing opens once it is on its way)
       H = this.home = { way: wayHome(this.coast, this.tide, P, S.out), t: 0, u: 0, push: 0, side: 0, aside: 0, y: P.y, leap: -1, at: {}, to: {}, ahead: {}, face: J.facing, stroke: 0, from: eye.position.clone(), turned: eye.quaternion.clone(), eye: V(), look: V(), swims: { speed: 0, walkSpeed: J.cfg.walkSpeed, grounded: false, vy: 0, swim: 0, vel: V(), push: 1 } };
-      this.cut = { t: 1, length: 1, from: H.eye, to: H.eye, look: H.look }; J.velocity.set(0, 0, 0); J.flight = null; J.spin = 0; this.say('out'); H.said = this.tells(this.def.farewell[before(run.stage.test)]);
+      this.cut = { t: 1, length: 1, from: H.eye, to: H.eye, look: H.look }; J.velocity.set(0, 0, 0); J.flight = null; J.spin = 0; this.say('out'); H.said = this.tells(this.def.farewell[before(run.dev)]);
       H.slots = this.selves.list.map((s, i) => ({ s: H.way.long * (0.34 + 0.05 * i), side: (i % 2 ? 1 : -1) * (0.34 + 0.2 * ((i * 0.618) % 1)), up: 0.1 + 0.26 * ((i * 0.382 + 0.3) % 1) }));
     }
     this.selves.afloat = H.u > 0.3; H.t += dt; const { way: W, at: A, swims } = H, axes = run.input.moveAxes(), was = H.u;
     // the push: on, or a little to the side; and more and more of the sea's own, so that it always gets there
     const wish = clamp(max(0, axes.y) + 0.6 * abs(axes.x) * (axes.y < -0.3 ? 0 : 1)); H.push += (wish - H.push) * (1 - exp(-7 * dt));
     const left = (1 - H.u) * S.take / max(0.2, S.idle - H.t), pace = max(H.push, min(1.8, max(0.8, left)) * smooth(1.4, 3, H.t)); if (H.leap < 0) H.u = min(1, H.u + pace * dt / S.take); H.side += (clamp(abs(axes.x)) * Math.sign(axes.x) * 0.22 - H.side) * (1 - exp(-2.2 * dt));
-    if (H.u >= 1 && H.leap < 0) { H.leap = 0; this.say('free'); J.avatar?.pulse?.(); J.avatar?.takeoff?.(); this.coast.ripples?.push(P.x, P.z, 0.06, 1); }
+    if (H.u >= 1 && H.leap < 0) { H.leap = 0; this.say('free'); bus.emit('got_home', { dev: run.dev }); J.avatar?.pulse?.(); J.avatar?.takeoff?.(); this.coast.ripples?.push(P.x, P.z, 0.06, 1); }
     if (H.leap >= 0) H.leap += dt; const q = max(0, H.leap) / S.leap, swum = W.long * gone(H.u), s = swum + S.far * min(1.1, q); along(W, s, A);
     // (it sways only as far as there is open water on that side: never up a dune, or into a rock)
     const to = Math.sign(H.side); let room = 0.24; for (let r = 0.04; r < 0.24; r += 0.04) if ([0, 0.2].some((on) => this.shut(W, A.x - A.dz * to * (r + 0.06) + A.dx * on, A.z + A.dx * to * (r + 0.06) + A.dz * on, A.y))) { room = r - 0.04; break; }

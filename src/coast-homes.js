@@ -19,8 +19,8 @@ const WIDE = 0.95, NEAR = 8, FAR = 17;               // how far to either side o
 const UP = 0.5, TOP = 1.5, LOW = -2.4;               // in a card's own size: how high the light is over the water, where the card ends, and how far its glimmer reaches
 
 export const homes = (test) => { try { return Math.max(0, parseInt(localStorage.getItem(test ? TEST_KEY : HOMES_KEY), 10) || 0); } catch { return 0; } };
-// how many were won before this one, once it is won (its light is counted already): what `?homes=` says, or the tally
-export const before = (test) => EXPERIMENTS.homes ?? Math.max(0, homes(test) - 1);
+// how many got home before: what `?homes=` says, or the tally
+export const before = (test) => EXPERIMENTS.homes ?? homes(test);
 const another = (test) => { try { localStorage.setItem(test ? TEST_KEY : HOMES_KEY, String(homes(test) + 1)); } catch {} };
 
 // where they lie on this coast, in the order they come: [x, z, its own number 0..1] each. Each next one falls in the widest gap, and those that no hill hides from where the jelly starts come first
@@ -68,7 +68,7 @@ export function buildHomes({ root, land, uniforms, start }) {
   const own = { uHome: { value: lit('coast-home', '#a8ecff') }, uHomeLook: { value: new THREE.Vector4(...LOOK.nums('coast-home-look', [0.25, 1.6, 0.6, 0.35])) }, uStir: { value: 1 }, uShow: { value: 1 } };
   const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ name: 'coast homes', uniforms: { ...uniforms, ...own }, vertexShader: VERTEX, fragmentShader: FRAGMENT, side: THREE.DoubleSide, forceSinglePass: true, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }));
   mesh.name = 'coast homes'; mesh.frustumCulled = false; mesh.renderOrder = 1; mesh.visible = false; g.instanceCount = 0; mesh.userData.noCollide = mesh.userData.noCameraFade = true; root.add(mesh);
-  bus.on('boss_beaten', ({ kind, dev }) => { if (kind === 'farbell') another(dev); });
+  bus.on('got_home', ({ dev }) => another(dev));      // (told as the jelly is out at sea, not at the Boss's last hit: a run left before that has lost neither its light nor its line)
   let fresh = true;                                  // (counted again as a night begins, and never during it)
   return {
     name: 'homes', mesh,

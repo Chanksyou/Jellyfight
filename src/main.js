@@ -1242,7 +1242,7 @@ function stepBossCut(dt) {
     return false;
   }
   input.consumeMouse();
-  if (!overlay.hidden || run.paused || state.mode !== 'play') return true;
+  if (!overlay.hidden || run.paused || state.mode !== 'play' || menuOpen()) return true;   // (menuOpen: the turn-your-phone cover and the count after a pause too)
   juice.update(dt);
   B.update(dt, player);
   if (B.over && !B.cut) { endBossCut(); B.over(); }   // its last scene, and the run's: on to the end at once, with no frame of play between

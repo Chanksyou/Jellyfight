@@ -1,5 +1,6 @@
 // Stories: the lights far out at sea off the Morrowstrand, one for each time the Farbell was beaten (src/coast-homes.js), played on coast number 7. Shared helpers are in ./kit.js and ./coast.js; src/stories.js imports this file in order.
-import { G, fresh, ok, step, story, stub } from './kit.js';
+import { CONTENT } from '../content.js';
+import { G, bellFight, fresh, ok, step, story, stub } from './kit.js';
 import { bus } from '../events.js';
 import { EXPERIMENTS, readExperiments } from '../experiments.js';
 import { moves } from '../move-progress.js';
@@ -28,15 +29,15 @@ story('coast/a-light-at-sea-for-each-win', {
 });
 
 story('coast/a-win-here-counts-for-no-record', {
-  about: 'Beating the Farbell in the test world counts once, in a tally of its own: every other thing saved in the browser is as it was, the real tally too, and no backup carries it. The new light is there the next night, in the same page, not during this one. A real win counts in the real tally, which the shore shows once it is no test world.',
+  about: 'Swimming out to sea after the Farbell in the test world counts once, and not before the jelly is out there, in a tally of its own: every other thing saved in the browser is as it was, the real tally too, and no backup carries it. The new light is there the next night, in the same page, not during this one. A real win counts in the real tally, which the shore shows once it is no test world.',
   coast: true,
   setup() { fresh({ elites: false }); },
   play: () => tallied('2', '7', () => {
     const { run } = G(), rest = () => JSON.stringify(Object.entries(localStorage).filter(([k]) => k !== TEST_KEY).sort()), before = night();
-    run.startBossFight(run.bossChoices().find((p) => p.world === 'coast')); step(60 * 14, () => run.phase === 'boss' && run.boss); const fight = shown(), was = rest();
-    run.boss.dead = true; step(60); const won = [localStorage.getItem(TEST_KEY), run.bossWon, shown()]; run.won(); step(5); const same = rest() === was && localStorage.getItem(TEST_KEY) === '3', after = night();
-    bus.emit('boss_beaten', { kind: 'farbell', dev: false }); bus.emit('boss_beaten', { kind: 'vacuum', dev: false }); const real = [localStorage.getItem(TEST_KEY), localStorage.getItem(HOMES_KEY)];
+    const B = bellFight({ part: 3 }), fight = shown(), was = rest();
+    B.go('ends'); B.st = CONTENT.bosses.farbell.skills.ends.time; step(60 * 2); const early = localStorage.getItem(TEST_KEY); step(60 * 10, () => run.phase === 'won'); const won = [localStorage.getItem(TEST_KEY), run.bossWon, shown()]; step(5); const same = rest() === was && localStorage.getItem(TEST_KEY) === '3', after = night();
+    bus.emit('got_home', { dev: false }); const real = [localStorage.getItem(TEST_KEY), localStorage.getItem(HOMES_KEY)];
     stub(coast().stage, 'test', false); coast().sleep(); step(2); const act = shown();
-    return ok(before === 2 && fight === 0 && won.join() === '3,true,0' && same && after === 3 && real.join() === '3,8' && act === 8 && !moves(TEST_KEY) && moves(HOMES_KEY), { before, fight, won, same, after, real, act });
+    return ok(before === 2 && fight === 0 && early === '2' && won[0] === '3' && won[1] && same && after === 3 && real.join() === '3,8' && act === 8 && !moves(TEST_KEY) && moves(HOMES_KEY), { before, fight, early, won, same, after, real, act });
   }),
 });

@@ -1034,7 +1034,7 @@ export class Run {
     if (this.phase === 'intro') this.updateBossIntro(dt);
     if (this.owedUpgrade && !this.ui.open && this.phase !== 'intro') { const ids = this.owedUpgrade; this.owedUpgrade = null; this.pickUpgrade(null, () => this.resume(), ids); }
     if (this.owedTreasure && !this.ui.open && this.phase !== 'intro') { const o = this.owedTreasure; this.owedTreasure = null; this.treasureMore = o.more || 0; this.dealTreasures(o.title, o.sub, o.source, this.couponNext(o.source, o.more || 0), o.bonus, o.spun || 0, o.ids); }
-    if (this.pendingLevels > 0 && !this.ui.open && this.phase !== 'intro') this.levelUp();
+    if (this.pendingLevels > 0 && !this.ui.open && this.phase !== 'intro' && !this.boss?.cut) this.levelUp();
     this.treasureLineBack(dt);   // after the picks above: a line comes back only once none is about to open
     this.refreshHud();
   }
@@ -2803,7 +2803,6 @@ export class Run {
     if (!this.dev && !STAGES[this.stage.id]) forgetRun();
     this.bossDeadT = true;
     bus.emit('moment', 'boss');
-    bus.emit('boss_beaten', { kind: this.stage.boss.kind, dev: this.dev });
     this.collectAll = true;           // the boss's XP and its summons' all come to you
     this.bossWon = true;
     const first = this.found('bosses', this.stage.boss.kind, this.stage.boss.name);
