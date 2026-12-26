@@ -13,8 +13,8 @@ import { MARK, markUniforms } from './shore-mark.js';
 import { RINGS, EGG, EGGS, EYE, EYEBALL, FIN, HINGE, HORN, LEN, MOUTH, SKIN, THORN, girth, growLimb, growSkin, SIZE } from './broodkeeper-skin.js';
 export { EGGS };
 
-const TAU = Math.PI * 2, { sin, cos, sqrt, abs, min, max, floor, PI, hypot, exp, pow } = Math;
-const clamp = (v, a = 0, b = 1) => max(a, min(b, v)), mix = (a, b, k) => a + (b - a) * k;
+const TAU = Math.PI * 2, { sin, cos, sqrt, abs, min, max, floor, PI, hypot, exp, pow, atan2 } = Math;
+const clamp = (v, a = 0, b = 1) => max(a, min(b, v)), mix = (a, b, k) => a + (b - a) * k, wrap = (a) => atan2(sin(a), cos(a));
 export const smooth = (a, b, v) => { const k = clamp((v - a) / (b - a)); return k * k * (3 - 2 * k); };
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), f1 = (v) => v.toFixed(5);
 
@@ -227,19 +227,30 @@ export class BroodkeeperModel {
   then(late, to) { const Q = this.past, K = TOLD.length, at = this.t - late, first = max(0, Q.n - PAST); let i = Q.n - 1; while (i > first && Q.t[i % PAST] > at) i--; const a = i % PAST, b = min(Q.n - 1, i + 1) % PAST, k = b === a ? 0 : clamp((at - Q.t[a]) / (Q.t[b] - Q.t[a] || 1)); for (let q = 0; q < K; q++) to[q] = mix(Q.v[a * K + q], Q.v[b * K + q], k); return to; }
 
   // his spine, from `pose` (o): out from his chest both ways, turning a little at each point, each later than the last
-  spine(o) {
+  spine(o, dt, fresh) {
     const N = this.nodes, t = this.t, w = this.wave || 0, [a, b, c, d] = this.trail, Q = this.past.q, fast = min(1, this.speed || 0); _e.set(-o.pitch, o.yaw, -o.roll); _r.setFromEuler(_e); const root = N[CHEST]; root.t.set(0, 0, 1).applyQuaternion(_r); root.u.set(0, 1, 0).applyQuaternion(_r); root.p.set(this.home.x + o.x, this.home.y + o.y, this.home.z + o.z);
     const turned = (from, to, up, side) => { _t.copy(from.t); _u.copy(from.u); _s.crossVectors(_u, _t); const cu = cos(up), su = sin(up); to.t.copy(_t).multiplyScalar(cu).addScaledVector(_u, su); _x.copy(_u).multiplyScalar(cu).addScaledVector(_t, -su); const cs = cos(side), ss = sin(side); _z.copy(to.t); to.t.multiplyScalar(cs).addScaledVector(_s, ss); to.u.copy(_x); };
     const bend = (i, q) => { let up = 0, side = 0; for (let k = 0; k < BENDS.length; k++) { const B = BENDS[k]; if (B.w[i]) { if (B.up) up += q[k] * B.w[i]; else side += q[k] * B.w[i]; } } return [up, side]; };
-    // no point of him goes into the ground: where one would, he bends along it
-    const clear = (i, from) => { const p = N[i].p, low = this.land.at(p.x, p.z) + girth(i / (NODES - 1), 2) * this.fat + LIE * (i === 0 || i === NODES - 1 ? 0.6 : 1); if (p.y >= low) return; const f = N[from].p, dy = clamp(low - f.y, -STEP, STEP), l = hypot(p.x - f.x, p.z - f.z) || 1e-4, k = sqrt(max(0, STEP * STEP - dy * dy)) / l; p.set(f.x + (p.x - f.x) * k, f.y + dy, f.z + (p.z - f.z) * k); };
+    // no point of him goes into the ground: where one would, he bends along it, and comes off it over a moment. `fold`: the way each point lies from the one before (x, z), and how far that is from
+    // where it would be in free air (ox, oy, oz). It turns with him no faster than he could: hanging straight down it has no way of its own, and would flip
+    const fold = this.fold ||= Array.from({ length: NODES }, () => ({ x: 0, z: 1, ox: 0, oy: 0, oz: 0 })), turn = 1 - exp(-10 * dt), off = fresh ? 0 : exp(-22 * dt);
+    const clear = (i, from) => {
+      const p = N[i].p, f = N[from].p, F = fold[i], x = p.x - f.x, y = p.y - f.y, z = p.z - f.z, l = hypot(x, z), low = this.land.at(p.x, p.z) + girth(i / (NODES - 1), 2) * this.fat + LIE * (i === 0 || i === NODES - 1 ? 0.6 : 1);
+      if (p.y < low) {
+        const a = atan2(F.x, F.z), b = a + wrap(atan2(x, z) - a) * (fresh ? 1 : turn * min(1, 2 * l / STEP)), dy = clamp(low - f.y, -STEP, STEP), k = sqrt(max(0, STEP * STEP - dy * dy));
+        F.x = sin(b); F.z = cos(b); p.set(f.x + F.x * k, f.y + dy, f.z + F.z * k); F.ox = p.x - f.x - x; F.oy = dy - y; F.oz = p.z - f.z - z;
+      } else {
+        F.ox *= off; F.oy *= off; F.oz *= off; if (abs(F.ox) + abs(F.oy) + abs(F.oz) > 1e-4) { _x.set(x + F.ox, y + F.oy, z + F.oz).setLength(STEP); p.copy(f).add(_x); }
+        const X = p.x - f.x, Z = p.z - f.z, r = hypot(X, Z); if (r > 1e-3) { F.x = X / r; F.z = Z / r; }
+      }
+    };
     for (let i = 0; i < NODES; i++) this.then(LATE[i] * this.lag, Q[i]);
     for (let i = CHEST; i > 0; i--) { const k = (CHEST - i) / CHEST, [up, side] = bend(i - 1, Q[i - 1]); turned(N[i], N[i - 1], up + o.swim * 0.020 * sin(w * 0.9 + k * 3.4), side + o.swim * 0.026 * sin(w * 0.62 + k * 3.0)); N[i - 1].p.copy(N[i].p).addScaledVector(_d.copy(N[i].t).add(N[i - 1].t).normalize(), STEP); clear(i - 1, i); }
     for (let i = CHEST; i < NODES - 1; i++) {
       const k = (i - CHEST) / (NODES - 1 - CHEST), [up, side] = bend(i, Q[i + 1]), late = i < 14 ? a : i < 17 ? b : i < 20 ? c : d, was = Q[i], then = Q[i + 1]; turned(N[i], N[i + 1], up + then[P_] - was[P_] + o.swim * (0.055 + 0.03 * fast) * (0.35 + k) * sin(w - k * 4.2) + this.dip * 0.05 * k, side + then[Y_] - was[Y_] + late.x * 0.085 + o.swim * (0.085 + 0.06 * fast) * (0.25 + k) * sin(w * 1.23 - k * 4.8));
       N[i + 1].p.copy(N[i].p).addScaledVector(_d.copy(N[i].t).add(N[i + 1].t).normalize(), -STEP); clear(i + 1, i);
     }
-    for (let i = 0; i < NODES; i++) if (i !== CHEST) { const q = N[i]; q.t.copy(N[max(0, i - 1)].p).sub(N[min(NODES - 1, i + 1)].p).normalize(); q.u.addScaledVector(q.t, -q.u.dot(q.t)).normalize(); }
+    for (let i = 0; i < NODES; i++) if (i !== CHEST) { const q = N[i]; _t.copy(q.t); q.t.copy(N[max(0, i - 1)].p).sub(N[min(NODES - 1, i + 1)].p).normalize(); q.u.applyQuaternion(_r.setFromUnitVectors(_t, q.t)); q.u.addScaledVector(q.t, -q.u.dot(q.t)).normalize(); }
   }
   // a place on him in the world: u down him, x across, y up (m)
   on(u, x, y, to) { const f = clamp(u) * (NODES - 1), i = min(NODES - 2, floor(f)), k = f - i, A = this.nodes[i], B = this.nodes[i + 1]; _t.copy(A.t).lerp(B.t, k).normalize(); _u.copy(A.u).lerp(B.u, k).normalize(); _s.crossVectors(_u, _t); return to.copy(A.p).lerp(B.p, k).addScaledVector(_s, x * this.fat).addScaledVector(_u, y * this.fat); }      // (and leaves its way on, up and across in _t, _u, _s)
@@ -253,7 +264,7 @@ export class BroodkeeperModel {
     const fresh = this.loose; if (fresh) { this.was.set(o.x, o.y, o.z); this.dip = 0; }
     if (dt > 0) { const vx = (o.x - this.was.x) / dt, vy = (o.y - this.was.y) / dt, vz = (o.z - this.was.z) / dt, across = vx * cos(o.yaw) - vz * sin(o.yaw), want = clamp(across * 2.6, -4.5, 4.5); this.dip += (clamp(-vy * 5, -3, 3) - this.dip) * (1 - exp(-6 * dt)); let to = want; const n = max(1, Math.ceil(dt / 0.008)), h = dt / n; this.trail.forEach((q, i) => { const s = (TAU * [2.6, 1.9, 1.5, 1.2][i]) ** 2, d = 2 * [0.6, 0.5, 0.42, 0.36][i] * sqrt(s); for (let k = 0; k < n; k++) { q.v += (s * (to - q.x) - d * q.v) * h; q.x += q.v * h; } to = q.x * 1.05; }); }
     if (dt > 0) { const v = hypot(o.x - this.was.x, o.y - this.was.y, o.z - this.was.z) / dt; this.speed = (this.speed || 0) + (min(2, v) - (this.speed || 0)) * (1 - exp(-7 * dt)); this.wave = (this.wave || 0) + dt * (2.0 + 5.5 * this.speed + 1.4 * this.rage); }      // (the faster he goes and the angrier he is, the faster the wave down him)
-    this.was.set(o.x, o.y, o.z); this.told(o, fresh); this.spine(o);
+    this.was.set(o.x, o.y, o.z); this.told(o, fresh); this.spine(o, dt, fresh);
     const heat = this.heat; N.forEach((q, i) => { U.uP.value[i].set(q.p.x, q.p.y, q.p.z, this.fat); U.uU.value[i].set(q.u.x, q.u.y, q.u.z, heat ? heat(i / (NODES - 1)) : 0); });
     this.chest.copy(N[CHEST].p); this.on(EYE, 0, 0.003, this.eyeAt); this.on(0, 0, 0, this.mouth); this.on(0.66, 0, -girth(0.66, 2), this.eggsAt); this.on(0.9, 0, 0, this.tailAt);
     U.uRuff.value = o.ruff; U.uChest.value = o.breath + 0.35 * sin(t * 1.6); U.uBeat.value = t * 34; U.uHatch.value = this.hatched; U.uGape.value = o.gape; U.uGlow.value = o.glow; U.uHide.value = clamp(o.hide); U.uRage.value = this.rage; U.uLine.value = this.line; U.uLidL.value = U.uLidR.value = o.eye;

@@ -68,12 +68,12 @@ bkStory('can-be-read', 'A jelly that only reads the floor, swims at four fifths 
   return ok(!bad.length, say({ bad, ...out }));
 });
 
-bkStory('sip-draws-you-in', 'Sip: his head tips back and every leaf lies flat along him; then whatever is in the lane is dragged to his mouth, faster than you swim, and it snaps shut on you. Out of the lane nothing pulls. A jelly in the air over it is not taken.', () => {
-  const S = SK().sip, run = (off, up) => { const e = startBrood('sip', { at: [0, 0.5], hold: false }), B = e.brain, p = G().player.position, log = record('damage_taken'); let flat = 0, tip = -9, drawn = 0, from = null;
-    whole(e, () => { flat = max(flat, B.pose.flat); if (B.move !== 'sip') return; const { w, h } = B.when; tip = max(tip, B.t < w ? B.pose.head : -9); if (B.t < w - 1 / 60 && (off || up)) { if (B.lane && B.t > w * S.lock) put(e, B.lane.x + B.lane.dx * 0.35 + B.lane.dz * off, B.lane.z + B.lane.dz * 0.35 - B.lane.dx * off, up); } else if (up && B.t < h + 0.02) put(e, B.lane.x + B.lane.dx * 0.35, B.lane.z + B.lane.dz * 0.35, up); from ??= B.t >= w ? B.far : null; if (from !== null && B.t < h - 0.12) drawn = from - B.far; });
+bkStory('sip-draws-you-in', 'Sip: his head tips back and every leaf lies flat along him; then whatever is in the lane is dragged to his mouth, faster than you swim, and it snaps shut on you. Out of the lane nothing pulls. A jelly in the air over it is not taken, nor one on his side of where it begins.', () => {
+  const S = SK().sip, run = (off, up, on = 0.35) => { const e = startBrood('sip', { at: [0, 0.5], hold: false }), B = e.brain, p = G().player.position, log = record('damage_taken'); let flat = 0, tip = -9, drawn = 0, from = null;
+    whole(e, () => { flat = max(flat, B.pose.flat); if (B.move !== 'sip') return; const { w, h } = B.when; tip = max(tip, B.t < w ? B.pose.head : -9); if (B.t < w - 1 / 60 && (off || up || on < 0)) { if (B.lane && B.t > w * S.lock) put(e, B.lane.x + B.lane.dx * on + B.lane.dz * off, B.lane.z + B.lane.dz * on - B.lane.dx * off, up); } else if (up && B.t < h + 0.02) put(e, B.lane.x + B.lane.dx * 0.35, B.lane.z + B.lane.dz * 0.35, up); from ??= B.t >= w ? B.far : null; if (from !== null && B.t < h - 0.12) drawn = from - B.far; });
     return { hits: hits(log), flat, tip, drawn, y: p.y }; };
-  const mid = run(0, 0), side = run(S.width, 0), over = run(0, 0.16);
-  return ok(mid.hits.join() === String(S.dmg) && mid.flat > 0.8 && mid.tip > -0.6 && mid.drawn > 0.15 && S.pull > G().player.cfg.walkSpeed * 1.5 && !side.hits.length && abs(side.drawn) < 0.08 && !over.hits.length, say({ mid, side, over }));
+  const mid = run(0, 0), side = run(S.width, 0), over = run(0, 0.16), behind = run(0, 0, -0.09);
+  return ok(mid.hits.join() === String(S.dmg) && mid.flat > 0.8 && mid.tip > -0.6 && mid.drawn > 0.15 && S.pull > G().player.cfg.walkSpeed * 1.5 && !side.hits.length && abs(side.drawn) < 0.08 && !over.hits.length && !behind.hits.length, say({ mid, side, over, behind }));
 });
 
 bkStory('whistle-leaves-him-counting', "Whistle: he puts his mouth to the wall and one hole of it after another shows its lane and lets the wind go. Stand before the hole that has just blown and none of it touches you. Then he turns his back to you and counts his eggs for the whole of his opening: nothing comes, and your hits do their normal damage.", () => {
@@ -160,9 +160,9 @@ bkStory('a-burn-does-not-find-him', 'A Burn or a Poison on him goes on while he 
   const burn = go({ dot: true }), tick = go({ tick: true }), hit = go({}); return ok(!burn.stun && burn.glow > 0.8 && !tick.stun && hit.stun, say({ burn, tick, hit }));
 });
 
-bkStory('his-tail-stays-out-of-the-ground', 'Whatever he does, his tail and his snout may skim the ground, and never go into it: there is air under every point of him.', () => {
-  const out = {}; for (const name of ['sip', 'whistle', 'drift', 'swing', 'curl', 'lash']) { const e = startBrood(name), B = e.brain, M = B.model; let low = 9; whole(e, () => { if (B.pose.up < 0.5) for (const q of M.nodes) if (B.level(q.p.x - B.home.x, q.p.z - B.home.z)) low = min(low, q.p.y - B.jungle.land.at(q.p.x, q.p.z)); }); out[name] = low; }
-  return ok(Object.values(out).every((v) => v > 0.004), say(out));
+bkStory('his-tail-stays-out-of-the-ground', 'Whatever he does, his tail and his snout may skim the ground, and never go into it: there is air under every point of him. Nor does his head snap round where he bends off it.', () => {
+  const out = {}; for (const name of ['sip', 'whistle', 'drift', 'swing', 'curl', 'lash']) { const e = startBrood(name), B = e.brain, M = B.model; let low = 9, snap = 0, was = null; whole(e, () => { const t = M.nodes[1].t.clone(); if (B.pose.hide > 0.3) was = null; else { if (was) snap = max(snap, t.angleTo(was)); was = t; } if (B.pose.up < 0.5) for (const q of M.nodes) if (B.level(q.p.x - B.home.x, q.p.z - B.home.z)) low = min(low, q.p.y - B.jungle.land.at(q.p.x, q.p.z)); }); out[name] = [low, snap]; }
+  return ok(Object.values(out).every(([low, snap]) => low > 0.004 && snap < 0.8), say(out));
 });
 
 bkStory('same-on-a-slow-phone', 'At 24, 30 and 60 frames a second each attack takes as long, hits as often and leaves him in the same place.', () => {
@@ -190,11 +190,11 @@ bkStory('light-to-draw', 'He, his leaves and all the weed are three draws: 45,00
   return ok(M.meshes.length === 3 && near > 20000 && near < 45000 && far < 15000 && !bad, { draws: M.meshes.length, near, far, bad });
 });
 
-bkStory('lash-comes-down-again-and-again', 'Lash: he throws himself head over tail and his tail cracks down three times (angry: five), each on a lane laid where you stood when that one began. Stand still and each hits you; step off each lane as it shows and none does; jump it and it passes under you. His tail is down on the ground before him as each lands.', () => {
-  const S = SK().lash, run = (angry, how) => { const e = startBrood(null, { at: [0, 0.35], angry }), B = e.brain, log = record('damage_taken'); B.force = 'lash'; e.cool = 0; let tip = [], n = 0; const x = B.px, z = B.pz, read = follower(e); step(1);
-    whole(e, () => { if (how === 'read') read(); else put(e, x, z, how === 'jump' && B.strikes?.some((L) => abs(B.t - L.at) < 0.1) ? 0.16 : 0); if (B.move !== 'lash') return; n = max(n, B.strikes.length); for (const L of B.strikes) if (abs(B.t - L.at) < 0.1) { const T = B.model.nodes[22].p, on = (T.x - B.home.x - B.x) * L.dx + (T.z - B.home.z - B.z) * L.dz; tip[L.i] = min(tip[L.i] ?? 9, on > 0.1 ? T.y - B.home.y : 9); } }); return { hits: hits(log).length, n, tip }; };
+bkStory('lash-comes-down-again-and-again', 'Lash: he throws himself head over tail and his tail cracks down three times (angry: five), each on a lane laid where you stood when that one began. Stand still and each hits you; step off each lane as it shows and none does; jump it and it passes under you. His tail is down on the ground as each lands, neither before nor after, and lies out to the end of its lane.', () => {
+  const S = SK().lash, run = (angry, how) => { const e = startBrood(null, { at: [0, 0.35], angry }), B = e.brain, log = record('damage_taken'); B.force = 'lash'; e.cool = 0; let tip = [], reach = [], n = 0; const x = B.px, z = B.pz, read = follower(e); step(1);
+    whole(e, () => { if (how === 'read') read(); else put(e, x, z, how === 'jump' && B.strikes?.some((L) => abs(B.t - L.at) < 0.1) ? 0.16 : 0); if (B.move !== 'lash') return; n = max(n, B.strikes.length); for (const L of B.strikes) if (B.t >= L.at - 1e-6 && tip[L.i] === undefined) { const T = B.model.nodes[22].p; tip[L.i] = T.y - B.home.y; reach[L.i] = L.len - (T.x - B.home.x - L.x) * L.dx - (T.z - B.home.z - L.z) * L.dz; } }); return { hits: hits(log).length, n, tip, reach }; };
   const calm = run(false), angry = run(true), read = run(true, 'read'), jump = run(false, 'jump');
-  return ok(calm.hits === S.times && calm.n === S.times && angry.n === S.angryTimes && angry.hits === S.angryTimes && !read.hits && !jump.hits && [...calm.tip, ...angry.tip].every((y) => y < 0.15), say({ calm, angry, read, jump }));
+  return ok(calm.hits === S.times && calm.n === S.times && angry.n === S.angryTimes && angry.hits === S.angryTimes && !read.hits && !jump.hits && [...calm.tip, ...angry.tip].every((y) => y < 0.12) && [...calm.reach, ...angry.reach].every((d) => d < 0.16), say({ calm, angry, read, jump }));
 });
 
 bkStory('angry-he-does-not-stop', 'Under 65% Health he bites twice, strikes from three places, swings out twice, and hardly rests; calm he does each once.', () => {
@@ -202,9 +202,9 @@ bkStory('angry-he-does-not-stop', 'Under 65% Health he bites twice, strikes from
   const S = SK(); return ok(out.sip[0] === 1 && out['sip angry'][0] === S.sip.angryTimes && out.drift[0] === 1 && out['drift angry'][0] === S.drift.angryTimes && out.swing[0] === 1 && out['swing angry'][0] === 2 && out['sip angry'][1] < out.sip[1] * 0.7, say(out));
 });
 
-bkStory('angry-his-spines-fly', 'Angry, his curl shows a thin lane for each spine as well as its circle; then they fly down them. Stand on a lane and one hits you, once; stand between two and none does; calm there are none.', () => {
-  const S = SK().curl, run = (angry, turn) => { const e = startBrood('curl', { at: [0, 0.3], angry }), B = e.brain, log = record('damage_taken'); let rays = 0, most = 0, frames = 0; whole(e, () => { if (B.move !== 'curl') return; rays = B.rays.length; most = max(most, B.quills.length); if (B.rays[0]) { const a = B.rays[0].a + turn * TAU_ / rays; put(e, B.x + sin(a) * 0.6, B.z + cos(a) * 0.6); } }); for (; B.quills.length && frames < 200; frames++) step(1); return { hits: hits(log), rays, most, left: B.quills.length }; }, TAU_ = PI * 2;
-  const on = run(true, 0), off = run(true, 0.5), calm = run(false, 0); return ok(on.hits.join() === String(S.quillDmg) && !off.hits.length && on.rays === S.quills && on.most > 4 && !on.left && !calm.rays && !calm.most, say({ on, off, calm }));
+bkStory('angry-his-spines-fly', 'Angry, his curl shows a thin lane for each spine as well as its circle; then they fly down them. Stand on a lane and one hits you, once; stand between two and none does; calm there are none. No lane of theirs runs into his wall.', () => {
+  const S = SK().curl, run = (angry, turn) => { const e = startBrood('curl', { at: [0, 0.3], angry }), B = e.brain, log = record('damage_taken'); let rays = 0, most = 0, frames = 0, wall = 9; whole(e, () => { if (B.move !== 'curl') return; rays = B.rays.length; for (const R of B.rays) if (R.warn?.length) wall = min(wall, B.ahead(B.x + sin(R.a) * R.len, B.z + cos(R.a) * R.len)); most = max(most, B.quills.length); if (B.rays[0]) { const a = B.rays[0].a + turn * TAU_ / rays; put(e, B.x + sin(a) * 0.6, B.z + cos(a) * 0.6); } }); for (; B.quills.length && frames < 200; frames++) step(1); return { hits: hits(log), rays, most, wall, left: B.quills.length }; }, TAU_ = PI * 2;
+  const on = run(true, 0), off = run(true, 0.5), calm = run(false, 0); return ok(on.hits.join() === String(S.quillDmg) && !off.hits.length && on.rays === S.quills && on.most > 4 && on.wall > -0.02 && !on.left && !calm.rays && !calm.most, say({ on, off, calm }));
 });
 
 bkStory('threatens-without-touching', 'Between attacks he does not wait: he circles you with his face to you, darts his jaws at you, rears and rattles, and none of that hurts.', () => {

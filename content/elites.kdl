@@ -405,7 +405,7 @@ elite "holdfast" name="The Holdfast" icon="🦎" hp=340 aggro=1.7 angry=0.65 sig
 //            Angry: twice
 //   curl:    within a stride: a circle radius= fills for windup= s, and every spine stands out. Angry: quills= of them fly, each down its own lane quillWidth= wide out to quillReach= at
 //            quillSpeed= m/s (quillDmg=, once)
-//   lash:    his tail cracks down over his head times= times (angryTimes=), every= s apart, each on a lane length= by width= laid where you stand when its wind-up begins
+//   lash:    his tail cracks down over his head times= times (angryTimes=), every= s apart, each on a lane length= by width= laid where you stand when its wind-up begins; he throws himself lunge= m down it as it lands
 // settle= is how long each takes to come to rest, rest= the breath before the next
 elite "broodkeeper" name="The Broodkeeper" icon="🌿" hp=450 aggro=1.5 angry=0.65 sight=#false test=#true tip="Hit the Broodkeeper while he counts his eggs. When he hides, hit the weed that sways late." proof="coast/broodkeeper-whistle-leaves-him-counting" {
     sip dmg=7 windup=0.65 again=0.85 lock=0.6 hold=0.42 pull=1.6 snap=0.55 lunge=0.42 length=2.2 width=0.18 height=0.12 knock=1.2 settle=0.55 rest=0.6 angryTimes=2
@@ -413,5 +413,5 @@ elite "broodkeeper" name="The Broodkeeper" icon="🌿" hp=450 aggro=1.5 angry=0.
     drift dmg=8 out=0.4 come=0.45 still=1.5 angryStill=1.0 windup=1.1 lock=0.2 near=0.55 reach=0.8 half=0.32 stun=1.0 times=1 angryTimes=3 knock=1.3 settle=0.5 rest=0.5
     swing dmg=7 go=0.6 windup=0.9 lock=0.5 length=2.4 past=0.35 bow=0.24 width=0.4 body=0.18 height=0.12 speed=3.0 turn=0.22 knock=1.3 settle=0.55 rest=0.5
     curl dmg=7 windup=1.0 radius=0.35 knock=1.4 settle=0.55 rest=0.4 quills=10 quillDmg=4 quillReach=1.25 quillSpeed=2.2 quillWidth=0.05 height=0.14
-    lash dmg=6 windup=0.75 every=0.68 length=1.05 width=0.13 height=0.12 knock=0.9 settle=0.5 rest=0.5 times=3 angryTimes=5
+    lash dmg=6 windup=0.75 every=0.68 lunge=0.42 length=0.72 width=0.13 height=0.12 knock=0.9 settle=0.5 rest=0.5 times=3 angryTimes=5
 }
