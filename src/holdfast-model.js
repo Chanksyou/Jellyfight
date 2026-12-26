@@ -92,21 +92,21 @@ void main() {
     // and as it is: rose red, with sea green from its nape down its back and over its feet
     vec3 well = mix(uRoseC, uSeaC, smoothstep(0.42, 0.60, big.g * 0.55 + 0.55 * up * smoothstep(0.5, 0.2, abs(vFx.z - 0.32)) + 0.12 * mid_.r)); well = mix(well, uDark * 2.2, 0.45 * smoothstep(0.52, 0.66, mid_.b)); well *= 0.75 + 0.5 * c.a;
     base = mix(well, ill, s);
-    float nac = smoothstep(0.69 - 0.19 * uRage * s, 0.75 - 0.15 * uRage * s, big.a * 0.7 + mid_.r * 0.4 + 0.06 * flank) * (0.7 * s + 0.2); vec3 mother = pearl(turned * 1.4 + vP.z * 9.0, big.r * 2.0 + mid_.g);
+    float nac = smoothstep(0.69 + 0.04 * uRage * s, 0.75 + 0.05 * uRage * s, big.a * 0.7 + mid_.r * 0.4 + 0.06 * flank) * (0.7 * s + 0.2); vec3 mother = pearl(turned * 1.4 + vP.z * 9.0, big.r * 2.0 + mid_.g);
     base = mix(base, mother * 0.38, nac * (skin ? 1.0 : 0.4)); shine = mix(0.5, 1.0, nac); own += mother * nac * 0.03;
     if (skin && vFx.w > 0.01) base = mix(base, uSalt * (0.24 + 0.34 * high), smoothstep(0.12, 0.42, vFx.w + 0.4 * (mid_.g - 0.5)));      // its white crown, salt it has sneezed
     // what it won't let go of shows in the cracks between its plates: red, brighter as it grows angry, and hot when it pays back
     float vein = abs(texture2D(uNoise, vP.zy * 2.3 + vP.x * 1.7 + 0.4).g - 0.5) + 0.35 * abs(mid_.a - 0.5), seam = smoothstep(0.050, 0.008, vein) * smoothstep(0.10, 0.22, vFx.z) * smoothstep(0.95, 0.5, vFx.z) * (1.0 - limb * 0.4);
     base *= 1.0 - 0.75 * seam * s; if (skin) own += s * uHot * seam * (1.3 - high) * (0.35 + 1.5 * uRage + 1.6 * uHeat) * (0.75 + 0.25 * sin(uT * 2.2 - vFx.z * 14.0));
     if (strip) { base = mix(uPale * 0.42, uDark * 1.3, 0.75 * smoothstep(0.35, 0.62, big.r + 0.3 * (c.a - 0.5))); shine = 0.12; high = 0.8; if (texture2D(uNoise, vec2(vFx.w * 0.17, vUv2.y * 0.21)).g * 0.5 + 0.18 < abs(vUv2.x - 0.5) * (0.75 + 0.5 * vUv2.y)) discard; if (uOld < 0.01 || vMore.x > 1.7) discard; }
-    base *= 0.35 + 0.85 * high;
+    base *= (0.35 + 0.85 * high) * (1.0 - 0.35 * uRage * s);
   } else if (crest) {
     // horn at its root and mother-of-pearl over that: dark till a hit lights it, and red hot as it gives that back
     float on = vMore.x, t = vMore.y; vec3 mother = pearl(turned + t * 0.6, vMore.z * 0.13); base = mix(uHorn, mother * 0.75, smoothstep(0.02, 0.5, t) * mix(1.0, mix(0.34, 1.0, on), s)); base = mix(base, uSalt * 0.42, 0.7 * s * (1.0 - on) * smoothstep(0.45, 1.0, t + 0.5 * (mid_.g - 0.5))); base *= 0.72 + 0.28 * sin(vUv2.x * 25.0 + t * 9.0) * sin(t * 40.0 + vMore.z); shine = 0.9; float edge = smoothstep(0.2, 0.9, turned);
     own += s * on * (mother * (0.32 + 0.6 * t) + uHot * (0.55 * (1.0 - t) + 0.35 * edge)) * (0.9 + 0.1 * sin(uT * 5.0 + vMore.z)); own += s * uHot * uHeat * on * (0.5 + t) * 1.6; own += (1.0 - s) * mother * 0.05 * t;
   } else if (eye) {
     vec2 q = vUv2; float r = length(q), open_ = vFx.w > 0.0 ? uLids.x : uLids.y, lid = q.y - (open_ * 1.75 - 0.85) + 0.18 * q.x * q.x + s * (0.36 - 0.34 * q.x * vFx.w), low = -q.y - (0.55 + 0.35 * open_);
-    float rays = texture2D(uNoise, vec2(atan(q.y, q.x) * 0.35, r * 0.4)).g; base = mix(uIris * 0.45, uIris * 1.5, rays); base = mix(base, mix(uIris, uHot, 0.45 * smoothstep(0.25, 0.85, r) + 0.45 * uRage) * (0.35 + 1.1 * rays) * smoothstep(1.0, 0.45, r), 0.9 * s); own += base * mix(0.10, 1.15, s) * (1.0 + 1.3 * uRage * s); float pupil = smoothstep(0.40, 0.33, length(q * mix(vec2(1.35, 0.95), vec2(3.4, 0.62), s)));      // (a slit while it is ill; round once it is well)
+    float rays = texture2D(uNoise, vec2(atan(q.y, q.x) * 0.35, r * 0.4)).g; base = mix(uIris * 0.45, uIris * 1.5, rays); base = mix(base, mix(uIris * 0.6, uHot, 0.35 + 0.6 * smoothstep(0.2, 0.75, r) + 0.3 * uRage) * (0.2 + 0.9 * rays) * smoothstep(1.0, 0.45, r), 0.9 * s); own += base * mix(0.10, 0.75, s) * (1.0 + 1.3 * uRage * s); float pupil = smoothstep(0.40, 0.33, length(q * mix(vec2(1.35, 0.95), vec2(3.4, 0.62), s)));      // (a slit while it is ill; round once it is well)
     base *= 1.0 - pupil; own *= 1.0 - pupil; base = mix(base, vec3(0.01), smoothstep(0.80, 0.92, r)); own *= smoothstep(0.92, 0.80, r); shine = 1.6;
     float shut = max(smoothstep(-0.03, 0.03, lid), smoothstep(-0.03, 0.03, low)); base = mix(base, mix(uSeaC, uRust, s) * 0.8 * (0.7 + 0.3 * sin(q.y * 26.0)), shut); own *= 1.0 - shut; shine = mix(shine, 0.4, shut);
   } else if (mouth) { base = uMouth * (0.45 + 0.6 * mid_.g) * mix(1.0, 1.5, vFx.w); own += uHot * s * (0.10 + 0.5 * uHeat + 0.25 * uRage); shine = 0.9; }
