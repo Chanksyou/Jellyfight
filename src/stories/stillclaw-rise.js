@@ -2,6 +2,9 @@
 import * as THREE from 'three';
 import { G, V, fresh, ok, stillFight, story, tp } from './kit.js';
 import { sfx } from '../sfx.js';
+import { BEATS } from '../stillclaw-rise.js';
+import { DOWN } from '../stillclaw-ride.js';
+import { BROW, EYEBALL } from '../stillclaw-skin.js';
 
 const scStory = (name, about, play, more = {}) => story('shore/stillclaw-' + name, { about, shore: true, setup() {}, play, ...more });
 const { hypot, abs, max, min } = Math, round = (o) => JSON.parse(JSON.stringify(o, (k, v) => (typeof v === 'number' ? +v.toFixed(3) : v)));
@@ -17,19 +20,19 @@ scStory('last-minute', 'In the night\'s last minute the hill breathes shorter an
   return ok(!early && breaths.length > 8 && shorter && gaps.at(-1) < 0.35 * gaps[0] && birds.length > 0 && fled.at(-1) === birds.length && S.rise.breath > 0, { early, gaps: round(gaps), birds: birds.length, fled: fled.at(-1) });
 });
 
-scStory('slides-you-in', 'At 5:00 the plates slide the jelly into the pan from wherever it stands: every part of the shore, at 24, 30 and 60 frames a second alike, never through what is solid, never faster than a fall.', () => {
+scStory('slides-you-in', 'At 5:00 the plates slide the jelly into the pan from wherever it stands: every part of the shore, at 24, 30 and 60 frames a second alike, never through what is solid, and to a stop before the crab, not in it. It is dragged, not led: from standing to full speed in a third of a second, and fast, but never so fast that the eye loses it (4.8 m/s).', () => {
   const { S, R } = eve(100), { land } = S, { ride } = R, { player } = G(), p = V(0, 0, 0), bad = []; ride.ways(); let n = 0;
-  const N = 72, C = 7.2 / N, sq = (x, z) => Math.floor((z + 3.6) / C) * N + Math.floor((x + 3.6) / C);
+  const N = 72, C = 7.2 / N, stop = DOWN; let most = 0; const sq = (x, z) => Math.floor((z + 3.6) / C) * N + Math.floor((x + 3.6) / C);
   for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) {
     const x = -3.3 + i * 0.825, z = -3.3 + j * 0.825; if (ride.hard[sq(x, z)] || S.taken(x, z, 0.03)) continue; n++; const ends = [];
     for (const f of [24, 30, 60]) {
       p.set(x, land.at(x, z), z); ride.start(p, player); let t = 0, px = x, py = p.y, pz = z, fast = 0, falls = 0, inside = 0; const dt = 1 / f;
       while (t < 3.6) { t += dt; ride.at(p, t, dt, player); fast = max(fast, hypot(p.x - px, p.z - pz) / dt); falls = max(falls, (py - p.y) / dt); if (hypot(p.x, p.z) > 1.5 && hypot(p.x - x, p.z - z) > 0.15 && ride.hard[sq(p.x, p.z)]) inside++; px = p.x; py = p.y; pz = p.z; }
-      ends.push([p.x, p.z]); if (abs(hypot(p.x, p.z) - 1) > 0.02 || inside || fast > 2.6 || falls > 3 || !ride.there) bad.push({ x, z, f, r: hypot(p.x, p.z), inside, fast, falls });
+      most = max(most, fast); ends.push([p.x, p.z]); if (abs(hypot(p.x, p.z) - stop) > 0.02 || inside || fast > 4.8 || falls > 3 || !ride.there) bad.push({ x, z, f, r: hypot(p.x, p.z), inside, fast, falls });
     }
     if (ends.some(([a, b]) => hypot(a - ends[2][0], b - ends[2][1]) > 0.02)) bad.push({ x, z, ends });
   }
-  return ok(n > 40 && !bad.length, round({ n, bad: bad.slice(0, 6) }));
+  return ok(n > 40 && !bad.length, round({ n, most, bad: bad.slice(0, 6) }));
 });
 
 // what of the shore the rise moves
@@ -50,19 +53,34 @@ for (const [fps, name, x, z, up] of [[24, 'from-a-high-ground', 2.8, -2.45, 0.01
     const { run, S, R, P } = eve(0.001, x, z, up), at = P.clone(); let jump = 0, first = 0, eyes = 0, seen = 0;
     const secs = run_(6, fps, (t) => { jump = max(jump, P.distanceTo(at) * fps); at.copy(P); if (run.phase === 'intro' || R.on) first ||= t; if (!eyes && R.crab.holder.visible && R.crab.want.lids > 0.5) eyes = t; return run.phase === 'boss' && !!run.boss; });
     run_(1, fps, () => { G().GAME.render(); if (R.hill.some((m) => m.visible)) seen++; }); const took = secs - first;
-    return ok(run.phase === 'boss' && took > 3 && took < 4 && jump < 3.4 && eyes > first + 2 && !seen && R.crab.holder.visible && hypot(P.x, P.z) < 1.35 && abs(P.y - R.pan.y) < 0.05 && S.solids.every((m) => m.name !== 'a dead tree' || hypot(m.position.x, m.position.z) > 1.35 || m.position.y < -50), round({ took, jump, eyes: eyes - first, seen, at: P.toArray() }));
+    return ok(run.phase === 'boss' && took > 4 && took < 4.6 && jump < 5 && eyes > first + 3 && !seen && R.crab.holder.visible && hypot(P.x, P.z) < 1.35 && abs(P.y - R.pan.y) < 0.05 && S.solids.every((m) => m.name !== 'a dead tree' || hypot(m.position.x, m.position.z) > 1.35 || m.position.y < -50), round({ took, jump, eyes: eyes - first, seen, at: P.toArray() }));
   });
 
-scStory('ends', 'Beaten, it stops, turns its back and opens; the small crab in it looks round and leaves for the tide; the rivers run, the soldiers\' lights go home but for three that follow it, and the Shellkin find the shell: in that order, and before the night moves on.', () => {
+for (const fps of [24, 60]) scStory('comes-for-you-' + fps, `The rise, seen (at ${fps} frames a second): a beat in which nothing moves; the jelly dragged in; the big claw up through the hill and down right in front of it, not on it; one eye open, then the other; and the eye of the player low behind the jelly, with no cut, not even as the fight begins.`, () => {
+  const { run, R, P } = eve(0.001, 1.9, 1.6), { APT } = G(), cam = APT.scene && G().tpc.camera, M = R.crab, big = M.claws[0], at = P.clone(), lens = cam.position.clone(), sees = V(0, 0, -1).applyQuaternion(cam.quaternion), way = V(0, 0, 0); let still = 0, high = 0, touch = 0, close = 9, cut = 0, turn = 0, low = 9; const open = [0, 0], shut = (i) => { const m = M.skin.bones, b = (BROW + i) * 16, e = (EYEBALL + i) * 16; return m[b + 2] * m[e + 2] + m[b + 6] * m[e + 6] + m[b + 10] * m[e + 10] < 0.5 * hypot(m[b + 2], m[b + 6], m[b + 10]) * hypot(m[e + 2], m[e + 6], m[e + 10]); };
+  run_(6.5, fps, () => {
+    const t = R.on ? R.t : 0, fight = run.phase === 'boss'; way.set(0, 0, -1).applyQuaternion(cam.quaternion); if (t > 0.1) { cut = max(cut, cam.position.distanceTo(lens) * fps); turn = max(turn, way.angleTo(sees) * fps); } lens.copy(cam.position); sees.copy(way);
+    if (!fight && t > BEATS.still + 0.05 && t < BEATS.tips) still = max(still, P.distanceTo(at)); if (t < BEATS.still) at.copy(P);
+    if (!fight && t > BEATS.bursts && t < BEATS.blow) high = max(high, big.tip.y); if (!fight && t > BEATS.slams && t < BEATS.stands) { close = Math.min(close, hypot(big.tip.x - P.x, big.tip.z - P.z)); low = Math.min(low, big.tip.y); }
+    if (!fight && t > 2.62) for (const { p, r } of M.points) if (hypot(p.x - P.x, (p.y - P.y - 0.05) * 0.7, p.z - P.z) < r + 0.03) touch++;
+    if (!fight && t > BEATS.stands) for (const i of [0, 1]) if (!open[i] && !shut(i)) open[i] = t;
+    return fight && run.boss.t > 1.2;
+  });
+  return ok(run.phase === 'boss' && still < 1e-4 && high > 0.85 && low < 0.12 && close > 0.15 && close < 0.5 && !touch && open[0] > BEATS.opens && open[1] > open[0] + 0.1 && cut < 9 && turn < 7, round({ still, high, low, close, touch, open, cut, turn }));
+});
+
+scStory('ends', 'Beaten, it rears up and all of it falls: its middle, then one claw, then the other, and the floor jumps. Then it drags its back round, and opens; the small crab in it looks round and leaves for the tide; the rivers run, the soldiers\' lights go home but for three that follow it, and the Shellkin find the shell: in that order, and before the night moves on.', () => {
   const heard = [], names = ['stillStop', 'stillSplit', 'stillLift', 'stillSmall', 'stillGo'], kept = names.map((n) => sfx[n]); let B; const T = (n) => heard.find(([k]) => k === n)?.[1] ?? 99;
-  B = stillFight(); names.forEach((n) => { sfx[n] = () => heard.push([n, B.st]); }); const R = shoreOf().rise, E = R.end, M = B.model, at = B.at.clone(), t = {}; const { home } = shoreOf().land; let warned = 0, inside = 0, goes = 0, from = null;
+  B = stillFight(); names.forEach((n) => { sfx[n] = () => heard.push([n, B.st]); }); const R = shoreOf().rise, E = R.end, M = B.model, at = B.at.clone(), t = {}; const { home } = shoreOf().land; let warned = 0, inside = 0, lost = 0, goes = 0, from = null, high = 0, down = 9; const floor = R.pan.y, fell = [0, 0];
   B.hp = 0; B.die(); run_(B.outro / 1000 - 0.1, 30, () => {
-    const s = M.small.at, d = hypot(s.x - at.x, s.z - at.z); warned += B.warn.length; if (M.want.lift > 0.99) t.open ||= B.st; if (M.small.show > 0.9) t.shows ||= B.st; const tide = -home.sx * s.x - home.sz * s.z; if (t.shows && d > 0.6) { t.out ||= B.st; from ??= tide; } goes = tide - from; if (t.out && d < 0.52) inside++;
+    if (B.st < 0.6) high = max(high, M.now.high); else if (B.st < 1.6) down = min(down, M.now.high); M.claws.forEach((c, i) => { if (B.st > 0.6 && c.tip.y < floor + 0.16) fell[i] ||= B.st; });
+    const s = M.small.at, d = hypot(s.x - at.x, s.z - at.z); warned += B.warn.length; if (M.want.lift > 0.99) t.open ||= B.st; if (M.small.show > 0.9) t.shows ||= B.st; const tide = -home.sx * s.x - home.sz * s.z; if (t.shows && d > 0.84) { t.out ||= B.st; from ??= tide; } goes = tide - from; if (t.out && d < 0.76) inside++;
+    for (const v of [M.small.mid, ...M.small.claws.flatMap((c) => [c.tip, c.elbow])]) if (M.small.show > 0 && !(isFinite(v.x) && isFinite(v.y) && isFinite(v.z))) lost++;      // (a place that is no number: it is not drawn, and its shade is a black square)
     if (shoreOf().awake.x > 0.99) t.rivers ||= B.st; if (E.kin.some((c) => c.there)) t.kin ||= B.st;
   }); names.forEach((n, i) => { sfx[n] = kept[i]; });
   const s = M.small.at, left = E.lights.filter((l) => l.on), stay = left.filter((l) => l.stay), order = [T('stillStop'), T('stillSplit'), T('stillLift'), t.shows, t.open, t.out, t.rivers, t.kin];
-  return ok(order.every((v, i) => v < 99 && (!i || v >= order[i - 1])) && !warned && !inside && T('stillSmall') < t.out && heard.filter(([n]) => n === 'stillGo').length > 15 && stay.length === 3 && left.length < 6 && stay.every((l) => hypot(l.p.x - s.x, l.p.z - s.z) < 0.7)
-    && goes > 0.25 && M.holder.visible && hypot(B.at.x - at.x, B.at.z - at.z) < 0.01 && G().run.phase === 'boss', round({ order, t, warned, inside, left: left.length, stay: stay.length, small: s.toArray(), goes, said: heard.filter(([n]) => n === 'stillGo').length, near: stay.map((l) => hypot(l.p.x - s.x, l.p.z - s.z)), phase: G().run.phase }));
+  return ok(high > 0.36 && down < 0.2 && fell[0] > 0.8 && fell[1] > fell[0] && fell[1] < 1.5 && order.every((v, i) => v < 99 && (!i || v >= order[i - 1])) && !warned && !inside && !lost && T('stillSmall') < t.out && heard.filter(([n]) => n === 'stillGo').length > 15 && stay.length === 3 && left.length < 6 && stay.every((l) => hypot(l.p.x - s.x, l.p.z - s.z) < 0.7)
+    && goes > 0.25 && M.holder.visible && hypot(B.at.x - at.x, B.at.z - at.z) < 0.01 && G().run.phase === 'boss', round({ high, down, fell, order, t, warned, inside, lost, left: left.length, stay: stay.length, small: s.toArray(), goes, said: heard.filter(([n]) => n === 'stillGo').length, near: stay.map((l) => hypot(l.p.x - s.x, l.p.z - s.z)), phase: G().run.phase }));
 });
 
 scStory('every-shader-builds', 'Every shader of the shore, dressed for the pan, and of the fight in it builds: one that does not is only not drawn, and nothing else says so.', () => {
