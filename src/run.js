@@ -553,7 +553,7 @@ export class Run {
     this.newFinds = [];               // first-ever finds this run, for the end screen (collection.js)
     this.fightLine = null;            // the Encore's line for the win screen (encore.js fightLine)
     this.pearls = 0;                  // Pearls this run has earned (cosmetics.js), already in the bank
-    this.awardsBefore = this.dev ? [] : unlockedAwards();   // golden awards held when the run began: the end screen names the new ones
+    this.awardsBefore = unlockedAwards();   // golden awards held when the run began: the end screen names the new ones
     seenJellies();                    // an older save's open types count as met before this run can open one (jelly-types.js)
     this.typesBefore = openTypes();   // jelly types open when the run began (jelly-types.js): the end screen names the new ones
     this.bossHurt = false;            // lost Health in this act's boss fight (the Diamond tiara asks for a fight without)
@@ -3427,7 +3427,7 @@ export class Run {
       for (const e of this.enemies.list) if (!e.dead && e.pos.distanceTo(P) < 0.7) near += e.proxy ? 4 : 1;   // elites count for more
       return { song: this.stage.music || 'drift', track: this.stage.track, intensity: Math.min(1, 0.12 + 0.6 * Math.min(1, near / 10) + 0.3 * this.night) };
     }
-    if (this.phase === 'boss' && this.boss && !this.boss.dead && !this.boss.falling) return { song: this.boss.music || 'machinery', track: this.stage.boss.track, intensity: 0.62 + 0.45 * (1 - this.boss.hp / this.boss.maxHp), suck: this.boss.state === 'suction', muffle: this.boss.muffle ?? 0 };
+    if (this.phase === 'boss' && this.boss && !this.boss.dead && !this.boss.falling) return { song: this.boss.music === null ? null : this.boss.music || 'machinery', track: this.stage.boss.track, intensity: 0.62 + 0.45 * (1 - this.boss.hp / this.boss.maxHp), suck: this.boss.state === 'suction', muffle: this.boss.muffle ?? 0 };
     // under the death and win screens: the act's bed, very quiet and muffled (Music Off keeps it silent, main.js); the Encore's arena plays only its recording
     if ((this.phase === 'dead' || this.phase === 'won') && this.stage.track && !this.stage.arena) return { song: this.stage.music || 'drift', track: this.stage.track, intensity: 0, hush: 1, muffle: 1 };
     return { song: null, intensity: 0, fade: this.hushed ? LOOK.num('ambience-hush', 0.6) : undefined };
