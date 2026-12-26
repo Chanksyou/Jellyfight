@@ -235,7 +235,7 @@ class Shore {
   sour() { return 0; }
 
   makeStage() {
-    const { at, slope, shore } = this.land, spots = [], random = this.random, { music, track } = STAGE3, { id, duration, clock, treasures, toughness, power, xpMult, eliteHp } = STAGE1, { start } = this;
+    const { at, slope, shore } = this.land, spots = [], random = this.random, { music, track, toughness, eliteHp } = STAGE3, { id, duration, clock, treasures, power, xpMult } = STAGE1, { start } = this;
     const flat = (x, z) => { for (let i = 0; i < 8; i++) if (Math.abs(at(x + Math.cos(i * TAU / 8) * 0.05, z + Math.sin(i * TAU / 8) * 0.05) - at(x, z)) > 0.016) return false; return true; };
     for (let t = 0; t < 9000 && spots.length < 16; t++) {
       const x = (random() * 2 - 1) * (PLAY - 0.2), z = (random() * 2 - 1) * (PLAY - 0.2);
@@ -250,7 +250,7 @@ class Shore {
       wading: (p) => { const d = this.deep(p.x, p.z); return d > 0.012 && p.y < this.level(p.x, p.z) - 0.008; },
       downstream: (p, v) => { const c = this.bed.at(p.x, p.z), q = c && this.bed.next(c); if (!c || c === q) return 0; const l = Math.hypot(q.x - c.x, q.z - c.z) || 1, s = Math.hypot(v.x, v.z); return s > 0.05 ? Math.max(0, ((q.x - c.x) * v.x + (q.z - c.z) * v.z) / (l * s)) : 0; },   // 1 going down with the river (run.js)
       bed: 'shore', hears: (p) => this.hears(p),   // its own sound (ambience.js)
-      night: 3,                            // act 3's bugs come out here, at this stage's own `toughness` (run.js nightOf)
+      night: 3,                            // act 3's bugs come out here, at act 3's Health (`toughness`; run.js nightOf)
       ground: at, hills: at,
       start: [start.x, at(start.x, start.z) + 0.002, start.z], face: Math.atan2(-start.x, -start.z),   // at the bog's edge, the whole shore before it
       boss: this.rise.block(),

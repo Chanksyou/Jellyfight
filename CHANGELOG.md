@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1246 raises the hidden new world's Health act by act as the apartment's does: act 2's, 3's and 4's bugs have the Health the apartment's bugs have, their Elites about 960, 2160 and 3840 (about 250, 265 and 400 before), and their Bosses 3500, 11700 and 52500 (all 1400 before). The jungle and the apartment are as they were.
+
 v1245 in the Holdfast's fight (`?coast=7`), close under the high rock whose columns lean out over you, the view was pushed right up to you, on phones above all. It now goes overhead and out over the open ground.
 
 v1244 no longer cuts the camera when the night ends in the middle of an Elite's fight: on the sand and sea shore and on the salt shore it glides from the Elite's view to the ride's in 1.4 s (`src/camera.js`: any fight view set straight after another starts from what was last seen).
