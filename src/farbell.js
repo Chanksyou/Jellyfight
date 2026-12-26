@@ -213,7 +213,7 @@ export class Farbell {
 
   // the sea it holds back: three sides of it, each as near, as tall and as dark as whatever moves it says this frame, and else going back to where they stand
   side(i, near, tall, dark) { Object.assign(this.sides[i], { near, tall, dark, held: true }); }
-  walls(dt) { if (this.dead || this.tide.t < this.tide.long + 1) return; const k = 1 - exp(-1.7 * dt); this.sides.forEach((s, i) => { if (i === this.tide.landSide) return; if (!s.held) { s.near -= s.near * k; s.tall += (1 - s.tall) * k; s.dark -= s.dark * k; } s.held = false; this.tide.wall(i, s.near, s.tall, s.dark); }); }
+  walls(dt) { if (this.dead || this.tide.t < this.tide.long + 1) return; const k = 1 - exp(-1.7 * dt); this.sides.forEach((s, i) => { if (i === this.tide.landSide) return; if (!s.held) { if (s.tall < 0.05) s.near = 0; s.near -= s.near * k; s.tall += (1 - s.tall) * k; s.dark -= s.dark * k; } s.held = false; this.tide.wall(i, s.near, s.tall, s.dark); }); }
 
   warm() { this.tide.warm(); this.warmed = [this.mark('disc', 0, 0.4, { r: 0.1 }), this.mark('strip', 0, 0.4, { width: 0.1, len: 0.3 }), this.mark('wedge', 0, 0.4, { r: 0.1, half: 1 })]; this.model.awake(); this.sea.show(true); this.inner.go(this, 1, 0); for (const s of this.selves.list) s.show = 1; this.selves.update(0); }
   dispose() { this.clearWarnings(); for (const s of this.shots) this.fx.free(s.m); this.shots.length = 0; this.waves.dispose?.(); for (const s of this.selves.list) s.show = 0; this.selves.update(0); this.sea.show(false); this.inner.go(this, 0, 0); this.model.sleep(); this.tide.mirror.uDraw.value = 0; this.tide.cool(); }
