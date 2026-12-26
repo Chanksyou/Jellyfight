@@ -99,7 +99,8 @@ export class Broodkeeper {
   cutLane(name, x, z, dx, dz, wide, most, from = 0) {
     const whole = this.owner.stripGeo, g = (this.cuts ||= {})[name] ||= whole.clone(), a = whole.attributes.position, b = g.attributes.position, n = whole.parameters.widthSegments + 1, far = [];
     for (let i = 0; i < n; i++) { const s = a.getX(i) * wide; far.push(from + this.runway(x + dx * from + dz * s, z + dz * from - dx * s, dx, dz, most, 0)); }
-    const short = min(...far); if (max(...far) - short < 0.3) far.fill(short);      // (a straight end where the edge is ragged)
+    for (let i = 1; i < n - 1; i++) far[i] = max(far[i], min(max(...far.slice(0, i)), max(...far.slice(i + 1))));
+    const short = min(...far); if (max(...far) - short < 0.3) far.fill(short);      // (no notch in its end, and a straight one where the edge is only ragged)
     g.len = max(0.05, ...far); for (let q = 0; q < a.count; q++) b.setXYZ(q, a.getX(q), 0, a.getZ(q) * far[q % n] / g.len); b.needsUpdate = true; return g;
   }
   // a round or wedge Warning cut off where the ground ends, each way for itself (its uv stay, so it still fills to its rim)
@@ -388,7 +389,8 @@ export class Broodkeeper {
   // the spines he has let fly, each down its own lane; one touch and it is spent
   fly(dt) {
     this.quills = this.quills.filter((q) => {
-      const S = q.S; q.d += S.quillSpeed * dt; const x = q.x + q.dx * q.d, z = q.z + q.dz * q.d; this.spot(x, z, q.m.position, 0.05); this.owner.fx.orbTick(q.m, dt, 1); if (Math.random() < 40 * dt) this.streak(q.m.position, -q.dx * 0.2, -q.dz * 0.2, 0.008, 0.2, 0);
+      const S = q.S; q.d += S.quillSpeed * dt; const x = q.x + q.dx * q.d, z = q.z + q.dz * q.d; const on = S.quillSpeed * dt; this.spot(x + q.dx * on, z + q.dz * on, q.m.position, 0.05); this.owner.fx.orbTick(q.m, dt, 0.8); this.spot(x, z, q.m.position, 0.05); q.m.scale.set(0.006, 0.006, 0.05); q.m.rotation.set(0, atan2(q.dx, q.dz), 0);      // (long, like a spine; its glow is drawn a frame late, so it is laid a frame ahead)
+       if (Math.random() < 40 * dt) this.streak(q.m.position, -q.dx * 0.2, -q.dz * 0.2, 0.008, 0.2, 0);
       const along = (this.px - q.x) * q.dx + (this.pz - q.z) * q.dz, off = abs((this.px - q.x) * q.dz - (this.pz - q.z) * q.dx), hit = !q.spent && off < S.quillWidth / 2 + this.jelly.radius && along < q.d + this.jelly.radius && along > q.d - S.quillSpeed * dt - this.jelly.radius && this.P.y < this.home.y + S.height && along < q.len + this.jelly.radius;
       if (hit) for (const o of this.quills) o.spent = true; if (hit) this.struck(S.quillDmg, this.spot(q.x, q.z, _c), S.knock * 0.6); if (!hit && q.d < q.len) return true; if (!hit) this.dust(x, z, 3, 0.3); this.owner.fx.free(q.m); return false;
     });
