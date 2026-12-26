@@ -10,7 +10,7 @@ import { SEEN_JELLIES_KEY, TYPE_PICK } from '../jelly-types.js';
 import { BEST_KEY } from '../leaderboard.js';
 import { FEATS_KEY, PEARLS_KEY } from '../cosmetics.js';
 import { FOUND_KEY } from '../collection.js';
-import { STAGES, forgetWild } from '../stages.js';
+import { STAGES } from '../stages.js';
 import { hostile, TeleMaterial, VolumeMaterial } from '../vfx.js';
 import { juice } from '../juice.js';
 import { LOOK } from '../look.js';
@@ -78,7 +78,7 @@ export function fresh({ waves = false, treasures = false, hurt = false, levels =
   mainMenu.overlay.classList.remove('menu-home');   // stories enter gameplay without the title transition
   document.getElementById('g-over').hidden = true;   // the game doesn't step behind the pause menu
   menus.close();
-  run.start(); forgetWild();   // (nor is a new world's run kept from the last story)
+  run.start();
   G().teach.close();   // (a card left open by the last story)
   G().input.jumpQueued = false; G().player.jumpBuffered = 0;   // (nor does a hop the last story asked for come in this one)
   // the Paleshore's tide and lightning come by the shore's clock, which runs on from story to story: they stay away, unless the story is about them
