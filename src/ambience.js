@@ -460,7 +460,8 @@ const WINGS_BY = { name: 'wings-by', every: [8, 21], at: null, reach: 1, level: 
 } };
 // --- and far off. Each has a voice; one calls, and out on the other side another of its kind answers, a step or two away in the scale, or does not; and as the shore wakes there are more to answer
 // one voice with all its overtones (how loud each is, the note itself first)
-export const voiced = (c, over) => { const o = c.createOscillator(); o.setPeriodicWave(c.createPeriodicWave(new Float32Array(over.length + 1), new Float32Array([0, ...over]), { disableNormalization: true })); return o; };
+const WAVES = new WeakMap();   // (one for each set of overtones: a wave is half a megabyte of tables, and slow to make)
+export const voiced = (c, over) => { let own = WAVES.get(c); if (!own) WAVES.set(c, own = {}); const o = c.createOscillator(); o.setPeriodicWave(own[over] ||= c.createPeriodicWave(new Float32Array(over.length + 1), new Float32Array([0, ...over]), { disableNormalization: true })); return o; };
 const sing = (c, out, t, dur, k, line, over = [1, 0.22, 0.07], shake = 0) => {   // a note that goes along `line` ([[u, Hz]]), soft at both its ends
   const g = c.createGain(), o = voiced(c, over), stops = [o]; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(k, t + Math.min(0.05, dur * 0.3)); g.gain.linearRampToValueAtTime(k * 0.7, t + dur * 0.6); g.gain.linearRampToValueAtTime(0, t + dur);
   if (shake) { const v = c.createGain(), l = c.createOscillator(), m = c.createGain(); v.gain.value = 0.55; m.gain.value = 0.45; l.frequency.value = shake; l.connect(m).connect(v.gain); g.connect(v).connect(out); stops.push(l); } else g.connect(out);

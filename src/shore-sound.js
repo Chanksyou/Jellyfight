@@ -48,7 +48,7 @@ function phrase(t, note) {
 }
 
 // many feet at once: `k` of them between u0 and u1 of `dur`, thickest in the middle, as a wave goes by
-const feet = (d, dur, k, u0, u1, loud, l = 0.002) => { for (let i = 0; i < k; i++) foot(d, dur * (u0 + (u1 - u0) * (Math.random() + Math.random()) / 2), loud * rnd(0.3, 1), l); };
+const feet = (d, dur, k, u0, u1, loud, l = 0.002) => { for (let i = 0; i < k; i++) foot(d, dur * (u0 + (u1 - u0) * (Math.random() + Math.random()) / 2), loud * rnd(0.3, 1), l); for (let i = 0; i < d.length; i++) d[i] = Math.min(d[i], 0.8); };      // (however many come down at once)
 // a line that comes up from nothing, its best at `up` of the way, and goes again; and one that rocks, `hz` times a second, by `deep`
 const swell = (d, up = 0.4) => { for (let i = 0; i < d.length; i++) { const u = i / d.length; d[i] *= u < up ? Math.sin(Math.PI / 2 * u / up) : Math.cos(Math.PI / 2 * (u - up) / (1 - up)) ** 1.3; } };
 const lull = (d, hz, deep, from = rnd(0, 6)) => { for (let i = 0; i < d.length; i++) d[i] *= 1 - deep + deep * Math.sin(from + i / RATE * 6.2832 * hz); };
@@ -225,7 +225,7 @@ export const SOUNDS = {
     for (let i = 0; i < take; i++) { const hz = SCALE[5 + Math.floor(Math.random() * 5)] * 2; tone(c, out, t + rnd(0.08, 0.4), hz, hz, 0.12, 0.07); }
   } },
   // --- the flock (shore-flock.js). Hundreds of small wings lifting at once: one soft tearing purr that opens upward, thick at first, then each for itself; and one or two of them say so
-  'flock-rise': { level: 0.17, reach: 5, gap: 0.5, long: 1.2, takes: 4, moves: true, play(c, out, t, n, hard, take, note, side) {
+  'flock-rise': { level: 0.16, reach: 5, gap: 0.5, long: 1.2, takes: 4, moves: true, play(c, out, t, n, hard, take, note, side) {
     const dur = rnd(0.95, 1.3), k = Math.round(10 + 14 * hard), hz = [1500, 1750, 1350, 1600][take] * rnd(0.94, 1.06), way = over(side);
     for (const e of [-1, 1]) swarm(c, out, n, t, dur, 0.4 + 0.3 * hard, [[hz * (e > 0 ? 1.12 : 1), 0.8, 1], [hz * 2.6, 1, 0.42]], (d) => { for (let i = 0; i < k; i++) wing(d, 0.34 * Math.random() ** 1.8, rnd(0.35, 0.85), rnd(17, 29), 2.4 / k * rnd(0.5, 1), 0.3); }, held(side * 0.7 + e * 0.25), held(side * 0.5 - way * 0.2 + e * 0.6), 1.45);
     swarm(c, out, n, t, dur * 0.7, 0.5 * hard, [[420, 0.8, 1]], (d) => { d.fill(1); swell(d, 0.25); }, side * 0.7);                                                                                    // (the air they push down)
@@ -251,7 +251,7 @@ export const SOUNDS = {
     if (take >= 2) for (let j = 0, k = 4 + take + Math.floor(4 * hard); j < k; j++) peep(c, aside(c, out, rnd(-0.7, 0.7)), t + 0.8 * Math.random(), at(i + Math.floor(rnd(-3, 3))), rnd(0.25, 0.75));
   } },
   // --- the ground's small animals (shore-scuttle.js). All of them running at once: a patter like rain on paper, that goes over the salt from one side to the other
-  'scuttle-run': { level: 0.2, reach: 3.5, gap: 0.4, long: 1.1, takes: 4, moves: true, play(c, out, t, n, hard, take, note, side) {
+  'scuttle-run': { level: 0.18, reach: 3.5, gap: 0.4, long: 1.1, takes: 4, moves: true, play(c, out, t, n, hard, take, note, side) {
     const dur = rnd(0.7, 1.15) * (0.8 + 0.4 * hard), k = Math.round(34 + 60 * hard), hz = [4300, 4900, 3900, 5300][take], way = over(side);
     swarm(c, out, n, t, dur, 0.75, [[hz, 1.2, 0.8], [hz * 0.47, 4.5, 1.3]], (d) => feet(d, dur, k, 0, 1, 0.55 + 0.25 * hard), side * 0.8, held(side * 0.6 - way * 0.45), 0.92);
     swarm(c, out, n, t + 0.03, dur, 0.16 + 0.12 * hard, [[2900, 0.7, 1]], (d) => { d.fill(1); swell(d, 0.35); }, side * 0.7, side * 0.4);                                                                 // (the salt they shift)
@@ -285,7 +285,7 @@ export const SOUNDS = {
     tone(c, out, t + air, f * 0.72, f * 1.25, 0.055, 0.75); hiss(c, out, n, t + air, 2500, 1200, 0.9, 0.05, 0.4); for (let i = 0; i < 1 + take; i++) plink(c, aside(c, out, rnd(-0.5, 0.5)), t + air + rnd(0.07, 0.25), SCALE[3 + Math.floor(Math.random() * 7)] * 2, 0.16, 0.09);
   } },
   // --- the air (shore-air.js). A gust's front going over: it comes up from its side, is all round for a moment with the salt hissing in it, and is off the other way
-  'gust-over': { level: 0.11, reach: 6, gap: 1.5, long: 3, takes: 3, moves: true, play(c, out, t, n, hard, take, note, side) {
+  'gust-over': { level: 0.1, reach: 6, gap: 1.5, long: 3, takes: 3, moves: true, play(c, out, t, n, hard, take, note, side) {
     const dur = rnd(2.2, 3), way = over(side), k = 0.6 + 0.4 * hard; swarm(c, out, n, t, dur, k, [[980, 0.7, 1], [2100, 0.9, 0.55]], (d) => { d.fill(1); lull(d, 0.97, 0.18); lull(d, 2.3, 0.12); swell(d, 0.42); }, way * 0.9, -way * 0.9, 1.25);
     swarm(c, out, n, t + 0.25, dur, 0.5 * k, [[5400, 1, 1]], (d) => { d.fill(0.14); for (let i = 0; i < 90 + 40 * take; i++) foot(d, dur * Math.random(), 0.7 * rnd(0.2, 1), 0.004); swell(d, 0.4); }, way * 0.6, -way, 0.85);
   } },
@@ -294,7 +294,7 @@ export const SOUNDS = {
     const dur = rnd(4, 5), way = over(side); swarm(c, out, n, t, dur, 1, [[210, 0.9, 1], [430, 1.1, 0.8], [860, 1.4, 0.22]], (d) => { d.fill(1); lull(d, take ? 0.7 : 0.9, 0.14); swell(d, 0.5); swell(d, 0.5); }, way * 0.7, -way * 0.7, 0.8);
   } },
   // and its voice, once it is a long way off: low, slow and gentle, up a little and down again; or down, and down again; and the flats give it back twice. (What a phone hears of it is its third, fourth and fifth part)
-  'great-call': { level: 0.1, reach: 40, gap: 4, long: 7, takes: 3, sure: true, play(c, out, t, n, hard, take) {
+  'great-call': { level: 0.092, reach: 40, gap: 4, long: 7, takes: 3, sure: true, play(c, out, t, n, hard, take) {
     const f = [146.8, 155.6, 130.8][take] * rnd(0.985, 1.015), o1 = away(c, out, rnd(-0.6, 0.6), 1);
     const say = (at, dur, line, k) => {
       const g = c.createGain(), o = voiced(c, [0.4, 0.5, 0.6, 0.5, 0.32, 0.18, 0.1, 0.07]), v = c.createOscillator(), w = c.createGain(), mouth = c.createBiquadFilter();      // (it opens as it swells, and shuts)
