@@ -73,6 +73,7 @@ export function fresh({ waves = false, treasures = false, hurt = false, levels =
   freeVoices();   // every recorded voice free (sfx.js)
   TYPE_PICK.start = types || 'normal';
   mainMenu.restore(); mainMenu.cancelLaunch();
+  window.worlds?.close();
   mainMenu.home = false;
   mainMenu.overlay.classList.remove('menu-home');   // stories enter gameplay without the title transition
   document.getElementById('g-over').hidden = true;   // the game doesn't step behind the pause menu
