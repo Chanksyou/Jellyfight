@@ -9,7 +9,7 @@
 //   snap   close in front: the lure flares, the head draws back, and the neck shoots out much further than you'd think.
 //          A narrow wedge, the fastest strike of any Elite, and a second straight after at where you went
 //   heave  on it or beside it: it rises out of the mound on all four legs, the bog on its back sliding, and crashes down.
-//          A low ring round it: jump it as it lands, or be off it. Then again, wider
+//          A low ring round it: jump it as it lands, or be off it. Then again, wider. Its shell stays pressed in the mud (`PRINT`)
 //   spit   further off: it gulps bog water and spits gobs in quick arcs, one dome each: one at you, one where you're going
 //          (change course), and so on
 //   lure   every third: it goes still, mouth wide, the lure wriggling, a lane before it filling. Then it lunges the whole
@@ -28,6 +28,7 @@ import { juice } from './juice.js';
 import { sfx } from './sfx.js';
 import { Life } from './barrowback-life.js';
 import { CLOD, PUFF } from './spray.js';
+import { ground, groundMaterial } from './ground-look.js';
 
 const TAU = Math.PI * 2, { sin, cos, hypot, atan2, abs, PI, max, min, sign } = Math;
 const clamp = THREE.MathUtils.clamp, mix = THREE.MathUtils.lerp, wrap = (a) => atan2(sin(a), cos(a));
@@ -75,6 +76,40 @@ const HEAL = { secs: 7, rise: [1.2, 3.6], up: 4.3, call: 5.2, keys: {
   jaw: [[0, 0.1], [0.7, 0], [3.8, 0], [4.4, 0.25], [5.2, 0.05]], eye: [[0, 1], [0.6, 0.03], [3.6, 0.03], [3.9, 1.1, 'out'], [4.1, 0.3], [4.3, 1.1]], lure: [[0, 0], [4.4, 0], [5.2, 0.5]], rage: [[0, 1], [1.2, 1], [3.6, 0]],
   shake: [[4.3, 0], [4.45, 0.7], [4.9, 0]], ty: [[4.5, 0], [4.9, 0.5], [5.3, -0.4], [5.8, 0]] } };
 
+// ------------------------------------------------------------------ where its whole weight came down: its shell and its feet, pressed into the mud
+// Drawn PRINT.r across its middle: each plate of the shell a wet hollow, a ridge of mud between, and a lip squeezed up all round. It hurts nobody and never glows
+export const PRINT = { r: 0.25, secs: 9, fade: 3 };
+const f3 = (x) => x.toFixed(3), vec = (x, z) => `vec2(${f3(x / PRINT.r)}, ${f3(z / PRINT.r)})`;
+const printLook = () => Object.assign(groundMaterial({
+  ragged: 0.03, level: 0.05,
+  uniforms: { uDeep: { value: new THREE.Color(LOOK.color('barrowback-print', '#15110a')) }, uLip: { value: new THREE.Color(LOOK.color('barrowback-print-lip', '#5a4e38')) }, uSheen: { value: new THREE.Color(LOOK.color('barrowback-print-sheen', '#8fa3a8')) } },
+  pars: /* glsl */`
+    uniform vec3 uDeep, uLip, uSheen;
+    float shell(vec2 p) { return length(p / ${vec(SHELL.W, SHELL.L)}); }                                    // 1 at the shell's edge
+    float foot(vec2 p) { p.x = abs(p.x); return length(p - (p.y > 0.0 ? ${vec(...STANCE[0])} : ${vec(...STANCE[2])})) / ${f3(0.034 / PRINT.r)}; }   // 1 at a foot's`,
+  reach: 'max((1.24 - shell(p)) * 0.6, (1.35 - foot(p)) * 0.14)',
+  look: /* glsl */`
+    // how deep the mud is pressed (under 0), or squeezed up (over it), at p
+    float mudAt(vec2 p, vec2 q) {
+      p += 0.11 * (vec2(noise(q * 4.0), noise(q * 4.0 + 5.0)) - 0.5) + 0.05 * (vec2(noise(q * 11.0), noise(q * 11.0 + 3.0)) - 0.5);   // it slumps: nothing in mud stays straight
+      float e = shell(p), f = foot(p) + 0.22 * abs(sin(atan(abs(p.x) - 0.6, abs(p.y) - 0.52) * 2.5)), n = noise(q * 9.0), a = 9.0, b = 9.0; vec2 m = vec2(abs(p.x), p.y);
+      for (int i = 0; i < 9; i++) {   // five plates down the middle, four each side: how near the two nearest are
+        float k = float(i); vec2 c = i < 5 ? vec2(0.0, 0.3 * (k - 2.0)) : vec2(0.36, 0.3 * (k - 6.5)); float d = length((m - c) * vec2(0.9, 1.0)); if (d < a) { b = a; a = d; } else b = min(b, d);
+      }
+      float ridge = 1.0 - smoothstep(0.0, 0.11, b - a), bowl = -0.65 - 0.3 * (1.0 - e * e) + ridge * (0.2 + 0.4 * n) + 0.12 * n + 0.9 * a * a;
+      float lip = (0.1 + 0.9 * noise(q * 13.0)) * (0.35 + 0.65 * n) * smoothstep(1.24, 1.06, e);
+      float h = mix(bowl, lip, smoothstep(0.96, 1.06, e));
+      return mix(-0.75 + 0.1 * n, mix(h, max(h, 0.3), smoothstep(1.35, 1.1, f)), smoothstep(0.85, 1.05, f));
+    }
+    vec4 look(vec2 p, vec2 q, float into, float wet, float t) {
+      const float D = 0.012; q = p + mod(floor(vSeed), 7.0); float h = mudAt(p, q), x = mudAt(p + vec2(D, 0.0), q + vec2(D, 0.0)) - h, z = mudAt(p + vec2(0.0, D), q + vec2(0.0, D)) - h;
+      vec3 n = normalize(vec3(-x, D * 5.0, -z)); float lit = max(0.0, dot(n, normalize(vec3(-0.6, 0.7, 0.4)))), up = smoothstep(-0.7, 0.5, h);
+      float shine = pow(max(0.0, dot(n, normalize(vec3(-0.35, 0.85, 0.4)))), 40.0) * (0.25 + 0.75 * wet) * (1.0 - 0.6 * up);
+      vec3 col = mix(uDeep, uLip, up) * (0.3 + 0.95 * lit) * (0.8 + 0.4 * noise(q * 23.0));
+      return vec4(col + uSheen * shine * 0.3, mix(0.95, 0.75, up) * smoothstep(0.0, 0.09, into + 0.06 * (noise(q * 13.0) - 0.7)));
+    }`,
+}), { name: 'barrowback print' });
+
 export class Barrowback {
   // spec.jungle: the world it lives in (mire.js makeStage)
   constructor(spec) {
@@ -84,19 +119,32 @@ export class Barrowback {
     this.feet = this.model.feet.map((f, i) => Object.assign(f, { i, t: 1, long: 1, x0: 0, z0: 0, x1: 0, z1: 0, high: 0, lands: null }));
     this.shots = []; this.camera = null; this.below = 0.03;                   // (low enough to fight in the player's own view; hit under the front of its shell)
     this.life = new Life(this);
+    this.prints = [];
     this.reset();
+    this.print(0, 0, PRINT.secs);                                              // (one all but gone, so its shader is built with the rest)
   }
   reset() {
     Object.assign(this.base, STAND); this.x = this.z = 0; this.yaw = this.face; this.speed = 0; this.turning = 0;
     this.met = this.healed = false; this.gaze = 0; this.voice = 9; this.sick = 0.85; this.line = -1; this.clock = 0; this.hurtAt = -9; this.count = 0; this.force = null; this.due = false; this.vx = this.vz = 0;
     this.jig = this.jigV = 0; this.owed = this.skip = 0; this.rage = 0; this.moss = 1; this.lastPair = 0;
     this.lane = this.cone = this.ring = this.aim = null; this.marks = []; this.mote = null;
-    this.clearPrints(); this.life.reset(); this.play('alone', ALONE.secs, ALONE.keys); this.t = 1.6;
+    this.clearPrints(); this.smoothMud(); this.life.reset(); this.play('alone', ALONE.secs, ALONE.keys); this.t = 1.6;
     for (const f of this.feet) { this.wants(f.i, _a); f.x = _a.x; f.z = _a.z; f.t = f.long = 1; f.up = 0; f.lands = null; }
     Object.assign(this.model.pose, this.base, { yaw: this.yaw }); this.model.moss = 1; this.model.rage = 0; this.model.t = 0; this.model.reset();
   }
   clearPrints() { for (const s of this.shots) this.owner?.fx.free(s.m); this.shots.length = 0; }
-  dispose() { this.clearPrints(); this.model.dispose(); }
+  smoothMud() { for (const p of this.prints) this.pressed.lift(p.m); this.prints.length = 0; }
+  // the shape of it, left where it crashed down: one at a time in one place
+  print(x, z, t = 0) {
+    this.pressed ||= ground(this.jungle.scene, 'barrowback print', printLook);
+    this.prints = this.prints.filter((p) => hypot(p.x - x, p.z - z) > PRINT.r || this.pressed.lift(p.m));
+    this.prints.push({ m: this.pressed.lay(this.spot(x, z), PRINT.r, this.yaw), x, z, t }); this.dry(0);
+  }
+  dry(dt) {
+    for (const p of this.prints) { p.t += dt; const u = p.m.userData; u.opacity = smooth(PRINT.secs, PRINT.secs - PRINT.fade, p.t); u.extra = 1 - p.t / PRINT.secs; }
+    while (this.prints.length && this.prints[0].t > PRINT.secs) this.pressed.lift(this.prints.shift().m);
+  }
+  dispose() { this.clearPrints(); this.smoothMud(); this.model.dispose(); }
   meet(owner, e) { this.owner = owner; this.e = e; }
 
   play(move, secs, keys) { Object.assign(this.from, this.base); this.move = move; this.t = 0; this.secs = secs; this.keys = keys; this.fade = 0.16; }
@@ -339,7 +387,7 @@ export class Barrowback {
       sfx.barrowLand(); juice.feel('impact-big'); this.bounce(5);
       if (ringHits(c, 0, R, S.height, this.P, this.jelly)) this.struck(S.dmg, c, S.knock);
       for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, x = this.x + sin(a) * R * 0.8, z = this.z + cos(a) * R * 0.8; this.streak(this.spot(x, z, _c, 0.015), sin(a) * 0.9, cos(a) * 0.9, 0.014); }
-      this.mud(this.x, this.z, R);
+      this.mud(this.x, this.z, R); this.print(this.x, this.z);
       O.fx.impact(c.setY(c.y + 0.02), this.color, 0.045, 18); this.mossBits(12, 0.5);
       this.quake(this.x, this.z, 2.0); this.foul(this.x, this.z, R * 0.7);
     }
@@ -464,6 +512,7 @@ export class Barrowback {
   // ---- what it's doing now, onto the model
   draw(dt, toward) {
     const B = this.base, O = this.pose, K = this.keys, t = this.t, k = smooth(0, this.fade, t), e = this.e, c = this.clock, M = this.model, calm = this.quiet ? 0 : 1, F = this.feet;
+    this.dry(dt);
     for (let i = 0; i < CH.length; i++) { const q = CH[i], v = K[q] ? read(K[q], t) : STAND[q]; B[q] = this.from[q] + (v - this.from[q]) * k; }
     for (let i = 0; i < CH.length; i++) O[CH[i]] = B[CH[i]];
     if (K.rage) this.rage = read(K.rage, t);
