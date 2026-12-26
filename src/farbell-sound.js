@@ -175,6 +175,19 @@ export const FARBELL = {
     wash(c, out, n, t + 2, [150, 420, 700], 0.7, 2.3, 0.6, 0.62, 'lowpass'); wash(c, aside(c, out, -0.6), n, t + 2.1, [500, 1500, 2300], 0.8, 2.2, 0.8, 0.6); wash(c, aside(c, out, 0.6), n, t + 2.2, [450, 1300, 2100], 0.8, 2.1, 0.8, 0.6);
     BELL.slice(0, 6).forEach(([r, a], i) => { const at = 2.05 + 0.18 * i, f = DEEP * 2 * r; for (const k of [1, 1.007]) sing(c, out, t + at, [f * 0.89 * k, f * k, f * k], 4.6 - at, a * 0.3, 0.55, i ? 'sine' : 'triangle'); });
   } },
+  // one of its nine arms put down, and all of that stands on it: a dull weight, the film of water pressed out from under it, a drip or two. It walks on them, so it is kept under every Warning
+  'farbell-foot': { level: 0.0624, reach: 14, gap: 0.06, long: 0.45, takes: 5, most: 4, play(c, out, t, n, hard, take) {
+    // each comes down its own way: how long its weight lasts, the press of it, when the rest of it follows and how hard, and how much water goes
+    const [long, press, after, rest, wet] = [[0.2, 0.07, 0, 0, 0.6], [0.26, 0.05, 0.085, 1.1, 0.35], [0.14, 0.12, 0, 0, 1.2], [0.2, 0.05, 0.05, 1.5, 0.7], [0.3, 0.09, 0.13, 0.7, 0.9]][take], k = 0.55 + 0.45 * Math.min(1, hard), j = [1, 0.84, 1.16, 0.93, 0.78][take] * rnd(0.95, 1.05), deep = both(c, out, 2.4, 1.3);
+    tone(c, deep, t, 104 * j, 46, long, 0.7 * k); hiss(c, out, n, t, 1250 * j, 430, 0.7, press, 1.6 * k, 0.003); if (rest) { hiss(c, out, n, t + after * rnd(0.9, 1.15), 950 * j, 420, 0.8, 0.08, rest * k, 0.003); tone(c, deep, t + after, 88 * j, 50, 0.12, 0.35 * rest * k); }
+    wash(c, out, n, t + 0.015, [600 * j, 1600 * j, 900], 0.9, 0.2 + 0.14 * wet, wet * k, 0.25); for (let i = 0; i < take % 3; i++) hiss(c, out, n, t + rnd(0.18, 0.34), rnd(1100, 1800), 800, 1.6, 0.03, 0.4, 0.003);
+  } },
+  // its mouth shuts: two wet sides of it meet, a hair apart, with all its weight behind; the torn arms round it slap to after, and what was in it is pressed out
+  'farbell-jaws': { level: 0.208, reach: 60, gap: 0.25, long: 0.75, takes: 4, most: 2, play(c, out, t, n, hard, take) {
+    const k = 0.6 + 0.4 * Math.min(1, hard), j = [1, 0.88, 1.1, 0.95][take] * rnd(0.95, 1.05), late = rnd(0.009, 0.018), deep = both(c, out, 2.4, 1.3); hiss(c, out, n, t, 1900 * j, 700, 0.5, 0.045, 2.4 * k, 0.0015); hiss(c, out, n, t + late, 1150 * j, 380, 0.6, 0.12, 2.4 * k, 0.002);
+    tone(c, deep, t + late, 118 * j, 41, 0.34, 0.9 * k); tone(c, out, t + late, 470 * j, 140, 0.08, 0.45 * k, 'triangle'); for (let i = 0; i < 2 + take % 3; i++) hiss(c, aside(c, out, rnd(-0.6, 0.6)), n, t + 0.05 + 0.035 * i + rnd(0, 0.02), rnd(700, 1200) * j, 420, 1, 0.06, (1 - 0.18 * i) * k, 0.003);
+    wash(c, out, n, t + 0.03, [1500 * j, 800, 380], 1.1, 0.5, 0.9 * k, 0.12);
+  } },
   // the Toll's Warning: the water draws up off the sand, and takes the sound with it: thinner, higher, less, and then nothing for the last moment
   'farbell-toll-up': { level: 0.21, reach: 60, gap: 0.6, long: 1.2, takes: 2, play(c, out, t, n, hard, take) { wash(c, out, n, t, [480, 1200, 2300], 1.4, 1, 1.8, 0.16); wash(c, out, n, t, [300, 900, 1700], 1, 0.8, 1, 0.14); sing(c, out, t, [349, 698, 740], 0.95, 0.22, 0.18, 'triangle'); sing(c, out, t + 0.1, [932 + 50 * take, 1397, 1480], 0.98, 0.11, 0.4); } },
   // and the Toll: the ground first, then the bell, the size of a sea, and the water coming down round it
@@ -225,6 +238,13 @@ export const FARBELL = {
     for (let i = 0, k = 14 + 2 * take; i < k; i++) { const u = i / k; plink(c, aside(c, out, rnd(-0.8, 0.8)), t + 1.2 + 4.2 * u ** 1.3, NOTES[4 + (i * 3 + take) % 4] * (i % 3 ? 2 : 1), 0.13 * (1 - 0.6 * u), 0.3); }
     sing(c, out, t + 4.6, [698, 698, 784, 784], 3, 0.1, 0.3); sing(c, out, t + 4.6, [349, 349, 392, 392], 2.8, 0.09, 0.35);
     wash(c, aside(c, out, -0.25), n, t + 5.8, [260, 900, 420], 0.6, 2.4, 0.4, 0.5, 'lowpass'); wash(c, aside(c, out, 0.2), n, t + 6.4, [900, 2100, 2500, 1500], 0.7, 2.6, 0.7, 0.38);
+  } },
+  // The Elderbell, from the land, very far off: its beat (sfx.js underBeat: two soft strokes, then its glass hum), on this place's note instead of its own, with every edge the distance has taken off it,
+  // and once more, fainter, off the water. Nothing in it is out of tune, and nothing in it is torn: the fight is over
+  'farbell-calls': { level: 0.13, reach: 60, gap: 1, long: 4.4, takes: 2, play(c, out, t, n, hard, take) {
+    const far = c.createBiquadFilter(), late = c.createDelay(1), less = c.createGain(); far.type = 'lowpass'; far.frequency.value = 1100; far.Q.value = 0.3; far.connect(out); late.delayTime.value = 0.43; less.gain.value = 0.26; far.connect(late).connect(less); less.connect(aside(c, out, take ? 0.5 : -0.5));
+    for (const [at, k] of [[0, 1], [0.4, 0.6]]) for (const [r, v, d] of [[1, 0.3, 0.9], [2, 0.3, 1.2], [4, 0.14, 1.3], [6, 0.24, 1.4], [8, 0.5, 1.3], [12, 0.2, 1]]) sing(c, far, t + at, [DEEP * r * 1.012, DEEP * r, DEEP * r], d, v * k, 0.13);
+    [4, 6, 8, take ? 9 : 12].forEach((r, i) => sing(c, far, t + 0.35 + 0.12 * i, [DEEP * r, DEEP * r], 3.3 - 0.25 * i, [0.1, 0.13, 0.22, 0.14][i], 0.24)); wash(c, far, n, t, [420, 760, 420], 0.8, 2.2, 0.1, 0.3);
   } },
 };
 // How they are played. `most`: how many of one are heard at once; one more, and the oldest fades. `room`: [s, how deep], what the music and the jelly's own shots step back by, for the

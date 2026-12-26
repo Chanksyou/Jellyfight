@@ -1,5 +1,5 @@
 // Stories: what the Farbell sounds like (farbell-sound.js), drawn offline and measured: nobody listens here. Shared helpers are in ./kit.js and ./coast.js; src/stories.js imports this file in order.
-import { G, fresh, ok, step, story, stub } from './kit.js';
+import { G, bellFight, fresh, ok, step, story, stub } from './kit.js';
 import { bus } from '../events.js';
 import { audio, setMuted, unlock } from '../sfx.js';
 import { SOUNDS } from '../coast-sound.js';
@@ -12,7 +12,7 @@ const R = 48000, MASTER = 0.55, round = (o) => JSON.parse(JSON.stringify(o, (k, 
 // how many shapes each has (`size`), and what a phone's speaker (nothing much under 400 Hz) must be left with of it: most of an attack or a Warning, less of what is only heard
 const SIZES = { 'farbell-ribs': [0.5, 1.8], 'farbell-lash': [0, 0.5, 1], 'farbell-chooses': [0, 1], 'farbell-undertow': [0.8, 3], 'farbell-grasp': [0.6, 1.2], 'farbell-surge': [0.5, 0.8], 'farbell-roar': [0.4, 1] };
 const LEAST = { 'farbell-breath': 0.33, 'farbell-step': 0.33, 'farbell-change': 0.33, 'farbell-selves': 0.33, 'farbell-stands': 0.33, 'farbell-end': 0.33, 'farbell-toll': 0.52, 'farbell-swallow': 0.6, 'farbell-inside': 0.55,
-  'farbell-break': 0.45, 'farbell-swing': 0.42, 'farbell-slam': 0.4, 'farbell-grasp': 0.42, 'farbell-sinks': 0.36, 'farbell-surge': 0.5, 'farbell-roar': 0.6, 'farbell-rage': 0.4, 'farbell-growl': 0.22 };   // (the rest: 0.7. What comes from under the floor has real weight, and is told again above it)
+  'farbell-break': 0.45, 'farbell-swing': 0.42, 'farbell-slam': 0.4, 'farbell-grasp': 0.42, 'farbell-sinks': 0.36, 'farbell-surge': 0.5, 'farbell-roar': 0.6, 'farbell-rage': 0.4, 'farbell-growl': 0.22, 'farbell-foot': 0.5, 'farbell-jaws': 0.5, 'farbell-calls': 0.5 };   // (the rest: 0.7. What comes from under the floor has real weight, and is told again above it)
 const WARNINGS = { 'farbell-ribs': 0.8, 'farbell-leap': 0.7, 'farbell-toll-up': 0.7, 'farbell-light': 0.7, 'farbell-undertow': 0.8, 'farbell-wave-up': 0.7, 'farbell-swallow': 0.7 };
 // each of `calls` ([[kind, size, take], ...] together, for `secs`) in its own stretch of one render: both sides of it, how many voices it took, and what of it is above 400 Hz
 async function render(calls) {
@@ -73,6 +73,23 @@ story('coast/farbell-sound-from-under-the-floor', {
   },
 });
 
+story('coast/farbell-sound-of-its-last-stage', {
+  about: 'A foot of the standing bell is quieter than any Warning, and no two of its shapes are alike. Its mouth shuts all at once, and hard, and is not as loud as its roar. The Elderbell calling at the end is far quieter than its roar, comes on softly, and is in tune. In the fight each of them is let through when it is said: its feet as it walks, its mouth in the Undertow, and all four calls while the sun comes up.',
+  coast: true,
+  setup() { fresh({ bubbles: false }); },
+  async play() {
+    const takes = (k, secs) => Array.from({ length: FARBELL[k].takes }, (_, i) => [[[k, 1, i]], secs]), warns = Object.keys(WARNINGS), got = await render([...takes('farbell-foot', 1), ...takes('farbell-jaws', 1.2), ...takes('farbell-calls', 5), ...takes('farbell-roar', 4), ...warns.map((k) => [[[k, WARNINGS[k]]], 2.4])]), cut = (k) => got.splice(0, FARBELL[k].takes);
+    const foot = cut('farbell-foot'), jaws = cut('farbell-jaws'), calls = cut('farbell-calls'), roar = cut('farbell-roar'), most = (v) => Math.max(...v.map((g) => g.peak)), top = (g) => { let at = 0; g.left.forEach((v, i) => { if (Math.abs(v) > Math.abs(g.left[at])) at = i; }); return at / R; };
+    // how alike two are: of their loudness in each fiftieth of a second, how much is the same
+    const shape = (g) => { const v = Array.from({ length: 20 }, (_, i) => loud(g.left, 0.02 + i * 0.02, 0.04 + i * 0.02)), all = Math.hypot(...v); return v.map((x) => x / all); }, shapes = foot.map(shape), apart = Math.min(...shapes.flatMap((a, i) => shapes.slice(i + 1).map((b) => Math.hypot(...a.map((x, q) => x - b[q])))));
+    const out = { foot: most(foot), least: Math.min(...got.map((g) => g.peak)), apart, jaws: [most(jaws), Math.max(...jaws.map(top))], calls: [most(calls), Math.min(...calls.map(top))], roar: most(roar) };
+    // the fight itself, with an ear in place of the sound: what is asked for, and what of it is let through
+    const B = bellFight({ part: 3 }), S = coast().parts.find((p) => p.outlet), SK = B.def.skills, heard = {}; let t = 0; const A = { ctx: { get currentTime() { return t; } }, stirred: {}, ringing: [], once: (e) => { heard[e.name] = (heard[e.name] || 0) + 1; return true; } }, on = (secs) => step(60 * secs, () => { t += 1 / 60; }); stub(S, 'outlet', () => A); G().run.later = () => {};
+    B.go('undertow'); on(SK.undertow.windup + SK.undertow.secs); out.undertow = { ...heard }; B.go('swallow'); step(60 * 4, () => { t += 1 / 60; return B.inside_; }); B.outcome('struck'); on(SK.ends.time - 0.1); out.called = heard['farbell-calls']; delete G().run.later;
+    return ok(out.foot < out.least && out.foot > 0.015 && apart > 0.1 && out.jaws[0] < out.roar && out.jaws[1] < 0.08 && out.calls[0] < out.roar * 0.5 && out.calls[1] > 0.1 && out.calls[0] > 0.03 && out.undertow['farbell-foot'] > 1 && out.undertow['farbell-jaws'] >= 4 && out.called === 4, round(out));
+  },
+});
+
 story('coast/farbell-sound-each-warning-is-its-own', {
   about: 'No two of the Farbell\'s Warnings are alike to the ear: in where their sound lies, low to high, and in how it moves and swells, each is much further from every other than it is from itself the next time.',
   coast: true,
@@ -99,6 +116,6 @@ story('coast/farbell-sound-asked-for-on-the-bus', {
     const takes = {}, k = []; for (const kind of names) stub(FARBELL[kind], 'play', (c, o, t, n, hard, take) => { (takes[kind] ||= []).push(take); }); const once = A.once; stub(A, 'once', function (e, ear, quiet) { k.push(quiet); return once.call(this, e, ear, quiet); }); stub(G().run, 'ambienceState', () => ({ boss: true, off: false }));
     for (let i = 0; i < 6; i++) for (const kind of names) { Object.assign(A, { stirred: {}, ringing: [] }); bus.emit('coast_sound', { kind, pos: P, size: 0.5 }); }
     const varied = names.every((q) => takes[q].length === 6 && takes[q].every((v, i) => v < FARBELL[q].takes && v !== takes[q][i - 1])), full = k.every((v) => v === 1);
-    return ok(names.length === 38 && names.every((q) => SOUNDS[q] === FARBELL[q]) && !wrong.length && locked === 0 && muted === 0 && on === names.length && again === 0 && varied && full && room, { sounds: names.length, wrong, locked, muted, on, again, varied, full, steps });
+    return ok(names.length === 41 && names.every((q) => SOUNDS[q] === FARBELL[q]) && !wrong.length && locked === 0 && muted === 0 && on === names.length && again === 0 && varied && full && room, { sounds: names.length, wrong, locked, muted, on, again, varied, full, steps });
   },
 });
