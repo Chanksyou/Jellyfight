@@ -81,6 +81,7 @@ import './stories/prism.js';
 import './stories/plunder.js';
 import './stories/wake.js';
 import './stories/looks.js';
+import './stories/light-looks.js';
 import './stories/bell-flex.js';
 import './stories/motion.js';
 import './stories/tentacle-motion.js';
