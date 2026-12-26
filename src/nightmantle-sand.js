@@ -87,6 +87,11 @@ void main() {
   if (pit > 0.0) {      // at the bottom of it, its mouth
     float wide = 0.15 * uPit.z, slot = length(o * vec2(1.0, 1.0)) / wide, open_ = 1.0 - uPit.w, lips = smoothstep(1.16, 1.02, slot), in_ = smoothstep(0.98, 0.9, slot / max(open_, 0.03)); float deep = 1.0 - slot, ribs = 1.0 - (0.45 - 0.3 * deep) * smoothstep(0.62, 0.95, abs(fract(ang * 1.9099 + 0.12 * (b.g - 0.5)) - 0.5) * 2.0) - 0.35 * smoothstep(0.5, 0.95, abs(fract(slot * 3.4 + 0.3 * (a.g - 0.5)) - 0.5) * 2.0) * slot;
     col = mix(col, shown(uSandA * 0.16, n, 0.5) + uMark * 0.12, lips); col = mix(col, uDawnRed * 0.05 + mix(uDawnRed, uDawnGold, deep * deep) * (0.1 + 1.9 * deep * deep * deep) * ribs * (0.85 + 0.15 * sin(uT * 9.0)), in_); col += uDawnRed * exp(-max(0.0, slot - 1.0) * 1.7) * 0.22 * open_ * uPit.z * (0.5 + 0.8 * fine.b) * (1.0 - in_);
+    float gone = slot / max(open_, 0.03), shown_ = smoothstep(0.02, 0.1, open_); for (int k = 0; k < 2; k++) {      // two rows of teeth, pointing down it, that close with it
+      float far = float(k), turn = ang * 0.15915 * (26.0 - 7.0 * far) + 0.5 * far, own = fract(sin(floor(turn) * 12.99 + far * 7.0) * 437.5), long_ = (0.24 + 0.3 * own) * (1.0 - 0.2 * far), up = (1.05 - 0.4 * far - gone) / long_, off = fract(turn) - 0.5 - (own - 0.5) * 0.5 * up * up, side = abs(off) * (2.5 + 0.8 * own);
+      float in2 = 1.0 - pow(max(up, 0.0), 1.5) - side, tooth = smoothstep(0.0, 0.14, in2) * smoothstep(-0.03, 0.03, up) * shown_; col *= 1.0 - 0.6 * smoothstep(-0.7, 0.0, in2) * smoothstep(0.35, 0.0, up - 0.75) * step(0.0, up) * shown_;
+      col = mix(col, mix(uDawnRed * 0.05, vec3(0.62, 0.55, 0.6), smoothstep(0.05, 0.75, up)) * (0.3 + 0.75 * smoothstep(0.5, -0.4, off * 2.0)) * (1.0 - 0.35 * far) + uDawnRed * 0.1 * up, tooth);
+    }
   }
   gl_FragColor = vec4(col, smoothstep(0.0004, 0.006, here));
 ${FOOT}`];
