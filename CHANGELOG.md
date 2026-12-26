@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1279 gives the Paleshore its own bugs in place of the Dragonfly, Praying mantis, Horsehair worm, Stag beetle, Wasp and Wasp nest (and the Cockroach in the Stillclaw's swarm), each with its own body, movement, sounds and death, and the shore's magenta corruption over its own colours. Health, size, touch damage, XP and pace are the bugs' they replace. The Bee fly flicks one salt-crusted egg that skips over the ground: three small Blasts in a line, 3 damage, once (the Dragonfly's rotor did 3). The Camel spider bites for 4 as the mantis did, with its reach now marked on the ground, and a Salt worm comes out of it. The Bombardier beetle turns its back and fires a boiling shot at where you were when it locked: 5 damage within 30 cm, as the Stag beetle's ball, twice as fast but no longer aimed at your middle. Potter wasps come out of mud pots, and Shore earwigs throw their tongs over their heads. Smoke, dust and steam in the jungle, the bog and on both shores are soft clouds now, not round balls.
+
 v1278 spreads the Kettle's clouds of steam about a centimetre wider, to the rim of what they scald. On some rolls the outer edge of Boil dry had thin patches that still hurt. Its reach and damage are unchanged.
 
 v1277 lays the Warning lane of a charging bug (the Sourmere's Mole cricket) and the line of a darting one (the Scorpionfly) on the hills they cross. They were one flat piece from end to end, so a rise in the bog could hide most of a lane. Nothing about the attacks changes, and the apartment's flat floors look the same.
