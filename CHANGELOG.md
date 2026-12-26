@@ -2,6 +2,12 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1268 gives two Elites' leftovers a look of their own, in place of the Warning they came from. What the Holdfast sneezes lies there as a crust of cracked white salt, thick by its nose and scattered at the far end, with red heat in its cracks that cools as it goes. The Veilcrane's steps leave pressed, wet crane prints with a sour glow in the toes; the filling circle comes back only over a print about to burst. What they do is as it was. Also builds the horsehair worm's look as the game loads, so the first one out of a mantis no longer makes a phone hitch.
+
+v1267 lifts Warnings you couldn't see: the Great White One's bite and spin circles were buried in the stepped mattress and covered by its pools, and the Singing Bowl's circles sank into its sloping cushion. Each now lies on top of what it marks. Where and when they hit is unchanged.
+
+v1266 gives Again, Little Light's four Bosses their Bad Night (the Deep End): each rank makes that act's Boss fight harder in either world, and its Depth, score and Pearls count in both.
+
 v1265 the Leafcutter ant's leaf is a real one: a torn outline, bites and holes, painted veins, a curl to the blade, and the corruption burning in from each bite along the veins, both in its jaws and as it flies. The ant itself is matt, mottled and bristled, with ridges over its feelers. Speed, damage, hit size and Warnings are the same. Colours: `--leaf-colors`, `--leaf-edge` and the new `--leaf-burn` in `content/look.css`.
 
 v1264 a phone can't mix an old version's files with a new one's any more: every deploy names its code and content files by what's in them, so refreshing right after an update (stuck on "Downloading the apartment…") and coming back to an old tab ("no elite called…") both load the new version. Saves are untouched. A page whose code can't start now reloads once by itself, then asks for a tap, and tells the server why.

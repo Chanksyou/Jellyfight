@@ -110,7 +110,7 @@ export class Billows {
     });
     this.mesh = new THREE.Mesh(g, this.mat);
     this.mesh.name = 'Billows'; this.mesh.frustumCulled = false; this.mesh.visible = false; this.mesh.renderOrder = 2;
-    this.mesh.userData.noCollide = this.mesh.userData.noCameraFade = true;
+    this.mesh.userData.noCollide = true;
     scene.add(this.mesh);
     this.next = 0; this.until = 0; this.fresh = 0; this.roll = 7;
   }

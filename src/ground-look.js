@@ -60,7 +60,7 @@ export function groundMaterial({ look, reach, pars = '', uniforms = {}, ragged =
         #ifdef HILLS
         vOn = vec3(w.xz * uHillsMap.x + uHillsMap.y, world[3].y);
         vLies = step(abs(texture2D(uHills, world[3].xz * uHillsMap.x + uHillsMap.y).r - world[3].y), 0.01);   // on the land itself; on a trunk or a stone it stays flat and whole
-        if (vLies > 0.5) w.y = max(w.y - 0.02, texture2D(uHills, vOn.xy).r) + 0.003;
+        if (vLies > 0.5) w.y = max(w.y - ${f(level)}, texture2D(uHills, vOn.xy).r) + 0.003;
         #endif
         gl_Position = projectionMatrix * viewMatrix * w;
         #include <logdepthbuf_vertex>

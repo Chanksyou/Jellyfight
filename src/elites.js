@@ -1246,8 +1246,9 @@ export class Elites {
       this._warm.push(new THREE.Mesh(this.stripGeo, this.T.lane));
       this._warm.push(new RollWave());                                    // every wave shares this one program (the Clog's too)
       this._warm.push(new THREE.Mesh(volumeGeometry('dome'), new VolumeMaterial(hostile('mug'))));   // every Warning volume shares this one program
+      for (const e of this.list) e.brain?.warm?.(at);                     // what the new world's Elites leave on the ground (ground-look.js)
       this._warm.forEach((m) => { m.visible = true; m.position.copy(at); m.scale.setScalar(m.geometry === this.flat ? 0.01 : 1); this.scene.add(m); });
-    } else { (this._warm || []).forEach((m) => this.scene.remove(m)); this._billows?.clear(); this.unspill(); for (const m of this.toadstools) m.visible = false; }
+    } else { (this._warm || []).forEach((m) => this.scene.remove(m)); this._billows?.clear(); this.unspill(); for (const m of this.toadstools) m.visible = false; for (const e of this.list) e.brain?.warm?.(null); }
   }
 
   // The Kettle's steam and the Mushroom Pillow's spore dust (billows.js), made in the acts that have them (warm). One wisp each at p, thrown

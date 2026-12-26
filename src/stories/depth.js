@@ -11,7 +11,7 @@ import { PEARLS_KEY } from '../cosmetics.js';
 import { depthBonus } from '../score.js';
 import { DEEP_INTRO_KEY } from '../deep-end.js';
 import { EASY_KEY } from '../easy.js';
-import { G, STORIES, clogAgain, clogFight, holdJelly, record, sharkFight, asNewPlayer, asPlayer, fresh, near, ok, phone, spawn, step, story, stub, tp, toWorld } from './kit.js';
+import { G, STORIES, bellFight, startBell, startStill, startTangle, startUnder, stillFight, tangleFight, underFight, clogAgain, clogFight, holdJelly, record, sharkFight, asNewPlayer, asPlayer, fresh, near, ok, phone, spawn, step, story, stub, tp, toWorld } from './kit.js';
 import { typeLock } from '../jelly-types.js';
 import { bus } from '../events.js';
 import { TYPES } from '../enemies.js';
@@ -659,6 +659,50 @@ story('bosses/bad-night-keeps-every-warning', {
   },
 });
 
+// The new world's four: act N's Boss joins at rank N, as the apartment's does. `play` counts what its raised attacks do, once plain and once on that rank
+const wildNight = (kind, act, world, about, play) => story('bosses/bad-night-' + kind, {
+  about: `Bad Night rank ${act} in the new world: ${about} The rank below leaves it plain, and the plain fight's numbers in content/bosses.kdl are untouched.`,
+  [world]: true,
+  setup() {},
+  play() {
+    const kept = JSON.stringify(CONTENT.bosses[kind].skills), night = (rank) => withDeep({ normal: 0 }, { normal: rank ? { badNight: rank } : {} }, () => { const got = play(CONTENT.bosses[kind], rank === act); const { run } = G(); return { depth: run.depth, on: run.mods.badNight.includes(kind), ...got }; });
+    const plain = night(act - 1), bad = night(act);
+    return ok(!plain.on && plain.depth === act - 1 && plain.fits && bad.on && bad.depth === act && bad.fits && JSON.stringify(CONTENT.bosses[kind].skills) === kept, { plain, bad });
+  },
+});
+const nightOf = (def, bad) => (bad ? withBadNight(def) : def).skills;
+
+wildNight('tanglecrown', 1, 'jungle', 'the Tanglecrown strikes 3 times in a row in place of 2 and its tail falls 4 times in place of 3, one more of each once it has shed.', (def, bad) => {
+  const S = nightOf(def, bad), B = tangleFight(), got = {};
+  for (const name of ['strike', 'fell']) {
+    startTangle(name, B); let most = 0; step(60 * 14, () => { most = Math.max(most, B.nth); return B.state === 'stalk'; }); got[name] = most;
+    B.shedDone = true; got[name + 'Angry'] = B.times(B.skill(name)); B.shedDone = false;
+  }
+  return { ...got, fits: got.strike === S.strike.times && got.fell === S.fell.times && got.strikeAngry === S.strike.rawTimes && got.fellAngry === S.fell.rawTimes && S.strike.times === (bad ? 3 : 2) && S.fell.times === (bad ? 4 : 3) };
+});
+
+wildNight('underbell', 2, 'mire', 'the Underbell brings down 4 arms in place of 3, all home again within the same breath, and calls 12 sleeping bugs in place of 8.', (def, bad) => {
+  const S = nightOf(def, bad), B = startUnder('fall'), marks = new Set(); let secs = 0;
+  step(60 * 12, () => { for (const w of B.warn) if (w.floor.material.shape === 'strip') marks.add(w); secs = Math.max(secs, B.state === 'fall' ? B.st : 0); return B.state !== 'fall'; });
+  const C = underFight(); let came = 0; const was = C.wake8.bind(C); stub(C, 'wake8', () => { was(); came = C.queue.length; });
+  C.go('tear'); step(60 * 12, () => came);
+  return { arms: marks.size, secs: +secs.toFixed(2), came, fits: marks.size === (bad ? 4 : 3) && marks.size === S.fall.times && Math.abs(secs - S.breath.first) < 0.05 && came === (bad ? 12 : 8) };
+});
+
+wildNight('stillclaw', 3, 'shore', 'the Stillclaw keeps up to 7 pieces of salt standing in place of 6, and throws 7 in place of 5 when it throws everything.', (def, bad) => {
+  const B = stillFight(); for (let i = 0; i < 10; i++) { B.salt.put([{ x: Math.sin(i) * 0.9 - 0.1, z: Math.cos(i) * 0.9 }, { x: Math.sin(i) * 0.9 + 0.1, z: Math.cos(i) * 0.9 }]); step(2); }
+  const stand = B.salt.standing.length, C = startStill('throwing', { d: 0.95, a: 0.2 }), marks = new Set();
+  step(60 * 16, () => { for (const w of C.warn) marks.add(w); return C.state !== 'throwing'; });
+  return { stand, thrown: marks.size, fits: stand === (bad ? 7 : 6) && marks.size === (bad ? 7 : 5) };
+});
+
+wildNight('farbell', 4, 'coast', 'the Farbell grabs with 4 arms in a row in place of 3, 5 in place of 4 once the others stand up, each with an arm of its own, and lets 10 lights fall in place of 8.', (def, bad) => {
+  const arms = (part) => { const B = startBell('grasp', { part }), on = new Set(); let lent = 0; step(60 * 10, () => { for (const q of B.strikes) if (q.what === 'grasp') on.add(q); const own = B.strikes.map((q) => q.arm).filter(Boolean); lent += own.length - new Set(own).size; return B.state !== 'grasp'; }); return lent ? -1 : on.size; };
+  const first = arms(1), second = arms(2), C = startBell('drowned'); let falls = 0; const drop = C.fall.bind(C); stub(C, 'fall', (...a) => { falls++; return drop(...a); });
+  step(60 * 14, () => C.state !== 'drowned');
+  return { first, second, falls, fits: first === (bad ? 4 : 3) && second === (bad ? 5 : 4) && falls === (bad ? 10 : 8) };
+});
+
 story('words/bad-night', {
   about: 'bad-night: a rank lists its Bosses, each once, in the run\'s combined effects; naming a Boss with no bad-night block in content/bosses.kdl is a mistake caught when the Pressures load.',
   setup() {},
@@ -668,7 +712,7 @@ story('words/bad-night', {
     const plain = JSON.parse(mods({})).badNight, picked = JSON.parse(mods({ badNight: 1 })).badNight;
     let bad = '';
     try { PRESSURE_WORDS['bad-night'].make(['nobody']); } catch (e) { bad = e.message; }
-    return ok(m.badNight.join() === 'vacuum' && plain.length === 0 && picked.join() === 'vacuum' && /no bad-night block/.test(bad), { once: m.badNight, plain, picked, bad });
+    return ok(m.badNight.join() === 'vacuum' && plain.length === 0 && picked.join() === 'vacuum,tanglecrown' && /no bad-night block/.test(bad), { once: m.badNight, plain, picked, bad });
   },
 });
 
