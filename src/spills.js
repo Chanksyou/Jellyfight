@@ -55,12 +55,12 @@ export const soap = () => groundMaterial({
     }`,
 });
 
-// One shell of piped cream, as a star nozzle leaves it: ridged, fat where it was pushed out and drawn thin to its tail, the next one lying over that.
+// One shell of piped cream, as a star nozzle leaves it: ridged, fat where it was pushed out, thinner to its tail, which is closed; the next one lies over that.
 // It stands on y = 0, 2 tall and 2 wide, from z = 0 to 1; its scale is (half its width, half its height, its length)
 export function shellGeometry(ridges = 9, rows = 12) {
   const P = [], ix = [], cols = ridges * 4;
   for (let j = 0; j <= rows; j++) {
-    const z = j / rows, fat = Math.sqrt(Math.max(0, 1 - ((z - 0.42) / (z < 0.42 ? 0.42 : 0.86)) ** 2)), peak = Math.exp(-(((z - 0.34) / 0.2) ** 2));
+    const z = j / rows, fat = j === rows ? 0 : Math.sqrt(Math.max(0, 1 - ((z - 0.42) / (z < 0.42 ? 0.42 : 0.86)) ** 2)), peak = Math.exp(-(((z - 0.34) / 0.2) ** 2));
     for (let i = 0; i <= cols; i++) {
       const a = (i / cols) * 2 * Math.PI, groove = 0.5 + 0.5 * Math.cos(ridges * a + z * 5), r = fat * (0.68 + 0.32 * groove);
       P.push(Math.sin(a) * r, Math.max(0, 0.8 - Math.cos(a) * r * (0.82 + 0.3 * peak * (Math.cos(a) < 0 ? 1 : 0))) , z);

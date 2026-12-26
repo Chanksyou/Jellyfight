@@ -1265,7 +1265,7 @@ export class Elites {
   // skip: { at, r } it leaves clear (the lid's circle in Boil dry)
   steamCloud(at, r, n, size, hot, life = 1, skip = null) {
     const B = this.billows, D = this.STEAM.drag, p = this._wisp;
-    if (this.fx.low()) { n = Math.ceil(n * 0.6); size *= 1.32; }
+    if (this.fx.low()) { n = Math.ceil(n * 0.7); size *= 1.12; }
     for (let i = 0; i < n; i++) {
       const a = i * 2.39996 + B.rand() * 0.15, d = Math.max(0, r - size * 0.4) * Math.sqrt((i + 0.5) / n), c = Math.cos(a), q = Math.sin(a), s = size * (0.75 + B.rand() * 0.5);   // (a sunflower's spread: no gaps)
       if (skip && Math.hypot(at.x + c * d - skip.at.x, at.z + q * d - skip.at.z) < skip.r + s * 0.4) continue;
@@ -1275,7 +1275,7 @@ export class Elites {
   }
   // a column of spore dust thrown up `tall` m off a disc of radius r, then drifting down
   sporeColumn(at, r, tall) {
-    const B = this.billows, D = this.SPORES.drag, p = this._wisp, col = hostile('pillow'), low = this.fx.low(), n = low ? 8 : 11, wide = low ? 1.25 : 1;
+    const B = this.billows, D = this.SPORES.drag, p = this._wisp, col = hostile('pillow'), low = this.fx.low(), n = low ? 8 : 11, wide = low ? 1.1 : 1;
     for (let i = 0; i < n; i++) {
       const h = (i + 0.5) / n, a = i * 2.39996, d = r * 0.35, c = Math.cos(a), q = Math.sin(a), out = r * (0.05 + 0.3 * h * h) * D;   // a stalk, opening at its top
       p.set(at.x + c * d, at.y + 0.004 + h * tall * 0.35, at.z + q * d);
@@ -2319,7 +2319,7 @@ export class Elites {
             const mouth = this._mid2.set(e.base.x + Math.sin(curYaw) * Math.hypot(muzzle.x - e.base.x, muzzle.z - e.base.z), muzzle.y, e.base.z + Math.cos(curYaw) * Math.hypot(muzzle.x - e.base.x, muzzle.z - e.base.z));
             const from = Math.hypot(mouth.x - e.base.x, mouth.z - e.base.z), D = this.JET.drag, low = surf.y + W.height * 0.45;
             const blow = (v, yaw, size, life, go, opacity, stretch) => { const out = from + (W.reach - size - from) * v, c = Math.sin(yaw), q = Math.cos(yaw); this.steam(this._wisp.set(e.base.x + c * out, mouth.y + (low - mouth.y) * Math.min(1, v * 1.5), e.base.z + q * out), c * go, v < 0.6 ? -go * 0.15 : 0, q * go, size, life, surf.y, 0.06, opacity, stretch); };
-            for (let i = 0; i < 7; i++) blow((i + 0.5 * this.billows.rand()) / 7 - 0.04, curYaw, 0.011 + 0.003 * i, 0.085, 1.6, 1.6, 4 - 0.35 * i);   // its core, new each frame so it stays straight as it turns
+            if ((e.jetT = (e.jetT || 0) + dt) > 1 / 61) for (let i = (e.jetT = 0); i < 7; i++) blow((i + 0.5 * this.billows.rand()) / 7 - 0.04, curYaw, 0.011 + 0.003 * i, 0.085, 1.6, 1.6, 4 - 0.35 * i);   // its core, new 60 times a second so it stays straight as it turns
             for (let n = this.wisps(dt, LOOK.num('steam-jet-rate', 200)); n > 0; n--) { const v = Math.sqrt(this.billows.rand()); blow(v * 0.92, curYaw + (this.billows.rand() - 0.5) * 0.1, 0.01 + 0.024 * v, 0.1 + 0.35 * v * v, 0.4, 0.7, 1.6); }   // and what tears off it, billowing at the far end
             if (!e.whistleHit && arcHits(e.base, e.r * 0.5, W.reach, e.whistlePrev, curYaw, W.height, P, cfg)) {
               e.whistleHit = true; hit(W.dmg, 'kettle', e.base); knock(e.base, W.push);
@@ -2378,7 +2378,7 @@ export class Elites {
             // the steam: a Blast over all its reach, except the lid's circle
             F.steamed = true; e.clearTele();
             this.fx.impact(surf.clone().setY(surf.y + 0.01), hostile('kettle'), 0.05, 20);
-            this.steamCloud(surf, D.reach, 70, D.reach * 0.3, 0.3, 1.1, { at: F.at, r: D.safe });
+            this.steamCloud(surf, D.reach, 76, D.reach * 0.32, 0.3, 1.1, { at: F.at, r: D.safe });
             this.fx.ring(surf, hostile('kettle'), D.reach, 0.4);
             juice.feel('impact-big'); sfx.kettleGust(false, true);
             const safe = Math.hypot(P.x - F.at.x, P.z - F.at.z) < D.safe;
@@ -3781,7 +3781,6 @@ export class Elites {
       }
     }
     this.steams = this.steams.filter((b) => !b.done);
-    this._billows?.update(dt, pc, juice.calm || this.fx.reducedMotion.matches);   // (after all that makes a wisp this frame)
 
     // scalding puddles, steaming
     this.coffee.tick(dt); this.soap.tick(dt);
@@ -3798,5 +3797,6 @@ export class Elites {
     this.scaldT = scalded ? (this.scaldT || 0) - dt : 0;
     if (scalded && this.scaldT <= 0) { this.scaldT = 0.25; this.steam(P, 0, 0.12, 0, 0.03, 0.6, P.y, 0.3, 0.8); this.fx.impact(P, hostile('mug'), 0.008, 3); sfx.scald(); }
     this.puddles = this.puddles.filter((p) => p.t > 0);
+    this._billows?.update(dt, pc, juice.calm || this.fx.reducedMotion.matches);   // (after all that makes a wisp this frame)
   }
 }

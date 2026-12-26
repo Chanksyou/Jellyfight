@@ -219,12 +219,14 @@ story('elites/waves-stand-up-where-they-hit', {
     for (const [kind, h, band] of waves) {
       const w = new RollWave().start(kind, { band, reach: 0.3, speed: 0.5, box: { min: [-9, 0, -9], max: [9, 0, 9] } }), far = (a) => a.map((p) => Math.hypot(...p));
       scene.add(w); w.roll(R, h, 1, 0.1); w.material.uniforms.uSpray.value = 0;
-      const tall = lit(0, 0, 2).reduce((m, p) => Math.max(m, p[1]), 0), front = far(lit(0, 2, 0)).reduce((m, d) => Math.max(m, d), 0);
+      cam.far = 2; cam.updateProjectionMatrix(); const crest = new Map(); for (const [x, y] of lit(0, 0, 2)) if (Math.abs(x) < R * 0.8) crest.set(x, Math.max(y, crest.get(x) || 0));   // its near half only: how tall it stands all along
+      const tall = Math.max(...crest.values()), low = Math.min(...crest.values()); cam.far = 4; cam.updateProjectionMatrix();
+      const front = far(lit(0, 2, 0)).reduce((m, d) => Math.max(m, d), 0);
       w.roll(R, h, 1, 0, true); w.material.uniforms.uSpray.value = 0;
       const inner = far(lit(0, 2, 0)).reduce((m, d) => Math.min(m, d), 9);
       scene.remove(w); w.material.dispose();
-      out[kind] = { h, tall: +tall.toFixed(3), front: +front.toFixed(3), inner: +inner.toFixed(3) };
-      if (tall < h * 0.7 || tall > h + 0.002 || front > R + 0.002 || front < R - band * 0.3 || inner < R - band - 0.002 || inner > R - band * 0.65) wrong.push(kind);
+      out[kind] = { h, tall: +tall.toFixed(3), low: +low.toFixed(3), front: +front.toFixed(3), inner: +inner.toFixed(3) };
+      if (low < h * 0.7 || tall > h + 0.002 || front > R + 0.002 || front < R - band * 0.3 || inner < R - band - 0.002 || inner > R - band * 0.65) wrong.push(kind);
     }
     r.setRenderTarget(was); r.setClearColor(color, alpha); rt.dispose();
     const mug = run.elites.list.find((x) => x.kind === 'mug'); mug.next = 2; holdJelly();

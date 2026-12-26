@@ -13,10 +13,10 @@ import { juice } from './juice.js';
 // what each is made of. curl: how far its lip hangs forward; grain: how fine its detail is (a m); rough: how uneven its
 // crest is (a part of its height); drop: its spray's size (m); toss: how fast that is thrown up (m/s); fall: its gravity (m/s2)
 const KINDS = {
-  mug: { wet: 1, curl: 1, grain: 70, rough: 0.55, drop: 0.0045, toss: 0.5, fall: 3.2 },                      // hot coffee, breaking
-  croc: { soft: 1, curl: 0.25, grain: 26, rough: 0.3, drop: 0.034, toss: 0.12, fall: 0.18 },                  // the bedding humped up, dust and fluff off it
+  mug: { wet: 1, curl: 1, grain: 70, rough: 0.15, drop: 0.0045, toss: 0.5, fall: 3.2 },                      // hot coffee, breaking
+  croc: { soft: 1, curl: 0.25, grain: 26, rough: 0.15, drop: 0.034, toss: 0.12, fall: 0.18 },                  // the bedding humped up, dust and fluff off it
   bowl: { sound: 1, curl: 0, grain: 60, rough: 0.07, drop: 0.0035, toss: 0.16, fall: 0 },                     // the note itself, shivering the cushion
-  clog: { wet: 1, foul: 1, curl: 0.8, grain: 55, rough: 0.5, drop: 0.0042, toss: 0.36, fall: 3.2 },           // foul tub water with scum and hair in it
+  clog: { wet: 1, foul: 1, curl: 0.8, grain: 55, rough: 0.15, drop: 0.0042, toss: 0.36, fall: 3.2 },           // foul tub water with scum and hair in it
 };
 const ROUND = 180, SPRAY = 150;
 // its section, front foot to tail foot: how far behind its front (a part of the band) with a breaking lip, and as a plain hump; how high
@@ -157,7 +157,7 @@ const material = () => new THREE.ShaderMaterial({
         float rag = big * 0.5 + mid * 0.33 + fine * 0.17, feet = smoothstep(0.0, 0.16, y + (rag - 0.5) * 0.14);
         vec3 N = normalize(normalize(vN) + vec3(mid - big, 0.0, fine - mid) * (1.3 - 0.95 * uIs.y));
         if (dot(vN, V) < -0.02) discard;                                       // its far side: unsorted, it would show through in teeth
-        float rim = pow(1.0 - abs(dot(N, V)), 2.0), lit = 0.5 + 0.5 * dot(N, sun);
+        float rim = pow(max(0.0, 1.0 - abs(dot(N, V))), 2.0), lit = 0.5 + 0.5 * dot(N, sun);
         float top = smoothstep(0.7, 0.98, y), front = 1.0 - smoothstep(0.42, 0.56, s);
         if (uIs.x > 0.5) {                                                    // liquid: dark where it's deep, lit through where it's thin, foam torn along its back
           float glint = pow(max(0.0, dot(reflect(-V, N), normalize(vec3(0.3, 0.9, -0.25)))), 26.0) + 0.6 * pow(max(0.0, dot(reflect(-V, N), normalize(vec3(-0.5, 0.7, 0.4)))), 40.0);
