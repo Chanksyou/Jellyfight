@@ -1591,6 +1591,8 @@
   --jelly-motion-arm-flare: 0.5;        /* how far the arms' ends are pushed out as the bell relaxes (share of arm length per unit of relax) */
   --comb-ripple: 0.35;         /* how fast the Comb Jelly's rainbow runs down its rows */
   --jelly-halo: 0.44;          /* the soft halo around the bell (shows on phones too) */
+  --wild-drift: 0.55;          /* the new world's hats (wild-looks.js): how far their loose parts stream back as the jelly swims */
+  --wild-drift-max: 2.2;       /* and the furthest they go, in times their own sway */
   --shield: #b8e6ff;            /* the Shield (shield.js): its faint shell on the jelly, its HUD bar and its burst */
   --shield-opacity: 0.22;       /* how faint the shell is; it flashes brighter when it's full again */
   --shield-hex: 80;             /* its hex cells per metre */
@@ -1766,8 +1768,10 @@
   --firefly-lob-size: 0.007;     /* m: the glowing blob it lobs (its core; the halo is about 9x) */
   --firefly-warning-opacity: 0.32;   /* the circle filling where a lob will land */
   --firefly-dome-opacity: 0.26;      /* the dome over it (the Blast's space) */
-  --firefly-pool-opacity: 0.4;       /* the glowing pool it leaves (fades out over its last 0.4 s) */
-  --firefly-pool-glow: 1.4;          /* how far past white the pool burns (bloom lifts it; no lights) */
+  --firefly-pool-opacity: 1;         /* the burning pool it leaves (fades out over its last 0.4 s) */
+  --firefly-pool-crust: #1c1203;     /* the dark liquid of it, so it covers the floor where a Warning only tints it */
+  --firefly-pool-burn: #e85200;      /* the heat round its veins and rim, and what drifts off it */
+  --firefly-pool-glow: 1.15;         /* how far past white its veins and rim burn (bloom lifts it; no lights) */
   --hostile-butterfly: #ffb300;  /* the butterfly's prism: its Warning and burst (the ball and bolts run round --prism-colors) */
   --prism-colors: #ff2a2a #ff7a1a #ffcc1a #ff4fa0 #ff2ad4;   /* the hot rainbow (never blue or green: those are the jelly's) */
   --prism-glow: 1;               /* how far over white the bolts and the ball's shell are pushed, for bloom */
