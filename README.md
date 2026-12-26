@@ -427,6 +427,8 @@ Historical records remain in `runs`; [Run data](docs/agents/run-data.md) explain
   Every push to `main` redeploys.
   Build command: none.
   Deploy command: `npx wrangler deploy`.
+  Wrangler first runs `tools/stamp.mjs` (`build` in `wrangler.jsonc`), which names every code and content file in `index.html`'s import map by a hash of its contents, so a phone can't mix two versions' files.
+  The repo's own `index.html` stays plain, so a local server still needs no build.
   Wrangler creates the D1 database on the first deploy (no ID to paste), and the Worker creates its tables on the first request.
 - **What's served:** the repo root, minus what `.assetsignore` lists (`tests/`, `tools/`, `worker/`, the config, the docs, and the unused whole-apartment models).
 - **The board's rules:** a player is a random id kept in their browser, and the board only ever sends back your own (an id is all it takes to post as that player).

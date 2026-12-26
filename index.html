@@ -86,6 +86,44 @@
   body.calm #loading .bar::after { display: none; }
   body.calm #loading .how .dot { animation: none; }
 </style>
+<script>
+// Watches until the game's own code runs (src/errors.js sets `done` and takes over). A module that can't load, or one
+// importing a name another doesn't have, stops all of it before any of it runs: the page would sit on "Downloading the
+// apartment…" for ever and nobody would know. This says so to the server, fetches the page again and reloads once, then
+// asks for a tap. Plain old script on purpose: it must run where the modules don't.
+(function () {
+  var E = window.JF_EARLY = { id: '', done: false }, told = false, KEY = 'jellyrun.earlyReload';
+  for (var i = 0; i < 20; i++) E.id += '0123456789abcdef'[Math.random() * 16 | 0];
+  function post(to, body) { try { fetch(to, { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(function () {}); } catch (e) {} }
+  function tell(msg) {
+    if (E.done || told) return;
+    told = true;
+    try { if (/[?&](story|stories|bench|arena)\b/.test(location.search) || sessionStorage.getItem('jellyrun.dev')) return; } catch (e) {}
+    var stamp = window.JF_STAMP || {}, device = matchMedia('(pointer: coarse)').matches ? 'phone' : 'desktop', ms = Math.round(performance.now());
+    post('api/visits', { id: E.id, device: device, build: stamp.build, step: 0, open: ms, last: 'code never started', lang: navigator.language });
+    post('api/errors', { visit: E.id, where: 'before start', msg: String(msg).slice(0, 200), build: stamp.build, device: device, phase: 'loading', ms: ms });
+  }
+  function again() { fetch(location.href.split('#')[0], { cache: 'reload' }).catch(function () {}).then(function () { E.reload(); }); }
+  E.reload = function () { location.reload(); };
+  E.failed = function (msg) {
+    if (E.done || E.over) return;
+    E.over = true;
+    tell(msg);
+    try { if (!sessionStorage.getItem(KEY)) { sessionStorage.setItem(KEY, '1'); return again(); } } catch (e) {}
+    var said = document.querySelector('#loading p');
+    if (!said) return;
+    said.textContent = "Jelly Run couldn't load. Tap to try again.";
+    document.addEventListener('click', again, { once: true });
+  };
+  addEventListener('error', function (e) {
+    var t = e.target;
+    if (t && t.tagName === 'SCRIPT') E.failed('could not load ' + (t.getAttribute('src') || 'a script'));
+    else if (e.message) E.failed(e.message);
+  }, true);
+  addEventListener('pagehide', function () { tell('left before the code started'); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) tell('hidden before the code started'); });
+})();
+</script>
 <script type="importmap">{"imports":{
   "three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js",
   "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/",
