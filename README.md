@@ -227,6 +227,7 @@ That's act 1; act 2 is the hallway and the bathroom (below).
   The end screen asks for a name (empty = Guest; the last one you typed is remembered) and posts the score only when you press **📤 Submit score** (finishing act 1 doesn't post; the run's score goes up at its end).
   The Leaderboard (🏆 in the pause menu and on the end screen) opens on Champions: the best run with each jelly type this season, a Season chip, and a note of how many of the eight types you hold.
   The All tab and one tab per jelly type show the top 10 of that board, each row saying whether the run was won or how far it got, and, when a run cleared any acts untouched, how many.
+  Every score also names the world it was made in, Escape the Apartment or Again, Little Light: the two share one board, and your best run with a jelly type counts whichever world it was in.
   Your own row always shows, with its real place when it's outside the top 10.
   Once a season has ended, a **Past seasons** button on the board opens each finished season's Champions and the top three of All, read-only (`docs/agents/seasons.md`).
   The end screen offers **📤 Submit score** when the run beats your best run of its own jelly type and makes that type's top 10, so a second type's run isn't judged against your best run with another type.
