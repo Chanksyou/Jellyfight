@@ -130,7 +130,38 @@ bkStory('keeps-to-his-own-ground', 'Through a minute of his fight, wherever you 
     if (i === 1500) e.hp = e.maxHp * 0.6; const a = i * 0.004; put(e, sin(a) * 0.45, cos(a) * 0.45); if (!B.level(B.px, B.pz)) put(e, 0, 0); step(1); did.add(B.move); const swing = B.move === 'swing', gone = B.pose.hide > 0.5;
     if (!swing) { out = max(out, hypot(B.x, B.z)); wall = min(wall, B.ahead(B.x, B.z)); } if (!gone) { leap = max(leap, hypot(B.x - x, B.z - z) * 60); spun = max(spun, abs(wrap(B.yaw - yaw)) * 60); } x = B.x; z = B.z; yaw = B.yaw;
   }
-  return ok(['sip', 'whistle', 'drift', 'swing', 'count', 'tear'].every((q) => did.has(q)) && out < 1.35 && wall > 0.02 && leap < 5.5 && spun < 40, say({ did: [...did], out, wall, leap, spun }));
+  return ok(['sip', 'whistle', 'drift', 'swing', 'count', 'tear'].every((q) => did.has(q)) && out < 1.35 && wall > 0.02 && leap < 4 && spun < 40, say({ did: [...did], out, wall, leap, spun }));
+});
+
+bkStory('blows-you-off-his-wall', 'His wall is no place to beat him from: up on it, by the arch or at the other end, the weed bows and a breath later the wind has you down on his ground again. Jump up as often as you like, and it is quicker each time.', () => {
+  const e = startBrood(null, { hold: false }), B = e.brain, W = B.jungle.rocks.pipes, P = G().player.position, out = [];
+  for (const t of [-0.25, 0.1, 0.45].map((q) => q * W.side)) {
+    const at = W.along(t); let most = 0, stay = 0, bowed = 0, first = null; B.perch = 0;
+    for (let i = 0, down = 99; i < 60 * 12; i++) { if (down > 20) { tp(at.x, B.home.y + 0.42, at.z); down = 0; } step(1); const up = P.y > B.home.y + 0.12; if (up) { stay++; bowed = max(bowed, B.gust); down = 0; } else { first ??= stay; most = max(most, stay); stay = 0; down++; } }
+    out.push({ t, first: first / 60, most: most / 60, bowed, inland: B.ahead(P.x - B.home.x, P.z - B.home.z) });
+  }
+  return ok(out.every((o) => o.first > 0.6 && o.most < 1.8 && o.bowed > 1), say({ out }));
+});
+
+bkStory('strikes-only-over-ground', 'Stand near the brink and what he strikes with ends where the ground does: no Warning of the drift, the sip, the whistle or the curl hangs down the cliff.', () => {
+  const e = startBrood(null), B = e.brain, out = [], v = V(); let worst = 0;
+  const edge = Array.from({ length: 8 }, (_, i) => { const a = i * PI / 4; let d = 0; while (B.firm(sin(a) * (d + 0.02), cos(a) * (d + 0.02), 0.05)) d += 0.02; return [sin(a) * d, cos(a) * d]; });
+  for (const name of ['drift', 'sip', 'whistle', 'curl']) for (const [x, z] of edge) {
+    put(e, x, z); step(30); if (name === 'curl') { B.x = x * 0.95; B.z = z * 0.95; } B.force = name; e.cool = 0; let low = 0;
+    whole(e, () => { put(e, x, z); const w = B.move === 'sip' ? B.lane?.warn : B.move === 'whistle' ? B.rows.find((R) => R.warn)?.warn : B.move === 'curl' ? B.ringed : B.cone; if (!w) return; const m = w[0], a = m.geometry.attributes.position; m.updateMatrixWorld(); for (let i = 0; i < a.count; i += 3) { v.fromBufferAttribute(a, i).applyMatrix4(m.matrixWorld); low = max(low, B.home.y - B.jungle.land.at(v.x, v.z)); } }, 420);
+    worst = max(worst, low); if (low > 0.14) out.push({ name, x, z, low });
+  }
+  return ok(!out.length, say({ worst, out }));
+});
+
+bkStory('a-burn-does-not-find-him', 'A Burn or a Poison on him goes on while he hides, and does not give him away: he still strikes out of the weed. A real hit once he shows still Stuns him.', () => {
+  const go = (feedback) => { const e = startBrood('drift'), B = e.brain; put(e, 0, 0); step(2); let glow = 0, stun = false; for (let i = 0; i < 420; i++) { if (i % 15 === 0) e.damage(0.5, '#fff', feedback); step(1); glow = max(glow, B.pose.glow); stun ||= B.move === 'stun'; if (e.state === 'idle') break; } e.cool = 1e9; return { glow, stun }; };
+  const burn = go({ dot: true }), tick = go({ tick: true }), hit = go({}); return ok(!burn.stun && burn.glow > 0.8 && !tick.stun && hit.stun, say({ burn, tick, hit }));
+});
+
+bkStory('his-tail-stays-out-of-the-ground', 'Whatever he does, his tail and his snout may lie along the ground, and never go into it.', () => {
+  const out = {}; for (const name of ['sip', 'whistle', 'drift', 'swing', 'curl']) { const e = startBrood(name), B = e.brain, M = B.model; let low = 9; whole(e, () => { if (B.pose.up < 0.5) for (const q of M.nodes) if (B.level(q.p.x - B.home.x, q.p.z - B.home.z)) low = min(low, q.p.y - B.jungle.land.at(q.p.x, q.p.z)); }); out[name] = low; }
+  return ok(Object.values(out).every((v) => v > -0.005), say(out));
 });
 
 bkStory('same-on-a-slow-phone', 'At 24, 30 and 60 frames a second each attack takes as long, hits as often and leaves him in the same place.', () => {

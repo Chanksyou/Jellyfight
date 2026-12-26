@@ -919,7 +919,7 @@ class Elite {
 
   damage(amount, color = '#fff', feedback = {}) {
     if (this.dead || this.immune) return;
-    this.hp -= amount;
+    this.hp -= amount; if (!feedback.tick && !feedback.dot) this.direct = (this.direct || 0) + 1;      // (hits that were aimed, or landed: not a Burn's or a Poison's)
     this.hitPop = 1;
     const heavy = amount >= 15;
     this.flinchSide = -this.flinchSide;

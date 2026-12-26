@@ -22,6 +22,7 @@ export const EYE = 0.166;                                             // where a
 // along him: [u, half as wide, half as deep] (dm)
 const SHAPE = [[0, .012, .012], [.006, .034, .040], [.012, .052, .064], [.02, .056, .070], [.05, .044, .052], [.10, .050, .060], [.128, .075, .10], [.150, .135, .175], [.172, .150, .205], [.195, .115, .165], [.23, .105, .150], [.28, .135, .20], [.34, .215, .33], [.41, .265, .43], [.47, .235, .38], [.53, .165, .25], [.60, .130, .175], [.70, .100, .125], [.80, .070, .085], [.90, .042, .050], [.97, .022, .026], [1, .008, .008]];
 const girth = (u, k) => { let i = 0; while (i < SHAPE.length - 2 && u > SHAPE[i + 1][0]) i++; const a = SHAPE[i], b = SHAPE[i + 1], t = clamp((u - a[0]) / (b[0] - a[0])); return mix(a[k], b[k], t * t * (3 - 2 * t)) * 0.1; };
+const LIE = 0.03;                                                     // m over the ground his tail and his snout begin to give
 
 // One moment of him. Metres from his spot, radians
 export const REST = {
@@ -256,6 +257,7 @@ export class BroodkeeperModel {
     const bend = (i) => { let up = 0, side = 0; for (const B of BENDS) if (B.w[i]) { if (B.up) up += o[B.name] * B.w[i]; else side += o[B.name] * B.w[i]; } return [up, side]; };
     for (let i = CHEST; i > 0; i--) { const [up, side] = bend(i - 1); turned(N[i], N[i - 1], up + 0.010 * o.swim * sin(t * 1.9 + i * 0.5), side + 0.012 * o.swim * sin(t * 1.3 + i * 0.4)); N[i - 1].p.copy(N[i].p).addScaledVector(_d.copy(N[i].t).add(N[i - 1].t).normalize(), STEP); }
     for (let i = CHEST; i < NODES - 1; i++) { const [up, side] = bend(i), k = (i - CHEST) / (NODES - 1 - CHEST), late = i < 14 ? a : i < 17 ? b : i < 20 ? c : d; turned(N[i], N[i + 1], up + o.swim * 0.02 * (0.3 + k) * sin(t * 1.7 - k * 4) + this.dip * 0.05 * k, side + late.x * 0.12 + o.swim * 0.045 * (0.2 + k) * sin(t * 2.1 - k * 4.6)); N[i + 1].p.copy(N[i].p).addScaledVector(_d.copy(N[i].t).add(N[i + 1].t).normalize(), -STEP); }
+    for (let i = 0; i < NODES; i++) if (i !== CHEST) { const p = N[i].p, low = this.land.at(p.x, p.z) + girth(i / (NODES - 1), 2) * this.fat, d = p.y - low; if (d < LIE) p.y = low + LIE * Math.exp(d / LIE - 1); }      // (his tail and his snout lie along the ground, and don't go into it)
   }
   // a place on him in the world: u down him, x across, y up (m)
   on(u, x, y, to) { const f = clamp(u) * (NODES - 1), i = min(NODES - 2, floor(f)), k = f - i, A = this.nodes[i], B = this.nodes[i + 1]; _t.copy(A.t).lerp(B.t, k).normalize(); _u.copy(A.u).lerp(B.u, k).normalize(); _s.crossVectors(_u, _t); return to.copy(A.p).lerp(B.p, k).addScaledVector(_s, x * this.fat).addScaledVector(_u, y * this.fat); }      // (and leaves its way on, up and across in _t, _u, _s)
