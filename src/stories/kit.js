@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { bus, PLAYER } from '../events.js';
 import { ENEMY_WORDS, elementParams } from '../words.js';
 import { CONTENT } from '../content.js';
+import { PUFF, SPREAD } from '../spray.js';
 import { BASE_STATS, xpToNext } from '../stats.js';
 import { FirstRun, PLAYED_KEY, TAUGHT_KEY } from '../first-run.js';
 import { SEEN_JELLIES_KEY, TYPE_PICK } from '../jelly-types.js';
@@ -713,6 +714,8 @@ export function startHeadphones(atk, { x = 4.57, z = 2.65, angry = false, hold =
 // the Veilcrane on its high ground (jungle.js): `at` is where the jelly stands, [across, toward the middle] in metres from its spot
 export const crane = () => G().run.elites.list.find((e) => e.kind === 'veilcrane');
 // a spot on high ground `i` (jungle.js land.tops), [across, toward the middle] in metres from its middle
+// how far out of (X, Z) a piece of it reaches, a cloud of dust with its spread
+export const reach = (p, X, Z) => Math.hypot(p.x - X, p.z - Z) + (p.kind === PUFF ? p.size * SPREAD : 0);
 // everything the bog's or the shore's spray (spray.js) has thrown since it had thrown `n`: what each piece is, where it starts and comes down, how big it is, how long it flies; and whether its shader built
 export function flung(n = 0) {
   const S = G().APT.jungle.spray, most = S.from.count, out = [];

@@ -286,7 +286,7 @@ export class Saltwright {
     const { spray, land } = this.jungle, X = this.home.x + x, Z = this.home.z + z, colors = LOOK.list('saltwright-chips', ['#d9e2ea', '#9fb0c0', '#5f6e80']), hot = this.color, low = this.owner.fx.low();
     spray.burst(CHIP, land, X, Z, round(14 * k ** 2.6), r * 0.2, r * 0.6, r, { secs: 0.24 * k, high: 0.05 * k * k, size: 0.0065 * k, life: 0.8 * k, colors, hot });
     if (k > 1) spray.burst(CHIP, land, X, Z, 9, r * 0.2, r * 0.3, r * 0.85, { secs: 0.4, high: 0.17, size: 0.019, life: 1.8, colors, hot });       // (whole pieces of the crust)
-    spray.burst(PUFF, land, X, Z, round((low ? 1.3 : 2.5) * k * k), r * 0.3, r * 0.55, r * 0.8, { secs: 0.35 * k, high: 0.03 * k, size: 0.05 * k, life: 0.45 * k, colors: this.pales ||= colors.slice(1), hot });
+    spray.burst(PUFF, land, X, Z, round((low ? 1.3 : 2.5) * k * k), r * 0.3, r * 0.55, r, { secs: 0.35 * k, high: 0.03 * k, size: 0.05 * k, life: 0.45 * k, colors: this.pales ||= colors.slice(1), hot });
   }
   // light running through the cracks from its fists to a plate: a crooked line of sparks, there when the plate begins to fill
   shine(dt) {

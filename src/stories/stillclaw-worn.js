@@ -143,8 +143,10 @@ wornStory('lays-over-the-crab', 'Lit, the three keep casting over whatever the c
 });
 
 wornStory('ice-burns-while-it-cuts', 'The ice\'s edges and cracks burn in the crab\'s own colour for as long as a lane can cut you, while it runs out; then they go cold in half a second, and it is only slippery.', () => {
-  const [B, W] = wear(['ice', 'fire', 'wind']), drawn = (l) => W.looks.fBig.getZ(W.looks.lying.indexOf(l)), out = { run: [] }; let lane = null;
-  cast(B, W, 'ice', 0.8, 0, (c) => { if (c.lanes) { lane = c.lanes[0].ice; if (lane.run < 1 && lane.t > 0) out.run.push(drawn(lane)); } }); step(6); out.soon = drawn(lane); step(30); out.cold = drawn(lane); out.left = lane.life - lane.t;
+  const [B, W] = wear(['ice', 'fire', 'wind']), cooled = (l) => (W.looks.fKind.getX(W.looks.lying.indexOf(l)) - 1) / 0.4, out = { run: [] }; let lane = null;
+  const cut = (name) => { stillHold(B, 0.8, 0); step(20); const c = W.begin(name, W.jellies[W.three.indexOf(name)]); step(60 * 4, () => c.lanes && c.lanes[0].ice.run > 0.3); return c.lanes[0].ice; };
+  cast(B, W, 'ice', 0.8, 0, (c) => { if (c.lanes) { lane = c.lanes[0].ice; if (lane.run < 1 && lane.t > 0) out.run.push(cooled(lane)); } }); step(6); out.soon = cooled(lane); step(30); out.cold = cooled(lane); out.left = lane.life - lane.t;
+  { const c = cut('ice'); step(1); W.stop(); step(40); out.stopped = cooled(c); }      // (it stops half way: what has run out goes cold too)
   G().GAME.render(); out.built = builds('what the worn jellies leave on the ground');
-  return ok(out.built && out.run.length > 5 && out.run.every((z, i) => z <= 1 && z >= (out.run[i - 1] ?? 0)) && out.soon > 1 && out.soon < 1.5 && out.cold === 2 && out.left > 2, out);
+  return ok(out.built && out.run.length > 5 && out.run.every((k) => abs(k) < 1e-5) && out.soon > 0 && out.soon < 0.5 && out.cold > 0.999 && out.left > 2 && out.stopped > 0.999, out);
 });

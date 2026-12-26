@@ -267,7 +267,7 @@ export class Barrowback {
     const { spray, land } = this.jungle, X = this.home.x + x, Z = this.home.z + z, colors = LOOK.list('barrowback-mud', ['#2a2418', '#3d3a22', '#4a3a24']), hot = this.color, n = LOOK.num('barrowback-heave-mud', 110) * (R / 0.36), rim = min(R * 0.5, SHELL.W);
     spray.burst(CLOD, land, X, Z, n * 0.6, rim, R * 0.84, R, { secs: 0.36, high: 0.1, size: 0.015, life: 1.9, colors, hot });
     spray.burst(CLOD, land, X, Z, n * 0.4, rim, R * 0.45, R * 0.9, { secs: 0.3, high: 0.13, size: 0.008, life: 1.3, colors, hot });
-    spray.burst(PUFF, land, X, Z, this.owner.fx.low() ? 5 : 10, rim, R * 0.6, R * 0.86, { secs: 0.5, high: 0.02, size: 0.075, life: 0.75, colors: LOOK.list('barrowback-dust', ['#4a4a3a']), hot });
+    spray.burst(PUFF, land, X, Z, this.owner.fx.low() ? 5 : 10, rim, R * 0.6, R, { secs: 0.5, high: 0.02, size: 0.075, life: 0.75, colors: LOOK.list('barrowback-dust', ['#4a4a3a']), hot });
   }
   streak(p, vx, vz, size = 0.012) { this.owner.fx.glow.emit(p, _hot.copy(this.color), size, size * 0.3, 0.22, 0.9, _c.set(vx, 0.15, vz), 0.5); }
   struck(dmg, from, push) {

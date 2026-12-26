@@ -272,7 +272,7 @@ export class Wrackhound {
   spatter(x, z, r) {
     const { spray, land } = this.jungle, X = this.home.x + x, Z = this.home.z + z, colors = LOOK.list('wrackhound-splash', ['#dfe9f4', '#8fa6c0', '#c8d4e2']);
     spray.burst(CHIP, land, X, Z, 13, r * 0.15, r * 0.5, r, { secs: 0.28, high: 0.08, size: 0.0085, life: 1, colors, hot: this.color });
-    spray.burst(PUFF, land, X, Z, this.owner.fx.low() ? 1 : 2, r * 0.1, r * 0.2, r * 0.5, { secs: 0.3, high: 0.05, size: 0.055, life: 0.5, colors, hot: this.color });
+    spray.burst(PUFF, land, X, Z, this.owner.fx.low() ? 1 : 2, r * 0.1, r * 0.2, r, { secs: 0.3, high: 0.05, size: 0.05, life: 0.5, colors, hot: this.color });
   }
   streak(p, vx, vz, size = 0.014) { this.owner.fx.glow.emit(p, _hot.copy(this.color), size, size * 0.3, 0.24, 0.9, _c.set(vx, 0.12, vz), 0.5); }
   bounce(k) { this.jigV += k; }

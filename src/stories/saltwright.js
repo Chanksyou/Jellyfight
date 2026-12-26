@@ -8,7 +8,7 @@ import { juice } from '../juice.js';
 import { CHIP } from '../spray.js';
 import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx.js';
 import { ACTS } from '../saltwright-life.js';
-import { builds, flung, EVERY_ATTACK, G, V, checkAttack, fresh, ok, record, salty, saltSpot, shownWarnings, startSalty, step, story, stub, tp, noChests } from './kit.js';
+import { builds, flung, reach, EVERY_ATTACK, G, V, checkAttack, fresh, ok, record, salty, saltSpot, shownWarnings, startSalty, step, story, stub, tp, noChests } from './kit.js';
 
 const WALK = CONFIG.player.walkSpeed;   // m/s: a new jelly's own pace
 const SK = () => CONTENT.elites.saltwright.skills;
@@ -275,7 +275,7 @@ swStory('it-is-cheap-to-draw', 'A whole fight, its change and its healing build 
 swStory('second-hit-throws-more', 'The second hit on the same spot is the heavier one, and looks it: it throws several times the salt of the first, in bigger pieces, out to its own wider edge and no further.', () => {
   const S = SK().twice, e = startSalty('twice'), B = e.brain, J = G().APT.jungle, R = [S.radius, S.radius * S.grow]; let n = 0; const got = [];
   step(900, () => { if (B.move !== 'twice' || !B.when) return false; const now = J.spray.thrown; for (const [i, at] of [B.when.h, B.when.g].entries()) if (!got[i]) { if (B.t < at - 1e-6) { if (i === got.length) n = now; } else got[i] = { at: B.aim, list: flung(n) }; } return got.length > 1; }); e.cool = 1e9;
-  const o = got.map((g, i) => { const chips = g.list.filter((p) => p.kind === CHIP), far = Math.max(...g.list.map((p) => Math.hypot(p.x - B.home.x - g.at.x, p.z - B.home.z - g.at.z))); return { chips: chips.length, big: Math.max(...chips.map((p) => p.size)), salt: chips.reduce((s, p) => s + p.size ** 2, 0), far: far / R[i] }; });
+  const o = got.map((g, i) => { const chips = g.list.filter((p) => p.kind === CHIP), far = Math.max(...g.list.map((p) => reach(p, B.home.x + g.at.x, B.home.z + g.at.z))); return { chips: chips.length, big: Math.max(...chips.map((p) => p.size)), salt: chips.reduce((s, p) => s + p.size ** 2, 0), far: far / R[i] }; });
   G().GAME.render(); const built = builds('spray');
   return ok(built && o[1].chips > 2.5 * o[0].chips && o[1].salt > 5 * o[0].salt && o[1].big > 1.4 * o[0].big && o.every((q) => q.far > 0.85 && q.far <= 1.0001), say({ built, o }));
 });

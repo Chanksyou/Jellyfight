@@ -231,7 +231,7 @@ export class Gloamwing {
   // it bursts: the scales fly up in a cloud as wide as it hurts, thick while it does; then they thin, and come down turning
   scaleCloud(x, z, r) {
     const { spray, land } = this.jungle, X = this.home.x + x, Z = this.home.z + z, colors = this.dust, hot = this.color;
-    spray.burst(PUFF, land, X, Z, this.owner.fx.low() ? 5 : 10, r * 0.2, r * 0.3, r * 0.72, { secs: 0.22, high: 0.03, size: r * 0.55, life: 0.6, colors: this.pales ||= this.dust.slice(0, 2), hot });
+    spray.burst(PUFF, land, X, Z, this.owner.fx.low() ? 5 : 10, r * 0.2, r * 0.3, r, { secs: 0.22, high: 0.03, size: r * 0.45, life: 0.6, colors: this.pales ||= this.dust.slice(0, 2), hot });
     spray.burst(FLAKE, land, X, Z, 40, r * 0.2, r * 0.35, r, { secs: 1.15, high: 0.075, size: 0.0065, life: 1.35, colors, hot });
   }
   // every patch of dust on the ground: drifting down onto it as it fills, then it bursts
