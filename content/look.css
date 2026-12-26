@@ -1441,6 +1441,7 @@
   --coast-swim-far: #141b2c;     /* the back and the seabirds far out (the Loosed have --coast-well-loosed: they are the same jellies) */
   --coast-swim-look: 0.6 1.05 0.9 0.45;    /* how bright a shoal's sparks are, the Loosed's light, a fish's silver, how dark their shadows are */
   --coast-swim-back-every: 90 150;       /* s from one coming up of the far back to the next (a first guess) */
+  --coast-home: #a8ecff;         --coast-home-look: 0.25 1.6 0.6 0.35;   /* the lights far out at sea, one for each win (coast-homes.js); how big, how bright, how much of it lies on the water, how far each sinks as it breathes */
   /* the Nightmantle */
   --nightmantle-back: #141629;   --nightmantle-back-lit: #2c2a52;  --nightmantle-belly: #5b5578;  --nightmantle-gum: #3a1c22;   /* its back, dark and catching light; its belly; down its throat */
   --nightmantle-dawn: #ff6a45;   --nightmantle-dawn-hot: #ffc27a;  --nightmantle-star: #dfe8ff;   /* the dawn it swallowed, at its edge and at its heart; the stars on its back */

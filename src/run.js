@@ -2803,6 +2803,7 @@ export class Run {
     if (!this.dev && !STAGES[this.stage.id]) forgetRun();
     this.bossDeadT = true;
     bus.emit('moment', 'boss');
+    bus.emit('boss_beaten', { kind: this.stage.boss.kind, dev: this.dev });
     this.collectAll = true;           // the boss's XP and its summons' all come to you
     this.bossWon = true;
     const first = this.found('bosses', this.stage.boss.kind, this.stage.boss.name);
