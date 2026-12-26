@@ -24,12 +24,12 @@ bug "mosquito" in="jungle" name="Vampire moth" model="vampiremoth" tip="A Vampir
 bug "lanternfly" in="jungle" name="Peacock katydid" model="katydid"
 
 // --- and the Sourmere's. A line with words of its own in { } does those and none of the apartment bug's (its hp, r, dmg and xp stay enemies.kdl's)
-// The scorpionfly hangs further off than the House fly, winds its tail up over its head while a line fills, then darts in tail first: dart= is how far out its sting is
+// The scorpionfly hangs further off than the House fly, winds its tail up over its head while a line fills, then darts in tail first: dart= is how far out its sting is, in its own radii
 bug "housefly" in="mire" name="Scorpionfly" model="scorpionfly" tip="A Scorpionfly curls its tail over its head before it darts. Step off the line on the ground and the sting misses." proof="mire/a-scorpionfly-darts-in-tail-first" {
     death-motion "flutter" weight="light"
     attack-motion "lunge" tier="light"
     hover 0.2 above=0.05 speed=0.42 circle=0.9
-    poke range=0.3 windup=0.5 reach=0.3 dmg=4 time=0.12 hold=0.15 rest=1 every=1.5 dart=0.14
+    poke range=0.3 windup=0.5 reach=0.3 dmg=4 time=0.12 hold=0.15 rest=1 every=1.5 dart=2.8
 }
 // The diving bell spider keeps its distance as the House spider does, but its shot is a Blast on the ground: a longer wait between two makes up for it
 bug "spider" in="mire" name="Diving bell spider" model="bellspider" tip="A Diving bell spider throws its bell where you stood. Swim out of the circle before it fills." proof="mire/a-diving-bell-spider-throws-its-bell" {

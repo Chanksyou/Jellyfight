@@ -1,5 +1,5 @@
 // Stories: the Sourmere's own bugs (src/mire-bugs.js, content/worlds/wild.kdl bug … in="mire"), played on bog number 7. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
-import { G, V, fresh, ok, record, step, story, tp } from './kit.js';
+import { G, V, fresh, ok, record, step, story, stub, tp } from './kit.js';
 import { PLAYER } from '../events.js';
 import { compileEnemies } from '../content.js';
 import { parse } from '../kdl.js';
@@ -55,12 +55,13 @@ story('mire/its-own-bugs', {
 });
 
 story('mire/a-scorpionfly-darts-in-tail-first', {
-  about: "A Scorpionfly winds its tail up over its head while a line fills on the ground, then darts down that line itself and the sting at the end of its tail lands where you were: 4 damage, and it stops short of you. Step off the line once it has locked and it misses.",
+  about: "A Scorpionfly winds its tail up over its head while a line fills on the ground, then darts down that line itself and the sting at the end of its tail lands where you were: 4 damage, and it stops short of you. Step off the line once it has locked and it misses, and so does one that something stops on its way.",
   mire: true,
   setup() { meet('housefly', 0.2, 0, 0.09, { pokeCd: 0.5 }); },
   play() {
-    const go = (dodge) => {
-      const e = meet('housefly', 0.2, 0, 0.09, { pokeCd: 0.5 }), { enemies } = G(), log = record('damage_taken'); let warned = false, moved = false, flew = 0, tip = null, near = 9, was = null;
+    const go = (dodge, wall) => {
+      const e = meet('housefly', 0.2, 0, 0.09, { pokeCd: 0.5 }), { enemies } = G(); if (wall) stub(enemies, 'moveTo', () => {});
+      const log = record('damage_taken'); let warned = false, moved = false, flew = 0, tip = null, near = 9, was = null;
       step(60 * 6, () => {
         if (e.state === 'windup') { warned ||= enemies.pokeMarks.some((m) => m.visible); if (dodge && e.faceLock && !moved) { moved = true; aside(0, 0.16); } was = e.pos.clone(); }
         if (e.state === 'poke') { flew = Math.max(flew, e.pos.distanceTo(was)); near = Math.min(near, e.pos.distanceTo(e.pokeAt)); if (e.pokeK >= 1 && !tip) { e.root.updateMatrixWorld(true); tip = e.root.getObjectByName('tip').getWorldPosition(V(0, 0, 0)).distanceTo(e.pokeAt); } }
@@ -68,8 +69,8 @@ story('mire/a-scorpionfly-darts-in-tail-first', {
       });
       return { warned, moved, flew, tip, near, hits: took(log, 'housefly') };
     };
-    const hit = go(false), miss = go(true);
-    return ok(hit.warned && hit.hits.join() === '4' && hit.flew > 0.02 && hit.near > 0.1 && hit.tip !== null && hit.tip < 0.035 && miss.moved && !miss.hits.length, { hit, miss });
+    const hit = go(false), miss = go(true); const stopped = go(false, true);
+    return ok(stopped.warned && !stopped.hits.length && hit.warned && hit.hits.join() === '4' && hit.flew > 0.02 && hit.near > 0.1 && hit.tip !== null && hit.tip < 0.035 && miss.moved && !miss.hits.length, { hit, miss, stopped });
   },
 });
 
@@ -108,25 +109,25 @@ story('mire/a-diving-bell-spider-throws-its-bell', {
 });
 
 story('mire/a-mole-cricket-ploughs', {
-  about: "A Mole cricket digs in and lights its lane, then charges down it as the Giant millipede does (the same speed, reach and 5 damage), throwing up mud and leaving a furrow. It stops nose down in its heap, stuck for longer than the millipede. Out of the lane, it goes by.",
+  about: "A Mole cricket digs in and lights its lane, then charges down it as the Giant millipede does (the same speed, reach and 5 damage), throwing up mud and leaving a furrow. It stops nose down in its heap, stuck for longer than the millipede with its armour off. Out of the lane, it goes by.",
   mire: true,
   setup() { meet('millipede', 0, -0.24, 0.03); },
   play() {
     const go = (dodge) => {
-      const e = meet('millipede', 0, -0.24, 0.03, { ballCd: 0.3 }), { enemies } = G(), log = record('damage_taken'); let moved = false, lane = false, stuck = 0, furrow = 0, dash = 0;
+      const e = meet('millipede', 0, -0.24, 0.03, { ballCd: 0.3 }), { enemies } = G(), log = record('damage_taken'); let moved = false, lane = false, stuck = 0, furrow = 0, dash = 0, armoured = false;
       const real = enemies.plough; enemies.plough = function (x) { const was = x.ploughAt?.x; real.call(this, x); if (x.ploughAt.x !== was) furrow++; };
       try {
         step(60 * 8, () => {
           if (e.state === 'spin') { lane ||= enemies.chargeMarks.some((m) => m.floor?.visible ?? m.visible); if (dodge && !moved && e.stateT < 0.4) { moved = true; aside(-e.dashDir.z * 0.16, e.dashDir.x * 0.16); } }
           if (e.state === 'dash') dash += 1 / 60;
-          if (e.state === 'uncurl') { stuck += 1 / 60; e.ballCd = 99; }
+          if (e.state === 'uncurl') { armoured ||= e.armor > 0; stuck += 1 / 60; e.ballCd = 99; }
           return e.state === 'rest';
         });
       } finally { delete enemies.plough; }
-      return { moved, lane, stuck, furrow, dash, hits: took(log, 'millipede') };
+      return { moved, lane, stuck, furrow, dash, armoured, hits: took(log, 'millipede') };
     };
     const hit = go(false), miss = go(true);
-    return ok(hit.lane && hit.hits.includes(5) && miss.moved && !miss.hits.includes(5) && miss.furrow >= 5 && miss.stuck > 0.9 && miss.dash > 0.5, { hit, miss });
+    return ok(hit.lane && hit.hits.includes(5) && miss.moved && !miss.hits.includes(5) && miss.furrow >= 5 && miss.stuck > 0.9 && !miss.armoured && miss.dash > 0.5, { hit, miss });
   },
 });
 
@@ -141,10 +142,13 @@ function cage(dodge) {
   return { over, warned, moved, stuck, low, feet, hits: took(log, 'ladybug'), marks: enemies.cageMarks.filter((m) => m.floor.visible).length, free: !e.flyHeld };
 }
 story('words/cage', {
-  about: 'cage: a Phantom crane fly drifts in over your head with its legs opening round you while a ring fills on the ground, then drops and stabs all six feet down round it: 5 damage inside, and it lets go in half a second.',
+  about: 'cage: a Phantom crane fly drifts in over your head with its legs opening round you while a ring fills on the ground, then drops and stabs all six feet down round it: 5 damage inside, and it lets go in half a second. Lured away by a Jelly Mould, it catches only who stands in its ring.',
   mire: true,
   setup() { meet('ladybug', 0.25, 0, 0.18); },
-  play() { const c = cage(false); return ok(c.warned && c.over < 0.06 && c.hits.join() === '5' && c.stuck < 0.6 && !c.marks && c.free, c); },
+  play() {
+    const c = cage(false), e = G().enemies.list[0], P = G().player.position, far = V(P.x + 1, P.y, P.z), lured = G().enemies.cage(e, { foot: P, realFoot: far }, { radius: 0.13, dmg: 5 });
+    return ok(!lured && c.warned && c.over < 0.06 && c.hits.join() === '5' && c.stuck < 0.6 && !c.marks && c.free, { ...c, lured });
+  },
 });
 story('mire/a-crane-fly-cages-you', {
   about: "Swim out once a Phantom crane fly's ring has locked and it stabs only mud: no damage, and it is stuck there low and still for over a second.",

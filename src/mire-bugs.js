@@ -462,7 +462,7 @@ export function buildPhantomCraneFly() {
   });
   const sag = { x: 0, v: 0 }, sway = { x: 0, v: 0 };
   const shade = new THREE.Color(0, 0, 0);
-  let t = 0, beat = 0, fwd = 0, side = 0, dim = 1;
+  let t = 0, beat = 0, fwd = 0, side = 0, dim = 1, tint = null;
   // its cage (attack-motion "pounce"; the word's own clocks: words.js cage): it drifts in over you and hangs there while its legs open and
   // let down one after another round you, trembling; at the lock they stop, drawn up; they stab down together, the body dropping between them.
   // Caught, it bounces on its legs; missed, they are fast in the mud: it sags and hauls at them, one at a time, till they come free
@@ -497,7 +497,7 @@ export function buildPhantomCraneFly() {
       L.swing.rotation.y = Math.atan2(-dz, dx); L.femur.rotation.z = BENT.shoulder; L.knee.rotation.z = BENT.knee;
     }
     // it comes and goes: its own colours darken and pale again as it drifts, the streaks in it never. Whole the moment it means you harm
-    const T = e.model?.value?.tint;
+    const T = tint = e.model?.value?.tint;
     if (T) {
       if (!shade.r) shade.copy(T);
       const see = LOOK.num('phantom-fade', 0.22), want = ph === 'idle' && !ek ? mix(see, 1, S(sin(t * LOOK.num('phantom-fade-speed', 0.9) + e.phase * 3), -0.5, 0.6)) : 1;
@@ -511,6 +511,7 @@ export function buildPhantomCraneFly() {
     for (const a of ants) { spring(a.x, 0.12 * sin(t * 2 + a.s) + 0.3 * open, 0.08, 1.8, dt); a.p.rotation.set(-a.x.x, 0, 0); }
     if (A) eyes(face, A);
   };
+  anim.whole = () => { if (tint && shade.r) tint.copy(shade); };
   anim.reset = () => { t = beat = fwd = side = 0; dim = 1; shade.setRGB(0, 0, 0); for (const q of [sag, sway]) q.x = q.v = 0; for (const L of legs) { L.x.x = 2.3 * sin(L.a); L.y.x = -0.4; L.z.x = 2.3 * cos(L.a); L.x.v = L.y.v = L.z.v = 0; } calmFeelers(ants); body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); restEyes(face); };
   return { body: outer, face: new THREE.Group(), anim, deathRig: { limbs: legs.map((L) => L.hip), detach: [...wings.map((W) => ({ mesh: W.beat, mode: 'flutter' })), rump], eyes: face } };
 }

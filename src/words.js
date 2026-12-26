@@ -342,7 +342,7 @@ export const ENEMY_WORDS = {
   },
 
   'ball-charge': {
-    doc: 'Up close (within `range` m) every `every` s or so, curls into an armoured ball over `curl` s (hits on it do 75% less while it is curled up), spins up in place for `spin` s while a line on the floor shows where it will go (the aim locks halfway through), then rolls along it at `speed` m/s for `time` s, hitting for `dmg`. It uncurls over `uncurl` s and rests `rest` s. With `mud` it ploughs: clods fly and it leaves a furrow. List it after the walking word.',
+    doc: 'Up close (within `range` m) every `every` s or so, curls into an armoured ball over `curl` s (hits on it do 75% less while it is curled up), spins up in place for `spin` s while a line on the floor shows where it will go (the aim locks halfway through), then rolls along it at `speed` m/s for `time` s, hitting for `dmg`. It uncurls over `uncurl` s and rests `rest` s. With `mud` it ploughs: clods fly, it leaves a furrow, and it is stuck with its armour off from the moment it stops. List it after the walking word.',
     phases: { curl: 'build', spin: 'build', dash: 'swing', uncurl: 'recoil', rest: 'recoil' }, lock: { spin: 0.5 },   // how its attack moves (src/attack-motion.js)
     props: { range: 0.4, curl: 0.45, spin: 0.9, speed: 0.95, time: 0.7, dmg: 4, uncurl: 0.5, rest: 0.8, every: 2.5, mud: false },
     make: (_, p) => ({
@@ -389,14 +389,14 @@ export const ENEMY_WORDS = {
           if (e.stateT <= 0) e.state = 'approach';
         }
         e.spinA += e.spinV * c.dt * live;
-        e.armor = e.curlK > 0.5 ? 0.75 : 0;                       // curled up: armoured, hits do 75% less
+        e.armor = e.curlK > 0.5 && !(p.mud && e.state === 'uncurl') ? 0.75 : 0;                       // curled up: armoured, hits do 75% less
         e.hitR = e.armor && e.ballR ? e.ballR : 0;               // and as big as its ball
       },
     }),
   },
 
   poke: {
-    doc: 'Up close (within `range` m) every `every` s or so, hangs beside you rubbing its front legs for `windup` s while a short line on the floor shows where it will strike (the aim locks halfway through), then shoots its straw of a mouth out up to `reach` m in `time` s: you take `dmg` if you are at the end of it. With `dart` it strikes with its body: it flies down that line itself, stopping `dart` m short of the end (how far out its sting is). It holds it out `hold` s, pulls it back and rests `rest` s. List it after the flying word.',
+    doc: 'Up close (within `range` m) every `every` s or so, hangs beside you rubbing its front legs for `windup` s while a short line on the floor shows where it will strike (the aim locks halfway through), then shoots its straw of a mouth out up to `reach` m in `time` s: you take `dmg` if you are at the end of it. With `dart` it strikes with its body: it flies down that line itself, stopping `dart` of its own radii short of the end (how far out its sting is), and stings nothing if something stops it on the way. It holds it out `hold` s, pulls it back and rests `rest` s. List it after the flying word.',
     phases: { windup: 'build', poke: 'swing', retract: 'recoil', rest: 'recoil' }, lock: { windup: 0.5 },   // how its attack moves (src/attack-motion.js)
     props: { range: 0.14, windup: 0.5, reach: 0.15, dmg: 3, time: 0.08, hold: 0.15, rest: 0.7, every: 1.4, dart: 0 },
     make: (_, p) => {
@@ -425,10 +425,10 @@ export const ENEMY_WORDS = {
           } else if (e.state === 'poke') {
             e.pokeK = Math.min(1, (p.time + p.hold - e.stateT) / p.time);
             if (p.dart && !e.pokeHit) {   // (accelerating all the way in)
-              const far = e.pokeFrom.distanceTo(e.pokeAt), go = Math.max(0, far - p.dart) / Math.max(far, 1e-6);
+              const far = e.pokeFrom.distanceTo(e.pokeAt), go = Math.max(0, far - p.dart * e.r) / Math.max(far, 1e-6);
               e.vel.set(0, 0, 0); en.moveTo(e, _spot.lerpVectors(e.pokeFrom, e.pokeAt, go * e.pokeK * e.pokeK));
             }
-            if (e.pokeK >= 1 && !e.pokeHit) { e.pokeHit = true; en.poke(e, c, p.dmg); }
+            if (e.pokeK >= 1 && !e.pokeHit) { e.pokeHit = true; en.poke(e, c, p.dmg, p.dart > 0 && e.pos.distanceTo(e.pokeAt) > p.dart * e.r + 0.03); }
             if (e.stateT <= 0) { e.state = 'retract'; e.stateT = p.time * 2; }
           } else if (e.state === 'retract') {
             e.pokeK = Math.max(0, e.stateT / (p.time * 2));
@@ -501,8 +501,8 @@ export const ENEMY_WORDS = {
         if (e.state === 'loom') {
           e.loomK = 1 - Math.max(0, e.stateT) / p.loom;
           if (!e.faceLock) {   // what it will strike is what is under it
-            _spot.set(e.pos.x, Math.max(c.foot.y, Math.min(e.pos.y, c.foot.y + p.height)), e.pos.z);
-            e.cageAt.set(e.pos.x, en.floorBelow(_spot, c.foot.y), e.pos.z);
+            _spot.set(e.pos.x, c.foot.y, e.pos.z);
+            e.cageAt.set(e.pos.x, en.floorBelow(_spot, c.foot.y, 0.6, 0.1), e.pos.z);
             if (e.loomK >= p.lock) { e.faceLock = true; en.cageLock(e, p.radius); }
           }
           const over = e.faceLock ? e.cageAt : c.foot;

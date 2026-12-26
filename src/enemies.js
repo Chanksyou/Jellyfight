@@ -854,6 +854,7 @@ export class Enemies {
     e.dead = true;
     e.chargeSound?.();                    // a dragonfly killed mid-charge goes quiet
     this.byId.delete(e.id);
+    e.model?.value.anim?.whole?.();       // one that fades (a crane fly) falls in its full colours
     this.scene.remove(e.root);
     if (!e.proxy) e.pos = e.pos.clone();   // keep the gameplay death position while feedback moves the body
     // the ground under it (a flyer dies up in the air): where its parts, splats and corpse land
@@ -1202,8 +1203,9 @@ export class Enemies {
   ballGo(e, dur) { sfx[e.sounds?.ballGo || 'milliRoll'](dur); }
   // ball-charge mud=#true: it ploughs. Clods fly off either side and a furrow is left behind it (from: where the last bit of it was laid)
   plough(e) {
-    const at = e.ploughAt ||= new THREE.Vector3(9e9, 0, 0), colors = LOOK.list('mud-clods', ['#2a1c12', '#4a3420', '#6a4e30']);
+    const at = e.ploughAt ||= new THREE.Vector3(9e9, 0, 0);
     if (at.distanceToSquared(e.pos) < 0.0064) return;   // (every 8 cm)
+    const colors = LOOK.list('mud-clods', ['#2a1c12', '#4a3420', '#6a4e30']);
     at.copy(e.pos);
     this.fx.splat(at, colors[0], e.r * 1.1, 'slime');
     const side = S.away.set(e.dashDir.z, 0, -e.dashDir.x);
@@ -1723,7 +1725,7 @@ export class Enemies {
   bellWind(e, dur) { sfx.bellWind(dur); }
   // the throw: off its back, at the floor under `at`
   bell(e, at, p) {
-    const k = e.mesh.scale.x, a = e.root.rotation.y, floor = this.floorBelow(at, at.y);
+    const k = e.mesh.scale.x, a = e.root.rotation.y, floor = this.floorBelow(at, at.y, 0.6, 0.05);
     const from = S.spot.set(e.pos.x - Math.sin(a) * k * 0.7, e.pos.y + k * 1.5, e.pos.z - Math.cos(a) * k * 0.7);
     this.gasBells.throw(from, S.away.set(at.x, floor, at.z), p, e.mesh.userData.throws, k * LOOK.num('bell-size', 0.78), e.id, e.type);
     this.shotRecoil(e, at.x - from.x, at.z - from.z, 1, 0.55);
@@ -1733,12 +1735,12 @@ export class Enemies {
   // it has locked: where each foot will come down, on the ground there (CAGE_FEET, round the way it faces)
   cageLock(e, radius) {
     const F = e.cageFeet ||= new Float32Array(CAGE_FEET), at = e.cageAt;
-    for (let i = 0; i < CAGE_FEET; i++) { const a = e.root.rotation.y + (i + 0.5) / CAGE_FEET * Math.PI * 2; F[i] = this.floorBelow(S.spot.set(at.x + Math.sin(a) * radius, at.y, at.z + Math.cos(a) * radius), at.y); }
+    for (let i = 0; i < CAGE_FEET; i++) { const a = e.root.rotation.y + (i + 0.5) / CAGE_FEET * Math.PI * 2; F[i] = this.floorBelow(S.spot.set(at.x + Math.sin(a) * radius, at.y, at.z + Math.cos(a) * radius), at.y, 0.6, 0.1); }
     sfx.cageLock();
   }
   // six feet come down: a Blast as wide as the ring they stand in. True if it caught you
   cage(e, c, p) {
-    const at = e.cageAt, color = hostile('cage'), P = this.player, hurt = !!P && blastHits(at, p.radius, P.position, P), colors = LOOK.list('mud-clods', ['#2a1c12', '#4a3420', '#6a4e30']);
+    const at = e.cageAt, color = hostile('cage'), hurt = blastHits(at, p.radius, c.realFoot || c.foot, this.player), colors = LOOK.list('mud-clods', ['#2a1c12', '#4a3420', '#6a4e30']);
     for (let i = 0; i < CAGE_FEET; i++) {
       const a = e.root.rotation.y + (i + 0.5) / CAGE_FEET * Math.PI * 2, foot = S.spot.set(at.x + Math.sin(a) * p.radius, e.cageFeet?.[i] ?? at.y, at.z + Math.cos(a) * p.radius);
       this.fx.glow.emit(foot, color, 0.03, 0.06, 0.18, 1.2);
@@ -1803,10 +1805,10 @@ export class Enemies {
   // A fly's straw reaches full length (the poke word): a sharp jab sound, and you're hit if you're
   // still where it aimed (within your radius of the line from its head to the tip)
   pokeWind(e, dur) { if (e.sounds?.pokeWind) sfx[e.sounds.pokeWind](dur); }
-  poke(e, c, dmg) {
+  poke(e, c, dmg, blocked = false) {   // blocked: a body that darts (poke dart=) was stopped on the way: it stings nothing
     sfx[e.sounds?.poke || 'flyPoke']();
     const a = e.pokeFrom || e.pos, b = e.pokeAt, ab = S.dir.copy(b).sub(a), t = THREE.MathUtils.clamp(S.away.copy((c.realPc || c.pc)).sub(a).dot(ab) / Math.max(1e-6, ab.lengthSq()), 0, 1);
-    const near = S.spot.copy(a).addScaledVector(ab, t).distanceTo((c.realPc || c.pc)) < (this.playerRadius || 0.03) + 0.008;
+    const near = !blocked && S.spot.copy(a).addScaledVector(ab, t).distanceTo((c.realPc || c.pc)) < (this.playerRadius || 0.03) + 0.008;
     this.fx.impact(b.clone(), hostile('fly'), near ? 0.018 : 0.01, near ? 10 : 5);
     if (near) bus.emit('damage_taken', { targetId: PLAYER, amount: dmg, source: e.type, from: e.id });
   }
