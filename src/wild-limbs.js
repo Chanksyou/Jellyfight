@@ -98,15 +98,15 @@ export function eyePiece(E, r, side) {
 const LIGHTS = 'float limbAt = vLimb.x * 6.6667 - 0.3333, limbN = floor(limbAt + 0.5), limbD = limbAt - limbN;';
 export const tentacleStyles = {
   // a deep-sea comb jelly's fishing line: glass, and one small light after another going down it
-  lightline: { name: 'Lantern line', bead: 1.25, wide: 0.75, thin: 0.75, twist: 0, rings: 2, clear: true,
+  lightline: { name: 'Lantern line', bead: 1.5, wide: 1.0, thin: 1.0, twist: 0, rings: 2, clear: true,
     fragment: /* glsl */`{
       ${LIGHTS}
-      float nv = saturate(abs(dot(normal, normalize(vViewPosition)))), edge = pow(1.0 - nv, 1.8), core = nv * nv, lamp = exp(-limbD * limbD * 70.0) * core, halo = exp(-limbD * limbD * 9.0);
+      float nv = saturate(abs(dot(normal, normalize(vViewPosition)))), edge = pow(1.0 - nv, 1.8), core = nv * nv, lamp = exp(-limbD * limbD * 34.0) * (0.35 + 0.65 * core), halo = exp(-limbD * limbD * 7.0);
       float on = pow(0.5 + 0.5 * cos(6.28318 * (uLimbT * 0.2 - limbN / 7.0 + vTentacleId * 0.382)), 5.0), nerve = smoothstep(0.93, 1.0, nv);
       vec3 light = mix(uLimbTip, vec3(1.0), 0.4 * on);
       diffuseColor.rgb *= 0.3;
-      totalEmissiveRadiance = emissive * (0.08 + 0.8 * edge + 0.35 * nerve) + light * (lamp * (0.5 + 2.6 * on) + halo * on * 0.55);
-      diffuseColor.a = opacity * saturate(0.1 + 0.6 * edge + 0.25 * nerve + lamp * (0.6 + on) + halo * on * 0.3);
+      totalEmissiveRadiance = emissive * (0.16 + 1.1 * edge + 0.6 * nerve) + light * (lamp * (1.3 + 3.2 * on) + halo * (0.12 + 0.9 * on));
+      diffuseColor.a = opacity * saturate(0.2 + 0.65 * edge + 0.35 * nerve + lamp * (0.9 + on) + halo * (0.1 + 0.4 * on));
     }` },
   // the sea's own weed: a dark strap ruffled down both edges, its bladders lit from inside
   kelp: { name: 'Kelp', bead: 1, wide: 1.9, thin: 0.3, twist: Math.PI * 1.3, rings: 3,
@@ -133,14 +133,14 @@ export const tentacleStyles = {
 const armDepth = (geo, at) => { const n = geo.attributes.position.count, d = new Float32Array(n); for (let i = 0; i < n; i++) d[i] = at(i); geo.setAttribute('armDepth', new THREE.BufferAttribute(d, 1)); return geo; };
 export const armStyles = {
   // old sails on the wreck, or what is left of a jelly the tide has had: cloth you can see through, coming apart
-  veils: { name: 'Torn veils', len: 1.2, most: 0.72, width: 3.4, frill: 1, twist: 1,
+  veils: { name: 'Torn veils', len: 1.5, most: 0.84, width: 4, frill: 1, twist: 1,
     material(m) {
       const S = 256;
       m.map = m.emissiveMap = picture(S, S * 2, (g) => {
         const rnd = dice(23), W = S, H = S * 2, end = (x) => H * (0.84 + 0.12 * noise(x / 34, 3) + 0.05 * noise(x / 9, 9) - 0.14 * Math.abs(x / W - 0.5));
         for (let x = 0; x < W; x++) {   // thread by thread: sheer, brighter at both edges and along its torn end
           const e = Math.abs(x / W - 0.5) * 2, hem = Math.pow(e, 14), weave = 0.5 + 0.5 * noise(x / 2.3, 1), fold = 0.5 + 0.5 * noise(x / 26, 5);
-          const a = 0.13 + 0.05 * weave + 0.17 * fold * fold + 0.75 * hem, y1 = end(x), l = Math.round(140 + 60 * fold + 55 * hem), f = g.createLinearGradient(0, 0, 0, y1);
+          const a = 0.22 + 0.06 * weave + 0.24 * fold * fold + 0.75 * hem, y1 = end(x), l = Math.round(140 + 60 * fold + 55 * hem), f = g.createLinearGradient(0, 0, 0, y1);
           for (const [at, k] of [[0, 1.3], [0.5, 0.9], [0.9, 0.9], [0.965, 1.7], [0.985, 2.6], [1, 0]]) f.addColorStop(at, `rgba(${l},${l},${l},${Math.min(1, a * k)})`);
           g.fillStyle = f; g.fillRect(x, 0, 1, y1);
         }
@@ -154,7 +154,7 @@ export const armStyles = {
         g.globalCompositeOperation = 'source-over';   // loose threads
         for (let i = 0; i < 16; i++) { const x = W * rnd(), y = end(x) * 0.95, l = H * (0.03 + 0.1 * rnd()); g.strokeStyle = `rgba(255,255,255,${0.25 + 0.4 * rnd()})`; g.lineWidth = 0.8 + 0.8 * rnd(); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 14 * (rnd() - 0.5), y + l / 2, x + 24 * (rnd() - 0.5), Math.min(H - 2, y + l)); g.stroke(); }
       });
-      m.opacity = 1; m.depthWrite = false; m.emissiveIntensity *= 1.5;
+      m.opacity = 1; m.depthWrite = false; m.emissiveIntensity *= 2.4;
     },
     build(i, { len: L, width: W, twist }) {
       const g = new THREE.PlaneGeometry(1, L, 18, 26).translate(0, -L / 2, 0), p = g.attributes.position;
@@ -162,7 +162,9 @@ export const armStyles = {
         const u = p.getX(q) * 2, f = -p.getY(q) / L, open = mix(0.3, 1, smooth(0, 0.5, f)), a = u * 1.15 + f * twist * 0.3 + i * 0.7;
         // gathered at the root, falling open into a loose curl of cloth, deep folds in it
         const fold = (0.13 * Math.sin(u * 6 + i * 2 + f * 2.5) + 0.05 * Math.sin(u * 11 + f * 7 + i)) * W * open * (0.5 + f), r = W * 0.42 * open + fold;
-        p.setXYZ(q, Math.sin(a) * r, p.getY(q) * (1 - 0.1 * Math.abs(Math.sin(u * 2.3 + i))), Math.cos(a) * r - W * 0.22 * open);
+        // (the play camera looks down on the bell from behind: past its rim they stream outward, so that they show from there)
+        const out = L * 0.54 * smooth(0.25, 1, f);
+        p.setXYZ(q, Math.sin(a) * r * (1 + 0.35 * f), p.getY(q) * (1 - 0.1 * Math.abs(Math.sin(u * 2.3 + i))) + out * 0.25, Math.cos(a) * r - W * 0.22 * open + out);
       }
       g.computeVertexNormals();
       return armDepth(g, (q) => Math.min(1, -p.getY(q) / L));
