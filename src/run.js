@@ -552,7 +552,7 @@ export class Run {
     this.newFinds = [];               // first-ever finds this run, for the end screen (collection.js)
     this.fightLine = null;            // the Encore's line for the win screen (encore.js fightLine)
     this.pearls = 0;                  // Pearls this run has earned (cosmetics.js), already in the bank
-    this.awardsBefore = this.dev ? [] : unlockedAwards();   // golden awards held when the run began: the end screen names the new ones
+    this.awardsBefore = unlockedAwards();   // golden awards held when the run began: the end screen names the new ones
     seenJellies();                    // an older save's open types count as met before this run can open one (jelly-types.js)
     this.typesBefore = openTypes();   // jelly types open when the run began (jelly-types.js): the end screen names the new ones
     this.bossHurt = false;            // lost Health in this act's boss fight (the Diamond tiara asks for a fight without)
