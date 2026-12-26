@@ -26,6 +26,20 @@ function meet(id, dx, dz, up, over = {}) {
   const e = G().enemies.spawn(id, V(d.x + dx, L.at(d.x + dx, d.z + dz) + up, d.z + dz)); step(1);
   return Object.assign(e, over);
 }
+// how far the ground rises through a strip Warning between the points that lie on it (vfx.js puts each of its vertices on the land)
+function under(M) {
+  const L = mire().land, P = M.geometry.attributes.position, zs = [...new Set(Array.from({ length: P.count }, (_, i) => +P.getZ(i).toFixed(4)))].sort((a, b) => a - b), on = (z) => { const v = M.localToWorld(V(0, 0, z)); return L.at(v.x, v.z); };
+  let deep = 0; M.updateMatrixWorld();
+  for (let i = 1; i < zs.length; i++) for (let k = 1; k < 8; k++) { const f = k / 8, a = zs[i - 1], b = zs[i]; deep = Math.max(deep, on(a + (b - a) * f) - (on(a) * (1 - f) + on(b) * f)); }
+  return deep;
+}
+// the most of that anywhere about the jelly, whichever way the lane runs
+function roughest(M) {
+  const P = G().player.position, at = M.position.clone(), turn = M.rotation.y; let most = 0;
+  for (let i = 0; i < 12; i++) for (const r of [0, 0.4, 0.8, 1.2]) { M.position.set(P.x + Math.sin(i) * r, at.y, P.z + Math.cos(i) * r); M.rotation.y = i * 0.52; most = Math.max(most, under(M)); }
+  M.position.copy(at); M.rotation.y = turn; M.updateMatrixWorld();
+  return most;
+}
 const aside = (dx, dz) => { const P = G().player.position, x = P.x + dx, z = P.z + dz; tp(x, mire().land.at(x, z) + 0.01, z); };
 const took = (log, id) => log.filter((d) => d.targetId === PLAYER && d.source === id).map((d) => d.amount);
 
@@ -109,25 +123,25 @@ story('mire/a-diving-bell-spider-throws-its-bell', {
 });
 
 story('mire/a-mole-cricket-ploughs', {
-  about: "A Mole cricket digs in and lights its lane, then charges down it as the Giant millipede does (the same speed, reach and 5 damage), throwing up mud and leaving a furrow. It stops nose down in its heap, stuck for longer than the millipede with its armour off. Out of the lane, it goes by.",
+  about: "A Mole cricket digs in and lights its lane, then charges down it as the Giant millipede does (the same speed, reach and 5 damage), throwing up mud and leaving a furrow. It stops nose down in its heap, stuck for longer than the millipede with its armour off. Out of the lane, it goes by. The lane is cut across often enough to lie on the hills it crosses, never through them.",
   mire: true,
   setup() { meet('millipede', 0, -0.24, 0.03); },
   play() {
     const go = (dodge) => {
-      const e = meet('millipede', 0, -0.24, 0.03, { ballCd: 0.3 }), { enemies } = G(), log = record('damage_taken'); let moved = false, lane = false, stuck = 0, furrow = 0, dash = 0, armoured = false;
+      const e = meet('millipede', 0, -0.24, 0.03, { ballCd: 0.3 }), { enemies } = G(), log = record('damage_taken'); let moved = false, lane = false, sunk = 0, stuck = 0, furrow = 0, dash = 0, armoured = false;
       const real = enemies.plough; enemies.plough = function (x) { const was = x.ploughAt?.x; real.call(this, x); if (x.ploughAt.x !== was) furrow++; };
       try {
         step(60 * 8, () => {
-          if (e.state === 'spin') { lane ||= enemies.chargeMarks.some((m) => m.floor?.visible ?? m.visible); if (dodge && !moved && e.stateT < 0.4) { moved = true; aside(-e.dashDir.z * 0.16, e.dashDir.x * 0.16); } }
+          if (e.state === 'spin') { const M = enemies.chargeMarks.find((m) => m.visible); if (M && !lane) { lane = true; sunk = roughest(M); } if (dodge && !moved && e.stateT < 0.4) { moved = true; aside(-e.dashDir.z * 0.16, e.dashDir.x * 0.16); } }
           if (e.state === 'dash') dash += 1 / 60;
           if (e.state === 'uncurl') { armoured ||= e.armor > 0; stuck += 1 / 60; e.ballCd = 99; }
           return e.state === 'rest';
         });
       } finally { delete enemies.plough; }
-      return { moved, lane, stuck, furrow, dash, armoured, hits: took(log, 'millipede') };
+      return { moved, lane, sunk, stuck, furrow, dash, armoured, hits: took(log, 'millipede') };
     };
     const hit = go(false), miss = go(true);
-    return ok(hit.lane && hit.hits.includes(5) && miss.moved && !miss.hits.includes(5) && miss.furrow >= 5 && miss.stuck > 0.9 && !miss.armoured && miss.dash > 0.5, { hit, miss });
+    return ok(hit.lane && hit.sunk < 0.08 && hit.hits.includes(5) && miss.moved && !miss.hits.includes(5) && miss.furrow >= 5 && miss.stuck > 0.9 && !miss.armoured && miss.dash > 0.5, { hit, miss });
   },
 });
 

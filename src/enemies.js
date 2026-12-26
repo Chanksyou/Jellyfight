@@ -1228,7 +1228,7 @@ export class Enemies {
       if (e.dead || !e.faceLock || (e.state !== 'spin' && e.state !== 'dash')) continue;
       let M = this.chargeMarks[n];
       if (!M) {
-        M = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, 0.5), new TeleMaterial(hostile('millipede'), 'strip'));
+        M = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 1, 32).rotateX(-Math.PI / 2).translate(0, 0, 0.5), new TeleMaterial(hostile('millipede'), 'strip'));   // (cut across, so on open hills it follows them: each vertex lies on the land, vfx.js)
         M.renderOrder = 3;
         this.scene.add(M);
         this.chargeMarks.push(M);
@@ -1821,7 +1821,7 @@ export class Enemies {
       if (e.dead || !e.pokeAt || !['windup', 'poke'].includes(e.state)) continue;
       let M = this.pokeMarks[n];
       if (!M) {
-        M = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, 0.5), new TeleMaterial(hostile('fly'), 'strip'));
+        M = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 1, 8).rotateX(-Math.PI / 2).translate(0, 0, 0.5), new TeleMaterial(hostile('fly'), 'strip'));
         M.renderOrder = 3;
         this.scene.add(M);
         this.pokeMarks.push(M);
