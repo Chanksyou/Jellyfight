@@ -16,6 +16,7 @@ import { bus } from './events.js';
 import { EXPERIMENTS } from './experiments.js';
 import { STAGE1 } from './stage1.js';
 import { STAGE4 } from './stage4.js';
+import { WalkIn } from './act-opening.js';
 import { CELL, HALF, N, PLAY, noise, rng, smooth } from './jungle-land.js';
 import { Weave, SIZE } from './jungle-weave.js';
 import { Wind } from './jungle-wind.js';
@@ -222,7 +223,7 @@ class Coast {
     this.t = this.ran = 0;                       // s into the night
     this.freed = [0, 0, 0]; this.freeing = [false, false, false];       // how far each high ground's Elite has let go, 0..1
     this.parts.push(this.tide = new Tide(this));                        // (the last of them: how the night ends)
-    this.stage = this.makeStage();
+    this.stage = this.makeStage(); this.opening = new WalkIn(this);
     this.plan = [['Coast', [[-PLAY, -PLAY], [PLAY, -PLAY], [PLAY, PLAY], [-PLAY, PLAY]]]];
     this.last = new THREE.Vector3(...this.stage.start); this.stepped = 0; this.slow = 0; this.touch = 0;
     bus.on('land', ({ pos, drop }) => { this.ripples.push(pos.x, pos.z, 0.045, Math.min(1.4, 0.6 + drop * 4)); weave.pulse(pos.x, pos.z, Math.min(1.5, 0.7 + drop * 3)); weave.spot(weave.press, pos.x, pos.z, 0.16, 1); });

@@ -16,6 +16,7 @@ import { bus } from './events.js';
 import { EXPERIMENTS } from './experiments.js';
 import { STAGE1 } from './stage1.js';
 import { STAGE3 } from './stage3.js';
+import { WalkIn } from './act-opening.js';
 import { CELL, HALF, N, PLAY, noise, rng, smooth } from './jungle-land.js';
 import { Weave, SIZE } from './jungle-weave.js';
 import { Wind } from './jungle-wind.js';
@@ -214,7 +215,7 @@ class Shore {
     this.t = this.ran = 0;                       // s into the night
     this.awake = uniforms.uAwake.value; this.waking = [false, false, false];
     this.rise = new Rise(this);                  // how the Stillclaw stands up at the night's end, and its fight
-    this.stage = this.makeStage();
+    this.stage = this.makeStage(); this.opening = new WalkIn(this);
     this.plan = [['Shore', [[-PLAY, -PLAY], [PLAY, -PLAY], [PLAY, PLAY], [-PLAY, PLAY]]]];
     this.last = new THREE.Vector3(...this.stage.start); this.stepped = 0; this.slow = 0; this.touch = 0; this.size = new THREE.Vector2();
     bus.on('land', ({ pos, drop }) => { this.ripples.push(pos.x, pos.z, 0.045, Math.min(1.4, 0.6 + drop * 4)); weave.pulse(pos.x, pos.z, Math.min(1.5, 0.7 + drop * 3)); weave.spot(weave.press, pos.x, pos.z, 0.16, 1); shaken(pos, drop, this.t); });
