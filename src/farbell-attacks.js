@@ -106,7 +106,7 @@ export const ATTACKS = {
     if (this.was === 0) { this.say('ribs', this.at, T); const f = atan2(P.x - this.at.x, P.z - this.at.z), side = Math.random() < 0.5 ? 1 : -1; for (let i = 0; i < 2; i++) { const s = i ? -side : side; let x = P.x + cos(f) * s * S.wide - sin(f) * 0.25, z = P.z - sin(f) * s * S.wide - cos(f) * 0.25; const l = hypot(x, z), far = ARENA + 0.1; if (l > far) { x *= far / l; z *= far / l; } this.strike('fling', x, z, { T: T + i * S.gap, S, what: 'volley', long: 0.75 }); } A.thrown = false; }
     this.grounded(dt); this.square(dt, P, 7); const k = clamp(this.st / (T + 2 * S.gap)); if (own < 0) { M.ribs = k; M.want.gather = 0.8 * smooth(0.25, 1, k); M.want.lean = -0.35 * smooth(0.3, 0.9, k); return; }
     M.ribs = clamp(1 - own * 3); if (own < 0.35) M.throwing(clamp(own / 0.35)); M.want.lean = 0.6 * exp(-5 * own);
-    if (this.now(T + 2 * S.gap)) { _a.set(this.at.x + sin(M.face) * 0.05, this.at.y + 0.08, this.at.z + cos(M.face) * 0.05); const c = _c.copy(_a).clone(); for (let i = 0; i < S.fan; i++) { const s = this.shoot(c, S, 'volley'), w = (i - (S.fan - 1) / 2) * S.apart, x = s.v.x, z = s.v.z; s.v.x = x * cos(w) + z * sin(w); s.v.z = z * cos(w) - x * sin(w); } this.shake('shot', 0.1); }
+    if (this.now(T + 2 * S.gap)) { _a.set(this.at.x + sin(M.face) * 0.05, this.at.y + 0.15, this.at.z + cos(M.face) * 0.05); const c = _c.copy(_a).clone(); for (let i = 0; i < S.fan; i++) { const s = this.shoot(c, S, 'volley'), w = (i - (S.fan - 1) / 2) * S.apart, x = s.v.x, z = s.v.z; s.v.x = x * cos(w) + z * sin(w); s.v.z = z * cos(w) - x * sin(w); } this.shake('shot', 0.1); }
     if (own > S.rest && !this.strikes.length) this.next();
   },
 
@@ -220,7 +220,7 @@ export const ATTACKS = {
     let i = 0; A.all.forEach((s) => { if (i === A.at) i++; if (!s.out) s.go = { ...place(i), v: 1.3 }; i++; }); const own = place(A.at); this.reach(dt, own.x, own.z, 1.3); M.face += turn(atan2(P.x - this.at.x, P.z - this.at.z) - M.face) * (1 - exp(-6 * dt)); W.pale = smooth(0.1, 0.9, t); W.lean = 0;
     A.mixed = t > S.first * 0.75; if (A.mixed && !this.marks?.length) { this.sheds(); this.offer(A.all); }
     if ((A.wait -= dt) <= 0) { A.wait = S.every; const can = A.all.filter((s) => !s.out && !A.hot.some((h) => h.s === s) && hypot(s.at.x - P.x, s.at.z - P.z) < S.reach).sort(() => Math.random() - 0.5).slice(0, S.count + (this.its.length > 3 ? 1 : 0)); for (const s of can) A.hot.push({ s, t: 0 }); if (can.length) this.say('ribs', can[0].at, S.windup); }
-    for (const h of A.hot) { h.t += dt; h.s.hot = clamp(h.t / S.windup); if (h.t >= S.windup && !h.s.out) { h.done = true; this.shoot(_a.copy(h.s.at).setY(h.s.at.y + 0.08), S, 'among'); } else if (h.s.out) h.done = true; } A.hot = A.hot.filter((h) => !h.done);
+    for (const h of A.hot) { h.t += dt; h.s.hot = clamp(h.t / S.windup); if (h.t >= S.windup && !h.s.out) { h.done = true; this.shoot(_a.copy(h.s.at).setY(h.s.at.y + 0.15), S, 'among'); } else if (h.s.out) h.done = true; } A.hot = A.hot.filter((h) => !h.done);
     if (t > S.time && !this.busy()) { this.scatter(); this.next(); }
   },
   // the wrong one was struck: an arm comes up beside it and takes a swipe at the jelly

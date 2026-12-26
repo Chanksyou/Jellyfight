@@ -134,7 +134,7 @@ void main() {
   col = mix(col, hazeOf(-v), hazeAt(far) * 0.6);
 #ifdef MIRRORED
   col *= 0.75;
-  vec2 on = from.xz - v.xz * far * (uFloor - from.y) / max(1e-3, vW.y - from.y); float show = (0.3 + 0.7 * pow(1.0 - clamp(-v.y, 0.0, 1.0), 2.2)) * smoothstep(0.24, 0.42, texture2D(uNoise, on * vec2(1.7, 5.0) + uT * 0.013).g * 0.6 + texture2D(uNoise, on * 9.0 - uT * 0.02).r * 0.4 + 0.12 - 0.16 * smoothstep(0.1, 1.0, high)) * 0.94;
+  vec2 on = from.xz - v.xz * far * (uFloor - from.y) / max(1e-3, vW.y - from.y); float show = (0.3 + 0.7 * pow(1.0 - clamp(-v.y, 0.0, 1.0), 2.2)) * smoothstep(0.24, 0.42, texture2D(uNoise, on * vec2(1.7, 5.0) + uT * 0.013).g * 0.6 + texture2D(uNoise, on * 9.0 - uT * 0.02).r * 0.4 + 0.12 - 0.16 * smoothstep(0.1, 1.0, high)) * 0.94 * (1.0 - smoothstep(0.45, 0.92, m));      // (gone before its end, as the great one's arms are before their root)
   gl_FragColor = vec4(col, 1.0);${OUT}gl_FragColor *= show;
 #else
   gl_FragColor = vec4(col, 1.0);${OUT}
