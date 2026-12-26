@@ -65,8 +65,8 @@ export class ElderRoot {
     const R = new ElderRoot(uniforms, long, bright, from);
     const m = R.mesh = new THREE.Mesh(mergeGeometries(P), new THREE.ShaderMaterial({
       name: 'the Elderbell\'s root', uniforms: Object.assign(uniforms, { uElderSkin: { value: lit('elder-root-skin', '#5e5347') }, uElderLight: { value: lit('elder-root', '#8fe6d6') } }),
-      vertexShader: `#include <common>\n#include <logdepthbuf_pars_vertex>\n${SHARED}attribute vec3 aWay; attribute vec2 aOwn; varying vec3 vAt, vN, vWay; varying vec2 vOwn;
-        void main() { vAt = position; vN = normal; vWay = aWay; vOwn = aOwn; vec4 mvPosition = viewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;\n#include <logdepthbuf_vertex>\n}`,
+      vertexShader: `#include <common>\n#include <logdepthbuf_pars_vertex>\n${SHARED}attribute vec3 aWay; attribute vec2 aOwn; varying vec3 vAt, vN, vWay; varying vec2 vOwn; uniform float uHer;
+        void main() { vAt = position; if (uHer > 0.0) vAt.y -= 0.2 * smoothstep(1.44 * uHer + 0.12, 1.44 * uHer - 0.06, length(position.xz)); vN = normal; vWay = aWay; vOwn = aOwn; vec4 mvPosition = viewMatrix * vec4(vAt, 1.0); gl_Position = projectionMatrix * mvPosition;\n#include <logdepthbuf_vertex>\n}`,
       fragmentShader: `#include <common>\n#include <logdepthbuf_pars_fragment>\n${SHARED}${sky}${ROOT}varying vec3 vAt, vN, vWay; varying vec2 vOwn; uniform vec3 uElderSkin, uElderLight;
         void main() {
         #include <logdepthbuf_fragment>
@@ -83,6 +83,7 @@ export class ElderRoot {
         #include <colorspace_fragment>
         }`,
     }));
+    // (uHer: the Sourmere's, where the Underbell has cleared the ground for her fight: this goes under with her own roots, mire-underbell.js; 0 everywhere else)
     m.name = 'the Elderbell\'s root'; m.userData.noCollide = m.userData.noCameraFade = true; root.add(m);
     return R;
   }

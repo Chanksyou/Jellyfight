@@ -397,7 +397,7 @@ class Jungle {
     const { id, duration, clock, music, track, treasures, toughness, power, xpMult, eliteHp } = STAGE1, { start } = this;
     return {
       id, duration, clock, music, track, treasures, toughness, power, xpMult, eliteHp,
-      signs: ['Moon high', 'Moon sinking', 'Moon in the leaves', 'Moon low', 'Moon setting', 'Moon down'],   // how far the night has gone, in place of the hour (run.js)
+      signs: ['Moon high', 'Moon sinking', 'Moon in leaves', 'Moon low', 'Moon setting', 'Moon down'],   // how far the night has gone, in place of the hour (run.js)
       name: 'The Living Jungle', subtitle: 'A test world', rooms: ['Jungle'], parts: [],
       tick: (run) => { this.uniforms.uMoon.value.copy(this.moonlight ||= this.uniforms.uMoon.value.clone()).multiplyScalar(1 - WANES * (run.boss ? 0 : run.night)); },   // its moon goes down (not over the Boss's Hollow)
       test: true,                          // not the apartment's: only a real run through the new world is saved and scored here, a visit is a dev run (run.js wildRun)
