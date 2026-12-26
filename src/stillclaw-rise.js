@@ -1,7 +1,7 @@
 // The rise: how the Paleshore's night ends, and how the Stillclaw comes to be its Boss (shore.js).
 //
 // In the last minute the hill in the middle breathes shorter and shorter (`breath`), harder each time, so that the grains hop at the jelly's feet; salt trickles off it, and the Rosewades go,
-// one after another, out over the edge of the world. At 5:00 (`BEATS` has the seconds):
+// one after another, out over the edge of the world. At the night's end (`BEATS` has the seconds):
 //
 //   draws    it breathes in, once. The salt closes over what rivers run, from the middle outward, and their light goes with it; the eye sinks down behind the jelly
 //   still    it does not breathe out. Nothing moves at all
@@ -119,7 +119,7 @@ export class Rise {
     const P = run.player.position; weave.pulse(0, 0, 0.5 + k); if (k < 0.25) return; ripples?.push(P.x, P.z, 0.12, 0.5 * k); for (let i = 0; i < 5 * k; i++) { const a = i * 2.4 + this.breath * 3, x = P.x + cos(a) * 0.13, z = P.z + sin(a) * 0.13, y = land.at(x, z); if (P.y - y < 0.1) run.fx.burst(_p.set(x, y + 0.004, z), this.bits, 1, 0.0035, 0.12 + 0.16 * k, y); }
   }
 
-  // --- 5:00
+  // --- the night's end
   // the jelly is at P: what will fall, and which way, is settled now
   begin(P, player) {
     this.on = true; this.t = this.was = 0; this.fled = false; const { wood, pan } = this, tips = player ? this.ride.start(P, player) : [], way = player && this.ride.way; pan.with(tips.map((T) => ({ ...T, t: T.t - LATE }))); this.done = 0; this.falls.length = 0;

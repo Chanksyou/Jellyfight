@@ -148,10 +148,11 @@ Read it in the D1 console: `SELECT at, build, device, json_extract(json, '$.mome
 
 Each act's `details` gains `score`: `bugsOut` (bugs that came out during the night, counted at spawn), `bugsCleared`, `damageTaken` (Health the act's hits would have taken before a Shield, until the Boss falls), `bossSeconds` (null without a boss fight), and the shares `nightShare` and `bossShare` (0 to 1).
 `details.season` is the season the act was played in.
+`details.world` is the world it was played in when that isn't the apartment (`light`: Again, Little Light; `src/score.js` `WORLD_NAMES`). Its acts are numbered 1 to 4 too, so split by it before comparing acts: `COALESCE(json_extract(details, '$.world'), 'apartment')`.
 The Elites and the outcome come from `elitesBeaten` and the row's outcome, so these fields and `src/score.js` are all a score needs; the Worker refuses a posted score that doesn't rebuild to the same number (`unverified`).
 Changing what a field means needs a new name, since older rows keep their old meaning.
 
-The `board` table in D1 holds one row per season, player and jelly type: the player's best run of that type, with `name`, `body` (the player's description), `look`, `score`, `level`, `kills`, `time`, `won`, `acts` (the act reached), `clean` (acts cleared without damage), `build`, `at` (time received) and `ip` (the salted hash).
+The `board` table in D1 holds one row per season, player and jelly type: the player's best run of that type, with `name`, `body` (the player's description), `look`, `score`, `level`, `kills`, `time`, `won`, `acts` (the act reached), `clean` (acts cleared without damage), `world` (null is the apartment), `build`, `at` (time received) and `ip` (the salted hash).
 The board no longer reads the `scores` table and nothing writes it: it remains only as history and for the one-time name migration (`migrateNames` in `worker/index.js`); nothing copies its rows into `board`.
 
 To take one player's entry off the board, preview it, then delete it, in the D1 console (`jelly-fight-scores`), using the current `SEASON` from `src/score.js` in place of `1`:

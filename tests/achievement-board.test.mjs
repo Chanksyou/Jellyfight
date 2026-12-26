@@ -558,7 +558,7 @@ test('board tabs: champions, all and a jelly type, each with your own row and it
   assert.equal(champs.mine, null);
   assert.deepEqual((await tab('glitter')).top, []);                                        // a type nobody has played yet
   assert.equal((await tab('wind')).top.length, 0);
-  assert.deepEqual(Object.keys(all.top[0]).sort(), ['acts', 'at', 'body', 'clean', 'jelly', 'kills', 'level', 'look', 'name', 'score', 'time', 'won']);
+  assert.deepEqual(Object.keys(all.top[0]).sort(), ['acts', 'at', 'body', 'clean', 'jelly', 'kills', 'level', 'look', 'name', 'score', 'time', 'won', 'world']);
 });
 
 test('the dev password is checked against the secret, slowly, and never opens without one', async () => {
@@ -677,4 +677,46 @@ test('a Deep run is kept in deep_board (up to twice the plain ceiling) and the o
   assert.equal(kept('run-three1').depth, 12);
   assert.deepEqual(kept('run-three1').pressures, { ...DEEP, x: 2 });
   assert.ok(!('depth' in kept('run-three2')) && !('pressures' in kept('run-three2')));
+});
+
+test('a score says which world it was made in, from its log: one best row per player and type whichever world, and a run of mixed or unknown worlds is refused', async () => {
+  const typed = (world) => JSON.stringify({ jelly: 'fire', ...(world ? { world } : {}) });
+  const play = async (run, score, world) => {
+    logAct('player-one', run, 1, 'died', { score, details: typed(world) }); clearRates();
+    return (await request('/api/scores', { id: 'player-one', name: 'Jelly', run, score, jelly: 'fire', season: SEASON, world: 'apartment' })).data;   // (what the post itself says is never read)
+  };
+  const board = async (tab) => (await request(`/api/scores?tab=${tab}&me=player-one`)).data;
+  assert.equal((await play('run-home1', 4000)).posted, true);
+  assert.equal((await board('fire')).mine.world, 'apartment');
+  assert.equal((await play('run-light1', 5000, 'light')).posted, true);        // better, in the other world: it takes the row
+  for (const tab of ['fire', 'all', 'champions']) assert.deepEqual((await board(tab)).top.map((r) => [r.score, r.world]), [[5000, 'light']]);
+  assert.equal((await play('run-home2', 4500)).why, 'lower');
+  assert.equal((await play('run-home3', 6000)).posted, true);                  // and back again
+  assert.deepEqual((await board('fire')).top.map((r) => [r.score, r.world]), [[6000, 'apartment']]);
+  assert.equal((await play('run-moon1', 7000, 'moon')).why, 'unverified');
+  const light = { details: { world: 'light' } };
+  assert.equal(checkRun([act(1, 'next-act', 12000, 12000, light), act(2, 'died', 19000, 7000, light)], 19000), null);
+  assert.equal(checkRun([act(1, 'next-act', 12000, 12000, light), act(2, 'died', 19000, 7000)], 19000), 'unverified');
+  clearRates();   // the run log keeps the world, and an apartment run's row is as before
+  await request('/api/runs', { id: 'player-two', rows: ['light', undefined].map((world, i) => ({ run: 'run-world' + i, act: 1, outcome: 'died', revision: 1, details: { jelly: 'fire', world } })) });
+  const kept = (run) => JSON.parse(sqlite.prepare('SELECT details FROM run_summaries WHERE run_id = ?').get(run).details);
+  assert.equal(kept('run-world0').world, 'light'); assert.ok(!('world' in kept('run-world1')));
+});
+
+test('a board from before worlds gains the column, its scores untouched and shown as the apartment\'s, while a Worker from before it still reads and writes', async () => {
+  const cols = 'season, id, name, body, look, jelly, score, level, kills, time, won, acts, clean, at';
+  sqlite.exec(`DROP VIEW world_board; ALTER TABLE board DROP COLUMN world; ALTER TABLE deep_board DROP COLUMN world;
+    CREATE VIEW all_board AS SELECT ${cols}, depth FROM (SELECT ${cols}, NULL AS depth FROM board UNION ALL SELECT ${cols}, depth FROM deep_board)`);
+  const add = () => sqlite.prepare("INSERT INTO board (season, id, jelly, name, score, won, acts, clean, at) VALUES (?, 'player-old', 'ice', 'Old', 52442, 1, 4, 0, 7)").run(SEASON);
+  add();
+  sqlite.prepare("INSERT INTO deep_board (season, id, jelly, name, score, at, depth) VALUES (?, 'player-deep', 'fire', 'Deep', 60000, 8, 5)").run(SEASON);
+  const before = sqlite.prepare('SELECT * FROM board').all().map((r) => ({ ...r }));
+  const { default: cold } = await import('../worker/index.js?world-migration');
+  const read = async () => (await cold.fetch(new Request('https://game.test/api/scores?tab=all'), env)).json();
+  assert.deepEqual((await read()).top.map((r) => [r.name, r.score, r.world, r.depth]), [['Deep', 60000, 'apartment', 5], ['Old', 52442, 'apartment', undefined]]);
+  assert.deepEqual(sqlite.prepare('SELECT * FROM board').all().map((r) => ({ ...r })), before.map((r) => ({ ...r, world: null })));
+  assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM all_board').get().n, 2);   // the old Worker's view
+  sqlite.exec('DELETE FROM board'); add();                                          // and its insert, which names no world
+  assert.equal((await read()).top[1].world, 'apartment');
+  sqlite.exec('DROP VIEW all_board');
 });
