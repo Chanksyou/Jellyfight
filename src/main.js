@@ -1287,7 +1287,8 @@ function stepBossCut(dt) {
   input.consumeMouse();
   if (!overlay.hidden || run.paused || state.mode !== 'play' || menuOpen()) return true;   // (menuOpen: the turn-your-phone cover and the count after a pause too)
   juice.update(dt);
-  B.update(dt, player);
+  if (C.step) { if (!C.step(dt)) B.cut = null; }     // (a way out of the land after it, which plays itself: run.js leavesLand)
+  else B.update(dt, player);
   if (B.over && !B.cut) { endBossCut(); B.over(); }   // its last scene, and the run's: on to the end at once, with no frame of play between
   return true;
 }
