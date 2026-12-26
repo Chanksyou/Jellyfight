@@ -161,6 +161,8 @@
   --opening-seconds: 3;              /* how long an act of the new world opens for (act-opening.js): the flight over it ... */
   --opening-walk: 1.3;               /* ... and for how much of that, at its end, the jelly walks in */
   --opening-room: 0.14;              /* m kept between the flying lens and the ground, rock and branches */
+  --opening-voice-level: 0.8;        /* the voice over it (opening-voice.js), as a share of its file's level */
+  --opening-voice-hurry: 0.9;        /* s it takes to fade once the opening is hurried */
   --shark-camera-distance: 1.15;     /* the fight view: about the Vacuum fight's angle (--camera-tilt) */
   --shark-camera-tilt: 0.98;
   --shark-camera-ahead: 0.25;        /* m it aims past the jelly: more puts the jelly lower on screen */

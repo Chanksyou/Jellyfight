@@ -40,6 +40,7 @@ import { Music } from './music.js';
 import { Ambience } from './ambience.js';
 import { bus } from './events.js';
 import { SongTrack, TRACKS, fetchTrack, recordingOf, synthFor, isBed } from './song-track.js';
+import { OpeningVoice } from './opening-voice.js';
 import { jellyPortrait } from './jelly-portrait.js';
 import { AuraPainter } from './pick-auras/painter.js';
 import { Leaderboard, esc } from './leaderboard.js';
@@ -1041,12 +1042,13 @@ function updateMusic(dt) {
   song.playing = bed && !ready ? null : rec;   // a bed keeps time once it plays; until then the act's synthesized song does
   rec?.track.hush(!!st.hush); rec?.track.muffle(st.muffle ?? 0);   // (before play: a bed that starts under an end screen starts hushed, not at full level)
   if (ready) rec.track.play(run.boss?.music === st.song ? run.boss.clock : 0);   // (a boss that kept its own beat while it loaded: the song picks up there)
-  rec?.track.duck(menuOpen() || run.paused);
+  const under = menuOpen() || run.paused || !!openVoice?.leads;   // (the voice over an act's opening sings above it)
+  rec?.track.duck(under);
   const synthSong = synthFor(st, ready);   // a bed's drums on its beat, or the act's song while it loads
   if (!music && synthSong) music = new Music(A.ctx, A.music);
   if (music) {
     music.play(synthSong, st.fade, bed && ready ? rec.track.zero() : undefined);   // a recorded song is never swapped for a synthesized one
-    music.duck(menuOpen() || run.paused || !!st.hush);
+    music.duck(under || !!st.hush);
     music.suck(!!st.suck);   // the Vacuum sucking drags the music through a dub filter
     music.update(dt, st.intensity);
   }
@@ -1304,14 +1306,16 @@ const cutShake = new THREE.Vector3();
 // (jungle-birth.js). Until it's there the run isn't stepped, so its clock, the bugs and
 // every attack wait, and the HUD hides; the opening pick, which the run's first step opens, comes after it
 let openHid = null;
+const openVoice = JUNGLE?.opening ? new OpeningVoice(`./assets/audio/opening-${stage.bed}.mp3`) : null;   // the voice that calls over it
 function beginOpening() {
   if (run.opened || run.startPicked || run.phase !== 'explore' || state.mode !== 'play' || menuOpen()) return;
-  run.opened = true; JUNGLE.opening.begin(player, juice.calm, world);
+  run.opened = true; JUNGLE.opening.begin(player, juice.calm, world); openVoice.stop();
 }
 function stepOpening(dt, holds) {
   const O = JUNGLE.opening;
-  if (O.on && (run.phase !== 'explore' || !run.opened)) O.finish();
+  if (O.on && (run.phase !== 'explore' || !run.opened)) { O.finish(); openVoice.stop(); }
   if (O.on) O.step(holds && !menuOpen() && state.mode === 'play' ? dt : 0, player);
+  openVoice.follow(isMuted() ? null : audio(), O);
   state.follow = O.on ? O.follow : null;
   if (O.on) { openHid ??= hud.el.hidden; hud.el.hidden = true; input.consumeJump(); }   // (the Space that hurried it is no hop)
   if (!O.on && openHid !== null) { hud.el.hidden = openHid; openHid = null; }
