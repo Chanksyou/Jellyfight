@@ -79,8 +79,8 @@ story('mire/moths-go-up-off-a-dead-tree', {
     step(30); const sat = moths().filter((a) => a.tree === s && a.mode === 'rest').length, before = A.flushed;
     for (let i = 0; i < 120 && A.flushed === before; i++) { P.x += s.x / l * 0.4 / 60; P.z += s.z / l * 0.4 / 60; P.y = Math.max(0, J.land.at(P.x, P.z)) + 0.01; step(1); }
     const up = A.flushed - before, at = far(P, s); step(60 * 12); const back = A.byName.sootwing.slice(0, 5).filter((a) => a.tree === s && a.mode === 'rest').length;
-    // a flame over the Lull
-    const w = J.hazards.wisps[0]; J.hazards.light(P.x + 0.4, 0.05, P.z, null); step(60); const high = w.low; stub(A, 'hush', () => true); step(90); const low = w.low;
+    // a flame over the Lull (with none of the bog's deep breath, which lowers flames too)
+    stub(J.sigh, 'at', () => 0); const w = J.hazards.wisps[0]; J.hazards.light(P.x + 0.4, 0.05, P.z, null); step(60); const high = w.low; stub(A, 'hush', () => true); step(90); const low = w.low;
     return ok(sat >= 4 && up >= 4 && at > 0.4 && back === 0 && high > 0.8 && low < 0.3, { sat, up, at: r2(at), back, flame: [r2(high), r2(low)] });
   },
 });
