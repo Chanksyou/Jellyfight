@@ -400,7 +400,7 @@ class Air {
     for (let s = 0; s < SQUADS; s++) {
       const four = moths.slice(s * 4, s * 4 + 4); if (!now && (off(four[0].home) < eye.r + 0.45 || four.some((m) => sees(m.x, m.y, m.z, 0.15)))) continue;
       let best = null, least = eye.r + 0.35; for (const c of columns) { const d = off(c) + 0.3 * random(); if (d < least && Math.hypot(c.x - P.x, c.z - P.z) > 0.22 && !moths.some((m, i) => (i / 4 | 0) !== s && m.home === c)) { least = d; best = c; } } if (!best) continue;
-      const l = off(best) || 1, a = Math.atan2(best.z - eye.z, best.x - eye.x); let x = best.x, z = best.z; if (!now) for (let d = l; d < l + 2 && sees(x, best.y + 0.1, z, 0.25); d += 0.1) { x = eye.x + Math.cos(a) * d; z = eye.z + Math.sin(a) * d; }
+      const l = off(best) || 1, a = Math.atan2(best.z - eye.z, best.x - eye.x); let x = best.x, z = best.z; if (!now) { for (let d = l; d < l + 2 && sees(x, best.y + 0.1, z, 0.6); d += 0.1) { x = eye.x + Math.cos(a) * d; z = eye.z + Math.sin(a) * d; } if (sees(x, best.y + 0.1, z, 0.6)) continue; }
       for (const m of four) { const b = random() * TAU, r = 0.05 + 0.1 * random(); m.home = best; m.x = x + Math.cos(b) * r; m.z = z + Math.sin(b) * r; m.y = Math.max(this.land.at(m.x, m.z), best.y) + 0.06 + 0.1 * random(); m.vx = m.vy = m.vz = 0; m.sit = 0; }
     }
   }
@@ -412,10 +412,12 @@ class Air {
       // about the light it wants: in loops of its own that never close, nearer and then further
       const c = m.home, r = c.r * (0.35 + 0.25 * Math.sin(t * 0.21 + q)), a = t * 0.35 * (i % 2 ? 1 : -1) + q + 0.8 * Math.sin(t * 1.3 + q), x = c.x + Math.cos(a) * r + (m.x - near.x) * off, z = c.z + Math.sin(a) * r + (m.z - near.z) * off;
       const y = land.at(m.x, m.z) + 0.1 + 0.07 * Math.sin(t * 0.8 + q), floor = Math.max(land.at(m.x, m.z), land.level(m.x, m.z)) + 0.006;
-      if (m.sit > 0) { m.sit -= dt; if (dj < 0.35) m.sit = 0; m.vx = m.vy = m.vz = 0; m.y = floor; m.up += (1.35 - m.up) * Math.min(1, dt * 5); }
+      if (m.sit > 0) { m.sit -= dt; if (dj < 0.35) m.sit = 0; m.vx = m.vy = m.vz = 0; m.y += (floor - m.y) * Math.min(1, dt * 8); m.up += (1.35 - m.up) * Math.min(1, dt * 5); }
       else {
         const k = Math.min(1, dt * 3), dx = x - m.x, dy = y - m.y, dz = z - m.z, d = Math.hypot(dx, dy, dz) + 1e-4, v = Math.min(0.42, 0.08 + d * 1.3); m.vx += (dx / d * v + 0.13 * Math.sin(t * 9 + q) - m.vx) * k; m.vy += (dy / d * v + 0.16 * Math.sin(t * 7.3 + q * 3) - m.vy) * k; m.vz += (dz / d * v + 0.13 * Math.cos(t * 8.1 + q) - m.vz) * k;
-        m.x += m.vx * dt; m.y = Math.max(floor, m.y + m.vy * dt); m.z += m.vz * dt; m.beat += dt * (17 + 5 * m.seed); m.up = 0.35 + 0.85 * Math.sin(m.beat);
+        // (it rises before what it flies towards, and never lets the jelly or a bug come right up to it)
+        const ahead = land.at(m.x + m.vx * 0.18, m.z + m.vz * 0.18) + 0.025 - m.y, shy = Math.max(0, 0.32 - dj) * 2.6 / (dj + 0.01); if (ahead > 0) m.vy = Math.max(m.vy, Math.min(0.8, ahead * 9));
+        m.x += (m.vx + (m.x - near.x) * shy) * dt; m.y += m.vy * dt; if (m.y < floor) m.y = Math.min(floor, m.y + (Math.max(0, -m.vy) + 1) * dt); m.z += (m.vz + (m.z - near.z) * shy) * dt; m.beat += dt * (17 + 5 * m.seed); m.up = 0.35 + 0.85 * Math.sin(m.beat);
         const f = Math.atan2(m.vx, m.vz) - m.face; m.face += Math.atan2(Math.sin(f), Math.cos(f)) * Math.min(1, dt * 6);
         if (m.y - floor < 0.03 && land.level(m.x, m.z) < -1 && random() < dt * 0.6) m.sit = 3 + 6 * random();
       }
@@ -429,8 +431,8 @@ class Air {
   living(add) { for (const m of this.moths) add('moth', m.x, m.y, m.z, m.sit <= 0); }
   update(dt, { shore, player, bugs, camera, low, eye, sees }) {
     if (!(dt > 0)) return;
-    // (the front of a gust is part of the one wind, for all who ask it: the animals, the seeds, the sound)
-    if (this.wind !== shore.wind) { const w = this.wind = shore.wind, ordinary = w.at.bind(w); this.blows = w.k; w.at = (x, z) => Math.max(ordinary(x, z), this.gustAt(x, z)); }
+    // (the front of a gust is part of the one wind, for all who ask it: the animals, the seeds, the sound; not while a story holds the wind)
+    if (!this.joined) { const w = this.wind = shore.wind, ordinary = w.at.bind(w); this.blows ??= w.k; if ((this.joined = !Object.hasOwn(w, 'at'))) w.at = (x, z) => Math.max(ordinary(x, z), this.gustAt(x, z)); }
     this.t = shore.t; this.weave = shore.weave; const P = player.position, { at } = this, yaw = shore.yaw + Math.PI;      // (`yaw`: which way the camera looks)
     // what it looks at: a little past the jelly, further the flatter it looks
     const flat = 0.35 + 0.65 * smooth(-0.95, -0.5, -Math.abs(camera.matrixWorld.elements[9])); at.set(P.x + Math.sin(yaw) * 0.9 * flat, P.y, P.z + Math.cos(yaw) * 0.9 * flat);
