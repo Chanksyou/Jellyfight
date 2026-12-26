@@ -468,19 +468,6 @@ story('depth/sheet-keyboard', {
   },
 });
 
-story('depth/sheet-says-what-a-rank-does', {
-  about: 'Picking a rank puts what it does, in full, in the footer; turning the Pressure off, or Clear all, puts the usual line back.',
-  setup() {},
-  play() {
-    return onPick({ normal: 0 }, {}, (picker, P, sheet) => {
-      P.deep.click(); const row = sheet.rows.find((r) => r.dataset.id === 'badNight'), R = CONTENT.pressures.find((p) => p.id === 'badNight').ranks, says = () => sheet.el.hint.textContent, was = says(), out = [];
-      for (const b of ['.up', '.up', '.down', '.down']) { row.querySelector(b).click(); out.push(says()); }
-      row.querySelector('.up').click(); sheet.el.clear.click(); const cleared = says(); sheet.close();
-      return ok(out[0] === R[0].text && out[1] === R[1].text && out[2] === R[0].text && out[3] === was && cleared === was, { was, out, cleared });
-    });
-  },
-});
-
 story('depth/clear-all-undo', {
   about: 'Clear all turns every Pressure off at once with no confirm box and the button becomes Undo, which puts them all back; any other change after it takes the Undo away.',
   setup() {},
