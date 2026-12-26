@@ -5,8 +5,8 @@
 //   node tests/run.mjs elites          only stories whose name contains "elites" (a,b: either)
 //   node tests/run.mjs --no-mobile     skip the phone check
 //   node tests/run.mjs --jobs=N        how many pages play side by side (default 3)
-//   node tests/run.mjs --shard=1/8     one of eight disjoint groups of stories, balanced by measured time (CI)
-//   node tests/run.mjs --shard=1/8 --plan   print every shard's deal and exit (needs one boot to list the stories)
+//   node tests/run.mjs --shard=1/10    one of ten disjoint groups of stories, balanced by measured time (CI)
+//   node tests/run.mjs --shard=1/10 --plan  print every shard's deal and exit (needs one boot to list the stories)
 //   node tests/run.mjs --force         play a full run even if this commit already passed one
 //   node tests/run.mjs --seed=42       reproduce a different deterministic set of story rolls
 //
@@ -127,11 +127,11 @@ const shown = async (page, f) => {
 };
 const boot = (e, opts) => gate(async () => { const got = await openGame(e, { ...opts, seed: SEED }); await prep(got.page); return got; });
 // The page that lists the stories is the one this run plays first. Under --shard that's FIRST's entry
-// for this shard (the CI's eight: the reload check's new-player page, act 1 three times, then the other
+// for this shard (the CI's ten: the reload check's new-player page, act 1 three times, then the other
 // big acts), so no runner boots a page it doesn't play; otherwise the act a filter like "act2/" names.
 const FIRST_RUN = { key: 'first-run', opts: { viewport: { width: 1100, height: 650 }, newPlayer: true } };
 const TOUCH = { key: 'touch' };
-const FIRST = ['first-run', 'act1', 'act1', 'act1', 'act2', 'act3', 'night4', 'phone'];
+const FIRST = ['first-run', 'act1', 'act1', 'act1', 'act2', 'act3', 'night4', 'phone', 'coast', 'mire'];
 const firstKey = (s) => FIRST[s % FIRST.length];
 const first = !shardArg ? PAGES.find((P) => !filters.every((f) => f && pageOf(f) !== P.key && pageOf(f) !== 'act1'))
   : firstKey(shardIndex) === FIRST_RUN.key ? FIRST_RUN : PAGES.find((P) => P.key === firstKey(shardIndex));
