@@ -280,17 +280,17 @@ export class BroodkeeperModel {
     const { iAt, iTurn, iBend, iWhat } = this.inst, n = max(1, Math.ceil(dt / 0.012)), h = dt / n; let k = 0; const set = (a, x, y, z, w) => { a.array[k * 4] = x; a.array[k * 4 + 1] = y; a.array[k * 4 + 2] = z; a.array[k * 4 + 3] = w; };
     const S = this.leafMesh.geometry.boundingSphere; S.center.copy(this.home); let far = 0.3;
     LIMBS.forEach(([u, round, stalk, size, back], i) => {
-      const T = this.tips[i], c = cos(round), s = sin(round), gone = this.torn && TORN.includes(i) ? this.torn : 0; T.big = 1 - gone; const long = (stalk + size * 0.9) * 0.1 * o.leaf * T.big * 1.05; this.on(u, c * girth(u, 1) * 0.9, s * girth(u, 2) * 0.9, _p);
-      // which way it stands: out from him, leaning back; laid flat along him; or up, as weed does
-      const wide = 1 + 0.35 * o.spread; _d.copy(_s).multiplyScalar(c * wide).addScaledVector(_u, s).addScaledVector(_t, -back * 0.5 * (1 - 0.6 * o.spread) - 2.6 * o.flat).normalize(); if (o.up) { _x.set(_d.x * 0.35, 1, _d.z * 0.35).normalize(); _d.lerp(_x, o.up).normalize(); }
+      const T = this.tips[i], c = cos(round), s = sin(round), gone = this.torn && TORN.includes(i) ? this.torn : 0; T.big = (1 - gone) * (1 - 0.999 * clamp(o.up)); const long = (stalk + size * 0.9) * 0.1 * o.leaf * T.big * 1.05; this.on(u, c * girth(u, 1) * 0.9, s * girth(u, 2) * 0.9, _p);
+      // which way it stands: out from him, leaning back; laid flat along him; or (hidden: o.up) none of it: then he is `self`, a clump among the clumps
+      const wide = 1 + 0.35 * o.spread; _d.copy(_s).multiplyScalar(c * wide).addScaledVector(_u, s).addScaledVector(_t, -back * 0.5 * (1 - 0.6 * o.spread) - 2.6 * o.flat).normalize();
       _x.copy(_t).addScaledVector(_d, -_t.dot(_d)); if (_x.lengthSq() < 1e-4) _x.copy(_s); _x.normalize(); _z.crossVectors(_x, _d); _m.makeBasis(_x, _d, _z); _r.setFromRotationMatrix(_m);
       _q.copy(_p).addScaledVector(_d, long);                          // where its tip would be; the tip itself is a weight on a spring there, in still air
       if (fresh || T.fresh) { T.p.copy(_q); T.v.set(0, 0, 0); T.fresh = false; }
       const kS = (TAU * (1.05 + 0.5 * T.own + 1.4 * o.flat)) ** 2, kD = 2 * 0.3 * sqrt(kS); for (let q = 0; q < n; q++) { T.v.x += ((_q.x - T.p.x) * kS - (T.v.x - this.wind.x) * kD) * h; T.v.y += ((_q.y - T.p.y) * kS - (T.v.y - this.wind.y) * kD) * h; T.v.z += ((_q.z - T.p.z) * kS - (T.v.z - this.wind.z) * kD) * h; T.p.addScaledVector(T.v, h); }
       T.o.copy(T.p).sub(_q); const l = T.o.length(), most = long * 0.95; if (l > most) { T.o.multiplyScalar(most / l); if (l > most * 1.6) T.p.copy(_q).add(T.o); }
-      set(iAt, _p.x, _p.y, _p.z, long); set(iTurn, _r.x, _r.y, _r.z, _r.w); set(iBend, T.o.x, T.o.y, T.o.z, T.own); set(iWhat, clamp(o.hide - o.up), mix(1.05, 0.72, o.up), o.up, 0); k++; far = max(far, S.center.distanceTo(_p) + long * 2);
+      set(iAt, _p.x, _p.y, _p.z, long); set(iTurn, _r.x, _r.y, _r.z, _r.w); set(iBend, T.o.x, T.o.y, T.o.z, T.own); set(iWhat, clamp(o.hide), 1.05, 0, 0); k++; far = max(far, S.center.distanceTo(_p) + long * 2);
     });
-    for (const C of this.clumps) for (let b = 0; b < BLADES; b++) {
+    for (const C of o.up > 0.001 && this.self ? [...this.clumps, this.self] : this.clumps) for (let b = 0; b < BLADES; b++) {
       const own = (C.own * 7.7 + b * 0.37) % 1, a = C.turn + b * TAU / BLADES, tall = C.tall * C.grown * (1 - 0.28 * b * (0.5 + own)); _p.set(this.home.x + C.x + sin(a) * 0.022, 0, this.home.z + C.z + cos(a) * 0.022); _p.y = this.land.at(_p.x, _p.z) - 0.006; const lean = 0.16 + 0.16 * own; _d.set(sin(a) * lean, 1, cos(a) * lean).normalize(); _x.set(cos(a + own), 0, -sin(a + own)); _x.addScaledVector(_d, -_x.dot(_d)).normalize(); _z.crossVectors(_x, _d); _m.makeBasis(_x, _d, _z); _r.setFromRotationMatrix(_m);
       set(iAt, _p.x, _p.y, _p.z, max(1e-4, tall)); set(iTurn, _r.x, _r.y, _r.z, _r.w); set(iBend, C.sway.x * (0.85 + 0.3 * own), C.sway.y, C.sway.z * (0.85 + 0.3 * own), own); set(iWhat, 0, 0.72, 1, 0); k++; far = max(far, S.center.distanceTo(_p) + 0.6);
     }

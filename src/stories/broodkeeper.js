@@ -93,12 +93,12 @@ bkStory('drift-hides-him-in-the-weed', "Drift: he goes out, and there is one clu
   whole(e, () => {
     if (B.move !== 'drift') return; const { out, w } = B.when; if (B.t > out + 0.05 && B.t < w) { hidden += B.hidden && e.immune ? 1 / 60 : 0; bar &&= !e.bar.visible; }
     if (B.t >= w) glow = max(glow, B.pose.glow); if (B.bowed !== blew && B.t > out + S.come + 0.1 && B.t < w - 0.5) { blew = B.bowed; weed = real = 0; tr = tw = 0; }
-    if (blew > 0 && B.t < w) { const a = hypot(M.clumps[0].sway.x, M.clumps[0].sway.z) / M.clumps[0].tall, b = hypot(M.wind.x, M.wind.z), s = B.clock - B.bowed; if (a > weed) { weed = a; tw = s; } if (b > real) { real = b; tr = s; } }
+    if (blew > 0 && B.t < w) { const a = hypot(M.clumps[0].sway.x, M.clumps[0].sway.z) / M.clumps[0].tall, b = hypot(M.self.sway.x, M.self.sway.z) / M.self.tall, s = B.clock - B.bowed; if (a > weed) { weed = a; tw = s; } if (b > real) { real = b; tr = s; } }
   });
   const struck = hits(log), f = startBrood('drift', { at: [0, 0.4] }), F = f.brain, hp = f.hp, quiet = record('damage_taken'); let safe = 0, near = false;
   for (let i = 0; i < 400 && F.move !== 'stun'; i++) { step(1); if (F.move === 'drift' && F.t > F.when.out + S.come + 0.2 && F.t < F.when.w) { if (!near) { f.damage(10); safe = hp - f.hp; near = true; put(f, F.x + sin(F.toward) * 0.3, F.z + cos(F.toward) * 0.3); step(2); } f.damage(10); } }
   const took = hp - f.hp, stun = F.move; let n = 0; for (; n < 200 && F.move === 'stun'; n++) step(1); const g = startBrood('drift', { angry: true }), places = new Set(); whole(g, () => { if (g.brain.move === 'drift' && g.brain.t > g.brain.when.out + 0.1) places.add(g.brain.round); });
-  return ok(bar === true && hidden > 1.5 && glow > 0.7 && struck.join() === String(S.dmg) && tr - tw > 0.25 && safe === 0 && took === 10 && stun === 'stun' && abs(n / 60 - S.stun) < 0.1 && !hits(quiet).length && places.size === S.angryTimes, say({ bar, hidden, glow, struck, weed: [weed, tw], him: [real, tr], safe, took, stun, secs: n / 60, places: places.size }));
+  return ok(bar === true && hidden > 1.5 && glow > 0.7 && struck.join() === String(S.dmg) && abs(real - weed) < 0.08 && tr - tw > 0.25 && safe === 0 && took === 10 && stun === 'stun' && abs(n / 60 - S.stun) < 0.1 && !hits(quiet).length && places.size === S.angryTimes, say({ bar, hidden, glow, struck, weed: [weed, tw], him: [real, tr], safe, took, stun, secs: n / 60, places: places.size }));
 });
 
 bkStory('swing-goes-out-and-back', 'Swing: his tail takes hold of the arch and he leans out over the sea behind it; then he comes over the curved strip through you, turns, and goes back the same way. Stand there and he hits you both ways; jump him each time and neither does; he never leaves the strip he showed.', () => {

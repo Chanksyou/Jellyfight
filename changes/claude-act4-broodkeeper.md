@@ -1,0 +1,4 @@
+Short: A sea dragon guards his eggs in a hidden test world.
+
+adds the Broodkeeper to the Morrowstrand (`?coast=7`, a hidden test world): a leafy sea dragon father, on the head of eaten sandstone, whose eggs are shut in pearl. He draws you in down a long lane; blows through the holes of his wall, one after another, and then turns his back to count his eggs, which is your moment; goes out and comes up as one more clump of weed that sways a little late; swings out from his arch by the tail and back; and stands every spine out if you come too close. Under 65% Health his leaves tear off and take root as false weed.
+Beaten, he is well: the pearl goes out of him, and for the rest of the run his eggs hatch one at a time. Each small dragon goes up round his head and off over the sea, and the wind in the Comb has one voice more. Every number is a first guess.

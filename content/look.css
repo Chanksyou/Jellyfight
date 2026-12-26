@@ -1431,7 +1431,7 @@
   --broodkeeper-weed: 0.42;      --broodkeeper-rim: 0.35;        --broodkeeper-flash: 0.14;     --broodkeeper-detail: 2.4;   /* the weed; how bright the pearl's edge on him; a hit; how far off his thorns and fins are no longer drawn (m) */
   --broodkeeper-young: #ffc48a;  --broodkeeper-young-tip: #f2e4dc; --broodkeeper-hatch-every: 5 9;   /* those that hatch once he is well, and the s between one and the next */
   --broodkeeper-dust: #c9b49a #a8937c #e2d2ba;   --broodkeeper-leaf-bits: #8a7a3c #5c6640 #a0584e;
-  --broodkeeper-camera-distance: 0.95;   --broodkeeper-camera-distance-phone: 1.25;   --broodkeeper-camera-tilt: 0.62;   --broodkeeper-camera-tilt-phone: 0.7;   --broodkeeper-camera-ahead: 0.2;   --broodkeeper-camera-ahead-phone: 0.24;   /* his fight view */
+  --broodkeeper-camera-distance: 0.95;   --broodkeeper-camera-distance-phone: 0.98;   --broodkeeper-camera-tilt: 0.62;   --broodkeeper-camera-tilt-phone: 0.7;   --broodkeeper-camera-ahead: 0.2;   --broodkeeper-camera-ahead-phone: 0.2;   /* his fight view */
   /* the first soldier */
 
   /* --- the dawn (act 4's living room): each value at 6:00 AM, then "-late" at 8:00 AM; the look moves between

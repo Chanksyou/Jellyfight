@@ -162,6 +162,8 @@
 //               whether you're on one of its threads, and spears at least every third time (its legs stick: the opening).
 //   shellwarden the Shellwarden on the Paleshore's stepped high ground (shellwarden.js), a brain the same way: it picks by where you
 //               are, and every third is its long Reach (all eight arms stick: the opening).
+//   broodkeeper the Broodkeeper on the Morrowstrand's Comb (broodkeeper.js), a brain the same way: it picks by where you are, and every
+//               third is its whistle, after which it counts its eggs with its back to you: the opening. Hidden in the weed it is `immune`.
 //
 // To the rest of the game each elite is a "proxy" enemy (enemies.addProxy), so bubbles,
 // tentacles, treasures and the minimap treat it like any other target.

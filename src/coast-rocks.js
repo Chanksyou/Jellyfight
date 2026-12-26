@@ -6,7 +6,8 @@
 //   the Black Stair   a six-sided column wherever the land has one standing (land.columns), as high as its step. No two are quite the same, they share their corners, and past the
 //                     edge of the way they go on: up into the old cliff on one side, down into the sea in stumps on the other
 //   the old stone     a face (`face`) hung along the edge of the Comb and along the foot of the old cliff. Its beds (`layBeds`) lie at the same height everywhere, hard ones standing out and
-//                     soft ones eaten back into holes. The Comb has an arch, wide and tall enough to walk under; blocks have come down along both
+//                     soft ones eaten back into holes. The Comb has an arch, wide and tall enough to walk under; blocks have come down along both.
+//                     On top, along its sea side, stands a low wall with four holes at its foot and an arch at one end (`pipes`): the Broodkeeper's (broodkeeper.js), and he hangs from that arch by his tail
 //   the teeth         in the surf: worn stumps of the same columns, and crags of what they were
 //   the last salt     all that is left of the Paleshore: a crust over the end of the cliff, and by its foot a few broken plates half under the sand
 //

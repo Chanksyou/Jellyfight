@@ -35,7 +35,7 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3
 
 // ------------------------------------------------------------------ what he does between attacks
 // round his eggs, head bent to them: how he waits, and how he counts
-const NEST = { pitch: 0.75, neck: 0.2, head: -1.9, belly: 0.5, tail: 1.05, tail2: 0.9, curl: 1.5 };
+const NEST = { pitch: 0.75, neck: 0.08, head: -2.15, belly: 0.5, tail: 1.05, tail2: 0.9, curl: 1.5 };
 const nest = (from = 0, k = 1) => Object.fromEntries(Object.entries(NEST).map(([q, v]) => [q, [[from, REST[q]], [from + 0.5, mix(REST[q], v, k)]]]));
 const WAKE = { secs: 2.2, call: 0.8, keys: { neck: [[0, 0.2], [0.5, 0.75, 'out'], [1.4, 0.8], [2.2, REST.neck]], head: [[0, -1.9], [0.45, -0.95, 'out'], [0.8, -1.3], [1.0, -0.6, 'out'], [1.6, -0.7], [2.2, REST.head]], tail: [[0, 1.05], [0.7, 0.9], [1.6, REST.tail]], curl: [[0, 1.5], [0.5, 2.6], [1.8, REST.curl]], ruff: [[0.3, 0], [0.9, 0.7, 'out'], [2.1, 0.1]], spread: [[0.6, 0], [0.95, 1.6, 'out'], [2.2, 0]], breath: [[0.4, 0], [0.8, 1.2], [1.3, -0.4], [2, 0]], gape: [[0.75, 0], [0.9, 1], [1.4, 0.8], [1.7, 0]], eye: [[0, 0.7], [0.3, 1]] } };
 // hurt past bearing: he shudders from his nose down, and the leaves come off him
@@ -149,7 +149,7 @@ export class Broodkeeper {
   }
   cancel() { this.warns.length = 0; this.hidden = false; this.model.heat = null; this.hold = 0; this.swoop = this.blowing = null; this.base.hide = 0; this.play('stand', 9e9, {}); }   // you left his ground (his Warnings are gone with e.tele)
   // off his wall to somewhere quiet, near enough to be hit; there one after another he touches them with his nose, and each answers a little
-  counting(dt) { this.eyes = [1, 1]; this.swim(this.nook.x, this.nook.z, 0.17, 0.7, dt, 3); this.turnTo(this.aside, 3, dt); const n = floor(this.t / 0.32); if (n > this.counted && this.t < this.secs - 0.25) { this.counted = n; this.sound('brood-count', 0.3 + 0.1 * (n % 6), this.model.eggsAt); } }
+  counting(dt) { this.eyes = [1, 1]; this.swim(this.nook.x, this.nook.z, 0.225, 0.7, dt, 3); this.turnTo(this.aside, 3, dt); const n = floor(this.t / 0.32); if (n > this.counted && this.t < this.secs - 0.25) { this.counted = n; this.sound('brood-count', 0.3 + 0.1 * (n % 6), this.model.eggsAt); } }
 
   // ---- the attacks' pieces
   get color() { return this.hue ||= hostile('broodkeeper'); }
@@ -229,7 +229,7 @@ export class Broodkeeper {
     if (t < out) this.swim(this.x + sin(this.yaw) * 0.1, this.z + cos(this.yaw) * 0.1, 0.24, 0.35, dt, 3);
     if (this.now(out)) {      // gone; and up again somewhere else, no nearer than a stride, not where he was
       const x0 = this.x, z0 = this.z, turn = this.clock * 3; for (let i = 0; i < 7; i++) this.leafBit(this.spot(x0 + (Math.random() - 0.5) * 0.2, z0 + (Math.random() - 0.5) * 0.2, _a, 0.1 + 0.2 * Math.random()), Math.random() - 0.5, Math.random() - 0.5);
-      const p = this.best((p, d) => -4 * abs(d - S.near) + min(0.7, hypot(p.x - x0, p.z - z0)) + 0.35 * sin(p.x * 13 + p.z * 23 + turn) + 1.2 * this.shows(p), 0.24); this.x = p.x; this.z = p.z; this.vx = this.vz = this.vh = 0; this.h = 0.17; this.yaw = this.toward = atan2(this.px - p.x, this.pz - p.z); this.turnV = 0; this.model.loose = true; this.quake(p.x, p.z, 0.5); this.dust(p.x, p.z, 4, 0.25);
+      const p = this.best((p, d) => -4 * abs(d - S.near) + min(0.7, hypot(p.x - x0, p.z - z0)) + 0.35 * sin(p.x * 13 + p.z * 23 + turn) + 1.2 * this.shows(p), 0.24); this.x = p.x; this.z = p.z; this.vx = this.vz = this.vh = 0; this.h = 0.17; this.yaw = this.toward = atan2(this.px - p.x, this.pz - p.z); this.far = hypot(this.px - p.x, this.pz - p.z); this.turnV = 0; this.model.loose = true; this.quake(p.x, p.z, 0.5); this.dust(p.x, p.z, 4, 0.25);
     }
     const hiding = t >= out && t < w + S.windup * 0.35; this.hidden = hiding && this.far > SEEN;
     if (t >= out && t < w) { this.swim(this.x, this.z, 0.17, 0.1, dt); this.vx = this.vz = 0; for (const at of [out + S.come * 0.7, out + S.come + (w - out - S.come) * 0.45, w - 0.3]) if (this.now(at)) { this.blow(1.25); this.sound('brood-rustle', 0.7); } }
@@ -322,7 +322,8 @@ export class Broodkeeper {
   weed(dt) {
     const M = this.model, c = this.clock, J = this.jungle, since = c - this.bowed, bow = (s) => (s < 0 ? 0 : sin(min(1, s / 0.35) * PI / 2) * exp(-max(0, s - 0.35) * 1.9) * cos(max(0, s - 0.35) * 5.2)), W = this.wall, still = 0.03 + 0.02 * sin(c * 0.6);
     for (const C of M.clumps) { const k = this.gust * 0.09 * bow(since), a = still + 0.022 * sin(c * 1.15), b = 0.02 * sin(c * 0.83); C.sway.set((-W.ox * (k + a) + W.oz * b) * C.tall / 0.3, -0.25 * k, (-W.oz * (k + a) - W.ox * b) * C.tall / 0.3); }
-    const hiding = this.base.up > 0.5, k = this.gust * bow(since - (hiding ? LATE : 0.05)), g = J.wind?.at?.(this.home.x + this.x, this.home.z + this.z) || 0; M.wind.set(-W.ox, 0.05 * sin(c * 2.1), -W.oz).multiplyScalar(0.10 + 0.1 * g + (hiding ? 1.6 : 0.9) * k); if (since > 3) this.gust = 0;
+    const k = this.gust * bow(since - 0.05), g = J.wind?.at?.(this.home.x + this.x, this.home.z + this.z) || 0; M.wind.set(-W.ox, 0.05 * sin(c * 2.1), -W.oz).multiplyScalar(0.10 + 0.1 * g + 0.9 * k);
+    if (this.base.up > 0.001) { const C = M.self ||= { tall: 0.25, own: 0.4, sway: new THREE.Vector3(), turn: 0.7 }, q = this.gust * 0.09 * bow(since - LATE), a = still + 0.022 * sin(c * 1.15); Object.assign(C, { x: this.x, z: this.z, grown: this.base.up * min(1, this.base.leaf) }); C.sway.set(-W.ox * (q + a), -0.25 * q, -W.oz * (q + a)).multiplyScalar(C.tall / 0.3); } if (since > 3) this.gust = 0;
   }
   // ---- what he's doing now, onto the model
   draw(dt) {
