@@ -165,7 +165,7 @@ export function buildGrove(root, uniforms, land, random) {
         bool thin = vWay.z > 9.0; float y = vWay.x, off = vWay.z < 0.0 ? -1.0 - vWay.z : thin ? vWay.z - 10.0 : vWay.z, high = vAt.y - (${foot.toFixed(3)}), alpha = 1.0;
         vec3 air = airAt(high), c;
         if (off > 3.9) {         // leaves
-          bool up = off < 4.9; float away = fract(off) * 1.6;
+          bool up = off < 4.9; float away = (off - (up ? 4.0 : 5.0)) * 1.6;
           float t = texture2D(uForest, vec2(vWay.y, up ? y * 0.5 : 0.5 + 0.5 * y)).b, w = max(fwidth(t), 0.05);
           alpha = clamp((t - 0.3) / w + 0.5, 0.0, 1.0);
           if (alpha < 0.05) discard;
@@ -173,7 +173,7 @@ export function buildGrove(root, uniforms, land, random) {
           c = mix(uMossA, uMossB, tone) * vec3(0.8, 1.05, 1.1) * uNight * (0.6 + 0.8 * tone) * (up ? 0.5 + 0.8 * y : 0.8) + uBell * uEmit * 0.012 * tone * (up ? y : 1.0 - y);
           c = mix(c, air, 0.3 + 0.45 * away);
         } else if (off > 2.0) {  // the last trees, nothing but shapes, the farther the paler
-          vec4 f = texture2D(uForest, vec2(vWay.y, clamp(y / ${HIGH.toFixed(1)}, 0.004, 0.996))), g = texture2D(uForest, vec2(vWay.y * 1.6667 + 0.21, clamp(y / ${HIGH.toFixed(1)}, 0.004, 0.996)));
+          vec4 f = texture2D(uForest, vec2(vWay.y, clamp(y / ${HIGH.toFixed(1)}, 0.004, 0.996))), g = texture2D(uForest, vec2(vWay.y * 5.0 / 3.0 + 0.21, clamp(y / ${HIGH.toFixed(1)}, 0.004, 0.996)));
           float low = smoothstep(3.5, 0.4, y);
           c = mix(air, air * 0.82, g.g * (1.0 - 0.6 * low)); c = mix(c, air * 0.68, f.g * (1.0 - 0.5 * low)); c = mix(c, air * 0.45, f.r * (1.0 - 0.45 * low));
         } else {
@@ -227,7 +227,8 @@ export function buildGrove(root, uniforms, land, random) {
     g.setDrawRange(starts[first], start(end + 1) - starts[first]);
   };
   m.onBeforeRender = (renderer, scene, camera) => inView(camera);
-  m.name = 'the far grove'; m.frustumCulled = false; m.userData.noCollide = m.userData.noCameraFade = true; m.userData.inView = inView;
+  m.name = 'the far grove'; m.renderOrder = 9; m.frustumCulled = false;   // (after all that is solid: the land hides most of it)
+  m.userData.noCollide = m.userData.noCameraFade = true; m.userData.inView = inView;
   root.add(m);
   return m;
 }

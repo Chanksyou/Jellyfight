@@ -625,7 +625,7 @@ story('jungle/a-phone-can-draw-it', {
 });
 
 story('jungle/the-far-grove-stands-past-the-edge', {
-  about: 'The far trees stand outside the land all the way round, and only the part of them in view is drawn: whichever way you look, no part in sight is left out, and never more than three quarters of them, or 9,000 triangles.',
+  about: 'The far trees stand outside the land all the way round, and only the part of them in view is drawn: whichever way you look, no part in sight is left out, and from near the middle never more than three quarters of them, or 9,000 triangles.',
   jungle: true,
   setup() { fresh(); },
   play() {
