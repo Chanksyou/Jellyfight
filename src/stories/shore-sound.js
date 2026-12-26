@@ -1,17 +1,17 @@
 // Stories: what the Paleshore sounds like (ambience.js `BEDS.shore`, `ONCE.shore`; shore.js `hears`; shore-sound.js), played on shore number 7. Nobody listens here: levels, sides and notes are measured. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 import { G, fresh, ok, spy, step, story, stub, tp } from './kit.js';
-import { Ambience, BEDS, ONCE, SCALE } from '../ambience.js';
+import { Ambience, BEDS, ONCE, SCALE, ambienceLevel } from '../ambience.js';
 import { bus } from '../events.js';
 import { audio, setMuted, sfx, unlock } from '../sfx.js';
-import { SOUNDS, outlet } from '../shore-sound.js';
+import { SOUNDS, mood, outlet } from '../shore-sound.js';
 
 const shore = () => G().APT.jungle, part = () => shore().parts.find((p) => p.outlet);
 const RATE = 16000, HERE = { x: 0, z: 0, rx: 1, rz: 0 }, ROOM = { off: false, boss: false, intensity: 0, paused: false, dawn: 0 };
 const WHATS = ['tree-creak', 'tree-fall', 'crust-on', 'crust-off', 'thin-crack', 'thin-break', 'bird-call', 'bird-wings', 'shell-tap', 'shell-swap', 'block-hum',   // (what the other parts of the shore ask for)
-  'crystal-ring', 'coral-shut', 'clam-puff', 'bone-light', 'hop', 'drip', 'spill', 'salt-puff', 'devil', 'wings-small'], PLACES = WHATS.slice(11);   // (and what lives in its places)
+  'crystal-ring', 'coral-shut', 'clam-puff', 'bone-light', 'hop', 'drip', 'spill', 'salt-puff', 'devil', 'wings-small', 'flock-settle', 'flock-chatter', 'scuttle-tap', 'scuttle-dig', 'under-turn', 'fry-jump', 'salt-fall'], PLACES = WHATS.slice(11);   // (and what lives in its places, and all over it)
 const level = (d, from, to) => { let sum = 0; for (let i = from; i < to; i++) sum += d[i] * d[i]; return Math.sqrt(sum / (to - from)); };
 // what the jelly hears standing at (x, z), looking north, `t` s into the night: a copy
-const hear = (x, z, t = 30) => { const M = shore(), was = [M.t, M.yaw]; M.t = t; M.yaw = 0; const H = { ...M.hears({ x, y: 0, z }) }; [M.t, M.yaw] = was; return H; };
+const hear = (x, z, t = 30) => { const M = shore(), was = [M.t, M.yaw]; M.t = t; M.yaw = 0; const H = { ...M.hears({ x, y: 0, z }), wide: 1, hush: 0 }; [M.t, M.yaw] = was; return H; };
 // `act`'s bed on its own for `secs`, hearing hears(t): how loud each second of it is, left and right of it, and in each of `notes` (Hz, how narrow)
 async function bed(act, hears, secs, notes = []) {
   const c = new OfflineAudioContext(2 + notes.length, RATE * secs, RATE), A = new Ambience(c, c.destination), all = c.createChannelMerger(2 + notes.length), split = c.createChannelSplitter(2); let sources = 0;
@@ -53,25 +53,25 @@ story('shore/the-bogs-toads-stay-behind', {
     const M = shore(), [sx, , sz] = M.stage.start, l = Math.hypot(sx, sz), out = (d) => { const h = hear(sx * (1 - d / l), sz * (1 - d / l)); return { ...h, gust: 0.2 }; };
     // (each spot is held against itself with the toads hushed: how much water lies by it, and the wind, differ from one to the next)
     const steps = [0, 0.7, 0.95, 1.5].map(out), heard = await Promise.all(steps.map((h) => bed('shore', () => h, 20, TOADS))), hushed = await Promise.all(steps.map((h) => bed('shore', () => ({ ...h, calm: 0 }), 20, TOADS)));
-    const over = heard.map((b, i) => b.notes.map((v, k) => v / hushed[i].notes[k])), trill = over.map((o) => o.filter((v) => v > 1.75).length) /* (a hushed one still hears its neighbour, up to 1.5) */, there = over[0].every((v) => v > 2), fewer = String(trill) === '3,2,1,0', none = over[3].every((v) => v < 1.6), way = Array.from({ length: 31 }, (_, i) => out(i * 0.05).bog), evenly = way[0] > 0.95 && way[30] === 0 && way.every((v, i) => !i || (v <= way[i - 1] && way[i - 1] - v < 0.1));
+    const over = heard.map((b, i) => b.notes.map((v, k) => v / hushed[i].notes[k])), trill = over.map((o) => o.filter((v) => v > 1.6).length) /* (a hushed one still hears its neighbour, up to 1.5) */, there = over[0].every((v) => v > 2), fewer = String(trill) === '3,2,1,0', none = over[3].every((v) => v < 1.3), way = Array.from({ length: 31 }, (_, i) => out(i * 0.05).bog), evenly = way[0] > 0.95 && way[30] === 0 && way.every((v, i) => !i || (v <= way[i - 1] && way[i - 1] - v < 0.1));
     const drips = (b) => ONCE.shore.filter((e) => e.name.startsWith('last-')).every((e) => (b.bog > 0 ? e.when({ hears: b }) > 0 : e.when({ hears: b }) === 0)), behind = Math.sign(steps[0].bogSide) === Math.sign(sx);
     return ok(there && none && fewer && evenly && behind && drips(steps[0]) && drips(steps[3]), round({ there, none, trill, evenly, behind, bog: steps.map((h) => h.bog), over }));
   },
 });
 
-story('shore/its-bed-is-nearly-silent', {
-  about: 'Out on the sleeping salt there is less than two thirds of the sound there is in the bog or the jungle, and the wind that makes it dies almost away between its swells. The sleeper is a low note heard only by the hill. Each third that wakes adds to it. Nothing clips, it takes no more voices than the bog, and it plays no recordings of rooms.',
+story('shore/its-bed-breathes', {
+  about: 'Out on the sleeping salt there is no more sound than in the bog or the jungle, but it is never silent either, and it comes and goes: with the gusts, and with the far surf. Most of it can be heard on a phone. The sleeper is a low note heard only by the hill. Each third that wakes adds to it. Nothing clips, it takes no more voices than the bog, and it plays no recordings of rooms.',
   shore: true,
   setup() { fresh({ bubbles: false }); },
   async play() {
     const M = shore(), pan = { ...hear(...M.land.roads[0][60]), gust: 0.2 }, BOG = { water: 0.05, side: 0, calm: 1, gust: 0.2, rain: 0, sour: 0, sourSide: 0, gas: 0.5, wade: 0, her: 0.2, herSide: 0, breath: 0, deep: 0, sigh: 0 }, LOW = [[60, 1]];
     const [bog, jungle, open, far, hill, one, two, all, most] = await Promise.all([['mire', BOG], ['jungle', BOG], ['shore', { ...pan, her: 0, lap: 0 }], ['shore', { ...hear(1.9, 0), gust: 0.2, lap: 0, breath: 1 }], ['shore', { ...hear(0.4, 0), gust: 0.2, lap: 0, breath: 1 }],
-      ...[1, 2, 3].map((k) => ['shore', { ...pan, her: 0, lap: 0.4, awake: 1, woke: k / 3 }]), ['shore', { ...pan, her: 1, breath: 1, lap: 1, awake: 1, woke: 1, water: 1, rush: 1, gust: 1 }]].map(([act, h]) => bed(act, () => h, 24, LOW)));
-    const quiet = open.all < bog.all * 0.66 && open.all < jungle.all * 0.66 && open.all > 0.0008, dies = Math.min(...open.loud.slice(2)) < Math.max(...open.loud) * 0.35, sleeper = hill.notes[0] > far.notes[0] * 4, adds = open.all < one.all && one.all < two.all && two.all < all.all;
+      ...[1, 2, 3].map((k) => ['shore', { ...pan, her: 0, lap: 0.4, awake: 1, woke: k / 3 }]), ['shore', { ...pan, her: 1, breath: 1, lap: 1, awake: 1, woke: 1, water: 1, rush: 1, gust: 1 }]].map(([act, h]) => bed(act, () => h, 24, LOW))), blown = await bed('shore', (t) => ({ ...pan, her: 0, lap: 0, gust: 0.5 - 0.5 * Math.cos(t / 12 * Math.PI) }), 24, [[2600, 0.7]]);
+    const quiet = open.all < bog.all * 1.05 && open.all < jungle.all && Math.min(...open.loud.slice(2)) > 0.003, dies = Math.max(...blown.loud.slice(9, 16)) > Math.min(...blown.loud.slice(2)) * 2.5 && blown.notes[0] > blown.all * 0.35, sleeper = hill.notes[0] > far.notes[0] * 4, adds = open.all < one.all && one.all < two.all && two.all < all.all;
     const c = new OfflineAudioContext(1, 128, RATE), A = new Ambience(c, c.destination), S = { ...ROOM, act: 'shore', hears: pan }; let rooms = 0; stub(sfx, 'roomDetail', () => { rooms++; });
     A.update(0, S, HERE); A.detailAt = -1; A.update(0, S, HERE); const plays = A.layers.length; for (let i = 0; i < 40; i++) A.update(0.1, S, HERE, true);
     return ok(quiet && dies && sleeper && adds && most.peak < 0.35 && open.sources <= bog.sources && rooms === 0 && plays > 0 && !A.layers.length,
-      round({ quiet, dies, sleeper, adds, bog: bog.all, jungle: jungle.all, open: open.all, hill: [far.notes[0], hill.notes[0]], thirds: [one.all, two.all, all.all], peak: most.peak, sources: [open.sources, bog.sources], rooms, muted: A.layers.length }));
+      round({ quiet, dies, sleeper, adds, bog: bog.all, jungle: jungle.all, open: open.all, blown: blown.loud, high: blown.notes[0], hill: [far.notes[0], hill.notes[0]], thirds: [one.all, two.all, all.all], peak: most.peak, sources: [open.sources, bog.sources], rooms, muted: A.layers.length }));
   },
 });
 
@@ -102,7 +102,7 @@ story('shore/each-small-sound-is-heard-where-it-is', {
     plays.forEach(([what, d, hard], i) => c.suspend(i * T).then(() => { bus.emit('shore_sound', { what, pos: to(d), hard }); const n = A.fired.length; bus.emit('shore_sound', { what, pos: to(d), hard }); twice += A.fired.length - n; c.resume(); }));
     const s = await c.startRendering(), got = plays.map(([what, d, hard], i) => { let peak = 0, end = 0; const [l, r] = [0, 1].map((k) => { const q = s.getChannelData(k).subarray(i * T * 24000, (i + 1) * T * 24000); for (let j = 0; j < q.length; j++) { const v = Math.abs(q[j]); peak = Math.max(peak, v); if (v > 3e-4) end = Math.max(end, j / 24000); } return level(q, 0, q.length); }); return { what, d, hard, peak, end, l, r }; });
     const known = got.slice(0, WHATS.length), [soft, hit, left, far, past, no, not] = got.slice(WHATS.length), heard = known.every((g) => g.peak > 0.0025 && g.r > g.l * 1.1 && g.end < T - 0.2);
-    const { preview, sfx: own } = await import('../sfx.js?shore=1'), oc = new OfflineAudioContext(1, RATE, RATE), at = preview(oc, oc.destination); at.when(0); own.hurt(); const hurt = (await oc.startRendering()).getChannelData(0).reduce((a, v) => Math.max(a, Math.abs(v)), 0) / 0.55;   // (through the master, which these are not)
+    const hurt = await loudestHurt();
     const spots = left.l > left.r * 1.1 && far.l < left.l * 0.6 && far.peak > 0 && past.peak === 0 && no.peak === 0 && not.peak === 0, bigger = Math.hypot(hit.l, hit.r) > Math.hypot(soft.l, soft.r) * 1.3;
     const takes = {}; for (const w of WHATS) stub(SOUNDS[w], 'play', (c_, out, t, n, hard, take) => { (takes[w] ||= []).push(take); }); for (let k = 0; k < 8; k++) for (const w of WHATS) { A.stirred = {}; A.ringing = []; bus.emit('shore_sound', { what: w, pos: P, hard: 0.5 }); }
     const varied = WHATS.every((w) => takes[w].length === 8 && takes[w].every((v, k) => v < SOUNDS[w].takes && v !== takes[w][k - 1]));
@@ -145,7 +145,7 @@ story('shore/each-place-has-a-bed-of-its-own', {
 });
 
 story('shore/from-one-place-to-the-next', {
-  about: 'Walking right round the shore, past the spring, the reef, the pools, the crater and the dunes, nothing begins or ends at a line: what the jelly hears changes little in any 5 cm. What is out of hearing is put away, so there are never more voices going than in the bog, and few on the open salt.',
+  about: 'Walking right round the shore, past the spring, the reef, the pools, the crater and the dunes, nothing begins or ends at a line: what the jelly hears changes little in any 5 cm. What is out of hearing is put away, so there are never more voices going than in the bog, and no more than twelve on the open salt.',
   shore: true,
   setup() { fresh({ bubbles: false }); shore().sleep(); },
   async play() {
@@ -159,7 +159,7 @@ story('shore/from-one-place-to-the-next', {
     now(0); for (let i = 1; i < 598; i++) c.suspend(i * 0.1).then(() => { now(i); c.resume(); });
     // (water lapping at one pond, stood beside, goes up by 3 in half a second of itself)
     const s = (await c.startRendering()).getChannelData(0), at = Array.from({ length: 119 }, (_, i) => level(s, i * RATE / 2, (i + 1) * RATE / 2)), leap = Math.max(...at.slice(5).map((v, i) => Math.max(v, 0.001) / Math.max(at[i + 4], 0.001)));
-    return ok(keys.every((k) => most[k] < 0.12) && met && sided && Math.max(...live) <= 32 && live.at(-1) <= 6 && leap < 3, round({ most, met, sided, voices: [Math.max(...live), live.at(-1)], leap }));
+    return ok(keys.every((k) => most[k] < 0.12) && met && sided && Math.max(...live) <= 32 && live.at(-1) <= 12 && leap < 3, round({ most, met, sided, voices: [Math.max(...live), live.at(-1)], leap }));
   },
 });
 
@@ -219,6 +219,86 @@ story('shore/no-sound-no-work', {
     const { state } = audio().ctx, muted = all(); setMuted(false);
     Object.assign(S.outlet(), { stirred: {}, ringing: [] }); const on = all();      // (as if none had been heard: one a story just before this made would wait its gap out)
     return ok(locked === 0 && muted === 0 && state === 'running' && on >= 20, { locked, state, muted, on });
+  },
+});
+
+story('shore/it-is-alive-from-the-first-seconds', {
+  about: 'With every river asleep, something small is heard near by within the first few seconds of a night, and in its first minute there are crabs, drips, wings and calls. A call far off is answered from the other side of the shore. The more of the shore has woken, the more there are to answer. With a bug close by they go on, only fewer. Nothing in it needs the low notes a phone has not got.',
+  shore: true,
+  setup() { fresh({ bubbles: false }); },
+  async play() {
+    const pan = { ...hear(...shore().land.roads[0][60]), gust: 0.3 }, nights = [1, 2, 3, 4];
+    // a minute of the small sounds of the bed alone: what was made, and when. (Its rolls begin again whenever its noise is made, so these nights share one noise, and each begins further on in them)
+    let shared = null; const minute = (h) => { let t = 0; const c = new OfflineAudioContext(2, 128, RATE), A = new Ambience(new Proxy(c, { get: (o, k) => (k === 'currentTime' ? t : typeof o[k] === 'function' ? o[k].bind(o) : o[k]) }), c.destination), made = []; A.noise = shared ||= A.makeNoise(); for (let i = 40 * Math.random(); i > 0; i--) { A.setAct(4); A.setAct(0); } A.once = (e, l, k) => { made.push({ name: e.name, t, k }); return true; }; A.update(0, { ...ROOM, act: 'shore', hears: h }, HERE); for (const L of A.layers) L.listen = null; for (; t < 60; t += 0.1) A.update(0.1, { ...ROOM, act: 'shore', hears: h }, HERE); return made; };
+    const quiet = nights.map(() => minute(pan)), scared = nights.map(() => minute({ ...pan, calm: 0 })), n = (all, name) => all.map((m) => m.filter((e) => e.name === name).length), KINDS = ['crab-shuffle', 'brine-drip', 'wings-by', 'shore-call'];
+    const first = quiet.map((m) => m[0].t), soon = first.every((t) => t < 5), all = KINDS.every((k) => n(quiet, k).every((v) => v > 0)) && n(quiet, 'brine-plop').some((v) => v > 0), sum = (a) => a.reduce((s, v) => s + v, 0), goOn = sum(scared.map((m) => m.length)) > sum(quiet.map((m) => m.length)) * 0.4 && sum(scared.map((m) => m.length)) < sum(quiet.map((m) => m.length));
+    // 200 calls as each third wakes: how many voices there are to one, and does the next always come from the other side? (a voice far off is three sides one after another: its own, and two echoes)
+    const call = ONCE.shore.find((q) => q.name === 'shore-call'), talk = [0, 1 / 3, 2 / 3, 1].map((woke) => { const c = new OfflineAudioContext(2, 128, RATE), real = c.createStereoPanner.bind(c); let made = [], n = 0, across = true; c.createStereoPanner = () => { const p = real(); made.push(p); return p; };
+      for (let i = 0; i < 200; i++) { made = []; call.play(c, c.destination, 0, null, 0, { hears: { ...pan, woke } }); const own = made.filter((p, j) => j % 3 === 0).map((p) => p.pan.value); n += own.length; across &&= own.every((v, j) => Math.abs(v) > 0.4 && (!j || v * own[j - 1] < 0)); } return { voices: n / 200, across }; });
+    const answered = talk.every((q) => q.across) && talk[0].voices > 1.4 && talk[0].voices < 2.1, more = talk.every((q, i) => !i || q.voices > talk[i - 1].voices + 0.2) && talk[3].voices > talk[0].voices * 1.6;
+    // and twelve of them as they are heard: how much of it is over 400 Hz?
+    const c = new OfflineAudioContext(4, RATE * 8 * 12, RATE), A = new Ambience(c, c.destination), all_ = c.createChannelMerger(4), split = c.createChannelSplitter(2), top = c.createBiquadFilter(), hi = c.createChannelSplitter(2); top.type = 'highpass'; top.frequency.value = 400;
+    A.bus.gain.value = 1; A.bus.disconnect(); A.bus.connect(split); A.bus.connect(top).connect(hi); [0, 1].forEach((i) => { split.connect(all_, i, i); hi.connect(all_, i, i + 2); }); all_.connect(c.destination); const go = () => A.once(call, HERE, 1, { hears: { ...pan, woke: 0 } }); go(); for (let i = 1; i < 12; i++) c.suspend(i * 8).then(() => { go(); c.resume(); });
+    const s = await c.startRendering(), pow = (a, b) => level(s.getChannelData(a), 0, s.length) ** 2 + level(s.getChannelData(b), 0, s.length) ** 2, low = pow(0, 1), phone = pow(2, 3) / low;
+    return ok(soon && all && goOn && answered && more && low > 1e-8 && phone > 0.5, round({ soon, all, goOn, answered, more, phone, first, kinds: KINDS.map((k) => n(quiet, k)), scared: scared.map((m) => m.length), quiet: quiet.map((m) => m.length), talk }));
+  },
+});
+
+story('shore/what-goes-by-is-heard-going-by', {
+  about: 'A flock, a gust\'s front, a light under the salt and a great shadow each come from the side they are on and go off to the other. All of what the shore\'s animals and air ask for can be heard on a phone\'s speaker, none is louder than a hit on the jelly, and the great one\'s call is long, and swells up softly.',
+  shore: true,
+  setup() { fresh({ bubbles: false, elites: false }); step(2); },
+  async play() {
+    const P = G().player.position, e = G().tpc.camera.matrixWorld.elements, to = (d) => ({ x: P.x + e[0] * d, y: P.y, z: P.z + e[2] * d }), T = 9, S = part(), M = shore(), by = ['flock-pass', 'under-pass', 'great-shadow'], rest = ['flock-rise', 'scuttle-run', 'scuttle-wave', 'gust-over', 'great-call'], plays = [...by.map((w) => [w, 0.8]), ...by.map((w) => [w, -0.8]), ...rest.map((w) => [w, 0.4])];
+    const c = new OfflineAudioContext(4, RATE * T * plays.length, RATE), A = outlet(c, c.destination), all = c.createChannelMerger(4), split = c.createChannelSplitter(2), a = c.createBiquadFilter(), b = c.createBiquadFilter(), top = c.createChannelSplitter(2); for (const f of [a, b]) { f.type = 'highpass'; f.frequency.value = 400; f.Q.value = -3; }
+    A.bus.disconnect(); A.bus.connect(split); A.bus.connect(a).connect(b).connect(top); [0, 1].forEach((i) => { split.connect(all, i, i); top.connect(all, i, i + 2); }); all.connect(c.destination); stub(S, 'outlet', () => A);
+    plays.forEach(([what, d], i) => c.suspend(i * T).then(() => { S.calm(); bus.emit('shore_sound', { what, pos: to(d), hard: 0.6 }); c.resume(); })); const s = await c.startRendering(); S.calm();
+    const got = plays.map(([what, d], i) => { const from = i * T * RATE, of = (k, u, v) => level(s.getChannelData(k), Math.floor(from + u * RATE), Math.floor(from + v * RATE)), loud = Array.from({ length: T * 20 }, (_, j) => Math.hypot(of(0, j / 20, (j + 1) / 20), of(1, j / 20, (j + 1) / 20))), most = Math.max(...loud), start = loud.findIndex((v) => v > most * 0.1) / 20, end = loud.findLastIndex((v) => v > most * 0.1) / 20, third = (end - start) / 3, lean = (u) => of(1, u, u + third) / of(0, u, u + third); let peak = 0; for (const k of [0, 1]) for (const v of s.getChannelData(k).subarray(from, from + T * RATE)) peak = Math.max(peak, Math.abs(v)); return { what, d, peak, end: end - start, best: loud.indexOf(most) / 20 - start, first: lean(start), last: lean(end - third), phone: ((of(2, 0, T) ** 2 + of(3, 0, T) ** 2) / (of(0, 0, T) ** 2 + of(1, 0, T) ** 2)) }; });
+    const passes = got.slice(0, 3).every((g) => g.first > 1.3 && g.last < 0.77) && got.slice(3, 6).every((g) => g.first < 0.77 && g.last > 1.3), phone = got.every((g) => g.peak > 0.004 && g.phone > 0.25), hurt = await loudestHurt(), low = got.every((g) => g.peak <= hurt), call = got.at(-1), gentle = call.end > 2.4 && call.best > 0.35;
+    // (a gust comes from where the wind does, wherever it was said to be)
+    const asked = spy(A, 'once'); A.stirred = {}; A.ringing = []; bus.emit('shore_sound', { what: 'gust-over', pos: P, hard: 0.5 }); const [x, , z] = asked[0][0].at, blows = (x - P.x) * M.wind.x + (z - P.z) * M.wind.z < -0.9;
+    return ok(passes && phone && low && gentle && blows, round({ passes, phone, low, gentle, blows, hurt, got }));
+  },
+});
+
+// the loudest a hit on the jelly gets (through the master, which the shore's own sounds here are not)
+async function loudestHurt() { const { preview, sfx: own } = await import('../sfx.js?shore=1'), oc = new OfflineAudioContext(1, RATE, RATE), at = preview(oc, oc.destination); at.when(0); own.hurt(); return (await oc.startRendering()).getChannelData(0).reduce((a, v) => Math.max(a, Math.abs(v)), 0) / 0.55; }
+
+// one layer of the shore's bed by itself, hearing the same all the while
+async function lone(i, h, secs) {
+  const c = new OfflineAudioContext(1, RATE * secs, RATE), A = new Ambience(c, c.destination), L = BEDS.shore[i](c, c.destination, A.noise = A.makeNoise()), now = (t) => L.listen(HERE, t, null, h);
+  now(0); for (let t = 0.25; t < secs; t += 0.25) c.suspend(t).then(() => { now(t); c.resume(); }); return (await c.startRendering()).getChannelData(0);
+}
+
+story('shore/small-things-hold-still-for-a-great-shadow', {
+  about: 'While something great goes over, the crickets, the ticking salt and everything small are hushed, and then begin again; the wind and the jelly\'s own steps go on. Nothing of it is left when the jelly is put somewhere else.',
+  shore: true,
+  setup() { fresh({ bubbles: false, elites: false }); step(2); },
+  async play() {
+    const pan = { ...hear(...shore().land.roads[0][60]), gust: 0, lap: 0, her: 0, bog: 0, crystals: 0, pools: 0, reef: 0 }, S = part(), P = G().player.position;
+    const M = mood(), at = (from, to) => { for (let t = from; t < to; t += 0.1) M.tick(0.1, { hears: pan, intensity: 0 }, t); return M.hush; }, may = (w, t) => M.lets(w, t, 0.5), before = may('scuttle-run', 0) && may('great-shadow', 0), under = at(0, 1.5), held = !may('scuttle-run', 1.5) && !may('shell-tap', 1.5) && may('salt-step', 1.5) && may('great-call', 1.5), after = at(1.5, 9), again = may('scuttle-run', 9);
+    // each layer alone, with and without: which are gone, and which go on? (the wind, the surf and the water at the edge are the first, sixth and seventh)
+    const kept = []; for (const i of BEDS.shore.keys()) { const [free, hush] = await Promise.all([0, 1].map((k) => lone(i, { ...pan, calm: 1, wide: 1, hush: k }, 16))), l = level(free, RATE, free.length); if (l > 1e-5) kept.push([i, level(hush, RATE, hush.length) / l]); }
+    const gone = kept.filter(([, k]) => k < 0.05).map(([i]) => i), quiet = gone.length >= 4 && [0, 5, 6].every((i) => kept.some(([q, k]) => q === i && k > 0.9));
+    // and through the shore itself: asked for, then hushed, then not
+    const c = new OfflineAudioContext(1, RATE, RATE), A = outlet(c, c.destination); stub(S, 'outlet', () => A); bus.emit('shore_sound', { what: 'great-shadow', pos: P, hard: 0.5 }); step(60); const told = shore().heard.hush, n = A.fired.length; bus.emit('shore_sound', { what: 'scuttle-run', pos: P, hard: 0.5 }); const none = A.fired.length === n; bus.emit('shore_sound', { what: 'salt-land', pos: P, hard: 0.5 }); const own = A.fired.at(-1).name === 'salt-land';
+    S.reset(); bus.emit('shore_sound', { what: 'scuttle-run', pos: P, hard: 0.5 }); const clear = A.fired.at(-1).name === 'scuttle-run' && shore().heard.hush === 0;
+    return ok(before && under > 0.95 && held && after < 0.1 && again && quiet && told > 0.9 && none && own && clear, round({ before, under, held, after, again, gone, kept, told, none, own, clear }));
+  },
+});
+
+story('shore/it-draws-in-but-never-away', {
+  about: 'As bugs close in, the shore\'s bed steps back and narrows at once; when they are gone it opens again slowly. In the thick of a fight a fifth of it or more is still there, and it is never louder than in the quiet. No layer of it comes round the same.',
+  shore: true,
+  setup() { fresh({ bubbles: false }); },
+  async play() {
+    const pan = { ...hear(...shore().land.roads[0][60]), gust: 0.4, lap: 0.6, bog: 0 }, fight = { ...ROOM, intensity: 0.7 }, M = mood(), go = (s, secs) => { for (let t = 0; t < secs; t += 0.1) M.tick(0.1, s, t); return M.wide; };
+    const start = go({ hears: pan, intensity: 0.1 }, 5), near = go({ hears: { ...pan, calm: 0 }, intensity: 0.7 }, 2.5), soon = go({ hears: pan, intensity: 0.1 }, 1), later = go({ hears: pan, intensity: 0.1 }, 9);
+    const [open, close] = await Promise.all([{ ...pan, calm: 1, wide: 1 }, { ...pan, calm: 0, wide: 0 }].map((h) => bed('shore', () => h, 24))), left = close.all * ambienceLevel(fight) / open.all;
+    // each layer alone for 50 s: is its loudness, a fiftieth of a second at a time, ever the same again 3 to 25 s on? (a held note, whose loudness hardly moves from one step to the next, has nothing to come round)
+    const like = async (i) => { const d = await lone(i, { ...pan, calm: 1, wide: 1, hush: 0 }, 50), e = Array.from({ length: 2400 }, (_, k) => level(d, 32000 + k * 320, 32000 + (k + 1) * 320)), m = e.reduce((a, v) => a + v, 0) / e.length; let own = 0, moves = 0, most = 0; e.forEach((v, k) => { own += (v - m) ** 2; if (k) moves += (v - e[k - 1]) ** 2; }); if (own < 1e-9) return null; if (Math.sqrt(moves / e.length) < m * 0.06) return 'held'; for (let lag = 150; lag < 1250; lag++) { let q = 0; for (let k = 0; k + lag < 2400; k++) q += (e[k] - m) * (e[k + lag] - m); most = Math.max(most, q / own * 2400 / (2400 - lag)); } return most; };
+    const same = []; for (const i of BEDS.shore.keys()) same.push(await like(i));
+    return ok(start > 0.95 && near < 0.2 && soon < 0.6 && later > 0.9 && left > 0.2 && left < 0.8 && same.every((v) => typeof v !== 'number' || v < 0.9) && same.filter((v) => typeof v === 'number').length >= 8 && same.filter((v) => v === 'held').length <= 1, round({ start, near, soon, later, left, open: open.all, close: close.all, same }));
   },
 });
 
