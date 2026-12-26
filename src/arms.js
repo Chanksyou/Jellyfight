@@ -24,6 +24,8 @@ function bendShader(bend) {
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nuniform vec3 armBend[5];\nattribute float armDepth;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat armF = armDepth * 4.0;\nfor (int k = 0; k < 5; k++) transformed += armBend[k] * max(0.0, 1.0 - abs(armF - float(k)));');
+    // (an arm coloured point by point glows in those colours too: wild-limbs.js)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_COLOR\ntotalEmissiveRadiance *= vColor.rgb;\n#endif');
   };
 }
 

@@ -15,6 +15,8 @@
 import * as THREE from 'three';
 import { LOOK } from './look.js';
 import { stepChain } from './chain.js';
+import { juice } from './juice.js';
+import { tentacleStyles } from './wild-limbs.js';
 
 const SEG = 20;           // rings along a tentacle (and points in its chain)
 const RAD = 8;            // vertices around a ring
@@ -47,12 +49,14 @@ const STYLES = {
   curly: { bead: 1, wide: 1, thin: 1, twist: 0 },
   beaded: { bead: 2.1, wide: 1, thin: 1, twist: 0 },
   ribbon: { bead: 1, wide: 2.6, thin: 0.3, twist: Math.PI * 3 },
+  ...tentacleStyles,   // the new world's: more rings, and lines of their own in the shader (wild-limbs.js)
 };
 
 // One static BufferGeometry holding all `count` tentacle tubes. Per-vertex `aTentacle` carries
 // (tentacleIdx, ringIdx, angleRad) so the vertex shader can skin every ring from uChainTex.
-function mergedTubeGeometry(count) {
-  const perTent = (SEG + 1) * RAD;
+// `sub`: rings to each link of the chain (ringIdx then falls between two of its points).
+function mergedTubeGeometry(count, sub = 1) {
+  const rings = SEG * sub, perTent = (rings + 1) * RAD;
   const totalVerts = count * perTent;
   const g = new THREE.BufferGeometry();
   const pos = new Float32Array(totalVerts * 3);
@@ -61,15 +65,15 @@ function mergedTubeGeometry(count) {
   const idx = [];
   for (let tid = 0; tid < count; tid++) {
     const base = tid * perTent;
-    for (let j = 0; j <= SEG; j++) {
+    for (let j = 0; j <= rings; j++) {
       for (let k = 0; k < RAD; k++) {
         const vi = (base + j * RAD + k) * 3;
         att[vi] = tid;
-        att[vi + 1] = j;
+        att[vi + 1] = j / sub;
         att[vi + 2] = (k / RAD) * Math.PI * 2;
       }
     }
-    for (let j = 0; j < SEG; j++) {
+    for (let j = 0; j < rings; j++) {
       for (let k = 0; k < RAD; k++) {
         const a = base + j * RAD + k, b = base + j * RAD + ((k + 1) % RAD), c = a + RAD, d = b + RAD;
         idx.push(a, b, c, b, d, c);
@@ -117,7 +121,7 @@ if (tNLenSq > 1e-5) {
   tN = normalize(cross(tTan, tRef));
 }
 vec3 tB = cross(tTan, tN);
-float tAng = aTentacle.z + (float(tJ) / ${SEG}.0) * uStyle.z;
+float tAng = aTentacle.z + (aTentacle.y / ${SEG}.0) * uStyle.z;
 float tC = cos(tAng);
 float tS = sin(tAng);
 float tR = tCur.w;
@@ -137,20 +141,44 @@ vec4 tGlow = uTentacleGlow[clamp(int(vTentacleId + 0.5), 0, ${MAX_TENTACLES - 1}
 totalEmissiveRadiance = mix(totalEmissiveRadiance, tGlow.rgb, tGlow.a);
 `;
 
-function patchTubeMaterial(mat, uniforms) {
-  mat.customProgramCacheKey = () => 'gpuTentacles';
+// The same with a new world style's own lines in it (what they may use: wild-limbs.js), its rings on a smooth curve
+// through the chain's points
+const styledVertex = (st) => TUBE_VERT_NORMAL
+  .replace(/int tJ = [^]*?vec3 tTan = [^;]*;/, `int tJ = min(${SEG - 1}, int(aTentacle.y));
+float tF = aTentacle.y - float(tJ);
+vec4 tA = texelFetch(uChainTex, ivec2(tJ, tId), 0), tD = texelFetch(uChainTex, ivec2(tJ + 1, tId), 0), tCur = mix(tA, tD, tF);
+vec3 tM0 = 0.5 * (tD.xyz - texelFetch(uChainTex, ivec2(max(0, tJ - 1), tId), 0).xyz), tM1 = 0.5 * (texelFetch(uChainTex, ivec2(min(${SEG}, tJ + 2), tId), 0).xyz - tA.xyz);
+vec3 tC1 = 3.0 * (tD.xyz - tA.xyz) - 2.0 * tM0 - tM1, tC2 = 2.0 * (tA.xyz - tD.xyz) + tM0 + tM1;
+tCur.xyz = tA.xyz + tF * (tM0 + tF * (tC1 + tF * tC2));
+vec3 tTan = tM0 + tF * (2.0 * tC1 + 3.0 * tF * tC2);`)
+  .replace(/float tAng = [^;]*;/, `float tTurn = aTentacle.y / ${SEG}.0 * uStyle.z, tAng = aTentacle.z;
+tN = tN * cos(tTurn) + tB * sin(tTurn);
+tB = cross(tTan, tN);   // (the whole ring turns)`)
+  .replace(/vec3 tPos = [^;]*;/, `float tWide = uStyle.x, tThin = uStyle.y, tPush = 0.0;
+${st.vertex || ''}
+float tHit = uTentacleGlow[min(tId, ${MAX_TENTACLES - 1})].a;   // (it strikes as round as a plain one)
+tWide = mix(tWide, 1.0, tHit); tThin = mix(tThin, 1.0, tHit); tPush *= 1.0 - tHit;
+vec3 tPos = tCur.xyz + tN * (tC * tR * tWide) + tB * (tR * (tS * tThin + tPush));
+vLimb = vec2(aTentacle.y / ${SEG}.0, cos(aTentacle.z));`)
+  .replace('objectNormal = tN * tC + tB * tS;', 'objectNormal = normalize(tN * (tC * tThin) + tB * (tS * tWide));');
+
+function patchTubeMaterial(mat, uniforms, style) {
+  const st = STYLES[style], own = st.fragment ? 'varying vec2 vLimb;\n' : '';
+  mat.customProgramCacheKey = () => 'gpuTentacles' + (own && style);
+  if (st.clear) mat.transparent = true;
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uChainTex = uniforms.uChainTex;
     shader.uniforms.uStyle = uniforms.uStyle;
     shader.uniforms.uFloorPlane = uniforms.uFloorPlane;
     shader.uniforms.uTentacleGlow = uniforms.uTentacleGlow;
+    if (own) { shader.uniforms.uLimbT = uniforms.uLimbT; shader.uniforms.uLimbTip = uniforms.uLimbTip; }
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\n' + TUBE_VERT_COMMON)
-      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + TUBE_VERT_NORMAL)
+      .replace('#include <common>', '#include <common>\n' + (own && own + `uniform vec4 uTentacleGlow[${MAX_TENTACLES}];\n`) + TUBE_VERT_COMMON)
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + (own ? styledVertex(st) : TUBE_VERT_NORMAL))
       .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = tPos;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + GLOW_FRAG_COMMON)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + GLOW_FRAG_EMISSIVE);
+      .replace('#include <common>', '#include <common>\n' + (own && own + 'uniform float uLimbT; uniform vec3 uLimbTip;\n') + GLOW_FRAG_COMMON)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + (st.fragment || '') + GLOW_FRAG_EMISSIVE + (st.clear ? 'diffuseColor.a = mix(diffuseColor.a, 1.0, tGlow.a);\n' : ''));
   };
 }
 
@@ -216,12 +244,13 @@ export class TentacleRig {
       uStyle: { value: new THREE.Vector3(st.wide, st.thin, st.twist) },
       uFloorPlane: { value: new THREE.Vector3(-1e6, 0, 0) },
       uTentacleGlow: { value: this.glows },
+      uLimbT: { value: 0 }, uLimbTip: { value: (opts.tipMaterial || opts.material).emissive },   // (a new world style's clock and second colour)
     };
 
     const hasOwnTip = !!opts.tipMaterial && opts.tipMaterial !== opts.material;
     this.tubeMat = opts.material.clone();
-    patchTubeMaterial(this.tubeMat, this.uniforms);
-    this.tubeMesh = new THREE.Mesh(mergedTubeGeometry(opts.count), this.tubeMat);
+    patchTubeMaterial(this.tubeMat, this.uniforms, this.style);
+    this.tubeMesh = new THREE.Mesh(mergedTubeGeometry(opts.count, st.rings), this.tubeMat);
     this.tubeMesh.frustumCulled = false;
 
     this.tipMat = (hasOwnTip ? opts.tipMaterial : opts.material).clone();
@@ -294,7 +323,7 @@ export class TentacleRig {
   // boxes and style-shape checks reflect straight/curly/beaded/ribbon without per-frame CPU writes.
   _bakeRestGeometry() {
     const pos = this.tubeMesh.geometry.attributes.position, nor = this.tubeMesh.geometry.attributes.normal;
-    const PA = pos.array, NA = nor.array, st = STYLES[this.style], perTent = (SEG + 1) * RAD;
+    const PA = pos.array, NA = nor.array, st = STYLES[this.style], sub = st.rings || 1, perTent = (SEG * sub + 1) * RAD;
     for (let tid = 0; tid < this.list.length; tid++) {
       const T = this.list[tid], P = T.pts;
       const side = _b.set(T.out.z, 0, -T.out.x);
@@ -310,19 +339,20 @@ export class TentacleRig {
         if (p.y < 0.015) p.y = 0.015;
       }
       const base = tid * perTent;
-      for (let j = 0; j <= SEG; j++) {
+      for (let J = 0; J <= SEG * sub; J++) {
+        const j = Math.floor(J / sub), f = J / sub - j;
         _t.copy(P[Math.min(SEG, j + 1)]).sub(P[Math.max(0, j - 1)]);
         if (_t.lengthSq() < 1e-10) _t.set(0, -1, 0);
         _t.normalize();
-        if (j === 0) _n.crossVectors(_t, Math.abs(_t.z) < 0.9 ? Z : X).normalize();
+        if (J === 0) _n.crossVectors(_t, Math.abs(_t.z) < 0.9 ? Z : X).normalize();
         else _n.addScaledVector(_t, -_n.dot(_t)).normalize();
         _b.crossVectors(_t, _n);
-        const s = j / SEG, r = this.thick * TAPER[j] * (j % 3 === 1 ? st.bead : 1);
-        const tw = s * st.twist, tc = Math.cos(tw), ts = Math.sin(tw), Q = P[j];
+        const s = J / sub / SEG, r = this.thick * TAPER[j] * (j % 3 === 1 ? st.bead : 1);
+        const tw = s * st.twist, tc = Math.cos(tw), ts = Math.sin(tw), Q = f ? _v.copy(P[j]).lerp(P[j + 1], f) : P[j];
         const nX = _n.x, nY = _n.y, nZ = _n.z, bX = _b.x, bY = _b.y, bZ = _b.z, rw = r * st.wide, rt = r * st.thin;
         for (let k = 0; k < RAD; k++) {
           const c = COS[k] * tc - SIN[k] * ts, sn = SIN[k] * tc + COS[k] * ts;
-          const idx = (base + j * RAD + k) * 3;
+          const idx = (base + J * RAD + k) * 3;
           PA[idx] = Q.x + (nX * c * rw + bX * sn * rt);
           PA[idx + 1] = Q.y + (nY * c * rw + bY * sn * rt);
           PA[idx + 2] = Q.z + (nZ * c * rw + bZ * sn * rt);
@@ -358,8 +388,9 @@ export class TentacleRig {
   update(dt, state) {
     this.work = 0;
     const rest = state.rest;           // the rest pose (character.js restPose): no clock-driven ripple or flutter
-    if (rest) { this.t = 0; this.fresh = true; }
+    if (rest) { this.t = this.uniforms.uLimbT.value = 0; this.fresh = true; }
     this.t += dt;
+    if (!juice.calm) this.uniforms.uLimbT.value += dt;   // (Reduce effects: the lights hold still)
     const L = this.length * (this.barbed ? this.barbLength : 1), contract = state.contract, rim = state.rim || NO_RIM;
     const fall = THREE.MathUtils.clamp(-state.vy * 3, 0, 1);          // falling: stream upward
     const rise = THREE.MathUtils.clamp(state.vy * 3, 0, 1);           // jumping: trail straight down
