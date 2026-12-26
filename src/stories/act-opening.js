@@ -3,13 +3,15 @@ import * as THREE from 'three';
 import { G, fresh, ok, step, story, stub } from './kit.js';
 import { juice } from '../juice.js';
 
+// The clicks and presses in here would start the page's sound, and the stories after these would keep time by it: no sound to start
+const silent = () => { fresh(); for (const name of ['AudioContext', 'webkitAudioContext']) stub(window, name, undefined); };
 const begin = () => { const { run, menus, GAME } = G(); menus.close(); run.start(); run.startPicked = false; GAME.step(1 / 60); };
 
 const opens = (world) => {
   story(`${world}/opens-with-a-flight-and-a-walk-in`, {
     about: "A run opens with the camera hovering in over the land, clear of the ground, rock and branches, and coming round without a jump to the play camera's own view, in 3 seconds at most. The jelly walks in from the edge meanwhile, for the last second or so, to where the run starts. The night's clock and everything else wait, and the HUD is hidden. A key or a touch hurries it, and is no hop after it. The opening pick comes after it, once, and a second tap to hurry it takes no card. The pause menu holds it, and so does Change your look, with the HUD still hidden.",
     [world]: true,
-    setup() { fresh(); },
+    setup() { silent(); },
     play() {
       const { run, player, menus, hud, APT, mainMenu } = G(), J = APT.jungle, O = J.opening, C = APT.camera, P = player.position, S = run.stage.start, was = new THREE.Vector3(), look = new THREE.Vector3(), looked = new THREE.Vector3();
       const branches = []; J.root.traverse((o) => { if (o.userData.branches) branches.push(o.geometry.attributes.position.array); });
@@ -23,8 +25,7 @@ const opens = (world) => {
           if (n % 6 === 0) for (const p of branches) for (let i = 0; i < p.length; i += 3) near = Math.min(near, Math.hypot(p[i] - was.x, p[i + 1] - was.y, p[i + 2] - was.z));
         };
         for (; n < 400 && O.on; n++) {
-          if (hurry && n === 20) { dispatchEvent(new PointerEvent('pointerdown')); G().input.jumpQueued = true; }   // (a key would start the page's sound too, and the stories after this one would keep time by it)
-         
+          if (hurry && n === 20) { dispatchEvent(new PointerEvent('pointerdown')); G().input.jumpQueued = true; }
           step(1); seen(); if (O.on) { hidden &&= hud.el.hidden; early ||= menus.open; }
           walked += (P.x - x) * -S[0] / Math.hypot(S[0], S[2]) + (P.z - z) * -S[2] / Math.hypot(S[0], S[2]); x = P.x; z = P.z; sunk = Math.max(sunk, Math.abs(P.y - J.land.at(P.x, P.z)));
         }
@@ -45,7 +46,7 @@ const opens = (world) => {
   story(`${world}/reduce-effects-opens-without-the-flight`, {
     about: "With Reduce effects on the view is the play camera's from the first, and only the jelly walks in. So it is where nothing the camera could take is clear of the land.",
     [world]: true,
-    setup() { fresh(); },
+    setup() { silent(); },
     play() {
       const { player, menus, APT } = G(), O = APT.jungle.opening, C = APT.camera, P = player.position;
       const far = () => { begin(); menus.close(); let most = 0, n = 0; for (; n < 400 && O.on; n++) { step(1); most = Math.max(most, C.position.distanceTo(P)); } return { most, secs: n / 60 }; };
