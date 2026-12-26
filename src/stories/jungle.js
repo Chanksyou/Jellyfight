@@ -7,7 +7,7 @@ import { G, V, asPlayer, cameraOnHills, fresh, ok, sim, startCrane, startLamp, s
 import { bus } from '../events.js';
 import { LOOK } from '../look.js';
 import { readExperiments } from '../experiments.js';
-import { FOOTING, HALF, cliffs, cut, lost, makeLand } from '../jungle-land.js';
+import { FOOTING, HALF, cliffs, cut, lost, makeLand, PLAY } from '../jungle-land.js';
 import { SAVE_KEY, keepRun, keptRun } from '../stages.js';
 import { STAGE1 } from '../stage1.js';
 import { STAGE2 } from '../stage2.js';
@@ -621,6 +621,24 @@ story('jungle/a-phone-can-draw-it', {
     }
     const more = APT.renderer.info.programs.length - built;
     return ok(seen.every(([d, t, n]) => d <= 120 && t < 330000 && n > 400) && more === 0 && pours, { seen, more, pours });
+  },
+});
+
+story('jungle/the-far-grove-stands-past-the-edge', {
+  about: 'The far trees stand outside the land all the way round, and only the part of them in view is drawn: whichever way you look, no part in sight is left out, and never more than three quarters of them, or 9,000 triangles.',
+  jungle: true,
+  setup() { fresh(); },
+  play() {
+    const m = G().APT.scene.getObjectByName('the far grove'), g = m.geometry, P = g.attributes.position, ix = g.index, once = ix.count / 2, cam = new THREE.PerspectiveCamera(60, 844 / 390, 0.01, 50), v = V(0, 0, 0), seen = new Uint8Array(P.count);
+    let within = 0, most = 0, left = 0;
+    for (let i = 0; i < P.count; i++) if (Math.max(Math.abs(P.getX(i)), Math.abs(P.getZ(i))) < PLAY + 0.1 || !Number.isFinite(P.getY(i))) within++;
+    for (let k = 0; k < 24; k++) {
+      const a = k / 24 * Math.PI * 2; cam.position.set(1.5 * Math.cos(k), 1.4, 1.5 * Math.sin(k)); cam.lookAt(cam.position.x + Math.cos(a), 1.4 - (k % 3) * 0.3, cam.position.z + Math.sin(a)); cam.updateMatrixWorld(); m.userData.inView(cam);
+      const { start, count } = g.drawRange; seen.fill(0); for (let i = start; i < start + count; i++) seen[ix.getX(i)] = 1;
+      for (let i = 0; i < P.count; i++) if (!seen[i]) { v.fromBufferAttribute(P, i).project(cam); if (Math.abs(v.x) < 1 && Math.abs(v.y) < 1 && Math.abs(v.z) < 1) left++; }
+      most = Math.max(most, count / once);
+    }
+    return ok(!within && !left && most > 0.2 && most < 0.75 && most * once / 3 < 9000, { within, left, most, triangles: once / 3 });
   },
 });
 
