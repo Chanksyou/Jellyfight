@@ -1307,6 +1307,7 @@
   --shore-tide: #dcecff;         --shore-tide-light: 2.6;        /* the sea under the salt: its cold light in the cracks and the water it throws up; how bright that light is */
   --shore-bolt: #9db8ff;         /* the dry lightning: its sparks, the bolt, and the light it throws */
   --shore-thin: 0.88 0.8 0.45 0.6;   /* thin salt over a pocket of brine: how solid, how much of the sky is in it, how plain its bubbles are; how solid over living brine */
+  --shore-lively: 0.7;           /* how much of what lives on the shore is up and about while its rivers are still asleep: 0 none (it all waits for an Elite to fall), 1 all of it. The land, its plants and its water go on sleeping */
   --shore-bird-size: 0.45;       /* how big the Rosewades are, of a bird half a metre high (0.45: about 20 cm): how they stand, walk and keep apart goes by it (src/shore-birds.js). Bigger, and they are taken for something to fight */
   --shore-bird-ash: #8d8779;     --shore-bird-down: #aba391;     /* the Rosewades asleep: a dusty grey sand, one step darker than fed, and the pale edge of each feather (paler than the water they stand in: that is what they are seen by) */
   --shore-bird-pale: #d8cdb6;    --shore-bird-rich: #bcae97;     --shore-bird-ink: #1f2128;     /* fed: the pale dusty sand of its body, the duller sand at its wings' edge and legs, and the dark under the wings (a little paler than what is behind them, darker and duller than any bug: never pink, the corruption's, nor orange, a Warning's) */
