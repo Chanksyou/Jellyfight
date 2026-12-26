@@ -1269,7 +1269,7 @@ export class Elites {
     if (this.fx.low()) { n = Math.ceil(n * 0.7); size *= 1.12; }
     for (let i = 0; i < n; i++) {
       const a = i * 2.39996 + B.rand() * 0.15, d = Math.max(0, r - size * 0.4) * Math.sqrt((i + 0.5) / n), c = Math.cos(a), q = Math.sin(a), s = size * (0.75 + B.rand() * 0.5);   // (a sunflower's spread: no gaps)
-      p.set(at.x + c * d * 0.94, at.y + s * 0.3, at.z + q * d * 0.94);
+      p.set(at.x + c * d * 0.98, at.y + s * 0.3, at.z + q * d * 0.98);
       if (skip) {   // one that would cover the clear circle stands at its edge instead (left out, it would leave a gap beside it that still scalds)
         const x = p.x - skip.at.x, z = p.z - skip.at.z, off = Math.hypot(x, z), edge = skip.r + s * 0.4;
         if (off < edge) { p.x = skip.at.x + x / (off || 1) * edge; p.z = skip.at.z + z / (off || 1) * edge; if (Math.hypot(p.x - at.x, p.z - at.z) > r - s * 0.4) continue; }
