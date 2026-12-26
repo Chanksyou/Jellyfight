@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { SHARED } from './jungle-shader.js';
 import { hostile } from './vfx.js';
 
-const MOST = 22, { sin, cos, PI, min, sqrt } = Math, TAU = PI * 2;
+const MOST = 24, { sin, cos, PI, min, sqrt } = Math, TAU = PI * 2;
 const VERT = `${SHARED}
 #include <common>
 #include <logdepthbuf_pars_vertex>
@@ -17,7 +17,7 @@ void main() {
   float age = uT - aWhen.x, life = aWhen.y, own = aWay.z, r = aAt.w, c = cos(aWhen.w), s = sin(aWhen.w), up, heat; mat2 turn = mat2(c, s, -s, c); vec2 way = turn * aWay.xy, on; vec3 at, n;
   float gone = smoothstep(life, life - 0.5, age);
   if (aWhen.z > 0.5) {      // up in a blink, each its own height and lean; then slowly down
-    float k = smoothstep(0.0, 0.07 + 0.05 * own, age) * smoothstep(life, life * 0.45, age); float tall = r * (1.0 + 0.9 * own), t = aSet.y + 1.0; on = turn * position.xz * r * (1.25 - 0.95 * t) * 0.62 + way * r * (0.30 + 0.62 * t * (0.5 + 0.5 * own));
+    float k = smoothstep(0.0, 0.07 + 0.05 * own, age) * smoothstep(life, life * 0.45, age); float tall = min(r, 0.13) * (0.75 + 0.75 * own), t = aSet.y + 1.0; on = turn * position.xz * r * (1.25 - 0.95 * t) * 0.62 + way * r * (0.30 + 0.62 * t * (0.5 + 0.5 * own));
     vec2 nn = turn * normal.xz;
     at = vec3(aAt.x + on.x, aAt.y + t * tall - tall * 1.08 * (1.0 - k) - 0.004, aAt.z + on.y); n = normalize(vec3(way.x + nn.x, 0.35 + 0.7 * normal.y, way.y + nn.y)); heat = exp(-age * 3.2); up = t;
   } else {      // each piece has sunk by its middle and stands up at its rim, and knocks as it does; and settles back
@@ -36,7 +36,7 @@ void main() {
   vec3 n = normalize(vN), v = normalize(cameraPosition - vAt); vec4 a = texture2D(uNoise, vAt.xz * 7.0 + vAt.y * 5.0), b = texture2D(uNoise, vec2(vAt.x + vAt.z, vAt.y * 2.0) * 17.0); n = normalize(n + (vec3(a.g, b.g, a.b) - 0.5) * 0.6);
   vec3 col = uBlack * (0.55 + 0.7 * a.g + 0.5 * b.r), j = uJ + vec3(0.0, 0.07, 0.0) - vAt; float d = dot(j, j);
   col *= (mix(uUnder, uSky, n.y * 0.5 + 0.5) * 0.7 + uMoon * max(0.0, dot(n, uMoonDir) + 0.1)) * 1.6 + uJellyColor * uJellyLight * 1.3 / (d + 0.014) * max(0.15, dot(n, j / sqrt(d)));
-  float edge = smoothstep(0.80, 0.98, vHow.x + 0.18 * (b.g - 0.5)); col *= 1.0 - 0.75 * edge; col += uHot * vHow.y * (edge * 1.6 + 0.25 * smoothstep(0.5, 0.65, a.r) + 0.5 * pow(1.0 - abs(dot(n, v)), 3.0) * vHow.w);
+  float edge = smoothstep(0.80, 0.98, vHow.x + 0.18 * (b.g - 0.5)); col *= 1.0 - 0.75 * edge; col += uHot * vHow.y * (edge * 1.6 + 0.8 * (1.0 - smoothstep(0.0, 0.035, abs(a.r - 0.5))) * (1.0 - 0.7 * vHow.w) + 0.7 * exp(-5.0 * vHow.w) * step(0.001, vHow.w) + 0.2 * pow(1.0 - abs(dot(n, v)), 3.0) * vHow.w);
   gl_FragColor = vec4(mix(col, uHaze, vHaze), 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -63,6 +63,7 @@ export class Stone {
   clear() { this.next = 0; this.till = -1; this.when.array.fill(-1e3); this.when.needsUpdate = true; this.mesh.visible = false; }
   put(x, y, z, r, secs, kind) { const i = this.next++ % MOST, t = this.uniforms.uT.value; this.at.setXYZW(i, x, y, z, r); this.when.setXYZW(i, t, secs, kind, kind ? (i * 1.7) % TAU : 0); this.at.needsUpdate = this.when.needsUpdate = true; this.till = Math.max(this.till, t + secs); this.mesh.visible = true; }
   crack(x, y, z, r, secs) { this.put(x, y, z, r, secs, 0); }
-  spike(x, y, z, r) { this.put(x, y, z, r, 0.9 + min(0.5, r), 1); }
+  // a wide circle is filled with several, none so tall that it hides you
+  spike(x, y, z, r) { const n = r > 0.13 ? min(6, 2 + ((r / 0.09) ** 2 / 2 | 0)) : 0, s = n ? r * 0.5 : r; this.put(x, y, z, s, 0.9 + min(0.5, r), 1); for (let i = 0; i < n; i++) { const a = i / n * TAU + 0.4, d = r * 0.62; this.put(x + sin(a) * d, y, z + cos(a) * d, s * (0.8 + 0.3 * ((i * 0.618) % 1)), 0.9 + min(0.5, r), 1); } }
   update() { if (this.mesh.visible && this.uniforms.uT.value > this.till) this.mesh.visible = false; }
 }

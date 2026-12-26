@@ -259,7 +259,9 @@ export class HoldfastModel {
     const { J, home: H } = this, i = f.i, fore = i < 2, side = i % 2 ? -1 : 1, L = LEGS[i >> 1], body = J[fore ? CHEST : HIPS], a = J[LEG(i)], b = J[LEG(i) + 1], c = J[LEG(i) + 2], R = body.R;
     spin(R, side * (fore ? 0.024 : 0.026), -0.010, fore ? 0.006 : -0.002, body.at, a.at);
     // where its foot is: on the rock; or in the air, tucked in or reaching; or along its way over an edge
-    let gy = this.ground(H.x + f.x, H.z + f.z); _v[0] = H.x + f.x; _v[1] = gy + ANKLE + f.up; _v[2] = H.z + f.z; pointing(f.yaw, -f.up * 14, _s); f.n[0] = 0; f.n[1] = 1; f.n[2] = 0; let grip = o.grip;
+    // (never down the side of what it lies on: a foot over an edge is drawn in till it has the rim)
+    let fx = H.x + f.x, fz = H.z + f.z, gy = this.ground(fx, fz); if (o.y <= 0.02 && !o.over) { const X = body.at[0], Z = body.at[2], top = this.ground(X, Z); for (let k = 0.8; k > 0.15 && gy < top - 0.045; k -= 0.15) { fx = mix(X, H.x + f.x, k); fz = mix(Z, H.z + f.z, k); gy = this.ground(fx, fz); } }
+    _v[0] = fx; _v[1] = gy + ANKLE + f.up; _v[2] = fz; pointing(f.yaw, -f.up * 14, _s); f.n[0] = 0; f.n[1] = 1; f.n[2] = 0; let grip = o.grip;
     if (o.y > 0.02) {
       const k = smooth(0.02, 0.07, o.y), out = clamp(o.reach), ahead = fore ? mix(-0.012, 0.078, out) : mix(0.03, -0.075, clamp(1 - out * 1.2)), wide = fore ? mix(0.060, 0.044, out) : 0.064, down = fore ? mix(-0.050, -0.030, out) : -0.044; spin(R, side * wide, down, ahead, body.at, _w); _w[1] = max(_w[1], this.ground(_w[0], _w[2]) + ANKLE);
       for (let q = 0; q < 3; q++) { _v[q] = mix(_v[q], _w[q], k); _s[q] = mix(_s[q], R[q * 3 + 2] - (fore ? 0.35 : 0.9) * R[q * 3 + 1] + side * 0.35 * R[q * 3], k); f.n[q] = mix(f.n[q], R[q * 3 + 1], k); } grip = mix(grip, 0.9 * out - 0.4, k);
