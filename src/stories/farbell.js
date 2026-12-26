@@ -148,7 +148,7 @@ fbStory('lash-is-jumped', 'A great arm three times, from the left, from the righ
 
 fbStory('the-others-choose', 'At 65% of its Health the pale ones stand up. Those the run left whole come to the jelly, those it used up or broke go to the Boss; with no record nobody has chosen yet. One that stands with the jelly takes a hit for it, once.', () => {
   const out = {}; let B = bellFight(); B.goOn(); B.damage(B.maxHp * 0.6); out.state = B.state; out.hp = r3(B.hp / B.maxHp); const hp = B.hp; B.damage(50); out.safe = B.hp === hp; step(60 * 8, () => B.part === 2); step(5); out.up = B.up.length; out.none = [B.mine.length, B.its.length];
-  B = bellFight(); B.record = ['whole', 'broken', 'used']; B.crowd(); B.goOn(); B.damage(B.maxHp * 0.4); step(60 * 8, () => B.part === 2); step(40); out.kept = [B.mine.length, B.its.length]; const log = record('damage_taken'), P = G().player.position; B.struck(8, P.clone().setX(P.x + 0.2), 1, 'skip'); out.first = hits(log).length; step(60); B.struck(8, P.clone().setX(P.x + 0.2), 1, 'skip'); out.second = hits(log).length;
+  B = bellFight(); B.record = ['whole', 'broken', 'used']; B.crowd(); B.pick = () => 'rest'; B.goOn(); B.damage(B.maxHp * 0.4); step(60 * 8, () => B.part === 2); step(40); out.kept = [B.mine.length, B.its.length]; const log = record('damage_taken'), P = G().player.position; B.struck(8, P.clone().setX(P.x + 0.2), 1, 'skip'); out.first = hits(log).length; step(60); B.struck(8, P.clone().setX(P.x + 0.2), 1, 'skip'); out.second = hits(log).length;
   return ok(out.state === 'call' && out.hp > 0.6 && out.safe && out.up === 14 && out.none.join() === '0,0' && out.kept.join() === '1,2' && !out.first && out.second === 1, out);
 });
 
