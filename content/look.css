@@ -1347,6 +1347,8 @@
   --shore-air-spring-light: 20 15 7;   /* the warmth a spring throws on the salt round it (r g b, of 255) */
   --shore-air-cloud: 0.75;       --shore-air-cloud-speed: 0.05;  --shore-air-dim: 0.22;   /* thin cloud: how much it hides, how fast it slides, and how much of the moon's light on the land it takes as it passes over it */
   --shore-air-turn: 0.0016;      --shore-air-dawn-held: 0.12;    --shore-air-sky-every: 34 70 60;   /* how fast the stars go round (rad/s); how much dawn is held under the edge asleep; about how long between shooting stars, skeins of birds, and far lightnings (s) */
+  --shore-under: 14 0.6 1.8 1.7;   /* what lives under the salt (src/shore-under.js): how fast its water hides a fish (1/m), how dark its shade on the bed, how much of the moon a side turned up throws back, how bright the lights in the cracks */
+  --shore-under-back: #93a184 #a89c6c #a3b0ae;   --shore-under-flank: #e4ecc8 #f0e2b0 #f2f6ec;   --shore-under-mote: #e0d2a0 #b9c892;   /* the three kinds of small fish: down their backs, along their sides; the lights in the cracks, each between these two */
 
   /* --- the dawn (act 4's living room): each value at 6:00 AM, then "-late" at 8:00 AM; the look moves between
      them across the 3 minutes. A bit brighter than the night but still dim, so cool friendly and hot hostile
