@@ -249,7 +249,7 @@ class Mire {
       spots.push({ at: [x, at(x, z), z], label: at(x, z) > 0.2 ? 'on high ground' : shore(x, z) < 0.25 ? 'by the water' : 'on a ridge', area: `${x > 0 ? 'east' : 'west'} ${z > 0 ? 'south' : 'north'}` });
     }
     return {
-      id, duration, clock, music, track, treasures, toughness, power, bugs, xpMult, eliteHp,   // as long as the apartment's act 2, and paced as it is
+      id, duration, clock, music, track, treasures, toughness, power, bugPower: STAGE2.power, bugs, xpMult, eliteHp,   // as long as the apartment's act 2, and paced as it is
       name: 'The Sourmere', subtitle: 'A test world', rooms: ['Mire'], parts: [],
       test: true,                          // never saved, never scored: every run here is a dev run (run.js)
       wading: (p) => { const d = this.deep(p.x, p.z); return (d > 0.012 && p.y < this.level(p.x, p.z) - 0.008 && this.sour(p.x, p.z) < 0.3) || (d <= 0 && at(p.x, p.z) > 0 && this.land.water(p.x, p.z) > 0.012); },   // slower in clean water; never in sour, which hurts instead

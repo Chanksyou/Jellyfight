@@ -4,6 +4,8 @@ import { G, V, cameraOnHills, fresh, ok, record, sim, spawn, step, story, tp } f
 import { PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
 import { LOOK } from '../look.js';
+import { NEST } from '../critters.js';
+import { nestMiddle } from '../run.js';
 import { CELL, HALF, N, PLAY, rng } from '../jungle-land.js';
 import { makeShore } from '../shore-land.js';
 import { moonOver, skyUniforms } from '../shore-horizon.js';
@@ -229,5 +231,24 @@ story('shore/what-stands-there-does-not-pull-the-camera-in', {
     behind('crystal', tallest(part('crater').crater.list.filter((k) => k.great).map((k) => ({ x: k.x, z: k.z, r: k.rx, tall: k.d[1] * k.long }))));
     tpc.pitch = was;
     return ok(Object.values(far).every((v) => v > 0.8), { far });
+  },
+});
+
+story('shore/wasps-nest-in-the-dead-trees', {
+  about: 'As in the bedroom, two Wasp nests are there from 1:30, at act 3\'s Health, on two different dead trees that never fall: against the wood, clear of everything else, off the Stillclaw\'s hill, and in a clear line from the ground beside them. Wasps come out of them.',
+  shore: true,
+  setup() { fresh({ waves: true, bubbles: false, lash: false, elites: false }); },
+  play() {
+    const { run, enemies, world } = G(), { land, parts } = shore(), { trees } = parts.find((p) => p.trees), r = CONTENT.enemies.nest.r, W = NEST.width * r, H = NEST.height * r, bad = [], all = run.nestSpots(run.stage.nests);
+    const cast = (from, dir, far) => { world._focusAge = Infinity; world.focus(from, 0); return world.cast(from, dir.clone().normalize(), far); };
+    for (const s of all) {
+      const M = nestMiddle(s, r), out = V(s.out[0], 0, s.out[1]), side = V(-s.out[1], 0, s.out[0]), tree = trees.find((t) => Math.hypot(t.x - s.at[0], t.z - s.at[2]) < t.tall && t.bones.some((b) => Math.hypot(t.x + b.x - s.at[0], t.y + b.y - s.at[1], t.z + b.z - s.at[2]) < b.r + 0.002));
+      const clear = [out, side, side.clone().negate()].every((d) => !cast(M, d, W * 0.9)), under = M.y - H / 2 - land.at(M.x, M.z), by = M.clone().addScaledVector(out, W + 0.15); by.y = land.at(by.x, by.z) + 0.045;
+      const seen = !cast(by, M.clone().sub(by), by.distanceTo(M) - W);
+      if (!tree || tree.falls.length || !clear || under < 0.03 || !seen || Math.hypot(M.x, M.z) < 1.15) bad.push({ at: s.at.map(r3), tree: tree?.way, clear, under: r3(under), seen });
+    }
+    const nests = () => enemies.list.filter((e) => e.type === 'nest' && !e.dead); run.t = 89.5; step(6); const before = nests().length; step(40); const hung = nests(), spots = new Set(hung.map((e) => e.spot)).size;
+    step(60 * 5); const wasps = enemies.list.filter((e) => e.type === 'wasp' && !e.dead).length;
+    return ok(all.length >= 2 && !bad.length && before === 0 && hung.length === 2 && spots === 2 && hung.every((e) => e.maxHp === 750) && wasps >= 2, { spots: all.length, bad, before, hung: hung.map((e) => e.maxHp), wasps });
   },
 });
