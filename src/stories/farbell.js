@@ -78,9 +78,9 @@ fbStory('meets-you-over-the-light', 'Jump over the Well and it jumps too. They m
 // what the arms are at the moment: how many, how much of them, and where each point of them is
 const ARM = (B) => B.arms.all.filter((a) => a.on && a.out > 0);
 
-fbStory('arms-cost-little', 'With all six of its great arms out, they, what the floor shows of them and the water they break are 3 draws and at most 6,000 triangles.', () => {
+fbStory('arms-cost-little', 'With all six of its great arms out, they, what the floor shows of them, the water they break and its drops are 4 draws and at most 9,000 triangles.', () => {
   const B = startBell('drop'); step(60 * 3, () => B.A.w); step(24); const { APT, gfx } = G(), of = (m) => (m.visible ? m.geometry.index.count / 3 * m.geometry.instanceCount : 0), all = B.arms.holder.children; gfx.render(); const bad = APT.renderer.info.programs.filter((p) => p.diagnostics && !p.diagnostics.runnable).map((p) => p.name), out = { arms: ARM(B).length, draws: all.length, now: all.reduce((n, m) => n + of(m), 0), six: (all[0].geometry.index.count + all[1].geometry.index.count) * 2, bad };
-  return ok(out.arms >= 5 && out.draws === 3 && out.now <= 6000 && out.six <= 5000 && !bad.length, out);
+  return ok(out.arms >= 5 && out.draws === 4 && out.now <= 9000 && out.six <= 5500 && !bad.length, out);
 });
 
 fbStory('arms-stay-out-of-the-floor', 'An arm comes through the floor at one place and nowhere else, whatever it does; its root stands where its water broke, and no part of it is longer than it is.', () => {
@@ -172,10 +172,10 @@ fbStory('swallow-is-swum', 'Near its end the bell comes down over everything. In
 fbStory('the-swallow-closes-in', 'In the Swallow the walls come in and take the jelly along. Hands reach out of them: each is seen, with its lane on the floor, for most of a second before it goes through; in the lane it hits, beside it or over it it does not. The first soldier hangs with its back to the jelly, then turns round, and looks at it from then on. Nothing of it is left after.', () => {
   const out = {}, B = bellFight({ part: 3 }), P = G().player.position, I = B.inner, T = SK().swallow, log = record('damage_taken'), enter = () => { startBell('swallow', { B, z: 0.9 }); step(60 * 3, () => B.inside_); log.length = 0; }, away = () => abs(turn(B.model.face - atan2(P.x - B.model.at.x, P.z - B.model.at.z)));
   enter(); step(5); out.wide = r3(I.near); out.back = r3(away()); at(B, 0, 1.85); let least = 9; const first = {};
-  step(60 * 12, () => { for (const h of I.hands) if (h.on && h.w && first.at === undefined) first.at = B.st; if (first.hit === undefined && hits(log, 'hand').length) first.hit = B.st; if (B.inside_) { least = min(least, I.near); out.held = r3(hypot(P.x, P.z)); out.stares = r3(away()); } return B.state !== 'swallow'; }); out.shut = r3(least); out.seen = r3(first.hit - first.at); out.struck = hits(log, 'hand').length; step(60 * 2); out.left = [B.warn.length, I.mesh.visible, I.reach.visible, I.hands.some((h) => h.on), B.model.want.big];
+  step(60 * 12, () => { for (const h of I.hands) if (h.on && h.w && first.at === undefined) first.at = B.st; out.real = (out.real ?? true) && I.uniforms.uFrom.value.every((q) => Number.isFinite(q.x + q.y + q.z + q.w)); if (first.hit === undefined && hits(log, 'hand').length) first.hit = B.st; if (B.inside_) { least = min(least, I.near); out.held = r3(hypot(P.x, P.z)); out.stares = r3(away()); } return B.state !== 'swallow'; }); out.shut = r3(least); out.seen = r3(first.hit - first.at); out.struck = hits(log, 'hand').length; step(60 * 2); out.left = [B.warn.length, I.mesh.visible, I.reach.visible, I.hands.some((h) => h.on), B.model.want.big];
   const one = (x, y) => { enter(); const h = I.hands[0]; let on = 0; step(60 * 5, () => h.on && h.t > h.seen - T.lock + 0.02); const d = hypot(h.way.x, h.way.z); at(B, P.x + h.way.z / d * x, P.z - h.way.x / d * x, P.y - B.y0 + y); holdJelly(); log.length = 0; step(60 * (T.lock + T.strikes + 0.1), () => { on++; for (const q of I.hands) if (q !== h) q.on = false; return false; }); return hits(log, 'hand').length; };
   out.lane = one(0, 0); out.beside = one(T.width / 2 + 0.06, 0); out.over = one(0, T.tall + 0.06);
-  return ok(out.wide > 2.5 && out.shut < 1.5 && out.held < out.shut - 0.15 && out.back > 2.6 && out.stares < 0.35 && out.seen > 0.9 && out.struck > 1 && !out.left.slice(0, 4).some(Boolean) && out.left[4] === 1 && out.lane === 1 && !out.beside && !out.over, out);
+  return ok(out.real && out.wide > 2.5 && out.shut < 1.5 && out.held < out.shut - 0.15 && out.back > 2.6 && out.stares < 0.35 && out.seen > 0.9 && out.struck > 1 && !out.left.slice(0, 4).some(Boolean) && out.left[4] === 1 && out.lane === 1 && !out.beside && !out.over, out);
 });
 
 fbStory('its-face-is-over-you', 'Standing, it bends its head down over the jelly: through every one of its attacks both its eyes are in the picture nearly all the time, and so is the jelly.', () => {

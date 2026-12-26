@@ -46,6 +46,7 @@ import { buildSound } from './coast-sound.js';
 // the Nightmantle's
 import { Nightmantle } from './nightmantle.js';
 // the Holdfast's
+import { Holdfast } from './holdfast.js';
 // the Broodkeeper's
 import { Broodkeeper } from './broodkeeper.js';
 // the first soldier's
@@ -72,6 +73,7 @@ const ELITES = [
   // the Nightmantle's: make 'dune'
   { kind: 'nightmantle', brain: Nightmantle, make: 'dune' },
   // the Holdfast's: make 'columns'
+  { kind: 'holdfast', brain: Holdfast, make: 'columns', near: 1.95 },
   // the Broodkeeper's: make 'comb'
   { kind: 'broodkeeper', brain: Broodkeeper, make: 'comb', near: 1.8 },
 ];
