@@ -3,8 +3,9 @@
 import { fallsOf } from '../jungle-falls.js';
 import { Banks } from '../jungle-bank.js';
 import * as THREE from 'three';
-import { G, V, asPlayer, cameraOnHills, fresh, ok, sim, startCrane, startLamp, startLoom, step, story, tp } from './kit.js';
-import { bus } from '../events.js';
+import { G, V, asPlayer, cameraOnHills, fresh, ok, sim, restore, spawn, startCrane, startLamp, startLoom, step, story, stub, tp } from './kit.js';
+import { PLAYER, bus } from '../events.js';
+import { stageBugs } from '../run.js';
 import { LOOK } from '../look.js';
 import { readExperiments } from '../experiments.js';
 import { FOOTING, HALF, cliffs, cut, lost, makeLand, PLAY } from '../jungle-land.js';
@@ -1192,5 +1193,19 @@ for (const [world, A, night] of [['jungle', STAGE1, 260], ['mire', STAGE2, 260],
     const { run } = G(), S = run.stage, same = ['duration', 'clock', 'bugs', 'xpMult', 'treasures'].filter((k) => JSON.stringify(S[k]) !== JSON.stringify(A[k]));
     run.t = night - 1; step(30); const before = run.phase; step(60);
     return ok(!same.length && S.duration === night && before === 'explore' && run.phase === 'intro', { differs: same, night: S.duration, before, after: run.phase });
+  },
+});
+
+// ... and its bugs are that act's: the same kinds, Health, nests and hits. What else hurts there (Elites, the Boss, the ground) keeps its own
+for (const [world, A] of [['jungle', STAGE1], ['mire', STAGE2], ['shore', STAGE3], ['coast', STAGE4]]) story(`${world}/bugs-are-act-${A.id}s`, {
+  about: `The bugs that come out at night are the apartment's act ${A.id}'s, with the Health they have there, as many Wasp nests, and hits that do what they do there; a Boss's hit does not change with them.`,
+  [world]: true,
+  setup() { fresh({ bubbles: false, lash: false, elites: false }); },
+  play() {
+    restore();   // (fresh() has every hit do 1 x its number: here they do what they do in play)
+    const { run } = G(), S = run.stage, night = (T) => stageBugs({ ...T, boss: null }).sort(), kinds = night(S), hits = [], same = ['toughness', 'bugs', 'xpMult'].filter((k) => (S[k] ?? 1) !== (A[k] ?? 1)); stub(run, 'hit', (n) => hits.push(+n.toFixed(3)));
+    const e = spawn(kinds[0], V(...S.start).add(V(0, 0.3, 0)));
+    for (const by of [{ source: kinds[0], from: e.id }, { source: 'missile', unit: kinds[0] }, { source: 'boss' }]) bus.emit('damage_taken', { targetId: PLAYER, amount: 10, ...by });
+    return ok(kinds.join() === night(A).join() && !same.length && S.nests?.count === A.nests?.count && S.nests?.from === A.nests?.from && hits.join() === [10 * A.power, 10 * A.power, 10 * (world === 'coast' ? 1 : STAGE1.power)].join(), { kinds, differs: same, hits, bugs: A.power, others: S.power });
   },
 });

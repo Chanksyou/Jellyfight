@@ -361,7 +361,7 @@ export function buildTrees(ctx) { return new Trees(ctx); }
 
 class Trees {
   constructor(ctx) {
-    const { root, land, weave, uniforms, start, seed, moonAt, rooted, awakeAt } = ctx, random = this.random = rng(seed + 211); Object.assign(this, { land, weave, awakeAt });
+    const { root, land, weave, uniforms, start, seed, moonAt, rooted, awakeAt } = ctx, random = this.random = rng(seed + 211); Object.assign(this, { land, weave, awakeAt, rooted });
     const deep = buildRoot(ctx);
     this.trees = placeTrees({ land, start, moonAt, awakeAt, rooted, random: rng(seed + 210) }); this.open = [false, false, false]; this.perches = ctx.perches ||= []; for (const t of this.trees) rooted.push({ x: t.x, z: t.z, r: t.thick * 2.4 });
     const four = () => new Float32Array(MOST * 4), foot = four(), water = new Float32Array(MOST); this.fell = four(); this.fed = new Float32Array(MOST);
@@ -522,6 +522,25 @@ class Trees {
       }
       if (n || L.mesh.geometry.instanceCount) { L.mesh.geometry.instanceCount = n; upload(L.data, n * 8); }
     }
+  }
+
+  // where a Wasp nest can hang (stage3.js `nests` says how a spot is written): against a trunk or a low arm with its top half a metre up, clear of all other wood and of the ground, on a
+  // tree that will never fall. The best place on each, the clearest trees first. (`wide`, `tall`: how far out from its middle a nest reaches, and its height, m)
+  nestSpots(wide, tall, most = 6) {
+    const half = tall / 2, wood = this.trees.flatMap((t) => t.bones.map((b) => ({ x: t.x + b.x, y: t.y + b.y, z: t.z + b.z, r: b.r }))), out = [];
+    for (const t of this.trees) if (!t.falls.length) {
+      let best = null;
+      for (const b of t.bones) if (b.r > 0.012 && b.y > 0.4 && b.y < 0.58) for (let i = 0, near = wood.filter((p) => Math.abs(p.x - t.x - b.x) < 0.45 && Math.abs(p.z - t.z - b.z) < 0.45); i < 16; i++) {
+        const c = Math.cos(i / 16 * TAU), s = Math.sin(i / 16 * TAU), x = t.x + b.x + c * b.r, y = t.y + b.y, z = t.z + b.z + s * b.r, X = x + c * wide, Y = y - half, Z = z + s * wide;
+        if (Math.max(Math.abs(X), Math.abs(Z)) > PLAY - 0.35 || Math.hypot(X, Z) < 1.2) continue;      // (not over the Stillclaw's hill)
+        let low = 9, high = -9; for (let k = 0; k < 8; k++) { const h = this.land.at(X + wide * Math.cos(k), Z + wide * Math.sin(k)); low = Math.min(low, h); high = Math.max(high, h); }
+        if (Y - half - high < 0.05 || y - low > 0.6 || this.rooted.some((p) => p.x !== t.x && Math.hypot(p.x - X, p.z - Z) < p.r + wide)) continue;
+        let room = 9; for (const p of near) room = Math.min(room, Math.hypot(Math.max(0, Math.hypot(p.x - X, p.z - Z) - p.r) / wide, (p.y - Y) / half));      // (1: only touches it)
+        if (room > 0.8 && room > (best?.room ?? 0)) best = { room, on: 'a dead tree', at: [x, y, z], out: [c, s] };
+      }
+      if (best) out.push(best);
+    }
+    out.sort((a, b) => b.room - a.room); return out.filter((p, i) => !out.slice(0, i).some((q) => Math.hypot(q.at[0] - p.at[0], q.at[2] - p.at[2]) < 0.8)).slice(0, most);
   }
 
   // a new night: they all stand

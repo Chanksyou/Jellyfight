@@ -258,10 +258,11 @@ class Coast {
     return {
       id, duration, clock, music, track, treasures, bugs, xpMult,   // as long as the apartment's act 4 night, and paced as it is
       toughness, eliteHp,                  // Health as in the apartment's act 4
-      power: 1,
-      name: 'The Morrowstrand', subtitle: 'A test world', won: 'Your jelly is free. The whole sea is home.', rooms: ['Coast'], parts: [],
+      power: 1, bugPower: STAGE4.power,   // (what a bug's hit is multiplied by: act 4's)
+      name: 'The Morrowstrand', subtitle: 'A test world', rooms: ['Coast'], parts: [],
       tick: (run, dt) => { if (run.t < this.ran) this.sleep(); this.ran = run.t; for (const p of this.parts) p.tick?.(run, dt); },   // (a new night: it is all as it was)
       test: true,                          // never saved, never scored: every run here is a dev run (run.js)
+      won: 'Your jelly is free. The whole sea is home.',
       wading: (p) => { const d = this.deep(p.x, p.z); return d > 0.012 && p.y < this.level(p.x, p.z) - 0.008; },
       downstream: (p, v) => { const c = this.stream(p.x, p.z), { river } = this.land, q = c && river[Math.min(this.land.still, river.indexOf(c) + 3)]; if (!c || c === q) return 0; const l = Math.hypot(q.x - c.x, q.z - c.z) || 1, s = Math.hypot(v.x, v.z); return s > 0.05 ? Math.max(0, ((q.x - c.x) * v.x + (q.z - c.z) * v.z) / (l * s)) : 0; },   // 1 going down with the river (run.js)
       bed: 'coast', hears: (p) => this.hears(p),   // its own sound (ambience.js)
