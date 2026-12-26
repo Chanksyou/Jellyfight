@@ -308,7 +308,7 @@ body.calm .jf-tally .jf-stats > *, body.calm .jf-best.on, body.calm .jf-award, b
 .jf-board .jf-who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 14em; }
 .jf-board .jf-who .jf-sub { display: block; font-weight: 500; color: var(--ui-ink-dim); overflow: hidden; text-overflow: ellipsis; }
 .jf-board .jf-who .jf-world { color: var(--board-world-apartment, #ffd9a0); white-space: normal; }   /* never cut short: it wraps */
-.jf-board .jf-who .jf-world[data-world="light"] { color: var(--board-world-light, #9fe8e0); }
+.jf-board .jf-who .jf-world[data-world="light"] { color: var(--board-world-light, #8ff0dc); }
 .jf-board .jf-gap { color: var(--ui-ink-dim); letter-spacing: .3em; padding-left: .6em; }
 .jf-board-tabs { flex: none; display: flex; max-width: 100%; overflow-x: auto; margin: 0 auto var(--ui-space-2); scrollbar-width: none; justify-content: flex-start; }
 .jf-board-tabs::-webkit-scrollbar { display: none; }
