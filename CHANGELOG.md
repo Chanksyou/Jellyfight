@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1261 makes the Morrowstrand's two sand hazards look like what they are. While a dune's crest hums, cracks open along it and sand trickles out of them; then a thick, lumpy front of sand rolls down with dust over it, and leaves a scar until the ripples are back. Sinking sand is wet, turns slowly in to its middle, and has a lip that crumbles; with Reduce effects on it lies still. What they do is as it was.
+
 v1260 makes three hazards look like what they are. The Clog's hair curtains whip up out of the tub as dark, dripping hair along the whole lane, tips lit while they hurt, then go dark and slap down. The slime a horsehair worm bursts out of is dull and drying, since it never hurt. Your own acid is a cooler green, so it can't be taken for an enemy's. Damage, reach and timing are unchanged.
 
 v1259 makes two of the new world cosmetics read from the play camera: the Torn veils are longer and stream out past the bell, and the lights of the Lantern line are bigger and brighter.
