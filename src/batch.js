@@ -22,7 +22,7 @@ const _projScreen = new THREE.Matrix4();
 const _sphere = new THREE.Sphere();
 
 // instanced copy of a per-instance material: multiplies the output alpha by an instance attribute
-// (a material with userData.soft also fades toward its silhouette: a soft puff, not a ball)
+// (a material with userData.soft also fades toward its silhouette: a soft puff, not a ball; over 1, a cloud with no edge at all)
 function withInstanceOpacity(src) {
   const m = src.clone(), soft = src.userData.soft, selfLit = !!src.userData.selfLit;
   if (src.isShaderMaterial) { m.uniforms = src.uniforms; return m; }   // shared: its clock and knobs move once for every copy
@@ -38,7 +38,7 @@ function withInstanceOpacity(src) {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vFacing;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFacing = abs(dot(normalize(mat3(modelViewMatrix * instanceMatrix) * normal), normalize(-(modelViewMatrix * instanceMatrix * vec4(position, 1.0)).xyz)));');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFacing;')
-        .replace('gl_FragColor.a *= vInstanceOpacity;', `gl_FragColor.a *= vInstanceOpacity * smoothstep(0.0, ${Math.max(0.01, soft).toFixed(2)}, vFacing);`);
+        .replace('gl_FragColor.a *= vInstanceOpacity;', `gl_FragColor.a *= vInstanceOpacity * smoothstep(0.0, ${Math.min(1, Math.max(0.01, soft)).toFixed(2)}, ${soft > 1 ? `pow(vFacing, ${soft.toFixed(2)})` : 'vFacing'});`);
     }
   };
   m.customProgramCacheKey = () => 'instanceOpacity' + (soft ? `Soft${soft}` : '') + (selfLit ? 'SelfLit' : '');

@@ -1719,6 +1719,7 @@ async function warmUp() {
   run.wake.warm(true, P.clone().setY(P.y + 0.002));
   run.turrets.warm(true, P.clone().setX(P.x + 0.05));
   enemies.glowPools.warm(true, P.clone().setY(P.y + 0.002));   // a firefly's glowing pool and its Warning
+  enemies.skipEggs.warm(true, P.clone().setY(P.y + 0.002)); enemies.boilShots.warm(true, P.clone().setY(P.y + 0.002));   // a skipping egg's Warning and a boiling shot's (a swat's wedge is the same shader)
   enemies.gasBells.warm(true, P.clone().setY(P.y + 0.002));   // a gas bell's Warning (a crane fly's is the same two shaders)
   enemies.prismBalls.warm(true, P.clone().setY(P.y + 0.02));
   enemies.energyBalls.warm(true, P.clone().setY(P.y + 0.02));   // a stag beetle's ball   // a butterfly's bolt and its Warning
@@ -1778,7 +1779,7 @@ async function warmUp() {
   run.wake.warm(false);
   run.turrets.warm(false);
   enemies.glowPools.warm(false);
-  enemies.gasBells.warm(false);
+  enemies.gasBells.warm(false); enemies.skipEggs.warm(false); enemies.boilShots.warm(false);
   enemies.prismBalls.warm(false);
   enemies.energyBalls.warm(false);
   run.evolutionReveal.warm(false);

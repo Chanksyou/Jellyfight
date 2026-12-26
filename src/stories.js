@@ -156,6 +156,7 @@ import './stories/shellwarden-life.js';
 import './stories/act-opening.js';
 import './stories/mire.js';
 import './stories/mire-bugs.js';
+import './stories/shore-bugs.js';
 import './stories/mire-hazards.js';
 import './stories/mire-animals.js';
 import './stories/mire-air.js';

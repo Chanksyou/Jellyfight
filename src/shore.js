@@ -206,6 +206,9 @@ function channelMap(land) {
 function awakeAt({ thirdAt, whenAt, springAt }, awake, x, z) { const never = springAt(x, z); if (!awake.x && !awake.y && !awake.z) return never; const w = whenAt(x, z); let sum = 0; for (let i = 0; i < 3; i++) sum += thirdAt[i](x, z) * smooth(w, w + 0.07, awake.getComponent(i) * 1.07); return Math.min(1, never + (1 - never) * sum); }
 
 class Shore {
+  // its own bugs in place of the apartment's (content/worlds/wild.kdl, bug … in="shore"), their bodies in shore-bugs.js (loaded once the content is read: boot.js)
+  get place() { return 'shore'; }
+  bugs() { return import('./shore-bugs.js'); }
   constructor(parts) {
     Object.assign(this, parts);
     const { root, uniforms, spots, weave } = this;
