@@ -22,7 +22,7 @@ const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease 
 const mid = (i) => (i + 0.5) * CELL - HALF, square = (x, z) => clamp(Math.floor((z + HALF) / CELL), 0, N - 1) * N + clamp(Math.floor((x + HALF) / CELL), 0, N - 1);
 
 const MANY = 38;                     // the most colonies
-const LIVE = 2.2, FAR = 2.3;         // m from where the player looks: colonies within this go about their lives; and from the eye: none is drawn beyond this (it is a speck there)
+const LIVE = 1.7, FAR = 2.3;         // m from where the player looks: colonies within this go about their lives; and from the eye: none is drawn beyond this (it is a speck there)
 const LINES = 7, PELLET = 0.0068;    // the lines a crab feeds along, all round its hole; m from one pellet to the next
 const FINE = 14, COARSE = 28, LYING = 104;   // the most crabs drawn finely, and coarsely, and the most that lies on the ground
 const EACH = 24, LIE = 8;            // numbers a crab, and a thing that lies there
@@ -47,9 +47,9 @@ function crabShape(fine) {
   // a limb: a ridge with a slope to either side, `thick(u)` across; it is bent in the shader
   const limb = (rows, thick, ...who) => grid(rows, fine ? 2 : 1, (u, v) => { const x = v * 2 - 1; return [[x * thick(u), fine ? (1 - Math.abs(x)) * thick(u) : 0, 0], [x, 0, 0], [...who, u]]; });
   // the shell: broad and square before, rounded behind, its back domed
-  lump(fine ? [0, 0.1, 0.45, 0.86, 1] : [0, 0.2, 0.8, 1], fine ? 8 : 6, (u) => { const s = Math.sin(Math.PI * clamp(u, 0, 1)); return [0.27 * s ** 0.42 * (0.8 + 0.28 * u), 0.115 * s ** 0.5, -0.17 + 0.35 * u]; }, [0, 0, 0]);
+  lump(fine ? [0, 0.1, 0.45, 0.86, 1] : [0, 0.2, 0.8, 1], fine ? 8 : 6, (u) => { const s = Math.sin(Math.PI * clamp(u, 0, 1)); return [0.295 * s ** 0.42 * (0.8 + 0.28 * u), 0.135 * s ** 0.5, -0.2 + 0.4 * u]; }, [0, 0, 0]);
   for (const side of [-1, 1]) {
-    for (let k = 0; k < 4; k++) limb([0, 0.45, 1], (u) => (u > 0.9 ? 0 : 0.034 - 0.014 * u), 1, side, k);
+    for (let k = 0; k < 4; k++) limb([0, 0.45, 1], (u) => (u > 0.9 ? 0 : 0.042 - 0.016 * u), 1, side, k);
     if (fine) limb([0, 0.5, 1], () => 0.034, 2, side, 0);
     lump(fine ? [0, 0.3, 0.72, 1] : [0, 0.5, 1], fine ? 5 : 4, (u) => { const s = Math.sin(Math.PI * clamp(u, 0, 1)); return [0.05 * s ** 0.6 * (1.2 - 0.5 * u), 0.075 * s ** 0.6 * (1.15 - 0.6 * u), 0.22 * u]; }, [3, side, 0]);
     if (fine) limb([0, 0.5, 1], (u) => (u > 0.9 ? 0 : 0.028), 4, side, 0);
@@ -100,7 +100,7 @@ void main() {
     limb(hip, knee, foot, u, 0.45, vec3(0.0, 1.0, 0.03)); tint = tone * mix(0.95, 0.62, smoothstep(0.3, 1.0, u));
   } else if (part < 4.5) {
     // the claws: held folded before it; feeding, one goes down to the salt while the other goes to its mouth; waving, the big one goes out to the side and up
-    float size = mix(aOwn.w == 0.0 ? 0.92 : 0.66, 1.6, big), meal = aDo.y * (1.0 - 0.6 * big), dig = 0.5 + 0.5 * sin(uT * 8.5 + side * 1.5708 + own * 40.0), wave = aOwn.w == 0.0 ? step(0.0, side) : big, high = raised * wave, wide = wave * smoothstep(0.0, 0.3, w) * smoothstep(0.95, 0.5, w), holds = smoothstep(0.0, 0.4, aOwn.z);
+    float size = mix(aOwn.w == 0.0 ? 1.0 : 0.7, 1.95, big), meal = aDo.y * (1.0 - 0.6 * big), dig = 0.5 + 0.5 * sin(uT * 8.5 + side * 1.5708 + own * 40.0), wave = aOwn.w == 0.0 ? step(0.0, side) : big, high = raised * wave, wide = wave * smoothstep(0.0, 0.3, w) * smoothstep(0.95, 0.5, w), holds = smoothstep(0.0, 0.4, aOwn.z);
     vec3 shoulder = vec3(side * 0.12, lift - 0.02, 0.11), wrist = vec3(side * (0.2 + 0.02 * big), 0.115 + 0.012 * sin(beat + side) * aGo.y, 0.2), way = vec3(-side * 0.75, -0.12, 0.62), flat_ = vec3(0.0, 1.0, 0.15);
     wrist = mix(wrist, vec3(side * 0.09, mix(0.13, 0.055, dig), mix(0.17, 0.25, dig)), meal); way = mix(way, vec3(-side * 0.35, mix(0.25, -0.75, dig), 0.6), meal);
     wrist = mix(wrist, vec3(side * 0.13, 0.15, 0.24), aMore.x); way = mix(way, vec3(-side * 0.12, 0.22 + 0.25 * sin(uT * 13.0 + own * 20.0 + side), 1.0), aMore.x);
@@ -199,7 +199,7 @@ void main() {
     if (len > 0.0 && r > R * 1.5 && r < len) {
       float step_ = 6.28318 / ${LINES.toFixed(1)}, b = (a - vB.y - vB.w * r / len) / step_, i = floor(b + 0.5), line = mod(i, ${LINES.toFixed(1)}), w = (b - i - 0.5 * (fract(own * 5.3 + line * 0.414) - 0.5)) * step_ * r, age = mod(fed - line, ${LINES.toFixed(1)}), from = R * 1.7; len *= 0.62 + 0.38 * fract(own * 13.7 + line * 0.618); float n = floor((r - from) / ${PELLET}), side = w < 0.0 ? -1.0 : 1.0;
       float o = dice(n + line * 13.0, own + side), o2 = dice(n * 1.7 + line * 7.0, own - side), at = from + (n + 0.5 + 0.3 * (o - 0.5)) * ${PELLET}, reach = age < 1.0 ? mix(from, len, age) : len, on = step(0.0, n) * step(at, reach - 0.004) * smoothstep(${(LINES - 1).toFixed(1)}, ${(LINES - 2).toFixed(1)}, age);
-      if (on > 0.0) lump(vec2(w - side * (0.0044 + 0.002 * (o2 - 0.5)), r - at), 0.0017 + 0.0012 * o * o2 + 0.0003 * o, px, uSalt_ * (0.85 + 0.3 * o2), on);
+      if (on > 0.0) lump(vec2(w - side * (0.0044 + 0.002 * (o2 - 0.5)), r - at), 0.0017 + 0.0012 * o * o2 + 0.0003 * o, px, uSalt_ * (0.66 + 0.26 * o2), on);
       float furrow = age < 1.0 ? smoothstep(reach, reach - 0.006, r) : smoothstep(len, len - 0.012, r) * smoothstep(${(LINES - 1).toFixed(1)}, ${(LINES - 2).toFixed(1)}, age); lay(vec3(0.0), 0.2 * furrow * smoothstep(0.0035, 0.0, abs(w)) * step(0.0, n));      // (and the salt is scraped between them)
     }
     // its heap of what it has carried out
@@ -223,7 +223,7 @@ export class Scuttle {
     this.map = this.chart(); this.colonies = this.settle(rng(ctx.seed * 61 + 23)); this.live_ = [];
     for (const C of this.colonies) { ctx.rooted.push({ x: C.x, z: C.z, r: C.r * 0.72, tall: 0 }); }                                        // (nothing takes root among them)
     this.make(); this.deal();
-    bus.on('land', ({ pos, drop }) => { if (drop > 0.08) this.fright(pos, 0.7 + 1.2 * drop, true); });
+    bus.on('land', ({ pos, drop }) => { if (drop > 0.12) this.fright(pos, clamp(0.15 + 1.1 * drop, 0.3, 1.2), true); });
     bus.on('impact', ({ pos }) => this.fright(pos, 0.3, true));
     bus.on('enemy_killed', (k) => { if (!k.silent && k.pos) this.fallen(k.pos, k.r || 0.03); });
     bus.on('shore_sound', ({ what, pos }) => { if (what === 'great-shadow' && pos) this.fright(pos, 0.9, false); });
@@ -249,7 +249,8 @@ export class Scuttle {
     const { ways, start } = this.ctx, { map } = this, room = new Uint8Array(N * N), near = [], out = [], q = 5;
     for (let j = -q; j <= q; j++) for (let i = -q; i <= q; i++) if (hypot(i, j) < 5.4) near.push(j * N + i);
     for (let k = 0; k < N * N; k++) if (map[k] === 2) { let n = 0; for (const d of near) if (map[k + d] === 2) n++; room[k] = n; }
-    const pick = (score, least) => { let best = null, top = -9; for (let k = 0; k < N * N; k++) { if (room[k] < least) continue; const x = mid(k % N), z = mid((k / N) | 0), apart = out.reduce((d, c) => Math.min(d, hypot(c.x - x, c.z - z)), 2), s = score(x, z, apart, room[k]); if (s > top) { top = s; best = { x, z }; } } return best; };
+    const spots = []; for (let k = 0; k < N * N; k++) if (room[k]) spots.push(k);
+    const pick = (score, least) => { let best = null, top = -9; for (const k of spots) { if (room[k] < least) continue; const x = mid(k % N), z = mid((k / N) | 0); let apart = 2; for (const c of out) apart = Math.min(apart, hypot(c.x - x, c.z - z)); const s = score(x, z, apart, room[k]); if (s > top) { top = s; best = { x, z }; } } return best; };
     const put = (p) => { const C = p && this.colony(p, random); if (C) out.push(C); else if (p) { const k = square(p.x, p.z); for (const d of near) if (hypot((d + N * 99 + 88) % N - 88, Math.round(d / N)) < 2.5) room[k + d] = 0; } return !!C; };      // (where none could be dug, the next try is somewhere else)
     const along = ways.flatMap((line) => { let far = 9; return line.filter(([x, z], i) => { if (i) far += hypot(x - line[i - 1][0], z - line[i - 1][1]); if (far < 0.3) return false; far = 0; return hypot(x, z) > 0.9; }); }).sort((a, b) => hypot(a[0] - start.x, a[1] - start.z) - hypot(b[0] - start.x, b[1] - start.z));
     for (const [px, pz] of along) {
@@ -301,9 +302,9 @@ export class Scuttle {
       C.holes.forEach((h, i) => {
         h.owner = null; h.r = 0.0075; if (i >= many) { h.fed = Math.floor(h.fed) + 0.999; return; }
         const S = clamp(big * (i < 2 ? 1.05 : 0.66 + 0.34 * r()), 0.022, 0.044), own = r(), c = {
-          i: this.crabs.length, S, own, rank: r(), bold: r(), tone: clamp((C.tone * 3 + (r() - 0.5) * 1.5 + 3) % 3, 0, 2.99), hand: r() < 0.62 ? (r() < 0.5 ? 1 : -1) : 0, C, hole: h, den: h,
+          i: this.crabs.length, S, own, rank: r(), bold: r(), tone: clamp((C.tone * 3 + (r() - 0.5) * 1.5 + 3) % 3, 0, 2.99), hand: r() < 0.7 ? (r() < 0.5 ? 1 : -1) : 0, C, hole: h, den: h,
           x: h.x, z: h.z, y: h.y, gx: 0, gz: 0, vx: 0, vz: 0, yaw: r() * TAU, walk: r(), go: 0, dx: 1, dz: 0, stride: 0.25, tilt: 0, tiltV: 0, deep: 0, sink: 0, sinkTo: 0, eyes: 0.7, eyesTo: 0.7, look: 0, feed: 0, feedTo: 0, push: 0, pushTo: 0, crouch: 0, load: 0, loadTo: 0, crumb: 0,
-          job: 'feed', t: 0, wait: 0, bite: r(), lines: 0, waving: -1, beats: 2, heard: 0, saw: 0, near: 9, stage: 0, spat: null, foe: null, spin: 0, stuck: 0, face: null, faces: 0, gust: 0, tx: undefined, tz: 0, sx: 0, goes: false, goes0: 0, hide: 2, to: null, place: 0, off: 0,
+          job: 'feed', t: 0, wait: 0, bite: r(), lines: 0, waving: -1, beats: 2, heard: 0, saw: 0, near: 9, stage: 0, spat: null, foe: null, spin: 0, stuck: 0, face: null, faces: 0, gust: 0, tx: undefined, tz: 0, sx: 0, goes: false, goes0: 0, hide: 2, to: null, place: 0, off: 0, shown: false,
         };
         h.owner = c; h.r = 0.27 * S; h.len = Math.max(h.len, h.r * 1.7 + 0.014); this.crabs.push(c); C.crabs.push(c);
         if (c.rank > this.share(C)) { c.job = 'in'; c.sink = c.sinkTo = 1; c.wait = 2 + 8 * r(); } else { const u = h.fed % 1, k = Math.floor(h.fed); this.along(h, k, h.r * 1.7 + (this.long(h, k) - h.r * 1.7) * u); c.x = _p.x; c.z = _p.z; }
@@ -330,10 +331,10 @@ export class Scuttle {
     let near = 9, at = 0; const shy = 1.22 - 0.42 * c.bold; for (let i = 0; i < this.many; i++) { const o = i * 4, dy = Math.abs(T[o + 1] - c.y); if (dy > 0.45) continue; const dx = T[o] - c.x, dz = T[o + 2] - c.z, d = Math.sqrt(dx * dx + dz * dz) / (T[o + 3] * shy); if (d < near) { near = d; at = i; } } c.near = near;
     if (!out || c.job === 'look' || c.job === 'run' || c.job === 'dig') return;
     c.look = near < 4 ? clamp(wrap(Math.atan2(T[at * 4] - c.x, T[at * 4 + 2] - c.z) - c.yaw), -1.5, 1.5) : c.look;
-    if (near < 1) { this.startle(c, 0.04 + 0.12 * c.own, 0.8 + 2 * (1 - c.bold) + 0.7 * c.own); if (this.since > 0.35) { this.since = 0; const a = this.alarm(c.x, c.z, 0.62); c.heard = a.id; } return; }
+    if (near < 1) { this.startle(c, 0.04 + 0.12 * c.own, 0.5 + 1.5 * (1 - c.bold) + 0.5 * c.own); if (this.since > 0.35) { this.since = 0; const a = this.alarm(c.x, c.z, 0.62); c.heard = a.id; } return; }
     for (const a of this.alarms) {
       if (a.t > 1.2 || a.id <= c.heard) continue; const d = hypot(a.x - c.x, a.z - c.z); if (d > a.reach || a.t < d / (a.hard ? 4 : 1.15)) continue; c.heard = a.id;
-      if (a.hard) this.startle(c, 0.02 + 0.05 * c.own, 1.4 + 2.8 * (1 - c.bold) + c.own); else if (near < 1.35 + 0.35 * (1 - c.bold)) this.startle(c, 0.05 + 0.1 * c.own, 0.6 + 1.6 * (1 - c.bold) + 0.6 * c.own); else if (c.job === 'feed' || c.job === 'idle') { c.job = 'wary'; c.wait = 0.7 + 1.1 * c.own; c.waving = -1; }
+      if (a.hard) this.startle(c, 0.02 + 0.05 * c.own, 0.8 + 2 * (1 - c.bold) + 0.7 * c.own); else if (near < 1.1 + 0.25 * (1 - c.bold)) this.startle(c, 0.05 + 0.1 * c.own, 0.4 + 1.2 * (1 - c.bold) + 0.5 * c.own); else if (c.job === 'feed' || c.job === 'idle') { c.job = 'wary'; c.wait = 0.5 + 0.9 * c.own; c.waving = -1; }
     }
   }
   // where it hides: its own hole, if that is near; another that stands empty; or a pit it digs where it is
@@ -437,7 +438,7 @@ export class Scuttle {
 
   // a band sets off for the next ground, one behind another, and takes the holes that stand empty there; the ones it had stand empty now
   set() {
-    let best = null, top = 0; for (const A of this.live_) { if (A.near > 1.15) continue; let ready = 0; for (const c of A.crabs) if (c.job === 'feed' || c.job === 'idle') ready++; if (ready < 7 || A.crabs.length < 10) continue; for (const w of A.ways) { let free = 0; for (const h of w.to.holes) if (!h.owner) free++; let far = 9; for (let i = 2; i < w.line.length; i += 2) far = Math.min(far, hypot(w.line[i] - this.jelly.x, w.line[i + 1] - this.jelly.z)); const s = Math.min(free, ready, 9) + 4 * this.random() + (w.to.live ? 2 : -9); if (free < 5 || far < 0.34) continue; if (s > top) { top = s; best = w; best.from = A; } } } if (!best) return false;
+    if (this.band) return false; let best = null, top = 0; for (const A of this.live_) { if (A.near > 1.15) continue; let ready = 0; for (const c of A.crabs) if (c.job === 'feed' || c.job === 'idle') ready++; if (ready < 7 || A.crabs.length < 10) continue; for (const w of A.ways) { let free = 0; for (const h of w.to.holes) if (!h.owner) free++; let far = 9; for (let i = 2; i < w.line.length; i += 2) far = Math.min(far, hypot(w.line[i] - this.jelly.x, w.line[i + 1] - this.jelly.z)); const s = Math.min(free, ready, 9) + 4 * this.random() + (w.to.live ? 2 : -9); if (free < 5 || far < 0.34) continue; if (s > top) { top = s; best = w; best.from = A; } } } if (!best) return false;
     const { from: A, to: B, line, long } = best, M = this.band = { A, B, line, long, s: 0, t: 0, n: 0, list: [] }; let free = 0; for (const h of B.holes) if (!h.owner) free++;
     const way = Math.atan2(line[2] - A.x, line[3] - A.z), go = A.crabs.filter((c) => c.job === 'feed' || c.job === 'idle').sort((a, b) => ((b.x - a.x) * Math.sin(way) + (b.z - a.z) * Math.cos(way))).slice(0, Math.min(free, 12));      // (the ones on that side first)
     go.forEach((c, i) => { c.band = M; c.place = i * 0.027 + 0.012 * this.random(); c.off = (i % 2 ? 1 : -1) * (0.009 + 0.012 * this.random()); c.hole.owner = null; c.hole = null; c.job = 'march'; c.t = 0; A.crabs.splice(A.crabs.indexOf(c), 1); B.crabs.push(c); M.list.push(c); }); M.n = go.length; this.told.bands++; this.say('scuttle-run', A.x, A.z, 0.3);
@@ -477,8 +478,8 @@ export class Scuttle {
   // what frightens them, and from how far: the jelly by where it will be in a moment, more the faster it goes; a bug by its size
   watch(dt, { player, bugs }) {
     const P = player.position, J = this.jelly, T = this.threats, dx = P.x - J.x, dz = P.z - J.z, put = hypot(dx, dz) > 0.5, k = ease(12, dt); this.vx += ((put ? 0 : dx / dt) - this.vx) * k; this.vz += ((put ? 0 : dz / dt) - this.vz) * k; J.copy(P); this.speed = hypot(this.vx, this.vz); const f = Math.min(1, 0.6 / (this.speed + 1e-3)) * 0.2;
-    T[0] = P.x + this.vx * f; T[1] = P.y; T[2] = P.z + this.vz * f; T[3] = 0.17 + 0.13 * smooth(0.04, 0.35, this.speed); this.many = 1;
-    for (const e of bugs) if (!e.dead && !e.proxy && this.many < 32) { const x = e.pos.x, z = e.pos.z; if (Math.abs(x - P.x) > 2 || Math.abs(z - P.z) > 2) continue; const o = this.many++ * 4; T[o] = x; T[o + 1] = e.pos.y; T[o + 2] = z; T[o + 3] = 0.13 + 1.2 * e.r; }
+    T[0] = P.x + this.vx * f; T[1] = P.y; T[2] = P.z + this.vz * f; T[3] = 0.15 + 0.08 * smooth(0.05, 0.4, this.speed); this.many = 1;
+    for (const e of bugs) if (!e.dead && !e.proxy && this.many < 32) { const x = e.pos.x, z = e.pos.z; if (Math.abs(x - P.x) > 2 || Math.abs(z - P.z) > 2) continue; const o = this.many++ * 4; T[o] = x; T[o + 1] = e.pos.y; T[o + 2] = z; T[o + 3] = 0.12 + 1.1 * e.r; }
   }
   step(dt) {
     for (const a of this.alarms) a.t += dt; for (const w of this.waves) w.t += dt;
@@ -490,11 +491,11 @@ export class Scuttle {
     for (const F of this.crumbs) if (F.max && (F.left > 0 || F.show > 0)) this.ask(F, dt);
     for (const p of this.pits) if (!p.owner && p.open > 0) p.open = Math.max(0, p.open - dt * 0.6);      // (it fills in again behind it)
   }
-  living(add) { for (const C of this.live_) for (const c of C.crabs) if (c.deep < 0.6) add('crab', c.x, c.y, c.z, c.go > 0.2 || c.waving >= 0 || c.feed > 0.3 || c.push > 0.3); }
+  living(add) { for (const C of this.live_) for (const c of C.crabs) if (c.shown && c.deep < 0.6) add('crab', c.x, c.y, c.z, c.go > 0.2 || c.waving >= 0 || c.feed > 0.3 || c.push > 0.3); }
 
   // --- drawing them
   make() {
-    const { root, uniforms } = this.ctx, own = { ...uniforms, uTones: { value: LOOK.list('shore-scuttle-shells', ['#ddd4c0', '#c9b7a2', '#a5adb8']).map((c) => new THREE.Color(c).convertSRGBToLinear()) }, uClaw: { value: lit('shore-scuttle-claw', '#efe6d0') }, uSalt_: { value: lit('shore-scuttle-salt', '#b4b7bf') }, uLift: { value: LOOK.num('shore-scuttle-light', 1.25) }, uCrumb: { value: lit('shore-scuttle-crumb', '#6b5a48') } };
+    const { root, uniforms } = this.ctx, own = { ...uniforms, uTones: { value: LOOK.list('shore-scuttle-shells', ['#cfc4ac', '#b59d86', '#98a3b2']).map((c) => new THREE.Color(c).convertSRGBToLinear()) }, uClaw: { value: lit('shore-scuttle-claw', '#efe6d0') }, uSalt_: { value: lit('shore-scuttle-salt', '#b4b7bf') }, uLift: { value: LOOK.num('shore-scuttle-light', 1.45) }, uCrumb: { value: lit('shore-scuttle-crumb', '#6b5a48') } };
     const buffer = (n, w) => new THREE.InstancedInterleavedBuffer(new Float32Array(n * w), w).setUsage(THREE.DynamicDrawUsage), put = (g, data, names) => names.forEach((n, i) => g.setAttribute(n, new THREE.InterleavedBufferAttribute(data, 4, i * 4)));
     const add = (name, g, more, order) => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ name, uniforms: own, ...more })); m.name = name; g.instanceCount = 0; m.frustumCulled = false; m.renderOrder = order; m.userData.noCollide = m.userData.noCameraFade = true; root.add(m); return m; };
     // (the crabs are drawn after what lies on the ground, so that never shows over their legs: they are solid all the same)
@@ -512,7 +513,7 @@ export class Scuttle {
     for (const p of this.pits) if (n < LYING && p.open > 0.01 && sees(p.x, p.y, p.z, 0.1)) n = this.lie(n, p.x, p.z, p.r * 3.2, 0, p.r * smooth(0, 1, p.open), 0, p.own, 0, 0, 0, 0, Math.min(1, p.open * 3));
     for (const F of this.crumbs) if (n < LYING && F.show > 0 && F.left > 0) n = this.lie(n, F.x, F.z, 0.026, 2, F.left, F.max, F.own, 0, 0, 0, 0, F.show);
     for (const C of this.live_) for (const c of C.crabs) {
-      if (c.deep > 0.985) continue; const far = hypot(c.x - ex, c.y - ey, c.z - ez); if (far > FAR || !sees(c.x, c.y, c.z, 0.06)) continue; const near = far < 1.3 && fine < FINE; if (!near && coarse >= COARSE) continue;
+      c.shown = false; if (c.deep > 0.985) continue; const far = hypot(c.x - ex, c.y - ey, c.z - ez); if (far > FAR || !sees(c.x, c.y, c.z, 0.06)) continue; const near = far < 1.3 && fine < FINE; if (!near && coarse >= COARSE) continue; c.shown = true;
       const E = near ? this.fine.array : this.coarse.array, o = (near ? fine++ : coarse++) * EACH, S = c.S * smooth(FAR, FAR - 0.35, far);
       _q.setFromUnitVectors(_up, _n.set(-c.gx, 1, -c.gz).normalize()).multiply(_turn.setFromAxisAngle(_up, c.yaw)).multiply(_roll.setFromAxisAngle(_z, c.tilt - c.dx * 1.6 * c.deep * (1 - c.deep) * c.go));
       E[o] = c.x; E[o + 1] = c.y - 0.52 * S * c.deep; E[o + 2] = c.z; E[o + 3] = S; _q.toArray(E, o + 4); E[o + 8] = c.walk % 64; E[o + 9] = c.go * (1 - c.deep); E[o + 10] = c.dx; E[o + 11] = c.dz; E[o + 12] = c.waving < 0 ? 0 : (c.waving / BEAT) % 1; E[o + 13] = c.feed; E[o + 14] = smooth(0.08, 0.55, c.deep); E[o + 15] = c.eyes; E[o + 16] = c.own; E[o + 17] = c.tone; E[o + 18] = c.load < 0.02 ? 0 : c.crumb ? 1 + c.load : c.load * 0.99; E[o + 19] = c.hand; E[o + 20] = c.push; E[o + 21] = c.stride; E[o + 22] = c.look; E[o + 23] = c.crouch;
