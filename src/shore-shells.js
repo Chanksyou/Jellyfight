@@ -271,6 +271,7 @@ void main() {
 const FAMILIES = [5, 3, 3, 3, 3, 4, 3], FIRST = 5, LOOSE = 6;    // how many to a family (24 in all; the first of them live by the springs), and how many shells may lie about with no one in them
 const OFTEN = 12;                                     // s: at least so long from one husk to the next
 const FAR = 2.7, MIRROR = 1.5;                        // m from the eye: farther than this only its shell is drawn, and nothing of it in the brine
+const GONE = 5;                                        // m from the eye: here a shell is gone
 const NEAR = 0.13, WARY = 0.27;                        // m: the jelly this close snaps one shut; and this close, coming on, it gets out of the way
 const ABOUT = 3, SPREAD = 0.75, IDLE = 5;             // families there are about the player (one more where a river has come, one less on Low), as far as this past the edge of the picture (m); one nobody has seen for so long (s) doesn't count
 const FINDS = 20, LONG = 1.4;                         // s from one empty shell found near the player to the next; and the most road or fighting ground they cross in one go (m)
@@ -679,9 +680,9 @@ export class Shellkin {
         E[o + 12] = c.tap; E[o + 13] = c.feed; E[o + 14] = c.look; E[o + 15] = c.swap ? 0.2 : c.shell.h / c.S; E[o + 16] = c.own; E[o + 17] = c.bare; E[o + 18] = c.bulge; E[o + 19] = c.hand; E[o + 20] = c.glass; E[o + 21] = this.sizes[c.shell.kind].door * c.shell.q / c.S;
       }
       for (const s of this.shells) {
-        const c = s.owner, far = Math.hypot(s.x - eye[12], s.z - eye[14]), glass = c ? c.glass : -9, by = far < MIRROR && glass > -1; if (by !== !pass) continue;
+        const c = s.owner, far = Math.hypot(s.x - eye[12], s.z - eye[14]), glass = c ? c.glass : -9, by = far < MIRROR && glass > -1; if (by !== !pass || far > GONE) continue;      // (a few cm of shell, over the whole shore from a high ground: smaller from 4 m on, and gone at 5)
         const gx = c ? c.gx : s.gx, gz = c ? c.gz : s.gz, y = this.land.at(s.x, s.z); _ball.center.set(s.x, y, s.z); if (!_view.intersectsSphere(_ball)) continue;
-        const D = this.sizes[s.kind], o = s_ * SHELL, q = s.q * smooth(0, 1, s.show), hop = c ? c.hop : 0; this.posed(gx, gz, s.yaw);
+        const D = this.sizes[s.kind], o = s_ * SHELL, q = s.q * smooth(0, 1, s.show) * smooth(GONE, GONE - 1, far), hop = c ? c.hop : 0; this.posed(gx, gz, s.yaw);
         _q.multiply(_own.setFromAxisAngle(_z, (s.settling ? Math.PI + s.roll : s.roll) + (c ? c.rock + 0.05 * Math.sin(c.walk * TAU) * c.go : s.rock))); if (c) _q.multiply(_own.setFromAxisAngle(_x, -Math.min(0.5, (s.low || 0) / (D.back * s.q) * 0.85)));      // (what it lifts at the door drags behind)
         _n.set(-gx, 1, -gz).normalize().multiplyScalar(s.h);
         S[o] = s.x + _n.x; S[o + 1] = y + _n.y + hop; S[o + 2] = s.z + _n.z; S[o + 3] = q; _q.toArray(S, o + 4); S[o + 8] = s.kind; S[o + 9] = s.tone; S[o + 10] = s.own; S[o + 11] = s.h + hop; S[o + 12] = glass;
