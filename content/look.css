@@ -1355,6 +1355,7 @@
   --coast-air-low: #56668f;      --coast-air-high: #101838;      --coast-air-shade: #2d3b61;   /* the sky near the horizon, overhead, and in the earth's shadow across from the dawn */
   --coast-rose: #b0707f;         --coast-apricot: #e0a088;       --coast-belt: #80658a;        /* the dawn: over the light, in it, and the hem of the shadow across from it */
   --coast-air-cloud: 0.8;        --coast-air-morning: 0.9;       /* how much cloud; how bright the last star is */
+  /* (its Elites' and its Boss's own values stand under their names at the end of the coast's block) */
   --coast-quiet: 0.12;           /* how far all the strand's scenery sinks into its haze, so that the bugs stand out: 0 not at all, 0.4 a lot. Nothing that fights has it, nor the long wave, the slipping sand and the sinking sand */
   --haze-coast: 0.13;            --haze-color-coast: #4a5a82;    --coast-mist: 0.5;  --coast-mist-color: #7484a6;  --coast-mist-wade: 0.24 0.74;
   --coast-sand: #a2988c;         --coast-sand-low: #625d5c;      --coast-sand-dune: #b0a392;   /* the sand: where it is pale, in its hollows, and blown clean on the dunes */
@@ -1421,6 +1422,10 @@
   --coast-swim-far: #141b2c;     /* the back and the seabirds far out (the Loosed have --coast-well-loosed: they are the same jellies) */
   --coast-swim-look: 0.6 1.05 0.9 0.45;    /* how bright a shoal's sparks are, the Loosed's light, a fish's silver, how dark their shadows are */
   --coast-swim-back-every: 90 150;       /* s from one coming up of the far back to the next (a first guess) */
+  /* the Nightmantle */
+  /* the Holdfast */
+  /* the Broodkeeper */
+  /* the first soldier */
 
   /* --- the dawn (act 4's living room): each value at 6:00 AM, then "-late" at 8:00 AM; the look moves between
      them across the 3 minutes. A bit brighter than the night but still dim, so cool friendly and hot hostile
@@ -1733,6 +1738,11 @@
   --hostile-lampback: #ff6a1a;   /* the Lampback's slam, lobbed buds, tail and roll: ember orange, its Lantern buds gone sick (redder than the Veilcrane's amber, apart from the corruption's red) */
   --hostile-loomwalker: #ff4d6d; /* the Loomwalker's spears, snaps, plucked threads and drop: hot rose, its threads' light gone sour (redder than the soaps' pink, pinker than the Mosquito's red) */
   --hostile-shellwarden: #7a18f0;   /* the Shellwarden's arms, thrown shells and Cloak: purple; a Warning is drawn brighter, so this deep one comes out clear of the shore's magenta */
+  /* the Morrowstrand's four, first guesses: measure each on dry sand, wet sand and black rock, for a Warning is drawn brighter than this. They keep clear of the bugs' yellow, amber and acid green here, and of the pearl of the corruption */
+  --hostile-nightmantle: #a24bff;   /* the Nightmantle's: violet */
+  --hostile-holdfast: #ff2438;      /* the Holdfast's: red */
+  --hostile-broodkeeper: #ff2f9e;   /* the Broodkeeper's: pink */
+  --hostile-farbell: #ff5a14;       /* the first soldier's: orange (nearest to the bugs' amber: test this one first) */
   --hostile-stillclaw: #ff7a00;   /* everything of the Stillclaw's, and of the jellies it wears: gold (measure it on the salt: the picture brightens a Warning) */
   --headphones-shove: #f4f8ff;   /* the Headphones' shove waves: white (they shove, they don't hurt) */
   --headphones-wave-warning: 0.15; /* how strongly a shove wave's white floor strip shows (white blooms on the glass table: kept faint; it shoves, never hurts, so it stays under the hurting Warnings), */

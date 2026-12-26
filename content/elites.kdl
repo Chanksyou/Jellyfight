@@ -348,3 +348,8 @@ elite "shellwarden" name="The Shellwarden" icon="🐙" hp=320 aggro=1.25 angry=0
     shell dmg=4 dragDmg=3 throws=1 angryThrows=2 every=0.7 pick=0.34 windup=0.85 lock=0.6 flight=0.5 radius=0.13 reach=0.74 wait=0.7 drag=0.36 width=0.16 height=0.1 stow=0.6 knock=0.7 dragKnock=0.6 settle=0.3 rest=0.3
     cloak dmg=6 leaps=1 angryLeaps=2 gather=0.4 again=0.35 bunch=0.45 air=0.9 drop=0.16 high=0.36 leap=0.75 radius=0.32 knock=1.3 settle=0.5 rest=0.25
 }
+
+// ----- the Morrowstrand's three (?coast=1), test=#true like the shore's. Each keeps to the lines under its own name
+// ===== the Nightmantle
+// ===== the Holdfast
+// ===== the Broodkeeper

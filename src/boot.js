@@ -188,7 +188,7 @@ try {
   const {mire,shore,coast}=EXPERIMENTS, seed=coast||shore||mire||EXPERIMENTS.jungle;
   await loadLook();
   await loading.step(0.1, coast ? 'Coming down to the sea…' : shore ? 'Walking out over the salt…' : mire ? 'Following the river down…' : 'Growing the jungle…', 0.3, 3);
-  if (shore&&!coast) await (await import('./shore.js')).loadShore();
+  if (coast) await (await import('./coast.js')).loadCoast(); else if (shore) await (await import('./shore.js')).loadShore();
   const build=coast ? (await import('./coast.js')).buildCoast : shore ? (await import('./shore.js')).buildShore : mire ? (await import('./mire.js')).buildMire : (await import('./jungle.js')).buildJungle, jungle=build(scene, seed === 1 ? 2 + Math.floor(Math.random() * 1e6) : seed);
   useStage(jungle.stage);
   scene.environment = roomEnvironment(renderer, 1);
