@@ -2538,13 +2538,15 @@ export class Run {
     const spot = gift || this.nextTreasureSpot();
     if (!spot) return;
     // a Boss's arrival clears the room's chests: a late one (Wind-Up Key) counts down to that, not past it
-    const stay = this.stage.boss && this.duration && !this.stage.openEnd && !this.stage.stageDoor ? Math.max(1, Math.min(T.stay, Math.floor(this.duration - this.t))) : T.stay;
+    let stay = T.stay;
+    if (bonus && T.extra && this.treasureTimesLeft.length) stay = Math.min(stay, Math.max(10, Math.floor(this.treasureTimesLeft[0] - this.t)));   // ... and an extra one is gone when the next is due
+    if (this.stage.boss && this.duration && !this.stage.openEnd && !this.stage.stageDoor) stay = Math.max(1, Math.min(stay, Math.floor(this.duration - this.t)));
     const chest = this.placeTreasure(spot, gift ? Infinity : stay);
     chest.gift = !!gift;
     chest.scheduledSlot = bonus ? null : this.scheduledTreasureSlots[at] ?? null;
     // more-treasures (Wind-Up Key): a scheduled one may bring another, a little after it goes
     if (!bonus && Math.random() < this.mods.moreTreasures) {
-      const next = this.t + T.stay + 5;
+      const next = this.t + (T.extra ?? T.stay + 5);
       this.bonusTreasureAt.add(next);
       this.treasureTimesLeft.push(next);
       this.treasureTimesLeft.sort((a, b) => a - b);
@@ -2665,7 +2667,8 @@ export class Run {
     let near = this.spots || [];
     if (within < Infinity && near.length) { const d = new Map(near.map((sp) => [sp, away(sp)])), reach = Math.max(within, Math.min(...d.values())); near = near.filter((sp) => d.get(sp) <= reach); }   // (none that close: the closest)
     const ok = (sp, far, elsewhere) => Math.hypot(sp.at[0] - P.x, sp.at[2] - P.z) > far && this.sunrise.shaded(sp.at[2], until)
-      && (!elsewhere || !last || (sp.area !== last.area && Math.hypot(sp.at[0] - last.at[0], sp.at[2] - last.at[2]) > 0.8 && !this.recentTreasureSpots.includes(sp.label)));
+      && (!elsewhere || !last || (sp.area !== last.area && Math.hypot(sp.at[0] - last.at[0], sp.at[2] - last.at[2]) > 0.8 && !this.recentTreasureSpots.includes(sp.label)))
+      && (elsewhere || !far || within === Infinity || !last || sp.at[0] !== last.at[0] || sp.at[2] !== last.at[2]);   // (so few are near in a new world: at least never the same one twice running)
     for (const [far, elsewhere] of [[0.8, true], [0.5, true], [0.5, false], [0, false]]) {
       const c = near.filter((sp) => ok(sp, far, elsewhere));
       if (c.length) return c[Math.floor(Math.random() * c.length)];

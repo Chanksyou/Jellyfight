@@ -17,7 +17,7 @@ const KEY = 'jellyrun.act';
 export const WILD_STAY = 1.5;
 // ... and turn up at most this far from the jelly (m), about half the map across
 export const WILD_REACH = 3.6;
-export const useStage = (stage) => { STAGES[stage.id - 1] = stage; stage.treasures = { ...stage.treasures, stay: stage.treasures.stay * WILD_STAY, within: WILD_REACH }; };
+export const useStage = (stage) => { STAGES[stage.id - 1] = stage; stage.treasures = { ...stage.treasures, stay: stage.treasures.stay * WILD_STAY, extra: stage.treasures.stay + 5, within: WILD_REACH }; };   // (extra: s until a Wind-Up Key's own, as in the apartment)
 // "Again, Little Light", the other game: its acts in order, each its own address (?jungle=1). One run goes through all four
 // (run.js nextAct), begun from the pick of a world (world-pick.js). Such a run counts as the apartment's does (run.js wildRun): scored, paid in Pearls, and kept to be gone on with in a place of its own (keepWild).
 // `kind`: its Boss in the Treasure book (collection.js)
