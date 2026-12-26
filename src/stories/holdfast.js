@@ -147,6 +147,12 @@ hold('holds-at-any-frame-rate', 'At 24, 30 and 50 frames a second it fights as i
   const at = Object.fromEntries([60, 50, 30, 24].map((f) => [f, run(f)])); return ok(Object.values(at).every((r) => r.got === at[60].got && r.far < 0.66 * SIZE && abs(r.secs - at[60].secs) < 0.35), say(at));
 });
 
+hold('the-view-looks-over-the-columns', "Its fight is seen from low, so that it stands over you. With one of the taller columns right behind you the view tilts up and looks over it; what little it still comes closer, you stay in the picture and nothing stands before you.", () => {
+  const e = startHoldfast(null, { at: [0, 0.5] }), B = e.brain, { tpc, player } = G(), P = player.position, V = B.camera, got = []; e.cool = 1e9;
+  for (const q of B.tall) { const x = q.x - B.home.x, z = q.z - B.home.z, l = hypot(x, z) || 1, X = x * (l - 0.2) / l, Z = z * (l - 0.2) / l; if (!B.open(X, Z, 0.03)) continue; put(e, X, Z); tpc.yaw = Math.atan2(x, z); let near = 9, low = 1; step(90, (i) => { put(e, X, Z); if (i > 45) { near = min(near, tpc.camera.position.distanceTo(P)); tpc.camera.updateMatrixWorld(); low = min(low, P.clone().project(tpc.camera).y); } }); got.push([near, tpc.viewPitch, low]); }
+  return ok(got.length && got.every(([d, , y]) => d > 0.3 && y > -0.95) && got.some(([, p]) => p > V.pitch + 0.04), say({ got }));
+});
+
 hold('moves-like-one-body', 'Its hips come round after its shoulders and its tail after those, it looks at you with one eye and then the other, it blinks, a hit goes through it, and on Reduce effects a hit does not rock it.', () => {
   const e = startHoldfast(null, { at: [0, 0.6] }), B = e.brain, M = B.model; let sides = new Set(), shut = 0, late = 0, whip = 0; B.turnAt = 0; for (let i = 0; i < 60 * 14; i++) { const a = i / 60 * 0.8; put(e, sin(a) * 0.6, cos(a) * 0.6); step(1); if (abs(M.pose.hyaw) > 0.25) sides.add(Math.sign(M.pose.hyaw)); if (M.pose.lids < 0.3) shut++; late = max(late, abs(Math.atan2(sin(M.hips.yaw - B.yaw), cos(M.hips.yaw - B.yaw)))); whip = max(whip, abs(M.links[7].av)); }
   const rock = (calm) => { const f = startHoldfast(null, { at: [0, 0.6] }), q = f.brain; step(60); const was = juice.calm; juice.calm = calm; let most = 0; f.damage(20); for (let i = 0; i < 20; i++) { step(1); most = max(most, abs(q.tip.x) + abs(q.lean.x), abs(q.model.pose.roll)); } const roll = abs(q.model.pose.roll); juice.calm = was; return [most, roll, f.brain.model.pose.pitch]; };

@@ -1458,7 +1458,7 @@
   --holdfast-brine: #e6e2da, #ffb39a;            /* what it sneezes */
   --holdfast-spray: #dff1f4, #a9d5de, #ffffff;   /* the long wave, where it hits the rock it climbs */
   --holdfast-camera-distance: 0.76;       /* its fight's view: m back, how far down it looks, how far ahead of the jelly */
-  --holdfast-camera-tilt: 0.36;
+  --holdfast-camera-tilt: 0.38;
   --holdfast-camera-ahead: 0.24;
   --holdfast-camera-distance-phone: 0.88;
   --holdfast-camera-tilt-phone: 0.4;

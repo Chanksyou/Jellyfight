@@ -66,7 +66,7 @@ export class Holdfast {
     this.pose = { ...STAND }; this.base = { ...STAND }; this.off = { ...STAND }; this.offV = { ...STAND }; this.rate = { ...STAND };
     this.kept = Array.from({ length: 40 }, () => ({ x: 0, z: 0, n: 0 })); this.salts = [{ t: 9 }, { t: 9 }, { t: 9 }]; this.run = { on: false };
     this.below = 0.03;                                                     // (it is low: hit where its chest is)
-    const ph = IS_TOUCH ? '-phone' : ''; this.camera = { distance: LOOK.num('holdfast-camera-distance' + ph, 0.72), pitch: LOOK.num('holdfast-camera-tilt' + ph, 0.6), ahead: LOOK.num('holdfast-camera-ahead' + ph, 0.2) };
+    const ph = IS_TOUCH ? '-phone' : ''; this.camera = { distance: LOOK.num('holdfast-camera-distance' + ph, 0.72), pitch: LOOK.num('holdfast-camera-tilt' + ph, 0.6), ahead: LOOK.num('holdfast-camera-ahead' + ph, 0.2), rises: true };      // rises: a column behind you is looked over, before the view comes any closer for it
     this.life = new Life(this); this.reset();
   }
   reset() {

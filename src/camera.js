@@ -425,7 +425,7 @@ export class ThirdPersonCamera {
 
     const over = !!(k && this.hills && this.fight?.over);
     if (this.hills) {
-      const yaw = this.yaw, own = over ? this.overWay(this.viewPitch, this.currentDistance) : k ? 0 : this.overHills(this.viewPitch, this.currentDistance, c.maxPitch, 0.05);
+      const yaw = this.yaw, own = over ? this.overWay(this.viewPitch, this.currentDistance) : k && !F.rises ? 0 : this.overHills(this.viewPitch, this.currentDistance, c.maxPitch, 0.05);      // (a fight's view with `rises`: it too tilts up to look over what is behind the jelly, before it comes closer)
       this.yaw += THREE.MathUtils.clamp(this.turn * 0.2, -1, 1);   // and what the turn is about to bring round
       const want = Math.max(own, this.overHills(this.viewPitch, c.clearMin, OVERHEAD, 0.05)) - this.viewPitch;
       this.yaw = yaw;
@@ -463,7 +463,7 @@ export class ThirdPersonCamera {
     this.camera.position.copy(this.focus).addScaledVector(this._dir, dist);
     if (over) this.camera.position.y = Math.max(this.camera.position.y, this.hills(this.camera.position.x, this.camera.position.z) + c.clearMargin);
     this.clearBacks(!this.hills && dist < c.clearMin + 1e-3);   // (open land is never between them, and a piece of it not drawn is a hole in the map)
-    const aim = k ? (F.ahead || 0) * k : 0, squeezed = k * this.pull / this.currentDistance;
+    const aim = k ? (F.ahead || 0) * k * (F.rises ? dist / this.currentDistance : 1) : 0, squeezed = k * this.pull / this.currentDistance;
     this.wide = k ? (F.wide || 0) * squeezed : 0;
     if (aim) this.camera.lookAt(this._ray.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)).multiplyScalar(aim).add(this.focus).setY(this.focus.y + (F.rise || 0) * squeezed));
     else this.camera.lookAt(this.focus);
