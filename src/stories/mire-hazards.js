@@ -54,6 +54,18 @@ story('mire/a-clasp-forgives-the-first-touch', {
   },
 });
 
+story('mire/a-clasp-shows-that-it-felt-you', {
+  about: 'At rest a Clasp has no light round its lips. Touched once, they pulse for as long as a second touch would shut it, and are dark again when it has forgotten.',
+  mire: true,
+  setup() { fresh({ bubbles: false, lash: false, elites: false }); calm(); },
+  play() {
+    const H = haz(), c = H.clasps[0], herd = H.herds.clasp, off = [c.x + 0.24, c.z], rim = () => { for (let i = 0; i < herd.mesh.geometry.instanceCount; i++) if (Math.abs(herd.data.array[i * 8] - c.x) < 1e-4 && Math.abs(herd.data.array[i * 8 + 2] - c.z) < 1e-4) return Math.max(0, herd.lit.array[i * 4 + 1] - 0.35); return -1; };
+    stand(...off); step(5); const rest = rim(); stand(c.x, c.z); step(6); stand(...off); const lit = []; for (let i = 0; i < 90; i++) { step(1); lit.push(rim()); } const shut = c.shut, low = Math.min(...lit), high = Math.max(...lit); step(400); const after = rim(), felt = c.felt;
+    G().GAME.render(); const P = G().APT.renderer.info.programs, bad = P.filter((p) => p.diagnostics && !p.diagnostics.runnable).length;
+    return done(ok(!bad && rest >= 0 && rest < 0.01 && !shut && low > 0.5 && high > low + 0.8 && after < 0.01 && !(felt > 0), { bad, rest: r2(rest), low: r2(low), high: r2(high), after: r2(after), felt }));
+  },
+});
+
 story('mire/a-swell-bursts-and-sets-off-the-next', {
   about: 'A shot bursts a Swell: it throws and hurts the jelly and the bugs round it, its neighbours go a moment later, a Wisp lights, and it is whole again some seconds on. Walking into one bursts it too. In the moment after a hit, or when it is dodged, a burst doesn\'t throw the jelly either.',
   mire: true,
