@@ -39,10 +39,20 @@ story('shore/crystals-glasswings-lift-and-settle', {
   shore: true,
   setup() { fresh({ bubbles: false, elites: false }); },
   play() {
-    inside(); const C = crater(), F = C.flock, land = shore().land, at = F.map((m) => m.seat), before = F.filter((m) => m.up).length; let jump = 0, low = 1, away = 0; const was = F.map((m) => [m.x, m.y, m.z]);
+    inside(); const C = crater(); C.whim = 999; step(60 * 12, () => !C.flock.some((m) => m.up)); const F = C.flock, land = shore().land, at = F.map((m) => m.seat), before = F.filter((m) => m.up).length; let jump = 0, low = 1, away = 0; const was = F.map((m) => [m.x, m.y, m.z]);
     C.wave(C.place.x, C.place.z, 1); let up = 0; step(60 * 30, () => { up = Math.max(up, F.filter((m) => m.up).length); F.forEach((m, i) => { jump = Math.max(jump, Math.hypot(m.x - was[i][0], m.y - was[i][1], m.z - was[i][2])); was[i] = [m.x, m.y, m.z]; low = Math.min(low, m.y - land.at(m.x, m.z)); away = Math.max(away, Math.hypot(m.x - C.place.x, m.z - C.place.z)); }); });
     const down = F.filter((m) => !m.up), moved = F.filter((m, i) => m.seat !== at[i]).length;
     return ok(before === 0 && up >= F.length - 2 && down.length === F.length && new Set(F.map((m) => m.seat)).size === F.length && moved > F.length / 2 && jump < 0.03 && low > 0 && away < 1.5, { before, up, down: down.length, of: F.length, moved, jump: r2(jump), low: +low.toFixed(3), away: r2(away) });
+  },
+});
+
+story('shore/glasswings-lift-by-themselves', {
+  about: 'With nobody near and no crystal ringing, a few Glasswings go up off a crystal every few seconds, fly round and settle again: never none for long, and never all of them.',
+  shore: true,
+  setup() { fresh({ bubbles: false, elites: false }); },
+  play() {
+    inside(1.35); const C = crater(); C.whim = 1; const F = C.flock; let up = 0, most = 0, none = 0, gap = 0; step(60 * 40, (i) => { const n = F.filter((m) => m.up).length; if (i > 420) { up += n > 0 ? 1 : 0; most = Math.max(most, n); none = n ? 0 : none + 1; gap = Math.max(gap, none); } });
+    return ok(up > 200 && most >= 1 && most < F.length * 0.8 && gap < 60 * 9, { up: r2(up / 60), most, of: F.length, gap: r2(gap / 60) });
   },
 });
 

@@ -5,7 +5,7 @@
 // It rings. A step beside a crystal lights it from the foot up in the jelly's colour, and it hands the light on to its neighbours, a little less each time,
 // until it is gone (`ring`, `pass`). A landing sets off the whole crater, in a wave going out from where it was. A bug sets them off too, in the corruption's
 // colour, so one is seen coming. Stand still, and they breathe light, all in time.
-// Glasswings rest on the crystals like petals. One that rings throws them off: they go round over the pool, on the side the jelly is not, and settle on another. A few slow
+// Glasswings rest on the crystals like petals. One that rings throws them off: they go round over the pool, on the side the jelly is not, and settle on another; and every few seconds a few go up by themselves (`stir`). A few slow
 // Lapidaries graze the crystals' feet, points of their own on their backs, and what they rasp rings very faintly; a landing makes them draw in.
 //
 // Drawing: every crystal is one box of the same mesh, bent into a prism, a blade or a cube by four attributes. There is no second look at the scene: a pixel

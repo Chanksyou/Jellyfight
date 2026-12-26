@@ -9,8 +9,8 @@ import { AT, BIG, PACE, hides, rangeOf, roosts } from '../shore-birds.js';
 const r2 = (v) => +v.toFixed(2), shore = () => G().APT.jungle, birds = () => shore().parts.find((p) => p.flocks), far = (a, x, z) => Math.hypot(a.x - x, a.z - z), modes = (all = birds().birds) => all.map((a) => a.mode);
 const stand = (x, z) => { tp(x, shore().land.at(x, z) + 0.01, z, 0); step(2); };
 // the night begun again and the birds with it, the jelly at the way in and the same dice every time. `lives`: a place that is awake from the start ({ x, z, r }), as if there were a living spring
-// (and nowhere else, whatever springs the land has: these are about how the birds take it)
-const night = (lives) => { fresh({ elites: false, bubbles: false }); const p = shore().stage.start; stand(p[0], p[2]); shore().sleep(); const B = birds(), U = shore().uniforms.uAwake.value, L = shore().land; B.random = rng(11); stub(B, 'awakeAt', (x, z) => Math.max([0, 1, 2].reduce((sum, i) => sum + L.thirdAt[i](x, z) * U.getComponent(i), 0), lives && far(lives, x, z) < lives.r ? 1 : 0)); B.sleep(); B.looks = B.moved = B.marches = B.flights = 0; };
+// (and nowhere else, whatever springs the land has; and with no life at all where the land sleeps, `livelyAt`: these are about how the birds take it. How a real night begins: birds-are-up-before-the-river)
+const night = (lives) => { fresh({ elites: false, bubbles: false }); const p = shore().stage.start; stand(p[0], p[2]); shore().sleep(); const B = birds(), U = shore().uniforms.uAwake.value, L = shore().land; B.random = rng(11); const up = (x, z) => Math.max([0, 1, 2].reduce((sum, i) => sum + L.thirdAt[i](x, z) * U.getComponent(i), 0), lives && far(lives, x, z) < lives.r ? 1 : 0); stub(B, 'awakeAt', up); stub(B, 'livelyAt', up); B.sleep(); B.looks = B.moved = B.marches = B.flights = 0; };
 // the birds alone, `s` seconds on, thirty steps to a second; `each` after every one of them
 const pass = (s, each, bugs = []) => { const { APT, player, tpc } = G(), B = birds(), view = { player, bugs, shore: shore(), camera: tpc.camera, low: false, renderer: APT.renderer }; for (let i = 0; i < s * 30; i++) { B.update(1 / 30, view); if (each?.(i / 30)) return i / 30; } return s; };
 const wake = (...thirds) => { for (const i of thirds) shore().uniforms.uAwake.value.setComponent(i, 1); }, thirdOf = (F) => [0, 1, 2].reduce((a, i) => (shore().land.thirdAt[i](F.x, F.z) > shore().land.thirdAt[a](F.x, F.z) ? i : a), 0);
@@ -111,14 +111,14 @@ story('shore/birds-at-a-living-spring', {
 });
 
 story('shore/birds-and-bugs', {
-  about: 'A bug going by near a Rosewade gets a turned head. One that comes close to a bird that is awake sends it flying to another pool that is awake too; one that comes close to a sleeping bird makes it step out of the way and sleep on.',
+  about: 'A bug going by near a Rosewade gets a turned head. One that comes close to a bird that is awake sends its whole flock off, that bird first, low over the water and round the brine and home; one that comes close to a sleeping bird makes it step out of the way and sleep on.',
   shore: true,
   setup() { night(); },
   play() {
     const B = birds(), at = (a, d) => ({ pos: V(a.x + d, shore().land.at(a.x + d, a.z), a.z), r: 0.02 }), a = B.birds[0], seen = at(a, 0.33); pass(1);
     pass(1.5, null, [seen]); const looked = a.mode === 'look'; pass(6); const slept = a.mode, close = at(a, 0.1); pass(1, null, [close]); const steps = a.mode; pass(14); const again = a.mode, off = far(a, close.pos.x, close.pos.z);
-    night(); wake(0, 1, 2); B.flown = true; B.next = 1e9; for (const F of B.flocks) F.rest = 1e9; for (const b of B.birds) { b.fed = 99; b.dozes = false; b.mode = 'feed'; } pass(1); const from = a.flock; pass(1, null, [at(a, 0.1)]); const flies = a.mode; pass(40, () => a.mode !== 'fly');
-    return ok(looked && slept === 'asleep' && steps === 'away' && again === 'asleep' && off > 0.2 && flies === 'fly' && a.mode === 'feed' && a.flock !== from && a.flock.stands.some((p) => far(a, p.x, p.z) < 0.03), { looked, slept, steps, again, off, flies, then: a.mode, elsewhere: a.flock !== from });
+    night(); wake(0, 1, 2); B.flown = true; B.next = 1e9; for (const F of B.flocks) F.rest = 1e9; for (const b of B.birds) { b.fed = 99; b.dozes = false; b.mode = 'feed'; } pass(1); const from = a.flock, mine = B.birds.filter((b) => b.flock === from); pass(0.4, null, [at(a, 0.1)]); const flies = a.mode, off0 = mine.filter((b) => b.mode === 'fly').length; let first = 9, low = 9; pass(60, (t) => { if (a.wait <= 0) first = Math.min(first, t); if (a.gone > 0.05 && a.gone < 0.4) low = Math.min(low, 0.3 - (a.y - shore().land.at(a.x, a.z))); return a.mode !== 'fly'; }); pass(20, () => mine.every((b) => b.mode !== 'fly'));
+    return ok(looked && slept === 'asleep' && steps === 'away' && again === 'asleep' && off > 0.2 && flies === 'fly' && off0 >= mine.length - 1 && low > 0 && low < 9 && B.flushes === 1 && a.mode === 'feed' && a.flock === from && from.stands.some((p) => far(a, p.x, p.z) < 0.2), { looked, slept, steps, again, off, flies, off0, of: mine.length, low, then: a.mode, home: a.flock === from });
   },
 });
 
@@ -210,6 +210,17 @@ story('shore/birds-a-flock-goes-round', {
     pass(300, (t) => { const f = B.birds.filter((a) => a.mode === 'fly'); if (f.length > 2 && !up) times.push(t); up = f.length > 0; most = Math.max(most, f.filter((a) => a.flock === F).length); others += f.filter((a) => a.flock !== F).length; for (const a of f) { const r = Math.hypot(a.x, a.z); if (r > out) out = r; if (r > 3.9) { away++; if (a.y < 1.2) low++; } under = Math.max(under, L.at(a.x, a.z) - a.y); } });
     pass(60, () => B.birds.every((a) => a.mode !== 'fly')); const gaps = times.slice(1).map((t, i) => t - times[i]), home = mine.filter((a) => a.mode === 'perched' || far(a, F.x, F.z) < 1).length;
     return ok(inFight === 0 && times.length >= 2 && gaps.every((g) => g > 55 && g < 150) && most >= mine.length - 1 && others === 0 && out > 3.9 && low > 0.5 * away && under < 0.02 && home === mine.length, { inFight, times, gaps, n: mine.length, most, others, out, low: low / away, under, home });
+  },
+});
+
+story('shore/birds-are-up-before-the-river', {
+  about: 'As a real night begins, every river asleep, most Rosewades are up and feeding, dull and dusted with salt, and only about one in four sleeps on. When an Elite falls and the river comes to them all shake off the salt, stretch, and turn their full colour.',
+  shore: true,
+  setup() { fresh({ elites: false, bubbles: false }); const p = shore().stage.start; stand(p[0], p[2]); const B = birds(), real = B.awakeAt; stub(B, 'awakeAt', (x, z) => (shore().uniforms.uAwake.value.x < 0.5 ? 0 : real(x, z))); B.random = rng(11); shore().sleep(); },
+  play() {
+    const B = birds(), n = B.birds.length, up = B.birds.filter((a) => a.mode === 'feed'), dull = Math.max(...B.birds.map((a) => a.colour)), sleeps = B.birds.filter((a) => a.mode === 'asleep').length; let wetBill = 0, moved = 0; const from = B.birds.map((a) => [a.x, a.z]); B.next = 1e9;
+    pass(40, () => { for (const a of up) if (wet(a)) wetBill++; }); up.forEach((a) => { if (far(a, ...from[a.i]) > 0.03) moved++; }); const still = Math.max(...B.birds.map((a) => a.colour)); wake(0, 1, 2); const shook = new Set(); pass(20, () => { for (const a of B.birds) if (a.mode === 'waking') shook.add(a); }); for (const a of B.birds) a.fed = 99; pass(12); const bright = Math.min(...B.birds.map((a) => a.colour));
+    return ok(up.length >= 0.55 * n && sleeps > 0 && dull < 0.5 && still < 0.5 && wetBill > 0 && moved > 0 && shook.size === n && bright > 0.9, { n, up: up.length, sleeps, dull, still, wetBill, moved, shook: shook.size, bright });
   },
 });
 

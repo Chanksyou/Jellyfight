@@ -35,18 +35,34 @@ story('shore/bones-light-goes-along-the-spine', {
 });
 
 story('shore/bones-hoppers-flee-and-come-back', {
-  about: 'Sandhoppers spring away from the jelly, each its own way, and dig in; not one jumps from place to place unseen. Left alone they all come up again.',
+  about: 'The Sandhoppers that live by the bones spring away from the jelly, each its own way, and dig in; not one jumps from place to place unseen. Left alone they all come up again.',
   shore: true,
   setup() { fresh({ bubbles: false, elites: false }); },
   play() {
-    const B = bones(), land = shore().land; stand(B.line(0.95).x + 0.25, B.line(0.95).z); B.reset(); const all = B.troop, P = G().player.position; const was = all.map((h) => [h.x, h.z]); let jump = 0, low = 1; const ways = new Set(), dug = new Set(), down = new Set(); let home = false;
+    const B = bones(), land = shore().land; stand(B.line(0.95).x + 0.25, B.line(0.95).z); B.reset(); const all = B.troop.filter((h) => !h.band), P = G().player.position; const was = all.map((h) => [h.x, h.z]); let jump = 0, low = 1; const ways = new Set(), dug = new Set(), down = new Set(); let home = false;
     const watch = () => all.forEach((h, i) => { jump = Math.max(jump, Math.hypot(h.x - was[i][0], h.z - was[i][1])); was[i] = [h.x, h.z]; if (h.sunk === 0) low = Math.min(low, h.y - land.at(h.x, h.z)); if (h.state === 'hop' && h.t < 0.03) ways.add(Math.round(h.a / 0.8)); if (h.state === 'under') { dug.add(i); if (!home) down.add(i); } else if (h.sunk === 0) down.delete(i); });
     // (a little at a time: put more than 0.6 m off at once is a new run to the shore, and it starts them afresh)
     const go = (X, Z) => { const { x, z } = P, n = Math.ceil(Math.hypot(X - x, Z - z) / 0.3); for (let i = 1; i <= n; i++) { stand(x + (X - x) * i / n, z + (Z - z) * i / n); watch(); } };
     for (let k = 0; k < 30 && (k < 7 || dug.size < 4); k++) { const h = all.filter((q) => q.state === 'sit').sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[0]; if (!h) break; go(h.x + 0.1, h.z); step(100, () => { watch(); }); }
     const o = off(); go(o.x, o.z);
     const deep = down.size; home = true; step(60 * 40, () => { watch(); return !down.size; });      // (the Mole-eel sends others down meanwhile, and now and then one of these again: it is these that have to come up)
-    return ok(all.length >= 12 && B.troop === all && ways.size >= 5 && dug.size >= 3 && down.size === 0 && jump < 0.05 && low > -0.015, { n: all.length, ways: ways.size, dug: dug.size, deep, left: down.size, jump: +jump.toFixed(3), low: +low.toFixed(3), stuck: [...down].map((i) => [all[i].state, +all[i].t.toFixed(1), all[i].x, all[i].z]), P: [P.x, P.z] });
+    return ok(B.troop.length >= 12 && all.length >= 5 && ways.size >= 4 && dug.size >= 3 && down.size === 0 && jump < 0.05 && low > -0.015, { n: all.length, ways: ways.size, dug: dug.size, deep, left: down.size, jump: +jump.toFixed(3), low: +low.toFixed(3), stuck: [...down].map((i) => [all[i].state, +all[i].t.toFixed(1), all[i].x, all[i].z]), P: [P.x, P.z] });
+  },
+});
+
+story('shore/hoppers-go-off-in-a-fan', {
+  about: 'Two bands of Sandhoppers live out on the open salt, wherever the player goes. When the jelly comes at one of a band the fright runs through all of it, and they go off away from it in a fan, one just after another. A band is set down only where it is not seen.',
+  shore: true,
+  setup() { fresh({ bubbles: false, elites: false }); G().tpc.pitch = 1.05; },
+  play() {
+    const B = bones(), M = shore(), P = G().player.position; let jumps = 0, was; const watch = () => B.troop.forEach((h, i) => { const w = was[i], here = M.view.sees(h.x, h.y, h.z); if (Math.hypot(h.x - w[0], h.z - w[1]) > 0.05 && (here || w[2])) jumps++; w[0] = h.x; w[1] = h.z; w[2] = here; });
+    const band = (b) => B.troop.filter((h) => h.band === b), mid = (l) => ({ x: l.reduce((s, h) => s + h.x, 0) / l.length, z: l.reduce((s, h) => s + h.z, 0) / l.length });
+    // (in along the dunes, for both bands to come by)
+    const f = off(), l = B.line(0.72); stand(f.x, f.z, face(f, l)); step(30); was = B.troop.map((h) => [h.x, h.z, false]); for (let i = 0; i < 60 * 12; i++) { step(1); watch(); } const moved = B.moved || 0; let best = null; const log = [], wait = (n) => { for (let i = 0; i < n; i++) { step(1); watch(); } }; for (let tries = 0; tries < 8 && !best; tries++) {
+      const own = [1, 2].map(band).sort((a, b) => Math.hypot(mid(a).x - P.x, mid(a).z - P.z) - Math.hypot(mid(b).x - P.x, mid(b).z - P.z))[0], all = own.filter((h) => h.state === 'sit' && !h.sunk), c = mid(own); if (all.length < 4) { log.push([all.length]); wait(120); continue; } const near = all.sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[0], d = Math.hypot(near.x - P.x, near.z - P.z), u = [(near.x - P.x) / d, (near.z - P.z) / d];
+      const from = all.map((h) => [h, h.x, h.z]), p0 = [P.x, P.z], at = [near.x - u[0] * 0.09, near.z - u[1] * 0.09], n = Math.ceil(Math.max(0, d - 0.09) / 0.02), went = new Map(); for (let i = 0; i < n + 40; i++) { const k = Math.min(1, (i + 1) / Math.max(1, n)), x0 = p0[0] + (at[0] - p0[0]) * k, z0 = p0[1] + (at[1] - p0[1]) * k; P.set(x0, M.land.at(x0, z0) + 0.01, z0); G().player.velocity.set(0, 0, 0); step(1); watch(); for (const [h] of from) if (!went.has(h) && h.state === 'hop' && h.fright) went.set(h, [i, Math.atan2(h.x1 - h.x0, h.z1 - h.z0), (h.x1 - h.x0) * (h.x0 - x0) + (h.z1 - h.z0) * (h.z0 - z0) > 0]); }
+      const w = [...went.values()]; if (w.length >= 3) best = { of: all.length, went: w.length, away: w.filter((v) => v[2]).length, first: Math.min(...w.map((v) => v[0])), last: Math.max(...w.map((v) => v[0])), ways: new Set(w.map((v) => Math.round(v[1] / 0.35))).size }; else { log.push([all.length, w.length, r2(d)]); wait(180); } }
+    return ok(!!best && best.away >= best.went - 1 && best.last - best.first > 1 && best.last - best.first <= 50 && best.ways >= 2 && moved > 0 && moved < 12 && jumps === 0, { best, moved, jumps, log });
   },
 });
 

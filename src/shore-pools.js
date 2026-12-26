@@ -7,7 +7,7 @@
 //   Running    the water on its way down: sheets, threads, drips off the fringe, the rings where it lands, and rills out over the foot that lose themselves in the pan
 //   Springs    at every living spring (land.springs), the same signs, so a player learns that this light means still alive: strings of bubbles, a light
 //              under the water that swells and sinks, a warm mist over it
-//   Life       limpets on the lips, fry of glass in the pools, skippers that sit on the edge
+//   Life       limpets on the lips, fry of glass in the pools, skippers that sit on the edge. Half of the fry and skippers live out in the brine, by whatever pool the player is near (`roam`)
 //
 // Costs: 6 draws and up to 31,500 triangles beside it, half the stone from 2.5 m, the springs alone from 4.2 m; nothing allocated once made.
 //

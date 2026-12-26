@@ -1,13 +1,13 @@
 // The Rosewades: small wading birds that stand well off by the pools of the Paleshore, part of the view and never of a fight. They harm nobody and nothing harms them.
 // How big they are is one number in look.css (`BIG`), and every distance they keep goes by it.
 //
-// Two or three flocks of four or five, close together in open shallows where the roads see them from a way off with nothing between (`roosts`, `hides`), and what each does goes by the ground it stands on (`ctx.awakeAt`), so a flock at a living spring
-// (`land.springs`) is up, pale and feeding as the night opens. Where the ground sleeps they do too: a step darker, on one leg in the shallows, the head laid
+// Two or three flocks of four or five, close together in open shallows where the roads see them from a way off with nothing between (`roosts`, `hides`), and what each does goes by the ground it stands on (`ctx.livelyAt`, and `ctx.awakeAt` for how far it goes), so a flock at a living spring
+// (`land.springs`) is up, pale and feeding as the night opens. Where the ground still sleeps most of them feed too, dull and dusted with salt, but one in `NAPS` sleeps on: on one leg in the shallows, the head laid
 // back in the feathers and salt on their backs; they breathe, sway, change legs. A heavy landing near by makes them look up one after another; one the jelly or
 // a bug comes right up to steps away on long careful legs, and goes back to sleep. When the river has reached their pool each wakes in its own time, stretches,
 // wades in and feeds as flamingos do, the head upside down and swinging from side to side, where the shrimp are if there are any near (`clouds()` of the shells);
 // and what they eat turns them, feather by feather, from the bill and the wings outward, a pale sand colour (nothing that lives here is pink: that is the
-// corruption's). Awake, they march together and fly off a bug that comes close to another pool. Every minute or two, when there is no fight, one flock goes once round far out over
+// corruption's). Awake, they march together, and when a bug comes close to one the whole flock goes up, that one first, low over the water, round and home (`flush`). Every minute or two, when there is no fight, one flock goes once round far out over
 // the brine (`outing`), and now and then one of it comes down on a dead tree for a while (`ctx.perches`); and once all three thirds are awake they fly together round the whole shore, and come down in the pools again.
 //
 // How one is made: a single shape in parts (birdShape), each part lying the way its own piece of the bird needs: rings round the neck, rings down a leg, every

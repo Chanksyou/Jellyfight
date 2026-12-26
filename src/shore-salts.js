@@ -11,7 +11,7 @@
 //   lids, and `sleeper.body` all of them. Then `sleeper.pose()`.
 //
 // The towers have come up round old springs, in twos and threes, some grown together into an arch. In their holes sit small crystals, or one of the Shy, which is
-// in before the jelly gets there and out again when it has gone.
+// in just before the jelly gets there and out again a moment after; left alone it draws in now and then, and looks out again.
 //
 // The Stopped are jellies like the player's, caught mid-swim in blocks of clear salt. There is no jelly in there to draw: the block's shader bends the eye's
 // ray at the face it goes in by, and follows it (STOPPED), so what is inside shifts against the surface as the camera moves. Come close to one, and a light
