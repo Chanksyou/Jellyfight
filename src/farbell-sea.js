@@ -41,7 +41,7 @@ vec3 unplaced(vec3 w) { return neck() + untipped(w - uAt - neck() - raised()); }
 float socketAt(float d, float t) { vec2 e = vec2((abs(d) - ${f(EYE.round)}) * 0.66, (t - ${f(EYE.down)}) * 0.95); return smoothstep(0.21, 0.07, length(e * vec2(0.92, 1.0 + 0.25 * step(e.y, 0.0)))); }
 float browAt(float d, float t) { float at = ${f(EYE.down)} - 0.105 - 0.17 * (abs(d) - ${f(EYE.round)}); return exp(-pow((t - at) / 0.055, 2.0)) * smoothstep(0.95, 0.55, abs(d)) * smoothstep(0.02, 0.2, abs(d)); }
 // the arch of its mouth: how far up from the hem it is open
-float mouthAt(float d) { float w = 0.62 + 0.25 * uPose.z; return (0.02 + 0.44 * uPose.z) * sqrt(max(0.0, 1.0 - d * d / (w * w))); }
+float mouthAt(float d) { float w = 0.62 + 0.25 * uPose.z; return (0.02 + 0.33 * uPose.z) * sqrt(max(0.0, 1.0 - d * d / (w * w))); }
 // its skin, upright: a, round it; t, from the crown (0) to the hem (1)
 vec3 hide(float a, float t) {
   vec2 c = vec2(cos(a), sin(a)); float d = fromFace(a), near = 1.0 - min(1.0, uDrop.y), s = sin(min(1.0, t * 1.02) * 1.5708), r = broad() * pow(max(s, 1e-4), 0.74), y = mix(tall(), hemAt(), 1.0 - pow(max(cos(t * 1.5708), 0.0), 0.86));
@@ -117,7 +117,7 @@ void main() {
   float k = abs(fract(a * 2.5465) - 0.5) * 2.0, rib = smoothstep(0.75, 0.98, k + 0.12 * (s2.g - 0.5)) * smoothstep(0.06, 0.3, t) * smoothstep(1.0, 0.8, t) * (1.0 - socket), white = smoothstep(0.42, 0.95, s2.b * 0.7 + s1.a * 0.3 + 0.3 * smoothstep(0.72, 1.0, t)) * (0.1 + 0.9 * smoothstep(0.62, 1.0, t));
   vec3 col = waterAt(n, v, st, white * 0.6 + rib * 0.16) * (1.0 - 0.38 * smoothstep(1.1, 0.3, abs(d)) * smoothstep(0.15, 0.4, t) - 0.12 * fury);
   // raw where it is torn, and round its mouth: the light of its heart comes through
-  float raw = max(smoothstep(-0.085, 0.0, rent), smoothstep(-0.07, 0.0, lip) * (0.45 + 0.55 * uPose.z)); col = mix(col, uHot * (0.35 + 1.0 * s2.g) + vec3(0.5, 0.2, 0.08) * smoothstep(0.6, 1.0, raw), raw * 0.8 * (0.35 + 0.65 * max(uEyes.y, fury)) * smoothstep(0.6, 0.95, uBell.x));
+  float raw = max(smoothstep(-0.085, 0.0, rent), smoothstep(-0.07, 0.0, lip) * (0.45 + 0.55 * uPose.z)); col = mix(col, uHot * (0.35 + 1.0 * s2.g) + vec3(0.5, 0.2, 0.08) * smoothstep(0.6, 1.0, raw), raw * 0.8 * (1.0 - 0.75 * smoothstep(0.4, 1.8, uDrop.y)) * (0.35 + 0.65 * max(uEyes.y, fury)) * smoothstep(0.6, 0.95, uBell.x));
   if (outside) {
     float ha = length(vec2((d + ${f(EYE.round)}) * 0.66, (t - ${f(EYE.down)}) * 0.95)), hb = length(vec2((d - ${f(EYE.round)}) * 0.66, (t - ${f(EYE.down)}) * 0.95)), near = min(ha, hb), brow = browAt(d, t);
     // the holes are dark, darkest under the brow; what burns in one of them lights the edge of it, and the other weeps
@@ -127,14 +127,14 @@ void main() {
     if (near < 0.23 && uDrop.y < 0.5) { vec4 e = d < 0.0 ? eyeAt(vEyeA, 0.0, v, col * 0.5 + waterAt(n, v, 0.6, 0.2) * 0.35, s2) : eyeAt(vEyeB, 1.0, v, col * 0.5 + waterAt(n, v, 0.6, 0.2) * 0.35, s2); col = mix(col, e.rgb, e.a * smoothstep(0.225, 0.19, near)); }
   } else {
     // from beneath it is a throat: dark, pleated, red in the folds with every beat of its heart
-    float up_ = smoothstep(1.0, 0.3, t), fold = 0.5 + 0.5 * sin(a * 21.0 + 7.0 * s1.r + 3.0 * t), gulp = 0.55 + 0.45 * sin(uT * (2.6 + 3.0 * fury) + t * 9.0); col = mix(col, col * 0.12 + uHot * (0.05 + 0.30 * pow2(1.0 - fold) * gulp) * (0.35 + 0.65 * max(uPose.z, fury)), (0.45 + 0.5 * up_) * step(uDrop.y, 0.6) * (0.4 + 0.6 * uPose.z)); float maw = smoothstep(0.4, 1.8, uDrop.y); col = mix(col, col * 0.22 + uHot * vec3(1.0, 0.5, 0.45) * pow(1.0 - fold, 3.0) * (0.10 + 0.5 * gulp) * smoothstep(0.02, 0.4, t), maw * 0.92);      // (and wide open over the whole flat it is nothing else)
+    float up_ = smoothstep(1.0, 0.3, t), fold = 0.5 + 0.5 * sin(a * 21.0 + 7.0 * s1.r + 3.0 * t), gulp = 0.55 + 0.45 * sin(uT * (2.6 + 3.0 * fury) + t * 9.0); col = mix(col, col * 0.12 + uHot * (0.05 + 0.30 * pow2(1.0 - fold) * gulp) * (0.35 + 0.65 * max(uPose.z, fury)), (0.45 + 0.5 * up_) * step(uDrop.y, 0.6) * (0.4 + 0.6 * uPose.z)); float maw = smoothstep(0.4, 1.8, uDrop.y); col = mix(col, col * 0.22 + uHot * vec3(1.0, 0.5, 0.45) * pow(1.0 - fold, 3.0) * (0.06 + 0.30 * gulp) * smoothstep(0.02, 0.4, t) * smoothstep(1.0, 0.55, t) * (0.5 + s2.g), maw * 0.92);      // (and wide open over the whole flat it is nothing else)
   }
   col = mix(col, vec3(1.5, 1.35, 1.25), uLids.w * 0.5);
   gl_FragColor = vec4(mix(col, hazeOf(-v), hazeAt(far) * 0.6), 1.0);${OUT}}`;
 
 // an arm: from the hem (0) to its foot (1); own is which (ARMS: the column). Its ring is square to the way it falls
 const LIMB_V = /* glsl */`${HEAD}
-attribute vec3 aLimb; varying vec3 vW, vN; varying vec2 vAt; varying float vOwn;
+attribute vec3 aLimb; varying vec3 vW, vN; varying vec2 vAt; varying float vOwn, vRag;
 // aLimb: round it (rad), along it (0..1), which
 vec3 way(float t, int i) {
   vec3 foot = uAt + uFeet[i].xyz, knee = uAt + uKnees[i]; float a = (float(i) + 0.5) * ${f(TAU / ARMS)}; vec3 mid = placed(vec3(0.0, hemAt(), 0.0)), from = mix(mid, skin(a, 0.7), 0.88);
@@ -148,14 +148,17 @@ void main() {
   vec3 x = normalize(cross(along, vec3(0.31, 0.0, 0.95))), z = cross(along, x), n = x * cos(r) + z * sin(r); if (i < ${ARMS}) thick *= 1.0 - smoothstep(0.25 + 0.5 * t, 0.45 + 0.5 * t, uDrop.x);   // (its hem coming down takes them in again, from the top)
   thick *= smoothstep(0.06, 0.4, uBell.x) * (0.4 + 0.6 * uBell.x) * (1.0 + 0.7 * (texture2D(uNoise, vec2(cos(r), sin(r)) * 0.12 + vec2(vOwn * 0.31, t * 0.4 - uT * 0.09)).r - 0.5));
   // rags of water hang from the upper half of it
-  float rag = i < ${ARMS} ? pow(max(0.0, -n.y), 4.0) * smoothstep(0.03, 0.14, t) * smoothstep(0.62, 0.42, t) * max(0.0, texture2D(uNoise, vec2(t * 1.9 + vOwn * 0.37, uT * 0.03)).g * 0.6 + texture2D(uNoise, vec2(t * 6.0 + vOwn * 0.2, 0.4)).b * 0.5 - 0.40) * uBell.x * step(uDrop.y, 0.4) : 0.0;
+  vRag = i < ${ARMS} ? pow(max(0.0, -n.y), 4.0) * smoothstep(0.03, 0.14, t) * smoothstep(0.62, 0.42, t) : 0.0; float rag = i < ${ARMS} ? pow(max(0.0, -n.y), 4.0) * smoothstep(0.03, 0.14, t) * smoothstep(0.62, 0.42, t) * max(0.0, texture2D(uNoise, vec2(t * 1.9 + vOwn * 0.37, uT * 0.03)).g * 0.6 + texture2D(uNoise, vec2(t * 6.0 + vOwn * 0.2, 0.4)).b * 0.5 - 0.40) * uBell.x * step(uDrop.y, 0.4) : 0.0;
   vW = at + n * thick - vec3(0.0, rag * 0.9, 0.0); vN = n; vAt = vec2(r, t); vec4 mvPosition = viewMatrix * vec4(vW, 1.0); gl_Position = projectionMatrix * mvPosition;${TAIL}`;
 const LIMB_F = /* glsl */`${PIXEL}${WATER}
+varying float vRag;
 void main() {
   #include <logdepthbuf_fragment>
   float r = vAt.x, t = vAt.y, column = step(${f(ARMS - 0.5)}, vOwn), down = mix(1.0, -1.0, column); vec3 eye = cameraPosition - vW; float far = length(eye); vec3 v = eye / far;
   float round_ = r * 0.15915; vec4 s1 = texture2D(uNoise, vec2(round_ * (1.0 + column) + vOwn * 0.37, t * 0.5 - uT * 0.16 * down)), s2 = texture2D(uNoise, vec2(round_ * (2.0 + column * 2.0) + vOwn * 0.21, t * 1.3 - uT * 0.42 * down)); float st = clamp(0.45 + 1.4 * (s1.r - 0.5) + 1.2 * (s2.g - 0.5), 0.0, 1.0), feet = mix(smoothstep(0.78, 1.0, t), smoothstep(0.3, 0.0, t), column);
   if (uBell.w * 0.8 + 0.25 * smoothstep(0.1, 0.0, t) * (1.0 - column) > 0.35 + s1.a * 0.8 || partedAt(vW) < 0.25 + 0.6 * s2.r) discard;
+  // (its rags are worn through from below, in threads)
+  vec4 lace = texture2D(uNoise, vec2(t * 5.0 + vOwn * 0.37, 0.12 * vRag + 0.3)); if (vRag > 0.10 + 0.75 * lace.g * (0.5 + lace.b)) discard;
   vec3 n = normalize(vN); if (dot(n, v) < 0.0) n = -n; n = normalize(n + normalize(cross(n, vec3(0.0, 1.0, 0.0)) + 1e-4) * (s2.r - 0.5) * 1.3 + vec3(0.0, s2.a - 0.5, 0.0) * 0.4);
   vec3 col = waterAt(n, v, st, smoothstep(0.42, 1.0, s2.b * 0.6 + s1.b * 0.4 + 0.30 * feet) * (0.25 + 0.4 * feet)) * mix(0.42 + 0.4 * pow2(1.0 - abs(dot(n, v))), 0.55, column); int i = int(vOwn + 0.5); float hot = 0.0; for (int q = 0; q < ${ARMS}; q++) if (q == i) hot = uFeet[q].w;
   { float vein = smoothstep(0.055, 0.0, abs(s1.g + 0.5 * (s2.r - 0.5) - 0.5)), run_ = smoothstep(0.5, 0.85, s2.g); hot = min(hot, 1.3) * mix(1.0, 0.4, column); col = col * (1.0 - 0.55 * min(1.0, hot)) + uHot * vec3(1.0, 0.55, 0.45) * hot * (0.03 + 0.16 * run_ + 1.25 * vein * (0.35 + 0.65 * smoothstep(0.1, 0.8, t))) + vec3(0.45, 0.17, 0.04) * hot * vein * run_; }      // (coals in dark water, not paint)
@@ -191,7 +194,7 @@ void main() {
   float beat = sin(uT * (2.0 + aOwn.y) + aOwn.x * 30.0), size = mix(aOwn.z, uHeart, heart); vAt = position.xy * vec2(2.6, 5.0) - vec2(0.0, 1.35); vOwn = aOwn.x; vDim = mix(smoothstep(0.02, 0.12, T) * smoothstep(1.0, 0.86, T) * (1.0 - 0.85 * smoothstep(1.0, 0.6, abs(fromFace(a))) * smoothstep(0.25, 0.4, T)), 1.0, heart) * smoothstep(0.4, 1.0, uBell.x);
   float least = 0.0; if (uFree > 0.0) {      // let go: one after another they come up out of the Well, hang there a moment, and go out over the sea
     float s = max(0.0, uFree - 5.5 * aOwn.x), o = aOwn.x * 41.0, out_ = 0.05 * s * s + 0.004 * s * s * s; vec2 side = vec2(-uSunWay.y, uSunWay.x); vec2 to = uSunWay * out_ + side * (sin(o) * (0.10 + 0.22 * out_) + 0.05 * sin(s * 0.8 + o)) + vec2(cos(o + s), sin(o + s)) * 0.10 * exp(-s * 0.5);
-    at = uAt + vec3(to.x, (0.35 + 0.95 * aOwn.y) * (1.0 - exp(-0.55 * s)) - 0.08 + 0.03 * sin(s * 1.3 + o) + 0.05 * out_, to.y); vDim = (1.0 - heart) * smoothstep(0.0, 0.7, s) * smoothstep(26.0, 12.0, out_); size *= 1.25; least = 0.004;
+    at = uAt + vec3(to.x, (0.28 + 0.75 * aOwn.y) * (1.0 - exp(-0.55 * s)) - 0.08 + 0.03 * sin(s * 1.3 + o) + 0.05 * out_, to.y); vDim = (1.0 - heart) * smoothstep(0.0, 0.7, s) * smoothstep(26.0, 12.0, out_); size *= 1.25; least = 0.004;
   }
   vec4 mvPosition = viewMatrix * vec4(at, 1.0); mvPosition.xy += position.xy * max(size, -mvPosition.z * least) * vec2(1.3 * (1.0 + 0.12 * beat), 2.5 * (1.0 - 0.06 * beat));
   // where a look at it comes in through the skin: there it is put, a hair before it (an egg of about the bell's shape)
@@ -237,7 +240,8 @@ vec3 held(vec3 at, vec3 d, vec3 col) {
   vec3 low = vec3(0.0, hemAt(), 0.0), from = unplaced(at), way = untipped(d), egg = vec3(broad() * 1.05, tall() - hemAt(), broad() * 1.05), e = (from - low) / egg, q = way / egg; float A = dot(q, q), B = dot(e, q), C = dot(e, e) - 1.0, D = B * B - A * C, s = D > 0.0 ? (-B - sqrt(D)) / A : -1.0, hot = 0.0, near = 0.0;
   vec3 hit = from + way * s, own = (hit - low) / egg; if (s > 0.0 && hit.y < low.y) { s = (-B + sqrt(D)) / A; hit = from + way * s; own = (hit - low) / egg; }
   if (s > 0.0 && hit.y >= low.y) { float facing = abs(dot(normalize(own / egg), way)), a = atan(own.z, own.x), st = texture2D(uNoise, vec2(a * 0.6366, hit.y * 0.23 + uT * 0.05)).r; vec3 bell = skyAt(normalize(vec3(d.x, d.y * 0.4, d.z))) * mix(uTintA, uTintB, st) * (0.25 + 0.4 * st) + (uApricot * 0.22 + uRose * 0.12) * pow(1.0 - facing, 2.2); float turn = fromFace(a); vec2 q0 = vec2(turn + ${f(EYE.round)}, (own.y - 0.66) * 1.1), q1 = vec2(turn - ${f(EYE.round)}, q0.y); float gape = uPose.z * smoothstep(0.75, 0.25, abs(turn)) * smoothstep(0.42, 0.12, own.y);
-    bell = mix(bell, uAirHigh * 0.05, 0.92 * max(max(smoothstep(0.30, 0.16, length(q0)), smoothstep(0.30, 0.16, length(q1))), gape)) + vec3(0.9, 0.86, 0.95) * uEyes.x * 0.35 * smoothstep(0.13, 0.05, length(q0)) + uHot * (uEyes.y * (1.4 * smoothstep(0.12, 0.04, length(q1)) + 0.2 * exp(-length(q1) * 9.0)) + 0.35 * gape); col = mix(col, bell, smoothstep(0.0, 0.25, facing)); }
+    { float under = smoothstep(0.0, 0.25, way.y) * smoothstep(0.55, 0.2, own.y) * (1.0 - uDrop.x), fold = 0.5 + 0.5 * sin(a * 14.0 + 5.0 * st), rim = exp(-pow2((own.y - 0.10 - 0.16 * st) * 13.0)); bell = mix(bell, uAirHigh * 0.06 + uHot * 0.10 * pow2(1.0 - fold) * (0.3 + uPose.z), 0.85 * under) + (uFoam * uSky * 0.45 + uHot * 0.22 * uPose.z) * rim * (0.4 + st); }
+    bell = mix(bell, uAirHigh * 0.05, 0.92 * max(max(smoothstep(0.30, 0.16, length(q0)), smoothstep(0.30, 0.16, length(q1))), gape)) + vec3(0.9, 0.86, 0.95) * uEyes.x * 0.35 * smoothstep(0.13, 0.05, length(q0)) + uHot * (uEyes.y * (1.4 * smoothstep(0.12, 0.04, length(q1)) + 0.2 * exp(-length(q1) * 9.0)) + 0.35 * gape); col = mix(col, bell, smoothstep(0.06, 0.42, facing + 0.35 * (st - 0.5))); }
   for (int i = 0; i < ${ARMS}; i++) { float a = (float(i) + 0.5) * ${f(TAU / ARMS)}; vec3 foot = uAt + uFeet[i].xyz, knee = uAt + uKnees[i]; vec2 m = passes(at, d, foot, knee), m2 = passes(at, d, knee, placed(vec3(cos(a) * broad() * 0.8, hemAt(), sin(a) * broad() * 0.8))); float k = max(smoothstep(1.0, 0.45, m.x / (0.022 + 0.022 * m.y)), smoothstep(1.0, 0.45, m2.x / 0.05)); near = max(near, k); hot = max(hot, k * uFeet[i].w); }
   vec2 m = passes(at, d, uAt, uAt + vec3(uLean.x * 0.3, hemAt() + 0.3, uLean.y * 0.3)); near = max(near, smoothstep(1.0, 0.5, m.x / mix(${f(WELL)}, 0.08, smoothstep(0.0, 0.42, m.y))));
   float run = texture2D(uNoise, vec2(atan(d.z, d.x) * 2.5, d.y * 0.9 + uT * 0.1)).g; col = mix(col, (skyAt(normalize(vec3(d.x, 0.7, d.z))) * mix(uTintA, uTintB, run) * (0.75 + 0.9 * run) + uTintA * uSky * 0.35 + uFoam * uSky * 0.35 * smoothstep(0.5, 0.75, run)) * 0.9, near * 0.85 * uBell.x) + uHot * hot * 0.14; return col;
