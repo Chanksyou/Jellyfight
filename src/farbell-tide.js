@@ -1,6 +1,6 @@
 // How the Farbell's fight begins and where it is fought (coast.js): the sea goes out, and stays out.
 //
-// In the night's last seconds the waves stop, the sea draws off and the sound goes with it; the jelly can still do as it likes. At 5:00 the last sheet of water runs off the high grounds down
+// In the night's last seconds the waves stop, the sea draws off and the sound goes with it; the jelly can still do as it likes. At the night's end the last sheet of water runs off the high grounds down
 // to the middle and takes the jelly along (`carry`), the sand smooths as it goes by, and far out the sea gets up on three sides and stands there. No cut and no fade. What is left is a level
 // floor under a hair of dead still water, the Well open in the middle of it, and on the bare sea floor hundreds of pale lights: jellies. One of them gets up (`walkIn`).
 //
@@ -33,7 +33,7 @@ const FILM = 0.002, WIDE = 14;              // how far over the sand the floor l
 const START = 1.2;                          // m from the middle, landward: where the jelly comes to rest
 const GOES = 0.12, PACE = 0.34, EASE = 0.62, SPAN = EASE / PACE;      // the land smooths from this second on, this much later a metre further out, and takes this long; and how wide that front is (m)
 const DONE = 12;                            // (how far out the front is when it has all been done, m)
-const LAST = 11, MANY = 230;                // s before 5:00 that the sea begins to go; how many lights lie there
+const LAST = 11, MANY = 230;                // s before the night's end that the sea begins to go; how many lights lie there
 
 // --- the walls: where they stand and how high, all round (l: which way, flat). For their skin and for the floor
 const STAND = /* glsl */`
@@ -293,7 +293,7 @@ export class Tide {
     for (const c of W.crabs.all) if (c.mode !== 'bolt') W.crabs.scare(c, c.x + this.toDawn.x * 0.3, c.z + this.toDawn.z * 0.3);
   }
 
-  // --- 5:00
+  // --- the night's end
   begin(P, player) { this.on = true; this.t = this.home = 0; this.there = this.solid = false; this.hold(true); this.near = 1; this.draws(1); this.empty(true); this.holder.visible = true; this.mirror.uStill.value = 0; this.mirror.uSlide.value.set(0, 0); this.mirror.uDraw.value = 0; this.mirror.uGather.value = 0; this.mirror.uWell.value = 1; for (const k of ['uNear', 'uDark', 'uTall']) this.u[k].value.set(0, 0, 0, 0); this.order(true); this.runs.visible = false; this.way = player ? this.lead(P, player) : null; }
   // everything but the jelly, t seconds in
   at(t) {

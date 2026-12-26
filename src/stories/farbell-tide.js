@@ -18,7 +18,7 @@ const asItIs = () => {
 };
 
 for (const [name, fps, at] of [['a-high-ground', 60, (L) => [L.tops[0].x, L.tops[0].z]], ['the-second-high-ground', 30, (L) => [L.tops[1].x, L.tops[1].z]], ['the-third-high-ground', 24, (L) => [L.tops[2].x, L.tops[2].z]], ['the-shelf', 60, (L) => [L.shelf.x, L.shelf.z]], ['the-seas-edge', 30, (L) => [L.sun.x * 3.1, L.sun.z * 3.1]], ['the-flat', 60, () => [0.7, 0.9]]])
-  tideStory('comes-from-' + name, `At 5:00 the last of the water takes the jelly from ${name.replaceAll('-', ' ').replace('seas', "sea's")} to the flat (at ${fps} frames a second): never through anything, never under the ground or off the coast, no jump, and it is let go again in about 3 s.`, () => {
+  tideStory('comes-from-' + name, `At the night's end the last of the water takes the jelly from ${name.replaceAll('-', ' ').replace('seas', "sea's")} to the flat (at ${fps} frames a second): never through anything, never under the ground or off the coast, no jump, and it is let go again in about 3 s.`, () => {
     const L = coast().land, [x, z] = at(L), { run, M, T, P } = eve(0.001, x, z), from = P.clone(), was = P.clone(), way = [], q = V(0, 0, 0), wide = G().player.cfg.radius; let first = -1, fast = 0, under = 9, off = 0;
     const secs = run_(6, fps, (t) => { if (run.phase === 'intro' && first < 0) first = t; if (first >= 0) fast = max(fast, P.distanceTo(was) * fps); was.copy(P); under = min(under, P.y - M.land.at(P.x, P.z)); off = max(off, abs(P.x), abs(P.z)); if (first >= 0 && P.distanceTo(from) > 0.15) way.push(P.clone()); return run.phase === 'boss' && !!run.boss; });
     const out = { took: secs - first, fast, under, off, moved: P.distanceTo(from), drift: hypot(P.x - from.x, P.z - from.z), r: hypot(P.x, P.z) }, home = hypot(x, z) < ARENA; run_(0.5, fps); out.stands = P.y - T.y; out.phase = run.phase;
@@ -26,7 +26,7 @@ for (const [name, fps, at] of [['a-high-ground', 60, (L) => [L.tops[0].x, L.tops
     return ok(out.phase === 'boss' && out.took > 2.5 && out.took < 3.5 && fast < 4.8 && under > -0.02 && out.clear > wide && off < PLAY && out.r < ARENA && (!home || out.drift < 0.2) && abs(out.stands) < 0.02, round(out));
   });
 
-tideStory('sea-goes-first', "In the night's last seconds the sea draws off and the sound goes with it, no hazard starts, and the jelly still does as it likes until 5:00.", () => {
+tideStory('sea-goes-first', "In the night's last seconds the sea draws off and the sound goes with it, no hazard starts, and the jelly still does as it likes until the night's end.", () => {
   const { run, M, T } = eve(14, 0.9, 0.9), { input, player } = G(), long = M.swell.uniforms.uLong.value, out = { before: [T.hush, long.y] }; let set = 0, kept = 0; run_(13, 30, () => { set = max(set, run.phase === 'explore' ? long.x : -99); if (run.phase !== 'explore') kept++; });
   out.set = set; out.hush = [T.hush, run.hushed]; out.held = !!M.hazards.held; const x = player.position.clone(); input.keys = new Set(['KeyW']); run_(0.5, 60); input.keys = new Set(); out.walks = player.position.distanceTo(x); out.phase = run.phase;
   return ok(!out.before[0] && out.before[1] !== 1 && out.hush.every(Boolean) && out.held && out.walks > 0.1 && !kept && out.phase === 'explore', round(out));
