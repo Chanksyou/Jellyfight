@@ -646,10 +646,10 @@ export class Run {
     const { mid, ...C } = this.carry;
     keepAct({ ...C, mid: this.progress() });
   }
-  // A REAL NEW WORLD RUN: one that began in the jungle and came here through the acts before, with no Dev tools. Not one: a
+  // A REAL NEW WORLD RUN: one that began in the jungle and came here through the acts before (its carry says so: `light`), with no Dev tools. Not one: a
   // later act opened by its own address (?shore=1: nothing carried), a Boss or 1 on 1 fight, a tab with the Dev tools open.
   // (`dev` is true for every run in the new world, so ask this, never `dev`, what a new world's run may keep or count)
-  get wildRun() { return !!this.wild && !this.tools && !this.duel && (this.wild === 1 || !!this.carry); }
+  get wildRun() { return !!this.wild && !this.tools && !this.duel && (this.wild === 1 || !!this.carry?.light); }
   // the run is over, or moves into its last fight's ending: what was kept of it goes (never another run's)
   forget() { if (this.wildRun) forgetWild(); else if (!this.dev) forgetRun(); }
   // which act of the new world this is, 1 to 4 (0: the apartment); the act a player is told they're in; and the one after it
@@ -3219,7 +3219,7 @@ export class Run {
 
   carryOver() {
     return {
-      score: this.score(), easy: this.easy, stats: this.stats, jelly: this.jelly, level: this.level, xp: this.xp, purse: this.purse,
+      ...(this.wild ? { light: this.wildRun } : {}), score: this.score(), easy: this.easy, stats: this.stats, jelly: this.jelly, level: this.level, xp: this.xp, purse: this.purse,
       owned: [...this.owned].map((id) => [id, this.owned.count(id)]), grown: this.grown, growCount: this.growCount, growTotal: this.growTotal,
       chestsOpened: this.chestsOpened, saved: this.saved, reborn: this.reborn, evolved: this.evolved, upgrades: this.upgrades, newFinds: this.newFinds,
       pearls: this.pearls, awardsBefore: this.awardsBefore, typesBefore: this.typesBefore, logId: this.logId, pressures: this.pressures, challenges: JSON.parse(JSON.stringify(this.challenges)),

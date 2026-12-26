@@ -255,8 +255,7 @@ tcStory('beaten-climbs-the-taproot', "Beaten, the fight ends at once; it climbs 
   const U = B.model.uniforms, lead = B.lead, H = G().APT.jungle.hollow, near = Math.hypot(lead.x - H.center.x, lead.z - H.center.z);
   const climbed = B.dead && run.bossWon && U.uHeal.value > 0.3 && near < 0.35 && !shownWarnings().floor.length, info = { dead: B.dead, won: run.bossWon, heal: r3(U.uHeal.value), near: r3(near), up: r3(lead.y - H.y) };
   // past the hand-off (its `outro`)
-  run.pendingLevels = 0;
-  for (let i = 0; i < 60 && run.phase === 'boss'; i++) await new Promise((r) => setTimeout(r, 100));   // (the hand-off waits in real time)
+  for (let i = 0; i < 60 && run.phase === 'boss'; i++) { run.pendingLevels = 0; run.ui.close(); await new Promise((r) => setTimeout(r, 100)); }   // (the hand-off waits in real time, and for the level its XP gave)
   const stayed = run.stage.test === true && run.phase === 'metamorph' && /act 2/.test(run.ui.modal?.innerText || '') && localStorage.getItem('jellyrun.run') === null; run.ui.close();
   return ok(climbed && stayed, { ...info, stayed, phase: run.phase, stage: run.stage.id });
 });

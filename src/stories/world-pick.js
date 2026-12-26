@@ -13,7 +13,7 @@ const state = () => JSON.parse(sessionStorage.getItem('jellyrun.act') || 'null')
 async function picked(f) {
   const { mainMenu, picker, GAME, input } = G(), back = asPlayer(true), went = [], drag = input.drag;
   stub(juice, 'calm', true); stub(nav, 'open', (q) => went.push(q)); stub(nav, 'reload', () => went.push('reload')); input.drag = true;   // (Reduce effects: a card taken begins at once)
-  const again = async () => { picker.close(); mainMenu.restore(); mainMenu.cancelLaunch(); mainMenu.show(); over().hidden = false; GAME.startRun(); picker.play(); return toWorld(); };
+  const again = async () => { window.worlds?.close(); picker.close(); mainMenu.restore(); mainMenu.cancelLaunch(); mainMenu.show(); over().hidden = false; GAME.startRun(); picker.play(); return toWorld(); };
   try { await again(); return await f(again, went); } finally {
     window.worlds?.close(); picker.close(); back(); localStorage.removeItem(SAVE_KEY); localStorage.removeItem(WILD_KEY); forgetRun(); input.drag = drag;
     sheet().hidden = true; over().querySelector('.ui-scrim').hidden = true;
@@ -116,14 +116,14 @@ story('wild/a-run-is-picked-up-and-ends', {
 
 // what an Elite's death wakes in the land stays awake when the run is picked up
 for (const [world, name] of [['shore', 'Paleshore'], ['coast', 'Morrowstrand']]) story(`${world}/a-run-picked-up-finds-it-awake`, {
-  about: `A run picked up in the ${name} with one Elite beaten finds that Elite gone and what it held back already let go, and the other two as they were.`,
+  about: `A run picked up in the ${name} with one Elite beaten finds that Elite gone and what it held back already let go, and the other two as they were. The act opened by its own address is only a visit, not a real run.`,
   [world]: true,
   setup() { fresh(); },
   play: () => wildRun(async (run) => {
-    const J = G().APT.jungle, first = run.stage.elites[0], on = () => [...(J.waking || J.freeing)], carry = run.carryOver();
-    J.sleep(); run.carry = { ...carry, mid: { ...run.progress(), t: 90, eliteLog: [[first.kind, 60]] } }; run.resumed = false; run.start(); G().GAME.step(1 / 60);
+    const J = G().APT.jungle, first = run.stage.elites[0], on = () => [...(J.waking || J.freeing)], carry = run.carryOver(), visit = !run.wildRun && !carry.light;
+    J.sleep(); run.carry = { ...carry, light: true, mid: { ...run.progress(), t: 90, eliteLog: [[first.kind, 60]] } }; run.resumed = false; run.start(); G().GAME.step(1 / 60);
     const awake = on(), left = run.elites.list.map((e) => e.spec.kind), real = run.wildRun && run.act === (world === 'shore' ? 3 : 4);
     J.sleep();
-    return ok(real && awake.filter(Boolean).length === 1 && awake[first.top] && left.length === 2 && !left.includes(first.kind), { real, awake, top: first.top, left });
+    return ok(visit && real && awake.filter(Boolean).length === 1 && awake[first.top] && left.length === 2 && !left.includes(first.kind), { real, awake, top: first.top, left });
   }),
 });

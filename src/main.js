@@ -19,7 +19,7 @@ import { Creator } from './creator.js';
 import { MainMenu } from './main-menu.js';
 import { ADORNMENTS } from './words.js';
 import { Hud, inPoly } from './hud.js';
-import { STAGES, clockText, nav, currentStage, carried, forgetRun, forgetWild, goOn, goToAct, goToWorld, keptRun, keptWild, pendingAction, peekAction, stageOf, wildAct } from './stages.js';
+import { LIGHT_OPEN, STAGES, clockText, nav, currentStage, carried, forgetRun, forgetWild, goOn, goToAct, goToWorld, keptRun, keptWild, pendingAction, peekAction, stageOf, wildAct } from './stages.js';
 import { prepareApartment, addStageWalls, Traversal, meshesNamed } from './traversal.js';
 import { updateForceFields } from './forcefield.js';
 import { addBathroomDetails } from './bathroom.js';
@@ -446,7 +446,7 @@ picker.mount(ui);
 // "Where will you wake?", the pick between the apartment and the new world (world-pick.js), after the jelly's. Its file and
 // pictures load only as the jelly pick opens. On a new world's later act there is nothing to pick
 let worlds = null;
-const worldsOpen = () => stage.id === 1 && wildAct() < 2;
+const worldsOpen = () => LIGHT_OPEN && stage.id === 1 && wildAct() < 2;
 async function loadWorlds() {
   if (worlds) return worlds;
   const { WorldPicker } = await import('./world-pick.js');

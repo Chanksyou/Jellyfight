@@ -22,6 +22,7 @@ export const WORLDS = [
   { id: 'coast', place: 'The Morrowstrand', name: 'Act 4: the Morrowstrand', boss: 'The Farbell' },
 ];
 export const pageWorld = (x = EXPERIMENTS) => WORLDS.find((w) => x[w.id])?.id || null;   // the one this page's address opens, or null
+export const LIGHT_OPEN = true;   // "Again, Little Light" is open to every player (the pick of a world is shown): what else belongs to it can ask this
 export const wildAct = () => WORLDS.findIndex((w) => w.id === pageWorld()) + 1;   // which of its acts this page is (1 to 4), or 0 in the apartment
 
 // The act's state lives in sessionStorage, or in window.name where storage is blocked (a

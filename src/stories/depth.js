@@ -18,18 +18,18 @@ import { TYPES } from '../enemies.js';
 import { sheetHtml } from '../pause-summary.js';
 
 // Play with this Deep End save (open: the types that have won; set: each type's choice), then put the real one back
+// f(), then `end` once it is done, now or when what it awaits is
+function thenEnd(fn, end) { let r; try { r = fn(); } catch (e) { end(); throw e; } if (r?.then) return r.finally(end); end(); return r; }
 function withDeep(open, set, fn) {
   const keys = [DEPTH_KEY, DEPTH_SET_KEY, EASY_KEY], was = keys.map((k) => localStorage.getItem(k));
-  try {
+  return thenEnd(() => {
     localStorage.removeItem(EASY_KEY);
     // open: { <jelly>: best } or { <jelly>: { best, tridents } }
     const rec = (v) => ({ open: '2026-12-09T00:00:00.000Z', best: typeof v === 'number' ? v : v.best, paid: typeof v === 'number' ? v : v.best, tridents: v.tridents || {} });
     localStorage.setItem(DEPTH_KEY, JSON.stringify({ v: 1, types: Object.fromEntries(Object.entries(open).map(([id, v]) => [id, rec(v)])) }));
     localStorage.setItem(DEPTH_SET_KEY, JSON.stringify(set));
     return fn();
-  } finally {
-    keys.forEach((k, i) => (was[i] === null ? localStorage.removeItem(k) : localStorage.setItem(k, was[i])));
-  }
+  }, () => keys.forEach((k, i) => (was[i] === null ? localStorage.removeItem(k) : localStorage.setItem(k, was[i]))));
 }
 const mods = (pressures) => JSON.stringify(compileMods(new Set(), [], [], null, pressures));
 const fields = (m) => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, JSON.stringify(v)]));
@@ -368,14 +368,12 @@ const ALL = () => Object.fromEntries(CONTENT.pressures.map((p) => [p.id, p.ranks
 // the pick screen open on `jelly` as a returning player with this Deep End save
 function onPick(open, set, fn, { jelly = 'normal', player = {} } = {}) {
   const back = asPlayer(true, player), { picker } = G();
-  try {
-    return withDeep(open, set, () => {
+  return thenEnd(() => withDeep(open, set, () => {
       stub(picker, 'portrait', () => '');
       picker.open({ start: jelly, onPlay: () => {}, onBack: () => {} });   // as the game opens it: Esc there would leave
       picker.setCentre(picker.ids.indexOf(jelly), true);
       return fn(picker, picker.panel, picker.deep);
-    });
-  } finally { picker.deep.close(); picker.close(); back(); }
+    }), () => { picker.deep.close(); picker.close(); back(); });
 }
 const key = (code, k = code) => (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', { code, key: k, bubbles: true, cancelable: true }));
 
