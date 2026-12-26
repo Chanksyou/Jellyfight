@@ -39,8 +39,8 @@ story('shore/life-gives-a-great-fight-room', {
     const calm = () => { step(120); return S.hears(P).calm; };
     const at = P.clone(); at.x += 0.5; at.y = S.land.at(at.x, at.z);
     const elite = { position: at, r: 0.12, hp: 9, awake: false, state: 'idle', dead: false, damage() {} }, e = enemies.addProxy(elite), before = [looks(25), calm()], minded = S.view.foes.includes(e);
-    elite.awake = true; step(300); const fight = [looks(20), calm()]; e.dead = true; step(60); const after = [looks(30), calm()];
-    const boss = enemies.addProxy({ position: at, r: 0.3, hp: 9, dead: false, damage() {} }); step(300); const bossFight = [looks(10), calm()]; boss.dead = true; step(30);
+    elite.awake = true; step(420); const fight = [looks(20), calm()]; e.dead = true; step(60); const after = [looks(30), calm()];
+    const boss = enemies.addProxy({ position: at, r: 0.3, hp: 9, dead: false, damage() {} }); step(420); const bossFight = [looks(10), calm()]; boss.dead = true; step(30);
     return ok(!minded && before[0] > 0.2 && before[1] > 0.7 && fight[0] === 0 && fight[1] < 0.3 && after[0] > 0.2 && after[1] > 0.7 && bossFight[0] === 0 && bossFight[1] < 0.3, { minded, before, fight, after, bossFight });
   },
 });

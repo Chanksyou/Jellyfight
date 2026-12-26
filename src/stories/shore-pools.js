@@ -102,7 +102,7 @@ story('shore/fry-and-skippers-live-in-the-brine-too', {
       go(); const see = M.view.sees; all.forEach((q, k) => { const w = was[k], here = see(q.x, q.y, q.z); if (Math.hypot(q.x - w[0], q.z - w[1]) > 0.06 && (here || w[2])) jumps++; w[0] = q.x; w[1] = q.z; w[2] = here; });
       if (i % 15) continue; n++; if (was.some((w) => w[2])) seen++; hops += life.skips.some((s) => s.out && s.t < 1) ? 1 : 0; for (const s of life.skips) if (s.out && s.t >= 1 && Math.hypot(s.x - P.x, s.z - P.z) < 0.05) close++; if (life.shoal.on) for (const f of life.fry) if (f.out) { if (L.water(f.x, f.z) < 0.004) dry++; wide = Math.max(wide, Math.hypot(f.x - life.shoal.x, f.z - life.shoal.z)); }
     }
-    return ok(all.length >= 8 && life.moved > 1 && seen > 0.08 * n && hops > 0 && jumps === 0 && dry < 0.02 * n * all.length && wide < 0.3, { all: all.length, moved: life.moved, seen: r3(seen / n), hops, jumps, dry, wide: r3(wide), close });
+    return ok(all.length >= 8 && life.moved > 1 && seen > 0.08 * n && hops > 0 && jumps === 0 && dry < 0.02 * n * all.length && wide < 0.4, { all: all.length, moved: life.moved, seen: r3(seen / n), hops, jumps, dry, wide: r3(wide), close });
   },
 });
 

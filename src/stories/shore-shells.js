@@ -40,7 +40,7 @@ story('shore/shellkin-tap-back', {
   play() {
     const all = family(), H = kin().homes[0]; for (const c of all) { c.mode = 'rest'; c.wait = 99; } step(60);
     const n = kin().taps, at = []; let last = n; shore().weave.pulse(H.x, H.z, 1); step(150, (i) => { if (kin().taps > last) { last = kin().taps; at.push(i); } return false; });
-    const back = kin().taps - n; shore().weave.pulse(H.x, H.z, 1); step(60); const again = kin().taps - n - back;
+    const told = all.filter((c) => c.quiet > 0), was = told.map((c) => c.quiet), back = told.length; shore().weave.pulse(H.x, H.z, 1); step(60); const again = told.filter((c, i) => c.quiet > was[i]).length;      // (one that the first light missed may answer the next)
     return done(ok(back >= 3 && back <= all.length && at.length >= 2 && again === 0, { back, at, again }));
   },
 });
