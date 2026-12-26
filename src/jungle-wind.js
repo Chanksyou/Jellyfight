@@ -30,7 +30,7 @@ export class Wind {
   // noise: the 128 x 128 noise picture (a DataTexture)
   constructor(noise) {
     const [size, speed] = LOOK.nums('jungle-wind-gusts', [0.5, 0.35]);
-    this.data = noise.image.data; this.k = LOOK.num('jungle-wind', 1); this.speed = speed; this.turn = LOOK.num('jungle-wind-turn', 0.03);
+    this.data = noise.image.data; this.k = LOOK.num('jungle-wind', 1); this.lull = 1; this.speed = speed; this.turn = LOOK.num('jungle-wind-turn', 0.03);
     this.w = 1 / (8 * size); this.x = 0; this.z = 0; this.ox = 0; this.oz = 0;
     this.uniforms = { uWind: { value: new THREE.Vector4(0, 0, this.k, this.w) }, uWindAt: { value: new THREE.Vector2() }, uSigh: { value: new THREE.Vector2() } };
     this.set(0);
@@ -42,13 +42,13 @@ export class Wind {
     // (the way the gusts have slid is the sum of its ways so far: worked out, not added up, so any t gives the same answer)
     const ox = this.turn ? s / this.turn * (Math.sin(a) - Math.sin(FROM)) : s * t * this.x, oz = this.turn ? s / this.turn * (Math.cos(FROM) - Math.cos(a)) : s * t * this.z;
     this.ox = ox; this.oz = oz;   // (turning, it never gets far: within 2 x speed / turn)
-    this.uniforms.uWind.value.set(this.x, this.z, this.k, this.w); this.uniforms.uWindAt.value.set(this.ox, this.oz);
+    this.uniforms.uWind.value.set(this.x, this.z, this.k * this.lull, this.w); this.uniforms.uWindAt.value.set(this.ox, this.oz);      // (lull: how much of its strength it has just now, 0..1, for a place whose gusts come and go: src/shore-air.js)
   }
   // how strong it blows at (x, z), 0..1: the shader's wind(), read from the same picture the same way
   at(x, z) {
     const D = this.data, X = mirrored((x - this.ox) * this.w), Y = mirrored((z - this.oz) * this.w), i = Math.floor(X), j = Math.floor(Y), u = X - i, v = Y - j, i1 = Math.min(127, i + 1), j1 = Math.min(127, j + 1);
     const r = ((D[(j * 128 + i) * 4] * (1 - u) + D[(j * 128 + i1) * 4] * u) * (1 - v) + (D[(j1 * 128 + i) * 4] * (1 - u) + D[(j1 * 128 + i1) * 4] * u) * v) / 255;
     const k = Math.min(1, Math.max(0, (r - CALM) / (GUST - CALM)));
-    return this.k * k * k * (3 - 2 * k);
+    return this.k * this.lull * k * k * (3 - 2 * k);
   }
 }
