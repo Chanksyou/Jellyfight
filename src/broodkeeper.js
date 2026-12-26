@@ -66,7 +66,7 @@ export class Broodkeeper {
   }
   reset() {
     Object.assign(this.base, REST); this.x = this.arch.x - this.arch.nx * 0.2; this.z = this.arch.z - this.arch.nz * 0.2; this.vx = this.vz = this.vh = 0; this.h = 0.24; this.yaw = atan2(-this.arch.nx, -this.arch.nz) + 1.2; this.turnV = 0; this.side = 1; this.hold = 0;
-    this.met = this.healed = false; this.sick = 0.9; this.line = -1; this.clock = 0; this.count = 0; this.force = null; this.last = null; this.rage = 0; this.show = 0; this.hidden = false; this.warns = []; this.lids = 1; this.blink = 2; this.hurtAt = this.criedAt = -9; this.popped = 0; this.eyes = [0, 1]; this.post = null; this.dwell = 0; this.owed = this.skip = 0; this.gust = 0; this.bowed = 0; this.shed = 0; this.hues = 0; this.blowing = null; this.swoop = null;
+    this.met = this.healed = false; this.sick = 0.9; this.line = -1; this.clock = 0; this.count = 0; this.turn = {}; this.force = null; this.last = null; this.rage = 0; this.show = 0; this.hidden = false; this.warns = []; this.lids = 1; this.blink = 2; this.hurtAt = this.criedAt = -9; this.popped = 0; this.eyes = [0, 1]; this.post = null; this.dwell = 0; this.owed = this.skip = 0; this.gust = 0; this.bowed = 0; this.shed = 0; this.hues = 0; this.blowing = null; this.swoop = null;
     for (const q of FLOWS) this.flow[q].y = this.flow[q].x = NaN; this.model.clumps.forEach((C, i) => { C.grown = i < CLUMPS ? 1 : 0; C.sway.set(0, 0, 0); });
     this.model.torn = 0; this.model.hatched = 0; this.model.rage = 0; this.model.heat = null; this.model.t = 0; this.life.reset(); this.play('alone', 9e9, nest()); Object.assign(this.model.pose, this.base, { x: this.x, z: this.z, y: this.h, yaw: this.yaw }); this.model.reset();
   }
@@ -138,8 +138,9 @@ export class Broodkeeper {
     if (this.force) { const f = this.force; this.force = null; this.count++; return (this.last = f); }
     const n = this.count++; if (n % 3 === 2) return (this.last = 'whistle');
     if (this.far < 0.3 && this.last !== 'curl') return (this.last = 'curl');
-    const all = ['sip', 'drift', 'swing'].filter((q) => q !== this.last), like = { sip: 1 + (this.far > 0.55 ? 1 : 0), drift: 1.2, swing: hypot(this.px - this.arch.x, this.pz - this.arch.z) < 1.5 ? 1.2 : 0.3 }; let r = ((this.clock * 7.31 + n * 0.618) % 1) * all.reduce((s, q) => s + like[q], 0);
-    for (const q of all) if ((r -= like[q]) < 0) return (this.last = q); return (this.last = all[0]);
+    const all = ['sip', 'drift', 'swing'].filter((q) => q !== this.last), like = { sip: 1 + (this.far > 0.55 ? 1 : 0), drift: 1.2, swing: hypot(this.px - this.arch.x, this.pz - this.arch.z) < 1.5 ? 1.2 : 0.3 }; for (const q of all) like[q] *= n + 1 - (this.turn[q] ?? -1);      // (the longer one hasn't been seen, the likelier: none is left out of a fight)
+    let r = ((this.clock * 7.31 + n * 0.618) % 1) * all.reduce((s, q) => s + like[q], 0);
+    this.last = all.find((q) => (r -= like[q]) < 0) ?? all[0]; this.turn[this.last] = n; return this.last;
   }
   begin(name) { this.round = 0; this.post = null; this[name + 'Start'](this.e.def.skills[name]); }
   rest(S) {
