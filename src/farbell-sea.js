@@ -9,17 +9,15 @@
 //   limbs    nine arms of falling water, each to its own foot (`feet`), and the column it climbed out by
 //   lights   the drowned, up the column, out under the crown and down again; the first of them is the heart
 //   drops    what rains off the hem
-//   film     the sea a hair deep over the flat round the Well, that holds the reflection of all this: worked out from the bell's shape, not drawn again
 import * as THREE from 'three';
 import { LOOK } from './look.js';
 import { rng } from './jungle-land.js';
 import { SHARED, lit } from './jungle-shader.js';
-import { RIPPLE } from './jungle-water.js';
 import { SKY } from './coast-horizon.js';
 import { WELL } from './coast-land.js';
 import { hostile } from './vfx.js';
 
-const TAU = Math.PI * 2, ARMS = 9, LIGHTS = 84, DROPS = 130, WIDE = 1.9, f = (x) => x.toFixed(4);      // (WIDE: m the film reaches from the middle)
+const TAU = Math.PI * 2, ARMS = 9, LIGHTS = 84, DROPS = 130, f = (x) => x.toFixed(4);
 const HIGH = 1.55, HEM = 0.62, BROAD = 0.72;                                                                // m: its crown, its hem, half its width
 
 const SHAPE = /* glsl */`
@@ -139,38 +137,36 @@ void main() {
   #include <logdepthbuf_fragment>
   float k = smoothstep(1.0, 0.2, abs(vAt.x)) * smoothstep(1.0, 0.3, abs(vAt.y)) * vDim * 0.4; if (k < 0.01) discard; gl_FragColor = vec4(uFoam * k, 0.0);${OUT}}`;
 
-// The film: a hair of water over the flat, dead still but for what treads in it. What it holds is worked out: a look off it either meets the egg of the bell, an arm's
-// line or the column, or goes on to the sky
-const FILM_V = /* glsl */`${HEAD}
-varying vec3 vW; void main() { vW = vec3(uAt.x + position.x, uAt.y + 0.004, uAt.z + position.z); vec4 mvPosition = viewMatrix * vec4(vW, 1.0); gl_Position = projectionMatrix * mvPosition;${TAIL}`;
-const FILM_F = /* glsl */`${PIXEL}${RIPPLE}
-varying vec3 vW; uniform vec3 uTintA, uTintB, uFoam; uniform float uFilm;
+// What still water holds of all this, for the floor of the fight (farbell-tide.js): `held(at, d, col)`, where a look comes off that water at `at` along `d` and would else see `col`.
+// Worked out, not drawn again: it either meets the egg of the bell, an arm's line or the column, or goes on. Needs SHARED and SKY before it, and standingUniforms
+export const LIKENESS = /* glsl */`${SHAPE}
+uniform vec3 uTintA, uTintB, uFoam;
 // how near the look (from p, along d) passes to the line a-b, as a part of w; and how far along it that is
 vec2 passes(vec3 p, vec3 d, vec3 a, vec3 b) { vec3 u = b - a, w = p - a; float B = dot(d, u), C = dot(u, u), D = dot(d, w), E = dot(u, w), q = max(1e-4, C - B * B), t = clamp((E - B * D) / q, 0.0, 1.0); vec3 at = a + u * t; float s = max(0.0, dot(at - p, d)); return vec2(distance(p + d * s, at), t); }
-void main() {
-  #include <logdepthbuf_fragment>
-  vec2 p = vW.xz - uAt.xz; float r = length(p), edge = r + 0.35 * (texture2D(uNoise, vW.xz * 0.3).r - 0.5) + 0.1 * (texture2D(uNoise, vW.xz * 1.3).g - 0.5), wet = smoothstep(${f(WIDE)}, ${f(WIDE * 0.84)}, edge) * uFilm; if (wet < 0.01) discard;
-  vec3 eye = cameraPosition - vW; float far = length(eye); vec3 v = eye / far, wave = rippleAt(vW.xz); vec2 slow = texture2D(uNoise, vW.xz * 0.5 + uT * 0.01).rg + texture2D(uNoise, vW.xz * 1.7 - uT * 0.016).gb - 1.0;
-  vec3 n = normalize(vec3(-slow.x * 0.05 - wave.x * 0.5, 1.0, -slow.y * 0.05 - wave.y * 0.5)), d = reflect(-v, n); d.y = abs(d.y) + 0.001; d = normalize(d); vec3 col = skyAt(d);
-  vec3 mid = uAt + vec3(uLean.x, 0.0, uLean.y) * hemAt() + vec3(0.0, hemAt(), 0.0), egg = vec3(broad() * 1.05, tall() - hemAt(), broad() * 1.05), e = (vW - mid) / egg, q = d / egg; float A = dot(q, q), B = dot(e, q), C = dot(e, e) - 1.0, D = B * B - A * C, s = D > 0.0 ? (-B - sqrt(D)) / A : -1.0, hot = 0.0, near = 0.0;
-  vec3 hit = vW + d * s, own = (hit - mid) / egg; if (s > 0.0 && hit.y < mid.y) { s = (-B + sqrt(D)) / A; hit = vW + d * s; own = (hit - mid) / egg; }
+vec3 held(vec3 at, vec3 d, vec3 col) {
+  if (uBell.x < 0.01) return col;
+  vec3 mid = uAt + vec3(uLean.x, 0.0, uLean.y) * hemAt() + vec3(0.0, hemAt(), 0.0), egg = vec3(broad() * 1.05, tall() - hemAt(), broad() * 1.05), e = (at - mid) / egg, q = d / egg; float A = dot(q, q), B = dot(e, q), C = dot(e, e) - 1.0, D = B * B - A * C, s = D > 0.0 ? (-B - sqrt(D)) / A : -1.0, hot = 0.0, near = 0.0;
+  vec3 hit = at + d * s, own = (hit - mid) / egg; if (s > 0.0 && hit.y < mid.y) { s = (-B + sqrt(D)) / A; hit = at + d * s; own = (hit - mid) / egg; }
   if (s > 0.0 && hit.y >= mid.y) { float facing = abs(dot(normalize(own / egg), d)), a = atan(own.z, own.x), st = texture2D(uNoise, vec2(a * 0.6366, (hit.y - uAt.y) * 0.23 + uT * 0.05)).r; vec3 bell = skyAt(normalize(vec3(d.x, d.y * 0.4, d.z))) * mix(uTintA, uTintB, st) * (0.45 + 0.6 * st) + (uApricot * 0.4 + uRose * 0.2) * pow(1.0 - facing, 2.2); float turn = a - uFace; turn = atan(sin(turn), cos(turn)); vec2 q0 = vec2(turn + 0.5, (own.y - 0.6) * 1.3), q1 = vec2(turn - 0.5, q0.y); bell = mix(bell, uAirHigh * 0.08, 0.9 * max(smoothstep(0.24, 0.14, length(q0)), smoothstep(0.24, 0.14, length(q1)))) + vec3(0.9, 0.86, 0.95) * uEyes.x * 0.4 * smoothstep(0.09, 0.03, length(q0)) + uHot * uEyes.y * (1.3 * smoothstep(0.08, 0.03, length(q1)) + 0.2 * exp(-length(q1) * 9.0)); col = mix(col, bell, smoothstep(0.0, 0.25, facing)); }
-  for (int i = 0; i < ${ARMS}; i++) { float a = (float(i) + 0.5) * ${f(TAU / ARMS)}; vec2 m = passes(vW, d, uAt + uFeet[i].xyz, uAt + vec3(cos(a) * broad(), hemAt(), sin(a) * broad())); float k = smoothstep(1.0, 0.45, m.x / (0.034 + 0.03 * m.y + 0.04 * smoothstep(0.15, 0.0, m.y))); near = max(near, k); hot = max(hot, k * uFeet[i].w); }
-  vec2 m = passes(vW, d, uAt, uAt + vec3(0.0, hemAt() + 0.3, 0.0)); near = max(near, smoothstep(1.0, 0.5, m.x / mix(${f(WELL)}, 0.08, smoothstep(0.0, 0.42, m.y))));
-  float run = texture2D(uNoise, vec2(atan(d.z, d.x) * 2.5, d.y * 0.9 + uT * 0.1)).g; col = mix(col, (skyAt(vec3(d.x, 0.35, d.z)) * mix(uTintA, uTintB, run) * (0.75 + 0.9 * run) + uTintA * uSky * 0.35 + uFoam * uSky * 0.35 * smoothstep(0.5, 0.75, run)) * 0.9, near * 0.85 * uBell.x) + uHot * hot;
-  float glance = 0.2 + 0.8 * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 2.4); col *= glance; col += uJellyColor * uJellyLight * 0.05 / (dot(uJ - vW, uJ - vW) + 0.02) * 0.1 + uFoam * 0.25 * smoothstep(0.3, 1.0, length(wave.xy));
-  gl_FragColor = vec4(mix(col, hazeOf(-v), hazeAt(far)), 1.0);${OUT}gl_FragColor *= wet * (0.55 + 0.45 * glance);
+  for (int i = 0; i < ${ARMS}; i++) { float a = (float(i) + 0.5) * ${f(TAU / ARMS)}; vec2 m = passes(at, d, uAt + uFeet[i].xyz, uAt + vec3(cos(a) * broad(), hemAt(), sin(a) * broad())); float k = smoothstep(1.0, 0.45, m.x / (0.034 + 0.03 * m.y + 0.04 * smoothstep(0.15, 0.0, m.y))); near = max(near, k); hot = max(hot, k * uFeet[i].w); }
+  vec2 m = passes(at, d, uAt, uAt + vec3(0.0, hemAt() + 0.3, 0.0)); near = max(near, smoothstep(1.0, 0.5, m.x / mix(${f(WELL)}, 0.08, smoothstep(0.0, 0.42, m.y))));
+  float run = texture2D(uNoise, vec2(atan(d.z, d.x) * 2.5, d.y * 0.9 + uT * 0.1)).g; col = mix(col, (skyAt(vec3(d.x, 0.35, d.z)) * mix(uTintA, uTintB, run) * (0.75 + 0.9 * run) + uTintA * uSky * 0.35 + uFoam * uSky * 0.35 * smoothstep(0.5, 0.75, run)) * 0.9, near * 0.85 * uBell.x) + uHot * hot; return col;
 }`;
 
 const see = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
 const sheet = (across, down, at) => { const v = [], ix = []; for (let j = 0; j <= down; j++) for (let i = 0; i <= across; i++) { v.push(...at(i / across, j / down)); if (i && j) { const k = j * (across + 1) + i, o = k - across - 1; ix.push(o - 1, k - 1, o, o, k - 1, k); } } return { v, ix }; };
 
+// its numbers for the shaders: one set for the coast, so that the floor holds what stands on it. uBell.x is 0 while it does not
+export function standingUniforms(coast) {
+  if (coast.standing) return coast.standing; const random = rng(41), c = (n, d) => ({ value: lit(n, d) }), hot = new THREE.Color(hostile('farbell')).convertSRGBToLinear(), look = LOOK.list('farbell-sea', ['0.34', '0.2']).map(Number);
+  const feet = Array.from({ length: ARMS }, (_, i) => { const a = (i + 0.5) / ARMS * TAU + 0.2 * (random() - 0.5), r = BROAD * (1.15 + 0.3 * random()); return new THREE.Vector4(Math.cos(a) * r, 0, Math.sin(a) * r, 0); });
+  return coast.standing = { ...coast.uniforms, uAt: { value: new THREE.Vector3(0, coast.land.at(0, 0), 0) }, uBell: { value: new THREE.Vector4(0, 0, 0, 0) }, uLean: { value: new THREE.Vector2() }, uEyes: { value: new THREE.Vector2(1, 1) }, uFace: { value: 0 }, uFeet: { value: feet }, uHot: { value: hot }, uHeart: { value: look[1] },
+    uTintA: c('farbell-sea-deep', '#4b7a86'), uTintB: c('farbell-sea-light', '#a9d8d6'), uFoam: c('farbell-sea-foam', '#c9d6dc') };
+}
+
 export class Standing {
   constructor(coast) {
-    const random = rng(41), c = (n, d) => ({ value: lit(n, d) }), hot = new THREE.Color(hostile('farbell')).convertSRGBToLinear(), look = LOOK.list('farbell-sea', ['0.34', '0.2']).map(Number); this.coast = coast; this.t = 0;
-    this.feet = Array.from({ length: ARMS }, (_, i) => { const a = (i + 0.5) / ARMS * TAU + 0.2 * (random() - 0.5), r = BROAD * (1.15 + 0.3 * random()); return new THREE.Vector4(Math.cos(a) * r, 0, Math.sin(a) * r, 0); });
-    const U = this.uniforms = { ...coast.uniforms, uAt: { value: new THREE.Vector3(0, coast.land.at(0, 0), 0) }, uBell: { value: new THREE.Vector4(1, 0, 0, 0) }, uLean: { value: new THREE.Vector2() }, uEyes: { value: new THREE.Vector2(1, 1) }, uFace: { value: 0 }, uFeet: { value: this.feet }, uHot: { value: hot }, uHeart: { value: look[1] }, uFilm: { value: 1 },
-      uTintA: c('farbell-sea-deep', '#4b7a86'), uTintB: c('farbell-sea-light', '#a9d8d6'), uFoam: c('farbell-sea-foam', '#c9d6dc') };
+    const random = rng(42), U = this.uniforms = standingUniforms(coast); this.coast = coast; this.t = 0; this.feet = U.uFeet.value;
     this.holder = new THREE.Group(); this.holder.name = 'the Farbell, standing'; coast.root.add(this.holder);
     const put = (name, g, vertexShader, fragmentShader, more, order) => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ name, uniforms: U, vertexShader, fragmentShader, ...more })); m.name = name; m.frustumCulled = false; m.renderOrder = order; m.userData.noCollide = m.userData.noCameraFade = true; this.holder.add(m); return m; };
     const geo = ({ v, ix }, name = 'position') => { const g = new THREE.BufferGeometry(); g.setAttribute(name, new THREE.Float32BufferAttribute(v, 3)); if (name !== 'position') g.setAttribute('position', g.getAttribute(name)); g.setIndex(ix); return g; };
@@ -179,7 +175,6 @@ export class Standing {
     this.meshes = {
       bell: put('the Farbell\'s bell', geo(sheet(64, 20, (u, t) => [u * TAU, t, 0])), BELL_V, BELL_F, { side: THREE.DoubleSide }, 0),
       limbs: put('the Farbell\'s arms', geo(limbs, 'aLimb'), LIMB_V, LIMB_F, { side: THREE.DoubleSide }, 0),
-      film: put('the Farbell\'s film', new THREE.CircleGeometry(WIDE * 1.15, 40).rotateX(-Math.PI / 2), FILM_V, FILM_F, { ...see, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }, 1),
       lights: put('the Farbell\'s lights', many(LIGHTS, (i) => [i ? i / LIGHTS : 0, 0.25 + 0.65 * Math.sqrt(random()), 0.02 + 0.024 * random(), 0.022 + 0.016 * random()]), LIGHT_V, LIGHT_F, { ...see }, 2),
       drops: put('the Farbell\'s drops', many(DROPS, (i) => [(i + random()) / DROPS, 0.5 + 0.55 * random(), 0.0025 + 0.002 * random(), 0.9 + 0.7 * random()]), DROP_V, DROP_F, { ...see }, 2),
     };
