@@ -583,7 +583,7 @@ export class Run {
       this.reborn = !!C.reborn;
       this.health = this.S.health;   // with what its evolution and treasures add
       this.rerolls += this.mods.extraRerolls;   // extra-rerolls (Cassette Tape), treasure-reroll (Receipt): more each act (a reload keeps what was left: resumeAct)
-      this.startPicked = true;        // you already have your treasures
+      this.startPicked = !this.wild || !!M;   // you already have your treasures (walking into an act of the new world still has its opening: main.js beginOpening)
     } else if (this.attack && CONTENT.jellies[this.jelly].start) this.owned.add(CONTENT.jellies[this.jelly].start);   // start-treasure= (the Summoner Jelly's Jelly Mould): owned from the start, not found
     this.rerolls = Math.max(0, this.rerolls - this.mods.fewerRerolls);   // fewer-rerolls (a Pressure); a reload's own count comes back in resumeAct
     this.spawnAcc = 0; this.arrived = 0; this.wallAfter = 0;
