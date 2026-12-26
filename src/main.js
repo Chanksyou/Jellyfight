@@ -740,6 +740,7 @@ function pause() {
   if (menus.open || state.mode !== 'play') return;
   mainMenu.cancelLaunch();
   countStop();
+  openVoice?.stop();   // (its tail too, past the opening)
   input.dragging = false;   // Drag to look: a button held as the menu opens doesn't turn the camera after Resume
   overlay.hidden = false;
 }
@@ -2137,7 +2138,7 @@ GAME.frame = (now) => {
   const warm = later.pending && (!playing || run.startPicked || run.opened), held = warm && playing;
   if (held && !holding) heldSince = now;
   if (held) playing = false;
-  if (held !== holding) { holding = held; if (held) hud.toast('Getting ready…', 60000); else hud.untoast(); }
+  if (held !== holding) { holding = held; if (held) { hud.toast('Getting ready…', 60000); openVoice?.stop(); } else hud.untoast(); }   // (an act's opening stands still too: its voice picks up where it is)
   const due = pacer.due(now, covered);
   if (playing) field.callback(now, !due); else field.rest();
   noteSilent(playing && !(count.left > 0) && run.startPicked && !(run.hintT > 0) && !run.hintAfter);   // once the opening pick and tips are done

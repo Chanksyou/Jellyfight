@@ -1350,7 +1350,7 @@ story('sound/hits-and-kills-are-heard-from-the-bugs-side', {
 });
 
 story('sound/the-openings-voice', {
-  about: "The voice over how an act of the new world opens (src/opening-voice.js): each of the four has its own recording, longer than its opening and silent at its end. It starts with the opening, waits under the pause menu and picks up at the same place, comes in part way when sound comes on late, fades when the opening is hurried, rings on past an opening left to finish, and stays out while there is no sound to hear.",
+  about: "The voice over how an act of the new world opens (src/opening-voice.js): each of the four has its own recording, longer than its opening and silent at its end. It starts with the opening, waits under the pause menu and picks up at the same place, comes in part way when sound comes on late, fades without a jump when the opening is hurried, rings on past an opening left to finish, and stays out while there is no sound to hear.",
   setup() { fresh(); },
   async play() {
     const files = {};
@@ -1360,7 +1360,7 @@ story('sound/the-openings-voice', {
       files[world] = b.duration > opens + 2 && top > 0.2 && top < 0.98 && end < 0.01;
     }
     const plays = [], ctx = { state: 'running', currentTime: 0, decodeAudioData: async () => ({ duration: 8 }),
-      createGain: () => ({ gain: { value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, cancelAndHoldAtTime() {} }, connect: (n) => n }),
+      createGain: () => ({ gain: { value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, cancelAndHoldAtTime() {}, setTargetAtTime() {} }, connect: (n) => n }),
       createBufferSource: () => { const s = { connect: (n) => n, start: (t, from) => { s.from = from; }, stop: (t) => { s.ends = t; } }; plays.push(s); return s; } };
     const A = { ctx, music: {} }, voice = async () => { const v = new OpeningVoice('./assets/audio/opening-mire.mp3'); await v.load(ctx); plays.length = 0; return v; };
     const O = { on: true, moves: true, hurried: false, ran: 0.02 }, v = await voice();
@@ -1372,6 +1372,13 @@ story('sound/the-openings-voice', {
     const h = await voice(), P = { on: true, moves: true, hurried: false, ran: 0.6 };
     h.follow(A, P); const late = plays[0].from === 0.6;
     P.hurried = true; h.follow(A, P); h.follow(A, P); const fades = plays.length === 1 && plays[0].ends > 0.5 && plays[0].ends < 1.5;
-    return ok(Object.values(files).every(Boolean) && silent && starts && waits && resumes && rings && late && fades, { files, silent, starts, waits, resumes, rings, late, fades });
+    // a real fade, hurried a second and a half in: it slides down from the voice's own level, and never jumps
+    const X = new OfflineAudioContext(1, 48000 * 3, 48000), one = X.createBuffer(1, 48000 * 3, 48000); one.getChannelData(0).fill(1);
+    const R = { ctx: { state: 'running', get currentTime() { return X.currentTime; }, decodeAudioData: async () => one, createGain: () => X.createGain(), createBufferSource: () => X.createBufferSource() }, music: X.destination };
+    const f = new OpeningVoice('./assets/audio/opening-mire.mp3'), Q = { on: true, moves: true, hurried: false, ran: 0 }; await f.load(R.ctx); f.follow(R, Q);
+    X.suspend(1.5).then(() => { Q.hurried = true; f.follow(R, Q); X.resume(); });
+    const out = (await X.startRendering()).getChannelData(0); let drop = 0; for (let i = 4800; i < 48000 * 2.3; i++) drop = Math.max(drop, Math.abs(out[i] - out[i - 48]));
+    const slides = drop < 0.02 && out[48000] > 0.5 && Math.abs(out[48000 * 2.5]) < 1e-4;
+    return ok(Object.values(files).every(Boolean) && slides && silent && starts && waits && resumes && rings && late && fades, { files, slides, drop, silent, starts, waits, resumes, rings, late, fades });
   },
 });

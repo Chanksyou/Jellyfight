@@ -38,7 +38,7 @@ export class OpeningVoice {
   stop(sec = 0.2) {
     if (!this.src) return;
     const t = this.ctx.currentTime;
-    holdAt(this.g.gain, t); this.g.gain.linearRampToValueAtTime(0, t + sec);
+    holdAt(this.g.gain, t); this.g.gain.setTargetAtTime(0, t, sec / 5);   // (from wherever it is now: a ramp would be drawn from the last event, long ago, and drop at once)
     this.src.stop(t + sec); this.src = null; this.leads = false;
   }
 }
