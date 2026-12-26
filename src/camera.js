@@ -364,7 +364,7 @@ export class ThirdPersonCamera {
     for (;; pitch += step) {
       if (pitch >= max) return max;
       this.dirAt(pitch, d);
-      let k = 0.2; while (k <= 1 && this.focus.y + d.y * far * k > this.hills(this.focus.x + d.x * far * k, this.focus.z + d.z * far * k) + c.clearMargin) k += 0.1;
+      let k = 0.2; while (k <= 1 && this.focus.y + d.y * far * k > this.hills(this.focus.x + d.x * far * k, this.focus.z + d.z * far * k) + c.clearMargin) k += Math.min(0.1, 0.09 / far);
       if (k > 1) return pitch;
     }
   }
@@ -432,7 +432,7 @@ export class ThirdPersonCamera {
       this.steep = cut ? want : this.steep + (want - this.steep) * (1 - Math.exp(-(over && want > this.steep ? 7 : c.fixtureRate) * dt));
       // the land isn't drawn from beneath, so a lens in it sees out through the whole map: it is steep enough at once
       // (in a fight's view too) for the closest the lens comes, and clearTo keeps it in front of the land from there out
-      this.viewPitch = Math.max(this.viewPitch + this.steep, this.overHills(this.viewPitch, c.clearMin, OVERHEAD, 0.01));
+      this.viewPitch = over ? Math.min(OVERHEAD, this.viewPitch + this.steep) : Math.max(this.viewPitch + this.steep, this.overHills(this.viewPitch, c.clearMin, OVERHEAD, 0.01));   // (a ride's lens never comes close)
     }
     this.dirAt(this.viewPitch, this._dir);
     // Clearance: in, gliding, before a wall would be in the way, back out after a pause (the view's

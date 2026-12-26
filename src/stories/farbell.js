@@ -31,6 +31,11 @@ fbStory('the-ride-is-one-smooth-look', 'From six places on the strand, by the cl
   return ok(fine, { out });
 });
 
+fbStory('elites-are-out-of-it', 'When the sea goes out, the Elites on their high grounds stay where they are, and their Health bars go: on the ride and in the fight.', () => {
+  fresh({ bubbles: false, lash: false, elites: true }); const { run } = G(), { elites } = run; run.t = run.duration - 0.2; step(6); const shown = () => elites.list.filter((e) => !e.dead && e.bar.visible).length, before = shown(); step(60); const ride = [run.phase, shown()]; step(60 * 14, () => run.phase === 'boss' && run.boss); step(60);
+  return ok(before > 0 && ride[0] === 'intro' && !ride[1] && run.phase === 'boss' && !shown(), { before, ride, fight: shown(), elites: elites.list.length });
+});
+
 fbStory('fight-boss-goes-straight-to-it', 'The dev tools\' Fight boss, picked on the strand, starts a new run with the sea already going out.', () => {
   fresh({ elites: false }); const { run } = G(), pick = run.bossChoices().find((p) => p.world === 'coast'); if (!pick) return ok(false, { pick }); run.startBossFight(pick); const intro = run.phase; step(60 * 14, () => run.phase === 'boss' && run.boss); return ok(intro === 'intro' && run.boss?.kind === 'farbell' && run.boss.tide.on, { intro, boss: run.boss?.kind });
 });

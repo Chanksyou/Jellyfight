@@ -3406,7 +3406,7 @@ export class Elites {
     }
 
     // The bars inherit the holders' turns, including spins and snap turns during attacks.
-    for (const e of this.list) if (!e.dead) e.bar.quaternion.copy(e.holder.quaternion).invert().multiply(camQ);
+    for (const e of this.list) if (!e.dead) { e.bar.quaternion.copy(e.holder.quaternion).invert().multiply(camQ); if (this.asleep) e.bar.visible = false; }   // (a Boss is coming: they are out of it, till the next `start` makes them anew)
 
     // the Bull's little bulls: popping up, charging along their lanes, and bursting (a squash, a puff
     // and an impact) on the jelly (once a pair: 'bull-mini'), on each other, at the lane's end or
