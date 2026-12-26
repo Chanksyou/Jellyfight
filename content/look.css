@@ -1438,6 +1438,32 @@
   --nightmantle-camera-distance: 1.1;      --nightmantle-camera-tilt: 0.72;        --nightmantle-camera-ahead: 0.12;        /* its fight view: how far back (x the usual), how steep (rad), how far ahead of you it looks */
   --nightmantle-camera-distance-phone: 1.15; --nightmantle-camera-tilt-phone: 0.78; --nightmantle-camera-ahead-phone: 0.1;
   /* the Holdfast */
+  --holdfast-dark: #2a2226;            /* its skin as the sea has left it: near black, */
+  --holdfast-rust: #6d342a;            /* rust in it, */
+  --holdfast-dust: #8d8078;            /* dust on its back, */
+  --holdfast-salt: #e6e2da;            /* and salt on its crown; and what it blows out of its nose */
+  --holdfast-pearl: #f1dfd6;           /* mother-of-pearl, one way and the other: its crest, and what is under its old skin */
+  --holdfast-pearl-b: #b9cfd4;
+  --holdfast-rose: #b84c4f;            /* well again: rose red, */
+  --holdfast-sea: #55837a;             /* and sea green */
+  --holdfast-eye: #f0a63a;
+  --holdfast-mouth: #8d3f42;
+  --holdfast-horn: #2b2526;            /* its claws, and the roots of its spines */
+  --holdfast-crab: #e0713e;            /* the small crabs on its back, once it is well */
+  --holdfast-rim: 1;                   /* the light round its edge */
+  --holdfast-marked: 0.14;             /* how much of the sickness shows on it */
+  --holdfast-shade: 0.85;              /* the dark under it */
+  --holdfast-flash: 0.14;              /* how white a hit makes its edge */
+  --holdfast-chips: #4a4148, #8b7d78, #241d22;   /* the rock it breaks */
+  --holdfast-brine: #e6e2da, #ffb39a;            /* what it sneezes */
+  --holdfast-spray: #dff1f4, #a9d5de, #ffffff;   /* the long wave, where it hits the rock it climbs */
+  --holdfast-camera-distance: 0.72;       /* its fight's view: m back, how far down it looks, how far ahead of the jelly */
+  --holdfast-camera-tilt: 0.6;
+  --holdfast-camera-ahead: 0.2;
+  --holdfast-camera-distance-phone: 0.85;
+  --holdfast-camera-tilt-phone: 0.66;
+  --holdfast-camera-ahead-phone: 0.16;
+  --holdfast-warning-glow: 0.5;        /* how bright its Warnings are: at the others' 1.45 its red goes pink */
   /* the Broodkeeper */
   --broodkeeper-olive: #41482a;  --broodkeeper-gold: #86622f;    --broodkeeper-plum: #3a1f3a;   --broodkeeper-ridge: #cbbb94;  --broodkeeper-bar: #7564a6;   --broodkeeper-thin: #7c5a5c;   /* his skin: its clouds, the bone along his rings, the bars down his sides; and beneath the leaves he tears off */
   --broodkeeper-iris: #e9b45a;   --broodkeeper-flesh: #8a2c3c;   --broodkeeper-pearl-a: #f2e4dc; --broodkeeper-pearl-b: #c9cfe6; --broodkeeper-egg: #ff9a5e;   /* his eyes; the inside of his mouth; the pearl round an egg, and the light inside */
@@ -1446,7 +1472,16 @@
   --broodkeeper-young: #ffc48a;  --broodkeeper-young-tip: #f2e4dc; --broodkeeper-hatch-every: 5 9;   /* those that hatch once he is well, and the s between one and the next */
   --broodkeeper-dust: #c9b49a #a8937c #e2d2ba;   --broodkeeper-leaf-bits: #8a7a3c #5c6640 #a0584e;
   --broodkeeper-camera-distance: 1.03;   --broodkeeper-camera-distance-phone: 1.06;   --broodkeeper-camera-tilt: 0.62;   --broodkeeper-camera-tilt-phone: 0.7;   --broodkeeper-camera-ahead: 0.3;   --broodkeeper-camera-ahead-phone: 0.3;   /* his fight view */
-  /* the first soldier */
+  /* the first soldier (farbell-model.js): the light in it, its worn glass, its blind eye; how bright it is inside, how bright its glass, how frosted, how much light stands round it */
+  --farbell-ivory: #ffe4c8;      --farbell-glass: #c3cdbd;       --farbell-pearl: #f0e4e0;     --farbell-look: 1.8 1 1 0.7;
+  --farbell-pale: #b4c0d4;       --farbell-selves: 1.7 0.5 0.9 0.9;   /* the past selves; how bright, how solid, the thread of whose they are, the light in their eyes */
+  /* the sea gone out, for its fight (farbell-tide.js) */
+  --farbell-tide: 3;                       /* s the arrival takes: the jelly is carried, then it has control again */
+  --farbell-wall-look: 2.75 6 0.95 0.4;    /* the sea standing back: how high (m), how far out (m), how much light comes through it, how bright the drowned in it are */
+  --farbell-floor-look: 0.5 0.34 1.1 1;     /* the floor: how light the sand is, how much of it stands out of the water, how strong the mirror, how much that is broken far off */
+  --farbell-lights: 0.8;                   /* how bright the drowned lie there */
+  --farbell-likeness-first: 7;             /* how many times its size its likeness is as it walks in */
+  --farbell-camera-distance: 1.5;  --farbell-camera-distance-phone: 1.5;  --farbell-camera-tilt: 0.13;  --farbell-camera-ahead: 1.2;  --farbell-camera-wide: 10;  --farbell-camera-rise: 0.5;  --farbell-camera-blur: 0.25;
 
   /* --- the dawn (act 4's living room): each value at 6:00 AM, then "-late" at 8:00 AM; the look moves between
      them across the 3 minutes. A bit brighter than the night but still dim, so cool friendly and hot hostile
@@ -1761,9 +1796,9 @@
   --hostile-shellwarden: #7a18f0;   /* the Shellwarden's arms, thrown shells and Cloak: purple; a Warning is drawn brighter, so this deep one comes out clear of the shore's magenta */
   /* the Morrowstrand's four, first guesses: measure each on dry sand, wet sand and black rock, for a Warning is drawn brighter than this. They keep clear of the bugs' yellow, amber and acid green here, and of the pearl of the corruption */
   --hostile-nightmantle: #5c1aff;   /* the Nightmantle's: violet */
-  --hostile-holdfast: #ff2438;      /* the Holdfast's: red */
+  --hostile-holdfast: #ff0010;      /* the Holdfast's: red (with any more green or blue in it than this it comes out pink) */
   --hostile-broodkeeper: #ff2f9e;   /* the Broodkeeper's: pink */
-  --hostile-farbell: #ff5a14;       /* the first soldier's: orange (nearest to the bugs' amber: test this one first) */
+  --hostile-farbell: #ff2000;       /* the first soldier's. It comes out a deep, true orange on screen (#ff4000 and up come out gold, #ff2438 rose) */
   --hostile-stillclaw: #ff7a00;   /* everything of the Stillclaw's, and of the jellies it wears: gold (measure it on the salt: the picture brightens a Warning) */
   --headphones-shove: #f4f8ff;   /* the Headphones' shove waves: white (they shove, they don't hurt) */
   --headphones-wave-warning: 0.15; /* how strongly a shove wave's white floor strip shows (white blooms on the glass table: kept faint; it shoves, never hurts, so it stays under the hurting Warnings), */

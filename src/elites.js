@@ -166,6 +166,8 @@
 //               are, and every third is its long Reach (all eight arms stick: the opening).
 //   broodkeeper the Broodkeeper on the Morrowstrand's Comb (broodkeeper.js), a brain the same way: it picks by where you are, and every
 //               third is its whistle, after which it counts its eggs with its back to you: the opening. Hidden in the weed it is `immune`.
+//   holdfast    the Holdfast on the Morrowstrand's Black Stair (holdfast.js), a brain the same way: it keeps every hit you land (`brain.keep`),
+//               and with its crest full it gives them back where you stood to deal them. Then it is spent: the opening.
 //
 // To the rest of the game each elite is a "proxy" enemy (enemies.addProxy), so bubbles,
 // tentacles, treasures and the minimap treat it like any other target.
@@ -205,7 +207,9 @@ export const ATTACKS = {
   broodkeeper: ['sip', 'whistle', 'drift', 'swing', 'curl', 'lash'],
   barrowback: ['snap', 'heave', 'spit', 'lure'], wrackhound: ['forerun', 'bites', 'shake'], gloamwing: ['circle', 'dive', 'clap'], wickmother: ['wick', 'breath', 'toss', 'vigil'],
   saltwright: ['jabs', 'lift', 'twice'],
+  // the Morrowstrand's
   nightmantle: ['furrow', 'fold', 'breach', 'undertow', 'nightfall', 'lash'],
+  holdfast: ['leap', 'butt', 'sneeze', 'tail', 'hold', 'climb'],
 };
 
 const DOWN = new THREE.Vector3(0, -1, 0);
@@ -738,6 +742,9 @@ function veilcraneModel(spec) {
   return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.3, 0), r: 0.12, barY: 0.58, hitAt: new THREE.Vector3(0, 0.15, 0) };   // (hit at the belly: its breast is out of a new jelly's 30 cm Range from beside its Turn)
 }
 
+// the coast's (src/holdfast.js)
+function holdfastModel(spec) { const brain = new spec.brain(spec); return { group: new THREE.Group(), brain, skin: brain.model.holder, reset: () => brain.reset(), muzzle: new THREE.Vector3(0, 0.1, 0), r: 0.13, barY: 0.22, hitAt: new THREE.Vector3(0, 0.05, 0) }; }
+
 const BALLOON = 0.15;      // the Cream Whipper's balloons: scale of the model (about 18 cm tall, 15 cm across)
 export const BALLOON_MID = 0.6;   // the middle of a balloon's body above its knot, in its model's units (whipper-model.js: the body is 1.2 tall)
 
@@ -771,6 +778,7 @@ const KINDS = {
   loomwalker: { name: 'The Loomwalker', build: loomwalkerModel, down: 'loomHeal' },
   shellwarden: { name: 'The Shellwarden', build: shellwardenModel, down: 'shellHeal' },
   broodkeeper: { name: 'The Broodkeeper', build: broodkeeperModel, down: 'shellHeal' },
+  holdfast: { name: 'The Holdfast', build: holdfastModel, down: 'holdHeal' },      // (its sounds are the coast's: coast-sound.js)
 };
 const ONE = new THREE.Vector3(1, 1, 1);
 // the Wall Clock's attacks in 3D (m): the sweeping hand's volume and each chime's ring wall are this
@@ -923,13 +931,13 @@ class Elite {
 
   // Asleep (you're off its ground, or past its aggro): it can't hurt you, so you can't hurt it.
   // Attacks skip it (enemies.js, combat.js), so a long Range can't plink an Elite from a spot it can't reach
-  // (nor can one that has hidden itself: the Broodkeeper in the weed)
+  // (nor can one that has hidden itself: the Broodkeeper in the weed, the Holdfast over its edge)
   get immune() { return !this.awake && this.state === 'idle' || !!this.brain?.hidden; }
 
   damage(amount, color = '#fff', feedback = {}) {
     if (this.dead || this.immune) return;
     const k = this.brain?.takes?.() ?? 1; if (k !== 1) amount *= k;   // (one that can be caught open: the Nightmantle's throat)
-    this.hp -= amount; if (!feedback.tick && !feedback.dot) this.direct = (this.direct || 0) + 1;      // (hits that were aimed, or landed: not a Burn's or a Poison's)
+    this.hp -= amount; if (!feedback.tick && !feedback.dot) { this.direct = (this.direct || 0) + 1; this.brain?.keep?.(); }      // (hits that were aimed, or landed: not a Burn's or a Poison's. The Holdfast keeps them)
     this.hitPop = 1;
     const heavy = amount >= 15;
     this.flinchSide = -this.flinchSide;
@@ -3406,7 +3414,7 @@ export class Elites {
     }
 
     // The bars inherit the holders' turns, including spins and snap turns during attacks.
-    for (const e of this.list) if (!e.dead) e.bar.quaternion.copy(e.holder.quaternion).invert().multiply(camQ);
+    for (const e of this.list) if (!e.dead) { e.bar.quaternion.copy(e.holder.quaternion).invert().multiply(camQ); if (this.asleep) e.bar.visible = false; }   // (a Boss is coming: they are out of it, till the next `start` makes them anew)
 
     // the Bull's little bulls: popping up, charging along their lanes, and bursting (a squash, a puff
     // and an impact) on the jelly (once a pair: 'bull-mini'), on each other, at the lane's end or
