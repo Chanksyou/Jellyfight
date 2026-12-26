@@ -1,9 +1,10 @@
 // The Nightmantle's body: the Morrowstrand's manta ray (its fight is src/nightmantle.js, its numbers content/elites.kdl).
 //
-// 70 cm from wingtip to wingtip. It has swallowed the dawn: that shows down its throat and through ten gill slits, and leaks out of it with every wound; and it keeps the last
-// stars on its back. Two draws:
-//   skin    all of it, one mesh that never changes: wings, mouth, lobes, eyes, tail. The vertex shader bends it: each wing along a line worked out here from where the beat was a
-//           moment ago (`past`), so the tips trail the roots and the back edge trails the front; the tail lies along where its root has lately been
+// 70 cm from wingtip to wingtip. It has swallowed the dawn: that shows down its throat behind its teeth, through ten gill slits and in the seams of the mother-of-pearl that has grown over
+// its head and shoulders, and leaks out of it with every wound, until its wings are torn and burn along the tears; and it keeps the last stars on its back. Two draws:
+//   skin    all of it, one mesh that never changes (its shape: src/nightmantle-sculpt.js). The vertex shader bends it: each wing along a line worked out here from where the beat was a
+//           moment ago (`past`), so the tips trail the roots and the back edge trails the front, and ripples; its head turns on its neck; the tail lies along where its root has lately
+//           been. Above the sand, whatever would go into it lies along it instead (firm)
 //   shade   its shadow on the ground, in its own shape, which says where it is and how high; and the light it lets fall
 // Nothing is allocated per frame. `pose` (REST) is what it is doing at one moment.
 import * as THREE from 'three';
@@ -11,6 +12,7 @@ import { SHARED, lit } from './jungle-shader.js';
 import { HEAD, LIGHT, FOOT } from './coast-walk.js';
 import { LOOK } from './look.js';
 import { frame, smooth } from './barrowback-model.js';
+import { HALF, TAIL, back, front, sculpt, twist } from './nightmantle-sculpt.js';
 
 const TAU = Math.PI * 2, { sin, cos, exp, abs, min, max, floor, PI, pow, sqrt } = Math;
 const clamp = (v, a = 0, b = 1) => max(a, min(b, v)), mix = (a, b, k) => a + (b - a) * k;
@@ -23,83 +25,105 @@ export const REST = {
   arch: 0, mouth: 0.12, lobe: 0.3,                       // nose and tail bent up; mouth open; the horns beside it: 0 spread out ahead .. 1 rolled in under it
   dawn: 0.6, right: 1, left: 1, gx: 0, gy: 0,            // how brightly it burns inside; its eyes open; where they look (ahead, up)
   ty: 0, tl: 0.05, lie: 0,                               // the tail: swung aside, lifted; 1 where it lies on the ground, and drapes over it
+  bend: 0, nod: 0, scowl: 0.35, bristle: 1,              // its head turned to its right, and up; its brows down over its eyes; its thorns up (0: none)
+  rip: 1, firm: 1,                                       // how much its wings' back edges ripple; 1: nothing of it goes into the sand (0: it is digging)
 };
-const TRAIL = ['x', 'y', 'z', 'yaw', 'pitch', 'flap', 'asym', 'curl', 'ty', 'tl'], HIST = 96;
-export const HALF = 0.35, STEPS = 12, LINKS = 14, TAIL = 0.34, STARS = 7;
+const TRAIL = ['yaw', 'pitch', 'flap', 'asym', 'curl', 'ty', 'tl'], HIST = 96;
+export const STEPS = 14, LINKS = 16, STARS = 7;
+export { front, back };
 
-// its outline: at each share of the way out to a tip, where the front and the back edge are, and how thick it is there (dm)
-const K = [0, 0.06, 0.12, 0.155, 0.22, 0.35, 0.5, 0.65, 0.8, 0.9, 0.96, 1], LE = [1.40, 1.39, 1.33, 1.12, 1.00, 0.97, 0.78, 0.40, -0.14, -0.60, -0.93, -1.20], TE = [-1.42, -1.36, -1.26, -1.19, -1.02, -0.74, -0.55, -0.52, -0.66, -0.88, -1.05, -1.22], TH = [0.60, 0.60, 0.57, 0.52, 0.42, 0.27, 0.175, 0.11, 0.066, 0.042, 0.026, 0.004];
-const ip = (L, s) => { let i = 0; while (i < K.length - 2 && s > K[i + 1]) i++; const slope = (j) => (L[min(j + 1, K.length - 1)] - L[max(j - 1, 0)]) / (K[min(j + 1, K.length - 1)] - K[max(j - 1, 0)]) * (j ? 1 : 0), h = K[i + 1] - K[i], t = clamp((s - K[i]) / h), t2 = t * t, t3 = t2 * t; return (2 * t3 - 3 * t2 + 1) * L[i] + (t3 - 2 * t2 + t) * h * slope(i) + (3 * t2 - 2 * t3) * L[i + 1] + (t3 - t2) * h * slope(i + 1); };
-export const front = (s) => ip(LE, s) * 0.1, back = (s) => ip(TE, s) * 0.1;      // (m; s: 0 its middle .. 1 a tip)
-const twist = (s, c) => 0.5 + (c - 0.5) * min(1, (front(s) - back(s)) / 0.16);      // (its front and back edges bend apart only where there is wing between them)
-const foil = (q) => 2.969 * sqrt(q) - 1.260 * q - 3.516 * q * q + 2.843 * q * q * q - 1.036 * q * q * q * q;
 export const BIG = [[-0.17, 0.02], [0.2, 0.012], [-0.06, 0.045], [0.09, -0.04], [-0.235, -0.03], [0.265, -0.045], [0.015, -0.075]];      // the seven it can shake off: [across, along] (m), lit in this order
 
 // ------------------------------------------------------------------ shaders
-// aHow: what it is of (0 skin, 1 tail, 2 a horn, 3 an eye), which side, how far out (or along), how far from back to front. aOn: where on it (dm), 1 its back .. -1 its belly (over 1.5: down its throat), how far from tail to nose
 const BEND = /* glsl */`
-uniform mat4 uBody; uniform vec3 uWing[${(STEPS + 1) * 4}], uTail[${LINKS}]; uniform vec4 uPose;      // uPose: mouth, horns, arch, lying
+uniform mat4 uBody; uniform vec3 uWing[${(STEPS + 1) * 4}], uTail[${LINKS}]; uniform vec4 uPose, uMove, uMore;      // uPose: mouth, horns, arch, lying. uMove: head turned, head up, brows down, thorns. uMore: ripple, firm, breath
 uniform sampler2D uLand;
 float landAt(vec2 p) { return texture2D(uLand, onMap(p)).r; }
 vec3 wingAt(float side, float s, float c) { float f = clamp(s, 0.0, 0.9999) * ${STEPS.toFixed(1)}; int i = int(f), o = side > 0.0 ? 0 : ${(STEPS + 1) * 2}; float k = fract(f); return mix(mix(uWing[o + i + ${STEPS + 1}], uWing[o + i + ${STEPS + 2}], k), mix(uWing[o + i], uWing[o + i + 1], k), c); }
 `;
+// (what the points say of themselves: src/nightmantle-sculpt.js)
 const VERTEX = /* glsl */`
 ${HEAD}
-attribute vec3 aMouth; attribute vec4 aHow, aOn;
-varying vec4 vOnIt; varying vec2 vKind;
+attribute vec4 aMouth, aHow, aOn, aGrow;
+varying vec4 vOnIt; varying vec3 vKind;
 ${BEND}
+vec2 turn_(vec2 v, float a) { float s = sin(a), c = cos(a); return vec2(v.x * c + v.y * s, v.y * c - v.x * s); }
 void main() {
-  float kind = aHow.x, side = aHow.y, s = aHow.z, c = aHow.w; vec3 p = position + aMouth * uPose.x, n = normal, at;
+  float kind = aHow.x, side = aHow.y, s = aHow.z, c = aHow.w, thorn = step(8.5, aOn.z); vec3 p = position + aMouth.xyz * mix(uPose.x, uMove.z, aMouth.w), n = normal, at, grow = aGrow.xyz * uMove.w * (1.0 + 0.12 * thorn * sin(uT * 7.0 + aOn.y * 40.0) * max(0.0, uMove.w - 1.0));
   if (kind > 0.5 && kind < 1.5) {
-    float f = min(s, 0.9999) * ${(LINKS - 1).toFixed(1)}; int i = int(f); vec3 along = normalize(uTail[i + 1] - uTail[i]), X = normalize(cross(vec3(0.0, 1.0, 0.0), along) + 1e-5), Y = cross(along, X);
-    at = mix(uTail[i], uTail[i + 1], fract(f)) + X * p.x + Y * p.y; n = X * n.x + Y * n.y;
+    float f = min(s, 0.9999) * ${(LINKS - 1).toFixed(1)}; int i = int(f); float k = fract(f); vec3 along = normalize(mix(uTail[i + 1] - uTail[i], uTail[min(i + 2, ${LINKS - 1})] - uTail[min(i + 1, ${LINKS - 2})], smoothstep(0.3, 1.0, k) * 0.5)), X = normalize(cross(vec3(0.0, 1.0, 0.0), along) + 1e-5), Y = cross(along, X); p += grow;
+    at = mix(uTail[i], uTail[i + 1], k) + X * p.x + Y * p.y; n = X * n.x + Y * n.y;
   } else {
+    float neck = smoothstep(-0.03, 0.115, position.z);
     if (kind < 0.5) {
-      vec3 w = wingAt(side, s, c), a = wingAt(side, s, 1.0), b = wingAt(side, s, 0.0); float cs = cos(w.z), sn = sin(w.z), nx = n.x * side;
-      p = vec3(side * (w.x - sn * p.y), w.y + cs * p.y, p.z); n = vec3(side * (nx * cs - n.y * sn), nx * sn + n.y * cs, n.z); n.z -= (a.y - b.y) * 8.0 * n.y * s * smoothstep(1.0, 0.7, s);
-    } else if (kind < 2.5) { float u = s * s, in_ = uPose.y; p.x -= side * 0.062 * in_ * u; p.y -= 0.03 * in_ * u; p.z -= 0.05 * max(0.0, in_ - 0.4) * u; n.xz = mat2(cos(in_ * u), side * sin(in_ * u), -side * sin(in_ * u), cos(in_ * u)) * n.xz; }
+      vec3 w = wingAt(side, s, c), a = wingAt(side, s, 1.0), b = wingAt(side, s, 0.0); float cs = cos(w.z), sn = sin(w.z), nx = n.x * side, free = (1.0 - c) * (1.0 - c) * smoothstep(0.12, 0.55, s); neck *= smoothstep(0.42, 0.14, s);
+      w.y += uMore.x * (0.0085 * free * sin(uT * 6.5 - s * 13.0 + side) + 0.004 * (1.0 - c) * s * sin(uT * 3.1 + s * 6.0 + side * 2.0)); p.y *= 1.0 + 0.09 * uMore.z * smoothstep(0.4, 0.05, s) * step(p.z, 0.09); float gx = grow.x * side; p.y += grow.y;
+      p = vec3(side * (w.x + cs * gx - sn * p.y), w.y + sn * gx + cs * p.y, p.z + grow.z); n = vec3(side * (nx * cs - n.y * sn), nx * sn + n.y * cs, n.z); n.z -= (a.y - b.y) * 8.0 * n.y * s * smoothstep(1.0, 0.7, s);
+    } else { p += grow; if (kind < 2.5) { float u = s * s, in_ = uPose.y; p.x -= side * 0.062 * in_ * u; p.y -= 0.03 * in_ * u; p.z -= 0.05 * max(0.0, in_ - 0.4) * u; n.xz = mat2(cos(in_ * u), side * sin(in_ * u), -side * sin(in_ * u), cos(in_ * u)) * n.xz; } }
+    p.xz = turn_(p.xz - vec2(0.0, 0.01), uMove.x * neck) + vec2(0.0, 0.01); n.xz = turn_(n.xz, uMove.x * neck); p.yz = turn_(p.yz - vec2(0.0, 0.01), uMove.y * neck) + vec2(0.0, 0.01); n.yz = turn_(n.yz, uMove.y * neck);
     p.y += uPose.z * p.z * abs(p.z) * (p.z > 0.0 ? 1.0 : -1.0); n.z -= 2.0 * uPose.z * abs(p.z) * (p.z > 0.0 ? 1.0 : -1.0) * n.y;
     at = (uBody * vec4(p, 1.0)).xyz; n = mat3(uBody) * n;
   }
-  float ground = landAt(at.xz); if (uPose.w > 0.0 && kind < 1.5) at.y = mix(at.y, max(at.y, ground + 0.003 + max(0.0, position.y) * 0.9), uPose.w);      // (it lies over the bumps, never in them)
-  vN = normalize(n); vTint = vec3(1.0); vOnIt = aOn; vKind = vec2(kind, side); stand(at, ground, 0.1, -9.0);
+  float ground = landAt(at.xz), hold = max(uPose.w, uMore.y), rest = ground + 0.003 + max(0.0, position.y + grow.y) * 0.9; at.y = mix(at.y, max(at.y, rest), hold);      // (it lies over the bumps, never in them)
+  vN = normalize(n); vTint = vec3(1.0); vOnIt = aOn; vKind = vec3(kind, side, aGrow.w); stand(at, ground, 0.1, -9.0);
 }`;
 const FRAGMENT = /* glsl */`
 ${LIGHT}
-uniform vec3 uTop, uTopLit, uBelly, uDark, uPlain, uPlainBelly, uPearl, uDawnRed, uDawnGold, uMark, uStar, uBig[${STARS}]; uniform vec4 uIs, uGlows, uEyes;      // uIs: sick, the line it heals along, leaking, white when hit. uGlows: its gills, its throat, its stars, its rim
-varying vec4 vOnIt; varying vec2 vKind;
+uniform vec3 uTop, uTopLit, uBelly, uDark, uPlain, uPlainBelly, uPearl, uDawnRed, uDawnGold, uMark, uStar, uBig[${STARS}]; uniform vec4 uIs, uGlows, uEyes, uMove;      // uIs: sick, the line it heals along, leaking, white when hit. uGlows: its gills, its throat, its stars, its rim
+varying vec4 vOnIt; varying vec3 vKind;
 vec2 dots(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
 float sky_(vec2 q, float size, float most) { vec2 c = floor(q), h = dots(c), o = fract(q) - 0.5 - (h - 0.5) * 0.6; float on = step(1.0 - most, dots(c + 31.0).x); return on * smoothstep(size, 0.0, length(o)) * (0.45 + 0.55 * h.y) * (0.75 + 0.25 * sin(uT * (1.0 + 3.0 * h.x) + h.y * 40.0)); }
+// how a surface leans whose height over the skin is h (m), from how h changes from one pixel to the next
+vec3 leaning(vec3 n, float h) { vec3 a = dFdx(vAt), b = dFdy(vAt), r = cross(b, n), t = cross(n, a); float d = dot(a, r); return normalize(abs(d) * n - sign(d) * (dFdx(h) * r + dFdy(h) * t) + 1e-12 * n); }
 void main() {
   #include <logdepthbuf_fragment>
   vec3 n = normalize(vN), eye = normalize(cameraPosition - vAt); if (!gl_FrontFacing) n = -n;
-  float kind = vKind.x, sick = uIs.x * smoothstep(uIs.y - 0.08, uIs.y + 0.02, vOnIt.w), edge = uIs.x * step(0.0, uIs.y) * smoothstep(0.07, 0.0, abs(vOnIt.w - uIs.y)), rim = pow(1.0 - abs(dot(n, eye)), 4.5);
-  if (kind > 2.5) {      // an eye: black glass, a pale ring that turns to look, and a lid
-    vec3 e = vOnIt.xyz; float open_ = vKind.y > 0.0 ? uEyes.x : uEyes.y; vec2 q = vec2(e.z, e.y) - uEyes.zw * 0.45; float r = length(q * vec2(0.8, 1.15)), ring = smoothstep(0.62, 0.52, r) * smoothstep(0.3, 0.38, r) * step(0.0, e.x), lid = smoothstep(-0.05, 0.05, abs(e.y) - open_ * 1.02);
-    vec3 col = vec3(0.012, 0.014, 0.022) + mix(ring * uPlainBelly * 0.16, mix(uDawnRed, uDawnGold, exp(-r * r * 22.0)) * exp(-r * r * 9.0) * 1.5, sick) * step(0.0, e.x) + 0.7 * pow(max(0.0, dot(n, normalize(eye + vec3(0.2, 0.8, 0.1)))), 60.0);
-    col = mix(col, mix(uPlain, uTopLit, sick) * lightOn(n, 1.0, 0.0) * 1.2, lid); gl_FragColor = vec4(mix(col + uIs.w, hazeOf(-eye), hazeAt(length(cameraPosition - vAt))), 1.0);
+  float kind = vKind.x, sick = uIs.x * smoothstep(uIs.y - 0.08, uIs.y + 0.02, vOnIt.w), edge = uIs.x * step(0.0, uIs.y) * smoothstep(0.07, 0.0, abs(vOnIt.w - uIs.y)); vec3 col;
+  if (kind > 2.5) {      // an eye: a coal behind a slit; well, black glass with a pale ring. A lid over it, slanting down to its nose when it scowls
+    vec3 e = vOnIt.xyz; float open_ = vKind.y > 0.0 ? uEyes.x : uEyes.y; vec2 look = uEyes.zw * 0.4, q = vec2(e.z, e.y) - look; float r = length(q * vec2(0.8, 1.05)), on = step(-0.1, e.x), ring = smoothstep(0.62, 0.52, r) * smoothstep(0.3, 0.38, r) * on, slant = uMove.z * (0.32 * e.z + 0.18) * sick, lid = smoothstep(-0.05, 0.05, max(e.y - open_ * 1.02 + slant, -e.y - open_ * 1.02 + 0.1 * sick));
+    float slit = smoothstep(0.05, 0.11, abs(q.x) + 0.09 * q.y * q.y), spoke = texture2D(uNoise, vec2(atan(q.y, q.x) * 0.9, r * 0.25)).g; vec3 coal = mix(uDawnGold * 1.5, uDawnRed * 0.75, smoothstep(0.08, 0.62, r)) * (0.55 + 0.9 * spoke) * smoothstep(0.86, 0.6, r) * slit * (1.0 + 0.8 * uIs.z);
+    col = vec3(0.012, 0.014, 0.022) + mix(ring * uPlainBelly * 0.16, coal, sick) * on + 0.9 * pow(max(0.0, dot(n, normalize(eye + vec3(0.2, 0.8, 0.1)))), 70.0);
+    col = mix(col, mix(uPlain, uTopLit * 0.7, sick) * lightOn(n, 1.0, 0.0), lid); gl_FragColor = vec4(mix(col + uIs.w, hazeOf(-eye), hazeAt(length(cameraPosition - vAt))), 1.0);
+  } else if (vOnIt.z > 8.5) {      // a thorn or a tooth: mother-of-pearl, dark at its root, worn bright at its point, the light in it when it is hurt
+    float u = vOnIt.x, grain = texture2D(uNoise, vec2(vOnIt.y * 7.0, u * 0.6)).g, skin = 0.5 + 0.5 * sin(u * 9.0 + vOnIt.y * 40.0 + dot(eye.xz, vec2(3.0, 2.0)));
+    col = mix(uTop * 1.6, uPearl * mix(vec3(1.05, 0.82, 0.98), vec3(0.78, 1.0, 1.05), skin), smoothstep(0.02, 0.6, u)) * (0.6 + 0.55 * grain); vec3 lit_ = shown(col, n, 1.1);
+    lit_ += uDawnRed * smoothstep(0.55, 0.0, u) * uGlows.x * (0.1 + 0.5 * uIs.z) + uMark * pow(1.0 - abs(dot(n, eye)), 3.0) * uGlows.w * 0.35; gl_FragColor = vec4(lit_ + uIs.w, 1.0);
   } else {
-    vec2 q = vOnIt.xy; float up = vOnIt.z, cave = smoothstep(1.4, 2.4, up) * smoothstep(0.0, 0.3, uGlows.y + 0.3), back_ = smoothstep(-0.25, 0.25, up) * (1.0 - cave), out_ = abs(q.x) / 3.5, ax = abs(q.x);
-    vec4 a = texture2D(uNoise, q * 0.11 + 0.2), b = texture2D(uNoise, q * 0.43), c = texture2D(uNoise, q * 1.9); float ang = atan(q.y + 2.6, ax + 0.4), fibre = texture2D(uNoise, vec2(ang * 2.6, ax * 0.05 + sign(q.x) * 0.3)).g;      // (its wings are strung from its shoulders like a fan)
+    vec2 q = vOnIt.xy; float up = vOnIt.z, cave = smoothstep(1.4, 2.4, up) * smoothstep(0.0, 0.3, uGlows.y + 0.3), back_ = smoothstep(-0.25, 0.25, up) * (1.0 - cave), ax = abs(q.x), out_ = ax / 3.5, of_ = step(kind, 0.5);
+    vec4 a = texture2D(uNoise, q * 0.11 + 0.2), b = texture2D(uNoise, q * 0.43), c = texture2D(uNoise, q * 1.9), f = texture2D(uNoise, q * vec2(4.3, 3.7)); float ang = atan(q.y + 2.6, ax + 0.4), fibre = texture2D(uNoise, vec2(ang * 2.6, ax * 0.05 + sign(q.x) * 0.3)).g, web = smoothstep(0.25, 0.42, out_) * step(kind, 0.5), skin_ = mix(0.3, 1.0, step(kind, 0.5));      // (its wings are strung from its shoulders like a fan)
+    // its back edge is torn: ragged, split between the rays; and with every wound holes open in its wings, and burn round their rims
+    float leak = uIs.z, ray = ang * 15.0 + sign(q.x) * 3.7, cell = dots(vec2(floor(ray), 7.0)).x, ragged = (0.05 + 0.32 * smoothstep(0.5, 0.75, texture2D(uNoise, vec2(q.x * 0.19 + 0.13, 0.37)).r) + 0.1 * (c.r - 0.3)) * mix(0.18, 1.0 + 0.8 * leak, sick) * smoothstep(0.1, 0.25, out_);
+    float split_ = vKind.z + 9.0 * step(cell, mix(0.86, 0.45, leak) + 0.2 * (1.0 - sick)), long_ = (0.35 + 1.1 * fract(cell * 17.0)) * (0.7 + 0.6 * leak), gap = abs(fract(ray) - 0.5 + 0.12 * (b.g - 0.5)) - 0.1 * (1.0 - split_ / long_);
+    float hole = texture2D(uNoise, q * vec2(0.16, 0.21) + 0.41).g + 0.1 * (c.g - 0.5) - mix(0.98, 0.665, smoothstep(0.25, 1.0, leak)) - 0.5 * smoothstep(0.34, 0.24, out_) - 0.5 * smoothstep(0.86, 0.96, out_); float rip = min(min((vKind.z - ragged) * 0.6, split_ < long_ ? gap * 0.7 : 9.0), sick > 0.5 ? -hole * 1.6 : 9.0);
+    if (of_ > 0.5 && rip < 0.0) discard;
+    // mother-of-pearl grown over its skull and shoulders, in plates; the light shows between them
+    float crust = smoothstep(0.12, 0.3, smoothstep(1.75, 0.55, ax + 0.45 * abs(q.y - 0.3)) + 0.55 * (b.r - 0.5)) * smoothstep(0.1, 0.45, up) * (1.0 - cave) * sick * step(kind, 2.5), seam = 1.0, plate = 0.0, which = 0.0;
+    if (crust > 0.01) { vec2 g = vec2(ax * 2.9, q.y * 2.3 - ax * 0.9) + 0.35 * (b.gb - 0.5), i = floor(g), o = fract(g); float d1 = 9.0, d2 = 9.0; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 k = vec2(float(x), float(y)), h = dots(i + k); float d = length(k + 0.15 + 0.7 * h - o); if (d < d1) { d2 = d1; d1 = d; which = h.x; } else d2 = min(d2, d); } seam = smoothstep(0.02, 0.16, d2 - d1); plate = seam * (1.0 - 0.45 * d1); crust *= step(0.22, which + 0.35 * (a.g - 0.3)); }
+    // how high it stands: leather and grit, the rays, the plates, old scars, the flaps of its gills
+    float strings = pow(0.5 + 0.5 * sin(ang * 102.0 + 2.0 * b.r), 2.0), wrinkle = 1.0 - abs(b.g - 0.5) * 2.0, scar = smoothstep(0.05, 0.0, abs(q.y - 0.55 * ax + 0.5 + 0.12 * (b.a - 0.5) - 0.5 * step(q.x, 0.0))) * smoothstep(0.7, 0.9, ax) * smoothstep(2.2, 1.7, ax) * back_ * of_ + smoothstep(0.04, 0.0, abs(q.y + 0.9 * ax - 1.3 + 0.1 * (b.g - 0.5))) * step(q.x, 0.0) * smoothstep(0.8, 1.1, ax) * smoothstep(1.9, 1.5, ax) * back_ * of_;
+    float gx = ax - (0.42 + 0.1 * sin(q.y * 2.2)), slit = 0.0, flap = 0.0; for (int k = 0; k < 5; k++) { float d = q.y - (0.62 - 0.21 * float(k)) - 0.55 * gx * gx - 0.1 * gx, w = 0.036 * (1.0 - smoothstep(0.1, 0.22, abs(gx))), in_ = smoothstep(0.23, 0.17, abs(gx)); slit = max(slit, smoothstep(w, w * 0.3, abs(d)) * in_); flap = max(flap, smoothstep(0.17, 0.03, d) * step(0.0, d) * in_); }
+    float belly = 1.0 - back_, h = 0.0011 * strings * web * smoothstep(1.0, 0.8, out_) + 0.0012 * wrinkle * (1.0 - 0.6 * web) + 0.0007 * c.g + 0.00028 * f.r + 0.0034 * crust * plate - 0.0012 * scar + 0.0032 * flap * belly * of_;
+    vec3 smooth_ = n; n = leaning(n, h * skin_ * (1.0 - cave)); float rim = pow(1.0 - abs(dot(mix(smooth_, n, 0.35), eye)), 4.5) * (0.5 + 0.8 * strings * web + 0.4 * c.g);
     // sick: night over it, and mother-of-pearl growing in its skin. Well: slate, and a white belly with a few spots of its own
-    float blot = smoothstep(0.6, 0.68, b.r * 0.6 + a.g * 0.4 + 0.08 * (c.g - 0.5)); vec3 night = mix(uTop, uTopLit, clamp(0.35 + 0.9 * (a.r - 0.5) + 0.7 * (fibre - 0.5), 0.0, 1.0)), under = uBelly * (0.75 + 0.5 * b.g) * mix(1.0, 0.45, smoothstep(0.35, 0.95, out_)) * (1.0 - 0.7 * blot);
-    vec3 slate = uPlain * (0.75 + 0.35 * a.r + 0.35 * fibre), white = uPlainBelly * (0.85 + 0.25 * b.g); white = mix(white, uPlain * 0.6, max(smoothstep(0.6, 1.0, out_), 0.85 * blot * smoothstep(0.55, 0.25, out_)));
+    float blot = smoothstep(0.6, 0.68, b.r * 0.6 + a.g * 0.4 + 0.08 * (c.g - 0.5)), low = 0.55 + 0.6 * mix(wrinkle, strings, web) + 0.35 * (f.r - 0.5); vec3 night = mix(uTop, uTopLit, clamp(0.3 + 0.9 * (a.r - 0.5) + 0.8 * (fibre - 0.5) + 0.35 * strings * web, 0.0, 1.0)) * low, under = uBelly * (0.7 + 0.5 * b.g) * low * mix(1.0, 0.4, smoothstep(0.3, 0.9, out_)) * (1.0 - 0.7 * blot);
+    vec3 slate = uPlain * (0.7 + 0.35 * a.r + 0.35 * fibre) * mix(1.0, low, 0.5), white = uPlainBelly * (0.85 + 0.25 * b.g); white = mix(white, uPlain * 0.6, max(smoothstep(0.6, 1.0, out_), 0.85 * blot * smoothstep(0.55, 0.25, out_)));
     float hook = smoothstep(0.25, 0.6, ax + 0.7 * (b.g - 0.5)) * smoothstep(1.8, 0.8, ax) * smoothstep(0.1, 0.45, q.y - 0.12 * ax + 0.6 * (b.r - 0.5)) * smoothstep(1.05, 0.65, q.y + 0.1 * ax);      // (the pale marks a manta has on its shoulders)
-    float vein = smoothstep(0.045, 0.0, abs(texture2D(uNoise, vec2(ang * 0.9 + sign(q.x) * 0.21, ax * 0.09)).r - 0.5)) * smoothstep(0.1, 0.3, out_) * smoothstep(1.0, 0.7, out_) * smoothstep(0.35, 0.6, b.a), pearl = clamp(hook * smoothstep(0.3, 0.55, c.g + 0.1) + vein * 0.8, 0.0, 1.0) * sick * (1.0 - cave);
-    slate = mix(slate, uPlainBelly * 0.62, hook * 0.75); vec3 col = mix(mix(white, slate, back_), mix(under, night, back_), sick);
-    float skin = 0.5 + 0.5 * sin(b.r * 20.0 + c.r * 5.0 + dot(eye.xz, vec2(3.0, 2.0))); vec3 nacre = uPearl * mix(vec3(1.05, 0.8, 0.98), vec3(0.75, 1.0, 1.05), skin); col = mix(col, nacre * 0.6, pearl);
+    slate = mix(slate, uPlainBelly * 0.62, hook * 0.75); col = mix(mix(white, slate, back_), mix(under, night, back_), sick); col = mix(col, mix(uBelly, uPlainBelly * 0.5, 0.3) * 0.9, scar * 0.55);
+    float hue = 0.5 + 0.5 * sin(which * 9.0 + b.r * 14.0 + dot(eye.xz, vec2(4.0, 3.0))); vec3 nacre = uPearl * mix(vec3(1.0, 0.68, 0.98), vec3(0.62, 0.92, 1.05), hue) * (0.3 + 0.25 * c.g + 0.3 * which); col = mix(col, nacre * mix(0.12, 1.0, seam), crust * 0.85);
     // down its throat
-    vec3 gum = mix(uDark, uDark * 0.3, smoothstep(1.8, 5.0, up)); col = mix(col, gum, cave);
-    n = normalize(n + vec3(c.g - 0.5, 0.0, c.b - 0.5) * 0.16 + vec3(fibre - 0.5) * 0.12 * smoothstep(0.1, 0.4, out_));
-    vec3 lit_ = shown(col, n, 0.55 + 0.5 * pearl);
-    // the dawn in it: ten slits, its throat, and the red of it through its skin; where it is hurt it cracks open and lets more out
-    float gx = ax - (0.42 + 0.1 * sin(q.y * 2.2)), slit = 0.0; for (int k = 0; k < 5; k++) { float d = q.y - (0.62 - 0.21 * float(k)) - 0.55 * gx * gx - 0.1 * gx, w = 0.034 * (1.0 - smoothstep(0.1, 0.22, abs(gx))); slit = max(slit, smoothstep(w, w * 0.3, abs(d)) * smoothstep(0.23, 0.17, abs(gx))); }
-    float belly = 1.0 - back_, heart = exp(-dot(q - vec2(0.0, 0.45), q - vec2(0.0, 0.45)) * 1.1), burn = uGlows.x; vec3 warm = mix(uDawnRed, uDawnGold, clamp(0.25 + 0.6 * uIs.z + 0.5 * (c.r - 0.5), 0.0, 1.0));
-    lit_ *= 1.0 - 0.8 * slit * belly * max(sick, 0.5); vec3 glow = warm * slit * belly * burn * 1.7 + uDawnRed * heart * belly * burn * 0.16 + uDawnRed * exp(-ax * 2.2) * smoothstep(1.5, 0.6, q.y) * smoothstep(-0.6, 0.6, q.y) * back_ * burn * 0.05;
-    float ribs = 0.25 + 0.75 * smoothstep(0.25, 0.8, abs(fract(q.x * 9.0) - 0.5) * 2.0); glow += cave * mix(uDawnRed, uDawnGold, 0.55 * smoothstep(3.0, 5.6, up)) * pow(smoothstep(1.7, 5.4, up), 1.5) * ribs * uGlows.y * 1.7;
-    float torn = smoothstep(0.0, 0.3, uIs.z * 1.3 - 0.45 * out_ - 1.1 * texture2D(uNoise, q * 0.07 + 0.6).r + 0.12) * step(kind, 0.5) * (1.0 - cave), split = abs(texture2D(uNoise, q * 0.1 + 0.37 + 0.02 * b.rg).g - 0.5), crack = smoothstep(0.03, 0.0, split) * torn; glow += (mix(uDawnRed, uDawnGold, crack * crack) * crack * 1.2 + uDawnRed * smoothstep(0.13, 0.0, split) * torn * 0.14) * sick * (0.75 + 0.25 * sin(uT * 2.2 + q.x * 3.0));
+    col = mix(col, mix(uDark, uDark * 0.3, smoothstep(1.8, 5.0, up)), cave);
+    vec3 lit_ = shown(col, n, (0.75 + 0.7 * crust) * (0.5 + 0.7 * c.b));
+    // the dawn in it: ten slits, its throat, between its plates, and the red of it through its skin; where it is hurt it cracks open and lets more out
+    float heart = exp(-dot(q - vec2(0.0, 0.45), q - vec2(0.0, 0.45)) * 1.1), burn = uGlows.x; vec3 warm = mix(uDawnRed, uDawnGold, clamp(0.25 + 0.6 * leak + 0.5 * (c.r - 0.5), 0.0, 1.0));
+    lit_ *= 1.0 - 0.85 * slit * belly * of_ * max(sick, 0.5); vec3 glow = warm * slit * belly * of_ * burn * 2.0 + uDawnRed * heart * belly * burn * 0.16 + uDawnRed * exp(-ax * 2.2) * smoothstep(1.5, 0.6, q.y) * smoothstep(-0.6, 0.6, q.y) * back_ * burn * 0.05;
+    glow += mix(uDawnRed, uDawnGold, 0.5 * leak) * crust * pow(1.0 - seam, 2.0) * burn * (0.5 + 1.1 * leak) * (0.55 + 0.45 * sin(uT * 2.6 - ax * 3.0 - q.y * 2.0));
+    float ribs = 0.25 + 0.75 * smoothstep(0.25, 0.8, abs(fract(q.x * 9.0) - 0.5) * 2.0); glow += cave * mix(uDawnRed, uDawnGold, 0.55 * smoothstep(3.0, 5.6, up)) * pow(smoothstep(1.7, 5.4, up), 1.5) * ribs * uGlows.y * 1.9;
+    float torn = smoothstep(0.0, 0.3, leak * 1.3 - 0.45 * out_ - 1.1 * texture2D(uNoise, q * 0.07 + 0.6).r + 0.12) * of_ * (1.0 - cave), crackle = abs(texture2D(uNoise, q * 0.1 + 0.37 + 0.02 * b.rg).g - 0.5), crack = smoothstep(0.03, 0.0, crackle) * torn; glow += (mix(uDawnRed, uDawnGold, crack * crack) * crack * 1.2 + uDawnRed * smoothstep(0.13, 0.0, crackle) * torn * 0.14) * sick * (0.75 + 0.25 * sin(uT * 2.2 + q.x * 3.0));
+    float ember = of_ * sick * smoothstep(0.075 + 0.06 * leak, 0.0, rip) * smoothstep(0.12, 0.5, leak) * (0.6 + 0.4 * sin(uT * 5.0 + q.x * 7.0 + c.r * 6.0)); glow += mix(uDawnRed, uDawnGold, ember) * ember * 1.7; lit_ *= 1.0 - 0.75 * of_ * smoothstep(0.1, 0.0, rip) * sick;
+    // light from behind it shows through its wings, but for the rays
+    glow += (uSky * 0.22 + uMoon * 0.1 + uDawnRed * 0.12 * leak) * mix(uBelly, uDawnRed, 0.35) * web * (1.0 - 0.75 * strings) * smoothstep(0.45, 0.85, out_) * of_;
     // the night it saved, on its back
-    float keep = smoothstep(1.0, 0.85, out_) * smoothstep(0.2, 0.8, up) * step(up, 1.4) * sick * uGlows.z; glow += uStar * keep * (sky_(q * 3.1, 0.12, 0.16) * 1.6 + sky_(q * 6.7 + 9.0, 0.16, 0.24) * 0.8 + sky_(q * 13.0 + 3.0, 0.22, 0.3) * 0.35) * (1.0 - 0.7 * pearl);
+    float keep = smoothstep(1.0, 0.85, out_) * smoothstep(0.2, 0.8, up) * step(up, 1.4) * sick * uGlows.z * (1.0 - 0.8 * crust), milky = smoothstep(0.5, 0.75, a.g * 0.6 + b.a * 0.4) * keep * web; glow += uStar * keep * (sky_(q * 3.1, 0.12, 0.16) * 1.6 + sky_(q * 6.7 + 9.0, 0.16, 0.24) * 0.8 + sky_(q * 13.0 + 3.0, 0.22, 0.3) * 0.35) + uMark * milky * 0.09;
     if (keep > 0.0) for (int k = 0; k < ${STARS}; k++) { vec2 d = q - uBig[k].xy; float r2 = dot(d, d); glow += uBig[k].z * keep * (uStar * exp(-r2 * 900.0) * 3.0 + uMark * exp(-r2 * 60.0) * 1.1); }
     col = lit_ + glow + mix(uSky * 0.35, uMark, 0.62 * sick) * rim * uGlows.w * mix(0.45, 1.0, sick) + edge * mix(uDawnGold, uPearl, 0.4) * 0.9;
     gl_FragColor = vec4(col + uIs.w, 1.0);
@@ -126,8 +150,6 @@ void main() {
   gl_FragColor = vec4(warm, a);
 }`];
 
-const SIDES = [0, 0.03, 0.06, 0.09, 0.115, 0.135, 0.165, 0.205, 0.255, 0.31, 0.37, 0.44, 0.51, 0.58, 0.65, 0.72, 0.785, 0.845, 0.895, 0.935, 0.965, 0.985, 1];      // where the skin has a rib, out along a wing
-const ROUND = [0, 0.08, 0.17, 0.28, 0.42, 0.6, 0.85, 1.15, 1.5, 1.9, 2.3, 2.7, PI, -2.7, -2.3, -1.9, -1.5, -1.15, -0.85, -0.6, -0.42, -0.28, -0.17, -0.08];                  // and its points round one, from the front edge over the back
 const _A = { F: V(), R: V(), U: V(), f: V(), r: V(), at: V() }, _p = V(), _q = V();
 
 export class NightmantleModel {
@@ -136,7 +158,7 @@ export class NightmantleModel {
     this.home = home.clone(); this.land = world.land; this.t = 0; this.pose = { ...REST }; this.head = 0; this.q = {}; this.past = Array.from({ length: HIST }, () => ({ t: -1 }));
     this.sick = 1; this.line = -1; this.leak = 0; this.stars = new Float32Array(STARS); this.floor = home.y;                 // (floor: how high the ground is that it is over: its fight says)
     const c = (n, d) => ({ value: lit(n, d) }), v4 = () => ({ value: new THREE.Vector4() }), arr = (n) => ({ value: Array.from({ length: n }, V) });
-    this.uniforms = { ...world.uniforms, uBody: { value: new THREE.Matrix4() }, uWing: arr((STEPS + 1) * 4), uTail: arr(LINKS), uPose: v4(), uIs: v4(), uGlows: v4(), uEyes: v4(), uBig: { value: BIG.map(([x, z]) => new THREE.Vector3(x * 10, z * 10, 0)) }, uSoft: { value: 0.3 }, uDeep: { value: LOOK.num('nightmantle-shade', 0.6) },
+    this.uniforms = { ...world.uniforms, uBody: { value: new THREE.Matrix4() }, uWing: arr((STEPS + 1) * 4), uTail: arr(LINKS), uPose: v4(), uMove: v4(), uMore: v4(), uIs: v4(), uGlows: v4(), uEyes: v4(), uBig: { value: BIG.map(([x, z]) => new THREE.Vector3(x * 10, z * 10, 0)) }, uSoft: { value: 0.3 }, uDeep: { value: LOOK.num('nightmantle-shade', 0.6) },
       uTop: c('nightmantle-back', '#141629'), uTopLit: c('nightmantle-back-lit', '#2c2a52'), uBelly: c('nightmantle-belly', '#5b5578'), uDark: c('nightmantle-gum', '#3a1c22'), uPlain: c('nightmantle-well', '#5c6674'), uPlainBelly: c('nightmantle-belly-well', '#e2e2dc'), uPearl: c('coast-corrupt', '#f0e2cc'),
       uDawnRed: c('nightmantle-dawn', '#ff6a45'), uDawnGold: c('nightmantle-dawn-hot', '#ffc27a'), uStar: c('nightmantle-star', '#dfe8ff'), uMark: c('nightmantle-edge', '#a24bff') };
     this.holder = new THREE.Group(); this.holder.name = 'nightmantle';
@@ -151,31 +173,10 @@ export class NightmantleModel {
   reset() { this.t = 0; for (const p of this.past) { for (const q of TRAIL) p[q] = this.pose[q]; p.t = -1; } this.update(0); }
 
   buildSkin() {
-    const P = [], M = [], H = [], O = [], ix = [], nose = (z) => clamp((z + 0.5) / 0.72), put = (x, y, z, how, on, m = [0, 0, 0]) => { P.push(x, y, z); H.push(...how); O.push(...on, nose(z)); M.push(...m); return P.length / 3 - 1; };
-    const weave = (k0, nu, nv, wrap, flip) => { for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const j1 = wrap ? (j + 1) % nv : j + 1, w = wrap ? nv : nv + 1, a = k0 + i * w + j, b = k0 + i * w + j1, c = a + w, d = b + w; ix.push(...(flip ? [a, c, b, b, c, d] : [a, b, c, b, d, c])); } };
-    // body and wings in one: from the left tip to the right one, a foil round each rib; the middle ones' front points go back into a mouth
-    const ribs = [...SIDES.slice(1).reverse().map((s) => -s), ...SIDES];
-    for (const s of ribs) for (const k of ROUND) {
-      const as = abs(s), c = 0.5 * (1 + cos(k)), up = k < 0 ? -1 : 1, z = mix(back(as), front(as), c), y = ip(TH, as) * foil(1 - c) * (up > 0 ? 0.062 : 0.05) * up, m = smooth(0.135, 0.1, as), f = exp(-((k / 0.62) ** 2)), deep = exp(-((k / 0.2) ** 2));
-      put(s * HALF, y, z, [0, s < 0 ? -1 : 1, as, twist(as, c)], [s * 3.5, z * 10, abs(k) < 1e-6 ? 0.2 : sin(k) + 5.6 * m * deep], [0, (up > 0 ? 0.0095 : -0.017) * m * f * (1 - 0.35 * (as / 0.12) ** 2) * smooth(0, 0.16, abs(k)), m * (-0.115 * deep - (up < 0 ? 0.017 * f : 0))]);
-    }
-    weave(0, ribs.length - 1, ROUND.length, true, false);
-    // the horns beside its mouth: flat fins it can unroll
-    for (const d of [-1, 1]) {
-      const C = new THREE.CatmullRomCurve3([[0.036, -0.001, 0.08], [0.047, -0.0005, 0.114], [0.053, -0.003, 0.146], [0.05, -0.009, 0.174], [0.04, -0.017, 0.198], [0.027, -0.024, 0.21]].map(([x, y, z]) => new THREE.Vector3(d * x, y, z))), k0 = P.length / 3, NU = 10, NV = 10;
-      for (let i = 0; i <= NU; i++) { const u = i / NU, at = C.getPoint(u), T = C.getTangent(u), S = _p.set(0, 1, 0).cross(T).normalize().clone(), U = T.clone().cross(S); for (let j = 0; j < NV; j++) { const a = j / NV * TAU, w = 0.021 * sqrt(max(0, 1 - pow(u, 3.2))) * mix(1.15, 0.8, u), t = 0.006 * mix(1.7, 0.6, u) * sqrt(max(0, 1 - u ** 4)), tw = 0.35 * u * d, x = cos(a) * t, y = sin(a) * w, X = x * cos(tw) - y * sin(tw), Y = x * sin(tw) + y * cos(tw); put(at.x + S.x * X + U.x * Y, at.y + S.y * X + U.y * Y, at.z + S.z * X + U.z * Y, [2, d, u, 1], [d * (0.9 + Y * 10), 1.2 + u, 0.3 + 0.4 * cos(a) * d]); } }
-      weave(k0, NU, NV, true, false);
-    }
-    // its eyes, out at the corners of its head, each in its own lids' bulge
-    for (const d of [-1, 1]) for (const [r, sx, sz, kind, dx, m, w] of [[0.0135, 0.85, 1.25, 2, -0.0045, 6, 9], [0.0085, 1, 1, 3, 0.0032, 8, 12]]) {
-      const k0 = P.length / 3; for (let i = 0; i <= m; i++) for (let j = 0; j < w; j++) { const t = i / m * PI, a = j / w * TAU, e = [cos(t), sin(t) * sin(a), sin(t) * cos(a)]; put(d * (0.0575 + dx + e[0] * r * sx), 0.0045 + e[1] * r * 0.85, 0.108 + e[2] * r * sz + (kind > 2 ? 0.004 : -0.002), [kind, d, 0, 1], kind > 2 ? e : [d * 6, 0.9, 0.7]); }
-      weave(k0, m, w, true, d < 0);
-    }
-    // its tail, and the small fin at the root of it
-    { const k0 = P.length / 3, NU = 18, NV = 7; for (let i = 0; i <= NU; i++) for (let j = 0; j < NV; j++) { const u = i / NU, a = j / NV * TAU, r = 0.0088 * pow(1 - u, 0.8) + 0.0009; put(cos(a) * r, sin(a) * r, -0.12 - u * 0.3, [1, 1, u, 0], [0.3 * cos(a), -1.2 - 3 * u, sin(a) + 0.35]); } weave(k0, NU, NV, true, false); }
-    { const k0 = P.length / 3; for (let i = 0; i <= 3; i++) for (let j = 0; j < 8; j++) { const h = i / 3, a = j / 8 * TAU; put(cos(a) * 0.003 * (1 - h), 0.008 + h * 0.026, -0.112 + sin(a) * 0.017 * pow(1 - h, 0.7) - h * 0.02, [2, 1, 0, 0], [0.1, -1.1, 0.8]); } weave(k0, 3, 8, true, true); }
-    const g = new THREE.BufferGeometry(); for (const [name, a, n] of [['position', P, 3], ['aMouth', M, 3], ['aHow', H, 4], ['aOn', O, 4]]) g.setAttribute(name, new THREE.Float32BufferAttribute(a, n)); g.setIndex(ix); g.computeVertexNormals();
+    const g = sculpt(), cuts = g.userData.cuts, from = [0, cuts[0], cuts[0] + cuts[1]], enough = [LOOK.num('nightmantle-detail-near', 620), LOOK.num('nightmantle-detail-far', 230)]; let now = 0; g.setDrawRange(0, cuts[0]);
     this.skin = this.mesh(g, new THREE.ShaderMaterial({ name: 'nightmantle', uniforms: this.uniforms, vertexShader: VERTEX, fragmentShader: FRAGMENT, side: THREE.DoubleSide }), 'nightmantle skin', 0);
+    // no more of it than shows: which cut goes by how many pixels a metre of it covers, a little less to lose detail than to win it back
+    this.skin.onBeforeRender = (renderer, _s, camera) => { const fine = renderer.domElement.height / 2 * camera.projectionMatrix.elements[5] / max(0.05, this.chest.distanceTo(_q.setFromMatrixPosition(camera.matrixWorld))); let i = 0; while (i < 2 && fine < enough[i] * (i < now ? 1 : 0.92)) i++; now = i; g.setDrawRange(from[i], cuts[i]); };
   }
   buildShade() {
     const P = [], H = [], ix = [], S = [0, 0.1, 0.22, 0.36, 0.52, 0.68, 0.84, 1, 1], C = [[1, 1], [1, 0], [0.5, 0], [0, 0], [0, 1]]; let k = 0;      // (each rib: an outer edge, the front, the middle, the back, an outer edge)
@@ -191,6 +192,8 @@ export class NightmantleModel {
   }
   // a point of its body, in its own frame, in the world
   world(x, y, z, to) { return to.copy(_A.at).addScaledVector(_A.R, x).addScaledVector(_A.U, y).addScaledVector(_A.F, z); }
+  // the same, of its head: turned on its neck as the shader turns it
+  onHead(x, y, z, to) { const { bend, nod, arch } = this.pose, a = z - 0.01, X = x * cos(bend) + a * sin(bend), Z = a * cos(bend) - x * sin(bend), Y = y * cos(nod) + Z * sin(nod), W = Z * cos(nod) - y * sin(nod) + 0.01; return this.world(X, Y + arch * W * abs(W), W, to); }
   // where star `i` is
   star(i, to) { const [x, z] = BIG[i], s = abs(x) / HALF * STEPS, j = min(STEPS - 1, floor(s)), W = this.uniforms.uWing.value, o = x > 0 ? 0 : (STEPS + 1) * 2; _q.copy(W[o + j]).lerp(W[o + j + 1], s - j); return this.world(Math.sign(x) * _q.x, _q.y + 0.012, z, to); }
 
@@ -201,14 +204,14 @@ export class NightmantleModel {
     const W = U.uWing.value, ds = HALF / STEPS;
     for (let e = 0; e < 4; e++) {
       const side = e < 2 ? 1 : -1, late = e % 2 ? 0.075 : 0; let x = 0, y = 0;
-      for (let i = 0; i <= STEPS; i++) { const s = i / STEPS, q = this.ago(late + 0.17 * s), a = clamp((q.flap + side * q.asym) * smooth(0.04, 0.42, s) + q.curl * s * s, -1.75, 1.75); if (i) { x += cos(a) * ds; y += sin(a) * ds; } W[e * (STEPS + 1) + i].set(x, y, a); }
+      for (let i = 0; i <= STEPS; i++) { const s = i / STEPS, q = this.ago(late + 0.17 * s), a = clamp((q.flap + side * q.asym) * smooth(0.08, 0.45, s) + q.curl * s * s, -1.75, 1.75); if (i) { x += cos(a) * ds; y += sin(a) * ds; } W[e * (STEPS + 1) + i].set(x, y, a); }
       if (!(e % 2)) { this.world(side * x, y, back(1), this.tips[e / 2]); }
     }
-    this.chest.copy(_A.at); this.world(0, -0.012, 0.11, this.mouth); this.world(0.066, 0.005, 0.112, this.eyes[0]); this.world(-0.066, 0.005, 0.112, this.eyes[1]);
+    this.chest.copy(_A.at); this.onHead(0, -0.012, 0.11, this.mouth); this.onHead(0.068, 0.0095, 0.112, this.eyes[0]); this.onHead(-0.068, 0.0095, 0.112, this.eyes[1]);
     // the tail: each link goes the way its root went a moment ago
     const T = U.uTail.value, step = TAIL * (this.stretch || 1) / (LINKS - 1); this.world(0, 0.002 - o.arch * 0.0146, -0.121, this.root); T[0].copy(this.root);
-    for (let i = 1; i < LINKS; i++) { const u = i / (LINKS - 1), q = this.ago(0.34 * u), a = q.yaw + PI + q.ty * u * 1.35, l = -q.pitch * (1 - 0.5 * u) + q.tl * u - 0.12 * u; T[i].copy(T[i - 1]); T[i].x += sin(a) * cos(l) * step; T[i].z += cos(a) * cos(l) * step; T[i].y += sin(l) * step; if (o.lie > 0) T[i].y = mix(T[i].y, max(T[i].y, this.land.at(T[i].x, T[i].z) + 0.006), o.lie); }
-    U.uPose.value.set(o.mouth, o.lobe, o.arch, o.lie); U.uIs.value.set(this.sick, this.line, this.leak, this.flash || 0); U.uEyes.value.set(clamp(o.right), clamp(o.left), o.gx, o.gy);
+    for (let i = 1; i < LINKS; i++) { const u = i / (LINKS - 1), q = this.ago(0.34 * u), a = q.yaw + PI + q.ty * u * 1.35, l = -q.pitch * (1 - 0.5 * u) + q.tl * u - 0.12 * u; T[i].copy(T[i - 1]); T[i].x += sin(a) * cos(l) * step; T[i].z += cos(a) * cos(l) * step; T[i].y += sin(l) * step; const hold = max(o.lie, o.firm); if (hold > 0) T[i].y = mix(T[i].y, max(T[i].y, this.land.at(T[i].x, T[i].z) + 0.008), hold); }
+    U.uPose.value.set(o.mouth, o.lobe, o.arch, o.lie); U.uMove.value.set(o.bend, o.nod, o.scowl, o.bristle); U.uMore.value.set(o.rip, o.firm, o.breath || 0, 0); U.uIs.value.set(this.sick, this.line, this.leak, this.flash || 0); U.uEyes.value.set(clamp(o.right), clamp(o.left), o.gx, o.gy);
     U.uGlows.value.set(o.dawn, o.dawn * smooth(0.05, 0.6, o.mouth), 1, this.rim ??= LOOK.num('nightmantle-rim', 0.7)); this.stars.forEach((k, i) => { U.uBig.value[i].z = k; }); U.uSoft.value = 0.18 + 1.1 * clamp(o.y - 0.05, 0, 0.8);
     for (const m of [this.skin, this.shade]) m.geometry.boundingSphere.center.copy(_A.at);
   }

@@ -202,7 +202,7 @@ export const ATTACKS = {
   shellwarden: ['reach', 'shell', 'cloak'],
   barrowback: ['snap', 'heave', 'spit', 'lure'], wrackhound: ['forerun', 'bites', 'shake'], gloamwing: ['circle', 'dive', 'clap'], wickmother: ['wick', 'breath', 'toss', 'vigil'],
   saltwright: ['jabs', 'lift', 'twice'],
-  nightmantle: ['furrow', 'fold', 'breach', 'undertow', 'nightfall', 'lash'],
+  nightmantle: ['furrow', 'fold', 'breach', 'undertow', 'nightfall', 'lash', 'daybreak'],
 };
 
 const DOWN = new THREE.Vector3(0, -1, 0);
