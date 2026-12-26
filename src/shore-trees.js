@@ -21,6 +21,7 @@ import { SHARED, lit } from './jungle-shader.js';
 import { livingMesh, mix, ring, stem } from './jungle-plants.js';
 import { upload } from './batch.js';
 import { CLEAR } from './mire-wood.js';
+import { ElderRoot, ROOT, brightIn } from './elder-root.js';
 import { SKY } from './shore-horizon.js';
 import { LIKENESS, LIKENESS_FRAGMENT, LIKENESS_VERTEX } from './shore-mirror.js';
 import { MIRROR } from './shore-salt.js';
@@ -362,7 +363,7 @@ export function buildTrees(ctx) { return new Trees(ctx); }
 class Trees {
   constructor(ctx) {
     const { root, land, weave, uniforms, start, seed, moonAt, rooted, awakeAt } = ctx, random = this.random = rng(seed + 211); Object.assign(this, { land, weave, awakeAt, rooted });
-    const deep = buildRoot(ctx);
+    const deep = buildRoot(ctx); this.elder = deep.elder;
     this.trees = placeTrees({ land, start, moonAt, awakeAt, rooted, random: rng(seed + 210) }); this.open = [false, false, false]; this.perches = ctx.perches ||= []; for (const t of this.trees) rooted.push({ x: t.x, z: t.z, r: t.thick * 2.4 });
     const four = () => new Float32Array(MOST * 4), foot = four(), water = new Float32Array(MOST); this.fell = four(); this.fed = new Float32Array(MOST);
     const fine = new Skin(18000), plain = new Skin(12000), rough = new Skin(7000), glass = new Skin(7000), hidden = new THREE.MeshBasicMaterial({ visible: false });
@@ -478,7 +479,7 @@ class Trees {
   }
   say(what, t, hard) { bus.emit('shore_sound', { what, pos: _w.set(t.x, t.y + 0.3 * t.tall, t.z).clone(), hard }); }
 
-  wake(i) { this.open[i] = true; }      // (its river is on its way)
+  wake(i, at_) { this.open[i] = true; this.elder.wake(i, at_); }      // (its river is on its way)
 
   // something heavy came down by it: its arms quiver, and salt sifts off them
   shake(pos, hard) { for (const t of this.trees) { const d = Math.hypot(t.x - pos.x, t.z - pos.z); if (d > 0.9 || t.state === 'falls') continue; const k = hard * smooth(0.9, 0.2, d); if (!t.state) { t.dx = (t.x - pos.x) / (d || 1); t.dz = (t.z - pos.z) / (d || 1); } t.swung += 1.1 * k; this.shed(t, Math.round(34 * k), 1); } }
@@ -507,6 +508,7 @@ class Trees {
   }
 
   update(dt, { shore, renderer, camera, low }) {
+    this.elder.update(dt);
     if (!this.shore) renderer.domElement.addEventListener('webglcontextrestored', () => { this.stale = true; });     // (a picture drawn here is lost with the graphics: gpu-recovery.js)
     this.shore = shore; this.ripples = shore.ripples; this.dust.scale.value = renderer.getDrawingBufferSize(shore.size).y;
     if (this.stale && this.drawn !== renderer.info.render.frame) {      // (once for every frame that is seen: stories step through whole falls without one)
@@ -545,6 +547,7 @@ class Trees {
 
   // a new night: they all stand
   sleep() {
+    this.elder.sleep();
     for (const t of this.trees) { Object.assign(t, { state: '', since: 0, over: 0, speed: 0, swing: 0, swung: 0, down: false, dx: 1, dz: 0 }); t.post.position.set(t.x, t.y, t.z); t.post.quaternion.identity(); t.post.visible = true; t.post.userData.crawl = false; for (const p of t.perches) if (!this.perches.includes(p)) this.perches.push(p); }
     if (this.bare) this.shore.crawl.over.set(this.bare);
     this.fell.fill(0); this.fed.fill(0); for (const L of this.life) L.spots.length = 0; this.open.fill(false); for (const t of this.trees) if (t.lives) { this.fed[t.i] = 1.6; this.feeds(t); } this.wait = 1; this.stale = true;
@@ -571,10 +574,11 @@ function buildRoot({ root, land, uniforms, stain, seed, rooted }) {
     const p = line[Math.floor((i + 0.2 + 0.6 * random()) / 14 * line.length)], hand = i % 2 ? 1 : -1, far = R(0.14, 0.32), r = R(0.009, 0.014), a0 = Math.atan2(p.dz, p.dx) + hand * R(0.35, 0.8), bend = hand * R(-0.2, 0.9), T = strands[+(wave(p.s) < 0.5)]; let x = p.x - p.dz * T.off(p.s), z = p.z + p.dx * T.off(p.s);
     put(Array.from({ length: 9 }, (_, k) => { const u = k / 8, w = r * (1 - 0.86 * u); if (k) { const a = a0 + bend * u + 0.5 * Math.sin(i + k * 1.3); x += Math.cos(a) * far / 8; z += Math.sin(a) * far / 8; } return { x, z, y: at(x, z) + w * (0.35 - 1.5 * u * u), r: w, s: p.s }; }), 9, 5, 0);
   }
+  const elder = new ElderRoot(uniforms, long, brightIn('shore', 0.6));      // (the Elderbell's light in it, as in the other lands: elder-root.js)
   const g = S.geometry(), m = new THREE.Mesh(g, new THREE.ShaderMaterial({
-    name: 'the deep root', uniforms: Object.assign(uniforms, { uRootA: { value: lit('shore-root-a', '#2a211c') }, uRootB: { value: lit('shore-root-b', '#8b8177') } }),
+    name: 'the deep root', uniforms: Object.assign(uniforms, { uElderLight: { value: lit('elder-root', '#8fe6d6') }, uRootA: { value: lit('shore-root-a', '#2a211c') }, uRootB: { value: lit('shore-root-b', '#8b8177') } }),
     vertexShader: `${HEAD}${SHARED}attribute vec4 aSkin, aLimb; varying vec3 vAt, vN; varying vec4 vSkin, vLimb; void main() { vAt = position; vN = normal; vSkin = aSkin; vLimb = aLimb; vec4 mvPosition = viewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;${TAIL}}`,
-    fragmentShader: `${PIXEL}${SHARED}${SKY}${GRAIN}varying vec3 vAt, vN; varying vec4 vSkin, vLimb; uniform sampler2D uPaint, uTrees, uLand; uniform vec3 uRootA, uRootB, uSaltA, uSaltB, uMossy, uRoot;
+    fragmentShader: `${PIXEL}${SHARED}${SKY}${GRAIN}${ROOT}varying vec3 vAt, vN; varying vec4 vSkin, vLimb; uniform sampler2D uPaint, uTrees, uLand; uniform vec3 uElderLight, uRootA, uRootB, uSaltA, uSaltB, uMossy, uRoot;
       void main() {
       #include <logdepthbuf_fragment>
       vec3 eye = cameraPosition - vAt, n = normalize(vN); float far = length(eye), s = vLimb.z, hill = vLimb.y, bog = vLimb.x, up = vAt.y - texture2D(uLand, onMap(vAt.xz)).r; vec4 w = texture2D(uWeave, onMap(vAt.xz)), b = texture2D(uNoise, vAt.xz * 2.3), c = texture2D(uNoise, vAt.xz * 9.0 + vAt.y * 5.0);
@@ -589,6 +593,7 @@ function buildRoot({ root, land, uniforms, stain, seed, rooted }) {
       // what is left alive in it: a little light down in its splits, that a pulse in the cracks wakes, and that goes by itself toward the hill now and then
       float run = fract(uT * 0.09) * 5.4 - 0.6 - s, goes = smoothstep(-0.06, 0.03, run) * exp(-max(0.0, run) * 3.0), calm = 1.0 - 0.85 * smoothstep(0.05, 0.4, w.b);
       float sap = split * split * (1.0 - 0.8 * salt) * smoothstep(0.42, 0.66, texture2D(uNoise, vec2(s * 0.9, 0.71)).g + 0.2 * goes + 0.3 * w.r); col += uRoot * uEmit * calm * (sap + 0.03 * (1.0 - salt)) * smoothstep(0.004, 0.02, vSkin.z) * (0.3 + 0.12 * sin(uT * 0.7 - s * 2.6) + 0.5 * goes + 1.4 * w.r);
+      col += uElderLight * uEmit * calm * elderAt(s) * (1.8 * split + 0.3 * smoothstep(0.35, 0.7, fibre)) * (1.0 - 0.7 * salt) * smoothstep(0.004, 0.02, vSkin.z);
       col = mix(col, col * vec3(0.62, 0.52, 0.5), min(0.8, w.b)) + uCorrupt * uBlight * w.b * w.b * split * 0.6;
       col = mix(col, mistLit(vec3(0.0)), mistAt(vAt, max(0.0, up), texture2D(uGlowMap, onMap(vAt.xz)).a)); gl_FragColor = vec4(mix(col, hazeOf(-eye), hazeAt(far)), 1.0);${OUT}}`,
   }));
@@ -600,7 +605,7 @@ function buildRoot({ root, land, uniforms, stain, seed, rooted }) {
   const walk = new THREE.Mesh(bank, new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide })); walk.name = 'the deep root\'s back'; walk.userData.noCollide = walk.userData.noCameraFade = walk.userData.crawl = true; root.add(walk);
   for (let i = 0; i < line.length; i += 3) rooted.push({ x: line[i].x, z: line[i].z, r: 0.07, tall: 0.05 });
   return {
-    over: [walk], line, mesh: m, triangles: g.index.count / 3,
+    elder, over: [walk], line, mesh: m, triangles: g.index.count / 3,
     shade(q, px, k) { q.save(); q.lineCap = 'round'; q.filter = 'blur(4px)'; q.strokeStyle = '#005000'; q.lineWidth = 0.15 * k; q.beginPath(); for (const p of line) q.lineTo(px(p.x), px(p.z)); q.stroke(); q.restore(); },
   };
 }
