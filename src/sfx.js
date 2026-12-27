@@ -4672,7 +4672,7 @@ export const sfx = {
   },
   wildWard() { if (!ready() || !gap('wildWard', 200)) return; const j = jitter(0.04); tone('sine', 311 * j, 330 * j, 0.45, 0.02, 0.02); tone('sine', 466 * j, 494 * j, 0.4, 0.014, 0.06); noise(1500 * j, 2, 0.3, 0.012, 'bandpass', 0, 2600 * j); },   // Ward Glow (Night-Light): a glow comes up, no switch
   wildSwarm() { if (!ready() || !gap('wildSwarm', 160)) return; const j = jitter(0.12); for (let i = 0; i < 5; i++) tone('triangle', (1250 + 90 * (i % 2)) * j, (1330 + 90 * (i % 2)) * j, 0.016, 0.03, i * 0.019); },   // Glimmer Swarm (Fairy Lights): tiny wings
-  wildPearl(acquire = false) { if (!ready() || !gap('wildPearl', 150)) return; const j = jitter(0.05), f = (acquire ? 880 : 740) * j; tone('sine', f, f * 0.995, 0.3, 0.018); tone('sine', f * 2.76, f * 2.74, 0.12, 0.007); },   // Moonbeam Pearl (Magnifying Glass): a pearl's small round ring
+  wildPearl(acquire = false) { if (!ready() || !gap('wildPearl', 150)) return; const j = jitter(0.05), f = (acquire ? 880 : 740) * j; tone('sine', f, f * 0.995, acquire ? 0.3 : 0.12, 0.018); tone('sine', f * 2.76, f * 2.74, 0.12, 0.007); },   // Moonbeam Pearl (Magnifying Glass): a pearl's small round ring, short while its beam holds (asked for 4 to 5 times a second)
   wildNettle(k = 1) { if (!ready() || !gap('wildNettle', 300)) return; const j = jitter(0.06); noise((2600 + 900 * k) * j, 1.6, 0.11, 0.03 + 0.012 * k, 'bandpass', 0, 4200 * j); for (let i = 0; i < 2; i++) noise(5200 * j, 5, 0.01, 0.02, 'bandpass', 0.03 + i * 0.03); },   // Nettle Halo (Glow Stick): stinging leaves brush by, sharper with its charge
   wildFrond() {   // Swatting Frond (Badminton Racket): wet leaves slap the Shot away
     if (!ready() || !gap('wildFrond', 60)) return; const j = jitter(0.06);
