@@ -16,6 +16,7 @@ import { Encore } from './encore.js';
 import { ticketStubs, clock } from './encore-memory.js';
 import { TYPES } from './enemies.js';
 import { CONTENT, compileMods, isRemoved, withBadNight } from './content.js';
+import { wildBody } from './wild-bodies.js';
 import { NEST } from './critters.js';
 import { Gadgets } from './gadgets.js';
 import { Adornments } from './adornments.js';
@@ -1089,22 +1090,23 @@ export class Run {
   // leave-on-kill pickup flare (looks only): the dust bunny a sweep arc and lint, the meatball a savoury burst and a mint ring
   leftFlare(look, origin) {
     const at = _lv.copy(origin).setY(origin.y + 0.004), floor = this.player.position.y, avatar = this.player.avatar;
-    this.fx.puff(origin, LOOK.color(`left-${look}`, '#a9a6b8'), 0.014, 0.3);
+    const own = wildBody() ? LOOK.color(`wild-left-${look}`, '#ffe08a') : LOOK.color(`left-${look}`, look === 'meatball' ? '#8a4a2c' : '#a9a6b8');
+    this.fx.puff(origin, own, 0.014, 0.3);
     if (look === 'meatball') {
-      this.fx.burst(origin, [LOOK.color('left-meatball', '#8a4a2c'), LOOK.color('left-steam', '#f3d9b8'), '#ffffff'], 8, 0.003, 0.3, floor);
+      this.fx.burst(origin, [own, LOOK.color('left-steam', '#f3d9b8'), '#ffffff'], 8, 0.003, 0.3, floor);
       this.gadgets.looks.arc(at, 0.04, this.gadgets.looks.fizz, 0.25);   // the mint ring: a healing sign
       avatar?.pulse(0.3);
     } else {
       this.gadgets.looks.arc(at, 0.045, this.buffLooks.cols.fireRate, 0.22);
-      this.gadgets.looks.flecks(origin, LOOK.color('left-dust', '#a9a6b8'), 4, 0.04);
-      this.fx.burst(origin, [LOOK.color('left-dust', '#a9a6b8'), LOOK.color('buff-fireRate', '#ffe2a8')], 7, 0.0025, 0.3, floor);
+      this.gadgets.looks.flecks(origin, own, 4, 0.04);
+      this.fx.burst(origin, [own, LOOK.color('buff-fireRate', '#ffe2a8')], 7, 0.0025, 0.3, floor);
       avatar?.pulse(0.2);
     }
   }
 
-  // a waiting meatball sends up a thin warm wisp now and then (not on Low graphics or Reduce effects)
+  // a waiting meatball sends up a thin warm wisp now and then (not the new world's live grub, nor on Low graphics or Reduce effects)
   meatballSteam(dt, pool) {
-    if (!pool.list.length || this.fx.low() || juice.calm || this.fx.reducedMotion.matches) return;
+    if (!pool.list.length || wildBody() || this.fx.low() || juice.calm || this.fx.reducedMotion.matches) return;
     if ((this.steamT = (this.steamT || 0) - dt) > 0) return;
     this.steamT = LOOK.num('left-steam-gap', 0.35);
     const d = pool.list[(Math.random() * pool.list.length) | 0];

@@ -10,6 +10,7 @@ import { sfx } from './sfx.js';
 import { juice } from './juice.js';
 import { glowPool } from './treasure-glow.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { bodyMesh, elderGaze, geyserPod, rimeBloom, snapjaw } from './wild-bodies.js';
 
 // Disco Ball: rows of small square mirror tiles (flat quads with dark grout between them) and a little cap
 // and loop on top, coloured per vertex: one mesh, one draw.
@@ -56,15 +57,22 @@ export class HouseGadgets {
     const handle = new THREE.MeshStandardMaterial({ color: 0xe8e4dc, roughness: 0.5 });
     this.swatter = new THREE.Group();
     this.swatArm = new THREE.Group(); this.swatter.add(this.swatArm);
+    if (g.wild) {   // Snapjaw Leaf: a flytrap on its stalk; its two lobes shut on the bug as it lands
+      const J = snapjaw();
+      this.jaws = J.lobes.map((geo) => { const m = bodyMesh(geo, g.looks); m.position.z = 0.092; return m; });
+      this.swatArm.add(bodyMesh(J.stalk, g.looks), ...this.jaws);
+    } else {
     this.swatArm.add(new THREE.Mesh(new THREE.CylinderGeometry(0.0028, 0.0032, 0.022, 8).rotateX(Math.PI / 2).translate(0, 0, 0.011), head));
     this.swatArm.add(new THREE.Mesh(new THREE.CylinderGeometry(0.0014, 0.0018, 0.052, 8).rotateX(Math.PI / 2).translate(0, 0, 0.045), handle));
     this.swatArm.add(new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.0022, 0.008, 8).rotateX(Math.PI / 2).translate(0, 0, 0.071), head));
     const face = new THREE.Mesh(new RoundedBoxGeometry(0.044, 0.0022, 0.04, 2, 0.001).translate(0, 0, 0.092), head);
     face.add(new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.0024, 0.036, 6, 1, 6).translate(0, 0, 0.092), new THREE.MeshBasicMaterial({ color: 0x1d4f7a, wireframe: true })));   // the mesh of holes
     this.swatArm.add(face);
+    }
     this.swatter.visible = false; group.add(this.swatter);
     // Bath Bomb: a pressed fizzy sphere with an equatorial mold seam, and a soft floor disc showing where the foam will reach
-    const pink = LOOK.color('bath-foam', '#ff9ad8');
+    const pink = g.wild ? LOOK.color('wild-geyser', '#8fe6ff') : LOOK.color('bath-foam', '#ff9ad8');
+    if (g.wild) g.looks.foamPink.set(pink);   // Geyser Pod: a column of water, not bath foam
     this.bombMat = new THREE.MeshStandardMaterial({ color: pink, emissive: pink, emissiveIntensity: 0.5, roughness: 0.9 });
     const bombPts = [];
     for (let i = 0; i <= 12; i++) {
@@ -72,25 +80,27 @@ export class HouseGadgets {
       const seam = i === 6 ? 1.12 : 1;   // raised mold seam around the equator
       bombPts.push(new THREE.Vector2(Math.cos(a) * 0.007 * seam, Math.sin(a) * 0.007));
     }
-    this.bombGeo = new THREE.LatheGeometry(bombPts, 16);
+    this.bombGeo = g.wild ? geyserPod() : new THREE.LatheGeometry(bombPts, 16);
     this.bombPool = Array.from({ length: 3 }, () => {
-      const m = new THREE.Mesh(this.bombGeo, this.bombMat), disc = glowPool('fizz', pink);
+      const m = g.wild ? bodyMesh(this.bombGeo, g.looks) : new THREE.Mesh(this.bombGeo, this.bombMat), disc = glowPool('fizz', pink);
       m.visible = disc.visible = false; group.add(m, disc);
       return { m, disc };
     });
     // Ice Cube: a beveled little cube that cracks apart as it melts into a wet puddle
     const wet = LOOK.color('treasure-iceCube', '#7cc8ff');
     this.cubeMat = new THREE.MeshStandardMaterial({ color: 0xeaf8ff, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.82 });
-    const cubeGeo = new RoundedBoxGeometry(0.014, 0.014, 0.014, 2, 0.0022).translate(0, 0.007, 0);
+    const cubeGeo = g.wild ? rimeBloom() : new RoundedBoxGeometry(0.014, 0.014, 0.014, 2, 0.0022).translate(0, 0.007, 0);
     this.puddlePool = Array.from({ length: 4 }, () => {
       const disc = glowPool('wet', wet);
-      const cube = new THREE.Mesh(cubeGeo, this.cubeMat);
+      const cube = g.wild ? bodyMesh(cubeGeo, g.looks) : new THREE.Mesh(cubeGeo, this.cubeMat);
       disc.visible = cube.visible = false; group.add(disc, cube);
       return { disc, cube };
     });
     // Disco Ball: a mirror ball over you and a cone of coloured light down onto its pick
     const disco = LOOK.color('treasure-discoBall', '#d8beff');
-    this.ball = new THREE.Mesh(mirrorBallGeo(0.009, disco), new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, metalness: 0.9, roughness: 0.15, flatShading: true, emissive: disco, emissiveIntensity: 0.25 }));
+    this.ball = g.wild ? new THREE.Mesh(elderGaze(LOOK.num('wild-gaze-size', 0.012)), new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.4, emissive: disco, emissiveIntensity: 0.12 }))
+      : new THREE.Mesh(mirrorBallGeo(0.009, disco), new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, metalness: 0.9, roughness: 0.15, flatShading: true, emissive: disco, emissiveIntensity: 0.25 }));
+    this.gaze = new THREE.Vector3();   // Elder's Gaze: where its eye is looking
     this.ball.visible = false; group.add(this.ball);
     this.cone = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 1, 1, 20, 1, true).translate(0, -0.5, 0),
       new THREE.MeshBasicMaterial({ color: disco, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.AdditiveBlending }));
@@ -163,6 +173,7 @@ export class HouseGadgets {
       S.t += dt;
       const u = Math.min(1, S.t / SWING);
       this.swatArm.rotation.x = -1.35 * (1 - u * u);
+      this.jaws?.forEach((m, i) => { m.rotation.z = (i ? -1 : 1) * (1.25 * u * u - 0.45 * (1 - u)); });   // wide open, then shut under it
       if (!S.hit && u >= 1) {
         S.hit = true;
         if (!S.e.dead) {
@@ -249,7 +260,11 @@ export class HouseGadgets {
     if (!L) { this.spot = null; this.cone.visible = this.spotPool.visible = false; return; }
     const C = g.companions;
     this.ball.position.copy(center).y += 0.07;
-    if (!quiet) this.ball.rotation.y += dt * (1.5 + 9 * C.kick);   // spins up as it picks
+    if (g.wild) {   // the eye looks at you, and glances toward its pick
+      _a.copy(fx.camera.position).sub(this.ball.position).setLength(1);
+      if (this.spot && !this.spot.e.dead) _a.add(E.center(this.spot.e, _b).sub(this.ball.position).setLength(0.35));
+      this.gaze.lerp(_a.normalize(), quiet || this.gaze.lengthSq() === 0 ? 1 : 1 - Math.exp(-dt * 9)); this.ball.lookAt(_a.copy(this.ball.position).add(this.gaze));
+    } else if (!quiet) this.ball.rotation.y += dt * (1.5 + 9 * C.kick);   // spins up as it picks
     const cd = M.cooldownScale ?? 1;
     if (g.every('spotlight', dt, L.every * cd, 0.5)) {
       const hp = (e) => (e.proxy ? 1e9 + (e.proxy.hp || 0) : e.hp), found = g.near(center, L.range).sort((a, b) => hp(b) - hp(a));

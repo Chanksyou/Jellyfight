@@ -6,6 +6,7 @@ import { bus } from './events.js';
 import { LOOK } from './look.js';
 import { sfx } from './sfx.js';
 import { juice } from './juice.js';
+import { paleGrub, sporeDrift, wildBody } from './wild-bodies.js';
 
 const DOWN = new THREE.Vector3(0, -1, 0);
 const UP = new THREE.Vector3(0, 1, 0);
@@ -146,8 +147,11 @@ export class XpDrops {
     const gem = (r) => hexCrystalGeo(r * LOOK.num('xp-gem-scale', 1.25), LOOK.num('xp-gem-height', 1.35));
     const dust = look === 'left-dust', meat = look === 'left-meatball';
     this.wobble = dust;   // the dust bunny rocks gently while it waits
-    this.geo = dust ? dustBunnyGeo(this.r, LOOK.color(look, '#a9a6b8')) : meat ? meatballGeo(this.r, LOOK.color(look, '#8a4a2c'), LOOK.color('left-sauce', '#5a1414')) : look ? heartCrumbGeo(this.r) : gem(this.r);
-    this.mat = dust
+    const wild = wildBody() && (dust || meat);   // the new world: a spore drift, a pale grub
+    this.geo = wild ? (dust ? sporeDrift(this.r) : paleGrub(this.r)) : dust ? dustBunnyGeo(this.r, LOOK.color(look, '#a9a6b8')) : meat ? meatballGeo(this.r, LOOK.color(look, '#8a4a2c'), LOOK.color('left-sauce', '#5a1414')) : look ? heartCrumbGeo(this.r) : gem(this.r);
+    this.mat = wild
+      ? new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, emissive: LOOK.color('wild-' + look, '#ffe08a'), emissiveIntensity: 0.08, roughness: 0.6 })
+      : dust
       ? new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, emissive: LOOK.color(look, '#a9a6b8'), emissiveIntensity: 0.1, roughness: 1 })
       : meat
       ? new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, emissive: LOOK.color(look, '#8a4a2c'), emissiveIntensity: 0.15, roughness: 0.35 })

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { LOOK } from './look.js';
 import { juice } from './juice.js';
+import { sporeCap, wildBody } from './wild-bodies.js';
 
 // paint(geo, colour): one colour on every vertex of a part (a lit body is merged from painted parts, so it is still one draw)
 export function paint(geo,color){geo=geo.index?geo.toNonIndexed():geo;const c=new THREE.Color(color),n=geo.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++)c.toArray(a,i*3);geo.setAttribute('color',new THREE.BufferAttribute(a,3));geo.deleteAttribute('uv');return geo;}
@@ -16,6 +17,7 @@ export class GadgetLooks {
       crystal:new THREE.OctahedronGeometry(1), foam:new THREE.SphereGeometry(1,10,6), tag:new THREE.BoxGeometry(1,1,.06),
       spring:new THREE.TubeGeometry(new THREE.CatmullRomCurve3(coil),72,.12,5,false),
       hurt:new THREE.RingGeometry(.78,1,20,1,-.9,1.8)};
+    if(wildBody())this.geo.cap=sporeCap();   // Creeping Spores: a toadstool in the domino's place
     this.mat=new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,toneMapped:false,side:THREE.DoubleSide,forceSinglePass:true});   // see-through two-sided, drawn once (engine/see-through-pieces-draw-once)
     this.mat.userData.perInstance=true;
     // Lit bodies (a duck, an alarm clock, a steel ball…): shaded like the room, coloured per vertex (paint) and
@@ -25,7 +27,7 @@ export class GadgetLooks {
     this.solid=lit({roughness:.45,emissiveIntensity:LOOK.num('treasure-body-glow',.35)});
     this.metal=lit({roughness:.18,metalness:.85,emissiveIntensity:LOOK.num('treasure-body-glow',.35)});
     this.pools=Object.fromEntries(Object.keys(this.geo).map(k=>[k,[]]));
-    this.caps={arc:LOOK.num('gadget-arcs',16),rod:LOOK.num('gadget-streaks',64),needle:LOOK.num('gadget-needles',32),stud:LOOK.num('gadget-studs',24),spring:2,hurt:4,crystal:LOOK.num('gadget-crystals',32),foam:LOOK.num('gadget-foam',16),tag:LOOK.num('gadget-tags',24)};
+    this.caps={cap:LOOK.num('gadget-tags',8),arc:LOOK.num('gadget-arcs',16),rod:LOOK.num('gadget-streaks',64),needle:LOOK.num('gadget-needles',32),stud:LOOK.num('gadget-studs',24),spring:2,hurt:4,crystal:LOOK.num('gadget-crystals',32),foam:LOOK.num('gadget-foam',16),tag:LOOK.num('gadget-tags',24)};
     this.color=new THREE.Color(LOOK.color('gadget-friendly','#a6f6ed'));
     for(const [k,v] of Object.entries({water:'#bfe8ff',foamPink:'#ffb3e0',mist:'#eef6ff',silver:'#d3eaff',cotton:'#e8e5ff',duck:'#a8e9ce',disco:'#d8beff',gold:'#f5e7a7',signalColor:'#a5e5ff',fizz:'#b7ffe4'}))this[k]=new THREE.Color(LOOK.color('gadget-'+(k==='signalColor'?'signal':k),v));
   }
@@ -33,7 +35,7 @@ export class GadgetLooks {
   take(kind,at,color,life) {
     const pool=this.pools[kind];let p=pool.find(p=>!p.alive);
     if(!p){if(pool.length>=this.caps[kind])return null;
-      p={m:this.fx.piece(this.geo[kind],this.mat),v:new THREE.Vector3(),size:new THREE.Vector3()};pool.push(p);}
+      p={m:this.fx.piece(this.geo[kind],kind==='cap'?this.solid:this.mat),v:new THREE.Vector3(),size:new THREE.Vector3()};pool.push(p);}
     Object.assign(p,{alive:true,t:0,life,kind,floor:at.y,alpha:.85,follow:null,stick:false,off:null});p.v.set(0,0,0);
     const m=p.m;m.position.copy(at);m.quaternion.identity();m.scale.setScalar(1);m.visible=true;
     m.userData.color.set(color);m.userData.opacity=this.quiet?.45:.85;
@@ -66,6 +68,9 @@ export class GadgetLooks {
         const k=this.quiet?1:Math.min(1,u*2),a=k*k*Math.PI/2,h=p.size.y;
         m.rotation.set(0,p.v.y,0);m.rotateX(a);
         m.position.set(p.v.x+Math.sin(p.v.y)*Math.sin(a)*h*.5,p.floor+Math.cos(a)*h*.5+.001,p.v.z+Math.cos(p.v.y)*Math.sin(a)*h*.5);
+      }else if(p.kind==='sprout'){   // a toadstool pushing up out of the ground
+        const k=this.quiet?1:Math.min(1,u*3),y=1+1.7*(k-1)**3+.7*(k-1)**2;
+        m.scale.set(p.size.x*(.4+.6*k),p.size.x*y,p.size.x*(.4+.6*k));m.userData.opacity=(this.quiet?.7:1)*Math.min(1,(1-u)*3);   // whole until it sinks away
       }else if(p.kind==='tag'){
         if(!this.quiet){m.rotation.z=Math.sin(u*Math.PI)*.3;m.position.y+=dt*.01;}
       }else if(p.kind==='foam'){
@@ -126,6 +131,10 @@ export class GadgetLooks {
   }
   // Domino: an ivory tile standing on the floor at `at` that tips over away from `from`
   tile(at,from,color,floor=at.y){
+    if(this.geo.cap){
+      const p=this.take('cap',at,color,LOOK.num('gadget-tile-life',.5));if(!p)return;
+      p.kind='sprout';p.floor=floor;p.size.setScalar(LOOK.num('wild-cap-size',.026));p.m.position.set(at.x,floor,at.z);p.m.rotation.set(.4,Math.atan2(at.x-from.x,at.z-from.z)+2,0,'YXZ');p.m.scale.setScalar(.001);return;   // (leaning, so it's seen from the side too)
+    }
     const p=this.take('tag',at,color,LOOK.num('gadget-tile-life',.5));if(!p)return;
     p.kind='tile';p.floor=floor;p.v.set(at.x,Math.atan2(at.x-from.x,at.z-from.z),at.z);
     p.size.set(LOOK.num('gadget-tile-width',.009),LOOK.num('gadget-tile-height',.018),.06);p.m.scale.set(p.size.x,p.size.y,.05);

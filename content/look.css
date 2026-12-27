@@ -2598,6 +2598,40 @@
   --moon-ring: #dff4ff;          /* Moon Jelly: the ring round the bell */
   --mane: #ffb46a;               /* Lion's Mane: the hair round the rim */
   --fronds: #6affc0;
+  /* The new world's bodies for Treasures (src/wild-bodies.js), each named with the apartment Treasure it stands in for */
+  --wild-body-burstPod: #8a7440 #3c3018 #7dffe0;   /* Lego Brick there: husk, its folds, the light inside */
+  --wild-body-geode: #7b8088 #d8d0c0 #0e4a52 #6affd2;   /* Marble: stone, broken rim, hollow, crystals */
+  --wild-body-beetle: #2f8f63 #8dffcf #1b2026 #c9a8ff;   /* Cat Toy Mouse: shell, sheen, legs, the mark on its back */
+  --wild-body-wardGlow: #e8a14e #8a4a1e #fff0b8 #5a4a34;   /* Night-Light: husk, veins, its light, dead leaves */
+  --wild-body-firefly: #2c3a34 #bfeee4 #c8ff6a;   /* Fairy Lights: body, wings, lantern */
+  --wild-body-moonPearl: #3f7f8c #cfeef0 #eafcff;   /* Magnifying Glass: shell, its inside, pearl */
+  --wild-body-nettleHalo: #3f9a4c #bfffa8 #eaffd0;   /* Glow Stick: leaves, veins, stings */
+  --wild-body-seekerPod: #b56a3c #5e2f1c #cfeff5 #9ff4ff;   /* Toy Rocket: pod, grooves, vanes, lit tip */
+  --wild-body-seaSponge: #d2a468 #6f4a2a #6effd8;   /* Damp Sponge: body, pores, water */
+  --wild-body-snapjaw: #4fae4a #ff5f8f #f4ffd8;   /* Fly Swatter: leaf, mouth, teeth */
+  --wild-body-geyserPod: #2f8f96 #123f4a #a8f4ff;   /* Bath Bomb: skin, grooves, water */
+  --wild-body-rimeBloom: #8fd0f5 #f2fcff #d8f6ff;   /* Ice Cube: petals, edges, heart */
+  --wild-body-elderGaze: #8a5fe0 #dcc4ff #ffc24a #f6f0ff;   /* Disco Ball: bell, rim, iris, eye */
+  --wild-body-thornpuff: #7fb04a #3f6a30 #f2e6a8 #a8ffe0;   /* Rubber Duck: skin, underside, thorns, spots */
+  --wild-body-thrumShell: #e8d2a8 #a8703c #e0c8ff;   /* Guitar Pick: shell, bands, mouth */
+  --wild-body-frond: #7fe07a #f0ffd0 #8a6a3c;   /* Badminton Racket: leaf, veins, stalk */
+  --wild-body-rebirthSeed: #ffc45a #a8622a #b89aff #8dff9a;   /* Snooze Button: seed, grooves, bell, sprout */
+  --wild-body-skipStone: #6a6488 #d8ccff;   /* Newton's Cradle: stone, vein */
+  --wild-body-claimFeather: #e0453a #7a1626 #ffd45a;   /* Red Envelope: feather, its bars, bead */
+  --wild-body-sporeDrift: #b0604a #f0c8a0 #efe2c8 #ffe08a;   /* Dustpan: cap, spots, stem, spores */
+  --wild-body-paleGrub: #f2e2c4 #b08a68 #a85a2c;   /* Meatball, Leftover: skin, folds, head */
+  --wild-body-fuseBurr: #c98a4a;   /* Pop Rocks: the burr, before its fuse heats it */
+  --wild-geyser: #8fe6ff;            /* Geyser Pod (Bath Bomb): its reach on the ground and its column of water */
+  --wild-gaze-light: #c9a8ff #d8beff #b89aff #dcc8ff;   /* Elder's Gaze (Disco Ball): its light, a step on each beat */
+  --wild-gaze-size: 0.012;           /* m: the bell's radius */
+  --wild-halo-size: 0.036;           /* m: Nettle Halo's wreath, its radius round the bell */
+  --wild-puff-size: 0.016;           /* m: Thornpuff's radius, without its thorns */
+  --wild-frond-size: 0.065;          /* m: Swatting Frond, leaf and stalk */
+  --wild-seed-size: 0.85;            /* Rebirth Seed's size, times --treasure-clock-size */
+  --wild-feather-size: 0.05;         /* m: Claim Feather's length */
+  --wild-cap-size: 0.026;             /* m: how tall a Creeping Spores toadstool grows */
+  --wild-left-dust: #ffe08a;         /* Spore Drift (Dustpan): its glow and the spores when you swim through it */
+  --wild-left-meatball: #f2e2c4;     /* Pale Grub (Leftover Meatball): its glow and the burst when you eat it */
   --left-size: 0.007;          /* Dustpan's dust bunny and the leftover meatball: their radius (m), big enough to spot and swim to */
   --left-dust: #a9a6b8;          /* Dustpan's dust bunny: a fuzzy lavender-grey cluster that waits on the floor, and its pickup lint */
   --left-dust-wobble: 0.14;      /* how far (radians) the waiting dust bunny rocks */

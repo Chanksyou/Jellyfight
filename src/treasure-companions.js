@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LOOK } from './look.js';
 import { paint } from './gadget-looks.js';
+import { bodyMesh, moonPearl } from './wild-bodies.js';
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _q = new THREE.Quaternion(), _c = new THREE.Color();
 const Z = new THREE.Vector3(0, 0, 1), UP = new THREE.Vector3(0, 1, 0);
@@ -45,15 +46,19 @@ export class TreasureCompanions {
       for (let j = 0; j < 3; j++) hc.setXYZ(i + j, hc.getX(i + j) * k, hc.getY(i + j) * k, hc.getZ(i + j) * k);
     }
     H.computeVertexNormals();
+    const pearl = g.wild && moonPearl();   // Moonbeam Pearl: an open clam, the glass a soft light round its pearl
+    if (pearl) this.rim = g.props.prop('lens-rim', () => { const m = bodyMesh(pearl.shell, g.looks, size); g.group.add(m); return m; });
+    else {
     this.rim = mk('lens-rim', rimGeo, g.looks.metal, new THREE.Color(1, 1, 1), 1);
     this.handle = new THREE.Mesh(H, g.looks.solid); this.handle.userData.color = new THREE.Color(1, 1, 1); this.handle.userData.opacity = 1;
     this.rim.add(this.handle);   // rides the rim (one transform), drawn with the other lit bodies
-    this.pane = mk('lens-pane', new THREE.CircleGeometry(0.92, 24), g.looks.mat, glass, 0.16);
+    }
+    this.pane = pearl ? mk('lens-pane', new THREE.SphereGeometry(0.72, 18, 12).translate(0, -0.15, 0.05), g.looks.mat, pearl.pearl, 0.12) : mk('lens-pane', new THREE.CircleGeometry(0.92, 24), g.looks.mat, glass, 0.16);
     this.tilt = new THREE.Quaternion(); this.aimed = false; this.scorchT = 0;
     this.scorch = LOOK.color('beetle-scorch', '#2a1a12');
     this.wisp = new THREE.Color(0xe8e0d8);
     // Disco Ball: four pastels stepped on the beat
-    this.palette = [0, 1, 2, 3].map((i) => new THREE.Color(LOOK.color('treasure-disco-' + i, ['#d8beff', '#ffc2e8', '#b8f0ff', '#c8ffd2'][i])));
+    this.palette = [0, 1, 2, 3].map((i) => new THREE.Color(g.wild ? LOOK.list('wild-gaze-light', ['#c9a8ff', '#d8beff', '#b89aff', '#dcc8ff'])[i] : LOOK.color('treasure-disco-' + i, ['#d8beff', '#ffc2e8', '#b8f0ff', '#c8ffd2'][i])));   // (Elder's Gaze: violets)
     this.tint = new THREE.Color(this.palette[0]); this.kick = 0;
   }
 
@@ -65,7 +70,7 @@ export class TreasureCompanions {
   }
   // shown for a frame at load so the wire's program is built up front (Gadgets.warm; the lens is a prop)
   warm(on) {
-    this.wire.visible = on;
+    this.wire.visible = on && !this.g.wild;
     if (on) this.wire.geometry.setDrawRange(0, 3);
   }
 
@@ -75,7 +80,7 @@ export class TreasureCompanions {
     const g = this.g, q = this.looks.quiet, low = g.fx.low(), t = (this.t += dt);
     this.lag.lerp(center, q || !this.wire.visible ? 1 : 1 - Math.exp(-dt * 6));
     const P = this.wire.geometry.attributes.position.array;
-    this.wire.visible = !low && n >= 2;
+    this.wire.visible = !low && n >= 2 && !g.wild;   // (fireflies need no wire)
     if (this.wire.visible) {
       for (let i = 0; i < n; i++) {
         const b = g.bulbs[i].position, c = g.bulbs[(i + 1) % n].position;
@@ -93,7 +98,7 @@ export class TreasureCompanions {
       if (q || low) continue;
       for (let j = 1; j <= 2; j++) {   // a short trail: the bulb a moment ago, a glow held where it was
         const a = -0.2 * j, cs = Math.cos(a), sn = Math.sin(a), dx = b.position.x - center.x, dz = b.position.z - center.z;
-        g.fx.glow.hold(_a.set(center.x + dx * cs - dz * sn, b.position.y, center.z + dx * sn + dz * cs), b.material.color, 0.011 / j, 0.4 / j);
+        g.fx.glow.hold(_a.set(center.x + dx * cs - dz * sn, b.position.y, center.z + dx * sn + dz * cs), u.light || b.material.color, 0.011 / j, 0.4 / j);
       }
     }
   }
@@ -130,7 +135,7 @@ export class TreasureCompanions {
     this.tint.lerp(_c.copy(this.palette[i]), q ? 1 : 1 - Math.exp(-dt * 14));
     g.cone.material.color.copy(this.tint); g.spotPool.material.uniforms.uColor.value.copy(this.tint); g.ball.material.emissive.copy(this.tint);
     g.ball.position.y -= 0.012 * this.kick;   // it dips as it picks and spins up (house-gadgets.js reads `kick`)
-    if (!q && !low) for (let d = 0; d < 8; d++) {   // eight dots of light swing round the floor
+    if (!q && !low && !this.g.wild) for (let d = 0; d < 8; d++) {   // eight dots of light swing round the floor
       const a = this.t * 0.9 + (d / 8) * TAU, r = 0.055 + 0.025 * Math.sin(this.t * 0.7 + d * 1.3);
       this.fx.glow.hold(_a.set(feet.x + Math.cos(a) * r, feet.y + 0.004, feet.z + Math.sin(a) * r), this.palette[(i + d) & 3], 0.012, 0.8);
     }
