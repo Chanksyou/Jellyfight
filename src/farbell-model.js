@@ -325,12 +325,13 @@ void main() {
 
 // a self, by itself: where every point of it is comes out of its row of numbers, so 15 of them cost one draw
 const SELF = /* glsl */`${HEAD}${VARY}
-attribute vec4 aPart, iAt, iPose, iHow, iWalk, iLike, iLook; attribute vec3 iFling; uniform float uUnit, uTall; varying vec4 vHow, vLook; varying vec3 vShow, vCore, vOwn; varying float vFar;
+attribute vec4 aPart, iAt, iPose, iHow, iWalk, iLike, iLook, iSkin, iRim; attribute vec3 iFling; uniform float uUnit, uTall; uniform vec3 uPale, uTeal, uOwn; varying vec4 vHow, vLook; varying vec3 vShow, vCore, vOwn, vPale, vTeal; varying float vFar;
 // iWalk.w: how far it is off the sand (0..1); iAt: where, which way; iPose: shown, leaning, low, up off the sand; iHow: whose (-1..1), hot, its own number, rolling; iWalk: how far through its stride, how long that is (x, z, m), hanging; iLike: its likeness's size, how much of it, how far ahead; iLook: which way it looks (x, y), its lids, hurt
+// iSkin, iRim: its own colours, how far it has no side, and how far it is freed; uOwn: how much of them its bell and its arms have while it has none, and all of it when free. vPale: what its glass is made of there, as bright as the hour makes uPale; vTeal: the light in it once it is the jelly's, or free
 // vShow: how much of it is there, how much of its likeness, and how big that is; vCore: where the last light in it is; vOwn: the way to the eye, in its bell's own axes
 ${MIRRORED}
 void place() {
-  vPart = aPart; vP = position; vHow = iHow; vLook = iLook; vShow = vec3(iPose.x, iLike.y, iLike.x); float own = iHow.z, S = uUnit * uTall * (1.0 + 0.16 * (fract(own * 5.3) - 0.5)), up = iPose.w, right = smoothstep(0.08, 0.62, up), tall = smoothstep(0.35, 1.0, up), out_ = 1.0 - iPose.x;
+  vPart = aPart; vP = position; vHow = iHow; vLook = iLook; bool arm = aPart.x > 1.5; vPale = mix(uPale, mix(iSkin.rgb, iRim.rgb, arm ? 1.0 - (1.0 - iRim.a) * mod(aPart.w, 2.0) : smoothstep(0.7, 1.0, aPart.z)) * dot(uPale, vec3(0.6)), max(iSkin.a * (arm ? uOwn.y : uOwn.x), iRim.a * uOwn.z)); vTeal = mix(uTeal, iSkin.rgb, iRim.a); vShow = vec3(iPose.x, iLike.y, iLike.x); float own = iHow.z, S = uUnit * uTall * (1.0 + 0.16 * (fract(own * 5.3) - 0.5)), up = iPose.w, right = smoothstep(0.08, 0.62, up), tall = smoothstep(0.35, 1.0, up), out_ = 1.0 - iPose.x;
   float cf = cos(iAt.w), sf = sin(iAt.w); mat3 turn = mat3(cf, 0.0, -sf, 0.0, 1.0, 0.0, sf, 0.0, cf);
   // lying, it has rolled over on its side, whichever way it fell; standing, its bell lolls, and is turned after the jelly further than its body is
   float fell = own * 19.0, lie = (1.0 - right) * 1.42, pitch = iPose.y + tall * (0.06 + 0.07 * sin(uT * 0.83 + own * 40.0)), roll = iHow.w + tall * (0.10 * sin(uT * 0.57 + own * 23.0) + 0.14 * (fract(own * 7.1) - 0.5)), yaw = iLook.x * 0.45 * tall; vec3 ax = vec3(cos(fell), 0.0, sin(fell)); float cl = cos(lie), sl = sin(lie), cp = cos(pitch), sp = sin(pitch), cr = cos(roll), sr = sin(roll), cy = cos(yaw), sy = sin(yaw);
@@ -361,7 +362,7 @@ const HIDDEN = 'if (iPose.x < 0.01) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); re
 const SELF_V = `${SELF}void main() { ${HIDDEN} place(); vec4 mvPosition = viewMatrix * vec4(vW, 1.0);${TAIL}`;
 const SELF_LIKE_V = `${SELF}void main() { ${HIDDEN} place(); if (aPart.x < 4.5) { vW = mirrored(vW, vec3(iAt.x, iAt.y, iAt.z), iLike.x, iLike.zw); vN.y = -vN.y; } vec4 mvPosition = viewMatrix * vec4(vW, 1.0);${TAIL}`;
 const PALE = /* glsl */`${SOCKET}
-uniform vec3 uPale, uHot, uTeal, uPearl; uniform vec4 uSelf; uniform float uUnit; uniform sampler2D uCracks; varying vec4 vHow, vLook; varying vec3 vShow, vCore, vOwn; varying float vFar;      // uSelf: how bright, how solid, the thread, its eyes
+uniform vec3 uHot, uPearl; uniform vec4 uSelf; uniform float uUnit; uniform sampler2D uCracks; varying vec4 vHow, vLook; varying vec3 vShow, vCore, vOwn, vPale, vTeal; varying float vFar;      // uSelf: how bright, how solid, the thread, its eyes
 float ribAt(float u, float t) { float q = abs(fract(u * 16.0 + 0.12 * sin(t * 8.0 + vHow.z * 40.0)) - 0.5) * 2.0; return smoothstep(0.74, 0.97, q) * smoothstep(0.02, 0.2, t); }
 // what is left of its bell (below 0: gone). A bite out of one side of it, another out of its hem, and how big they are, are its own
 float leftAt(vec3 p, float u, float t, float own) {
@@ -376,32 +377,32 @@ float hollowAt(vec3 p, float s, float own, out vec2 e) { float big = 1.0 + 0.16 
 const SELF_F = /* glsl */`${PIXEL}${VARY}${PALE}
 void main() {
   #include <logdepthbuf_fragment>
-  vec3 v = normalize(cameraPosition - vW), n = normalize(vN); float u = vPart.y, t = vPart.z, own = vHow.z, hot = vHow.y, a, show = vShow.x; vec3 c, tint = vHow.x < 0.0 ? uHot : uTeal; float whose = abs(vHow.x); vec4 grain = texture2D(uNoise, vec2(u * 3.0 + own * 5.0, t * 1.2)), fine = texture2D(uNoise, vec2(u * 9.0 + own, t * 3.1));
+  vec3 v = normalize(cameraPosition - vW), n = normalize(vN); float u = vPart.y, t = vPart.z, own = vHow.z, hot = vHow.y, a, show = vShow.x; vec3 c, tint = vHow.x < 0.0 ? uHot : vTeal; float whose = abs(vHow.x); vec4 grain = texture2D(uNoise, vec2(u * 3.0 + own * 5.0, t * 1.2)), fine = texture2D(uNoise, vec2(u * 9.0 + own, t * 3.1));
   if (show < 0.99 && show < 0.15 + 0.8 * (grain.r * 0.6 + grain.b * 0.4) * (0.5 + 0.5 * t)) discard;
   bool within = dot(n, v) < 0.0; if (within) n = -n; float nv = abs(dot(n, v)), rim = pow2(1.0 - nv), up = reflect(-v, n).y;
   // the sky in its glass, and what little light is left in it: cold, or the jelly's own again, or the Farbell's
-  vec3 day = mix(uUnder, uSky, 0.5 + 0.5 * n.y) * 0.6 + uMoon * 0.35 * (0.5 + 0.5 * dot(n, uMoonDir)), sky = mix(uUnder, uSky, smoothstep(-0.4, 0.8, up)), last = mix(uPale, tint, whose * (vHow.x < 0.0 ? 0.35 + 0.65 * hot : 0.85)); float beat = 0.75 + 0.25 * sin(uT * (0.8 + 5.0 * hot) + own * 30.0) * sin(uT * 0.37 + own * 11.0), near = length(cross(vCore - cameraPosition, v)) / uUnit, core = (exp(-near * near * 130.0) + 0.45 * exp(-near * near * 22.0)) * beat;
+  vec3 day = mix(uUnder, uSky, 0.5 + 0.5 * n.y) * 0.6 + uMoon * 0.35 * (0.5 + 0.5 * dot(n, uMoonDir)), sky = mix(uUnder, uSky, smoothstep(-0.4, 0.8, up)), last = mix(vPale, tint, whose * (vHow.x < 0.0 ? 0.35 + 0.65 * hot : 0.85)); float beat = 0.75 + 0.25 * sin(uT * (0.8 + 5.0 * hot) + own * 30.0) * sin(uT * 0.37 + own * 11.0), near = length(cross(vCore - cameraPosition, v)) / uUnit, core = (exp(-near * near * 130.0) + 0.45 * exp(-near * near * 22.0)) * beat;
   if (vPart.x > 3.5) {
     // an arm: rags of one, seen through, torn off short on some; a line of the light still in it
     float cut = 0.62 + 0.75 * fract(own * 13.0 + vPart.w * 0.37) - 0.14 * fine.g; if (t > cut) discard; float vein = smoothstep(0.07, 0.0, abs(grain.r - 0.5)); a = clamp(mix(0.72, 0.30, t) + 0.4 * rim - 0.25 * smoothstep(0.5, 0.65, grain.b), 0.0, 0.95) * smoothstep(0.0, 0.10, t);
-    c = uPale * day * (0.40 + 0.45 * grain.g) + sky * uSelf.x * 0.34 * rim + uPale * uSelf.x * (0.05 + 0.12 * rim) * (1.0 - 0.5 * t) + last * uSelf.z * (0.05 + 0.30 * max(0.0, vHow.x)) * (1.0 - t) * smoothstep(0.6, 1.0, nv) + tint * hot * 0.9 * smoothstep(0.030, 0.0, abs(grain.r - 0.5)) * pow2(1.0 - t);
-  } else if (vPart.x > 1.5) { a = 0.55 * (1.0 - t); c = uPale * day * 0.8 + tint * hot * 0.3; }
+    c = vPale * day * (0.40 + 0.45 * grain.g) + sky * uSelf.x * 0.34 * rim + vPale * uSelf.x * (0.05 + 0.12 * rim) * (1.0 - 0.5 * t) + last * uSelf.z * (0.05 + 0.30 * max(0.0, vHow.x)) * (1.0 - t) * smoothstep(0.6, 1.0, nv) + tint * hot * 0.9 * smoothstep(0.030, 0.0, abs(grain.r - 0.5)) * pow2(1.0 - t);
+  } else if (vPart.x > 1.5) { a = 0.55 * (1.0 - t); c = vPale * day * 0.8 + tint * hot * 0.3; }
   else {
     float left = leftAt(vP, u, t, own); if (left < 0.0) discard; float edge = smoothstep(0.020, 0.004, left), rib = ribAt(u, t) * (0.45 + 0.55 * smoothstep(0.35, 0.6, grain.b)), frost = smoothstep(0.50, 0.70, grain.a * 0.7 + fine.b * 0.3 + 0.14 * smoothstep(0.35, 0.0, t)); vec2 crack = crackOf(u, t, own, hot);
-    if (within) { a = 0.16 + 0.25 * rim + 0.5 * edge; c = uPale * day * (0.22 + 0.25 * rib) + sky * 0.5 * edge + last * core * 0.3; }
+    if (within) { a = 0.16 + 0.25 * rim + 0.5 * edge; c = vPale * day * (0.22 + 0.25 * rib) + sky * 0.5 * edge + last * core * 0.3; }
     else {
       float shine = pow(max(0.0, dot(reflect(-v, n), normalize(vec3(uMoonDir.x, 0.45, uMoonDir.z)))), 26.0);
       a = clamp(uSelf.y * (0.42 + 0.5 * frost) + 0.62 * rim + 0.34 * rib + 0.55 * edge + 0.5 * core + 0.6 * crack.x + shine, 0.0, 0.95);
-      c = uPale * day * (0.26 + 0.50 * frost) + sky * uSelf.x * (0.10 + 0.50 * rim) + uPale * day * uSelf.x * (0.75 * rib * (0.35 + 0.65 * t) + 0.70 * edge) + uMoon * shine * 1.1 + uPale * uSelf.x * (0.035 + 0.13 * rim + 0.10 * edge + 0.06 * frost + 0.07 * rib * t); c *= 1.0 - 0.75 * crack.x * (1.0 - whose);
+      c = vPale * day * (0.26 + 0.50 * frost) + sky * uSelf.x * (0.10 + 0.50 * rim) + vPale * day * uSelf.x * (0.75 * rib * (0.35 + 0.65 * t) + 0.70 * edge) + uMoon * shine * 1.1 + vPale * uSelf.x * (0.035 + 0.13 * rim + 0.10 * edge + 0.06 * frost + 0.07 * rib * t); c *= 1.0 - 0.75 * crack.x * (1.0 - whose);
       c += last * uSelf.z * core * (0.42 + 0.35 * whose + 0.9 * hot) + tint * whose * uSelf.z * (0.45 * crack.x + 0.06 * crack.y) + tint * hot * (1.9 * crack.x + 0.22 * crack.y);
-      c += uTeal * max(0.0, vHow.x) * uSelf.z * (0.05 + 0.42 * rib * (0.35 + 0.65 * t));
+      c += vTeal * max(0.0, vHow.x) * uSelf.z * (0.05 + 0.42 * rib * (0.35 + 0.65 * t));
       vec3 way = normalize(vOwn);
       for (int i = 0; i < 2; i++) {
         float s = i == 0 ? -1.0 : 1.0; vec2 e; float hole = hollowAt(vP, s, own, e), r = length(e); if (vP.z < 0.0) break;
         // what ran out of it, down its face
         float run = abs(vP.x - s * 0.116 - 0.010 * sin(vP.y * 40.0 + own * 9.0)), stain = smoothstep(0.022, 0.006, run) * smoothstep(0.13, 0.08, vP.y) * smoothstep(-0.02 + 0.07 * fract(own * 7.7 + float(i) * 0.4), 0.07, vP.y); c *= 1.0 - 0.72 * stain; a = max(a, 0.62 * stain); c *= 1.0 - 0.45 * smoothstep(1.6, 1.0, r);
         // a hole, and the inside of the far wall a way behind it, lit by what is left
-        vec3 w = turned(way, s); vec2 in_ = e - w.xy / max(0.4, w.z) * 0.62; float q = length(in_); vec3 deep = vec3(0.004, 0.005, 0.009) + uPale * (day + 0.10) * (0.55 * smoothstep(0.62, 1.35, q) * (0.5 + 0.9 * fine.r) + 0.50 * smoothstep(0.80, 1.02, r) * smoothstep(0.2, -0.8, e.y)) + last * core * 0.04;
+        vec3 w = turned(way, s); vec2 in_ = e - w.xy / max(0.4, w.z) * 0.62; float q = length(in_); vec3 deep = vec3(0.004, 0.005, 0.009) + vPale * (day + 0.10) * (0.55 * smoothstep(0.62, 1.35, q) * (0.5 + 0.9 * fine.r) + 0.50 * smoothstep(0.80, 1.02, r) * smoothstep(0.2, -0.8, e.y)) + last * core * 0.04;
         vec2 g = in_ * 0.9 - vLook.xy * vec2(0.34, 0.26); deep += tint * whose * uSelf.w * (0.22 + 1.5 * hot) * beat * (exp(-dot(g, g) * 60.0) + 0.10 * exp(-dot(g, g) * 6.0)) * vLook.z; c = mix(c, deep, hole); a = max(a, hole * 0.95);
       }
     }
@@ -412,10 +413,10 @@ void main() {
   #include <logdepthbuf_fragment>
   float show = vShow.x * vShow.y, great = smoothstep(1.4, 5.0, vShow.z), own = vHow.z, a; vec3 c;
   if (vPart.x > 4.5) { gl_FragColor = vec4(0.0, 0.0, 0.0, 0.62 * exp(-dot(vP.xz, vP.xz) * 5.5) * vShow.x * smoothstep(1.0, 0.8, length(vP.xz)) * uDeepest.x); return; }
-  vec3 v = normalize(cameraPosition - vW), n = normalize(vN), tint = vHow.x < 0.0 ? uHot : uTeal; float nv = abs(dot(n, v)), rim = pow2(1.0 - nv), u = vPart.y, t = vPart.z;
-  if (vPart.x > 3.5) { if (t > 0.70 + 0.75 * fract(own * 13.0 + vPart.w * 0.37)) discard; c = mix(uPale * (0.13 + 0.2 * rim), uPale * (0.05 + 0.2 * rim), great); a = mix(0.42, 0.86, great); }
-  else { if (leftAt(vP, u, t, own) < 0.0) discard; float rib = ribAt(u, t); vec2 crack = crackOf(u, t, own, vHow.y); c = mix(uPale * (0.12 + 0.12 * rib + 0.35 * rim), uPale * (0.02 + 0.13 * rib * (0.3 + 0.7 * t) + 0.42 * rim * rim), great); c += tint * (vHow.y * (0.05 + 0.6 * crack.x + 0.12 * crack.y) + 0.10 * abs(vHow.x) * rib); a = mix(0.38 + 0.35 * rim, 0.88, great);
-    if (vP.z > 0.0) for (int i = 0; i < 2; i++) { vec2 e; float s = i == 0 ? -1.0 : 1.0; c = mix(c, vec3(0.004), hollowAt(vP, s, own, e) * 0.92); c += (i == 0 ? uPale : uPearl) * great * uSelf.w * 0.8 * smoothstep(0.6, 0.25, length(e)); } }
+  vec3 v = normalize(cameraPosition - vW), n = normalize(vN), tint = vHow.x < 0.0 ? uHot : vTeal; float nv = abs(dot(n, v)), rim = pow2(1.0 - nv), u = vPart.y, t = vPart.z;
+  if (vPart.x > 3.5) { if (t > 0.70 + 0.75 * fract(own * 13.0 + vPart.w * 0.37)) discard; c = mix(vPale * (0.13 + 0.2 * rim), vPale * (0.05 + 0.2 * rim), great); a = mix(0.42, 0.86, great); }
+  else { if (leftAt(vP, u, t, own) < 0.0) discard; float rib = ribAt(u, t); vec2 crack = crackOf(u, t, own, vHow.y); c = mix(vPale * (0.12 + 0.12 * rib + 0.35 * rim), vPale * (0.02 + 0.13 * rib * (0.3 + 0.7 * t) + 0.42 * rim * rim), great); c += tint * (vHow.y * (0.05 + 0.6 * crack.x + 0.12 * crack.y) + 0.10 * abs(vHow.x) * rib); a = mix(0.38 + 0.35 * rim, 0.88, great);
+    if (vP.z > 0.0) for (int i = 0; i < 2; i++) { vec2 e; float s = i == 0 ? -1.0 : 1.0; c = mix(c, vec3(0.004), hollowAt(vP, s, own, e) * 0.92); c += (i == 0 ? vPale : uPearl) * great * uSelf.w * 0.8 * smoothstep(0.6, 0.25, length(e)); } }
   a *= heldAt(vW, vFar, vShow.z) * show; gl_FragColor = vec4(c, 1.0);${OUT}gl_FragColor.rgb *= a; gl_FragColor.a = a; }`;
 
 const GHOST = { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };      // (premultiplied: what it gives, and how much it hides)
@@ -656,11 +657,11 @@ export class Soldier {
 export class Selves {
   constructor(coast) {
     this.coast = coast; coast.selves = this; this.t = 0; const c = (n, d) => ({ value: lit(n, d) }), n = MANY + 1, [body, like] = selfShape();
-    this.list = Array.from({ length: MANY }, () => ({ at: V(), face: 0, show: 0, side: 0, hot: 0, lean: 0, low: 0, down: 0, wrong: 0, flash: 0 }));
+    this.list = Array.from({ length: MANY }, () => ({ at: V(), face: 0, show: 0, side: 0, hot: 0, lean: 0, low: 0, down: 0, wrong: 0, flash: 0, own: null, freed: 0 }));
     // what each is doing, eased; the last is the first soldier, when it stands among them
     this.moving = Array.from({ length: n }, (_, i) => ({ own: i < MANY ? (i * 0.618 + 0.21) % 1 : 0.5, was: V(), go: V(), fresh: true, phase: 0, sx: 0, sz: 0, pitch: new Spring(), roll: new Spring(), low: new Spring(), gx: new Spring(), gy: new Spring(), fx: new Spring(), fy: new Spring(), fz: new Spring(), blink: 1 + i * 0.7, far: 0 })); this.order = Array.from({ length: n }, (_, i) => i); this.eye = V(0, 1, 0); this.host = null; this.guestRow = { at: null, face: 0, show: 0, side: 0, hot: 0, lean: 0, low: 0, down: 1, wrong: 0, flash: 0, like: null };
-    this.uniforms = { ...coast.uniforms, uUnit: { value: unit() }, uTall: { value: LOOK.num('farbell-selves-size', 1.55) }, uFloor: { value: 0 }, uPale: c('farbell-pale', '#b4c0d4'), uPearl: c('farbell-pearl', '#dfe2ee'), uHot: { value: new THREE.Color(hostile('farbell')).convertSRGBToLinear() }, uTeal: c('jelly-color', '#2ff0c4'), uSelf: { value: new THREE.Vector4(...LOOK.nums('farbell-selves', [0.8, 0.24, 0.9, 0.9])) }, uDeepest: { value: V(1, 0, 0) }, uCracks: { value: crackMap() } };
-    this.rows = ['iAt', 'iPose', 'iHow', 'iWalk', 'iLike', 'iLook'].map((name) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); a.setUsage(THREE.DynamicDrawUsage); a.name = name; return a; }); this.rows.push(Object.assign(new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3), { name: 'iFling', usage: THREE.DynamicDrawUsage }));
+    this.uniforms = { ...coast.uniforms, uUnit: { value: unit() }, uTall: { value: LOOK.num('farbell-selves-size', 1.55) }, uFloor: { value: 0 }, uPale: c('farbell-pale', '#b4c0d4'), uPearl: c('farbell-pearl', '#dfe2ee'), uHot: { value: new THREE.Color(hostile('farbell')).convertSRGBToLinear() }, uTeal: c('jelly-color', '#2ff0c4'), uOwn: { value: new THREE.Vector3(...LOOK.nums('farbell-selves-own', [0.12, 0.55, 0.9])) }, uSelf: { value: new THREE.Vector4(...LOOK.nums('farbell-selves', [0.8, 0.24, 0.9, 0.9])) }, uDeepest: { value: V(1, 0, 0) }, uCracks: { value: crackMap() } };
+    this.rows = ['iAt', 'iPose', 'iHow', 'iWalk', 'iLike', 'iLook', 'iSkin', 'iRim'].map((name) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); a.setUsage(THREE.DynamicDrawUsage); a.name = name; return a; }); this.rows.push(Object.assign(new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3), { name: 'iFling', usage: THREE.DynamicDrawUsage }));
     const many = (g) => { const q = new THREE.InstancedBufferGeometry(); q.index = g.index; for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); for (const a of this.rows) q.setAttribute(a.name, a); q.instanceCount = 0; return q; };
     this.holder = new THREE.Group(); this.holder.name = 'the past selves'; coast.root.add(this.holder);
     this.meshes = { bodies: meshOf('the past selves', many(body), this.uniforms, SELF_V, SELF_F, 1, { ...GHOST, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }), likenesses: meshOf('the past selves\' likenesses', many(like), this.uniforms, SELF_LIKE_V, SELF_LIKE_F, -1, { ...BELOW, side: THREE.DoubleSide }) };
@@ -677,10 +678,12 @@ export class Selves {
     _c.subVectors(this.coast.uniforms.uJ.value, s.at); _c.y -= 0.02; const l = _c.length() || 1; m.gx.to(clamp((_c.x * cs - _c.z * sn) / l * 1.5, -1, 1), 9, 0.95, dt); m.gy.to(clamp(_c.y / l * 1.4, -1, 1), 9, 0.95, dt); m.blink -= dt; if (m.blink < 0) m.blink = 5 + 4 * m.own;
   }
   write(o, s, m) {
-    const [A, P_, H, W, L, K, F] = this.rows, i = o * 4, l = s.like, up = clamp(s.down); A.array[i] = s.at.x; A.array[i + 1] = s.at.y; A.array[i + 2] = s.at.z; A.array[i + 3] = s.face; P_.array[i] = clamp(s.show); P_.array[i + 1] = m.pitch.x * up; P_.array[i + 2] = m.low.x; P_.array[i + 3] = up; H.array[i] = s.side; H.array[i + 1] = clamp(s.hot); H.array[i + 2] = m.own; H.array[i + 3] = m.roll.x * up;
+    const [A, P_, H, W, L, K, C, D, F] = this.rows, i = o * 4, l = s.like, own = s.own, up = clamp(s.down); A.array[i] = s.at.x; A.array[i + 1] = s.at.y; A.array[i + 2] = s.at.z; A.array[i + 3] = s.face; P_.array[i] = clamp(s.show); P_.array[i + 1] = m.pitch.x * up; P_.array[i + 2] = m.low.x; P_.array[i + 3] = up; H.array[i] = s.side; H.array[i + 1] = clamp(s.hot); H.array[i + 2] = m.own; H.array[i + 3] = m.roll.x * up;
     W.array[i] = m.phase + m.own * 0.12; W.array[i + 1] = m.sx; W.array[i + 2] = m.sz; W.array[i + 3] = smooth(0.02, 0.09, abs(s.at.y - this.uniforms.uFloor.value)); F.array[o * 3] = m.fx.x; F.array[o * 3 + 1] = m.fy.x; F.array[o * 3 + 2] = m.fz.x;
     if (l) { L.array[i] = 1; L.array[i + 1] = l.show * small(l.size); L.array[i + 2] = l.lead.x; L.array[i + 3] = l.lead.y; } else { const d = hypot(this.eye.x - s.at.x, this.eye.z - s.at.z) || 1, a = 0.25 * clamp(s.wrong); L.array[i] = mix(1, HUGE, clamp(s.wrong)); L.array[i + 1] = 1; L.array[i + 2] = (this.eye.x - s.at.x) / d * a; L.array[i + 3] = (this.eye.z - s.at.z) / d * a; }
     const shut = m.blink < 0.26 ? sin(PI * m.blink / 0.26) : 0; K.array[i] = m.gx.x; K.array[i + 1] = m.gy.x; K.array[i + 2] = up * 0.86 * (1 - shut); K.array[i + 3] = max(0, s.flash || 0);
+    // its own colours are only its glass, never its light (that says whose side it is on), and while there are sides hardly in its bell: a red one is not the Farbell's, a teal one not yet yours
+    if (own) { own.skin.toArray(C.array, i); own.rim.toArray(D.array, i); } C.array[i + 3] = own ? 1 - abs(s.side) : 0; D.array[i + 3] = own ? s.freed : 0;
   }
   update(dt) {
     this.uniforms.uFloor.value = this.coast.tide?.y ?? this.coast.land.at(0, 0); this.t += dt; const h = this.host, G = this.guestRow, { moving, order, list, eye } = this; if (h) { const n = h.now; Object.assign(G, { face: h.face, show: n.pale, hot: h.ribs, lean: h.want.lean, low: h.want.low, flash: h.flash, like: h.likeness }); G.at = h.at; G.side = -1 * n.pale; } else G.show = 0;

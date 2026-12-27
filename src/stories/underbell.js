@@ -2,7 +2,9 @@
 import { PLAYER, bus } from '../events.js';
 import { CONTENT } from '../content.js';
 import { sfx } from '../sfx.js';
-import { EVERY_ATTACK, G, checkAttack, fresh, holdJelly, ok, record, shownWarnings, startUnder, step, story, stub, tp, underFight, underHold } from './kit.js';
+import * as THREE from 'three';
+import { LOOK } from '../look.js';
+import { EVERY_ATTACK, G, checkAttack, fresh, holdJelly, ok, record, shownWarnings, startUnder, step, story, stub, tp, underFight, underHold, withDead } from './kit.js';
 
 const SK = () => CONTENT.bosses.underbell.skills, r3 = (v) => +v.toFixed(3), { sin, cos, hypot, abs, max, min, PI } = Math;
 const hits = (log, what) => log.filter((d) => d.targetId === PLAYER && d.source === 'boss' && (!what || d.from === 'underbell-' + what));
@@ -196,6 +198,20 @@ ubStory('fits-a-phone', 'On a phone she never fills the screen: through each par
     if (!(r.x[0] > 0.3 && r.x[1] < 0.7 && r.y[0] > 0.3 && r.y[1] < 0.85 && (part === 3 || r.her > 0.3))) bad.push(part);
   }
   return ok(!bad.length, { bad, ...out });
+});
+
+ubStory('keeps-your-dead', "The jellies she keeps are the player's own dead, those she killed first: as many as there are, in their own colours, each let down from the arm whose lamp has its colour, and the light that goes home is that colour too. The ways they burn stay hers. The rest, and all of them for someone who never died, are nobody's, as they always were. She lets all four go: whole.", () => {
+  const all = [['fire', '#ff2020', '#ffe020'], ['ice', '#20ff20', '#2020ff'], ['normal', '#2060ff', '#ff20ff'], ['wind', '#ffffff', '#202020'], ['poison', '#aa4400', '#00aa44', { by: 'underbell' }]], pale = new THREE.Color(LOOK.color('underbell-kept', '#c9d6f2'));
+  const near = (a, b) => abs(a.r - b.r) + abs(a.g - b.g) + abs(a.b - b.b) < 0.01, one = (list) => withDead(list, () => {
+    const B = underFight(), K = B.kept, g = K.body.geometry.attributes, L = B.model.meshes.arms.geometry.attributes.aLight, own = LOOK.num('underbell-kept-own', 0.9), c = new THREE.Color(), rows = [], M = B.model;
+    for (let i = 0; i < 4; i++) { const d = i < K.dead.length ? K.list[i].lit : null; rows.push([['iSkin', 'skin'], ['iRim', 'rim']].every(([n, k]) => near(c.fromBufferAttribute(g[n], i), d ? pale.clone().lerp(d[k], own) : pale))); }
+    const lamps = Array.from({ length: L.count }, (_, i) => L.getW(i)), lit = K.dead.every((d, i) => near(c.fromBufferAttribute(L, i * 3 % 8), d.skin));
+    underHold(B, 0.6, 0.4); K.call(4, SK().kept); const from = K.list.map((k) => { let b = 0, at = 9; M.arms.forEach((A, j) => { const d = A.point(15, new THREE.Vector3()).distanceTo(k.from); if (d < at) { at = d; b = j; } }); return b; });
+    K.away(); K.soul(1); const soul = K.stream.at(-1).c, hot = K.body.material.uniforms.uHot.value.getHexString();
+    return { mine: K.dead.length, skins: K.dead.map((d) => '#' + d.skin.getHexString()), fits: rows.every(Boolean), lamps: lamps.join(''), lit, from: from.join(''), soul: soul ? '#' + soul.getHexString() : null, hot, leaves: B.leaves().join() };
+  });
+  const five = one(all), two = one(all.slice(0, 2)), none = one([]), out = { five, two, none }, whole = 'whole,whole,whole,whole';
+  return ok([five, two, none].every((r) => r.fits && r.lit && r.hot === none.hot && r.leaves === whole) && five.skins.join() === '#aa4400,#ff2020,#20ff20,#2060ff' && five.lamps === '11010010' && two.lamps === '10010000' && !none.mine && none.lamps === '00000000' && five.from === '0361' && two.from === '0361' && five.soul === '#aa4400' && none.soul === null, out);
 });
 
 ubStory('in-the-boss-picker', 'The dev tools\' Fight boss list offers her once, beside the apartment\'s Bosses, and picking her starts a fresh run at her arrival, with no wait for the night\'s end.', () => {

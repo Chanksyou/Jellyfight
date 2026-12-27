@@ -12,6 +12,7 @@ import { HALF, N, CELL, smooth } from './jungle-land.js';
 import { juice } from './juice.js';
 import { sfx } from './sfx.js';
 import { SIZE } from './stillclaw-model.js';
+import { coloursOf } from './underbell-kept.js';
 
 const { sin, cos, hypot, atan2, max, min, exp, PI } = Math, V = () => new THREE.Vector3(), clamp = (x) => max(0, min(1, x)), mix = (a, b, k) => a + (b - a) * k, wrap = (a) => atan2(sin(a), cos(a));
 const _a = V(), _b = V(), _c = V(), UP = new THREE.Vector3(0, 1, 0);
@@ -41,7 +42,7 @@ export class End {
     // (its back is where it will open: that comes round to the jelly, and a little to the side the tide is on)
     const P = F.P || rise.run.player.position, to = atan2(P.x - M.at.x, P.z - M.at.z); this.from = M.face; this.turn = wrap(to + 0.6 * (Math.sign(wrap(this.tide - to)) || 1) + PI - M.face);
     // the lights: those in the blocks, those it wore, and all the others that lie in the salt
-    const L = this.lights, set = (i, at, x, y, z, stay = false) => { const l = L[i]; if (l) Object.assign(l, { on: true, at, stay, own: (i * 0.618) % 1, j: null, gone: false }).p.set(x, y, z); }; for (const l of L) l.on = false;
+    const L = this.lights, set = (i, at, x, y, z, stay = false) => { const l = L[i]; if (l) Object.assign(l, { on: true, at, stay, own: (i * 0.618) % 1, j: null, gone: false, color: this.color }).p.set(x, y, z); }; for (const l of L) l.on = false;
     let n = 0; for (const b of salts?.stopped || []) set(n, GOES + 0.45 * n++, b.x, b.y, b.z);
     for (let i = 0; i < MANY; i++) { const a = i * 2.39996 + 1, r = 0.75 + 1.5 * ((i * 0.618) % 1), x = sin(a) * r, z = cos(a) * r; set(n++, GOES + 0.5 + 0.12 * i, x, shore.land.at(x, z), z, STAY.includes(i)); }
     this.first = n;
@@ -103,7 +104,7 @@ export class End {
   // the soldiers: a crack, a light that comes up out of the salt, and along the deep root to its end, and down. A few stand a while, and go the other way
   souls(t, was, dt) {
     const { F, rise } = this, { fx } = F, { land } = rise.shore, { line } = this, s = F.model.small, worn = F.worn;
-    for (let i = 0; i < 3; i++) if (was < LIFT + 0.7 + 0.35 * i && t >= LIFT + 0.7 + 0.35 * i && worn.jellies && !worn.jellies[i].dead) { const p = worn.free(i), l = this.lights[this.first + i]; if (p && l) Object.assign(l, { on: true, at: t, stay: false, own: i * 0.3, j: null, gone: false }).p.copy(p); }
+    for (let i = 0; i < 3; i++) if (was < LIFT + 0.7 + 0.35 * i && t >= LIFT + 0.7 + 0.35 * i && worn.jellies && !worn.jellies[i].dead) { const p = worn.free(i), l = this.lights[this.first + i]; if (p && l) Object.assign(l, { on: true, at: t, stay: false, own: i * 0.3, j: null, gone: false, color: worn.dead?.[i] ? coloursOf(worn.dead[i]).skin : this.color }).p.copy(p); }
     let k = 0; for (const l of this.lights) {
       if (!l.on || t < l.at) continue; const s_ = t - l.at, p = l.p; if (l.j === null) { l.y = p.y; let best = 9; line.forEach((q, i) => { const d = hypot(q.x - p.x, q.z - p.z); if (hypot(q.x, q.z) > 1.05 && d < best) { best = d; l.j = i; } }); l.v.set(0, 0, 0); if (l.y < 0.2) { fx.burst(_a.copy(p).setY(p.y + 0.01), this.bits, 3, 0.005, 0.35, p.y); } else if (l.at >= GOES) { fx.burst(p, this.bits, 9, 0.007, 0.4, land.at(p.x, p.z)); juice.shake(0.06); } }
       if (s_ < 0.9) _a.set(p.x, l.y + 0.34 * smooth(0, 0.9, s_), p.z);
@@ -112,7 +113,7 @@ export class End {
       if (l.stay) k++;
       // (it goes no faster than 2 m/s, however far off it has to come from)
       _b.subVectors(_a, p).multiplyScalar(1 - exp(-3 * dt)); const d = _b.length(), most = 2 * dt; if (d > most) _b.multiplyScalar(most / d); if (s_ < 0.9) p.copy(_a); else p.add(_b);
-      const show = smooth(0, 0.35, s_) * (l.stay ? 1 : smooth(0, 5, l.j)); fx.glow.hold(p, this.color, 0.055, 0.9 * show); if (Math.random() < dt * 9 * show) fx.glow.emit(p, this.color, 0.014, 0.003, 0.9, 0.7, _b.set(0, -0.03, 0));
+      const show = smooth(0, 0.35, s_) * (l.stay ? 1 : smooth(0, 5, l.j)); fx.glow.hold(p, l.color, 0.055, 0.9 * show); if (Math.random() < dt * 9 * show) fx.glow.emit(p, l.color, 0.014, 0.003, 0.9, 0.7, _b.set(0, -0.03, 0));
     }
   }
   // (once a frame, after shore-salts.js has set them) what is in the blocks blazes up, and goes out

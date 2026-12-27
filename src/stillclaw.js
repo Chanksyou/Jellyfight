@@ -57,6 +57,7 @@ export class Stillclaw {
   get angry() { return this.part > 1; }
   // no worn jelly starts anything while this is so (stillclaw-worn.js)
   get busy() { return this.dead || this.changing || this.state === 'first' || this.state === 'offer' || this.state === 'throwing' || this.state === 'leap'; }
+  leaves() { return this.worn.leaves(); }                          // how it leaves the three it wears (run.js `selves`)
   skill(name) { return this.def.skills[name]; }
   wind(S) { return S.windup * (1 - (1 - this.def.skills.rest.quicker) * (this.part - 1) / 2); }     // each part winds up a little faster
 

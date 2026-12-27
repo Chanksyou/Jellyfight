@@ -74,7 +74,7 @@ function armShape(random) {
     const u = 0.1 + 0.86 * i, g = girth(u), w = q * PI + 0.6 + u * 5.2, wide = 0.062 * sin(PI * min(1, i * 1.0 + 0.03)) ** 0.7 * (1 - 0.45 * i) * (1 + 0.25 * sin(i * 23 + own)), curl = j * j * wide * 0.5 * sin(i * 92 + 1.5 * sin(i * 29 + own)), c = cos(w), d = sin(w), r = g * 0.8 + j * wide;
     return { at: [c * r - d * curl, 0.4 * curl, d * r + c * curl], way: [u, u, i * 9, j], soft: [0.02 + 0.28 * j, own] };
   }); }
-  return { body: pack(body, 0, ARMS), glass: pack(glass, 0, ARMS) };
+  const all = pack(body, 0, ARMS); all.setAttribute('aLight', new THREE.InstancedBufferAttribute(new Float32Array(ARMS * 4), 4)); return { body: all, glass: pack(glass, 0, ARMS) };
 }
 // what is drawn once for each of `n` arms, from number `from` on
 function pack(P, from, n) { const s = P.geometry(), g = new THREE.InstancedBufferGeometry(); for (const k in s.attributes) g.setAttribute(k, s.attributes[k]); g.setIndex(P.ix); g.instanceCount = n; g.setAttribute('aArm', new THREE.InstancedBufferAttribute(Float32Array.from({ length: n }, (_, k) => from + k), 1)); return g; }
@@ -214,7 +214,7 @@ void main() {
   col += mix(mix(uLamp, uPink, 0.4), uSick, 0.6 * sick) * uEmit * (0.11 + 0.12 * well) * (edge * 0.7 + rib) * see;
   a *= 1.0 - 0.6 * vAir; col = col * (1.0 - vAir) + hazeOf(-eye) * a * vAir; gl_FragColor = vec4(col, 1.0);${OUT}gl_FragColor.a = a; }`;
 
-const ARM_V = (glass) => `${HEAD}attribute vec4 aWay; attribute vec2 aSoft; attribute float aArm; centroid varying vec3 vAt, vN; centroid varying vec4 vWay; centroid varying vec3 vOwn; centroid varying float vAir; varying vec4 vState;
+const ARM_V = (glass) => `${HEAD}attribute vec4 aWay; attribute vec2 aSoft; attribute float aArm; attribute vec4 aLight; varying vec4 vLight; centroid varying vec3 vAt, vN; centroid varying vec4 vWay; centroid varying vec3 vOwn; centroid varying float vAir; varying vec4 vState;
 uniform highp sampler2D uLand;
 ${SHARED}${BODY}
 void main() {
@@ -229,9 +229,9 @@ void main() {
   vec3 at = P.xyz + turned(q, o); if (loose > 0.0) at -= D.xyz * loose * 0.055;
   // it lies on what is under it, not in it
   float d = length(at.xz - uAt.xz), low = d < ${f(REACH)} ? cell(int(d * ${f((W - 1) / REACH)}), ${LOW}).x : -9.0; if (low < -5.0) low = texture2D(uLand, onMap(at.xz)).r; low += 0.003; float h = at.y - low; at.y = low + (h > 0.012 ? h : 0.012 * exp(min(0.0, h / 0.012 - 1.0)));
-  vAt = at; vN = turned(q, n); vWay = aWay; vOwn = vec3(fract(own * 0.7131), aArm, clamp((at.y - uAt.y) * uTurn.w * 2.0 + 0.6, 0.0, 1.0)); vState = A;
+  vAt = at; vN = turned(q, n); vWay = aWay; vOwn = vec3(fract(own * 0.7131), aArm, clamp((at.y - uAt.y) * uTurn.w * 2.0 + 0.6, 0.0, 1.0)); vState = A; vLight = vec4(aLight.rgb, loose > 0.0 ? 0.0 : aLight.a);
   vec4 mvPosition = viewMatrix * vec4(vAt, 1.0); vAir = hazeAt(-mvPosition.z); gl_Position = projectionMatrix * mvPosition;${TAIL}`;
-const ARM_F = `${PIXEL}centroid varying vec3 vAt, vN; centroid varying vec4 vWay; centroid varying vec3 vOwn; centroid varying float vAir; varying vec4 vState;
+const ARM_F = `${PIXEL}varying vec4 vLight; centroid varying vec3 vAt, vN; centroid varying vec4 vWay; centroid varying vec3 vOwn; centroid varying float vAir; varying vec4 vState;
 ${SHARED}${HAZE}${BODY}${SIGHT}${INSIDE}${SKINLIT}
 void main() {
   #include <logdepthbuf_fragment>
@@ -243,11 +243,11 @@ void main() {
   float deep = clamp(0.92 - 0.75 * smoothstep(0.1, 0.95, s) + 0.2 * (broad.r - 0.5), 0.0, 1.0) * (1.0 - lamp), tone = 0.4 + 0.5 * (broad.g - 0.5) + 0.3 * (fine.g - 0.5) + 0.12 * (fibre - 0.5) + 0.25 * vein;
   vec3 col = flesh(deep, clamp(tone, 0.0, 1.0), well); float ill = smoothstep(0.45, 0.8, broad.a * 0.75 + 0.45 * vein) * sick * smoothstep(1.0, 0.35, s); col = mix(col, uSick * (0.2 + 0.5 * tone), ill * 0.6);
   float mud = smoothstep(0.05, 0.25, uState.y * 1.3 - 0.35 - fine.g * 0.6 - 0.4 * s); col = mix(col, mix(uMudA, uMudB, fine.b), mud);
-  col = mix(col, uLamp * vec3(0.10, 0.34, 0.36), 0.85 * lamp);
+  col = mix(col, mix(uLamp * vec3(0.10, 0.34, 0.36), vLight.rgb * vLight.rgb * 0.2, vLight.a), 0.85 * lamp);
   float open = mix(0.35, 1.0, smoothstep(0.0, 0.35, s)) * mix(1.0, 0.62, uDomed); vec3 light, shine, through; lights(vAt, n, eye, open, light, shine, through);
   col = col * light + mix(uMauve, uPink, 0.4 + 0.6 * well) * through * (0.15 + 0.3 * smoothstep(0.3, 1.0, s)) + (uSky * 0.3 + uMoonGlow * 0.1) * open * rim * rim * rim * 0.8 + shine * 0.7;
   // her light: a slow one going up it, and her lamps
-  vec3 own = mix(mix(uLamp, uPink, 0.5 * well), uSick, 0.8 * sick), glow_ = mix(uLamp, mix(uLamp, uPink, 0.3), well); float front = s - vState.w, run = smoothstep(0.03, -0.02, front) * exp(min(0.0, front) * 3.5), hot = vState.z, heart = lamp * lamp * core * core;
+  vec3 own = mix(mix(uLamp, uPink, 0.5 * well), uSick, 0.8 * sick), glow_ = mix(mix(uLamp, mix(uLamp, uPink, 0.3), well), vLight.rgb, vLight.a); float front = s - vState.w, run = smoothstep(0.03, -0.02, front) * exp(min(0.0, front) * 3.5), hot = vState.z, heart = lamp * lamp * core * core;
   col += own * uEmit * vein * (0.07 + 0.1 * vState.y + 0.12 * well + 0.7 * run) * (1.0 - mud);
   vec3 lit_ = mix(glow_ * glow_, vec3(0.85, 1.0, 0.98), 0.4 * heart * heart) * heart * (0.10 + 1.5 * vState.y * (0.45 + 0.75 * vOwn.x)) + glow_ * glow_ * lamp * 0.16 * vState.y;
   float warm = hot * smoothstep(0.05, -0.05, front); lit_ = mix(lit_, uHot * (heart * 2.2 + 0.5 * lamp), min(1.0, warm * 1.2)); col += uHot * warm * (vein * 0.9 + 0.10 + 0.35 * rim * rim) + lit_ * uEmit;
@@ -308,6 +308,8 @@ export class UnderbellModel {
     this.floorAt = this.floorAt.bind(this);
     this.stand(); this.grip(); for (const A of [...this.arms, ...this.roots]) A.settle(); this.update(0);
   }
+  // the lamp at the end of an arm in the colours of whoever is in it (underbell-kept.js: the i-th of `dead` drops out of arm i * 3); the others are hers
+  lamps(dead) { const L = this.meshes.arms.geometry.attributes.aLight; L.array.fill(0); dead.forEach(({ skin: c }, i) => L.setXYZW(i * 3 % ARMS, c.r, c.g, c.b, 1)); L.needsUpdate = true; }
   // how high what the jelly and her arms rest on is at (x, z): her own bell while she lies on her back, else the ground
   floorAt(x, z) {
     const q = Math.hypot(x - this.at.x, z - this.at.z); return this.up > 0.9 && q < this.skin.wide ? max(this.at.y + this.skin.high(q), -9) : this.mire.land.at(x, z);

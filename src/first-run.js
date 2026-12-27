@@ -133,12 +133,7 @@ export class FirstRun {
   // Run.start: a player's first run is act 1, for a new player
   static forStage(stage) { return new FirstRun(stage.id === 1 && isNewPlayer()); }
 
-  // the run just began: a first run's opening, four short sentences on two lines (the hint sits below the jelly), once (then playHint)
-  get startHint() {
-    return this.active ? 'Midnight. You\'re a 9 cm jellyfish.<br>This apartment wants you dead. Survive until dawn.' : null;
-  }
-
-  // what follows the opening: how it's played
+  // what follows a first run's opening (world-words.js `start`): how it's played
   get playHint() {
     return this.active ? 'Your jelly attacks bugs within Range on its own.' : null;
   }

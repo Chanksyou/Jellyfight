@@ -219,6 +219,8 @@ boss "tanglecrown" name="The Tanglecrown" icon="🐍" hp=1400 contact=0 test=#tr
     shed    at=0.5 time=3.2
     // at each of these shares of its Health the walls split and `roaches` roaches pour out
     swarm   roaches=8 first=0.75 second=0.5 third=0.25
+    // in each opening its side cracks over one of the lights in it, for `offer` s, one within `near` m of the jelly if there is one; the jelly within `reach` m of it frees it
+    lights  offer=2.8 near=1.2 reach=0.17
     bad-night {
         strike times=3 rawTimes=4
         fell   times=4 rawTimes=5

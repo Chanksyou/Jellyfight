@@ -9,7 +9,7 @@ const W = 1080, H = 1920;
 const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const load = (url) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = url; });
 
-// `card`: { score, time, won, line (what dried it out, or the win), jelly (the type's name), face (a portrait's data URL, or null) }
+// `card`: { score, time, won, title (how it ended), line (what dried it out, or the win), jelly (the type's name), face (a portrait's data URL, or null) }
 export async function drawShareCard(card) {
   const c = Object.assign(document.createElement('canvas'), { width: W, height: H }), g = c.getContext('2d');
   const deep = LOOK.color('menu-water-deep', '#06162e'), shallow = LOOK.color('menu-water-shallow', '#175c70'), glow = LOOK.color('menu-water-glow', '#70ddc7');
@@ -32,7 +32,7 @@ export async function drawShareCard(card) {
     g.lineWidth = 8; g.strokeStyle = glow; g.beginPath(); g.arc(W / 2, 640, R, 0, Math.PI * 2); g.stroke();
   }
   g.font = `500 44px ${text}`; g.fillStyle = glow; g.fillText(card.jelly || '', W / 2, 1060);
-  g.fillStyle = ink; g.font = `600 70px ${display}`; g.fillText(card.won ? 'You won!' : 'You dried out', W / 2, 1180);
+  g.fillStyle = ink; g.font = `600 70px ${display}`; g.fillText(card.title, W / 2, 1180);
   g.fillStyle = gold; g.font = `600 190px ${display}`; g.fillText(card.score.toLocaleString(), W / 2, 1400);
   g.fillStyle = ink; g.font = `500 44px ${text}`; g.fillText('score', W / 2, 1480);
   g.font = `500 52px ${text}`; g.fillText(`Time ${clock(card.time)}`, W / 2, 1590);

@@ -1,5 +1,5 @@
 // The Tanglecrown: the test jungle's Boss (?jungle=1), fought in its Hollow under the Elderbell (jungle-hollow.js).
-// Its body is tanglecrown-model.js, and how that lies tanglecrown-body.js; its numbers content/bosses.kdl; its sounds the boss-tanglecrown pack (sfx.js tangle*).
+// Its body is tanglecrown-model.js, how that lies tanglecrown-body.js, and the lights caught in it tanglecrown-lights.js; its numbers content/bosses.kdl; its sounds the boss-tanglecrown pack (sfx.js tangle*).
 //
 // The ruler of the jungle: a crowned constrictor grown out of strangler fig, 4 m of it. It starts coiled round the
 // Elderbell's taproot, pours off it, and hunts the jelly round the Hollow like a real snake: the body flows
@@ -17,6 +17,7 @@
 //   soldiers' lights caught in it fly home.
 import * as THREE from 'three';
 import { TanglecrownModel, NB, SEG, LONG, HEAD, girth, smooth } from './tanglecrown-model.js';
+import { Lights } from './tanglecrown-lights.js';
 import { Trail, over, hug } from './tanglecrown-body.js';
 import { ATTACKS, NECK, TAIL } from './tanglecrown-attacks.js';
 import { RAD } from './jungle-hollow.js';
@@ -56,7 +57,7 @@ export class Tanglecrown {
     this.C = H.center; this.floor = H.y;
     this.color = hostile('tanglecrown');
     this.model = new TanglecrownModel(B.jungle.uniforms, H);   // (`model`, not `look`: nothing else reads it; its shadow is its own, in the Hollow's light)
-    scene.add(this.model.holder);
+    scene.add(this.model.holder); this.lights = new Lights(this);
     FLAT ||= new THREE.CircleGeometry(1, 48).rotateX(-PI / 2);
     STRIP ||= new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2).translate(0, 0, 0.5);
     this.trail = new Trail(LONG + 0.1, LONG + 6);                     // the path its body follows (tanglecrown-body.js), laid by the lead (the back of its head, on the floor) as it goes
@@ -95,6 +96,9 @@ export class Tanglecrown {
   get angry() { return this.shedDone; }
   get fury() { return this.shedDone && this.hp < this.maxHp * this.def.skills.stalk.fury; }
   skill(name) { return this.def.skills[name]; }
+  // its fangs stuck, dazed, or lying where it came down: it can be got at
+  get opening() { const s = this.state, n = this.sub; return s === 'strike' ? n === 2 : s === 'charge' ? n === 3 : s === 'slam' ? n === 2 && this.st < this.skill('slam').rest : s === 'burrow' && n === 3 && this.st < this.skill('burrow').stuck; }
+  leaves() { return this.lights.leaves(); }                // (run.js, as it is beaten: how each light was left)
 
   damage(amount, color = '#fff', feedback = {}) {
     if (this.immune) return;
@@ -311,7 +315,8 @@ export class Tanglecrown {
 
   // it caught the jelly
   struck(amount, from, knock, what, P, launch = 0.06) {
-    bus.emit('damage_taken', { targetId: PLAYER, amount, source: 'boss', from: 'tanglecrown-' + what, at: from.clone() });
+    const mate = this.lights.mate;
+    bus.emit('damage_taken', { targetId: PLAYER, amount, source: 'boss', from: 'tanglecrown-' + what, at: from.clone() }); if (mate && !this.lights.mate) return;   // (a light swimming with the jelly took it, shove and all)
     _dir.subVectors(P.position, from).setY(0); if (_dir.lengthSq() < 1e-8) _dir.set(sin(this.look), 0, cos(this.look)); _dir.normalize();
     bus.emit('knockback', { targetId: PLAYER, dir: _dir.clone(), force: knock, launch });
     const c = _b.copy(P.position).setY(P.position.y + 0.04);
@@ -350,7 +355,7 @@ export class Tanglecrown {
     else this[st === 'slam' ? 'slam_' : st](dt, P);
     if (!this.dead) { const calm = st === 'stalk' || st === 'rise'; this.ease('ruffle', calm ? 0 : 0.35, 4, dt); if (calm) this.look_(dt); }
     this.tongueFlick(dt);
-    this.pose(dt);
+    this.pose(dt); this.lights.tick(dt, player);
     this.nearest(P);
     if (!this.dead || this.st < 0.5) bus.emit('boss_health', { name: this.B.name, hp: max(0, this.hp), maxHp: this.maxHp, shielded: this.state === 'shed', shieldText: 'SHEDDING' });
     return { push: this.solid(player) };
@@ -498,7 +503,7 @@ export class Tanglecrown {
   }
   passing(dt) {   // (not `dying`: main.js starts the cat's finish on a Boss's `dying`)
     const U = this.model.uniforms, G = this.G, rh = WRAP;
-    U.uHeal.value = smooth(0.7, 3.2, this.st); U.uSoulK.value = 1 - smooth(1.6, 3, this.st); U.uRage.value = max(0, U.uRage.value - dt); U.uHeat.value = max(0, U.uHeat.value - dt * 2); this.tail.k = max(0, this.tail.k - dt * 2);
+    U.uHeal.value = smooth(0.7, 3.2, this.st); U.uRage.value = max(0, U.uRage.value - dt); U.uHeat.value = max(0, U.uHeat.value - dt * 2); this.tail.k = max(0, this.tail.k - dt * 2);
     this.ease('ruffle', this.st < 0.6 ? 1 : 0, 6, dt); this.look_(dt, 1.1, -0.1, 0.2);
     if (this.st < 0.95) {                                   // thrown back, crown wide, then down it comes
       const up = smooth(0, 0.3, this.st), down = smooth(0.55, 0.8, this.st); this.ease('neck', NECK, 8, dt);
@@ -518,11 +523,8 @@ export class Tanglecrown {
       this.yaw = W.a + this.side * PI / 2; this.look += turn(this.yaw - this.look) * 0.1; this.advance(dt, go, 0, 0.7);
     }
     this.poise(dt, 0.12, 0.9, 6, 0.03);
-    // the soldiers' lights let go and fly home, up through the hole
-    if (this.st > 1.4 && this.st < 3 && (this.soulT = (this.soulT || 0) - dt) <= 0) {
-      this.soulT = 0.12; const i = ((this.st * 13) | 0) % NB;
-      this.fx.puff(_a.fromArray(this.model.points, i * 3), LOOK.color('tanglecrown-soul', '#9fe8ff'), 0.015, 1.2, 0.8);
-    }
+    // the soldiers' lights it still has let go and fly home, up through the hole (tanglecrown-lights.js)
+    this.lights.letGo(this.st);
   }
 
   warm() {}
