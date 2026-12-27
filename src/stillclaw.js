@@ -4,12 +4,12 @@
 //
 // One rule: what it puts down, stays. At most `salt.most` pieces stand at once, and it uses them: it flicks them, makes them burst, and runs through them.
 //
-//   part 1   heavy and patient, a blow at a time: Set Down, Flick, Sidle, Growl. Bait the Sidle through its own walls and it trips
-//   part 2   from `wear.at` of its Health the three jellies on its back light up and lay their attacks over its own; it strikes twice, turns and comes back; with Gate, Walk Over and Drop In
-//   part 3   from `grip.at`: nearly dark, three blows on end, hardly a rest, and the Offer; at `throwing.at`, once, it throws everything that still stands
+//   part 1   Set Down, Flick, Sidle, Growl, about every other one straight after the last; now and then a second claw, or it turns and runs back. Bait the Sidle through its own walls and it trips
+//   part 2   from `wear.at` of its Health the three jellies on its back light up and lay their attacks over its own; it always strikes twice, mostly comes back; with Gate, Walk Over and Drop In, now and then twice
+//   part 3   from `grip.at`: nearly dark, three blows on end, no rest but after it has lain open, and the Offer; at `throwing.at`, once, it throws everything that still stands
 //
 // How it moves: dead still, then far too fast, then dead still. It runs sideways round the jelly and never into it (`scuttle`), it makes as if to strike and does not (`feint`: no Warning, because
-// nothing there can hit), and every real blow has its Warning, filled to the frame it lands. After a run of blows it is stuck, tired or tripped for longer than after one.
+// nothing there can hit), and every real blow has its Warning, filled to the frame it lands. After a run of blows it is stuck, tired or tripped for longer than after one, and never goes straight on from that.
 //
 // (Not `dying` for any method here: main.js starts the cat's finish on a Boss's `dying`)
 import * as THREE from 'three';
@@ -33,6 +33,7 @@ const V = () => new THREE.Vector3(), _a = V(), _b = V(), _c = V(), _d = V(), _di
 export const turn = (a) => atan2(sin(a), cos(a));                  // an angle, -PI..PI
 
 const AFTER = { offer: 'growl', throwing: 'growl' };               // never straight after: the salt it has just shut round you does not burst in your face
+const LONG = 1.2;                                                  // s it has lain open, after which it does not go straight on, only bursts off
 const DARK = [0.35, 0.6, 0.85], STORM = [0.3, 0.6, 1], HEART = [0.15, 0.5, 1];      // in each part: how dark the night is, how hard the salt blows round the pan, how its seams beat (stillclaw-dread.js)
 
 export class Stillclaw {
@@ -141,7 +142,7 @@ export class Stillclaw {
   // The last throw comes once, as soon as it is due; then whatever an attack said comes straight after it (`then`); else it waits its moment, and does one of what fits where the jelly is and
   // what stands, by weight: never the same twice running
   next() {
-    let what = this.then; this.then = null; if (this.due) return this.go('rest'); if (what) this.took(what); else if (!this.idle && Math.random() < this.def.skills.rest.on * (this.part + 1) / 2) what = this.pick(this.P); this.go(what || 'rest');      // (the later, the oftener it does not wait at all)
+    let what = this.then; this.then = null; if (this.due) return this.go('rest'); if (what) this.took(what); else if (!(this.idle > LONG) && Math.random() < this.def.skills.rest.on * (this.part + 1) / 2) what = this.pick(this.P); this.go(what || 'rest');      // (the later, the oftener it does not wait at all)
   }
   get due() { return !this.thrown && this.hp <= this.maxHp * this.def.skills.throwing.at; }
 
@@ -154,11 +155,11 @@ export class Stillclaw {
     const pick = this.pick(P); this.go(pick);
   }
   beats(S) {
-    const n = this.part - 1, q = Math.random(), still = S.still * [1, 0.95, 0.9][n], wait = ['freeze', still], run = ['scuttle', 0.45], end = ['freeze', 0.6 * still], sham = [this.near > 0.2 ? 'feint' : 'threaten', 0.65];
+    const n = this.part - 1, q = Math.random(), still = S.still * [1, 0.95, 0.9][n], wait = ['freeze', still], run = ['scuttle', 0.45], end = ['freeze', 0.6 * still], sham = [this.near > 0.2 ? 'feint' : 'threaten', 0.55];
     // (between the eye and the jelly it is only a back: it does not stay there)
     if (((this.at.x - this.P.x) * sin(this.shore.yaw || 0) + (this.at.z - this.P.z) * cos(this.shore.yaw || 0)) / (hypot(this.at.x - this.P.x, this.at.z - this.P.z) || 1) > 0.2) return n ? [run, ['scuttle', 0.45], end] : [run, run.slice(), end];
-    if (this.idle > 1.2) return [run, end]; if (n === 2) return q < 0.5 ? [run, end] : q < 0.75 ? [run, ['scuttle', 0.45], end] : [end, sham];
-    return q < 0.4 ? [wait, run, end] : q < 0.65 ? [wait, sham, end] : q < 0.85 ? [['prowl', 0.6], end] : [['threaten', 0.6], run, end];
+    if (this.idle > LONG) return [run, end]; if (n === 2) return q < 0.5 ? [run, end] : q < 0.75 ? [run, ['scuttle', 0.45], end] : [end, sham];
+    return q < 0.4 ? [wait, run, end] : q < 0.65 ? [wait, sham, end] : q < 0.85 ? [['prowl', 0.45], end] : [['threaten', 0.45], run, end];
   }
   // nothing of it moves but its eyes
   freeze(dt, P) { this.drive(dt, 0, 0, 16); this.square(dt, P, 3); const W = this.model.want; W.still = 1; W.lids = 1.3; W.brows = 0.8; }
@@ -174,9 +175,9 @@ export class Stillclaw {
   }
   chances(P) {
     const n = this.salt.standing.length, d = hypot(P.x - this.at.x, P.z - this.at.z), run = this.runway(P), C = {};
-    C.set = (n > 4 ? 0.3 : 1) * (d > 1.4 ? 0.5 : 1); C.flick = this.flickable(P) ? (d > 1.05 ? 1.5 : 0.8) : 0; C.sidle = run < 0.55 ? 0 : n > 4 ? 6 : (0.4 + 0.3 * n) * (this.since.sidle > 4 ? 3 : 1); C.growl = n > 2 ? 0.4 + 0.2 * n : 0;
-    if (this.part > 1) { C.gate = (n > 4 ? 0.3 : 1) * (d < 1.25 ? 1.1 : 0.4); C.over = run < 0.35 ? 0 : 0.8; C.leap = [0, 0.9, 1.3][this.part - 1] * (this.since.leap > 3 ? 2 : 1); }
-    if (this.part > 2) C.offer = this.since.offer === undefined ? 4 : this.since.offer > 3 ? 1.6 : 0;
+    C.set = (n > 4 ? 0.3 : 1) * (d > 1.4 ? 0.5 : 1) * (this.part > 2 ? 1.8 : 1); C.flick = this.flickable(P) ? (d > 1.05 ? 1.5 : 0.8) : 0; C.sidle = run < 0.55 ? 0 : n > 4 ? 6 : (0.4 + 0.3 * n) * (this.since.sidle > 4 ? 3 : 1); C.growl = n > 2 ? 0.4 + 0.2 * n : 0;
+    if (this.part > 1) { C.gate = (n > 4 ? 0.3 : 1) * (d < 1.25 ? 1.1 : 0.4); C.over = run < 0.35 ? 0 : 1; C.leap = [0, 0.9, 1][this.part - 1] * (this.since.leap > 3 ? 2 : 1); }
+    if (this.part > 2) C.offer = this.since.offer === undefined ? 4 : this.since.offer > 3 ? 1 : 0;
     const [a, b] = this.lately; if (a) C[a] = 0; if (b) C[b] *= 0.5; if (AFTER[a]) C[AFTER[a]] = 0; return C;
   }
   pick(P) {
