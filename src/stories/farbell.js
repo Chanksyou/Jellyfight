@@ -88,6 +88,20 @@ for (const [part, name, all] of [[1, 'duel', { skip: [0.4, 1.0], drop: [0.5, 1.2
   return ok(!bad.length, { bad, ...out });
 });
 
+fbStory('stands-over-you-in-the-duel', 'In the first two parts it is `look big` times its own size, from the walk in to the last of them, and in a second fight too: across the Well from the jelly it stands taller on the screen than the jelly does, and what is hit is its bell. Among the pale ones it is their size, and once its reflection stands it is its own.', () => {
+  const out = {}, { player, APT } = G(), big = SK().look.big, V = player.position.constructor, seen = (p, h) => { const a = new V().copy(p).project(APT.camera), b = new V().copy(p).setY(p.y + h).project(APT.camera); return b.y - a.y; };
+  let B = null, fine = big > 1; for (const go of ['first', 'second']) {
+    B = bellFight(); const M = B.model; B.pick = () => 'rest'; B.goOn(); at(B, 0.42, 0.95); holdJelly(); step(120); const top = B.pos.y + B.r - B.y0, wide = B.r / M.size;
+    const o = out[go] = { big: r3(M.now.big), taller: r3(seen(B.at, top) / seen(player.position, M.unit0)), off: r3(B.pos.distanceTo(M.mid) / M.size), wide: r3(wide) }; fine &&= abs(o.big - big) < 0.01 && o.taller > 1.2 && o.off < 0.2 && wide > 0.25 && wide < 0.3;
+  }
+  B = bellFight({ part: 2 }); startBell('among', { B, part: 2 }); step(120); out.among = r3(B.model.size / B.model.unit0); B = bellFight({ part: 3 }); out.last = r3(B.model.want.big); return ok(fine && abs(out.among - 1) < 0.02 && out.last === 1, out);
+});
+
+fbStory('leaves-the-gap-in-the-rank-clear', 'It is wider than a place in the line, so it never walks next to the empty one, nor next to one the jelly\'s own holds open.', () => {
+  const B = bellFight({ part: 2 }), next = [], places = []; for (let i = 0; i < 12; i++) { for (const s of B.selves.list) s.to = s.side = 0; if (i % 2) B.sideWith(B.up[i], 1); startBell('rank', { B, part: 2, x: sin(i) * 0.9, z: cos(i) * 0.9 }); step(2); const { places: p, gap } = B.A, own = p.findIndex((q) => q?.boss); places.push(own); if (own < 0 || abs(own - gap) < 2 || p[own - 1]?.holds || p[own + 1]?.holds) next.push(i); }
+  return ok(!next.length, { next, places });
+});
+
 fbStory('mirrors-you', 'Between two attacks it is the jelly in a mirror: across the Well from it, on the move when it moves, still when it is still, and off the ground when it is.', () => {
   const B = bellFight(), P = at(B, 1.0, 0.2); B.pick = () => 'rest'; B.goOn(); const { player } = G(); player.update = () => {}; step(90); const out = { across: r3(hypot(B.at.x + P.x, B.at.z + P.z)) }, was = B.at.clone(); step(40); out.still = r3(B.at.distanceTo(was));
   let far = 0; step(120, (i) => { const a = 0.2 + i * 0.006; P.set(sin(a + 1.2) * 1.0, B.y0, cos(a + 1.2) * 1.0); if (i > 40) far = max(far, hypot(B.at.x + P.x, B.at.z + P.z)); }); out.behind = r3(far); P.y = B.y0 + 0.15; step(20); out.up = r3(B.at.y - B.y0); P.y = B.y0; step(30); out.down = r3(B.at.y - B.y0); delete player.update;
@@ -97,7 +111,7 @@ fbStory('mirrors-you', 'Between two attacks it is the jelly in a mirror: across 
 fbStory('meets-you-over-the-light', 'Jump over the Well and it jumps too. They meet over the light; it drops, and lies Stunned for 2 s, where every hit does more. It works only off the ground, and not again at once.', () => {
   const B = bellFight(), out = {}; B.pick = () => 'rest'; at(B, 0, 0.8); holdJelly(); B.goOn(); step(40); at(B, 0.05, 0.1); holdJelly(); step(30); out.walking = B.state; const P = at(B, 0.05, 0.1, 0.14); step(3); out.jumping = B.state; let near = 9, open = 0; const met = record('coast_farbell_met');
   through(B, 60 * 5, () => { near = min(near, B.at.distanceTo(P)); open += B.open / 60; if (B.open && !out.more) { const hp = B.hp; B.damage(10); out.more = r3((hp - B.hp) / 10); } }); out.near = r3(near); out.open = r3(open); out.met = met.length; step(20); out.again = B.state;
-  return ok(out.walking === 'rest' && out.jumping === 'meet' && near < 0.12 && abs(open - SK().meet.stun) < 0.15 && out.more > 1.4 && out.met === 1 && out.again === 'rest', out);
+  return ok(out.walking === 'rest' && out.jumping === 'meet' && near < 0.045 + 0.075 * SK().look.big && abs(open - SK().meet.stun) < 0.15 && out.more > 1.4 && out.met === 1 && out.again === 'rest', out);
 });
 
 // what the arms are at the moment: how many, how much of them, and where each point of them is
