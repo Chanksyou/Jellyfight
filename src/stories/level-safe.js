@@ -6,7 +6,7 @@ const setup = () => { setupFight({ hurt: true, levels: true, bubbles: false, las
 const pick = () => { for (let i = 0; i < 300 && G().run.choosingCard; i++) { document.querySelector('.jf-modal .jf-card')?.click(); step(1); } };   // (the first taps stop the spin)
 const hurts = (drain = false) => { const { run } = G(), was = run.health; bus.emit('damage_taken', { targetId: PLAYER, amount: 1, source: 'story', drain }); return run.health < was; };
 const openCards = (n) => { G().run.pendingLevels = n; step(1); };
-const played = () => step(120, () => !G().menus.open);
+const played = () => { const { run } = G(); run.stats.dodge = run.stats.shield = 0; step(120, () => !G().menus.open); };   // (whichever cards came first, none of them takes a hit for it)
 
 story('level-safe/nothing-hurts-for-a-second-after-the-last-pick', {
   about: 'Two level-ups owed: the safe second starts as the fight moves again after the last pick. A hit, a touch and a drain (acid) all miss, a shell shows it, and both hurt again once it ends.',
