@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1288 gives "Again, Little Light" its own scene behind the death screen: the jelly's light goes out in still black water, under the night of the land it died in, with the Elderbell's light far off and mirrored in the water. Escape the Apartment keeps its cracked dry ground. No piece of the story is earned by dying any more: Seven lights is for beating the Tanglecrown, Crumbs for reaching the Sourmere, The ferry for beating the Wrackhound and Tired for beating the Stillclaw. Pieces already found stay found.
+
 v1287 lets a brand-new player's first Play choose between Escape the Apartment and Again, Little Light, with the first-run tips in both; Try again on the end screen now goes back to the title, where you pick a jelly and a world again (its separate Main menu button is gone, as it did the same).
 
 v1286 makes "Again, Little Light" remember every death. The death screen speaks in this world's own words, with one line from the Elderbell. All four Bosses now hold your own dead, in your jellies' colors: the Tanglecrown's seven lights, the Underbell's Kept, the three the Stillclaw wears (each with its own type's attack where it has one) and the Farbell's crowd. When the Tanglecrown is stuck or dazed, one light can be freed: touch it and it swims with you and takes the next hit. How you left them decides whose side they take against the Farbell. A new Pieces page (Trophies) collects eight pictures of the story, each earned by a deed. Each land opens on a card of its own that wakes with one tap, which also turns the sound on for iPhone and brings back full screen on Android.
