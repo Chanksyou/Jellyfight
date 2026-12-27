@@ -19,7 +19,9 @@ import { Creator } from './creator.js';
 import { MainMenu } from './main-menu.js';
 import { ADORNMENTS } from './words.js';
 import { Hud, inPoly } from './hud.js';
-import { APARTMENT, LIGHT_OPEN, STAGES, clockText, nav, currentStage, carried, forgetRun, forgetWild, goOn, goToAct, goToWorld, keptRun, keptWild, pageWorld, pendingAction, peekAction, stageOf, wildAct } from './stages.js';
+import { the } from './world-words.js';
+import { piecesOpen, showPieces } from './pieces.js';
+import { APARTMENT, LIGHT_OPEN, STAGES, WORLDS, clockText, nav, currentStage, carried, forgetRun, forgetWild, goOn, goToAct, goToWorld, keptRun, keptWild, pageWorld, pendingAction, peekAction, stageOf, wildAct } from './stages.js';
 import { prepareApartment, addStageWalls, Traversal, meshesNamed } from './traversal.js';
 import { updateForceFields } from './forcefield.js';
 import { addBathroomDetails } from './bathroom.js';
@@ -87,6 +89,7 @@ import { visit } from './visit.js';
 import { Ambient, AMBIENT, FIRM } from './ambient.js';
 import { readMist, setMist, updateMist } from './mist.js';
 import { TouchControls, IS_TOUCH, canGoFull, goFull } from './touch.js';
+import { placeCard } from './place-card.js';
 import { MenuCursor } from './menu-cursor.js';
 import { TeachCard } from './teach-card.js';
 import { WarmLater } from './warm-later.js';
@@ -374,7 +377,7 @@ ui.innerHTML = `
 ${devSheetHtml(icon)}
 <section class="ui-sheet menu-fresh" role="dialog" aria-modal="true" aria-label="Start a new run?" hidden>
   <div class="ui-header"><h2>Start a new run?</h2><button class="ui-btn ui-btn--icon" data-act="sheet-close" aria-label="Close">${icon('close')}</button></div>
-  <p class="ui-text">Your <span class="fresh-act"></span> run will be replaced. Everything you've unlocked is kept.</p>
+  <p class="ui-text">Your <span class="fresh-act"></span> will be replaced. Everything you've unlocked is kept.</p>
   <div class="row"><button class="ui-btn ui-btn--primary" data-act="fresh-keep">Keep playing</button><button class="ui-btn" data-act="fresh-go">Start fresh</button></div>
 </section>
 <section class="ui-sheet menu-credits" role="dialog" aria-modal="true" aria-label="Credits" hidden>
@@ -383,7 +386,7 @@ ${devSheetHtml(icon)}
 </section>
 <section class="ui-sheet menu-trophies" role="dialog" aria-modal="true" aria-label="Trophies" hidden>
   <div class="ui-header"><h2>Trophies</h2><button class="ui-btn ui-btn--icon" data-act="sheet-close" aria-label="Close">${icon('close')}</button></div>
-  <div class="trophy-btns"><button class="ui-btn" data-act="achievements">${icon('medal')}Achievements</button><button class="ui-btn" data-act="tridents" hidden>${icon('trident')}Tridents</button><button class="ui-btn" data-act="stubs" hidden>${icon('ticket')}Ticket stubs</button><button class="ui-btn" data-act="board">${icon('trophy')}Leaderboard</button></div>
+  <div class="trophy-btns"><button class="ui-btn" data-act="achievements">${icon('medal')}Achievements</button><button class="ui-btn" data-act="tridents" hidden>${icon('trident')}Tridents</button><button class="ui-btn" data-act="stubs" hidden>${icon('ticket')}Ticket stubs</button><button class="ui-btn" data-act="pieces" hidden>${icon('book')}Pieces</button><button class="ui-btn" data-act="board">${icon('trophy')}Leaderboard</button></div>
   <dl class="career" aria-label="Career totals" hidden></dl>
 </section></div>
 <div id="g-count" aria-hidden="true" hidden></div>
@@ -657,7 +660,7 @@ input.touchOnly = IS_TOUCH;
 // menu says so and offers Try again, or Drag to look (no capture: the camera turns while a mouse button is held)
 const lockMsg = overlay.querySelector('.lock-msg'), DRAG_KEY = 'jellyrun.dragLook', LOCK_WAIT_MS = 1000;
 let lockTry = 0, lockWait = 0;
-const lockRefused = (t) => { if (t === lockTry && !document.pointerLockElement && !overlay.hidden) lockMsg.hidden = false; };   // only the latest try's answer counts
+const lockRefused = (t) => { if (t === lockTry && !document.pointerLockElement && !overlay.hidden) { lockMsg.hidden = false; placeCard.close(); } };   // only the latest try's answer counts
 function lockPointer() {
   if (input.drag) return;
   const t = ++lockTry, canvas = renderer.domElement;
@@ -690,6 +693,7 @@ function play() {
 // in play (inPlay): a Back, a cancelled pick or a mouse lock that never came leaves it there to continue.
 let forgetOnPlay = false, freshGo = null;   // freshGo: what Start fresh begins, once the jelly and the world are picked
 function inPlay() {
+  placeCard.close();
   saveWarn.hidden = welcomeBack.hidden = true;
   if (!forgetOnPlay) return;
   forgetOnPlay = false;
@@ -705,7 +709,7 @@ function startRun(fresh = false) {
     const k = wild ? keptWild() : keptRun();
     if (!k || fresh) return false;
     freshGo = go; sheets.fresh.dataset.world = wild ? 'wild' : 'apartment';
-    sheets.fresh.querySelector('.fresh-act').textContent = `act ${k.act}`; openSheet('fresh');
+    sheets.fresh.querySelector('.fresh-act').textContent = wild ? `run in ${the(k.place)}` : `act ${k.act} run`; openSheet('fresh');
     return true;
   };
   if (!worldsOpen() && wildAct() < 2 && kept(!!JUNGLE)) return;
@@ -809,7 +813,7 @@ const upright = {
     if (this.matches === this.on) return;
     document.body.classList.toggle('upright', this.on = !this.on);
     visit.upright(this.on);
-    if (this.on) pause();
+    if (this.on) pause(); else placeCard.begin();   // (the new world's card, tapped while it was upright)
     this.arm();
   },
   arm() {   // (also at load: a phone that opens upright gets the line too)
@@ -1462,6 +1466,7 @@ function openSheet(name) {
   if (name === 'settings') { syncSettings(); showCloud(); }
   if (name === 'trophies') sheets.trophies.querySelector('[data-act="tridents"]').hidden = !Object.keys(depthRecords()).length;   // only once some jelly type's Deep End is open
   if (name === 'trophies') sheets.trophies.querySelector('[data-act="stubs"]').hidden = !Object.keys(ticketStubs()).length;   // only once the Encore has been beaten
+  if (name === 'trophies') sheets.trophies.querySelector('[data-act="pieces"]').hidden = !piecesOpen();   // only once the new world has been died in, or a piece found
   if (name === 'trophies') showCareer();
   sheets[name]?.querySelector('button')?.focus({ preventScroll: true });
 }
@@ -1579,6 +1584,7 @@ overlay.addEventListener('click', (e) => {
   else if (b.dataset.act === 'achievements') { openSheet(null); overlay.hidden = true; run.showAchievements(() => { overlay.hidden = false; }); }
   else if (b.dataset.act === 'tridents') { openSheet(null); overlay.hidden = true; run.showTridents(() => { overlay.hidden = false; }); }
   else if (b.dataset.act === 'stubs') { openSheet(null); overlay.hidden = true; run.showStubs(() => { overlay.hidden = false; }); }
+  else if (b.dataset.act === 'pieces') { openSheet(null); overlay.hidden = true; showPieces(menus, () => { overlay.hidden = false; }); }
   else if (b.dataset.act === 'book') { overlay.hidden = true; run.showBook(() => { overlay.hidden = false; }); }
 });
 // dev: every lamp (a phone's shared light slots) dark or lit again. The light count changes, so
@@ -1653,7 +1659,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Escape' && !scrim.hidden) { openSheet(null); return; }
   if (e.code === 'Escape') { openVersions(false); overlay.querySelector('.ver').blur(); }   // (a focused version shows its list too)
   if (e.code === 'Escape' && input.drag && scrim.hidden && overlay.hidden && run.phase !== 'dead' && run.phase !== 'won') pause();   // no capture to let go of: Escape pauses itself
-  if (e.code === 'KeyC' && state.mode === 'play' && !menus.open && !overlay.hidden) openCreator();
+  if (e.code === 'KeyC' && state.mode === 'play' && !menus.open && !overlay.hidden && !placeCard.on) openCreator();
   else if (e.code === 'Escape' && state.mode === 'creator') creator.cancel();
   if (e.code === 'KeyM') {
     if (soundLevel === 'off') hud.toast('Sound is Off in Settings');
@@ -1968,8 +1974,8 @@ const continuing = !!peekAction()?.continue && (!!carried() || !!peekAction().fr
 const titleEl = overlay.querySelector('h1');
 if (continuing) {
   overlay.classList.add('cont');
-  titleEl.textContent = JUNGLE ? stage.name : `Act ${stage.id} · ${clockText(stage.clock[0])}`;
-  overlay.querySelector('.cont-note').textContent = JUNGLE ? `Act ${wildAct()}` : stage.subtitle;
+  titleEl.textContent = JUNGLE ? WORLDS[wildAct() - 1].place : `Act ${stage.id} · ${clockText(stage.clock[0])}`;
+  overlay.querySelector('.cont-note').textContent = JUNGLE ? '' : stage.subtitle;
 }
 // a run kept from a closed tab (stages.js): the act 1 menu offers to pick it up at the act it reached
 const keptScore = (k) => ` · Score ${(+(k.carry.mid?.now.score ?? k.carry.score) || 0).toLocaleString()}`;
@@ -1980,7 +1986,7 @@ function showKept() {
   const k = wild && !(kept?.at > wild.at) ? wild : kept, btn = overlay.querySelector('.resume');
   btn.hidden = !k;
   btn.dataset.world = k && k === wild ? 'wild' : 'apartment';
-  if (k && k === wild) btn.innerHTML = `Continue act ${k.act}<small>${k.place} · Level ${k.carry.mid?.now.level ?? k.carry.level}${keptScore(k)}</small>`;
+  if (k && k === wild) btn.innerHTML = `Continue in ${the(k.place)}<small>Level ${k.carry.mid?.now.level ?? k.carry.level}${keptScore(k)}</small>`;
   else if (k) btn.innerHTML = `Continue act ${k.act}<small>${(k.act === 1 ? APARTMENT[0] : stageOf(k.act, k.scene)).subtitle} · Level ${k.carry.mid?.now.level ?? k.carry.level}${keptScore(k)}</small>`;
 }
 showKept();
@@ -1996,6 +2002,7 @@ function endContinue() {
 // The next act is ready. A phone starts by itself when it's full screen already (a tap while it loaded, boot.js) or can't
 // be; else the act waits for a tap, so it never plays between the browser's bars until a pause and Resume.
 function diveIn() {
+  if (placeCard.on) return placeCard.ready(() => startRun());   // the new world's own card has the tap (place-card.js)
   const go = () => { if (overlay.classList.contains('cont')) { play(); endContinue(); } };
   if (IS_TOUCH && !canGoFull()) return go();
   playBtn.textContent = IS_TOUCH ? 'Tap to dive in' : 'Click to dive in';

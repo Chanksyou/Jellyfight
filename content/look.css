@@ -752,6 +752,15 @@
   --worlds-sharpness: 1.5;     /* the most picture pixels per screen pixel (each way) */
   --worlds-sway: 0.05;         /* how far the eye drifts and follows the mouse (0: still) */
   --worlds-dive: 0.8;          /* seconds a picked card takes to open over the screen */
+  /* the pieces page (src/pieces.js) */
+  --piece-dark: #061013;  --piece-line: #7fa9a055;  --piece-light: #9be3d4;
+  /* the card of each place of the new world while it loads (src/place-card.js): the sky overhead and by the horizon, the ground there, the far and
+     near silhouettes, the place's one light, and its words. All dark: the light is the only thing that is not */
+  --place-night: #04090c;        /* before the card is in */
+  --place-jungle-high: #02090b;  --place-jungle-low: #12363a;  --place-jungle-floor: #0a2023;  --place-jungle-far: #07181b;  --place-jungle-near: #020708;  --place-jungle-glow: #3f9c8c;  --place-jungle-name: #dcf5ee;
+  --place-mire-high: #070d0e;  --place-mire-low: #38423a;  --place-mire-floor: #1c2420;  --place-mire-far: #161c19;  --place-mire-near: #050706;  --place-mire-glow: #c9c59a;  --place-mire-name: #ecead4;
+  --place-shore-high: #0a1026;  --place-shore-low: #3d4d6c;  --place-shore-floor: #232d44;  --place-shore-far: #1a2236;  --place-shore-near: #070a14;  --place-shore-glow: #c4d2e6;  --place-shore-name: #e6ecf6;
+  --place-coast-high: #0b1130;  --place-coast-low: #5a4d6c;  --place-coast-floor: #1f2b4a;  --place-coast-far: #1c2140;  --place-coast-near: #080a18;  --place-coast-glow: #dc977f;  --place-coast-name: #f8e6dc;
   --pick-squeeze: 0.08;        /* seconds the Play button squeezes before the run starts (the start waits this long) */
   --pick-aura-fps: 30;         /* frames a second the elements round the jellies on the cards draw at */
   --pick-aura-strength: 1;     /* how bright those elements are (0 hides them) */
@@ -1222,6 +1231,7 @@
   --tanglecrown-sap: #ff4a14;    --tanglecrown-eye: #ffb21f;     --tanglecrown-fig: #5a2338;    --tanglecrown-pod: #b8935c;   --tanglecrown-horn: #5d4a38;
   --tanglecrown-leaf: #4a1a2c;   --tanglecrown-leaf-edge: #8e2f22;  --tanglecrown-flesh: #a8343a;
   --tanglecrown-soul: #9fe8ff;   --tanglecrown-raw: #9c2413;     --tanglecrown-husk: #c7b492;
+  --tanglecrown-light-size: 0.1;  --tanglecrown-light-loose: 0.064;  --tanglecrown-light-glow: 1;   /* those lights: how long each is caught in its side (m), and swimming with the jelly; how lit they are asleep */
   --tanglecrown-bits: #4a3826 #2a1e14 #ff3a12;  --tanglecrown-pod-bits: #a48c66 #6b5a44;  --tanglecrown-husk-bits: #b7a684 #6b5a44;   /* what flies up when it strikes, when a pod bursts, when it sheds */
   --tanglecrown-dust: #a08a6c;   --tanglecrown-scar: #1a120c;   /* the soil thrown up, and the mark it leaves */
   --tanglecrown-strike-shake: 0.18;  --tanglecrown-coil-shake: 0.12;  --tanglecrown-whip-shake: 0.1;  --tanglecrown-slam-shake: 0.22;  --tanglecrown-shed-shake: 0.15;  --tanglecrown-grab-shake: 0.16;
@@ -1296,7 +1306,7 @@
   --underbell-ash: #7d7389;      --underbell-mauve: #7e4a7c;   --underbell-pale: #b7a3c6;    --underbell-deep: #2b1636;     --underbell-sick: #8a2be2;
   --underbell-mud-a: #14100d;    --underbell-mud-b: #4a3a2c;   --underbell-mud-bits: #2a211a #4a3a2c #14100d;   --underbell-bits: #b9a3c9 #5d3d6b #7fe0d0;   /* mud, dark to light; what flies up as she tears loose, and where she strikes */
   --underbell-mist: #8d7a9c;     --underbell-mote: #a9e4dc;    /* the mist she throws up; the motes on the water she breathes, which show the way it goes */
-  --underbell-kept: #c9d6f2;     --underbell-kept-glow: 1.7;   /* the pale jellies she keeps */
+  --underbell-kept: #c9d6f2;     --underbell-kept-glow: 1.7;   /* the pale jellies she keeps */  --underbell-kept-own: 0.9;   /* and how far those that are the player's own dead take their own colours (0..1) */
   --underbell-dark: 0.62;        /* how much of the sky goes out under her bell (0 none, 1 all) */
   --underbell-camera-distance-1: 0.95;  --underbell-camera-tilt-1: 0.75;  --underbell-camera-ahead-1: 0.25;   /* the camera in each part: on her, under her, inside her */
   --underbell-camera-distance-2: 1.3;   --underbell-camera-tilt-2: 0.42;  --underbell-camera-ahead-2: 0.42;
@@ -1320,7 +1330,7 @@
   --stillclaw-salt-pale: #e4edf5;  --stillclaw-salt-deep: #3f6687;  --stillclaw-salt-rim: #a9cfe8;  --stillclaw-salt-hot: #ffb000;
   --stillclaw-set-shake: 0.22;  --stillclaw-flick-shake: 0.1;  --stillclaw-sidle-shake: 0.14;  --stillclaw-smash-shake: 0.16;  --stillclaw-burst-shake: 0.12;  --stillclaw-step-shake: 0.08;  --stillclaw-offer-shake: 0.34;
   /* the dead jellies it wears (src/stillclaw-worn*.js): the salt on them, their skin and how bright it is; each one's light. No gold among them, which is the crab's Warnings: Lightning is violet */
-  --stillclaw-worn-salt: #cfd8e2;  --stillclaw-worn-pale: #aebbd0;  --stillclaw-worn-glow: 0.85;  --stillclaw-worn-size: 1.7;
+  --stillclaw-worn-salt: #cfd8e2;  --stillclaw-worn-pale: #aebbd0;  --stillclaw-worn-glow: 0.85;  --stillclaw-worn-size: 1.7;  --stillclaw-worn-own: 0.8;   /* (own: how far those that are the player's own dead take their own colours, 0..1; the light in them stays their attack's) */
   --stillclaw-worn-wind: #bff0e0;  --stillclaw-worn-lightning: #b8a4ff;  --stillclaw-worn-fire: #ff6428;  --stillclaw-worn-ice: #62c6ff; --stillclaw-worn-ice-white: #cfe2ea;  --stillclaw-worn-poison: #6fe05a;  --stillclaw-worn-prism: #ffa8ea;
 
   /* --- the Paleshore (?shore=1, src/shore.js), the salt after the bog. As above: a `--shore-…` value stands in for the `--jungle-…` one of the
@@ -1544,7 +1554,7 @@
   --farbell-day-low: #93c2dc;  --farbell-day-high: #2c70b4;  --farbell-day-far: #7fb2d2;  --farbell-day-rose: #f2ab92;  --farbell-day-gold: #ffcf90;  --farbell-day-belt: #9dc0da;
   --farbell-day-sky: #9dbfda;  --farbell-day-under: #6f6e6a;  --farbell-day-light: #ffdcae;  --farbell-day-pale: #eafcf6;
   --farbell-home-eye: 0.62 0.2 0.86 0.27;  --farbell-home-under: #175c70;   /* the jelly's way out (farbell-home.js): how far behind it the camera is and how high over it (m), as it sets off and out at sea; what the screen fills with as it goes under */
-  --farbell-pale: #b4c0d4;       --farbell-selves: 1.7 0.5 0.9 0.9;  --farbell-selves-size: 1.55;   /* the past selves; how bright, how solid, the light of whose they are, that light in the hollows of their eyes; how many times the size of the jelly */
+  --farbell-pale: #b4c0d4;       --farbell-selves: 1.7 0.5 0.9 0.9;  --farbell-selves-size: 1.55;  --farbell-selves-own: 0.12 0.55 0.9;   /* the past selves; how bright, how solid, the light of whose they are, that light in the hollows of their eyes; how many times the size of the jelly; how far the player's own dead take their own colours, 0..1: the bell of one that has no side, its arms (the bell's light says whose side it is on: keep that one low), and all of it once it is free */
   /* its great arms (farbell-arms.js), which have the great one's colors: the light on them, the dawn on their rims, the ember in them, how much they glisten; the water they break */
   --farbell-arm-look: 1 1 1 1;  --farbell-arm-water: #587482;
   /* the sea gone out, for its fight (farbell-tide.js) */

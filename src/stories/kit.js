@@ -7,6 +7,7 @@ import { CONTENT, withBadNight } from '../content.js';
 import { PUFF, SPREAD } from '../spray.js';
 import { BASE_STATS, xpToNext } from '../stats.js';
 import { FirstRun, PLAYED_KEY, TAUGHT_KEY } from '../first-run.js';
+import { DEATHS_KEY } from '../deaths.js';
 import { SEEN_JELLIES_KEY, TYPE_PICK } from '../jelly-types.js';
 import { BEST_KEY } from '../leaderboard.js';
 import { FEATS_KEY, PEARLS_KEY } from '../cosmetics.js';
@@ -106,6 +107,12 @@ export function fresh({ waves = false, treasures = false, hurt = false, levels =
   enemies.clear();
   if (!elites) run.elites.clear();
   else run.elites.start(run.stage.elites);
+}
+// play() as someone who has died like this before, newest first: a list of [jelly type, bell's colour, arms' colour, { by, place }] (deaths.js). The real memory is put back after
+export function withDead(list, play) {
+  const was = localStorage.getItem(DEATHS_KEY);
+  localStorage.setItem(DEATHS_KEY, JSON.stringify({ n: list.length, last: list.map(([jelly, color, accent, more], i) => ({ t: 1000 - i, place: 'jungle', by: null, jelly, look: { color, accent }, ...more })) }));
+  try { return play(); } finally { if (was === null) localStorage.removeItem(DEATHS_KEY); else localStorage.setItem(DEATHS_KEY, was); }
 }
 // put the jelly somewhere (feet on the ground below) and face the camera along yaw
 export function tp(x, y, z, yaw) {

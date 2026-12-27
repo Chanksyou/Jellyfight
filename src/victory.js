@@ -78,7 +78,7 @@ export class Victory {
     const t = R.t, treasures = [...R.owned].reduce((n, id) => n + R.owned.count(id), 0);
     const nums = [[`${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`, 'Time'], [R.level, 'Level'], [R.kills.toLocaleString(), 'Bugs'], [treasures, 'Treasures']];
     this.el.innerHTML = `<style>${CSS}</style>
-    <section class="ui-panel jf-win ui-pop" aria-label="Run won"><h1>${icon('trophy')} You won!</h1><p>${esc(S.won || 'The apartment is yours.')}</p>
+    <section class="ui-panel jf-win ui-pop" aria-label="Run won"><h1>${icon('trophy')} ${R.say.won}</h1><p>${esc(S.won || 'The apartment is yours.')}</p>
       <div class="jf-win-nums">${nums.map(([v, label]) => `<span class="ui-tile"><b>${v}</b>${label}</span>`).join('')}</div>
       <button type="button" class="ui-btn ui-btn--primary ui-enter" hidden>Continue</button></section>`;
     this.button = this.el.querySelector('button');

@@ -15,6 +15,7 @@
 // scores and Achievements are still checked on their own (the run log), so a cloud save can't forge
 // more than editing this browser's storage already could.
 import { moves, BACKUP_KEY, PICK_KEY, progressCode } from './move-progress.js';
+import { joinDeaths } from './deaths.js';
 
 export const CODE_KEY = 'jellyrun.cloud';   // travels in a Move progress code, so Safari and the home-screen app share one backup
 const API = 'api/cloud';
@@ -99,6 +100,7 @@ function joinKey(k, a, b, cost) {
     }
     return JSON.stringify(o);
   }
+  if (k === 'jellyrun.deaths' && isObj(x) && isObj(y)) return JSON.stringify(joinDeaths(x, y));
   if ((k === 'jellyrun.act1deaths' || k === 'jellyrun.homes') && typeof x === 'number' && typeof y === 'number') return String(Math.max(x, y));
   if (isObj(x) && isObj(y) || Array.isArray(x) && Array.isArray(y)) return JSON.stringify(joinValue(x, y));   // Treasure book, Achievements, feats
   return a;

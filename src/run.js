@@ -29,6 +29,9 @@ import { Wake } from './wake.js';
 import { Turrets } from './turrets.js';
 import { EvolutionReveal } from './evolution-reveal.js';
 import { Victory } from './victory.js';
+import { the, wordsOf } from './world-words.js';
+import { lineFor, reach, remember } from './deaths.js';
+import { settlePieces, showPieces } from './pieces.js';
 import { DriedOut } from './dried-out.js';
 import { Sunrise } from './sunrise.js';
 import { ConcertDressing } from './concert-dressing.js';
@@ -565,6 +568,7 @@ export class Run {
     // where this act stood when the page went (its level, Treasures, stats as they were then)
     const C = M ? { ...this.carry, ...M.now } : this.carry;
     this.challenges = newChallenges(this.act, C?.challenges);
+    this.selves = [...(C?.selves || [])];   // how each past self was left in the Boss fights so far, this run: 'whole', 'used' or 'broken' (a new world's Boss says, `leaves`; the Farbell reads it)
     this.challenges.light = !!this.wild;
     if (balanceChanges().length || Object.keys(loadLayout(s.id)).length) this.disqualifyChallenges();
     this.newAchievements = [];
@@ -626,6 +630,7 @@ export class Run {
     this.logResumed = !!M;
     this.keepT = 1;
     if (devSession()) this.devRun();  // a tab with the dev tools unlocked never plays a run that counts
+    if (this.wild && !this.dev) reach(pageWorld());   // (deaths.js)
     this.refreshHud();
   }
 
@@ -661,6 +666,7 @@ export class Run {
   // ({ id, subtitle }), if there is one
   get wild() { return this.stage.test ? wildAct() : 0; }
   get act() { return this.wild || this.stage.id; }
+  get say() { return wordsOf(this.wild); }   // its words at the run's turns (world-words.js)
   get nextAct() { const w = this.wild && WORLDS[this.wild]; return this.wild ? w && { id: this.wild + 1, subtitle: w.place, world: w.id } : STAGES[this.stage.id]; }
   // where the act stands now (keepProgress, throughStageDoor), as resumeAct reads it back
   progress() {
@@ -856,7 +862,7 @@ export class Run {
       // a returning player's run opens with 1 of 3 Attack upgrades from the jelly's pool (not a first run, a dev run or a later act)
       if (!this.carry && (!this.dev || (this.stage.test && !this.duel)) && !this.firstRun.active) this.pickUpgrade(null, () => this.resume());
       if (this.opened && this.ui.open) this.ui._arm = 0.4;   // (a second tap to hurry the opening takes no card)
-      const hint = !this.carry && this.firstRun.startHint;   // a first run opens with how it's played (first-run.js)
+      const hint = !this.carry && this.firstRun.active && this.say.start;   // a first run opens with four short sentences, then how it's played (first-run.js)
       if (hint && !this.opened && !document.body.classList.contains('calm')) { this.tpc.introSeconds = LOOK.num('intro-camera-seconds', 2); this.tpc.startIntro(); }   // the room first, then the usual view (Reduce effects, or an opening that showed it: none)
       if (hint) { this.hint = hint; this.hintT = 5; this.hintAfter = this.firstRun.playHint; }   // the opening, then how it's played
     }
@@ -1630,7 +1636,7 @@ export class Run {
       this.player.avatar?.root.scale.setScalar(0.45 * drawScale());
       const P = this.player.position;
       this.fx.ring(P.clone().setY(P.y + 0.004), this.friendly, 0.1, 0.8);
-      this.hud.toast(`Back to a polyp… you bloom again in ${R.time} s.`, 2400);
+      this.hud.toast(this.say.reborn(R.time), 2400);
       return;
     }
     // treasure-save (Dead Man's Hoard): once an act, a Treasure you own (never a Legendary) is given up to hold on
@@ -2380,7 +2386,7 @@ export class Run {
     if (!next) this.upgradeOnOffer = left.map((u) => u.id);   // the run's first: owed if the page goes before it's taken
     sfx.treasure();
     this.logOffer('upgrade', left);
-    this.ui.choose('An Attack upgrade', next ? `Choose how your attack grows for act ${next.id}.` : 'Choose how your attack grows to start the run.', left, (u) => {
+    this.ui.choose('An Attack upgrade', next ? this.say.grow(next) : 'Choose how your attack grows to start the run.', left, (u) => {
       const before = this.S.health;
       this.pickedOffer(u.id);
       this.upgrades.push(u.id);
@@ -2813,7 +2819,7 @@ export class Run {
         this.tpc.snapTo(P.position);
         this.tpc.yaw = -Math.PI / 2 + Math.PI;
       }
-      this.boss = makeBoss(B, this.scene, this.enemies, this.fx, this.world, { arena: this.arena, song: this.song, toughness: this.stage.toughness, jelly: this.jelly });
+      this.boss = makeBoss(B, this.scene, this.enemies, this.fx, this.world, { arena: this.arena, song: this.song, toughness: this.stage.toughness, jelly: this.jelly, selves: this.selves });
       if (this.mods.badNight.includes(this.boss.def?.id)) {   // bad-night (a Pressure): its raised numbers, read fresh each attack
         this.boss.def = withBadNight(this.boss.def);
         if (this.boss.ghost) this.boss.ghost.def = this.boss.def;   // (the Great White One's illusion fights with the same numbers)
@@ -2845,6 +2851,7 @@ export class Run {
     bus.emit('moment', 'boss');
     this.collectAll = true;           // the boss's XP and its summons' all come to you
     this.bossWon = true;
+    this.selves.push(...(this.boss.leaves?.() || []));
     const first = this.found('bosses', this.stage.boss.kind, this.stage.boss.name);
     if (!this.dev) {
       this.earn(pearlsFor({ bosses: 1, firstBosses: first ? 1 : 0 }));
@@ -2910,7 +2917,7 @@ export class Run {
     this.bossXp();   // whatever XP hadn't reached you still counts
     this.hud.setBoss(null);
     if (document.pointerLockElement) document.exitPointerLock();
-    this.victory.begin(() => this.endRun(`${icon('trophy')} Run complete`, '', 'Play again', { parts: true }));
+    this.victory.begin(() => this.endRun(`${icon('trophy')} Run complete`, '', this.say.again, { parts: true }));
   }
 
   // what the last act's Boss beaten opens for good, once
@@ -2945,8 +2952,8 @@ export class Run {
     if (document.pointerLockElement) document.exitPointerLock();
     const next = this.nextAct;                    // the act after this one, if there is one
     // no separate evolution pick (they're in the Legendary pick), then an Attack upgrade
-    if (next) this.pickLegendary('A Legendary Treasure', `Choose a Treasure for act ${next.id}.`, () => { this.phase = 'won'; this.pickUpgrade(next, () => this.actComplete(next)); });
-    else { this.phase = 'won'; this.endRun(`${icon('trophy')} You won!`, this.stage.won || 'Your jelly is a full-grown Medusa, and the apartment is yours.', 'Play again', { parts: true }); }
+    if (next) this.pickLegendary(this.say.gift, this.say.giftSub(next), () => { this.phase = 'won'; this.pickUpgrade(next, () => this.actComplete(next)); });
+    else { this.phase = 'won'; this.endRun(`${icon('trophy')} You won!`, this.stage.won || 'Your jelly is a full-grown Medusa, and the apartment is yours.', this.say.again, { parts: true }); }
   }
 
   // Take an evolution: its effects join the run's, Health refills, and the metamorphosis plays; then: after it
@@ -2979,7 +2986,9 @@ export class Run {
     this.hud.setBoss(null);
     this.driedOut.begin();   // the jelly starts drying out at the hit; the panel still opens at 700 ms
     sfx.deathDry();
-    this.later(() => this.endRun('You dried out', 'Back to a polyp. Another run awaits.', 'Try again'), 700);
+    // the new world remembers it, and the Elderbell says its one line (deaths.js)
+    const nth = this.wild && !this.dev ? remember({ place: pageWorld(), by: this.killedBy?.unit, jelly: this.jelly, look: this.playerLook?.() }).n : 1;
+    this.later(() => this.endRun(this.say.died, this.wild ? `<i class="jf-said">“${lineFor(nth)}”</i>` : this.say.diedSub, 'Try again'), 700);
   }
 
   // ------------------------------------------------------------ score
@@ -3028,6 +3037,9 @@ export class Run {
     // the new world's looks its deeds put up for sale
     const forSale = opened().filter((k) => !this.openedBefore.includes(k)).map((k) => { const [key, id] = k.split(':'); return OPTIONS[key].find(([v]) => v === id)[1]; });
     // jelly types this run opened (jelly-types.js typeLock), named with the awards
+    // the pieces of the new world's story this run found (pieces.js)
+    const pieces = this.wild && !this.dev ? settlePieces() : [];
+    let unseen = pieces.length;   // till the page is opened
     const typeIds = openTypes().filter((id) => !this.typesBefore.includes(id)), types = typeIds.map((id) => CONTENT.jellies[id].name);
     let typed = B?.mine?.name || savedName();
     // a death: how close it came, your best, and the unlock you're nearest, to pull you into the next run
@@ -3070,11 +3082,12 @@ export class Run {
         ...(this.fightLine && won ? [['The Encore', this.fightLine]] : []),
         ...(this.dev ? [] : [[`${icon('pearl')} Pearls`, `${n(this.pearls, '+')} <small>· ${freeAccessory ? 'Free accessory' : n(banked, '', Math.max(0, banked - this.pearls)) + ' in all'}</small>`], ...firstClear]),
         ...(forSale.length ? [['New to buy', `<span class="jf-wrap">${forSale.slice(0, 3).join(', ')}${forSale.length > 3 ? ` <small>+${forSale.length - 3} more</small>` : ''}</span>`]] : []),
-        ...(killer ? [['Dried out by', `<b>${esc(killer)}</b>${one ? ` <small>· ${Math.round(100 * this.topLoss()[2])}% of the Health you lost</small>` : ''}`]] : []), ...(top ? [['Most damage', `<span class="jf-wrap">${top}</span>`]] : []), ...(dead && loss && !one ? [['Hurt most by', `<b>${loss}</b>`]] : []),
+        ...(killer ? [[this.say.by, `<b>${esc(killer)}</b>${one ? ` <small>· ${Math.round(100 * this.topLoss()[2])}% of the Health you lost</small>` : ''}`]] : []), ...(top ? [['Most damage', `<span class="jf-wrap">${top}</span>`]] : []), ...(dead && loss && !one ? [['Hurt most by', `<b>${loss}</b>`]] : []),
         ...pull, ...(parts ? this.scoreParts().filter(([, v]) => v).map(([k, v]) => [k, n(v, '+')]) : []), ...(deep ? [[`Depth ${deep}`, `×${depthBonus(deep)}`]] : []), ...finds];
       const jellyName = esc(CONTENT.jellies[this.jelly]?.name || '');
       if (DW?.tridents.length) rows.unshift([`${tridentRise(DW.tridents)}Trident`, `<b>${DW.tridents.map((k) => TRIDENT_NAMES[k]).join(', ')}</b> <small>· ${jellyName}</small>`]);
       if (DW?.opened) rows.unshift([`<span style="color:var(--ui-mint)">${icon('trident')}</span> The Deep End`, `<b>open for ${jellyName}</b>`]);
+      if (pieces.length) rows.unshift([pieces.length > 1 ? 'Pieces found' : 'A piece found', `<b>${pieces.map((p) => esc(p.name)).join(', ')}</b>`]);
       if (earned.length || types.length) rows.unshift([`${icon('star')} Unlocked`, `<b>${[...types, ...earned.map((a) => a.name)].map(esc).join(', ')}</b>`]);
       if (this.newAchievements.length) rows.unshift([`${icon('medal')} Achievements earned`, this.newAchievements.map(a => esc(a.name)).join(', ')]);
       // only a score that makes the board's top 10 can be entered (leaderboard.js qualifies)
@@ -3101,11 +3114,12 @@ export class Run {
       if (!dead) buttons.push(tryAgain);
       if (B) buttons.push({ label: `${icon('trophy')} Leaderboard`, onClick: () => this.showBoard(() => { typed = B.mine?.name || typed; show(result); }, entry.jelly) });
       buttons.push({ label: `${icon('medal')} Achievements`, onClick: () => this.showAchievements(() => { typed = B?.mine?.name || savedName() || typed; show(result); }) });
+      if (this.wild) buttons.push({ label: unseen ? `See the new piece${unseen > 1 ? 's' : ''}` : 'Pieces', onClick: () => { this.endView = 'pieces'; unseen = 0; showPieces(this.ui, () => show(last), pieces.map((p) => p.id)); } });
       // Share: a picture of how the run ended, made on this tap only; if it fails, the screen comes back as it was
       if (!this.dev) buttons.push({ label: `${icon('share')} Share`, onClick: () => {
         if (this.sharing) return show(last);   // a second tap while the first is still being made
         this.sharing = true;
-        const card = { score: shown, time: this.t, won, jelly: CONTENT.jellies[this.jelly]?.name || '', line: won ? 'Survived until dawn' : killer ? `Dried out by ${killer}` : 'Dried out', face: null };
+        const card = { score: shown, time: this.t, won, jelly: CONTENT.jellies[this.jelly]?.name || '', title: won ? this.say.won : this.say.died, line: won ? this.say.survived : killer ? `${this.say.by} ${killer}` : this.say.diedOf, face: null };
         try { card.face = this.shareFace?.(this.playerLook?.() || {}) || null; } catch {}
         shareCard(card).catch(() => {}).finally(() => { this.sharing = false; if (this.endView === 'summary') show(last); });
       } });
@@ -3261,7 +3275,7 @@ export class Run {
       ...(this.wild ? { light: this.wildRun } : {}), score: this.score(), easy: this.easy, stats: this.stats, jelly: this.jelly, level: this.level, xp: this.xp, purse: this.purse,
       owned: [...this.owned].map((id) => [id, this.owned.count(id)]), grown: this.grown, growCount: this.growCount, growTotal: this.growTotal,
       chestsOpened: this.chestsOpened, saved: this.saved, reborn: this.reborn, evolved: this.evolved, upgrades: this.upgrades, newFinds: this.newFinds,
-      pearls: this.pearls, awardsBefore: this.awardsBefore, openedBefore: this.openedBefore, typesBefore: this.typesBefore, logId: this.logId, pressures: this.pressures, challenges: JSON.parse(JSON.stringify(this.challenges)),
+      selves: this.selves, pearls: this.pearls, awardsBefore: this.awardsBefore, openedBefore: this.openedBefore, typesBefore: this.typesBefore, logId: this.logId, pressures: this.pressures, challenges: JSON.parse(JSON.stringify(this.challenges)),
     };
   }
 
@@ -3322,9 +3336,9 @@ export class Run {
       if (!this.dev) keepRun(next.id, carry);
       goToAct(next.id, carry, { continue: true });
     };
-    this.ui.message(`${stamp()} Act ${this.act} complete`, `Next: ${next.subtitle}${next.clock ? `, ${clockText(next.clock[0])}` : ''}`,
+    this.ui.message(`${stamp()} ${this.say.done(this.act, WORLDS[this.wild - 1]?.place)}`, `Next: ${this.wild ? the(next.subtitle) : next.subtitle}${next.clock ? `, ${clockText(next.clock[0])}` : ''}`,
       [['Score so far', `<span class="jf-score">${counter(score, '', this.carry?.score || 0)}</span>`], ...this.scoreParts().filter(([, v]) => v).map(([k, v]) => [k, counter(v, '+')])],
-      [{ label: `On to act ${next.id} →`, go: true, onClick: go }], 'jf-end', this.scoreHint(this.scoreParts()));   // straight into it, no main menu
+      [{ label: this.say.onward(next), go: true, onClick: go }], 'jf-end', this.scoreHint(this.scoreParts()));   // straight into it, no main menu
     dressEnd(this.ui.modal, this);   // time, Level and bugs; the Treasures taken
     sfx.stamp();
   }

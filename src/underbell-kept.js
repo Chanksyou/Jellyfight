@@ -5,16 +5,23 @@
 //   call, back, stand, shown, rush, away   `n` of them on the last ways it swam; home again; waiting at the edge in the Held breath, the way each will come filling, then all at once; gone
 //   tick       moves them; true when one, or what it has burned, touches the jelly (`where`)
 //   soul       (when she is beaten) one of them, only a light now, going home along the great root
+//   dead       whose they are: the player's own dead (deaths.js `pastSelves`), in their own colours, pale; past them nobody's
 //
 // Drawing: two draws, all of them in one and their burning ways in the other, and no lamps.
 import * as THREE from 'three';
 import { LOOK } from './look.js';
+import { pastSelves } from './deaths.js';
+import { normalizeLook } from './character.js';
 import { blastHits, hostile } from './vfx.js';
 
 const { sin, cos, atan2, hypot, max, min, exp, PI } = Math, TAU = PI * 2;
-const MOST = 4, POINTS = 48, PAST = 300, STEP = 1 / 30;     // how many of them at once; points along a way; how many points of the jelly's own way are kept, and s between two
+export const MOST = 4;
+const POINTS = 48, PAST = 300, STEP = 1 / 30;     // (MOST: how many of them at once.) Points along a way; how many points of the jelly's own way are kept, and s between two
 const V = () => new THREE.Vector3(), _a = V(), _b = V();
 const smooth = (a, b, x) => { const t = max(0, min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+// the colours of a dead jelly of the player's (deaths.js): its bell's, and its arms' and rim's. As lights are made of (fx.js), or `lit`: as a shader wants them that turns them back at its end
+export const coloursOf = (d, lit) => { const L = normalizeLook(d.look), [skin, rim] = [L.color, L.accent].map((c) => new THREE.Color(c)); if (lit) for (const c of [skin, rim]) c.convertSRGBToLinear(); return { skin, rim }; };
 
 // one pale jelly, its middle at 0: a bell, eight threads under it, and two eyes on the side it swims toward (+z). aPart: 0 bell, 1 thread, 2 eye; how far down it
 export function jelly() {
@@ -30,19 +37,21 @@ export class Kept {
     this.scene = scene; this.boss = boss; this.land = mire.land.at; this.past = new Float32Array(PAST * 4); this.n = 0; this.owed = 0; this.where = V(); this.t = 0;
     this.color = new THREE.Color(hostile('underbell')); const pale = new THREE.Color(LOOK.color('underbell-kept', '#c9d6f2'));
     this.list = Array.from({ length: MOST }, (_, i) => ({ i, on: false, at: V(), yaw: 0, show: 0, hot: 0, way: new Float32Array(POINTS * 3), u: 0, state: '', t: 0, own: i * 2.1 }));
-    const g = jelly(); g.instanceCount = MOST; this.iAt = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 4), 4); this.iHow = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 4), 4); g.setAttribute('iAt', this.iAt); g.setAttribute('iHow', this.iHow);
+    const own = LOOK.num('underbell-kept-own', 0.9), each = (g, name, colour) => g.setAttribute(name, new THREE.InstancedBufferAttribute(Float32Array.from(this.list.flatMap((k) => (k.mine ? pale.clone().lerp(k.lit[colour], own) : pale).toArray())), 3));
+    const dead = pastSelves('underbell', 'mire', MOST); this.dead = dead.map((d) => coloursOf(d)); dead.forEach((d, i) => Object.assign(this.list[i], { mine: this.dead[i], lit: coloursOf(d, true) })); boss.model.lamps(this.dead);
+    const g = jelly(); g.instanceCount = MOST; each(g, 'iSkin', 'skin'); each(g, 'iRim', 'rim'); this.iAt = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 4), 4); this.iHow = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 4), 4); g.setAttribute('iAt', this.iAt); g.setAttribute('iHow', this.iHow);
     this.body = new THREE.Mesh(g, new THREE.ShaderMaterial({
       name: 'the Kept', transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-      uniforms: { uT: { value: 0 }, uPale: { value: pale }, uHot: { value: this.color }, uGlow: { value: LOOK.num('underbell-kept-glow', 0.9) } },
-      vertexShader: `#include <common>\n#include <logdepthbuf_pars_vertex>\nattribute vec2 aPart; attribute vec4 iAt, iHow; uniform float uT; varying vec3 vN, vEye; varying vec4 vHow; varying vec2 vPart;
+      uniforms: { uT: { value: 0 }, uHot: { value: this.color }, uGlow: { value: LOOK.num('underbell-kept-glow', 0.9) } },
+      vertexShader: `#include <common>\n#include <logdepthbuf_pars_vertex>\nattribute vec2 aPart; attribute vec3 iSkin, iRim; attribute vec4 iAt, iHow; uniform float uT; varying vec3 vN, vEye, vPale; varying vec4 vHow; varying vec2 vPart;
         void main() { float beat = sin(uT * 7.0 + iHow.z * 3.0), k = aPart.x < 1.5 ? 1.0 + 0.10 * beat * aPart.y : 1.0; vec3 p = position; p.xz *= mix(k, 0.92 + 0.08 * beat, step(0.5, aPart.x) * step(aPart.x, 1.5)); if (aPart.x > 0.5 && aPart.x < 1.5) { p.x += 0.010 * aPart.y * sin(uT * 5.0 + aPart.y * 3.0 + iHow.z * 5.0); p.z -= 0.034 * aPart.y * aPart.y * iHow.w; }
-          float c = cos(iAt.w), s = sin(iAt.w); mat3 r = mat3(c, 0.0, -s, 0.0, 1.0, 0.0, s, 0.0, c); vec3 at = r * p + iAt.xyz; vN = r * normal; vPart = aPart; vHow = iHow; vEye = cameraPosition - at; vec4 mvPosition = viewMatrix * vec4(at, 1.0); gl_Position = iHow.x > 0.01 ? projectionMatrix * mvPosition : vec4(2.0, 2.0, 2.0, 1.0);
+          float c = cos(iAt.w), s = sin(iAt.w); mat3 r = mat3(c, 0.0, -s, 0.0, 1.0, 0.0, s, 0.0, c); vec3 at = r * p + iAt.xyz; vN = r * normal; vPart = aPart; vHow = iHow; vPale = mix(iSkin, iRim, aPart.x < 0.5 ? smoothstep(0.7, 1.0, aPart.y) : 1.0); vEye = cameraPosition - at; vec4 mvPosition = viewMatrix * vec4(at, 1.0); gl_Position = iHow.x > 0.01 ? projectionMatrix * mvPosition : vec4(2.0, 2.0, 2.0, 1.0);
           #include <logdepthbuf_vertex>
         }`,
-      fragmentShader: `#include <common>\n#include <logdepthbuf_pars_fragment>\nuniform vec3 uPale, uHot; uniform float uGlow; varying vec3 vN, vEye; varying vec4 vHow; varying vec2 vPart;
+      fragmentShader: `#include <common>\n#include <logdepthbuf_pars_fragment>\nuniform vec3 uHot; uniform float uGlow; varying vec3 vN, vEye, vPale; varying vec4 vHow; varying vec2 vPart;
         void main() {
           #include <logdepthbuf_fragment>
-          vec3 e = normalize(vEye); float rim = 1.0 - abs(dot(normalize(vN), e)), a, show = vHow.x; vec3 tint = mix(uPale, uHot, 0.35 * vHow.y), c;
+          vec3 e = normalize(vEye); float rim = 1.0 - abs(dot(normalize(vN), e)), a, show = vHow.x; vec3 tint = mix(vPale, uHot, 0.35 * vHow.y), c;
           if (vPart.x < 0.5) { a = 0.20 + 0.65 * rim * rim + 0.25 * smoothstep(0.8, 1.0, vPart.y); c = tint * (0.16 + 0.95 * rim * rim + 0.35 * smoothstep(0.82, 1.0, vPart.y)); } else if (vPart.x < 1.5) { a = 0.55 * (1.0 - vPart.y); c = tint * 0.55 * (1.0 - vPart.y); } else { a = 0.92; c = mix(vec3(0.02, 0.015, 0.05), uHot * 1.3, vHow.y * smoothstep(0.9, 0.2, vPart.y)); }
           gl_FragColor = vec4(c * uGlow * show, 1.0);
           #include <tonemapping_fragment>
@@ -90,7 +99,7 @@ export class Kept {
   on_(k, u, out) { const f = max(0, min(1, u)) * (POINTS - 1), i = min(POINTS - 2, Math.floor(f)), g = f - i, W = k.way, o = i * 3; k.go = atan2(W[o + 3] - W[o], W[o + 5] - W[o + 2]); return out.set(W[o] + (W[o + 3] - W[o]) * g, W[o + 1] + (W[o + 4] - W[o + 1]) * g + 0.046, W[o + 2] + (W[o + 5] - W[o + 2]) * g); }
 
   call(n, S) {
-    this.wide = S.wide; const M = this.boss.model; for (let i = 0; i < n; i++) { const k = this.list[i]; this.recall(k, S.past, i * S.past * 0.8); const A = M.arms[(i * 3 + this.n) % M.arms.length]; A.point(15, k.from ||= V()); Object.assign(k, { on: true, state: 'fall', t: -i * S.apart, u: 0, a: 0, b: 0, burn: 0, show: 0, hot: 0, fill: 0 }); k.at.copy(k.from); this.on_(k, 0, _a); k.yaw = k.go; }
+    this.wide = S.wide; const M = this.boss.model; for (let i = 0; i < n; i++) { const k = this.list[i]; this.recall(k, S.past, i * S.past * 0.8); const A = M.arms[(i * 3 + (this.dead.length ? 0 : this.n)) % M.arms.length]; A.point(15, k.from ||= V()); Object.assign(k, { on: true, state: 'fall', t: -i * S.apart, u: 0, a: 0, b: 0, burn: 0, show: 0, hot: 0, fill: 0 }); k.at.copy(k.from); this.on_(k, 0, _a); k.yaw = k.go; }
     this.body.visible = this.ways.visible = true;
   }
   back() { for (const k of this.list) if (k.on && (k.state === 'swim' || k.state === 'wait')) k.home = true; }
@@ -123,14 +132,14 @@ export class Kept {
   write() { const A = this.iAt.array, H = this.iHow.array; for (const k of this.list) { const o = k.i * 4; A[o] = k.at.x; A[o + 1] = k.at.y; A[o + 2] = k.at.z; A[o + 3] = k.yaw; H[o] = k.on ? k.show : 0; H[o + 1] = k.hot; H[o + 2] = k.own; H[o + 3] = k.state === 'swim' || k.state === 'home' ? 1 : 0.15; } this.iAt.needsUpdate = this.iHow.needsUpdate = true; this.body.material.uniforms.uT.value = this.t; }
 
   // --- she is beaten: their lights go up out of her lamps and home along the great root; the last of all comes down by the jelly, and looks at it
-  soul(n) { const B = this.boss, A = B.model.arms[n * 3 % 8], s = { p: V(), t: 0, own: n * 1.7 % 1 }; A.point(13 + n % 3, s.p); this.stream.push(s); }
+  soul(n) { const B = this.boss, A = B.model.arms[(this.dead[n - 1] ? n - 1 : n) * 3 % 8], s = { p: V(), t: 0, own: n * 1.7 % 1, c: this.dead[n - 1]?.skin }; A.point(13 + n % 3, s.p); this.stream.push(s); }
   drift(dt, P, on) {
     const F = this.boss.fx, L = this.boss.model.roots[3].line, c = this.lightColor ||= new THREE.Color(LOOK.color('underbell-kept', '#c9d6f2')), n = L.x.length - 1; this.t += dt;
     for (let i = this.stream.length - 1; i >= 0; i--) {
       const s = this.stream[i]; s.t += dt; const u = max(0, s.t - 0.9) * 1.05, j = min(n, 4 + u / 0.055), q = Math.floor(j), g = j - q, x = L.x[q] + (L.x[min(n, q + 1)] - L.x[q]) * g, z = L.z[q] + (L.z[min(n, q + 1)] - L.z[q]) * g, k = 1 - exp(-2.4 * dt);
-      _a.set(x + 0.10 * sin(s.t * 2 + s.own * 9), this.land(x, z) + 0.26 + 0.10 * s.own + 0.03 * sin(s.t * 3 + s.own * 20), z + 0.10 * cos(s.t * 1.7 + s.own * 7)); if (s.t < 0.9) _a.copy(s.p).setY(s.p.y + 0.4); s.p.lerp(_a, k); F.glow.hold(s.p, c, 0.055, 0.9 * smooth(0, 0.3, s.t) * smooth(n, n - 12, j)); if (Math.random() < dt * 9) F.glow.emit(s.p, c, 0.014, 0.003, 0.9, 0.7, _b.set(0, -0.03, 0)); if (j >= n) this.stream.splice(i, 1);
+      _a.set(x + 0.10 * sin(s.t * 2 + s.own * 9), this.land(x, z) + 0.26 + 0.10 * s.own + 0.03 * sin(s.t * 3 + s.own * 20), z + 0.10 * cos(s.t * 1.7 + s.own * 7)); if (s.t < 0.9) _a.copy(s.p).setY(s.p.y + 0.4); s.p.lerp(_a, k); F.glow.hold(s.p, s.c || c, 0.055, 0.9 * smooth(0, 0.3, s.t) * smooth(n, n - 12, j)); if (Math.random() < dt * 9) F.glow.emit(s.p, s.c || c, 0.014, 0.003, 0.9, 0.7, _b.set(0, -0.03, 0)); if (j >= n) this.stream.splice(i, 1);
     }
-    if (on > 4.6) { const k = this.list[0]; if (!k.last) { k.last = true; Object.assign(k, { on: true, state: 'stand', show: 0, hot: 0, burn: 0, fill: 0, t: 0 }); k.at.set(P.x * 0.55, P.y + 0.42, P.z * 0.55); this.body.visible = true; } const a = atan2(P.z, P.x) + 0.42, r = hypot(P.x, P.z) - 0.02; _a.set(cos(a) * r, P.y + 0.055 + 0.006 * sin(this.t * 2.2), sin(a) * r); k.at.lerp(_a, 1 - exp(-1.5 * dt)); k.yaw = atan2(P.x - k.at.x, P.z - k.at.z); k.show = min(0.95, k.show + dt * 0.8) * (on > 8.2 ? smooth(9.4, 8.2, on) : 1); this.uWay[0].set(0, 0, 0, 0); F.glow.hold(k.at, c, 0.16, 0.16 * k.show); this.write(); }
+    if (on > 4.6) { const k = this.list[0]; if (!k.last) { k.last = true; Object.assign(k, { on: true, state: 'stand', show: 0, hot: 0, burn: 0, fill: 0, t: 0 }); k.at.set(P.x * 0.55, P.y + 0.42, P.z * 0.55); this.body.visible = true; } const a = atan2(P.z, P.x) + 0.42, r = hypot(P.x, P.z) - 0.02; _a.set(cos(a) * r, P.y + 0.055 + 0.006 * sin(this.t * 2.2), sin(a) * r); k.at.lerp(_a, 1 - exp(-1.5 * dt)); k.yaw = atan2(P.x - k.at.x, P.z - k.at.z); k.show = min(0.95, k.show + dt * 0.8) * (on > 8.2 ? smooth(9.4, 8.2, on) : 1); this.uWay[0].set(0, 0, 0, 0); F.glow.hold(k.at, k.mine?.skin || c, 0.16, 0.16 * k.show); this.write(); }
   }
   warm() { this.body.visible = this.ways.visible = true; }
   dispose() { for (const m of [this.body, this.ways]) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); } }

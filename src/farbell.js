@@ -13,6 +13,8 @@ import { Arms } from './farbell-arms.js';
 import { ATTACKS } from './farbell-attacks.js';
 import { Inner, LAST, REST3 } from './farbell-last.js';
 import { Selves } from './farbell-model.js';
+import { pastSelves } from './deaths.js';
+import { coloursOf } from './underbell-kept.js';
 import { Standing } from './farbell-sea.js';
 import { ARENA } from './farbell-tide.js';
 import { SlapRipples } from './shellwarden-ripples.js';
@@ -29,7 +31,7 @@ export const MOST = 14;                                            // the past s
 
 export class Farbell {
   static bugs = [];                                                // no bug goes near it
-  // ctx.selves: how each past self was left in the fights before this one, this run: 'whole', 'used' or 'broken' (nothing writes it yet; none is fine)
+  // ctx.selves: how each past self was left in the fights before this one, this run: 'whole', 'used' or 'broken' (run.js keeps what each Boss's `leaves` says; none is fine)
   constructor(scene, enemies, fx, B, world, ctx = {}) {
     Object.assign(this, { scene, enemies, fx, B, world, coast: B.coast, tide: B.tide, throws: ctx.jelly, record: ctx.selves || [] });
     this.kind = 'farbell'; this.music = null; this.def = CONTENT.bosses.farbell; this.hp = this.maxHp = this.def.hp; this.color = hostile('farbell'); this.y0 = B.tide.y;
@@ -173,9 +175,11 @@ export class Farbell {
   lie(dt, on, secs) { const M = this.model; this.at.y = max(this.y0, this.at.y - (0.4 + 3 * on) * dt); M.air = this.at.y > this.y0 + 0.01; M.want.stun = smooth(0, 0.12, on) * smooth(secs, secs - 0.3, on); M.want.lids = 0.4; this.open = on < secs; if (on > secs) this.next(); }
 
   // ---------------------------------------------------------------- the crowd
-  // the past selves, lying out on the sea floor till they are called. `side`: -1 its, 0 nobody's, 1 the jelly's
+  // the past selves, lying out on the sea floor till they are called. `side`: -1 its, 0 nobody's, 1 the jelly's.
+  // `own`: the colours of one that is the player's own dead (deaths.js `pastSelves`), which show while it has no side, and when it is `freed` (farbell-model.js)
   crowd() {
-    this.selves.list.forEach((s, i) => { const a = (i + 0.5) / MOST * PI * 2; Object.assign(s, { i, show: 0, down: 0, side: 0, to: 0, was: null, shoots: 0, hot: 0, wrong: 0, lean: 0, low: 0, out: false, home: a, go: null }); s.at.set(sin(a) * (ARENA + 0.22), this.y0, cos(a) * (ARENA + 0.22)); s.face = a + PI; });
+    this.selves.list.forEach((s, i) => { const a = (i + 0.5) / MOST * PI * 2; Object.assign(s, { i, show: 0, down: 0, side: 0, to: 0, was: null, shoots: 0, hot: 0, wrong: 0, lean: 0, low: 0, out: false, home: a, go: null, own: null, freed: 0 }); s.at.set(sin(a) * (ARENA + 0.22), this.y0, cos(a) * (ARENA + 0.22)); s.face = a + PI; });
+    pastSelves('farbell', 'coast', MOST).forEach((d, i) => { this.selves.list[(i * 5) % MOST].own = coloursOf(d, true); });
     this.record.slice(0, MOST).forEach((how, i) => { this.selves.list[(i * 5) % MOST].was = how; });
   }
   get up() { return this.selves.list.filter((s) => !s.out && s.show > 0.5); }

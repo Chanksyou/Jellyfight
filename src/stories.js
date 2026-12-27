@@ -97,6 +97,7 @@ import './stories/main-screen-modes-engine.js';
 import './stories/layout-editor.js';
 import './stories/main-menu.js';
 import './stories/world-pick.js';
+import './stories/deaths.js';
 import './stories/come-back.js';
 import './stories/payoff.js';
 import './stories/score.js';

@@ -3,7 +3,7 @@ import { PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
 import { PAN } from '../stillclaw-pan.js';
 import { POOL } from '../stillclaw-worn.js';
-import { builds, G, holdJelly, ok, record, shownWarnings, step, stillFight, stillHold, story, tp } from './kit.js';
+import { builds, G, holdJelly, ok, record, shownWarnings, step, stillFight, stillHold, story, tp, withDead } from './kit.js';
 
 const SK = () => CONTENT.bosses.stillclaw.skills, { sin, cos, hypot, abs, max, min, PI } = Math, r3 = (v) => +v.toFixed(3);
 const wornStory = (name, about, play, more = {}) => story('shore/stillclaw-worn-' + name, { about, shore: true, setup() {}, play, ...more });
@@ -149,4 +149,23 @@ wornStory('ice-burns-while-it-cuts', 'The ice\'s edges and cracks burn in the cr
   { const c = cut('ice'); step(1); W.stop(); step(40); out.stopped = cooled(c); }      // (it stops half way: what has run out goes cold too)
   G().GAME.render(); out.built = builds('what the worn jellies leave on the ground');
   return ok(out.built && out.run.length > 5 && out.run.every((k) => abs(k) < 1e-5) && out.soon > 0 && out.soon < 0.5 && out.cold > 0.999 && out.left > 2 && out.stopped > 0.999, out);
+});
+
+wornStory('are-your-last', "The three it wears are the player's own dead: the last to die, then those it killed, in their own colours. Each has the attack of the jelly it was; where the six have none like that, or an earlier one of the three has it already, it is dealt one, so no two are ever alike. The light it attacks with stays its attack's. With fewer deaths, or none, the rest are nobody's and all dealt.", () => {
+  const F = ['fire', '#20ff20', '#ff20ff'], I = ['ice', '#ff2020', '#ffe020'], N = ['normal', '#2060ff', '#ffffff'], out = {}, bad = [];
+  const one = (name, list, want) => withDead(list, () => {
+    const B = stillFight(), W = B.worn, L = W.looks; step(2); let same = 0, off = 0; const hues = new Set();
+    for (let i = 0; i < 60; i++) { const l = W.draw(); if (new Set(l).size !== 3 || l.some((n) => !POOL.includes(n))) same++; if (want.some((n, j) => n && l[j] !== n)) off++; want.forEach((n, j) => { if (!n) hues.add(l[j]); }); }
+    const r = out[name] = { three: W.three.join(), mine: W.jellies.filter((j) => j.own).length, same, off, dealt: hues.size, own: [0, 1, 2].map((i) => +L.skin.getW(i).toFixed(2)), tints: W.jellies.every((j, i) => abs(L.tint.getX(i) - j.color.r) < 0.01), skins: W.jellies.map((j) => (j.own ? '#' + j.own.skin.clone().convertLinearToSRGB().getHexString() : '')).join(), leaves: B.leaves().join() };
+    if (same || off || r.mine !== min(3, list.length) || !r.tints || r.own.some((w, i) => (w > 0) !== i < list.length) || want.some((n, j) => n && W.three[j] !== n) || r.leaves !== 'whole,whole,whole') bad.push(name); return r;
+  });
+  one('three', [F, I, N], ['fire', 'ice', null]); one('alike', [F, F, I], ['fire', null, 'ice']); one('one', [I], ['ice', null, null]); one('none', [], [null, null, null]);
+  const its = one('its', [F, I, N, ['poison', '#aa4400', '#00aa44', { by: 'stillclaw' }]], ['fire', 'poison', 'ice']);
+  return ok(!bad.length && its.skins === '#20ff20,#aa4400,#ff2020' && out.none.dealt === POOL.length && out.one.dealt === POOL.length - 1, { bad, ...out });
+});
+
+wornStory('leaves-them-as-you-did', 'What the run is told of the three as the crab dies: one you broke is broken, the ones you let be go free whole.', () => {
+  const B = stillFight(), W = B.worn, { run } = G(), n = run.selves.length; W.light(); step(80); W.hurt(W.jellies[1], 1e6, '#fff'); step(30); const broke = B.leaves().join();
+  B.thrown = true; B.part = 3; B.state = 'wait'; B.hp = 1; B.damage(99); step(60 * 2, () => run.selves.length > n); const told = run.selves.slice(n).join(); step(60 * 5);
+  return ok(B.dead && broke === 'whole,broken,whole' && told === broke && B.leaves().join() === broke, { dead: B.dead, broke, told, after: B.leaves().join() });
 });

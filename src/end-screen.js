@@ -47,6 +47,7 @@ const CSS = `
 .jf-end h2 { display: flex; align-items: center; justify-content: center; gap: var(--ui-space-3); }
 .jf-end h2 > .ui-icon { color: var(--ui-gold); }
 .jf-end .sub { margin-bottom: var(--ui-space-3); }
+.jf-said { font: italic 400 calc(var(--ui-size-body) * 1.25)/1.35 var(--worlds-serif); color: var(--ui-ink); }   /* what the Elderbell says at a death (deaths.js) */
 .jf-end .jf-stats small { white-space: nowrap; }   /* "· win a run" stays one piece */
 .jf-end .jf-stats .jf-wrap { white-space: normal; }
 .jf-end .jf-stats .jf-taken { display: block; margin-top: 4px; text-align: right; color: var(--ui-ink); }   /* a name in use: said under the Name box */

@@ -227,3 +227,11 @@ test('the lights off the Morrowstrand: the higher count is kept, and a test worl
   assert.equal(mergeSaves({ 'jellyrun.homes': '9' }, { 'jellyrun.homes': '12' })['jellyrun.homes'], '12');
   assert.deepEqual(saveOf(store({ 'jellyrun.homes': '3', 'jellyrun.homes.test': '5' })), { 'jellyrun.homes': '3' });
 });
+
+test('two saves of the new world\'s deaths join: the higher counts, the newest whole ones, every find', () => {
+  const d = (t) => ({ t, place: 'mire', by: 'underbell', jelly: 'fire', look: null }), k = 'jellyrun.deaths';
+  const a = { n: 15, at: { mire: 3 }, by: {}, last: Array.from({ length: 14 }, (_, i) => d(100 - i)), reached: ['coast'], pieces: ['a'] };
+  const b = { n: 4, at: { mire: 1, jungle: 3 }, by: { underbell: 1 }, last: [d(200), d(100)], reached: [], pieces: ['b'] };
+  const m = JSON.parse(mergeSaves({ [k]: JSON.stringify(a) }, { [k]: JSON.stringify(b) })[k]);
+  assert.deepEqual([m.n, m.at, m.by, m.last.length, m.last[0].t, m.last[1].t, m.last[2].t, m.reached, m.pieces], [15, { mire: 3, jungle: 3 }, { underbell: 1 }, 14, 200, 100, 99, ['coast'], ['a', 'b']]);
+});

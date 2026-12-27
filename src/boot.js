@@ -10,6 +10,7 @@ import { loadBakedAO } from './baked-ao.js';
 import { loadBakedLight } from './baked-light.js';
 import { loadSkylineAtlas } from './skyline.js';
 import { IS_TOUCH, canGoFull, goFull } from './touch.js';
+import { placeCard } from './place-card.js';
 import { loadLook } from './look.js';
 import { loadContent } from './content.js';
 import { currentAct, currentStage, keptRun, peekAction, useStage } from './stages.js';
@@ -47,7 +48,7 @@ try {
     antialias: startTier === 'low', powerPreference: 'high-performance',
     reversedDepthBuffer: clipControl, logarithmicDepthBuffer: !clipControl && !IS_TOUCH,
   }));
-} catch (e) { reportError(e, 'graphics'); showNoGraphics(e); await new Promise(() => {}); }
+} catch (e) { reportError(e, 'graphics'); placeCard.fail(); showNoGraphics(e); await new Promise(() => {}); }
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, IS_TOUCH ? 1.5 : 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = EXPERIMENTS.tone === 'agx' ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping;
@@ -150,7 +151,8 @@ const leaving = STAMP ? reloadIfStale(server) : Promise.resolve(false);
 try {
   const seen = localStorage.getItem('jf-loaded-build'), first = document.querySelector('#loading .first');
   const line = (text) => { first.textContent = text; first.hidden = false; };
-  if (peekAction()?.continue && canGoFull()) {   // on to the next act: a tap while it loads brings full screen back, and the act then starts by itself (main.js diveIn)
+  if (placeCard.on) {}   // it has its own words, and its own tap
+  else if (peekAction()?.continue && canGoFull()) {   // on to the next act: a tap while it loads brings full screen back, and the act then starts by itself (main.js diveIn)
     line('Tap for full screen');
     first.classList.add('tap');
     document.addEventListener('click', goFull, { once: true });
@@ -218,7 +220,7 @@ try {
   await loading.step(0.26, 'Building the rooms…', 0.38, 8);
   await startGame();
   }
-  hideLoading();
+  if (placeCard.on) placeCard.over = hideLoading; else hideLoading();   // (the new world's card waits for its tap)
   visit.mark('ready');
   try { if (sessionStorage.getItem('jf-alive')) sessionStorage.setItem('jf-alive', visit.id); } catch {}
 } catch (e) {
@@ -226,5 +228,6 @@ try {
   if (await leaving) await new Promise(() => {});   // (what failed is only the old page stopping)
   reportError(e, 'loading');
   if (await reloadAfterFailure(server)) await new Promise(() => {});
+  placeCard.fail();
   fatal(e, 'loading');
 }

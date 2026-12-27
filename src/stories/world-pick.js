@@ -57,7 +57,7 @@ story('first-run/play-opens-the-two-worlds', {
       const shown = await open(); W.back.click(); const title = !W.isOpen && !picker.isOpen && mainMenu.home && !over().hidden;
       const there = await open(); W.cards[1].el.click(); const to = went.pop(), then = state();
       const twice = await open(); W.cards[0].el.click(); const here = !W.isOpen && over().hidden && !went.length;
-      run.start(); const first = run.firstRun.active && run.jelly === 'normal' && /apartment/.test(run.firstRun.startHint) && isNewPlayer();
+      run.start(); const first = run.firstRun.active && run.jelly === 'normal' && /apartment/.test(run.say.start) && isNewPlayer();
       return ok(shown && title && there && /^\?jungle=\d+$/.test(to) && then.then?.fresh && twice && here && first, { shown, title, there, to, then, twice, here, first });
     } finally { back(); }
   }),
@@ -71,10 +71,10 @@ story('wild/a-first-run-is-shown-how-to-play', {
     const { run, teach } = G(), said = {};
     const real = asNewPlayer(() => { run.start(); return run.firstRun.active && run.jelly === 'normal'; });
     fresh({ elites: false, firstRun: true, stops: true, treasures: true }); run.startPicked = false;
-    step(5); const opening = hintShown(), noPick = !run.ui.open;
+    step(60 * 40, hintShown); const opening = hintShown(), noPick = !run.ui.open;   // (once the Elderbell has let it go)
     for (let i = 0; i < 60 * 100 && !said.map; i++) {
       step(1);
-      if (i === 60 * 14) bus.emit('enemy_killed', { targetId: 9999, pos: near(0.2, 0), r: 0.02, xp: 1 });
+      if (!said.xp && i % 300 === 0) bus.emit('enemy_killed', { targetId: 9999, pos: near(0.2, 0), r: 0.02, xp: 1 });
       if (teach.open) { const id = Object.keys(STOPS).find((k) => !run.firstRun.taught.has(k) && [].concat(STOPS[k].text(run.touch, run.stage.treasures.stay)).join(' ') === teach.card.querySelector('.teach-text').textContent); said[id || 'other'] = teach.card.querySelector('.teach-text').textContent; dismissStop(); }
     }
     const order = Object.keys(said).join(), gift = run.roomTreasures.some((c) => c.gift);
@@ -89,12 +89,12 @@ story('menu/each-world-keeps-its-own-run', {
     const W = window.worlds, { GAME } = G(), btn = over().querySelector('.resume'), press = (a) => sheet().querySelector(`[data-act="${a}"]`).click();
     keepRun(2, { level: 7, score: 900 }); await new Promise((r) => setTimeout(r, 5)); keepWild(77, { level: 9, score: 0 }, 'shore');
     await again(); GAME.showKept(); const last = btn.innerText, plain = sheet().hidden;
-    W.cards[1].el.click(); const wild = !sheet().hidden && /Your act 3 run/.test(sheet().innerText) && !went.length;
+    W.cards[1].el.click(); const wild = !sheet().hidden && /Your run in the Paleshore/.test(sheet().innerText) && !went.length;
     press('fresh-keep'); const on = went.pop(), to = state();
     await again(); W.cards[1].el.click(); press('fresh-go'); const anew = went.pop();
     await again(); W.cards[0].el.click(); const home = !sheet().hidden && /Your act 2 run/.test(sheet().innerText);
     press('fresh-go'); const left = !keptRun() && keptWild()?.seed === 77 && over().hidden;
-    return ok(/Continue act 3/.test(last) && /Paleshore/.test(last) && plain && wild && on === '?shore=77' && to.carry.level === 9 && /^\?jungle=/.test(anew) && home && left, { last, plain, wild, on, to, anew, home, left });
+    return ok(/Continue in the Paleshore/.test(last) && plain && wild && on === '?shore=77' && to.carry.level === 9 && /^\?jungle=/.test(anew) && home && left, { last, plain, wild, on, to, anew, home, left });
   }),
 });
 
@@ -132,13 +132,13 @@ story('wild/the-jungle-leads-on-to-the-bog', {
   setup() { fresh(); },
   play: () => wildRun(async (run, went) => {
     const real = run.wildRun && run.act === 1; run.bossWon = true;
-    const next = run.nextAct; run.actComplete(next); const says = run.ui.modal.innerText; button(run, /On to act 2/).click();
+    const next = run.nextAct; run.actComplete(next); const says = run.ui.modal.innerText; button(run, /On to the Sourmere/).click();
     const to = went.pop(), c = state(), k = keptWild();
     const same = c.world === 'mire' && c.then.continue && c.carry.level === 9 && c.carry.stats.health === run.stats.health && c.carry.stats.bubbleDamage === run.stats.bubbleDamage && c.carry.owned.some(([id]) => id === 'goldRing') && c.carry.upgrades.includes('kept-upgrade');
     const keeps = k?.world === 'mire' && to === `?mire=${k.seed}` && k.carry.level === 9 && !keptRun();
-    localStorage.removeItem(WILD_KEY); run.devRun(); run.actComplete(next); button(run, /On to act 2/).click();
+    localStorage.removeItem(WILD_KEY); run.devRun(); run.actComplete(next); button(run, /On to the Sourmere/).click();
     const tools = !run.wildRun && /^\?mire=/.test(went.pop()) && !keptWild();
-    return ok(real && /Act 1 complete/.test(says) && /The Sourmere/.test(says) && same && keeps && tools, { real, says: says.slice(0, 80), to, same, keeps, tools });
+    return ok(real && /The Living Jungle is behind you/.test(says) && /Next: the Sourmere/.test(says) && !/[Aa]ct 2| AM\b/.test(says) && same && keeps && tools, { real, says: says.slice(0, 80), to, same, keeps, tools });
   }),
 });
 

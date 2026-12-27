@@ -18,7 +18,6 @@
 // The dev modes (1 on 1, fight the boss) never are either, and never count as a played run.
 import { BEST_KEY } from './leaderboard.js';
 import { CONTENT } from './content.js';
-import { pageWorld } from './stages.js';
 
 export const PLAYED_KEY = 'jellyrun.played';
 export const TAUGHT_KEY = 'jellyrun.taught';   // the stops a device has closed, as ids
@@ -134,14 +133,7 @@ export class FirstRun {
   // Run.start: a player's first run is act 1, for a new player
   static forStage(stage) { return new FirstRun(stage.id === 1 && isNewPlayer()); }
 
-  // the run just began: a first run's opening, four short sentences on two lines (the hint sits below the jelly), once (then playHint)
-  get startHint() {
-    if (!this.active) return null;
-    return pageWorld() ? 'Night. You\'re a 9 cm jellyfish.<br>This jungle wants you dead. Beat the one who rules it.'
-      : 'Midnight. You\'re a 9 cm jellyfish.<br>This apartment wants you dead. Survive until dawn.';
-  }
-
-  // what follows the opening: how it's played
+  // what follows a first run's opening (world-words.js `start`): how it's played
   get playHint() {
     return this.active ? 'Your jelly attacks bugs within Range on its own.' : null;
   }

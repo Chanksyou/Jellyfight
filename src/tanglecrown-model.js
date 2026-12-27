@@ -12,7 +12,7 @@
 //   crown     thirteen roots round the back of its skull with leaf-skin between them. Folded along its neck when it is calm; it
 //             flares (`flare`) before it strikes, an eye of light on each leaf. That is its tell.
 //   tail      a rattle of paper lanterns, fig pods with an ember in each.
-//   lights    seven of the Elderbell's soldiers, still lit, in its flanks.
+//   lights    seven of the Elderbell's soldiers, small jellies still lit, in its flanks (tanglecrown-lights.js says where each is: they come loose).
 import * as THREE from 'three';
 import { LOOK } from './look.js';
 import { SHARED, lit } from './jungle-shader.js';
@@ -31,7 +31,7 @@ export const HEAD = 0.30;           // m, the back of the skull to the snout
 const NH = 8, NT = 10, NC = 12;     // points along the head, each tine of the tongue, each tine of the crown
 export const CROWN = 13;
 export const LIGHTS = 7;            // soldiers' lights caught in its flanks
-const ROW = { body: 0, head: 1, jaw: 2, tongue: 3, crown: 5, husk: 5 + CROWN }, ROWS = ROW.husk + 1, W = NB * 3;
+const ROW = { body: 0, head: 1, jaw: 2, tongue: 3, crown: 5, husk: 5 + CROWN, light: 6 + CROWN }, ROWS = ROW.light + 1, W = NB * 3;
 const KIND = { skin: 0, scale: 1, pod: 2, soul: 3, head: 4, eye: 5, flesh: 6, tooth: 7, horn: 8, leaf: 9, fig: 10, tongue: 11, cheek: 12 };
 
 // ------------------------------------------------------------------ its build
@@ -60,7 +60,7 @@ function pattern(t, z, jag) {
 }
 
 // ------------------------------------------------------------------ shapes, laid along a straight curve
-const STEP_OF = Array.from({ length: ROWS }, (_, r) => r === ROW.head || r === ROW.jaw ? HEAD / (NH - 1) : r >= ROW.crown && r < ROW.husk ? 0.3 / (NC - 1) : r === ROW.tongue || r === ROW.tongue + 1 ? 0.012 : SEG);   // m between two points of a row
+const STEP_OF = Array.from({ length: ROWS }, (_, r) => r === ROW.head || r === ROW.jaw ? HEAD / (NH - 1) : r >= ROW.crown && r < ROW.husk ? 0.3 / (NC - 1) : r === ROW.tongue || r === ROW.tongue + 1 ? 0.012 : r === ROW.light ? 1 : SEG);   // m between two points of a row
 class Shape {
   constructor() { this.at = []; this.n = []; this.row = []; this.uv = []; this.fx = []; this.to = []; this.ix = []; this.seed = rng(23); }
   // f(u, v) -> [aside, up, along] (m) off the start of row `row`. fx(u, v) -> 4 numbers the shaders read; uv -> 2; to(u, v) -> [another row, how far toward it]
@@ -185,8 +185,8 @@ function headShape() {
   return S.geometry();
 }
 
-// N: how many scales go round it (its husk, only ever seen lying there, has fewer)
-function bodyShape(N = 15) {
+// N: how many scales go round it (its husk, only ever seen lying there, has fewer, and no lights)
+function bodyShape(N = 15, lights = true) {
   const S = new Shape(), R = rng(5), last = LONG * RATTLE;
   // the skin under its scales, and the belly's plates: each a step up from the one behind it
   const plate = 0.034;
@@ -213,10 +213,12 @@ function bodyShape(N = 15) {
     const z0 = last - 0.02 + end * i / 8, long = end / 8 * 1.75, r0 = mix(0.032, 0.013, i / 7);
     S.tube(ROW.body, KIND.pod, 10, 18, z0, z0 + long, (z, w, u) => { const k = r0 * pow(sin(PI * clamp(0.04 + 0.93 * u)), 0.55) * (1 - 0.35 * u) * (1 + 0.10 * cos(w * 6)); return [k, k * 0.9]; }, (u) => [u, i / 7, 0.96, 0]);
   }
-  // the soldiers' lights: beads set in its flanks
-  for (let i = 0; i < LIGHTS; i++) {
-    const z = LONG * (0.17 + 0.66 * i / (LIGHTS - 1)), w = PI / 2 + (i % 2 ? 1 : -1) * 1.18, [a, b] = section(z, w), r = 0.2 * girth(z / LONG);
-    S.ball(ROW.body, KIND.soul, [cos(w) * a * 1.0, sin(w) * b * 1.0, z], [r, r, r * 1.15], () => [i / LIGHTS, 1, z / LONG, 0], 9, 12);
+  // the soldiers' lights, each between two points of a row of their own (`light`): arms at the first, the top of its bell at the second, its face up (y)
+  if (lights) for (let i = 0; i < LIGHTS; i++) {
+    const z = i * 2, row = ROW.light, bell = (u) => (0.004 + 0.31 * pow(max(0, 1 - u * u), 0.42)) * (1 + 0.10 * exp(-u * 14));
+    S.tube(row, KIND.soul, 12, 20, z + 0.44, z + 0.97, (_, w, u) => { const r = bell(u) * (1 + 0.05 * cos(w * 8) * exp(-u * 9)); return [r, r]; }, (u) => [0, u, 0, 0], (u, v) => [v, u], i);
+    S.tube(row, KIND.soul, 3, 20, z + 0.50, z + 0.44, (_, w, u) => { const r = mix(0.05, bell(0) * (1 + 0.05 * cos(w * 8)), u); return [r, r]; }, (u) => [2, u, 0, 0], (u, v) => [v, u], i);
+    for (let k = 0; k < 5; k++) { const a = k / 5 * TAU + 0.3, x = cos(a) * 0.17, y = sin(a) * 0.17, end = k % 2 ? 0.03 : 0.14; S.sheet(row, KIND.soul, 7, 5, (u, v) => { const r = 0.052 * (1 - 0.8 * u); return [x + cos(v * TAU) * r, y - sin(v * TAU) * r, z + mix(0.5, end, u)]; }, (u) => [1, u, k * 1.3, 0], undefined, i); }
   }
   return S.geometry();
 }
@@ -264,6 +266,7 @@ void main() {
     B.p += B.dir * ((z * c + y * s) - z); o.y = aFx.z + y * c - z * s; nn = vec3(nn.x, nn.y * c - nn.z * s, nn.z * c + nn.y * s);
   }
   vec3 here = B.p + B.side * o.x + B.up * o.y, n = normalize(B.side * nn.x + B.up * nn.y + B.dir * nn.z);
+  if (kind > ${KIND.soul - 0.5} && kind < ${KIND.soul + 0.5}) { if (aFx.x > 0.5 && aFx.x < 1.5) here += (B.side * sin(uT * 3.0 + aFx.y * 4.0 + aFx.z) + B.up * cos(uT * 2.3 + aFx.y * 3.0 + aFx.z)) * B.fat * aFx.y * 0.07; else here += (B.side * o.x + B.up * o.y) * 0.07 * sin(uT * 3.4 + aRow.w * 1.7); }   // a light's arms sway, its bell breathes
   float near = uHit.w * exp(-dot(here - uHit.xyz, here - uHit.xyz) * 70.0);
   float lift = (B.lift + near * 0.9 + uHusk * 0.25) * aFx.w;
   if (kind < ${KIND.scale + 0.5}) here += normalize(B.side * o.x + B.up * o.y + 1e-6) * lift;                 // scales on end
@@ -290,7 +293,7 @@ const COMMON = /* glsl */`
 #include <common>
 #include <logdepthbuf_pars_fragment>
 uniform sampler2D uNoise; uniform vec3 uJ, uHaze, uMoon, uMoonDir, uPulse, uRoot, uRootGlow, uGround, uSaddle, uGold, uSkin, uSap, uBelly, uEye, uFig, uPod, uSoul, uRaw, uHuskCol, uLeafA, uLeafB, uFlesh, uHorn;
-uniform float uT, uFlash, uShed, uSplit, uHeal, uSlit, uHeat, uRage, uSoulK, uFlare, uShake, uHusk;
+uniform float uT, uFlash, uShed, uSplit, uHeal, uSlit, uHeat, uRage, uFlare, uShake, uHusk; uniform vec4 uKin[${LIGHTS}], uKinB[${LIGHTS}], uCrack; uniform vec3 uCrackCol;
 centroid varying vec3 vN, vV, vL, vAt; centroid varying vec4 vFx; centroid varying vec2 vUv2; centroid varying float vHaze, vSap, vHit, vLift;
 flat varying vec2 vKind;
 vec4 noise(vec2 p) { return texture2D(uNoise, p); }
@@ -346,8 +349,9 @@ void main() {
   vec3 n = normalize(vN), v = normalize(vV); if (!gl_FrontFacing) n = -n;
   float kind = vKind.x, id = vKind.y; vec3 col, own = vec3(0.0);
   float healed = uHeal > 0.0 ? smoothstep(uHeal * 1.06, uHeal * 1.06 - 0.06, 1.0 - vFx.z) : 0.0;   // beaten: the Elderbell's light climbs it from the tail
-  vec3 sapC = mix(uSap, uPulse, healed); float beat = 0.6 + 0.4 * sin(uT * 2.1 - vFx.z * 16.0);
-  float hot = 0.10 * beat + 0.30 * uRage + 0.35 * uShed + 1.6 * vSap + 0.9 * clamp(vLift, 0.0, 1.5);   // how much of its sap shows between its scales
+  float crack = uCrack.w * exp(-dot(vAt - uCrack.xyz, vAt - uCrack.xyz) * 60.0);   // its side cracked over a light: that shines out between its scales, in place of its sap
+  vec3 sapC = mix(mix(uSap, uPulse, healed), uCrackCol, smoothstep(0.04, 0.30, crack)); float beat = 0.6 + 0.4 * sin(uT * 2.1 - vFx.z * 16.0);
+  float hot = 0.10 * beat + 0.30 * uRage + 0.35 * uShed + 1.6 * vSap + 0.9 * clamp(vLift, 0.0, 1.5) + 3.0 * crack;   // how much of its sap shows between its scales
   if (uHusk > 0.5) {                                     // the skin it shed: dry, pale, thin enough to see light through, torn open along its back
     if (kind > ${KIND.scale + 0.5}) discard;
     float back = kind < 0.5 ? 1.0 - vFx.x : vFx.y, tear = smoothstep(0.80, 0.90, back + 0.09 * (noise(vec2(vFx.z * 9.0, 0.3)).r - 0.5)) * uSplit;
@@ -385,12 +389,18 @@ void main() {
     float rib = pow(0.5 + 0.5 * cos(vUv2.x * 6.2832 * 6.0), 3.0), g = noise(vec2(vUv2.x * 2.0, vUv2.y * 0.5 + vFx.y)).g, net = smoothstep(0.07, 0.0, abs(noise(vec2(vUv2.x * 1.6 + vFx.y, vUv2.y * 0.7)).g - 0.5));
     col = uPod * (0.45 + 0.4 * g + 0.35 * rib) * vL + shine(n, v, 14.0, 0.08) + edge(n, v, 0.5);
     own = mix(sapC, uGold, 0.35) * (1.0 - rib) * (0.10 + 1.25 * uShake) * (0.45 + 0.55 * abs(dot(n, v))) * (0.7 + 0.5 * g) * (1.0 - 0.6 * net);
-  } else {                                               // a soldier's light: a jelly no bigger than a bead, still lit, under glass
-    vec3 up = vec3(0.0, 1.0, 0.0), sd = normalize(cross(up, v)), u2 = cross(v, sd); vec2 q = vec2(dot(n, sd), dot(n, u2)) + vec2(0.0, 0.10 * sin(uT * 1.1 + vFx.x * 30.0));
-    float bell = smoothstep(0.05, 0.0, length(vec2(q.x, max(0.0, q.y - 0.10))) - 0.42) * step(0.02, q.y), arms = smoothstep(0.35, 0.0, abs(sin(q.x * 11.0 + sin(q.y * 9.0 + uT * 2.0) * 0.6))) * step(abs(q.x), 0.36) * step(q.y, 0.04) * smoothstep(-0.65, -0.05, q.y);
-    float wake = (0.55 + 0.45 * sin(uT * 0.9 + vFx.x * 17.0)) * uSoulK;
-    col = uSoul * 0.05 * vL + shine(n, v, 60.0, 0.9);
-    own = uSoul * (bell * 1.15 + arms * 0.55 + 0.10 + pow(max(0.0, 1.0 - abs(dot(n, v))), 2.0) * 0.55) * wake;
+  } else {                                               // a soldier's light: a small jelly, its own colour lit from inside, asleep till it is woken (uKinB.w)
+    int who = int(id + 0.5); vec3 C = uKin[who].rgb, A = uKinB[who].rgb, lum = vec3(0.3, 0.6, 0.1); C = max(vec3(0.0), mix(vec3(dot(C, lum)), C, 1.45)); A = max(vec3(0.0), mix(vec3(dot(A, lum)), A, 1.45));   // (deeper than on the creator's screen: this is light, and the picture pales it)
+    float k = uKin[who].a, wake = uKinB[who].a, u = vFx.y, f = pow(1.0 - abs(dot(n, v)), 2.0);
+    k *= 0.88 + 0.12 * sin(uT * 1.3 + id * 1.7); col = C * 0.12 * vL + shine(n, v, 40.0, 0.5);
+    if (vFx.x > 1.5) own = C * mix(1.1, 0.35, u) * k;                                                    // under its bell
+    else if (vFx.x > 0.5) own = mix(C, A, 0.5) * (0.85 - 0.45 * u) * k;                                  // an arm
+    else {
+      float band = smoothstep(0.17, 0.08, u), rib = smoothstep(0.55, 1.0, cos(vUv2.x * 50.265)) * smoothstep(0.75, 0.15, u), core = pow(abs(dot(n, v)), 3.0) * smoothstep(0.0, 0.3, u), aside = (vUv2.x - 0.25) * 1.9;
+      own = (mix(C * (0.17 + 0.30 * u), A * 0.75, max(band * 0.8, rib * 0.35)) + mix(C, vec3(1.0), 0.12) * core * 0.25 + mix(C, uSoul, 0.35) * f * 1.05) * k;
+      vec2 e = vec2(abs(aside) - 0.125, (u - 0.40) * 0.62); float eye = smoothstep(0.070, 0.054, length(e * vec2(1.0, 0.72))), lid = smoothstep(0.020, 0.010, abs(length(e - vec2(0.0, 0.035)) - 0.050)) * step(e.y, 0.020), look = mix(lid, eye, step(0.5, wake));
+      own = mix(own, vec3(1.0) * wake * smoothstep(0.022, 0.012, distance(e, vec2(0.014, 0.022))), look); col *= 1.0 - 0.9 * look;
+    }
   }
 ${END}`;
 // the head, the mouth and the crown
@@ -466,7 +476,7 @@ void main() {
 ${END}`;
 
 // ------------------------------------------------------------------ posing it
-const _d = V(), _s = V(), _p = V(), _q = V(), _r = V(), _u = V(), _side = V(), _jaw = V(), _hinge = V();
+const _d = V(), _s = V(), _p = V(), _q = V(), _r = V(), _u = V(), _side = V(), _jaw = V(), _hinge = V(), _c = new THREE.Color();
 const line = (n) => new Float32Array(n * 3);
 export class TanglecrownModel {
   // uniforms: the jungle's (jungle-shader.js); hollow: where it lives (jungle-hollow.js)
@@ -482,7 +492,7 @@ export class TanglecrownModel {
     this.data = new Float32Array(W * ROWS * 4);
     this.spines = new THREE.DataTexture(this.data, W, ROWS, THREE.RGBAFormat, THREE.FloatType);
     const c = (n, d) => ({ value: lit(n, d) }), v = (x = 0) => ({ value: x });
-    this.uniforms = { ...uniforms, uSpine: { value: this.spines }, uBreath: v(), uGape: v(), uFlutter: v(), uHusk: v(), uHit: { value: new THREE.Vector4() }, uFlash: v(), uShed: v(), uSplit: v(), uHeal: v(), uSlit: v(0.4), uHeat: v(), uRage: v(), uSoulK: v(1), uFlare: v(), uShake: v(),
+    this.uniforms = { ...uniforms, uSpine: { value: this.spines }, uBreath: v(), uGape: v(), uFlutter: v(), uHusk: v(), uHit: { value: new THREE.Vector4() }, uFlash: v(), uShed: v(), uSplit: v(), uHeal: v(), uSlit: v(0.4), uHeat: v(), uRage: v(), uKin: { value: Array.from({ length: LIGHTS }, () => new THREE.Vector4()) }, uKinB: { value: Array.from({ length: LIGHTS }, () => new THREE.Vector4()) }, uCrack: { value: new THREE.Vector4() }, uCrackCol: { value: new THREE.Color() }, uFlare: v(), uShake: v(),
       uRoot: { value: hollow.center.clone().setY(hollow.y + 0.35) }, uFloor: { value: hollow.y }, uRootGlow: c('hollow-taproot', '#5fd9c6'), uSapGlow: c('hollow-sap', '#ff3a12'),
       uGround: c('tanglecrown-ground', '#7a5a38'), uSaddle: c('tanglecrown-saddle', '#2c1822'), uGold: c('tanglecrown-gold', '#d9a552'), uSkin: c('tanglecrown-skin', '#170c0f'), uSap: c('tanglecrown-sap', '#ff4a14'), uBelly: c('tanglecrown-belly', '#b59a6c'),
       uEye: c('tanglecrown-eye', '#ffb21f'), uFig: c('tanglecrown-fig', '#5a2338'), uPod: c('tanglecrown-pod', '#b8935c'), uSoul: c('tanglecrown-soul', '#9fe8ff'), uRaw: c('tanglecrown-raw', '#9c2413'), uHuskCol: c('tanglecrown-husk', '#c7b492'),
@@ -497,7 +507,7 @@ export class TanglecrownModel {
     this.body = mesh(bodyShape(), BODY, 'tanglecrown body');
     this.face = mesh(headShape(), FACE, 'tanglecrown head');
     this.crown = mesh(crownShape(), FACE, 'tanglecrown crown');
-    this.husk = mesh(bodyShape(10), BODY, 'tanglecrown husk', { uHusk: v(1) }); this.husk.visible = false;
+    this.husk = mesh(bodyShape(10, false), BODY, 'tanglecrown husk', { uHusk: v(1) }); this.husk.visible = false;
     const shade = mesh(shadowShape(), SHADOW_F, 'tanglecrown shadow'); shade.material.vertexShader = SHADOW_V; Object.assign(shade.material, { transparent: true, depthWrite: false }); shade.renderOrder = 1;
     this.eyes = [V(), V()]; this.mouth = V();
     this._tongue = line(NT); this._tine = line(NC);
@@ -506,6 +516,17 @@ export class TanglecrownModel {
   snout(to) { return to.copy(this.head.at).addScaledVector(this.head.F, HEAD * 0.98); }
   // it was hit at p: the scales round there jump up, lit
   struck(p, k = 1) { const h = this.uniforms.uHit.value; h.set(p.x, p.y, p.z, Math.min(1.2, h.w * 0.5 + k)); }
+
+  // how its body lies at point i: place, side, its back (up), the way to its tail (dir)
+  frame(i, to) { const d = this.data, k = i * 12; to.p.fromArray(d, k); to.side.fromArray(d, k + 4); to.dir.fromArray(d, k + 8); to.up.crossVectors(to.dir, to.side); }
+  // light i's colours, and where it is now (its middle), the way it looks, the way its bell points, how long it is (m; 0: gone), how lit, how far awake
+  wear(i, color, accent) { const U = this.uniforms; [[U.uKin, color], [U.uKinB, accent]].forEach(([u, c]) => { _c.copy(c).convertSRGBToLinear(); u.value[i].set(_c.r, _c.g, _c.b, 0); }); }
+  light(i, at, face, axis, size, glow, wake) {
+    const U = this.uniforms; U.uKin.value[i].w = glow; U.uKinB.value[i].w = wake; _s.crossVectors(face, axis).normalize();
+    for (let k = 0; k < 2; k++) this.put(ROW.light, i * 2 + k, _p.copy(at).addScaledVector(axis, (k - 0.5) * size), _s, axis, size);
+  }
+  // its side cracked over light L (null: whole)
+  crack(L) { const U = this.uniforms; if (!L) { U.uCrack.value.w = 0; return; } U.uCrack.value.set(L.at.x, L.at.y, L.at.z, smooth(0, 0.25, L.t)); U.uCrackCol.value.copy(L.color).convertSRGBToLinear(); }
 
   // point i of row `row`: place, side, way, how fat, how lit, how far its scales stand up
   put(row, i, p, side, dir, fat = 1, light = 0, lift = 0) {
