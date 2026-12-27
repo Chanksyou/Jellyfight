@@ -43,6 +43,7 @@ import { Leaving } from './jungle-leaving.js';
 import { Hollow, Grab, GRAB_SECS, RAD } from './jungle-hollow.js';
 import { Tanglecrown } from './tanglecrown.js';
 import { Birth, LAND } from './jungle-birth.js';
+import { layRelics } from './rival-relics.js';
 import { corruption, hills } from './vfx.js';
 
 const TAU = Math.PI * 2, TILE = 22;      // squares a side of one piece of ground (N / TILE pieces each way)
@@ -153,7 +154,7 @@ export function buildJungle(scene, seed) {
 
   // --- trails worn by what lives here: between the pools, the stones, the Heartroots and the high ground, sharing the ways already worn.
   // They go up a cliff by its ramp, so they show the way. `wide`: half how wide it is worn, from a way hardly used to a busy one
-  const blocked = (x, z, r) => pools.some((p) => Math.hypot(p.x - x, p.z - z) < p.r * 1.15 + r) || hearts.some((h) => Math.hypot(h.x - x, h.z - z) < h.r * 1.05 + r) || stones.some((s) => Math.hypot(s.x - x, s.z - z) < s.r * 0.8 + r), taken = (x, z, r) => shore(x, z) < r || blocked(x, z, r);
+  const blocked = (x, z, r) => pools.some((p) => Math.hypot(p.x - x, p.z - z) < p.r * 1.15 + r) || hearts.some((h) => Math.hypot(h.x - x, h.z - z) < h.r * 1.05 + r) || stones.some((s) => Math.hypot(s.x - x, s.z - z) < s.r * 0.8 + r), relics = { list: [] }, taken = (x, z, r) => shore(x, z) < r || blocked(x, z, r) || relics.list.some((p) => Math.hypot(p.x - x, p.z - z) < 0.05 + r);
   // (a trail keeps off stones and the sides of faces, where the jelly would slip, and off the edges of them if it can)
   const hard = (x, z) => slope(x, z) > FOOTING || blocked(x, z, 0.06) || stones.some((s) => Math.hypot(s.x - x, s.z - z) < s.r + 0.05) ? Infinity : [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => slope(x + a * 0.035, z + b * 0.035) > 0.8) ? 6 : shore(x, z) < 0 ? 3 : 0;   // (and out of the river, but for a ford)
   const square = (x, z) => Math.floor((z + HALF) / CELL) * N + Math.floor((x + HALF) / CELL);
@@ -223,6 +224,7 @@ export function buildJungle(scene, seed) {
   const uniforms = jungleUniforms(weave), wind = new Wind(uniforms.uNoise.value);
   Object.assign(uniforms, wind.uniforms);   // (one wind for everything: jungle-wind.js)
   corruption.on = true; corruption.uT = uniforms.uT;   // (before any bug is built)
+  Object.assign(relics, layRelics({ here: 'jungle', root, uniforms, spots, at, roads: land.roads, taken, dry: (x, z) => shore(x, z) > 0.3, seed, sky: 'vec3 hazeOf(vec3 d) { return uHaze; }\n' }));
   uniforms.uGlowMap.value = glowMap(); uniforms.uPaint.value = paint(); uniforms.uCast.value = castMap(); uniforms.uBank.value = banks.picture();
   function castMap() {
     const n = 64, d = new Uint8Array(n * n * 4), square = 2 * HALF / n;
@@ -257,6 +259,7 @@ export function buildJungle(scene, seed) {
     soft('#007000');
     for (const [name, kind] of Object.entries(PLANTS)) if (kind.shade) { const s = spots[name]; for (let i = 0; i < s.length; i += 8) dab(s[i], s[i + 2], kind.shade * s[i + 3]); }
     for (const s of [...stones, ...hearts]) { dab(s.x, s.z, s.r * 1.9); dab(s.x, s.z, s.r * 1.6); }
+    relics.shade(q, px, m);
     soft('#0000c0');
     for (const s of [...stones, ...hearts]) dab(s.x, s.z, s.r * 1.7);
     for (const p of pools) for (let k = 0; k < 2; k++) dab(p.x, p.z, p.r * 1.9);   // (mud)
@@ -335,7 +338,7 @@ export function buildJungle(scene, seed) {
   const moon = new THREE.DirectionalLight(LOOK.color('jungle-actor-moon', '#dbe8f2'), LOOK.num('jungle-actor-key', 1.6));
   moon.position.copy(uniforms.uMoonDir.value); root.add(sky, moon);
 
-  return new Jungle({ scene, root, seed, land, weave, random, uniforms, wind, spots, wild, hearts, stones, pools, threads, trails, solid, solids, crawl, hollow, ground, here, share, taken, elder, ripples, start, floor, banks, homes });
+  return new Jungle({ relics, scene, root, seed, land, weave, random, uniforms, wind, spots, wild, hearts, stones, pools, threads, trails, solid, solids, crawl, hollow, ground, here, share, taken, elder, ripples, start, floor, banks, homes });
 }
 
 class Jungle {

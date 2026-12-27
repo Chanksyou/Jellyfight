@@ -1157,6 +1157,10 @@
   --shore-leaving-secs: 3.9 1.6; --shore-leaving-far: 1.15;   --shore-leaving-eye: 0.55 0.18;  --shore-leaving-tide: 0.085 0.055;   /* off the shore (shore-leaving.js), the same; and the tide: m it stands in the corner, how much lower a metre further in */
   --elder-root: #8fe6d6;         --elder-root-skin: #5e5347;   /* its root in the lands after the jungle (elder-root.js): its light, its skin */
   --elder-root-mire: 0.8;        --elder-root-shore: 0.6;      --elder-root-coast: 0.5;   /* how bright it is in each: weaker the further it is from home */
+  --relic-tanglecrown: #3a271d #94704f #ff3a22;   --relic-underbell: #3a2c3c #a08a9c #a63cff;   /* the rival relics (rival-relics.js), by whose they are: dark, pale, and the last of its ruler's claim */
+  --relic-stillclaw: #8d8f90 #e9e6df #e8409c;     --relic-farbell: #1d2226 #d8cbb8 #ffe9c8;
+  --relic-foot-jungle: #3d4a35;  --relic-foot-mire: #2a2420;   --relic-foot-shore: #cfcdc8;  --relic-foot-coast: #a08a78;   /* and what creeps up them, by the land they lie in */
+  --relic-look: 1 1;             /* how bright their skin is; how bright what is left of the claim is (0 none) */
   --jungle-river-shoal: #4f9d96; --jungle-river-deep: #0c2a3f;   --jungle-river-foam: #cfe9e4;  --jungle-river-alive: #62f0e0;   /* the river: its shallows, its pools, its foam, and what glows in it when stirred */
   --jungle-river-caustics: 1;  /* the net of light the waves bend on to the bed of the river and the pools (0 none) */
   --jungle-actor-sky: #b9d3da;   --jungle-actor-under: #4a4a42; --jungle-actor-fill: 1.5;   /* the same sky and moon for the jelly and the bugs */

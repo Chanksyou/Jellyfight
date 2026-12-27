@@ -33,6 +33,7 @@ import { BREATH, fallen, leans, makeMire, tide } from './mire-land.js';
 import { ASIDE, MIRE, SOAK, SPILL, Sheet, mireUniforms } from './mire-water.js';
 import { HAZE, buildSky, moonOver, skyUniforms } from './mire-horizon.js';
 import { ElderRoot, brightIn } from './elder-root.js';
+import { layRelics } from './rival-relics.js';
 import { MireLeaving } from './mire-leaving.js';
 import { JUNGLE_CAST, MIRE_PLANTS, MIRE_REGIONS } from './mire-plants.js';
 import { Snags, bankRoots, bark, placeSnags, tube } from './mire-wood.js';
@@ -113,7 +114,7 @@ export function buildMire(scene, seed) {
   const beds = placeHazards({ land, here, share, regions, start, random: rng(seed + 14) }), rooted = Object.values(beds).flat();
   const snags = placeSnags({ at, here, start, rooted, random: rng(seed + 16) }); rooted.push(...snags);
   const taken = (x, z, r) => Math.hypot(x, z) < 0.62 + r || Math.hypot(start.x - x, start.z - z) < 0.22 + r || rooted.some((p) => Math.abs(p.x - x) < 0.3 && Math.hypot(p.x - x, p.z - z) < p.r * 0.8 + r);   // (hers, where the jelly starts, and theirs)
-  const spots = grow(random, here, at, taken, crowd, MIRE_PLANTS);
+  const spots = grow(random, here, at, taken, crowd, MIRE_PLANTS), relics = layRelics({ here: 'mire', root, uniforms, spots, at, roads, taken, dry: (x, z) => at(x, z) > 0.03 && land.water(x, z) < 0.001 && nearest(sours, x, z) > 0.4, seed, sky: HAZE });
 
   uniforms.uGlowMap.value = glowMap(); uniforms.uPaint.value = paint(); uniforms.uCast.value = castMap();
   function castMap() {
@@ -154,6 +155,7 @@ export function buildMire(scene, seed) {
     const dab = (x, z, r) => q.drawImage(blob, px(x) - r * m, px(z) - r * m, r * m * 2, r * m * 2);
     soft('#007000');
     for (const [name, kind] of Object.entries(MIRE_PLANTS)) if (kind.shade) { const s = spots[name]; for (let i = 0; i < s.length; i += 8) dab(s[i], s[i + 2], kind.shade * s[i + 3]); }
+    relics.shade(q, px, m);
     soft('#0000ff');
     q.globalCompositeOperation = 'lighten';
     tread(trails, seed, (x, z, r) => dab(x, z, r * 1.35));
@@ -210,7 +212,7 @@ export function buildMire(scene, seed) {
   // the Elderbell's own root, beside the Underbell's great one (which lies the other way off the middle of the causeway: mire-underbell.js `runs`)
   const elder = ElderRoot.lay(root, uniforms, { at, way: deepRoot, seed, thick: 0.012, off: -0.13 * land.side, stop: 0.72, dive: 0.68, bright: brightIn('mire', 0.8), sky: HAZE });
 
-  return new Mire({ elder, scene, root, seed, land, weave, random, uniforms, wind, spots, threads, trails, solids, here, share, regions, ripples, start, floor, ways, beds, snags, crawl: new Crawl(at, [], HALF) });
+  return new Mire({ elder, relics, scene, root, seed, land, weave, random, uniforms, wind, spots, threads, trails, solids, here, share, regions, ripples, start, floor, ways, beds, snags, crawl: new Crawl(at, [], HALF) });
 }
 
 // what the bog asks of a plant besides the jungle's shader: a tall one right against the camera isn't there; the roots of a kind that
