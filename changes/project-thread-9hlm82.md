@@ -1,3 +1,0 @@
-Short: The Morrowstrand has three bugs of its own, with attacks to match.
-
-- **The Morrowstrand's own bugs.** The Firefly, Monarch butterfly and Cicada no longer turn up on the coast. In their place come the **Sea firefly**, which spits a row of three glowing puffs that burst one after another and leave burning pools; the **Ribbon-winged lacewing**, which raises a sand devil that walks toward you flinging splinters of dune glass, then falls in with a burst; and the **Mantis shrimp**, which digs in, follows you and bursts up punching, and a beat later its bubble snaps outward along the ground: jump it. Health, size and XP are those of the bugs they replace.

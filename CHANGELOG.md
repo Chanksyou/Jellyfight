@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1282 - **The Morrowstrand's own bugs.** The Firefly, Monarch butterfly and Cicada no longer turn up on the coast. In their place come the **Sea firefly**, which spits a row of three glowing puffs that burst one after another and leave burning pools; the **Ribbon-winged lacewing**, which raises a sand devil that walks toward you flinging splinters of dune glass, then falls in with a burst; and the **Mantis shrimp**, which digs in, follows you and bursts up punching, and a beat later its bubble snaps outward along the ground: jump it. Health, size and XP are those of the bugs they replace.
+
 v1281 - **Again, Little Light has its own Treasures in play.** 24 Treasures still put a household object into the new world: a brick, a toy mouse, a fly swatter. Each now has a body that fits its name there, such as a Burst Pod that splits open, a Hunting Beetle that runs bugs down, a Snapjaw Leaf that shuts on its prey and an Elder's Gaze that looks around. What they do, how hard they hit and when are unchanged, and the apartment keeps its own objects.
 
 v1280 runs one thin root of the Elderbell's through the Sourmere, the Paleshore and the Morrowstrand, from where you come in toward that land's ruler, its beat going along it; each Elite you beat sends a pulse down it and lights a stretch more, and it is fainter the further it is from home. The new world no longer has hours: the moon goes down in the jungle, the mist lifts off the bog, the shore's stars go out and the coast's tide goes out, and the screen says how far that is.
