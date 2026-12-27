@@ -146,7 +146,7 @@ export class LuckLooks {
       m.quaternion.copy(this.fx.camera.quaternion).multiply(_q.setFromAxisAngle(FWD, quiet ? 0 : (1 - u) * Math.sin(F.t * 14 + F.spin) * 0.3));
       if (!quiet && !this.fx.low() && Math.random() < dt * 30) this.fx.glow.emit(_a.copy(m.position), this.gold, F.h * 0.18, F.h * 0.04, 0.25, 0.8);
       if (u < 1) continue;
-      // it lands in the jelly: a gold glow at the bell, the gain in gold, the bell a step above Lucky Cat's
+      // it lands in the jelly: a gold glow at the bell, the gain in gold, and a bell
       F.t = -1; m.visible = false;
       this.fx.glow.emit(_b, this.gold, F.h * 0.8, F.h * 0.2, 0.35, 1);
       this.fx.number(_a.copy(_b).setY(_b.y + F.h * 0.7), `+${F.amount}`, LOOK.color('treasure-redEnvelope-gold', '#ffd45a'), 18, { stat: F.stat });

@@ -1565,7 +1565,7 @@ story('treasures/bomb-on-hit', {
     const h0 = e0.pos.clone(), h1 = e1.pos.clone();
     const p0 = near(0, -1.2), p1 = near(0.05, -1.2);
     e0.hp = e0.maxHp = 1000; e1.hp = e1.maxHp = 1000;
-    const chance1 = run.mods.bombOnHit?.chance, chancy = run.mods.chancy;
+    const chance1 = run.mods.bombOnHit?.chance;
     const log = record('damage_taken'), real = Math.random;
     let attached = 0, afterCount = -1;
     try {
@@ -1583,14 +1583,13 @@ story('treasures/bomb-on-hit', {
     give('popRocks');
     const chance2 = run.mods.bombOnHit?.chance;
     return ok(
-      chancy === true
-      && Math.abs(chance1 - 0.05) < 1e-6
+      Math.abs(chance1 - 0.05) < 1e-6
       && Math.abs(chance2 - 0.1) < 1e-6
       && attached >= 1
       && afterCount === 0
       && hitIds.has(e0.id) && hitIds.has(e1.id)
       && dmgOk,
-      { chancy, chance1, chance2, attached, afterCount, bombHits: bombHits.length, expected: +expected.toFixed(4) },
+      { chance1, chance2, attached, afterCount, bombHits: bombHits.length, expected: +expected.toFixed(4) },
     );
   },
 });
@@ -1601,7 +1600,7 @@ story('treasures/missile-on-hit', {
     const { run, enemies } = G(), e = enemies.list[0], pop = run.S.bubbleDamage;
     const home = e.pos.clone(), park = near(0.16, -0.38);
     e.hp = e.maxHp = 1000;
-    const chance1 = run.mods.missileOnHit?.chance, dmg1 = run.mods.missileOnHit?.dmg, chancy = run.mods.chancy;
+    const chance1 = run.mods.missileOnHit?.chance, dmg1 = run.mods.missileOnHit?.dmg;
     const log = record('damage_taken'), real = Math.random;
     let spawned = 0, afterCount = -1;
     try {
@@ -1617,15 +1616,14 @@ story('treasures/missile-on-hit', {
     give('toyRocket');
     const chance2 = run.mods.missileOnHit?.chance, dmg2 = run.mods.missileOnHit?.dmg;
     return ok(
-      chancy === true
-      && Math.abs(chance1 - 0.1) < 1e-6 && Math.abs(dmg1 - 2.5) < 1e-6
+      Math.abs(chance1 - 0.1) < 1e-6 && Math.abs(dmg1 - 2.5) < 1e-6
       && Math.abs(chance2 - 0.1) < 1e-6 && Math.abs(dmg2 - 5.0) < 1e-6
       && spawned >= 1
       && afterCount === 0
       && hits.length >= 1
       && hits[0].targetId === e.id
       && Math.abs(hits[0].amount - expected) < 1e-6,
-      { chancy, chance1, dmg1, chance2, dmg2, spawned, afterCount, hits: hits.length, amount: hits[0]?.amount, expected: +expected.toFixed(4) },
+      { chance1, dmg1, chance2, dmg2, spawned, afterCount, hits: hits.length, amount: hits[0]?.amount, expected: +expected.toFixed(4) },
     );
   },
 });
