@@ -1124,6 +1124,7 @@
   --jungle-rain: 150 40;                 /* a passing shower: seconds from the ground drying to the next one (0 = never), and to the first */
   --jungle-rain-drops: 480;              /* how many drops fall round the jelly at once (half on Low): a light drizzle, so it stays out of the way of a fight */
   --jungle-rain-light: 1;                /* how bright its drops and their rings are */
+  --jungle-rain-nod: 0.01;               /* how far a leaf nods, slowly, while it rains (m; 0 = the rain leaves them still) */
   --jungle-pulse: #63cdb9;       /* a pulse running along the Weave */
   --jungle-corrupt: #ff1a0c;     /* the corruption in the jungle's bugs, and in the ground and plants they pass */
   --jungle-corrupt-edge: #ff2814; /* and where it burns out: the rim of a bug, the fringe of each crack */

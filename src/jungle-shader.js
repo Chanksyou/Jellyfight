@@ -113,7 +113,7 @@ export function jungleUniforms(weave) {
     uPulse: c('jungle-pulse', '#63cdb9'), uNectar: c('jungle-nectar', '#d9a05e'), uCorrupt: c('jungle-corrupt', '#ff1a0c'), uCorruptEdge: c('jungle-corrupt-edge', '#ff1a0c'), uBlight: v('jungle-corrupt-ground', 0.45),
     uHaze: c('haze-color-jungle', '#1a272c'), uHazeK: v('haze-jungle', 0.38), uMist: c('jungle-mist-color', '#6d8791'), uMistK: v('jungle-mist', 0.62),
     uEmit: v('jungle-glow', 1.5), uRelief: v('jungle-leaf-relief', 1.05), uThrough: v('jungle-leaf-through', 2.2), uAge: v('jungle-leaf-age', 1), uWax: v('jungle-leaf-wax', 2), uTorn: v('jungle-leaf-torn', 1), uDew: v('jungle-leaf-dew', 1),
-    uNight: v('jungle-night', 0.3), uRain: { value: new THREE.Vector4(1, 0, -1000, -1000) }, uMistLit: { value: new THREE.Vector2(...LOOK.nums('jungle-mist-lit', [0.4, 0.5])) }, uWade: { value: new THREE.Vector2(...LOOK.nums('jungle-mist-wade', [0.5, 0.38])) },
+    uNight: v('jungle-night', 0.3), uNod: v('jungle-rain-nod', 0.01), uRain: { value: new THREE.Vector4(1, 0, -1000, -1000) }, uMistLit: { value: new THREE.Vector2(...LOOK.nums('jungle-mist-lit', [0.4, 0.5])) }, uWade: { value: new THREE.Vector2(...LOOK.nums('jungle-mist-wade', [0.5, 0.38])) },
   };
 }
 
@@ -172,7 +172,7 @@ uniform vec3 uTintA, uTintB, uPale;
 uniform sampler2D uLand;   // the ground's height
 uniform vec4 uSway;       // beside the jelly: how far it bows, how much leaf by leaf, how far its leaves swing aside, how far it is pressed down
 uniform vec2 uRing;       // once let go: how fast it swings, and how far
-uniform float uBend, uTall, uPosed, uPetals;
+uniform float uBend, uTall, uPosed, uPetals, uNod;
 uniform vec2 uFar;        // how far off the first of its kind are gone, and the last (each at a distance of its own, by its number)
 uniform vec2 uSkin;       // which skin its coloured parts have, and its pale ones (SKINS)
 centroid varying vec2 vUv2;
@@ -214,10 +214,10 @@ void main() {
   if (uPosed < 0.5) {
     // the wind's gusts roll over the jungle (jungle-wind.js), bowing it downwind, the big plants less; in a gust it swings
     // at its own kind's pace (uRing), and each leaf shivers on its own, harder in a gust
-    float b = aMat.x * aMat.x * uBend * mix(1.25, 0.75, smoothstep(0.35, 1.2, aRoot.w)), gust = wind(aRoot.xz), pace = 1.1 + 0.16 * uRing.x, swing = sin(uT * uRing.x * 0.45 + seed * 40.0);
+    float b = aMat.x * aMat.x * uBend * mix(1.25, 0.75, smoothstep(0.35, 1.2, aRoot.w)), falls = rainAt(aRoot.xz), gust = wind(aRoot.xz) * (1.0 - 0.5 * falls), pace = 1.1 + 0.16 * uRing.x, swing = sin(uT * uRing.x * 0.45 + seed * 40.0);
     p.xz += b * (uWind.xy * (0.003 * uWind.z + 0.022 * gust + 0.005 * gust * swing) + (1.0 + 1.5 * gust) * 0.006 * vec2(sin(uT * pace + aRoot.x * 9.0 + position.x * 20.0), cos(uT * pace * 0.8 + aRoot.z * 8.0)));
     p.xz += b * sighAt(aRoot.xz) * normalize(aRoot.xz + 1e-4) * (0.045 + 0.012 * sin(uT * 6.0 + seed * 40.0));   // (a breath going by bows it outward)
-    p.y -= b * 0.035 * rainAt(aRoot.xz) * pow(max(0.0, sin(uT * (5.0 + 3.0 * own) + own * 40.0 + seed * 90.0)), 12.0);   // (a drop knocks a leaf down now and then)
+    p.y -= b * uNod * falls * pow(max(0.0, sin(uT * (1.0 + 0.6 * own) + own * 40.0 + seed * 90.0)), 3.0);   // (under rain the gusts are softer, and now and then a leaf nods slowly under the water it holds)
     // it answers the jelly beside it, where the jelly has just been, and a bug that has scared it, in the way of its own kind (uSway, uRing).
     // No two of a kind do it quite alike: the bigger the stiffer, each to its own side, some sooner than others
     vec3 mid = aRoot.xyz + vec3(0.0, uTall * aRoot.w * 0.6, 0.0), eye = cameraPosition - uJ;
