@@ -1,9 +1,9 @@
 // The last 5 versions in one short sentence each, newest first, for the title screen's version (main.js `.ver-log`).
 // The build bot rewrites this file (tools/number-build.mjs) from each note's `Short:` line (changes/README.md).
 export const VERSIONS = [
+  ["v1292", "Dodge gives 15% less, and Crits now do 2x damage, not 3x."],
   ["v1291", "The new world's four Bosses have music of their own."],
   ["v1290", "Cotton Ball's shockwave only hits bugs on the ground."],
   ["v1289", "Lucky Cat (Twin Fates in the new world) is gone."],
-  ["v1288", "Pieces come from getting further. A new scene behind your death."],
-  ["v1287", "New players can start in either world; Try again goes to the title."]
+  ["v1288", "Pieces come from getting further. A new scene behind your death."]
 ];
