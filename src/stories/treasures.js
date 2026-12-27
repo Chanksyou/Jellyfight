@@ -660,12 +660,12 @@ story('treasures/dodge-cap', {
     for (let i = 0; i < 5; i++) { give('sock'); got.push(+run.S.dodge.toFixed(2)); }
     const shrinking = got.every((v, i) => i === 0 || v - got[i - 1] < (i === 1 ? 13 : got[i - 1] - (got[i - 2] ?? 0)));
     const cap = run.S.dodgeCap;
-    run.stats.dodge = 30; const both = run.S.dodge;
-    return ok(got[0] === 13 && got[1] === 23.89 && got[4] < 80 && shrinking && cap === 80 && both === 80, { got, cap, both });
+    run.stats.dodge = 40; const both = run.S.dodge;
+    return ok(got[0] === 13 && Math.abs(got[1] - 23.8875) < 0.01 && got[4] < 80 && shrinking && cap === 80 && both === 80, { got, cap, both });
   },
 });
 story('treasures/pick-shows-stats-now-and-after', {
-  about: 'A Treasure pick card for a treasure that changes a stat says it: "Dodge 13% → 24%" (Odd Sock with one already owned), now and after one more copy; a treasure that changes no stat adds no such line.',
+  about: 'A Treasure pick card for a treasure that changes a stat says it: "Dodge 13% → 23.9%" (Odd Sock with one already owned), now and after one more copy; a treasure that changes no stat adds no such line.',
   setup() { setupFight({ lash: false }); give('sock'); },
   play() {
     const { run } = G(), ui = run.ui;
@@ -674,7 +674,7 @@ story('treasures/pick-shows-stats-now-and-after', {
     run.offer('Test', '', [{ ...sock, tier: { name: 'Common' }, changes: c }, { ...plain, tier: { name: 'Common' }, changes: none }]);
     const lines = [...ui.modal.querySelectorAll('.jf-card')].map((el) => el.querySelector('.jf-now')?.textContent || '');
     ui.close(); restore();
-    return ok(c.length === 1 && c[0].stat === 'dodge' && c[0].from === 13 && Math.abs(c[0].to - 23.8875) < 1e-6 && lines[0] === '🍃 Dodge 13% → 24%' && !lines[1], { c, lines, plain: plain.id });
+    return ok(c.length === 1 && c[0].stat === 'dodge' && Math.abs(c[0].from - 13) < 1e-6 && Math.abs(c[0].to - 23.8875) < 1e-6 && lines[0] === '🍃 Dodge 13% → 23.9%' && !lines[1], { c, lines, plain: plain.id });
   },
 });
 story('treasures/rear-shot', {

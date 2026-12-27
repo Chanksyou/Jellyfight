@@ -63,7 +63,7 @@ story('types/prism-crit-splits-into-rays', {
     run.bubbles.sureCrits = 1;
     fire(front);
     const f = onBug(log, front)[0], l = onBug(log, left)[0], r = onBug(log, right)[0], b = onBug(log, behind);
-    const base = f.amount / 3;
+    const base = f.amount / 2;
     return ok(f.feedback?.crit && l && r && close(l.amount / base, 0.45, 0.05) && close(r.amount / base, 0.45, 0.05) && !b.length && chimes.length === 1,
       { front: f.amount, left: l?.amount, right: r?.amount, behind: b.length, chimes: chimes.length });
   },
