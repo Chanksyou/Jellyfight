@@ -9,6 +9,9 @@ So a Warning draws only its floor shape (`TeleMaterial`).
 Its volume (`VolumeMaterial`, ADR 0001) is still made, placed and filled with the floor shape, so the code, the stories and the hit rules don't change, but its material is hidden (`material.visible = false`, no draw call) while `--warning-volume-show` in `content/look.css` is 0.
 Setting it to 1 brings every shell back.
 
+The owner (Dec 27 2026): the floor shape itself is an outline, not a block of colour: a thin line, a nearly clear inside, and a line running out to the edge that says when.
+All plain Warnings share those numbers (`--warning-line`, `--warning-fill`, `--warning-filled`, `--warning-front` in `content/look.css`); the white spot an attack spares (`safeSpot`) stays filled in.
+
 What an attack hits does not change: Blasts are still spheres, lanes, rings, arcs and cones still have a real height, and jumping still clears the low ones.
 The player now learns which ones a jump clears from the attack itself (how high it comes) rather than from a shell drawn before it.
 

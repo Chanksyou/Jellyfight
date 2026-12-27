@@ -568,6 +568,7 @@
   --coffer-scuff-size: 0.45;
   --coffer-shards: #b89a6a;
   --coffer-shards-size: 0.25;
+  --coffer-warning-line: 0.007;  --coffer-warning-glow: 0.75;   /* its Warnings' outline: wider (m) and deeper in colour than the others', to show on the pale, lit desk */
   --coffer-jewel-warning: 0.6;   /* how strongly each jewel's floor circle shows (10 to 14 at once: kept quiet, Chan Nov 18), */
   --coffer-jewel-volume: 0.4;    /* and the half sphere over it */
   /* the Mug's and Kettle's kick as they attack (radians back, and squash) */
@@ -1165,7 +1166,7 @@
   --veilcrane-heart: #e6a9d8;    --veilcrane-sick: #ff2a10;     --veilcrane-flash: 0.16;           /* (how white it goes when hit) */
   --veilcrane-moss: #2c4a3a, #4a3a2c, #6d5a86; --veilcrane-dust: #54625c; --veilcrane-scar: #231a16; --veilcrane-down-bits: #cfd8d0, #ff7a4a;   /* what flies up where it strikes, the mark it leaves, what comes off when it catches you */
   --veilcrane-print-mud: #271c12; --veilcrane-print-wet: #070504; --veilcrane-print-glow: 1;   /* the prints it leaves: the mud pushed up round the toes, the wet dark in them, and how bright what is sour in them glows */
-  --veilcrane-turn-wash: 0.12;     /* how strongly the waltz's ring is filled in: mostly outline, it covers a lot of ground */
+  --veilcrane-turn-wash: 0.05;     /* how strongly the waltz's ring is filled in: mostly outline, it covers a lot of ground */
   --veilcrane-turn-wall: 0.45;     /* and the wall over it, kept thin: you look through it */
   --veilcrane-camera-distance: 0.92;  /* the fight view: flatter and aimed ahead, or a bird this tall fights with its head above the screen */
   --veilcrane-camera-tilt: 0.6;
@@ -1535,7 +1536,7 @@
   --holdfast-camera-distance-phone: 0.88;
   --holdfast-camera-tilt-phone: 0.4;
   --holdfast-camera-ahead-phone: 0.2;
-  --holdfast-warning-glow: 0.5;        /* how bright its Warnings are: at the others' 1.45 its red goes pink */
+  --holdfast-warning-glow: 0.7;        /* how bright its Warnings are: at the others' 1.45 its red goes pink */
   /* the Broodkeeper */
   --broodkeeper-olive: #41482a;  --broodkeeper-gold: #86622f;    --broodkeeper-plum: #3a1f3a;   --broodkeeper-ridge: #cbbb94;  --broodkeeper-bar: #7564a6;   --broodkeeper-thin: #7c5a5c;   /* his skin: its clouds, the bone along his rings, the bars down his sides; and beneath the leaves he tears off */
   --broodkeeper-iris: #e9b45a;   --broodkeeper-flesh: #8a2c3c;   --broodkeeper-pearl-a: #f2e4dc; --broodkeeper-pearl-b: #c9cfe6; --broodkeeper-egg: #ff9a5e;   /* his eyes; the inside of his mouth; the pearl round an egg, and the light inside */
@@ -2001,7 +2002,8 @@
   --encore-pyro-lane: 0.24;      /* m: one of the gold DJ's six flame lanes (the floor is 1.44 m across; encore-pyro.js) */
   --encore-pyro-warning: 0.6;    /* a lane's floor strip, and the volume over it */
   --encore-pyro-volume: 0.3;
-  --encore-pyro-warning-early: 0.4; /* of those, how much a lane's Warning shows as it starts, brightening as it fills: with two sets warning, the one firing next stands out */
+  --encore-pyro-warning-filled: 0.22; /* how solid the part of a lane that has filled is: over the other Warnings' (--warning-filled), as lanes side by side share their outlines */
+  --encore-pyro-warning-early: 0.12; /* of those, how much a lane's Warning shows as it starts, brightening as it fills: with two sets warning, the one firing next stands out */
   --encore-flame-opacity: 0.8;   /* the flames bursting (his gold, white-hot at the foot) */
   --encore-scorch: #1a1410;      /* the soot left where they stood: dark, never the hostile gold */
   --encore-scorch-opacity: 0.55;
@@ -2377,6 +2379,11 @@
   --warning-volume-show: 0;      /* 1 draws the hex shell over every Warning again; 0 = flat floor Warnings only (Chan, Dec 24: the shells were busy and broke immersion) */
   --warning-volume-hex: 90;      /* hex cells per metre (about 1.1 cm across) */
   --warning-volume-glow: 1.1;    /* brightness boost (was 1.5: Elite Warnings read too bright and busy, Chan Nov 18) */
+  --warning-line: 0.004;         /* every plain floor Warning's outline: how wide (m; never under two pixels) */
+  --warning-fill: 0.04;          /* how solid its inside is, from the start (0 to 1; Chan, Dec 27: a lot more see-through) */
+  --warning-filled: 0.07;        /* how much more solid the part that has filled is */
+  --warning-front: 0.45;         /* the line that runs out to the edge and says when: how strong */
+  --safe-spot-fill: 0.14;  --safe-spot-filled: 0.5;   /* the same two for the white spot an attack spares: solid, so it reads "go here" */
   --warning-floor-glow: 1.45;    /* the floor Warning's (src/vfx.js TeleMaterial) brightness boost: lights up a dark stove, still covers a pale floor (was 1.7) */
   /* act 4's concert dressing (src/concert-dressing.js): painted flat on the room, lit props flashing on the song's beat */
   --dress-pulse: 0.7;            /* how much brighter a lit prop is on the beat (x its own glow); Reduce effects: steady */
