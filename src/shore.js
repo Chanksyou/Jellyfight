@@ -370,5 +370,5 @@ class Shore {
   }
 
   reset(P) { this.ripples.clear(); this.weave.clear(); this.stepped = 0; for (const p of this.parts) p.reset?.(P); }
-  sleep() { this.rise.reset(); this.awake.set(0, 0, 0); this.uniforms.uDawn.value = 0; this.waking.fill(false); for (const c of this.channels) c.on = false; for (const p of this.parts) p.sleep?.(); for (let i = 0; i < EXPERIMENTS.awake; i++) this.wake(i, 1); }
+  sleep() { this.stage?.leaving?.stop(); this.rise.reset(); this.awake.set(0, 0, 0); this.uniforms.uDawn.value = 0; this.waking.fill(false); for (const c of this.channels) c.on = false; for (const p of this.parts) p.sleep?.(); for (let i = 0; i < EXPERIMENTS.awake; i++) this.wake(i, 1); }
 }

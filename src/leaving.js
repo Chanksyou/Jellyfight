@@ -51,6 +51,9 @@ export class WayOut {
     return this.cut = { t: 1, length: 1, from: this.eye, to: this.eye, look: this.look, step: (dt) => this.step(dt) };
   }
 
+  // over; or left in the middle of it (a new night)
+  stop() { if (this.on) { this.on = this.moves = false; this.ends(); } }
+
   put(dt) {
     const J = this.player, P = J.position, A = this.place(this.t, this.at), swims = this.swims, sway = 0.035 * sin(this.t * 1.9) * (1 - smooth(this.ride - 0.7, this.ride, this.t));
     this.was.copy(P); P.set(A.x - A.dz * sway, A.y + this.carried(), A.z + A.dx * sway);
@@ -71,7 +74,7 @@ export class WayOut {
     this.t += dt; this.put(dt); this.moved(dt); this.sees(dt); const P = this.player.position;
     if (this.wet(P) && (this.drip -= dt) <= 0) { this.drip = 0.12; this.world.ripples.push(P.x, P.z, 0.03, 0.6); }
     const long = this.ride + this.secs[1]; if (!this.dark && this.t >= long - DARK) { this.dark = true; this.goesDark(); }
-    if (this.t >= long + 0.1) { this.on = this.moves = false; this.ends(); }
+    if (this.t >= long + 0.1) this.stop();
     return this.on;
   }
 }

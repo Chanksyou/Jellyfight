@@ -274,7 +274,7 @@ class Mire {
       night: 2,                            // act 2's bugs come out here, at act 2's Health (`toughness`; run.js nightOf)
       ground: at, hills: at,   // (hills: what the camera looks over, camera.js)
       regrow: (beaten) => { this.elder.sleep(); this.ran = 0; for (const e of this.stage.elites) if (beaten.has(e.kind)) this.elder.wake(e.top, 1); },   // a run picked up part way
-      tick: (run, dt) => { if (run.t < this.ran) this.elder.sleep(); this.ran = run.t; this.uniforms.uMistK.value = (this.mist ??= this.uniforms.uMistK.value) * (1 - LIFTS * run.night); this.hush.tick(run); this.hazards.tick(run, dt); }, shun: (x, z) => this.hazards.shun(x, z),   // what it does to whoever is in it, and where bugs won't go (run.js, bug-nav.js)
+      tick: (run, dt) => { if (run.t < this.ran) { this.elder.sleep(); this.stage.leaving.stop(); } this.ran = run.t; this.uniforms.uMistK.value = (this.mist ??= this.uniforms.uMistK.value) * (1 - LIFTS * run.night); this.hush.tick(run); this.hazards.tick(run, dt); }, shun: (x, z) => this.hazards.shun(x, z),   // what it does to whoever is in it, and where bugs won't go (run.js, bug-nav.js)
       start: [start.x, at(start.x, start.z) + 0.002, start.z], face: Math.atan2(-start.x, -start.z),   // on the shelf, the whole bog before it
       boss: this.hush.block(),
       vents: [], climbs: [], walls: [], spots, elites: this.elites(),

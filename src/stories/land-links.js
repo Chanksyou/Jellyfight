@@ -149,13 +149,14 @@ story('land-links/the-jelly-leaves-the-shore-after-the-crab', {
 });
 
 story('land-links/the-jelly-leaves-any-bog-and-any-shore', {
-  about: 'Eight other bogs and eight other shores: the way out of each is there, without a jump in it, and never under the ground.',
+  about: 'Eight other bogs and eight other shores: the way out of each is there, without a jump in it, and never under the ground. The tide never hangs in the air: nowhere more than 13 cm over the salt under it.',
   mire: true,
   setup() { fresh({ elites: false }); },
   play() {
     const bad = []; for (let s = 20; s < 28; s++) for (const [what, way] of [['bog', () => { const L = makeMire(s); return new MireLeaving({ land: L, bell: { lines: runs(L) } }); }], ['shore', () => new ShoreLeaving({ land: makeShore(s) })]]) {
       const w = way(), L = w.world.land; let jump = 0, under = 9; w.line.forEach((p, i) => { if (i) jump = Math.max(jump, Math.abs(p.y - w.line[i - 1].y)); under = Math.min(under, p.y - L.at(p.x, p.z)); });
-      if (!(jump < 0.05 && under > 0 && w.lip > (what === 'bog' ? w.long : 1) && w.line.at(-1).s - w.lip > 0.6 * (what === 'bog' ? 2 : 1))) bad.push([what, s, r2(jump), r2(under), r2(w.lip), w.clear]);
+      let hangs = 0; if (what === 'shore') { w.ride = w.secs[0]; const A = w.shape.attributes.position, I = w.shape.index.array; for (const t of [0, 3, 5.4]) { w.flows(t); for (let i = 0; i < I.length; i += 3) { let x = 0, y = 0, z = 0; for (let k = 0; k < 3; k++) { x += A.getX(I[i + k]) / 3; y += A.getY(I[i + k]) / 3; z += A.getZ(I[i + k]) / 3; } hangs = Math.max(hangs, y - L.at(x, z)); } } }
+      if (!(hangs < 0.13 && jump < 0.05 && under > 0 && w.lip > (what === 'bog' ? w.long : 1) && w.line.at(-1).s - w.lip > 0.6 * (what === 'bog' ? 2 : 1))) bad.push([what, s, r2(jump), r2(under), r2(w.lip), w.clear, r2(hangs)]);
     }
     return ok(!bad.length, { bad });
   },
