@@ -2099,7 +2099,7 @@ export class Run {
   }
 
   // A Treasure the player could take now (unique ones not owned, stackable ones below stack=N)
-  takeable(t) { return this.owned.count(t.id) < this.stackCap(t) && (!t.needs || this.owned.has(t.needs)) && this.hasStat(t) && this.forAttack(t) && this.fitsHealth(t) && !t.notWith.some((id) => this.owned.has(id)) && (!t.needsNextAct || !!this.nextAct); }   // not-with: never beside those Treasures; needs-next-act: never in the last act
+  takeable(t) { return this.owned.count(t.id) < this.stackCap(t) && (!t.needs || this.owned.has(t.needs)) && this.hasStat(t) && this.forAttack(t) && this.fitsHealth(t) && !t.notWith.some((id) => this.owned.has(id)) && !TREASURES.some((o) => o.notWith.includes(t.id) && this.owned.has(o.id)) && (!t.needsNextAct || !!this.nextAct); }   // not-with: never beside those Treasures, whichever of the two says so; needs-next-act: never in the last act
   // heals= and low-health=: no use at 1 of 1 max Health (Pot Lid: always full); heals="regen": none once Health regen is 0 for good
   fitsHealth(t) { return !((t.heals || t.lowHealth) && this.mods.shield.fromHealth) && !(t.heals === 'regen' && this.regenGone()); }
   regenGone() { return this.mods.noRegen === true || (!!this.mods.noRegen && this.reborn); }   // no-regen (Immortal Jelly: once reborn)
@@ -2197,17 +2197,15 @@ export class Run {
     this.hud.toast(`Traded up: ${can.map((t) => t.name).join(', ')}.`, 2400, '', can);
   }
   // spin-option "gamble": a 1 in 2 chance. Won: take `takes` of the offered Treasures
-  // (every one when it's all of them, but for one that can't go with those already taken); lost: none, and its stats for the act. Never costs Health
+  // (each checked again as its turn comes: taking one can rule out another); lost: none, and its stats for the act. Never costs Health
   gamble(Gm, shown, then, done) {
-    // each one is checked again as its turn comes: takeable, and no Treasure you own by now is not-with it (takeable asks only what `t` itself says)
-    const fits = (t) => this.takeable(t) && !TREASURES.some((o) => this.owned.has(o.id) && [].concat(o.notWith || []).includes(t.id));
     if (Math.random() < 0.5) {
       sfx.gambleWin?.();
       const want = Math.min(Gm.takes, shown.length);
       if (want >= shown.length) {
         done('all');
         const left = [];
-        for (const t of shown) { if (!fits(t)) { left.push(t.name); continue; } this.pickedOffer(t.id); this.gain(t); this.twin(t); }
+        for (const t of shown) { if (!this.takeable(t)) { left.push(t.name); continue; } this.pickedOffer(t.id); this.gain(t); this.twin(t); }
         this.hud.toast(left.length ? `Jackpot! Took ${shown.length - left.length} Treasures. ${left.join(' and ')} can't go with them.` : `Jackpot! Took all ${shown.length} Treasures!`, 2400);
         then();
         return;
@@ -2216,7 +2214,7 @@ export class Run {
         this.pickedOffer(t.id);
         this.gain(t);
         this.twin(t);
-        const rest = left.filter((x) => x !== t && fits(x));
+        const rest = left.filter((x) => x !== t && this.takeable(x));
         if (n > 1 && rest.length) more(rest, Math.min(n - 1, rest.length)); else then();
       }, (t) => this.treasureSlot(t));
       more(shown, want);
