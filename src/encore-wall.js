@@ -11,7 +11,7 @@
 // columns; its Warning a floor strip, a slab and up to three white strips, hidden when idle.
 import * as THREE from 'three';
 import { LOOK } from './look.js';
-import { TeleMaterial, VolumeMaterial, volumeGeometry } from './vfx.js';
+import { safeSpot, TeleMaterial, VolumeMaterial, volumeGeometry } from './vfx.js';
 import { ENCORE } from './stage4.js';
 import { sfx } from './sfx.js';
 import { juice } from './juice.js';
@@ -48,7 +48,7 @@ export class EncoreWall {
     this.band.position.set(0, 0.0015, Z0); this.band.scale.set(2 * HALF, 1, Z1 - Z0);
     this.slab.position.set(0, 0, Z0);
     this.safe = Array.from({ length: SAFE }, () => {
-      const m = new THREE.Mesh(this.band.geometry, new TeleMaterial(LOOK.color('safe-spot', '#ffffff'), 'strip'));
+      const m = new THREE.Mesh(this.band.geometry, safeSpot('strip'));
       m.material.progress = 1; m.renderOrder = 4; return m;
     });
     this.owned = [geo, this.mesh.material, this.band.geometry, this.band.material, this.slab.material, ...this.safe.map((m) => m.material)];

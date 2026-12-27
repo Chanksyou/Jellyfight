@@ -206,7 +206,7 @@ export class Veilcrane {
     const O = this.owner, at = this.spot(x, z, _a, 0.003), c = this.color;
     const f = O.mark(this.e, floor.geo, this.tele(floor.shape), at, floor.size, yaw), v = O.volume(c, kind, at, volume);
     v.rotation.y = yaw; this.e.tele.push(v);
-    if (floor.wash) { f.material.uniforms.uWash.value = LOOK.num('veilcrane-turn-wash', 0.12); f.material.uniforms.uRing.value = 0.03; }   // a big one: mostly outline
+    if (floor.wash) { f.material.uniforms.uWash.value = LOOK.num('veilcrane-turn-wash', 0.05); f.material.uniforms.uRing.value = 0.015; }   // a big one: mostly outline
     return [f, v];
   }
   get color() { return this.hue ||= hostile('veilcrane'); }
