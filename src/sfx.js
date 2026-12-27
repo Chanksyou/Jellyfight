@@ -4601,6 +4601,110 @@ export const sfx = {
   twinCherries() { if (!ready() || !gap('twinCherries', 200)) return; const j = jitter(0.03); tone('triangle', 1319 * j, 1319 * j, 0.12, 0.035); tone('triangle', 1976 * j, 1976 * j, 0.2, 0.03, 0.08); noise(8000 * j, 2, 0.15, 0.02, 'highpass', 0.1); },
   // Black Cat: one short meow (a sliding nasal tone) on its first level-up
   catMeow() { if (!ready()) return; const j = jitter(0.04); tone('sawtooth', 520 * j, 760 * j, 0.12, 0.018); tone('sawtooth', 760 * j, 480 * j, 0.22, 0.02, 0.11); tone('sine', 1040 * j, 960 * j, 0.3, 0.012, 0.02); },
+  // The new world's own sounds for the Treasures whose apartment sound is a household thing's (WILD_CUES, below): recorded takes in the
+  // `wild-treasures` pack where a real thing makes the noise, worked out here where nothing real does. Each keeps the gaps of the sound it stands in for.
+  wildPuff() {   // Thornpuff (Rubber Duck): it swells with a soft huff, and its spines tick out
+    if (!ready() || !gap('wildPuff', 150)) return; const j = jitter(0.1);
+    noise(760 * j, 0.8, 0.17, 0.2, 'bandpass', 0, 2300 * j); tone('sine', 230 * j, 430 * j, 0.13, 0.03);
+    for (let i = 0; i < 4; i++) tone('triangle', (2300 + 330 * i) * j, (1700 + 250 * i) * j, 0.022, 0.036, 0.07 + i * 0.022);
+  },
+  wildHatch() {   // Rebirth Seed (Snooze Button): the husk splits, something under it wakes and climbs
+    if (!ready() || !gap('wildHatch', 500)) return; const j = jitter(0.03);
+    if (!sample('wild-pod', { vol: 1.15 })) { noise(3200 * j, 1.2, 0.03, 0.09, 'highpass'); noise(1500 * j, 2, 0.05, 0.05, 'bandpass', 0.05); }
+    noise(420 * j, 1.2, 0.6, 0.05, 'bandpass', 0.05, 2100 * j);
+    for (const [i, f] of [294, 441, 587].entries()) tone('sine', f * j * 0.94, f * j, 0.55 - 0.08 * i, 0.04, 0.1 + i * 0.09);
+  },
+  wildWings() {   // Omen Moth (Black Cat): dusty wings go by, with a low breath under them
+    if (!ready()) return; const j = jitter(0.05);
+    tone('sine', 330 * j, 247 * j, 0.5, 0.014, 0.05);
+    if (sample('wild-wings', { steady: true })) return;
+    for (let i = 0; i < 7; i++) noise((900 + 120 * i) * j, 1.1, 0.05, 0.16 - 0.02 * Math.abs(3 - i), 'bandpass', i * 0.07);
+  },
+  wildBeetle(phase) {   // Hunting Beetle (Toy Mouse): wing cases open and buzz, feet tick, jaws close; `slam`: with its weight behind them
+    if (!ready() || !gap('wildBeetle-' + phase, phase === 'run' ? 170 : 100)) return; const j = jitter(0.09);
+    if (phase === 'run') { for (let i = 0; i < 3; i++) noise((3100 + 500 * i) * j, 5, 0.012, 0.07, 'bandpass', i * 0.028); return; }
+    if (phase === 'wind') { if (sample('wild-buzz', { soft: true })) return; for (let i = 0; i < 6; i++) tone('sawtooth', (420 + 45 * i) * j, (440 + 45 * i) * j, 0.028, 0.045, i * 0.026); return; }
+    if (phase === 'slam') { noise(420 * j, 1, 0.09, 0.1, 'lowpass'); tone('sine', 130 * j, 48 * j, 0.2, 0.07); }
+    if (sample('wild-bite', { rate: phase === 'slam' ? 0.8 : 1, vol: phase === 'slam' ? 1.3 : 1 })) return;
+    noise(2800 * j, 2, 0.03, 0.09, 'bandpass'); tone('triangle', 620 * j, 240 * j, 0.05, 0.05);
+  },
+  wildPod(hit = false) {   // Burst Pod (Lego Brick): thrown, it rattles; landing, the husk cracks and its seeds skip away
+    if (!ready() || !gap('wildPod-' + hit, 70)) return; const j = jitter(0.12);
+    if (!hit) { for (let i = 0; i < 3; i++) noise((2400 + 500 * i) * j, 4, 0.016, 0.12, 'bandpass', i * 0.03); return; }
+    if (sample('wild-pod', { soft: true })) return;
+    noise(3400 * j, 1, 0.03, 0.09, 'highpass'); for (let i = 0; i < 4; i++) noise((2600 + 600 * i) * j, 5, 0.014, 0.04, 'bandpass', 0.05 + i * 0.03);
+  },
+  wildGeode(phase, bounce = 0) {   // Rolling Geode (Marble): stone grumbling along, a knock where it hits, higher with each wall
+    if (!ready() || !gap('wildGeode-' + phase, phase === 'roll' ? 210 : 65)) return; const j = jitter(0.06) * (1 + 0.09 * bounce);
+    if (phase === 'roll') { noise(620 * j, 1.4, 0.17, 0.045, 'bandpass', 0, 620 * j); return; }
+    if (sample('wild-geode', { rate: (phase === 'wall' ? 1.12 : 1) * (1 + 0.09 * bounce), vol: phase === 'launch' ? 0.6 : 1, soft: true })) return;
+    tone('triangle', 760 * j, 610 * j, 0.03, 0.06); tone('sine', 1830 * j, 1750 * j, 0.05, 0.02); noise(2400 * j, 2, 0.018, 0.06, 'bandpass');
+  },
+  wildSpores(n = 1) {   // Creeping Spores (Domino): one cap after another gives a soft damp pop
+    if (!ready() || !gap('wildSpores', 120)) return;
+    for (let i = 0; i < Math.min(5, n + 1); i++) { const j = jitter(0.1) * (1 + i * 0.08); tone('sine', 420 * j, 760 * j, 0.045, 0.05, i * 0.045); noise(1300 * j, 1, 0.06, 0.035, 'bandpass', 0.012 + i * 0.045, 500 * j); }
+  },
+  wildJaws() {   // Snapjaw Leaf (Fly Swatter): the leaf folds shut on them
+    if (!ready() || !gap('wildJaws', 120)) return; const j = jitter(0.08);
+    if (sample('wild-jaws')) return;
+    noise(3600 * j, 0.8, 0.06, 0.05, 'highpass'); noise(900 * j, 1.4, 0.05, 0.1, 'bandpass', 0.045); tone('triangle', 340 * j, 150 * j, 0.07, 0.05, 0.045);
+  },
+  wildLob() { if (!ready() || !gap('wildLob', 120)) return; const j = jitter(0.06); noise(900 * j, 1.2, 0.14, 0.11, 'bandpass', 0, 2100 * j); tone('sine', 320 * j, 560 * j, 0.1, 0.014); },   // Geyser Pod (Bath Bomb): thrown
+  wildBubbles() {   // Geyser Pod: it simmers where it landed
+    if (!ready() || !gap('wildBubbles', 200)) return; const j = jitter(0.06);
+    if (sample('wild-bubbles', { soft: true })) return;
+    for (let i = 0; i < 7; i++) { const f = (500 + Math.random() * 700) * j; tone('sine', f, f * 1.6, 0.04, 0.03, i * 0.07 + Math.random() * 0.03); }
+  },
+  wildGeyser() {   // Geyser Pod: the water goes up
+    if (!ready() || !gap('wildGeyser', 150)) return; const j = jitter(0.06);
+    if (sample('wild-geyser')) return;
+    noise(700 * j, 0.7, 0.5, 0.08, 'bandpass', 0, 2600); noise(3800 * j, 0.8, 0.35, 0.025, 'highpass', 0.08); tone('sine', 120 * j, 260 * j, 0.25, 0.05);
+  },
+  wildFrost() {   // Rime Bloom (Ice Cube): frost cracks open over the ground
+    if (!ready() || !gap('wildFrost', 150)) return; const j = jitter(0.05);
+    if (sample('wild-frost')) return;
+    noise(5200 * j, 1.5, 0.02, 0.08, 'highpass'); for (let i = 0; i < 5; i++) tone('sine', (2900 + 640 * i) * j, (2500 + 560 * i) * j, 0.05, 0.016, 0.03 + i * 0.035);
+  },
+  wildSlide() { if (!ready() || !gap('wildSlide', 90)) return; const j = jitter(0.12); noise(3600 * j, 1.5, 0.15, 0.055, 'bandpass', 0, 1500 * j); noise(6500 * j, 4, 0.02, 0.05, 'bandpass', 0.05); },   // Rime Bloom: a bug slides on the rime
+  wildGaze() {   // Elder's Gaze (Disco Ball): the eye turns to one of them: a low bowed swell, a half step sour
+    if (!ready() || !gap('wildGaze', 300)) return; const j = jitter(0.03);
+    for (const [f, v] of [[196, 0.035], [207.7, 0.02], [622, 0.02], [659, 0.012]]) tone('sine', f * j, f * j * 1.06, 0.42, v); noise(900 * j, 2.5, 0.35, 0.03, 'bandpass', 0, 1900 * j);
+  },
+  wildEmber(k = 0) { if (!ready() || !gap('wildEmber', 110)) return; const j = jitter(0.2); noise((2100 + 1500 * k) * j, 3.5, 0.02, 0.09 + 0.05 * k, 'bandpass'); noise((1500 + 900 * k) * j, 5, 0.014, 0.05 + 0.03 * k, 'bandpass', 0.035); },   // Fuse Burr (Pop Rocks): its husk ticks as it heats
+  wildBurr() {   // Fuse Burr: it goes, and the spines fly
+    if (!ready() || !gap('wildBurr', 60)) return; const j = jitter(0.08);
+    tone('sine', 140 * j, 50, 0.26, 0.2); noise(420 * j, 0.7, 0.2, 0.14, 'lowpass', 0, 90);
+    if (sample('wild-pod', { rate: 0.85, vol: 1.3 })) return;
+    noise(3000 * j, 1, 0.04, 0.1, 'highpass'); for (let i = 0; i < 4; i++) noise((2300 + 500 * i) * j, 4, 0.018, 0.05, 'bandpass', 0.05 + i * 0.03);
+  },
+  wildSeed() { if (!ready() || !gap('wildSeed', 90)) return; const j = jitter(0.1); noise(2600 * j, 1.5, 0.018, 0.12, 'bandpass'); noise(1200 * j, 1.6, 0.2, 0.09, 'bandpass', 0.01, 2900 * j); },   // Seeker Pod (Toy Rocket): spat out, and it whirrs away
+  wildSeedBurst() {   // Seeker Pod: it splits where it lands
+    if (!ready() || !gap('wildSeedBurst', 60)) return; const j = jitter(0.08);
+    noise(340 * j, 0.7, 0.26, 0.19, 'lowpass', 0, 75); tone('sine', 150 * j, 50, 0.25, 0.18);
+    if (sample('wild-pod', { rate: 0.95, vol: 1.2 })) return;
+    noise(2800 * j, 1, 0.05, 0.12, 'highpass');
+  },
+  wildHorn() {   // Thrumming Shell (Guitar Pick): one short note blown through it
+    if (!ready() || !gap('wildHorn', 120)) return; const j = jitter(0.03);
+    if (sample('wild-horn', { max: 2 })) return;
+    for (const [i, f] of [233, 466, 699, 932].entries()) tone('triangle', f * j * 0.95, f * j, 0.34, 0.05 / (1 + i * 0.6)); noise(900 * j, 1.5, 0.25, 0.02, 'bandpass');
+  },
+  wildWard() { if (!ready() || !gap('wildWard', 200)) return; const j = jitter(0.04); tone('sine', 311 * j, 330 * j, 0.45, 0.02, 0.02); tone('sine', 466 * j, 494 * j, 0.4, 0.014, 0.06); noise(1500 * j, 2, 0.3, 0.012, 'bandpass', 0, 2600 * j); },   // Ward Glow (Night-Light): a glow comes up, no switch
+  wildSwarm() { if (!ready() || !gap('wildSwarm', 160)) return; const j = jitter(0.12); for (let i = 0; i < 5; i++) tone('triangle', (1250 + 90 * (i % 2)) * j, (1330 + 90 * (i % 2)) * j, 0.016, 0.03, i * 0.019); },   // Glimmer Swarm (Fairy Lights): tiny wings
+  wildPearl(acquire = false) { if (!ready() || !gap('wildPearl', 150)) return; const j = jitter(0.05), f = (acquire ? 880 : 740) * j; tone('sine', f, f * 0.995, acquire ? 0.3 : 0.12, 0.018); tone('sine', f * 2.76, f * 2.74, 0.12, 0.007); },   // Moonbeam Pearl (Magnifying Glass): a pearl's small round ring, short while its beam holds (asked for 4 to 5 times a second)
+  wildNettle(k = 1) { if (!ready() || !gap('wildNettle', 300)) return; const j = jitter(0.06); noise((2600 + 900 * k) * j, 1.6, 0.11, 0.03 + 0.012 * k, 'bandpass', 0, 4200 * j); for (let i = 0; i < 2; i++) noise(5200 * j, 5, 0.01, 0.02, 'bandpass', 0.03 + i * 0.03); },   // Nettle Halo (Glow Stick): stinging leaves brush by, sharper with its charge
+  wildFrond() {   // Swatting Frond (Badminton Racket): wet leaves slap the Shot away
+    if (!ready() || !gap('wildFrond', 60)) return; const j = jitter(0.06);
+    noise(1300 * j, 1.2, 0.07, 0.035, 'bandpass', 0, 2800 * j);
+    if (sample('wild-frond')) return;
+    noise(3000 * j, 0.9, 0.07, 0.07, 'bandpass', 0.02); noise(1100 * j, 1.5, 0.04, 0.06, 'bandpass', 0.02);
+  },
+  wildSkip(pass = 1) {   // Skipping Stone (Newton's Cradle): it skips on through, a step higher each time
+    if (!ready() || !gap('wildSkip', 50)) return; const up = 1 + 0.14 * pass;
+    if (sample('wild-skip', { rate: 0.9 * up, soft: true })) return;
+    tone('sine', 620 * up, 1180 * up, 0.05, 0.06); noise(2100 * up, 2, 0.02, 0.05, 'bandpass');
+  },
+  wildFeather() { if (!ready() || !gap('wildFeather', 120)) return; const j = jitter(0.05); for (let i = 0; i < 4; i++) noise((1500 + 350 * i) * j, 1.2, 0.05, 0.13 - 0.02 * i, 'bandpass', i * 0.045, (2300 + 350 * i) * j); },   // Claim Feather (Red Envelope): it flutters up
   // Combo chime: root + fifth only (major/minor-safe) pitched above 1.5 kHz, quantized to the next 16th note of the bed.
   // When a recorded bed's root is still unset (null), plays an unpitched high glass shimmer so it never clashes.
   combo(n, { root = null, delay = 0 } = {}) {
@@ -4688,6 +4792,15 @@ function inRoom(play) {
   try { return play(); } finally { wet = was; }
 }
 for (const k of ['hit', 'heavyHit', 'kill', 'multiKill']) { const fn = sfx[k]; sfx[k] = function (...a) { return inRoom(() => fn.apply(this, a)); }; }
+
+// The new world's Treasures (src/wild-bodies.js, content/worlds/wild.kdl): while a run asks for the 'world wild' pack, the apartment's
+// sound for each of these is its new body's instead. Callers keep asking for the same sound, so there is nothing for them to know.
+export const WILD_CUES = {
+  gadgetSqueak: 'wildPuff', gadgetSnooze: 'wildHatch', catMeow: 'wildWings', gadgetMouse: 'wildBeetle', gadgetBrick: 'wildPod', gadgetMarble: 'wildGeode', dominoClack: 'wildSpores', swat: 'wildJaws',
+  bombLob: 'wildLob', bombFizz: 'wildBubbles', geyser: 'wildGeyser', iceDrop: 'wildFrost', skid: 'wildSlide', disco: 'wildGaze', popRocksFizz: 'wildEmber', popRocksBurst: 'wildBurr', rocketLaunch: 'wildSeed', rocketBoom: 'wildSeedBurst',
+  gadgetChord: 'wildHorn', gadgetLamp: 'wildWard', gadgetFairy: 'wildSwarm', gadgetFocus: 'wildPearl', gadgetAura: 'wildNettle', racketSwat: 'wildFrond', cradle: 'wildSkip', envelopeFlick: 'wildFeather',
+};
+for (const [k, own] of Object.entries(WILD_CUES)) { const fn = sfx[k]; sfx[k] = function (...a) { return wanted.has('world wild') ? sfx[own](...a) : fn.apply(this, a); }; }
 
 // The jelly's own attacks (bubbles.js, and the blow in run.js): every sound they make is 30% quieter than it was (Chan: the
 // attack sounds overpowered the music). Only the sfx names listed here are turned down, so Treasure, Elite and bug sounds

@@ -1,7 +1,9 @@
-// Stories: in the new world, a Treasure that was a household object has a body of its own (src/wild-bodies.js); in the
-// apartment it is the object it always was. Looks only: each hits as hard in one as in the other. Shared helpers are in ./kit.js.
+// Stories: in the new world, a Treasure that was a household object has a body of its own (src/wild-bodies.js); and that body's sound; in the
+// apartment it is the object it always was. Looks and sound only: each hits as hard in one as in the other. Shared helpers are in ./kit.js.
 import { bus } from '../events.js';
-import { G, V, fresh, holdJelly, near, ok, record, roachAt, step, story, tp } from './kit.js';
+import { sfx, WILD_CUES } from '../sfx.js';
+import { G, V, fresh, holdJelly, near, ok, record, roachAt, spy, step, story, tp } from './kit.js';
+import { draw, freshSfx } from './underbell-sounds.js';
 
 const hurt = () => { G().run.iFrames = 0; G().run.hit(1); };
 const lucky = (fn) => { const real = Math.random; Math.random = () => 0.001; try { fn(); } finally { Math.random = real; } };
@@ -48,14 +50,14 @@ const differ = (hits) => Object.keys({ ...HITS, ...hits }).filter((k) => hits[k]
 // the bodies on the screen now: every visible mesh with a new-world shape (not the batcher's own, which are as old as the last picture)
 const shown = () => { const out = new Set(); G().APT.scene.traverseVisible((o) => { const n = o.geometry?.name; if (n?.startsWith('wild-') && !o.isInstancedMesh) out.add(n.slice(5)); }); return out; };
 
-// Set one Treasure up alone, on the ground at (x, z), and set it off
-export function show(id, x, z) {
+// Set one Treasure up alone, on the ground at (x, z), do `first` (a story's spies), and set it off
+export function show(id, x, z, first) {
   const T = BODIES[id], land = G().APT.jungle?.land;
   fresh({ elites: false, hurt: true, bubbles: false, lash: false });
   tp(x, land ? land.at(x, z) + 0.01 : 0.05, z, 0);
   G().run.owned.add(id); holdJelly(); G().run.S.dodge = 0; step(2);
   G().run.S.dodge = 0;
-  T.bugs?.(); T.start?.();
+  first?.(); T.bugs?.(); T.start?.();
 }
 // Play every one: which never showed its body, and what each hit for (its share of your Attack damage), by source
 function playAll(x, z) {
@@ -95,5 +97,45 @@ story('jungle/omen-moth-flies-across-the-card', {
     const props = [...new Set((anim?.effect.getKeyframes() || []).flatMap((f) => Object.keys(f)).filter((k) => !['offset', 'computedOffset', 'easing', 'composite'].includes(k)))];
     const flies = anim?.animationName === 'jfMothFly', paw = !!slot?.querySelector('i circle');
     return ok(!!slot && flies && !paw && props.length > 0 && props.every((p) => p === 'transform' || p === 'opacity'), { slot: !!slot, flies, paw, props });
+  },
+});
+
+// the arguments each new-world sound is called with, where it takes any
+const SAID = { wildBeetle: ['wind', 'run', 'hit', 'slam'], wildPod: [false, true], wildGeode: ['launch', 'roll', 'hit', 'wall'], wildPearl: [false, true] };
+
+story('jungle/treasures-sound-like-their-new-bodies', {
+  about: "In the new world a Treasure that shows a new body makes that body's sound and never the household one: the run asks for the new world's pack, and the Rubber Duck's squeak is the Thornpuff's puff, the Snooze Button's ring the Rebirth Seed hatching, the Toy Mouse's clockwork a beetle's wings.",
+  jungle: true,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const silent = [];
+    for (const [id, home] of [['rubberDuck', 'gadgetSqueak'], ['snooze', 'gadgetSnooze'], ['toyMouse', 'gadgetMouse'], ['flySwatter', 'swat'], ['guitarPick', 'gadgetChord'], ['redEnvelope', 'envelopeFlick']]) {
+      let own;
+      show(id, -0.6, 0.2, () => { own = spy(sfx, WILD_CUES[home]); });
+      step(60 * 8);
+      if (!own.length) silent.push(id);
+    }
+    return ok(!silent.length, { silent });
+  },
+});
+
+story('sound/new-world-treasure-sounds', {
+  about: "Every new-world Treasure sound (WILD_CUES in sfx.js) plays only while a run asks for the new world's pack: before that and after it the apartment's own sound plays. Without the pack each still makes a sound of its own, loud enough for a phone and far from clipping; its recorded takes load for the new world alone.",
+  setup() { fresh({ bubbles: false }); },
+  async play() {
+    const S = await freshSfx(), c = new OfflineAudioContext(1, 48000, 48000), { when } = S.preview(c, c.destination), bad = [];
+    for (const tags of [['act 1'], ['act 1', 'world wild'], ['act 1']]) {
+      S.wantPacks(...tags);
+      for (const [home, own] of Object.entries(WILD_CUES)) {
+        const calls = spy(S.sfx, own);
+        when(0.05); S.sfx[home]();
+        if (!!calls.length !== (tags.length > 1)) bad.push(`${home} with ${tags}`);
+      }
+    }
+    const names = Object.values(WILD_CUES), calls = names.flatMap((k) => (SAID[k] || [undefined]).map((a) => [k, a === undefined ? [] : [a], 0.8]));
+    for (const m of await draw(calls)) if (!(m.phone > 0.0002 && m.peak > 0.002 && m.peak < 0.35 && m.after < m.peak * 0.05)) bad.push({ name: m.name, phone: m.phone, peak: m.peak, after: m.after });
+    const P = (await (await fetch('/assets/audio/packs.json')).json())['wild-treasures'];
+    if (P?.for.join() !== 'world wild') bad.push('the pack loads for more than the new world');
+    return ok(names.length > 20 && !bad.length, { sounds: names.length, bad });
   },
 });
