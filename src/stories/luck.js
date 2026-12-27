@@ -39,7 +39,7 @@ story('treasures/red-envelope', {
 });
 
 story('treasures/crit-per-luck', {
-  about: 'crit-per-luck every=10 most=0.15 (Pressed Clover): +1% Crit chance per 10 Luck, up to +15%, following Luck live (up and down); it adds to Nail Clipper\'s and keeps 3x Crits; with no Luck it is not offered (needs-stat); each Crit shows a small green leaf; the pause menu shows what Luck gives now.',
+  about: 'crit-per-luck every=10 most=0.15 (Pressed Clover): +1% Crit chance per 10 Luck, up to +15%, following Luck live (up and down); it adds to Nail Clipper\'s and keeps 2x Crits; with no Luck it is not offered (needs-stat); each Crit shows a small green leaf; the pause menu shows what Luck gives now.',
   setup() { setupFight({ bubbles: false, lash: false }); },
   play() {
     const { run } = G(), { gadgets } = run, T = TREASURES.find((t) => t.id === 'pressedClover');
@@ -60,7 +60,7 @@ story('treasures/crit-per-luck', {
     step(1);
     bus.emit('damage_taken', { targetId: e.id, amount: 5, source: 'bubble', feedback: { crit: true } });
     bus.emit('damage_taken', { targetId: e.id, amount: 5, source: 'bubble', feedback: {} });
-    return ok(!offeredAt0 && offeredAt20 && at80 === 0.08 && atCap === 0.15 && down === 0.03 && mult === 3 && +tentacles.toFixed(4) === 0.03
+    return ok(!offeredAt0 && offeredAt20 && at80 === 0.08 && atCap === 0.15 && down === 0.03 && mult === 2 && +tentacles.toFixed(4) === 0.03
       && withClipper === 0.11 && leaf.length === 1 && lines.some((t) => /\+3% Crit chance, from 30 Luck/.test(t)) && !!mistake('crit-per-luck every=0'),
     { offeredAt0, offeredAt20, at80, atCap, down, mult, withClipper, leaves: leaf.length, lines });
   },
