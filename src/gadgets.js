@@ -897,7 +897,8 @@ export class Gadgets {
     }
     if (!Mo) { this.mouse.visible = false; this.mouseRun = null; }
     else {
-      if (!this.mouseRun && this.every('mouse', dt, Mo.every * cd)) {
+      if (this.mouseRun) this.t.mouse = Math.max(0, this.t.mouse - dt);   // the timer runs on through the chase; one due by then waits for this mouse to finish
+      else if (this.every('mouse', dt, Mo.every * cd)) {
         const prey = this.near(center, 1.2, { proxies: false })[0];
         if (prey) {
           this.mouseRun = { prey, t: 0 };

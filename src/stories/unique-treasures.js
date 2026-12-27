@@ -5,7 +5,7 @@ import { bus } from '../events.js';
 import { sfx } from '../sfx.js';
 import { CONTENT, compileTreasures } from '../content.js';
 import { parse } from '../kdl.js';
-import { G, V, give, hitJelly, near, ok, roachAt, setupFight, spy, step, story, stub, tp, withElement } from './kit.js';
+import { G, V, give, hitJelly, near, ok, record, roachAt, setupFight, spy, step, story, stub, tp, withElement } from './kit.js';
 import { TREASURES } from '../stats.js';
 
 // the error a word's mistake throws, or null if it compiles
@@ -211,6 +211,22 @@ story('treasures/idle-flash', {
         && half === 2.5 && halfStun >= 0.5 && halfStun <= 0.6 && most < 0.25 && !!mistake('idle-flash min=3') && !!mistake('idle-flash radius=0'),
       { full, hit: hit.length, dmg, stun, after, half, halfStun, most: +most.toFixed(3) });
     } finally { off(); }
+  },
+});
+
+story('treasures/idle-flash-waits-for-reach', {
+  about: 'idle-flash (Camera Flash) with a longer Range (3 Drinking Straws): attacks at a bug past the flash\'s radius keep the whole charge and never flash; the first attack with a bug inside the radius spends it, at full strength.',
+  setup() { setupFight({ types: 'normal', lash: false }); give('cameraFlash', 'straw', 'straw', 'straw'); step(2); },
+  play() {
+    const { run } = G(), reach = run.mods.idleFlash.radius, log = record('damage_taken'), shots = spy(run, 'attacked'), flashes = () => log.filter((d) => d.source === 'flash');
+    step(260);
+    const bug = roachAt(0, -(reach + 0.15)), home = bug.pos.clone(), hold = () => { bug.pos.copy(home); };
+    step(120, hold);
+    const far = { shots: shots.length, flashes: flashes().length, kept: +run.flashT.toFixed(2) };
+    home.copy(near(0, -(reach - 0.1))); hold();
+    step(120, () => { hold(); return flashes().length > 0; });
+    const hit = flashes(), dmg = +(hit[0]?.amount / run.S.bubbleDamage).toFixed(3);
+    return ok(run.S.range > reach + 0.15 && far.shots >= 2 && !far.flashes && far.kept === 3 && hit.length === 1 && hit[0].targetId === bug.id && dmg === 5 && run.flashT < 0.1, { far, hit: hit.length, dmg, left: run.flashT });
   },
 });
 

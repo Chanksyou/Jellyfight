@@ -4,13 +4,13 @@ import * as THREE from 'three';
 import { sfx } from '../sfx.js';
 import { bus, PLAYER } from '../events.js';
 import { CONTENT, compileMods, compileTreasures } from '../content.js';
-import { rollCards, RARITY, BASE_STATS } from '../stats.js';
+import { rollCards, RARITY, BASE_STATS, TREASURES } from '../stats.js';
 import { elementParams } from '../words.js';
 import { parse } from '../kdl.js';
 import { juice } from '../juice.js';
 import { bagRows } from '../treasure-bag.js';
 import { seededRandom } from '../story-random.mjs';
-import { BASE_FIRE_RATE, G, V, dmgBy, fresh, give, holdJelly, near, ok, record, restore, roachAt, setupFight, spawn, startVacuum, spy, steadyBugs, step, story, stub, tp, withElement } from './kit.js';
+import { BASE_FIRE_RATE, G, V, dmgBy, fresh, give, hitJelly, holdJelly, near, ok, record, restore, roachAt, setupFight, spawn, startVacuum, spy, steadyBugs, step, story, stub, tp, withElement } from './kit.js';
 
 // --- treasures: one story per effect word (content/treasures.kdl, TREASURE_WORDS in words.js)
 
@@ -306,6 +306,22 @@ story('treasures/toy-mouse', {
     return ok(sent === 4 && bit === 4 && splashed === 4 && farHit === 0 && me === 0 && run.gadgets.mouse.scale.x > 2, { sent, bit, splashed, farHit, me });
   },
 });
+story('treasures/toy-mouse-every-5-s', {
+  about: 'toy-mouse (Cat Toy Mouse): its 5 s run on while the mouse chases, so it sets off every 5 s; a chase still on when the next is due finishes first (one mouse at a time), then the next sets off at once.',
+  setup() { setupFight({ bubbles: false, lash: false }); give('toyMouse'); roachAt(0.45, 0.1); },
+  play() {
+    const { run } = G(), g = run.gadgets, e = G().enemies.list[0], home = e.pos.clone(), log = record('damage_taken');
+    const starts = []; let was = null, clock = 0;
+    const watch = () => { clock++; e.pos.copy(home); if (g.mouseRun && g.mouseRun !== was) starts.push(clock / 60); was = g.mouseRun || was; };
+    step(60 * 31, watch);
+    const hits = dmgBy(log, 'toy-mouse').length, gaps = starts.slice(1).map((t, i) => +(t - starts[i]).toFixed(2));
+    step(60 * 6, () => { watch(); return !!g.mouseRun; });   // a chase, with the next one due 1 s into it
+    const first = g.mouseRun, slow = g.mouse.position.clone(); g.t.mouse = 1;
+    let early = 0; step(120, () => { e.pos.copy(home); g.mouse.position.copy(slow); if (g.mouseRun !== first) early++; });
+    const next = step(300, () => { e.pos.copy(home); return !g.mouseRun; }), wait = step(60, () => g.mouseRun && g.mouseRun !== first);
+    return ok(hits === 6 && gaps.length === 5 && gaps.every((t) => Math.abs(t - 5) < 0.04) && !early && next < 300 && wait <= 2, { hits, gaps, early, next, wait });
+  },
+});
 story('treasures/pin-on-crit', {
   about: 'pin-on-crit (Thumbtack, with a Nail Clipper\'s crits): a critical hit pins the bug in place for 0.8 s; it stops dead and doesn\'t walk while pinned (bubble hits can still nudge it).',
   setup() { setupFight({ lash: false }); give('nailClipper', 'thumbtack'); roachAt(0, -0.15, { hp: 9999 }); },
@@ -392,6 +408,16 @@ story('treasures/squeak-when-hit', {
     const d1 = e.pos.distanceTo(G().player.position);
     const hit = dmgBy(log, 'squeak');
     return ok(hit.length === 1 && Math.abs(hit[0].amount - G().run.power) < 1e-6 && e.stunT > 0 && d1 > d0 + 0.03, { pushed: +(d1 - d0).toFixed(3), stun: e.stunT, hit: hit.map((h) => h.amount), power: G().run.power });
+  },
+});
+story('treasures/squeak-reach-counts-height', {
+  about: 'squeak-when-hit (Rubber Duck): its 25 cm is measured in 3D, so a flying bug 60 cm overhead is left alone while one 15 cm up and a bug on the floor 20 cm away are hit.',
+  setup() { setupFight({ hurt: true, bubbles: false, lash: false }); give('rubberDuck'); },
+  play() {
+    const high = spawn('mosquito', near(0.03, 0, 0.6), { still: true, hp: 999 }), low = spawn('mosquito', near(0.03, 0, 0.15), { still: true, hp: 999 }), floor = roachAt(0.2, 0), log = record('damage_taken');
+    hitJelly();
+    const hit = dmgBy(log, 'squeak').map((d) => d.targetId);
+    return ok(!hit.includes(high.id) && !(high.stunT > 0) && hit.includes(low.id) && hit.includes(floor.id) && hit.length === 2, { high: hit.includes(high.id), low: hit.includes(low.id), floor: hit.includes(floor.id) });
   },
 });
 story('treasures/when-hit', {
@@ -663,6 +689,22 @@ story('treasures/while-unhurt', {
     step(60 * 4.2); const later = run.S.regen;
     run.iFrames = 0; run.hit(1); step(2); const reset = run.S.regen;
     return ok(early === r0 && Math.abs(later - r0 - 0.5) < 1e-9 && reset === r0, { r0, early, later, reset });
+  },
+});
+story('treasures/while-unhurt-waits-out-damage-over-time', {
+  about: 'while "unhurt" (Hand Cream): Bleed, acid and sour water start the 4 s wait again like a hit does, for as long as they last.',
+  setup() { setupFight({ hurt: true, bubbles: false, lash: false }); give('handCream'); G().run.health = G().run.S.health; },
+  play() {
+    const { run } = G(), r0 = run.stats.regen, on = () => run.S.regen > r0, out = {};
+    const drains = { bleed: (i) => { if (!i) bus.emit('status_applied', { targetId: PLAYER, status: 'bleed', duration: 5, strength: 0.1 }); } };
+    for (const source of ['acid', 'sour']) drains[source] = () => bus.emit('damage_taken', { targetId: PLAYER, amount: 0.1 / 60, source, drain: true });
+    for (const [source, drain] of Object.entries(drains)) {
+      step(60 * 4.2); const before = on();
+      let during = 0; step(60 * 5, (i) => { drain(i); if (i > 1 && on()) during++; });
+      step(60 * 3.5); const early = on(); step(60 * 0.8);
+      out[source] = { before, during, early, after: on() };
+    }
+    return ok(Object.values(out).every((o) => o.before && !o.during && !o.early && o.after), out);
   },
 });
 story('treasures/dodge-slip', {
@@ -1173,6 +1215,30 @@ story('treasures/boss-levels', {
     run.feedTreasures(run.mods.bossLevels);
     const duck = run.owned.count('rubberDuck'), whale = run.owned.count('whale'), lemon = run.owned.count('lemon');
     return ok(run.mods.bossLevels === 2 && duck === 2 && whale === 3 && lemon === 1, { duck, whale, lemon });
+  },
+});
+story('treasures/needs-next-act', {
+  about: 'needs-next-act (Fish Food, Store Coupon): offered while another act follows, in both worlds; in the last act (the living room and its arena, or the Morrowstrand) no chest, reload, Trade or Boss pick can hold one.',
+  setup() { setupFight({ lash: false, bubbles: false }); },
+  play() {
+    const { run } = G(), IDS = TREASURES.filter((t) => t.needsNextAct).map((t) => t.id), out = {};
+    const world = (n) => Object.defineProperty(run, 'wild', { value: n, configurable: true });   // (which of the new world's acts this is; 0 in the apartment)
+    try {
+      for (const [name, act, wild] of [['act 3', 3, 0], ['act 4', 4, 0], ['new world 3', 3, 3], ['new world 4', 4, 4]]) {
+        stub(run.stage, 'id', act); world(wild); run.owned.clear();
+        const ids = new Set(), deal = (list) => list.forEach((t) => ids.add(t.id));
+        stub(run, 'offer', (_t, _s, list) => deal(list));
+        for (let i = 0; i < 400; i++) run.pickTreasure('', '', i % 2 ? 'elite' : 'room');
+        const chest = IDS.filter((id) => ids.has(id)); ids.clear();
+        run.dealTreasures('', '', 'room', undefined, false, 0, [...IDS, 'lemon']);
+        const owed = IDS.filter((id) => ids.has(id)); ids.clear();
+        give('fishFood'); const trade = run.tradeable().filter((t) => IDS.includes(t.id)).map((t) => t.id);
+        for (let i = 0; i < 20; i++) run.pickLegendary('', '');
+        out[name] = { chest, owed, trade, boss: ids.size > 0 };
+      }
+    } finally { delete run.wild; }
+    const all = (o) => o.chest.length === 2 && o.owed.length === 2 && o.trade.join() === 'fishFood' && o.boss, none = (o) => !o.chest.length && !o.owed.length && !o.trade.length && o.boss;
+    return ok(IDS.join() === 'fishFood,storeCoupon' && all(out['act 3']) && none(out['act 4']) && all(out['new world 3']) && none(out['new world 4']), out);
   },
 });
 story('treasures/night-light', {

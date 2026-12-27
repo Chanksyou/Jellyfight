@@ -59,7 +59,7 @@ Defeat 15 Elites across all runs.
 | All In | +12% Attack damage per Legendary, +6% Fire rate per Epic; Commons 50% less often | `per … of="legendary-treasures"`, `per … of="epic-treasures"`, `chest-rarity-mult "common" 0.5` |
 | Cursed Doubloon | 7 in 10 Doubloons do 1.35x, the rest 0.5x | `roll-damage chance=0.7 high=1.35 low=0.5` |
 | Broadside | Every 6th shot: 1 more Doubloon per Epic or Legendary owned, up to 6 | `broadside every=6 most=6 spread=28` |
-| Overclocked Hoard | On a Wanted kill: timed Treasure cooldowns -3 s | `wanted-up cooldown=3` |
+| Overclocked Hoard | On a Wanted kill: every Treasure cooldown -3 s | `wanted-up cooldown=3` |
 | Smuggler's Cut | Stack to 8; each stack +8% Attack damage for the run | `stack-cap 8`, `on-stack "bubble-damage" 8 percent=#true` |
 | Treasure Map | 35% more Treasures; opening one Blasts bugs within 20 cm for 4x and Stuns 1 s | `more-treasures 35`, `on-treasure { ring 0.2 dmg=2.2 stun=1 }` (ring dmg is x power, 1.8 Attack damage) |
 | Black Spot | Wanted every 7.5 s, 40% more damage, Elites too; a Wanted Elite kill 1 in 2 for an extra Treasure | `wanted-up every=0.5 vuln=0.4 elites=#true elite-drop=0.5` |

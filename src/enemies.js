@@ -675,7 +675,7 @@ export class Enemies {
   // (the damage_taken listener) elites and bosses keep their own HP
   applyDamage(e, amount, color = '#fff', sound, feedback = {}) {
     if (!e || e.dead || e.under) return;   // under the floor (the burrow word): nothing reaches it
-    amount *= this.damageMult ?? 1;      // Easy mode (2x dealt)
+    if (!feedback.pass) amount *= this.damageMult ?? 1;      // Easy mode (2x dealt); damage a hit passes on already has it
     if (e.guards > 0 && !feedback.tick && !feedback.dot) { this.blocked(e, feedback.soft); return; }   // bug-guard (Brush-Off): a direct hit is shrugged off before anything else (no shatter, no bonus signs); damage over time passes through; a steady sting counts, quietly
     // One additive situational bucket: status, fresh, close, high, shield-full, focus-ramp, travel-boost, spotlight, wanted, elite/mark
     let bonus = (feedback.bonus || 0) + (this.shieldFullMore || 0), blast = 0, share = 0;
@@ -845,7 +845,7 @@ export class Enemies {
     return 1 + more;
   }
   // status-damage blast=: the hit on e bursts, hurting every other bug within r of its middle for `amount`
-  // (damage over time's path: it can't set off another blast)
+  // (damage over time's path: it can't set off another blast; pass: the hit's own damage, passed on)
   statusBlast(e, r, amount) {
     const c = this.center(e), o = S.o;
     this.fx.impact(c, BLAST, r * 0.6, 6);
@@ -854,7 +854,7 @@ export class Enemies {
     for (const n of this.list) {
       if (n === e || n.dead || n.under || n.proxy?.immune) continue;
       if (this.center(n, o).distanceTo(c) - n.r > r) continue;   // a sphere of r round its middle, touching n's body
-      bus.emit('damage_taken', { targetId: n.id, amount, color: '#ffa65a', source: 'fire', feedback: { tick: true, element: 'fire' } });
+      bus.emit('damage_taken', { targetId: n.id, amount, color: '#ffa65a', source: 'fire', feedback: { tick: true, pass: 1, element: 'fire' } });
     }
   }
   // the ice shatters: a hit ends a bug's freeze

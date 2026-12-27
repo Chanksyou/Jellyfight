@@ -196,6 +196,7 @@ export function compileTreasures(nodes, file = 'content/treasures.kdl') {
       needsCrit: !!n.props['needs-crit'],       // offered only once you own a Crit source (Laser Pointer)
       lowHealth: !!n.props['low-health'],   // low-health=#true: works off low Health or spends it, so not offered once Pot Lid holds you at 1 of 1 (always full)
       notWith: n.props['not-with'] ?? null,   // not-with="id": never offered while you own that treasure
+      needsNextAct: !!n.props['needs-next-act'],   // needs-next-act=#true: only pays in a later act, so never offered in a run's last one
       heals: n.props.heals === 'regen' ? 'regen' : !!n.props.heals,   // heals=#true: only gives back Health, so not offered once health-to-shield (Pot Lid) is owned; heals="regen": through Health regen, so not once no-regen has it at 0 either
       retired: !!n.props.retired,     // retired=#true: never offered with jelly types on (a tentacle Treasure that becomes a Tentacle Attack upgrade)
       notFor: notFor(n.props['not-for'], where, id),            // never offered to a run with one of these attacks
