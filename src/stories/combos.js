@@ -268,6 +268,54 @@ story('combos/metronome-or-sewing-machine', {
 });
 
 // --- the Dec 27 Treasure review -------------------------------------------------------------------
+story('combos/lint-roller-or-fridge-magnet', {
+  about: 'Lint Roller gathers all the XP Fridge Magnet would, so owning either stops the other being offered (not-with=); with neither, both are.',
+  setup() { setupFight({ bubbles: false, lash: false }); },
+  play() {
+    const L = find('lintRoller'), M = find('magnet'), out = { neither: G().run.takeable(L) && G().run.takeable(M) };
+    give('magnet'); out.withM = G().run.takeable(L);
+    setupFight({ bubbles: false, lash: false }); give('lintRoller'); out.withL = G().run.takeable(M);
+    return ok(out.neither && !out.withM && !out.withL, out);
+  },
+});
+story('combos/cheese-wedge-with-fridge-magnet', {
+  about: 'With Cheese Wedge, Fridge Magnet\'s extra reach leaves unripe XP on the floor to ripen (it still flies in from the usual 9 cm), pulls ripe XP from its full reach once it has swelled, and in the night\'s last 45 s, too late to ripen, pulls everything. Without Cheese Wedge it pulls everything all night.',
+  setup() { setupFight({ bubbles: false, lash: false }); },
+  play() {
+    const pulled = (ids, left, at, age = 0, frames = 40) => {   // is XP `at` m away, `age` s old, on its way with `left` s of the night to go?
+      setupFight({ bubbles: false, lash: false });
+      const { run } = G(), X = run.xpDrops;
+      give(...ids); run.t = run.duration - left; step(1);
+      X.clear(); X.drop(near(at, 0, 0.01), 5); const d = X.list[0]; d.vel.set(0, 0, 0); d.t = age;
+      step(frames);
+      return d.pull;
+    };
+    const M = ['magnet', 'magnet', 'magnet'], both = [...M, 'cheeseWedge'], out = {
+      magnet: pulled(M, 100, 0.4), unripe: pulled(both, 100, 0.4), near: pulled(both, 100, 0.05), ripe: pulled(both, 100, 0.4, 44.95), swelling: pulled(both, 100, 0.4, 44.95, 20),
+      beforeLast: pulled(both, 46, 0.4), last: pulled(both, 44.9, 0.4), noMagnet: pulled(['cheeseWedge'], 44.9, 0.4),
+    };
+    return ok(out.magnet && !out.unripe && out.near && out.ripe && !out.swelling && !out.beforeLast && out.last && !out.noMagnet, out);
+  },
+});
+story('combos/snooze-waits-for-a-reborn-immortal', {
+  about: 'Snooze Button saves you before Immortal Jelly until Immortal Jelly has revived you once in the run; from then on its revive, back each act, goes first and Snooze Button is kept. It holds through a new act and a reload part way through one.',
+  setup() { setupFight({ hurt: true, bubbles: false, lash: false }); },
+  play() {
+    const { run } = G(), was = run.carry;
+    const blow = () => { step(400, () => !(run.polypT > 0)); const saved = run.saved; hitJelly(9999); return run.polypT > 0 ? 'polyp' : run.saved && !saved ? 'snooze' : run.phase; };
+    const back = (carry) => { run.carry = JSON.parse(JSON.stringify(carry)); run.resumed = false; run.start(); run.elites.clear(); run.startPicked = true; };
+    const nextAct = () => back(run.carryOver()), reload = () => back({ ...run.carryOver(), mid: run.progress() });
+    try {
+      evolve('immortal'); give('snooze'); step(1);
+      const fresh = [blow(), blow()].join();
+      setupFight({ hurt: true, bubbles: false, lash: false }); evolve('immortal'); step(1);
+      const reborn = [blow()]; give('snooze');
+      nextAct(); reload(); reborn.push(blow());
+      step(400, () => !(run.polypT > 0)); reload(); reborn.push(blow(), blow());
+      return ok(fresh === 'snooze,polyp' && reborn.join() === 'polyp,polyp,snooze,dead', { fresh, reborn });
+    } finally { run.carry = was; run.resumed = false; }
+  },
+});
 story('combos/little-jellies-take-attack-scale-damage', {
   about: 'Metronome (2.5x) and Sewing Machine (0.5x) change what a little jelly\'s shot does by the same as your own attack\'s, once, along with its Fire rate: on a Normal Jelly and on the Summoner.',
   setup() { setupFight({ lash: false }); },

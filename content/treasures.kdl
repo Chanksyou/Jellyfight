@@ -290,7 +290,7 @@ treasure "lemon" name="Lemon Slice" icon="🍋" rarity="common" attack=#true tex
 treasure "bubbleWand" name="Bubble Wand" icon="🍭" rarity="rare" attack=#true not-for="tentacle" text="Also fires 1 attack straight behind you for 100% of the hit." stack=2 {
     rear-shot 1
 }
-treasure "magnet" name="Fridge Magnet" icon="🧲" rarity="common" text="XP flies to you from 3x as far." {
+treasure "magnet" name="Fridge Magnet" icon="🧲" rarity="common" not-with="lintRoller" text="XP flies to you from 3x as far." {
     xp-reach 3
     level 2 text="XP flies to you from 6x as far." {
         xp-reach 6
@@ -475,7 +475,7 @@ treasure "rollingPin" name="Rolling Pin" icon="🥖" rarity="rare" text="Hits do
 treasure "thimble" name="Thimble" icon="🧵" rarity="rare" text="You take 1 less damage a hit, never under 0.5 or 25% of the hit." stack=2 {
     hit-less 1 least=0.5 share=0.25
 }
-treasure "fishFood" needs-next-act=#true name="Fish Food" icon="🐟" rarity="rare" text="On a Boss kill: 2 of your Treasures level up." stack=2 {
+treasure "fishFood" needs-next-act=#true name="Fish Food" icon="🐟" rarity="rare" text="On a Boss kill: 2 of your Treasures level up. If none can: 1 Treasure gains a copy." stack=2 {
     boss-levels 2
 }
 treasure "nightLight" name="Night-Light" icon="🌛" rarity="rare" text="On a level-up: drops a night-light where you are, glowing within 40 cm, up to 3 at once. Bugs won't enter the glow. Not Elites, the Boss or Shots." stack=1 {
@@ -618,7 +618,7 @@ treasure "stepStool" name="Step Stool" icon="🪑" rarity="epic" stack=1 text="H
 treasure "dartboard" name="Dartboard" icon="🎯" rarity="epic" stack=1 text="+15% damage per hit in a row on one enemy, up to +60%." {
     focus-ramp 0.15 most=0.6
 }
-treasure "cheeseWedge" name="Cheese Wedge" icon="🧀" rarity="epic" stack=1 text="XP droplets left on the floor for 45 s ripen and give 50% more XP. Collect them before the Boss comes." {
+treasure "cheeseWedge" name="Cheese Wedge" icon="🧀" rarity="epic" stack=1 text="XP droplets left on the floor for 45 s ripen and give 50% more XP. Collect them before the Boss comes. Until 45 s before that, Fridge Magnet skips unripe ones." {
     ripen-xp time=45 bonus=0.5
 }
 treasure "doorstop" name="Doorstop" icon="🚪" rarity="epic" stack=1 text="When you swim into a wall or furniture: springs you off it at +60% Move speed for 1.5 s. You can't be hurt for 0.4 s. 4 s cooldown." {
@@ -666,7 +666,7 @@ treasure "twinCherries" name="Twin Cherries" icon="🍒" rarity="epic" stack=1 n
 }
 
 // --- End of act (Dec 12)
-treasure "lintRoller" name="Lint Roller" icon="🧻" rarity="epic" stack=1 text="At the end of each act: collects every XP droplet on the floor, +30% XP on those only." {
+treasure "lintRoller" name="Lint Roller" icon="🧻" rarity="epic" stack=1 not-with="magnet" text="At the end of each act: collects every XP droplet on the floor, +30% XP on those only." {
     end-sweep bonus=0.3
 }
 
