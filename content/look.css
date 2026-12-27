@@ -568,6 +568,7 @@
   --coffer-scuff-size: 0.45;
   --coffer-shards: #b89a6a;
   --coffer-shards-size: 0.25;
+  --coffer-warning-line: 0.007;  --coffer-warning-glow: 0.75;   /* its Warnings' outline: wider (m) and deeper in colour than the others', to show on the pale, lit desk */
   --coffer-jewel-warning: 0.6;   /* how strongly each jewel's floor circle shows (10 to 14 at once: kept quiet, Chan Nov 18), */
   --coffer-jewel-volume: 0.4;    /* and the half sphere over it */
   /* the Mug's and Kettle's kick as they attack (radians back, and squash) */

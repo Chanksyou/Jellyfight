@@ -1069,6 +1069,7 @@ export class Elites {
       safe: safeSpot(),   // the one spot an attack spares (the Kettle's lid)
       hour: new TeleMaterial(hostile('clock'), 'wedge', 0.45),
     };
+    this.T.coffer.uniforms.uPlain.value.x = LOOK.num('coffer-warning-line', 0.007); this.T.coffer.uniforms.uGlow.value = LOOK.num('coffer-warning-glow', 0.75);   // (its desk is pale and brightly lit)
     this.minis = [];         // the Bull's little bulls, charging along their lanes
     // a spiral Shot that reached the jelly leaves a little stuffing and a scuff under it
     this._scuff = new THREE.Vector3();
