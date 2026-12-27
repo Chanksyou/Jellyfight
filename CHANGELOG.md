@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1293 makes the Farbell, the Morrowstrand's Boss, three times as big in the first two stages of its fight. It was the jelly's own size and mostly across the arena, so on a phone it was half as tall as the jelly on screen; now it stands well over it. What you hit grew with it, and in the line it walks with it never stands next to the gap. Among the pale ones it is still their size, and once its reflection stands up it is as it was. Its Health, attacks and Warnings are the same. The size is `look big` in `content/bosses.kdl`. Also fixes a miss in Cotton Ball's shockwave: a Millipede leaning on something it rolled into counts as on the ground.
+
 v1292 cuts every source of Dodge by 15%: level-up cards give 8.5 / 11 / 13.6% (were 10 / 13 / 16%), the Odd Sock 13% (was 15%), Lucky Seven 6% (was 7%), Slipstream 17% (was 20%), and the Glitter Jelly starts with 8.5% (was 10%); the most Dodge you can have is unchanged. Crits now do 2x damage (were 3x), and 3x with the Laser Pointer (were 4x). Dodge is shown to one decimal.
 
 v1291 gives each Boss of Again, Little Light its own fight music: deep drums and rattling wood for the Tanglecrown, drowned bells for the Underbell, stabbing strings for the Stillclaw and racing strings for the Farbell. Before this the first two borrowed the Vacuum's tune, the Stillclaw's was close to silent and the Farbell had none.
