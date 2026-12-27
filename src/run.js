@@ -639,7 +639,7 @@ export class Run {
   // waiting: refreshing can't buy a fresh act. What's kept is only the run's own numbers; the bugs
   // around you, an Elite or boss fight under way and XP on the floor start over. Act 1 has
   // Act 1 keeps itself on the device the same way (the title then offers Continue act 1), once the run is under way;
-  // a guided first run keeps nothing. A dev run or a beaten boss keeps nothing.
+  // a guided first run there keeps nothing. A dev run or a beaten boss keeps nothing.
   // The new world's runs are kept too, in their own place, from its first act on.
   keepProgress() {
     if (this.dev || this.duel || this.bossWon || !['explore', 'intro', 'boss'].includes(this.phase)) return;
@@ -691,6 +691,7 @@ export class Run {
       actBonus: { ...M.actBonus }, treasureSaved: !!M.treasureSaved, luckySaved: !!M.luckySaved,
       treasureTimesLeft: M.treasureTimesLeft || [], bonusTreasureAt: new Set(M.bonusTreasureAt || []), recentTreasureSpots: M.recentTreasureSpots || [],
     });
+    if (M.recentTreasureSpots?.length) { this.firstRun.takeGift(); this.firstRun.treasureAppeared(); }   // a first run's gift came before the reload: no second one, and the minimap stays
     this.owedTreasure = M.treasure || null;
     this.owedUpgrade = M.upgrade || null;
     if (M.cards) this.owedCards = [M.cards.map((c) => ({ ...c, rarity: RARITY.find((r) => r.id === c.rarity?.id) || RARITY[0] }))];

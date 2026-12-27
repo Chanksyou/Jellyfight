@@ -96,7 +96,7 @@ const dieAt = (run, deaths, cleared) => {
 };
 
 story('easy/offered-after-a-second-act-1-death', {
-  about: 'After a second death in act 1 by a player who has never cleared it, the death screen says what Easy mode is and offers "Try Easy mode"; tapping it turns Easy on for the next run. Not offered after the first death, once act 1 is cleared, in a dev run, or when Easy is already on; the death itself is counted.',
+  about: 'After a second death in act 1 by a player who has never cleared it, the death screen says what Easy mode is and offers "Try Easy mode"; tapping it turns Easy on for the next run and goes to the title. Not offered after the first death, once act 1 is cleared, in a dev run, or when Easy is already on; the death itself is counted.',
   setup() { fresh({ elites: false }); },
   play() {
     const { run } = G(), saved = keep();
@@ -111,8 +111,10 @@ story('easy/offered-after-a-second-act-1-death', {
       run.dev = true; const dev = !!dieAt(run, 5, false); run.dev = false;
       const btn = dieAt(run, 2, false), says = /do 2x damage, take 50% less/.test(modal().innerText);
       btn?.click();
+      const { mainMenu } = G(), over = document.getElementById('g-over'), title = mainMenu.home && !over.hidden && run.easy;   // the title, with a run of Easy readied behind it
+      mainMenu.restore(); mainMenu.home = false; over.classList.remove('menu-home'); over.hidden = true;
       G().picker.close(); run.ui.close();
-      return ok(counted && !first && !cleared && !dev && !already && !!btn && says && easyChosen(), { counted, first, cleared, dev, already, btn: !!btn, says, chosen: easyChosen() });
+      return ok(counted && !first && !cleared && !dev && !already && !!btn && says && easyChosen() && title, { title, counted, first, cleared, dev, already, btn: !!btn, says, chosen: easyChosen() });
     } finally { run.start(); restore(saved); }
   },
 });

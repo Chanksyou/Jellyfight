@@ -2,7 +2,7 @@
 // pick, and a new world run going on through its acts (src/stages.js WORLDS, src/run.js wildRun).
 import { G, asNewPlayer, asPlayer, dismissStop, fresh, hintShown, near, ok, step, story, stub, toWorld } from './kit.js';
 import { bus } from '../events.js';
-import { STOPS, isNewPlayer } from '../first-run.js';
+import { FirstRun, STOPS, isNewPlayer } from '../first-run.js';
 import { SAVE_KEY, WILD_KEY, forgetRun, keepRun, keepWild, keptRun, keptWild, nav, peekAction } from '../stages.js';
 import { juice } from '../juice.js';
 import { FEATS_KEY, LIGHT, PEARLS_KEY, bank, buy, lifetime, needText, opened, unlocked, unlockedAwards } from '../cosmetics.js';
@@ -64,7 +64,7 @@ story('first-run/play-opens-the-two-worlds', {
 });
 
 story('wild/a-first-run-is-shown-how-to-play', {
-  about: 'A brand-new player who picks Again, Little Light gets the same guided first run in the jungle, as the Normal jelly and with no Attack upgrade pick: an opening about the jungle (not the apartment), then the stops for swimming, XP, the first Treasure (right by them), jumping and the map, which gives that Treasure\'s own seconds.',
+  about: 'A brand-new player who picks Again, Little Light gets the same guided first run in the jungle, as the Normal jelly and with no Attack upgrade pick: an opening about the jungle (not the apartment), then the stops for swimming, XP, the first Treasure (right by them), jumping and the map, which gives that Treasure\'s own seconds. Picked up after a reload, it gets no second gift.',
   jungle: true,
   setup() { fresh(); },
   play() {
@@ -77,8 +77,11 @@ story('wild/a-first-run-is-shown-how-to-play', {
       if (!said.xp && i % 300 === 0) bus.emit('enemy_killed', { targetId: 9999, pos: near(0.2, 0), r: 0.02, xp: 1 });
       if (teach.open) { const id = Object.keys(STOPS).find((k) => !run.firstRun.taught.has(k) && [].concat(STOPS[k].text(run.touch, run.stage.treasures.stay)).join(' ') === teach.card.querySelector('.teach-text').textContent); said[id || 'other'] = teach.card.querySelector('.teach-text').textContent; dismissStop(); }
     }
+    // the page reloaded now: the gift has come, so the next Treasure is no gift, and the map stays
+    const M = JSON.parse(JSON.stringify(run.progress())); run.firstRun = new FirstRun(true); run.resumeAct(M);
+    const again = run.firstRun.giftGiven && run.firstRun.mapShown;
     const order = Object.keys(said).join(), gift = run.roomTreasures.some((c) => c.gift);
-    return ok(real && noPick && /This jungle wants you dead/.test(opening) && !/apartment/i.test(opening + Object.values(said)) && ['move', 'xp', 'treasure', 'jump', 'map'].every((k) => said[k]) && !said.other && gift && said.map.includes(`${run.stage.treasures.stay} s`), { real, noPick, opening, order, said, gift });
+    return ok(real && noPick && /This jungle wants you dead/.test(opening) && !/apartment/i.test(opening + Object.values(said)) && ['move', 'xp', 'treasure', 'jump', 'map'].every((k) => said[k]) && !said.other && gift && said.map.includes(`${run.stage.treasures.stay} s`) && again, { again, real, noPick, opening, order, said, gift });
   },
 });
 
