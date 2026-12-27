@@ -651,8 +651,8 @@ export class Enemies {
   inAir(e) {
     if (e.T.fly) return !(e.perched || e.flyK === 0 || e.state === 'stuck');
     if (e.climb) return !!e.climb.drop;
-    if (e.airborne) return true;
-    if (e.grounded || e.T.rooted) return false;
+    if (e.airborne || (e.state === 'dazed' && e.burrowLandT > 0)) return true;   // (burst out of its burrow: its body hangs in the air a moment)
+    if (e.grounded) return false;
     const y = this.world.groundBelow(S.spot.copy(e.pos).setY(e.pos.y + e.r));   // (just spawned, not settled yet: on the ground if it's there)
     return y == null || e.pos.y - y > 0.01;
   }
