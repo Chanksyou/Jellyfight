@@ -2070,5 +2070,21 @@
    }
   ],
   "licence": "Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own"
+ },
+ "music-tanglecrown.mp3": {
+  "from": "Soundza generate_music (Lyria model; AI-generated, https://soundza.com/g/cmy5wgjpc002t08lfb6fx3bjk), made for this game on 2026-12-27 for the fight with the Tanglecrown (act 1 of Again, Little Light): deep tribal drums, rattling wood, a low cello figure and dark brass. Cut to a loop of 124 BPM, 32 bars (62 s), its last beat faded into what led up to its first, levelled to about -16 LUFS, encoded to 112 kbps MP3. The WAV masters stay out of git, in the project's files (boss-music/new-world).",
+  "licence": "Soundza: free to use in personal and commercial projects, no attribution required; not to be resold or redistributed on its own"
+ },
+ "music-underbell.mp3": {
+  "from": "Soundza generate_music (Lyria model; AI-generated, https://soundza.com/g/cmy5whpgi004008lf2zky8rwj), made for this game on 2026-12-27 for the fight with the Underbell (act 2 of Again, Little Light): drowned bells, a deep bass pulse, slow heavy drums and glass, with everything voice-like taken out (Soundza separate_audio). Cut to a loop of 102 BPM, 28 bars (66 s), its last beat faded into what led up to its first, levelled to about -16 LUFS, encoded to 112 kbps MP3. The WAV masters stay out of git, in the project's files (boss-music/new-world).",
+  "licence": "Soundza: free to use in personal and commercial projects, no attribution required; not to be resold or redistributed on its own"
+ },
+ "music-stillclaw.mp3": {
+  "from": "Soundza generate_music (Lyria model; AI-generated, https://soundza.com/g/cmy5wivsf004j08lfbu5yb4ht), made for this game on 2026-12-27 for the fight with the Stillclaw (act 3 of Again, Little Light): stabbing low strings, big drums, bowed metal and dry bone. Cut to a loop of 110 BPM, 24 bars (52 s), its last beat faded into what led up to its first, levelled to about -16 LUFS, encoded to 112 kbps MP3. The WAV masters stay out of git, in the project's files (boss-music/new-world).",
+  "licence": "Soundza: free to use in personal and commercial projects, no attribution required; not to be resold or redistributed on its own"
+ },
+ "music-farbell.mp3": {
+  "from": "Soundza generate_music (Stable model, two seamless loops played one after the other; AI-generated, https://soundza.com/g/cmy5wjvhb002h02mondjrwttq and https://soundza.com/g/cmy5wlp3z004q02mob0opgl08), made for this game on 2026-12-27 for the fight with the Farbell (act 4 of Again, Little Light): racing low strings, war drums, dark brass and a cello. Cut to a loop of 128 BPM, 32 bars (60 s), its last beat faded into what led up to its first, levelled to about -16 LUFS, encoded to 112 kbps MP3. The WAV masters stay out of git, in the project's files (boss-music/new-world).",
+  "licence": "Soundza: free to use in personal and commercial projects, no attribution required; not to be resold or redistributed on its own"
  }
 }

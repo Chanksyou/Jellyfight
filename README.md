@@ -335,7 +335,7 @@ Most changes are edits to plain-text files, not code. `CLAUDE.md` is the full ma
   On the test jungle's hills and the Sourmere's banks every walking bug climbs any slope or cliff (`src/bug-crawl.js`), and none walks into a Sourpool.
   Where a bug walks, how it arrives and how it times its attacks are set by `chase`, `climbs`, `hover` and the `arrive`, `attack-gap`, `notice`, `lose-track` and `startle` lines in `content/waves.kdl`.
 - **`content/waves.kdl`**: how fast bugs arrive, how many at once (living bugs only: the elites and the boss don't take a place), how much tougher they get, and from when each kind appears.
-- **`content/treasures.kdl`**: all 102 treasures, each a name, icon, text and effect words (and `stack=N` for stackable ones, or `level 2 text="…" { … }` / `level 3 …` blocks for ones that level up), e.g. `pierce 3`, `crit chance=0.2 mult=3`, or `every 5 { ring 0.13 dmg=1 push=0.035 }`.
+- **`content/treasures.kdl`**: all 102 treasures, each a name, icon, text and effect words (and `stack=N` for stackable ones, or `level 2 text="…" { … }` / `level 3 …` blocks for ones that level up), e.g. `pierce 3`, `crit chance=0.2 mult=2`, or `every 5 { ring 0.13 dmg=1 push=0.035 }`.
   A new treasure that combines existing effects needs no code.
 - **`content/look.css`**: colours and render numbers: the night fill, haze, bloom, the jelly's size, colour, glow and light, how much enemies glow, gut colours, the camera, and how often and how sharp the game draws (frame-rate cap, pixel ratio range, how many lamps a phone lights at once).
 

@@ -36,7 +36,7 @@ import { DriedOut } from './dried-out.js';
 import { Sunrise } from './sunrise.js';
 import { ConcertDressing } from './concert-dressing.js';
 import { SONGS } from './music.js';
-import { TRACKS, recordingOf, nextSixteenthDelay } from './song-track.js';
+import { TRACKS, recordingOf, nextSixteenthDelay, fetchTrack } from './song-track.js';
 import { recordLook, trackedLook, hasGift, addFeats, unlockedAwards, opened, nextAward, needText, needShort, requirement, feats, addPearls, bank, pearlsFor, PEARLS } from './cosmetics.js';
 import { discover, isFound, found } from './collection.js';
 import { OPTIONS, PRINTS, drawScale } from './character.js';
@@ -1950,7 +1950,7 @@ export class Run {
     return true;
   }
 
-  // A ring of stinging (Bath Bomb, Cotton Ball)
+  // A ring along the ground (Cotton Ball): it stings bugs on the ground, never one in the air
   // push (m): a gust ring (Updraft), blasting everything in it that far away from you; no push is the cotton puff
   // landing-burn (Fanned Flames): the draft feeds every flame in reach (Burn's power is Attack damage x 4.5). Shown as a ring of
   // flame out to its real reach, embers thrown outward, a lick on each bug it lights and a whoosh; blue with Blue Flame
@@ -1983,7 +1983,7 @@ export class Run {
     for (const e of this.enemies.list) {
       if (e.dead || e.proxy || e.under) continue;
       if (this.enemies.center(e).distanceTo(c) < radius + e.r) {
-        if (dmg > 0) { this.gadgets.looks.contact(this.enemies.center(e),this.gadgets.looks.cotton,.008);bus.emit('damage_taken', { targetId: e.id, amount: dmg, color: '#ffd0ec', source: 'shockwave' }); }
+        if (dmg > 0 && !this.enemies.inAir(e)) { this.gadgets.looks.contact(this.enemies.center(e),this.gadgets.looks.cotton,.008);bus.emit('damage_taken', { targetId: e.id, amount: dmg, color: '#ffd0ec', source: 'shockwave' }); }
         if (push > 0 && !e.dead) bus.emit('knockback', { targetId: e.id, dir: e.pos.clone().sub(c).setY(0).normalize(), force: push });
       }
     }
@@ -2760,6 +2760,7 @@ export class Run {
     this.fade.style.background = this.stage.boss.fade || this.fadeLook;   // (the jungle's Boss drags you down into the dark)
     bus.emit('moment', 'boss');
     const B = this.stage.boss;
+    if (TRACKS[B.track]) fetchTrack(TRACKS[B.track]).catch(() => {});   // (Dev tools come straight here, before the act's bed has asked for it: main.js bossLoop)
     if (this.duration && !B.silent) this.hud.toast(`Time's up! ${B.name} is coming…`, 2400, 'clock');
     if (B.sleeps || B.carried) { this.elites.lull(); this.hud.setElite(null); this.tpc.fight = B.view || null; }   // (a ride you see)
     if (B.sleeps) this.enemies.lull(B.sleeps);   // everything falls asleep where it is, and lies there as you go by

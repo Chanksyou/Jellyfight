@@ -3,7 +3,7 @@
 import { sfx, attackSfx, unlock as unlockAudio, loadPack, wantPacks, freeVoices, sample, cueLog, audio, heardAt } from '../sfx.js';
 import { TIMED_WORDS } from '../words.js';
 import * as THREE from 'three';
-import { G, V, ok, roachAt, setupFight, startVacuum, story, stub, withElement, fresh, tp, step, spawn, near, spy } from './kit.js';
+import { G, V, ok, roachAt, setupFight, startVacuum, story, stub, withElement, fresh, tp, step, spawn, near, spy, tangleFight, underFight, stillFight, bellFight } from './kit.js';
 import { soundOf } from '../surfaces.js';
 import { TYPE_PICK, SEEN_JELLIES_KEY, openTypes } from '../jelly-types.js';
 import { STAGES } from '../stages.js';
@@ -741,6 +741,23 @@ story('sound/each-boss-fights-over-its-own-recorded-loop', {
     return ok(used && whole && tempo && recordingOf({ song: 'encore' }) === 'encore', { got, files });
   },
 });
+
+// the new world's four Bosses, each in its own land and through its own arrival
+for (const [place, kind, fight, end] of [['jungle', 'tanglecrown', tangleFight, (B) => B.die()], ['mire', 'underbell', underFight, (B) => B.die()], ['shore', 'stillclaw', stillFight, (B) => B.die()], ['coast', 'farbell', () => bellFight({ part: 3 }), (B) => B.go('ends')]]) {
+  story(`sound/${kind}-fights-over-its-own-recorded-loop`, {
+    about: `The fight with the ${kind[0].toUpperCase() + kind.slice(1)} plays its own recording from its first moment to its end: nothing as it arrives, no drums over it, nothing once it is beaten. The file is under 1 MB, holds all of its loop and is never near silent.`,
+    [place]: true, setup() {},
+    async play() {
+      const { TRACKS, recordingOf, synthFor, isBed } = await import('../song-track.js'), { run } = G(), name = `music-${kind}`, T = TRACKS[name], real = run.updateBossIntro, arriving = new Set();
+      run.updateBossIntro = function (dt) { real.call(this, dt); if (this.phase === 'intro') { const st = this.musicState(); arriving.add(st.song ?? recordingOf(st)); } };
+      let B; try { B = fight(); } finally { delete run.updateBossIntro; }
+      const st = run.musicState(), during = [run.phase, recordingOf(st), synthFor(st, true)]; end(B); step(30); const over = run.musicState(), after = [run.phase, over.song, recordingOf(over)];
+      const bytes = await (await fetch(T.url)).arrayBuffer(), buf = await new OfflineAudioContext(1, 1, 22050).decodeAudioData(bytes), loop = T.bars * 240 / T.bpm, d = buf.getChannelData(0), sec = [];
+      for (let t = 0; t + 2 <= loop; t += 2) { const a = d.subarray((T.offset + t) * 22050, (T.offset + t + 2) * 22050); sec.push(+(10 * Math.log10(a.reduce((s, v) => s + v * v, 0) / a.length + 1e-12)).toFixed(1)); }
+      return ok(during.join() === `boss,${name},` && arriving.size === 1 && arriving.has(null) && B.dead && after.join() === 'boss,,' && isBed(T) && bytes.byteLength < 1e6 && buf.duration > T.offset + loop + 0.05 && Math.min(...sec) > -32, { during, arriving: [...arriving], after, mb: bytes.byteLength / 1e6, seconds: buf.duration, loop, quietest: Math.min(...sec) });
+    },
+  });
+}
 
 // ---- surfaces you can hear (src/surfaces.js soundOf, src/sfx.js surfaceTick)
 const find = (name) => { let hit = null; G().APT.scene.traverse((o) => { if (!hit && o.name === name) hit = o; }); return hit; };

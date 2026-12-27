@@ -179,6 +179,21 @@ story('mire/a-crane-fly-cages-you', {
   setup() { meet('ladybug', 0.25, 0, 0.18); },
   play() { const c = cage(true); return ok(c.moved && !c.hits.length && c.stuck > 1.2 && c.low < 0.12 && !c.marks && c.free, c); },
 });
+story('mire/a-crane-fly-is-off-the-ground-until-its-feet-stick', {
+  about: "Drumcap's shockwave misses a Phantom crane fly in the air and hits it while its feet are stuck in the mud, and a Mole cricket walking the bog always counts as on the ground.",
+  mire: true,
+  setup() { meet('ladybug', 0.25, 0, 0.18); },
+  play() {
+    const e = meet('ladybug', 0.25, 0, 0.18), { enemies, run, player } = G(), log = record('damage_taken');
+    const wave = () => { const n = log.length; run.shockwave(player.position.clone(), 1, 0.01, 0xffffff); return log.slice(n).some((d) => d.source === 'shockwave' && d.targetId === e.id); };
+    const flying = wave(); let stuck = false;
+    step(60 * 6, () => { if (e.state !== 'stuck') return false; stuck = true; return true; });
+    const down = stuck && wave();
+    const w = meet('millipede', 0.4, 0.2, 0); let air = 0;
+    step(30); step(180, () => { if (!w.airborne && enemies.inAir(w)) air++; });
+    return ok(!flying && down && air === 0, { flying, stuck, down, air });
+  },
+});
 story('mire/a-crane-fly-fades-but-never-its-streaks', {
   about: "A drifting Phantom crane fly's own colours darken and come back, the mark that says which corruption it wears stays in them, and it is whole when it means to stab you.",
   mire: true,

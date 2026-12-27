@@ -82,7 +82,7 @@ story('sound/stillclaw-is-recorded', {
 });
 
 story('sound/stillclaw-has-its-own-song', {
-  about: 'The Stillclaw\'s fight plays its own song and no recording over it. It is quieter than the Vacuum\'s all the way, every fourth bar of it is empty until its last part, and each part of the fight puts more into it.',
+  about: 'The Stillclaw\'s own synthesized song, which plays till its recording has loaded. It is quieter than the Vacuum\'s all the way, every fourth bar of it is empty until its last part, and each part of the fight puts more into it.',
   shore: true, setup() {},
   async play() {
     const B = stillFight(), st = G().run.musicState(), song = SONGS.stillclaw, R2 = 24000, out = {};
@@ -95,6 +95,6 @@ story('sound/stillclaw-has-its-own-song', {
     for (const [k, I] of [['one', 0.66], ['two', 0.84], ['three', 0.95], ['end', 1.05]]) out[k] = await level('stillclaw', I);
     out.vacuum = (await level('machinery', 0.66)).all;
     const steps = ['one', 'two', 'three', 'end'].map((k) => out[k].all), grows = steps.every((v, i) => !i || v > steps[i - 1] * 1.1);
-    return ok(B.music === 'stillclaw' && st.song === 'stillclaw' && !st.track && song && grows && steps[2] < out.vacuum && out.one.empty < out.one.full * 0.1 && out.end.empty > out.end.full * 0.2, { song: st.song, track: st.track ?? null, ...out });
+    return ok(B.music === 'stillclaw' && st.song === 'stillclaw' && song && grows && steps[2] < out.vacuum && out.one.empty < out.one.full * 0.1 && out.end.empty > out.end.full * 0.2, { song: st.song, track: st.track ?? null, ...out });
   },
 });
