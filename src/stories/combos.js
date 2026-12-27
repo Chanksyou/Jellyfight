@@ -5,7 +5,8 @@
 import { elementParams } from '../words.js';
 import { CONTENT } from '../content.js';
 import { EVOLUTIONS, TREASURES } from '../stats.js';
-import { G, V, dmgBy, evolve, give, hitJelly, ok, record, roachAt, setupFight, spy, step, story, stub, withElement } from './kit.js';
+import { bus } from '../events.js';
+import { G, V, dmgBy, evolve, give, hitJelly, near, ok, record, roachAt, setupFight, spy, step, story, stub, withElement } from './kit.js';
 
 story('combos/weaker-burn-keeps-yours', {
   about: 'A weaker Burn or Poison landing on a stronger one (a Man o\' War polyp\'s, a Jelly Mould little jelly\'s) keeps the stronger strength, stack cap and time; a stronger one still takes over.',
@@ -263,5 +264,116 @@ story('combos/metronome-or-sewing-machine', {
     give('metronome'); const withM = run.takeable(S);
     setupFight({ bubbles: false, lash: false }); give('sewingMachine'); const withS = G().run.takeable(M);
     return ok(neither && !withM && !withS, { neither, withM, withS });
+  },
+});
+
+// --- the Dec 27 Treasure review -------------------------------------------------------------------
+story('combos/little-jellies-take-attack-scale-damage', {
+  about: 'Metronome (2.5x) and Sewing Machine (0.45x) change what a little jelly\'s shot does by the same as your own attack\'s, once, along with its Fire rate: on a Normal Jelly and on the Summoner.',
+  setup() { setupFight({ lash: false }); },
+  play() {
+    const out = {};
+    for (const types of ['normal', 'summoner']) for (const id of [null, 'sewingMachine', 'metronome']) {
+      setupFight({ types, lash: false });
+      if (id) give(id);
+      const { run } = G(), e = roachAt(0, -0.12), at = e.pos.clone(), log = record('damage_taken');
+      step(1);
+      run.turrets.place(near(0.05, -0.02), { time: 60, health: 9999, dmg: 0.6, most: 1 });
+      step(60 * 5, () => { e.pos.copy(at); });
+      const most = (source) => Math.max(0, ...dmgBy(log, source).map((d) => d.amount));   // (most: past the Summoner's first Signal)
+      out[`${types}/${id}`] = { jelly: most('turret'), own: most('bubble') };
+    }
+    const times = (types, id, who) => +(out[`${types}/${id}`][who] / out[`${types}/null`][who]).toFixed(4);
+    const got = ['normal', 'summoner'].map((t) => ['sewingMachine', 'metronome'].map((id) => [times(t, id, 'jelly'), times(t, id, 'own')]));
+    return ok(got.every(([sew, metro]) => sew.every((k) => k === 0.45) && metro.every((k) => k === 2.5)), { got, out });
+  },
+});
+
+story('combos/stacked-range-costs-stop-at-40-percent', {
+  about: 'Range costs (Hot Chili, Cinder Jelly) take at most 60% of the starting Range or Tentacle reach between them, what 2 Hot Chilis take: 3 or 4 Hot Chilis still leave 40%, a gain (Drinking Straw) on top counts in full, and the jelly still hits a bug beside it.',
+  setup() { setupFight(); },
+  play() {
+    const share = {}, hits = {}, r = (n) => +n.toFixed(4);
+    for (const types of ['normal', 'tentacle']) {
+      const key = types === 'tentacle' ? 'reach' : 'range';
+      share[types] = [1, 2, 3, 4].map((n) => { setupFight({ types }); give(...Array(n).fill('chili')); return r(G().run.S[key] / G().run.baseStats[key]); });
+      evolve('cinder'); share[types].push(r(G().run.S[key] / G().run.baseStats[key]));
+      setupFight({ types, lash: types === 'tentacle' }); give('chili', 'chili', 'chili', 'chili');
+      roachAt(0, -0.06);
+      const log = record('damage_taken');
+      step(120); hits[types] = dmgBy(log, types === 'tentacle' ? 'tentacle' : 'bubble').length;
+    }
+    const straw = ['chili', 'straw'].map((first) => { setupFight(); give(first, 'chili', 'chili', 'chili', first === 'chili' ? 'straw' : 'chili'); return r(G().run.S.range / G().run.baseStats.range); });
+    return ok(Object.values(share).every((s) => s.join() === '0.7,0.4,0.4,0.4,0.4') && straw.join() === '0.8,0.8' && hits.normal > 0 && hits.tentacle > 0, { share, straw, hits });
+  },
+});
+
+// one shot of `types`' own attack at a bug 10 cm off with these Treasures, flown until it is gone: what it sent out
+function oneShot(types, ids, bugs, { charge = null, roll = 0.5, golden = false, hp = 9999, size = null } = {}) {
+  setupFight({ types, bubbles: false, lash: false });
+  give(...ids);
+  const { run, enemies, player } = G(), B = run.bubbles, real = Math.random;
+  if (size) run.stats.bubbleSize = size;
+  const es = bugs.map(([x, z], i) => roachAt(x, z, { still: true, hp: i ? hp : 9999 }));
+  step(2);
+  const hits = record('damage_taken'), status = record('status_applied'), kills = record('enemy_killed'), origin = player.position.clone().setY(enemies.center(es[0]).y);
+  B.main = types === 'normal' ? null : types;   // (update, held still here, sets it: Pierce reaches a type's own attack only)
+  B.charge = charge; B.goldShots = B.volleys = golden ? run.mods.bubbles.golden.every - 1 : 0;
+  try {
+    Math.random = () => roll;
+    if (types === 'normal') B.volley(origin, run.S, run.mods); else B.elementVolley(types, B.mainParams(types, run.mods), origin, run.S, run.mods);
+    for (let i = 0; i < 480 && B.list.length; i++) B.fly(1 / 120, run.S, run.mods);
+  } finally { Math.random = real; }
+  return { es, hits, status, kills, direct: dmgBy(hits, 'bubble').length, arcs: dmgBy(hits, 'lightning').length, stuns: status.filter((s) => s.status === 'stun').length };
+}
+const TRIO = [[0, -0.1], [0.08, -0.12], [-0.08, -0.12]], LINE = [[0, -0.08], [0, -0.14], [0, -0.2], [0, -0.26], [0.08, -0.26]];   // the fifth stands beside the line's end, out of the shot's way
+
+story('combos/piercing-shots-still-arc-and-snap', {
+  about: 'A shot that pierces (Bobby Pin, the Wind Jelly\'s gust) lets off Lightning\'s arcs, its charged strike and Static Balloon\'s snap on its first hit, exactly as a plain shot does where it pops, and once only: not again when it pops on its last bug.',
+  setup() { setupFight(); },
+  play() {
+    const charge = () => ({ strike: 0.2, dmg: 1, chain: 0, keys: [] }), balloon = ['staticBalloon', 'staticBalloon'];
+    const n = {
+      arcs: [oneShot('lightning', [], TRIO).arcs, oneShot('lightning', ['bobbyPin'], TRIO).arcs],
+      charged: [oneShot('lightning', [], TRIO, { charge: charge() }).arcs, oneShot('lightning', ['bobbyPin'], TRIO, { charge: charge() }).arcs],
+      snaps: [oneShot('normal', balloon, TRIO).stuns, oneShot('normal', [...balloon, 'bobbyPin'], TRIO).stuns, oneShot('wind', balloon, TRIO).stuns],
+    };
+    const line = oneShot('lightning', ['bobbyPin'], LINE), snapLine = oneShot('normal', [...balloon, 'bobbyPin'], LINE);   // the 4 in line hit: it pops on the last, with a bug beside it still to catch
+    n.line = [line.direct, line.arcs, snapLine.direct, snapLine.stuns];
+    return ok(n.arcs.join() === '2,2' && n.charged.join() === '4,4' && n.snaps.join() === '2,2,2' && n.line.join() === '4,3,4,2', n);
+  },
+});
+
+story('combos/splash-and-arcs-carry-hit-treasures', {
+  about: 'What a hit carries goes with a Glitter bomb\'s splash and Lightning\'s arcs: Gold Ring (a bug a golden attack\'s splash or arc kills drops its gold gem; a plain attack\'s doesn\'t), Sticky Note\'s Mark, and on a splash that is a Crit, Thumbtack\'s Stun. A golden bubble\'s own splash is golden too.',
+  setup() { setupFight(); },
+  play() {
+    const out = {}, ids = ['goldRing', 'stickyNote', 'thumbtack'];
+    for (const [types, bugs] of [['glitter', [[0, -0.1], [0.05, -0.1]]], ['lightning', [[0, -0.1], [0.08, -0.1]]]]) {
+      const S = oneShot(types, ids, bugs, { roll: 0.01, golden: true }), side = S.es[1].id, on = (s) => S.status.filter((x) => x.targetId === side && x.status === s).length;
+      const kill = (golden) => oneShot(types, ids, bugs, { roll: 0.5, golden, hp: 0.5 }).kills.map((k) => k.golden).join();
+      out[types] = { marks: on('mark'), pins: on('pin'), golden: kill(true), plain: kill(false) };
+    }
+    out.bubble = oneShot('normal', ids, [[0, -0.1], [0.072, -0.09]], { golden: true, hp: 0.5, size: 2 }).kills.map((k) => k.golden).join();
+    const { glitter: g, lightning: l } = out;
+    return ok(g.marks === 1 && g.pins === 1 && l.marks === 1 && [g, l].every((x) => x.golden === 'true' && x.plain === 'false') && out.bubble === 'true', out);
+  },
+});
+
+story('combos/near-and-far-measure-to-the-edge', {
+  about: 'Reading Glasses (within 14 cm) and Toy Telescope (over 30 cm) measure to an enemy\'s edge, as Range does: standing beside the Vacuum, 17 cm from middle to edge, counts as near, and it is far only once its edge is.',
+  setup() { setupFight(); },
+  play() {
+    const took = (id, edge, r = 0.17) => {
+      setupFight({ bubbles: false, lash: false });
+      give(id);
+      const { player, enemies } = G(), P = player.position, big = { position: V(P.x, P.y, P.z - r - edge), r, hp: 1e6, maxHp: 1e6, dead: false, took: 0, center(out) { return out.copy(this.position); }, damage(n) { this.took += n; } };
+      const e = enemies.addProxy(big);
+      step(1);
+      bus.emit('damage_taken', { targetId: e.id, amount: 10, source: 'bubble' });
+      return +big.took.toFixed(4);
+    };
+    const near = [took('readingGlasses', 0.05), took('readingGlasses', 0.13), took('readingGlasses', 0.15), took('readingGlasses', -0.05)], far = [took('telescope', 0.2), took('telescope', 0.32)];
+    return ok(near.join() === '13,13,10,13' && far.join() === '10,14', { near, far });
   },
 });
