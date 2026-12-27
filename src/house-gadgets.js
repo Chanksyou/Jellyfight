@@ -55,21 +55,24 @@ export class HouseGadgets {
     const sw = LOOK.color('gadget-swatter', '#4fb8ff');
     const head = new THREE.MeshStandardMaterial({ color: sw, emissive: sw, emissiveIntensity: 0.25, roughness: 0.6 });
     const handle = new THREE.MeshStandardMaterial({ color: 0xe8e4dc, roughness: 0.5 });
-    this.swatter = new THREE.Group();
-    this.swatArm = new THREE.Group(); this.swatter.add(this.swatArm);
-    if (g.wild) {   // Snapjaw Leaf: a flytrap on its stalk; its two lobes shut on the bug as it lands
-      const J = snapjaw();
-      this.jaws = J.lobes.map((geo) => { const m = bodyMesh(geo, g.looks); m.position.z = 0.092; return m; });
-      this.swatArm.add(bodyMesh(J.stalk, g.looks), ...this.jaws);
-    } else {
-    this.swatArm.add(new THREE.Mesh(new THREE.CylinderGeometry(0.0028, 0.0032, 0.022, 8).rotateX(Math.PI / 2).translate(0, 0, 0.011), head));
-    this.swatArm.add(new THREE.Mesh(new THREE.CylinderGeometry(0.0014, 0.0018, 0.052, 8).rotateX(Math.PI / 2).translate(0, 0, 0.045), handle));
-    this.swatArm.add(new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.0022, 0.008, 8).rotateX(Math.PI / 2).translate(0, 0, 0.071), head));
-    const face = new THREE.Mesh(new RoundedBoxGeometry(0.044, 0.0022, 0.04, 2, 0.001).translate(0, 0, 0.092), head);
-    face.add(new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.0024, 0.036, 6, 1, 6).translate(0, 0, 0.092), new THREE.MeshBasicMaterial({ color: 0x1d4f7a, wireframe: true })));   // the mesh of holes
-    this.swatArm.add(face);
-    }
-    this.swatter.visible = false; group.add(this.swatter);
+    const holes = new THREE.MeshBasicMaterial({ color: 0x1d4f7a, wireframe: true }), J = g.wild && snapjaw();
+    this.addSwatter = () => {   // one, and another for each more swinging at once (two copies)
+      const m = new THREE.Group(), arm = new THREE.Group(); m.add(arm);
+      if (g.wild) {   // Snapjaw Leaf: a flytrap on its stalk; its two lobes shut on the bug as it lands
+        m.jaws = J.lobes.map((geo) => { const l = bodyMesh(geo, g.looks); l.position.z = 0.092; return l; });
+        arm.add(bodyMesh(J.stalk, g.looks), ...m.jaws);
+      } else {
+        arm.add(new THREE.Mesh(new THREE.CylinderGeometry(0.0028, 0.0032, 0.022, 8).rotateX(Math.PI / 2).translate(0, 0, 0.011), head));
+        arm.add(new THREE.Mesh(new THREE.CylinderGeometry(0.0014, 0.0018, 0.052, 8).rotateX(Math.PI / 2).translate(0, 0, 0.045), handle));
+        arm.add(new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.0022, 0.008, 8).rotateX(Math.PI / 2).translate(0, 0, 0.071), head));
+        const face = new THREE.Mesh(new RoundedBoxGeometry(0.044, 0.0022, 0.04, 2, 0.001).translate(0, 0, 0.092), head);
+        face.add(new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.0024, 0.036, 6, 1, 6).translate(0, 0, 0.092), holes));   // the mesh of holes
+        arm.add(face);
+      }
+      m.arm = arm; m.visible = false; group.add(m); this.swatters.push(m);
+      return m;
+    };
+    this.swatters = []; this.addSwatter();
     // Bath Bomb: a pressed fizzy sphere with an equatorial mold seam, and a soft floor disc showing where the foam will reach
     const pink = g.wild ? LOOK.color('wild-geyser', '#8fe6ff') : LOOK.color('bath-foam', '#ff9ad8');
     if (g.wild) g.looks.foamPink.set(pink);   // Geyser Pod: a column of water, not bath foam
@@ -111,7 +114,7 @@ export class HouseGadgets {
   }
 
   reset() {
-    this.swat = null; this.swatter.visible = false;
+    this.swings = []; for (const m of this.swatters) m.visible = false;
     this.bombs = []; for (const b of this.bombPool) b.m.visible = b.disc.visible = false;
     this.puddles = []; for (const p of this.puddlePool) p.disc.visible = p.cube.visible = false;
     this.wetNow = false;
@@ -120,7 +123,7 @@ export class HouseGadgets {
 
   // shown for a frame at load so their shaders compile up front (Gadgets.warm); before any run starts
   warm(on, at) {
-    const meshes = [this.swatter, this.bombPool[0].m, this.bombPool[0].disc, this.puddlePool[0].disc, this.puddlePool[0].cube, this.ball, this.cone, this.spotPool];
+    const meshes = [this.swatters[0], this.bombPool[0].m, this.bombPool[0].disc, this.puddlePool[0].disc, this.puddlePool[0].cube, this.ball, this.cone, this.spotPool];
     for (const m of meshes) { m.visible = on; if (on) m.position.copy(at); }
   }
 
@@ -128,16 +131,20 @@ export class HouseGadgets {
   fire(ef, ctx) {
     const { feet, center } = ctx, g = this.g, E = this.enemies;
     if (ef.kind === 'swatter') {
-      const near = g.near(center, ef.range), fly = near.find((e) => e.T?.fly && !e.proxy), e = fly || near[0];
+      let near = g.near(center, ef.range);
+      const others = near.filter((e) => !this.swings.some((s) => s.e === e && !s.hit));   // one another copy's swatter is already coming down on: another bug, if there is one
+      if (others.length) near = others;
+      const fly = near.find((e) => e.T?.fly && !e.proxy), e = fly || near[0];
       if (!e) return;
       const at = E.center(e, _a), from = _b.copy(at).sub(center).setY(0);
       if (from.lengthSq() < 1e-8) from.set(0, 0, 1);
       from.normalize();
       // the grip sits back toward you, so the head lands flat on top of the bug
-      this.swatter.position.copy(at).addScaledVector(from, -0.09).setY(at.y + (e.T?.fly ? 0 : e.r));
-      this.swatter.rotation.set(0, Math.atan2(from.x, from.z), 0);
-      this.swatter.scale.setScalar(1); this.swatter.visible = true;
-      this.swat = { e, t: 0, mult: fly ? ef.mult : ef.plain, stun: ef.stun, hit: false, power: ctx.power };
+      const m = this.swatters.find((s) => !s.visible) || this.addSwatter();
+      m.position.copy(at).addScaledVector(from, -0.09).setY(at.y + (e.T?.fly ? 0 : e.r));
+      m.rotation.set(0, Math.atan2(from.x, from.z), 0);
+      m.scale.setScalar(1); m.visible = true;
+      this.swings.push({ m, e, t: 0, mult: fly ? ef.mult : ef.plain, stun: ef.stun, hit: false, power: ctx.power });
       ctx.pulse?.(0.15);
     } else if (ef.kind === 'geyser') {
       // the biggest crowd: the bug with the most others within `radius` of it
@@ -167,13 +174,12 @@ export class HouseGadgets {
 
   update(dt, ctx) {
     const { mods: M, feet, center } = ctx, g = this.g, E = this.enemies, fx = this.fx, quiet = this.looks.quiet;
-    // the swatter: up, then down flat on the bug; the hit lands as it does
-    const S = this.swat;
-    if (S) {
+    // the swatters: up, then down flat on the bug; the hit lands as it does
+    for (const S of this.swings) {
       S.t += dt;
       const u = Math.min(1, S.t / SWING);
-      this.swatArm.rotation.x = -1.35 * (1 - u * u);
-      this.jaws?.forEach((m, i) => { m.rotation.z = (i ? -1 : 1) * (1.25 * u * u - 0.45 * (1 - u)); });   // wide open, then shut under it
+      S.m.arm.rotation.x = -1.35 * (1 - u * u);
+      S.m.jaws?.forEach((l, i) => { l.rotation.z = (i ? -1 : 1) * (1.25 * u * u - 0.45 * (1 - u)); });   // wide open, then shut under it
       if (!S.hit && u >= 1) {
         S.hit = true;
         if (!S.e.dead) {
@@ -186,9 +192,10 @@ export class HouseGadgets {
         }
         sfx.swat(); if (!quiet) juice.feel('hit-big'); ctx.pulse?.(0.3);
       }
-      if (S.t > SWING + 0.25) { this.swatter.scale.setScalar(Math.max(0.001, 1 - (S.t - SWING - 0.25) / 0.12)); }
-      if (S.t > SWING + 0.37) { this.swat = null; this.swatter.visible = false; }
+      if (S.t > SWING + 0.25) { S.m.scale.setScalar(Math.max(0.001, 1 - (S.t - SWING - 0.25) / 0.12)); }
+      if (S.t > SWING + 0.37) S.m.visible = false;
     }
+    this.swings = this.swings.filter((s) => s.m.visible);
 
     // bath bombs: lobbed in an arc, fizz on the floor (the disc filling to the foam's reach), then erupt
     for (const b of this.bombs) {

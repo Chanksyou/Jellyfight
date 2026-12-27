@@ -3,7 +3,7 @@
 import { BEST_KEY } from '../leaderboard.js';
 import { EASY_KEY, DEATHS_KEY, chooseEasy, easyChosen, act1Deaths, easyOffered } from '../easy.js';
 import { FOUND_KEY } from '../collection.js';
-import { G, fresh, hitJelly, ok, phone, spawn, near, step, story, tp } from './kit.js';
+import { G, fresh, give, hitJelly, ok, phone, roachAt, setupFight, spawn, near, step, story, stub, tp } from './kit.js';
 import { bus } from '../events.js';
 
 const modal = () => document.querySelector('.jf-modal');
@@ -22,6 +22,24 @@ story('easy/twice-the-damage-half-the-hits', {
     run.easy = false; step(1); const [d0, t0] = measure();
     run.easy = true; step(1); const [d1, t1] = measure();
     return ok(d1 === d0 * 2 && Math.abs(t1 * 2 - t0) < 1e-6 && t0 > 0, { d0, d1, t0, t1, enemies: enemies.list.length });
+  },
+});
+
+story('easy/passed-on-damage-is-doubled-once', {
+  about: 'In Easy mode a hit is doubled once, however far it is passed on: 100 Attack damage kills three 1-Health bugs in a row with Newton\'s Cradle and the fourth takes the 197 left; a status-damage blast hurts the bug beside a Burning one for its share of the 200 that landed.',
+  setup() { setupFight({ bubbles: false, lash: false }); },
+  play() {
+    const { run, enemies } = G(), hit = (e) => bus.emit('damage_taken', { targetId: e.id, amount: 100, source: 'bubble' });
+    run.easy = true; give('newtonsCradle'); step(2);
+    const row = [1, 1, 1, 9999].map((hp, i) => roachAt(i * 0.1, 0, { still: true, hp }));
+    hit(row[0]); step(30);
+    const passed = 9999 - row[3].hp;
+    enemies.clear();
+    const lit = roachAt(0, -0.3), beside = roachAt(0.02, -0.3);
+    run.bubbles.ignite(lit, 1);
+    stub(enemies, 'mods', { ...run.mods, statusDamage: [{ status: 'burning', by: 'all', more: 0, perStack: 0, blast: 0.04, blastDmg: 0.5 }] });
+    hit(lit);
+    return ok(Math.abs(passed - 197) < 1e-6 && lit.hp === 9799 && beside.hp === 9899, { passed, hit: 9999 - lit.hp, blast: 9999 - beside.hp });
   },
 });
 

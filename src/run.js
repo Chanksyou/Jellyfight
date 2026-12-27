@@ -81,7 +81,7 @@ const _flashAt = new THREE.Vector3(), _flashFloor = new THREE.Vector3(), _flashB
 const _wallAt = new THREE.Vector3(), _wallTo = new THREE.Vector3();   // wallSpring
 const _featherAt = new THREE.Vector3(), _featherUp = new THREE.Vector3(), _featherCol = new THREE.Color();   // featherMotes
 const UP_AIR = new THREE.Vector3(0, 1, 0), _near = new THREE.Vector3(), NEARBY = 0.3;   // per of="burning-nearby": how close a Burning bug counts (m)
-export const UNHURT = 4;   // while "unhurt": seconds without a hit before it holds
+export const UNHURT = 4;   // while "unhurt": seconds without damage before it holds
 const UPGRADE_TIER = { name: 'Attack upgrade', color: '#7ff6ee' };   // how an Attack upgrade's pick card reads (no rarity)
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -1449,7 +1449,6 @@ export class Run {
       if (e && R.push) bus.emit('knockback', { targetId: e.id, dir: e.pos.clone().sub(P).setY(0).normalize(), force: R.push });
       return;
     }
-    this.hurtAt = this.t;   // while "unhurt" (Hand Cream) waits UNHURT s from here
     amount = this.stage.soften?.(this, amount) ?? amount;   // what the place has grown on the jelly takes some of it (kept for the Stillclaw's salt)
     // squeak-when-hit effects (they stack), each on its own cooldown
     M.squeaks.forEach((Q, i) => {
@@ -1458,11 +1457,8 @@ export class Run {
       const P = this.player.position;
       this.gadgets.bursts.squeak(P,Q.radius);sfx.gadgetSqueak();
       this.fx.number(P.clone().setY(P.y + 0.05), 'SQUEAK', '#ffe066', 16);
-      for (const e of this.enemies.list) {
-        if (e.dead || e.proxy || e.under) continue;
+      for (const e of this.gadgets.near(P.clone().setY(P.y + this.cfg.height * 0.5), Q.radius, { proxies: false })) {   // in 3D from your middle to its body, as the ring word
         const away = e.pos.clone().sub(P).setY(0);
-        const d = away.length();
-        if (d > Q.radius) continue;
         if (Q.push) bus.emit('knockback', { targetId: e.id, dir: away.normalize(), force: Q.push });
         this.gadgets.looks.streak(this.enemies.center(e),this.enemies.center(e).addScaledVector(away,.018),this.gadgets.looks.duck,.001,.16);
         if (Q.dmg) bus.emit('damage_taken', { targetId: e.id, amount: Q.dmg * this.power, color: '#ffe066', source: 'squeak' });
@@ -1555,6 +1551,7 @@ export class Run {
   hurt(amount, silent = false, from = null, contact = false, knock = false, at = null) {
     if (this.polypT > 0 || this.duel?.roam) return;      // rebirth: nothing hurts a polyp (not even puddles and suction); nor anything in free roam
     if (this.phase === 'dead') return;
+    this.hurtAt = this.t;   // while "unhurt" (Hand Cream) waits UNHURT s from here: a hit or damage over time, as the Shield does
     if (amount > 0 && !this.bossWon) this.taken += amount;   // before the Shield takes its share, until the boss falls (score: Clean play)
     const asked = amount;
     amount = this.shield.absorb(amount, silent);
@@ -3567,7 +3564,7 @@ export class Run {
     }
     M.squeaks.forEach((Q, i) => put(Q.owner, ((this.squeakCd[i] || 0) - this.t) / (Q.cooldown * cd)));
     const O = M.owners;
-    if (M.mouse) put(O.mouse, G.mouseRun ? 0 : (G.t.mouse ?? M.mouse.every * cd * 0.6) / (M.mouse.every * cd));
+    if (M.mouse) put(O.mouse, (G.t.mouse ?? M.mouse.every * cd * 0.6) / (M.mouse.every * cd));
     if (M.reflect) put(O.reflect, (this.reflectAt - this.t) / (M.reflect.every * cd));
     if (M.deathSave) put(O.deathSave, this.saved ? 1 : 0, this.saved);
     if (M.luckySave) put(O.luckySave, this.luckySaved ? 1 : 0, this.luckySaved);   // Rabbit's Foot: grey until the next act

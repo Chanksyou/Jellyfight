@@ -1659,7 +1659,7 @@ export const BUFF_EVENTS = ['kill', 'hit', 'arc', 'big-splash', 'level-up', 'cri
 // the extra pieces adorn can add (src/adornments.js builds each)
 export const ADORNMENTS = ['sail', 'corsair', 'halo', 'moon-ring', 'mane', 'fronds', 'rebound-bands', 'mirage-rim', 'flaming-feet', 'ember', 'barbs', 'toxin', 'frost', 'storm', 'gale', 'sparkle', 'beacon', 'facets', 'fangs'];   // fangs: Bloody Fangs'; ember, barbs, toxin, frost, storm, gale, sparkle, beacon, facets: the Fire, Tentacle, Poison, Ice, Lightning, Wind, Glitter, Summoner and Prism jelly types' looks (content/jellies.kdl adorn=)
 
-export const WHILE_WHEN = ['airborne', 'low-health', 'rooted', 'moving', 'lit', 'unhurt', 'wet'];   // lit: inside a night-light's glow; unhurt: no hit taken for 4 s (run.js UNHURT); wet: on one of your puddles
+export const WHILE_WHEN = ['airborne', 'low-health', 'rooted', 'moving', 'lit', 'unhurt', 'wet'];   // lit: inside a night-light's glow; unhurt: no damage taken for 4 s, from a hit or over time (run.js UNHURT); wet: on one of your puddles
 
 // What `per` can count (Run.S works each one out)
 export const PER_SOURCES = ['max-health', 'move-speed-bonus', 'levels', 'chests', 'burning-nearby', 'little-jellies', 'epic-treasures', 'legendary-treasures'];   // burning-nearby: Burning bugs within 30 cm of you; little-jellies: out now (turrets.js); epic-/legendary-treasures: copies owned of that rarity (Legendary counts evolutions too)
@@ -1908,7 +1908,7 @@ export const TREASURE_WORDS = {
     },
   },
   while: {
-    doc: 'Raises a stat by `amount` (a % of its starting value with percent=#true) only while `when` holds: airborne (off the ground), low-health (under `under` of your max Health, 0.3 if not given), rooted (standing still on the ground for 1 s or more), moving (swimming at full speed), lit (inside the glow of one of your night-lights), unhurt (no hit taken for 4 s) or wet (on one of your puddles). Stat names as in `stat`.',
+    doc: 'Raises a stat by `amount` (a % of its starting value with percent=#true) only while `when` holds: airborne (off the ground), low-health (under `under` of your max Health, 0.3 if not given), rooted (standing still on the ground for 1 s or more), moving (swimming at full speed), lit (inside the glow of one of your night-lights), unhurt (no damage taken for 4 s, from a hit or over time) or wet (on one of your puddles). Stat names as in `stat`.',
     args: ['when', 'name', 'amount'],
     props: { percent: false, under: 0.3 },
     make: ([when, name, amount], p) => {
