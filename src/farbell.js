@@ -140,6 +140,11 @@ export class Farbell {
   }
   // it goes toward (x, z), `speed` m/s at most, and never off the flat
   reach(dt, x, z, speed) { const A = this.at, dx = x - A.x, dz = z - A.z, d = hypot(dx, dz); if (d < 0.004) return d; const go = min(d, min(speed, d * 7) * dt); A.x += dx / d * go; A.z += dz / d * go; const l = hypot(A.x, A.z); if (l > ARENA) { A.x *= ARENA / l; A.z *= ARENA / l; } return d; }
+  // it goes round the jelly, and off from one that is too near; at the flat's edge it turns back
+  stalk(dt, P) {
+    const S = this.def.skills.rest, A = this.A, at = this.at, d = hypot(at.x - P.x, at.z - P.z) || 1, x = (at.x - P.x) / d, z = (at.z - P.z) / d, off = d < S.keeps ? 0.2 : 0; A.way ||= Math.random() < 0.5 ? -1 : 1;
+    if (hypot(at.x, at.z) > ARENA - 0.02 && (z * at.x - x * at.z) * A.way > 0) A.way = -A.way; this.reach(dt, at.x + z * A.way * 0.2 + x * off, at.z - x * A.way * 0.2 + z * off, S.stalks);
+  }
   square(dt, P, rate) { const M = this.model; M.face += max(-rate * dt, min(rate * dt, turn(atan2(P.x - M.at.x, P.z - M.at.z) - M.face))); }
   grounded(dt) { this.at.y = max(this.y0, this.at.y - 2.4 * dt); this.model.air = this.at.y > this.y0 + 0.01; }
 
