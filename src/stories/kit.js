@@ -23,6 +23,9 @@ import { ATTACKS as CLOG_ATTACKS } from '../clog.js';
 import { ATTACKS as SHARK_ATTACKS } from '../shark.js';
 import { ATTACKS as ENCORE_ATTACKS } from '../encore.js';
 
+// Call before each step of a story that may run past 180 s: the Boss would come then, and a well Elite goes with it
+export const stayNight = () => { const { run } = G(); run.t = Math.min(run.t, 170); };
+
 export const BASE_FIRE_RATE = BASE_STATS.fireRate;
 export const G = () => window;                       // main.js puts the game objects on window
 export const V = (x, y, z) => new THREE.Vector3(x, y, z);

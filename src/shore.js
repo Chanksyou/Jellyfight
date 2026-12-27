@@ -25,12 +25,13 @@ import { jungleUniforms, wake as wakeMist } from './jungle-shader.js';
 import { Ripples } from './jungle-water.js';
 import { rimLine } from './jungle-rim.js';
 import { Meadow } from './jungle-plants.js';
+import { layRelics } from './rival-relics.js';
 import { Crawl } from './bug-crawl.js';
 import { corruption, hills } from './vfx.js';
 import { leans } from './mire-land.js';
 import { makeShore } from './shore-land.js';
 import { MIRROR, saltMaterial, saltUniforms, shadePicture, stainOf } from './shore-salt.js';
-import { buildSky, moonOver, skyUniforms } from './shore-horizon.js';
+import { SKY, buildSky, moonOver, skyUniforms } from './shore-horizon.js';
 import { Brine, Channel } from './shore-water.js';
 import { SHORE_PLANTS, drifts, rootMarks, settled, shaken, stoneOver, suitShore } from './shore-plants.js';
 import { buildSalts } from './shore-salts.js';
@@ -136,6 +137,7 @@ export function buildShore(scene, seed) {
   const taken = (x, z, r) => Math.hypot(start.x - x, start.z - z) < 0.2 + r || rooted.some((p) => Math.abs(p.x - x) < 0.4 && Math.hypot(p.x - x, p.z - z) < p.r + r);
   const ctx = { root, land, weave, uniforms, here, start, stain, seed, moonAt, rooted, taken, ways, scene, perches: [], spikes: [], solids: [], awakeAt: (x, z) => awakeAt(land, uniforms.uAwake.value, x, z), livelyAt: (x, z) => LIVELY + (1 - LIVELY) * awakeAt(land, uniforms.uAwake.value, x, z) }, parts = PARTS.map((build) => { const p = build(ctx); ctx.solids.push(...p.solids || []); return p; });
   const stone = stoneOver(land, ctx.solids, ctx.spikes), spots = settled(drifts(land, here, rng(seed + 21), stone), land, here, stone, taken, ctx.hides);
+  const relics = layRelics({ here: 'shore', root, uniforms, spots, at, roads, taken: (x, z, r) => taken(x, z, r) || stone.inside(x, z) || stone.room(x, z) < 9, dry: (x, z) => land.level(x, z) < -1 && land.shore(x, z) > 0.2 && bedAt(x, z) < 0.05, seed, sky: SKY });
 
   uniforms.uGlowMap.value = glowMap(); uniforms.uCast.value = castMap(); uniforms.uPaint.value = paint();
   function castMap() { const t = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1, THREE.RGBAFormat); t.needsUpdate = true; return t; }   // (its plants take no colour from where they stand)
@@ -152,7 +154,7 @@ export function buildShore(scene, seed) {
     const n = 1024, c = document.createElement('canvas'), q = c.getContext('2d'), px = (v) => (v + HALF) / (2 * HALF) * n, m = n / (2 * HALF), wander = noise(rng(seed + 5));
     c.width = c.height = n; shadePicture(land, moonAt, q, n); q.globalCompositeOperation = 'lighter';
     for (const [name, kind] of Object.entries(SHORE_PLANTS)) if (kind.foot || kind.shade) rootMarks(q, spots[name], kind, px, m);
-    for (const part of parts) part.shade?.(q, px, m);
+    for (const part of [...parts, relics]) part.shade?.(q, px, m);
     // a trail is a stretch of the salt whose cracks are alight (shore-salt.js): a soft band that wanders, swells and thins, with a stray or two leaving it
     q.lineCap = q.lineJoin = 'round'; q.filter = 'blur(5px)';
     // (clipped to its own patch: a blurred stroke otherwise blurs the whole picture, over a minute of loading without a graphics card)
@@ -195,7 +197,7 @@ export function buildShore(scene, seed) {
   const moon = new THREE.DirectionalLight(LOOK.color('jungle-actor-moon', '#dbe8f2'), LOOK.num('jungle-actor-key', 1.6));
   moon.position.copy(moonAt); root.add(sky, moon);
 
-  return new Shore({ parts, taken, scene, root, seed, land, weave, random, uniforms, wind, spots, solids, here, ripples, start, ways, stain, bed, brine, channels, crawl: new Crawl(at, [...solids.filter((m) => m.userData.crawl), ...parts.flatMap((p) => p.over || [])], HALF) });
+  return new Shore({ relics, parts, taken, scene, root, seed, land, weave, random, uniforms, wind, spots, solids, here, ripples, start, ways, stain, bed, brine, channels, crawl: new Crawl(at, [...solids.filter((m) => m.userData.crawl), ...parts.flatMap((p) => p.over || [])], HALF) });
 }
 
 // which step of a channel a square lies in, if any
@@ -265,7 +267,7 @@ class Shore {
       start: [start.x, at(start.x, start.z) + 0.002, start.z], face: Math.atan2(-start.x, -start.z),   // at the bog's edge, the whole shore before it
       boss: this.rise.block(),
       nests: { ...STAGE3.nests, spots: (wide, tall) => hung ||= trees.nestSpots(wide, tall) },   // act 3's Wasp nests, on the dead trees
-      vents: [], climbs: [], walls: [], spots, elites: this.elites(),
+      vents: [], climbs: [], walls: [], spots: this.relics.apart(spots), elites: this.elites(),
       exits: Array.from({ length: 26 }, () => { for (;;) { const x = (random() * 2 - 1) * (PLAY - 0.3), z = (random() * 2 - 1) * (PLAY - 0.3); if (shore(x, z) > 0.04 && slope(x, z) < 0.4 && Math.hypot(x, z) > 1 && !this.taken(x, z, 0.05)) return [x, z, shore(x, z) < 0.3 ? 'floor damp' : 'floor shade']; } }),
     };
   }

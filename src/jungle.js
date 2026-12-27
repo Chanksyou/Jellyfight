@@ -43,6 +43,7 @@ import { Leaving } from './jungle-leaving.js';
 import { Hollow, Grab, GRAB_SECS, RAD } from './jungle-hollow.js';
 import { Tanglecrown } from './tanglecrown.js';
 import { Birth, LAND } from './jungle-birth.js';
+import { layRelics } from './rival-relics.js';
 import { corruption, hills } from './vfx.js';
 
 const TAU = Math.PI * 2, TILE = 22;      // squares a side of one piece of ground (N / TILE pieces each way)
@@ -217,12 +218,15 @@ export function buildJungle(scene, seed) {
   };
   const crowded = new Float32Array(SIZE * SIZE), crowd = { near: (x, z) => weave.read(crowded, x, z), add: (x, z, r) => weave.spot(crowded, x, z, r, 0.9) };
   for (const b of [...hearts, ...stones]) crowd.add(b.x, b.z, b.r + 0.16);
-  const spots = thin(grow(random, here, (x, z) => banks.height(x, z), taken, crowd)), wild = (kinds) => grow(rng(seed + 21), here, (x, z) => banks.height(x, z), taken, crowd, kinds);
+  const spots = thin(grow(random, here, (x, z) => banks.height(x, z), taken, crowd)), wild = (kinds) => grow(rng(seed + 21), here, (x, z) => banks.height(x, z), (x, z, r) => taken(x, z, r) || relics.near(x, z, 0.05 + r), crowd, kinds);
 
   // --- the light and shade the plants throw on the ground, painted once
   const uniforms = jungleUniforms(weave), wind = new Wind(uniforms.uNoise.value);
   Object.assign(uniforms, wind.uniforms);   // (one wind for everything: jungle-wind.js)
   corruption.on = true; corruption.uT = uniforms.uT;   // (before any bug is built)
+  // (the animals live in the lanterns and the hushbells, so those stay as they are and a relic keeps clear of them)
+  const homely = ['lantern', 'hushbell'], byHome = (x, z) => homely.some((name) => { const s = spots[name]; for (let i = 0; i < s.length; i += 8) if (Math.hypot(s[i] - x, s[i + 2] - z) < 0.12) return true; return false; });
+  const relics = layRelics({ here: 'jungle', root, uniforms, spots, keep: homely, at, roads: land.roads, taken: (x, z, r) => taken(x, z, r) || byHome(x, z), dry: (x, z) => shore(x, z) > 0.3, seed, sky: 'vec3 hazeOf(vec3 d) { return uHaze; }\n' });
   uniforms.uGlowMap.value = glowMap(); uniforms.uPaint.value = paint(); uniforms.uCast.value = castMap(); uniforms.uBank.value = banks.picture();
   function castMap() {
     const n = 64, d = new Uint8Array(n * n * 4), square = 2 * HALF / n;
@@ -257,6 +261,7 @@ export function buildJungle(scene, seed) {
     soft('#007000');
     for (const [name, kind] of Object.entries(PLANTS)) if (kind.shade) { const s = spots[name]; for (let i = 0; i < s.length; i += 8) dab(s[i], s[i + 2], kind.shade * s[i + 3]); }
     for (const s of [...stones, ...hearts]) { dab(s.x, s.z, s.r * 1.9); dab(s.x, s.z, s.r * 1.6); }
+    relics.shade(q, px, m);
     soft('#0000c0');
     for (const s of [...stones, ...hearts]) dab(s.x, s.z, s.r * 1.7);
     for (const p of pools) for (let k = 0; k < 2; k++) dab(p.x, p.z, p.r * 1.9);   // (mud)
@@ -335,7 +340,7 @@ export function buildJungle(scene, seed) {
   const moon = new THREE.DirectionalLight(LOOK.color('jungle-actor-moon', '#dbe8f2'), LOOK.num('jungle-actor-key', 1.6));
   moon.position.copy(uniforms.uMoonDir.value); root.add(sky, moon);
 
-  return new Jungle({ scene, root, seed, land, weave, random, uniforms, wind, spots, wild, hearts, stones, pools, threads, trails, solid, solids, crawl, hollow, ground, here, share, taken, elder, ripples, start, floor, banks, homes });
+  return new Jungle({ relics, scene, root, seed, land, weave, random, uniforms, wind, spots, wild, hearts, stones, pools, threads, trails, solid, solids, crawl, hollow, ground, here, share, taken, elder, ripples, start, floor, banks, homes });
 }
 
 class Jungle {
@@ -411,7 +416,7 @@ class Jungle {
       start: [start.x, at(start.x, start.z) + 0.002, start.z], face: Math.atan2(-start.x, -start.z),   // looking across the clearing at the Elderbell and the three roads
       boss: this.bossBlock(),
       soften: (run, amount) => (amount > 0 && run.boss?.lights?.take() ? 0 : amount),   // a light freed from the Tanglecrown takes the jelly's next hit (tanglecrown-lights.js)
-      vents: [], climbs: [], walls: [], spots,
+      vents: [], climbs: [], walls: [], spots: this.relics.apart(spots),
       elites: [{ kind: 'veilcrane', brain: Veilcrane, near: 1.55, low: 0.35 }, { kind: 'loomwalker', brain: Loomwalker, near: 1.55, low: 0.35 }, { kind: 'lampback', brain: Lampback, near: 1.55, low: 0.35 }].map(({ kind, brain, near = 2.15, low = 0.15 }, i) => { const t = this.land.tops[i], box = (s) => (s > 0 ? [near, 3.5] : [-3.5, -near]),   // (near, low: how far down its road it still fights you; one with a long reach needs room to be dodged)
         [x0, x1] = box(t.sx), [z0, z1] = box(t.sz); return { kind, brain, jungle: this, at: [t.x, at(t.x, t.z), t.z], face: Math.atan2(-t.x, -t.z), area: `${t.sx > 0 ? 'east' : 'west'} ${t.sz > 0 ? 'south' : 'north'} high ground`, wake: { min: [x0, t.y - low, z0], max: [x1, t.y + 0.9, z1] } }; }),
       // where bugs come out: beside the stones and Heartroots

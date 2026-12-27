@@ -4,7 +4,7 @@
 import { PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
 import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx.js';
-import { EVERY_ATTACK, G, checkAttack, lamp, lampSpot, fresh, ok, record, shownWarnings, startLamp, step, story, tp, volumePairs, noChests } from './kit.js';
+import { EVERY_ATTACK, G, checkAttack, lamp, lampSpot, fresh, ok, record, shownWarnings, startLamp, step, story, tp, volumePairs, noChests, stayNight } from './kit.js';
 
 const SK = () => CONTENT.elites.lampback.skills;
 const hits = (log) => log.filter((d) => d.source === 'lampback' && d.targetId === PLAYER);
@@ -122,7 +122,7 @@ lbStory('well-it-never-does-the-same-thing-on-the-same-spot', "Well again, it po
   // 150 s of it, and on (to 450 s) until it has shown enough: it rolls what comes next, so now and then that takes longer
   const enough = () => new Set(did.filter((d) => d.m !== 'greet').map((d) => d.m)).size >= 4 && B.model.plants.some((p) => p.on);
   for (let k = 0; k < 60 * 150 || k < 60 * 450 && !enough(); k++) {
-    step(1); const m = B.move, x = B.x + B.home.x, z = B.z + B.home.z;
+    stayNight(); step(1); const m = B.move, x = B.x + B.home.x, z = B.z + B.home.z;
     if (m !== was && m !== 'stroll') did.push({ m, x: B.x, z: B.z }); was = m;
     if (x < W.min[0] || x > W.max[0] || z < W.min[2] || z > W.max[2] || Math.abs(J.land.at(x, z) - B.home.y) > 0.08) out++;
     const c = B.model.chest; if (!Number.isFinite(c.x + c.y + c.z)) broken++;

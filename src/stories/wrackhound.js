@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
 import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx.js';
-import { builds, flung, reach, EVERY_ATTACK, G, checkAttack, fresh, hound, houndSpot, ok, record, shownWarnings, startHound, step, story, tp, noChests } from './kit.js';
+import { builds, flung, reach, EVERY_ATTACK, G, checkAttack, fresh, hound, houndSpot, ok, record, shownWarnings, startHound, step, story, tp, noChests, stayNight } from './kit.js';
 
 const SK = () => CONTENT.elites.wrackhound.skills, { sin, cos, abs, hypot, atan2, PI, max, min } = Math;
 const hits = (log) => log.filter((d) => d.source === 'wrackhound' && d.targetId === PLAYER);
@@ -229,7 +229,7 @@ whStory('well-it-never-does-the-same-thing-on-the-same-spot', "Well again, it wa
   // 150 s of it, and on (to 450 s) until it has shown enough: it rolls what comes next, so now and then that takes longer
   const enough = () => new Set(did.filter((d) => d.m !== 'greet' && d.m !== 'wood').map((d) => d.m)).size >= 5;
   for (let k = 0; k < 60 * 150 || k < 60 * 450 && !enough(); k++) {
-    step(1); const m = B.move;
+    stayNight(); step(1); const m = B.move;
     if (m !== was && m !== 'stroll') did.push({ m, x: B.x, z: B.z }); was = m;
     jump = max(jump, hypot(B.x - x, B.z - z)); x = B.x; z = B.z;
     if (abs(J.at(B.home.x + B.x, B.home.z + B.z) - B.home.y) > 0.09) out++;

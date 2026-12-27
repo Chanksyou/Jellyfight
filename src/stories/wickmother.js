@@ -4,7 +4,7 @@
 import { PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
 import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx.js';
-import { EVERY_ATTACK, G, checkAttack, fresh, ok, record, shownWarnings, startWick, step, story, tp, wick, wickSpot, noChests, hurtCues } from './kit.js';
+import { EVERY_ATTACK, G, checkAttack, fresh, ok, record, shownWarnings, startWick, step, story, tp, wick, wickSpot, noChests, hurtCues, stayNight } from './kit.js';
 
 const SK = () => CONTENT.elites.wickmother.skills;
 const hits = (log) => log.filter((d) => d.source === 'wickmother' && d.targetId === PLAYER);
@@ -112,7 +112,7 @@ wmStory('well-she-never-does-the-same-thing-on-the-same-spot', "Well again, she 
   // 150 s of it, and on (to 450 s) until she has shown enough: she rolls what comes next, so now and then that takes longer
   const enough = () => new Set(did.filter((d) => d.m !== 'greet').map((d) => d.m)).size >= 4 && lights >= 3;
   for (let k = 0; k < 60 * 150 || k < 60 * 450 && !enough(); k++) {
-    step(1); const m = B.move;
+    stayNight(); step(1); const m = B.move;
     if (m !== was && m !== 'stroll') did.push({ m, x: B.x, z: B.z }); was = m;
     if (Math.hypot(B.x, B.z) > 0.5 || Math.abs(J.land.at(B.home.x + B.x, B.home.z + B.z) - B.home.y) > 0.08) out++;
     const c = B.model.chest; if (!Number.isFinite(c.x + c.y + c.z)) broken++;

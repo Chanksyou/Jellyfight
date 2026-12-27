@@ -6,7 +6,7 @@ import { SOUNDS } from '../coast-sound.js';
 import { CONTENT } from '../content.js';
 import { PLAY } from '../jungle-land.js';
 import { ACTS } from '../nightmantle-life.js';
-import { EVERY_ATTACK, G, checkAttack, fresh, manta, mantaSpot, ok, record, shownWarnings, startManta, step, story, tp, noChests } from './kit.js';
+import { EVERY_ATTACK, G, checkAttack, fresh, manta, mantaSpot, ok, record, shownWarnings, startManta, step, story, tp, noChests, stayNight } from './kit.js';
 
 const SK = () => CONTENT.elites.nightmantle.skills, { sin, cos, hypot, atan2, PI, min, max, abs } = Math;
 const hits = (log) => log.filter((d) => d.source === 'nightmantle' && d.targetId === PLAYER);
@@ -206,7 +206,7 @@ nmStory('beaten-it-heals', "Beaten, it isn't broken: it settles, opens its mouth
 
 nmStory('well-it-never-does-the-same-thing-twice', 'Well again, it glides about its dune and out over the water, turns over, lies in the sun, goes under and shades the hatchlings: never either of the last two things. It stays out of the ground, and hurts nobody.', () => {
   const L = G().APT.jungle.land, e = healed(), B = e.brain, life = B.life, away = mantaSpot(0, 2.2), log = record('damage_taken'), did = [], bad = []; tp(away.x, away.y, away.z); let act = null, out = 0, broken = 0, wet = 0, where = null; const all = Object.keys(ACTS).filter((k) => ACTS[k].odds);
-  for (let k = 0; k < 60 * 100 || (k < 60 * 400 && new Set(did).size < 5); k++) { step(1); if (life.act !== act) { act = life.act; if (act?.name !== 'greet') did.push(act.name); } const c = B.model.chest; out = max(out, hypot(B.x, B.z)); if (L.level(c.x, c.z) < 0.001 && L.at(c.x, c.z) < -0.03) wet++; if (!Number.isFinite(c.x + c.y + c.z) || (B.pose.y > 0.1 && c.y < L.at(c.x, c.z) + 0.01)) { broken++; where ||= [life.name, B.t, B.pose.y, c.y - L.at(c.x, c.z)]; } }
+  for (let k = 0; k < 60 * 100 || (k < 60 * 400 && new Set(did).size < 5); k++) { stayNight(); step(1); if (life.act !== act) { act = life.act; if (act?.name !== 'greet') did.push(act.name); } const c = B.model.chest; out = max(out, hypot(B.x, B.z)); if (L.level(c.x, c.z) < 0.001 && L.at(c.x, c.z) < -0.03) wet++; if (!Number.isFinite(c.x + c.y + c.z) || (B.pose.y > 0.1 && c.y < L.at(c.x, c.z) + 0.01)) { broken++; where ||= [life.name, B.t, B.pose.y, c.y - L.at(c.x, c.z)]; } }
   did.forEach((d, i) => { if (did.slice(max(0, i - 2), i).includes(d)) bad.push('again: ' + d); });
   return ok(!bad.length && new Set(did).size >= 5 && out < 3.4 && !broken && !hits(log).length, say({ bad, did, all, out, broken, where, wet: wet / 60 }));
 });

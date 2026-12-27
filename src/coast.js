@@ -34,6 +34,7 @@ import { PERIOD, Swell } from './coast-swell.js';
 import { sandMaterial, sandUniforms } from './coast-sand.js';
 import { SKY, buildSky, lightFrom, skyUniforms } from './coast-horizon.js';
 import { ElderRoot, brightIn } from './elder-root.js';
+import { layRelics } from './rival-relics.js';
 import { Sea, seaUniforms } from './coast-sea.js';
 import { COAST_PLANTS, likesRim, placed, settled, suitCoast } from './coast-plants.js';
 import { buildRocks } from './coast-rocks.js';
@@ -155,6 +156,7 @@ export function buildCoast(scene, seed) {
   seaUniforms(uniforms, ripples, swell);
   const ctx = { root, land, weave, swell, uniforms, ripples, here, start, seed, from, rooted, taken, ways, scene, wind, perches: [], solids: [] }, parts = PARTS.map((build) => { const p = build(ctx); ctx.solids.push(...p.solids || []); return p; });
   const spots = settled(grow(random, here, at, taken, crowd, placed(here, random)), { land, swell, here, taken });
+  const relics = layRelics({ here: 'coast', root, uniforms, spots, at, roads, taken, dry: (x, z) => shore(x, z) > 0.25 && at(x, z) > swell.tall(x, z) + 0.02 && land.rockAt[0](x, z) < 0.1, seed, sky: SKY });
 
   uniforms.uGlowMap.value = glowMap(); uniforms.uCast.value = castMap(); uniforms.uPaint.value = paint();
   function castMap() { const t = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1, THREE.RGBAFormat); t.needsUpdate = true; return t; }   // (its plants take no colour from where they stand)
@@ -173,7 +175,7 @@ export function buildCoast(scene, seed) {
     const blob = document.createElement('canvas'), b = blob.getContext('2d'); blob.width = blob.height = 32;
     const g = b.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, '#008000'); g.addColorStop(1, '#000'); b.fillStyle = g; b.fillRect(0, 0, 32, 32);
     for (const [name, kind] of Object.entries(COAST_PLANTS)) if (kind.shade) { const s = spots[name]; for (let i = 0; i < s.length; i += 8) { const r = kind.shade * s[i + 3]; q.drawImage(blob, px(s[i]) - r * m, px(s[i + 2]) - r * m, r * m * 2, r * m * 2); } }
-    for (const part of parts) part.shade?.(q, px, m);
+    for (const part of [...parts, relics]) part.shade?.(q, px, m);
     // a trail: a soft band that wanders, swells and thins (shore.js has the same, and says why each stroke is clipped to its own patch)
     q.lineCap = q.lineJoin = 'round'; q.filter = 'blur(5px)';
     const stroke = (X, Y, x, y) => { const l = Math.floor(Math.min(X, x) - q.lineWidth / 2 - 16), t = Math.floor(Math.min(Y, y) - q.lineWidth / 2 - 16); q.save(); q.beginPath(); q.rect(l, t, Math.ceil(Math.abs(X - x) + q.lineWidth) + 34, Math.ceil(Math.abs(Y - y) + q.lineWidth) + 34); q.clip(); q.beginPath(); q.moveTo(X, Y); q.lineTo(x, y); q.stroke(); q.restore(); };
@@ -212,7 +214,7 @@ export function buildCoast(scene, seed) {
   const key = new THREE.DirectionalLight(LOOK.color('jungle-actor-moon', '#dbe8f2'), LOOK.num('jungle-actor-key', 1.6));
   key.position.copy(from).setY(Math.max(from.y, 0.5)); root.add(sky, key);
 
-  return new Coast({ parts, taken, scene, root, seed, land, weave, swell, random, uniforms, wind, spots, solids, here, ripples, sea, start, ways, crawl: new Crawl(at, [...solids.filter((m) => m.userData.crawl), ...parts.flatMap((p) => p.over || [])], HALF) });
+  return new Coast({ relics, parts, taken, scene, root, seed, land, weave, swell, random, uniforms, wind, spots, solids, here, ripples, sea, start, ways, crawl: new Crawl(at, [...solids.filter((m) => m.userData.crawl), ...parts.flatMap((p) => p.over || [])], HALF) });
 }
 
 class Coast {
@@ -278,7 +280,7 @@ class Coast {
       ground: at, hills: at,
       start: [start.x, at(start.x, start.z) + 0.002, start.z], face: Math.atan2(-start.x, -start.z),   // on a rise of sand under the old cliff, the whole strand before it and the dawn over that
       boss: this.tide.block(), hush: () => this.tide.hush,
-      vents: [], climbs: [], walls: [], spots, elites: this.elites(),
+      vents: [], climbs: [], walls: [], spots: this.relics.apart(spots), elites: this.elites(),
       exits: Array.from({ length: 26 }, () => { for (;;) { const x = (random() * 2 - 1) * (PLAY - 0.3), z = (random() * 2 - 1) * (PLAY - 0.3); if (at(x, z) > 0.05 && slope(x, z) < 0.4 && Math.hypot(x, z) > 1 && !this.taken(x, z, 0.05)) return [x, z, shore(x, z) < 0.3 ? 'floor damp' : 'floor shade']; } }),
     };
   }
@@ -332,7 +334,7 @@ class Coast {
   update(dt, view) {
     const { player, bugs, camera, color, low, glow } = view; view.coast = this;
     const W = this.weave, P = player.position, U = this.uniforms;
-    this.t += dt;
+    this.t += dt; this.relics.settle();
     U.uT.value = this.t; this.swell.set(this.t, this.swell.uniforms.uLong.value.x, this.swell.uniforms.uLong.value.y); this.wind.set(this.t); U.uJ.value.copy(P); wakeMist(U, P, dt); U.uJellyColor.value.copy(color); U.uCloud.value.z = this.t * 0.006;
     if (dt > 0) {
       const step = Math.hypot(P.x - this.last.x, P.z - this.last.z), near = P.y - this.land.at(P.x, P.z) < 0.03;
