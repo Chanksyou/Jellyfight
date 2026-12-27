@@ -32,12 +32,12 @@
 // A new treasure that combines existing words needs no code: add it here and a story.
 
 // --- your bubbles (bubbles.js)
-treasure "bobbyPin" name="Bobby Pin" icon="🧷" rarity="rare" attack=#true not-for="wind poison glitter tentacle" text="Attacks pierce up to 4 bugs." {
+treasure "bobbyPin" name="Bobby Pin" icon="🧷" rarity="rare" attack=#true not-for="wind poison glitter tentacle" text="Attacks pierce up to 4 enemies." {
     pierce 4
-    level 2 text="Attacks pierce up to 8 bugs." {
+    level 2 text="Attacks pierce up to 8 enemies." {
         pierce 8
     }
-    level 3 text="Attacks pierce up to 12 bugs." {
+    level 3 text="Attacks pierce up to 12 enemies." {
         pierce 12
     }
 }
@@ -392,16 +392,16 @@ treasure "kettleCord" name="Toaster Cord" icon="🍞" rarity="rare" attack=#true
 }
 
 // --- procs: now and then a hit does something more
-treasure "staticBalloon" name="Static Balloon" icon="🎈" rarity="rare" attack=#true not-for="lightning tentacle" text="1 in 3 hits: Stuns 2 other bugs within 30 cm for 0.5 s." stack=2 {
+treasure "staticBalloon" name="Static Balloon" icon="🎈" rarity="rare" attack=#true not-for="lightning tentacle" text="1 in 3 hits: Stuns 2 other bugs within 30 cm for 0.5 s. Elites and the Boss too, for 0.1 s." stack=2 {
     zap-on-pop chance=0.33 count=2 range=0.3 stun=0.5
 }
-treasure "thumbtack" name="Thumbtack" icon="📌" rarity="rare" attack=#true text="+5% Crit chance. On a Crit: Stuns the bug for 0.8 s." stack=1 {
+treasure "thumbtack" name="Thumbtack" icon="📌" rarity="rare" attack=#true text="+5% Crit chance. On a Crit: Stuns the bug for 0.8 s. Elites and the Boss too, for 0.1 s." stack=1 {
     crit chance=0.05 mult=2
     pin-on-crit 0.8
 }
 
 // --- Legendary: rule-changers, one of a kind (the Boss reward offers these)
-treasure "handMirror" name="Hand Mirror" icon="🤳" rarity="legendary" text="When hit: the hit goes back at its source for at least 14.4x Attack damage. A shockwave hits bugs within 15 cm for 5.4x Attack damage and shoves them. You can't be hurt for 1 s. 8 s cooldown." {
+treasure "handMirror" name="Hand Mirror" icon="🤳" rarity="legendary" text="When hit: the hit goes back at its source for at least 14.4x Attack damage. A shockwave hits enemies within 15 cm for 5.4x Attack damage and shoves bugs. You can't be hurt for 1 s. 8 s cooldown." {
     reflect every=8 invuln=1 dmg=8 burst=0.15 burstDmg=3 push=0.05
 }
 treasure "snooze" name="Snooze Button" icon="⏰" rarity="legendary" text="Once per run: a hit that would kill you leaves you at 50% Health. You can't be hurt for 1.5 s." {
@@ -480,7 +480,7 @@ treasure "fishFood" needs-next-act=#true name="Fish Food" icon="🐟" rarity="ra
 treasure "nightLight" name="Night-Light" icon="🌛" rarity="rare" text="On a level-up: drops a night-light where you are, glowing within 40 cm, up to 3 at once. Bugs won't enter the glow. Not Elites, the Boss or Shots." stack=1 {
     night-light radius=0.4 most=3 safe=#true
 }
-treasure "choreList" name="Chore List" icon="📋" rarity="common" text="Every 20 s: a bug over 40 cm away gets a gold target. On its kill: +0.25 Attack damage." stack=3 {
+treasure "choreList" name="Chore List" icon="📋" rarity="common" text="Every 20 s: a bug over 40 cm away gets a gold target. On its kill: +0.25 Attack damage. Not Elites or the Boss." stack=3 {
     bounty "bubble-damage" 0.25 every=20 far=0.4
 }
 // Megabonk-inspired (Chan, Nov 14): XP for distance, a fast glass cannon that bleeds, a tornado on attack
@@ -515,7 +515,7 @@ treasure "pocketVacuum" name="Pocket Vacuum" icon="🌪️" rarity="epic" attack
         whirl radius=0.3 time=4 pull=0.9 range=0.9 dmg=0.15 most=3
     }
 }
-treasure "tetherCurrent" name="Tether Current" icon="🔗" rarity="epic" attack=#true stack=1 text="Every 5th attack: a beam ties you to the bug it hits for 4 s and hits other bugs within 1.2 cm of the beam for 5.4x Attack damage a second. Not the Boss." {
+treasure "tetherCurrent" name="Tether Current" icon="🔗" rarity="epic" attack=#true stack=1 text="Every 5th attack: a beam ties you to the enemy it hits, never the Boss, for 4 s and hits other enemies within 1.2 cm of the beam for 5.4x Attack damage a second." {
     tether every=5 time=4 range=0.6 dps=3 tick=0.2 width=0.012
 }
 treasure "bioWake" name="Bioluminescent Wake" icon="🌊" rarity="epic" attack=#true stack=1 text="Swimming leaves a trail for 4 s that makes bugs 30% slower. On a jump: the trail Blasts enemies within 4 cm of it for 3.6x Attack damage." {
@@ -597,7 +597,7 @@ treasure "goldMedal" name="Gold Medal" icon="🏅" rarity="epic" text="On an Eli
 treasure "dampSponge" heals=#true name="Damp Sponge" icon="🧽" rarity="common" text="After 1 s standing still: +5% max Health a second, +2.5% per extra copy." stack=5 {
     still-heal 0.05 per-stack=0.025 wait=1 radius=0.12
 }
-treasure "popRocks" name="Pop Rocks" icon="🧨" rarity="common" attack=#true text="1 in 20 hits: a bomb sticks to the bug. After 1.5 s it Blasts enemies within 9 cm for 1.8x Attack damage." stack=5 {
+treasure "popRocks" name="Pop Rocks" icon="🧨" rarity="common" attack=#true text="1 in 20 hits: a bomb sticks to the enemy. After 1.5 s it Blasts enemies within 9 cm for 1.8x Attack damage." stack=5 {
     bomb-on-hit chance=0.05 dmg=1.8 fuse=1.5 radius=0.09
 }
 treasure "toyRocket" name="Toy Rocket" icon="🚀" rarity="rare" attack=#true text="1 in 10 hits: a homing rocket hits for 2.5x Attack damage." stack=5 {

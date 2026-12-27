@@ -1087,7 +1087,7 @@ story('treasures/upgrades-show-current-effect-once', {
     const name = card?.querySelector('.ui-card-name').textContent, text = card?.querySelector('.ui-card-body').textContent, delta = card?.querySelector('.ui-card-count').textContent;
     card?.click();
     const toast = ui.pop.textContent;
-    const good = cards.length === 1 && name === 'Bobby Pin' && text === 'Attacks pierce up to 8 bugs.' && delta === 'Lv 1 → Lv 2'
+    const good = cards.length === 1 && name === 'Bobby Pin' && text === 'Attacks pierce up to 8 enemies.' && delta === 'Lv 1 → Lv 2'
       && toast.includes('Bobby Pin') && toast.includes('Level 2') && !toast.includes('pierce');
     step(45);
     return ok(good, { name, text, delta, toast });

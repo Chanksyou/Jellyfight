@@ -373,3 +373,24 @@ story('types/pick-stage-glitter', {
     return ok(stage.flakes === Math.round(play.flakes * 1.8) && stage.emits > play.emits && grade, { play, stage, grade });
   },
 });
+
+story('combos/small-glitter-shots-carry-gold', {
+  about: 'Gold Ring goes with what a golden Glitter bomb sends out: Star Burst\'s and Prism\'s small shots, and Midas Touch\'s small bombs, are golden, so what they kill drops the gold gem. A plain bomb\'s are plain.',
+  setup() { quiet(); },
+  play() {
+    const { run, enemies } = G(), B = run.bubbles, out = {};
+    for (const [name, word, xs] of [['starBurst', 'splash-shots min=5 dmg=0.5', [0, 0.03, -0.03, 0.05, -0.05]], ['prism', 'echo-bubble from="splash" count=3 dmg=0.3', [0, 0.06, -0.06]], ['midas', 'gild chance=1 time=1 bombs=5', [0, 0.05]]]) {
+      for (const golden of [1, 0]) {
+        delete run.mods; enemies.clear(); B.gilded.length = 0;
+        withWords(word);
+        const bugs = xs.map((x) => roachAt(x, -0.25)), blows = spy(B, 'blow');
+        if (name === 'midas') roachAt(0.1, -0.3);   // what the gold bug's bombs fly at
+        B.splash({ ...bomb(bugs[0]), golden });
+        if (name === 'midas') step(60 * 1.2);
+        const sent = blows.map((c) => !!c[2].golden);
+        (out[name] ||= []).push(sent.length > 0 && sent.every((g) => g === !!golden));
+      }
+    }
+    return ok(Object.values(out).flat().every(Boolean), out);
+  },
+});
