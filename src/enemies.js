@@ -448,7 +448,7 @@ export class Enemies {
     bus.on('knockback', ({ targetId, dir, force, collisionDamage = 0, pushHits = 0, lift = 0 }) => {
       const e = this.byId.get(targetId);
       if (e && !e.dead && !e.under && !e.proxy && !e.T.rooted) this.push(e, dir, force, collisionDamage, pushHits);
-      if (lift > 0 && e && !e.dead && !e.under && !e.proxy && !e.T.fly && !e.T.rooted) { e.vy = lift; e.grounded = false; }   // thrown up (a geyser): gravity brings it down
+      if (lift > 0 && e && !e.dead && !e.under && !e.proxy && !e.T.fly && !e.T.rooted) { e.vy = lift; e.grounded = false; e.thrown = true; }   // thrown up (a geyser): gravity brings it down
     });
   }
 
@@ -653,8 +653,9 @@ export class Enemies {
     if (e.climb) return !!e.climb.drop;
     if (e.airborne || (e.state === 'dazed' && e.burrowLandT > 0)) return true;   // (burst out of its burrow: its body hangs in the air a moment)
     if (e.grounded) return false;
+    if (e.thrown) return true;
     const y = this.world.groundBelow(S.spot.copy(e.pos).setY(e.pos.y + e.r));   // (just spawned, not settled yet: on the ground if it's there)
-    return y == null || e.pos.y - y > e.r;   // (leaning on a lip or sliding off one, its side holds it up to that far off the floor under its middle)
+    return y == null || e.pos.y - y > (e.hitR || e.r);   // (leaning on a lip or sliding off one, its side holds it up to that far off the floor under its middle)
   }
 
   // Is a bug in the open from `from`: nothing solid (a wall, furniture) between there and the edge of its body?
@@ -2440,6 +2441,7 @@ export class Enemies {
   }
 
   moveGround(e, dt, near) {
+    if (e.grounded) e.thrown = false;     // (it came down)
     if (e.airborne || e.climb) return;    // mid-leap: the leap word flies it; climbing: the climbs word moves it
     const blocked = this.move(e, S.step.set(e.vel.x * dt, 0, e.vel.z * dt), 1, true, true);
     if (blocked && e.state === 'dash') { e.state = 'rest'; e.stateT = 0.6; }
