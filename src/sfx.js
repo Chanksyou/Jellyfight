@@ -4595,12 +4595,12 @@ export const sfx = {
   clink() { if (!ready() || !gap('clink', 80)) return; const j = jitter(0.06); tone('triangle', 2600 * j, 2400 * j, 0.08, 0.05); tone('sine', 3900 * j, 3700 * j, 0.05, 0.03); },
   // Pot Lid: the Shield soaks a hit, a bright clang
   potLidClang() { if (!ready() || !gap('potLidClang', 80)) return; tone('square', 880, 700, 0.1, 0.05); tone('sine', 1760, 1500, 0.22, 0.04, 0.01); noise(3500, 3, 0.04, 0.05); },
-  // Lucky Cat's second roll hit: two soft bell notes, a fifth apart
+  // Goodie Bag's Treasures land: two soft bell notes, a fifth apart
   luckyBell() { if (!ready()) return; tone('sine', 1320, 1320, 0.25, 0.03); tone('sine', 1980, 1980, 0.3, 0.02, 0.07); },
-  // Red Envelope: the paper flick as it pops up from the Elite, then Lucky Cat's bell one step higher as it lands in the jelly
+  // Red Envelope: the paper flick as it pops up from the Elite, then a bell as it lands in the jelly
   envelopeFlick() { if (!ready() || !gap('envelopeFlick', 120)) return; const j = jitter(0.05); noise(4200 * j, 2, 0.03, 0.05, 'highpass'); noise(3000 * j, 2, 0.05, 0.035, 'bandpass', 0.06, 5200 * j); },
   envelopeBell() { if (!ready() || !gap('envelopeBell', 120)) return; tone('sine', 1480, 1480, 0.25, 0.032); tone('sine', 2220, 2220, 0.32, 0.022, 0.07); tone('triangle', 2960, 2960, 0.12, 0.008, 0.14); },
-  // Rabbit's Foot: a lucky roll held you: one low heartbeat thump, then Lucky Cat's bell
+  // Rabbit's Foot: a lucky roll held you: one low heartbeat thump, then a bell
   rabbitFoot() { if (!ready() || !gap('rabbitFoot', 500)) return; tone('sine', 70, 45, 0.18, 0.09); tone('sine', 140, 90, 0.12, 0.04); tone('sine', 1320, 1320, 0.3, 0.03, 0.2); tone('sine', 1980, 1980, 0.38, 0.022, 0.27); },
   // Lint Roller: the act's leftover XP swept up, a soft swish under a rising three-note chime
   xpSweep() { if (!ready() || !gap('xpSweep', 300)) return; const j = jitter(0.03); noise(3500 * j, 1, 0.3, 0.03, 'bandpass', 0); for (const [i, f] of [523, 659, 880].entries()) tone('triangle', f * j, f * j, 0.22, 0.03, 0.05 + i * 0.07); },

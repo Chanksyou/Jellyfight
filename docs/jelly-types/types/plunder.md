@@ -17,7 +17,7 @@ Pierce (Bobby Pin) carries it through more bugs; little jellies (Jelly Mould) fi
 - `per "bubble-damage" 0.5 of="chests"`: +0.5 Attack damage per Treasure found this run (`Run.chestsOpened`, the Store Coupon's extra picks too).
 - `wanted every=15 pull=4 rate=25 time=4`: every 15 s, if no bug is Wanted, an ordinary bug gets a teal compass ring. Killing it brings the next scheduled room Treasure 4 s sooner and gives +25% Fire rate for 4 s (Hot Hand). Separate from Chore List's `bounty` (gold target), Sticky Note's Mark and the Summoner's Signal.
 - `treasure-respin 1`: every Treasure pick (not the Boss's Legendary pick) has 1 Re-spin: new Treasures, the Spin again.
-- `spin-option "gamble" takes=2 speed=8`: a Gamble button: 1 in 2 to take 2 of the offered Treasures, else none and +8% Move speed for the act. It is a chance of yours (`chance.js`), so it never costs Health and Lucky Cat raises it to 3 in 4 (Lucky Cat is offered from the start, since Gamble makes the run `chancy`).
+- `spin-option "gamble" takes=2 speed=8`: a Gamble button: 1 in 2 to take 2 of the offered Treasures, else none and +8% Move speed for the act. It never costs Health.
 
 ## Damage budget (spec-core.md: 9 to 12 a second on one bug at level 1)
 

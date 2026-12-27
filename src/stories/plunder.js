@@ -73,7 +73,7 @@ story('treasures/spin-match', {
 });
 
 story('treasures/spin-option', {
-  about: 'spin-option: Trade (count=2) skips the offer and levels up 2 Treasures you own, and with none to level it is disabled. Gamble (takes=2 speed=8): a win (a roll under 0.5) lets you pick 2 of the offered cards, one at a time; a loss takes none, costs no Health and gives +8% Move speed for the act. A second gamble word (takes=3 damage=15) merges: a win takes all 3 at once, a loss also gives +15% Attack damage. The act\'s stats are kept on a reload and are gone in a new act; Gamble lets Lucky Cat be offered and its second try wins.',
+  about: 'spin-option: Trade (count=2) skips the offer and levels up 2 Treasures you own, and with none to level it is disabled. Gamble (takes=2 speed=8): a win (a roll under 0.5) lets you pick 2 of the offered cards, one at a time; a loss takes none, costs no Health and gives +8% Move speed for the act. A second gamble word (takes=3 damage=15) merges: a win takes all 3 at once, a loss also gives +15% Attack damage. The act\'s stats are kept on a reload and are gone in a new act.',
   setup() { fresh({ elites: false }); },
   play() {
     const { run } = G(), out = {};
@@ -90,8 +90,7 @@ story('treasures/spin-option', {
     run.ui.close();
     // Gamble won: two picks
     run.owned.clear();
-    const M = words('spin-option "gamble" takes=2 speed=8');
-    out.lucky = M.chancy && run.hasStat(TREASURES.find((t) => t.id === 'luckyCat'));
+    words('spin-option "gamble" takes=2 speed=8');
     run.pickTreasure();
     out.label = /1 in 2 for 2/.test(button('gamble')?.textContent);
     randoms(0.1); button('gamble').click();
@@ -120,11 +119,6 @@ story('treasures/spin-option', {
     out.downLost = total() === 0 && close(run.S.bubbleDamage - dmg, BASE_STATS.bubbleDamage * 0.15);
     run.ui.close();
     out.kept = run.progress().actBonus.bubbleDamage > 0 && !('actBonus' in run.carryOver());
-    // Lucky Cat: a miss (0.9) then a hit (0.1) wins
-    run.owned.clear(); give('luckyCat');
-    run.pickTreasure(); randoms(0.9, 0.1); button('gamble').click();
-    out.cat = total() === 4;
-    run.ui.close();
     return ok(Object.values(out).every(Boolean), out);
   },
 });
@@ -309,13 +303,13 @@ story('treasures/wanted-up', {
 });
 
 story('treasures/roll-damage', {
-  about: 'roll-damage (Cursed Doubloon): each hit of your own main attack rolls (a chance of yours): 7 in 10 do 1.35x, the rest 0.5x, so a lucky Doubloon does 2.7x a dull one.',
+  about: 'roll-damage (Cursed Doubloon): each hit of your own main attack rolls: 7 in 10 do 1.35x, the rest 0.5x, so a lucky Doubloon does 2.7x a dull one.',
   setup() { setupFight({ lash: false, bubbles: false }); roachAt(0, -0.14); },
   play() {
     const M = words('roll-damage chance=0.7 high=1.35 low=0.5'), bug = G().enemies.list[0];
     const hit = (r) => { const log = record('damage_taken'); stub(Math, 'random', () => r); doubloon(M); land(); return log.filter((d) => d.targetId === bug.id && d.targetId !== PLAYER).map((d) => d.amount); };
     const lucky = hit(0.1), dull = hit(0.95);
-    return ok(M.chancy && lucky.length === 1 && dull.length === 1 && close(lucky[0] / dull[0], 1.35 / 0.5, 1e-6), { lucky, dull });
+    return ok(lucky.length === 1 && dull.length === 1 && close(lucky[0] / dull[0], 1.35 / 0.5, 1e-6), { lucky, dull });
   },
 });
 
@@ -338,7 +332,7 @@ const PLUNDER_POOL = ['loadedDice', 'pairUp', 'pawnShop', 'doubleDown', 'allIn',
 const asPlunder = () => { setupFight({ types: 'plunder', lash: false }); G().player.velocity.set(0, 0, 0); stub(G().player, 'update', () => {}); };
 
 story('types/plunder-plays', {
-  about: 'A Plunder Jelly hurts bugs only with its Doubloons, 5 a hit (Attack damage 5 x hit 1) at its Fire rate of 1.45, with 18 Health and 102% Move speed. It starts with Wanted, 1 Re-spin and Gamble on Treasure picks (so Lucky Cat can be offered), and +0.5 Attack damage per Treasure found: 6 found is 8.',
+  about: 'A Plunder Jelly hurts bugs only with its Doubloons, 5 a hit (Attack damage 5 x hit 1) at its Fire rate of 1.45, with 18 Health and 102% Move speed. It starts with Wanted, 1 Re-spin and Gamble on Treasure picks, and +0.5 Attack damage per Treasure found: 6 found is 8.',
   setup: () => asPlunder(),
   play() {
     const { run } = G(), M = run.mods, log = record('damage_taken'), bug = roachAt(0, -0.15), home = bug.pos.clone();
@@ -348,7 +342,7 @@ story('types/plunder-plays', {
     run.chestsOpened = 6; run._modsE = null;
     const found = run.S.bubbleDamage;
     return ok(hits.length >= 4 && coins.length === hits.length && hits.every((d) => close(d.amount, 5)) && close(base.dmg, 5) && close(base.fr, 1.45) && base.hp === 18 && close(base.ms, 1.02)
-      && close(found, 8) && !!M.wanted && M.treasureRespin.count === 1 && M.spinOptions.gamble?.takes === 2 && M.chancy && run.attack.kind === 'plunder',
+      && close(found, 8) && !!M.wanted && M.treasureRespin.count === 1 && M.spinOptions.gamble?.takes === 2 && run.attack.kind === 'plunder',
       { hits: hits.map((d) => +d.amount.toFixed(2)), base, found, kind: run.attack.kind });
   },
 });

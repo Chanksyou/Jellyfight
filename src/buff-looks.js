@@ -48,13 +48,12 @@ export class BuffLooks {
     this.dart = color('treasure-dartboard', '#ff9cc4'); this.dartCore = color('treasure-dartboard-core', '#fff2cc'); this.blood = color('bleed', '#ff2a4a');
     this.focus = { e: null, hits: 0, max: false, kick: 0, spin: 0 };   // the Dartboard's sight
     bus.on('focus_ramp', (f) => this.aim(f));
-    // the silent Legendaries: Laser Pointer, Lucky Cat, Pocket Watch (events), Humidifier, Pot Lid, Goodie Bag (called by run.js, shield.js)
-    this.laserCol = color('treasure-laserPointer', '#ff5c8a'); this.luckyCol = color('treasure-luckyCat', '#ffe27a'); this.watchCol = color('treasure-pocketWatch', '#ffd978');
+    // the silent Legendaries: Laser Pointer, Pocket Watch (events), Humidifier, Pot Lid, Goodie Bag (called by run.js, shield.js)
+    this.laserCol = color('treasure-laserPointer', '#ff5c8a'); this.watchCol = color('treasure-pocketWatch', '#ffd978');
     this.mistCol = color('treasure-humidifier', '#ccf4ff'); this.lidCol = color('treasure-potLid', '#dfe6ee'); this.goodieCol = color('treasure-goodieBag', '#ffd45a');
     this.white = new THREE.Color(1, 1, 1);
-    this.gap = { lucky: 0, watch: 0, mist: 0 };   // s until each sign may show again
+    this.gap = { watch: 0, mist: 0 };   // s until each sign may show again
     bus.on('crit_bonus', ({ pos, r }) => this.laser(pos, r));
-    bus.on('lucky_roll', () => this.lucky());
     bus.on('tempo_fire', ({ pos }) => this.sweep(pos));
   }
 
@@ -223,13 +222,6 @@ export class BuffLooks {
     fx.glow.emit(pos, this.white, s * 0.22, s * 0.1, life, 1);
     _v.set(1, 0, 0).applyQuaternion(cam.quaternion).multiplyScalar(s); _b.set(0, 1, 0).applyQuaternion(cam.quaternion).multiplyScalar(s);
     for (const d of [_v, _b]) L.streak(_a.copy(pos).sub(d), _p.copy(pos).add(d), this.laserCol, LOOK.num('buff-slash-width', 0.002), life);
-  }
-
-  // Lucky Cat: a gold charm glint over the bell (run.js already shows the paw and rings the bell)
-  lucky() {
-    if (!this.ready('lucky', 'treasure-luckyCat-gap')) return;
-    const P = this.run.player.position, h = this.run.cfg.height * drawScale();
-    this.run.fx.glow.emit(_p.set(P.x, P.y + h * 1.15, P.z), this.luckyCol, h * 0.65, h * 0.15, 0.26, 1);
   }
 
   // Pocket Watch: a timed Treasure fired early; a gold clock hand sweeps round the bell (still when Reduce effects is on)
