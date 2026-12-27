@@ -80,12 +80,12 @@ treasure "stickyNote" name="Sticky Note" icon="🗒️" rarity="common" text="On
 treasure "penSpring" name="Pen Spring" icon="🌀" rarity="rare" text="+1 mid-air jump." stack=3 {
     extra-jumps 1
 }
-treasure "cottonBall" name="Cotton Ball" icon="☁️" rarity="rare" attack=#true text="On landing: a shockwave hits bugs within 20 cm for 2.2x Attack damage. Not Elites or the Boss." {
+treasure "cottonBall" name="Cotton Ball" icon="☁️" rarity="rare" attack=#true text="On landing: a shockwave hits bugs on the ground within 20 cm for 2.2x Attack damage. Not Elites or the Boss." {
     landing-shockwave 0.2 dmg=1.2 drop=0.04
-    level 2 text="On landing: a shockwave hits bugs within 40 cm for 6x Attack damage. Not Elites or the Boss." {
+    level 2 text="On landing: a shockwave hits bugs on the ground within 40 cm for 6x Attack damage. Not Elites or the Boss." {
         landing-shockwave 0.4 dmg=3.33 drop=0.04
     }
-    level 3 text="On landing: a shockwave hits bugs within 60 cm for 9x Attack damage. Not Elites or the Boss." {
+    level 3 text="On landing: a shockwave hits bugs on the ground within 60 cm for 9x Attack damage. Not Elites or the Boss." {
         landing-shockwave 0.6 dmg=5 drop=0.04
     }
 }
