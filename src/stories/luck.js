@@ -39,7 +39,7 @@ story('treasures/red-envelope', {
 });
 
 story('treasures/crit-per-luck', {
-  about: 'crit-per-luck every=10 most=0.15 (Pressed Clover): +1% Crit chance per 10 Luck, up to +15%, following Luck live (up and down); it adds to Nail Clipper\'s and keeps 3x Crits; with no Luck it is not offered (needs-stat), and owning it lets Lucky Cat be offered (a chance); each Crit shows a small green leaf; the pause menu shows what Luck gives now.',
+  about: 'crit-per-luck every=10 most=0.15 (Pressed Clover): +1% Crit chance per 10 Luck, up to +15%, following Luck live (up and down); it adds to Nail Clipper\'s and keeps 3x Crits; with no Luck it is not offered (needs-stat); each Crit shows a small green leaf; the pause menu shows what Luck gives now.',
   setup() { setupFight({ bubbles: false, lash: false }); },
   play() {
     const { run } = G(), { gadgets } = run, T = TREASURES.find((t) => t.id === 'pressedClover');
@@ -52,7 +52,7 @@ story('treasures/crit-per-luck', {
     run.stats.luck = 80; const at80 = chance();
     run.stats.luck = 400; const atCap = chance();
     run.stats.luck = 30; const down = chance();
-    const mult = run.mods.hits.bubbles.crit.mult, tentacles = run.mods.hits.tentacles.crit.chance, chancy = run.mods.chancy;
+    const mult = run.mods.hits.bubbles.crit.mult, tentacles = run.mods.hits.tentacles.crit.chance;
     const lines = bagLines('pressedClover');
     give('nailClipper');
     const withClipper = chance();
@@ -60,7 +60,7 @@ story('treasures/crit-per-luck', {
     step(1);
     bus.emit('damage_taken', { targetId: e.id, amount: 5, source: 'bubble', feedback: { crit: true } });
     bus.emit('damage_taken', { targetId: e.id, amount: 5, source: 'bubble', feedback: {} });
-    return ok(!offeredAt0 && offeredAt20 && at80 === 0.08 && atCap === 0.15 && down === 0.03 && mult === 3 && +tentacles.toFixed(4) === 0.03 && chancy
+    return ok(!offeredAt0 && offeredAt20 && at80 === 0.08 && atCap === 0.15 && down === 0.03 && mult === 3 && +tentacles.toFixed(4) === 0.03
       && withClipper === 0.11 && leaf.length === 1 && lines.some((t) => /\+3% Crit chance, from 30 Luck/.test(t)) && !!mistake('crit-per-luck every=0'),
     { offeredAt0, offeredAt20, at80, atCap, down, mult, withClipper, leaves: leaf.length, lines });
   },
@@ -111,7 +111,7 @@ story('treasures/lucky-save', {
     roll = 0.74; run.saved = false; run.iFrames = 0;   // (Snooze back, to see the foot roll first)
     hitJelly(999);
     const won = { health: run.health, saved: run.saved, foot: run.luckySaved, spent: !!run.cooldowns().rabbitsFoot?.spent };
-    return ok(!offeredAt0 && offered && missed.health === max * 0.5 && missed.saved && !missed.foot && won.health === 1 && !won.saved && won.foot && won.spent && paw.length === 1 && run.mods.chancy
+    return ok(!offeredAt0 && offered && missed.health === max * 0.5 && missed.saved && !missed.foot && won.health === 1 && !won.saved && won.foot && won.spent && paw.length === 1
       && !!mistake('lucky-save most=2'), { offeredAt0, offered, missed, won, paws: paw.length });
   },
 });

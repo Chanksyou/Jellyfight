@@ -1312,8 +1312,6 @@ export function newMods() {
     distanceXp: { xp: 0, every: 2 }, // distance-xp: XP for every `every` m swum (run.js)
     wakeBubble: null,                // wake-bubble: { dmg, every, life, reach } (run.js pedometer, bubbles.js leaveBubble)
     drain: { dps: 0, least: 1, share: 0 },     // health-drain: Health lost a second, never below least or share of max Health (run.js)
-    chancy: false,                   // some effect of yours rolls a chance (chance.js): Lucky Cat is offered only then
-    luckyRolls: 1,                   // lucky-rolls: tries per chance of yours (chance.js)
     ghosts: null,                    // ghosts: { chance, time, dmg, speed, rest, most } (gadgets.js)
     // the little jellies (Jelly Mould, src/turrets.js) and the Summoner Jelly's Attack upgrades
     turretElements: [],              // turret-element: the Elements they fire, taken in turn by each one set down
@@ -2002,7 +2000,7 @@ export const TREASURE_WORDS = {
     block: ATTACK_WORDS,
     make: ([n], p, where, effects) => {
       if (!(Number.isInteger(n) && n >= 2)) throw new Error('nth-attack: every must be a whole number, 2 or more');
-      return (m) => { m.nth.push({ every: n, random: p.random, effects }); if (p.random) m.chancy = true; };
+      return (m) => { m.nth.push({ every: n, random: p.random, effects }); };
     },
   },
   'stack-buff': {
@@ -2047,7 +2045,7 @@ export const TREASURE_WORDS = {
     return (m) => { m.cardChoices += n; };
   } },
   'lucky-save': {
-    doc: 'Once per act, a hit that would take your last Health has a chance equal to your Luck as a % (up to `most`, 0.75 = 75%) to leave you at `health` Health instead, unhurt for `invuln` s. It rolls before death-save, rebirth and treasure-save, and a lucky roll spends only itself (one save per hit); a miss lets those try and leaves it for a later hit this act. Rolls through chance.js (Lucky Cat).',
+    doc: 'Once per act, a hit that would take your last Health has a chance equal to your Luck as a % (up to `most`, 0.75 = 75%) to leave you at `health` Health instead, unhurt for `invuln` s. It rolls before death-save, rebirth and treasure-save, and a lucky roll spends only itself (one save per hit); a miss lets those try and leaves it for a later hit this act.',
     props: { most: 0.75, health: 1, invuln: 1 },
     make: (_, p) => {
       if (!(p.most > 0 && p.most <= 1 && p.health >= 1 && p.invuln >= 0)) throw new Error('lucky-save: most must be above 0 and at most 1, health 1 or more, invuln 0 or more');
@@ -2063,7 +2061,7 @@ export const TREASURE_WORDS = {
     },
   },
   'twin-copy': {
-    doc: 'When you take a Treasure from a pick: a chance equal to `share` x your Luck as a % (up to `most`) for 1 more copy (or its next level), if it can still stack or level up; never a one-of-a-kind or Legendary one. The extra copy is not a Treasure found (Spare Change, Piggy Bank). Rolls through chance.js (Lucky Cat).',
+    doc: 'When you take a Treasure from a pick: a chance equal to `share` x your Luck as a % (up to `most`) for 1 more copy (or its next level), if it can still stack or level up; never a one-of-a-kind or Legendary one. The extra copy is not a Treasure found (Spare Change, Piggy Bank).',
     props: { share: 0.5, most: 0.5 },
     make: (_, p) => {
       if (!(p.share > 0 && p.most > 0 && p.most <= 1)) throw new Error('twin-copy: share must be above 0, most above 0 and at most 1');
@@ -2118,7 +2116,6 @@ export const TREASURE_WORDS = {
       return (m) => {
         const U = m.wantedUp;
         U.every *= p.every; U.vuln += p.vuln; U.elites ||= p.elites; U.eliteDrop = Math.min(1, U.eliteDrop + p['elite-drop']); U.cooldown += p.cooldown;
-        if (p['elite-drop'] > 0) m.chancy = true;
       };
     },
   },
@@ -2127,7 +2124,7 @@ export const TREASURE_WORDS = {
     props: { chance: 0.7, high: 1.35, low: 0.5 },
     make: (_, p) => {
       if (!(p.chance > 0 && p.chance <= 1 && p.high > 0 && p.low > 0)) throw new Error('roll-damage: chance must be in (0, 1], high and low above 0');
-      return (m) => { m.rollDamage = { ...p }; m.chancy = true; };
+      return (m) => { m.rollDamage = { ...p }; };
     },
   },
   broadside: {
@@ -2166,7 +2163,6 @@ export const TREASURE_WORDS = {
       return (m) => {
         const O = m.spinOptions[kind] ||= { count: 0, takes: 0, speed: 0, damage: 0 };
         O.count += p.count; O.takes = Math.max(O.takes, p.takes); O.speed += p.speed; O.damage += p.damage;
-        if (kind === 'gamble') m.chancy = true;
       };
     },
   },
@@ -2430,14 +2426,6 @@ export const TREASURE_WORDS = {
       return (m, copy = 0) => { m.charged.push({ when, time: seconds, strike: p.strike, chain: p.chain, dmg: p.dmg, key: `${where}#${copy}` }); };
     },
   },
-  'lucky-rolls': {
-    doc: 'Every chance of yours that rolls through chance.js (crit, trap-on-hit, ghosts, life steal...) gets `rolls` tries in all, and any one hitting counts. Never Dodge or Rarity.',
-    args: ['rolls'],
-    make: ([n]) => {
-      if (!(Number.isInteger(n) && n >= 2)) throw new Error('lucky-rolls: rolls must be a whole number, 2 or more');
-      return (m) => { m.luckyRolls = Math.max(m.luckyRolls, n); };
-    },
-  },
   'heal-on-treasure': {
     doc: 'Each Treasure you take (a pick, a Trade, a Gamble; not a Twin Cherries copy) gives back `share` of your max Health at once (0.25 = 25%), this one included.',
     args: ['share'],
@@ -2646,12 +2634,6 @@ export const TREASURE_WORDS = {
     },
   },
 };
-
-// the words whose chance rolls through chance.js: owning one lets a needs-chance treasure be offered
-for (const k of ['crit', 'crit-per-luck', 'lucky-save', 'twin-copy', 'zap-on-pop', 'on-attack', 'heal-on-hit', 'leave-on-kill', 'crumb-on-kill', 'ghosts', 'gild', 'trap-on-hit', 'bleed-on-hit', 'bomb-on-hit', 'missile-on-hit']) {
-  const w = TREASURE_WORDS[k], make = w.make;
-  w.make = (...a) => { const apply = make(...a); return (m, copy) => { apply(m, copy); m.chancy = true; }; };
-}
 
 // ------------------------------------------------------------------ pressure words
 // A Pressure (content/pressures.kdl, the Deep End) is a few of these. Only these: a Pressure changes numbers, counts and
