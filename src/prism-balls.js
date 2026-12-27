@@ -33,6 +33,7 @@ function splinter() {
   const g = new THREE.BufferGeometry(), shade = (k, z) => [k * (1 + 0.25 * z), k * (0.8 + 0.2 * k + 0.12 * z), k * k];
   g.setAttribute('position', new THREE.Float32BufferAttribute(tris.flat(2), 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(tris.flatMap((T, f) => T.flatMap((p) => shade([1, 0.3, 0.62, 0.2, 0.85, 0.42, 0.16][(f * 3) % 7], Math.max(-1, Math.min(1, p[2]))))), 3));
+  g.computeVertexNormals();   // (as the ball's shell has, so they share its shader)
   return g;
 }
 

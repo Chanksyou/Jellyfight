@@ -146,3 +146,35 @@ story('coast/a-warning-goes-with-the-bug', {
     return ok(Object.values(out).every((x) => x.was > 0 && !x.now && !x.left), out);
   },
 });
+
+story('coast/its-bugs-build-no-shaders', {
+  about: 'The first attack of each of the coast\'s bugs builds no shader: everything it draws was made ready while the game loaded.',
+  coast: true,
+  setup() { meet('cicada', 0.3, 0, 0.02); },
+  play() {
+    const { APT, GAME, enemies } = G(), P = APT.renderer.info.programs, out = {}, seen = {};
+    const looks = { firefly: [0.12, 'lobCd', () => enemies.glowPools.pools.length], butterfly: [0.16, 'prismCd', () => enemies.prismBalls.bolts.length], cicada: [0.02, 'burrowCd', () => enemies.snapBubbles.list.length] };
+    for (const [id, [up, cd, done]] of Object.entries(looks)) {
+      meet(id, 0.42, 0, up, { [cd]: 0.1 }); GAME.render(); const had = new Set(P);
+      seen[id] = false; for (let i = 0; i < 90 && !seen[id]; i++) { step(8); GAME.render(); seen[id] = !!done(); }
+      out[id] = P.filter((p) => !had.has(p)).map((p) => p.name);
+    }
+    enemies.clear(); GAME.render();
+    return ok(Object.values(seen).every(Boolean) && Object.values(out).every((x) => !x.length), { seen, out });
+  },
+});
+story('coast/a-bubble-hits-where-its-circle-lies', {
+  about: 'On a steep dune a Mantis shrimp\'s wave ends where its circle does: ground more than 10 cm above or below its middle has neither.',
+  coast: true,
+  setup() { meet('cicada', 0.3, 0, 0.02); },
+  play() {
+    meet('cicada', 0.5, 0.5, 0.02); const K = G().enemies.snapBubbles, L = coast().land, P = G().player, p = { wide: 0.26, low: 0.06 }, n = { in: 0, out: 0 }, bad = [], M = K.mark(), cut = M.floor.material.uniforms.uCut.value; K.unmark(M);
+    for (let x = -2.4; x <= 2.4; x += 0.2) for (let z = -2.4; z <= 2.4; z += 0.2) for (let a = 0; a < 6; a++) {
+      if (!a) G().world.focus(V(x, L.at(x, z), z), 0.6);
+      const at = V(x, L.at(x, z), z), q = V(x + Math.cos(a) * 0.2, 0, z + Math.sin(a) * 0.2), y = L.at(q.x, q.z), off = Math.abs(y - at.y); if (Math.abs(off - cut) < 0.01) continue;
+      P.position.set(q.x, y + 0.002, q.z); if (Math.abs(K.ground(P.position, y) - y) > 0.004) continue;   // (on a rock)
+      const hit = K.caught(at, p, { position: P.position, radius: P.cfg.radius }); n[off < cut ? 'in' : 'out']++; if (hit !== off < cut) bad.push([x, z, a, off]);
+    }
+    return ok(!bad.length && n.in > 200 && n.out > 20, { n, cut, bad: bad.slice(0, 5) });
+  },
+});

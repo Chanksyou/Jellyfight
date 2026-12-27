@@ -74,7 +74,7 @@ export class GlowPools {
   unmark(M) { M.busy = false; this.scene.remove(M.floor, M.vol); }
 
   // the Shot leaves its tail at `from`, for the floor at `to` (p: the lob word's props, from: the bug's id). row: it is one of a sea firefly's
-  // puffs, { late: s it lands after the first, hit: has one of them hurt you }, shared by the row but for `late`
+  // puffs, { hit: has one of them hurt you, n, down }, shared by the row. late: s it lands after the first
   throw(from, to, p, id, source, row = null, late = 0) {
     const color = hostile(source), mark = this.mark();
     mark.floor.position.copy(to).setY(to.y + 0.003); mark.floor.scale.setScalar(p.radius);

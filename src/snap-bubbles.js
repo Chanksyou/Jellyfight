@@ -10,6 +10,7 @@ import { hostile, TeleMaterial, LOGV_PARS, LOGF_PARS } from './vfx.js';
 
 const _v = new THREE.Vector3(), _p = new THREE.Vector3(), S = THREE.MathUtils.smoothstep, { sin, cos, min, max, PI } = Math;
 const FALL = 0.8;   // of its life, when it stops swelling and falls in
+const STEP = 0.1;   // m: ground further than this above or below its middle has no circle drawn on it, and no wave
 
 const skin = () => new THREE.ShaderMaterial({
   name: 'snap bubble', transparent: true, depthWrite: false, toneMapped: false,
@@ -46,7 +47,7 @@ export class SnapBubbles {
   }
   mark(owner = null) {
     let M = this.marks.find((x) => !x.busy);
-    if (!M) { M = { floor: new THREE.Mesh(this.circle, new TeleMaterial(hostile('cicada'), 'circle')), vol: this.fx.volume(hostile('cicada'), 'disc', _v.set(0, 0, 0), 1) }; M.floor.renderOrder = 3; this.marks.push(M); }
+    if (!M) { M = { floor: new THREE.Mesh(this.circle, new TeleMaterial(hostile('cicada'), 'circle')), vol: this.fx.volume(hostile('cicada'), 'disc', _v.set(0, 0, 0), 1) }; M.floor.renderOrder = 3; M.floor.material.uniforms.uCut.value = STEP; this.marks.push(M); }
     M.busy = true; M.owner = owner; this.scene.add(M.floor, M.vol);
     return M;
   }
@@ -79,10 +80,10 @@ export class SnapBubbles {
     if (this.list.some((B) => B.done)) this.list = this.list.filter((B) => !B.done);
   }
   drop(B) { B.done = true; this.scene.remove(B.m); this.spare.push(B.m); this.unmark(B.mark); }
-  // is any of the jelly in the wave: as far out as the circle, and no higher over the ground under it than `low`
+  // is any of the jelly in the wave: as far out as the circle is drawn, and no higher over the ground under it than `low`
   caught(at, p, player) {
     const f = player.position, y = this.ground(f, f.y);
-    return Math.hypot(f.x - at.x, f.z - at.z) < p.wide + player.radius && f.y - y < p.low && Math.abs(y - at.y) < p.wide;
+    return Math.hypot(f.x - at.x, f.z - at.z) < p.wide + player.radius && f.y - y < p.low && Math.abs(y - at.y) < STEP;
   }
   snap(B, player) {
     this.drop(B);

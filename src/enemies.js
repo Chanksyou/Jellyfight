@@ -1748,11 +1748,11 @@ export class Enemies {
     this.glowPools.throw(from, S.away.set(c.foot.x, floor, c.foot.z), p, e.id, e.type);
     this.shotRecoil(e, c.foot.x - from.x, c.foot.z - from.z, 1.15, 0.55);
   }
-  // a sea firefly's: out of its mouth, a row of them along the line to you, the middle one where you are, landing one after another
+  // a sea firefly's: out of its mouth, a row of them along the line to you, the middle one where you are, landing one after another. On open hills it looks down from the hill, so none lands inside one
   seaPuffs(e, c, p) {
     const k = e.mesh.scale.x, a = e.root.rotation.y, dx = c.foot.x - e.pos.x, dz = c.foot.z - e.pos.z, far = Math.hypot(dx, dz) || 1, near = Math.max(0, far - p.gap * (p.puffs - 1) / 2), row = { hit: false, n: 0, down: 0 };
     const from = S.away.set(e.pos.x + Math.sin(a) * k * 1.2, e.pos.y + k * 0.1, e.pos.z + Math.cos(a) * k * 1.2);
-    for (let i = 0; i < p.puffs; i++) { const d = near + i * p.gap, at = S.want.set(e.pos.x + dx / far * d, c.foot.y, e.pos.z + dz / far * d); at.y = this.floorBelow(at, c.foot.y, 0.6, 0.15); this.glowPools.throw(from, at, p, e.id, e.type, row, i * p.apart); }
+    for (let i = 0; i < p.puffs; i++) { const d = near + i * p.gap, at = S.want.set(e.pos.x + dx / far * d, c.foot.y, e.pos.z + dz / far * d); if (this.crawl) at.y = Math.max(at.y, this.crawl.land(at.x, at.z)); at.y = this.floorBelow(at, at.y, 3, 0.15); this.glowPools.throw(from, at, p, e.id, e.type, row, i * p.apart); }
     this.shotRecoil(e, dx, dz, 1.15, 0.55);
   }
   // ---------------------------------------------------------------- the diving bell spider (bell)
