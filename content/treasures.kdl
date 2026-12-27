@@ -280,8 +280,8 @@ treasure "straw" name="Drinking Straw" icon="🥤" rarity="common" not-for="tent
     stat range 40 percent=#true
     shot-speed 40
 }
-treasure "telescope" name="Toy Telescope" icon="🔭" rarity="common" attack=#true not-for="tentacle" text="Hits do +40% damage to enemies more than 30 cm away." stack=3 {
-    far-damage 40 range=0.3
+treasure "telescope" name="Toy Telescope" icon="🔭" rarity="common" attack=#true not-for="tentacle" text="Hits do +40% damage to enemies more than 20 cm away." stack=3 {
+    far-damage 40 range=0.2
 }
 treasure "lemon" name="Lemon Slice" icon="🍋" rarity="common" attack=#true text="+2 Attack damage." stack=5 {
     stat bubble-damage 2
@@ -429,8 +429,8 @@ treasure "newtonsCradle" name="Newton's Cradle" icon="🎱" rarity="legendary" a
 }
 
 // --- more combinations of the words above (no new code)
-treasure "spareChange" name="Spare Change" icon="💰" rarity="common" text="+3 Luck per Treasure opened." stack=3 {
-    per "luck" 3 every=1 of="chests"
+treasure "spareChange" name="Spare Change" icon="💰" rarity="common" text="+3 Luck per Treasure opened, up to +45 a copy." stack=3 {
+    per "luck" 3 every=1 of="chests" most=15
 }
 treasure "teaBag" heals="regen" name="Tea Bag" icon="🍵" rarity="common" text="+0.25 Health every 5 s per 2 Levels gained, up to +1.5 Health a copy." stack=3 {
     per "health-regen" 0.05 every=2 of="levels" most=6
@@ -481,8 +481,8 @@ treasure "fishFood" needs-next-act=#true name="Fish Food" icon="🐟" rarity="ra
 treasure "nightLight" name="Night-Light" icon="🌛" rarity="rare" text="On a level-up: drops a night-light where you are, glowing within 40 cm, up to 3 at once. Bugs won't enter the glow. Not Elites, the Boss or Shots." stack=1 {
     night-light radius=0.4 most=3 safe=#true
 }
-treasure "choreList" name="Chore List" icon="📋" rarity="common" text="Every 20 s: a bug over 40 cm away gets a gold target. On its kill: +0.25 Attack damage. Not Elites or the Boss." stack=3 {
-    bounty "bubble-damage" 0.25 every=20 far=0.4
+treasure "choreList" name="Chore List" icon="📋" rarity="common" text="Every 20 s: a bug over 40 cm away gets a gold target. On its kill: +0.25 Attack damage, up to +5 a copy. Not Elites or the Boss." stack=3 {
+    bounty "bubble-damage" 0.25 every=20 far=0.4 cap=5
 }
 // Megabonk-inspired (Chan, Nov 14): XP for distance, a fast glass cannon that bleeds, a tornado on attack
 // Jelly Mould (Chan, Nov 25): a little jelly that sets on the floor and shoots with you (src/turrets.js)
@@ -501,7 +501,7 @@ treasure "jellyMould" name="Jelly Mould" icon="🍮" rarity="rare" attack=#true 
         }
     }
 }
-treasure "pedometer" name="Pedometer" icon="📟" rarity="rare" text="Every 2 m swum: +1 XP." {
+treasure "pedometer" name="Pedometer" icon="📟" rarity="common" text="Every 2 m swum: +1 XP." {
     distance-xp 1 every=2
 }
 treasure "bloodyFangs" low-health=#true name="Bloody Fangs" icon="🩸" rarity="legendary" text="+25% Move speed, +50% Fire rate and +1 mid-air jump. You lose 0.5 Health a second, never under 25% of your max Health." {
@@ -566,7 +566,7 @@ treasure "espressoCup" name="Espresso Cup" icon="🧉" rarity="epic" attack=#tru
     crit chance=0.05 mult=2
     stack-buff "crit" "fire-rate" 15 percent=#true time=2.5 stacks=3 extra-stacks=2
 }
-treasure "luckySeven" name="Lucky Seven" icon="🎰" rarity="legendary" text="+7 max Health, +7% Fire rate, Move speed, Range and Crit chance, +6% Dodge." {
+treasure "luckySeven" name="Lucky Seven" icon="🎰" rarity="epic" stack=1 text="+7 max Health, +7% Fire rate, Move speed, Range and Crit chance, +6% Dodge." {
     stat fire-rate 7 percent=#true
     stat health 7
     stat move-speed 7 percent=#true
@@ -648,8 +648,8 @@ treasure "cassetteTape" name="Cassette Tape" icon="📼" rarity="rare" stack=2 t
 
 // --- Luck (Dec 8): ways to earn Luck, and Treasures that spend it in play. The spenders wait for some Luck
 // (needs-stat="luck") so they are never a dead pick
-treasure "redEnvelope" name="Red Envelope" icon="🧧" rarity="common" text="On an Elite kill: +6 Luck." stack=3 {
-    grow-on-kills "luck" 6 kills=1 elite=#true look="envelope"
+treasure "redEnvelope" name="Red Envelope" icon="🧧" rarity="common" text="On an Elite kill: +8 Luck." stack=3 {
+    grow-on-kills "luck" 8 kills=1 elite=#true look="envelope"
 }
 treasure "pressedClover" name="Pressed Clover" icon="☘️" rarity="rare" stack=1 needs-stat="luck" text="+1% Crit chance per 10 Luck, up to +15%." {
     crit-per-luck every=10 most=0.15 mult=2

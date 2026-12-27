@@ -1308,7 +1308,7 @@ export function newMods() {
     hitLess: 0, hitLeast: 0.5, hitShare: 0.25,   // hit-less: each hit on you takes this much less, never below hitLeast or hitShare of the hit (run.js hit)
     bossLevels: 0,                   // boss-levels: Treasures that level up when an act's boss falls (run.js onBossDead)
     nightLight: null,                // night-light: { radius, most } (gadgets.js; while "lit")
-    bounty: null,                    // bounty: { every, stat, amount, far } (gadgets.js marks, run.js onKill pays)
+    bounty: null,                    // bounty: { every, stat, far, pays: [{ amount, cap, key }] } (gadgets.js marks, run.js onKill pays)
     distanceXp: { xp: 0, every: 2 }, // distance-xp: XP for every `every` m swum (run.js)
     wakeBubble: null,                // wake-bubble: { dmg, every, life, reach } (run.js pedometer, bubbles.js leaveBubble)
     drain: { dps: 0, least: 1, share: 0 },     // health-drain: Health lost a second, never below least or share of max Health (run.js)
@@ -2228,11 +2228,14 @@ export const TREASURE_WORDS = {
   'boss-levels': { doc: 'When an act\'s boss falls, `count` of your Treasures that have levels to go (picked at random) go up a level. If none can, 1 stackable Treasure you own (never this one) gains a copy, whatever the count. Copies add.', args: ['count'], make: ([n]) => (m) => { m.bossLevels += n; } },
   spotlight: { doc: 'A disco ball hangs over you; every `every` s its spotlight picks the toughest bug within `range` m (an Elite or the boss first) and follows it for `time` s: everything you do hurts it `more` (1 = 100%) more.', props: { every: 4, time: 4, more: 1, range: 0.4 }, make: (_, p) => (m) => { m.spotlight = { ...p }; } },
   'night-light': { doc: 'Each Level-up plugs in a night-light on the floor where you are, glowing `radius` m round it, for the rest of the act; at most `most` at once (a new one unplugs the oldest). With safe=#true ordinary bugs won\'t walk into its glow (Elites, the boss and shots still reach in). Pair it with `while "lit"`.', props: { radius: 0.4, most: 3, safe: false }, make: (_, p) => (m) => { m.nightLight = { ...p }; } },
-  bounty: { doc: 'Every `every` s, if no bug has one, an ordinary bug at least `far` m from you (the farthest, if none is) gets a gold target; clearing it raises a stat (names as in `stat`) by `amount` for the rest of the run.', args: ['name', 'amount'], props: { every: 20, far: 0.4 },
+  bounty: { doc: 'Every `every` s, if no bug has one, an ordinary bug at least `far` m from you (the farthest, if none is) gets a gold target; clearing it raises a stat (names as in `stat`) by `amount` for the rest of the run. With `cap`, each copy stops paying once it has given that much, and no bug is marked once none pays.', args: ['name', 'amount'], props: { every: 20, far: 0.4, cap: null },
     make: ([name, amount], p) => {
       const key = STAT_NAMES[name];
       if (!key) throw new Error(`bounty: stat must be one of ${Object.keys(STAT_NAMES).join(', ')}, not "${name}"`);
-      return (m) => { m.bounty = { every: p.every, far: p.far, stat: key, amount: (m.bounty?.amount || 0) + amount }; };
+      return (m) => {
+        const pays = m.bounty?.pays || [];   // one per copy, each with its own total (Run.growTotal)
+        m.bounty = { every: p.every, far: p.far, stat: key, pays: [...pays, { amount, cap: p.cap ?? Infinity, key: `bounty#${pays.length}` }] };
+      };
     } },
   ghosts: { doc: '`chance` that a bug you clear rises as a glowing ghost for `time` s: it flies (`speed` m/s) at the nearest bug, slams it for `dmg` times your power, bounces off and goes again after `rest` s. At most `most` at once. Copies add their chances.', props: { chance: 0.1, time: 8, dmg: 0.6, speed: 0.5, rest: 0.5, most: 5 }, make: (_, p) => (m) => { m.ghosts = { ...p, chance: (m.ghosts?.chance || 0) + p.chance }; } },
   'more-bugs': { doc: '`times` as many bugs come out of the vents (the cap on bugs at once grows too).', args: ['times'], make: ([k]) => (m) => { m.moreBugs *= k; } },

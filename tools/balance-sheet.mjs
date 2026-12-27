@@ -812,7 +812,7 @@ export function grown(node, from, to, S0) {
     const p = { ...TREASURE_WORDS[w.name]?.props, ...w.props };
     if (w.name === 'grow-on-kills') { const n = Math.floor(F.kills / p.kills); put(w.args[0], w.args[1], p.percent, p.cap != null ? Math.min(n, p.cap / w.args[1]) : n); }
     else if (w.name === 'per') put(w.args[0], w.args[1], p.percent, Math.min(p.most ?? Infinity, { levels: F.levels, chests: F.chests, 'max-health': S0.health }[p.of] / p.every));
-    else if (w.name === 'bounty') put(w.args[0], w.args[1], false, F.seconds / (p.every + ASSUME.bountyKill));
+    else if (w.name === 'bounty') put(w.args[0], w.args[1], false, Math.min(F.seconds / (p.every + ASSUME.bountyKill), (p.cap ?? Infinity) / w.args[1]));
     else if (w.name === 'xp-mult') out.xp += F.xp * (w.args[0] - 1);
     else if (w.name === 'more-bugs') out.xp += F.xp * (w.args[0] - 1);   // (its bugs come with their XP, and their danger)
     else if (w.name === 'distance-xp') out.xp += F.swum / p.every * w.args[0];
@@ -834,7 +834,7 @@ function sheetB4() {
   const flags = [], rows = [], curves = [];
   for (const id of GROWERS) {
     const t = CONTENT.treasures.find((x) => x.id === id), node = nodeOf('treasures', id), per = [0, 1, 2, 3].map((k) => growthWorth(node, k, 3).pts), unp = id === 'spareChange' || id === 'fishFood';
-    const luck = id === 'spareChange' ? `Luck +${r(3 * flowSum(0, 3).chests)} over a run` : id === 'fishFood' ? 'levels up 2 of your Treasures a Boss: not priced' : '';
+    const luck = id === 'spareChange' ? `Luck +${r(grown(node, 0, 3, refStats('normal', MOMENTS[1].level)).add.luck)} over a run` : id === 'fishFood' ? 'levels up 2 of your Treasures a Boss: not priced' : '';
     rows.push([t.name, rarityName(t.rarity), t.stack, ...per.map((v) => (unp ? '' : r(v))), r(PICK[t.rarity]), luck]);
     curves.push([t.name, per, t]);
     if (unp) continue;

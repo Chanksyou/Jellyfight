@@ -397,7 +397,7 @@
   --treasure-laserPointer-gap: 0.16; /* Laser Pointer: s the glint stays (a 4-point star of two crossed lines) */
   --treasure-redEnvelope: #d81f3f;   /* Red Envelope: the envelope that flies from a beaten Elite into the jelly */
   --treasure-redEnvelope-flap: #9e1430;   /* its folded flap */
-  --treasure-redEnvelope-gold: #ffd45a;   /* its seal, the trail and the "+4 🍀" as it lands */
+  --treasure-redEnvelope-gold: #ffd45a;   /* its seal, the trail and the "+8 🍀" as it lands */
   --treasure-envelope-size: 0.034;   /* its height, m (about the jelly's bell) */
   --treasure-envelope-rise: 0.09;    /* how far it pops up over the Elite, m */
   --treasure-envelope-pop: 0.35;     /* s it flutters there */

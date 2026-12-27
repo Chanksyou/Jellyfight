@@ -466,10 +466,10 @@ export class Gadgets {
   }
 
   // bounty: now and then an ordinary bug far from you gets a gold target (run.js onKill pays it out)
-  tickBounty(dt, M, feet) {
+  tickBounty(dt, M, feet, grown = {}) {
     const B = M.bounty, e = this.bountyBug, cd = M.cooldownScale ?? 1;
     if (e && (e.dead || !B)) { this.bountyBug = null; this.bountyId = null; }
-    if (B && !this.bountyBug && this.every('bounty', dt, B.every * cd, B.every * cd * 0.5)) {
+    if (B && !this.bountyBug && this.every('bounty', dt, B.every * cd, B.every * cd * 0.5) && B.pays.some((b) => (grown[b.key] || 0) < b.cap)) {   // (every copy full: nothing to pay, so no target)
       const bugs = this.enemies.list.filter((x) => !x.dead && !x.proxy).map((x) => [Math.hypot(x.pos.x - feet.x, x.pos.z - feet.z), x]);
       const far = bugs.filter(([d]) => d >= B.far);
       const pick = far.length ? far[(Math.random() * far.length) | 0][1] : bugs.sort((a, b) => b[0] - a[0])[0]?.[1];
@@ -714,7 +714,7 @@ export class Gadgets {
     this.tickClouds(dt);
     this.tickWhirls(dt);
     this.tickLights(dt, M, feet);
-    this.tickBounty(dt, M, feet);
+    this.tickBounty(dt, M, feet, ctx.growTotal);
     this.tickWanted(dt, M);
     this.tickGhosts(dt, M, power);
     this.tickBombs(dt);
