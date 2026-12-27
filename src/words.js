@@ -1312,8 +1312,6 @@ export function newMods() {
     distanceXp: { xp: 0, every: 2 }, // distance-xp: XP for every `every` m swum (run.js)
     wakeBubble: null,                // wake-bubble: { dmg, every, life, reach } (run.js pedometer, bubbles.js leaveBubble)
     drain: { dps: 0, least: 1, share: 0 },     // health-drain: Health lost a second, never below least or share of max Health (run.js)
-    chancy: false,                   // some effect of yours rolls a chance (chance.js): Lucky Cat is offered only then
-    luckyRolls: 1,                   // lucky-rolls: tries per chance of yours (chance.js)
     ghosts: null,                    // ghosts: { chance, time, dmg, speed, rest, most } (gadgets.js)
     // the little jellies (Jelly Mould, src/turrets.js) and the Summoner Jelly's Attack upgrades
     turretElements: [],              // turret-element: the Elements they fire, taken in turn by each one set down
@@ -1700,7 +1698,7 @@ export const TREASURE_WORDS = {
     },
   },
   'mark-on-hit': { doc: 'Enemies you hit are marked for `seconds` and take `more` (0.5 = 50%) more damage from everything. `by` as above.', args: ['seconds'], props: { by: 'all', more: 0.5 }, make: ([s], p, where) => { const sc = scopes(p.by, where); return (m) => { for (const k of sc) { m.hits[k].mark = Math.max(m.hits[k].mark, s); m.hits[k].markMore = Math.max(m.hits[k].markMore, p.more); } }; } },
-  crit: { doc: '`chance` of a hit doing `mult` times damage. `by` as above. Several crits (or copies) add their chances and use the biggest mult.', props: { chance: 0.2, mult: 3, by: 'all' }, make: (_, p, where) => { const sc = scopes(p.by, where); return (m) => { for (const k of sc) { const c = m.hits[k].crit; m.hits[k].crit = c ? { chance: c.chance + p.chance, mult: Math.max(c.mult, p.mult) } : { chance: p.chance, mult: p.mult }; } }; } },
+  crit: { doc: '`chance` of a hit doing `mult` times damage. `by` as above. Several crits (or copies) add their chances and use the biggest mult.', props: { chance: 0.2, mult: 2, by: 'all' }, make: (_, p, where) => { const sc = scopes(p.by, where); return (m) => { for (const k of sc) { const c = m.hits[k].crit; m.hits[k].crit = c ? { chance: c.chance + p.chance, mult: Math.max(c.mult, p.mult) } : { chance: p.chance, mult: p.mult }; } }; } },
   'pin-on-crit': { doc: 'A critical hit pins the enemy in place for `seconds` (it can\'t move or attack). `by` as above.', args: ['seconds'], props: { by: 'all' }, make: ([s], p, where) => { const sc = scopes(p.by, where); return (m) => { for (const k of sc) m.hits[k].pin = Math.max(m.hits[k].pin, s); }; } },
   'zap-on-pop': { doc: '`chance` that a bubble popping on an enemy snaps static to `count` other enemies within `range` m, stunning each for `stun` s (and doing `dmg`, x your attack damage). Copies add their chances.', props: { chance: 0.2, count: 1, range: 0.3, stun: 0.5, dmg: 0 }, make: (_, p) => (m) => { const z = m.popZap; m.popZap = z ? { ...z, chance: z.chance + p.chance, count: Math.max(z.count, p.count) } : { ...p }; } },
   'dodge-slip': { doc: 'A bug whose hit you dodge slips: it is Stunned for `stun` s (not Elites or the boss).', args: ['stun'], make: ([t]) => (m) => { m.dodgeSlip = Math.max(m.dodgeSlip || 0, t); } },
@@ -1708,7 +1706,7 @@ export const TREASURE_WORDS = {
   'rear-shot': { doc: 'Every volley also fires `count` more of your shots straight behind you, each for your full Attack damage (no side-by-side share).', args: ['count'], make: ([n]) => (m) => { m.bubbles.rear = (m.bubbles.rear || 0) + n; } },
   'extra-jumps': { doc: '`count` more jumps in mid-air.', args: ['count'], make: ([n]) => (m) => { m.extraJumps += n; } },
   'landing-burn': { doc: 'Landing from a drop of at least `drop` m adds a Burn stack (your Fire attack\'s Burn, up to its stack limit) to every bug within `radius` m, lighting ones that were not Burning.', args: ['radius'], props: { drop: 0.04 }, make: ([r], p) => { if (!(r > 0)) throw new Error('landing-burn: radius must be above 0'); return (m) => { m.landingBurn = { radius: r, ...p }; }; } },
-  'landing-shockwave': { doc: 'Landing from a drop of at least `drop` m sends out a ring of `radius` m that stings for `dmg` (none if 0) and, with `push` (m), blasts everything in it that far away from you in a gust. Two of them (Cotton Ball and Updraft) make one ring: the larger radius, sting and push, the smaller drop.', args: ['radius'], props: { dmg: 2, drop: 0.04, push: 0 }, make: ([r], p) => (m) => { const o = m.landingShockwave; m.landingShockwave = o ? { radius: Math.max(o.radius, r), dmg: Math.max(o.dmg, p.dmg), drop: Math.min(o.drop, p.drop), push: Math.max(o.push, p.push) } : { radius: r, ...p }; } },
+  'landing-shockwave': { doc: 'Landing from a drop of at least `drop` m sends out a ring of `radius` m that stings bugs on the ground (not in the air: enemies.js inAir) for `dmg` (none if 0) and, with `push` (m), blasts everything in it that far away from you in a gust. Two of them (Cotton Ball and Updraft) make one ring: the larger radius, sting and push, the smaller drop.', args: ['radius'], props: { dmg: 2, drop: 0.04, push: 0 }, make: ([r], p) => (m) => { const o = m.landingShockwave; m.landingShockwave = o ? { radius: Math.max(o.radius, r), dmg: Math.max(o.dmg, p.dmg), drop: Math.min(o.drop, p.drop), push: Math.max(o.push, p.push) } : { radius: r, ...p }; } },
   'squeak-when-hit': { doc: 'When you get hit, enemies within `radius` m are pushed back `push` m, take `dmg` times your power (0 for none) and are Stunned for `stun` s (not Elites or the boss). Once every `cooldown` s. Several stack.', props: { radius: 0.09, push: 0.06, dmg: 0, stun: 0, cooldown: 5 }, make: (_, p) => (m) => { m.squeaks.push(p); } },
   'on-attack': {
     doc: 'Each attack you make (a volley of bubbles, an Element shot, a round of tentacle stings) has `chance` (0.1 = 1 in 10) to do the effects in its { block } (whirl, ring, zap…). Copies each roll.',
@@ -2002,7 +2000,7 @@ export const TREASURE_WORDS = {
     block: ATTACK_WORDS,
     make: ([n], p, where, effects) => {
       if (!(Number.isInteger(n) && n >= 2)) throw new Error('nth-attack: every must be a whole number, 2 or more');
-      return (m) => { m.nth.push({ every: n, random: p.random, effects }); if (p.random) m.chancy = true; };
+      return (m) => { m.nth.push({ every: n, random: p.random, effects }); };
     },
   },
   'stack-buff': {
@@ -2047,7 +2045,7 @@ export const TREASURE_WORDS = {
     return (m) => { m.cardChoices += n; };
   } },
   'lucky-save': {
-    doc: 'Once per act, a hit that would take your last Health has a chance equal to your Luck as a % (up to `most`, 0.75 = 75%) to leave you at `health` Health instead, unhurt for `invuln` s. It rolls before death-save, rebirth and treasure-save, and a lucky roll spends only itself (one save per hit); a miss lets those try and leaves it for a later hit this act. Rolls through chance.js (Lucky Cat).',
+    doc: 'Once per act, a hit that would take your last Health has a chance equal to your Luck as a % (up to `most`, 0.75 = 75%) to leave you at `health` Health instead, unhurt for `invuln` s. It rolls before death-save, rebirth and treasure-save, and a lucky roll spends only itself (one save per hit); a miss lets those try and leaves it for a later hit this act.',
     props: { most: 0.75, health: 1, invuln: 1 },
     make: (_, p) => {
       if (!(p.most > 0 && p.most <= 1 && p.health >= 1 && p.invuln >= 0)) throw new Error('lucky-save: most must be above 0 and at most 1, health 1 or more, invuln 0 or more');
@@ -2063,7 +2061,7 @@ export const TREASURE_WORDS = {
     },
   },
   'twin-copy': {
-    doc: 'When you take a Treasure from a pick: a chance equal to `share` x your Luck as a % (up to `most`) for 1 more copy (or its next level), if it can still stack or level up; never a one-of-a-kind or Legendary one. The extra copy is not a Treasure found (Spare Change, Piggy Bank). Rolls through chance.js (Lucky Cat).',
+    doc: 'When you take a Treasure from a pick: a chance equal to `share` x your Luck as a % (up to `most`) for 1 more copy (or its next level), if it can still stack or level up; never a one-of-a-kind or Legendary one. The extra copy is not a Treasure found (Spare Change, Piggy Bank).',
     props: { share: 0.5, most: 0.5 },
     make: (_, p) => {
       if (!(p.share > 0 && p.most > 0 && p.most <= 1)) throw new Error('twin-copy: share must be above 0, most above 0 and at most 1');
@@ -2072,7 +2070,7 @@ export const TREASURE_WORDS = {
   },
   'crit-per-luck': {
     doc: 'Crit chance grows by 1% for every `every` Luck, up to `most` (0.15 = +15%), recomputed live as your Luck changes (run.js S); its Crits do `mult` x damage. `by` as in crit. It joins the other crits: their chances add, the biggest mult counts.',
-    props: { every: 10, most: 0.15, mult: 3, by: 'all' },
+    props: { every: 10, most: 0.15, mult: 2, by: 'all' },
     make: (_, p, where) => {
       if (!(p.every > 0 && p.most > 0 && p.mult > 1)) throw new Error('crit-per-luck: every and most must be above 0, mult above 1');
       const sc = scopes(p.by, where);
@@ -2118,7 +2116,6 @@ export const TREASURE_WORDS = {
       return (m) => {
         const U = m.wantedUp;
         U.every *= p.every; U.vuln += p.vuln; U.elites ||= p.elites; U.eliteDrop = Math.min(1, U.eliteDrop + p['elite-drop']); U.cooldown += p.cooldown;
-        if (p['elite-drop'] > 0) m.chancy = true;
       };
     },
   },
@@ -2127,7 +2124,7 @@ export const TREASURE_WORDS = {
     props: { chance: 0.7, high: 1.35, low: 0.5 },
     make: (_, p) => {
       if (!(p.chance > 0 && p.chance <= 1 && p.high > 0 && p.low > 0)) throw new Error('roll-damage: chance must be in (0, 1], high and low above 0');
-      return (m) => { m.rollDamage = { ...p }; m.chancy = true; };
+      return (m) => { m.rollDamage = { ...p }; };
     },
   },
   broadside: {
@@ -2166,7 +2163,6 @@ export const TREASURE_WORDS = {
       return (m) => {
         const O = m.spinOptions[kind] ||= { count: 0, takes: 0, speed: 0, damage: 0 };
         O.count += p.count; O.takes = Math.max(O.takes, p.takes); O.speed += p.speed; O.damage += p.damage;
-        if (kind === 'gamble') m.chancy = true;
       };
     },
   },
@@ -2430,14 +2426,6 @@ export const TREASURE_WORDS = {
       return (m, copy = 0) => { m.charged.push({ when, time: seconds, strike: p.strike, chain: p.chain, dmg: p.dmg, key: `${where}#${copy}` }); };
     },
   },
-  'lucky-rolls': {
-    doc: 'Every chance of yours that rolls through chance.js (crit, trap-on-hit, ghosts, life steal...) gets `rolls` tries in all, and any one hitting counts. Never Dodge or Rarity.',
-    args: ['rolls'],
-    make: ([n]) => {
-      if (!(Number.isInteger(n) && n >= 2)) throw new Error('lucky-rolls: rolls must be a whole number, 2 or more');
-      return (m) => { m.luckyRolls = Math.max(m.luckyRolls, n); };
-    },
-  },
   'heal-on-treasure': {
     doc: 'Each Treasure you take (a pick, a Trade, a Gamble; not a Twin Cherries copy) gives back `share` of your max Health at once (0.25 = 25%), this one included.',
     args: ['share'],
@@ -2646,12 +2634,6 @@ export const TREASURE_WORDS = {
     },
   },
 };
-
-// the words whose chance rolls through chance.js: owning one lets a needs-chance treasure be offered
-for (const k of ['crit', 'crit-per-luck', 'lucky-save', 'twin-copy', 'zap-on-pop', 'on-attack', 'heal-on-hit', 'leave-on-kill', 'crumb-on-kill', 'ghosts', 'gild', 'trap-on-hit', 'bleed-on-hit', 'bomb-on-hit', 'missile-on-hit']) {
-  const w = TREASURE_WORDS[k], make = w.make;
-  w.make = (...a) => { const apply = make(...a); return (m, copy) => { apply(m, copy); m.chancy = true; }; };
-}
 
 // ------------------------------------------------------------------ pressure words
 // A Pressure (content/pressures.kdl, the Deep End) is a few of these. Only these: a Pressure changes numbers, counts and

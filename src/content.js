@@ -193,7 +193,6 @@ export function compileTreasures(nodes, file = 'content/treasures.kdl') {
     out.push({
       needs: n.props.needs ?? null,   // offered only once you own this treasure (an element's upgrades: its base)
       needsStat: needsStat(n.props['needs-stat'], where, id),   // offered only once that stat is above 0 (shield treasures: you have a Shield bar)
-      needsChance: !!n.props['needs-chance'],   // offered only once you own an effect that rolls a chance (Lucky Cat)
       needsCrit: !!n.props['needs-crit'],       // offered only once you own a Crit source (Laser Pointer)
       lowHealth: !!n.props['low-health'],   // low-health=#true: works off low Health or spends it, so not offered once Pot Lid holds you at 1 of 1 (always full)
       notWith: n.props['not-with'] ?? null,   // not-with="id": never offered while you own that treasure

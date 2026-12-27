@@ -36,7 +36,7 @@ import { DriedOut } from './dried-out.js';
 import { Sunrise } from './sunrise.js';
 import { ConcertDressing } from './concert-dressing.js';
 import { SONGS } from './music.js';
-import { TRACKS, recordingOf, nextSixteenthDelay } from './song-track.js';
+import { TRACKS, recordingOf, nextSixteenthDelay, fetchTrack } from './song-track.js';
 import { recordLook, trackedLook, hasGift, addFeats, unlockedAwards, opened, nextAward, needText, needShort, requirement, feats, addPearls, bank, pearlsFor, PEARLS } from './cosmetics.js';
 import { discover, isFound, found } from './collection.js';
 import { OPTIONS, PRINTS, drawScale } from './character.js';
@@ -46,7 +46,6 @@ import { meshesNamed } from './traversal.js';
 import { BossSet } from './boss-set.js';
 import { Elites, ELITE_NAMES, ELITE_DOWN } from './elites.js';
 import { Bubbles } from './bubbles.js';
-import { rollChance } from './chance.js';
 import { RoomTreasure, XpDrops, treasureUrgency } from './pickups.js';
 import { FirstRun, STOPS, markPlayed, deathHint } from './first-run.js';
 import { cleanSet, deepWin, depthOf, depthRecords, runPressures, TRIDENTS, TRIDENT_NAMES } from './depth.js';
@@ -237,14 +236,6 @@ export class Run {
         else this.hit(amount, from, contact, knock, at, body ? (from ?? source ?? 'other') : null);
       } finally { this.hurtBy = beforeBy; this.hurtUnit = beforeUnit; this.hurtTouch = beforeTouch; }
     });
-    // Lucky Cat: a second roll that hit shows the cat and rings a soft bell, at most twice a second
-    bus.on('lucky_roll', () => {
-      if (this.t - this.pawT < 0.5) return;
-      this.pawT = this.t;
-      const P = this.player.position;
-      this.fx.number(P.clone().setY(P.y + this.cfg.height * 1.3), '', LOOK.color('friendly', '#5ff0ff'), 20, { treasure: 'luckyCat' });
-      sfx.luckyBell();
-    });
     // slow: you swim `strength` slower (0.4 unless it says; an Aerial root's hold is 0.5)
     bus.on('status_applied', ({ targetId, status, duration, strength, unit }) => {
       if (this.enemies.striking) return;   // aimed at a Jelly Mould's jelly, not you
@@ -297,7 +288,7 @@ export class Run {
         }
       }
       const H = this.mods.healOnHit;
-      if (H && d.targetId !== PLAYER && (d.source === 'bubble' || d.source === 'tentacle') && rollChance(H.chance, this.mods)) {
+      if (H && d.targetId !== PLAYER && (d.source === 'bubble' || d.source === 'tentacle') && Math.random() < H.chance) {
         const t = this.enemies.byId.get(d.targetId);
         if (t && this.health < this.S.health) this.buffLooks.bite(this.enemies.center(t));
         const was = this.health;
@@ -306,17 +297,17 @@ export class Run {
       }
       const hit = d.targetId !== PLAYER && !d.feedback?.tick && !d.feedback?.pass && (d.source === 'bubble' || d.source === 'tentacle' || d.source === 'splash');
       const Bl = this.mods.bleedOnHit;
-      if (Bl && hit && rollChance(Bl.chance, this.mods)) {
+      if (Bl && hit && Math.random() < Bl.chance) {
         const target = this.enemies.byId.get(d.targetId);
         if (target && !target.dead) { this.lash.bleed(target, 1, { dps: Bl.dmg / Bl.time, time: Bl.time, stacks: Bl.stacks }, this.S.bubbleDamage, 'bleed'); this.buffLooks.cut(this.enemies.center(target), target.r); }
       }
       const Bo = this.mods.bombOnHit;
-      if (Bo && hit && rollChance(Bo.chance, this.mods)) {
+      if (Bo && hit && Math.random() < Bo.chance) {
         const target = this.enemies.byId.get(d.targetId);
         if (target && !target.dead) this.gadgets.attachBomb(target, this.S.bubbleDamage * Bo.dmg, Bo.fuse, Bo.radius);
       }
       const Mi = this.mods.missileOnHit;
-      if (Mi && hit && rollChance(Mi.chance, this.mods)) {
+      if (Mi && hit && Math.random() < Mi.chance) {
         const P = this.player.position;
         this._procOrigin.set(P.x, P.y + this.cfg.height * 0.45, P.z);
         if (this.gadgets.launchRocket(this._procOrigin, this.player.facing, this.S.bubbleDamage * Mi.dmg, Mi.speed, Mi.turn, Mi.life)) this.player.avatar?.pulse?.(0.18);   // the bell kicks as it goes
@@ -460,7 +451,7 @@ export class Run {
     this.doorOpen = false;            // a two-scene act's stage door (openStageDoor)
     this.doorWarming = false;         // time's up: the door's few beats of flare before it opens (concert-dressing.js)
     this.thumbs = new Thumbs(() => this.onFirstMove?.());   // the first minute's input (thumbs.js)
-    this.t = 0; this.hurtAt = 0; this.spoutAt = -1e9; this.pawT = -1e9;
+    this.t = 0; this.hurtAt = 0; this.spoutAt = -1e9;
     this.hitPush = null; this.frame = 0; this.shovedAt = -1;
     this.touchAt = new Map();         // body touches: when each bug (or the Boss) may next hurt by touch (hit, cfg.touchGap)
     this.startPicked = false;         // the run's opening tip is shown on its first frame
@@ -1496,7 +1487,7 @@ export class Run {
     if (!L?.length) return;
     const P = this.player.position, center = P.clone().setY(P.y + this.cfg.height * 0.5);
     const ctx = { feet: P, center, facing: this.player.facing, power: this.power, mods: this.mods, pulse: (k) => this.player.avatar?.pulse(k) };
-    for (const A of L) if (rollChance(A.chance, this.mods)) for (const ef of A.effects) this.gadgets.fire(ef, ctx);
+    for (const A of L) if (Math.random() < A.chance) for (const ef of A.effects) this.gadgets.fire(ef, ctx);
   }
 
   // health-drain (Bloody Fangs): Health (never the Shield) seeps away, never below its least, red drops falling off the bell
@@ -1604,7 +1595,7 @@ export class Run {
     }
     // lucky-save (Rabbit's Foot): once an act, a roll against your Luck first; a lucky one leaves you at 1 Health and spends only itself
     const LS = this.mods.luckySave;
-    if (this.health <= 0 && LS && !this.luckySaved && this.phase !== 'dead' && rollChance(Math.min(LS.most, Math.max(0, this.S.luck) / 100), this.mods)) {
+    if (this.health <= 0 && LS && !this.luckySaved && this.phase !== 'dead' && Math.random() < Math.min(LS.most, Math.max(0, this.S.luck) / 100)) {
       this.luckySaved = true;
       this.health = Math.min(this.S.health, LS.health);
       this.healthPulse = true;
@@ -1774,7 +1765,7 @@ export class Run {
     }
     // ghosts (Glow-in-the-Dark Star): now and then a cleared bug rises again on your side
     const Gh = this.mods.ghosts;
-    if (Gh && !silent && rollChance(Gh.chance, this.mods)) this.gadgets.ghost(c, Gh);
+    if (Gh && !silent && Math.random() < Gh.chance) this.gadgets.ghost(c, Gh);
     // on-kill-of: a bug that died with a status (or to `by`) sets off the block where it fell
     for (const K of this.mods.killsOf) {
       if ((K.status && !(statuses[K.status] >= K.stacks)) || (K.by && K.by !== by)) continue;
@@ -1814,13 +1805,13 @@ export class Run {
     this.grow(c, !!elite);
     // crumb-on-kill: now and then a bug leaves a Health crumb to pick up
     const cr = this.mods.crumbs;
-    if (cr && rollChance(cr.chance, this.mods)) this.crumbs.drop(c, cr.health);
-    for (const L of this.mods.leaves) if (rollChance(L.chance, this.mods)) {   // leave-on-kill: a bigger thing that waits where the bug fell
+    if (cr && Math.random() < cr.chance) this.crumbs.drop(c, cr.health);
+    for (const L of this.mods.leaves) if (Math.random() < L.chance) {   // leave-on-kill: a bigger thing that waits where the bug fell
       const pool = this.left[L.look], n = pool.list.length; pool.drop(c, 1);
       if (pool.list.length > n) pool.list[n].k = L.look === 'dust' ? 5 : 4;   // a 2 cm dust bunny, a 1.5 cm meatball: big enough to swim for
     }
     // crumb-on-kill drop="level" (Jackpot): now and then a big XP gem worth the rest of the level
-    if (this.mods.jackpot && rollChance(this.mods.jackpot.chance, this.mods)) {
+    if (this.mods.jackpot && Math.random() < this.mods.jackpot.chance) {
       if (this.xpDrops.gem(c, Math.max(1, Math.ceil(xpToNext(this.level) - this.xp)))) { this.fx.number(c.clone().setY(c.y + r * 3), 'JACKPOT!', '#ffd23a', 20); sfx.combo(10); }
     }
     if (elite) {                         // elites leave a treasure where they fall
@@ -1874,7 +1865,7 @@ export class Run {
     if (W.rate && W.time) this.hotHandT = W.time;
     if (U.cooldown) this.trimCooldowns(U.cooldown);
     this.fx.number(c.clone().setY(c.y + r * 3), W.pull ? `WANTED! Treasure ${W.pull} s sooner` : 'WANTED!', '#ffe680', 16);
-    if (elite && U.eliteDrop && this.phase === 'explore' && rollChance(U.eliteDrop, this.mods)) {
+    if (elite && U.eliteDrop && this.phase === 'explore' && Math.random() < U.eliteDrop) {
       this.placeTreasure(this.spotBeside(elite.base), Infinity, Math.random() * Math.PI * 2);
       this.hud.toast('Black Spot! The Wanted Elite left an extra Treasure.', 2200);
     }
@@ -1959,7 +1950,7 @@ export class Run {
     return true;
   }
 
-  // A ring of stinging (Bath Bomb, Cotton Ball)
+  // A ring along the ground (Cotton Ball): it stings bugs on the ground, never one in the air
   // push (m): a gust ring (Updraft), blasting everything in it that far away from you; no push is the cotton puff
   // landing-burn (Fanned Flames): the draft feeds every flame in reach (Burn's power is Attack damage x 4.5). Shown as a ring of
   // flame out to its real reach, embers thrown outward, a lick on each bug it lights and a whoosh; blue with Blue Flame
@@ -1992,7 +1983,7 @@ export class Run {
     for (const e of this.enemies.list) {
       if (e.dead || e.proxy || e.under) continue;
       if (this.enemies.center(e).distanceTo(c) < radius + e.r) {
-        if (dmg > 0) { this.gadgets.looks.contact(this.enemies.center(e),this.gadgets.looks.cotton,.008);bus.emit('damage_taken', { targetId: e.id, amount: dmg, color: '#ffd0ec', source: 'shockwave' }); }
+        if (dmg > 0 && !this.enemies.inAir(e)) { this.gadgets.looks.contact(this.enemies.center(e),this.gadgets.looks.cotton,.008);bus.emit('damage_taken', { targetId: e.id, amount: dmg, color: '#ffd0ec', source: 'shockwave' }); }
         if (push > 0 && !e.dead) bus.emit('knockback', { targetId: e.id, dir: e.pos.clone().sub(c).setY(0).normalize(), force: push });
       }
     }
@@ -2180,10 +2171,10 @@ export class Run {
     for (const t of can) this.gain(t);
     this.hud.toast(`Traded up: ${can.map((t) => t.name).join(', ')}.`, 2400, '', can);
   }
-  // spin-option "gamble": a 1 in 2 chance of yours (Lucky Cat's extra try too). Won: take `takes` of the offered Treasures
+  // spin-option "gamble": a 1 in 2 chance. Won: take `takes` of the offered Treasures
   // (every one when it's all of them); lost: none, and its stats for the act. Never costs Health
   gamble(Gm, shown, then, done) {
-    if (rollChance(0.5, this.mods)) {
+    if (Math.random() < 0.5) {
       sfx.gambleWin?.();
       const want = Math.min(Gm.takes, shown.length);
       if (want >= shown.length) {
@@ -2370,7 +2361,7 @@ export class Run {
   }
 
   // needs-stat: a treasure offered only once that stat is above 0 (shield treasures need a Shield bar)
-  hasStat(t) { return (!t.needsStat || this.S[t.needsStat] > 0) && (!t.needsChance || this.mods.chancy) && (!t.needsCrit || !!(this.mods.hits.bubbles.crit || this.mods.hits.tentacles.crit || this.mods.hits.splash.crit)); }   // needs-chance: some effect of yours rolls a chance; needs-crit: some attack of yours can Crit
+  hasStat(t) { return (!t.needsStat || this.S[t.needsStat] > 0) && (!t.needsCrit || !!(this.mods.hits.bubbles.crit || this.mods.hits.tentacles.crit || this.mods.hits.splash.crit)); }   // needs-crit: some attack of yours can Crit
   // not-for: a treasure that does nothing for the jelly type's attack isn't offered (Range for tentacles).
   // and no retired=#true Treasure (the old tentacle ones, now Tentacle Attack upgrades)
   forAttack(t) { return !(t.notFor?.includes(this.attack.kind) || t.retired); }
@@ -2449,7 +2440,7 @@ export class Run {
   twin(t) {
     const TC = this.mods.twinCopy;
     if (!TC || t.rarity === 'legendary' || !(this.stackCap(t) > 1 || t.levels.length > 1) || !this.takeable(t)) return false;
-    if (!rollChance(Math.min(TC.most, TC.share * Math.max(0, this.S.luck) / 100), this.mods)) return false;
+    if (Math.random() >= Math.min(TC.most, TC.share * Math.max(0, this.S.luck) / 100)) return false;
     this.gain(t, true);
     this.gadgets.luck.cherries(this.player, this.cfg.height, t);
     return true;
@@ -2769,6 +2760,7 @@ export class Run {
     this.fade.style.background = this.stage.boss.fade || this.fadeLook;   // (the jungle's Boss drags you down into the dark)
     bus.emit('moment', 'boss');
     const B = this.stage.boss;
+    if (TRACKS[B.track]) fetchTrack(TRACKS[B.track]).catch(() => {});   // (Dev tools come straight here, before the act's bed has asked for it: main.js bossLoop)
     if (this.duration && !B.silent) this.hud.toast(`Time's up! ${B.name} is coming…`, 2400, 'clock');
     if (B.sleeps || B.carried) { this.elites.lull(); this.hud.setElite(null); this.tpc.fight = B.view || null; }   // (a ride you see)
     if (B.sleeps) this.enemies.lull(B.sleeps);   // everything falls asleep where it is, and lies there as you go by

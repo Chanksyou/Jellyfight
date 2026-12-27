@@ -37,7 +37,7 @@ Verdict: **E** = existing words say it. **P** = one new prop on an existing word
 | Tailwind | Each gust that hits gives +30% Move speed for 2 s | N | `stack-buff` *shared* (event hit, move speed) |
 | Updraft | Landing from a jump blasts a gust ring that pushes everything within 12 cm | P | `landing-shockwave` + `push` prop |
 | Gale | Gusts pierce every bug in their path; damage drops 20% per bug | P | `element-up wind pierce=99 falloff=0.2` |
-| Slipstream | +20% Dodge while moving at full speed | N | `while when="moving"` *shared* `stat dodge 20` |
+| Slipstream | +17% Dodge while moving at full speed | N | `while when="moving"` *shared* `stat dodge 17` |
 | Crosswind | Each gust fires a second one at an angle | P | `element-up wind count=1 angle=30` |
 | Eye of the Storm | Every 2 s, bugs within 6 cm are pushed away from you | E | `every 2 { ring 0.06 push=0.04 }` |
 | Slam Dunk | A bug slammed into furniture takes 3x instead of the hit again | E | `element-up wind collision=3` |

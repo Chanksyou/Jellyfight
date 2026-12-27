@@ -27,7 +27,6 @@
 //   bonus_damage    { pos, r }                       fresh-damage or elite-damage added to a hit, at most 5 a second (presentation only)
 //   crit_bonus      { pos, r }                       a Crit with crit-damage on it (Laser Pointer glint); presentation only
 //   tempo_fire      { pos }                          a timed Treasure fired while cooldown-scale is under 1 (Pocket Watch sweep); presentation only
-//   lucky_roll      {}                               a Lucky Cat second roll hit (chance.js); presentation only
 //   big_splash      { pos, kills }                   one splash killed 3 or more bugs (stack-buff's big-splash)
 //   elite_defeated  { elite }                         a high-ground elite (elites.js) was beaten
 //   got_home        { dev }                          the jelly swam out to the open sea after the Farbell (farbell-home.js), once a win; dev: in a dev run, which counts for no record (coast-homes.js)

@@ -255,13 +255,13 @@ story('treasures/mark-on-hit-levels', {
   },
 });
 story('treasures/crit', {
-  about: 'crit (Nail Clipper, 8%): now and then a hit does triple damage, well under half of them.',
+  about: 'crit (Nail Clipper, 8%): now and then a hit does double damage, well under half of them.',
   setup() { setupFight({ lash: false }); give('nailClipper'); roachAt(0, -0.15); },
   play() {
     const log = record('damage_taken'), pop = G().run.stats.bubbleDamage, e = G().enemies.list[0], home = e.pos.clone();
     // held in range: a crit's bigger shove (knockFor) would push it out. A minute (~100 hits): at 8% none crit 1 time in 4,000 (20 s, ~34 hits: 1 in 17)
     step(60 * 60, () => { e.pos.copy(home); });
-    const hits = dmgBy(log, 'bubble'), crits = hits.filter((d) => Math.abs(d.amount - pop * 3) < 1e-6).length;
+    const hits = dmgBy(log, 'bubble'), crits = hits.filter((d) => Math.abs(d.amount - pop * 2) < 1e-6).length;
     return ok(hits.length > 60 && crits > 0 && crits < hits.length * 0.5, { hits: hits.length, crits });
   },
 });
@@ -355,6 +355,27 @@ story('treasures/landing-shockwave', {
   about: 'landing-shockwave (Cotton Ball): landing from a jump sends out a stinging ring.',
   setup() { setupFight({ bubbles: false, lash: false }); give('cottonBall'); roachAt(0.06, 0); },
   play() { const log = record('damage_taken'); G().input.jumpQueued = true; step(120); return ok(dmgBy(log, 'shockwave').length > 0, { hits: dmgBy(log, 'shockwave').length }); },
+});
+story('treasures/landing-shockwave-ground-only', {
+  about: 'Cotton Ball\'s shockwave hits bugs on the ground, never one in the air: a Cockroach, one climbing, a landed Ladybug and a perched Dragonfly are hit; a Mosquito, a flying Ladybug, a flying Dragonfly, a Spotted lanternfly mid-leap a Cockroach thrown up, a Cicada bursting out and a falling Horsehair worm are not. Walking bugs always count as on the ground.',
+  setup() { setupFight({ bubbles: false, lash: false }); give('cottonBall'); },
+  play() {
+    const { run, enemies, player } = G(), P = player.position, Q = run.mods.landingShockwave, log = record('damage_taken');
+    const put = (type, up, set = {}) => Object.assign(spawn(type, V(P.x + 0.08, P.y + up, P.z), { still: true, hp: 9999 }), set);
+    const bugs = {
+      roach: put('roach', 0), landed: put('ladybug', 0.035, { state: 'aim', flyK: 0 }), perched: put('dragonfly', 0.045, { perched: true }), climbing: put('roach', 0.05, { climb: { up: true } }),
+      mosquito: put('mosquito', 0.05), ladybug: put('ladybug', 0.1), dragonfly: put('dragonfly', 0.045), leaping: put('lanternfly', 0.1, { airborne: true }), thrown: put('roach', 0.06), thread: put('spider', 0.05, { climb: { drop: true } }),
+      burst: put('cicada', 0, { state: 'dazed', burrowLandT: 0.2 }), hatched: put('worm', 0.06),
+    };
+    player.onLand(0.1);
+    const hit = Object.keys(bugs).filter((k) => log.some((d) => d.source === 'shockwave' && d.targetId === bugs[k].id));
+    const inReach = Object.values(bugs).every((e) => enemies.center(e).distanceTo(P) < Q.radius);
+    enemies.clear();
+    const walkers = ['roach', 'ants', 'millipede'].map((k, i) => spawn(k, near(-0.3, 0.1 * i), { hp: 9999 }));
+    let air = 0, frames = 0;
+    step(30); step(240, () => { for (const e of walkers) if (!e.airborne && !e.climb) { frames++; if (enemies.inAir(e)) air++; } });
+    return ok(hit.join() === 'roach,landed,perched,climbing' && inReach && frames > 500 && air === 0, { hit, inReach, air, frames });
+  },
 });
 story('treasures/squeak-when-hit', {
   about: 'squeak-when-hit (Rubber Duck): when you get hit, nearby bugs are knocked back, Stunned and hit for 1.8x Attack damage (dmg= times your power).',
@@ -651,21 +672,21 @@ story('treasures/dodge-slip', {
   },
 });
 story('treasures/dodge-cap', {
-  about: 'Odd Socks raise the most Dodge you can have from 60% to 80% (dodge-cap), and their Dodge follows the Dodge rules, as the level-up cards do: each copy closes 15/80 of the gap to that cap (15, 27.2, 37.4%...), so five Socks stay under it; with Dodge cards on top it stops at 80, and without a Sock it still stops at 60.',
+  about: 'Odd Socks raise the most Dodge you can have from 60% to 80% (dodge-cap), and their Dodge follows the Dodge rules, as the level-up cards do: each copy closes 13/80 of the gap to that cap (13, 23.9, 33%...), so five Socks stay under it; with Dodge cards on top it stops at 80, and without a Sock it still stops at 60.',
   setup() { setupFight({ lash: false }); },
   play() {
     const { run } = G(), got = [];
     run.stats.dodge = 500; const plain = run.S.dodge; run.stats.dodge = 0;   // no Sock yet: the usual 60 cap
     if (plain !== 60) return ok(false, { plain });
     for (let i = 0; i < 5; i++) { give('sock'); got.push(+run.S.dodge.toFixed(2)); }
-    const shrinking = got.every((v, i) => i === 0 || v - got[i - 1] < (i === 1 ? 15 : got[i - 1] - (got[i - 2] ?? 0)));
+    const shrinking = got.every((v, i) => i === 0 || v - got[i - 1] < (i === 1 ? 13 : got[i - 1] - (got[i - 2] ?? 0)));
     const cap = run.S.dodgeCap;
-    run.stats.dodge = 30; const both = run.S.dodge;
-    return ok(got[0] === 15 && got[1] === 27.19 && got[4] < 80 && shrinking && cap === 80 && both === 80, { got, cap, both });
+    run.stats.dodge = 40; const both = run.S.dodge;
+    return ok(got[0] === 13 && Math.abs(got[1] - 23.8875) < 0.01 && got[4] < 80 && shrinking && cap === 80 && both === 80, { got, cap, both });
   },
 });
 story('treasures/pick-shows-stats-now-and-after', {
-  about: 'A Treasure pick card for a treasure that changes a stat says it: "Dodge 15% → 27%" (Odd Sock with one already owned), now and after one more copy; a treasure that changes no stat adds no such line.',
+  about: 'A Treasure pick card for a treasure that changes a stat says it: "Dodge 13% → 23.9%" (Odd Sock with one already owned), now and after one more copy; a treasure that changes no stat adds no such line.',
   setup() { setupFight({ lash: false }); give('sock'); },
   play() {
     const { run } = G(), ui = run.ui;
@@ -674,7 +695,7 @@ story('treasures/pick-shows-stats-now-and-after', {
     run.offer('Test', '', [{ ...sock, tier: { name: 'Common' }, changes: c }, { ...plain, tier: { name: 'Common' }, changes: none }]);
     const lines = [...ui.modal.querySelectorAll('.jf-card')].map((el) => el.querySelector('.jf-now')?.textContent || '');
     ui.close(); restore();
-    return ok(c.length === 1 && c[0].stat === 'dodge' && c[0].from === 15 && Math.abs(c[0].to - 27.1875) < 1e-6 && lines[0] === '🍃 Dodge 15% → 27%' && !lines[1], { c, lines, plain: plain.id });
+    return ok(c.length === 1 && c[0].stat === 'dodge' && Math.abs(c[0].from - 13) < 1e-6 && Math.abs(c[0].to - 23.8875) < 1e-6 && lines[0] === '🍃 Dodge 13% → 23.9%' && !lines[1], { c, lines, plain: plain.id });
   },
 });
 story('treasures/rear-shot', {
@@ -1320,7 +1341,7 @@ story('treasures/run-log-healing', {
   },
 });
 story('treasures/crit-damage', {
-  about: 'crit-damage and needs-crit (Laser Pointer): not offered before owning a Crit source; once owned with Nail Clipper, Crits deal 4x damage instead of 3x.',
+  about: 'crit-damage and needs-crit (Laser Pointer): not offered before owning a Crit source; once owned with Nail Clipper, Crits deal 3x damage instead of 2x.',
   setup() { setupFight({ lash: false }); G().run.stats.bubbles = 1; roachAt(0, -0.12); },
   play() {
     const { run, enemies } = G(), e = enemies.list[0], home = e.pos.clone(), LP = CONTENT.treasures.find((t) => t.id === 'laserPointer');
@@ -1335,7 +1356,7 @@ story('treasures/crit-damage', {
       step(120, () => { e.pos.copy(home); return dmgBy(log, 'bubble').length > 0; });
       hit = dmgBy(log, 'bubble')[0];
     } finally { Math.random = real; }
-    return ok(!before && afterCrit && !!hit?.feedback?.crit && Math.abs(hit.amount - pop * 4) < 1e-6, { before, afterCrit, crit: hit?.feedback?.crit, amount: hit?.amount, want: pop * 4 });
+    return ok(!before && afterCrit && !!hit?.feedback?.crit && Math.abs(hit.amount - pop * 3) < 1e-6, { before, afterCrit, crit: hit?.feedback?.crit, amount: hit?.amount, want: pop * 3 });
   },
 });
 story('treasures/regen-mult', {
@@ -1377,7 +1398,7 @@ story('treasures/espresso-cup-and-lucky-seven', {
     const sevenOk = Math.abs(after.health - (before.health + 7)) < 1e-6
       && Math.abs(after.fireRate - before.fireRate * 1.07) < 1e-6
       && Math.abs(after.moveSpeed - before.moveSpeed * 1.07) < 1e-6
-      && Math.abs(after.dodge - 7) < 1e-6
+      && Math.abs(after.dodge - 6) < 1e-6
       && Math.abs(after.range - before.range * 1.07) < 1e-6
       && Math.abs(after.crit - 0.07) < 1e-6;
     return ok(Math.abs(oneCopy - 1.45) < 1e-6 && Math.abs(twoCopies - 1.75) < 1e-6 && sevenOk, { oneCopy, twoCopies, before, after });
@@ -1565,7 +1586,7 @@ story('treasures/bomb-on-hit', {
     const h0 = e0.pos.clone(), h1 = e1.pos.clone();
     const p0 = near(0, -1.2), p1 = near(0.05, -1.2);
     e0.hp = e0.maxHp = 1000; e1.hp = e1.maxHp = 1000;
-    const chance1 = run.mods.bombOnHit?.chance, chancy = run.mods.chancy;
+    const chance1 = run.mods.bombOnHit?.chance;
     const log = record('damage_taken'), real = Math.random;
     let attached = 0, afterCount = -1;
     try {
@@ -1583,14 +1604,13 @@ story('treasures/bomb-on-hit', {
     give('popRocks');
     const chance2 = run.mods.bombOnHit?.chance;
     return ok(
-      chancy === true
-      && Math.abs(chance1 - 0.05) < 1e-6
+      Math.abs(chance1 - 0.05) < 1e-6
       && Math.abs(chance2 - 0.1) < 1e-6
       && attached >= 1
       && afterCount === 0
       && hitIds.has(e0.id) && hitIds.has(e1.id)
       && dmgOk,
-      { chancy, chance1, chance2, attached, afterCount, bombHits: bombHits.length, expected: +expected.toFixed(4) },
+      { chance1, chance2, attached, afterCount, bombHits: bombHits.length, expected: +expected.toFixed(4) },
     );
   },
 });
@@ -1601,7 +1621,7 @@ story('treasures/missile-on-hit', {
     const { run, enemies } = G(), e = enemies.list[0], pop = run.S.bubbleDamage;
     const home = e.pos.clone(), park = near(0.16, -0.38);
     e.hp = e.maxHp = 1000;
-    const chance1 = run.mods.missileOnHit?.chance, dmg1 = run.mods.missileOnHit?.dmg, chancy = run.mods.chancy;
+    const chance1 = run.mods.missileOnHit?.chance, dmg1 = run.mods.missileOnHit?.dmg;
     const log = record('damage_taken'), real = Math.random;
     let spawned = 0, afterCount = -1;
     try {
@@ -1617,15 +1637,14 @@ story('treasures/missile-on-hit', {
     give('toyRocket');
     const chance2 = run.mods.missileOnHit?.chance, dmg2 = run.mods.missileOnHit?.dmg;
     return ok(
-      chancy === true
-      && Math.abs(chance1 - 0.1) < 1e-6 && Math.abs(dmg1 - 2.5) < 1e-6
+      Math.abs(chance1 - 0.1) < 1e-6 && Math.abs(dmg1 - 2.5) < 1e-6
       && Math.abs(chance2 - 0.1) < 1e-6 && Math.abs(dmg2 - 5.0) < 1e-6
       && spawned >= 1
       && afterCount === 0
       && hits.length >= 1
       && hits[0].targetId === e.id
       && Math.abs(hits[0].amount - expected) < 1e-6,
-      { chancy, chance1, dmg1, chance2, dmg2, spawned, afterCount, hits: hits.length, amount: hits[0]?.amount, expected: +expected.toFixed(4) },
+      { chance1, dmg1, chance2, dmg2, spawned, afterCount, hits: hits.length, amount: hits[0]?.amount, expected: +expected.toFixed(4) },
     );
   },
 });

@@ -203,8 +203,8 @@ upgrade "prism" jelly="glitter" name="Prism" icon="🔺" text="On a hit: 3 shots
 upgrade "rainbow" jelly="glitter" name="Rainbow" icon="🌈" text="Each Glitter bomb's splash Burns, Chills or Stuns bugs at random for 1.5 s." {
     random-status statuses="burning chilled stunned" time=1.5
 }
-upgrade "luckySparkle" jelly="glitter" name="Lucky Sparkle" icon="🍀" text="+15% Crit chance on splashes. Crits do 3x damage." {
-    crit by="splash" chance=0.15 mult=3
+upgrade "luckySparkle" jelly="glitter" name="Lucky Sparkle" icon="🍀" text="+15% Crit chance on splashes. Crits do 2x damage." {
+    crit by="splash" chance=0.15 mult=2
 }
 upgrade "confettiPop" jelly="glitter" name="Confetti Pop" icon="🎊" text="On a kill by a splash: it splashes again for 50% of the hit." {
     on-kill-of by="splash" {
@@ -259,8 +259,8 @@ upgrade "updraft" jelly="wind" name="Updraft" icon="🪁" text="On landing: shov
 upgrade "gale" jelly="wind" name="Gale" icon="💨" text="Gusts pierce every bug, doing 20% less damage after each." {
     element-up "wind" pierce=99 falloff=0.2
 }
-upgrade "slipstream" jelly="wind" name="Slipstream" icon="🏄" text="At full speed: +20% Dodge." {
-    while "moving" "dodge" 20
+upgrade "slipstream" jelly="wind" name="Slipstream" icon="🏄" text="At full speed: +17% Dodge." {
+    while "moving" "dodge" 17
 }
 upgrade "crosswind" jelly="wind" name="Crosswind" icon="🧭" text="Each Gust fires a second Gust 30° to the side." {
     element-up "wind" count=1 angle=30
