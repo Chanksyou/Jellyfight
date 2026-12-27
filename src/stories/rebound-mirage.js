@@ -142,3 +142,23 @@ story('evolutions/mirage-pause-reset-and-look', {
       { idle, copy, paused, preserved, cleared: !M.group.visible });
   },
 });
+
+story('evolutions/rebound-snaps-static-once-a-shot', {
+  about: 'A returning bubble lets off Static Balloon once a shot, on its first hit: not again on its way back or on the next bug it pierces. The next shot rolls again.',
+  setup() { setupFight({ bubbles: false, lash: false }); evolve('rebound'); give('staticBalloon', 'bobbyPin'); },
+  play() {
+    const { run, enemies } = G(), B = run.bubbles;
+    const line = [-0.08, -0.14].map((z) => spawn('roach', near(0, z), { still: true, hp: 9999 }));
+    spawn('roach', near(0.1, -0.1), { still: true, hp: 9999 });   // beside its way: what the static snaps to
+    const origin = near(0, 0).setY(enemies.center(line[0]).y); B.origin = origin;
+    const shot = () => {
+      const hits = record('damage_taken'), status = record('status_applied');
+      B.blow(origin, line[0], { size: 1, dmg: 1, pierce: 4 });
+      for (let i = 0; i < 300; i++) B.fly(1 / 120, { ...run.S, range: 0.18 }, run.mods);
+      return [hits.filter((d) => d.source === 'bubble').length, status.filter((s) => s.status === 'stun').length].join();
+    };
+    stub(Math, 'random', () => 0.05);   // every 1 in 3 comes up
+    const shots = [shot(), shot()];     // 2 bugs hit out and back; 1 snap, at the 2 bugs beside the first hit
+    return ok(shots.join(' ') === '4,2 4,2', { shots });
+  },
+});

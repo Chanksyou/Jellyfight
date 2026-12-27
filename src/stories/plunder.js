@@ -425,3 +425,35 @@ story('phone/plunder-treasure-pick-buttons', {
     return ok(sizes.every((s) => s && s.h >= 44 && s.font >= 12 && s.right <= W) && wide, { sizes, W, wide });
   },
 });
+
+story('combos/gamble-keeps-not-with-apart', {
+  about: 'A won Gamble never gives two Treasures that cancel each other out (not-with=), whichever way round they are and whichever of them says so: taking every card, the first of the two on the table is taken and the other stays, and the toast says so; picking one at a time, the other leaves the offer.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { run } = G(), T = (id) => TREASURES.find((t) => t.id === id), out = {};
+    stub(run, 'onResume', () => {});
+    let said = '', then = 0;
+    stub(run.hud, 'toast', (t) => { said = t; });
+    const win = (takes, ids) => {
+      run.owned.clear(); said = ''; then = 0;
+      const offers = [];
+      stub(run.ui, 'choose', (_t, _s, left, pick) => { offers.push(left.map((t) => t.id).join('+')); pick(left[0]); });
+      stub(Math, 'random', () => 0.1);
+      run.gamble({ takes }, ids.map(T), () => { then++; }, () => {});
+      return [ids.filter((id) => run.owned.has(id)).join('+'), then, ...offers].join(' ');
+    };
+    const M = 'metronome', S = 'sewingMachine', F = 'feather';
+    out.all = win(3, [M, F, S]); out.said = said;
+    out.turned = win(3, [S, F, M]);
+    out.two = win(2, [M, S, F]);
+    out.short = win(3, [M, F, S, 'stepStool']);
+    out.none = win(2, [M, S, S]);                  // nothing left to pick: the pick just ends
+    // only one of the two says it (as Pot Lid may of Bloody Fangs): either order still keeps them apart
+    const real = T(S).notWith; T(S).notWith = null;
+    try { out.oneWay = win(3, [M, F, S]); out.oneWayTurned = win(3, [S, F, M]); } finally { T(S).notWith = real; }
+    out.plain = win(3, [F, 'stepStool', 'dartboard']);
+    return ok(out.all === 'metronome+feather 1' && /Sewing Machine/.test(out.said) && !/all 3/.test(out.said) && out.turned === 'sewingMachine+feather 1'
+      && out.two === 'metronome+feather 1 metronome+sewingMachine+feather feather' && out.short === 'metronome+feather+stepStool 1 metronome+feather+sewingMachine+stepStool feather+stepStool stepStool'
+      && out.none === 'metronome 1 metronome+sewingMachine+sewingMachine' && out.oneWay === out.all && out.oneWayTurned === out.turned && out.plain === 'feather+stepStool+dartboard 1', out);
+  },
+});

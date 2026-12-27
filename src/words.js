@@ -2244,7 +2244,7 @@ export const TREASURE_WORDS = {
     make: ([s], p, where, effects) => (m, copy = 0) => { m.timed.push({ every: s, first: p.first ?? s * 0.6, effects, key: `${where}#${copy}` }); },
   },
   'orbit-lights': { doc: '`count` little bulbs circle you `radius` m out and sting whatever they touch for `dmg` (each enemy at most every 0.4 s).', args: ['count'], props: { radius: 0.07, dmg: 0.6 }, make: ([n], p) => (m) => { m.orbit = { count: n, ...p }; } },
-  beam: { doc: 'A beam burns the nearest enemy within `range` m for `dmg` every `tick` s.', props: { range: 0.35, dmg: 0.3, tick: 0.25 }, make: (_, p) => (m) => { m.beam = p; } },
+  beam: { doc: 'A beam hits the nearest enemy within `range` m for `dmg` every `tick` s: hits, not damage over time, so the hits-only bonuses and overkill count.', props: { range: 0.35, dmg: 0.3, tick: 0.25 }, make: (_, p) => (m) => { m.beam = p; } },
   aura: { doc: 'A glow of `radius` m around you stings everything inside for `dmg` every `tick` s. With `grow` (s) it starts at `min` m and grows to `radius` over `grow` s of swimming flat out, shrinking back as fast when you stop; its sting scales with its size.', args: ['radius'], props: { dmg: 0.4, tick: 0.5, grow: 0, min: 0 }, make: ([r], p) => (m) => { m.aura = { radius: r, ...p }; } },
   // --- Ice jelly (P8a)
   'chill-to-freeze': {
@@ -2639,6 +2639,35 @@ export const TREASURE_WORDS = {
       return (m) => { const R = m.ripenXp; m.ripenXp = R ? { time: Math.min(R.time, p.time), bonus: R.bonus + p.bonus } : { ...p }; };
     },
   },
+};
+
+// Who each effect word (TREASURE_WORDS, TIMED_WORDS, ATTACK_WORDS) reaches: a new word goes in one of these. A card has to say
+// the same (docs/agents/descriptions.md rule 8); the story vocabulary/cards-say-who-they-reach reads both. `elites=` on a word overrides it.
+export const REACH = {
+  // bugs, Elites and the Boss: the card says "enemies"
+  all: ['ring', 'zap', 'marble', 'swatter', 'geyser', 'lash', 'bubble-ring', 'dash', 'cone', 'shards', 'cloud', 'pass-stacks', 'blob', 'splash', 'turret', 'orb', 'big', 'sweep', 'bolt',
+    'pierce', 'echo-bubble', 'giant-bubble', 'pin-on-crit', 'zap-on-pop', 'rear-shot', 'landing-burn', 'wake-bubble', 'reflect', 'venom', 'reach-sweetspot', 'pin-on-stings', 'polyps', 'rebound',
+    'fire-trail', 'wake', 'tether', 'shield-burst', 'touch-sting', 'touch-zap', 'orbit-lights', 'beam', 'aura', 'stomp', 'elite-damage', 'fresh-damage', 'close-damage', 'far-damage', 'high-damage',
+    'spotlight', 'overkill', 'bleed-on-hit', 'bomb-on-hit', 'missile-on-hit', 'idle-flash', 'focus-ramp', 'spread-in-range', 'random-status', 'split-on-hit', 'splash-shots', 'big-splash',
+    'charged-shot', 'homing', 'prism-node', 'turret-relay'],
+  // ordinary bugs only: "Not Elites or the Boss."
+  bugs: ['puddle', 'grab', 'whirl', 'mark-on-hit', 'dodge-slip', 'landing-shockwave', 'squeak-when-hit', 'toy-mouse', 'burst-on-kill', 'bug-speed', 'spread-statuses', 'night-light', 'bounty', 'ghosts',
+    'swat', 'decoy', 'status-damage', 'status-taken', 'chill-to-freeze', 'ground-lock', 'slide-on-hit', 'gild', 'pushed-hits', 'trap-on-hit', 'wanted'],
+  'no-elites': ['brick'],               // bugs and the Boss: "Not Elites."
+  'no-boss': ['execute', 'percent-dot'],   // bugs and Elites: "Not the Boss." or "Elites too."
+  // no enemy by itself: your stats and your attack's own numbers, XP and picks, or a block word (what is in the block says)
+  none: ['ink', 'reach-flare', 'xp', 'heal', 'next-crits', 'next-attack', 'golden-bubble', 'element-up', 'crit', 'shot-speed', 'extra-jumps', 'on-attack', 'distance-xp', 'health-drain', 'when-hit',
+    'sting-count', 'rebirth', 'shield-recharge', 'shield-full-damage', 'health-to-shield', 'no-regen', 'adorn', 'death-save', 'damage-taken', 'land-heal', 'heal-on-kill', 'leave-on-kill',
+    'crumb-on-kill', 'dodge-cap', 'xp-reach', 'stat', 'per', 'while', 'turret-element', 'turret-up', 'turret-on', 'on-kill-of', 'nth-attack', 'stack-buff', 'burn-ramp', 'refresh-all', 'xp-mult',
+    'card-rarity', 'card-choices', 'lucky-save', 'end-sweep', 'twin-copy', 'crit-per-luck', 'heal-on-hit', 'grow-on-kills', 'elite-bonus', 'more-treasures', 'wanted-up', 'roll-damage', 'broadside',
+    'treasure-respin', 'spin-match', 'spin-option', 'chest-rarity-mult', 'stack-cap', 'on-stack', 'on-treasure', 'on-treasure-stats', 'treasure-save', 'hit-less', 'boss-levels', 'more-bugs', 'every',
+    'splash-reflect', 'wish', 'glide', 'wobble', 'travel-boost', 'heal-on-treasure', 'heal-on-crit', 'crit-damage', 'regen-mult', 'first-treasure-bonus', 'elite-jump', 'still-heal', 'cooldown-scale',
+    'fall-slow', 'attack-scale', 'wall-spring', 'skip-treasure', 'treasure-reroll', 'extra-rerolls', 'ripen-xp'],
+};
+// The part of an `all` word that is only for bugs, as its card says it ("hits enemies ... and shoves bugs")
+export const BUGS_PART = {
+  ring: /shoves bugs/, reflect: /shoves bugs/, dash: /shoves bugs/, geyser: /throws bugs up/, stomp: /Stuns bugs/, swatter: /nearest flying bug/,
+  wake: /makes bugs \d+% slower/,   // (Elites and the Boss: the 10% any slow does to them, --boss-chill)
 };
 
 // ------------------------------------------------------------------ pressure words

@@ -1503,7 +1503,7 @@ export class Bubbles {
       if (S.min && inside.length < S.min) continue;
       const to = S.min ? inside.filter((e) => !e.dead) : this.inRange(p, 0.2);
       for (const e of to.slice(0, S.count || to.length)) {
-        const k = this.blow(p, e, { size: b.r / RADIUS * 0.5, dmg: b.dmg * S.dmg, pierce: 1, speed: 1.6 });
+        const k = this.blow(p, e, { size: b.r / RADIUS * 0.5, dmg: b.dmg * S.dmg, golden: b.golden, pierce: 1, speed: 1.6 });
         k.child = true; k.splashed = true;   // a little shot: its own pop, no splash of its own
       }
       if (to.length) attackSfx.gadgetEcho();
@@ -1530,7 +1530,7 @@ export class Bubbles {
 
   // gild (Midas Touch): the bug turns to gold, held still, then bursts into small bombs
   gild(e, G, b) {
-    this.gilded.push({ e, t: G.time, bombs: G.bombs, b: { r: b.r * 0.6, dmg: b.dmg * 0.5, pw: b.pw * 0.5, ep: b.ep } });
+    this.gilded.push({ e, t: G.time, bombs: G.bombs, b: { r: b.r * 0.6, dmg: b.dmg * 0.5, pw: b.pw * 0.5, ep: b.ep, golden: b.golden } });
     bus.emit('status_applied', { targetId: e.id, status: 'stun', duration: G.time });
     attackSfx.gadgetBubble('gold');
   }
@@ -1544,7 +1544,7 @@ export class Bubbles {
       this.fx.impact(at, GOLD, g.e.r * 2.5, 14);
       const from = at.clone(), B = g.b;
       for (const e of this.inRange(from, 0.2, new Set([g.e])).slice(0, g.bombs)) {
-        this.blow(from, e, { size: B.r / RADIUS, dmg: B.dmg, pw: B.pw, elems: ['glitter'], tint: 'glitter', ep: B.ep, pierce: 1, speed: B.ep?.speed, range: 0.2 }).small = true;   // a gold bomb never gilds again
+        this.blow(from, e, { size: B.r / RADIUS, dmg: B.dmg, pw: B.pw, golden: B.golden, elems: ['glitter'], tint: 'glitter', ep: B.ep, pierce: 1, speed: B.ep?.speed, range: 0.2 }).small = true;   // a gold bomb never gilds again
       }
       attackSfx.elementLaunch('glitter');
     }
@@ -1676,7 +1676,7 @@ export class Bubbles {
     juice.feel(heavy ? 'hit-big' : 'hit');
     const el = b.elems;
     if (!b.splashed) this.splash(b);
-    if (!b.procced) this.procs(b, mods);   // (a piercing shot's went off at its first hit)
+    if (!b.procced) { this.procs(b, mods); b.procced = true; }   // once a shot: a piercing one's went off at its first hit, a returning one (Rebound) pops on every bug it hits
     // Acid: leave a puddle that eats at anything standing in it
     if (b.elems.has('acid') && this.puddles.length < (b.ep?.puddles ?? 6)) {
       const h = this.world.castAll(p.clone(), new THREE.Vector3(0, -1, 0), 0.4);

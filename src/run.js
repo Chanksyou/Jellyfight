@@ -2197,15 +2197,18 @@ export class Run {
     this.hud.toast(`Traded up: ${can.map((t) => t.name).join(', ')}.`, 2400, '', can);
   }
   // spin-option "gamble": a 1 in 2 chance. Won: take `takes` of the offered Treasures
-  // (every one when it's all of them); lost: none, and its stats for the act. Never costs Health
+  // (every one when it's all of them, but for one that can't go with those already taken); lost: none, and its stats for the act. Never costs Health
   gamble(Gm, shown, then, done) {
+    // each one is checked again as its turn comes: takeable, and no Treasure you own by now is not-with it (takeable asks only what `t` itself says)
+    const fits = (t) => this.takeable(t) && !TREASURES.some((o) => this.owned.has(o.id) && [].concat(o.notWith || []).includes(t.id));
     if (Math.random() < 0.5) {
       sfx.gambleWin?.();
       const want = Math.min(Gm.takes, shown.length);
       if (want >= shown.length) {
         done('all');
-        for (const t of shown) { this.pickedOffer(t.id); this.gain(t); this.twin(t); }
-        this.hud.toast(`Jackpot! Took all ${shown.length} Treasures!`, 2400);
+        const left = [];
+        for (const t of shown) { if (!fits(t)) { left.push(t.name); continue; } this.pickedOffer(t.id); this.gain(t); this.twin(t); }
+        this.hud.toast(left.length ? `Jackpot! Took ${shown.length - left.length} Treasures. ${left.join(' and ')} can't go with them.` : `Jackpot! Took all ${shown.length} Treasures!`, 2400);
         then();
         return;
       }
@@ -2213,7 +2216,8 @@ export class Run {
         this.pickedOffer(t.id);
         this.gain(t);
         this.twin(t);
-        if (n > 1) more(left.filter((x) => x !== t), n - 1); else then();
+        const rest = left.filter((x) => x !== t && fits(x));
+        if (n > 1 && rest.length) more(rest, Math.min(n - 1, rest.length)); else then();
       }, (t) => this.treasureSlot(t));
       more(shown, want);
       return;

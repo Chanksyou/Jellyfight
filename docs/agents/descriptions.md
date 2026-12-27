@@ -52,7 +52,9 @@ The text states what the code does: never change a number to fit a sentence, and
 8. **Who it leaves out comes last, as its own short sentence.** `Not Elites or the Boss.` · `Not the Boss.` · `Elites too.`
    An effect that hits bugs, Elites and the Boss says `enemies` (GLOSSARY) and needs no sentence.
    When it hits all of them but only shoves, throws up or Stuns bugs, say both: `hits enemies within 26 cm for 3.6x Attack damage and shoves bugs`.
+   A Stun reaches them too, but for 0.1 s: `Stuns the bug for 0.8 s. Elites and the Boss too, for 0.1 s.` An effect that hits enemies and Stuns them needs no such sentence.
    Where it names them, it is always `Elites and the Boss`: never "Bosses", "the boss" or "everything".
+   Who a word reaches is in `REACH` (`src/words.js`); the story `vocabulary/cards-say-who-they-reach` fails when a Treasure or evolution says otherwise.
 9. **One spelling per unit.** `s`, `cm`, `m`; `2x`, `3x` for multipliers (never "double", "twice", "half", "three times", "seconds").
    Comparisons read `2x as far`, `50% wider`, `20% slower`. A changed rule names the old value: `Dodge can reach 80%, not 60%`; one that another Treasure can change too reads as a difference: `1 more card`.
    An amount over time reads `a second`. Chances read `1 in N`, except the Crit chance stat, which is `+5% Crit chance`.
