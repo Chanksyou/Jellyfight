@@ -986,7 +986,7 @@ function sheetB7() {
     numbers: [...status.map(([n, v, w, f]) => [n + ': ' + w, v, f]), ...sources.map((s) => [`${s.label}: ${s.kind} ${s.secs} s every ${r(s.every, 2)} s`, `${s.kind}`, s.from === 'ice' || s.from === 'lightning' ? at('src/words.js', new RegExp(`^ {2}${s.from}: \\{`)) : kdl('content/treasures.kdl', 'treasure', s.from)])],
     model: `a bug held still or frozen loses all its attack time; a slowed or chilled bug moves at x${SLOWED}, so loses ${r(100 * (1 - SLOWED))}% of it
 attack time removed a second on one bug = (seconds held per use / seconds between uses, at most 1) x that share, if the source is kept going on the one bug
-Elites and Bosses (src/enemies.js status_applied) take only a 0.1 s mini-stun from Stun and Pin and a x0.9 slow from Chill and Slow; Freeze, Mark and trap do nothing to them
+Elites and Bosses (src/enemies.js status_applied) take only a 0.1 s mini-stun from Stun and Pin (at most one every 0.45 s) and a x0.9 slow from Chill and Slow; Freeze, Mark and trap do nothing to them
 the Boss fight is ${ACTS.map((A, i) => `${r(100 * bossShare[i])}%`).join(', ')} of acts 1 to 4 on the run log's mean times`,
     tables: [{ head: ['Status', 'Strength and length', 'Elites and Bosses'], rows: status.map(([n, v, w]) => [n, v, w]) },
       { head: ['Source', 'Kind', 'Seconds held a use', 'Every (s)', 'Attack time removed a second, one bug'], rows: sources.map((s) => [s.label, s.kind, r(s.secs, 2), r(s.every, 2), pct(s.held).slice(1)]) }],

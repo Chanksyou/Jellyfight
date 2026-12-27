@@ -933,14 +933,17 @@ story('treasures/card-choices', {
   },
 });
 story('treasures/bug-speed', {
-  about: 'bug-speed (Snail Shell): bugs crawl 15% slower.',
+  about: 'bug-speed (Snail Shell): bugs crawl 20% slower; 6 copies stop at 0.4x speed, and a Chill still slows them further.',
   setup() { setupFight({ bubbles: false, lash: false }); steadyBugs(); },
   play() {
-    const run1 = () => { G().enemies.clear(); const e = spawn('roach', near(0.6, 0), { hp: 9999 }); const d0 = e.pos.distanceTo(G().player.position); step(40); return d0 - e.pos.distanceTo(G().player.position); };
+    const run1 = (chill) => { G().enemies.clear(); const e = spawn('roach', near(0.6, 0), { hp: 9999 }); if (chill) bus.emit('status_applied', { targetId: e.id, status: 'chill', duration: 9 }); const d0 = e.pos.distanceTo(G().player.position); step(40); return d0 - e.pos.distanceTo(G().player.position); };
     const plain = run1();
     give('snailShell');
     const slow = run1();
-    return ok(slow / plain > 0.75 && slow / plain < 0.93, { plain: +plain.toFixed(3), slow: +slow.toFixed(3), ratio: +(slow / plain).toFixed(2) });
+    give(...Array(5).fill('snailShell'));
+    const { bugSpeed } = G().run.mods, floor = run1(), chilled = run1(true);
+    return ok(slow / plain > 0.75 && slow / plain < 0.93 && bugSpeed === 0.4 && floor / plain > 0.33 && floor / plain < 0.48 && chilled / floor < 0.7,
+      { plain: +plain.toFixed(3), slow: +slow.toFixed(3), ratio: +(slow / plain).toFixed(2), bugSpeed, floor: +(floor / plain).toFixed(2), chilled: +(chilled / floor).toFixed(2) });
   },
 });
 story('treasures/more-bugs', {
@@ -1199,12 +1202,14 @@ story('treasures/fresh-damage', {
   },
 });
 story('treasures/hit-less', {
-  about: 'hit-less (Thimble): a hit takes 1 less Health, never under 0.5, and a hit already under 0.5 is left as it is.',
+  about: 'hit-less (Thimble): a hit takes 1 less Health, never under 0.5, and a hit already under 0.5 is left as it is; 4 copies take 4 less, but never leave under 25% of the hit.',
   setup() { setupFight({ hurt: true }); give('thimble'); },
   play() {
     const { run } = G(), took = (n) => { run.iFrames = 0; const h = run.health; bus.emit('damage_taken', { targetId: PLAYER, amount: n, source: 'story' }); return +(h - run.health).toFixed(6); };
     const big = took(4), small = took(1), tiny = took(0.3);
-    return ok(big === 3 && small === 0.5 && tiny === 0.3, { big, small, tiny });
+    give('thimble', 'thimble', 'thimble');
+    const four = [took(4), took(8), took(1)];
+    return ok(big === 3 && small === 0.5 && tiny === 0.3 && four.join() === '1,4,0.5', { big, small, tiny, four });
   },
 });
 story('treasures/boss-levels', {

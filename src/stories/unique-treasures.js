@@ -157,7 +157,7 @@ story('treasures/wall-spring', {
 });
 
 story('treasures/attack-scale', {
-  about: 'attack-scale (Metronome, Sewing Machine): Metronome halves Fire rate, makes Attack size 1.5x and a bubble 2.5x the damage (Treasures that go off on a hit keep your Attack damage); Sewing Machine doubles Fire rate and makes a tentacle sting or a Fire shot 0.45x; both together: Fire rate as before, 1.125x damage; all 1 or rate 0 is a mistake.',
+  about: 'attack-scale (Metronome, Sewing Machine): Metronome halves Fire rate, makes Attack size 1.5x and a bubble 2.5x the damage (Treasures that go off on a hit keep your Attack damage); Sewing Machine doubles Fire rate and makes a tentacle sting or a Fire shot 0.5x; both together: Fire rate as before, 1.25x damage; all 1 or rate 0 is a mistake.',
   setup() { setupFight({ types: 'normal', bubbles: false, lash: false }); roachAt(0, -0.15); step(2); },
   play() {
     const { run, player } = G(), B = run.bubbles, shots = [];
@@ -175,14 +175,14 @@ story('treasures/attack-scale', {
     const both = { ...run.mods.attackScale, rate: run.S.fireRate / s0.rate, fire: fire() / s0.fire };
     const r = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, +v.toFixed(4)]));
     const near1 = (a, b) => Math.abs(a - b) < 1e-3;
-    // Sewing Machine alone on the Tentacle jelly: twice the lashes a second, each sting 0.45x
+    // Sewing Machine alone on the Tentacle jelly: twice the lashes a second, each sting 0.5x
     setupFight({ types: 'tentacle', bubbles: false, lash: false }); step(2);
     const t0 = { ...run.tentacleStats };
     give('sewingMachine'); step(1);
     const t1 = run.tentacleStats, tent = { speed: t1.tentacleSpeed / t0.tentacleSpeed, dmg: t1.tentacleDamage / t0.tentacleDamage };
     return ok(near1(m.rate, 0.5) && near1(m.size, 1.5) && near1(m.dmg, 1) && near1(m.bubble, 2.5)
-      && near1(both.rate, 1) && near1(both.dmg, 1.125) && near1(both.size, 1.5) && near1(both.fire, 1.125)
-      && near1(tent.speed, 2) && near1(tent.dmg, 0.45)
+      && near1(both.rate, 1) && near1(both.dmg, 1.25) && near1(both.size, 1.5) && near1(both.fire, 1.25)
+      && near1(tent.speed, 2) && near1(tent.dmg, 0.5)
       && !!mistake('attack-scale') && !!mistake('attack-scale rate=0'), { m: r(m), both: r(both), tent: r(tent) });
   },
 });

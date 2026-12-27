@@ -1426,7 +1426,7 @@ export class Run {
     this.iFrames = this.grace = 0.4; this.graceFrom = toucher ?? from;
     const M = this.mods;
     amount *= M.damageTaken;
-    if (M.hitLess && amount > M.hitLeast) { const was = amount; amount = Math.max(M.hitLeast, amount - M.hitLess); this.tally(this.prevented, 'hit-less', was - amount); this.buffLooks.tink(); }   // hit-less (Thimble)
+    if (M.hitLess && amount > M.hitLeast) { const was = amount; amount = Math.max(M.hitLeast, amount * M.hitShare, amount - M.hitLess); this.tally(this.prevented, 'hit-less', was - amount); this.buffLooks.tink(); }   // hit-less (Thimble)
     // dodge: the hit misses (and a moment of grace, so touching a bug doesn't re-roll every frame)
     // ink (Ink Cloud): while the cloud lasts, a hit from a bug close to you misses more often
     const I = this.ink, inked = I && this.t < I.until && from != null && this.enemies.list.some((e) => e.id === from && !e.dead && e.pos.distanceTo(this.player.position) <= I.radius);

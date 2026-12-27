@@ -6,7 +6,7 @@ import { elementParams } from '../words.js';
 import { CONTENT } from '../content.js';
 import { EVOLUTIONS, TREASURES } from '../stats.js';
 import { bus } from '../events.js';
-import { G, V, dmgBy, evolve, give, hitJelly, near, ok, record, roachAt, setupFight, spy, step, story, stub, withElement } from './kit.js';
+import { G, V, dmgBy, evolve, fresh, give, hitJelly, holdJelly, near, ok, record, roachAt, setupFight, spy, step, story, stub, theKettle, tp, withElement } from './kit.js';
 
 story('combos/weaker-burn-keeps-yours', {
   about: 'A weaker Burn or Poison landing on a stronger one (a Man o\' War polyp\'s, a Jelly Mould little jelly\'s) keeps the stronger strength, stack cap and time; a stronger one still takes over.',
@@ -269,7 +269,7 @@ story('combos/metronome-or-sewing-machine', {
 
 // --- the Dec 27 Treasure review -------------------------------------------------------------------
 story('combos/little-jellies-take-attack-scale-damage', {
-  about: 'Metronome (2.5x) and Sewing Machine (0.45x) change what a little jelly\'s shot does by the same as your own attack\'s, once, along with its Fire rate: on a Normal Jelly and on the Summoner.',
+  about: 'Metronome (2.5x) and Sewing Machine (0.5x) change what a little jelly\'s shot does by the same as your own attack\'s, once, along with its Fire rate: on a Normal Jelly and on the Summoner.',
   setup() { setupFight({ lash: false }); },
   play() {
     const out = {};
@@ -285,7 +285,53 @@ story('combos/little-jellies-take-attack-scale-damage', {
     }
     const times = (types, id, who) => +(out[`${types}/${id}`][who] / out[`${types}/null`][who]).toFixed(4);
     const got = ['normal', 'summoner'].map((t) => ['sewingMachine', 'metronome'].map((id) => [times(t, id, 'jelly'), times(t, id, 'own')]));
-    return ok(got.every(([sew, metro]) => sew.every((k) => k === 0.45) && metro.every((k) => k === 2.5)), { got, out });
+    return ok(got.every(([sew, metro]) => sew.every((k) => k === 0.5) && metro.every((k) => k === 2.5)), { got, out });
+  },
+});
+
+story('combos/burn-poison-and-frostbite-follow-damage-a-second', {
+  about: 'attack-scale: how hard a Burn (and one it spreads), a Poison stack and Frostbite tick follows Fire rate x damage, 1x with Sewing Machine and 1.25x with Metronome, from your own attack and from a little jelly; a Glitter splash follows the hit (0.5x, 2.5x). So on one bug Fire and Poison do about 1x and 1.25x in all.',
+  setup() { setupFight(); },
+  play() {
+    const fight = (types, id, kind) => {
+      setupFight({ types, lash: false });
+      const { run } = G(), B = run.bubbles, e = roachAt(0, -0.12, { still: true, hp: 1e8 }), by = roachAt(0.03, -0.12, { still: true, hp: 1e8 }), at = [e, by].map((x) => x.pos.clone()), log = record('damage_taken');
+      if (id) give(id);
+      if (types === 'ice') run.upgrades.push('frostbite');
+      if (kind === 'jelly') { stub(B, 'elementVolley', () => true); step(1); run.turrets.place(near(0.05, -0.02), { time: 60, health: 9999, dmg: 0.6, most: 1 }); }
+      const hold = () => { e.pos.copy(at[0]); by.pos.copy(at[1]); };
+      step(60 * 6, hold);
+      const M = { fire: B.burning, poison: B.poisoned, ice: B.frostbitten }[types], from = log.length;
+      if (kind === 'splash') return Math.max(...log.filter((d) => d.source === 'splash').map((d) => d.amount));
+      if (kind === 'spread') { const f = B.burning.get(e); B.burning.delete(by); B.spreadFire(e, f, false); return B.burning.get(by).dps; }
+      if (kind === 'all') { step(60 * 18, hold); return log.slice(from).reduce((n, d) => n + (d.targetId === e.id ? d.amount : 0), 0); }
+      return (M.get(e) || M.get(by)).dps;   // (the little jelly aims at the bug nearer it)
+    };
+    const out = {}, times = (types, kind) => { const n = [null, 'sewingMachine', 'metronome'].map((id) => fight(types, id, kind)); return (out[`${types} ${kind}`] = [n[1] / n[0], n[2] / n[0]].map((k) => +k.toFixed(3))); };
+    const is = (got, sew, metro, by = 0.001) => Math.abs(got[0] - sew) <= by && Math.abs(got[1] - metro) <= by;
+    const ticks = [['fire', 'own'], ['fire', 'spread'], ['fire', 'jelly'], ['poison', 'own'], ['poison', 'jelly'], ['ice', 'own']].map((x) => is(times(...x), 1, 1.25));
+    const splash = is(times('glitter', 'splash'), 0.5, 2.5), sums = [times('fire', 'all'), times('poison', 'all')].map((x) => is(x, 1, 1.25, 0.12));
+    return ok(ticks.every(Boolean) && splash && sums.every(Boolean), out);
+  },
+});
+
+story('combos/fast-stuns-never-lock-an-elite', {
+  about: 'Lightning arcs stop the Kettle for 0.1 s, then it has 0.35 s in which nothing Stuns it (--boss-stun-gap): Lightning with Sewing Machine and +100% Fire rate stops it under a quarter of the time, however fast the arcs land; a plain Lightning Jelly stops it about as much as with no rest (a fifth of the time).',
+  setup() { setupFight(); },
+  play() {
+    const held = (fast) => {
+      fresh({ types: 'lightning', lash: false });
+      const { run, enemies } = G(), k = theKettle(), c = k.position, a = Math.atan2(4.5 - c.x, 3.45 - c.z), d = k.r + 0.14;
+      tp(c.x + Math.sin(a) * d, 0.96, c.z + Math.cos(a) * d, 0);
+      if (fast) { run.grown.fireRate = run.baseStats.fireRate; give('sewingMachine'); }
+      k.hp = k.maxHp = 1e8; step(2); holdJelly();
+      const e = roachAt(-Math.sin(a) * 0.07, -Math.cos(a) * 0.07, { still: true, hp: 1e8 }), at = e.pos.clone(), log = record('status_applied');   // the shot hits the roach, an arc the Kettle
+      let n = 0;
+      step(60 * 20, () => { e.pos.copy(at); if (enemies.timeScale(k) === 0) n++; });
+      return { share: +(n / 1200).toFixed(3), stuns: log.filter((s) => s.targetId === k.entry.id && s.status === 'stun').length / 20 };
+    };
+    const plain = held(false), fast = held(true);
+    return ok(plain.stuns > 1.8 && plain.share > 0.15 && plain.share < 0.23 && fast.stuns > 7 && fast.share > 0.15 && fast.share < 0.23, { plain, fast });
   },
 });
 

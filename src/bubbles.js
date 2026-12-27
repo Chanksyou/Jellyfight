@@ -410,7 +410,8 @@ export class Bubbles {
     if (!near.length) return false;
     const target = P.farthest ? this.farthest(near) : near[0];   // Far Focus: a Light Beam's aims at the farthest
     const n = Math.max(1, Math.round(stats.bubbles)), count = n + Math.round(P.count);
-    const AD = mods.attackScale?.dmg ?? 1;   // attack-scale (Metronome, Sewing Machine): the attack's own damage (its Burn and Poison follow it)
+    const AD = mods.attackScale?.dmg ?? 1;   // attack-scale (Metronome, Sewing Machine): the attack's own damage
+    P = { ...P, lasting: mods.attackScale?.rate ?? 1 };   // and what its Burn, Poison and Frostbite multiply it by, so they follow damage a second, not the hit's size
     let each = stats.bubbleDamage * this.share(n, mods) * AD;
     const dir = this.enemies.center(target).sub(origin).setY(0);
     if (dir.lengthSq() < 1e-8) dir.set(0, 0, 1);
@@ -522,9 +523,10 @@ export class Bubbles {
   // starting numbers and none of your Treasures (fly hits it with PLAIN), but for attack-scale (Metronome, Sewing Machine:
   // `stats` and `k` carry it), never counted as one of your attacks.
   // The bug it aimed at, or null when nothing is in range.
+  // `lasting`: attack-scale's Fire rate, as elementVolley's.
   // `prefer`: a bug it shoots first while it is in range (the Signalled one); `crit`: { chance, mult } its shots roll (turret-up)
-  turretShot(origin, kind, stats, k, prefer = null, crit = null) {
-    const id = EL[kind] ? kind : null, P = id ? { ...elementParams(id), rate: BASE_FIRE_RATE, dmg: this.hit, main: true } : null;
+  turretShot(origin, kind, stats, k, prefer = null, crit = null, lasting = 1) {
+    const id = EL[kind] ? kind : null, P = id ? { ...elementParams(id), rate: BASE_FIRE_RATE, dmg: this.hit, main: true, lasting } : null;
     const range = stats.range * (P?.range ?? 1), near = this.inRange(origin, range, undefined, true), target = prefer && near.includes(prefer) ? prefer : near[0];
     if (!target) return null;
     const keep = this.mods; this.mods = PLAIN;   // blow reads shot-speed from it
@@ -1078,7 +1080,7 @@ export class Bubbles {
       if (e.slowT > 0) dmg *= b.ep?.slowedMul ?? 1;      // Freezer Burn rewards follow-up hits
       const was = e.chillT > 0;
       bus.emit('status_applied', { targetId: e.id, status: 'chill', duration: t });
-      if (b.ep?.frostbite) { const had = this.frostbitten.get(e); this.frostbitten.set(e, { dps: Math.max(dmg * b.ep.frostbite, had?.t > 0 ? had.dps : 0), t: Math.max(t + 0.01, had?.t ?? 0), tick: had?.tick ?? 0.5 }); }   // Frostbite (a re-hit keeps the beat running, and the stronger share)
+      if (b.ep?.frostbite) { const had = this.frostbitten.get(e); this.frostbitten.set(e, { dps: Math.max(dmg * b.ep.frostbite * (b.ep.lasting ?? 1), had?.t > 0 ? had.dps : 0), t: Math.max(t + 0.01, had?.t ?? 0), tick: had?.tick ?? 0.5 }); }   // Frostbite (a re-hit keeps the beat running, and the stronger share)
       const F = e.proxy ? null : mods.chillFreeze;                         // Permafrost: hits in a row on a Chilled bug freeze it
       if (F) {
         e.chillHits = (was ? e.chillHits || 0 : 0) + 1;
@@ -1368,7 +1370,7 @@ export class Bubbles {
   // Burn, stack cap and time, so a weaker one (a polyp's, a little jelly's) never waters yours down
   ignite(e, pw, ep = null, more = 1) {
     const had = this.burning.get(e), lit = had?.t > 0;
-    let dps = pw * ELEMENT.burn * (ep?.burn ?? 1) * more, t = ep?.burnTime ?? 3, most = Math.max(1, Math.round(ep?.burnStacks ?? 1));
+    let dps = pw * ELEMENT.burn * (ep?.burn ?? 1) * (ep?.lasting ?? 1) * more, t = ep?.burnTime ?? 3, most = Math.max(1, Math.round(ep?.burnStacks ?? 1));
     if (lit) { most = Math.max(most, had.most ?? 1); t = Math.max(t, had.t); if (had.dps > dps) ({ dps, pw, ep } = had); }
     this.burning.set(e, { t, dps, pw, ep, most, tick: had?.tick ?? 0.25, flame: 0, n: Math.min(most, lit ? had.n + 1 : 1), age: lit ? had.age : 0, stoked: lit && had.stoked });
   }
@@ -1457,7 +1459,7 @@ export class Bubbles {
   // gives every bug in it, the one it hit too, a Poison stack
   poisonBurst(b) {
     const p = b.m.position, E = this.enemies, c = this._c, r = SPLASH * (b.r / RADIUS) * (b.ep?.width ?? 1);
-    this.poisonPw = b.pw;   // what a stack from Toxic Cloud or Burst Sac is worth: the blob's own (its share with more Attacks)
+    this.poisonPw = b.pw * (b.ep?.lasting ?? 1);   // what a stack from Toxic Cloud or Burst Sac is worth: the blob's own (its share with more Attacks)
     this.looks.poisonBurst(p, r);
     E.swatShots(p, r);   // Badminton Racket
     for (const e of E.list) {
@@ -1524,7 +1526,7 @@ export class Bubbles {
 
   // random-status (Rainbow): one bug the burst reached gets the bomb's colour
   colour(e, status, time, b) {
-    if (status === 'burning') { this.ignite(e, b.pw, { burnTime: time }); return; }
+    if (status === 'burning') { this.ignite(e, b.pw, { burnTime: time, lasting: b.ep?.lasting }); return; }
     bus.emit('status_applied', { targetId: e.id, status: status === 'chilled' ? 'chill' : status === 'stunned' ? 'stun' : 'slow', duration: time });
   }
 
@@ -1563,7 +1565,7 @@ export class Bubbles {
   // stronger Poison, stack cap and time
   poison(e, pw, ep = null, n = 1) {
     const had = this.poisoned.get(e), live = had?.t > 0;
-    let dps = pw * ELEMENT.poison * (ep?.poison ?? 1), t = ep?.poisonTime ?? 5, most = Math.max(1, Math.round(ep?.poisonStacks ?? 5));
+    let dps = pw * ELEMENT.poison * (ep?.poison ?? 1) * (ep?.lasting ?? 1), t = ep?.poisonTime ?? 5, most = Math.max(1, Math.round(ep?.poisonStacks ?? 5));
     if (live) { most = Math.max(most, had.most ?? 1); t = Math.max(t, had.t); if (had.dps > dps) ({ dps, pw, ep } = had); }
     this.poisoned.set(e, { t, n: Math.min(most, (live ? had.n : 0) + n), dps, pw, ep, most, tick: had?.tick ?? 0.25, drip: had?.drip ?? 0, age: live ? had.age : 0 });
   }
