@@ -2910,7 +2910,7 @@ export class Run {
     this.bossXp();   // whatever XP hadn't reached you still counts
     this.hud.setBoss(null);
     if (document.pointerLockElement) document.exitPointerLock();
-    this.victory.begin(() => this.endRun(`${icon('trophy')} Run complete`, '', 'Play again from act 1', { parts: true }));
+    this.victory.begin(() => this.endRun(`${icon('trophy')} Run complete`, '', 'Play again', { parts: true }));
   }
 
   // what the last act's Boss beaten opens for good, once
@@ -2946,7 +2946,7 @@ export class Run {
     const next = this.nextAct;                    // the act after this one, if there is one
     // no separate evolution pick (they're in the Legendary pick), then an Attack upgrade
     if (next) this.pickLegendary('A Legendary Treasure', `Choose a Treasure for act ${next.id}.`, () => { this.phase = 'won'; this.pickUpgrade(next, () => this.actComplete(next)); });
-    else { this.phase = 'won'; this.endRun(`${icon('trophy')} You won!`, this.stage.won || 'Your jelly is a full-grown Medusa, and the apartment is yours.', 'Play again from act 1', { parts: true }); }
+    else { this.phase = 'won'; this.endRun(`${icon('trophy')} You won!`, this.stage.won || 'Your jelly is a full-grown Medusa, and the apartment is yours.', 'Play again', { parts: true }); }
   }
 
   // Take an evolution: its effects join the run's, Health refills, and the metamorphosis plays; then: after it
@@ -3086,13 +3086,9 @@ export class Run {
       // (a name someone else has: said beside the box, which is scrolled to and picked so typing replaces it)
       if (canPost) rows.push(['Name', `<input name="player" class="jf-name" maxlength="20" placeholder="Guest" autocomplete="nickname" value="${esc(typed)}">${result?.why === 'taken' ? '<small class="jf-wrap jf-taken">That name is already in use. Type another.</small>' : ''}`]);
       const buttons = [];
-      // a run always starts over from act 1; after a death, starting again is the big button (Enter still submits)
-      const tryAgain = { label: again, go: dead || !canPost, onClick: () => {
-        // a new world's run begins again in its first act, on new land; a later act opened by its own address, there
-        if (this.wild === 1 || (this.wild && this.carry)) { const anew = () => goToWorld(WORLDS[0].id, { continue: true, fresh: true }); if (!this.pickType?.(anew)) anew(); }
-        else if (this.stage.id > 1 || this.wild) goToAct(1);
-        else if (!this.pickType?.()) { this.start(); this.resume(); }
-      } };
+      // back to the title, whose Play picks a jelly and a world; after a death it is the big button (Enter still submits).
+      // A new world's later act opened by its own address starts over there
+      const tryAgain = { label: again, go: dead || !canPost, onClick: () => { if (this.wild > 1 && !this.carry) goToAct(1); else this.onMainMenu(); } };
       if (dead) buttons.push(tryAgain);
       if (offerEasy) buttons.push({ label: 'Try Easy mode', onClick: () => { chooseEasy(true); tryAgain.onClick(); } });
       if (canPost) {
@@ -3113,7 +3109,6 @@ export class Run {
         try { card.face = this.shareFace?.(this.playerLook?.() || {}) || null; } catch {}
         shareCard(card).catch(() => {}).finally(() => { this.sharing = false; if (this.endView === 'summary') show(last); });
       } });
-      if (this.onMainMenu) buttons.push({ label: `${icon('home')} Main menu`, onClick: () => this.onMainMenu() });
       // the beta bubble: only the game's own site keeps feedback (leaderboard.js feedback)
       if (B?.web) buttons.push({ label: 'Jelly Run is still in beta! Tap to bloop us your thoughts', corner: true, onClick: () => this.showFeedback(() => show(last), entry) });
       endStyles();
@@ -3138,7 +3133,7 @@ export class Run {
     }
     // each golden award it earned gets its own reveal over that, your jelly wearing it (ui.js award)
     const say = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-    const playAs = (id) => { TYPE_PICK.start = TYPE_PICK.reveal = id; saveJelly(id); markSeen(id); };   // the pick screen then opens on it, from the end screen's Try again
+    const playAs = (id) => { TYPE_PICK.start = TYPE_PICK.reveal = id; saveJelly(id); markSeen(id); };   // the pick screen then opens on it
     const reveals = typeIds.map((id) => ({ jelly: true, name: CONTENT.jellies[id].name, need: CONTENT.jellies[id].about, mark: typeShown(id).mark, play: () => playAs(id), face: this.jellyFace?.(this.playerLook?.() || {}) }));
     this.ui.award([...reveals, ...earned.map((a) => ({ name: a.name, need: say(needText(requirement(a.key, a.id))), wear: () => this.onWear?.(a.key, a.id),
       face: this.jellyFace?.({ ...(this.playerLook?.() || {}), [a.key]: a.id }) }))]);

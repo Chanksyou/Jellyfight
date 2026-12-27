@@ -71,8 +71,7 @@ import { price, feats } from './cosmetics.js';
 import { creditsHtml } from './credits.js';
 import { navStore } from './nav-store.js';
 import { devSheetHtml, initDevPanel } from './dev-panel.js';
-import { TYPE_PICK, openTypes, savedJelly, saveJelly } from './jelly-types.js';
-import { deepShown } from './deep-end.js';
+import { TYPE_PICK, savedJelly, saveJelly } from './jelly-types.js';
 import { TypePicker } from './pick-screen.js';
 import { AttackPreview } from './attack-preview.js';
 import { picksType } from './first-run.js';
@@ -445,7 +444,7 @@ TYPE_PICK.start = savedJelly();
 const picker = new TypePicker({ calm: () => juice.calm, look: () => state.look, portrait: (id, turn) => jellyPortrait(renderer, state.look, { turn, room: LOOK.num('pick-portrait-room', 1.3) }), live: new AttackPreview(renderer, () => gfx.quality) });
 picker.mount(ui);
 // "Where will you wake?", the pick between the apartment and the new world (world-pick.js), after the jelly's. Its file and
-// pictures load only as the jelly pick opens. A new world's later act opened on purpose (?shore=1) plays that act; one
+// pictures load only as the jelly pick opens (a first-time player has none: once the title is up). A new world's later act opened on purpose (?shore=1) plays that act; one
 // reloaded after its run was over (its address has the land's own number, and nothing is carried) picks a world as the title does
 let worlds = null, worldsWait = false;
 const strayed = () => wildAct() > 1 && !run.carry && APT.seed === EXPERIMENTS[pageWorld()] && !devSession();
@@ -632,7 +631,7 @@ run.board = board;
 run.onFirstMove = () => visit.mark('move');   // the visit row's last step (visit.js)
 run.telemetryDisabled = ['story', 'stories', 'bench'].some((k) => new URLSearchParams(location.search).has(k));
 addEventListener('online', () => { void board.runLog?.flush(); });
-// the end-of-run screen's 🏠 Main menu: back to act 1's menu (a later act reloads into act 1, the new world into the apartment's)
+// the end-of-run screen's Try again and the pause menu's Main menu: back to act 1's menu (a later act reloads into act 1, the new world into the apartment's)
 run.onMainMenu = () => {
   if (run.wild) { run.keepProgress(); goToWorld(null); return; }
   if (stage.id > 1) { goToAct(1); return; }
@@ -685,8 +684,8 @@ function play() {
   inPlay();
   goFull();
 }
-// The title's Play. With jelly types switched on a returning player picks one first (pick-screen.js); a
-// first-time player never does (first-run.js): their run is Normal. Pausing mid-run and Play resumes as before.
+// The title's Play. A returning player picks a jelly type (pick-screen.js), then a world (world-pick.js); a first-time
+// player's run is Normal (first-run.js), so they pick only the world. Pausing mid-run and Play resumes as before.
 // A run kept from another visit (Continue act N) is asked about first, and only let go once the new run is really
 // in play (inPlay): a Back, a cancelled pick or a mouse lock that never came leaves it there to continue.
 let forgetOnPlay = false, freshGo = null;   // freshGo: what Start fresh begins, once the jelly and the world are picked
@@ -709,33 +708,23 @@ function startRun(fresh = false) {
     sheets.fresh.querySelector('.fresh-act').textContent = `act ${k.act}`; openSheet('fresh');
     return true;
   };
-  if (!(worldsOpen() && picksType()) && wildAct() < 2 && kept(!!JUNGLE)) return;
+  if (!worldsOpen() && wildAct() < 2 && kept(!!JUNGLE)) return;
   const choose = (id) => { TYPE_PICK.start = id; if (picksType()) saveJelly(id); if (run.resumed || run.jelly !== id || JSON.stringify(run.pressures) !== JSON.stringify(runPressures(id, { easy: easyChosen() }))) run.start(); begin(true); };   // a kept run picked up behind the title, a new type, or its Deep End changed since this run was readied: start it again
-  if (!picksType()) choose('normal');
-  else {
-    const pick = () => picker.open({ start: TYPE_PICK.start, onPlay: worldsOpen() ? wake : choose, onBack: () => {} });
-    const wake = (id) => {   // a world, then: this page's starts the run here, the other is another page that goes straight into play
-      TYPE_PICK.start = id; saveJelly(id); worldsWait = true;
-      const take = (world) => {
-        const wild = world === 'wild', go = () => ((wild ? wildAct() === 1 : !JUNGLE) ? choose(id) : goToWorld(wild ? 'jungle' : null, { continue: true, fresh: true }));
-        if (!kept(wild, go)) go();
-      };
-      loadWorlds().then((W) => { worldsWait = false; picker.close(); W.open({ onBack: pick, onPick: take }); },
-        () => { worldsWait = false; take(JUNGLE ? 'wild' : 'apartment'); });   // the screen wouldn't load: the world this page is
+  const wake = (id, onBack) => {   // a world, then: this page's starts the run here, the other is another page that goes straight into play
+    TYPE_PICK.start = id; if (picksType()) saveJelly(id);
+    worldsWait = true;
+    const take = (world) => {
+      const wild = world === 'wild', go = () => ((wild ? wildAct() === 1 : !JUNGLE) ? choose(id) : goToWorld(wild ? 'jungle' : null, { continue: true, fresh: true }));
+      if (!kept(wild, go)) go();
     };
-    if (worldsOpen()) loadWorlds().then((W) => W.preload(), () => {});
-    pick();
-  }
+    loadWorlds().then((W) => { worldsWait = false; picker.close(); W.open({ onBack, onPick: take }); },
+      () => { worldsWait = false; take(JUNGLE ? 'wild' : 'apartment'); });   // the screen wouldn't load: the world this page is
+  };
+  if (!picksType()) { if (worldsOpen()) wake('normal', () => {}); else choose('normal'); return; }   // (Back from the worlds is the title)
+  const pick = () => picker.open({ start: TYPE_PICK.start, onPlay: worldsOpen() ? (id) => wake(id, pick) : choose, onBack: () => {} });
+  if (worldsOpen()) loadWorlds().then((W) => W.preload(), () => {});
+  pick();
 }
-// the end screen's Try again: a returning player picks a type again (true: the screen took it over)
-// go: how the new run begins
-run.pickType = (go = () => { run.start(); run.resume(); }) => {
-  if (!picksType()) { TYPE_PICK.start = 'normal'; return false; }   // a first-time player's run is Normal
-  const [only, ...more] = openTypes();   // one jelly type open and no Deep End to choose: nothing to pick, so Try again goes to the Attack upgrade pick (the title's Play still shows the screen, locked types and all)
-  if (only && !more.length && !deepShown(only)) { TYPE_PICK.start = only; saveJelly(only); return false; }
-  picker.open({ start: TYPE_PICK.start, onPlay: (id) => { TYPE_PICK.start = id; saveJelly(id); go(); } });
-  return true;
-};
 function pause() {
   if (menus.open || state.mode !== 'play') return;
   mainMenu.cancelLaunch();
@@ -1995,6 +1984,7 @@ function showKept() {
   else if (k) btn.innerHTML = `Continue act ${k.act}<small>${(k.act === 1 ? APARTMENT[0] : stageOf(k.act, k.scene)).subtitle} · Level ${k.carry.mid?.now.level ?? k.carry.level}${keptScore(k)}</small>`;
 }
 showKept();
+if (!continuing && worldsOpen() && !picksType()) loadWorlds().catch(() => {});   // their Play opens it at once
 GAME.showKept = showKept;
 GAME.showAppNote = showAppNote;
 GAME.showGpuNote = showGpuNote;

@@ -9,7 +9,7 @@
 //   - the first Treasure spin and the first level-up spin each say, on a stop card over the landed machine, that the reels show chance rolls and that Luck shifts them, once per device
 //   - the minimap stays hidden until the first Treasure appears in the room, then stays
 //   - the first scheduled Treasure turns up on the floor right by the jelly (in view) and waits until it's taken
-//   - a first run is always the Normal jelly: the type pick screen is skipped (picksType)
+//   - a first run is always the Normal jelly: the type pick screen is skipped (picksType) and Play goes to the pick of a world
 //
 // Who's new: no finished run on record and no saved best score (a run that posted a score). The
 // record is written when a run ends (dried out, or the act's boss beaten), not when it starts, so
@@ -18,6 +18,7 @@
 // The dev modes (1 on 1, fight the boss) never are either, and never count as a played run.
 import { BEST_KEY } from './leaderboard.js';
 import { CONTENT } from './content.js';
+import { pageWorld } from './stages.js';
 
 export const PLAYED_KEY = 'jellyrun.played';
 export const TAUGHT_KEY = 'jellyrun.taught';   // the stops a device has closed, as ids
@@ -135,7 +136,9 @@ export class FirstRun {
 
   // the run just began: a first run's opening, four short sentences on two lines (the hint sits below the jelly), once (then playHint)
   get startHint() {
-    return this.active ? 'Midnight. You\'re a 9 cm jellyfish.<br>This apartment wants you dead. Survive until dawn.' : null;
+    if (!this.active) return null;
+    return pageWorld() ? 'Night. You\'re a 9 cm jellyfish.<br>This jungle wants you dead. Beat the one who rules it.'
+      : 'Midnight. You\'re a 9 cm jellyfish.<br>This apartment wants you dead. Survive until dawn.';
   }
 
   // what follows the opening: how it's played

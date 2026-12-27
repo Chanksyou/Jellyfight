@@ -1,6 +1,8 @@
 // Stories: "Where will you wake?" (src/world-pick.js), the pick between the apartment and the new world after the jelly
 // pick, and a new world run going on through its acts (src/stages.js WORLDS, src/run.js wildRun).
-import { G, asPlayer, fresh, ok, story, stub, toWorld } from './kit.js';
+import { G, asNewPlayer, asPlayer, dismissStop, fresh, hintShown, near, ok, step, story, stub, toWorld } from './kit.js';
+import { bus } from '../events.js';
+import { STOPS, isNewPlayer } from '../first-run.js';
 import { SAVE_KEY, WILD_KEY, forgetRun, keepRun, keepWild, keptRun, keptWild, nav, peekAction } from '../stages.js';
 import { juice } from '../juice.js';
 import { FEATS_KEY, LIGHT, PEARLS_KEY, bank, buy, lifetime, needText, opened, unlocked, unlockedAwards } from '../cosmetics.js';
@@ -43,6 +45,41 @@ story('menu/where-will-you-wake', {
     return ok(shown && covered && right === 'wild' && left === 'apartment' && held.defaultPrevented && back && here && /^\?jungle=\d+$/.test(went.join()) && then.world === 'jungle' && then.then?.continue && then.then.fresh && !then.carry,
       { shown, covered, right, left, held: held.defaultPrevented, back, here, went, then });
   }),
+});
+
+story('first-run/play-opens-the-two-worlds', {
+  about: 'A brand-new player\'s first Play shows the two worlds, with no jelly pick: Back is the title, the apartment starts their first run here, and Again, Little Light opens the jungle straight into play. Neither choice makes them any less new.',
+  setup() { fresh(); },
+  play: () => picked(async (again, went) => {
+    const W = window.worlds, { picker, mainMenu, run, GAME } = G(), back = asPlayer(false);
+    const open = async () => { W.close(); picker.close(); mainMenu.restore(); mainMenu.cancelLaunch(); mainMenu.show(); over().hidden = false; GAME.startRun(); const jellies = picker.isOpen; await toWorld(); return !jellies && !picker.isOpen && W.isOpen; };
+    try {
+      const shown = await open(); W.back.click(); const title = !W.isOpen && !picker.isOpen && mainMenu.home && !over().hidden;
+      const there = await open(); W.cards[1].el.click(); const to = went.pop(), then = state();
+      const twice = await open(); W.cards[0].el.click(); const here = !W.isOpen && over().hidden && !went.length;
+      run.start(); const first = run.firstRun.active && run.jelly === 'normal' && /apartment/.test(run.firstRun.startHint) && isNewPlayer();
+      return ok(shown && title && there && /^\?jungle=\d+$/.test(to) && then.then?.fresh && twice && here && first, { shown, title, there, to, then, twice, here, first });
+    } finally { back(); }
+  }),
+});
+
+story('wild/a-first-run-is-shown-how-to-play', {
+  about: 'A brand-new player who picks Again, Little Light gets the same guided first run in the jungle, as the Normal jelly and with no Attack upgrade pick: an opening about the jungle (not the apartment), then the stops for swimming, XP, the first Treasure (right by them), jumping and the map, which gives that Treasure\'s own seconds.',
+  jungle: true,
+  setup() { fresh(); },
+  play() {
+    const { run, teach } = G(), said = {};
+    const real = asNewPlayer(() => { run.start(); return run.firstRun.active && run.jelly === 'normal'; });
+    fresh({ elites: false, firstRun: true, stops: true, treasures: true }); run.startPicked = false;
+    step(5); const opening = hintShown(), noPick = !run.ui.open;
+    for (let i = 0; i < 60 * 100 && !said.map; i++) {
+      step(1);
+      if (i === 60 * 14) bus.emit('enemy_killed', { targetId: 9999, pos: near(0.2, 0), r: 0.02, xp: 1 });
+      if (teach.open) { const id = Object.keys(STOPS).find((k) => !run.firstRun.taught.has(k) && [].concat(STOPS[k].text(run.touch, run.stage.treasures.stay)).join(' ') === teach.card.querySelector('.teach-text').textContent); said[id || 'other'] = teach.card.querySelector('.teach-text').textContent; dismissStop(); }
+    }
+    const order = Object.keys(said).join(), gift = run.roomTreasures.some((c) => c.gift);
+    return ok(real && noPick && /This jungle wants you dead/.test(opening) && !/apartment/i.test(opening + Object.values(said)) && ['move', 'xp', 'treasure', 'jump', 'map'].every((k) => said[k]) && !said.other && gift && said.map.includes(`${run.stage.treasures.stay} s`), { real, noPick, opening, order, said, gift });
+  },
 });
 
 story('menu/each-world-keeps-its-own-run', {
@@ -106,7 +143,7 @@ story('wild/the-jungle-leads-on-to-the-bog', {
 });
 
 story('wild/a-run-is-picked-up-and-ends', {
-  about: 'A new world run is kept as it is played and comes back where it stood, on the same land. Dying ends it: nothing is kept, the apartment\'s kept run is untouched, the end screen shows its score and its Pearls, and Try again begins a new run in the jungle.',
+  about: 'A new world run is kept as it is played and comes back where it stood, on the same land. Dying ends it: nothing is kept, the apartment\'s kept run is untouched, the end screen shows its score and its Pearls, and Try again goes back to the title, on the apartment\'s page.',
   jungle: true,
   setup() { fresh(); },
   play: () => wildRun(async (run, went) => {
@@ -116,9 +153,8 @@ story('wild/a-run-is-picked-up-and-ends', {
     const back = run.t === 120 && run.level === 9 && run.health === 20 && run.owned.has('goldRing') && run.startPicked && run.wildRun;
     run.die(); const open = await until(() => run.ui.open && button(run, /Try again/)), says = run.ui.modal.innerText;
     const gone = !keptWild() && keptRun()?.act === 2;
-    button(run, /Try again/).click(); if (G().picker.isOpen) G().picker.play();
-    const anew = went.pop(), to = state();
-    return ok(kept && back && open && gone && /Score/.test(says) && /Pearls/.test(says) && !/Dev run/.test(says) && /^\?jungle=\d+$/.test(anew) && to.then?.fresh && !to.carry, { kept, back, open, gone, says: says.slice(0, 200), anew, to });
+    button(run, /Try again/).click(); const home = went.pop(), to = state();
+    return ok(kept && back && open && gone && /Score/.test(says) && /Pearls/.test(says) && !/Dev run/.test(says) && home === '' && !to.world && !to.then && !to.carry, { kept, back, open, gone, says: says.slice(0, 200), home, to });
   }),
 });
 
