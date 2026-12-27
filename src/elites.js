@@ -182,7 +182,7 @@ import { juice } from './juice.js';
 import { sfx, deepen } from './sfx.js';
 import { bus, PLAYER } from './events.js';
 import { CONTENT } from './content.js';
-import { hills, hostile, TeleMaterial, VolumeMaterial, volumeGeometry, FLOOR_SHAPES, floorShapeGeometry, floorShapeHits, blastHits, coneHits, coneVolume, laneHits, shotHits, ringHits, arcHits, ARC_IN, ARC_STEP, shotTarget, SHOT_HEIGHT } from './vfx.js';
+import { hills, hostile, safeSpot, TeleMaterial, VolumeMaterial, volumeGeometry, FLOOR_SHAPES, floorShapeGeometry, floorShapeHits, blastHits, coneHits, coneVolume, laneHits, shotHits, ringHits, arcHits, ARC_IN, ARC_STEP, shotTarget, SHOT_HEIGHT } from './vfx.js';
 import { RollWave } from './roll-wave.js';
 import { buildClock, CLOCK } from './clock-model.js';
 import { buildWhipper, buildBalloon } from './whipper-model.js';
@@ -1066,7 +1066,7 @@ export class Elites {
       pillow: new TeleMaterial(hostile('pillow')),
       shove: new TeleMaterial(LOOK.color('headphones-shove', '#f4f8ff'), 'strip'),   // a sound wave that shoves (the Headphones'): white, it doesn't hurt
       stereo: [new TeleMaterial(hostile('headphones'), 'square'), new TeleMaterial(hostile('headphones-right'), 'square')],   // the two halves' floor squares, one hostile colour each (Stereo)
-      safe: new TeleMaterial(LOOK.color('safe-spot', '#ffffff')),   // the one spot an attack spares (the Kettle's lid)
+      safe: safeSpot(),   // the one spot an attack spares (the Kettle's lid)
       hour: new TeleMaterial(hostile('clock'), 'wedge', 0.45),
     };
     this.minis = [];         // the Bull's little bulls, charging along their lanes

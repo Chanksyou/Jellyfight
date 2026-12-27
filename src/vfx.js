@@ -6,9 +6,10 @@
 //                         white). They never share a colour.
 //   projectiles           a white-hot core in a coloured glow, leaving a short glowing trail
 //                         (Fx.orb / Fx.orbTick)
-//   warnings              a flat shape on the floor (circle, wedge or strip) with a crisp bright
-//                         outline, a fill that grows until the moment it hits, and stripes
-//                         sweeping toward where it lands (TeleMaterial). Only the floor shape
+//   warnings              a flat shape on the floor (circle, wedge or strip) with a thin bright
+//                         outline, hardly any fill, a line running out to the edge until the
+//                         moment it hits, and faint stripes (TeleMaterial, --warning-* in
+//                         content/look.css). Only the floor shape
 //                         is drawn: the hex shell of the space the attack will fill
 //                         (VolumeMaterial) is still built and placed, but hidden (ADR 0004)
 //   blasts                a hit is anything of the jelly inside a sphere round where it goes off
@@ -71,18 +72,19 @@ export class TeleMaterial extends THREE.ShaderMaterial {
         uLanes: { value: 0 },  // over 0, with a wash: its straight sides are drawn too, as wide on screen at any size, and a strip has this many lanes marked in it
         uFlow: { value: shape === 'circle' ? 1 : -1 },   // stripes run in to the middle of a circle, out along a wedge or strip
         uGlow: { value: LOOK.num('warning-floor-glow', 1.45) },
+        uPlain: { value: new THREE.Vector4(LOOK.num('warning-line', 0.004), LOOK.num('warning-fill', 0.04), LOOK.num('warning-filled', 0.07), LOOK.num('warning-front', 0.45)) },   // (without a wash) how wide its outline is (m), and how strong the inside, what has filled and the filling edge are
         uCut: { value: 0 },    // over 0, on open hills: none of it is drawn where the ground is further than this (m) above or below its middle. The hit has to end there too
         ...(hills.map && { uHills: { value: hills.map }, uHillsMap: { value: new THREE.Vector2(hills.scale, hills.offset) } }),
       },
       defines: hills.map ? { HILLS: 1 } : {},
       vertexShader: /* glsl */`
         ${LOGV_PARS}
-        varying vec2 vUv;
+        varying vec2 vUv, vSize;
         #ifdef HILLS
         uniform sampler2D uHills; uniform vec2 uHillsMap; varying vec3 vOn;
         #endif
         void main() {
-          vUv = uv;
+          vUv = uv; vSize = vec2(length(modelMatrix[0].xyz), length(modelMatrix[2].xyz));   // how big it is laid (m), so its outline is as thin on a big one as on a small one
           vec4 at = modelViewMatrix * vec4(position, 1.0);
           #ifdef HILLS
           vec4 w = modelMatrix * vec4(position, 1.0); vOn = vec3(w.xz * uHillsMap.x + uHillsMap.y, modelMatrix[3].y);
@@ -95,8 +97,10 @@ export class TeleMaterial extends THREE.ShaderMaterial {
         }`,
       fragmentShader: /* glsl */`
         ${LOGF_PARS}
-        uniform vec3 uColor; uniform float uProgress, uTime, uShape, uHalf, uOpacity, uFlow, uGlow, uWash, uRing, uLanes, uCut;
-        varying vec2 vUv;
+        uniform vec3 uColor; uniform float uProgress, uTime, uShape, uHalf, uOpacity, uFlow, uGlow, uWash, uRing, uLanes, uCut; uniform vec4 uPlain;
+        varying vec2 vUv, vSize;
+        // a line along an edge that is d metres away: uPlain.x wide, never thinner than two pixels
+        float thinLine(float d) { float px = max(1e-6, fwidth(d)); return 1.0 - smoothstep(0.0, px, d - max(uPlain.x, 2.0 * px)); }
         #ifdef HILLS
         uniform sampler2D uHills; varying vec3 vOn;
         #endif
@@ -105,19 +109,23 @@ export class TeleMaterial extends THREE.ShaderMaterial {
           #ifdef HILLS
           if (uCut > 0.0 && abs(texture2D(uHills, vOn.xy).r - vOn.z) > uCut) discard;
           #endif
-          float r, edge, inner = 0.0;
+          float r, edge, inner = 0.0, rim;   // edge: the outline a wash is drawn with. rim: the plain one
           if (uShape > 5.5) {
             r = vUv.x; float aa = fwidth(vUv.y);              // its outline is as wide all the way round, however near its middle the edge comes
             edge = (1.0 - smoothstep(${PLATE_EDGE}, ${PLATE_EDGE} + aa * 1.5, vUv.y)) * smoothstep(-0.5 * aa, 0.5 * aa, vUv.y);
+            rim = thinLine(vUv.y);
           } else if (uShape < 1.5) {
             vec2 p = vUv * 2.0 - 1.0;
             r = length(p);
+            rim = thinLine((0.996 - r) * vSize.x);   // (a circle's mesh has flat sides: just inside them)
+            if (uShape > 0.1 && uShape < 0.5) rim = max(rim, thinLine((r - ${ARC_IN}) * vSize.x));
             float aa = fwidth(r) * 1.5;
             if (uShape > 0.1 && uShape < 0.5) { inner = 1.0 - smoothstep(0.02, 0.02 + aa, r - ${ARC_IN}); r = (r - ${ARC_IN}) / ${(1 - ARC_IN).toFixed(2)}; }   // a ring with a safe middle: it fills from there out
             edge = smoothstep(0.86 - aa, 0.93, r) * (1.0 - smoothstep(0.97, 1.0 + aa, r));
             if (uShape > 0.5) {                              // the wedge's two straight sides
               float a = abs(atan(p.y, p.x)), side = (uHalf - a) * r;
               edge = max(edge * step(a, uHalf), (1.0 - smoothstep(0.0, 0.035, side)) * step(0.06, r));
+              rim = max(rim, thinLine(side * vSize.x));
             }
           } else if (uShape > 2.5) {
             vec2 p = vUv * 2.0 - 1.0;
@@ -128,20 +136,23 @@ export class TeleMaterial extends THREE.ShaderMaterial {
               r = min(max(q.x, q.y / 0.25), max(q.x / 0.25, q.y));
             }
             edge = smoothstep(0.86, 0.94, r);
+            vec2 q = abs(p), x = abs(vec2(p.x + p.y, p.y - p.x) * 0.70710678);
+            rim = thinLine(uShape < 3.5 ? min((1.0 - q.x) * vSize.x, (1.0 - q.y) * vSize.y) : vSize.x * (uShape < 4.5 ? (1.0 - r) * 0.5 : max(min(1.0 - x.x, 0.25 - x.y), min(1.0 - x.y, 0.25 - x.x))));
           } else {
             r = 1.0 - vUv.y;                                  // a strip plane's uv.y runs from its far end (0) to the start (1)
             float sx = min(vUv.x, 1.0 - vUv.x);
             edge = max(1.0 - smoothstep(0.0, 0.12, sx), smoothstep(0.96, 1.0, r));
+            rim = thinLine(min(sx * vSize.x, vUv.y * vSize.y));
           }
           edge = max(edge, inner);
           float filled = step(r, uProgress);
           float front = smoothstep(0.08, 0.0, abs(r - uProgress)) * step(0.01, uProgress);   // the bright leading edge of the fill
           float stripes = smoothstep(0.55, 1.0, sin((r * 14.0 + uFlow * uTime * 5.0) * 3.14159)) * (1.0 - filled);
-          float a = edge * 0.95 + filled * 0.5 + front * 0.9 + stripes * 0.4 + 0.14;
-          vec3 col = uColor * (1.0 + edge * 0.6 + front * 0.6) + vec3(front * 0.25);   // over-bright edges bloom on desktop
+          float a = max(rim * 0.95, uPlain.y + filled * uPlain.z + smoothstep(0.4, 0.9, front) * uPlain.w + stripes * uPlain.z * 0.5), shown = sqrt(max(0.0, uOpacity));   // (sqrt: one kept quiet, many at once, still has an outline to read)
+          vec3 col = uColor * (1.0 + rim * 0.6);   // an over-bright outline blooms on desktop
           if (uWash > 0.0) {
             float line = smoothstep(0.03, 0.0, abs(r - uProgress)) * step(0.01, uProgress);
-            a = uWash + max(max(inner, edge * smoothstep(0.97 - uRing, 1.0 - uRing, r)), line * 0.35);
+            a = uWash + max(uLanes > 0.0 ? rim : max(inner, edge * smoothstep(0.97 - uRing, 1.0 - uRing, r)), line * 0.35);
             if (uLanes > 0.0 && uShape > 0.6 && uShape < 2.5) {
               float by, one, thin = 0.0;
               if (uShape < 1.5) { vec2 q = vUv * 2.0 - 1.0; by = (uHalf - abs(atan(q.y, q.x))) * r; one = fwidth(by); thin = step(1.0, r); }
@@ -149,9 +160,9 @@ export class TeleMaterial extends THREE.ShaderMaterial {
               a = max(a, max(thin, 1.0 - smoothstep(2.0, 4.0, by / max(1e-5, one))));
             }
             if (uLanes > 0.0) a += uWash * 0.8 * step(r, uProgress);   // (and what has filled is a little stronger)
-            col = uColor;
+            col = uColor; shown = uOpacity;
           }
-          float al = clamp(a, 0.0, 1.0) * uOpacity;
+          float al = clamp(a, 0.0, 1.0) * shown;
           gl_FragColor = vec4(col * al * uGlow, al);   // premultiplied and boosted: lights up a dark stove, still covers a pale floor
         }`,
       transparent: true,
@@ -172,9 +183,12 @@ export class TeleMaterial extends THREE.ShaderMaterial {
   set opacity(v) { if (this.uniforms) this.uniforms.uOpacity.value = v; }
   get progress() { return this.uniforms.uProgress.value; }
   set progress(v) { this.uniforms.uProgress.value = v; }
-  clone() { const m = new TeleMaterial(this.uniforms.uColor.value, this.shape, this.uniforms.uHalf.value); m.opacity = this.opacity; for (const k of ['uWash', 'uRing', 'uGlow', 'uCut']) m.uniforms[k].value = this.uniforms[k].value; return m; }
+  clone() { const m = new TeleMaterial(this.uniforms.uColor.value, this.shape, this.uniforms.uHalf.value); m.opacity = this.opacity; for (const k of ['uWash', 'uRing', 'uGlow', 'uCut', 'uPlain']) m.uniforms[k].value = this.uniforms[k].value; return m; }
   onBeforeRender() { this.uniforms.uTime.value = performance.now() / 1000; }
 }
+
+// The spot an attack spares: white, and filled in strongly, so it reads "go here" beside a Warning
+export function safeSpot(shape) { const m = new TeleMaterial(LOOK.color('safe-spot', '#ffffff'), shape); m.uniforms.uPlain.value.set(0.004, 0.14, 0.5, 0.45); return m; }
 
 // ------------------------------------------------------------------ warning volumes
 // The space an attack will fill, drawn over its floor Warning as a faint hex shell in the same
