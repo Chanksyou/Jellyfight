@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1295 rewords about 37 Treasures to match what they already do; no effect or number changes. Texts say "enemies" where Elites and the Boss are hit too (Guitar Pick, TV Remote, Marble, Pop Rocks and ten more) and name who is left out where they aren't (Cat Toy Mouse, Ice Cube, Glow-in-the-Dark Star, Pocket Vacuum, Snail Shell, Lego Brick). Reading Glasses, Toy Telescope, Rolling Pin and Step Stool say their bonus is for hits only, not Burn or Poison. Gold Ring, Damp Sponge, Piggy Bank, Spare Change, Humidifier, Cheese Wedge, Espresso Cup, Cassette Tape, Twin Cherries, Rabbit's Foot, Snooze Button, Jelly Mould, Notebook and Black Cat each gain the half sentence they were missing.
+
 v1294 makes every plain attack Warning, in both worlds, a thin outline with a nearly clear inside: the floor shows through it, and the line running out to the edge still says when it hits. Shapes, sizes, timing and hits are the same, and the white safe spots stay filled in.
 
 v1293 makes the Farbell, the Morrowstrand's Boss, three times as big in the first two stages of its fight. It was the jelly's own size and mostly across the arena, so on a phone it was half as tall as the jelly on screen; now it stands well over it. What you hit grew with it, and in the line it walks with it never stands next to the gap. Among the pale ones it is still their size, and once its reflection stands up it is as it was. Its Health, attacks and Warnings are the same. The size is `look big` in `content/bosses.kdl`. Also fixes a miss in Cotton Ball's shockwave: a Millipede leaning on something it rolled into counts as on the ground.
