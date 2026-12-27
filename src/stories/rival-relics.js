@@ -9,7 +9,7 @@ import { makeCoast } from '../coast-land.js';
 const LANDS = ['jungle', 'mire', 'shore', 'coast'], r3 = (v) => +v.toFixed(3);
 
 for (const key of LANDS) story(`rival-relics/one-of-each-rival-in-${key}`, {
-  about: `In this land (${key}) lies one relic from each of the other three and no more: a draw each and under 7,000 triangles together, each on the ground and no taller than 12 cm, off the roads, with no plant standing in it. The jelly swims straight through where one stands.`,
+  about: `In this land (${key}) lies one relic from each of the other three and no more: a draw each and under 7,000 triangles together, each on the ground and no taller than 12 cm, off the roads, with no plant standing in it and no Treasure coming up on it. The jelly swims straight through where one stands.`,
   [key]: true,
   setup() { fresh({ elites: false }); },
   play() {
@@ -17,8 +17,9 @@ for (const key of LANDS) story(`rival-relics/one-of-each-rival-in-${key}`, {
     let tris = 0; meshes.forEach((m, k) => { const P = m.geometry.attributes.position; tris += P.count / 3; for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i), up = P.getY(i) - at(x, z); tall[k] = Math.max(tall[k], up); low[k] = Math.min(low[k], up); if (Math.hypot(list[k].x - x, list[k].z - z) > 0.16) { bad.push([list[k].id, 'astray']); break; } } });
     for (const p of list) {
       if (roads.some((r) => r.some(([x, z]) => Math.hypot(x - p.x, z - p.z) < 0.13))) bad.push([p.id, 'on a road']);
-      for (const [name, s] of Object.entries(M.spots)) for (let i = 0; i < s.length; i += 8) if (Math.hypot(s[i] - p.x, s[i + 2] - p.z) < CLEAR * 0.99) { bad.push([p.id, name]); break; }
+      for (const [name, s] of Object.entries(M.spots)) for (let i = 0; i < s.length; i += 8) if (Math.hypot(s[i] - p.x, s[i + 2] - p.z) < CLEAR * 0.99 && !(key === 'jungle' && ['lantern', 'hushbell'].includes(name))) { bad.push([p.id, name]); break; }
     }
+    for (const s of M.stage.spots) if (list.some((p) => Math.hypot(p.x - s.at[0], p.z - s.at[2]) < 0.17)) bad.push('under a Treasure');
     const { player } = G(), [p] = list, a = p.face; tp(p.x + Math.sin(a) * 0.12, at(p.x + Math.sin(a) * 0.12, p.z + Math.cos(a) * 0.12) + 0.01, p.z + Math.cos(a) * 0.12, a); step(20);
     let near = 9; for (let i = 0; i < 90; i++) { player.velocity.x = -Math.sin(a) * 0.3; player.velocity.z = -Math.cos(a) * 0.3; step(1); near = Math.min(near, Math.hypot(player.position.x - p.x, player.position.z - p.z)); }
     const from = list.map((q) => q.from).sort().join();

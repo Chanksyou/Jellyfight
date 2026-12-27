@@ -158,30 +158,31 @@ export const RELICS = [
   } },
 ];
 
-// Where three may stand: one by each road, a little way off it, on level ground. taken(x, z, r): something is there; dry(x, z): no water ever is
+// Where three may stand: one by each road if it can be, a little way off it, on level ground. taken(x, z, r): something is there; dry(x, z): no water ever is
 export function placesFor({ at, roads, taken, dry, seed }) {
   const random = rng(seed + 909), near = (x, z, d) => roads.some((r) => r.some(([a, b]) => hypot(a - x, b - z) < d)), out = [];
-  for (const road of roads.slice(0, 3)) {
+  const by = (road, apart) => {
     let best = null;
     for (let i = 2; i < road.length - 2; i++) for (const off of OFF) for (const side of [-1, 1]) {
       const [a, b] = road[i], [p, q] = road[i - 2], [u, v] = road[i + 2], l = hypot(u - p, v - q) || 1, x = a - (v - q) / l * off * side, z = b + (u - p) / l * off * side, far = hypot(x, z), y = at(x, z); let uneven = 0.02 * random();
       if (far < NEAR || far > FAR || max(Math.abs(x), Math.abs(z)) > PLAY - 0.25) continue;
       for (let k = 0; k < 8; k++) for (const r of [ROOM, ROOM * 2]) uneven = max(uneven, Math.abs(at(x + cos(k * TAU / 8) * r, z + sin(k * TAU / 8) * r) - y) * (r > ROOM ? 0.5 : 1));
-      if ((best && uneven >= best.uneven) || near(x, z, 0.14) || taken(x, z, ROOM) || out.some((o) => hypot(o.x - x, o.z - z) < 0.8) || !dry(x, z) || !dry(x + ROOM, z) || !dry(x - ROOM, z) || !dry(x, z + ROOM) || !dry(x, z - ROOM)) continue;
+      if ((best && uneven >= best.uneven) || near(x, z, 0.14) || taken(x, z, ROOM) || out.some((o) => hypot(o.x - x, o.z - z) < apart) || !dry(x, z) || !dry(x + ROOM, z) || !dry(x - ROOM, z) || !dry(x, z + ROOM) || !dry(x, z - ROOM)) continue;
       best = { x, z, uneven, off, face: Math.atan2(a - x, b - z) };      // (it faces the road, `off` m away)
     }
     if (best) out.push(best);
-  }
+  };
+  const three = roads.slice(0, 3); for (const apart of [0.8, 0.8, 0.45]) for (const road of three) if (out.length < 3) by(road, apart);      // (a road with no room for one: another has two, closer together if they must)
   return out;
 }
 
-// Build a land's three. spots: its plants, eight numbers each (jungle-plants.js `grow`), of which none is left standing in one. sky: the land's own shader pieces, with `hazeOf` in them.
-// Gives back where each is, `settle` (once a frame, for a land whose ground can go), and `shade`, which draws their shade on the ground's picture (green, added)
-export function layRelics({ here, root, uniforms, spots, at, roads, taken, dry, seed, sky }) {
+// Build a land's three. spots: its plants, eight numbers each (jungle-plants.js `grow`), of which none is left standing in one (but the kinds in `keep`). sky: the land's own shader pieces, with `hazeOf` in them.
+// Gives back where each is, `settle` (once a frame, for a land whose ground can go), `apart` (the Treasure spots that aren't on one), and `shade`, which draws their shade on the ground's picture (green, added)
+export function layRelics({ here, root, uniforms, spots, keep = [], at, roads, taken, dry, seed, sky }) {
   const P = { ...palette(), foot: lit('relic-foot-jungle', '#3d4a35') }, random = rng(seed + 1212), places = placesFor({ at, roads, taken, dry, seed });
   const mine = RELICS.filter((r) => r.in === here).map((r) => [random(), r]).sort((a, b) => a[0] - b[0]).map(([, r]) => r), list = places.map((p, i) => ({ id: mine[i].id, from: mine[i].from, ...p, y: at(p.x, p.z) }));
   const hides = (p, x, z) => { const a = sin(p.face), b = cos(p.face), k = max(0, min(p.off, (x - p.x) * a + (z - p.z) * b)); return hypot(p.x + a * k - x, p.z + b * k - z) < CLEAR; };      // (round it, and between it and the road)
-  for (const [name, s] of Object.entries(spots)) { const left = []; for (let i = 0; i < s.length; i += 8) if (!list.some((p) => hides(p, s[i], s[i + 2]))) for (let k = 0; k < 8; k++) left.push(s[i + k]); if (left.length < s.length) spots[name] = Float32Array.from(left); }
+  for (const [name, s] of Object.entries(spots)) { if (keep.includes(name)) continue; const left = []; for (let i = 0; i < s.length; i += 8) if (!list.some((p) => hides(p, s[i], s[i + 2]))) for (let k = 0; k < 8; k++) left.push(s[i + k]); if (left.length < s.length) spots[name] = Float32Array.from(left); }
   const shapes = list.map((p, i) => {
     const g = mergeGeometries(mine[i].build(P, random)).translate(0, -(mine[i].sunk || 0), 0), { position: Q, normal: M } = g.attributes, c = cos(p.face), s = sin(p.face), foot = new Float32Array(Q.count); g.deleteAttribute('uv');
     for (let k = 0; k < Q.count; k++) {      // turned to the road, and what is low lies on the ground as it goes
@@ -213,5 +214,6 @@ export function layRelics({ here, root, uniforms, spots, at, roads, taken, dry, 
   const meshes = shapes.map((g, i) => { const m = new THREE.Mesh(g, material); m.name = `rival relic: ${list[i].id}`; m.userData.noCollide = m.userData.noCameraFade = true; root.add(m); return m; });
   // (the Farbell's sea takes the coast's hills down flat: what stood on them is gone while they are)
   const settle = () => { for (let i = 0; i < meshes.length; i++) meshes[i].visible = Math.abs(at(list[i].x, list[i].z) - list[i].y) < 0.01; };
-  return { list, meshes, settle, shade(q, px, m) { for (const p of list) { const x = px(p.x), y = px(p.z), r = 0.075 * m, g = q.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, '#009000'); g.addColorStop(1, '#000'); q.fillStyle = g; q.fillRect(x - r, y - r, r * 2, r * 2); } } };
+  const near = (x, z, r) => list.some((p) => hypot(p.x - x, p.z - z) < r);
+  return { list, meshes, settle, near, apart: (treasures) => treasures.filter(({ at: [x, , z] }) => !near(x, z, 0.17)), shade(q, px, m) { for (const p of list) { const x = px(p.x), y = px(p.z), r = 0.075 * m, g = q.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, '#009000'); g.addColorStop(1, '#000'); q.fillStyle = g; q.fillRect(x - r, y - r, r * 2, r * 2); } } };
 }
