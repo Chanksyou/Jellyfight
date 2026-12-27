@@ -1,5 +1,5 @@
 // The Farbell: the Boss of the Morrowstrand (?coast=1). The first soldier the Elderbell ever made: it got as far as the sea, never went back, took the sea for its own, and lets nobody go home.
-// It is the jelly's own size, with the jelly's own moves, and what it does is farbell-attacks.js; its last stage and its end farbell-last.js; its body and the past selves farbell-model.js; the
+// It has the jelly's own moves and stands well over it (`look big`), till its reflection gets up and it is the jelly's own size again. What it does is farbell-attacks.js; its last stage and its end farbell-last.js; its body and the past selves farbell-model.js; the
 // arena and how it comes farbell-tide.js; the standing sea farbell-sea.js; its sounds farbell-sound.js; its numbers content/bosses.kdl.
 //
 //   part 1   the duel. Between attacks it is the jelly in a mirror: across the Well from it, step for step, and off the ground when it is. It can't help that: jump over the Well and it
@@ -43,7 +43,7 @@ export class Farbell {
   }
   get position() { return this.pos; }
   center(out = new THREE.Vector3()) { return out.copy(this.pos); }
-  get stompTop() { return this.pos.y + this.r; }
+  get stompTop() { return this.part < 3 ? min(this.pos.y + this.r, this.at.y + 0.14) : this.pos.y + this.r; }      // (its knees, while it stands over the jelly: a plain jump reaches them)
   get at() { return this.model.at; }
   get changing() { return this.state === 'call' || this.state === 'stands'; }
   get away() { return this.part < 3 && this.at.y > this.y0 + 0.45; }      // up out of sight: nothing finds it
@@ -58,7 +58,7 @@ export class Farbell {
     if (this.immune) return; const S = this.def.skills, H = this.maxHp;
     if (this.state === 'swallow') { if (this.inside_ && this.within(S.swallow.touch)) this.outcome('struck'); return; }      // (in there water stops a Shot: it has to be reached)
     if (this.state === 'among' && this.A.mixed && (feedback.tick || feedback.dot)) return;      // (in the crowd it has to be found: no Burn or Poison points it out)
-    amount *= this.soft; this.hp -= amount; this.model.flash = max(this.model.flash, amount >= 8 ? 1 : 0.6); this.fx.number(_a.copy(this.pos).setY(this.pos.y + 0.07), amount, color, this.soft > 1.2 ? 19 : 16, feedback);
+    amount *= this.soft; this.hp -= amount; this.model.flash = max(this.model.flash, amount >= 8 ? 1 : 0.6); this.fx.number(_a.copy(this.pos).setY(this.pos.y + this.r + 0.025), amount, color, this.soft > 1.2 ? 19 : 16, feedback);
     if (this.hurtT <= 0 && amount >= 8) { this.hurtT = 0.7; this.say(this.part > 2 && this.onHeart ? 'heart' : 'hurt', this.pos); this.model.wince?.(_dir.subVectors(this.pos, this.P).setY(0).normalize()); }
     if (this.part === 1 && this.hp <= H * S.call.at) { this.hp = max(this.hp, H * S.call.at * 0.96); this.go('call'); }
     else if (this.part === 2 && this.hp <= H * S.stands.at) { this.hp = max(this.hp, H * S.stands.at * 0.93); this.go('stands'); }
@@ -113,7 +113,7 @@ export class Farbell {
   // ---------------------------------------------------------------- the fight
   update(dt, player) {
     const P = player.position, M = this.model, W = M.want; this.dt = dt; this.t += dt; if (this.tide.t < this.tide.long + 1) this.tide.at(min(this.tide.long + 1, this.tide.t + dt)); this.was = this.st; this.st += dt; this.hurtT -= dt; this.P = P; this.player = player; this.body ||= { radius: player.cfg.radius, height: player.cfg.height };
-    this.floats = P.y - this.y0; Object.assign(W, { lean: 0, low: 0, spread: 0, gather: 0, lids: 1, stun: 0, pale: 0, dim: 0, look: P, rage: this.dead ? 0 : clamp((1 - this.hp / this.maxHp) / 0.7) }); M.ribs = 0; M.likeness.size += (this.def.skills.look.size - M.likeness.size) * (1 - exp(-3 * dt)); this.open = this.brakes = this.onHeart = false; this.pull = 0;
+    this.floats = P.y - this.y0; Object.assign(W, { lean: 0, low: 0, spread: 0, gather: 0, lids: 1, stun: 0, pale: 0, dim: 0, big: this.part < 3 && !this.dead ? this.def.skills.look.big : 1, look: P, rage: this.dead ? 0 : clamp((1 - this.hp / this.maxHp) / 0.7) }); M.ribs = 0; M.likeness.size += (this.def.skills.look.size - M.likeness.size) * (1 - exp(-3 * dt)); this.open = this.brakes = this.onHeart = false; this.pull = 0;
     Object.assign(this.to3, REST3); if (!this.dead && this.crossing(P)) this.go('meet');
     this[this.state](dt, P); W.rage *= 1 - W.pale; this.flying(dt); this.waves.update(dt, P, this.body, this.caught, this.passing); this.strikesOn(dt, P); this.stand(dt, P); M.update(dt); this.selves.update(dt); if (this.part > 2 || this.state === 'stands') this.bell(dt); this.nearest(P); this.look(dt); this.walls(dt);
     if (!this.dead || this.st < 1.6) bus.emit('boss_health', { name: this.dead && this.st > 1.2 ? null : this.B.name, hp: max(0, this.hp), maxHp: this.maxHp, shielded: this.changing && !this.dead, shieldText: 'CHANGING' });
@@ -167,7 +167,7 @@ export class Farbell {
   }
   meet(dt, P) {
     const S = this.def.skills.meet, A = this.A, M = this.model, t = this.st; if (this.was === 0) { this.met = this.t; A.x = this.at.x; A.z = this.at.z; A.y = this.at.y; this.say('leap'); const l = hypot(A.x - P.x, A.z - P.z) || 1; A.nx = (A.x - P.x) / l; A.nz = (A.z - P.z) / l; }
-    if (t < S.leaps) { const k = t / S.leaps, X = P.x + A.nx * 0.075, Z = P.z + A.nz * 0.075; this.at.set(A.x + (X - A.x) * k, max(this.y0, A.y + (P.y - A.y) * k + 0.05 * sin(PI * k)), A.z + (Z - A.z) * k); M.air = true; M.want.lean = 0.7 * k; this.square(dt, P, 20); return; }
+    if (t < S.leaps) { const k = t / S.leaps, by = 0.075 * this.def.skills.look.big, X = P.x + A.nx * by, Z = P.z + A.nz * by; this.at.set(A.x + (X - A.x) * k, max(this.y0, A.y + (P.y - A.y) * k + 0.05 * sin(PI * k)), A.z + (Z - A.z) * k); M.air = true; M.want.lean = 0.7 * k; this.square(dt, P, 20); return; }
     if (this.now(S.leaps)) { this.thud(this.at.x, this.at.z, 1.3); this.fx.impact(_a.copy(this.at).setY(this.at.y + 0.05), LOOK.color('farbell-ivory', '#fff1d6'), 0.09, 26); this.say('stun'); juice.feel('impact-big'); this.shake('meet', 0.3); bus.emit('coast_farbell_met', {}); }
     this.lie(dt, t - S.leaps, S.stun);
   }
@@ -208,9 +208,9 @@ export class Farbell {
     if (this.pull) { _push.x -= P.x / d * this.pull; _push.z -= P.z / d * this.pull; } const l = _push.length(); if (l > 1.6) _push.multiplyScalar(1.6 / l); return _push;
   }
   within(d) { return this.P.distanceTo(this.heart(_c)) < d; }
-  // what the jelly's attacks aim at: the soldier; in the last part whatever of the standing sea is nearest, its heart when that hangs low
+  // what the jelly's attacks aim at: the soldier, its bell and its legs (what rolls or lies on the floor under it hits it too); in the last part whatever of the standing sea is nearest, its heart when that hangs low
   nearest(P) {
-    if (this.dead) { this.pos.set(0, -50, 0); return; } if (this.part < 3) { const { p, r } = this.model.points[0]; this.r = r || 0.055; if (r) this.pos.copy(p); else this.pos.copy(this.at).setY(this.at.y + 0.06); return; }
+    if (this.dead) { this.pos.set(0, -50, 0); return; } if (this.part < 3) { const { p, r } = this.model.points[0]; this.r = r || 0.055; if (r) this.pos.copy(p).y = min(p.y, this.at.y + r * 1.1); else this.pos.copy(this.at).setY(this.at.y + 0.06); return; }
     let best = 1e9; const put = (x, y, z, r, heart) => { const d = hypot(x - P.x, (y - P.y - 0.04) * 0.7, z - P.z) - r; if (d < best) { best = d; this.pos.set(x, y, z); this.r = r; this.onHeart = heart; } };
     const low = this.S3.low > 0.5 || this.state === 'swallow'; this.heart(_c); if (low) put(_c.x, _c.y, _c.z, 0.1, true); else { for (const f of this.sea.feet) for (const k of [0, 0.35]) put(this.sea.uniforms.uAt.value.x + f.x * (1 - 0.3 * k), this.y0 + 0.06 + 0.6 * k, this.sea.uniforms.uAt.value.z + f.z * (1 - 0.3 * k), 0.06, false); put(0, this.y0 + 0.12, 0, 0.18, false); }
   }

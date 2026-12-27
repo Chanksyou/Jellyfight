@@ -351,8 +351,8 @@ boss "farbell" name="The Farbell" icon="🔔" hp=52500 contact=0 test=#true tip=
     soft    stun=0.6 brake=0.3 heart=0.5
     // what it throws takes after the jelly's own Element: Fire's hits bite `bites` times more, `apart` s apart; Ice's slow it by `slow` for `chill` s
     throws  bites=3 apart=0.6 bite=1 chill=1.4 slow=0.35
-    // its likeness in the wet sand is this many times its size
-    look    size=8
+    // its likeness in the wet sand is this many times its size. In the first two parts it stands `big` times as big as it is at the end, as the heart of the sea and among the pale ones
+    look    size=8 big=3
     // the eye: in the duel and among the others, under the bell (when it rears, `rears` m higher), and in the Swallow (as camera.js `fight`)
     duel    distance=1.1 pitch=0.42 ahead=0.5 rise=0.08 wide=6
     under   distance=1.5 pitch=0.13 ahead=1.0 up=0.45 rears=0.42 rise=0.7 wide=13
