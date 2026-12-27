@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1299 calms the jungle's foliage in the rain: leaves no longer jerk down under every drop, they nod slowly and only a little, and the wind's gusts are half as strong on them while it rains.
+
 v1298 adds twelve small relics to Again, Little Light: in each land one thing from each of the other three, lost there when that land's ruler tried to take it. The jungle strangles what it is sent, the bog rots it, the shore salts it and the coast half buries it. They are scenery, a little way off the roads.
 
 v1297 fixes eleven Treasure bugs. Camera Flash keeps its charge until an attack with a bug within 30 cm, so a long Range no longer wastes it, and its text says so. Fish Food and Store Coupon are no longer offered in the last act, where they could never pay. With Pot Lid, Snooze Button and Dead Man's Hoard now bring back half your Shield too, so the next touch doesn't kill. Second Wind keeps its full 5 s of Move speed with Moon Jelly. Twin Cherries can add its extra copy to Treasures won in a Gamble. Overclocked Hoard also shortens the cooldowns of Whale Bath Toy, Doorstop, Disco Ball, Chore List and Bioluminescent Wake. On Easy, Newton's Cradle chains and Flashpoint bursts double their damage once, not again on every pass. Hand Cream waits until Bleed, acid and sour water have stopped for 4 s too. Two Fly Swatters both land, on different bugs when they can. Cat Toy Mouse sets off every 5 s, as its text says. Rubber Duck's 25 cm counts height, so bugs far overhead are left alone.
