@@ -33,7 +33,7 @@ The text states what the code does: never change a number to fit a sentence, and
    A stat that only holds somewhere can trail instead: `+40% Attack damage in the air.`
    **After the colon comes a verb, never a bare noun.** Something that appears reads `summons a little jelly for 8 s` (a helper or ghost), `drops a dust bunny for 6 s` (a pickup, brick or XP droplets), `leaves a 25 cm ice puddle for 5 s` (an area or marker), `fires 3 Light Beams` (more shots). "Every 8 s: a little jelly for 8 s." reads as missing words.
    A sentence with no trigger is always on: `Bubbles curve toward the nearest bug.`
-2. **Stat changes use the stat's own name (GLOSSARY.md), sign first.** `+40% Attack damage`, `+1 mid-air jump`, `+3 Luck per Treasure found`.
+2. **Stat changes use the stat's own name (GLOSSARY.md), sign first.** `+40% Attack damage`, `+1 mid-air jump`, `+3 Luck per Treasure opened`.
    Not "attacks fire 15% faster" (that is `+15% Fire rate`) or "reach 30% less far" (`-30% Range`).
    Several stats: commas, then `and` before the last.
    A stat that scales reads `+N Stat per <thing>`, never "for each" or "Each <thing>: +N".
@@ -41,7 +41,7 @@ The text states what the code does: never change a number to fit a sentence, and
 3. **Damage has three forms, and one verb.**
    - Its own damage, from the Attack damage stat: `hits bugs within 12 cm for 2x Attack damage`. Always `Nx`, below 1 too (`0.5x Attack damage`); never a bare "2x damage", "hard", "stronger" or no number at all.
    - A copy or share of the hit that caused it: `for 60% of the hit`.
-   - A change to damage: on your side `+30% damage to bugs within 14 cm`, `Crits do 2x damage`; on a bug you changed `Marked bugs take 30% more damage` (always `N% more`, never "takes 2x").
+   - A change to damage: on your side `+30% damage to enemies within 14 cm`, starting `Hits do` when Burn, Poison and other damage over time don't get it, `Crits do 2x damage`; on a bug you changed `Marked bugs take 30% more damage` (always `N% more`, never "takes 2x").
    The verb is `hits` and `do`: not "stings", "hurts", "burns", "cuts", "slams", "strikes" or "deals". `sting` belongs to the Tentacle jelly's lash, `Burns` (capital) only sets the Burn status, `zaps` only for lightning, and `Blasts` only for a Blast.
 4. **Where reads `within N cm`.** Never "nearby", "near", "around you" or "close". A wider or bigger level changes the number.
    A thing with a size on the floor reads `a 25 cm ice puddle`, `a 5 cm Poison cloud`.
@@ -50,9 +50,11 @@ The text states what the code does: never change a number to fit a sentence, and
 6. **Limits come last in their sentence.** A cooldown reads `4 s cooldown.` as its own sentence. A cap reads `, up to +45%.` for a stat, `, up to 5 stacks.` for a status and `, up to 5 at once.` for things on the floor. Give a stacking boost's total, not its stack count. A floor reads `, never under 0.5.`
 7. **Costs come after the effect, as their own sentence.** `+50% Attack damage. You take 25% more damage.` · `... -15% max Health.`
 8. **Who it leaves out comes last, as its own short sentence.** `Not Elites or the Boss.` · `Not the Boss.` · `Elites too.`
-   An effect that hits bugs, Elites and the Boss says `enemies` (GLOSSARY) and needs no sentence. Where it names them, it is always `Elites and the Boss`: never "Bosses", "the boss" or "everything".
+   An effect that hits bugs, Elites and the Boss says `enemies` (GLOSSARY) and needs no sentence.
+   When it hits all of them but only shoves, throws up or Stuns bugs, say both: `hits enemies within 26 cm for 3.6x Attack damage and shoves bugs`.
+   Where it names them, it is always `Elites and the Boss`: never "Bosses", "the boss" or "everything".
 9. **One spelling per unit.** `s`, `cm`, `m`; `2x`, `3x` for multipliers (never "double", "twice", "half", "three times", "seconds").
-   Comparisons read `2x as far`, `50% wider`, `20% slower`. A changed rule names the old value: `4 cards, not 3`.
+   Comparisons read `2x as far`, `50% wider`, `20% slower`. A changed rule names the old value: `Dodge can reach 80%, not 60%`; one that another Treasure can change too reads as a difference: `1 more card`.
    An amount over time reads `a second`. Chances read `1 in N`, except the Crit chance stat, which is `+5% Crit chance`.
 10. **One word per thing.**
     - `bug` for ordinary fighters, `enemy` only where bugs, Elites and the Boss are all hit; `kill` and `dies`, never "clear", "finish off" or "falls".

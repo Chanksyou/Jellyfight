@@ -1,0 +1,3 @@
+Short: Treasure texts say exactly what each one hits and does.
+
+rewords about 35 Treasures to match what they already do; no effect or number changes. Texts say "enemies" where Elites and the Boss are hit too (Guitar Pick, TV Remote, Marble and ten more) and name who is left out where they aren't (Cat Toy Mouse, Ice Cube, Glow-in-the-Dark Star, Pocket Vacuum, Snail Shell, Lego Brick). Reading Glasses, Toy Telescope, Rolling Pin and Step Stool say their bonus is for hits only, not Burn or Poison. Gold Ring, Damp Sponge, Piggy Bank, Spare Change, Humidifier, Cheese Wedge, Espresso Cup, Cassette Tape, Twin Cherries, Rabbit's Foot, Snooze Button, Jelly Mould, Notebook and Black Cat each gain the half sentence they were missing.
