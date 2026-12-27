@@ -654,7 +654,7 @@ export class Enemies {
     if (e.airborne || (e.state === 'dazed' && e.burrowLandT > 0)) return true;   // (burst out of its burrow: its body hangs in the air a moment)
     if (e.grounded) return false;
     const y = this.world.groundBelow(S.spot.copy(e.pos).setY(e.pos.y + e.r));   // (just spawned, not settled yet: on the ground if it's there)
-    return y == null || e.pos.y - y > 0.01;
+    return y == null || e.pos.y - y > e.r;   // (leaning on a lip or sliding off one, its side holds it up to that far off the floor under its middle)
   }
 
   // Is a bug in the open from `from`: nothing solid (a wall, furniture) between there and the edge of its body?

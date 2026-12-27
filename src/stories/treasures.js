@@ -357,13 +357,13 @@ story('treasures/landing-shockwave', {
   play() { const log = record('damage_taken'); G().input.jumpQueued = true; step(120); return ok(dmgBy(log, 'shockwave').length > 0, { hits: dmgBy(log, 'shockwave').length }); },
 });
 story('treasures/landing-shockwave-ground-only', {
-  about: 'Cotton Ball\'s shockwave hits bugs on the ground, never one in the air: a Cockroach, one climbing, a landed Ladybug and a perched Dragonfly are hit; a Mosquito, a flying Ladybug, a flying Dragonfly, a Spotted lanternfly mid-leap a Cockroach thrown up, a Cicada bursting out and a falling Horsehair worm are not. Walking bugs always count as on the ground.',
+  about: 'Cotton Ball\'s shockwave hits bugs on the ground, never one in the air: a Cockroach, one climbing, a landed Ladybug, a perched Dragonfly and a Millipede leaning on a lip it rolled into are hit; a Mosquito, a flying Ladybug, a flying Dragonfly, a Spotted lanternfly mid-leap a Cockroach thrown up, a Cicada bursting out and a falling Horsehair worm are not. Walking bugs always count as on the ground.',
   setup() { setupFight({ bubbles: false, lash: false }); give('cottonBall'); },
   play() {
     const { run, enemies, player } = G(), P = player.position, Q = run.mods.landingShockwave, log = record('damage_taken');
     const put = (type, up, set = {}) => Object.assign(spawn(type, V(P.x + 0.08, P.y + up, P.z), { still: true, hp: 9999 }), set);
     const bugs = {
-      roach: put('roach', 0), landed: put('ladybug', 0.035, { state: 'aim', flyK: 0 }), perched: put('dragonfly', 0.045, { perched: true }), climbing: put('roach', 0.05, { climb: { up: true } }),
+      roach: put('roach', 0), landed: put('ladybug', 0.035, { state: 'aim', flyK: 0 }), perched: put('dragonfly', 0.045, { perched: true }), climbing: put('roach', 0.05, { climb: { up: true } }), leaning: put('millipede', 0.023),
       mosquito: put('mosquito', 0.05), ladybug: put('ladybug', 0.1), dragonfly: put('dragonfly', 0.045), leaping: put('lanternfly', 0.1, { airborne: true }), thrown: put('roach', 0.06), thread: put('spider', 0.05, { climb: { drop: true } }),
       burst: put('cicada', 0, { state: 'dazed', burrowLandT: 0.2 }), hatched: put('worm', 0.06),
     };
@@ -374,7 +374,7 @@ story('treasures/landing-shockwave-ground-only', {
     const walkers = ['roach', 'ants', 'millipede'].map((k, i) => spawn(k, near(-0.3, 0.1 * i), { hp: 9999 }));
     let air = 0, frames = 0;
     step(30); step(240, () => { for (const e of walkers) if (!e.airborne && !e.climb) { frames++; if (enemies.inAir(e)) air++; } });
-    return ok(hit.join() === 'roach,landed,perched,climbing' && inReach && frames > 500 && air === 0, { hit, inReach, air, frames });
+    return ok(hit.join() === 'roach,landed,perched,climbing,leaning' && inReach && frames > 500 && air === 0, { hit, inReach, air, frames });
   },
 });
 story('treasures/squeak-when-hit', {
