@@ -2,6 +2,10 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1292 cuts every source of Dodge by 15%: level-up cards give 8.5 / 11 / 13.6% (were 10 / 13 / 16%), the Odd Sock 13% (was 15%), Lucky Seven 6% (was 7%), Slipstream 17% (was 20%), and the Glitter Jelly starts with 8.5% (was 10%); the most Dodge you can have is unchanged. Crits now do 2x damage (were 3x), and 3x with the Laser Pointer (were 4x). Dodge is shown to one decimal.
+
+v1291 gives each Boss of Again, Little Light its own fight music: deep drums and rattling wood for the Tanglecrown, drowned bells for the Underbell, stabbing strings for the Stillclaw and racing strings for the Farbell. Before this the first two borrowed the Vacuum's tune, the Stillclaw's was close to silent and the Farbell had none.
+
 v1290 makes Cotton Ball's landing shockwave (Drumcap in Again, Little Light) hit only bugs on the ground: one in the air when the wave goes off is missed, and one that has landed can be hit. A Wasp nest hangs, so it is missed too. Its text says so.
 
 v1289 removes the Legendary Treasure Lucky Cat, called Twin Fates in the new world, which gave every 1 in N chance a second roll. The chances on other Treasures and Attack upgrades are the same. A saved run that holds it loads without it.

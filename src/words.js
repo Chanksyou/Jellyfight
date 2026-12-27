@@ -1699,7 +1699,7 @@ export const TREASURE_WORDS = {
     },
   },
   'mark-on-hit': { doc: 'Enemies you hit are marked for `seconds` and take `more` (0.5 = 50%) more damage from everything. `by` as above.', args: ['seconds'], props: { by: 'all', more: 0.5 }, make: ([s], p, where) => { const sc = scopes(p.by, where); return (m) => { for (const k of sc) { m.hits[k].mark = Math.max(m.hits[k].mark, s); m.hits[k].markMore = Math.max(m.hits[k].markMore, p.more); } }; } },
-  crit: { doc: '`chance` of a hit doing `mult` times damage. `by` as above. Several crits (or copies) add their chances and use the biggest mult.', props: { chance: 0.2, mult: 3, by: 'all' }, make: (_, p, where) => { const sc = scopes(p.by, where); return (m) => { for (const k of sc) { const c = m.hits[k].crit; m.hits[k].crit = c ? { chance: c.chance + p.chance, mult: Math.max(c.mult, p.mult) } : { chance: p.chance, mult: p.mult }; } }; } },
+  crit: { doc: '`chance` of a hit doing `mult` times damage. `by` as above. Several crits (or copies) add their chances and use the biggest mult.', props: { chance: 0.2, mult: 2, by: 'all' }, make: (_, p, where) => { const sc = scopes(p.by, where); return (m) => { for (const k of sc) { const c = m.hits[k].crit; m.hits[k].crit = c ? { chance: c.chance + p.chance, mult: Math.max(c.mult, p.mult) } : { chance: p.chance, mult: p.mult }; } }; } },
   'pin-on-crit': { doc: 'A critical hit pins the enemy in place for `seconds` (it can\'t move or attack). `by` as above.', args: ['seconds'], props: { by: 'all' }, make: ([s], p, where) => { const sc = scopes(p.by, where); return (m) => { for (const k of sc) m.hits[k].pin = Math.max(m.hits[k].pin, s); }; } },
   'zap-on-pop': { doc: '`chance` that a bubble popping on an enemy (a piercing one: on its first hit) snaps static to `count` other enemies within `range` m, stunning each for `stun` s (and doing `dmg`, x your attack damage). Copies add their chances.', props: { chance: 0.2, count: 1, range: 0.3, stun: 0.5, dmg: 0 }, make: (_, p) => (m) => { const z = m.popZap; m.popZap = z ? { ...z, chance: z.chance + p.chance, count: Math.max(z.count, p.count) } : { ...p }; } },
   'dodge-slip': { doc: 'A bug whose hit you dodge slips: it is Stunned for `stun` s (not Elites or the boss).', args: ['stun'], make: ([t]) => (m) => { m.dodgeSlip = Math.max(m.dodgeSlip || 0, t); } },
@@ -2075,7 +2075,7 @@ export const TREASURE_WORDS = {
   },
   'crit-per-luck': {
     doc: 'Crit chance grows by 1% for every `every` Luck, up to `most` (0.15 = +15%), recomputed live as your Luck changes (run.js S); its Crits do `mult` x damage. `by` as in crit. It joins the other crits: their chances add, the biggest mult counts.',
-    props: { every: 10, most: 0.15, mult: 3, by: 'all' },
+    props: { every: 10, most: 0.15, mult: 2, by: 'all' },
     make: (_, p, where) => {
       if (!(p.every > 0 && p.most > 0 && p.mult > 1)) throw new Error('crit-per-luck: every and most must be above 0, mult above 1');
       const sc = scopes(p.by, where);

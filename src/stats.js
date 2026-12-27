@@ -41,7 +41,7 @@ export const STAT_INFO = {
   moveSpeed:       { name: 'Move speed',      icon: '⏩', fmt: (v) => `${Math.round(v * 100)}%` },
   jumpHeight:      { name: 'Jump height',     icon: '⤴️', fmt: (v) => `${Math.round(v * 100)}%` },
   regen:           { name: 'Health regen',    icon: '💦', fmt: (v) => `${+(v * 5).toFixed(2)} every 5 s` },
-  dodge:           { name: 'Dodge',           icon: '🍃', fmt: (v) => `${Math.round(v)}%` },
+  dodge:           { name: 'Dodge',           icon: '🍃', fmt: (v) => `${+v.toFixed(1)}%` },
   luck:            { name: 'Luck',            icon: '🍀', fmt: (v) => `${Math.round(v)}` },
   pierce:          { name: 'Pierce',          icon: '🧷', fmt: (v) => `+${Math.round(v)}` },
   burnDamage:      { name: 'Burn damage',     icon: '🔥', fmt: (v) => `${Math.round(v * 100)}%` },
@@ -159,7 +159,7 @@ function pickWeighted(list, w, rng = Math.random) {
 }
 
 // What a card's tier amount gives you now: a `toward` stat closes the same share of the gap
-// left to its cap (10 of 60 at 0 Dodge, about 5 at 30), rounded to 0.1, never less than 0.1.
+// left to its cap (8.5 of 60 at 0 Dodge, about 4.3 at 30), rounded to 0.1, never less than 0.1.
 export function cardAmount(stat, amount, now = 0, top = 0) {
   const cap = CARD_FLAGS[stat]?.toward && Math.max(CARD_FLAGS[stat].toward, top);   // top: a raised cap (dodge-cap)
   if (!cap) return amount;

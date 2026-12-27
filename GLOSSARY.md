@@ -174,7 +174,7 @@ A bug held still in a bubble (Bubble Trap) for 1.5 s: it can't move until the bu
 A bug held still by lightning or a Treasure. On an Elite or Boss it is a mini-stun: 0.1 s, however long the stun. Elites and the Boss can't be Frozen, Trapped or marked.
 
 **Crit**:
-A hit that does 3x damage, rolled with the Crit chance stat (Nail Clipper, Juice Box, Espresso Cup, Pressed Clover...). Laser Pointer makes it 4x.
+A hit that does 2x damage, rolled with the Crit chance stat (Nail Clipper, Juice Box, Espresso Cup, Pressed Clover...). Laser Pointer makes it 3x.
 
 **Mark**:
 Sticky Note's status on a bug: a Marked bug takes more damage from everything for a few seconds. Elites and Bosses can't be Marked. Not the same as the Signal.

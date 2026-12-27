@@ -63,3 +63,10 @@ The deep end under the blows is not in the pack: `src/sfx.js` makes it (`boom`, 
 They are seamless loops from Soundza's music generator (AI-generated, free to use), picked by ear by the owner on Nov 30 2026.
 Each was turned round to start on a downbeat (so its `offset` is 0), levelled to -16 LUFS and encoded at 160 kbps; the WAV masters stay in the project's files (`act-soundtracks/`).
 The beat grids were measured from the audio, so if the drums sound off the beat, nudge the file's start, not the code.
+
+# The new world's Boss music
+
+`music-tanglecrown.mp3`, `music-underbell.mp3`, `music-stillclaw.mp3` and `music-farbell.mp3` play under the four Boss fights of Again, Little Light (`TRACKS` in `src/song-track.js`).
+They were made with Soundza's music generator (AI-generated, free to use) and cut to loops of whole bars by measured tempo, not picked by ear.
+Each file holds 0.2 s of the loop's end before it and 0.2 s of its start after it (`offset: 0.2`), so the loop has no gap in any browser.
+The WAV masters and the script that cuts them (`cut.py`) stay in the project's files (`boss-music/new-world/`).

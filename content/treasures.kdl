@@ -64,8 +64,8 @@ treasure "reedStick" name="Reed Stick" icon="🎋" rarity="epic" attack=#true no
 // your bubbles. They're Legendary: you pick one at the start of a run, and the Boss reward (a
 // Legendary pick) always offers at least one you don't have; never from treasures in the room. Attack damage, Fire rate, Range, Attack size and extra Attacks all
 // apply to them. Their numbers: ELEMENT_BASE in src/words.js.
-treasure "nailClipper" name="Nail Clipper" icon="✂️" rarity="rare" text="+8% Crit chance. Crits do 3x damage." stack=3 {
-    crit chance=0.08 mult=3 by="all"
+treasure "nailClipper" name="Nail Clipper" icon="✂️" rarity="rare" text="+8% Crit chance. Crits do 2x damage." stack=3 {
+    crit chance=0.08 mult=2 by="all"
 }
 treasure "stickyNote" name="Sticky Note" icon="🗒️" rarity="common" text="On a hit: Marks the bug for 3 s. Marked bugs take 30% more damage. Not Elites or the Boss." {
     mark-on-hit 3 by="all" more=0.3
@@ -262,8 +262,8 @@ treasure "dice" name="Game Die" icon="🎲" rarity="legendary" text="Level-up ca
 treasure "handCream" heals="regen" name="Hand Cream" icon="🧴" rarity="common" text="After 4 s without damage: +2.5 Health every 5 s." stack=5 {
     while "unhurt" "health-regen" 0.5
 }
-treasure "sock" name="Odd Sock" icon="🧦" rarity="common" text="+15% Dodge. Dodge can reach 80%, not 60%. Bugs whose hits you dodge are Stunned for 0.5 s. Not Elites or the Boss." stack=5 {
-    stat dodge 15
+treasure "sock" name="Odd Sock" icon="🧦" rarity="common" text="+13% Dodge. Dodge can reach 80%, not 60%. Bugs whose hits you dodge are Stunned for 0.5 s. Not Elites or the Boss." stack=5 {
+    stat dodge 13
     dodge-cap 80
     dodge-slip 0.5
 }
@@ -395,7 +395,7 @@ treasure "staticBalloon" name="Static Balloon" icon="🎈" rarity="rare" attack=
     zap-on-pop chance=0.33 count=2 range=0.3 stun=0.5
 }
 treasure "thumbtack" name="Thumbtack" icon="📌" rarity="rare" attack=#true text="+5% Crit chance. On a Crit: Stuns the bug for 0.8 s." stack=1 {
-    crit chance=0.05 mult=3
+    crit chance=0.05 mult=2
     pin-on-crit 0.8
 }
 
@@ -557,23 +557,23 @@ treasure "pogoStick" name="Pogo Stick" icon="🤸" rarity="legendary" attack=#tr
     stomp dmg=1 step=1 most=4 stun=1 safe=0.3 reach=0.02 drop=0.03
 }
 treasure "juiceBox" name="Juice Box" icon="🧃" rarity="rare" attack=#true text="+5% Crit chance. On a Crit: +1 Health, +0.25 per extra copy." stack=5 {
-    crit chance=0.05 mult=3
+    crit chance=0.05 mult=2
     heal-on-crit 1 per-stack=0.25
 }
 treasure "espressoCup" name="Espresso Cup" icon="🧉" rarity="epic" attack=#true text="+5% Crit chance. On a Crit: +15% Fire rate for 2.5 s, up to +45%." stack=5 {
-    crit chance=0.05 mult=3
+    crit chance=0.05 mult=2
     stack-buff "crit" "fire-rate" 15 percent=#true time=2.5 stacks=3 extra-stacks=2
 }
-treasure "luckySeven" name="Lucky Seven" icon="🎰" rarity="legendary" text="+7 max Health, +7% Fire rate, Move speed, Dodge, Range and Crit chance." {
+treasure "luckySeven" name="Lucky Seven" icon="🎰" rarity="legendary" text="+7 max Health, +7% Fire rate, Move speed, Range and Crit chance, +6% Dodge." {
     stat fire-rate 7 percent=#true
     stat health 7
     stat move-speed 7 percent=#true
-    stat dodge 7
+    stat dodge 6
     stat range 7 percent=#true
     stat tentacle-reach 7 percent=#true
-    crit chance=0.07 mult=3
+    crit chance=0.07 mult=2
 }
-treasure "laserPointer" name="Laser Pointer" icon="🔴" rarity="legendary" attack=#true needs-crit=#true text="Crits do 4x damage, not 3x." {
+treasure "laserPointer" name="Laser Pointer" icon="🔴" rarity="legendary" attack=#true needs-crit=#true text="Crits do 3x damage, not 2x." {
     crit-damage 1
 }
 treasure "humidifier" name="Humidifier" icon="🚿" rarity="legendary" text="2x Health healing, Health regen and Shield refill speed." {
@@ -650,7 +650,7 @@ treasure "redEnvelope" name="Red Envelope" icon="🧧" rarity="common" text="On 
     grow-on-kills "luck" 6 kills=1 elite=#true look="envelope"
 }
 treasure "pressedClover" name="Pressed Clover" icon="☘️" rarity="rare" stack=1 needs-stat="luck" text="+1% Crit chance per 10 Luck, up to +15%." {
-    crit-per-luck every=10 most=0.15 mult=3
+    crit-per-luck every=10 most=0.15 mult=2
 }
 treasure "blackCat" name="Black Cat" icon="🐈" rarity="epic" stack=1 text="+75 Luck. Level-ups offer 2 cards, not 3." {
     stat luck 75
