@@ -292,7 +292,7 @@ function oneShot(types, ids, bugs, { charge = null, roll = 0.5, golden = false, 
   } finally { Math.random = real; }
   return { es, hits, status, kills, direct: dmgBy(hits, 'bubble').length, arcs: dmgBy(hits, 'lightning').length, stuns: status.filter((s) => s.status === 'stun').length };
 }
-const TRIO = [[0, -0.1], [0.08, -0.12], [-0.08, -0.12]], LINE = [[0, -0.08], [0, -0.14], [0, -0.2], [0, -0.26]];
+const TRIO = [[0, -0.1], [0.08, -0.12], [-0.08, -0.12]], LINE = [[0, -0.08], [0, -0.14], [0, -0.2], [0, -0.26], [0.08, -0.26]];   // the fifth stands beside the line's end, out of the shot's way
 
 story('combos/piercing-shots-still-arc-and-snap', {
   about: 'A shot that pierces (Bobby Pin, the Wind Jelly\'s gust) lets off Lightning\'s arcs, its charged strike and Static Balloon\'s snap on its first hit, exactly as a plain shot does where it pops, and once only: not again when it pops on its last bug.',
@@ -304,7 +304,7 @@ story('combos/piercing-shots-still-arc-and-snap', {
       charged: [oneShot('lightning', [], TRIO, { charge: charge() }).arcs, oneShot('lightning', ['bobbyPin'], TRIO, { charge: charge() }).arcs],
       snaps: [oneShot('normal', balloon, TRIO).stuns, oneShot('normal', [...balloon, 'bobbyPin'], TRIO).stuns, oneShot('wind', balloon, TRIO).stuns],
     };
-    const line = oneShot('lightning', ['bobbyPin'], LINE), snapLine = oneShot('normal', [...balloon, 'bobbyPin'], LINE);   // all 4 hit: it pops on the last
+    const line = oneShot('lightning', ['bobbyPin'], LINE), snapLine = oneShot('normal', [...balloon, 'bobbyPin'], LINE);   // the 4 in line hit: it pops on the last, with a bug beside it still to catch
     n.line = [line.direct, line.arcs, snapLine.direct, snapLine.stuns];
     return ok(n.arcs.join() === '2,2' && n.charged.join() === '4,4' && n.snaps.join() === '2,2,2' && n.line.join() === '4,3,4,2', n);
   },

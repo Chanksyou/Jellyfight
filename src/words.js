@@ -1664,8 +1664,9 @@ export const WHILE_WHEN = ['airborne', 'low-health', 'rooted', 'moving', 'lit', 
 // What `per` can count (Run.S works each one out)
 export const PER_SOURCES = ['max-health', 'move-speed-bonus', 'levels', 'chests', 'burning-nearby', 'little-jellies', 'epic-treasures', 'legendary-treasures'];   // burning-nearby: Burning bugs within 30 cm of you; little-jellies: out now (turrets.js); epic-/legendary-treasures: copies owned of that rarity (Legendary counts evolutions too)
 
-// The stats a treasure can raise with `stat`, by the name content files use
 const MOST_LOST = { range: 60, reach: 60 };   // the most % of your starting Range and Tentacle reach that costs (Hot Chili) can take between them
+
+// The stats a treasure can raise with `stat`, by the name content files use
 export const STAT_NAMES = { bubbles: 'bubbles', range: 'range', 'bubble-damage': 'bubbleDamage', 'fire-rate': 'fireRate', health: 'health', shield: 'shield', 'move-speed': 'moveSpeed', 'health-regen': 'regen', 'tentacle-damage': 'tentacleDamage', dodge: 'dodge', luck: 'luck', 'bubble-size': 'bubbleSize', 'jump-height': 'jumpHeight', tentacles: 'tentacles', 'tentacle-reach': 'reach', 'tentacle-speed': 'tentacleSpeed', pierce: 'pierce', 'burn-damage': 'burnDamage' };
 
 export const TREASURE_WORDS = {
