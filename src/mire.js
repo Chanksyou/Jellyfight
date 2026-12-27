@@ -33,6 +33,7 @@ import { BREATH, fallen, leans, makeMire, tide } from './mire-land.js';
 import { ASIDE, MIRE, SOAK, SPILL, Sheet, mireUniforms } from './mire-water.js';
 import { HAZE, buildSky, moonOver, skyUniforms } from './mire-horizon.js';
 import { ElderRoot, brightIn } from './elder-root.js';
+import { MireLeaving } from './mire-leaving.js';
 import { JUNGLE_CAST, MIRE_PLANTS, MIRE_REGIONS } from './mire-plants.js';
 import { Snags, bankRoots, bark, placeSnags, tube } from './mire-wood.js';
 import { placeHazards } from './mire-beds.js';
@@ -235,7 +236,7 @@ class Mire {
     this.bell = new Underbell(this); this.hazards = new Hazards(this); this.animals = new MireAnimals(this);
     this.hush = new Hush(this);
     this.her = new UnderbellModel(this); root.add(this.her.holder); this.her.sleep();      // (the body she fights with, made here so its shaders are ready: underbell.js)
-    this.stage = this.makeStage(); this.opening = new WalkIn(this);
+    this.stage = this.makeStage(); this.stage.leaving = new MireLeaving(this); this.opening = new WalkIn(this);
     this.plan = [['Mire', [[-PLAY, -PLAY], [PLAY, -PLAY], [PLAY, PLAY], [-PLAY, PLAY]]]];
     this.last = new THREE.Vector3(...this.stage.start); this.stepped = 0; this.slow = 0; this.drip = 0; this.touch = 0; this.size = new THREE.Vector2();
     bus.on('land', ({ pos, drop }) => { this.ripples.push(pos.x, pos.z, 0.045, Math.min(1.4, 0.6 + drop * 4)); weave.pulse(pos.x, pos.z, Math.min(1.1, 0.55 + drop * 2)); weave.spot(weave.press, pos.x, pos.z, 0.14, 1); });
@@ -273,7 +274,7 @@ class Mire {
       night: 2,                            // act 2's bugs come out here, at act 2's Health (`toughness`; run.js nightOf)
       ground: at, hills: at,   // (hills: what the camera looks over, camera.js)
       regrow: (beaten) => { this.elder.sleep(); this.ran = 0; for (const e of this.stage.elites) if (beaten.has(e.kind)) this.elder.wake(e.top, 1); },   // a run picked up part way
-      tick: (run, dt) => { if (run.t < this.ran) this.elder.sleep(); this.ran = run.t; this.uniforms.uMistK.value = (this.mist ??= this.uniforms.uMistK.value) * (1 - LIFTS * run.night); this.hush.tick(run); this.hazards.tick(run, dt); }, shun: (x, z) => this.hazards.shun(x, z),   // what it does to whoever is in it, and where bugs won't go (run.js, bug-nav.js)
+      tick: (run, dt) => { if (run.t < this.ran) { this.elder.sleep(); this.stage.leaving.stop(); } this.ran = run.t; this.uniforms.uMistK.value = (this.mist ??= this.uniforms.uMistK.value) * (1 - LIFTS * run.night); this.hush.tick(run); this.hazards.tick(run, dt); }, shun: (x, z) => this.hazards.shun(x, z),   // what it does to whoever is in it, and where bugs won't go (run.js, bug-nav.js)
       start: [start.x, at(start.x, start.z) + 0.002, start.z], face: Math.atan2(-start.x, -start.z),   // on the shelf, the whole bog before it
       boss: this.hush.block(),
       vents: [], climbs: [], walls: [], spots, elites: this.elites(),

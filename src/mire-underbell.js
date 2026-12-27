@@ -168,7 +168,7 @@ function grow(land, y0, random) {
 }
 
 // --- her roots: a line for each { x, z (every STEP m from FROM out), long }, and what is drawn along it
-function runs(land) {
+export function runs(land) {
   const { home, side } = land;
   return [...land.roads, land.deepRoot].map((road, who) => {
     const [ax, az] = road[0], l = Math.hypot(ax, az), way = [[ax / l * FROM, az / l * FROM], ...road.filter(([x, z]) => Math.hypot(x, z) > FROM + 0.06)];
@@ -217,6 +217,7 @@ uniform vec4 uArm[${ARMS}];     // each arm: which way it leans and how far (m a
 uniform vec3 uBreath;      // s into this breath (it draws in for the first half), how far up her rim is 0..1, how well she is
 uniform vec4 uFelt;        // a touch on her rim: the way round it, s since, how hard; and s since something landed by her
 uniform vec3 uMid; uniform float uThud;
+uniform vec2 uOut;         // the way out of the bog (mire-leaving.js): which root's light goes outward, and how far it has got (m)
 float turnTo(float a) { return abs(mod(a - uFelt.x + ${f(Math.PI)}, ${f(TAU)}) - ${f(Math.PI)}); }
 vec3 moved(vec3 p, float who, vec2 soft) {
   if (who < -0.5) {        // her bell: the rim lifts and draws in, a little later on one side than the other, and shrinks from a touch
@@ -255,7 +256,7 @@ float rising(float s) { return front((uBreath.x - ${f(HOLD + 0.1)}) * 0.85 - s, 
 // along a root, s metres from her: in to her with each breath; and up the great one after it
 float running(float s, float who) {
   float t = uBreath.x, great = step(2.5, who);
-  return front(s - (${f(HOLD)} - t) * ${f(IN)}, 2.6) * 0.55 * smoothstep(0.0, 0.5, t) + great * 1.5 * front((t - ${f(SEND)}) * ${f(UP)} - s, 1.7) * smoothstep(${f(BREATH)}, ${f(BREATH - 0.5)}, t);
+  return front(s - (${f(HOLD)} - t) * ${f(IN)}, 2.6) * 0.55 * smoothstep(0.0, 0.5, t) + great * 1.5 * front((t - ${f(SEND)}) * ${f(UP)} - s, 1.7) * smoothstep(${f(BREATH)}, ${f(BREATH - 0.5)}, t) + step(abs(who - uOut.x), 0.5) * 1.4 * front(uOut.y - s, 0.8);
 }
 ${SIGHT}`;
 const HEAD = '#include <common>\n#include <logdepthbuf_pars_vertex>\n', TAIL = '\n#include <logdepthbuf_vertex>\n}';
@@ -282,7 +283,7 @@ export class Underbell {
     // which way each arm stands, and how it is moving: { x, z (its middle), how far it leans and how fast, how afraid it is, how far folded, how awake }
     this.arms = Array.from({ length: ARMS }, (_, k) => { const a = k / ARMS * TAU, r = k % 2 ? 0.26 : 0.13; return { x: Math.cos(a) * r, z: Math.sin(a) * r, lx: 0, lz: 0, vx: 0, vz: 0, fear: 0, fold: 0, wake: 0 }; });
     const U = this.uniforms = {
-      ...shared, uArm: { value: this.arms.map(() => new THREE.Vector4()) }, uBreath: { value: new THREE.Vector3(0, 0, this.heal) }, uFelt: { value: new THREE.Vector4(0, 99, 0, 99) }, uThud: { value: 0 }, uMid: { value: new THREE.Vector3(0, y0, 0) },
+      ...shared, uArm: { value: this.arms.map(() => new THREE.Vector4()) }, uBreath: { value: new THREE.Vector3(0, 0, this.heal) }, uFelt: { value: new THREE.Vector4(0, 99, 0, 99) }, uThud: { value: 0 }, uOut: { value: new THREE.Vector2(-9, 0) }, uMid: { value: new THREE.Vector3(0, y0, 0) },
       uAshA: c('mire-bell-ash-a', '#4b4652'), uAshB: c('mire-bell-ash-b', '#c4bfc6'), uMauve: c('mire-bell-mauve', '#8d5583'), uPink: c('mire-bell-pink', '#f0a9c6'), uLamp: c('mire-bell-lamp', '#7fe0d0'),
       uWoodA: c('mire-bark-a', '#2b2621'), uWoodB: c('mire-bark-b', '#9a907e'), uMossA: c('mire-moss-a', '#37382c'), uMossB: c('mire-moss-b', '#96937a'),
     };
