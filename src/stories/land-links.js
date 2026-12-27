@@ -7,6 +7,11 @@ import { BEAT, FAST } from '../jungle-elder.js';
 import { LOOK } from '../look.js';
 import { HALF, PLAY, makeLand } from '../jungle-land.js';
 import { Leaving } from '../jungle-leaving.js';
+import { MireLeaving } from '../mire-leaving.js';
+import { ShoreLeaving } from '../shore-leaving.js';
+import { makeMire } from '../mire-land.js';
+import { makeShore } from '../shore-land.js';
+import { runs } from '../mire-underbell.js';
 import { juice } from '../juice.js';
 import { EVOLUTIONS } from '../stats.js';
 
@@ -109,6 +114,50 @@ story('land-links/the-jelly-leaves-any-jungle', {
     let falls = 0; const bad = [];
     for (let s = 20; s < 30; s++) { const L = makeLand(s), way = new Leaving({ land: L }), a = way.along(way.lip - 1.7, {}).y, b = way.along(way.lip, {}).y; falls += !!way.fall; if (!(way.lip > 1.8) || !(a >= b)) bad.push([s, way.lip]); }
     return ok(!bad.length && falls >= 7, { falls, bad });
+  },
+});
+
+// a way out played through: how long it took, the furthest the jelly went in one step, how low the camera came over the ground, and what `each` step adds
+const wayOut = (way, hurry, each = () => {}) => {
+  const { player, run, APT } = G(), L = land().land, P = player.position, T = leave(way), was = V(P.x, P.y, P.z); let far = 0, low = 9, secs = 0; if (hurry) way.hurried = true;
+  while (!T.over && secs < 20) { step(1); secs += 1 / 60; far = Math.max(far, P.distanceTo(was)); was.copy(P); const c = APT.camera.position; low = Math.min(low, c.y - L.at(c.x, c.z)); if (!T.over) each(P); }
+  step(10); return { secs: r2(secs), far: r2(far), low: r2(low), dark: T.dark, over: T.over, cut: !!run.boss.cut };
+};
+const wentWell = (a, b) => a.secs > 3 && a.secs < 6.5 && b.secs < a.secs / 1.5 && [a, b].every((q) => q.dark === 1 && q.over === 1 && !q.cut && q.low > 0.03) && a.far < 0.06;
+
+story('land-links/the-jelly-leaves-the-bog-by-the-root', {
+  about: 'The way out of the bog: light goes out along the root that lies away from the jungle, before the jelly all the way, and the jelly goes with it, over the bank and out of the bog, never under the ground. It takes under 6.5 s; a press hurries it; the light is out after it.',
+  mire: true,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const M = land(), way = M.stage.leaving, out = M.bell.uniforms.uOut.value; let under = 9, light = 9, high = 0;
+    const a = wayOut(way, false, (P) => { under = Math.min(under, P.y - M.land.at(P.x, P.z)); light = Math.min(light, out.y - way.gone(way.t)); high = Math.max(high, P.y); }), P = G().player.position, gone = Math.max(Math.abs(P.x), Math.abs(P.z)), away = P.x * M.land.home.sx < 0 && P.z * M.land.home.sz < 0, b = wayOut(way, true);
+    return ok(wentWell(a, b) && under > 0 && light > 0.2 && gone > PLAY + 0.1 && away && out.x < -1, { a, b, under, light, high, gone });
+  },
+});
+
+story('land-links/the-jelly-leaves-the-shore-after-the-crab', {
+  about: 'The way out of the shore: the small crab goes before the jelly and never back toward it, the tide comes in to meet them, and both end in it. It takes under 6.5 s; a press hurries it; no shader is built for it, and the tide and the crab are gone after it.',
+  shore: true,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT, GAME, player } = G(), S = land(), way = S.stage.leaving, crab = S.rise.crab, P = player.position; GAME.render(); const programs = new Set(APT.renderer.info.programs); let near = 9, wet = 0, first = null;
+    const a = wayOut(way, false, () => { first ??= way.wet(P); if (way.t < way.ride) near = Math.min(near, Math.hypot(crab.small.at.x - P.x, crab.small.at.z - P.z)); wet = way.level(P.x, P.z) - P.y; if (Math.abs(way.t - 3) < 0.01) GAME.render(); }), b = wayOut(way, true);
+    const built = APT.renderer.info.programs.filter((p) => !programs.has(p)).length;
+    return ok(wentWell(a, b) && !first && near > 0.25 && wet > 0.03 && !way.sheet.visible && !crab.small.holder.visible && !built, { a, b, first, near: r2(near), wet: r2(wet), built });
+  },
+});
+
+story('land-links/the-jelly-leaves-any-bog-and-any-shore', {
+  about: 'Eight other bogs and eight other shores: the way out of each is there, without a jump in it, and never under the ground.',
+  mire: true,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const bad = []; for (let s = 20; s < 28; s++) for (const [what, way] of [['bog', () => { const L = makeMire(s); return new MireLeaving({ land: L, bell: { lines: runs(L) } }); }], ['shore', () => new ShoreLeaving({ land: makeShore(s) })]]) {
+      const w = way(), L = w.world.land; let jump = 0, under = 9; w.line.forEach((p, i) => { if (i) jump = Math.max(jump, Math.abs(p.y - w.line[i - 1].y)); under = Math.min(under, p.y - L.at(p.x, p.z)); });
+      if (!(jump < 0.05 && under > 0 && w.lip > (what === 'bog' ? w.long : 1) && w.line.at(-1).s - w.lip > 0.6 * (what === 'bog' ? 2 : 1))) bad.push([what, s, r2(jump), r2(under), r2(w.lip), w.clear]);
+    }
+    return ok(!bad.length, { bad });
   },
 });
 

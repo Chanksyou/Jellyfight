@@ -2882,7 +2882,7 @@ export class Run {
     if ((this.ui.open && !this.ui.closing) || this.pendingLevels > 0) { this.later(() => this.leavesLand(way, on), 250); return; }
     const F = this.fade, B = this.boss, dark = () => { F.style.background = LOOK.color('leaving-dark', '#02070a'); F.style.opacity = 1; };
     dark();
-    this.later(() => { if (this.phase !== 'boss') { F.style.opacity = 0; return; } this.tpc.fight = null; B.over = on; B.cut = way.begin(this.player, dark); this.later(() => { F.style.opacity = 0; }, 150); }, 600);
+    this.later(() => { if (this.phase !== 'boss') { F.style.opacity = 0; return; } this.tpc.fight = null; this.elites.clear(); B.over = on; B.cut = way.begin(this.player, dark); this.later(() => { F.style.opacity = 0; }, 150); }, 600);
   }
   // a new world's Boss's XP, once its ending is over
   bossXp() { if (this.stage.test && this.bossWon && this.boss) this.xpDrops.drop(this.boss.center(), 1, 30); this.sweepXp(); }
