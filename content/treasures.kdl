@@ -15,7 +15,8 @@
 //   needs-stat="…" offered only once that stat (names as in the `stat` word) is above 0
 //   low-health=#true  it works off low Health or spends Health: not offered once Pot Lid holds you at
 //                  1 of 1 max Health (that is full Health, so low-Health effects never turn on)
-//   not-with="id"  never offered while you own that treasure (two that cancel each other out)
+//   needs-cooldown=#true  offered only once a treasure you own has a cooldown or timer longer than 1 s
+//   not-with="id id"  never offered while you own one of those treasures (they cancel each other out)
 //   needs-next-act=#true  it only pays in a later act: never offered in the last act, where no act follows
 //   heals=#true    all it does is give back Health (or it trades for that): not offered once Pot Lid
 //                  (health-to-shield) holds your max Health at 1. heals="regen": it does that through
@@ -545,7 +546,7 @@ treasure "ovenMitt" name="Oven Mitt" icon="🧤" rarity="rare" needs-stat="shiel
 treasure "bubbleWrap" name="Bubble Wrap" icon="🎁" rarity="epic" needs-stat="shield" text="When your Shield breaks: pops hit enemies within 30 cm for 2x Attack damage." stack=3 {
     shield-burst dmg=2 radius=0.3 look="pops"
 }
-treasure "potLid" name="Pot Lid" icon="🥘" rarity="legendary" needs-stat="shield" text="All but 1 max Health becomes Shield. You can't gain Health." {
+treasure "potLid" name="Pot Lid" icon="🥘" rarity="legendary" needs-stat="shield" not-with="bloodyFangs hotWaterBottle" text="All but 1 max Health becomes Shield. You can't gain Health." {
     health-to-shield
 }
 treasure "goodieBag" name="Goodie Bag" icon="🛍️" rarity="legendary" text="Every 2nd Elite kill: it drops 2 Treasures." {
@@ -603,7 +604,7 @@ treasure "popRocks" name="Pop Rocks" icon="🧨" rarity="common" attack=#true te
 treasure "toyRocket" name="Toy Rocket" icon="🚀" rarity="rare" attack=#true text="1 in 10 hits: a homing rocket hits for 2.5x Attack damage." stack=5 {
     missile-on-hit chance=0.1 dmg=2.5 speed=0.5 turn=8 life=3.2
 }
-treasure "pocketWatch" name="Pocket Watch" icon="⏱️" rarity="legendary" text="Treasure cooldowns are 25% shorter." {
+treasure "pocketWatch" needs-cooldown=#true name="Pocket Watch" icon="⏱️" rarity="legendary" text="Treasure cooldowns are 25% shorter." {
     cooldown-scale 0.75
 }
 

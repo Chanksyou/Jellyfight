@@ -15,7 +15,7 @@ import { Shark } from './shark.js';
 import { Encore } from './encore.js';
 import { ticketStubs, clock } from './encore-memory.js';
 import { TYPES } from './enemies.js';
-import { CONTENT, compileMods, isRemoved, withBadNight } from './content.js';
+import { CONTENT, compileMods, cooldownWaits, isRemoved, withBadNight } from './content.js';
 import { wildBody } from './wild-bodies.js';
 import { NEST } from './critters.js';
 import { Gadgets } from './gadgets.js';
@@ -232,7 +232,7 @@ export class Run {
       this.hurtBy = source || 'other';
       this.hurtUnit = unit || (from != null ? this.enemies.byId.get(from)?.type : null);
       try {
-        if (drain) { if (this.levelSafeT <= 0) this.hurt(amount, true); }   // puddles and suction: no i-frames, no flinch (only a level-up's safe moment holds them)
+        if (drain) { if (this.levelSafeT <= 0 && this.safeT <= 0) this.hurt(amount, true); }   // puddles and suction: no i-frames, no flinch (only a level-up's safe moment and cantBeHurt hold them)
         else this.hit(amount, from, contact, knock, at, body ? (from ?? source ?? 'other') : null);
       } finally { this.hurtBy = beforeBy; this.hurtUnit = beforeUnit; this.hurtTouch = beforeTouch; }
     });
@@ -499,6 +499,7 @@ export class Run {
     this.owedTreasure = null;         // that pick, owed by a reload: the same Treasures come back
     this.levelSafeT = 0;              // what's left of the safe moment after a level-up pick (cfg.levelSafe): no drains either, and the shell shows
     this.iFrames = 0; this.grace = 0; this.graceFrom = null;   // grace: the part of iFrames a plain hit left (hit)
+    this.safeT = 0;                   // what's left of a "You can't be hurt" (cantBeHurt): no hit, touch or damage over time
     this.stompChain = 0;              // stomp (Pogo Stick): stomps in a row since the jelly last touched the ground
     this.burningNear = 0;             // per of="burning-nearby" (Fuel): counted only while a run has it, so a new run starts at none
     this.slowT = 0;
@@ -904,7 +905,7 @@ export class Run {
     // --- timers
     this.fireTrail.draw();
     this.wake.draw();
-    this.iFrames = Math.max(0, this.iFrames - dt); this.grace = Math.max(0, this.grace - dt);
+    this.iFrames = Math.max(0, this.iFrames - dt); this.grace = Math.max(0, this.grace - dt); this.safeT = Math.max(0, this.safeT - dt);
     this.levelSafeT = Math.max(0, this.levelSafeT - dt);
     this.slowT = Math.max(0, this.slowT - dt);
     this.slowHardT = Math.max(0, this.slowHardT - dt);
@@ -1397,6 +1398,20 @@ export class Run {
     }
   }
 
+  // A card's "You can't be hurt for `s` s": no hit, touch or damage over time lands. It never shortens a longer no-hurt time.
+  // `hits`: how long hits miss, when that's longer (Cryo Sleep's comes on top of the breaking hit's own 0.4 s)
+  cantBeHurt(s, hits = s) { this.iFrames = Math.max(this.iFrames, hits); this.safeT = Math.max(this.safeT, s); }
+
+  // Who dealt the hit landing now: the bug of id `from`, else the Boss or the Elite its source names (they send no id; of two
+  // alike, the nearest). Nobody while it can't be hurt itself
+  hitter(from) {
+    const is = (e) => e && !e.dead && !e.proxy?.immune, bug = from != null && this.enemies.list.find((e) => e.id === from);
+    if (bug) return is(bug) ? bug : null;
+    if (this.hurtBy === 'boss') return is(this.boss?.entry) ? this.boss.entry : null;
+    const kind = this.unitOf(this.hurtBy || 'other'), P = this.player.position;
+    return this.elites.list.filter((e) => e.kind === kind && is(e.entry)).sort((a, b) => a.position.distanceToSquared(P) - b.position.distanceToSquared(P))[0]?.entry ?? null;
+  }
+
   // from: the enemy id that dealt the hit, if one did (when-hit effects can answer it)
   // toucher: set for a body touch (a bug or Boss bumping into you): its id, which may hurt by touch once every
   // touchGap s (config.js). A touch skips the short no-hurt time another bug's hit leaves (grace), so two bugs
@@ -1404,7 +1419,7 @@ export class Run {
   hit(amount, from = null, contact = false, knock = false, at = null, toucher = null) {
     if (this.phase === 'dead') return;
     if (toucher != null) {
-      if (this.iFrames > 0 && (this.iFrames > this.grace + 1e-9 || this.graceFrom === toucher)) return;
+      if (this.iFrames > 0 && (this.safeT > 0 || this.iFrames > this.grace + 1e-9 || this.graceFrom === toucher)) return;
       if (this.t < (this.touchAt.get(toucher) ?? -1)) return;
       this.touchAt.set(toucher, this.t + this.cfg.touchGap);
     } else if (this.iFrames > 0) return;
@@ -1430,14 +1445,14 @@ export class Run {
     if (M.reflect && this.t >= this.reflectAt) {
       this.reflectAt = this.t + M.reflect.every * cd;
       this.tally(this.prevented, 'reflect', amount);
-      this.iFrames = M.reflect.invuln;
+      this.cantBeHurt(M.reflect.invuln);
       this.mirrorUntil=this.t+M.reflect.invuln;
       const P = this.player.position, at = P.clone().setY(P.y + this.cfg.height * 0.5);
       const R = M.reflect, power = this.power;
       this.gadgets.mirrorState(at,false,true);this.gadgets.mirrorBurst(at,P,R.burst);
       sfx.gadgetMirror(true);this.player.avatar?.pulse(.3);
       this.fx.number(at.clone().setY(at.y + 0.04), 'REFLECT', '#cfe8ff', 22);
-      const e = from != null && this.enemies.list.find((x) => x.id === from && !x.dead);
+      const e = this.hitter(from);
       if (e) { this.gadgets.looks.streak(at,this.enemies.center(e),this.gadgets.looks.silver,.0025,.22);this.fx.impact(this.enemies.center(e), this.friendly, 0.025, 10); bus.emit('damage_taken', { targetId: e.id, amount: Math.max(amount, power * R.dmg), color: '#cfe8ff', source: 'reflect' }); }
       // the shockwave: everything close is hit and thrown back (the attacker already took its bounce)
       if (R.burst) for (const n of this.gadgets.near(at, R.burst)) {
@@ -1602,7 +1617,7 @@ export class Run {
       this.luckySaved = true;
       this.health = Math.min(this.S.health, LS.health);
       this.healthPulse = true;
-      this.iFrames = Math.max(this.iFrames, LS.invuln);
+      this.cantBeHurt(LS.invuln);
       this.gadgets.luck.foot(this.player, this.cfg.height);
       this.hud.toast(`Lucky! Your ${this.ownerName('luckySave', 'Rabbit\'s Foot')} held you at 1 Health.`, 2400);
       return;
@@ -1612,6 +1627,7 @@ export class Run {
     if (this.health <= 0 && D && !this.saved && this.phase !== 'dead') {
       this.saved = true;
       this.holdOn(D.health);
+      this.cantBeHurt(this.iFrames);   // (a treasure-save's card promises no such moment, so drains still land after one)
       const P = this.player.position;
       this.fx.impact(P.clone().setY(P.y + this.cfg.height * 0.5), this.friendly, 0.05, 16);
       this.gadgets.legends.snooze(P, this.cfg.height);sfx.gadgetSnooze();this.player.avatar?.pulse(.6);
@@ -1658,7 +1674,7 @@ export class Run {
     this.health = this.S.health * share;
     if (this.mods.shield.fromHealth) this.shield.hp = Math.max(this.shield.hp, this.S.shield * share);
     this.healthPulse = true;
-    this.iFrames = 1.5;
+    this.iFrames = Math.max(this.iFrames, 1.5);
     this.fx.ring(P.clone().setY(P.y + 0.004), this.friendly, 0.12, 0.6);
   }
 
@@ -2083,7 +2099,7 @@ export class Run {
   }
 
   // A Treasure the player could take now (unique ones not owned, stackable ones below stack=N)
-  takeable(t) { return this.owned.count(t.id) < this.stackCap(t) && (!t.needs || this.owned.has(t.needs)) && this.hasStat(t) && this.forAttack(t) && this.fitsHealth(t) && !(t.notWith && this.owned.has(t.notWith)) && (!t.needsNextAct || !!this.nextAct); }   // not-with: never beside that Treasure; needs-next-act: never in the last act
+  takeable(t) { return this.owned.count(t.id) < this.stackCap(t) && (!t.needs || this.owned.has(t.needs)) && this.hasStat(t) && this.forAttack(t) && this.fitsHealth(t) && !t.notWith.some((id) => this.owned.has(id)) && (!t.needsNextAct || !!this.nextAct); }   // not-with: never beside those Treasures; needs-next-act: never in the last act
   // heals= and low-health=: no use at 1 of 1 max Health (Pot Lid: always full); heals="regen": none once Health regen is 0 for good
   fitsHealth(t) { return !((t.heals || t.lowHealth) && this.mods.shield.fromHealth) && !(t.heals === 'regen' && this.regenGone()); }
   regenGone() { return this.mods.noRegen === true || (!!this.mods.noRegen && this.reborn); }   // no-regen (Immortal Jelly: once reborn)
@@ -2332,7 +2348,7 @@ export class Run {
     if (!W || this.t < this.wallSpringAt || this.phase === 'dead') return;
     this.wallSpringAt = this.t + W.cooldown * (this.mods.cooldownScale ?? 1);
     this.wallSpeedT = W.time; this.wallSpeedK = W.speed / 100;
-    this.iFrames = Math.max(this.iFrames, W.invuln);
+    this.cantBeHurt(W.invuln);
     const sp = this.cfg.walkSpeed * this.S.moveSpeed;
     P.velocity.x = normal.x * sp; P.velocity.z = normal.z * sp;
     P.avatar?.pulse?.(0.9);
@@ -2372,7 +2388,8 @@ export class Run {
   }
 
   // needs-stat: a treasure offered only once that stat is above 0 (shield treasures need a Shield bar)
-  hasStat(t) { return (!t.needsStat || this.S[t.needsStat] > 0) && (!t.needsCrit || !!(this.mods.hits.bubbles.crit || this.mods.hits.tentacles.crit || this.mods.hits.splash.crit)); }   // needs-crit: some attack of yours can Crit
+  hasStat(t) { return (!t.needsStat || this.S[t.needsStat] > 0) && (!t.needsCrit || !!(this.mods.hits.bubbles.crit || this.mods.hits.tentacles.crit || this.mods.hits.splash.crit))
+    && (!t.needsCooldown || cooldownWaits(compileMods(this.owned)).some((s) => s > 1)); }   // needs-crit: some attack of yours can Crit; needs-cooldown: a Treasure of yours has a wait to shorten (1 s or less is an inner limit no card names)
   // not-for: a treasure that does nothing for the jelly type's attack isn't offered (Range for tentacles).
   // and no retired=#true Treasure (the old tentacle ones, now Tentacle Attack upgrades)
   forAttack(t) { return !(t.notFor?.includes(this.attack.kind) || t.retired); }
