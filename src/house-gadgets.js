@@ -61,7 +61,8 @@ export class HouseGadgets {
       if (g.wild) {   // Snapjaw Leaf: a flytrap on its stalk; its two lobes shut on the bug as it lands
         m.jaws = J.lobes.map((geo) => { const l = bodyMesh(geo, g.looks); l.position.z = 0.092; return l; });
         arm.add(bodyMesh(J.stalk, g.looks), ...m.jaws);
-      } else {
+      } else if (this.swatters.length) arm.add(...this.swatters[0].arm.clone().children);   // the first one's shapes again, nothing new to upload in a fight
+      else {
         arm.add(new THREE.Mesh(new THREE.CylinderGeometry(0.0028, 0.0032, 0.022, 8).rotateX(Math.PI / 2).translate(0, 0, 0.011), head));
         arm.add(new THREE.Mesh(new THREE.CylinderGeometry(0.0014, 0.0018, 0.052, 8).rotateX(Math.PI / 2).translate(0, 0, 0.045), handle));
         arm.add(new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.0022, 0.008, 8).rotateX(Math.PI / 2).translate(0, 0, 0.071), head));
