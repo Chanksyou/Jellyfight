@@ -1176,6 +1176,29 @@ story('jungle/a-shower-stays-out-of-the-fight', {
   },
 });
 
+story('jungle/rain-barely-stirs-the-leaves', {
+  about: 'Rain only makes the leaves nod, slowly and a little: with the wind the same, the picture changes from one moment to the next hardly more under a shower than just after it.',
+  jungle: true, readback: true,
+  setup() { fresh({ bubbles: false }); stand(...Object.values(jungle().start)); step(30); },
+  play() {
+    const { gfx, APT } = G(), J = jungle(), { rain } = J, U = J.uniforms, gl = gfx.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, P = G().player.position, { grain } = GRADE;
+    const shot = (t) => { const px = new Uint8Array(w * h * 4); U.uT.value = t; gfx.render(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
+    // how much of the picture changes in a tenth of a second (mean step of a colour, 0..255), with the shower's end this far past the jelly (the leaves are about as wet either way, so only the rain differs)
+    const stir = (past) => {
+      rain.way.set(1, 0, P.x + 40, P.x + past); let sum = 0;
+      for (let i = 0; i < 4; i++) { const a = shot(J.t + i * 1.7), b = shot(J.t + i * 1.7 + 0.1); for (let k = 0; k < a.length; k++) sum += Math.abs(a[k] - b[k]); }
+      return +(sum / (4 * w * h * 3)).toFixed(4);
+    };
+    const plants = new Set(J.meadow.kinds.map((k) => k.mesh)), hidden = [];
+    try {
+      GRADE.grain = 0;
+      APT.scene.traverse((o) => { if ((o.isMesh || o.isPoints || o.isSprite || o.isLine) && o.visible && !plants.has(o) && !o.children.length) { o.visible = false; hidden.push(o); } });   // (only the plants)
+      const pours = stir(-12), after = stir(12);
+      return ok(after > 0 && pours < after * 1.25, { pours, after, times: +(pours / after).toFixed(2) });
+    } finally { for (const o of hidden) o.visible = true; GRADE.grain = grain; U.uT.value = J.t; rain.clear(); }
+  },
+});
+
 story('jungle/mist-takes-the-light-beneath-it', {
   about: 'Mist over something that glows takes its colour: over the brightest spot on the ground it is lit well above the mist where nothing glows, and leans the way that light does.',
   jungle: true, readback: true,
