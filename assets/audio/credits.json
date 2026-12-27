@@ -1993,5 +1993,82 @@
  "opening-coast.mp3": {
   "from": "Soundza generate_music (Lyria model; AI-generated, https://soundza.com/g/cmy4v1at6003t02pfobc2k2ly), made for this game on 2026-12-26 for the opening of act 4 of Again, Little Light. Its voice taken out on its own; one phrase, 9 semitones lower, with a second voice an octave below and a low rumble, with a blurred drone of the same voice and a room around it, faded to silence, levelled to -14 LUFS at its loudest, encoded to 112 kbps MP3. The masters stay out of git, in the project's files (opening-vocals/sources).",
   "licence": "Soundza: free to use in personal and commercial projects, no attribution required; not to be resold or redistributed on its own"
+ },
+ "wild-treasures.mp3": {
+  "from": [
+   {
+    "role": "wild-wings",
+    "soundza": "Pigeon Flapping Wings 9 (cmv5syuto02ru06l64veftu6d, https://soundza.com/sound/pigeon-flapping-wings-9)",
+    "date": "2026-12-27",
+    "edits": "two stretches of the flapping, sped up 1.6 and 1.95 times; mono 48 kHz, levelled to one loudness, nothing below about 300 Hz or above 11 kHz, 64 kbps MP3"
+   },
+   {
+    "role": "wild-buzz",
+    "soundza": "Wasp Wings Buzzing (cmvr7d7riv27sjss1q1pfrmf5, https://soundza.com/sound/wasp-wings-buzzing)",
+    "date": "2026-12-27",
+    "edits": "two stretches, sped up 1.7 and 2 times; mono 48 kHz, levelled to one loudness, nothing below about 300 Hz or above 11 kHz, 64 kbps MP3"
+   },
+   {
+    "role": "wild-bite",
+    "soundza": "Beetle Bite 1 (cmuymqzsh001606n5w185f9cg, https://soundza.com/sound/beetle-bite-1); Beetle Bite 2 (cmuymqzsh001706n5hz1sb87n, https://soundza.com/sound/beetle-bite-2); Beetle Bite 3 (cmuymqzsh001806n5hlrufoxr, https://soundza.com/sound/beetle-bite-3)",
+    "date": "2026-12-27",
+    "edits": "three takes, cut short; mono 48 kHz, levelled to one loudness, nothing below about 300 Hz or above 11 kHz, 64 kbps MP3"
+   },
+   {
+    "role": "wild-jaws",
+    "soundza": "Leaves Step 1 (cmwy6kbt300jt07levj0wfbyr, https://soundza.com/sound/leaves-step-1); Beetle Bite 1 (cmuymqzsh001606n5w185f9cg, https://soundza.com/sound/beetle-bite-1); Leaves Step 2 (cmwy6kbt300js07le9f9gvggc, https://soundza.com/sound/leaves-step-2); Beetle Bite 3 (cmuymqzsh001806n5hlrufoxr, https://soundza.com/sound/beetle-bite-3)",
+    "date": "2026-12-27",
+    "edits": "two takes: a leaf crunch with a slowed bite 50 ms into it; mono 48 kHz, levelled to one loudness, nothing below about 300 Hz or above 11 kHz, 64 kbps MP3"
+   },
+   {
+    "role": "wild-horn",
+    "soundza": "Prehispanic Seashell Blow (cmukecm19jypcd9ppt1yizl8a, https://soundza.com/sound/prehispanic-seashell-blow)",
+    "date": "2026-12-27",
+    "edits": "two short notes cut from it, sped up 1.5 and 1.35 times; mono 48 kHz, levelled to one loudness, nothing below about 300 Hz or above 11 kHz, 64 kbps MP3"
+   },
+   {
+    "role": "wild-geode",
+    "soundza": "Stones 4 (cmv5myxln00re06l4mn7r1d1k, https://soundza.com/sound/stones-4); Stones 2 (cmv5myxln00rc06l4cqgrbmhl, https://soundza.com/sound/stones-2-1)",
+    "date": "2026-12-27",
+    "edits": "three takes, cut short; mono 48 kHz, levelled to one loudness, nothing below about 300 Hz or above 11 kHz, 64 kbps MP3"
+   },
+   {
+    "role": "wild-pod",
+    "soundza": "Twig Snap Medium (cmukdthqzy1zgj4ws6qsexora, https://soundza.com/sound/twig-snap-medium); Wood Twigs Break 1 (cmv5mzdr700wf06l42vt5a1wd, https://soundza.com/sound/wood-twigs-break-1); Black Pepper Perc 1 (cmv5sxc0001j806l6l7mkna99, https://soundza.com/sound/black-pepper-perc-1)",
+    "date": "2026-12-27",
+    "edits": "three takes: a snap, with pepper scattering after it; mono 48 kHz, levelled to one loudness, nothing below about 300 Hz or above 11 kHz, 64 kbps MP3"
+   },
+   {
+    "role": "wild-frond",
+    "soundza": "Leaves Step 1 (cmwy6kbt300jt07levj0wfbyr, https://soundza.com/sound/leaves-step-1); Leaves Step 2 (cmwy6kbt300js07le9f9gvggc, https://soundza.com/sound/leaves-step-2)",
+    "date": "2026-12-27",
+    "edits": "two takes, sped up 1.5 and 1.6 times; mono 48 kHz, levelled to one loudness, nothing below about 300 Hz or above 11 kHz, 64 kbps MP3"
+   },
+   {
+    "role": "wild-geyser",
+    "soundza": "Splash (cmwx9flwg00hu08jpp3r07jvb, https://soundza.com/sound/splash); Fish Splash (cmwy6fsys00gw07le6qol71at, https://soundza.com/sound/fish-splash)",
+    "date": "2026-12-27",
+    "edits": "two takes, slowed a little and cut to 0.7 s; mono 48 kHz, levelled to one loudness, nothing below about 300 Hz or above 11 kHz, 64 kbps MP3"
+   },
+   {
+    "role": "wild-bubbles",
+    "soundza": "Multiple Bubbles Bursting (cmw7qau78u8w7j2ndaqb0sjvu, https://soundza.com/sound/multiple-bubbles-bursting)",
+    "date": "2026-12-27",
+    "edits": "one take, cut to 0.55 s; mono 48 kHz, levelled to one loudness, nothing below about 300 Hz or above 11 kHz, 64 kbps MP3"
+   },
+   {
+    "role": "wild-frost",
+    "soundza": "Sharp Ice Crack (cmv0gi52f851oykyeqdwhig0g, https://soundza.com/sound/sharp-ice-crack); Rock Impact on Ice (cmx5i807ymjfrqp0n7exygxp7, https://soundza.com/sound/rock-impact-on-ice)",
+    "date": "2026-12-27",
+    "edits": "two takes: both cracks close together, in either order; mono 48 kHz, levelled to one loudness, nothing below about 300 Hz or above 11 kHz, 64 kbps MP3"
+   },
+   {
+    "role": "wild-skip",
+    "soundza": "Stone Splash (cmvovz4m14puhtnogixmqznp0, https://soundza.com/sound/stone-splash); Water Drop 2 (cmv5mzdr700w706l4lfh9u9dq, https://soundza.com/sound/water-drop-2); Stones 4 (cmv5myxln00re06l4mn7r1d1k, https://soundza.com/sound/stones-4)",
+    "date": "2026-12-27",
+    "edits": "two takes: the stone splash sped up, and the drop with a stone knock under it; mono 48 kHz, levelled to one loudness, nothing below about 300 Hz or above 11 kHz, 64 kbps MP3"
+   }
+  ],
+  "licence": "Soundza Standard License (https://soundza.com/license): shipping inside the game and editing allowed, not for sharing on their own"
  }
 }

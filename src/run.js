@@ -471,7 +471,7 @@ export class Run {
     this.jelly = this.carry?.jelly || startingJelly();   // the jelly type (content/jellies.kdl): Normal for a first run, else the pick (pick-screen.js)
     this.stats = jellyStats(this.jelly);
     this.attack = jellyAttack(this.jelly);   // { kind, hit }: the one attack it fires
-    wantPacks(`act ${nightOf(this.stage)}`, `jelly ${this.jelly}`, ...(this.stage.elites || []).map((e) => `elite ${e.kind}`), ...(this.stage.boss?.kind ? [`boss ${this.stage.boss.kind}`] : []));   // the sound packs this run plays (sfx.js; downloads once sound is on)
+    wantPacks(`act ${nightOf(this.stage)}`, `jelly ${this.jelly}`, ...(this.stage.elites || []).map((e) => `elite ${e.kind}`), ...(this.stage.boss?.kind ? [`boss ${this.stage.boss.kind}`] : []), ...(CONTENT.world ? ['world wild'] : []));   // the sound packs this run plays (sfx.js; downloads once sound is on)
     this.typeAdorn = this.attack && CONTENT.jellies[this.jelly].adorn ? [CONTENT.jellies[this.jelly].adorn] : [];   // the type's look (adornments.js)
     this.firstRun = FirstRun.forStage(this.stage);   // a player's first run (first-run.js)
     this.level = 1;

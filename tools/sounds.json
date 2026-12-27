@@ -2362,6 +2362,23 @@
           ]
         }
       }
+    },
+    "wild-treasures": {
+      "for": ["world wild"], "native24": true, "kbps": 64, "trimQuiet": true, "gap": 0.055,
+      "roles": {
+        "wild-wings": { "cue": ["wildWings"], "vol": 0.11, "mode": "replace", "takes": ["wild-treasures/wings-1.wav", "wild-treasures/wings-2.wav"] },
+        "wild-buzz": { "cue": ["wildBeetle", "wind"], "vol": 0.06, "mode": "replace", "takes": ["wild-treasures/buzz-1.wav", "wild-treasures/buzz-2.wav"] },
+        "wild-bite": { "cue": ["wildBeetle", "hit"], "vol": 0.08, "mode": "replace", "takes": ["wild-treasures/bite-1.wav", "wild-treasures/bite-2.wav", "wild-treasures/bite-3.wav"] },
+        "wild-jaws": { "cue": ["wildJaws"], "vol": 0.075, "mode": "replace", "takes": ["wild-treasures/jaws-1.wav", "wild-treasures/jaws-2.wav"] },
+        "wild-horn": { "cue": ["wildHorn"], "vol": 0.075, "mode": "replace", "takes": ["wild-treasures/horn-1.wav", "wild-treasures/horn-2.wav"] },
+        "wild-geode": { "cue": ["wildGeode", "hit"], "vol": 0.065, "mode": "replace", "takes": ["wild-treasures/geode-1.wav", "wild-treasures/geode-2.wav", "wild-treasures/geode-3.wav"] },
+        "wild-pod": { "cue": ["wildPod", true], "vol": 0.11, "mode": "replace", "takes": ["wild-treasures/pod-1.wav", "wild-treasures/pod-2.wav", "wild-treasures/pod-3.wav"] },
+        "wild-frond": { "cue": ["wildFrond"], "vol": 0.09, "mode": "replace", "takes": ["wild-treasures/frond-1.wav", "wild-treasures/frond-2.wav"] },
+        "wild-geyser": { "cue": ["wildGeyser"], "vol": 0.1, "mode": "replace", "takes": ["wild-treasures/geyser-1.wav", "wild-treasures/geyser-2.wav"] },
+        "wild-bubbles": { "cue": ["wildBubbles"], "vol": 0.05, "mode": "replace", "takes": ["wild-treasures/bubbles-1.wav"] },
+        "wild-frost": { "cue": ["wildFrost"], "vol": 0.09, "mode": "replace", "takes": ["wild-treasures/frost-1.wav", "wild-treasures/frost-2.wav"] },
+        "wild-skip": { "cue": ["wildSkip"], "vol": 0.06, "mode": "replace", "takes": ["wild-treasures/skip-1.wav", "wild-treasures/skip-2.wav"] }
+      }
     }
   }
 }

@@ -1,3 +1,3 @@
-Short: Again, Little Light: Treasures now look like the wild things they are.
+Short: In the new world, Treasures sound like what they are.
 
-- **Again, Little Light has its own Treasures in play.** 24 Treasures still put a household object into the new world: a brick, a toy mouse, a fly swatter. Each now has a body that fits its name there, such as a Burst Pod that splits open, a Hunting Beetle that runs bugs down, a Snapjaw Leaf that shuts on its prey and an Elder's Gaze that looks around. What they do, how hard they hit and when are unchanged, and the apartment keeps its own objects.
+gives the new world's Treasures sounds that fit their new bodies: the Omen Moth's wings instead of a meow, the Rebirth Seed hatching instead of an alarm ring, the Thornpuff puffing up instead of a squeak, a horn note from the Thrumming Shell, stone for the Rolling Geode, water for the Geyser Pod, and twenty more. Twelve kinds are recordings (their pack loads only in the new world), the rest are synthesized. The apartment's sounds don't change, and the jelly types' sound packs are a third smaller with every sound the same.
