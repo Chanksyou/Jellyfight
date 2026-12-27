@@ -241,7 +241,7 @@ export class Turrets {
       T.timer = Math.min(1, T.timer + dt * fireRate);   // the jelly's own Fire rate: one shot a beat of it
       if (T.timer < 1 || T.age < 0.25) continue;
       const m = _p.set(Math.sin(T.face) * this.R * 0.9 * this.drawK, this.H * 0.55 * this.drawK, Math.cos(T.face) * this.R * 0.9 * this.drawK).add(T.position);
-      const e = R.bubbles.turretShot(m, T.element || kind, S, T.dmg * k * M.attackScale.dmg, prefer, crit);   // (S has attack-scale's Fire rate and size; its damage goes with them)
+      const e = R.bubbles.turretShot(m, T.element || kind, S, T.dmg * k * M.attackScale.dmg, prefer, crit, M.attackScale.rate);   // (S has attack-scale's Fire rate and size; its damage goes with them)
       T.idle = !e;
       if (!e) continue;   // ready, waiting for something in Range (no charging glow meanwhile)
       T.timer -= 1; T.kick = 1;
