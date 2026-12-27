@@ -748,13 +748,13 @@ for (const [place, kind, fight, end] of [['jungle', 'tanglecrown', tangleFight, 
     about: `The fight with the ${kind[0].toUpperCase() + kind.slice(1)} plays its own recording from its first moment to its end: nothing as it arrives, no drums over it, nothing once it is beaten. The file is under 1 MB, holds all of its loop and is never near silent.`,
     [place]: true, setup() {},
     async play() {
-      const { TRACKS, recordingOf, synthFor, isBed } = await import('../song-track.js'), { run } = G(), name = `music-${kind}`, T = TRACKS[name], real = run.musicState, arriving = new Set();
-      run.musicState = function () { const st = real.call(this); if (this.phase === 'intro') arriving.add(st.song ?? recordingOf(st)); return st; };
-      let B; try { B = fight(); } finally { delete run.musicState; }
+      const { TRACKS, recordingOf, synthFor, isBed } = await import('../song-track.js'), { run } = G(), name = `music-${kind}`, T = TRACKS[name], real = run.updateBossIntro, arriving = new Set();
+      run.updateBossIntro = function (dt) { real.call(this, dt); if (this.phase === 'intro') { const st = this.musicState(); arriving.add(st.song ?? recordingOf(st)); } };
+      let B; try { B = fight(); } finally { delete run.updateBossIntro; }
       const st = run.musicState(), during = [run.phase, recordingOf(st), synthFor(st, true)]; end(B); step(30); const over = run.musicState(), after = [run.phase, over.song, recordingOf(over)];
       const bytes = await (await fetch(T.url)).arrayBuffer(), buf = await new OfflineAudioContext(1, 1, 22050).decodeAudioData(bytes), loop = T.bars * 240 / T.bpm, d = buf.getChannelData(0), sec = [];
       for (let t = 0; t + 2 <= loop; t += 2) { const a = d.subarray((T.offset + t) * 22050, (T.offset + t + 2) * 22050); sec.push(+(10 * Math.log10(a.reduce((s, v) => s + v * v, 0) / a.length + 1e-12)).toFixed(1)); }
-      return ok(during.join() === `boss,${name},` && [...arriving].every((v) => v === null) && B.dead && after.join() === 'boss,,' && isBed(T) && bytes.byteLength < 1e6 && buf.duration > T.offset + loop + 0.05 && Math.min(...sec) > -32, { during, arriving: [...arriving], after, mb: bytes.byteLength / 1e6, seconds: buf.duration, loop, quietest: Math.min(...sec) });
+      return ok(during.join() === `boss,${name},` && arriving.size === 1 && arriving.has(null) && B.dead && after.join() === 'boss,,' && isBed(T) && bytes.byteLength < 1e6 && buf.duration > T.offset + loop + 0.05 && Math.min(...sec) > -32, { during, arriving: [...arriving], after, mb: bytes.byteLength / 1e6, seconds: buf.duration, loop, quietest: Math.min(...sec) });
     },
   });
 }
