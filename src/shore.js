@@ -57,6 +57,7 @@ import { loadStillclaw } from './stillclaw-skin.js';
 
 const TAU = Math.PI * 2, TILE = 44, ROOM = 104000;   // (TILE: squares a side of one piece of ground, a draw each: nearly all of them are in view at once; ROOM: triangles for the plants)
 const COMING = 15;                                   // s the river takes to come all the way down its channel and out over its third
+const PALES = LOOK.num('shore-stars-pale', 0.8);     // how much of its stars has gone by the end of the night
 const SLEEP = 12;                                    // s from one breath of the sleeper under the hill to the next
 const LIVELY = LOOK.num('shore-lively', 0.7);        // how much of what lives here is up and about while the land still sleeps (`ctx.livelyAt`, for animals; the land, its plants and its water go by `awakeAt`)
 const SICK = new THREE.Vector3(), SEEN = new THREE.Matrix4(), PLACE_SIDE = { pools: 'poolsSide', reef: 'reefSide', crystals: 'crystalsSide', bones: 'bonesSide' };
@@ -230,7 +231,7 @@ class Shore {
   }
 
   // --- waking. High ground `i` (land.tops) lets its river go: it comes down in COMING seconds, and that third of the shore with it
-  wake(i, at_ = 0) { if (this.waking[i]) return; this.waking[i] = true; this.awake.setComponent(i, Math.max(this.awake.getComponent(i), at_)); this.channels[i].on = true; for (const p of this.parts) p.wake?.(i); bus.emit('shore_wakes', { top: i }); }
+  wake(i, at_ = 0) { if (this.waking[i]) return; this.waking[i] = true; this.awake.setComponent(i, Math.max(this.awake.getComponent(i), at_)); this.channels[i].on = true; for (const p of this.parts) p.wake?.(i, at_); bus.emit('shore_wakes', { top: i }); }
   // how awake a spot is, 0..1 (the shader's own sum: shore-salt.js `awakeAt`)
   awakeAt(x, z) { return awakeAt(this.land, this.awake, x, z); }
 
@@ -250,8 +251,9 @@ class Shore {
     fill(random, 16, 0.9); fill(rng(99), 40, 0.6);   // (more between them, on dice of their own: a Treasure must find a few near you in any corner, stages.js WILD_REACH)
     return {
       id, duration, clock, music, track, treasures, toughness, power, bugPower: STAGE3.power, bugs, xpMult, eliteHp,   // as long as the apartment's act 3, and paced as it is
+      signs: ['Stars bright', 'Stars turning', 'Stars fading', 'Few stars left', 'Last stars', 'First light'],   // how far the night has gone, in place of the hour (run.js)
       name: 'The Paleshore', subtitle: 'A test world', rooms: ['Shore'], parts: [],
-      tick: (run, dt) => { if (run.t < this.ran) this.sleep(); this.ran = run.t; this.rise.tick(run); for (const p of this.parts) p.tick?.(run, dt); },   // (a new night: it is all asleep again)
+      tick: (run, dt) => { if (run.t < this.ran) this.sleep(); this.ran = run.t; this.uniforms.uPales.value = PALES * run.night; this.rise.tick(run); for (const p of this.parts) p.tick?.(run, dt); },   // (a new night: it is all asleep again)
       test: true,                          // not the apartment's: only a real run through the new world is saved and scored here, a visit is a dev run (run.js wildRun)
       regrow: (beaten) => { this.sleep(); this.ran = 0; for (const e of this.stage.elites) if (beaten.has(e.kind)) this.wake(e.top, 1); },   // a run picked up part way: what its beaten Elites woke is awake
       wading: (p) => { const d = this.deep(p.x, p.z); return d > 0.012 && p.y < this.level(p.x, p.z) - 0.008; },

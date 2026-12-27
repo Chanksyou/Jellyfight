@@ -1142,6 +1142,9 @@
   --jungle-moss-pile-light: 1;           /* how light that moss is: set so its patch is no darker than the ground it runs out into, or it shows as a disc */
   --jungle-litter-a: #4a3524;    --jungle-litter-b: #a5814c;     --jungle-litter-cup: #a87a55;   /* fallen leaves and husks, dark to pale, and the cup fungi (never red: that is the bugs') */
   --jungle-elder: #8fe6d6;       --jungle-elder-heart: #e6a9d8;  --jungle-elder-root: #8f8370;   /* the Elderbell: its light, its heart and arms, its roots' skin */
+  --jungle-moon-wanes: 0.35;     --mire-mist-lifts: 0.45;     --shore-stars-pale: 0.8;   /* the night going, in the new world: how much of its moonlight, its mist, its stars has gone by the end of it */
+  --elder-root: #8fe6d6;         --elder-root-skin: #5e5347;   /* its root in the lands after the jungle (elder-root.js): its light, its skin */
+  --elder-root-mire: 0.8;        --elder-root-shore: 0.6;      --elder-root-coast: 0.5;   /* how bright it is in each: weaker the further it is from home */
   --jungle-river-shoal: #4f9d96; --jungle-river-deep: #0c2a3f;   --jungle-river-foam: #cfe9e4;  --jungle-river-alive: #62f0e0;   /* the river: its shallows, its pools, its foam, and what glows in it when stirred */
   --jungle-river-caustics: 1;  /* the net of light the waves bend on to the bed of the river and the pools (0 none) */
   --jungle-actor-sky: #b9d3da;   --jungle-actor-under: #4a4a42; --jungle-actor-fill: 1.5;   /* the same sky and moon for the jelly and the bugs */
