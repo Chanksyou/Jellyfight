@@ -449,7 +449,7 @@ story('combos/gamble-keeps-not-with-apart', {
     out.short = win(3, [M, F, S, 'stepStool']);
     out.none = win(2, [M, S, S]);                  // nothing left to pick: the pick just ends
     // only one of the two says it (as Pot Lid may of Bloody Fangs): either order still keeps them apart
-    const real = T(S).notWith; T(S).notWith = null;
+    const real = T(S).notWith; T(S).notWith = [];
     try { out.oneWay = win(3, [M, F, S]); out.oneWayTurned = win(3, [S, F, M]); } finally { T(S).notWith = real; }
     out.plain = win(3, [F, 'stepStool', 'dartboard']);
     return ok(out.all === 'metronome+feather 1' && /Sewing Machine/.test(out.said) && !/all 3/.test(out.said) && out.turned === 'sewingMachine+feather 1'
