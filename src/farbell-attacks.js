@@ -106,7 +106,7 @@ export const ATTACKS = {
     if (this.was === 0) { this.say('ribs', this.at, T); const f = atan2(P.x - this.at.x, P.z - this.at.z), side = Math.random() < 0.5 ? 1 : -1; for (let i = 0; i < 2; i++) { const s = i ? -side : side; let x = P.x + cos(f) * s * S.wide - sin(f) * 0.25, z = P.z - sin(f) * s * S.wide - cos(f) * 0.25; const l = hypot(x, z), far = ARENA + 0.1; if (l > far) { x *= far / l; z *= far / l; } this.strike('fling', x, z, { T: T + i * S.gap, S, what: 'volley', long: 0.75 }); } A.thrown = false; }
     this.grounded(dt); this.square(dt, P, 7); const k = clamp(this.st / (T + 2 * S.gap)); if (own < 0) { M.ribs = k; M.want.gather = 0.8 * smooth(0.25, 1, k); M.want.lean = -0.35 * smooth(0.3, 0.9, k); return; }
     M.ribs = clamp(1 - own * 3); if (own < 0.35) M.throwing(clamp(own / 0.35)); M.want.lean = 0.6 * exp(-5 * own);
-    if (this.now(T + 2 * S.gap)) { _a.set(this.at.x + sin(M.face) * 0.05, this.at.y + 0.15, this.at.z + cos(M.face) * 0.05); const c = _c.copy(_a).clone(); for (let i = 0; i < S.fan; i++) { const s = this.shoot(c, S, 'volley'), w = (i - (S.fan - 1) / 2) * S.apart, x = s.v.x, z = s.v.z; s.v.x = x * cos(w) + z * sin(w); s.v.z = z * cos(w) - x * sin(w); } this.shake('shot', 0.1); }
+    if (this.now(T + 2 * S.gap)) { _a.copy(M.points[0].p); _a.x += sin(M.face) * this.r; _a.z += cos(M.face) * this.r; const c = _c.copy(_a).clone(); for (let i = 0; i < S.fan; i++) { const s = this.shoot(c, S, 'volley'), w = (i - (S.fan - 1) / 2) * S.apart, x = s.v.x, z = s.v.z; s.v.x = x * cos(w) + z * sin(w); s.v.z = z * cos(w) - x * sin(w); } this.shake('shot', 0.1); }
     if (own > S.rest && !this.strikes.length) this.next();
   },
 
@@ -130,8 +130,8 @@ export const ATTACKS = {
 
   // what runs along under it: the wave it heaps up (0..1), and its backs
   wakes(A, k) {
-    const M = this.model, x = this.at.x, z = this.at.z, dx = sin(M.face), dz = cos(M.face); if (!A.bow) { A.bow = this.arms.pool(x, z, this.skill('skip').width * 0.55); A.backs = [-1, 1].map((s) => { const a = this.arm(x, z, 1.05); a.side_ = s; return a; }); }
-    const yaw = A.gone ? A.yaw : M.face; Object.assign(A.bow, { x: x + dx * 0.05, z: z + dz * 0.05, dx, dz, bow: A.v === 0 ? 0 : max(1e-3, k), on: A.v !== 0 }); for (const a of A.backs) { if (!a.on) continue; a.heat = 0.6 * k; if (k > 0.02) a.swims(x + dx * (0.02 - 0.05 * a.side_) + dz * a.side_ * 0.055, z + dz * (0.02 - 0.05 * a.side_) - dx * a.side_ * 0.055, yaw, k); else if (a.back) a.sink(); }
+    const M = this.model, x = this.at.x, z = this.at.z, dx = sin(M.face), dz = cos(M.face), by = this.skill('skip').width / 2; if (!A.bow) { A.bow = this.arms.pool(x, z, this.skill('skip').width * 0.55); A.backs = [-1, 1].map((s) => { const a = this.arm(x, z, 1.05); a.side_ = s; return a; }); }
+    const yaw = A.gone ? A.yaw : M.face; Object.assign(A.bow, { x: x + dx * 0.05, z: z + dz * 0.05, dx, dz, bow: A.v === 0 ? 0 : max(1e-3, k), on: A.v !== 0 }); for (const a of A.backs) { if (!a.on) continue; a.heat = 0.6 * k; if (k > 0.02) a.swims(x + dx * (0.02 - 0.05 * a.side_) + dz * a.side_ * by, z + dz * (0.02 - 0.05 * a.side_) - dx * a.side_ * by, yaw, k); else if (a.back) a.sink(); }
   },
 
   // Straight up out of sight, and down where the jelly stands: what is under its feet in the wet sand is it, coming. Then a ring runs out
@@ -188,8 +188,8 @@ export const ATTACKS = {
     if (this.was === 0) {
       const l = hypot(this.at.x, this.at.z); A.yaw = l > 0.2 ? atan2(-this.at.x, -this.at.z) : atan2(P.x, P.z); if (hypot(P.x, P.z) > 0.3 && P.x * sin(A.yaw) + P.z * cos(A.yaw) < -0.2) A.yaw += PI; const s = { x: cos(A.yaw), z: -sin(A.yaw) }, side = (q) => q.x * s.x + q.z * s.z, slot = (x) => max(0, min(PLACES - 1, Math.round(x / gap + (PLACES - 1) / 2)));
       A.side = s; const mine = side(P), way = Math.random() < 0.5 ? -1 : 1, off = 0.3 + 0.4 * Math.random(); let g = slot(mine + way * off); if (g < 1 || g > PLACES - 2 || abs((g - (PLACES - 1) / 2) * gap - mine) < 0.2) g = slot(mine - way * off); A.gap = max(1, min(PLACES - 2, g)); A.places = new Array(PLACES).fill(null);
-      const free = () => A.places.map((q, i) => (q || i === A.gap ? -1 : i)).filter((i) => i >= 0), near = (x) => free().reduce((b, i) => (abs(i - x) < abs(b - x) ? i : b), 99);
-      const own = this.mine[0]; if (own) { const i = near(slot(mine - way * off)); A.places[i] = { s: own, holds: true }; } A.places[near((PLACES - 1) / 2 + side(this.at) / gap)] = { boss: true };      // (`holds`: it stands in the line and does nothing)
+      const free = () => A.places.map((q, i) => (q || i === A.gap ? -1 : i)).filter((i) => i >= 0), near = (x, from = free()) => from.reduce((b, i) => (abs(i - x) < abs(b - x) ? i : b), 99);
+      const own = this.mine[0]; if (own) { const i = near(slot(mine - way * off)); A.places[i] = { s: own, holds: true }; } A.places[near((PLACES - 1) / 2 + side(this.at) / gap, free().filter((i) => abs(i - A.gap) > 1 && !A.places[i - 1] && !A.places[i + 1]))] = { boss: true };      // (`holds`: it stands in the line and does nothing. The Farbell is wider than a place, so never next to one that is safe)
       const line = this.up.filter((q) => (q.to || 0) <= 0).sort((a, b) => side(a.at) - side(b.at)); for (const q of line) { const i = near(slot(side(q.at))); if (i === 99) break; A.places[i] = { s: q }; }
       A.u = -(ARENA + 0.2); A.far = ARENA + 0.12; this.say('stands'); A.pulls = []; A.w = []; let run = null; A.places.forEach((q, i) => { const bad = q && !q.holds; if (bad) { if (!run) A.w.push(run = { from: i, n: 0 }); run.n++; } else run = null; });
     }
@@ -217,7 +217,7 @@ export const ATTACKS = {
     const S = this.skill('among'), A = this.A, M = this.model, W = M.want, t = this.st; if (this.was === 0) { const some = this.up.filter((s) => (s.to || 0) <= 0); A.all = some.slice(0, S.most); A.at = floor(Math.random() * (A.all.length + 1)); A.turn = Math.random() * 6.3; A.wait = S.first; A.hot = []; this.say('selves'); A.all.forEach((s) => { s.hp = this.maxHp * S.hp; s.shoots = 1; });      // (all in its color, as it is: only its reflection tells)
     }
     this.grounded(dt); const n = A.all.length + 1; A.turn += S.round * dt; const place = (i) => { const a = A.turn + i / n * PI * 2 + 0.12 * sin(i * 5.1); return { x: sin(a) * S.ring * (1 + 0.1 * sin(i * 3.7)), z: cos(a) * S.ring * (1 + 0.1 * sin(i * 3.7)) }; };
-    let i = 0; A.all.forEach((s) => { if (i === A.at) i++; if (!s.out) s.go = { ...place(i), v: 1.3 }; i++; }); const own = place(A.at); this.reach(dt, own.x, own.z, 1.3); M.face += turn(atan2(P.x - this.at.x, P.z - this.at.z) - M.face) * (1 - exp(-6 * dt)); W.pale = smooth(0.1, 0.9, t); W.lean = 0;
+    let i = 0; A.all.forEach((s) => { if (i === A.at) i++; if (!s.out) s.go = { ...place(i), v: 1.3 }; i++; }); const own = place(A.at); this.reach(dt, own.x, own.z, 1.3); M.face += turn(atan2(P.x - this.at.x, P.z - this.at.z) - M.face) * (1 - exp(-6 * dt)); W.pale = smooth(0.1, 0.9, t); W.big = 1; W.lean = 0;
     A.mixed = t > S.first * 0.75; if (A.mixed && !this.marks?.length) { this.sheds(); this.offer(A.all); }
     if ((A.wait -= dt) <= 0) { A.wait = S.every; const can = A.all.filter((s) => !s.out && !A.hot.some((h) => h.s === s) && hypot(s.at.x - P.x, s.at.z - P.z) < S.reach).sort(() => Math.random() - 0.5).slice(0, S.count + (this.its.length > 3 ? 1 : 0)); for (const s of can) A.hot.push({ s, t: 0 }); if (can.length) this.say('ribs', can[0].at, S.windup); }
     for (const h of A.hot) { h.t += dt; h.s.hot = clamp(h.t / S.windup); if (h.t >= S.windup && !h.s.out) { h.done = true; this.shoot(_a.copy(h.s.at).setY(h.s.at.y + 0.15), S, 'among'); } else if (h.s.out) h.done = true; } A.hot = A.hot.filter((h) => !h.done);
