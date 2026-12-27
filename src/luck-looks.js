@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LOOK } from './look.js';
 import { paint } from './gadget-looks.js';
+import { claimFeather } from './wild-bodies.js';
 import { sfx } from './sfx.js';
 import { juice } from './juice.js';
 
@@ -49,9 +50,10 @@ export class LuckLooks {
     // over its top with a gold edge, a gold printed border and a round gold seal with a ring and a diamond
     const red = LOOK.color('treasure-redEnvelope', '#d81f3f'), flap = LOOK.color('treasure-redEnvelope-flap', '#9e1430');
     this.gold = new THREE.Color(LOOK.color('treasure-redEnvelope-gold', '#ffd45a'));
-    const body = envelopeGeo(red, flap, this.gold);
+    const body = g.wild ? claimFeather() : envelopeGeo(red, flap, this.gold);   // (Claim Feather)
+    this.paper = new THREE.Color(g.wild ? red : 0xffffff);   // what the burst throws besides gold
     this.envelopes = g.props.pool('red-envelope', 3, () => {
-      const c = new THREE.Group(), s = LOOK.num('treasure-envelope-size', 0.034);
+      const c = new THREE.Group(), s = g.wild ? LOOK.num('wild-feather-size', 0.05) : LOOK.num('treasure-envelope-size', 0.034);
       c.userData.size = 1;
       const m = new THREE.Mesh(body, L.solid); m.scale.setScalar(s); m.userData.color = new THREE.Color(1, 1, 1); m.userData.opacity = 1; c.add(m);
       c.userData.fly = { t: -1, from: new THREE.Vector3(), up: new THREE.Vector3(), to: null, h: 0, amount: 0, stat: '', avatar: null, spin: 0 };
@@ -79,7 +81,7 @@ export class LuckLooks {
     F.t = 0; F.from.copy(at); F.from.y += h * 0.6; F.to = player.position; F.h = h; F.amount = amount; F.stat = stat; F.avatar = player.avatar; F.spin = Math.random() * Math.PI * 2;
     F.up.copy(F.from); F.up.y += LOOK.num('treasure-envelope-rise', 0.09);
     m.position.copy(F.from); m.visible = true;
-    if (!this.fx.low()) this.fx.burst(_a.copy(F.from), [this.gold, m.children[0].userData.color, '#fff4c0'], 10, 0.003, 0.3, at.y);
+    if (!this.fx.low()) this.fx.burst(_a.copy(F.from), [this.gold, this.paper, '#fff4c0'], 10, 0.003, 0.3, at.y);
     sfx.envelopeFlick();
   }
 

@@ -17,6 +17,7 @@ import { TreasureBursts } from './treasure-bursts.js';
 import { TreasureCompanions } from './treasure-companions.js';
 import { LuckLooks } from './luck-looks.js';
 import { TreasureLegends } from './treasure-legends.js';
+import { beetle, bodyMesh, burstPod, firefly, fuseBurr, geode, nettleHalo, seaSponge, seekerPod, wardGlow, wildBody } from './wild-bodies.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const _white = new THREE.Color(1, 1, 1), _to = new THREE.Vector3(), _up = new THREE.Vector3(), _cone = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), DOWN = new THREE.Vector3(0, -1, 0), _o = new THREE.Vector3();
@@ -163,6 +164,7 @@ export class Gadgets {
     this.enemies = enemies;
     this.fx = fx;
     this.world = world;
+    this.wild = wildBody();   // the new world: its own bodies in place of the apartment's (wild-bodies.js)
     this.group = new THREE.Group();
     this.group.name = 'Gadgets';
     scene.add(this.group);
@@ -177,7 +179,12 @@ export class Gadgets {
     // Fairy Lights: teardrop glass bulbs with sculpted socket neck that circle you (1 child: inner core)
     const bulbPts = [[0, -0.0056], [0.0036, -0.0044], [0.0052, -0.0014], [0.0046, 0.0022], [0.0026, 0.0046], [0.0024, 0.0068], [0, 0.0068]].map(([r, y]) => new THREE.Vector2(r, y));
     const bulbGeo = new THREE.LatheGeometry(bulbPts, 12);
+    const fly = this.wild && firefly(), wild = (geo, size) => bodyMesh(geo, this.looks, size);
     this.bulbs = [0xffd27a, 0xff9ad8, 0x9fe2ff, 0xffd27a, 0xff9ad8, 0x9fe2ff].map((c) => {
+      if (fly) {   // Glimmer Swarm: fireflies, the twinkling core in the lantern
+        const m = wild(fly.body), core = new THREE.Mesh(new THREE.SphereGeometry(0.0024, 8, 6), new THREE.MeshBasicMaterial({ color: fly.light }));
+        core.position.z = -0.0042; m.add(core); m.userData.light = fly.light; m.visible = false; this.group.add(m); return m;
+      }
       const m = new THREE.Mesh(bulbGeo, glow(c, 2.4));
       const core=new THREE.Mesh(new THREE.SphereGeometry(.0022,8,6),new THREE.MeshBasicMaterial({color:0xe8ffff}));m.add(core);
       m.visible = false;
@@ -195,7 +202,8 @@ export class Gadgets {
     this.beam.material.color.set(focusColor);
     const focusMat=new THREE.MeshBasicMaterial({color:focusColor,transparent:true,opacity:.6,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true});
     this.focus=new THREE.Group();
-    this.focusRing=new THREE.Mesh(new THREE.RingGeometry(.8,1,32).rotateX(-Math.PI/2),focusMat);
+    // (the new world's is a crescent: a whole ring on the end of the beam reads as a magnifying glass)
+    this.focusRing=new THREE.Mesh((this.wild?new THREE.RingGeometry(.86,1,32,1,.8,3.4):new THREE.RingGeometry(.8,1,32)).rotateX(-Math.PI/2),focusMat);
     this.focusCore=new THREE.Mesh(new THREE.CircleGeometry(1,24).rotateX(-Math.PI/2),focusMat);
     this.focus.add(this.focusRing,this.focusCore);this.group.add(this.focus);this.focus.visible=false;
     this.chordReady=new THREE.Mesh(this.looks.geo.arc,focusMat);this.group.add(this.chordReady);this.chordReady.visible=false;
@@ -224,6 +232,7 @@ export class Gadgets {
     // the stick: a glowing tube (the kit's unlit glow, so it shines) with a brighter core, and lit dark plastic caps
     // and a hanging loop at its ends, so it reads as a real snapped glow stick
     this.stick = this.props.prop('glow-stick', () => {
+      if (this.wild) { const m = wild(nettleHalo(), LOOK.num('wild-halo-size', 0.036)); this.group.add(m); return m; }   // Nettle Halo: a wreath round the bell
       const m = fx.piece(new THREE.CylinderGeometry(0.15, 0.15, 1, 14), this.looks.mat); m.userData.size = LOOK.num('treasure-stick-size', 0.024);
       const core = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.98, 8), this.looks.mat); core.userData.color = new THREE.Color('#f4fff6'); core.userData.opacity = 0.9; m.add(core);
       const cap = LOOK.color('treasure-stick-cap', '#2b3036');
@@ -236,6 +245,7 @@ export class Gadgets {
       return m;
     });
     // Lego bricks and marbles
+    if (this.wild) { this.podGeo = burstPod(); this.geodeGeo = geode(); }
     this.brickGeo = new THREE.BoxGeometry(0.02, 0.012, 0.01).translate(0, 0.006, 0);
     this.studGeo = new THREE.CylinderGeometry(0.0028, 0.0028, 0.003, 10).translate(0, 0.0135, 0);
     this.brickMats = [0xd8342a, 0x2a6ad8, 0xf2c81a].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.35 }));
@@ -249,6 +259,15 @@ export class Gadgets {
     grey.emissive.set(LOOK.color('gadget-mouse-rim','#386d79'));grey.emissiveIntensity=.3;
     const brass = new THREE.MeshStandardMaterial({ color: 0xd8b04a, roughness: 0.3, metalness: 0.6 });
     const mouse = this.mouse = new THREE.Group();
+    if (this.wild) {   // Hunting Beetle: its feelers move as the nose did, its hind legs as the tail; wings whir where the key turned
+      const B = beetle();
+      this.mouseBody = wild(B.back); this.mouseBody.position.y = 0.006;
+      this.mouseNose = wild(B.feelers); this.mouseNose.position.set(0, 0.006, 0.0135);
+      this.mouseTail = wild(B.legs); this.mouseTail.position.set(0, 0.004, -0.017);
+      this.mouseKey = new THREE.Object3D();
+      this.mouseReady = wild(B.wings);
+      mouse.add(this.mouseBody, this.mouseNose, this.mouseTail);
+    } else {
     const body = new THREE.Mesh(new THREE.SphereGeometry(0.008, 14, 10), grey); body.scale.set(0.8, 0.7, 1.3); body.position.y = 0.006; mouse.add(body);
     const nose = new THREE.Mesh(new THREE.SphereGeometry(0.0018, 8, 6), pink); nose.position.set(0, 0.006, 0.0105); mouse.add(nose);
     for (const x of [-0.0045, 0.0045]) { const ear = new THREE.Mesh(new THREE.CircleGeometry(0.003, 12), pink); ear.position.set(x, 0.0115, 0.004); mouse.add(ear); }
@@ -256,7 +275,9 @@ export class Gadgets {
     this.mouseBody=body;this.mouseNose=nose;this.mouseTail=tail;
     const key = new THREE.Mesh(new THREE.TorusGeometry(0.0025, 0.0007, 6, 12), brass); key.position.set(0, 0.0135, -0.003); mouse.add(key);
     this.mouseKey = key;
-    this.mouseReady=key.clone();this.mouseReady.visible=false;this.group.add(this.mouseReady);
+    this.mouseReady=key.clone();
+    }
+    this.mouseReady.visible=false;this.group.add(this.mouseReady);
     mouse.visible = false;
     this.group.add(mouse);
 
@@ -266,11 +287,15 @@ export class Gadgets {
     this.lampBase = new THREE.MeshStandardMaterial({ color: 0xf2f0ea, roughness: 0.5 });
     this.lampDome = new THREE.MeshBasicMaterial({ toneMapped: false });
     this.lampDome.userData.perInstance = true;   // each dome its own brightness: it flickers on as it's plugged in
+    const lantern = this.wild && wardGlow();
+    this.domeColor = lantern ? _white : lampC;   // (the lantern fruit keeps its own paint)
     this.lampPool = Array.from({ length: 5 }, () => {
       const g = new THREE.Group();
+      if (lantern) { const husk = wild(lantern.husk); husk.userData.color = new THREE.Color(1, 1, 1); g.add(wild(lantern.foot), husk); g.userData.dome = husk; } else {
       g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.016, 0.006, 16).translate(0, 0.003, 0), this.lampBase));
       const dome = new THREE.Mesh(new THREE.SphereGeometry(0.012, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 0.006, 0), this.lampDome);
       dome.userData.color = lampC.clone(); g.add(dome); g.userData.dome = dome;
+      }
       const pool = glowPool('lamp', lampC);
       pool.position.y = 0.002; pool.visible = true;   // a soft pool, its faint edge where bugs stop
       g.add(pool); g.userData.pool = pool;
@@ -283,7 +308,7 @@ export class Gadgets {
     this.healZoneAlpha = 0;
     // the sponge itself, beside your base while the zone heals (squishing as it lets go of water), and the Houseplant's sprout
     this.healColor = new THREE.Color(LOOK.color('treasure-dampSponge', '#6effc8'));
-    this.sponge = this.props.prop('damp-sponge', () => { const m = fx.piece(spongeGeo(LOOK.color('treasure-sponge-body', '#d9ef7a'), LOOK.color('treasure-sponge-scrub', '#3f9a3c')), this.looks.solid); m.userData.size = LOOK.num('treasure-sponge-size', 0.02); m.userData.color.set(_white); return m; });
+    this.sponge = this.props.prop('damp-sponge', () => { if (this.wild) { const m = wild(seaSponge(), LOOK.num('treasure-sponge-size', 0.02)); this.group.add(m); return m; } const m = fx.piece(spongeGeo(LOOK.color('treasure-sponge-body', '#d9ef7a'), LOOK.color('treasure-sponge-scrub', '#3f9a3c')), this.looks.solid); m.userData.size = LOOK.num('treasure-sponge-size', 0.02); m.userData.color.set(_white); return m; });
     this.healDrop = 0; this.healWas = false; this.spongeT = 0;
     this.leafColor = new THREE.Color(LOOK.color('treasure-houseplant', '#7eff9a'));
     this.goldColor = new THREE.Color(LOOK.color('treasure-houseplant-gold', '#ffe27a'));
@@ -295,16 +320,17 @@ export class Gadgets {
     // Pop Rocks & Toy Rocket: pre-allocated pooled meshes in this.group (auto-instanced, zero lights)
     this.bombColorStr = LOOK.color('treasure-popRocks', '#ff9be2');
     this.bombColor = new THREE.Color(this.bombColorStr);
+    this.bombTint = this.wild ? new THREE.Color(LOOK.color('wild-body-fuseBurr', '#c98a4a')) : this.bombColor;   // the body's own colour, before it heats
     this.rocketColorStr = LOOK.color('treasure-toyRocket', '#7ce8ff');
     this.rocketColor = new THREE.Color(this.rocketColorStr);
-    const bombMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, emissive: this.bombColorStr, emissiveIntensity: 0.45, flatShading: true });
+    const bombMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, emissive: this.bombTint.clone(), emissiveIntensity: 0.45, flatShading: true });
     bombMat.userData.perInstance = true;   // each bomb its own colour: it heats toward white as its fuse runs down
-    const bombGeo = popRocksGeo();
-    this.bombPool = Array.from({ length: 16 }, () => { const m = new THREE.Mesh(bombGeo, bombMat); Object.assign(m.userData, { color: this.bombColor.clone(), opacity: 1 }); m.visible = false; this.group.add(m); return m; });
+    const bombGeo = this.wild ? fuseBurr() : popRocksGeo();
+    this.bombPool = Array.from({ length: 16 }, () => { const m = new THREE.Mesh(bombGeo, bombMat); Object.assign(m.userData, { color: this.bombTint.clone(), opacity: 1 }); m.visible = false; this.group.add(m); return m; });
     this.bombHot = new THREE.Color(LOOK.color('treasure-popRocks-hot', '#fff4fb'));
-    const rocketGeo = toyRocketGeo(this.rocketColor, new THREE.Color(LOOK.color('treasure-toyRocket-trim', '#f2fcff')), new THREE.Color(LOOK.color('treasure-toyRocket-window', '#2a4f8a')));
+    const rocketGeo = this.wild ? seekerPod() : toyRocketGeo(this.rocketColor, new THREE.Color(LOOK.color('treasure-toyRocket-trim', '#f2fcff')), new THREE.Color(LOOK.color('treasure-toyRocket-window', '#2a4f8a')));
     const rocketMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, emissive: this.rocketColorStr, emissiveIntensity: 0.4 });   // lit, but its own cyan carries it at night
-    this.rocketPool = Array.from({ length: 12 }, () => { const m = new THREE.Mesh(rocketGeo, rocketMat); m.visible = false; this.group.add(m); return m; });
+    this.rocketPool = Array.from({ length: 12 }, () => { const m = this.wild ? wild(rocketGeo) : new THREE.Mesh(rocketGeo, rocketMat); m.visible = false; this.group.add(m); return m; });
     this.stickyBombs = [];
     this.rockets = [];
     // Chore List: a gold target over the marked bug
@@ -424,7 +450,7 @@ export class Gadgets {
       if (Math.hypot(feet.x - p.x, feet.z - p.z) <= L.r && Math.abs(feet.y - p.y) < 0.15) this.lit = true;
       // the dome flickers on as it's plugged in (steady when quiet)
       const flick = quiet || L.age > 0.35 || (L.age * 20 | 0) % 3 !== 1;
-      L.g.userData.dome.userData.color.copy(this.lampColor).multiplyScalar(flick ? 1 : 0.3);
+      L.g.userData.dome.userData.color.copy(this.domeColor).multiplyScalar(flick ? 1 : 0.3);
       if (!quiet) L.g.userData.pool.material.uniforms.uTime.value += dt * 0.25;
       // motes drifting up out of the glow, a couple a second
       if (!quiet && !this.fx.low() && (L.mote -= dt) <= 0) {
@@ -568,7 +594,7 @@ export class Gadgets {
       this.mouseReady.position.copy(at);
       const brick=this.brickMesh(),marble=this.marbleMesh();
       brick.position.copy(at);marble.position.copy(at);this.group.add(brick,marble);
-      this._warm = [this.brickMats.map((m) => new THREE.Mesh(this.brickGeo, m)), new THREE.Mesh(this.marbleGeo, this.marbleMat),
+      this._warm = [this.wild ? [] : [...this.brickMats.map((m) => new THREE.Mesh(this.brickGeo, m)), new THREE.Mesh(this.marbleGeo, this.marbleMat)],
         brick,marble].flat();
       this._warm.forEach((m) => { m.position.copy(at); this.group.add(m); });
     } else {
@@ -612,6 +638,7 @@ export class Gadgets {
     let g=this.brickPool.find(g=>!g.parent);
     if(g)return g;
     g=new THREE.Group();const body=new THREE.Group();g.add(body);g.userData.body=body;
+    if(this.wild){body.add(bodyMesh(this.podGeo,this.looks));this.brickPool.push(g);return g;}
     const mat=this.brickMats[this.brickPool.length%this.brickMats.length];
     body.add(new THREE.Mesh(this.brickGeo,mat));
     for(const x of [-.005,.005]){const stud=new THREE.Mesh(this.studGeo,mat);stud.position.x=x;body.add(stud);}
@@ -639,7 +666,9 @@ export class Gadgets {
   marbleMesh() {
     let g=this.marblePool.find(g=>!g.parent);
     if(g)return g;
-    g=new THREE.Group();g.add(new THREE.Mesh(this.marbleGeo,this.marbleMat));
+    g=new THREE.Group();
+    if(this.wild){g.add(bodyMesh(this.geodeGeo,this.looks));this.marblePool.push(g);return g;}
+    g.add(new THREE.Mesh(this.marbleGeo,this.marbleMat));
     for(const a of [0,Math.PI/2]){const s=new THREE.Mesh(this.swirlGeo,this.swirlMat);s.rotation.set(a,.4,a);g.add(s);}
     this.marblePool.push(g);return g;
   }
@@ -727,6 +756,7 @@ export class Gadgets {
       b.visible = i < n;
       if (i >= n) return;
       const a = this.orbit + (i / n) * Math.PI * 2;
+      b.rotation.y = -a;   // it flies the way it circles
       b.position.set(center.x + Math.cos(a) * O.radius, center.y + Math.sin(this.orbit * 2 + i) * 0.006, center.z + Math.sin(a) * O.radius);
       for (const e of this.near(b.position, 0.008)) {
         if ((e.fairyT || 0) > 0) continue;
@@ -798,8 +828,9 @@ export class Gadgets {
       s.visible = true;
       s.position.set(center.x + Math.cos(a) * 0.045, center.y + 0.006 + (quiet ? 0 : Math.sin(this.orbit * 1.3) * 0.004), center.z + Math.sin(a) * 0.045);
       s.rotation.set(0.5, -a, quiet ? 0.6 : 0.6 + Math.sin(this.orbit) * 0.3);
+      if (this.wild) { s.position.set(center.x, center.y + 0.004, center.z); s.rotation.set(quiet ? 0 : 0.12 * Math.sin(this.orbit * 0.6), quiet ? 0 : -a * 0.5, 0); }   // the wreath sits round the bell, turning
       s.scale.setScalar(s.userData.size);
-      s.userData.color.copy(this.stickColor).lerp(_white, 0.1 + 0.25 * k + (this.auraPulse < 0.15 ? 0.2 : 0));
+      s.userData.color.copy(this.wild ? _white : this.stickColor).lerp(_white, 0.1 + 0.25 * k + (this.auraPulse < 0.15 ? 0.2 : 0));
       s.userData.opacity = 0.55 + 0.45 * k;
     } else this.stick.visible = false;
 
@@ -1266,7 +1297,7 @@ export class Gadgets {
     this.enemies.center(enemy, pos);
     mesh.position.copy(pos);
     mesh.scale.setScalar(1);
-    mesh.userData.color.copy(this.bombColor);
+    mesh.userData.color.copy(this.bombTint);
     mesh.visible = true;
     this.stickyBombs.push({ enemy, pos, t: fuse, fuse, dmg, radius, mesh, sparkT: 0 });
     sfx.popRocksFizz();
@@ -1284,7 +1315,7 @@ export class Gadgets {
         const k = Math.min(1, Math.max(0, 1 - b.t / b.fuse)), quiet = this.looks.quiet;
         b.mesh.scale.setScalar(quiet ? 1 : 1 + (0.2 + 0.3 * k) * Math.sin((b.fuse - b.t) * (14 + 32 * k)));
         if (!quiet) b.mesh.rotation.y += dt * (2 + 8 * k);
-        b.mesh.userData.color.copy(this.bombColor).lerp(this.bombHot, k * k);
+        b.mesh.userData.color.copy(this.bombTint).lerp(this.bombHot, k * k);
         if (!fx.low() && (b.sparkT -= dt) <= 0) {
           b.sparkT = LOOK.num('treasure-popRocks-spark-gap', 0.12) * (1 - 0.65 * k);
           _rbDir.randomDirection().multiplyScalar(0.06); _rbDir.y = Math.abs(_rbDir.y) + 0.02;

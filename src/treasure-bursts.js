@@ -8,6 +8,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LOOK } from './look.js';
 import { paint } from './gadget-looks.js';
 import { bus } from './events.js';
+import { bodyMesh, frond, thornpuff, thrumShell } from './wild-bodies.js';
 
 const UP = new THREE.Vector3(0, 1, 0), _d = new THREE.Vector3(), _a = new THREE.Vector3();
 const backOut = (u) => 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2;
@@ -74,10 +75,18 @@ export class TreasureBursts {
       ...[-1, 1].map((k) => paint(new THREE.SphereGeometry(0.17, 10, 8).translate(k * 0.42, 0.28, 0.82), '#161616')),   // eyes
       ...[-1, 1].map((k) => paint(new THREE.SphereGeometry(0.06, 6, 4).translate(k * 0.45, 0.36, 0.96), '#ffffff')),     // their glints
     ]);
+    const wild = (name, geo, size) => props.prop(name, () => { const m = bodyMesh(geo, looks, size); gadgets.group.add(m); return m; });
+    if (gadgets.wild) {   // Thornpuff (one round body, no head), Thrumming Shell, Swatting Frond
+      this.duck = [wild('thornpuff', thornpuff(), LOOK.num('wild-puff-size', 0.016))];
+      this.pick = wild('pick', thrumShell(), LOOK.num('treasure-pick-size', 0.02));
+      this.racket = wild('racket', frond(), LOOK.num('wild-frond-size', 0.065));
+    } else {
     this.duck = [props.prop('duck-body', lit(duckBodyGeo, 0.02)), props.prop('duck-head', lit(duckHeadGeo, 0.012))];   // painted: white tint keeps it
     this.pick = props.prop('pick', () => { const m = fx.piece(guitarPickGeo(LOOK.color('treasure-guitarPick', '#e0c8ff')), looks.solid); m.userData.size = LOOK.num('treasure-pick-size', 0.02); m.userData.color.set(0xffffff); return m; });
     this.racket = props.prop('racket', piece(racketGeo(), LOOK.num('treasure-racket-size', 0.05)));
     this.racket.userData.color.set(LOOK.color('treasure-racket', '#bff6ff'));
+    }
+    this.racketGlow = new THREE.Color(LOOK.color('treasure-racket', '#bff6ff'));
     this.racketDir = new THREE.Vector3(); this.racketAt = new THREE.Vector3();
     bus.on('shot_swatted', ({ pos, dir }) => this.swat(pos, dir));
     this.reset();
@@ -107,7 +116,7 @@ export class TreasureBursts {
   // swinging through it with an overshoot, and fades (0.22 s)
   swat(pos, dir) {
     this.racketT = 0; this.racketAt.copy(pos); this.racketDir.copy(dir);
-    this.looks.contact(pos, this.racket.userData.color, 0.014);
+    this.looks.contact(pos, this.racketGlow, 0.014);
   }
   // a star over a Stunned bug (it follows until the stun ends); at most 6 at once
   star(e) {
@@ -195,8 +204,8 @@ export class TreasureBursts {
         const u = Math.min(1, Math.max(0, (t - 0.08) / 0.25)), y = quiet ? 1 : t < 0.08 ? 1 - 0.4 * t / 0.08 : 0.6 + 0.4 * backOut(u), xz = 1 + (1 - y) * 0.5;
         const rise = 0.02 * Math.min(1, t / 0.2), op = Math.min(1, (DUCK_LIFE - t) / 0.15), s = body.userData.size;
         body.position.set(this.duckX, this.duckY + 0.008 + rise, this.duckZ); body.scale.set(s * xz * 1.2, s * y, s * xz);
-        head.position.set(this.duckX + this.duckFX * 0.2, this.duckY + 0.008 + rise + s * y + 0.006, this.duckZ + this.duckFZ * 0.2); head.scale.setScalar(head.userData.size * (0.5 + 0.5 * y));
-        _a.set(this.duckFX, 0, this.duckFZ); if (_a.lengthSq() > 1e-12) { body.quaternion.setFromUnitVectors(Z, _a.normalize()); head.quaternion.copy(body.quaternion); }   // it looks where it squeaks
+        if (head) { head.position.set(this.duckX + this.duckFX * 0.2, this.duckY + 0.008 + rise + s * y + 0.006, this.duckZ + this.duckFZ * 0.2); head.scale.setScalar(head.userData.size * (0.5 + 0.5 * y)); }
+        _a.set(this.duckFX, 0, this.duckFZ); if (_a.lengthSq() > 1e-12) { body.quaternion.setFromUnitVectors(Z, _a.normalize()); head?.quaternion.copy(body.quaternion); }   // it looks where it squeaks
         for (const m of this.duck) { m.visible = true; m.userData.opacity = op; }
       }
     }

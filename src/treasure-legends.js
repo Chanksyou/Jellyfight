@@ -13,6 +13,7 @@ import { LOOK } from './look.js';
 import { juice } from './juice.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { paint } from './gadget-looks.js';
+import { rebirthSeed, skipStone } from './wild-bodies.js';
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _q = new THREE.Quaternion(), FWD = new THREE.Vector3(0, 0, 1);
 
@@ -35,6 +36,12 @@ export class TreasureLegends {
     this.clock = g.props.prop('alarm-clock', () => {
       const c = new THREE.Group(), s = LOOK.num('treasure-clock-size', 0.02);
       c.userData.size = 1;
+      if (g.wild) {   // Rebirth Seed: the seed stirs under the Elderbell's bell and its sprout wakes (in the hammer's place)
+        const R = rebirthSeed(), k = s * LOOK.num('wild-seed-size', 0.85), sprout = c.userData.hammer = new THREE.Group();
+        part(c, R.seed, W).scale.setScalar(k);
+        sprout.position.y = k * 0.1; sprout.scale.setScalar(k); part(sprout, R.sprout, W); c.add(sprout);
+        g.group.add(c); return c;
+      }
       const face = part(c, caseGeo, shell, L.metal); face.rotation.x = Math.PI / 2; face.scale.set(s, s * 0.5, s);
       const dial = part(c, dialGeo, W); dial.rotation.x = Math.PI / 2; dial.position.z = s * 0.2; dial.scale.set(s * 0.82, s * 0.2, s * 0.82);
       c.userData.bells = [-1, 1].map((k) => { const b = part(c, bellGeo, shell, L.metal); b.position.set(k * s * 0.62, s * 0.8, 0); b.rotation.z = -k * 0.5; b.scale.setScalar(s * 0.42); return b; });
@@ -49,9 +56,9 @@ export class TreasureLegends {
     // the Cradle's steel balls: one carries a chain of passes; a few chains can run at once
     this.steel = new THREE.Color(LOOK.color('treasure-newtonsCradle', '#9ff3ff'));
     this.glint = new THREE.Color('#ffffff');
-    const ballGeo = paint(new THREE.SphereGeometry(1, 24, 16), '#ffffff');   // polished steel: smooth, lit, mirror finish
+    const ballGeo = g.wild ? skipStone() : paint(new THREE.SphereGeometry(1, 24, 16), '#ffffff');   // polished steel: smooth, lit, mirror finish
     this.balls = g.props.pool('cradle-ball', 4, () => {
-      const m = part(g.group, ballGeo, this.steel, L.metal); m.userData.size = LOOK.num('treasure-cradle-ball', 0.0055);
+      const m = g.wild ? part(g.group, ballGeo, W) : part(g.group, ballGeo, this.steel, L.metal); m.userData.size = LOOK.num('treasure-cradle-ball', 0.0055);
       m.userData.ball = { state: 'idle', t: 0, from: new THREE.Vector3(), to: new THREE.Vector3(), dir: new THREE.Vector3(), target: null, at: null, floor: 0, vy: 0 };
       return m;
     });
@@ -77,7 +84,7 @@ export class TreasureLegends {
     if (!quiet) {
       juice.feel('save');
       juice.slow(...LOOK.list('save-slow', [0.6, 0.3]).map(Number));
-      this.fx.number(_a.copy(at).setY(at.y + h * 2.2), 'Zzz', LOOK.color('treasure-snooze', '#d3eaff'), 18);
+      if (!this.g.wild) this.fx.number(_a.copy(at).setY(at.y + h * 2.2), 'Zzz', LOOK.color('treasure-snooze', '#d3eaff'), 18);
     }
   }
   tickSnooze(dt) {
@@ -94,8 +101,10 @@ export class TreasureLegends {
     const grow = Math.min(1, S.t / 0.08), gone = S.t > ring ? 1 - (S.t - ring) / fade : 1;
     c.scale.setScalar(Math.max(0.001, grow * gone * (S.quiet ? 1 : 1 + 0.15 * Math.max(0, 1 - S.t / 0.15))));
     const ringing = !S.quiet && S.t < ring;
-    c.quaternion.copy(this.fx.camera.quaternion).multiply(_q.setFromAxisAngle(FWD, ringing ? Math.sin(S.t * 70) * 0.22 : 0));   // facing you, rocking as it rings
-    c.userData.hammer.rotation.z = ringing ? Math.sin(S.t * 90) * 0.9 : 0;
+    const wild = this.g.wild;
+    c.quaternion.copy(this.fx.camera.quaternion).multiply(_q.setFromAxisAngle(FWD, ringing ? Math.sin(S.t * (wild ? 26 : 70)) * (wild ? 0.1 : 0.22) : 0));   // facing you, rocking as it rings
+    if (wild) c.userData.hammer.children[0].scale.setScalar(S.quiet ? 1 : 0.05 + 0.95 * Math.min(1, S.t / 0.35));   // the sprout unfolds
+    else c.userData.hammer.rotation.z = ringing ? Math.sin(S.t * 90) * 0.9 : 0;
     for (const o of c.children) if (o.userData.color) o.userData.opacity = gone;
     for (const b of c.userData.hammer.children) b.userData.opacity = gone;
   }
@@ -130,6 +139,7 @@ export class TreasureLegends {
       const B = m.userData.ball;
       if (B.state === 'idle') continue;
       B.t += dt;
+      if (this.g.wild && !quiet && B.state !== 'rest') m.rotation.y += dt * 22 * m.userData.opacity;   // a skipped stone spins flat
       if (B.state === 'fly') {
         if (B.target && !B.target.dead) E.center(B.target, B.to);
         const u = Math.min(1, B.t / B.dur);
