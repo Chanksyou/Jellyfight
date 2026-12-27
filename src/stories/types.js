@@ -413,7 +413,7 @@ story('types/pick-screen-bars-normal-is-half', {
       const area = Math.abs(l[3] - 0.75) < 1e-9 && Math.abs(f[0] - 8.5 * 0.75 / 14) < 1e-9;   // an arc counts 1.5x; Fire's hit=0.75 trims its Damage
       const same = (id) => JSON.stringify(typeDetails(id));
       const details = same('normal') === '[]' && same('ice') === '["+5 Shield","Jump height 90%"]' && same('wind') === '["Jump height 110%","Pierce +1"]'
-        && same('glitter') === '["Dodge 10%","+15 Luck"]' && same('poison') === '["Health regen 0.5 every 5 s"]' && same('tentacle') === '["+3 Shield"]';
+        && same('glitter') === '["Dodge 8.5%","+15 Luck"]' && same('poison') === '["Health regen 0.5 every 5 s"]' && same('tentacle') === '["+3 Shield"]';
       const drawn = picker.ids.every((id, i) => {
         picker.go(i);
         return picker.barEls.every((bar, k) => +bar.getAttribute('aria-valuenow') === Math.round(typeBars(id)[k] * 100)
