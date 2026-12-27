@@ -965,14 +965,14 @@ story('types/try-again-goes-to-the-title', {
 
 // --- Treasures that fit the jelly types (the Nov 14 treasure audit) ---------------------------------
 story('types/treasures-offered-only-where-they-work', {
-  about: 'Reed Stick\'s giant bubble is Normal\'s alone (not-for every other attack); Bobby Pin is offered to the shot types it pierces with (Fire, Lightning, Ice, Wind, Summoner, Prism, Plunder, Normal) but not to Poison and Glitter, whose blob and bomb burst on the first bug, nor the Tentacle jelly.',
+  about: 'Reed Stick\'s giant bubble is Normal\'s alone (not-for every other attack); Bobby Pin is offered to the shot types it pierces with (Fire, Lightning, Ice, Summoner, Prism, Plunder, Normal) but not to Wind, whose gusts pierce on their own, nor to Poison and Glitter, whose blob and bomb burst on the first bug, nor the Tentacle jelly.',
   setup() { fresh({ types: 'normal' }); },
   play() {
     const by = (id) => CONTENT.treasures.find((t) => t.id === id), offers = {};
     for (const type of TYPE_IDS) { fresh({ types: type }); const { run } = G(); offers[type] = ['reedStick', 'bobbyPin'].filter((id) => run.forAttack(by(id))); }
     fresh();
     const reed = TYPE_IDS.filter((t) => offers[t].includes('reedStick')), pin = TYPE_IDS.filter((t) => offers[t].includes('bobbyPin'));
-    return ok(reed.join() === 'normal' && pin.join() === 'normal,fire,lightning,ice,wind,summoner,prism,plunder', { reed, pin });
+    return ok(reed.join() === 'normal' && pin.join() === 'normal,fire,lightning,ice,summoner,prism,plunder', { reed, pin });
   },
 });
 story('types/bobby-pin-pierces-element-shots', {

@@ -275,7 +275,7 @@ export class Holdfast {
 
   // ---- the attacks' pieces
   get color() { return this.hue ||= hostile('holdfast'); }
-  tele(name, half, shape = name) { const T = this.teles ||= {}; if (!T[name]) { T[name] = new TeleMaterial(this.color, shape, half); T[name].uniforms.uGlow.value = LOOK.num('holdfast-warning-glow', 0.5); if (half) T[name].uniforms.uCut.value = DROP; } return T[name]; }      // (under the others' glow: bright red goes pink)
+  tele(name, half, shape = name) { const T = this.teles ||= {}; if (!T[name]) { T[name] = new TeleMaterial(this.color, shape, half); T[name].uniforms.uGlow.value = LOOK.num('holdfast-warning-glow', 0.7); if (half) T[name].uniforms.uCut.value = DROP; } return T[name]; }      // (under the others' glow: bright red goes pink)
   // a wedge, `half` rad to each side of +z, with points all over it, so that it lies on the columns' tops
   wedge(half) { return (this.wedges ||= {})[half] ||= new THREE.RingGeometry(0, 1, half > 1 ? 40 : 14, 9, -half, 2 * half).rotateX(-PI / 2).rotateY(-PI / 2); }
   warn(kind, x, z, geo, mat, size, volume, yaw = 0) { const O = this.owner, at = this.top(x, z, _w, 0.003), f = O.mark(this.e, geo, mat, at, size, yaw), v = O.volume(this.color, kind, at, volume); v.rotation.y = yaw; this.e.tele.push(v); return [f, v]; }

@@ -1896,7 +1896,7 @@ story('encore/feel-pyro-the-set-firing-next-warns-brightest', {
       const next = P.warnings[1].band.material.opacity, again = P.warnings[0].band.material.opacity, nextVol = P.warnings[1].lane.material.opacity, againVol = P.warnings[0].lane.material.opacity;
       playPyro(T, standing(9, 9), 10.5, 10.98); const full = P.warnings[1].band.material.opacity;
       const top = LOOK.num('encore-pyro-warning', 0.6);
-      return ok(next > again * 1.5 && nextVol > againVol * 1.5 && Math.abs(full - top) < top * 0.05 && again >= top * LOOK.num('encore-pyro-warning-early', 0.4) - 1e-9, { next, again, nextVol, againVol, full });
+      return ok(next > again * 1.5 && nextVol > againVol * 1.5 && Math.abs(full - top) < top * 0.05 && again >= top * LOOK.num('encore-pyro-warning-early', 0.12) - 1e-9, { next, again, nextVol, againVol, full });
     } finally { T.done(); }
   },
 });

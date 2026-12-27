@@ -10,7 +10,7 @@ Attack damage 5 · Fire rate 1.45/s · Health 18 · Move speed 102% · Luck 0 ·
 ## Attack: the Doubloon
 
 `attack="plunder"`, `hit=1` (`ELEMENT_BASE.plunder` in `src/words.js`, flown by `Bubbles.blow` in `src/bubbles.js`): a fast spinning coin aimed at the nearest bug, a plain projectile.
-Pierce (Bobby Pin) carries it through more bugs; little jellies (Jelly Mould) fire it too, with none of your Treasures.
+Pierce (Bobby Pin) carries it through more bugs; little jellies (Jelly Mould) fire it too, with none of your Treasures but Metronome and Sewing Machine.
 
 ## Base kit
 

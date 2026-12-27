@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { bus } from '../events.js';
 import { G, V, fresh, ok, spawn, step, story, tp } from './kit.js';
 import { LOOK } from '../look.js';
-import { TeleMaterial, VolumeMaterial } from '../vfx.js';
+import { TeleMaterial, VolumeMaterial, safeSpot } from '../vfx.js';
 
 story('readability/steady-fire-blinks-not-stays-white', {
   about: 'A bug under steady fire (hit every other frame for 2 s) blinks with the hits instead of staying a solid white shape: it flashes several times, but is white for under half the time.',
@@ -89,6 +89,26 @@ story('readability/warnings-glow-from-look-css', {
     const floor = new TeleMaterial('#ff3a3a').uniforms.uGlow.value, volume = new VolumeMaterial('#ff3a3a').uniforms.uGlow.value;
     const want = { floor: LOOK.num('warning-floor-glow', -1), volume: LOOK.num('warning-volume-glow', -1) };
     return ok(floor === want.floor && volume === want.volume && floor > 1 && floor < 1.7 && volume > 1 && volume < 1.5, { floor, volume, want });
+  },
+});
+
+story('readability/warnings-are-an-outline', {
+  about: "A plain Warning is a thin outline round a nearly clear inside: the floor shows through what has filled, the line at the edge is strong and equally thin on a big circle and a small one, the line that runs out to it still says when, a Warning kept quiet has an outline to read, one faded out is gone, and the white spot an attack spares is filled in far more strongly.",
+  setup() {},
+  readback: true,
+  play() {
+    // a circle from straight above, black behind it: how much light there is along its radius (1 mm to a pixel)
+    const N = 512, R = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true }), gl = R.getContext(), scene = new THREE.Scene(), geo = new THREE.CircleGeometry(1, 96).rotateX(-Math.PI / 2);
+    const cam = new THREE.OrthographicCamera(-N / 2000, N / 2000, N / 2000, -N / 2000, 0.1, 5); cam.position.y = 1; cam.lookAt(0, 0, 0); R.setPixelRatio(1); R.setSize(N, N, false);
+    const across = (m, r, { progress = 0.5, opacity = 1 } = {}) => {
+      const o = new THREE.Mesh(geo, m); o.scale.setScalar(r); scene.add(o); m.progress = progress; m.opacity = opacity; m.uniforms.uGlow.value = 1; R.render(scene, cam); scene.remove(o); m.dispose();
+      const d = new Uint8Array(N * 4); gl.readPixels(0, N / 2, N, 1, gl.RGBA, gl.UNSIGNED_BYTE, d); const line = Array.from({ length: N / 2 }, (_, i) => d[(N / 2 + i) * 4]), mm = r * 1000;
+      return { inside: Math.max(...line.slice(0, Math.floor(mm * (progress - 0.1)))), front: Math.max(...line.slice(Math.floor(mm * (progress - 0.04)), Math.ceil(mm * (progress + 0.04)))), edge: Math.max(...line.slice(Math.floor(mm * 0.94))), wide: line.slice(Math.floor(mm * 0.9)).filter((v) => v > 128).length };
+    };
+    try {
+      const plain = () => new TeleMaterial('#ff0000'), big = across(plain(), 0.24), small = across(plain(), 0.08), quiet = across(plain(), 0.24, { opacity: 0.3 }), gone = across(plain(), 0.24, { opacity: 0 }), safe = across(safeSpot(), 0.24, { progress: 1 });
+      return ok(big.inside < 60 && big.front > big.inside * 1.8 && big.edge > 220 && big.wide >= 2 && big.wide <= 6 && Math.abs(big.wide - small.wide) <= 1 && small.edge > 220 && quiet.edge > 110 && gone.edge === 0 && safe.inside > big.inside * 2.5, { big, small, quiet, gone, safe });
+    } finally { geo.dispose(); R.dispose(); R.forceContextLoss(); }
   },
 });
 
