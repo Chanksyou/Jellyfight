@@ -1950,7 +1950,7 @@ export class Run {
     return true;
   }
 
-  // A ring of stinging (Bath Bomb, Cotton Ball)
+  // A ring along the ground (Cotton Ball): it stings bugs on the ground, never one in the air
   // push (m): a gust ring (Updraft), blasting everything in it that far away from you; no push is the cotton puff
   // landing-burn (Fanned Flames): the draft feeds every flame in reach (Burn's power is Attack damage x 4.5). Shown as a ring of
   // flame out to its real reach, embers thrown outward, a lick on each bug it lights and a whoosh; blue with Blue Flame
@@ -1983,7 +1983,7 @@ export class Run {
     for (const e of this.enemies.list) {
       if (e.dead || e.proxy || e.under) continue;
       if (this.enemies.center(e).distanceTo(c) < radius + e.r) {
-        if (dmg > 0) { this.gadgets.looks.contact(this.enemies.center(e),this.gadgets.looks.cotton,.008);bus.emit('damage_taken', { targetId: e.id, amount: dmg, color: '#ffd0ec', source: 'shockwave' }); }
+        if (dmg > 0 && !this.enemies.inAir(e)) { this.gadgets.looks.contact(this.enemies.center(e),this.gadgets.looks.cotton,.008);bus.emit('damage_taken', { targetId: e.id, amount: dmg, color: '#ffd0ec', source: 'shockwave' }); }
         if (push > 0 && !e.dead) bus.emit('knockback', { targetId: e.id, dir: e.pos.clone().sub(c).setY(0).normalize(), force: push });
       }
     }

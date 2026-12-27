@@ -646,6 +646,17 @@ export class Enemies {
     return out.copy(e.pos).setY(e.pos.y + (e.T.fly ? 0 : e.hitR || e.r));   // hitR: a bug that's changed size (a millipede's ball)
   }
 
+  // Off the ground right now: a flier that hasn't landed (sortie's landing, perch, a cage's feet in the mud), or a
+  // ground bug mid-leap, thrown up, falling or on a silk thread. One holding on to a side it climbs isn't in the air
+  inAir(e) {
+    if (e.T.fly) return !(e.perched || e.flyK === 0 || e.state === 'stuck');
+    if (e.climb) return !!e.climb.drop;
+    if (e.airborne || (e.state === 'dazed' && e.burrowLandT > 0)) return true;   // (burst out of its burrow: its body hangs in the air a moment)
+    if (e.grounded) return false;
+    const y = this.world.groundBelow(S.spot.copy(e.pos).setY(e.pos.y + e.r));   // (just spawned, not settled yet: on the ground if it's there)
+    return y == null || e.pos.y - y > 0.01;
+  }
+
   // Is a bug in the open from `from`: nothing solid (a wall, furniture) between there and the edge of its body?
   // The jelly's auto-attacks only pick such bugs, since a shot at one behind a wall would only hit the wall.
   // Bosses and Elites always count. One ray, kept 0.25 s of game time (not the wall clock: stories step faster than real time) while neither end has moved 4 cm (a phone looks at every bug in range each frame).
