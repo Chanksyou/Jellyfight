@@ -519,7 +519,8 @@ export class Bubbles {
 
   // A Jelly Mould's jelly (turrets.js) fires one shot of `kind` (the jelly type's own attack: 'bubble' or an
   // Element) from `origin` at the nearest bug in your Range, for `k` of your Attack damage: its Element's
-  // starting numbers and none of your Treasures (fly hits it with PLAIN), never counted as one of your attacks.
+  // starting numbers and none of your Treasures (fly hits it with PLAIN), but for attack-scale (Metronome, Sewing Machine:
+  // `stats` and `k` carry it), never counted as one of your attacks.
   // The bug it aimed at, or null when nothing is in range.
   // `prefer`: a bug it shoots first while it is in range (the Signalled one); `crit`: { chance, mult } its shots roll (turret-up)
   turretShot(origin, kind, stats, k, prefer = null, crit = null) {
@@ -732,7 +733,7 @@ export class Bubbles {
     for (const el of o.elems || []) elems.add(el);
     b.m = m; b.target = target; b.r = RADIUS * o.size; b.dmg = o.dmg; b.pw = o.pw ?? o.dmg * 4.5;
     b.golden = o.golden; b.ep = o.ep || null; b.range = o.range || 0; b.pierce = o.pierce; b.main = !!o.main;   // main: one of the volley's own shots (not a polyp's, a split, a rear or broadside shot…): focus-ramp counts its first hit
-    b.hit = hit; b.splashed = false; b.travel = 0; b.t = 0; b.big = !!o.big; b.child = !!o.child;
+    b.hit = hit; b.splashed = false; b.procced = false; b.travel = 0; b.t = 0; b.big = !!o.big; b.child = !!o.child;
     b.wake = !!o.wake; b.ringShot = !!o.ring; b.homingT = 0; b.ringT = 0;   // looks only: a Wake Bubble's mine look, a Bubble Ring's ripples, a homing bubble's wake
     b.wobble = Math.random() * 6; b.strike = o.strike || null; b.elems = elems; b.tint = o.tint;
     b.off = o.off || null;               // its place beside the others in its blow: it aims that far to the side of the target
@@ -837,7 +838,7 @@ export class Bubbles {
           if (b.ep?.grow) b.r *= 1 + b.ep.grow;                // Snowball
           if (b.rebound) { this.pop(b, e, stats, M, true); b.splitDone = true; continue; }   // (Popcorn: a rebounding bubble splits at its first hit only, not every hit of both legs)
           if (b.hit.size - (b.free || 0) >= b.pierce) { this.pop(b, e, stats, M); break; }
-          if (b.hit.size === 1) this.splash(b);   // a piercing bubble splashes where it first hits, then flies on
+          if (b.hit.size === 1) { this.splash(b); this.procs(b, M); b.procced = true; }   // a piercing shot splashes, arcs and snaps static where it first hits, then flies on
           if (b.hit.size === 1 && M.split && !b.split) { this.split(b, M.split); b.splitDone = true; }   // …and splits there too (Popcorn): it would not split at all if it ends short of its last bug
         }
       }
@@ -1023,6 +1024,9 @@ export class Bubbles {
     return Math.abs(along) < er + b.r && across < er + b.side;
   }
 
+  // mark-on-hit (Sticky Note): a hit of kind H (mods.hits) leaves its Mark, just before its damage
+  mark(e, H) { if (H?.mark) bus.emit('status_applied', { targetId: e.id, status: 'mark', duration: H.mark, more: H.markMore }); }
+
   // damage one enemy
   strike(b, e, mods) {
     if(!b.tint&&b.pierce>1){
@@ -1055,7 +1059,7 @@ export class Bubbles {
       if (!crit) color = lucky ? EL.plunder.text : '#8fa6a0';
       attackSfx.plunderRoll?.(lucky);
     }
-    if (H.mark) bus.emit('status_applied', { targetId: e.id, status: 'mark', duration: H.mark, more: H.markMore });
+    this.mark(e, H);
     const el = b.elems, c = this.enemies.center(e), dir = b.vel.clone().setY(0).normalize();
     if (el.has('signal') && !b.turret && b.ep?.signal) this.signal(e, b.ep);   // the Summoner's own shot (never a little jelly's) Signals what it hits
     const slide = mods.slideOnHit.find((S) => this.enemies.statuses[S.status](e));   // Avalanche: a hit on a bug that has the status sends it sliding
@@ -1384,15 +1388,16 @@ export class Bubbles {
   }
 
   // a charged lightning shot lands: a ring out to `S.strike` and a bolt to every bug inside it
-  // (except `skip`), `S.dmg` times the shot's damage each
-  strikeAround(p, S, dmg, skip) {
+  // (except `skip`), `S.dmg` times the shot's damage each; H, golden: what an arc carries (procs)
+  strikeAround(p, S, dmg, skip, H, golden) {
     const E = this.enemies, c = this._c;
     this.fx.ring(V3.set(p.x, E.floorBelow(p, p.y - 0.03), p.z), STRIKE, S.strike, 0.35);
     juice.feel('hit-big'); attackSfx.lightningBig(true);
     let k = 0;
     for (const e of this.inRange(p, S.strike, skip)) {
       this.zap(p, E.center(e, c), k++);
-      bus.emit('damage_taken', { targetId: e.id, amount: dmg * S.dmg, color: '#fff27a', source: 'lightning' });
+      this.mark(e, H);
+      bus.emit('damage_taken', { targetId: e.id, amount: dmg * S.dmg, color: '#fff27a', source: 'lightning', feedback: { golden } });
     }
   }
 
@@ -1431,7 +1436,7 @@ export class Bubbles {
       if (glitter) this.looks.glittered(E.center(e, c), e.r);                                                               // sparkles stuck on everything it hits
       if (glitter && b.ep?.slow) bus.emit('status_applied', { targetId: e.id, status: 'slow', duration: b.ep.slow });          // Glitter Glue
       if (b.ep?.frost && !e.proxy) bus.emit('status_applied', { targetId: e.id, status: 'chill', duration: b.ep.chill });     // Snow Globe
-      bus.emit('damage_taken', { targetId: e.id, amount: glitter ? b.pw * ELEMENT.glitter * (b.ep?.splash ?? 1) : b.dmg * (flat || (b.big ? 0.8 : 0.4)), color: glitter ? '#ffb0f0' : '#bfe8ff', source: 'splash', feedback: { element: b.tint } });
+      bus.emit('damage_taken', { targetId: e.id, amount: glitter ? b.pw * ELEMENT.glitter * (b.ep?.splash ?? 1) : b.dmg * (flat || (b.big ? 0.8 : 0.4)), color: glitter ? '#ffb0f0' : '#bfe8ff', source: 'splash', feedback: { element: b.tint, golden: !!b.golden } });
       if (e.dead) kills++;
       caught++;
     }
@@ -1486,7 +1491,9 @@ export class Bubbles {
       if (b.hit.has(e)) continue;                                          // the bug the bomb hit took the hit itself
       this.looks.glittered(c, e.r);
       if (b.ep?.slow) bus.emit('status_applied', { targetId: e.id, status: 'slow', duration: b.ep.slow });
-      bus.emit('damage_taken', { targetId: e.id, amount, color: crit ? '#e6fbff' : '#ffb0f0', source: 'splash', feedback: { element: 'glitter', crit, sameRoll: struck++ > 0 } });   // sameRoll: the splash rolled one Crit, so "on a Crit" (run.js) counts its first bug only
+      if (crit && H.pin) bus.emit('status_applied', { targetId: e.id, status: 'pin', duration: H.pin });   // pin-on-crit (Thumbtack)
+      this.mark(e, H);
+      bus.emit('damage_taken', { targetId: e.id, amount, color: crit ? '#e6fbff' : '#ffb0f0', source: 'splash', feedback: { element: 'glitter', crit, golden: !!b.golden, sameRoll: struck++ > 0 } });   // sameRoll: the splash rolled one Crit, so "on a Crit" (run.js) counts its first bug only
       if (e.dead) kills++;
       else if (M?.gild && !b.small && !e.proxy && !this.gilded.some((g) => g.e === e) && Math.random() < M.gild.chance) this.gild(e, M.gild, b);
     }
@@ -1605,6 +1612,44 @@ export class Bubbles {
     }
   }
 
+  // what a shot sets off where it lands: Lightning's arcs and charged strike, and zap-on-pop. Where it pops, or where a
+  // piercing one first hits (fly), since that one may never pop on a bug
+  procs(b, mods) {
+    const p = b.m.position, E = this.enemies, c = this._c;
+    // Lightning: a bolt chains to 3 more enemies, stunning each
+    if (b.elems.has('lightning')) {
+      const ep = b.ep, range = ep?.chainRange ?? 0.16, skip = new Set(b.hit), hit = new Set(b.hit), H = mods.hits.bubbles, golden = !!b.golden;   // each arc carries the shot's Mark and gold
+      let from = p.clone(), last = null, jumps = 0;
+      this.fx.splat(V3.set(p.x, this.enemies.floorBelow(p, p.y - 0.03), p.z), SCORCH, b.r * 2.2, 'scorch');   // a scorch where it struck (harmless, fades)
+      for (let k = 0, n = ep?.chain ?? 3; k < n; k++) {
+        if (ep?.revisit && last) { skip.clear(); skip.add(last); }   // revisit: back to a bug already hit, just not the one it's on
+        const near = this.inRange(from, range, ep?.revisit ? skip : hit);
+        const e = (ep?.stunFirst && near.find((x) => x.stunT > 0)) || near[0];
+        if (!e) break;
+        hit.add(e); last = e; jumps++;
+        const to = E.center(e, c).clone();
+        this.zap(from, to, k, (k + 1) * ARC_STEP);
+        this.mark(e, H);
+        bus.emit('damage_taken', { targetId: e.id, amount: b.pw * ELEMENT.bolt * (ep?.bolt ?? 1) * (e.proxy ? ep?.eliteBolt ?? 1 : 1), color: '#fff27a', source: 'lightning', feedback: { golden } });
+        bus.emit('status_applied', { targetId: e.id, status: 'stun', duration: ep?.stun ?? 0.5 });
+        from = to;
+      }
+      if (jumps >= 2) { juice.feel('hit-big'); heardAt(p, () => attackSfx.lightningBig(true)); }      // a chain that really jumps lands harder
+      // a charged shot (charged-shot): everything within its strike range is struck too
+      if (b.strike) this.strikeAround(p, b.strike, b.dmg, b.hit, H, golden);
+    }
+    // zap-on-pop: now and then the pop snaps static to enemies close by, stunning them
+    const Z = mods.popZap;
+    if (Z && Math.random() < Z.chance) {
+      for (const e of this.inRange(p, Z.range, b.hit).slice(0, Z.count)) {
+        E.center(e,c);
+        if(this.treasureLooks){this.treasureLooks.signal(p,c,true);attackSfx.gadgetStatic();}else this.zap(p,c);
+        bus.emit('status_applied', { targetId: e.id, status: 'stun', duration: Z.stun });
+        if (Z.dmg) bus.emit('damage_taken', { targetId: e.id, amount: b.pw * Z.dmg, color: '#cfe8ff', source: 'static' });
+      }
+    }
+  }
+
   pop(b, hitEnemy, stats, mods, keep = false) {
     if (b.done) return;
     b.done = !keep;
@@ -1631,28 +1676,7 @@ export class Bubbles {
     juice.feel(heavy ? 'hit-big' : 'hit');
     const el = b.elems;
     if (!b.splashed) this.splash(b);
-    const E = this.enemies, c = this._c;
-    // Lightning: a bolt chains to 3 more enemies, stunning each
-    if (b.elems.has('lightning')) {
-      const ep = b.ep, range = ep?.chainRange ?? 0.16, skip = new Set(b.hit), hit = new Set(b.hit);
-      let from = p.clone(), last = null, jumps = 0;
-      this.fx.splat(V3.set(p.x, this.enemies.floorBelow(p, p.y - 0.03), p.z), SCORCH, b.r * 2.2, 'scorch');   // a scorch where it struck (harmless, fades)
-      for (let k = 0, n = ep?.chain ?? 3; k < n; k++) {
-        if (ep?.revisit && last) { skip.clear(); skip.add(last); }   // revisit: back to a bug already hit, just not the one it's on
-        const near = this.inRange(from, range, ep?.revisit ? skip : hit);
-        const e = (ep?.stunFirst && near.find((x) => x.stunT > 0)) || near[0];
-        if (!e) break;
-        hit.add(e); last = e; jumps++;
-        const to = E.center(e, c).clone();
-        this.zap(from, to, k, (k + 1) * ARC_STEP);
-        bus.emit('damage_taken', { targetId: e.id, amount: b.pw * ELEMENT.bolt * (ep?.bolt ?? 1) * (e.proxy ? ep?.eliteBolt ?? 1 : 1), color: '#fff27a', source: 'lightning' });
-        bus.emit('status_applied', { targetId: e.id, status: 'stun', duration: ep?.stun ?? 0.5 });
-        from = to;
-      }
-      if (jumps >= 2) { juice.feel('hit-big'); heardAt(p, () => attackSfx.lightningBig(true)); }      // a chain that really jumps lands harder
-      // a charged shot (charged-shot): everything within its strike range is struck too
-      if (b.strike) this.strikeAround(p, b.strike, b.dmg, b.hit);
-    }
+    if (!b.procced) this.procs(b, mods);   // (a piercing shot's went off at its first hit)
     // Acid: leave a puddle that eats at anything standing in it
     if (b.elems.has('acid') && this.puddles.length < (b.ep?.puddles ?? 6)) {
       const h = this.world.castAll(p.clone(), new THREE.Vector3(0, -1, 0), 0.4);
@@ -1667,16 +1691,6 @@ export class Bubbles {
       this.puddles.push(Object.assign(m.userData.puddleState ||= {}, { m, t: life, life, r, dmg: b.pw * ELEMENT.puddle * (b.ep?.puddleDmg ?? 1), tick: 0.25 }));
       this.looks.puddleSplat(m.position, r);
       this.fx.puff(p, LOOK.color('acid-spot', '#1ce58a'), b.r * 2.5, 0.3);
-    }
-    // zap-on-pop: now and then the pop snaps static to enemies close by, stunning them
-    const Z = mods.popZap;
-    if (Z && Math.random() < Z.chance) {
-      for (const e of this.inRange(p, Z.range, b.hit).slice(0, Z.count)) {
-        E.center(e,c);
-        if(this.treasureLooks){this.treasureLooks.signal(p,c,true);attackSfx.gadgetStatic();}else this.zap(p,c);
-        bus.emit('status_applied', { targetId: e.id, status: 'stun', duration: Z.stun });
-        if (Z.dmg) bus.emit('damage_taken', { targetId: e.id, amount: b.pw * Z.dmg, color: '#cfe8ff', source: 'static' });
-      }
     }
     if (mods.split && !b.split && !b.splitDone) this.split(b, mods.split);   // split-on-hit (Split Blob, Popcorn); a piercing bubble already split at its first hit
     if(b.child){this.treasureLooks?.echo(p,b.r);attackSfx.gadgetEcho(true);}

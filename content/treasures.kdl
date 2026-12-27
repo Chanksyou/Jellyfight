@@ -31,7 +31,7 @@
 // A new treasure that combines existing words needs no code: add it here and a story.
 
 // --- your bubbles (bubbles.js)
-treasure "bobbyPin" name="Bobby Pin" icon="🧷" rarity="rare" attack=#true not-for="poison glitter tentacle" text="Attacks pierce up to 4 bugs." {
+treasure "bobbyPin" name="Bobby Pin" icon="🧷" rarity="rare" attack=#true not-for="wind poison glitter tentacle" text="Attacks pierce up to 4 bugs." {
     pierce 4
     level 2 text="Attacks pierce up to 8 bugs." {
         pierce 8

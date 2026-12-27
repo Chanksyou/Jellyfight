@@ -1,6 +1,6 @@
 // Jelly Mould (the turret word): little jellies set down on the floor that fire the jelly type's own attack
 // (bubbles.js turretShot: its starting numbers, none of the run's Treasures) at the jelly's Fire rate and
-// Range. Each has its own Health: ordinary bugs nearer one than the jelly go for it (enemies.update decoys),
+// Range, attack-scale's damage (Metronome, Sewing Machine) with its Fire rate. Each has its own Health: ordinary bugs nearer one than the jelly go for it (enemies.update decoys),
 // their hits land on it (run.js hands them over while enemies.striking), and so do their touches and
 // Shots (enemies.takeShot: a pin or web ball reaching it is used up there).
 // One draw for all of them: an instanced bell, legs, eyes and a floor puddle in one shader (no light, rule 7).
@@ -241,7 +241,7 @@ export class Turrets {
       T.timer = Math.min(1, T.timer + dt * fireRate);   // the jelly's own Fire rate: one shot a beat of it
       if (T.timer < 1 || T.age < 0.25) continue;
       const m = _p.set(Math.sin(T.face) * this.R * 0.9 * this.drawK, this.H * 0.55 * this.drawK, Math.cos(T.face) * this.R * 0.9 * this.drawK).add(T.position);
-      const e = R.bubbles.turretShot(m, T.element || kind, S, T.dmg * k, prefer, crit);
+      const e = R.bubbles.turretShot(m, T.element || kind, S, T.dmg * k * M.attackScale.dmg, prefer, crit);   // (S has attack-scale's Fire rate and size; its damage goes with them)
       T.idle = !e;
       if (!e) continue;   // ready, waiting for something in Range (no charging glow meanwhile)
       T.timer -= 1; T.kick = 1;

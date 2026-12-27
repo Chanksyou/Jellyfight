@@ -685,7 +685,7 @@ export class Enemies {
       if (k !== 1 && this._thaw) { this.shatter(e); color = '#ffffff'; }
       const M = this.mods, H = e.proxy || e;   // fresh-damage (Rolling Pin): a hit on something still near full Health
       if (M?.freshMore && H.maxHp && H.hp >= H.maxHp * M.freshAbove) { bonus += M.freshMore; if (!feedback.soft) this.bonusSign(e, 'fresh'); }
-      const away = (M?.closeMore || M?.farMore) && this.player?.position ? this.center(e, this._closeAt).distanceTo(this.player.position) : -1;
+      const away = (M?.closeMore || M?.farMore) && this.player?.position ? Math.max(0, this.center(e, this._closeAt).distanceTo(this.player.position) - e.r) : -1;   // to its edge, as Range is measured
       if (M?.closeMore && away >= 0 && away <= M.closeRange) {
         bonus += M.closeMore;
         if (!feedback.soft) this.bonusSign(e, 'close');

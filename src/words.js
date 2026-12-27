@@ -1227,7 +1227,7 @@ export function newMods() {
     mouse: null,                     // toy-mouse: { every, dmg, speed, size, splash, push }
     reflect: null,                   // reflect: { every, invuln, dmg, burst, burstDmg, push }
     deathSave: null,                 // death-save: { health } (a share of max Health)                    // zap-on-pop: { chance, count, range, stun, dmg }
-    stats: { add: {}, pct: {}, dodge: [] },     // stat bonuses: added, and % of the starting value; dodge: each treasure's Dodge, closing that share of the gap to the cap (Run.S)
+    stats: { add: {}, pct: {}, lost: {}, dodge: [] },     // stat bonuses: added, and % of the starting value; lost: how much of pct the Range costs took (MOST_LOST); dodge: each treasure's Dodge, closing that share of the gap to the cap (Run.S)
     landingShockwave: null, landingBurn: null, extraJumps: 0,
     dodgeCap: 0,                     // dodge-cap: a higher most Dodge than the usual 60% (Run.S)
     xpReach: 1, xpMult: 1, healOnKill: 0, healOnHit: null, damageTaken: 1,
@@ -1302,8 +1302,8 @@ export function newMods() {
     travelBoost: null,               // travel-boost: { step, per } (bubbles.js strike)
     execute: null,                   // execute: { under, elites } (enemies.js applyDamage)
     freshMore: 0, freshAbove: 0.9,   // fresh-damage: hits on a bug above freshAbove of its Health do this much more (enemies.js)
-    closeMore: 0, closeRange: 0,     // close-damage: hits within closeRange m do this much more (enemies.js)
-    farMore: 0, farRange: 0,         // far-damage: hits beyond farRange m do this much more (enemies.js)
+    closeMore: 0, closeRange: 0,     // close-damage: hits whose edge is within closeRange m do this much more (enemies.js)
+    farMore: 0, farRange: 0,         // far-damage: hits whose edge is beyond farRange m do this much more (enemies.js)
     bleedOnHit: null,                // bleed-on-hit: { chance, dmg, time, stacks } (run.js -> combat.bleed)
     hitLess: 0, hitLeast: 0.5,       // hit-less: each hit on you takes this much less, never below hitLeast (run.js hit)
     bossLevels: 0,                   // boss-levels: Treasures that level up when an act's boss falls (run.js onBossDead)
@@ -1607,7 +1607,7 @@ export const TIMED_WORDS = {
   },
   // Jelly Mould (src/turrets.js)
   turret: {
-    doc: 'Sets a little jelly down on the floor under you for `time` s (at most `most` at once: a new one sends the oldest away). It has `health` Health: ordinary bugs nearer it than you go for it, and their hits and touches land on it instead. It fires your jelly type\'s own attack, none of your Treasures or Attack upgrades, at your Fire rate and Range, for `dmg` of your Attack damage. A Tentacle jelly has no shot to give it.',
+    doc: 'Sets a little jelly down on the floor under you for `time` s (at most `most` at once: a new one sends the oldest away). It has `health` Health: ordinary bugs nearer it than you go for it, and their hits and touches land on it instead. It fires your jelly type\'s own attack, none of your Treasures or Attack upgrades but attack-scale, at your Fire rate and Range, for `dmg` of your Attack damage. A Tentacle jelly has no shot to give it.',
     props: { time: 8, health: 8, dmg: 0.4, most: 4 },
     make: (_, p) => {
       if (!(p.time > 0 && p.health > 0 && p.dmg > 0 && Number.isInteger(p.most) && p.most >= 1)) throw new Error('turret: time, health and dmg must be above 0, most a whole number, 1 or more');
@@ -1665,6 +1665,7 @@ export const WHILE_WHEN = ['airborne', 'low-health', 'rooted', 'moving', 'lit', 
 export const PER_SOURCES = ['max-health', 'move-speed-bonus', 'levels', 'chests', 'burning-nearby', 'little-jellies', 'epic-treasures', 'legendary-treasures'];   // burning-nearby: Burning bugs within 30 cm of you; little-jellies: out now (turrets.js); epic-/legendary-treasures: copies owned of that rarity (Legendary counts evolutions too)
 
 // The stats a treasure can raise with `stat`, by the name content files use
+const MOST_LOST = { range: 60, reach: 60 };   // the most % of your starting Range and Tentacle reach that costs (Hot Chili) can take between them
 export const STAT_NAMES = { bubbles: 'bubbles', range: 'range', 'bubble-damage': 'bubbleDamage', 'fire-rate': 'fireRate', health: 'health', shield: 'shield', 'move-speed': 'moveSpeed', 'health-regen': 'regen', 'tentacle-damage': 'tentacleDamage', dodge: 'dodge', luck: 'luck', 'bubble-size': 'bubbleSize', 'jump-height': 'jumpHeight', tentacles: 'tentacles', 'tentacle-reach': 'reach', 'tentacle-speed': 'tentacleSpeed', pierce: 'pierce', 'burn-damage': 'burnDamage' };
 
 export const TREASURE_WORDS = {
@@ -1700,7 +1701,7 @@ export const TREASURE_WORDS = {
   'mark-on-hit': { doc: 'Enemies you hit are marked for `seconds` and take `more` (0.5 = 50%) more damage from everything. `by` as above.', args: ['seconds'], props: { by: 'all', more: 0.5 }, make: ([s], p, where) => { const sc = scopes(p.by, where); return (m) => { for (const k of sc) { m.hits[k].mark = Math.max(m.hits[k].mark, s); m.hits[k].markMore = Math.max(m.hits[k].markMore, p.more); } }; } },
   crit: { doc: '`chance` of a hit doing `mult` times damage. `by` as above. Several crits (or copies) add their chances and use the biggest mult.', props: { chance: 0.2, mult: 3, by: 'all' }, make: (_, p, where) => { const sc = scopes(p.by, where); return (m) => { for (const k of sc) { const c = m.hits[k].crit; m.hits[k].crit = c ? { chance: c.chance + p.chance, mult: Math.max(c.mult, p.mult) } : { chance: p.chance, mult: p.mult }; } }; } },
   'pin-on-crit': { doc: 'A critical hit pins the enemy in place for `seconds` (it can\'t move or attack). `by` as above.', args: ['seconds'], props: { by: 'all' }, make: ([s], p, where) => { const sc = scopes(p.by, where); return (m) => { for (const k of sc) m.hits[k].pin = Math.max(m.hits[k].pin, s); }; } },
-  'zap-on-pop': { doc: '`chance` that a bubble popping on an enemy snaps static to `count` other enemies within `range` m, stunning each for `stun` s (and doing `dmg`, x your attack damage). Copies add their chances.', props: { chance: 0.2, count: 1, range: 0.3, stun: 0.5, dmg: 0 }, make: (_, p) => (m) => { const z = m.popZap; m.popZap = z ? { ...z, chance: z.chance + p.chance, count: Math.max(z.count, p.count) } : { ...p }; } },
+  'zap-on-pop': { doc: '`chance` that a bubble popping on an enemy (a piercing one: on its first hit) snaps static to `count` other enemies within `range` m, stunning each for `stun` s (and doing `dmg`, x your attack damage). Copies add their chances.', props: { chance: 0.2, count: 1, range: 0.3, stun: 0.5, dmg: 0 }, make: (_, p) => (m) => { const z = m.popZap; m.popZap = z ? { ...z, chance: z.chance + p.chance, count: Math.max(z.count, p.count) } : { ...p }; } },
   'dodge-slip': { doc: 'A bug whose hit you dodge slips: it is Stunned for `stun` s (not Elites or the boss).', args: ['stun'], make: ([t]) => (m) => { m.dodgeSlip = Math.max(m.dodgeSlip || 0, t); } },
   'shot-speed': { doc: 'Your shots (bubbles and Element shots) fly `percent`% faster. Copies add.', args: ['percent'], make: ([n]) => (m) => { m.bubbles.speed = (m.bubbles.speed || 1) + n / 100; } },
   'rear-shot': { doc: 'Every volley also fires `count` more of your shots straight behind you, each for your full Attack damage (no side-by-side share).', args: ['count'], make: ([n]) => (m) => { m.bubbles.rear = (m.bubbles.rear || 0) + n; } },
@@ -1882,7 +1883,7 @@ export const TREASURE_WORDS = {
   'dodge-cap': { doc: 'Raises the most Dodge you can have to `percent`% (60% without it). Dodge cards and treasures then close their share of the gap to that higher cap.', args: ['percent'], make: ([c]) => (m) => { m.dodgeCap = Math.max(m.dodgeCap, c); } },
   'xp-reach': { doc: 'XP drifts to you from `times` as far.', args: ['times'], make: ([k]) => (m) => { m.xpReach *= k; } },
   stat: {
-    doc: 'Raises a stat by `amount` (negative lowers it): bubbles, range, bubble-damage, fire-rate, health, shield, move-speed, health-regen (health a second), dodge (% chance a hit misses; each treasure closes that share of the gap to the 60% cap, so copies give less and less), luck (rarer cards and treasures), bubble-size, jump-height, tentacles (how many lash at once), tentacle-reach, tentacle-speed, tentacle-damage or burn-damage (how hard Burn hurts, 1 = as usual). `percent=#true` means % of its starting value. `no-penalty=#true` (bubbles only): those extra Attacks cost the others none of their damage.',
+    doc: 'Raises a stat by `amount` (negative lowers it; % costs to range and tentacle-reach take at most 60% of the start between them): bubbles, range, bubble-damage, fire-rate, health, shield, move-speed, health-regen (health a second), dodge (% chance a hit misses; each treasure closes that share of the gap to the 60% cap, so copies give less and less), luck (rarer cards and treasures), bubble-size, jump-height, tentacles (how many lash at once), tentacle-reach, tentacle-speed, tentacle-damage or burn-damage (how hard Burn hurts, 1 = as usual). `percent=#true` means % of its starting value. `no-penalty=#true` (bubbles only): those extra Attacks cost the others none of their damage.',
     args: ['name', 'amount'],
     props: { percent: false, 'no-penalty': false },
     make: ([name, amount], p) => {
@@ -1891,6 +1892,10 @@ export const TREASURE_WORDS = {
       if (typeof amount !== 'number') throw new Error(`stat ${name} needs a number`);
       if (p['no-penalty'] && (key !== 'bubbles' || p.percent || !(amount > 0))) throw new Error('stat: no-penalty=#true only goes with a positive whole number of bubbles (Attacks)');
       if (key === 'dodge' && !p.percent && amount > 0) return (m) => { m.stats.dodge.push(amount); };   // Dodge scales like the cards: each copy closes a share of the gap to the cap
+      if (p.percent && amount < 0 && MOST_LOST[key]) return (m) => {   // a Range cost: copies add only up to MOST_LOST, and every gain still counts in full
+        const { pct, lost } = m.stats, was = lost[key] || 0;
+        lost[key] = Math.min(MOST_LOST[key], was - amount); pct[key] = (pct[key] || 0) - (lost[key] - was);
+      };
       return (m) => { const t = p.percent ? m.stats.pct : m.stats.add; t[key] = (t[key] || 0) + amount; if (p['no-penalty']) m.freeAttacks += amount; };
     },
   },
@@ -2462,7 +2467,7 @@ export const TREASURE_WORDS = {
     },
   },
   'close-damage': {
-    doc: 'Hits (not damage over time) on anything within `range` m of you do `percent`% more damage. Copies add.',
+    doc: 'Hits (not damage over time) on anything within `range` m of you (to its edge) do `percent`% more damage. Copies add.',
     args: ['percent'],
     props: { range: 0.14 },
     make: ([n], p) => {
@@ -2471,7 +2476,7 @@ export const TREASURE_WORDS = {
     },
   },
   'far-damage': {
-    doc: 'Hits (not damage over time) on anything more than `range` m from you do `percent`% more damage. Copies add.',
+    doc: 'Hits (not damage over time) on anything more than `range` m from you (to its edge) do `percent`% more damage. Copies add.',
     args: ['percent'],
     props: { range: 0.3 },
     make: ([n], p) => {

@@ -1,0 +1,3 @@
+Short: Treasures that didn't work together now do.
+
+fixes five Treasure bugs: Metronome and Sewing Machine change a little jelly's damage as well as its Fire rate; Hot Chili copies take at most 60% of the starting Range (or Tentacle reach) between them; Lightning's arcs and charged strike and Static Balloon go off on a piercing shot's first hit, so they work with Bobby Pin and on the Wind Jelly (which is no longer offered Bobby Pin); Glitter splashes and Lightning arcs carry Gold Ring's golden kills and Sticky Note's Mark, and a Glitter splash that is a Crit carries Thumbtack's Stun; Reading Glasses and Toy Telescope measure to an enemy's edge, so standing beside the Vacuum counts as near.
