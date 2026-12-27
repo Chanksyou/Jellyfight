@@ -1,9 +1,9 @@
-// "Where will you wake?": after the jelly pick, the player picks which game to play it in. Two cards, each a window
+// "Where will you wake?": after the jelly pick (or at once, on a first run), the player picks which game to play it in. Two cards, each a window
 // into its own world: the apartment (the game as it has always been) and "Again, Little Light" (the jungle and the lands
 // after it, stages.js WORLDS). The pictures are world-pick-shader.js: a photograph and its depth for each, so nothing of
 // either world is loaded to show them; until a shader is built, or with the graphics chip gone, the photograph shows.
 //
-// This file and its pictures are loaded only as the jelly pick opens (main.js loadWorlds).
+// This file and its pictures are loaded only as the jelly pick opens, or with a new player's title (main.js loadWorlds).
 import * as THREE from 'three';
 import { LOOK } from './look.js';
 import { sfx } from './sfx.js';

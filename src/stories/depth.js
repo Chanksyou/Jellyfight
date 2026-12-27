@@ -352,7 +352,7 @@ phone('depth/deep-end-summary', {
       run.pressures = { hardBacks: 4, soreSpots: 4, quickLegs: 2, brushOff: 1, leanPickings: 1 }; run.depth = depthOf(run.pressures);
       run.bossWon = true; run.challenges = { ...run.challenges, ...won() }; run.settleDeep(4);
       run.phase = 'won';
-      run.endRun('Run complete', '', 'Play again from act 1', { parts: true });
+      run.endRun('Run complete', '', 'Play again', { parts: true });
       const text = document.querySelector('.jf-modal')?.textContent || '', submit = [...document.querySelectorAll('.jf-modal button')].some((b) => /Submit score/.test(b.textContent));
       // the Tridents earned rise into their row (deep-end.js tridentRise), solid, in their metals, with their chime
       const rise = document.querySelector('.jf-modal .de-rise[data-chime="trident"]'), metals = [...(rise?.querySelectorAll('.de-tri--won') || [])].map((t) => t.style.getPropertyValue('--metal'));

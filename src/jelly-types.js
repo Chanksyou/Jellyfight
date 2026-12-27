@@ -7,7 +7,11 @@ import { lifetime } from './cosmetics.js';
 import { APARTMENT, WORLDS } from './stages.js';
 import { LOOK } from './look.js';
 
-export const TYPE_PICK = { start: 'normal' };
+export const TYPE_PICK = { start: 'normal',
+  // the jelly picked on an unlock's reveal, which the next pick screen opens on: kept in the tab, as Try again can load another page
+  get reveal() { try { return sessionStorage.getItem('jellyrun.reveal'); } catch { return null; } },
+  set reveal(id) { try { if (id) sessionStorage.setItem('jellyrun.reveal', id); else sessionStorage.removeItem('jellyrun.reveal'); } catch {} },
+};
 export const LAST_JELLY_KEY = 'jellyrun.jelly';
 export const FAV_JELLIES_KEY = 'jellyrun.favJellies';
 

@@ -7,7 +7,7 @@ import { parse } from '../kdl.js';
 import { statTiles } from '../pause-summary.js';
 import { BASE_STATS } from '../stats.js';
 import { jellyStats, typeBars, typeDetails, barSegments, TYPE_PICK, LAST_JELLY_KEY, FAV_JELLIES_KEY, savedJelly, favJellies } from '../jelly-types.js';
-import { picksType } from '../first-run.js';
+import { markPlayed, picksType } from '../first-run.js';
 import { SHADERS } from '../pick-aura.js';
 import { SAVE_KEY, STAGES, carried, keepRun } from '../stages.js';
 import { G, asPlayer, fresh, give, ok, record, restore, roachAt, setupFight, spy, step, story, stub, toWorld } from './kit.js';
@@ -909,17 +909,20 @@ story('types/pick-side-card-shader-holds-still-calm', {
 });
 
 story('types/first-run-is-normal', {
-  about: 'A first-time player never sees the pick screen: their Play starts a Normal run whatever was picked before; a returning player\'s Play opens the screen.',
+  about: 'A first-time player never sees the jelly pick screen: their Play opens the pick of a world, and the apartment picked there starts a Normal run whatever was picked before; a returning player\'s Play opens the jelly screen.',
   setup() {},
-  play() {
-    const { picker, run } = G();
+  async play() {
+    const { picker, run, input } = G(), drag = input.drag;
     let back = asPlayer(false);
     let first;
+    input.drag = true;   // (no mouse lock to wait for)
     try {
       const newPlayer = !picksType();
       pressPlay('fire');
-      first = { newPlayer, closed: !picker.isOpen, normal: run.jelly === 'normal' && run.stats.health === BASE_STATS.health, start: TYPE_PICK.start };
-    } finally { back(); }
+      const closed = !picker.isOpen;
+      await toWorld('apartment');
+      first = { newPlayer, closed, normal: run.jelly === 'normal' && run.stats.health === BASE_STATS.health, start: TYPE_PICK.start };
+    } finally { back(); input.drag = drag; }
     back = asPlayer(true);
     let again;
     try {
@@ -930,38 +933,33 @@ story('types/first-run-is-normal', {
   },
 });
 
-story('types/pick-screen-opens-on-try-again', {
-  about: 'After a death in act 1, a returning player\'s Try again opens the pick screen (no Back) and Play starts the next run as the chosen type; a first-time player\'s Try again restarts at once as Normal; with the switch off it restarts as before. A look changed in between is drawn on the cards.',
+story('types/try-again-goes-to-the-title', {
+  about: 'After a death in act 1, Try again goes back to the title, for a returning player and after a first run alike; its Play opens the jelly screen on the last type played, even with only the Normal jelly open. A look changed in between is drawn on the cards. The end screen has no second button to the title.',
   setup() {},
   play() {
-    const { run, picker } = G();
-    const die = () => { stub(run, 'board', null); stub(run, 'jellyFace', () => null); run.phase = 'dead'; run.endRun('You dried out', 'dead', 'Try again'); };
-    const tryAgain = () => [...run.ui.modal.querySelectorAll('.btns button')].find((b) => /Try again/.test(b.textContent))?.click();
-    let back = asPlayer(true), returning, first, off;
-    try {
-      fresh({ types: 'fire' });
-      die(); tryAgain();
-      const opened = picker.isOpen && picker.centre === 'fire' && picker.back.hidden && run.phase === 'dead';
-      // a changed look is drawn again: the cards' portraits are cleared when the screen opens with a different look
-      picker.frames.fire[0] = 'stale';
-      picker.close(); picker.lookKey = '"another look"'; picker.open({ start: 'fire', onPlay: () => {} });
-      const redrawn = picker.frames.fire[0] === null && picker.lookKey !== '"another look"';
-      picker.close();
-      fresh({ types: 'fire' });
-      die(); tryAgain(); key('ArrowRight'); picker.play();
-      returning = { opened, redrawn, started: !picker.isOpen && run.phase === 'explore' && run.jelly === 'lightning' };
-    } finally { back(); picker.close(); }
-    back = asPlayer(false);
-    try {
-      fresh({ types: 'fire' });
-      die(); tryAgain();
-      first = { closed: !picker.isOpen, normal: run.jelly === 'normal' && run.phase === 'explore' };
-      fresh();
-      die(); tryAgain();
-      off = { closed: !picker.isOpen, restarted: run.phase === 'explore' && run.jelly === 'normal' };
-    } finally { back(); picker.close(); }
-    const pass = returning.opened && returning.redrawn && returning.started && first.closed && first.normal && off.closed && off.restarted;
-    return ok(pass, { returning, first, off });
+    const { run, picker, mainMenu, GAME } = G(), over = document.getElementById('g-over');
+    const buttons = () => [...run.ui.modal.querySelectorAll('.btns button')];
+    // a death, Try again, then what the title's Play opens; again: that player's saved progress, put back after
+    const go = (player, types, die) => {
+      const back = asPlayer(...player);
+      try {
+        fresh({ types }); stub(run, 'board', null); stub(run, 'jellyFace', () => null); die();
+        const one = !buttons().some((b) => /Main menu/.test(b.textContent));
+        buttons().find((b) => /Try again/.test(b.textContent)).click();
+        const title = mainMenu.home && !over.hidden && !run.ui.open && !picker.isOpen && run.phase === 'explore';
+        GAME.startRun();
+        const r = { one, title, jellies: picker.isOpen, on: picker.centre, locked: document.querySelector('#type-pick').innerText.includes('?') };
+        if (r.on === 'fire') {   // a changed look: the cards' portraits are cleared as the screen opens with it
+          picker.frames.fire[0] = 'stale'; picker.close(); picker.lookKey = '"another look"'; GAME.startRun();
+          r.redrawn = picker.frames.fire[0] === null && picker.lookKey !== '"another look"';
+        }
+        return r;
+      } finally { back(); picker.close(); run.ui.close(); mainMenu.restore(); mainMenu.home = false; over.classList.remove('menu-home'); over.hidden = true; }
+    };
+    const end = () => { run.phase = 'dead'; run.endRun('You dried out', 'dead', 'Try again'); };
+    const returning = go([true], 'fire', end), first = go([false], 'normal', () => { markPlayed(); end(); }), one = go([true, { feats: { elites: 0 }, book: { bosses: [] } }], 'normal', end);
+    const good = (r, on) => r.one && r.title && r.jellies && r.on === on;
+    return ok(good(returning, 'fire') && returning.redrawn && good(first, 'normal') && good(one, 'normal') && one.locked, { returning, first, one });
   },
 });
 
@@ -1076,27 +1074,3 @@ story('types/pick-card-hugs-its-contents-on-a-tall-screen', {
   },
 });
 
-// Try again on the death screen: with one jelly type open there is nothing to pick, so it goes straight to the Attack upgrade pick
-const tryAgain = () => { const run = G().run; run.phase = 'dead'; run.endRun('You dried out', 'dead', 'Try again'); [...document.querySelectorAll('.jf-modal button')].find((b) => /Try again/.test(b.textContent))?.click(); };
-story('types/try-again-skips-the-jelly-screen-with-one-type-open', {
-  about: 'With only the Normal jelly open, Try again on the death screen starts the run and shows the Attack upgrade pick without the jelly screen; with two or more types open it opens the jelly screen; the title\'s Play always shows the jelly screen, locked types included.',
-  setup() { fresh({ elites: false }); },
-  play() {
-    const { picker, menus, mainMenu, GAME } = G();
-    const back = asPlayer(true, { feats: { elites: 0 }, book: { bosses: [] } });
-    try {
-      picker.close();
-      tryAgain(); step(3);   // the pick is dealt on the run's first frame
-      const txt = document.querySelector('.jf-modal')?.innerText || '', one = !picker.isOpen && /Attack upgrade/.test(txt) && TYPE_PICK.start === 'normal';
-      menus.close();
-      const wide = asPlayer(true);   // 15 Elites and every boss: every type open
-      try {
-        picker.close(); tryAgain();
-        var many = picker.isOpen;
-      } finally { wide(); picker.close(); menus.close(); }
-      mainMenu.home = true; picker.close(); GAME.startRun();
-      const title = picker.isOpen && !!document.querySelector('#type-pick').innerText.includes('?');
-      return ok(one && many && title, { one, many, title, txt: txt.slice(0, 80), start: TYPE_PICK.start, open: picker.isOpen });
-    } finally { picker.close(); back(); }
-  },
-});

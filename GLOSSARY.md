@@ -84,7 +84,7 @@ How many tentacle lashes the jelly makes each second.
 _Avoid_: Lash speed
 
 **First run**:
-A new player's first run of act 1, which introduces the game's systems one at a time; it ends for good once one of their runs ends.
+A new player's first run of act 1, in either world, which introduces the game's systems one at a time; it ends for good once one of their runs ends.
 _Avoid_: Tutorial, onboarding run
 
 **Pearl**:

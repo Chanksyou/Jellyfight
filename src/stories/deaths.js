@@ -11,7 +11,7 @@ import { wordsOf } from '../world-words.js';
 const APARTMENT_WORDS = /dried out|polyp|apartment|\bact \d/i;
 // with nothing remembered, found or won yet; then all of it as it was
 async function anew(f) {
-  const keys = [DEATHS_KEY, HOMES_KEY, FOUND_KEY, FEATS_KEY], was = keys.map((k) => localStorage.getItem(k));
+  const keys = ['jellyrun.act1deaths', DEATHS_KEY, HOMES_KEY, FOUND_KEY, FEATS_KEY], was = keys.map((k) => localStorage.getItem(k));
   keys.forEach((k) => localStorage.removeItem(k));
   try { return await f(); } finally { keys.forEach((k, i) => (was[i] === null ? localStorage.removeItem(k) : localStorage.setItem(k, was[i]))); }
 }

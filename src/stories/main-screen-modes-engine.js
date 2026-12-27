@@ -447,7 +447,7 @@ story('engine/leaderboard', {
     const shown = /Score/.test(modal()?.innerText || '');
     const notYet = !window.claude.docs.has('scores/u_game');
     const box = modal().querySelector('input[name="player"]');
-    const home = [...modal().querySelectorAll('button')].some((b) => /Main menu/.test(b.textContent));
+    const home = [...modal().querySelectorAll('button')].some((b) => /Try again/.test(b.textContent));
     box.value = 'Squid';
     press(/Submit score/);
     await wait(300);

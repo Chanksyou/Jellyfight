@@ -6,7 +6,7 @@ export const the = (place) => place.replace(/^The /, 'the ');   // in the middle
 const APARTMENT = {
   start: 'Midnight. You\'re a 9 cm jellyfish.<br>This apartment wants you dead. Survive until dawn.',
   died: 'You dried out', diedSub: 'Back to a polyp. Another run awaits.', by: 'Dried out by', diedOf: 'Dried out', survived: 'Survived until dawn',
-  won: 'You won!', again: 'Play again from act 1',
+  won: 'You won!', again: 'Play again',
   reborn: (s) => `Back to a polyp… you bloom again in ${s} s.`,
   gift: 'A Legendary Treasure', giftSub: (next) => `Choose a Treasure for act ${next.id}.`,
   grow: (next) => `Choose how your attack grows for act ${next.id}.`,
@@ -15,7 +15,7 @@ const APARTMENT = {
 const WILD = {
   start: 'Night. You\'re a 9 cm jellyfish, far from the sea.<br>This jungle wants you dead. Survive.',
   died: 'Your light went out', diedSub: '', by: 'Put out by', diedOf: 'Went out', survived: 'Free at sea',   // (diedSub: what the Elderbell says, deaths.js)
-  won: 'You are free', again: 'Wake in the jungle again',
+  won: 'You are free', again: 'Wake again',
   reborn: (s) => `Your light goes out… it wakes again in ${s} s.`,
   gift: 'A gift from the Elderbell', giftSub: (next) => `Choose a Legendary Treasure for ${the(next.subtitle)}.`,
   grow: (next) => `Choose how your attack grows for ${the(next.subtitle)}.`,

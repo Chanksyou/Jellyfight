@@ -320,7 +320,7 @@ async function firstRunReload(e) {
 
 // --- on a phone: tap Play, swim with the joystick, jump
 async function touchControls(e) {
-  const { page, errors } = await boot(e, { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, newPlayer: true });   // a first run is Normal, with no pick screen
+  const { page, errors } = await boot(e, { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, newPlayer: true });   // a first run is Normal, with no jelly pick
   const cdp = await page.context().newCDPSession(page);
   const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, id], i) => ({ x, y, id: id ?? i })) });
   const ev = (f, a) => page.evaluate(f, a);
@@ -328,6 +328,9 @@ async function touchControls(e) {
   const out = {};
   out.touchUi = await ev(() => document.body.classList.contains('touch'));
   await page.tap('#g-over .play');
+  await page.waitForFunction(() => window.worlds?.isOpen && performance.now() - worlds.openedAt > 400, null, { timeout: 60000 });   // a first run picks its world (no jelly pick)
+  await page.tap('#world-pick .wp-apartment');
+  await page.waitForFunction(() => document.querySelector('#g-over').hidden || !document.querySelector('#world-pick:not([hidden])'), null, { timeout: 60000 });
   await ev(() => {
     run.spawnWaves = () => {}; run.hurt = () => {};
     // The title transition finishes before play starts. A first run is Normal: no pick opens.

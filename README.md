@@ -180,11 +180,11 @@ That's act 1; act 2 is the hallway and the bathroom (below).
   The times and how long each stays are `treasures` in `src/stage1.js`.
 - **A player's first run** introduces the game one thing at a time (`src/first-run.js`), in this order: first just swimming among roaches while the bubbles fire on their own (no pick screen, no minimap); on the first hit, one plain line for a few seconds, "That's your Health, top left.
   Run out and the run ends."; then the first Treasure at its first scheduled time, with the minimap appearing alongside it.
-  A first run is always the Normal jelly; the type pick screen comes from the second run on.
+  A first run is always the Normal jelly: Play goes straight to the pick of a world, and the same tips come in either; the type pick screen comes from the second run on.
   A player is new until a run of theirs ends (dried out or the boss beaten) and has no saved best score (the leaderboard's player id can't tell: it's made on the first load).
   Act 2 and the dev modes (1 on 1, fight the boss) are never a first run, and a dev run doesn't count as played.
   The stories `first-run/the-first-minute` and `phone/the-first-minute` play the whole sequence.
-- **Two worlds:** after the jelly pick, "Where will you wake?" offers two games (`src/world-pick.js`): Escape the Apartment, and Again, Little Light, four acts through the Living Jungle, the Sourmere, the Paleshore and the Morrowstrand.
+- **Two worlds:** after the jelly pick (or at once, on a first run), "Where will you wake?" offers two games (`src/world-pick.js`): Escape the Apartment, and Again, Little Light, four acts through the Living Jungle, the Sourmere, the Paleshore and the Morrowstrand.
   A run there counts as the apartment's does: score, Pearls, Achievements (all but those about the apartment's own Bosses, Elites and rooms), golden awards, jelly types and the Deep End.
   Dev tools, or one of its later acts opened by its own address, save nothing.
 - **Jelly types:** every run after a player's first starts on the pick screen: Normal, Fire, Lightning, Ice, Poison, Wind, Glitter or Tentacle (`content/jellies.kdl`, `src/jelly-types.js`).
@@ -223,7 +223,7 @@ That's act 1; act 2 is the hallway and the bathroom (below).
   Dry out and you shrink back to a polyp and start over.
 - **Treasure book:** the main menu's 📖 Treasure book keeps every Treasure and evolution you've picked and every Elite and boss you've beaten, across your runs in this browser (`src/collection.js`, localStorage `jellyrun.found`); unfound ones show as ?, and tapping a found one says what it does.
   A pick card for something you've never picked says **New!**, and the end screen lists the run's first finds.
-  Dying also shows how close you came to the boss, your best, and your nearest golden unlock (`nextAward` in `src/cosmetics.js`), with Try again as the big button.
+  Dying also shows how close you came to the boss, your best, and your nearest golden unlock (`nextAward` in `src/cosmetics.js`), with Try again as the big button: it goes back to the title, whose Play picks a jelly and a world again.
 - **Score and leaderboard:** every run ends with one score, earned act by act from the one table in `src/score.js`.
   An act pays up to 2,000 for the share of its night you survived, up to 3,000 for the share of its Boss's Health you removed, 5,000 for beating the Boss, 500 for each high-ground Elite beaten (three at most), and up to 1,000 for the share of the bugs that came out during the night that you cleared.
   An act you beat also pays up to 2,000 for Clean play, which shrinks with every point of damage you took (damage a Shield soaked still counts, and 100 points of it leaves none), and up to 1,000 for Boss pace, all of it for beating the Boss within a minute and none at three minutes.
@@ -235,7 +235,7 @@ That's act 1; act 2 is the hallway and the bathroom (below).
   Your own row always shows, with its real place when it's outside the top 10.
   Once a season has ended, a **Past seasons** button on the board opens each finished season's Champions and the top three of All, read-only (`docs/agents/seasons.md`).
   The end screen offers **📤 Submit score** when the run beats your best run of its own jelly type and makes that type's top 10, so a second type's run isn't judged against your best run with another type.
-  The end screen also has **🏠 Main menu** (from a later act it reloads into act 1's menu).
+  From a later act or the new world, Try again reloads into act 1's title.
   The old copy on claude.ai (last published at v361) keeps a simpler board in the artifact's own database instead: one entry per player, top 10 (`src/leaderboard.js`).
   Anywhere with no board (a saved copy) the game keeps your best in the browser.
 - **4:20 per stage.**
