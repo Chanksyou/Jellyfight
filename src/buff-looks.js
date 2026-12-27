@@ -69,7 +69,7 @@ export class BuffLooks {
       for (const b of run.mods.buffs) if (run.buffs[b.key]?.n && !signs.includes(b.stat)) signs.push(b.stat);
       if (!P.grounded && !P.climbing && run.mods.whiles.some((c) => c.when === 'airborne')) signs.push('air');
       if (run.burningNear > 0 && run.mods.per.some((c) => c.of === 'burning-nearby')) signs.push('fuel');   // Fuel: Burning bugs near feed the flame
-      if (run.t - (run.hurtAt ?? 0) >= UNHURT && run.mods.whiles.some((c) => c.when === 'unhurt')) signs.push('unhurt');   // Hand Cream: soothing wisps while no hit has landed
+      if (run.t - (run.hurtAt ?? 0) >= UNHURT && run.mods.whiles.some((c) => c.when === 'unhurt')) signs.push('unhurt');   // Hand Cream: soothing wisps while no damage has landed
     }
     const lit = signs.find((s) => s !== 'unhurt' && s !== 'fuel');   // creamy and amber wisps don't tint the shots (a Fire shot keeps its own flame)
     this.tint = lit ? this.cols[lit] || this.cols.other : null;
