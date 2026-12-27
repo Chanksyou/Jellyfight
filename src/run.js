@@ -81,7 +81,7 @@ const _flashAt = new THREE.Vector3(), _flashFloor = new THREE.Vector3(), _flashB
 const _wallAt = new THREE.Vector3(), _wallTo = new THREE.Vector3();   // wallSpring
 const _featherAt = new THREE.Vector3(), _featherUp = new THREE.Vector3(), _featherCol = new THREE.Color();   // featherMotes
 const UP_AIR = new THREE.Vector3(0, 1, 0), _near = new THREE.Vector3(), NEARBY = 0.3;   // per of="burning-nearby": how close a Burning bug counts (m)
-export const UNHURT = 4;   // while "unhurt": seconds without a hit before it holds
+export const UNHURT = 4;   // while "unhurt": seconds without damage before it holds
 const UPGRADE_TIER = { name: 'Attack upgrade', color: '#7ff6ee' };   // how an Attack upgrade's pick card reads (no rarity)
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -368,13 +368,15 @@ export class Run {
     this.start();
   }
 
-  // dash (Moon Jelly): a burst of speed; with dmg, the bugs you surge through are stung once and shoved aside
+  // dash (Moon Jelly): a burst of speed; with dmg, the bugs you surge through are stung once and shoved aside.
+  // One without dmg (Second Wind) keeps its own time and speed, so a surge never cuts it short: the two add up
   dash(k, time, ef) {
-    this.dashK = k; this.dashT = time; this.dashEf = ef || null; this.dashHit = new Set();
+    if (ef?.dmg) { this.dashK = k; this.dashT = time; this.dashEf = ef; this.dashHit = new Set(); this.player.avatar?.pulse(0.3); }
+    else { this.rushK = k; this.rushT = time; }
     juice.fovKick(LOOK.num('feel-fov-dash', 1.6));
     sfx.dash();
-    if (ef?.dmg) { this.player.avatar?.pulse(0.3); }
   }
+  get dashing() { return this.dashT > 0 || this.rushT > 0; }
   surgeThrough() {
     const P = this.player.position, D = this.dashEf, f = this.player.facing, side = _near.set(Math.cos(f), 0, -Math.sin(f));
     this.fx.puff(P.clone().setY(P.y + this.cfg.height * 0.4), new THREE.Color(LOOK.color('moon-surge', '#dff4ff')).getHex(), 0.012, 0.35);
@@ -508,7 +510,9 @@ export class Run {
     this.chargeT = {};                // charged-shot: seconds each one's condition has been held
     this.charged = { chain: 0, strike: 0, dmg: 1, keys: [] };   // what the next lightning shot spends
     this.dashT = 0; this.dashK = 0;  // dash: a burst of speed (Moon Jelly)
+    this.rushT = 0; this.rushK = 0;  // and one that hits nothing (Second Wind)
     this.wallSpringAt = 0; this.wallSpeedT = 0; this.wallSpeedK = 0;   // wall-spring (Doorstop): ready again at, and its speed burst
+    this.hotHandT = 0;                // Hot Hand (a Wanted kill): seconds left
     this.flashT = 0; this.flashFull = false;   // idle-flash (Camera Flash): seconds charged, and whether it has rung full
     this.polypT = 0;                  // rebirth: seconds left as a polyp (Immortal Jelly)
     this.rebornThisAct = false;       // rebirth is once an act: a later act starts fresh
@@ -747,6 +751,7 @@ export class Run {
     S.health = Math.max(1, S.health);   // max Health never goes below 1 (Plastic Fangs' cost, stacked high by Smuggler's Cut)
     if (this.mods.shield.fromHealth) { S.shield += Math.max(0, S.health - 1); S.health = 1; }   // health-to-shield
     if (this.dashT > 0) S.moveSpeed += BASE_STATS.moveSpeed * this.dashK;   // dash (Moon Jelly's pulse)
+    if (this.rushT > 0) S.moveSpeed += BASE_STATS.moveSpeed * this.rushK;   // dash without dmg (Second Wind)
     if (this.wallSpeedT > 0) S.moveSpeed += base.moveSpeed * this.wallSpeedK;   // wall-spring (Doorstop): the spring off a wall
     if (this.hotHandT > 0 && this.mods.wanted) S.fireRate += base.fireRate * this.mods.wanted.rate / 100;   // Hot Hand (a Wanted kill)
     const AS = this.mods.attackScale;   // attack-scale (Metronome, Sewing Machine): true multipliers, after every addition
@@ -886,7 +891,7 @@ export class Run {
         onWalk: this.fireTrail.config || this.mods.wake ? this.onWalk : null,
         onWall: this.mods.wallSpring && this.t >= this.wallSpringAt ? this.onWall : null,
       });
-      if (!moving && P.fullSpeed && P.grounded && !this.dashT) sfx.swim();
+      if (!moving && P.fullSpeed && P.grounded && !this.dashing) sfx.swim();
       if (!riding && P.flight && tr.vent) bus.emit('vent_ride', { vent: tr.vent });
       this.tpc.lag = this.tumbleT > 0 && !this.stillScreen() ? LOOK.num('camera-thrown-lag', 0.75) : 0;   // thrown: the camera falls a touch behind, then catches up
       if (this.phase === 'boss' && this.boss) this.keepInArena(P);
@@ -904,9 +909,10 @@ export class Run {
     this.slowT = Math.max(0, this.slowT - dt);
     this.slowHardT = Math.max(0, this.slowHardT - dt);
     this.dashT = Math.max(0, (this.dashT || 0) - dt);
+    this.rushT = Math.max(0, (this.rushT || 0) - dt);
     this.wallSpeedT = Math.max(0, (this.wallSpeedT || 0) - dt);
     this.hotHandT = Math.max(0, (this.hotHandT || 0) - dt);
-    if (this.dashT > 0 && this.dashEf?.dmg) this.surgeThrough();
+    if (this.dashT > 0) this.surgeThrough();
     for (const k in this.buffs) if ((this.buffs[k].t -= dt) <= 0) delete this.buffs[k];   // stack-buff: its stacks run out together
     if (this.eliteJumpT > 0) this.eliteJumpT = Math.max(0, this.eliteJumpT - dt);
     if (this.mods.per.some((c) => c.of === 'burning-nearby')) {   // per of="burning-nearby" (Fuel): counted once a frame
@@ -1443,7 +1449,6 @@ export class Run {
       if (e && R.push) bus.emit('knockback', { targetId: e.id, dir: e.pos.clone().sub(P).setY(0).normalize(), force: R.push });
       return;
     }
-    this.hurtAt = this.t;   // while "unhurt" (Hand Cream) waits UNHURT s from here
     amount = this.stage.soften?.(this, amount) ?? amount;   // what the place has grown on the jelly takes some of it (kept for the Stillclaw's salt)
     // squeak-when-hit effects (they stack), each on its own cooldown
     M.squeaks.forEach((Q, i) => {
@@ -1452,11 +1457,8 @@ export class Run {
       const P = this.player.position;
       this.gadgets.bursts.squeak(P,Q.radius);sfx.gadgetSqueak();
       this.fx.number(P.clone().setY(P.y + 0.05), 'SQUEAK', '#ffe066', 16);
-      for (const e of this.enemies.list) {
-        if (e.dead || e.proxy || e.under) continue;
+      for (const e of this.gadgets.near(P.clone().setY(P.y + this.cfg.height * 0.5), Q.radius, { proxies: false })) {   // in 3D from your middle to its body, as the ring word
         const away = e.pos.clone().sub(P).setY(0);
-        const d = away.length();
-        if (d > Q.radius) continue;
         if (Q.push) bus.emit('knockback', { targetId: e.id, dir: away.normalize(), force: Q.push });
         this.gadgets.looks.streak(this.enemies.center(e),this.enemies.center(e).addScaledVector(away,.018),this.gadgets.looks.duck,.001,.16);
         if (Q.dmg) bus.emit('damage_taken', { targetId: e.id, amount: Q.dmg * this.power, color: '#ffe066', source: 'squeak' });
@@ -1549,6 +1551,7 @@ export class Run {
   hurt(amount, silent = false, from = null, contact = false, knock = false, at = null) {
     if (this.polypT > 0 || this.duel?.roam) return;      // rebirth: nothing hurts a polyp (not even puddles and suction); nor anything in free roam
     if (this.phase === 'dead') return;
+    this.hurtAt = this.t;   // while "unhurt" (Hand Cream) waits UNHURT s from here: a hit or damage over time, as the Shield does
     if (amount > 0 && !this.bossWon) this.taken += amount;   // before the Shield takes its share, until the boss falls (score: Clean play)
     const asked = amount;
     amount = this.shield.absorb(amount, silent);
@@ -1608,11 +1611,8 @@ export class Run {
     const D = this.mods.deathSave;
     if (this.health <= 0 && D && !this.saved && this.phase !== 'dead') {
       this.saved = true;
-      this.health = this.S.health * D.health;
-      this.healthPulse = true;
-      this.iFrames = 1.5;
+      this.holdOn(D.health);
       const P = this.player.position;
-      this.fx.ring(P.clone().setY(P.y + 0.004), this.friendly, 0.12, 0.6);
       this.fx.impact(P.clone().setY(P.y + this.cfg.height * 0.5), this.friendly, 0.05, 16);
       this.gadgets.legends.snooze(P, this.cfg.height);sfx.gadgetSnooze();this.player.avatar?.pulse(.6);
       this.hud.toast(`${this.ownerName('deathSave', 'Snooze')}! Back up with half your Health.`, 2400, 'clock');
@@ -1637,11 +1637,8 @@ export class Run {
       const t = given[Math.floor(Math.random() * given.length)];
       this.owned.remove(t.id);
       this.treasureSaved = true;
-      this.health = this.S.health * TS.health;
-      this.healthPulse = true;
-      this.iFrames = 1.5;
+      this.holdOn(TS.health);
       const P = this.player.position;
-      this.fx.ring(P.clone().setY(P.y + 0.004), this.friendly, 0.12, 0.6);
       this.fx.burst(P.clone().setY(P.y + this.cfg.height * 0.5), ['#ffd86a', '#fff4c0', '#4de0c8'], 14, 0.004, 0.45);
       sfx.treasureSave?.(); this.player.avatar?.pulse(0.6);
       this.hud.toast(`Dead Man's Hoard! Gave up ${t.name} to hold on with half your Health.`, 2600, '', [t]);
@@ -1652,6 +1649,17 @@ export class Run {
       this.killedBy = { unit: this.hurtUnit || this.unitOf(by), source: by };
       this.die();
     }
+  }
+
+  // a save (death-save, treasure-save): `share` of max Health back, and a moment nothing can hurt you. Under health-to-shield
+  // (Pot Lid) nearly all your max Health is Shield, so the same share of the Shield comes back too
+  holdOn(share) {
+    const P = this.player.position;
+    this.health = this.S.health * share;
+    if (this.mods.shield.fromHealth) this.shield.hp = Math.max(this.shield.hp, this.S.shield * share);
+    this.healthPulse = true;
+    this.iFrames = 1.5;
+    this.fx.ring(P.clone().setY(P.y + 0.004), this.friendly, 0.12, 0.6);
   }
 
   // rebirth's end: the polyp blooms back into a jelly with full Health
@@ -1870,13 +1878,14 @@ export class Run {
       this.hud.toast('Black Spot! The Wanted Elite left an extra Treasure.', 2200);
     }
   }
-  // every Treasure cooldown `s` s nearer (wanted-up cooldown: Overclocked Hoard): timers, when-hit, squeaks, the mouse and reflect
+  // every Treasure cooldown `s` s nearer (wanted-up cooldown: Overclocked Hoard): timers, when-hit, squeaks, reflect, land-heal,
+  // wall-spring, wake, and the gadgets' own (the mouse, the spotlight, the bounty)
   trimCooldowns(s) {
     const T = this.gadgets.t;
-    for (const k of [...this.mods.timed.map((x) => x.key), 'mouse']) if (T[k] != null) T[k] = Math.max(0, T[k] - s);
+    for (const k of [...this.mods.timed.map((x) => x.key), 'mouse', 'spotlight', 'bounty']) if (T[k] != null) T[k] = Math.max(0, T[k] - s);
     for (const k in this.hurtCd) this.hurtCd[k] -= s;
     this.squeakCd = this.squeakCd.map((x) => x - s);
-    this.reflectAt -= s;
+    this.reflectAt -= s; this.spoutAt -= s; this.wallSpringAt -= s; this.wake.lastIgnite -= s;
   }
 
   // One of the high-ground elites (elites.js) is beaten
@@ -2074,7 +2083,7 @@ export class Run {
   }
 
   // A Treasure the player could take now (unique ones not owned, stackable ones below stack=N)
-  takeable(t) { return this.owned.count(t.id) < this.stackCap(t) && (!t.needs || this.owned.has(t.needs)) && this.hasStat(t) && this.forAttack(t) && this.fitsHealth(t) && !(t.notWith && this.owned.has(t.notWith)); }   // not-with: never beside that Treasure
+  takeable(t) { return this.owned.count(t.id) < this.stackCap(t) && (!t.needs || this.owned.has(t.needs)) && this.hasStat(t) && this.forAttack(t) && this.fitsHealth(t) && !(t.notWith && this.owned.has(t.notWith)) && (!t.needsNextAct || !!this.nextAct); }   // not-with: never beside that Treasure; needs-next-act: never in the last act
   // heals= and low-health=: no use at 1 of 1 max Health (Pot Lid: always full); heals="regen": none once Health regen is 0 for good
   fitsHealth(t) { return !((t.heals || t.lowHealth) && this.mods.shield.fromHealth) && !(t.heals === 'regen' && this.regenGone()); }
   regenGone() { return this.mods.noRegen === true || (!!this.mods.noRegen && this.reborn); }   // no-regen (Immortal Jelly: once reborn)
@@ -2179,7 +2188,7 @@ export class Run {
       const want = Math.min(Gm.takes, shown.length);
       if (want >= shown.length) {
         done('all');
-        for (const t of shown) { this.pickedOffer(t.id); this.gain(t); }
+        for (const t of shown) { this.pickedOffer(t.id); this.gain(t); this.twin(t); }
         this.hud.toast(`Jackpot! Took all ${shown.length} Treasures!`, 2400);
         then();
         return;
@@ -2187,6 +2196,7 @@ export class Run {
       const more = (left, n) => this.ui.choose('Gamble won!', `Choose ${n} more Treasure${n > 1 ? 's' : ''}.`, left, (t) => {
         this.pickedOffer(t.id);
         this.gain(t);
+        this.twin(t);
         if (n > 1) more(left.filter((x) => x !== t), n - 1); else then();
       }, (t) => this.treasureSlot(t));
       more(shown, want);
@@ -2204,7 +2214,7 @@ export class Run {
   // The Boss reward: a Legendary pick of three from the Legendary treasures you can take, the
   // evolutions not taken yet among them (docs/jelly-types/spec-legendaries.md)
   pickLegendary(title, sub, then = () => this.resume()) {
-    const can = (t) => t.rarity === 'legendary' && this.owned.count(t.id) < t.stack && (!t.needs || this.owned.has(t.needs)) && this.hasStat(t) && this.forAttack(t) && this.fitsHealth(t);
+    const can = (t) => t.rarity === 'legendary' && this.takeable(t);
     const evos = EVOLUTIONS.filter((e) => !this.evolved.includes(e.id) && this.forAttack(e));
     const left = shuffle([...TREASURES.filter(can), ...evos]).slice(0, 3);
     if (!left.length) { then(); return; }
@@ -2225,12 +2235,12 @@ export class Run {
   stillScreen() { return juice.calm || !!this.fx.reducedMotion?.matches; }
 
   // idle-flash (Camera Flash): charges while the attack is ready but has nothing to fire at (its timer full and waiting);
-  // the bell gathers cool light as it fills and pings once full. Firing at something, it never charges.
+  // the bell gathers cool light as it fills and pings once full. Firing at something, it never charges, but keeps what it has.
   flashCharge(dt, polyp, A) {
     const F = this.mods.idleFlash, B = this.bubbles;
     const ready = A?.kind === 'tentacle' ? this.lash.timer >= 1 : !A || A.kind === 'bubble' ? B.timer >= 1 : (B.elTimers[A.kind] ?? 0) >= 1 && !B.windCharge;
-    if (polyp || !ready || !(this.phase === 'explore' || this.phase === 'boss')) return;
-    this.flashT = Math.min(F.charge, this.flashT + dt);
+    if (polyp || !(this.phase === 'explore' || this.phase === 'boss')) return;
+    if (ready) this.flashT = Math.min(F.charge, this.flashT + dt);
     const k = this.flashT / F.charge, bell = this._mouth;
     if (k >= 1 && !this.flashFull) {   // full: a glint and a quiet ready chime
       this.flashFull = true;
@@ -2240,26 +2250,27 @@ export class Run {
     if (this.flashT >= F.min && !this.stillScreen() && !this.fx.low()) this.fx.glow.hold(bell, this.flashColor(), 0.016 + 0.034 * k, 0.4 + 0.6 * k);   // the bell holds the light it has gathered
   }
   flashColor() { return (this._flashCol ||= new THREE.Color(LOOK.color('treasure-cameraFlash', '#f4fdff'))); }
-  // The flash, on the attack that spends the charge (less than `min` charged: nothing, and it starts again): every bug
-  // within the radius takes its share of the damage, a Stun and a shove; a shutter flash at the bell and a ring out to the real edge
+  // The flash, on the attack that spends the charge (less than `min` charged: nothing, and it starts again; nothing within
+  // the radius, as when a long Range fires first: the charge is kept for a later attack): every bug within the radius takes its share of the damage, a Stun and a shove; a
+  // shutter flash at the bell and a ring out to the real edge
   cameraFlash() {
     const F = this.mods.idleFlash, t = this.flashT;
-    this.flashT = 0; this.flashFull = false;
-    if (t < F.min) return;
+    if (t < F.min) { this.flashT = 0; return; }
     const k = Math.min(1, t / F.charge), E = this.enemies, P = this.player, col = this.flashColor();
-    const at = _flashAt.copy(P.position).setY(P.position.y + this.cfg.height * 0.5), dmg = this.S.bubbleDamage * F.dmg * k, calm = this.stillScreen();
+    const at = _flashAt.copy(P.position).setY(P.position.y + this.cfg.height * 0.5);
+    const lit = E.list.filter((e) => !e.dead && !e.under && !e.proxy?.immune && E.center(e, _flashBug).distanceTo(at) - e.r <= F.radius);
+    if (!lit.length) return;
+    this.flashT = 0; this.flashFull = false;
+    const dmg = this.S.bubbleDamage * F.dmg * k, calm = this.stillScreen();
     this.fx.impact(at, col, 0.03 + 0.03 * k, calm ? 4 : 14);
     this.fx.glow.emit(at, col, F.radius * 0.6 * k, F.radius * 0.2, 0.12, calm ? 0.35 : 1);   // the flash itself (dimmer under Reduce effects: no full-screen strobe)
     this.fx.ring(_flashFloor.copy(P.position).setY(P.position.y + 0.003), col, F.radius, LOOK.num('flash-ring-life', 0.32));
     P.avatar?.pulse?.(0.85);
     juice.feel(k > 0.6 ? 'impact' : 'hit');
     sfx.cameraFlash(k);
-    let n = 0;
-    for (const e of E.list) {
-      if (e.dead || e.under || e.proxy?.immune) continue;
+    for (const e of lit) {
+      if (e.dead) continue;   // (another's hit just killed it)
       const c = E.center(e, _flashBug);
-      if (c.distanceTo(at) - e.r > F.radius) continue;
-      n++;
       const dir = c.clone().sub(at).setY(0);
       if (dir.lengthSq() > 1e-8) dir.normalize();
       this.gadgets.looks?.contact?.(c, col, 0.012);
@@ -2267,7 +2278,7 @@ export class Run {
       if (F.stun > 0 && !e.dead) bus.emit('status_applied', { targetId: e.id, status: 'stun', duration: F.stun * k });
       if (!e.dead && !e.proxy && !e.T.fly) bus.emit('knockback', { targetId: e.id, dir, force: knockFor(dmg) });
     }
-    if (k >= 0.95 && n) this.fx.number(_flashAt.clone().setY(at.y + this.cfg.height), 'FLASH', '#f4fdff', 16);
+    if (k >= 0.95) this.fx.number(_flashAt.clone().setY(at.y + this.cfg.height), 'FLASH', '#f4fdff', 16);
     if (!calm && !this.fx.low()) for (let i = 0; i < 10; i++) {   // aftermath: motes settling round the rim
       const a = i / 10 * Math.PI * 2;
       this.fx.glow.emit(_flashBug.set(P.position.x + Math.cos(a) * F.radius, P.position.y + 0.03, P.position.z + Math.sin(a) * F.radius), col, 0.008, 0.002, 0.6, 0.6, _flashDown);
@@ -3554,7 +3565,7 @@ export class Run {
     }
     M.squeaks.forEach((Q, i) => put(Q.owner, ((this.squeakCd[i] || 0) - this.t) / (Q.cooldown * cd)));
     const O = M.owners;
-    if (M.mouse) put(O.mouse, G.mouseRun ? 0 : (G.t.mouse ?? M.mouse.every * cd * 0.6) / (M.mouse.every * cd));
+    if (M.mouse) put(O.mouse, (G.t.mouse ?? M.mouse.every * cd * 0.6) / (M.mouse.every * cd));
     if (M.reflect) put(O.reflect, (this.reflectAt - this.t) / (M.reflect.every * cd));
     if (M.deathSave) put(O.deathSave, this.saved ? 1 : 0, this.saved);
     if (M.luckySave) put(O.luckySave, this.luckySaved ? 1 : 0, this.luckySaved);   // Rabbit's Foot: grey until the next act

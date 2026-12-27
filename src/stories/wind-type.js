@@ -206,15 +206,15 @@ story('treasures/when-hit-low-health-once-per-act', {
     stub(G().enemies.world, 'cast', () => null);
     const bug = roachAt(0.08, 0), from = player.position.clone(), start = away(bug, from);
     hitJelly(1);
-    const healthy = away(bug, from) === start && !(run.dashT > 0);
+    const healthy = away(bug, from) === start && !(run.rushT > 0);
     run.health = run.S.health * 0.2;
     hitJelly(1);
-    const thrown = away(bug, from) - start > 0.06, sped = run.dashT > 4.9 && run.dashK === 0.5 && run.S.moveSpeed > run.baseStats.moveSpeed + 0.4;
+    const thrown = away(bug, from) - start > 0.06, sped = run.rushT > 4.9 && run.rushK === 0.5 && run.S.moveSpeed > run.baseStats.moveSpeed + 0.4;
     const spent = run.cooldowns();
-    bug.pos.copy(player.position).add(V(0.08, 0, 0)); run.dashT = 0; run.hurtCd = {};
+    bug.pos.copy(player.position).add(V(0.08, 0, 0)); run.rushT = 0; run.hurtCd = {};
     const again = away(bug, from);
     hitJelly(1);
-    const once = away(bug, from) === again && !(run.dashT > 0);
+    const once = away(bug, from) === again && !(run.rushT > 0);
     run.onceUsed.clear();   // a later act starts fresh (Run is made again for each act)
     hitJelly(1);
     const next = away(bug, from) > again + 0.06;

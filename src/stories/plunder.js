@@ -123,6 +123,24 @@ story('treasures/spin-option', {
   },
 });
 
+story('combos/twin-cherries-with-gamble', {
+  about: 'Twin Cherries on a won Gamble: each Treasure it takes rolls for the extra copy, picked one at a time or all at once; a one-of-a-kind one never does, a copy never rolls again, and at 0 Luck none come.',
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { run } = G(), T = (id) => TREASURES.find((t) => t.id === id), IDS = ['nailClipper', 'goldRing', 'feather'], out = {};
+    stub(run, 'onResume', () => {});
+    const win = (takes, luck) => {
+      run.owned.clear(); give('twinCherries'); run.stats.luck = luck;
+      stub(run.ui, 'choose', (_t, _s, left, pick) => pick(left[0]));
+      stub(Math, 'random', () => 0.1);
+      run.gamble({ takes }, IDS.map(T), () => {}, () => {});
+      return IDS.map((id) => run.owned.count(id)).join();
+    };
+    out.all = win(3, 100); out.two = win(2, 100); out.unlucky = win(3, 0);
+    return ok(out.all === '2,2,1' && out.two === '2,2,0' && out.unlucky === '1,1,1', out);
+  },
+});
+
 story('treasures/chest-rarity-mult', {
   about: 'chest-rarity-mult "common" 0.5 (All In): Common Treasures turn up about half as often in a chest\'s roll, and the Spin\'s Luck panel shows the lower Common chance (the panel\'s before stays as it was).',
   setup() { fresh({ elites: false }); },
@@ -299,6 +317,20 @@ story('treasures/wanted-up', {
     run.wantedKill(run.player.position.clone(), 0.03, run.player.position.y, { base: run.player.position.clone() });
     return ok(!!M.wantedUp && soon && close(lostW, 14) && close(lostO, 10) && mouse < 2.1 && reflect < 2.1 && placed.length === 1,
       { soon, lostW, lostO, mouse, reflect, placed: placed.length });
+  },
+});
+
+story('combos/overclocked-hoard-trims-every-cooldown', {
+  about: 'Overclocked Hoard: a Wanted kill brings Whale Bath Toy, Doorstop, Disco Ball, Chore List and Bioluminescent Wake 3 s nearer too, as it does a timed Treasure (Guitar Pick).',
+  setup() { setupFight({ types: 'plunder', lash: false, bubbles: false }); G().run.upgrades.push('overclockedHoard'); give('whale', 'doorstop', 'discoBall', 'choreList', 'bioWake', 'guitarPick'); step(2); },
+  play() {
+    const { run } = G(), g = run.gadgets, M = run.mods, pick = M.timed.find((x) => x.owner === 'guitarPick').key;
+    run.spoutAt = run.t; run.wallSpringAt = run.t + 4; run.wake.lastIgnite = run.wake.clock; g.t.spotlight = 4; g.t.bounty = 20; g.t[pick] = 5;
+    const left = () => ({ whale: M.landHeal.every - (run.t - run.spoutAt), doorstop: run.wallSpringAt - run.t, disco: g.t.spotlight, chores: g.t.bounty, wake: M.wake.cooldown - (run.wake.clock - run.wake.lastIgnite), guitar: g.t[pick] });
+    const was = left();
+    run.wantedKill(run.player.position.clone(), 0.03, run.player.position.y);
+    const now = left(), nearer = Object.fromEntries(Object.keys(was).map((k) => [k, +(was[k] - now[k]).toFixed(3)]));
+    return ok(Object.keys(nearer).length === 6 && Object.values(nearer).every((n) => n === 3), nearer);
   },
 });
 

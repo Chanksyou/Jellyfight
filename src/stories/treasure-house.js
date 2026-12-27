@@ -10,7 +10,7 @@ story('treasures/swatter', {
   play() {
     const { run, enemies } = G(), [roach, mosq] = enemies.list, log = record('damage_taken'), st = record('status_applied'), H = run.gadgets.house;
     let shown = false;
-    step(60 * 7, () => { shown ||= H.swatter.visible && !dmgBy(log, 'swatter').length; return dmgBy(log, 'swatter').length > 0; });
+    step(60 * 7, () => { shown ||= H.swatters[0].visible && !dmgBy(log, 'swatter').length; return dmgBy(log, 'swatter').length > 0; });
     const first = dmgBy(log, 'swatter')[0], stun = st.find((s) => s.targetId === mosq.id && s.status === 'stun');
     mosq.hp = 0; mosq.dead = true;   // the flyer gone: the next swat takes the roach
     step(60 * 7, () => dmgBy(log, 'swatter').length > 1);
@@ -18,6 +18,20 @@ story('treasures/swatter', {
     return ok(shown && first?.targetId === mosq.id && Math.abs(first.amount - run.power * 3) < 1e-6 && stun?.duration === 1
       && second?.targetId === roach.id && Math.abs(second.amount - run.power * 2) < 1e-6,
       { shown, first: first && [first.targetId === mosq.id ? 'mosquito' : 'roach', first.amount], second: second && [second.targetId === roach.id ? 'roach' : '?', second.amount], power: run.power, stun });
+  },
+});
+
+story('treasures/swatter-two-copies', {
+  about: 'Two Fly Swatters whose timers fall on the same frame (as after an act change) both swing: on two bugs when there are two, on the one bug when it is alone; 6 hits in 18 s, not 3.',
+  setup() { setupFight({ bubbles: false, lash: false }); give('flySwatter', 'flySwatter'); step(1); G().run.gadgets.reset(); roachAt(0.06, 0); roachAt(-0.1, 0); },
+  play() {
+    const { enemies, run } = G(), [a, b] = enemies.list, log = record('damage_taken'), H = run.gadgets.house, hits = (e) => dmgBy(log, 'swatter').filter((d) => d.targetId === e.id).length;
+    let shown = 0;
+    step(60 * 18, () => { shown = Math.max(shown, H.swatters.filter((m) => m.visible).length); });
+    const both = [hits(a), hits(b)];
+    enemies.clear(); run.gadgets.reset(); log.length = 0;
+    const lone = roachAt(0.06, 0); step(60 * 18);
+    return ok(both.join() === '3,3' && hits(lone) === 6 && shown === 2, { both, lone: hits(lone), shown });
   },
 });
 
