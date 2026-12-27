@@ -4,7 +4,7 @@ A precise mid-range sniper. Its Light Beam lands the moment it fires, hits harde
 
 ## Base stats (differences from Normal)
 
-Attack damage 12 · Fire rate 0.75/s · Range 39 cm · Health 20 · Move speed 82% · Crit chance +10% (3x)
+Attack damage 12 · Fire rate 0.75/s · Range 39 cm · Health 20 · Move speed 82% · Crit chance +10% (2x)
 
 ## Attack: the Light Beam
 
@@ -21,7 +21,7 @@ Sound: a glassy ting on release, a bright tick on a hit, a rising shimmer on a C
 ## Damage budget (spec-core.md: 9 to 12 a second on one bug at level 1)
 
 - Hits: 12 x 1 x 0.75/s = 9
-- With 10% Crit chance at 3x: 9 x 1.2 = 10.8 up close, 11.9 at the end of Range
+- With 10% Crit chance at 2x: 9 x 1.1 = 9.9 up close, 10.9 at the end of Range
 - The Crit rays and the pop's splash are for groups and aren't counted. The one knob is `hit=`.
 
 ## Unlock

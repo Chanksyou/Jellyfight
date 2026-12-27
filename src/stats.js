@@ -159,7 +159,7 @@ function pickWeighted(list, w, rng = Math.random) {
 }
 
 // What a card's tier amount gives you now: a `toward` stat closes the same share of the gap
-// left to its cap (10 of 60 at 0 Dodge, about 5 at 30), rounded to 0.1, never less than 0.1.
+// left to its cap (8.5 of 60 at 0 Dodge, about 4.3 at 30), rounded to 0.1, never less than 0.1.
 export function cardAmount(stat, amount, now = 0, top = 0) {
   const cap = CARD_FLAGS[stat]?.toward && Math.max(CARD_FLAGS[stat].toward, top);   // top: a raised cap (dodge-cap)
   if (!cap) return amount;

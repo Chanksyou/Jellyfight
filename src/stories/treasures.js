@@ -255,13 +255,13 @@ story('treasures/mark-on-hit-levels', {
   },
 });
 story('treasures/crit', {
-  about: 'crit (Nail Clipper, 8%): now and then a hit does triple damage, well under half of them.',
+  about: 'crit (Nail Clipper, 8%): now and then a hit does double damage, well under half of them.',
   setup() { setupFight({ lash: false }); give('nailClipper'); roachAt(0, -0.15); },
   play() {
     const log = record('damage_taken'), pop = G().run.stats.bubbleDamage, e = G().enemies.list[0], home = e.pos.clone();
     // held in range: a crit's bigger shove (knockFor) would push it out. A minute (~100 hits): at 8% none crit 1 time in 4,000 (20 s, ~34 hits: 1 in 17)
     step(60 * 60, () => { e.pos.copy(home); });
-    const hits = dmgBy(log, 'bubble'), crits = hits.filter((d) => Math.abs(d.amount - pop * 3) < 1e-6).length;
+    const hits = dmgBy(log, 'bubble'), crits = hits.filter((d) => Math.abs(d.amount - pop * 2) < 1e-6).length;
     return ok(hits.length > 60 && crits > 0 && crits < hits.length * 0.5, { hits: hits.length, crits });
   },
 });
@@ -651,21 +651,21 @@ story('treasures/dodge-slip', {
   },
 });
 story('treasures/dodge-cap', {
-  about: 'Odd Socks raise the most Dodge you can have from 60% to 80% (dodge-cap), and their Dodge follows the Dodge rules, as the level-up cards do: each copy closes 15/80 of the gap to that cap (15, 27.2, 37.4%...), so five Socks stay under it; with Dodge cards on top it stops at 80, and without a Sock it still stops at 60.',
+  about: 'Odd Socks raise the most Dodge you can have from 60% to 80% (dodge-cap), and their Dodge follows the Dodge rules, as the level-up cards do: each copy closes 13/80 of the gap to that cap (13, 23.9, 33%...), so five Socks stay under it; with Dodge cards on top it stops at 80, and without a Sock it still stops at 60.',
   setup() { setupFight({ lash: false }); },
   play() {
     const { run } = G(), got = [];
     run.stats.dodge = 500; const plain = run.S.dodge; run.stats.dodge = 0;   // no Sock yet: the usual 60 cap
     if (plain !== 60) return ok(false, { plain });
     for (let i = 0; i < 5; i++) { give('sock'); got.push(+run.S.dodge.toFixed(2)); }
-    const shrinking = got.every((v, i) => i === 0 || v - got[i - 1] < (i === 1 ? 15 : got[i - 1] - (got[i - 2] ?? 0)));
+    const shrinking = got.every((v, i) => i === 0 || v - got[i - 1] < (i === 1 ? 13 : got[i - 1] - (got[i - 2] ?? 0)));
     const cap = run.S.dodgeCap;
     run.stats.dodge = 30; const both = run.S.dodge;
-    return ok(got[0] === 15 && got[1] === 27.19 && got[4] < 80 && shrinking && cap === 80 && both === 80, { got, cap, both });
+    return ok(got[0] === 13 && got[1] === 23.89 && got[4] < 80 && shrinking && cap === 80 && both === 80, { got, cap, both });
   },
 });
 story('treasures/pick-shows-stats-now-and-after', {
-  about: 'A Treasure pick card for a treasure that changes a stat says it: "Dodge 15% → 27%" (Odd Sock with one already owned), now and after one more copy; a treasure that changes no stat adds no such line.',
+  about: 'A Treasure pick card for a treasure that changes a stat says it: "Dodge 13% → 24%" (Odd Sock with one already owned), now and after one more copy; a treasure that changes no stat adds no such line.',
   setup() { setupFight({ lash: false }); give('sock'); },
   play() {
     const { run } = G(), ui = run.ui;
@@ -674,7 +674,7 @@ story('treasures/pick-shows-stats-now-and-after', {
     run.offer('Test', '', [{ ...sock, tier: { name: 'Common' }, changes: c }, { ...plain, tier: { name: 'Common' }, changes: none }]);
     const lines = [...ui.modal.querySelectorAll('.jf-card')].map((el) => el.querySelector('.jf-now')?.textContent || '');
     ui.close(); restore();
-    return ok(c.length === 1 && c[0].stat === 'dodge' && c[0].from === 15 && Math.abs(c[0].to - 27.1875) < 1e-6 && lines[0] === '🍃 Dodge 15% → 27%' && !lines[1], { c, lines, plain: plain.id });
+    return ok(c.length === 1 && c[0].stat === 'dodge' && c[0].from === 13 && Math.abs(c[0].to - 23.8875) < 1e-6 && lines[0] === '🍃 Dodge 13% → 24%' && !lines[1], { c, lines, plain: plain.id });
   },
 });
 story('treasures/rear-shot', {
@@ -1320,7 +1320,7 @@ story('treasures/run-log-healing', {
   },
 });
 story('treasures/crit-damage', {
-  about: 'crit-damage and needs-crit (Laser Pointer): not offered before owning a Crit source; once owned with Nail Clipper, Crits deal 4x damage instead of 3x.',
+  about: 'crit-damage and needs-crit (Laser Pointer): not offered before owning a Crit source; once owned with Nail Clipper, Crits deal 3x damage instead of 2x.',
   setup() { setupFight({ lash: false }); G().run.stats.bubbles = 1; roachAt(0, -0.12); },
   play() {
     const { run, enemies } = G(), e = enemies.list[0], home = e.pos.clone(), LP = CONTENT.treasures.find((t) => t.id === 'laserPointer');
@@ -1335,7 +1335,7 @@ story('treasures/crit-damage', {
       step(120, () => { e.pos.copy(home); return dmgBy(log, 'bubble').length > 0; });
       hit = dmgBy(log, 'bubble')[0];
     } finally { Math.random = real; }
-    return ok(!before && afterCrit && !!hit?.feedback?.crit && Math.abs(hit.amount - pop * 4) < 1e-6, { before, afterCrit, crit: hit?.feedback?.crit, amount: hit?.amount, want: pop * 4 });
+    return ok(!before && afterCrit && !!hit?.feedback?.crit && Math.abs(hit.amount - pop * 3) < 1e-6, { before, afterCrit, crit: hit?.feedback?.crit, amount: hit?.amount, want: pop * 3 });
   },
 });
 story('treasures/regen-mult', {
@@ -1377,7 +1377,7 @@ story('treasures/espresso-cup-and-lucky-seven', {
     const sevenOk = Math.abs(after.health - (before.health + 7)) < 1e-6
       && Math.abs(after.fireRate - before.fireRate * 1.07) < 1e-6
       && Math.abs(after.moveSpeed - before.moveSpeed * 1.07) < 1e-6
-      && Math.abs(after.dodge - 7) < 1e-6
+      && Math.abs(after.dodge - 6) < 1e-6
       && Math.abs(after.range - before.range * 1.07) < 1e-6
       && Math.abs(after.crit - 0.07) < 1e-6;
     return ok(Math.abs(oneCopy - 1.45) < 1e-6 && Math.abs(twoCopies - 1.75) < 1e-6 && sevenOk, { oneCopy, twoCopies, before, after });

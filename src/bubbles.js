@@ -1036,7 +1036,7 @@ export class Bubbles {
     if (b.ep?.falloff > 0 && b.hit.size > 1) dmg *= (1 - Math.min(0.9, b.ep.falloff)) ** (b.hit.size - 1);   // Gale: each bug a gust goes through takes less
     if (b.turret && this.signalled?.e === e) dmg *= 1 + this.signalled.more;   // a little jelly's shot on the Signalled bug
     if ((!b.ray && C && rollChance(C.chance, mods)) || b.sure) {   // b.sure: a Light Beam that is a Crit for sure (beam); a Crit's ray never Crits
-      dmg *= (C?.mult ?? 3) + (mods.critBonus || 0); color = '#e6fbff';
+      dmg *= (C?.mult ?? 2) + (mods.critBonus || 0); color = '#e6fbff';
       crit = true;
       this.fx.crit(this.enemies.center(e), e.r); attackSfx.crit();
       if (mods.critBonus > 0) bus.emit('crit_bonus', { pos: this.enemies.center(e), r: e.r });   // crit-damage (Laser Pointer): a laser glint on the target

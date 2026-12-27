@@ -34,7 +34,7 @@ story('types/prism-plays', {
     const hits = onBug(log, bug), plain = hits.filter((d) => !d.feedback?.crit), flying = B.list.filter((b) => b.tint === 'prism').length;
     const S = run.S, C = run.mods.hits.bubbles.crit;
     const sane = plain.every((d) => d.amount >= 12 && d.amount <= 12 * 1.1 && d.feedback?.element === 'prism');
-    return ok(shots >= 3 && shots <= 5 && landed === shots && hits.length === shots && sane && flying === 0 && S.health === 20 && close(S.range, 0.39) && close(S.moveSpeed, 0.82) && close(S.fireRate, 0.75) && close(C?.chance, 0.1) && C?.mult === 3,
+    return ok(shots >= 3 && shots <= 5 && landed === shots && hits.length === shots && sane && flying === 0 && S.health === 20 && close(S.range, 0.39) && close(S.moveSpeed, 0.82) && close(S.fireRate, 0.75) && close(C?.chance, 0.1) && C?.mult === 2,
       { shots, landed, hits: hits.map((d) => +d.amount.toFixed(2)), flying, health: S.health, range: S.range, crit: C });
   },
 });
