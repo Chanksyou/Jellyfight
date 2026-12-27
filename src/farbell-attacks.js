@@ -106,7 +106,7 @@ export const ATTACKS = {
     if (this.was === 0) { this.say('ribs', this.at, T); const f = atan2(P.x - this.at.x, P.z - this.at.z), side = Math.random() < 0.5 ? 1 : -1; for (let i = 0; i < 2; i++) { const s = i ? -side : side; let x = P.x + cos(f) * s * S.wide - sin(f) * 0.25, z = P.z - sin(f) * s * S.wide - cos(f) * 0.25; const l = hypot(x, z), far = ARENA + 0.1; if (l > far) { x *= far / l; z *= far / l; } this.strike('fling', x, z, { T: T + i * S.gap, S, what: 'volley', long: 0.75 }); } A.thrown = false; }
     this.grounded(dt); this.square(dt, P, 7); const k = clamp(this.st / (T + 2 * S.gap)); if (own < 0) { M.ribs = k; M.want.gather = 0.8 * smooth(0.25, 1, k); M.want.lean = -0.35 * smooth(0.3, 0.9, k); return; }
     M.ribs = clamp(1 - own * 3); if (own < 0.35) M.throwing(clamp(own / 0.35)); M.want.lean = 0.6 * exp(-5 * own);
-    if (this.now(T + 2 * S.gap)) { _a.copy(this.pos); _a.x += sin(M.face) * this.r; _a.z += cos(M.face) * this.r; const c = _c.copy(_a).clone(); for (let i = 0; i < S.fan; i++) { const s = this.shoot(c, S, 'volley'), w = (i - (S.fan - 1) / 2) * S.apart, x = s.v.x, z = s.v.z; s.v.x = x * cos(w) + z * sin(w); s.v.z = z * cos(w) - x * sin(w); } this.shake('shot', 0.1); }
+    if (this.now(T + 2 * S.gap)) { _a.copy(M.points[0].p); _a.x += sin(M.face) * this.r; _a.z += cos(M.face) * this.r; const c = _c.copy(_a).clone(); for (let i = 0; i < S.fan; i++) { const s = this.shoot(c, S, 'volley'), w = (i - (S.fan - 1) / 2) * S.apart, x = s.v.x, z = s.v.z; s.v.x = x * cos(w) + z * sin(w); s.v.z = z * cos(w) - x * sin(w); } this.shake('shot', 0.1); }
     if (own > S.rest && !this.strikes.length) this.next();
   },
 

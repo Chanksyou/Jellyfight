@@ -43,7 +43,7 @@ export class Farbell {
   }
   get position() { return this.pos; }
   center(out = new THREE.Vector3()) { return out.copy(this.pos); }
-  get stompTop() { return this.pos.y + this.r; }
+  get stompTop() { return this.part < 3 ? min(this.pos.y + this.r, this.at.y + 0.14) : this.pos.y + this.r; }      // (its knees, while it stands over the jelly: a plain jump reaches them)
   get at() { return this.model.at; }
   get changing() { return this.state === 'call' || this.state === 'stands'; }
   get away() { return this.part < 3 && this.at.y > this.y0 + 0.45; }      // up out of sight: nothing finds it
@@ -208,9 +208,9 @@ export class Farbell {
     if (this.pull) { _push.x -= P.x / d * this.pull; _push.z -= P.z / d * this.pull; } const l = _push.length(); if (l > 1.6) _push.multiplyScalar(1.6 / l); return _push;
   }
   within(d) { return this.P.distanceTo(this.heart(_c)) < d; }
-  // what the jelly's attacks aim at: the soldier; in the last part whatever of the standing sea is nearest, its heart when that hangs low
+  // what the jelly's attacks aim at: the soldier, its bell and its legs (what rolls or lies on the floor under it hits it too); in the last part whatever of the standing sea is nearest, its heart when that hangs low
   nearest(P) {
-    if (this.dead) { this.pos.set(0, -50, 0); return; } if (this.part < 3) { const { p, r } = this.model.points[0]; this.r = r || 0.055; if (r) this.pos.copy(p); else this.pos.copy(this.at).setY(this.at.y + 0.06); return; }
+    if (this.dead) { this.pos.set(0, -50, 0); return; } if (this.part < 3) { const { p, r } = this.model.points[0]; this.r = r || 0.055; if (r) this.pos.copy(p).y = min(p.y, this.at.y + r * 1.1); else this.pos.copy(this.at).setY(this.at.y + 0.06); return; }
     let best = 1e9; const put = (x, y, z, r, heart) => { const d = hypot(x - P.x, (y - P.y - 0.04) * 0.7, z - P.z) - r; if (d < best) { best = d; this.pos.set(x, y, z); this.r = r; this.onHeart = heart; } };
     const low = this.S3.low > 0.5 || this.state === 'swallow'; this.heart(_c); if (low) put(_c.x, _c.y, _c.z, 0.1, true); else { for (const f of this.sea.feet) for (const k of [0, 0.35]) put(this.sea.uniforms.uAt.value.x + f.x * (1 - 0.3 * k), this.y0 + 0.06 + 0.6 * k, this.sea.uniforms.uAt.value.z + f.z * (1 - 0.3 * k), 0.06, false); put(0, this.y0 + 0.12, 0, 0.18, false); }
   }

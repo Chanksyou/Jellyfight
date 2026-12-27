@@ -88,11 +88,11 @@ for (const [part, name, all] of [[1, 'duel', { skip: [0.4, 1.0], drop: [0.5, 1.2
   return ok(!bad.length, { bad, ...out });
 });
 
-fbStory('stands-over-you-in-the-duel', 'In the first two parts it is `look big` times its own size, from the walk in to the last of them, and in a second fight too: across the Well from the jelly it stands taller on the screen than the jelly does, and what is hit is its bell. Among the pale ones it is their size, and once its reflection stands it is its own.', () => {
+fbStory('stands-over-you-in-the-duel', 'In the first two parts it is `look big` times its own size, from the walk in to the last of them, and in a second fight too: across the Well from the jelly it stands taller on the screen than the jelly does, what is hit is its bell and the legs under it, down to what lies on the floor, and a plain jump is high enough to stomp it. Among the pale ones it is their size, and once its reflection stands it is its own.', () => {
   const out = {}, { player, APT } = G(), big = SK().look.big, V = player.position.constructor, seen = (p, h) => { const a = new V().copy(p).project(APT.camera), b = new V().copy(p).setY(p.y + h).project(APT.camera); return b.y - a.y; };
   let B = null, fine = big > 1; for (const go of ['first', 'second']) {
-    B = bellFight(); const M = B.model; B.pick = () => 'rest'; B.goOn(); at(B, 0.42, 0.95); holdJelly(); step(120); const top = B.pos.y + B.r - B.y0, wide = B.r / M.size;
-    const o = out[go] = { big: r3(M.now.big), taller: r3(seen(B.at, top) / seen(player.position, M.unit0)), off: r3(B.pos.distanceTo(M.mid) / M.size), wide: r3(wide) }; fine &&= abs(o.big - big) < 0.01 && o.taller > 1.2 && o.off < 0.2 && wide > 0.25 && wide < 0.3;
+    B = bellFight(); const M = B.model; B.pick = () => 'rest'; B.goOn(); at(B, 0.42, 0.95); holdJelly(); step(120); const bell = M.points[0].p, top = bell.y + B.r - B.y0, wide = B.r / M.size;
+    const o = out[go] = { big: r3(M.now.big), taller: r3(seen(B.at, top) / seen(player.position, M.unit0)), off: r3(bell.distanceTo(M.mid) / M.size), wide: r3(wide), brick: G().run.gadgets.near(new V(B.pos.x, B.y0 + 0.005, B.pos.z), 0.012).some((e) => e.proxy === B), bell: bell.distanceTo(B.pos) < B.r, stomp: r3(B.stompTop - B.y0) }; fine &&= abs(o.big - big) < 0.01 && o.taller > 1.2 && o.off < 0.2 && wide > 0.25 && wide < 0.3 && o.brick && o.bell && o.stomp < player.cfg.jumpHeight - 0.03;
   }
   B = bellFight({ part: 2 }); startBell('among', { B, part: 2 }); step(120); out.among = r3(B.model.size / B.model.unit0); B = bellFight({ part: 3 }); out.last = r3(B.model.want.big); return ok(fine && abs(out.among - 1) < 0.02 && out.last === 1, out);
 });
