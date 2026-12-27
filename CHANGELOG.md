@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1283 plays a short way out of the jungle once the Tanglecrown is beaten: the screen goes dark, the jelly rides the river down to its fall and goes over with it, and the picks wait in the dark after that. It takes 5 seconds, any press hurries it, and with effects reduced the camera stands still at the edge.
+
 v1282 - **The Morrowstrand's own bugs.** The Firefly, Monarch butterfly and Cicada no longer turn up on the coast. In their place come the **Sea firefly**, which spits a row of three glowing puffs that burst one after another and leave burning pools; the **Ribbon-winged lacewing**, which raises a sand devil that walks toward you flinging splinters of dune glass, then falls in with a burst; and the **Mantis shrimp**, which digs in, follows you and bursts up punching, and a beat later its bubble snaps outward along the ground: jump it. Health, size and XP are those of the bugs they replace.
 
 v1281 - **Again, Little Light has its own Treasures in play.** 24 Treasures still put a household object into the new world: a brick, a toy mouse, a fly swatter. Each now has a body that fits its name there, such as a Burst Pod that splits open, a Hunting Beetle that runs bugs down, a Snapjaw Leaf that shuts on its prey and an Elder's Gaze that looks around. What they do, how hard they hit and when are unchanged, and the apartment keeps its own objects.
