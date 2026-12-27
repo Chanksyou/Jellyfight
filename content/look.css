@@ -1165,7 +1165,7 @@
   --veilcrane-heart: #e6a9d8;    --veilcrane-sick: #ff2a10;     --veilcrane-flash: 0.16;           /* (how white it goes when hit) */
   --veilcrane-moss: #2c4a3a, #4a3a2c, #6d5a86; --veilcrane-dust: #54625c; --veilcrane-scar: #231a16; --veilcrane-down-bits: #cfd8d0, #ff7a4a;   /* what flies up where it strikes, the mark it leaves, what comes off when it catches you */
   --veilcrane-print-mud: #271c12; --veilcrane-print-wet: #070504; --veilcrane-print-glow: 1;   /* the prints it leaves: the mud pushed up round the toes, the wet dark in them, and how bright what is sour in them glows */
-  --veilcrane-turn-wash: 0.12;     /* how strongly the waltz's ring is filled in: mostly outline, it covers a lot of ground */
+  --veilcrane-turn-wash: 0.05;     /* how strongly the waltz's ring is filled in: mostly outline, it covers a lot of ground */
   --veilcrane-turn-wall: 0.45;     /* and the wall over it, kept thin: you look through it */
   --veilcrane-camera-distance: 0.92;  /* the fight view: flatter and aimed ahead, or a bird this tall fights with its head above the screen */
   --veilcrane-camera-tilt: 0.6;
@@ -2381,6 +2381,7 @@
   --warning-fill: 0.04;          /* how solid its inside is, from the start (0 to 1; Chan, Dec 27: a lot more see-through) */
   --warning-filled: 0.07;        /* how much more solid the part that has filled is */
   --warning-front: 0.45;         /* the line that runs out to the edge and says when: how strong */
+  --safe-spot-fill: 0.14;  --safe-spot-filled: 0.5;   /* the same two for the white spot an attack spares: solid, so it reads "go here" */
   --warning-floor-glow: 1.45;    /* the floor Warning's (src/vfx.js TeleMaterial) brightness boost: lights up a dark stove, still covers a pale floor (was 1.7) */
   /* act 4's concert dressing (src/concert-dressing.js): painted flat on the room, lit props flashing on the song's beat */
   --dress-pulse: 0.7;            /* how much brighter a lit prop is on the beat (x its own glow); Reduce effects: steady */

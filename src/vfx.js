@@ -188,7 +188,7 @@ export class TeleMaterial extends THREE.ShaderMaterial {
 }
 
 // The spot an attack spares: white, and filled in strongly, so it reads "go here" beside a Warning
-export function safeSpot(shape) { const m = new TeleMaterial(LOOK.color('safe-spot', '#ffffff'), shape); m.uniforms.uPlain.value.set(0.004, 0.14, 0.5, 0.45); return m; }
+export function safeSpot(shape) { const m = new TeleMaterial(LOOK.color('safe-spot', '#ffffff'), shape); const v = m.uniforms.uPlain.value; v.y = LOOK.num('safe-spot-fill', 0.14); v.z = LOOK.num('safe-spot-filled', 0.5); return m; }
 
 // ------------------------------------------------------------------ warning volumes
 // The space an attack will fill, drawn over its floor Warning as a faint hex shell in the same
