@@ -395,8 +395,6 @@
   --dart-sight-steps: 4;             /* Dartboard: hits in a row over which the sight closes from 1.5x to 1x the bug */
   --treasure-laserPointer: #ff5c8a;  /* Laser Pointer: the red dot and star glint on a bug it Crit */
   --treasure-laserPointer-gap: 0.16; /* Laser Pointer: s the glint stays (a 4-point star of two crossed lines) */
-  --treasure-luckyCat: #ffe27a;      /* Lucky Cat: the gold charm glint over the bell */
-  --treasure-luckyCat-gap: 0.35;     /* Lucky Cat: least s between glints */
   --treasure-redEnvelope: #d81f3f;   /* Red Envelope: the envelope that flies from a beaten Elite into the jelly */
   --treasure-redEnvelope-flap: #9e1430;   /* its folded flap */
   --treasure-redEnvelope-gold: #ffd45a;   /* its seal, the trail and the "+4 🍀" as it lands */

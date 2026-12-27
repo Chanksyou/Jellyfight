@@ -40,7 +40,6 @@ import { batcher } from './batch.js';
 import { FRIENDLY } from './vfx.js';
 import { bubbleShare, BASE_STATS, knockFor } from './stats.js';
 import { elementParams, newMods, ELEMENT_BASE } from './words.js';
-import { rollChance } from './chance.js';
 import { BubbleLooks, WIND_ARC, AcidMaterial } from './bubble-looks.js';
 import { bubbleFilm } from './bubble-film.js';
 import { PrismBeams } from './prism-beam.js';
@@ -393,7 +392,7 @@ export class Bubbles {
   nth(mods, n, kind = 'big') {
     let out = null;
     for (const N of mods.nth) {
-      if (N.random ? !rollChance(1 / N.every, mods) : n % N.every !== 0) continue;
+      if (N.random ? Math.random() >= 1 / N.every : n % N.every !== 0) continue;
       for (const ef of N.effects) {
         if (ef.kind !== kind) continue;   // sweep is a lash's
         out ||= { dmg: 1, size: 1, speed: 1, pierce: 0, reach: 1 };
@@ -1035,7 +1034,7 @@ export class Bubbles {
     let dmg = b.dmg * (b.golden || 1), color = b.golden ? '#ffd23a' : '#bfe8ff', crit = false;
     if (b.ep?.falloff > 0 && b.hit.size > 1) dmg *= (1 - Math.min(0.9, b.ep.falloff)) ** (b.hit.size - 1);   // Gale: each bug a gust goes through takes less
     if (b.turret && this.signalled?.e === e) dmg *= 1 + this.signalled.more;   // a little jelly's shot on the Signalled bug
-    if ((!b.ray && C && rollChance(C.chance, mods)) || b.sure) {   // b.sure: a Light Beam that is a Crit for sure (beam); a Crit's ray never Crits
+    if ((!b.ray && C && Math.random() < C.chance) || b.sure) {   // b.sure: a Light Beam that is a Crit for sure (beam); a Crit's ray never Crits
       dmg *= (C?.mult ?? 2) + (mods.critBonus || 0); color = '#e6fbff';
       crit = true;
       this.fx.crit(this.enemies.center(e), e.r); attackSfx.crit();
@@ -1051,7 +1050,7 @@ export class Bubbles {
     }
     let lucky = null;
     if (mods.rollDamage && !b.turret && b.ep?.main) {   // roll-damage (Cursed Doubloon): your own main attack's hits roll high or low
-      lucky = rollChance(mods.rollDamage.chance, mods);
+      lucky = Math.random() < mods.rollDamage.chance;
       dmg *= lucky ? mods.rollDamage.high : mods.rollDamage.low;
       if (!crit) color = lucky ? EL.plunder.text : '#8fa6a0';
       attackSfx.plunderRoll?.(lucky);
@@ -1099,7 +1098,7 @@ export class Bubbles {
     if (!e.T.fly && !el.has('wind')) bus.emit('knockback', { targetId: e.id, dir, force: knockFor(dmg * (this.enemies.statusMore(e, b.tint || 'bubble') + bonus)) });   // status-damage lands harder, shoves further
     bus.emit('damage_taken', { targetId: e.id, amount: dmg, color, source: b.turret ? 'turret' : 'bubble', sound: el.has('fire') ? 'fireball' : undefined, feedback: { crit, element: b.tint, dir, golden: !!b.golden, lucky: lucky === true, dull: lucky === false, ...(bonus ? { bonus } : {}) } });
     this.enemies.freshBurn = null;
-    if (mods.trap && !e.dead && !e.proxy && rollChance(mods.trap.chance, mods)) this.trapBug(e, mods.trap.time);   // trap-on-hit
+    if (mods.trap && !e.dead && !e.proxy && Math.random() < mods.trap.chance) this.trapBug(e, mods.trap.time);   // trap-on-hit
     if (slide && !e.dead && !e.proxy) this.slide(e, dir, slide);
     if (el.has('wind') && !e.proxy && !e.dead) bus.emit('knockback', {
       targetId: e.id, dir, force: (0.07 * (b.ep?.push ?? 1) + (!e.T.fly ? knockFor(dmg) : 0)) * (b.pushMul || 1),
@@ -1469,7 +1468,7 @@ export class Bubbles {
   // echo-bubble from="splash" (Star Burst, Prism), and the big-splash / wish count.
   glitterBurst(b, r) {
     const p = b.m.position, E = this.enemies, c = this._c, M = this.mods, H = M?.hits.splash;
-    const C = H?.crit, crit = !!C && rollChance(C.chance, M);
+    const C = H?.crit, crit = !!C && Math.random() < C.chance;
     const R = M?.randomStatus, roll = R ? R.statuses[(Math.random() * R.statuses.length) | 0] : null;
     const floor = E.floorBelow(p, p.y - 0.03);
     this.looks.sparkleCloud(p, r, floor, roll ? STATUS_TINT[roll] : null, crit);
@@ -1489,7 +1488,7 @@ export class Bubbles {
       if (b.ep?.slow) bus.emit('status_applied', { targetId: e.id, status: 'slow', duration: b.ep.slow });
       bus.emit('damage_taken', { targetId: e.id, amount, color: crit ? '#e6fbff' : '#ffb0f0', source: 'splash', feedback: { element: 'glitter', crit, sameRoll: struck++ > 0 } });   // sameRoll: the splash rolled one Crit, so "on a Crit" (run.js) counts its first bug only
       if (e.dead) kills++;
-      else if (M?.gild && !b.small && !e.proxy && !this.gilded.some((g) => g.e === e) && rollChance(M.gild.chance, M)) this.gild(e, M.gild, b);
+      else if (M?.gild && !b.small && !e.proxy && !this.gilded.some((g) => g.e === e) && Math.random() < M.gild.chance) this.gild(e, M.gild, b);
     }
     if (kills >= 3) bus.emit('big_splash', { pos: p, kills });   // stack-buff's big-splash, wish
     // splash-shots (Star Burst: one at each bug inside) and echo-bubble from="splash" (Prism: the nearest)
@@ -1671,7 +1670,7 @@ export class Bubbles {
     }
     // zap-on-pop: now and then the pop snaps static to enemies close by, stunning them
     const Z = mods.popZap;
-    if (Z && rollChance(Z.chance, mods)) {
+    if (Z && Math.random() < Z.chance) {
       for (const e of this.inRange(p, Z.range, b.hit).slice(0, Z.count)) {
         E.center(e,c);
         if(this.treasureLooks){this.treasureLooks.signal(p,c,true);attackSfx.gadgetStatic();}else this.zap(p,c);
