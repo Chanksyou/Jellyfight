@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1296 fixes five Treasure bugs: Metronome and Sewing Machine change a little jelly's damage as well as its Fire rate; Hot Chili copies take at most 60% of the starting Range (or Tentacle reach) between them; Lightning's arcs and charged strike and Static Balloon go off on a piercing shot's first hit, so they work with Bobby Pin and on the Wind Jelly (which is no longer offered Bobby Pin); Glitter splashes and Lightning arcs carry Gold Ring's golden kills and Sticky Note's Mark, and a Glitter splash that is a Crit carries Thumbtack's Stun; Reading Glasses and Toy Telescope measure to an enemy's edge, so standing beside the Vacuum counts as near.
+
 v1295 rewords about 37 Treasures to match what they already do; no effect or number changes. Texts say "enemies" where Elites and the Boss are hit too (Guitar Pick, TV Remote, Marble, Pop Rocks and ten more) and name who is left out where they aren't (Cat Toy Mouse, Ice Cube, Glow-in-the-Dark Star, Pocket Vacuum, Snail Shell, Lego Brick). Reading Glasses, Toy Telescope, Rolling Pin and Step Stool say their bonus is for hits only, not Burn or Poison. Gold Ring, Damp Sponge, Piggy Bank, Spare Change, Humidifier, Cheese Wedge, Espresso Cup, Cassette Tape, Twin Cherries, Rabbit's Foot, Snooze Button, Jelly Mould, Notebook and Black Cat each gain the half sentence they were missing.
 
 v1294 makes every plain attack Warning, in both worlds, a thin outline with a nearly clear inside: the floor shows through it, and the line running out to the edge still says when it hits. Shapes, sizes, timing and hits are the same, and the white safe spots stay filled in.
