@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { sfx } from '../sfx.js';
 import { bus, PLAYER } from '../events.js';
 import { CONTENT, compileMods, compileTreasures } from '../content.js';
-import { rollCards, RARITY, BASE_STATS } from '../stats.js';
+import { rollCards, RARITY, BASE_STATS, TREASURES } from '../stats.js';
 import { elementParams } from '../words.js';
 import { parse } from '../kdl.js';
 import { juice } from '../juice.js';
@@ -1168,6 +1168,30 @@ story('treasures/boss-levels', {
     run.feedTreasures(run.mods.bossLevels);
     const duck = run.owned.count('rubberDuck'), whale = run.owned.count('whale'), lemon = run.owned.count('lemon');
     return ok(run.mods.bossLevels === 2 && duck === 2 && whale === 3 && lemon === 1, { duck, whale, lemon });
+  },
+});
+story('treasures/needs-next-act', {
+  about: 'needs-next-act (Fish Food, Store Coupon): offered while another act follows, in both worlds; in the last act (the living room and its arena, or the Morrowstrand) no chest, reload, Trade or Boss pick can hold one.',
+  setup() { setupFight({ lash: false, bubbles: false }); },
+  play() {
+    const { run } = G(), IDS = TREASURES.filter((t) => t.needsNextAct).map((t) => t.id), out = {};
+    const world = (n) => Object.defineProperty(run, 'wild', { value: n, configurable: true });   // (which of the new world's acts this is; 0 in the apartment)
+    try {
+      for (const [name, act, wild] of [['act 3', 3, 0], ['act 4', 4, 0], ['new world 3', 3, 3], ['new world 4', 4, 4]]) {
+        stub(run.stage, 'id', act); world(wild); run.owned.clear();
+        const ids = new Set(), deal = (list) => list.forEach((t) => ids.add(t.id));
+        stub(run, 'offer', (_t, _s, list) => deal(list));
+        for (let i = 0; i < 400; i++) run.pickTreasure('', '', i % 2 ? 'elite' : 'room');
+        const chest = IDS.filter((id) => ids.has(id)); ids.clear();
+        run.dealTreasures('', '', 'room', undefined, false, 0, [...IDS, 'lemon']);
+        const owed = IDS.filter((id) => ids.has(id)); ids.clear();
+        give('fishFood'); const trade = run.tradeable().filter((t) => IDS.includes(t.id)).map((t) => t.id);
+        for (let i = 0; i < 20; i++) run.pickLegendary('', '');
+        out[name] = { chest, owed, trade, boss: ids.size > 0 };
+      }
+    } finally { delete run.wild; }
+    const all = (o) => o.chest.length === 2 && o.owed.length === 2 && o.trade.join() === 'fishFood' && o.boss, none = (o) => !o.chest.length && !o.owed.length && !o.trade.length && o.boss;
+    return ok(IDS.join() === 'fishFood,storeCoupon' && all(out['act 3']) && none(out['act 4']) && all(out['new world 3']) && none(out['new world 4']), out);
   },
 });
 story('treasures/night-light', {

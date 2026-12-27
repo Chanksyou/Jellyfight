@@ -16,6 +16,7 @@
 //   low-health=#true  it works off low Health or spends Health: not offered once Pot Lid holds you at
 //                  1 of 1 max Health (that is full Health, so low-Health effects never turn on)
 //   not-with="id"  never offered while you own that treasure (two that cancel each other out)
+//   needs-next-act=#true  it only pays in a later act: never offered in the last act, where no act follows
 //   heals=#true    all it does is give back Health (or it trades for that): not offered once Pot Lid
 //                  (health-to-shield) holds your max Health at 1. heals="regen": it does that through
 //                  Health regen, so it is also not offered once no-regen has regen at 0 (Immortal Jelly reborn)
@@ -473,7 +474,7 @@ treasure "rollingPin" name="Rolling Pin" icon="🥖" rarity="rare" text="+50% da
 treasure "thimble" name="Thimble" icon="🧵" rarity="rare" text="You take 1 less damage a hit, never under 0.5." stack=2 {
     hit-less 1 least=0.5
 }
-treasure "fishFood" name="Fish Food" icon="🐟" rarity="rare" text="On a Boss kill: 2 of your Treasures level up." stack=2 {
+treasure "fishFood" needs-next-act=#true name="Fish Food" icon="🐟" rarity="rare" text="On a Boss kill: 2 of your Treasures level up." stack=2 {
     boss-levels 2
 }
 treasure "nightLight" name="Night-Light" icon="🌛" rarity="rare" text="On a level-up: drops a night-light where you are, glowing within 40 cm, up to 3 at once. Bugs won't enter the glow. Not Elites, the Boss or Shots." stack=1 {
@@ -585,7 +586,7 @@ treasure "readingGlasses" name="Reading Glasses" icon="👓" rarity="common" att
 treasure "letterOpener" name="Letter Opener" icon="🗡️" rarity="rare" attack=#true text="1 in 10 hits: Bleed for 2.4x Attack damage over 5 s, up to 5 stacks." stack=5 {
     bleed-on-hit chance=0.1 dmg=2.4 time=5 stacks=5
 }
-treasure "storeCoupon" name="Store Coupon" icon="🎟️" rarity="epic" text="Once per act: the first Treasure you open offers a second pick." stack=1 {
+treasure "storeCoupon" needs-next-act=#true name="Store Coupon" icon="🎟️" rarity="epic" text="Once per act: the first Treasure you open offers a second pick." stack=1 {
     first-treasure-bonus 1
 }
 treasure "goldMedal" name="Gold Medal" icon="🏅" rarity="epic" text="On an Elite kill: +35% Move speed, +35% Fire rate and +1 mid-air jump for 30 s." stack=5 {
@@ -628,7 +629,7 @@ treasure "metronome" name="Metronome" icon="🎼" rarity="epic" stack=1 attack=#
 treasure "sewingMachine" name="Sewing Machine" icon="🧶" rarity="epic" stack=1 attack=#true not-with="metronome" text="2x Fire rate. Attacks do 0.45x Attack damage." {
     attack-scale rate=2 dmg=0.45
 }
-treasure "cameraFlash" name="Camera Flash" icon="📸" rarity="epic" stack=1 attack=#true text="While not attacking: charges for up to 3 s. Next attack: a flash hits bugs within 30 cm for up to 5x Attack damage and Stuns them for 1.2 s." {
+treasure "cameraFlash" name="Camera Flash" icon="📸" rarity="epic" stack=1 attack=#true text="While not attacking: charges for up to 3 s. Next attack with bugs within 30 cm: a flash hits them for up to 5x Attack damage and Stuns them for 1.2 s." {
     idle-flash charge=3 radius=0.3 dmg=5 stun=1.2 min=0.25
 }
 treasure "domino" name="Domino" icon="🀄" rarity="epic" stack=1 text="On a kill: copies the bug's statuses to the 3 nearest bugs within 20 cm. Not Elites or the Boss." {

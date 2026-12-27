@@ -1,0 +1,3 @@
+Short: Several Treasures now do what they say, alone and combined.
+
+fixes six Treasure bugs. Camera Flash keeps its charge until an attack with a bug within 30 cm, so a long Range no longer wastes it, and its text says so. Fish Food and Store Coupon are no longer offered in the last act, where they could never pay. With Pot Lid, Snooze Button and Dead Man's Hoard now bring back half your Shield too, so the next touch doesn't kill. Second Wind keeps its full 5 s of Move speed with Moon Jelly. Twin Cherries can add its extra copy to Treasures won in a Gamble. Overclocked Hoard also shortens the cooldowns of Whale Bath Toy, Doorstop, Disco Ball, Chore List and Bioluminescent Wake.

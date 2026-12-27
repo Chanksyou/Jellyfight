@@ -5,7 +5,7 @@
 import { elementParams } from '../words.js';
 import { CONTENT } from '../content.js';
 import { EVOLUTIONS, TREASURES } from '../stats.js';
-import { G, V, dmgBy, evolve, give, ok, record, roachAt, setupFight, spy, step, story, stub, withElement } from './kit.js';
+import { G, V, dmgBy, evolve, give, hitJelly, ok, record, roachAt, setupFight, spy, step, story, stub, withElement } from './kit.js';
 
 story('combos/weaker-burn-keeps-yours', {
   about: 'A weaker Burn or Poison landing on a stronger one (a Man o\' War polyp\'s, a Jelly Mould little jelly\'s) keeps the stronger strength, stack cap and time; a stronger one still takes over.',
@@ -72,6 +72,19 @@ story('combos/cotton-ball-with-updraft', {
     input.jumpQueued = true; step(120);
     const merged = L.radius === 0.2 && L.dmg === 1.2 && L.push === 0.06;
     return ok(merged && dmgBy(hits, 'shockwave').length > 0 && knocks.length > 0, { ring: { ...L }, stings: dmgBy(hits, 'shockwave').length, shoves: knocks.length });
+  },
+});
+
+story('combos/moon-jelly-keeps-second-wind', {
+  about: 'Moon Jelly with Wind\'s Second Wind: the surge every 2 s adds its own burst and never cuts Second Wind\'s +50% Move speed short of its 5 s.',
+  setup() { setupFight({ types: 'wind', bubbles: false, lash: false, hurt: true }); evolve('moonJelly'); G().run.upgrades.push('secondWind'); step(1); },
+  play() {
+    const { run } = G(), calm = run.baseStats.moveSpeed + 0.5 - 1e-6, surges = spy(run, 'dash');
+    run.health = run.S.health * 0.25; hitJelly(1);
+    let fast = 0, top = 0;
+    step(60 * 8, () => { const v = run.S.moveSpeed; if (v >= calm) fast++; top = Math.max(top, v); return v < calm; });
+    const secs = fast / 60;
+    return ok(surges.length >= 3 && Math.abs(secs - 5) < 0.1 && top > calm + 1, { secs: +secs.toFixed(2), dashes: surges.length, top });
   },
 });
 
@@ -190,6 +203,27 @@ story('combos/pot-lid-is-full-health', {
     give('potLid', 'hotWaterBottle'); run.health = Math.min(run.health, run.S.health); step(1);
     const after = fits(), off = run.S.health === 1 && run.health === 1 && Math.abs(run.S.fireRate - rate) < 1e-9 && !run.lowHealthWhile();
     return ok(before.length === IDS.length && !after.length && off, { before, after, fireRate: [rate, run.S.fireRate], health: [run.health, run.S.health] });
+  },
+});
+
+story('combos/pot-lid-saves-refill-the-shield', {
+  about: 'Pot Lid with Snooze Button or Dead Man\'s Hoard: the save brings back half the Shield too, since nearly all your max Health is Shield, so the next touch doesn\'t kill. Without Pot Lid a save leaves the Shield empty, as before.',
+  setup() { setupFight({ hurt: true, bubbles: false, lash: false }); },
+  play() {
+    const out = {};
+    for (const [name, lid, hoard] of [['snooze', true, false], ['hoard', true, true], ['snoozeNoLid', false, false], ['hoardNoLid', false, true]]) {
+      setupFight({ types: hoard ? 'plunder' : 'normal', hurt: true, bubbles: false, lash: false });
+      const { run } = G(); run.stats.shield = 4;
+      if (hoard) { run.upgrades.push('deadMansHoard'); give('lemon'); } else give('snooze');
+      if (lid) give('potLid');
+      step(1); run.health = run.S.health;
+      hitJelly(999);
+      const o = out[name] = { health: run.health / run.S.health, shield: run.shield.hp / run.S.shield, safe: run.iFrames };
+      step(1); o.kept = run.shield.hp / run.S.shield;
+      run.iFrames = 0; hitJelly(1); o.alive = run.phase !== 'dead';
+    }
+    const good = (o, shield) => o.health === 0.5 && o.shield === shield && o.kept === shield && o.safe === 1.5 && o.alive;
+    return ok(good(out.snooze, 0.5) && good(out.hoard, 0.5) && good(out.snoozeNoLid, 0) && good(out.hoardNoLid, 0), out);
   },
 });
 

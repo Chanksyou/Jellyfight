@@ -26,7 +26,7 @@ export class Crust {
   // the jelly between the claws (`on`) this frame, or not
   grow(dt, P, on, S) {
     const L = this.fight.player; this.S = S;
-    if (this.fight.rise.run?.dashT > 0 || (!L.grounded && L.velocity.y > LEAP)) { this.off(false); this.spot.copy(P); return; }
+    if (this.fight.rise.run?.dashing || (!L.grounded && L.velocity.y > LEAP)) { this.off(false); this.spot.copy(P); return; }
     if (hypot(P.x - this.spot.x, P.z - this.spot.z) > DRIFT) { this.spot.copy(P); this.still = 0; } else this.still = (this.still || 0) + dt;
     if (this.whole) { this.slow.duration = 0.1; this.slow.strength = S.slower; bus.emit('status_applied', this.slow); return; }
     if (on && this.still > 0.15) this.t += dt; else this.t = max(0, this.t - dt * MELTS);

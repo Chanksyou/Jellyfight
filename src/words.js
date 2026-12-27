@@ -2586,7 +2586,7 @@ export const TREASURE_WORDS = {
     },
   },
   'idle-flash': {
-    doc: 'While your attack is ready but has nothing to fire at, it charges, up to `charge` s. Your next attack (once at least `min` s is charged) also lets off a flash that hits every bug within `radius` m of you for up to `dmg` times your Attack damage and Stuns it for up to `stun` s, both by how full the charge was. Elites and the boss take the hit and their own short stun. Copies take the best of each.',
+    doc: 'While your attack is ready but has nothing to fire at, it charges, up to `charge` s. Your next attack with a bug within `radius` m of you (once at least `min` s is charged; with none that near, the charge is kept) also lets off a flash that hits every bug within `radius` m of you for up to `dmg` times your Attack damage and Stuns it for up to `stun` s, both by how full the charge was. Elites and the boss take the hit and their own short stun. Copies take the best of each.',
     props: { charge: 3, radius: 0.3, dmg: 5, stun: 1.2, min: 0.25 },
     make: (_, p) => {
       if (!(p.charge > 0 && p.radius > 0 && p.dmg > 0 && p.stun >= 0 && p.min >= 0 && p.min < p.charge)) throw new Error('idle-flash: charge, radius and dmg must be above 0, stun and min 0 or more, and min below charge');
