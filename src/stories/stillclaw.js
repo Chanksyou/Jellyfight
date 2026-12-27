@@ -112,8 +112,8 @@ scStory('a-worm-out-of-its-swarm-comes-warm', 'A mantis of its swarm dies and th
 
 scStory('never-the-same-twice', 'It never does the same thing twice running, uses all it has in each part, never bursts the salt the Offer has just shut round the jelly, and runs sooner when the floor is full of walls.', () => {
   const B = stillFight(), P = G().player.position, seen = [new Set(), new Set(), new Set()]; let twice = 0, unfair = 0, full = 0; B.at.x = B.at.z = 0; stillHold(B, 0.9);
-  for (const part of [1, 2, 3]) { B.part = part; for (let i = 0; i < 160; i++) { B.salt.clear(); for (let k = 0; k < i % 6; k++) wall(B, B.at.x + sin(k * 1.1 + 1) * 0.6, B.at.z + cos(k * 1.1 + 1) * 0.6); const last = B.lately[0], w = B.pick(P); seen[part - 1].add(w); if (w === last) twice++; if (w === 'growl' && last === 'offer') unfair++; if (i % 6 === 5 && last !== 'sidle' && w === 'sidle') full++; } }
-  const n = seen.map((s) => [...s].sort().join(' ')); return ok(!twice && !unfair && seen[0].size === 4 && seen[1].size === 7 && seen[2].size === 8 && full > 25, { n, twice, unfair, full });
+  for (const part of [1, 2, 3]) { B.part = part; for (let i = 0; i < 480; i++) { B.salt.clear(); for (let k = 0; k < i % 6; k++) wall(B, B.at.x + sin(k * 1.1 + 1) * 0.6, B.at.z + cos(k * 1.1 + 1) * 0.6); const last = B.lately[0], w = B.pick(P); seen[part - 1].add(w); if (w === last) twice++; if (w === 'growl' && last === 'offer') unfair++; if (i % 6 === 5 && last !== 'sidle' && w === 'sidle') full++; } }
+  const n = seen.map((s) => [...s].sort().join(' ')); return ok(!twice && !unfair && seen[0].size === 4 && seen[1].size === 7 && seen[2].size === 8 && full > 75, { n, twice, unfair, full });
 });
 
 scStory('never-pins-the-jelly', 'A jelly caught between its body and a wall is let go: the wall gives way within half a second.', () => {
