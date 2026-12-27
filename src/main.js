@@ -824,7 +824,7 @@ const upright = {
     if (this.matches === this.on) return;
     document.body.classList.toggle('upright', this.on = !this.on);
     visit.upright(this.on);
-    if (this.on) pause();
+    if (this.on) pause(); else placeCard.begin();   // (the new world's card, tapped while it was upright)
     this.arm();
   },
   arm() {   // (also at load: a phone that opens upright gets the line too)
@@ -1669,7 +1669,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Escape' && !scrim.hidden) { openSheet(null); return; }
   if (e.code === 'Escape') { openVersions(false); overlay.querySelector('.ver').blur(); }   // (a focused version shows its list too)
   if (e.code === 'Escape' && input.drag && scrim.hidden && overlay.hidden && run.phase !== 'dead' && run.phase !== 'won') pause();   // no capture to let go of: Escape pauses itself
-  if (e.code === 'KeyC' && state.mode === 'play' && !menus.open && !overlay.hidden) openCreator();
+  if (e.code === 'KeyC' && state.mode === 'play' && !menus.open && !overlay.hidden && !placeCard.on) openCreator();
   else if (e.code === 'Escape' && state.mode === 'creator') creator.cancel();
   if (e.code === 'KeyM') {
     if (soundLevel === 'off') hud.toast('Sound is Off in Settings');

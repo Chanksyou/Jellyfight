@@ -151,7 +151,7 @@ wornStory('ice-burns-while-it-cuts', 'The ice\'s edges and cracks burn in the cr
   return ok(out.built && out.run.length > 5 && out.run.every((k) => abs(k) < 1e-5) && out.soon > 0 && out.soon < 0.5 && out.cold > 0.999 && out.left > 2 && out.stopped > 0.999, out);
 });
 
-wornStory('are-your-last', "The three it wears are the player's own dead: the last ones, those it killed first, in their own colours. Each has the attack of the jelly it was; where the six have none like that, or an earlier one of the three has it already, it is dealt one, so no two are ever alike. The light it attacks with stays its attack's. With fewer deaths, or none, the rest are nobody's and all dealt.", () => {
+wornStory('are-your-last', "The three it wears are the player's own dead: the last to die, then those it killed, in their own colours. Each has the attack of the jelly it was; where the six have none like that, or an earlier one of the three has it already, it is dealt one, so no two are ever alike. The light it attacks with stays its attack's. With fewer deaths, or none, the rest are nobody's and all dealt.", () => {
   const F = ['fire', '#20ff20', '#ff20ff'], I = ['ice', '#ff2020', '#ffe020'], N = ['normal', '#2060ff', '#ffffff'], out = {}, bad = [];
   const one = (name, list, want) => withDead(list, () => {
     const B = stillFight(), W = B.worn, L = W.looks; step(2); let same = 0, off = 0; const hues = new Set();
@@ -160,8 +160,8 @@ wornStory('are-your-last', "The three it wears are the player's own dead: the la
     if (same || off || r.mine !== min(3, list.length) || !r.tints || r.own.some((w, i) => (w > 0) !== i < list.length) || want.some((n, j) => n && W.three[j] !== n) || r.leaves !== 'whole,whole,whole') bad.push(name); return r;
   });
   one('three', [F, I, N], ['fire', 'ice', null]); one('alike', [F, F, I], ['fire', null, 'ice']); one('one', [I], ['ice', null, null]); one('none', [], [null, null, null]);
-  const its = one('its', [F, I, N, ['poison', '#aa4400', '#00aa44', { by: 'stillclaw' }]], ['poison', 'fire', 'ice']);
-  return ok(!bad.length && its.skins === '#aa4400,#20ff20,#ff2020' && out.none.dealt === POOL.length && out.one.dealt === POOL.length - 1, { bad, ...out });
+  const its = one('its', [F, I, N, ['poison', '#aa4400', '#00aa44', { by: 'stillclaw' }]], ['fire', 'poison', 'ice']);
+  return ok(!bad.length && its.skins === '#20ff20,#aa4400,#ff2020' && out.none.dealt === POOL.length && out.one.dealt === POOL.length - 1, { bad, ...out });
 });
 
 wornStory('leaves-them-as-you-did', 'What the run is told of the three as the crab dies: one you broke is broken, the ones you let be go free whole.', () => {

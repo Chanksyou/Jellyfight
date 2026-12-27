@@ -35,7 +35,8 @@ story('wild/a-death-is-remembered', {
       const words = says.includes(LINES[1]) && /Your light went out/.test(says) && /Put out by/.test(says) && /Seven lights/.test(says) && !APARTMENT_WORDS.test(says);
       run.ui.close(); run.start(); const second = await die('roach'); run.ui.close();
       run.start(); run.devRun(); await die('roach'); const dev = deaths().n === 2;
-      return ok(kept && words && second.includes(LINES[2]) && dev, { kept, words, dev, says: says.slice(0, 200), second: second.slice(0, 80) });
+      run.start(); run.selves = ['whole', 'broken']; run.carry = run.carryOver(); run.start(); const on = run.selves.join() === 'whole,broken'; run.carry = null;   // how the Bosses' dead were left goes on into the next act
+      return ok(kept && words && second.includes(LINES[2]) && dev && on, { on,  kept, words, dev, says: says.slice(0, 200), second: second.slice(0, 80) });
     } finally { run.ui.close(); back(); run.start(); fresh(); }
   }),
 });

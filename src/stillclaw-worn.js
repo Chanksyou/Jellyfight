@@ -1,4 +1,4 @@
-// The dead jellies the Stillclaw wears (stillclaw.js): the player's own last three (deaths.js `pastSelves`), each with its own type's attack where the pool of six has it, the rest dealt anew each fight, never two alike; sitting in the salt on its back with their long arms hanging over the
+// The dead jellies the Stillclaw wears (stillclaw.js): the player's last one and two more of their own (deaths.js `pastSelves`), each with its own type's attack where the pool of six has it, the rest dealt anew each fight, never two alike; sitting in the salt on its back with their long arms hanging over the
 // rim of its shell. They hang limp, and swing as it moves, until the second part (`light`); then they jerk awake, and each keeps to its own Element's attack, laid over whatever the crab itself is doing.
 //
 //   each is its own target with its own small Health. What can be reached of it is its arms, at the rim on its side: stand in front of the crab and you hit the crab,
@@ -34,7 +34,7 @@ export class Worn {
   constructor(scene, shore, fight) {
     this.scene = scene; this.shore = shore; this.fight = fight; this.S = fight.def.skills; this.looks = new WornLooks(scene, shore.uniforms.uJ); this.size = LOOK.num('stillclaw-worn-size', 1.7) * SIZE; this.heart = 0;
     this.t = 0; this.lit = false; this.push = V(); this.cast = null; this.wait = this.S.worn.first; this.bag = []; this.left = []; this.bit = {}; this.was = V(); this.going = V();
-    this.dead = pastSelves('stillclaw', 'shore', 3); this.jellies = [0, 1, 2].map((i) => new Bell(this, i, this.dead[i])); this.deal(this.draw()); this.place(0);
+    this.dead = pastSelves('stillclaw', 'shore', 3, true); this.jellies = [0, 1, 2].map((i) => new Bell(this, i, this.dead[i])); this.deal(this.draw()); this.place(0);
   }
   draw() {
     const three = [0, 1, 2].map((i) => { const own = this.dead[i]?.jelly; return POOL.includes(own) && this.dead.findIndex((d) => d.jelly === own) === i ? own : null; }), l = POOL.filter((n) => !three.includes(n));

@@ -175,7 +175,7 @@ fbStory('the-others-are-your-dead', "The crowd is the player's own dead, as many
 });
 
 fbStory('reads-how-the-run-left-them', "It reads how the Bosses before it left the ones they held: all whole, all broken, a run's worth, or no word at all. The whole ones go to the jelly, a few at most, the rest to it, and the second part plays with each.", () => {
-  const out = {}, bad = [];
+  const out = {}, bad = []; { fresh({ bubbles: false, lash: false, elites: false, hurt: false }); const { run } = G(); run.selves = ['whole', 'broken']; run.t = run.duration - 0.001; step(60 * 14, () => run.phase === 'boss' && run.boss); if (run.boss.record.join() !== 'whole,broken') bad.push('the run told it'); }
   for (const [name, record, its] of [['whole', Array(14).fill('whole'), 0], ['broken', Array(14).fill('broken'), 14], ['run', ['used', 'broken', 'whole', 'whole', 'whole', 'whole', 'whole', 'broken', 'whole'], 3], ['none', [], 0]]) {
     const B = bellFight(); B.record = record; B.crowd(); B.pick = () => 'rest'; B.go('call'); step(60 * 12, () => B.part === 2 && B.state === 'wait'); step(30); const most = min(SK().call.most, record.filter((r) => r === 'whole').length), r = out[name] = { up: B.up.length, mine: B.mine.length, its: B.its.length };
     for (const a of ['rank', 'among']) { B.go(a); step(60 * 20, () => B.state !== a); r[a] = B.state; }

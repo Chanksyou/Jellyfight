@@ -862,7 +862,7 @@ export class Run {
       // a returning player's run opens with 1 of 3 Attack upgrades from the jelly's pool (not a first run, a dev run or a later act)
       if (!this.carry && (!this.dev || (this.stage.test && !this.duel)) && !this.firstRun.active) this.pickUpgrade(null, () => this.resume());
       if (this.opened && this.ui.open) this.ui._arm = 0.4;   // (a second tap to hurry the opening takes no card)
-      const hint = !this.carry && this.firstRun.startHint;   // a first run opens with how it's played (first-run.js)
+      const hint = !this.carry && this.firstRun.active && this.say.start;   // a first run opens with four short sentences, then how it's played (first-run.js)
       if (hint && !this.opened && !document.body.classList.contains('calm')) { this.tpc.introSeconds = LOOK.num('intro-camera-seconds', 2); this.tpc.startIntro(); }   // the room first, then the usual view (Reduce effects, or an opening that showed it: none)
       if (hint) { this.hint = hint; this.hintT = 5; this.hintAfter = this.firstRun.playHint; }   // the opening, then how it's played
     }
@@ -3028,6 +3028,7 @@ export class Run {
     // jelly types this run opened (jelly-types.js typeLock), named with the awards
     // the pieces of the new world's story this run found (pieces.js)
     const pieces = this.wild && !this.dev ? settlePieces() : [];
+    let unseen = pieces.length;   // till the page is opened
     const typeIds = openTypes().filter((id) => !this.typesBefore.includes(id)), types = typeIds.map((id) => CONTENT.jellies[id].name);
     let typed = B?.mine?.name || savedName();
     // a death: how close it came, your best, and the unlock you're nearest, to pull you into the next run
@@ -3106,7 +3107,7 @@ export class Run {
       if (!dead) buttons.push(tryAgain);
       if (B) buttons.push({ label: `${icon('trophy')} Leaderboard`, onClick: () => this.showBoard(() => { typed = B.mine?.name || typed; show(result); }, entry.jelly) });
       buttons.push({ label: `${icon('medal')} Achievements`, onClick: () => this.showAchievements(() => { typed = B?.mine?.name || savedName() || typed; show(result); }) });
-      if (this.wild) buttons.push({ label: pieces.length ? 'See the new piece' : 'Pieces', onClick: () => { this.endView = 'pieces'; showPieces(this.ui, () => show(last), pieces.map((p) => p.id)); } });
+      if (this.wild) buttons.push({ label: unseen ? `See the new piece${unseen > 1 ? 's' : ''}` : 'Pieces', onClick: () => { this.endView = 'pieces'; unseen = 0; showPieces(this.ui, () => show(last), pieces.map((p) => p.id)); } });
       // Share: a picture of how the run ended, made on this tap only; if it fails, the screen comes back as it was
       if (!this.dev) buttons.push({ label: `${icon('share')} Share`, onClick: () => {
         if (this.sharing) return show(last);   // a second tap while the first is still being made

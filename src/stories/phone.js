@@ -531,18 +531,18 @@ const placed = async (f) => {
   const { placeCard: card } = await import('../place-card.js'), S = await import('../sfx.js'), { GAME, mainMenu: menu } = G(), over = menu.overlay, box = document.getElementById('loading'), p = box.querySelector('p'), was = p.textContent;
   const arrive = (world) => {
     over.classList.add('cont'); over.hidden = false; box.hidden = false; box.classList.remove('gone', 'ready');
-    card.open(world); card.over = () => box.classList.add('gone');
+    card.open(world); card.over = () => { box.classList.add('gone'); box.hidden = true; };   // (boot.js hideLoading)
     return box.querySelector('.place-card');
   };
-  const at = () => ({ says: box.querySelector('.pc-hint').textContent, up: !box.classList.contains('gone'), waits: !over.hidden });
+  const at = () => ({ says: box.querySelector('.pc-hint').textContent, up: !box.classList.contains('gone'), drawn: getComputedStyle(box).display !== 'none', waits: !over.hidden });
   try { return await f({ card, S, GAME, over, box, arrive, at }); } finally {
-    card.on = false; box.querySelector('.place-card')?.remove(); box.classList.remove('place', 'ready', 'still'); box.classList.add('gone'); delete box.dataset.place; box.hidden = true; p.textContent = was;
+    card.close(); box.querySelector('.place-card')?.remove(); box.classList.remove('place', 'ready', 'still'); box.classList.add('gone'); delete box.dataset.place; box.hidden = true; p.textContent = was;
     menu.restore(); menu.home = false; over.classList.remove('menu-home', 'cont'); over.hidden = true;
   }
 };
 
 phone('a-place-of-the-new-world-waits-for-one-tap', {
-  about: 'While a land of the new world loads, a card with its name covers the loading screen. One tap at any time counts: it turns sound on and asks for full screen in the tap, says Waking, and the act starts by itself once the land is ready. With no tap the ready land waits, on an iPhone too, and the first tap then starts it. No Tap to dive in button follows. If loading fails nothing invites a tap.',
+  about: 'While a land of the new world loads, a card with its name covers the loading screen. One tap at any time counts, and one made with the phone upright waits for it to be turned: it turns sound on and asks for full screen in the tap, says Waking, and the act starts by itself once the land is ready. With no tap the ready land waits, on an iPhone too, and the first tap then starts it. No Tap to dive in button follows. If loading fails nothing invites a tap.',
   setup() { fresh({ elites: false }); },
   play: () => placed(async ({ card, S, GAME, over, box, arrive, at }) => {
     const root = document.documentElement, out = {}; let enabled = true, asked = 0;
@@ -563,16 +563,17 @@ phone('a-place-of-the-new-world-waits-for-one-tap', {
       btn = arrive('coast'); GAME.diveIn(); await new Promise((r) => setTimeout(r, 200));
       out.untapped = at(); out.said = box.querySelector('[role=status]').textContent;
       btn.click(); out.then = at();
+      upright.test = true; upright.update(); btn = arrive('jungle'); btn.click(); GAME.diveIn(); out.upright = at(); upright.test = false; upright.update(); out.turned = at(); upright.test = null;
       btn = arrive('shore'); card.fail(); btn.click(); out.failed = { ...at(), off: btn.disabled };
     } finally { delete document.fullscreenElement; delete document.fullscreenEnabled; delete root.requestFullscreen; window.matchMedia = media; }
     const { first: a, tapped: b, started: c, untapped: d, then: e, failed: f } = out;
     return ok(a.name === 'The Sourmere' && a.says === 'Tap to wake' && a.covers && a.jelly === 'none' && b.says === 'Waking…' && b.up && b.waits && b.asked === 1 && b.sound === 'running' && !c.up && !c.waits && !c.cont
-      && d.says === 'Tap to wake' && d.up && d.waits && out.said === 'The Morrowstrand is ready. Tap to wake' && !e.up && !e.waits && f.says === '' && f.waits && f.off, out);
+      && d.says === 'Tap to wake' && d.up && d.waits && out.said === 'The Morrowstrand is ready. Tap to wake' && !e.up && !e.drawn && !e.waits && out.upright.up && !out.turned.up && !out.turned.waits && f.says === '' && f.waits && f.off, out);
   }),
 });
 
 story('menu/a-place-of-the-new-world-waits-for-one-click', {
-  about: "On a computer a click on the new world's card counts once the land is ready, since only a fresh click can lock the mouse: one before that only turns sound on. The card stays up until the mouse is the game's, then the act starts; a mouse the browser refuses takes the card away, with the menu's message under it. In the apartment there is no card and its loading screen is as it was.",
+  about: "On a computer a click on the new world's card counts once the land is ready, since only a fresh click can lock the mouse: one before that only turns sound on. Under the waiting card the menu and its C key do nothing. The card stays up until the mouse is the game's, then the act starts; a mouse the browser refuses takes the card away, with the menu's message under it. In the apartment there is no card and its loading screen is as it was.",
   setup() { fresh({ elites: false }); },
   async play() {
     const { APT, mainMenu } = G(), canvas = APT.renderer.domElement, box = document.getElementById('loading'), msg = mainMenu.overlay.querySelector('.lock-msg');
@@ -585,12 +586,12 @@ story('menu/a-place-of-the-new-world-waits-for-one-click', {
       return await placed(async ({ GAME, arrive, at }) => {
         const out = { plain };
         let btn = arrive('jungle'); out.loading = at().says; btn.click(); out.early = { ...at(), asks };
-        GAME.diveIn(); out.ready = { ...at(), asks };
+        GAME.diveIn(); dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyC' })); out.ready = { ...at(), asks, mode: document.querySelector('#creator').hidden ? 'play' : 'creator', under: mainMenu.overlay.closest('[inert]') !== null };
         btn.click(); btn.click(); out.clicked = { ...at(), asks };
-        held = canvas; document.dispatchEvent(new Event('pointerlockchange')); out.started = at(); held = null;
+        held = canvas; document.dispatchEvent(new Event('pointerlockchange')); out.started = { ...at(), under: mainMenu.overlay.closest('[inert]') !== null }; held = null;
         btn = arrive('jungle'); GAME.diveIn(); btn.click(); no(new Error('refused')); await new Promise((r) => setTimeout(r, 0)); out.refused = { ...at(), msg: !msg.hidden };
         const { early: a, ready: b, clicked: c, started: d, refused: e } = out;
-        return ok(plain && out.loading === '' && a.up && a.asks === 0 && a.says === '' && b.says === 'Click to wake' && b.asks === 0 && c.up && c.asks === 1 && !d.up && !d.waits && !e.up && e.waits && e.msg, out);
+        return ok(plain && out.loading === '' && a.up && a.asks === 0 && a.says === '' && b.says === 'Click to wake' && b.asks === 0 && b.mode === 'play' && b.under && !d.under && !d.drawn && c.up && c.asks === 1 && !d.up && !d.waits && !e.up && e.waits && e.msg, out);
       });
     } finally { delete canvas.requestPointerLock; delete document.pointerLockElement; msg.hidden = true; }
   },

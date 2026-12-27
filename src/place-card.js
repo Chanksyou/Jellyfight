@@ -10,10 +10,9 @@
 // Only transform and opacity move: loading holds the page for seconds at a time, and those go on without it.
 import { WORLDS, carried, pageWorld, peekAction } from './stages.js';
 import { IS_TOUCH, goFull } from './touch.js';
-import { unlock } from './sfx.js';
 
 const box = document.getElementById('loading');
-let tapped = false, go = null, hint = null;
+let tapped = false, go = null, hint = null, sfx = null, hushed = [];
 
 export const placeCard = {
   on: false,
@@ -34,26 +33,32 @@ export const placeCard = {
     card.addEventListener('click', tap);   // (Enter and Space click a button too)
     card.focus({ preventScroll: true });
     say();
+    import('./sfx.js').then((m) => { sfx = m; if (tapped) m.unlock(); });   // (not at the top: the apartment's start would wait for it)
   },
   // the land is ready: `start` begins the act, inside the tap when it is still to come
-  ready(start) { go = start; box.classList.add('ready'); box.querySelector('.place-card').focus({ preventScroll: true }); say(); begin(); },
-  close() { if (!this.on) return; this.on = false; this.over?.(); },
+  ready(start) {
+    go = start;
+    hushed = [...document.body.children].filter((el) => el !== box && el.id !== 'c' && !el.inert); hushed.forEach((el) => { el.inert = true; });   // Tab stays off the menu under it
+    box.classList.add('ready'); box.querySelector('.place-card').focus({ preventScroll: true }); say(); this.begin();
+  },
+  // on into the act, once it is both tapped and ready. A phone held upright is covered (main.js `upright`, which asks again once it is turned): the opening waits to be seen
+  begin() {
+    if (!tapped || !go || document.body.classList.contains('upright')) return;
+    const start = go; go = null;
+    start();
+  },
+  close() { if (!this.on) return; off(); this.over?.(); },
   // loading failed: the message (errors.js, gl-context.js) speaks, and nothing invites a tap
-  fail() { if (!this.on) return; this.on = false; box.querySelector('.place-card').disabled = true; hint.textContent = ''; },
+  fail() { if (!this.on) return; off(); box.querySelector('.place-card').disabled = true; hint.textContent = ''; },
 };
 
+function off() { placeCard.on = false; for (const el of hushed) el.inert = false; hushed = []; }
 function tap() {
   if (!placeCard.on) return;
-  unlock();
+  sfx?.unlock();
   if (IS_TOUCH) goFull(); else if (!go) return;
   tapped = true;
-  say(); begin();
-}
-function begin() {
-  if (!tapped || !go) return;
-  if (document.body.classList.contains('upright')) return addEventListener('resize', begin, { once: true });   // main.js covers a phone held upright: the opening waits to be seen
-  const start = go; go = null;
-  start();
+  say(); placeCard.begin();
 }
 function say() {
   hint.textContent = tapped ? 'Waking…' : IS_TOUCH ? 'Tap to wake' : go ? 'Click to wake' : '';
@@ -121,7 +126,7 @@ const motes = () => Array.from({ length: 12 }, (_, i) => `<b style="left:${(i * 
 const COLOURS = WORLDS.map(({ id }) => `#loading[data-place="${id}"] { ${['high', 'low', 'floor', 'far', 'near', 'glow', 'name'].map((k) => `--pc-${k}: var(--place-${id}-${k});`).join(' ')} }`).join('\n');
 const CSS = `
 ${COLOURS}
-#loading.place { --pc-serif: var(--worlds-serif, Palatino, Georgia, serif); --pc-up: .328; display: block; }   /* (--pc-up: how far up the drawing, ${W} by ${H} and always as wide or as tall as the screen, its horizon is) */
+#loading.place:not([hidden]) { --pc-serif: var(--worlds-serif, Palatino, Georgia, serif); --pc-up: .328; display: block; }   /* (--pc-up: how far up the drawing, ${W} by ${H} and always as wide or as tall as the screen, its horizon is) */
 #loading[data-place="coast"] { --pc-up: .353; }
 #loading .place-card { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; overflow: hidden; background: none; color: var(--pc-name); font-family: var(--pc-serif); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; outline: none; }
 #loading .place-card:disabled { cursor: default; }

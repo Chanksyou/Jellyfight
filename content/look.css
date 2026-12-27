@@ -752,10 +752,10 @@
   --worlds-sharpness: 1.5;     /* the most picture pixels per screen pixel (each way) */
   --worlds-sway: 0.05;         /* how far the eye drifts and follows the mouse (0: still) */
   --worlds-dive: 0.8;          /* seconds a picked card takes to open over the screen */
-  /* the card of each place of the new world while it loads (src/place-card.js): the sky overhead and by the horizon, the ground there, the far and
-     near silhouettes, the place's one light, and its words. All dark: the light is the only thing that is not */
   /* the pieces page (src/pieces.js) */
   --piece-dark: #061013;  --piece-line: #7fa9a055;  --piece-light: #9be3d4;
+  /* the card of each place of the new world while it loads (src/place-card.js): the sky overhead and by the horizon, the ground there, the far and
+     near silhouettes, the place's one light, and its words. All dark: the light is the only thing that is not */
   --place-night: #04090c;        /* before the card is in */
   --place-jungle-high: #02090b;  --place-jungle-low: #12363a;  --place-jungle-floor: #0a2023;  --place-jungle-far: #07181b;  --place-jungle-near: #020708;  --place-jungle-glow: #3f9c8c;  --place-jungle-name: #dcf5ee;
   --place-mire-high: #070d0e;  --place-mire-low: #38423a;  --place-mire-floor: #1c2420;  --place-mire-far: #161c19;  --place-mire-near: #050706;  --place-mire-glow: #c9c59a;  --place-mire-name: #ecead4;
