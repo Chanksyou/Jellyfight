@@ -1,10 +1,13 @@
-// Behind the death screen: the player's own jelly (a copy of it and what it wears, like the win
+// Behind the death screen. In the new world the jelly's light goes out: it sinks to ash in still black water, under the night of the
+// land it died in (that land's `--place-*` colours) with the Elderbell's light far off (`--death-wild-*`). In the apartment:
+// the player's own jelly (a copy of it and what it wears, like the win
 // screen's) lying dried out on cracked dry land under a dusty sun, the title screen's look gone dry.
 // It slumps into a flat puddle with its tentacles splayed out across the mud, and fades to a dull
 // husk over its first moment (`death-dry-time`; the end screen's numbers wait for it), then holds still until a new run starts.
 import * as THREE from 'three';
 import { UnderwaterBackdrop } from './main-menu.js';
 import { LOOK } from './look.js';
+import { pageWorld } from './stages.js';
 import { drawScale } from './character.js';
 import { juice } from './juice.js';
 import { freezeBell, tintSkin } from './bell-flex.js';
@@ -17,7 +20,9 @@ export class DriedOut {
   constructor(run) {
     this.run = run;
     this.camera = run.tpc.camera;
-    this.land = new UnderwaterBackdrop(run.scene, this.camera, 'death-land');
+    this.world = pageWorld();
+    this.land = new UnderwaterBackdrop(run.scene, this.camera, this.world ? 'death-wild' : 'death-land');
+    if (this.world) for (const [k, of] of [['deep', 'high'], ['shallow', 'low'], ['glow', 'glow'], ['ground', 'near'], ['far', 'far']]) this.land.material.uniforms[k].value.set(LOOK.color(`place-${this.world}-${of}`, '#0a2023'));
     this.active = false;
     this.husk = new THREE.Color();
   }
@@ -54,13 +59,14 @@ export class DriedOut {
     this.saved = { position: this.camera.position.clone(), quaternion: this.camera.quaternion.clone(), focus: R.gfx.focus, hud: R.hud.el.hidden };
     R.hud.el.hidden = true;   // just the jelly and the land
     this.at = R.player.position.clone(); this.h = R.cfg.height * drawScale();
-    this.husk.set(LOOK.color('death-husk', '#d8b98c'));
+    this.husk.set(this.world ? LOOK.color('death-wild-husk', '#7f9296') : LOOK.color('death-husk', '#d8b98c'));
     this.jelly = new THREE.Group();
     this.body = this.copy(R.player.mesh);
     this.body.position.set(0, 0, 0); this.body.rotation.set(0, 0, 0);   // (the real one stands where the jelly is)
     this.jelly.add(this.body);
     this.jelly.add(this.splat = this.splayed());
     R.scene.add(this.jelly);
+    document.body.classList.toggle('light-out', !!this.world);
     document.body.classList.add('dried-out');   // a lighter veil over the land (look.css)
     this.frame(0);
   }
@@ -104,11 +110,11 @@ export class DriedOut {
     J.rotation.y = LOOK.num('death-jelly-yaw', 0.3);
     J.position.copy(P);
     // and dries: its colours fade to a dull husk, its glow goes out
-    const fade = LOOK.num('death-husk-mix', 0.75) * u, dim = 1 - 0.9 * u;
+    const fade = LOOK.num('death-husk-mix', 0.75) * u, dim = 1 - 0.9 * u, ash = this.world ? LOOK.num('death-wild-ash', 0.16) * u : 0;   // (there is little light out there: the ash is just pale enough to see)
     for (const m of this.mats) {
       const f = m.userData.from;
       if (f.color) m.color.copy(f.color).lerp(this.husk, fade);
-      if (f.emissive) m.emissive.copy(f.emissive).multiplyScalar(dim);
+      if (f.emissive) m.emissive.copy(f.emissive).multiplyScalar(dim).lerp(this.husk, ash);
       m.opacity = f.opacity * (1 - 0.15 * u);
       tintSkin(m, this.husk, fade, dim);
     }
@@ -116,6 +122,7 @@ export class DriedOut {
     const w = innerWidth, ht = innerHeight, wide = w > ht, short = ht < 500 ? '-short' : '', d = h * LOOK.num(`death-camera-distance${short}`, 2.6);
     this.camera.position.set(P.x, P.y + d * 0.7, P.z + d);
     this.camera.lookAt(P.x, P.y, P.z);
+    if (this.world) this.land.material.uniforms.bellAt.value.set(...LOOK.nums(`death-wild-bell-at${short}`, [0.13, 0.2, 0.15]));
     // (a phone on its side: the end screen fills its height, so it lies in the margin past the words)
     const x = wide ? LOOK.num(`death-jelly-x${short}`, 0.8) : 0.5, y = LOOK.num(`death-jelly-y${short}`, 0.9);
     this.camera.setViewOffset(w, ht, (0.5 - x) * w, (0.5 - y) * ht, w, ht);
@@ -130,7 +137,7 @@ export class DriedOut {
       this.camera.position.copy(this.saved.position); this.camera.quaternion.copy(this.saved.quaternion);
       this.run.gfx.focus = this.saved.focus;
       this.run.hud.el.hidden = this.saved.hud;
-      document.body.classList.remove('dried-out');
+      document.body.classList.remove('dried-out', 'light-out');
     }
     if (this.jelly) this.run.scene.remove(this.jelly);
     this.splat?.children.forEach((m) => m.geometry.dispose());

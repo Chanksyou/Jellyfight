@@ -1,5 +1,5 @@
 // The pieces of what happened in "Again, Little Light": small found pictures with two or three lines each, in the voice of something in that
-// world. Each is earned by one deed, shown on its empty place, and they come out of order: the player works out what happened when.
+// world. Each is earned by one deed (something beaten or reached, never a death), shown on its empty place, and they come out of order: the player works out what happened when.
 // A run's new ones are said on its end screen (run.js endRun); the page is `showPieces`, from there and from the title's Trophies.
 // Which are found is kept with the deaths (deaths.js `pieces`). A new one is one entry here and its picture, assets/ui/pieces/<id>.svg.
 import { deaths, saveDeaths } from './deaths.js';
@@ -13,12 +13,12 @@ import { sfx } from './sfx.js';
 const homeOnce = () => { try { return +localStorage.getItem('jellyrun.homes') > 0; } catch { return false; } };   // (coast-homes.js: a win at sea)
 // in the order they lie round the ring; the last is its middle. `at`: the land, or the open sea
 export const PIECES = [
-  { id: 'lights', at: 'jungle', name: 'Seven lights', deed: 'Die to the Tanglecrown.', text: 'It does not eat them. It holds them the way it held the tree.', got: (d) => d.by.tanglecrown > 0 },
+  { id: 'lights', at: 'jungle', name: 'Seven lights', deed: 'Beat the Tanglecrown.', text: 'It does not eat them. It holds them the way it held the tree.', got: () => isFound('bosses', 'tanglecrown') },
   { id: 'thief', at: 'jungle', name: 'The thief', deed: 'Beat the Lampback 3 times.', text: 'It has one word for you, and the word is thief. It is not wrong.', got: () => feats().elite_lampback >= 3 },
-  { id: 'crumbs', at: 'mire', name: 'Crumbs', deed: 'Die in the Sourmere.', text: 'Nothing has come down to her whole in a very long time. Only crumbs. Only you.', got: (d) => d.at.mire > 0 },
+  { id: 'crumbs', at: 'mire', name: 'Crumbs', deed: 'Reach the Sourmere.', text: 'Nothing has come down to her whole in a very long time. Only crumbs. Only you.', got: (d) => d.reached.some((id) => id !== 'jungle') || d.at.mire > 0 || isFound('bosses', 'underbell') || ['barrowback', 'wickmother', 'gloamwing'].some((e) => isFound('elites', e)) },
   { id: 'bell', at: 'mire', name: 'The same bell', deed: 'Beat the Underbell.', text: 'She turned over, and hung still, and for a moment you were home. The same bell. The same beat.', got: () => isFound('bosses', 'underbell') },
-  { id: 'ferry', at: 'shore', name: 'The ferry', deed: 'Die to the Wrackhound.', text: 'It carries the fallen away before they can be called again. Nobody asked it to. Nobody has thanked it.', got: (d) => d.by.wrackhound > 0 },
-  { id: 'tired', at: 'shore', name: 'Tired', deed: 'Die to the Stillclaw.', text: 'The crab asked none of them. It only saw how tired they were.', got: (d) => d.by.stillclaw > 0 },
+  { id: 'ferry', at: 'shore', name: 'The ferry', deed: 'Beat the Wrackhound.', text: 'It carries the fallen away before they can be called again. Nobody asked it to. Nobody has thanked it.', got: () => isFound('elites', 'wrackhound') },
+  { id: 'tired', at: 'shore', name: 'Tired', deed: 'Beat the Stillclaw.', text: 'The crab asked none of them. It only saw how tired they were.', got: () => isFound('bosses', 'stillclaw') },
   { id: 'counted', at: 'coast', name: 'Counted', deed: 'Reach the Morrowstrand.', text: 'It counted the others as they arrived. It called that keeping them safe.', got: (d) => d.reached.includes('coast') },
   { id: 'open', at: null, name: 'Open water', deed: 'Swim out to sea.', text: 'Nobody is counting, out here.', got: homeOnce },
 ];

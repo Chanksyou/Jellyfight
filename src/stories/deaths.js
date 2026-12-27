@@ -1,7 +1,8 @@
 // Stories: what "Again, Little Light" remembers of its dead (src/deaths.js), its own words at a run's turns (src/world-words.js) and the
 // pieces of its story (src/pieces.js). Shared helpers are in ./kit.js; src/stories.js imports this file in order.
-import { G, asPlayer, fresh, ok, story } from './kit.js';
-import { DEATHS_KEY, KEEP, LINES, deaths, pastSelves, remember } from '../deaths.js';
+import { G, asPlayer, fresh, ok, step, story } from './kit.js';
+import { LOOK } from '../look.js';
+import { DEATHS_KEY, KEEP, LINES, deaths, pastSelves, reach, remember } from '../deaths.js';
 import { PIECES, settlePieces, showPieces } from '../pieces.js';
 import { HOMES_KEY } from '../coast-homes.js';
 import { FOUND_KEY } from '../collection.js';
@@ -30,15 +31,33 @@ story('wild/a-death-is-remembered', {
   play: () => anew(async () => {
     const { run } = G(), back = asPlayer(true);
     try {
-      run.carry = null; run.start(); run.startPicked = true; const says = await die('tanglecrown'), d = deaths(), one = d.last[0];
+      localStorage.setItem(FOUND_KEY, '{"bosses":["tanglecrown"]}'); run.carry = null; run.start(); run.startPicked = true; const says = await die('tanglecrown'), d = deaths(), one = d.last[0];
       const kept = d.n === 1 && d.at.jungle === 1 && d.by.tanglecrown === 1 && one.jelly === run.jelly && /^#/.test(one.look?.color) && d.pieces.join() === 'lights';
-      const words = says.includes(LINES[1]) && /Your light went out/.test(says) && /Put out by/.test(says) && /Seven lights/.test(says) && !APARTMENT_WORDS.test(says);
+      const words = says.includes(LINES[1]) && /Your light went out/.test(says) && /Put out by/.test(says) && /Seven lights/.test(says) && !APARTMENT_WORDS.test(says.replace(/Finish act \d/, ''));   // (a jelly type's own unlock is worded the same in both worlds)
       run.ui.close(); run.start(); const second = await die('roach'); run.ui.close();
       run.start(); run.devRun(); await die('roach'); const dev = deaths().n === 2;
       run.start(); run.selves = ['whole', 'broken']; run.carry = run.carryOver(); run.start(); const on = run.selves.join() === 'whole,broken'; run.carry = null;   // how the Bosses' dead were left goes on into the next act
       return ok(kept && words && second.includes(LINES[2]) && dev && on, { on,  kept, words, dev, says: says.slice(0, 200), second: second.slice(0, 80) });
     } finally { run.ui.close(); back(); run.start(); fresh(); }
   }),
+});
+
+story('wild/a-light-goes-out-over-still-water', {
+  about: 'Behind the new world\'s death screen is its own night: still water in the colours of the land the jelly died in, the Elderbell\'s light over it, and the jelly gone to ash; drawn by the shader the title already built. A new run takes it away.',
+  jungle: true, readback: true,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { run, mainMenu } = G(), D = run.driedOut, U = D.land.material.uniforms, hex = (k) => '#' + U[k].value.getHexString();
+    const program = (B) => { B.mesh.visible = true; renderer.compile(B.mesh, camera, scene); return renderer.properties.get(B.material).currentProgram; }, { renderer, scene, camera } = G().APT, title = program(mainMenu.water), same = !!title && program(D.land) === title && !mainMenu.water.material.uniforms.still.value;   // nothing is built at a death
+    mainMenu.water.mesh.visible = D.land.mesh.visible = false;
+    D.begin(); step(120); const at = U.bellAt.value;
+    const own = D.land.mesh.visible && U.still.value > 0 && !U.cracks.value && document.body.classList.contains('light-out') && ['high', 'low', 'near'].every((k, i) => hex(['deep', 'shallow', 'ground'][i]) === LOOK.color(`place-jungle-${k}`, ''));
+    // the bell is there: its middle is lighter than the same height across the sky, and so is its picture in the water
+    const gl = renderer.getContext(), px = (x, y) => { const p = new Uint8Array(4); gl.readPixels(Math.round(x * gl.drawingBufferWidth), Math.round(y * gl.drawingBufferHeight), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p); return p[0] + p[1] + p[2]; };
+    G().gfx.render(); const H = U.horizon.value, up = px(at.x, H + at.y + 0.05), off = px(0.6, H + at.y + 0.05), down = px(at.x, H - at.y), downOff = px(0.6, H - at.y);
+    run.start(); const gone = !D.land.mesh.visible && !document.body.classList.contains('light-out');
+    return ok(own && up > off * 1.3 && down > downOff * 1.15 && same && gone, { own, up, off, down, downOff, same, gone });
+  },
 });
 
 story('wild/your-dead-by-who-has-them', {
@@ -55,19 +74,20 @@ story('wild/your-dead-by-who-has-them', {
 });
 
 story('wild/pieces-are-earned-by-deeds', {
-  about: 'With nothing done every piece is an empty place that shows its deed; each deed opens its own piece, once; the page reads a found one out and an empty one\'s deed, and Close goes back.',
+  about: 'With nothing done every piece is an empty place that shows its deed; dying earns none; each deed opens its own piece, once, and one done before the pieces were there counts too; the page reads a found one out and an empty one\'s deed, and Close goes back.',
   setup() {},
   play: () => anew(() => {
     const { run } = G(), first = settlePieces().length; let went = 0;
     showPieces(run.ui, () => went++); const M = run.ui.modal, empty = M.querySelectorAll('.pc-slot').length === PIECES.length && !M.querySelector('.pc-slot.found') && text().includes(PIECES[0].deed);
     M.querySelector('[data-back]').click();
-    for (const [place, by] of [['mire', 'roach'], ['jungle', 'tanglecrown'], ['shore', 'wrackhound'], ['shore', 'stillclaw']]) remember({ place, by, jelly: 'fire', look: null });
-    const four = settlePieces().map((p) => p.id).sort().join(), again = settlePieces().length;
+    for (const [place, by] of [['jungle', 'tanglecrown'], ['shore', 'wrackhound'], ['shore', 'stillclaw']]) remember({ place, by, jelly: 'fire', look: null });
+    reach('jungle'); const died = settlePieces().length; reach('mire'); const bog = settlePieces().map((p) => p.id).join();
+    localStorage.setItem(FOUND_KEY, '{"bosses":["tanglecrown","stillclaw"],"elites":["wrackhound"]}'); const three = settlePieces().map((p) => p.id).sort().join(), again = settlePieces().length;
     localStorage.setItem(HOMES_KEY, '1'); localStorage.setItem(FOUND_KEY, '{"bosses":["underbell"]}');
     showPieces(run.ui, () => went++); const six = M.querySelectorAll('.pc-slot.found').length, fresh_ = M.querySelectorAll('.pc-slot.new').length, reads = text().includes('The same bell') && text().includes('Sourmere');
     M.querySelector(`.pc-slot[data-i="${PIECES.findIndex((p) => p.id === 'counted')}"]`).click(); const deed = text().includes('Reach the Morrowstrand.') && !text().includes('It counted');
     dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', cancelable: true })); if (went < 2) M.querySelector('[data-back]')?.click();
-    return ok(!first && empty && four === 'crumbs,ferry,lights,tired' && !again && six === 6 && fresh_ === 2 && reads && deed && went === 2, { first, empty, four, again, six, fresh_, reads, deed, went });
+    return ok(!first && empty && !died && bog === 'crumbs' && three === 'ferry,lights,tired' && !again && six === 6 && fresh_ === 2 && reads && deed && went === 2, { first, empty, died, bog, three, again, six, fresh_, reads, deed, went });
   }),
 });
 
