@@ -19,7 +19,9 @@ import { Creator } from './creator.js';
 import { MainMenu } from './main-menu.js';
 import { ADORNMENTS } from './words.js';
 import { Hud, inPoly } from './hud.js';
-import { APARTMENT, LIGHT_OPEN, STAGES, clockText, nav, currentStage, carried, forgetRun, forgetWild, goOn, goToAct, goToWorld, keptRun, keptWild, pageWorld, pendingAction, peekAction, stageOf, wildAct } from './stages.js';
+import { the } from './world-words.js';
+import { piecesOpen, showPieces } from './pieces.js';
+import { APARTMENT, LIGHT_OPEN, STAGES, WORLDS, clockText, nav, currentStage, carried, forgetRun, forgetWild, goOn, goToAct, goToWorld, keptRun, keptWild, pageWorld, pendingAction, peekAction, stageOf, wildAct } from './stages.js';
 import { prepareApartment, addStageWalls, Traversal, meshesNamed } from './traversal.js';
 import { updateForceFields } from './forcefield.js';
 import { addBathroomDetails } from './bathroom.js';
@@ -376,7 +378,7 @@ ui.innerHTML = `
 ${devSheetHtml(icon)}
 <section class="ui-sheet menu-fresh" role="dialog" aria-modal="true" aria-label="Start a new run?" hidden>
   <div class="ui-header"><h2>Start a new run?</h2><button class="ui-btn ui-btn--icon" data-act="sheet-close" aria-label="Close">${icon('close')}</button></div>
-  <p class="ui-text">Your <span class="fresh-act"></span> run will be replaced. Everything you've unlocked is kept.</p>
+  <p class="ui-text">Your <span class="fresh-act"></span> will be replaced. Everything you've unlocked is kept.</p>
   <div class="row"><button class="ui-btn ui-btn--primary" data-act="fresh-keep">Keep playing</button><button class="ui-btn" data-act="fresh-go">Start fresh</button></div>
 </section>
 <section class="ui-sheet menu-credits" role="dialog" aria-modal="true" aria-label="Credits" hidden>
@@ -385,7 +387,7 @@ ${devSheetHtml(icon)}
 </section>
 <section class="ui-sheet menu-trophies" role="dialog" aria-modal="true" aria-label="Trophies" hidden>
   <div class="ui-header"><h2>Trophies</h2><button class="ui-btn ui-btn--icon" data-act="sheet-close" aria-label="Close">${icon('close')}</button></div>
-  <div class="trophy-btns"><button class="ui-btn" data-act="achievements">${icon('medal')}Achievements</button><button class="ui-btn" data-act="tridents" hidden>${icon('trident')}Tridents</button><button class="ui-btn" data-act="stubs" hidden>${icon('ticket')}Ticket stubs</button><button class="ui-btn" data-act="board">${icon('trophy')}Leaderboard</button></div>
+  <div class="trophy-btns"><button class="ui-btn" data-act="achievements">${icon('medal')}Achievements</button><button class="ui-btn" data-act="tridents" hidden>${icon('trident')}Tridents</button><button class="ui-btn" data-act="stubs" hidden>${icon('ticket')}Ticket stubs</button><button class="ui-btn" data-act="pieces" hidden>${icon('book')}Pieces</button><button class="ui-btn" data-act="board">${icon('trophy')}Leaderboard</button></div>
   <dl class="career" aria-label="Career totals" hidden></dl>
 </section></div>
 <div id="g-count" aria-hidden="true" hidden></div>
@@ -708,7 +710,7 @@ function startRun(fresh = false) {
     const k = wild ? keptWild() : keptRun();
     if (!k || fresh) return false;
     freshGo = go; sheets.fresh.dataset.world = wild ? 'wild' : 'apartment';
-    sheets.fresh.querySelector('.fresh-act').textContent = `act ${k.act}`; openSheet('fresh');
+    sheets.fresh.querySelector('.fresh-act').textContent = wild ? `run in ${the(k.place)}` : `act ${k.act} run`; openSheet('fresh');
     return true;
   };
   if (!(worldsOpen() && picksType()) && wildAct() < 2 && kept(!!JUNGLE)) return;
@@ -1474,6 +1476,7 @@ function openSheet(name) {
   if (name === 'settings') { syncSettings(); showCloud(); }
   if (name === 'trophies') sheets.trophies.querySelector('[data-act="tridents"]').hidden = !Object.keys(depthRecords()).length;   // only once some jelly type's Deep End is open
   if (name === 'trophies') sheets.trophies.querySelector('[data-act="stubs"]').hidden = !Object.keys(ticketStubs()).length;   // only once the Encore has been beaten
+  if (name === 'trophies') sheets.trophies.querySelector('[data-act="pieces"]').hidden = !piecesOpen();   // only once the new world has been died in, or a piece found
   if (name === 'trophies') showCareer();
   sheets[name]?.querySelector('button')?.focus({ preventScroll: true });
 }
@@ -1591,6 +1594,7 @@ overlay.addEventListener('click', (e) => {
   else if (b.dataset.act === 'achievements') { openSheet(null); overlay.hidden = true; run.showAchievements(() => { overlay.hidden = false; }); }
   else if (b.dataset.act === 'tridents') { openSheet(null); overlay.hidden = true; run.showTridents(() => { overlay.hidden = false; }); }
   else if (b.dataset.act === 'stubs') { openSheet(null); overlay.hidden = true; run.showStubs(() => { overlay.hidden = false; }); }
+  else if (b.dataset.act === 'pieces') { openSheet(null); overlay.hidden = true; showPieces(menus, () => { overlay.hidden = false; }); }
   else if (b.dataset.act === 'book') { overlay.hidden = true; run.showBook(() => { overlay.hidden = false; }); }
 });
 // dev: every lamp (a phone's shared light slots) dark or lit again. The light count changes, so
@@ -1978,8 +1982,8 @@ const continuing = !!peekAction()?.continue && (!!carried() || !!peekAction().fr
 const titleEl = overlay.querySelector('h1');
 if (continuing) {
   overlay.classList.add('cont');
-  titleEl.textContent = JUNGLE ? stage.name : `Act ${stage.id} · ${clockText(stage.clock[0])}`;
-  overlay.querySelector('.cont-note').textContent = JUNGLE ? `Act ${wildAct()}` : stage.subtitle;
+  titleEl.textContent = JUNGLE ? WORLDS[wildAct() - 1].place : `Act ${stage.id} · ${clockText(stage.clock[0])}`;
+  overlay.querySelector('.cont-note').textContent = JUNGLE ? '' : stage.subtitle;
 }
 // a run kept from a closed tab (stages.js): the act 1 menu offers to pick it up at the act it reached
 const keptScore = (k) => ` · Score ${(+(k.carry.mid?.now.score ?? k.carry.score) || 0).toLocaleString()}`;
@@ -1990,7 +1994,7 @@ function showKept() {
   const k = wild && !(kept?.at > wild.at) ? wild : kept, btn = overlay.querySelector('.resume');
   btn.hidden = !k;
   btn.dataset.world = k && k === wild ? 'wild' : 'apartment';
-  if (k && k === wild) btn.innerHTML = `Continue act ${k.act}<small>${k.place} · Level ${k.carry.mid?.now.level ?? k.carry.level}${keptScore(k)}</small>`;
+  if (k && k === wild) btn.innerHTML = `Continue in ${the(k.place)}<small>Level ${k.carry.mid?.now.level ?? k.carry.level}${keptScore(k)}</small>`;
   else if (k) btn.innerHTML = `Continue act ${k.act}<small>${(k.act === 1 ? APARTMENT[0] : stageOf(k.act, k.scene)).subtitle} · Level ${k.carry.mid?.now.level ?? k.carry.level}${keptScore(k)}</small>`;
 }
 showKept();
