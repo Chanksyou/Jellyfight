@@ -1060,8 +1060,8 @@
   "for": [
    "jelly normal"
   ],
-  "bytes": 82701,
-  "seconds": 6.82,
+  "bytes": 49293,
+  "seconds": 4.04,
   "roles": {
    "normal-launch": {
     "cue": [
@@ -1071,22 +1071,22 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 0.3,
+      "start": 0.084,
       "length": 0.0961,
       "peak": 0.003
      },
      {
-      "start": 0.6961,
+      "start": 0.2641,
       "length": 0.0945,
       "peak": 0.0068
      },
      {
-      "start": 1.0906,
+      "start": 0.4426,
       "length": 0.0664,
       "peak": 0.0068
      },
      {
-      "start": 1.457,
+      "start": 0.617,
       "length": 0.1266,
       "peak": 0.0025
      }
@@ -1100,22 +1100,22 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 1.8836,
+      "start": 0.8276,
       "length": 0.3154,
       "peak": 0.0096
      },
      {
-      "start": 2.499,
+      "start": 1.227,
       "length": 0.3168,
       "peak": 0.0709
      },
      {
-      "start": 3.1158,
+      "start": 1.6278,
       "length": 0.3157,
       "peak": 0.0348
      },
      {
-      "start": 3.7315,
+      "start": 2.0275,
       "length": 0.3309,
       "peak": 0.0103
      }
@@ -1129,22 +1129,22 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 4.3624,
+      "start": 2.4664,
       "length": 0.3221,
       "peak": 0.0189
      },
      {
-      "start": 4.9845,
+      "start": 2.8965,
       "length": 0.1901,
       "peak": 0.06
      },
      {
-      "start": 5.4746,
+      "start": 3.1706,
       "length": 0.4,
       "peak": 0.0325
      },
      {
-      "start": 6.1746,
+      "start": 3.6546,
       "length": 0.3453,
       "peak": 0.0619
      }
@@ -1157,8 +1157,8 @@
   "for": [
    "jelly fire"
   ],
-  "bytes": 93645,
-  "seconds": 7.75,
+  "bytes": 62829,
+  "seconds": 5.18,
   "roles": {
    "fire-hit": {
     "cue": [
@@ -1168,22 +1168,22 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 0.3,
+      "start": 0.084,
       "length": 0.3,
       "peak": 0.0066
      },
      {
-      "start": 0.9,
+      "start": 0.468,
       "length": 0.3,
       "peak": 0.0037
      },
      {
-      "start": 1.5,
+      "start": 0.852,
       "length": 0.3,
       "peak": 0.0037
      },
      {
-      "start": 2.1,
+      "start": 1.236,
       "length": 0.3,
       "peak": 0.0067
      }
@@ -1197,22 +1197,22 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 2.7,
+      "start": 1.62,
       "length": 0.45,
       "peak": 0.0947
      },
      {
-      "start": 3.45,
+      "start": 2.178,
       "length": 0.45,
       "peak": 0.3038
      },
      {
-      "start": 4.2,
+      "start": 2.712,
       "length": 0.45,
       "peak": 0.2465
      },
      {
-      "start": 4.95,
+      "start": 3.246,
       "length": 0.45,
       "peak": 0.1785
      }
@@ -1227,17 +1227,17 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 5.7,
+      "start": 3.78,
       "length": 0.4,
       "peak": 0.0633
      },
      {
-      "start": 6.4,
+      "start": 4.288,
       "length": 0.4,
       "peak": 0.0364
      },
      {
-      "start": 7.1,
+      "start": 4.772,
       "length": 0.3485,
       "peak": 0.0714
      }
@@ -1250,8 +1250,8 @@
   "for": [
    "jelly ice"
   ],
-  "bytes": 90477,
-  "seconds": 7.46,
+  "bytes": 58797,
+  "seconds": 4.82,
   "roles": {
    "ice-launch": {
     "cue": [
@@ -1262,22 +1262,22 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 0.3,
+      "start": 0.084,
       "length": 0.4316,
       "peak": 0.0083
      },
      {
-      "start": 1.0316,
+      "start": 0.5996,
       "length": 0.4316,
       "peak": 0.0082
      },
      {
-      "start": 1.7632,
+      "start": 1.1152,
       "length": 0.4316,
       "peak": 0.0304
      },
      {
-      "start": 2.4948,
+      "start": 1.6308,
       "length": 0.4316,
       "peak": 0.0068
      }
@@ -1292,22 +1292,22 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 3.2264,
+      "start": 2.1464,
       "length": 0.3,
       "peak": 0.0014
      },
      {
-      "start": 3.8264,
+      "start": 2.5304,
       "length": 0.3,
       "peak": 0.0014
      },
      {
-      "start": 4.4264,
+      "start": 2.9144,
       "length": 0.3,
       "peak": 0.0053
      },
      {
-      "start": 5.0264,
+      "start": 3.2984,
       "length": 0.3,
       "peak": 0.0651
      }
@@ -1323,17 +1323,17 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 5.6264,
+      "start": 3.6824,
       "length": 0.3434,
       "peak": 0.0174
      },
      {
-      "start": 6.2698,
+      "start": 4.1098,
       "length": 0.1943,
       "peak": 0.0032
      },
      {
-      "start": 6.7641,
+      "start": 4.3881,
       "length": 0.4,
       "peak": 0.0718
      }
@@ -1346,8 +1346,8 @@
   "for": [
    "jelly poison"
   ],
-  "bytes": 92205,
-  "seconds": 7.63,
+  "bytes": 61101,
+  "seconds": 5.04,
   "roles": {
    "poison-launch": {
     "cue": [
@@ -1358,22 +1358,22 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 0.3,
+      "start": 0.084,
       "length": 0.4444,
       "peak": 0.1679
      },
      {
-      "start": 1.0444,
+      "start": 0.6124,
       "length": 0.4442,
       "peak": 0.0429
      },
      {
-      "start": 1.7887,
+      "start": 1.1407,
       "length": 0.4444,
       "peak": 0.1677
      },
      {
-      "start": 2.5331,
+      "start": 1.6691,
       "length": 0.4442,
       "peak": 0.0519
      }
@@ -1388,22 +1388,22 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 3.2773,
+      "start": 2.1973,
       "length": 0.3,
       "peak": 0.0245
      },
      {
-      "start": 3.8773,
+      "start": 2.5813,
       "length": 0.3,
       "peak": 0.0246
      },
      {
-      "start": 4.4773,
+      "start": 2.9653,
       "length": 0.3,
       "peak": 0.0242
      },
      {
-      "start": 5.0773,
+      "start": 3.3493,
       "length": 0.3,
       "peak": 0.0241
      }
@@ -1417,17 +1417,17 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 5.6773,
+      "start": 3.7333,
       "length": 0.4,
       "peak": 0.1093
      },
      {
-      "start": 6.3773,
+      "start": 4.2413,
       "length": 0.3835,
       "peak": 0.0788
      },
      {
-      "start": 7.0607,
+      "start": 4.7087,
       "length": 0.2685,
       "peak": 0.0574
      }
@@ -1440,8 +1440,8 @@
   "for": [
    "jelly wind"
   ],
-  "bytes": 78381,
-  "seconds": 6.47,
+  "bytes": 50157,
+  "seconds": 4.12,
   "roles": {
    "wind-launch": {
     "cue": [
@@ -1451,22 +1451,22 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 0.3,
+      "start": 0.084,
       "length": 0.35,
       "peak": 0.0804
      },
      {
-      "start": 0.95,
+      "start": 0.542,
       "length": 0.35,
       "peak": 0.0255
      },
      {
-      "start": 1.6,
+      "start": 1,
       "length": 0.35,
       "peak": 0.1561
      },
      {
-      "start": 2.25,
+      "start": 1.458,
       "length": 0.35,
       "peak": 0.0253
      }
@@ -1480,17 +1480,17 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 2.9,
+      "start": 1.892,
       "length": 0.2336,
       "peak": 0.0276
      },
      {
-      "start": 3.4336,
+      "start": 2.2096,
       "length": 0.1542,
       "peak": 0.0293
      },
      {
-      "start": 3.8878,
+      "start": 2.4478,
       "length": 0.3277,
       "peak": 0.1365
      }
@@ -1504,17 +1504,17 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 4.5155,
+      "start": 2.8595,
       "length": 0.2541,
       "peak": 0.0459
      },
      {
-      "start": 5.0696,
+      "start": 3.1976,
       "length": 0.4,
       "peak": 0.1496
      },
      {
-      "start": 5.7696,
+      "start": 3.6816,
       "length": 0.4,
       "peak": 0.0831
      }
@@ -1527,8 +1527,8 @@
   "for": [
    "jelly glitter"
   ],
-  "bytes": 98541,
-  "seconds": 8.15,
+  "bytes": 59085,
+  "seconds": 4.86,
   "roles": {
    "glitter-launch": {
     "cue": [
@@ -1539,27 +1539,27 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 0.3,
+      "start": 0.084,
       "length": 0.2218,
       "peak": 0.0516
      },
      {
-      "start": 0.8218,
+      "start": 0.3898,
       "length": 0.2237,
       "peak": 0.062
      },
      {
-      "start": 1.3455,
+      "start": 0.6975,
       "length": 0.2226,
       "peak": 0.0641
      },
      {
-      "start": 1.868,
+      "start": 1.004,
       "length": 0.2182,
       "peak": 0.0542
      },
      {
-      "start": 2.3862,
+      "start": 1.3062,
       "length": 0.2228,
       "peak": 0.0729
      }
@@ -1574,27 +1574,27 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 2.909,
+      "start": 1.613,
       "length": 0.3,
       "peak": 0.0437
      },
      {
-      "start": 3.509,
+      "start": 1.997,
       "length": 0.3,
       "peak": 0.0208
      },
      {
-      "start": 4.109,
+      "start": 2.381,
       "length": 0.3,
       "peak": 0.0361
      },
      {
-      "start": 4.709,
+      "start": 2.765,
       "length": 0.3,
       "peak": 0.0981
      },
      {
-      "start": 5.309,
+      "start": 3.149,
       "length": 0.3,
       "peak": 0.0561
      }
@@ -1608,22 +1608,22 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 5.909,
+      "start": 3.533,
       "length": 0.2303,
       "peak": 0.0597
      },
      {
-      "start": 6.4394,
+      "start": 3.8474,
       "length": 0.2778,
       "peak": 0.0598
      },
      {
-      "start": 7.0171,
+      "start": 4.2091,
       "length": 0.2482,
       "peak": 0.0546
      },
      {
-      "start": 7.5654,
+      "start": 4.5414,
       "length": 0.2803,
       "peak": 0.0598
      }
@@ -1636,8 +1636,8 @@
   "for": [
    "jelly summoner"
   ],
-  "bytes": 87885,
-  "seconds": 7.26,
+  "bytes": 56205,
+  "seconds": 4.62,
   "roles": {
    "summoner-launch": {
     "cue": [
@@ -1648,22 +1648,22 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 0.3,
+      "start": 0.084,
       "length": 0.3,
       "peak": 0.1601
      },
      {
-      "start": 0.9,
+      "start": 0.468,
       "length": 0.3,
       "peak": 0.0765
      },
      {
-      "start": 1.5,
+      "start": 0.852,
       "length": 0.2538,
       "peak": 0.0636
      },
      {
-      "start": 2.0538,
+      "start": 1.1898,
       "length": 0.3,
       "peak": 0.0487
      }
@@ -1678,17 +1678,17 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 2.6538,
+      "start": 1.5738,
       "length": 0.3627,
       "peak": 0.051
      },
      {
-      "start": 3.3165,
+      "start": 2.0205,
       "length": 0.1816,
       "peak": 0.002
      },
      {
-      "start": 3.7981,
+      "start": 2.2861,
       "length": 0.3624,
       "peak": 0.003
      }
@@ -1702,22 +1702,22 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 4.4605,
+      "start": 2.7325,
       "length": 0.4,
       "peak": 0.06
      },
      {
-      "start": 5.1605,
+      "start": 3.2165,
       "length": 0.4,
       "peak": 0.0601
      },
      {
-      "start": 5.8605,
+      "start": 3.7005,
       "length": 0.4,
       "peak": 0.06
      },
      {
-      "start": 6.5605,
+      "start": 4.1845,
       "length": 0.4,
       "peak": 0.0598
      }
@@ -1730,8 +1730,8 @@
   "for": [
    "jelly prism"
   ],
-  "bytes": 82125,
-  "seconds": 6.79,
+  "bytes": 53613,
+  "seconds": 4.41,
   "roles": {
    "prism-launch": {
     "cue": [
@@ -1742,17 +1742,17 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 0.3,
+      "start": 0.084,
       "length": 0.3,
       "peak": 0.0966
      },
      {
-      "start": 0.9,
+      "start": 0.468,
       "length": 0.3,
       "peak": 0.075
      },
      {
-      "start": 1.5,
+      "start": 0.852,
       "length": 0.3,
       "peak": 0.0676
      }
@@ -1767,22 +1767,22 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 2.1,
+      "start": 1.236,
       "length": 0.496,
       "peak": 0.0069
      },
      {
-      "start": 2.896,
+      "start": 1.84,
       "length": 0.496,
       "peak": 0.0085
      },
      {
-      "start": 3.692,
+      "start": 2.42,
       "length": 0.496,
       "peak": 0.011
      },
      {
-      "start": 4.488,
+      "start": 3,
       "length": 0.496,
       "peak": 0.0039
      }
@@ -1796,17 +1796,17 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 5.284,
+      "start": 3.58,
       "length": 0.2013,
       "peak": 0.0542
      },
      {
-      "start": 5.7853,
+      "start": 3.8653,
       "length": 0.1155,
       "peak": 0.015
      },
      {
-      "start": 6.2008,
+      "start": 4.0648,
       "length": 0.2904,
       "peak": 0.06
      }
@@ -1819,8 +1819,8 @@
   "for": [
    "jelly plunder"
   ],
-  "bytes": 68013,
-  "seconds": 5.61,
+  "bytes": 39213,
+  "seconds": 3.21,
   "roles": {
    "plunder-launch": {
     "cue": [
@@ -1831,17 +1831,17 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 0.3,
+      "start": 0.084,
       "length": 0.3,
       "peak": 0.1182
      },
      {
-      "start": 0.9,
+      "start": 0.468,
       "length": 0.3,
       "peak": 0.1277
      },
      {
-      "start": 1.5,
+      "start": 0.852,
       "length": 0.2703,
       "peak": 0.0096
      }
@@ -1856,22 +1856,22 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 2.0703,
+      "start": 1.2063,
       "length": 0.2754,
       "peak": 0.0271
      },
      {
-      "start": 2.6457,
+      "start": 1.5657,
       "length": 0.2442,
       "peak": 0.0229
      },
      {
-      "start": 3.1899,
+      "start": 1.8939,
       "length": 0.1571,
       "peak": 0.0088
      },
      {
-      "start": 3.647,
+      "start": 2.135,
       "length": 0.1112,
       "peak": 0.0102
      }
@@ -1885,17 +1885,17 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 4.0582,
+      "start": 2.3302,
       "length": 0.2166,
       "peak": 0.0215
      },
      {
-      "start": 4.5748,
+      "start": 2.6308,
       "length": 0.216,
       "peak": 0.0286
      },
      {
-      "start": 5.0909,
+      "start": 2.9309,
       "length": 0.2216,
       "peak": 0.0598
      }
@@ -1908,8 +1908,8 @@
   "for": [
    "jelly tentacle"
   ],
-  "bytes": 96813,
-  "seconds": 8.01,
+  "bytes": 63117,
+  "seconds": 5.2,
   "roles": {
    "tentacle-launch": {
     "cue": [
@@ -1919,22 +1919,22 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 0.3,
+      "start": 0.084,
       "length": 0.2224,
       "peak": 0.0965
      },
      {
-      "start": 0.8224,
+      "start": 0.3904,
       "length": 0.2223,
       "peak": 0.05
      },
      {
-      "start": 1.3447,
+      "start": 0.6967,
       "length": 0.2223,
       "peak": 0.0513
      },
      {
-      "start": 1.8669,
+      "start": 1.0269,
       "length": 0.2224,
       "peak": 0.0499
      }
@@ -1948,22 +1948,22 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 2.3893,
+      "start": 1.3333,
       "length": 0.459,
       "peak": 0.027
      },
      {
-      "start": 3.1483,
+      "start": 1.8763,
       "length": 0.459,
       "peak": 0.0276
      },
      {
-      "start": 3.9073,
+      "start": 2.4193,
       "length": 0.459,
       "peak": 0.0269
      },
      {
-      "start": 4.6663,
+      "start": 2.9623,
       "length": 0.459,
       "peak": 0.0275
      }
@@ -1977,22 +1977,22 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 5.4253,
+      "start": 3.5053,
       "length": 0.3012,
       "peak": 0.0905
      },
      {
-      "start": 6.0265,
+      "start": 3.8905,
       "length": 0.4,
       "peak": 0.1155
      },
      {
-      "start": 6.7265,
+      "start": 4.3745,
       "length": 0.3286,
       "peak": 0.0095
      },
      {
-      "start": 7.355,
+      "start": 4.787,
       "length": 0.3515,
       "peak": 0.0671
      }
@@ -4427,8 +4427,8 @@
   "for": [
    "jelly lightning"
   ],
-  "bytes": 64845,
-  "seconds": 5.33,
+  "bytes": 38637,
+  "seconds": 3.15,
   "roles": {
    "lightning-launch": {
     "cue": [
@@ -4439,17 +4439,17 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 0.3,
+      "start": 0.084,
       "length": 0.2195,
       "peak": 0.0934
      },
      {
-      "start": 0.8195,
+      "start": 0.3875,
       "length": 0.3,
       "peak": 0.0071
      },
      {
-      "start": 1.4195,
+      "start": 0.7715,
       "length": 0.246,
       "peak": 0.0175
      }
@@ -4464,17 +4464,17 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 1.9656,
+      "start": 1.1016,
       "length": 0.1516,
       "peak": 0.0018
      },
      {
-      "start": 2.4172,
+      "start": 1.3612,
       "length": 0.146,
       "peak": 0.001
      },
      {
-      "start": 2.8632,
+      "start": 1.5912,
       "length": 0.2157,
       "peak": 0.0367
      }
@@ -4488,17 +4488,17 @@
     "mode": "replace",
     "takes": [
      {
-      "start": 3.379,
+      "start": 1.891,
       "length": 0.4,
       "peak": 0.0035
      },
      {
-      "start": 4.079,
+      "start": 2.375,
       "length": 0.4,
       "peak": 0.0018
      },
      {
-      "start": 4.779,
+      "start": 2.859,
       "length": 0.25,
       "peak": 0.0019
      }
@@ -7674,6 +7674,259 @@
       "start": 13.7049,
       "length": 1.1295,
       "peak": 0.967
+     }
+    ]
+   }
+  }
+ },
+ "wild-treasures": {
+  "file": "wild-treasures.mp3",
+  "for": [
+   "world wild"
+  ],
+  "bytes": 81069,
+  "native24": true,
+  "seconds": 10.08,
+  "roles": {
+   "wild-wings": {
+    "cue": [
+     "wildWings"
+    ],
+    "vol": 0.11,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 0.055,
+      "length": 0.4988,
+      "peak": 0.3813
+     },
+     {
+      "start": 0.6088,
+      "length": 0.3871,
+      "peak": 0.289
+     }
+    ]
+   },
+   "wild-buzz": {
+    "cue": [
+     "wildBeetle",
+     "wind"
+    ],
+    "vol": 0.06,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 1.0509,
+      "length": 0.3058,
+      "peak": 0.0693
+     },
+     {
+      "start": 1.4118,
+      "length": 0.2138,
+      "peak": 0.0261
+     }
+    ]
+   },
+   "wild-bite": {
+    "cue": [
+     "wildBeetle",
+     "hit"
+    ],
+    "vol": 0.08,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 1.6806,
+      "length": 0.1972,
+      "peak": 0.0429
+     },
+     {
+      "start": 1.9327,
+      "length": 0.2089,
+      "peak": 0.1235
+     },
+     {
+      "start": 2.1967,
+      "length": 0.192,
+      "peak": 0.0394
+     }
+    ]
+   },
+   "wild-jaws": {
+    "cue": [
+     "wildJaws"
+    ],
+    "vol": 0.075,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 2.4436,
+      "length": 0.3024,
+      "peak": 0.1086
+     },
+     {
+      "start": 2.801,
+      "length": 0.3086,
+      "peak": 0.1109
+     }
+    ]
+   },
+   "wild-horn": {
+    "cue": [
+     "wildHorn"
+    ],
+    "vol": 0.075,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 3.1647,
+      "length": 0.6038,
+      "peak": 0.0591
+     },
+     {
+      "start": 3.8235,
+      "length": 0.4888,
+      "peak": 0.2466
+     }
+    ]
+   },
+   "wild-geode": {
+    "cue": [
+     "wildGeode",
+     "hit"
+    ],
+    "vol": 0.065,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 4.3673,
+      "length": 0.1872,
+      "peak": 0.02
+     },
+     {
+      "start": 4.6095,
+      "length": 0.2403,
+      "peak": 0.201
+     },
+     {
+      "start": 4.9047,
+      "length": 0.1558,
+      "peak": 0.0165
+     }
+    ]
+   },
+   "wild-pod": {
+    "cue": [
+     "wildPod",
+     true
+    ],
+    "vol": 0.11,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 5.1155,
+      "length": 0.2889,
+      "peak": 0.0511
+     },
+     {
+      "start": 5.4594,
+      "length": 0.3068,
+      "peak": 0.0597
+     },
+     {
+      "start": 5.8213,
+      "length": 0.3012,
+      "peak": 0.0413
+     }
+    ]
+   },
+   "wild-frond": {
+    "cue": [
+     "wildFrond"
+    ],
+    "vol": 0.09,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 6.1775,
+      "length": 0.197,
+      "peak": 0.134
+     },
+     {
+      "start": 6.4294,
+      "length": 0.2187,
+      "peak": 0.0206
+     }
+    ]
+   },
+   "wild-geyser": {
+    "cue": [
+     "wildGeyser"
+    ],
+    "vol": 0.1,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 6.7031,
+      "length": 0.6241,
+      "peak": 0.2546
+     },
+     {
+      "start": 7.3822,
+      "length": 0.6633,
+      "peak": 0.0729
+     }
+    ]
+   },
+   "wild-bubbles": {
+    "cue": [
+     "wildBubbles"
+    ],
+    "vol": 0.05,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 8.1005,
+      "length": 0.4457,
+      "peak": 0.1704
+     }
+    ]
+   },
+   "wild-frost": {
+    "cue": [
+     "wildFrost"
+    ],
+    "vol": 0.09,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 8.6011,
+      "length": 0.4475,
+      "peak": 0.0776
+     },
+     {
+      "start": 9.1037,
+      "length": 0.4075,
+      "peak": 0.004
+     }
+    ]
+   },
+   "wild-skip": {
+    "cue": [
+     "wildSkip"
+    ],
+    "vol": 0.06,
+    "mode": "replace",
+    "takes": [
+     {
+      "start": 9.5662,
+      "length": 0.2444,
+      "peak": 0.0135
+     },
+     {
+      "start": 9.8656,
+      "length": 0.1553,
+      "peak": 0.04
      }
     ]
    }
