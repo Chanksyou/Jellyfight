@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1285 gives the bog and the shore their own way out, as the jungle has. Once the Underbell is beaten the jelly follows the light out along her root and over the bank. Once the Stillclaw is beaten it follows the small crab into the incoming tide. Each takes about 5 seconds, any press hurries it, and with effects reduced the camera stands still.
+
 v1284 gives the new world's Treasures sounds that fit their new bodies: the Omen Moth's wings instead of a meow, the Rebirth Seed hatching instead of an alarm ring, the Thornpuff puffing up instead of a squeak, a horn note from the Thrumming Shell, stone for the Rolling Geode, water for the Geyser Pod, and twenty more. Twelve kinds are recordings (their pack loads only in the new world), the rest are synthesized. The apartment's sounds don't change, and the jelly types' sound packs are a third smaller with every sound the same.
 
 v1283 plays a short way out of the jungle once the Tanglecrown is beaten: the screen goes dark, the jelly rides the river down to its fall and goes over with it, and the picks wait in the dark after that. It takes 5 seconds, any press hurries it, and with effects reduced the camera stands still at the edge.
