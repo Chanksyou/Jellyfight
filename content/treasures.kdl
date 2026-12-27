@@ -41,12 +41,12 @@ treasure "bobbyPin" name="Bobby Pin" icon="🧷" rarity="rare" attack=#true not-
     }
 }
 // a payout, not a crit (Nail Clipper is the extra damage): works for every jelly type's attack
-treasure "goldRing" name="Gold Ring" icon="💍" rarity="common" text="Every 10th attack is golden. Its kills drop XP droplets worth 4x." {
+treasure "goldRing" name="Gold Ring" icon="💍" rarity="common" text="Every 10th attack is golden. Its kills also drop an extra XP droplet worth 4x." {
     golden-bubble every=10 mult=1 coin=4
-    level 2 text="Every 8th attack is golden. Its kills drop XP droplets worth 5x." {
+    level 2 text="Every 8th attack is golden. Its kills also drop an extra XP droplet worth 5x." {
         golden-bubble every=8 mult=1 coin=5
     }
-    level 3 text="Every 6th attack is golden. Its kills drop XP droplets worth 6x." {
+    level 3 text="Every 6th attack is golden. Its kills also drop an extra XP droplet worth 6x." {
         golden-bubble every=6 mult=1 coin=6
     }
 }
@@ -127,125 +127,125 @@ treasure "bathSalt" name="Bath Salt" icon="🧂" rarity="epic" text="On a kill: 
 }
 
 // --- things that attack on their own (gadgets.js)
-treasure "guitarPick" name="Guitar Pick" icon="🎸" rarity="rare" attack=#true text="Every 5 s: a chord hits bugs within 26 cm for 3.6x Attack damage and shoves them." {
+treasure "guitarPick" name="Guitar Pick" icon="🎸" rarity="rare" attack=#true text="Every 5 s: a chord hits enemies within 26 cm for 3.6x Attack damage and shoves bugs." {
     every 5 {
         ring 0.26 dmg=2 push=0.05 color="#c08aff" look="chord" show=0.45
     }
-    level 2 text="Every 4 s: a chord hits bugs within 30 cm for 5.4x Attack damage and shoves them." {
+    level 2 text="Every 4 s: a chord hits enemies within 30 cm for 5.4x Attack damage and shoves bugs." {
         every 4 {
             ring 0.30 dmg=3 push=0.07 color="#c08aff" look="chord" show=0.45
         }
     }
-    level 3 text="Every 3 s: a chord hits bugs within 34 cm for 7.2x Attack damage and shoves them." {
+    level 3 text="Every 3 s: a chord hits enemies within 34 cm for 7.2x Attack damage and shoves bugs." {
         every 3 {
             ring 0.34 dmg=4 push=0.09 color="#c08aff" look="chord" show=0.45
         }
     }
 }
-treasure "bathBomb" name="Bath Bomb" icon="💥" rarity="rare" attack=#true text="Every 6 s: a bath bomb hits the biggest crowd within 10 cm for 3.6x Attack damage and throws bugs up, Stunned until they land." {
+treasure "bathBomb" name="Bath Bomb" icon="💥" rarity="rare" attack=#true text="Every 6 s: a bath bomb hits the biggest crowd of enemies within 10 cm for 3.6x Attack damage and throws bugs up, Stunned until they land." {
     every 6 first=6 {
         geyser dmg=2 radius=0.1 lift=0.4
     }
-    level 2 text="Every 5 s: a bath bomb hits the biggest crowd within 12 cm for 5.4x Attack damage and throws bugs up, Stunned until they land." {
+    level 2 text="Every 5 s: a bath bomb hits the biggest crowd of enemies within 12 cm for 5.4x Attack damage and throws bugs up, Stunned until they land." {
         every 5 first=5 {
             geyser dmg=3 radius=0.12 lift=0.45
         }
     }
-    level 3 text="Every 4 s: a bath bomb hits the biggest crowd within 14 cm for 7.2x Attack damage and throws bugs up, Stunned until they land." {
+    level 3 text="Every 4 s: a bath bomb hits the biggest crowd of enemies within 14 cm for 7.2x Attack damage and throws bugs up, Stunned until they land." {
         every 4 first=4 {
             geyser dmg=4 radius=0.14 lift=0.5
         }
     }
 }
-treasure "iceCube" name="Ice Cube" icon="🧊" rarity="rare" attack=#true text="Every 6 s: leaves a 25 cm ice puddle for 5 s. Stuns bugs on it for 0.5 s and hits them for 1.8x Attack damage. +25% Move speed on it." {
+treasure "iceCube" name="Ice Cube" icon="🧊" rarity="rare" attack=#true text="Every 6 s: leaves a 25 cm ice puddle for 5 s. Stuns bugs on it for 0.5 s and hits them for 1.8x Attack damage. +25% Move speed on it. Not flying bugs, Elites or the Boss." {
     while "wet" "move-speed" 25 percent=#true
     every 6 {
         puddle radius=0.25 last=5 skid=0.5 dmg=1
     }
-    level 2 text="Every 5 s: leaves a 35 cm ice puddle for 5 s. Stuns bugs on it for 0.7 s and hits them for 1.8x Attack damage. +25% Move speed on it." {
+    level 2 text="Every 5 s: leaves a 35 cm ice puddle for 5 s. Stuns bugs on it for 0.7 s and hits them for 1.8x Attack damage. +25% Move speed on it. Not flying bugs, Elites or the Boss." {
         while "wet" "move-speed" 25 percent=#true
         every 5 {
             puddle radius=0.35 last=5 skid=0.7 dmg=1
         }
     }
-    level 3 text="Every 4 s: leaves a 45 cm ice puddle for 5 s. Stuns bugs on it for 0.9 s and hits them for 1.8x Attack damage. +25% Move speed on it." {
+    level 3 text="Every 4 s: leaves a 45 cm ice puddle for 5 s. Stuns bugs on it for 0.9 s and hits them for 1.8x Attack damage. +25% Move speed on it. Not flying bugs, Elites or the Boss." {
         while "wet" "move-speed" 25 percent=#true
         every 4 {
             puddle radius=0.45 last=5 skid=0.9 dmg=1
         }
     }
 }
-treasure "remote" name="TV Remote" icon="📺" rarity="rare" attack=#true text="Every 5 s: zaps the 3 nearest bugs within 45 cm for 3.6x Attack damage." {
+treasure "remote" name="TV Remote" icon="📺" rarity="rare" attack=#true text="Every 5 s: zaps the 3 nearest enemies within 45 cm for 3.6x Attack damage." {
     every 5 {
         zap 3 range=0.45 dmg=2
     }
-    level 2 text="Every 4 s: zaps the 4 nearest bugs within 45 cm for 3.6x Attack damage." {
+    level 2 text="Every 4 s: zaps the 4 nearest enemies within 45 cm for 3.6x Attack damage." {
         every 4 {
             zap 4 range=0.45 dmg=2
         }
     }
-    level 3 text="Every 3 s: zaps the 5 nearest bugs within 50 cm for 4.5x Attack damage." {
+    level 3 text="Every 3 s: zaps the 5 nearest enemies within 50 cm for 4.5x Attack damage." {
         every 3 {
             zap 5 range=0.5 dmg=2.5
         }
     }
 }
-treasure "legoBrick" name="Lego Brick" icon="🧱" rarity="common" attack=#true text="Every 4 s: drops a brick for 14 s, up to 5 at once. When a bug steps on it: Blasts bugs within 8 cm for 7.2x Attack damage." {
+treasure "legoBrick" name="Lego Brick" icon="🧱" rarity="common" attack=#true text="Every 4 s: drops a brick for 14 s, up to 5 at once. When a bug steps on it: Blasts bugs within 8 cm for 7.2x Attack damage. Not Elites." {
     every 4 {
         brick dmg=4 last=14 most=5 size=3 burst=0.08
     }
-    level 2 text="Every 3.5 s: drops a brick for 14 s, up to 6 at once. When a bug steps on it: Blasts bugs within 8 cm for 8.1x Attack damage." {
+    level 2 text="Every 3.5 s: drops a brick for 14 s, up to 6 at once. When a bug steps on it: Blasts bugs within 8 cm for 8.1x Attack damage. Not Elites." {
         every 3.5 {
             brick dmg=4.5 last=14 most=6 size=4 burst=0.08
         }
     }
-    level 3 text="Every 3 s: drops a brick for 14 s, up to 7 at once. When a bug steps on it: Blasts bugs within 8 cm for 9x Attack damage." {
+    level 3 text="Every 3 s: drops a brick for 14 s, up to 7 at once. When a bug steps on it: Blasts bugs within 8 cm for 9x Attack damage. Not Elites." {
         every 3 {
             brick dmg=5 last=14 most=7 size=5 burst=0.08
         }
     }
 }
 // a pinball: the walls are what make it strong (Lightning's Ball Lightning drifts and ignores them)
-treasure "marble" name="Marble" icon="🔮" rarity="common" attack=#true text="Every 3 s: a marble bowls through bugs for 2.7x Attack damage, 20% faster and harder off each of its first 6 wall hits." {
+treasure "marble" name="Marble" icon="🔮" rarity="common" attack=#true text="Every 3 s: a marble bowls through enemies for 2.7x Attack damage, 20% faster and harder off each of its first 6 wall hits." {
     every 3 {
         marble dmg=1.5 speed=0.825 life=4 size=4 bounces=6 grow=0.2
     }
-    level 2 text="Every 2.5 s: a marble bowls through bugs for 3x Attack damage, 20% faster and harder off each of its first 6 wall hits." {
+    level 2 text="Every 2.5 s: a marble bowls through enemies for 3x Attack damage, 20% faster and harder off each of its first 6 wall hits." {
         every 2.5 {
             marble dmg=1.65 speed=0.825 life=4 size=4 bounces=6 grow=0.2
         }
     }
-    level 3 text="Every 2 s: a marble bowls through bugs for 3.2x Attack damage, 25% faster and harder off each of its first 8 wall hits." {
+    level 3 text="Every 2 s: a marble bowls through enemies for 3.2x Attack damage, 25% faster and harder off each of its first 8 wall hits." {
         every 2 {
             marble dmg=1.8 speed=0.825 life=4 size=4 bounces=8 grow=0.25
         }
     }
 }
-treasure "fairyLights" name="Fairy Lights" icon="💡" rarity="epic" attack=#true text="3 bulbs circle you and hit bugs they touch for 2.7x Attack damage." {
+treasure "fairyLights" name="Fairy Lights" icon="💡" rarity="epic" attack=#true text="3 bulbs circle you and hit enemies they touch for 2.7x Attack damage." {
     orbit-lights 3 radius=0.1 dmg=1.5
-    level 2 text="4 bulbs circle you and hit bugs they touch for 3.6x Attack damage." {
+    level 2 text="4 bulbs circle you and hit enemies they touch for 3.6x Attack damage." {
         orbit-lights 4 radius=0.1 dmg=2
     }
-    level 3 text="5 bulbs circle you and hit bugs they touch for 4.5x Attack damage." {
+    level 3 text="5 bulbs circle you and hit enemies they touch for 4.5x Attack damage." {
         orbit-lights 5 radius=0.1 dmg=2.5
     }
 }
-treasure "magnifier" name="Magnifying Glass" icon="🔍" rarity="epic" attack=#true text="A moonlight beam hits the nearest bug within 35 cm for 2.2x Attack damage a second." {
+treasure "magnifier" name="Magnifying Glass" icon="🔍" rarity="epic" attack=#true text="A moonlight beam hits the nearest enemy within 35 cm for 2.2x Attack damage a second." {
     beam range=0.35 dmg=0.3 tick=0.25
-    level 2 text="A moonlight beam hits the nearest bug within 37 cm for 3x Attack damage a second." {
+    level 2 text="A moonlight beam hits the nearest enemy within 37 cm for 3x Attack damage a second." {
         beam range=0.37 dmg=0.42 tick=0.25
     }
-    level 3 text="A moonlight beam hits the nearest bug within 40 cm for 4.9x Attack damage a second." {
+    level 3 text="A moonlight beam hits the nearest enemy within 40 cm for 4.9x Attack damage a second." {
         beam range=0.4 dmg=0.54 tick=0.2
     }
 }
 // the "keep moving" sting (Lion's Mane is the fixed touch on a slow tank)
-treasure "glowStick" name="Glow Stick" icon="🟢" rarity="epic" attack=#true text="A glow within 8 cm of you hits bugs for 0.3x Attack damage a second. At full speed: it grows to 22 cm and 0.7x." {
+treasure "glowStick" name="Glow Stick" icon="🟢" rarity="epic" attack=#true text="A glow within 8 cm of you hits enemies for 0.3x Attack damage a second. At full speed: it grows to 22 cm and 0.7x." {
     aura 0.22 min=0.08 grow=3 dmg=0.2 tick=0.5
-    level 2 text="A glow within 9 cm of you hits bugs for 0.4x Attack damage a second. At full speed: it grows to 25 cm and 1.1x." {
+    level 2 text="A glow within 9 cm of you hits enemies for 0.4x Attack damage a second. At full speed: it grows to 25 cm and 1.1x." {
         aura 0.25 min=0.09 grow=3 dmg=0.24 tick=0.4
     }
-    level 3 text="A glow within 10 cm of you hits bugs for 0.5x Attack damage a second. At full speed: it grows to 28 cm and 1.5x." {
+    level 3 text="A glow within 10 cm of you hits enemies for 0.5x Attack damage a second. At full speed: it grows to 28 cm and 1.5x." {
         aura 0.28 min=0.1 grow=2.5 dmg=0.28 tick=0.33
     }
 }
@@ -278,7 +278,7 @@ treasure "straw" name="Drinking Straw" icon="🥤" rarity="common" not-for="tent
     stat range 40 percent=#true
     shot-speed 40
 }
-treasure "telescope" name="Toy Telescope" icon="🔭" rarity="common" attack=#true not-for="tentacle" text="+40% damage to enemies more than 30 cm away." stack=3 {
+treasure "telescope" name="Toy Telescope" icon="🔭" rarity="common" attack=#true not-for="tentacle" text="Hits do +40% damage to enemies more than 30 cm away." stack=3 {
     far-damage 40 range=0.3
 }
 treasure "lemon" name="Lemon Slice" icon="🍋" rarity="common" attack=#true text="+2 Attack damage." stack=5 {
@@ -338,10 +338,10 @@ treasure "houseplant" name="Houseplant" icon="🌱" rarity="rare" text="Every 10
         }
     }
 }
-treasure "notebook" name="Notebook" icon="📓" rarity="legendary" text="Level-ups offer 4 cards, not 3." {
+treasure "notebook" name="Notebook" icon="📓" rarity="legendary" text="Level-ups offer 1 more card." {
     card-choices 1
 }
-treasure "snailShell" name="Snail Shell" icon="🐌" rarity="epic" text="Bugs move 20% slower." stack=2 {
+treasure "snailShell" name="Snail Shell" icon="🐌" rarity="epic" text="Bugs move 20% slower. Not Elites or the Boss." stack=2 {
     bug-speed 0.8
 }
 treasure "sugar" name="Spilled Sugar" icon="🍬" rarity="epic" text="Bugs drop 15% more XP. 25% more bugs come out." stack=2 {
@@ -359,7 +359,7 @@ treasure "rollerSkate" name="Roller Skate" icon="🛹" rarity="epic" text="+5% F
 treasure "paperclipChain" name="Paperclip Chain" icon="📎" rarity="epic" text="+1 Tentacle damage per Level gained." stack=3 retired=#true {
     per "tentacle-damage" 1 every=1 of="levels"
 }
-treasure "piggyBank" name="Piggy Bank" icon="🐷" rarity="common" text="+3% Attack damage per Treasure found, up to +30% a copy." stack=5 {
+treasure "piggyBank" name="Piggy Bank" icon="🐷" rarity="common" text="+3% Attack damage per Treasure opened, up to +30% a copy." stack=5 {
     per "bubble-damage" 3 every=1 of="chests" percent=#true most=10
 }
 
@@ -379,7 +379,7 @@ treasure "meatball" name="Meatball, Leftover" icon="🍖" rarity="rare" text="1 
 }
 
 // --- when hit (when-hit): getting hurt hits back
-treasure "cactus" name="Windowsill Cactus" icon="🌵" rarity="rare" text="When hit: needles hit bugs within 45 cm for 0.9x Attack damage." stack=3 {
+treasure "cactus" name="Windowsill Cactus" icon="🌵" rarity="rare" text="When hit: needles hit enemies within 45 cm for 0.9x Attack damage." stack=3 {
     when-hit cooldown=0.2 {
         ring 0.45 dmg=0.5 color="#8fffc8" look="needles" show=0.35
     }
@@ -403,7 +403,7 @@ treasure "thumbtack" name="Thumbtack" icon="📌" rarity="rare" attack=#true tex
 treasure "handMirror" name="Hand Mirror" icon="🤳" rarity="legendary" text="When hit: the hit goes back at its source for at least 14.4x Attack damage. A shockwave hits bugs within 15 cm for 5.4x Attack damage and shoves them. You can't be hurt for 1 s. 8 s cooldown." {
     reflect every=8 invuln=1 dmg=8 burst=0.15 burstDmg=3 push=0.05
 }
-treasure "snooze" name="Snooze Button" icon="⏰" rarity="legendary" text="Once per run: a hit that would kill you leaves you at 50% Health." {
+treasure "snooze" name="Snooze Button" icon="⏰" rarity="legendary" text="Once per run: a hit that would kill you leaves you at 50% Health. You can't be hurt for 1.5 s." {
     death-save health=0.5
 }
 treasure "discoBall" name="Disco Ball" icon="💿" rarity="legendary" attack=#true text="Every 4 s: a spotlight picks the toughest enemy within 40 cm (Elites and the Boss first). It takes 100% more damage for 4 s." {
@@ -419,21 +419,21 @@ treasure "hotWaterBottle" low-health=#true name="Hot Water Bottle" icon="🍶" r
     while "low-health" "bubble-damage" 40 percent=#true under=0.65
     while "low-health" "move-speed" 20 percent=#true under=0.65
 }
-treasure "toyMouse" name="Cat Toy Mouse" icon="🐭" rarity="legendary" attack=#true text="Every 5 s: a wind-up mouse runs to the nearest bug and hits bugs within 24 cm of it for 9x Attack damage." {
+treasure "toyMouse" name="Cat Toy Mouse" icon="🐭" rarity="legendary" attack=#true text="Every 5 s: a wind-up mouse runs to the nearest bug and hits bugs within 24 cm of it for 9x Attack damage. Not Elites or the Boss." {
     toy-mouse every=5 dmg=5 speed=0.3 size=3.5 splash=0.24 push=0.025
 }
-treasure "newtonsCradle" name="Newton's Cradle" icon="🎱" rarity="legendary" attack=#true text="On a kill: the leftover damage hits the nearest bug within 25 cm, up to 3 bugs in a row." {
+treasure "newtonsCradle" name="Newton's Cradle" icon="🎱" rarity="legendary" attack=#true text="On a kill: the leftover damage hits the nearest enemy within 25 cm, up to 3 in a row." {
     overkill reach=0.25 passes=3 least=1
 }
 
 // --- more combinations of the words above (no new code)
-treasure "spareChange" name="Spare Change" icon="💰" rarity="common" text="+3 Luck per Treasure found." stack=3 {
+treasure "spareChange" name="Spare Change" icon="💰" rarity="common" text="+3 Luck per Treasure opened." stack=3 {
     per "luck" 3 every=1 of="chests"
 }
 treasure "teaBag" heals="regen" name="Tea Bag" icon="🍵" rarity="common" text="+0.25 Health every 5 s per 2 Levels gained, up to +1.5 Health a copy." stack=3 {
     per "health-regen" 0.05 every=2 of="levels" most=6
 }
-treasure "flySwatter" name="Fly Swatter" icon="🦟" rarity="rare" attack=#true text="Every 6 s: swats the nearest flying bug within 30 cm for 5.4x Attack damage and Stuns it for 1 s. With no flyer: the nearest bug, for 3.6x Attack damage." stack=2 {
+treasure "flySwatter" name="Fly Swatter" icon="🦟" rarity="rare" attack=#true text="Every 6 s: swats the nearest flying bug within 30 cm for 5.4x Attack damage and Stuns it for 1 s. With no flyer: the nearest enemy, for 3.6x Attack damage." stack=2 {
     every 6 {
         swatter mult=3 plain=2 stun=1 range=0.3
     }
@@ -467,7 +467,7 @@ treasure "canOpener" name="Can Opener" icon="🥫" rarity="rare" text="+25% dama
 treasure "pizzaCutter" name="Pizza Cutter" icon="🍕" rarity="rare" text="Hits kill bugs under 15% Health. Elites under 8%. Not the Boss." stack=1 {
     execute under=0.15 elites=0.08
 }
-treasure "rollingPin" name="Rolling Pin" icon="🥖" rarity="rare" text="+50% damage to enemies above 90% Health." stack=3 {
+treasure "rollingPin" name="Rolling Pin" icon="🥖" rarity="rare" text="Hits do +50% damage to enemies above 90% Health." stack=3 {
     fresh-damage 50 above=0.9
 }
 treasure "thimble" name="Thimble" icon="🧵" rarity="rare" text="You take 1 less damage a hit, never under 0.5." stack=2 {
@@ -484,16 +484,16 @@ treasure "choreList" name="Chore List" icon="📋" rarity="common" text="Every 2
 }
 // Megabonk-inspired (Chan, Nov 14): XP for distance, a fast glass cannon that bleeds, a tornado on attack
 // Jelly Mould (Chan, Nov 25): a little jelly that sets on the floor and shoots with you (src/turrets.js)
-treasure "jellyMould" name="Jelly Mould" icon="🍮" rarity="rare" attack=#true not-for="tentacle" text="Every 8 s: summons a little jelly for 8 s. It has 35 Health and fires your attack for 60% of the hit." {
+treasure "jellyMould" name="Jelly Mould" icon="🍮" rarity="rare" attack=#true not-for="tentacle" text="Every 8 s: summons a little jelly for 8 s. It has 35 Health and fires your attack for 60% of the hit. Its hits don't set off your Treasures." {
     every 8 {
         turret time=8 health=35 dmg=0.6
     }
-    level 2 text="Every 6 s: summons a little jelly for 12 s. It has 70 Health and fires your attack for 80% of the hit." {
+    level 2 text="Every 6 s: summons a little jelly for 12 s. It has 70 Health and fires your attack for 80% of the hit. Its hits don't set off your Treasures." {
         every 6 {
             turret time=12 health=70 dmg=0.8
         }
     }
-    level 3 text="Every 4 s: summons a little jelly for 12 s. It has 105 Health and fires your attack for 100% of the hit." {
+    level 3 text="Every 4 s: summons a little jelly for 12 s. It has 105 Health and fires your attack for 100% of the hit. Its hits don't set off your Treasures." {
         every 4 {
             turret time=12 health=105 dmg=1
         }
@@ -509,7 +509,7 @@ treasure "bloodyFangs" low-health=#true name="Bloody Fangs" icon="🩸" rarity="
     stat fire-rate 50 percent=#true
     extra-jumps 1
 }
-treasure "pocketVacuum" name="Pocket Vacuum" icon="🌪️" rarity="epic" attack=#true text="1 in 10 attacks: a tornado at the nearest bug for 4 s pulls in bugs within 30 cm, hitting them for 0.5x Attack damage a second." {
+treasure "pocketVacuum" name="Pocket Vacuum" icon="🌪️" rarity="epic" attack=#true text="1 in 10 attacks: a tornado at the nearest bug for 4 s pulls in bugs within 30 cm, hitting them for 0.5x Attack damage a second. Not Elites or the Boss." {
     on-attack chance=0.1 {
         whirl radius=0.3 time=4 pull=0.9 range=0.9 dmg=0.15 most=3
     }
@@ -517,10 +517,10 @@ treasure "pocketVacuum" name="Pocket Vacuum" icon="🌪️" rarity="epic" attack
 treasure "tetherCurrent" name="Tether Current" icon="🔗" rarity="epic" attack=#true stack=1 text="Every 5th attack: a beam ties you to the bug it hits for 4 s and hits other bugs within 1.2 cm of the beam for 5.4x Attack damage a second. Not the Boss." {
     tether every=5 time=4 range=0.6 dps=3 tick=0.2 width=0.012
 }
-treasure "bioWake" name="Bioluminescent Wake" icon="🌊" rarity="epic" attack=#true stack=1 text="Swimming leaves a trail for 4 s that makes bugs 30% slower. On a jump: the trail Blasts bugs within 4 cm of it for 3.6x Attack damage." {
+treasure "bioWake" name="Bioluminescent Wake" icon="🌊" rarity="epic" attack=#true stack=1 text="Swimming leaves a trail for 4 s that makes bugs 30% slower. On a jump: the trail Blasts enemies within 4 cm of it for 3.6x Attack damage." {
     wake time=4 radius=0.018 slow=0.3 dmg=2 blast=0.04 ignite=0.3 cooldown=1
 }
-treasure "glowStar" name="Glow-in-the-Dark Star" icon="⭐" rarity="epic" attack=#true text="1 in 10 kills: summons a ghost for 8 s that hits the nearest bug for 1.1x Attack damage, up to 5 at once." stack=2 {
+treasure "glowStar" name="Glow-in-the-Dark Star" icon="⭐" rarity="epic" attack=#true text="1 in 10 kills: summons a ghost for 8 s that hits the nearest bug for 1.1x Attack damage, up to 5 at once. Not Elites or the Boss." stack=2 {
     ghosts chance=0.1 time=8 dmg=0.6 speed=0.5 rest=0.5 most=5
 }
 
@@ -541,7 +541,7 @@ treasure "eggTimer" name="Egg Timer" icon="🥚" rarity="rare" needs-stat="shiel
 treasure "ovenMitt" name="Oven Mitt" icon="🧤" rarity="rare" needs-stat="shield" text="While your Shield is full: +30% damage." stack=2 {
     shield-full-damage 30
 }
-treasure "bubbleWrap" name="Bubble Wrap" icon="🎁" rarity="epic" needs-stat="shield" text="When your Shield breaks: pops hit bugs within 30 cm for 2x Attack damage." stack=3 {
+treasure "bubbleWrap" name="Bubble Wrap" icon="🎁" rarity="epic" needs-stat="shield" text="When your Shield breaks: pops hit enemies within 30 cm for 2x Attack damage." stack=3 {
     shield-burst dmg=2 radius=0.3 look="pops"
 }
 treasure "potLid" name="Pot Lid" icon="🥘" rarity="legendary" needs-stat="shield" text="All but 1 max Health becomes Shield. You can't gain Health." {
@@ -553,14 +553,14 @@ treasure "goodieBag" name="Goodie Bag" icon="🛍️" rarity="legendary" text="E
 treasure "racket" name="Badminton Racket" icon="🏸" rarity="legendary" attack=#true not-for="prism" text="Attacks swat Shots back at their shooter for 5.4x Attack damage. Not Shots from Elites or the Boss." {
     swat back=3 reach=0.02
 }
-treasure "pogoStick" name="Pogo Stick" icon="🤸" rarity="legendary" attack=#true text="On landing on a bug: hits it for 1.8x Attack damage, Stuns it for 1 s and springs you up. Each stomp in a row adds 1.8x, up to 7.2x." {
+treasure "pogoStick" name="Pogo Stick" icon="🤸" rarity="legendary" attack=#true text="On landing on an enemy: hits it for 1.8x Attack damage, Stuns bugs for 1 s and springs you up. Each stomp in a row adds 1.8x, up to 7.2x." {
     stomp dmg=1 step=1 most=4 stun=1 safe=0.3 reach=0.02 drop=0.03
 }
 treasure "juiceBox" name="Juice Box" icon="🧃" rarity="rare" attack=#true text="+5% Crit chance. On a Crit: +1 Health, +0.25 per extra copy." stack=5 {
     crit chance=0.05 mult=2
     heal-on-crit 1 per-stack=0.25
 }
-treasure "espressoCup" name="Espresso Cup" icon="🧉" rarity="epic" attack=#true text="+5% Crit chance. On a Crit: +15% Fire rate for 2.5 s, up to +45%." stack=5 {
+treasure "espressoCup" name="Espresso Cup" icon="🧉" rarity="epic" attack=#true text="+5% Crit chance. On a Crit: +15% Fire rate for 2.5 s, up to +45%, +30% per extra copy." stack=5 {
     crit chance=0.05 mult=2
     stack-buff "crit" "fire-rate" 15 percent=#true time=2.5 stacks=3 extra-stacks=2
 }
@@ -576,10 +576,10 @@ treasure "luckySeven" name="Lucky Seven" icon="🎰" rarity="legendary" text="+7
 treasure "laserPointer" name="Laser Pointer" icon="🔴" rarity="legendary" attack=#true needs-crit=#true text="Crits do 3x damage, not 2x." {
     crit-damage 1
 }
-treasure "humidifier" name="Humidifier" icon="🚿" rarity="legendary" text="2x Health healing, Health regen and Shield refill speed." {
+treasure "humidifier" name="Humidifier" icon="🚿" rarity="legendary" text="2x Health healing, Health regen and Shield refill speed. Not Get Well Card." {
     regen-mult 2
 }
-treasure "readingGlasses" name="Reading Glasses" icon="👓" rarity="common" attack=#true text="+30% damage to bugs within 14 cm." stack=5 {
+treasure "readingGlasses" name="Reading Glasses" icon="👓" rarity="common" attack=#true text="Hits do +30% damage to enemies within 14 cm." stack=5 {
     close-damage 30 range=0.14
 }
 treasure "letterOpener" name="Letter Opener" icon="🗡️" rarity="rare" attack=#true text="1 in 10 hits: Bleed for 2.4x Attack damage over 5 s, up to 5 stacks." stack=5 {
@@ -593,10 +593,10 @@ treasure "goldMedal" name="Gold Medal" icon="🏅" rarity="epic" text="On an Eli
     stack-buff "elite-kill" "fire-rate" 35 percent=#true time=30 stacks=1
     elite-jump 1 time=30
 }
-treasure "dampSponge" heals=#true name="Damp Sponge" icon="🧽" rarity="common" text="After 1 s standing still: +5% max Health a second while you stay within 12 cm." stack=5 {
+treasure "dampSponge" heals=#true name="Damp Sponge" icon="🧽" rarity="common" text="After 1 s standing still: +5% max Health a second, +2.5% per extra copy." stack=5 {
     still-heal 0.05 per-stack=0.025 wait=1 radius=0.12
 }
-treasure "popRocks" name="Pop Rocks" icon="🧨" rarity="common" attack=#true text="1 in 20 hits: a bomb sticks to the bug. After 1.5 s it Blasts bugs within 9 cm for 1.8x Attack damage." stack=5 {
+treasure "popRocks" name="Pop Rocks" icon="🧨" rarity="common" attack=#true text="1 in 20 hits: a bomb sticks to the bug. After 1.5 s it Blasts enemies within 9 cm for 1.8x Attack damage." stack=5 {
     bomb-on-hit chance=0.05 dmg=1.8 fuse=1.5 radius=0.09
 }
 treasure "toyRocket" name="Toy Rocket" icon="🚀" rarity="rare" attack=#true text="1 in 10 hits: a homing rocket hits for 2.5x Attack damage." stack=5 {
@@ -610,13 +610,13 @@ treasure "pocketWatch" name="Pocket Watch" icon="⏱️" rarity="legendary" text
 treasure "feather" name="Feather" icon="🕊️" rarity="epic" stack=1 text="You fall 60% slower." {
     fall-slow 0.4
 }
-treasure "stepStool" name="Step Stool" icon="🪑" rarity="epic" stack=1 text="+6% damage per 5 cm you are above an enemy, up to +90%." {
+treasure "stepStool" name="Step Stool" icon="🪑" rarity="epic" stack=1 text="Hits do +6% damage per 5 cm you are above an enemy, up to +90%." {
     high-damage 6 step=0.05 most=90
 }
 treasure "dartboard" name="Dartboard" icon="🎯" rarity="epic" stack=1 text="+15% damage per hit in a row on one enemy, up to +60%." {
     focus-ramp 0.15 most=0.6
 }
-treasure "cheeseWedge" name="Cheese Wedge" icon="🧀" rarity="epic" stack=1 text="XP droplets left on the floor for 45 s ripen and give 50% more XP." {
+treasure "cheeseWedge" name="Cheese Wedge" icon="🧀" rarity="epic" stack=1 text="XP droplets left on the floor for 45 s ripen and give 50% more XP. Collect them before the Boss comes." {
     ripen-xp time=45 bonus=0.5
 }
 treasure "doorstop" name="Doorstop" icon="🚪" rarity="epic" stack=1 text="When you swim into a wall or furniture: springs you off it at +60% Move speed for 1.5 s. You can't be hurt for 0.4 s. 4 s cooldown." {
@@ -640,7 +640,7 @@ treasure "priceTag" name="Price Tag" icon="🏷️" rarity="epic" stack=1 text="
 treasure "receipt" name="Receipt" icon="🧾" rarity="epic" stack=1 text="You can reroll Treasure picks. +1 reroll each act." {
     treasure-reroll extra=1
 }
-treasure "cassetteTape" name="Cassette Tape" icon="📼" rarity="rare" stack=2 text="+2 rerolls each act." {
+treasure "cassetteTape" name="Cassette Tape" icon="📼" rarity="rare" stack=2 text="+2 level-up rerolls each act." {
     extra-rerolls 2
 }
 
@@ -652,14 +652,14 @@ treasure "redEnvelope" name="Red Envelope" icon="🧧" rarity="common" text="On 
 treasure "pressedClover" name="Pressed Clover" icon="☘️" rarity="rare" stack=1 needs-stat="luck" text="+1% Crit chance per 10 Luck, up to +15%." {
     crit-per-luck every=10 most=0.15 mult=2
 }
-treasure "blackCat" name="Black Cat" icon="🐈" rarity="epic" stack=1 text="+75 Luck. Level-ups offer 2 cards, not 3." {
+treasure "blackCat" name="Black Cat" icon="🐈" rarity="epic" stack=1 text="+75 Luck. Level-ups offer 1 fewer card, never under 2." {
     stat luck 75
     card-choices -1
 }
-treasure "rabbitsFoot" name="Rabbit's Foot" icon="🐇" rarity="epic" stack=1 needs-stat="luck" text="Once per act: a hit that would kill you has a chance equal to your Luck, up to 75%, to leave you at 1 Health." {
+treasure "rabbitsFoot" name="Rabbit's Foot" icon="🐇" rarity="epic" stack=1 needs-stat="luck" text="Once per act: a hit that would kill you has a chance equal to your Luck, up to 75%, to leave you at 1 Health. You can't be hurt for 1 s." {
     lucky-save most=0.75 health=1 invuln=1
 }
-treasure "twinCherries" name="Twin Cherries" icon="🍒" rarity="epic" stack=1 needs-stat="luck" text="When you take a Treasure: you have a chance equal to 50% of your Luck, up to 50%, to get 1 more copy." {
+treasure "twinCherries" name="Twin Cherries" icon="🍒" rarity="epic" stack=1 needs-stat="luck" text="When you take a Treasure: you have a chance equal to 50% of your Luck, up to 50%, to get 1 more copy. Not Treasures you can only own once." {
     twin-copy share=0.5 most=0.5
 }
 
