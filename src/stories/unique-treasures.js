@@ -3,6 +3,8 @@
 // ripen-xp (Cheese Wedge), wall-spring (Doorstop), attack-scale (Metronome, Sewing Machine), heal-on-treasure (Get Well Card).
 import { bus } from '../events.js';
 import { sfx } from '../sfx.js';
+import { juice } from '../juice.js';
+import { LOOK } from '../look.js';
 import { CONTENT, compileTreasures } from '../content.js';
 import { parse } from '../kdl.js';
 import { G, V, give, hitJelly, near, ok, record, roachAt, setupFight, spy, step, story, stub, tp, withElement } from './kit.js';
@@ -109,6 +111,27 @@ story('treasures/ripen-xp', {
     const young = collect();
     return ok(plain === 10 && early === 10 && !earlyRipe && late === 15 && ripe && pay === 15 && young === 10 && !!mistake('ripen-xp time=0'),
       { plain, early, earlyRipe, late, ripe, pay, young });
+  },
+});
+
+story('treasures/ripen-xp-pulse', {
+  about: 'The moment XP ripens (Cheese Wedge) it swells once and settles at its ripe size, with one glow that fades; under Reduce effects only a dimmer glow, no swell. A drop flying to you when it ripens is no different.',
+  setup() { setupFight({ bubbles: false, lash: false }); },
+  play() {
+    const see = (calm) => {
+      setupFight({ bubbles: false, lash: false });
+      const { run } = G(), X = run.xpDrops, R = X.ripeMat.emissive, glows = [], real = run.fx.glow.emit;
+      stub(juice, 'calm', calm);
+      give('cheeseWedge'); step(2);
+      X.clear(); X.drop(near(0.5, 0.4), 5); const d = X.list[0]; d.t = 44.5; d.vel.set(0, 0, 0);
+      stub(run.fx.glow, 'emit', function (p, c, s0, s1, life, a, ...rest) { if (c === R) glows.push(a); return real.call(this, p, c, s0, s1, life, a, ...rest); });
+      step(60, () => d.ripe);
+      let peak = 0, end = 0;
+      step(60, (i) => { const s = d.m.scale.x; peak = Math.max(peak, s); if (i > 32) end = Math.max(end, s); });
+      return { ripe: d.ripe, peak: +peak.toFixed(2), end: +end.toFixed(2), glows };
+    };
+    const full = see(false), calm = see(true), settled = LOOK.num('xp-ripe-scale', 1.28) * 1.09;   // (its usual bob is 8%)
+    return ok(full.ripe && calm.ripe && full.peak > settled * 1.2 && full.end <= settled && calm.peak <= settled && full.glows.length === 1 && calm.glows.length === 1 && calm.glows[0] < full.glows[0], { full, calm, settled });
   },
 });
 

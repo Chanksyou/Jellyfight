@@ -186,7 +186,7 @@ export class XpDrops {
       this.scene.add(m);
       const a = Math.random() * Math.PI * 2, s = 0.04 + Math.random() * 0.05;
       const hit = this.world.cast(new THREE.Vector3(pos.x, pos.y + 0.01, pos.z), DOWN, 3);
-      this.list.push({ m, pos: pos.clone(), value: worth, big, vel: new THREE.Vector3(Math.cos(a) * s, 0.12, Math.sin(a) * s), floor: hit ? hit.point.y + this.r * (big ? 1.9 : 1) : pos.y, pull: false, pullT: 0, t: 0, ripe: false, spin: Math.random() * 6.28 });
+      this.list.push({ m, pos: pos.clone(), value: worth, big, vel: new THREE.Vector3(Math.cos(a) * s, 0.12, Math.sin(a) * s), floor: hit ? hit.point.y + this.r * (big ? 1.9 : 1) : pos.y, pull: false, pullT: 0, t: 0, ripe: false, ripeAt: 0, spin: Math.random() * 6.28 });
     }
   }
 
@@ -204,8 +204,9 @@ export class XpDrops {
     this.list = [];
   }
 
-  // returns XP collected this frame. ripen (ripen-xp): { time, bonus } a drop left that long on the floor ripens
-  update(dt, target, magnetMul = 1, ripen = null) {
+  // returns XP collected this frame. ripen (ripen-xp): { time, bonus } a drop left that long on the floor ripens, and until
+  // it has it ignores magnetMul (Fridge Magnet), unless `last`: no time left to ripen before the Boss
+  update(dt, target, magnetMul = 1, ripen = null, last = false) {
     let got = 0;
     this.ripeGot = 0;
     const quiet = juice.calm || this.reducedMotion.matches;
@@ -213,7 +214,10 @@ export class XpDrops {
       d.t += dt;
       const p = d.pos;
       const dist = p.distanceTo(target);
-      if (d.pull || dist < MAGNET * magnetMul || this.magnetAll) d.pull = true;
+      // just ripened: a quick swell that settles (Reduce effects: only the glow that fades, run.js), then Fridge Magnet can have it
+      const u = d.ripe ? (d.t - d.ripeAt) / LOOK.num('xp-ripe-pulse-time', 0.5) : 0;
+      const k = (d.k || 1) * (d.ripe && u < 1 && !quiet ? 1 + LOOK.num('xp-ripe-pulse', 0.6) * Math.sin(Math.PI * Math.sqrt(u)) : 1);
+      if (d.pull || dist < MAGNET * (ripen && u < 1 && !last ? 1 : magnetMul) || this.magnetAll) d.pull = true;
       if (d.pull) {
         d.pullT += dt;
         const sp = 0.25 + d.t * 0.4 + (this.magnetAll ? 1 : 0);
@@ -226,22 +230,24 @@ export class XpDrops {
           d.m.position.x += this._to.z * bend; d.m.position.z -= this._to.x * bend;
           d.m.quaternion.setFromUnitVectors(UP, this._to);
           const stretch = LOOK.num('xp-pull-stretch', 0.8) * Math.min(1, d.pullT / 0.08);
-          d.m.scale.set(1 / Math.sqrt(1 + stretch), 1 + stretch, 1 / Math.sqrt(1 + stretch)).multiplyScalar(d.k || 1);
-        } else d.m.scale.setScalar(d.k || 1);
+          d.m.scale.set(1 / Math.sqrt(1 + stretch), 1 + stretch, 1 / Math.sqrt(1 + stretch)).multiplyScalar(k);
+        } else d.m.scale.setScalar(k);
       } else {
         if (this.life && d.t > this.life) { d.done = true; this.scene.remove(d.m); continue; }
         if (ripen && !d.ripe && this.xpLook && d.t >= ripen.time) {   // ripe: worth more, a bit bigger, a riper gold
           d.ripe = true;
+          d.ripeAt = d.t;
           d.value *= 1 + ripen.bonus;
           d.k = (d.k || 1) * LOOK.num('xp-ripe-scale', 1.28);
           d.m.material = this.ripeMat;
+          this.onRipen?.(p);
         }
         // pop out, fall, settle
         d.vel.y -= 1.2 * dt;
         p.addScaledVector(d.vel, dt);
         if (p.y <= d.floor) { p.y = d.floor; d.vel.set(0, 0, 0); }
         if (this.xpLook && !quiet) d.m.rotation.y = d.t * LOOK.num('xp-spin', 2.2) + d.spin;   // the crystal turns slowly while it waits
-        d.m.scale.setScalar((d.k || 1) * (1 + Math.sin(d.t * 5) * 0.08));
+        d.m.scale.setScalar(k * (1 + Math.sin(d.t * 5) * 0.08));
         if (this.wobble && !quiet) d.m.rotation.z = Math.sin(d.t * 3 + d.spin) * LOOK.num('left-dust-wobble', 0.14);
         d.m.position.copy(p);
       }
