@@ -1143,6 +1143,7 @@
   --jungle-litter-a: #4a3524;    --jungle-litter-b: #a5814c;     --jungle-litter-cup: #a87a55;   /* fallen leaves and husks, dark to pale, and the cup fungi (never red: that is the bugs') */
   --jungle-elder: #8fe6d6;       --jungle-elder-heart: #e6a9d8;  --jungle-elder-root: #8f8370;   /* the Elderbell: its light, its heart and arms, its roots' skin */
   --jungle-moon-wanes: 0.35;     --mire-mist-lifts: 0.45;     --shore-stars-pale: 0.8;   /* the night going, in the new world: how much of its moonlight, its mist, its stars has gone by the end of it */
+  --leaving-dark: #02070a;       --jungle-leaving-secs: 3.6 1.5;  --jungle-leaving-far: 1.7;  --jungle-leaving-eye: 0.46 0.27;   /* the way out of a land after its Boss (jungle-leaving.js): the dark round it; s on the river, s over the fall; m of river; the camera behind and over the jelly */
   --elder-root: #8fe6d6;         --elder-root-skin: #5e5347;   /* its root in the lands after the jungle (elder-root.js): its light, its skin */
   --elder-root-mire: 0.8;        --elder-root-shore: 0.6;      --elder-root-coast: 0.5;   /* how bright it is in each: weaker the further it is from home */
   --jungle-river-shoal: #4f9d96; --jungle-river-deep: #0c2a3f;   --jungle-river-foam: #cfe9e4;  --jungle-river-alive: #62f0e0;   /* the river: its shallows, its pools, its foam, and what glows in it when stirred */
@@ -1454,6 +1455,11 @@
   --coast-wrack-much: 1 1 1 1 1;   /* how much there is of each: the wet tideline, the wrack (above it the long wave does not come), the old line, loose stones, the life in the pools (0 none) */
   --coast-wrack-look: 0.85 1 0.7 1;   /* how bright all of it is; how deep its skins are cut; how much what is wet shines; how thick the matted weed lies */
   --coast-wrack-shell: #b8ab9e #8f8078 #a3a1a6 #c6bbb0 #77695f;   --coast-wrack-paper: #a6a7a8 #8f9294;   /* cockles, whelks, razors, limpets, clams; the paper nautilus (greyed: a clean white is the corruption's mother-of-pearl) */
+  --sea-firefly-dim: #5a4408;    --sea-firefly-glow: 1.9;    --shrimp-sand: #a08278;   /* the Sea firefly's gut at rest, and how bright it burns as it fires (its hue is --hostile-firefly); the sand a Mantis shrimp throws up (src/coast-bugs.js) */
+  --sea-puff-size: 1.5;          --sea-puff-mist: #c8d060;   /* a Sea firefly's puff: how big its beads are against a Firefly's lob, and the cloud round them */
+  --devil-height: 0.28;          --devil-width: 0.23;        --devil-warning-opacity: 0.4;   --devil-dust: #a88a70;  --devil-deep: #4a3428;  --devil-pale: #d8b890;   /* the Lacewing's sand devil (m), its circle, and its sand: the dust it kicks up, and its dark and lit sides (src/sand-devils.js) */
+  --grit-size: 0.0075;           --grit-glow: 1.5;           --grit-colors: #ffb300 #ff8a1a #ff6a10;   /* the chips of glass it throws */
+  --snap-size: 0.085;            --snap-pale: #f4ffe0;       --snap-warning-opacity: 0.34;   /* the Mantis shrimp's bubble at its biggest (m), the light at its rim, and the outer circle (src/snap-bubbles.js) */
   --coast-wrack-horn: #3a3029 #54463a;   --coast-wrack-chalk: #b3ab9f #9a9186;   /* egg cases; cuttlebones and bits of coral */
   --coast-wrack-wood: #8d857b #a1978a #6a6158;   --coast-wrack-stone: #3b3e47 #54504f #6d6660 #8d857b #a59c91;   /* driftwood; loose stones, dark to pale */
   --coast-wrack-seed: #2f2a22 #38403a #4b3d31;   --coast-wrack-bog: #1b1815 #2b2520;   --coast-wrack-salt: #7d8391 #989da8;   /* seeds out of the jungle; the bog's drowned wood; plates of the Paleshore's salt */
