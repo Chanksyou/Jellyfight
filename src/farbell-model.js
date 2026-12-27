@@ -7,7 +7,7 @@
 //   ribs 0..1     the hot orange in its ribs and cracks, from the bottom up: the Tell of everything it does
 //   likeness      { size (1: as big as itself; 8: huge), show 0..1, lead (Vector2, m: how far ahead of it its reflection falls) }
 // and what it sets that the body follows:
-//   want { lean -1..1 (back..forward), low 0..1, spread 0..1 (its arms out behind it, wide), gather 0..1 (drawn in, about to go), look (Vector3; null: the jelly), lids 0..1, stun 0..1, pale 0..1, dim 0..1, big (1),
+//   want { lean -1..1 (back..forward), low 0..1, spread 0..1 (its arms out behind it, wide), gather 0..1 (drawn in, about to go), look (Vector3; null: the jelly), lids 0..1, stun 0..1, pale 0..1, dim 0..1, big (1; the fight's `look big` in its first two parts),
 //          rage 0..1 (how near its end it is, 0 at first: more of its cracks open and leak, it breathes faster, crouches lower, leans at the jelly, and its arms twitch more often) }
 //   lash(beat, k) each frame of a stroke, beat 0 left to right, 1 right to left, 2 both; k 0..1 (0: held back, coiled). The blow is at LASH_AT(k): how far round the arms have got
 //   throwing(k)   each frame from the one a Shot leaves on; k 0..1
@@ -444,7 +444,7 @@ function swing(l, h, stiff, slack, z, most, held, floorY, roofY = 1e9) {
 class Great {
   constructor(size) { this.K = 0; this.size = size; this.turn = 0; this.t = 0; this.mid = V(); this.at = V(); this.eye = V(0, 1, 0); this.held = new Float32Array(JOINTS); this.lean = new Spring(1); this.nod = new Spring(); this.side = new Spring(); this.rear = new Spring(); this.lunge = new Spring(); this.sag = new Spring(); this.big = new Spring(); this.gx = new Spring(); this.gy = new Spring(); this.x = V(); this.y = V(); this.z = V(); this.arms = Array.from({ length: GREAT }, (_, i) => chain({ i, wide: over((s) => 0.034 * (1 - s) ** 1.2 + 0.013 * (1 - 0.6 * s)), side: i < 4 ? 1 : i > 4 ? -1 : 0.12, way: i < 4 ? 1 : i > 4 ? -1 : 0, m: i < 4 ? i : i > 4 ? 8 - i : 4, far: 0 })); this.order = Array.from({ length: GREAT }, (_, i) => i); }
   // (m: how big. The smaller it still is, the nearer to what it is a likeness of)
-  target(o) { const s = o.likeness.size; return max(1e-3, o.unit0 * s * mix(1.1, this.size, smooth(1.5, 7, s)) * mix(1, 0.62, o.now.pale) * o.now.big); }
+  target(o) { const s = o.likeness.size; return max(1e-3, o.unit0 * s * mix(1.1, this.size, smooth(1.5, 7, s)) * mix(1, 0.62, o.now.pale) * min(1, o.now.big)); }      // (it is as great whether the one that stands on the floor is `big` or not)
   begin(o) { this.K = this.target(o); this.big.set(this.K); this.turn = this.toward(o); for (const s of [this.nod, this.side, this.rear, this.lunge, this.sag, this.gx, this.gy]) s.set(0); this.lie(o); for (const l of this.arms) { this.pose(o, l); starts(l); } }
   // which way its face is turned: between whoever looks and the jelly, which are mostly the same way
   toward(o) { const J = o.jelly, a = atan2(this.eye.x - o.here.x, this.eye.z - o.here.z), b = atan2(J.x - o.here.x, J.z - o.here.z); return a + clamp(wrap(b - a), -0.6, 0.6); }
@@ -598,7 +598,7 @@ export class Soldier {
     if (sp > 0) for (let j = 1; j < JOINTS; j++) { const s = j / last, a = this.turn + l.side * (1.45 + 0.36 * l.m + 0.30 * s - 0.9 * smooth(0.6, 1, s)), r = (0.26 + 0.92 * s) * S; _t.set(this.mid.x + sin(a) * r, H.y + (0.74 * sin(PI * min(1, s * 0.80)) - 0.10 * l.m * s) * S, this.mid.z + cos(a) * r); G[j].lerp(_t, sp * (1 - la)); }
     // and round, all of them at once, low over the sand. Until it lets go they are wound up on the side they come from, high and curled over
     if (la > 0) {
-      const both = stroke.beat === 2, side = both ? l.side : stroke.beat ? -1 : 1, order = both ? l.m / 3 : (l.side > 0 ? l.m : 3 + (2 - min(2, l.m))) / 5, far = REACH * n.big * mix(0.5, 1, smooth(0, 0.22, stroke.k)) * (1 - 0.3 * smooth(0.9, 1, stroke.k)) * (1 - 0.07 * order), coil = 1 - smooth(0, 0.16, stroke.k);
+      const both = stroke.beat === 2, side = both ? l.side : stroke.beat ? -1 : 1, order = both ? l.m / 3 : (l.side > 0 ? l.m : 3 + (2 - min(2, l.m))) / 5, far = REACH * mix(0.5, 1, smooth(0, 0.22, stroke.k)) * (1 - 0.3 * smooth(0.9, 1, stroke.k)) * (1 - 0.07 * order), coil = 1 - smooth(0, 0.16, stroke.k);
       // where the last beat left it is not always where this one starts: it is flung there round behind its back
       const end = LASH_AT(clamp(stroke.k * 1.24 - 0.14 * order - 0.10)), arc = -side * HALF_ROUND * (both ? min(end, 0.12) : end); if (l.beat !== stroke.beat) { l.beat = stroke.beat; let d = la > 0.3 ? wrap(l.arc - arc) : 0; if (abs(d) > 1 && cos(arc + d / 2) > 0) d -= sign(d) * TAU; l.skew = d; } l.arc = arc + l.skew;
       for (let j = 1; j < JOINTS; j++) {
