@@ -36,7 +36,7 @@ import { DriedOut } from './dried-out.js';
 import { Sunrise } from './sunrise.js';
 import { ConcertDressing } from './concert-dressing.js';
 import { SONGS } from './music.js';
-import { TRACKS, recordingOf, nextSixteenthDelay } from './song-track.js';
+import { TRACKS, recordingOf, nextSixteenthDelay, fetchTrack } from './song-track.js';
 import { recordLook, trackedLook, hasGift, addFeats, unlockedAwards, opened, nextAward, needText, needShort, requirement, feats, addPearls, bank, pearlsFor, PEARLS } from './cosmetics.js';
 import { discover, isFound, found } from './collection.js';
 import { OPTIONS, PRINTS, drawScale } from './character.js';
@@ -2771,6 +2771,7 @@ export class Run {
     this.fade.style.background = this.stage.boss.fade || this.fadeLook;   // (the jungle's Boss drags you down into the dark)
     bus.emit('moment', 'boss');
     const B = this.stage.boss;
+    if (TRACKS[B.track]) fetchTrack(TRACKS[B.track]).catch(() => {});   // (Dev tools come straight here, before the act's bed has asked for it: main.js bossLoop)
     if (this.duration && !B.silent) this.hud.toast(`Time's up! ${B.name} is coming…`, 2400, 'clock');
     if (B.sleeps || B.carried) { this.elites.lull(); this.hud.setElite(null); this.tpc.fight = B.view || null; }   // (a ride you see)
     if (B.sleeps) this.enemies.lull(B.sleeps);   // everything falls asleep where it is, and lies there as you go by

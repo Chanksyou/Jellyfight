@@ -276,7 +276,7 @@ story('treasures/crumb-on-kill-level', {
 const SAYS = {
   prism: (m) => m.splashShots.some((S) => S.min === 0 && S.count === 3 && S.dmg === 0.3),
   rainbow: (m) => m.randomStatus?.statuses.join(' ') === 'burning chilled stunned' && m.randomStatus.time === 1.5,
-  luckySparkle: (m) => m.hits.splash.crit?.chance === 0.15 && m.hits.splash.crit.mult === 3,
+  luckySparkle: (m) => m.hits.splash.crit?.chance === 0.15 && m.hits.splash.crit.mult === 2,
   confettiPop: (m) => m.killsOf.some((K) => K.by === 'splash' && K.effects[0].kind === 'splash' && K.effects[0].dmg === 0.5),
   midasTouch: (m) => m.gild?.chance === 0.05 && m.gild.time === 3 && m.gild.bombs === 5,
   discoBomb: (m) => m.timed.some((T) => T.every === 4 && T.effects[0].kind === 'next-attack' && T.effects[0].width === 3),

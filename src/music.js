@@ -15,7 +15,7 @@
 //   machinery   "Domestic Machinery", the Vacuum, after deadmau5's "HR 8938 Cephei" with a dubby
 //               twist: F minor, 4/4 at 128 BPM, pumping supersaw chords, a wobbling reese bass,
 //               risers, and a supersaw lead once the fight gets desperate.
-//   stillclaw   "Slack Water", the Stillclaw: D and the note against it, 72 BPM. A heart that beats once in a long bar, a
+//   stillclaw   "Slack Water", the Stillclaw, only till its recording has loaded: D and the note against it, 72 BPM. A heart that beats once in a long bar, a
 //               bowed groan, dry salt; then more of each, and stabbing strings, until it has no silence left in it.
 //
 // Intensity (0..1) is set by the game (run.js musicState: bugs close by, elites, how late the

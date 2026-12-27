@@ -265,7 +265,7 @@ export class Tide {
   block() {
     const { y } = this, ph = IS_TOUCH ? '-phone' : '', look = (n, d) => LOOK.num('farbell-camera-' + n, d), { x, z } = this.toDawn;
     return {
-      name: 'The Farbell', kind: 'farbell', brain: Farbell, line: 'It was the first to be sent.', coast: this.coast, tide: this,
+      name: 'The Farbell', kind: 'farbell', brain: Farbell, line: 'It was the first to be sent.', track: 'music-farbell', coast: this.coast, tide: this,
       arenaMin: [-ARENA, y, -ARENA], arenaMax: [ARENA, y + 2.5, ARENA], walls: [], playerStart: [-x * START, y + 0.01, -z * START], look: [x * 5, z * 5],
       view: { distance: look('distance' + ph, 1.5), pitch: look('tilt', 0.13), ahead: look('ahead', 1.2), wide: look('wide', 10), rise: look('rise', 0.5), blur: look('blur', 0.25), over: true },
       silent: true, pullSecs: this.long + 0.1, pull: (P, t, dt, player) => this.carry(P, t, dt, player), carried: () => this.there,

@@ -318,20 +318,20 @@ story('content/levelup-and-elite-tuning', {
     };
     const expected = {
       xp: { base: 4, growth: 1.35, steadyFrom: 7, step: 30, first: 3 }, rarities: { common: 65, rare: 25, epic: 10 },
-      cards: { health: [3, 5, 7], fireRate: [12, 18, 24], regen: [0.12, 0.18, 0.24], dodge: [10, 13, 16], bubbleSize: [15, 20, 25] },
+      cards: { health: [3, 5, 7], fireRate: [12, 18, 24], regen: [0.12, 0.18, 0.24], dodge: [8.5, 11, 13.6], bubbleSize: [15, 20, 25] },
       bubbles: 0, bubbleSize: 0, pace: { recover: 1, tempo: 1.4 }, aggro: [1.1, 0.9, 1.4, 1.2, 1.25], mug: [7, 5, 3], soap: [1, 2, 3, 5],
     };
     return ok(JSON.stringify(actual) === JSON.stringify(expected), { actual });
   },
 });
 story('progression/card-tiers', {
-  about: 'Level-up cards give their tier\'s amount (Dodge at 0%: 10 / 13 / 16%); Attacks and Attack size are no longer offered.',
+  about: 'Level-up cards give their tier\'s amount (Dodge at 0%: 8.5 / 11 / 13.6%); Attacks and Attack size are no longer offered.',
   setup() {},
   play() {
     const seen = {};
     for (let i = 0; i < 3000; i++) for (const c of rollCards({ bubbles: 1 }, 3)) (seen[c.stat] ||= new Set()).add(`${c.rarity.id}:${c.amount}`);
     const bubbles = [...(seen.bubbles || []), ...(seen.bubbleSize || [])], dodge = [...(seen.dodge || [])].sort();
-    return ok(bubbles.length === 0 && dodge.join() === 'common:10,epic:16,rare:13', { bubbles, dodge });
+    return ok(bubbles.length === 0 && dodge.join() === 'common:8.5,epic:13.6,rare:11', { bubbles, dodge });
   },
 });
 story('progression/attack-damage-card-scales-per-jelly', {
@@ -511,7 +511,7 @@ story('progression/dodge', {
   },
 });
 story('progression/dodge-diminishes', {
-  about: 'Dodge level-ups have diminishing returns: each pick closes the same share of the gap to the 60% cap (Common +10% at 0 Dodge, +5% at 30), so twelve picks in a row each still add some Dodge and never reach 60. Dodge from treasures (Odd Sock) counts toward the gap, and once treasures alone reach 60 the card is no longer offered.',
+  about: 'Dodge level-ups have diminishing returns: each pick closes the same share of the gap to the 60% cap (Common +8.5% at 0 Dodge, +4.3% at 30), so twelve picks in a row each still add some Dodge and never reach 60. Dodge from treasures (Odd Sock) counts toward the gap, and once treasures alone reach 60 the card is no longer offered.',
   setup() { fresh({ elites: false, lash: false, levels: true }); tp(3.2, 0.05, 3.0, 0); },
   play() {
     const { run, menus } = G();
@@ -531,11 +531,11 @@ story('progression/dodge-diminishes', {
     const gains = picks.map((p) => p.gain), top = run.S.dodge;
     const shrinking = gains.every((g, i) => g > 0 && (i === 0 || g < gains[i - 1]));
     const reads = picks.every((p) => p.text === `+${p.gain}% Dodge`);
-    run.stats.dodge = 0; give('sock');   // 15% from the Odd Sock, which lifts the cap to 80: the first card gives 10 x 65/80 = 8.1
+    run.stats.dodge = 0; give('sock');   // 13% from the Odd Sock, which lifts the cap to 80: the first card gives 8.5 x 67/80 = 7.1
     const sock = pick();
     menus.close();
     const atCap = rollCards(run.stats, 3, 0, 0, { ...run.S, dodge: run.S.dodgeCap }).length;   // treasures alone at the (Sock's 80) cap: no Dodge card at all
-    return ok(gains[0] === 10 && picks[0].text === '+10% Dodge' && shrinking && reads && top < 60 && sock.gain === 8.1 && atCap === 0, { gains, top: +top.toFixed(1), sock, atCap });
+    return ok(gains[0] === 8.5 && picks[0].text === '+8.5% Dodge' && shrinking && reads && top < 60 && sock.gain === 7.1 && atCap === 0, { gains, top: +top.toFixed(1), sock, atCap });
   },
 });
 story('progression/level-curve', {

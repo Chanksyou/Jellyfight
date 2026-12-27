@@ -27,6 +27,11 @@ export const TRACKS = {
   'boss-vacuum': { url: './assets/audio/boss-vacuum.mp3', bpm: 112, offset: 0, bars: 12, quiet: [], kit: null, volume: 0.6, root: null },
   'boss-clog': { url: './assets/audio/boss-clog.mp3', bpm: 112, offset: 0, bars: 12, quiet: [], kit: null, volume: 0.6, root: null },
   'boss-shark': { url: './assets/audio/boss-shark.mp3', bpm: 124, offset: 0, bars: 12, quiet: [], kit: null, volume: 0.6, root: null },
+  // the new world's Bosses (Soundza, AI-generated). Each file has 0.2 s of the loop's end before it and 0.2 s of its start after it, so the little silence some browsers leave at an MP3's start never falls in the loop
+  'music-tanglecrown': { url: './assets/audio/music-tanglecrown.mp3', bpm: 124, offset: 0.2, bars: 32, quiet: [], kit: null, volume: 0.6, root: null },
+  'music-underbell': { url: './assets/audio/music-underbell.mp3', bpm: 102, offset: 0.2, bars: 28, quiet: [], kit: null, volume: 0.6, root: null },
+  'music-stillclaw': { url: './assets/audio/music-stillclaw.mp3', bpm: 110, offset: 0.2, bars: 24, quiet: [], kit: null, volume: 0.6, root: null },
+  'music-farbell': { url: './assets/audio/music-farbell.mp3', bpm: 128, offset: 0.2, bars: 32, quiet: [], kit: null, volume: 0.6, root: null },
   encore: { url: './assets/audio/encore-around-the-world.mp3', bpm: 128, offset: 0.052, bars: 159, start: 64, quiet: [75, 76, 77, 78, 79], drop: [32, 33, 34, 35, 36, 37, 38, 39], root: 40, muffles: true, seeks: { reboot: 75, last: 44 }, volume: 0.45 },
 };
 

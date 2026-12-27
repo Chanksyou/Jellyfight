@@ -91,7 +91,7 @@ jelly "wind" name="Wind Jelly" icon="🌬️" unlock-elites=9 about="Gusts pierc
 jelly "glitter" name="Glitter Jelly" icon="✨" unlock-elites=6 about="Glitter bombs splash bugs within 12 cm for 40% of Attack damage." attack="glitter" hit=1.3 adorn="sparkle" area=#true aura="glitter" {
     stat luck 15
     stat bubble-size 1.5
-    stat dodge 10
+    stat dodge 8.5
     stat bubble-damage 7
     stat fire-rate 1.5
 }
@@ -110,12 +110,12 @@ jelly "summoner" name="Summoner Jelly" icon="📡" unlock-elites=9 start-treasur
     stat move-speed 0.9
 }
 
-// Prism: the Light Beam at full Fire rate, landing at once (no flight). hit=1 lands it at 10.8 damage a second on one
-// bug up close: 12 x 1 x 0.75/s = 9 from hits, x 1.2 for its 10% Crit chance at 3x; at the end of its Range it is
-// 10% harder, 11.9 a second, inside the 9-12 budget either way (docs/jelly-types/types/prism.md). The refraction rays
+// Prism: the Light Beam at full Fire rate, landing at once (no flight). hit=1 lands it at 9.9 damage a second on one
+// bug up close: 12 x 1 x 0.75/s = 9 from hits, x 1.1 for its 10% Crit chance at 2x; at the end of its Range it is
+// 10% harder, 10.9 a second, inside the 9-12 budget either way (docs/jelly-types/types/prism.md). The refraction rays
 // (2 at 45% of the hit to bugs behind, on a Crit only) and the splash are for groups and aren't counted
 jelly "prism" name="Prism Jelly" icon="🔷" unlock-elites=12 about="Fires a highly concentrated beam of light at bugs.  +10% Crit chance.  Crits split into 2 rays that each hit a bug behind for 45% of the hit." attack="prism" hit=1 adorn="facets" aura="rays" {
-    crit chance=0.1 mult=3 by="all"
+    crit chance=0.1 mult=2 by="all"
     stat bubble-damage 12
     stat fire-rate 0.75
     stat range 0.39
