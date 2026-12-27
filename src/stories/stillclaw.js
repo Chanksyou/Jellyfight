@@ -93,7 +93,8 @@ scStory('the-offer', 'The Offer marks the whole floor but a circle between its c
 
 scStory('throws-everything-once', 'At a tenth of its Health, once, it tears up five pieces and throws them one after another, then lies spent. No one blow can end it before that.', () => {
   const B = stillFight({ part: 3 }); stillHold(B, 0.7); B.goOn(); B.damage(B.maxHp * 2); const hp = B.hp; let thrown = 0, times = 0, was = '', spent = 0, marks = new Set(); step(60 * 40, () => { if (B.state !== was) { was = B.state; if (was === 'throwing') times++; } if (B.state === 'throwing') { for (const w of B.warn) marks.add(w); thrown = marks.size; if (B.open) spent += 1 / 60; } return times && B.state !== 'throwing' && B.st > 0.2; }); step(60 * 5);
-  const more = times; B.damage(99); return ok(hp >= 1 && thrown === SK().throwing.count && more === 1 && spent > 2 && B.dead, { hp, thrown, times: more, spent: r3(spent), dead: B.dead });
+  const more = times; step(60 * 20, () => !B.immune); B.damage(99);      // (nothing hurts it while it is away in a leap)
+  return ok(hp >= 1 && thrown === SK().throwing.count && more === 1 && spent > 2 && B.dead, { hp, thrown, times: more, spent: r3(spent), dead: B.dead });
 });
 
 scStory('swarm-in-shells', 'At 75, 45 and 20% of its Health eight bugs climb in over the edge from all sides, each in a shell of salt: the first hit breaks the shell and does nothing else, the next one hurts.', () => {
