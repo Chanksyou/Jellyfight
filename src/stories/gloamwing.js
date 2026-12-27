@@ -5,7 +5,7 @@ import { PLAYER } from '../events.js';
 import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx.js';
 import { CONTENT } from '../content.js';
 import { FLAKE, PUFF } from '../spray.js';
-import { builds, flung, reach, EVERY_ATTACK, G, checkAttack, fresh, gloam, gloamSpot, ok, record, shownWarnings, startGloam, step, story, tp, noChests, hurtCues } from './kit.js';
+import { builds, flung, reach, EVERY_ATTACK, G, checkAttack, fresh, gloam, gloamSpot, ok, record, shownWarnings, startGloam, step, story, tp, noChests, hurtCues, stayNight } from './kit.js';
 
 const SK = () => CONTENT.elites.gloamwing.skills;
 const hits = (log) => log.filter((d) => d.source === 'gloamwing' && d.targetId === PLAYER);
@@ -130,7 +130,7 @@ gwStory('well-it-never-does-the-same-thing-twice', 'Well again, it flies about i
   // 150 s of it, and on (to 450 s) until it has shown enough: it rolls what comes next, so now and then that takes longer
   const enough = () => new Set(did.filter((d) => d !== 'greet')).size >= 5;
   for (let k = 0; k < 60 * 150 || k < 60 * 450 && !enough(); k++) {
-    step(1); const m = B.move; if (m !== was && !['wander', 'home', 'alight'].includes(m)) did.push(m); was = m;
+    stayNight(); step(1); const m = B.move; if (m !== was && !['wander', 'home', 'alight'].includes(m)) did.push(m); was = m;
     if (Math.hypot(B.x, B.z) > 1.15) out++; const c = B.model.chest; if (!Number.isFinite(c.x + c.y + c.z) || c.y < J.land.at(c.x, c.z) + 0.015) broken++;
   }
   const acts = did.filter((d) => d !== 'greet'); acts.forEach((d, i) => { if (acts.slice(Math.max(0, i - 2), i).includes(d)) bad.push('again: ' + d); });
