@@ -2058,6 +2058,14 @@
   --death-land-shimmer: 0.05;     /* heat haze where the title screen has caustics */
   --death-land-cracks: 0.75;      /* how dark the cracks in the mud are */
   --death-land-horizon: 0.5;      /* where the land meets the sky (0 bottom, 1 top) */
+  /* behind the new world's death screen (the same two files): the night and water take the --place-* colours of the land it was in */
+  --death-wild-still: 1;          /* 1: still water (0 would be the title's) */
+  --death-wild-horizon: 0.52;
+  --death-wild-bell: #6fe8d2;     /* the Elderbell's light, far off... */
+  --death-wild-bell-at: 0.13 0.2 0.15;   /* ...how far across (0-1), above the horizon, and how big (screen heights)... */
+  --death-wild-bell-at-short: 0.058 0.22 0.105;   /* ...and in the margin a phone on its side has left of the panel */
+  --death-wild-husk: #7f9296;     /* the ash its colours go to... */
+  --death-wild-ash: 0.16;         /* ...and how much that shows by itself in the dark */
   --death-husk: #d8b98c;          /* what the jelly's colours fade to as it dries */
   --death-husk-mix: 0.75;
   --death-dry-time: 0.8;          /* s it takes to slump, splay out and dry (the end screen's numbers start after it) */
@@ -2936,6 +2944,7 @@ body.calm #g-over *, body.calm #g-over { animation: none !important; transition:
 /* Evolution portrait: the selected jelly stays clear between the heading and skip control. */
 /* the death screen: a lighter veil, darker behind the words, so the dried land shows round them */
 .dried-out .jf-modal { background: radial-gradient(ellipse 70% 75% at 50% 45%, rgba(18, 10, 6, .6), rgba(18, 10, 6, .15)); }
+.light-out .jf-modal { background: radial-gradient(ellipse 70% 75% at 50% 45%, rgba(2, 8, 12, .5), rgba(2, 8, 12, .08)); }
 .jf-modal.jf-evolution { background: transparent; display: flex; flex-direction: column; justify-content: space-between; padding: max(18px, env(safe-area-inset-top)) 20px max(18px, env(safe-area-inset-bottom)); box-sizing: border-box; }
 .jf-evolution-heading p { margin: 0 0 5px; text-transform: uppercase; letter-spacing: .2em; color: #a3f5d5; font-size: 12px; }
 .jf-evolution-footer { max-width: 620px; }

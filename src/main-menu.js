@@ -6,7 +6,9 @@ import { isNewPlayer } from './first-run.js';
 
 // One unlit screen quad: drifting light and caustics, with no textures or new lights.
 // (look: the look.css prefix of its colours; one with a --<look>-cracks above 0 is dry land instead,
-// a cracked floor under the light: the death screen's, dried-out.js)
+// a cracked floor under the light: the death screen's, dried-out.js; one with a --<look>-still above 0 is
+// the new world's: a land's own night over still black water, with the Elderbell's light far off across it.
+// All in one shader, so the first death builds nothing)
 export class UnderwaterBackdrop {
   constructor(scene, camera, look = 'menu-water') {
     this.scene = scene;
@@ -27,13 +29,45 @@ export class UnderwaterBackdrop {
         shimmer: { value: LOOK.num(`${look}-shimmer`, 0.16) },
         cracks: { value: LOOK.num(`${look}-cracks`, 0) },
         horizon: { value: LOOK.num(`${look}-horizon`, 0.45) },
+        still: { value: LOOK.num(`${look}-still`, 0) },
+        far: { value: new THREE.Color(LOOK.color(`${look}-far`, '#000000')) },
+        bell: { value: new THREE.Color(LOOK.color(`${look}-bell`, '#000000')) },
+        bellAt: { value: new THREE.Vector3(0.13, 0.2, 0.15) },   // (dried-out.js)
       },
       vertexShader: `varying vec2 uvWater;
         void main() { uvWater = uv; gl_Position = vec4(position.xy, 1.0, 1.0); }`,
       fragmentShader: `varying vec2 uvWater;
-        uniform float time, aspect, rayStrength, shimmer, cracks, horizon;
-        uniform vec3 deep, shallow, glow, ground, studio, studioDeep;
+        uniform float time, aspect, rayStrength, shimmer, cracks, horizon, still;
+        uniform vec3 deep, shallow, glow, ground, studio, studioDeep, far, bell, bellAt;
         float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float wave(float x) { return sin(x) * 0.5 + sin(x * 2.3 + 1.7) * 0.3 + sin(x * 5.1 + 0.4) * 0.2; }
+        // the night above the water: x across in screen heights, up from the horizon
+        vec3 night(float x, float up) {
+          vec3 c = mix(shallow, deep, smoothstep(0.0, 0.42, up));
+          float breath = 0.85 + 0.15 * sin(time * 0.8);
+          vec2 b = vec2(x - max(bellAt.x * aspect, bellAt.z * 1.08), up - bellAt.y) / bellAt.z;
+          c += bell * exp(-length(b * vec2(1.0, 0.9)) * 1.25) * 0.42 * breath;                       // its light in the mist
+          float dome = 1.0 - smoothstep(0.93, 1.0, length(b * vec2(1.0, 1.12))), hem = smoothstep(-0.02, 0.05, b.y + 0.05 * cos(b.x * 14.0));
+          c += bell * dome * hem * (0.10 + 0.34 * pow(clamp(length(b), 0.0, 1.0), 3.0)) * breath;     // the bell, brightest at its rim
+          float arms = pow(max(0.0, 0.5 + 0.5 * cos((b.x + 0.07 * sin(b.y * 4.0 + time * 0.5)) * 19.0)), 9.0);
+          c += bell * arms * (1.0 - smoothstep(0.55, 0.8, abs(b.x))) * smoothstep(-1.7, 0.0, b.y) * step(b.y, 0.02) * 0.16 * breath;   // and what hangs from it
+          float hills = 0.035 + 0.022 * wave(x * 3.1) + 0.010 * wave(x * 17.0 + 2.0);
+          c = mix(far, c, smoothstep(-0.004, 0.006, up - hills));
+          float mist = exp(-up * 16.0) * (0.55 + 0.45 * wave(x * 2.6 + time * 0.05));
+          return mix(c, shallow * 1.25 + bell * 0.03, clamp(mist, 0.0, 0.8));
+        }
+        vec3 deadWater(vec2 uv) {
+          float x = uv.x * aspect, up = uv.y - horizon;
+          if (up > 0.0) return night(x, up);
+          float down = -up, near = smoothstep(0.0, horizon, down);
+          // rings going out from where the jelly fell
+          vec2 r = (uv - studio.xy) * vec2(aspect, 1.9);
+          float far0 = length(r), ring = sin(far0 * 62.0 - time * 1.5) * exp(-far0 * 5.0);
+          float ripple = (wave(down * 95.0 / (0.25 + down) + x * 1.5 + time * 0.3) * 0.006 + ring * 0.012) * (0.3 + near);
+          vec3 c = night(x + ripple * 1.6, down * 0.9 + ripple) * mix(0.78, 0.5, near);
+          c = mix(c, ground, 0.55 * near) + glow * max(0.0, ring) * 0.10;
+          return c + shallow * exp(-down * 60.0) * 0.35;
+        }
         void main() {
           vec2 uv = uvWater;
           vec2 p = vec2(uv.x * aspect, uv.y);
@@ -74,6 +108,7 @@ export class UnderwaterBackdrop {
             land *= 1.0 - crack * cracks * smoothstep(0.0, 0.06, below);
             color = mix(color, land, smoothstep(0.0, 0.012, below));
           }
+          if (still > 0.0) color = deadWater(uv) + glow * mote * 0.12;
           color *= 0.76 + 0.24 * pow(max(0.0, 1.0 - length(uv - 0.5)), 0.5);
           if (studio.z > 0.0) {
             vec2 q = (uv - studio.xy) * vec2(aspect, 1.0);
