@@ -45,6 +45,7 @@ import './stories/runtime-efficiency.js';
 import './stories/warm.js';
 import './stories/treasures.js';
 import './stories/combos.js';
+import './stories/cant-be-hurt.js';
 import './stories/unique-treasures.js';
 import './stories/luck.js';
 import './stories/spin.js';

@@ -62,7 +62,7 @@ The text states what the code does: never change a number to fit a sentence, and
     - Slowing reads `N% slower`. A bug that can't move is `Stunned`, `Frozen` or `Trapped`, whichever the code applies: not "held", "pinned" or "stuck".
     - Statuses as verbs or adjectives: `Burns` / `Burning`, `Chills` / `Chilled`, `Stuns` / `Stunned`, `Poisons` / `Poisoned`, `Frozen`, `Trapped`, `Marks` / `Marked`, `Signalled`, `Bleed`.
     - XP comes as `XP droplets`, never "gems" or "drips".
-    - `You can't be hurt for 1 s.` · `You take 25% more damage.` · `You take 1 less damage a hit.`
+    - `You can't be hurt for 1 s.` (hits and damage over time alike) · `You take 25% more damage.` · `You take 1 less damage a hit.`
     - Each jelly type's attack has one noun: bubble (Normal), Fire shot, Lightning shot and its arcs, Ice shard, Poison blob and its burst, Gust, Glitter bomb and its splash, Signal, lash and its sting (Tentacle). `attack` covers them all in a Treasure.
     - Capitalise stats and statuses: Health, max Health, Health regen, Shield, Attack damage, Fire rate, Move speed, Jump height, Range, Attack size, Attacks, Dodge, Luck, Crit, Crit chance, Level, XP, Treasure, Elite, Boss, Stun, Burn, Chill, Frozen, Poison, Bleed, Mark, Trap, Signal, Gust, Blast, Shot, Warning.
 11. **Cut filler.** No flavour lead-ins ("Glass cannon:", "Slippery:"), no "this run" (everything lasts the run), no "from everything", "nonstop", "continuously", and no inner limits that rarely matter ("up to 5 times a second").
