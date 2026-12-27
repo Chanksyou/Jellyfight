@@ -64,7 +64,8 @@ export class Leaving {
   }
 
   step(dt) {
-    this.moves = dt > 0; dt = this.pace(dt); this.t += dt; this.put(dt); this.sees(dt);
+    this.moves = dt > 0; if (!dt) return this.on; if (!this.dark) dt = this.pace(dt);      // (the dark comes at its own pace: hurried, play would show through it)
+    this.t += dt; this.put(dt); this.sees(dt);
     if (this.jungle.land.water(this.player.position.x, this.player.position.z) > 0.002 && (this.wet = (this.wet || 0) - dt) <= 0) { this.wet = 0.12; this.jungle.ripples.push(this.player.position.x, this.player.position.z, 0.03, 0.6); }
     const long = this.ride + OVER; if (!this.dark && this.t >= long - DARK) { this.dark = true; this.goesDark(); }
     if (this.t >= long + 0.1) this.on = this.moves = false;

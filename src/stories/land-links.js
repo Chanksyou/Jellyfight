@@ -1,6 +1,6 @@
 // Stories: what the new world's lands have in common: the Elderbell's root through those after the jungle (src/elder-root.js), and each one's own sign that the night is
 // going, in place of the hour (`signs` on its stage; run.js). Shared helpers are in ./kit.js; src/stories.js imports this file in order.
-import { G, V, fresh, ok, step, story } from './kit.js';
+import { G, V, fresh, ok, step, story, stub } from './kit.js';
 import { bus } from '../events.js';
 import { ElderRoot } from '../elder-root.js';
 import { BEAT, FAST } from '../jungle-elder.js';
@@ -8,6 +8,7 @@ import { LOOK } from '../look.js';
 import { HALF, PLAY, makeLand } from '../jungle-land.js';
 import { Leaving } from '../jungle-leaving.js';
 import { juice } from '../juice.js';
+import { EVOLUTIONS } from '../stats.js';
 
 const r2 = (v) => +v.toFixed(2), land = () => G().APT.jungle;
 const rootOf = () => { const M = land(); return M.elder || M.parts.map((p) => p.elder || p).find((p) => p instanceof ElderRoot); };
@@ -85,6 +86,18 @@ story('land-links/the-jelly-leaves-the-jungle-by-its-river', {
       step(10); return { secs, far, up, low, fell: y0 - P.y, dark: T.dark, over: T.over, cut: run.boss.cut };
     }, a = play(false), b = play(true);
     return ok(way.fall && a.secs > 3 && a.secs < 6 && b.secs < a.secs / 1.5 && [a, b].every((q) => q.dark === 1 && q.over === 1 && !q.cut && q.fell > 0.3 && q.low > 0.03) && a.far < 0.06 && a.up < 0.01 && Math.abs(P.y - way.fall.foot) < 0.05, { a: { ...a, cut: !!a.cut }, b: { ...b, cut: !!b.cut } });
+  },
+});
+
+story('land-links/leaving-waits-for-the-menu-and-shows-no-play', {
+  about: 'With the pause menu open the way out stands still, and a press there does not hurry it. Hurried, the screen still has over half a second to go dark in before play could show. An evolution picked in the dark is seen: the dark lifts for it and comes back.',
+  jungle: true,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { run } = G(), way = land().stage.leaving, T = leave(way); step(30); const t = way.t; const cover = document.getElementById('g-over'); cover.hidden = false; step(20); const held = way.t === t && !way.moves; cover.hidden = true;
+    way.hurried = true; step(600, () => T.dark); let n = 0; while (!T.over && n++ < 200) step(1);
+    const F = run.fade.style; let seen = ''; run.phase = 'metamorph'; F.opacity = 1; stub(run.evolutionReveal, 'begin', (e, b, then) => { seen = F.opacity; then(); }); run.evolve(EVOLUTIONS[0], () => {}); const back = F.opacity; F.opacity = 0;
+    return ok(held && n >= 30 && seen === '0' && back === '1', { held, n, seen, back });
   },
 });
 

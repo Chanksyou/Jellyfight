@@ -2880,7 +2880,7 @@ export class Run {
     if ((this.ui.open && !this.ui.closing) || this.pendingLevels > 0) { this.later(() => this.leavesLand(way, on), 250); return; }
     const F = this.fade, B = this.boss, dark = () => { F.style.background = LOOK.color('leaving-dark', '#02070a'); F.style.opacity = 1; };
     dark();
-    this.later(() => { this.tpc.fight = null; B.over = on; B.cut = way.begin(this.player, dark); this.later(() => { F.style.opacity = 0; }, 150); }, 600);
+    this.later(() => { if (this.phase !== 'boss') { F.style.opacity = 0; return; } this.tpc.fight = null; B.over = on; B.cut = way.begin(this.player, dark); this.later(() => { F.style.opacity = 0; }, 150); }, 600);
   }
   // a new world's Boss's XP, once its ending is over
   bossXp() { if (this.stage.test && this.bossWon && this.boss) this.xpDrops.drop(this.boss.center(), 1, 30); this.sweepXp(); }
@@ -2953,7 +2953,9 @@ export class Run {
     this.evolved.push(evo.id);
     this.found('evolutions', evo.id, evo.name);
     this.health = this.S.health;
-    this.evolutionReveal.begin(evo, before, then);
+    const F = this.fade, dark = this.phase === 'metamorph' && F.style.opacity === '1';   // (picked in the dark after a land's way out: it lifts for this, and comes back)
+    if (dark) F.style.opacity = 0;
+    this.evolutionReveal.begin(evo, before, dark ? () => { F.style.opacity = 1; then?.(); } : then);
   }
 
   // A delayed step (real time, ms) that only happens if this run is still the one being played:

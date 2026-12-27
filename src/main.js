@@ -1285,7 +1285,7 @@ function stepBossCut(dt) {
     return false;
   }
   input.consumeMouse();
-  if (!overlay.hidden || run.paused || state.mode !== 'play' || menuOpen()) return true;   // (menuOpen: the turn-your-phone cover and the count after a pause too)
+  if (!overlay.hidden || run.paused || state.mode !== 'play' || menuOpen()) { C.step?.(0); return true; }   // (menuOpen: the turn-your-phone cover and the count after a pause too; a step of 0: it waits, and a press on the menu is not one to hurry it)
   juice.update(dt);
   if (C.step) { if (!C.step(dt)) B.cut = null; }     // (a way out of the land after it, which plays itself: run.js leavesLand)
   else B.update(dt, player);
