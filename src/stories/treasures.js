@@ -356,6 +356,27 @@ story('treasures/landing-shockwave', {
   setup() { setupFight({ bubbles: false, lash: false }); give('cottonBall'); roachAt(0.06, 0); },
   play() { const log = record('damage_taken'); G().input.jumpQueued = true; step(120); return ok(dmgBy(log, 'shockwave').length > 0, { hits: dmgBy(log, 'shockwave').length }); },
 });
+story('treasures/landing-shockwave-ground-only', {
+  about: 'Cotton Ball\'s shockwave hits bugs on the ground, never one in the air: a Cockroach, one climbing, a landed Ladybug and a perched Dragonfly are hit; a Mosquito, a flying Ladybug, a flying Dragonfly, a Spotted lanternfly mid-leap a Cockroach thrown up, a Cicada bursting out and a falling Horsehair worm are not. Walking bugs always count as on the ground.',
+  setup() { setupFight({ bubbles: false, lash: false }); give('cottonBall'); },
+  play() {
+    const { run, enemies, player } = G(), P = player.position, Q = run.mods.landingShockwave, log = record('damage_taken');
+    const put = (type, up, set = {}) => Object.assign(spawn(type, V(P.x + 0.08, P.y + up, P.z), { still: true, hp: 9999 }), set);
+    const bugs = {
+      roach: put('roach', 0), landed: put('ladybug', 0.035, { state: 'aim', flyK: 0 }), perched: put('dragonfly', 0.045, { perched: true }), climbing: put('roach', 0.05, { climb: { up: true } }),
+      mosquito: put('mosquito', 0.05), ladybug: put('ladybug', 0.1), dragonfly: put('dragonfly', 0.045), leaping: put('lanternfly', 0.1, { airborne: true }), thrown: put('roach', 0.06), thread: put('spider', 0.05, { climb: { drop: true } }),
+      burst: put('cicada', 0, { state: 'dazed', burrowLandT: 0.2 }), hatched: put('worm', 0.06),
+    };
+    player.onLand(0.1);
+    const hit = Object.keys(bugs).filter((k) => log.some((d) => d.source === 'shockwave' && d.targetId === bugs[k].id));
+    const inReach = Object.values(bugs).every((e) => enemies.center(e).distanceTo(P) < Q.radius);
+    enemies.clear();
+    const walkers = ['roach', 'ants', 'millipede'].map((k, i) => spawn(k, near(-0.3, 0.1 * i), { hp: 9999 }));
+    let air = 0, frames = 0;
+    step(30); step(240, () => { for (const e of walkers) if (!e.airborne && !e.climb) { frames++; if (enemies.inAir(e)) air++; } });
+    return ok(hit.join() === 'roach,landed,perched,climbing' && inReach && frames > 500 && air === 0, { hit, inReach, air, frames });
+  },
+});
 story('treasures/squeak-when-hit', {
   about: 'squeak-when-hit (Rubber Duck): when you get hit, nearby bugs are knocked back, Stunned and hit for 1.8x Attack damage (dmg= times your power).',
   setup() { setupFight({ hurt: true, bubbles: false, lash: false }); give('rubberDuck'); roachAt(0.05, 0); },
@@ -1565,7 +1586,7 @@ story('treasures/bomb-on-hit', {
     const h0 = e0.pos.clone(), h1 = e1.pos.clone();
     const p0 = near(0, -1.2), p1 = near(0.05, -1.2);
     e0.hp = e0.maxHp = 1000; e1.hp = e1.maxHp = 1000;
-    const chance1 = run.mods.bombOnHit?.chance, chancy = run.mods.chancy;
+    const chance1 = run.mods.bombOnHit?.chance;
     const log = record('damage_taken'), real = Math.random;
     let attached = 0, afterCount = -1;
     try {
@@ -1583,14 +1604,13 @@ story('treasures/bomb-on-hit', {
     give('popRocks');
     const chance2 = run.mods.bombOnHit?.chance;
     return ok(
-      chancy === true
-      && Math.abs(chance1 - 0.05) < 1e-6
+      Math.abs(chance1 - 0.05) < 1e-6
       && Math.abs(chance2 - 0.1) < 1e-6
       && attached >= 1
       && afterCount === 0
       && hitIds.has(e0.id) && hitIds.has(e1.id)
       && dmgOk,
-      { chancy, chance1, chance2, attached, afterCount, bombHits: bombHits.length, expected: +expected.toFixed(4) },
+      { chance1, chance2, attached, afterCount, bombHits: bombHits.length, expected: +expected.toFixed(4) },
     );
   },
 });
@@ -1601,7 +1621,7 @@ story('treasures/missile-on-hit', {
     const { run, enemies } = G(), e = enemies.list[0], pop = run.S.bubbleDamage;
     const home = e.pos.clone(), park = near(0.16, -0.38);
     e.hp = e.maxHp = 1000;
-    const chance1 = run.mods.missileOnHit?.chance, dmg1 = run.mods.missileOnHit?.dmg, chancy = run.mods.chancy;
+    const chance1 = run.mods.missileOnHit?.chance, dmg1 = run.mods.missileOnHit?.dmg;
     const log = record('damage_taken'), real = Math.random;
     let spawned = 0, afterCount = -1;
     try {
@@ -1617,15 +1637,14 @@ story('treasures/missile-on-hit', {
     give('toyRocket');
     const chance2 = run.mods.missileOnHit?.chance, dmg2 = run.mods.missileOnHit?.dmg;
     return ok(
-      chancy === true
-      && Math.abs(chance1 - 0.1) < 1e-6 && Math.abs(dmg1 - 2.5) < 1e-6
+      Math.abs(chance1 - 0.1) < 1e-6 && Math.abs(dmg1 - 2.5) < 1e-6
       && Math.abs(chance2 - 0.1) < 1e-6 && Math.abs(dmg2 - 5.0) < 1e-6
       && spawned >= 1
       && afterCount === 0
       && hits.length >= 1
       && hits[0].targetId === e.id
       && Math.abs(hits[0].amount - expected) < 1e-6,
-      { chancy, chance1, dmg1, chance2, dmg2, spawned, afterCount, hits: hits.length, amount: hits[0]?.amount, expected: +expected.toFixed(4) },
+      { chance1, dmg1, chance2, dmg2, spawned, afterCount, hits: hits.length, amount: hits[0]?.amount, expected: +expected.toFixed(4) },
     );
   },
 });

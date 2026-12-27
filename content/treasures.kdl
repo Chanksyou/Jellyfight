@@ -13,7 +13,6 @@
 //                  for unique rule-changers: the Boss reward offers only these.
 //   needs="id"     offered only once you own that treasure
 //   needs-stat="…" offered only once that stat (names as in the `stat` word) is above 0
-//   needs-chance=#true  offered only once you own an effect that rolls a chance (crit, trap, ghosts, life steal...)
 //   low-health=#true  it works off low Health or spends Health: not offered once Pot Lid holds you at
 //                  1 of 1 max Health (that is full Health, so low-Health effects never turn on)
 //   not-with="id"  never offered while you own that treasure (two that cancel each other out)
@@ -80,12 +79,12 @@ treasure "stickyNote" name="Sticky Note" icon="🗒️" rarity="common" text="On
 treasure "penSpring" name="Pen Spring" icon="🌀" rarity="rare" text="+1 mid-air jump." stack=3 {
     extra-jumps 1
 }
-treasure "cottonBall" name="Cotton Ball" icon="☁️" rarity="rare" attack=#true text="On landing: a shockwave hits bugs within 20 cm for 2.2x Attack damage. Not Elites or the Boss." {
+treasure "cottonBall" name="Cotton Ball" icon="☁️" rarity="rare" attack=#true text="On landing: a shockwave hits bugs on the ground within 20 cm for 2.2x Attack damage. Not Elites or the Boss." {
     landing-shockwave 0.2 dmg=1.2 drop=0.04
-    level 2 text="On landing: a shockwave hits bugs within 40 cm for 6x Attack damage. Not Elites or the Boss." {
+    level 2 text="On landing: a shockwave hits bugs on the ground within 40 cm for 6x Attack damage. Not Elites or the Boss." {
         landing-shockwave 0.4 dmg=3.33 drop=0.04
     }
-    level 3 text="On landing: a shockwave hits bugs within 60 cm for 9x Attack damage. Not Elites or the Boss." {
+    level 3 text="On landing: a shockwave hits bugs on the ground within 60 cm for 9x Attack damage. Not Elites or the Boss." {
         landing-shockwave 0.6 dmg=5 drop=0.04
     }
 }
@@ -510,9 +509,6 @@ treasure "bloodyFangs" low-health=#true name="Bloody Fangs" icon="🩸" rarity="
     stat fire-rate 50 percent=#true
     extra-jumps 1
 }
-treasure "luckyCat" name="Lucky Cat" icon="🐱" rarity="legendary" needs-chance=#true text="Every chance gets 2 rolls, and one success counts. Not Dodge." {
-    lucky-rolls 2
-}
 treasure "pocketVacuum" name="Pocket Vacuum" icon="🌪️" rarity="epic" attack=#true text="1 in 10 attacks: a tornado at the nearest bug for 4 s pulls in bugs within 30 cm, hitting them for 0.5x Attack damage a second." {
     on-attack chance=0.1 {
         whirl radius=0.3 time=4 pull=0.9 range=0.9 dmg=0.15 most=3
@@ -649,7 +645,7 @@ treasure "cassetteTape" name="Cassette Tape" icon="📼" rarity="rare" stack=2 t
 }
 
 // --- Luck (Dec 8): ways to earn Luck, and Treasures that spend it in play. The spenders wait for some Luck
-// (needs-stat="luck") so they are never a dead pick; their chances roll through chance.js, so Lucky Cat helps
+// (needs-stat="luck") so they are never a dead pick
 treasure "redEnvelope" name="Red Envelope" icon="🧧" rarity="common" text="On an Elite kill: +6 Luck." stack=3 {
     grow-on-kills "luck" 6 kills=1 elite=#true look="envelope"
 }

@@ -2,6 +2,10 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1290 makes Cotton Ball's landing shockwave (Drumcap in Again, Little Light) hit only bugs on the ground: one in the air when the wave goes off is missed, and one that has landed can be hit. A Wasp nest hangs, so it is missed too. Its text says so.
+
+v1289 removes the Legendary Treasure Lucky Cat, called Twin Fates in the new world, which gave every 1 in N chance a second roll. The chances on other Treasures and Attack upgrades are the same. A saved run that holds it loads without it.
+
 v1288 gives "Again, Little Light" its own scene behind the death screen: the jelly's light goes out in still black water, under the night of the land it died in, with the Elderbell's light far off and mirrored in the water. Escape the Apartment keeps its cracked dry ground. No piece of the story is earned by dying any more: Seven lights is for beating the Tanglecrown, Crumbs for reaching the Sourmere, The ferry for beating the Wrackhound and Tired for beating the Stillclaw. Pieces already found stay found.
 
 v1287 lets a brand-new player's first Play choose between Escape the Apartment and Again, Little Light, with the first-run tips in both; Try again on the end screen now goes back to the title, where you pick a jelly and a world again (its separate Main menu button is gone, as it did the same).

@@ -647,7 +647,7 @@ function seeded(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) 
 // ------------------------------------------------------------------ B1: chests and rarity odds
 // What a chest can hold for a Normal jelly at the start: no needs=, nothing retired
 const ROOM_CHESTS = ACTS.reduce((s, A) => s + A.stage.treasures.at.length, 0), ELITE_CHESTS = ACTS.reduce((s, A) => s + A.stage.elites.length, 0);
-export const startPool = () => LIVE(CONTENT.treasures).filter((t) => !t.needs && !t.needsChance && forType(t, 'normal'));
+export const startPool = () => LIVE(CONTENT.treasures).filter((t) => !t.needs && forType(t, 'normal'));
 export function chestOdds(source, luck, trials = 6000) {
   const rng = seeded(11 + luck), pool = startPool().filter((t) => CHEST_WEIGHTS[source][t.rarity] > 0), seen = {}, favor = (t) => CHEST_WEIGHTS[source][t.rarity] / treasureTier(t).weight;
   let legend = 0;
@@ -709,7 +709,7 @@ Odds are ${6000} seeded rolls per cell, so each is good to about a point of chan
     charts: [bars('Chance a Treasure of each rarity is in a room chest (each one)', counts.map(([id]) => [rarityName(id), zero.room.per[id] * 100]), { fmt: (v) => r(v, 1) + '%' }),
       bars('Chests in a run that offer a Legendary, by Luck', rows.map((o) => [`Luck ${o.L}`, nLeg(o)]), { fmt: (v) => r(v, 1), cls: 'b' })],
     flags,
-    notes: ['A Treasure with needs= (Pizza Cutter is not, but Lucky Cat needs a chance effect) joins the pool later; the table counts what a Normal jelly can be offered at the start.', 'The Boss\'s Legendary pick is separate: 3 from the Legendary Treasures and evolutions you can take, so a run sees 4 such picks.'],
+    notes: ['A Treasure with needs= joins the pool later; the table counts what a Normal jelly can be offered at the start.', 'The Boss\'s Legendary pick is separate: 3 from the Legendary Treasures and evolutions you can take, so a run sees 4 such picks.'],
   };
 }
 
@@ -1527,7 +1527,7 @@ a wall passes under you for (its thickness + the jelly's width) / its speed; a h
 // src/stats.js, and the Legendary and Attack upgrade picks as src/run.js shuffles them), on a seeded generator. The player's part is
 // fixed: either the pick that's best on paper (the sheets' prices) or one at random, so all the spread is the dice. Each build is priced at
 // each Boss door with the game's own compileMods, against the reference jelly (cards by their odds, no Treasures) at the same level.
-const TAKE = (S, mods, owned, attack) => (t) => (owned[t.id] || 0) < t.stack && (!t.needs || owned[t.needs]) && (!t.needsStat || S[t.needsStat] > 0) && (!t.needsChance || mods.chancy)
+const TAKE = (S, mods, owned, attack) => (t) => (owned[t.id] || 0) < t.stack && (!t.needs || owned[t.needs]) && (!t.needsStat || S[t.needsStat] > 0)
   && !(t.notFor?.includes(attack) || t.retired) && !(t.heals && mods.shield.fromHealth);
 const shuffled = (xs, rng) => { const a = [...xs]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 // a pick's price on paper at a moment: what the B sheets would say for the next copy, its rarity's budget where nothing is priced
@@ -1570,7 +1570,7 @@ export function rollRun(type, seed, { policy = 'best', weights = CHEST_WEIGHTS, 
     applyCard(S, choose(cards, gain), base);
   };
   const legend = (M) => {
-    const can = (t) => t.rarity === 'legendary' && (owned[t.id] || 0) < t.stack && (!t.needs || owned[t.needs]) && !(t.notFor?.includes(attack) || t.retired) && (!t.needsStat || live(M)[t.needsStat] > 0) && (!t.needsChance || mods.chancy);
+    const can = (t) => t.rarity === 'legendary' && (owned[t.id] || 0) < t.stack && (!t.needs || owned[t.needs]) && !(t.notFor?.includes(attack) || t.retired) && (!t.needsStat || live(M)[t.needsStat] > 0);
     const left = shuffled([...CONTENT.treasures.filter(can).map((t) => ['treasure', t]), ...CONTENT.evolutions.filter((e) => !evos.includes(e.id) && !e.notFor?.includes(attack) && !e.retired).map((e) => ['evolution', e])], R.legendary).slice(0, n3('legendary'));
     if (!left.length) return;
     const [k, x] = choose(left, ([k2, y]) => pickPrice(k2, y, type, M, owned[y.id] || 0));
@@ -1647,7 +1647,7 @@ function sheetD3(runs = D3_RUNS) {
       ['Level-up roll and three of a kind', 'rollCards, threeOfAKind', at('src/stats.js', /^export function rollCards/)],
       ['Chest roll and three of a kind', 'rollTreasures, threeOfAKindTreasures', at('src/stats.js', /^export function rollTreasures/)],
       ['Chest weights: room, Elite', `${Object.values(CHEST_WEIGHTS.room).join('/')}, ${Object.values(CHEST_WEIGHTS.elite).join('/')}`, at('src/stats.js', /^export const CHEST_WEIGHTS/)],
-      ['Who can be offered what (takeable)', 'stack, needs, needs-stat, needs-chance, not-for, heals', at('src/run.js', /^ {2}takeable\(t\)/)],
+      ['Who can be offered what (takeable)', 'stack, needs, needs-stat, not-for, heals', at('src/run.js', /^ {2}takeable\(t\)/)],
       ['Boss rewards: 3 from Legendaries and evolutions, then 1 of 3 Attack upgrades', 'pickLegendary, pickUpgrade', at('src/run.js', /^ {2}pickLegendary\(/)],
       ['A returning player starts with 1 of 3 Attack upgrades', 'pickUpgrade', at('src/run.js', /a returning player's run opens with 1 of 3 Attack upgrades/)],
       ['Levels and Treasures held at each door', `${RUN_LOG.level.join(', ')}; ${RUN_LOG.treasures.join(', ')}`, 'tools/balance-sheet.mjs RUN_LOG'],
