@@ -38,8 +38,8 @@ export const FRIENDLY = () => new THREE.Color(LOOK.color('friendly', '#5ff0ff'))
 export const CRIT = () => new THREE.Color(LOOK.color('crit', '#e6fbff'));
 
 // logarithmic depth (desktop) needs these chunks in custom shaders, or depth comes out wrong
-const LOGV_PARS = '#include <common>\n#include <logdepthbuf_pars_vertex>';
-const LOGF_PARS = '#include <logdepthbuf_pars_fragment>';
+export const LOGV_PARS = '#include <common>\n#include <logdepthbuf_pars_vertex>';
+export const LOGF_PARS = '#include <logdepthbuf_pars_fragment>';
 
 // ------------------------------------------------------------------ floor warnings
 // A warning shape on a surface. shape: 'circle' (a CircleGeometry: fills from the middle out),

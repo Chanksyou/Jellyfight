@@ -1,11 +1,14 @@
 // Stories: what the new world's lands have in common: the Elderbell's root through those after the jungle (src/elder-root.js), and each one's own sign that the night is
 // going, in place of the hour (`signs` on its stage; run.js). Shared helpers are in ./kit.js; src/stories.js imports this file in order.
-import { G, fresh, ok, step, story } from './kit.js';
+import { G, V, fresh, ok, step, story, stub } from './kit.js';
 import { bus } from '../events.js';
 import { ElderRoot } from '../elder-root.js';
 import { BEAT, FAST } from '../jungle-elder.js';
 import { LOOK } from '../look.js';
-import { HALF, PLAY } from '../jungle-land.js';
+import { HALF, PLAY, makeLand } from '../jungle-land.js';
+import { Leaving } from '../jungle-leaving.js';
+import { juice } from '../juice.js';
+import { EVOLUTIONS } from '../stats.js';
 
 const r2 = (v) => +v.toFixed(2), land = () => G().APT.jungle;
 const rootOf = () => { const M = land(); return M.elder || M.parts.map((p) => p.elder || p).find((p) => p instanceof ElderRoot); };
@@ -66,5 +69,56 @@ for (const [key, [first, last]] of Object.entries(SIGNS)) story(`land-links/the-
     for (let i = 0; i <= 50; i++) { run.t = run.duration * Math.min(0.999, i / 50); run.refreshHud(); const s = read('.stage').split(' · ')[0]; if (s !== seen.at(-1)) seen.push(s); }
     const { signs } = run.stage, timer = read('.clock');
     return ok(seen.length === 5 && seen.join() === signs.slice(0, 5).join() && seen[0] === first && signs[5] === last && signs.every((s) => s.length <= 20 && !/\d/.test(s)) && /^Boss in 0:0/.test(timer), { seen, timer });
+  },
+});
+
+// a Boss beaten this moment, and nothing else of the fight
+const leave = (way) => { const { run, player } = G(), P = player.position; let dark = 0, over = 0; run.phase = 'boss'; run.boss = { pos: P, position: P, hp: 0, maxHp: 1, center: () => P.clone(), update() {}, dispose() {}, over() { over++; run.phase = 'won'; } }; run.boss.cut = way.begin(player, () => dark++); return { get dark() { return dark; }, get over() { return over; } }; };
+
+story('land-links/the-jelly-leaves-the-jungle-by-its-river', {
+  about: 'The way out of the jungle: the jelly rides the river down, never jumping and never up, goes over the fall and ends at its foot. The camera is never under the ground. The screen is told to go dark once, before the end, and the run goes on once. It takes under 6 s; a press hurries it.',
+  jungle: true,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { player, run, APT } = G(), J = land(), way = J.stage.leaving, P = player.position, was = V(0, 0, 0), play = (hurry) => {
+      const T = leave(way), y0 = P.y; let far = 0, up = 0, low = 9, secs = 0; was.copy(P); if (hurry) way.hurried = true;
+      while (!T.over && secs < 20) { step(1); secs += 1 / 60; far = Math.max(far, P.distanceTo(was)); up = Math.max(up, P.y - was.y); was.copy(P); const c = APT.camera.position; low = Math.min(low, c.y - J.ground(c.x, c.z)); }
+      step(10); return { secs, far, up, low, fell: y0 - P.y, dark: T.dark, over: T.over, cut: run.boss.cut };
+    }, a = play(false), b = play(true);
+    return ok(way.fall && a.secs > 3 && a.secs < 6 && b.secs < a.secs / 1.5 && [a, b].every((q) => q.dark === 1 && q.over === 1 && !q.cut && q.fell > 0.3 && q.low > 0.03) && a.far < 0.06 && a.up < 0.01 && Math.abs(P.y - way.fall.foot) < 0.05, { a: { ...a, cut: !!a.cut }, b: { ...b, cut: !!b.cut } });
+  },
+});
+
+story('land-links/leaving-waits-for-the-menu-and-shows-no-play', {
+  about: 'With the pause menu open the way out stands still, and a press there does not hurry it. Hurried, the screen still has over half a second to go dark in before play could show. An evolution picked in the dark is seen: the dark lifts for it and comes back.',
+  jungle: true,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { run } = G(), way = land().stage.leaving, T = leave(way); step(30); const t = way.t; const cover = document.getElementById('g-over'); cover.hidden = false; step(20); const held = way.t === t && !way.moves; cover.hidden = true;
+    way.hurried = true; step(600, () => T.dark); let n = 0; while (!T.over && n++ < 200) step(1);
+    const F = run.fade.style; let seen = ''; run.phase = 'metamorph'; F.opacity = 1; stub(run.evolutionReveal, 'begin', (e, b, then) => { seen = F.opacity; then(); }); run.evolve(EVOLUTIONS[0], () => {}); const back = F.opacity; F.opacity = 0;
+    return ok(held && n >= 30 && seen === '0' && back === '1', { held, n, seen, back });
+  },
+});
+
+story('land-links/the-jelly-leaves-any-jungle', {
+  about: 'Ten other jungles: each has a river to leave by, and nearly all of them a fall to go over.',
+  jungle: true,
+  setup() { fresh({ elites: false }); },
+  play() {
+    let falls = 0; const bad = [];
+    for (let s = 20; s < 30; s++) { const L = makeLand(s), way = new Leaving({ land: L }), a = way.along(way.lip - 1.7, {}).y, b = way.along(way.lip, {}).y; falls += !!way.fall; if (!(way.lip > 1.8) || !(a >= b)) bad.push([s, way.lip]); }
+    return ok(!bad.length && falls >= 7, { falls, bad });
+  },
+});
+
+story('land-links/the-jelly-leaves-with-effects-reduced', {
+  about: 'With effects reduced the camera stands still at the lip while the jelly goes over.',
+  jungle: true,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { APT } = G(), was = juice.calm; juice.calm = true;
+    const T = leave(land().stage.leaving); step(1); const eye = APT.camera.position.clone(); let moved = 0, n = 1; while (!T.over && n++ < 400) { step(1); if (!T.over) moved = Math.max(moved, APT.camera.position.distanceTo(eye)); }
+    juice.calm = was; return ok(moved < 0.005 && T.over === 1 && n < 60 * 4, { moved: r2(moved), n });
   },
 });

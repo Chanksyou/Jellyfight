@@ -39,6 +39,7 @@ import { Floor } from './jungle-floor.js';
 import { Beams } from './jungle-beams.js';
 import { upload } from './batch.js';
 import { Crawl } from './bug-crawl.js';
+import { Leaving } from './jungle-leaving.js';
 import { Hollow, Grab, GRAB_SECS, RAD } from './jungle-hollow.js';
 import { Tanglecrown } from './tanglecrown.js';
 import { Birth, LAND } from './jungle-birth.js';
@@ -366,7 +367,7 @@ class Jungle {
     this.bloom.mesh.name = 'afterbloom'; root.add(this.bloom.mesh);
     this.blooms = []; this.bloomed = 0;
 
-    this.stage = this.makeStage(); this.opening = new Birth(this);
+    this.stage = this.makeStage(); this.stage.leaving = new Leaving(this); this.opening = new Birth(this);
     this.plan = [['Jungle', [[-PLAY, -PLAY], [PLAY, -PLAY], [PLAY, PLAY], [-PLAY, PLAY]]]];
     this.sick = this.stage.elites.map(() => false);
     this.t = 0; this.last = new THREE.Vector3(...this.stage.start); this.stepped = 0; this.slow = 0; this.drip = 0; this.touch = 0; this.touched = 0; this.air = false; this.top = 0; this.size = new THREE.Vector2();

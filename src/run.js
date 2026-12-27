@@ -2880,7 +2880,16 @@ export class Run {
     if (B.outro === true) {   // (one whose ending is played, not waited for, says itself when it is over: main.js stepBossCut; and `goesUnder` as the screen fills with the sea before that: farbell-home.js)
       B.goesUnder = () => { this.fade.style.background = LOOK.color('farbell-home-under', '#175c70'); this.fade.style.opacity = 1; };
       B.over = () => { on(); this.fade.style.opacity = 0; this.later(() => { this.fade.style.background = this.fadeLook; }, 700); };
-    } else this.later(on, B.outro || 2200);
+    } else this.later(this.nextAct && this.stage.leaving ? () => this.leavesLand(this.stage.leaving, on) : on, B.outro || 2200);
+  }
+  // A land of the new world has its own way out (its stage's `leaving`: jungle-leaving.js), played in the dark between its Boss's end and the picks: dark, the scene, and dark
+  // again. `on` goes on from there, and the dark stays till the next land has loaded. While a level still owed is picked, it waits
+  leavesLand(way, on) {
+    if (this.phase !== 'boss') return;
+    if ((this.ui.open && !this.ui.closing) || this.pendingLevels > 0) { this.later(() => this.leavesLand(way, on), 250); return; }
+    const F = this.fade, B = this.boss, dark = () => { F.style.background = LOOK.color('leaving-dark', '#02070a'); F.style.opacity = 1; };
+    dark();
+    this.later(() => { if (this.phase !== 'boss') { F.style.opacity = 0; return; } this.tpc.fight = null; B.over = on; B.cut = way.begin(this.player, dark); this.later(() => { F.style.opacity = 0; }, 150); }, 600);
   }
   // a new world's Boss's XP, once its ending is over
   bossXp() { if (this.stage.test && this.bossWon && this.boss) this.xpDrops.drop(this.boss.center(), 1, 30); this.sweepXp(); }
@@ -2953,7 +2962,9 @@ export class Run {
     this.evolved.push(evo.id);
     this.found('evolutions', evo.id, evo.name);
     this.health = this.S.health;
-    this.evolutionReveal.begin(evo, before, then);
+    const F = this.fade, dark = this.phase === 'metamorph' && F.style.opacity === '1';   // (picked in the dark after a land's way out: it lifts for this, and comes back)
+    if (dark) F.style.opacity = 0;
+    this.evolutionReveal.begin(evo, before, dark ? () => { F.style.opacity = 1; then?.(); } : then);
   }
 
   // A delayed step (real time, ms) that only happens if this run is still the one being played:
