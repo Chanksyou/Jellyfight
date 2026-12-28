@@ -20,7 +20,7 @@ The text states what the code does: never change a number to fit a sentence, and
    | By chance | `1 in 10 hits:` · `1 in 4 kills:` · `1 in 8 attacks:` |
    | The jelly is hit | `When hit:` |
    | Landing from a jump | `On landing:` |
-   | A hit lands | `On a hit:` · `On a hit on a Burning bug:` · `On a Crit:` |
+   | A hit lands | `On a hit:` · `On a hit on a Burning enemy:` · `On a Crit:` |
    | A bug dies | `On a kill:` · `Every 10 kills:` · `On an Elite kill:` · `On a Boss kill:` · `When a Burning bug dies:` |
    | A new Level | `On a level-up:` |
    | Shield | `When your Shield breaks:` · `While your Shield is full:` |
@@ -32,20 +32,20 @@ The text states what the code does: never change a number to fit a sentence, and
 
    A stat that only holds somewhere can trail instead: `+40% Attack damage in the air.`
    **After the colon comes a verb, never a bare noun.** Something that appears reads `summons a little jelly for 8 s` (a helper or ghost), `drops a dust bunny for 6 s` (a pickup, brick or XP droplets), `leaves a 25 cm ice puddle for 5 s` (an area or marker), `fires 3 Light Beams` (more shots). "Every 8 s: a little jelly for 8 s." reads as missing words.
-   A sentence with no trigger is always on: `Bubbles curve toward the nearest bug.`
+   A sentence with no trigger is always on: `Bubbles curve toward the nearest enemy.`
 2. **Stat changes use the stat's own name (GLOSSARY.md), sign first.** `+40% Attack damage`, `+1 mid-air jump`, `+3 Luck per Treasure opened`.
    Not "attacks fire 15% faster" (that is `+15% Fire rate`) or "reach 30% less far" (`-30% Range`).
    Several stats: commas, then `and` before the last.
    A stat that scales reads `+N Stat per <thing>`, never "for each" or "Each <thing>: +N".
    Health regen reads `+0.5 Health every 5 s`, the way the level-up card and the stats panel show it; a heal that is not the stat reads `+N Health a second`.
 3. **Damage has three forms, and one verb.**
-   - Its own damage, from the Attack damage stat: `hits bugs within 12 cm for 2x Attack damage`. Always `Nx`, below 1 too (`0.5x Attack damage`); never a bare "2x damage", "hard", "stronger" or no number at all.
+   - Its own damage, from the Attack damage stat: `hits enemies within 12 cm for 2x Attack damage`. Always `Nx`, below 1 too (`0.5x Attack damage`); never a bare "2x damage", "hard", "stronger" or no number at all.
    - A copy or share of the hit that caused it: `for 60% of the hit`.
    - A change to damage: on your side `+30% damage to enemies within 14 cm`, starting `Hits do` when Burn, Poison and other damage over time don't get it, `Crits do 2x damage`; on a bug you changed `Marked bugs take 30% more damage` (always `N% more`, never "takes 2x").
    The verb is `hits` and `do`: not "stings", "hurts", "burns", "cuts", "slams", "strikes" or "deals". `sting` belongs to the Tentacle jelly's lash, `Burns` (capital) only sets the Burn status, `zaps` only for lightning, and `Blasts` only for a Blast.
 4. **Where reads `within N cm`.** Never "nearby", "near", "around you" or "close". A wider or bigger level changes the number.
    A thing with a size on the floor reads `a 25 cm ice puddle`, `a 5 cm Poison cloud`.
-   Targets read `the nearest bug`, `the N nearest bugs`, `the toughest enemy within N cm`, `the biggest crowd`.
+   Targets read `the nearest enemy`, `the N nearest enemies`, `the toughest enemy within N cm`, `the biggest crowd`.
 5. **How long reads `for N s`, straight after the thing it times.** `an ice puddle for 5 s`, `Stuns them for 0.5 s`, `+40% Fire rate for 8 s`. Not "lasts", "lasting" or "N s long".
 6. **Limits come last in their sentence.** A cooldown reads `4 s cooldown.` as its own sentence. A cap reads `, up to +45%.` for a stat, `, up to 5 stacks.` for a status and `, up to 5 at once.` for things on the floor. Give a stacking boost's total, not its stack count. A floor reads `, never under 0.5.`
 7. **Costs come after the effect, as their own sentence.** `+50% Attack damage. You take 25% more damage.` · `... -15% max Health.`
@@ -54,7 +54,8 @@ The text states what the code does: never change a number to fit a sentence, and
    When it hits all of them but only shoves, throws up or Stuns bugs, say both: `hits enemies within 26 cm for 3.6x Attack damage and shoves bugs`.
    A Stun reaches them too, but for 0.1 s: `Stuns the bug for 0.8 s. Elites and the Boss too, for 0.1 s.` An effect that hits enemies and Stuns them needs no such sentence.
    Where it names them, it is always `Elites and the Boss`: never "Bosses", "the boss" or "everything".
-   Who a word reaches is in `REACH` (`src/words.js`); the story `vocabulary/cards-say-who-they-reach` fails when a Treasure or evolution says otherwise.
+   Who a word reaches is in `REACH` (`src/words.js`); the story `vocabulary/cards-say-who-they-reach` fails when a Treasure, evolution, Attack upgrade or jelly type says otherwise.
+   A jelly type's card is one sentence, so it says `enemies` and `bugs` for each part, without this one.
 9. **One spelling per unit.** `s`, `cm`, `m`; `2x`, `3x` for multipliers (never "double", "twice", "half", "three times", "seconds").
    Comparisons read `2x as far`, `50% wider`, `20% slower`. A changed rule names the old value: `Dodge can reach 80%, not 60%`; one that another Treasure can change too reads as a difference: `1 more card`.
    An amount over time reads `a second`. Chances read `1 in N`, except the Crit chance stat, which is `+5% Crit chance`.
@@ -82,7 +83,7 @@ The text states what the code does: never change a number to fit a sentence, and
 | Every 10 enemies cleared, gain +0.25 Attack damage this run. | Every 10 kills: +0.25 Attack damage. |
 | 10% of hits: Crit for 2x damage. | +10% Crit chance. Crits do 2x damage. |
 | On landing: a wider, stronger shockwave stings nearby bugs. | On landing: a shockwave hits bugs within 14 cm for 1.5x Attack damage. |
-| Every 5 s: zap the 3 nearest bugs for 2x damage. | Every 5 s: zaps the 3 nearest bugs for 2x Attack damage. |
+| Every 5 s: zap the 3 nearest bugs for 2x damage. | Every 5 s: zaps the 3 nearest enemies for 2x Attack damage. |
 | When hit (8 s cooldown): ... | When hit: ... 8 s cooldown. |
 | Chilled bugs, Elites and Bosses take 40% more damage. | Chilled enemies take 40% more damage. |
 | Each kill: +20% Fire rate for 3 s, up to 5 stacks. | On a kill: +20% Fire rate for 3 s, up to +100%. |
