@@ -105,7 +105,7 @@ story('coast/hatchlings-hurry-by-the-jelly', {
   coast: true,
   setup() { start(); },
   play() {
-    const w = walkers(), T = w.hatchlings, { land } = coast(), go = (by) => { T.sleep(); T.hatch(0); pass(26); const a = T.all.filter((q) => q.afloat < 0.1 && q.mode !== 'dig')[0], P = G().player.position, home = P.clone(); if (by) P.set(a.x + 0.1, land.at(a.x + 0.1, a.z), a.z); const x = a.x, z = a.z; let near = 9, n = 0; pass(5, () => { if (++n > 60) near = Math.min(near, ...T.all.map((q) => far(q, P))); });      // (from a second on: the jelly is set down among them, and one may be right there)
+    const w = walkers(), T = w.hatchlings, { land } = coast(), go = (by) => { T.sleep(); coast().t = 40; T.hatch(0); pass(26); const a = T.all.filter((q) => q.afloat < 0.1 && q.mode !== 'dig')[0], P = G().player.position, home = P.clone(); if (by) P.set(a.x + 0.1, land.at(a.x + 0.1, a.z), a.z); const x = a.x, z = a.z; let near = 9, n = 0; pass(5, () => { if (++n > 60) near = Math.min(near, ...T.all.map((q) => far(q, P))); });      // (at the same time of the sea both times, or a wave may carry one; from a second on: the jelly is set down among them, and one may be right there)
       const d = Math.hypot(a.x - x, a.z - z); P.copy(home); return { d: r3(d), near: r3(near) }; };
     const alone = go(false), prints = T.prints.filter((p) => p.left > 0).length, beside = go(true); for (const a of T.all) a.gone = true; pass(62);
     return ok(beside.d > alone.d * 1.2 && beside.near > 0.03 && prints > 5 && T.prints.every((p) => p.left <= 0), { alone, beside, prints });
@@ -126,6 +126,18 @@ story('coast/nothing-pops-on-the-sand', {
       for (const [o, l] of last) if (l.s > 0.1 && !all.includes(o)) blink = 1;
     });
     P.copy(home); return ok(jump < 0.045 && blink < 0.25 && clutches >= 5, { jump: r3(jump), who, blink: r3(blink), clutches });
+  },
+});
+
+story('coast/a-hop-is-finished', {
+  about: 'A bird in the middle of a hop when its flock goes from resting to feeding, or back, comes down where it was going, a little each frame.',
+  coast: true,
+  setup() { start(); },
+  play() {
+    const { runners } = walkers(), f = runners.flocks[0], b = f.birds[0], was = f.mode, last = { x: b.x, z: b.z }, to = { x: b.x + 0.1, z: b.z }; let jump = 0, down = 0;
+    b.place = to; runners.touchDown(b, 0.45, 0.055); f.t = 0.1;
+    pass(1, (t) => { jump = Math.max(jump, far(b, last)); last.x = b.x; last.z = b.z; if (b.mode !== 'land' && !down) down = t; });
+    return ok(f.mode !== was && jump < 0.02 && down > 0.4, { was, now: f.mode, jump: r3(jump), down: r3(down) });
   },
 });
 
