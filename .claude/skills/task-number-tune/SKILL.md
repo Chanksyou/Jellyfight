@@ -10,14 +10,15 @@ description: Playbook for number-only changes in Jelly Run, covering tune lines 
 - `docs/agents/where-things-live.md` if you don't know which file holds the number.
 
 ## What the owner requires
-1. **Apply it exactly.** A line reads `content/enemies.kdl · Ant · spit height: -0.4 → 0`: file, thing, key, old, new. Apply every line, don't round, don't argue the balance.
-2. **If the current value isn't the old one, say so,** then apply the new one. The same list is sometimes sent twice: check before applying a percentage again.
-3. **A percentage is of the value now:** "30% quieter" is today's value times 0.7.
-4. **"A bit", "a little faster"** has no number: pick one, say it as old → new, and name the value to turn if it's too much. *[inferred]* Make it large enough to notice; timid changes come back as "still".
-5. **Beat timings stay whole beats.**
-6. **Pasted JSON with `"act"` and `"edits"`** is a room layout: `tools/bake-layout.mjs`. Act 1 edits go to act 4 too; act 4 vent edits stay in act 4.
-7. **Change nothing else.** No tidying, no neighbouring numbers, no number changed to make a test pass. If a story fails because it hard-codes the old value, say which.
-8. Say in one line if it makes the game harder or easier. Don't run the balance bot.
+Each rule ends with its [source](../../../docs/taste/shared.md#where-each-rule-comes-from): `owner`, `reading` (ours), `note` or `repo`.
+1. **Apply it exactly.** A line reads `content/enemies.kdl · Ant · spit height: -0.4 → 0`: file, thing, key, old, new. Apply every line, don't round, don't argue the balance. `[owner's format, Oct 26; the rest: reading]`
+2. **If the current value isn't the old one, say so,** then apply the new one. The same list is sometimes sent twice: check before applying a percentage again. `[note]`
+3. **A percentage is of the value now:** "30% quieter" is today's value times 0.7. `[reading]`
+4. **"A bit", "a little faster"** has no number: pick one, say it as old → new, and name the value to turn if it's too much. Make it large enough to notice; timid changes come back as "still". `[reading]`
+5. **Beat timings stay whole beats.** `[note]`
+6. **Pasted JSON with `"act"` and `"edits"`** is a room layout: `tools/bake-layout.mjs`. Act 1 edits go to act 4 too; act 4 vent edits stay in act 4. `[owner, Nov 18; the format: note]`
+7. **Change nothing else.** No tidying, no neighbouring numbers, no number changed to make a test pass. If a story fails because it hard-codes the old value, say which. `[repo; no tidying: reading]`
+8. Say in one line if it makes the game harder or easier. Don't run the balance bot. `[repo; the owner has declined the bot, Nov 25]`
 
 ## Scorecard
 | # | Judged on | Evidence |

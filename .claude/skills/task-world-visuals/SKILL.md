@@ -13,34 +13,35 @@ description: Playbook for how Jelly Run's world looks, covering lands, rooms, pl
 - An act 1 layout, plant or prop change is made in act 4 in the same pull request.
 
 ## What the owner requires
+Each rule ends with its [source](../../../docs/taste/shared.md#where-each-rule-comes-from): `owner`, `reading` (ours), `note` or `repo`.
 
 **What the eye finds first**
-1. Enemies, then dangers, then pickups, then the world. "the map looks beautiful, but there's a lot going on in the map that's alive and moving" (Dec 24). Subdue the scenery; don't delete it.
-2. Wildlife is small and calm enough that nobody takes it for an enemy.
-3. A small thing that matters is big and bright enough to spot at play distance.
+1. Enemies, then dangers, then pickups, then the world. "the map looks beautiful, but there's a lot going on in the map that's alive and moving" (Dec 24). Subdue the scenery; don't delete it. `[owner; the order: reading]`
+2. Wildlife is small and calm enough that nobody takes it for an enemy. `[owner, Dec 25]`
+3. A small thing that matters is big and bright enough to spot at play distance. `[owner, Dec 28]`
 
 **A living place**
-4. Every land is "a cohesive ecosystem that tells a story about how things work harmoniously with each other" (Dec 24). Empty is a failure: "There's no movement. There's nothing in the air." (Dec 26).
-5. *[our reading]* Those two fit together as: plenty of small life, slow, at the edges and in the air; calm where fights happen.
-6. Lush but low and layered, with trails and open ground to see enemies across. "The hills are good now." (Dec 24): leave the jungle's hills.
+4. Every land is "a cohesive ecosystem that tells a story about how things work harmoniously with each other" (Dec 24). Empty is a failure: "There's no movement. There's nothing in the air." (Dec 26). `[owner]`
+5. Those two fit together as: plenty of small life, slow, at the edges and in the air; calm where fights happen. `[reading]`
+6. Lush but low and layered, with trails and open ground to see enemies across. "The hills are good now." (Dec 24): leave the jungle's hills. `[owner, Dec 23 and 24]`
 
 **Plants**
-7. They grow in company that belongs together, following edges and terrain, not "some random mishmash of plants everywhere" (Dec 28). In the jungle change the grouping, not the amount: "the density is good".
-8. They grow out of the ground, never through a slope or into each other, even when they sway.
-9. No plant is one leaf copied on a stick. Each kind sways its own way.
+7. They grow in company that belongs together, following edges and terrain, not "some random mishmash of plants everywhere" (Dec 28). In the jungle change the grouping, not the amount: "the density is good". `[owner]`
+8. They grow out of the ground, never through a slope or into each other, even when they sway. `[owner, Dec 24]`
+9. No plant is one leaf copied on a stick. Each kind sways its own way. `[owner, Dec 10 and 24]`
 
 **Nature has no hard lines**
-10. No straight cuts, perfect circles, flat horizons or sharp borders where two materials meet. "I don't like how it just ends in that straight line." (Dec 24).
-11. Nothing pops in, pops out or grows in front of the player.
-12. Ambient motion and light are slow, soft and few: "a little bit of those elements here and there" (Dec 24).
+10. No straight cuts, perfect circles, flat horizons or sharp borders where two materials meet. "I don't like how it just ends in that straight line." (Dec 24). `[owner]`
+11. Nothing pops in, pops out or grows in front of the player. `[owner, Dec 24]`
+12. Ambient motion and light are slow, soft and few: "a little bit of those elements here and there" (Dec 24). `[owner]`
 
 **Objects**
-13. A named real object looks like that object: its joints, material and proportions. Work from its photos.
-14. Nothing floats, tears, shows a gap, or lets the player see outside the world.
+13. A named real object looks like that object: its joints, material and proportions. Work from its photos. `[owner, Dec 10]`
+14. Nothing floats, tears, shows a gap, or lets the player see outside the world. `[owner, Dec 25]`
 
 **Hazards**
-15. They look like the dangerous substance they are: "a lot more realistic, identifiable, and dangerous" (Dec 26). Uneven edge, own material, visible harm. The drawn edge still matches where it hurts.
-16. A colour must not fight what the player has to read: green acid was refused because it "clashes with the yellow of the color of the ducks" (Oct 28).
+15. They look like the dangerous substance they are: "a lot more realistic, identifiable, and dangerous" (Dec 26). Uneven edge, own material, visible harm. The drawn edge still matches where it hurts. `[owner; the edge matches the hit: repo]`
+16. A colour must not fight what the player has to read: green acid was refused because it "clashes with the yellow of the color of the ducks" (Oct 28). `[owner]`
 
 ## Examples
 - Approved: [far trees](../../../docs/taste/pictures/jungle-far-trees-before-after.jpg), the "after" side: "Yeah, looks good." (Dec 26). Neon-lined columns became a misty forest.

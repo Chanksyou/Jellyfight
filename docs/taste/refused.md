@@ -1,20 +1,20 @@
 # Refused: don't build or offer these again
 
 The owner turned these down. Raise one again only if the owner does.
-A date means we have the owner's own message; *[note]* means only a project note records it.
+A date means the owner said it in their own message; `[note]` means only a project note records it ([labels](shared.md#where-each-rule-comes-from)).
 
 ## Gameplay
 - Cones as a new attack: one exists already (Nov 17).
 - A cap on how many bugs attack at once, or bugs taking turns: "that would make it much easier" (Nov 25).
-- Making an Elite immune while the player is out of its reach. Make the Elite reach the player instead *[note]*.
+- Making an Elite immune while the player is out of its reach. Make the Elite reach the player instead `[note]`.
 - A laser line to warn of a small bug's attack (Oct 26).
 - Fussy damage windows, such as double damage while an Elite bows (Dec 24).
-- Two-Treasure combo recipes *[note]*.
+- Two-Treasure combo recipes `[note]`.
 - A Treasure that improves "1 in N" chances (removed Dec 27).
-- Rarity that rises by act *[note]*.
-- The Clog's ladybug swarm, and changes to its acid *[note]*.
-- Reworks of the House fly *[note]*.
-- Running the balance bot unasked. Offer it at most once per plan.
+- Rarity that rises by act `[note]`.
+- The Clog's ladybug swarm, and changes to its acid `[note]`.
+- Reworks of the House fly `[note]`.
+- Running the balance bot unasked. Offer it at most once per plan (Nov 25).
 
 ## Looks
 - 3D hexagon shells over Warnings: "a little too busy and distracting" (Dec 24).
@@ -24,11 +24,11 @@ A date means we have the owner's own message; *[note]* means only a project note
 - A circle of cleared mist round the jelly (Dec 24, twice).
 - Heavy rain (Dec 24). Random lights with no source (Dec 23).
 - Glitter on XP. A glint, like a diamond, is right (Dec 28).
-- Anything ambient that is a baby animal *[note]*.
+- Anything ambient that is a baby animal `[note]`.
 
 ## Screens and words
 - The player's jelly on loading screens and world cards (Dec 26 and 28).
-- Before-and-after numbers on level-up cards: show the current value only *[note]*.
+- Before-and-after numbers on level-up cards: show the current value only `[note]`.
 - Next-level text on the pause screen, and a reminder line on every level-up (Dec 7).
 - Numbers in the corner of cards, and an "upgraded" badge (Dec 7).
 - A separate score list for the Deep End (Dec 15).
@@ -39,5 +39,5 @@ A date means we have the owner's own message; *[note]* means only a project note
 
 ## Sound
 - Chill lounge beds: "way too chill" (Nov 19). Distorted bass house, acid or industrial techno: "a little bit too intense" (Nov 19).
-- Any other song in the Encore, a "streamer-safe" version included *[note]*.
+- Any other song in the Encore, a "streamer-safe" version included `[note]`.
 - High-pitched charging sounds on bugs that come in crowds (Oct 28).

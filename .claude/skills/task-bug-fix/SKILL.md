@@ -11,13 +11,14 @@ description: Playbook for fixing something broken in Jelly Run (wrong behaviour,
 - `docs/taste/shared.md`: "Working with the owner".
 
 ## What the owner requires
-1. **Find out why.** "investigate and fix for the entire game" (Dec 10). A note names what the player felt, not the cause. Fix the cause.
-2. **Fix it everywhere.** Search every act, Elite, Boss and screen for the same fault, in the same pull request, and list where you looked. This is the owner's clearest repeated annoyance.
-3. **"Still" means the last fix failed.** Read that fix first. Don't turn the same number a little further.
-4. **Reproduce it the way it was seen:** the same act, device, browser and moment. If you can't, say so and say what you'd need.
-5. **Don't take away what was approved** to make the fault go: no removed detail, no flattened animation, no weaker enemy.
-6. **Bad luck and bad menus aren't difficulty.** Being hit out of a menu or trapped in scenery is a bug; a hard Boss isn't.
-7. Never skip, weaken or re-baseline a story to get green.
+Each rule ends with its [source](../../../docs/taste/shared.md#where-each-rule-comes-from): `owner`, `reading` (ours), `note` or `repo`.
+1. **Find out why.** "investigate and fix for the entire game" (Dec 10). A note names what the player felt, not the cause. Fix the cause. `[owner]`
+2. **Fix it everywhere.** Search every act, Elite, Boss and screen for the same fault, in the same pull request, and list where you looked. This is the owner's clearest repeated annoyance. `[owner, Dec 24 and 28]`
+3. **"Still" means the last fix failed.** Read that fix first. Don't turn the same number a little further. `[reading]`
+4. **Reproduce it the way it was seen:** the same act, device, browser and moment. If you can't, say so and say what you'd need. `[reading]`
+5. **Don't take away what was approved** to make the fault go: no removed detail, no flattened animation, no weaker enemy. `[owner, Dec 25; the examples: reading]`
+6. **Bad luck and bad menus aren't difficulty.** Being hit out of a menu or trapped in scenery is a bug; a hard Boss isn't. `[reading]`
+7. Never skip, weaken or re-baseline a story to get green. `[repo]`
 
 ## Scorecard
 | # | Judged on | Evidence |

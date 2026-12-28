@@ -15,37 +15,38 @@ description: Playbook for making or changing a Boss, Elite or bug in Jelly Run, 
 
 ## A new Boss or Elite: concept first
 Show the owner a short concept before building, then finish it after the go. It answers (the owner's list, Dec 25):
-its attacks and patterns, what the challenge is, how it enters, how the fight starts and changes, how it is defeated, why it fits its land's story, and what makes it unlike every other fight.
-A change the owner asks for on an existing enemy needs no concept: build it.
+its attacks and patterns, what the challenge is, how it enters, how the fight starts and changes, how it is defeated, why it fits its land's story, and what makes it unlike every other fight. `[owner, Dec 25]`
+A change the owner asks for on an existing enemy needs no concept: build it. `[reading]`
 
 ## What the owner requires
+Each rule ends with its [source](../../../docs/taste/shared.md#where-each-rule-comes-from): `owner`, `reading` (ours), `note` or `repo`.
 
 **Threat**
-1. Fights feel dangerous. "those two moves are not enough for it to be like a boss fight" (Dec 24); "a lot more threatening and scary and immersive" (Dec 25). The usual cure is more moves, faster and chained, with shorter rests, not more damage per hit.
-2. Each act is fiercer than the last. The last act's must be "very fierce and menacing and hard and intense" (Dec 26).
-3. No safe spots. If the player can stand somewhere and win, give the enemy more reach. Never block the player's damage.
-4. Bugs hunt: they go round things, climb, cut the player off and don't wait their turn.
+1. Fights feel dangerous. "those two moves are not enough for it to be like a boss fight" (Dec 24); "a lot more threatening and scary and immersive" (Dec 25). The usual cure is more moves, faster and chained, with shorter rests, not more damage per hit. `[owner; the cure: reading]`
+2. Each act is fiercer than the last. The last act's must be "very fierce and menacing and hard and intense" (Dec 26). `[owner]`
+3. No safe spots. If the player can stand somewhere and win, give the enemy more reach. Never block the player's damage. `[owner, Dec 17 and 25; never block damage: note]`
+4. Bugs hunt: they go round things, climb, cut the player off and don't wait their turn. `[owner, Nov 25]`
 
 **A new idea each time**
-5. No attack that another enemy already has: "Every bug is unique and offers a different challenge." (Nov 17). The attack comes from what the creature is. Exception: a new land's ordinary bugs keep the attack and numbers of the apartment bug they replace, in a new body.
-6. A fight changes as it goes, so it doesn't feel "samey during the entire duration" (Dec 11), and never plays the same move twice running.
+5. No attack that another enemy already has: "Every bug is unique and offers a different challenge." (Nov 17). The attack comes from what the creature is. Exception: a new land's ordinary bugs keep the attack and numbers of the apartment bug they replace, in a new body. `[owner; the exception: Dec 26]`
+6. A fight changes as it goes, so it doesn't feel "samey during the entire duration" (Dec 11), and never plays the same move twice running. `[owner; no repeat twice running: reading]`
 
 **Body and movement**
-7. Every attack has a wind-up, a strike and a recoil, with expression in the body. "a little stiff" is the note the owner gives most often. A creature with legs turns by stepping round, never by rotating on the spot.
-8. Nothing passes through the ground, scenery or its own body. Feet stay planted while it walks.
-9. Textured skin, a real face, limbs that grow out of the body. Refused: "a long neck with just a sphere", a leg "like a cylinder that pokes into the sphere" (Dec 24).
-10. Bosses look big on a phone.
-11. Corruption is glowing streaks over the creature's own colours, in its land's colour: jungle red, bog violet, salt flats magenta. (The last land's is pearl, an agent's choice the owner hasn't spoken on.) See [before and after](../../../docs/taste/pictures/corruption-before-after.jpg): the right side is approved, "This is much better." (Dec 25).
+7. Every attack has a wind-up, a strike and a recoil, with expression in the body. "a little stiff" is the note the owner gives most often. A creature with legs turns by stepping round, never by rotating on the spot. `[owner, Dec 24 and 25]`
+8. Nothing passes through the ground, scenery or its own body. Feet stay planted while it walks. `[owner, Dec 24 and 26; planted feet: reading]`
+9. Textured skin, a real face, limbs that grow out of the body. Refused: "a long neck with just a sphere", a leg "like a cylinder that pokes into the sphere" (Dec 24). `[owner]`
+10. Bosses look big on a phone. `[owner, Dec 27]`
+11. Corruption is glowing streaks over the creature's own colours, in its land's colour: jungle red, bog violet, salt flats magenta. (The last land's is pearl, an agent's choice the owner hasn't spoken on.) See [before and after](../../../docs/taste/pictures/corruption-before-after.jpg): the right side is approved, "This is much better." (Dec 25). `[owner]`
 
 **Warnings and hazards**
-12. A Warning is one flat shape on the ground: a thin outline and an almost clear inside. It matches where the body really hits.
-13. Floor rings mark only a danger or the real reach of an area hit.
-14. What stays behind and hurts looks like the dangerous substance it is. "it just looks like a green circle" (Dec 26) is the failure.
+12. A Warning is one flat shape on the ground: a thin outline and an almost clear inside. It matches where the body really hits. `[owner, Dec 24 and 27]`
+13. Floor rings mark only a danger or the real reach of an area hit. `[owner, Nov 11; the exact rule: note]`
+14. What stays behind and hurts looks like the dangerous substance it is. "it just looks like a green circle" (Dec 26) is the failure. `[owner]`
 
 **The end**
-15. At 0 Health it stops attacking, falls, and the end is quick and plain.
-16. A beaten new-world Elite heals and lives in its land, never looping one habit on one spot.
-17. The Boss arrives when the act's clock runs out, whatever was killed.
+15. At 0 Health it stops attacking, falls, and the end is quick and plain. `[owner, Dec 28]`
+16. A beaten new-world Elite heals and lives in its land, never looping one habit on one spot. `[owner, Dec 24]`
+17. The Boss arrives when the act's clock runs out, whatever was killed. `[owner, Dec 24]`
 
 ## Scorecard
 | # | Judged on | Evidence |

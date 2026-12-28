@@ -25,6 +25,15 @@ test('every playbook has its parts, its row in AGENTS.md and its entry for other
   }
 });
 
+// The owner corrects the rules by their source: their own words, our reading, a project note, or this repository
+test('every rule says where it comes from', () => {
+  for (const p of playbooks) {
+    const rules = read(file(p)).split('## What the owner requires')[1].split('\n## ')[0].split(/^(?=\d+\. )/m).slice(1);
+    assert.ok(rules.length > 0, `${p} has no numbered rules`);
+    for (const r of rules) assert.match(r, /`\[[^\]`]*\b(owner|reading|note|repo)\b[^\]`]*\]`/, `${p}: no source on "${r.slice(0, 60)}"`);
+  }
+});
+
 // Antigravity cuts a rules file at 24,000 bytes and Codex stops at 32 KiB in all; a guide nobody finishes is no guide
 test('the guides stay short enough to be read whole', () => {
   for (const f of guides) assert.ok(Buffer.byteLength(read(f)) <= 9216, `${f} is over 9 KB: cut its weakest rule`);
