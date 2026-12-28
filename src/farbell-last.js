@@ -130,7 +130,7 @@ export const LAST = {
   drowned(dt, P) {
     const S = this.skill('drowned'), A = this.A, G = this.to3, t = this.st; if (this.was === 0) this.say('ribs', this.at, S.first); G.hot = 0.4 * smooth(0, S.first, t); G.x = 1.05; G.burn = 1; const apart = S.apart * this.haste(), n = (t - S.first) / apart, flings = n > 0 && n < S.count, side = Math.floor(n) % 2 ? 1 : -1; Object.assign(G, flings ? { roll: side * 0.42, gape: 0.75, bow: 0.35, lean: 0.34, w: 11 } : n < 0 ? { bow: 0.15, gape: 0.7, lean: 0.05, roll: 0.3 * smooth(0, S.first, t), w: 9 } : { gape: 0.3 }); if (this.was === 0) A.kept = (this.kept || []).splice(0, 2);
     for (let i = 0; i < S.count; i++) if (this.now(S.first + i * apart)) { const V_ = this.player.velocity, self = this.spare(); this.heave(3.2, 3); this.say('swing', this.at, 0.6); this.fall(P.x + (V_?.x || 0) * S.lead + (Math.random() - 0.5) * 0.14, P.z + (V_?.z || 0) * S.lead + (Math.random() - 0.5) * 0.14, S, 'drowned', self); }
-    A.kept.forEach((s, i) => { if (!this.now(S.first + 1.1 + i * 0.9)) return; this.heart(_a); this.fx.impact(_a, LOOK.color('farbell-teal', '#7fe9d8'), 0.12, 30); this.say('guard', _a); this.S3.v -= 1; this.damage(this.maxHp * S.kept, LOOK.color('farbell-teal', '#7fe9d8')); });
+    A.kept.forEach((s, i) => { if (!this.now(S.first + 1.1 + i * 0.9)) return; this.heart(_a); this.fx.impact(_a, LOOK.color('farbell-teal', '#7fe9d8'), 0.12, 30); this.say('guard', _a); this.S3.v -= 1; this.damage(this.maxHp * S.kept, LOOK.color('farbell-teal', '#7fe9d8')); }); if (this.state !== 'drowned') return;      // (that was its last Health)
     if (t > S.first + S.count * apart + S.rest * this.haste()) this.next();
   },
 
@@ -209,7 +209,7 @@ export const LAST = {
       this.hp = 0; this.dead = true; this.calms(); M.shines = 1; this.fx.impact(_a.copy(M.at).setY(M.at.y + 0.06), LOOK.color('farbell-ivory', '#fff1d6'), 0.2, 40); juice.feel('launched'); this.say('end'); this.S3.torn = 1;
       // (where it goes: between the jelly and the dawn, beside the Well)
       const f = A.falls = new THREE.Vector3(P.x + toDawn.x * 0.5, 0, P.z + toDawn.z * 0.5), l = hypot(f.x, f.z) || 1, r = min(ARENA - 0.5, max(0.42, l)); f.x *= r / l; f.z *= r / l; A.from = M.at.clone();
-      this.selves.list.forEach((s, i) => { s.to = 1; s.out = false; s.go = null; s.fly = 0; s.turnsAt = S.loose + 0.35 * i; });
+      this.selves.list.forEach((s, i) => { Object.assign(s, { to: 1, out: false, down: 1, hot: 0, low: 0, go: null, fly: 0 }); s.turnsAt = S.loose + 0.35 * i; });
     }
     Object.assign(G, { x: 0, torn: 1, burn: 0, hot: 0, lean: 0 });
     if (t >= S.time) { this.sea.frees(t - S.loose + 0.01); this.tide.back(1); this.daybreak(1); this.sails(dt, P); return; }

@@ -27,8 +27,6 @@ import { juice } from './juice.js';
 const { sin, cos, hypot, max, min, exp, atan2, PI } = Math, smooth = (a, b, x) => { x = max(0, min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, clamp = (x) => max(0, min(1, x));
 const V = () => new THREE.Vector3(), _a = V(), _b = V(), _c = V(), _d = V(), _dir = V(), _push = V(), _where = V();
 export const turn = (a) => atan2(sin(a), cos(a));                  // an angle, -PI..PI
-// what its Health bar says to do, while hits do nothing to it
-const SAYS = { swallow: 'SWIM UP TO ITS HEART', bared: 'GO UP TO THE LITTLE JELLY' };
 export const MOST = 14;                                            // the past selves in its crowd
 
 export class Farbell {
@@ -49,7 +47,7 @@ export class Farbell {
   get at() { return this.model.at; }
   get changing() { return this.state === 'call' || this.state === 'stands'; }
   get away() { return this.part < 3 && this.at.y > this.y0 + 0.45; }      // up out of sight: nothing finds it
-  get immune() { return this.dead || this.changing || this.away || this.state === 'comes' || (this.state === 'bared' && !this.reached()); }
+  get immune() { return this.dead || this.changing || this.away || this.state === 'comes' || this.state === 'ends' || (this.state === 'bared' && !this.reached()); }
   get angry() { return this.part > 1; }
   skill(name) { return this.def.skills[name]; }
   wind(S) { return S.windup * (1 - (1 - this.def.skills.rest.quicker) * (this.part - 1) / 2); }
@@ -88,7 +86,7 @@ export class Farbell {
 
   // it, or one of its own, caught the jelly: no more than once in `gap` s from the same thing. One that stands with the jelly takes the hit for it, and is gone
   struck(amount, from, knock, what, launch = 0.06, gap = 0.7) {
-    if (this.dead || this.t - (this.last[what] ?? -9) < gap) return false; this.last[what] = this.t; const P = this.P, c = _where.copy(P).setY(P.y + 0.04);      // (its own vector: `from` may be any of the others)
+    if (this.dead || this.state === 'bared' || this.t - (this.last[what] ?? -9) < gap) return false; this.last[what] = this.t; const P = this.P, c = _where.copy(P).setY(P.y + 0.04);      // (its own vector: `from` may be any of the others)
     _dir.subVectors(P, from).setY(0); if (_dir.lengthSq() < 1e-8) _dir.set(0, 0, 1); _dir.normalize();
     const mine = this.part === 2 && this.mine[0]; if (mine) { this.lose(mine, c); return false; }
     bus.emit('damage_taken', { targetId: PLAYER, amount, source: 'boss', from: 'farbell-' + what, at: from.clone() }); bus.emit('knockback', { targetId: PLAYER, dir: _dir.clone(), force: knock, launch });
@@ -122,7 +120,7 @@ export class Farbell {
     this.tide.mirror.uDraw.value *= exp(-4 * dt);      // (what draws on the water says so anew each frame: 0 Health can cut any of it short)
     Object.assign(this.to3, REST3); if (!this.dead && this.crossing(P)) this.go('meet');
     this[this.state](dt, P); W.rage *= 1 - W.pale; this.flying(dt); this.waves.update(dt, P, this.body, this.caught, this.passing); this.strikesOn(dt, P); this.stand(dt, P); M.update(dt); this.selves.update(dt); if (this.part > 2 || this.state === 'stands') this.bell(dt); this.nearest(P); this.look(dt); this.walls(dt);
-    if (!this.dead || this.st < 1.6) bus.emit('boss_health', { name: this.dead && this.st > 1.2 ? null : this.B.name, hp: max(0, this.hp), maxHp: this.maxHp, shielded: (this.changing || !!SAYS[this.state]) && !this.dead, shieldText: SAYS[this.state] || 'CHANGING' });
+    if (!this.dead || this.st < 1.6) bus.emit('boss_health', { name: this.dead && this.st > 1.2 ? null : this.B.name, hp: max(0, this.hp), maxHp: this.maxHp, shielded: (this.changing || this.inside_ || this.state === 'bared') && !this.dead, shieldText: this.inside_ ? 'SWIM UP TO ITS HEART' : this.state === 'bared' ? 'GO UP TO THE LITTLE JELLY' : 'CHANGING' });
     return { push: this.carry(player) };
   }
   now(t) { return this.st >= t && this.was < t; }                  // (`was` is 0 on a state's first frame, and only there)

@@ -252,9 +252,10 @@ fbStory('falls-over-at-0', 'At 0 Health, whatever it is doing, it stops for good
     const B = bellFight({ part: 3, bubbles: true }), { run } = G(), P = at(B, 0.9 * sin(i), 0.9 * cos(i)), bar = record('boss_health'), hurt = record('damage_taken'); if (name === 'spit') { B.go('swallow'); step(60 * 4, () => B.inside_); B.outcome('missed'); step(30); } else { B.go(name); step(name === 'wait' ? 5 : 96); }
     at(B, 0.9 * sin(i), 0.9 * cos(i)); B.hp = 5; B.damage(50); hurt.length = 0; step(60 * S.falls + 2); const o = out[name] = [B.state, bar.at(-1).hp, bar.at(-1).shieldText, r3(hypot(P.x - B.at.x, P.z - B.at.z)), r3(B.at.y - B.y0), r3(B.S3.x), r3(B.S3.bow)];
     step(60 * 8, () => { B.damage(500); return B.state !== 'bared'; }); o.push(B.state, hits(hurt).length, B.warn.length + B.shots.length + B.waves.all.length + B.fallen.length + (B.inner.mesh.visible ? 1 : 0), r3(B.tide.mirror.uDraw.value));
-    const r = hypot(B.at.x, B.at.z); at(B, B.at.x * (1 + 0.3 / r), B.at.z * (1 + 0.3 / r)); step(60 * 4, () => B.dead); o.push(B.state, !!B.dead);
+    // (every other time not its own attacks but two hits in one frame: the second must not stand it up again)
+    const r = hypot(B.at.x, B.at.z); at(B, B.at.x * (1 + 0.3 / r), B.at.z * (1 + 0.3 / r)); if (i % 2) { step(1); B.damage(5); B.damage(5); step(2); } else step(60 * 4, () => B.dead); step(2); o.push(B.state, !!B.dead, B.selves.list.every((s) => s.down === 1 && !s.hot));
     if (!i) { step(60 * (SK().ends.time + 11), () => run.phase === 'won'); out.won = run.phase; }
-    fine &&= o[0] === 'bared' && o[1] === 0 && o[2] === 'GO UP TO THE LITTLE JELLY' && o[3] > S.near + 0.1 && abs(o[4]) < 0.01 && o[5] < 0.5 && o[6] < -0.9 && o.slice(7).join() === 'bared,0,0,0,ends,true';
+    fine &&= o[0] === 'bared' && o[1] === 0 && o[2] === 'GO UP TO THE LITTLE JELLY' && o[3] > S.near + 0.1 && abs(o[4]) < 0.01 && o[5] < 0.5 && o[6] < -0.9 && o.slice(7).join() === 'bared,0,0,0,ends,true,true';
   }
   return ok(fine && out.won === 'won', out);
 });
