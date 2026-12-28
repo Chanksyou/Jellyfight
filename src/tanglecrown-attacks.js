@@ -177,7 +177,7 @@ export const ATTACKS = {
     const S = this.skill('coil'), R = S.radius, lap = TAU * R * 0.97, wind = this.angry ? S.rawWindup : S.windup;
     if (this.sub === 0) {                                   // onto the ring, in one curve
       if (this.st < dt * 1.5) { const c = this.ringAt = _a.set(P.x, this.floor, P.z).clone(); this.inside(c, RAD - R - 0.14, 0.2 + R + 0.14); this.side = this.sideOf(c); sfx.tangleSlither(wind + 0.6); sfx.tangleHiss(0.6); }
-      const c = this.ringAt, off = this.orbit(dt, c, R + 0.04, this.side, 1.6, 0.03);
+      const c = this.ringAt, off = this.orbit(dt, c, R + 0.04, this.side, S.speed, 0.03);
       this.face(dt, P.x, P.z, 5); this.ease('neck', 0.5, 5, dt); this.poise(dt, 0.17, 0.85, 8, 0); this.ease('flare', 0.5, 5, dt); this.ease('pitch', -0.2, 5, dt);
       if (abs(off) < 0.05 || this.st > 1.4) { this.sub = 1; this.st = 0; this.from = this.trail.gone; this.ring = this.sign('circle', c, _b.set(R, R, R), 0, 'disc', _d.set(R, S.height, R)); }
       return;
@@ -288,10 +288,10 @@ export const ATTACKS = {
 
   // its whole length races past the jelly until its tail is there to raise; if it never is, it does something else
   pass(dt, P) {
-    const C = this.C, e = hypot(P.x - C.x, P.z - C.z); if (this.st < dt * 1.5) { this.side = this.sideOf(C); sfx.tangleSlither(1.6); }
-    this.orbit(dt, C, e > 0.95 ? max(0.62, e - 0.6) : min(1.25, e + 0.6), this.side, 2.1 * smooth(0, 0.4, this.st), 0.03); this.poise(dt, 0.14, 0.9, 5); this.ease('neck', 0.6, 4, dt); this.ease('jaw', 0.2, 5, dt); this.look_(dt, 1.15, 0.06, 0);
+    const S = this.skill('stalk'), C = this.C, e = hypot(P.x - C.x, P.z - C.z); if (this.st < dt * 1.5) { this.side = this.sideOf(C); sfx.tangleSlither(S.raceTime); }
+    this.orbit(dt, C, e > 0.95 ? max(0.62, e - 0.6) : min(1.25, e + 0.6), this.side, S.race * smooth(0, 0.4, this.st), 0.03); this.poise(dt, 0.14, 0.9, 5); this.ease('neck', 0.6, 4, dt); this.ease('jaw', 0.2, 5, dt); this.look_(dt, 1.15, 0.06, 0);
     if ((this.puff = (this.puff || 0) - dt) <= 0) { this.puff = 0.08; this.hollow.dust(_a.copy(this.lead).setY(this.floor + 0.02), 0.12, 2, 0.3); }
-    if (this.st > 0.4 && this.tailFree(P, this.state === 'sweep')) { this.sub = 0; this.st = 0; } else if (this.st > 2.2) { this.go('stalk'); this.st = 9; }
+    if (this.st > 0.4 && this.tailFree(P, this.state === 'sweep')) { this.sub = 0; this.st = 0; } else if (this.st > S.raceTime) { this.go('stalk'); this.st = 9; }
   },
 
   // Treefall: the tail up like a tree, then down along a lane

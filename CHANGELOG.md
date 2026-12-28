@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1305 makes the new world's four Bosses faster and fiercer, the Stillclaw and the Farbell most. The Stillclaw strikes 21 to 51% more often: a second claw and a returning Sidle already in its first part, a Drop In that can go straight up again, and quicker runs and bursts. The Farbell strikes 28 to 54% more often, strings its attacks together in all three stages, circles you while its arms work, and is quicker from the first moment of its last stage. The Tanglecrown and the Underbell strike about 15% more often. Damage per hit, Health and stun are unchanged, and every blow still has its Warning.
+
 v1304 the Farbell no longer fights on with an empty Health bar. At 0 Health it stops attacking for good and falls over, and the little jelly inside it drops out and lies glowing on the sand: go up to it and hit it, and the fight is won. Its Health bar says so, and in the Swallow it says to swim up to its heart; reaching the heart brings it down at once.
 
 v1303 lifts five Treasures. Laser Pointer gives +10% Crit chance of its own as well as 3x Crits, so it no longer waits for another Crit Treasure. Glow Stick does 50% more damage at every level, Nail Clipper gives +12% Crit chance (8% before) and Bubble Bath fires every 4 s (5 before). Bandage gives +1 max Health every 18 kills (30 before), now up to +15 a copy.

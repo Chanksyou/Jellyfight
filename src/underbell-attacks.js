@@ -264,7 +264,7 @@ export const ATTACKS = {
   // ---------------------------------------------------------------- what she has let go of, whatever she is doing now
   tick(dt, P) {
     const T = this.skill('toll'), S = this.skill('sting');
-    if (this.over && this.st > 0.3) { const t = this.st - 0.3; if (this.over === 'toll') this.ringUp_(t); else this.sow(t, S.windup, S.fewer, this.breath * 0.55); }
+    if (this.over && this.st > 0.3) { const t = this.st - 0.3; if (this.over === 'toll') this.ringUp_(t); else this.sow(t, S.windup, S.fewer, this.breath * 0.5); }
     let best = null;
     for (const w of this.waves) if (w.on) {
       w.t += dt; w.was = w.r; w.r += w.dir * w.speed * dt * (w.back ? T.faster : 1); const U = w.m.material.uniforms, in_ = smooth(0, 0.2, w.t);
