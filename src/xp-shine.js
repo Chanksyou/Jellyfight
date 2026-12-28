@@ -3,7 +3,6 @@
 import * as THREE from 'three';
 import { upload } from './batch.js';
 import { LOOK } from './look.js';
-import { DRAWN } from './pacing.js';
 import { LOGF_PARS, LOGV_PARS } from './vfx.js';
 
 const CAP = 220;   // as many as the floor holds (pickups.js)
@@ -37,7 +36,7 @@ export class XpShine {
         void main() {
           vColor = color; vGlint = how.y;
           vec4 mv = modelViewMatrix * vec4(position, 1.0);
-          mv.xyz *= 1.0 - min(0.5, how.x * 0.5 / length(mv.xyz));   // in front of its own crystal, not inside it
+          mv.xyz *= 1.0 - min(0.5, min(how.x * 0.5, 0.035) / length(mv.xyz));   // in front of its own crystal, not inside it
           gl_Position = projectionMatrix * mv;
           gl_PointSize = clamp(how.x * uScale / max(0.001, -mv.z), uLeast, 256.0);
           #include <logdepthbuf_vertex>
@@ -52,13 +51,15 @@ export class XpShine {
           float halo = exp(-d * d * 4.0) * (1.0 - d) * uGlow, reach = 0.3 + 0.7 * vGlint;
           vec2 arm = smoothstep(vec2(0.09), vec2(0.0), q.yx) * pow(max(vec2(0.0), 1.0 - q / reach), vec2(1.2));
           float star = max(arm.x, arm.y) + smoothstep(0.16, 0.0, d) * 0.7;
-          gl_FragColor = vec4(vColor * halo + mix(vColor, vec3(1.0), 0.8) * star * vGlint * 1.3, 1.0);
+          vec3 c = vColor * halo + mix(vColor, vec3(1.0), 0.8) * star * vGlint * 1.3; float a = clamp(max(c.r, max(c.g, c.b)), 0.0, 1.0);
+          if (a < 0.004) discard;
+          gl_FragColor = vec4(c / a, a);   // its strength in alpha: at 1 to the rim it cleared the corner shadows behind it
         }`,
     });
     this.points = new THREE.Points(g, mat);
     this.points.name = 'xp shine'; this.points.frustumCulled = false; this.points.renderOrder = 4;
     this.points.onBeforeRender = (renderer, _s, camera) => {   // pixels per meter at 1 m away, and the fewest a far one is drawn with
-      const h = renderer.getDrawingBufferSize(_size).y * DRAWN.part;
+      const to = renderer.getRenderTarget(), h = to ? to.viewport.w : renderer.getDrawingBufferSize(_size).y;   // (the floor mirror's picture is smaller)
       mat.uniforms.uScale.value = h * camera.projectionMatrix.elements[5] / 2; mat.uniforms.uLeast.value = h * LOOK.num('xp-shine-least', 0.035);
     };
     scene.add(this.points);
