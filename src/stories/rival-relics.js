@@ -30,7 +30,7 @@ for (const key of LANDS) story(`rival-relics/one-of-each-rival-in-${key}`, {
 story('rival-relics/none-hangs-over-the-farbells-floor', {
   about: 'When the sea has taken the coast\'s hills down flat for the Farbell, its relics are gone with them; a new night has them back.',
   coast: true,
-  setup() { fresh({ elites: false }); },
+  setup() { fresh({ elites: false }); step(2); },
   play() {
     const { run, GAME, APT } = G(), { relics } = APT.jungle, seen = () => { GAME.render(); return relics.meshes.filter((m) => m.visible).length; }, before = seen();
     tp(1, APT.jungle.land.at(1, 1) + 0.01, 1); step(1); run.t = run.duration - 0.5; step(60 * 12); const there = seen();
