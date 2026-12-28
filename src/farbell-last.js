@@ -170,10 +170,12 @@ export const LAST = {
     if (this.was === 0) { this.begins(3); this.callOff(); this.calms(); this.say('swallow', this.at, T); A.w = this.sign('ring', 0, 0, { r: ARENA + 0.06, inner: (ARENA + 0.06) * 0.9, height: 0.4 }); }
     if (t < T) { A.w.set(k); G.x = 1.12 + 0.1 * smooth(0, 0.3, k); G.wide = 2.5 * smooth(0.5, 0.86, k); G.hem = smooth(0.56, 1, k); G.burn = 1.35; G.hot = k; Object.assign(G, k < 0.36 ? { lean: 0.02, bow: 0.3 - 0.25 * smooth(0, 0.22, k), rear: smooth(0, 0.25, k), gape: smooth(0.04, 0.24, k), w: 8 } : { x: 1.0, lean: 0.55, bow: 1.0, gape: 1.05, w: 11 }); if (this.now(T * 0.42)) { this.stamp(); this.say('jaws', this.at); } if (k > 0.75) this.inner.go(this, smooth(0.75, 1, k), 0); return; }
     this.shake('swallow', 0.4); this.sea.show(false); this.tide.mirror.uWell.value = 0; this.selves.list.forEach((s, i) => { Object.assign(s, { out: false, down: 1, hot: 0, low: 0, go: null, lean: 0.3, side: (this.kept || []).includes(s) ? 1 : 0 }); s.round = i / 14 * PI * 2; s.up = 0.25 + 1.0 * ((i * 0.618) % 1); s.off = 0.7 + 0.7 * ((i * 0.382) % 1); });
-    this.inside_ = true; this.part = 4; this.go('inside');
+    this.inside_ = true; this.part = 4; this.land(false); this.go('inside');
   },
+  // the sand and the rocks outside it: not drawn while the walls are round the lens, which may stand back over them (their materials, so what the jelly walks on is as it was)
+  land(shows) { this.coast.root.traverse((m) => { if (m.material?.name === 'coast sand' || m.material?.name === 'coast rock') m.material.visible = shows; }); },
   // out of the water again
-  let_out() { this.inside_ = this.open_ = false; this.thrown = null; this.model.want.big = 1; this.inner.still(); this.tide.mirror.uWell.value = 1; this.sea.show(true); },
+  let_out() { this.land(true); this.inside_ = this.open_ = false; this.thrown = null; this.model.want.big = 1; this.inner.still(); this.tide.mirror.uWell.value = 1; this.sea.show(true); },
 
   // It ends small, and quiet. The water lets go of what it held: they come up out of the Well and go out over the sea, away from the land. From the land the Elderbell calls, slow;
   // the first soldier looks back once, and goes after them, the last of all. And the sun, which it had kept down all this while, comes up
