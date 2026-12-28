@@ -1,13 +1,12 @@
 // The new world's loading cards' pictures (src/place-card.js): each land photographed in the real game from one spot, cut by how
 // far things are into layers that the card slides past each other. Take a land's again when its look changes much.
 //
-//   node tools/place-plates.mjs                 every land and the swimming jelly, into assets/ui/places
-//   node tools/place-plates.mjs --only=shore    one (jungle | mire | shore | coast | jelly)
+//   node tools/place-plates.mjs                 every land, into assets/ui/places
+//   node tools/place-plates.mjs --only=shore    one (jungle | mire | shore | coast)
 //   node tools/place-plates.mjs --gpu           on this computer's graphics chip
 //
 // `<land>-far.webp` is all of it from `cuts[0]` m on, `-mid.webp` and `-near.webp` what stands before that on nothing. Each is taken
 // with the camera's near plane at its own cut, so what a nearer layer hides is there behind it.
-// `jelly.webp` is one swimming stroke, frame by frame in a row, which the card tints with the player's own colour.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -22,7 +21,6 @@ const SHOTS = {
   shore: { at: [-2.9, 0.35, 1.7], to: [1.3, 0.95, -2.75], fov: 55, cuts: [2.6, 1.1] },
   coast: { at: [1.8, 0.2, 0], to: [-3, 1.15, 0.95], fov: 55, cuts: [3.4, 1.3] },
 };
-const JELLY = { frames: 18, w: 160, h: 200 };   // (place-card.js reads these off as SWIM)
 fs.mkdirSync(out, { recursive: true });
 const env = await start();
 if (args.includes('--gpu')) {
@@ -69,34 +67,6 @@ for (const [name, shot] of Object.entries(SHOTS)) {
     return Object.fromEntries(Object.entries(res).map(([k, [c, q]]) => [k, c.toDataURL('image/webp', q).split(',')[1]]));
   }, { shot, W, H });
   for (const [k, data] of Object.entries(files)) save(`${name}-${k}`, data);
-  await page.close();
-}
-
-if (!only || only === 'jelly') {
-  const { page } = await openGame(env, { viewport: { width: 640, height: 360 }, seed: 5, query: '?jungle=7' });
-  save('jelly', await page.evaluate(async ({ frames, w, h }) => {
-    const THREE = await import('three'), { buildCharacter, normalizeLook } = await import('/src/character.js'), R = window.APT.renderer; R.setAnimationLoop(null);
-    const scene = new THREE.Scene(), jelly = buildCharacter(normalizeLook({}), 0.09), cam = new THREE.PerspectiveCamera(24, w / h, 0.001, 10);
-    scene.add(new THREE.HemisphereLight('#b4dfed', '#254156', 1.6)); const rim = new THREE.DirectionalLight('#dffcf4', 3); rim.position.set(0.6, 1, 1); scene.add(rim, jelly.root); jelly.root.traverse((o) => { if (o.isSprite) o.visible = false; });   // (its halo is the card's own)
-    jelly.root.rotation.set(-0.3, Math.PI + 0.5, 0);   // away from us, into the land
-    const T = new THREE.WebGLRenderTarget(w * 2, h * 2, { type: THREE.HalfFloatType, samples: 4 }), px = new Uint16Array(w * h * 16), one = Object.assign(document.createElement('canvas'), { width: w * 2, height: h * 2 }), g = one.getContext('2d');
-    const row = Object.assign(document.createElement('canvas'), { width: w * frames, height: h }), to = row.getContext('2d'), im = g.createImageData(w * 2, h * 2), half = THREE.DataUtils.fromHalfFloat;
-    const pose = { speed: 0.3, walkSpeed: 0.5, grounded: false, vy: 0.12, swim: 0, vel: new THREE.Vector3(0.05, 0.16, -0.1) }, SUB = 4;
-    const swim = (k) => { for (let i = 0; i < SUB; i++) { pose.swim = (pose.swim + 1 / (frames * SUB)) % 1; jelly.update(1.7 / (frames * SUB), pose); } };
-    for (let i = 0; i < frames * 4; i++) swim();
-    const box = new THREE.Box3().setFromObject(jelly.root), mid = box.getCenter(new THREE.Vector3()), tall = box.getSize(new THREE.Vector3()).y;
-    cam.position.set(mid.x, mid.y - tall * 0.5, mid.z + tall * 3.1); cam.lookAt(mid);
-    R.setClearColor(0, 0);
-    for (let f = 0; f < frames; f++) {
-      swim(); R.setRenderTarget(T); R.clear(); R.render(scene, cam); R.readRenderTargetPixels(T, 0, 0, w * 2, h * 2, px); R.setRenderTarget(null);
-      for (let y = 0; y < h * 2; y++) for (let x = 0; x < w * 2; x++) {
-        const s = ((h * 2 - 1 - y) * w * 2 + x) * 4, o = (y * w * 2 + x) * 4, c = [0, 1, 2].map((j) => 1 - Math.exp(-1.3 * Math.max(0, half(px[s + j])))), a = Math.min(1, Math.max(half(px[s + 3]), ...c));
-        c.forEach((v, j) => { im.data[o + j] = a > 0 ? 255 * Math.min(1, v / a) ** (1 / 2.2) : 0; }); im.data[o + 3] = 255 * a;
-      }
-      g.putImageData(im, 0, 0); to.drawImage(one, f * w, 0, w, h);
-    }
-    return row.toDataURL('image/webp', 0.85).split(',')[1];
-  }, JELLY));
   await page.close();
 }
 await env.close();

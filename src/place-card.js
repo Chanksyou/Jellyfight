@@ -29,7 +29,7 @@ export const placeCard = {
     box.insertAdjacentHTML('afterbegin', `<button type="button" class="place-card"><span class="pc-scene" aria-hidden="true">${land(id)}<i class="pc-dark"></i></span>
       <span class="pc-words"><span class="pc-game">Again, Little Light</span><span class="pc-name" role="img" aria-label="${place}">${letters(place)}</span><span class="pc-hint"></span></span></button>`);
     const card = box.firstElementChild;
-    hint = card.querySelector('.pc-hint'); jelly(card);
+    hint = card.querySelector('.pc-hint');
     card.addEventListener('click', tap);   // (Enter and Space click a button too)
     card.focus({ preventScroll: true });
     say();
@@ -66,7 +66,7 @@ function tap(e) {
   tapped = true;
   say(); placeCard.begin();
 }
-// a ring of light where it was touched (Enter and Space: over the jelly)
+// a ring of light where it was touched (Enter and Space: in the middle)
 function ripple({ detail, clientX, clientY }) {
   if (box.classList.contains('still')) return;
   const at = document.createElement('i'), r = box.getBoundingClientRect(); at.className = 'pc-tap'; at.onanimationend = () => at.remove();
@@ -79,10 +79,8 @@ function say() {
 }
 
 // --- the picture: the land itself, photographed in the game and cut into layers by distance (tools/place-plates.mjs) that slide past
-// each other as the camera drifts in, with its own light and creatures between them, and the player's jelly swimming into it --------
+// each other as the camera drifts in, with its own light and creatures between them ---------
 const DIR = './assets/ui/places/', plates = (id) => ['far', 'mid', 'near'].map((k) => `${DIR}${id}-${k}.webp`);
-const SWIM = 18;   // frames in jelly.webp, one stroke
-const LOOK_KEY = 'jellyrun.look.v2';   // (main.js: it isn't here to say so yet)
 const some = (k, f) => Array.from({ length: k }, (_, i) => f(i, (a, b, n = 1) => a + (b - a) * ((i * 0.618 * n + n * 0.37) % 1))).join('');   // k of them, evenly strewn: r(a, b, n) is this one's n-th number
 const spot = (cls, x, y, more = '') => `<i class="${cls}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;${more}"></i>`;
 const stars = (top) => some(3, (g) => `<i class="pc-stars" style="animation-delay:${-g * 1.9}s;animation-duration:${4.6 + g * 1.7}s;background-image:${Array.from({ length: 9 }, (_, i) => { const k = i + g * 9; return `radial-gradient(circle at ${(k * 61.8 + 4) % 100}% ${(k * 38.2 + 7) % 100}%, #fff 0 .09em, transparent .16em)`; }).join()};height:${top}%"></i>`);
@@ -108,19 +106,7 @@ const LIFE = {
 const layer = (k, inside) => `<span class="pc-layer pc-${k}"><span class="pc-drift">${inside}</span></span>`, img = (src) => `<img src="${src}" alt="" draggable="false">`;
 function land(id) {
   const [far, mid, near] = plates(id).map(img), { back, fore } = LIFE[id];
-  return layer('far', far + back()) + '<i class="pc-mist"></i>' + layer('mid', mid + fore()) + '<span class="pc-me"><span class="pc-swims"><i class="pc-halo"></i><span class="pc-body"></span></span></span><i class="pc-mist pc-low"></i>' + layer('near', near) + '<i class="pc-veil"></i><i class="pc-wake"></i>';
-}
-// the player's own jelly, in the colour it wears: it joins the picture once its frames are here
-function jelly(card) {
-  let tint = null; try { tint = JSON.parse(localStorage.getItem(LOOK_KEY))?.color; } catch {}
-  if (!/^#[0-9a-f]{6}$/i.test(tint || '')) tint = null;
-  const me = card.querySelector('.pc-me'), pic = new Image(); if (tint) me.style.setProperty('--pc-me', tint);
-  pic.onload = () => {
-    const c = Object.assign(document.createElement('canvas'), { width: pic.width, height: pic.height }), g = c.getContext('2d'); g.drawImage(pic, 0, 0);
-    if (tint) { g.globalCompositeOperation = 'color'; g.fillStyle = tint; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'destination-in'; g.drawImage(pic, 0, 0); }
-    me.querySelector('.pc-body').append(c); me.classList.add('in');
-  };
-  pic.src = `${DIR}jelly.webp`;
+  return layer('far', far + back()) + '<i class="pc-mist"></i>' + layer('mid', mid + fore()) + '<i class="pc-mist pc-low"></i>' + layer('near', near) + '<i class="pc-veil"></i><i class="pc-wake"></i>';
 }
 const letters = (name) => { let i = 0; return name.split(' ').map((w) => `<span class="pc-word">${[...w].map((c) => `<span style="animation-delay:${(0.35 + i++ * 0.05).toFixed(2)}s">${c}</span>`).join('')}</span>`).join(' '); };
 
@@ -132,7 +118,7 @@ ${COLOURS}
 #loading .place-card { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; overflow: hidden; background: none; color: var(--pc-name); font-family: var(--pc-serif); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; outline: none; }
 #loading .place-card:disabled { cursor: default; }
 #loading .pc-scene { position: absolute; inset: 0; overflow: hidden; container-type: size; background: linear-gradient(180deg, var(--pc-high) 0%, var(--pc-low) 60%, var(--pc-near) 100%); animation: pc-fade 1.4s ease-out both; }
-#loading .pc-scene :is(i, img, canvas) { position: absolute; pointer-events: none; }
+#loading .pc-scene :is(i, img) { position: absolute; pointer-events: none; }
 /* each layer is the picture's own shape (16 by 9), as wide or as tall as it takes to fill the screen; what stands in it is placed in % of it */
 #loading .pc-layer { --pw: max(100cqw, 177.8cqh); position: absolute; width: var(--pw); height: calc(var(--pw) * .5625); left: calc((100cqw - var(--pw)) / 2); top: calc((100cqh - var(--pw) * .5625) * var(--sky, .62)); font-size: calc(var(--pw) / 100); transform-origin: 50% 56%; transition: transform 1s cubic-bezier(.5, 0, .85, .5); }
 #loading .pc-drift { position: absolute; inset: 0; transform-origin: 50% 56%; animation: pc-in 22s var(--ui-ease-float, ease-in-out) infinite alternate; }
@@ -157,14 +143,6 @@ ${COLOURS}
 #loading .pc-bird { width: 1.5em; height: .5em; background: var(--pc-near); clip-path: polygon(0 0, 28% 14%, 50% 70%, 72% 14%, 100% 0, 74% 34%, 50% 100%, 26% 34%); opacity: 0; animation: pc-bird 26s linear infinite; }
 #loading .pc-mist { left: -30%; right: -30%; top: 46%; height: 34%; background: radial-gradient(50% 50% at 34% 50%, color-mix(in srgb, var(--pc-low) 48%, transparent), transparent), radial-gradient(40% 40% at 72% 58%, color-mix(in srgb, var(--pc-low) 40%, transparent), transparent); animation: pc-drift 24s var(--ui-ease-float, ease-in-out) infinite alternate; }
 #loading .pc-low { top: 68%; opacity: .75; animation-duration: 31s; animation-direction: alternate-reverse; }
-/* the player's jelly, on its way in; it goes on ahead as the act starts */
-#loading .pc-me { --h: 25cqh; --pc-me: #2ff0c4; position: absolute; left: 50%; top: 49%; width: calc(var(--h) * .8); height: var(--h); margin-left: calc(var(--h) * -.4); opacity: 0; transition: opacity 1.2s ease-out, transform 1s cubic-bezier(.5, 0, .85, .5); }
-#loading .pc-me.in { opacity: 1; }
-#loading .place-card.dive .pc-me { transform: translateY(-8cqh) scale(.3); }
-#loading .pc-swims { position: absolute; inset: 0; animation: pc-bob 6.8s var(--ui-ease-float, ease-in-out) infinite alternate; }
-#loading .pc-body { position: absolute; inset: 0; overflow: hidden; }
-#loading .pc-body canvas { left: 0; top: 0; height: 100%; width: ${SWIM * 100}%; animation: pc-swim 1.7s steps(${SWIM}) infinite; }
-#loading .pc-halo { inset: -45% -60%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--pc-me) 42%, transparent), color-mix(in srgb, var(--pc-me) 12%, transparent) 45%, transparent); --lo: .5; --hi: 1; animation: pc-breathe 1.7s ease-in-out infinite; }
 /* the land wakes: dark at first, it lightens as it loads, and swells with light when it is ready */
 #loading .pc-veil { inset: 0; background: #000; opacity: .1; animation: pc-veil 8s ease-out backwards; transition: opacity .9s ease-out; }
 #loading.ready .pc-veil { animation: none; opacity: 0; }
@@ -203,19 +181,17 @@ ${COLOURS}
 @keyframes pc-twinkle { 0%, 72%, 100% { opacity: 0; transform: scale(.3); } 86% { opacity: .9; transform: scale(1); } }
 @keyframes pc-fall { 0% { opacity: 0; transform: rotate(-24deg) translateX(0); } 2% { opacity: .9; } 7%, 100% { opacity: 0; transform: rotate(-24deg) translateX(-190%); } }
 @keyframes pc-bird { 0% { opacity: 0; transform: translateX(-10cqw); } 8%, 80% { opacity: .8; } 100% { opacity: 0; transform: translate(115cqw, -9cqh); } }
-@keyframes pc-bob { from { transform: translate(-10%, 6%) rotate(6deg); } to { transform: translate(10%, -8%) rotate(19deg); } }
-@keyframes pc-swim { to { transform: translateX(-100%); } }
 @keyframes pc-veil { from { opacity: .62; } }
 @keyframes pc-flood { 0% { opacity: 0; } 22% { opacity: .5; } 100% { opacity: 0; } }
 @keyframes pc-tap { 0% { opacity: .9; transform: scale(.2); } 100% { opacity: 0; transform: scale(3); } }
 /* a phone on its side is short: the name moves up and the land down, clear of each other */
-@media (max-height: 520px) { #loading.place { --sky: .28; } #loading .pc-game { top: 9%; } #loading .pc-words > .pc-name { top: calc(9% + 22px); } #loading .pc-me { top: 53%; } #loading .pc-hint { bottom: max(14%, 50px); } }
+@media (max-height: 520px) { #loading.place { --sky: .28; } #loading .pc-game { top: 9%; } #loading .pc-words > .pc-name { top: calc(9% + 22px); } #loading .pc-hint { bottom: max(14%, 50px); } }
 /* Reduce effects: it only fades */
-#loading.still :is(.pc-drift, .pc-mist, .pc-swims, .pc-body canvas) { animation: none; }
+#loading.still :is(.pc-drift, .pc-mist) { animation: none; }
 #loading.still .pc-fly { animation: pc-breathe 5s ease-in-out infinite; }
 #loading.still :is(.pc-ring, .pc-gust, .pc-fall, .pc-bird, .pc-glint, .pc-wake) { display: none; }
 #loading.still .pc-word > span { animation-name: pc-dim; }
-#loading.still .place-card.dive :is(.pc-layer, .pc-me) { transform: none; }
+#loading.still .place-card.dive .pc-layer { transform: none; }
 `;
 
 const world = pageWorld(), then = world && peekAction();

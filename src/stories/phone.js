@@ -572,26 +572,23 @@ phone('a-place-of-the-new-world-waits-for-one-tap', {
   }),
 });
 
-phone('a-place-of-the-new-world-is-a-photograph-with-your-jelly-in-it', {
-  about: "Each land's card is that land photographed in three layers, all there, with the player's jelly swimming in the colour it wears; a tap rings where it lands, and as the act starts the picture dives in. Reduce effects holds the layers still.",
+phone('a-place-of-the-new-world-is-a-photograph-that-moves', {
+  about: "Each land's card is that land photographed in three layers, all there; a tap rings where it lands, and as the act starts the picture dives in. Reduce effects holds the layers still.",
   setup() { fresh({ elites: false }); },
   play: () => placed(async ({ card, box, arrive }) => {
-    const LOOK = 'jellyrun.look.v2', CALM = 'jellyrun.calm', was = localStorage.getItem(LOOK), calm = localStorage.getItem(CALM), out = {};
+    const CALM = 'jellyrun.calm', calm = localStorage.getItem(CALM), out = {};
     const until = async (f) => { for (let i = 0; i < 100 && !f(); i++) await new Promise((r) => setTimeout(r, 50)); return !!f(); };
     try {
-      localStorage.setItem(LOOK, JSON.stringify({ color: '#ff3020' })); localStorage.removeItem(CALM);
+      localStorage.removeItem(CALM);
       for (const id of ['jungle', 'mire', 'shore', 'coast']) {
         const btn = arrive(id), imgs = [...btn.querySelectorAll('.pc-layer img')];
-        out[id] = imgs.length === 3 && await until(() => imgs.every((i) => i.naturalWidth === 1600)) && await until(() => btn.querySelector('.pc-me.in canvas'));
+        out[id] = imgs.length === 3 && await until(() => imgs.every((i) => i.naturalWidth === 1600));
       }
-      const c = box.querySelector('.pc-body canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let r = 0, g = 0;
-      for (let i = 0; i < d.length; i += 4) { r += d[i] * d[i + 3]; g += d[i + 1] * d[i + 3]; }
-      out.red = r > g * 1.3;
       const btn = box.querySelector('.place-card'), drifts = () => getComputedStyle(btn.querySelector('.pc-drift')).animationName;
       out.moves = drifts() === 'pc-in'; btn.click(); out.ring = !!btn.querySelector('.pc-tap'); out.before = !btn.classList.contains('dive');
       card.ready(() => card.close()); out.dives = btn.classList.contains('dive'); out.name = btn.querySelector('.pc-name').getAttribute('aria-label') === 'The Morrowstrand';
       localStorage.setItem(CALM, 'on'); arrive('coast'); out.still = getComputedStyle(box.querySelector('.pc-drift')).animationName === 'none'; box.querySelector('.place-card').click(); out.quiet = !box.querySelector('.pc-tap');
-    } finally { for (const [k, v] of [[LOOK, was], [CALM, calm]]) if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); }
+    } finally { if (calm === null) localStorage.removeItem(CALM); else localStorage.setItem(CALM, calm); }
     return ok(Object.values(out).every(Boolean), out);
   }),
 });
