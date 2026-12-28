@@ -706,13 +706,13 @@ story('jungle/a-phone-can-draw-it', {
 });
 
 story('jungle/the-far-grove-stands-past-the-edge', {
-  about: 'The far trees stand outside the land all the way round, and only the part of them in view is drawn: whichever way you look, no part in sight is left out, and from near the middle never more than three quarters of them, or 9,000 triangles.',
+  about: 'The far trees stand outside the land all the way round (only their roof of leaves goes over it), and only the part of them in view is drawn: whichever way you look, no part in sight is left out, and from near the middle never more than three quarters of them, or 9,000 triangles.',
   jungle: true,
   setup() { fresh(); },
   play() {
     const m = G().APT.scene.getObjectByName('the far grove'), g = m.geometry, P = g.attributes.position, ix = g.index, once = ix.count / 2, cam = new THREE.PerspectiveCamera(60, 844 / 390, 0.01, 50), v = V(0, 0, 0), seen = new Uint8Array(P.count);
     let within = 0, most = 0, left = 0;
-    for (let i = 0; i < P.count; i++) if (Math.max(Math.abs(P.getX(i)), Math.abs(P.getZ(i))) < PLAY + 0.1 || !Number.isFinite(P.getY(i))) within++;
+    for (let i = 0; i < P.count; i++) if ((Math.max(Math.abs(P.getX(i)), Math.abs(P.getZ(i))) < PLAY + 0.1 && g.attributes.aWay.getZ(i) !== 7) || !Number.isFinite(P.getY(i))) within++;
     for (let k = 0; k < 24; k++) {
       const a = k / 24 * Math.PI * 2; cam.position.set(1.5 * Math.cos(k), 1.4, 1.5 * Math.sin(k)); cam.lookAt(cam.position.x + Math.cos(a), 1.4 - (k % 3) * 0.3, cam.position.z + Math.sin(a)); cam.updateMatrixWorld(); m.userData.inView(cam);
       const { start, count } = g.drawRange; seen.fill(0); for (let i = start; i < start + count; i++) seen[ix.getX(i)] = 1;
@@ -720,6 +720,28 @@ story('jungle/the-far-grove-stands-past-the-edge', {
       most = Math.max(most, count / once);
     }
     return ok(!within && !left && most > 0.2 && most < 0.75 && most * once / 3 < 9000, { within, left, most, triangles: once / 3 });
+  },
+});
+
+story('jungle/leaves-close-over-the-land', {
+  about: 'Wherever you look up from, all through the opening flight and from the corners of the land, there are trees or leaves: no hole over the map that shows the bare background. The leaves are above everything that is played on.',
+  jungle: true,
+  setup() { fresh(); },
+  play() {
+    const { APT, GAME, run, menus } = G(), J = jungle(), m = APT.scene.getObjectByName('the far grove'), g = m.geometry, P = g.attributes.position, way = g.attributes.aWay, eyes = [], open = [];
+    menus.close(); run.start(); run.startPicked = false; GAME.step(1 / 60);
+    for (let n = 0; n < 600 && J.opening.on; n++) { if (n % 40 === 0) eyes.push(APT.camera.position.clone()); GAME.step(1 / 60); }
+    menus.close(); const flown = eyes.length;
+    for (const [x, z] of [[3, 3], [-3, 3], [3, -3], [-3, -3]]) eyes.push(V(x, J.land.at(x, z) + 0.3, z));
+    const cam = new THREE.PerspectiveCamera(50, 16 / 9, 0.01, 50), ray = new THREE.Raycaster(), d = V(0, 0, 0);
+    for (const eye of eyes) for (let k = 0; k < 24; k++) {
+      const up = (0.2 + 0.8 * (k + 0.5) / 24) * Math.PI / 2, a = k * 2.4; d.set(Math.cos(a) * Math.cos(up), Math.sin(up), Math.sin(a) * Math.cos(up));
+      cam.position.copy(eye); cam.lookAt(eye.x + d.x, eye.y + d.y, eye.z + d.z); cam.updateMatrixWorld(); m.userData.inView(cam); ray.set(eye, d);
+      if (!ray.intersectObject(m).some((hit) => [3, 7].includes(way.getZ(hit.face.a)))) open.push([k, ...eye.toArray().map((v) => +v.toFixed(1))]);   // (the last trees or the roof: the leaves in front of them have gaps)
+    }
+    let low = Infinity; for (let i = 0; i < P.count; i++) if (way.getZ(i) === 7) low = Math.min(low, P.getY(i));
+    const room = low - J.land.high;
+    return ok(flown > 5 && !open.length && room > 2, { flown, open: open.slice(0, 6), holes: open.length, room });
   },
 });
 
