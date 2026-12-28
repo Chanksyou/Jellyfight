@@ -162,8 +162,8 @@ void main() {
   // it never lets the lens out: it bulges round wherever that is
   vec2 eye = cameraPosition.xz - uMid.xz; float le = length(eye), by = smoothstep(0.1, 0.8, dot(c, eye / max(le, 1e-3))), room = max(R, le + 0.6); by *= step(R, room); R = mix(R, room, by);
   float th = s * 1.5708, up = sin(th), r = R * pow(max(cos(th), 0.0), 0.8) * mix(1.0, 0.94, smoothstep(0.12, 0.0, s) * step(0.25, v)), y = 0.12 * R * 0.5 + (uRoom.y - 0.06 * R) * up; float amp = uRoom.z * (1.0 + 0.5 * uHow.z) * (1.0 - 0.75 * by);
-  vec3 p, in_; if (v < 0.25) { p = vec3(c.x * R * fl * 0.94, 0.005 + 0.06 * R * pow(fl, 9.0), c.y * R * fl * 0.94); in_ = normalize(vec3(-c.x * pow(fl, 6.0), 1.0, -c.y * pow(fl, 6.0))); } else { p = vec3(c.x * r, y, c.y * r); in_ = normalize(vec3(-c.x * cos(th), -0.9 * up * up + 0.45 * smoothstep(0.12, 0.0, s), -c.y * cos(th))); }
-  float fold = foldAt(a, s) * (v < 0.25 ? pow(fl, 7.0) : 1.0); p += in_ * fold * amp; vFold = fold;
+  vec3 p, in_; if (v < 0.25) { p = vec3(c.x * R * fl * 0.94, 0.005 + 0.06 * R * pow(fl, 26.0), c.y * R * fl * 0.94); in_ = normalize(vec3(-c.x * pow(fl, 6.0), 1.0, -c.y * pow(fl, 6.0))); } else { p = vec3(c.x * r, y, c.y * r); in_ = normalize(vec3(-c.x * cos(th), -0.9 * up * up + 0.45 * smoothstep(0.12, 0.0, s), -c.y * cos(th))); }
+  float fold = foldAt(a, s) * (v < 0.25 ? pow(fl, 26.0) : 1.0); p += in_ * fold * amp; vFold = fold;
   for (int i = 0; i < ${HANDS}; i++) { vec3 q = p + uMid - uFrom[i].xyz; p += in_ * 0.2 * uFrom[i].w * exp(-dot(q, q) * 16.0) * step(0.1, y); }      // (a hand coming through it)
   vW = uMid + p; vN = in_; vSkin = vec2(a, v < 0.25 ? fl - 1.0 : s); ${PUT}
 }`;
