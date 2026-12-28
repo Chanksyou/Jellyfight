@@ -27,6 +27,8 @@ import { juice } from './juice.js';
 const { sin, cos, hypot, max, min, exp, atan2, PI } = Math, smooth = (a, b, x) => { x = max(0, min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, clamp = (x) => max(0, min(1, x));
 const V = () => new THREE.Vector3(), _a = V(), _b = V(), _c = V(), _d = V(), _dir = V(), _push = V(), _where = V();
 export const turn = (a) => atan2(sin(a), cos(a));                  // an angle, -PI..PI
+// what its Health bar says to do, while hits do nothing to it
+const SAYS = { swallow: 'SWIM UP TO ITS HEART', bared: 'GO UP TO THE LITTLE JELLY' };
 export const MOST = 14;                                            // the past selves in its crowd
 
 export class Farbell {
@@ -47,7 +49,7 @@ export class Farbell {
   get at() { return this.model.at; }
   get changing() { return this.state === 'call' || this.state === 'stands'; }
   get away() { return this.part < 3 && this.at.y > this.y0 + 0.45; }      // up out of sight: nothing finds it
-  get immune() { return this.dead || this.changing || this.away || this.state === 'comes'; }
+  get immune() { return this.dead || this.changing || this.away || this.state === 'comes' || (this.state === 'bared' && !this.reached()); }
   get angry() { return this.part > 1; }
   skill(name) { return this.def.skills[name]; }
   wind(S) { return S.windup * (1 - (1 - this.def.skills.rest.quicker) * (this.part - 1) / 2); }
@@ -55,7 +57,7 @@ export class Farbell {
   // how much more a hit does now: while it lies Stunned, while it brakes, and on its heart
   get soft() { const S = this.def.skills.soft; return 1 + (this.open ? S.stun : this.brakes ? S.brake : 0) + (this.part > 2 && this.onHeart ? S.heart : 0); }
   damage(amount, color = '#fff', feedback = {}) {
-    if (this.immune) return; const S = this.def.skills, H = this.maxHp;
+    if (this.immune) return; const S = this.def.skills, H = this.maxHp; if (this.state === 'bared') { this.model.flash = 1; this.go('ends'); return; }
     if (this.state === 'swallow') { if (this.inside_ && this.within(S.swallow.touch)) this.outcome('struck'); return; }      // (in there water stops a Shot: it has to be reached)
     if (this.state === 'among' && this.A.mixed && (feedback.tick || feedback.dot)) return;      // (in the crowd it has to be found: no Burn or Poison points it out)
     amount *= this.soft; this.hp -= amount; this.model.flash = max(this.model.flash, amount >= 8 ? 1 : 0.6); this.fx.number(_a.copy(this.pos).setY(this.pos.y + this.r + 0.025), amount, color, this.soft > 1.2 ? 19 : 16, feedback);
@@ -63,7 +65,7 @@ export class Farbell {
     if (this.part === 1 && this.hp <= H * S.call.at) { this.hp = max(this.hp, H * S.call.at * 0.96); this.go('call'); }
     else if (this.part === 2 && this.hp <= H * S.stands.at) { this.hp = max(this.hp, H * S.stands.at * 0.93); this.go('stands'); }
     else if (this.state === 'among' && this.A.mixed) this.go('found');
-    else if (this.hp <= 0) this.hp = 1;      // (only its heart, reached in the Swallow, ends it)
+    else if (this.hp <= 0) this.go('bared');
   }
 
   // ---------------------------------------------------------------- Warnings
@@ -80,6 +82,9 @@ export class Farbell {
   sign(...a) { const w = this.mark(...a); this.signs.push(w); return w; }
   unsign(w) { const i = this.signs.indexOf(w); if (i >= 0) this.signs.splice(i, 1); return this.unmark(w); }
   clearWarnings() { for (const w of this.warn) w.done(); this.warn.length = this.signs.length = 0; }
+
+  // nothing of what it has begun or thrown is left
+  calms() { this.clearWarnings(); this.waves.clear(); for (const s of this.shots) this.fx.free(s.m); this.shots.length = this.bites.length = 0; if (this.fallen) this.fallen.length = 0; }
 
   // it, or one of its own, caught the jelly: no more than once in `gap` s from the same thing. One that stands with the jelly takes the hit for it, and is gone
   struck(amount, from, knock, what, launch = 0.06, gap = 0.7) {
@@ -114,9 +119,10 @@ export class Farbell {
   update(dt, player) {
     const P = player.position, M = this.model, W = M.want; this.dt = dt; this.t += dt; if (this.tide.t < this.tide.long + 1) this.tide.at(min(this.tide.long + 1, this.tide.t + dt)); this.was = this.st; this.st += dt; this.hurtT -= dt; this.P = P; this.player = player; this.body ||= { radius: player.cfg.radius, height: player.cfg.height };
     this.floats = P.y - this.y0; Object.assign(W, { lean: 0, low: 0, spread: 0, gather: 0, lids: 1, stun: 0, pale: 0, dim: 0, big: this.part < 3 && !this.dead ? this.def.skills.look.big : 1, look: P, rage: this.dead ? 0 : clamp((1 - this.hp / this.maxHp) / 0.7) }); M.ribs = 0; M.likeness.size += (this.def.skills.look.size - M.likeness.size) * (1 - exp(-3 * dt)); this.open = this.brakes = this.onHeart = false; this.pull = 0;
+    this.tide.mirror.uDraw.value *= exp(-4 * dt);      // (what draws on the water says so anew each frame: 0 Health can cut any of it short)
     Object.assign(this.to3, REST3); if (!this.dead && this.crossing(P)) this.go('meet');
     this[this.state](dt, P); W.rage *= 1 - W.pale; this.flying(dt); this.waves.update(dt, P, this.body, this.caught, this.passing); this.strikesOn(dt, P); this.stand(dt, P); M.update(dt); this.selves.update(dt); if (this.part > 2 || this.state === 'stands') this.bell(dt); this.nearest(P); this.look(dt); this.walls(dt);
-    if (!this.dead || this.st < 1.6) bus.emit('boss_health', { name: this.dead && this.st > 1.2 ? null : this.B.name, hp: max(0, this.hp), maxHp: this.maxHp, shielded: this.changing && !this.dead, shieldText: 'CHANGING' });
+    if (!this.dead || this.st < 1.6) bus.emit('boss_health', { name: this.dead && this.st > 1.2 ? null : this.B.name, hp: max(0, this.hp), maxHp: this.maxHp, shielded: (this.changing || !!SAYS[this.state]) && !this.dead, shieldText: SAYS[this.state] || 'CHANGING' });
     return { push: this.carry(player) };
   }
   now(t) { return this.st >= t && this.was < t; }                  // (`was` is 0 on a state's first frame, and only there)
@@ -210,16 +216,16 @@ export class Farbell {
   within(d) { return this.P.distanceTo(this.heart(_c)) < d; }
   // what the jelly's attacks aim at: the soldier, its bell and its legs (what rolls or lies on the floor under it hits it too); in the last part whatever of the standing sea is nearest, its heart when that hangs low
   nearest(P) {
-    if (this.dead) { this.pos.set(0, -50, 0); return; } if (this.part < 3) { const { p, r } = this.model.points[0]; this.r = r || 0.055; if (r) this.pos.copy(p).y = min(p.y, this.at.y + r * 1.1); else this.pos.copy(this.at).setY(this.at.y + 0.06); return; }
+    if (this.dead) { this.pos.set(0, -50, 0); return; } if (this.part < 3 || this.state === 'bared') { const { p, r } = this.model.points[0]; this.r = r || 0.055; if (r) this.pos.copy(p).y = min(p.y, this.at.y + r * 1.1); else this.pos.copy(this.at).setY(this.at.y + 0.06); return; }
     let best = 1e9; const put = (x, y, z, r, heart) => { const d = hypot(x - P.x, (y - P.y - 0.04) * 0.7, z - P.z) - r; if (d < best) { best = d; this.pos.set(x, y, z); this.r = r; this.onHeart = heart; } };
     const low = this.S3.low > 0.5 || this.state === 'swallow'; this.heart(_c); if (low) put(_c.x, _c.y, _c.z, 0.1, true); else { for (const f of this.sea.feet) for (const k of [0, 0.35]) put(this.sea.uniforms.uAt.value.x + f.x * (1 - 0.3 * k), this.y0 + 0.06 + 0.6 * k, this.sea.uniforms.uAt.value.z + f.z * (1 - 0.3 * k), 0.06, false); put(0, this.y0 + 0.12, 0, 0.18, false); }
   }
   // the eye: close and low for the duel, back and up under the bell; and it comes round till what matters stands before the jelly
   look(dt) {
-    const S = this.def.skills, V_ = this.dead && this.st > 1 ? S.seaward : this.inside_ ? S.swim : this.part > 2 || this.state === 'stands' ? S.under : this.state === 'comes' ? this.view : S.duel, C = this.camera, k = 1 - exp(-1.6 * dt), far = this.part > 2; for (const n of ['distance', 'pitch', 'ahead', 'up', 'rise', 'wide']) C[n] = (C[n] || 0) + ((V_[n] || 0) - (C[n] || 0)) * k;
-    if (far && !this.inside_ && !this.dead) { const up = max(0, this.S3.rear || 0), q = 1 - exp(-5 * dt); C.up += (S.under.up + S.under.rears * up - C.up) * q; C.distance += (S.under.distance + 0.5 * S.under.rears * up - C.distance) * q; }      // (when it rears the eye goes up with its head)
+    const S = this.def.skills, bared = this.state === 'bared', V_ = this.dead && this.st > 1 ? S.seaward : this.inside_ ? S.swim : bared ? S.bare : this.part > 2 || this.state === 'stands' ? S.under : this.state === 'comes' ? this.view : S.duel, C = this.camera, k = 1 - exp(-1.6 * dt), far = this.part > 2; for (const n of ['distance', 'pitch', 'ahead', 'up', 'rise', 'wide']) C[n] = (C[n] || 0) + ((V_[n] || 0) - (C[n] || 0)) * k;
+    if (far && !this.inside_ && !this.dead && !bared) { const up = max(0, this.S3.rear || 0), q = 1 - exp(-5 * dt); C.up += (S.under.up + S.under.rears * up - C.up) * q; C.distance += (S.under.distance + 0.5 * S.under.rears * up - C.distance) * q; }      // (when it rears the eye goes up with its head)
     if (this.inside_) { const over = clamp(1 - (this.core.y - this.P.y) / S.swallow.high); C.pitch += V_.level * over * k; C.up -= V_.up * over * k; }      // (the nearer the jelly is to its heart's height, the more the eye looks down on both)
-    C.toward = juice.calm ? null : this.inside_ ? this.core : this.dead ? (this.mid ||= V()).set(this.tide.toDawn.x * 40, this.y0, this.tide.toDawn.z * 40) : far ? (this.mid ||= V()).set(0, this.y0, 0) : this.state === 'among' ? null : this.at; C.turn = LOOK.num('farbell-camera-turn', 1.2);
+    C.toward = juice.calm ? null : this.inside_ ? this.core : this.dead ? (this.mid ||= V()).set(this.tide.toDawn.x * 40, this.y0, this.tide.toDawn.z * 40) : far && !bared ? (this.mid ||= V()).set(0, this.y0, 0) : this.state === 'among' ? null : this.at; C.turn = LOOK.num('farbell-camera-turn', 1.2);
   }
 
   // the sea it holds back: three sides of it, each as near, as tall and as dark as whatever moves it says this frame, and else going back to where they stand
@@ -227,7 +233,7 @@ export class Farbell {
   walls(dt) { if (this.dead || this.tide.t < this.tide.long + 1) return; const k = 1 - exp(-1.7 * dt); this.sides.forEach((s, i) => { if (i === this.tide.landSide) return; if (!s.held) { if (s.tall < 0.05) s.near = 0; s.near -= s.near * k; s.tall += (1 - s.tall) * k; s.dark -= s.dark * k; } s.held = false; this.tide.wall(i, s.near, s.tall, s.dark); }); }
 
   warm() { this.tide.warm(); this.warmed = [this.mark('disc', 0, 0.4, { r: 0.1 }), this.mark('strip', 0, 0.4, { width: 0.1, len: 0.3 }), this.mark('wedge', 0, 0.4, { r: 0.1, half: 1 })]; this.model.awake(); this.sea.show(true); this.inner.go(this, 1, 0); this.arms.warm(); for (const s of this.selves.list) s.show = 1; this.selves.update(0); }
-  dispose() { this.tells(); this.arms.clear(); this.strikes.length = 0; this.clearWarnings(); for (const s of this.shots) this.fx.free(s.m); this.shots.length = 0; this.waves.dispose?.(); for (const s of this.selves.list) s.show = 0; this.selves.afloat = false; this.selves.update(0); this.sea.show(false); this.inner.go(this, 0, 0); this.model.sleep(); this.daybreak(0); this.tide.mirror.uDraw.value = 0; this.tide.cool(); }
+  dispose() { this.tells(); this.arms.clear(); this.strikes.length = 0; this.clearWarnings(); for (const s of this.shots) this.fx.free(s.m); this.shots.length = 0; this.waves.dispose?.(); for (const s of this.selves.list) s.show = 0; this.selves.afloat = false; this.selves.update(0); this.sea.show(false); this.inner.go(this, 0, 0); this.model.shines = 1; this.model.sleep(); this.daybreak(0); this.tide.mirror.uDraw.value = 0; this.tide.cool(); }
 }
 // a flat shape 1 m across its middle; a ring's own middle is `inner` of the way out
 function flatShape(shape, inner, half) {
