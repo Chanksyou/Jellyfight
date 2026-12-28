@@ -45,6 +45,7 @@ export class Fx {
     // there; in play it stays false and an effect keeps today's budget: no added draws, lights or programs.
     this.showcase = showcase;
     this.low = () => false;   // Low graphics (main.js sets it): effects drop their trails, sparks and motes
+    this.crawl = null;        // open hills: what lies flat on their slope reads it (main.js: bug-crawl.js)
     this.ground = null;       // (p) => the floor or furniture top under p, or null (main.js: World.groundBelow): where falling remains land
     this.hitBetween = null;   // (a, b) => the first wall or furniture side between a and b, or null (main.js: World.hitBetween): what flying remains bounce off
     this.numberLook = {
@@ -272,7 +273,8 @@ export class Fx {
     s.m.visible = true;
     s.m.material = this.splatMats[mark] ?? this.splatMats.splash;
     s.m.position.set(pos.x, pos.y + 0.0015, pos.z);
-    s.m.rotation.y = Math.random() * Math.PI * 2;
+    s.m.rotation.set(0, Math.random() * Math.PI * 2, 0);
+    const C = this.crawl; if (C && Math.abs(pos.y - C.at(pos.x, pos.z)) < 0.03) s.m.quaternion.premultiply(C.flat(pos.x, pos.z, radius));   // open hills: flat to the slope
     s.m.scale.set(0, 1, 0);   // it spreads from nothing (update), never shows at a new piece's 1 m
     s.m.userData.color.set(color ?? LOOK.color('splat', '#9fd8ff'));
   }
