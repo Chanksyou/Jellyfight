@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1309 turns the jungle's small animals to face the way they go (they were drawn mirrored, so many moved sideways or backwards), and gives the jungle's Mossbacks a real walk: legs that reach out past the shell, one foot lifted at a time while the others stay planted, slow turns, a body that lies to the slope and a head that sways and looks about. The river's Siltlings step with their legs as fast as they run.
+
 v1308 closes the hole in the jungle's sky: the far trees ended in a ring overhead with bare background inside it, seen whenever the view looked up, above all in the opening flight. A roof of leaves now goes over the whole land, with pale night mist in its gaps.
 
 v1307 a small Fire rate bonus (+6 to 50%) made a Lightning Jelly Stun Elites and the Boss less than none did, because every other arc landed in the 0.35 s rest after a Stun and was lost. A Stun that lands in the rest now waits for its end, so they are stopped 22 to 23% of the time at any Fire rate.
