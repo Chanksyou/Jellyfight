@@ -152,17 +152,20 @@ export class Crabs {
   // one of its neighbours that is out and has nothing better to do
   other(c, far) { return this.all.find((o) => o !== c && o.mode === 'pick' && !o.mate && Math.hypot(o.x - c.x, o.z - c.z) < far && this.ground.clear(c.x, c.z, o.x, o.z)); }
 
+  // down hole h; one that couldn't get there digs itself in where it is, and is in the hole once nothing of it shows
+  down(c, h, there) { if (there) { c.x = h.x; c.z = h.z; } c.under = there ? null : h; }
+
   // --- one step of a life
   live(c, dt, dawn) {
     const r = this.random, { to } = c, G = this.ground, h = c.hole; c.t -= dt; c.quiet -= dt; to.fill(0); to[TALL] = 0.85; to[EYES] = 1; to[LOOK] = c.look || 0;
-    if (c.mode === 'in') { to[DEEP] = 1; to[EYES] = 0; to[TALL] = 0.2; this.still(c, dt); if (c.t <= 0) { if (this.up >= this.all.length * (OUT + 0.3 * dawn)) c.t = 2 + 5 * r(); else { this.up++; c.mode = 'peek'; c.t = 1.4 + 1.8 * r(); c.look = (r() - 0.5) * 1.6; } } return; }
+    if (c.mode === 'in') { to[DEEP] = 1; to[EYES] = 0; to[TALL] = 0.2; this.still(c, dt); if (c.under && c.v[DEEP] > 0.985) { c.x = c.under.x; c.z = c.under.z; c.vx = c.vz = 0; c.under = null; } if (c.t <= 0) { if (this.up >= this.all.length * (OUT + 0.3 * dawn)) c.t = 2 + 5 * r(); else { this.up++; c.mode = 'peek'; c.t = 1.4 + 1.8 * r(); c.look = (r() - 0.5) * 1.6; } } return; }
     // its eyes come up first, and look about; then the rest of it
     if (c.mode === 'peek') { to[DEEP] = 0.27; to[TALL] = 0.2; if (c.t < 0.7 && c.near < 0.85) { c.mode = 'in'; c.t = 5 + 6 * r(); } else if (c.t <= 0) { if (this.wet(c, 0.6)) c.t = 1; else if (this.near(c, 0.03)) { c.mode = 'walk'; c.next = 'pick'; c.fast = STEP; c.stay = (18 + 28 * r()) * (1 + dawn); } else c.t = 1; } return; }
     if (c.mode === 'freeze') { to[TALL] = 0.5; this.still(c, dt); if (c.t <= 0) { const q = this.refuge(c); c.goal = q; c.mode = 'bolt'; c.t = 3; c.stuck = 0; this.bolted++; this.say('crab-scuttle', c, 0.5 + 0.3 * c.own); } return; }
-    if (c.mode === 'bolt') { to[TALL] = 0.62; to[EYES] = 0.35; const d = this.go(c, c.goal.x, c.goal.z, SPRINT, dt); to[DEEP] = 0.6 * smooth(0.05, 0, d); if (d < 0.009 || c.t <= 0) { c.x = c.goal.x; c.z = c.goal.z; c.vx *= 0.2; c.vz *= 0.2; c.mode = 'in'; c.t = (13 + 12 * r()) / (1 + 0.5 * dawn); } return; }
+    if (c.mode === 'bolt') { to[TALL] = 0.62; to[EYES] = 0.35; const d = this.go(c, c.goal.x, c.goal.z, SPRINT, dt); to[DEEP] = 0.6 * smooth(0.05, 0, d); if (d < 0.009 || c.t <= 0) { this.down(c, c.goal, d < 0.009); c.vx *= 0.2; c.vz *= 0.2; c.mode = 'in'; c.t = (13 + 12 * r()) / (1 + 0.5 * dawn); } return; }
     if (c.mode !== 'back' && c.mode !== 'hem' && this.wet(c, 0.45)) this.back(c);
     c.stay -= dt;
-    if (c.mode === 'walk') { if (this.go(c, c.tx, c.tz, c.fast, dt) < 0.006 || c.stuck > 0.7) { c.stuck = 0; c.mode = c.next; c.t = c.mode === 'pick' ? 1.2 + 3.5 * r() : 2; if (c.mode === 'in') { c.x = h.x; c.z = h.z; c.t = (9 + 16 * r()) / (1 + dawn); } } return; }
+    if (c.mode === 'walk') { const there = this.go(c, c.tx, c.tz, c.fast, dt) < 0.006; if (there || c.stuck > 0.7) { c.stuck = 0; c.mode = c.next; c.t = c.mode === 'pick' ? 1.2 + 3.5 * r() : 2; if (c.mode === 'in') { this.down(c, h, there); c.t = (9 + 16 * r()) / (1 + dawn); } } return; }
     if (c.mode === 'back') { to[TALL] = 0.75; to[EYES] = 0.6; if (this.go(c, c.tx, c.tz, SPRINT * 0.85, dt) < 0.01 || c.stuck > 0.7) { c.stuck = 0; c.mode = 'pick'; c.t = 0.6 + r(); } return; }
     // down behind the wave: up on its toes a moment, and then after it
     if (c.mode === 'ready') { to[TALL] = 1.25; this.still(c, dt); if (c.t <= 0) { c.mode = 'down'; this.trips++; } return; }
