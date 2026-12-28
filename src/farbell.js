@@ -90,7 +90,7 @@ export class Farbell {
     _dir.subVectors(P, from).setY(0); if (_dir.lengthSq() < 1e-8) _dir.set(0, 0, 1); _dir.normalize();
     const mine = this.part === 2 && this.mine[0]; if (mine) { this.lose(mine, c); return false; }
     bus.emit('damage_taken', { targetId: PLAYER, amount, source: 'boss', from: 'farbell-' + what, at: from.clone() }); bus.emit('knockback', { targetId: PLAYER, dir: _dir.clone(), force: knock, launch });
-    this.fx.impact(c, this.color, 0.07, 22); juice.punch(_dir, min(1.3, amount / 8)); juice.feel(amount >= 9 ? 'launched' : 'impact-big'); return true;
+    this.fx.impact(c, this.color, 0.07, 22); juice.punch(_dir, min(1.3, amount / 12)); juice.feel(amount >= 13 ? 'launched' : 'impact-big'); return true;
   }
   // where something of its lands: water thrown up, a flash in its colour, a ring through the still floor
   thud(x, z, big = 1) { _a.set(x, this.y0 + 0.012, z); this.fx.impact(_a, this.color, 0.05 * big, 16); this.fx.burst(_a, this.spray ||= LOOK.list('farbell-spray', ['#b9cfd8', '#7e98a8', '#dfeaee']), Math.round(12 * big), 0.005, 0.6 * min(1.4, big), this.y0); this.coast.ripples?.push(x, z, 0.06, big); this.coast.weave?.pulse(x, z, min(1, 0.7 * big)); }

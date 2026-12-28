@@ -89,10 +89,10 @@ export class Stillclaw {
 
   // it (or what it wears) caught the jelly. No more than once in `gap` s from the same thing
   struck(amount, from, knock, what, P = this.P, launch = 0.06, gap = 0.7) {
-    if (this.dead || this.t - (this.last[what] ?? -9) < gap) return false; this.last[what] = this.t; amount *= this.crust.worse();
+    if (this.dead || this.t - (this.last[what] ?? -9) < gap) return false; this.last[what] = this.t; amount = this.crust.worse(amount);
     bus.emit('damage_taken', { targetId: PLAYER, amount, source: 'boss', from: 'stillclaw-' + what, at: from.clone() });
     _dir.subVectors(P, from).setY(0); if (_dir.lengthSq() < 1e-8) _dir.set(0, 0, 1); _dir.normalize(); bus.emit('knockback', { targetId: PLAYER, dir: _dir.clone(), force: knock, launch });
-    this.dread.kick(_dir, min(1, amount / 9)); const c = _b.copy(P).setY(P.y + 0.04); this.fx.impact(c, this.color, 0.07, 22); this.fx.burst(c, this.salt.dust, 7, 0.005, 0.45, P.y); juice.feel(amount >= 8 ? 'launched' : 'impact-big'); return true;
+    this.dread.kick(_dir, min(1, amount / 12)); const c = _b.copy(P).setY(P.y + 0.04); this.fx.impact(c, this.color, 0.07, 22); this.fx.burst(c, this.salt.dust, 7, 0.005, 0.45, P.y); juice.feel(amount >= 11 ? 'launched' : 'impact-big'); return true;
   }
   // where something of its lands: salt thrown up, a flash in its colour, a ring through the ground
   thud(at, big = 1) { _a.copy(at).setY(this.y0 + 0.012); this.fx.impact(_a, this.color, 0.05 * big, 16); this.fx.burst(_a, this.salt.dust, Math.round(12 * big), 0.0055, 0.6 * min(1.4, big), this.y0); this.shore.ripples?.push(at.x, at.z, 0.06, big); this.shore.weave?.pulse(at.x, at.z, min(1, 0.7 * big)); }
