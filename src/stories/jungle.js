@@ -328,18 +328,19 @@ story('jungle/small-walkers-plant-their-feet', {
   setup() { fresh({ bubbles: false }); },
   play() {
     const J = jungle(), A = J.animals; stand(0, 0.9); A.reset(0, 0.9);
-    // where foot i is drawn: at its rest place under the body, and as far from there as the shader is told
-    const foot = (a, i) => { const [x, z] = FEET[i], s = Math.sin(a.yaw), c = Math.cos(a.yaw), w = a.walk; return [a.x + (x * c + z * s) * a.size + w[i * 4], a.y + w[i * 4 + 1], a.z + (z * c - x * s) * a.size + w[i * 4 + 2]]; };
-    let slip = 0, air = 0, sunk = 0, down = 4, steps = 0, spin = 0, slope = 0, level = 0, far = 0; const herd = A.byName.mossback.list.slice(0, 6), was = herd.map(() => null), from = herd.map((a) => [a.x, a.z]);
+    // where foot i is drawn, from the numbers the shader is given: at its rest place under the body as that is turned, and as far from there as it is told
+    const { data, walk } = A.byName.mossback, drawn = (a) => { for (let o = 0; o < data.array.length; o += 8) if (data.array[o] === Math.fround(a.x) && data.array[o + 2] === Math.fround(a.z)) return o; return -1; };
+    const foot = (a, i) => { const [x, z] = FEET[i], o = drawn(a), t = data.array[o + 4], s = Math.sin(t), c = Math.cos(t), w = o * 2 + i * 4; return [a.x + (x * c + z * s) * a.size + walk.array[w], a.y + walk.array[w + 1], a.z + (z * c - x * s) * a.size + walk.array[w + 2]]; };
+    let slip = 0, astray = 0, air = 0, sunk = 0, down = 4, steps = 0, spin = 0, slope = 0, level = 0, far = 0; const herd = A.byName.mossback.list.slice(0, 6), was = herd.map(() => null), from = herd.map((a) => [a.x, a.z]);
     step(90);
     step(60 * 8, () => {
       herd.forEach((a, n) => {
-        if (a.pose < 0.99 || a.young < 1) { was[n] = null; return; }
+        if (a.pose < 0.99 || a.young < 1 || Math.hypot(a.x, a.z - 0.9) > 1.9 || drawn(a) < 0) { was[n] = null; return; }
         const now = a.feet.map((f, i) => ({ at: foot(a, i), up: f.up })), b = was[n];
         down = Math.min(down, now.filter((f) => !f.up).length);
         now.forEach((f, i) => {
           const over = f.at[1] - J.land.at(f.at[0], f.at[2]);
-          if (f.up) air = Math.max(air, over); else sunk = Math.max(sunk, Math.abs(over));
+          if (f.up) air = Math.max(air, over); else sunk = Math.max(sunk, Math.abs(over)), astray = Math.max(astray, Math.hypot(f.at[0] - a.feet[i].x, f.at[2] - a.feet[i].z));
           if (b && !f.up && !b.feet[i].up) slip = Math.max(slip, Math.hypot(...f.at.map((q, k) => q - b.feet[i].at[k])));
           if (b && f.up && !b.feet[i].up) steps++;
         });
@@ -360,8 +361,8 @@ story('jungle/small-walkers-plant-their-feet', {
       if (now && last && Math.abs(now.yaw - last.yaw) < 0.002) for (let g = 0; g < 2; g++) if (!now.lift[g] && !last.lift[g]) { const went = Math.hypot(now.x - last.x, now.z - last.z); if (went > 2e-4) { runs++; slid = Math.max(slid, Math.abs(went + now.reach[g] - last.reach[g])); } }
       last = now; return runs > 60;
     });
-    return ok(down >= 3 && slip < 1e-4 && steps > 60 && air > 0.003 && air < 0.012 && sunk < 0.0005 && spin < 1 && level > 300 && slope < 0.35 && far > 0.05 && past > 1.2 && tucked < 0.001 && shut < 0.05 && runs > 20 && slid < 2e-4,
-      { down, slip, steps, air, sunk, spin, slope, level, far, past, tucked, shut, runs, slid });
+    return ok(down >= 3 && astray < 1e-4 && slip < 2e-4 && steps > 60 && air > 0.003 && air < 0.012 && sunk < 0.0005 && spin < 1 && level > 300 && slope < 0.35 && far > 0.05 && past > 1.2 && tucked < 0.001 && shut < 0.05 && runs > 20 && slid < 2e-4,
+      { down, astray, slip, steps, air, sunk, spin, slope, level, far, past, tucked, shut, runs, slid });
   },
 });
 

@@ -315,7 +315,7 @@ const top = smooth(0.026, 0.011, Math.hypot(a.x - H.x, a.z - H.z));
     a.y += (mix(this.banks.height(a.x, a.z), H.y + 0.02, top) - a.y) * (1 - Math.exp(-20 * dt));   // (over its chimney)
     const slope = v > 1e-5 ? Math.max(-1, Math.min(1, Math.atan2(a.y - was, v))) : a.nose;
     a.nose += ((a.rear > 0 ? 0.5 + 0.08 * Math.sin(this.t * 9 + a.seed * 9) : a.does === 'pick' ? -0.22 + 0.12 * Math.sin(this.t * 8 + a.seed * 9) : slope) - a.nose) * (1 - Math.exp(-10 * dt));
-    a.grown = 1; 
+    a.grown = 1;
     // its feet go back under it just as fast as it goes forward, three at a time, while the other three reach ahead
     a.tread = (a.tread + (v + Math.abs(a.yaw - faced) * 0.008) / (0.012 * a.size)) % 1; a.roll = Math.min(1, a.go / 0.04) * 0.08 * Math.sin(a.tread * TAU);
     for (let g = 0; g < 2; g++) {
@@ -336,7 +336,7 @@ const top = smooth(0.026, 0.011, Math.hypot(a.x - H.x, a.z - H.z));
         if (whole <= 0 || a.does === 'in') continue;   // (down its hole, or too far off to see)
         if (a.walk) for (let k = 0; k < 16; k++) h.walk.array[n * 16 + k] = a.walk[k] * (k % 4 < 3 ? whole : 1);
         const o = n++ * 8;
-        arr[o] = a.x; arr[o + 1] = a.y; arr[o + 2] = a.z; arr[o + 3] = a.size * whole; arr[o + 4] = -a.yaw; arr[o + 5] = a.pose; arr[o + 6] = a.roll + TAU * Math.round((a.nose || 0) * 50); arr[o + 7] = a.seed;
+        arr[o] = a.x; arr[o + 1] = a.y; arr[o + 2] = a.z; arr[o + 3] = a.size * whole; arr[o + 4] = a.yaw; arr[o + 5] = a.pose; arr[o + 6] = a.roll + TAU * Math.round((a.nose || 0) * 50); arr[o + 7] = a.seed;
       }
       h.mesh.geometry.instanceCount = n; h.mesh.visible = n > 0;
       if (n) { upload(h.data, n * 8); if (h.walk) upload(h.walk, n * 16); }
