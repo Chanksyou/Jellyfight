@@ -165,7 +165,7 @@ export class Farbell {
     const d = hypot(P.x - this.at.x, P.z - this.at.z), C = {};
     if (this.part < 3) { C.volley = d > 0.5 ? 1.2 : 0.5; C.skip = d > 0.35 ? 1.2 : 0.3; C.drop = 1; C.lash = d < 1.1 ? 1.8 : 0.5; C.grasp = d > 0.6 ? 1.5 : 1; }
     if (this.part === 2) { C.rank = this.since.rank > 2 || this.since.rank === undefined ? 3 : 0; C.among = this.since.among > 2 || (this.since.among === undefined && this.since.rank !== undefined) ? 3.4 : 0; }
-    if (this.part === 3) { C.toll = 1.1; C.drowned = 1.2; C.undertow = d < 1.2 ? 1 : 1.5; C.longwave = this.since.longwave > 1 || this.since.longwave === undefined ? 1.3 : 0; }
+    if (this.part === 3) { C.toll = 1.2; C.march = 1.5; C.drowned = 1.1; C.undertow = d < 1.2 ? 1 : 1.3; C.longwave = this.since.longwave > 1 || this.since.longwave === undefined ? 1.3 : 0; }
     if (this.lately[0]) C[this.lately[0]] = 0; if (this.lately[1]) C[this.lately[1]] *= 0.5; return C;
   }
   pick(P) {

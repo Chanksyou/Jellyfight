@@ -3,6 +3,7 @@
 // What it calls up out of the floor are its great arms (farbell-arms.js). Each blow of one is a `strike`, with a Warning of its own, and goes on by itself whatever the soldier does meanwhile:
 //   sweep   low over the floor, across a wedge. slap   straight down along a strip. grab   up in the middle of a circle, and shut. hand   five of them round the Drop's circle. fling   a Shot, thrown from its end
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { laneHits, blastHits } from './vfx.js';
 import { ARENA } from './farbell-tide.js';
 import { LOOK } from './look.js';
@@ -11,7 +12,8 @@ import { juice } from './juice.js';
 const { sin, cos, hypot, max, min, exp, atan2, floor, abs, sqrt, PI } = Math, TAU = PI * 2, clamp = (x) => max(0, min(1, x)), smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 const V = () => new THREE.Vector3(), _a = V(), _b = V(), _c = V(), turn = (a) => atan2(sin(a), cos(a));
 const few = (n) => (juice.calm ? Math.ceil(n / 3) : n);      // (Reduce effects: a third of the drops)
-const UP = PI / 2, FOLLOWS = { skip: 'lash', lash: 'grasp', grasp: 'skip', volley: 'skip', drop: 'lash', rank: 'grasp', toll: 'drowned', drowned: 'undertow', undertow: 'toll', longwave: 'toll' };      // (which attack comes right after which, with no rest between)
+const UP = PI / 2, FOLLOWS = { skip: 'lash', lash: 'grasp', grasp: 'skip', volley: 'skip', drop: 'lash', rank: 'grasp', toll: 'drowned', drowned: 'march', march: 'undertow', undertow: 'toll', longwave: 'march' };      // (which attack comes right after which, with no rest between)
+const FANS = {};                                                   // the floor shapes of `spokes`, by how many and how wide
 export const PLACES = 14;                                          // places in the Rank, one of them empty
 
 export const ATTACKS = {
@@ -28,8 +30,11 @@ export const ATTACKS = {
   // one blow of a great arm at (x, z): `T` s of Warning, then it lands. more: S (its numbers: dmg, knock…), what, yaw, long, and what its kind asks for
   strike(kind, x, z, more) { const q = { kind, x, z, t: 0, was: 0, yaw: 0, w: null, arm: null, hits: false, ...more }; if (kind !== 'hand') q.arm = this.arm(x, z, q.long); this.strikes.push(q); return q; },
   busy() { const by = this.chain > 0 ? 0.35 : 0; return this.strikes.some((q) => q.t < q.T + (q.swing || 0) - by); },      // (one more of a string begins as the last blow of this one is about to land)
-  // `n` wedges round the middle with as much room between two of them, the first at `yaw`: `S.windup` s to see them, then all of them at once, and `lands(q)`. A step to the side, not a hop (`S.height`)
-  spokes(n, yaw, S, what, lands) { const half = PI / n * S.fills; this.fans.push({ t: 0, S, what, lands, yaw, w: Array.from({ length: n }, (_, i) => this.mark('wedge', 0, 0, { r: S.reach ?? ARENA, half, height: S.height, yaw: yaw + i / n * TAU, wash: S.wash })) }); return this.fans.at(-1); },
+  // `n` wedges round the middle with as much room between two of them, the first at `yaw`: `S.windup` s to see them, then all of them at once, and `lands(q)`. A step to the side, not a hop (`S.height`). All of them are one draw: the first is a Warning whose floor shape is all `n`, the rest say where they lie
+  spokes(n, yaw, S, what, lands) {
+    const half = PI / n * S.fills, r = S.reach ?? ARENA, one = this.mark('wedge', 0, 0, { r, half, height: S.height, yaw, wash: S.wash }), key = n + ':' + half.toFixed(3), all = FANS[key] ||= mergeGeometries(Array.from({ length: n }, (_, i) => one.floor.geometry.clone().rotateY(i / n * TAU))); one.floor.geometry = all;
+    const w = [one, ...Array.from({ length: n - 1 }, (_, i) => ({ ...one, yaw: yaw + (i + 1) / n * TAU, set() {}, done() {} }))]; this.warn.push(...w.slice(1)); this.fans.push({ t: 0, S, what, lands, yaw, w }); return this.fans.at(-1);
+  },
   fansOn(dt, P) {
     for (const q of this.fans) {
       q.t += dt; for (const w of q.w) w.set(q.t / q.S.windup); if (q.t < q.S.windup) continue; const r = hypot(P.x, P.z), w = P.y - this.y0 < q.S.height && q.w.find((o) => within(o, P.x, P.z, this.body.radius * 0.4));
