@@ -75,7 +75,7 @@ function ripple({ detail, clientX, clientY }) {
 }
 function say() {
   hint.textContent = tapped ? 'Waking…' : IS_TOUCH ? 'Tap to wake' : go ? 'Click to wake' : '';
-  if (go) box.querySelector('p').textContent = `${WORLDS.find((w) => w.id === box.dataset.place).place} is ready. ${hint.textContent}`;   // (out of sight by now: read out)
+  if (go) box.querySelector('p').textContent = `${WORLDS.find((w) => w.id === box.dataset.place).place}: ready. ${hint.textContent}`;   // (out of sight by now: read out)
 }
 
 // --- the picture: the land itself, photographed in the game and cut into layers by distance (tools/place-plates.mjs) that slide past

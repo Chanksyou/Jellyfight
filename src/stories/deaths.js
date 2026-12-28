@@ -84,8 +84,8 @@ story('wild/pieces-are-earned-by-deeds', {
     reach('jungle'); const died = settlePieces().length; reach('mire'); const bog = settlePieces().map((p) => p.id).join();
     localStorage.setItem(FOUND_KEY, '{"bosses":["tanglecrown","stillclaw"],"elites":["wrackhound"]}'); const three = settlePieces().map((p) => p.id).sort().join(), again = settlePieces().length;
     localStorage.setItem(HOMES_KEY, '1'); localStorage.setItem(FOUND_KEY, '{"bosses":["underbell"]}');
-    showPieces(run.ui, () => went++); const six = M.querySelectorAll('.pc-slot.found').length, fresh_ = M.querySelectorAll('.pc-slot.new').length, reads = text().includes('The same bell') && text().includes('Sourmere');
-    M.querySelector(`.pc-slot[data-i="${PIECES.findIndex((p) => p.id === 'counted')}"]`).click(); const deed = text().includes('Reach the Morrowstrand.') && !text().includes('It counted');
+    showPieces(run.ui, () => went++); const six = M.querySelectorAll('.pc-slot.found').length, fresh_ = M.querySelectorAll('.pc-slot.new').length, reads = text().includes('The same bell') && text().includes('Acidic Bog');
+    M.querySelector(`.pc-slot[data-i="${PIECES.findIndex((p) => p.id === 'counted')}"]`).click(); const deed = text().includes('Reach the Morrow Sands.') && !text().includes('It counted');
     dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', cancelable: true })); if (went < 2) M.querySelector('[data-back]')?.click();
     return ok(!first && empty && !died && bog === 'crumbs' && three === 'ferry,lights,tired' && !again && six === 6 && fresh_ === 2 && reads && deed && went === 2, { first, empty, died, bog, three, again, six, fresh_, reads, deed, went });
   }),
@@ -95,7 +95,7 @@ story('vocabulary/each-world-says-it-its-own-way', {
   about: 'The new world\'s words at a run\'s turns hold none of the apartment\'s, and the apartment\'s are as they always were.',
   setup() {},
   play() {
-    const next = { id: 2, subtitle: 'The Sourmere' }, say = (w) => Object.values(w).map((v) => (typeof v === 'function' ? v(v.length === 2 ? 1 : next, 'The Living Jungle') : v)).join('\n');
+    const next = { id: 2, subtitle: 'The Acidic Bog' }, say = (w) => Object.values(w).map((v) => (typeof v === 'function' ? v(v.length === 2 ? 1 : next, 'The Living Jungle') : v)).join('\n');
     const wild = say(wordsOf(1)), home = say(wordsOf(0));
     return ok(!APARTMENT_WORDS.test(wild) && /You dried out\nBack to a polyp. Another run awaits.\n/.test(home) && /On to act 2 →/.test(home), { wild, home });
   },

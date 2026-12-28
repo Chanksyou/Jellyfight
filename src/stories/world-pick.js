@@ -92,12 +92,12 @@ story('menu/each-world-keeps-its-own-run', {
     const W = window.worlds, { GAME } = G(), btn = over().querySelector('.resume'), press = (a) => sheet().querySelector(`[data-act="${a}"]`).click();
     keepRun(2, { level: 7, score: 900 }); await new Promise((r) => setTimeout(r, 5)); keepWild(77, { level: 9, score: 0 }, 'shore');
     await again(); GAME.showKept(); const last = btn.innerText, plain = sheet().hidden;
-    W.cards[1].el.click(); const wild = !sheet().hidden && /Your run in the Paleshore/.test(sheet().innerText) && !went.length;
+    W.cards[1].el.click(); const wild = !sheet().hidden && /Your run in the Salt Flats/.test(sheet().innerText) && !went.length;
     press('fresh-keep'); const on = went.pop(), to = state();
     await again(); W.cards[1].el.click(); press('fresh-go'); const anew = went.pop();
     await again(); W.cards[0].el.click(); const home = !sheet().hidden && /Your act 2 run/.test(sheet().innerText);
     press('fresh-go'); const left = !keptRun() && keptWild()?.seed === 77 && over().hidden;
-    return ok(/Continue in the Paleshore/.test(last) && plain && wild && on === '?shore=77' && to.carry.level === 9 && /^\?jungle=/.test(anew) && home && left, { last, plain, wild, on, to, anew, home, left });
+    return ok(/Continue in the Salt Flats/.test(last) && plain && wild && on === '?shore=77' && to.carry.level === 9 && /^\?jungle=/.test(anew) && home && left, { last, plain, wild, on, to, anew, home, left });
   }),
 });
 
@@ -130,18 +130,18 @@ async function wildRun(f) {
 const button = (run, text) => [...run.ui.modal.querySelectorAll('button')].find((b) => text.test(b.textContent));
 
 story('wild/the-jungle-leads-on-to-the-bog', {
-  about: 'Its Boss beaten, a new world run goes on to act 2, the Sourmere, on land of its own, with everything the jelly has: level, stats, Treasures and Attack upgrades, and it is kept there to be gone on with. A run the Dev tools touched goes on too, but is never kept.',
+  about: 'Its Boss beaten, a new world run goes on to act 2, the Acidic Bog, on land of its own, with everything the jelly has: level, stats, Treasures and Attack upgrades, and it is kept there to be gone on with. A run the Dev tools touched goes on too, but is never kept.',
   jungle: true,
   setup() { fresh(); },
   play: () => wildRun(async (run, went) => {
     const real = run.wildRun && run.act === 1; run.bossWon = true;
-    const next = run.nextAct; run.actComplete(next); const says = run.ui.modal.innerText; button(run, /On to the Sourmere/).click();
+    const next = run.nextAct; run.actComplete(next); const says = run.ui.modal.innerText; button(run, /On to the Acidic Bog/).click();
     const to = went.pop(), c = state(), k = keptWild();
     const same = c.world === 'mire' && c.then.continue && c.carry.level === 9 && c.carry.stats.health === run.stats.health && c.carry.stats.bubbleDamage === run.stats.bubbleDamage && c.carry.owned.some(([id]) => id === 'goldRing') && c.carry.upgrades.includes('kept-upgrade');
     const keeps = k?.world === 'mire' && to === `?mire=${k.seed}` && k.carry.level === 9 && !keptRun();
-    localStorage.removeItem(WILD_KEY); run.devRun(); run.actComplete(next); button(run, /On to the Sourmere/).click();
+    localStorage.removeItem(WILD_KEY); run.devRun(); run.actComplete(next); button(run, /On to the Acidic Bog/).click();
     const tools = !run.wildRun && /^\?mire=/.test(went.pop()) && !keptWild();
-    return ok(real && /The Living Jungle is behind you/.test(says) && /Next: the Sourmere/.test(says) && !/[Aa]ct 2| AM\b/.test(says) && same && keeps && tools, { real, says: says.slice(0, 80), to, same, keeps, tools });
+    return ok(real && /The Living Jungle is behind you/.test(says) && /Next: the Acidic Bog/.test(says) && !/[Aa]ct 2| AM\b/.test(says) && same && keeps && tools, { real, says: says.slice(0, 80), to, same, keeps, tools });
   }),
 });
 
@@ -259,7 +259,7 @@ story('mire/a-reload-after-the-run-is-over', {
 });
 
 // what an Elite's death wakes in the land stays awake when the run is picked up
-for (const [world, name] of [['shore', 'Paleshore'], ['coast', 'Morrowstrand']]) story(`${world}/a-run-picked-up-finds-it-awake`, {
+for (const [world, name] of [['shore', 'Salt Flats'], ['coast', 'Morrow Sands']]) story(`${world}/a-run-picked-up-finds-it-awake`, {
   about: `A run picked up in the ${name} with one Elite beaten finds that Elite gone and what it held back already let go, and the other two as they were, with no opening again. Walked into from the act before, it has its opening, and no pick after it. The act opened by its own address is only a visit, not a real run.`,
   [world]: true,
   setup() { fresh(); },

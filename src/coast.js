@@ -129,7 +129,7 @@ export function spotter({ land, swell, weave, seed, ways, taken }) {
 export function buildCoast(scene, seed) {
   LOOK.vars = { ...LOOK.vars, ...Object.fromEntries(Object.entries(LOOK.vars).filter(([k]) => k.includes('coast')).map(([k, v]) => [k.replace('coast', 'jungle'), v])) };
   const random = rng(seed * 7919 + 57), land = makeCoast(seed), { at, slope, shore, roads, wayIn, home } = land, weave = new Weave(), swell = new Swell(land);
-  const root = new THREE.Group(); root.name = 'The Morrowstrand'; scene.add(root);
+  const root = new THREE.Group(); root.name = 'The Morrow Sands'; scene.add(root);
   const ways = [...roads, wayIn], start = { x: home.sx * 2.78, z: home.sz * 2.78 };
 
   // the ground's height as a picture: for the water, the plants and the Warnings (vfx.js); and how high still water stands by it
@@ -268,7 +268,7 @@ class Coast {
       toughness, eliteHp,                  // Health as in the apartment's act 4
       power: 1, bugPower: STAGE4.power,   // (what a bug's hit is multiplied by: act 4's)
       signs: ['High tide', 'Tide turning', 'Tide going out', 'Tide far out', 'Low tide', 'The sea gone out'],   // how far the night has gone, in place of the hour (run.js)
-      name: 'The Morrowstrand', subtitle: 'A test world', rooms: ['Coast'], parts: [],
+      name: 'The Morrow Sands', subtitle: 'A test world', rooms: ['Coast'], parts: [],
       tick: (run, dt) => { if (run.t < this.ran) this.sleep(); this.ran = run.t; for (const p of this.parts) p.tick?.(run, dt); },   // (a new night: it is all as it was)
       test: true,                          // not the apartment's: only a real run through the new world is saved and scored here, a visit is a dev run (run.js wildRun)
       won: 'You are home, little light.',   // the ending's line (victory.js)

@@ -59,7 +59,7 @@ const sent = (A, i) => { const n = A.itemSize, R = A.updateRanges, last = R[R.le
 export function buildMire(scene, seed) {
   LOOK.vars = { ...LOOK.vars, ...Object.fromEntries(Object.entries(LOOK.vars).filter(([k]) => k.includes('mire')).map(([k, v]) => [k.replace('mire', 'jungle'), v])) };
   const random = rng(seed * 7919 + 29), land = makeMire(seed), { at, slope, shore, tops, roads, deepRoot, sours, home } = land, weave = new Weave();
-  const root = new THREE.Group(); root.name = 'The Sourmere'; scene.add(root);
+  const root = new THREE.Group(); root.name = 'The Acidic Bog'; scene.add(root);
   const ways = [...roads, deepRoot], start = { x: home.sx * 2.72, z: home.sz * 2.72 };
   const toWay = (x, z) => { let d = 81; for (const r of ways) for (let i = 0; i < r.length; i += 2) d = Math.min(d, (r[i][0] - x) ** 2 + (r[i][1] - z) ** 2); return Math.sqrt(d); };
   const nearest = (list, x, z) => { let d = 9; for (const p of list) d = Math.min(d, Math.hypot(p.x - x, p.z - z) - (p.r || 0)); return d; };
@@ -268,7 +268,7 @@ class Mire {
     return {
       id, duration, clock, music, track, treasures, toughness, power, bugPower: STAGE2.power, bugs, xpMult, eliteHp,   // as long as the apartment's act 2, and paced as it is
       signs: ['Mist thick', 'Mist stirring', 'Mist thinning', 'Mist lifting', 'Mist in shreds', 'Mist gone up'],   // how far the night has gone, in place of the hour (run.js)
-      name: 'The Sourmere', subtitle: 'A test world', rooms: ['Mire'], parts: [],
+      name: 'The Acidic Bog', subtitle: 'A test world', rooms: ['Mire'], parts: [],
       test: true,                          // not the apartment's: only a real run through the new world is saved and scored here, a visit is a dev run (run.js wildRun)
       wading: (p) => { const d = this.deep(p.x, p.z); return (d > 0.012 && p.y < this.level(p.x, p.z) - 0.008 && this.sour(p.x, p.z) < 0.3) || (d <= 0 && at(p.x, p.z) > 0 && this.land.water(p.x, p.z) > 0.012); },   // slower in clean water; never in sour, which hurts instead
       downstream: () => 0,                 // still water carries nobody (run.js)

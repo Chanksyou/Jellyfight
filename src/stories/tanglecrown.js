@@ -307,6 +307,6 @@ tcStory('beaten-climbs-the-taproot', "Beaten, the fight ends at once; it climbs 
   const climbed = B.dead && run.bossWon && U.uHeal.value > 0.3 && near < 0.35 && !shownWarnings().floor.length, info = { dead: B.dead, won: run.bossWon, heal: r3(U.uHeal.value), near: r3(near), up: r3(lead.y - H.y) };
   // past the hand-off (its `outro`)
   for (let i = 0; i < 60 && run.phase === 'boss'; i++) { run.pendingLevels = 0; run.ui.close(); step(30); await new Promise((r) => setTimeout(r, 100)); }   // (the hand-off waits in real time, and for the level its XP gave; then the way out of the jungle plays: jungle-leaving.js)
-  const stayed = run.stage.test === true && run.phase === 'metamorph' && /the Sourmere/.test(run.ui.modal?.innerText || '') && localStorage.getItem('jellyrun.run') === null; run.ui.close();
+  const stayed = run.stage.test === true && run.phase === 'metamorph' && /the Acidic Bog/.test(run.ui.modal?.innerText || '') && localStorage.getItem('jellyrun.run') === null; run.ui.close();
   return ok(climbed && stayed, { ...info, stayed, phase: run.phase, stage: run.stage.id });
 });

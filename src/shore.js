@@ -89,7 +89,7 @@ export const loadShore = () => Promise.all([loadStillclaw(), ...ELITES.map((e) =
 export function buildShore(scene, seed) {
   LOOK.vars = { ...LOOK.vars, ...Object.fromEntries(Object.entries(LOOK.vars).filter(([k]) => k.includes('shore')).map(([k, v]) => [k.replace('shore', 'jungle'), v])) };
   const random = rng(seed * 7919 + 31), land = makeShore(seed, THIN.on), { at, slope, shore, roads, deepRoot, home } = land, weave = new Weave();
-  const root = new THREE.Group(); root.name = 'The Paleshore'; scene.add(root);
+  const root = new THREE.Group(); root.name = 'The Salt Flats'; scene.add(root);
   const ways = [...roads, deepRoot], start = { x: home.sx * 2.78, z: home.sz * 2.78 };
 
   // the ground's height as a picture: for the water, the plants and the Warnings (vfx.js); and how high the brine by it stands, a square past its edge too (shore-mirror.js)
@@ -255,7 +255,7 @@ class Shore {
     return {
       id, duration, clock, music, track, treasures, toughness, power, bugPower: STAGE3.power, bugs, xpMult, eliteHp,   // as long as the apartment's act 3, and paced as it is
       signs: ['Stars bright', 'Stars turning', 'Stars fading', 'Few stars left', 'Last stars', 'First light'],   // how far the night has gone, in place of the hour (run.js)
-      name: 'The Paleshore', subtitle: 'A test world', rooms: ['Shore'], parts: [],
+      name: 'The Salt Flats', subtitle: 'A test world', rooms: ['Shore'], parts: [],
       tick: (run, dt) => { if (run.t < this.ran) this.sleep(); this.ran = run.t; this.uniforms.uPales.value = PALES * run.night; this.rise.tick(run); for (const p of this.parts) p.tick?.(run, dt); },   // (a new night: it is all asleep again)
       test: true,                          // not the apartment's: only a real run through the new world is saved and scored here, a visit is a dev run (run.js wildRun)
       regrow: (beaten) => { this.sleep(); this.ran = 0; for (const e of this.stage.elites) if (beaten.has(e.kind)) this.wake(e.top, 1); },   // a run picked up part way: what its beaten Elites woke is awake
