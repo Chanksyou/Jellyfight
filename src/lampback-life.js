@@ -140,7 +140,7 @@ export class Life {
   }
   // a bud goes in the hole and a bough comes up there; the ground there is fed
   plant(c) {
-    const M = c.model, p = M.plants[c.planted++ % M.plants.length], x = c.x + sin(c.yaw) * 0.1, z = c.z + cos(c.yaw) * 0.1;
+    const M = c.model, p = M.plants[c.planted++ % 6], x = c.x + sin(c.yaw) * 0.1, z = c.z + cos(c.yaw) * 0.1;
     Object.assign(p, { on: true, x: c.home.x + x, z: c.home.z + z, yaw: c.yaw + 1.3 * c.planted, k: 0.05 });
     if (c.near) sfx.lampPlant(); c.jungle.feed?.(c.home.x + x, c.home.z + z);
   }

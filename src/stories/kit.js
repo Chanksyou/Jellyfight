@@ -739,7 +739,7 @@ export function topSpot(i, x, z) {
 }
 export const craneSpot = (x, z) => topSpot(0, x, z);
 export function startCrane(atk, { at = [0, 0.32], angry = false, hold = true, bubbles = false } = {}) {
-  fresh({ bubbles, lash: false });
+  fresh({ bubbles, lash: false }); ownBeat();
   const e = crane(), P = craneSpot(...at);
   tp(P.x, P.y, P.z, Math.atan2(P.x - e.base.x, P.z - e.base.z));
   if (hold) holdJelly();
@@ -765,7 +765,7 @@ export function startBarrow(atk, { at = [0, 0.3], angry = false, hold = true, bu
 export const hound = () => G().run.elites.list.find((e) => e.kind === 'wrackhound');
 export const houndSpot = (x, z) => topSpot(hound().spec.top, x, z);
 export function startHound(atk, { at = [0, 0.35], angry = false, hold = true, bubbles = false } = {}) {
-  fresh({ bubbles, lash: false });
+  fresh({ bubbles, lash: false }); ownBeat();
   const e = hound(), P = houndSpot(...at);
   tp(P.x, P.y, P.z, Math.atan2(P.x - e.base.x, P.z - e.base.z));
   if (hold) holdJelly();
@@ -774,6 +774,26 @@ export function startHound(atk, { at = [0, 0.35], angry = false, hold = true, bu
   e.brain.force = atk; e.cool = atk ? 0 : 1e9;
   return e;
 }
+// The real player's jump: hopper(at, hold) presses jump at each time in `at` (s) and holds it `hold` s; call what it gives back once a frame with the time now
+export function hopper(at, hold) {
+  const { input } = G(); let k = 0, off = null;
+  return (t) => { if (off !== null && t >= off) { input.keys = new Set(); off = null; } if (k < at.length && t >= at[k]) { k++; off = t + hold; input.jumpQueued = true; input.keys = new Set(['Space']); } };
+}
+// how high it carries a free jelly standing on level ground, frame by frame, held for each of `holds` frames: [{ hold, up, down, land }], the frames it is over `clear` m from, till, and is back on the ground
+export function jumps(clear, holds = [1, 2, 4, 6, 9, 12, 16, 20, 25, 30, 36, 42, 50, 60, 90]) {
+  const { player, APT, input } = G(), L = APT.jungle.land;
+  return holds.map((hold) => {
+    step(30); const P = player.position, high = [], hop = hopper([0], hold / 60); for (let n = 0; n < 130; n++) { hop(n / 60); step(1); high.push(P.y - L.at(P.x, P.z)); } input.keys = new Set();
+    const up = high.findIndex((y) => y > clear); let down = up; while (high[down] > clear) down++; let land = down; while (high[land] > 0.003) land++; return { hold, up, down, land, top: Math.max(...high) };
+  });
+}
+// blows `gap` s apart, each hurting under the `clear` those jumps were measured at for `wide` s: the least time on the ground (s) between any jump that clears one, whenever it is
+// pressed and however long it is held, and the last moment to press the next
+export const spare = (rows, gap, wide = 0) => { const tap = Math.max(...rows.map((r) => r.up)); return Math.min(...rows.filter((r) => r.down - r.up > wide * 60).map((r) => gap - (r.land - r.up + tap) / 60)); };
+// the run counts its own beats from here: a song playing in the page (once a story has turned the sound on) keeps real time, not the story's
+export const ownBeat = () => stub(G().run, 'song', null);
+// how many frames it is from the nearest beat of the act's song
+export const offBeat = () => { const { beat, bpm } = G().run, f = beat % 1; return Math.min(f, 1 - f) * 3600 / bpm; };
 // the Gloamwing on the wider of the bog's other high grounds (gloamwing.js): `at` as for the Veilcrane. It picks its own attacks; `atk` makes the next one that
 export const gloam = () => G().run.elites.list.find((e) => e.kind === 'gloamwing');
 export const gloamSpot = (x, z) => topSpot(gloam().spec.top, x, z);
@@ -804,7 +824,7 @@ export function startWick(atk, { at = [0, 0.3], angry = false, hold = true, bubb
 export const salty = () => G().run.elites.list.find((e) => e.kind === 'saltwright');
 export const saltSpot = (x, z) => topSpot(salty().spec.top, x, z);
 export function startSalty(atk, { at = [0, 0.35], angry = false, hold = true, bubbles = false } = {}) {
-  fresh({ bubbles, lash: false });
+  fresh({ bubbles, lash: false }); ownBeat();
   const e = salty(), P = saltSpot(...at);
   tp(P.x, P.y, P.z, Math.atan2(P.x - e.base.x, P.z - e.base.z));
   if (hold) holdJelly();
@@ -817,7 +837,7 @@ export function startSalty(atk, { at = [0, 0.35], angry = false, hold = true, bu
 export const manta = () => G().run.elites.list.find((e) => e.kind === 'nightmantle');
 export const mantaSpot = (x, z) => topSpot(manta().spec.top, x, z);
 export function startManta(atk, { at = [0, 0.4], angry = false, hold = true, bubbles = false } = {}) {
-  fresh({ bubbles, lash: false });
+  fresh({ bubbles, lash: false }); ownBeat();
   const e = manta(), P = mantaSpot(...at);
   tp(P.x, P.y, P.z, Math.atan2(P.x - e.base.x, P.z - e.base.z));
   if (hold) holdJelly();
@@ -831,7 +851,7 @@ export function startManta(atk, { at = [0, 0.4], angry = false, hold = true, bub
 export const holdfast = () => G().run.elites.list.find((e) => e.kind === 'holdfast');
 export const holdSpot = (x, z) => topSpot(holdfast().spec.top, x, z);
 export function startHoldfast(atk, { at = [0, 0.5], angry = false, hold = true, bubbles = false } = {}) {
-  fresh({ bubbles, lash: false }); const e = holdfast(), P = holdSpot(...at);
+  fresh({ bubbles, lash: false }); ownBeat(); const e = holdfast(), P = holdSpot(...at);
   tp(P.x, P.y, P.z, Math.atan2(P.x - e.base.x, P.z - e.base.z)); if (hold) holdJelly();
   e.cool = 1e9; step(130); if (angry) { e.hp = e.maxHp * 0.6; step(160); } e.brain.turnAt = 1e9; if (atk === 'hold') fillCrest(e);
   e.brain.force = atk; e.cool = atk ? 0 : 1e9; return e;
@@ -842,7 +862,7 @@ export function fillCrest(e, from = null) { const b = e.brain, S = e.def.skills.
 export const lamp = () => G().run.elites.list.find((e) => e.kind === 'lampback');
 export const lampSpot = (x, z) => topSpot(2, x, z);
 export function startLamp(atk, { at = [0, 0.22], angry = false, hold = true, bubbles = false } = {}) {
-  fresh({ bubbles, lash: false });
+  fresh({ bubbles, lash: false }); ownBeat();
   const e = lamp(), P = lampSpot(...at);
   tp(P.x, P.y, P.z, Math.atan2(P.x - e.base.x, P.z - e.base.z));
   if (hold) holdJelly();
@@ -855,7 +875,7 @@ export function startLamp(atk, { at = [0, 0.22], angry = false, hold = true, bub
 export const loom = () => G().run.elites.list.find((e) => e.kind === 'loomwalker');
 export const loomSpot = (x, z) => topSpot(1, x, z);
 export function startLoom(atk, { at = [0, 0.3], angry = false, hold = true, bubbles = false } = {}) {
-  fresh({ bubbles, lash: false });
+  fresh({ bubbles, lash: false }); ownBeat();
   const e = loom(), P = loomSpot(...at);
   tp(P.x, P.y, P.z, Math.atan2(P.x - e.base.x, P.z - e.base.z));
   if (hold) holdJelly();
@@ -868,7 +888,7 @@ export function startLoom(atk, { at = [0, 0.3], angry = false, hold = true, bubb
 export const warden = () => G().run.elites.list.find((e) => e.kind === 'shellwarden');
 export const wardenSpot = (x, z) => topSpot(warden().spec.top, x, z);
 export function startWarden(atk, { at = [0, 0.4], angry = false, hold = true, bubbles = false } = {}) {
-  fresh({ bubbles, lash: false });
+  fresh({ bubbles, lash: false }); ownBeat();
   const e = warden(), P = wardenSpot(...at);
   tp(P.x, P.y, P.z, Math.atan2(P.x - e.base.x, P.z - e.base.z));
   if (hold) holdJelly();
@@ -881,7 +901,7 @@ export function startWarden(atk, { at = [0, 0.4], angry = false, hold = true, bu
 export const brood = () => G().run.elites.list.find((e) => e.kind === 'broodkeeper');
 export const broodSpot = (x, z) => { const { home, wall: W, jungle } = brood().brain, X = home.x - W.ox * z + W.oz * x, Z = home.z - W.oz * z - W.ox * x; return V(X, jungle.land.at(X, Z) + 0.001, Z); };
 export function startBrood(atk, { at = [0, 0.35], angry = false, hold = true, bubbles = false } = {}) {
-  fresh({ bubbles, lash: false });
+  fresh({ bubbles, lash: false }); ownBeat();
   const e = brood(), P = broodSpot(...at), W = e.brain.wall;
   tp(P.x, P.y, P.z, Math.atan2(-W.ox, -W.oz));
   if (hold) holdJelly();
@@ -1079,7 +1099,7 @@ Object.assign(EVERY_ATTACK.coast ||= {}, {
 // the test jungle's own Elites (src/jungle.js; checked by veilcrane/every-attack-warns and lampback/every-attack-warns)
 EVERY_ATTACK.jungle = { veilcrane: Object.fromEntries(ELITE_ATTACKS.veilcrane.map((name) => [name, { is: 'volume', start: () => startCrane(name) }])),
   lampback: Object.fromEntries(ELITE_ATTACKS.lampback.map((name) => [name, { is: 'volume', start: () => startLamp(name) }])),
-  loomwalker: Object.fromEntries(ELITE_ATTACKS.loomwalker.map((name) => [name, { is: 'volume', start: () => startLoom(name, { at: name === 'drop' ? [0, 0.62] : name === 'snap' ? [0, 0.16] : [0, 0.3] }) }])),
+  loomwalker: Object.fromEntries(ELITE_ATTACKS.loomwalker.map((name) => [name, { is: 'volume', start: () => startLoom(name, { at: name === 'tune' ? [0, 0.4] : name === 'snap' ? [0, 0.16] : [0, 0.3] }) }])),
   // and its Boss, the Tanglecrown (tanglecrown.js; checked by tanglecrown/every-attack-warns)
   tanglecrown: Object.fromEntries(['strike', 'coil', 'fell', 'sweep', 'charge', 'slam', 'spit', 'burrow'].map((name) => [name, { is: name === 'spit' ? 'shot' : 'volume', start: () => startTangle(name, tangleFight(), name === 'strike'), ...(name === 'slam' && { end: () => step(60 * 6) }) }])) };
 // The Tanglecrown's fight (the test jungle's Boss), straight in: roots, fade, its Hollow, and its rise skipped; the jelly held `d` m in front of its head

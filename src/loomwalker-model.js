@@ -8,7 +8,7 @@
 //
 // Every part is a tube laid along a curve, worked out here each frame into one mesh (the jungle's own lighting; the
 // granules, plates and leg rings are bumps in the fragment shader). Its eyes and the spinneret's bead are one instanced
-// mesh, and the threads on the ground (and the one it climbs) are one more mesh: three draws, nothing allocated per frame.
+// mesh, the threads on the ground are one more, and the tall blur of the threads that swing (its Tune) a fourth: nothing allocated per frame.
 //
 // `pose` (REST) is what its body is doing; `feet` are where its eight leg tips are (its fight puts them, feelers too).
 import * as THREE from 'three';
@@ -35,7 +35,8 @@ export const LEGS = [
 ].flatMap((L) => [-1, 1].map((side) => ({ ...L, side, at: [L.at[0] * side, L.at[1]] })));
 const BREAK = 0.6;                                                    // where the front shield meets the ringed rear, along the body
 export const FEELERS = [2, 3], WALKERS = [0, 1, 4, 5, 6, 7];
-export const THREADS = 5;                                             // on the ground of its high ground; one more is the line it climbs
+const SWING = 0.3;                                                    // the furthest a thread swings to one side (m)
+export const THREADS = 5;                                             // on the ground of its high ground
 
 // ------------------------------------------------------------------ shaders
 // chitin, from the real animal: a mottled shell in overlapping plates, a dark saddle with a pale scalloped edge, a row
@@ -107,7 +108,7 @@ ${TAIL}`;
 
 // ------------------------------------------------------------------ the parts
 const bump = (u, c, w) => Math.exp(-(((u - c) / w) ** 2));
-const NB = 44, BS = 32, LN = 36, LS = 6, NTP = 44, TS = 4;           // body rings and sides; leg points and sides; thread points and sides
+const NB = 44, BS = 32, LN = 36, LS = 6, NTP = 44, TS = 4, BL = 5;   // body rings and sides; leg points and sides; thread points and sides, and points up its blur
 const KNEE = 14, ANKLE = 24, HAIRS = 26;                              // a leg's points: hip..knee, knee..ankle, ankle..tip; the short spines along it
 // the body's outline, looking down on it and from its side: [along it (0 rear, 1 front), half width, half height]
 const SHAPE = [[0, 0, 0], [0.05, 0.022, 0.017], [0.18, 0.042, 0.031], [0.38, 0.051, 0.0385], [0.54, 0.0485, 0.035], [0.6, 0.046, 0.032], [0.72, 0.045, 0.0285], [0.84, 0.037, 0.0235], [0.94, 0.023, 0.0145], [1, 0, 0]];
@@ -187,13 +188,17 @@ export class LoomwalkerModel {
     { const m = this.lights; m.name = 'loomwalker lights'; m.frustumCulled = false; m.userData.noCollide = m.userData.noCameraFade = true; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; m.setColorAt(0, _col.set(0)); this.holder.add(m); }
     const C = (n, d) => new THREE.Color(LOOK.color(n, d));
     this.colors = { eye: C('loomwalker-eye', '#8ff8e6'), eyeSick: C('loomwalker-eye-sick', '#c0200f'), well: C('loomwalker-thread', '#8ff8e6'), sickThread: C('loomwalker-thread-sick', '#a8241c'), hot: new THREE.Color(LOOK.color('hostile-loomwalker', '#ff4d6d')) };
-    // the threads: THREADS on its ground and one it climbs, each a thin tube coloured per point
-    this.threads = Array.from({ length: THREADS + 1 }, () => ({ on: false, ax: 0, az: 0, bx: 0, bz: 0, well: 0, hot: 0, hook: -1, hookS: 0.5, lift: 0, ring: 0, ringT: 0, top: V(), bead: false }));
-    { const g = new THREE.BufferGeometry(), n = (THREADS + 1) * NTP * (TS + 1), tix = [];
-      for (let p = 0; p <= THREADS; p++) for (let i = 0; i < NTP - 1; i++) for (let j = 0; j < TS; j++) { const k = (p * NTP + i) * (TS + 1) + j; tix.push(k, k + 1, k + TS + 1, k + 1, k + TS + 2, k + TS + 1); }
+    // the threads, each a thin tube coloured per point
+    this.threads = Array.from({ length: THREADS }, () => ({ on: false, ax: 0, az: 0, bx: 0, bz: 0, well: 0, hot: 0, hook: -1, hookS: 0.5, lift: 0, ring: 0, ringT: 0, blur: 0, high: 0, wide: [new Float32Array(NTP), new Float32Array(NTP)] }));
+    { const g = new THREE.BufferGeometry(), n = THREADS * NTP * (TS + 1), tix = [];
+      for (let p = 0; p < THREADS; p++) for (let i = 0; i < NTP - 1; i++) for (let j = 0; j < TS; j++) { const k = (p * NTP + i) * (TS + 1) + j; tix.push(k, k + 1, k + TS + 1, k + 1, k + TS + 2, k + TS + 1); }
       g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage)); g.setIndex(tix);
       g.boundingSphere = new THREE.Sphere(V(), 2);
       const m = this.lines = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true })); m.name = 'loomwalker threads'; m.frustumCulled = false; m.userData.noCollide = m.userData.noCameraFade = true; m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; this.holder.add(m); }
+    // where they swing to: two sheets for each, BL points up, side by side over the ground it sweeps
+    { const g = new THREE.BufferGeometry(), n = THREADS * 2 * NTP * BL, ix = []; for (let p = 0; p < THREADS * 2; p++) for (let i = 0; i < NTP - 1; i++) for (let j = 0; j < BL - 1; j++) { const k = (p * NTP + i) * BL + j; ix.push(k, k + 1, k + BL, k + 1, k + BL + 1, k + BL); }
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage)); g.setIndex(ix);
+      const m = this.blurs = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.AdditiveBlending, toneMapped: false })); m.name = 'loomwalker blurs'; m.frustumCulled = false; m.renderOrder = 5; m.userData.noCollide = m.userData.noCameraFade = true; m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; m.visible = false; this.holder.add(m); }
     this.layThreads();
     this.chest = V(); this.headAt = V(); this.mouth = V(); this.rear = V(); this.tips = LEGS.map(V);   // where those are in the world (its fight aims with them)
     this.reset();
@@ -208,7 +213,7 @@ export class LoomwalkerModel {
     this.holder.add(m); return m;
   }
   dispose() { this.holder.removeFromParent(); for (const m of this.holder.children) { m.geometry.dispose(); m.material.dispose(); } }
-  reset() { for (const th of this.threads) Object.assign(th, { hot: 0, hook: -1, lift: 0, ring: 0, well: 0 }); this.threads[THREADS].on = false; this.update(0); }
+  reset() { for (const th of this.threads) Object.assign(th, { hot: 0, hook: -1, lift: 0, ring: 0, well: 0, blur: 0 }); this.update(0); }
 
   // Five threads across its high ground, each passing close by its spot at its own angle, from edge to edge (where the ground falls away)
   layThreads() {
@@ -217,8 +222,24 @@ export class LoomwalkerModel {
       const a = i * PI / THREADS + 0.3, off = (i % 2 ? 1 : -1) * (0.04 + 0.05 * (i % 3)), dx = sin(a), dz = cos(a), ox = cos(a) * off, oz = -sin(a) * off;
       const end = (s) => { let d = 0.2; while (d < 1.1 && abs(at(ox + dx * d * s, oz + dz * d * s)) < 0.05) d += 0.02; return d - 0.04; };
       const a0 = end(-1), b0 = end(1);
-      Object.assign(this.threads[i], { on: true, ax: ox - dx * a0, az: oz - dz * a0, bx: ox + dx * b0, bz: oz + dz * b0 });
+      Object.assign(this.threads[i], { on: true, ax: ox - dx * a0, az: oz - dz * a0, bx: ox + dx * b0, bz: oz + dz * b0, dx, dz, long: a0 + b0 });
     }
+    // the ground nearer to each than to any other: how far that reaches from it, to each side, all along it (`off` measures the same)
+    for (const T of this.threads) for (const side of [0, 1]) for (let q = 0; q < NTP; q++) {
+      const s = side ? -1 : 1, l = q / (NTP - 1) * T.long, x = T.ax + T.dx * l, z = T.az + T.dz * l; let w = SWING;
+      for (const O of this.threads) if (O !== T) { const c = (x - O.ax) * O.dz - (z - O.az) * O.dx, g = s * (T.dz * O.dz + T.dx * O.dx) * Math.sign(c); w = Math.min(w, abs(c) / (1 - g)); }
+      T.wide[side][q] = w;
+    }
+  }
+  // how far (x, z) from its spot is from the line thread i lies on, and how far along it (m)
+  off(i, x, z) { const T = this.threads[i]; return abs((x - T.ax) * T.dz - (z - T.az) * T.dx); }
+  along(i, x, z) { const T = this.threads[i]; return (x - T.ax) * T.dx + (z - T.az) * T.dz; }
+  // that ground as a Warning's shape (vfx.js TeleMaterial 'plate'): filling from the thread out, with an outline
+  plot(i) {
+    const T = this.threads[i], pos = [], uv = [], ix = [], K = [-1, -0.5, 0, 0.5, 1], n = K.length;
+    for (let q = 0; q < NTP; q++) for (const k of K) { const l = q / (NTP - 1) * T.long, w = T.wide[k < 0 ? 1 : 0][q], a = abs(k); pos.push(T.ax + T.dx * l + T.dz * w * k, 0, T.az + T.dz * l - T.dx * w * k); uv.push(a, Math.min((1 - a) * w, l, T.long - l)); }
+    for (let q = 0; q < NTP - 1; q++) for (let k = 0; k < n - 1; k++) { const a = q * n + k; ix.push(a, a + 1, a + n, a + 1, a + n + 1, a + n); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, q) => +(q % 3 === 1)), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); return g;
   }
   // the ground's height at (x, z) from its spot, as the body's points measure it (over the plane under it)
   ground(x, z) { return this.land.at(this.home.x + x, this.home.z + z) - this.home.y; }
@@ -378,18 +399,17 @@ export class LoomwalkerModel {
     this.lights.instanceMatrix.needsUpdate = true; this.lights.instanceColor.needsUpdate = true;
   }
 
-  // The threads: lying on the ground, or hooked and drawn up into a tent, or let go and ringing as a wall; the last is
-  // the line it climbs, from its spinneret straight up. `well` is how far along it (from a) it is healed, `hot` its colour.
+  // The threads: lying on the ground, or hooked and drawn up into a tent, or let go and ringing as a wall. `well` is how far
+  // along it (from a) it is healed, `hot` its colour. `blur`: it swings right over its ground, `high` m tall
   threadsOn(dt, t) {
     const pos = this.lines.geometry.attributes.position.array, col = this.lines.geometry.attributes.color.array, C = this.colors;
-    for (let p = 0; p <= THREADS; p++) {
-      const th = this.threads[p], climb = p === THREADS;
+    for (let p = 0; p < THREADS; p++) {
+      const th = this.threads[p];
       th.ringT += dt; th.ring *= Math.exp(-2.2 * dt);
-      const sl = Math.hypot(th.bx - th.ax, th.bz - th.az) || 1, sx = climb ? 1 : (th.bz - th.az) / sl, sz = climb ? 0 : -(th.bx - th.ax) / sl;   // across it, level
+      const sx = th.dz, sz = -th.dx;                                  // across it, level
       for (let i = 0; i < NTP; i++) {
         const u = i / (NTP - 1);
         if (!th.on) { _p.set(0, -50, 0); }
-        else if (climb) { _p.copy(this.rear).lerp(th.top, u); }
         else {
           const x = mix(th.ax, th.bx, u), z = mix(th.az, th.bz, u);
           let y = this.home.y + this.ground(x, z) + 0.003;
@@ -398,16 +418,37 @@ export class LoomwalkerModel {
           if (th.ring > 0.001) y += th.ring * sin(PI * u) * (0.75 + 0.25 * sin(PI * u * 3)) * abs(cos(th.ringT * 38 + u * 2));
           _p.set(this.home.x + x, y, this.home.z + z);
         }
-        const r = (climb ? 0.0008 : 0.0011) * (1 + 0.8 * th.hot);
+        const r = 0.0011 * (1 + 0.8 * th.hot);
         const lw = th.well > u ? 1 : smooth(u - 0.04, u, th.well), shim = 0.55 + 0.45 * sin(t * 2.2 - u * 9 + p * 1.3);
         _col.copy(C.sickThread).lerp(C.well, lw).multiplyScalar((lw > 0.5 ? 1.1 : 0.7) * shim * (1 - th.hot)).add(_col2.copy(C.hot).multiplyScalar(2.2 * th.hot));
         for (let j = 0; j <= TS; j++) {
           const a = j / TS * TAU, k = ((p * NTP + i) * (TS + 1) + j) * 3;
-          pos[k] = _p.x + sx * cos(a) * r; pos[k + 1] = _p.y + (climb ? 0 : sin(a) * r); pos[k + 2] = _p.z + sz * cos(a) * r + (climb ? sin(a) * r : 0);
+          pos[k] = _p.x + sx * cos(a) * r; pos[k + 1] = _p.y + sin(a) * r; pos[k + 2] = _p.z + sz * cos(a) * r;
           col[k] = _col.r; col[k + 1] = _col.g; col[k + 2] = _col.b;
         }
       }
     }
     this.lines.geometry.attributes.position.needsUpdate = this.lines.geometry.attributes.color.needsUpdate = true;
+    this.blurOn(dt, t);
+  }
+  // the threads that swing: each seen where it turns back, on both sides of its ground, as a tall sheet of its light, and between
+  blurOn(dt, t) {
+    const g = this.blurs.geometry, pos = g.attributes.position.array, col = g.attributes.color.array, hot = this.colors.hot; let n = 0;
+    this.threads.forEach((T, p) => {
+      T.blur = max(0, T.blur - dt * 1.8); if (!(T.blur > 0.001)) return;
+      for (const side of [0, 1]) {
+        for (let q = 0; q < NTP; q++) {
+          const u = q / (NTP - 1), l = u * T.long, w = T.wide[side][q] * (side ? -1 : 1) * (0.55 + 0.42 * cos(T.ringT * 46 + side * 1.6)), x = T.ax + T.dx * l + T.dz * w, z = T.az + T.dz * l - T.dx * w, y = this.home.y + this.ground(x, z), ends = min(1, 6 * u, 6 * (1 - u));
+          for (let j = 0; j < BL; j++) {
+            const v = j / (BL - 1), k = ((p * 2 + side) * NTP + q) * BL + j, f = T.blur * ends * ((1 - v) ** 1.2 * (0.6 + 0.4 * sin(l * 55 + v * 5 + T.ringT * 30)) + (j === 0 ? 0.6 : 0)) * 0.45;
+            pos[k * 3] = this.home.x + x; pos[k * 3 + 1] = y + v * T.high * (0.8 + 0.2 * sin(l * 17 + p)); pos[k * 3 + 2] = this.home.z + z; col[k * 3] = hot.r * f; col[k * 3 + 1] = hot.g * f; col[k * 3 + 2] = hot.b * f;
+          }
+        }
+      }
+      n++;
+    });
+    // (a thread that isn't swinging is black: nothing of it shows)
+    if (n) { this.threads.forEach((T, p) => { if (T.blur <= 0.001) col.fill(0, p * 2 * NTP * BL * 3, (p + 1) * 2 * NTP * BL * 3); }); g.attributes.position.needsUpdate = g.attributes.color.needsUpdate = true; }
+    this.blurs.visible = n > 0;
   }
 }

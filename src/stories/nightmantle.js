@@ -20,9 +20,9 @@ const around = (e, d, a = 0) => { const B = e.brain, y = B.yaw + a; put(e, B.x +
 // play one attack to its end; each(i) runs before every frame
 function whole(e, each = () => {}, most = 900) { let was = null, n = 0; for (; n < most; n++) { each(n); step(1); was ||= e.state === 'windup' ? e.brain.move : null; if (was && (e.state === 'idle' || e.brain.move !== was)) break; } return n; }
 // walk out of one attack: from when its Warning stops following you, a moment later, the way way(B, S) says, at a new jelly's own pace
-const LOCKS = { fold: (B) => B.when.lock, furrow: (B) => B.when.lock, breach: (B) => B.when.lock, lash: (B) => B.when.lock, daybreak: (B) => B.when.lock };
+const LOCKS = { fold: (B) => B.when.lock, furrow: (B) => B.when.lock, breach: (B) => B.when.lock, constellation: () => 0.35 - 0.08, daybreak: (B) => B.when.lock };
 const OUT = {
-  fold: (B) => B.at.yaw, furrow: (B) => atan2(B.px - B.x, B.pz - B.z) - 0 + (B.side_ > 0 ? -1 : 1) * PI / 2, breach: (B) => (hypot(B.px - B.mid.x, B.pz - B.mid.z) > 0.05 ? atan2(B.mid.x - B.px, B.mid.z - B.pz) : 1), lash: (B) => B.yaw + PI / 2, daybreak: (B) => B.aim - B.first * PI / 2,      // (away from the side it begins on)
+  fold: (B) => B.at.yaw, furrow: (B) => atan2(B.px - B.x, B.pz - B.z) - 0 + (B.side_ > 0 ? -1 : 1) * PI / 2, breach: (B) => (hypot(B.px - B.mid.x, B.pz - B.mid.z) > 0.05 ? atan2(B.mid.x - B.px, B.mid.z - B.pz) : 1), constellation: (B) => B.sign.yaw, daybreak: (B) => B.aim - B.first * PI / 2,      // (away from the side it begins on)
 };
 function walkOut(e, atk) {
   const B = e.brain, log = record('damage_taken'); let from = null, n = 0, round = 0;
@@ -66,18 +66,18 @@ nmStory('its-own-slide-buries-it', 'Led to the crest of its dune, it brings the 
 
 nmStory('you-can-walk-out-of-it', "A new jelly, walking at its own pace a moment after each Warning stops following it, gets out of every one: hurt or not.", () => {
   const out = {};
-  for (const angry of [false, true]) for (const atk of ['furrow', 'fold', 'breach', 'lash', ...(angry ? ['daybreak'] : [])]) {
-    const e = startManta(atk, { at: atk === 'lash' ? [0, 0.25] : [0, 0.35], angry }); if (atk === 'lash') around(e, 0.3, PI);
+  for (const angry of [false, true]) for (const atk of ['furrow', 'fold', 'breach', 'constellation', ...(angry ? ['daybreak'] : [])]) {
+    const e = startManta(atk, { at: [0, 0.35], angry });
     out[atk + (angry ? ' hurt' : '')] = walkOut(e, atk);
   }
   return ok(Object.values(out).every((o) => !o.hit), say({ pace: pace(), body: body(), ...out }));
 });
 
-nmStory('stand-still-and-each-one-hits', 'Stand still and the furrow, the fold, the breach, the lash and the stars all hit you; stand between the two furrows and neither does.', () => {
+nmStory('stand-still-and-each-one-hits', 'Stand still and the furrow, the fold, the breach, the constellation and the stars all hit you; stand between the two furrows and neither does.', () => {
   const out = {};
-  for (const atk of ['furrow', 'fold', 'breach', 'lash', 'nightfall']) { const e = startManta(atk, { at: [0, 0.35] }), log = record('damage_taken'); if (atk === 'lash') around(e, 0.3, PI); whole(e); step(60); out[atk] = hits(log).length; }
+  for (const atk of ['furrow', 'fold', 'breach', 'constellation', 'nightfall']) { const e = startManta(atk, { at: [0, 0.35] }), log = record('damage_taken'); whole(e); step(60); out[atk] = hits(log).length; }
   const e = startManta('furrow', { at: [0, 0.35] }), B = e.brain, log = record('damage_taken'); whole(e, () => { if (B.line_ && B.t > B.when.lock) put(e, B.line_.x + sin(B.line_.yaw) * 0.4, B.line_.z + cos(B.line_.yaw) * 0.4); }); out.between = hits(log).length;
-  return ok(['furrow', 'fold', 'breach', 'lash', 'nightfall'].every((q) => out[q] >= 1) && !out.between, out);
+  return ok(['furrow', 'fold', 'breach', 'constellation', 'nightfall'].every((q) => out[q] >= 1) && !out.between, out);
 });
 
 nmStory('jump-its-wave', 'Where it falls, one low wave of sand runs out. On the ground it hits you once; in the air over it, it does not; and it stops short of the far side.', () => {
@@ -147,10 +147,10 @@ nmStory('its-slide-spares-you', 'The slide it brings down buries it, not you: wa
   const took = log.filter((d) => d.targetId === PLAYER).map((d) => [d.source, d.amount]); return ok(slid > 30 && B.buried && took.every(([who, n]) => who === 'nightmantle' && n === S.waveDmg), say({ slid, buried: B.buried, took }));
 });
 
-nmStory('a-new-run-starts-clean', 'End a run in the middle of its lash, late in a fight: in the next one its tail is its own length, it turns back at the end of its ground as ever, and a hit does just what it says.', () => {
-  const e = startManta('lash', { at: [0, 0.35] }), B = e.brain; around(e, 0.3, PI); B.clock = 80; B.turnedAt = 80; step(60 * 3, () => B.stretch > 1.2); const was = B.stretch, f = startManta(null, { at: [0, 0.6] }), C = f.brain, tail = C.stretch; let still = 0;
+nmStory('a-new-run-starts-clean', 'End a run as its tail cracks over a constellation, late in a fight: in the next one its tail is its own length, it turns back at the end of its ground as ever, and a hit does just what it says.', () => {
+  const e = startManta('constellation', { at: [0, 0.35] }), B = e.brain; B.clock = 80; B.turnedAt = 80; step(60 * 3, () => B.stretch > 1.2); const was = B.stretch, f = startManta(null, { at: [0, 0.6] }), C = f.brain, tail = C.stretch, drawn = C.sand.signs.visible; let still = 0;
   for (const at of [[0.6, 0], [-0.4, 0.6]]) { put(f, ...at); for (let i = 0; i < 60 * 12; i++) { const x = C.x, z = C.z; step(1); if (hypot(C.x - x, C.z - z) * 60 < 0.03) still++; } } const hp = f.hp; f.damage(1.4); const took = hp - f.hp;
-  return ok(was > 1.2 && tail === 1 && still < 60 && abs(took - 1.4) < 1e-6, say({ was, tail, still: still / 60, took }));
+  return ok(was > 1.2 && tail === 1 && !drawn && still < 60 && abs(took - 1.4) < 1e-6, say({ was, tail, still: still / 60, took }));
 });
 
 nmStory('never-the-same-twice-running', 'Left to choose, it never does the same thing twice running, every third is the breach, and in a minute it shows five of its six; hurt, it no longer drains the sand but pours the dawn over it.', () => {
@@ -159,10 +159,24 @@ nmStory('never-the-same-twice-running', 'Left to choose, it never does the same 
   return ok(!twice(calm) && !twice(hurt) && third(calm) && third(hurt) && new Set(calm).size >= 5 && !hurt.includes('undertow') && hurt.includes('daybreak') && !calm.includes('daybreak') && calm.length >= 12, { calm, hurt });
 });
 
-nmStory('hurt-it-stays-up', "Under 65% Health the light bursts out of it; from then on it doesn't dive, cuts its furrows three times, folds twice, lashes twice, and leaps twice when it misses.", () => {
+nmStory('constellation-goes-up-on-the-beat', "Five stars come down round you and the shape between them goes up: whenever it begins, within 2.3 s and on the act's beat, twice, three times hurt. Stand still, or be at the top of your highest jump, and each one hits you; a new jelly that starts 0.35 s after the first of it is out of it whichever way it walks. Called off half way, nothing of it is left.", () => {
+  const S = SK().constellation, { player, run } = G(), out = { stand: [], hurt: [], jump: [], walk: 0, off: 0, longest: 0 }, { gravity: fall, jumpHeight } = player.cfg, v = Math.sqrt(2 * fall * jumpHeight);
+  const go = (how, wait, angry = false, way = 0) => {
+    const e = startManta(null, { at: [0, 0.35], angry }), B = e.brain, log = record('damage_taken'); step(wait); B.force = 'constellation'; e.cool = 0; let from = null, round = -1, t = 0, up = null;
+    whole(e, () => {
+      if (B.move !== 'constellation') return; const w = B.when.w; if (B.up !== up) { up = B.up; if (up) { const beat = run.elites.beat % 1; out.off = max(out.off, min(beat, 1 - beat) * B.when.Q); } } if (B.round !== round) { round = B.round; from = { x: B.px, z: B.pz }; out.longest = max(out.longest, w); }
+      if (how === 'walk') { const d = max(0, B.t + 1 / 60 - 0.35) * pace(), a = B.sign.way + way; if (B.t < w) put(e, from.x + sin(a) * d, from.z + cos(a) * d); } if (how === 'jump') { t = B.t + 1 / 60 - (w - v / fall); put(e, from.x, from.z, max(0, v * t - fall / 2 * t * t)); }
+    }); return hits(log).map((h) => h.amount);
+  };
+  for (const wait of [0, 7, 16]) out.stand.push(go('stand', wait)); out.hurt = go('stand', 0, true); out.jump = go('jump', 3); for (let k = 0; k < 8; k++) out.walk += go('walk', k * 5, k % 2 > 0, k * PI / 4).length;
+  const e = startManta('constellation', { at: [0, 0.35] }), B = e.brain, log = record('damage_taken'); step(300, () => B.move === 'constellation' && B.t > B.when.L + 0.2); const drawn = B.sand.signs.visible; e.clearTele(); e.state = 'idle'; e.cool = 1e9; B.cancel(); step(1); const left = shownWarnings().floor.length + shownWarnings().volume.length + (B.sand.signs.visible ? 1 : 0); step(150);
+  return ok([...out.stand, out.jump].every((h) => h.length === S.times && h.every((q) => q === S.dmg)) && out.hurt.length === S.angryTimes && !out.walk && out.off < 1 / 60 && out.longest < 2.3 && drawn && !left && !hits(log).length, say({ ...out, drawn, left }));
+});
+
+nmStory('hurt-it-stays-up', "Under 65% Health the light bursts out of it; from then on it doesn't dive, cuts its furrows three times, folds twice, draws three constellations, and leaps twice when it misses.", () => {
   const e = startManta(null, { at: [0, 0.35] }), B = e.brain; e.hp = e.maxHp * 0.6; let torn = 0; step(60 * 5, () => { if (B.move === 'torn') torn++; return torn && B.move !== 'torn'; }); step(120); const leak = B.leak, out = {};
-  for (const atk of ['furrow', 'fold', 'breach', 'lash']) { const f = startManta(atk, { at: [0, 0.35], angry: true }), C = f.brain; let low = 9, rounds = 0, from = null; whole(f, () => { if (C.move !== atk) return; low = min(low, C.pose.y); rounds = max(rounds, C.round + 1); if (atk === 'breach' && C.t > C.when.lock) { from = C.aim; put(f, from.x + 0.5, from.z); } }); out[atk] = { low, rounds }; }
-  return ok(torn > 60 && leak > 0.4 && Object.values(out).every((o) => o.low > -0.03) && out.furrow.rounds === SK().furrow.angryPasses && out.breach.rounds === 2 && out.fold.rounds === SK().fold.angryClaps && out.lash.rounds === SK().lash.angryLashes, say({ torn: torn / 60, leak, ...out }));
+  for (const atk of ['furrow', 'fold', 'breach', 'constellation']) { const f = startManta(atk, { at: [0, 0.35], angry: true }), C = f.brain; let low = 9, rounds = 0, from = null; whole(f, () => { if (C.move !== atk) return; low = min(low, C.pose.y); rounds = max(rounds, C.round + 1); if (atk === 'breach' && C.t > C.when.lock) { from = C.aim; put(f, from.x + 0.5, from.z); } }); out[atk] = { low, rounds }; }
+  return ok(torn > 60 && leak > 0.4 && Object.values(out).every((o) => o.low > -0.03) && out.furrow.rounds === SK().furrow.angryPasses && out.breach.rounds === 2 && out.fold.rounds === SK().fold.angryClaps && out.constellation.rounds === SK().constellation.angryTimes, say({ torn: torn / 60, leak, ...out }));
 });
 
 nmStory('its-light-goes-out-before-it-strikes', 'Just before the furrow, the fold, the breach and the stars, the light in its gills goes out, and it comes back after.', () => {
@@ -245,7 +259,7 @@ nmStory('cries-out-when-hit', "It cries out when a hit lands, at 60 and at 30 fr
 
 nmStory('it-can-be-heard', 'Its fight, its slide and its healing play their own sounds: diving, cutting, folding, leaping, landing, the drain, the bite, the stars, the tail, waking and letting go.', () => {
   const log = [], seen = new Set(), off = bus.on('coast_sound', (c) => log.push(c));      // (its own ear: each fight begun afresh clears the stories')
-  for (const atk of ['furrow', 'fold', 'breach', 'undertow', 'nightfall', 'lash', 'daybreak']) { const e = startManta(atk, { at: [0, 0.35] }); if (atk === 'lash') around(e, 0.3, PI); whole(e); step(30); } const e = startManta(null); step(60 * 6); e.damage(1e6); step(60 * 9); off();
+  for (const atk of ['furrow', 'fold', 'breach', 'undertow', 'nightfall', 'constellation', 'daybreak']) { const e = startManta(atk, { at: [0, 0.35] }); whole(e); step(30); } const e = startManta(null); step(60 * 6); e.damage(1e6); step(60 * 9); off();
   for (const c of log) seen.add(c.kind); const want = ['wake', 'under', 'runs', 'cuts', 'sinks', 'folds', 'leaps', 'falls', 'lands', 'drains', 'bites', 'lights', 'star', 'tail', 'lash', 'out', 'dawns', 'daybreak', 'snap', 'heals'].map((q) => 'mantle-' + q).filter((q) => !seen.has(q) || !SOUNDS[q]);
   return ok(!want.length, { want, seen: [...seen].filter((q) => q.startsWith('mantle')) });
 });

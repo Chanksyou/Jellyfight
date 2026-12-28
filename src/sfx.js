@@ -3912,7 +3912,12 @@ export const sfx = {
       swell('noise', [1800 * j, 5000 * j], 0.12, 0.08, { delay: 0.02, peak: 0.3, q: 0.9 });
     });
   },
-  // hauling itself up its dragline for secs: silk reeling in, silent again exactly at secs
+  // a thread tapped in its Tune (i: which, low to high): a clear plucked string, each a step up from the one before
+  loomNote(i = 0) {
+    if (!ready() || !gap('loomNote', 60)) return; const f = 220 * [1, 1.189, 1.335, 1.498, 1.782][i];
+    tone('triangle', f * 1.01, f, 0.5, 0.13); tone('sine', f * 2, f * 2, 0.32, 0.05); tone('sawtooth', f * 3, f * 2.98, 0.07, 0.02); noise(4200, 3, 0.012, 0.05, 'bandpass');
+  },
+  // its threads drawn taut for secs: silk reeling in, silent again exactly at secs
   loomClimb(secs = 1.2) {
     if (!ready() || !gap('loomClimb', 300)) return; const j = jitter(0.05), d = Math.max(0.2, secs), before = taken;
     if (sample('loom-climb', { steady: true, secs: d })) return;
@@ -3922,12 +3927,12 @@ export const sfx = {
       swell('triangle', [700 * j, 900 * j], d, 0.025, { peak: 0.5, out: reel.out });
     });
   },
-  // falling: a short whoosh dropping
+  // a front leg coming down: a short whoosh dropping
   loomDrop() {
     if (!ready() || !gap('loomDrop', 200)) return; if (sample('loom-drop')) return; const j = jitter(0.06);
     swell('noise', [2800 * j, 1600 * j, 900 * j], 0.32, 0.08, { peak: 0.6, q: 1 });
   },
-  // landing body-first: a heavy thud, chitin rattling and the earth spraying
+  // all its threads let go at once: a heavy thud, chitin rattling and the earth spraying
   loomLand() {
     if (!ready() || !gap('loomLand', 200)) return; const j = jitter(0.07), before = taken;
     if (sample('loom-land', { urgent: true })) return;
@@ -4053,7 +4058,7 @@ export const sfx = {
     if (!ready() || !gap('shellClack', 70)) return; if (sample('shell-clack')) return; const j = jitter(0.1);
     tone('triangle', 1080 * j, 1040 * j, 0.07, 0.05); tone('sine', 1780 * j, 1740 * j, 0.09, 0.03); noise(3400 * j, 3, 0.015, 0.05, 'bandpass'); tone('triangle', 1420 * j, 1390 * j, 0.05, 0.022, 0.06);
   },
-  // she squeezes and springs: her skin opening like a wet sail over a jet of air
+  // she swells up and lifts an arm for skipping rope: her skin opening like a wet sail over a jet of air
   shellCloak() {
     if (!ready() || !gap('shellCloak', 200)) return; const j = jitter(0.05), before = taken;
     if (sample('shell-cloak', { urgent: true })) return;
@@ -4063,7 +4068,7 @@ export const sfx = {
       tone('sine', 120 * j, 240 * j, 0.25, 0.1, 0.06);
     });
   },
-  // her whole body down from 35 cm, the biggest hit she has: weight, a wide wet slap, the salt breaking up, her arms coming down after
+  // a whole arm flat down on the salt, the biggest hit she has: weight, a wide wet slap, the salt breaking up, the rest of it coming down after
   shellDrop() {
     if (!ready() || !gap('shellDrop', 200)) return; const j = jitter(0.05), before = taken;
     if (sample('shell-drop', { urgent: true })) return;
@@ -4321,7 +4326,7 @@ export const sfx = {
       tone('sine', 210 * j, 80, 0.09, 0.12, ahead); noise(1900 * j, 1.6, 0.09, 0.09, 'bandpass', ahead + 0.02, 900 * j);
     });
   },
-  // the wind-up before the bites: a growl swelling through its teeth (about 1 s)
+  // the wind-up before its pack runs abreast: a growl swelling through its teeth (about 1 s)
   wrackGrowl() {
     if (!ready() || !gap('wrackGrowl', 250)) return; const j = jitter(0.05), before = taken;
     if (sample('wrack-growl', { urgent: true })) return;
@@ -4419,7 +4424,7 @@ export const sfx = {
     if (sample('salt-cock', { urgent: true })) return;
     under(before, () => [[0, 1900, 0.1], [0.055, 2400, 0.13], [0.12, 1500, 0.26]].forEach(([at, f, v]) => { noise(f * 1.8 * j, 2, 0.02, v, 'bandpass', at); tone('triangle', f * j, f * 0.7 * j, 0.03, v * 0.6, at); }));
   },
-  // a jab, the fastest punch there is: it snaps out and lands `hit` s from now, its small thud straight after
+  // a knock on the salt (its Answer), the fastest punch there is: it snaps out and lands `hit` s from now, its small thud straight after
   saltJab(hit = 0.05) {
     if (!ready() || !gap('saltJab', 60)) return; const j = jitter(0.07), before = taken, h = Math.max(0, hit);
     if (sample('salt-jab', { urgent: true, peakAt: now() + h })) return;
@@ -4513,7 +4518,7 @@ export const sfx = {
       [4, 6, 8, 12].forEach((m, i) => { tone('sine', f * m, f * m * 0.999, 1.5 - i * 0.15, 0.06 - i * 0.01, 0.05 + i * 0.25); tone('triangle', f * m * 2.01, f * m * 2, 0.35, 0.012, 0.05 + i * 0.25); });
     });
   },
-  // healed, at work: one small warm tap of a mason's chisel
+  // one small warm tap of a mason's chisel: each of its knocks, and healed, at work
   saltTap() {
     if (!ready() || !gap('saltTap', 70)) return; if (sample('salt-tap')) return; const j = jitter(0.12);
     tone('triangle', 1050 * j, 860 * j, 0.07, 0.08); tone('sine', 1720 * j, 1700 * j, 0.09, 0.024); noise(2400 * j, 2, 0.018, 0.05, 'bandpass'); noise(4200 * j, 1.5, 0.05, 0.008, 'bandpass', 0.02);

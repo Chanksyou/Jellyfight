@@ -30,11 +30,11 @@ lbStory('every-attack-warns', "Each of its attacks shows a floor shape with a vo
   return ok(!bad.length, { bad, ...out });
 });
 
-lbStory('it-picks-by-where-you-are', 'Close in front it slams, further off it lobs, close behind it whips its tail, and every third attack is its roll wherever you are.', () => {
+lbStory('it-picks-by-where-you-are', 'Close in front it slams, further off it makes a row, close behind it whips its tail, every third attack is its roll wherever you are, and a row is never followed by a row.', () => {
   const e = startLamp(null), B = e.brain, out = {};
   const at = (d, back) => { keepAt(e, d, B.yaw + (back ? Math.PI : 0)); B.px = G().player.position.x - B.home.x; B.pz = G().player.position.z - B.home.z; B.far = Math.hypot(B.px - B.x, B.pz - B.z); };
-  B.count = 0; at(0.2); out.close = B.pick(); at(0.6); out.far = B.pick(); at(0.2, true); out.behind = B.pick(); at(0.2); out.fourth = B.pick();
-  return ok(out.close === 'slam' && out.far === 'lob' && out.behind === 'roll' && out.fourth === 'slam' && (B.count = 1, at(0.2, true), B.pick()) === 'tail', out);
+  B.count = 0; at(0.2); out.close = B.pick(); at(0.6); out.far = B.pick(); B.count = 0; out.again = B.pick(); B.count = 2; at(0.2, true); out.behind = B.pick(); at(0.2); out.fourth = B.pick();
+  return ok(out.close === 'slam' && out.far === 'row' && out.again === 'roll' && out.behind === 'roll' && out.fourth === 'slam' && (B.count = 1, at(0.2, true), B.pick()) === 'tail', out);
 });
 
 lbStory('slam-crashes-down-in-front', 'Slam: it rears up and crashes its front down on a wedge before it. In the wedge it hits once; just past its edge it misses.', () => {
@@ -44,12 +44,27 @@ lbStory('slam-crashes-down-in-front', 'Slam: it rears up and crashes its front d
   return ok(stood.length === 1 && stood[0] === S.dmg && !hits(b).length && high > 0.8, say({ stood, past: hits(b).length, high }));
 });
 
-lbStory('lob-comes-down-where-you-were', 'Lob: each bud is aimed at where the jelly is, one dome each. Stand still and they hit; swim on once the dome stops and they all miss.', () => {
-  const S = SK().lob, e = startLamp('lob', { at: [0, 0.6] }), a = record('damage_taken'); let most = 0;
-  whole(e, () => { most = Math.max(most, shownWarnings().volume.length); });
-  const stood = hits(a).length, f = startLamp('lob', { at: [0, 0.6] }), b = record('damage_taken'); let way = Math.atan2(G().player.position.x - f.base.x, G().player.position.z - f.base.z);
-  whole(f, () => { way += 0.4 / 60 / 0.6; keepAt(f, 0.6, way); });
-  return ok(stood === S.throws && most <= 2 && !hits(b).length, { stood, most, swimming: hits(b).length });
+// round it at a walk: always a little ahead of the row's next bud, on a circle about the middle of its ground; each(): before every frame
+function lead(e, late = 0.35, fast = 0.42) {
+  const B = e.brain, { player } = G(), P = player.position, J = G().APT.jungle, c = [B.home.x + 0.1, B.home.z]; let t = 0, side = 0; const r = { most: 0, moved: 0 };
+  whole(e, () => {
+    if (B.move !== 'row' || !B.made) return; if ((t += 1 / 60) < late) return;
+    const x = P.x - c[0], z = P.z - c[1], a = Math.atan2(x, z), h = B.heads[0]; side ||= Math.sin(a - Math.atan2(h.x + B.home.x - c[0], h.z + B.home.z - c[1])) >= 0 ? 1 : -1;
+    const b = a + side * 0.4, gx = c[0] + Math.sin(b) * 0.42 - P.x, gz = c[1] + Math.cos(b) * 0.42 - P.z, d = Math.hypot(gx, gz) || 1, k = Math.min(d, fast / 60) / d;
+    P.x += gx * k; P.z += gz * k; P.y = J.land.at(P.x, P.z) + 0.001; r.moved = Math.max(r.moved, Math.hypot(gx * k, gz * k) * 60);
+  }, 1200);
+  return r;
+}
+lbStory('row-creeps-after-you-and-is-led-round', 'Row: a sick bud comes up every half beat, each a step on from the last toward you, and bursts on the beat. Stand still and it finds you; walk round it at a new jelly\'s speed, a third of a second late, and it never does. Hurt, it splits in two and still can be led.', () => {
+  const S = SK().row, out = {};
+  for (const angry of [false, true]) for (const at of [[0, 0.5], [0.3, 0.4]]) {
+    const key = (angry ? 'angry' : 'calm') + at[0]; let e = startLamp('row', { at, angry }), log = record('damage_taken'); const el = G().run.elites; let late = 0, buds = 0;
+    const cues = []; whole(e, () => { for (const m of e.brain.marks) if (!m.seen) { m.seen = true; buds++; m.due = el.beat + (m.at - e.brain.t) * el.bpm / 60; late = Math.max(late, Math.abs(m.due * 2 - Math.round(m.due * 2)) / 2); cues.push(m.at - m.from); } }, 1200);
+    out[key + 'Stood'] = hits(log).length; out[key + 'Buds'] = buds; out[key + 'Late'] = late; out[key + 'Warn'] = Math.min(...cues) * el.bpm / 60;
+    e = startLamp('row', { at, angry }); log = record('damage_taken'); const r = lead(e); out[key + 'Led'] = hits(log).length; out[key + 'Speed'] = r.moved; out[key + 'Left'] = e.brain.model.plants.filter((p) => p.on).length;
+  }
+  const bad = Object.entries(out).filter(([k, v]) => /Stood/.test(k) ? !(v >= 1 && v <= 5) : /Led|Left/.test(k) ? v : /Late/.test(k) ? v > 0.04 : /Warn/.test(k) ? v < S.warn - 0.05 : /Speed/.test(k) ? v > 0.43 : /calm.*Buds/.test(k) ? v < S.buds * 0.8 : v < S.buds).map(([k]) => k);
+  return ok(!bad.length, say({ bad, ...out }));
 });
 
 lbStory('tail-is-jumped', "Tail: the tail cracks round the half circle behind it, low. Standing there it hits hard; in the air over it, it misses; and in front of it nothing comes.", () => {
@@ -97,13 +112,13 @@ lbStory('its-feet-keep-up-while-it-aims', "While it turns to aim a slam or a rol
   return ok(Object.values(out).every((o) => o.jump < 0.035 && o.apart < 0.16), say(out));
 });
 
-lbStory('frightened-it-panics', "Under 65% Health a bud on its back opens and its Glimmers fly to the jelly; then it panics: it slams twice, throws three, rolls back along its lane, and is up again sooner.", () => {
+lbStory('frightened-it-panics', "Under 65% Health a bud on its back opens and its Glimmers fly to the jelly; then it panics: it slams twice, its row splits, it rolls back along its lane, and is up again sooner.", () => {
   const S = SK(), out = {}, e = startLamp(null); e.hp = e.maxHp * 0.6; let glim = 0;
   step(60 * 3, () => { glim = Math.max(glim, e.brain.model.motes.filter((m) => m.on).length); return false; }); out.open = e.brain.model.open; out.glimmers = glim;
   const s = startLamp('slam', { angry: true, at: [0, 0.18] }), slams = cueLog(() => 0); whole(s); cueLog(null); const crashes = slams.filter((c) => c.cue === 'lampSlam').length; out.slams = crashes;
-  const l = startLamp('lob', { angry: true, at: [0, 0.6] }); let domes = 0; whole(l, () => { domes = Math.max(domes, l.brain.marks.length); }); out.throws = domes;
+  const l = startLamp('row', { angry: true, at: [0, 0.6] }); let rows = 0; whole(l, () => { rows = Math.max(rows, l.brain.heads?.length || 0); }, 1200); out.rows = rows;
   const r = startLamp('roll', { angry: true, at: [0, 0.35] }); let legs = 0; whole(r, () => { legs = Math.max(legs, r.brain.leg || 0); }); let n = 0; for (; n < 300 && r.brain.move === 'tip'; n++) step(1); out.back = legs; out.tip = n / 60;
-  return ok(out.open >= 0 && glim >= 8 && crashes === 2 && domes === S.lob.angryThrows && legs === 1 && Math.abs(out.tip - S.roll.angryTip) < 0.1, say(out));
+  return ok(out.open >= 0 && glim >= 8 && crashes === 2 && rows === 2 && legs === 1 && Math.abs(out.tip - S.roll.angryTip) < 0.1, say(out));
 });
 
 lbStory('beaten-it-heals', "Beaten, it isn't broken: it lies on its side as its colours come back, gets up, and goes off about its own business, harmless. Its root is well again.", () => {
@@ -182,15 +197,15 @@ lbStory('it-gives-up-when-you-leave', 'Swim far off its high ground in the middl
   return ok(shown === 1 && !w.floor.length && !w.volume.length && e.state === 'idle' && e.brain.move === 'alone' && home < 0.02, say({ shown, left: w.floor.length, move: e.brain.move, home }));
 });
 
-lbStory('a-new-run-starts-it-afresh', 'Start a new run in the middle of any of its attacks: the next one shows its Warning like the first, and no bud is left in the air.', () => {
+lbStory('a-new-run-starts-it-afresh', 'Start a new run in the middle of any of its attacks: the next one shows its Warning like the first, and no bud is left in the ground.', () => {
   const out = {};
-  for (const name of ['slam', 'lob', 'tail', 'roll']) { startLamp(name); step(60 * 3, () => shownWarnings().volume.length > 0); step(20); const e = startLamp(name); let shown = 0; whole(e, () => { shown = Math.max(shown, volumePairs().filter(([, f]) => f).length); }); out[name] = shown; out[name + 'Buds'] = e.brain.shots.length; }
-  return ok(['slam', 'lob', 'tail', 'roll'].every((n) => out[n] >= 1 && !out[n + 'Buds']), out);
+  for (const name of ['slam', 'row', 'tail', 'roll']) { startLamp(name); step(60 * 3, () => shownWarnings().volume.length > 0); step(20); const e = startLamp(name); let shown = 0; whole(e, () => { shown = Math.max(shown, volumePairs().filter(([, f]) => f).length); }); out[name] = shown; out[name + 'Buds'] = e.brain.marks.length + e.brain.model.plants.filter((p) => p.on).length; }
+  return ok(['slam', 'row', 'tail', 'roll'].every((n) => out[n] >= 1 && !out[n + 'Buds']), out);
 });
 
-lbStory('it-is-cheap-to-draw', 'Four draws and nothing built for it in a whole fight, and it stays one connected animal whatever it does (no point of it further than its own length from its chest).', () => {
+lbStory('it-is-cheap-to-draw', 'Four draws and nothing built for it in a whole fight, and it stays one connected animal whatever it does (no point of it further than its own length from its chest; what it plants, last in its leaves, stays in the ground).', () => {
   const { APT } = G(), e = startLamp(null), M = e.brain.model; G().GAME.render(); const built = APT.renderer.info.programs.length; let far = 0, bad = 0;
-  const look = () => { const c = M.chest; for (const m of [M.skin, M.leaves]) { const d = m.geometry.attributes.position.array; for (let i = 0; i < d.length; i += 3) { if (d[i + 1] < -0.5 + M.home.y) continue; const l = Math.hypot(d[i] - c.x, d[i + 1] - c.y, d[i + 2] - c.z); if (!Number.isFinite(l)) bad++; else far = Math.max(far, l); } } };
+  const look = () => { const c = M.chest; for (const m of [M.skin, M.leaves]) { const d = m.geometry.attributes.position.array, n = d.length - (m === M.leaves ? M.plants.length * 2 * 72 * 3 : 0); for (let i = 0; i < n; i += 3) { if (d[i + 1] < -0.5 + M.home.y) continue; const l = Math.hypot(d[i] - c.x, d[i + 1] - c.y, d[i + 2] - c.z); if (!Number.isFinite(l)) bad++; else far = Math.max(far, l); } } };
   e.cool = 0;
   for (let k = 0; k < 60 * 20; k++) { step(1); if (k % 5 === 0) look(); if (k % 240 === 0) G().GAME.render(); }
   e.damage(1e6); for (let k = 0; k < 60 * 8; k++) { step(1); if (k % 5 === 0) look(); } G().GAME.render();
@@ -203,7 +218,7 @@ lbStory('its-sounds-are-recordings', 'Every sound role in its pack plays a real 
   await wait(1500); const missing = [];
   for (const [role, r] of Object.entries(packs['elite-lampback'].roles)) { freeVoices(); const log = cueLog(() => 0); sfx[r.cue[0]](...r.cue.slice(1)); cueLog(null); if (!log.some((c) => c.cue === role && c.recorded)) missing.push(role); await wait(350); }
   const log = cueLog(() => 0);
-  for (const [name, at] of [['slam', [0, 0.18]], ['lob', [0, 0.6]], ['tail', [0, 0.2]], ['roll', [0, 0.35]]]) { const e = startLamp(name, { at }); whole(e); for (let i = 0; i < 200 && e.brain.move === 'tip'; i++) step(1); }
+  for (const [name, at] of [['slam', [0, 0.18]], ['row', [0, 0.6]], ['tail', [0, 0.2]], ['roll', [0, 0.35]]]) { const e = startLamp(name, { at }); whole(e); for (let i = 0; i < 200 && e.brain.move === 'tip'; i++) step(1); }
   cueLog(null); const seen = new Set(log.map((c) => c.cue)), want = ['lampRear', 'lampSlam', 'lampLob', 'lampBud', 'lampWind', 'lampWhip', 'lampRoll', 'lampBump', 'lampTip', 'lampKick', 'lampRattle'].filter((c) => !seen.has(c));
   return ok(loaded && !missing.length && !want.length, { loaded, missing, want, seen: [...seen] });
 });

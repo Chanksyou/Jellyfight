@@ -34,16 +34,16 @@ lwStory('every-attack-warns', "Each of its attacks shows a floor shape with a vo
   return ok(!bad.length, { bad, ...out });
 });
 
-lwStory('it-picks-by-where-you-are', "Far off it drops on you; on one of its threads it plucks it; close in front it snaps; otherwise it spears, and it never goes more than two attacks without a spear.", () => {
+lwStory('it-picks-by-where-you-are', "Far off it plays its Tune, and never twice running; on one of its threads it plucks it; close in front it snaps; otherwise it spears, and it never goes more than two attacks without a spear.", () => {
   const e = startLoom(null), B = e.brain, out = {}, S = SK();
   const at = (x, z) => { putAt(e, x, z); sync(e); };
   const off = (() => { for (let k = 0; k < 40; k++) { const a = k * 2.4, r = 0.25 + (k % 4) * 0.03, x = B.x + Math.sin(a) * r, z = B.z + Math.cos(a) * r; let near = 9; for (let i = 0; i < 5; i++) near = Math.min(near, B.across(i, x, z).d); if (near > S.pluck.width) return [x, z]; } return null; })();
-  B.since = 0; B.last = null; at(B.x + Math.sin(B.yaw) * 0.9, B.z + Math.cos(B.yaw) * 0.9); out.far = B.pick();
-  B.since = 0; at(...onThread(B, 0, 0.45)); out.thread = B.far < S.drop.near ? B.pick() : 'too far';
+  B.count = 0; B.since = 0; B.last = null; at(B.x + Math.sin(B.yaw) * 0.9, B.z + Math.cos(B.yaw) * 0.9); out.far = B.pick(); B.since = 0; out.twice = B.pick(); B.count = 2;
+  B.since = 0; at(...onThread(B, 0, 0.45)); out.thread = B.far < S.tune.near ? B.pick() : 'too far';
   B.since = 0; at(B.x + Math.sin(B.yaw) * 0.12, B.z + Math.cos(B.yaw) * 0.12); out.close = B.onThread() < 0 ? B.pick() : 'snap';
   B.since = 0; B.last = null; if (off) at(...off); out.middle = off ? B.pick() : 'none';
   B.since = 2; at(B.x + Math.sin(B.yaw) * 0.9, B.z + Math.cos(B.yaw) * 0.9); out.third = B.pick();
-  return ok(out.far === 'drop' && out.thread === 'pluck' && out.close === 'snap' && out.middle === 'spear' && out.third === 'spear', out);
+  return ok(out.far === 'tune' && out.twice !== 'tune' && out.thread === 'pluck' && out.close === 'snap' && out.middle === 'spear' && out.third === 'spear', out);
 });
 
 lwStory('spear-legs-stick', "Spear: its two front legs come down in two circles where the jelly is and hit once; then they stay stuck in the ground for its whole opening, where hits do their normal damage and nothing threatens. Just past the circles it misses.", () => {
@@ -80,7 +80,7 @@ lwStory('pluck-whips-the-thread-you-are-on', "Pluck: on one of its threads, it d
 
 lwStory('its-body-stays-with-it-on-a-slow-phone', "At 24, 30, 50 and 56.7 frames a second its body stays over its feet through every attack, calm and frenzied: it never flies off while its attacks go on.", () => {
   const out = {}, bad = [];
-  for (const fps of [24, 30, 50, 56.7]) for (const angry of [false, true]) for (const [name, at] of [['spear', [0, 0.3]], ['snap', [0, 0.16]], ['pluck', [0, 0.3]], ['drop', [0, 0.65]]]) {
+  for (const fps of [24, 30, 50, 56.7]) for (const angry of [false, true]) for (const [name, at] of [['spear', [0, 0.3]], ['snap', [0, 0.16]], ['pluck', [0, 0.3]], ['tune', [0, 0.4]]]) {
     const e = startLoom(name, { at }), B = e.brain, M = B.model; e.angry = angry; let off = 0, began = false;
     for (let i = 0; i < fps * 6; i++) {
       G().GAME.step(1 / fps); began ||= e.state === 'windup'; if (began && e.state === 'idle') e.cool = 1e9;
@@ -91,12 +91,35 @@ lwStory('its-body-stays-with-it-on-a-slow-phone', "At 24, 30, 50 and 56.7 frames
   return ok(!bad.length, { bad, ...out });
 });
 
-lwStory('drop-comes-down-on-you', "Drop: it climbs its line, swings over and drops where the jelly is, a dome that follows you while it climbs. Stand still and it hits; swim away once the dome stops and it misses.", () => {
-  const S = SK().drop, e = startLoom('drop', { at: [0, 0.65] }), a = record('damage_taken'), cues = cueLog(() => 0); let high = 0;
-  whole(e, () => { high = Math.max(high, e.brain.pose.y); }); cueLog(null); const climbed = cues.some((c) => c.cue === 'loomClimb');
-  const stood = hits(a).map((h) => h.amount), f = startLoom('drop', { at: [0, 0.65] }), b = record('damage_taken'); let gone = false;
-  whole(f, () => { if (!gone && f.brain.t > S.windup * S.lock + 0.05) { gone = true; const [x, z] = f.brain.dropAt; putAt(f, x + S.radius * 2 + 0.1, z); } });
-  return ok(stood.length === 1 && stood[0] === S.dmg && high > S.high * 0.9 && climbed && !hits(b).length, say({ stood, high, climbed, away: hits(b).length }));
+// from where it is, walk to the nearest ground that is the silent thread's own, `late` s after each Tune's last note, `up`: jumping all the while
+function listen(e, { late = 0.35, go = true, up = 0, fast = 0.42 } = {}) {
+  const B = e.brain, S = SK().tune, M = B.model, P = G().player.position, r = { silent: [], late: 0, warn: 9, far: 0 }, el = G().run.elites; let k = -1, to = null, heard = 0;
+  const safe = (x, z, s) => { let near = 9; for (let i = 0; i < 5; i++) if (i !== s) near = Math.min(near, M.off(i, x, z)); return near - M.off(s, x, z); };
+  whole(e, () => {
+    const U = B.move === 'tune' && B.tunes[B.round]; let x = P.x - B.home.x, z = P.z - B.home.z;
+    if (U && B.round !== k && U.silent >= 0) { k = B.round; to = null; r.silent.push(U.silent); heard = U.at + 4 * U.gap + late; const b = el.beat + (U.hit - B.t) * el.bpm / 60; r.late = Math.max(r.late, Math.abs(b - Math.round(b))); }
+    if (U) for (const q of U.w) r.warn = Math.min(r.warn, U.hit - q.from);
+    if (go && U && B.t > heard) {
+      if (!to) { let d = 9; for (let i = -40; i <= 40; i++) for (let j = -40; j <= 40; j++) { const a = i / 40 * 0.62, b = j / 40 * 0.62, h = Math.hypot(a - x, b - z); if (h < d && Math.hypot(a, b) < 0.62 && safe(a, b, U.silent) > 0.05) { d = h; to = [a, b]; } } r.far = Math.max(r.far, d); }
+      const d = Math.hypot(to[0] - x, to[1] - z), s = Math.min(d, fast / 60) / (d || 1); x += (to[0] - x) * s; z += (to[1] - z) * s;
+    }
+    putAt(e, x, z); P.y += up;
+  }, 1500);
+  return r;
+}
+lwStory('tune-leaves-one-thread-silent', "Tune: it taps four of its five crossing threads, a note each, and leaves one out. On the beat those four swing over all the ground nearest them, up past any jump. Stand still and one gets you, jump and it still does; hear the rest in the tune, walk to the silent thread at a new jelly's speed a third of a second late, and nothing touches you.", () => {
+  const S = SK().tune, out = {};
+  for (const [name, at, how, angry] of [['stood', [0, 0.35], { go: false }], ['jumped', [0, 0.35], { go: false, up: 0.2 }], ['heard', [0, 0.35], {}], ['side', [0.3, 0.1], {}], ['back', [-0.1, -0.4], {}], ['angry', [0, 0.35], {}, true]]) {
+    const e = startLoom('tune', { at, angry }), log = record('damage_taken'), r = listen(e, how); out[name] = { hits: hits(log).length, ...r, hot: e.brain.model.threads.filter((T) => T.blur > 0.99).length };
+  }
+  const walked = [out.heard, out.side, out.back, out.angry];
+  return ok(out.stood.hits >= 1 && out.jumped.hits >= 1 && walked.every((r) => !r.hits && r.late < 0.04 && r.warn > 1) && out.heard.silent.length === S.tunes && out.angry.silent.length === S.angryTunes && walked.every((r) => r.silent.every((s, i) => s !== r.silent[i - 1])) && !shownWarnings().floor.length, say(out));
+});
+
+lwStory('tune-stays-on-the-song-through-a-hit-stop', "A kill holds the fight for a moment but not the song. An attack that keeps the song's time hurries a little afterwards, and its next blow is on the beat again.", () => {
+  const e = startLoom('tune', { at: [0, 0.35] }), B = e.brain, el = G().run.elites, run = G().run; step(60, () => B.move === 'tune'); step(20);
+  run.beat += 0.15 * run.bpm / 60; const U = B.tunes[0]; let at = null; step(60 * 8, () => { if (B.round) at = el.beat; return at !== null; });
+  return ok(at !== null && Math.abs(at - Math.round(at)) < 0.05 && U.hit > 0, say({ at }));
 });
 
 lwStory('it-walks-on-its-feet', "Walking and turning, every planted foot stays put until it lifts, its two sets of three legs take turns (never more than three up), both sets step about as often, and its feelers keep tapping the ground ahead.", () => {
@@ -146,7 +169,7 @@ lwStory('frenzied-it-strikes-again-and-again', "Under 65% Health it frenzies: it
 
 lwStory('beaten-it-heals-and-mends', "Beaten, it isn't broken: it sinks down as its colours come back, rises, and from then on walks its threads one by one, the light running back into each behind it, harmless. Its root is well again.", () => {
   const { APT, run } = G(), J = APT.jungle, e = startLoom(null), log = record('damage_taken'), i = J.stage.elites.findIndex((s) => s.kind === 'loomwalker'), sick = J.elder.heal[i];
-  e.damage(1e6); step(60); const lying = e.brain.move; step(60 * 40);
+  e.damage(1e6); step(60); const lying = e.brain.move; noChests(); step(60 * 40);   // (it may nudge you along as it walks, and onto its chest, which stops the game)
   const B = e.brain, mended = B.model.threads.slice(0, 5).filter((t) => t.well > 0.8).length, c = B.model.chest;
   return ok(lying === 'heal' && B.sick === 0 && mended >= 1 && Number.isFinite(c.x + c.y + c.z) && J.elder.heal[i] !== sick && !hits(log).length && !run.elites.alive.includes(e), say({ lying, move: B.move, sick: B.sick, mended, wells: B.model.threads.map((t) => t.well), heal: [sick, J.elder.heal[i]] }));
 });
@@ -156,26 +179,26 @@ lwStory('real-bubbles-reach-it', "The jelly's own Bubbles find it, high on its l
   return ok(after < hp, { hp, after });
 });
 
-lwStory('it-gives-up-when-you-leave', 'Swim far off its high ground in the middle of an attack and it stops: its Warnings go, its line is gone, and it walks back to its spot.', () => {
-  const e = startLoom('drop', { at: [0, 0.65] }); step(60, () => shownWarnings().floor.length > 0 && e.brain.t > 0.5); const shown = shownWarnings().floor.length, P = loomSpot(0, 2.4); tp(P.x, P.y, P.z); step(90); const w = shownWarnings();
+lwStory('it-gives-up-when-you-leave', 'Swim far off its high ground in the middle of an attack and it stops: its Warnings go, its threads lie still, and it walks back to its spot.', () => {
+  const e = startLoom('tune', { at: [0, 0.4] }); step(150, () => shownWarnings().floor.length > 0); const shown = shownWarnings().floor.length, P = loomSpot(0, 2.4); tp(P.x, P.y, P.z); step(90); const w = shownWarnings();
   step(60 * 8); const home = Math.hypot(e.brain.x, e.brain.z), B = e.brain;
-  return ok(shown === 1 && !w.floor.length && !w.volume.length && e.state === 'idle' && B.move === 'alone' && home < 0.02 && !B.model.threads[5].on && B.feet.every((f) => !f.held || f.i === 0), say({ shown, left: w.floor.length, move: B.move, home }));
+  return ok(shown === 1 && !w.floor.length && !w.volume.length && e.state === 'idle' && B.move === 'alone' && home < 0.02 && B.model.threads.every((T) => T.hot < 0.01 && !T.blur) && B.feet.every((f) => !f.held || f.i === 0), say({ shown, left: w.floor.length, move: B.move, home }));
 });
 
 lwStory('a-new-run-starts-it-afresh', 'Start a new run in the middle of any of its attacks: the next one shows its Warning like the first, and no leg is left held.', () => {
   const out = {};
-  for (const name of ['spear', 'snap', 'pluck', 'drop']) { const at = name === 'drop' ? [0, 0.65] : name === 'snap' ? [0, 0.16] : [0, 0.3]; startLoom(name, { at }); step(60 * 3, () => shownWarnings().volume.length > 0); step(20); const e = startLoom(name, { at }); let shown = 0; whole(e, () => { shown = Math.max(shown, volumePairs().filter(([, f]) => f).length); }); out[name] = shown; }
-  return ok(['spear', 'snap', 'pluck', 'drop'].every((n) => out[n] >= 1), out);
+  for (const name of ['spear', 'snap', 'pluck', 'tune']) { const at = name === 'tune' ? [0, 0.4] : name === 'snap' ? [0, 0.16] : [0, 0.3]; startLoom(name, { at }); step(60 * 3, () => shownWarnings().volume.length > 0); step(20); const e = startLoom(name, { at }); let shown = 0; whole(e, () => { shown = Math.max(shown, volumePairs().filter(([, f]) => f).length); }); out[name] = shown; }
+  return ok(['spear', 'snap', 'pluck', 'tune'].every((n) => out[n] >= 1), out);
 });
 
-lwStory('it-is-cheap-to-draw', 'Three draws and nothing built for it in a whole fight, and it stays one connected animal whatever it does (no point of its body or legs further than its own legs reach from its chest).', () => {
+lwStory('it-is-cheap-to-draw', 'Four draws and nothing built for it in a whole fight, and it stays one connected animal whatever it does (no point of its body or legs further than its own legs reach from its chest).', () => {
   const { APT } = G(), e = startLoom(null), M = e.brain.model; G().GAME.render(); const built = APT.renderer.info.programs.length; let far = 0, bad = 0;
   const look = () => { const c = M.chest, d = M.skin.geometry.attributes.position.array; for (let i = 0; i < d.length; i += 3) { const l = Math.hypot(d[i] - c.x, d[i + 1] - c.y, d[i + 2] - c.z); if (!Number.isFinite(l)) bad++; else far = Math.max(far, l); } };
   e.cool = 0;
   for (let k = 0; k < 60 * 20; k++) { step(1); if (k % 5 === 0) look(); if (k % 240 === 0) G().GAME.render(); }
   e.damage(1e6); for (let k = 0; k < 60 * 8; k++) { step(1); if (k % 5 === 0) look(); } G().GAME.render();
   const draws = M.holder.children.length;
-  return ok(draws === 3 && !bad && far < 0.62 && APT.renderer.info.programs.length === built, say({ draws, bad, far, built, now: APT.renderer.info.programs.length }));
+  return ok(draws === 4 && !bad && far < 0.62 && APT.renderer.info.programs.length === built, say({ draws, bad, far, built, now: APT.renderer.info.programs.length }));
 });
 
 lwStory('its-face-is-on-its-front', 'Its eyes sit in a mound on the front of its body, both looking ahead, and its fangs hang under the middle of its brow, in a fight and after it.', async () => {
@@ -197,8 +220,8 @@ lwStory('its-sounds-are-recordings', 'Every sound role in its pack plays a real 
   await wait(1500); const missing = [];
   for (const [role, r] of Object.entries(packs['elite-loomwalker'].roles)) { freeVoices(); const log = cueLog(() => 0); sfx[r.cue[0]](...r.cue.slice(1)); cueLog(null); if (!log.some((c) => c.cue === role && c.recorded)) missing.push(role); await wait(350); }
   const log = cueLog(() => 0);
-  for (const [name, at] of [['spear', [0, 0.3]], ['snap', [0, 0.16]], ['pluck', [0, 0.3]], ['drop', [0, 0.65]]]) { const e = startLoom(name, { at }); whole(e); for (let i = 0; i < 200 && e.brain.move === 'stuck'; i++) step(1); }
-  cueLog(null); const seen = new Set(log.map((c) => c.cue)), want = ['loomRear', 'loomSpear', 'loomTug', 'loomFree', 'loomSnap', 'loomPluck', 'loomTwang', 'loomClimb', 'loomDrop', 'loomLand'].filter((c) => !seen.has(c));
+  for (const [name, at] of [['spear', [0, 0.3]], ['snap', [0, 0.16]], ['pluck', [0, 0.3]], ['tune', [0, 0.4]]]) { const e = startLoom(name, { at }); whole(e); for (let i = 0; i < 200 && e.brain.move === 'stuck'; i++) step(1); }
+  cueLog(null); const seen = new Set(log.map((c) => c.cue)), want = ['loomRear', 'loomSpear', 'loomTug', 'loomFree', 'loomSnap', 'loomPluck', 'loomTwang', 'loomNote', 'loomClimb', 'loomDrop', 'loomLand'].filter((c) => !seen.has(c));
   return ok(loaded && !missing.length && !want.length, { loaded, missing, want, seen: [...seen] });
 });
 

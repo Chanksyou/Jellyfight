@@ -5,11 +5,12 @@
 //   under(x, z)  the plate whose drawn crack goes round that spot (land.plate is up to 2 cm out at an edge)
 //   cover(o)     its Warning's shape on the floor, for a TeleMaterial of the shape 'plate' (vfx.js), about the plate's middle
 //   hits(…)      is the jelly on it, and lower than the attack reaches
+//   seams(…)     hot light in every crack between them at once: it runs out along the cracks as a Warning fills, and stands up out of them, as tall as it hurts, as they burst
 //   kick(…)      the plate itself flies up, leaving its hole with hot light in it, and drops back
 //
 // The slab is drawn with the ground's own shader (its top is the floor it came out of: night, woken, wet, lit by the jelly), so when it is back in its hole
 // the ground can take over with nothing to see. Everything it does is a function of the time since its kick, so it looks the same at any frame rate.
-// Two draws while any is up (the slabs and their chips; the holes and shadows), none otherwise.
+// Two draws while any is up (the slabs and their chips; the holes and shadows), one while the seams are lit, none otherwise.
 import * as THREE from 'three';
 import { HALF } from './jungle-land.js';
 import { hostile } from './vfx.js';
@@ -36,6 +37,9 @@ export class Plates {
     const uniforms = { ...ground.uniforms, ...this.own };
     this.slab = this.mesh(holder, slabIndex(), { position: 3, normal: 3, aKind: 4, aFly: 4, aFrom: 4 }, SLAB, new THREE.ShaderMaterial({ name: 'saltwright slab', vertexShader: SLAB_VERTEX, fragmentShader: ground.fragmentShader.replace('void main()', 'void ground()') + SLAB_FRAGMENT, uniforms }));
     this.hole = this.mesh(holder, holeIndex(), { position: 3, normal: 3, aKind: 4 }, HOLE, new THREE.ShaderMaterial({ name: 'saltwright hole', vertexShader: HOLE_VERTEX, fragmentShader: HOLE_FRAGMENT, uniforms, transparent: true, depthWrite: false }));
+    { const g = new THREE.BufferGeometry(); for (const [name, size] of [['position', 3], ['aUp', 4]]) g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(size * 3), size)); g.setIndex([0, 1, 2]);
+      const m = this.seam = new THREE.Mesh(g, new THREE.ShaderMaterial({ name: 'saltwright seams', vertexShader: SEAM_VERTEX, fragmentShader: SEAM_FRAGMENT, uniforms: { ...ground.uniforms, uHot: this.own.uHot, uFrom: { value: new THREE.Vector3() }, uSeam: { value: new THREE.Vector2() } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+      m.name = 'saltwright seams'; m.frustumCulled = m.visible = false; m.userData.noCollide = m.userData.noCameraFade = true; m.renderOrder = 4; holder.add(m); }
     this.hole.renderOrder = -1;                     // (before the jelly and the rest of what is see-through)
   }
   mesh(holder, index, attributes, count, material) {
@@ -86,6 +90,17 @@ export class Plates {
   }
   // the covers of the plates within `far` m of (x, z), one a call: worked out as it wakes, so none is while you fight
   ready(x, z, far) { const P = this.land.plates; for (let i = 0; i < P.length; i += 6) if (!this.covers.has(i) && hypot(P[i] - x, P[i + 1] - z) < far) { this.cover(i); return; } }
+  // every crack within `far` of (x, z) where the ground is within `flat` m of `y`, as one shape: a low wall along each plate's edge. Made once, the first time it is asked for
+  sew(x, z, far, y, flat) {
+    if (this.sewn) return; this.sewn = true; const P = this.land.plates, pos = [], up = [], ix = [], { at } = this.land;
+    for (let i = 0; i < P.length; i += 6) {
+      if (hypot(P[i] - x, P[i + 1] - z) > far) continue; const { points } = this.outline(i); let along = i * 0.37, last = -1;
+      for (let k = 0; k <= M; k += 2) { const [a, b] = points[k % M], [c, d] = points[(k + M - 2) % M], h = at(a, b), n = pos.length / 3; along += hypot(a - c, b - d); if (abs(h - y) > flat) { last = -1; continue; } const [e, f] = points[(k + 2) % M], l = hypot(e - c, f - d) || 1, u = (e - c) / l, v = (f - d) / l; pos.push(a, h, b, a, h, b); up.push(0, along, u, v, 1, along, u, v); if (last >= 0) ix.push(last, n, last + 1, last + 1, n, n + 1); last = n; }
+    }
+    const g = this.seam.geometry; g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aUp', new THREE.Float32BufferAttribute(up, 4)); g.setIndex(ix);
+  }
+  // the light in them now: out as far as `front` from (x, z), `k` bright and `tall` m high (nothing: out)
+  seams(x = 0, z = 0, front = 0, k = 0, tall = 0) { const U = this.seam.material.uniforms; this.seam.visible = k > 0.01; U.uFrom.value.set(x, z, front); U.uSeam.value.set(k, tall); }
   // is the jelly's middle on it, its feet lower than `height` over the ground? (body: kept for the hit rules' shape; a plate hits what stands on it)
   hits(o, feet, body, height) { return feet.y - this.land.at(feet.x, feet.z) < height && within(this.outline(o).points, feet.x, feet.z); }
 
@@ -157,8 +172,8 @@ export class Plates {
     send(g, k * HOLE, HOLE);
   }
 
-  reset() { for (const S of this.slots) S.o = -1; this.slots.forEach((_, k) => this.pose(k)); this.slab.visible = this.hole.visible = false; }
-  dispose() { for (const m of [this.slab, this.hole]) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); } for (const g of this.covers.values()) g.dispose(); this.covers.clear(); this.plates.clear(); }
+  reset() { this.seams(); for (const S of this.slots) S.o = -1; this.slots.forEach((_, k) => this.pose(k)); this.slab.visible = this.hole.visible = false; }
+  dispose() { for (const m of [this.slab, this.hole, this.seam]) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); } for (const g of this.covers.values()) g.dispose(); this.covers.clear(); this.plates.clear(); }
 }
 
 const send = (g, from, count) => { for (const a of Object.values(g)) { a.addUpdateRange(from * a.itemSize, count * a.itemSize); a.needsUpdate = true; } };
@@ -287,6 +302,28 @@ void main() {
   vec4 a = texture2D(uNoise, vIn.xz * 0.9), b = texture2D(uNoise, vIn.xz * 4.0); float v = abs(a.g + 0.12 * (b.g - 0.5) - 0.5), wall = 1.0 - step(0.999, low);
   col += uHot * vShow.y * mix(0.03 + (0.3 * exp(-v * 30.0) + 1.5 * smoothstep(0.02, 0.0, v)) * smoothstep(0.42, 0.62, a.r), 0.8 * low * low * (0.1 + 1.1 * h), wall);
   gl_FragColor = vec4(col, vShow.x);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+// The light in the seams: brightest in the crack, thinning to nothing at the top of it, and as uneven as a flame
+const SEAM_VERTEX = /* glsl */`
+#include <common>
+#include <logdepthbuf_pars_vertex>
+uniform float uT; uniform vec3 uFrom; uniform vec2 uSeam; attribute vec4 aUp; varying vec2 vUp;      // aUp: its foot (0) or its top, how far along (m), which way the crack goes there
+void main() {
+  float d = distance(position.xz, uFrom.xy), on = smoothstep(uFrom.z, uFrom.z - 0.05, d), lick = 0.72 + 0.28 * sin(aUp.y * 71.0 + uT * 23.0) * sin(aUp.y * 29.0 - uT * 17.0);
+  vUp = vec2(aUp.x, on * uSeam.x * (1.0 + 1.6 * smoothstep(0.16, 0.0, uFrom.z - d)));
+  vec3 at = position + vec3(0.0, 0.002 + aUp.x * uSeam.y * lick, 0.0), aside = normalize(cross(vec3(aUp.z, 0.0, aUp.w), cameraPosition - at));      // (and a few millimetres wide to the eye, or one that runs straight away from it would not be seen)
+  vec4 mv = viewMatrix * vec4(at + aside * (aUp.x - 0.5) * 0.009, 1.0); mv.xyz *= 0.996; gl_Position = projectionMatrix * mv;
+  #include <logdepthbuf_vertex>
+}`;
+const SEAM_FRAGMENT = /* glsl */`
+#include <common>
+#include <logdepthbuf_pars_fragment>
+uniform vec3 uHot; varying vec2 vUp;
+void main() {
+  #include <logdepthbuf_fragment>
+  float a = vUp.y * (1.0 - vUp.x) * (1.0 - 0.6 * vUp.x); gl_FragColor = vec4(uHot * a * 1.6 + vec3(0.5, 0.32, 0.2) * a * a, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;

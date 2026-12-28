@@ -3,13 +3,14 @@
 // It used to dance to the Elderbell, and its veil fanned nectar off the high ground. The sickness stopped the bell's
 // beat in its root, so it stamps on the root to bring it back, and takes your light for the beat come home.
 // So it fights as one dance, always in the same order (ATTACKS in elites.js):
-//   steps  strides= strides, each foot landing where you just were (circles); each footprint stays sour for a while
+//   steps  a waltz, strides= bars of three beats: ONE, one foot stamps beside you and a low ring runs out of it (jump it);
+//          THREE, both feet come down either side of you (stand still between them). Then the next bar, from your other side
 //   reach  the neck coils and strikes down a lane; the beak sticks fast for a moment
 //   turn   a waltz on one leg, the veil sweeping a wide band round it: stay in close, or well away
 //   leap   up under the open veil, following you, and down hard in one big circle
 //   then it bows, for bow= s: nothing comes, your moment to hit it
-// Under angry= of its Health it understands you aren't the beat: the footprints burst again, it reaches twice, the
-// waltz turns back on itself, and it only stumbles where it bowed. Beaten, it heals, and lives on up there
+// Under angry= of its Health it understands you aren't the beat: it stamps on ONE and on TWO (one long jump clears both rings),
+// a bar more, it reaches twice, the turn comes back round on itself, and it only stumbles where it bowed. Beaten, it heals, and lives on up there
 // for the rest of the run (src/veilcrane-life.js).
 //
 // Every move is a set of `keys` (channel: [[time, value, ease], …], times in s) read over REST, blended in from
@@ -21,6 +22,8 @@ import { LOOK } from './look.js';
 import { juice } from './juice.js';
 import { sfx } from './sfx.js';
 import { BEAT } from './jungle-elder.js';
+import { onBeat } from './on-beat.js';
+import { SlapRipples } from './shellwarden-ripples.js';
 import { DANCE, GAIT, Life } from './veilcrane-life.js';
 import { IS_TOUCH } from './touch.js';
 import { ground, groundMaterial } from './ground-look.js';
@@ -71,7 +74,7 @@ const HEAL = { secs: 6.2, rise: [1.1, 3.0], call: 3.7, keys: {
   hf: [[0, 0.13], [0.7, 0.255], [2.6, 0.25], [3.8, 0.10], [6.2, 0.11]], hr: [[0, 0], [0.8, -0.06], [2.6, -0.06], [3.5, 0]], hy: [[0, 0.4], [0.75, 0.205, 'in'], [2.5, 0.198], [3.8, 0.452, 'back'], [6.2, 0.43]], hp: [[0, 0.1], [0.8, -0.05], [2.6, -0.05], [3.6, 0.35], [4.4, -0.2]], arch: [[0, 0.1], [0.8, 0.85], [2.7, 0.85], [3.8, 0]], tilt: [[0, 0], [0.8, 0.35], [2.6, 0.35], [3.4, 0], [4.8, 0], [5.2, 0.4], [5.8, 0]],
   eye: [[0, 1], [0.7, 0.03], [2.5, 0.03], [2.9, 1.2]], crest: [[0, 0.4], [0.8, 0], [2.6, 0], [3.7, 1, 'back']], hope: [[1.4, 0], [3.2, 0.8]], ruffle: [[0, 0.5], [0.8, 0], [2.8, 0], [3.3, 1.2, 'out'], [4.2, 0.2]], open: [[0, 0.6], [0.8, 0.4], [2.8, 0.38], [3.8, 0.9, 'back'], [5, 0.3]], lift: [[0, 0], [0.8, -0.25], [2.8, -0.25], [3.8, 0.8, 'back'], [5, -0.1]], droop: [[0, 0.5], [0.8, 0.8], [2.8, 0.8], [3.8, 0.25], [5, 0.5]] } };
 // its print, as it lies there: three long toes and the short one behind, pressed deep, with mud pushed up round them, on ground gone wet and dark. What is sour in it has run into the toes and
-// glows there; its torn edge is where it stops stinging. extra: how sour it is (1 as it is about to burst). +y of p: the way the foot points
+// glows there; its torn edge is where it stops stinging. extra: how sour it is. +y of p: the way the foot points
 const print = () => groundMaterial({
   ragged: 0.12, uniforms: { uMud: { value: new THREE.Color(LOOK.color('veilcrane-print-mud', '#271c12')) }, uWet: { value: new THREE.Color(LOOK.color('veilcrane-print-wet', '#070504')) }, uSour: { value: LOOK.num('veilcrane-print-glow', 1) } },
   look: /* glsl */`
@@ -100,7 +103,8 @@ export class Veilcrane {
     this.model = new VeilcraneModel(this.jungle, this.home);
     this.pose = { ...STAND }; this.base = { ...STAND }; this.from = { ...STAND };
     this.feet = this.model.feet.map((f, i) => Object.assign(f, { i, t: 1, long: 1, x0: 0, z0: 0, x1: 0, z1: 0, high: 0, lands: null }));
-    this.prints = []; this.spare = []; this.life = new Life(this);
+    this.rings = new SlapRipples(this.jungle.land, this.model.holder, this.color); this.rings.mesh.name = 'veilcrane rings'; this.rings.material.uniforms.uSalt.value.set(LOOK.color('veilcrane-ring', '#6b5a48'));   // the low rings its stamps send out
+    this.prints = []; this.life = new Life(this);
     const ph = IS_TOUCH ? '-phone' : '';
     this.camera = { distance: LOOK.num('veilcrane-camera-distance' + ph, 1), pitch: LOOK.num('veilcrane-camera-tilt' + ph, 0.6), ahead: LOOK.num('veilcrane-camera-ahead' + ph, 0.25), wide: LOOK.num('veilcrane-camera-wide', 16), rise: LOOK.num('veilcrane-camera-rise', 0.12) };   // its fight view (elites.js `view`)
     this.reset();
@@ -113,7 +117,7 @@ export class Veilcrane {
     for (const f of this.feet) { const w = this.wants(f, _a); f.x = w.x; f.z = w.z; f.t = f.long = 1; f.yaw = this.yaw; f.up = 0; f.y = this.model.ground(f.x, f.z); f.lands = null; }
     Object.assign(this.model.pose, this.base, { yaw: this.yaw }); this.model.t = 0; this.model.reset();
   }
-  clearPrints() { for (const p of this.prints) { p.m.removeFromParent(); this.lifts(p); p.over?.removeFromParent(); p.over = null; } this.prints.length = 0; }
+  clearPrints() { for (const p of this.prints) this.lifts(p); this.prints.length = 0; this.rings.clear(); }
   // what fights it (elites.js) once, before it does anything
   meet(owner, e) { this.owner = owner; this.e = e; }
   get mud() { return this.mud_ ||= ground(this.owner.scene, 'veilcrane print', print); }
@@ -170,7 +174,7 @@ export class Veilcrane {
       if (this.move === 'stand' && far > 0.34) { this.speed = STROLL * smooth(0.34, 0.45, far); const x = this.x, z = this.z; this.keepIn(x + sin(toward) * this.speed * dt, z + cos(toward) * this.speed * dt); if (hypot(this.x - x, this.z - z) < 1e-5) this.speed = 0; }
     }
     this.sick += (((this.move === 'bow' ? 0.35 : e.angry || !this.met ? 1 : 0.82)) - this.sick) * (1 - Math.exp(-4 * dt));
-    this.sour(dt, S.steps, body);
+    this.sour(dt, S.steps, body); this.ringing(dt, S.steps);
     this.walk(dt, free); this.draw(dt, toward);
   }
   // what e.attack says is next
@@ -223,64 +227,78 @@ export class Veilcrane {
     sfx.craneHurt();
   }
 
-  // Long steps: every foot comes down where the jelly was when it was lifted
+  // Waltz steps: on ONE a foot stamps beside you and a low ring runs out of it, reaching you on TWO; on THREE it hops, and both
+  // feet land either side of where you were on ONE. Angry, the foot stamps again on TWO. All of it on the song's beat
   stepsStart(S) {
-    const n = this.strides = this.e.angry ? S.angryStrides : S.strides, K = { ruffle: [[0, 0.15]], crest: [[0, 0.75]], hp: [[0, -0.35]], look: [[0, 0.8]], droop: [[0, 0.42]], y: [[0, 0.225]], hy: [[0, 0.43]], hf: [[0, 0.11]], roll: [[0, 0]], aside: [[0, 0]], pitch: [[0, 0.12]], open: [[0, 0.15], [0.4, 0.45]], lift: [[0, -0.2]] };
+    const n = this.e.angry ? S.angryStrides : S.strides, B = onBeat(this.owner), Q = B.Q, one = B.first(S.warn * Q); this.twice = null;
+    const K = { ruffle: [[0, 0.15]], crest: [[0, 0.75]], hp: [[0, -0.35]], look: [[0, 0.8]], droop: [[0, 0.42]], y: [[0, 0.225]], hy: [[0, 0.43]], hf: [[0, 0.11]], roll: [[0, 0]], aside: [[0, 0]], pitch: [[0, 0.12]], open: [[0, 0.15], [0.4, 0.45]], lift: [[0, -0.2]] };
+    const stamp = (h, s, k) => {                                       // (k: how high it goes for it; s: the foot's side, which the body leans off)
+      K.y.push([h - 0.2, 0.225 + 0.025 * k], [h, 0.198, 'in']); K.hy.push([h - 0.2, 0.43 + 0.04 * k], [h + 0.03, 0.385]); K.hf.push([h - 0.2, 0.11 - 0.045 * k], [h + 0.02, 0.145]); K.roll.push([h - 0.2, -0.17 * s], [h, -0.03 * s]); K.aside.push([h - 0.2, -0.014 * s], [h, 0]); K.pitch.push([h - 0.2, 0.12 + 0.14 * k], [h, 0.02, 'in']);
+      K.lift.push([h - 0.12, 0.75 * k], [h + 0.05, 0.1, 'in']); K.open.push([h - 0.12, 0.3 + 0.7 * k], [h + 0.05, 0.4]); K.ruffle.push([h - 0.02, 0.1], [h + 0.05, 0.5, 'out'], [h + 0.16, 0.1]);
+    };
+    this.marks = [];
     for (let i = 0; i < n; i++) {
-      const h = S.windup + i * S.every, s = i % 2 ? 1 : -1;             // (the left foot first: the body leans off it)
-      K.y.push([h - 0.2, 0.25], [h, 0.198, 'in']); K.hy.push([h - 0.2, 0.47], [h + 0.03, 0.385]); K.hf.push([h - 0.2, 0.065], [h + 0.02, 0.145]); K.roll.push([h - 0.22, 0.17 * -s], [h, 0.03 * -s]); K.aside.push([h - 0.2, 0.014 * -s], [h, 0]); K.pitch.push([h - 0.2, 0.26], [h, 0.02, 'in']); K.lift.push([h - 0.12, 0.75], [h + 0.05, 0.1, 'in']); K.ruffle.push([h - 0.02, 0.1], [h + 0.05, 0.5, 'out'], [h + 0.16, 0.1]);
+      const at = one + i * 3 * Q, foot = i % 2, s = foot ? 1 : -1; stamp(at, s, 1); if (this.e.angry) stamp(at + Q, s, 0.4); stamp(at + 2 * Q, 0, 1.4);
+      this.marks.push({ at, foot, side: s, show: at - S.warn * Q, again: this.e.angry ? at + Q : 0 }, { at: at + 2 * Q, pair: true, side: s, show: at });
     }
-    const end = S.windup + (n - 1) * S.every;
+    const end = one + (n * 3 - 1) * Q;
     for (const [k, v] of Object.entries({ y: 0.226, hy: 0.45, hf: 0.09, roll: 0, pitch: 0.12, lift: -0.2, open: 0.2 })) K[k].push([end + 0.4, v]);
-    this.play('steps', end + 0.4, K); this.marks = [];
+    this.play('steps', end + 0.4, K); this.Q = Q; this.to = null;
   }
+  // as near (x, z) as it can put a foot: on its own level ground
+  footing(x, z) { for (let i = 0; i < 12 && (hypot(x, z) > ROAM + 0.28 || Math.abs(this.jungle.land.at(this.home.x + x, this.home.z + z) - this.home.y) > 0.05); i++) { x *= 0.9; z *= 0.9; } return [x, z]; }
   steps(S) {
-    const M = this.marks, n = this.strides;
-    if (M.length < n && this.t >= M.length * S.every) {                // the next one is meant
-      const dx = this.px - this.x, dz = this.pz - this.z, d = max(1e-4, hypot(dx, dz)), k = min(d, S.reach) / d, x = this.x + dx * k, z = this.z + dz * k, go = clamp(d - 0.13, -0.05, 0.16) / d;
-      const at = S.windup + M.length * S.every, r = S.radius;
-      M.push({ x, z, at, i: M.length, w: this.warn('disc', x, z, { geo: this.owner.flat, shape: 'circle', size: _s.set(r, r, r) }, new THREE.Vector3(r, S.height, r)), born: this.t, x0: this.x, z0: this.z, x1: this.x + dx * go, z1: this.z + dz * go });
+    const t = this.t, disc = (x, z) => this.warn('disc', x, z, { geo: this.owner.flat, shape: 'circle', size: _s.set(S.radius, S.radius, S.radius) }, new THREE.Vector3(S.radius, S.height, S.radius));
+    for (const m of this.marks) {
+      if (m.done || t < m.show) continue;
+      if (!m.w) {                                                      // where it will come down, from where you are now
+        const you = atan2(this.px - this.x, this.pz - this.z), at = this.far > S.reach ? [this.x + sin(you) * S.reach, this.z + cos(you) * S.reach] : [this.px, this.pz]; m.from = t;
+        if (m.pair) { const c = cos(you) * S.apart, k = -sin(you) * S.apart; m.feet = [[at[0] - c, at[1] - k], [at[0] + c, at[1] + k]]; m.body = [at[0] - sin(you) * S.stand, at[1] - cos(you) * S.stand]; }
+        else { const a = you + Math.PI + m.side * S.round; m.feet = [this.footing(at[0] + sin(a) * S.beside, at[1] + cos(a) * S.beside)]; m.body = m.feet[0]; m.run = max(0.12, hypot(m.feet[0][0] - at[0], m.feet[0][1] - at[1]) - 0.09) / this.Q;   // (its front is at the jelly's edge on the beat)
+        }
+        m.w = m.feet.flatMap(([x, z]) => disc(x, z));
+      }
+      this.fill(m.w, (t - m.from) / (m.at - m.from));
+      const swing = m.pair ? S.hop : S.swing;
+      if (!m.up && t >= m.at - swing - 1e-7) { m.up = true; m.x0 = this.x; m.z0 = this.z; m.feet.forEach(([x, z], i) => this.step(m.pair ? i : m.foot, x, z, m.at - t, m.pair ? 0.1 : 0.13)); if (m.pair) sfx.craneRuffle(); }
+      if (m.up) { const u = smooth(m.at - swing, m.at, t); this.keepIn(mix(m.x0, m.body[0], u), mix(m.z0, m.body[1], u)); }
+      if (t < m.at - 1e-7) continue;
+      m.done = true; this.drop(m.w); let caught = false; if (m.again) this.twice = m;
+      m.feet.forEach(([x, z], i) => { caught = this.stamp(x, z, m.pair ? i : m.foot, S, caught); }); if (!m.pair) this.ring(m, S);
     }
-    for (const m of M) {
-      if (m.done) continue;
-      this.fill(m.w, (this.t - m.born) / (m.at - m.born));
-      const swing = 0.44;
-      if (!m.up && this.t >= m.at - swing) { m.up = true; m.x0 = this.x; m.z0 = this.z; this.step(m.i % 2, m.x, m.z, m.at - this.t, 0.13, () => this.stamp(m, S)); }
-      if (m.up) { const u = smooth(m.at - swing, m.at, this.t); this.keepIn(mix(m.x0, m.x1, u), mix(m.z0, m.z1, u)); }
-    }
+    // its other foot comes along under it after the stamp; angry, the same one goes up and down again on TWO, and rings again
+    const m = this.marks.find((q) => q.done && !q.pair && !q.along); if (m) { m.along = true; const y = this.yaw, s = m.foot ? -1 : 1; this.step(1 - m.foot, this.x + cos(y) * s * HIP * 2, this.z - sin(y) * s * HIP * 2, 0.24, 0.03); }
+    const w = this.twice; if (w && t >= w.again - 0.26 && !w.lifted) { w.lifted = true; this.step(w.foot, ...w.feet[0], w.again - t, 0.05); }
+    if (w && t >= w.again - 1e-7) { this.twice = null; this.stamp(...w.feet[0], w.foot, S, false); this.ring(w, S); }
     this.turnTo(atan2(this.px - this.x, this.pz - this.z), 6, this.dt);
-    return this.t >= this.secs;
+    return t >= this.secs;
   }
-  stamp(m, S) {
-    m.done = true; this.drop(m.w);
-    const at = this.spot(m.x, m.z), O = this.owner;
-    sfx.craneStep(1); juice.feel('impact'); this.quake(m.x, m.z, 1); this.foul(m.x, m.z, S.radius * 1.3); this.dust(m.x, m.z, 7);
+  stamp(x, z, foot, S, caught) {
+    const at = this.spot(x, z), O = this.owner;
+    sfx.craneStep(1); juice.feel('impact'); this.quake(x, z, 1); this.foul(x, z, S.radius * 1.3); this.dust(x, z, 3);   // (each crumb is a draw, and these come every beat)
     O.fx.impact(at.clone().setY(at.y + 0.01), this.color, 0.018, 5);
-    if (floorShapeHits('circle', at, S.radius, S.height, this.P, this.jelly)) this.struck(S.dmg, at, S.knock);
-    // its print stays, sour, and dries out as it dies. (Its circle comes back only over one that is about to burst)
-    const p = this.spare.pop() || { m: new THREE.Group() }; p.x = m.x; p.z = m.z; p.t = 0; p.bite = 0.35; p.again = this.e.angry ? S.again + this.prints.length * 0.14 : 0;
-    if (!p.edge) { p.edge = new THREE.Mesh(O.flat, this.tele('circle').clone()); p.edge.renderOrder = 2; p.m.add(p.edge); p.m.name = 'sour footprint'; }
-    p.edge.position.copy(at).setY(at.y + 0.002); p.edge.scale.setScalar(S.radius); p.edge.material.progress = 0;
-    p.edge.visible = false; O.scene.add(p.m); p.mud = this.mud.lay(at, S.radius * 0.8, this.feet[m.i % 2].yaw); p.mud.userData.color.copy(this.color); this.prints.push(p);
+    if (!caught && floorShapeHits('circle', at, S.radius, S.height, this.P, this.jelly)) { caught = true; this.struck(S.dmg, at, S.knock); }
+    // its print stays, sour, and dries out as it dies
+    const p = { x, z, t: 0, bite: 0.35, mud: this.mud.lay(at, S.radius * 0.8, this.feet[foot].yaw) }; p.mud.userData.color.copy(this.color); this.prints.push(p);
+    return caught;
   }
-  // the footprints: stand in one and it stings; once it's heartbroken each fills and bursts again
+  // a low ring out of a stamp, all the way round, as fast as brings it to you a beat later
+  ring(m, S) { const [x, z] = m.feet[0]; for (let i = 0; i < 4; i++) this.rings.send(this.home.x + x, this.home.z + z, i * PI / 2, PI / 4, 0.03, S.ring, m.run, S.ringHeight); }
+  ringing(dt, S) {
+    this.rung = max(0, (this.rung || 0) - dt);
+    this.rings.update(dt, this.P, this.jelly, (w) => { if (this.rung > 0) return; this.rung = 0.3; this.struck(S.dmg, _s.set(w.x, this.P.y, w.z), S.knock); }, (w, x, z) => { if (Math.random() < 0.15) this.dust(x - this.home.x, z - this.home.z, 1, 0.003, 0.25); });
+  }
+  // the footprints: stand in one and it stings
   sour(dt, S, body) {
     this.mud.tick(dt);
     for (let i = this.prints.length - 1; i >= 0; i--) {
-      const p = this.prints[i], stay = p.again ? p.again + S.fuse : S.stay; p.t += dt;
-      const k = p.t / stay, at = this.spot(p.x, p.z, _a), burst = p.again && p.t > p.again;
-      if (burst) { p.over ||= this.owner.volume(this.color, 'disc', at, _s.set(S.radius, S.height, S.radius)); p.over.material.progress = (p.t - p.again) / S.fuse; }
-      p.edge.visible = !!burst; p.edge.material.opacity = 1; p.edge.material.progress = burst ? (p.t - p.again) / S.fuse : 0; const u = p.mud.userData; u.opacity = smooth(0, 0.06, p.t) * (p.again ? 1 : smooth(1, 0.85, k)); u.extra = burst ? 1 : p.again ? 0.8 : 0.8 * smooth(1, 0.8, k);
+      const p = this.prints[i], at = this.spot(p.x, p.z, _a), u = p.mud.userData; p.t += dt; const k = p.t / S.stay;
+      u.opacity = smooth(0, 0.06, p.t) * smooth(1, 0.85, k); u.extra = 0.8 * smooth(1, 0.8, k);
       if ((p.bite -= dt) <= 0) {
         p.bite = 0.12; this.foul(p.x, p.z, S.radius * 0.9);
-        if (!burst && k < 0.85 && floorShapeHits('circle', at, S.radius * 0.8, 0.02, this.P, body)) { p.bite = S.sting; this.hit(S.sour, 'veilcrane', at); sfx.craneHurt(); }
+        if (k < 0.85 && floorShapeHits('circle', at, S.radius * 0.8, 0.02, this.P, body)) { p.bite = S.sting; this.hit(S.sour, 'veilcrane', at); sfx.craneHurt(); }
       }
-      if (k < 1) continue;
-      if (p.again) {
-        sfx.craneSour(); this.dust(p.x, p.z, 5); this.quake(p.x, p.z, 0.7); this.owner.fx.impact(at.setY(at.y + 0.01), this.color, 0.02, 7); at.y -= 0.01;
-        if (floorShapeHits('circle', at, S.radius, S.height, this.P, body)) this.struck(S.dmg, at, S.knock);
-      }
-      p.m.removeFromParent(); this.lifts(p); p.over?.removeFromParent(); p.over = null; this.spare.push(p); this.prints.splice(i, 1);
+      if (k >= 1) { this.lifts(p); this.prints.splice(i, 1); }
     }
   }
 
