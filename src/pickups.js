@@ -339,7 +339,7 @@ let POD;
 function podParts() {
   if (POD) return POD;
   const shut = [], bloom = [], colors = [], indices = [];
-  const shell = new THREE.Color(LOOK.color('pod-shell', '#875331')), seam = new THREE.Color(LOOK.color('pod-seam', '#ffbe62'));
+  const shell = new THREE.Color(LOOK.color('pod-shell', '#875331')), seam = new THREE.Color(LOOK.color('pod-seam', '#ffcc65'));
   for (let i = 0; i < 7; i++) {
     const a = i * 2 * Math.PI / 7, c = Math.cos(a), s = Math.sin(a);
     for (let j = 0; j <= 8; j++) for (let k = -2; k <= 2; k++) {
@@ -350,7 +350,8 @@ function podParts() {
       shut.push(c * r - s * width, y, s * r + c * width);
       const open = r + f * 0.021;
       bloom.push(c * open - s * width, y * 0.55 - arc * 0.005 + ridge * 0.002, s * open + c * width);
-      const tint = shell.clone().lerp(seam, k === 0 || j === 8 ? 0.86 : 0.08).multiplyScalar(0.3 + f);
+      const edge = k === 0 || j === 8;
+      const tint = shell.clone().lerp(seam, edge ? 0.96 : 0.04).multiplyScalar((0.3 + f) * (edge ? 1.7 : 0.9));
       colors.push(tint.r, tint.g, tint.b);
       const n = colors.length / 3 - 1;
       if (j && k > -2) indices.push(n - 6, n - 1, n, n - 6, n, n - 5);
@@ -362,8 +363,11 @@ function podParts() {
   geo.setIndex(indices);
   geo.morphAttributes.position = [new THREE.Float32BufferAttribute(bloom, 3)];
   geo.computeVertexNormals();
+  const amber = LOOK.color('pod-core', '#ffbd38');
+  const light = cutGlass(new THREE.MeshStandardMaterial({ color: amber, emissive: amber,
+    emissiveIntensity: LOOK.num('pod-bright', 1.65), roughness: 0.05, metalness: 0.1, flatShading: true }), 0.35);
   POD = { geo, mat: new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }),
-    pearl: new THREE.SphereGeometry(0.009, 12, 8), light: new THREE.MeshBasicMaterial({ color: LOOK.color('pod-core', '#ffdc85') }) };
+    pearl: new THREE.SphereGeometry(0.0105, 12, 8), light };
   return POD;
 }
 
@@ -426,7 +430,9 @@ export class RoomTreasure {
     if (this.petals) this.petals.visible = this.seed.visible = this.wild;
     this.chest.rotation.y = facing;
     if (this.wild) {
+      this.halo = LOOK.num('pod-halo', 0.118);
       this.petals.rotation.y = facing;
+      this.seed.rotation.y = facing;
       this.pushX = this.pushZ = this.near = 0;
       this.posePod(0, juice.calm ? 1 : 0.05);
     }
@@ -487,7 +493,12 @@ export class RoomTreasure {
     if (this.timed) { this.ring.geometry.setDrawRange(0, Math.ceil(48 * Math.max(0, this.left / this.stay)) * 6); this.ring.material.opacity = blink; }   // 6 indices per segment
     // a soft glow that breathes, in the chest's tier colour, and a twinkle now and then
     const breathe = 0.75 + 0.25 * Math.sin(t * 2.2);
-    this.fx.glow.hold(_v.copy(p).setY(p.y + 0.018), this.tierColor, 0.09 * breathe * (0.6 + 0.4 * blink), 0.9);
+    if (this.wild) {
+      // Rotate the facets through the highlight without adding another light or draw.
+      if (!juice.calm) this.seed.rotation.y += dt * 0.95;
+      this.fx.glow.hold(_v.copy(p).add(this.seed.position), this.tierColor,
+        this.halo * (juice.calm ? 0.9 : (0.6 + 0.4 * breathe) * (0.6 + 0.4 * blink)), 0.95);
+    } else this.fx.glow.hold(_v.copy(p).setY(p.y + 0.018), this.tierColor, 0.09 * breathe * (0.6 + 0.4 * blink), 0.9);
     if ((this.sparkT -= dt) <= 0) {
       this.sparkT = 0.18 + Math.random() * 0.2;
       _w.set((Math.random() - 0.5) * 0.008, 0.01 + Math.random() * 0.012, (Math.random() - 0.5) * 0.008);

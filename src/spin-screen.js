@@ -201,15 +201,15 @@ export class Spin {
   build() {
     const { o } = this, calm = o.calm;
     // the reels land on what was rolled; an upgraded card's reel lands on the card it was first
-    this.strips = buildStrips(o.offer.map((c, i) => (i === this.up && !calm ? c.was : c)), o.rollOne, { cells: o.wild ? (this.kind === 'levelup' ? 5 : 9) : spinCells(this.kind), seed: o.seed });
+    this.strips = buildStrips(o.offer.map((c, i) => (i === this.up && !calm ? c.was : c)), o.rollOne, { cells: o.wild ? (this.kind === 'levelup' ? 8 : 16) : spinCells(this.kind), seed: o.seed });
     const coarse = matchMedia('(pointer: coarse)').matches, bulbs = '<i></i>'.repeat(15);
     this.host.innerHTML = `<div class="jf-spin ui-enter${o.wild ? (this.kind === 'levelup' ? ' wild-level' : ' wild-pod') : ''}${o.offer.length > 3 ? ' four' : ''}" role="group" aria-label="${esc(o.title)}">
-      <div class="sp-sign"><span class="sp-bulbs">${bulbs}</span><h2>${esc(o.title)}</h2><p aria-live="polite">${calm ? this.line() : esc(o.hint || (o.wild ? (this.kind === 'levelup' ? 'Drawing upgrades…' : 'The pod blooms…') : 'The reels are rolling…'))}</p><span class="sp-bulbs low">${bulbs}</span></div>
+      <div class="sp-sign"><span class="sp-bulbs">${bulbs}</span><h2>${esc(o.title)}</h2><p aria-live="polite">${calm ? this.line() : esc(o.hint || (o.wild ? (this.kind === 'levelup' ? 'Drawing upgrades…' : 'Treasure reels spinning…') : 'The reels are rolling…'))}</p><span class="sp-bulbs low">${bulbs}</span></div>
       <div class="sp-cab">${this.luck()}
         <div class="sp-reels">${this.strips.map((s, i) => `<div class="sp-reel${calm ? ' landed' : ''}${calm && i === this.up ? ' up' : ''}"><div class="sp-strip">${this.cells(s)}</div></div>`).join('')}<div class="sp-payline"></div>
           <i class="bub" style="left:31%;top:12%;width:9px;height:9px"></i><i class="bub" style="left:66%;top:80%;width:13px;height:13px"></i><i class="bub" style="left:5%;top:86%;width:7px;height:7px"></i></div>
         <div class="sp-lever" aria-hidden="true"><i class="slot"></i><i class="rod"></i><i class="hub"></i><i class="knob"><i class="tent"></i></i></div></div>
-      <p class="sp-foot">${calm ? '' : o.wild ? (coarse ? 'Tap to reveal' : 'Click or press Space to reveal') : coarse ? 'Tap to stop the reels' : 'Click or press Space to stop the reels'}</p></div>`;
+      <p class="sp-foot">${calm ? '' : coarse ? 'Tap to stop the reels' : 'Click or press Space to stop the reels'}</p></div>`;
     const root = this.root = this.host.firstElementChild;
     this.line$ = root.querySelector('.sp-sign p');
     this.foot$ = root.querySelector('.sp-foot');
@@ -233,7 +233,7 @@ export class Spin {
       ticks.push(g.ticks.map((x) => (lever + x) / 1000));
       return { el, strip, anim: strip.animate(g.keys, { duration: D, delay: lever, fill: 'both' }), fastAt: lever, fastEnd: lever + g.fast, land: lever + D, fast: false, landed: false, card: this.o.offer[i] };
     });
-    if (!o.wild) sfx.spinTick(ticks);
+    sfx.spinTick(ticks);
     root.classList.add('sp-rolling');
     this.phase = 'roll';
   }
@@ -289,7 +289,8 @@ export class Spin {
     Object.assign(r, { anim: r.strip.animate(g.keys, { duration: D, fill: 'both' }), fastAt: this.t, fastEnd: this.t + g.fast, land: this.t + D, landed: false, card: c });
     if (this.o.wild) {
       for (const reel of this.reels) reel.el.animate([{ opacity: 1 }, { opacity: 0.55 }, { opacity: 1 }], D);
-    } else sfx.spinTick(this.reels.map((x) => (x === r ? g.ticks.map((t) => t / 1000) : [])));
+    }
+    sfx.spinTick(this.reels.map((x) => (x === r ? g.ticks.map((t) => t / 1000) : [])));
   }
 
   // a tap, a click or Space: rolling reels land within --spin-skip; during the hold, straight to the cards

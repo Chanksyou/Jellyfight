@@ -268,7 +268,12 @@ story('spin/wild-reveals', {
     for (const level of [true, false]) {
       if (level) openLevelUp(); else run.pickTreasure();
       const sp = spinning(), cls = level ? 'wild-level' : 'wild-pod';
-      const rolling = machine().classList.contains(cls) && !!machine().querySelector('.sp-odds') && sp.times.lever === 0;
+      // Holding Jump through contact must not fast-forward the spin.
+      dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', repeat: true }));
+      const rolling = machine().classList.contains(cls) && !!machine().querySelector('.sp-odds') &&
+        sp.reels.every((r) => r.land >= (level ? 500 : 1200) && r.anim.effect.getKeyframes()[0].transform !== 'translateY(0px)');
+      const reel = machine().querySelector('.sp-reel');
+      const band = level || (reel.clientHeight >= 2.9 * sp.H && getComputedStyle(machine().querySelector('.sp-payline')).display !== 'none');
       const paylinesBefore = sp.o.offer.map((c) => {
         const name = document.createElement('span');
         name.innerHTML = sp.o.cell(c).name;
@@ -277,7 +282,7 @@ story('spin/wild-reveals', {
       machine().click();
       untilCards(180);
       const cards = shownCards();
-      seen.push(rolling && cards.length === sp.o.offer.length && cards.every((c, i) =>
+      seen.push(rolling && band && cards.length === sp.o.offer.length && cards.every((c, i) =>
         c.closest('.' + cls) && c.querySelector('.ui-card-name').textContent === paylinesBefore[i]));
       menus.close();
     }

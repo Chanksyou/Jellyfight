@@ -48,7 +48,8 @@ const CSS = `
 .jf-modal:has(> :is(.wild-pod,.wild-level)) {
   background: radial-gradient(ellipse at 28% 30%, #123539, #030d10 62%);
   grid-template-columns: min(31vw, 480px) minmax(0, 1fr);
-  overflow: auto;
+  overflow: hidden;
+  grid-template-rows: minmax(0, 1fr);
 }
 .jf-modal:has(> .wild-pod) { background: radial-gradient(ellipse at 26% 30%, #422b19, #100f0e 62%); }
 .jf-modal:has(> :is(.wild-pod,.wild-level))::before {
@@ -57,7 +58,7 @@ const CSS = `
   mask-image: radial-gradient(ellipse 66% 69%, black 40%, transparent 78%);
 }
 .jf-modal:has(> .wild-pod)::before { background-position-x: right; }
-.jf-modal > :is(.wild-pod,.wild-level) { --accent: #9debe8; min-width: 0; max-height: 100%; overflow-y: auto; box-sizing: border-box; padding: 12px 0; }
+.jf-modal > :is(.wild-pod,.wild-level) { --accent: #9debe8; min-width: 0; max-height: 100%; overflow-x: hidden; overflow-y: auto; box-sizing: border-box; padding: 12px 0; }
 .jf-modal > .wild-pod { --accent: #ffda9a; }
 .jf-modal > div.wild-level:has(.jf-pick) { max-width: 610px; }
 .jf-modal :is(.wild-level,.wild-pod) h2 { font: 400 clamp(22px, 4.3vmin, 44px)/1.12 Georgia,serif; color: var(--accent); }
@@ -96,30 +97,57 @@ const CSS = `
 .wild-pod .jf-badges { order: 1; min-height: 0; }
 .wild-pod .jf-badges:empty { display: none; }
 .jf-modal .jf-spin:is(.wild-pod,.wild-level) :is(.sp-sign,.sp-cab,.sp-luck) { border: 0; background: none; box-shadow: none; padding: 4px; }
-.jf-modal .jf-spin:is(.wild-pod,.wild-level) :is(.sp-lever,.sp-bulbs,.sp-payline,.bub,.clover),
+.jf-modal .jf-spin:is(.wild-pod,.wild-level) :is(.sp-lever,.sp-bulbs,.bub,.clover),
 .jf-modal .jf-spin:is(.wild-pod,.wild-level) .sp-reel::after { display: none; }
 .jf-modal .jf-spin:is(.wild-pod,.wild-level) .sp-reels { align-self: center; padding: 4px; }
-.jf-modal .jf-spin:is(.wild-pod,.wild-level) .sp-reel { height: var(--cell); background: transparent; }
-.jf-modal .jf-spin:is(.wild-pod,.wild-level) .sp-strip { top: calc(-1 * var(--cell)); }
+.jf-modal .jf-spin.wild-level .sp-payline { display: none; }
+.jf-modal .jf-spin.wild-level .sp-reel { height: var(--cell); background: transparent; }
+.jf-modal .jf-spin.wild-level .sp-strip { top: calc(-1 * var(--cell)); }
 .jf-modal .jf-spin:is(.wild-pod,.wild-level) .sp-cell > div { background: radial-gradient(ellipse, #254544aa,#09191b); border: 1px solid var(--c); }
 .jf-modal .jf-spin.wild-level { --cell: min(16vh,74px); }
 .jf-modal .jf-spin.wild-level:has(.sp-reel:nth-child(4)) { --cell: min(12vh,64px); }
 .jf-modal .jf-spin.wild-level .sp-reels { flex-direction: column; }
 .jf-modal .jf-spin.wild-level .sp-reel { width: min(38vw,300px); border-radius: 5px; }
-.jf-modal .jf-spin.wild-pod { --cell: min(11vw,23vh,138px); }
+.jf-modal .jf-spin.wild-pod { --cell: min(10.5vw,19vh,140px); }
+.jf-modal .jf-spin.wild-pod .sp-reels { padding: 0 14px; }
+.jf-modal .jf-spin.wild-pod .sp-payline { box-sizing: border-box; background: #ffe6850a; }
+.jf-modal .jf-spin.wild-pod .sp-strip { top: 0; }
+.jf-modal .jf-spin.wild-pod .sp-cell { display: grid; justify-items: center; }
+.jf-modal .jf-spin.wild-pod .sp-cell > div { width: calc(var(--cell) - 6px); }
+.jf-modal .jf-spin.wild-pod .fast .sp-cell :is(div,.ic) { transform: none; opacity: .92; }
+.jf-modal .jf-spin.wild-pod .sp-cell:not(.win) > div { box-shadow: none; }
+.jf-modal .jf-spin.wild-pod .sp-reel::after { display: block; background: linear-gradient(#100e0bea,transparent 39% 61%,#100e0bea); }
+.jf-modal .jf-spin.wild-pod .sp-reel.landed .sp-cell.win .ic { opacity: 1; }
+@media (min-height: 521px) and (orientation: landscape) {
+  .jf-modal:has(> :is(.wild-pod,.wild-level)) { grid-template-columns: min(36vw,650px) minmax(0,1fr); padding-inline: max(0px, (100vw - 1760px)/2); }
+  .jf-modal:has(> :is(.wild-pod,.wild-level))::before { height: min(100%,36vw,650px); }
+  .jf-modal > div.wild-pod:has(.jf-pick) { max-width: 1110px; }
+  .jf-modal > div.wild-level:has(.jf-pick) { max-width: min(860px,56vw); }
+  .jf-modal :is(.wild-level,.wild-pod) .jf-pick { padding: 18px clamp(20px,2vw,38px); }
+  .jf-modal :is(.wild-level,.wild-pod) .ui-card-name { font-size: clamp(20px,1.55vw,30px); }
+  .jf-modal :is(.wild-level,.wild-pod) .sub { margin-bottom: 12px; font-size: clamp(17px,1.2vw,22px); }
+  .jf-modal .wild-level .ui-card-icon { width: 68px; height: 68px; font-size: 54px; }
+  .jf-modal .wild-level .ui-card:is(:hover,.ui-aim) { transform: translateY(-3px) scale(1.022); }
+  .jf-modal .wild-pod .ui-card { flex-basis: 330px; min-height: min(39vh,420px); padding: 24px 14px; gap: 9px; }
+  .jf-modal .wild-pod .ui-card-icon { width: 84px; height: 84px; font-size: 68px; }
+  .jf-modal .wild-level .ui-card { padding: clamp(12px,2vh,26px) 22px; }
+  .jf-modal :is(.wild-level,.wild-pod) .ui-card-body { font-size: max(var(--ui-size-body),17px); }
+}
+.jf-modal .jf-spin:is(.wild-level,.wild-pod) .sp-luck { align-self: center; gap: 14px; }
 .jf-modal .jf-spin.wild-pod .sp-luck { flex-basis: min(21vw,190px); }
-.jf-modal .jf-spin.wild-pod .sp-reel { width: var(--cell); flex-shrink: 0; border-radius: 50%; }
+.jf-modal .jf-spin.wild-pod .sp-reel { width: calc(var(--cell) * 1.12); flex-shrink: 0; border-radius: var(--cell); background: #100f0eaa; border-inline: 1px solid #cfab623d; }
 .jf-modal .jf-spin.wild-pod .sp-cell > div { display: flex; justify-content: center; border-radius: 50%; background: radial-gradient(circle at 40% 30%,#e4c78755,#4c351e77 60%,#bf955766); }
 .jf-modal .jf-spin.wild-pod .sp-cell .ic { font-size: calc(var(--cell) * .58); }
 .jf-modal .jf-spin.wild-pod .sp-cell :is(.nm,.r,.up) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .jf-modal .jf-spin.wild-pod .sp-reel.landed .sp-cell.win > div { box-shadow: inset 0 0 14px var(--c); }
 .jf-modal .jf-spin.wild-pod .rolling .ic { opacity: .55; }
-@keyframes podRise { from { transform: translateY(50%) scale(.5); opacity: 0; } }
+@keyframes podRise { from { transform: translateY(12%) scale(.85); opacity: 0; } }
 @media (prefers-reduced-motion: no-preference) {
   body:not(.calm) .wild-pod .sp-reel { animation: podRise var(--ui-slow) var(--ui-ease-arrive) backwards; }
 }
 @media (max-height: 520px) {
   .jf-modal:has(> :is(.wild-pod,.wild-level))::before { background-position-y: 0; mask-image: radial-gradient(ellipse 67% 62% at 50% 40%,black 38%,transparent 80%); }
+  .jf-modal .wild-level .jf-pick { padding-inline: 14px; }
   .jf-modal .wild-level .ui-card { padding: 4px 10px; gap: 0 10px; }
   .jf-modal .wild-pod .ui-card { padding: 8px 6px; gap: 3px; border-radius: 34px 34px 5px 5px; }
   .jf-modal > div:is(.wild-level,.wild-pod):has(.jf-pick) { width: 97%; }
@@ -134,8 +162,8 @@ const CSS = `
   .jf-modal .wild-pod .jf-pick:has(> :nth-child(4)) .ui-card { flex-basis: 45%; }
   .jf-modal .jf-spin:is(.wild-pod,.wild-level) .sp-cab { flex-direction: column-reverse; }
   .jf-modal .jf-spin.wild-level .sp-reel { width: 75vw; }
-  .jf-modal .jf-spin.wild-pod { --cell: min(27vw,130px); }
-  .jf-modal .jf-spin.wild-pod .sp-luck { flex-basis: auto; }
+  .jf-modal .jf-spin.wild-pod { --cell: min(23vw,13vh,120px); }
+  .jf-modal .jf-spin:is(.wild-pod,.wild-level) .sp-luck { flex-basis: auto; }
 }
 .jf-modal { position: fixed; inset: 0; display: grid; place-items: center; box-sizing: border-box; background: var(--ui-scrim); z-index: 30;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
@@ -537,7 +565,7 @@ export class UI {
       // an award's reveal takes Enter, Space and Escape first: Continue
       if (this.awardEl && ['Enter', 'Space', 'Escape'].includes(e.code)) { e.preventDefault(); this.awardEl.querySelector('[data-next]').click(); return; }
       // the spin takes Space (lands the reels, then skips to the cards); number keys and R wait for the cards
-      if (!this.modal.hidden && this.spinning) { if (e.code === 'Space') { e.preventDefault(); this.spinning.tap(); } return; }
+      if (!this.modal.hidden && this.spinning) { if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) this.spinning.tap(); } return; }
       if (!this.modal.hidden && this.keyHandler) this.keyHandler(e);
     });
   }
