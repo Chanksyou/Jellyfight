@@ -1,7 +1,7 @@
 // The Farbell's sounds: the sea leaving, the first soldier's duel, the others getting up, and its reflection as a bell of standing water. Glass, water, breath and one deep
 // bell; worked out here, no recordings. They are put into the strand's own (coast-sound.js SOUNDS) and played as those are: bus.emit('coast_sound', { kind, pos, size }).
 //
-// `size` is s for the ones that take as long as they are told (ribs, undertow, grasp until it snaps, surge); which way or whose for lash and chooses; how hard, 0..1, for the rest.
+// `size` is s for the ones that take as long as they are told (ribs, undertow, grasp until it snaps, surge, wave-up, toll-up); which way or whose for lash and chooses; how hard, 0..1, for the rest.
 // Each Warning is known by its shape: ribs climb and stop dead · leap goes up and is gone · light falls · the Toll thins out upward to nothing · the wave sinks away, side after
 // side · the undertow drags · the rim shuts everything from the top down.
 import { aside, plink, tone } from './ambience.js';
@@ -189,7 +189,7 @@ export const FARBELL = {
     wash(c, out, n, t + 0.03, [1500 * j, 800, 380], 1.1, 0.5, 0.9 * k, 0.12);
   } },
   // the Toll's Warning: the water draws up off the sand, and takes the sound with it: thinner, higher, less, and then nothing for the last moment
-  'farbell-toll-up': { level: 0.21, reach: 60, gap: 0.6, long: 1.2, takes: 2, play(c, out, t, n, hard, take) { wash(c, out, n, t, [480, 1200, 2300], 1.4, 1, 1.8, 0.16); wash(c, out, n, t, [300, 900, 1700], 1, 0.8, 1, 0.14); sing(c, out, t, [349, 698, 740], 0.95, 0.22, 0.18, 'triangle'); sing(c, out, t + 0.1, [932 + 50 * take, 1397, 1480], 0.98, 0.11, 0.4); } },
+  'farbell-toll-up': { level: 0.21, reach: 60, gap: 0.6, long: 1.2, takes: 2, play(c, out, t, n, s, take) { const k = secs(s, 0.6, 1.2) / 1.1; wash(c, out, n, t, [2300, 3200, 5200], 1.4, k, 1.8, 0.4); wash(c, out, n, t, [1700, 2600, 4200], 1, 0.8 * k, 1, 0.4); sing(c, out, t, [1397, 1480, 2794], 0.95 * k, 0.22, 0.4, 'triangle'); sing(c, out, t + 0.1 * k, [2217 + 50 * take, 2794, 2960], 0.98 * k, 0.11, 0.4); } },
   // and the Toll: the ground first, then the bell, the size of a sea, and the water coming down round it
   'farbell-toll': { level: 0.37, reach: 60, gap: 0.8, long: 4.8, takes: 2, room: [1.8, 1.7], play(c, out, t, n, hard, take) {
     const deep = both(c, out, 2.6, 0.9); sing(c, deep, t, [42, 58, 48], 1.3, 0.28, 0.12); const at = t + 0.09; const rung = torn(c, out, 2, 0.55); sing(c, rung, at, [DEEP * 2, DEEP * 1.98], 3.4, 0.42, 0.03); sing(c, rung, at, [DEEP * 4, DEEP * 3.98], 2.6, 0.22, 0.03); hiss(c, out, n, at, 1300, 400, 0.7, 0.2, 0.9, 0.004); bell(c, out, at, DEEP * 2 * [1, 0.944][take], 5.6, 0.42); tone(c, out, at, 560, 300, 0.12, 0.4, 'triangle');
@@ -205,9 +205,9 @@ export const FARBELL = {
     wash(c, pull, n, t, [1500, 1050, 700], 0.8, d, 1.3, 0.4); wash(c, grit, n, t, [2500, 2100, 1600], 1.2, d, 1.2, 0.45); wash(c, pull, n, t, [320, 250, 180], 0.9, d, 0.4, 0.7, 'lowpass'); sing(c, pull, t, [466, 415, 311], d, 0.09, 0.7, 'triangle');
   } },
   // the Long Wave's Warning: one wall after another leans, and what sound there was sinks away, down and out; one low note is left, and stops
-  'farbell-wave-up': { level: 0.11, reach: 60, gap: 1, long: 1.8, takes: 2, play(c, out, t, n, hard, take) {
-    [-0.8, 0.8, 0].forEach((side, i) => { const p = aside(c, out, take ? -side : side), at = t + 0.26 * i; wash(c, p, n, at, [1500, 620, 190], 0.8, 0.95, 1.9 - 0.3 * i, 0.12); sing(c, p, at, [622 / 1.06 ** (2 * i), 466 / 1.06 ** (2 * i), 233], 0.85, 0.24, 0.15, 'triangle'); });
-    sing(c, out, t + 0.2, [DEEP * 6, DEEP * 4, DEEP * 3.8], 1.5, 0.12, 0.4, 'triangle');
+  'farbell-wave-up': { level: 0.11, reach: 60, gap: 1, long: 1.8, takes: 2, play(c, out, t, n, s, take) {
+    const k = secs(s, 0.9, 1.8) / 1.8; [-0.8, 0.8, 0].forEach((side, i) => { const p = aside(c, out, take ? -side : side), at = t + 0.26 * k * i; wash(c, p, n, at, [1500, 620, 190], 0.8, 0.95 * k, 1.9 - 0.3 * i, 0.12); sing(c, p, at, [622 / 1.06 ** (2 * i), 466 / 1.06 ** (2 * i), 233], 0.85 * k, 0.24, 0.15, 'triangle'); });
+    sing(c, out, t + 0.2 * k, [DEEP * 6, DEEP * 4, DEEP * 3.8], 1.5 * k, 0.12, 0.4, 'triangle');
   } },
   // three walls fall: left, right, and the one before you; the roar of them running together, and the foam coming down after
   'farbell-wave': { level: 0.3, reach: 60, gap: 1.2, long: 3.4, takes: 2, play(c, out, t, n, hard, take) {
