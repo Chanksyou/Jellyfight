@@ -291,7 +291,7 @@ export class Lampback {
     }
     for (const [k, v] of Object.entries({ hunch: 0, squash: 0, y: LOW, raise: 0.6, hp: -0.1, pitch: 0, eye: 1.15, fe: 0.8, rattle: 0, tl: 0 })) K[k].push([end + S.settle, v]);
     this.play('row', end + S.settle, K); this.clearPrints(); this.made = 0; this.sting = 0; this.drum = 0;
-    const a = atan2(this.px - this.x, this.pz - this.z); this.heads = [{ x: this.x + sin(a) * 0.08, z: this.z + cos(a) * 0.08, a, off: false }];
+    const a = atan2(this.px - this.x, this.pz - this.z); this.heads = [{ x: this.x + sin(a) * 0.08, z: this.z + cos(a) * 0.08, a }];
   }
   row(S) {
     const t = this.t, Q = this.Q, M = this.marks; this.sting -= this.dt;

@@ -230,7 +230,7 @@ export class Veilcrane {
   // Waltz steps: on ONE a foot stamps beside you and a low ring runs out of it, reaching you on TWO; on THREE it hops, and both
   // feet land either side of where you were on ONE. Angry, the foot stamps again on TWO. All of it on the song's beat
   stepsStart(S) {
-    const n = this.e.angry ? S.angryStrides : S.strides, B = onBeat(this.owner), Q = B.Q, one = B.first(S.warn * Q);
+    const n = this.e.angry ? S.angryStrides : S.strides, B = onBeat(this.owner), Q = B.Q, one = B.first(S.warn * Q); this.twice = null;
     const K = { ruffle: [[0, 0.15]], crest: [[0, 0.75]], hp: [[0, -0.35]], look: [[0, 0.8]], droop: [[0, 0.42]], y: [[0, 0.225]], hy: [[0, 0.43]], hf: [[0, 0.11]], roll: [[0, 0]], aside: [[0, 0]], pitch: [[0, 0.12]], open: [[0, 0.15], [0.4, 0.45]], lift: [[0, -0.2]] };
     const stamp = (h, s, k) => {                                       // (k: how high it goes for it; s: the foot's side, which the body leans off)
       K.y.push([h - 0.2, 0.225 + 0.025 * k], [h, 0.198, 'in']); K.hy.push([h - 0.2, 0.43 + 0.04 * k], [h + 0.03, 0.385]); K.hf.push([h - 0.2, 0.11 - 0.045 * k], [h + 0.02, 0.145]); K.roll.push([h - 0.2, -0.17 * s], [h, -0.03 * s]); K.aside.push([h - 0.2, -0.014 * s], [h, 0]); K.pitch.push([h - 0.2, 0.12 + 0.14 * k], [h, 0.02, 'in']);

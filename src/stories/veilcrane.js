@@ -33,16 +33,16 @@ crStory('every-attack-warns', "Each of its attacks shows a floor shape with a vo
 
 // its Waltz steps danced by a free jelly that stays where it is and presses jump `lead` s before each bar's first ring is due, held for `hold` s (null: never)
 function waltz(at, lead, hold, angry = false) {
-  const e = startCrane('steps', { at, angry, hold: false }), B = e.brain, log = record('damage_taken'), own = B.stamp, late = []; step(200, () => B.move === 'steps');
+  const e = startCrane('steps', { at, angry, hold: false }), B = e.brain, log = record('damage_taken'), own = B.stamp, late = []; step(200, () => B.move === 'steps'); const x = B.px, z = B.pz;
   B.stamp = function (...a) { late.push(offBeat()); return own.apply(this, a); };
   const hop = lead === null ? () => {} : hopper(B.marks.filter((m) => !m.pair).map((m) => m.at + B.Q - lead), hold);
-  whole(e, () => { if (B.move === 'steps') hop(B.t); }); B.stamp = own; G().input.keys = new Set(); return { hits: hits(log).length, stamps: late.length, late: Math.max(...late) };
+  whole(e, () => { if (B.move === 'steps') hop(B.t); }); B.stamp = own; G().input.keys = new Set(); return { hits: hits(log).length, moved: Math.hypot(B.px - x, B.pz - z), stamps: late.length, late: Math.max(...late) };
 }
-crStory('waltz-steps-are-jumped-and-stood-still', "Waltz steps: every bar a ring runs out of the first stamp, and both feet land either side of you two beats later. Stand still and each ring catches you, the feet never do. Hop each ring, a tap or a long jump, and nothing does. Every foot lands on a beat of the song.", () => {
-  const S = SK().steps, out = {}, stood = [waltz([0, 0.34], null), waltz([0.2, 0.34], null)]; out.stood = stood;
-  for (const [lead, hold] of [[0.14, 0.05], [0.2, 0.05], [0.2, 0.15], [0.3, 0.15], [0.16, 0.4], [0.4, 0.4]]) out[`${lead} ${hold}`] = waltz([0, 0.34], lead, hold).hits;
+crStory('waltz-steps-are-jumped-and-stood-still', "Waltz steps: every bar a ring runs out of the first stamp, and both feet land either side of you two beats later. Stand still and each ring catches you, the feet never do. Hop each ring, a tap or a long jump, and nothing does. Every foot lands on a beat of the song, and standing between them it never shoulders you aside.", () => {
+  const S = SK().steps, out = {}, stood = [waltz([0, 0.34], null), waltz([0.2, 0.34], null)]; let moved = 0; out.stood = stood;
+  for (const [lead, hold] of [[0.14, 0.05], [0.2, 0.05], [0.2, 0.15], [0.3, 0.15], [0.16, 0.4], [0.4, 0.4]]) { const r = waltz([0, 0.34], lead, hold); out[`${lead} ${hold}`] = r.hits; moved = Math.max(moved, r.moved); }
   out.aside = waltz([0.2, 0.34], 0.2, 0.1).hits; step(60 * 5); out.left = crane().brain.prints.length;
-  return ok(stood.every((r) => r.hits === S.strides && r.stamps === S.strides * 3 && r.late < 2) && Object.entries(out).every(([k, v]) => k === 'stood' || v === 0), say(out));
+  return ok(moved < 0.03 && stood.every((r) => r.hits === S.strides && r.stamps === S.strides * 3 && r.late < 2) && Object.entries(out).every(([k, v]) => k === 'stood' || v === 0), say({ ...out, moved }));
 });
 
 crStory('heartbroken-it-stamps-twice', 'Under 65% Health the Waltz steps ring on ONE and on TWO, a beat apart. One long jump clears both; standing still, they catch you.', () => {
@@ -197,6 +197,11 @@ crStory('it-gives-up-when-you-leave', 'Swim off its high ground in the middle of
 crStory('a-step-you-left-never-lands', "Swim off its ground while its foot is in the air and that stamp comes to nothing: no hit without its circle, and no ring left running.", () => {
   const e = startCrane('steps', { at: [0, 0.3] }), log = record('damage_taken'), B = e.brain; step(60 * 5, () => B.rings.all.length && B.marks.some((m) => m.up && !m.done)); const up = B.rings.all.length;
   log.length = 0; e.cancelAttack(); e.cool = 1e9; const left = B.rings.all.length; step(60); return ok(up > 0 && !left && !hits(log).length && !B.prints.length, { up, left, hits: hits(log).length, prints: B.prints.length });
+});
+
+crStory('a-stamp-it-owes-dies-with-the-run', 'A run that ends between the two stamps of a heartbroken bar leaves nothing behind: in the next run every foot comes down on a circle of its own.', () => {
+  const B = startCrane('steps', { at: [0, 0.34], angry: true }).brain; step(60 * 5, () => !!B.twice); const owed = !!B.twice, next = waltz([0, 0.34], null);
+  return ok(owed && next.stamps === SK().steps.strides * 3, say({ owed, stamps: next.stamps }));
 });
 
 crStory('a-new-run-starts-it-afresh', 'Start a new run in the middle of any of its attacks: the next one shows its Warning like the first.', () => {

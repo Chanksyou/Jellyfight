@@ -34,7 +34,7 @@ const clamp = THREE.MathUtils.clamp, mix = THREE.MathUtils.lerp, wrap = (a) => a
 export const STAND = { ...REST, look: 1, wide: 1 }, CH = Object.keys(STAND);   // look: how much her head follows you; wide: how far out her feet stand
 const ROAM = 0.44, RUN = 0.62, STROLL = 0.1, TURN = 1.5, WAYS = 72, EDGE = 0.08;               // how far from her spot she goes, and running; how fast she walks (m/s) and turns on the spot (rad/s); her ground is measured this many ways round, and she keeps this far inside its edge (m)
 const PIECE = 0.03, MOST = 72;                                          // a line of gas is laid in pieces this long, at most this many
-const TUNE = [0, 2, 4, 5, 6, 7, 9, 10], SIDE = 13, HALF = (SIDE - 1) / 2;                 // squares: the beats a colour goes up on, from the first; the board is this many squares a side, as many as her ground could need
+const TUNE = [0, 2, 4, 6, 9, 11, 13, 16], SIDE = 13, HALF = (SIDE - 1) / 2;                 // squares: the beats a colour goes up on, from the first (never closer than 2: about 1 s to react); the board is this many squares a side, as many as her ground could need
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _w = new THREE.Vector3(), _dir = new THREE.Vector3();
 
 const EASE = { in: (u) => u * u * u, out: (u) => 1 - (1 - u) ** 3, lin: (u) => u, back: (u) => 1 + 2.4 * (u - 1) ** 3 + 1.4 * (u - 1) ** 2 };
@@ -412,10 +412,10 @@ export class Wickmother {
   squaresStart(S) {
     const Q = onBeat(this.owner).Q, w = onBeat(this.owner).first(S.warn * Q), twice = this.e.angry ? S.angryDouble : S.double, end = w + TUNE[TUNE.length - 1] * Q + S.settle;
     this.when = { w, Q }; this.caughtAt = -9; this.layBoard(S);
-    // each colour's turn: when it goes up, and when its Warning comes, a little before the last one goes up if they are close (but for the double: those squares are still burning)
+    // each colour's turn: when it goes up, and when its Warning comes, once the last one's have gone out
     this.marks = []; for (let i = 0, c = 0; i < TUNE.length; i++) {
-      const gap = i ? TUNE[i] - TUNE[i - 1] : 9; if (i && i !== twice) c = 1 - c;
-      const at = w + TUNE[i] * Q; this.marks.push({ at, c, from: i ? at - min(S.lead, i === twice ? gap - 0.2 : gap + 0.25) * Q : 0, w: null, done: false });
+      if (i && i !== twice) c = 1 - c;
+      const at = w + TUNE[i] * Q; this.marks.push({ at, c, from: i ? at - S.lead * Q : 0, w: null, done: false });
     }
     // her tail beats time: up over her back between the beats, down flat on each; she sinks into each blow and her flames leap
     const K = { look: [[0, 1]], tl: [[0, 0]], tc: [[0, 0]], ts: [[0, 0]], hl: [[0, 0]], cl: [[0, 0]], y: [[0, 0.034]], hy: [[0, 0.006]], hp: [[0, 0]], gill: [[0, 0.4]], squash: [[0, 0]], eye: [[0, 1.15]], arch: [[0, 0]], jaw: [[0, 0.02]], throat: [[0, 0]], lit: [[0, 1], [w * 0.8, 1.7]] };
