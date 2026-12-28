@@ -69,6 +69,7 @@ The text states what the code does: never change a number to fit a sentence, and
     - Each jelly type's attack has one noun: bubble (Normal), Fire shot, Lightning shot and its arcs, Ice shard, Poison blob and its burst, Gust, Glitter bomb and its splash, Signal, lash and its sting (Tentacle). `attack` covers them all in a Treasure.
     - Capitalise stats and statuses: Health, max Health, Health regen, Shield, Attack damage, Fire rate, Move speed, Jump height, Range, Attack size, Attacks, Dodge, Luck, Crit, Crit chance, Level, XP, Treasure, Elite, Boss, Stun, Burn, Chill, Frozen, Poison, Bleed, Mark, Trap, Signal, Gust, Blast, Shot, Warning.
 11. **Cut filler.** No flavour lead-ins ("Glass cannon:", "Slippery:"), no "this run" (everything lasts the run), no "from everything", "nonstop", "continuously", and no inner limits that rarely matter ("up to 5 times a second").
+    How two Treasures or upgrades work together stays off both cards, and so does an exception that rarely matters: a card must make sense in one read to someone who owns nothing else.
     The look and the sound carry the flavour.
 12. **Levels repeat the same sentence.** Level 2 and 3 reuse level 1's wording and change only numbers, so the card's "Next level" reads like a diff.
 13. **A jelly type's card** is one or two sentences on what its attack does, in the words above, then what it starts with: `Starts with the Jelly Mould Treasure.`

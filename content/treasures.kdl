@@ -472,7 +472,7 @@ treasure "pizzaCutter" name="Pizza Cutter" icon="🍕" rarity="rare" text="Hits 
 treasure "rollingPin" name="Rolling Pin" icon="🥖" rarity="rare" text="Hits do +50% damage to enemies above 90% Health." stack=3 {
     fresh-damage 50 above=0.9
 }
-treasure "thimble" name="Thimble" icon="🧵" rarity="rare" text="You take 1 less damage a hit, never under 0.5 or 25% of the hit." stack=2 {
+treasure "thimble" name="Thimble" icon="🧵" rarity="rare" text="You take 1 less damage a hit, never under 0.5." stack=2 {
     hit-less 1 least=0.5 share=0.25
 }
 treasure "fishFood" needs-next-act=#true name="Fish Food" icon="🐟" rarity="rare" text="On a Boss kill: 2 of your Treasures level up. If none can: 1 Treasure gains a copy." stack=2 {
@@ -516,7 +516,7 @@ treasure "pocketVacuum" name="Pocket Vacuum" icon="🌪️" rarity="epic" attack
         whirl radius=0.3 time=4 pull=0.9 range=0.9 dmg=0.15 most=3
     }
 }
-treasure "tetherCurrent" name="Tether Current" icon="🔗" rarity="epic" attack=#true stack=1 text="Every 5th attack: a beam ties you to the enemy it hits, never the Boss, for 4 s and hits other enemies within 1.2 cm of the beam for 5.4x Attack damage a second." {
+treasure "tetherCurrent" name="Tether Current" icon="🔗" rarity="epic" attack=#true stack=1 text="Every 5th attack: ties you to the enemy it hits with a beam for 4 s. Other enemies the beam touches take 5.4x Attack damage a second. It can't tie to the Boss." {
     tether every=5 time=4 range=0.6 dps=3 tick=0.2 width=0.012
 }
 treasure "bioWake" name="Bioluminescent Wake" icon="🌊" rarity="epic" attack=#true stack=1 text="Swimming leaves a trail for 4 s that makes bugs 30% slower. On a jump: the trail Blasts enemies within 4 cm of it for 3.6x Attack damage." {
@@ -562,7 +562,7 @@ treasure "juiceBox" name="Juice Box" icon="🧃" rarity="rare" attack=#true text
     crit chance=0.05 mult=2
     heal-on-crit 1 per-stack=0.25
 }
-treasure "espressoCup" name="Espresso Cup" icon="🧉" rarity="epic" attack=#true text="+5% Crit chance. On a Crit: +15% Fire rate for 2.5 s, up to +45%, +30% per extra copy." stack=5 {
+treasure "espressoCup" name="Espresso Cup" icon="🧉" rarity="epic" attack=#true text="+5% Crit chance. On a Crit: +15% Fire rate for 2.5 s, up to +45%." stack=5 {
     crit chance=0.05 mult=2
     stack-buff "crit" "fire-rate" 15 percent=#true time=2.5 stacks=3 extra-stacks=2
 }
@@ -579,7 +579,7 @@ treasure "laserPointer" name="Laser Pointer" icon="🔴" rarity="legendary" atta
     crit chance=0.1 mult=2 by="all"
     crit-damage 1
 }
-treasure "humidifier" name="Humidifier" icon="🚿" rarity="legendary" text="2x Health healing, Health regen and Shield refill speed. Not Get Well Card." {
+treasure "humidifier" name="Humidifier" icon="🚿" rarity="legendary" text="2x Health healing, Health regen and Shield refill speed." {
     regen-mult 2
 }
 treasure "readingGlasses" name="Reading Glasses" icon="👓" rarity="common" attack=#true text="Hits do +30% damage to enemies within 14 cm." stack=5 {
@@ -619,7 +619,7 @@ treasure "stepStool" name="Step Stool" icon="🪑" rarity="epic" stack=1 text="H
 treasure "dartboard" name="Dartboard" icon="🎯" rarity="epic" stack=1 text="+15% damage per hit in a row on one enemy, up to +60%." {
     focus-ramp 0.15 most=0.6
 }
-treasure "cheeseWedge" name="Cheese Wedge" icon="🧀" rarity="epic" stack=1 text="XP droplets left on the floor for 45 s ripen and give 50% more XP. Collect them before the Boss comes. Until 45 s before that, Fridge Magnet skips unripe ones." {
+treasure "cheeseWedge" name="Cheese Wedge" icon="🧀" rarity="epic" stack=1 text="XP droplets left on the floor for 45 s ripen and give 50% more XP. Collect them before the Boss comes." {
     ripen-xp time=45 bonus=0.5
 }
 treasure "doorstop" name="Doorstop" icon="🚪" rarity="epic" stack=1 text="When you swim into a wall or furniture: springs you off it at +60% Move speed for 1.5 s. You can't be hurt for 0.4 s. 4 s cooldown." {
@@ -667,7 +667,7 @@ treasure "twinCherries" name="Twin Cherries" icon="🍒" rarity="epic" stack=1 n
 }
 
 // --- End of act (Dec 12)
-treasure "lintRoller" name="Lint Roller" icon="🧻" rarity="epic" stack=1 not-with="magnet" text="At the end of each act: collects every XP droplet on the floor, +30% XP on those only." {
+treasure "lintRoller" name="Lint Roller" icon="🧻" rarity="epic" stack=1 not-with="magnet" text="At the end of each act: collects every XP droplet on the floor. They give 30% more XP." {
     end-sweep bonus=0.3
 }
 
