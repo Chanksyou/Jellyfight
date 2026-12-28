@@ -577,14 +577,17 @@ story('jungle/bugs-stand-out', {
     enemies.clear();
     const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, hot = {}, shot = () => { gfx.render(); const px = new Uint8Array(w * h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
     for (const red of [false, true]) for (let i = 0; i < CORRUPT_LOOKS; i++) {
-      const at = V(0, J.land.at(0, 0.7) + 0.002, 0.7), e = enemies.spawn('roach', at, 1000);
-      for (let k = 0; k < 30; k++) { e.pos.copy(at); if (red) J.weave.spot(J.weave.fear, 0, 0.7, 0.3, 0.9); GAME.step(1 / 60); }
-      G().batcher.sync(); const a = shot(); e.root.visible = false; G().batcher.sync(); const b = shot(); e.root.visible = true;
+      // three side by side in the same look, each with its own turn of it: one alone may have a streak lie round its far side
+      const at = [-0.13, 0, 0.13].map((x) => V(x, J.land.at(x, 0.7) + 0.002, 0.7)), es = at.map((p) => { enemies.dealt = i; return enemies.spawn('roach', p, 1000); }), [e] = es;
+      for (let k = 0; k < 30; k++) { es.forEach((o, j) => o.pos.copy(at[j])); if (red) J.weave.spot(J.weave.fear, 0, 0.7, 0.3, 0.9); GAME.step(1 / 60); }
+      const show = (on) => { for (const o of es) o.root.visible = on; G().batcher.sync(); }; show(true); const a = shot(); show(false); const b = shot(); show(true);
       let body = 0, burns = 0; for (let k = 0; k < a.length; k += 4) if (Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]) > 60) { body++; if (a[k] > 150 && a[k] > b[k] + 60 && a[k] > a[k + 1] * 1.4) burns++; }
       (hot[red ? 'on red' : 'on green'] ||= [])[e.corrupt] = +(burns / Math.max(1, body)).toFixed(2); hot.least = Math.min(hot.least ?? 1e9, body);
       enemies.clear();
     }
-    return ok(more > 1.2 && Object.values(sized).every(([r, hp, dmg]) => Math.abs(r - more) < 0.01 && hp === 1 && dmg === 1) && hot.least > 100 && [...hot['on red'], ...hot['on green']].every((v) => v > 0.25), { more, sized, ...hot });
+    // over 24 rolls the looks as Chan approved them gave 0.37 to 0.45 all told, the faintest one 0.24; with the streaks half as bright, 0.32 to 0.37
+    const all = [...hot['on red'], ...hot['on green']];
+    return ok(more > 1.2 && Object.values(sized).every(([r, hp, dmg]) => Math.abs(r - more) < 0.01 && hp === 1 && dmg === 1) && hot.least > 300 && all.every((v) => v > 0.2) && all.reduce((q, v) => q + v / all.length, 0) > 0.35, { more, sized, ...hot });
   },
 });
 
