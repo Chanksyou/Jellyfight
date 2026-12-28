@@ -28,7 +28,7 @@ export class WayOut {
 
   // the way `s` m along, and which way it runs (from what lies 4.5 points behind to as many ahead, both between points too: the camera hangs on it, and from point to point it would turn in jerks)
   along(s, out) {
-    const R = this.line, n = R.length, q = s / R[n - 1].s * (n - 1), on = (q, k) => { q = max(0, min(n - 1.001, q)); const i = q | 0; return mix(R[i][k], R[i + 1][k], q - i); };
+    const R = this.line, n = R.length, q = max(0, min(n - 1.001, s / R[n - 1].s * (n - 1))), on = (q, k) => { q = max(0, min(n - 1.001, q)); const i = q | 0; return mix(R[i][k], R[i + 1][k], q - i); };
     const dx = on(q + 4.5, 'x') - on(q - 4.5, 'x'), dz = on(q + 4.5, 'z') - on(q - 4.5, 'z'), l = Math.hypot(dx, dz) || 1;
     out.x = on(q, 'x'); out.y = on(q, 'y'); out.z = on(q, 'z'); out.dx = dx / l; out.dz = dz / l; return out;
   }
