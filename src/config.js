@@ -41,7 +41,7 @@ export const CONFIG = {
     coyoteTime: 0.1,     // s after walking off an edge that a jump still works
     jumpBuffer: 0.12,    // s before landing that a jump press still counts (it jumps on touchdown)
     jumpCut: 3,          // gravity x this while rising after jump is let go: a tap is a short hop, a hold the full height
-    fallGravity: 1.7,    // gravity x this on the way down: a snappier arc, still floaty
+    fallGravity: 2.5,    // gravity x this on the way down: it floats up, hangs, then drops
     apexHang: 0.55,      // gravity x this near the top of a held jump (|vy| under apexBand): a beat of hang time
     apexBand: 0.12,      // m/s
   },
