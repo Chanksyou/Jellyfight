@@ -108,7 +108,8 @@ wornStory('floor-stays-open', 'Fire, Ice and Poison together, which use up the f
     least = min(least, clear.size / cells.length); let most = 0; const seen = new Set(); for (const i of clear) { if (seen.has(i)) continue; const l = [i]; seen.add(i); for (let q = 0; q < l.length; q++) for (const k of [l[q] - 1, l[q] + 1, l[q] - N, l[q] + N]) if (clear.has(k) && !seen.has(k)) { seen.add(k); l.push(k); } most = max(most, l.length); } one = min(one, most / cells.length);
     for (const [x, z] of bad) { let d = 9; for (const i of clear) d = min(d, hypot((i % N + 0.5) * cell - PAN - x, ((i / N | 0) + 0.5) * cell - PAN - z)); far = max(far, d); }
   });
-  return ok(casts >= 8 && least > 0.5 && one > 0.35 && far < 0.4, { casts, least: r3(least), one: r3(one), far: r3(far) });
+  // (four cells of the grid at most: four is 0.4 m, give or take a rounding error)
+  return ok(casts >= 8 && least > 0.5 && one > 0.35 && far < 0.401, { casts, least: r3(least), one: r3(one), far: r3(far) });
 });
 
 wornStory('at-any-frame-rate', 'At 24, 30 and 60 frames a second every one of the six hits a jelly that stands still, as often and for as much, and lasts as long.', () => {

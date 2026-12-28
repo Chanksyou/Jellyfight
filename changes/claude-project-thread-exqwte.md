@@ -1,0 +1,3 @@
+Short: The new world's Bosses strike faster, more often, in longer runs.
+
+makes the new world's four Bosses faster and fiercer, the Stillclaw and the Farbell most. The Stillclaw strikes 21 to 51% more often: a second claw and a returning Sidle already in its first part, a Drop In that can go straight up again, and quicker runs and bursts. The Farbell strikes 28 to 54% more often, strings its attacks together in all three stages, circles you while its arms work, and is quicker from the first moment of its last stage. The Tanglecrown and the Underbell strike about 15% more often. Damage per hit, Health and stun are unchanged, and every blow still has its Warning.

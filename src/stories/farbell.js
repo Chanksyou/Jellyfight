@@ -108,6 +108,20 @@ fbStory('mirrors-you', 'Between two attacks it is the jelly in a mirror: across 
   return ok(out.across < 0.05 && out.still < 0.01 && out.behind < 0.2 && out.up > 0.12 && out.down < 0.005, out);
 });
 
+fbStory('stalks-you-while-its-arms-work', 'While its arms do the work, in the Volley and in the Grasp, it does not stand still: it goes round the jelly, off from one that is too near, and is never off the flat.', () => {
+  const out = {}; for (const name of ['volley', 'grasp']) { const B = bellFight(), P = G().player.position, S = SK().rest, o = out[name] = {}; for (const [how, z, d] of [['far', 0.9, 0.7], ['near', 0.2, 0.15], ['edge', 0.3, 1.88]]) { startBell(name, { B, z, d }); const was = B.at.clone(); let went = 0, most = 0; step(66, () => { went += hypot(B.at.x - was.x, B.at.z - was.z); was.copy(B.at); most = max(most, hypot(B.at.x, B.at.z)); }); o[how] = { went: r3(went), off: r3(hypot(B.at.x - P.x, B.at.z - P.z)), most: r3(most) }; o.ok = (o.ok ?? true) && went > S.stalks * 0.6 && o[how].off > S.keeps * 0.85 && most <= ARENA + 1e-6; } }
+  return ok(out.volley.ok && out.grasp.ok, out);
+});
+
+fbStory('keeps-coming', 'It gives no peace: over 40 seconds of its own choosing, with the jelly on the move, at least so many blows a minute come down in the duel, among the pale ones, as the bell first stands and as it is nearly beaten, where most is asked of it.', () => {      // (as the bell first stands the dice weigh most: a Long Wave is one blow, a Toll seven)
+  const S = SK(), out = {}, least = { duel: 56, crowd: 44, bell: 45, wild: 80 }; for (const [name, part, hp] of [['duel', 1, 0.85], ['crowd', 2, 0.5], ['bell', 3, S.stands.at * 0.93], ['wild', 3, S.swallow.at + 0.01]]) {
+    const B = bellFight({ part }), P = at(B, 0, 0.9), log = record('coast_sound'), { strike, shoot, fall } = B; let n = 0, shot = -1, a = 0; G().player.update = () => {}; B.howls = 2;
+    B.strike = function (kind, x, z, more) { if (!['hand', 'fling'].includes(kind) && !more.mate) n++; return strike.call(this, kind, x, z, more); }; B.shoot = function (...q) { if (this.t !== shot) n++; shot = this.t; return shoot.apply(this, q); }; B.fall = function (...q) { n++; return fall.apply(this, q); };
+    B.goOn(); step(60 * 40, () => { B.hp = B.maxHp * hp; if (B.state === 'among' && B.A.mixed && B.st > 6) B.damage(1); a += 0.42 / 0.9 / 60; P.set(sin(a) * 0.9, B.y0, cos(a) * 0.9); }); n += log.filter((e) => ['toll', 'wave', 'march', 'jaws'].includes(e.kind.slice(8)) || (e.kind === 'farbell-leap') || (e.kind === 'farbell-drop' && e.size === 1)).length; delete G().player.update; out[name] = n * 1.5;
+  }
+  return ok(Object.entries(least).every(([k, v]) => out[k] >= v), out);
+});
+
 fbStory('meets-you-over-the-light', 'Jump over the Well and it jumps too. They meet over the light; it drops, and lies Stunned for 2 s, where every hit does more. It works only off the ground, and not again at once.', () => {
   const B = bellFight(), out = {}; B.pick = () => 'rest'; at(B, 0, 0.8); holdJelly(); B.goOn(); step(40); at(B, 0.05, 0.1); holdJelly(); step(30); out.walking = B.state; const P = at(B, 0.05, 0.1, 0.14); step(3); out.jumping = B.state; let near = 9, open = 0; const met = record('coast_farbell_met');
   through(B, 60 * 5, () => { near = min(near, B.at.distanceTo(P)); open += B.open / 60; if (B.open && !out.more) { const hp = B.hp; B.damage(10); out.more = r3((hp - B.hp) / 10); } }); out.near = r3(near); out.open = r3(open); out.met = met.length; step(20); out.again = B.state;
@@ -152,9 +166,9 @@ fbStory('a-mark-can-be-walked-out-of', 'A jelly that stands still when the Skip 
   const out = {}, bad = []; for (const part of [1, 2]) { const B = bellFight({ part }); for (const name of ['skip', 'drop']) { const r = out[name + part] = caught(B, name, [0.45, 1.2], 6); if (r.hit.length) bad.push(name + part); } } return ok(!bad.length, { bad, ...out });
 });
 
-fbStory('one-attack-calls-the-next', 'Some of its attacks come in pairs that belong together, with no rest between: a breath first, then the Skip that ends in a Lash, the Lash that a grasp follows. Harder in the second part, and never the same twice running.', () => {
-  const out = {}; for (const part of [1, 2]) { const B = bellFight({ part }), seen = [], heard = record('coast_sound'); at(B, 0, 0.9); const go = B.go; B.go = function (s) { seen.push(s); return go.call(B, s); }; for (const s of ['call', 'stands']) B[s] = () => {}; B.goOn(); let n = 0; step(60 * 70, () => { B.hp = B.maxHp * (part > 1 ? 0.5 : 1); if (++n % 90 === 0) at(B, sin(n) * 0.9, cos(n) * 0.9); }); delete B.go; const real = seen.filter((s) => s !== 'rest' && s !== 'found' && s !== 'meet'); let pairs = 0, twice = 0; seen.forEach((s, i) => { if (i && s !== 'rest' && seen[i - 1] !== 'rest' && s !== 'found' && s !== 'meet') pairs++; }); let dash = 0; real.forEach((s, i) => { if (!i || real[i - 1] !== s) dash = 0; else if (part > 1 && s === 'skip' && !dash) dash = 1; else { twice++; dash = 0; } });      /* (a Skip of the second part is two dashes: that is one attack) */ out[part] = { attacks: real.length, pairs, twice, breaths: heard.filter((h) => h.kind === 'farbell-rage').length }; }
-  return ok([1, 2].every((p) => out[p].attacks >= 8 && out[p].pairs > 1 && !out[p].twice && out[p].breaths > 0), out);
+fbStory('one-attack-calls-the-next', 'Some of its attacks come in pairs that belong together, with no rest between: a breath first, then the Skip that ends in a Lash, the Lash that a grasp follows. Harder in the second part, up to four in a row; the last part does it too, the more the less Health it has left; and never the same twice running.', () => {
+  const out = {}; for (const part of [1, 2, 3]) { const B = bellFight({ part }), seen = [], heard = record('coast_sound'); at(B, 0, 0.9); const go = B.go; B.go = function (s) { seen.push(s); return go.call(B, s); }; for (const s of ['call', 'stands']) B[s] = () => {}; B.howls = 2; B.goOn(); let n = 0; step(60 * 70, () => { B.hp = B.maxHp * [1, 0.5, SK().swallow.at + 0.01][part - 1]; if (++n % 90 === 0) at(B, sin(n) * 0.9, cos(n) * 0.9); }); delete B.go; const real = seen.filter((s) => s !== 'rest' && s !== 'found' && s !== 'meet'); let pairs = 0, twice = 0, run = 0, long = 0; seen.forEach((s, i) => { if (s === 'rest') run = 0; else if (s !== 'found' && s !== 'meet' && !(s === 'skip' && seen[i - 1] === 'skip')) { if (run) pairs++; long = max(long, ++run); } }); let dash = 0; real.forEach((s, i) => { if (!i || real[i - 1] !== s) dash = 0; else if (part === 2 && s === 'skip' && !dash) dash = 1; else { twice++; dash = 0; } });      /* (a Skip of the second part is two dashes: that is one attack) */ out[part] = { attacks: real.length, pairs, twice, long, breaths: heard.filter((h) => h.kind === 'farbell-rage').length }; }
+  return ok([1, 2, 3].every((p) => out[p].attacks >= 8 && out[p].pairs > 1 && !out[p].twice && out[p].breaths > 0) && out[1].long <= 3 && out[2].long > 2 && out[2].long <= 4 && out[3].long <= 3, out);
 });
 
 fbStory('throws-what-you-throw', "Its Shots take after the jelly's own Element: a Fire Jelly's bite on, an Ice Jelly's slow it down, and anyone else's only hit.", () => {
@@ -168,9 +182,9 @@ fbStory('comes-down-on-its-reflection', 'It goes straight up out of sight, where
   return ok(high > 2 && away && small < 3.5 && big > 7 && off < 0.1 && stood === 1 && beside.join() === 'farbell-drop-ring' && !hits(log3).length, { high: r3(high), small: r3(small), big: r3(big), off: r3(off), stood, beside, hopped: hits(log3).length });
 });
 
-fbStory('lash-is-jumped', 'A great arm three times, from the left, from the right, and one from each side. A jelly in front of it is hit by each; one that hops as they come by, or is out of their reach, by none.', () => {
-  const run = (d, up) => { const B = startBell('lash', { z: d, d: 0 }), log = record('damage_taken'); B.reach = () => 0; at(B, 0, d, up); holdJelly(); through(B); return hits(log, 'lash').length; }, out = { near: run(0.5, 0), over: run(0.5, 0.14), out: run(1.3, 0) };
-  return ok(out.near === 3 && !out.over && !out.out, out);
+fbStory('lash-is-jumped', 'A great arm three times, from the left, from the right, and one from each side; in the second part from the left once more before that. A jelly in front of it is hit by each; one that hops as they come by, or is out of their reach, by none.', () => {
+  const run = (d, up, part = 1) => { const B = startBell('lash', { z: d, d: 0, part }), log = record('damage_taken'); B.reach = () => 0; at(B, 0, d, up); holdJelly(); through(B); return hits(log, 'lash').length; }, out = { near: run(0.5, 0), over: run(0.5, 0.14), out: run(1.3, 0), second: run(0.5, 0, 2) };
+  return ok(out.near === SK().lash.count && !out.over && !out.out && out.second === SK().lash.more, out);
 });
 
 fbStory('the-others-choose', 'At 65% of its Health the pale ones stand up. Those the run left whole come to the jelly, those it used up or broke go to the Boss; with no record nobody has chosen yet. One that stands with the jelly takes a hit for it, once.', () => {
@@ -234,9 +248,9 @@ fbStory('long-wave-can-be-reached', 'The side that stays dark is never the one t
   for (let i = 0; i < 24; i++) { const a = i / 24 * 2 * PI; startBell('longwave', { B, x: sin(a), z: cos(a) }); step(2); near += abs(turn(a - B.A.yaw)) < SK().longwave.safe * 0.5; } out.near = near; return ok(!out.calm.hit.length && !out.wild.hit.length && !near, out);
 });
 
-fbStory('drowned-can-be-walked-out-of', 'The lights it lets fall, eight or on a Bad Night ten, are walked out of one circle after another: a jelly that only walks, and only once it has seen each circle for 0.25 s, comes through more often than not. (Some land on it by chance: over 64 goes each it was caught in 12 with eight lights, 18 with nine and 11 with ten, about one light in 40 whatever their number.)', () => {
-  const B = bellFight({ part: 3 }), out = {}, plain = B.def; B.hp = B.maxHp * SK().stands.at * 0.93; for (const [name, def] of [['plain', plain], ['night', withBadNight(plain)]]) { B.def = def; out[name] = caught(B, 'drowned', [0.6, 1.2], 8); }
-  return ok(out.plain.hit.length <= 8 && out.night.hit.length <= 8, out);
+fbStory('drowned-can-be-walked-out-of', 'The lights it lets fall, nine or on a Bad Night eleven, are walked out of one circle after another: a jelly that only walks, and only once it has seen each circle for 0.25 s, comes through more often than not, and no worse at the height of its fury. (Some land on it by chance: over 64 goes, when they fell 0.34 s apart, each it was caught in 12 with eight lights, 18 with nine and 11 with ten, about one light in 40 whatever their number.)', () => {
+  const B = bellFight({ part: 3 }), out = {}, plain = B.def; B.hp = B.maxHp * SK().stands.at * 0.93; for (const [name, def] of [['plain', plain], ['night', withBadNight(plain)], ['late', plain]]) { B.def = def; if (name === 'late') B.hp = B.maxHp * (SK().swallow.at + 0.005); out[name] = caught(B, 'drowned', [0.6, 1.2], 8); }
+  return ok(['plain', 'night', 'late'].every((k) => out[k].hit.length <= 8), out);
 });
 
 fbStory('swallow-is-swum', 'Near its end the bell comes down over everything. In there the jelly swims: every jump is a stroke, and it sinks slowly. At the heart a hit brings the bell down for good; if the light goes first it is spat out hurt, the bell stands again, and it comes down again later.', () => {
@@ -276,14 +290,14 @@ fbStory('its-face-is-over-you', 'Standing, it bends its head down over the jelly
 });
 
 fbStory('its-arms-strike-the-circles', 'After the Toll the circles on the floor are where its own great arms come down: when one hits, the end of an arm is in it.', () => {
-  const B = startBell('toll', { z: 1.1 }), T = SK().toll, off = [], known = new Set(); let all = 0; through(B, 60 * 12, () => { for (const q of B.fallen) known.add(q); for (const q of known) if (q.t >= T.windup) { known.delete(q); all++; if (q.arm) { const f = B.sea.feet[q.arm.i]; off.push(r3(hypot(f.x - q.x, f.z - q.z, f.y))); } } });
+  const B = startBell('toll', { z: 1.1 }), T = SK().toll, off = [], known = new Set(); let all = 0; through(B, 60 * 12, () => { for (const q of B.fallen) known.add(q); for (const q of known) if (q.t >= T.strikes) { known.delete(q); all++; if (q.arm) { const f = B.sea.feet[q.arm.i]; off.push(r3(hypot(f.x - q.x, f.z - q.z, f.y))); } } });
   return ok(all >= T.falls && off.length >= T.falls * 0.6 && max(...off) < T.radius, { all, struck: off.length, off });
 });
 
-fbStory('wilder-as-it-loses', 'The less Health it has left, the sooner its blows come; twice on the way down it throws its head up and howls, and never a third time.', () => {
+fbStory('wilder-as-it-loses', 'It is quicker from the moment it stands, and the less Health it has left, the sooner its blows come; twice on the way down it throws its head up and howls, and never a third time.', () => {
   const toll = (hp) => { const B = bellFight({ part: 3 }); B.hp = B.maxHp * hp; startBell('toll', { B, z: 1.1 }); let t = 0; step(60 * 6, () => { t = B.st; return B.tolls > 0; }); return [r3(t), r3(B.fury()), B]; }, [slow, calm] = toll(SK().stands.at * 0.93), [quick, wild, B] = toll(0.07), out = { slow, calm, quick, wild };
-  const S = SK(), full = S.stands.at * 0.93, counts = []; B.howls = 0; holdJelly(); B.goOn(); for (const f of [0.2, 0.5, 0.85]) { const left = B.maxHp * (full - f * (full - S.swallow.at)); let was = null, n = 0; step(60 * 14, () => { B.hp = left; if (B.state !== was && B.state === 'howl') n++; was = B.state; return false; }); counts.push(n); } out.howls = counts;
-  return ok(calm < 0.05 && wild > 0.8 && quick < slow * 0.88 && counts.join() === '0,1,1', out);
+  const S = SK(), plain = S.toll.windup * S.rest.quicker, full = S.stands.at * 0.93, counts = []; B.howls = 0; holdJelly(); B.goOn(); for (const f of [0.2, 0.5, 0.85]) { const left = B.maxHp * (full - f * (full - S.swallow.at)); let was = null, n = 0; step(60 * 14, () => { B.hp = left; if (B.state !== was && B.state === 'howl') n++; was = B.state; return false; }); counts.push(n); } out.howls = counts;
+  return ok(calm < 0.05 && wild > 0.8 && slow < plain * 0.93 && quick < slow * 0.88 && counts.join() === '0,1,1', out);
 });
 
 fbStory('stands-alike-at-any-frame-rate', 'It rears, comes down and settles the same way at 24, 30 and 60 frames a second.', () => {
