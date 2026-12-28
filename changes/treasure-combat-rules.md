@@ -1,3 +1,0 @@
-Short: Sewing Machine is a fair trade, and stuns can't lock a Boss.
-
-changes six Treasure rules. After a Stun, an Elite or Boss can't be Stunned again for 0.35 s, so nothing holds one still for most of a fight. Sewing Machine's attacks do 0.5x Attack damage, not 0.45x, and Burn, Poison and Frostbite follow your damage a second, not the size of a hit. If no Treasure can level up, Fish Food gives one a copy instead. With Cheese Wedge, Fridge Magnet leaves unripe XP to ripen, and XP pulses when it does; Lint Roller and Fridge Magnet are no longer offered together. Once Immortal Jelly has revived you, its revive is used before Snooze Button. Thimble never cuts a hit below 25%, and stacked Snail Shells never slow bugs below 40% speed.
