@@ -5,14 +5,15 @@
 // The jelly is moved, never the Elite, and always by the jelly's own way of moving, so a wall or the edge of the map holds it:
 //   - what it swam or was thrown into an Elite this frame is taken back, all of it: it slides along the skin
 //   - what an Elite moved onto the jelly is only eased out, at EASE: a slow one shoulders it aside, a charge goes through as it always did.
-//     One that turns stays on it longer than a charge does, faster than EASE: so the longer it is in, the faster it comes out (HURRY)
+//     One that turns stays on it longer than a charge does, faster than EASE: so the longer it is in, the faster it comes out (HURRY, up to MOST_EASE)
 //   - on top of one it can't stay: it is held up, and slides off to one side
 //   - shut in between an Elite and a wall for STUCK seconds, it is let through until it's clear
 // Which one the jelly is touching this frame, and where, is `touched` and `where`: a corrupted one hurts (`bump` in elites.js).
 import { Vector3 } from 'three';
 
 const EASE = 0.6;       // m/s
-const HURRY = 0.1;      // s: this long shut in, and it is eased out twice as fast; twice this long, three times
+const HURRY = 0.1;      // s: how long shut in until it would be eased out twice as fast
+const MOST_EASE = 0.9;  // m/s: and never faster than this: slower than the slowest roll (the Lampback's, 0.95), or that carries it along
 const STUCK = 0.4;      // s
 const DEEP = 0.015;     // m: further in than this counts as shut in
 const SLIDE = 0.25;     // s: how long it goes on sliding off once it has touched the top of one
@@ -81,7 +82,7 @@ export class Solid {
         this.deepest(x, y, z, r, tall, step);
       }
       if (slide.t) { const back = max(0, -(mx * slide.x + mz * slide.z)) + EASE * dt; x += slide.x * back; z += slide.z * back; }
-      let wx = x - P.x, wz = z - P.z; const l = hypot(wx, wz), ease = EASE * (1 + this.stuck / HURRY) * dt;
+      let wx = x - P.x, wz = z - P.z; const l = hypot(wx, wz), ease = min(MOST_EASE, EASE * (1 + this.stuck / HURRY)) * dt;
       if (l > 1e-6) { const k = min(1, (max(0, -(mx * wx + mz * wz) / l) + ease) / l); player.moveHorizontal(wx * k, wz * k); }
       const up = y - P.y; if (up > 0) { P.y += min(up, max(0, -my) + EASE * dt); if (player.velocity.y < 0) player.velocity.y = 0; } else if (up < 0) P.y += max(up, -max(0, my));
       this.stuck = this.deepest(P.x, P.y, P.z, r, tall, step) && out.d > DEEP ? this.stuck + dt : 0; this.through = this.stuck > STUCK;
