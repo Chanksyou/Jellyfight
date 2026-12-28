@@ -10,10 +10,10 @@
 //            his pearls light up and he strikes out of it
 //   swing    his tail takes hold of the arch and he swings out over the ground on a curve through you, and back the same way
 //   curl     too close: he draws a breath and rolls up, his rings lock, and every spine stands out; angry, the spines fly
-//   lash     his tail comes over his head like a scorpion's and cracks down where you were, again and again
+//   eight    his whole length swims a figure of eight round you, and each loop in turn pulls tight on what is in it. Change loops just before he crosses the middle (its figure: src/broodkeeper-eight.js)
 // And up on his wall nobody stays: the weed bows, and the wind takes you down to him (`shrug`).
 // Never the same twice running; every third is the whistle. Under angry= of his Health his leaves tear off and take root, false clumps that keep time with the rest; then he hardly rests: he bites
-// twice, strikes from three places, swings twice, cracks his tail five times and blows the row there and back.
+// twice, strikes from three places, swings twice, turns back on his figure of eight and blows the row there and back.
 // Between attacks he comes at you and doesn't: `THREATS`.
 //
 // How he moves: `swim` takes him to a place, no faster than he can turn his weight; every move is a set of `keys` (channel: [[time, value, ease], …], s) read over REST, and what they ask for
@@ -21,6 +21,8 @@
 import * as THREE from 'three';
 import { BroodkeeperModel, REST, TORN, smooth } from './broodkeeper-model.js';
 import { TeleMaterial, blastHits, coneHits, hostile, laneHits } from './vfx.js';
+import { Eight, EYE, LONG, NEVER, WIDE, along, back, inside, loopGeometry, pace } from './broodkeeper-eight.js';
+import { onBeat } from './on-beat.js';
 import { LOOK } from './look.js';
 import { bus } from './events.js';
 import { juice } from './juice.js';
@@ -30,7 +32,7 @@ import { IS_TOUCH } from './touch.js';
 
 const TAU = Math.PI * 2, { sin, cos, hypot, atan2, abs, PI, max, min, exp, floor } = Math;
 const clamp = THREE.MathUtils.clamp, mix = THREE.MathUtils.lerp, wrap = (a) => atan2(sin(a), cos(a)), CH = Object.keys(REST).filter((q) => !['x', 'y', 'z', 'yaw'].includes(q));
-const HIGH = 0.29, SNOUT = 0.25, LATE = 0.42, SEEN = 0.42, WHIP = 0.11, GUST = { warn: 0.3, at: 0.75, push: 1.6, fall: 0.7 };              // how high he hangs (m); how far his mouth is before his middle; how late his clump bows (s); how much later than what he is told his tail is down (s); how near you must be to make him out in it; the wind over his wall: s up there till the weed bows, till it takes you, and how fast (m/s) off the wall and as you fall
+const HIGH = 0.29, SNOUT = 0.25, LATE = 0.42, SEEN = 0.42, GUST = { warn: 0.3, at: 0.75, push: 1.6, fall: 0.7 };              // how high he hangs (m); how far his mouth is before his middle; how late his clump bows (s); how near you must be to make him out in it; the wind over his wall: s up there till the weed bows, till it takes you, and how fast (m/s) off the wall and as you fall
 // how what he is told reaches his body: how fast (Hz), how damped (under 1 it swings past and settles), how much it leads
 const FLOW = { pitch: [2.6, 0.5, 1.2], roll: [2.4, 0.45, 1], neck: [3, 0.5, 1.4], nyaw: [2.8, 0.5, 1.2], head: [3.8, 0.5, 1.6], hyaw: [3.6, 0.5, 1.4], belly: [2.6, 0.5, 1.1], tail: [2.6, 0.42, 1.2], tail2: [2.4, 0.4, 1.2], curl: [2.3, 0.4, 1.2], tyaw: [2.4, 0.42, 1.1], tyaw2: [2.1, 0.38, 1.1], ruff: [6, 0.42, 1.6], flat: [3.4, 0.6, 1.4], spread: [2.8, 0.4, 1.2], breath: [3, 0.6, 1.2], leaf: [3, 0.7, 1], gape: [7, 0.55, 1.2] };
 const FLOWS = Object.keys(FLOW), CLUMPS = 5;
@@ -62,7 +64,7 @@ export class Broodkeeper {
     this.model = new BroodkeeperModel(this.jungle, this.home); this.pose = { ...REST }; this.base = { ...REST }; this.from = { ...REST };
     const ph = IS_TOUCH ? '-phone' : ''; this.camera = { distance: LOOK.num('broodkeeper-camera-distance' + ph, 0.95), pitch: LOOK.num('broodkeeper-camera-tilt' + ph, 0.62), ahead: LOOK.num('broodkeeper-camera-ahead' + ph, 0.2) };   // his fight view (elites.js `view`): lower and further back, so he and his wall are in it
     this.below = 0.09; this.aloft = true; this.flow = Object.fromEntries(FLOWS.map((q) => [q, { y: NaN, v: 0, x: NaN }]));
-    this.survey(); this.life = new Life(this); this.reset();
+    this.eightFx = new Eight(this.jungle, this.model.holder); this.survey(); this.life = new Life(this); this.reset();
   }
   // what his ground is like: his wall in his own measures, where he can hang (`posts`), and where the weed stands
   survey() {
@@ -76,12 +78,12 @@ export class Broodkeeper {
   }
   reset() {
     Object.assign(this.base, REST); this.x = this.arch.x - this.arch.nx * 0.2; this.z = this.arch.z - this.arch.nz * 0.2; this.vx = this.vz = this.vh = 0; this.h = 0.3; this.yaw = atan2(-this.arch.nx, -this.arch.nz) + 1.2; this.turnV = 0; this.side = 1; this.hold = 0;
-    this.clearQuills?.call(this.quills ? this : { quills: [] }); this.met = this.healed = false; this.sick = 0.9; this.line = -1; this.clock = 0; this.count = 0; this.turn = {}; this.force = null; this.last = null; this.rage = 0; this.show = 0; this.hidden = false; this.warns = []; this.lids = 1; this.blink = 2; this.hurtAt = this.criedAt = -9; this.popped = 0; this.eyes = [0, 1]; this.post = null; this.dwell = 0; this.owed = this.skip = this.perch = 0; this.blown = false; this.gust = 0; this.bowed = 0; this.shed = 0; this.hues = 0; this.beat = 0; this.mood = 1; this.ease = 1; this.glare = 0; this.quills = []; this.blowing = null; this.swoop = null;
+    this.clearQuills?.call(this.quills ? this : { quills: [] }); this.eightFx.hide(); this.met = this.healed = false; this.sick = 0.9; this.line = -1; this.clock = 0; this.count = 0; this.turn = {}; this.force = null; this.last = null; this.rage = 0; this.show = 0; this.hidden = false; this.warns = []; this.lids = 1; this.blink = 2; this.hurtAt = this.criedAt = -9; this.popped = 0; this.eyes = [0, 1]; this.post = null; this.dwell = 0; this.owed = this.skip = this.perch = 0; this.blown = false; this.gust = 0; this.bowed = 0; this.shed = 0; this.hues = 0; this.beat = 0; this.mood = 1; this.ease = 1; this.glare = 0; this.quills = []; this.blowing = null; this.swoop = null;
     for (const q of FLOWS) this.flow[q].y = this.flow[q].x = NaN; this.model.clumps.forEach((C, i) => { C.grown = i < CLUMPS ? 1 : 0; C.sway.set(0, 0, 0); });
     this.model.torn = 0; this.model.hatched = 0; this.model.rage = 0; this.model.heat = null; this.model.t = 0; this.life.reset(); this.play('alone', 9e9, nest()); Object.assign(this.model.pose, this.base, { x: this.x, z: this.z, y: this.h, yaw: this.yaw }); this.model.reset();
   }
-  clearPrints() { this.blowing = null; this.clearQuills(); }
-  dispose() { this.life.dispose(); this.model.dispose(); this.ribbon?.dispose(); }
+  clearPrints() { this.blowing = null; this.clearQuills(); this.eightFx.hide(); }
+  dispose() { this.life.dispose(); this.model.dispose(); this.ribbon?.dispose(); this.track?.dispose(); this.loopGeo?.dispose(); this.eightFx.dispose(); }
   meet(owner, e) { this.owner = owner; this.e = e; }
 
   // a turn head over tail counts as none once it is done
@@ -184,17 +186,17 @@ export class Broodkeeper {
     if (this.force) { const f = this.force; this.force = null; this.count++; return (this.last = f); }
     const n = this.count++; if (n % 3 === 2) return (this.last = 'whistle');
     if (this.far < 0.3 && this.last !== 'curl') return (this.last = 'curl');
-    const all = ['sip', 'drift', 'swing', 'lash'].filter((q) => q !== this.last), like = { sip: 1 + (this.far > 0.55 ? 1 : 0), lash: this.far < 0.75 ? 1.4 : 0.5, drift: 1.2, swing: hypot(this.px - this.arch.x, this.pz - this.arch.z) < 1.5 ? 1.2 : 0.3 }; for (const q of all) like[q] *= n + 1 - (this.turn[q] ?? -1);      // (the longer one hasn't been seen, the likelier: none is left out of a fight)
+    const all = ['sip', 'drift', 'swing', 'eight'].filter((q) => q !== this.last && (q !== 'eight' || this.site(this.px, this.pz).fits)), like = { sip: 1 + (this.far > 0.55 ? 1 : 0), eight: this.far < 0.75 ? 1.4 : 0.5, drift: 1.2, swing: hypot(this.px - this.arch.x, this.pz - this.arch.z) < 1.5 ? 1.2 : 0.3 }; for (const q of all) like[q] *= n + 1 - (this.turn[q] ?? -1);      // (the longer one hasn't been seen, the likelier: none is left out of a fight)
     let r = ((this.clock * 7.31 + n * 0.618) % 1) * all.reduce((s, q) => s + like[q], 0);
     this.last = all.find((q) => (r -= like[q]) < 0) ?? all[0]; this.turn[this.last] = n; return this.last;
   }
   begin(name) { this.round = 0; this.post = null; this[name + 'Start'](this.e.def.skills[name]); }
   rest(S) {
-    const e = this.e, was = this.move, D = S[was]; e.clearTele(); e.state = 'idle'; e.locked = false; this.warns.length = 0; this.hidden = false; this.model.heat = null; this.hold = 0; this.swoop = this.blowing = null; this.base.hide = 0; this.mood = min(this.mood, 0.1); e.cool = D.rest * (e.angry ? 0.5 : 1);
+    const e = this.e, was = this.move, D = S[was]; e.clearTele(); this.eightFx.hide(); e.state = 'idle'; e.locked = false; this.warns.length = 0; this.hidden = false; this.model.heat = null; this.hold = 0; this.swoop = this.blowing = null; this.base.hide = 0; this.mood = min(this.mood, 0.1); e.cool = D.rest * (e.angry ? 0.5 : 1);
     if (was === 'whistle') { e.cool = e.angry ? D.angryCount : D.count; this.play('count', e.cool, { ...nest(0, 1), head: [[0, REST.head], [0.5, -2.1]], leaf: [[0, 1]], spread: [[0, 0], [0.5, -0.35]] }); this.counted = 0; this.nook = this.best((p, d) => -2 * abs(d - 0.38) - 0.4 * hypot(p.x - this.x, p.z - this.z), 0.14); this.aside = wrap(this.toward + PI + 0.5 * this.side); }      // the opening: his back to you
     else { this.play('stand', 9e9, {}); this.fade = 0.3; }
   }
-  cancel() { this.clearQuills(); this.warns.length = 0; this.hidden = false; this.model.heat = null; this.hold = 0; this.swoop = this.blowing = null; this.base.hide = 0; this.play('stand', 9e9, {}); }   // you left his ground (his Warnings are gone with e.tele)
+  cancel() { this.clearQuills(); this.eightFx.hide(); this.warns.length = 0; this.hidden = false; this.model.heat = null; this.hold = 0; this.swoop = this.blowing = null; this.base.hide = 0; this.play('stand', 9e9, {}); }   // you left his ground (his Warnings are gone with e.tele)
   // off his wall to somewhere quiet, near enough to be hit; there one after another he touches them with his nose, and each answers a little
   counting(dt) { this.eyes = [1, 1]; this.swim(this.nook.x, this.nook.z, 0.225, 0.7, dt, 3); this.turnTo(this.aside, 3, dt); const n = floor(this.t / 0.32); if (n > this.counted && this.t < this.secs - 0.25) { this.counted = n; this.sound('brood-count', 0.3 + 0.1 * (n % 6), this.model.eggsAt); } }
 
@@ -243,35 +245,53 @@ export class Broodkeeper {
     if (t < end) return false; if (++this.round < (this.e.angry ? S.angryTimes : 1)) { this.sipStart(S); return false; } return true;
   }
 
-  // Lash. He leaps, rears back with his tail coiled under him, and throws himself over, head over tail: it comes round after him like a whip and cracks down where you were, a lane out of the ground
-  // before him; and over again, every= s apart, on the other shoulder. Each lane is laid where you stand when its wind-up begins
-  lashStart(S) {
-    const n = this.e.angry ? S.angryTimes : S.times, every = S.every, K = { pitch: [], belly: [], tail: [], tail2: [], curl: [], neck: [], head: [], nyaw: [], roll: [], tyaw: [], ruff: [[0, 0]], gape: [[0, 0.06]], breath: [[0, 0]], spread: [[0, 0]], flat: [[0, 0]] }, up = { belly: 0.6, tail: 0.75, tail2: 0.8, curl: 1.6, neck: 1.2, head: -1.7 }, down = { belly: -0.15, tail: -0.3, tail2: -0.15, curl: 0.25, neck: -0.5, head: -0.6 };
-    this.stance = { x: this.x, z: this.z }; this.strikes = Array.from({ length: n }, (_, i) => ({ i, from: i ? S.windup + (i - 1) * every + 0.04 : 0, at: S.windup + i * every, hand: (i + (this.side > 0 ? 0 : 1)) % 2 ? 1 : -1 })); const end = this.strikes.at(-1).at + S.settle;
-    for (const q in up) K[q].push([0, REST[q]]); K.pitch.push([0, REST.pitch]); for (const q of ['nyaw', 'roll', 'tyaw']) K[q].push([0, 0]);
-    for (const { i, at, from, hand } of this.strikes) {
-      const by = at - WHIP, a = mix(from, by, 0.42), b = by - 0.27, c = by - 0.05, round = -TAU * i; K.pitch.push([a, round + 0.95, 'out'], [b, round + 1.05], [by - 0.03, round - 2.7, 'in'], [by + 0.08, round - 3.05], [at + 0.12, round - 3.1], [at + 0.30, round - TAU + 0.75, 'out']);
-      for (const q in up) K[q].push([a, up[q], 'out'], [b, up[q] * 1.1], [c, down[q], 'in'], [at + 0.08, down[q]]); K.nyaw.push([a, 0.3 * hand], [c, 0]); K.roll.push([a, -0.35 * hand], [c, 0.35 * hand], [at + 0.1, 0]); K.tyaw.push([a, 0.3 * hand], [c, 0]); K.ruff.push([b, 1.6], [at, 1.1]); K.gape.push([b, 0.4], [c, 1.1, 'out'], [at + 0.06, 0.4]); K.breath.push([b, 1.5], [at, -0.6]); K.spread.push([b, 0.8], [at, -0.2]); K.flat.push([b, 0], [c, 0.8], [at + 0.16, 0]);
-    }
-    K.pitch.push([end, REST.pitch - TAU * n]);
-    for (const q in K) if (q !== 'pitch') K[q].push([end, REST[q]]); this.end = end; this.play('lash', end, K);
+  // Eight. His whole length swims a figure of eight laid round you, with a curtain streaming off him too tall to jump; and as he comes through the middle, the loop he has just been round pulls tight on
+  // all that is in it, coil on coil as high as the curtain. You are in the first. Change loops through the middle before he comes to it, and then again. Angry, half way round the second he turns back
+  eightStart(S) {
+    const { Q, first } = onBeat(this.owner), n = S.times, w = first(S.warn * Q), F = this.figure = this.site(this.px, this.pz); this.lay(F, S.width); if (this.e.angry) F.mid = 1.5 * PI; F.from = PI * (1 - (w - 1.5 * Q) / (S.every * Q)); this.when = { Q, w, gap: S.every * Q, end: w + (n - 1) * S.every * Q + S.settle }; this.from8 = { x: this.x, z: this.z, h: this.h }; this.stung = this.stungAt = -9; this.stream = null; this.loops = Array.from({ length: n }, () => null);
+    const long = { pitch: 0.02, neck: 0.3, head: -0.5, belly: 0.05, tail: 0.05, tail2: -0.05, curl: -0.25, ruff: 0.8, spread: 0.5, flat: 0.45, gape: 0.35, breath: 0 }, drawn = { pitch: 0.3, neck: 1.1, head: -1.7, belly: 0.25, tail: 0.3, tail2: -0.4, curl: -1.6, ruff: 0.1, spread: -0.4, flat: 0.8, gape: 0.1, breath: 1.8 }, thrown = { pitch: -0.12, neck: -0.2, head: -0.15, belly: -0.1, tail: -0.1, tail2: 0.25, curl: 0.7, ruff: 3, spread: 2.4, flat: 0, gape: 1.3, breath: -0.9 };
+    const K = {}; for (const q in long) { K[q] = [[0, REST[q]], [Q, long[q], 'out']]; for (let k = 0; k < n; k++) { const h = w + k * this.when.gap; K[q].push([h - 1.4 * Q, long[q]], [h - 0.35 * Q, drawn[q], 'out'], [h, thrown[q], 'in'], [h + 0.3 * Q, thrown[q] * 0.8 + long[q] * 0.2], [h + 1.1 * Q, long[q]]); } K[q].push([this.when.end + 0.2, REST[q]]); } this.play('eight', this.when.end, K); this.sound('brood-rustle', 0.7);
   }
-  lash(S, dt) {
-    const t = this.t; this.eyes = [0, 0]; const now = this.strikes.find((q) => t < q.at + 0.06) || this.strikes.at(-1);
-    for (const L of this.strikes) {
-      if (this.now(L.from + 0.001) || (L.i === 0 && !L.geo)) { const o = this.stance, off = 0.06; L.a = atan2(this.px - o.x, this.pz - o.z); L.x = o.x + sin(L.a) * off; L.z = o.z + cos(L.a) * off; L.dx = sin(L.a); L.dz = cos(L.a); L.geo = this.cutLane('lash' + (L.i % 2), L.x, L.z, L.dx, L.dz, S.width, S.length); L.len = L.geo.len; L.on = this.room(L.dx, L.dz, S.lunge, o); L.warn = this.warn('lane', L.x, L.z, L.geo, this.tele('strip'), _a.set(S.width, 1, L.len), _c.set(S.width, S.height, L.len), L.a); this.sound('brood-coil', min(1, 0.25 + 0.2 * L.i)); }
-      if (L.warn && t < L.at) this.fill(L.warn, (t - L.from) / (L.at - L.from));
-      if (this.now(L.at)) {
-        L.warn = this.drop(L.warn); this.sound('brood-crack', 1); juice.feel('impact-big'); this.blow(0.9); for (const d of [0.15, 0.45, 0.75]) if (d < L.len) this.owner.fx.impact(this.spot(L.x + L.dx * d, L.z + L.dz * d, _a, 0.02), this.color, 0.06, 14);      // (a crack all down it)
-        for (let i = 0; i < 26; i++) { const d = L.len * i / 26, s = (Math.random() - 0.5) * S.width; this.streak(this.spot(L.x + L.dx * d + L.dz * s, L.z + L.dz * d - L.dx * s, _a, 0.015), L.dx * 1.8, L.dz * 1.8, 0.024, 0.34, 0.5 * Math.random()); if (i % 3 === 0) { this.dust(L.x + L.dx * d, L.z + L.dz * d, 5, 0.6); this.quake(L.x + L.dx * d, L.z + L.dz * d, 1.1); } }
-        if (laneHits(this.spot(L.x, L.z, _b), _dir.set(L.dx, 0, L.dz), L.len, S.width, S.height, this.P, this.jelly)) this.struck(S.dmg, this.spot(this.x, this.z, _c), S.knock);
+  // where the eight goes: you a little way out along it, all of it on his ground and before his wall; of those the one that lies across your picture, and begins near him
+  site(px, pz) {
+    let best = null, good = -1e9; const E = this.owner.camera.matrixWorld.elements, l = hypot(E[8], E[10]) || 1, p = _a;
+    for (const size of [1, 0.92]) { for (let a = 0; a < 12; a++) for (const out of [0.15, 0.2, 0.26]) {
+      const ax = sin(a * PI / 6), az = cos(a * PI / 6), F = { x: px - ax * out * size, z: pz - az * out * size, ax, az, size, hand: 1, mid: NEVER }; let off = 0; for (let i = 0; i < 28; i++) { along(F, i / 14 * PI, p); if (!this.level(p.x, p.z, 0.09) || this.ahead(p.x, p.z) < 0.11) off++; } F.fits = !off;
+      for (const hand of [1, -1]) { F.hand = hand; along(F, 0.6, p); const s = -10 * off - abs(out - 0.15) - 0.5 * abs(ax * E[8] + az * E[10]) / l - 0.5 * hypot(p.x - this.x, p.z - this.z); if (s > good) { good = s; best = { ...F }; } }
+    } if (best.fits) break; } return best;
+  }
+  // the strip his body goes along, all the way round, for its Warning
+  lay(F, width) {
+    const G = this.track ||= new THREE.PlaneGeometry(1, 1, 4, 96), pos = G.attributes.position, uv = G.attributes.uv, nor = G.attributes.normal; for (let j = 0; j <= 96; j++) { const s = j / 96 * TAU; along(F, s - 0.01, _a); along(F, s + 0.01, _b); const dx = _b.x - _a.x, dz = _b.z - _a.z, d = hypot(dx, dz); for (let i = 0; i <= 4; i++) { const w = (i / 4 - 0.5) * width, q = j * 5 + i; pos.setXYZ(q, (_a.x + _b.x) / 2 + dz / d * w, 0, (_a.z + _b.z) / 2 - dx / d * w); uv.setXY(q, i / 4, 1 - j / 96); nor.setXYZ(q, 0, 1, 0); } } pos.needsUpdate = uv.needsUpdate = nor.needsUpdate = true; (G.boundingSphere ||= new THREE.Sphere()).set(_a.set(0, 0, 0), 3);
+  }
+  eight(S, dt) {
+    const t = this.t + 1e-7, { Q, w, gap, end } = this.when, F = this.figure, raw = PI * (1 + (t - w + 0.5 * Q) / gap), on = smooth(0, Q, t), p = along(F, raw, _a), x = mix(this.from8.x, p.x, on), z = mix(this.from8.z, p.z, on), n = this.loops.length, last = w + (n - 1) * gap; this.eyes = [0, 0];
+    this.vx = (x - this.x) / max(dt, 1e-4); this.vz = (z - this.z) / max(dt, 1e-4); this.vh = 0; this.x = x; this.z = z; this.h = mix(this.from8.h, S.low, on); this.moved = true;
+    { const s = back(F, raw), go = atan2(F.ax * cos(s) * LONG + 2 * F.az * cos(2 * s) * WIDE * F.hand, F.az * cos(s) * LONG - 2 * F.ax * cos(2 * s) * WIDE * F.hand); this.turnTo(go + PI * F.hand * smooth(F.mid - 0.35, F.mid + 0.35, raw), 24, dt, 1.9); }
+    const side = (k) => (k % 2 ? -1 : 1), yaw = (s) => atan2(-F.az * s, F.ax * s); this.stream ||= this.warn('disc', 0, 0, this.track, this.tele('strip'), _b.set(1, 1, 1), _c.set(0.1, S.height, 0.1)); this.fill(this.stream, t / Q); if (t > last) for (const m of this.stream) m.material.opacity = clamp((end - t) / (end - last), 0, 1);
+    let shut = 0, up = 0, bright = 0, which = 1;
+    for (let k = 0; k < n; k++) {
+      const h = w + k * gap, from = k ? h - gap + 0.1 * Q : 0, s = side(k), mx = F.x + F.ax * EYE * F.size * s, mz = F.z + F.az * EYE * F.size * s; if (t < from) break;
+      if (t < h) { if (!this.loops[k]) { this.loops[k] = this.warn('dome', mx, mz, this.loopGeo ||= loopGeometry(), this.tele('plate'), _b.setScalar(F.size), _c.set(WIDE * F.size, S.height, WIDE * F.size), yaw(s)); this.sound('brood-coil', min(1, 0.4 + 0.2 * k)); } this.fill(this.loops[k], (t - from) / (h - from)); }
+      if (this.now(h - 0.5 * Q)) this.sound('brood-swoop', 1);
+      if (this.now(h)) {
+        this.loops[k] = this.drop(this.loops[k]); this.sound('brood-crack', 1); juice.feel('impact-big'); this.blow(1.2); this.quake(mx, mz, 1.6); this.owner.fx.impact(this.spot(mx, mz, _b, 0.1), this.color, 0.09, 24);
+        for (let i = 0; i < 24; i++) { along({ ...F, mid: NEVER }, (k % 2 ? PI : 0) + (i + 0.5) / 24 * PI, _dir); const X = _dir.x, Z = _dir.z; this.streak(this.spot(X, Z, _b, 0.03 + S.height * (i * 0.618 % 1)), (mx - X) * 3.4, (mz - Z) * 3.4, 0.02, 0.26, 0.15); if (i % 3 === 0) { this.dust(X, Z, 3, 0.5); this.quake(X, Z, 0.8); } }
+        if (inside(F, s, this.px, this.pz, this.jelly.radius)) this.bitten(S, this.spot(2 * this.px - mx, 2 * this.pz - mz, _c));
       }
+      const k1 = smooth(h - 0.5 * Q, h, t) * smooth(h + 1.1 * Q, h + 0.5 * Q, t); if (k1 > 0) { which = s; shut = clamp((t - h + 0.1 * Q) / (0.55 * Q), 0, 1); up = smooth(h - 0.5 * Q, h - 0.05 * Q, t); bright = k1; }
     }
-    const u = clamp((t - now.from) / (now.at - WHIP - now.from), 0, 1), air = sin(PI * clamp(u * 1.05, 0, 1)); this.turnTo((now.a ?? this.toward) + this.sideOn(u, 0.72) * now.hand, 14, dt);
-    // his whole body goes down the lane with it, and he is back where he stood for the next
-    { let x = this.stance.x, z = this.stance.z; for (const L of this.strikes) if (L.on) { const k = L.on * smooth(L.at - 0.26, L.at - 0.02, t) * smooth(L.at + 0.40, L.at + 0.12, t); x += L.dx * k; z += L.dz * k; } this.x = x; this.z = z; this.vx = this.vz = 0; } this.swim(this.x, this.z, u > 0.99 ? 0.3 : u > 0.62 ? 0.02 : mix(0.3, 0.5, air), 0.1, dt, u > 0.62 ? 12 : 7);
-    return t >= this.end;
+    this.eightFx.show(F, this.home, S.height, raw, on * smooth(end, last, t), which, shut, up, bright);
+    if (Math.random() < 60 * dt) this.streak(this.spot(x + (Math.random() - 0.5) * 0.12, z + (Math.random() - 0.5) * 0.12, _b, 0.05 + 0.4 * Math.random()), -this.vx * 0.2, -this.vz * 0.2, 0.013); if (Math.random() < 20 * dt) this.dust(x, z, 1, 0.4);
+    if (t > Q && t < last + 0.5 * Q && this.brushed(F, raw, S)) { this.bitten(S, this.spot(2 * this.px - _b.x, 2 * this.pz - _b.z, _c, 0)); juice.feel('impact-big'); }
+    return t >= end;
   }
+  // are you against his body: from his snout to the tip of his tail, along the way he has come
+  brushed(F, raw, S) {
+    if (this.P.y > this.home.y + S.height) return false; const r = S.body + this.jelly.radius, at = (s) => { along(F, s, _b); return hypot(_b.x - this.px, _b.z - this.pz) < r; };
+    for (let d = 0, s = raw; d < SNOUT; d += 0.05) { if (at(s)) return true; s += 0.05 / pace(F, s); } for (let d = 0, s = raw; d < S.tail && s > F.from; d += 0.05) { if (at(s)) return true; s -= 0.05 / pace(F, s); } return false;
+  }
+  bitten(S, from) { const { w, gap } = this.when, loop = Math.ceil((this.t - w - 0.03) / gap); if (this.P.y > this.home.y + S.height || loop === this.stung || this.t - this.stungAt < 0.45 * gap) return; this.stung = loop; this.stungAt = this.t; this.struck(S.dmg, from, S.knock); }      // (one hit to a loop, by either)
 
   // Whistle. He goes to his wall, puts his mouth to it and blows; along the foot of it one hole after another whistles, puffs dust, and the wind comes out of it
   whistleStart(S) {
@@ -424,7 +444,7 @@ export class Broodkeeper {
     const B = this.base, O = this.pose, K = this.keys, t = this.t, k = smooth(0, this.fade, t), e = this.e, c = this.clock, M = this.model, calm = this.quiet ? 0 : 1; if (!this.moved) this.swim(this.x, this.z, this.h, 0.1, dt);
     for (const q of CH) { const v = K[q] ? read(K[q], t) : REST[q]; O[q] = B[q] = this.from[q] + (v - this.from[q]) * k; } if (this.move === 'drift' || this.move === 'stun') { B.hide = O.hide = K.hide ? read(K.hide, t) : 0; B.up = O.up = K.up ? read(K.up, t) : 0; }
     // he leans into the way he goes, and his neck, his belly and his tail take it up after him
-    const s = sin(this.yaw), z = cos(this.yaw), go = this.vx * s + this.vz * z, across = this.vx * z - this.vz * s, on = (1 - clamp(this.hold, 0, 1)) * (this.move === 'swing' ? 0.35 : 1);      // (in the swing he is low, and leaning further would put his nose in the ground)
+    const s = sin(this.yaw), z = cos(this.yaw), go = this.vx * s + this.vz * z, across = this.vx * z - this.vz * s, on = (1 - clamp(this.hold, 0, 1)) * (this.move === 'swing' || this.move === 'eight' ? 0.35 : 1);      // (in the swing he is low, and leaning further would put his nose in the ground)
     O.pitch -= clamp(go * 0.42, -0.35, 0.55) * on; O.roll -= clamp(across * 0.7 + this.turnV * 0.05, -0.7, 0.7) * on; O.nyaw += clamp(this.turnV * 0.10, -0.5, 0.5); O.hyaw += clamp(this.turnV * 0.06, -0.3, 0.3); O.belly -= clamp(go * 0.2, -0.2, 0.3) * on; O.neck -= clamp(go * 0.25, -0.2, 0.3) * on;
     const want = this.move === 'stand' || this.move === 'threat' || this.move === 'alone' || this.healed ? 1 : 0.3; this.ease += (want - this.ease) * (1 - exp(-4 * dt)); const rest = this.ease * calm; O.pitch += 0.10 * sin(c * 1.7 + 0.8) * rest; O.belly -= 0.12 * sin(c * 1.7) * rest; O.neck += 0.12 * sin(c * 1.7 - 0.7) * rest; O.head -= 0.16 * sin(c * 1.7 - 1.2) * rest; O.nyaw += 0.12 * sin(c * 0.77) * rest; O.roll += 0.10 * sin(c * 0.91) * rest; O.tail += 0.16 * sin(c * 1.7 - 1.4) * rest; O.tail2 += 0.25 * sin(c * 1.7 - 2.1) * rest; O.curl += 0.5 * sin(c * 1.7 - 2.8) * rest; O.tyaw += 0.18 * sin(c * 1.1) * rest; O.tyaw2 += 0.3 * sin(c * 1.1 - 0.9) * rest;
     // side on to you, his face comes round to you, and stays on you while he goes about you
@@ -435,7 +455,7 @@ export class Broodkeeper {
     this.popped = pop; if ((this.blink -= dt) < 0) { this.blink = 1.6 + 3.6 * abs(sin(c * 91.7)); this.lids = 0; } this.lids += dt; O.eye *= (1 - 0.95 * smooth(0, 0.07, this.lids) * smooth(0.2, 0.1, this.lids)) * (1 - pop * 0.6);
     this.settle(O, dt); O.x = this.x; O.z = this.z; O.yaw = this.yaw; O.y = this.jungle.land.at(this.home.x + this.x, this.home.z + this.z) - this.home.y + this.h + 0.016 * sin(c * 1.7 + 1.6) * rest;
     if (this.hold > 0) { const A = this.arch, T = M.tailAt, w = this.hold * smooth(0, 1, this.hold); O.x += clamp(this.home.x + A.x - T.x, -0.35, 0.35) * w * 0.7; O.z += clamp(this.home.z + A.z - T.z, -0.35, 0.35) * w * 0.6; O.y += clamp(this.home.y + A.y + 0.03 - T.y, -0.2, 0.2) * w * 0.6; }      // (his tail is on the crown of the arch, and he hangs from it)
-    for (const q in REST) M.pose[q] = O[q]; if (e?.bar && !e.dead) e.bar.visible = !this.hidden; M.sick = this.sick; M.line = this.line; M.hope = this.healed ? 1 : 0; M.rage = this.healed ? 0 : this.rage; M.lag += ((this.move === 'lash' ? 0.45 : 1) - M.lag) * (1 - exp(-14 * dt)); M.fat = 1 - 0.16 * this.rage * (this.healed ? 0 : 1); M.flash = pop * LOOK.num('broodkeeper-flash', 0.14); this.weed(dt);
+    for (const q in REST) M.pose[q] = O[q]; if (e?.bar && !e.dead) e.bar.visible = !this.hidden; M.sick = this.sick; M.line = this.line; M.hope = this.healed ? 1 : 0; M.rage = this.healed ? 0 : this.rage; M.lag += ((this.move === 'eight' ? 1.7 : 1) - M.lag) * (1 - exp(-14 * dt)); M.fat = 1 - 0.16 * this.rage * (this.healed ? 0 : 1); M.flash = pop * LOOK.num('broodkeeper-flash', 0.14); this.weed(dt);
     this.owed += dt; if (this.far > 3 && e?.state !== 'windup' && ++this.skip % 4) return;
     const you = _a.copy(this.P || this.home); you.y += 0.06; const look = 1 - exp(-10 * this.owed); for (const i of [0, 1]) M.look(i, this.eyes[i] === 2 ? this.life.watching : this.eyes[i] ? M.eggsAt : you, look); M.update(this.owed); this.owed = 0;
   }

@@ -2,6 +2,7 @@
 // Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 import * as THREE from 'three';
 import { Broodkeeper } from '../broodkeeper.js';
+import { NEVER, along, inside } from '../broodkeeper-eight.js';
 import { makeCoast } from '../coast-land.js';
 import { buildRocks } from '../coast-rocks.js';
 import { lightFrom } from '../coast-horizon.js';
@@ -28,7 +29,7 @@ function under(B, x, z, r) {
   if (B.move === 'drift') { if (!B.cone) return false; const d = hypot(x - B.x, z - B.z); return d < S.reach + r && abs(wrap(atan2(x - B.x, z - B.z) - B.aim)) < S.half + Math.asin(min(1, r / max(d, r))); }
   if (B.move === 'swing') return !!B.curve?.warn && B.curve.pts.some((p) => hypot(p.x - x, p.z - z) < S.width / 2 + r);
   if (B.move === 'curl') { const d = hypot(x - B.x, z - B.z), on = (R) => { const dx = sin(R.a), dz = cos(R.a), s = (x - B.x) * dx + (z - B.z) * dz; return s > 0 && s < R.len + r && abs((x - B.x) * dz - (z - B.z) * dx) < S.quillWidth / 2 + r; }; return B.ringed ? d < S.radius + r || B.rays.some(on) : B.quills.some((q) => on({ a: atan2(q.dx, q.dz), len: q.len })); }
-  if (B.move === 'lash') return B.strikes.some((L) => L.warn && lane(L, L.len, L.dx, L.dz));
+  if (B.move === 'eight') return B.loops.some((L, k) => L && inside(B.figure, k % 2 ? -1 : 1, x, z, r)) || Array.from({ length: 48 }, (_, i) => along({ ...B.figure, mid: NEVER }, i / 24 * PI, {})).some((p) => hypot(p.x - x, p.z - z) < S.width / 2 + r);
   return false;
 }
 // A jelly that reads the floor and nothing else: it sees a Warning `late` s after it shows, swims at four fifths of a new jelly's speed, never dashes or jumps, and goes the shortest way out of it
@@ -61,7 +62,7 @@ bkStory('picks-by-where-you-are', 'Every third attack is the whistle. Come withi
 
 bkStory('can-be-read', 'A jelly that only reads the floor, swims at four fifths of its speed, reacts a quarter of a second late and never dashes or jumps is hit by none of his attacks, calm or angry, from any side; one that stands still is hit by each.', () => {
   const out = {}, bad = [];
-  for (const name of ['sip', 'whistle', 'drift', 'swing', 'curl', 'lash']) for (const angry of [false, true]) for (const at of name === 'curl' ? [[0.1, 0.1], [-0.2, 0.3]] : [[0, 0.35], [0.35, 0.1], [-0.4, 0.5]]) {
+  for (const name of ['sip', 'whistle', 'drift', 'swing', 'curl', 'eight']) for (const angry of [false, true]) for (const at of name === 'curl' ? [[0.1, 0.1], [-0.2, 0.3]] : [[0, 0.35], [0.35, 0.1], [-0.4, 0.5]]) {
     const run = (reads) => { const e = startBrood(null, { at, angry }), B = e.brain; if (name === 'curl') { put(e, B.x + sin(B.toward) * 0.2, B.z + cos(B.toward) * 0.2); step(1); } B.force = name; e.cool = 0; step(1); const log = record('damage_taken'); whole(e, reads ? follower(e) : () => {}); return hits(log); };
     const k = `${name}${angry ? ' angry' : ''} ${at}`, still = run(false), read = run(true); out[k] = [still.join(), read.join()]; if (!still.length || still.some((h) => h !== SK()[name].dmg && h !== SK()[name].quillDmg) || read.length) bad.push(k);
   }
@@ -161,13 +162,13 @@ bkStory('a-burn-does-not-find-him', 'A Burn or a Poison on him goes on while he 
 });
 
 bkStory('his-tail-stays-out-of-the-ground', 'Whatever he does, his tail and his snout may skim the ground, and never go into it: there is air under every point of him. Nor does his head snap round where he bends off it.', () => {
-  const out = {}; for (const name of ['sip', 'whistle', 'drift', 'swing', 'curl', 'lash']) { const e = startBrood(name), B = e.brain, M = B.model; let low = 9, snap = 0, was = null; whole(e, () => { const t = M.nodes[1].t.clone(); if (B.pose.hide > 0.3) was = null; else { if (was) snap = max(snap, t.angleTo(was)); was = t; } if (B.pose.up < 0.5) for (const q of M.nodes) if (B.level(q.p.x - B.home.x, q.p.z - B.home.z)) low = min(low, q.p.y - B.jungle.land.at(q.p.x, q.p.z)); }); out[name] = [low, snap]; }
+  const out = {}; for (const name of ['sip', 'whistle', 'drift', 'swing', 'curl', 'eight']) { const e = startBrood(name), B = e.brain, M = B.model; let low = 9, snap = 0, was = null; whole(e, () => { const t = M.nodes[1].t.clone(); if (B.pose.hide > 0.3) was = null; else { if (was) snap = max(snap, t.angleTo(was)); was = t; } if (B.pose.up < 0.5) for (const q of M.nodes) if (B.level(q.p.x - B.home.x, q.p.z - B.home.z)) low = min(low, q.p.y - B.jungle.land.at(q.p.x, q.p.z)); }); out[name] = [low, snap]; }
   return ok(Object.values(out).every(([low, snap]) => low > 0.004 && snap < 0.8), say(out));
 });
 
 bkStory('same-on-a-slow-phone', 'At 24, 30 and 60 frames a second each attack takes as long, hits as often and leaves him in the same place.', () => {
   const out = {}, bad = [];
-  for (const name of ['sip', 'whistle', 'drift', 'swing', 'curl', 'lash']) {
+  for (const name of ['sip', 'whistle', 'drift', 'swing', 'curl', 'eight']) {
     const rows = [24, 30, 60].map((fps) => { const e = startBrood(null), B = e.brain, log = record('damage_taken'); if (name === 'curl') { put(e, B.x + sin(B.toward) * 0.2, B.z + cos(B.toward) * 0.2); step(1); } B.force = name; e.cool = 0; const n = whole(e, () => {}, fps * 12, fps); return { hits: hits(log).join(), secs: n / fps, x: B.x, z: B.z }; });
     out[name] = rows; const [a, b, c] = rows; if (new Set(rows.map((r) => r.hits)).size > 1 || !a.hits || max(a.secs, b.secs, c.secs) - min(a.secs, b.secs, c.secs) > 0.12 || max(hypot(a.x - c.x, a.z - c.z), hypot(b.x - c.x, b.z - c.z)) > 0.12) bad.push(name);
   }
@@ -184,17 +185,28 @@ bkStory('has-room-on-every-coast', 'On eight coasts his wall and its arch stand 
   return ok(maps.every((m) => m.posts > 60 && m.holes === 4 && m.lane > 0.2 && m.weed === 8 && abs(m.arch) < 0.08 && m.tris < 30000), say({ maps }));
 });
 
-bkStory('light-to-draw', 'He, his leaves and all the weed are three draws: 45,000 triangles or fewer in a fight, 15,000 from far off; his body has nothing in it that is not a number.', () => {
+bkStory('light-to-draw', 'He, his leaves and all the weed are three draws (what stands over his figure of eight is one more, while he swims it): 45,000 triangles or fewer in a fight, 15,000 from far off; his body has nothing in it that is not a number.', () => {
   // counted: what each of his meshes draws of its index (near: `full`; from over --broodkeeper-detail away: `far`), times how many of it there are. The other Elites are 33,000 to 146,000
   const e = startBrood(null), M = e.brain.model, of = (set) => M.meshes.reduce((n, m) => n + (m.geometry.userData[set] / 3) * (m.geometry.isInstancedBufferGeometry ? m.geometry.instanceCount : 1), 0), near = of('full'), far = of('far'), bad = M.uniforms.uP.value.some((v) => !Number.isFinite(v.x + v.y + v.z));
   return ok(M.meshes.length === 3 && near > 20000 && near < 45000 && far < 15000 && !bad, { draws: M.meshes.length, near, far, bad });
 });
 
-bkStory('lash-comes-down-again-and-again', 'Lash: he throws himself head over tail and his tail cracks down three times (angry: five), each on a lane laid where you stood when that one began. Stand still and each hits you; step off each lane as it shows and none does; jump it and it passes under you. His tail is down on the ground as each lands, neither before nor after, and lies out to the end of its lane, thrown as far each time.', () => {
-  const S = SK().lash, run = (angry, how) => { const e = startBrood(null, { at: [0, 0.35], angry }), B = e.brain, log = record('damage_taken'); B.force = 'lash'; e.cool = 0; let tip = [], reach = [], on = [], n = 0; const x = B.px, z = B.pz, read = follower(e); step(1);
-    whole(e, () => { if (how === 'read') read(); else put(e, x, z, how === 'jump' && B.strikes?.some((L) => abs(B.t - L.at) < 0.1) ? 0.16 : 0); if (B.move !== 'lash') return; n = max(n, B.strikes.length); for (const L of B.strikes) if (B.t >= L.at - 1e-6 && tip[L.i] === undefined) { const T = B.model.nodes[22].p; tip[L.i] = T.y - B.home.y; on[L.i] = L.on; reach[L.i] = L.len - (T.x - B.home.x - L.x) * L.dx - (T.z - B.home.z - L.z) * L.dz; } }); return { hits: hits(log).length, n, tip, reach, on }; };
-  const calm = run(false), angry = run(true), read = run(true, 'read'), jump = run(false, 'jump');
-  return ok(calm.hits === S.times && calm.n === S.times && angry.n === S.angryTimes && angry.hits === S.angryTimes && !read.hits && !jump.hits && [...calm.tip, ...angry.tip].every((y) => y < 0.12) && [...calm.reach, ...angry.reach].every((d) => d < 0.16) && [calm, angry].every((q) => q.on.every((d) => abs(d - q.on[0]) < 0.01)), say({ calm, angry, read, jump }));
+bkStory('swims-an-eight-round-you', "Eight: he swims a figure of eight laid round you, all of it on his ground, and each loop in turn pulls tight, on the act's beat, half a beat after he has come out of it through the middle. Stand still, or be at the top of your highest jump, and it hits you each time it is yours; change loops at a new jelly's pace, setting off 0.4 s after one has pulled tight, and nothing does. His body hits you too, in the air as well. For 2 beats and more between his tail and his snout the middle is free. Angry, he turns back half way round the second loop.", () => {
+  const S = SK().eight, { player, run } = G(), { gravity: fall, jumpHeight } = player.cfg, v = Math.sqrt(2 * fall * jumpHeight), out = { off: 0, free: 99, stray: 0 };
+  const go = (how, angry = false, at = [0, 0.35], wait = 0) => {
+    const e = startBrood(null, { at, angry }), B = e.brain, log = record('damage_taken'); step(wait); B.force = 'eight'; e.cool = 0; step(1); let x = B.px, z = B.pz, n = 0, clear = 0, back_ = 0, was = null; const F = B.figure, { w, gap, Q } = B.when, body = { x: 0, z: 0 }, fits = F.fits;
+    whole(e, () => {
+      if (B.move !== 'eight') return; const t = B.t + 1 / 60, k = max(0, Math.ceil((t - w - (how === 'walk' ? 0.4 : 0)) / gap)), side = k % 2 ? 1 : -1;
+      if (how === 'walk' && t > 0.35) { const X = F.x + F.ax * 0.17 * F.size * side, Z = F.z + F.az * 0.17 * F.size * side, d = hypot(X - x, Z - z), go_ = min(d, player.cfg.walkSpeed / 60); if (d > 1e-5) { x += (X - x) / d * go_; z += (Z - z) / d * go_; } } if (how === 'path') { x = B.x; z = B.z; if (k !== 1) { x = F.x + F.ax * 0.8; z = F.z + F.az * 0.8; } }
+      let up = 0; if (how === 'jump') { const s = t - (w + Math.round((t - w) / gap) * gap - v / fall); up = max(0, v * s - fall / 2 * s * s); } if (how === 'path') up = jumpHeight; put(e, x, z, up);
+      if (how === 'stay' && !angry) { const raw = PI * (1 + (B.t - w + 0.5 * Q) / gap), px = B.px, pz = B.pz; B.px = F.x; B.pz = F.z; if (B.t > w && B.brushed(F, raw, S)) { if (clear > 0.5) out.free = min(out.free, clear); clear = 0; } else if (B.t > w) clear += 1 / 60 / Q; B.px = px; B.pz = pz; for (let i = 5; i < 21; i++) { const q = B.model.nodes[i].p; if (B.t > 2 * Q) { let d = 9; for (let j = 0; j < 96; j++) { along(F, raw + 0.6 - j * 0.03, body); d = min(d, hypot(q.x - B.home.x - body.x, q.z - B.home.z - body.z)); } out.stray = max(out.stray, d); } } }
+      if (B.t > w && B.t < w + gap) { const u = (B.x - F.x) * F.az - (B.z - F.z) * F.ax; if (was !== null && u * was < 0) back_++; was = u; }
+      if (hits(log).length > n) { n = hits(log).length; if (how === 'stay') { const b = run.elites.beat % 1; out.off = max(out.off, min(b, 1 - b) * Q); } }
+    }); return { hits: hits(log), fits, turns: back_, over: shownWarnings().floor.length + (B.eightFx.mesh.visible ? 1 : 0), w: w / Q };
+  };
+  out.stay = [0, 8, 17].map((q) => go('stay', false, [0, 0.35], q)); out.angry = go('stay', true); out.jump = go('jump'); out.path = go('path'); out.walk = [[0, 0.35], [0.35, 0.3], [-0.3, 0.45], [0.1, 0.5]].flatMap((at, i) => [false, true].map((angry) => go('walk', angry, at, i * 7)));
+  const e = startBrood('eight'), B = e.brain, log = record('damage_taken'); step(200, () => B.move === 'eight' && B.t > B.when.w - 0.1); const drawn = B.eightFx.mesh.visible; e.clearTele(); e.state = 'idle'; e.cool = 1e9; B.cancel(); step(1); const left = shownWarnings().floor.length + shownWarnings().volume.length + (B.eightFx.mesh.visible ? 1 : 0); step(200);
+  const twice = (r) => r.hits.join() === Array(S.times / 2).fill(S.dmg).join(); return ok([...out.stay, out.angry, out.jump].every(twice) && out.path.hits.length && out.walk.every((r) => r.fits && !r.hits.length && !r.over) && out.off < 1 / 60 && out.free > 2 && out.stray < 0.14 && drawn && !left && !hits(log).length && out.angry.turns !== out.stay[0].turns, say({ ...out, drawn, left }));
 });
 
 bkStory('angry-he-does-not-stop', 'Under 65% Health he bites twice, strikes from three places, swings out twice, and hardly rests; calm he does each once.', () => {
