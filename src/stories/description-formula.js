@@ -1,7 +1,10 @@
 // Stories: the description formula (docs/agents/descriptions.md). Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 // To check another kind of text (Attack upgrades, jelly cards...), push one more function onto DESCRIPTION_SOURCES.
 
+import { CONTENT } from '../content.js';
+import { parse } from '../kdl.js';
 import { TREASURES, EVOLUTIONS } from '../stats.js';
+import { ATTACK_WORDS, BUGS_PART, REACH, TIMED_WORDS, TREASURE_WORDS } from '../words.js';
 import { ok, story } from './kit.js';
 
 // [paraphrase, what the doc says instead]: one line for each wording the rules name
@@ -41,5 +44,62 @@ story('vocabulary/descriptions-follow-the-formula', {
     const texts = DESCRIPTION_SOURCES.flatMap((s) => s()), hits = formulaOffenders(texts);
     const caught = formulaOffenders([['sample', 'Every 6 s: a bath bomb stings nearby enemies for 2x damage (4 s cooldown).'], ['verbless', 'Every 8 s: a little jelly for 8 s. It has 35 Health.']]).length;   // the check itself bites
     return ok(texts.length > 100 && caught >= 5 && !hits.length, { texts: texts.length, caught, hits: hits.slice(0, 12) });
+  },
+});
+
+// what a card says when it leaves someone out (docs/agents/descriptions.md rule 8), for each kind in REACH (words.js) that does
+const LEAVES_OUT = {
+  bugs: { say: 'Not Elites or the Boss.', re: /\bNot (Shots from |[^.]+, )?Elites( or|,) the Boss\b/ },
+  'no-elites': { say: 'Not Elites.', re: /\bNot Elites\./ },
+  'no-boss': { say: 'Not the Boss." or "Elites too.', re: /\bNot the Boss\.|\bElites too\./ },
+};
+const kindOf = (word) => Object.keys(REACH).find((k) => REACH[k].includes(word));
+// one level's effect words, those in { blocks } too, as [word, who it reaches]; a stat or while that raises pierce is the pierce word's
+const reachOf = (nodes) => nodes.flatMap((n) => {
+  const word = n.args.includes('pierce') ? 'pierce' : n.name;
+  return [[word, n.props.elites === true ? 'all' : n.props.elites === false ? 'bugs' : kindOf(word)], ...reachOf(n.children)];
+});
+// what a card gets wrong about who it reaches: `nodes` is that level's words as the .kdl has them
+export function reachOffenders(where, text, nodes) {
+  const words = reachOf(nodes).filter(([, kind]) => kind !== 'none'), of = (kind) => words.filter(([, k]) => k === kind).map(([w]) => w), out = [];
+  for (const [kind, { say, re }] of Object.entries(LEAVES_OUT)) {
+    if (of(kind).length && !re.test(text)) out.push(`${where}: lacks "${say}" (${of(kind).join(', ')})`);
+    if (!of(kind).length && re.test(text)) out.push(`${where}: says "${text.match(re)[0]}", but no word on it leaves them out (${words.map(([w]) => w).join(', ') || 'none reaches an enemy'})`);
+  }
+  if (!of('all').length) return out;
+  const both = /\benem(y|ies)\b|\bElites and the Boss\b/.test(text);
+  if (words.length > of('all').length) { if (!both) out.push(`${where}: some of it reaches Elites and the Boss (${of('all').join(', ')}): say what hits "enemies"`); return out; }
+  const rest = of('all').reduce((t, w) => (BUGS_PART[w] ? t.replace(BUGS_PART[w], '') : t), text), bug = rest.match(/\bbugs?\b/i);
+  if (bug && !/\bElites and the Boss too\b/.test(text)) out.push(`${where}: says "${bug[0]}", but ${of('all').join(', ')} reaches Elites and the Boss (say "enemies")`);
+  return out;
+}
+
+story('vocabulary/cards-say-who-they-reach', {
+  about: 'Every Treasure effect word says whether it reaches Elites and the Boss (REACH in words.js), and every live Treasure, level and evolution text agrees: "enemies" where it reaches all of them, "Not Elites or the Boss." (or "Not Elites.", "Not the Boss.") where it leaves some out.',
+  setup() {},
+  play() {
+    const listed = Object.values(REACH).flat(), all = Object.keys({ ...TREASURE_WORDS, ...TIMED_WORDS, ...ATTACK_WORDS });
+    const problems = [
+      ...all.filter((w) => !listed.includes(w)).map((w) => `${w}: not in REACH (words.js): who does it reach?`),
+      ...listed.filter((w, i) => !all.includes(w) || listed.indexOf(w) !== i).map((w) => `${w}: in REACH, but no such word, or twice`),
+    ];
+    const card = (src) => { const [n] = parse(`t "x" {\n${src}\n}`, 'story.kdl'); return n.children; };
+    const live = [['treasure', CONTENT.nodes.treasures], ['evolution', CONTENT.nodes.evolutions]].flatMap(([kind, nodes]) => nodes.filter((n) => !n.props.retired).flatMap((n) => {
+      const levels = n.children.filter((c) => c.name === 'level');
+      return [[`${kind} ${n.args[0]}`, n.props.text, n.children.filter((c) => c.name !== 'level')], ...levels.map((L) => [`${kind} ${n.args[0]} level ${L.args[0]}`, L.props.text, L.children])];
+    }));
+    const hits = live.flatMap((c) => reachOffenders(...c));
+    // the check itself: each wrong card is caught, each right variant is let by
+    const wrong = [
+      ['Hits bugs within 9 cm.', 'every 5 { ring 0.09; }'], ['Hits enemies and shoves enemies. Not Elites or the Boss.', 'every 5 { ring 0.09; }'], ['On a kill: a burst hits bugs.', 'burst-on-kill 0.08'],
+      ['Drops a brick. Not Elites or the Boss.', 'every 4 { brick; }'], ['Hits kill bugs under 15% Health.', 'execute'], ['Attacks pierce 1 more bug.', 'while "rooted" "pierce" 1'],
+      ['A ring hits bugs. Marks bugs. Not Elites or the Boss.', 'mark-on-hit 3\nevery 5 { ring 0.09; }'], ['+10% Crit chance. Not the Boss.', 'crit'],
+    ], right = [
+      ['Hits enemies within 9 cm and shoves bugs.', 'every 5 { ring 0.09; }'], ['Hits bugs within 9 cm. Not Elites or the Boss.', 'every 5 { ring 0.09 elites=#false; }'], ['Blasts bugs. Not Elites.', 'every 4 { brick; }'],
+      ['Poisoned bugs lose 1%. Elites too.', 'percent-dot "poisoned"'], ['Stuns the bug for 0.8 s. Elites and the Boss too, for 0.1 s.', 'pin-on-crit 0.8'],
+      ['Marks bugs. A ring hits enemies. Not flying bugs, Elites or the Boss.', 'mark-on-hit 3\nevery 5 { ring 0.09; }'], ['+10% Crit chance.', 'crit'],
+    ], count = (cards) => cards.filter(([t, src]) => reachOffenders('sample', t, card(src)).length).length;
+    const caught = count(wrong), let_ = right.length - count(right);
+    return ok(live.length > 150 && !problems.length && !hits.length && caught === wrong.length && let_ === right.length, { cards: live.length, problems, hits, caught: `${caught}/${wrong.length}`, let: `${let_}/${right.length}` });
   },
 });

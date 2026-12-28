@@ -52,7 +52,9 @@ The text states what the code does: never change a number to fit a sentence, and
 8. **Who it leaves out comes last, as its own short sentence.** `Not Elites or the Boss.` · `Not the Boss.` · `Elites too.`
    An effect that hits bugs, Elites and the Boss says `enemies` (GLOSSARY) and needs no sentence.
    When it hits all of them but only shoves, throws up or Stuns bugs, say both: `hits enemies within 26 cm for 3.6x Attack damage and shoves bugs`.
+   A Stun reaches them too, but for 0.1 s: `Stuns the bug for 0.8 s. Elites and the Boss too, for 0.1 s.` An effect that hits enemies and Stuns them needs no such sentence.
    Where it names them, it is always `Elites and the Boss`: never "Bosses", "the boss" or "everything".
+   Who a word reaches is in `REACH` (`src/words.js`); the story `vocabulary/cards-say-who-they-reach` fails when a Treasure or evolution says otherwise.
 9. **One spelling per unit.** `s`, `cm`, `m`; `2x`, `3x` for multipliers (never "double", "twice", "half", "three times", "seconds").
    Comparisons read `2x as far`, `50% wider`, `20% slower`. A changed rule names the old value: `Dodge can reach 80%, not 60%`; one that another Treasure can change too reads as a difference: `1 more card`.
    An amount over time reads `a second`. Chances read `1 in N`, except the Crit chance stat, which is `+5% Crit chance`.
@@ -62,7 +64,7 @@ The text states what the code does: never change a number to fit a sentence, and
     - Slowing reads `N% slower`. A bug that can't move is `Stunned`, `Frozen` or `Trapped`, whichever the code applies: not "held", "pinned" or "stuck".
     - Statuses as verbs or adjectives: `Burns` / `Burning`, `Chills` / `Chilled`, `Stuns` / `Stunned`, `Poisons` / `Poisoned`, `Frozen`, `Trapped`, `Marks` / `Marked`, `Signalled`, `Bleed`.
     - XP comes as `XP droplets`, never "gems" or "drips".
-    - `You can't be hurt for 1 s.` · `You take 25% more damage.` · `You take 1 less damage a hit.`
+    - `You can't be hurt for 1 s.` (hits and damage over time alike) · `You take 25% more damage.` · `You take 1 less damage a hit.`
     - Each jelly type's attack has one noun: bubble (Normal), Fire shot, Lightning shot and its arcs, Ice shard, Poison blob and its burst, Gust, Glitter bomb and its splash, Signal, lash and its sting (Tentacle). `attack` covers them all in a Treasure.
     - Capitalise stats and statuses: Health, max Health, Health regen, Shield, Attack damage, Fire rate, Move speed, Jump height, Range, Attack size, Attacks, Dodge, Luck, Crit, Crit chance, Level, XP, Treasure, Elite, Boss, Stun, Burn, Chill, Frozen, Poison, Bleed, Mark, Trap, Signal, Gust, Blast, Shot, Warning.
 11. **Cut filler.** No flavour lead-ins ("Glass cannon:", "Slippery:"), no "this run" (everything lasts the run), no "from everything", "nonstop", "continuously", and no inner limits that rarely matter ("up to 5 times a second").

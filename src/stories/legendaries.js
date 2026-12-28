@@ -42,9 +42,9 @@ story('types/boss-gives-legendary-then-upgrade', {
       run.metamorph();
       return { picks, ended, reveals, evolved: [...run.evolved], upgrades: [...run.upgrades], phase: run.phase };
     };
-    // the whole pool, for Normal with a Shield bar (Pot Lid needs one)
+    // the whole pool, for Normal with a Shield bar (Pot Lid needs one) and a Treasure with a cooldown (Pocket Watch needs one)
     fresh({ types: 'normal' });
-    G().run.stats.shield = 5;
+    G().run.stats.shield = 5; G().run.owned.add('rubberDuck');
     const pool = legendaryPool(), want = [...OLD_LEGENDARIES, ...EVOLUTION_IDS()];
     const whole = want.length >= 16 && pool.size === want.length && want.every((id) => pool.has(id));
     // a Fire run: one Legendary pick, then the upgrade pick
@@ -144,6 +144,27 @@ story('treasures/overkill', {
   },
 });
 
+story('combos/magnifying-glass-counts-as-hits', {
+  about: 'The Magnifying Glass\'s beam hits, as Glow Stick and Fairy Lights do: the bonuses only hits get (Rolling Pin above 90% Health, Reading Glasses within 14 cm) count for it, and what a beam that kills has left over goes on with Newton\'s Cradle.',
+  setup() { setupFight(); },
+  play() {
+    const first = (...ids) => {   // Health the beam's first burn takes off a bug 9 cm off
+      setupFight({ bubbles: false, lash: false }); give('magnifier', ...ids);
+      const e = tinyAt(0, -0.09, 1000), log = record('damage_taken');
+      step(60, () => dmgBy(log, 'beam').length > 0);
+      return 1000 - e.hp;
+    };
+    const plain = first(), pin = first('rollingPin') / plain, glasses = first('readingGlasses') / plain;
+    const passes = (...ids) => {
+      setupFight({ bubbles: false, lash: false }); give('magnifier', ...ids);
+      const a = tinyAt(0, -0.09, 0.1), log = record('damage_taken'); tinyAt(0, -0.19, 1000);
+      step(60, () => a.dead); step(10);
+      return dmgBy(log, 'cradle').length;
+    };
+    const with_ = passes('newtonsCradle'), without = passes();
+    return ok(plain > 1 && Math.abs(pin - 1.5) < 1e-6 && Math.abs(glasses - 1.3) < 1e-6 && with_ === 1 && without === 0, { plain, pin, glasses, with_, without });
+  },
+});
 story('treasures/overkill-three-passes', {
   about: 'overkill stops after 3 passes from one original hit: a row of five 1-Health bugs 10 cm apart, hit once for plenty, loses the first four (the hit and 3 passes) and the fifth stays.',
   setup() { setupFight({ bubbles: false, lash: false }); step(2); },   // a frame first: Enemies.now is the last run's clock until it updates

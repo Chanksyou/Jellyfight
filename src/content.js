@@ -194,8 +194,9 @@ export function compileTreasures(nodes, file = 'content/treasures.kdl') {
       needs: n.props.needs ?? null,   // offered only once you own this treasure (an element's upgrades: its base)
       needsStat: needsStat(n.props['needs-stat'], where, id),   // offered only once that stat is above 0 (shield treasures: you have a Shield bar)
       needsCrit: !!n.props['needs-crit'],       // offered only once you own a Crit source (Laser Pointer)
+      needsCooldown: !!n.props['needs-cooldown'],   // offered only once a Treasure you own has a cooldown to shorten (Pocket Watch; run.js hasStat)
       lowHealth: !!n.props['low-health'],   // low-health=#true: works off low Health or spends it, so not offered once Pot Lid holds you at 1 of 1 (always full)
-      notWith: n.props['not-with'] ?? null,   // not-with="id": never offered while you own that treasure
+      notWith: String(n.props['not-with'] ?? '').split(/\s+/).filter(Boolean),   // not-with="id id": never offered while you own one of those treasures
       needsNextAct: !!n.props['needs-next-act'],   // needs-next-act=#true: only pays in a later act, so never offered in a run's last one
       heals: n.props.heals === 'regen' ? 'regen' : !!n.props.heals,   // heals=#true: only gives back Health, so not offered once health-to-shield (Pot Lid) is owned; heals="regen": through Health regen, so not once no-regen has it at 0 either
       retired: !!n.props.retired,     // retired=#true: never offered with jelly types on (a tentacle Treasure that becomes a Tentacle Attack upgrade)
@@ -206,7 +207,7 @@ export function compileTreasures(nodes, file = 'content/treasures.kdl') {
     });
   }
   for (const t of out) if (t.needs && !seen.has(t.needs)) throw new Error(`${file}: "${t.id}" needs="${t.needs}", but there is no treasure called that`);
-  for (const t of out) if (t.notWith && !seen.has(t.notWith)) throw new Error(`${file}: "${t.id}" not-with="${t.notWith}", but there is no treasure called that`);
+  for (const t of out) for (const id of t.notWith) if (!seen.has(id)) throw new Error(`${file}: "${t.id}" not-with="${id}", but there is no treasure called that`);
   return out;
 }
 
@@ -550,6 +551,10 @@ export function compileMods(ids, evolved = [], upgrades = [], jelly = null, pres
   }
   return m;
 }
+
+// Every wait in `m` that cooldown-scale (Pocket Watch) shortens, in s: a word whose time is read times `cooldownScale` adds it here
+export const cooldownWaits = (m) => [...m.timed.map((T) => T.every), ...m.onHurt.filter((H) => !H.oncePerAct).map((H) => H.cooldown), ...m.squeaks.map((Q) => Q.cooldown),
+  ...[m.mouse, m.reflect, m.landHeal, m.spotlight, m.bounty, m.wanted, m.decoy].map((x) => x?.every), m.wallSpring?.cooldown, m.wake?.cooldown].filter((s) => s > 0);
 
 // Notes which treasure (or evolution) each timer it adds belongs to, so the HUD can show that
 // treasure's countdown (Run.cooldowns) and the pause menu its growth (treasure-bag.js): what it adds
