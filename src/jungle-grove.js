@@ -73,7 +73,6 @@ function forest(random) {
     }
     q.restore();
   });
-  random = rng(53);   // (its own, so the land after it stays as it was)
   layer(3, (q, wrap) => {
     for (let pass = 0; pass < 2; pass++) for (let i = 0; i < 90; i++) {
       const y = R(-20, H + 20), a = R(0, TAU), long = R(90, 230), bend = R(-0.9, 0.9), tone = pass ? 0.72 : 0.45, leaves = Array.from({ length: 33 }, () => [R(-1.2, 1.2), R(13, 30), R(-0.12, 0.22)]);
@@ -177,8 +176,8 @@ export function buildGrove(root, uniforms, land, random) {
         #include <logdepthbuf_fragment>
         bool thin = vWay.z > 9.0; float y = vWay.x, off = vWay.z < 0.0 ? -1.0 - vWay.z : thin ? vWay.z - 10.0 : vWay.z, high = vAt.y - (${foot.toFixed(3)}), alpha = 1.0;
         vec3 air = airAt(high), c;
-        if (off > 6.5) {         // the roof of leaves: two layers, and between them the night's mist, paler where the moon comes through (canopy(): the same gaps that light the ground)
-          vec2 p = vAt.xz; float near = texture2D(uForest, p / vec2(18.0, 4.5)).a, back = texture2D(uForest, p.yx / vec2(13.0, 3.25) + 0.37).a;
+        if (off > 6.5) {         // the roof of leaves: two layers, askew so where the picture mirrors never lies along the land's middle, and between them the night's mist, paler where the moon comes through (canopy(): the same gaps that light the ground)
+          vec2 p = vAt.xz; float near = texture2D(uForest, vec2(p.x * 0.8 + p.y * 0.6, p.y * 0.8 - p.x * 0.6 + 2.0) / vec2(18.0, 4.5)).a, back = texture2D(uForest, p.yx / vec2(13.0, 3.25) + 0.37).a;
           c = uHaze * 0.9 + uMist * 0.1 * canopy(p);
           c = mix(c, air * (0.7 + 0.5 * back), smoothstep(0.15, 0.4, back));
           c = mix(c, mix(uMossA, uMossB, near) * vec3(0.8, 1.05, 1.1) * uNight * (0.15 + 0.5 * near) + air * 0.4, smoothstep(0.15, 0.4, near));
