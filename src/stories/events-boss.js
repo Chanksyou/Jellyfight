@@ -225,7 +225,7 @@ story('boss/vacuum-lanternfly-shield', {
 });
 
 story('boss/a-stun-is-a-mini-stun', {
-  about: 'A stun or pin from lightning, the Static Balloon or pin-on-crit holds a boss for only 0.1 s (--boss-stun), whatever its length: its own clock stops for that long, then runs again. For 0.35 s from the end of it (--boss-stun-gap) no stun or pin holds it; after that one does. No IMMUNE pop-up.',
+  about: 'A stun or pin from lightning, the Static Balloon or pin-on-crit holds a boss for only 0.1 s (--boss-stun), whatever its length: its own clock stops for that long, then runs again. For 0.35 s from the end of it (--boss-stun-gap) no stun or pin holds it; one that lands in that rest holds it as the rest ends, once, and one that lands with the first stun adds nothing. No IMMUNE pop-up.',
   setup() { fresh({ bubbles: false, lash: false }); G().run.startBossIntro(); },
   play() {
     const { run, enemies } = G();
@@ -239,14 +239,17 @@ story('boss/a-stun-is-a-mini-stun', {
     const held = entry.stunT <= 0.1 + 1e-9 && entry.stunT > 0.09 && enemies.timeScale(B) === 0;
     const t0 = B.t;
     step(24);   // 0.4 s: 6 frames held, then resting
-    bus.emit('status_applied', { targetId: entry.id, status: 'stun', duration: 1 });
+    const ran = B.t - t0, slack = ran > 0.25 && ran < 0.35;
+    for (let i = 0; i < 2; i++) bus.emit('status_applied', { targetId: entry.id, status: 'stun', duration: 1 });
     const rested = enemies.timeScale(B) === 1;
-    step(6);
-    const ran = B.t - t0, slack = ran > 0.35 && ran < 0.45, free = enemies.timeScale(B) === 1;
+    step(4);    // 0.47 s: the rest is over, and the stun that waited holds it
+    const waited = enemies.timeScale(B) === 0;
+    step(32);   // past that stun and its rest: nothing else waited
+    const free = enemies.timeScale(B) === 1 && !(entry.stunRest > 0);
     bus.emit('status_applied', { targetId: entry.id, status: 'pin', duration: 1 });
     const again = enemies.timeScale(B) === 0;
     step(8);
-    return ok(held && slack && rested && free && again && enemies.timeScale(B) === 1 && !shown.includes('IMMUNE'), { stun: entry.stunT, held, ran, rested, free, again, shown });
+    return ok(held && slack && rested && waited && free && again && enemies.timeScale(B) === 1 && !shown.includes('IMMUNE'), { stun: entry.stunT, held, ran, rested, waited, free, again, shown });
   },
 });
 
