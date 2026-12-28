@@ -1,0 +1,56 @@
+---
+name: task-sound-music
+description: Playbook for Jelly Run sound effects, music and voices, covering what they should sound like, how they are chosen and when the owner must hear them. Use for any request about audio.
+---
+
+# Playbook: sound and music
+
+## Read first
+- `docs/agents/sound.md`: how recordings get into the game, budgets and licences.
+- `docs/agents/where-things-live.md`: search it for "music", "track" and the sound's source. Music is `TRACKS` in `src/song-track.js`.
+- `docs/taste/shared.md`, `docs/taste/refused.md`.
+
+## You can't hear it
+Say so. Report what you measured (length, loudness, peak, share above 400 Hz) and what still needs the owner's ear. Never write that a sound "feels" good.
+
+## What the owner requires
+
+**Effects**
+1. Real recordings with weight: "more realistic and just "better"" (Dec 22). Synthesized sound is the fallback, not the goal.
+2. Never harsh or piercing, above all when many play at once: "too high pitched and annoying to hear it right now especially when there are so many" (Oct 28). Judge it with a full crowd.
+3. Effects sit under the music. The owner has asked for them to come down three times (Oct 30, Dec 18, Dec 22). Add impact with body and timing, not volume.
+4. A rare moment, such as a Treasure, gets a sound that stands out, and it may grow more urgent.
+5. An Elite's or Boss's sounds come from its own body and material. The jelly is wet, soft and round; enemies are dry and hard. They never share a recording.
+6. Any pop, crackle, warble or skip is a bug. Test the loudest moment with a full crowd.
+
+**Music**
+7. "a little bit more energetic without being too clashing with with all the stuff that's going on in the game", with an "exploratory ambience, slightly ethereal vibe" (Nov 30). The act beds in the game now are the reference.
+8. Each act has its own track, clearly from one family.
+9. Every Boss has its own fight music from the day it ships.
+10. The Encore plays only its own recording. Attacks tied to music land on the beat and change only by whole beats.
+11. Other work never changes the music as a side effect.
+
+**Voices**
+12. Each new-world act opens with the approved singer: wordless, ancient, a little more ominous act by act.
+
+## Choosing
+Offer two or three clearly different takes next to today's sound, numbered, with one recommended, so the answer can be one word.
+**Waits for the owner's ear:** voices, songs, and any sound heard all the time (the jelly's basic attack, XP, menus).
+**May merge on green with clips sent the same day** *[our reading]*: the effects of a new Elite or Boss.
+
+## Scorecard
+| # | Judged on | Evidence |
+|---|---|---|
+| 1 | The owner heard what must be heard first | The owner's pick, quoted |
+| 2 | Not piercing in a crowd | A render with ten sources; its energy at 2 to 6 kHz against today's |
+| 3 | Under the music | `sound/effects-sit-a-fifth-quieter-than-the-music`, and measured loudness |
+| 4 | It carries on a phone speaker | Share above 400 Hz on `sounds.html`. The owner's ear outranks this number |
+| 5 | No pops or skips | A render of the loudest moment |
+| 6 | Licence recorded, raw files not committed | `assets/audio/credits.json` |
+| 7 | It lands on its moment | The cue log against the hit's frame |
+
+## Review
+A fresh agent repeats the measurements and checks that nothing in the pull request claims to have been heard.
+
+## Done
+`node tests/check.mjs` and the `sound/` stories pass, and the clips are linked for the owner.

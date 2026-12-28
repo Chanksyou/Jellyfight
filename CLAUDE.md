@@ -1,11 +1,16 @@
 # Jelly Run: how to change this game
 
+@AGENTS.md
+
 A jellyfish roguelike in a real-scale 3D apartment. Three.js, plain ES modules, no build step.
 Players are on phones (iPhone 13+ in Safari, Pixel 8+ in Chrome) as much as desktops.
 
 The game is meant to be changed by short requests to agents that have never seen it. That
 works because every kind of change has **one home**, things are described in **plain-text
 content** with a small **vocabulary**, and **stories** prove behaviour. Keep it that way.
+
+**Start at [AGENTS.md](AGENTS.md):** it sends each kind of task to its playbook (what the owner
+requires, what the result is judged on, how it's reviewed). This file holds the rules every task shares.
 
 Descriptions (Treasures, Attack upgrades, evolutions, jelly types, cards, tips) follow [Writing descriptions](docs/agents/descriptions.md): trigger, effect, cost, in the GLOSSARY's words.
 
@@ -26,16 +31,16 @@ when the owner requests it.
 
 ## Working with Claude Code, Antigravity and Codex
 
-These are the shared project instructions for every agent; `AGENTS.md` directs
-Antigravity and Codex here. Keep project rules in this file so the agents follow
-the same workflow. Shared skills live in `.claude/skills/`; each one an agent other
+These are the shared project instructions for every agent, from any company; `AGENTS.md` is the
+front door that directs them here. Keep project rules in this file so the agents follow
+the same workflow; the owner's taste lives in the playbooks and `docs/taste/`. Shared skills live in `.claude/skills/`; each one an agent other
 than Claude should find also gets a short entry in `.agents/skills/` pointing at it.
 
 1. Check `git status` and the current branch before editing. Preserve unfinished
    work. For a new task, fetch origin and create a descriptive feature branch from
    the latest `origin/main` on a clean checkout. For a handoff, continue the named
    branch instead of starting over. **The branch prefix says who wrote it:**
-   `claude/` for Claude Code, `ag/` for Antigravity, `codex/` for Codex.
+   `claude/` for Claude Code, `ag/` for Antigravity, `codex/` for Codex; any other tool uses its own name.
 2. Use one agent to implement and another to review code changes (Cross-review
    below says which pull requests need it). If both edit concurrently,
    use separate worktrees and branches. Never switch branches or edit the same
@@ -46,7 +51,8 @@ than Claude should find also gets a short entry in `.agents/skills/` pointing at
    request template (`.github/pull_request_template.md`) holds that hand-off.
 4. Push the feature branch and open a pull request. **The owner's standing approval:**
    merge a pull request the owner asked for once the required `Game checks` pass (and
-   the Review gate too, once it is required); no further yes is needed. A local push
+   the Review gate too, once it is required); no further yes is needed, except for what
+   [waits for the owner](docs/taste/shared.md#what-merges-and-what-waits). A local push
    to `main` still needs the owner's word. Merging into `main` deploys the game to Cloudflare.
 5. For a release containing code changes, run the full story suite on the final
    integration before deployment. A local push to `main` requires a clean,
@@ -149,21 +155,22 @@ stages `src/stage1.js` to `src/stage4.js`.
    sphere on a surface, a whole one in mid-air: `blastHits(centre, r, player.position, cfg)`), a
    **Shot** (aimed in 3D at the jelly, in the air or on the ground: `fx.orb(colour)` + `fx.orbTick`
    each frame + `fx.free`), or a lane or cone with a real height. A **Warning** is a floor shape (a
-   `TeleMaterial`: circle / wedge / strip) in the source's colour, filling to the moment of the hit.
+   `TeleMaterial`: circle / wedge / strip) in the source's colour, a thin outline with a nearly clear inside, filling to the moment of the hit.
    Warnings are drawn flat (`docs/adr/0004-warnings-are-flat.md`): still make the volume of the space
    the attack will fill (`fx.volume(colour, kind, pos, r)`, a `VolumeMaterial`; a new kind is one
    entry in vfx.js's `VOLUME`), set its `progress` with the floor shape's and remove them together,
    but it is hidden (`--warning-volume-show: 0`). A hit landing is `fx.impact`. Don't add plain grey or brown attacks.
 4. **Look values go in `content/look.css`**, not literals in code. Read them with
    `LOOK.num(name, fallback)` / `LOOK.color(...)` / `LOOK.list(...)`.
-5. **Don't quietly re-balance.** If a change could make the game harder or easier, offer to
-   run the balance bot (**ask the owner first, never run it unasked**; it takes about 15 minutes) before and after (`node tests/balance.mjs 5 --styles=ranged --act-only`: an autopilot plays whole nights
+5. **Don't quietly re-balance.** If a change could make the game harder or easier, say so in one line and offer, at most
+   once per plan, to run the balance bot (**ask the owner first, never run it unasked**; it takes about 15 minutes) before and after (`node tests/balance.mjs 5 --styles=ranged --act-only`: an autopilot plays whole nights
    and reports how long it lasted, its level and kills, and which sources took its Health),
    say what moved with matching seeds and settings (see [Balance tools](docs/agents/balance-tools.md); `tests/balance-baseline.txt` is historical),
    and name the one value to change. Don't tweak content
    numbers to make a test pass.
 6. **Look at it.** `index.html?story=<name>` opens a story live (phone or desktop);
    `index.html?stories` lists them. Screenshots of real play beat reasoning about shaders.
+   Look before the owner does, beside the best approved work of its kind, and show a clip of real play for anything that moves.
 7. **Phones first.** Phones start on graphics `medium` (bloom and baked corner shadows; the player can pick Low, with no bloom, or High, the same with smoother edges), only the chosen tier's shaders are built at startup (`prepareGraphics` in `src/main.js`; switching tier rebuilds behind the menu),
    and the frame governor trades sharpness for smoothness (`src/pacing.js`). Never add or remove a light during play (a new light count rebuilds
    every shader and stalls a phone); a new lamp is a `userData.lamp` point light that `src/light-slots.js` shares. Keep draw
@@ -196,7 +203,8 @@ The other agent reviews any pull request that changes code (`src/`, `worker/`, `
 merges; docs, notes, `look.css` numbers and number-only content tunes merge on green Game
 checks alone. The "Review gate" check labels the pull request `review:claude` or
 `review:antigravity` from its branch prefix and passes once it carries `reviewed`. The
-reviewer follows [cross-review](.claude/skills/cross-review/SKILL.md) and never pushes to
+reviewer follows [cross-review](.claude/skills/cross-review/SKILL.md), scores the result against its
+playbook's scorecard, and never pushes to
 the author's branch. A Claude author whose pull request has no review 2 hours after its
 label asks the coordinator for a fresh thread that didn't write the code to stand in.
 The gate's tiers are `tools/review-gate.mjs` (tested by `tests/review-gate.test.mjs`). It is
