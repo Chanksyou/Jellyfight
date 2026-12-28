@@ -806,7 +806,7 @@ export class Gadgets {
       // it charges while you swim flat out and fades while you don't: from `min` m still to `radius` after `grow` s
       const k = this.auraCharge = A.grow ? Math.min(1, Math.max(0, (this.auraCharge || 0) + (ctx.moving ? dt : -dt) / A.grow)) : 1;
       const r = (A.min ?? A.radius) + (A.radius - (A.min ?? A.radius)) * k;
-      const floor = E.floorBelow(feet, feet.y, 3, 0.01);
+      const floor = E.groundUnder(feet) ?? feet.y;
       follow(this.aura, this.world, feet, r, floor);   // on the ground under you, in a jump too: fainter the higher you are, for it reaches no further than r
       const u = this.aura.material.uniforms, quiet = this.looks.quiet;
       u.uCharge.value = k; u.uOpacity.value = LOOK.num('treasure-aura-glow', 0.55) * (0.6 + 0.4 * k) * Math.max(0.3, 1 - Math.max(0, feet.y - floor) / r);

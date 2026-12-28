@@ -287,8 +287,8 @@ export class HouseGadgets {
     if (P) { P.t -= dt; if (P.t <= 0 || P.e.dead) this.spot = null; }
     this.cone.visible = this.spotPool.visible = !!this.spot;
     if (this.spot) {
-      const e = this.spot.e, c = E.center(e, _a), floor = E.floorBelow(c, e.proxy ? c.y - (e.r || 0.05) : e.pos.y, 3, 0);   // (under a flying bug too)
-      const top = this.ball.position, h = Math.max(0.01, top.y - floor), wide = Math.max(0.012, (e.r || 0.03) * 1.2);
+      const e = this.spot.e, c = E.center(e, _a), low = e.proxy ? c.y - (e.r || 0.05) : e.pos.y, floor = E.floorBelow(c, low, 3, 0);   // (the light ends at the bug, its spot lies on the floor under it)
+      const top = this.ball.position, h = Math.max(0.01, top.y - low), wide = Math.max(0.012, (e.r || 0.03) * 1.2);
       this.cone.position.copy(top);
       this.cone.quaternion.setFromUnitVectors(UP, _b.set(top.x - c.x, h, top.z - c.z).normalize());
       this.cone.scale.set(wide, _b.set(top.x - c.x, h, top.z - c.z).length(), wide);

@@ -185,7 +185,7 @@ const SPARE = 0.06;   // m wider than it is: how far it goes before it's laid ag
 // Keep a glow pool of radius r under `at`, on the ground there (y: its height). The laid mesh stays put and the round glow moves over it (uAt), so nearly every frame costs nothing
 export function follow(mesh, world, at, r, y) {
   const c = mesh.position, u = mesh.material.uniforms, wide = mesh.scale.x, far = Math.hypot(at.x - c.x, at.z - c.z), on = poolAt(mesh, at.x, at.z);
-  if (far + r > wide || wide > r + 3 * SPARE || ((far > 0.02 || Math.abs(y - c.y) > 0.01) && (on === null || Math.abs(on - y) > 0.01))) { c.set(at.x, y, at.z); drape(mesh, world, r + SPARE); }
+  if (far + r > wide || wide > r + 3 * SPARE || ((far > 0.02 || Math.abs(y - mesh.userData.floor) > 0.01) && (on === null || Math.abs(on - y) > 0.01))) { c.set(at.x, mesh.userData.floor = y, at.z); drape(mesh, world, r + SPARE); }
   u.uGrow.value = r / mesh.scale.x; u.uAt.value.set(at.x - c.x, at.z - c.z).divideScalar(mesh.scale.x);
 }
 
