@@ -7,7 +7,8 @@
 //   bite     you are close ahead of it: its head goes back, its mouth opens, and it is on you
 //   leap     onto you, from column to column. It crouches and its back legs shake; the column it comes down on stays broken a while
 //   butt     three quick nods, then down a lane at you. A column that stands taller than the rest stops it, and it is Stunned
-//   sneeze   its head tips back and its throat fills; a wedge of hot brine, and the salt lies there and burns
+//   brine    it slams the rock, and columns stand up out of it round you. It draws in a breath, and another, and sprays brine over its whole ground, far over any jump: only the white
+//            strips behind the columns are spared. The one you hid behind breaks, and it is off to another side for the next. Hurt, it breathes at each from two sides
 //   tail     you are behind it. The tail is dragged round to one side first, then low through a half circle: jump it
 //   hold     every hit you land it keeps, and each lights a spine (`keep`), from its tail to its neck. When its crest is full it digs in and gives every one of them back, out of the
 //            rock you stood on to deal it, the oldest first; those from one spot come up as one, wide. That reaches as far as you do. Then it has nothing left: your moment, and hits
@@ -22,16 +23,16 @@
 import * as THREE from 'three';
 import { HoldfastModel, REST, SIZE, smooth, wrap } from './holdfast-model.js';
 import { CHEST, HIPS, SEG, SPINES } from './holdfast-sculpt.js';
-import { Stone } from './holdfast-stone.js';
+import { Brine, Stone } from './holdfast-stone.js';
+import { onBeat } from './on-beat.js';
 import { Life } from './holdfast-life.js';
 import { flow } from './saltwright.js';
 import { swing } from './saltwright-model.js';
-import { TeleMaterial, arcHits, blastHits, coneHits, hostile, laneHits } from './vfx.js';
+import { TeleMaterial, arcHits, blastHits, coneHits, hostile, laneHits, safeSpot } from './vfx.js';
 import { bus, PLAYER } from './events.js';
 import { LOOK } from './look.js';
 import { juice } from './juice.js';
 import { IS_TOUCH } from './touch.js';
-import { ground, groundMaterial } from './ground-look.js';
 
 const TAU = Math.PI * 2, { sin, cos, hypot, atan2, abs, PI, max, min, exp, floor, sqrt, random, round } = Math, clamp = THREE.MathUtils.clamp, mix = THREE.MathUtils.lerp;
 export const STAND = { ...REST, ahead: 0, aside: 0, look: 1, eye: 1, breath: 0 }, CH = Object.keys(STAND).filter((q) => !['x', 'z', 'yaw', 'over', 's'].includes(q));      // ahead, aside: its body off its feet; look: how much its head follows you; eye: 1 one side of its head to you, 0 its face; breath: how hard it breathes
@@ -58,71 +59,29 @@ const TICK = 1e-7;
 // how long it is in the air, to come down d m off: fly= s, and longer from further than a jelly's stride or two
 const flight = (S, d) => S.fly * clamp(d / 0.8, 1, 1.6);
 
-// what it has sneezed, as it lies there: a crust of salt, thick by its nose and in scattered plates at the far end, with fine salt between them. It is cracked in places, and
-// what is still hot in it glows out of the deepest cracks, along its edge and crackles; as that cools they dim. extra: how hot it still is. (Its wedge is coneHits': `half` rad to each side of +z)
-const crust = (half) => () => groundMaterial({
-  level: DROP, ragged: 0.03, reach: 'min(1.0 - length(p), p.y * WAY.x - abs(p.x) * WAY.y)',
-  pars: `const vec2 WAY = vec2(${sin(half).toFixed(4)}, ${cos(half).toFixed(4)});`,
-  uniforms: { uSalt: { value: new THREE.Color(LOOK.color('holdfast-crust', '#aca6ad')) }, uUnder: { value: new THREE.Color(LOOK.color('holdfast-crust-under', '#241a24')) }, uCrust: { value: new THREE.Vector2(...LOOK.nums('holdfast-crust-look', [0.9, 1.0])) } },
-  look: /* glsl */`
-    uniform vec3 uSalt, uUnder; uniform vec2 uCrust;
-    // plates: how far to the nearest crack, and which plate this is
-    vec3 plate(vec2 x) {
-      vec2 n = floor(x), f = fract(x), g, to = vec2(0.0), at = vec2(0.0); float near = 8.0;
-      for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 c = vec2(float(i), float(j)), o = c + 0.12 + 0.76 * vec2(hash(n + c), hash(n + c + 17.0)) - f; float d = dot(o, o); if (d < near) { near = d; to = o; at = n + c; } }
-      float edge = 8.0; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 c = vec2(float(i), float(j)), o = c + 0.12 + 0.76 * vec2(hash(n + c), hash(n + c + 17.0)) - f, d = o - to; if (dot(d, d) > 1e-4) edge = min(edge, dot(0.5 * (to + o), normalize(d))); }
-      return vec3(edge, at);
-    }
-    const mat2 TURN = mat2(0.8, 0.6, -0.6, 0.8);      // (each finer layer turned, or its squares show)
-    float grain(vec2 q) { q = TURN * q; float g = 0.4 * noise(q * 55.0); q = TURN * q; g += 0.35 * noise(q * 130.0); return g + 0.25 * noise(TURN * q * 290.0); }
-    float heap(vec2 q) { return 0.65 * noise(q * 16.0) + 0.35 * noise(TURN * q * 37.0); }
-    vec4 look(vec2 p, vec2 q, float into, float heat, float t) {
-      q = p + mod(floor(vSeed), 7.0);   // (its grain is so fine that a phone's floats run out with the shell's own, bigger seed)
-      float out_ = length(p), wide = noise(q * 4.3) * 0.65 + noise(q * 11.0) * 0.35;
-      vec2 bent = q * 17.0 + 1.5 * vec2(noise(q * 7.0), noise(q * 7.0 + 31.0)) + 0.25 * vec2(noise(q * 27.0), noise(q * 27.0 + 31.0));
-      vec3 c = plate(bent); float own = hash(c.yz), thick = 1.05 - 0.95 * out_ + 0.9 * (wide - 0.5) + 0.3 * (own - 0.5) - 0.45 * (1.0 - smoothstep(0.0, 0.09, into));      // (thinner and thinner the further out, and to its sides)
-      float g = grain(q), crusted = smoothstep(0.34, 0.5, thick + 0.35 * (g - 0.5) + 0.3 * (noise(TURN * q * 34.0) - 0.5)), split = smoothstep(0.3, 0.6, noise(q * 5.0 + 9.0));      // (some of its cracks run right through, some never opened)
-      float gap = (0.025 + 0.11 * noise(q * 13.0)) * split, crack = split * (1.0 - smoothstep(gap * 0.6, gap + 0.03, c.x + 0.05 * (g - 0.5)));
-      // light from one side over its lumps, its grains and its lifted rims
-      vec2 to = vec2(0.012, 0.008); float lump = heap(q) - heap(q + to);
-      float lit = 0.56 + 2.6 * lump + 1.3 * (g - grain(q + vec2(0.0028, 0.0019))) + 0.35 * (g - 0.5) + 0.22 * (own - 0.5) + 0.25 * (1.0 - smoothstep(0.04, 0.16, c.x)) * (1.0 - crack) * split;
-      vec3 salt = uSalt * clamp(lit, 0.1, 1.25); float dust = smoothstep(0.5, 0.74, g * 0.75 + wide * 0.45 + 0.2 * (1.0 - out_));
-      vec3 col = mix(mix(uUnder, uSalt * (0.35 + 0.8 * g), dust), mix(salt, uUnder, crack * 0.9), crusted); float al = mix(0.35 + 0.55 * dust, 0.97, crusted);
-      // what is hot: deep in some of its cracks and up through the salt round them, each part with a flicker of its own; single grains; and grains along the torn edge, which is where it stops burning
-      float beat = 0.6 + 0.4 * noise(q * 7.0 + vec2(t * 1.9, -t * 1.3)), pop = step(0.95, hash(floor(q * 34.0) + floor(t * 7.0 + 5.0 * own))), deep = smoothstep(0.32, 0.72, noise(q * 3.1 + 4.0) + 0.25 * (1.0 - out_));
-      float seam = crusted * split * (1.0 - smoothstep(gap * 0.15, gap * 0.75 + 0.01, c.x)) * deep * beat, halo = crusted * exp(-c.x * 7.0) * deep * split * 0.34 * beat * (0.5 + g), rim = (1.0 - smoothstep(0.0, 0.03, into)) * mix(0.5, 1.0, smoothstep(0.42, 0.62, g)), ember = (1.0 - crusted) * smoothstep(0.76, 0.86, noise(q * 105.0)) * beat;
-      float hot = heat * uCrust.x * (seam + halo + 0.8 * ember + rim * (0.6 + 0.4 * beat)) + pop * heat * 0.8 * (seam + ember);
-      col = mix(col, vTint * uCrust.y, min(1.0, hot * 1.2)) + vec3(0.9, 0.5, 0.2) * smoothstep(0.55, 1.1, seam * heat + pop * seam) * 0.8;
-      return vec4(col, min(1.0, al + hot) * smoothstep(0.0, 0.006, into));
-    }`,
-});
-
 export class Holdfast {
   // spec.jungle: the coast (coast.js elites())
   constructor(spec) {
     this.jungle = spec.jungle; const { land, rocks } = this.jungle; this.home = new THREE.Vector3(...spec.at); this.face = spec.face ?? 0; this.stair = land.tops[spec.top] ?? land.tops.find((t) => t.make === 'columns'); this.tall = rocks?.tall ?? [];
     this.ground = (x, z) => { let y = land.at(x, z); for (const q of this.tall) { const a = abs(x - q.x), b = abs(z - q.z); if (a < HEX * 0.866 && b + a * 0.577 < HEX && q.y > y) y = q.y; } return y; };
-    this.model = new HoldfastModel(this.jungle, this.home, this.ground); this.stone = new Stone(this.jungle, this.model.holder); this.edges = this.findEdges();
+    this.model = new HoldfastModel(this.jungle, this.home, this.ground); this.stone = new Stone(this.jungle, this.model.holder); this.spray = new Brine(this.jungle, this.model.holder); this.cover = []; this.strips = []; this.edges = this.findEdges();
     this.pose = { ...STAND }; this.base = { ...STAND }; this.off = { ...STAND }; this.offV = { ...STAND }; this.rate = { ...STAND };
-    this.kept = Array.from({ length: 40 }, () => ({ x: 0, z: 0, n: 0 })); this.salts = [{ t: 9 }, { t: 9 }, { t: 9 }]; this.run = { on: false };
+    this.kept = Array.from({ length: 40 }, () => ({ x: 0, z: 0, n: 0 })); this.run = { on: false };
     this.below = 0.03;                                                     // (it is low: hit where its chest is)
-    const ph = IS_TOUCH ? '-phone' : ''; this.camera = { distance: LOOK.num('holdfast-camera-distance' + ph, 0.72), pitch: LOOK.num('holdfast-camera-tilt' + ph, 0.6), ahead: LOOK.num('holdfast-camera-ahead' + ph, 0.2), rises: true };      // rises: a column behind you is looked over, before the view comes any closer for it
+    const ph = IS_TOUCH ? '-phone' : ''; this.views = ['', '-over'].map((q) => ({ distance: LOOK.num('holdfast-camera-distance' + q + ph, 0.72), pitch: LOOK.num('holdfast-camera-tilt' + q + ph, 0.6), ahead: LOOK.num('holdfast-camera-ahead' + ph, 0.2), rises: true }));      // rises: a column behind you is looked over, before the view comes any closer for it
     this.life = new Life(this); this.reset();
   }
   reset() {
     Object.assign(this.base, STAND); for (const q of CH) this.rate[q] = this.off[q] = this.offV[q] = 0; for (const q of SPRINGS) Object.assign(this[q] ||= {}, { x: 0, v: 0 }); this.x = this.z = this.ox = this.oz = this.vx = this.vz = 0; this.yaw = this.face; this.spin = this.turning = this.gx = this.gz = this.gaining = 0;
     this.met = this.healed = false; this.sick = 1; this.wet = 0.5; this.line = -1; this.rage = this.heat = this.hope = 0; this.old = 1; this.peel = -1; this.clock = 0; this.force = null; this.did = null; this.last = {}; this.turnAt = 0; this.round_ = 1; this.pace = this.flipAt = this.gone = 0; this.side = 1; this.sideAt = 0; this.blinkAt = 2; this.gaze = 0; this.smoke = 1; this.ouch = this.hurtAt = this.keptAt = -9;
-    this.full = 0; this.keeping = true; this.paid = 0; this.hopY = this.hopTilt = this.over = this.s = 0; this.away = false; this.owed = this.skip = this.pop = 0; this.steps = 0; this.marks = []; this.aim = null; this.run.on = false; for (const s of this.salts) { s.t = 9; this.sweep(s); }
+    this.full = 0; this.keeping = true; this.paid = 0; this.hopY = this.hopTilt = this.over = this.s = 0; this.away = false; this.owed = this.skip = this.pop = 0; this.steps = 0; this.marks = []; this.aim = null; this.run.on = false; this.uncover();
     this.px = this.pz = undefined; this.stone.clear(); this.model.lit.fill(0); this.show = 0; this.life.reset(); this.play('alone', ALONE.secs, ALONE.keys); this.t = 1; this.cut = false; for (const q of CH) this.base[q] = ALONE.keys[q] ? flow(ALONE.keys[q], this.t) : STAND[q];
     this.model.stands({ ...REST, ...this.base, x: 0, z: 0, yaw: this.yaw, over: 0, s: 0 }); this.tell(); this.model.reset();
   }
-  clearPrints() { for (const s of this.salts) { s.t = 9; this.sweep(s); } this.stone.clear(); }
-  dispose() { for (const s of this.salts) this.sweep(s); this.stone.dispose(); this.model.dispose(); }
+  clearPrints() { this.uncover(); this.stone.clear(); }
+  dispose() { this.stone.dispose(); this.spray.dispose(); this.model.dispose(); }
+  get camera() { return this.views[this.move === 'brine' ? 1 : 0]; }      // (it looks down over the columns it puts up, to where they are dry)
   meet(owner, e) { this.owner = owner; this.e = e; }
-  get crusts() { const half = this.e.def.skills.sneeze.half, G = this.crusts_ ||= ground(this.owner.scene, 'holdfast salt', crust(half)); G.geo = this.wedge(half); return G; }      // (laid only as wide as it is)
-  sweep(s) { if (s.w) this.crusts.lift(s.w); s.w = null; }
-  warm(at) { if (this.warmed) { this.crusts.lift(this.warmed); this.warmed = null; } if (at) this.warmed = this.crusts.lay(at, 0.01); }
-
   play(move, secs, keys = NONE) { this.cut = true; this.move = move; this.t = 0; this.secs = secs; this.keys = keys; this.fade = 0.14; this.tailing = null; }
   stand() { this.play('stand', 9e9); this.turnAt = min(this.turnAt, this.clock + 0.15); }
   get hidden() { return this.away; }      // over the edge: nothing reaches it (elites.js `immune`)
@@ -190,11 +149,11 @@ export class Holdfast {
       if (this.t > this.secs) { this.keeping = true; this.stand(); }
       if (this.move === 'stand') this.stalk(dt, you);
     }
-    if (!this.hopY) this.hopTilt *= exp(-22 * dt); this.runs(dt); this.backs(dt); this.burns(dt, S.sneeze); this.idles(dt); this.going(dt, yaw0); this.stone.update(); this.draw(dt, you);
+    if (!this.hopY) this.hopTilt *= exp(-22 * dt); this.runs(dt); this.backs(dt); this.idles(dt); this.going(dt, yaw0); this.stone.update(); this.draw(dt, you);
   }
   // turned round at the rim, its back would hang out over the drop (or lie up on the step behind it): it walks forward till all of it is on the rock
   backs(dt) {
-    if (this.run.on || this.over || this.away || this.hopY || !(BACKS.has(this.move) || (this.move === 'butt' || this.move === 'sneeze') && this.t < this.w * this.e.def.skills[this.move].lock)) return; const s = sin(this.yaw), c = cos(this.yaw), y = this.home.y, off = (d) => abs(this.ground(this.home.x + this.x - s * d, this.home.z + this.z - c * d) - y) > 0.07;
+    if (this.run.on || this.over || this.away || this.hopY || !(BACKS.has(this.move) || this.move === 'butt' && this.t < this.w * this.e.def.skills[this.move].lock)) return; const s = sin(this.yaw), c = cos(this.yaw), y = this.home.y, off = (d) => abs(this.ground(this.home.x + this.x - s * d, this.home.z + this.z - c * d) - y) > 0.07;
     if (off(TRUNK + 0.03) || off(TRUNK * 0.6)) { const v = 0.7 * dt; if (this.clear(this.x + s * v * 2, this.z + c * v * 2)) { this.x += s * v; this.z += c * v; } }
   }
   // how fast it goes, and gathers way
@@ -242,7 +201,7 @@ export class Holdfast {
     const f = this.force, S = this.e.def.skills; this.force = null; let name = f; const off = abs(wrap(atan2(this.px - this.x, this.pz - this.z) - this.yaw)), behind = off > 1.75 && this.far < S.tail.radius + 0.05;
     if (!name) {
       const full = this.full >= this.need(S.hold), beyond = !this.reaches(S.leap); if ((full || beyond && this.full >= 3) && this.did !== 'hold') name = 'hold';
-      else { const can = this.can ||= []; can.length = 0; if (behind) can.push('tail'); if (this.under(S.bite)) can.push('bite'); if (this.far < S.sneeze.length * 0.68 && !behind) can.push('sneeze'); if (this.far > 0.3) can.push('butt'); if (this.far > 0.3 || behind) can.push('leap'); if (this.e.angry && this.edges.length > 1) can.push('climb'); let old = 1e9; for (const c of can) { const at = (this.last[c] ?? -5) - (c === 'tail' || c === 'bite' ? 6 : 0); if (c !== this.did && at < old) { old = at; name = c; } } name ||= this.did === 'leap' ? 'butt' : 'leap'; }
+      else { const can = this.can ||= []; can.length = 0; if (behind) can.push('tail'); if (this.under(S.bite)) can.push('bite'); if (this.far < 0.9 && !behind && this.clear(this.px, this.pz)) can.push('brine'); if (this.far > 0.3) can.push('butt'); if (this.far > 0.3 || behind) can.push('leap'); if (this.e.angry && this.edges.length > 1) can.push('climb'); let old = 1e9; for (const c of can) { const at = (this.last[c] ?? -5) - (c === 'tail' || c === 'bite' ? 6 : 0); if (c !== this.did && at < old) { old = at; name = c; } } name ||= this.did === 'leap' ? 'butt' : 'leap'; }
     }
     this.last[name] = this.clock; return this.did = name;
   }
@@ -271,7 +230,7 @@ export class Holdfast {
     if ((was === 'leap' || was === 'climb' || was === 'butt') && this.did !== 'bite' && this.under(S.bite) && !this.force) { this.force = 'bite'; e.cool = 0.05; }      // (still under its nose)
   }
   // you left its ground (its Warnings are gone with e.tele)
-  cancel() { this.marks = []; this.aim = null; this.daze = 0; this.heat = 0; for (const s of this.salts) { s.t = 9; this.sweep(s); } if (this.over || this.away) { this.over = 0; this.away = false; if (this.nearest(this.x, this.z, _a)) { this.x = _a.x; this.z = _a.z; } this.putDown(); } this.hopY = this.hopTilt = 0; this.stand(); }
+  cancel() { this.marks = []; this.aim = null; this.daze = 0; this.heat = 0; this.uncover(); if (this.over || this.away) { this.over = 0; this.away = false; if (this.nearest(this.x, this.z, _a)) { this.x = _a.x; this.z = _a.z; } this.putDown(); } this.hopY = this.hopTilt = 0; this.stand(); }
 
   // ---- the attacks' pieces
   get color() { return this.hue ||= hostile('holdfast'); }
@@ -348,29 +307,75 @@ export class Holdfast {
     this.braking = max(0, 1 - (t - this.ends) / 0.2); return this.over_(S, 'butt', t, this.ends);
   }
 
-  // Sneeze: its head tips back and back, its throat fills; and out. Then what came down lies there, and burns
-  sneezeStart(S) {
-    const w = this.w = this.first(S), T = w + this.settles(S); this.play('sneeze', T, { eye: [[0, 0]], look: [[0, 1], [w * 0.6, 0.6]], hp: [[0, 0], [w * 0.5, 0.65], [w * 0.62, 0.55], [w - 0.07, 1], [w + 0.03, -0.42, 'in'], [w + 0.2, -0.3], [T, 0]], neck: [[0, 0], [w * 0.5, 0.45], [w - 0.07, 0.75], [w + 0.03, -0.45, 'in'], [T, 0]], puff: [[0, 0], [w * 0.5, 0.5], [w * 0.62, 0.42], [w - 0.05, 1.1], [w + 0.04, 0, 'in']], lids: [[0, 1], [w * 0.4, 0.6], [w - 0.1, 0.05], [w + 0.15, 0.05], [w + 0.3, 1]], jaw: [[0, 0], [w * 0.5, 0.12], [w - 0.05, 0.35], [w + 0.02, 1, 'in'], [w + 0.2, 0.7], [T, 0]], crouch: [[0, 0], [w * 0.6, 0.2], [w - 0.05, -0.2], [w + 0.04, 0.75, 'in'], [T, 0]], ahead: [[0, 0], [w - 0.06, -0.04], [w + 0.03, 0.045, 'in'], [T, 0]], arch: [[0, 0], [w * 0.5, 0.3], [w - 0.05, -0.8], [w + 0.05, 0.9, 'in'], [T, 0]], crest: [[0, 0.75], [w - 0.05, 1.15], [w + 0.06, 0.3, 'in'], [T, 0.75]], tail: [[0, 0], [w, 0.4], [w + 0.08, -0.5, 'out'], [T, 0]], lift: [[0, 0], [w, 0.03], [w + 0.05, 0.08, 'out'], [T, 0]], shake: [[w * 0.55, 0], [w - 0.05, 0.4], [w + 0.05, 0]], grip: [[0, 0.2], [w - 0.1, 1], [T, 0]] }); this.sound('holdfast-gathers', 0.8); this.aim = null;
+  // Brine: it slams the rock and columns stand up round you; then breath after breath over all of its ground, each from another side, white strips behind what still stands (docs/adr/0003)
+  brineStart(S) {
+    const B = onBeat(this.owner), Q = B.Q, stamp = B.first(S.stamp * Q), angry = this.e.angry, n = angry ? S.angryTimes : S.times, H = this.breaths = []; let h = stamp + S.warn * Q; for (let i = 0; i < n; i++) { H.push({ at: h, holds: angry }); if (angry) H.push({ at: h += S.again * Q, holds: false }); h += S.every * Q; }      // (holds: the column you are behind stands this one)
+    H.forEach((b, i) => { b.from = i ? H[i - 1].at + S.blows : stamp; }); const T = H.at(-1).at + S.blows + S.settle, K = { eye: [[0, 0]], look: [[0, 1]], crouch: [[0, 0], [stamp - 0.12, -0.45, 'out'], [stamp, 1, 'in'], [stamp + 0.25, 0.15]], arch: [[0, 0], [stamp - 0.1, -0.95, 'out'], [stamp, 0.9, 'in'], [stamp + 0.25, 0]], pitch: [[0, 0], [stamp - 0.1, 0.42, 'out'], [stamp, -0.06, 'in'], [stamp + 0.15, 0]], hp: [[0, 0], [stamp - 0.1, 0.6, 'out'], [stamp, -0.5, 'in'], [stamp + 0.25, 0]], neck: [[0, 0]], puff: [[0, 0]], jaw: [[0, 0]], ahead: [[0, 0], [stamp - 0.1, -0.03], [stamp, 0.03, 'in'], [stamp + 0.2, 0]], crest: [[0, 0.75], [stamp, 1.2, 'in'], [stamp + 0.3, 0.75]], hyaw: [[0, 0]], tail: [[0, 0], [stamp, 0.5, 'in']], shake: [[0, 0], [stamp, 0.6, 'in'], [stamp + 0.2, 0]], grip: [[0, 0.2], [stamp, 1, 'in'], [stamp + 0.2, 0.1]], lids: [[0, 1]] };
+    H.forEach(({ at: w }, i) => {      // two breaths in, on the beat, its head further back and its throat fuller with each; and out, from one side of you to the other
+      const e = w + S.blows, s = i % 2 ? -1 : 1, m = w - Q, o = w - Q * 1.5; K.puff.push([o, 0.1], [o + 0.17, 0.5, 'out'], [m, 0.42], [m + 0.2, 1.15, 'out'], [w - 0.03, 1.15], [w + 0.12, 0.6, 'in'], [e, 0]); K.hp.push([o, 0], [o + 0.17, 0.5, 'out'], [m, 0.4], [w - 0.07, 1], [w + 0.03, -0.34, 'in'], [e, -0.24], [e + 0.2, 0]); K.neck.push([o, 0], [o + 0.17, 0.4, 'out'], [m, 0.32], [w - 0.07, 0.78], [w + 0.03, -0.4, 'in'], [e, -0.3], [e + 0.2, 0]);
+      K.jaw.push([m, 0.1], [w - 0.05, 0.35], [w + 0.02, 1.15, 'in'], [e, 0.9], [e + 0.15, 0]); K.crouch.push([o, 0.1], [w - 0.07, -0.25], [w + 0.04, 0.75, 'in'], [e, 0.65], [e + 0.2, 0.1]); K.arch.push([o, 0], [w - 0.07, -0.9], [w + 0.05, 0.85, 'in'], [e, 0.6], [e + 0.2, 0]); K.ahead.push([o, 0], [w - 0.06, -0.05], [w + 0.03, 0.045, 'in'], [e, 0.03], [e + 0.2, 0]); K.crest.push([m, 0.8], [w - 0.05, 1.2], [w + 0.06, 0.4, 'in'], [e + 0.2, 0.75]);
+      K.hyaw.push([m, 0], [w - 0.05, -0.5 * s], [w + 0.02, -0.5 * s], [e, 0.5 * s], [e + 0.18, 0]); K.tail.push([m, 0.4 * s], [w + 0.08, -0.6 * s, 'out'], [e + 0.2, 0]); K.shake.push([m, 0], [w - 0.04, 0.5], [w + 0.05, 0.25], [e, 0.3], [e + 0.1, 0]); K.grip.push([o, 0.2], [w - 0.1, 1], [e, 1], [e + 0.1, 0.1]); K.lids.push([o, 1], [w - 0.1, 0.05], [e, 0.05], [e + 0.1, 1]);
+    });
+    this.uncover(); this.gap = null; this.play('brine', T, K); this.when = { stamp, Q }; this.breath = -1; this.sound('holdfast-crouch', 0.7);
   }
-  sneeze(S, you) {
-    const t = this.t + TICK, w = this.w, A = this.aim ||= {}; if (t < this.locks(S, w) || A.yaw === undefined) { A.yaw = you; this.turnTo(you, 14, this.dt); A.x = this.x + sin(you) * NOSE * 0.7; A.z = this.z + cos(you) * NOSE * 0.7; const n = S.length * Math.tan(S.half); this.marks[0] ||= this.warn('cone', A.x, A.z, this.wedge(S.half), this.tele('wedge', S.half), _a.set(S.length, 1, S.length), _c.set(n, n, S.length), you); this.place(this.marks[0], A.x, A.z, you); } else this.turnTo(A.yaw, 14, this.dt);
-    if (this.marks[0] && t < w) { this.fill(this.marks[0], t / w); const M = this.model; if (random() < this.dt * 30) this.owner.fx.glow.emit(_b.copy(M.nose).addScaledVector(M.noseWay, 0.03), _hot.copy(this.color), 0.012, 0.003, 0.2, 0.6 * t / w, _c.copy(M.noseWay).multiplyScalar(-0.15), 0); }
-    if (this.now(w)) {
-      this.drop(this.marks[0]); this.marks[0] = null; const c = this.spot(A.x, A.z, new THREE.Vector3()), dx = sin(A.yaw), dz = cos(A.yaw), O = this.owner; this.sound('holdfast-sneezes', 1); juice.feel('impact'); this.tip.v -= 5; this.quake(1, A.x + dx * 0.5, A.z + dz * 0.5);
-      if (this.level(c.y) && coneHits(c, _dir.set(dx, 0, dz), S.length, S.half, this.P, this.jelly)) this.struck(S.dmg, c, S.knock);
-      const n = this.model.nose, pale = LOOK.color('holdfast-salt', '#e6e2da'); for (let i = 0; i < 60; i++) { const a = A.yaw + (random() * 2 - 1) * S.half * 0.9, v = S.length * (0.9 + 3.6 * random()), hot = i % 3 === 0; _hot.set(hot ? this.color : pale); if (!hot) _hot.multiplyScalar(0.55); O.fx.glow.emit(n, _hot, 0.016 + 0.014 * random(), hot ? 0.02 : 0.10 + 0.05 * random(), 0.26 + 0.22 * random(), hot ? 0.9 : 0.34, _c.set(sin(a) * v, 0.02 + 0.10 * random(), cos(a) * v), 0.5); } O.fx.burst(n, LOOK.list('holdfast-brine', ['#e6e2da', '#ffb39a']), 18, 0.005, 1.2, c.y);
-      const s = this.salts.reduce((a, b) => (b.t > a.t ? b : a)); this.sweep(s); Object.assign(s, { t: 0, x: c.x, y: c.y, z: c.z, dx, dz, yaw: A.yaw, next: S.every, L: S.length, w: null });
+  brine(S, you) {
+    const t = this.t + TICK, { stamp, Q } = this.when, H = this.breaths, O = this.owner;
+    for (const c of this.cover) { const x = this.px - c.x, z = this.pz - c.z, d = hypot(x, z); if (d < S.wide / 2 + this.jelly.radius) O.pull = (this.out ||= new THREE.Vector3()).set(x, 0, z).multiplyScalar(0.7 / max(d, 0.01)); }      // (you can't stand in one)
+    if (t < stamp) { this.turnTo(you, 12, this.dt); return false; }
+    if (this.now(stamp)) { this.sound('holdfast-digs', 1); juice.feel('impact'); this.dug(1); this.chips(this.x, this.z, 10); this.quake(1.4); this.rise(S); }
+    const last = H[this.breath], next = H[this.breath + 1];
+    if (last && this.strips.length && t >= last.at + S.blows) {      // it has breathed out: what hid you goes
+      const at = this.strips.find((s) => this.behind(S, s)), far = (c) => hypot(c.x - this.px, c.z - this.pz), c = at?.c ?? this.cover.reduce((p, q) => (!p || far(q) < far(p) ? q : p), null); O.dropTele(this.e, this.strips.map((s) => s.m)); this.strips.length = 0;
+      if (!next) this.uncover(); else if (c && !last.holds) this.fells(c);
     }
-    return this.over_(S, 'sneeze', t, w);
+    if (next && t >= next.from) {      // the next side: its Warning and the strips are there before it is
+      this.breath++; const A = this.aim = this.side_(S, next, !last); if (!A) { this.uncover(); return true; }      // (nowhere on this rock to hide: called off)
+      if (hypot(A.x - this.x, A.z - this.z) > 0.05) this.dash(A.x, A.z, 1.25); const dx = sin(A.yaw), dz = cos(A.yaw), x = A.x + dx * NOSE * 0.7, z = A.z + dz * NOSE * 0.7; A.mx = x; A.mz = z; A.blown = A.caught = false;
+      this.marks[0] = this.warn('cone', x, z, this.wedge(S.half), this.tele('wide', S.half, 'wedge'), _a.set(S.reach, 1, S.reach), _c.set(S.reach, S.height, S.reach), A.yaw);
+      for (const c of this.cover) { const s = this.strip(S, c, x, z); this.strips.push(s); s.m = O.mark(this.e, O.stripGeo, this.dry(), this.spot(s.x, s.z, _w, 0.005), _a.set(S.wide, 1, S.shade), atan2(s.dx, s.dz)); s.m.material.progress = 1; }      // (full from the start: only the danger counts down)
+    }
+    const b = H[this.breath], A = this.aim, w = b.at, e = w + S.blows; if (this.run.on && this.run.t < this.run.secs * 0.6) this.turnTo(atan2(A.x - this.x, A.z - this.z), 16, this.dt, 13); else this.turnTo(A.yaw, 14, this.dt);
+    if (t < w) {
+      this.fill(this.marks[0], (t - b.from) / (w - b.from)); if (this.now(w - 1.5 * Q)) this.sound('holdfast-gathers', 0.8);
+      if (t > w - 1.5 * Q) for (let n = this.dt * 70; n > random(); n--) { const M = this.model, r = 0.1 + 0.12 * random(), u = random() * TAU; O.fx.glow.emit(_b.copy(M.nose).addScaledVector(M.noseWay, r).add(_c.set(sin(u) * r * 0.6, 0.05 * random(), cos(u) * r * 0.6)), _hot.copy(this.color), 0.009, 0.004, 0.22, 0.6, _c.copy(M.nose).sub(_b).multiplyScalar(4), 0); }      // (the air goes in at its nose)
+    }
+    if (t < e + 0.3) this.spray.blow(this.model.nose, A, S, smooth(w - 0.07, w + 0.02, t), smooth(e + 0.25, e - 0.03, t), this.cover, this.home);
+    if (t < w) return false;
+    if (!A.blown) { A.blown = true; this.drop(this.marks[0]); this.marks[0] = null; this.sound('holdfast-sprays', 1); juice.feel('impact-big'); this.tip.v -= 5; this.quake(1.4, A.mx + sin(A.yaw) * 0.5, A.mz + cos(A.yaw) * 0.5); }
+    if (t < e) {
+      const n = this.model.nose, pale = LOOK.list('holdfast-brine', ['#e6e2da', '#ffb39a']); for (let k = this.dt * 260; k > random(); k--) { const a = A.yaw + (random() * 2 - 1) * S.half * 0.95, v = 1.2 + 2.6 * random(), hot = random() < 0.35; _hot.set(hot ? this.color : pale[k & 1]); if (!hot) _hot.multiplyScalar(0.5); O.fx.glow.emit(n, _hot, 0.012 + 0.01 * random(), hot ? 0.014 : 0.05, 0.3 + 0.2 * random(), hot ? 0.9 : 0.3, _c.set(sin(a) * v, 0.1 + 1.1 * random(), cos(a) * v), 1.2); }
+      if (!A.caught && this.blown(S, A)) { A.caught = true; this.struck(S.dmg, this.spot(A.mx, A.mz, new THREE.Vector3()), S.knock); } return false;
+    }
+    return t >= this.secs;
   }
-  // the salt it has sneezed: hot, on the rock, for salt= s. It burns whatever of you is down in it
-  burns(dt, S) {
-    const O = this.owner; this.crusts.tick(dt); for (const s of this.salts) {
-      if (s.t > S.salt) { this.sweep(s); continue; } const was = s.t; s.t += dt; const left = clamp((S.salt - s.t) / 0.35, 0, 1);
-      const w = s.w ||= this.crusts.lay(_w.set(s.x, s.y, s.z), s.L, s.yaw), cool = s.t / S.salt; w.userData.color.copy(this.color); w.userData.extra = 1 - 0.55 * cool * cool; w.userData.opacity = left * min(1, s.t * 10);
-      for (let n = floor(s.t * 60) - floor(was * 60); n > 0; n--) { const d = s.L * sqrt(random()) * 0.98, a = s.yaw + (random() * 2 - 1) * S.half * 0.94, x = s.x + sin(a) * d, z = s.z + cos(a) * d; if (abs(this.jungle.land.at(x, z) - s.y) < DROP) O.fx.glow.emit(_b.set(x, this.jungle.land.at(x, z) + 0.006, z), n % 2 ? _hot.copy(this.color) : _hot.set('#ffd9c4'), 0.010, 0.003, 0.35, 0.55 * left, _c.set(0, 0.05 + 0.06 * random(), 0), -0.05); }
-      if (s.t < s.next || s.t > S.salt) continue; s.next += S.every; const P = this.P, r = this.jelly.radius, low = P.y - this.jungle.land.at(P.x, P.z) < 0.03; if (low && this.level(s.y) && coneHits(_w.set(s.x, s.y, s.z), _dir.set(s.dx, 0, s.dz), s.L - r, S.half, P, this.jelly)) { this.hit(S.burn, 'holdfast', _w.clone()); this.sound('holdfast-burns', 0.6, P); O.fx.impact(_b.copy(P).setY(P.y + 0.03), this.color, 0.02, 6); }
+  // three of them, round where you stand: none so near that it is under you, none behind which you are already
+  rise(S) { const a = atan2(this.x - this.px, this.z - this.pz); for (const u of [1.05, 2.5, -1.05]) for (const [q, d] of [[0, 0.27], [0.25, 0.27], [-0.25, 0.27], [0, 0.33], [0.5, 0.3], [-0.5, 0.3], [0, 0.22]]) if (this.raise(S, this.px + sin(a + u + q) * d, this.pz + cos(a + u + q) * d)) break; }
+  fits(S, x, z) { return !(hypot(x - this.px, z - this.pz) < S.wide / 2 + 0.07 || hypot(x - this.x, z - this.z) < 0.2 || this.cover.some((c) => hypot(x - c.x, z - c.z) < S.wide + 0.08) || this.gap && hypot(x - this.gap.x, z - this.gap.z) < 0.2 || !this.open(x, z, S.wide / 2)); }
+  raise(S, x, z) {
+    if (!this.fits(S, x, z)) return null; const p = this.spot(x, z, _w), c = { x, z, i: this.stone.stand(p.x, p.y, p.z, S.wide / 2, S.tall) }; this.cover.push(c); this.sound('holdfast-pays', 0.6, p); this.chips(x, z, 6, 0.6); this.ring(p, S.wide / 2, 6); return c;
+  }
+  fells(c) { this.gap = c; this.stone.fell(c.i); this.cover.splice(this.cover.indexOf(c), 1); this.sound('holdfast-lands', 0.7, this.spot(c.x, c.z, _w)); this.chips(c.x, c.z, 14, 0.9); this.quake(0.8, c.x, c.z); juice.shake(0.12); }
+  uncover() { for (const c of this.cover) this.stone.fell(c.i); this.cover.length = 0; this.strips.length = 0; this.spray.stop(); }      // (the strips' own meshes go with e.tele)
+  // what `c` keeps dry when it breathes from (x, z): from its middle back
+  strip(S, c, x, z) { const u = c.x - x, v = c.z - z, d = hypot(u, v) || 1; return { c, x: c.x + u / d * S.wide * 0.4, z: c.z + v / d * S.wide * 0.4, dx: u / d, dz: v / d }; }
+  dry() { if (!this.safe) { this.safe = safeSpot('strip'); this.safe.uniforms.uCut.value = DROP; } return this.safe; }
+  behind(S, s) { const u = this.px - s.x, v = this.pz - s.z, on = u * s.dx + v * s.dz; return on > 0 && on < S.shade && abs(u * s.dz - v * s.dx) < S.wide / 2; }
+  blown(S, A) { const u = this.px - A.mx, v = this.pz - A.mz, y = this.spot(A.mx, A.mz, _w).y; return hypot(u, v) < S.reach + this.jelly.radius && abs(wrap(atan2(u, v) - A.yaw)) < S.half && this.level(y) && this.P.y < y + S.height && !this.strips.some((s) => this.behind(S, s)); }
+  // where it breathes from next: some way round you, on the rock, with a strip you can walk to in time and none that you are in already. If there is no such place a column stands up for you
+  side_(S, b, first) {
+    const a = atan2(this.x - this.px, this.z - this.pz), s = this.side, most = min(0.6, 0.42 * (b.at - b.from - 0.35) - 0.06), spare = [];
+    for (const u of first ? [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6, 2.2, -2.2, 3.1] : [1.25 * s, -1.25 * s, 1.5 * s, -1.5 * s, s, -s, 1.8 * s, -1.8 * s, 2.2 * s, -2.2 * s, 0.7 * s, -0.7 * s, 0.35 * s, -0.35 * s, 0]) for (const d of [0.58, 0.48, 0.68, 0.8, 0.95]) {
+      const x = this.px + sin(a + u) * d, z = this.pz + cos(a + u) * d; if (!this.open(x, z) || !this.free(x, z)) continue; const yaw = a + u + PI, A = { x, z, yaw }; if (this.near_(S, A) < most) return A; spare.push(A);
     }
+    for (const A of spare) for (const q of [0.2, 0.25, 0.3, 0.36]) for (const w of [s, -s]) for (const f of [0.08, 0.14, 0, 0.22]) {
+      const X = this.px - sin(A.yaw) * f - cos(A.yaw) * q * w, Z = this.pz - cos(A.yaw) * f + sin(A.yaw) * q * w; if (!this.fits(S, X, Z)) continue; this.cover.push({ x: X, z: Z }); const near = this.near_(S, A); this.cover.pop(); if (near < most) { this.raise(S, X, Z); return A; }
+    } return null;
+  }
+  // can it get to (x, z) without going through a column, or you?
+  free(x, z) { for (let i = 1; i <= 5; i++) { const X = mix(this.x, x, i / 5), Z = mix(this.z, z, i / 5); if (hypot(X - this.px, Z - this.pz) < 0.2 || this.cover.some((c) => hypot(X - c.x, Z - c.z) < 0.2) || !this.clear(X, Z)) return false; } return true; }
+  // how far you are from the nearest strip there would be if it breathed from A (9: you are in one, or there is none)
+  near_(S, A) {
+    const x = A.x + sin(A.yaw) * NOSE * 0.7, z = A.z + cos(A.yaw) * NOSE * 0.7; let near = 9; for (const c of this.cover) { const q = this.strip(S, c, x, z); if (this.behind(S, q)) return 9; const u = this.px - q.x, v = this.pz - q.z, on = clamp(u * q.dx + v * q.dz, S.wide * 0.2 + 0.05, S.shade - 0.06), by = clamp(u * q.dz - v * q.dx, 0.04 - S.wide / 2, S.wide / 2 - 0.04), X = q.x + q.dx * on + q.dz * by, Z = q.z + q.dz * on - q.dx * by; if (this.clear(X, Z)) near = min(near, hypot(X - this.px, Z - this.pz)); } return near;
   }
 
   // Tail: dragged round to one side, held there, and through a half circle behind it, low. Its whole back goes with it
@@ -458,7 +463,7 @@ export class Holdfast {
   wash(S) { const E = this.B; this.drop(this.marks[0]); this.marks = []; this.daze = S.stun; this.over = 0; this.x = E.x - E.nx * INLAND; this.z = E.z - E.nz * INLAND; this.yaw = atan2(-E.nx, -E.nz); this.putDown(); this.tip.v += 12; this.lean.v += 10 * this.side; this.sound('holdfast-stopped', 0.8); juice.feel('impact-big'); const p = this.spot(E.x + E.nx * 0.03, E.z + E.nz * 0.03, _b, 0.03); p.y = E.y + 0.02; this.owner.fx.burst(p, LOOK.list('holdfast-spray', ['#dff1f4', '#a9d5de', '#ffffff']), 26, 0.007, 1, E.y); }
 
   // ---- beaten: it isn't broken, it's well
-  beaten() { this.marks = []; this.aim = null; this.daze = 0; for (const s of this.salts) { s.t = 9; this.sweep(s); } this.keeping = false; this.healed = true; this.show = 1; this.heat = 0; this.run.on = false; if (this.over || this.away) { this.over = 0; this.away = false; const E = this.B; this.x = E.x - E.nx * INLAND; this.z = E.z - E.nz * INLAND; this.putDown(); } this.hopTilt = 0; this.rage0 = this.rage; this.fell = this.hopY; this.play('heal', HEAL.secs, HEAL.keys); this.sound('holdfast-lets-go', 1);
+  beaten() { this.marks = []; this.aim = null; this.daze = 0; this.uncover(); this.keeping = false; this.healed = true; this.show = 1; this.heat = 0; this.run.on = false; if (this.over || this.away) { this.over = 0; this.away = false; const E = this.B; this.x = E.x - E.nx * INLAND; this.z = E.z - E.nz * INLAND; this.putDown(); } this.hopTilt = 0; this.rage0 = this.rage; this.fell = this.hopY; this.play('heal', HEAL.secs, HEAL.keys); this.sound('holdfast-lets-go', 1);
     for (let i = 0; i < SPINES; i += 2) { this.model.lit[i] = this.model.lit[i + 1] = 0; this.owner?.fx.glow.emit(this.crestAt(i, _b), _hot.set(LOOK.color('holdfast-rose', '#c44a4e')), 0.02, 0.006, 1.2 + random(), 0.7, _c.set((random() - 0.5) * 0.1, 0.18 + 0.15 * random(), (random() - 0.5) * 0.1), -0.05); } }
   // for the rest of the run (elites.js decor): it lives here (holdfast-life.js)
   after(dt, P, quiet) {

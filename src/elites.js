@@ -151,10 +151,10 @@
 //   wrackhound  the Wrackhound on the Paleshore's high ground with a mirror on it (wrackhound.js), a brain the same way: its
 //               reflection runs each lane before it does, and every third run it slips: the opening.
 //   gloamwing   the Gloamwing on the wider of the Sourmere's other two (gloamwing.js), a brain the same way: it circles you, then
-//               dives; it claps if you're close in front. A dive that misses leaves it on the ground: the opening.
+//               dives; close in front, it flies its star and you keep to its shade. A dive that misses leaves it on the ground: the opening.
 //   wickmother  the Wickmother on the last of the Sourmere's high grounds (wickmother.js), a brain the same way: it picks by
 //               where you are, and every third is its vigil.
-//   saltwright  the Saltwright on the Paleshore's high ground of dry plates (saltwright.js), a brain the same way: it jabs close, lifts
+//   saltwright  the Saltwright on the Paleshore's high ground of dry plates (saltwright.js), a brain the same way: it knocks a rhythm close, lifts
 //               the plate under you further off, and every third is its double strike (its hammer sticks: the opening).
 //   nightmantle the Nightmantle in the Morrowstrand's great dune (nightmantle.js), a brain the same way: it picks by where you are,
 //               and every third is its leap (a miss strands it: the opening). `brain.takes`: how much more a hit does just now.
@@ -198,6 +198,7 @@ import { buildHeadphones } from './headphones-model.js';
 import { BAKED_LAYOUT } from './layout-baked.js';
 import { movables } from './layout.js';
 import { markMoved } from './static-batch.js';
+import { caughtUp } from './on-beat.js';
 import { Solid } from './elite-solid.js';
 
 // every elite's attacks, in the order it takes them (e.attack is the index); the clock strikes the
@@ -207,14 +208,14 @@ export const ATTACKS = {
   soap: ['bubble-trap', 'bubble-ring'], clock: ['sweep', 'wreath', 'hour'], whipper: ['balloon', 'piping'],
   croc: ['volley', 'tail-slam', 'pounce'], bull: ['rush', 'spiral', 'minis'], coffer: ['accordion', 'tongue', 'jewels'],
   bowl: ['ring', 'hum'], pillow: ['spores', 'fairy'], headphones: ['shove', 'stereo'],
-  veilcrane: ['steps', 'reach', 'turn', 'leap'], lampback: ['slam', 'lob', 'tail', 'roll'], loomwalker: ['spear', 'snap', 'pluck', 'drop'],
-  shellwarden: ['reach', 'shell', 'cloak'],
-  broodkeeper: ['sip', 'whistle', 'drift', 'swing', 'curl', 'lash'],
-  barrowback: ['snap', 'heave', 'spit', 'lure'], wrackhound: ['forerun', 'bites', 'shake'], gloamwing: ['circle', 'dive', 'clap'], wickmother: ['wick', 'breath', 'toss', 'vigil'],
-  saltwright: ['jabs', 'lift', 'twice'],
+  veilcrane: ['steps', 'reach', 'turn', 'leap'], lampback: ['slam', 'row', 'tail', 'roll'], loomwalker: ['spear', 'snap', 'pluck', 'tune'],
+  shellwarden: ['reach', 'shell', 'rope'],
+  broodkeeper: ['sip', 'whistle', 'drift', 'swing', 'curl', 'eight'],
+  barrowback: ['snap', 'heave', 'spit', 'lure'], wrackhound: ['forerun', 'abreast', 'shake'], gloamwing: ['circle', 'dive', 'shade'], wickmother: ['wick', 'breath', 'squares', 'vigil'],
+  saltwright: ['answer', 'lift', 'twice'],
   // the Morrowstrand's
-  nightmantle: ['furrow', 'fold', 'breach', 'undertow', 'nightfall', 'lash', 'daybreak'],
-  holdfast: ['leap', 'bite', 'butt', 'sneeze', 'tail', 'hold', 'climb'],
+  nightmantle: ['furrow', 'fold', 'breach', 'undertow', 'nightfall', 'constellation', 'daybreak'],
+  holdfast: ['leap', 'bite', 'butt', 'brine', 'tail', 'hold', 'climb'],
 };
 
 const DOWN = new THREE.Vector3(0, -1, 0);
@@ -1659,7 +1660,7 @@ export class Elites {
   fill(x, z) {
     const S = this.solid; S.clear();
     for (const list of [this.list, this.decor]) for (const e of list) {
-      const b = e.brain; if (!b || b.hidden || list === this.list && e.done) continue;      // (a healed one is in both)
+      const b = e.brain; if (!b || b.hidden || b.soft || list === this.list && e.done) continue;      // (a healed one is in both; `soft`: nothing of it is solid just now, nor burns)
       const c = b.model.chest; if (Math.abs(c.x - x) > 1 || Math.abs(c.z - z) > 1) continue;
       S.cut(e); b.model.solid(S);
     }
@@ -1746,7 +1747,7 @@ export class Elites {
       // one that moves itself (the Veilcrane): only when it may attack, and which attack, is decided here
       if (e.brain) {
         e.cool -= dt * CONTENT.elites.pace.recover; e.stateT += dt;
-        e.brain.update(dt, P, cfg, awake, hit, knock, quiet);
+        e.brain.update(e.song && e.state === 'windup' ? caughtUp(e.song, this, dt) : dt, P, cfg, awake, hit, knock, quiet);
         if (awake || e.state !== 'idle') this.view = e.brain.camera;
         e.base.set(e.brain.home.x + e.brain.x, 0, e.brain.home.z + e.brain.z); e.base.y = e.brain.jungle.land.at(e.base.x, e.base.z);
         e.holder.position.copy(e.base); e.holder.rotation.y = e.brain.yaw;
@@ -1755,7 +1756,7 @@ export class Elites {
         if (e.state === 'idle' && awake && e.cool <= 0 && (e.def.sight === false || this.canSee(e, pc, cfg.radius))) {
           e.attack = e.next++ % ATTACKS[e.kind].length; e.state = 'windup'; e.stateT = 0;
           if (e.brain.pick) e.attack = ATTACKS[e.kind].indexOf(e.brain.pick());   // (one that picks its own, by where you are)
-          e.brain.begin(ATTACKS[e.kind][e.attack]);
+          this.asked = null; e.brain.begin(ATTACKS[e.kind][e.attack]); e.song = this.asked === null ? null : { beat: this.asked, t: 0 };   // (one that keeps the song's time: on-beat.js)
         }
         continue;
       }

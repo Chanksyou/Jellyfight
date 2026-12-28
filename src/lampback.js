@@ -5,24 +5,26 @@
 // light, and it takes the jelly for a thief: it is afraid, not angry, and always turns to face you (slowly).
 // What it does depends on where you are (`pick`), and every third time it rolls:
 //   slam  close in front: it backs up, rears high and crashes its whole front down, a wedge before it
-//   lob   further off: its tail picks a sick bud off its back and flicks it at you, one dome each, throws= in a row
+//   row   further off: it drums on the ground, and a row of sick buds comes up out of it, one every half beat, creeping after
+//         you: it can only bend so fast, so lead it round. Never twice in a row
 //   tail  behind it: its head snaps round, it winds its body the other way, and the tail cracks round low behind it.
 //         The one attack you jump
-//   roll  every third: it curls into a ball, rocks, and rolls down a lane; it can't stop, and ends on its side,
+//   roll  every third, and after a row if you're still far: it curls into a ball, rocks, and rolls down a lane; it can't stop, and ends on its side,
 //         legs kicking, for tip= s: your moment to hit it
 // Under angry= of its Health a bud on its back opens by itself and its Glimmers go to you. It panics: it turns twice
-// as fast, slams twice, throws angryThrows=, its roll comes back along the lane, and it gets up after angryTip= s.
+// as fast, slams twice, its row splits in two, its roll comes back along the lane, and it gets up after angryTip= s.
 // Beaten, it heals, and for the rest of the run lives on its high ground (src/lampback-life.js).
 //
 // Every move is a set of `keys` (channel: [[time, value, ease], …], times in s) read over STAND, blended in from
 // whatever it was doing; the legs step by themselves (`walk`), and the body rides on them (`draw`).
 import * as THREE from 'three';
 import { LampbackModel, REST, STANCE, BALL, smooth } from './lampback-model.js';
-import { TeleMaterial, hostile, laneHits, arcHits, blastHits, coneHits } from './vfx.js';
+import { TeleMaterial, hostile, laneHits, arcHits, blastHits, floorShapeHits, coneHits } from './vfx.js';
 import { LOOK } from './look.js';
 import { juice } from './juice.js';
 import { sfx } from './sfx.js';
 import { Life } from './lampback-life.js';
+import { onBeat } from './on-beat.js';
 
 const TAU = Math.PI * 2, { sin, cos, hypot, atan2, abs, PI, max, min, sign } = Math;
 const clamp = THREE.MathUtils.clamp, mix = THREE.MathUtils.lerp, wrap = (a) => atan2(sin(a), cos(a));
@@ -78,20 +80,20 @@ export class Lampback {
     this.model = new LampbackModel(this.jungle, this.home);
     this.pose = { ...STAND }; this.base = { ...STAND }; this.from = { ...STAND };
     this.feet = this.model.feet.map((f, i) => Object.assign(f, { i, t: 1, long: 1, x0: 0, z0: 0, x1: 0, z1: 0, high: 0, lands: null }));
-    this.shots = []; this.camera = null; this.below = 0.05;                             // (low enough to fight in the player's own view)
+    this.marks = []; this.camera = null; this.below = 0.05;                             // (low enough to fight in the player's own view)
     this.reset();
   }
   reset() {
     Object.assign(this.base, STAND); this.x = this.z = 0; this.yaw = this.face; this.speed = 0; this.turning = 0;
     this.met = this.healed = false; this.gaze = 0; this.voice = 9; this.sick = 0.85; this.line = -1; this.clock = 0; this.count = 0; this.force = null;
     this.spin = this.hop = this.jig = this.jigV = 0; this.owed = this.skip = 0; this.planted = 0; this.life = null;
-    this.lane = this.cone = this.half = this.aim = null; this.marks = []; this.glimmers = null;
+    this.did = null; this.lane = this.cone = this.half = this.aim = null; this.glimmers = null;
     this.clearPrints(); this.model.clearPlants(); this.play('alone', ALONE.secs, ALONE.keys); this.t = 1.6;
     for (const f of this.feet) { this.wants(f.i, _a); f.x = _a.x; f.z = _a.z; f.t = f.long = 1; f.up = 0; f.lands = null; }
     Object.assign(this.model.pose, this.base, { yaw: this.yaw }); this.model.t = 0; this.model.reset();
   }
-  // what's still out there: its buds in flight (their Warnings go with e.tele)
-  clearPrints() { for (const s of this.shots) this.owner?.fx.free(s.m); this.shots.length = 0; }
+  // what's still out there: its row's buds (their Warnings go with e.tele)
+  clearPrints() { for (const m of this.marks) if (m.bud) m.bud.on = m.bud.sick = false; this.marks = []; }
   dispose() { this.clearPrints(); this.model.dispose(); }
   // what fights it (elites.js) once, before it does anything
   meet(owner, e) { this.owner = owner; this.e = e; }
@@ -139,7 +141,7 @@ export class Lampback {
     this.far = hypot(dx, dz); this.near = this.far < 2;
     let free = true;
     this.speed = 0;
-    if (e.state === 'windup') { free = this.move === 'lob' || this.feetFree(S[this.move]); if (this[this.move](S[this.move])) this.rest(S); }
+    if (e.state === 'windup') { free = this.move === 'row' || this.feetFree(S[this.move]); if (this[this.move](S[this.move])) this.rest(S); }
     else if (!awake) this.alone(dt);
     else {
       if (!this.met) { this.met = true; this.play('startle', STARTLE.secs, STARTLE.keys); this.say('fear'); e.cool = max(e.cool, STARTLE.secs - 0.4); free = false; }
@@ -162,13 +164,10 @@ export class Lampback {
     this.walk(dt, free); this.draw(dt, toward);
     this.model.leaves.visible = this.model.lights.visible = awake || this.far < 3.6;   // (asleep across the map, nothing of them shows: 17,000 triangles)
   }
-  // which attack, by where you are (elites.js asks, then calls begin): every third a roll; behind it the tail; close in a slam; else a lob
+  // which attack, by where you are (elites.js asks, then calls begin): every third a roll; behind it the tail; close in a slam; else a row, and a roll if it has just made one
   pick() {
-    if (this.force) { const f = this.force; this.force = null; this.count++; return f; }
-    const S = this.e.def.skills, n = this.count++, a = wrap(atan2(this.px - this.x, this.pz - this.z) - this.yaw);
-    if (n % 3 === 2) return 'roll';
-    if (abs(a) > 1.9 && this.far < S.tail.radius + 0.08) return 'tail';
-    return this.far < S.slam.radius + 0.04 ? 'slam' : 'lob';
+    const S = this.e.def.skills, n = this.count++, a = wrap(atan2(this.px - this.x, this.pz - this.z) - this.yaw), f = this.force; this.force = null;
+    return this.did = f || (n % 3 === 2 ? 'roll' : abs(a) > 1.9 && this.far < S.tail.radius + 0.08 ? 'tail' : this.far < S.slam.radius + 0.04 ? 'slam' : this.did === 'row' ? 'roll' : 'row');
   }
   begin(name) { this.stage = 0; this.round = 0; this[name + 'Start'](this.e.def.skills[name]); }
   rest(S) {
@@ -179,7 +178,7 @@ export class Lampback {
     this.play('tip', e.cool, tipKeys(e.cool)); this.spin = wrap(this.spin);
     sfx.lampTip(); juice.feel('impact'); this.quake(this.x, this.z, 1.2); this.dust(this.x, this.z, 10, 0.005, 0.5);
   }
-  cancel() { this.clearPrints(); this.lane = this.cone = this.half = this.aim = null; this.marks = []; for (const f of this.feet) f.lands = null; this.hop = 0; this.play('stand', 9e9, {}); }   // you left its ground (its Warnings are gone with e.tele)
+  cancel() { this.clearPrints(); this.lane = this.cone = this.half = this.aim = null; for (const f of this.feet) f.lands = null; this.hop = 0; this.play('stand', 9e9, {}); }   // you left its ground (its Warnings are gone with e.tele)
 
   alone(dt) {
     const d = hypot(this.x, this.z);
@@ -196,7 +195,7 @@ export class Lampback {
     if (this.now(PANIC.cry)) { this.say('panic'); sfx.lampRattle(); this.quake(this.x, this.z, 1.2); juice.feel('impact'); }
     for (let i = 0; i < 6; i++) { const at = PANIC.cry + 0.1 + i * 0.16; if (this.now(at)) { const f = this.feet[i % 2]; this.wants(i % 2, _a); this.step(i % 2, _a.x + (Math.random() - 0.5) * 0.02, _a.z, 0.12, 0.02); f.lands = () => { if (this.near) sfx.lampStep(0.6); }; } }
   }
-  // Glimmers flying to the jelly, and buds in flight
+  // Glimmers flying to the jelly
   fly(dt) {
     const G = this.glimmers, M = this.model;
     if (G) {
@@ -209,15 +208,6 @@ export class Lampback {
         g.m.x = mix(_c.x, this.P.x, k) + cos(a) * orb; g.m.z = mix(_c.z, this.P.z, k) + sin(a) * orb; g.m.y = mix(_c.y, this.P.y + this.jelly.height * 0.6, k) + 0.06 * sin(PI * min(1, u)) + 0.015 * sin(a * 1.3);
       }
       if (!left || this.move !== 'panic' && this.t > 1.5) { for (const g of G) g.m.on = false; this.glimmers = null; }
-    }
-    for (let i = this.shots.length - 1; i >= 0; i--) {
-      const s = this.shots[i]; s.t += dt;
-      if (s.t < 0) { s.m.position.copy(this.model.tip); s.m.scale.setScalar(0.004 + 0.008 * smooth(-0.35, 0, s.t)); this.owner.fx.orbTick(s.m, dt, 0.7); continue; }   // in its tail, still being picked
-      if (!s.away) { s.away = true; s.from.copy(this.model.tip); }
-      const u = min(1, s.t / s.flight), d = s.from.distanceTo(s.to);
-      s.m.position.lerpVectors(s.from, s.to, u); s.m.position.y += (0.14 + d * 0.3) * 4 * u * (1 - u);
-      s.m.scale.setScalar(0.012); this.owner.fx.orbTick(s.m, dt);
-      if (u >= 1) { this.burst(s); this.owner.fx.free(s.m); this.shots.splice(i, 1); }
     }
   }
 
@@ -236,7 +226,7 @@ export class Lampback {
   foul(x, z, r) { const W = this.jungle.weave; W.spot(W.fear, this.home.x + x, this.home.z + z, r, 0.8); }
   dust(x, z, n, size = 0.004, speed = 0.4) { const p = this.spot(x, z, _b, 0.01); this.owner.fx.burst(p, LOOK.list('lampback-litter', ['#2c4a3a', '#4a3a2c', '#5a6b3a']), n, size, speed, p.y - 0.01); this.owner.fx.puff(p, LOOK.color('lampback-dust', '#55604e'), 0.02 + n * 0.0015, 0.4, 0.16); }
   // a streak of its colour along where something fast just went (the tail's crack, the slam's shock)
-  streak(p, vx, vz, size = 0.012) { this.owner.fx.glow.emit(p, _hot.copy(this.color), size, size * 0.3, 0.22, 0.9, _s.set(vx, 0.15, vz), 0.5); }
+  streak(p, vx, vz, size = 0.012, up = 0.15) { this.owner.fx.glow.emit(p, _hot.copy(this.color), size, size * 0.3, 0.22, 0.9, _s.set(vx, up, vz), 0.5); }
   struck(dmg, from, push) {
     const O = this.owner, P = this.P, c = _b.copy(P).setY(P.y + this.jelly.height * 0.5);
     this.hit(dmg, 'lampback', from); this.knock(from, push);
@@ -292,46 +282,44 @@ export class Lampback {
   feetFree(S) { const m = this.move; return (m === 'slam' && this.t < this.when.w * S.lock) || (m === 'roll' && this.t < S.windup * Math.min(S.lock, 0.55)); }
   slamGeo(half) { return (this.geos ||= {})[half] ||= new THREE.CircleGeometry(1, 24, -half, 2 * half).rotateX(-PI / 2).rotateY(-PI / 2); }
 
-  // Lob: hunched, its tail curls up over its back, picks a bud, and flicks it at you; one dome where each comes down
-  lobStart(S) {
-    const n = this.throws = this.e.angry ? S.angryThrows : S.throws, K = { look: [[0, 1]], hunch: [[0, 0.4]], squash: [[0, 0]], tl: [[0, 0]], tc: [[0, 0]], tlag: [[0, 1]], pitch: [[0, 0]], y: [[0, LOW]], raise: [[0, 0.6]], hp: [[0, -0.1]], jaw: [[0, 0]], eye: [[0, 1.15]], fe: [[0, 0.8]] };
-    for (let i = 0; i < n; i++) {
-      const h = S.windup + i * S.every;
-      K.hunch.push([h - 0.45, 1.0], [h, 0.1, 'out'], [h + 0.3, 0.6]); K.squash.push([h - 0.4, 0.32], [h - 0.05, 0.36], [h + 0.02, -0.28, 'out'], [h + 0.22, 0.05]);
-      K.tl.push([h - 0.45, 1.35, 'back'], [h - 0.08, 1.45], [h + 0.04, -0.18, 'in'], [h + 0.3, 0.2]); K.tc.push([h - 0.45, 1.1], [h - 0.08, 1.22], [h + 0.04, -0.45, 'in'], [h + 0.35, 0]);
-      K.tlag.push([h - 0.1, 1], [h - 0.05, 0.3], [h + 0.2, 0.3], [h + 0.4, 1]); K.pitch.push([h - 0.4, -0.18], [h, 0.32, 'out'], [h + 0.3, 0]); K.y.push([h - 0.4, 0.05], [h + 0.02, 0.072, 'out'], [h + 0.25, LOW]);
-      K.raise.push([h - 0.3, 0.3], [h, 1.4, 'back'], [h + 0.4, 0.7]); K.hp.push([h - 0.3, -0.35], [h, 0.45], [h + 0.4, -0.1]); K.jaw.push([h - 0.1, 0], [h + 0.05, 0.7], [h + 0.3, 0]); K.fe.push([h - 0.3, 0.3], [h, 1.1], [h + 0.4, 0.7]);
+  // Row: it crouches and drums, a forefoot on every beat, and under the ground its buds run on toward you: one comes up every half
+  // beat, swells for warn= beats and bursts. Each is a step on from the last, and the row bends only turn= at a time. Angry, it splits
+  rowStart(S) {
+    const B = onBeat(this.owner), Q = this.Q = B.Q, one = this.one = B.first(S.warn * Q + 0.25), end = one + (S.buds - 1) * Q / 2, K = { look: [[0, 1]], hunch: [[0, 0.4], [0.25, 1.1, 'out'], [end, 0.8]], squash: [[0, 0]], y: [[0, LOW], [0.25, 0.05]], raise: [[0, 0.6], [0.3, 1.4, 'back'], [end, 1.1]], hp: [[0, -0.1], [0.3, -0.4], [end, -0.2]], pitch: [[0, 0]], eye: [[0, 1.15], [0.3, 1.5]], fe: [[0, 0.8], [0.3, 1.1]], rattle: [[0, 0]], tl: [[0, 0], [0.3, 0.5, 'back'], [end, 0.4]], jaw: [[0, 0]] };
+    for (let h = one - S.warn * Q; h <= end; h += Q) {
+      K.squash.push([h - 0.12, -0.2], [h, 0.34, 'in'], [h + 0.16, 0.05]); K.pitch.push([h - 0.12, 0.2, 'out'], [h, -0.14, 'in'], [h + 0.16, -0.05]); K.y.push([h - 0.12, 0.064], [h, 0.044, 'in'], [h + 0.16, 0.052]); K.rattle.push([h - 0.03, 0.1], [h + 0.02, 1], [h + 0.2, 0.1]);
     }
-    const end = S.windup + (n - 1) * S.every + S.flight + S.settle;
-    this.play('lob', end, K); this.marks = [];
+    for (const [k, v] of Object.entries({ hunch: 0, squash: 0, y: LOW, raise: 0.6, hp: -0.1, pitch: 0, eye: 1.15, fe: 0.8, rattle: 0, tl: 0 })) K[k].push([end + S.settle, v]);
+    this.play('row', end + S.settle, K); this.clearPrints(); this.made = 0; this.sting = 0; this.drum = 0;
+    const a = atan2(this.px - this.x, this.pz - this.z); this.heads = [{ x: this.x + sin(a) * 0.08, z: this.z + cos(a) * 0.08, a }];
   }
-  lob(S) {
-    const M = this.marks;
-    if (M.length < this.throws && this.t >= S.windup + M.length * S.every - S.windup) {   // the next one's dome comes up as its bud is picked
-      const at = S.windup + M.length * S.every;
-      M.push({ at, born: this.t, w: null, x: 0, z: 0, lock: at - S.windup * (1 - S.lock) });
+  row(S) {
+    const t = this.t, Q = this.Q, M = this.marks; this.sting -= this.dt;
+    while (this.made < S.buds && t >= this.one + this.made * Q / 2 - S.warn * Q - 1e-7) {
+      const at = this.one + this.made * Q / 2;
+      if (this.e.angry && this.made === S.split) { const h = this.heads[0]; this.heads.push({ ...h, a: h.a + S.apart }); h.a -= S.apart; }
+      for (const h of this.heads) {
+        h.a += clamp(wrap(atan2(this.px - h.x, this.pz - h.z) - h.a), -S.turn, S.turn); const x = h.x + sin(h.a) * S.step, z = h.z + cos(h.a) * S.step;
+        if (abs(this.jungle.land.at(this.home.x + x, this.home.z + z) - this.home.y) > 0.07) continue;   // (it doesn't leave its level ground: it waits there, turning after you)
+        h.x = x; h.z = z; const bud = this.model.plants.find((p) => !p.on), r = S.radius;
+        if (bud) Object.assign(bud, { on: true, sick: true, x: this.home.x + x, z: this.home.z + z, yaw: h.a + this.made, k: 0 });
+        M.push({ at, from: t, x, z, bud, w: this.warn('disc', x, z, this.owner.flat, this.tele('circle'), _s.set(r, r, r), _c.set(r, S.height, r)) });
+      }
+      if (this.made % 2 === 0) { const i = this.drum++ % 2; this.wants(i, _a); this.step(i, _a.x, _a.z, 0.13, 0.03); sfx.lampStep(0.9); this.quake(_a.x, _a.z, 0.5); sfx.lampLob(); }
+      this.made++;
     }
     for (const m of M) {
-      if (m.done) continue;
-      if (this.t < m.lock || !m.w) {                                    // it aims at where you are, as far as it can throw
-        const dx = this.px - this.x, dz = this.pz - this.z, d = max(1e-4, hypot(dx, dz)), k = min(d, S.reach) / d; m.x = this.x + dx * k; m.z = this.z + dz * k;
-        m.w ||= this.warn('dome', m.x, m.z, this.owner.flat, this.tele('circle'), _s.set(S.radius, S.radius, S.radius), _c.set(S.radius, S.radius, S.radius));
-        this.place(m.w, m.x, m.z, 0);
-      }
-      this.fill(m.w, (this.t - m.born) / (m.at + S.flight - m.born));
-      if (this.now(m.at - 0.35)) { sfx.lampRattle(); this.shots.push({ m: this.owner.fx.orb(this.color, 0.004), t: -0.35, flight: S.flight, from: new THREE.Vector3(), to: this.spot(m.x, m.z, new THREE.Vector3(), 0.01), mark: m, S }); }
-      if (this.now(m.at)) { sfx.lampLob(); this.bounce(1.5); const s = this.shots.find((q) => q.mark === m); if (s) s.to.copy(this.spot(m.x, m.z, _a, 0.01)); }
+      const k = clamp((t - m.from) / (m.at - m.from), 0, 1); this.fill(m.w, k); if (m.bud) m.bud.k = 0.25 + 1.5 * k * k + 0.08 * sin(t * 30) * k;
+      if (t < m.at - 1e-7) continue;
+      m.done = true; this.drop(m.w); if (m.bud) m.bud.on = m.bud.sick = false;
+      const at = this.spot(m.x, m.z), O = this.owner; sfx.lampBud(); juice.feel('impact'); this.quake(m.x, m.z, 0.8); this.foul(m.x, m.z, S.radius * 1.2); this.dust(m.x, m.z, 2);   // (each crumb is a draw, and a bud goes every half beat)
+      O.fx.impact(_c.copy(at).setY(at.y + 0.03), this.color, 0.028, 10);
+      for (let i = 0; i < 5; i++) { const a = i * 2.4 + m.x * 40; this.streak(this.spot(m.x + sin(a) * 0.04, m.z + cos(a) * 0.04, _c, 0.02), sin(a) * 0.12, cos(a) * 0.12, 0.016, 0.75); }
+      if (this.sting <= 0 && floorShapeHits('circle', at, S.radius, S.height, this.P, this.jelly)) { this.sting = S.gap * Q; this.struck(S.dmg, at, S.knock); }
     }
-    this.turnTo(atan2(this.px - this.x, this.pz - this.z), 4, this.dt);
-    return this.t >= this.secs && !this.shots.length;
-  }
-  // a bud comes down: it bursts, sour
-  burst(s) {
-    const m = s.mark, S = s.S, at = this.spot(m.x, m.z), O = this.owner;
-    m.done = true; this.drop(m.w); m.w = null;
-    sfx.lampBud(); juice.feel('impact'); this.quake(m.x, m.z, 1); this.foul(m.x, m.z, S.radius * 1.2); this.dust(m.x, m.z, 6);
-    O.fx.impact(_c.copy(at).setY(at.y + 0.012), this.color, 0.028, 12); O.fx.splat(at, LOOK.color('lampback-sour', '#5a2a12'), S.radius * 0.7, 'splash');
-    if (blastHits(at, S.radius, this.P, this.jelly)) this.struck(S.dmg, at, S.knock);
+    this.marks = M.filter((m) => !m.done);
+    this.turnTo(atan2(this.heads[0].x - this.x, this.heads[0].z - this.z), 4, this.dt);
+    return t >= this.secs;
   }
 
   // Tail: its head snaps round to see you behind it; it winds its body the other way, shivers, and throws

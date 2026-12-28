@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
 import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx.js';
-import { builds, flung, reach, EVERY_ATTACK, G, checkAttack, fresh, hound, houndSpot, ok, record, shownWarnings, startHound, step, story, tp, noChests, stayNight } from './kit.js';
+import { builds, flung, reach, EVERY_ATTACK, G, checkAttack, fresh, hound, houndSpot, ok, record, shownWarnings, offBeat, startHound, step, story, tp, noChests, stayNight } from './kit.js';
 
 const SK = () => CONTENT.elites.wrackhound.skills, { sin, cos, abs, hypot, atan2, PI, max, min } = Math;
 const hits = (log) => log.filter((d) => d.source === 'wrackhound' && d.targetId === PLAYER && !d.touch);
@@ -37,11 +37,11 @@ whStory('every-attack-warns', 'Each of its attacks shows a flat floor shape in i
   return ok(!bad.length, { bad, ...out });
 });
 
-whStory('picks-by-where-you-stand', 'Far off, it runs; close in front, it bites; close anywhere else, it shakes; but it never does the same of those two twice running; and every third attack it runs until it slips.', () => {
+whStory('picks-by-where-you-stand', 'Far off, it runs; close in front, its pack runs abreast; close anywhere else, it shakes; but it never does the same of those two twice running; and every third attack it runs until it slips.', () => {
   const e = startHound(null), B = e.brain, out = [];
-  for (const [d, a, last] of [[0.9, 0], [0.3, 0], [0.3, 0, 'bites'], [0.3, PI], [0.3, PI, 'shake'], [0.5, PI / 2], [0.5, PI / 2, 'shake']]) { around(e, d, a); step(1); around(e, d, a); B.toward = B.yaw + a; B.far = d; B.count = 0; B.last = last; B.ran = 0; out.push(B.pick() + (B.last === 'forerun' ? B.many : '')); }
+  for (const [d, a, last] of [[0.9, 0], [0.3, 0], [0.3, 0, 'abreast'], [0.3, PI], [0.3, PI, 'shake'], [0.5, PI / 2], [0.5, PI / 2, 'shake']]) { around(e, d, a); step(1); around(e, d, a); B.toward = B.yaw + a; B.far = d; B.count = 0; B.last = last; B.ran = 0; out.push(B.pick() + (B.last === 'forerun' ? B.many : '')); }
   B.count = 2; B.ran = 1; out.push(B.pick() + B.many);
-  return ok(out.join() === 'forerun1,bites,shake,shake,bites,shake,forerun1,forerun2', { out });
+  return ok(out.join() === 'forerun1,abreast,shake,shake,abreast,shake,forerun1,forerun2', { out });
 });
 
 whStory('its-reflection-runs-first', "Its reflection breaks loose and runs the lane, the Warning filling with it, while the body waits with nothing under its feet; only when it's full does the body come, down the same lane.", () => {
@@ -109,14 +109,54 @@ whStory('hurt-while-down-it-calls-its-pack-next', 'Take it under 65% Health whil
   return ok(next === 'pack' && e.angry && down / 60 > S.slip - 0.15, say({ next, down: down / 60 }));
 });
 
-whStory('bites-turn-slower-than-you', "Three quick snaps in front of it: stand still and they all hit; keep swimming round it at a new jelly's own pace and they close behind you. The last reaches further, and angry it bites once more.", () => {
-  const S = SK().bites, out = {};
-  for (const [name, angry, round] of [['still', false, 0], ['circling', false, 1], ['angry', true, 0]]) {
-    const e = startHound('bites', { at: [0, 0.32], angry }), B = e.brain, log = record('damage_taken'); let a = B.toward, wide = [], was = null; around(e, 0.3); a = B.yaw;
-    whole(e, () => { if (B.cone && B.cone !== was) { wide.push(B.cone[0].scale.x); was = B.cone; } a += round * G().player.cfg.walkSpeed / 0.3 / 60; put(e, B.x + sin(a) * 0.3, B.z + cos(a) * 0.3); });
-    out[name] = { hits: hits(log).length, wide };
+// how many hounds of its pack are drawn
+const pack = (B) => { const { mesh } = B.model.pack; return mesh.visible ? mesh.geometry.instanceCount : 0; };
+// the held jelly `o` m to the side of where it stood as the rows began, and `up` m off the ground
+const across = (e, o, up = 0) => { const T = e.brain.track; put(e, T.x + T.dz * o, T.z - T.dx * o); G().player.position.y += up; };
+// one go at `abreast`: `walk`, it goes for the gap of the row that comes next at a new jelly's own pace; else it stays, `up` m off the ground
+function rowsAt(at, { angry = false, walk = false, up = 0 } = {}) {
+  const e = startHound('abreast', { at, angry }), B = e.brain, S = SK().abreast, log = record('damage_taken'), pace = G().player.cfg.walkSpeed / 60, got = []; let o = 0, wolves = 0, late = 0, R = null, T = null;
+  whole(e, () => {
+    if (hits(log).length > got.length) { got.push(B.t - R.reduce((q, r) => (abs(r.cross - B.t) < abs(q.cross - B.t) ? r : q)).cross); late = max(late, offBeat()); }
+    if (B.move !== 'abreast' || !B.rows) return; ({ rows: R, track: T } = B); wolves = max(wolves, pack(B));
+    const next = R.find((r) => r.nose - S.depth < 0.04); if (walk && next) o += max(-pace, min(pace, T.lanes[next.gap].o - o)); across(e, o, up);
+  });
+  return { hits: got.length, dmg: hits(log).map((d) => d.amount), off: max(0, ...got.map(abs)) * 60, late, wolves, gaps: R.map((r) => Math.round(T.lanes[r.gap].o / S.lane)), every: (R[1].cross - R[0].cross) / B.Q, left: pack(B) };
+}
+
+whStory('its-pack-runs-abreast', "Its reflection comes up as a row of hounds right across its ground, one missing, and row after row runs over you, on the song's beat, the gap a lane over each time. Stand still and every row but the ones whose gap is on you hits, once each; a jump at the top of its height is hit just the same. Walk to each gap at a new jelly's own pace and none does. Angry, the gap skips a lane.", () => {
+  const S = SK().abreast, out = {}, bad = [];
+  for (const angry of [false, true]) {
+    const k = angry ? 'angry ' : '', still = out[k + 'still'] = rowsAt([0, 0.42], { angry }), jump = out[k + 'jump'] = rowsAt([0, 0.42], { angry, up: 0.2 }), gaps = still.gaps, on = gaps.filter((g) => g).length;
+    const steps = gaps.slice(1).map((g, i) => abs(g - gaps[i])); if (gaps.length !== (angry ? S.angryRows : S.rows) || !steps.every((d) => d === (angry ? S.angryStep : S.step)) || abs(still.every - (angry ? S.angryEvery : S.every)) > 1e-6) bad.push(k + 'gaps');
+    if (still.hits !== on || !still.dmg.every((d) => d === S.dmg) || still.off > 1.05 || still.late > 1.5 || still.wolves < 8 || still.left) bad.push(k + 'still');
+    if (jump.hits !== on) bad.push(k + 'jump');
+    for (const at of [[0, 0.42], [0.35, 0.1], [-0.3, -0.25], [0.2, -0.4]]) { const w = out[k + 'walk ' + at] = rowsAt(at, { angry, walk: true }); if (w.hits) bad.push(k + 'walk ' + at); }
   }
-  return ok(out.still.hits === S.bites && out.circling.hits <= 1 && out.angry.hits === S.angryBites && out.still.wide.at(-1) > out.still.wide[0] * 1.2, say(out));
+  return ok(!bad.length, say({ bad, ...out }));
+});
+
+whStory('no-way-round-its-pack', "Its rows reach right across its level ground and the hounds stand far taller than a jelly jumps: all over that ground, each row has a hound's lane or its gap (but for a crumb of it cut off by a rise).", () => {
+  const S = SK().abreast, J = land(), bare = []; let seen = 0;
+  for (let i = 0; i < 6; i++) {
+    const a = i / 6 * PI * 2, e = startHound('abreast', { at: [sin(a) * 0.4, cos(a) * 0.4] }), B = e.brain; step(200, () => B.move === 'abreast'); const T = B.track;
+    for (let x = -0.8; x <= 0.8; x += 0.1) for (let z = -0.8; z <= 0.8; z += 0.1) {
+      if (hypot(x, z) > 0.8 || !B.firm(x, z, 0.12)) continue; seen++; const s = (x - T.x) * T.dx + (z - T.z) * T.dz, o = (x - T.x) * T.dz - (z - T.z) * T.dx;
+      if (!T.lanes.some((l) => abs(l.o - o) <= S.lane / 2 + 1e-6 && s > l.a - 0.06 && s < l.b + 0.06)) bare.push([i, x, z, s, o]);
+    }
+    e.cool = 1e9; B.cancel(); e.clearTele(); e.state = 'idle';
+  }
+  return ok(seen > 200 && bare.length < seen * 0.003 && S.height > 0.5, say({ seen, bare: bare.length, at: bare.slice(0, 5) }));
+});
+
+whStory('its-pack-goes-when-it-stops', 'Leave its ground, beat it, or start a new run in the middle of its rows: the hounds, their Warnings and the white gap all go at once.', () => {
+  const out = [], { APT } = G(), marks = () => APT.scene.children.filter((o) => o.visible && o.renderOrder === 3 && o.material?.uniforms).length; fresh({ bubbles: false, lash: false }); step(2); const none = marks();
+  for (const how of ['leave', 'beat', 'again']) {
+    let e = startHound('abreast', { at: [0, 0.42] }), B = e.brain; step(600, () => B.rows?.[1].nose > -0.3); const shown = [marks() - none, pack(B)];
+    if (how === 'leave') { const P = houndSpot(0, 2.6); tp(P.x, P.y, P.z); step(60); } else if (how === 'beat') { e.damage(1e6); step(2); } else { fresh({ bubbles: false, lash: false }); step(2); ({ brain: B } = e = hound()); }
+    const w = shownWarnings(); out.push({ how, shown, left: marks() - none, floor: w.floor.length + w.volume.length, pack: pack(B), rows: !!B.rows });
+  }
+  return ok(out.every((o) => o.shown[0] >= 2 && o.shown[1] > 4 && !o.left && !o.floor && !o.pack && !o.rows), { out });
 });
 
 whStory('shake-lands-outside-first', 'The salt it shakes off lands far out first, then close in: stand on the outer ring and the first hits; stand close and the second does; start close and step out as the first lands, and neither does. Angry, a third comes.', () => {
@@ -140,16 +180,16 @@ whStory('never-leaves-its-ground', "Its high ground ends in steps. Whichever way
   return ok(drop < 0.07 && ran === 12 && far > 0.4 && far < 1.3, say({ drop, ran, far }));
 });
 
-whStory('its-warnings-lie-on-the-ground', 'Its lanes, wedges and rings of circles follow the salt under them: no part is hidden below it.', () => {
+whStory('its-warnings-lie-on-the-ground', 'Its lanes, its rows and its rings of circles follow the salt under them: no part is hidden below it.', () => {
   const sunk = {}, look = (key, w) => {
     const m = w[0], p = m.geometry.attributes.position, ix = m.geometry.index.array, L = land(), v = m.position.clone(), c = v.clone(); let worst = 0; m.updateMatrixWorld();
     for (let t = 0; t < ix.length; t += 3) { let y = 0; c.set(0, 0, 0); for (let k = 0; k < 3; k++) { v.fromBufferAttribute(p, ix[t + k]).applyMatrix4(m.matrixWorld); y += L.at(v.x, v.z) / 3; c.addScaledVector(v, 1 / 3); } worst = max(worst, L.at(c.x, c.z) - y); }
     sunk[key] = worst;
   };
   let B = startHound('forerun', { at: [0, 0.6] }).brain; step(300, () => B.lanes[0]?.loose); look('lane', B.lanes[0].warn);
-  B = startHound('bites').brain; step(300, () => B.cone && B.t > 0.3); look('bite', B.cone);
+  B = startHound('abreast').brain; step(300, () => B.rows?.[1].warn); look('row', B.rows[0].warn); look('gap', [B.rows[0].safe]);
   B = startHound('shake').brain; step(300, () => B.rings?.[0]); look('outer', B.rings[0]); step(300, () => B.rings?.[1]); look('inner', B.rings[1]);
-  return ok(Object.values(sunk).every((s) => s < 0.012), say(sunk));
+  return ok(Object.entries(sunk).every(([k, s]) => s < (k === 'row' ? 0.025 : 0.012)), say(sunk));   // (a row lies over every bump of its ground)
 });
 
 whStory('walks-on-planted-feet', "Between attacks it goes round you at a walk, one foot after another: a foot on the ground stays where it was put, and never more than two are in the air.", () => {
@@ -175,13 +215,11 @@ whStory('its-hips-follow-its-chest', "Turned right round, its head goes first, t
   return ok(bend > 0.4 && first !== null && last - first >= 4 && rest < 0.2, say({ bend, first, last, rest }));
 });
 
-whStory('bites-coil-and-carry-through', "Each bite draws back on its haunches, goes forward behind its jaws and rocks back; they shut on the frame it lands; each comes from the other side; and for the last it is up on its hind legs.", () => {
-  const S = SK().bites, e = startHound('bites', { at: [0, 0.32] }), B = e.brain, M = B.model, out = []; let one = null, round = -1;
-  whole(e, () => {
-    if (B.move !== 'bites') return; if (B.round !== round) { round = B.round; out.push(one = { back: 0, on: 0, side: 0, high: 0, open: 0, shut: 1 }); } const along = M.pose.x * sin(B.yaw) + M.pose.z * cos(B.yaw) - B.x * sin(B.yaw) - B.z * cos(B.yaw), { w, h } = B.when;
-    if (B.t < h) { one.back = min(one.back, along); one.open = max(one.open, M.pose.jaw); if (B.t < w && B.t > w * 0.6) one.side = M.pose.nyaw; one.high = max(one.high, min(B.feet[0].up, B.feet[1].up)); } else { one.on = max(one.on, along); if (B.t < h + 0.05) one.shut = min(one.shut, M.pose.jaw); }
-  });
-  return ok(out.length === S.bites && out.every((b, i) => b.back < -0.03 && b.on > 0.06 && b.open > 0.8 && b.shut < 0.12 && (!i || b.side * out[i - 1].side < 0)) && out.at(-1).high > 0.05, say(out));
+whStory('it-calls-its-pack-on', "Before its rows it sinks, then rears, its forefeet off the floor and its mouth shut; it comes down on the beat they rise on, its head thrown up and its jaws wide; it barks each row on; and at the end it stands easy again.", () => {
+  const e = startHound('abreast', { at: [0, 0.42] }), B = e.brain, M = B.model; let low = 0, high = 0, down = 0, shut = 1, head = -9, barks = 0, was = false, go = 0, rows = 0, end = null;
+  whole(e, () => { if (B.move !== 'abreast') return; ({ go } = B.when); rows = B.rows?.length || rows; const t = B.t, jaw = M.pose.jaw; if (t < go * 0.6) low = min(low, B.base.y); if (t < go) { high = max(high, min(B.feet[0].up, B.feet[1].up)); if (t > go * 0.7) shut = min(shut, jaw); } else { if (t < go + 0.4) { head = max(head, B.base.neck); down = max(down, min(B.feet[0].up, B.feet[1].up)); } const wide = jaw > 0.5; if (wide && !was) barks++; was = wide; } });
+  step(60); end = M.pose.jaw;
+  return ok(low < -0.03 && high > 0.05 && down < 0.02 && shut < 0.15 && head > 0.35 && barks === rows && end < 0.4, say({ low, high, down, shut, head, barks, rows, end }));
 });
 
 whStory('it-flinches-and-breathes', "Hit, it throws its head away from you, shuts its eyes, bares its teeth and yelps, then settles; left alone it breathes, blinks and turns an ear.", () => {
@@ -261,7 +299,7 @@ whStory('its-sounds-are-recordings', 'Every sound role in its pack plays a real 
   unlockAudio(); const loaded = await loadPack('elite-wrackhound'), packs = await (await fetch('/assets/audio/packs.json')).json(), wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await wait(1500); const missing = [];
   for (const [role, r] of Object.entries(packs['elite-wrackhound'].roles)) { freeVoices(); const log = cueLog(() => 0); sfx[r.cue[0]](...r.cue.slice(1)); cueLog(null); if (!log.some((c) => c.cue === role && c.recorded)) missing.push(role); await wait(350); }
-  const log = cueLog(() => 0); whole(startHound('bites')); whole(startHound('shake')); whole(startHound('forerun', { at: [0, 0.6] })); cueLog(null);
+  const log = cueLog(() => 0); whole(startHound('abreast')); whole(startHound('shake')); whole(startHound('forerun', { at: [0, 0.6] })); cueLog(null);
   const seen = new Set(log.map((c) => c.cue)), silent = Object.keys(packs['elite-wrackhound'].roles).filter((r) => !seen.has(r));
   return ok(loaded && !missing.length && seen.size >= 9, { loaded, missing, silent, seen: [...seen] });
 });

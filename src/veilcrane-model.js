@@ -361,7 +361,7 @@ export class VeilcraneModel {
     at(ROW.body, 2, 0.026); at(ROW.body, 8, 0.042); at(ROW.body, 14, 0.042); at(ROW.body, 19, 0.028); S.cut();
     for (let i = 0; i < N; i += 4) at(ROW.neck, i, 0.015); S.cut(); at(ROW.head, 0, 0.018); at(ROW.head, 10, 0.014);
     for (const row of [ROW.legs, ROW.legs + 1]) { S.cut(); for (let i = 0; i < N; i += 5) at(row, i, 0.009); }
-    { const a = (ROW.legs * W + (N - 1) * 3) * 4, b = a + W * 4; S.cut(); at(ROW.body, 9, 0.04); S.at((d[a] + d[b]) / 2, (d[a + 1] + d[b + 1]) / 2 + 0.02, (d[a + 2] + d[b + 2]) / 2, 0.03 * this.size); }
+    { const a = (ROW.legs * W + (N - 1) * 3) * 4, b = a + W * 4; if (Math.hypot(d[a] - d[b], d[a + 2] - d[b + 2]) < 0.1) { S.cut(); at(ROW.body, 9, 0.04); S.at((d[a] + d[b]) / 2, (d[a + 1] + d[b + 1]) / 2 + 0.02, (d[a + 2] + d[b + 2]) / 2, 0.03 * this.size); } }   // (nothing between its feet when it stands astride you: its Waltz steps)
   }
 
   // Draw `this.pose` (and `this.feet`), dt later than the last one. Everything below only reads them.

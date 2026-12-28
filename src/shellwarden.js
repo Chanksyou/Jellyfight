@@ -10,9 +10,10 @@
 //           Each slap sends a ripple on past the end of its arm (shellwarden-ripples.js), out over her ground: close by you step aside, farther off you jump
 //   shell   an arm takes a shell off the heap and throws it where you are. It stays there; then a lane fills from it to her, another arm
 //           shoots out, takes hold and drags it home through whatever stands between
-//   cloak   she gathers, leaps, and comes down with the skin between her arms spread, flat over one big circle
+//   rope    a skipping rope. She closes in, winds up, turned away from you, and lays one long arm flat on the salt; then she turns on the spot and it sweeps
+//           round and round like a clock's hand, faster each round, stops, and swings back. Hop it each time it comes
 // Under angry= of her Health she blanches and all her horns stand up: the ripples run both ways round at once and cross, two shells go out
-// and both come back, and she leaps twice.
+// and both come back, and a second arm comes down to sweep across from the first.
 // Beaten, she is well again, and lives by her heap for the rest of the run (shellwarden-life.js).
 //
 // Every move is a set of `keys` (channel: [[time, value, ease], …], times in s) read over STAND, blended in from whatever she was doing. None of it is worn
@@ -24,23 +25,24 @@ import { ShellwardenModel, Sway, REST } from './shellwarden-model.js';
 import { ARMS, Arms, azimuth } from './shellwarden-arms.js';
 import { Shells, Shellkin } from './shellwarden-shells.js';
 import { SlapRipples } from './shellwarden-ripples.js';
-import { TeleMaterial, CRESCENT_OUT, hostile, blastHits, laneHits } from './vfx.js';
+import { TeleMaterial, CRESCENT_OUT, hostile, arcHits, blastHits, laneHits } from './vfx.js';
 import { LOOK } from './look.js';
 import { IS_TOUCH } from './touch.js';
 import { juice } from './juice.js';
+import { onBeat } from './on-beat.js';
 import { sfx } from './sfx.js';
 import { ShellLife } from './shellwarden-life.js';
 
-const TAU = Math.PI * 2, { sin, cos, hypot, atan2, abs, PI, max, min, exp, floor, round } = Math;
+const TAU = Math.PI * 2, { sin, cos, hypot, atan2, abs, PI, max, min, exp, floor, round, sqrt } = Math;
 const clamp = THREE.MathUtils.clamp, mix = THREE.MathUtils.lerp, wrap = (a) => atan2(sin(a), cos(a)), hash = (n) => { const s = sin(n * 127.1 + 311.7) * 43758.5453; return s - floor(s); };
 export const smooth = (a, b, v) => { const k = clamp((v - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
 // what a move can say, besides her pose: how much her eyes follow you; and all her arms at once: gathered under her, spread in the air (their tips hanging), stuck flat to the ground
 export const STAND = { ...REST, look: 1, tuck: 0, spread: 0, droop: 0, stuck: 0 }, CH = Object.keys(STAND).filter((k) => k !== 'x' && k !== 'z' && k !== 'yaw');
 // how each channel follows what its move asks: times a second it would swing, and how soon that dies away (0 never, nearly 1 no swing at all). Her neck and mantle are the slowest and swing longest
 const FLOW = { y: [5.5, 0.62], pitch: [3.6, 0.5], roll: [3.2, 0.46], squash: [4.2, 0.42], puff: [3.2, 0.5], bagx: [3, 0.6], bagz: [3, 0.6], wart: [3.5, 0.75], web: [5, 0.7], eye: [7, 0.7], slit: [4, 0.75], leanx: [2.5, 0.36], leanz: [2.7, 0.38], twist: [2.3, 0.55] }, SOFT = Object.keys(FLOW);
-const SHIFT = { all: 0.13, reach: 0.04, none: 0 }, FIXED = new Set(['cloak', 'asleep', 'heal', 'stuck']);   // how far a heave carries her over her own arms (m for each radian): hardly, while her lanes are measured from her; not at all in the air or lying down
+const SHIFT = { all: 0.13, reach: 0.04, none: 0 }, FIXED = new Set(['rope', 'asleep', 'heal', 'stuck']);   // how far a heave carries her over her own arms (m for each radian): hardly, while her lanes are measured from her; not at all as she sweeps or lying down
 const ROAM = 0.6, STROLL = 0.13, TURN = 1.7, WAYS = 72, BODY = 0.13, STEP = 0.05;   // how far from her spot she goes, how fast she crawls (m/s) and turns (rad/s); her ground is measured this many ways round, wide enough for the ring her arms begin at, and level to within STEP (m)
-const INNER = 0.07, LIFT = 0.22, SLAM = 0.2, SEG = TAU / ARMS;                    // a lane of her Reach begins this far from her middle; an arm takes this long to come up again, and to come down (s)
+const INNER = 0.07, LIFT = 0.22, SLAM = 0.2, SEG = TAU / ARMS, FLAT = 0.985, LEAD = 0.3;                    // a lane of her Reach begins this far from her middle; an arm takes this long to come up again, and to come down (s). FLAT: an arm down on the ground, but still going where it is told (arms.js: a whole slam lies where it fell). LEAD: half the angle shown before a sweeping arm
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _w = new THREE.Vector3(), _dir = new THREE.Vector3(), _hot = new THREE.Color(), _q = new THREE.Quaternion(), _axis = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 const _o = { lean: 0, curl: 0, out: 0, secs: 1e-3 }, _g = { r: 0.03, high: 0.1, secs: 1e-3 }, NOW = { secs: 1e-3 }, SOON = { secs: 0.12 }, WIDE = { secs: 0.3 };   // orders to her arms, read at once and never kept (secs: how fast an arm may take up what it is told. A move that eases by itself wants it exactly)
 
@@ -105,7 +107,7 @@ export class Shellwarden {
     this.room = this.survey();
     this.pose = { ...STAND }; this.base = { ...STAND }; this.from = { ...STAND }; this.flow = Object.fromEntries(SOFT.map((k) => [k, new Sway(...FLOW[k])])); this.over = [new Sway(2, 0.5), new Sway(2, 0.5)];
     this.lanes = Array.from({ length: 4 * ARMS }, () => ({ at: 0, born: 0, arm: 0, yaw: 0, len: 0, w: null, done: false })); this.laid = 0;   // one Reach: each strike of it, in order
-    this.flings = [new Fling(), new Fling()]; this.leap = { x0: 0, z0: 0, x: 0, z: 0 }; this.feeler = { a: -1, t: 0, secs: 1, side: 0, wait: 1, point: new THREE.Vector3() };
+    this.flings = [new Fling(), new Fling()]; this.feeler = { a: -1, t: 0, secs: 1, side: 0, wait: 1, point: new THREE.Vector3() };
     this.arms.on((a, x, z, force) => this.tread(x, z, force));
     const ph = IS_TOUCH ? '-phone' : ''; this.camera = { distance: LOOK.num('shellwarden-camera-distance' + ph, 1), pitch: LOOK.num('shellwarden-camera-tilt' + ph, 0.7), ahead: LOOK.num('shellwarden-camera-ahead' + ph, 0.2) };   // her fight view (elites.js `view`): her head and the lanes round you both in it
     this.below = 0.05;                                                  // (hit under her eyes)
@@ -115,15 +117,15 @@ export class Shellwarden {
   reset() {
     Object.assign(this.base, STAND); this.x = this.z = 0; this.yaw = this.face; this.vx = this.vz = 0; this.speed = 0; this.turning = 0; this.up = this.model.ground(0, 0);
     this.met = this.healed = this.long = this.held = false; this.sick = 0.85; this.line = -1; this.rage = 0; this.clock = 0; this.count = 0; this.last = null; this.force = null; this.gazeX = this.gazeY = 0;
-    this.show = this.jig = this.jigV = 0; this.owed = this.skip = 0; this.gap = 0; this.circle = null; this.leaps = 0; this.voice = 9; this.hurtAt = -9;
+    this.show = this.jig = this.jigV = 0; this.owed = this.skip = 0; this.gap = 0; this.hands = null; this.voice = 9; this.hurtAt = -9;
     this.pulled = 0; this.spin = this.kick = this.pull = this.wince = this.sx = this.sz = 0; this.eyeOn = null; this.aim = this.aimAt = 0; this.blink = 2; this.bout = { left: 0, side: 0, go: false }; this.glance = { left: 1, a: 0 };
     this.clearPrints(); this.kin.hideAll(); this.shells.reset(); this.life.reset(); this.play('asleep', ASLEEP.secs, ASLEEP.keys); this.t = 1.5;
     for (const k of CH) this.base[k] = ASLEEP.keys[k] ? read(ASLEEP.keys[k], this.t) : STAND[k];
     for (const w of this.over) w.set(0); for (const k of SOFT) this.flow[k].set(this.base[k] + (k === 'y' ? this.up : 0)); this.model.t = 0; this.model.rage = 0; this.stance(); this.arms.reset(); this.arms.loose(); this.model.reset(); this.gather(); for (let i = 0; i < 30; i++) this.arms.update(1 / 30); this.model.update(0);
   }
   // nothing of an attack left lying about: shells back on the heap, her Warnings forgotten
-  clearPrints() { for (const s of this.flings) this.stow(s); this.laid = 0; this.circle = null; this.ripples.clear(); }
-  dispose() { this.life.leave(); this.clearPrints(); this.ripples.dispose(); this.shells.dispose(); this.kin.dispose(); this.model.dispose(); }
+  clearPrints() { for (const s of this.flings) this.stow(s); this.laid = 0; this.hands = null; this.ripples.clear(); }
+  dispose() { this.life.leave(); this.clearPrints(); this.wedge?.dispose(); this.ripples.dispose(); this.shells.dispose(); this.kin.dispose(); this.model.dispose(); }
   meet(owner, e) { this.owner = owner; this.e = e; }
 
   play(move, secs, keys) { Object.assign(this.from, this.base); this.move = move; this.t = 0; this.secs = secs; this.keys = keys; this.fade = 0.16; }
@@ -190,19 +192,19 @@ export class Shellwarden {
     this.fly(dt); this.ripples.update(dt, P, body, (w) => this.rippled(w), (w, x, z) => this.stir(w, x, z)); this.draw(dt, toward);
   }
   // Which attack, by where you are (elites.js asks, then calls begin). Every third is the long Reach; the one before it is never a Reach, and nothing
-  // comes twice running (but for a short Reach after the long one: you had your opening between). Past where an arm can throw she sends ripples; far off she throws; close by she reaches; in between she leaps. (`force`: a story names it, 'long' for the long Reach)
+  // comes twice running (but for a short Reach after the long one: you had your opening between). Past where an arm can throw she sends ripples; far off she throws; close by she reaches; in between she sweeps. (`force`: a story names it, 'long' for the long Reach)
   pick() {
     const n = this.count++, f = this.force; this.force = null;
     if (f) { this.long = f === 'long'; return (this.last = this.long ? 'reach' : f); }
     this.long = n % 3 === 2; if (this.long) return (this.last = 'reach');
     const order = this.far > 0.85 ? OUT : this.far > 0.5 ? FAR : this.far < 0.1 ? UNDER : this.far < 0.34 ? CLOSE : MID;
     for (const p of order) if (p !== (this.last === 'reach' ? '' : this.last) && !(p === 'reach' && n % 3 === 1)) return (this.last = p);
-    return (this.last = 'cloak');
+    return (this.last = 'rope');
   }
-  begin(name) { this.unfeel(); this.circle = null; this.laid = 0; this[name + 'Start'](this.e.def.skills[name]); }
+  begin(name) { this.unfeel(); this.hands = null; this.laid = 0; this[name + 'Start'](this.e.def.skills[name]); }
   rest(S) {
     const e = this.e, long = this.move === 'reach' && this.long;
-    e.clearTele(); e.state = 'idle'; e.locked = false; this.laid = 0; this.circle = null;
+    e.clearTele(); e.state = 'idle'; e.locked = false; this.laid = 0; this.hands = null;
     if (!long) { e.cool = S[this.move].rest; this.play('stand', 9e9, {}); return; }
     e.cool = e.angry ? S.reach.angryStuck : S.reach.stuck;              // the opening: every arm she has is stuck to the ground
     this.play('stuck', e.cool, stuckKeys(e.cool)); sfx.shellStuck();
@@ -439,39 +441,59 @@ export class Shellwarden {
     if (laneHits(from, _dir, max(0, gone - s.gone), S.width, S.height, this.P, this.jelly)) { s.caught = true; this.struck(S.dragDmg, _c.set(this.P.x - s.dx * 0.1, this.P.y, this.P.z - s.dz * 0.1), S.dragKnock); juice.feel('impact-big'); }
   }
 
-  // ---- Cloak. She gathers her arms, leaps, spreads, hangs, and comes down flat over her circle, on ground that will hold her
-  cloakStart(S) {
-    this.leaps++; if (this.move !== 'cloak') this.leaps = 1;
-    const g = this.leaps > 1 ? S.again : S.gather, up = g + S.bunch, h = up + S.air, more = this.leaps < (this.e.angry ? S.angryLeaps : S.leaps), end = h + S.settle * (more ? 0.55 : 1), top = S.high, d = S.drop; this.when = { g, up, h }; this.circle = null;
-    this.play('cloak', end, { look: [[0, 1]], tuck: [[0, 0], [g * 0.4, 0.5], [up - 0.03, 1], [up, 1], [up + 0.001, 0]], spread: [[up, 0], [up + 0.12, 1, 'out'], [h + 0.1, 1], [end, 0]], droop: [[up, 0.6], [up + 0.35, 0.25], [h - d, 0.5], [h, 0]], web: [[0, 0], [up, 0.1], [up + 0.22, 1, 'out'], [h + 0.12, 1], [end, 0]],
-      y: [[0, 0.085], [g, 0.06], [up - 0.04, 0.045], [up + 0.3, top, 'out'], [h - d, top + 0.025], [h, 0.035, 'in'], [h + 0.14, 0.042], [end, 0.085]], squash: [[0, 0], [up - 0.04, 0.6], [up + 0.12, -0.5, 'out'], [h - d, -0.05], [h - 0.02, -0.3], [h + 0.03, 0.75, 'out'], [h + 0.2, 0.25], [end, 0]], puff: [[0, 0], [up - 0.05, 1.4], [up + 0.12, -0.9, 'out'], [h - d, 0.2], [h + 0.05, -0.6], [end, 0]],
-      pitch: [[0, 0], [up - 0.05, 0.12], [up + 0.15, 0.3], [h - d, 0], [h, -0.06], [end, 0]], bagz: [[0, 0], [up, 0.1], [up + 0.15, -0.35], [h - d, 0], [h + 0.05, 0.3], [end, 0]], wart: [[0, 0.6], [up, 1.2], [h, 0.8], [end, 0.6]], eye: [[0, 1], [g, 0.8], [up - 0.04, 0.42], [up + 0.15, 1.4, 'out'], [h - d, 1.25], [h, 0.15, 'in'], [h + 0.12, 0.3], [end, 1]], leanz: [[0, 0], [h - 0.01, 0], [h + 0.05, 0.36, 'out'], [h + 0.24, 0.22], [end, 0]], blanch: [[up - 0.1, 0], [up + 0.1, 0.4], [up + 0.4, 0]], shake: [[g, 0], [up - 0.08, 0.5], [up, 0]] });
+  // ---- Rope. One arm (`hands`; angry, a second across from it) laid flat, and she turns on the spot with it. `way` round, by `turn`: how many times round it has been, 0 where you were as it
+  // came down. `keys` say when, in beats from there, it is where: it passes you at whole turns (angry: at half turns, one arm and then the other), each time sooner than the last, but never
+  // under back= or angryHalf= beats apart, so that no jump over one comes down on the next
+  ropeStart(S) {
+    const { Q, first } = onBeat(this.owner), angry = this.e.angry, down = first(S.warn * Q), way = hash(this.count * 3.7) < 0.5 ? 1 : -1, K = [[0, -S.from], [0.6, -S.from], [S.first, 0]], passes = [S.first];
+    for (let i = 1, at = S.first; i <= (angry ? S.angryHalves : S.rounds); i++) { at += angry ? S.angryHalf : S.round - (i - 1) * S.faster; K.push([at, angry ? i / 2 : i]); passes.push(at); }
+    const [last, far] = K[K.length - 1]; K.push([last + S.back * 0.45, far + S.over], [last + S.back, far], [last + S.back + S.settle, far - 0.22]); passes.push(last + S.back);
+    const a = way > 0 ? 7 : 0, over = (last + S.back + 0.45) * Q + down, hand = (arm, off, falls) => ({ arm, off, falls, w: null, lead: null, len: S.reach, was: null, caught: false }), end = down + (last + S.back + S.settle) * Q;
+    this.hands = [hand(a, 0, down), ...(angry ? [hand((a + 4) % ARMS, 0.5, down + (S.first + S.joins) * Q)] : [])]; this.when = { Q, down, way, K, passes: passes.map((b) => down + b * Q), over, yaw0: this.yaw, base: this.toward, a };
+    const d = down, turnAt = down + (last + S.back * 0.45) * Q;
+    this.play('rope', end, { look: [[0, 1]], y: [[0, 0.085], [d * 0.35, 0.062], [d - 0.24, 0.125, 'out'], [d, 0.052, 'in'], [d + 0.25, 0.066], [turnAt, 0.058], [over, 0.07], [end, 0.085]], squash: [[0, 0], [d * 0.35, 0.35], [d - 0.24, -0.4, 'out'], [d, 0.45, 'in'], [d + 0.3, 0.12], [turnAt - 0.3, 0.05], [turnAt, 0.35], [turnAt + 0.3, 0.05], [over, 0.15], [end, 0]], puff: [[0, 0], [d * 0.35, -0.4], [d - 0.24, 1.2, 'out'], [d + 0.05, -0.5, 'in'], [d + Q * 2, 0.5], [turnAt, 0.9], [over, -0.4], [end, 0]],
+      wart: [[0, 0.6], [d - 0.2, 1.15], [d + 0.3, 0.8], [turnAt, 1.1], [end, 0.6]], eye: [[0, 1], [d * 0.4, 0.5], [d - 0.24, 1.35, 'out'], [d, 0.5, 'in'], [d + 0.3, 1.1], [turnAt, 0.6], [over, 1.2], [end, 1]], slit: [[0, 1], [d, 0.5], [end, 1]], web: [[0, 0], [d, 0.35], [over, 0.25], [end, 0]], pitch: [[0, 0], [d - 0.24, 0.16], [d, -0.14, 'in'], [d + 0.3, 0], [end, 0]], shake: [[turnAt - 0.25, 0], [turnAt, 0.35], [turnAt + 0.2, 0]] });
+    sfx.shellRear();
   }
-  cloak(S) {
-    const t = this.t + 1e-7, dt = this.dt, { g, up, h } = this.when, L = this.leap, R = S.radius, O = this.owner;
-    if (t < g || (!this.circle && t < h)) { this.landing(L, S.leap); this.circle ||= this.round(L.x, L.z, R); this.place(this.circle, L.x, L.z); this.turnTo(this.toward, 5, dt); }
-    if (t < up) this.halt(dt);
-    { const X = L.x - this.x, Z = L.z - this.z, l = max(hypot(X, Z), 0.12), s = sin(this.yaw), c = cos(this.yaw);   // low, toward where she'll land, shifting from side to side like a cat; then stretched out along her leap, and hanging back from it as she falls
-      if (t < up) { const w = smooth(g * 0.5, up - 0.06, t); this.heave(X / l, Z / l, 0.3 * w); this.heave(c, -s, 0.2 * w * smooth(up, up - 0.08, t) * sin((t - g) * 24)); } else if (t < h) { this.heave(X / l, Z / l, 0.4 * smooth(up + 0.35, up, t) - 0.3 * smooth(h - S.drop * 2.2, h - S.drop, t)); this.heave(c, -s, 0.12 * sin((t - up) * 8)); } }
-    if (this.now(g)) sfx.shellClack();
-    if (this.now(up)) { sfx.shellCloak(); juice.feel('impact'); this.quake(this.x, this.z, 1.3); for (let i = 0; i < 6; i++) this.dust(this.x + sin(i) * 0.12, this.z + cos(i) * 0.12, 2); L.x0 = this.x; L.z0 = this.z; this.vx = this.vz = 0; }
-    if (t < h) { this.fill(this.circle, t / h); }
-    if (t >= up && this.t - dt < h) { const u = smooth(up, h - S.drop * 0.7, t); this.x = mix(L.x0, L.x, u); this.z = mix(L.z0, L.z, u); if (floor(t * 30) % 2) this.streak(_c.set(this.home.x + this.x + (hash(t) - 0.5) * 0.4, this.home.y + this.pose.y, this.home.z + this.z + (hash(t * 3) - 0.5) * 0.4), 0, 0, 0.012); }
-    if (this.now(h)) {
-      this.drop(this.circle); this.circle = null; this.x = L.x; this.z = L.z; const c = this.spot(L.x, L.z, _a);
-      sfx.shellDrop(); juice.feel('impact-big'); this.bounce(6); this.quake(L.x, L.z, 2.4);
-      for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, s = sin(a), k = cos(a); this.dust(L.x + s * R * 0.92, L.z + k * R * 0.92, 2); this.streak(this.spot(L.x + s * R * 0.9, L.z + k * R * 0.9, _c, 0.015), s * 0.9, k * 0.9, 0.018); } this.press(L.x, L.z, R * 0.9);
-      O.fx.impact(this.spot(L.x, L.z, _c, 0.03), this.color, 0.07, 22); O.fx.splat(this.spot(L.x, L.z), LOOK.color('shellwarden-scar', '#3a4150'), 0.1, 'dust');
-      if (blastHits(c.copy(this.spot(L.x, L.z, _a)), R, this.P, this.jelly)) this.struck(S.dmg, c, S.knock);
+  wedgeGeo() { return this.wedge ||= new THREE.RingGeometry(0.16, 1, 14, 7, -LEAD, 2 * LEAD).rotateX(-PI / 2).rotateY(-PI / 2); }
+  // how long her arm can lie that way: to where the ground leaves it, or to her heap
+  handLen(yaw, most) { const H = this.hoard, dx = H.x - this.x, dz = H.z - this.z, d = hypot(dx, dz), side = abs(d * sin(yaw - atan2(dx, dz))), on = cos(yaw - atan2(dx, dz)) > 0 && side < H.r + 0.03; return min(this.laneLen(yaw, most), on ? max(0.16, d * cos(yaw - atan2(dx, dz)) - sqrt((H.r + 0.03) ** 2 - side * side)) : most); }
+  rope(S) {
+    const t = this.t + 1e-7, dt = this.dt, W = this.when, { Q, down, way, over, a } = W, A = this.arms, turn = t < down ? -S.from : read(W.K, (t - down) / Q);
+    // to near= m from you, closing in or backing off, as you go; then all but still, creeping after you
+    if (t < down - S.lock - 0.15) { const v = clamp((this.far - S.near) * 6, -1, 1) * S.speed; this.creep(sin(this.toward) * v, cos(this.toward) * v, dt); } else if (t > down && t < over && this.far > S.near) this.creep(sin(this.toward) * S.press, cos(this.toward) * S.press, dt); else this.halt(dt);
+    if (t < down - S.lock) W.base = this.toward; else if (!W.locked) { W.locked = true; const edge = Math.asin(min(1, (S.width / 2 + this.jelly.radius) / max(this.far, 0.1))) / TAU, n = W.passes.length; for (let i = 0; i < n; i++) W.K[i + (i === n - 1 ? 3 : 2)][1] += i === n - 1 ? edge : -edge; }   // (its near side is at you on the beat, not its middle)
+    // she turns with it, and first, winding up, the other way: turned from you, the arm behind her
+    const hand = W.base + way * turn * TAU, body = hand - azimuth(a); let yaw = body;
+    if (t < down) { const back = ((way * (W.yaw0 - body)) % TAU + TAU) % TAU; yaw = body + way * (back > 5 ? back - TAU : back) * (1 - smooth(down * 0.12, down - 0.3, t)); }
+    const was = this.yaw; this.yaw = yaw; this.turns = true; this.spin = dt > 0 ? clamp(wrap(yaw - was) / dt, -3, 3) : 0;
+    if (this.now(down * 0.55)) sfx.shellCloak();
+    for (const h of this.hands) {
+      const g = this.yaw + azimuth(h.arm), from = h.off ? h.falls - S.joinTell * Q : 0.12, k = clamp((t - h.falls + SLAM) / SLAM, 0, 1), dx = sin(g), dz = cos(g); if (t < from) continue;
+      if (t > over) { if (h.w) { this.drop([...h.w, h.lead]); h.w = h.lead = null; sfx.shellFree(); this.quake(this.x + dx * 0.3, this.z + dz * 0.3, 0.7); } A.loose(h.arm); this.hot(h.arm, 0); continue; }
+      const len = this.handLen(t < h.falls ? body + azimuth(h.arm) : g, S.reach); h.len += clamp(len - h.len, -4 * dt, 1.2 * dt); if (h.len > len + 0.04 || t < h.falls - SLAM) h.len = len;
+      // its Warning: where it comes down, filling till it does, and then under it as it goes
+      const wy = t < h.falls && !h.off ? body + azimuth(h.arm) : g, x = this.x + sin(wy) * INNER, z = this.z + cos(wy) * INNER, long = h.len - INNER; h.w ||= this.lane(x, z, wy, long, S.width, S.height);
+      this.place(h.w, x, z); for (const m of h.w) { m.rotation.y = wy; m.scale.z = long; } this.fill(h.w, (t - from) / (h.falls - from));
+      // the arm itself: up and coiled, then down on the salt, then dragged round over it
+      if (k > 0) A.slam(h.arm, g, h.len + 0.015, k * FLAT, NOW); else { const u = smooth(from, from + 0.5, t); _o.lean = g; _o.curl = mix(1.1, -0.3, smooth(h.falls - 0.7, h.falls - SLAM, t)); _o.out = 0.3 * (1 - u); _o.secs = 0.2; A.raise(h.arm, u, _o); _o.out = 0; _o.secs = 1e-3; }
+      this.hot(h.arm, t < h.falls ? smooth(from, h.falls, t) : 1);
+      // and where it is going: a paler wedge before it (behind it as it stops: there it goes next)
+      if (t >= h.falls) { const u = read(W.K, (t - down) / Q + 0.35) < turn ? -1 : 1, at = this.spot(this.x, this.z, _w, 0.003); h.lead ||= this.owner.mark(this.e, this.wedgeGeo(), this.tele('wedge', LEAD), at, _a.setScalar(1)); h.lead.position.copy(at); h.lead.scale.set(h.len, 1, h.len); h.lead.rotation.y = g + way * u * LEAD; h.lead.material.opacity = 0.55 * smooth(h.falls, h.falls + 0.25, t); }
+      this.heave(dx, dz, t < h.falls ? 0.3 * blow(t - h.falls) : 0.2);
+      if (this.now(h.falls)) { sfx.shellDrop(); juice.feel('impact-big'); this.bounce(4); this.quake(this.x + dx * 0.35, this.z + dz * 0.35, 1.8); for (let i = 1; i < 6; i++) this.dust(this.x + dx * h.len * i / 5.5, this.z + dz * h.len * i / 5.5, 3); h.was = g; }
+      if (h.was === null) continue;
+      // what it goes through since the last frame; each time it comes round it can hit you once
+      const P = this.P, d = max(this.far, 0.05), wide = Math.asin(min(1, S.width / 2 / d)), step = wrap(g - h.was), go = step < 0 ? -1 : 1, off = abs(wrap(this.toward - g)); if (off > 0.6) h.caught = false;
+      if (!h.caught && arcHits(_c.set(this.home.x + this.x, this.jungle.land.at(P.x, P.z), this.home.z + this.z), INNER, h.len, h.was - go * wide, g + go * wide, S.height, P, this.jelly)) {
+        h.caught = true; this.struck(S.dmg, _c.copy(P).sub(_w.set(dx * 0.08 + dz * go * 0.05, 0, dz * 0.08 - dx * go * 0.05)), S.knock); juice.feel('impact-big');
+      }
+      h.was = g;
+      // salt and water thrown off its leading side, and the ground it has gone over
+      if (abs(step) > 1e-4) { const r = h.len * (0.25 + 0.75 * Math.random()), X = this.x + dx * r, Z = this.z + dz * r, sx = dz * go, sz = -dx * go; if (Math.random() < 45 * dt) this.streak(this.spot(X + sx * 0.03, Z + sz * 0.03, _c, 0.02), sx * 0.8, sz * 0.8, 0.013); if (Math.random() < 22 * dt) this.dust(X, Z, 2); this.press(X, Z, 0.05); }
     }
-    if (this.t < this.secs) return false;
-    if (this.leaps < (this.e.angry ? S.angryLeaps : S.leaps)) { this.cloakStart(S); return false; }   // and up again
-    return true;
-  }
-  // where she would come down on you: on you, or as near as her ground and her leap allow
-  landing(to, most) {
-    let x = this.px, z = this.pz; const d = hypot(x - this.x, z - this.z); if (d > most) { x = this.x + (x - this.x) * most / d; z = this.z + (z - this.z) * most / d; }
-    const r = hypot(x, z), w = this.reachable(x, z); if (r > w) { x *= w / r; z *= w / r; } to.x = x; to.z = z;
+    for (const at of W.passes) { if (this.now(at - 0.4)) sfx.shellDrag(0.4); if (this.now(at)) { juice.feel('hit'); this.bounce(1); } }
+    return this.t >= this.secs;
   }
 
   // ---- beaten: she isn't broken, she's well
@@ -531,8 +553,8 @@ export class Shellwarden {
     const F = this.flow, look = (this.eyeOn ?? toward) - this.yaw, want = clamp(wrap(look), -1.25, 1.25) * O.look, high = (this.P ? this.P.y + (this.jelly?.height || 0.1) * 0.5 : this.home.y) - M.eyeAt.y;
     if ((this.aimAt -= dt) <= 0 || abs(want - this.aim) > 0.16) { this.aim = want; this.aimAt = 0.12 + 0.25 * hash(c); }
     this.gazeX += (this.aim - this.gazeX) * (1 - exp(-26 * dt)); this.gazeY += (clamp(atan2(high, max(0.1, this.far || 1)), -0.5, 0.5) * O.look - this.gazeY) * (1 - exp(-8 * dt)); O.twist += 0.6 * clamp(want + O.lookx, -1.1, 1.1); O.y += this.up;
-    // nothing of her takes up what it is told all at once (in the air her height is the leap's own)
-    for (const q of SOFT) { const G = F[q]; if (q === 'y' && this.move === 'cloak') { G.x = O.y; G.v = 0; } else O[q] = G.to(O[q], dt); }
+    // nothing of her takes up what it is told all at once
+    for (const q of SOFT) { const G = F[q]; O[q] = G.to(O[q], dt); }
     O.lookx += this.gazeX - O.twist; O.looky += this.gazeY + 0.5 * O.leanz;
     this.wince *= exp(-7 * dt); O.eye *= 1 - 0.75 * this.wince; { const w = this.blink -= dt; if (w < 0.17) { O.eye = min(O.eye, max(0, mix(O.eye, -0.1, w > 0.11 ? (0.17 - w) / 0.06 : max(0, w) / 0.11))); if (w <= 0) this.blink = hash(c * 1.9) < 0.22 ? 0.26 : 1.4 + 3.4 * hash(c * 2.3); } }
     O.x += this.x; O.z += this.z; O.yaw = this.yaw; for (const q in REST) M.pose[q] = O[q];
@@ -543,7 +565,7 @@ export class Shellwarden {
   }
 }
 const WELL = { wart: [[0, 0.15]], slit: [[0, 1.2]] };                    // how she stands, once well
-const OUT = ['reach', 'cloak', 'shell'], FAR = ['shell', 'cloak'], MID = ['cloak', 'shell', 'reach'], CLOSE = ['reach', 'cloak', 'shell'], UNDER = ['cloak', 'reach', 'shell'];
+const OUT = ['reach', 'rope', 'shell'], FAR = ['shell', 'rope'], MID = ['rope', 'shell', 'reach'], CLOSE = ['reach', 'rope', 'shell'], UNDER = ['rope', 'reach', 'shell'];
 // the Warning at the end of an arm's lane, where its ripple rises: a piece of a ring as wide as that arm's share of the way round, radius 1 at the arm's tip. (uv as a strip's: it fills outward, its two ends outlined as thin as its long edges)
 let CRESCENT = null;
 function crescentGeo() {

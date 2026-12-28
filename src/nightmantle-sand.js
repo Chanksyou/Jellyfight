@@ -4,6 +4,7 @@
 //   hollow   sand sunk away, seen into though the ground is flat (each pixel looks down until it meets the bottom): the furrows, the dish in its own shape before it folds, the pit and its mouth
 //   grains   what flies: sand pouring off it, dust, and the dawn that leaks from it. Thrown once, the shader does the rest
 //   beam     the dawn it pours over the sand (Daybreak), and its light on the ground
+//   sign     the constellation it draws on the sand: five stars coming down, the light that runs between them, and what goes up inside them (one draw)
 //   trails   what its wingtips leave in the air when they go fast
 // The first two are one patch of ground that goes where it is needed. Each is one draw, and none while nothing moves.
 import * as THREE from 'three';
@@ -154,6 +155,36 @@ void main() {
   gl_FragColor = vec4(col * end * min(1.0, uBeam.w * 1.2), 0.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
+}`], SIGN = [/* glsl */`
+#include <common>
+#include <logdepthbuf_pars_vertex>
+${SHARED}
+uniform sampler2D uLand; uniform vec2 uSign[6]; uniform vec4 uSignAt, uSignGo; varying vec4 vQ;
+void main() {
+  // position: x which star or side, and how far along it; y how far up (or out); z what it is: 0 the wall, 1 the wall inside that, 2 the ground, 3 and 4 a star, crosswise. uSignAt: its middle, how far apart the stars land. uSignGo: fallen, run, up, how bright
+  int i = int(position.x); float u = fract(position.x), y = position.y, w = 0.0; vec2 a = uSign[i], at; vec3 p;
+  if (position.z > 2.5) { float fell = clamp(uSignGo.x - float(i) * uSignAt.z, 0.0, 1.0), wide = mix(0.011, 0.016, fell); at = a + (position.z > 3.5 ? vec2(1.0, 0.0) : vec2(0.0, 1.0)) * (u - 0.5) * 2.0 * wide; w = step(0.001, fell); p = vec3(at.x, texture2D(uLand, onMap(a)).r + (1.0 - fell * fell) * 1.1 + y * mix(0.42, 0.07, smoothstep(0.85, 1.0, fell)) - 0.01, at.y); }
+  else { at = mix(a, uSign[i + 1], u); at = mix(uSignAt.xy, at, position.z > 1.5 ? y : position.z > 0.5 ? 0.52 : 1.0); p = vec3(at.x, texture2D(uLand, onMap(at)).r + 0.006, at.y); if (position.z < 1.5) p.y += y * max(0.05 * (1.0 - position.z), uSignGo.z * mix(0.66, 0.85, position.z)); }
+  vQ = vec4(position.x > 4.999 && u < 0.001 ? 1.0 : u, y, position.z, position.z > 2.5 ? w : float(i)); vec4 mvPosition = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mvPosition;
+  #include <logdepthbuf_vertex>
+}`, /* glsl */`
+#include <common>
+#include <logdepthbuf_pars_fragment>
+${SHARED}
+uniform vec4 uSignGo; uniform vec3 uColor, uStar; varying vec4 vQ;
+void main() {
+  #include <logdepthbuf_fragment>
+  float u = vQ.x, y = vQ.y, up = uSignGo.z; vec3 col;
+  if (vQ.z > 2.5) { float c = 1.0 - abs(u * 2.0 - 1.0); col = mix(uColor * 1.4, uStar, c * c) * c * c * (1.0 - y) * (1.0 - y) * 2.2 * vQ.w; }
+  else if (vQ.z > 1.5) col = mix(uColor, uStar, 0.25) * up * (0.25 + 0.5 * y * y) * (0.6 + 0.8 * texture2D(uNoise, vec2(u * 0.6 + vQ.w * 0.37, y * 0.8 - uT * 1.7)).g);
+  else {
+    float reach = step(u, uSignGo.y), tip = smoothstep(0.12, 0.0, abs(u - uSignGo.y)) * (1.0 - up), rays = texture2D(uNoise, vec2(u * 1.7 + vQ.w * 0.31, y * 0.22 - uT * 1.9)).g, fine = texture2D(uNoise, vec2(u * 5.3 + vQ.w * 0.7, y * 0.35 - uT * 2.7)).b;
+    float line = pow(1.0 - y, 3.0) * (1.1 + 0.5 * sin(uT * 27.0)), wall = pow(1.0 - y, 1.3) * (0.12 + 1.5 * smoothstep(0.42, 0.75, rays) * (0.4 + fine)); float g = mix(line * (1.0 - vQ.z), wall, up);
+    col = mix(uColor * 1.5, uStar, clamp(g * 0.75 + tip * 0.6 - 0.1, 0.0, 1.0)) * (g + tip * (1.0 - y)) * reach;
+  }
+  gl_FragColor = vec4(col * uSignGo.w, 0.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
 }`], TRAILS = [/* glsl */`
 #include <common>
 #include <logdepthbuf_pars_vertex>
@@ -176,9 +207,9 @@ void main() {
 export class NightmantleSand {
   constructor(world, home, model) {
     this.home = home; this.land = world.land; this.t = 0; this.next = 0; this.last = -9; this.busy = false; this.owed = 0;
-    const v = (x = 0, y = 0, z = 0, w = 0) => ({ value: new THREE.Vector4(x, y, z, w) }), U = this.uniforms = { ...world.uniforms, uPatch: v(0, 0, 0, 1), uSize: v(0.5, 0.5), uMound: v(), uCuts: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uCutWay: { value: new THREE.Vector2(0, 1) }, uPit: v(), uDish: v(), uDishBy: { value: new THREE.Vector2(1, 1) }, uHeap: { value: new THREE.Vector3() }, uEdge: { value: Array.from({ length: 13 }, (_, i) => new THREE.Vector2(front(i / 12), back(i / 12))) }, uPitT: { value: 0 }, uHot: { value: 0 }, uBeam: v(), uBeamTo: { value: new THREE.Vector3(0, 1, 0) }, uTrail: { value: Array.from({ length: LONG * 2 }, () => new THREE.Vector4()) }, uColor: { value: new THREE.Color() }, uNow: { value: 0 },
+    const v = (x = 0, y = 0, z = 0, w = 0) => ({ value: new THREE.Vector4(x, y, z, w) }), U = this.uniforms = { ...world.uniforms, uPatch: v(0, 0, 0, 1), uSize: v(0.5, 0.5), uMound: v(), uCuts: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uCutWay: { value: new THREE.Vector2(0, 1) }, uPit: v(), uDish: v(), uDishBy: { value: new THREE.Vector2(1, 1) }, uHeap: { value: new THREE.Vector3() }, uEdge: { value: Array.from({ length: 13 }, (_, i) => new THREE.Vector2(front(i / 12), back(i / 12))) }, uPitT: { value: 0 }, uHot: { value: 0 }, uBeam: v(), uBeamTo: { value: new THREE.Vector3(0, 1, 0) }, uSign: { value: Array.from({ length: 6 }, () => new THREE.Vector2()) }, uSignAt: v(), uSignGo: v(), uTrail: { value: Array.from({ length: LONG * 2 }, () => new THREE.Vector4()) }, uColor: { value: new THREE.Color() }, uNow: { value: 0 },
       uDust: { value: lit('coast-dust', '#b3a9ae') } };
-    for (const n of ['uDawnRed', 'uDawnGold', 'uMark']) U[n] = model.uniforms[n];
+    for (const n of ['uDawnRed', 'uDawnGold', 'uMark', 'uStar']) U[n] = model.uniforms[n];
     const g = new THREE.BufferGeometry(), P = [], ix = [], W = GRID + 1; for (let i = 0; i <= GRID; i++) for (let j = 0; j <= GRID; j++) { P.push(j / GRID * 2 - 1, 0, i / GRID * 2 - 1); if (i && j) { const k = i * W + j; ix.push(k - W - 1, k - 1, k, k - W - 1, k, k - W); } }
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => +(i % 3 === 1)), 3)); g.setIndex(ix);
     const mesh = (geometry, material, name, order) => { const m = new THREE.Mesh(geometry, material); m.name = name; m.frustumCulled = m.visible = false; m.renderOrder = order; m.userData.noCollide = m.userData.noCameraFade = true; model.holder.add(m); return m; };
@@ -190,14 +221,17 @@ export class NightmantleSand {
     const glowing = (name, vertexShader, fragmentShader) => new THREE.ShaderMaterial({ name, uniforms: U, vertexShader, fragmentShader, side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
     const sheets = (list) => { const at = [], ix = []; for (const [nu, nv, f] of list) { const k0 = at.length / 3; for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { at.push(...f(i / nu, j / nv, i)); if (i && j) { const k = k0 + i * (nv + 1) + j; ix.push(k - nv - 2, k - 1, k, k - nv - 2, k, k - nv - 1); } } } const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); b.setIndex(ix); return b; };
     this.beam = mesh(sheets([[30, 2, (u, w) => [w * 2 - 1, u, 2]], [30, 12, (u, w) => [w, u, 1]], [30, 8, (u, w) => [w, u, 0]]]), glowing('nightmantle beam', ...BEAM), 'nightmantle beam', 5);      // (its light on the ground, the glow round it, its heart)
+    this.signs = mesh(sheets([0, 1, 2, 3, 4].flatMap((i) => [...[1, 1, 4].map((up, k) => [10, up, (u, w) => [i + u * 0.9999, w, k]]), ...[3, 4].map((k) => [2, 3, (u, w) => [i + 0.01 + u * 0.98, w, k]])])), glowing('nightmantle sign', ...SIGN), 'nightmantle sign', 5);
     this.trails = mesh(sheets([0, 1].map((s) => [LONG - 1, 1, (_u, w, i) => [w * 2 - 1, i, s]])), glowing('nightmantle trails', ...TRAILS), 'nightmantle trails', 4); this.speed = [0, 0];
   }
   // the dawn, from its mouth along `yaw`, `len` m; `on` 0..1 how far it has got and how strong; pour(null): none
   pour(from, yaw = 0, len = 0, on = 0) { const U = this.uniforms; if (from) { U.uBeam.value.set(from.x, from.y, from.z, on); U.uBeamTo.value.set(sin(yaw), cos(yaw), len); } else U.uBeam.value.w = 0; this.beam.visible = U.uBeam.value.w > 0.01; }
+  // its constellation `A` ({ x, z, corners }): how far its stars have fallen (1 the first of them), light has run between them, and it has gone up; how bright. sign(null): none
+  sign(A, fell, ran, up, bright) { this.signs.visible = !!A; if (!A) return; const U = this.uniforms; for (let i = 0; i < 6; i++) U.uSign.value[i].copy(A.corners[i % 5]); U.uSignAt.value.set(this.home.x + A.x, this.home.z + A.z, 0.125, 0); U.uSignGo.value.set(fell, ran, up, bright); }
   // where its wingtips are now; k: how bright what they leave may be
   trail(tips, dt, k) { if (!(dt > 0)) return; const T = this.uniforms.uTrail.value; let any = false; for (let s = 0; s < 2; s++) { const o = s * LONG, p = tips[s], a = T[o]; const v = Math.min(3, a.w < 0 ? 0 : Math.hypot(p.x - a.x, p.y - a.y, p.z - a.z) / dt); for (let i = LONG - 1; i > 0; i--) T[o + i].copy(T[o + i - 1]); this.speed[s] += (Math.max(0, Math.min(1, (v - 0.75) / 0.9)) * k - this.speed[s]) * (1 - Math.exp(-14 * dt)); a.set(p.x, p.y, p.z, this.speed[s]); for (let i = 0; i < LONG; i++) if (T[o + i].w > 0.02) any = true; } this.trails.visible = any; }
-  dispose() { for (const m of [this.heaps, this.hollow, this.grains, this.beam, this.trails]) { m.geometry.dispose(); m.material.dispose(); } }
-  reset() { const U = this.uniforms; this.data.array.fill(-99); this.data.needsUpdate = true; this.last = -9; this.t = 0; U.uMound.value.z = U.uPit.value.z = U.uDish.value.z = U.uHeap.value.z = 0; for (const c of U.uCuts.value) c.w = 0; for (const t of U.uTrail.value) t.w = -1; this.speed.fill(0); this.trails.visible = false; this.pour(null); this.show(); }
+  dispose() { for (const m of [this.heaps, this.hollow, this.grains, this.beam, this.signs, this.trails]) { m.geometry.dispose(); m.material.dispose(); } }
+  reset() { const U = this.uniforms; this.data.array.fill(-99); this.data.needsUpdate = true; this.last = -9; this.t = 0; U.uMound.value.z = U.uPit.value.z = U.uDish.value.z = U.uHeap.value.z = 0; for (const c of U.uCuts.value) c.w = 0; for (const t of U.uTrail.value) t.w = -1; this.speed.fill(0); this.trails.visible = false; this.pour(null); this.sign(null); this.show(); }
   // where the patch lies (x, z from its spot), which way, and half its width and length
   lay(x, z, yaw, wide, long) { const U = this.uniforms; U.uPatch.value.set(this.home.x + x, this.home.z + z, sin(yaw), cos(yaw)); U.uSize.value.set(wide, long, 0, 0); }
   // one grain (0), puff of dust (1) or mote of dawn (2), from a place in the world

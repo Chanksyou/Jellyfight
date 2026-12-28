@@ -42,7 +42,7 @@ export class SlapRipples {
   }
   draw() {
     this.all.forEach((w, i) => { this.where.setXYZW(i, w.x, w.z, w.yaw, w.r); this.how.setXYZW(i, w.half, w.high * w.up, w.up, w.seed); });
-    this.geometry.instanceCount = this.all.length; this.where.needsUpdate = this.how.needsUpdate = true;
+    this.mesh.visible = this.all.length > 0; this.geometry.instanceCount = this.all.length; this.where.needsUpdate = this.how.needsUpdate = true;
   }
   dispose() { this.mesh.removeFromParent(); this.geometry.dispose(); this.material.dispose(); }
 }

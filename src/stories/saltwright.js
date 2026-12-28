@@ -8,7 +8,8 @@ import { juice } from '../juice.js';
 import { CHIP } from '../spray.js';
 import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx.js';
 import { ACTS } from '../saltwright-life.js';
-import { builds, flung, reach, EVERY_ATTACK, G, V, checkAttack, fresh, ok, record, salty, saltSpot, shownWarnings, startSalty, step, story, stub, tp, noChests } from './kit.js';
+import { TRACKS } from '../song-track.js';
+import { builds, flung, reach, EVERY_ATTACK, G, V, checkAttack, fresh, hopper, jumps, offBeat, ok, record, salty, saltSpot, shownWarnings, spare, startSalty, step, story, stub, tp, noChests } from './kit.js';
 
 const WALK = CONFIG.player.walkSpeed;   // m/s: a new jelly's own pace
 const SK = () => CONTENT.elites.saltwright.skills;
@@ -22,7 +23,7 @@ function around(e, d, a = 0) {
 }
 
 // play one attack to its end (its hammer's stuck time included); each(i) runs before every frame, `fps` of them a second
-function whole(e, each = () => {}, fps = 60, most = 12) {
+function whole(e, each = () => {}, fps = 60, most = 16) {
   let began = false, n = 0;
   for (; n < most * fps; n++) { each(n); if (fps === 60) step(1); else G().GAME.step(1 / fps); began ||= e.state === 'windup'; if (began && e.state === 'idle' && e.brain.move !== 'stuck') break; }
   e.cool = 1e9;
@@ -43,24 +44,52 @@ swStory('every-attack-warns', 'Each of its attacks shows a floor shape with a vo
   return ok(!bad.length, { bad, ...out });
 });
 
-swStory('picks-by-where-you-stand', 'Close it jabs, but never twice running; further off it lifts the salt under you; and every third attack is its double strike, wherever you are.', () => {
+swStory('picks-by-where-you-stand', 'Close it knocks for you to answer, but never twice running; further off it lifts the salt under you; and every third attack is its double strike, wherever you are.', () => {
   const e = startSalty(null), B = e.brain, row = (d) => { around(e, d); step(1); B.count = 0; B.did = null; return Array.from({ length: 6 }, () => B.pick()).join(); };
   const near = row(0.35), far = row(1);
-  return ok(near === 'jabs,lift,twice,jabs,lift,twice' && far === 'lift,lift,twice,lift,lift,twice', { near, far });
+  return ok(near === 'answer,lift,twice,answer,lift,twice' && far === 'lift,lift,twice,lift,lift,twice', { near, far });
 });
 
-swStory('jabs-follow-you', "Its jabs go where you are when each one locks: stand still and all of them hit, keep swimming round it and none does. Angry it jabs with both arms at once, the second lane ahead of you: swim on, from standing still or already going, and you slip between the two; stop once you're out of the first and you're safe too.", () => {
-  const S = SK().jabs, e = startSalty('jabs', { at: [0, 0.4] }), a = record('damage_taken'); const secs = whole(e, () => around(e, 0.4)), stood = hits(a).map((d) => d.amount);
-  const f = startSalty('jabs', { at: [0, 0.4] }), b = record('damage_taken'); let way = f.brain.yaw; whole(f, () => { way += WALK / 60 / 0.42; put(f, f.brain.x + Math.sin(way) * 0.42, f.brain.z + Math.cos(way) * 0.42); });
-  const g = startSalty('jabs', { at: [0, 0.4], angry: true }); let lanes = 0; whole(g, () => { lanes = Math.max(lanes, shownWarnings().floor.length); });
-  // a new jelly swimming round it while it's angry, `d` m from its middle; `stop` s after each pair of lanes locks it holds still until they land
-  const angry = (d, stop) => {
-    const h = startSalty('jabs', { at: [0, d], angry: true }), B = h.brain, P = G().player.position, log = record('damage_taken'); let x = P.x - B.home.x, z = P.z - B.home.z;
-    whole(h, () => { const m = B.marks.find((q) => !q.done && B.t >= q.from), w = Math.atan2(x - B.x, z - B.z), v = m && B.t > m.h - (m.h - m.from) * (1 - S.lock) + stop ? 0 : WALK / 60; x += Math.cos(w) * v; z -= Math.sin(w) * v; put(h, x, z); });
-    return hits(log).length;
-  };
-  const on = [0.3, 0.45, 0.6].map((d) => angry(d, 9)), halted = [0.3, 0.45, 0.6].map((d) => angry(d, 0.25)), still = angry(0.4, -9);
-  return ok(stood.length === S.blows && stood.every((d) => d === S.dmg) && !hits(b).length && lanes === 2 && secs < 2.2 && !Math.max(...on, ...halted) && still === S.angryBlows, say({ stood, moving: hits(b).length, lanes, secs, on, halted, still }));
+swStory('knocks-and-the-salt-answers', "It knocks a rhythm on the salt, on the song's beat, and nothing comes of it: no Warning, no hurt. Then every crack round it lights and the ground answers in the same rhythm: stand still, near it or well off, and each one hits you once, on its beat. Angry it knocks once more.", () => {
+  const S = SK().answer, out = {}, bad = [];
+  for (const [d, angry] of [[0.4, false], [0.4, true], [0.62, false]]) {
+    const e = startSalty('answer', { at: [0, d], angry }), B = e.brain, a = record('damage_taken'), at = [], log = cueLog(() => 0), n = angry ? S.angryKnocks : S.knocks; let M = null, Q = 0, early = 0, off = 0, taps = 0, cracks = 0;
+    const secs = whole(e, () => {
+      if (hits(a).length > at.length) { at.push(B.t); off = Math.max(off, offBeat()); }
+      if (B.move !== 'answer') return; M = B.marks.slice(); ({ Q } = B.when); if (B.t < M.find((m) => m.crack).h - S.tell * Q - 0.02) early = Math.max(early, shownWarnings().floor.length);
+    });
+    cueLog(null); for (const c of log) { if (c.cue === 'saltTap') taps++; if (c.cue === 'saltCrack') cracks++; }
+    const K = M.filter((m) => !m.crack).map((m) => m.h), C = M.filter((m) => m.crack).map((m) => m.h), same = C.every((h, i) => Math.abs(h - K[i] - S.after * Q) < 1e-6), late = Math.max(...at.map((t, i) => Math.abs(t - C[i]) * 60));
+    const k = `${d}${angry ? ' angry' : ''}`; out[k] = { at, C, late, off, early, taps, cracks, secs };
+    if (K.length !== n || C.length !== n || !same || at.length !== n || late > 1.05 || off > 1.5 || early || taps !== n || cracks !== n || !hits(a).every((h) => h.amount === S.dmg)) bad.push(k);
+  }
+  return ok(!bad.length, say({ bad, ...out }));
+});
+
+swStory('every-jump-lands-in-time', "However late you jump one of its cracks, and however long you hold it, the real jump has you back on the ground with a quarter of a second and more before you must jump the next, at the song's own tempo.", () => {
+  const S = SK().answer, Q = 60 / TRACKS.act3.bpm; startSalty(null, { at: [0, 0.42], hold: false }); const rows = jumps(S.height), gaps = {};
+  for (const angry of [false, true]) { const B = startSalty('answer', { at: [0, 0.42], angry }).brain; step(200, () => B.move === 'answer'); const C = B.marks.filter((m) => m.crack).map((m) => m.h / B.when.Q); gaps[angry] = Math.min(...C.slice(1).map((h, i) => h - C[i])); }
+  const left = spare(rows, Math.min(gaps.false, gaps.true) * Q);
+  return ok(rows.every((r) => r.up > 0 && r.top > S.height + 0.015) && left >= 0.25 && gaps.false >= 4 - 1e-6 && gaps.true >= 4 - 1e-6, say({ left, gaps, rows }));
+});
+
+swStory('hop-it-back', 'Hop the rhythm back with the real jump, a tap or held all the way up, early or at the last moment, and no crack touches you, calm and angry.', () => {
+  const out = {}, bad = [];
+  for (const [lead, hold, angry] of [[0.12, 0.02, false], [0.3, 0.02, true], [0.12, 2, false], [0.12, 2, true], [0.5, 0.3, true], [1.1, 2, false]]) {
+    const e = startSalty('answer', { at: [0, 0.42], hold: false, angry }), B = e.brain, log = record('damage_taken'); step(200, () => B.move === 'answer'); const hop = hopper(B.marks.filter((m) => m.crack).map((m) => m.h - lead), hold); whole(e, () => { if (B.move === 'answer') hop(B.t); }); G().input.keys = new Set();
+    const k = `${lead} ${hold}${angry ? ' angry' : ''}`; out[k] = hits(log).length; if (out[k]) bad.push(k);
+  }
+  return ok(!bad.length, { bad, ...out });
+});
+
+swStory('the-cracks-go-when-it-stops', 'Leave its ground, beat it, or start a new run as the cracks light: the light, the Warning and its volume go at once.', () => {
+  const out = [];
+  for (const how of ['leave', 'beat', 'again']) {
+    let e = startSalty('answer', { at: [0, 0.4] }), B = e.brain; step(900, () => { const m = B.marks.find((q) => q.w); return m && B.t > m.h - 0.3; }); const shown = [shownWarnings().floor.length, B.plates.seam.visible];
+    if (how === 'leave') { const P = saltSpot(0, 2.6); tp(P.x, P.y, P.z); step(60); } else if (how === 'beat') { e.damage(1e6); step(2); } else { fresh({ bubbles: false, lash: false }); step(2); ({ brain: B } = e = salty()); }
+    const w = shownWarnings(); out.push({ how, shown, left: w.floor.length + w.volume.length, seam: B.plates.seam.visible, marks: B.marks.length });
+  }
+  return ok(out.every((o) => o.shown[0] === 1 && o.shown[1] && !o.left && !o.seam && !o.marks), { out });
 });
 
 swStory('the-warning-is-the-plate', "It pounds the ground, and the plate of salt you stand on is the Warning: its own shape, crack to crack. Then that plate is kicked up. On it you're hit and thrown up; step over the crack, or be in the air over it, and you aren't.", () => {
@@ -122,7 +151,7 @@ swStory('never-goes-over-the-edge', 'Its high ground ends in drops. Whichever wa
 });
 
 swStory('holds-at-any-frame-rate', 'At 24, 30 and 50 frames a second it fights as it does at 60: the same hits, its hammers on their mark, and it never comes apart.', () => {
-  const run = (fps) => { const got = []; let far = 0; for (const [name, angry] of [['jabs', false], ['lift', true], ['twice', true]]) { const e = startSalty(name, { at: [0, 0.45], angry }), B = e.brain, M = B.model, log = record('damage_taken'); whole(e, () => { for (const p of [M.headAt, M.backAt, ...M.fists]) { const d = Math.hypot(p.x - M.chest.x, p.y - M.chest.y, p.z - M.chest.z); far = Number.isFinite(d) ? Math.max(far, d) : 9; } }, fps); got.push(hits(log).length); } return { got: got.join(), far }; };
+  const run = (fps) => { const got = []; let far = 0; for (const [name, angry] of [['answer', false], ['lift', true], ['twice', true]]) { const e = startSalty(name, { at: [0, 0.45], angry }), B = e.brain, M = B.model, log = record('damage_taken'); whole(e, () => { for (const p of [M.headAt, M.backAt, ...M.fists]) { const d = Math.hypot(p.x - M.chest.x, p.y - M.chest.y, p.z - M.chest.z); far = Number.isFinite(d) ? Math.max(far, d) : 9; } }, fps); got.push(hits(log).length); } return { got: got.join(), far }; };
   const at = Object.fromEntries([60, 50, 30, 24].map((f) => [f, run(f)]));
   return ok(Object.values(at).every((r) => r.got === at[60].got && r.far < 0.45), say(at));
 });
@@ -140,7 +169,7 @@ swStory('moves-with-its-whole-body', "Its body moves as one: a blow of its fists
   const fresh0 = () => [0, 1].map(() => ({ n: 0 }));
   e = startSalty(null, { at: [0, 0.4] }); B = e.brain; let was = fresh0(), left = 9, right = -9; out.walk = 0;
   for (let i = 0; i < 240; i++) { around(e, 0.62, 0.02); step(1); out.walk = Math.max(out.walk, jolt([B.model.headAt, B.model.backAt], was)); left = Math.min(left, B.pose.sway); right = Math.max(right, B.pose.sway); } out.sway = [left, right];
-  out.over = 0; for (const name of ['jabs', 'lift', 'twice']) { const f = startSalty(name, { at: [0, 0.45] }), b = f.brain; let m = b.move, n = 9; was = fresh0(); whole(f, () => { const j = jolt([b.model.headAt], was); if (b.move !== m) { m = b.move; n = 0; } if (n++ < 3) out.over = Math.max(out.over, j); }); }
+  out.over = 0; for (const name of ['answer', 'lift', 'twice']) { const f = startSalty(name, { at: [0, 0.45] }), b = f.brain; let m = b.move, n = 9; was = fresh0(); whole(f, () => { const j = jolt([b.model.headAt], was); if (b.move !== m) { m = b.move; n = 0; } if (n++ < 3) out.over = Math.max(out.over, j); }); }
   // hit: how far its front is thrown up, without and with Reduce effects
   const calm = juice.calm; out.hit = [false, true].map((quiet) => { juice.calm = quiet; const f = startSalty(null, { at: [0, 0.36] }), M = f.brain.model; step(60); const y0 = M.pose.rear; let most = 0; f.damage(5); step(20, () => { most = Math.max(most, Math.abs(M.pose.rear - y0)); return false; }); return most; }); juice.calm = calm;
   return ok(high[1][1] > high[0][1] + 0.05 && left < -0.12 && right > 0.12 && out.walk < 0.6 && out.over < 0.55 && out.hit[0] > 0.12 && out.hit[1] < 0.05, say(out));
@@ -152,16 +181,16 @@ swStory('a-hit-after-a-restart-only-rocks-it', 'Hit late in one run and then ear
   return ok(out.next[0] < 1.5 && out.next[1] < 0.15 && Math.abs(out.next[0] - out.late[0]) < 0.4, say(out));
 });
 
-swStory('its-warnings-lie-on-the-ground', 'Every Warning it makes (a lane, both circles, the plate) follows the bumps of the salt, so no part of it is hidden under the ground.', () => {
+swStory('its-warnings-lie-on-the-ground', 'Every Warning it makes (the cracks all round it, both circles, the plate) follows the bumps of the salt, so no part of it is hidden under the ground.', () => {
   const sunk = {}, look = (B, key, w) => {
     const m = w[0], p = m.geometry.attributes.position, ix = m.geometry.index.array, land = B.jungle.land, v = m.position.clone(), c = v.clone(); let worst = 0; m.updateMatrixWorld();
     for (let t = 0; t < ix.length; t += 3) { let y = 0; c.set(0, 0, 0); for (let k = 0; k < 3; k++) { v.fromBufferAttribute(p, ix[t + k]).applyMatrix4(m.matrixWorld); y += land.at(v.x, v.z) / 3; c.addScaledVector(v, 1 / 3); } worst = Math.max(worst, land.at(c.x, c.z) - y); }
     sunk[key] = worst;
   };
-  let B = startSalty('jabs', { at: [0, 0.4] }).brain; step(300, () => B.marks[0]?.w?.[0] && B.t > 0.3); look(B, 'lane', B.marks[0].w[0]);
+  let B = startSalty('answer', { at: [0, 0.4] }).brain; step(900, () => B.marks.find((m) => m.w)); look(B, 'cracks', B.marks.find((m) => m.w).w);
   B = startSalty('twice', { at: [0, 0.4] }).brain; step(300, () => B.aim); look(B, 'circle', B.marks[0].w); step(300, () => B.marks[1]?.w); look(B, 'wider', B.marks[1].w);
   B = startSalty('lift', { at: [0, 0.5] }).brain; step(300, () => B.marks[0]?.plates?.[0]?.w); look(B, 'plate', B.marks[0].plates[0].w);
-  return ok(Object.values(sunk).every((s) => s < 0.012), say(sunk));
+  return ok(Object.entries(sunk).every(([k, s]) => s < (k === 'cracks' ? 0.02 : 0.012)), say(sunk));   // (that one lies over every crack of its level ground)
 });
 
 // beat it, and wait till it's well and walking about
@@ -240,15 +269,15 @@ swStory('real-bubbles-reach-it', "The jelly's own Bubbles find it and take its H
   return ok(after < hp, { hp, after });
 });
 
-swStory('its-sounds-are-recordings', 'Every sound role in its pack plays a real recording when its cue is called, and its fight plays its cocked arm, jab, crack, pound, run, lift, fall, stuck hammer, its coming free, and its cry when it is hit.', async () => {
+swStory('its-sounds-are-recordings', 'Every sound role in its pack plays a real recording when its cue is called, and its fight plays its cocked arm, knock, crack, pound, run, lift, fall, stuck hammer, its coming free, and its cry when it is hit.', async () => {
   unlockAudio(); const loaded = await loadPack('elite-saltwright'), packs = await (await fetch('/assets/audio/packs.json')).json(), wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await wait(1500); const missing = [];
   for (const [role, r] of Object.entries(packs['elite-saltwright'].roles)) { freeVoices(); const log = cueLog(() => 0); sfx[r.cue[0]](...r.cue.slice(1)); cueLog(null); if (!log.some((c) => c.cue === role && c.recorded)) missing.push(role); await wait(350); }
   const log = cueLog(() => 0);
   // (the steps run far faster than the audio clock, so no take would ever end: each step's voices are let go, else they fill up and the plate's fall goes unheard)
-  whole(startSalty('jabs', { at: [0, 0.4] }), freeVoices); whole(startSalty('lift', { at: [0, 0.5] }), freeVoices); whole(startSalty('twice', { at: [0, 0.5] }), freeVoices);
+  whole(startSalty('answer', { at: [0, 0.4] }), freeVoices); whole(startSalty('lift', { at: [0, 0.5] }), freeVoices); whole(startSalty('twice', { at: [0, 0.5] }), freeVoices);
   const hit = startSalty(null, { at: [0, 0.4] }); freeVoices(); hit.damage(5); step(5);
-  cueLog(null); const seen = new Set(log.map((c) => c.cue)), want = ['salt-cock', 'salt-jab', 'salt-crack', 'salt-pound', 'salt-run', 'salt-lift', 'salt-fall', 'salt-stuck', 'salt-free', 'salt-step', 'salt-hurt'].filter((c) => !seen.has(c));
+  cueLog(null); const seen = new Set(log.map((c) => c.cue)), want = ['salt-cock', 'salt-jab', 'salt-tap', 'salt-crack', 'salt-pound', 'salt-run', 'salt-lift', 'salt-fall', 'salt-stuck', 'salt-free', 'salt-step', 'salt-hurt'].filter((c) => !seen.has(c));
   return ok(loaded && !missing.length && !want.length, { loaded, missing, want, seen: [...seen] });
 });
 
@@ -269,7 +298,7 @@ swStory('it-is-cheap-to-draw', 'A whole fight, its change and its healing build 
   e.cool = 0; for (let k = 0; k < 60 * 14; k++) { step(1); look(); if (k % 240 === 0) G().GAME.render(); }
   e.hp = e.maxHp * 0.5; for (let k = 0; k < 60 * 14; k++) { step(1); look(); if (k % 240 === 0) G().GAME.render(); }
   e.damage(1e6); for (let k = 0; k < 60 * 12; k++) { step(1); look(); if (k % 240 === 0) G().GAME.render(); }
-  return ok(!bad && far < 0.45 && APT.renderer.info.programs.length === built && ['jabs', 'lift', 'twice', 'stuck', 'show', 'heal', 'stroll'].every((m) => moves.has(m)), say({ far, bad, built, now: APT.renderer.info.programs.length, moves: [...moves] }));
+  return ok(!bad && far < 0.45 && APT.renderer.info.programs.length === built && ['answer', 'lift', 'twice', 'stuck', 'show', 'heal', 'stroll'].every((m) => moves.has(m)), say({ far, bad, built, now: APT.renderer.info.programs.length, moves: [...moves] }));
 });
 
 swStory('second-hit-throws-more', 'The second hit on the same spot is the heavier one, and looks it: it throws several times the salt of the first, in bigger pieces, out to its own wider edge and no further.', () => {

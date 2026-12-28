@@ -1183,7 +1183,7 @@
   --veilcrane-plume-root: #4b8a92; --veilcrane-plume: #b589c2;  --veilcrane-plume-tip: #cfe8e4;
   --veilcrane-heart: #e6a9d8;    --veilcrane-sick: #ff2a10;     --veilcrane-flash: 0.16;           /* (how white it goes when hit) */
   --veilcrane-moss: #2c4a3a, #4a3a2c, #6d5a86; --veilcrane-dust: #54625c; --veilcrane-scar: #231a16; --veilcrane-down-bits: #cfd8d0, #ff7a4a;   /* what flies up where it strikes, the mark it leaves, what comes off when it catches you */
-  --veilcrane-print-mud: #271c12; --veilcrane-print-wet: #070504; --veilcrane-print-glow: 1;   /* the prints it leaves: the mud pushed up round the toes, the wet dark in them, and how bright what is sour in them glows */
+  --veilcrane-print-mud: #271c12; --veilcrane-print-wet: #070504; --veilcrane-print-glow: 1; --veilcrane-ring: #6b5a48;   /* the prints it leaves: the mud pushed up round the toes, the wet dark in them, and how bright what is sour in them glows */
   --veilcrane-turn-wash: 0.05;     /* how strongly the waltz's ring is filled in: mostly outline, it covers a lot of ground */
   --veilcrane-turn-wall: 0.45;     /* and the wall over it, kept thin: you look through it */
   --veilcrane-camera-distance: 0.92;  /* the fight view: flatter and aimed ahead, or a bird this tall fights with its head above the screen */
@@ -1201,6 +1201,8 @@
   --gloamwing-camera-ahead-phone: 0.32;
   --gloamwing-flash: 0.12;       /* (how white it goes when hit) */
   --gloamwing-dust: #efe6d2 #cfc0dc #b08ad0;   /* the dust off its wings */
+  --gloamwing-embers: #ffd070 #ff9a00 #ff6a10; /* that dust once it burns (its shade) */
+  --gloamwing-ash: 260;          /* how many flakes of it come down a second */
   /* the Barrowback (barrowback-model.js): its hide, belly and horn; the bog grown on its back; its mouth inside; its lure sick and well; its eyes; the bog's little lights */
   --barrowback-hide: #54483a;    --barrowback-belly: #6a604a;   --barrowback-horn: #2c2620;
   --barrowback-moss: #3d5a22;    --barrowback-sedge: #7a7a3a;   --barrowback-flesh: #c97a80;
@@ -1212,14 +1214,16 @@
   /* the Wrackhound's body (wrackhound-model.js): its eyes, the beads of salt on its mane; its outline in the shore's mark (--shore-mark-look); how much brighter its browns are once well; the dark under it; how deep a loose reflection hangs under its lane (1 = a true mirror) */
   --wrackhound-eye: #ffa21c;     --wrackhound-bead: #dfe9f4;
   --wrackhound-rim: 1.2;         --wrackhound-well: 1.35;       --wrackhound-shade: 0.55;   --wrackhound-ghost-deep: 0.8;
+  --wrackhound-pack-size: 0.92 1.15 0.92;  --wrackhound-pack-glow: 0.1 1.25 0.32;   /* the rows of its reflection, up out of the floor: how much larger than life (across, tall, long); how bright inside and at their edges, and how solid inside (0 to 1) */
   --wrackhound-flash: 0.14;      --wrackhound-splash: #dfe9f4 #8fa6c0 #c8d4e2;   --wrackhound-wood: #7d7264;   --wrackhound-thaw: 45;   /* how white it goes when hit; the salt water it throws up; its driftwood; s the salt round its dead takes to thin once it is well */
   /* the Wickmother (wickmother-model.js): her skin, its mottling, belly and freckles; mouth, gills, eyes; the jelly of her eggs; the tips of her flames, and her flames once she is well */
   --wickmother-skin: #262d38;    --wickmother-mottle: #566678;  --wickmother-belly: #5b5560;  --wickmother-freckle: #cdb98a;
   --wickmother-maw: #7a3448;     --wickmother-gill: #a03a50;    --wickmother-eye: #d8a840;    --wickmother-egg: #8fa0a0;
   --wickmother-flame: #ff6408;   --wickmother-flame-tip: #ffd98a; --wickmother-flame-well: #63cdb9;
   --wickmother-rim: 1.4;           /* how brightly her outline burns in the bog's mark (--mire-corrupt-edge) while she is sick */
+  --wickmother-squares-flame: 1.1; /* how bright each flame of her squares is: they stand between you and the camera */
   --wickmother-flash: 0.14;        /* (how white she goes when hit) */
-  --wickmother-sparks: #ff5a1a #ffd98a; --wickmother-mud: #2a2418 #3d3a22 #4a3a24; --wickmother-gas: #5a5a48; --wickmother-scorch: #1c1410;   /* what flies off her fire, the mud she throws, the gas before it is lit, the burnt ground */
+  --wickmother-sparks: #ff5a1a #ffd98a; --wickmother-mud: #2a2418 #3d3a22 #4a3a24; --wickmother-gas: #5a5a48;   /* what flies off her fire, the mud she throws, the gas before it is lit */
   --wrackhound-camera-distance: 0.95;  --wrackhound-camera-tilt: 0.68;  --wrackhound-camera-ahead: 0.28;   /* its fight view: back, flatter and aimed ahead, so its face, you and a whole lane are in it */
   --wrackhound-camera-distance-phone: 0.92;  --wrackhound-camera-tilt-phone: 0.62;  --wrackhound-camera-ahead-phone: 0.34;
   --wrackhound-close: 0.8; --wrackhound-dead-close: 0.9; --wrackhound-glass-gone: 5;   /* m from the camera: within which it, and its dead in their salt, are drawn whole (lighter from there out), and where their reflections have faded out */
@@ -1265,7 +1269,7 @@
   --lampback-leaf: #123438;      --lampback-leaf-tip: #422c54;  --lampback-heart: #e6a9d8;    --lampback-sick: #ff2a10;
   --lampback-bud: #ffb867;       --lampback-bud-sick: #ff5626;  --lampback-bud-open: #fff0c8; --lampback-glimmer: #c8fff6;
   --lampback-eye: #d98a2e;       --lampback-eye-sick: #c0200f;  --lampback-bud-skin: 0.38;    --lampback-flash: 0.16;
-  --lampback-litter: #2c4a3a, #4a3a2c, #5a6b3a; --lampback-dust: #55604e; --lampback-scar: #221a14; --lampback-sour: #5a2a12; --lampback-bits: #3a5a3e, #ff7a3a;   /* what flies up where it strikes, the marks it leaves, what comes off when it catches you */
+  --lampback-litter: #2c4a3a, #4a3a2c, #5a6b3a; --lampback-dust: #55604e; --lampback-scar: #221a14; --lampback-bits: #3a5a3e, #ff7a3a;   /* what flies up where it strikes, the marks it leaves, what comes off when it catches you */
   /* the Loomwalker (loomwalker-model.js): its shell, the dark saddle down its back, its pale belly and speckles, its knee bands; the sickness; its eyes well and sick; its threads well and sick */
   --loomwalker-shell: #7a5236;   --loomwalker-saddle: #20161a;  --loomwalker-pale: #b59a74;    --loomwalker-joint: #cdb48a;
   --loomwalker-sick: #ff2a10;    --loomwalker-eye: #8ff8e6;     --loomwalker-eye-sick: #c0200f; --loomwalker-flash: 0.16;
@@ -1546,12 +1550,12 @@
   --holdfast-shade: 0.85;              /* the dark under it */
   --holdfast-flash: 0.14;              /* how white a hit makes its edge */
   --holdfast-chips: #4a4148, #8b7d78, #241d22;   /* the rock it breaks */
-  --holdfast-crust: #aca6ad;     --holdfast-crust-under: #241a24;   --holdfast-crust-look: 0.9 1.0;   /* the salt that lies there: its plates, what is under and between them, and how much of it glows and how bright */
-  --holdfast-brine: #e6e2da, #ffb39a;            /* what it sneezes */
+  --holdfast-brine: #e6e2da, #ffb39a;            /* what it breathes over its ground */
   --holdfast-spray: #dff1f4, #a9d5de, #ffffff;   /* the long wave, where it hits the rock it climbs */
   --holdfast-camera-distance: 0.76;       /* its fight's view: m back, how far down it looks, how far ahead of the jelly */
   --holdfast-camera-tilt: 0.38;
   --holdfast-camera-ahead: 0.24;
+  --holdfast-camera-distance-over: 1.0;   --holdfast-camera-tilt-over: 0.66;   --holdfast-camera-distance-over-phone: 1.1;   --holdfast-camera-tilt-over-phone: 0.7;   /* while columns stand round you for its Brine: from higher, over them */
   --holdfast-camera-distance-phone: 0.88;
   --holdfast-camera-tilt-phone: 0.4;
   --holdfast-camera-ahead-phone: 0.2;
@@ -1939,17 +1943,17 @@
   --pillow-cap-swell: 0.45;      /* and how much fatter they swell over the beat before they burst */
   --hostile-headphones: #5a40ff; /* the Headphones' Stereo, the half the low-x cup marks and bursts: hot electric indigo, the one hue apart from act 4's dawn oranges, golds and reds, the pillow's violet and the cicada's green (its shove waves are white, --headphones-shove: they don't hurt) */
   --hostile-headphones-right: #ff0a38; /* and the half the other cup does: hot rose red, far from the indigo and lighter than it, so the two cups' halves tell apart (redder than the pillow's violet and the Encore's magenta, pinker than act 4's worm red and oranges; it was spearmint, too near the jelly's own) */
-  --hostile-veilcrane: #ffa51e;  /* the Veilcrane's steps, lane, waltz ring and landing: sour amber, the jungle's nectar gone bad (apart from its reds, its cyans and the Heartroots' violet) */
+  --hostile-veilcrane: #ffa51e;  /* the Veilcrane's steps and their rings, lane, waltz ring and landing: sour amber, the jungle's nectar gone bad (apart from its reds, its cyans and the Heartroots' violet) */
   --hostile-tanglecrown: #ff2a14; /* the Tanglecrown's strike lane, coil, rattle, pods and root flood: its sap made hot, the red that marks what it rules (apart from the Veilcrane's amber and the jungle's cyans) */
   --hostile-underbell: #ff4e12;  /* everything of the Underbell's: her lamps' light turned sour, a hot peach orange that stands off her violet and the bog's greens (apart from the Barrowback's rose and the Wickmother's ember) */
   --hostile-barrowback: #ff3d7f;  /* the Barrowback's snap, heave, spit and lure: hot rose (hue about 340), apart from the bog's corruption (--mire-corrupt), which stays on bodies */
-  --hostile-wrackhound: #ff1216;  /* the Wrackhound's lanes, bites and beads, and its reflection on the loose: red (the picture brightens a Warning: a crimson came out coral pink), apart from the shore's magenta corruption (--shore-corrupt), which stays on bodies and in cracks */
-  --hostile-gloamwing: #ff9a00;  /* the Gloamwing's dust, dive and clap: lamp gold, apart from the Wickmother's orange, the Barrowback's rose, the bog's violet and its yellow-green pools */
+  --hostile-wrackhound: #ff1216;  /* the Wrackhound's lanes and beads, and its reflection on the loose: red (the picture brightens a Warning: a crimson came out coral pink), apart from the shore's magenta corruption (--shore-corrupt), which stays on bodies and in cracks */
+  --hostile-gloamwing: #ff9a00;  /* the Gloamwing's dust, dive and burning air: lamp gold, apart from the Wickmother's orange, the Barrowback's rose, the bog's violet and its yellow-green pools */
   --hostile-wickmother: #ff3408; /* the Wickmother's flames, lit lines, breath and vigil: a hot ember orange, the fire on her back (redder than the bog's honey, apart from the violet corruption and the sour water's green) */
-  --hostile-saltwright: #ff4000; /* the Saltwright's lanes, circles and plates of salt: comes out amber orange on the salt, apart from the shore's pink magenta corruption and the jelly's teal */
-  --hostile-lampback: #ff6a1a;   /* the Lampback's slam, lobbed buds, tail and roll: ember orange, its Lantern buds gone sick (redder than the Veilcrane's amber, apart from the corruption's red) */
-  --hostile-loomwalker: #ff4d6d; /* the Loomwalker's spears, snaps, plucked threads and drop: hot rose, its threads' light gone sour (redder than the soaps' pink, pinker than the Mosquito's red) */
-  --hostile-shellwarden: #7a18f0;   /* the Shellwarden's arms, thrown shells and Cloak: purple; a Warning is drawn brighter, so this deep one comes out clear of the shore's magenta */
+  --hostile-saltwright: #ff4000; /* the Saltwright's cracks, circles and plates of salt: comes out amber orange on the salt, apart from the shore's pink magenta corruption and the jelly's teal */
+  --hostile-lampback: #ff6a1a;   /* the Lampback's slam, row of buds, tail and roll: ember orange, its Lantern buds gone sick (redder than the Veilcrane's amber, apart from the corruption's red) */
+  --hostile-loomwalker: #ff4d6d; /* the Loomwalker's spears, snaps, plucked threads and Tune: hot rose, its threads' light gone sour (redder than the soaps' pink, pinker than the Mosquito's red) */
+  --hostile-shellwarden: #7a18f0;   /* the Shellwarden's arms and thrown shells: purple; a Warning is drawn brighter, so this deep one comes out clear of the shore's magenta */
   /* the Morrowstrand's four, first guesses: measure each on dry sand, wet sand and black rock, for a Warning is drawn brighter than this. They keep clear of the bugs' yellow, amber and acid green here, and of the pearl of the corruption */
   --hostile-nightmantle: #5c1aff;   /* the Nightmantle's: violet */
   --hostile-holdfast: #ff0010;      /* the Holdfast's: red (with any more green or blue in it than this it comes out pink) */

@@ -5,7 +5,7 @@ import { PLAYER } from '../events.js';
 import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx.js';
 import { CONTENT } from '../content.js';
 import { FLAKE, PUFF } from '../spray.js';
-import { builds, flung, reach, EVERY_ATTACK, G, checkAttack, fresh, gloam, gloamSpot, ok, record, shownWarnings, startGloam, step, story, tp, noChests, hurtCues, stayNight } from './kit.js';
+import { builds, flung, reach, EVERY_ATTACK, G, checkAttack, fresh, gloam, gloamSpot, ok, record, shownWarnings, startGloam, step, story, stub, tp, noChests, hurtCues, stayNight } from './kit.js';
 
 const SK = () => CONTENT.elites.gloamwing.skills;
 const hits = (log) => log.filter((d) => d.source === 'gloamwing' && d.targetId === PLAYER && !d.touch);
@@ -34,13 +34,13 @@ gwStory('every-attack-warns', "Each of its attacks shows a floor shape with a vo
   return ok(!bad.length, { bad, ...out });
 });
 
-gwStory('circles-then-dives', 'It circles you, closer each time round, and goes straight into its dive. Close in front of it, it claps instead, never twice running.', () => {
+gwStory('circles-then-dives', 'It circles you, closer each time round, and goes straight into its dive. Close in front of it, it flies its star instead, never twice running.', () => {
   const S = SK().circle, e = startGloam('circle'), B = e.brain; let first = 0, last = 9, round = 0, was = null, n = 0;
   whole(e, () => { if (B.move !== 'circle') return; const a = Math.atan2(B.x - B.px, B.z - B.pz); if (was !== null) round += Math.abs(Math.atan2(Math.sin(a - was), Math.cos(a - was))); was = a; if (B.t > 0.6 && B.t < 1.2) first = Math.max(first, B.far); last = B.far; });
   for (; n < 60 && B.move !== 'dive'; n++) step(1); const after = B.move, gap = n / 60;
   const f = startGloam(null), C = f.brain, near = (did) => { around(f, 0.25); step(1); around(f, 0.25); C.sense(0, G().player.position); C.did = did; C.flow = false; return C.pick(); };
-  const picks = [near(null), near('clap')]; around(f, 0.7); C.sense(0, G().player.position); picks.push(C.pick());
-  return ok(round > Math.PI * 1.5 && first > last + 0.08 && Math.abs(last - S.to) < 0.08 && after === 'dive' && gap < 0.2 && picks.join() === 'clap,circle,circle', say({ round, first, last, after, gap, picks }));
+  const picks = [near(null), near('shade')]; around(f, 0.7); C.sense(0, G().player.position); picks.push(C.pick());
+  return ok(round > Math.PI * 1.5 && first > last + 0.08 && Math.abs(last - S.to) < 0.08 && after === 'dive' && gap < 0.2 && picks.join() === 'shade,circle,circle', say({ round, first, last, after, gap, picks }));
 });
 
 gwStory('dust-bursts-where-it-fell', "The dust it shakes off fills on the ground behind it and bursts once: on a patch it hits, just past its edge it doesn't, and inside its circle, standing still, you're safe.", () => {
@@ -65,20 +65,59 @@ gwStory('a-missed-dive-dazes-it', "It dives on the spot you were on when it fold
   return ok(out[0].caught.join() === String(S.dmg) && out[0].after === 'tumble' && !out[1].caught.length && out[1].after === 'daze' && Math.abs(out[1].down - S.daze) < 0.1 && out.every((o) => o.took === 10 && o.high > 0.28 && !o.warnings) && out[1].low < 0.05, say(out));
 });
 
-gwStory('clap-hits-the-half-in-front', "Close in front it rears up and claps a gust over the half circle before it: in it, it hits; behind the moth, or just past its edge, it doesn't.", () => {
-  const S = SK().clap, out = {}, body = G().player.cfg?.radius ?? 0.02;
-  for (const [name, d, a] of [['front', 0.24, 0], ['side', 0.24, 1.2], ['behind', 0.15, Math.PI], ['past', S.radius + body + 0.015, 0]]) {
-    const e = startGloam('clap', { at: [0, 0.3] }), log = record('damage_taken');
-    whole(e, () => { if (e.brain.move === 'clap' && e.brain.t > S.windup * S.lock + 0.02) around(e, d, a); }); out[name] = hits(log).length;
-  }
-  return ok(out.front === 1 && out.side === 1 && !out.behind && !out.past, out);
+// play one shade; go(B, n) runs before every frame of it. Its burnt hits: { b: how far off a whole beat of the song, at: s into it }
+function shade(opts, go = () => {}) {
+  const e = startGloam('shade', opts), B = e.brain, { run } = G(), log = record('damage_taken'), out = { burns: [], fast: 0, pts: [] }; let had = 0, x = 0, z = 0;
+  if (run.song) stub(run.song, 'beat', () => null);   // (the page's sound may be on: its song keeps real time, a story doesn't)
+  out.secs = whole(e, () => {
+    if (B.move !== 'shade') return;
+    if (hits(log).length > had) { had = hits(log).length; const f = run.elites.beat % 1; out.burns.push(Math.min(f, 1 - f)); }
+    if (B.t > B.when.w && B.t < B.when.end) { out.fast = Math.max(out.fast, Math.hypot(B.x - x, B.z - z) * 60); const S = SK().shade, k = Math.round((B.t - B.when.w) / B.Q / S.leg); if (!out.pts[k] && Math.abs((B.t - B.when.w) / B.Q - k * S.leg) < 0.2) out.pts[k] = [B.x - B.cx, B.z - B.cz]; }
+    x = B.x; z = B.z; go(B);
+  }, 1200) / 60;
+  out.took = hits(log).map((d) => d.amount); out.touched = log.filter((d) => d.touch).length; out.left = shownWarnings().floor.length + shownWarnings().volume.length; return out;
+}
+
+gwStory('burns-all-but-its-shade', "Close in front, it flies its star over its ground and its dust burns on the beat of the song everywhere but in the white circle under it. Stand out in the open and it burns you, on the beat, a few times and not every beat; at the top of a jump just the same. Stand in its shade and nothing does, its own body coming down or going up over you included.", () => {
+  const S = SK().shade, far = (up) => shade({ at: [0, 0.35] }, (B) => { put(B.e, B.cx * 2 - B.x, B.cz * 2 - B.z); const P = G().player.position; if (Math.hypot(B.px - B.x, B.pz - B.z) < S.radius + 0.05) put(B.e, B.x + S.radius + 0.1, B.z); P.y += up; });
+  const open = far(0), jump = far(0.2), under = shade({ at: [0, 0.35] }, (B) => put(B.e, B.x, B.z)), still = shade({ at: [0, 0.35] });
+  const most = Math.ceil(S.points * S.leg / S.again);
+  return ok(open.took.length === most && open.took.every((d) => d === S.dmg) && jump.took.length === most && !under.took.length && !under.touched && still.took.length >= 1 && still.took.length <= most && [open, jump, still].every((o) => o.burns.every((b) => b < 0.05) && !o.left), say({ open, jump: jump.took, under: under.took, touched: under.touched, still: still.took }));
 });
 
-gwStory('you-can-swim-out-of-it', "A new jelly, swimming at its own pace a moment after each Warning stops following it, gets out of the dive, torn or not, and out of the clap.", () => {
+gwStory('a-late-jelly-keeps-to-its-shade', "Its shade is wide, slower than a new jelly swims, and waits at every point, its body turned to the way it goes next before it goes. A jelly that sees everything 0.35 s late and never does more than 0.42 m/s is never burnt, from close by, from further off or from the brink of its ground, whichever way round it flies.", () => {
+  const S = SK().shade, out = [], dt = 1 / 60, late = 21;
+  for (const angry of [false, true]) for (const at of [[0, 0.12], [-0.4, 0.2], [0, 0.6], [0, -0.7]]) {
+    const seen = []; let me = null, most = 0, hint = 9, to = null, turned = null;
+    const r = shade({ at, angry }, (B) => {
+      me ||= { x: B.px, z: B.pz, vx: 0, vz: 0 }; if (B.lee) seen.push([B.x, B.z]);
+      const g = seen[seen.length - 1 - late] || [me.x, me.z], dx = g[0] - me.x, dz = g[1] - me.z, d = Math.hypot(dx, dz) || 1, v = Math.min(0.42, d / 0.07), k = 1 - Math.exp(-15 * dt);
+      me.vx += (dx / d * v - me.vx) * k; me.vz += (dz / d * v - me.vz) * k; me.x += me.vx * dt; me.z += me.vz * dt; most = Math.max(most, Math.hypot(me.vx, me.vz)); put(B.e, me.x, me.z);
+      // how long before each leg sets off its body points along it
+      const b = (B.t - B.when.w) / B.Q, n = Math.floor((b + S.lean - S.hang) / S.leg); if (n < 1 || n >= S.points) return;
+      if (to !== n) { to = n; turned = null; const p = { ...B.point(S, n) }, q = B.point(S, n + 1); to = n; me.way = Math.atan2(q.x - p.x, q.z - p.z); }
+      const off = Math.abs(Math.atan2(Math.sin(B.yaw - me.way), Math.cos(B.yaw - me.way))); if (off < 0.5 && turned === null) { turned = b; hint = Math.min(hint, (n * S.leg + S.hang - b) * B.Q); }
+    });
+    out.push({ at: at.join(), angry, hits: r.took.length + r.touched, fast: r.fast, most, hint, pts: r.pts });
+  }
+  const way = (o) => Math.sign(o.pts[0][0] * o.pts[1][1] - o.pts[0][1] * o.pts[1][0]);
+  return ok(out.every((o) => o.pts.length > 5 && !o.hits && o.most <= 0.4201 && o.fast < 0.36 && o.hint > 0.25) && out.every((o) => way(o) === (o.angry ? -1 : 1) * way(out[0])), say(out.map(({ pts, ...o }) => ({ ...o, way: pts.length && way({ pts }) }))));
+});
+
+gwStory('its-shade-goes-when-you-leave', "Leave its ground, or beat it, in the middle of its shade and the burning stops: no Warning, no white circle, and nothing more burns you.", () => {
+  const out = [];
+  for (const how of ['left', 'beaten']) {
+    const e = startGloam('shade', { at: [0, 0.35] }), B = e.brain; step(300, () => B.move === 'shade' && B.t > B.when.w + 1); const was = shownWarnings().floor.length, log = record('damage_taken');
+    if (how === 'left') { const P = gloamSpot(0, 2.4); tp(P.x, P.y, P.z); } else e.damage(1e6); step(90); const w = shownWarnings(); out.push({ how, was, left: w.floor.length + w.volume.length, hits: hits(log).length, move: B.move, held: !!(B.pall || B.lee) });
+  }
+  return ok(out.every((o) => o.was === 2 && !o.left && !o.hits && !o.held && o.move !== 'shade'), out);
+});
+
+gwStory('you-can-swim-out-of-it', "A new jelly, swimming at its own pace a moment after each Warning stops following it, gets out of the dive, torn or not.", () => {
   const S = SK(), pace = G().player.cfg?.walkSpeed ?? 0.42, out = {}, body = G().player.cfg?.radius ?? 0.02;
-  for (const angry of [false, true]) for (const atk of ['dive', 'clap']) {
+  for (const angry of [false, true]) { const atk = 'dive';
     const e = startGloam(atk, { at: [0, 0.3], angry }), B = e.brain, log = record('damage_taken'); let from = null, n = 0;
-    whole(e, () => { if (B.move !== atk) return; const go = atk === 'dive' ? !!B.aim : B.t > 0.12; if (!go) { from = null; n = 0; return; } from ||= { x: B.px, z: B.pz, a: atk === 'dive' ? 1.2 : Math.atan2(B.px - B.x, B.pz - B.z) }; if (B.when && B.t < B.when.h + 0.03) { n++; const d = Math.max(0, n / 60 - 0.08) * pace; put(e, from.x + Math.sin(from.a) * d, from.z + Math.cos(from.a) * d); } });
+    whole(e, () => { if (B.move !== atk) return; const go = !!B.aim; if (!go) { from = null; n = 0; return; } from ||= { x: B.px, z: B.pz, a: 1.2 }; if (B.when && B.t < B.when.h + 0.03) { n++; const d = Math.max(0, n / 60 - 0.08) * pace; put(e, from.x + Math.sin(from.a) * d, from.z + Math.cos(from.a) * d); } });
     out[atk + (angry ? ' torn' : '')] = hits(log).length;
   }
   return ok(Object.values(out).every((h) => h === 0), { pace, body, ...out });
@@ -103,12 +142,13 @@ gwStory('its-ground-has-an-edge', "At the brink of its high ground no Warning ha
 });
 
 // the shortest Range a jelly starts with, in m (content/jellies.kdl): what it must always come back into
-gwStory('every-jelly-can-reach-it', "It hangs, circles and lies where even a jelly with a 30 cm Range can hit it: all but the top of its dive.", () => {
+gwStory('every-jelly-can-reach-it', "It hangs, circles and lies where even a jelly with a 30 cm Range can hit it, and over a jelly in its shade: all but the top of its dive.", () => {
   const e = startGloam(null), B = e.brain, body = e.model.r ?? 0.13, seen = {}; let n = 0;
   const look = () => { const P = G().player.position, h = e.base.y + e.model.hitAt.y - P.y - 0.03, d = Math.hypot(B.far, h) - body, s = seen[B.move] ||= { in: 0, all: 0 }; s.all++; if (d < 0.3) s.in++; };
   for (; n < 90; n++) { step(1); look(); } B.force = 'circle'; e.cool = 0; for (n = 0; n < 60 * 14; n++) { step(1); look(); if (n > 300 && B.aim) around(e, 0.3, 1.5); }
+  const f = startGloam('shade'); seen.shade = { in: 0, all: 0 }; whole(f, () => { const C = f.brain; if (C.move !== 'shade' || C.t < C.when.w) return; put(f, C.x + 0.15, C.z); const h = f.base.y + f.model.hitAt.y - G().player.position.y - 0.03; seen.shade.all++; if (Math.hypot(0.15, h) - body < 0.3) seen.shade.in++; });
   const share = Object.fromEntries(Object.entries(seen).map(([k, s]) => [k, s.in / s.all]));
-  return ok(share.hover > 0.9 && share.circle > 0.7, say(share));
+  return ok(share.hover > 0.9 && share.circle > 0.7 && share.shade > 0.99, say(share));
 });
 
 gwStory('real-bubbles-reach-it', "A new jelly's own Bubbles hit it as it hangs in the air, and as it flies round, though it's quicker than they are.", () => {
@@ -162,12 +202,12 @@ gwStory('cries-out-when-hit', "It cries out when a hit lands, at 60 and at 30 fr
   const r = hurtCues(startGloam, 'gloamHurt'); return ok(r.good, r);
 });
 
-gwStory('its-sounds-are-recordings', 'Every sound role in its pack plays a real recording when its cue is called, and its fight plays its flap, open, dust, puff, rise, dive, landing and clap.', async () => {
+gwStory('its-sounds-are-recordings', 'Every sound role in its pack plays a real recording when its cue is called, and its fight plays its flap, open, dust, puff, rise, dive and landing, and its wings coming down as its dust catches.', async () => {
   unlockAudio(); const loaded = await loadPack('elite-gloamwing'), packs = await (await fetch('/assets/audio/packs.json')).json(), wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await wait(1500); const missing = [];
   for (const [role, r] of Object.entries(packs['elite-gloamwing'].roles)) { freeVoices(); const log = cueLog(() => 0); sfx[r.cue[0]](...r.cue.slice(1)); cueLog(null); if (!log.some((c) => c.cue === role && c.recorded)) missing.push(role); await wait(350); }
   const log = cueLog(() => 0);
-  whole(startGloam('circle', { at: [0, 0.4] })); whole(startGloam('dive', { at: [0, 0.4] })); whole(startGloam('clap', { at: [0, 0.28] }));
+  whole(startGloam('circle', { at: [0, 0.4] })); whole(startGloam('dive', { at: [0, 0.4] })); whole(startGloam('shade', { at: [0, 0.28] }));
   cueLog(null); const seen = new Set(log.map((c) => c.cue)), want = ['gloamFlap', 'gloamOpen', 'gloamDust', 'gloamPuff', 'gloamRise', 'gloamDive', 'gloamLand', 'gloamClap'].filter((c) => !seen.has(c));
   return ok(loaded && !missing.length && !want.length, { loaded, missing, want, seen: [...seen] });
 });
