@@ -96,12 +96,12 @@ tcStory('hits-where-it-marks', "What each of its attacks marks on the floor is w
 
 tcStory('strike-sticks-its-fangs', "Strike: a lane fills from its head to the jelly and it shoots down it, twice, aiming anew; held still, the jelly is hit by both; after the last its fangs stay stuck in the soil for `stuck` s, when it can be hurt. Out of the lane, a strike misses.", () => {
   const S = SK().strike, B = tangleFight(), a = record('damage_taken');
-  startTangle('strike', B);
+  startTangle('strike', B, true);
   let stuck = 0, hurt = 0;
   through(B, 60 * 8, () => { if (B.state === 'strike' && B.sub === 2) { stuck++; const hp = B.hp; B.damage(1); if (B.hp < hp) hurt++; } });
   const inLane = hits(a, 'strike').length;
   // aside: once it has stopped following, the jelly swims out of the lane
-  const b = record('damage_taken'); startTangle('strike', B);
+  const b = record('damage_taken'); startTangle('strike', B, true);
   const dodged = sidestep(B, () => B.lane, 0.2);
   const aside = hits(b, 'strike').length;
   return ok(inLane === S.times && aside === 0 && dodged === S.times && stuck >= S.stuck * 60 - 3 && hurt === stuck, { inLane, aside, dodged, stuckFrames: stuck, hurt });
@@ -194,6 +194,18 @@ tcStory('never-the-same-round', "It picks what suits where the jelly is, never t
   return ok(Object.keys(EVERY_ATTACK.jungle.tanglecrown).every((n) => got[n]) && !twice, { got, twice });
 });
 
+tcStory('presses-the-jelly', "It keeps coming: with each of its attacks played once and the wait before it, it strikes at the jelly at least 34 times a minute whole and 41 raw, every Shot fan and shock counted.", () => {
+  const S = SK(), out = {}, B = tangleFight(), { mark, quake } = B; let blows = 0;
+  B.mark = function (shape, ...a) { blows++; return mark.call(this, shape, ...a); }; B.quake = function (...a) { blows++; return quake.apply(this, a); };
+  B.throwPod = () => {};                                    // (the pods come with the tail's own blows)
+  for (const raw of [false, true]) {
+    let n = 0; blows = 0; B.shedDone = raw;
+    for (const name of Object.keys(EVERY_ATTACK.jungle.tanglecrown)) { if (name === 'burrow' && !raw) continue; startTangle(name, B); n += through(B, 60 * 14) + 60 * (raw ? S.stalk.angryTime : S.stalk.time); if (name === 'spit') blows += S.spit[raw ? 'rawTimes' : 'times']; }
+    out[raw ? 'raw' : 'whole'] = r3(blows / (n / 3600));
+  }
+  return ok(out.whole >= 34 && out.raw >= 41, out);
+});
+
 tcStory('swarms-at-three-marks', "At 75, 50 and 25% of its Health the walls split and 8 roaches pour out of the gaps at the jelly: three swarms a fight, never a fourth.", () => {
   const B = tangleFight(), { enemies } = G(), count = () => enemies.list.filter((e) => !e.dead && !e.proxy && e.type === 'roach').length, got = [];
   for (const k of [0.74, 0.49, 0.24, 0.1]) { B.hp = B.maxHp * k; step(60); got.push(count()); for (const e of enemies.list) if (!e.dead && !e.proxy) enemies.kill(e, true); step(2); }
@@ -258,8 +270,8 @@ const withDeaths = (dead, play) => async () => {
   finally { if (was === null) localStorage.removeItem(DEATHS_KEY); else localStorage.setItem(DEATHS_KEY, was); }
 };
 const DEAD = [['roach', 'ice', '#8fb4ff'], ['tanglecrown', 'poison', '#8be36a'], ['tanglecrown', 'normal', null]];
-// its fangs stuck, nothing having hit the jelly on the way: the light its side is cracked over, if any
-function openUp(B) { const { run } = G(); run.iFrames = 1e9; startTangle('strike', B); step(60 * 8, () => B.opening); run.iFrames = 0; return B.lights.shown; }
+// its fangs stuck, the jelly 0.4 m from the first of its lights and nothing having hit it on the way: the light its side is cracked over, if any
+function openUp(B) { const { run } = G(); run.iFrames = 1e9; startTangle('strike', B, true); step(60 * 8, () => { if (B.sub === 1 && B.nth === B.times(SK().strike) - 1) { const { x, z } = B.lights.list[0].at, a = Math.atan2(B.C.x - x, B.C.z - z); tp(x + Math.sin(a) * 0.4, B.floor + 0.05, z + Math.cos(a) * 0.4); } return B.opening; }); run.iFrames = 0; return B.lights.shown; }
 const touch = (L) => { tp(L.at.x, L.at.y - 0.045, L.at.z); step(1); };
 
 tcStory('your-dead-are-its-lights', "The first of the seven lights in its flanks are the player's own dead in their own colours, those it killed first; the rest are nobody's, and with no deaths all seven are. They are part of its body's one draw.", withDeaths(DEAD, () => {
