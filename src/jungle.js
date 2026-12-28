@@ -414,7 +414,7 @@ class Jungle {
     fill(random, 16, 0.9); fill(rng(99), 40, 0.6);   // (more between them, on dice of their own: a Treasure must find a few near you in any corner, stages.js WILD_REACH)
     const { id, duration, clock, music, track, treasures, toughness, power, xpMult, eliteHp } = STAGE1, { start } = this;
     return {
-      id, duration, clock, music, track, treasures, toughness, power, xpMult, eliteHp,
+      id, duration, clock, music, track, treasures, toughness, power, bossPower: 1, xpMult, eliteHp,
       signs: ['Moon high', 'Moon sinking', 'Moon in leaves', 'Moon low', 'Moon setting', 'Moon down'],   // how far the night has gone, in place of the hour (run.js)
       name: 'The Living Jungle', subtitle: 'A test world', rooms: ['Jungle'], parts: [],
       tick: (run) => { this.uniforms.uMoon.value.copy(this.moonlight ||= this.uniforms.uMoon.value.clone()).multiplyScalar(1 - WANES * (run.boss ? 0 : run.night)); },   // its moon goes down (not over the Boss's Hollow)
