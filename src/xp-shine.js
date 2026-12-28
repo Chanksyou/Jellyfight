@@ -15,12 +15,14 @@ export function cutGlass(mat, core = 0) {
   const k = LOOK.num('xp-facet-glint', 2).toFixed(3);
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uCore = { value: core };
-    sh.fragmentShader = 'uniform float uCore;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', /* glsl */`#include <emissivemap_fragment>
+    sh.vertexShader = 'varying vec3 vRound;\n' + sh.vertexShader.replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\nvRound = transformedNormal;');   // (its normal as if it were round: the outline keeps to the rim as the flat faces turn)
+    sh.fragmentShader = 'uniform float uCore; varying vec3 vRound;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', /* glsl */`#include <emissivemap_fragment>
       diffuseColor.rgb *= 0.45;   // (deep glass: the room's light on top of its own washed the colour out)
       { vec3 eye = normalize(vViewPosition); float face = max(0.0, dot(normal, eye));
         float flash = pow(max(0.0, dot(normal, normalize(eye + vec3(-0.5, 0.75, 0.3)))), 30.0) + 0.6 * pow(max(0.0, dot(normal, normalize(eye + vec3(0.8, 0.1, 0.2)))), 40.0);
-        totalEmissiveRadiance = totalEmissiveRadiance * (0.25 + 1.0 * face * face * face) + mix(emissive, vec3(1.0), 0.8) * flash * ${k};
-        float white = uCore * smoothstep(0.25, 0.65, face); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.6), white); totalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(1.0), white); }`);
+        float white = uCore * smoothstep(0.45, 0.75, dot(normalize(vRound), eye));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.6), white);
+        totalEmissiveRadiance = mix(totalEmissiveRadiance * (0.25 + 1.0 * face * face * face), vec3(0.65 + 0.35 * face), white) + mix(emissive, vec3(1.0), 0.8) * flash * ${k}; }`);
   };
   mat.customProgramCacheKey = () => 'cutGlass' + k;
   return mat;
