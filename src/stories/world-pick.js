@@ -197,7 +197,7 @@ for (const [world, act] of [['jungle', 1], ['coast', 4]]) story(`${world === 'ju
     const L = lifetime(), row = rows.at(-1), d = row?.details || {}, boss = run.stage.boss.kind;
     const paid = 3 + 10 + 25 + 4 + (act === 4 ? 5 + 20 : 0);   // an Elite, a Boss and its first time, 41 bugs, a run ended and won
     const pearls = bank().pearls, counts = L[`elite_${kind}`] === 1 && L.elites === 1 && L.kills === 41 && isFound('bosses', boss) && isFound('elites', kind) && pearls === paid;
-    const logged = row?.act === act && d.world === 'light' && row.outcome === (act === 4 ? 'won' : 'next-act') && row.score === run.score() && row.score - (run.carry?.score || 0) === actScore({ ...d.score, act, won: true, elites: d.elitesBeaten });
+    const logged = row?.act === act && d.world === 'light' && row.outcome === (act === 4 ? 'won' : 'next-act') && row.score === run.score() && row.score - (run.carry?.score || 0) === actScore({ ...d.score, act, world: d.world, won: true, elites: d.elitesBeaten });
     const opens = act === 4 ? early && !!run.deepWin : typeLock('fire') === null && /the Vacuum/.test(needText({ boss: 'vacuum' }));
     const score = run.score(), own = Object.keys(earnedAchievements()), apart = !['dust-settles', 'plunged', 'bigger-boat', 'rough-crowd'].some((id) => own.includes(id));
     const quiet = [];
