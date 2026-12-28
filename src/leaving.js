@@ -26,10 +26,11 @@ export class WayOut {
     this.swims = { speed: 0, walkSpeed: 1, grounded: false, vy: 0, swim: 0, vel: new THREE.Vector3() };
   }
 
-  // the way `s` m along, and which way it runs
+  // the way `s` m along, and which way it runs (from what lies 4.5 points behind to as many ahead, both between points too: the camera hangs on it, and from point to point it would turn in jerks)
   along(s, out) {
-    const R = this.line, n = R.length, q = max(0, min(n - 1.001, s / R[n - 1].s * (n - 1))), i = q | 0, k = q - i, a = R[max(0, i - 4)], b = R[min(n - 1, i + 5)], l = Math.hypot(b.x - a.x, b.z - a.z) || 1;
-    out.x = mix(R[i].x, R[i + 1].x, k); out.y = mix(R[i].y, R[i + 1].y, k); out.z = mix(R[i].z, R[i + 1].z, k); out.dx = (b.x - a.x) / l; out.dz = (b.z - a.z) / l; return out;
+    const R = this.line, n = R.length, q = max(0, min(n - 1.001, s / R[n - 1].s * (n - 1))), on = (q, k) => { q = max(0, min(n - 1.001, q)); const i = q | 0; return mix(R[i][k], R[i + 1][k], q - i); };
+    const dx = on(q + 4.5, 'x') - on(q - 4.5, 'x'), dz = on(q + 4.5, 'z') - on(q - 4.5, 'z'), l = Math.hypot(dx, dz) || 1;
+    out.x = on(q, 'x'); out.y = on(q, 'y'); out.z = on(q, 'z'); out.dx = dx / l; out.dz = dz / l; return out;
   }
   // how far along it is `t` s into it: slowly at first, then faster, and on past the lip as it was going
   gone(t) { const u = min(1, t / this.ride); return this.lip - this.far * (1 - u * (0.45 + 0.55 * u)) + max(0, t - this.ride) * this.far * 1.55 / this.ride; }
