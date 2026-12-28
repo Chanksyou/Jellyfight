@@ -28,7 +28,7 @@ description: Playbook for number-only changes in Jelly Run, covering tune lines 
 | 4 | Any text that states the number changed with it | The card's text |
 
 ## Review
-None beyond the checks: the diff is the review.
+None beyond the checks: the diff is the review. If the number lives in `src/`, it counts as a code change: full stories and a cross-review (`CLAUDE.md`).
 
 ## Done
-Merge on green. Reply with the list of old → new.
+Add the `changes/` note (`changes/README.md`). Merge on green. Reply with the list of old → new.

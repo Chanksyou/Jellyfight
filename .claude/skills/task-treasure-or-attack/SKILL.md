@@ -9,16 +9,17 @@ description: Playbook for Jelly Run Treasures, Attack upgrades, evolutions, jell
 - `docs/taste/shared.md`, `docs/taste/refused.md`.
 - `docs/agents/jelly-attack-design.md` and `docs/agents/attack-feel.md` for anything that hits.
 - `docs/agents/descriptions.md` and `.claude/skills/task-player-words/SKILL.md` for its card.
-- `docs/agents/balance-model.md`; `node tools/balance-sheet.mjs` prices Treasures.
+- `docs/agents/balance-model.md`; `node tools/balance-sheet.mjs` prices Treasures (run `npm install` in `tests/` first).
 - `CLAUDE.md` rule 1: say it with existing words, or add one small word. Never branch on an id.
 
 ## What the owner requires
 
 **The idea**
 1. It does something no other one does. Compare it with every entry of its kind in `content/`.
-2. A Legendary changes how you play: "unique effects to the game that would make sense" (Nov 17). One-of-a-kind Treasures are Epic: "Unique treasures are all epic rarity" (Dec 2).
+2. A Legendary changes how you play: "unique effects to the game that would make sense" (Nov 17). Treasures you can own only once are Epic unless the owner names a rarity: "Unique treasures are all epic rarity" (Dec 2).
 3. It obeys physical sense: "Shockwave treasure should only hit ground enemies" (Dec 27). Bricks fall to the floor; they don't hang in the air.
-4. It can be explained in one short sentence. If it needs a second, simplify the effect, not the sentence.
+4. It can be explained in one short sentence. If it needs a second, simplify the effect, not the sentence. A hidden limit, such as a rest between uses, may stay off the card; tell the owner about it.
+   A new status (Asleep, say) also needs its line in `GLOSSARY.md` and `docs/agents/descriptions.md`.
 5. Never offer what does nothing for this player: a stat at its cap, or an effect the jelly type can't use (`not-for=`).
 
 **Strength**

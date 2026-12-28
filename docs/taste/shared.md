@@ -5,6 +5,7 @@ Read this with the playbook for your task ([AGENTS.md](../../AGENTS.md) has the 
 **How to read it.** Words in "quotes" are the owner's own, with the date (2026).
 *[inferred]* marks a rule we read out of repeated decisions, and *[our reading]* a line we drew between two things the owner said: follow both, but the owner may correct them.
 Where two things the owner said disagree, the later one wins, and this file already has the later one.
+The prompt in front of you beats every rule here: if it asks for a Rare, make a Rare. A playbook beats this file for its own kind of task, and both beat the older documents they link to.
 
 ## Quality
 
@@ -53,8 +54,8 @@ The owner asks for "juicy" and for "less busy", often in the same week.
 
 - **A play note is an order.** Build it now; don't come back with "want me to?". Ask only when the answer changes what gets built and only the owner can know it, and then recommend one option.
 - **"List", "tell me", "explain", "evaluate" are questions.** Answer them and change nothing.
-- **Fix the cause, everywhere.** "like the exact circle thing that I told you to fix in the jungle" (Dec 24): the same fault was left in the next land. Look for it in every act, Elite and screen. "Still" in a message means the last fix failed.
-- **Big new things start as a concept.** For a new act, Boss, Elite or system, bring the idea first; after a short "go", finish all of it, choosing your own recommendation for what is still open.
+- **Fix the cause, everywhere.** "like the exact circle thing that I told you to fix in the jungle" (Dec 24): the same fault was left in the next land. Look for it in every act, Elite and screen. *[inferred]* That is for faults; when the owner asks for a richer version of one named thing, do that one and say in a line where else it would fit. "Still" in a message means the last fix failed.
+- **Big new things start as a concept.** For a new act, Boss, Elite, system or a redesigned screen, bring the idea first; after a short "go", finish all of it, choosing your own recommendation for what is still open.
 - **Show, don't describe.** A clip of real play for anything that moves ("I can't tell what the animations are" from stills, Dec 24); before and after pictures for a changed look, on phone and desktop (desktop alone if only desktop changed).
 - **You see it first.** Don't send work you can see is stiff, clipping, blocky or empty.
 - **Don't add what wasn't asked for, and don't undo what was approved.**
@@ -68,7 +69,7 @@ Merge your own pull request once the required checks pass; the owner has asked n
 Hold it, and show the owner first, only when:
 
 - the owner asked to see, hear or read it first;
-- it adds a voice, a song or a sound players hear all the time: "I want to hear them before they're put in." (Dec 26);
+- it adds or replaces a voice, a song or a sound players hear all the time (louder or quieter is only a tune): "I want to hear them before they're put in." (Dec 26);
 - it is the first look at a new Boss, Elite or act;
 - it changes these taste files in a way the owner didn't say themselves.
 

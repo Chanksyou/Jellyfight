@@ -35,8 +35,8 @@ Say so. Report what you measured (length, loudness, peak, share above 400 Hz) an
 
 ## Choosing
 Offer two or three clearly different takes next to today's sound, numbered, with one recommended, so the answer can be one word.
-**Waits for the owner's ear:** voices, songs, and any sound heard all the time (the jelly's basic attack, XP, menus).
-**May merge on green with clips sent the same day** *[our reading]*: the effects of a new Elite or Boss.
+**Waits for the owner's ear:** a new or replaced voice, song, or sound heard all the time (the jelly's basic attack, XP, menus).
+**May merge on green with clips sent the same day** *[our reading]*: the effects of a new Elite, Boss, Treasure or upgrade, and any change of level.
 
 ## Scorecard
 | # | Judged on | Evidence |

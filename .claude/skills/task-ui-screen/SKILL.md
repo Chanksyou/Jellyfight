@@ -20,6 +20,7 @@ description: Playbook for Jelly Run screens and controls, covering menus, HUD, c
 3. One clear main button. No two controls for the same job.
 4. Menus show the real jelly and its real attack, moving. Never a still or blurry render: "right now they're all kind of stiff and frozen." (Dec 15).
 5. Loading, world and end screens are rich, layered, moving scenes of their own place. The player's jelly stays off loading screens and world cards.
+   *[our reading]* A win or a big reward is a moment before it is a report: the scene and one line first, the numbers after, and never the same numbers on two screens running.
 
 **Less**
 6. Say a thing once, where it happens. Remove any label, badge or line that repeats what the moment already shows.
@@ -55,6 +56,7 @@ Show one mock-up on a phone, with your recommendation, then build after the go. 
 | 5 | It looks like the approved screens | Beside the pause screen |
 | 6 | Motion is smooth and falls back to fades | A clip; `ui/motion-is-cheap`, `ui/calm-only-fades` |
 | 7 | It works by touch, mouse and keyboard | What you tried |
+| 8 | A win, reward or reveal is exciting, with a clear peak | A clip beside today's |
 
 ## Review
 A fresh agent opens the pictures at phone size and tries to break the layout: long names, large text, thirty items, a notch.

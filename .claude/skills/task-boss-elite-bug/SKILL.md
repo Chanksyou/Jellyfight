@@ -31,11 +31,11 @@ A change the owner asks for on an existing enemy needs no concept: build it.
 6. A fight changes as it goes, so it doesn't feel "samey during the entire duration" (Dec 11), and never plays the same move twice running.
 
 **Body and movement**
-7. Every attack has a wind-up, a strike and a recoil, with expression in the body. "a little stiff" is the note the owner gives most often. Turning means stepping round, never rotating on the spot.
+7. Every attack has a wind-up, a strike and a recoil, with expression in the body. "a little stiff" is the note the owner gives most often. A creature with legs turns by stepping round, never by rotating on the spot.
 8. Nothing passes through the ground, scenery or its own body. Feet stay planted while it walks.
 9. Textured skin, a real face, limbs that grow out of the body. Refused: "a long neck with just a sphere", a leg "like a cylinder that pokes into the sphere" (Dec 24).
 10. Bosses look big on a phone.
-11. Corruption is glowing streaks over the creature's own colours, in its land's colour: jungle red, bog violet, salt flats magenta. See [before and after](../../../docs/taste/pictures/corruption-before-after.jpg): the right side is approved, "This is much better." (Dec 25).
+11. Corruption is glowing streaks over the creature's own colours, in its land's colour: jungle red, bog violet, salt flats magenta. (The last land's is pearl, an agent's choice the owner hasn't spoken on.) See [before and after](../../../docs/taste/pictures/corruption-before-after.jpg): the right side is approved, "This is much better." (Dec 25).
 
 **Warnings and hazards**
 12. A Warning is one flat shape on the ground: a thin outline and an almost clear inside. It matches where the body really hits.
@@ -54,7 +54,7 @@ A change the owner asks for on an existing enemy needs no concept: build it.
 | 2 | Its attacks are not in the game already | The rows it was compared with in `src/stories/attack-audit.js` (`vocabulary/every-attack-is-audited`) |
 | 3 | Wind-up, strike and recoil can be seen in every attack | A clip of each attack at play distance |
 | 4 | Nothing clips, floats or slides | Clip, and a story like `tanglecrown/never-goes-through-itself` |
-| 5 | As detailed as the Barrowback | Side by side, close up, same light |
+| 5 | As detailed as the Barrowback: textured skin, a face that reads at play distance, limbs that grow out of the body | Side by side, close up and whole body, same light |
 | 6 | Warnings are flat, faint and honest | `elites/warnings-are-flat`, `readability/warnings-are-an-outline`, and a story that the hit matches the mark |
 | 7 | No safe spot | A story that it reaches a jelly that stays far off or up high |
 | 8 | Found at a glance on a phone, in a crowd | Phone picture from the play camera |

@@ -21,7 +21,7 @@ description: Playbook for every word a Jelly Run player reads, covering cards, n
 6. **Names fit their neighbours.** A Treasure in the apartment is a household object. Rename nothing that already fits.
 7. **Places have plain names** a player can picture: the Living Jungle, the bog, the salt flats. One mood word at most.
 8. **Tips are one or two sentences, shown once,** when the thing first appears. The owner's own sample: "Attack automatically when bugs are nearby. Collect XP to grow stronger and survive until the boss arrives." (Oct 30).
-9. **Story lines** come one at a time and leave something unsaid. The approved win lines are used word for word.
+9. **Story lines** come one at a time and leave something unsaid. The approved win lines (`farewell` in `content/bosses.kdl`) are used word for word.
 10. **Release notes** are one very short sentence about what the player will notice (`Short:` in `changes/`).
 11. **Trailers and share text** say the genre and the fantasy to a stranger: "level up, get stronger, collect treasures, become overpowered" (Dec 16). Short lines, no full stops, text that holds still. Not the jelly's height, not feature counts.
 
