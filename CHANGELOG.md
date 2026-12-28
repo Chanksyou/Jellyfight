@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1308 closes the hole in the jungle's sky: the far trees ended in a ring overhead with bare background inside it, seen whenever the view looked up, above all in the opening flight. A roof of leaves now goes over the whole land, with pale night mist in its gaps.
+
 v1307 a small Fire rate bonus (+6 to 50%) made a Lightning Jelly Stun Elites and the Boss less than none did, because every other arc landed in the 0.35 s rest after a Stun and was lost. A Stun that lands in the rest now waits for its end, so they are stopped 22 to 23% of the time at any Fire rate.
 
 v1306 makes every Attack upgrade and jelly type card say who it reaches, as Treasures already do: "enemies" where it hits Elites and the Boss too, "Not Elites or the Boss." where it leaves them out. Only the words change. Tape Measure never reeled in Elites and now says so, and Static Skin no longer says it can't Stun Elites and the Boss (it does, for 0.1 s). The story `vocabulary/cards-say-who-they-reach` now checks these cards too.
