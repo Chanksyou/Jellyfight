@@ -1,13 +1,13 @@
 // The Stillclaw's own attacks (src/stillclaw.js: how it picks among these). Mixed into its class. Each is a state: `name(dt, P)`, this.st s in; it ends with this.next().
 // `this.A` is what one of them has to remember, new each time.
 //
-//   set      Set Down: the big claw comes down along a lane, and a wall of salt stands where it lay. Later the small one follows from the other side, where you have gone, and then both at once, wide, and a wave
+//   set      Set Down: the big claw comes down along a lane, and a wall of salt stands where it lay. Then (now and then at first, later always) the small one follows from the other side, where you have gone, and in the end both at once, wide, and a wave
 //   flick    the small claw turns a standing piece to point at you, and shoots it down a lane; it stays where it stops
-//   sidle    it turns side-on and runs across the pan, through every wall on its way; later it turns at the edge and comes back. If it broke one, it trips: on its back for `tripped` s
+//   sidle    it turns side-on and runs across the pan, through every wall on its way; it may turn at the edge and come back, later the oftener. If it broke one, it trips: on its back for `tripped` s
 //   growl    its shell rattles, and every standing piece bursts, along its own length
 //   gate     both claws swing shut before it, and a bent wall stands where they met. Later a Set Down or a Growl may come straight after
 //   over     it stands tall and walks over you, a foot at a time; every other foot leaves a stump. Under its middle nothing lands, and its belly is soft
-//   leap     Drop In: it sinks, dead still, and is gone, straight up; its shadow comes after you, stops, and all of it lands there. A wave runs out from under it through the floor: hop it. Its legs are stuck then
+//   leap     Drop In: it sinks, dead still, and is gone, straight up; its shadow comes after you, stops, and all of it lands there. A wave runs out from under it through the floor: hop it. It may go straight up once more; then its legs are stuck
 //   offer    the whole floor will bristle, but for a circle between its claws. Its face is right there. Then the claws shut
 //   throwing once, near the end: it tears up everything that stands and throws it at you, and is spent
 //
@@ -34,13 +34,13 @@ export const ATTACKS = {
   // ---------------------------------------------------------------- Set Down
   set(dt, P) {
     const S = this.skill('set'), A = this.A, M = this.model, W = M.want, t = this.st;
-    if (this.was === 0) { A.blows = this.part; A.i = 0; A.from = 0; A.hit = this.wind(S); A.f = M.face; }
+    if (this.was === 0) { A.blows = this.part > 1 ? this.part : 1 + (Math.random() < S.twice); A.i = 0; A.from = 0; A.hit = this.wind(S); A.f = M.face; }
     const both = A.i === 2, lock = both ? S.wideLock : S.lock, wind = A.hit - A.from, left = A.hit - t, done = A.i >= A.blows;
     if (A.lies && t > A.from + 0.3 && !done) { for (const c of A.lies) c.free(); A.lies = null; sfx.stillDrag?.(0.3); } if (A.lies && !done) for (const c of A.lies) c.guard = false;          // (in a run of blows the last one is torn free as the next goes up)
     if (!done) {
       const C = both ? M.claws : [M.claws[A.i]], side = both ? 0 : C[0].side, up = smooth(0, 0.45, t - A.from);
       if (!A.lane) { sfx.stillRaise(wind); A.lane = this.sign('strip', this.at.x, this.at.z, { width: both ? S.wide : S.width, len: 1, height: S.height }); }
-      if (left > lock) { this.square(dt, P, 9); this.stalk(dt, P, S.reach * 0.72, 0.36); A.x = this.at.x; A.z = this.at.z; A.f = M.face; A.len = max(0.7, min(S.reach, upTo(A.x, A.z, sin(A.f), cos(A.f), PAN + 0.02))); A.lane.move(A.x, A.z); A.lane.turn(A.f); A.lane.size(both ? S.wide : S.width, A.len); }
+      if (left > lock) { this.square(dt, P, 9); this.stalk(dt, P, S.reach * 0.72, S.comes); A.x = this.at.x; A.z = this.at.z; A.f = M.face; A.len = max(0.7, min(S.reach, upTo(A.x, A.z, sin(A.f), cos(A.f), PAN + 0.02))); A.lane.move(A.x, A.z); A.lane.turn(A.f); A.lane.size(both ? S.wide : S.width, A.len); }
       else { this.turnTo(dt, A.f, 12); this.drive(dt, 0, 0, 16); }
       A.lane.set((t - A.from) / wind); const s = sin(A.f), k = cos(A.f); W.brows = 1; W.lids = 1.3; W.rate = 9;
       W.still = braced(left, S.falls); W.pitch = -0.24 * up; W.roll = 0.17 * side * up; W.crouch = 0.75 * up; W.high = 0.27; W.mouth = 0.4 * up; if (this.now(A.hit - S.falls - HOLD) && (both || A.blows === 1)) sfx.stillHush?.();
@@ -58,7 +58,7 @@ export const ATTACKS = {
     }
     // stuck: it tugs, and tugs, and drags it out
     const on = t - A.hit, out = A.free - t, after = S.after; if (A.blows > 2 && !A.waved && on >= after) { A.waved = true; this.wave(A.x + sin(A.f) * A.len * 0.9, A.z + cos(A.f) * A.len * 0.9, on - after); } W.rate = 14; W.brows = on < 0.4 ? 1 : 0; W.high = 0.22; W.pitch = 0.2 - 0.16 * tug(on) * (out > 0 ? 1 : 0); W.mouth = 0.4 + 0.5 * tug(on); W.crouch = 0.4 * tug(on); this.open = A.blows > 2; if (this.open) W.lids = 0.5; this.drive(dt, 0, 0, 16); for (const c of A.lies) { c.hot = exp(-on * 4); if (out > 0) c.guard = false; }
-    if (this.now(A.free)) { for (const c of A.lies) c.free(); sfx.stillDrag?.(0.35); this.grit(A.lies[0].tip, 1, 6); } if (out < -0.25) { this.idle = on; this.next(); }
+    if (this.now(A.free)) { for (const c of A.lies) c.free(); sfx.stillDrag?.(0.35); this.grit(A.lies[0].tip, 1, 6); } if (out < -0.15) { this.idle = on; this.next(); }
   },
 
   // ---------------------------------------------------------------- Flick
@@ -98,7 +98,7 @@ export const ATTACKS = {
   runway(P) { const a = atan2(P.x - this.at.x, P.z - this.at.z); return upTo(this.at.x, this.at.z, sin(a), cos(a), FAR); },
   sidle(dt, P) {
     const S = this.skill('sidle'), A = this.A, M = this.model, W = M.want, t = this.st; W.brows = 1;
-    if (this.was === 0) { A.broke = A.n = 0; A.more = this.part === 1 ? 0 : this.part === 2 ? +(Math.random() < 0.6) : 1 + (Math.random() < 0.5); A.from = 0; A.go = this.wind(S); }
+    if (this.was === 0) { A.broke = A.n = 0; A.more = (this.part > 2) + (Math.random() < S.more * min(2, this.part)); A.from = 0; A.go = this.wind(S); }
     if (A.end) {
       // on its back, or only out of breath
       const on = t - A.end, lies = A.broke ? S.tripped : S.bare + S.tired * A.n; this.open = true; W.rate = 9; this.drive(dt, 0, 0, 12, FAR);
@@ -106,11 +106,11 @@ export const ATTACKS = {
       if (on > lies) { this.idle = lies; this.next(); } return;
     }
     const wind = A.go - A.from, left = A.go - t;
-    if (!A.lane) { sfx.stillTurn(); A.way = atan2(P.x - this.at.x, P.z - this.at.z); A.side = turn(A.way - M.face) >= 0 ? -1 : 1; A.gone = 0; A.lane = this.sign('strip', this.at.x, this.at.z, { width: S.width, len: 1, yaw: A.way, height: S.height }); }
+    if (!A.lane) { sfx.stillTurn(); A.way = atan2(P.x - this.at.x, P.z - this.at.z); A.side = turn(A.way - M.face) >= 0 ? -1 : 1; A.gone = 0; A.aimed = false; A.lane = this.sign('strip', this.at.x, this.at.z, { width: S.width, len: 1, yaw: A.way, height: S.height }); }
     if (left > S.lock) A.way += max(-2.4 * dt, min(2.4 * dt, turn(atan2(P.x - this.at.x, P.z - this.at.z) - A.way)));
     const s = sin(A.way), k = cos(A.way), f = M.face, claws = (up, w) => { for (const c of M.claws) { c.guard = false; c.w = w; c.open = 0.8; c.to.set(this.at.x + sin(f) * 0.42 + cos(f) * c.side * (0.5 - 0.1 * up), this.y0 + 0.35 + 0.4 * up, this.at.z + cos(f) * 0.42 - sin(f) * c.side * (0.5 - 0.1 * up)); c.way.set(cos(f) * c.side * 0.4 + sin(f) * 0.3, 1, -sin(f) * c.side * 0.4 + cos(f) * 0.3).normalize(); } };      // (its claws up out of the way, and wide)
     if (t < A.go) {
-      if (left > S.lock) { A.run = max(0.05, upTo(this.at.x, this.at.z, s, k, FAR)); A.x = this.at.x; A.z = this.at.z; A.back = min(S.back, upTo(A.x, A.z, -s, -k, 0.97)); A.lane.size(S.width, A.run + WIDE); A.lane.turn(A.way); A.lane.move(A.x, A.z); }
+      if (left > S.lock || !A.aimed) { A.aimed = true; A.run = max(0.05, upTo(this.at.x, this.at.z, s, k, FAR)); A.x = this.at.x; A.z = this.at.z; A.back = min(S.back, upTo(A.x, A.z, -s, -k, 0.97)); A.lane.size(S.width, A.run + WIDE); A.lane.turn(A.way); A.lane.move(A.x, A.z); }
       A.lane.set((t - A.from) / wind); this.turnTo(dt, A.way + A.side * PI / 2, 9); const up = smooth(0, 0.4, t - A.from), back = A.back * smooth(0.62, 0.24, left); this.at.x = A.x - s * back; this.at.z = A.z - k * back;
       W.roll = A.side * -0.24 * smooth(0.6, 0.2, left); W.crouch = 0.9 * up; W.high = 0.22; W.still = braced(left, 0.02); W.growl = 0.7 * smooth(0.9, 0.4, left) * (left > HOLD + 0.02 ? 1 : 0); W.mouth = 0.6 * up; claws(up, 9); for (const c of M.claws) c.hot = smooth(0.7, 0.15, left); if (this.now(A.go - HOLD)) sfx.stillHush?.(); return;
     }
@@ -155,7 +155,7 @@ export const ATTACKS = {
   gate(dt, P) {
     const S = this.skill('gate'), A = this.A, M = this.model, W = M.want, wind = this.wind(S), t = this.st, left = wind - t, L = max(0, -left); W.brows = 1;
     if (this.was === 0) { sfx.stillCreak(wind); A.w = this.sign('wedge', this.at.x, this.at.z, { r: S.reach, half: S.half, height: S.height }); A.from = S.half; }
-    if (left > S.lock) { this.square(dt, P, 8); { const far = hypot(this.at.x, this.at.z) || 1, go = min(0.9, far * 6); this.drive(dt, -this.at.x / far * go, -this.at.z / far * go, 10); }      // (it backs off to the middle: from there a jelly before it can always step back out of reach)
+    if (left > S.lock) { this.square(dt, P, 8); { const far = hypot(this.at.x, this.at.z) || 1, go = min(1.6, far * 8); this.drive(dt, -this.at.x / far * go, -this.at.z / far * go, 10); }      // (it backs off to the middle: from there a jelly before it can always step back out of reach)
       A.w.move(this.at.x, this.at.z); A.w.turn(M.face); A.f = M.face; A.x = this.at.x; A.z = this.at.z; } else { this.turnTo(dt, A.f, 12); this.drive(dt, 0, 0, 16); } A.w?.set(t / wind);
     // wide open, reared back; then both of them in, faster and faster
     const f = A.f, u = max(0, min(1, 1 - left / S.shuts)), up = smooth(0, 0.45, t);
@@ -168,7 +168,7 @@ export const ATTACKS = {
       A.gone = true; A.w = this.unsign(A.w); sfx.stillGate(); shake('set', 0.22); for (const b of [-0.35, 0.35]) this.thud(_a.set(A.x + sin(f + b) * S.reach * 0.9, 0, A.z + cos(f + b) * S.reach * 0.9), 0.9); this.slam(A.x + sin(f) * S.reach * 0.92, A.z + cos(f) * S.reach * 0.92, sin(f), cos(f), 1.1, 0.22);
       // (never so near the rim that a jelly behind it is held fast)
       this.salt.put([-1, -0.5, 0, 0.5, 1].map((n) => { const x = A.x + sin(f + n * S.bent) * S.reach * 0.93, z = A.z + cos(f + n * S.bent) * S.reach * 0.93, by = min(1, (PAN - 0.14) / hypot(x, z)); return { x: x * by, z: z * by }; }));
-      const q = Math.random(); this.then = this.part === 1 || q > [0, 0.4, 0.7][this.part - 1] ? null : q < 0.2 || this.part > 2 && q < 0.35 ? 'growl' : 'set';
+      const q = Math.random(); this.then = this.part === 1 || q > [0, 0.7, 0.85][this.part - 1] ? null : q < 0.2 || this.part > 2 && q < 0.35 ? 'growl' : 'set';
     }
     if (this.now(wind + S.stay)) { for (const c of M.claws) c.free(); sfx.stillDrag?.(0.3); } if (t > wind + S.stay + (this.then ? 0.05 : 0.2)) this.next();
   },
@@ -198,34 +198,36 @@ export const ATTACKS = {
         if (i % 2) this.salt.put([F.to], { r: 0.055, h: 0.22 }); this.trample(F.to.x, F.to.z, S.radius, s, k, 30);
       }
     }
-    if (t > end + 0.4) this.next();
+    if (t > end + 0.25) this.next();
   },
 
   // ---------------------------------------------------------------- Drop In
   leap(dt, P) {
-    const S = this.skill('leap'), A = this.A, M = this.model, W = M.want, at = this.at, t = this.st, up = this.wind(S), hunts = this.part > 2 ? S.hunts3 : S.hunts, hit = up + S.rises + hunts + S.lock, left = hit - t; W.brows = 1; W.lids = 1.4;
+    const S = this.skill('leap'), A = this.A, M = this.model, W = M.want, at = this.at; if (this.was === 0) { A.from = 0; A.more = Math.random() < S.hops * (this.part - 1); }
+    const t = this.st - A.from, now = (x) => this.now(A.from + x), up = A.from ? S.again : this.wind(S), hunts = this.part > 2 ? S.hunts3 : S.hunts, hit = up + S.rises + hunts + S.lock, left = hit - t; W.brows = 1; W.lids = 1.4;
     if (t < up) {                                                                         // it sinks, and nothing of it moves
-      const k = smooth(0, up * 0.5, t); if (t < up * 0.5) this.square(dt, P, 6); this.drive(dt, 0, 0, 14); W.crouch = k; W.high = 0.26 - 0.08 * k; W.pitch = -0.1 * k; W.still = t > up * 0.5 ? 1 : 0; for (const c of M.claws) c.hot = smooth(up * 0.5, up, t); if (this.now(up * 0.5)) sfx.stillHush?.(); return;
+      const k = smooth(0, up * 0.5, t); if (t < up * 0.5) this.square(dt, P, 6); this.drive(dt, 0, 0, 14); W.crouch = k; W.high = 0.26 - 0.08 * k; W.pitch = -0.1 * k; W.still = t > up * 0.5 ? 1 : 0; for (const c of M.claws) c.hot = smooth(up * 0.5, up, t); if (now(up * 0.5)) sfx.stillHush?.(); return;
     }
-    if (this.now(up)) { A.x = at.x; A.z = at.z; A.r = S.radius * S.loose; sfx.stillLeap?.(); shake('leap', 0.2); this.slam(at.x, at.z, 0, 0, 1, 0.35); A.m = this.sign('disc', at.x, at.z, { r: A.r, height: 0.4 }); }
-    if (!this.now(hit) && t < hit) {
+    if (now(up)) { A.x = at.x; A.z = at.z; A.r = S.radius * S.loose; sfx.stillLeap?.(); shake('leap', 0.2); this.slam(at.x, at.z, 0, 0, 1, 0.35); A.m = this.sign('disc', at.x, at.z, { r: A.r, height: 0.4 }); }
+    if (!now(hit) && t < hit) {
       // up out of the picture; its shadow, and the Warning with it, come after you, slower the nearer they are to shutting, stop, and down it comes
       const rise = min(1, (t - up) / S.rises), down = max(0, 1 - left / S.falls), tight = smooth(up + S.rises, hit - S.lock, t); at.y = this.y0 + S.high * (rise < 1 ? 1 - (1 - rise) ** 2 : 1 - down * down); if (t < up + 0.9) this.grit(_a.set(A.x + 0.6 * (Math.random() - 0.5), 0, A.z + 0.6 * (Math.random() - 0.5)), dt, 40);
       if (rise >= 1 && left > S.lock) {
         const far = 0.95, d = hypot(P.x, P.z), by = d > far ? far / d : 1, dx = P.x * by - at.x, dz = P.z * by - at.z, l = hypot(dx, dz), go = min(l, (left > S.lock + 0.4 ? S.fast : S.follow) * dt); if (l > 1e-4) { at.x += dx / l * go; at.z += dz / l * go; }
       }
-      A.r = S.radius * (S.loose + (1 - S.loose) * tight); A.m.size(A.r, A.r); A.m.r = A.r; A.m.move(at.x, at.z); A.m.set((t - up) / (hit - up)); this.square(dt, P, 6); W.crouch = left > S.falls ? 0.8 : 0; W.threat = left > S.falls ? 0 : 1; W.mouth = 1; W.rate = 16; for (const c of M.claws) c.hot = 1; if (this.now(hit - S.falls)) sfx.stillHush?.(); return;
+      A.r = S.radius * (S.loose + (1 - S.loose) * tight); A.m.size(A.r, A.r); A.m.r = A.r; A.m.move(at.x, at.z); A.m.set((t - up) / (hit - up)); this.square(dt, P, 6); W.crouch = left > S.falls ? 0.8 : 0; W.threat = left > S.falls ? 0 : 1; W.mouth = 1; W.rate = 16; for (const c of M.claws) c.hot = 1; if (now(hit - S.falls)) sfx.stillHush?.(); return;
     }
     const on = t - hit; at.y = this.y0;
-    if (this.now(hit)) {
+    if (now(hit)) {
       A.m = this.unsign(A.m); M.land(1.3); sfx.stillLand?.(1); shake('leap-land', 0.6); juice.feel('launched'); this.slam(at.x, at.z, 0, 0, 1.5, 0.45); for (let i = 0; i < 5; i++) this.thud(_a.set(at.x + sin(i * 1.26) * S.radius, 0, at.z + cos(i * 1.26) * S.radius), 0.7);
       if (blastHits(_a.set(at.x, this.y0, at.z), S.radius, P, this.body)) this.struck(S.dmg, _a, S.knock, 'leap', P, 0.1);
       for (const q of this.salt.standing) if (this.salt.from(q, at.x, at.z).d < S.radius + q.r) { this.salt.crumble(q, 'burst'); sfx.stillSmash(); } this.trample(at.x, at.z, S.radius, 0, 1, 60);
     }
     if (!A.waved && on >= S.after) { A.waved = true; this.wave(at.x, at.z, on - S.after); }
+    if (this.due) A.more = false; if (A.more && on >= S.again) { this.A = { from: this.st }; return; }                   // (its legs hold: it goes straight up again, and only then are they stuck)
     // its legs are in the floor: it heaves, and heaves, and is out
-    const stuck = S.stuck - on; this.open = stuck > 0; this.drive(dt, 0, 0, 16); W.rate = 14; W.high = 0.17 + 0.03 * tug(on) + 0.08 * smooth(0, -0.25, stuck); W.pitch = 0.1 - 0.14 * tug(on); W.roll = 0.10 * tug(on) * (on % (2 * TUG) < TUG ? 1 : -1); W.brows = on < 0.5 ? 1 : 0; W.lids = 0.8; W.mouth = 0.4 + 0.5 * tug(on);
-    if (this.now(hit + S.stuck)) { sfx.stillDrag?.(0.3); this.dread.spray(_a.set(at.x, this.y0 + 0.02, at.z), UP, 0.7); this.dread.quake(at.x, at.z, 0.4); } if (on > S.stuck + 0.25) { this.idle = on; this.next(); }
+    const stuck = S.stuck - on; this.open = stuck > 0 && !A.more; this.drive(dt, 0, 0, 16); W.rate = 14; W.high = 0.17 + 0.03 * tug(on) + 0.08 * smooth(0, -0.25, stuck); W.pitch = 0.1 - 0.14 * tug(on); W.roll = 0.10 * tug(on) * (on % (2 * TUG) < TUG ? 1 : -1); W.brows = on < 0.5 ? 1 : 0; W.lids = 0.8; W.mouth = 0.4 + 0.5 * tug(on);
+    if (now(hit + S.stuck)) { sfx.stillDrag?.(0.3); this.dread.spray(_a.set(at.x, this.y0 + 0.02, at.z), UP, 0.7); this.dread.quake(at.x, at.z, 0.4); } if (on > S.stuck + 0.15) { this.idle = on; this.next(); }
   },
 
   // ---------------------------------------------------------------- the Offer
