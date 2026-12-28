@@ -223,9 +223,9 @@ export class Run {
     document.body.appendChild(this.fade);
 
     // The run owns the jelly's health, slow and knockback, and what kills are worth
-    bus.on('damage_taken', ({ targetId, amount, drain, from, contact, touch, body, knock, at, source, unit }) => {
+    bus.on('damage_taken', ({ targetId, amount, drain, from, contact, touch, body, knock, at, source, unit, exact }) => {
       if (targetId !== PLAYER) return;
-      amount *= this.hitPower(unit || this.enemies.byId.get(from)?.type || source);       // later acts hit harder (stage files)
+      if (!exact) amount *= this.hitPower(unit || this.enemies.byId.get(from)?.type || source);       // later acts hit harder (stage files)
       if (this.enemies.striking) { this.enemies.striking.hurt(amount); return; }   // a bug going for a Jelly Mould's jelly: its hit lands there (turrets.js)
       if (this.easy) amount *= EASY.taken;   // Easy mode (easy.js)
       const bug = from != null && this.mods.statusTaken.length ? this.enemies.byId.get(from) : null;
@@ -501,7 +501,7 @@ export class Run {
     this.owedUpgrade = null;          // that pick, owed by a reload of act 1: the same upgrades come back
     this.owedTreasure = null;         // that pick, owed by a reload: the same Treasures come back
     this.levelSafeT = 0;              // what's left of the safe moment after a level-up pick (cfg.levelSafe): no drains either, and the shell shows
-    this.iFrames = 0; this.grace = 0; this.graceFrom = null;   // grace: the part of iFrames a plain hit left (hit)
+    this.iFrames = 0; this.grace = 0; this.graceFrom = null; this.touchTook = 0;   // grace: the part of iFrames a plain hit left (hit)
     this.safeT = 0;                   // what's left of a "You can't be hurt" (cantBeHurt): no hit, touch or damage over time
     this.stompChain = 0;              // stomp (Pogo Stick): stomps in a row since the jelly last touched the ground
     this.burningNear = 0;             // per of="burning-nearby" (Fuel): counted only while a run has it, so a new run starts at none
@@ -1423,14 +1423,20 @@ export class Run {
   // toucher: set for a body touch (a bug or Boss bumping into you): its id, which may hurt by touch once every
   // touchGap s (config.js). A touch skips the short no-hurt time another bug's hit leaves (grace), so two bugs
   // touching at once both land; longer no-hurt times (a revive, a Reflect) and the same bug's own hit still hold it.
+  // A corrupted Elite's body is one too (elites.js bump).
   hit(amount, from = null, contact = false, knock = false, at = null, toucher = null) {
     if (this.phase === 'dead') return;
+    const by = this.hurtBy === 'boss' ? null : this.unitOf(this.hurtBy || 'other');   // an Elite's touch and its attacks: neither has a `from`, so they know each other by its name
     if (toucher != null) {
       if (this.iFrames > 0 && (this.safeT > 0 || this.iFrames > this.grace + 1e-9 || this.graceFrom === toucher)) return;
       if (this.t < (this.touchAt.get(toucher) ?? -1)) return;
       this.touchAt.set(toucher, this.t + this.cfg.touchGap);
-    } else if (this.iFrames > 0) return;
-    this.iFrames = this.grace = 0.4; this.graceFrom = toucher ?? from;
+    } else if (this.iFrames > 0) {
+      // an Elite's attack that lands right after its body touched you isn't held by the touch: it takes what it has over it
+      if (!(this.touchTook > 0) || this.graceFrom !== by || this.safeT > 0 || this.iFrames > this.grace + 1e-9 || amount <= this.touchTook) return;
+      amount -= this.touchTook;
+    }
+    this.iFrames = this.grace = 0.4; this.graceFrom = toucher ?? from ?? by; this.touchTook = toucher != null && toucher === by ? amount : 0;
     const M = this.mods;
     amount *= M.damageTaken;
     if (M.hitLess && amount > M.hitLeast) { const was = amount; amount = Math.max(M.hitLeast, amount * M.hitShare, amount - M.hitLess); this.tally(this.prevented, 'hit-less', was - amount); this.buffLooks.tink(); }   // hit-less (Thimble)
@@ -1604,6 +1610,7 @@ export class Run {
       const away = origin ? this.player.position.clone().sub(origin).setY(0) : new THREE.Vector3();
       const P = this.player.position, mid = _drop.set(P.x, P.y + this.cfg.height * 0.5, P.z);
       if (at || by) this.gadgets.looks.hurt(mid, at || by, this.cfg.radius);   // a red arc on the side it hit
+      if (at && this.hurtTouch) this.fx.impact(at, LOOK.color(`hostile-${this.unitOf(this.hurtBy)}`, '#ff2a4d'), 0.02, 8);   // a corrupted Elite's skin sparks where you touch it
       if (away.lengthSq() < 1e-8) away.set(-Math.sin(this.player.facing), 0, -Math.cos(this.player.facing));
       away.normalize();
       const H = this.cfg.hitPush;
@@ -1979,7 +1986,7 @@ export class Run {
       bus.emit('status_applied', { targetId: best.id, status: 'stun', duration: T.stun });
       bus.emit('status_applied', { targetId: best.id, status: 'squash', duration: LOOK.num('stomp-squash-time', 0.3) });
       this.iFrames = Math.max(this.iFrames, T.safe);
-    }
+    } else if (best.proxy.def?.touch) this.touchAt.set(best.proxy.kind, this.t + this.cfg.touchGap);   // (springing off a corrupted Elite is not touching it)
     // feel: sparks off its back, droplets off the bell, STOMP and the chain over the jelly, a boing a step higher each time
     this.fx.impact(at, this.friendly, LOOK.num('stomp-spark', 0.02) * (1 + 0.1 * (n - 1)), 8 + n);
     this.fx.burst(_drop.copy(at), [LOOK.color('jump-splash', '#cfefff'), '#ffffff'], 6, this.cfg.radius * 0.1, 0.3, this.enemies.floorBelow(at, best.pos.y));

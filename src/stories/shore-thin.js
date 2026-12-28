@@ -158,6 +158,7 @@ story('shore/thin-salt-costs-little', {
   setup() { quiet(); },
   play() {
     const { APT, GAME } = G(), info = APT.renderer.info, T = thins(), count = () => { GAME.render(); return info.render.calls; }; open();
+    count();      // (the first picture out here can still hold the last puff of salt spray from the story before)
     const all = count(); T.mesh.visible = false; const none = count(); T.mesh.visible = true; const tris = T.mesh.geometry.attributes.position.count / 3; done();
     return ok(all - none <= 1 && tris < 8000, { draws: all - none, tris });
   },

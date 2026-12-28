@@ -1,6 +1,6 @@
 // Stories: the new world's Elites are something you bump into (src/elite-solid.js; what is solid of each: `solid` in its model). Shared helpers are in ./kit.js; src/stories.js imports this file in order.
-import { PLAYER } from '../events.js';
-import { G, fresh, noChests, ok, record, step, story, stub, tp } from './kit.js';
+import { PLAYER, bus } from '../events.js';
+import { G, fresh, give, noChests, ok, record, step, story, stub, tp } from './kit.js';
 
 const { sin, cos, hypot, atan2, max, min, PI } = Math, r3 = (v) => +v.toFixed(3);
 const land = () => G().APT.jungle.land, middle = (e) => { const { chest: c, backAt: b = c } = e.brain.model; return { x: c.x * 0.6 + b.x * 0.4, y: b.y, z: c.z * 0.6 + b.z * 0.4 }; };
@@ -22,10 +22,25 @@ function rush(e) {
 // (there is room to swim under the Loomwalker, between its legs, and under the ones that fly while they are up)
 const UNDER = ['loomwalker', 'gloamwing', 'nightmantle', 'broodkeeper'];
 for (const at of ['jungle', 'mire', 'shore', 'coast']) {
-  story(`${at}/elites-are-solid`, { about: 'Swim straight at each of the three Elites here from eight sides, and you slide along its body: never through it, never into it. It costs no Health.', [at]: true, setup() { fresh({ bubbles: false, lash: false }); }, play() {
-    const out = {}, log = record('damage_taken'); let fine = true;
+  story(`${at}/elites-are-solid`, { about: 'Swim straight at each of the three Elites here from eight sides, and you slide along its body: never through it, never into it.', [at]: true, setup() { fresh({ bubbles: false, lash: false }); }, play() {
+    const out = {}; let fine = true;
     for (const e of G().run.elites.list) { put(e, 0, 0.4); step(120, () => { e.cool = 1e9; }); const r = out[e.kind] = rush(e); fine &&= r.long < 15 && (!r.through || UNDER.includes(e.kind)); }
-    return ok(fine && Object.keys(out).length === 3 && !log.some((d) => d.targetId === PLAYER), { out, hurt: log.length });
+    return ok(fine && Object.keys(out).length === 3, { out });
+  } });
+  const costs = { jungle: 2, mire: 3, shore: 4, coast: 5 }[at];
+  story(`${at}/touching-an-elite-hurts`, { about: `Touch the body of an Elite here and it costs ${costs} Health, at once and then once a second for as long as you keep swimming into it. Beside it, not touching, it costs nothing, and nor does one you have healed.`, [at]: true, setup() { fresh({ hurt: true, bubbles: false, lash: false }); }, play() {
+    const out = {}, { run } = G(), hurt = record('player_hurt'); let fine = true, t = 0; run.S.dodge = 0;
+    for (const e of [...run.elites.list]) {
+      const at = [], calm = () => { e.cool = 1e9; run.health = 1e6; t++; while (at.length < hurt.length) at.push(t); };
+      put(e, 0, 0.45); step(70, calm); hurt.length = at.length = 0; run.touchAt.clear(); step(60, calm); const beside = hurt.length;
+      hurt.length = at.length = 0; put(e, 0, 0.36); const G0 = () => { const m = middle(e), P = G().player.position; return atan2(m.x - P.x, m.z - P.z); };
+      G().input.keys = new Set(['KeyW']); step(270, () => { G().tpc.yaw = G0() + PI; calm(); }); G().input.keys = new Set();
+      if (hurt.length < 2) { step(70, calm); const m = middle(e); tp(m.x, m.y, m.z); G().player.position.y = m.y; step(4, calm); }      // (one that is up in the air: up at it)
+      const hits = hurt.map((h) => h.amount), gaps = at.slice(1).map((f, i) => f - at[i]);
+      for (let q = 0; q < 4 && !e.dead; q++) { put(e, q * PI / 2, 0.4); step(120, () => { e.cool = 1e9; e.damage(1e6); return e.dead; }); } step(2); noChests(); step(60 * 9, calm); hurt.length = at.length = 0; run.touchAt.clear(); rush(e); const healed = hurt.length;
+      out[e.kind] = { beside, hits, gaps, healed }; fine &&= !beside && !healed && hits.length >= (UNDER.includes(e.kind) ? 1 : 3) && hits.every((h) => Math.abs(h - costs) < 1e-6) && gaps.every((g) => g >= 59);
+    }
+    return ok(fine && Object.keys(out).length === 3, { out });
   } });
   story(`${at}/elites-cant-be-stood-on`, { about: 'Come down on top of an Elite here and you slide off to one side, even swimming for its middle: on the ground within a second and a half.', [at]: true, setup() { fresh({ bubbles: false, lash: false }); }, play() {
     const out = {}, { player, input, tpc } = G(), P = player.position;
@@ -69,4 +84,19 @@ story('jungle/an-elite-never-shuts-the-jelly-in', { about: 'Held between an Elit
 story('jungle/the-jellys-dash-goes-through-elites', { about: "The Moon Jelly's dash, which hurts what it goes through, still goes through an Elite.", jungle: true, setup() { fresh({ bubbles: false, lash: false }); }, play() {
   const { run } = G(), out = {}; for (const dash of [0, 1]) { let on = null; const { e, P } = ball(() => on); on = { x: P.x, y: P.y + 0.05, z: P.z + 0.12 }; swim(0, 40, () => { e.cool = 1e9; run.dashT = dash; run.dashEf ||= { dmg: 0 }; run.dashHit ||= new Set(); }); run.dashT = 0; out[dash] = r3(P.z - on.z); }
   return ok(out[0] < -0.07 && out[1] > 0.02, out);
+} });
+
+story('jungle/an-elites-touch-and-its-attack-are-one-blow', { about: "An Elite's attack that lands right after its body has touched you takes only what it has over the touch, so a touch never shields you from the attack and never adds to it. A touch right after its attack costs nothing. Another one's attack is held as ever.", jungle: true, setup() { fresh({ hurt: true, bubbles: false, lash: false, elites: false }); }, play() {
+  const { run } = G(), out = {}, touch = { targetId: PLAYER, amount: 2, source: 'veilcrane', body: true, touch: true, exact: true }, strike = { targetId: PLAYER, amount: 6 / run.stage.power, source: 'veilcrane' };
+  for (const [name, a, b] of [['touch, strike', touch, strike], ['strike, touch', strike, touch], ['touch, another', touch, { ...strike, source: 'lampback' }], ['strike, strike', strike, strike]]) { step(120); run.S.dodge = 0; run.iFrames = 0; run.health = 100; run.touchAt.clear(); bus.emit('damage_taken', a); step(4); bus.emit('damage_taken', b); out[name] = r3(100 - run.health); }
+  return ok(out['touch, strike'] === 6 && out['strike, touch'] === 6 && out['touch, another'] === 2 && out['strike, strike'] === 6, out);
+} });
+
+story('jungle/a-stomp-on-an-elite-is-no-touch', { about: 'With the Pogo Stick you spring off a corrupted Elite again and again and its body never burns you; come down on it without one and it does.', jungle: true, setup() {}, play() {
+  const out = {}; for (const pogo of [true, false]) {
+    fresh({ hurt: true, bubbles: false, lash: false }); if (pogo) give('pogoStick'); const { run, player } = G(), P = player.position, e = run.elites.list.find((q) => q.kind === 'lampback'), hurt = record('player_hurt'), log = record('damage_taken'); run.S.dodge = 0; put(e, 0, 0.4); step(60, () => { e.cool = 1e9; });
+    const m = middle(e); hurt.length = 0; tp(m.x, m.y + 0.2, m.z, 0); P.y = m.y + 0.25; player.grounded = false; player.velocity.set(0, 0, 0); player.peakY = P.y;
+    step(150, () => { e.cool = 1e9; run.health = 1e6; e.hp = e.maxHp; const o = middle(e); if (pogo) { P.x = o.x; P.z = o.z; } return !pogo && player.grounded; }); out[pogo ? 'pogo' : 'bare'] = { stomps: log.filter((d) => d.source === 'stomp').length, burns: hurt.filter((h) => h.touch).length };
+  }
+  return ok(out.pogo.stomps >= 2 && !out.pogo.burns && !out.bare.stomps && out.bare.burns >= 1, out);
 } });

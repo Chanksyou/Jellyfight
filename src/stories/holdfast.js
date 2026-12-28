@@ -10,7 +10,7 @@ import { SPINES } from '../holdfast-sculpt.js';
 import { EVERY_ATTACK, G, V, checkAttack, fillCrest, fresh, holdJelly, holdSpot, holdfast, ok, record, shownWarnings, startHoldfast, step, story, tp } from './kit.js';
 
 const WALK = CONFIG.player.walkSpeed, coast = () => G().APT.jungle, SK = () => CONTENT.elites.holdfast.skills, { sin, cos, hypot, abs, max, min, PI } = Math;
-const hits = (log) => log.filter((d) => d.source === 'holdfast' && d.targetId === PLAYER), say = (o) => JSON.parse(JSON.stringify(o, (_, v) => (typeof v === 'number' ? +v.toFixed(3) : v)));
+const hits = (log) => log.filter((d) => d.source === 'holdfast' && d.targetId === PLAYER && !d.touch), say = (o) => JSON.parse(JSON.stringify(o, (_, v) => (typeof v === 'number' ? +v.toFixed(3) : v)));
 const hold = (name, about, play, more = {}) => story('coast/holdfast-' + name, { about, coast: true, setup() { fresh({ bubbles: false, lash: false }); }, play, ...more });
 // put the held jelly at (x, z) m from its spot, standing, or `up` over the rock
 function put(e, x, z, up = 0) { const P = G().player.position, B = e.brain; P.x = B.home.x + x; P.z = B.home.z + z; P.y = coast().land.at(P.x, P.z) + 0.001 + up; }

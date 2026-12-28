@@ -7,7 +7,7 @@ import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx
 import { EVERY_ATTACK, G, checkAttack, loom, loomSpot, fresh, ok, record, shownWarnings, startLoom, step, story, tp, volumePairs, noChests } from './kit.js';
 
 const SK = () => CONTENT.elites.loomwalker.skills;
-const hits = (log) => log.filter((d) => d.source === 'loomwalker' && d.targetId === PLAYER);
+const hits = (log) => log.filter((d) => d.source === 'loomwalker' && d.targetId === PLAYER && !d.touch);
 const say = (o) => JSON.parse(JSON.stringify(o, (_, v) => (typeof v === 'number' ? +v.toFixed(3) : v)));
 const lwStory = (name, about, play, more = {}) => story('loomwalker/' + name, { about, jungle: true, setup() { fresh({ bubbles: false, lash: false }); }, play, ...more });
 // put the held jelly at (x, z) from its spot (its own frame: the world's)

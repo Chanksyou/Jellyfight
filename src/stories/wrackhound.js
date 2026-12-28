@@ -8,7 +8,7 @@ import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx
 import { builds, flung, reach, EVERY_ATTACK, G, checkAttack, fresh, hound, houndSpot, ok, record, shownWarnings, startHound, step, story, tp, noChests, stayNight } from './kit.js';
 
 const SK = () => CONTENT.elites.wrackhound.skills, { sin, cos, abs, hypot, atan2, PI, max, min } = Math;
-const hits = (log) => log.filter((d) => d.source === 'wrackhound' && d.targetId === PLAYER);
+const hits = (log) => log.filter((d) => d.source === 'wrackhound' && d.targetId === PLAYER && !d.touch);
 const say = (o) => JSON.parse(JSON.stringify(o, (_, v) => (typeof v === 'number' ? +v.toFixed(3) : v)));
 const whStory = (name, about, play, more = {}) => story('shore/wrackhound-' + name, { about, shore: true, setup() { fresh({ bubbles: false, lash: false }); }, play, ...more });
 const land = () => G().APT.jungle.land;

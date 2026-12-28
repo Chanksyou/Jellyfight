@@ -12,7 +12,7 @@ import { builds, flung, reach, EVERY_ATTACK, G, V, checkAttack, fresh, ok, recor
 
 const WALK = CONFIG.player.walkSpeed;   // m/s: a new jelly's own pace
 const SK = () => CONTENT.elites.saltwright.skills;
-const hits = (log) => log.filter((d) => d.source === 'saltwright' && d.targetId === PLAYER);
+const hits = (log) => log.filter((d) => d.source === 'saltwright' && d.targetId === PLAYER && !d.touch);
 const say = (o) => JSON.parse(JSON.stringify(o, (_, v) => (typeof v === 'number' ? +v.toFixed(3) : v)));
 const swStory = (name, about, play, more = {}) => story('shore/saltwright-' + name, { about, shore: true, setup() { fresh({ bubbles: false, lash: false }); }, play, ...more });
 // put the held jelly `d` m from its middle, `a` rad round from straight ahead of it

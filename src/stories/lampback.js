@@ -7,7 +7,7 @@ import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx
 import { EVERY_ATTACK, G, checkAttack, lamp, lampSpot, fresh, ok, record, shownWarnings, startLamp, step, story, tp, volumePairs, noChests, stayNight } from './kit.js';
 
 const SK = () => CONTENT.elites.lampback.skills;
-const hits = (log) => log.filter((d) => d.source === 'lampback' && d.targetId === PLAYER);
+const hits = (log) => log.filter((d) => d.source === 'lampback' && d.targetId === PLAYER && !d.touch);
 const say = (o) => JSON.parse(JSON.stringify(o, (_, v) => (typeof v === 'number' ? +v.toFixed(3) : v)));
 const lbStory = (name, about, play, more = {}) => story('lampback/' + name, { about, jungle: true, setup() { fresh({ bubbles: false, lash: false }); }, play, ...more });
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);

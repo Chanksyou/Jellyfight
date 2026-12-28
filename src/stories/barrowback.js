@@ -10,7 +10,7 @@ import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx
 import { builds, flung, reach, EVERY_ATTACK, G, barrow, barrowSpot, checkAttack, fresh, ok, record, shownWarnings, startBarrow, step, story, tp, noChests, hurtCues, stayNight } from './kit.js';
 
 const SK = () => CONTENT.elites.barrowback.skills;
-const hits = (log) => log.filter((d) => d.source === 'barrowback' && d.targetId === PLAYER);
+const hits = (log) => log.filter((d) => d.source === 'barrowback' && d.targetId === PLAYER && !d.touch);
 const say = (o) => JSON.parse(JSON.stringify(o, (_, v) => (typeof v === 'number' ? +v.toFixed(3) : v)));
 const bbStory = (name, about, play, more = {}) => story('mire/barrowback-' + name, { about, mire: true, setup() { fresh({ bubbles: false, lash: false }); }, play, ...more });
 // put the held jelly `d` m from its middle, `a` rad round from straight ahead of it
