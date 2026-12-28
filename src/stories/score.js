@@ -67,20 +67,39 @@ story('score/clean-play-and-boss-pace-only-for-a-cleared-act', {
   },
 });
 
-story('score/shield-soaked-damage-lowers-clean-play', {
-  about: 'A hit the Shield soaks whole still counts as damage taken, so Clean play falls with it; a hit the jelly dodges counts nothing.',
+story('score/shield-soaked-damage-protects-clean-play', {
+  about: 'A hit the Shield soaks whole counts nothing toward damage taken, so Clean play stays full; only damage past the Shield lowers it, and a dodged hit counts nothing.',
   setup: () => setupFight({ hurt: true, bubbles: false, lash: false }),
   play() {
     const { run } = G();
     run.stats.shield = 50; step(1);
     const health = run.health, k = run.stage.power || 1;
     run.iFrames = 0; bus.emit('damage_taken', { targetId: PLAYER, amount: 40, source: 'story' });
-    const soaked = run.health === health && Math.abs(run.taken - 40 * k) < 1e-6;
+    const soaked = run.health === health && run.taken === 0;
+    run.iFrames = 0; bus.emit('damage_taken', { targetId: PLAYER, amount: 30, source: 'story' });
+    const over = Math.max(0, 40 * k + 30 * k - 50);
+    const spilled = Math.abs(run.taken - over) < 1e-6;
     run.stats.dodge = 30; stub(Math, 'random', () => 0);   // the next hit is dodged
     run.iFrames = 0; bus.emit('damage_taken', { targetId: PLAYER, amount: 30, source: 'story' });
-    const dodged = Math.abs(run.taken - 40 * k) < 1e-6;
+    const dodged = Math.abs(run.taken - over) < 1e-6;
     const clean = actParts({ ...PERFECT, damageTaken: run.scoreFacts().damageTaken }).find(([key]) => key === 'clean')[1];
-    return ok(soaked && dodged && clean === Math.round(SCORE.clean * (1 - 40 * k / SCORE.cleanGone[0])), { soaked, dodged, taken: run.taken, clean, health: run.health });
+    return ok(soaked && spilled && dodged && clean === Math.round(SCORE.clean * (1 - over / SCORE.cleanGone[0])), { soaked, spilled, dodged, taken: run.taken, over, clean, health: run.health });
+  },
+});
+
+story('score/light-world-uses-its-own-clean-and-pace-curves', {
+  about: 'Again, Little Light uses its own wider Clean play and Boss pace curves per act, while Escape the Apartment keeps its original ones.',
+  setup: () => {},
+  play() {
+    const L = SCORE.worlds.light;
+    const cleanOk = L.cleanGone.every((d, i) => part({ ...PERFECT, act: i + 1, world: 'light', damageTaken: d }, 'clean') === 0
+      && part({ ...PERFECT, act: i + 1, world: 'light', damageTaken: d - 10 }, 'clean') > 0);
+    const paceOk = L.paceFull.every((full, i) => part({ ...PERFECT, act: i + 1, world: 'light', bossSeconds: full }, 'pace') === SCORE.pace
+      && part({ ...PERFECT, act: i + 1, world: 'light', bossSeconds: L.paceNone[i] }, 'pace') === 0);
+    const act4 = part({ ...PERFECT, act: 4, world: 'light', bossSeconds: 150 }, 'pace') > part({ ...PERFECT, act: 4, world: 'apartment', bossSeconds: 150 }, 'pace')
+      && part({ ...PERFECT, act: 4, world: 'light', damageTaken: 350 }, 'clean') > 0
+      && part({ ...PERFECT, act: 4, world: 'apartment', damageTaken: 350 }, 'clean') === 0;
+    return ok(cleanOk && paceOk && act4, { cleanOk, paceOk, act4 });
   },
 });
 
