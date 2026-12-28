@@ -602,6 +602,7 @@
   --xp-spin: 2.2;                 /* how fast a waiting crystal turns (radians per second) */
   --xp-bright: 0.9;  --xp-big-bright: 1.05;   /* how brightly a small and a big crystal glow in their colour. Much more and the colour goes pale */
   --xp-facet-glint: 2;            /* how white a crystal's faces flash as they turn to the light */
+  --xp-core: 0.9;                 /* the new world: how white the middle of a crystal is, inside its outline of the corruption's colour (0 = that colour all through) */
   --xp-halo: 0.6;                 /* the steady glow round each crystal (0 none) */
   --xp-shine-size: 0.07;          /* m across: that glow and the four-point glint in it (a big one 1.5x) */
   --xp-shine-least: 0.035;        /* the smallest it is ever drawn, as a share of the picture's height, so far XP still shows */
