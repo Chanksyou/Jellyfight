@@ -340,7 +340,7 @@ boss "stillclaw" name="The Stillclaw" icon="🦀" hp=11700 contact=0 test=#true 
 
 // The Farbell: the Boss of the Morrowstrand (?coast=1; src/farbell.js). Every number is a first guess. `windup` is how long its ribs fill before it does it, `rest` how long it is spent after
 boss "farbell" name="The Farbell" icon="🔔" hp=52500 contact=0 test=#true tip="It does what you do. Look down: the wet sand shows you where it is." proof="coast/farbell-meets-you-over-the-light" {
-    // it stands `start` s before the first attack. Between two attacks it is across the Well from the jelly for `one`, `two` or `three` s (by part), as far out as the jelly but `near`..`far` m, `speed` m/s at most. While its arms do the work (Volley, Grasp) it goes round the jelly, `stalks` m/s, never nearer than `keeps` m.
+    // it stands `start` s before the first attack. Between two attacks it is across the Well from the jelly for `one`, `two` or `three` s (by part), as far out as the jelly but `near`..`far` m, `speed` m/s at most. While its arms do the work (Volley, Grasp) it goes round the jelly, `stalks` m/s, and backs off from one nearer than `keeps` m.
     // In the last part it winds up `quicker` times as long (half of that sooner in the second)
     rest    start=0.7 one=0.65 two=0.45 three=0.95 near=0.6 far=1.6 speed=1.1 stalks=0.8 keeps=0.7 quicker=0.85
     // how often an attack is followed by the one that belongs to it with no rest between, in the first part and the second; and `again`, `more`: how often one more comes after that, in the first and in the second (`most` more at most).

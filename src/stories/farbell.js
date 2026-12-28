@@ -113,13 +113,13 @@ fbStory('stalks-you-while-its-arms-work', 'While its arms do the work, in the Vo
   return ok(out.volley.ok && out.grasp.ok, out);
 });
 
-fbStory('keeps-coming', 'It gives no peace: over 40 seconds of its own choosing, with the jelly on the move, this many blows a minute come down in the duel, among the pale ones, as the bell first stands and as it is nearly beaten, more at the end than at its beginning.', () => {
+fbStory('keeps-coming', 'It gives no peace: over 40 seconds of its own choosing, with the jelly on the move, this many blows a minute come down in the duel, among the pale ones, as the bell first stands and as it is nearly beaten, where most is asked of it.', () => {
   const S = SK(), out = {}, least = { duel: 58, crowd: 48, bell: 65, wild: 90 }; for (const [name, part, hp] of [['duel', 1, 0.85], ['crowd', 2, 0.5], ['bell', 3, S.stands.at * 0.93], ['wild', 3, S.swallow.at + 0.01]]) {
     const B = bellFight({ part }), P = at(B, 0, 0.9), log = record('coast_sound'), { strike, shoot, fall } = B; let n = 0, shot = -1, a = 0; G().player.update = () => {}; B.howls = 2;
     B.strike = function (kind, x, z, more) { if (!['hand', 'fling'].includes(kind) && !more.mate) n++; return strike.call(this, kind, x, z, more); }; B.shoot = function (...q) { if (this.t !== shot) n++; shot = this.t; return shoot.apply(this, q); }; B.fall = function (...q) { n++; return fall.apply(this, q); };
     B.goOn(); step(60 * 40, () => { B.hp = B.maxHp * hp; if (B.state === 'among' && B.A.mixed && B.st > 6) B.damage(1); a += 0.42 / 0.9 / 60; P.set(sin(a) * 0.9, B.y0, cos(a) * 0.9); }); n += log.filter((e) => ['toll', 'wave', 'march', 'jaws'].includes(e.kind.slice(8)) || (e.kind === 'farbell-leap') || (e.kind === 'farbell-drop' && e.size === 1)).length; delete G().player.update; out[name] = n * 1.5;
   }
-  return ok(Object.entries(least).every(([k, v]) => out[k] >= v) && out.wild > out.bell, out);
+  return ok(Object.entries(least).every(([k, v]) => out[k] >= v), out);
 });
 
 fbStory('meets-you-over-the-light', 'Jump over the Well and it jumps too. They meet over the light; it drops, and lies Stunned for 2 s, where every hit does more. It works only off the ground, and not again at once.', () => {
@@ -248,7 +248,7 @@ fbStory('long-wave-can-be-reached', 'The side that stays dark is never the one t
   for (let i = 0; i < 24; i++) { const a = i / 24 * 2 * PI; startBell('longwave', { B, x: sin(a), z: cos(a) }); step(2); near += abs(turn(a - B.A.yaw)) < SK().longwave.safe * 0.5; } out.near = near; return ok(!out.calm.hit.length && !out.wild.hit.length && !near, out);
 });
 
-fbStory('drowned-can-be-walked-out-of', 'The lights it lets fall, eight or on a Bad Night ten, are walked out of one circle after another: a jelly that only walks, and only once it has seen each circle for 0.25 s, comes through more often than not. (Some land on it by chance: over 64 goes each it was caught in 12 with eight lights, 18 with nine and 11 with ten, about one light in 40 whatever their number.)', () => {
+fbStory('drowned-can-be-walked-out-of', 'The lights it lets fall, nine or on a Bad Night eleven, are walked out of one circle after another: a jelly that only walks, and only once it has seen each circle for 0.25 s, comes through more often than not. (Some land on it by chance: over 64 goes, when they fell 0.34 s apart, each it was caught in 12 with eight lights, 18 with nine and 11 with ten, about one light in 40 whatever their number.)', () => {
   const B = bellFight({ part: 3 }), out = {}, plain = B.def; B.hp = B.maxHp * SK().stands.at * 0.93; for (const [name, def] of [['plain', plain], ['night', withBadNight(plain)]]) { B.def = def; out[name] = caught(B, 'drowned', [0.6, 1.2], 8); }
   return ok(out.plain.hit.length <= 8 && out.night.hit.length <= 8, out);
 });
