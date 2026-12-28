@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LOOK } from './look.js';
 import { SHARED, closeUp, lit } from './jungle-shader.js';
+import { WOOD } from './jungle-wood.js';
 import { bus } from './events.js';
 import { smooth } from './jungle-land.js';
 
@@ -70,7 +71,7 @@ export class Elder {
   constructor(root, shared, land, random) {
     this.land = land; this.heal = land.roads.map(() => 1); this.bloom = 1; this.beat = 0; this.beats = 0; this.touched = 0; this.since = 9; this.inside = false;
     const y0 = this.y = land.at(0, 0);
-    this.uniforms = { ...shared, uBeat: { value: 0 }, uTouch: { value: new THREE.Vector4(0, 0, 0, 9) }, uEgg: { value: new THREE.Vector4() }, uShow: { value: 0 }, uGive: { value: new THREE.Vector3() }, uDetail: { value: closeUp() }, uMossA: { value: lit('jungle-moss-a', '#2b3a2c') }, uMossB: { value: lit('jungle-moss-b', '#667654') }, uBloom: { value: 1 }, uHeal: { value: new THREE.Vector3(1, 1, 1) }, uLong: { value: new THREE.Vector3() }, uMid: { value: new THREE.Vector3(0, y0 + BASE, 0) }, uSick: { value: lit('jungle-corrupt', '#ff1a0c') }, uBell: { value: lit('jungle-elder', '#8fe6d6') }, uBellHeart: { value: lit('jungle-elder-heart', '#e6a9d8') }, uRootA: { value: lit('jungle-bark-a', '#2b211c') }, uRootB: { value: lit('jungle-elder-root', '#8f8370') } };
+    this.uniforms = { ...shared, uBeat: { value: 0 }, uTouch: { value: new THREE.Vector4(0, 0, 0, 9) }, uEgg: { value: new THREE.Vector4() }, uShow: { value: 0 }, uGive: { value: new THREE.Vector3() }, uDetail: { value: closeUp() }, uCrust: { value: lit('jungle-rim-lichen', '#7c897c') }, uMossA: { value: lit('jungle-moss-a', '#2b3a2c') }, uMossB: { value: lit('jungle-moss-b', '#667654') }, uBloom: { value: 1 }, uHeal: { value: new THREE.Vector3(1, 1, 1) }, uLong: { value: new THREE.Vector3() }, uMid: { value: new THREE.Vector3(0, y0 + BASE, 0) }, uSick: { value: lit('jungle-corrupt', '#ff1a0c') }, uBell: { value: lit('jungle-elder', '#8fe6d6') }, uBellHeart: { value: lit('jungle-elder-heart', '#e6a9d8') }, uRootA: { value: lit('jungle-bark-a', '#2b211c') }, uRootB: { value: lit('jungle-elder-root', '#8f8370') } };
     const roots = [], light = { at: [], way: [], ix: [] };
     land.roads.forEach((road, who) => {
       const [fx, fz] = stepOut(road), l = Math.hypot(fx, fz), ux = fx / l, uz = fz / l, under = [0.1, 0.2, 0.3, 0.4];
@@ -128,30 +129,19 @@ export class Elder {
       vertexShader: `${HEAD}attribute vec3 aWay; attribute vec2 aOwn; varying vec3 vAt, vN, vWay; varying vec2 vOwn; varying float vAir;
         ${SHARED}
         void main() { vAt = position; vN = normal; vWay = aWay; vOwn = aOwn; vec4 mvPosition = viewMatrix * vec4(position, 1.0); vAir = hazeAt(-mvPosition.z) * 0.6; gl_Position = projectionMatrix * mvPosition;${TAIL}`,
-      fragmentShader: `${PIXEL}varying vec3 vAt, vN, vWay; varying vec2 vOwn; varying float vAir; uniform vec3 uRootA, uRootB, uSick, uBell, uMossA, uMossB; uniform highp sampler2DArray uDetail;
-        ${SHARED}${COMMON}
+      fragmentShader: `${PIXEL}varying vec3 vAt, vN, vWay; varying vec2 vOwn; varying float vAir; uniform vec3 uRootA, uRootB, uSick, uBell, uMossA, uMossB, uCrust;
+        ${SHARED}${WOOD}${COMMON}
         void main() {
         #include <logdepthbuf_fragment>
         if (vWay.x < 0.7 && clearOf(vAt) < 0.5 && vAt.y > uJ.y + 0.05) discard;   // (only where it hangs in the air)
-        vec3 n = normalize(vN), eye = cameraPosition - vAt; float s = vWay.x, a = vWay.z, sick = sickAt(s, vWay.y), p = pulseAt(s), far = length(eye);
-        // its bark: ridges that run along it and part round knots, dark and damp between
-        vec2 skin = vec2(s * 6.0 + vOwn.x, a * ${(2 / TAU).toFixed(5)}), wind = texture2D(uNoise, vec2(a * ${(1 / TAU).toFixed(5)}, s * 0.9 + vOwn.x)).rg - 0.5;
-        vec4 bark = texture(uDetail, vec3(skin + vec2(0.0, wind.x * 0.5), 3.0)), broad = texture2D(uNoise, vec2(a * ${(1 / TAU).toFixed(5)}, s * 1.7 + vOwn.x * 0.3));
-        vec3 dx = dFdx(vAt), dy = dFdy(vAt), px = cross(dy, n), py = cross(n, dx); vec2 gx = dFdx(skin), gy = dFdy(skin);
-        vec3 T = px * gx.x + py * gy.x, B = px * gx.y + py * gy.y; float close = smoothstep(2.6, 0.8, far);
-        n = normalize(n + (T * (bark.x * 2.0 - 1.0) + B * (bark.y * 2.0 - 1.0)) * inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-20)) * 1.5 * close);
-        float deep = 1.0 - bark.a;                       // how far down between the ridges
-        vec3 col = mix(uRootA * 1.6, uRootB, clamp(broad.g * 1.1 + 0.6 * bark.b - 0.2, 0.0, 1.0)) * (0.45 + 2.3 * bark.b * bark.b + 0.4 * bark.a);
-        float moss = smoothstep(0.5, 0.75, n.y * 0.6 + broad.b * 0.5 + 0.25 * bark.a - 0.12) * smoothstep(0.55, 1.1, s);
-        col = mix(col, mix(uMossA, uMossB, bark.b * broad.g * 1.6) * (0.6 + 0.8 * bark.a), moss * 0.85);
+        vec3 n0 = normalize(vN), eye = cameraPosition - vAt; float s = vWay.x, sick = sickAt(s, vWay.y), p = pulseAt(s), far = length(eye);
+        Wood W = woodAt(vAt, n0, vec4(s, vWay.z * ${(1 / TAU).toFixed(5)}, vOwn.y > 0.012 ? 2.0 : 1.0, vOwn.x), vOwn.y, 1.0, far, uRootA, uRootB, uMossA, uMossB, uCrust);
+        vec3 n = W.n, col = W.col * (0.7 + 0.7 * W.high);
         col = mix(col, col * vec3(0.4, 0.24, 0.22), sick);
         vec3 j = uJ + vec3(0.0, 0.07, 0.0) - vAt; float d2 = dot(j, j);
         col *= mix(uUnder, uSky, n.y * 0.5 + 0.5) * uNight + uMoon * canopy(vAt.xz) * max(0.0, dot(n, uMoonDir)) + uJellyColor * uJellyLight * 1.2 / (d2 + uJellySoft.x) * max(0.0, dot(j / sqrt(d2 + 1e-6), n));
-        // the light is inside it: it wells up between the ridges, along a few sap veins that come near the skin and sink away again
-        float line = abs(texture2D(uNoise, vec2(a * ${(1 / TAU).toFixed(5)} + wind.y * 0.25, s * 0.55 + vOwn.x)).r - 0.5), up = smoothstep(0.3, 0.62, texture2D(uNoise, vec2(vOwn.x * 0.37, s * 0.8)).g + 0.25 * broad.r);
-        float sap = smoothstep(0.17, 0.0, line), crack = smoothstep(0.35, 0.85, deep + 0.35 * sap), rim = 1.0 - max(0.0, dot(normalize(vN), eye / far));
-        float glow = (sap * sap * (0.06 + 0.5 * crack * crack) + 0.035 * crack) * (0.12 + 0.88 * up * up) + 0.035 * rim * rim * rim;
-        glow *= (1.0 - 0.75 * moss) * (0.2 + 0.8 * smoothstep(0.006, 0.022, vOwn.y));   // (a thin one holds little)
+        // the light is inside it: it wells up in the cracks, along a few sap veins that come near the skin and sink away again
+        float rim = 1.0 - max(0.0, dot(n0, eye / far)), glow = 1.3 * W.sap + 0.03 * rim * rim * rim;
         col += mix(uBell, uSick, sick) * uEmit * glow * ((0.6 + 0.3 * uBloom) * (1.0 - 0.3 * sick * (0.5 + 0.5 * sin(uT * 3.0 - s * 9.0))) + p * (1.0 - 0.8 * sick) * 2.0);
         gl_FragColor = vec4(mix(col, uHaze, vAir), 1.0);${OUT}`,
     }, 'the Elderbell\'s roots');

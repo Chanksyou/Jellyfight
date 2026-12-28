@@ -6,6 +6,7 @@ import { CORRUPT_LOOKS } from '../enemies.js';
 import { LOOK } from '../look.js';
 import { cut, lost } from '../jungle-land.js';
 import { SWELL, makeMire } from '../mire-land.js';
+import { PLAY } from '../jungle-land.js';
 import { readExperiments } from '../experiments.js';
 
 const mire = () => G().APT.jungle, r3 = (v) => +v.toFixed(3);
@@ -213,6 +214,22 @@ story('mire/no-ring-round-the-jelly', {
       }
     } finally { U.uJellyLight.value = light; if (group) group.visible = true; kinds.forEach((m, i) => { m.visible = was[i]; }); M.floor.moss.visible = M.floor.things.visible = true; }
     return ok(seen.length === 3 && seen.every((v) => v > 0.85 && v < 1.15) && U.uWade.value.y > 0.6, { seen, left: U.uWade.value.y });
+  },
+});
+
+story('mire/roots-hold-the-bank', {
+  about: "Round the whole bog drowned roots hold the bank: they come up out of the ground, wander and fork, and let thinner ones down that stand in the water without reaching far in over it. Near the jelly they are drawn finely, further off with under half of the triangles, and none is ever stretched across the map.",
+  mire: true,
+  setup() { fresh(); },
+  play() {
+    const M = mire(), { meshes } = M.rim, seen = meshes.map((m) => {
+      const P = m.geometry.attributes.position, open = m.geometry.attributes.aDeep; let inward = 0, longest = 0, sound = true;
+      for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i); sound &&= Number.isFinite(x + z + P.getY(i) + open.getX(i)); inward = Math.max(inward, PLAY - Math.max(Math.abs(x), Math.abs(z))); }
+      for (const s of m.userData.spans) for (const list of [s.fine, s.far]) for (let i = 0; i < list.length; i++) { const a = list[i], b = list[i % 3 === 2 ? i - 2 : i + 1]; longest = Math.max(longest, Math.hypot(P.getX(a) - P.getX(b), P.getY(a) - P.getY(b), P.getZ(a) - P.getZ(b))); }
+      return { inward: r3(inward), longest: r3(longest), sound, corners: P.count };
+    });
+    const drawn = () => meshes.reduce((n, m) => n + m.geometry.drawRange.count / 3, 0); M.rim.near({ x: 0, z: 0 }, 0.9); const far = drawn(); M.rim.near({ x: PLAY - 0.2, z: 0.5 }, 0.9); const near = drawn(), whole = meshes.reduce((n, m) => n + m.userData.spans.reduce((k, s) => k + s.fine.length / 3, 0), 0);
+    return ok(meshes.length === 4 && seen.every((s) => s.sound && s.inward > 0.1 && s.inward < 0.42 && s.longest < 0.5 && s.corners < 65536) && far < whole / 2 && near > far + 1000, { seen, far, near, whole });
   },
 });
 

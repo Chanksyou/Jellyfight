@@ -15,7 +15,8 @@ import * as THREE from 'three';
 import { bus } from './events.js';
 import { LOOK } from './look.js';
 import { HALF, rng, smooth } from './jungle-land.js';
-import { SHARED, lit } from './jungle-shader.js';
+import { SHARED, closeUp, lit } from './jungle-shader.js';
+import { WOOD, fused, repeats } from './jungle-wood.js';
 import { BREATH } from './mire-land.js';
 import { MIRE } from './mire-water.js';
 import { HAZE, SKY } from './mire-horizon.js';
@@ -75,13 +76,14 @@ export function rail(points) {
   });
 }
 // a tube along a rail; put(point, how far round 0..1) gives its corner's own numbers
-export function tube(pile, R, sides, put) {
+// (swell: how far from round it is there, 1 is round)
+export function tube(pile, R, sides, put, swell = () => 1) {
   const from = pile.n, d = new THREE.Vector3();
   R.forEach((o, i) => {
     const a = R[Math.max(0, i - 1)], b = R[Math.min(R.length - 1, i + 1)], slope = (b.r - a.r) / Math.max(1e-5, a.p.distanceTo(b.p));   // (a club's round end faces along it)
     for (let j = 0; j <= sides; j++) {
-      const v = j / sides, w = v * TAU; d.copy(o.n).multiplyScalar(Math.cos(w)).addScaledVector(o.b, Math.sin(w));
-      const x = o.p.x + d.x * o.r, y = o.p.y + d.y * o.r, z = o.p.z + d.z * o.r; d.addScaledVector(o.t, -slope).normalize();
+      const v = j / sides, w = v * TAU, k_ = o.r * swell(o, v), lean = (swell(o, v + 0.02) - swell(o, v - 0.02)) / (0.04 * TAU); d.copy(o.n).multiplyScalar(Math.cos(w)).addScaledVector(o.b, Math.sin(w));
+      const x = o.p.x + d.x * k_, y = o.p.y + d.y * k_, z = o.p.z + d.z * k_; d.addScaledVector(o.n, Math.sin(w) * lean).addScaledVector(o.b, -Math.cos(w) * lean).addScaledVector(o.t, -slope).normalize();
       pile.corner(x, y, z, d.x, d.y, d.z, ...put(o, v));
       if (i && j) { const k = from + i * (sides + 1) + j; pile.quad(k - sides - 2, k - sides - 1, k - 1, k); }
     }
@@ -199,7 +201,7 @@ function braid(land, lines, random) {
       const was = ys.slice(); for (let g = 0; g < 3; g++) for (let i = 1; i < ys.length - 1; i++) ys[i] = (ys[i - 1] + 2 * ys[i] + ys[i + 1]) / 4;
       pts.forEach((o, i) => { o.p.y += Math.max(ys[i], was[i] - o.r * 0.15); });
       const sides = q ? 6 : great ? 11 : 8;
-      tube(bark, rail(pts), sides, (o, v) => [[o.s, who, v, phase], [0, 0]]);
+      tube(bark, rail(pts), sides, (o, v) => [[o.s, who, v, phase], [o.r, repeats(thick)]], (o, v) => fused(v * TAU, o.s, phase, 0.8));
     }
     // the light they throw: a soft strip lying on the ground
     const W = great ? 0.25 : 0.19, from = light.n;
@@ -285,7 +287,7 @@ export class Underbell {
     const U = this.uniforms = {
       ...shared, uArm: { value: this.arms.map(() => new THREE.Vector4()) }, uBreath: { value: new THREE.Vector3(0, 0, this.heal) }, uFelt: { value: new THREE.Vector4(0, 99, 0, 99) }, uThud: { value: 0 }, uOut: { value: new THREE.Vector2(-9, 0) }, uMid: { value: new THREE.Vector3(0, y0, 0) },
       uAshA: c('mire-bell-ash-a', '#4b4652'), uAshB: c('mire-bell-ash-b', '#c4bfc6'), uMauve: c('mire-bell-mauve', '#8d5583'), uPink: c('mire-bell-pink', '#f0a9c6'), uLamp: c('mire-bell-lamp', '#7fe0d0'),
-      uWoodA: c('mire-bark-a', '#2b2621'), uWoodB: c('mire-bark-b', '#9a907e'), uMossA: c('mire-moss-a', '#37382c'), uMossB: c('mire-moss-b', '#96937a'),
+      uWoodA: c('mire-bark-a', '#2b2621'), uWoodB: c('mire-bark-b', '#9a907e'), uMossA: c('mire-moss-a', '#37382c'), uMossB: c('mire-moss-b', '#96937a'), uCrust: c('jungle-rim-lichen', '#7c897c'), uDetail: { value: closeUp() },
     };
     this.shapes = [];
     const put = (g, m, name, order = 0) => { const M = new THREE.Mesh(g, m.isMaterial ? m : new THREE.ShaderMaterial({ name, uniforms: U, ...m })); M.name = name; M.renderOrder = order; M.userData.noCollide = M.userData.noCameraFade = true; root.add(M); if (g.userData.both) this.shapes.push(g); return M; };
@@ -347,20 +349,18 @@ export class Underbell {
     // --- her roots: her own flesh where they leave her, drowned wood further off, moss creeping over them (never halved: the jelly walks beside them)
     bark.less = bark.ix;
     put(bark.geometry(), {
-      vertexShader: `${HEAD}attribute vec4 aWay; ${ROUND} uniform float uHer;
-        void main() { vAt = position; if (uHer > 0.0) vAt.y -= 0.2 * smoothstep(${f(1.44)} * uHer + 0.12, ${f(1.44)} * uHer - 0.06, length(position.xz)); vN = normal; vWay = aWay; vOwn = vec3(0.0); vec4 mvPosition = viewMatrix * vec4(vAt, 1.0); gl_Position = projectionMatrix * mvPosition;${TAIL}`,
-      fragmentShader: `${PIXEL}${ROUND} uniform vec3 uWoodA, uWoodB, uMossA, uMossB;
-        ${SHARED}${MIRE}${HAZE}${HER}${LIGHT}${FLESH}
+      vertexShader: `${HEAD}attribute vec4 aWay; attribute vec2 aSoft; ${ROUND} uniform float uHer;
+        void main() { vAt = position; if (uHer > 0.0) vAt.y -= 0.2 * smoothstep(${f(1.44)} * uHer + 0.12, ${f(1.44)} * uHer - 0.06, length(position.xz)); vN = normal; vWay = aWay; vOwn = vec3(aSoft, 0.0); vec4 mvPosition = viewMatrix * vec4(vAt, 1.0); gl_Position = projectionMatrix * mvPosition;${TAIL}`,
+      fragmentShader: `${PIXEL}${ROUND} uniform vec3 uWoodA, uWoodB, uMossA, uMossB, uCrust;
+        ${SHARED}${WOOD}${MIRE}${HAZE}${HER}${LIGHT}${FLESH}
         void main() {
         #include <logdepthbuf_fragment>
         float s = vWay.x, who = vWay.y, v = vWay.z, great = step(2.5, who), own = vWay.w, run = running(s, who), old = smoothstep(0.35, 2.0, s);
-        vec3 eye = cameraPosition - vAt, n = normalize(vN); float far = length(eye), near = smoothstep(1.4, 0.5, far); eye /= far;
-        // fibres run along it, winding a little; lumps and rings across
-        float wide = fwidth(v); vec4 a = grain(vec2(v + s * 0.4, s * 0.8 + own), wide), b = grain(vec2(v * 4.0 + s * 1.7, s * 1.1 + own), wide * 4.0), c = grain(vec2(v * 9.0 + s * 3.0, s * 3.1 + own), wide * 9.0);
-        n = normalize(n + (vec3(b.g, a.b, b.a) - 0.5) * 0.7 + (vec3(c.r, c.b, c.a) - 0.5) * 0.5 * near);
-        float tone = a.g * 0.55 + 0.8 * (b.g - 0.5) + 0.6 * (c.g - 0.5) * near, up = n.y;
-        vec3 col = mix(flesh(tone + 0.15 * smoothstep(0.0, 0.9, up), 0.7, 0.0) * 0.72, mix(uWoodA, uWoodB, clamp(tone, 0.0, 1.0)), old * 0.8);
-        float moss = smoothstep(0.62, 0.8, up * 0.42 + 0.6 * a.r + 0.25 * (c.b - 0.5)) * smoothstep(0.5, 1.6, s); col = mix(col, mix(uMossA, uMossB, c.b * 0.9 + 0.3 * b.r), moss * 0.85);
+        vec3 eye = cameraPosition - vAt, n = normalize(vN); float far = length(eye); eye /= far;
+        // the bark every root wears (jungle-wood.js); near her it is still her own flesh, with the same grain
+        float wide = fwidth(v); vec4 a = grain(vec2(v + s * 0.4, s * 0.8 + own), wide); Wood W = woodAt(vAt, n, vec4(s * 0.5, v, vOwn.y, own), vOwn.x, 1.0, far, uWoodA, uWoodB, uMossA, uMossB, uCrust);
+        float tone = a.g * 0.55 + 0.9 * (W.high - 0.45), up = n.y, moss = W.moss * smoothstep(0.5, 1.6, s); n = W.n;
+        vec3 col = mix(flesh(tone + 0.15 * smoothstep(0.0, 0.9, up), 0.7, 0.0) * 0.72, W.col, old * 0.85) * (0.7 + 0.7 * W.high);
         // wet where the water has been
         float over = vAt.y - brim(length(vAt.xz)), damp = smoothstep(0.05, 0.0, over); col *= 1.0 - 0.45 * damp;
         float open = smoothstep(-0.7, 0.5, up) * 0.85 + 0.15, m = dot(n, uMoonDir), rim = 1.0 - max(0.0, dot(n, eye));
@@ -369,9 +369,9 @@ export class Underbell {
         col *= mix(uUnder, uSky, up * 0.5 + 0.5) * open + moon * max(0.0, (m + 0.15) / 1.15) + jelly * max(0.0, jn) + ground.rgb * 1.6 * uEmit;
         col += (moon * pow(max(0.0, dot(n, normalize(uMoonDir + eye))), 28.0) * 0.35 + jelly * pow(max(0.0, dot(n, normalize(j * inversesqrt(d2 + 1e-6) + eye))), 24.0) * 0.25) * (0.35 + 0.65 * max(damp, 1.0 - old)) * (1.0 - moss);
         col += uSky * rim * rim * rim * 0.25 * open * (1.0 - moss) * (1.0 - smoothstep(0.02, 0.1, wide));
-        // the light in it: fine veins under the skin, and the whole of it glowing as a pulse goes by
-        float line = net(vec2(v + s * 0.5, s * 0.5 + own), 0.04, wide), thread = net(vec2(v * 2.0 + s * 1.1, s * 0.7 + own + 0.4), 0.05, wide * 2.0), thin = smoothstep(0.02, 0.1, wide), edge = mix(rim * rim, 0.25, thin);
-        float on = (line * 0.8 + thread * 0.4) * (0.11 + 0.05 * great + 1.15 * run + 0.55 * w.r) + (0.02 + 0.34 * run) * (edge + 0.22) * (0.6 + 0.8 * a.r);
+        // the light in it: veins under the skin, down in the cracks, and the whole of it glowing as a pulse goes by
+        float line = net(vec2(v + s * 0.5, s * 0.5 + own), 0.04, wide), thin = smoothstep(0.02, 0.1, wide), edge = mix(rim * rim, 0.25, thin);
+        float on = (line * 0.9 * (0.3 + 0.7 * smoothstep(0.7, 0.3, W.high)) + 1.1 * W.sap) * (0.11 + 0.05 * great + 1.15 * run + 0.55 * w.r) + (0.02 + 0.34 * run) * (edge + 0.22) * (0.6 + 0.8 * a.r);
         col += uLamp * uEmit * (0.5 + 0.6 * uBreath.z) * on * (1.0 - 0.75 * moss) * (1.0 - 0.8 * w.b);
         col = mix(col, uMist, mistAt(vAt, 0.0, ground.a));
         gl_FragColor = vec4(mix(col, hazeOf(-eye), hazeAt(far)), 1.0);${OUT}}`,
