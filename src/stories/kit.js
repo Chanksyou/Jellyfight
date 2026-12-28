@@ -1062,6 +1062,10 @@ export function bellFight({ hurt = false, part = 1, ...more } = {}) {
   B.goOn = () => { delete B.next; if (B.next !== next) B.next = next; B.next(); };
   return B;
 }
+// its end: it goes over (from inside it too), the jelly goes up to the small one and hits it
+export function beatBell(B) {
+  if (B.inside_) B.outcome('struck'); else if (B.state !== 'bared') B.go('bared'); const { at } = B, P = G().player.position; step(60 * 4, () => B.st > B.skill('bare').falls); const r = Math.hypot(at.x, at.z) || 1; tp(at.x + at.x / r * 0.3, B.y0 + 0.01, at.z + at.z / r * 0.3); step(1); B.damage(1); return P;
+}
 const BELL_PART = { rank: 2, among: 2, toll: 3, drowned: 3, undertow: 3, longwave: 3, swallow: 3 };
 // the jelly held at (x, z), and one of its attacks begun, itself `d` m the other way from the middle (parts 1 and 2)
 export function startBell(name, { x = 0, z = 0.9, d = 0.7, part = BELL_PART[name] || 1, B = bellFight({ part }) } = {}) {      // (`B`: the same fight again, not a new one)

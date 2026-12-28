@@ -17,7 +17,7 @@ export const REST3 = { x: 1, low: 0, torn: 0, wide: 0, hem: 0, burn: 0.6, hot: 0
 const DAY = { uAirLow: ['farbell-day-low', '#93c2dc'], uAirHigh: ['farbell-day-high', '#2c70b4'], uAirShade: ['farbell-day-far', '#7fb2d2'], uRose: ['farbell-day-rose', '#f2ab92'], uApricot: ['farbell-day-gold', '#ffcf90'], uBelt: ['farbell-day-belt', '#9dc0da'], uSky: ['farbell-day-sky', '#9dbfda'], uUnder: ['farbell-day-under', '#6f6e6a'], uMoon: ['farbell-day-light', '#ffdcae'] };
 const POSES = ['bow', 'roll', 'gape', 'rear', 'lx', 'lz'], LONG = 1.5;      // LONG: m, one of its arms from the hip to the foot
 // what the Swallow can come to: the one place that knows (one that sinks without a strike, or one that stays beside the heart without one, would go in here)
-const OUTCOMES = { struck: 'ends', missed: 'spit' };
+const OUTCOMES = { struck: 'bared', missed: 'spit' };
 
 export { Inner };
 export const LAST = {
@@ -27,11 +27,11 @@ export const LAST = {
   fury() { const S = this.def.skills; return this.part < 3 ? 0 : clamp(1 - (this.hp / this.maxHp - S.swallow.at) / (S.stands.at * 0.93 - S.swallow.at)); },
   haste() { return 1 - this.skill('wild').quicker * this.fury(); },
   bell(dt) {
-    const B = this.S3, G = this.to3, U = this.sea.uniforms, M = this.model, P = this.P, ease = (n, rate) => { B[n] += (G[n] - B[n]) * (1 - exp(-rate * dt)); }, fury = this.fury(), calm = juice.calm, t = this.t; this.sea.update(dt); if (!this.legs) this.sets();
+    const B = this.S3, G = this.to3, U = this.sea.uniforms, M = this.model, bared = this.state === 'bared' && !!this.A.toward, P = bared ? this.A.toward : this.P, ease = (n, rate) => { B[n] += (G[n] - B[n]) * (1 - exp(-rate * dt)); }, fury = this.fury(), calm = juice.calm, t = this.t; this.sea.update(dt); if (!this.legs) this.sets();
     // hit hard: it is knocked back, squints, and pales
     if (this.hp < (this.wasHp ?? this.hp) - 7 && !this.dead) { B.vbow -= 0.7; B.vroll += 1.2 * (sin(t * 37) > 0 ? 1 : -1); B.hurt = 1; } this.wasHp = this.hp; B.hurt *= exp(-6 * dt);
     // it is never still: its weight goes from one side to the other, and its head with it
-    const d = hypot(P.x, P.z) || 1, fx = P.x / d, fz = P.z / d, sway = calm ? 0 : (0.085 + 0.06 * fury) * sin(t * (0.95 + 0.7 * fury)) + 0.03 * sin(t * 2.3 + 1), shudder = calm ? 0 : 0.035 * fury * sin(t * 31) * max(0, sin(t * 1.7)), upright = 1 - min(1, B.wide);
+    const d = hypot(P.x, P.z) || 1, fx = P.x / d, fz = P.z / d, sway = calm || bared ? 0 : (0.085 + 0.06 * fury) * sin(t * (0.95 + 0.7 * fury)) + 0.03 * sin(t * 2.3 + 1), shudder = calm || bared ? 0 : 0.035 * fury * sin(t * 31) * max(0, sin(t * 1.7)), upright = 1 - min(1, B.wide);
     const lean = G.lean * min(1.25, max(0.2, d - 0.25)) * upright, down = atan2(1.05 * B.x - 0.05, max(0.3, d - hypot(B.lx, B.lz))) * 0.82; const W = this.want_ ||= {}; W.bow = (G.bow ?? min(0.86, max(0.2, down))) * upright; W.roll = (G.roll + sway * 1.3 + shudder) * upright; W.gape = G.gape; W.rear = G.rear; W.lx = fx * lean - fz * sway * upright; W.lz = fz * lean + fx * sway * upright;
     for (let n = ceil(dt / 0.012), h = dt / n; n > 0; n--) {
       B.v += ((G.x - B.x) * 40 - B.v * 6.5) * h; B.x = max(0, B.x + B.v * h);
@@ -47,7 +47,7 @@ export const LAST = {
     if ((B.darts -= dt) <= 0) { B.darts = 0.25 + Math.random() * (1.3 - 0.7 * fury); const off = Math.random() < 0.6 ? 0 : 0.35; B.dx = (Math.random() - 0.5) * off; B.dy = (Math.random() - 0.4) * off; B.dz = (Math.random() - 0.5) * off; } this.gaze ||= P.clone(); this.gaze.lerp(_h.set(P.x + B.dx, P.y + 0.05 + B.dy, P.z + B.dz), 1 - exp(-28 * dt)); U.uGaze.value.copy(this.gaze);
     if ((B.blinks -= dt) <= -0.26) B.blinks = 2.2 + 3 * Math.random(); const blink = (at) => 1 - max(0, 1 - abs(B.blinks + at) / 0.07), wide = clamp((B.burn - 0.5) * 0.9); U.uLids.value.set((0.46 + 0.12 * sin(t * 0.7) - 0.4 * B.hurt) * (0.2 + 0.8 * blink(0.19)), min(1.05, (0.62 + 0.4 * wide - 0.5 * B.hurt) * (0.05 + 0.95 * blink(0.08))), clamp(0.25 * wide + 0.6 * fury + 0.12 * sin(t * 3.1)), B.hurt);
     this.walks(dt, P, fury);
-    if (this.part > 2 && !this.inside_ && this.state !== 'ends') { const h = this.heart(_a); M.at.set(h.x, h.y - 0.06, h.z); M.air = true; M.likeness.show = 0; M.want.spread = 0.3 + 0.2 * sin(this.t * 1.3); M.face += turn(atan2(P.x - h.x, P.z - h.z) - M.face) * (1 - exp(-3 * dt)); }
+    if (this.part > 2 && !this.inside_ && this.state !== 'ends' && !bared) { const h = this.heart(_a); M.at.set(h.x, h.y - 0.06, h.z); M.air = true; M.likeness.show = 0; M.want.spread = 0.3 + 0.2 * sin(this.t * 1.3); M.face += turn(atan2(P.x - h.x, P.z - h.z) - M.face) * (1 - exp(-3 * dt)); }
     if (this.fallen) this.raining(dt);
   },
   // its nine arms, as they stand at first; and its body, at rest
@@ -130,7 +130,7 @@ export const LAST = {
   drowned(dt, P) {
     const S = this.skill('drowned'), A = this.A, G = this.to3, t = this.st; if (this.was === 0) this.say('ribs', this.at, S.first); G.hot = 0.4 * smooth(0, S.first, t); G.x = 1.05; G.burn = 1; const apart = S.apart * this.haste(), n = (t - S.first) / apart, flings = n > 0 && n < S.count, side = Math.floor(n) % 2 ? 1 : -1; Object.assign(G, flings ? { roll: side * 0.42, gape: 0.75, bow: 0.35, lean: 0.34, w: 11 } : n < 0 ? { bow: 0.15, gape: 0.7, lean: 0.05, roll: 0.3 * smooth(0, S.first, t), w: 9 } : { gape: 0.3 }); if (this.was === 0) A.kept = (this.kept || []).splice(0, 2);
     for (let i = 0; i < S.count; i++) if (this.now(S.first + i * apart)) { const V_ = this.player.velocity, self = this.spare(); this.heave(3.2, 3); this.say('swing', this.at, 0.6); this.fall(P.x + (V_?.x || 0) * S.lead + (Math.random() - 0.5) * 0.14, P.z + (V_?.z || 0) * S.lead + (Math.random() - 0.5) * 0.14, S, 'drowned', self); }
-    A.kept.forEach((s, i) => { if (!this.now(S.first + 1.1 + i * 0.9)) return; this.heart(_a); this.fx.impact(_a, LOOK.color('farbell-teal', '#7fe9d8'), 0.12, 30); this.say('guard', _a); this.hp = max(1, this.hp - this.maxHp * S.kept); this.S3.v -= 1; this.fx.number(_a, this.maxHp * S.kept, LOOK.color('farbell-teal', '#7fe9d8'), 19); });
+    A.kept.forEach((s, i) => { if (!this.now(S.first + 1.1 + i * 0.9)) return; this.heart(_a); this.fx.impact(_a, LOOK.color('farbell-teal', '#7fe9d8'), 0.12, 30); this.say('guard', _a); this.S3.v -= 1; this.damage(this.maxHp * S.kept, LOOK.color('farbell-teal', '#7fe9d8')); }); if (this.state !== 'drowned') return;      // (that was its last Health)
     if (t > S.first + S.count * apart + S.rest * this.haste()) this.next();
   },
 
@@ -181,27 +181,47 @@ export const LAST = {
     this.inner.go(this, 1 - smooth(0, 0.6, t), 0); for (const s of this.selves.list) s.show = max(0, 1 - t * 2); G.wide = 0; G.hem = 0; Object.assign(G, t < 0.7 ? { bow: -0.15, gape: 1, lean: 0, w: 9 } : {}); if (t > S.rest) { this.inner.go(this, 0, 0); this.next(); }
   },
 
+  // At 0 Health, or when its heart is struck in the Swallow: it does nothing more. The bell goes over backward, away from the jelly, and lies there; the small one drops out of it onto the
+  // sand between them, and lies there glowing with each beat of its heart till the jelly has come up to it and hits it. However long that takes
+  bared(dt, P) {
+    const S = this.skill('bare'), M = this.model, W = M.want, G = this.to3, A = this.A, t = this.st, k = clamp(t / S.falls);
+    if (this.was === 0) {
+      this.hp = 0; this.calms(); A.from = this.heart(_a).clone(); A.from.y -= 0.06; A.inside = this.inside_; A.beat = S.falls; if (A.inside) { this.let_out(); this.sea.show(true); }
+      // (it lands on the jelly's side of the Well, but `off` m from it at least: there is a way to go)
+      let a = atan2(P.x, P.z); for (let i = 0; i < 31 && hypot(sin(a) * S.out - P.x, cos(a) * S.out - P.z) < S.off; i++) a += 0.1; A.falls = new THREE.Vector3(sin(a) * S.out, this.y0, cos(a) * S.out); A.toward = A.falls.clone().multiplyScalar(2).setY(this.y0); this.gaze = null;
+      this.say('roar', this.at, S.falls); this.fx.impact(A.from, LOOK.color('farbell-ivory', '#fff1d6'), 0.14, 30); juice.feel('launched'); this.shake('howl', 0.55);
+    }
+    Object.assign(G, k < 0.3 ? { x: 1.1, bow: 0.2, gape: 1, lean: 0.1, rear: 0.5, burn: 1.2, w: 9 } : { x: 0.34, bow: -1.15, gape: 0.4, lean: -0.9, burn: 0, w: 6 }); this.inner.go(this, A.inside ? 1 - smooth(0.1, 1, t) : 0, 0); if (A.inside && this.player.velocity) this.player.velocity.y = max(this.player.velocity.y, -0.5);
+    if (this.now(S.falls * 0.8)) { this.thud(-A.falls.x, -A.falls.z, 1.8); this.shake('toll', 0.6); this.heave(1, -4); } for (const s of this.selves.list) s.show = max(0, s.show - 2 * dt);
+    const f = clamp((t - S.falls * 0.25) / (S.falls * 0.55)); M.at.lerpVectors(A.from, A.falls, f).y = A.from.y + (this.y0 - A.from.y) * f * f + 0.2 * sin(PI * f) * (1 - f); M.air = f < 1; if (this.now(S.falls * 0.8)) { this.thud(M.at.x, M.at.z, 0.8); this.say('stun', M.at); }
+    W.rage = 0; W.big = S.big; W.stun = 0.6 * smooth(0.6, 1, f); W.low = 0.8 * f; W.lids = 0.5; M.likeness.show = 0; M.face += turn(atan2(P.x - M.at.x, P.z - M.at.z) - M.face) * (1 - exp(-4 * dt));
+    if (t > A.beat) { A.beat += S.beat; A.lit = t; this.say('heart', M.at, 0.3); this.coast.ripples?.push(M.at.x, M.at.z, 0.05, 0.6); } const on = f * (0.55 + 0.45 * exp(-3 * (t - (A.lit ?? 0)))); M.shines = 1 + S.glow * on;
+    this.fx.glow.hold(_a.copy(M.at).setY(M.at.y + 0.08), A.light ||= new THREE.Color(LOOK.color('farbell-ivory', '#fff1d6')), 0.9 * on, 0.6 * on); if (Math.random() < 14 * dt * f) { const a = Math.random() * 6.3; this.fx.glow.emit(_a.set(M.at.x + 0.09 * cos(a), M.at.y + 0.02, M.at.z + 0.09 * sin(a)), A.light, 0.02, 0.005, 1.1, 0.8, _b.set(0, 0.25, 0)); }
+  },
+  // is the jelly near enough to the small one, lying there, for its hit to count?
+  reached() { return this.st > this.skill('bare').falls && this.P.distanceTo(this.at) < this.skill('bare').near; },
+
   // It ends small, and quiet. The water lets go of what it held: they come up out of the Well and go out over the sea, away from the land. From the land the Elderbell calls, slow;
   // the first soldier looks back once, and goes after them, the last of all. And the sun, which it had kept down all this while, comes up
   // Then it is the jelly's turn (farbell-home.js `sails`), from `S.time` s on: the sea is home, the day is whole and the flat is open to the dawn side
   ends(dt, P) {
     const S = this.skill('ends'), M = this.model, W = M.want, G = this.to3, t = this.st, J = this.player, A = this.A, { toDawn } = this.tide, sea = atan2(toDawn.x, toDawn.z); if (this.was === 0) {
-      this.hp = 0; this.dead = true; this.clearWarnings(); this.waves.clear(); for (const s of this.shots) this.fx.free(s.m); this.shots.length = 0; this.bites.length = 0; M.at.copy(this.core).y -= 0.06; this.fx.impact(this.core, LOOK.color('farbell-ivory', '#fff1d6'), 0.2, 40); juice.feel('launched'); this.say('end'); this.let_out(); this.S3.torn = 1;
-      // (where it comes down: between the jelly and the dawn, beside the Well)
+      this.hp = 0; this.dead = true; this.calms(); M.shines = 1; this.fx.impact(_a.copy(M.at).setY(M.at.y + 0.06), LOOK.color('farbell-ivory', '#fff1d6'), 0.2, 40); juice.feel('launched'); this.say('end'); this.S3.torn = 1;
+      // (where it goes: between the jelly and the dawn, beside the Well)
       const f = A.falls = new THREE.Vector3(P.x + toDawn.x * 0.5, 0, P.z + toDawn.z * 0.5), l = hypot(f.x, f.z) || 1, r = min(ARENA - 0.5, max(0.42, l)); f.x *= r / l; f.z *= r / l; A.from = M.at.clone();
-      this.selves.list.forEach((s, i) => { s.to = 1; s.out = false; s.go = null; s.fly = 0; s.turnsAt = S.loose + 0.35 * i; });
+      this.selves.list.forEach((s, i) => { Object.assign(s, { to: 1, out: false, down: 1, hot: 0, low: 0, go: null, fly: 0 }); s.turnsAt = S.loose + 0.35 * i; });
     }
-    Object.assign(G, { x: 0, torn: 1, burn: 0, hot: 0, lean: 0 }); this.inner.go(this, 1 - smooth(0.2, 1.8, t), 0); if (J.velocity && t < 2.5) J.velocity.y = max(J.velocity.y, -0.35);
+    Object.assign(G, { x: 0, torn: 1, burn: 0, hot: 0, lean: 0 });
     if (t >= S.time) { this.sea.frees(t - S.loose + 0.01); this.tide.back(1); this.daybreak(1); this.sails(dt, P); return; }
-    // it comes down, its own size; looks at the jelly; hears the land, looks back at it; and is gone after the others
+    // it drifts up and over, its own size again; looks at the jelly; hears the land, looks back at it; and is gone after the others
     const down = smooth(0.2, 2.2, t), going = smooth(S.leaves, S.leaves + 0.9, t), up = max(0, t - S.leaves - 0.5), back = t > S.hears && t < S.hears + 1.7;
-    if (!up) M.at.lerpVectors(A.from, A.falls, down).y = A.from.y + (this.y0 - A.from.y) * down; else { M.at.y += (0.10 + 0.16 * smooth(0, 1.5, up)) * dt; const v = S.drift * smooth(0, 4, up); M.at.x += toDawn.x * v * dt; M.at.z += toDawn.z * v * dt; }
+    if (!up) M.at.lerpVectors(A.from, A.falls, down).y = A.from.y + (this.y0 - A.from.y) * down + 0.12 * sin(PI * down); else { M.at.y += (0.10 + 0.16 * smooth(0, 1.5, up)) * dt; const v = S.drift * smooth(0, 4, up); M.at.x += toDawn.x * v * dt; M.at.z += toDawn.z * v * dt; }
     M.air = down < 0.98 || up > 0; M.ribs = 0; W.stun = 0.5 * smooth(1.6, 2.2, t) * smooth(3.4, 2.8, t); W.lids = smooth(1, 2.8, t); W.low = 0.7 * smooth(S.leaves - 0.5, S.leaves + 0.2, t) * (up ? 0 : 1); W.lean = 0.2 * going; W.dim = 0.6 * smooth(S.leaves - 2.5, S.leaves + 1, t); W.spread = up ? 0.35 : 0; M.likeness.show = down * (1 - smooth(0, 1, up)); M.likeness.size = max(1, 1 + 8 * (1 - smooth(1.8, 3.4, t)));
     if (this.now(2.1)) { this.say('step', M.at); this.coast.ripples?.push(M.at.x, M.at.z, 0.05, 0.6); } if (this.now(S.leaves + 0.5)) this.coast.ripples?.push(M.at.x, M.at.z, 0.04, 0.5);
     W.look = back ? (A.land ||= V()).set(M.at.x - toDawn.x * 6, this.y0 + 0.5, M.at.z - toDawn.z * 6) : going < 0.5 ? P : null; const face = back ? sea + 2.2 : t > S.leaves - 0.8 ? sea : atan2(P.x - M.at.x, P.z - M.at.z); M.face += turn(face - M.face) * (1 - exp(-3 * dt));
     // the pale ones settle round the Well, and lift off it one by one; the lights come up after them
     for (const s of this.selves.list) { const go = max(0, t - s.turnsAt); s.side += (1 - s.side) * (1 - exp(-1.5 * dt)); s.freed = min(1, s.freed + 0.5 * dt); if (go > 0) { const v = S.drift * smooth(0, 5, go); s.at.y += (0.07 + 0.13 * smooth(0, 1.5, go)) * smooth(9, 3, go) * dt; s.at.x += toDawn.x * v * dt; s.at.z += toDawn.z * v * dt; const aside = s.at.z * toDawn.x - s.at.x * toDawn.z, by = (aside < 0 ? -1 : 1) * max(0, 0.75 - abs(aside)) * 0.5 * smooth(1.2, 0, (s.at.x - P.x) * toDawn.x + (s.at.z - P.z) * toDawn.z) * dt; s.at.x -= toDawn.z * by; s.at.z += toDawn.x * by; } else s.at.y += (this.y0 - s.at.y) * (1 - exp(-1.6 * dt)); s.show = min(1, s.show + dt, max(t < 2 ? 1 : 0, smooth(0.35, 0.8, s.at.distanceTo(this.selves.eye)))); s.lean = 0.2 * clamp(go); s.face += turn((go > 0 ? sea : atan2(P.x - s.at.x, P.z - s.at.z)) - s.face) * (1 - exp(-1.5 * dt)); }
-    if (t > 2.2) { if (t < S.loose) this.sea.show(false); else this.sea.frees(t - S.loose + 0.01); } if (t > 1.9) this.inner.go(this, 0, 0); this.tide.back(smooth(S.back, S.home, t)); this.daybreak(smooth(S.sun, S.time - 1, t));
+    if (t > 2.2) { if (t < S.loose) this.sea.show(false); else this.sea.frees(t - S.loose + 0.01); } this.tide.back(smooth(S.back, S.home, t)); this.daybreak(smooth(S.sun, S.time - 1, t));
     // the Elderbell, from the land: each slow beat runs teal over the wet flat and out to sea
     for (let i = 0; i < 4; i++) if (this.now(S.hears + i * S.beat)) { A.called = 0; this.say('calls', _a.set(-toDawn.x * 4, 0, -toDawn.z * 4)); for (let q = -3; q < 4; q++) this.coast.ripples?.push(-toDawn.x * 1.5 - toDawn.z * q * 0.35, -toDawn.z * 1.5 + toDawn.x * q * 0.35, 0.09, 0.7); }
     A.called = (A.called ?? 9) + dt; const beat = A.called * exp(1 - A.called / 0.35) / 0.35; if (beat > 0.02 && Math.random() < 50 * dt) { const q = (Math.random() - 0.5) * 3.4, r = -2.4 + A.called * 1.6; this.fx.glow.emit(_a.set(toDawn.x * r - toDawn.z * q, this.y0 + 0.03 + 0.25 * Math.random(), toDawn.z * r + toDawn.x * q), A.teal ||= new THREE.Color(LOOK.color('farbell-teal', '#7fe9d8')), 0.02, 0.05, 1.6, 0.5, _b.set(toDawn.x * 0.8, 0.05, toDawn.z * 0.8)); }
