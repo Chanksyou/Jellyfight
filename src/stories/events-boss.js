@@ -930,13 +930,13 @@ story('modes/dev-fight-boss-picker', {
 });
 
 story('dev/new-world-acts-and-bosses', {
-  about: 'The dev tools\' New world button lists the jungle, the Sourmere, the Paleshore, the Morrowstrand and the way back to the apartment; each pick loads that world\'s page at act 1, from any act. Fight boss offers the new world\'s Bosses too, each set to start once its world is loaded.',
+  about: 'The dev tools\' New world button lists the jungle, the Acidic Bog, the Salt Flats, the Morrow Sands and the way back to the apartment; each pick loads that world\'s page at act 1, from any act. Fight boss offers the new world\'s Bosses too, each set to start once its world is loaded.',
   setup() { fresh(); },
   play() {
     const { run } = G(), over = document.getElementById('g-over'), went = [], KEY = 'jellyrun.act', kept = sessionStorage.getItem(KEY);
     stub(nav, 'open', (q) => went.push([q, JSON.parse(sessionStorage.getItem(KEY))])); stub(nav, 'reload', () => went.push(['reload', null]));
     const tap = (tool, label) => { over.hidden = false; document.querySelector(`#g-over [data-act="${tool}"]`).click(); [...document.querySelectorAll('.btns button')].find((b) => b.textContent === label)?.click(); };
-    for (const l of ['Act 1: the Living Jungle', 'Act 2: the Sourmere', 'Act 3: the Paleshore', 'Act 4: the Morrowstrand', 'The apartment']) tap('world', l);
+    for (const l of ['Act 1: the Living Jungle', 'Act 2: the Acidic Bog', 'Act 3: the Salt Flats', 'Act 4: the Morrow Sands', 'The apartment']) tap('world', l);
     const acts = went.map(([q]) => q).join() === '?jungle=1,?mire=1,?shore=1,?coast=1,' && went.every(([, v]) => v.act === 1 && !v.carry && !v.then);
     went.length = 0;
     const picks = run.bossChoices().filter((p) => p.world);

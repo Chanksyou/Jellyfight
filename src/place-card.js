@@ -6,7 +6,7 @@
 //
 // boot.js opens it and gives it what takes the loading screen away (`over`); main.js diveIn says when the land is ready (`ready`)
 // and closes it as play starts, or as the browser refuses the mouse (the menu under it then says what to do).
-// index.html hides the apartment's own loading picture before this file is in. Colours: `--place-*` in content/look.css.
+// index.html hides the apartment's own loading picture before this file is in, and asks for the land's pictures. Colours: `--place-*` in content/look.css.
 // Only transform and opacity move: loading holds the page for seconds at a time, and those go on without it.
 import { WORLDS, carried, pageWorld, peekAction } from './stages.js';
 import { IS_TOUCH, goFull } from './touch.js';
@@ -26,8 +26,8 @@ export const placeCard = {
     try { still ||= localStorage.getItem('jellyrun.calm') === 'on'; } catch {}   // (main.js CALM_KEY: it isn't here to say so yet)
     box.classList.add('place'); box.classList.toggle('still', still); box.dataset.place = id;
     box.querySelector('.place-card')?.remove();
-    box.insertAdjacentHTML('afterbegin', `<button type="button" class="place-card"><span class="pc-scene" aria-hidden="true"><i class="pc-sky"></i><i class="pc-glow"></i>${land(id)}<i class="pc-mist"></i><i class="pc-mist pc-low"></i>${motes()}<i class="pc-dark"></i></span>
-      <span class="pc-words"><span class="pc-game">Again, Little Light</span><span class="pc-name">${place}</span><span class="pc-hint"></span></span></button>`);
+    box.insertAdjacentHTML('afterbegin', `<button type="button" class="place-card"><span class="pc-scene" aria-hidden="true">${land(id)}<i class="pc-dark"></i></span>
+      <span class="pc-words"><span class="pc-game">Again, Little Light</span><span class="pc-name" role="img" aria-label="${place}">${letters(place)}</span><span class="pc-hint"></span></span></button>`);
     const card = box.firstElementChild;
     hint = card.querySelector('.pc-hint');
     card.addEventListener('click', tap);   // (Enter and Space click a button too)
@@ -47,138 +47,151 @@ export const placeCard = {
     const start = go; go = null;
     start();
   },
-  close() { if (!this.on) return; off(); this.over?.(); },
+  close() {
+    if (!this.on) return;
+    off(); box.querySelector('.place-card').classList.add('dive'); this.over?.();
+    const next = WORLDS[WORLDS.findIndex((w) => w.id === box.dataset.place) + 1];
+    if (next) setTimeout(() => plates(next.id).forEach((src) => { new Image().src = src; }), 20000);   // the next land's pictures, kept ready while this one is played
+  },
   // loading failed: the message (errors.js, gl-context.js) speaks, and nothing invites a tap
   fail() { if (!this.on) return; off(); box.querySelector('.place-card').disabled = true; hint.textContent = ''; },
 };
 
 function off() { placeCard.on = false; for (const el of hushed) el.inert = false; hushed = []; }
-function tap() {
+function tap(e) {
   if (!placeCard.on) return;
+  ripple(e);
   sfx?.unlock();
   if (IS_TOUCH) goFull(); else if (!go) return;
   tapped = true;
   say(); placeCard.begin();
 }
+// a ring of light where it was touched (Enter and Space: in the middle)
+function ripple({ detail, clientX, clientY }) {
+  if (box.classList.contains('still')) return;
+  const at = document.createElement('i'), r = box.getBoundingClientRect(); at.className = 'pc-tap'; at.onanimationend = () => at.remove();
+  at.style.left = detail ? `${clientX - r.left}px` : '50%'; at.style.top = detail ? `${clientY - r.top}px` : '60%';
+  box.querySelector('.pc-scene').append(at);
+}
 function say() {
   hint.textContent = tapped ? 'Waking…' : IS_TOUCH ? 'Tap to wake' : go ? 'Click to wake' : '';
-  if (go) box.querySelector('p').textContent = `${WORLDS.find((w) => w.id === box.dataset.place).place} is ready. ${hint.textContent}`;   // (out of sight by now: read out)
+  if (go) box.querySelector('p').textContent = `${WORLDS.find((w) => w.id === box.dataset.place).place}: ready. ${hint.textContent}`;   // (out of sight by now: read out)
 }
 
-// --- the picture: a dark land in three flat layers of its own plants and stones, drawn once ---------------------------
-const W = 1600, H = 900, n = (v) => Math.round(v);
+// --- the picture: the land itself, photographed in the game and cut into layers by distance (tools/place-plates.mjs) that slide past
+// each other as the camera drifts in, with its own light and creatures between them ---------
+const DIR = './assets/ui/places/', plates = (id) => ['far', 'mid', 'near'].map((k) => `${DIR}${id}-${k}.webp`);
+const some = (k, f) => Array.from({ length: k }, (_, i) => f(i, (a, b, n = 1) => a + (b - a) * ((i * 0.618 * n + n * 0.37) % 1))).join('');   // k of them, evenly strewn: r(a, b, n) is this one's n-th number
+const spot = (cls, x, y, more = '') => `<i class="${cls}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;${more}"></i>`;
+const stars = (top) => some(3, (g) => `<i class="pc-stars" style="animation-delay:${-g * 1.9}s;animation-duration:${4.6 + g * 1.7}s;background-image:${Array.from({ length: 9 }, (_, i) => { const k = i + g * 9; return `radial-gradient(circle at ${(k * 61.8 + 4) % 100}% ${(k * 38.2 + 7) % 100}%, #fff 0 .09em, transparent .16em)`; }).join()};height:${top}%"></i>`);
+// what lives in each land: behind its middle layer (`back`) and in front of it (`fore`), in % of the picture
+const LIFE = {
+  jungle: {
+    back: () => spot('pc-orb', 50, 49, '--d:44%;--o:.6') + some(2, (i) => spot('pc-ring', 50, 49, `animation-delay:${i * 3}s`)) + some(4, (i, r) => spot('pc-shaft', 14 + i * 23, 0, `--lean:${r(-12, 10)}deg;--w:${r(5, 11, 2)}%;animation-delay:${-i * 2.7}s`)),
+    fore: () => some(14, (i, r) => spot('pc-fly', r(3, 97), r(44, 92, 2), `--s:${r(4, 9, 3)}px;animation-delay:${-i * 1.3}s,${-i * 0.9}s;animation-duration:${r(9, 15, 4)}s,${r(2.6, 5, 5)}s`)),
+  },
+  mire: {
+    back: () => spot('pc-orb', 53, 49, '--d:58%;--o:.55'),
+    fore: () => some(5, (i, r) => spot('pc-fly pc-wisp', 10 + i * 19, r(52, 78, 2), `--s:${r(10, 17, 3)}px;animation-delay:${-i * 3.1}s,${-i * 1.7}s;animation-duration:${r(16, 24, 4)}s,${r(5, 8, 5)}s`)) + some(8, (i, r) => spot('pc-fly', r(3, 97), r(50, 95, 2), `--s:${r(3, 5, 3)}px;animation-delay:${-i * 1.3}s,${-i * 0.9}s;animation-duration:${r(10, 16, 4)}s,${r(3, 5, 5)}s`)),
+  },
+  shore: {
+    back: () => stars(40) + spot('pc-orb', 37, 47, '--d:52%;--o:.5') + spot('pc-fall', 66, 8),
+    fore: () => some(6, (i, r) => spot('pc-gust', 0, r(56, 94, 2), `--w:${r(26, 52, 3)}%;animation-delay:${-i * 1.9}s;animation-duration:${r(7, 12, 4)}s`)) + some(10, (i, r) => spot('pc-glint', r(4, 96), r(66, 96, 2), `animation-delay:${-i * 0.83}s`)),
+  },
+  coast: {
+    back: () => stars(34) + spot('pc-orb pc-star', 14.8, 32.6, '--d:26%;--o:.9') + some(7, (i, r) => spot('pc-glint pc-sea', r(30, 70), r(68, 73, 2), `animation-delay:${-i * 0.9}s`)),
+    fore: () => some(3, (i) => spot('pc-bird', 0, 40 + i * 3.4, `animation-delay:${-6 - i * 1.4}s`)) + some(5, (i, r) => spot('pc-gust', 0, r(72, 96, 2), `--w:${r(24, 44, 3)}%;animation-delay:${-i * 2.3}s;animation-duration:${r(9, 14, 4)}s`)),
+  },
+};
+const layer = (k, inside) => `<span class="pc-layer pc-${k}"><span class="pc-drift">${inside}</span></span>`, img = (src) => `<img src="${src}" alt="" draggable="false">`;
 function land(id) {
-  let seed = 7;
-  const r = (a = 1, b = 0) => { seed = (seed * 16807) % 2147483647; return b + (a - b) * (seed / 2147483647); };   // (the same land every time)
-  const many = (k, f) => Array.from({ length: k }, (_, i) => f(i, i / (k - 1))).join('');
-  const line = (d, w) => `<path d="${d}" stroke-width="${w}"/>`;
-  // a bare tree: each limb forks into two thinner ones
-  const limb = (x, y, a, len, w) => {
-    if (w < 1) return '';
-    const X = x + Math.cos(a) * len, Y = y + Math.sin(a) * len, bend = r(0.25, -0.25) * len;
-    return line(`M${n(x)} ${n(y)}Q${n((x + X) / 2 + bend)} ${n((y + Y) / 2)} ${n(X)} ${n(Y)}`, w.toFixed(1)) + limb(X, Y, a - r(0.7, 0.2), len * r(0.82, 0.6), w * 0.62) + limb(X, Y, a + r(0.8, 0.2), len * r(0.82, 0.6), w * 0.55);
-  };
-  // a fern's frond: a bowed stem, its leaflets shorter to the tip
-  const frond = (x, y, dx, dy) => {
-    const at = (t) => [x + dx * t, y - dy * (2 * t - 1.25 * t * t)]; let d = `M${x} ${y}`, leaves = '';
-    for (let i = 1; i <= 22; i++) {
-      const t = i / 22, [X, Y] = at(t), l = 62 * Math.sin(Math.PI * (0.12 + 0.88 * t)) + 4, s = Math.sign(dx);
-      d += `L${n(X)} ${n(Y)}`; leaves += `M${n(X)} ${n(Y)}q${n(s * l * 0.5)} ${n(-l * 0.5)} ${n(s * l * 0.75)} ${n(-l)}M${n(X)} ${n(Y)}q${n(s * l * 0.5)} ${n(l * 0.25)} ${n(s * l * 0.6)} ${n(l * 0.85)}`;
-    }
-    return line(d, 5) + line(leaves, 5.5);
-  };
-  const trunk = (x, w, foot) => `<path class="full" d="M${n(x - w)} 0C${n(x - w * 0.7)} 380 ${n(x - w * 0.8)} ${foot - 170} ${n(x - w * 2.6)} ${foot}H${n(x + w * 2.6)}C${n(x + w * 0.8)} ${foot - 170} ${n(x + w * 0.6)} 380 ${n(x + w)} 0Z"/>`;
-  const blade = (x, y, h, lean) => `M${n(x)} ${y}Q${n(x + lean * 0.2)} ${n(y - h * 0.6)} ${n(x + lean)} ${n(y - h)}`;
-  const ground = (d) => `<path class="full" d="${d}V${H}H0Z"/>`;
-  const { far, near, lit = '' } = {
-    jungle: () => ({
-      far: many(11, (i, t) => trunk(60 + t * 1480 + r(50, -50), r(20, 9), 770)) + ground('M0 740Q420 690 800 742T1600 730'),
-      near: trunk(80, 74, 880) + trunk(1540, 92, 890) + ground('M0 850Q300 800 700 868T1600 836')
-        + many(17, (i, t) => { const x = 20 + t * 1560 + r(30, -30), h = 210 + 260 * Math.abs(t - 0.5) * 2 * r(1, 0.4), s = r(16, -16); return line(`M${n(x)} 0Q${n(x + s)} ${n(h / 2)} ${n(x + s / 2)} ${n(h)}`, 2.5) + line(many(9, (j, u) => { const y = h * (0.25 + 0.75 * u), k = j % 2 ? 1 : -1; return `M${n(x + s * u * 0.7)} ${n(y)}q${k * 9} 2 ${k * 13} 17`; }), 5); })
-        + frond(150, 900, 330, 205) + frond(110, 900, 150, 290) + frond(330, 905, 260, 110) + frond(1440, 900, -340, 190) + frond(1490, 900, -170, 300) + frond(1270, 905, -230, 95),
-      lit: many(26, () => { const x = r(1600), y = r(850, 748); return `<circle cx="${n(x)}" cy="${n(y)}" r="${r(3, 1).toFixed(1)}"/>`; }),
-    }),
-    mire: () => {
-      const trees = many(6, (i) => limb([170, 330, 560, 1130, 1310, 1490][i], 604, -1.57 + r(0.22, -0.22), [112, 70, 46, 54, 92, 122][i], [15, 9, 6, 7, 12, 16][i])) + '<path class="full" d="M0 604V584Q190 560 380 592T760 598Q1000 590 1180 586T1600 572V604Z"/>';
-      const reeds = (x0, side) => many(34, (i, t) => { const x = x0 + side * (t * t * 430), h = (330 - 230 * t) * r(1.1, 0.6), lean = side * r(70, 10); return line(blade(x, 905, h, lean), 4) + (i % 4 === 0 ? line(`M${n(x + lean * 0.86)} ${n(905 - h * 0.93)}l${n(lean * 0.13)} ${n(-h * 0.14)}`, 13) : ''); });
-      return { far: `${trees}<g class="mirrored">${trees}</g>`, near: reeds(-10, 1) + reeds(1610, -1), lit: many(12, (i) => `<ellipse cx="${n(800 + r(150, -150) * (1 + i * 0.12))}" cy="${n(622 + i * i * 1.9)}" rx="${n(r(130, 40))}" ry="1.3"/>`) };
-    },
-    shore: () => {
-      // the salt's plates, seen across the flat: a jittered honeycomb laid down towards the horizon
-      const spot = {}, at = (u, v) => (spot[`${u},${v}`] ||= (() => { const z = 0.75 + (v + r(0.22, -0.22)) * 0.36, x = (u + r(0.22, -0.22)) * 0.62; return [n(800 + x * 330 / z), n(590 + 250 / z)]; })());
-      let plates = ''; for (let v = 0; v < 24; v++) for (let u = -26; u < 26; u++) { const a = at(u, v), odd = (u + v) & 1; plates += `M${a}L${at(u + 1, v)}`; if (odd) plates += `M${a}L${at(u, v + 1)}`; }
-      const shard = (x, h, w, lean) => `<path class="full" d="M${n(x - w)} 606L${n(x + lean - w * 0.5)} ${n(606 - h * 0.86)}L${n(x + lean)} ${n(606 - h)}L${n(x + w + lean * 0.4)} ${n(606 - h * 0.6)}L${n(x + w)} 606Z"/>`;
-      const rib = (x, h, s) => `<path class="full" d="M${x} 860C${n(x - s * h * 0.42)} ${n(860 - h * 0.45)} ${n(x - s * h * 0.2)} ${n(860 - h * 0.95)} ${n(x + s * h * 0.42)} ${n(860 - h)}C${n(x - s * h * 0.08)} ${n(860 - h * 0.86)} ${n(x - s * h * 0.26)} ${n(860 - h * 0.45)} ${n(x + s * h * 0.09)} 860Z"/>`;
-      return { far: many(9, (i, t) => shard(90 + t * 300, r(150, 30) * (1.2 - t * 0.8), r(17, 7), r(26, -26))) + many(11, (i, t) => shard(1130 + t * 420, r(210, 40) * (0.3 + t * 0.8), r(20, 7), r(30, -30))) + '<path class="full" d="M0 612V598Q420 606 800 604T1600 594V612Z"/>',
-        near: many(6, (i) => rib(1130 + i * 88, 215 + i * 46, 1)) + ground('M0 892Q500 872 980 868T1600 842'), lit: line(plates, 1.6) };
-    },
-    coast: () => ({
-      far: [[205, 190, 58], [298, 104, 38], [92, 84, 44], [1372, 238, 72], [1470, 140, 44], [1560, 84, 52]].map(([x, h, w]) => `<path class="full" d="M${x - w * 1.25} 582L${n(x - w * 0.8)} ${n(582 - h * 0.55)}L${n(x - w * 0.74)} ${n(582 - h * 0.9)}Q${n(x - w * 0.2)} ${n(582 - h * 1.06)} ${n(x + w * 0.5)} ${582 - h}L${n(x + w * 0.72)} ${n(582 - h * 0.62)}L${n(x + w * 0.95)} ${n(582 - h * 0.4)}L${n(x + w * 1.4)} 582Z"/>`).join(''),
-      near: ground('M0 806Q240 800 470 846T980 884T1600 838') + many(46, (i, t) => { const x = t * 430; return line(blade(x, 838, r(190, 60) * (1.1 - t * 0.7), r(90, 24)), 3.4); }) + many(22, (i, t) => line(blade(1600 - t * 230, 862, r(120, 40) * (1.1 - t * 0.6), -r(66, 14)), 3.4)),
-      lit: many(30, (i) => { const y = 588 + i * i * 0.27, w = r(230, 40) * (0.4 + i * 0.045), x = 800 + r(1, -1) * (180 + i * 26); return line(`M${n(x - w)} ${n(y)}q${n(w * 0.5)} ${(-1 - i * 0.12).toFixed(1)} ${n(w)} 0t${n(w)} 0`, (0.8 + i * 0.05).toFixed(1)); }) + '<circle class="star" cx="1035" cy="250" r="3"/>',
-    }),
-  }[id]();
-  return `<svg class="pc-land" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice"><g class="far">${far}</g><g class="lit">${lit}</g></svg><svg class="pc-land pc-near" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice"><g class="near">${near}</g></svg>`;
+  const [far, mid, near] = plates(id).map(img), { back, fore } = LIFE[id];
+  return layer('far', far + back()) + '<i class="pc-mist"></i>' + layer('mid', mid + fore()) + '<i class="pc-mist pc-low"></i>' + layer('near', near) + '<i class="pc-veil"></i><i class="pc-wake"></i>';
 }
-// small lights rising, each on its own slow clock
-const motes = () => Array.from({ length: 12 }, (_, i) => `<b style="left:${(i * 37 + 9) % 97}%;top:${46 + (i * 23) % 44}%;--s:${2 + i % 3}px;animation-delay:${-i * 1.7}s;animation-duration:${9 + i % 5 * 1.6}s"></b>`).join('');
+const letters = (name) => { let i = 0; return name.split(' ').map((w) => `<span class="pc-word">${[...w].map((c) => `<span style="animation-delay:${(0.35 + i++ * 0.05).toFixed(2)}s">${c}</span>`).join('')}</span>`).join(' '); };
 
-const COLOURS = WORLDS.map(({ id }) => `#loading[data-place="${id}"] { ${['high', 'low', 'floor', 'far', 'near', 'glow', 'name'].map((k) => `--pc-${k}: var(--place-${id}-${k});`).join(' ')} }`).join('\n');
+const COLOURS = WORLDS.map(({ id }) => `#loading[data-place="${id}"] { ${['high', 'low', 'near', 'glow', 'name'].map((k) => `--pc-${k}: var(--place-${id}-${k});`).join(' ')} }`).join('\n');
 const CSS = `
 ${COLOURS}
-#loading.place:not([hidden]) { --pc-serif: var(--worlds-serif, Palatino, Georgia, serif); --pc-up: .328; display: block; }   /* (--pc-up: how far up the drawing, ${W} by ${H} and always as wide or as tall as the screen, its horizon is) */
-#loading[data-place="coast"] { --pc-up: .353; }
+#loading.place:not([hidden]) { --pc-serif: var(--worlds-serif, Palatino, Georgia, serif); display: block; }
+#loading.place { transition: opacity .9s ease-in; }   /* it melts into the act's opening (boot.js hideLoading waits as long) */
 #loading .place-card { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; overflow: hidden; background: none; color: var(--pc-name); font-family: var(--pc-serif); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; outline: none; }
 #loading .place-card:disabled { cursor: default; }
-#loading .pc-scene { position: absolute; inset: 0; container-type: size; animation: pc-fade 1.4s ease-out both; }
-#loading .pc-scene > i { position: absolute; }
-#loading .pc-scene > * { --pc-edge: calc(100% - var(--pc-up) * max(100cqh, 56.25cqw)); }
-#loading .pc-sky { inset: 0; background: linear-gradient(180deg, var(--pc-high) 0%, var(--pc-low) var(--pc-edge), var(--pc-floor) calc(var(--pc-edge) + 3px), var(--pc-near) 100%); }
-#loading[data-place="jungle"] .pc-sky { background: linear-gradient(180deg, var(--pc-high) 0%, var(--pc-low) 62%, var(--pc-near) 100%); }
-#loading .pc-glow { inset: 0; opacity: .8; animation: pc-breathe 7s var(--ui-ease-float, ease-in-out) infinite; }
-#loading[data-place="jungle"] .pc-glow { background: radial-gradient(38% 46% at 50% 78%, var(--pc-glow) 0%, transparent 100%); }
-#loading[data-place="mire"] .pc-glow { background: radial-gradient(circle at 50% calc(var(--pc-edge) - 5vmin), var(--pc-glow) 0 4.6vmin, color-mix(in srgb, var(--pc-glow) 42%, transparent) 6.4vmin, transparent 48vmin); }
-#loading[data-place="shore"] .pc-glow { background: radial-gradient(circle at 74% 21%, var(--pc-glow) 0 2.8vmin, color-mix(in srgb, var(--pc-glow) 26%, transparent) 4.2vmin, transparent 42vmin), linear-gradient(180deg, transparent calc(var(--pc-edge) - 18%), color-mix(in srgb, var(--pc-glow) 30%, transparent) var(--pc-edge), transparent calc(var(--pc-edge) + 3px)); }
-#loading[data-place="coast"] .pc-glow { background: radial-gradient(62% 25% at 50% var(--pc-edge), var(--pc-glow) 0%, color-mix(in srgb, var(--pc-glow) 38%, transparent) 42%, transparent 100%); }
-#loading .pc-land { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-#loading .pc-land .full { stroke: none; fill: currentColor; }
-#loading .pc-land g { stroke: currentColor; }
-#loading .pc-land .far { color: var(--pc-far); }
-#loading .pc-land .near { color: var(--pc-near); }
-#loading .pc-land .lit { color: var(--pc-glow); opacity: .42; }
-#loading .pc-land .lit :is(circle, ellipse) { stroke: none; fill: currentColor; }
-#loading[data-place="shore"] .pc-land .lit { opacity: .2; }
-#loading .pc-land .mirrored { transform: translateY(1208px) scaleY(-1); opacity: .4; }
-#loading .pc-mist { left: -30%; right: -30%; top: 48%; height: 34%; background: radial-gradient(50% 50% at 34% 50%, color-mix(in srgb, var(--pc-low) 60%, transparent), transparent), radial-gradient(40% 40% at 72% 58%, color-mix(in srgb, var(--pc-low) 50%, transparent), transparent); animation: pc-drift 26s var(--ui-ease-float, ease-in-out) infinite alternate; }
-#loading .pc-low { top: 66%; opacity: .7; animation-duration: 34s; animation-direction: alternate-reverse; }
-#loading .pc-scene b { position: absolute; width: var(--s); height: var(--s); border-radius: 50%; background: var(--pc-name); box-shadow: 0 0 calc(var(--s) * 3) var(--pc-glow); opacity: 0; animation: pc-rise 10s linear infinite; }
-#loading .pc-dark { inset: 0; background: radial-gradient(34% 14% at 50% 81%, #0006, transparent), radial-gradient(75% 85% at 50% 50%, transparent 40%, #000a 100%), linear-gradient(0deg, #0009, transparent 26%); }
-#loading .pc-words { position: absolute; inset: 0; display: block; text-align: center; }
+#loading .pc-scene { position: absolute; inset: 0; overflow: hidden; container-type: size; background: linear-gradient(180deg, var(--pc-high) 0%, var(--pc-low) 60%, var(--pc-near) 100%); animation: pc-fade 1.4s ease-out both; }
+#loading .pc-scene :is(i, img) { position: absolute; pointer-events: none; }
+/* each layer is the picture's own shape (16 by 9), as wide or as tall as it takes to fill the screen; what stands in it is placed in % of it */
+#loading .pc-layer { --pw: max(100cqw, 177.8cqh); position: absolute; width: var(--pw); height: calc(var(--pw) * .5625); left: calc((100cqw - var(--pw)) / 2); top: calc((100cqh - var(--pw) * .5625) * var(--sky, .62)); font-size: calc(var(--pw) / 100); transform-origin: 50% 56%; transition: transform 1s cubic-bezier(.5, 0, .85, .5); }
+#loading .pc-drift { position: absolute; inset: 0; transform-origin: 50% 56%; animation: pc-in 22s var(--ui-ease-float, ease-in-out) infinite alternate; }
+#loading .pc-drift > img { inset: 0; width: 100%; height: 100%; }
+#loading .pc-far { --z0: 1.02; --z1: 1.045; --x: .35%; --dive: 1.25; }
+#loading .pc-mid { --z0: 1.03; --z1: 1.1; --x: .9%; --dive: 1.9; }
+#loading .pc-near { --z0: 1.06; --z1: 1.21; --x: 2%; --dive: 3.4; }
+#loading .place-card.dive .pc-layer { transform: scale(var(--dive)); }
+/* light and creatures */
+#loading .pc-orb { width: var(--d); aspect-ratio: 1; margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2); border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--pc-glow) 62%, transparent), color-mix(in srgb, var(--pc-glow) 20%, transparent) 32%, transparent 70%); --lo: calc(var(--o) * .35); --hi: var(--o); animation: pc-breathe 5.5s var(--ui-ease-float, ease-in-out) infinite; }
+#loading .pc-star { background: linear-gradient(90deg, transparent 12%, #fff9 50%, transparent 88%) center / 100% .12em no-repeat, linear-gradient(0deg, transparent 22%, #fff9 50%, transparent 78%) center / .12em 100% no-repeat, radial-gradient(circle, #fff 0 1.5%, color-mix(in srgb, var(--pc-glow) 50%, transparent) 5%, transparent 60%); }
+#loading .pc-ring { width: 34%; aspect-ratio: 2.1; margin: -8% 0 0 -17%; border-radius: 50%; box-shadow: 0 0 1.2em color-mix(in srgb, var(--pc-glow) 70%, transparent), inset 0 0 1.2em color-mix(in srgb, var(--pc-glow) 60%, transparent); opacity: 0; animation: pc-ring 6s ease-out infinite; }
+#loading .pc-shaft { width: var(--w); height: 74%; background: linear-gradient(180deg, color-mix(in srgb, var(--pc-name) 26%, transparent), transparent); -webkit-mask: linear-gradient(90deg, transparent, #000, transparent); mask: linear-gradient(90deg, transparent, #000, transparent); transform: rotate(var(--lean)); transform-origin: 50% 0; --lo: .12; --hi: .62; animation: pc-breathe 8s ease-in-out infinite; }
+#loading .pc-stars { left: 0; width: 100%; top: 0; --lo: .15; --hi: .95; animation: pc-breathe 5s ease-in-out infinite; }
+#loading .pc-fall { width: 13%; height: .16em; border-radius: 1em; background: linear-gradient(90deg, #fff, transparent); opacity: 0; animation: pc-fall 11s 3s ease-in infinite backwards; }
+#loading .pc-fly { width: var(--s); height: var(--s); border-radius: 50%; background: radial-gradient(circle, #fff 0 14%, color-mix(in srgb, var(--pc-spark, var(--pc-name)) 80%, transparent) 30%, transparent 70%); scale: 2; --lo: .05; --hi: 1; animation: pc-wander 12s var(--ui-ease-float, ease-in-out) infinite, pc-breathe 4s ease-in-out infinite; }
+#loading[data-place="mire"] .pc-scene { --pc-spark: #7fe9cf; }
+#loading .pc-wisp { scale: 3.4; --lo: .1; --hi: .8; }
+#loading .pc-gust { width: var(--w); height: 1.7em; border-radius: 50%; background: radial-gradient(50% 50%, color-mix(in srgb, var(--pc-name) 24%, transparent), transparent); opacity: 0; animation: pc-gust 9s linear infinite; }
+#loading .pc-glint { width: 1.5em; aspect-ratio: 1; margin: -.75em; background: linear-gradient(90deg, transparent, #fff 50%, transparent) center / 100% .09em no-repeat, linear-gradient(0deg, transparent, #fff 50%, transparent) center / .09em 100% no-repeat; opacity: 0; animation: pc-twinkle 5.2s ease-in-out infinite; }
+#loading .pc-sea { width: 5em; aspect-ratio: 12; background: radial-gradient(50% 50%, color-mix(in srgb, var(--pc-glow) 80%, #fff), transparent); }
+#loading .pc-bird { width: 1.5em; height: .5em; background: var(--pc-near); clip-path: polygon(0 0, 28% 14%, 50% 70%, 72% 14%, 100% 0, 74% 34%, 50% 100%, 26% 34%); opacity: 0; animation: pc-bird 26s linear infinite; }
+#loading .pc-mist { left: -30%; right: -30%; top: 46%; height: 34%; background: radial-gradient(50% 50% at 34% 50%, color-mix(in srgb, var(--pc-low) 48%, transparent), transparent), radial-gradient(40% 40% at 72% 58%, color-mix(in srgb, var(--pc-low) 40%, transparent), transparent); animation: pc-drift 24s var(--ui-ease-float, ease-in-out) infinite alternate; }
+#loading .pc-low { top: 68%; opacity: .75; animation-duration: 31s; animation-direction: alternate-reverse; }
+/* the land wakes: dark at first, it lightens as it loads, and swells with light when it is ready */
+#loading .pc-veil { inset: 0; background: #000; opacity: .1; animation: pc-veil 8s ease-out backwards; transition: opacity .9s ease-out; }
+#loading.ready .pc-veil { animation: none; opacity: 0; }
+#loading .pc-wake { inset: 0; background: radial-gradient(60% 60% at 50% 58%, color-mix(in srgb, var(--pc-glow) 75%, #fff), transparent); opacity: 0; }
+#loading.ready .pc-wake { animation: pc-flood 1.8s ease-out; }
+#loading .pc-tap { width: 90px; height: 90px; margin: -45px; border-radius: 50%; border: 2px solid var(--pc-name); box-shadow: 0 0 22px var(--pc-glow), inset 0 0 22px var(--pc-glow); opacity: 0; animation: pc-tap .9s ease-out; }
+#loading .pc-dark { inset: 0; background: radial-gradient(44% 22% at 50% 27%, #0006, transparent), radial-gradient(26% 10% at 50% 81%, #0007, transparent), radial-gradient(85% 95% at 50% 50%, transparent 55%, #0008 100%), linear-gradient(0deg, #0009, transparent 20%); }
+#loading .pc-words { position: absolute; inset: 0; display: block; text-align: center; transition: opacity .35s; }
+#loading .place-card.dive .pc-words { opacity: 0; }
 #loading .pc-words > span { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); display: block; text-shadow: 0 0 .5em #000a, 0 0 1.6em #000; }
-#loading .pc-game { top: 22%; font: italic 400 clamp(15px, 1.7vw, 24px)/1.2 var(--pc-serif); letter-spacing: .14em; opacity: .74; animation: pc-dim 1.6s ease-out .1s backwards; }
-#loading .pc-name { top: calc(22% + clamp(26px, 3.4vw, 50px)); font: italic 400 clamp(38px, 7.6vw, 116px)/1.05 var(--pc-serif); letter-spacing: .02em; text-wrap: balance; animation: pc-wake 1.8s var(--ui-ease-settle, ease-out) .3s backwards; }
-#loading .pc-hint { bottom: max(17%, 58px); min-height: 1.3em; font: italic 400 clamp(19px, 1.9vw, 27px)/1.3 var(--pc-serif); letter-spacing: .05em; animation: pc-breathe 3.6s var(--ui-ease-float, ease-in-out) infinite; }
+#loading .pc-game { top: 15%; font: italic 400 clamp(15px, 1.7vw, 24px)/1.2 var(--pc-serif); letter-spacing: .14em; opacity: .84; animation: pc-dim 1.6s ease-out .1s backwards; }
+#loading .pc-words > .pc-name { top: calc(15% + clamp(26px, 3.4vw, 50px)); font: italic 400 clamp(38px, 7.6vw, 116px)/1.05 var(--pc-serif); letter-spacing: .02em; text-wrap: balance; text-shadow: 0 0 .12em #0009, 0 0 .55em color-mix(in srgb, var(--pc-glow) 75%, transparent), 0 .04em .9em #000; }
+#loading .pc-word, #loading .pc-word > span { display: inline-block; }
+#loading .pc-word { white-space: nowrap; }
+#loading .pc-word > span { animation: pc-letter 1.3s var(--ui-ease-settle, ease-out) backwards; }
+#loading .pc-hint { bottom: max(17%, 58px); min-height: 1.3em; font: italic 400 clamp(21px, 2.1vw, 30px)/1.3 var(--pc-serif); letter-spacing: .05em; --lo: .6; --hi: 1; animation: pc-breathe 2.6s var(--ui-ease-float, ease-in-out) infinite; }
 #loading .place-card:focus-visible .pc-hint { text-shadow: 0 0 .5em #000a, 0 0 .9em var(--pc-glow); }
 /* what the loading says, thin and quiet under it all; gone once the land is ready */
 #loading.place > div { position: absolute; left: 0; right: 0; bottom: max(14px, env(safe-area-inset-bottom, 0px)); pointer-events: none; transition: opacity var(--ui-slow, .4s); }
 #loading.place.ready > div { opacity: 0; }
-#loading.place .bar { width: min(240px, 44vw); height: 1px; border: 0; border-radius: 0; box-shadow: none; background: color-mix(in srgb, var(--pc-name) 18%, transparent); }
-#loading.place .bar i { background: var(--pc-name); }
+#loading.place .bar { width: min(300px, 44vw); height: 2px; border: 0; border-radius: 2px; box-shadow: 0 0 12px color-mix(in srgb, var(--pc-glow) 45%, transparent); background: color-mix(in srgb, var(--pc-name) 20%, transparent); }
+#loading.place .bar i { background: linear-gradient(90deg, var(--pc-glow), var(--pc-name)); }
 #loading.place .bar::after { display: none; }
-#loading.place p { margin: 7px 0 0; color: var(--pc-name); opacity: .62; font: italic 400 14px/1.3 var(--pc-serif); letter-spacing: .03em; text-shadow: 0 0 6px #000; }
+#loading.place p { margin: 7px 0 0; color: var(--pc-name); opacity: .72; font: italic 400 14px/1.3 var(--pc-serif); letter-spacing: .03em; text-shadow: 0 0 6px #000; }
 #loading.place .turn b { font: italic 400 17px/1.3 var(--pc-serif); color: var(--pc-name); }
 #loading.place .turn span { display: none; }
 @keyframes pc-fade { from { opacity: 0; } }
 @keyframes pc-dim { from { opacity: 0; } }
-@keyframes pc-wake { from { opacity: 0; transform: translateY(.14em); } }
-@keyframes pc-breathe { 0%, 100% { opacity: .68; } 50% { opacity: 1; } }
-@keyframes pc-drift { from { transform: translateX(-7%); } to { transform: translateX(7%); } }
-@keyframes pc-rise { 0% { opacity: 0; transform: translate(0, 24px); } 30% { opacity: .75; } 70% { opacity: .4; } 100% { opacity: 0; transform: translate(14px, -70px); } }
+@keyframes pc-letter { from { opacity: 0; transform: translateY(.3em) scale(1.12); } }
+@keyframes pc-breathe { 0%, 100% { opacity: var(--lo); } 50% { opacity: var(--hi); } }
+@keyframes pc-in { from { transform: translateX(calc(var(--x) * -1)) scale(var(--z0)); } to { transform: translateX(var(--x)) scale(var(--z1)); } }
+@keyframes pc-ring { 0% { opacity: 0; transform: scale(.5); } 12% { opacity: .75; } 100% { opacity: 0; transform: scale(2.6); } }
+@keyframes pc-drift { from { transform: translateX(-9%); } to { transform: translateX(9%); } }
+@keyframes pc-wander { 0%, 100% { transform: translate(0, 0); } 22% { transform: translate(26px, -22px); } 48% { transform: translate(-8px, -44px); } 74% { transform: translate(-30px, -14px); } }
+@keyframes pc-gust { 0% { opacity: 0; transform: translateX(-120%); } 25%, 70% { opacity: 1; } 100% { opacity: 0; transform: translateX(400%); } }
+@keyframes pc-twinkle { 0%, 72%, 100% { opacity: 0; transform: scale(.3); } 86% { opacity: .9; transform: scale(1); } }
+@keyframes pc-fall { 0% { opacity: 0; transform: rotate(-24deg) translateX(0); } 2% { opacity: .9; } 7%, 100% { opacity: 0; transform: rotate(-24deg) translateX(-190%); } }
+@keyframes pc-bird { 0% { opacity: 0; transform: translateX(-10cqw); } 8%, 80% { opacity: .8; } 100% { opacity: 0; transform: translate(115cqw, -9cqh); } }
+@keyframes pc-veil { from { opacity: .62; } }
+@keyframes pc-flood { 0% { opacity: 0; } 22% { opacity: .5; } 100% { opacity: 0; } }
+@keyframes pc-tap { 0% { opacity: .9; transform: scale(.2); } 100% { opacity: 0; transform: scale(3); } }
+/* a phone on its side is short: the name moves up and the land down, clear of each other */
+@media (max-height: 520px) { #loading.place { --sky: .28; } #loading .pc-game { top: 9%; } #loading .pc-words > .pc-name { top: calc(9% + 22px); } #loading .pc-hint { bottom: max(14%, 50px); } }
 /* Reduce effects: it only fades */
-#loading.still .pc-mist { animation: none; }
-#loading.still .pc-scene b { animation-name: pc-glint; }
-#loading.still .pc-name { animation-name: pc-dim; }
-@keyframes pc-glint { 0%, 100% { opacity: 0; } 50% { opacity: .6; } }
+#loading.still :is(.pc-drift, .pc-mist) { animation: none; }
+#loading.still .pc-fly { animation: pc-breathe 5s ease-in-out infinite; }
+#loading.still :is(.pc-ring, .pc-gust, .pc-fall, .pc-bird, .pc-glint, .pc-wake) { display: none; }
+#loading.still .pc-word > span { animation-name: pc-dim; }
+#loading.still .place-card.dive .pc-layer { transform: none; }
 `;
 
 const world = pageWorld(), then = world && peekAction();

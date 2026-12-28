@@ -15,11 +15,11 @@ const homeOnce = () => { try { return +localStorage.getItem('jellyrun.homes') > 
 export const PIECES = [
   { id: 'lights', at: 'jungle', name: 'Seven lights', deed: 'Beat the Tanglecrown.', text: 'It does not eat them. It holds them the way it held the tree.', got: () => isFound('bosses', 'tanglecrown') },
   { id: 'thief', at: 'jungle', name: 'The thief', deed: 'Beat the Lampback 3 times.', text: 'It has one word for you, and the word is thief. It is not wrong.', got: () => feats().elite_lampback >= 3 },
-  { id: 'crumbs', at: 'mire', name: 'Crumbs', deed: 'Reach the Sourmere.', text: 'Nothing has come down to her whole in a very long time. Only crumbs. Only you.', got: (d) => d.reached.some((id) => id !== 'jungle') || d.at.mire > 0 || isFound('bosses', 'underbell') || ['barrowback', 'wickmother', 'gloamwing'].some((e) => isFound('elites', e)) },
+  { id: 'crumbs', at: 'mire', name: 'Crumbs', deed: 'Reach the Acidic Bog.', text: 'Nothing has come down to her whole in a very long time. Only crumbs. Only you.', got: (d) => d.reached.some((id) => id !== 'jungle') || d.at.mire > 0 || isFound('bosses', 'underbell') || ['barrowback', 'wickmother', 'gloamwing'].some((e) => isFound('elites', e)) },
   { id: 'bell', at: 'mire', name: 'The same bell', deed: 'Beat the Underbell.', text: 'She turned over, and hung still, and for a moment you were home. The same bell. The same beat.', got: () => isFound('bosses', 'underbell') },
   { id: 'ferry', at: 'shore', name: 'The ferry', deed: 'Beat the Wrackhound.', text: 'It carries the fallen away before they can be called again. Nobody asked it to. Nobody has thanked it.', got: () => isFound('elites', 'wrackhound') },
   { id: 'tired', at: 'shore', name: 'Tired', deed: 'Beat the Stillclaw.', text: 'The crab asked none of them. It only saw how tired they were.', got: () => isFound('bosses', 'stillclaw') },
-  { id: 'counted', at: 'coast', name: 'Counted', deed: 'Reach the Morrowstrand.', text: 'It counted the others as they arrived. It called that keeping them safe.', got: (d) => d.reached.includes('coast') },
+  { id: 'counted', at: 'coast', name: 'Counted', deed: 'Reach the Morrow Sands.', text: 'It counted the others as they arrived. It called that keeping them safe.', got: (d) => d.reached.includes('coast') },
   { id: 'open', at: null, name: 'Open water', deed: 'Swim out to sea.', text: 'Nobody is counting, out here.', got: homeOnce },
 ];
 

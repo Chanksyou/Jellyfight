@@ -756,13 +756,13 @@
   --worlds-dive: 0.8;          /* seconds a picked card takes to open over the screen */
   /* the pieces page (src/pieces.js) */
   --piece-dark: #061013;  --piece-line: #7fa9a055;  --piece-light: #9be3d4;
-  /* the card of each place of the new world while it loads (src/place-card.js): the sky overhead and by the horizon, the ground there, the far and
-     near silhouettes, the place's one light, and its words. All dark: the light is the only thing that is not */
+  /* the card of each place of the new world while it loads (src/place-card.js): the sky overhead and by the horizon and the ground, seen before its
+     photograph is in and in its mist, the place's one light, and its words */
   --place-night: #04090c;        /* before the card is in */
-  --place-jungle-high: #02090b;  --place-jungle-low: #12363a;  --place-jungle-floor: #0a2023;  --place-jungle-far: #07181b;  --place-jungle-near: #020708;  --place-jungle-glow: #3f9c8c;  --place-jungle-name: #dcf5ee;
-  --place-mire-high: #070d0e;  --place-mire-low: #38423a;  --place-mire-floor: #1c2420;  --place-mire-far: #161c19;  --place-mire-near: #050706;  --place-mire-glow: #c9c59a;  --place-mire-name: #ecead4;
-  --place-shore-high: #0a1026;  --place-shore-low: #3d4d6c;  --place-shore-floor: #232d44;  --place-shore-far: #1a2236;  --place-shore-near: #070a14;  --place-shore-glow: #c4d2e6;  --place-shore-name: #e6ecf6;
-  --place-coast-high: #0b1130;  --place-coast-low: #5a4d6c;  --place-coast-floor: #1f2b4a;  --place-coast-far: #1c2140;  --place-coast-near: #080a18;  --place-coast-glow: #dc977f;  --place-coast-name: #f8e6dc;
+  --place-jungle-high: #02090b;  --place-jungle-low: #12363a;  --place-jungle-near: #020708;  --place-jungle-glow: #3f9c8c;  --place-jungle-name: #dcf5ee;
+  --place-mire-high: #070d0e;  --place-mire-low: #38423a;  --place-mire-near: #050706;  --place-mire-glow: #c9c59a;  --place-mire-name: #ecead4;
+  --place-shore-high: #0a1026;  --place-shore-low: #3d4d6c;  --place-shore-near: #070a14;  --place-shore-glow: #c4d2e6;  --place-shore-name: #e6ecf6;
+  --place-coast-high: #0b1130;  --place-coast-low: #5a4d6c;  --place-coast-near: #080a18;  --place-coast-glow: #dc977f;  --place-coast-name: #f8e6dc;
   --pick-squeeze: 0.08;        /* seconds the Play button squeezes before the run starts (the start waits this long) */
   --pick-aura-fps: 30;         /* frames a second the elements round the jellies on the cards draw at */
   --pick-aura-strength: 1;     /* how bright those elements are (0 hides them) */

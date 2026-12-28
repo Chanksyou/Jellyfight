@@ -21,11 +21,12 @@ export const useStage = (stage) => { STAGES[stage.id - 1] = stage; stage.treasur
 // "Again, Little Light", the other game: its acts in order, each its own address (?jungle=1). One run goes through all four
 // (run.js nextAct), begun from the pick of a world (world-pick.js). Such a run counts as the apartment's does (run.js wildRun): scored, paid in Pearls, and kept to be gone on with in a place of its own (keepWild).
 // `kind`: its Boss in the Treasure book (collection.js)
+// (code comments and docs also call the last three by their first names: the Sourmere, the Paleshore, the Morrowstrand)
 export const WORLDS = [
   { id: 'jungle', place: 'The Living Jungle', name: 'Act 1: the Living Jungle', boss: 'The Tanglecrown', kind: 'tanglecrown' },
-  { id: 'mire', place: 'The Sourmere', name: 'Act 2: the Sourmere', boss: 'The Underbell', kind: 'underbell' },
-  { id: 'shore', place: 'The Paleshore', name: 'Act 3: the Paleshore', boss: 'The Stillclaw', kind: 'stillclaw' },
-  { id: 'coast', place: 'The Morrowstrand', name: 'Act 4: the Morrowstrand', boss: 'The Farbell', kind: 'farbell' },
+  { id: 'mire', place: 'The Acidic Bog', name: 'Act 2: the Acidic Bog', boss: 'The Underbell', kind: 'underbell' },
+  { id: 'shore', place: 'The Salt Flats', name: 'Act 3: the Salt Flats', boss: 'The Stillclaw', kind: 'stillclaw' },
+  { id: 'coast', place: 'The Morrow Sands', name: 'Act 4: the Morrow Sands', boss: 'The Farbell', kind: 'farbell' },
 ];
 export const pageWorld = (x = EXPERIMENTS) => WORLDS.find((w) => x[w.id])?.id || null;   // the one this page's address opens, or null
 export const LIGHT_OPEN = true;   // "Again, Little Light" is open to every player (the pick of a world is shown): what else belongs to it can ask this

@@ -567,8 +567,29 @@ phone('a-place-of-the-new-world-waits-for-one-tap', {
       btn = arrive('shore'); card.fail(); btn.click(); out.failed = { ...at(), off: btn.disabled };
     } finally { delete document.fullscreenElement; delete document.fullscreenEnabled; delete root.requestFullscreen; window.matchMedia = media; }
     const { first: a, tapped: b, started: c, untapped: d, then: e, failed: f } = out;
-    return ok(a.name === 'The Sourmere' && a.says === 'Tap to wake' && a.covers && a.jelly === 'none' && b.says === 'Waking…' && b.up && b.waits && b.asked === 1 && b.sound === 'running' && !c.up && !c.waits && !c.cont
-      && d.says === 'Tap to wake' && d.up && d.waits && out.said === 'The Morrowstrand is ready. Tap to wake' && !e.up && !e.drawn && !e.waits && out.upright.up && !out.turned.up && !out.turned.waits && f.says === '' && f.waits && f.off, out);
+    return ok(a.name === 'The Acidic Bog' && a.says === 'Tap to wake' && a.covers && a.jelly === 'none' && b.says === 'Waking…' && b.up && b.waits && b.asked === 1 && b.sound === 'running' && !c.up && !c.waits && !c.cont
+      && d.says === 'Tap to wake' && d.up && d.waits && out.said === 'The Morrow Sands: ready. Tap to wake' && !e.up && !e.drawn && !e.waits && out.upright.up && !out.turned.up && !out.turned.waits && f.says === '' && f.waits && f.off, out);
+  }),
+});
+
+phone('a-place-of-the-new-world-is-a-photograph-that-moves', {
+  about: "Each land's card is that land photographed in three layers, all there; a tap rings where it lands, and as the act starts the picture dives in. Reduce effects holds the layers still.",
+  setup() { fresh({ elites: false }); },
+  play: () => placed(async ({ card, box, arrive }) => {
+    const CALM = 'jellyrun.calm', calm = localStorage.getItem(CALM), out = {};
+    const until = async (f) => { for (let i = 0; i < 100 && !f(); i++) await new Promise((r) => setTimeout(r, 50)); return !!f(); };
+    try {
+      localStorage.removeItem(CALM);
+      for (const id of ['jungle', 'mire', 'shore', 'coast']) {
+        const btn = arrive(id), imgs = [...btn.querySelectorAll('.pc-layer img')];
+        out[id] = imgs.length === 3 && await until(() => imgs.every((i) => i.naturalWidth === 1600));
+      }
+      const btn = box.querySelector('.place-card'), drifts = () => getComputedStyle(btn.querySelector('.pc-drift')).animationName;
+      out.moves = drifts() === 'pc-in'; btn.click(); out.ring = !!btn.querySelector('.pc-tap'); out.before = !btn.classList.contains('dive');
+      card.ready(() => card.close()); out.dives = btn.classList.contains('dive'); out.name = btn.querySelector('.pc-name').getAttribute('aria-label') === 'The Morrow Sands';
+      localStorage.setItem(CALM, 'on'); arrive('coast'); out.still = getComputedStyle(box.querySelector('.pc-drift')).animationName === 'none'; box.querySelector('.place-card').click(); out.quiet = !box.querySelector('.pc-tap');
+    } finally { if (calm === null) localStorage.removeItem(CALM); else localStorage.setItem(CALM, calm); }
+    return ok(Object.values(out).every(Boolean), out);
   }),
 });
 
