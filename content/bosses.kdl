@@ -401,11 +401,16 @@ boss "farbell" name="The Farbell" icon="🔔" hp=47000 contact=0 test=#true tip=
     longwave windup=1.8 sees=0.88 ebbs=1.6 falls=0.55 safe=0.6 wash=0.05 dmg=15 knock=1.6 ringSpeed=1.3 ringHeight=0.055 ringDmg=10 ringKnock=0.6 rest=0.4
     // the third is empty: the bell comes down over everything, in `windup` s, and the last part is fought in there
     swallow windup=2.1
-    // In there: the small one hangs in the middle, `high` m up and `big` times itself. It can be hit from `touch` m, and as long as the jelly is no more than `slack` m further off than that. Each hit throws the jelly back to the wall, in `throws` s and `lifts` m/s up, and only from there on can it be hit again
-    // The walls come in to `shut` m with every hit.
-    // Hands reach out of the walls: the first after `first` s, then one every `every` s, `hurried` s by the end, `most` at once. One is `seen` for so long, stops following `lock` s before, goes through
-    // its lane (`width` m wide, `tall` m above and below, `past` m beyond the jelly) in `strikes` s and `holds` there
-    inside  high=0.16 touch=0.5 slack=0.15 big=1.7 throws=0.55 lifts=0.5 shut=1.65 first=1.0 every=1.75 hurried=0.95 most=3 seen=1.15 lock=0.42 strikes=0.15 holds=0.35 width=0.15 tall=0.16 past=0.3 dmg=11 knock=0.9
+    // In there: the small one hangs in the middle, `high` m up and `big` times itself. It can be hit from `touch` m, and as long as the jelly is no more than `slack` m further off than that. Each hit throws the jelly back to the wall, in `throws` s and `lifts` m/s up, and only from there on can it be hit again; nothing hurts the jelly on the way, nor for `grace` s after
+    // The walls come in to `shut` m with every hit. What it does all this while, and on which beat: src/farbell-inside.js `ROUNDS`
+    // A hand reaches out of the wall: it stops following `lock` s before, goes through its lane (`width` m wide, `tall` m above and below, `past` m beyond the jelly) in `strikes` s and `holds` there
+    inside  high=0.16 touch=0.5 slack=0.15 big=1.7 throws=0.55 grace=0.85 lifts=0.5 shut=1.65 lock=0.42 strikes=0.15 holds=0.35 width=0.15 tall=0.16 past=0.3 dmg=11 knock=0.9
+    // a ring from under it, `radius` m round where it starts
+    pulse   radius=0.3 ringSpeed=1.1 ringHeight=0.05 ringDmg=10 ringKnock=0.5
+    // its great arms, `count` of them, `from` m from the middle, come down all round it: each on a wedge, and all the wedges together are `fills` of the floor
+    pounds  count=6 fills=0.4 from=0.3 height=0.16 wash=0.04 dmg=12 knock=1.1
+    // a drop from the roof, `lead` s ahead of where the jelly is going
+    drip    radius=0.16 lead=0.25 dmg=10 knock=0.6
     // how it ends: it `looks` at the jelly till then, `walks` m/s after the others, and the sea is `back` from then on
     ends    sun=2.8 loose=4.4 hears=6.6 beat=2.6 leaves=9.4 drift=0.62 back=4.2 home=12 time=15
     // then the jelly's own way out to sea: `take` s with the push held (whoever does not push is carried, and is out by about `idle` s), to `out` m past the land's edge; the leap at the end of it, `leap` s, `high` m up and `far` m on

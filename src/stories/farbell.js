@@ -284,6 +284,31 @@ fbStory('closes-in-around-you', 'In there the walls come in with every hit and t
   return ok(out.real && out.wide > 2.5 && out.high < 0.25 && out.shut < 2 && out.held < out.shut - 0.15 && out.stares < 0.35 && out.seen > 0.9 && out.struck > 0 && !out.left.slice(0, 4).some(Boolean) && out.left[4] === 1 && out.lane === 1 && !out.beside && !out.over, out);
 });
 
+// how many pieces of its last bar are gone
+const inside = (gone) => { const B = bellFight({ part: 4 }), n = SK().bars.hits; B.hp = B.left(3) * B.maxHp * (n - gone) / n; return B; };
+
+fbStory('inside-keeps-the-beat', 'In there it never stops, and every blow of it lands on a beat of the song: rings and hands at first, then great arms all round, by themselves the first time, and by the end arms twice in a round, the second time where it was safe the first. More comes down the nearer it is to its end, no hit takes more than 14 Health, and nothing hurts a jelly that is being thrown back.', () => {
+  const out = {}, bad = [], blows = []; for (const [name, gone, secs] of [['first', 0, 12], ['middle', 4, 16], ['last', 9, 12]]) {
+    const B = inside(gone), o = out[name] = { n: 0, off: 0, kinds: {} }, log = record('damage_taken'), { say } = B; step(60 * 2, () => B.open_); holdJelly(); let first = null; const land = (w) => { if (!['toll', 'slam', 'swing', 'light'].includes(w)) return; const b = B.enemies.beat; if (w === 'slam' && !B.fans.length && B.inner.hands.some((h) => h.on && h.hit)) return; o.off = max(o.off, abs(b - Math.round(b))); const k = w + Math.round(b); if (!o.kinds[k]) { o.kinds[k] = 1; o.n++; } };
+    B.say = function (w, ...a) { land(w); return say.call(this, w, ...a); }; step(60 * secs, () => { if (first === null && B.fans.length) first = B.inner.hands.filter((h) => h.on).length + (B.A.rings || []).length; }); delete B.say; o.a = r3(o.n / secs * 60); o.off = r3(o.off); o.alone = first; o.most = max(...log.filter((d) => d.source === 'boss').map((d) => d.amount)); o.hits = log.length; delete o.kinds; blows.push(o.a); if (o.off > 0.15 || !o.hits || o.most > 14) bad.push(name);
+    if (!gone) { B.throwsBack(G().player.position); out.thrown = B.struck(5, B.core.clone(), 1, 'hand'); }
+  }
+  return ok(!bad.length && blows[0] < blows[1] && blows[1] < blows[2] && out.middle.alone === 0 && out.thrown === false, { bad, ...out });
+});
+
+fbStory('inside-can-be-danced', 'A player who sees a mark 0.25 s after it shows, walks out of it, hops the rings and goes up to the heart whenever nothing is in the way gets through the whole of it at the jelly\'s own speed in under a minute, hit now and then; one who minds nothing is hit three times as often.', () => {
+  const play = (react) => {
+    const B = bellFight({ part: 4 }), { player, input, tpc } = G(), P = player.position, seen = new Map(), log = record('damage_taken'); let t = 0, wait = 0, took = 0, hit = 0;
+    step(60 * 90, () => {
+      t += 1 / 60; for (const d of log) if (d.source === 'boss') { hit++; took += d.amount; } log.length = 0; if (B.state !== 'inside') return true; for (const w of B.warn) if (!seen.has(w)) seen.set(w, B.t);
+      const all = B.warn.filter((w) => w.shape !== 'ring' && B.t - seen.get(w) >= react), on = (x, z) => all.some((w) => marked(w, x, z, 0.051)), r = hypot(P.x, P.z); input.keys = new Set(); if (react < 1 && player.grounded && B.waves.all.some((w) => { const l = r - (w.r ?? hypot(w.x, w.z)); return l > 0 && l < 0.28; })) input.jumpQueued = true;
+      let best = 1e9, to = null; for (let j = 0; j < 24; j++) for (const d of [0.1, 0.25, 0.45]) { const a = j / 12 * PI, x = P.x + sin(a) * d, z = P.z + cos(a) * d, c = d * 0.3 + (on(P.x + sin(a) * d / 2, P.z + cos(a) * d / 2) ? 0.1 : 0) + abs(hypot(x, z) - 0.42) * (B.open_ ? 1 : 0.6); if (c < best && !on(x, z)) { best = c; to = a; } }
+      if (to !== null && (on(P.x, P.z) || r > 0.44)) { tpc.yaw = to + PI; input.keys = new Set(['KeyW']); } if ((wait -= 1 / 60) <= 0 && B.reached()) { wait = 0.6; B.damage(20); }
+    }); input.keys = new Set(); input.jumpQueued = false; return { state: B.state, secs: r3(t), hit, took };
+  }, out = { minds: play(0.25), blind: play(9) };
+  return ok(out.minds.state === 'ends' && out.minds.secs < 60 && out.minds.hit <= 7 && out.blind.hit >= out.minds.hit * 3 && out.blind.hit > 12, out);
+});
+
 fbStory('its-face-is-over-you', 'Standing, it bends its head down over the jelly: through every one of its attacks both its eyes are in the picture nearly all the time, and so is the jelly.', () => {
   const out = {}, B = bellFight({ part: 3 }), { tpc, player } = G(), v = B.at.clone(), seen = () => { v.project(tpc.camera); return abs(v.x) < 1 && abs(v.y) < 1 && v.z < 1; }, bad = [];
   for (const name of ['toll', 'drowned', 'undertow', 'longwave']) { startBell(name, { B, z: 1.1 }); tpc.yaw = 0; let n = 0, eyes = 0, jelly = 0, bend = 0; through(B, 60 * 9, () => { if (B.st < 0.6) return; n++; tpc.camera.updateMatrixWorld(true); const f = B.sea.uniforms.uFace.value; eyes += [-0.43, 0.43].every((a) => { B.sea.placed(0.6 * cos(f + a), 1.0, 0.6 * sin(f + a), v); return seen(); }); v.copy(player.position); jelly += seen(); bend += B.S3.bow; }); out[name] = { eyes: r3(eyes / n), jelly: r3(jelly / n), bend: r3(bend / n) }; if (eyes < n * 0.85 || jelly < n * 0.97 || bend < n * 0.2) bad.push(name); }
