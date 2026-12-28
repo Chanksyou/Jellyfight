@@ -558,6 +558,7 @@ story('jungle/a-pulse-runs-along-the-threads', {
     W.clear(); W.pulse(bare.x, bare.z, 1);
     let off = 0; step(90, () => { off = Math.max(off, glow(bare.x + 0.5, bare.z)); });
     const s = J.spots.puffcap, x = s[0], z = s[2], was = J.puffed;
+    J.puffcaps[0].ready = 0;   // (rested: a story before this one may have just set it off)
     W.clear(); W.pulse(x, z, 1); step(20);
     const nectar = W.read(W.nectar, x + 0.05, z + 0.03);
     return ok(on > 0.3 && off < 0.05 && J.puffed > was && nectar > 0.2, { on, off, thread: bare.t, puffed: J.puffed - was, nectar });
