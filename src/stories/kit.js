@@ -837,7 +837,7 @@ export function startSalty(atk, { at = [0, 0.35], angry = false, hold = true, bu
 export const manta = () => G().run.elites.list.find((e) => e.kind === 'nightmantle');
 export const mantaSpot = (x, z) => topSpot(manta().spec.top, x, z);
 export function startManta(atk, { at = [0, 0.4], angry = false, hold = true, bubbles = false } = {}) {
-  fresh({ bubbles, lash: false });
+  fresh({ bubbles, lash: false }); ownBeat();
   const e = manta(), P = mantaSpot(...at);
   tp(P.x, P.y, P.z, Math.atan2(P.x - e.base.x, P.z - e.base.z));
   if (hold) holdJelly();
@@ -851,7 +851,7 @@ export function startManta(atk, { at = [0, 0.4], angry = false, hold = true, bub
 export const holdfast = () => G().run.elites.list.find((e) => e.kind === 'holdfast');
 export const holdSpot = (x, z) => topSpot(holdfast().spec.top, x, z);
 export function startHoldfast(atk, { at = [0, 0.5], angry = false, hold = true, bubbles = false } = {}) {
-  fresh({ bubbles, lash: false }); const e = holdfast(), P = holdSpot(...at);
+  fresh({ bubbles, lash: false }); ownBeat(); const e = holdfast(), P = holdSpot(...at);
   tp(P.x, P.y, P.z, Math.atan2(P.x - e.base.x, P.z - e.base.z)); if (hold) holdJelly();
   e.cool = 1e9; step(130); if (angry) { e.hp = e.maxHp * 0.6; step(160); } e.brain.turnAt = 1e9; if (atk === 'hold') fillCrest(e);
   e.brain.force = atk; e.cool = atk ? 0 : 1e9; return e;
@@ -901,7 +901,7 @@ export function startWarden(atk, { at = [0, 0.4], angry = false, hold = true, bu
 export const brood = () => G().run.elites.list.find((e) => e.kind === 'broodkeeper');
 export const broodSpot = (x, z) => { const { home, wall: W, jungle } = brood().brain, X = home.x - W.ox * z + W.oz * x, Z = home.z - W.oz * z - W.ox * x; return V(X, jungle.land.at(X, Z) + 0.001, Z); };
 export function startBrood(atk, { at = [0, 0.35], angry = false, hold = true, bubbles = false } = {}) {
-  fresh({ bubbles, lash: false });
+  fresh({ bubbles, lash: false }); ownBeat();
   const e = brood(), P = broodSpot(...at), W = e.brain.wall;
   tp(P.x, P.y, P.z, Math.atan2(-W.ox, -W.oz));
   if (hold) holdJelly();
