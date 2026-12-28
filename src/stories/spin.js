@@ -259,6 +259,32 @@ function openLevelUp(cards = null) {
 // step the game until the spin hands over to the cards (or `max` frames); -> frames stepped
 const untilCards = (max = 400) => step(max, () => !spinning());
 
+story('spin/wild-reveals', {
+  about: 'The wild level rows and Treasure orbs can both be skipped and hand over the same offer, with the odds still visible.',
+  jungle: true,
+  setup() { fresh({ spin: true }); },
+  play() {
+    const { run, menus } = G(), seen = [];
+    for (const level of [true, false]) {
+      if (level) openLevelUp(); else run.pickTreasure();
+      const sp = spinning(), cls = level ? 'wild-level' : 'wild-pod';
+      const rolling = machine().classList.contains(cls) && !!machine().querySelector('.sp-odds') && sp.times.lever === 0;
+      const paylinesBefore = sp.o.offer.map((c) => {
+        const name = document.createElement('span');
+        name.innerHTML = sp.o.cell(c).name;
+        return name.textContent;
+      });
+      machine().click();
+      untilCards(180);
+      const cards = shownCards();
+      seen.push(rolling && cards.length === sp.o.offer.length && cards.every((c, i) =>
+        c.closest('.' + cls) && c.querySelector('.ui-card-name').textContent === paylinesBefore[i]));
+      menus.close();
+    }
+    return ok(seen.every(Boolean), { seen });
+  },
+});
+
 story('spin/cards-follow-the-spin', {
   about: 'A level-up and a chest open on the machine, not the cards; each reel lands on the offered card in order, and the cards deal in by themselves once the reels have landed and held (no tap needed).',
   setup() { fresh({ spin: true }); },

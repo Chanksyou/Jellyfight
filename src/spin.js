@@ -58,7 +58,13 @@ export const spinCells = (kind) => LOOK.num(`spin-cells-${kind}`, kind === 'trea
 // When things happen, in ms: the lever, each reel's stop after it, and the hold before the cards.
 // A reel landing Epic or Legendary waits --spin-rare-wait longer, and so does every reel after it.
 // kind 'treasure' or 'levelup'; results: the offered cards (a Treasure's rarity is a string, a card's an object).
-export function spinTimes(kind, results) {
+export function spinTimes(kind, results, wild = false) {
+  if (wild) {
+    const level = kind === 'levelup';
+    const base = LOOK.list('wild-stops-' + kind, level ? ['290', '395', '500'] : ['710', '985', '1260']).map(parseFloat);
+    const stops = results.map((_, i) => base[i] ?? base.at(-1) + (i - base.length + 1) * (level ? 70 : 125));
+    return { lever: 0, stops, hold: LOOK.num('wild-hold-' + kind, level ? 140 : 300) };
+  }
   const base = LOOK.list(`spin-stops-${kind}`, kind === 'treasure' ? ['1800', '2500', '3200'] : ['1000', '1400', '1800']).map(parseFloat);
   const step = base.length > 1 ? base[base.length - 1] - base[base.length - 2] : base[0];
   const wait = LOOK.num('spin-rare-wait', 500);

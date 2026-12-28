@@ -193,7 +193,7 @@ export class Spin {
     style();
     const kind = o.kind === 'levelup' ? 'levelup' : 'treasure';
     Object.assign(this, { host, o, kind, t: -(o.lead || 0), phase: 'wait', stay: false, reels: [] });
-    this.times = spinTimes(kind, o.offer);
+    this.times = spinTimes(kind, o.offer, o.wild);
     this.up = o.offer.findIndex((c) => c.upgraded && c.was);
     if (!o.lead) this.build();
   }
@@ -201,15 +201,15 @@ export class Spin {
   build() {
     const { o } = this, calm = o.calm;
     // the reels land on what was rolled; an upgraded card's reel lands on the card it was first
-    this.strips = buildStrips(o.offer.map((c, i) => (i === this.up && !calm ? c.was : c)), o.rollOne, { cells: spinCells(this.kind), seed: o.seed });
+    this.strips = buildStrips(o.offer.map((c, i) => (i === this.up && !calm ? c.was : c)), o.rollOne, { cells: o.wild ? (this.kind === 'levelup' ? 5 : 9) : spinCells(this.kind), seed: o.seed });
     const coarse = matchMedia('(pointer: coarse)').matches, bulbs = '<i></i>'.repeat(15);
-    this.host.innerHTML = `<div class="jf-spin ui-enter${o.offer.length > 3 ? ' four' : ''}" role="group" aria-label="${esc(o.title)}">
-      <div class="sp-sign"><span class="sp-bulbs">${bulbs}</span><h2>${esc(o.title)}</h2><p aria-live="polite">${calm ? this.line() : esc(o.hint || 'The reels are rolling…')}</p><span class="sp-bulbs low">${bulbs}</span></div>
+    this.host.innerHTML = `<div class="jf-spin ui-enter${o.wild ? (this.kind === 'levelup' ? ' wild-level' : ' wild-pod') : ''}${o.offer.length > 3 ? ' four' : ''}" role="group" aria-label="${esc(o.title)}">
+      <div class="sp-sign"><span class="sp-bulbs">${bulbs}</span><h2>${esc(o.title)}</h2><p aria-live="polite">${calm ? this.line() : esc(o.hint || (o.wild ? (this.kind === 'levelup' ? 'Drawing upgrades…' : 'The pod blooms…') : 'The reels are rolling…'))}</p><span class="sp-bulbs low">${bulbs}</span></div>
       <div class="sp-cab">${this.luck()}
         <div class="sp-reels">${this.strips.map((s, i) => `<div class="sp-reel${calm ? ' landed' : ''}${calm && i === this.up ? ' up' : ''}"><div class="sp-strip">${this.cells(s)}</div></div>`).join('')}<div class="sp-payline"></div>
           <i class="bub" style="left:31%;top:12%;width:9px;height:9px"></i><i class="bub" style="left:66%;top:80%;width:13px;height:13px"></i><i class="bub" style="left:5%;top:86%;width:7px;height:7px"></i></div>
         <div class="sp-lever" aria-hidden="true"><i class="slot"></i><i class="rod"></i><i class="hub"></i><i class="knob"><i class="tent"></i></i></div></div>
-      <p class="sp-foot">${calm ? '' : coarse ? 'Tap to stop the reels' : 'Click or press Space to stop the reels'}</p></div>`;
+      <p class="sp-foot">${calm ? '' : o.wild ? (coarse ? 'Tap to reveal' : 'Click or press Space to reveal') : coarse ? 'Tap to stop the reels' : 'Click or press Space to stop the reels'}</p></div>`;
     const root = this.root = this.host.firstElementChild;
     this.line$ = root.querySelector('.sp-sign p');
     this.foot$ = root.querySelector('.sp-foot');
@@ -218,11 +218,13 @@ export class Spin {
     if (calm) { this.reels = []; this.phase = 'hold'; this.holdEnd = ms('spin-calm-hold', 600); return; }
     // the lever drops, the reels set off as it bottoms out, and it springs back while they roll
     const lever = this.times.lever, back = ms('spin-lever-back', 480), A = this.A = arrive();
-    const lv = root.querySelector('.sp-lever'), drop = lv.getBoundingClientRect().height * 0.64;
-    const pull = (down) => [{ transform: 'none', easing: css('--ui-ease-leave') || 'ease-in' }, { offset: lever / (lever + back), transform: down, easing: A.easing }, { transform: 'none' }];
-    lv.querySelector('.rod').animate(pull('scaleY(-1)'), lever + back);
-    lv.querySelector('.knob').animate(pull(`translateY(${drop}px)`), lever + back);
-    sfx.spinLever(lever / 1000);
+    if (!o.wild) {
+      const lv = root.querySelector('.sp-lever'), drop = lv.getBoundingClientRect().height * 0.64;
+      const pull = (down) => [{ transform: 'none', easing: css('--ui-ease-leave') || 'ease-in' }, { offset: lever / (lever + back), transform: down, easing: A.easing }, { transform: 'none' }];
+      lv.querySelector('.rod').animate(pull('scaleY(-1)'), lever + back);
+      lv.querySelector('.knob').animate(pull(`translateY(${drop}px)`), lever + back);
+      sfx.spinLever(lever / 1000);
+    }
     const H = this.H = root.querySelector('.sp-cell').getBoundingClientRect().height;
     const ticks = [];
     this.reels = [...root.querySelectorAll('.sp-reel')].map((el, i) => {
@@ -231,7 +233,7 @@ export class Spin {
       ticks.push(g.ticks.map((x) => (lever + x) / 1000));
       return { el, strip, anim: strip.animate(g.keys, { duration: D, delay: lever, fill: 'both' }), fastAt: lever, fastEnd: lever + g.fast, land: lever + D, fast: false, landed: false, card: this.o.offer[i] };
     });
-    sfx.spinTick(ticks);
+    if (!o.wild) sfx.spinTick(ticks);
     root.classList.add('sp-rolling');
     this.phase = 'roll';
   }
@@ -269,7 +271,8 @@ export class Spin {
     r.anim.finish();   // (the game's clock rules: a reel is where it lands even if the page fell behind)
     r.el.classList.remove('fast', 'rolling');
     r.el.classList.add('landed');
-    sfx.spinStop(TIERS.indexOf(tierOf(r.card)), 0);
+    if (this.o.wild) sfx.bloom(TIERS.indexOf(tierOf(r.card)));
+    else sfx.spinStop(TIERS.indexOf(tierOf(r.card)), 0);
   }
 
   // three of a kind: the chosen reel gets a gold rim and rolls on to its upgraded card
@@ -284,7 +287,9 @@ export class Spin {
     r.el.classList.remove('landed');
     r.el.classList.add('up', 'rolling');
     Object.assign(r, { anim: r.strip.animate(g.keys, { duration: D, fill: 'both' }), fastAt: this.t, fastEnd: this.t + g.fast, land: this.t + D, landed: false, card: c });
-    sfx.spinTick(this.reels.map((x) => (x === r ? g.ticks.map((t) => t / 1000) : [])));
+    if (this.o.wild) {
+      for (const reel of this.reels) reel.el.animate([{ opacity: 1 }, { opacity: 0.55 }, { opacity: 1 }], D);
+    } else sfx.spinTick(this.reels.map((x) => (x === r ? g.ticks.map((t) => t / 1000) : [])));
   }
 
   // a tap, a click or Space: rolling reels land within --spin-skip; during the hold, straight to the cards

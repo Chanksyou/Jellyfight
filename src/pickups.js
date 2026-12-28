@@ -333,6 +333,40 @@ export const treasureUrgency = (left, stay) => (Number.isFinite(stay) && stay > 
 // Seconds to the next ping: 5 s at first, quickening to --treasure-ping-fast as it nears fading
 export const pingGap = (u) => LOOK.num('treasure-ping-slow', 5) + (LOOK.num('treasure-ping-fast', 0.7) - LOOK.num('treasure-ping-slow', 5)) * Math.pow(u, 1.3);
 
+// One shared seven-petal mesh. The morph lifts the curled tips outwards,
+// leaving the glowing seed visible even when the camera looks straight down.
+let POD;
+function podParts() {
+  if (POD) return POD;
+  const shut = [], bloom = [], colors = [], indices = [];
+  const shell = new THREE.Color(LOOK.color('pod-shell', '#875331')), seam = new THREE.Color(LOOK.color('pod-seam', '#ffbe62'));
+  for (let i = 0; i < 7; i++) {
+    const a = i * 2 * Math.PI / 7, c = Math.cos(a), s = Math.sin(a);
+    for (let j = 0; j <= 8; j++) for (let k = -2; k <= 2; k++) {
+      const f = j / 8, arc = Math.sin(Math.PI * f), side = k / 2;
+      const width = side * (0.001 + 0.008 * arc), ridge = (1 - side * side) * arc;
+      const r = 0.005 + 0.009 * arc + 0.003 * f + 0.002 * ridge;
+      const y = 0.001 + f * (0.029 + 0.002 * Math.cos(i * 4));
+      shut.push(c * r - s * width, y, s * r + c * width);
+      const open = r + f * 0.021;
+      bloom.push(c * open - s * width, y * 0.55 - arc * 0.005 + ridge * 0.002, s * open + c * width);
+      const tint = shell.clone().lerp(seam, k === 0 || j === 8 ? 0.86 : 0.08).multiplyScalar(0.3 + f);
+      colors.push(tint.r, tint.g, tint.b);
+      const n = colors.length / 3 - 1;
+      if (j && k > -2) indices.push(n - 6, n - 1, n, n - 6, n, n - 5);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(shut, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geo.setIndex(indices);
+  geo.morphAttributes.position = [new THREE.Float32BufferAttribute(bloom, 3)];
+  geo.computeVertexNormals();
+  POD = { geo, mat: new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }),
+    pearl: new THREE.SphereGeometry(0.009, 12, 8), light: new THREE.MeshBasicMaterial({ color: LOOK.color('pod-core', '#ffdc85') }) };
+  return POD;
+}
+
 export class RoomTreasure {
   constructor(scene, fx) {
     this.scene = scene;
@@ -381,7 +415,21 @@ export class RoomTreasure {
     this.chest.scale.setScalar(1.5);
     this.chest.position.set(0, 0, 0);
     if (at.isVector3) this.g.position.copy(at); else this.g.position.set(at.at[0], at.y, at.at[2]);
+    this.wild = wildBody();
+    if (this.wild && !this.petals) {
+      const parts = podParts();
+      this.petals = new THREE.Mesh(parts.geo, parts.mat);
+      this.seed = new THREE.Mesh(parts.pearl, parts.light);
+      this.g.add(this.petals, this.seed);
+    }
+    this.chest.visible = !this.wild;
+    if (this.petals) this.petals.visible = this.seed.visible = this.wild;
     this.chest.rotation.y = facing;
+    if (this.wild) {
+      this.petals.rotation.y = facing;
+      this.pushX = this.pushZ = this.near = 0;
+      this.posePod(0, juice.calm ? 1 : 0.05);
+    }
     this.ring.visible = this.timed;
     this.g.visible = true;
     this.g.updateMatrixWorld(true);
@@ -410,7 +458,16 @@ export class RoomTreasure {
   }
 
   // 'taken', 'gone' (its time ran out) or null
-  update(dt, t, feet) {
+  posePod(open, size = 1, press = 0) {
+    this.petals.morphTargetInfluences[0] = open;
+    this.petals.scale.set(1.5 * size * (1 + press * 0.12), 1.5 * size * (1 - press * 0.3), 1.5 * size * (1 + press * 0.12));
+    this.petals.position.set(this.pushX * press, 0, this.pushZ * press);
+    this.seed.position.copy(this.petals.position);
+    this.seed.position.y = (0.029 + open * 0.015 - press * 0.008) * size;
+    this.seed.scale.setScalar(1.5 * size);
+  }
+
+  update(dt, t, feet, avatar) {
     if (!this.active) return null;
     const p = this.g.position;
     if (this.opening !== null) return this.stepOpening(dt);
@@ -439,10 +496,24 @@ export class RoomTreasure {
     // touched: close to it, or right over it (standing on something beside it, up to 12 cm up).
     // Touching starts the open sequence; the pick is offered when the lid has popped (stepOpening)
     const flat = Math.hypot(feet.x - p.x, feet.z - p.z), up = feet.y - p.y, G = LOOK.num('chest-grab', 0.085);   // a wide hitbox: far wider than the chest, so a swim past or a rush under Warnings still takes it
+    if (this.wild && !juice.calm) {
+      const reach = Math.max(0, 1 - flat / (G * 3));
+      this.near += (reach - this.near) * Math.min(1, dt * 9);
+      const wilt = this.timed ? Math.max(0, 1 - this.left / 4) : 0;
+      this.posePod(0.04 + 0.06 * breathe + this.near * 0.4 + wilt * 0.3,
+        Math.min(1, this.appeared / 0.35) * (1 - wilt * 0.25));
+    }
     if (_v.copy(p).setY(p.y + 0.015).distanceTo(feet) < G || p.distanceTo(feet) < G * 0.9 || (flat < G * 0.9 && up > -0.02 && up < 0.12)) {
       this.opening = 0;
       this.snapped = false;
-      sfx.chestCreak(this.timed ? 0 : 1);
+      if (this.wild) {
+        // The pod yields along the contact normal. Only the bell spring reacts on the player.
+        const push = 0.009 / Math.max(flat, 0.001);
+        this.pushX = (p.x - feet.x) * push;
+        this.pushZ = (p.z - feet.z) * push;
+        if (!juice.calm) avatar?.land?.(0.85);
+        sfx.podTouch();
+      } else sfx.chestCreak(this.timed ? 0 : 1);
       return null;
     }
     if (this.left <= 0) {
@@ -465,6 +536,12 @@ export class RoomTreasure {
     const A = elite ? 0.45 : 0.10, S = elite ? 0.30 : 0.15, R = elite ? 0.5 : 0.35;
     this.opening += dt;
     const o = this.opening;
+    if (this.wild) {
+      const q = Math.min(1, Math.max(0, (o - A) / S));
+      const press = Math.min(1, o / 0.065) * (1 - q) ** 2;
+      const start = 0.1 + this.near * 0.4;
+      this.posePod(juice.calm ? Number(o >= A) : 1 - (1 - start) * (1 - q) ** 3, 1, juice.calm ? 0 : press);
+    }
     if (o < A) {
       const k = o / A;
       this.chest.position.set((Math.random() - 0.5) * 0.003 * k, 0, (Math.random() - 0.5) * 0.003 * k);
@@ -475,7 +552,8 @@ export class RoomTreasure {
     if (!this.snapped) {
       this.snapped = true;
       this.chest.position.set(0, 0, 0);
-      sfx.chestPop(elite ? 1 : 0);
+      if (this.wild) sfx.bloom(2);
+      else sfx.chestPop(elite ? 1 : 0);
       bus.emit('moment', 'chest');
       this.fx.impact(_v.copy(p).setY(p.y + 0.02), this.tierColor, elite ? 0.07 : 0.05, elite ? 36 : 24);
       this.fx.puff(_v.copy(p).setY(p.y + 0.01), 0xd8d2c6, 0.05, 0.5);

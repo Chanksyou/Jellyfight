@@ -2706,14 +2706,14 @@ export class Run {
 
   updateRoomTreasures(dt) {
     for (const t of this.roomTreasures) {
-      const r = t.update(dt, this.t, this.player.position);
+      const r = t.update(dt, this.t, this.player.position, this.player.avatar);
       if (r === 'taken') {
         if (t.scheduledSlot != null) {
           const slots = this.challenges.scheduled[this.act] ||= [];
           if (!slots.includes(t.scheduledSlot)) slots.push(t.scheduledSlot);
         }
         this.treasureOpened();
-        this.pickTreasure('A Treasure!', 'Choose a Treasure.', t.timed || t.gift ? 'room' : 'elite');
+        this.pickTreasure(this.wild ? 'A pod opens' : 'A Treasure!', 'Choose a Treasure.', t.timed || t.gift ? 'room' : 'elite');
       }
       else if (r === 'gone') this.hud.toast('The Treasure faded away…', 1800);
     }
