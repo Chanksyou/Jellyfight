@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1330 Shield-soaked hits no longer reduce Clean play, Clean play / Boss pace / Bugs cleared are rebalanced (1,500 / 1,250 / 1,250), and Again, Little Light gets its own Clean play and Boss pace curves per act.
+
 v1329 makes the jelly fall quicker after the top of its jump: it still floats up as high and hangs for a beat, then drops to the floor sooner and lands harder.
 
 v1328 fixes the jelly ending up inside the Holdfast, and any other solid Elite of the new world, as it turns on the spot: caught in the crook between a leg and the body, the jelly was pushed to and fro between the two for up to half a second and then let through. It now comes out along the leg, and up to half as fast again the longer it has been in. A charge or a roll still passes over the jelly as before. The story that swims at each Elite no longer counts sliding off its back, or being held against a rock, as going through it. The bog's marsh light story waits for a light that has somewhere to lead. The Nightmantle story watches on until it has shown each attack it should.
