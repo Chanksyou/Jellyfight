@@ -614,7 +614,7 @@ story('jungle/a-pulse-runs-along-the-threads', {
 story('jungle/lacewings-feed-the-lanterns', {
   about: 'Nectar let go by the Puffcaps is carried off by Lacewings to a Lantern, which opens when it has had enough and lets its Glimmers out.',
   jungle: true,
-  setup() { fresh({ bubbles: false }); stand(0, 0); },
+  setup() { fresh({ bubbles: false }); const l = jungle().lanterns.slice().sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0]; stand(l.x + 0.3, l.z); },   // (by one: from the middle, none may be near enough for them)
   play() {
     const J = jungle(), A = J.animals, W = J.weave, was = { sips: A.sips, fed: A.fed, opened: J.opened };
     step(60 * 30, (i) => { if (i % 90 === 0) for (const l of A.byName.lacewing.list) W.spot(W.nectar, l.x, l.z, 0.15, 0.5); return J.opened > was.opened && A.fed > was.fed && A.sips > was.sips; });   // (one may come in carrying already)
@@ -774,19 +774,20 @@ story('jungle/a-phone-can-draw-the-corners', {
 });
 
 story('jungle/the-far-ground-is-drawn-simply', {
-  about: 'A plot of ground two metres from the camera is drawn as one mesh with a quarter of the triangles, and without its litter; the ones round the jelly never are, none is ever drawn twice or left out, and the simple one lies on the same land.',
+  about: 'A plot of ground two metres from the camera is drawn as one mesh with well under half of the triangles, and without its litter, and is as solid as ever; the ones round the jelly never are, none is ever drawn twice or left out, and the simple one lies on the same land.',
   jungle: true,
   setup() { fresh({ bubbles: false }); },
   play() {
-    const { APT } = G(), J = jungle(), { plots } = J.afar, seen = []; let wrong = 0, off = 0;
+    const { APT } = G(), J = jungle(), { plots } = J.afar, seen = []; let wrong = 0, off = 0, open = 0;
     for (const [x, z] of [[PLAY - 0.12, PLAY - 0.12], [0, 0], [-1, 2]]) {
       tp(x, J.land.at(x, z) + 0.01, z, Math.PI / 4); step(3); const C = APT.camera.position;
-      for (const p of plots) { const d = Math.hypot(Math.max(0, Math.abs(p.x - C.x) - 1.1), Math.max(0, Math.abs(p.z - C.z) - 1.1)); if (p.far.visible === p.near.some((m) => m.visible) || (d < 1.8 && p.far.visible) || (d > 2.01 && !p.far.visible)) wrong++; }
+      for (const p of plots) { const d = Math.hypot(Math.max(0, Math.abs(p.x - C.x) - 1.1), Math.max(0, Math.abs(p.z - C.z) - 1.1)); if (p.far.visible === p.near.some((m) => m.layers.mask === 1) || (d < 1.8 && p.far.visible) || (d > 2.01 && !p.far.visible)) wrong++; }
       seen.push(plots.filter((p) => p.far.visible).length);
+      for (let a = -3.4; a < 3.5; a += 0.4) for (let b = -3.4; b < 3.5; b += 0.4) if (!G().world.groundBelow(V(a, J.land.at(a, b) + 0.2, b), 0.6)) open++;
     }
     for (const { far } of plots) { const P = far.geometry.attributes.position; for (let i = 0; i < 23 * 23; i++) off = Math.max(off, Math.abs(P.getY(i) - J.land.at(P.getX(i), P.getZ(i)))); }
     const count = (m) => m.geometry.index.count / 3, fine = plots.reduce((n, p) => n + p.near.filter((m) => m.name === 'jungle ground').reduce((a, m) => a + count(m), 0), 0), simple = plots.reduce((n, p) => n + count(p.far), 0);
-    return ok(!wrong && seen[0] >= 12 && off < 0.001 && simple < fine * 0.35, { wrong, seen, off, fine, simple });
+    return ok(!wrong && !open && seen[0] >= 12 && off < 0.001 && simple < fine * 0.4, { wrong, open, seen, off, fine, simple });
   },
 });
 

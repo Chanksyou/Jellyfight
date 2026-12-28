@@ -37,7 +37,7 @@ import { AFTERBLOOM, Meadow, PLANTS, REGIONS, RICH, RICH_PLANTS, grow, livingMes
 import { Animals } from './jungle-animals.js';
 import { Floor } from './jungle-floor.js';
 import { Beams } from './jungle-beams.js';
-import { upload } from './batch.js';
+import { HIDDEN, upload } from './batch.js';
 import { Crawl } from './bug-crawl.js';
 import { Company } from './jungle-company.js';
 import { Afar, parted } from './jungle-afar.js';
@@ -306,6 +306,7 @@ export function buildJungle(scene, seed) {
   root.add(hollow.group);
   const over = parts.length ? [shell(mergeGeometries(parts), 'Heartroots and stones')] : [], crawl = new Crawl(ground, over, HALF);
   for (const m of over) m.userData.crawl = true;
+  for (const m of over) m.layers.set(HIDDEN);   // (stood on whole; drawn in plots, with the litter)
   const bits = [], put = (g) => bits.push(g);
   litter(trails, random, seed, (x, z, r) => {
     const g = (r < 0.006 ? new THREE.OctahedronGeometry(r) : new THREE.IcosahedronGeometry(r, 0)).scale(1 + random() * 0.5, 0.6 + random() * 0.3, 1).rotateY(random() * TAU);
@@ -315,8 +316,9 @@ export function buildJungle(scene, seed) {
   const lump = (x, y, z, r, fine, tone) => { const g = r < 0.0065 ? new THREE.OctahedronGeometry(r) : new THREE.IcosahedronGeometry(r, fine), P = g.attributes.position; for (let k = 0; k < P.count; k++) { const m = 1 + 0.22 * Math.sin(P.getX(k) / r * 2.3 + x * 90) * Math.cos(P.getZ(k) / r * 1.9 + z * 70); P.setXYZ(k, P.getX(k) * m * 1.2, P.getY(k) * 0.68, P.getZ(k) * m); } const s = bark(g.rotateY(x * 99).translate(x, y, z), 0), own = s.attributes.aBark; for (let k = 0; k < own.count; k++) own.setY(k, tone); put(s, x, z); };
   const homes = banks.scatter(rng(seed + 14), lump, (path) => put(tube(path, 5, 3, 0.9), path[0].x, path[0].z), (x, z) => !blocked(x, z, 0.04) && slope(x, z) < 0.6 && !worn[square(x, z)] && open(x, z, 0.2, 0));
   for (const h of homes) put(chimney(h, random), h.x, h.z);
-  parted(mergeGeometries(bits)).forEach((g, i) => { if (!g) return; const m = shell(g, 'what lies along the trails'); m.userData.structural = false; m.userData.noCollide = m.userData.noCameraFade = true; plots[i].push(m); });   // (a mesh a sixteenth of the map, so what's behind you or far off isn't drawn)
-  const afar = new Afar(root, H, landMat, plots);
+  const upright = parts.length ? parted(mergeGeometries(parts)) : [];
+  parted(mergeGeometries([...bits, ...parts])).forEach((g, i) => { if (!g) return; const m = shell(g, 'what lies along the trails'); m.userData.structural = false; m.userData.noCollide = m.userData.noCameraFade = true; plots[i].push(m); });   // (a mesh a sixteenth of the map, so what's behind you or far off isn't drawn)
+  const afar = new Afar(root, H, landMat, plots, upright);
   const rim = new Rim(root, uniforms, land, rng(seed + 10), noise(rng(seed + 11)));   // the roots grown over the wall at the jungle's edge
   // and what holds the jelly in there: flat walls no one sees, on the face of it (colliders only: main.js adds `solids` to the collision world)
   const solids = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, z]) => {
