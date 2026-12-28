@@ -1645,7 +1645,12 @@ export class Elites {
   wave(from, dir, len, W) { this.waves.push({ from: from.clone(), dir: dir.clone(), len, W, f: 0, hit: false }); }
 
   // The new world's Elites are solid, healed ones too: called once the jelly and they have moved. `free`: it is passing through things (its dash)
-  bump(dt, player, cfg, free) { this.fill(player.position.x, player.position.z).touch(dt, player, cfg, free || !!player.flight); }
+  bump(dt, player, cfg, free) {
+    const S = this.fill(player.position.x, player.position.z); S.touch(dt, player, cfg, free || !!player.flight);
+    // the corruption in it burns what touches it, once every touchGap s (run.js hit); a healed one is harmless
+    const e = S.touched; if (!e || e.dead || this.asleep || !e.def.touch) return;
+    bus.emit('damage_taken', { targetId: PLAYER, amount: e.def.touch, source: e.kind, at: S.where, body: true, touch: true, exact: true });
+  }
   // would a jelly at (x, y, z) stand in one of them, right against it, or where it may settle once it heals? (a Treasure
   // there couldn't be reached)
   covers(x, y, z, cfg) {
@@ -1657,7 +1662,7 @@ export class Elites {
     for (const list of [this.list, this.decor]) for (const e of list) {
       const b = e.brain; if (!b || b.hidden || list === this.list && e.done) continue;      // (a healed one is in both)
       const c = b.model.chest; if (Math.abs(c.x - x) > 1 || Math.abs(c.z - z) > 1) continue;
-      S.cut(); b.model.solid(S);
+      S.cut(e); b.model.solid(S);
     }
     return S;
   }

@@ -9,11 +9,12 @@
 //                   feedback?: { crit, element, tick, slam, dir } presentation only; forwarded through confirmed damage, never changes hit rules
 //                   contact: a bug touching the jelly (run.js contactDamage), presentation only
 //                   unit?: the attacking kind, retained by projectiles and bleeds for run-log death attribution
+//                   body: a touch, once every touchGap s from the same one (run.js hit); exact: that much whatever the act's `power` (a corrupted Elite's touch)
 //                   knock: the attack shoves the jelly itself, so the hit adds no pushback of its own (a boss's push)
 //                   at: where a hit on the jelly landed or came from (a Shot, a Blast's middle), presentation only: its red arc
 //   player_hurt     { amount, from?, contact?, touch? }   a hit on the jelly that really landed (past i-frames, dodge,
 //                   shields), after its Health went down; feedback only (enemies.js answers its attacker).
-//                   touch: only the bug's body brushed the jelly (run.js contactDamage), not its attack
+//                   touch: only the bug's body brushed the jelly (run.js contactDamage) or a corrupted Elite's (elites.js bump), not its attack
 //   status_applied  { targetId, status, duration? }  status: 'slow' | 'mark' | 'stun' | 'pin' (a stun that stops it dead) | 'trap' (held still in a bubble, with no sparks: trap-on-hit) | 'chill' | 'freeze' | 'thaw' | 'crust' (salt over a bug on the Paleshore: `slow` of its speed lost until the next hit, which does `more`) | 'bleed' (the jelly: `strength` Health a second for `duration` s, each one stacking)
 //   knockback       { targetId, dir, force, launch?, tumble?, collisionDamage? } dir: unit Vector3. launch: minimum upward speed; tumble: seconds the jelly has almost no grip (the stick can't cancel the throw); collisionDamage: extra damage if the push hits scenery (never another enemy); pushHits: damage to each other bug it slides through (pushed-hits)
 //   crust_cracked   { targetId, pos, r }            a hit cracked the salt over a bug open (enemies.js; for the Stillclaw's fight)

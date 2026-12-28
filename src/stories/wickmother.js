@@ -7,7 +7,7 @@ import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx
 import { EVERY_ATTACK, G, checkAttack, fresh, ok, record, shownWarnings, startWick, step, story, stub, tp, wick, wickSpot, noChests, hurtCues, stayNight } from './kit.js';
 
 const SK = () => CONTENT.elites.wickmother.skills;
-const hits = (log) => log.filter((d) => d.source === 'wickmother' && d.targetId === PLAYER);
+const hits = (log) => log.filter((d) => d.source === 'wickmother' && d.targetId === PLAYER && !d.touch);
 const say = (o) => JSON.parse(JSON.stringify(o, (_, v) => (typeof v === 'number' ? +v.toFixed(3) : v)));
 const wmStory = (name, about, play, more = {}) => story('mire/wickmother-' + name, { about, mire: true, setup() { fresh({ bubbles: false, lash: false }); }, play, ...more });
 // put the held jelly at (x, z) from her spot; or `d` m from her shoulders, `a` rad round from straight ahead of her

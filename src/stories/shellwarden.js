@@ -9,7 +9,7 @@ import { TRACKS } from '../song-track.js';
 import { EVERY_ATTACK, G, V, checkAttack, fresh, holdJelly, hopper, jumps, offBeat, ok, record, shownWarnings, spare, startWarden, step, story, stub, tp, warden, wardenSpot } from './kit.js';
 
 const SK = () => CONTENT.elites.shellwarden.skills, { sin, cos, hypot, abs, max, min, PI } = Math;
-const hits = (log) => log.filter((d) => d.source === 'shellwarden' && d.targetId === PLAYER).map((d) => d.amount);
+const hits = (log) => log.filter((d) => d.source === 'shellwarden' && d.targetId === PLAYER && !d.touch).map((d) => d.amount);
 const say = (o) => JSON.parse(JSON.stringify(o, (_, v) => (typeof v === 'number' ? +v.toFixed(3) : v)));
 const T = V(), ALL = [0, 1, 2, 3, 4, 5, 6, 7];
 const swStory = (name, about, play, more = {}) => story('shore/shellwarden-' + name, { about, shore: true, setup() { fresh({ bubbles: false, lash: false }); }, play, ...more });

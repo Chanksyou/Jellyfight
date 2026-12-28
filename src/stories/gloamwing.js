@@ -8,7 +8,7 @@ import { FLAKE, PUFF } from '../spray.js';
 import { builds, flung, reach, EVERY_ATTACK, G, checkAttack, fresh, gloam, gloamSpot, ok, record, shownWarnings, startGloam, step, story, stub, tp, noChests, hurtCues, stayNight } from './kit.js';
 
 const SK = () => CONTENT.elites.gloamwing.skills;
-const hits = (log) => log.filter((d) => d.source === 'gloamwing' && d.targetId === PLAYER);
+const hits = (log) => log.filter((d) => d.source === 'gloamwing' && d.targetId === PLAYER && !d.touch);
 const say = (o) => JSON.parse(JSON.stringify(o, (_, v) => (typeof v === 'number' ? +v.toFixed(3) : v)));
 const gwStory = (name, about, play, more = {}) => story('mire/gloamwing-' + name, { about, mire: true, setup() { fresh({ bubbles: false, lash: false }); }, play, ...more });
 // put the held jelly at (x, z) from the moth's spot, on the ground

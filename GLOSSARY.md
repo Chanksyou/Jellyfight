@@ -149,7 +149,7 @@ A change to the jelly type's attack, picked 1 of 3 from that type's own pool aft
 The six bars on a jelly type's card on the pick screen: Attack damage, Fire rate, Range, Area, Toughness and Mobility, each worked out from the type's level-1 stats with Normal at the middle of every bar.
 
 **Elite**:
-A mini-Boss: a household object that fights back, tougher than a bug and weaker than the Boss.
+A mini-Boss: a household object that fights back, tougher than a bug and weaker than the Boss. In the new world it is a corrupted animal: you can't swim through it, and touching its body hurts until it is healed.
 _Avoid_: Miniboss
 
 ### Attacks

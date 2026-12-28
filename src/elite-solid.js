@@ -7,6 +7,9 @@
 //   - what an Elite moved onto the jelly is only eased out, at EASE: a slow one shoulders it aside, a charge goes through as it always did
 //   - on top of one it can't stay: it is held up, and slides off to one side
 //   - shut in between an Elite and a wall for STUCK seconds, it is let through until it's clear
+// Which one the jelly is touching this frame, and where, is `touched` and `where`: a corrupted one hurts (`bump` in elites.js).
+import { Vector3 } from 'three';
+
 const EASE = 0.6;       // m/s
 const STUCK = 0.4;      // s
 const DEEP = 0.015;     // m: further in than this counts as shut in
@@ -18,17 +21,18 @@ const { min, max, hypot, sqrt } = Math;
 
 export class Solid {
   constructor() {
-    this.p = new Float64Array(MOST * 4); this.on = new Uint8Array(MOST); this.n = 0; this.new = true;   // on: joined to the point before it
+    this.p = new Float64Array(MOST * 4); this.on = new Uint8Array(MOST); this.whose = new Array(MOST); this.n = 0; this.new = true;   // on: joined to the point before it
+    this.touched = null; this.where = new Vector3();
     this.was = { x: 0, y: 0, z: 0 };                                   // where the jelly was when this was last done with it
     this.slide = { x: 0, z: 0, t: 0 }; this.stuck = 0; this.through = false;
     this.out = { d: 0, x: 0, y: 0, z: 0, i: 0 };                       // how deep in, which way is out, and of which point
   }
 
-  clear() { this.n = 0; this.new = true; }
-  cut() { this.new = true; }
+  clear() { this.n = 0; this.new = true; this.who = null; }
+  cut(who = this.who) { this.new = true; this.who = who; }      // who: whose body the points after this are
   at(x, y, z, r) {
     if (this.n === MOST) return;
-    const k = this.n * 4, p = this.p; p[k] = x; p[k + 1] = y; p[k + 2] = z; p[k + 3] = r;
+    const k = this.n * 4, p = this.p; p[k] = x; p[k + 1] = y; p[k + 2] = z; p[k + 3] = r; this.whose[this.n] = this.who;
     this.on[this.n++] = this.new ? 0 : 1; this.new = false;
   }
 
@@ -56,6 +60,8 @@ export class Solid {
     const step = player.grounded ? cfg.stepHeight : 0; slide.t = max(0, slide.t - dt);
     if (player.grounded || free || !this.n || this.through || player.velocity.y > 0.1) slide.t = 0;      // (or it has jumped off)
     const into = !free && this.n > 0 && this.deepest(P.x, P.y, P.z, r, tall, step);
+    this.touched = into ? this.whose[out.i] : null;
+    if (into) { this.where.set(P.x - out.x * r, P.y + tall * 0.5 - out.y * r, P.z - out.z * r); }
     if (!into) { this.stuck = 0; this.through = false; }
     if (into && !this.through || slide.t) {
       let x = P.x, y = P.y, z = P.z;

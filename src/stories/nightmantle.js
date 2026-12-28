@@ -9,7 +9,7 @@ import { ACTS } from '../nightmantle-life.js';
 import { EVERY_ATTACK, G, checkAttack, fresh, manta, mantaSpot, ok, record, shownWarnings, startManta, step, story, tp, noChests, stayNight } from './kit.js';
 
 const SK = () => CONTENT.elites.nightmantle.skills, { sin, cos, hypot, atan2, PI, min, max, abs } = Math;
-const hits = (log) => log.filter((d) => d.source === 'nightmantle' && d.targetId === PLAYER);
+const hits = (log) => log.filter((d) => d.source === 'nightmantle' && d.targetId === PLAYER && !d.touch);
 const say = (o) => JSON.parse(JSON.stringify(o, (_, v) => (typeof v === 'number' ? +v.toFixed(3) : v)));
 const nmStory = (name, about, play, more = {}) => story('coast/nightmantle-' + name, { about, coast: true, setup() { fresh({ bubbles: false, lash: false }); }, play, ...more });
 const body = () => G().player.cfg?.radius ?? 0.02, pace = () => G().player.cfg?.walkSpeed ?? 0.42;
