@@ -111,7 +111,7 @@ const answers = (attacks) => {
       const at = player.position.clone(); stub(player, 'update', () => { player.velocity.set(0, 0, 0); });
       give('handMirror'); run.stats.dodge = 0; step(1); run.iFrames = 0;
       const log = record('damage_taken'), hits = spy(run, 'hit'), k = run.mods.reflect.dmg; let hp = e.hp;
-      step(60 * 8, () => { if (dmgBy(log, 'reflect').length || run.reflectAt > run.t) return true; hp = e.hp; player.position.copy(at); return false; });
+      step(60 * 8, () => { if (dmgBy(log, 'reflect').length || run.reflectAt > run.t) return true; hp = e.hp; player.position.copy(at); return false; }); step(1);   // (it goes back the frame after)
       const back = dmgBy(log, 'reflect').filter((d) => d.targetId === e.entry?.id);
       out[who] = { by: name, landed: hits.length, x: back.map((d) => +(d.amount / run.power).toFixed(2)), took: Math.round(hp - e.hp), cd: +(run.reflectAt - run.t).toFixed(2) };
       if (back.length === 1 && back[0].amount >= run.power * k - 1e-6 && hp > e.hp && Math.abs(run.reflectAt - run.t - 8) < 0.1) { out[who].ok = true; break; }
@@ -133,12 +133,22 @@ story('mire/mirror-answers-elites-and-the-boss', { mire: true, about: ABOUT('The
 story('shore/mirror-answers-elites-and-the-boss', { shore: true, about: ABOUT('The Paleshore'), setup() {}, play: () => answers(EVERY_ATTACK.shore) });
 story('coast/mirror-answers-elites-and-the-boss', { coast: true, about: ABOUT('The Morrowstrand'), setup() {}, play: () => answers(EVERY_ATTACK.coast) });
 
+story('jungle/mirror-kills-the-boss-mid-spit', {
+  jungle: true, about: 'The Tanglecrown on its last Health spits at a jelly with a Hand Mirror: what goes back kills it cleanly, with no error out of its own half-done attack.',
+  setup() {},
+  play() {
+    EVERY_ATTACK.jungle.tanglecrown.spit.start(); const { run, player } = G(), B = run.boss, at = player.position.clone(); stub(player, 'update', () => { player.velocity.set(0, 0, 0); });
+    give('handMirror'); run.stats.dodge = 0; step(1); run.iFrames = 0; let threw = null;
+    try { step(60 * 8, () => { player.position.copy(at); if (!run.reflectAt) B.hp = B.entry.hp = 1; return run.bossWon; }); } catch (e) { threw = String(e.stack || e).slice(0, 300); }
+    return ok(!threw && run.bossWon && run.reflectAt > 0, { threw, won: run.bossWon, reflected: run.reflectAt });
+  },
+});
 story('treasures/mirror-spares-a-shielded-boss', {
   about: 'Hand Mirror while the Vacuum is SHIELDED: you still take none of the hit, but nothing goes back at the Vacuum and no line is drawn to it; a hit from the room itself (no Elite, no Boss) goes back at nobody.',
   setup() {},
   play() {
     const B = startVacuum('charge'), { run } = G(), log = record('damage_taken'); holdJelly(); give('handMirror'); B.state = 'chase'; B.stateT = 1e9;
-    const lines = spy(run.gadgets.looks, 'streak'), hurt = spy(run, 'hurt'), hp = B.hp, hit = (source) => { run.iFrames = 0; run.reflectAt = 0; bus.emit('damage_taken', { targetId: PLAYER, amount: 3, source }); };
+    const lines = spy(run.gadgets.looks, 'streak'), hurt = spy(run, 'hurt'), hp = B.hp, hit = (source) => { run.iFrames = 0; run.reflectAt = 0; bus.emit('damage_taken', { targetId: PLAYER, amount: 3, source }); step(1); };   // (it goes back the frame after)
     B.guards.push({ dead: false }); const shut = B.shielded; hit('boss'); B.guards.length = 0; hit('lightning');
     const none = !dmgBy(log, 'reflect').length && !lines.length && !hurt.length && B.hp === hp;
     hit('boss'); const back = dmgBy(log, 'reflect').length === 1 && B.hp < hp;
