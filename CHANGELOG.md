@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1315 groups the jungle's plants as a real forest does: each kind spreads into a colony with its biggest plants in the middle, reeds and dewcups keep to the water, moss to stone and roots, young ferns gather round the giant ones, Hushbells hang under the Lantern boughs, and nothing tall hangs over a trail. About as much grows as before. On the Morrowstrand, a shore bird in the middle of a hop no longer skips to where it was going when its flock starts to feed.
+
 v1314 regrows the giant roots round the jungle's edge: they come over the rock out of the thicket, wander, fork and go into the ground, with ridged bark, knots, moss, lichen and hair roots, and their light now wells up from the cracks in the bark. Where the edge stops you is unchanged. Near you, each root is drawn finely and further off simply, and the plants give up a few thousand triangles for it, so a phone's busiest view stays inside its limit.
 
 v1313 plainer card texts: Cheese Wedge (Sweet Rot) no longer explains how Fridge Magnet treats unripe XP, and Thimble, Espresso Cup, Humidifier, Lint Roller, Tether Current, Wildfire, Updraft, Slam Dunk, Second Wind, Whiteout and Far Focus drop side details or say them in simpler words. Only the words change.
