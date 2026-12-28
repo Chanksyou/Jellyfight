@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1318 makes XP easy to find. In the new world it takes the color of each land's corruption (red in the Living Jungle, violet in the Acidic Bog, magenta in the Salt Flats, pearl in the Morrow Sands); in the apartment it stays gold. Everywhere, each crystal glows, its faces flash like cut glass as it turns, and a four-point glint flares on it now and then. Far XP never shrinks to a speck. With Reduce effects the glint holds steady. Ripe XP stays amber. What XP is worth and how it is picked up are unchanged.
+
 v1317 stops a coast crab that can't get to its hole from jumping into it in one frame: it goes down into the sand where it stands, and is moved to its hole only once nothing of it shows.
 
 v1316 keeps the jungle inside a phone's limit in its corners, where the whole map is in view at once: ground and litter from two metres off are drawn as one simple mesh a plot, a sleeping Lampback across the map goes without its leaves and lights, far Heartroots and stones are made simpler, the thickest corners grow a touch thinner, and the plants take only what the rest of the picture leaves them. Where the jelly can go hasn't changed.
