@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1301 changes six Treasure rules. After a Stun, an Elite or Boss can't be Stunned again for 0.35 s, so nothing holds one still for most of a fight. Sewing Machine's attacks do 0.5x Attack damage, not 0.45x, and Burn, Poison and Frostbite follow your damage a second, not the size of a hit. If no Treasure can level up, Fish Food gives one a copy instead. With Cheese Wedge, Fridge Magnet leaves unripe XP to ripen, and XP pulses when it does; Lint Roller and Fridge Magnet are no longer offered together. Once Immortal Jelly has revived you, its revive is used before Snooze Button. Thimble never cuts a hit below 25%, and stacked Snail Shells never slow bugs below 40% speed.
+
 v1300 makes Treasures do what their cards say. Hand Mirror sends a blocked Elite or Boss hit back at them. While Hand Mirror, Doorstop, Cryo Sleep, Snooze Button or Rabbit's Foot says you can't be hurt, Bleed, acid and sour water can't hurt you either. Magnifying Glass counts as hits, so Rolling Pin, Reading Glasses and Newton's Cradle work with it. Pocket Watch is only offered once you own a Treasure with a cooldown, and Pot Lid never beside Bloody Fangs or Hot Water Bottle. A won Gamble no longer gives two Treasures that can't go together. Star Burst's, Midas's and Prism's small shots carry gold, and Rebound rolls Static Balloon once a shot. Cards now say "enemies" when Elites and the Boss are hit too.
 
 v1299 calms the jungle's foliage in the rain: leaves no longer jerk down under every drop, they nod slowly and only a little, and the wind's gusts are half as strong on them while it rains.
