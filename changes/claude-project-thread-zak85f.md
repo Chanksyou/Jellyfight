@@ -1,0 +1,3 @@
+Short: A turning Elite pushes you aside instead of rolling over you.
+
+fixes the jelly ending up inside the Holdfast, and any other solid Elite of the new world, as it turns on the spot: caught in the crook between a leg and the body, the jelly was pushed to and fro between the two for up to half a second and then let through. It now comes out along the leg, and faster the longer it has been in. A charge still passes over the jelly as it did. The story that swims at each Elite no longer counts sliding off its back, or being held against a rock, as going through it.

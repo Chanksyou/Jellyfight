@@ -9,14 +9,15 @@ const deep = () => { const { player, run } = G(), P = player.position, S = run.e
 // swim straight on along `a` for `n` frames; each() before every one
 const swim = (a, n, each = () => {}) => { const { input, tpc } = G(); input.keys = new Set(['KeyW']); step(n, (i) => { tpc.yaw = a + PI; each(i); }); input.keys = new Set(); };
 const put = (e, a, d) => { const m = middle(e), x = m.x - sin(a) * d, z = m.z - cos(a) * d; tp(x, land().at(x, z) + 0.01, z, a + PI); };
-// from eight sides, straight at its middle: how often the jelly came out on the far side having gone through it, how deep it ever was, and for how many frames on end it was in it at all (one that turns quickly may sweep over it for a moment)
+// from eight sides, straight at its middle: how often the jelly went through its middle (in it: over its back is a slide off it), how deep it ever was, and for how many frames on end it was in it at all (one that turns quickly may sweep over it for a moment). While a rock holds it against the Elite (`held` frames) nothing counts: it is let through then (an-elite-never-shuts-the-jelly-in)
 function rush(e) {
-  const P = G().player.position, S = G().run.elites.solid, out = { through: 0, deep: 0, long: 0 };
+  const { player } = G(), P = player.position, S = G().run.elites.solid, out = { through: 0, deep: 0, long: 0, held: 0 }, move = player.moveHorizontal; let held = false;
+  player.moveHorizontal = (x, z, ...a) => { const { x: x0, z: z0 } = P; move.call(player, x, z, ...a); held ||= hypot(P.x - x0, P.z - z0) < 0.8 * hypot(x, z); };
   for (let q = 0; q < 8; q++) {
     const a = q / 8 * 2 * PI; put(e, a, 0.36); let was = -9, long = 0;
-    swim(a, 90, (i) => { e.cool = 1e9; const m = middle(e), on = (P.x - m.x) * sin(a) + (P.z - m.z) * cos(a), aside = Math.abs((P.x - m.x) * cos(a) - (P.z - m.z) * sin(a)); if (was < 0 && on >= 0 && aside < 0.02 || S.through) out.through++; was = on; const d = deep(); if (i > 30) out.deep = max(out.deep, d); long = d > 0.015 ? long + 1 : 0; out.long = max(out.long, long); });
+    swim(a, 90, (i) => { e.cool = 1e9; const m = middle(e), on = (P.x - m.x) * sin(a) + (P.z - m.z) * cos(a), aside = Math.abs((P.x - m.x) * cos(a) - (P.z - m.z) * sin(a)); const d = deep(); if (!d) held = false; if (held) out.held++; if (!held && (was < 0 && on >= 0 && aside < 0.02 && d > 0.015 || S.through)) out.through++; was = on; if (i > 30) out.deep = max(out.deep, d); long = d > 0.015 && !held ? long + 1 : 0; out.long = max(out.long, long); });
   }
-  out.deep = r3(out.deep); return out;
+  player.moveHorizontal = move; out.deep = r3(out.deep); return out;
 }
 
 // (there is room to swim under the Loomwalker, between its legs, and under the ones that fly while they are up)
