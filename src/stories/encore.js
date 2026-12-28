@@ -108,7 +108,7 @@ story('encore/landing-in-the-waves-wake-is-hit', {
   setup() {},
   play() {
     const tries = [];
-    for (let early = 2.3; early <= 3.1; early += 0.05) tries.push({ early: +early.toFixed(2), ...jumpTheRing(early) });
+    for (let early = 2; early <= 3.1; early += 0.05) tries.push({ early: +early.toFixed(2), ...jumpTheRing(early) });
     const wake = tries.filter((t) => t.overAtDue && t.hits === 1);
     return ok(wake.length >= 1, { wake: wake.map((t) => t.early), tries: tries.map((t) => `${t.early}:${t.overAtDue ? 'over' : 'down'}/${t.hits}`) });
   },

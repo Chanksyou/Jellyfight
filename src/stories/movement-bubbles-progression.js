@@ -557,7 +557,7 @@ story('progression/level-curve', {
 });
 
 story('movement/jump-feel', {
-  about: 'The jump, tuned like a platformer\'s: held, it reaches its full height (20 cm) with a beat of hang at the top, then falls faster than it rose; tapped (let go early) it\'s a short hop; a press just before landing jumps on touchdown (buffer). The bell stretches up at takeoff and squashes flat on landing; takeoff pops droplets with a bloop, and a real landing leaves a splash mark on the floor.',
+  about: 'The jump, tuned like a platformer\'s: held, it reaches its full height (20 cm) with a beat of hang at the top, then drops in clearly less time than it rose; tapped (let go early) it\'s a short hop; a press just before landing jumps on touchdown (buffer). The bell stretches up at takeoff and squashes flat on landing; takeoff pops droplets with a bloop, and a real landing leaves a splash mark on the floor.',
   setup() { fresh({ elites: false, bubbles: false, lash: false }); tp(3.2, 0.05, 3.0, 0); step(30); },
   play() {
     const { player, input, fx, run } = G(), y0 = player.position.y, splats = () => fx.splats.filter((s) => s.alive).length;
@@ -587,7 +587,7 @@ story('movement/jump-feel', {
     step(20);
     const buffered = jumps === before + 1 && player.velocity.y > 0.2;
     run.player.onJump = oj;
-    return ok(full.height > 0.19 && full.height < 0.23 && full.down < full.up && hop.height < full.height * 0.6 && buffered && splash && full.stretch > 1.08 && squash < 0.94,
+    return ok(full.height > 0.19 && full.height < 0.23 && full.down < full.up * 0.85 && hop.height < full.height * 0.6 && buffered && splash && full.stretch > 1.08 && squash < 0.94,
       { full, hop, buffered, splash, squash: +squash.toFixed(3) });
   },
 });
