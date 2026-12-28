@@ -614,7 +614,7 @@ story('jungle/lacewings-feed-the-lanterns', {
   setup() { fresh({ bubbles: false }); stand(0, 0); },
   play() {
     const J = jungle(), A = J.animals, W = J.weave, was = { sips: A.sips, fed: A.fed, opened: J.opened };
-    step(60 * 30, (i) => { if (i % 90 === 0) for (const l of A.byName.lacewing.list) W.spot(W.nectar, l.x, l.z, 0.15, 0.5); return J.opened > was.opened && A.fed > was.fed; });
+    step(60 * 30, (i) => { if (i % 90 === 0) for (const l of A.byName.lacewing.list) W.spot(W.nectar, l.x, l.z, 0.15, 0.5); return J.opened > was.opened && A.fed > was.fed && A.sips > was.sips; });   // (one may come in carrying already)
     const got = { sips: A.sips - was.sips, fed: A.fed - was.fed, opened: J.opened - was.opened };
     return ok(got.sips > 0 && got.fed > 0 && got.opened > 0, got);
   },
