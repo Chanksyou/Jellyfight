@@ -42,7 +42,7 @@ export const BODIES = {
 // (the Lego Brick and the Marble meet no bug here: treasures/brick and treasure-feel/marble-roll prove their damage)
 // what each other one lands on the bug by it, as a share of your Attack damage: the same in both worlds
 const HITS = {
-  'toyMouse toy-mouse': '5', 'fairyLights orbit-lights': '1.5', 'magnifier beam': '0.3', 'glowStick aura': '0.07', 'popRocks bomb-treasure': '1', 'toyRocket missile-treasure': '1.39',
+  'toyMouse toy-mouse': '5', 'fairyLights orbit-lights': '1.5', 'magnifier beam': '0.3', 'glowStick aura': '0.11', 'popRocks bomb-treasure': '1', 'toyRocket missile-treasure': '1.39',
   'flySwatter swatter': '2', 'bathBomb geyser': '2', 'guitarPick ring': '2', 'newtonsCradle cradle': '3.89',
 };
 const differ = (hits) => Object.keys({ ...HITS, ...hits }).filter((k) => hits[k] !== HITS[k]);

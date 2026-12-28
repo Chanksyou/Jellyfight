@@ -255,11 +255,11 @@ story('treasures/mark-on-hit-levels', {
   },
 });
 story('treasures/crit', {
-  about: 'crit (Nail Clipper, 8%): now and then a hit does double damage, well under half of them.',
+  about: 'crit (Nail Clipper, 12%): now and then a hit does double damage, well under half of them.',
   setup() { setupFight({ lash: false }); give('nailClipper'); roachAt(0, -0.15); },
   play() {
     const log = record('damage_taken'), pop = G().run.stats.bubbleDamage, e = G().enemies.list[0], home = e.pos.clone();
-    // held in range: a crit's bigger shove (knockFor) would push it out. A minute (~100 hits): at 8% none crit 1 time in 4,000 (20 s, ~34 hits: 1 in 17)
+    // held in range: a crit's bigger shove (knockFor) would push it out. A minute (~100 hits): at 12% none crit 1 time in 350,000 (20 s, ~34 hits: 1 in 77)
     step(60 * 60, () => { e.pos.copy(home); });
     const hits = dmgBy(log, 'bubble'), crits = hits.filter((d) => Math.abs(d.amount - pop * 2) < 1e-6).length;
     return ok(hits.length > 60 && crits > 0 && crits < hits.length * 0.5, { hits: hits.length, crits });
@@ -278,7 +278,7 @@ story('treasures/echo-bubble', {
   },
 });
 story('treasures/bubble-ring', {
-  about: 'bubble-ring (Bubble Bath, every 5 s): 8 bubbles at once, spread evenly all around the jelly.',
+  about: 'bubble-ring (Bubble Bath, every 4 s): 8 bubbles at once, spread evenly all around the jelly.',
   setup() { setupFight({ lash: false }); give('bubbleBath'); roachAt(0, -0.15); },
   play() {
     const { run } = G(), B = run.bubbles, orig = B.ring.bind(B);
@@ -286,8 +286,10 @@ story('treasures/bubble-ring', {
     stub(B, 'ring', (...a) => { const n0 = B.list.length; orig(...a); rings++; out = B.list.length - n0; });
     step(60 * 6, () => rings);
     const dirs = B.list.filter((b) => !b.target).map((b) => Math.atan2(b.vel.z, b.vel.x));
+    let gap = 0;
+    step(60 * 6, () => { gap++; return rings === 2; });
     restore();
-    return ok(rings === 1 && out === 8 && dirs.length === 8, { rings, out, dirs: dirs.map((a) => +a.toFixed(2)) });
+    return ok(rings === 2 && Math.abs(gap - 240) <= 2 && out === 8 && dirs.length === 8, { rings, gap, out, dirs: dirs.map((a) => +a.toFixed(2)) });
   },
 });
 story('treasures/toy-mouse', {
@@ -807,14 +809,13 @@ function withWords(src) {
   return () => { delete run.mods; };
 }
 story('treasures/grow-on-kills', {
-  about: 'grow-on-kills (Bandage): every 30 bugs you clear, +1 max health for good (and it refills); with a cap (+0.2% Attack damage a bug, up to +100%) it stops at the cap.',
+  about: 'grow-on-kills (Bandage): every 18 bugs you clear, +1 max health for good (and it refills), up to +15 a copy; with another cap (+0.2% Attack damage a bug, up to +100%) it stops at the cap.',
   setup() { setupFight({ bubbles: false, lash: false }); give('bandage'); },
   play() {
     const { run } = G(), max0 = run.S.health;
     const kill = () => bus.emit('enemy_killed', { type: 'roach', pos: near(0.05, 0, 0.02), floor: G().player.position.y, r: 0.02, xp: 1 });
-    for (let i = 0; i < 4; i++) kill();
-    const after4 = run.S.health;
-    for (let i = 0; i < 56; i++) kill();
+    const health = (n) => { for (let i = 0; i < n; i++) kill(); return run.S.health - max0; };
+    const at17 = health(17), at18 = health(1), at270 = health(252), at400 = health(130);
     // with a cap (+0.2% Attack damage a bug, up to +100%): it stops at the cap
     const undo = withWords('grow-on-kills "bubble-damage" 0.2 kills=1 percent=#true cap=100');
     const pct = () => (run.S.bubbleDamage - run.stats.bubbleDamage) / BASE_STATS.bubbleDamage * 100;
@@ -823,8 +824,8 @@ story('treasures/grow-on-kills', {
     for (let i = 0; i < 800; i++) kill();
     const capped = pct(); undo();
     const same = (a, b) => Math.abs(a - b) < 1e-6;
-    return ok(after4 === max0 && run.S.health >= max0 + 2 && same(part, 60) && same(capped, 100),
-      { max0, after4, after10: run.S.health, part: +part.toFixed(3), capped: +capped.toFixed(3) });
+    return ok(at17 === 0 && at18 === 1 && at270 === 15 && at400 === 15 && same(part, 60) && same(capped, 100),
+      { max0, at17, at18, at270, at400, part: +part.toFixed(3), capped: +capped.toFixed(3) });
   },
 });
 story('treasures/pause-lists-what-you-carry', {
@@ -1487,14 +1488,13 @@ story('treasures/run-log-healing', {
   },
 });
 story('treasures/crit-damage', {
-  about: 'crit-damage and needs-crit (Laser Pointer): not offered before owning a Crit source; once owned with Nail Clipper, Crits deal 3x damage instead of 2x.',
+  about: 'crit-damage (Laser Pointer): offered with no other Crit source, it gives 10% Crit chance of its own, and Crits do 3x damage, not 2x; Nail Clipper\'s 12% adds to it.',
   setup() { setupFight({ lash: false }); G().run.stats.bubbles = 1; roachAt(0, -0.12); },
   play() {
     const { run, enemies } = G(), e = enemies.list[0], home = e.pos.clone(), LP = CONTENT.treasures.find((t) => t.id === 'laserPointer');
-    const before = run.takeable(LP);
-    give('nailClipper');
-    const afterCrit = run.takeable(LP);
+    const alone = run.takeable(LP);
     give('laserPointer');
+    const chance = +run.mods.hits.bubbles.crit?.chance.toFixed(4);
     const pop = run.S.bubbleDamage, log = record('damage_taken'), real = Math.random;
     let hit;
     try {
@@ -1502,7 +1502,9 @@ story('treasures/crit-damage', {
       step(120, () => { e.pos.copy(home); return dmgBy(log, 'bubble').length > 0; });
       hit = dmgBy(log, 'bubble')[0];
     } finally { Math.random = real; }
-    return ok(!before && afterCrit && !!hit?.feedback?.crit && Math.abs(hit.amount - pop * 3) < 1e-6, { before, afterCrit, crit: hit?.feedback?.crit, amount: hit?.amount, want: pop * 3 });
+    give('nailClipper');
+    const both = +run.mods.hits.bubbles.crit?.chance.toFixed(4);
+    return ok(alone && chance === 0.1 && both === 0.22 && !!hit?.feedback?.crit && Math.abs(hit.amount - pop * 3) < 1e-6, { alone, chance, both, crit: hit?.feedback?.crit, amount: hit?.amount, want: pop * 3 });
   },
 });
 story('treasures/regen-mult', {

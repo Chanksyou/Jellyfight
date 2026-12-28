@@ -66,8 +66,8 @@ treasure "reedStick" name="Reed Stick" icon="🎋" rarity="epic" attack=#true no
 // your bubbles. They're Legendary: you pick one at the start of a run, and the Boss reward (a
 // Legendary pick) always offers at least one you don't have; never from treasures in the room. Attack damage, Fire rate, Range, Attack size and extra Attacks all
 // apply to them. Their numbers: ELEMENT_BASE in src/words.js.
-treasure "nailClipper" name="Nail Clipper" icon="✂️" rarity="rare" text="+8% Crit chance. Crits do 2x damage." stack=3 {
-    crit chance=0.08 mult=2 by="all"
+treasure "nailClipper" name="Nail Clipper" icon="✂️" rarity="rare" text="+12% Crit chance. Crits do 2x damage." stack=3 {
+    crit chance=0.12 mult=2 by="all"
 }
 treasure "stickyNote" name="Sticky Note" icon="🗒️" rarity="common" text="On a hit: Marks the bug for 3 s. Marked bugs take 30% more damage. Not Elites or the Boss." {
     mark-on-hit 3 by="all" more=0.3
@@ -242,13 +242,13 @@ treasure "magnifier" name="Magnifying Glass" icon="🔍" rarity="epic" attack=#t
     }
 }
 // the "keep moving" sting (Lion's Mane is the fixed touch on a slow tank)
-treasure "glowStick" name="Glow Stick" icon="🟢" rarity="epic" attack=#true text="A glow within 8 cm of you hits enemies for 0.3x Attack damage a second. At full speed: it grows to 22 cm and 0.7x." {
-    aura 0.22 min=0.08 grow=3 dmg=0.2 tick=0.5
-    level 2 text="A glow within 9 cm of you hits enemies for 0.4x Attack damage a second. At full speed: it grows to 25 cm and 1.1x." {
-        aura 0.25 min=0.09 grow=3 dmg=0.24 tick=0.4
+treasure "glowStick" name="Glow Stick" icon="🟢" rarity="epic" attack=#true text="A glow within 8 cm of you hits enemies for 0.4x Attack damage a second. At full speed: it grows to 22 cm and 1.1x." {
+    aura 0.22 min=0.08 grow=3 dmg=0.3 tick=0.5
+    level 2 text="A glow within 9 cm of you hits enemies for 0.6x Attack damage a second. At full speed: it grows to 25 cm and 1.6x." {
+        aura 0.25 min=0.09 grow=3 dmg=0.36 tick=0.4
     }
-    level 3 text="A glow within 10 cm of you hits enemies for 0.5x Attack damage a second. At full speed: it grows to 28 cm and 1.5x." {
-        aura 0.28 min=0.1 grow=2.5 dmg=0.28 tick=0.33
+    level 3 text="A glow within 10 cm of you hits enemies for 0.8x Attack damage a second. At full speed: it grows to 28 cm and 2.3x." {
+        aura 0.28 min=0.1 grow=2.5 dmg=0.42 tick=0.33
     }
 }
 
@@ -269,8 +269,8 @@ treasure "sock" name="Odd Sock" icon="🧦" rarity="common" text="+13% Dodge. Do
     dodge-cap 80
     dodge-slip 0.5
 }
-treasure "bandage" name="Bandage" icon="🩹" rarity="rare" text="Every 30 kills: +1 max Health." stack=2 {
-    grow-on-kills health 1 kills=30
+treasure "bandage" name="Bandage" icon="🩹" rarity="rare" text="Every 18 kills: +1 max Health, up to +15 a copy." stack=2 {
+    grow-on-kills health 1 kills=18 cap=15
 }
 treasure "coffeeBean" name="Coffee Bean" icon="🌰" rarity="common" attack=#true text="+15% Fire rate. On a level-up: +40% Fire rate for 8 s." stack=5 {
     stat fire-rate 15 percent=#true
@@ -411,8 +411,8 @@ treasure "snooze" name="Snooze Button" icon="⏰" rarity="legendary" text="Once 
 treasure "discoBall" name="Disco Ball" icon="💿" rarity="legendary" attack=#true text="Every 4 s: a spotlight picks the toughest enemy within 40 cm (Elites and the Boss first). It takes 100% more damage for 4 s." {
     spotlight every=4 time=4 more=1 range=0.4
 }
-treasure "bubbleBath" name="Bubble Bath" icon="🛁" rarity="legendary" attack=#true text="Every 5 s: a bubble flies out in each of 8 directions for 1.5x Attack damage." {
-    every 5 {
+treasure "bubbleBath" name="Bubble Bath" icon="🛁" rarity="legendary" attack=#true text="Every 4 s: a bubble flies out in each of 8 directions for 1.5x Attack damage." {
+    every 4 {
         bubble-ring 8 dmg=1.5
     }
 }
@@ -575,7 +575,8 @@ treasure "luckySeven" name="Lucky Seven" icon="🎰" rarity="epic" stack=1 text=
     stat tentacle-reach 7 percent=#true
     crit chance=0.07 mult=2
 }
-treasure "laserPointer" name="Laser Pointer" icon="🔴" rarity="legendary" attack=#true needs-crit=#true text="Crits do 3x damage, not 2x." {
+treasure "laserPointer" name="Laser Pointer" icon="🔴" rarity="legendary" attack=#true text="+10% Crit chance. Crits do 3x damage, not 2x." {
+    crit chance=0.1 mult=2 by="all"
     crit-damage 1
 }
 treasure "humidifier" name="Humidifier" icon="🚿" rarity="legendary" text="2x Health healing, Health regen and Shield refill speed. Not Get Well Card." {

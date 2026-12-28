@@ -61,7 +61,7 @@ story('treasures/crit-per-luck', {
     bus.emit('damage_taken', { targetId: e.id, amount: 5, source: 'bubble', feedback: { crit: true } });
     bus.emit('damage_taken', { targetId: e.id, amount: 5, source: 'bubble', feedback: {} });
     return ok(!offeredAt0 && offeredAt20 && at80 === 0.08 && atCap === 0.15 && down === 0.03 && mult === 2 && +tentacles.toFixed(4) === 0.03
-      && withClipper === 0.11 && leaf.length === 1 && lines.some((t) => /\+3% Crit chance, from 30 Luck/.test(t)) && !!mistake('crit-per-luck every=0'),
+      && withClipper === 0.15 && leaf.length === 1 && lines.some((t) => /\+3% Crit chance, from 30 Luck/.test(t)) && !!mistake('crit-per-luck every=0'),
     { offeredAt0, offeredAt20, at80, atCap, down, mult, withClipper, leaves: leaf.length, lines });
   },
 });
