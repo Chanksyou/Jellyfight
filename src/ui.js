@@ -51,7 +51,12 @@ const CSS = `
   overflow: hidden;
   grid-template-rows: minmax(0, 1fr);
 }
-.jf-modal:has(> .wild-pod) { background: radial-gradient(ellipse at 26% 30%, #422b19, #100f0e 62%); }
+.jf-modal:has(> .wild-pod) {
+  background:
+    radial-gradient(ellipse 44% 62% at 22% 48%, #0b4149a8, transparent 96%),
+    radial-gradient(ellipse 55% 70% at 77% 34%, #30265b91, transparent 96%),
+    linear-gradient(155deg, #061622, #060d20 56%, #030916);
+}
 .jf-modal:has(> :is(.wild-pod,.wild-level))::before {
   content: ''; width: 100%; height: 100%; min-height: 0;
   background: url("./assets/ui/wild-bloom.webp") left 0 / 200% auto no-repeat;
@@ -59,14 +64,15 @@ const CSS = `
 }
 .jf-modal:has(> .wild-pod)::before { background-position-x: right; }
 .jf-modal > :is(.wild-pod,.wild-level) { --accent: #9debe8; min-width: 0; max-height: 100%; overflow-x: hidden; overflow-y: auto; box-sizing: border-box; padding: 12px 0; }
-.jf-modal > .wild-pod { --accent: #ffda9a; }
+.jf-modal > .wild-pod { --accent: #dfdcff; }
+.jf-modal .wild-pod .jf-pick .ui-card-name { color: #e7f6ff; }
 .jf-modal > div.wild-level:has(.jf-pick) { max-width: 610px; }
 .jf-modal :is(.wild-level,.wild-pod) h2 { font: 400 clamp(22px, 4.3vmin, 44px)/1.12 Georgia,serif; color: var(--accent); }
 .jf-modal :is(.wild-level,.wild-pod) .sub { font-family: Georgia,serif; font-style: italic; color: #e1ece8; }
 .jf-modal :is(.wild-level,.wild-pod) .jf-pick { padding: 4px; gap: clamp(6px,1.2vmin,14px); }
 .jf-modal :is(.wild-level,.wild-pod) .ui-card {
-  background: radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--rarity) 14%,transparent),transparent 75%), #141512c9;
-  border: 1px solid #ac865488; border-image: none; border-radius: 56px 56px 6px 6px;
+  background: radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--rarity) 14%,transparent),transparent 75%), linear-gradient(165deg,#10233bd9,#0a1026ed);
+  border: 1px solid color-mix(in srgb,var(--rarity) 42%,#6489bf44); border-image: none; border-radius: 56px 56px 6px 6px;
   padding: 12px 8px; box-shadow: none; gap: 5px;
 }
 .jf-modal :is(.wild-level,.wild-pod) .ui-card:is(:focus-visible,.ui-aim,.jf-won) { border-color: var(--accent); box-shadow: inset 0 0 20px color-mix(in srgb,var(--accent) 20%,transparent); }
@@ -115,7 +121,7 @@ const CSS = `
 .jf-modal .jf-spin.wild-pod .sp-cell > div { width: calc(var(--cell) - 6px); }
 .jf-modal .jf-spin.wild-pod .fast .sp-cell :is(div,.ic) { transform: none; opacity: .92; }
 .jf-modal .jf-spin.wild-pod .sp-cell:not(.win) > div { box-shadow: none; }
-.jf-modal .jf-spin.wild-pod .sp-reel::after { display: block; background: linear-gradient(#100e0bea,transparent 39% 61%,#100e0bea); }
+.jf-modal .jf-spin.wild-pod .sp-reel::after { display: block; background: linear-gradient(#080f26ea,transparent 39% 61%,#080f26ea); }
 .jf-modal .jf-spin.wild-pod .sp-reel.landed .sp-cell.win .ic { opacity: 1; }
 @media (min-height: 521px) and (orientation: landscape) {
   .jf-modal:has(> :is(.wild-pod,.wild-level)) { grid-template-columns: min(36vw,650px) minmax(0,1fr); padding-inline: max(0px, (100vw - 1760px)/2); }
@@ -136,8 +142,8 @@ const CSS = `
 }
 .jf-modal .jf-spin:is(.wild-level,.wild-pod) .sp-luck { align-self: center; gap: 14px; }
 .jf-modal .jf-spin.wild-pod .sp-luck { flex-basis: min(21vw,190px); }
-.jf-modal .jf-spin.wild-pod .sp-reel { width: calc(var(--cell) * 1.12); flex-shrink: 0; border-radius: var(--cell); background: #100f0eaa; border-inline: 1px solid #cfab623d; }
-.jf-modal .jf-spin.wild-pod .sp-cell > div { display: flex; justify-content: center; border-radius: 50%; background: radial-gradient(circle at 40% 30%,#e4c78755,#4c351e77 60%,#bf955766); }
+.jf-modal .jf-spin.wild-pod .sp-reel { width: calc(var(--cell) * 1.12); flex-shrink: 0; border-radius: var(--cell); background: #060d25b8; border-inline: 1px solid #97c4ff55; }
+.jf-modal .jf-spin.wild-pod .sp-cell > div { display: flex; justify-content: center; border-radius: 50%; background: radial-gradient(circle at 40% 30%,#92edff45,#21235377 60%,#849bff66); }
 .jf-modal .jf-spin.wild-pod .sp-cell .ic { font-size: calc(var(--cell) * .58); }
 .jf-modal .jf-spin.wild-pod .sp-cell :is(.nm,.r,.up) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .jf-modal .jf-spin.wild-pod .sp-reel.landed .sp-cell.win > div { box-shadow: inset 0 0 14px var(--c); }
