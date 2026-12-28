@@ -8,35 +8,38 @@
 //            runs the same lane. While it is out, the floor under the body is empty. Every third run its feet go from under it
 //            on the wet salt and it is down for slip= s: your moment. One run when you're far off; every third attack it
 //            keeps running, aiming anew each time, until it slips
-//   bites    close in front: three quick snaps of the jaws, each turned to where you are, the last one reaching further.
-//            It turns slower than you do
+//   abreast  close in front: it rears and comes down, and its reflection comes up out of the floor as a whole row of hounds, right across its ground, taller
+//            than you can jump. One is missing. Row after row crosses you on the beat, and each has its gap one lane over from the last one's (0, 1, 2, 1, 0,
+//            then the other way): read the row behind, and slide over as this one goes by
 //   shake    close, but not in front (it never does either of these two twice running): it shakes its coat out like a wet dog and the salt flies.
 //            The outer ring of beads lands first, then the inner: start close, step out through the ring that has landed
 // Under angry= of its Health it makes its own company: three reflections run three lanes, each from where the last one ended,
-// overlapping, and the body runs them all in that order; it bites once more, and shakes a third ring out.
+// overlapping, and the body runs them all in that order; the gap in its rows skips a lane, and it shakes a third ring out.
 // Beaten, its reflection settles back under it, the salt round the dead thins and they swim away, and it lives on its ground.
 //
 // Every move is a set of `keys` (channel: [[time, value, ease], …], times in s) read over STAND, blended in from whatever it
 // was doing; at a walk its feet stay where they are put (`walk`), in a gallop the model takes them from `gait`. What the keys ask
 // for its body then follows on springs (`FLOW`): it sets off before it gets there, goes a little past, and settles, so one move runs
-// on into the next. Only its jaws, eyes and feet are where they are told on the frame: a bite closes when its Warning is full.
+// on into the next. Only its jaws, eyes and feet are where they are told on the frame.
 import * as THREE from 'three';
 import { WrackhoundModel, REST, STANCE, STRIDE, smooth } from './wrackhound-model.js';
 import { Dead } from './wrackhound-dead.js';
-import { TeleMaterial, hostile, laneHits, coneHits } from './vfx.js';
+import { TeleMaterial, hostile, laneHits, safeSpot } from './vfx.js';
 import { LOOK } from './look.js';
 import { juice } from './juice.js';
 import { sfx } from './sfx.js';
 import { Life } from './wrackhound-life.js';
 import { read } from './barrowback.js';
 import { CHIP, PUFF } from './spray.js';
+import { onBeat } from './on-beat.js';
 import { IS_TOUCH } from './touch.js';
 
 const TAU = Math.PI * 2, { sin, cos, hypot, atan2, abs, PI, max, min } = Math;
 const clamp = THREE.MathUtils.clamp, mix = THREE.MathUtils.lerp, wrap = (a) => atan2(sin(a), cos(a));
 export const STAND = { ...REST, ahead: 0, look: 1 }, CH = Object.keys(STAND);   // ahead: the trunk off its feet; look: how much its head follows you
 export const NOSE = 0.24;                                             // its nose, ahead of its middle (m)
-const RUMP = 0.12, APEX = 0.04;                                        // how much of it behind its middle can hurt you as it runs; where its bites open from
+const RUMP = 0.12;                                                    // how much of it behind its middle can hurt you as it runs
+const LANES = 13, LONGWAYS = 28;                                      // `abreast`: the most hounds in a row, and how finely each lane's mark lies on the bumps
 const ROAM = 0.34, RUNROAM = 0.95, STROLL = 0.17, TURN = 2.4, STEP = 0.05;   // how far from its spot it walks, and runs; its walk (m/s) and turn (rad/s); STEP: the most the ground may rise or fall under it (m)
 // how its body follows what it is told, channel by channel: how fast (Hz), how damped (under 1 it swings past and settles), how much it leads.
 // The trunk is quick and heavy, the neck and the head follow it, looser
@@ -91,13 +94,13 @@ export class Wrackhound {
     Object.assign(this.base, STAND); this.x = this.z = 0; this.yaw = this.face; this.speed = 0; this.turning = 0;
     this.met = this.healed = false; this.gaze = 0; this.voice = 9; this.sick = 0.85; this.line = -1; this.clock = 0; this.count = this.ran = 0; this.force = null; this.last = null;
     this.jig = this.jigV = 0; this.owed = this.skip = 0; this.rage = 0; this.next = 0; this.run = this.gait = this.tense = 0; this.own = 1; this.slide = 0; this.dawdle = 0;
-    this.lanes = []; this.cone = this.rings = null; this.flying.length = 0; this.beads.visible = false; this.errand = null; this.turns = 0;
+    this.lanes = []; this.rows = this.rings = null; this.flying.length = 0; this.beads.visible = false; this.errand = null; this.turns = 0;
     this.hip = this.yaw; this.hipV = 0; this.pace = 0; this.brake = this.rear = this.wind = this.air = 0; this.reared = false; this.blink = 2; this.flicks = 1.5; this.ear = this.popped = 0; this.lid = 1; this.hurtAt = this.criedAt = -9; for (const q of FLOWS) this.flow[q].y = this.flow[q].x = NaN;
     this.dead.reset(); this.life.reset(); this.play('alone', 9e9, {}); this.plant();
     Object.assign(this.model.pose, this.base, { yaw: this.yaw }); this.model.rage = 0; this.model.t = 0; this.model.reset();
   }
-  clearPrints() { this.flying.length = 0; this.beads.visible = false; for (const g of this.model.ghosts) g.on = false; }
-  dispose() { this.clearPrints(); this.dead.dispose(); this.beads.removeFromParent(); this.beads.geometry.dispose(); this.beads.material.dispose(); this.model.dispose(); }
+  clearPrints() { this.flying.length = 0; this.beads.visible = false; this.model.pack.n = 0; for (const g of this.model.ghosts) g.on = false; }
+  dispose() { this.clearPrints(); this.dead.dispose(); this.beads.removeFromParent(); this.beads.geometry.dispose(); this.beads.material.dispose(); for (const g of this.bands || []) g.dispose(); this.model.dispose(); }
   meet(owner, e) { this.owner = owner; this.e = e; }
 
   play(move, secs, keys) { Object.assign(this.from, this.base); this.move = move; this.t = 0; this.secs = secs; this.keys = keys; this.fade = 0.16; }
@@ -166,7 +169,7 @@ export class Wrackhound {
       if (this.t > this.secs) this.play('stand', 9e9, {});
       if (this.move === 'stand' || this.move === 'wake') this.stalk(dt, toward);
     }
-    this.own += (this.lanes.length || this.move === 'pack' ? -this.own : min(1 - this.own, dt * 4)) * 1; this.own = clamp(this.own, 0, 1);
+    this.own += (this.lanes.length || this.rows || this.move === 'pack' ? -this.own : min(1 - this.own, dt * 4)) * 1; this.own = clamp(this.own, 0, 1);
     this.turning += (wrap(this.yaw - yaw0) / max(dt, 1e-4) - this.turning) * (1 - Math.exp(-10 * dt));
     this.sick += ((e.angry ? 1 : this.met ? 0.8 : 0.85) - this.sick) * (1 - Math.exp(-3 * dt)); this.rage += ((e.angry ? 1 : 0) - this.rage) * (1 - Math.exp(-1.6 * dt));
     if (!this.paced) this.pace *= Math.exp(-8 * dt);
@@ -192,15 +195,15 @@ export class Wrackhound {
     if (this.move !== 'stand' || (abs(off) > 1.2 && this.far < 0.6)) { this.turnTo(toward, 3, dt); return; }
     this.turnTo(way, 2.2, dt, TURN * 0.8); if (!this.amble(STROLL * (this.e.angry ? 1.35 : 1), dt)) { this.turnTo(home, 4, dt); this.turns = -this.turns; }
   }
-  // which attack, by where you are (elites.js asks, then calls begin): every third it runs until it slips; close in front it bites, close anywhere else it
+  // which attack, by where you are (elites.js asks, then calls begin): every third it runs until it slips; close in front its pack runs abreast, close anywhere else it
   // shakes, but neither twice running; far off, one run
   pick() {
     if (this.force) { const f = this.force; this.force = null; this.count++; this.many = f === 'forerun' ? this.toSlip() : 0; return (this.last = f); }
     const S = this.e.def.skills, n = this.count++, a = abs(wrap(this.toward - this.yaw));
     if (n % 3 === 2) { this.many = this.toSlip(); return (this.last = 'forerun'); }
     if (this.far > 0.55) { this.many = this.e.angry ? this.toSlip() : 1; return (this.last = 'forerun'); }
-    const near = this.far < S.bites.reach + APEX + 0.05, want = near && a < 1.1 ? 'bites' : 'shake';
-    if (want === this.last) { const other = want === 'bites' ? 'shake' : near ? 'bites' : 'forerun'; if (other === 'forerun') this.many = this.e.angry ? this.toSlip() : 1; return (this.last = other); }
+    const near = this.far < S.abreast.near, want = near && a < 1.1 ? 'abreast' : 'shake';
+    if (want === this.last) { const other = want === 'abreast' ? 'shake' : near ? 'abreast' : 'forerun'; if (other === 'forerun') this.many = this.e.angry ? this.toSlip() : 1; return (this.last = other); }
     return (this.last = want);
   }
   // how many runs till the one that slips. Angry, it is always the whole pack
@@ -213,7 +216,7 @@ export class Wrackhound {
     this.slipping = false; e.cool = e.angry ? S.forerun.angrySlip : S.forerun.slip;   // the opening: down on the wet salt
     this.play('slip', e.cool, slipKeys(e.cool)); this.fade = 0.08; this.brake *= 0.4; sfx.wrackSkid(); juice.feel('impact'); this.slideAt = S.forerun.slide / 0.3; this.slideYaw = this.yaw;
   }
-  cancel() { this.clearPrints(); this.lanes.length = 0; this.cone = this.rings = null; this.slipping = false; this.run = 0; this.plant(); this.play('stand', 9e9, {}); }   // you left its ground (its Warnings are gone with e.tele)
+  cancel() { this.clearPrints(); this.lanes.length = 0; this.rows = this.rings = null; this.slipping = false; this.run = 0; this.plant(); this.play('stand', 9e9, {}); }   // you left its ground (its Warnings are gone with e.tele)
 
   // ---- alone: it goes from one of its dead to the next, picks it up, turns, stands it down again, very gently, and noses it straight
   alone(dt) {
@@ -343,46 +346,96 @@ export class Wrackhound {
   // a reflection that has got to its end sinks away
   fade3(dt) { if (this.move === 'pack') return; for (const g of this.model.ghosts) if (g.on && g.fade) { g.k = max(0, g.k - dt * 5); if (g.k <= 0) g.on = false; } }
 
-  // Bonebreak: three quick bites, each turned to where you are, but no faster than turn=; the last reaches further
-  bitesStart(S) {
-    const all = this.e.angry ? S.angryBites : S.bites, end = this.round === all - 1, w = (this.e.angry ? S.angryWindup : S.windup) * (this.round ? S.again : 1), h = w + S.strike, long = h + S.settle * (end ? 1 : 0.35), far = end ? 1 : 0.6;
-    this.when = { w, h }; this.big = end ? S.last : 1; if (!this.round || end) sfx.wrackGrowl();
-    // back on its haunches and coiled, its head drawn up and to one side; then all of it goes forward behind its jaws, past you to the other side, and rocks back. Each comes
-    // out of the end of the last, from the other side. For the last it rears up, and tears at what it has
-    const q = this.round % 2 ? 1 : -1, up = w * 0.72, held = w - 0.03;
-    this.play('bites', long, { look: [[0, 1], [w * S.lock, 0.8], [w, 0]],
-      neck: [[0, -0.05], [w * 0.25, -0.10], [up, 0.36 * far + 0.12, 'out'], [held, 0.42 * far + 0.12], [h, -0.26, 'in'], [h + 0.10, 0], [long, 0]], hp: [[0, -0.05], [up, 0.42, 'out'], [held, 0.48], [h, -0.34, 'in'], [h + 0.10, 0.08], [long, 0]],
-      nyaw: [[0, -0.12 * q], [up, 0.32 * q], [held, 0.36 * q], [h, 0, 'in'], ...(end ? [[h + 0.06, -0.3 * q], [h + 0.13, 0.26 * q], [h + 0.20, -0.18 * q]] : [[h + 0.07, -0.26 * q]]), [long, end ? 0 : -0.14 * q]], htilt: [[0, 0], [up, 0.24 * q], [h, -0.28 * q], ...(end ? [[h + 0.10, 0.3 * q], [h + 0.18, -0.2 * q]] : []), [long, 0]],
-      bend: [[0, -0.1 * q], [up, 0.26 * q], [h, -0.06 * q, 'in'], [h + 0.08, -0.18 * q], [long, 0]], arch: [[0, 0.1], [up, 0.42], [held, 0.46], [h, -0.42, 'out'], [h + 0.12, 0.15], [long, 0]],
-      ahead: [[0, 0], [up, -0.045 - 0.03 * far, 'out'], [held, -0.05 - 0.035 * far], [h, 0.075 + 0.03 * far, 'out'], [h + 0.10, 0.045], [long, 0]], y: [[0, 0], [up, end ? 0.012 : -0.026], [held, end ? 0.016 : -0.03], [h, -0.012, 'in'], [long, 0]], pitch: [[0, 0], [up, end ? 0.30 : 0.10], [held, end ? 0.34 : 0.12], [h, -0.13, 'in'], [h + 0.10, -0.02], [long, 0]],
-      jaw: [[0, 0.15], [w * 0.25, 0.1], [up, 0.8, 'out'], [h - 0.015, 1], [h + 0.02, 0, 'in'], [h + 0.2, 0.04], [long, 0.2]], squash: [[0, 0], [w, 0.24], [h, -0.24, 'out'], [h + 0.12, 0.14], [long, 0]], snarl: [[0, 0.5], [w * 0.4, 1], [h + 0.1, 1], [long, 0.6]],
-      ears: [[0, 0.7], [w, 1]], mane: [[0, 0.8], [w, 1], [long, 0.8]], eye: [[0, 1.2], [w, 1.4], [h, 0.25], [h + 0.15, 1.1]], tl: [[0, 0.3], [up, 0.05], [h, 0.9, 'out'], [long, 0.3]] });
-  }
-  bites(S) {
-    const { w, h } = this.when, t = this.t, R = S.reach * this.big, dir = _dir;
-    if (t < w * S.lock) this.turnTo(this.toward, 12, this.dt, S.turn * (this.round ? 1 : 2));   // (it whips round for the first)
-    dir.set(sin(this.yaw), 0, cos(this.yaw)); const f = this.front(APEX), ax = f.x, az = f.z;
-    if (t < h - 1e-7) {
-      this.cone ||= this.warn('cone', ax, az, this.wedgeGeo(S.half), this.tele('wedge', S.half), _a.set(R, 1, R), _c.set(R * Math.tan(S.half), R * Math.tan(S.half), R), this.yaw);
-      this.place(this.cone, ax, az, this.yaw); this.fill(this.cone, t / h);
+  // Abreast: rows of its reflection run its ground from end to end, from its side of you to yours, each with one hound missing. Lengths in beats: the first row
+  // comes up `warn=` in, each `every=` after the last, and `from=` after it comes up its noses are at the line you stood on
+  abreastStart(S) {
+    const { Q, first } = onBeat(this.owner), angry = this.e.angry, go = first(S.warn * Q), every = (angry ? S.angryEvery : S.every) * Q, from = S.from * Q, n = angry ? S.angryRows : S.rows, L = this.jungle.land;
+    const yaw = this.toward, dx = sin(yaw), dz = cos(yaw), T = this.track = { x: this.px, z: this.pz, dx, dz, yaw, from: -S.speed * from, to: 0, lanes: [] };
+    // its lanes, side by side, you in the middle one; each as long as the level ground is there
+    const level = (o, s) => { for (const w of [-0.5, -0.25, 0, 0.25, 0.5]) { const a = o + w * S.lane, y = L.at(this.home.x + T.x + dx * s + dz * a, this.home.z + T.z + dz * s - dx * a) - this.home.y; if (y > 0.035 || y < -0.06) return false; } return true; };   // (not up the rocks at its edge)
+    for (let i = 0; i < LANES; i++) {
+      const o = (i - (LANES - 1) / 2) * S.lane, one = { o, a: 0, b: 0 }; let a = null;
+      for (let s = T.from; s < 1.6; s += 0.05) { if (level(o, s)) { a ??= s; if (s - a > one.b - one.a) { one.a = a; one.b = s; } } else a = null; }
+      T.lanes.push(one); T.to = max(T.to, one.b);
     }
-    if (this.now(h - 0.09)) sfx.wrackBite(0.09);
-    if (this.big > 1 && t < h) this.rear = smooth(w * 0.3, w * 0.8, t) * smooth(h, h - S.strike, t);
-    else if (this.now(h - S.strike)) for (const f of this.feet) if (f.i < 2) this.step(f, S.strike + 0.02 * f.i, 0.035, 0.07);   // (it goes for you off its forefeet)
-    if (this.now(h)) {
-      this.drop(this.cone); this.cone = null; const apex = this.spot(ax, az), O = this.owner; juice.feel('impact-big'); this.bounce(3);
-      if (coneHits(apex, dir, R, S.half, this.P, this.jelly)) this.struck(S.dmg, apex, S.knock);
-      const tip = this.spot(ax + dir.x * R * 0.7, az + dir.z * R * 0.7); O.fx.impact(tip.setY(tip.y + 0.05), this.color, 0.045, 16); this.splash(ax + dir.x * R * 0.6, az + dir.z * R * 0.6, 6, 0.45);
-      for (let i = -2; i <= 2; i++) { const a = this.yaw + i * S.half * 0.45; this.streak(this.spot(ax + sin(a) * R * 0.4, az + cos(a) * R * 0.4, _c, 0.04), sin(a) * 1.3, cos(a) * 1.3, 0.016); }
-      this.quake(ax + dir.x * R * 0.6, az + dir.z * R * 0.6, 1.1);
-      this.stepped = 0;
-    }
-    if (t > h && this.stepped < S.step) { const d = min(S.step - this.stepped, S.step / 0.16 * this.dt); this.stepped += d; if (this.far > 0.22) { this.pace = d / this.dt; this.amble(this.pace, this.dt, ROAM + 0.2); } }   // each bite carries it a step at you
-    if (t < this.secs) return false;
-    if (++this.round < (this.e.angry ? S.angryBites : S.bites)) { this.bitesStart(S); return false; }
-    return true;
+    // the gap walks a lane a row (angry: it skips one), two lanes out and back through you to the other side, where there is ground to stand on
+    const mid = (LANES - 1) / 2, open = (k) => { const l = T.lanes[mid + k]; return l.a < -0.08 && l.b > 0.08; }, step = angry ? S.angryStep : S.step; let k = 0, way = this.turns < 0 ? -1 : 1;
+    if (!open(way * step) || (!open(way * 2) && open(-way * 2))) way = -way;
+    this.rows = Array.from({ length: n }, (_, i) => {
+      if (i) { if (abs(k + way * step) > 2 || !open(k + way * step)) way = -way; if (open(k + way * step)) k += way * step; }
+      return { go: go + i * every, cross: go + i * every + from, gap: mid + k, nose: T.from };
+    });
+    const end = this.rows[n - 1].cross + S.settle * Q; this.Q = Q; this.when = { go, end };
+    // its body: it sinks, coils and shuts its mouth, rears, and comes down on the beat with its head thrown up as the first row comes out of the floor; for each row after,
+    // it dips and barks them on; then it lets go of it, shakes its head, and is itself again
+    const K = { look: [[0, 1], [go - 0.1, 0.3], [go + Q, 0.6], [end, 1]], y: [[0, 0], [go * 0.55, -0.055]], pitch: [[0, 0], [go * 0.5, -0.1]], ahead: [[0, 0], [go * 0.55, -0.05]], arch: [[0, 0.1], [go * 0.55, 0.5]], neck: [[0, 0], [go * 0.5, -0.42]], hp: [[0, 0], [go * 0.5, -0.3]],
+      jaw: [[0, 0.2], [go * 0.4, 0.03]], squash: [[0, 0], [go * 0.55, 0.25]], bend: [[0, 0]], nyaw: [[0, 0]], tl: [[0, 0.3], [go * 0.5, 0]], snarl: [[0, 0.5], [go * 0.5, 1], [end - Q, 0.9], [end, 0.4]], mane: [[0, 0.7], [go, 1], [end - Q, 1], [end, 0.6]], ears: [[0, 0.4], [go * 0.4, 1], [end - Q, 0.9], [end, 0.4]], eye: [[0, 1.2], [go * 0.6, 0.35], [go, 1.4], [end, 1.1]] };
+    this.rows.forEach(({ go: t }, i) => {
+      const k = i ? 0.6 : 1, q = i % 2 ? 1 : -1, up = min(0.2, Q * 0.4), on = (c, ...v) => K[c].push(...v.map(([a, x, how]) => [t + a, x, how]));
+      on('y', [-up, i ? -0.04 : 0.02], [0, -0.02 * k, 'in'], [0.16, 0.016 * k, 'out'], [Q * 0.9, 0]); on('pitch', [-up, i ? -0.05 : 0.34], [0, -0.12 * k, 'in'], [0.14, 0.16 * k, 'out'], [Q * 0.9, 0.02]); on('ahead', [-up, -0.04 * k], [0, 0.05 * k, 'in'], [Q * 0.9, 0]); on('arch', [-up, 0.4 * k], [0, -0.35 * k, 'out'], [Q * 0.9, 0]);
+      on('neck', [-up, i ? -0.2 : 0.2], [0, 0.1], [0.12, 0.62 * k, 'out'], [Q * 0.8, i ? 0 : 0.5], [Q * 1.2, 0]); on('hp', [-up, -0.2], [0.12, 0.7 * k, 'out'], [Q * 0.8, i ? 0.05 : 0.6], [Q * 1.2, 0]); on('jaw', [-up, 0.05], [0.06, 1, 'out'], [i ? 0.2 : Q * 0.8, i ? 0.7 : 0.8], [Q, 0.15]);
+      on('squash', [-up, i ? 0.2 : -0.2], [0, 0.3 * k, 'in'], [0.16, -0.14 * k, 'out'], [Q * 0.9, 0]); on('bend', [-up, 0.12 * q], [0.1, -0.1 * q, 'out'], [Q, 0]); on('nyaw', [-up, 0.2 * q], [0.12, -0.12 * q, 'out'], [Q, 0]); on('tl', [0.1, 1.1, 'out'], [Q, 0.4]);
+    });
+    K.htilt = [[end - Q * 1.6, 0], [end - Q * 1.35, 0.3], [end - Q * 1.05, -0.28], [end - Q * 0.75, 0.18], [end - Q * 0.4, 0]]; K.shake = [[end - Q * 1.6, 0], [end - Q * 1.2, 0.35], [end - Q * 0.5, 0]];
+    this.play('abreast', end, K); sfx.wrackGrowl();
   }
-  wedgeGeo(half) { return (this.geos ||= {})[half] ||= new THREE.RingGeometry(0, 1, 20, 9, -half, 2 * half).rotateX(-PI / 2).rotateY(-PI / 2); }   // (ringed, so it lies on the bumps)
+  abreast(S) {
+    const t = this.t, R = this.rows, T = this.track, P = this.P, M = this.model.pack, { go } = this.when, body = this.jelly, long = T.to - T.from, mine = (this.px - T.x) * T.dx + (this.pz - T.z) * T.dz;
+    if (t < go) this.turnTo(T.yaw, 8, this.dt, 5);
+    this.rear = smooth(go * 0.55, go - 0.12, t) * smooth(go, go - 0.09, t);
+    if (this.now(go - 0.02)) { sfx.wrackLoose(); this.quake(this.x, this.z, 1.6); juice.feel('impact-big'); }
+    if (this.now(go)) this.say('angry');
+    const beat = (t - go) / this.Q; M.n = 0; M.x = T.x; M.z = T.z; M.yaw = T.yaw; M.beat = beat;
+    let ahead = null;                                                  // (the row in front of this one)
+    R.forEach((r, i) => {
+      if (r.done || (i && t < r.go)) return;
+      const was = r.nose, on = t >= r.go; r.nose = on ? S.speed * (t - r.cross) - body.radius : T.from;
+      if (!r.warn) {
+        const at = this.spot(T.x, T.z, _w, 0.003), g = this.band(i % 4, 0), O = this.owner; r.warn = this.warn('lane', T.x, T.z, g, this.tele('strip'), _a.set(S.lane, 1, long), _c.set(S.lane, S.height, long), T.yaw);
+        r.safe = O.mark(this.e, this.band(i % 4, 1), this.white ||= safeSpot('strip'), at, _a.set(S.lane, 1, long), T.yaw);
+        if (i) { sfx.wrackGhost(S.from * this.Q); this.quake(this.x, this.z, 0.9); }
+      }
+      const to = ahead ? ahead.nose - S.depth : T.to, back = r.nose - S.depth; this.lay(r, on ? back : T.from, to, long, S); this.fill(r.warn, on ? (r.nose - T.from) / long : 0);
+      // its hounds: up out of the floor where their lane begins, gone into it where it ends, or once they are past you, so they don't stand in your view
+      for (let k = 0; on && k < LANES; k++) {
+        const l = T.lanes[k], s = r.nose - S.depth / 2; if (k === r.gap || l.b - l.a < 0.1) continue;
+        const show = smooth(l.a - 0.02, l.a + 0.16, s) * smooth(l.b + 0.06, l.b - 0.06, s) * smooth(mine + 0.22, mine - 0.06, back), x = T.x + T.dx * s + T.dz * l.o, z = T.z + T.dz * s - T.dx * l.o; if (show < 0.02) continue;
+        M.put(x, z, show);
+        if (this.near && s > l.a && s < l.b && abs(l.o) < 0.5) { if (Math.floor(beat * 2) !== Math.floor((t - this.dt - go) / this.Q * 2)) this.splash(x, z, 3, 0.75); if (Math.random() < 9 * this.dt) this.streak(this.spot(x, z, _c, 0.1 + 0.4 * Math.random()), -T.dx * 0.4, -T.dz * 0.4, 0.013); }
+      }
+      if (this.now(r.cross - 0.09)) sfx.wrackBite(0.09);
+      if (this.now(r.cross)) { juice.feel('impact'); this.quake(T.x, T.z, 0.8); }
+      // what it sweeps: every lane but the gap, from where its noses were to where they are, as deep as they are long
+      if (on && !r.caught) for (let k = 0; k < LANES; k++) {
+        const l = T.lanes[k], a = max(l.a, was - S.depth), b = min(l.b, r.nose); if (k === r.gap || b <= a) continue;
+        _dir.set(T.dx, 0, T.dz); if (!laneHits(this.spot(T.x + T.dx * a + T.dz * l.o, T.z + T.dz * a - T.dx * l.o, _b), _dir, b - a, S.width, S.height, P, body)) continue;
+        r.caught = true; this.struck(S.dmg, _c.set(P.x - T.dx * 0.1, P.y, P.z - T.dz * 0.1), S.knock); juice.feel('impact-big'); break;
+      }
+      if (back > T.to || back > mine + 0.55) { r.done = true; this.drop(r.warn); this.drop([r.safe]); }
+      ahead = r;
+    });
+    if (t < this.when.end || R.some((r) => !r.done)) return false;
+    this.rows = null; return true;
+  }
+  // a row's mark: a strip down every lane that will be run (white: the one that won't), from its hounds to the tails of the row before. One shape, one draw
+  band(i, white) {
+    return (this.bands ||= [])[i * 2 + white] ||= (() => {
+      const n = white ? 1 : LANES, P = new Float32Array(n * (LONGWAYS + 1) * 6), N = P.map((_, q) => (q % 3 === 1 ? 1 : 0)), U = new Float32Array(n * (LONGWAYS + 1) * 4), ix = [], G = new THREE.BufferGeometry();
+      for (let k = 0; k < n; k++) for (let j = 0; j <= LONGWAYS; j++) { const q = (k * (LONGWAYS + 1) + j) * 2; U[q * 2 + 2] = 1; if (j < LONGWAYS) ix.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); }
+      G.setAttribute('position', new THREE.BufferAttribute(P, 3).setUsage(THREE.DynamicDrawUsage)); G.setAttribute('normal', new THREE.BufferAttribute(N, 3)); G.setAttribute('uv', new THREE.BufferAttribute(U, 2).setUsage(THREE.DynamicDrawUsage)); G.setIndex(ix); G.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 3); return G;
+    })();
+  }
+  lay(r, from, to, long, S) {
+    const T = this.track, i = this.rows.indexOf(r) % 4;
+    for (let white = 0; white < 2; white++) {
+      const { position: p, uv } = this.band(i, white).attributes;
+      for (let k = 0; k < (white ? 1 : LANES); k++) {
+        const l = T.lanes[white ? r.gap : k], a = max(l.a, from), b = min(l.b, to), none = b <= a || (!white && k === r.gap), w = none ? 0 : 0.47;
+        for (let j = 0; j <= LONGWAYS; j++) { const s = none ? 0 : mix(a, b, j / LONGWAYS), q = (k * (LONGWAYS + 1) + j) * 2, y = 1 - (s - T.from) / long; for (let e = 0; e < 2; e++) { p.setXYZ(q + e, l.o / S.lane + (e ? w : -w), 0, s / long); uv.setY(q + e, y); } }
+      }
+      p.needsUpdate = uv.needsUpdate = true;
+    }
+  }
 
   // Shake: it plants its feet and shakes from its head to its hips, and the salt flies: a ring of beads far out, then one close in, then (angry) the far one again
   shakeStart(S) {
@@ -433,7 +486,7 @@ export class Wrackhound {
 
   // ---- beaten: it isn't broken, it's well
   beaten() {
-    this.clearPrints(); this.healed = true; this.lanes.length = 0; this.cone = this.rings = null; this.slipping = false; this.tense = 0; if (this.run > 0.5) this.plant(); this.run = 0; this.thawed = 0;
+    this.clearPrints(); this.healed = true; this.lanes.length = 0; this.rows = this.rings = null; this.slipping = false; this.tense = 0; if (this.run > 0.5) this.plant(); this.run = 0; this.thawed = 0;
     this.play('heal', HEAL.secs, HEAL.keys); this.show = HEAL.secs;   // (s its fight view stays, to see it get well)
   }
   // for the rest of the run (elites.js decor): it lives on its high ground (wrackhound-life.js)

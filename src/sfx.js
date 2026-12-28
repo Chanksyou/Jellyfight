@@ -4053,7 +4053,7 @@ export const sfx = {
     if (!ready() || !gap('shellClack', 70)) return; if (sample('shell-clack')) return; const j = jitter(0.1);
     tone('triangle', 1080 * j, 1040 * j, 0.07, 0.05); tone('sine', 1780 * j, 1740 * j, 0.09, 0.03); noise(3400 * j, 3, 0.015, 0.05, 'bandpass'); tone('triangle', 1420 * j, 1390 * j, 0.05, 0.022, 0.06);
   },
-  // she squeezes and springs: her skin opening like a wet sail over a jet of air
+  // she swells up and lifts an arm for skipping rope: her skin opening like a wet sail over a jet of air
   shellCloak() {
     if (!ready() || !gap('shellCloak', 200)) return; const j = jitter(0.05), before = taken;
     if (sample('shell-cloak', { urgent: true })) return;
@@ -4063,7 +4063,7 @@ export const sfx = {
       tone('sine', 120 * j, 240 * j, 0.25, 0.1, 0.06);
     });
   },
-  // her whole body down from 35 cm, the biggest hit she has: weight, a wide wet slap, the salt breaking up, her arms coming down after
+  // a whole arm flat down on the salt, the biggest hit she has: weight, a wide wet slap, the salt breaking up, the rest of it coming down after
   shellDrop() {
     if (!ready() || !gap('shellDrop', 200)) return; const j = jitter(0.05), before = taken;
     if (sample('shell-drop', { urgent: true })) return;
@@ -4321,7 +4321,7 @@ export const sfx = {
       tone('sine', 210 * j, 80, 0.09, 0.12, ahead); noise(1900 * j, 1.6, 0.09, 0.09, 'bandpass', ahead + 0.02, 900 * j);
     });
   },
-  // the wind-up before the bites: a growl swelling through its teeth (about 1 s)
+  // the wind-up before its pack runs abreast: a growl swelling through its teeth (about 1 s)
   wrackGrowl() {
     if (!ready() || !gap('wrackGrowl', 250)) return; const j = jitter(0.05), before = taken;
     if (sample('wrack-growl', { urgent: true })) return;
@@ -4419,7 +4419,7 @@ export const sfx = {
     if (sample('salt-cock', { urgent: true })) return;
     under(before, () => [[0, 1900, 0.1], [0.055, 2400, 0.13], [0.12, 1500, 0.26]].forEach(([at, f, v]) => { noise(f * 1.8 * j, 2, 0.02, v, 'bandpass', at); tone('triangle', f * j, f * 0.7 * j, 0.03, v * 0.6, at); }));
   },
-  // a jab, the fastest punch there is: it snaps out and lands `hit` s from now, its small thud straight after
+  // a knock on the salt (its Answer), the fastest punch there is: it snaps out and lands `hit` s from now, its small thud straight after
   saltJab(hit = 0.05) {
     if (!ready() || !gap('saltJab', 60)) return; const j = jitter(0.07), before = taken, h = Math.max(0, hit);
     if (sample('salt-jab', { urgent: true, peakAt: now() + h })) return;
@@ -4513,7 +4513,7 @@ export const sfx = {
       [4, 6, 8, 12].forEach((m, i) => { tone('sine', f * m, f * m * 0.999, 1.5 - i * 0.15, 0.06 - i * 0.01, 0.05 + i * 0.25); tone('triangle', f * m * 2.01, f * m * 2, 0.35, 0.012, 0.05 + i * 0.25); });
     });
   },
-  // healed, at work: one small warm tap of a mason's chisel
+  // one small warm tap of a mason's chisel: each of its knocks, and healed, at work
   saltTap() {
     if (!ready() || !gap('saltTap', 70)) return; if (sample('salt-tap')) return; const j = jitter(0.12);
     tone('triangle', 1050 * j, 860 * j, 0.07, 0.08); tone('sine', 1720 * j, 1700 * j, 0.09, 0.024); noise(2400 * j, 2, 0.018, 0.05, 'bandpass'); noise(4200 * j, 1.5, 0.05, 0.008, 'bandpass', 0.02);
