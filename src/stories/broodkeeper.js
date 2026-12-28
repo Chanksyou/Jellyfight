@@ -10,7 +10,7 @@ import { PLAYER } from '../events.js';
 import { EVERY_ATTACK, G, V, brood, broodSpot, checkAttack, fresh, holdJelly, ok, record, shownWarnings, startBrood, step, story, tp } from './kit.js';
 
 const SK = () => CONTENT.elites.broodkeeper.skills, { sin, cos, hypot, abs, max, min, PI, atan2 } = Math, wrap = (a) => atan2(sin(a), cos(a));
-const hits = (log) => log.filter((d) => d.source === 'broodkeeper' && d.targetId === PLAYER).map((d) => d.amount);
+const hits = (log) => log.filter((d) => d.source === 'broodkeeper' && d.targetId === PLAYER && !d.touch).map((d) => d.amount);
 const say = (o) => JSON.parse(JSON.stringify(o, (_, v) => (typeof v === 'number' ? +v.toFixed(3) : v)));
 const bkStory = (name, about, play, more = {}) => story('coast/broodkeeper-' + name, { about, coast: true, setup() { fresh({ bubbles: false, lash: false }); }, play, ...more });
 // put the held jelly at (x, z) from the middle of his ground, `up` m over it

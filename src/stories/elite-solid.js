@@ -1,6 +1,6 @@
 // Stories: the new world's Elites are something you bump into (src/elite-solid.js; what is solid of each: `solid` in its model). Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 import { PLAYER, bus } from '../events.js';
-import { G, fresh, noChests, ok, record, step, story, stub, tp } from './kit.js';
+import { G, fresh, give, noChests, ok, record, step, story, stub, tp } from './kit.js';
 
 const { sin, cos, hypot, atan2, max, min, PI } = Math, r3 = (v) => +v.toFixed(3);
 const land = () => G().APT.jungle.land, middle = (e) => { const { chest: c, backAt: b = c } = e.brain.model; return { x: c.x * 0.6 + b.x * 0.4, y: b.y, z: c.z * 0.6 + b.z * 0.4 }; };
@@ -90,4 +90,13 @@ story('jungle/an-elites-touch-and-its-attack-are-one-blow', { about: "An Elite's
   const { run } = G(), out = {}, touch = { targetId: PLAYER, amount: 2, source: 'veilcrane', body: true, touch: true, exact: true }, strike = { targetId: PLAYER, amount: 6 / run.stage.power, source: 'veilcrane' };
   for (const [name, a, b] of [['touch, strike', touch, strike], ['strike, touch', strike, touch], ['touch, another', touch, { ...strike, source: 'lampback' }], ['strike, strike', strike, strike]]) { step(120); run.S.dodge = 0; run.iFrames = 0; run.health = 100; run.touchAt.clear(); bus.emit('damage_taken', a); step(4); bus.emit('damage_taken', b); out[name] = r3(100 - run.health); }
   return ok(out['touch, strike'] === 6 && out['strike, touch'] === 6 && out['touch, another'] === 2 && out['strike, strike'] === 6, out);
+} });
+
+story('jungle/a-stomp-on-an-elite-is-no-touch', { about: 'With the Pogo Stick you spring off a corrupted Elite again and again and its body never burns you; come down on it without one and it does.', jungle: true, setup() {}, play() {
+  const out = {}; for (const pogo of [true, false]) {
+    fresh({ hurt: true, bubbles: false, lash: false }); if (pogo) give('pogoStick'); const { run, player } = G(), P = player.position, e = run.elites.list.find((q) => q.kind === 'lampback'), hurt = record('player_hurt'), log = record('damage_taken'); run.S.dodge = 0; put(e, 0, 0.4); step(60, () => { e.cool = 1e9; });
+    const m = middle(e); hurt.length = 0; tp(m.x, m.y + 0.2, m.z, 0); P.y = m.y + 0.25; player.grounded = false; player.velocity.set(0, 0, 0); player.peakY = P.y;
+    step(150, () => { e.cool = 1e9; run.health = 1e6; e.hp = e.maxHp; const o = middle(e); if (pogo) { P.x = o.x; P.z = o.z; } return !pogo && player.grounded; }); out[pogo ? 'pogo' : 'bare'] = { stomps: log.filter((d) => d.source === 'stomp').length, burns: hurt.filter((h) => h.touch).length };
+  }
+  return ok(out.pogo.stomps >= 2 && !out.pogo.burns && !out.bare.stomps && out.bare.burns >= 1, out);
 } });

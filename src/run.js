@@ -1986,7 +1986,7 @@ export class Run {
       bus.emit('status_applied', { targetId: best.id, status: 'stun', duration: T.stun });
       bus.emit('status_applied', { targetId: best.id, status: 'squash', duration: LOOK.num('stomp-squash-time', 0.3) });
       this.iFrames = Math.max(this.iFrames, T.safe);
-    }
+    } else if (best.proxy.def?.touch) this.touchAt.set(best.proxy.kind, this.t + this.cfg.touchGap);   // (springing off a corrupted Elite is not touching it)
     // feel: sparks off its back, droplets off the bell, STOMP and the chain over the jelly, a boing a step higher each time
     this.fx.impact(at, this.friendly, LOOK.num('stomp-spark', 0.02) * (1 + 0.1 * (n - 1)), 8 + n);
     this.fx.burst(_drop.copy(at), [LOOK.color('jump-splash', '#cfefff'), '#ffffff'], 6, this.cfg.radius * 0.1, 0.3, this.enemies.floorBelow(at, best.pos.y));

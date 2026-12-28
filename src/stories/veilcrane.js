@@ -9,7 +9,7 @@ import { BEAT } from '../jungle-elder.js';
 import { EVERY_ATTACK, G, checkAttack, crane, craneSpot, fresh, ok, record, shownWarnings, startCrane, step, story, tp, volumePairs, noChests } from './kit.js';
 
 const SK = () => CONTENT.elites.veilcrane.skills;
-const hits = (log) => log.filter((d) => d.source === 'veilcrane' && d.targetId === PLAYER);
+const hits = (log) => log.filter((d) => d.source === 'veilcrane' && d.targetId === PLAYER && !d.touch);
 const say = (o) => JSON.parse(JSON.stringify(o, (_, v) => (typeof v === 'number' ? +v.toFixed(3) : v)));
 const crStory = (name, about, play, more = {}) => story('veilcrane/' + name, { about, jungle: true, setup() { fresh({ bubbles: false, lash: false }); }, play, ...more });
 // put the held jelly `d` m from the crane's feet, in the direction it's in now (or at `way`)

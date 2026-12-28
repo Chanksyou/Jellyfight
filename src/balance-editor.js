@@ -24,7 +24,7 @@ const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const HINTS = {
   hp: 'its Health', r: 'body radius (m)', dmg: 'Health taken per hit', xp: 'XP it drops',
   contact: 'damage when it bumps into you', stack: 'how many copies you can own (1–5)',
-  aggro: 'how close (m) you get before it wakes', angry: 'the Health fraction under which it turns angry',
+  aggro: 'how close (m) you get before it wakes', touch: 'the Health touching its body costs, once a second', angry: 'the Health fraction under which it turns angry',
   recover: 'rest between attacks runs down this many × as fast', tempo: 'each attack plays this many × as fast',
   base: 'XP for the first level-up', growth: 'each level-up needs this many × the XP of the last, up to the steady level',
   'steady-from': 'from this level on, the step replaces the growth', step: 'XP more each level costs than the last, from the steady level on',
