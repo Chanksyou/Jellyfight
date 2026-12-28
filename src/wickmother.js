@@ -8,11 +8,13 @@
 //   wick    she comes at you, brushes past and curls round, her tail drawing a line of gas over where you stood. Then she
 //           licks a flame, it runs down her back from egg to egg into her tail, and the whole line goes up from there
 //   breath  close in front: her throat fills with gas, and she breathes it out alight, a cone. She turns slowly: go round her
-//   toss    further off: her tail curls over her back, scoops up an egg's flame and flings it where you are
+//   squares further off: gas comes up through all her ground in squares, two colours like a chequered board, and she beats time
+//           on it with her tail. Every beat of it one colour goes up, far over any jump: be on the other. They take turns, but
+//           for once, when the same squares go up twice running. The same tune every time
 //   vigil   every third: she runs a ring right round you. When it closes, all the gas inside it goes up at once: be out of
 //           it before then. It takes everything her flames have: they gutter, and she lies spent for spent= s. Hit her then
 // Under angry= of her Health two eggs hatch into Wisps and drift off (the bog's own, harmless), and the rest burn high:
-// she walks faster and further, tosses two, and gets her breath back in angrySpent= s.
+// she walks faster and further, the double in her squares comes sooner, and she gets her breath back in angrySpent= s.
 // Beaten, she heals, and lives on her high ground for the rest of the run (wickmother-life.js).
 //
 // Every move is a set of `keys` (channel: [[time, value, ease], …], times in s) read over STAND, blended in from
@@ -21,6 +23,7 @@
 import * as THREE from 'three';
 import { WickmotherModel, REST, STANCE, EGGS, smooth } from './wickmother-model.js';
 import { TeleMaterial, hostile, blastHits, coneHits } from './vfx.js';
+import { onBeat } from './on-beat.js';
 import { LOOK } from './look.js';
 import { juice } from './juice.js';
 import { sfx } from './sfx.js';
@@ -31,6 +34,7 @@ const clamp = THREE.MathUtils.clamp, mix = THREE.MathUtils.lerp, wrap = (a) => a
 export const STAND = { ...REST, look: 1, wide: 1 }, CH = Object.keys(STAND);   // look: how much her head follows you; wide: how far out her feet stand
 const ROAM = 0.44, RUN = 0.62, STROLL = 0.1, TURN = 1.5, WAYS = 72, EDGE = 0.08;               // how far from her spot she goes, and running; how fast she walks (m/s) and turns on the spot (rad/s); her ground is measured this many ways round, and she keeps this far inside its edge (m)
 const PIECE = 0.03, MOST = 72;                                          // a line of gas is laid in pieces this long, at most this many
+const TUNE = [0, 2, 4, 5, 6, 7, 9, 10], SIDE = 13, HALF = (SIDE - 1) / 2;                 // squares: the beats a colour goes up on, from the first; the board is this many squares a side, as many as her ground could need
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _w = new THREE.Vector3(), _dir = new THREE.Vector3();
 
 const EASE = { in: (u) => u * u * u, out: (u) => 1 - (1 - u) ** 3, lin: (u) => u, back: (u) => 1 + 2.4 * (u - 1) ** 3 + 1.4 * (u - 1) ** 2 };
@@ -87,7 +91,8 @@ export class Wickmother {
     this.feet = this.model.feet.map((f, i) => Object.assign(f, { i, t: 1, long: 1, x0: 0, z0: 0, x1: 0, z1: 0, high: 0 }));
     this.trail = Array.from({ length: MOST }, () => ({ x: 0, z: 0, mx: 0, mz: 0, nx: 0, nz: 0, at: 9e9 })); this.laid = 0;   // the line she is laying: where, the smoothed line that is drawn (mx, mz) and the way across it (nx, nz), and when each piece of it catches
     this.fires = Array.from({ length: 96 }, () => Object.assign(new THREE.Vector3(), { size: 0, t: 9, secs: 1, seed: 0 })); this.nextFire = 0;   // flames on the ground: born at t 0, each burns for secs
-    this.shots = []; this.camera = null; this.below = 0.03;                   // (low enough to fight in the player's own view; hit at her chest)
+    this.boards = [0, 1].map(board); this.cells = Array.from({ length: SIDE * SIDE }, () => ({ x: 0, z: 0, c: 0, near: false, seed: 0 })); this.laidOut = 0;   // squares: each colour in one mesh, and where each square on level ground is
+    this.camera = null; this.below = 0.03;                   // (low enough to fight in the player's own view; hit at her chest)
     this.life = new Life(this);
     this.reset();
   }
@@ -95,7 +100,7 @@ export class Wickmother {
     Object.assign(this.base, STAND); this.x = this.z = 0; this.yaw = this.face; this.speed = 0; this.turning = 0;
     this.met = this.healed = false; this.gaze = 0; this.voice = 9; this.sick = 0.85; this.line = -1; this.clock = 0; this.hurtAt = -9; this.count = 0; this.last = null; this.force = null;
     this.jig = this.jigV = 0; this.owed = this.skip = 0; this.rage = 0; this.lastPair = 0; this.sway0 = this.sway1 = this.model.phase = 0; this.waveAt = -9; this.gleam = 0;
-    this.gas = this.cone = this.disc = null; this.marks = []; this.held = null; this.laid = 0;
+    this.gas = this.cone = this.disc = null; this.marks = []; this.laid = 0;
     for (const e of this.model.eggs) { e.lit = 1; e.out = 1; e.back = 0; }
     this.clearPrints(); this.life.reset(); this.play('asleep', ASLEEP.secs, ASLEEP.keys); this.t = 1.6;
     for (const k of CH) this.base[k] = ASLEEP.keys[k] ? read(ASLEEP.keys[k], this.t) : STAND[k];
@@ -103,8 +108,8 @@ export class Wickmother {
     for (const f of this.feet) { this.wants(f.i, _a); f.x = _a.x; f.z = _a.z; f.t = f.long = 1; f.up = 0; }
     this.model.update(0);
   }
-  clearPrints() { for (const s of this.shots) this.owner?.fx.free(s.m); this.shots.length = 0; for (const f of this.fires) f.t = 9; this.held = null; }
-  dispose() { this.clearPrints(); this.model.dispose(); this.ribbon?.dispose(); this.wall?.dispose(); }
+  clearPrints() { for (const f of this.fires) f.t = 9; this.laidOut = 0; }
+  dispose() { this.clearPrints(); this.model.dispose(); this.ribbon?.dispose(); this.wall?.dispose(); for (const g of this.boards) g.dispose(); }
   meet(owner, e) { this.owner = owner; this.e = e; }
 
   play(move, secs, keys) { if (move !== 'wick' && move !== 'vigil') this.kindleAt = 0; Object.assign(this.from, this.base); this.move = move; this.t = 0; this.secs = secs; this.keys = keys; this.fade = 0.16; }
@@ -194,14 +199,14 @@ export class Wickmother {
     }
     this.turning += (wrap(this.yaw - yaw0) / max(dt, 1e-4) - this.turning) * (1 - exp(-10 * dt));
     this.sick += ((e.angry ? 0.95 : this.met ? 0.75 : 0.85) - this.sick) * (1 - exp(-3 * dt));
-    this.fly(dt); this.walk(dt, this.move !== 'spent' || this.t < 0.4); this.draw(dt, toward);
+    this.walk(dt, this.move !== 'spent' || this.t < 0.4); this.draw(dt, toward);
   }
   // which attack, by where you are (elites.js asks, then calls begin): every third the ring; close in front a breath;
-  // far off a toss; else a line, and never the breath or the toss twice running
+  // far off her squares; else a line, and never the breath or the squares twice running
   pick() {
     if (this.force) { const f = this.force; this.force = null; this.count++; return (this.last = f); }
     const S = this.e.def.skills, n = this.count++, a = abs(wrap(atan2(this.px - this.x, this.pz - this.z) - this.yaw));
-    const p = n % 3 === 2 ? 'vigil' : this.far < S.breath.reach && a < 0.9 && this.last !== 'breath' ? 'breath' : this.far > 0.5 && this.last !== 'toss' ? 'toss' : 'wick';
+    const p = n % 3 === 2 ? 'vigil' : this.far < S.breath.reach && a < 0.9 && this.last !== 'breath' ? 'breath' : this.far > 0.5 && this.last !== 'squares' ? 'squares' : 'wick';
     return (this.last = p);
   }
   begin(name) { this[name + 'Start'](this.e.def.skills[name]); }
@@ -403,57 +408,87 @@ export class Wickmother {
   }
   wedge(half) { return (this.geos ||= {})[half] ||= new THREE.RingGeometry(0, 1, 20, 9, -half, 2 * half).rotateX(-PI / 2).rotateY(-PI / 2); }   // (ringed, so it lies on the bumps)
 
-  // ---- Toss: her tail comes up over her back, scoops up an egg's flame, cocks, and flings it where you are
-  tossStart(S) {
-    const n = this.throws = this.e.angry ? S.angryThrows : S.throws, K = { look: [[0, 1]], tl: [[0, 0]], tc: [[0, 0]], ts: [[0, 0]], hl: [[0, 0]], cl: [[0, 0]], y: [[0, 0.034]], hp: [[0, 0]], gill: [[0, 0.4]], squash: [[0, 0]], eye: [[0, 1.15]], arch: [[0, 0]], jaw: [[0, 0.02]] };
-    for (let i = 0; i < n; i++) {
-      const h = S.windup + i * S.every, s = h - min(S.windup, S.every) * 0.95, p = mix(s, h, 0.48), c = h - 0.13;   // up; the scoop; cocked back
-      K.tl.push([s, 0], [p, 1.05], [c, 1.25, 'out'], [h, 0.5, 'in'], [h + 0.3, 0]); K.tc.push([s, 0], [p, 2.75], [p + 0.05, 2.75], [c, 0.75, 'out'], [h, 2.7, 'in'], [h + 0.09, 2.95], [h + 0.38, 0]);
-      K.hl.push([s, 0], [p, 0.012], [c, -0.004], [h, 0.036, 'in'], [h + 0.3, 0]); K.cl.push([s, 0], [c, 0.012], [h, -0.01, 'in'], [h + 0.3, 0]); K.squash.push([p, 0], [c, 0.4], [h, -0.3, 'in'], [h + 0.25, 0]); K.arch.push([p, 0.004], [c, -0.006], [h, 0.014, 'in'], [h + 0.3, 0]);
-      K.hp.push([p, 0.1], [c, 0.2], [h, -0.22, 'in'], [h + 0.3, 0]); K.gill.push([p, 0.8], [c, 1.3], [h, 0.1, 'in'], [h + 0.3, 0.4]); K.jaw.push([c, 0], [h, 0.4, 'out'], [h + 0.25, 0.02]);
+  // ---- Squares: gas comes up through her ground in a chequered board; she lights a colour of it with each beat of her tail
+  squaresStart(S) {
+    const Q = onBeat(this.owner).Q, w = onBeat(this.owner).first(S.warn * Q), twice = this.e.angry ? S.angryDouble : S.double, end = w + TUNE[TUNE.length - 1] * Q + S.settle;
+    this.when = { w, Q }; this.caughtAt = -9; this.layBoard(S);
+    // each colour's turn: when it goes up, and when its Warning comes, a little before the last one goes up if they are close (but for the double: those squares are still burning)
+    this.marks = []; for (let i = 0, c = 0; i < TUNE.length; i++) {
+      const gap = i ? TUNE[i] - TUNE[i - 1] : 9; if (i && i !== twice) c = 1 - c;
+      const at = w + TUNE[i] * Q; this.marks.push({ at, c, from: i ? at - min(S.lead, i === twice ? gap - 0.2 : gap + 0.25) * Q : 0, w: null, done: false });
     }
-    this.play('toss', S.windup + (n - 1) * S.every + S.flight + S.settle, K); this.marks = []; this.held = null;
+    // her tail beats time: up over her back between the beats, down flat on each; she sinks into each blow and her flames leap
+    const K = { look: [[0, 1]], tl: [[0, 0]], tc: [[0, 0]], ts: [[0, 0]], hl: [[0, 0]], cl: [[0, 0]], y: [[0, 0.034]], hy: [[0, 0.006]], hp: [[0, 0]], gill: [[0, 0.4]], squash: [[0, 0]], eye: [[0, 1.15]], arch: [[0, 0]], jaw: [[0, 0.02]], throat: [[0, 0]], lit: [[0, 1], [w * 0.8, 1.7]] };
+    this.marks.forEach(({ at: h }, i) => {
+      const s = i ? this.marks[i - 1].at + 0.16 : 0.1, p = mix(s, h, 0.5), c = h - 0.09, big = i ? 1 : 1.25, side = i % 2 ? -0.3 : 0.3;   // up; the top of it; cocked
+      K.tl.push([s, 0], [p, 0.95 * big], [c, 1.15 * big, 'out'], [h, -0.06, 'in'], [h + 0.1, 0.05]); K.tc.push([s, 0], [p, 0.9], [c, 0.5], [h, 0, 'in']); K.ts.push([p, side], [h, 0, 'in']);
+      K.hl.push([s, 0], [c, 0.016 * big], [h, -0.008, 'in'], [h + 0.12, 0]); K.cl.push([s, 0], [c, 0.012 * big], [h, -0.008, 'in'], [h + 0.12, 0]); K.squash.push([p, -0.05], [c, -0.22], [h, 0.5, 'in'], [h + 0.15, 0]); K.arch.push([c, 0.01], [h, -0.004, 'in']);
+      K.hy.push([p, 0.012], [c, 0.03, 'out'], [h, -0.002, 'in'], [h + 0.14, 0.006]); K.hp.push([p, 0.12], [c, 0.34, 'out'], [h, -0.18, 'in'], [h + 0.14, 0]); K.gill.push([p, 0.7], [c, 1.3], [h, 0.1, 'in']); K.jaw.push([c, 0.1], [h, 0.5, 'out'], [h + 0.14, 0.05]); K.throat.push([p, 0.6], [h, 0]); K.lit.push([c, 1], [h, 2.1, 'in'], [h + 0.16, 1.1]);
+    });
+    K.lit.push([end, 1]); this.play('squares', end, K); sfx.wickInhale();
   }
-  toss(S) {
-    const M = this.marks, E = this.model.eggs; this.halt(this.dt);
-    if (M.length < this.throws && this.t >= M.length * S.every) {       // the next one's Warning comes up as her tail does
-      const at = S.windup + M.length * S.every; M.push({ at, born: this.t, w: null, x: 0, z: 0, egg: E[7 - M.length * 2], scoop: at - min(S.windup, S.every) * 0.49, lock: at - S.windup * (1 - S.lock) });
+  // The board, square to the way you stand from her, and you `skew` of a square off the middle of yours: the next one is a short step aside. Turned till that step is on level ground
+  layBoard(S) {
+    const a0 = atan2(this.px - this.x, this.pz - this.z), s = S.cell, ok = (x, z) => { for (let i = 0; i < 9; i++) if (abs(this.model.ground(x + (i % 3 - 1) * s * 0.3, z + (floor(i / 3) - 1) * s * 0.3)) > 0.06) return false; return true; };
+    let yaw = a0, side = 1, y = 0;
+    for (let i = 0; i < 8; i++) { yaw = a0 + (i >> 1) * PI / 4; side = i & 1 ? -1 : 1; if (ok(this.px + cos(yaw) * side * s * (1 - S.skew), this.pz - sin(yaw) * side * s * (1 - S.skew))) break; }
+    // its middle square is one of your colour near her spot, so all of her ground is on it however far out you are
+    const c = cos(yaw), n = sin(yaw), ox = this.px - c * side * s * S.skew, oz = this.pz + n * side * s * S.skew; let u = Math.round((-ox * c + oz * n) / s), v = Math.round((-ox * n - oz * c) / s); if ((u + v) % 2) v -= Math.sign(v) || 1;
+    const B = this.board = { x: ox + (u * c + v * n) * s, z: oz + (-u * n + v * c) * s, yaw, c, n }; y = this.model.ground(B.x, B.z); B.y = y;
+    this.laidOut = 0;
+    for (let i = 0; i < SIDE * SIDE; i++) {
+      const p = (i % SIDE - HALF) * s, q = (floor(i / SIDE) - HALF) * s, x = B.x + p * c + q * n, z = B.z - p * n + q * c; if (abs(this.model.ground(x, z) - y) > S.cut || hypot(x, z) > S.reach) continue;
+      const o = this.cells[this.laidOut++]; o.x = x; o.z = z; o.c = (i % SIDE + floor(i / SIDE)) & 1; o.near = hypot(x - this.px, z - this.pz) < 0.5; o.seed = hash(i * 1.3);
     }
-    for (const m of M) {
-      if (m.done) continue;
-      if (this.t < m.lock || !m.w) {
-        const dx = this.px - this.x, dz = this.pz - this.z, d = max(1e-4, hypot(dx, dz)), k = min(d, S.reach) / d; m.x = this.x + dx * k; m.z = this.z + dz * k;
-        m.w ||= this.warn('dome', m.x, m.z, this.plate, this.tele('circle'), _a.set(S.radius, S.radius, S.radius), _c.set(S.radius, S.radius, S.radius)); this.place(m.w, m.x, m.z, 0);
+  }
+  // is any of the jelly over a square of colour `c`? (B.c, B.n: the board's way round)
+  over(S, c) {
+    const B = this.board, s = S.cell, r = this.jelly.radius, dx = this.px - B.x, dz = this.pz - B.z, p = (dx * B.c - dz * B.n) / s + 0.5, q = (dx * B.n + dz * B.c) / s + 0.5, i = floor(p), j = floor(q);
+    const y = this.model.ground(this.px, this.pz); if (abs(y - B.y) > S.cut || this.P.y >= this.home.y + y + S.height) return false;
+    for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) if (((i + a + j + b + SIDE * 2) & 1) === c) { const u = max(0, abs(p - i - a - 0.5) - 0.5 + GAP) * s, v = max(0, abs(q - j - b - 0.5) - 0.5 + GAP) * s; if (hypot(u, v) < r) return true; }
+    return false;
+  }
+  squares(S) {
+    const t = this.t + 1e-7, B = this.board, half = S.cell / 2; this.halt(this.dt); this.turnTo(atan2(this.px - this.x, this.pz - this.z), 3, this.dt, 1.2);
+    if (this.now(0.12)) sfx.wickSlick();
+    for (const m of this.marks) {
+      if (m.done || t < m.from) continue;
+      if (t < m.at) {
+        if (!m.w) { m.w = this.warn('symbol-square', B.x, B.z, this.boards[m.c], this.chequer ||= new TeleMaterial(this.color, 'square'), _a.set(half, half, half), _c.set(S.reach, S.height, S.reach), B.yaw); { const U = m.w[0].material.uniforms; U.uCut.value = S.cut; U.uWash.value = 0; } sfx.wickLick(); }
+        this.fill(m.w, (t - m.from) / (m.at - m.from)); if (this.now(m.at - 0.08)) sfx.wickWhip(); continue;
       }
-      this.fill(m.w, (this.t - m.born) / (m.at + S.flight - m.born));
-      if (this.now(m.scoop)) {                                          // the flame goes from the egg onto the tip of her tail
-        m.egg.out = 0; m.egg.back = 2.6; sfx.wickLick(); this.owner.fx.glow.emit(m.egg.at, _hot.copy(this.color), 0.05, 0.01, 0.2, 1);
-        this.held = { m: this.owner.fx.orb(this.color, 0.011), t: 0, away: false, flight: S.flight, from: new THREE.Vector3(), to: new THREE.Vector3(), mark: m, S }; this.shots.push(this.held);
+      if (this.now(m.at)) this.goUp(S, m);
+      if (t < m.at + S.burn) { if (m.at > this.caughtAt + S.again * this.when.Q && this.over(S, m.c)) { this.caughtAt = m.at; this.struck(S.dmg, this.aside(S, m.c), S.knock); } }
+      // the squares glow hot under their flames, and go dark with them
+      if (t > m.at + FALL) { m.done = true; this.drop(m.w); m.w = null; } else if (m.w) m.w[0].material.uniforms.uWash.value = 0.4 * smooth(FALL, S.burn * 0.5, t - m.at);
+    }
+    return t >= this.secs;
+  }
+  // where a hit throws you from: the middle of the burning square you're nearest, so it's off its nearest side
+  aside(S, c) { let best = 9, o = this.cells[0]; for (let i = 0; i < this.laidOut; i++) { const q = this.cells[i]; if (q.c !== c) continue; const d = hypot(q.x - this.px, q.z - this.pz); if (d < best) { best = d; o = q; } } return this.spot(o.x, o.z, _dir); }
+  // her tail comes down, and every square of that colour goes up at once
+  goUp(S, m) {
+    const O = this.owner, T = this.model.tailTip;
+    sfx.wickBurst(); juice.feel('impact'); this.bounce(4); O.fx.impact(_c.copy(T).setY(this.home.y + this.model.ground(T.x - this.home.x, T.z - this.home.z) + 0.02), this.color, 0.04, 12); this.quake(this.px, this.pz, 1.2);
+    for (let i = 0; i < this.laidOut; i++) {
+      const o = this.cells[i]; if (o.c !== m.c || !o.near) continue;
+      this.scorch(o.x, o.z, S.cell * 0.5);
+      for (let k = 0; k < 2; k++) { const h = hash(o.seed * 9 + k + m.at); this.spot(o.x + (h - 0.5) * S.cell * 0.8, o.z + (hash(h * 7) - 0.5) * S.cell * 0.8, _c, S.height * (0.3 + 0.6 * h)); O.fx.glow.emit(_c, _hot.copy(this.color), 0.02, 0.004, 0.45, 0.9, _w.set((h - 0.5) * 0.25, 0.35, (hash(h * 3) - 0.5) * 0.25), 0.4); }   // sparks off the tips
+    }
+  }
+  // the board's fire this frame: low licks in the squares about to go, and those that went, standing `height` tall for as long as they hurt, then sinking at once
+  blaze(S) {
+    if (this.move !== 'squares') return; const low = this.owner.fx.low(), cam = this.owner.camera.position, M = this.model, full = S.height / 3.35;
+    for (const m of this.marks) {
+      const d = this.t - m.at; if (this.t < m.from || d > FALL) continue;
+      const up = d < 0 ? 0.1 * smooth(m.from, m.at, this.t) : (0.8 + 0.2 * smooth(0, 0.05, d)) * smooth(FALL, S.burn, d); if (up < 0.03) continue;
+      for (let i = 0; i < this.laidOut; i++) {
+        const o = this.cells[i]; if (o.c !== m.c) continue;
+        // one flame as tall as it burns, and lower ones filling the square's floor; thin where it stands between you and the camera
+        const n = d < 0 || low || !o.near ? 1 : 4; this.spot(o.x, o.z, _a, full); const thin = d < 0 ? 0.7 : LOOK.num('wickmother-squares-flame', 1.1) * (0.25 + 0.75 * smooth(0.35, 0.95, _a.distanceTo(cam)));
+        for (let k = 0; k < n; k++) { const b = o.seed * 7 + k * 2.1, r = k ? S.cell * 0.28 : 0, s = full * up * (k ? 0.34 : 0.9 + 0.1 * o.seed); this.spot(o.x + sin(b) * r, o.z + cos(b) * r, _a); const f = FLARE(_a, s, 0, 0, thin * (k ? 1.4 : 1), (o.seed + k * 0.31) % 1, s); f.low = -9; M.fires.push(f); }   // (low: no light on the water from so many)
       }
-      if (this.now(m.at - 0.06)) sfx.wickWhip();
-      if (this.now(m.at) && this.held) { const s = this.held; this.held = null; s.away = true; s.t = 0; s.from.copy(this.model.tailTip); this.spot(m.x, m.z, s.to, 0.01); this.bounce(4); juice.feel('impact'); }
     }
-    this.turnTo(atan2(this.px - this.x, this.pz - this.z), 4, this.dt);
-    return this.t >= this.secs && !this.shots.length;
-  }
-  fly(dt) {
-    for (let i = this.shots.length - 1; i >= 0; i--) {
-      const s = this.shots[i];
-      if (!s.away) { s.m.position.copy(this.model.tailTip); s.m.scale.setScalar(0.012); this.owner.fx.orbTick(s.m, dt, 0.7); this.model.fires.push(FLARE(s.m.position, 0.02)); continue; }
-      s.t += dt; const u = min(1, s.t / s.flight), d = s.from.distanceTo(s.to);
-      s.m.position.lerpVectors(s.from, s.to, u); s.m.position.y += (0.1 + d * 0.3) * 4 * u * (1 - u); s.m.scale.setScalar(0.02); this.owner.fx.orbTick(s.m, dt); this.owner.fx.glow.hold(s.m.position, this.model.glow, 0.13, 0.6);
-      if (floor(s.t * 60) % 2) this.owner.fx.glow.emit(s.m.position, _hot.copy(this.color), 0.04, 0.008, 0.3, 0.8);
-      this.model.fires.push(FLARE(s.m.position, 0.034, (s.from.x - s.to.x) / s.flight, (s.from.z - s.to.z) / s.flight));
-      if (u >= 1) { this.lands(s); this.owner.fx.free(s.m); this.shots.splice(i, 1); }
-    }
-  }
-  lands(s) {
-    const m = s.mark, S = s.S, at = this.spot(m.x, m.z), O = this.owner;
-    m.done = true; this.drop(m.w); m.w = null;
-    sfx.wickBurst(); juice.feel('impact-big'); this.quake(m.x, m.z, 1.3); this.scorch(m.x, m.z, S.radius * 1.2); this.dust(m.x, m.z, 5);
-    O.fx.impact(_c.copy(at).setY(at.y + 0.015), this.color, 0.045, 16); O.fx.splat(at, LOOK.color('wickmother-scorch', '#1c1410'), S.radius * 0.7, 'splash');
-    for (let i = 0; i < 12; i++) { const a = i * 2.4, r = S.radius * 0.85 * Math.sqrt(i / 12); this.flame(m.x + sin(a) * r, m.z + cos(a) * r, 0.03 - 0.013 * i / 12, 0.4 + 0.25 * hash(i), 0.004 * i); }
-    if (blastHits(at, S.radius, this.P, this.jelly)) this.struck(S.dmg, at, S.knock);
   }
 
   // ---- Vigil: she runs a ring right round you, closes it, kindles, and everything inside it goes up. Then she is spent
@@ -543,11 +578,12 @@ export class Wickmother {
     const want = clamp(wrap(toward - this.yaw), -0.95, 0.95) * O.look; this.gaze += (want - this.gaze) * (1 - exp(-6 * dt)); O.hyaw = clamp(O.hyaw + this.gaze, -1.4, 1.4);
     O.x = this.x; O.z = this.z; O.yaw = this.yaw;
     for (const q in REST) M.pose[q] = O[q];
-    // an egg she threw or that hatched grows again
+    // an egg that hatched grows again
     for (const g of M.eggs) if (g.back > 0) { g.back -= dt; g.out = max(g.out, smooth(2.2, 0, g.back)); }
     M.sick = this.sick; M.line = this.line; M.hope = this.healed && this.move !== 'heal' ? 1 : this.healed ? smooth(HEAL.light - 0.2, HEAL.light, t) : 0; M.rage = this.healed ? min(this.rage, 1) * (this.move === 'heal' ? 1 : 0) : this.rage;
     M.uniforms.uFlash.value = pop * LOOK.num('wickmother-flash', 0.14);
     const G = this.owner?.fx.glow;
+    if (e?.def) this.blaze(e.def.skills.squares);
     for (const f of this.fires) {
       if (f.t >= f.secs) continue; f.t += dt; if (f.t < 0) continue;
       const u = f.t / f.secs, on = smooth(0, 0.07, f.t) * smooth(1, 0.55, u), s = f.size * (0.35 + 0.65 * smooth(0, 0.1, f.t)) * (1 - 0.45 * u * u);
@@ -559,7 +595,17 @@ export class Wickmother {
     M.update(this.owed); this.owed = 0;
   }
 }
+const GAP = 0.03, FALL = 0.28;                                             // squares: the gap round each (a share of it), so two colours never touch; and how long its flames are to be seen (s)
+// one colour of the board: its squares in one mesh, each 2 wide (scale it by half a square), cut small so they lie on the bumps
+const board = (c) => {
+  const at = [], uv = [], ix = [], n = 3, k = 1 - 2 * GAP;
+  for (let i = 0; i < SIDE * SIDE; i++) if (((i % SIDE + floor(i / SIDE)) & 1) === c) {
+    const from = at.length / 3; for (let v = 0; v <= n; v++) for (let u = 0; u <= n; u++) { at.push((i % SIDE - HALF) * 2 + (u / n * 2 - 1) * k, 0, (floor(i / SIDE) - HALF) * 2 + (v / n * 2 - 1) * k); uv.push(u / n, v / n); if (u < n && v < n) { const q = from + v * (n + 1) + u; ix.push(q, q + n + 1, q + 1, q + 1, q + n + 1, q + n + 2); } }
+  }
+  // (it has normals only so that it shares the other Warnings' shader)
+  return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(at, 3)).setAttribute('normal', new THREE.BufferAttribute(new Float32Array(at.length).fill(1), 3)).setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)).setIndex(ix);
+};
 const KINDLE = 0.52, DEEP = -9, ACROSS = 5, _hot = new THREE.Color();                // KINDLE: from her head going round to the flame reaching the tip of her tail (s); DEEP: the ribbon hangs from here, its points at their true height (a Warning near the ground is laid over it by the shader, flat across); ACROSS: points across it
 // flames handed to the model this frame, from a pool: nothing is allocated
-const POOL = Array.from({ length: 128 }, () => ({ x: 0, y: 0, z: 0, size: 0, on: 1, seed: 0.5, lx: 0, lz: 0, low: 0 })); let next = 0;
+const POOL = Array.from({ length: 192 }, () => ({ x: 0, y: 0, z: 0, size: 0, on: 1, seed: 0.5, lx: 0, lz: 0, low: 0 })); let next = 0;
 const FLARE = (p, size, lx = 0, lz = 0, on = 1.1, seed = 0.4, up = 0) => { const f = POOL[next++ % POOL.length]; f.x = p.x; f.y = p.y + up * 0.7; f.z = p.z; f.size = size; f.on = on; f.seed = seed; f.lx = lx * 0.5; f.lz = lz * 0.5; f.low = up ? p.y : p.y - 1; return f; };
