@@ -270,6 +270,12 @@ export class HoldfastModel {
     for (const f of this.feet) this.leg(f, dt, o);
     this.pack(dt, o);
   }
+  // what of it is solid (elite-solid.js): its head, its trunk, its legs, and its tail but for the thin end
+  solid(S) {
+    const at = (b, r) => { const p = this.J[b].at; S.at(p[0] * SIZE, p[1] * SIZE, p[2] * SIZE, r * SIZE); };
+    S.at(this.nose.x, this.nose.y, this.nose.z, 0.024); for (let j = 0; j < NODES - 3; j++) at(j, baked.deep[j] * 0.9);
+    for (let i = 0; i < 4; i++) { S.cut(); at(LEG(i), 0.02); at(LEG(i) + 1, 0.015); at(LEG(i) + 2, 0.012); }
+  }
   // spine bone j is lifted off the rock, as far as what hangs `deep` below it needs; quickly up, and slowly let down again
   clears(j, at, deep, dt, more = 0) { const need = max(more, this.ground(at[0], at[2]) + deep + LEAST - at[1], 0), u = this.up; u[j] += dt > 0 ? min((need - u[j]) * (1 - exp(-dt * (need > u[j] ? 45 : 11))), 1.5 * dt) : need - u[j]; at[1] += u[j]; }
   // and its head by its neck: its chin, its nose, and its jaw when that hangs open, wherever they are held

@@ -981,6 +981,7 @@ export class Run {
       if (this.phase === 'explore') {
         this.elites.beat = this.beat; this.elites.bpm = this.bpm;   // the song's time (the Singing Bowl keeps it)
         this.elites.update(dt, P, this.cfg);
+        this.elites.bump(dt, P, this.cfg, this.dashT > 0);
         if (!this.boss) this.tpc.fight = this.elites.view;   // a tall Elite is seen head to feet
         // the elite fighting you (the closest awake one): its name and health on the HUD
         let fe = null, fd = 0;   // the nearest one (the first of equals, as a sort would pick)

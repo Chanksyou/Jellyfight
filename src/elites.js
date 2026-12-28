@@ -198,6 +198,7 @@ import { buildHeadphones } from './headphones-model.js';
 import { BAKED_LAYOUT } from './layout-baked.js';
 import { movables } from './layout.js';
 import { markMoved } from './static-batch.js';
+import { Solid } from './elite-solid.js';
 
 // every elite's attacks, in the order it takes them (e.attack is the index); the clock strikes the
 // hour (its last) only once it's angry. The stories check each one's Warning (attacks/…, act2/attacks-…)
@@ -1017,6 +1018,7 @@ export class Elites {
     this.steams = [];        // the Kettle's steam ball bursting (steamBurst)
     this.toadstools = [];    // the Fairy ring's little caps (toadstool), kept
     this.puddles = [];
+    this.solid = new Solid();   // what of the new world's Elites the jelly bumps into (elite-solid.js)
     this.decor = [];         // things that only hang there (the hall clock when it isn't fighting)
     this.decorSpecs = [];    // set by the run: this act's decor (stage.decor)
     this.bodies = new Map(); // spec -> what its Elite is drawn with, kept between runs (Elite.body)
@@ -1638,6 +1640,17 @@ export class Elites {
   // m/s: a jelly under its top (W.height over `from`) as its front passes is shoved W.push m along it,
   // once, and isn't hurt. See update
   wave(from, dir, len, W) { this.waves.push({ from: from.clone(), dir: dir.clone(), len, W, f: 0, hit: false }); }
+
+  // The new world's Elites are solid, healed ones too: called once the jelly and they have moved. `free`: it is passing through things (its dash)
+  bump(dt, player, cfg, free) {
+    const S = this.solid, P = player.position; S.clear();
+    for (const list of [this.list, this.decor]) for (const e of list) {
+      const b = e.brain; if (!b || b.hidden || list === this.list && e.dead) continue;
+      const c = b.model.chest; if (Math.abs(c.x - P.x) > 1 || Math.abs(c.z - P.z) > 1) continue;
+      S.cut(); b.model.solid(S);
+    }
+    S.touch(dt, player, cfg, free || !!player.flight);
+  }
 
   // What they do to you goes out as events (damage_taken, knockback, status_applied); a beaten
   // elite sends elite_defeated

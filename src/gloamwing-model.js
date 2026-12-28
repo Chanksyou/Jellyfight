@@ -258,6 +258,11 @@ export class GloamwingModel {
     }
   }
 
+  // what of it is solid (elite-solid.js): its furred body. Its wings give way
+  solid(S) {
+    S.at(this.eyes.x, this.eyes.y, this.eyes.z, 0.017); for (const s of [0.01, -0.03, -0.07]) { this.world(this.spine(s, _F, _p), _n); S.at(_n.x, _n.y, _n.z, 0.02); }
+  }
+
   // Draw `this.pose`, dt later than the last one. Everything below only reads it.
   update(dt) {
     this.t += dt;

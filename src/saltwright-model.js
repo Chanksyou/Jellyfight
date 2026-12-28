@@ -218,6 +218,13 @@ export class SaltwrightModel {
   // a point of the rest pose, as bone i carries it
   on(i, x, y, z, to) { const { p, X, Y, Z } = this.F[i], J = JOINTS[i]; return to.copy(p).addScaledVector(X, x - J[0]).addScaledVector(Y, y - J[1]).addScaledVector(Z, z - J[2]); }
   // f's axes: ahead (yaw, pitch), rolled
+  // what of it is solid (elite-solid.js): its shield, all its rings to the tail, and its two big arms. Its legs are not
+  solid(S) {
+    const at = (i, z, w, h) => { this.world(this.on(i, 0, h - w, z, _p), _p); S.at(_p.x, _p.y, _p.z, w); };
+    at(BONES.shield, SHIELD.z + SHIELD.l * 0.7, 0.034, 0.03); at(BONES.shield, SHIELD.z + 0.02, 0.042, 0.036);
+    for (let i = 1; i < NR; i += 2) at(i, RINGS[i].z - RINGS[i].l / 2, RINGS[i].w * 0.95, RINGS[i].h); at(BONES.tail, TAIL.z - 0.03, 0.036, 0.024);
+    for (let q = 0; q < 2; q++) { S.cut(); for (let k = 0; k < 3; k++) { this.world(this.F[BONES.arm(q, k)].p, _p); S.at(_p.x, _p.y, _p.z, 0.018); } }
+  }
   aim(f, yaw, pitch, roll) {
     const cp = cos(pitch); f.Z.set(sin(yaw) * cp, sin(pitch), cos(yaw) * cp); _x.set(cos(yaw), 0, -sin(yaw)); _y.crossVectors(f.Z, _x);
     f.X.copy(_x).multiplyScalar(cos(roll)).addScaledVector(_y, sin(roll)); f.Y.crossVectors(f.Z, f.X); return f;

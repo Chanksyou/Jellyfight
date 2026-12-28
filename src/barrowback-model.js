@@ -451,6 +451,13 @@ export class BarrowbackModel {
   jp(f, u, r, to) { return to.copy(_hinge).addScaledVector(_jF, f).addScaledVector(_jU, u).addScaledVector(_hR, r); }
 
   // Draw `this.pose` and `this.feet`, dt later than the last one. Everything below only reads them.
+  // what of it is solid (elite-solid.js): its shell in three rows, its neck and head, its legs and its tail, all but the thin end
+  solid(S) {
+    const to = (p, r) => { this.world(p, _p); S.at(_p.x, _p.y, _p.z, r); }, on = (x, y, z, r) => to(this.local(x, y, z, _F, _c), r);
+    on(0, 0.025, -0.115, 0.07); on(0, 0.03, 0.115, 0.07); for (const x of [0.075, -0.075]) { S.cut(); on(x, 0.02, -0.085, 0.07); on(x, 0.02, 0.085, 0.07); }
+    const N = this.neck.P, T = this.tail.P; S.cut(); to(N[0], 0.034); to(N[NN - 1], 0.034); S.at(this.headAt.x, this.headAt.y, this.headAt.z, 0.034); S.at(this.snout.x, this.snout.y, this.snout.z, 0.018);
+    S.cut(); to(T[0], 0.026); to(T[NT >> 1], 0.015);
+  }
   update(dt) {
     this.t += dt;
     const o = this.pose, t = this.t, U = this.uniforms;
