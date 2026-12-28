@@ -774,7 +774,7 @@ story('jungle/a-phone-can-draw-the-corners', {
 });
 
 story('jungle/the-far-ground-is-drawn-simply', {
-  about: 'A plot of ground two metres from the camera is drawn as one mesh with well under half of the triangles, and without its litter, and is as solid as ever; the ones round the jelly never are, none is ever drawn twice or left out, and the simple one lies on the same land.',
+  about: 'A plot of ground two metres from the camera is drawn as one mesh with well under half of the triangles, and without its litter, and is as solid as ever; the ones round the jelly never are, none is ever drawn twice or left out, and the simple one lies on the same land, with every Heartroot and stone on it.',
   jungle: true,
   setup() { fresh({ bubbles: false }); },
   play() {
@@ -785,9 +785,12 @@ story('jungle/the-far-ground-is-drawn-simply', {
       seen.push(plots.filter((p) => p.far.visible).length);
       for (let a = -3.4; a < 3.5; a += 0.4) for (let b = -3.4; b < 3.5; b += 0.4) if (!G().world.groundBelow(V(a, J.land.at(a, b) + 0.2, b), 0.6)) open++;
     }
-    for (const { far } of plots) { const P = far.geometry.attributes.position; for (let i = 0; i < 23 * 23; i++) off = Math.max(off, Math.abs(P.getY(i) - J.land.at(P.getX(i), P.getZ(i)))); }
-    const count = (m) => m.geometry.index.count / 3, fine = plots.reduce((n, p) => n + p.near.filter((m) => m.name === 'jungle ground').reduce((a, m) => a + count(m), 0), 0), simple = plots.reduce((n, p) => n + count(p.far), 0);
-    return ok(!wrong && !open && seen[0] >= 12 && off < 0.001 && simple < fine * 0.4, { wrong, open, seen, off, fine, simple });
+    for (const { far } of plots) { const P = far.geometry.attributes.position; for (let i = 0; i < 22 * 22 * 6; i++) off = Math.max(off, Math.abs(P.getY(i) - J.land.at(P.getX(i), P.getZ(i)))); }
+    // every Heartroot and stone is there from afar too, nearly as wide and tall as up close
+    const box = (meshes, s) => { const b = new THREE.Box3(), v = V(0, 0, 0), r = s.r * 1.6; for (const m of meshes) { const P = m.geometry.attributes.position, from = m.name === 'the ground far off' ? 22 * 22 * 6 + 88 * 6 : 0; for (let i = from; i < P.count; i++) { v.fromBufferAttribute(P, i); if (Math.abs(v.x - s.x) < r && Math.abs(v.z - s.z) < r) b.expandByPoint(v); } } return b.getSize(V(0, 0, 0)); };
+    const whole = J.root.children.filter((m) => m.name === 'Heartroots and stones'), least = Math.min(...[...J.hearts, ...J.stones].map((s) => { const a = box(whole, s), b = box(plots.map((p) => p.far), s); return Math.min(b.x / a.x, b.y / a.y, b.z / a.z); }));
+    const count = (m) => (m.geometry.index || m.geometry.attributes.position).count / 3, fine = plots.reduce((n, p) => n + p.near.filter((m) => m.name === 'jungle ground').reduce((a, m) => a + count(m), 0), 0), simple = plots.reduce((n, p) => n + count(p.far), 0);
+    return ok(!wrong && !open && least > 0.8 && seen[0] >= 12 && off < 0.001 && simple < fine * 0.4, { wrong, open, least, seen, off, fine, simple });
   },
 });
 
