@@ -93,10 +93,6 @@ const CSS = `
 .wild-level .jf-cat-slot { flex: 0 0 34px; }
 .wild-level .jf-cat-slot span { font-size: 24px; bottom: 2px; }
 .wild-level .jf-cat-slot i { bottom: 5px; }
-@keyframes mothPass { from { transform: translateX(-60%); opacity: 0; } 40%,60% { transform: none; opacity: 1; } to { transform: translateX(60%); opacity: 0; } }
-@media (prefers-reduced-motion: no-preference) {
-  body:not(.calm) .wild-level .jf-cat-slot.moth.walk span { animation-name: mothPass; }
-}
 .wild-pod .jf-badges { order: 1; min-height: 0; }
 .wild-pod .jf-badges:empty { display: none; }
 .jf-modal .jf-spin:is(.wild-pod,.wild-level) :is(.sp-sign,.sp-cab,.sp-luck) { border: 0; background: none; box-shadow: none; padding: 4px; }
@@ -247,11 +243,16 @@ const CSS = `
 /* the new world's Omen Moth flies across instead, its wings beating (the picture is narrower and wider again) */
 .jf-cat-slot.moth.walk span { animation-name: jfMothFly; }
 @keyframes jfMothFly {
-  0% { opacity: 1; transform: translate(-100%, -20px) scaleX(1); } 6% { transform: translate(-82%, -44px) scaleX(.45); } 12% { transform: translate(-64%, -30px) scaleX(1); }
-  18% { transform: translate(-46%, -58px) scaleX(.45); } 24% { transform: translate(-28%, -44px) scaleX(1); } 30% { transform: translate(-12%, -62px) scaleX(.45); }
-  38%, 58% { transform: translate(0, -48px) scaleX(1); } 48% { transform: translate(0, -52px) scaleX(.7); }   /* it hangs in the middle, facing you */
-  66% { transform: translate(18%, -66px) scaleX(.45); } 74% { transform: translate(38%, -50px) scaleX(1); } 82% { transform: translate(58%, -74px) scaleX(.45); }
-  90% { transform: translate(78%, -60px) scaleX(1); } 99% { opacity: 1; } 100% { opacity: 0; transform: translate(100%, -84px) scaleX(.45); }
+  0% { opacity: 0; transform: translate(-55%, 0); }
+  10% { opacity: 1; transform: translate(-40%, -4px) scaleX(.45); }
+  20% { transform: translate(-30%, -1px); }
+  30% { transform: translate(-16%, -4px) scaleX(.45); }
+  38%, 58% { transform: translate(0, -2px); }
+  48% { transform: translate(0, -4px) scaleX(.65); }
+  68% { transform: translate(14%, -4px) scaleX(.45); }
+  78% { transform: translate(28%, -1px); }
+  90% { opacity: 1; transform: translate(40%, -4px) scaleX(.45); }
+  100% { opacity: 0; transform: translate(55%, 0); }
 }
 body.calm .jf-cat-slot.walk span { animation: jfCatFade 1.6s ease var(--ui-mid) both; transform: none; }
 @media (prefers-reduced-motion: reduce) { .jf-cat-slot.walk span { animation: jfCatFade 1.6s ease var(--ui-mid) both; transform: none; } }
