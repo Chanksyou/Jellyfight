@@ -562,3 +562,11 @@ export class GlowPoints {
   clear() { this.cs.fill(null); this.count = 0; this.held = 0; }
 }
 const _size = new THREE.Vector2();
+
+// the ground inside `pts` ([x, z], a ring round 0, 0), for a Warning of any shape (a 'plate')
+export function plateGeometry(pts) {
+  const far = (x, z) => { let d = 9; for (let i = 0; i < pts.length; i++) { const [a, b] = pts[i], [c, e] = pts[(i + 1) % pts.length], u = c - a, v = e - b, k = THREE.MathUtils.clamp(((x - a) * u + (z - b) * v) / (u * u + v * v), 0, 1); d = Math.min(d, Math.hypot(x - a - u * k, z - b - v * k)); } return d; };
+  const RINGS = [0.02, 0.2, 0.4, 0.6, 0.78, 0.9, 0.96, 1], pos = [], uv = [], ix = [], M = pts.length; for (const t of RINGS) for (const [x, z] of pts) { pos.push(x * t, 0, z * t); uv.push(t, t === 1 ? 0 : far(x * t, z * t)); }
+  for (let k = 0; k < RINGS.length - 1; k++) for (let i = 0; i < M; i++) { const a = k * M + i, b = k * M + (i + 1) % M; ix.push(a, b, a + M, b, b + M, a + M); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => +(i % 3 === 1)), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); return g;
+}

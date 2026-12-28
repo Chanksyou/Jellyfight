@@ -208,12 +208,12 @@ export const ATTACKS = {
   bowl: ['ring', 'hum'], pillow: ['spores', 'fairy'], headphones: ['shove', 'stereo'],
   veilcrane: ['steps', 'reach', 'turn', 'leap'], lampback: ['slam', 'lob', 'tail', 'roll'], loomwalker: ['spear', 'snap', 'pluck', 'drop'],
   shellwarden: ['reach', 'shell', 'rope'],
-  broodkeeper: ['sip', 'whistle', 'drift', 'swing', 'curl', 'lash'],
+  broodkeeper: ['sip', 'whistle', 'drift', 'swing', 'curl', 'eight'],
   barrowback: ['snap', 'heave', 'spit', 'lure'], wrackhound: ['forerun', 'abreast', 'shake'], gloamwing: ['circle', 'dive', 'shade'], wickmother: ['wick', 'breath', 'squares', 'vigil'],
   saltwright: ['answer', 'lift', 'twice'],
   // the Morrowstrand's
-  nightmantle: ['furrow', 'fold', 'breach', 'undertow', 'nightfall', 'lash', 'daybreak'],
-  holdfast: ['leap', 'bite', 'butt', 'sneeze', 'tail', 'hold', 'climb'],
+  nightmantle: ['furrow', 'fold', 'breach', 'undertow', 'nightfall', 'constellation', 'daybreak'],
+  holdfast: ['leap', 'bite', 'butt', 'brine', 'tail', 'hold', 'climb'],
 };
 
 const DOWN = new THREE.Vector3(0, -1, 0);
