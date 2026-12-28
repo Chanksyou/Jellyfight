@@ -16,6 +16,7 @@ import { CONTENT } from './content.js';
 import { hitBy } from './words.js';
 import { corruption, hostile, FRIENDLY, TeleMaterial, blastHits, shotHits } from './vfx.js';
 const FRIENDLY_TEXT = () => LOOK.color('friendly', '#5ff0ff');
+import { onPool } from './ground-look.js';
 import { GasBells } from './gas-bells.js';
 import { SkipEggs } from './skip-eggs.js';
 import { BoilShots } from './boil-shots.js';
@@ -333,7 +334,7 @@ export class Enemies {
     this.list = [];
     if (corruption.on) for (const T of Object.values(TYPES)) T.r *= LOOK.num('jungle-corrupt-size', 1);   // bigger, to be seen: picture, body, shadow and arrival all go by it (this page has only this world)
     this.dealt = 0;   // which corruption the next bug wears (CORRUPT_LOOKS)
-    this.keepOut = [];   // safe glows (night-light safe=#true): { x, y, z, r }, the gadgets keep it
+    this.keepOut = [];   // safe glows (night-light safe=#true): { x, y, z, r, pool } (pool: the glow as it lies), the gadgets keep it
     this.models = new ModelPool();
     this.projectiles = new ModelPool();
     this.looks = makeLooks();
@@ -2182,7 +2183,7 @@ export class Enemies {
       }
       for (const z of this.keepOut) {      // a safe glow (night-light safe=#true): ordinary bugs stop at its edge
         const dx = e.pos.x - z.x, dz = e.pos.z - z.z, d = Math.hypot(dx, dz), r = z.r + e.r;
-        if (d < r && d > 1e-6 && Math.abs(e.pos.y - z.y) < 0.15) this.move(e, S.step.set(dx / d * (r - d), 0, dz / d * (r - d)));
+        if (d < r && d > 1e-6 && (Math.abs(e.pos.y - z.y) < 0.15 || onPool(z.pool, e.pos, e.r, 0.15))) this.move(e, S.step.set(dx / d * (r - d), 0, dz / d * (r - d)));
       }
       if (lock && !e.airborne && e.pos.y > y0 + 1e-5) {
         if (e.T.fly) { e.pos.y = y0; e.vel.y = Math.min(0, e.vel.y); }

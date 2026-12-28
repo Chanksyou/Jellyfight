@@ -14,6 +14,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LOOK } from './look.js';
 import { juice } from './juice.js';
 import { sfx } from './sfx.js';
+import { hills } from './vfx.js';
 
 const MAX = 6;
 const _down = new THREE.Vector3(0, -1, 0), _p = new THREE.Vector3(), _c = new THREE.Vector3(), _s = new THREE.Vector3();
@@ -67,13 +68,22 @@ export class Turrets {
         deep: { value: this.deep },
         core: { value: new THREE.Color(LOOK.color('turret-core', '#f2c8ff')) },
         glow: { value: LOOK.num('turret-glow', 0.75) }, height: { value: H }, clock: { value: 0 },
+        ...(hills.map && { uHills: { value: hills.map }, uHillsMap: { value: new THREE.Vector2(hills.scale, hills.offset) } }),
       },
+      defines: hills.map ? { HILLS: 1 } : {},
       vertexShader: `#include <common>
         #include <logdepthbuf_pars_vertex>
         attribute float part; attribute vec4 aState; attribute vec3 aTint;
         varying vec3 vN, vV, vL, vT; varying float vPart; varying vec4 vS;
+        #ifdef HILLS
+        uniform sampler2D uHills; uniform vec2 uHillsMap;
+        float hill(vec2 p) { return texture2D(uHills, p * uHillsMap.x + uHillsMap.y).r; }
+        #endif
         void main() {
           vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0);
+          #ifdef HILLS
+          if (part > 1.5 && part < 2.5 && abs(instanceMatrix[3].y - hill(instanceMatrix[3].xz)) < 0.02) w.y = hill(w.xz) + 0.002;   // its puddle lies on the slope
+          #endif
           vN = normalize(mat3(modelMatrix * instanceMatrix) * normal); vV = normalize(cameraPosition - w.xyz);
           vL = position; vPart = part; vS = aState; vT = aTint;
           gl_Position = projectionMatrix * viewMatrix * w;

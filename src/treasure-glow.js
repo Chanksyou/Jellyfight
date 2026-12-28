@@ -4,8 +4,12 @@
 // octaves of drifting noise bands, a rim line at the area's real reach, a flash when it stings
 // (uPulse 0..1, -1 off), one ripple (uRipple: x, z in the disc's own units, its age; age < 0 off), and
 // uCharge (how charged it is). uTime is the caller's own clock: it stops still when looks are quiet.
+// uGrow opens and shuts it inside its own shape, which stays where it was laid, and uAt moves its middle over that shape. One that is
+// left somewhere is laid on the ground there (ground-look.js drape); one that goes along with you or a bug, `follow` lays as it goes.
 // Premultiplied over-blending: kinds that add light leave alpha near 0, the ice patch covers the floor.
 import * as THREE from 'three';
+import { shell } from './ground-look.js';
+import { hills } from './vfx.js';
 
 export const GLOW_KIND = { glow: 0, lamp: 1, wet: 2, spot: 3, fizz: 4, soft: 5 };
 const DISC = new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2);
@@ -14,14 +18,20 @@ const base = new THREE.ShaderMaterial({
   uniforms: {
     uColor: { value: new THREE.Color() }, uOpacity: { value: 1 }, uTime: { value: 0 }, uKind: { value: 0 },
     uPulse: { value: -1 }, uCharge: { value: 0 }, uRipple: { value: new THREE.Vector3(0, 0, -1) },
+    uGrow: { value: 1 }, uAt: { value: new THREE.Vector2() },
   },
   vertexShader: /* glsl */`
     #include <common>
     #include <logdepthbuf_pars_vertex>
+    uniform float uGrow; uniform vec2 uAt;
     varying vec2 vP;
     void main() {
-      vP = position.xz;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      vP = (position.xz - uAt) / uGrow;
+      vec4 at = modelViewMatrix * vec4(position, 1.0);
+      #ifdef HILLS
+      at.xyz *= 0.995;   // a little nearer the eye, on the same pixel: its flat pieces don't sink into a bump
+      #endif
+      gl_Position = projectionMatrix * at;
       #include <logdepthbuf_vertex>
     }`,
   fragmentShader: /* glsl */`
@@ -36,6 +46,7 @@ const base = new THREE.ShaderMaterial({
     void main() {
       #include <logdepthbuf_fragment>
       float r = length(vP);
+      if (r > 1.0) discard;
       float fall = 1.0 - smoothstep(0.0, 1.0, r);
       vec3 col = uColor; float a, cover = 0.0;
       if (uKind >= 4.5) {           // soft: light spilled on the floor (floor-light.js): nothing at the edge, no ring, never a shape
@@ -89,12 +100,14 @@ base.extensions = { derivatives: true };
 
 // A floor pool of this kind, 1 m across (scale it to the area's radius), hidden. It draws itself, not
 // through the batcher (userData.ownDraw): each pool has its own uniforms. Every clone shares the one program.
-export function glowPool(kind, color) {
+// lies: ground-look.js lays it on the ground (its own shape); else it is flat
+export function glowPool(kind, color, lies = false) {
   const mat = base.clone();
   mat.isTreasureGlow = true;
   mat.uniforms.uKind.value = GLOW_KIND[kind];
   mat.uniforms.uColor.value.set(color);
-  const m = new THREE.Mesh(DISC, mat);
+  if (hills.map) mat.defines.HILLS = 1;
+  const m = new THREE.Mesh(lies ? shell() : DISC, mat);
   m.visible = false; m.userData.ownDraw = true;
   return m;
 }
