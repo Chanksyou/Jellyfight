@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1325 lays the Ice Cube's puddle (the Rime Bloom's frost pool) on the ground it lands on: it follows slopes, bumps, roots and rugs, and ends at a table's edge or a cliff instead of hanging in the air. It works exactly where it shows, so on a hillside it now trips bugs all the way up and down the slope. The Night-Light's, Bath Bomb's, Damp Sponge's and Glow Stick's glows, the Disco Ball's spot, acid puddles, a little jelly's puddle, splashes and frost flowers lie on the slope the same way. They end at a table's edge too, and stay on the floor when you jump or when the bug they mark is flying. An acid bubble that pops high up now drips to the floor, and the Night-Light keeps bugs out of all of its glow on a hillside.
+
 v1324 makes the new world's last two Bosses hit harder: the Stillclaw's hits do 2.5 times what they did, and the Farbell's 2 times. Elites, bugs and the ground there are unchanged.
 
 v1323 makes the body of every corrupted Elite in the new world hurt to touch: 2 Health in the jungle, 3 in the bog, 4 on the salt shore and 5 on the coast, at once and then once a second for as long as you stay on it. It pushes you off with a spark in the Elite's own colour. When its attack lands within 0.4 s of a touch, you take the attack's damage and not both. Springing off one with the Pogo Stick is not a touch. Once healed, an Elite is harmless. The apartment's Elites, the Bosses and everything you walk on are as they were.
