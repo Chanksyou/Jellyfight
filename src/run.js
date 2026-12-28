@@ -68,6 +68,7 @@ import { loadLayout } from './layout.js';
 import { actParts, depthBonus, SEASON } from './score.js';
 import { WALL_START_HEIGHT } from './bug-climb.js';
 
+const RINGS = [0, 0.04, 0.08, 0.12, 0.16, 0.2, 0.25, 0.3, 0.4, 0.5];   // m: how far from where an Elite fell its Treasure may land (openSpotNear)
 const DOWN = new THREE.Vector3(0, -1, 0);
 const WALL_REST = 15;    // s a failed wall search waits before the next
 const TIP_SHARE = 0.4, TIP_MIN = 5;   // the death tip follows the source that took this share of the Health you lost, and at least this much
@@ -2655,17 +2656,19 @@ export class Run {
 
   // The closest open spot to `at` (rings out to 50 cm), on the same surface if there is one there
   openSpotNear(at) {
-    let other = null;
-    for (const d of [0, 0.04, 0.08, 0.12, 0.16, 0.2, 0.25, 0.3, 0.4, 0.5]) {
-      const n = d ? 16 : 1;
-      for (let k = 0; k < n; k++) {
-        const a = (k / n) * Math.PI * 2, x = at.x + Math.cos(a) * d, z = at.z + Math.sin(a) * d;
-        const r = this.openSpot([x, at.y, z]);
-        if (!r.ok) continue;
-        if (Math.abs(r.y - at.y) < 0.1) return new THREE.Vector3(x, r.y, z);
-        other ||= new THREE.Vector3(x, r.y, z);
-      }
-    }
+    const P = this.player.position, solid = this.elites.covers(at.x, at.y, at.z, this.cfg); let other = null;
+    const open = (a, d) => {
+      const x = at.x + Math.cos(a) * d, z = at.z + Math.sin(a) * d, r = this.openSpot([x, at.y, z]);
+      if (!r.ok || this.elites.covers(x, r.y, z, this.cfg)) return null;
+      const spot = new THREE.Vector3(x, r.y, z);
+      if (Math.abs(r.y - at.y) < 0.1) return spot;
+      other ||= spot; return null;
+    };
+    // a new world's Elite lies there, solid: beside it, on the jelly's side of it if that is open, else ever further round
+    if (solid) {
+      const to = Math.atan2(P.z - at.z, P.x - at.x);
+      for (let k = 0; k < 16; k++) for (const d of RINGS) { const spot = open(to + (k % 2 ? 1 : -1) * Math.ceil(k / 2) / 16 * Math.PI * 2, d); if (spot) return spot; }
+    } else for (const d of RINGS) for (let k = 0, n = d ? 16 : 1; k < n; k++) { const spot = open(k / n * Math.PI * 2, d); if (spot) return spot; }
     return other;
   }
 
@@ -2676,7 +2679,7 @@ export class Run {
       for (let k = 0; k < 12; k++) {
         const a = (k / 12) * Math.PI * 2 + d * 10, x = first.x + Math.cos(a) * d, z = first.z + Math.sin(a) * d;
         const r = this.openSpot([x, first.y, z]);
-        if (r.ok && Math.abs(r.y - first.y) < 0.05) return new THREE.Vector3(x, r.y, z);
+        if (r.ok && Math.abs(r.y - first.y) < 0.05 && !this.elites.covers(x, r.y, z, this.cfg)) return new THREE.Vector3(x, r.y, z);
       }
     }
     return first.clone();

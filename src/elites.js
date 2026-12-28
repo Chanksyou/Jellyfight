@@ -781,6 +781,8 @@ const ONE = new THREE.Vector3(1, 1, 1);
 // high over the bench (jump them); the wreath is a Shot with this hit radius, flying out in this many s
 const CLOCK_HITS = { sweepH: 0.02, chimeH: 0.03, wreathRadius: 0.04, wreathFlight: 0.5 };
 const NOWHERE = new THREE.Vector3(0, -99, 0);
+const ROOM = 0.04;         // m: how far a Treasure keeps from an Elite's body
+const SETTLES = 0.15;      // m: ...and from where it stands, whatever its pose as it falls
 const ELITE_WALK = 0.35;   // m/s: how fast an Elite that moved walks back to its spot
 // the Headphones' sound waves: how many can roll at once, the arcs nested in each (m apart), and the
 // angle each arc spans (rad); the front arc is as wide as the wave's lane
@@ -1642,14 +1644,21 @@ export class Elites {
   wave(from, dir, len, W) { this.waves.push({ from: from.clone(), dir: dir.clone(), len, W, f: 0, hit: false }); }
 
   // The new world's Elites are solid, healed ones too: called once the jelly and they have moved. `free`: it is passing through things (its dash)
-  bump(dt, player, cfg, free) {
-    const S = this.solid, P = player.position; S.clear();
+  bump(dt, player, cfg, free) { this.fill(player.position.x, player.position.z).touch(dt, player, cfg, free || !!player.flight); }
+  // would a jelly at (x, y, z) stand in one of them, right against it, or where it may settle once it heals? (a Treasure
+  // there couldn't be reached)
+  covers(x, y, z, cfg) {
+    return this.list.some((e) => e.brain && Math.hypot(e.base.x - x, e.base.z - z) < SETTLES) || !!this.fill(x, z).deepest(x, y, z, cfg.radius + ROOM, cfg.height * 1.2, 0);
+  }
+  // what is solid of the ones near (x, z)
+  fill(x, z) {
+    const S = this.solid; S.clear();
     for (const list of [this.list, this.decor]) for (const e of list) {
-      const b = e.brain; if (!b || b.hidden || list === this.list && e.dead) continue;
-      const c = b.model.chest; if (Math.abs(c.x - P.x) > 1 || Math.abs(c.z - P.z) > 1) continue;
+      const b = e.brain; if (!b || b.hidden || list === this.list && e.done) continue;      // (a healed one is in both)
+      const c = b.model.chest; if (Math.abs(c.x - x) > 1 || Math.abs(c.z - z) > 1) continue;
       S.cut(); b.model.solid(S);
     }
-    S.touch(dt, player, cfg, free || !!player.flight);
+    return S;
   }
 
   // What they do to you goes out as events (damage_taken, knockback, status_applied); a beaten
