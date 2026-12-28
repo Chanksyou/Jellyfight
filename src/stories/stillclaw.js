@@ -159,11 +159,12 @@ scStory('drops-in', 'Drop In: it sinks, dead still, and is up out of the picture
   return ok(!bad.length, { bad, ...out });
 });
 
-scStory('drops-in-again', 'Now and then in the second part, and mostly in the third, it goes straight up again from where it landed and comes down a second time: each time under a Warning of its own that stands still for over a second, and it is open only after the last.', () => {
+scStory('drops-in-again', 'Now and then in the second part, and mostly in the third, it goes straight up again from where it landed and comes down a second time: each time under a Warning of its own that stands still for over a second, and it is open only after the last. With its last throw due it does not go up again.', () => {
   const S = SK().leap, out = {}, bad = [];
   for (const part of [2, 3]) { const B = startStill('leap', { d: 0.9, part, extra: 2 }), log = [], seen = new Map(); let open = 0; through(B, 60 * 14, () => { for (const w of B.warn) { const o = seen.get(w) || { x: 9, z: 9 }; if (hypot(w.x - o.x, w.z - o.z) > 1e-4) { o.x = w.x; o.z = w.z; o.at = B.t; } seen.set(w, o); } for (const [w, o] of seen) if (o.at && !B.warn.includes(w)) { log.push(r3(B.t - o.at)); o.at = 0; } if (B.open && log.length) open = open || log.length; });
     out[part] = { log, open }; if (!(log.length === 2 && min(...log) > 1 && open === 2)) bad.push(part); }
-  const B = startStill('leap', { d: 0.9, part: 3 }); let lands = 0; const real = B.model.land; stub(B.model, 'land', function (...a) { lands++; return real.apply(this, a); }); through(B); return ok(!bad.length && lands === 1 && S.again >= S.after, { bad, ...out, lands });
+  const B = startStill('leap', { d: 0.9, part: 3 }); let lands = 0; const real = B.model.land; stub(B.model, 'land', function (...a) { lands++; return real.apply(this, a); }); through(B); const D = startStill('leap', { d: 0.9, part: 3, extra: 2 }); let due = 0; const land = D.model.land; stub(D.model, 'land', function (...a) { due++; return land.apply(this, a); }); D.hp = D.maxHp * SK().throwing.at; through(D);
+  return ok(!bad.length && lands === 1 && due === 1 && S.again >= S.after, { bad, ...out, lands, due });
 });
 
 scStory('keeps-at-it', 'It hardly lets up: with a jelly swimming round it, it strikes at least 25 times a minute in the first part and 22 in each of the others (where a blow takes longer, and the dice pick more), counting nothing that the jellies on its back do, and it is never longer than 3.3 s, its openings and all, without a Warning of its own.', () => {

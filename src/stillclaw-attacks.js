@@ -224,7 +224,7 @@ export const ATTACKS = {
       for (const q of this.salt.standing) if (this.salt.from(q, at.x, at.z).d < S.radius + q.r) { this.salt.crumble(q, 'burst'); sfx.stillSmash(); } this.trample(at.x, at.z, S.radius, 0, 1, 60);
     }
     if (!A.waved && on >= S.after) { A.waved = true; this.wave(at.x, at.z, on - S.after); }
-    if (A.more && on >= S.again) { this.A = { from: this.st }; return; }                   // (its legs hold: it goes straight up again, and only then are they stuck)
+    if (this.due) A.more = false; if (A.more && on >= S.again) { this.A = { from: this.st }; return; }                   // (its legs hold: it goes straight up again, and only then are they stuck)
     // its legs are in the floor: it heaves, and heaves, and is out
     const stuck = S.stuck - on; this.open = stuck > 0 && !A.more; this.drive(dt, 0, 0, 16); W.rate = 14; W.high = 0.17 + 0.03 * tug(on) + 0.08 * smooth(0, -0.25, stuck); W.pitch = 0.1 - 0.14 * tug(on); W.roll = 0.10 * tug(on) * (on % (2 * TUG) < TUG ? 1 : -1); W.brows = on < 0.5 ? 1 : 0; W.lids = 0.8; W.mouth = 0.4 + 0.5 * tug(on);
     if (now(hit + S.stuck)) { sfx.stillDrag?.(0.3); this.dread.spray(_a.set(at.x, this.y0 + 0.02, at.z), UP, 0.7); this.dread.quake(at.x, at.z, 0.4); } if (on > S.stuck + 0.15) { this.idle = on; this.next(); }

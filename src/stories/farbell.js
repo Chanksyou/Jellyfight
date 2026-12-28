@@ -248,9 +248,9 @@ fbStory('long-wave-can-be-reached', 'The side that stays dark is never the one t
   for (let i = 0; i < 24; i++) { const a = i / 24 * 2 * PI; startBell('longwave', { B, x: sin(a), z: cos(a) }); step(2); near += abs(turn(a - B.A.yaw)) < SK().longwave.safe * 0.5; } out.near = near; return ok(!out.calm.hit.length && !out.wild.hit.length && !near, out);
 });
 
-fbStory('drowned-can-be-walked-out-of', 'The lights it lets fall, nine or on a Bad Night eleven, are walked out of one circle after another: a jelly that only walks, and only once it has seen each circle for 0.25 s, comes through more often than not. (Some land on it by chance: over 64 goes, when they fell 0.34 s apart, each it was caught in 12 with eight lights, 18 with nine and 11 with ten, about one light in 40 whatever their number.)', () => {
-  const B = bellFight({ part: 3 }), out = {}, plain = B.def; B.hp = B.maxHp * SK().stands.at * 0.93; for (const [name, def] of [['plain', plain], ['night', withBadNight(plain)]]) { B.def = def; out[name] = caught(B, 'drowned', [0.6, 1.2], 8); }
-  return ok(out.plain.hit.length <= 8 && out.night.hit.length <= 8, out);
+fbStory('drowned-can-be-walked-out-of', 'The lights it lets fall, nine or on a Bad Night eleven, are walked out of one circle after another: a jelly that only walks, and only once it has seen each circle for 0.25 s, comes through more often than not, and no worse at the height of its fury. (Some land on it by chance: over 64 goes, when they fell 0.34 s apart, each it was caught in 12 with eight lights, 18 with nine and 11 with ten, about one light in 40 whatever their number.)', () => {
+  const B = bellFight({ part: 3 }), out = {}, plain = B.def; B.hp = B.maxHp * SK().stands.at * 0.93; for (const [name, def] of [['plain', plain], ['night', withBadNight(plain)], ['late', plain]]) { B.def = def; if (name === 'late') B.hp = B.maxHp * (SK().swallow.at + 0.005); out[name] = caught(B, 'drowned', [0.6, 1.2], 8); }
+  return ok(['plain', 'night', 'late'].every((k) => out[k].hit.length <= 8), out);
 });
 
 fbStory('swallow-is-swum', 'Near its end the bell comes down over everything. In there the jelly swims: every jump is a stroke, and it sinks slowly. At the heart a hit ends it; if the light goes first it is spat out hurt, the bell stands again, and it comes down again later.', () => {

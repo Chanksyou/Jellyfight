@@ -33,7 +33,7 @@ const V = () => new THREE.Vector3(), _a = V(), _b = V(), _c = V(), _d = V(), _di
 export const turn = (a) => atan2(sin(a), cos(a));                  // an angle, -PI..PI
 
 const AFTER = { offer: 'growl', throwing: 'growl' };               // never straight after: the salt it has just shut round you does not burst in your face
-const LONG = 1.2;                                                  // s it has lain open, after which it does not go straight on, only bursts off
+const LONG = 0.9;                                                  // s it has lain open, after which it does not go straight on, only bursts off
 const DARK = [0.35, 0.6, 0.85], STORM = [0.3, 0.6, 1], HEART = [0.15, 0.5, 1];      // in each part: how dark the night is, how hard the salt blows round the pan, how its seams beat (stillclaw-dread.js)
 
 export class Stillclaw {
