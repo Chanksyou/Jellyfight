@@ -6,7 +6,7 @@ import { elementParams } from '../words.js';
 import { CONTENT } from '../content.js';
 import { EVOLUTIONS, TREASURES } from '../stats.js';
 import { bus } from '../events.js';
-import { G, V, dmgBy, evolve, give, hitJelly, near, ok, record, roachAt, setupFight, spy, step, story, stub, withElement } from './kit.js';
+import { G, V, dmgBy, evolve, fresh, give, hitJelly, holdJelly, near, ok, record, roachAt, setupFight, spy, step, story, stub, theKettle, tp, withElement } from './kit.js';
 
 story('combos/weaker-burn-keeps-yours', {
   about: 'A weaker Burn or Poison landing on a stronger one (a Man o\' War polyp\'s, a Jelly Mould little jelly\'s) keeps the stronger strength, stack cap and time; a stronger one still takes over.',
@@ -268,8 +268,56 @@ story('combos/metronome-or-sewing-machine', {
 });
 
 // --- the Dec 27 Treasure review -------------------------------------------------------------------
+story('combos/lint-roller-or-fridge-magnet', {
+  about: 'Lint Roller gathers all the XP Fridge Magnet would, so owning either stops the other being offered (not-with=); with neither, both are.',
+  setup() { setupFight({ bubbles: false, lash: false }); },
+  play() {
+    const L = find('lintRoller'), M = find('magnet'), out = { neither: G().run.takeable(L) && G().run.takeable(M) };
+    give('magnet'); out.withM = G().run.takeable(L);
+    setupFight({ bubbles: false, lash: false }); give('lintRoller'); out.withL = G().run.takeable(M);
+    return ok(out.neither && !out.withM && !out.withL, out);
+  },
+});
+story('combos/cheese-wedge-with-fridge-magnet', {
+  about: 'With Cheese Wedge, Fridge Magnet\'s extra reach leaves unripe XP on the floor to ripen (it still flies in from the usual 9 cm), pulls ripe XP from its full reach once it has swelled, and in the night\'s last 45 s, too late to ripen, pulls everything. Without Cheese Wedge it pulls everything all night.',
+  setup() { setupFight({ bubbles: false, lash: false }); },
+  play() {
+    const pulled = (ids, left, at, age = 0, frames = 40) => {   // is XP `at` m away, `age` s old, on its way with `left` s of the night to go?
+      setupFight({ bubbles: false, lash: false });
+      const { run } = G(), X = run.xpDrops;
+      give(...ids); run.t = run.duration - left; step(1);
+      X.clear(); X.drop(near(at, 0, 0.01), 5); const d = X.list[0]; d.vel.set(0, 0, 0); d.t = age;
+      step(frames);
+      return d.pull;
+    };
+    const M = ['magnet', 'magnet', 'magnet'], both = [...M, 'cheeseWedge'], out = {
+      magnet: pulled(M, 100, 0.4), unripe: pulled(both, 100, 0.4), near: pulled(both, 100, 0.05), ripe: pulled(both, 100, 0.4, 44.95), swelling: pulled(both, 100, 0.4, 44.95, 20),
+      beforeLast: pulled(both, 46, 0.4), last: pulled(both, 44.9, 0.4), noMagnet: pulled(['cheeseWedge'], 44.9, 0.4),
+    };
+    return ok(out.magnet && !out.unripe && out.near && out.ripe && !out.swelling && !out.beforeLast && out.last && !out.noMagnet, out);
+  },
+});
+story('combos/snooze-waits-for-a-reborn-immortal', {
+  about: 'Snooze Button saves you before Immortal Jelly until Immortal Jelly has revived you once in the run; from then on its revive, back each act, goes first and Snooze Button is kept. It holds through a new act and a reload part way through one.',
+  setup() { setupFight({ hurt: true, bubbles: false, lash: false }); },
+  play() {
+    const { run } = G(), was = run.carry;
+    const blow = () => { step(400, () => !(run.polypT > 0)); const saved = run.saved; hitJelly(9999); return run.polypT > 0 ? 'polyp' : run.saved && !saved ? 'snooze' : run.phase; };
+    const back = (carry) => { run.carry = JSON.parse(JSON.stringify(carry)); run.resumed = false; run.start(); run.elites.clear(); run.startPicked = true; };
+    const nextAct = () => back(run.carryOver()), reload = () => back({ ...run.carryOver(), mid: run.progress() });
+    try {
+      evolve('immortal'); give('snooze'); step(1);
+      const fresh = [blow(), blow()].join();
+      setupFight({ hurt: true, bubbles: false, lash: false }); evolve('immortal'); step(1);
+      const reborn = [blow()]; give('snooze');
+      nextAct(); reload(); reborn.push(blow());
+      step(400, () => !(run.polypT > 0)); reload(); reborn.push(blow(), blow());
+      return ok(fresh === 'snooze,polyp' && reborn.join() === 'polyp,polyp,snooze,dead', { fresh, reborn });
+    } finally { run.carry = was; run.resumed = false; }
+  },
+});
 story('combos/little-jellies-take-attack-scale-damage', {
-  about: 'Metronome (2.5x) and Sewing Machine (0.45x) change what a little jelly\'s shot does by the same as your own attack\'s, once, along with its Fire rate: on a Normal Jelly and on the Summoner.',
+  about: 'Metronome (2.5x) and Sewing Machine (0.5x) change what a little jelly\'s shot does by the same as your own attack\'s, once, along with its Fire rate: on a Normal Jelly and on the Summoner.',
   setup() { setupFight({ lash: false }); },
   play() {
     const out = {};
@@ -285,7 +333,53 @@ story('combos/little-jellies-take-attack-scale-damage', {
     }
     const times = (types, id, who) => +(out[`${types}/${id}`][who] / out[`${types}/null`][who]).toFixed(4);
     const got = ['normal', 'summoner'].map((t) => ['sewingMachine', 'metronome'].map((id) => [times(t, id, 'jelly'), times(t, id, 'own')]));
-    return ok(got.every(([sew, metro]) => sew.every((k) => k === 0.45) && metro.every((k) => k === 2.5)), { got, out });
+    return ok(got.every(([sew, metro]) => sew.every((k) => k === 0.5) && metro.every((k) => k === 2.5)), { got, out });
+  },
+});
+
+story('combos/burn-poison-and-frostbite-follow-damage-a-second', {
+  about: 'attack-scale: how hard a Burn (and one it spreads), a Poison stack and Frostbite tick follows Fire rate x damage, 1x with Sewing Machine and 1.25x with Metronome, from your own attack and from a little jelly; a Glitter splash follows the hit (0.5x, 2.5x). So on one bug Fire and Poison do about 1x and 1.25x in all.',
+  setup() { setupFight(); },
+  play() {
+    const fight = (types, id, kind) => {
+      setupFight({ types, lash: false });
+      const { run } = G(), B = run.bubbles, e = roachAt(0, -0.12, { still: true, hp: 1e8 }), by = roachAt(0.03, -0.12, { still: true, hp: 1e8 }), at = [e, by].map((x) => x.pos.clone()), log = record('damage_taken');
+      if (id) give(id);
+      if (types === 'ice') run.upgrades.push('frostbite');
+      if (kind === 'jelly') { stub(B, 'elementVolley', () => true); step(1); run.turrets.place(near(0.05, -0.02), { time: 60, health: 9999, dmg: 0.6, most: 1 }); }
+      const hold = () => { e.pos.copy(at[0]); by.pos.copy(at[1]); };
+      step(60 * 6, hold);
+      const M = { fire: B.burning, poison: B.poisoned, ice: B.frostbitten }[types], from = log.length;
+      if (kind === 'splash') return Math.max(...log.filter((d) => d.source === 'splash').map((d) => d.amount));
+      if (kind === 'spread') { const f = B.burning.get(e); B.burning.delete(by); B.spreadFire(e, f, false); return B.burning.get(by).dps; }
+      if (kind === 'all') { step(60 * 18, hold); return log.slice(from).reduce((n, d) => n + (d.targetId === e.id ? d.amount : 0), 0); }
+      return (M.get(e) || M.get(by)).dps;   // (the little jelly aims at the bug nearer it)
+    };
+    const out = {}, times = (types, kind) => { const n = [null, 'sewingMachine', 'metronome'].map((id) => fight(types, id, kind)); return (out[`${types} ${kind}`] = [n[1] / n[0], n[2] / n[0]].map((k) => +k.toFixed(3))); };
+    const is = (got, sew, metro, by = 0.001) => Math.abs(got[0] - sew) <= by && Math.abs(got[1] - metro) <= by;
+    const ticks = [['fire', 'own'], ['fire', 'spread'], ['fire', 'jelly'], ['poison', 'own'], ['poison', 'jelly'], ['ice', 'own']].map((x) => is(times(...x), 1, 1.25));
+    const splash = is(times('glitter', 'splash'), 0.5, 2.5), sums = [times('fire', 'all'), times('poison', 'all')].map((x) => is(x, 1, 1.25, 0.12));
+    return ok(ticks.every(Boolean) && splash && sums.every(Boolean), out);
+  },
+});
+
+story('combos/fast-stuns-never-lock-an-elite', {
+  about: 'Lightning arcs stop the Kettle for 0.1 s, then it has 0.35 s in which nothing Stuns it (--boss-stun-gap): Lightning with Sewing Machine and +100% Fire rate stops it under a quarter of the time, however fast the arcs land; a plain Lightning Jelly stops it about as much as with no rest (a fifth of the time), at 30 frames a second too.',
+  setup() { setupFight(); },
+  play() {
+    const held = (fast, fps = 60) => {
+      fresh({ types: 'lightning', lash: false });
+      const { run, enemies } = G(), k = theKettle(), c = k.position, a = Math.atan2(4.5 - c.x, 3.45 - c.z), d = k.r + 0.14;
+      tp(c.x + Math.sin(a) * d, 0.96, c.z + Math.cos(a) * d, 0);
+      if (fast) { run.grown.fireRate = run.baseStats.fireRate; give('sewingMachine'); }
+      k.hp = k.maxHp = 1e8; step(2); holdJelly();
+      const e = roachAt(-Math.sin(a) * 0.07, -Math.cos(a) * 0.07, { still: true, hp: 1e8 }), at = e.pos.clone(), log = record('status_applied');   // the shot hits the roach, an arc the Kettle
+      let n = 0;
+      for (let i = 0; i < fps * 20; i++) { G().GAME.step(1 / fps); e.pos.copy(at); if (enemies.timeScale(k) === 0) n++; }
+      return { share: +(n / fps / 20).toFixed(3), stuns: log.filter((s) => s.targetId === k.entry.id && s.status === 'stun').length / 20 };
+    };
+    const plain = held(false), slow = held(false, 30), fast = held(true);
+    return ok(plain.stuns > 1.8 && plain.share > 0.15 && plain.share < 0.23 && slow.share > 0.18 && slow.share < 0.25 && fast.stuns > 7 && fast.share > 0.15 && fast.share < 0.25, { plain, slow, fast });
   },
 });
 

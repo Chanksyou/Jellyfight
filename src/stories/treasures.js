@@ -933,14 +933,17 @@ story('treasures/card-choices', {
   },
 });
 story('treasures/bug-speed', {
-  about: 'bug-speed (Snail Shell): bugs crawl 15% slower.',
+  about: 'bug-speed (Snail Shell): bugs crawl 20% slower; 6 copies stop at 0.4x speed, and a Chill still slows them further.',
   setup() { setupFight({ bubbles: false, lash: false }); steadyBugs(); },
   play() {
-    const run1 = () => { G().enemies.clear(); const e = spawn('roach', near(0.6, 0), { hp: 9999 }); const d0 = e.pos.distanceTo(G().player.position); step(40); return d0 - e.pos.distanceTo(G().player.position); };
+    const run1 = (chill) => { G().enemies.clear(); const e = spawn('roach', near(0.6, 0), { hp: 9999 }); if (chill) bus.emit('status_applied', { targetId: e.id, status: 'chill', duration: 9 }); const d0 = e.pos.distanceTo(G().player.position); step(40); return d0 - e.pos.distanceTo(G().player.position); };
     const plain = run1();
     give('snailShell');
     const slow = run1();
-    return ok(slow / plain > 0.75 && slow / plain < 0.93, { plain: +plain.toFixed(3), slow: +slow.toFixed(3), ratio: +(slow / plain).toFixed(2) });
+    give(...Array(5).fill('snailShell'));
+    const { bugSpeed } = G().run.mods, floor = run1(), chilled = run1(true);
+    return ok(slow / plain > 0.75 && slow / plain < 0.93 && bugSpeed === 0.4 && floor / plain > 0.33 && floor / plain < 0.48 && chilled / floor < 0.7,
+      { plain: +plain.toFixed(3), slow: +slow.toFixed(3), ratio: +(slow / plain).toFixed(2), bugSpeed, floor: +(floor / plain).toFixed(2), chilled: +(chilled / floor).toFixed(2) });
   },
 });
 story('treasures/more-bugs', {
@@ -1199,12 +1202,14 @@ story('treasures/fresh-damage', {
   },
 });
 story('treasures/hit-less', {
-  about: 'hit-less (Thimble): a hit takes 1 less Health, never under 0.5, and a hit already under 0.5 is left as it is.',
+  about: 'hit-less (Thimble): a hit takes 1 less Health, never under 0.5, and a hit already under 0.5 is left as it is; 4 copies take 4 less, but never leave under 25% of the hit.',
   setup() { setupFight({ hurt: true }); give('thimble'); },
   play() {
     const { run } = G(), took = (n) => { run.iFrames = 0; const h = run.health; bus.emit('damage_taken', { targetId: PLAYER, amount: n, source: 'story' }); return +(h - run.health).toFixed(6); };
     const big = took(4), small = took(1), tiny = took(0.3);
-    return ok(big === 3 && small === 0.5 && tiny === 0.3, { big, small, tiny });
+    give('thimble', 'thimble', 'thimble');
+    const four = [took(4), took(8), took(1)];
+    return ok(big === 3 && small === 0.5 && tiny === 0.3 && four.join() === '1,4,0.5', { big, small, tiny, four });
   },
 });
 story('treasures/boss-levels', {
@@ -1215,6 +1220,46 @@ story('treasures/boss-levels', {
     run.feedTreasures(run.mods.bossLevels);
     const duck = run.owned.count('rubberDuck'), whale = run.owned.count('whale'), lemon = run.owned.count('lemon');
     return ok(run.mods.bossLevels === 2 && duck === 2 && whale === 3 && lemon === 1, { duck, whale, lemon });
+  },
+});
+story('treasures/boss-levels-copy', {
+  about: 'boss-levels (Fish Food) with nothing left to level: one stackable Treasure you own gains one copy a Boss, however many Fish Foods, never Fish Food itself nor past the copy limit (5; 8 with Smuggler\'s Cut), with its rerolls and its change to max Health at once but none of a pick\'s bonuses (Smuggler\'s Cut, Twin Cherries, Get Well Card, challenges). The line naming it follows the "is beaten!" stamp, and the copy goes on to the next act.',
+  setup() { setupFight({ lash: false, bubbles: false }); },
+  play() {
+    const T = (id) => TREASURES.find((t) => t.id === id), out = {};
+    const feed = (upgrades, ...ids) => {   // the Boss falls with these owned: which gained a copy
+      setupFight({ lash: false, bubbles: false });
+      const { run } = G(), counts = () => Object.fromEntries([...run.owned].map((id) => [id, run.owned.count(id)]));
+      run.upgrades.push(...upgrades); give(...ids); run.stats.luck = 200; run.health = run.S.health - 3;
+      const was = counts(), before = { max: run.S.health, health: run.health, rerolls: run.rerolls }, grown = JSON.stringify(run.grown), tallies = () => [run.challenges.treasures, run.treasuresObtained, run.chestsOpened].join(), had = tallies();
+      run.feedTreasures(run.mods.bossLevels);
+      const now = counts(), up = Object.keys(now).filter((id) => now[id] !== was[id]);
+      return { up: up.join(), by: up.reduce((n, id) => n + now[id] - was[id], 0), noBonus: JSON.stringify(run.grown) === grown && tallies() === had, max: run.S.health - before.max, healed: run.health - before.health, rerolls: run.rerolls - before.rerolls };
+    };
+    const two = ['fishFood', 'fishFood'], bonus = ['twinCherries', 'getWellCard'];
+    out.plain = feed([], ...two, 'feather', 'sock');
+    out.smuggler = feed(['smugglersCut'], 'fishFood', ...bonus, ...Array(5).fill('coin'));   // Fish Food too is under the cap of 8
+    out.full = feed([], ...bonus, 'fishFood', ...Array(T('coin').stack).fill('coin'));
+    out.rerolls = feed([], 'fishFood', 'cassetteTape');
+    out.fangs = feed([], 'fishFood', 'fangs');   // (-5 max Health: 3 under it, so Health comes down 2 with it)
+    // a real Boss kill: the stamp first, then the line, and the copy carried into the next act
+    setupFight({ lash: false, bubbles: false });
+    const { run, hud } = G(), said = [], waits = [], carry = run.carry;
+    give(...two, 'coin');
+    stub(run, 'dev', true); stub(hud, 'toast', (text) => said.push(text)); stub(run, 'later', (fn, ms) => waits.push([ms, fn]));
+    stub(run, 'boss', { center: () => near(0.4, 0.4), dispose() {}, hp: 0, maxHp: 1 });
+    run.onBossDead({ impact: false });
+    const first = said.join('|');
+    for (const [ms, fn] of waits) if (ms === 1200) fn();
+    const last = said.at(-1), copies = run.owned.count('coin');
+    try {
+      run.carry = JSON.parse(JSON.stringify(run.carryOver())); run.start();
+      out.kill = { first, last, copies, carried: run.owned.count('coin'), coins: run.mods.xpMult };
+    } finally { run.carry = carry; }
+    const one = (o, id) => o.up === id && o.by === 1 && o.noBonus, k = out.kill;
+    return ok(one(out.plain, 'sock') && one(out.smuggler, 'coin') && out.smuggler.healed === 0 && out.full.by === 0 && one(out.rerolls, 'cassetteTape') && out.rerolls.rerolls === 2
+      && one(out.fangs, 'fangs') && out.fangs.max === -5 && out.fangs.healed === -2
+      && /is beaten!$/.test(k.first) && k.last === `Fish Food: ${T('coin').name} gains a copy!` && k.copies === 2 && k.carried === 2 && k.coins > 1, out);
   },
 });
 story('treasures/needs-next-act', {

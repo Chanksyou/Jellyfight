@@ -175,6 +175,7 @@ export class Run {
     this.decoys = [];                 // what bugs can go for instead of you this frame (enemies.update)
     this._origin = new THREE.Vector3(); this._mouth = new THREE.Vector3();   // scratch: the jelly's middle and the top of its bell, rewritten each frame
     this.onWall = (normal, point) => this.wallSpring(normal, point);   // wall-spring (Doorstop): player.js calls it on a head-on bump
+    this.xpDrops.onRipen = (at) => { const r = LOOK.num('xp-ripe-pulse-glow', 0.1); this.fx.glow.emit(at, this.xpDrops.ripeMat.emissive, r, r, LOOK.num('xp-ripe-pulse-time', 0.5), this.stillScreen() ? 0.5 : 1); };   // ripen-xp: a glow that fades as a drop ripens (its swell: pickups.js)
     this.onWalk = (from, dir, length) => { if (this.fireTrail.config) this.fireTrail.onWalk(from, dir, length); if (this.mods.wake) this.wake.onWalk(from, dir, length); };
     this.evolutionReveal = new EvolutionReveal(this);
     this.victory = new Victory(this);   // the ending, after the last act's boss (victory.js)
@@ -1009,7 +1010,8 @@ export class Run {
 
     // --- XP
     if (this.collectAll) this.xpDrops.magnetAll = true;   // the boss is down: everything on the floor flies to you
-    const got = this.xpDrops.update(dt, origin, this.mods.xpReach, this.mods.ripenXp);
+    const ripen = this.mods.ripenXp;
+    const got = this.xpDrops.update(dt, origin, this.mods.xpReach, ripen, !!ripen && this.duration - this.t <= ripen.time);   // (last: what drops now can't ripen before the Boss)
     this.xpChainT -= dt; this.xpFeedbackT -= dt;
     if (got) {
       this.gainXp(got);
@@ -1428,7 +1430,7 @@ export class Run {
     this.iFrames = this.grace = 0.4; this.graceFrom = toucher ?? from;
     const M = this.mods;
     amount *= M.damageTaken;
-    if (M.hitLess && amount > M.hitLeast) { const was = amount; amount = Math.max(M.hitLeast, amount - M.hitLess); this.tally(this.prevented, 'hit-less', was - amount); this.buffLooks.tink(); }   // hit-less (Thimble)
+    if (M.hitLess && amount > M.hitLeast) { const was = amount; amount = Math.max(M.hitLeast, amount * M.hitShare, amount - M.hitLess); this.tally(this.prevented, 'hit-less', was - amount); this.buffLooks.tink(); }   // hit-less (Thimble)
     // dodge: the hit misses (and a moment of grace, so touching a bug doesn't re-roll every frame)
     // ink (Ink Cloud): while the cloud lasts, a hit from a bug close to you misses more often
     const I = this.ink, inked = I && this.t < I.until && from != null && this.enemies.list.some((e) => e.id === from && !e.dead && e.pos.distanceTo(this.player.position) <= I.radius);
@@ -1629,8 +1631,9 @@ export class Run {
       return;
     }
     // death-save: once per run, the last of your Health holds
-    const D = this.mods.deathSave;
-    if (this.health <= 0 && D && !this.saved && this.phase !== 'dead') {
+    const D = this.mods.deathSave, R = this.mods.rebirth;
+    // (once rebirth has saved you in this run its price is paid, so its free revive each act goes before the one-time save)
+    if (this.health <= 0 && D && !this.saved && !(R && this.reborn && !this.rebornThisAct) && this.phase !== 'dead') {
       this.saved = true;
       this.holdOn(D.health);
       this.cantBeHurt(this.iFrames);   // (a treasure-save's card promises no such moment, so drains still land after one)
@@ -1641,7 +1644,6 @@ export class Run {
       return;
     }
     // rebirth (Immortal Jelly): once an act, back to a polyp instead, then bloom with full Health
-    const R = this.mods.rebirth;
     if (this.health <= 0 && R && !this.rebornThisAct && this.phase !== 'dead') {
       this.rebornThisAct = this.reborn = true;
       this.health = 1;
@@ -2482,14 +2484,22 @@ export class Run {
     return true;
   }
 
+  // One more copy (or level) of `t`, with what it gives at once: its rerolls and its max Health. None of a pick's bonuses (gain)
+  addCopy(t, before = this.S.health) {
+    const rerolls = this.mods.extraRerolls;
+    this.owned.add(t.id);
+    this.rerolls += Math.max(0, this.mods.extraRerolls - rerolls);   // extra-rerolls (Cassette Tape), treasure-reroll (Receipt): taken mid-act, its extra rerolls come now
+    if (this.S.health > before) this.heal(this.S.health - before, false, false, 'max-health');
+    this.health = Math.min(this.health, this.S.health);   // health-to-shield takes all but 1
+  }
+
   // One more of Treasure `t` is yours (a pick, a Trade, a Gamble): counted, found, its Health and the toast. Stacking a
   // stackable one you have (not levelling one) raises on-stack's stats for the run. twin: Twin Cherries' extra copy (not
   // counted as a pick for challenges or a find)
   gain(t, twin = false) {
-    const before = this.S.health, stacked = this.owned.has(t.id) && t.levels.length === 1, base = this.baseStats, rerolls = this.mods.extraRerolls;
+    const before = this.S.health, stacked = this.owned.has(t.id) && t.levels.length === 1, base = this.baseStats;
     if (stacked) for (const O of this.mods.onStack) this.grown[O.stat] = (this.grown[O.stat] || 0) + (O.percent ? base[O.stat] * O.amount / 100 : O.amount);
-    this.owned.add(t.id);
-    this.rerolls += Math.max(0, this.mods.extraRerolls - rerolls);   // extra-rerolls (Cassette Tape), treasure-reroll (Receipt): taken mid-act, its extra rerolls come now
+    this.addCopy(t, before);
     this.treasuresObtained++;
     // shortcut: retain the first 128 choices per act (normal acts offer far fewer); totals keep counting.
     if (this.pickupLog.length < 128) this.pickupLog.push([t.id, Math.round(this.t * 10) / 10, this.owned.count(t.id)]);   // (a twin copy logs as a second take at the same moment)
@@ -2500,8 +2510,6 @@ export class Run {
       else this.challenges.seen.push(t.id);
       this.found('treasures', t.id, t.name);
     }
-    if (this.S.health > before) this.heal(this.S.health - before, false, false, 'max-health');
-    this.health = Math.min(this.health, this.S.health);   // health-to-shield takes all but 1
     if (!twin && this.mods.healOnTreasure && this.health < this.S.health) {   // heal-on-treasure (Get Well Card): a share of max Health back, not scaled by regen-mult
       const P = this.player.position, got = this.health;
       this.heal(this.S.health * this.mods.healOnTreasure, false, false, 'heal-on-treasure');
@@ -2897,7 +2905,7 @@ export class Run {
     const c = this.boss.center();
     if (!this.boss.outro) this.fx.puff(c, 0x5a4030, 0.12, 0.8);      // (one with an ending of its own has no need of it)
     if (!this.stage.test) this.xpDrops.drop(c, 1, 30);      // (a new world's Boss has an ending to watch: what it was worth comes after that, in bossXp(), so that no level-up card opens over it)
-    this.feedTreasures(this.mods.bossLevels);
+    this.feedTreasures(this.mods.bossLevels, announced ? 0 : 1200);   // (its line waits for the "is beaten!" stamp below, which would replace it)
     for (const e of this.enemies.list) if (!e.dead && !e.proxy) this.enemies.kill(e, true);
     if (!announced) {
       this.hud.toast(`${this.stage.boss.name} is beaten!`, 2200, 'stamp');
@@ -2923,12 +2931,17 @@ export class Run {
   // a new world's Boss's XP, once its ending is over
   bossXp() { if (this.stage.test && this.bossWon && this.boss) this.xpDrops.drop(this.boss.center(), 1, 30); this.sweepXp(); }
 
-  // boss-levels (Fish Food): `n` Treasures that still have levels to go, picked at random, each go up one
-  feedTreasures(n) {
+  // boss-levels (Fish Food): `n` Treasures that still have levels to go, picked at random, each go up one. None to go: one stackable
+  // Treasure you own gains a copy (one a Boss, however many Fish Foods; never Fish Food's own). Says so after `wait` ms
+  feedTreasures(n, wait = 0) {
     if (!n) return;
-    const can = shuffle([...this.owned].map((id) => TREASURES.find((t) => t.id === id)).filter((t) => t && t.levels.length > 1 && this.owned.count(t.id) < t.stack)).slice(0, n);
-    for (const t of can) this.owned.add(t.id);
-    if (can.length) this.hud.toast(`${this.ownerName('bossLevels', 'Fish Food')}: ${can.map((t) => t.name).join(' and ')} level up!`, 2600, '', can);
+    let can = shuffle([...this.owned].map((id) => TREASURES.find((t) => t.id === id)).filter((t) => t && t.levels.length > 1 && this.owned.count(t.id) < t.stack)).slice(0, n);
+    const levels = can.length > 0;
+    if (!levels) can = shuffle(TREASURES.filter((t) => this.owned.has(t.id) && t.levels.length === 1 && t.id !== this.mods.owners.bossLevels && this.takeable(t))).slice(0, 1);
+    for (const t of can) this.addCopy(t);
+    if (!can.length) return can;
+    const line = `${this.ownerName('bossLevels', 'Fish Food')}: ${levels ? `${can.map((t) => t.name).join(' and ')} level up!` : `${can[0].name} gains a copy!`}`, tell = () => this.hud.toast(line, 2600, '', can);
+    if (wait) this.later(tell, wait); else tell();
     return can;
   }
 
