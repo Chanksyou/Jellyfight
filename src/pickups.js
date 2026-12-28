@@ -6,7 +6,9 @@ import { bus } from './events.js';
 import { LOOK } from './look.js';
 import { sfx } from './sfx.js';
 import { juice } from './juice.js';
+import { corruption } from './vfx.js';
 import { paleGrub, sporeDrift, wildBody } from './wild-bodies.js';
+import { cutGlass, XpShine } from './xp-shine.js';
 
 const DOWN = new THREE.Vector3(0, -1, 0);
 const UP = new THREE.Vector3(0, 1, 0);
@@ -145,6 +147,8 @@ export class XpDrops {
     this.list = [];
     this.r = look?.startsWith('left-') ? LOOK.num('left-size', 0.007) : look ? 0.0035 : LOOK.num('xp-size', 0.007);   // XP crystals and leave-on-kill drops (a dust bunny, a meatball: things you swim to) are set in look.css; Health crumbs stay small
     const gem = (r) => hexCrystalGeo(r * LOOK.num('xp-gem-scale', 1.25), LOOK.num('xp-gem-height', 1.35));
+    // in the new world XP is the corruption's own colour there (each land's: --jungle-corrupt and its like); in the apartment, gold
+    const own = (part, gold) => (corruption.on ? LOOK.color('jungle-corrupt', '#ff1a0c') : LOOK.color(part, gold));
     const dust = look === 'left-dust', meat = look === 'left-meatball';
     this.wobble = dust;   // the dust bunny rocks gently while it waits
     const wild = wildBody() && (dust || meat);   // the new world: a spore drift, a pale grub
@@ -157,16 +161,17 @@ export class XpDrops {
       ? new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, emissive: LOOK.color(look, '#8a4a2c'), emissiveIntensity: 0.15, roughness: 0.35 })
       : look
       ? new THREE.MeshStandardMaterial({ color: LOOK.color(look, '#ffb47a'), emissive: LOOK.color(look, '#ffb47a'), emissiveIntensity: 0.35, roughness: 0.5 })
-      : new THREE.MeshStandardMaterial({ color: LOOK.color('xp-color', '#ffd25a'), emissive: LOOK.color('xp-glow', '#e8a21b'), emissiveIntensity: 0.5, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.9, flatShading: true });
+      : cutGlass(new THREE.MeshStandardMaterial({ color: own('xp-color', '#ffd25a'), emissive: own('xp-glow', '#e8a21b'), emissiveIntensity: LOOK.num('xp-bright', 0.9), roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.95, flatShading: true }));
     // a big drop (worth BIG): about twice as wide and brighter, so a 5-XP drop reads as one thing
     this.bigGeo = gem(this.r * 1.9);
-    this.bigMat = new THREE.MeshStandardMaterial({ color: LOOK.color('xp-big-color', '#ffe27a'), emissive: LOOK.color('xp-big-glow', '#ffc43a'), emissiveIntensity: 0.9, roughness: 0.03, metalness: 0.1, transparent: true, opacity: 0.95, flatShading: true });
+    this.bigMat = cutGlass(new THREE.MeshStandardMaterial({ color: own('xp-big-color', '#ffe27a'), emissive: own('xp-big-glow', '#ffc43a'), emissiveIntensity: LOOK.num('xp-big-bright', 1.05), roughness: 0.03, metalness: 0.1, transparent: true, opacity: 0.95, flatShading: true }));
     // ripe XP (ripen-xp, Cheese Wedge): the big drop's material in a riper gold, made here with the rest (the same shader, so no stall when one ripens)
-    this.ripeMat = new THREE.MeshStandardMaterial({ color: LOOK.color('xp-ripe-color', '#ffb347'), emissive: LOOK.color('xp-ripe-glow', '#ff6a00'), emissiveIntensity: 1.25, roughness: 0.03, metalness: 0.1, transparent: true, opacity: 0.95, flatShading: true });
+    this.ripeMat = cutGlass(new THREE.MeshStandardMaterial({ color: LOOK.color('xp-ripe-color', '#ffb347'), emissive: LOOK.color('xp-ripe-glow', '#ff6a00'), emissiveIntensity: 1.25, roughness: 0.03, metalness: 0.1, transparent: true, opacity: 0.95, flatShading: true }));
     this.ripeGot = 0;   // XP from ripe drops picked up on the last update
     this.magnetAll = false;
     this._to = new THREE.Vector3();
     this.xpLook = !look;
+    this.shine = this.xpLook ? new XpShine(scene) : null;   // the glow and glint on each (not on Health crumbs or leave-on-kill drops)
     this.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   }
 
@@ -202,6 +207,7 @@ export class XpDrops {
   clear() {
     this.list.forEach((d) => this.scene.remove(d.m));
     this.list = [];
+    this.shine?.update(this.list);
   }
 
   // returns XP collected this frame. ripen (ripen-xp): { time, bonus } a drop left that long on the floor ripens, and until
@@ -254,6 +260,7 @@ export class XpDrops {
     }
     if (got || this.life || this.list.some((d) => d.done)) this.list = this.list.filter((d) => !d.done);
     this.magnetAll = false;
+    this.shine?.update(this.list, quiet);
     return got;
   }
 }

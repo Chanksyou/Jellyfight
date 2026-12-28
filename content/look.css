@@ -600,7 +600,14 @@
   --xp-gem-scale: 1.25;           /* the crystal's size against the old sphere radius, so it reads as big as the bead */
   --xp-gem-height: 1.35;          /* how much taller than wide the crystal is */
   --xp-spin: 2.2;                 /* how fast a waiting crystal turns (radians per second) */
-  --xp-color: #ffd25a;
+  --xp-bright: 0.9;  --xp-big-bright: 1.05;   /* how brightly a small and a big crystal glow in their colour. Much more and the colour goes pale */
+  --xp-facet-glint: 2;            /* how white a crystal's faces flash as they turn to the light */
+  --xp-halo: 0.6;                 /* the steady glow round each crystal (0 none) */
+  --xp-shine-size: 0.07;          /* m across: that glow and the four-point glint in it (a big one 1.5x) */
+  --xp-shine-least: 0.035;        /* the smallest it is ever drawn, as a share of the picture's height, so far XP still shows */
+  --xp-glint-every: 1.8;          /* s between one crystal's flares */
+  --xp-glint-rest: 0.35;          /* the glint between flares (1 = always at its brightest); with Reduce effects it stays at this */
+  --xp-color: #ffd25a;            /* these four are the apartment's; in the new world XP is the corruption's colour (--jungle-corrupt, --mire-corrupt, --shore-corrupt, --coast-corrupt) */
   --xp-glow: #e8a21b;
   --xp-big-color: #ffe27a;
   --xp-big-glow: #ffc43a;
