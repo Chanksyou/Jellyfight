@@ -164,7 +164,7 @@ export class Farbell {
   chances(P) {
     const d = hypot(P.x - this.at.x, P.z - this.at.z), C = {};
     if (this.part < 3) { C.volley = d > 0.5 ? 1.2 : 0.5; C.skip = d > 0.35 ? 1.2 : 0.3; C.drop = 1; C.lash = d < 1.1 ? 1.8 : 0.5; C.grasp = d > 0.6 ? 1.5 : 1; }
-    if (this.part === 2) { C.rank = this.since.rank > 2 || this.since.rank === undefined ? 3 : 0; C.among = this.since.among > 2 || (this.since.among === undefined && this.since.rank !== undefined) ? 3.4 : 0; }
+    if (this.part === 2) { const { rush, rank, among } = this.since; C.rush = rush === undefined ? 40 : rush > 2 ? 4 : 0; C.rank = rank === undefined ? (rush !== undefined ? 12 : 0) : rank > 2 ? 3.6 : 0; C.among = among === undefined ? (rank !== undefined ? 12 : 0) : among > 2 ? 3.4 : 0; }      // (what only the crowd does comes first, one after the other, and then most often)
     if (this.part === 3) { C.toll = 1.1; C.drowned = 1.2; C.undertow = d < 1.2 ? 1 : 1.5; C.longwave = this.since.longwave > 1 || this.since.longwave === undefined ? 1.3 : 0; }
     if (this.lately[0]) C[this.lately[0]] = 0; if (this.lately[1]) C[this.lately[1]] *= 0.5; return C;
   }
@@ -233,7 +233,7 @@ export class Farbell {
   look(dt) {
     const S = this.def.skills, V_ = this.dead && this.st > 1 ? S.seaward : this.inside_ ? S.swim : this.part > 2 || this.state === 'stands' ? S.under : this.state === 'comes' ? this.view : S.duel, C = this.camera, k = 1 - exp(-1.6 * dt), far = this.part > 2; for (const n of ['distance', 'pitch', 'ahead', 'up', 'rise', 'wide']) C[n] = (C[n] || 0) + ((V_[n] || 0) - (C[n] || 0)) * k;
     if (far && !this.inside_ && !this.dead) { const up = max(0, this.S3.rear || 0), q = 1 - exp(-5 * dt); C.up += (S.under.up + S.under.rears * up - C.up) * q; C.distance += (S.under.distance + 0.5 * S.under.rears * up - C.distance) * q; }      // (when it rears the eye goes up with its head)
-    C.toward = juice.calm ? null : this.inside_ ? this.core : this.dead ? (this.mid ||= V()).set(this.tide.toDawn.x * 40, this.y0, this.tide.toDawn.z * 40) : far ? (this.mid ||= V()).set(0, this.y0, 0) : this.state === 'among' ? null : this.at; C.turn = LOOK.num('farbell-camera-turn', 1.2);
+    C.toward = juice.calm ? null : this.inside_ ? this.core : this.dead ? (this.mid ||= V()).set(this.tide.toDawn.x * 40, this.y0, this.tide.toDawn.z * 40) : far ? (this.mid ||= V()).set(0, this.y0, 0) : this.state === 'among' ? null : this.state === 'rank' ? this.A.eye : this.at; C.turn = LOOK.num('farbell-camera-turn', 1.2) * (this.state === 'rank' ? 1.5 : 1);
   }
 
   // the sea it holds back: three sides of it, each as near, as tall and as dark as whatever moves it says this frame, and else going back to where they stand
