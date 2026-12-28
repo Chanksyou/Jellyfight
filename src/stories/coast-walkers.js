@@ -130,6 +130,22 @@ story('coast/nothing-pops-on-the-sand', {
   },
 });
 
+story('coast/a-stuck-crab-digs-in-where-it-is', {
+  about: 'A crab that cannot get to its hole, on its way home or running from something, goes down into the sand where it is, a little each frame, and is in the hole only once nothing of it shows.',
+  coast: true,
+  setup() { start(); },
+  play() {
+    const { crabs } = walkers(), seen = {};
+    for (const mode of ['walk', 'bolt']) {
+      walkers().sleep(); const c = crabs.all.find((q) => q.v[0] < 0.1), h = c.hole, at = { x: c.x, z: c.z }; c.x += 0.05; at.x = c.x;
+      Object.assign(c, { mode, next: 'in', tx: h.x, tz: h.z, fast: 0.05, stuck: mode === 'walk' ? 1 : 0, goal: h, t: mode === 'walk' ? 5 : 0 }); let jump = 0, away = 0;
+      pass(3, () => { if (c.v[0] < 0.97) { jump = Math.max(jump, far(c, at)); away = Math.max(away, far(c, h)); } at.x = c.x; at.z = c.z; });
+      seen[mode] = { jump: r3(jump), away: r3(away), home: r3(far(c, h)) };
+    }
+    return ok(Object.values(seen).every((s) => s.jump < 0.02 && s.away > 0.03 && s.home < 0.001), seen);
+  },
+});
+
 story('coast/a-hop-is-finished', {
   about: 'A bird in the middle of a hop when its flock goes from resting to feeding, or back, comes down where it was going, a little each frame.',
   coast: true,
