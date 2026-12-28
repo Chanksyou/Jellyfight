@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1304 the Farbell no longer fights on with an empty Health bar. At 0 Health it stops attacking for good and falls over, and the little jelly inside it drops out and lies glowing on the sand: go up to it and hit it, and the fight is won. Its Health bar says so, and in the Swallow it says to swim up to its heart; reaching the heart brings it down at once.
+
 v1303 lifts five Treasures. Laser Pointer gives +10% Crit chance of its own as well as 3x Crits, so it no longer waits for another Crit Treasure. Glow Stick does 50% more damage at every level, Nail Clipper gives +12% Crit chance (8% before) and Bubble Bath fires every 4 s (5 before). Bandage gives +1 max Health every 18 kills (30 before), now up to +15 a copy.
 
 v1302 tunes six Treasures. Spare Change gives up to +45 Luck a copy and Chore List up to +5 Attack damage a copy; a full Chore List marks no more bugs. Toy Telescope's bonus starts more than 20 cm away (30 before), Red Envelope gives +8 Luck an Elite kill (6 before), Pedometer is Common (Rare before) and Lucky Seven is Epic (Legendary before), still one of a kind. The pause menu's "Now" line for a Treasure that grows with your Treasures or Levels stops at its cap.
