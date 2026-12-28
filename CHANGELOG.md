@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1313 plainer card texts: Cheese Wedge (Sweet Rot) no longer explains how Fridge Magnet treats unripe XP, and Thimble, Espresso Cup, Humidifier, Lint Roller, Tether Current, Wildfire, Updraft, Slam Dunk, Second Wind, Whiteout and Far Focus drop side details or say them in simpler words. Only the words change.
+
 v1312 renames three lands of Again, Little Light: the Sourmere is now the Acidic Bog, the Paleshore the Salt Flats and the Morrowstrand the Morrow Sands. The Living Jungle keeps its name.
 
 v1311 gives each land of Again, Little Light a new loading screen: a photograph of the land itself in three layers that slide past each other as the camera drifts in, with its own mist, lights, wisps, stars, wind or birds. The land swells with light when it is ready, and a tap dives into it. Each land's pictures are 50 to 320 KB and the next land's are fetched while you play. Reduce effects keeps it still.
