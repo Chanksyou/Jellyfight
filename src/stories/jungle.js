@@ -1027,7 +1027,7 @@ story('jungle/the-edge-is-a-wall', {
 });
 
 story('jungle/the-edge-roots-grow', {
-  about: "The roots over the edge come down off its lip into the ground, fork, and never reach far in over the ground you play on; near the jelly they are drawn finely, further off with under a third of the triangles, and nothing is put together again while it stays put.",
+  about: "The roots over the edge come down off its lip into the ground, fork, and never reach far in over the ground you play on; near the jelly they are drawn finely, further off with under a third of the triangles and no gap between, and nothing is put together again while it stays put.",
   jungle: true,
   setup() { fresh({ bubbles: false }); },
   play() {
@@ -1037,7 +1037,8 @@ story('jungle/the-edge-roots-grow', {
     const drawn = () => J.rim.meshes.reduce((n, m) => n + m.geometry.drawRange.count / 3, 0), one = J.rim.meshes.find((m) => m.userData.spans.some((s) => s.x > 3 && s.z > 0));
     J.rim.near({ x: 0, z: 0 }, 0.9); const far = drawn(); J.rim.near({ x: PLAY - 0.2, z: 1 }, 0.9); const near = drawn(), was = one.geometry.index.version; J.rim.near({ x: PLAY - 0.19, z: 1 }, 0.9);
     const whole = J.rim.meshes.reduce((n, m) => n + m.userData.spans.reduce((k, s) => k + s.fine.length / 3, 0), 0);
-    return ok(sound && great.length > 24 && forks.length > great.length && landed > 0.8 && inward < 0.17 && far < whole / 3 && near > far + 2000 && one.geometry.index.version === was, { sound, great: great.length, forks: forks.length, landed, inward, far, near, whole });
+    let split = 0; for (const m of J.rim.meshes) for (const s of m.userData.spans) { const fine = new Set(s.fine); for (let i = 0; i < s.far.length; i += 6) { if (!fine.has(s.far[i + 2]) && !fine.has(s.far[i + 5])) split++; } }   // (where a stretch drawn finely meets one that isn't, neither leaves rings out)
+    return ok(sound && split === 0 && great.length > 24 && forks.length > great.length && landed > 0.8 && inward < 0.17 && far < whole / 3 && near > far + 2000 && one.geometry.index.version === was, { sound, split, great: great.length, forks: forks.length, landed, inward, far, near, whole });
   },
 });
 

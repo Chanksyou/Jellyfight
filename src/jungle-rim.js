@@ -44,7 +44,7 @@ export function rimRoots(land, random, noise) {
         const r = thick * (1 - 0.55 * Math.min(1, s / long)) * (1 + 0.5 * noise(s / 0.3 + own, 7) + 0.25 * noise(s / 0.11 + own, 9)) * (from === undefined ? 1 : 1 + 0.7 * Math.exp(-s / 0.05)), last = P[P.length - 1];
         // (never standing up over the wall's top; and where a cliff rises in its way it goes in under it rather than straight up)
         const lip = from === undefined ? Math.exp(-s / 0.09) : 0, y = Math.min(base(l) + up, high(l, 0.2) + r * 0.4, last ? last.y + 0.9 * STEP : 9), o = face(l, y) - r * 0.3 - over * smooth(0, 0.2, s) - 0.03 * smooth(0.07, 0, up) + 0.24 * lip, [x, z] = put(l, o);
-        P.push({ x, z, y: lip > 0.05 ? Math.max(y, land.at(x, z) + r * 0.2) : y, r, l, up, s, tilt });
+        P.push({ x, z, y: lip > 0.05 ? Math.max(y, land.at(x, z) + r * 0.2) : y, r, l, up, tilt });
         if (y < foot(l) - r - 0.015) break;
         l += way * Math.cos(tilt) * STEP; up += Math.sin(tilt) * STEP;
       }
@@ -57,11 +57,11 @@ export function rimRoots(land, random, noise) {
       const way = k % 2 ? 1 : -1, l = (k + R(0.1, 0.9)) / n * 2 * PLAY - PLAY - way * 0.5, thick = R(0.026, 0.046) * (k % 3 ? 1 : 1.35);
       const P = grow(Math.max(-PLAY, Math.min(PLAY, l)), WALL + R(0, 0.06), way, thick, R(1.3, 3), 0.008 * (k % 3));
       if (!P) continue;
-      add(P, 10); hairs(P, 5);
+      hairs(add(P, 10), 5);
       for (let f = 0, many = 2 + (random() * 2 | 0); f < many; f++) {   // it forks, each fork off its own way, and some of those again
         const at = P[Math.floor((f + R(0.3, 0.9)) / many * 0.8 * P.length)], C = at.up > 0.05 && grow(at.l, at.up, random() < 0.8 ? way : -way, at.r * R(0.45, 0.7), R(0.4, 1.3), 0.004, at.tilt + (random() < 0.5 ? -1 : 1) * R(0.5, 1));
         if (!C) continue;
-        add(C, 6); hairs(C, 2);
+        hairs(add(C, 6), 2);
         const p = C[C.length >> 1], D = p.up > 0.08 && grow(p.l, p.up, random() < 0.6 ? way : -way, p.r * 0.6, R(0.25, 0.6), 0, p.tilt + (random() < 0.5 ? -0.8 : 0.8));
         if (D) add(D, 4);
       }
@@ -192,8 +192,8 @@ export class Rim {
         if (Math.min(facing[a], facing[b], facing[c], facing[d]) > 0.35) return;
         list.push(from + a, from + b, from + c, from + c, from + b, from + d);
       };
-      for (let i = 0; i < n - 1; i++) {
-        const span = spans[Math.max(0, Math.min(SPANS - 1, Math.floor((along(P[i]) / HALF + 1) / 2 * SPANS)))];
+      for (let i = 0; i < n - 1; i++) {   // (three rings together, as they are drawn from afar, or there'd be a gap where the two ways meet)
+        const span = spans[Math.max(0, Math.min(SPANS - 1, Math.floor((along(P[i - i % 3]) / HALF + 1) / 2 * SPANS)))];
         for (let j = 0; j < sides; j++) quad(span.fine, i, j, 1, 1);
         if (sides > 3 && i % 3 === 0) for (let j = 0; j < sides; j += 2) quad(span.far, i, j, Math.min(3, n - 1 - i), 2);
       }
