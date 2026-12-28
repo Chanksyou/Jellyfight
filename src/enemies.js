@@ -416,8 +416,8 @@ export class Enemies {
       if (status === 'spot') { e.spotUntil = (this.now ?? 0) + duration; e.spotMore = more ?? 1; return; }   // in the spotlight (Disco Ball): Elites and the boss too
       if (e.proxy) {   // Elites and bosses: a stun or pin is only a mini-stun, a chill or slow only a light one; freeze, trap and mark pass them by
         if (e.proxy.beatBound) return;   // (the Encore and the song-beat Elites keep the song's time: nothing here moves it)
-        if (status === 'stun' || status === 'pin') {   // then a rest, counted from when the stun ends, in which it can't be stunned again (0.02 left is over: a Lightning Jelly's steady beat, 0.455 s, can come 0.017 s early at 30 frames a second, and would lose every other one)
-          if (!(e.stunRest > 0.02)) { e.stunT = LOOK.num('boss-stun', 0.1); e.stunRest = e.stunT + LOOK.num('boss-stun-gap', 0.35); }
+        if (status === 'stun' || status === 'pin') {   // then a rest, counted from when the stun ends; one that lands in the rest waits for its end (once), so more Fire rate never stuns less
+          if (!(e.stunRest > 0.02)) this.miniStun(e); else if (!(e.stunT > 0)) e.stunWait = true;
         }
         else if (status === 'slow' || status === 'chill' || status === 'wade') {
           e.slowT = Math.max(e.slowT || 0, duration);
@@ -2065,6 +2065,8 @@ export class Enemies {
     this.shots = this.shots.filter((s) => !s.done);
   }
 
+  // an Elite's or boss's mini-stun, and the rest after it. 0.02 left is over: a Lightning Jelly's steady beat, 0.455 s, can come 0.017 s early at 30 frames a second
+  miniStun(e) { e.stunT = LOOK.num('boss-stun', 0.1); e.stunRest = e.stunT + LOOK.num('boss-stun-gap', 0.35); e.stunWait = false; }
   // How fast an Elite's or boss's own clock runs this frame: 0 in a mini-stun, 1 - (--boss-chill) chilled, else 1.
   // Its owner multiplies the dt it gives that proxy by this, so a Warning and the hit it ends stay in step.
   timeScale(proxy) {
@@ -2102,6 +2104,7 @@ export class Enemies {
     const seenWant = this.seenWant; this.seenWant = false;   // a bug on screen was held by the attack gap last frame
     for (const e of list) {
       if (e.proxy) {   // an Elite's or boss's clocks (timeScale)
+        if (e.stunWait && !(e.stunRest > 0.02)) this.miniStun(e);
         e.slowT = Math.max(0, (e.slowT || 0) - dt); e.chillT = Math.max(0, (e.chillT || 0) - dt); e.stunT = Math.max(0, (e.stunT || 0) - dt); e.stunRest = Math.max(0, (e.stunRest || 0) - dt);
         continue;
       }

@@ -7,45 +7,45 @@
 //   upgrade "id" jelly="…" name="…" icon="…" text="…" needs="…" { effect words… }
 
 // --- Fire: escalation and risk (docs/jelly-types/types/fire.md). Numbers are starting values.
-upgrade "flashpoint" jelly="fire" name="Flashpoint" icon="🧨" text="On a hit on a Burning bug: a Blast within 8 cm hits other bugs for 75% of the hit." {
+upgrade "flashpoint" jelly="fire" name="Flashpoint" icon="🧨" text="On a hit on a Burning enemy: a Blast within 8 cm hits other enemies for 75% of the hit." {
     status-damage "burning" more=0 elites=#true blast=0.08 blast-dmg=0.75
 }
 upgrade "slowBurn" jelly="fire" name="Slow Burn" icon="🕯️" text="Burn stacks up to 3, not 1. Burn runs for 6 s, not 3 s." {
     element-up "fire" burnStacks=3 burnTime=3
 }
-upgrade "fireBreath" jelly="fire" name="Fire Breath" icon="🐉" text="Every 3 s: a flame cone toward the nearest bug within 12 cm hits bugs in it for 2x Attack damage and Burns them." {
+upgrade "fireBreath" jelly="fire" name="Fire Breath" icon="🐉" text="Every 3 s: a flame cone toward the nearest enemy within 12 cm hits enemies in it for 2x Attack damage and Burns them." {
     every 3 {
         cone range=0.12 angle=70 dmg=1.1111
     }
 }
 // spread fire already spreads again when its bug dies burning (bubbles.js effects)
-upgrade "wildfire" jelly="fire" name="Wildfire" icon="🌋" text="When a Burning bug dies: bugs within 12 cm Burn, not 6 cm, with +50% Burn damage." {
+upgrade "wildfire" jelly="fire" name="Wildfire" icon="🌋" text="When a Burning bug dies: enemies within 12 cm Burn, not 6 cm, with +50% Burn damage." {
     element-up "fire" spread=2 spreadMore=1.5
 }
 upgrade "hotHead" jelly="fire" low-health=#true name="Hot Head" icon="🥵" text="Below 50% Health: +200% Burn damage." {
     while "low-health" "burn-damage" 2 under=0.5
 }
 // most=1.8: +30% a second, capped at +180% (uncapped it grows without end on a boss)
-upgrade "stoke" jelly="fire" name="Stoke" icon="🌲" text="+30% Burn damage per second a bug keeps Burning, up to +180%." {
+upgrade "stoke" jelly="fire" name="Stoke" icon="🌲" text="+30% Burn damage per second an enemy keeps Burning, up to +180%." {
     burn-ramp 0.3 most=1.8
 }
 // only Slow Burn lets a bug hold 3 Burns, so Inferno is offered after it
-upgrade "inferno" jelly="fire" name="Inferno" icon="☄️" needs="slowBurn" text="When a bug with 3 Burn stacks dies: a ring hits bugs within 10 cm for 2x Attack damage." {
+upgrade "inferno" jelly="fire" name="Inferno" icon="☄️" needs="slowBurn" text="When a bug with 3 Burn stacks dies: a ring hits enemies within 10 cm for 2x Attack damage." {
     on-kill-of status="burning" stacks=3 {
         ring 0.1 dmg=1.1111 color="#ff8a3a" look="fire"
     }
 }
-upgrade "fannedFlames" jelly="fire" name="Fanned Flames" icon="🌬️" text="On landing: bugs within 8 cm gain a Burn stack." {
+upgrade "fannedFlames" jelly="fire" name="Fanned Flames" icon="🌬️" text="On landing: enemies within 8 cm gain a Burn stack." {
     landing-burn 0.08
 }
-upgrade "fuel" jelly="fire" name="Fuel" icon="⛽" text="+20% Fire rate per Burning bug within 30 cm, up to +60%." {
+upgrade "fuel" jelly="fire" name="Fuel" icon="⛽" text="+20% Fire rate per Burning enemy within 30 cm, up to +60%." {
     per "fire-rate" 20 percent=#true of="burning-nearby" most=3
 }
 upgrade "blueFlame" jelly="fire" name="Blue Flame" icon="💙" text="+100% Burn damage. You take 15% more damage." {
     element-up "fire" burn=2
     damage-taken 1.15
 }
-upgrade "flareUp" jelly="fire" name="Flare Up" icon="🎇" text="On a hit on a Burning bug: refreshes Burn on every Burning bug. +25% Burn damage." {
+upgrade "flareUp" jelly="fire" name="Flare Up" icon="🎇" text="On a hit on a Burning enemy: refreshes Burn on every Burning enemy. +25% Burn damage." {
     refresh-all "burning"
     element-up "fire" burn=1.25
 }
@@ -61,38 +61,38 @@ upgrade "permafrost" jelly="ice" name="Permafrost" icon="⛸️" text="On a 2nd 
 upgrade "brittle" jelly="ice" name="Brittle" icon="🔨" text="Chilled enemies take 40% more damage." {
     status-damage "chilled" more=0.4 elites=#true
 }
-upgrade "shatterShards" jelly="ice" name="Shatter Shards" icon="💎" text="When a Chilled bug dies: 4 shards hit the nearest bugs within 12 cm for 1.35x Attack damage and Chill them for 2 s." {
+upgrade "shatterShards" jelly="ice" name="Shatter Shards" icon="💎" text="When a Chilled bug dies: 4 shards hit the nearest enemies within 12 cm for 1.35x Attack damage and Chill them for 2 s." {
     on-kill-of status="chilled" {
         shards 4 range=0.12 dmg=0.75
     }
 }
-upgrade "coldSnap" jelly="ice" name="Cold Snap" icon="☃️" text="Every 4 s: a frost ring hits bugs within 15 cm for 1.8x Attack damage and Chills them for 2 s." {
+upgrade "coldSnap" jelly="ice" name="Cold Snap" icon="☃️" text="Every 4 s: a frost ring hits enemies within 15 cm for 1.8x Attack damage and Chills them for 2 s." {
     every 4 {
         ring 0.15 chill=2 color="#9fe8ff"
     }
 }
-upgrade "glacierShell" jelly="ice" name="Glacier Shell" icon="🐢" text="Your Shield refills 2x as fast while a Chilled bug is within 15 cm." {
+upgrade "glacierShell" jelly="ice" name="Glacier Shell" icon="🐢" text="Your Shield refills 2x as fast while a Chilled enemy is within 15 cm." {
     shield-recharge faster=1 near=0.15
 }
-upgrade "icicleLance" jelly="ice" name="Icicle Lance" icon="🗡️" text="Ice shards pierce Chilled bugs." {
+upgrade "icicleLance" jelly="ice" name="Icicle Lance" icon="🗡️" text="Ice shards pierce Chilled enemies." {
     element-up "ice" chillPierce=4
 }
 upgrade "frostbite" jelly="ice" name="Frostbite" icon="🌡️" text="Chill does 30% of the hit a second." {
     element-up "ice" frostbite=0.3
 }
-upgrade "hoarfrost" jelly="ice" name="Hoarfrost" icon="🌨️" text="Chilled bugs can't jump, fly up or climb." {
+upgrade "hoarfrost" jelly="ice" name="Hoarfrost" icon="🌨️" text="Chilled bugs can't jump, fly up or climb. Not Elites or the Boss." {
     ground-lock "chilled"
 }
-upgrade "snowball" jelly="ice" name="Snowball" icon="⛄" text="Ice shards pierce 3 more bugs and grow 30% with each." {
+upgrade "snowball" jelly="ice" name="Snowball" icon="⛄" text="Ice shards pierce 3 more enemies and grow 30% with each." {
     element-up "ice" pierce=3 grow=0.3
 }
-upgrade "deepFreeze" jelly="ice" name="Deep Freeze" icon="🥶" needs="permafrost" text="On a hit on a Frozen bug: the hit does 3x damage and shatters the ice." {
+upgrade "deepFreeze" jelly="ice" name="Deep Freeze" icon="🥶" needs="permafrost" text="On a hit on a Frozen bug: the hit does 3x damage and shatters the ice. Not Elites or the Boss." {
     status-damage "frozen" more=2 thaw=#true
 }
 upgrade "cryoSleep" jelly="ice" name="Cryo Sleep" icon="😴" text="When your Shield breaks: you can't be hurt for 1 s." {
     shield-burst dmg=0 invuln=1
 }
-upgrade "avalanche" jelly="ice" name="Avalanche" icon="🏔️" needs="permafrost" text="On a hit on a Frozen bug: shoves it 12 cm and Chills bugs it hits for 2 s." {
+upgrade "avalanche" jelly="ice" name="Avalanche" icon="🏔️" needs="permafrost" text="On a hit on a Frozen bug: shoves it 12 cm and Chills bugs it hits for 2 s. Not Elites or the Boss." {
     slide-on-hit "frozen" distance=0.12
 }
 
@@ -102,18 +102,18 @@ upgrade "avalanche" jelly="ice" name="Avalanche" icon="🏔️" needs="permafros
 upgrade "stingingNettle" jelly="tentacle" name="Stinging Nettle" icon="🌿" text="Stings Bleed: 25% of Attack damage a second for 3 s, up to 5 stacks." {
     venom dps=0.25 time=3 stacks=5
 }
-upgrade "tapeMeasureReel" jelly="tentacle" name="Tape Measure" icon="📏" text="+60% Range. Every 2 s: reels in the toughest bug within 30 cm for 3x Attack damage, hitting bugs on the way. Not the Boss." {
+upgrade "tapeMeasureReel" jelly="tentacle" name="Tape Measure" icon="📏" text="+60% Range. Every 2 s: reels in the toughest bug within 30 cm for 3x Attack damage, hitting bugs on the way. Not Elites or the Boss." {
     stat tentacle-reach 60 percent=#true
     every 2 {
         grab range=0.3 dmg=3
     }
 }
-upgrade "spaghettiSweep" jelly="tentacle" name="Spaghetti Strand" icon="🍝" text="Every 4th lash: stings every bug within reach." {
+upgrade "spaghettiSweep" jelly="tentacle" name="Spaghetti Strand" icon="🍝" text="Every 4th lash: stings every enemy within reach." {
     nth-attack 4 {
         sweep
     }
 }
-upgrade "toasterCord" jelly="tentacle" name="Toaster Cord" icon="🍞" text="When hit: lashes every bug within reach for 2x Attack damage." {
+upgrade "toasterCord" jelly="tentacle" name="Toaster Cord" icon="🍞" text="When hit: lashes every enemy within reach for 2x Attack damage." {
     when-hit cooldown=0.2 {
         lash all=#true dmg=2
     }
@@ -121,7 +121,7 @@ upgrade "toasterCord" jelly="tentacle" name="Toaster Cord" icon="🍞" text="Whe
 upgrade "chopstickRush" jelly="tentacle" name="Chopsticks" icon="🥢" text="On a kill: +20% Fire rate for 3 s, up to +100%." {
     stack-buff "kill" "fire-rate" 20 percent=#true time=3 stacks=5
 }
-upgrade "paperclipHop" jelly="tentacle" name="Paperclip Chain" icon="📎" text="On a hit: the sting jumps once to the nearest other bug within reach, for 60% of the hit." {
+upgrade "paperclipHop" jelly="tentacle" name="Paperclip Chain" icon="📎" text="On a hit: the sting jumps once to the nearest other enemy within reach, for 60% of the hit." {
     echo-bubble by="tentacles" dmg=0.6
 }
 upgrade "whipCrack" jelly="tentacle" name="Whip Crack" icon="💢" text="Stings in the outer quarter of your reach do 2x damage." {
@@ -130,17 +130,17 @@ upgrade "whipCrack" jelly="tentacle" name="Whip Crack" icon="💢" text="Stings 
 upgrade "anchor" jelly="tentacle" name="Anchor" icon="⚓" text="After 1 s standing still: +75% Attack damage." {
     while "rooted" "bubble-damage" 75 percent=#true
 }
-upgrade "inkCloud" jelly="tentacle" name="Ink Cloud" icon="🦑" text="When hit: bugs within 15 cm miss 50% of the time for 2 s." {
+upgrade "inkCloud" jelly="tentacle" name="Ink Cloud" icon="🦑" text="When hit: bugs within 15 cm miss 50% of the time for 2 s. Not Elites or the Boss." {
     when-hit cooldown=2 {
         ink radius=0.15 time=2 miss=0.5
     }
 }
-upgrade "venomSac" jelly="tentacle" name="Venom Sac" icon="🦂" text="Every 10th sting: the next lash stings every bug within reach and adds 3 Bleed stacks." {
+upgrade "venomSac" jelly="tentacle" name="Venom Sac" icon="🦂" text="Every 10th sting: the next lash stings every enemy within reach and adds 3 Bleed stacks." {
     sting-count 10 {
         sweep bleed=3
     }
 }
-upgrade "coil" jelly="tentacle" name="Coil" icon="➰" text="A bug stung 4 times within 2 s is Stunned for 1 s." {
+upgrade "coil" jelly="tentacle" name="Coil" icon="➰" text="A bug stung 4 times within 2 s is Stunned for 1 s. Elites and the Boss too, for 0.1 s." {
     pin-on-stings 4 within=2 seconds=1
 }
 upgrade "bellPulse" jelly="tentacle" name="Bell Pulse" icon="🔔" text="Every 2 s: the next lash reaches 3x as far." {
@@ -169,12 +169,12 @@ upgrade "festering" jelly="poison" name="Festering" icon="🧟" text="The Poison
 upgrade "wasteAway" jelly="poison" name="Waste Away" icon="🦴" text="Poisoned bugs lose 2% of their max Health a second. Elites too." {
     percent-dot "poisoned" share=0.02
 }
-upgrade "toxicCloud" jelly="poison" name="Toxic Cloud" icon="🌫️" text="When a Poisoned bug dies: leaves a Poison cloud for 3 s that Poisons bugs within 5 cm." {
+upgrade "toxicCloud" jelly="poison" name="Toxic Cloud" icon="🌫️" text="When a Poisoned bug dies: leaves a Poison cloud for 3 s that Poisons enemies within 5 cm." {
     on-kill-of status="poisoned" {
         cloud radius=0.05 time=3
     }
 }
-upgrade "burstSac" jelly="poison" name="Burst Sac" icon="💣" text="When a Poisoned bug dies: passes its Poison stacks to bugs within 8 cm." {
+upgrade "burstSac" jelly="poison" name="Burst Sac" icon="💣" text="When a Poisoned bug dies: passes its Poison stacks to enemies within 8 cm." {
     on-kill-of status="poisoned" {
         pass-stacks "poisoned" radius=0.08
     }
@@ -184,10 +184,10 @@ upgrade "leech" jelly="poison" heals=#true name="Leech" icon="🩸" text="When a
         heal 1 most=5
     }
 }
-upgrade "contagion" jelly="poison" name="Contagion" icon="🦠" text="Bugs within 5 cm of a Poisoned bug get a Poison stack." {
+upgrade "contagion" jelly="poison" name="Contagion" icon="🦠" text="Enemies within 5 cm of a Poisoned enemy get a Poison stack." {
     spread-in-range "poisoned" radius=0.05
 }
-upgrade "poisonRain" jelly="poison" name="Poison Rain" icon="🌧️" text="Every 8 s: 4 Poison blobs hit bugs within 30 cm." {
+upgrade "poisonRain" jelly="poison" name="Poison Rain" icon="🌧️" text="Every 8 s: 4 Poison blobs hit enemies within 30 cm." {
     every 8 {
         blob count=4 range=0.3
     }
@@ -197,10 +197,10 @@ upgrade "splitBlob" jelly="poison" name="Split Blob" icon="🧫" text="On a hit:
 }
 
 // --- Glitter: chance, Luck, Crits, random effects and XP (docs/jelly-types/types/glitter.md). Numbers are starting values.
-upgrade "prism" jelly="glitter" name="Prism" icon="🔺" text="On a hit: 3 shots from the splash hit the nearest bugs within 20 cm for 30% of the hit each." {
+upgrade "prism" jelly="glitter" name="Prism" icon="🔺" text="On a hit: 3 shots from the splash hit the nearest enemies within 20 cm for 30% of the hit each." {
     echo-bubble from="splash" count=3 dmg=0.3
 }
-upgrade "rainbow" jelly="glitter" name="Rainbow" icon="🌈" text="Each Glitter bomb's splash Burns, Chills or Stuns bugs at random for 1.5 s." {
+upgrade "rainbow" jelly="glitter" name="Rainbow" icon="🌈" text="Each Glitter bomb's splash Burns, Chills or Stuns enemies at random for 1.5 s." {
     random-status statuses="burning chilled stunned" time=1.5
 }
 upgrade "luckySparkle" jelly="glitter" name="Lucky Sparkle" icon="🍀" text="+15% Crit chance on splashes. Crits do 2x damage." {
@@ -223,14 +223,14 @@ upgrade "mirrorGlitter" jelly="glitter" name="Mirror Glitter" icon="🔆" text="
     splash-reflect
 }
 // kills=10: one splash killing 10 is rare in act 1, likelier with Hot Streak and Disco Bomb
-upgrade "wish" jelly="glitter" name="Wish" icon="🌠" text="Once per act: a splash that kills at least 10 bugs gives a free level-up." {
+upgrade "wish" jelly="glitter" name="Wish" icon="🌠" text="Once per act: a splash that kills at least 10 enemies gives a free level-up." {
     wish 10
 }
 upgrade "jackpot" jelly="glitter" name="Jackpot" icon="🎰" text="1 in 50 kills: drops a big XP droplet worth the rest of your Level." {
     crumb-on-kill drop="level" chance=0.02
 }
 // "until a splash kills fewer" said with stack-buff's time: each big splash adds 50% Attack size for 4 s, up to 3
-upgrade "hotStreak" jelly="glitter" name="Hot Streak" icon="📈" text="When a splash kills at least 3 bugs: +75% Attack size for 5 s, up to +225%." {
+upgrade "hotStreak" jelly="glitter" name="Hot Streak" icon="📈" text="When a splash kills at least 3 enemies: +75% Attack size for 5 s, up to +225%." {
     stack-buff "big-splash" "bubble-size" 75 percent=#true time=5 stacks=3
 }
 upgrade "partyPopper" jelly="glitter" name="Party Popper" icon="🎉" text="1 in 8 attacks: a bomb 2x as big does 3x damage." {
@@ -238,11 +238,11 @@ upgrade "partyPopper" jelly="glitter" name="Party Popper" icon="🎉" text="1 in
         big dmg=3 size=2
     }
 }
-upgrade "starBurst" jelly="glitter" name="Star Burst" icon="🌟" text="When a splash hits at least 5 bugs: a shot at each hits for 50% of the hit." {
+upgrade "starBurst" jelly="glitter" name="Star Burst" icon="🌟" text="When a splash hits at least 5 enemies: a shot at each hits for 50% of the hit." {
     splash-shots min=5 dmg=0.5
 }
 // --- Wind: movement, pushes, Dodge, jumps and landings (docs/jelly-types/types/wind.md). Numbers are starting values.
-upgrade "cyclone" jelly="wind" name="Cyclone" icon="🌪️" text="Every 5 s: a whirlwind at the nearest bug within 30 cm pulls bugs in for 1.6 s." {
+upgrade "cyclone" jelly="wind" name="Cyclone" icon="🌪️" text="Every 5 s: a whirlwind at the nearest bug within 30 cm pulls bugs in for 1.6 s. Not Elites or the Boss." {
     every 5 {
         whirl radius=0.09 time=1.6 pull=0.12 range=0.3
     }
@@ -253,10 +253,10 @@ upgrade "bowling" jelly="wind" name="Bowling" icon="🎳" text="Bugs a Gust shov
 upgrade "tailwind" jelly="wind" name="Tailwind" icon="🍃" text="On a hit: +30% Move speed for 2 s, up to +60%." {
     stack-buff "hit" "move-speed" 30 percent=#true time=2 stacks=2
 }
-upgrade "updraft" jelly="wind" name="Updraft" icon="🪁" text="On landing: shoves bugs within 12 cm 6 cm away. With Cotton Ball: as far as its shockwave reaches." {
+upgrade "updraft" jelly="wind" name="Updraft" icon="🪁" text="On landing: shoves bugs within 12 cm 6 cm away. With Cotton Ball: as far as its shockwave reaches. Not Elites or the Boss." {
     landing-shockwave 0.12 dmg=0 push=0.06
 }
-upgrade "gale" jelly="wind" name="Gale" icon="💨" text="Gusts pierce every bug, doing 20% less damage after each." {
+upgrade "gale" jelly="wind" name="Gale" icon="💨" text="Gusts pierce every enemy, doing 20% less damage after each." {
     element-up "wind" pierce=99 falloff=0.2
 }
 upgrade "slipstream" jelly="wind" name="Slipstream" icon="🏄" text="At full speed: +17% Dodge." {
@@ -265,15 +265,15 @@ upgrade "slipstream" jelly="wind" name="Slipstream" icon="🏄" text="At full sp
 upgrade "crosswind" jelly="wind" name="Crosswind" icon="🧭" text="Each Gust fires a second Gust 30° to the side." {
     element-up "wind" count=1 angle=30
 }
-upgrade "eyeOfTheStorm" jelly="wind" name="Eye of the Storm" icon="👁️" text="Every 2 s: a ring hits bugs within 10 cm for 0.9x Attack damage and shoves them 6 cm." {
+upgrade "eyeOfTheStorm" jelly="wind" name="Eye of the Storm" icon="👁️" text="Every 2 s: a ring hits enemies within 10 cm for 0.9x Attack damage and shoves bugs 6 cm." {
     every 2 {
         ring 0.1 dmg=0.5 push=0.06
     }
 }
-upgrade "slamDunk" jelly="wind" name="Slam Dunk" icon="🏀" text="A bug a Gust shoves into furniture takes 3x the hit, not 1x." {
+upgrade "slamDunk" jelly="wind" name="Slam Dunk" icon="🏀" text="A bug a Gust shoves into furniture takes 3x the hit, not 1x. Not Elites or the Boss." {
     element-up "wind" collision=3
 }
-upgrade "secondWind" jelly="wind" low-health=#true name="Second Wind" icon="🎐" text="Once per act: when hit at 30% Health or less, shoves bugs within 15 cm 10 cm away and +50% Move speed for 5 s." {
+upgrade "secondWind" jelly="wind" low-health=#true name="Second Wind" icon="🎐" text="Once per act: when hit at 30% Health or less, shoves bugs within 15 cm 10 cm away and +50% Move speed for 5 s. Not Elites or the Boss." {
     when-hit once-per-act=#true low-health=0.3 {
         ring 0.15 dmg=0 push=0.1
         dash 0.5 time=5
@@ -282,7 +282,7 @@ upgrade "secondWind" jelly="wind" low-health=#true name="Second Wind" icon="🎐
 upgrade "jetStream" jelly="wind" name="Jet Stream" icon="🚀" text="Gusts fly 50% faster and 50% farther." {
     element-up "wind" speed=1.5 range=1.5
 }
-upgrade "glide" jelly="wind" name="Glide" icon="🪂" text="Hold jump in the air: fall 80% slower. Gusts blown while falling shove bugs 2x as far." {
+upgrade "glide" jelly="wind" name="Glide" icon="🪂" text="Hold jump in the air: fall 80% slower. Gusts blown while falling shove bugs 2x as far. Not Elites or the Boss." {
     glide fall=0.2 push=2
 }
 
@@ -302,27 +302,27 @@ upgrade "bubbleTrap" jelly="normal" name="Bubble Trap" icon="🕸️" text="1 in
 upgrade "bigBubble" jelly="normal" name="Big Bubble" icon="🔵" text="+300% Attack size." {
     stat bubble-size 300 percent=#true
 }
-upgrade "homing" jelly="normal" name="Homing" icon="🎯" text="Bubbles curve toward the nearest bug within 10 cm. +30% Attack damage." {
+upgrade "homing" jelly="normal" name="Homing" icon="🎯" text="Bubbles curve toward the nearest enemy within 10 cm. +30% Attack damage." {
     homing 5
     stat bubble-damage 30 percent=#true
 }
-upgrade "wobble" jelly="normal" name="Wobble" icon="〰️" text="Bubbles zigzag 3 cm to each side and pierce up to 3 bugs." {
+upgrade "wobble" jelly="normal" name="Wobble" icon="〰️" text="Bubbles zigzag 3 cm to each side and pierce up to 3 enemies." {
     wobble 0.03
     pierce 3
 }
-upgrade "bubbleChain" jelly="normal" name="Bubble Chain" icon="🔗" text="On a kill: the bubble flies on to the nearest bug within 20 cm for 100% of the hit, again after each kill." {
+upgrade "bubbleChain" jelly="normal" name="Bubble Chain" icon="🔗" text="On a kill: the bubble flies on to the nearest enemy within 20 cm for 100% of the hit, again after each kill." {
     echo-bubble on="kill"
 }
-upgrade "rapidPop" jelly="normal" name="Rapid Pop" icon="🥊" text="+15% damage per hit in a row on one bug, up to +120%." {
+upgrade "rapidPop" jelly="normal" name="Rapid Pop" icon="🥊" text="+15% damage per hit in a row on one enemy, up to +120%." {
     focus-ramp 0.15 most=1.2
 }
-upgrade "bigFinish" jelly="normal" name="Big Finish" icon="🎆" text="On a hit: a splash within 5 cm hits other bugs for 100% of the hit." {
+upgrade "bigFinish" jelly="normal" name="Big Finish" icon="🎆" text="On a hit: a splash within 5 cm hits other enemies for 100% of the hit." {
     big-splash 0.05
 }
-upgrade "wakeBubbles" jelly="normal" name="Wake Bubbles" icon="💧" text="Every 2 m swum: a bubble stays behind for 4 s and pops on the first bug that touches it, hitting bugs within 6 cm for 4x Attack damage." {
+upgrade "wakeBubbles" jelly="normal" name="Wake Bubbles" icon="💧" text="Every 2 m swum: a bubble stays behind for 4 s and pops on the first enemy that touches it, hitting enemies within 6 cm for 4x Attack damage." {
     wake-bubble
 }
-upgrade "bubbleRing" jelly="normal" name="Bubble Ring" icon="⭕" text="Every 4th Attack: a bubble 3x as big goes through every bug, hitting each for 70% of the hit." {
+upgrade "bubbleRing" jelly="normal" name="Bubble Ring" icon="⭕" text="Every 4th Attack: a bubble 3x as big goes through every enemy, hitting each for 70% of the hit." {
     nth-attack 4 {
         big dmg=0.7 size=3 pierce=99
     }
@@ -338,38 +338,38 @@ upgrade "overcharge" jelly="lightning" name="Overcharge" icon="🔋" text="Every
         bolt dmg=2 reach=2
     }
 }
-upgrade "conductor" jelly="lightning" name="Conductor" icon="🔌" text="Arcs jump to 3 more bugs and can return to bugs already hit." {
+upgrade "conductor" jelly="lightning" name="Conductor" icon="🔌" text="Arcs jump to 3 more enemies and can return to enemies already hit." {
     element-up "lightning" revisit=1 chain=3
 }
-upgrade "staticSkin" jelly="lightning" name="Static Skin" icon="🦔" text="Bugs touching you are zapped for 1.1x Attack damage and Stunned for 1 s. 2 s cooldown on each bug. Elites and the Boss are not Stunned." {
+upgrade "staticSkin" jelly="lightning" name="Static Skin" icon="🦔" text="Enemies touching you are zapped for 1.1x Attack damage and Stunned for 1 s. 2 s cooldown on each enemy." {
     touch-zap dmg=0.6 stun=1 each=2
 }
-upgrade "stormCell" jelly="lightning" name="Storm Cell" icon="⛈️" text="After 2 s standing still: your next shot also hits every bug within 20 cm of where it lands for 200% of the hit." {
+upgrade "stormCell" jelly="lightning" name="Storm Cell" icon="⛈️" text="After 2 s standing still: your next shot also hits every enemy within 20 cm of where it lands for 200% of the hit." {
     charged-shot "rooted" 2 strike=0.2
 }
-upgrade "thunderclap" jelly="lightning" name="Thunderclap" icon="🥁" text="Stunned bugs take 150% more damage." {
+upgrade "thunderclap" jelly="lightning" name="Thunderclap" icon="🥁" text="Stunned bugs take 150% more damage. Not Elites or the Boss." {
     status-damage "stunned" more=1.5
 }
-upgrade "ballLightning" jelly="lightning" name="Ball Lightning" icon="🟡" text="Every 6 s: a slow ball of lightning zaps each bug within 2.5 cm of it for 2.7x Attack damage." {
+upgrade "ballLightning" jelly="lightning" name="Ball Lightning" icon="🟡" text="Every 6 s: a slow ball of lightning zaps each enemy within 2.5 cm of it for 2.7x Attack damage." {
     every 6 {
         orb
     }
 }
-upgrade "chainReaction" jelly="lightning" name="Chain Reaction" icon="💫" text="When a Stunned bug dies: bolts zap the 2 nearest bugs within 16 cm for 1.8x Attack damage." {
+upgrade "chainReaction" jelly="lightning" name="Chain Reaction" icon="💫" text="When a Stunned bug dies: bolts zap the 2 nearest enemies within 16 cm for 1.8x Attack damage." {
     on-kill-of status="stunned" {
         zap 2 range=0.16 dmg=1 look="bolt"
     }
 }
-upgrade "lightningRod" jelly="lightning" name="Lightning Rod" icon="🗼" text="Arcs jump to Stunned bugs first. Stunned bugs take 60% more damage from Lightning." {
+upgrade "lightningRod" jelly="lightning" name="Lightning Rod" icon="🗼" text="Arcs jump to Stunned enemies first. Stunned bugs take 60% more damage from Lightning. Not Elites or the Boss." {
     element-up "lightning" stunFirst=1
     status-damage "stunned" more=0.6 by="lightning"
 }
-upgrade "overload" jelly="lightning" name="Overload" icon="🌩️" text="Every 6 s: a bolt zaps the toughest bug within 45 cm for 9x Attack damage." {
+upgrade "overload" jelly="lightning" name="Overload" icon="🌩️" text="Every 6 s: a bolt zaps the toughest enemy within 45 cm for 9x Attack damage." {
     every 6 {
         zap 1 target="toughest" dmg=5 look="bolt"
     }
 }
-upgrade "staticCharge" jelly="lightning" name="Static Charge" icon="🏃" text="After 3 s of moving: your next shot arcs to 6 more bugs." {
+upgrade "staticCharge" jelly="lightning" name="Static Charge" icon="🏃" text="After 3 s of moving: your next shot arcs to 6 more enemies." {
     charged-shot "moving" 3 chain=6
 }
 upgrade "surge" jelly="lightning" name="Surge" icon="🌊" text="On an arc: +4% Fire rate for 3 s, up to +80%." {
@@ -382,21 +382,21 @@ upgrade "grounded" jelly="lightning" name="Grounded" icon="🌍" text="Arcs do 3
 // --- Summoner: the little jellies (docs/jelly-types/types/summoner.md). Numbers are starting values. Ring and zap
 // dmg= are x your power (1.8 x Attack damage): 1.1 is 2x Attack damage, 1.67 3x, 0.28 half.
 // The three Moulds (Fire, Ice, Poison) give the little jellies an Element; with two or more, each one set down takes the next in turn.
-upgrade "cinderMould" jelly="summoner" name="Cinder Mould" icon="🔥" text="Little jellies fire Fire shots. When a little jelly is gone: a ring hits bugs within 10 cm for 2x Attack damage. Little jellies stay 8 s longer." {
+upgrade "cinderMould" jelly="summoner" name="Cinder Mould" icon="🔥" text="Little jellies fire Fire shots. When a little jelly is gone: a ring hits enemies within 10 cm for 2x Attack damage. Little jellies stay 8 s longer." {
     turret-up more-time=8
     turret-element "fire"
     turret-on "end" {
         ring 0.1 dmg=1.1 color="#ff8a3d"
     }
 }
-upgrade "frostMould" jelly="summoner" name="Frost Mould" icon="❄️" text="Little jellies fire Ice shards. Every 1 s: Chills bugs within 12 cm of a little jelly for 1.2 s. Little jellies stay 8 s longer." {
+upgrade "frostMould" jelly="summoner" name="Frost Mould" icon="❄️" text="Little jellies fire Ice shards. Every 1 s: Chills enemies within 12 cm of a little jelly for 1.2 s. Little jellies stay 8 s longer." {
     turret-up more-time=8
     turret-element "ice"
     turret-on "every" every=1 {
         ring 0.12 dmg=0 chill=1.2 color="#9cc4ff" show=0.3
     }
 }
-upgrade "sporeMould" jelly="summoner" name="Spore Mould" icon="🍄" text="Little jellies fire Poison blobs. When a little jelly is gone: leaves a Poison cloud for 4 s that Poisons bugs within 10 cm. Little jellies stay 8 s longer." {
+upgrade "sporeMould" jelly="summoner" name="Spore Mould" icon="🍄" text="Little jellies fire Poison blobs. When a little jelly is gone: leaves a Poison cloud for 4 s that Poisons enemies within 10 cm. Little jellies stay 8 s longer." {
     turret-up more-time=8
     turret-element "poison"
     turret-on "end" {
@@ -428,7 +428,7 @@ upgrade "crossPollination" jelly="summoner" name="Cross-Pollination" icon="🌈"
     turret-up more-time=8
     turret-up per-element=0.4
 }
-upgrade "martyrPop" jelly="summoner" name="Martyr Pop" icon="💥" text="When a little jelly is popped: a ring hits bugs within 12 cm for 3x Attack damage. Little jellies stay 8 s longer." {
+upgrade "martyrPop" jelly="summoner" name="Martyr Pop" icon="💥" text="When a little jelly is popped: a ring hits enemies within 12 cm for 3x Attack damage. Little jellies stay 8 s longer." {
     turret-up more-time=8
     turret-on "popped" {
         ring 0.12 dmg=1.67 color="#7fe0ff"
@@ -446,29 +446,29 @@ upgrade "thickGlass" jelly="summoner" name="Thick Glass" icon="🔮" text="Littl
 // --- Prism: the Light Beam (docs/jelly-types/types/prism.md). Numbers are starting values. Most are the beam's own
 // numbers (element-up "prism", ELEMENT_BASE.prism in src/words.js); Crystal Web and Afterimage are prism-node, Steady
 // Lens is charged-shot, Whiteout's sure Crits are next-crits
-upgrade "backboard" jelly="prism" name="Backboard" icon="🏀" text="Light Beams go on to the wall behind and bounce off it at the nearest bug within 25 cm for 30% more damage." {
+upgrade "backboard" jelly="prism" name="Backboard" icon="🏀" text="Light Beams go on to the wall behind and bounce off it at the nearest enemy within 25 cm for 30% more damage." {
     element-up "prism" bounce=1
 }
-upgrade "crystalWeb" jelly="prism" name="Crystal Web" icon="🕸️" text="Every 5 s of moving: leaves a crystal for 15 s, up to 3 at once. On each Light Beam: every crystal fires one at the nearest bug within 25 cm for 50% of the hit." {
+upgrade "crystalWeb" jelly="prism" name="Crystal Web" icon="🕸️" text="Every 5 s of moving: leaves a crystal for 15 s, up to 3 at once. On each Light Beam: every crystal fires one at the nearest enemy within 25 cm for 50% of the hit." {
     prism-node every=5 time=15 most=3 range=0.25 dmg=0.5
 }
 upgrade "splitSpectrum" jelly="prism" name="Split Spectrum" icon="🌈" text="On a Crit: fires 4 rays, not 2, reaching 50% farther." {
     element-up "prism" rays=2 rayReach=1.5
 }
-upgrade "farFocus" jelly="prism" name="Far Focus" icon="🔭" text="+25% Range. Light Beams aim at the farthest bug (Elites and the Boss first) and do up to 60% more damage at the end of Range, not 10%." {
+upgrade "farFocus" jelly="prism" name="Far Focus" icon="🔭" text="+25% Range. Light Beams aim at the farthest enemy (Elites and the Boss first) and do up to 60% more damage at the end of Range, not 10%." {
     stat range 25 percent=#true
     element-up "prism" farthest=1 far=0.5
 }
-upgrade "steadyLens" jelly="prism" name="Steady Lens" icon="🔍" text="After 1 s standing still: your next Light Beam is a Crit, 2x as wide, and goes through every bug in its line." {
+upgrade "steadyLens" jelly="prism" name="Steady Lens" icon="🔍" text="After 1 s standing still: your next Light Beam is a Crit, 2x as wide, and goes through every enemy in its line." {
     charged-shot "rooted" 1
 }
-upgrade "shatterLight" jelly="prism" name="Shatter Light" icon="💠" text="On a Crit kill: fires 4 more rays all round, each hitting a bug within 18 cm for 45% of the hit." {
+upgrade "shatterLight" jelly="prism" name="Shatter Light" icon="💠" text="On a Crit kill: fires 4 more rays all round, each hitting an enemy within 18 cm for 45% of the hit." {
     element-up "prism" killRays=4
 }
-upgrade "ribbonBeam" jelly="prism" name="Ribbon Beam" icon="🎀" text="Light Beams hang for 0.6 s, hitting bugs that cross them for 0.8x Attack damage a second." {
+upgrade "ribbonBeam" jelly="prism" name="Ribbon Beam" icon="🎀" text="Light Beams hang for 0.6 s, hitting enemies that cross them for 0.8x Attack damage a second." {
     element-up "prism" linger=0.6
 }
-upgrade "focusLock" jelly="prism" name="Focus Lock" icon="🎯" text="+15% damage per hit in a row on one bug, up to +120%." {
+upgrade "focusLock" jelly="prism" name="Focus Lock" icon="🎯" text="+15% damage per hit in a row on one enemy, up to +120%." {
     focus-ramp 0.15 most=1.2
 }
 upgrade "burstRay" jelly="prism" name="Burst Ray" icon="✴️" text="Every 3rd shot: fires 3 Light Beams 0.1 s apart, each for 60% of the hit." {
@@ -477,10 +477,10 @@ upgrade "burstRay" jelly="prism" name="Burst Ray" icon="✴️" text="Every 3rd 
 upgrade "dazzle" jelly="prism" name="Dazzle" icon="📸" text="On a Crit: Stuns bugs within 8 cm for 0.8 s. Elites and the Boss too, for 0.1 s." {
     element-up "prism" dazzle=0.08
 }
-upgrade "afterimage" jelly="prism" name="Afterimage" icon="👻" text="Every 4 s of moving: leaves a light node for 4 s. Your next Light Beam also fires from it at the nearest bug within 39 cm for 70% of the hit." {
+upgrade "afterimage" jelly="prism" name="Afterimage" icon="👻" text="Every 4 s of moving: leaves a light node for 4 s. Your next Light Beam also fires from it at the nearest enemy within 39 cm for 70% of the hit." {
     prism-node every=4 time=4 most=1 range=0.39 dmg=0.7 once=#true
 }
-upgrade "whiteout" jelly="prism" name="Whiteout" icon="⚪" text="When hit: shoves bugs within 15 cm 8 cm away, and your next 2 Light Beams are Crits. 6 s cooldown." {
+upgrade "whiteout" jelly="prism" name="Whiteout" icon="⚪" text="When hit: shoves bugs within 15 cm 8 cm away, and your next 2 Light Beams are Crits. 6 s cooldown. Not Elites or the Boss." {
     when-hit cooldown=6 {
         ring 0.15 dmg=0 push=0.08 color="#e8ffff"
         next-crits 2
@@ -519,13 +519,13 @@ upgrade "smugglersCut" jelly="plunder" name="Smuggler's Cut" icon="🗝️" text
     stack-cap 8
     on-stack "bubble-damage" 8 percent=#true
 }
-upgrade "treasureMap" jelly="plunder" name="Treasure Map" icon="🗺️" text="35% more Treasures turn up in the room. Opening one: a Blast hits bugs within 20 cm for 4x Attack damage and Stuns them for 1 s." {
+upgrade "treasureMap" jelly="plunder" name="Treasure Map" icon="🗺️" text="35% more Treasures turn up in the room. Opening one: a Blast hits enemies within 20 cm for 4x Attack damage and Stuns them for 1 s." {
     more-treasures 35
     on-treasure {
         ring 0.2 dmg=2.2 stun=1
     }
 }
-upgrade "blackSpot" jelly="plunder" name="Black Spot" icon="🏴" text="A bug is Wanted every 7.5 s, not 15, and takes 40% more damage; Elites can be Wanted. A Wanted Elite you kill has a 1 in 2 chance to drop an extra Treasure." {
+upgrade "blackSpot" jelly="plunder" name="Black Spot" icon="🏴" text="A bug is Wanted every 7.5 s, not 15, and takes 40% more damage. Elites too. A Wanted Elite you kill has a 1 in 2 chance to drop an extra Treasure." {
     wanted-up every=0.5 vuln=0.4 elites=#true elite-drop=0.5
 }
 upgrade "deadMansHoard" jelly="plunder" name="Dead Man's Hoard" icon="💎" text="Opening a Treasure: +3 Health and +3 Shield for the act (Shield up to +12). Once an act, a killing hit gives up 1 random non-Legendary Treasure and leaves you at 50% Health." {
