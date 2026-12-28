@@ -4,7 +4,8 @@
 //   Glimmers    roost in the Lanterns, stream out when one opens, carry the light down to the nearest pool, and fall into step until they blink as one
 //   Dartlings   sit tight until a pulse, a bug or the jelly comes close, then leap; the landing is a pulse of its own, and rings in water.
 //               A Lacewing that comes down too near one is its supper
-//   Mossbacks   graze where the Weave has glowed, and shut themselves up like stones near a bug
+//   Mossbacks   graze where the Weave has glowed, and shut themselves up like stones near a bug. They walk as a tortoise does, a foot at a
+//               time, and a foot that is down stays where it is while the body goes over it (FEET)
 //   Siltlings   live in chimneys of mud on the river's gravel banks: down to the water for what it has washed up, and home with it to
 //               the roots, which is a pulse. They stop and rear up at the jelly, and run for the hole when it or a bug touches them
 //   the Skeins  long ribbons that sail between the Heartroots, two of them toward the last great pulse, dusting nectar under it
@@ -16,6 +17,7 @@ import { livingMesh, stem, pod } from './jungle-plants.js';
 import { livingMaterial } from './jungle-shader.js';
 import { upload } from './batch.js';
 
+const mix = (a, b, k) => a + (b - a) * k;
 const TAU = Math.PI * 2, FAR = 2.3;        // m from the jelly: past this an animal is settled again
 const wing = (S, side, len, wide, back) => S.sheet(3, 2, (u, v, k) => {
   // folded up over its back, or spread
@@ -23,6 +25,9 @@ const wing = (S, side, len, wide, back) => S.sheet(3, 2, (u, v, k) => {
   return [side * (0.0012 + out * Math.sin(a)), 0.002 + out * Math.cos(a), z];
 }, () => [0.6, 1, 0.12]);
 
+// a Mossback's feet where they rest (x, z; m), in the order it lifts them: hind, fore, then the other side. One full round takes it ROUND m,
+// and each foot is in the air for LIFTED of it, so three or four are always down
+export const FEET = [[0.0225, -0.0205], [0.0225, 0.0215], [-0.0225, -0.0205], [-0.0225, 0.0215]], ROUND = 0.017, LIFTED = 0.21;
 const KINDS = {
   lacewing: {
     many: 34, tint: ['#8d86ae', '#7fa3a8'], pale: '#4a5254', glow: '#b9d8e6', veins: [1, 0.8], sheen: 0.5, tall: 0.02,
@@ -44,32 +49,40 @@ const KINDS = {
     },
   },
   mossback: {
-    many: 18, tint: ['#5d6f42', '#6f7a48'], pale: '#8b7b66', glow: '#a9e08f', veins: [0.3, 0.1], sheen: 0.35, tall: 0.03,
+    many: 18, walks: true, tint: ['#5d6f42', '#6f7a48'], pale: '#b8935c', glow: '#a9e08f', veins: [0.3, 0.1], sheen: 0.35, tall: 0.03, skin: ['leaf', 'cap'],
     shape: (S, r) => {
-      // a domed shell (low when shut), a garden growing on it, a head and four feet it draws in
+      // a domed shell (low when shut), a garden growing on it, a head and four legs it draws in. The legs come out from under the shell, bent, to feet seen from above
       S.sheet(5, 12, (u, v, k) => { const a = v * TAU, R = 0.021 * Math.cos(u * Math.PI / 2) * (1 + 0.05 * Math.sin(a * 5)); return [Math.cos(a) * R, (k ? 0.006 : 0.0005) + 0.0155 * Math.sin(u * Math.PI / 2), Math.sin(a) * R * 1.2]; }, (u) => [0.4 + 0.6 * u, 1, 0], (u, v) => [Math.abs(v * 12 % 2 - 1), u]);
       for (let i = 0; i < 16; i++) { const a = r() * TAU, d = r() * 0.014, h = 0.0155 * Math.sqrt(1 - (d / 0.021) ** 2), l = 0.006 + r() * 0.008, y = r() * TAU; S.sheet(1, 1, (u, v, k) => [Math.cos(a) * d + Math.cos(y) * (v - 0.5) * 0.003 * (1 - u * 0.8) + u * 0.002, (k ? 0.006 : 0.0005) + h + l * u * (k ? 1 : 0.5), Math.sin(a) * d * 1.2 + Math.sin(y) * (v - 0.5) * 0.003], (u) => [1, 1, 0.5 * u]); }
+      S.petal = [5, 0, 0];
       S.sheet(4, 6, (u, v, k) => { const a = v * TAU, R = 0.0055 * Math.sin(Math.PI * (0.08 + 0.87 * u)) * (k ? 1 : 0.6); return [Math.cos(a) * R, 0.008 + Math.sin(a) * R * 0.8, (k ? 0.022 : 0.012) + u * 0.013 * (k ? 1 : 0.4)]; }, () => [0.7, 0, 0]);
-      for (const [x, z] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) S.sheet(2, 5, (u, v, k) => { const a = v * TAU, R = 0.0042 * (1 - 0.2 * u); return [x * (k ? 0.016 : 0.01) + Math.cos(a) * R, (k ? 0.008 : 0.006) * (1 - u), z * (k ? 0.017 : 0.01) + Math.sin(a) * R]; }, () => [0.5, 0, 0]);
+      FEET.forEach(([x, z], i) => {
+        S.petal = [i + 1, 0, 0];
+        S.sheet(2, 5, (u, v, k) => {
+          const a = v * TAU, R = 0.0042 + 0.0006 * u, out = Math.min(1, u * 1.7), to = [mix(0.011 * Math.sign(x), x, out), mix(0.012 * Math.sign(z), z, out)];
+          return k ? [to[0] + Math.cos(a) * R, 0.0105 * (1 - u ** 1.6), to[1] + Math.sin(a) * R * (1 + 0.25 * u)] : [Math.sign(x) * 0.01 + Math.cos(a) * R, 0.006 * (1 - u), Math.sign(z) * 0.01 + Math.sin(a) * R];
+        }, (u) => [Math.min(1, u * 1.7), 0, 0]);
+      });
+      S.petal = [0, 0, 0];
     },
   },
 };
 
-// a Siltling: a flat shell, a fan of a tail, six quick legs, and two claws. Pose 1 holds up what it carries
+// a Siltling: a flat shell, a fan of a tail, six quick legs (three step while three stand), and two claws. Pose 1 holds up what it carries
 const SILTLING = {
-  tint: ['#8a7a5c', '#6c7f74'], pale: '#c98f62', glow: '#ffd9a0', veins: [0.3, 0.2], sheen: 0.9, tall: 0.02,
+  walks: true, tint: ['#8a7a5c', '#6c7f74'], pale: '#c98f62', glow: '#ffd9a0', veins: [0.3, 0.2], sheen: 0.9, tall: 0.02,
   shape: (S) => {
     S.sheet(6, 7, (u, v) => { const a = v * TAU, R = 0.0052 * Math.sin(Math.PI * (0.1 + 0.82 * u)) ** 0.7 * (1 - 0.25 * u); return [Math.cos(a) * R, 0.0045 + Math.sin(a) * R * 0.62, 0.009 - 0.02 * u]; }, (u) => [0.4, 1, 0], (u, v) => [Math.abs(v * 8 % 2 - 1), u * 3]);
     S.sheet(1, 4, (u, v) => [(v - 0.5) * (0.004 + 0.008 * u), 0.004 - 0.0015 * u, -0.0105 - 0.005 * u * (1 - 1.2 * (v - 0.5) ** 2)], () => [0.4, 0, 0]);
     for (const side of [-1, 1]) {
-      for (let i = 0; i < 3; i++) stem(S, (u) => [side * (0.004 + 0.0075 * u), 0.0045 + 0.004 * Math.sin(u * 2.6) - 0.004 * u, 0.004 - 0.0045 * i + (1 - i) * 0.003 * u, 0.0007 * (1 - 0.5 * u)], { nu: 2, sides: 3, tinted: 0 });
+      for (let i = 0; i < 3; i++) S.petal = [(i + (side > 0)) % 2 + 1, 0, 0], stem(S, (u) => [side * (0.004 + 0.0075 * u), 0.0045 + 0.004 * Math.sin(u * 2.6) - 0.004 * u, 0.004 - 0.0045 * i + (1 - i) * 0.003 * u, 0.0007 * (1 - 0.5 * u)], { nu: 2, sides: 3, tinted: 0 });
+      S.petal = [0, 0, 0];
       stem(S, (u, k) => [side * mix(0.004 + 0.004 * Math.sin(u * 2.4), 0.004 + 0.0045 * Math.sin(u * 2.9), k), 0.005 + mix(0.001, 0.0095, k) * u, 0.008 + mix(0.0115, 0.007, k) * u, 0.0009 + 0.0017 * smooth(0.45, 0.8, u) * (1.25 - u)], { nu: 5, sides: 4, tinted: 0 });
       pod(S, [side * 0.0022, 0.0066, 0.0084], { r: (u) => 0.001 * Math.sin(Math.PI * (0.1 + 0.9 * u)), tall: () => 0.0022, nu: 2, sides: 4, tinted: 0, glow: () => 0.5 });
     }
     pod(S, [0, 0.0125, 0.0155], { r: (u, k) => 0.0034 * k * Math.sin(Math.PI * (0.06 + 0.88 * u)), tall: (k) => 0.0002 + 0.0066 * k, nu: 3, sides: 5, tinted: 0, glow: () => 0.9 });
   },
 };
-const mix = (a, b, k) => a + (b - a) * k;
 
 const GLIMMERS = 120, SKEINS = 5, RIBBON = 26;   // RIBBON: joints in a Skein
 
@@ -80,8 +93,9 @@ export class Animals {
     this.t = 0; this.leaps = 0; this.sips = 0; this.fed = 0; this.caught = 0; this.hauls = 0; this.slept = 0;   // (stories count these)
     this.herds = Object.entries({ ...KINDS, siltling: { ...SILTLING, many: homes.length } }).filter(([, k]) => k.many).map(([name, k]) => {
       const M = livingMesh({ ...k, posed: true, bend: 0 }, shared, k.many, random);
+      if (k.walks) { M.walk = new THREE.InstancedBufferAttribute(new Float32Array(k.many * 16), 16).setUsage(THREE.DynamicDrawUsage); M.mesh.geometry.setAttribute('aWalk', M.walk); }
       M.mesh.name = name; root.add(M.mesh);
-      const list = Array.from({ length: k.many }, () => ({ name, x: 0, y: 0, z: 0, yaw: random() * TAU, pose: 0, roll: 0, size: (name === 'siltling' ? 1.15 : 0.85) + random() * 0.4, seed: random(), vx: 0, vy: 0, vz: 0, wait: random() * 2, load: 0, tx: 0, tz: 0, up: 0, air: 0, lamp: null, shut: 0 }));
+      const list = Array.from({ length: k.many }, () => ({ name, x: 0, y: 0, z: 0, yaw: random() * TAU, pose: 0, roll: 0, size: (name === 'siltling' ? 1.15 : 0.85) + random() * 0.4, seed: random(), vx: 0, vy: 0, vz: 0, wait: random() * 2, load: 0, tx: 0, tz: 0, up: 0, air: 0, lamp: null, shut: 0, tread: random(), ...(k.walks && { walk: new Float32Array(16) }) }));
       return { name, list, ...M };
     });
     this.byName = Object.fromEntries(this.herds.map((h) => [h.name, h]));
@@ -112,7 +126,7 @@ export class Animals {
     }
     a.x = Math.max(-PLAY, Math.min(PLAY, a.x)); a.z = Math.max(-PLAY, Math.min(PLAY, a.z));
     a.y = this.land.at(a.x, a.z) + (a.name === 'lacewing' ? 0.1 : 0);
-    a.vx = a.vy = a.vz = 0; a.air = 0; a.tx = a.x; a.tz = a.z; a.load = 0; a.shut = 0; a.lamp = null; a.young = 0;
+    a.vx = a.vy = a.vz = 0; a.air = 0; a.tx = a.x; a.tz = a.z; a.load = 0; a.shut = 0; a.lamp = null; a.young = 0; a.go = a.turn = 0; a.stands = false;
   }
 
   lanternBy(x, z) { let best = null, d = 1e9; for (const L of this.lanterns) { const q = (L.x - x) ** 2 + (L.z - z) ** 2; if (q < d) { d = q; best = L; } } return best; }
@@ -205,14 +219,41 @@ export class Animals {
       let best = -1;
       for (let i = 0; i < 5; i++) { const b = this.random() * TAU, r = 0.12 + this.random() * 0.3, x = a.x + Math.cos(b) * r, z = a.z + Math.sin(b) * r, s = W.read(W.glow, x, z) * 2 + W.read(W.thread, x, z) * 0.4 + this.random() * 0.4; if (s > best && Math.abs(x) < PLAY && Math.abs(z) < PLAY && this.open(x, z) && this.land.slope(x, z) < 0.8) { best = s; a.tx = x; a.tz = z; } }
     }
-    const dx = a.tx - a.x, dz = a.tz - a.z, l = Math.hypot(dx, dz), v = 0.022 * a.pose * (l > 0.01 ? 1 : 0);
-    if (v > 0.001) {
-      let turn = Math.atan2(dx, dz) - a.yaw; turn = Math.atan2(Math.sin(turn), Math.cos(turn));
-      a.yaw += turn * (1 - Math.exp(-2 * dt));
-      a.x += Math.sin(a.yaw) * v * dt; a.z += Math.cos(a.yaw) * v * dt;
+    // it turns slowly, on its feet, and gets going once it is all the way out
+    const dx = a.tx - a.x, dz = a.tz - a.z, off = Math.atan2(dx, dz) - a.yaw, turn = Math.atan2(Math.sin(off), Math.cos(off)), on = Math.hypot(dx, dz) > 0.01 ? smooth(0.7, 0.95, a.pose) : 0, ease = 1 - Math.exp(-6 * dt);
+    a.go += (0.022 * on * Math.max(0.2, Math.cos(turn)) - a.go) * ease;
+    a.turn += (Math.max(-0.8, Math.min(0.8, turn * 2)) * on - a.turn) * ease;
+    const v = a.go * (1 + 0.3 * Math.sin(a.tread * TAU * 4));   // (it heaves itself along, a little with each step)
+    a.yaw += a.turn * dt; a.x += Math.sin(a.yaw) * v * dt; a.z += Math.cos(a.yaw) * v * dt;
+    this.tread(a, dt);
+  }
+
+  // a Mossback's feet go down where the body will be, and stay; the body rides on them, so it lies to the slope
+  tread(a, dt) {
+    const feet = a.feet ||= FEET.map(() => ({ x: 0, y: 0, z: 0, fx: 0, fz: 0, lift: 0, up: false })), w = a.walk, new_ = !a.stands || a.pose < 0.1;
+    let pace = (a.go + Math.abs(a.turn) * 0.03) / (ROUND * a.size);                  // rounds a second
+    if (pace < 0.7 && feet.some((f) => f.up)) pace = 0.7;                             // (it never stops with a foot in the air)
+    a.tread = (a.tread + pace * dt) % 1;
+    for (let i = 0; i < 4; i++) {
+      const f = feet[i], q = (a.tread + 1 - i / 4) % 1;
+      if (!new_ && q >= LIFTED && !f.up) continue;
+      const k = new_ ? 1 : Math.min(1, q >= LIFTED ? 1 : q / LIFTED), ahead = new_ || pace < 0.01 ? 0 : ((1 - k) * LIFTED + (1 - LIFTED) / 2) / pace;   // (s: to the middle of its next time down)
+      const yaw = a.yaw + a.turn * ahead, s = Math.sin(yaw), c = Math.cos(yaw), X = FEET[i][0] * a.size, Z = FEET[i][1] * a.size + a.go * ahead;
+      if (!f.up && !new_) { f.up = true; f.fx = f.x; f.fz = f.z; }
+      const e = k * k * (3 - 2 * k);
+      f.x = mix(f.fx, a.x + X * c + Z * s, new_ ? 1 : e); f.z = mix(f.fz, a.z - X * s + Z * c, new_ ? 1 : e); f.y = this.land.at(f.x, f.z);
+      f.lift = 0.0055 * a.size * Math.sin(Math.PI * k); if (k === 1) { f.up = false; f.lift = 0; }
     }
-    a.y = this.land.at(a.x, a.z) + Math.abs(Math.sin(this.t * 5 + a.seed * 9)) * 0.0012 * a.pose;
-    a.roll = Math.sin(this.t * 5 + a.seed * 9) * 0.06 * a.pose;
+    const [hl, fl, hr, fr] = feet, steps = Math.min(1, a.go / 0.022 + Math.abs(a.turn)), side = Math.sin(a.tread * TAU), k = new_ ? 1 : 1 - Math.exp(-12 * dt);
+    const y = Math.max((hl.y + fl.y + hr.y + fr.y) / 4, this.land.at(a.x, a.z)) + 0.0007 * steps * Math.sin(a.tread * TAU * 4);
+    a.y += (y - a.y) * k;
+    w[3] += (Math.atan2(fl.y + fr.y - hl.y - hr.y, 0.084 * a.size) - w[3]) * k;
+    w[7] += (Math.atan2(hl.y + fl.y - hr.y - fr.y, 0.09 * a.size) + 0.07 * steps * side - w[7]) * k;   // (over onto the side that stands)
+    w[11] = (0.5 * a.turn - 0.13 * steps * side + 0.35 * (1 - steps) * Math.sin(this.t * 0.7 + a.seed * 40)) * a.pose;   // it looks where it turns, and about when it stands
+    w[15] = 0.0022 * steps * Math.sin(a.tread * TAU * 2) * a.pose;
+    const s = Math.sin(a.yaw), c = Math.cos(a.yaw);
+    feet.forEach((f, i) => { const X = FEET[i][0] * a.size, Z = FEET[i][1] * a.size; w[i * 4] = (f.x - a.x - X * c - Z * s) * a.pose; w[i * 4 + 1] = (f.y + f.lift - a.y) * a.pose; w[i * 4 + 2] = (f.z - a.z + X * s - Z * c) * a.pose; });
+    a.stands = true;
   }
 
   // up out of its chimney nose first (way 1), or down it head first (way -1). e: 0 out of sight in the hole, 0.5 its eyes over the rim, 1 on top
@@ -266,7 +307,7 @@ export class Animals {
     const home = a.does === 'home' && !(a.hide > 0 && over);
     if (home && l < 0.0115 && a.y > H.y + 0.017) { a.yaw = Math.atan2(dx, dz); a.does = 'down'; a.e = 1; return; }
     if (a.does === 'out' && l < 0.005) { a.does = 'pick'; a.wait = 1 + this.random() * 1.8; }
-    const face = a.rear > 0 ? Math.atan2(J.x - a.x, J.z - a.z) : a.does === 'pick' ? a.yaw + 0.6 * Math.sin(this.t * 1.7 + a.seed * 9) * dt * 9 : Math.atan2(dx, dz);
+    const faced = a.yaw, face = a.rear > 0 ? Math.atan2(J.x - a.x, J.z - a.z) : a.does === 'pick' ? a.yaw + 0.6 * Math.sin(this.t * 1.7 + a.seed * 9) * dt * 9 : Math.atan2(dx, dz);
     let turn = face - a.yaw; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); a.yaw += turn * (1 - Math.exp(-(a.hide > 0 ? 14 : 7) * dt));
     const v = Math.min(home ? Math.max(0, l - 0.0112) : l, a.go * dt), was = a.y;
     if (l > 1e-5) { a.x += dx / l * v; a.z += dz / l * v; }
@@ -274,7 +315,13 @@ const top = smooth(0.026, 0.011, Math.hypot(a.x - H.x, a.z - H.z));
     a.y += (mix(this.banks.height(a.x, a.z), H.y + 0.02, top) - a.y) * (1 - Math.exp(-20 * dt));   // (over its chimney)
     const slope = v > 1e-5 ? Math.max(-1, Math.min(1, Math.atan2(a.y - was, v))) : a.nose;
     a.nose += ((a.rear > 0 ? 0.5 + 0.08 * Math.sin(this.t * 9 + a.seed * 9) : a.does === 'pick' ? -0.22 + 0.12 * Math.sin(this.t * 8 + a.seed * 9) : slope) - a.nose) * (1 - Math.exp(-10 * dt));
-    a.grown = 1; a.roll = Math.min(1, a.go / 0.04) * 0.08 * Math.sin(this.t * 40 + a.seed * 9);
+    a.grown = 1; 
+    // its feet go back under it just as fast as it goes forward, three at a time, while the other three reach ahead
+    a.tread = (a.tread + (v + Math.abs(a.yaw - faced) * 0.008) / (0.012 * a.size)) % 1; a.roll = Math.min(1, a.go / 0.04) * 0.08 * Math.sin(a.tread * TAU);
+    for (let g = 0; g < 2; g++) {
+      const q = (a.tread + g / 2) % 1, down = q < 0.5, reach = (down ? 1.5 - 6 * q : 6 * q - 4.5) * 0.002 * a.size, o = g * 4;
+      a.walk[o] = Math.sin(a.yaw) * reach; a.walk[o + 1] = down ? 0 : 0.0022 * a.size * Math.sin((q - 0.5) * TAU); a.walk[o + 2] = Math.cos(a.yaw) * reach;
+    }
   }
 
   update(dt, J, speed) {
@@ -287,11 +334,12 @@ const top = smooth(0.026, 0.011, Math.hypot(a.x - H.x, a.z - H.z));
         step.call(this, a, dt, J, speed);
         const far = Math.hypot(a.x - J.x, a.z - J.z), whole = smooth(FAR, FAR - 0.3, far) * (a.home ? a.grown : a.young = Math.min(1, a.young + dt * 1.2));   // (none pops in or out: it is small at first, and again far off)
         if (whole <= 0 || a.does === 'in') continue;   // (down its hole, or too far off to see)
+        if (a.walk) for (let k = 0; k < 16; k++) h.walk.array[n * 16 + k] = a.walk[k] * (k % 4 < 3 ? whole : 1);
         const o = n++ * 8;
         arr[o] = a.x; arr[o + 1] = a.y; arr[o + 2] = a.z; arr[o + 3] = a.size * whole; arr[o + 4] = -a.yaw; arr[o + 5] = a.pose; arr[o + 6] = a.roll + TAU * Math.round((a.nose || 0) * 50); arr[o + 7] = a.seed;
       }
       h.mesh.geometry.instanceCount = n; h.mesh.visible = n > 0;
-      if (n) upload(h.data, n * 8);
+      if (n) { upload(h.data, n * 8); if (h.walk) upload(h.walk, n * 16); }
     }
     this.updateGlimmers(dt, J);
     this.skeins.forEach((S, s) => this.updateSkein(S, s, dt, J));

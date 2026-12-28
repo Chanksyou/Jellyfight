@@ -18,6 +18,7 @@ import { STAGE1 } from '../stage1.js';
 import { STAGE2 } from '../stage2.js';
 import { STAGE3 } from '../stage3.js';
 import { STAGE4 } from '../stage4.js';
+import { FEET } from '../jungle-animals.js';
 import { SHARED, wake } from '../jungle-shader.js';
 import { PLANTS, RICH, RICH_PLANTS } from '../jungle-plants.js';
 import { along } from '../jungle-trails.js';
@@ -318,6 +319,49 @@ story('jungle/the-river-has-real-banks', {
     // the finer strip is drawn where the ground's own squares were left out, no higher or lower than what is stood on by more than a hand
     let far = 0; for (const p of J.land.river) if (p.run) for (const s of [0, 1]) for (const off of [0.03, 0.06, 0.09]) { const [x, z] = J.banks.beside(p, s, off); far = Math.max(far, Math.abs(J.banks.height(x, z) - J.land.at(x, z))); }
     return ok(maps.every((m) => m.hollow > 0.15 && m.gravel > 0.25 && !(m.outside < 0.6) && m.held === 1 && m.steep < 0.06 && !m.shut) && far < 0.03, { far, maps });
+  },
+});
+
+story('jungle/small-walkers-plant-their-feet', {
+  about: "A Mossback walks a foot at a time: at least three are down, a foot that is down stays on its spot of ground while the body goes over it, and its feet come out past the shell, where they are seen from above. It lies to the slope, turns slowly, and draws its legs in when it shuts. A Siltling's six legs step in threes, as fast as it runs.",
+  jungle: true,
+  setup() { fresh({ bubbles: false }); },
+  play() {
+    const J = jungle(), A = J.animals; stand(0, 0.9); A.reset(0, 0.9);
+    // where foot i is drawn: at its rest place under the body, and as far from there as the shader is told
+    const foot = (a, i) => { const [x, z] = FEET[i], s = Math.sin(a.yaw), c = Math.cos(a.yaw), w = a.walk; return [a.x + (x * c + z * s) * a.size + w[i * 4], a.y + w[i * 4 + 1], a.z + (z * c - x * s) * a.size + w[i * 4 + 2]]; };
+    let slip = 0, air = 0, sunk = 0, down = 4, steps = 0, spin = 0, slope = 0, far = 0; const herd = A.byName.mossback.list.slice(0, 6), was = herd.map(() => null), from = herd.map((a) => [a.x, a.z]);
+    step(90);
+    step(60 * 8, () => {
+      herd.forEach((a, n) => {
+        if (a.pose < 0.99 || a.young < 1) { was[n] = null; return; }
+        const now = a.feet.map((f, i) => ({ at: foot(a, i), up: f.up })), b = was[n];
+        down = Math.min(down, now.filter((f) => !f.up).length);
+        now.forEach((f, i) => {
+          const over = f.at[1] - J.land.at(f.at[0], f.at[2]);
+          if (f.up) air = Math.max(air, over); else sunk = Math.max(sunk, Math.abs(over));
+          if (b && !f.up && !b.feet[i].up) slip = Math.max(slip, Math.hypot(...f.at.map((q, k) => q - b.feet[i].at[k])));
+          if (b && f.up && !b.feet[i].up) steps++;
+        });
+        const s = Math.sin(a.yaw) * 0.02, c = Math.cos(a.yaw) * 0.02; slope = Math.max(slope, Math.abs(a.walk[3] - Math.atan2(J.land.at(a.x + s, a.z + c) - J.land.at(a.x - s, a.z - c), 0.04)));
+        if (b) spin = Math.max(spin, Math.abs(a.yaw - b.yaw) * 60);
+        was[n] = { feet: now, yaw: a.yaw };
+      });
+    });
+    herd.forEach((a, n) => { far = Math.max(far, Math.hypot(a.x - from[n][0], a.z - from[n][1])); });
+    // seen from above, a foot is out past the shell
+    const past = Math.min(...FEET.map(([x, z]) => Math.hypot(x / 0.021, z / 0.0252)));
+    const a = herd[0]; a.shut = 9; step(60); const tucked = Math.max(...[0, 1, 2, 3].map((i) => Math.hypot(a.walk[i * 4], a.walk[i * 4 + 1], a.walk[i * 4 + 2]))), shut = a.pose;
+    // a Siltling on its way: the three that stand go back under it as fast as it goes forward
+    const b = A.byName.siltling.list[0], H = b.home, [x, z] = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, z]) => [H.x + x * 0.4, H.z + z * 0.4]).find(([x, z]) => Math.max(Math.abs(x), Math.abs(z)) < 3.3); tp(x, J.land.at(x, z) + 0.01, z);
+    b.wait = 0; let runs = 0, slid = 0, last = null;
+    step(60 * 25, () => {
+      const s = Math.sin(b.yaw), c = Math.cos(b.yaw), now = b.does === 'out' ? { x: b.x, z: b.z, yaw: b.yaw, reach: [0, 1].map((g) => b.walk[g * 4] * s + b.walk[g * 4 + 2] * c), lift: [b.walk[1], b.walk[5]] } : null;
+      if (now && last && Math.abs(now.yaw - last.yaw) < 0.002) for (let g = 0; g < 2; g++) if (!now.lift[g] && !last.lift[g]) { const went = Math.hypot(now.x - last.x, now.z - last.z); if (went > 2e-4) { runs++; slid = Math.max(slid, Math.abs(went + now.reach[g] - last.reach[g])); } }
+      last = now; return runs > 60;
+    });
+    return ok(down >= 3 && slip < 1e-4 && steps > 60 && air > 0.003 && air < 0.012 && sunk < 0.0005 && spin < 1 && slope < 0.35 && far > 0.05 && past > 1.2 && tucked < 0.001 && shut < 0.05 && runs > 20 && slid < 2e-4,
+      { down, slip, steps, air, sunk, spin, slope, far, past, tucked, shut, runs, slid });
   },
 });
 
