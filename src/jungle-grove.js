@@ -150,10 +150,10 @@ export function buildGrove(root, uniforms, land, random) {
     sheet(a0 + 0.01, 1, 2, (u, v) => { const a = a0 + v * span; return [[Math.cos(a) * FAR, foot - 1 + u * (HIGH + 3), Math.sin(a) * FAR], [-1 + u * (HIGH + 3), a / TAU * 3, 3]]; });
   }
   // the roof (7: how far from the middle): under the tops of the trunks, over everything that is played on. It comes into view by itself, so each part knows where its own begins
-  const ROOF = [[FAR, 8], [9.5, 6.6], [7, 6.1], [5, 5.8], [2.5, 6], [0, 6.5]];
+  const ROOF = [[FAR, 8], [9.5, 6.6], [0, 6]];
   parts.forEach((p, k) => {
     p.roof = p.at.length;
-    sheet(k / PARTS * TAU + 0.01, ROOF.length - 1, 2, (u, v) => { const a = (k + v) / PARTS * TAU, i = Math.min(ROOF.length - 2, Math.floor(u * (ROOF.length - 1) + 1e-6)), f = u * (ROOF.length - 1) - i, [r, y] = ROOF[i].map((q, j) => q + (ROOF[i + 1][j] - q) * f); return [[Math.cos(a) * r, foot + y, Math.sin(a) * r], [r, 0, 7]]; });
+    sheet(k / PARTS * TAU + 0.01, ROOF.length - 1, 1, (u, v) => { const a = (k + v) / PARTS * TAU, i = Math.min(ROOF.length - 2, Math.floor(u * (ROOF.length - 1) + 1e-6)), f = u * (ROOF.length - 1) - i, [r, y] = ROOF[i].map((q, j) => q + (ROOF[i + 1][j] - q) * f); return [[Math.cos(a) * r, foot + y, Math.sin(a) * r], [r, 0, 7]]; });
   });
   const material = new THREE.ShaderMaterial({
     name: 'jungle grove', uniforms: { ...uniforms, uForest: { value: forest(random) } }, side: THREE.DoubleSide, ...SOFT_EDGE,
