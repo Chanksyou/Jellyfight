@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1303 lifts five Treasures. Laser Pointer gives +10% Crit chance of its own as well as 3x Crits, so it no longer waits for another Crit Treasure. Glow Stick does 50% more damage at every level, Nail Clipper gives +12% Crit chance (8% before) and Bubble Bath fires every 4 s (5 before). Bandage gives +1 max Health every 18 kills (30 before), now up to +15 a copy.
+
 v1302 tunes six Treasures. Spare Change gives up to +45 Luck a copy and Chore List up to +5 Attack damage a copy; a full Chore List marks no more bugs. Toy Telescope's bonus starts more than 20 cm away (30 before), Red Envelope gives +8 Luck an Elite kill (6 before), Pedometer is Common (Rare before) and Lucky Seven is Epic (Legendary before), still one of a kind. The pause menu's "Now" line for a Treasure that grows with your Treasures or Levels stops at its cap.
 
 v1301 changes six Treasure rules. After a Stun, an Elite or Boss can't be Stunned again for 0.35 s, so nothing holds one still for most of a fight. Sewing Machine's attacks do 0.5x Attack damage, not 0.45x, and Burn, Poison and Frostbite follow your damage a second, not the size of a hit. If no Treasure can level up, Fish Food gives one a copy instead. With Cheese Wedge, Fridge Magnet leaves unripe XP to ripen, and XP pulses when it does; Lint Roller and Fridge Magnet are no longer offered together. Once Immortal Jelly has revived you, its revive is used before Snooze Button. Thimble never cuts a hit below 25%, and stacked Snail Shells never slow bugs below 40% speed.
