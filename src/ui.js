@@ -69,7 +69,10 @@ const CSS = `
   border: 1px solid #ac865488; border-image: none; border-radius: 56px 56px 6px 6px;
   padding: 12px 8px; box-shadow: none; gap: 5px;
 }
-.jf-modal :is(.wild-level,.wild-pod) .ui-card:is(:hover,:focus-visible,.ui-aim,.jf-won) { border-color: var(--accent); box-shadow: inset 0 0 20px color-mix(in srgb,var(--accent) 20%,transparent); }
+.jf-modal :is(.wild-level,.wild-pod) .ui-card:is(:focus-visible,.ui-aim,.jf-won) { border-color: var(--accent); box-shadow: inset 0 0 20px color-mix(in srgb,var(--accent) 20%,transparent); }
+@media (hover: hover) {
+  .jf-modal :is(.wild-level,.wild-pod) .ui-card:hover { border-color: var(--accent); }
+}
 .jf-modal :is(.wild-level,.wild-pod) .ui-card-name { font-family: Georgia, serif; font-weight: normal; line-height: 1.1; color: #fff1d4; overflow-wrap: anywhere; }
 .jf-modal :is(.wild-level,.wild-pod) .ui-btn::before { display: none; }
 .jf-modal :is(.wild-level,.wild-pod) .ui-btn { border: 1px solid color-mix(in srgb,var(--accent) 50%,transparent); border-image: none; background: #051514a8; color: var(--accent); border-radius: 6px; box-shadow: none; }
@@ -127,7 +130,9 @@ const CSS = `
   .jf-modal :is(.wild-level,.wild-pod) .ui-card-name { font-size: clamp(20px,1.55vw,30px); }
   .jf-modal :is(.wild-level,.wild-pod) .sub { margin-bottom: 12px; font-size: clamp(17px,1.2vw,22px); }
   .jf-modal .wild-level .ui-card-icon { width: 68px; height: 68px; font-size: 54px; }
-  .jf-modal .wild-level .ui-card:is(:hover,.ui-aim) { transform: translateY(-3px) scale(1.022); }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    body:not(.calm) .jf-modal .wild-level .ui-card:is(:hover,.ui-aim) { transform: translateY(-3px) scale(1.022); }
+  }
   .jf-modal .wild-pod .ui-card { flex-basis: 330px; min-height: min(39vh,420px); padding: 24px 14px; gap: 9px; }
   .jf-modal .wild-pod .ui-card-icon { width: 84px; height: 84px; font-size: 68px; }
   .jf-modal .wild-level .ui-card { padding: clamp(12px,2vh,26px) 22px; }
