@@ -4,14 +4,14 @@
 // A smasher mantis shrimp that was meant to keep the cracks in the salt open, and was told to shut every one. It has knocked
 // salt into them for an age, and salt has grown over it. You light the cracks wherever you step: you undo its work.
 // Everything it hits, it hits again. What it does depends on where you are (`pick`), and every third time it means it:
-//   jabs   close: quick blows, one arm and then the other, each down a narrow lane at where you are. Its hammer is only the
-//          start of it: a smasher's punch is so fast that the crack of it runs on down the lane by itself
+//   answer close: it raps on the salt, one fist and then the other, in a rhythm: harmless, so listen. Then the salt answers: every crack in
+//          its ground bursts, low, in that same rhythm, once for each knock. Hop it back. Two cracks are always further apart than any jump is long
 //   lift   further off: it pounds with both fists, light runs through the cracks to the plate you stand on, and that plate is
 //          kicked up into the air. The Warning is the plate. Then the next one you're on
 //   twice  every third: one circle on you. It darts in and hits it, and hits the same spot again, harder and wider: don't step
 //          back in. The second blow drives its hammer into the salt, where it stays stuck for stuck= s. Your moment to hit it
 // Under angry= of its Health it rears up, throws its arms wide to show the eyes painted on them, and the salt breaks off its
-// back. From then on everything comes in pairs: both arms jab at once, one ahead of you as you go; two plates go up; it goes for
+// back. From then on there is more of everything: one knock more, as the salt is answering already; two plates go up; it goes for
 // two places before a hammer sticks. Beaten, it heals, and lives on its high ground, opening cracks (saltwright-life.js).
 //
 // Every move is a set of `keys` (channel: [[time, value, ease], …], times in s) read over STAND (`flow`: it passes through a key on
@@ -25,19 +25,21 @@ import { Plates } from './saltwright-plates.js';
 import { smooth } from './barrowback-model.js';
 import { read } from './barrowback.js';
 import { CHIP, PUFF } from './spray.js';
-import { TeleMaterial, hostile, laneHits, blastHits } from './vfx.js';
+import { TeleMaterial, hostile, blastHits } from './vfx.js';
 import { bus, PLAYER } from './events.js';
 import { LOOK } from './look.js';
 import { juice } from './juice.js';
 import { sfx } from './sfx.js';
 import { IS_TOUCH } from './touch.js';
 import { Life } from './saltwright-life.js';
+import { onBeat } from './on-beat.js';
 
 const TAU = Math.PI * 2, { sin, cos, hypot, atan2, abs, PI, max, min, exp, round } = Math;
 const clamp = THREE.MathUtils.clamp, mix = THREE.MathUtils.lerp, wrap = (a) => atan2(sin(a), cos(a));
 export const STAND = { ...REST, ahead: 0, aside: 0, look: 1 }, CH = Object.keys(STAND);   // ahead, aside: its body off its feet; look: how much its head follows you
 const ROAM = 0.5, DART = 0.62, STROLL = 0.17, TURN = 2.4, STEP = 0.07;    // how far from its spot it walks, and darts (m); how fast it walks (m/s) and turns (rad/s); the most the ground may rise or fall under it (m)
 const LAND = REACH * 0.93, ARMS = ['cl', 'cr'], SETS = [[0, 3, 4], [1, 2, 5]];   // how far ahead of its middle a hammer comes down; the feet that step together
+const SPOKES = 64, RINGS = 16;                                          // `answer`: how finely the edge of its ground is followed, and the bumps inside it
 const SPRINGS = ['jig', 'tip', 'lean', 'wave', 'reared', 'sway', 'turn', 'perk', 'bob'];   // its weight: squashed, nose up, leaning, its back humped, its front coming after, its back swung aside, its front turned, its eyes, its height
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _s = new THREE.Vector3(), _w = new THREE.Vector3(), _dir = new THREE.Vector3(), _hot = new THREE.Color();
 
@@ -114,8 +116,8 @@ export class Saltwright {
     for (const f of this.feet) { this.wants(f.i, _a); f.x = _a.x; f.z = _a.z; f.t = f.long = 1; f.up = 0; }
     Object.assign(this.model.pose, REST, { yaw: this.yaw }); Object.assign(this.model, { sick: this.sick, line: -1, rage: 0, hope: 0.1, salt: 1, t: 0 }); this.model.reset();
   }
-  clearPrints() { this.lights.length = 0; }
-  dispose() { this.plates.dispose(); this.model.dispose(); }
+  clearPrints() { this.lights.length = 0; this.plates.seams(); }
+  dispose() { this.floor?.dispose(); this.plates.dispose(); this.model.dispose(); }
   meet(owner, e) { this.owner = owner; this.e = e; }
 
   play(move, secs, keys) { this.cut = true; this.spin = 0; this.move = move; this.t = 0; this.secs = secs; this.keys = keys; this.fade = 0.14; }
@@ -179,11 +181,11 @@ export class Saltwright {
       if (!this.met) { this.met = true; this.kneel(); this.play('wake', WAKE.secs, WAKE.keys); e.cool = max(e.cool, WAKE.secs - 0.2); }
       else if (this.move === 'alone') this.play('stand', 9e9, {});
       if (!e.angry && e.hp < e.maxHp * e.def.angry && this.move !== 'wake' && this.move !== 'stuck') { e.angry = true; e.cool = max(e.cool, SHOW.secs); this.play('show', SHOW.secs, SHOW.keys); }
-      if (this.move === 'wake') { this.plates.ready(this.home.x, this.home.z, 0.8); free = this.t > 0.9; if (this.now(0.35)) this.crumbs(8, 0.3); if (this.now(WAKE.up)) this.say('wake'); if (this.t < 1.2) { this.turnTo(you, 6, dt); this.kneel(); } if (this.now(WAKE.knock)) this.pound(1); }
+      if (this.move === 'wake') { this.plates.ready(this.home.x, this.home.z, 0.8); if (this.now(WAKE.secs - 0.3)) this.sew(); free = this.t > 0.9; if (this.now(0.35)) this.crumbs(8, 0.3); if (this.now(WAKE.up)) this.say('wake'); if (this.t < 1.2) { this.turnTo(you, 6, dt); this.kneel(); } if (this.now(WAKE.knock)) this.pound(1); }
       if (this.move === 'show') { free = false; this.show(you); }
       if (this.move === 'stuck') { free = false; this.stuck(); if (!e.angry && e.hp < e.maxHp * e.def.angry) e.cool = max(e.cool, 0.1); }   // (hurt enough to change: that comes before its next attack)
       if (this.t > this.secs) this.play('stand', 9e9, {});
-      if (this.move !== 'stand' && this.move !== 'jabs') this.mx = this.mz = 0;
+      if (this.move !== 'stand') this.mx = this.mz = 0;
       if (this.move === 'stand') {
         this.turnTo(you, 5, dt);
         // between attacks it keeps you a hammer's length and a bit away: in little surges, side on when you're where it wants you
@@ -201,12 +203,12 @@ export class Saltwright {
     this.gx += ((this.x - this.ox) / dt - this.gx) * k; this.gz += ((this.z - this.oz) / dt - this.gz) * k; this.ox = this.x; this.oz = this.z;
     this.gaining += ((this.gx * s + this.gz * c - was) / dt - this.gaining) * k; this.turning += (wrap(this.yaw - yaw0) / dt - this.turning) * (1 - exp(-10 * dt));
   }
-  // which attack, by where you are (elites.js asks, then calls begin): every third the double strike; within its lanes the jabs,
+  // which attack, by where you are (elites.js asks, then calls begin): every third the double strike; close by it knocks,
   // but never twice running; else it lifts the salt under you
   pick() {
     const f = this.force, S = this.e.def.skills; this.force = null; if (f) { this.count++; return this.did = f; }
     if (this.count++ % 3 === 2) return this.did = 'twice';
-    return this.did = this.far < FRONT + S.jabs.length * 0.75 && this.did !== 'jabs' ? 'jabs' : 'lift';
+    return this.did = this.far < S.answer.near && this.did !== 'answer' ? 'answer' : 'lift';
   }
   begin(name) { this.round = 0; this.marks = []; this.aim = null; this[name + 'Start'](this.e.def.skills[name]); }
   rest(S) {
@@ -216,7 +218,7 @@ export class Saltwright {
     this.front(FRONT + 0.05, this.hammer ? 0.075 : -0.075); this.aimFist(1 - this.hammer, _s.x, _s.z);   // (its other fist, planted beside it)
     this.play('stuck', e.cool, stuckKeys(e.cool, ARMS[this.hammer]));
   }
-  cancel() { this.marks = []; this.lights.length = 0; this.aim = null; this.play('stand', 9e9, {}); }   // you left its ground (its Warnings are gone with e.tele)
+  cancel() { this.marks = []; this.clearPrints(); this.aim = null; this.play('stand', 9e9, {}); }   // you left its ground (its Warnings are gone with e.tele)
 
   // nobody about: it goes back to its spot, settles down on the salt and knocks at its cracks
   alone(dt) {
@@ -297,53 +299,62 @@ export class Saltwright {
     }
   }
 
-  // Jabs: blow after blow, one arm and then the other, each down a lane of its own at where you are as its aim locks. Angry: both
-  // arms at once, the second lane ahead of you, so that you slip between the two if you keep going (or beside you, if you're going nowhere)
-  jabsStart(S) {
-    const angry = this.e.angry, n = angry ? S.angryBlows : S.blows, every = angry ? S.angryEvery : S.every, w = S.windup, K = { cl: [[0, 0]], cr: [[0, 0]], hot: [[0, 0]], ahead: [[0, 0]], squash: [[0, 0]], hp: [[0, 0]], rear: [[0, 0.35]], y: [[0, STANDING]], scan: [[0, 0]], feel: [[0, 0.5]], fan: [[0, 0.2]], roll: [[0, 0]], bend: [[0, 0]], twist: [[0, 0]], arch: [[0, 0]], long: [[0, 0]], curl: [[0, 0]], perk: [[0, 0]] };
-    // each blow comes up from its tail: gathered low and back with that shoulder turned away, let go through its hips, its tail flung the other way; and what throws it back is the next one's wind-up
-    for (let i = 0; i < n; i++) {
-      const h = w + i * every, s = angry ? 0 : i % 2 ? -1 : 1, last = i === n - 1, g = h - min(0.17, every * 0.42), l = last ? 1.25 : 1; this.marks.push({ h, from: i ? h - every + 0.03 : 0, arm: i % 2, w: [], yaws: [] });
-      for (const a of angry ? [0, 1] : [i % 2]) blow(K[ARMS[a]], h, i ? min(0.3, every * 0.7) : w * 0.9, 0.06, min(0.26, every * 0.6));
-      const at = (c, back, hit, rest) => K[c].push([g, back * 0.8], [h - 0.05, back], [h + 0.02, c === 'y' ? hit : hit * l, 'out'], [h + every * 0.42, rest]);
-      at('ahead', -0.034, 0.05, -0.006); at('long', -0.8, 1.1, -0.1); at('y', STANDING - 0.013, STANDING + 0.004, STANDING); at('rear', angry ? 0.85 : 0.66, 0.2, 0.42); at('hp', 0.2, -0.24, 0.06); at('arch', 0.75, -0.85, 0.2); at('squash', 0.16, -0.18, 0.05); at('curl', 0.16, -0.34, 0); at('fan', 0, 1, 0.3); at('feel', 0, 0.9, 0.3); at('perk', -0.7, 1, 0);
-      if (!angry) { at('twist', 0.42 * s, -0.46 * s, -0.16 * s); at('bend', 0.34 * s, -0.42 * s, -0.1 * s); at('roll', 0.13 * s, -0.16 * s, -0.03 * s); }
-      K.hot.push([h - 0.2, 0.3], [h - 0.03, 1], [h + 0.08, 0.1]);
+  // Answer: it knocks a rhythm on the salt, and `after=` beats behind it the salt under all its ground cracks in that same rhythm, low enough to hop. All lengths in beats
+  sew() { this.plates.sew(this.home.x, this.home.z, 1.3, this.home.y, 0.12); }
+  answerStart(S) {
+    const { Q, first } = onBeat(this.owner), n = this.e.angry ? S.angryKnocks : S.knocks, t0 = first(S.warn * Q), K = { cl: [[0, 0]], cr: [[0, 0]], hot: [[0, 0]], ahead: [[0, 0]], rear: [[0, 0.35]], y: [[0, STANDING]], squash: [[0, 0]], hp: [[0, 0]], scan: [[0, 0]], fan: [[0, 0.2]], curl: [[0, 0]], feel: [[0, 0.5]], arch: [[0, 0]], long: [[0, 0]], twist: [[0, 0]], bend: [[0, 0]], roll: [[0, 0]], perk: [[0, 0]], shake: [[0, 0]], htilt: [[0, 0]] };
+    let at = t0; for (let i = 0; i < n; i++) { this.marks.push({ h: at, i }, { h: at + S.after * Q, i, crack: true }); at += (i % 2 ? S.long : S.short) * Q; }
+    this.marks.sort((a, b) => a.h - b.h); this.when = { Q, tell: S.tell * Q }; this.sew(); let last = -0.4;
+    // a knock is one arm and a shoulder, its head cocked to hear it; for a crack all of it goes up over its tail, hangs there as the light runs out, and comes down on both fists
+    for (const { h, i, crack } of this.marks) {
+      const s = i % 2 ? -1 : 1, d = min(crack ? S.tell * Q : 1.2 * Q, h - last - 0.42), b = h - d, on = (c, ...v) => K[c].push(...v); last = h;
+      if (!crack) {
+        blow(K[ARMS[i % 2]], h, d, 0.05, 0.22); const go = (c, up, hit, rest = 0) => on(c, [b + d * 0.6, up], [h - 0.03, up], [h + 0.03, hit, 'out'], [h + 0.3, rest]);
+        go('rear', 0.6, 0.32, 0.4); go('y', STANDING + 0.004, STANDING - 0.01, STANDING); go('ahead', -0.012, 0.022); go('twist', 0.32 * s, -0.24 * s); go('roll', 0.1 * s, -0.08 * s); go('bend', 0.26 * s, -0.2 * s); go('hp', 0.12, -0.2); go('perk', 0.5, -0.4, 0.3); go('htilt', 0.05 * s, 0.28 * s, 0.2 * s); go('squash', -0.06, 0.12); go('arch', 0.1, -0.2); go('feel', 0.1, 0.9, 0.6); continue;
+      }
+      for (const [k, c] of ARMS.entries()) blow(K[c], h, d * (k ? 0.84 : 0.95), 0.1, 0.26);
+      const go = (c, sink, top, hit, rest) => on(c, [b + d * 0.2, sink], [b + d * 0.6, top * 0.9], [h - 0.055, top], ...(c === 'arch' ? [[h + 0.08, hit]] : [[h, hit, 'in']]), [h + 0.26, rest]);
+      go('rear', 0.22, 1.08, 0.02, 0.34); go('y', STANDING - 0.014, STANDING + 0.018, STANDING - 0.014, STANDING); go('ahead', 0.012, -0.036, 0.045, 0); go('long', -0.5, 0.4, 1, 0); go('arch', 0.7, -0.8, 0.9, 0); go('hp', -0.15, 0.34, -0.42, 0); go('squash', 0.2, -0.2, 0.2, 0); go('curl', 0.2, 0.24, -0.6, 0); go('fan', 0.05, 0.8, 1, 0.3); go('perk', -0.4, 0.9, -0.8, 0); go('feel', 0.1, 0, 0.9, 0.3); go('twist', 0.06 * s, 0.14 * s, -0.12 * s, 0); go('htilt', 0, 0, 0, 0);
+      on('shake', [h - 0.22, 0], [h - 0.06, 0.4], [h, 0]); on('hot', [b, 0], [h - 0.1, 0.9], [h, 1.2], [h + 0.2, 0]);
     }
-    this.play('jabs', S.windup + (n - 1) * every + S.settle, K); sfx.saltCock();
+    this.play('answer', last + S.settle * Q, K); sfx.saltCock();
   }
-  jabs(S) {
-    const t = this.t, angry = this.e.angry, every = angry ? S.angryEvery : S.every;
-    // it comes on between blows
-    const M = this.marks.find((m) => t < m.h); if (this.far > 0.3 && M && M.h - t > every * 0.4) this.go(sin(this.yaw) * S.press, cos(this.yaw) * S.press, this.dt, 30); else this.go(0, 0, this.dt, 30);
-    for (const m of this.marks) {
-      if (m.done || t < m.from) continue;
-      const lock = m.h - (m.h - m.from) * (1 - S.lock), n = angry ? 2 : 1;
-      if (t < lock || !m.yaws.length) {
-        const at = atan2(this.px - this.x, this.pz - this.z), off = (this.vx * cos(at) - this.vz * sin(at)) * (m.h - lock) * S.lead / max(this.far, 0.1);   // how far round it you'll be when the blow lands, lead= times over: swim on and you're between the two
-        this.turnTo(at, 14, this.dt, TURN * 3); const best = clamp(wrap(at - this.yaw), -0.6, 0.6) + this.yaw;
-        m.yaws[0] = best; if (n > 1) m.yaws[1] = best + (abs(off) > S.apart * 0.6 ? clamp(off, -2.2, 2.2) : S.apart * (m.arm ? -1 : 1));
-        m.x = this.x; m.z = this.z;
+  // the shape of all the level ground round (x, z), `far` at the most: a floor shape whose rim is where that ground ends (`edge`: how far off, spoke by spoke), so a Warning runs out as a circle and fills to there
+  ground(x, z, far) {
+    const L = this.jungle.land, X = this.home.x + x, Z = this.home.z + z, E = this.edge ||= new Float32Array(SPOKES), G = this.floor ||= new THREE.RingGeometry(0, 1, SPOKES, RINGS).rotateX(-PI / 2), p = G.attributes.position, uv = G.attributes.uv;
+    const D = this.rays ||= new Float32Array(SPOKES * 2);             // (looked at between the spokes too: each reaches no further than what is beside it)
+    for (let k = 0; k < D.length; k++) { const s = sin(k / D.length * TAU), c = cos(k / D.length * TAU); let d = 0.1; for (; d < far; d += 0.03) { const y = L.at(X + s * d, Z + c * d) - this.home.y; if (y > 0.04 || y < -0.07) break; } D[k] = min(d - 0.03, far); }
+    for (let k = 0; k < SPOKES; k++) { E[k] = far; for (let i = -2; i <= 2; i++) E[k] = min(E[k], D[(k * 2 + i + D.length) % D.length]); }
+    const most = this.reachOf = max(...E);
+    for (let j = 0, q = 0; j <= RINGS; j++) for (let i = 0; i <= SPOKES; i++, q++) { const a = i / SPOKES * TAU, k = j / RINGS, e = E[i % SPOKES], d = k * e / far, r = mix(k * e / most, 1, k ** 4); p.setXYZ(q, sin(a) * d, 0, cos(a) * d); uv.setXY(q, 0.5 + sin(a) * r / 2, 0.5 + cos(a) * r / 2); }
+    p.needsUpdate = uv.needsUpdate = true; G.boundingSphere = null; G.computeBoundingSphere(); return G;
+  }
+  answer(S) {
+    const t = this.t, { Q, tell } = this.when, W = this.marks, O = this.owner, R = S.radius; this.turnTo(atan2(this.px - this.x, this.pz - this.z), 6, this.dt); this.kneel(); let lit = false;
+    // it stays by you while it knocks; as the salt answers it stands where it is
+    const next = W.find((m) => t < m.h), calm = next && !next.crack && next.h - t > 0.25, a = this.yaw, v = calm ? clamp((this.far - 0.36) * 2, -1, 1) * S.press : 0; this.go(sin(a) * v, cos(a) * v, this.dt);
+    for (const m of W) {
+      if (!m.crack) {
+        if (this.now(m.h - 0.1) && this.near) sfx.saltJab(0.1);
+        if (this.now(m.h)) { const H = this.model.hits[m.i % 2]; sfx.saltTap(); this.dust(H.x, H.z, 9, 0.004, 0.4); this.quake(H.x, H.z, 0.7); this.bounce(0.8);
+          const { spray, land } = this.jungle; spray.burst(PUFF, land, this.home.x + H.x, this.home.z + H.z, 4, 0.02, 0.06, 0.12, { secs: 0.3, high: 0.02, size: 0.05, life: 0.4, colors: this.whites ||= LOOK.list('saltwright-chips', ['#d9e2ea', '#9fb0c0', '#5f6e80']) }); O.fx.glow.emit(this.spot(H.x, H.z, _w, 0.02), this.pale ||= new THREE.Color(this.whites[0]), 0.05, 0.2, 0.22, 0.7, _c.set(0, 0, 0), 0); }   // (white dust: nothing of its hot colour in a knock)
+        continue;
       }
-      for (let i = 0; i < n; i++) {
-        const a = m.yaws[i], x = m.x + sin(a) * S.start, z = m.z + cos(a) * S.start;
-        if (t < m.h - 1e-7) { m.w[i] ||= this.warn('lane', x, z, this.owner.stripGeo, this.tele('strip'), _a.set(S.width, 1, S.length), _c.set(S.width, S.height, S.length), a); this.place(m.w[i], x, z, a); this.fill(m.w[i], (t - m.from) / (m.h - m.from)); }
+      const from = m.h - tell; if (t < from || t > m.h + 0.4) continue; lit = true;
+      if (t < m.h - 1e-7) {
+        if (!m.w) { m.x = this.x; m.z = this.z; m.w = this.warn('disc', m.x, m.z, this.ground(m.x, m.z, R), this.tele('circle'), _a.setScalar(R), _c.set(R, S.height, R)); if (this.near) sfx.saltRun(tell); }
+        const k = (t - from) / tell; this.fill(m.w, k); this.plates.seams(this.home.x + m.x, this.home.z + m.z, this.reachOf * k, 0.5, 0.008); continue;
       }
-      // its hammer goes down the lane that's on its own side
-      if (this.now(m.h - 0.12)) { const two = n > 1 && wrap(m.yaws[0] - m.yaws[1]) < 0; m.yaws.forEach((a, i) => this.aimFist(n > 1 ? (two ? 1 - i : i) : m.arm, this.x + sin(a) * REACH, this.z + cos(a) * REACH, 0.045)); if (this.near) sfx.saltJab(0.12); }
-      if (!this.now(m.h)) continue;
-      m.done = true; let caught = false;
-      for (let i = 0; i < n; i++) {
-        this.drop(m.w[i]); const a = m.yaws[i], dx = sin(a), dz = cos(a), from = this.spot(m.x + dx * S.start, m.z + dz * S.start, new THREE.Vector3()), O = this.owner;
-        if (!caught && laneHits(from, _dir.set(dx, 0, dz), S.length, S.width, S.height, this.P, this.jelly)) { caught = true; this.struck(S.dmg, from, S.knock); }
-        // the crack of it runs on down the lane
-        O.fx.impact(this.spot(m.x + dx * REACH, m.z + dz * REACH, _w, 0.045), this.color, 0.03, 10);
-        for (let k = 0; k < 7; k++) { const d = S.start + S.length * (0.2 + 0.12 * k); this.streak(this.spot(m.x + dx * d, m.z + dz * d, _w, 0.03), dx * 1.6, dz * 1.6, 0.017 - k * 0.0012); }
-        this.dust(m.x + dx * (S.start + S.length * 0.92), m.z + dz * (S.start + S.length * 0.92), 4, 0.004, 0.4); this.quake(m.x + dx * 0.4, m.z + dz * 0.4, 0.7);
+      if (this.now(m.h)) {
+        this.drop(m.w); m.w = null; this.pound(1); sfx.saltCrack(1); juice.feel('impact-big'); const P = this.P, dx = this.px - m.x, dz = this.pz - m.z, on = this.edge[round(atan2(dx, dz) / TAU * SPOKES + SPOKES) % SPOKES];
+        if (hypot(dx, dz) < on + this.jelly.radius && P.y < this.jungle.land.at(P.x, P.z) + S.height) this.struck(S.dmg, _c.copy(this.spot(m.x, m.z)), S.knock);
+        // grains thrown up out of the cracks all round, no higher than it hurts
+        for (let k = 0; k < 14; k++) { const b = k * 2.4 + m.i, r = R * (0.12 + 0.7 * ((k * 0.618) % 1)), x = m.x + sin(b) * r, z = m.z + cos(b) * r; if (abs(this.jungle.land.at(this.home.x + x, this.home.z + z) - this.home.y) < 0.1) this.jungle.spray.burst(CHIP, this.jungle.land, this.home.x + x, this.home.z + z, 3, 0.01, 0.03, 0.08, { secs: 0.24, high: S.height * 0.8, size: 0.006, life: 0.7, colors: this.whites ||= LOOK.list('saltwright-chips', ['#d9e2ea', '#9fb0c0', '#5f6e80']), hot: this.color }); }
       }
-      juice.feel('impact'); this.bounce(1.5); if (this.marks.some((q) => !q.done)) sfx.saltCock();
+      const u = (t - m.h) / 0.4; this.plates.seams(this.home.x + m.x, this.home.z + m.z, 9, 1.5 * (1 - u) ** 1.5, S.height * 1.15 * (1 - u * u));
     }
-    return t >= this.secs;
+    if (!lit) this.plates.seams();
+    if (t < this.secs) return false; this.plates.seams(); return true;
   }
 
   // Lift: it rears and brings both fists down; light runs through the cracks to the plate under you, and up it goes. Then again
@@ -443,7 +454,7 @@ export class Saltwright {
   }
 
   // ---- beaten: it isn't broken, it's well
-  beaten() { this.marks = []; this.lights.length = 0; this.healed = true; this.salt0 = this.salt; this.play('heal', HEAL.secs, HEAL.keys); }
+  beaten() { this.marks = []; this.clearPrints(); this.healed = true; this.salt0 = this.salt; this.play('heal', HEAL.secs, HEAL.keys); }
   // for the rest of the run (elites.js decor): it lives on its high ground (saltwright-life.js)
   after(dt, P, quiet) {
     const you = this.sense(dt, P, quiet), yaw0 = this.yaw; this.jelly ||= { height: 0.1 };

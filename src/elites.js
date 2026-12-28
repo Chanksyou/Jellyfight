@@ -154,7 +154,7 @@
 //               dives; close in front, it flies its star and you keep to its shade. A dive that misses leaves it on the ground: the opening.
 //   wickmother  the Wickmother on the last of the Sourmere's high grounds (wickmother.js), a brain the same way: it picks by
 //               where you are, and every third is its vigil.
-//   saltwright  the Saltwright on the Paleshore's high ground of dry plates (saltwright.js), a brain the same way: it jabs close, lifts
+//   saltwright  the Saltwright on the Paleshore's high ground of dry plates (saltwright.js), a brain the same way: it knocks a rhythm close, lifts
 //               the plate under you further off, and every third is its double strike (its hammer sticks: the opening).
 //   nightmantle the Nightmantle in the Morrowstrand's great dune (nightmantle.js), a brain the same way: it picks by where you are,
 //               and every third is its leap (a miss strands it: the opening). `brain.takes`: how much more a hit does just now.
@@ -207,10 +207,10 @@ export const ATTACKS = {
   croc: ['volley', 'tail-slam', 'pounce'], bull: ['rush', 'spiral', 'minis'], coffer: ['accordion', 'tongue', 'jewels'],
   bowl: ['ring', 'hum'], pillow: ['spores', 'fairy'], headphones: ['shove', 'stereo'],
   veilcrane: ['steps', 'reach', 'turn', 'leap'], lampback: ['slam', 'lob', 'tail', 'roll'], loomwalker: ['spear', 'snap', 'pluck', 'drop'],
-  shellwarden: ['reach', 'shell', 'cloak'],
+  shellwarden: ['reach', 'shell', 'rope'],
   broodkeeper: ['sip', 'whistle', 'drift', 'swing', 'curl', 'lash'],
-  barrowback: ['snap', 'heave', 'spit', 'lure'], wrackhound: ['forerun', 'bites', 'shake'], gloamwing: ['circle', 'dive', 'shade'], wickmother: ['wick', 'breath', 'squares', 'vigil'],
-  saltwright: ['jabs', 'lift', 'twice'],
+  barrowback: ['snap', 'heave', 'spit', 'lure'], wrackhound: ['forerun', 'abreast', 'shake'], gloamwing: ['circle', 'dive', 'shade'], wickmother: ['wick', 'breath', 'squares', 'vigil'],
+  saltwright: ['answer', 'lift', 'twice'],
   // the Morrowstrand's
   nightmantle: ['furrow', 'fold', 'breach', 'undertow', 'nightfall', 'lash', 'daybreak'],
   holdfast: ['leap', 'bite', 'butt', 'sneeze', 'tail', 'hold', 'climb'],

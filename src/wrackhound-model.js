@@ -7,6 +7,7 @@
 //   coat     the long fur: locks, each a strip of five triangles that turns its flat to the eye, hung on the skin's bones; and the salt beads
 //   shade    the dark under it on the ground
 //   glass    itself upside down in the wet floor (shore-mirror.js): its own under its feet (`own`), and up to three that have run off by themselves (`ghosts`)
+//   pack     whole rows of them come up out of the floor, on their hind legs (`pack`): the lightest skin, every one bent by the same bones, in one draw
 // Nothing is allocated per frame. `pose` (REST) is what it is doing at one moment; `feet` are where its four feet are put (by its fight), unless it gallops
 // (`run`): then its legs are taken from `gait`. Its head reads the pose of a moment ago from `past`; its ears and tail are loose on springs (`flop`), dragged by
 // whatever carries them, so they trail, swing on and settle by themselves.
@@ -34,7 +35,7 @@ const CH = Object.keys(REST), HIST = 48;
 export const STANCE = [[0.031, 0.098], [-0.031, 0.098], [0.030, -0.142], [-0.030, -0.142]];   // its feet, standing: left fore, right fore, left hind, right hind [aside, ahead]
 export const STAND_H = 0.185, LONG = 0.48;                            // how high the middle of its trunk is; nose to rump
 export const STRIDE = 0.86;                                           // m it covers in one whole stride of its gallop (`gait` goes up by 1)
-const SIDE = [1, -1, 1, -1], GHOSTS = 3, FEW = 0.30;                  // FEW: how many of its locks a reflection has
+const SIDE = [1, -1, 1, -1], GHOSTS = 3, PACK = 40, FEW = 0.30;                  // FEW: how many of its locks a reflection has
 const CELLS = [[0.008, 40], [0.007], [0.014]], CLOSE = LOOK.num('wrackhound-close', 0.8), GONE = LOOK.num('wrackhound-glass-gone', 5);   // m: how coarse its skins are, close by only under hair over 16 mm, then all of it; from how near the eye its coat is whole; from how far off its reflection has faded out
 // its gallop: when in the stride each foot comes down, how long it is down, how far ahead and behind it reaches, how high it swings
 const HOOF = { at: [0.46, 0.60, 0, 0.12], down: 0.30, front: [0.125, 0.125, 0.165, 0.165], back: [-0.125, -0.125, -0.10, -0.10], high: [0.075, 0.075, 0.05, 0.05] };
@@ -234,6 +235,32 @@ ${START(mirror)}
   }
   col += edgeOf() * (uPulse + 0.25) * 0.8;
 ${TAIL(mirror)}`;
+// The pack: its reflection stood up out of the floor. One skin bent once, drawn wherever `aAt` says (from where it was bent to where this one is, and how far it is out of the
+// floor), larger than life and hung with its own colour: lit from its edges, eyes and teeth white hot, running to wet strings of light at its feet
+const PACKV = `${HEAD(false)}
+attribute vec4 aAt; uniform vec3 uFrom, uBig; varying vec3 vUp;
+void main() {
+  vec4 a, b, c; bones(a, b, c); float lip = aOwn.w / 255.0 * uSnarl; vec4 p = vec4(position + vec3(sign(position.x) * 0.0015, 0.0085, -0.002) * lip, 1.0);
+  vec3 at = vec3(dot(a, p), dot(b, p), dot(c, p)), n = normalize(vec3(dot(a.xyz, normal), dot(b.xyz, normal), dot(c.xyz, normal)));
+  at = uFrom + (at - uFrom) * uBig; float sunk = (1.0 - aAt.w) * 0.35; vUp = vec3(at.y - uFrom.y - sunk, aAt.w, dot(aAt.xz, vec2(3.1, 7.7))); at += aAt.xyz - vec3(0.0, sunk, 0.0); vL = lightAt(at, n) * 0.62;
+  vRest = position; vCol = aCol.rgb * aCol.rgb; vComb = aOwn.x > 4.5 && aOwn.x < 5.5 ? aComb.xyz : vec3(0.0); vOwn = vec4(0.0); vKind = aOwn.x; vN = n; vV = cameraPosition - at;
+  vec4 mv = viewMatrix * vec4(at, 1.0); gl_Position = projectionMatrix * mv; vHaze = hazeAt(-mv.z);
+  #include <logdepthbuf_vertex>
+}`, PACKF = `${SHARED}
+#include <common>
+#include <logdepthbuf_pars_fragment>
+uniform vec3 uGhost, uPackK; varying vec3 vN, vV, vL, vRest, vComb, vCol, vUp; varying vec4 vOwn; flat varying float vKind; varying float vHaze;
+void main() {
+  #include <logdepthbuf_fragment>
+  vec3 n = normalize(vN), v = normalize(vV); float rim = smoothstep(0.35, 1.0, 1.0 - abs(dot(n, v))), up = clamp(vUp.x / 0.5, 0.0, 1.0);
+  float run = texture2D(uNoise, vec2(vRest.x * 3.0 + vRest.z * 2.0 + vUp.z, vRest.y * 1.2 + uT * 0.55)).g, fur = texture2D(uNoise, vRest.zy * vec2(3.0, 9.0) + vRest.x * 4.0).b;      // (water, running down it)
+  float lum = dot(vCol * vL, vec3(0.6, 1.0, 0.4)), hot = vKind > 4.5 && vKind < 5.5 ? step(length(vComb.xy), 0.85) : vKind > 2.5 && vKind < 3.5 ? 0.6 : 0.0;
+  vec3 col = uGhost * (uPackK.x + 0.6 * lum + 0.35 * fur + uPackK.y * rim * rim) + vec3(0.6, 0.45, 0.4) * smoothstep(0.62, 0.8, run) * rim + hot * vec3(1.6, 1.25, 1.0);
+  float seen = vUp.y * mix(smoothstep(0.35, 0.6, run + up), 1.0, smoothstep(0.02, 0.3, up)) * mix(uPackK.z, 1.0, max(rim, hot)); if (seen < 0.02 || vUp.x < 0.0) discard;
+  gl_FragColor = vec4(mix(col, uHaze, vHaze), seen);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
 // what it keeps the light from under it: its trunk, soft, and each foot, close
 const SHADEV = `${SHARED}
 #include <common>
@@ -301,6 +328,11 @@ export class WrackhoundModel {
     const { renderOrder, ...clear } = LIKENESS;
     this.glass = [0, 1, 2, 3].map((i) => { const G = { ...U, uWide: v(1.45), uGone: v(i ? 1 : 0), uLift: v(1), uSink: v(i ? LOOK.num('wrackhound-ghost-deep', 0.8) : 1), uGround: v(home.y), uMane: v(0.3), uSwing: v(new THREE.Vector3()) }; if (i) G.uBones = v(this.rows()); else { G.uMane = U.uMane; G.uSwing = U.uSwing; }   // (0: its own, bent as it is)
       const S = { U: G, skin: add(baked.skin, mat(SKINV(true), SKINF(true), G, { ...clear, side: THREE.BackSide }), 'glass skin ' + i, renderOrder), coat: add(baked.coat, mat(COATV(true), COATF(true), G, clear), 'glass coat ' + i, renderOrder) }; skinCut(S.skin, true); coatCut(S.coat, G.uWide, true); return S; });
+    { const g = new THREE.InstancedBufferGeometry(), { attributes, index, userData } = baked.skin; for (const n in attributes) g.setAttribute(n, attributes[n]); g.setIndex(index); g.setDrawRange(...userData.cuts[2]);
+      const at = new THREE.InstancedBufferAttribute(new Float32Array(PACK * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute('aAt', at); g.instanceCount = 0; g.boundingSphere = new THREE.Sphere(home.clone(), 3);
+      const M = { ...U, uBones: v(this.rows()), uFrom: v(new THREE.Vector3()), uBig: v(new THREE.Vector3(...LOOK.nums('wrackhound-pack-size', [1.05, 1.2, 1.05]))), uPackK: v(new THREE.Vector3(...LOOK.nums('wrackhound-pack-glow', [0.12, 1.5, 0.7]))), uSnarl: v(1), uGround: v(home.y) };
+      const mesh = add(g, mat(PACKV, PACKF, M, { transparent: true, side: THREE.FrontSide }), 'pack', 4); mesh.boundingSphere = g.boundingSphere; mesh.visible = false;
+      this.pack = { n: 0, x: 0, z: 0, yaw: 0, beat: 0, mesh, M, put: (x, z, k) => { if (this.pack.n < PACK) at.setXYZW(this.pack.n++, x, this.ground(x, z), z, k); } }; }   // (`n` of them, each at (x, z) from its home, k of the way out of the floor; all in one stride, `beat`)
     // (its own reflection fades out with how far off it is, and past that it isn't drawn; its loose ones are an attack, and stay)
     for (const o of [this.skin, this.glass[0].skin]) { const cut = o.onBeforeRender; o.onBeforeRender = (...a) => { const d = off(o, a[2]); this.distant = d > GONE; this.glass[0].U.uLift.value = clamp(this.own) * clamp(GONE - d); cut(...a); }; }
     { const g = new THREE.BufferGeometry(), S = 12, P = [], ix = []; for (let j = 0; j <= S; j++) for (let i = 0; i <= S; i++) { P.push(i / S - 0.5, 0, j / S - 0.5); if (i < S && j < S) { const k = j * (S + 1) + i; ix.push(k, k + S + 1, k + 1, k + 1, k + S + 1, k + S + 2); } } this.sheet = P; g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3).setUsage(THREE.DynamicDrawUsage)); g.setIndex(ix); g.boundingSphere = baked.coat.boundingSphere;
@@ -313,8 +345,8 @@ export class WrackhoundModel {
     this.headAt = new THREE.Vector3(); this.mouth = new THREE.Vector3(); this.chest = new THREE.Vector3(); this.backAt = new THREE.Vector3(); this.muzzleDir = new THREE.Vector3();   // where those are in the world (its fight aims with them), and which way its muzzle points
     this.reset();
   }
-  dispose() { this.holder.removeFromParent(); for (const m of this.holder.children) m.material.dispose(); this.shade.geometry.dispose(); }   // (the baked shapes are kept: another run draws them again)
-  reset() { for (const p of this.past) { Object.assign(p, this.pose); p.t = this.t - 1; } for (const g of this.ghosts) g.on = false; this.own = 1; this.sway.set(0, 0, 0); this.swayV.set(0, 0, 0); this.goes.set(0, 0, 0); this.was.set(NaN, 0, 0); this.update(0); this.held = undefined; }
+  dispose() { this.holder.removeFromParent(); for (const m of this.holder.children) m.material.dispose(); this.shade.geometry.dispose(); const g = this.pack.mesh.geometry; for (const n in g.attributes) if (n !== 'aAt') g.deleteAttribute(n); g.setIndex(null); g.dispose(); }   // (the baked shapes are kept: another run draws them again)
+  reset() { for (const p of this.past) { Object.assign(p, this.pose); p.t = this.t - 1; } for (const g of this.ghosts) g.on = false; this.pack.n = 0; this.own = 1; this.sway.set(0, 0, 0); this.swayV.set(0, 0, 0); this.goes.set(0, 0, 0); this.was.set(NaN, 0, 0); this.update(0); this.held = undefined; }
   // the ground's height at (x, z) from its spot
   ground(x, z) { return this.land.at(this.home.x + x, this.home.z + z); }
   // what it was doing `lag` seconds ago
@@ -417,6 +449,11 @@ export class WrackhoundModel {
       const q = this.ghost; Object.assign(q, REST, { x: g.x, z: g.z, yaw: g.yaw, gait: g.gait, run: 1, jaw: 0.75, snarl: 1, mane: 0.7, neck: -0.05 });
       M.U.uGround.value = this.solve(q, q, q, this.feet, M.U.uBones.value, t); M.U.uLift.value = clamp(g.k); M.U.uMane.value = 0.5; M.U.uSwing.value.set(-sin(g.yaw), 0.2, -cos(g.yaw)).multiplyScalar(0.02);
     }
+    { const K = this.pack, { mesh, M } = K; if ((mesh.visible = K.n > 0)) {   // up on its hind legs and leaping, one bound a beat
+      const q = this.ghost, k = K.beat - floor(K.beat), hop = sin(PI * k), H = this.home, a = mesh.geometry.attributes.aAt; Object.assign(q, REST, { x: K.x, z: K.z, yaw: K.yaw, gait: K.beat + 0.3, run: 0.8, jaw: 0.95, snarl: 1, pitch: 0.72 + 0.16 * hop, y: 0.05 + 0.07 * hop, arch: -0.25 + 0.35 * k, neck: 0.1, hp: -0.55, ears: 0.3 });
+      const g = M.uGround.value = this.solve(q, q, q, this.feet, M.uBones.value, t); M.uFrom.value.set(H.x + K.x, g, H.z + K.z);
+      for (let i = 0; i < K.n; i++) a.setXYZ(i, a.getX(i) - K.x, a.getY(i) - g, a.getZ(i) - K.z); a.clearUpdateRanges(); a.addUpdateRange(0, K.n * 4); a.needsUpdate = true; mesh.geometry.instanceCount = K.n; K.n = 0;
+    } }
     U.uGround.value = this.solve(o, this.ago(0.045, this.o2), this.ago(0.14, this.o3), this.feet, U.uBones.value, t, this.loose);
     const M = this.glass[0]; M.skin.visible = M.coat.visible = this.own > 0.01 && !this.distant; M.U.uGround.value = U.uGround.value;
     // the mane hangs back from how it moves, and swings on when it stops (a spring, taken in small steps so it is the same at any frame rate)

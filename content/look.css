@@ -1214,6 +1214,7 @@
   /* the Wrackhound's body (wrackhound-model.js): its eyes, the beads of salt on its mane; its outline in the shore's mark (--shore-mark-look); how much brighter its browns are once well; the dark under it; how deep a loose reflection hangs under its lane (1 = a true mirror) */
   --wrackhound-eye: #ffa21c;     --wrackhound-bead: #dfe9f4;
   --wrackhound-rim: 1.2;         --wrackhound-well: 1.35;       --wrackhound-shade: 0.55;   --wrackhound-ghost-deep: 0.8;
+  --wrackhound-pack-size: 0.92 1.15 0.92;  --wrackhound-pack-glow: 0.1 1.25 0.32;   /* the rows of its reflection, up out of the floor: how much larger than life (across, tall, long); how bright inside and at their edges, and how solid inside (0 to 1) */
   --wrackhound-flash: 0.14;      --wrackhound-splash: #dfe9f4 #8fa6c0 #c8d4e2;   --wrackhound-wood: #7d7264;   --wrackhound-thaw: 45;   /* how white it goes when hit; the salt water it throws up; its driftwood; s the salt round its dead takes to thin once it is well */
   /* the Wickmother (wickmother-model.js): her skin, its mottling, belly and freckles; mouth, gills, eyes; the jelly of her eggs; the tips of her flames, and her flames once she is well */
   --wickmother-skin: #262d38;    --wickmother-mottle: #566678;  --wickmother-belly: #5b5560;  --wickmother-freckle: #cdb98a;
@@ -1946,13 +1947,13 @@
   --hostile-tanglecrown: #ff2a14; /* the Tanglecrown's strike lane, coil, rattle, pods and root flood: its sap made hot, the red that marks what it rules (apart from the Veilcrane's amber and the jungle's cyans) */
   --hostile-underbell: #ff4e12;  /* everything of the Underbell's: her lamps' light turned sour, a hot peach orange that stands off her violet and the bog's greens (apart from the Barrowback's rose and the Wickmother's ember) */
   --hostile-barrowback: #ff3d7f;  /* the Barrowback's snap, heave, spit and lure: hot rose (hue about 340), apart from the bog's corruption (--mire-corrupt), which stays on bodies */
-  --hostile-wrackhound: #ff1216;  /* the Wrackhound's lanes, bites and beads, and its reflection on the loose: red (the picture brightens a Warning: a crimson came out coral pink), apart from the shore's magenta corruption (--shore-corrupt), which stays on bodies and in cracks */
+  --hostile-wrackhound: #ff1216;  /* the Wrackhound's lanes and beads, and its reflection on the loose: red (the picture brightens a Warning: a crimson came out coral pink), apart from the shore's magenta corruption (--shore-corrupt), which stays on bodies and in cracks */
   --hostile-gloamwing: #ff9a00;  /* the Gloamwing's dust, dive and burning air: lamp gold, apart from the Wickmother's orange, the Barrowback's rose, the bog's violet and its yellow-green pools */
   --hostile-wickmother: #ff3408; /* the Wickmother's flames, lit lines, breath and vigil: a hot ember orange, the fire on her back (redder than the bog's honey, apart from the violet corruption and the sour water's green) */
-  --hostile-saltwright: #ff4000; /* the Saltwright's lanes, circles and plates of salt: comes out amber orange on the salt, apart from the shore's pink magenta corruption and the jelly's teal */
+  --hostile-saltwright: #ff4000; /* the Saltwright's cracks, circles and plates of salt: comes out amber orange on the salt, apart from the shore's pink magenta corruption and the jelly's teal */
   --hostile-lampback: #ff6a1a;   /* the Lampback's slam, lobbed buds, tail and roll: ember orange, its Lantern buds gone sick (redder than the Veilcrane's amber, apart from the corruption's red) */
   --hostile-loomwalker: #ff4d6d; /* the Loomwalker's spears, snaps, plucked threads and drop: hot rose, its threads' light gone sour (redder than the soaps' pink, pinker than the Mosquito's red) */
-  --hostile-shellwarden: #7a18f0;   /* the Shellwarden's arms, thrown shells and Cloak: purple; a Warning is drawn brighter, so this deep one comes out clear of the shore's magenta */
+  --hostile-shellwarden: #7a18f0;   /* the Shellwarden's arms and thrown shells: purple; a Warning is drawn brighter, so this deep one comes out clear of the shore's magenta */
   /* the Morrowstrand's four, first guesses: measure each on dry sand, wet sand and black rock, for a Warning is drawn brighter than this. They keep clear of the bugs' yellow, amber and acid green here, and of the pearl of the corruption */
   --hostile-nightmantle: #5c1aff;   /* the Nightmantle's: violet */
   --hostile-holdfast: #ff0010;      /* the Holdfast's: red (with any more green or blue in it than this it comes out pink) */
