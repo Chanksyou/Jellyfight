@@ -330,7 +330,7 @@ story('jungle/small-walkers-plant-their-feet', {
     const J = jungle(), A = J.animals; stand(0, 0.9); A.reset(0, 0.9);
     // where foot i is drawn: at its rest place under the body, and as far from there as the shader is told
     const foot = (a, i) => { const [x, z] = FEET[i], s = Math.sin(a.yaw), c = Math.cos(a.yaw), w = a.walk; return [a.x + (x * c + z * s) * a.size + w[i * 4], a.y + w[i * 4 + 1], a.z + (z * c - x * s) * a.size + w[i * 4 + 2]]; };
-    let slip = 0, air = 0, sunk = 0, down = 4, steps = 0, spin = 0, slope = 0, far = 0; const herd = A.byName.mossback.list.slice(0, 6), was = herd.map(() => null), from = herd.map((a) => [a.x, a.z]);
+    let slip = 0, air = 0, sunk = 0, down = 4, steps = 0, spin = 0, slope = 0, level = 0, far = 0; const herd = A.byName.mossback.list.slice(0, 6), was = herd.map(() => null), from = herd.map((a) => [a.x, a.z]);
     step(90);
     step(60 * 8, () => {
       herd.forEach((a, n) => {
@@ -343,7 +343,7 @@ story('jungle/small-walkers-plant-their-feet', {
           if (b && !f.up && !b.feet[i].up) slip = Math.max(slip, Math.hypot(...f.at.map((q, k) => q - b.feet[i].at[k])));
           if (b && f.up && !b.feet[i].up) steps++;
         });
-        const s = Math.sin(a.yaw) * 0.02, c = Math.cos(a.yaw) * 0.02; slope = Math.max(slope, Math.abs(a.walk[3] - Math.atan2(J.land.at(a.x + s, a.z + c) - J.land.at(a.x - s, a.z - c), 0.04)));
+        const s = Math.sin(a.yaw) * 0.02, c = Math.cos(a.yaw) * 0.02, even = [-1.5, 0, 1.5].every((k) => J.land.slope(a.x + s * k, a.z + c * k) < 0.5); if (even) level++; if (even) slope = Math.max(slope, Math.abs(a.walk[3] - Math.atan2(J.land.at(a.x + s, a.z + c) - J.land.at(a.x - s, a.z - c), 0.04)));
         if (b) spin = Math.max(spin, Math.abs(a.yaw - b.yaw) * 60);
         was[n] = { feet: now, yaw: a.yaw };
       });
@@ -360,8 +360,8 @@ story('jungle/small-walkers-plant-their-feet', {
       if (now && last && Math.abs(now.yaw - last.yaw) < 0.002) for (let g = 0; g < 2; g++) if (!now.lift[g] && !last.lift[g]) { const went = Math.hypot(now.x - last.x, now.z - last.z); if (went > 2e-4) { runs++; slid = Math.max(slid, Math.abs(went + now.reach[g] - last.reach[g])); } }
       last = now; return runs > 60;
     });
-    return ok(down >= 3 && slip < 1e-4 && steps > 60 && air > 0.003 && air < 0.012 && sunk < 0.0005 && spin < 1 && slope < 0.35 && far > 0.05 && past > 1.2 && tucked < 0.001 && shut < 0.05 && runs > 20 && slid < 2e-4,
-      { down, slip, steps, air, sunk, spin, slope, far, past, tucked, shut, runs, slid });
+    return ok(down >= 3 && slip < 1e-4 && steps > 60 && air > 0.003 && air < 0.012 && sunk < 0.0005 && spin < 1 && level > 300 && slope < 0.35 && far > 0.05 && past > 1.2 && tucked < 0.001 && shut < 0.05 && runs > 20 && slid < 2e-4,
+      { down, slip, steps, air, sunk, spin, slope, level, far, past, tucked, shut, runs, slid });
   },
 });
 
