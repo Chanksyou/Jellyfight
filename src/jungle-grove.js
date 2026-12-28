@@ -2,7 +2,8 @@
 // and leaves let down over it, giant trunks with their limbs, brackets and lianas, a second belt of leaves, and trees upon trees sinking into
 // the haze. The leaves and the farthest trees are one small picture (`forest`), drawn at load. The Elderbell's roots reach the trunks too:
 // when it beats (jungle-elder.js), a light climbs every one of them, down between the ridges of its bark. One mesh, one draw: its triangles
-// lie in order round the land, and each frame draws only the run of them that is in view (`inView`).
+// lie in order round the land, and each frame draws only the run of them that is in view (`inView`). Over it all the leaves close: a roof from
+// the last trees to the middle, for whenever a view looks up (the run's opening does), so nothing is seen past the top of the trees.
 import * as THREE from 'three';
 import { HALF, rng } from './jungle-land.js';
 import { SHARED, SOFT_EDGE } from './jungle-shader.js';
@@ -23,7 +24,7 @@ export function trunks(random) {
 }
 
 // Red: trees a way off, green: trees behind those, blue: leaves (its lower half ferns growing up, its upper half boughs hanging down), each
-// leaf as light as it is near. It joins up at its sides
+// leaf as light as it is near; alpha: the roof of leaves from below. It joins up at its sides, and goes on past top and bottom as in a mirror
 function forest(random) {
   const R = (a, b) => a + (b - a) * random(), out = new Uint8Array(W * H * 4);
   const layer = (channel, draw) => {
@@ -72,9 +73,15 @@ function forest(random) {
     }
     q.restore();
   });
-  for (let i = 3; i < out.length; i += 4) out[i] = 255;
+  random = rng(53);   // (its own, so the land after it stays as it was)
+  layer(3, (q, wrap) => {
+    for (let pass = 0; pass < 2; pass++) for (let i = 0; i < 90; i++) {
+      const y = R(-20, H + 20), a = R(0, TAU), long = R(90, 230), bend = R(-0.9, 0.9), tone = pass ? 0.72 : 0.45, leaves = Array.from({ length: 33 }, () => [R(-1.2, 1.2), R(13, 30), R(-0.12, 0.22)]);
+      wrap(R(0, W), () => { let k = 0; q.fillStyle = grey(tone); limb(q, 0, y, a, long, 5, bend, (X, Y, b) => { for (let j = 0; j < 3; j++) { const [s, l, t] = leaves[k++]; q.fillStyle = grey(tone + t); leaf(q, X + Math.cos(b) * j * long / 30, Y - Math.sin(b) * j * long / 30, b + s, l, l * 0.4); } }); });
+    }
+  });
   const t = new THREE.DataTexture(out, W, H, THREE.RGBAFormat); t.flipY = true;
-  t.wrapS = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
+  t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.MirroredRepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
   return t;
 }
 
@@ -142,12 +149,18 @@ export function buildGrove(root, uniforms, land, random) {
     belt(0.5, () => foot + 3.9, () => foot + 5.9, 5, 3, 0.2); belt(2.1, () => foot + 3.2, () => foot + 6.3, 5.6, 2, 0.6);
     sheet(a0 + 0.01, 1, 2, (u, v) => { const a = a0 + v * span; return [[Math.cos(a) * FAR, foot - 1 + u * (HIGH + 3), Math.sin(a) * FAR], [-1 + u * (HIGH + 3), a / TAU * 3, 3]]; });
   }
+  // the roof (7: how far from the middle): under the tops of the trunks, over everything that is played on. It comes into view by itself, so each part knows where its own begins
+  const ROOF = [[FAR, 8], [9.5, 6.6], [7, 6.1], [5, 5.8], [2.5, 6], [0, 6.5]];
+  parts.forEach((p, k) => {
+    p.roof = p.at.length;
+    sheet(k / PARTS * TAU + 0.01, ROOF.length - 1, 2, (u, v) => { const a = (k + v) / PARTS * TAU, i = Math.min(ROOF.length - 2, Math.floor(u * (ROOF.length - 1) + 1e-6)), f = u * (ROOF.length - 1) - i, [r, y] = ROOF[i].map((q, j) => q + (ROOF[i + 1][j] - q) * f); return [[Math.cos(a) * r, foot + y, Math.sin(a) * r], [r, 0, 7]]; });
+  });
   const material = new THREE.ShaderMaterial({
     name: 'jungle grove', uniforms: { ...uniforms, uForest: { value: forest(random) } }, side: THREE.DoubleSide, ...SOFT_EDGE,
     vertexShader: /* glsl */`
       #include <common>
       #include <logdepthbuf_pars_vertex>
-      attribute vec3 aWay;      // bark: how high up, how far round it (m), how far off (0..1); 10 more than that for limbs and lianas, which hold little light; below 0 a bracket (height, over its rim, -1 less that); 3 and up the picture's (up, along, which)
+      attribute vec3 aWay;      // bark: how high up, how far round it (m), how far off (0..1); 10 more than that for limbs and lianas, which hold little light; below 0 a bracket (height, over its rim, -1 less that); 3 and up the picture's (up, along, which); 7 the roof (how far from the middle)
       varying vec3 vAt, vN, vWay;
       void main() { vAt = position; vN = normal; vWay = aWay; vec4 mvPosition = viewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;
       #include <logdepthbuf_vertex>
@@ -164,7 +177,13 @@ export function buildGrove(root, uniforms, land, random) {
         #include <logdepthbuf_fragment>
         bool thin = vWay.z > 9.0; float y = vWay.x, off = vWay.z < 0.0 ? -1.0 - vWay.z : thin ? vWay.z - 10.0 : vWay.z, high = vAt.y - (${foot.toFixed(3)}), alpha = 1.0;
         vec3 air = airAt(high), c;
-        if (off > 3.9) {         // leaves
+        if (off > 6.5) {         // the roof of leaves: two layers, and between them the night's mist, paler where the moon comes through (canopy(): the same gaps that light the ground)
+          vec2 p = vAt.xz; float near = texture2D(uForest, p / vec2(18.0, 4.5)).a, back = texture2D(uForest, p.yx / vec2(13.0, 3.25) + 0.37).a;
+          c = uHaze * 0.9 + uMist * 0.1 * canopy(p);
+          c = mix(c, air * (0.7 + 0.5 * back), smoothstep(0.15, 0.4, back));
+          c = mix(c, mix(uMossA, uMossB, near) * vec3(0.8, 1.05, 1.1) * uNight * (0.15 + 0.5 * near) + air * 0.4, smoothstep(0.15, 0.4, near));
+          c = mix(c, air * 0.7, smoothstep(6.0, 10.0, y));
+        } else if (off > 3.9) {  // leaves
           bool up = off < 4.9; float away = (off - (up ? 4.0 : 5.0)) * 1.6;
           float t = texture2D(uForest, vec2(vWay.y, up ? y * 0.5 : 0.5 + 0.5 * y)).b, w = max(fwidth(t), 0.05);
           alpha = clamp((t - 0.3) / w + 0.5, 0.0, 1.0);
@@ -213,14 +232,14 @@ export function buildGrove(root, uniforms, land, random) {
       }`,
   });
   const at = [], nor = [], way = [], ix = [], starts = [], boxes = [], g = new THREE.BufferGeometry();
-  for (const p of parts) { const from = at.length / 3; starts.push(ix.length); boxes.push(new THREE.Box3().setFromArray(p.at)); for (const [to, some] of [[at, p.at], [nor, p.nor], [way, p.way]]) for (const v of some) to.push(v); for (const i of p.ix) ix.push(i + from); }
+  for (const p of parts) { const from = at.length / 3; starts.push(ix.length); boxes.push([p.at.slice(0, p.roof), p.at.slice(p.roof)].map((q) => new THREE.Box3().setFromArray(q))); for (const [to, some] of [[at, p.at], [nor, p.nor], [way, p.way]]) for (const v of some) to.push(v); for (const i of p.ix) ix.push(i + from); }
   const once = ix.length; for (let i = 0; i < once; i++) ix.push(ix[i]);   // (twice round, so a run may go on past the start)
   g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('aWay', new THREE.Float32BufferAttribute(way, 3)); g.setIndex(ix);
   const m = new THREE.Mesh(g, material), view = new THREE.Frustum(), both = new THREE.Matrix4(), seen = new Array(PARTS), start = (k) => (k < PARTS ? starts[k] : once + starts[k - PARTS]);
   // the shortest run of parts that holds every one in view: all but the longest gap
   const inView = (camera) => {
     view.setFromProjectionMatrix(both.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
-    let last = -1; for (let k = 0; k < PARTS; k++) if ((seen[k] = view.intersectsBox(boxes[k]))) last = k;
+    let last = -1; for (let k = 0; k < PARTS; k++) if ((seen[k] = boxes[k].some((b) => view.intersectsBox(b)))) last = k;
     if (last < 0) return g.setDrawRange(0, 0);
     let gap = -1, first = 0, end = 0; last -= PARTS;
     for (let k = 0; k < PARTS; k++) if (seen[k]) { if (k - last > gap) { gap = k - last; first = k; end = last + PARTS; } last = k; }
