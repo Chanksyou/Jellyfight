@@ -137,7 +137,7 @@ bkStory('keeps-to-his-own-ground', 'Through a minute of his fight, wherever you 
 bkStory('blows-you-off-his-wall', 'His wall is no place to beat him from: up on it, by the arch or at the other end, the weed bows and a breath later the wind has you down on his ground again. Jump up as often as you like, and it is quicker each time.', () => {
   const e = startBrood(null, { hold: false }), B = e.brain, W = B.jungle.rocks.pipes, P = G().player.position, out = [];
   for (const t of [-0.25, 0.1, 0.45].map((q) => q * W.side)) {
-    const at = W.along(t); let most = 0, stay = 0, bowed = 0, first = null; B.perch = 0;
+    const at = W.along(t); let most = 0, stay = 0, bowed = 0, first = null; put(e, 0, 0); step(60); step(180, () => !B.gust); B.perch = 0;      // (down on his ground until the last gust is over)
     for (let i = 0, down = 99; i < 60 * 12; i++) { if (down > 20) { tp(at.x, B.home.y + 0.42, at.z); down = 0; } step(1); const up = P.y > B.home.y + 0.12; if (up) { stay++; bowed = max(bowed, B.gust); down = 0; } else { first ??= stay; most = max(most, stay); stay = 0; down++; } }
     out.push({ t, first: first / 60, most: most / 60, bowed, inland: B.ahead(P.x - B.home.x, P.z - B.home.z) });
   }

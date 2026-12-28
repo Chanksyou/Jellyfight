@@ -257,6 +257,9 @@ export class BroodkeeperModel {
   // one eye (0 his left, 1 his right) turns to a place in the world, as far as it can
   look(eye, at, k) { const N = this.nodes[4]; _d.copy(at).sub(this.eyeAt); _s.crossVectors(N.u, N.t); _q.set(_d.dot(_s), _d.dot(N.u), _d.dot(N.t)).normalize(); const s = eye ? -1 : 1; if (_q.x * s < 0.35) { _q.x = 0.35 * s; _q.normalize(); } this.gaze[eye].lerp(_q, k).normalize(); }
 
+  // what of it is solid (elite-solid.js): all of him but the thin end of his tail. His leaves give way
+  solid(S) { for (let i = 0; i < NODES - 4; i += 2) { const p = this.nodes[i].p, u = i / (NODES - 1); S.at(p.x, p.y, p.z, (girth(u, 1) + girth(u, 2)) / 2 * this.fat); } }
+
   // Draw `pose`, dt later than the last time
   update(dt) {
     this.t += dt; const o = Object.assign(_o, this.pose), U = this.uniforms, N = this.nodes, t = this.t, wind = this.wind || (this.wind = V());

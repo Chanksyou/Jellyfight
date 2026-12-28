@@ -258,6 +258,12 @@ export class LoomwalkerModel {
       for (let q = 0; q < 9; q += 3) { nrm[k + q] = _n.x; nrm[k + q + 1] = _n.y; nrm[k + q + 2] = _n.z; }
     }
   }
+  // what of it is solid (elite-solid.js): its body, and each leg from its knee to its tip. There is room to swim under it
+  solid(S) {
+    const at = (p, r) => { this.world(p, _p); S.at(_p.x, _p.y, _p.z, r); };
+    at(this.on(0.1, 0.25, -0.03, _d), 0.032); at(_F.at, 0.036); S.at(this.headAt.x, this.headAt.y - 0.012, this.headAt.z, 0.02);
+    for (const { P } of this.legs) { S.cut(); at(P[KNEE], 0.005); at(P[ANKLE], 0.005); at(P[LN - 1], 0.005); }
+  }
   // the front's frame: a point f ahead, u up, r aside of the front of its body
   hp(f, u, r, to) { return to.copy(_base).addScaledVector(_hF, f).addScaledVector(_hU, u).addScaledVector(_hR, r); }
   // a little straight spike from p along d, l long, w thick at its root

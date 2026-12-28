@@ -262,6 +262,12 @@ export class WickmotherModel {
     }
   }
 
+  // what of it is solid (elite-solid.js): all of her, snout to tail, but the tail's thin end
+  solid(S) {
+    const h = this.home; for (let i = TR >> 2; i < RINGS - 1; i += 4) { const { p, a, t } = this.rings[i]; S.at(h.x + p.x, h.y + p.y - max(0, a - t) * 0.5, h.z + p.z, a); }
+    S.at(this.snout.x, this.snout.y, this.snout.z, 0.012);
+  }
+
   // Draw `this.pose`, `this.feet`, `this.eggs` and `this.fires`, dt later than the last one
   update(dt) {
     this.t += dt; this.drag(dt);

@@ -216,6 +216,7 @@ import './stories/holdfast.js';
 // the Broodkeeper's
 import './stories/broodkeeper.js';
 import './stories/broodkeeper-life.js';
+import './stories/elite-solid.js';
 // the first soldier's
 import './stories/farbell-body.js';
 import './stories/farbell.js';
