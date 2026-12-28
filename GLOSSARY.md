@@ -171,7 +171,7 @@ A bug held solid for a short time (Permafrost): it can't move or hurt anything. 
 A bug held still in a bubble (Bubble Trap) for 1.5 s: it can't move until the bubble bursts, or it dies. Elites and the Boss can't be Trapped.
 
 **Stun**:
-A bug held still by lightning or a Treasure. On an Elite or Boss it is a mini-stun: 0.1 s, however long the stun, then 0.35 s in which it can't be Stunned again. Elites and the Boss can't be Frozen, Trapped or marked.
+A bug held still by lightning or a Treasure. On an Elite or Boss it is a mini-stun: 0.1 s, however long the stun, then 0.35 s in which it can't be Stunned again (a Stun that lands meanwhile waits for the end). Elites and the Boss can't be Frozen, Trapped or marked.
 
 **Crit**:
 A hit that does 2x damage, rolled with the Crit chance stat (Nail Clipper, Juice Box, Espresso Cup, Pressed Clover...). Laser Pointer makes it 3x.

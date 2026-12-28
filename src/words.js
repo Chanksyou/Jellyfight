@@ -2645,32 +2645,44 @@ export const TREASURE_WORDS = {
 };
 
 // Who each effect word (TREASURE_WORDS, TIMED_WORDS, ATTACK_WORDS) reaches: a new word goes in one of these. A card has to say
-// the same (docs/agents/descriptions.md rule 8); the story vocabulary/cards-say-who-they-reach reads both. `elites=` on a word overrides it.
+// the same (docs/agents/descriptions.md rule 8); the story vocabulary/cards-say-who-they-reach reads both. `elites=` on a word overrides it, and REACH_BY its other settings.
 export const REACH = {
   // bugs, Elites and the Boss: the card says "enemies"
   all: ['ring', 'zap', 'marble', 'swatter', 'geyser', 'lash', 'bubble-ring', 'dash', 'cone', 'shards', 'cloud', 'pass-stacks', 'blob', 'splash', 'turret', 'orb', 'big', 'sweep', 'bolt',
     'pierce', 'echo-bubble', 'giant-bubble', 'pin-on-crit', 'zap-on-pop', 'rear-shot', 'landing-burn', 'wake-bubble', 'reflect', 'venom', 'reach-sweetspot', 'pin-on-stings', 'polyps', 'rebound',
     'fire-trail', 'wake', 'tether', 'shield-burst', 'touch-sting', 'touch-zap', 'orbit-lights', 'beam', 'aura', 'stomp', 'elite-damage', 'fresh-damage', 'close-damage', 'far-damage', 'high-damage',
     'spotlight', 'overkill', 'bleed-on-hit', 'bomb-on-hit', 'missile-on-hit', 'idle-flash', 'focus-ramp', 'spread-in-range', 'random-status', 'split-on-hit', 'splash-shots', 'big-splash',
-    'charged-shot', 'homing', 'prism-node', 'turret-relay'],
+    'charged-shot', 'homing', 'prism-node', 'turret-relay', 'element-up', 'burn-ramp', 'refresh-all', 'wish'],
   // ordinary bugs only: "Not Elites or the Boss."
   bugs: ['puddle', 'grab', 'whirl', 'mark-on-hit', 'dodge-slip', 'landing-shockwave', 'squeak-when-hit', 'toy-mouse', 'burst-on-kill', 'bug-speed', 'spread-statuses', 'night-light', 'bounty', 'ghosts',
-    'swat', 'decoy', 'status-damage', 'status-taken', 'chill-to-freeze', 'ground-lock', 'slide-on-hit', 'gild', 'pushed-hits', 'trap-on-hit', 'wanted'],
+    'swat', 'decoy', 'status-damage', 'status-taken', 'chill-to-freeze', 'ground-lock', 'slide-on-hit', 'gild', 'pushed-hits', 'trap-on-hit', 'wanted', 'ink', 'glide'],
   'no-elites': ['brick'],               // bugs and the Boss: "Not Elites."
   'no-boss': ['execute', 'percent-dot'],   // bugs and Elites: "Not the Boss." or "Elites too."
   // no enemy by itself: your stats and your attack's own numbers, XP and picks, or a block word (what is in the block says)
-  none: ['ink', 'reach-flare', 'xp', 'heal', 'next-crits', 'next-attack', 'golden-bubble', 'element-up', 'crit', 'shot-speed', 'extra-jumps', 'on-attack', 'distance-xp', 'health-drain', 'when-hit',
+  none: ['reach-flare', 'xp', 'heal', 'next-crits', 'next-attack', 'golden-bubble', 'crit', 'shot-speed', 'extra-jumps', 'on-attack', 'distance-xp', 'health-drain', 'when-hit',
     'sting-count', 'rebirth', 'shield-recharge', 'shield-full-damage', 'health-to-shield', 'no-regen', 'adorn', 'death-save', 'damage-taken', 'land-heal', 'heal-on-kill', 'leave-on-kill',
-    'crumb-on-kill', 'dodge-cap', 'xp-reach', 'stat', 'per', 'while', 'turret-element', 'turret-up', 'turret-on', 'on-kill-of', 'nth-attack', 'stack-buff', 'burn-ramp', 'refresh-all', 'xp-mult',
+    'crumb-on-kill', 'dodge-cap', 'xp-reach', 'stat', 'per', 'while', 'turret-element', 'turret-up', 'turret-on', 'on-kill-of', 'nth-attack', 'stack-buff', 'xp-mult',
     'card-rarity', 'card-choices', 'lucky-save', 'end-sweep', 'twin-copy', 'crit-per-luck', 'heal-on-hit', 'grow-on-kills', 'elite-bonus', 'more-treasures', 'wanted-up', 'roll-damage', 'broadside',
     'treasure-respin', 'spin-match', 'spin-option', 'chest-rarity-mult', 'stack-cap', 'on-stack', 'on-treasure', 'on-treasure-stats', 'treasure-save', 'hit-less', 'boss-levels', 'more-bugs', 'every',
-    'splash-reflect', 'wish', 'glide', 'wobble', 'travel-boost', 'heal-on-treasure', 'heal-on-crit', 'crit-damage', 'regen-mult', 'first-treasure-bonus', 'elite-jump', 'still-heal', 'cooldown-scale',
+    'splash-reflect', 'wobble', 'travel-boost', 'heal-on-treasure', 'heal-on-crit', 'crit-damage', 'regen-mult', 'first-treasure-bonus', 'elite-jump', 'still-heal', 'cooldown-scale',
     'fall-slow', 'attack-scale', 'wall-spring', 'skip-treasure', 'treasure-reroll', 'extra-rerolls', 'ripen-xp'],
 };
-// The part of an `all` word that is only for bugs, as its card says it ("hits enemies ... and shoves bugs")
+// Words whose settings change who they reach, from the .kdl node (undefined: as REACH says)
+export const REACH_BY = {
+  ring: ({ props: p }) => (p.dmg === 0 && !p.chill && !p.slow && !p.stun ? 'bugs' : undefined),   // only a shove or a Freeze
+  dash: ({ props: p }) => (p.dmg ? undefined : 'none'),   // only your speed
+  'element-up': ({ props: p }) => (Object.keys(p).every((k) => k === 'collision') ? 'bugs' : undefined),   // a Gust shoves only bugs
+  'shield-recharge': ({ props: p }) => (p.near ? 'all' : undefined),   // counts a Chilled Elite or Boss
+  per: ({ props: p }) => (p.of === 'burning-nearby' ? 'all' : undefined),
+  'stack-buff': ({ args }) => (args[0] === 'big-splash' ? 'all' : undefined),
+  'wanted-up': ({ props: p }) => (p.elites ? 'no-boss' : undefined),
+};
+// The part of a card that is only for bugs, as it says it ("hits enemies ... and shoves bugs")
 export const BUGS_PART = {
-  ring: /shoves bugs/, reflect: /shoves bugs/, dash: /shoves bugs/, geyser: /throws bugs up/, stomp: /Stuns bugs/, swatter: /nearest flying bug/,
-  wake: /makes bugs \d+% slower/,   // (Elites and the Boss: the 10% any slow does to them, --boss-chill)
+  'on-kill-of': /When an? [^:]*\bbug\b[^:]* dies\b/, 'element-up': /When an? [^:]*\bbug\b[^:]* dies\b/,   // (an Elite or the Boss dying sets off no on-kill-of and spreads no Burn)
+  wanted: /Wanted bugs/, 'status-taken': /ed bugs do \d+% less damage/,
+  ring: /shoves? bugs/, reflect: /shoves bugs/, dash: /shoves bugs/, geyser: /throws bugs up/, stomp: /Stuns bugs/, swatter: /nearest flying bug/,
+  wake: /mak(es|ing) bugs \d+% slower/,   // (Elites and the Boss: the 10% any slow does to them, --boss-chill)
 };
 
 // ------------------------------------------------------------------ pressure words
