@@ -167,6 +167,9 @@ attribute vec3 aMat;      // how far it bends in the wind (0 the root), how much
 attribute vec4 aPart;     // where its petal is joined on (x, z), which leaf it is of (1 on, 0 none), which petal of that leaf (1 on, 0 none)
 attribute vec4 aRoot;     // where it stands, how big
 attribute vec4 aTurn;     // turned, leaning in x and z (an animal: its pose, its roll), and a number of its own 0..1
+#ifdef WALKS
+attribute mat4 aWalk;     // an animal that steps. A column a foot (which: aPart.w, 1 on): how far it is from where it rests (m, the land's axes). Their last numbers: its body's nose up, its left side up, its head turned, its neck stretched (m)
+#endif
 uniform vec4 uOpen;       // how open at rest, and by glow, nectar and (shut) fear
 uniform vec3 uTintA, uTintB, uPale;
 uniform sampler2D uLand;   // the ground's height
@@ -209,7 +212,17 @@ void main() {
   float s = sin(aTurn.x), c = cos(aTurn.x);
   if (uPosed > 0.5) { float r = floor(aTurn.z / 6.2831853 + 0.5) * 0.02; mat2 nose = mat2(cos(r), -sin(r), sin(r), cos(r)); p.yz = nose * p.yz; n.yz = nose * n.yz; }   // (whole turns of its roll say how far its nose is up, in fiftieths)
   if (uPosed > 0.5) { float r = aTurn.z; p.xy = mat2(cos(r), sin(r), -sin(r), cos(r)) * p.xy; }
+  #ifdef WALKS
+    // the body rides on its feet and the head on the body; a leg goes from the one (aMat.x 0) to the other (1), so a foot stays where it was put
+    float leg = aPart.w > 0.5 && aPart.w < 4.5 ? aMat.x : 0.0;
+    if (aPart.w > 4.5) { p.z -= 0.016 * size; turnBy(-aWalk[2].w, p.xz); turnBy(-aWalk[2].w, n.xz); p.z += 0.016 * size + aWalk[3].w; }
+    float rise = aWalk[0].w * (1.0 - leg), tip = aWalk[1].w * (1.0 - leg);
+    turnBy(-rise, p.yz); turnBy(-rise, n.yz); turnBy(tip, p.xy); turnBy(tip, n.xy);
+  #endif
   p.xz = mat2(c, -s, s, c) * p.xz; n.xz = mat2(c, -s, s, c) * n.xz;
+  #ifdef WALKS
+    if (leg > 0.0) p += aWalk[int(aPart.w - 0.5)].xyz * leg;
+  #endif
   float up = p.y;
   if (uPosed < 0.5) {
     // the wind's gusts roll over the jungle (jungle-wind.js), bowing it downwind, the big plants less; in a gust it swings
@@ -278,6 +291,9 @@ void main() {
   vWet = uPosed > 0.5 ? 0.0 : wetAt(aRoot.xz); vTint *= 1.0 - 0.22 * vWet;
   vUv2 = aUv; vN = n; vV = cameraPosition - at;
   vLife = vec4(uPosed > 0.5 ? 0.15 : w.r * (1.0 - w.b), aMat.z * (uPosed > 0.5 ? 1.0 : (0.35 + 0.9 * w.r + 0.7 * w.g) * (1.0 - 0.8 * w.b)), aMat.x, seed);
+  #ifdef WALKS
+    if (aPart.w > 0.5 && vSkin.z > 1.5) { vLife.z = 0.0; if (aPart.w < 4.5) vTint *= 1.0 - 0.6 * abs(aUv.y * 1.7 - 0.85); }   // (a leg has no glow, and is darkest under the shell and where it meets the ground)
+  #endif
   vec4 mvPosition = viewMatrix * vec4(at, 1.0);
   gl_Position = projectionMatrix * mvPosition;
   #include <logdepthbuf_vertex>
@@ -407,6 +423,9 @@ void main() {
   col = col * lit + col * pure * behind * 1.5 * (1.0 - 0.5 * vein);
   // damp wax catches the moon and the jelly
   float gloss = uSheen * uWax * (0.5 + skin.b) * (1.0 - 0.6 * old);
+  #ifdef WALKS
+    gloss *= 1.0 - 0.85 * wrapped;   // (dry, wrinkled hide)
+  #endif
   gloss = mix(gloss, max(gloss, 0.5) * 2.2, vWet);
   gloss = mix(gloss, 3.5, bead); col = mix(col, col * 1.35 + 0.04 * lit, bead);
   float shine = max(0.0, dot(n, normalize(eye + uMoonDir))), shineJ = max(0.0, dot(n, normalize(eye + vJ * inversesqrt(d2 + 1e-6))));
@@ -425,11 +444,11 @@ void main() {
 }`;
 
 // One kind of plant or animal. skin: that of its coloured parts, and of its pale ones (SKINS); open: [at rest, by glow, by nectar, shut by fear]; tall: its height (m)
-export function livingMaterial(shared, { tint, pale = '#b9ab9a', glow = '#7fd8c4', open = [0, 0, 0, 0], veins = [0.8, 0], bend = 1, tall = 0.1, sheen = 0.5, skin = ['leaf', 'blade'], cut, pairs = 1, petals = 0, stands, hang = 0, spots = 0, stripe = 0, dew = 0.2, sway = [0.9, 0.3, 0, 0.1], ring = [6, 0.3], posed = false }) {
+export function livingMaterial(shared, { tint, pale = '#b9ab9a', glow = '#7fd8c4', open = [0, 0, 0, 0], veins = [0.8, 0], bend = 1, tall = 0.1, sheen = 0.5, skin = ['leaf', 'blade'], cut, pairs = 1, petals = 0, stands, hang = 0, spots = 0, stripe = 0, dew = 0.2, sway = [0.9, 0.3, 0, 0.1], ring = [6, 0.3], posed = false, walks = false }) {
   const c = (hex) => ({ value: new THREE.Color(hex).convertSRGBToLinear() });
   return new THREE.ShaderMaterial({
     name: posed ? 'jungle animal' : 'jungle plant', vertexShader: LIVING_VERTEX, fragmentShader: LIVING_FRAGMENT, side: THREE.DoubleSide,
-    ...(cut && SOFT_EDGE), defines: { ...(cut && { CUT: CUTS[cut] }), ...((stands ?? tall >= 0.06) && !hang && !posed && { STANDS: 1 }) },
+    ...(cut && SOFT_EDGE), defines: { ...(cut && { CUT: CUTS[cut] }), ...((stands ?? tall >= 0.06) && !hang && !posed && { STANDS: 1 }), ...(walks && { WALKS: 1 }) },
     uniforms: { ...shared, uTintA: c(tint[0]), uTintB: c(tint[1]), uPale: c(pale), uGlow: c(glow), uOpen: { value: new THREE.Vector4(...open) }, uVeins: { value: new THREE.Vector2(...veins) }, uBend: { value: bend }, uTall: { value: tall }, uFar: { value: new THREE.Vector2(1, 1) }, uSheen: { value: sheen }, uSkin: { value: new THREE.Vector2(...skin.map((k) => SKINS[k])) }, uPosed: { value: posed ? 1 : 0 }, uPairs: { value: pairs }, uPetals: { value: petals }, uMark: { value: new THREE.Vector4(spots, stripe, posed ? 0 : dew, Math.round(tall / 0.3 / 0.0065)) }, uSway: { value: new THREE.Vector4(...sway) }, uRing: { value: new THREE.Vector2(...ring) } },
   });
 }

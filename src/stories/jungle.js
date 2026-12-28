@@ -18,6 +18,7 @@ import { STAGE1 } from '../stage1.js';
 import { STAGE2 } from '../stage2.js';
 import { STAGE3 } from '../stage3.js';
 import { STAGE4 } from '../stage4.js';
+import { FEET } from '../jungle-animals.js';
 import { SHARED, wake } from '../jungle-shader.js';
 import { PLANTS, RICH, RICH_PLANTS } from '../jungle-plants.js';
 import { along } from '../jungle-trails.js';
@@ -321,6 +322,50 @@ story('jungle/the-river-has-real-banks', {
   },
 });
 
+story('jungle/small-walkers-plant-their-feet', {
+  about: "A Mossback walks a foot at a time: at least three are down, a foot that is down stays on its spot of ground while the body goes over it, and its feet come out past the shell, where they are seen from above. It lies to the slope, turns slowly, and draws its legs in when it shuts. A Siltling's six legs step in threes, as fast as it runs.",
+  jungle: true,
+  setup() { fresh({ bubbles: false }); },
+  play() {
+    const J = jungle(), A = J.animals; stand(0, 0.9); A.reset(0, 0.9);
+    // where foot i is drawn, from the numbers the shader is given: at its rest place under the body as that is turned, and as far from there as it is told
+    const { data, walk } = A.byName.mossback, drawn = (a) => { for (let o = 0; o < data.array.length; o += 8) if (data.array[o] === Math.fround(a.x) && data.array[o + 2] === Math.fround(a.z)) return o; return -1; };
+    const foot = (a, i) => { const [x, z] = FEET[i], o = drawn(a), t = data.array[o + 4], s = Math.sin(t), c = Math.cos(t), w = o * 2 + i * 4; return [a.x + (x * c + z * s) * a.size + walk.array[w], a.y + walk.array[w + 1], a.z + (z * c - x * s) * a.size + walk.array[w + 2]]; };
+    let slip = 0, astray = 0, air = 0, sunk = 0, down = 4, steps = 0, spin = 0, slope = 0, level = 0, far = 0; const herd = A.byName.mossback.list.slice(0, 6), was = herd.map(() => null), from = herd.map((a) => [a.x, a.z]);
+    step(90);
+    step(60 * 8, () => {
+      herd.forEach((a, n) => {
+        if (a.pose < 0.99 || a.young < 1 || Math.hypot(a.x, a.z - 0.9) > 1.9 || drawn(a) < 0) { was[n] = null; return; }
+        const now = a.feet.map((f, i) => ({ at: foot(a, i), up: f.up })), b = was[n];
+        down = Math.min(down, now.filter((f) => !f.up).length);
+        now.forEach((f, i) => {
+          const over = f.at[1] - J.land.at(f.at[0], f.at[2]);
+          if (f.up) air = Math.max(air, over); else sunk = Math.max(sunk, Math.abs(over)), astray = Math.max(astray, Math.hypot(f.at[0] - a.feet[i].x, f.at[2] - a.feet[i].z));
+          if (b && !f.up && !b.feet[i].up) slip = Math.max(slip, Math.hypot(...f.at.map((q, k) => q - b.feet[i].at[k])));
+          if (b && f.up && !b.feet[i].up) steps++;
+        });
+        const s = Math.sin(a.yaw) * 0.02, c = Math.cos(a.yaw) * 0.02, even = [-1.5, 0, 1.5].every((k) => J.land.slope(a.x + s * k, a.z + c * k) < 0.5); if (even) level++; if (even) slope = Math.max(slope, Math.abs(a.walk[3] - Math.atan2(J.land.at(a.x + s, a.z + c) - J.land.at(a.x - s, a.z - c), 0.04)));
+        if (b) spin = Math.max(spin, Math.abs(a.yaw - b.yaw) * 60);
+        was[n] = { feet: now, yaw: a.yaw };
+      });
+    });
+    herd.forEach((a, n) => { far = Math.max(far, Math.hypot(a.x - from[n][0], a.z - from[n][1])); });
+    // seen from above, a foot is out past the shell
+    const past = Math.min(...FEET.map(([x, z]) => Math.hypot(x / 0.021, z / 0.0252)));
+    const a = herd[0]; a.shut = 9; step(60); const tucked = Math.max(...[0, 1, 2, 3].map((i) => Math.hypot(a.walk[i * 4], a.walk[i * 4 + 1], a.walk[i * 4 + 2]))), shut = a.pose;
+    // a Siltling on its way: the three that stand go back under it as fast as it goes forward
+    const b = A.byName.siltling.list[0], H = b.home, [x, z] = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, z]) => [H.x + x * 0.4, H.z + z * 0.4]).find(([x, z]) => Math.max(Math.abs(x), Math.abs(z)) < 3.3); tp(x, J.land.at(x, z) + 0.01, z);
+    b.wait = 0; let runs = 0, slid = 0, last = null;
+    step(60 * 25, () => {
+      const s = Math.sin(b.yaw), c = Math.cos(b.yaw), now = b.does === 'out' ? { x: b.x, z: b.z, yaw: b.yaw, reach: [0, 1].map((g) => b.walk[g * 4] * s + b.walk[g * 4 + 2] * c), lift: [b.walk[1], b.walk[5]] } : null;
+      if (now && last && Math.abs(now.yaw - last.yaw) < 0.002) for (let g = 0; g < 2; g++) if (!now.lift[g] && !last.lift[g]) { const went = Math.hypot(now.x - last.x, now.z - last.z); if (went > 2e-4) { runs++; slid = Math.max(slid, Math.abs(went + now.reach[g] - last.reach[g])); } }
+      last = now; return runs > 60;
+    });
+    return ok(down >= 3 && astray < 1e-4 && slip < 2e-4 && steps > 60 && air > 0.003 && air < 0.012 && sunk < 0.0005 && spin < 1 && level > 300 && slope < 0.35 && far > 0.05 && past > 1.2 && tucked < 0.001 && shut < 0.05 && runs > 20 && slid < 2e-4,
+      { down, astray, slip, steps, air, sunk, spin, slope, level, far, past, tucked, shut, runs, slid });
+  },
+});
+
 story('jungle/siltlings-carry-the-rivers-gifts-home', {
   about: "Siltlings live in mud chimneys on the river's gravel. One climbs out of its hole, picks over the water's edge for a while, and carries what it washed in home, which sends a pulse through the roots there. The jelly passing by only makes it stop and rear up; touching it sends it running home. It is never seen to appear or vanish: it comes out of the hole and goes down it.",
   jungle: true,
@@ -569,7 +614,7 @@ story('jungle/lacewings-feed-the-lanterns', {
   setup() { fresh({ bubbles: false }); stand(0, 0); },
   play() {
     const J = jungle(), A = J.animals, W = J.weave, was = { sips: A.sips, fed: A.fed, opened: J.opened };
-    step(60 * 30, (i) => { if (i % 90 === 0) for (const l of A.byName.lacewing.list) W.spot(W.nectar, l.x, l.z, 0.15, 0.5); return J.opened > was.opened && A.fed > was.fed; });
+    step(60 * 30, (i) => { if (i % 90 === 0) for (const l of A.byName.lacewing.list) W.spot(W.nectar, l.x, l.z, 0.15, 0.5); return J.opened > was.opened && A.fed > was.fed && A.sips > was.sips; });   // (one may come in carrying already)
     const got = { sips: A.sips - was.sips, fed: A.fed - was.fed, opened: J.opened - was.opened };
     return ok(got.sips > 0 && got.fed > 0 && got.opened > 0, got);
   },
@@ -706,13 +751,13 @@ story('jungle/a-phone-can-draw-it', {
 });
 
 story('jungle/the-far-grove-stands-past-the-edge', {
-  about: 'The far trees stand outside the land all the way round, and only the part of them in view is drawn: whichever way you look, no part in sight is left out, and from near the middle never more than three quarters of them, or 9,000 triangles.',
+  about: 'The far trees stand outside the land all the way round (only their roof of leaves goes over it), and only the part of them in view is drawn: whichever way you look, no part in sight is left out, and from near the middle never more than three quarters of them, or 9,000 triangles.',
   jungle: true,
   setup() { fresh(); },
   play() {
     const m = G().APT.scene.getObjectByName('the far grove'), g = m.geometry, P = g.attributes.position, ix = g.index, once = ix.count / 2, cam = new THREE.PerspectiveCamera(60, 844 / 390, 0.01, 50), v = V(0, 0, 0), seen = new Uint8Array(P.count);
     let within = 0, most = 0, left = 0;
-    for (let i = 0; i < P.count; i++) if (Math.max(Math.abs(P.getX(i)), Math.abs(P.getZ(i))) < PLAY + 0.1 || !Number.isFinite(P.getY(i))) within++;
+    for (let i = 0; i < P.count; i++) if ((Math.max(Math.abs(P.getX(i)), Math.abs(P.getZ(i))) < PLAY + 0.1 && g.attributes.aWay.getZ(i) !== 7) || !Number.isFinite(P.getY(i))) within++;
     for (let k = 0; k < 24; k++) {
       const a = k / 24 * Math.PI * 2; cam.position.set(1.5 * Math.cos(k), 1.4, 1.5 * Math.sin(k)); cam.lookAt(cam.position.x + Math.cos(a), 1.4 - (k % 3) * 0.3, cam.position.z + Math.sin(a)); cam.updateMatrixWorld(); m.userData.inView(cam);
       const { start, count } = g.drawRange; seen.fill(0); for (let i = start; i < start + count; i++) seen[ix.getX(i)] = 1;
@@ -720,6 +765,28 @@ story('jungle/the-far-grove-stands-past-the-edge', {
       most = Math.max(most, count / once);
     }
     return ok(!within && !left && most > 0.2 && most < 0.75 && most * once / 3 < 9000, { within, left, most, triangles: once / 3 });
+  },
+});
+
+story('jungle/leaves-close-over-the-land', {
+  about: 'Wherever you look up from, all through the opening flight and from the corners of the land, there are trees or leaves: no hole over the map that shows the bare background. The leaves are above everything that is played on.',
+  jungle: true,
+  setup() { fresh(); },
+  play() {
+    const { APT, GAME, run, menus } = G(), J = jungle(), m = APT.scene.getObjectByName('the far grove'), g = m.geometry, P = g.attributes.position, way = g.attributes.aWay, eyes = [], open = [];
+    menus.close(); run.start(); run.startPicked = false; GAME.step(1 / 60);
+    for (let n = 0; n < 600 && J.opening.on; n++) { if (n % 40 === 0) eyes.push(APT.camera.position.clone()); GAME.step(1 / 60); }
+    menus.close(); const flown = eyes.length;
+    for (const [x, z] of [[3, 3], [-3, 3], [3, -3], [-3, -3]]) eyes.push(V(x, J.land.at(x, z) + 0.3, z));
+    const cam = new THREE.PerspectiveCamera(50, 16 / 9, 0.01, 50), ray = new THREE.Raycaster(), d = V(0, 0, 0);
+    for (const eye of eyes) for (let k = 0; k < 24; k++) {
+      const up = (0.2 + 0.8 * (k + 0.5) / 24) * Math.PI / 2, a = k * 2.4; d.set(Math.cos(a) * Math.cos(up), Math.sin(up), Math.sin(a) * Math.cos(up));
+      cam.position.copy(eye); cam.lookAt(eye.x + d.x, eye.y + d.y, eye.z + d.z); cam.updateMatrixWorld(); m.userData.inView(cam); ray.set(eye, d);
+      if (!ray.intersectObject(m).some((hit) => [3, 7].includes(way.getZ(hit.face.a)))) open.push([k, ...eye.toArray().map((v) => +v.toFixed(1))]);   // (the last trees or the roof: the leaves in front of them have gaps)
+    }
+    let low = Infinity; for (let i = 0; i < P.count; i++) if (way.getZ(i) === 7) low = Math.min(low, P.getY(i));
+    const room = low - J.land.high;
+    return ok(flown > 5 && !open.length && room > 2, { flown, open: open.slice(0, 6), holes: open.length, room });
   },
 });
 
