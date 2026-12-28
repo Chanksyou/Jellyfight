@@ -2,6 +2,10 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1312 renames three lands of Again, Little Light: the Sourmere is now the Acidic Bog, the Paleshore the Salt Flats and the Morrowstrand the Morrow Sands. The Living Jungle keeps its name.
+
+v1311 gives each land of Again, Little Light a new loading screen: a photograph of the land itself in three layers that slide past each other as the camera drifts in, with its own mist, lights, wisps, stars, wind or birds. The land swells with light when it is ready, and a tap dives into it. Each land's pictures are 50 to 320 KB and the next land's are fetched while you play. Reduce effects keeps it still.
+
 v1310 smooths the way out of a land after its Boss: the camera behind the jelly follows the bends of the river and the root in one even turn, where it used to jump round by up to 3 degrees several times a second.
 
 v1309 turns the jungle's small animals to face the way they go (they were drawn mirrored, so many moved sideways or backwards), and gives the jungle's Mossbacks a real walk: legs that reach out past the shell, one foot lifted at a time while the others stay planted, slow turns, a body that lies to the slope and a head that sways and looks about. The river's Siltlings step with their legs as fast as they run.
