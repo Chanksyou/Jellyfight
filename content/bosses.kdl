@@ -343,7 +343,7 @@ boss "stillclaw" name="The Stillclaw" icon="🦀" hp=11700 contact=0 test=#true 
 }
 
 // The Farbell: the Boss of the Morrowstrand (?coast=1; src/farbell.js). Every number is a first guess. `windup` is how long its ribs fill before it does it, `rest` how long it is spent after
-boss "farbell" name="The Farbell" icon="🔔" hp=47000 contact=0 test=#true tip="It does what you do. Look down: the wet sand shows you where it is." proof="coast/farbell-meets-you-over-the-light" {
+boss "farbell" name="The Farbell" icon="🔔" hp=42000 contact=0 test=#true tip="It does what you do. Look down: the wet sand shows you where it is." proof="coast/farbell-meets-you-over-the-light" {
     // each part has a Health bar of its own: the first three hold this much of all its Health. The rest is the last one's, inside it: a like piece of that for each of `hits`, however hard a hit is
     bars    one=0.27 two=0.32 three=0.32 hits=11
     // it stands `start` s before the first attack. Between two attacks it is across the Well from the jelly for `one`, `two` or `three` s (by part), as far out as the jelly but `near`..`far` m, `speed` m/s at most. While its arms do the work (Volley, Grasp) it goes round the jelly, `stalks` m/s, and backs off from one nearer than `keeps` m.
