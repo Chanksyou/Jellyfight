@@ -1,7 +1,14 @@
 // An attack that keeps the act's song's time (the new world's Elites). `elites` counts the run's beats (run.js keepTime).
 // Q: s in one beat. first(least): s from now to the first beat at least `least` s away, so an attack plans itself once,
-// as it starts, and every blow after that is a whole or half Q on.
+// as it starts, and every blow after that is a whole or half Q on. A hit-stop holds the fight but not the song: `caughtUp`
+// (elites.js, each frame) hurries the attack a little until it is back on the beat.
 export function onBeat(elites) {
   const Q = 60 / (elites.bpm || 120), into = ((elites.beat % 1) + 1) % 1;
+  elites.asked = elites.beat;
   return { Q, first: (least) => (Math.ceil(least / Q + into - 1e-6) - into) * Q };
+}
+// this frame's dt for an attack begun on beat `song.beat`, which has had song.t s so far: up to a fifth more while it is behind the song
+export function caughtUp(song, elites, dt) {
+  const behind = (elites.beat - song.beat) * 60 / (elites.bpm || 120) - song.t - dt, go = behind > 0 && behind < 0.5 ? dt + Math.min(behind, dt * 0.2) : dt;
+  song.t += go; return go;
 }

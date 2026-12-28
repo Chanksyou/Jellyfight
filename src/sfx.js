@@ -3912,7 +3912,12 @@ export const sfx = {
       swell('noise', [1800 * j, 5000 * j], 0.12, 0.08, { delay: 0.02, peak: 0.3, q: 0.9 });
     });
   },
-  // hauling itself up its dragline for secs: silk reeling in, silent again exactly at secs
+  // a thread tapped in its Tune (i: which, low to high): a clear plucked string, each a step up from the one before
+  loomNote(i = 0) {
+    if (!ready() || !gap('loomNote', 60)) return; const f = 220 * [1, 1.189, 1.335, 1.498, 1.782][i];
+    tone('triangle', f * 1.01, f, 0.5, 0.13); tone('sine', f * 2, f * 2, 0.32, 0.05); tone('sawtooth', f * 3, f * 2.98, 0.07, 0.02); noise(4200, 3, 0.012, 0.05, 'bandpass');
+  },
+  // its threads drawn taut for secs: silk reeling in, silent again exactly at secs
   loomClimb(secs = 1.2) {
     if (!ready() || !gap('loomClimb', 300)) return; const j = jitter(0.05), d = Math.max(0.2, secs), before = taken;
     if (sample('loom-climb', { steady: true, secs: d })) return;
@@ -3922,12 +3927,12 @@ export const sfx = {
       swell('triangle', [700 * j, 900 * j], d, 0.025, { peak: 0.5, out: reel.out });
     });
   },
-  // falling: a short whoosh dropping
+  // a front leg coming down: a short whoosh dropping
   loomDrop() {
     if (!ready() || !gap('loomDrop', 200)) return; if (sample('loom-drop')) return; const j = jitter(0.06);
     swell('noise', [2800 * j, 1600 * j, 900 * j], 0.32, 0.08, { peak: 0.6, q: 1 });
   },
-  // landing body-first: a heavy thud, chitin rattling and the earth spraying
+  // all its threads let go at once: a heavy thud, chitin rattling and the earth spraying
   loomLand() {
     if (!ready() || !gap('loomLand', 200)) return; const j = jitter(0.07), before = taken;
     if (sample('loom-land', { urgent: true })) return;

@@ -116,7 +116,7 @@ ${TAIL}`;
 
 // ------------------------------------------------------------------ the parts
 const NB = 26, BS = 18, NH = 16, NT = 30, NF = 16;                    // body rings and sides; head, tail and feeler points
-const ROWS = 9, PER = 5, HOOD = 3, TROWS = 7, AL = 7, AC = 8, PLANTS = 6;
+const ROWS = 9, PER = 5, HOOD = 3, TROWS = 7, AL = 7, AC = 8, PLANTS = 12;
 const BACK = ROWS * PER, TAILS = TROWS * 3, LEAVES = BACK + HOOD + TAILS + 1 + 8 + 4 + PLANTS * 2, LV = (AL + 1) * (AC + 1);
 const BUDS = 8, MOTES = 14;
 const HIPS = [[0.80, 1], [0.80, -1], [0.22, 1], [0.22, -1]];         // where each leg leaves the body (along it, which side), front pair first
@@ -146,7 +146,7 @@ export class LampbackModel {
     this.feet = STANCE.map(() => ({ x: 0, z: 0, up: 0 }));           // where each is put, and how far off the ground, by its owner
     this.open = -1; this.openK = 0;                                  // a bud that has opened, and how far
     this.motes = Array.from({ length: MOTES }, () => ({ on: false, x: 0, y: 0, z: 0 }));   // Glimmers set loose: in the world
-    this.plants = Array.from({ length: PLANTS }, () => ({ on: false, x: 0, z: 0, yaw: 0, k: 0 }));   // boughs it has planted: in the world
+    this.plants = Array.from({ length: PLANTS }, () => ({ on: false, sick: false, x: 0, z: 0, yaw: 0, k: 0 }));   // boughs it has planted, and the sick buds of its row: in the world
     this.jelly = V(); this.sick = 1; this.line = -1; this.hope = 0; this.fear = 0;
     this.g0 = 0; this.gx = 0; this.gz = 0;                           // the ground under it as a tilted plane, about its middle
     const c = (n, d) => ({ value: lit(n, d) });
@@ -198,7 +198,7 @@ export class LampbackModel {
   dispose() { this.holder.removeFromParent(); for (const m of this.holder.children) { m.geometry.dispose(); m.material.dispose(); } }
   // forget what it was doing: nothing trails from the last pose
   reset() { for (const p of this.past) { Object.assign(p, this.pose); p.t = this.t - 1; } for (const m of this.motes) m.on = false; this.open = -1; this.openK = 0; this.update(0); }
-  clearPlants() { for (const p of this.plants) p.on = false; }
+  clearPlants() { for (const p of this.plants) p.on = p.sick = false; }
   // what it was doing `lag` seconds ago
   ago(lag, to) {
     const want = this.t - lag; let i = this.head, a = this.past[i], b = a;
@@ -411,7 +411,7 @@ export class LampbackModel {
     }
     // Glimmers on their way, and the buds of planted boughs
     for (let i = 0; i < MOTES; i++) { const m = this.motes[i]; _e.set(m.x, m.y, m.z); const r = m.on ? 0.0032 : 0; this.put(L, BUDS + 6 + i, _e, r, r, r, _col.copy(C.mote).multiplyScalar(2.2)); }
-    for (let i = 0; i < PLANTS; i++) { const p = this.plants[i], r = p.on ? 0.009 * p.k : 0; _e.set(p.x, this.land.at(p.x, p.z) + 0.03 * p.k, p.z); this.put(L, BUDS + 6 + MOTES + i, _e, r, r * 1.2, r, _col.copy(C.bud).multiplyScalar(1.8 + 0.4 * sin(t * 2 + i))); }
+    for (let i = 0; i < PLANTS; i++) { const p = this.plants[i], r = p.on ? 0.009 * p.k : 0; _e.set(p.x, this.land.at(p.x, p.z) + 0.03 * p.k, p.z); this.put(L, BUDS + 6 + MOTES + i, _e, r, r * 1.2, r, _col.copy(p.sick ? C.sick : C.bud).multiplyScalar(1.8 + 0.4 * sin(t * 2 + i))); }
     for (const m of [L, S]) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; }
   }
 }

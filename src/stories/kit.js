@@ -739,7 +739,7 @@ export function topSpot(i, x, z) {
 }
 export const craneSpot = (x, z) => topSpot(0, x, z);
 export function startCrane(atk, { at = [0, 0.32], angry = false, hold = true, bubbles = false } = {}) {
-  fresh({ bubbles, lash: false });
+  fresh({ bubbles, lash: false }); ownBeat();
   const e = crane(), P = craneSpot(...at);
   tp(P.x, P.y, P.z, Math.atan2(P.x - e.base.x, P.z - e.base.z));
   if (hold) holdJelly();
@@ -862,7 +862,7 @@ export function fillCrest(e, from = null) { const b = e.brain, S = e.def.skills.
 export const lamp = () => G().run.elites.list.find((e) => e.kind === 'lampback');
 export const lampSpot = (x, z) => topSpot(2, x, z);
 export function startLamp(atk, { at = [0, 0.22], angry = false, hold = true, bubbles = false } = {}) {
-  fresh({ bubbles, lash: false });
+  fresh({ bubbles, lash: false }); ownBeat();
   const e = lamp(), P = lampSpot(...at);
   tp(P.x, P.y, P.z, Math.atan2(P.x - e.base.x, P.z - e.base.z));
   if (hold) holdJelly();
@@ -875,7 +875,7 @@ export function startLamp(atk, { at = [0, 0.22], angry = false, hold = true, bub
 export const loom = () => G().run.elites.list.find((e) => e.kind === 'loomwalker');
 export const loomSpot = (x, z) => topSpot(1, x, z);
 export function startLoom(atk, { at = [0, 0.3], angry = false, hold = true, bubbles = false } = {}) {
-  fresh({ bubbles, lash: false });
+  fresh({ bubbles, lash: false }); ownBeat();
   const e = loom(), P = loomSpot(...at);
   tp(P.x, P.y, P.z, Math.atan2(P.x - e.base.x, P.z - e.base.z));
   if (hold) holdJelly();
@@ -1099,7 +1099,7 @@ Object.assign(EVERY_ATTACK.coast ||= {}, {
 // the test jungle's own Elites (src/jungle.js; checked by veilcrane/every-attack-warns and lampback/every-attack-warns)
 EVERY_ATTACK.jungle = { veilcrane: Object.fromEntries(ELITE_ATTACKS.veilcrane.map((name) => [name, { is: 'volume', start: () => startCrane(name) }])),
   lampback: Object.fromEntries(ELITE_ATTACKS.lampback.map((name) => [name, { is: 'volume', start: () => startLamp(name) }])),
-  loomwalker: Object.fromEntries(ELITE_ATTACKS.loomwalker.map((name) => [name, { is: 'volume', start: () => startLoom(name, { at: name === 'drop' ? [0, 0.62] : name === 'snap' ? [0, 0.16] : [0, 0.3] }) }])),
+  loomwalker: Object.fromEntries(ELITE_ATTACKS.loomwalker.map((name) => [name, { is: 'volume', start: () => startLoom(name, { at: name === 'tune' ? [0, 0.4] : name === 'snap' ? [0, 0.16] : [0, 0.3] }) }])),
   // and its Boss, the Tanglecrown (tanglecrown.js; checked by tanglecrown/every-attack-warns)
   tanglecrown: Object.fromEntries(['strike', 'coil', 'fell', 'sweep', 'charge', 'slam', 'spit', 'burrow'].map((name) => [name, { is: name === 'spit' ? 'shot' : 'volume', start: () => startTangle(name, tangleFight(), name === 'strike'), ...(name === 'slam' && { end: () => step(60 * 6) }) }])) };
 // The Tanglecrown's fight (the test jungle's Boss), straight in: roots, fade, its Hollow, and its rise skipped; the jelly held `d` m in front of its head

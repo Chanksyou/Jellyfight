@@ -1183,7 +1183,7 @@
   --veilcrane-plume-root: #4b8a92; --veilcrane-plume: #b589c2;  --veilcrane-plume-tip: #cfe8e4;
   --veilcrane-heart: #e6a9d8;    --veilcrane-sick: #ff2a10;     --veilcrane-flash: 0.16;           /* (how white it goes when hit) */
   --veilcrane-moss: #2c4a3a, #4a3a2c, #6d5a86; --veilcrane-dust: #54625c; --veilcrane-scar: #231a16; --veilcrane-down-bits: #cfd8d0, #ff7a4a;   /* what flies up where it strikes, the mark it leaves, what comes off when it catches you */
-  --veilcrane-print-mud: #271c12; --veilcrane-print-wet: #070504; --veilcrane-print-glow: 1;   /* the prints it leaves: the mud pushed up round the toes, the wet dark in them, and how bright what is sour in them glows */
+  --veilcrane-print-mud: #271c12; --veilcrane-print-wet: #070504; --veilcrane-print-glow: 1; --veilcrane-ring: #6b5a48;   /* the prints it leaves: the mud pushed up round the toes, the wet dark in them, and how bright what is sour in them glows */
   --veilcrane-turn-wash: 0.05;     /* how strongly the waltz's ring is filled in: mostly outline, it covers a lot of ground */
   --veilcrane-turn-wall: 0.45;     /* and the wall over it, kept thin: you look through it */
   --veilcrane-camera-distance: 0.92;  /* the fight view: flatter and aimed ahead, or a bird this tall fights with its head above the screen */
@@ -1943,7 +1943,7 @@
   --pillow-cap-swell: 0.45;      /* and how much fatter they swell over the beat before they burst */
   --hostile-headphones: #5a40ff; /* the Headphones' Stereo, the half the low-x cup marks and bursts: hot electric indigo, the one hue apart from act 4's dawn oranges, golds and reds, the pillow's violet and the cicada's green (its shove waves are white, --headphones-shove: they don't hurt) */
   --hostile-headphones-right: #ff0a38; /* and the half the other cup does: hot rose red, far from the indigo and lighter than it, so the two cups' halves tell apart (redder than the pillow's violet and the Encore's magenta, pinker than act 4's worm red and oranges; it was spearmint, too near the jelly's own) */
-  --hostile-veilcrane: #ffa51e;  /* the Veilcrane's steps, lane, waltz ring and landing: sour amber, the jungle's nectar gone bad (apart from its reds, its cyans and the Heartroots' violet) */
+  --hostile-veilcrane: #ffa51e;  /* the Veilcrane's steps and their rings, lane, waltz ring and landing: sour amber, the jungle's nectar gone bad (apart from its reds, its cyans and the Heartroots' violet) */
   --hostile-tanglecrown: #ff2a14; /* the Tanglecrown's strike lane, coil, rattle, pods and root flood: its sap made hot, the red that marks what it rules (apart from the Veilcrane's amber and the jungle's cyans) */
   --hostile-underbell: #ff4e12;  /* everything of the Underbell's: her lamps' light turned sour, a hot peach orange that stands off her violet and the bog's greens (apart from the Barrowback's rose and the Wickmother's ember) */
   --hostile-barrowback: #ff3d7f;  /* the Barrowback's snap, heave, spit and lure: hot rose (hue about 340), apart from the bog's corruption (--mire-corrupt), which stays on bodies */
@@ -1951,8 +1951,8 @@
   --hostile-gloamwing: #ff9a00;  /* the Gloamwing's dust, dive and burning air: lamp gold, apart from the Wickmother's orange, the Barrowback's rose, the bog's violet and its yellow-green pools */
   --hostile-wickmother: #ff3408; /* the Wickmother's flames, lit lines, breath and vigil: a hot ember orange, the fire on her back (redder than the bog's honey, apart from the violet corruption and the sour water's green) */
   --hostile-saltwright: #ff4000; /* the Saltwright's cracks, circles and plates of salt: comes out amber orange on the salt, apart from the shore's pink magenta corruption and the jelly's teal */
-  --hostile-lampback: #ff6a1a;   /* the Lampback's slam, lobbed buds, tail and roll: ember orange, its Lantern buds gone sick (redder than the Veilcrane's amber, apart from the corruption's red) */
-  --hostile-loomwalker: #ff4d6d; /* the Loomwalker's spears, snaps, plucked threads and drop: hot rose, its threads' light gone sour (redder than the soaps' pink, pinker than the Mosquito's red) */
+  --hostile-lampback: #ff6a1a;   /* the Lampback's slam, row of buds, tail and roll: ember orange, its Lantern buds gone sick (redder than the Veilcrane's amber, apart from the corruption's red) */
+  --hostile-loomwalker: #ff4d6d; /* the Loomwalker's spears, snaps, plucked threads and Tune: hot rose, its threads' light gone sour (redder than the soaps' pink, pinker than the Mosquito's red) */
   --hostile-shellwarden: #7a18f0;   /* the Shellwarden's arms and thrown shells: purple; a Warning is drawn brighter, so this deep one comes out clear of the shore's magenta */
   /* the Morrowstrand's four, first guesses: measure each on dry sand, wet sand and black rock, for a Warning is drawn brighter than this. They keep clear of the bugs' yellow, amber and acid green here, and of the pearl of the corruption */
   --hostile-nightmantle: #5c1aff;   /* the Nightmantle's: violet */
