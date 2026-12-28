@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1326 sets what each new world Boss's hits take, to Chan's ranges: the Tanglecrown 4 to 8 Health (was 2.4 to 6.4) and the Underbell 6 to 12 (was 2.4 to 6.4) hit harder, the Stillclaw 8 to 12 (was 6 to 20) and the Farbell 10 to 16 (was 8 to 28) softer. A hit while you're crusted in salt takes at most 12 (was up to 30). The Stillclaw's flames and poison cloud, the Farbell's burn and its Undertow, which bite over and over, take less each time. A `dmg` in `content/bosses.kdl` is now the Health the hit takes for these four Bosses, whatever the act.
+
 v1325 lays the Ice Cube's puddle (the Rime Bloom's frost pool) on the ground it lands on: it follows slopes, bumps, roots and rugs, and ends at a table's edge or a cliff instead of hanging in the air. It works exactly where it shows, so on a hillside it now trips bugs all the way up and down the slope. The Night-Light's, Bath Bomb's, Damp Sponge's and Glow Stick's glows, the Disco Ball's spot, acid puddles, a little jelly's puddle, splashes and frost flowers lie on the slope the same way. They end at a table's edge too, and stay on the floor when you jump or when the bug they mark is flying. An acid bubble that pops high up now drips to the floor, and the Night-Light keeps bugs out of all of its glow on a hillside.
 
 v1324 makes the new world's last two Bosses hit harder: the Stillclaw's hits do 2.5 times what they did, and the Farbell's 2 times. Elites, bugs and the ground there are unchanged.

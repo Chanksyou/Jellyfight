@@ -1,3 +1,0 @@
-Short: New world Bosses hit fairer: first two harder, last two softer.
-
-sets what each new world Boss's hits take, to Chan's ranges: the Tanglecrown 4 to 8 Health (was 2.4 to 6.4) and the Underbell 6 to 12 (was 2.4 to 6.4) hit harder, the Stillclaw 8 to 12 (was 6 to 20) and the Farbell 10 to 16 (was 8 to 28) softer. A hit while you're crusted in salt takes at most 12 (was up to 30). The Stillclaw's flames and poison cloud, the Farbell's burn and its Undertow, which bite over and over, take less each time. A `dmg` in `content/bosses.kdl` is now the Health the hit takes for these four Bosses, whatever the act.
