@@ -336,7 +336,7 @@ export function sound(A, what, pos, hard = 0.5, ear = null, quiet = 1, note = li
   if (!e || now < (A.stirred[what] ?? -9) + e.gap) return false;
   A.ringing = A.ringing.filter((end) => end > now); if (!e.own && !e.sure && A.ringing.length >= MANY) return false;
   let take = Math.floor(Math.random() * (what in last ? e.takes - 1 : e.takes)); if (take >= last[what]) take++;
-  if (!A.once({ name: what, level: e.level, reach: e.reach, at: [pos.x, 0, pos.z], moves: e.moves, play: (c, out, t, n, side) => e.play(c, out, t, n, hard, take, Math.min(1, Math.max(0, note)), side) }, ear, e.own ? 1 : quiet)) return false;
+  if (!A.once({ name: what, level: e.level, reach: e.reach, at: [pos.x, 0, pos.z], moves: e.moves, long: e.long ?? 0.5, play: (c, out, t, n, side) => e.play(c, out, t, n, hard, take, Math.min(1, Math.max(0, note)), side) }, ear, e.own ? 1 : quiet)) return false;
   A.stirred[what] = now; last[what] = take; A.ringing.push(now + (e.long ?? 0.5));
   return true;
 }
