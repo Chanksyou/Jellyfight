@@ -1047,8 +1047,9 @@ export function stillFight({ hurt = false, part = 1, ...more } = {}) {
 }
 // the jelly held `d` m in front of it (`a`: rad round from straight ahead), and one of its attacks begun
 export function stillHold(B, d, a = 0) { const w = B.model.face + a, x = B.at.x + Math.sin(w) * d, z = B.at.z + Math.cos(w) * d; tp(x, B.y0 + 0.01, z); return holdJelly(); }
-export function startStill(name, { d = 0.6, a = 0, part = name === 'offer' || name === 'throwing' ? 3 : name === 'gate' || name === 'over' || name === 'leap' ? 2 : 1, salt = name === 'flick' ? 1 : name === 'growl' ? 3 : 0, night = '', ...more } = {}) {      // (`night`: with its Bad Night's numbers)
+export function startStill(name, { d = 0.6, a = 0, part = name === 'offer' || name === 'throwing' ? 3 : name === 'gate' || name === 'over' || name === 'leap' ? 2 : 1, salt = name === 'flick' ? 1 : name === 'growl' ? 3 : 0, night = '', extra = 0, ...more } = {}) {      // (`night`: with its Bad Night's numbers. `extra`: how often it strikes once more than it always does: 0 never, 2 always)
   const B = stillFight({ part, ...more }), f = B.model.face; if (night) B.def = withBadNight(B.def); B.worn.lit = false; B.worn.stop(); stillHold(B, d, a); B.salt.clear();      // (its own attack alone: what it wears keeps still)
+  { const S = B.def.skills; stub(S.set, 'twice', extra); stub(S.sidle, 'more', extra); stub(S.leap, 'hops', extra); }
   for (let i = 0; i < salt; i++) { const w = f + 0.9 + i * 1.7, x = B.at.x + Math.sin(w) * 0.62, z = B.at.z + Math.cos(w) * 0.62; B.salt.put([{ x: x - 0.12, z }, { x, z: z + 0.03 }, { x: x + 0.12, z }]); }
   if (salt) step(30); B.go(name); return B;
 }
@@ -1080,7 +1081,7 @@ EVERY_ATTACK.jungle = { veilcrane: Object.fromEntries(ELITE_ATTACKS.veilcrane.ma
   lampback: Object.fromEntries(ELITE_ATTACKS.lampback.map((name) => [name, { is: 'volume', start: () => startLamp(name) }])),
   loomwalker: Object.fromEntries(ELITE_ATTACKS.loomwalker.map((name) => [name, { is: 'volume', start: () => startLoom(name, { at: name === 'drop' ? [0, 0.62] : name === 'snap' ? [0, 0.16] : [0, 0.3] }) }])),
   // and its Boss, the Tanglecrown (tanglecrown.js; checked by tanglecrown/every-attack-warns)
-  tanglecrown: Object.fromEntries(['strike', 'coil', 'fell', 'sweep', 'charge', 'slam', 'spit', 'burrow'].map((name) => [name, { is: name === 'spit' ? 'shot' : 'volume', start: () => startTangle(name), ...(name === 'slam' && { end: () => step(60 * 6) }) }])) };
+  tanglecrown: Object.fromEntries(['strike', 'coil', 'fell', 'sweep', 'charge', 'slam', 'spit', 'burrow'].map((name) => [name, { is: name === 'spit' ? 'shot' : 'volume', start: () => startTangle(name, tangleFight(), name === 'strike'), ...(name === 'slam' && { end: () => step(60 * 6) }) }])) };
 // The Tanglecrown's fight (the test jungle's Boss), straight in: roots, fade, its Hollow, and its rise skipped; the jelly held `d` m in front of its head
 export function tangleFight({ hurt = false } = {}) {
   fresh({ bubbles: false, lash: false, elites: false, hurt });
@@ -1104,11 +1105,12 @@ export function uncoil(B, till = () => !B.wound) {
   step(60 * 40, (f) => { const t = f / 60, a = t * 0.35 + Math.sin(t * 0.6) * 1.4, d = 0.95 + 0.45 * Math.sin(t * 0.37), dx = Math.sin(a) * d - x, dz = Math.cos(a) * d - z, l = Math.hypot(dx, dz) || 1, go = Math.min(l, 0.007); x += dx / l * go; z += dz / l * go; tp(C.x + x, B.floor + 0.05, C.z + z); return t > 7 && till(); });
 }
 // one of its attacks begun as it would begin it in a fight: the jelly where that attack suits
-export function startTangle(name, B = tangleFight()) {
+// (`straight`: its neck not bent far round first; from one that is, a strike can fall short of a jelly that stays)
+export function startTangle(name, B = tangleFight(), straight = false) {
   // (at its tail: wherever round it the jelly would have it lash out)
   const across = name === 'sweep', tail = across || name === 'fell', p = B.model.points, at = { x: 0, z: 0 };
   const free = () => { if (B.wound) return false; const a = B.tailWay(94); for (const o of [0, 0.7, -0.7, 1.2, -1.2]) { at.x = p[282] + Math.sin(a + o) * 0.7; at.z = p[284] + Math.cos(a + o) * 0.7; if (Math.hypot(at.x - B.C.x, at.z - B.C.z) < 1.55 && B.tailFree(at, across)) return true; } return false; };
-  const d = name === 'strike' ? 0.45 : 0.6, ahead = { x: 0, z: 0 }, room = () => { if (B.wound) return false; ahead.x = p[0] + Math.sin(B.look) * d; ahead.z = p[2] + Math.cos(B.look) * d; return Math.hypot(ahead.x - B.C.x, ahead.z - B.C.z) < 1.35 && (!/strike|slam|charge/.test(name) || B.roomFor(name, ahead)); };   // (not out past the wall)
+  const d = name === 'strike' ? 0.45 : 0.6, ahead = { x: 0, z: 0 }, room = () => { if (B.wound) return false; ahead.x = p[0] + Math.sin(B.look) * d; ahead.z = p[2] + Math.cos(B.look) * d; return Math.hypot(ahead.x - B.C.x, ahead.z - B.C.z) < 1.35 && (!/strike|slam|charge/.test(name) || B.roomFor(name, ahead)) && (!straight || Math.cos(B.look - B.neckYaw()) > 0.7); };   // (not out past the wall)
   uncoil(B, tail ? free : room);
   if (tail) { tp(at.x, B.floor + 0.05, at.z); holdJelly(); } else tangleHold(B, d);
   if (name === 'burrow') B.shedDone = true;

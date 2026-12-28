@@ -696,11 +696,11 @@ wildNight('stillclaw', 3, 'shore', 'the Stillclaw keeps up to 7 pieces of salt s
   return { stand, thrown: marks.size, fits: stand === (bad ? 7 : 6) && marks.size === (bad ? 7 : 5) };
 });
 
-wildNight('farbell', 4, 'coast', 'the Farbell grabs with 4 arms in a row in place of 3, 5 in place of 4 once the others stand up, each with an arm of its own, and lets 10 lights fall in place of 8.', (def, bad) => {
+wildNight('farbell', 4, 'coast', 'the Farbell grabs with 5 arms in a row in place of 4, 6 in place of 5 once the others stand up, each with an arm of its own, and lets 11 lights fall in place of 9.', (def, bad) => {
   const arms = (part) => { const B = startBell('grasp', { part }), on = new Set(); let lent = 0; step(60 * 10, () => { for (const q of B.strikes) if (q.what === 'grasp') on.add(q); const own = B.strikes.map((q) => q.arm).filter(Boolean); lent += own.length - new Set(own).size; return B.state !== 'grasp'; }); return lent ? -1 : on.size; };
   const first = arms(1), second = arms(2), C = startBell('drowned'); let falls = 0; const drop = C.fall.bind(C); stub(C, 'fall', (...a) => { falls++; return drop(...a); });
   step(60 * 14, () => C.state !== 'drowned');
-  return { first, second, falls, fits: first === (bad ? 4 : 3) && second === (bad ? 5 : 4) && falls === (bad ? 10 : 8) };
+  return { first, second, falls, fits: first === (bad ? 5 : 4) && second === (bad ? 6 : 5) && falls === (bad ? 11 : 9) };
 });
 
 story('words/bad-night', {

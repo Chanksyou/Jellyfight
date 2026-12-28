@@ -418,7 +418,7 @@ export class Tanglecrown {
     const gx = P.x + sin(a) * S.near, gz = P.z + cos(a) * S.near;
     // some of it still in a hole or round the taproot: off round the Hollow till it is all out (most of what it does needs its whole length)
     const pull = !this.whole() || this.wound; if (this.st < dt * 1.5) { this.side = this.sideOf(this.C); if (pull) sfx.tangleSlither(2); }
-    if (pull) this.orbit(dt, this.C, 1.15, this.side, 1.9 * smooth(0, 0.4, this.st), 0.03);
+    if (pull) this.orbit(dt, this.C, 1.15, this.side, S.race * smooth(0, 0.4, this.st), 0.03);
     else this.slither(dt, gx, gz, far ? S.dash : S.speed * (this.angry ? 1.4 : 1), far ? 0.10 : 0.06, far ? 1.0 : 0.85, far ? 2.4 : 1.8, 0.04);
     this.poise(dt, far ? 0.16 : 0.27 + 0.03 * sin(this.t * 0.8), far ? 0.88 : 0.8, 5);
     if (far && this.st < dt * 1.5) sfx.tangleSlither(1.2);
