@@ -96,7 +96,7 @@ export class Hollow {
     for (let i = 0; i < 15; i++) {   // (the old ones, standing a little back)
       const a0 = (i + (R() - 0.5) * 0.5) / 15 * TAU, lean = (R() - 0.5) * 0.35, r = 0.075 + R() * 0.06, pts = [];
       for (let k = 0; k <= 8; k++) { const u = k / 8, close = max(0, (u - 0.65) / 0.35); pts.push(ring(a0 + lean * u + 0.04 * sin(u * 6 + i * 1.7), -0.06 + u * TALL, RAD + 0.20 + 0.05 * sin(u * 7 + i) - close * close * 0.75 + (k ? 0 : 0.03))); }
-      walls.push(root(pts, r * 1.25, r * 0.5, 10, R() < 0.35 ? 1 : 0, 0.2)); old.push((y) => a0 + lean * (y / TALL) + 0.04 * sin(y / TALL * 6 + i * 1.7));   // (where it stands at y m)
+      walls.push(root(pts, r * 1.25, r * 0.5, 10, R() < 0.35 ? 1 : 0, 0.2)); old.push((y, u = (y + 0.06) / TALL) => a0 + lean * u + 0.04 * sin(u * 6 + i * 1.7));   // (where it stands at y m)
       for (let q = 0; q < 2; q++) {   // one or two wound about it
         const turn = (q ? 1 : -1) * (3 + R() * 2), ph = R() * TAU, wind = pts.map((p, k) => { const u = k / 8, w = ph + turn * u, a = Math.atan2(p.x - C.x, p.z - C.z), o = r * 1.25; return V(p.x + (cos(a) * cos(w) + sin(a) * sin(w)) * o, p.y, p.z + (-sin(a) * cos(w) + cos(a) * sin(w)) * o); });
         walls.push(root(wind, 0.026 + R() * 0.018, 0.012, 6, R() < 0.3 ? 1 : 0));
@@ -111,7 +111,7 @@ export class Hollow {
     for (let i = 0; i < 20; i++) {
       const a0 = R() * TAU, y0 = 0.25 + R() * 1.6, span = 0.4 + R() * 0.6, s = R() < 0.5 ? 1 : -1, pts = [];
       const from = Math.floor(a0 / TAU * 15), to = from + max(1, Math.round(span / TAU * 15)), at = (k, y) => old[k % 15](y) + (k > 14 ? TAU : 0), A = at(from, y0), Z = at(to, y0 + s * 0.4) - A;   // (from one of the old ones to another, its ends grown into them)
-      for (let k = 0; k <= 6; k++) { const u = k / 6; pts.push(ring(A + Z * u + 0.03 * sin(u * 9 + i), y0 + s * u * 0.4 - 0.10 * sin(u * PI), RAD + 0.22 - 0.18 * sin(u * PI))); }
+      for (let k = 0; k <= 6; k++) { const u = k / 6; const y = y0 + s * u * 0.4 - 0.10 * sin(u * PI), close = max(0, ((y + 0.06) / TALL - 0.65) / 0.35); pts.push(ring(A + Z * u + 0.03 * sin(u * 9 + i), y, RAD + 0.22 - 0.18 * sin(u * PI) - close * close * 0.75)); }
       walls.push(root(pts, 0.018 + R() * 0.012, 0.010, 5, R() < 0.2 ? 1 : 0));
     }
     for (let i = 0; i < 46; i++) {   // hanging from the dark, feeling for the ground
@@ -335,7 +335,7 @@ void main() {
   col *= hollowLight(vAt, n) * low;
   // the glow behind it runs round its edge
   float rim = pow(1.0 - max(0.0, dot(normalize(vN), v)), 3.0); vec2 out_ = normalize(vAt.xz - uC.xz + 1e-4); col += uDeep * rim * 0.50 * max(0.0, dot(-v.xz, out_)) * low * (kind < 1.5 ? 1.0 : 0.3);
-  float vein = smoothstep(0.045, 0.0, abs(texture2D(uNoise, vec2(vSkin.x * vOwn.z * 0.16 + 0.03 * (W.high - 0.5), vOwn.y * 0.26) + 0.3).r - 0.5)), crack = W.split;
+  float vein = smoothstep(0.045, 0.0, abs(texture2D(uNoise, vec2(vSkin.x + 0.06 * (W.high - 0.5), vOwn.y * 0.26 + vOwn.w)).r - 0.5)), crack = W.split;
   if (kind > 0.5 && kind < 1.5) col += uSapGlow * vein * (0.25 + 0.75 * crack) * 0.55 * (0.55 + 0.45 * sin(uT * 2.0 - vOwn.y * 3.0)) * uWall;     // a wall root with its sap in it
   if (kind > 1.5 && kind < 2.5) { float up = 0.55 + 0.45 * sin(uT * 1.05 - vOwn.y * 3.0); col += uRootGlow * ((vein * 0.85 + crack * 0.16) * up + 0.02 + rim * 0.12); }     // the Elderbell's taproot, its light rising in its veins
   if (kind > 3.5) col += uSapGlow * vein * (0.35 + 0.65 * crack) * 0.8;   // one that grabs the jelly

@@ -73,7 +73,7 @@ export class ElderRoot {
         #include <logdepthbuf_fragment>
         vec3 eye = cameraPosition - vAt, j = uJ + vec3(0.0, 0.07, 0.0) - vAt; float far = length(eye), s = vWay.x, around = vWay.z * ${(1 / TAU).toFixed(5)}, d2 = dot(j, j);
         vec3 n0 = normalize(vN); vec4 w = texture2D(uWeave, onMap(vAt.xz));
-        Wood W = woodAt(vAt, n0, vec4(s, around, vOwn.y > 0.012 ? 2.0 : 1.0, vOwn.x), vOwn.y * 1.6, 1.0, far, uElderDark, uElderSkin, uElderDark, uElderSkin, uCrust); vec3 n = W.n, col = W.col * (0.7 + 0.7 * W.high);
+        Wood W = woodAt(vAt, n0, vec4(s, around, 2.0, vOwn.x), vOwn.y * 1.6, 1.0, far, uElderDark, uElderSkin, uElderDark, uElderSkin, uCrust); vec3 n = W.n, col = W.col * (0.7 + 0.7 * W.high);
         col *= mix(uUnder, uSky, n.y * 0.5 + 0.5) * uNight + uMoon * canopy(vAt.xz) * max(0.0, dot(n, uMoonDir)) + uJellyColor * uJellyLight * 1.2 / (d2 + uJellySoft.x) * max(0.0, dot(j * inversesqrt(d2 + 1e-6), n));
         // the light is inside it, and shows down in its cracks along a few veins
         float rim = 1.0 - max(0.0, dot(n0, eye / far));

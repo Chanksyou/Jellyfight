@@ -1299,7 +1299,7 @@
   --mire-moss-a: #37382c;        --mire-moss-b: #96937a;        /* ash-grey moss, dark to light */
   --mire-soil-a: #17110e;        --mire-soil-b: #5a4634;        /* peat */
   --mire-bark-a: #2b2621;        --mire-bark-b: #9a907e;        /* drowned wood, bleached */
-  --mire-rim-sap: 0.5;           --mire-rim-lichen: #a3a596;    --mire-rim-grain: 0.5;   /* the light down in the cracks of the roots that hold the bank (0 none); the lichen on every root; how short the plates of their bark are (1 as in the jungle) */
+  --mire-rim-sap: 0.5;           --mire-rim-lichen: #a3a596;    --mire-rim-grain: 0.5;   /* the light down in the cracks of the bank's roots and the dead trees (0 none); the lichen on every root; how short the plates of their bark are (1 as in the jungle) */
   --mire-litter-a: #46331f;      --mire-litter-b: #b48a4c;      --mire-litter-cup: #a08468;
   --mire-river-shoal: #4a9288;   --mire-river-deep: #0a2428;    --mire-river-foam: #cddcd0;
   --mire-water-tea: #5a3a1c;     --mire-water-black: #070d0d;   /* the water: brown over the shallows, black under them */

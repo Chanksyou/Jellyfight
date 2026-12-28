@@ -1,6 +1,6 @@
 // The bark every root of the new world wears, whichever land it is in: great plates and the splits between them, fibres on those close up, lichen in crusts,
 // moss in cushions on what faces up, and sap welling in a few long veins. It says what the wood is like at a point; its own shader lights it, in its own land's
-// colours: the roots at the edge of the jungle and of the bog and the bog's dead trees (jungle-rim.js), the Elderbell's (jungle-elder.js, elder-root.js) the Underbell's (mire-underbell.js) and the Tanglecrown's (jungle-hollow.js).
+// colours: the roots at the edge of the jungle and of the bog and the bog's dead trees (jungle-rim.js), the Elderbell's (jungle-elder.js, elder-root.js), the Underbell's (mire-underbell.js) and the Tanglecrown's (jungle-hollow.js).
 // The pixel shader needs SHARED (jungle-shader.js) before it, and `uDetail` (closeUp()) among its uniforms.
 const TAU = Math.PI * 2;
 

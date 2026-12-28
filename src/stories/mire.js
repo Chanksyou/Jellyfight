@@ -4,9 +4,8 @@ import { PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
 import { CORRUPT_LOOKS } from '../enemies.js';
 import { LOOK } from '../look.js';
-import { cut, lost } from '../jungle-land.js';
+import { PLAY, cut, lost } from '../jungle-land.js';
 import { SWELL, makeMire } from '../mire-land.js';
-import { PLAY } from '../jungle-land.js';
 import { readExperiments } from '../experiments.js';
 
 const mire = () => G().APT.jungle, r3 = (v) => +v.toFixed(3);

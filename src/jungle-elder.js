@@ -135,7 +135,7 @@ export class Elder {
         #include <logdepthbuf_fragment>
         if (vWay.x < 0.7 && clearOf(vAt) < 0.5 && vAt.y > uJ.y + 0.05) discard;   // (only where it hangs in the air)
         vec3 n0 = normalize(vN), eye = cameraPosition - vAt; float s = vWay.x, sick = sickAt(s, vWay.y), p = pulseAt(s), far = length(eye);
-        Wood W = woodAt(vAt, n0, vec4(s, vWay.z * ${(1 / TAU).toFixed(5)}, vOwn.y > 0.012 ? 2.0 : 1.0, vOwn.x), vOwn.y, 1.0, far, uRootA, uRootB, uMossA, uMossB, uCrust);
+        Wood W = woodAt(vAt, n0, vec4(s, vWay.z * ${(1 / TAU).toFixed(5)}, 2.0, vOwn.x), vOwn.y, 1.0, far, uRootA, uRootB, uMossA, uMossB, uCrust);
         vec3 n = W.n, col = W.col * (0.7 + 0.7 * W.high);
         col = mix(col, col * vec3(0.4, 0.24, 0.22), sick);
         vec3 j = uJ + vec3(0.0, 0.07, 0.0) - vAt; float d2 = dot(j, j);
