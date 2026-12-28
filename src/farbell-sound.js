@@ -189,7 +189,7 @@ export const FARBELL = {
     wash(c, out, n, t + 0.03, [1500 * j, 800, 380], 1.1, 0.5, 0.9 * k, 0.12);
   } },
   // the Toll's Warning: the water draws up off the sand, and takes the sound with it: thinner, higher, less, and then nothing for the last moment
-  'farbell-toll-up': { level: 0.21, reach: 60, gap: 0.6, long: 1.2, takes: 2, play(c, out, t, n, s, take) { const k = secs(s, 0.6, 1.2) / 1.1; wash(c, out, n, t, [480, 1200, 2300], 1.4, k, 1.8, 0.16); wash(c, out, n, t, [300, 900, 1700], 1, 0.8 * k, 1, 0.14); sing(c, out, t, [349, 698, 740], 0.95 * k, 0.22, 0.18, 'triangle'); sing(c, out, t + 0.1 * k, [932 + 50 * take, 1397, 1480], 0.98 * k, 0.11, 0.4); } },
+  'farbell-toll-up': { level: 0.21, reach: 60, gap: 0.6, long: 1.2, takes: 2, play(c, out, t, n, s, take) { const k = secs(s, 0.6, 1.2) / 1.1; wash(c, out, n, t, [2300, 3200, 5200], 1.4, k, 1.8, 0.4); wash(c, out, n, t, [1700, 2600, 4200], 1, 0.8 * k, 1, 0.4); sing(c, out, t, [1397, 1480, 2794], 0.95 * k, 0.22, 0.4, 'triangle'); sing(c, out, t + 0.1 * k, [2217 + 50 * take, 2794, 2960], 0.98 * k, 0.11, 0.4); } },
   // and the Toll: the ground first, then the bell, the size of a sea, and the water coming down round it
   'farbell-toll': { level: 0.37, reach: 60, gap: 0.8, long: 4.8, takes: 2, room: [1.8, 1.7], play(c, out, t, n, hard, take) {
     const deep = both(c, out, 2.6, 0.9); sing(c, deep, t, [42, 58, 48], 1.3, 0.28, 0.12); const at = t + 0.09; const rung = torn(c, out, 2, 0.55); sing(c, rung, at, [DEEP * 2, DEEP * 1.98], 3.4, 0.42, 0.03); sing(c, rung, at, [DEEP * 4, DEEP * 3.98], 2.6, 0.22, 0.03); hiss(c, out, n, at, 1300, 400, 0.7, 0.2, 0.9, 0.004); bell(c, out, at, DEEP * 2 * [1, 0.944][take], 5.6, 0.42); tone(c, out, at, 560, 300, 0.12, 0.4, 'triangle');

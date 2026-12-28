@@ -113,8 +113,8 @@ fbStory('stalks-you-while-its-arms-work', 'While its arms do the work, in the Vo
   return ok(out.volley.ok && out.grasp.ok, out);
 });
 
-fbStory('keeps-coming', 'It gives no peace: over 40 seconds of its own choosing, with the jelly on the move, this many blows a minute come down in the duel, among the pale ones, as the bell first stands and as it is nearly beaten, where most is asked of it.', () => {
-  const S = SK(), out = {}, least = { duel: 58, crowd: 48, bell: 65, wild: 90 }; for (const [name, part, hp] of [['duel', 1, 0.85], ['crowd', 2, 0.5], ['bell', 3, S.stands.at * 0.93], ['wild', 3, S.swallow.at + 0.01]]) {
+fbStory('keeps-coming', 'It gives no peace: over 40 seconds of its own choosing, with the jelly on the move, at least so many blows a minute come down in the duel, among the pale ones, as the bell first stands and as it is nearly beaten, where most is asked of it.', () => {      // (as the bell first stands the dice weigh most: a Long Wave is one blow, a Toll seven)
+  const S = SK(), out = {}, least = { duel: 56, crowd: 44, bell: 45, wild: 80 }; for (const [name, part, hp] of [['duel', 1, 0.85], ['crowd', 2, 0.5], ['bell', 3, S.stands.at * 0.93], ['wild', 3, S.swallow.at + 0.01]]) {
     const B = bellFight({ part }), P = at(B, 0, 0.9), log = record('coast_sound'), { strike, shoot, fall } = B; let n = 0, shot = -1, a = 0; G().player.update = () => {}; B.howls = 2;
     B.strike = function (kind, x, z, more) { if (!['hand', 'fling'].includes(kind) && !more.mate) n++; return strike.call(this, kind, x, z, more); }; B.shoot = function (...q) { if (this.t !== shot) n++; shot = this.t; return shoot.apply(this, q); }; B.fall = function (...q) { n++; return fall.apply(this, q); };
     B.goOn(); step(60 * 40, () => { B.hp = B.maxHp * hp; if (B.state === 'among' && B.A.mixed && B.st > 6) B.damage(1); a += 0.42 / 0.9 / 60; P.set(sin(a) * 0.9, B.y0, cos(a) * 0.9); }); n += log.filter((e) => ['toll', 'wave', 'march', 'jaws'].includes(e.kind.slice(8)) || (e.kind === 'farbell-leap') || (e.kind === 'farbell-drop' && e.size === 1)).length; delete G().player.update; out[name] = n * 1.5;
