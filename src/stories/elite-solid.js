@@ -37,15 +37,15 @@ for (const at of ['jungle', 'mire', 'shore', 'coast']) {
     const out = {}; let fine = true; for (const e of [...G().run.elites.list]) { for (let q = 0; q < 4 && !e.dead; q++) { put(e, q * PI / 2, 0.4); step(120, () => { e.cool = 1e9; e.damage(1e6); return e.dead; }); } step(2); noChests(); step(60 * 9); const r = out[e.kind] = rush(e); r.healed = G().run.elites.decor.includes(e); fine &&= r.healed && r.long < 15 && (!r.through || UNDER.includes(e.kind)); }
     return ok(fine, { out });
   } });
-  story(`${at}/a-beaten-elites-treasure-can-be-reached`, { about: 'What a beaten Elite leaves lies beside its body, not in it: swim at it and you have it within four seconds, while the Elite is still coming round. The second one of a Goodie Bag too.', [at]: true, setup() { fresh({ bubbles: false, lash: false }); }, play() {
+  story(`${at}/a-beaten-elites-treasure-can-be-reached`, { about: 'What a beaten Elite leaves lies beside its body, not in it, and not right at your feet, where it would open at once: swim at it and you have it within four seconds, while the Elite is still coming round. The second one of a Goodie Bag too.', [at]: true, setup() { fresh({ bubbles: false, lash: false }); }, play() {
     const out = {}, { run, player } = G(), P = player.position; let fine = true;
     for (const e of [...run.elites.list]) {
       for (const [side, bag] of [[0, 0], [2, 0], [4, 0], [6, 0], [1, 1]]) {
         fresh({ bubbles: false, lash: false }); const o = run.elites.list.find((q) => q.kind === e.kind); run.mods.eliteBonus = bag ? { every: 1 } : null;
         for (let q = 0; q < 8 && !o.dead; q++) { put(o, (side + q) * PI / 4, 0.4); step(90, () => { o.cool = 1e9; return o.awake; }); step(6); if (player.grounded) o.damage(1e6); }      // (not from the edge of its ground, sliding off)
         step(1); const T = run.roomTreasures.filter((t) => t.active), t = T[bag] || T[0]; if (!t) { fine = false; out[e.kind] = 'none'; continue; }
-        const at = t.pos; let near = 9, held = 0;      // (held up by a stone in the way: round it, as you would)
-        const n = step(600, () => { const d = hypot(P.x - at.x, P.z - at.z); held = d < near - 0.001 ? 0 : held + 1; near = min(near, d); G().tpc.yaw = atan2(P.x - at.x, P.z - at.z); G().input.keys = new Set(held > 20 ? ['KeyW', held % 120 < 70 ? 'KeyD' : 'KeyA'] : ['KeyW']); return !t.active || t.opening !== null; }); G().input.keys = new Set(); (out[e.kind] ||= []).push(n); fine &&= n < 240 && T.length === 1 + bag;
+        const at = t.pos, close = hypot(T[0].pos.x - P.x, T[0].pos.z - P.z) < 0.1; let near = 9, held = 0;      // (held up by a stone in the way: round it, as you would)
+        const n = step(600, () => { const d = hypot(P.x - at.x, P.z - at.z); held = d < near - 0.001 ? 0 : held + 1; near = min(near, d); G().tpc.yaw = atan2(P.x - at.x, P.z - at.z); G().input.keys = new Set(held > 20 ? ['KeyW', held % 120 < 70 ? 'KeyD' : 'KeyA'] : ['KeyW']); return !t.active || t.opening !== null; }); G().input.keys = new Set(); (out[e.kind] ||= []).push(n); fine &&= !close && n < 240 && T.length === 1 + bag;
       }
     }
     return ok(fine, { out });
