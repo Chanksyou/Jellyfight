@@ -1,0 +1,3 @@
+Short: The Farbell has a Health bar for each phase, and a new last phase.
+
+gives the Farbell four Health bars, one for each part of its fight: when one is empty the next part begins with a full one. The pale ones' part and the great bell's are harder and keep the song's time. The last part is fought inside it, at the floor: its heart hangs in the middle, each hit throws you back to the wall and it closes up till you are there, and the eleventh hit ends it, while rings, great arms, hands and drops come down on the beat, more of them with every hit. The swim up to its heart, and the walk up to it at 0 Health, are gone.
