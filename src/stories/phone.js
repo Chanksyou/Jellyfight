@@ -589,8 +589,8 @@ phone('a-place-of-the-new-world-is-a-photograph-with-your-jelly-in-it', {
       out.red = r > g * 1.3;
       const btn = box.querySelector('.place-card'), drifts = () => getComputedStyle(btn.querySelector('.pc-drift')).animationName;
       out.moves = drifts() === 'pc-in'; btn.click(); out.ring = !!btn.querySelector('.pc-tap'); out.before = !btn.classList.contains('dive');
-      card.ready(() => {}); out.dives = btn.classList.contains('dive');
-      localStorage.setItem(CALM, 'on'); arrive('coast'); out.still = getComputedStyle(box.querySelector('.pc-drift')).animationName === 'none';
+      card.ready(() => card.close()); out.dives = btn.classList.contains('dive'); out.name = btn.querySelector('.pc-name').getAttribute('aria-label') === 'The Morrowstrand';
+      localStorage.setItem(CALM, 'on'); arrive('coast'); out.still = getComputedStyle(box.querySelector('.pc-drift')).animationName === 'none'; box.querySelector('.place-card').click(); out.quiet = !box.querySelector('.pc-tap');
     } finally { for (const [k, v] of [[LOOK, was], [CALM, calm]]) if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); }
     return ok(Object.values(out).every(Boolean), out);
   }),

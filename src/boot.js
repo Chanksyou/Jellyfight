@@ -103,7 +103,7 @@ function hideLoading() {
   const el = document.getElementById('loading');
   bar.style.transition = ''; bar.style.transform = 'scaleX(1)';
   el.classList.add('gone');
-  setTimeout(() => { el.hidden = true; }, el.classList.contains('place') ? 1000 : 450);   // after its .4 s fade (index.html), or .9 s (place-card.js)
+  setTimeout(() => { el.hidden = true; el.querySelector('.place-card')?.remove(); }, el.classList.contains('place') ? 1000 : 450);   // after its .4 s fade (index.html), or .9 s (place-card.js, whose pictures are let go of)
 }
 const shown = () => new Promise((r) => { requestAnimationFrame(() => setTimeout(r)); setTimeout(r, 100); });   // (a hidden tab draws no frames)
 window.JF_LOAD = {

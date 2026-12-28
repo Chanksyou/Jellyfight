@@ -27,7 +27,7 @@ export const placeCard = {
     box.classList.add('place'); box.classList.toggle('still', still); box.dataset.place = id;
     box.querySelector('.place-card')?.remove();
     box.insertAdjacentHTML('afterbegin', `<button type="button" class="place-card"><span class="pc-scene" aria-hidden="true">${land(id)}<i class="pc-dark"></i></span>
-      <span class="pc-words"><span class="pc-game">Again, Little Light</span><span class="pc-name">${letters(place)}</span><span class="pc-hint"></span></span></button>`);
+      <span class="pc-words"><span class="pc-game">Again, Little Light</span><span class="pc-name" role="img" aria-label="${place}">${letters(place)}</span><span class="pc-hint"></span></span></button>`);
     const card = box.firstElementChild;
     hint = card.querySelector('.pc-hint'); jelly(card);
     card.addEventListener('click', tap);   // (Enter and Space click a button too)
@@ -45,7 +45,6 @@ export const placeCard = {
   begin() {
     if (!tapped || !go || document.body.classList.contains('upright')) return;
     const start = go; go = null;
-    box.querySelector('.place-card').classList.add('dive');   // (a phone's act starts under it at once; a desktop's once the mouse is the game's)
     start();
   },
   close() {
@@ -69,6 +68,7 @@ function tap(e) {
 }
 // a ring of light where it was touched (Enter and Space: over the jelly)
 function ripple({ detail, clientX, clientY }) {
+  if (box.classList.contains('still')) return;
   const at = document.createElement('i'), r = box.getBoundingClientRect(); at.className = 'pc-tap'; at.onanimationend = () => at.remove();
   at.style.left = detail ? `${clientX - r.left}px` : '50%'; at.style.top = detail ? `${clientY - r.top}px` : '60%';
   box.querySelector('.pc-scene').append(at);
@@ -213,7 +213,7 @@ ${COLOURS}
 /* Reduce effects: it only fades */
 #loading.still :is(.pc-drift, .pc-mist, .pc-swims, .pc-body canvas) { animation: none; }
 #loading.still .pc-fly { animation: pc-breathe 5s ease-in-out infinite; }
-#loading.still :is(.pc-ring, .pc-gust, .pc-fall, .pc-bird, .pc-glint, .pc-tap, .pc-wake) { display: none; }
+#loading.still :is(.pc-ring, .pc-gust, .pc-fall, .pc-bird, .pc-glint, .pc-wake) { display: none; }
 #loading.still .pc-word > span { animation-name: pc-dim; }
 #loading.still .place-card.dive :is(.pc-layer, .pc-me) { transform: none; }
 `;
