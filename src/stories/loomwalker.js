@@ -169,7 +169,7 @@ lwStory('frenzied-it-strikes-again-and-again', "Under 65% Health it frenzies: it
 
 lwStory('beaten-it-heals-and-mends', "Beaten, it isn't broken: it sinks down as its colours come back, rises, and from then on walks its threads one by one, the light running back into each behind it, harmless. Its root is well again.", () => {
   const { APT, run } = G(), J = APT.jungle, e = startLoom(null), log = record('damage_taken'), i = J.stage.elites.findIndex((s) => s.kind === 'loomwalker'), sick = J.elder.heal[i];
-  e.damage(1e6); step(60); const lying = e.brain.move; step(60 * 40);
+  e.damage(1e6); step(60); const lying = e.brain.move; noChests(); step(60 * 40);   // (it may nudge you along as it walks, and onto its chest, which stops the game)
   const B = e.brain, mended = B.model.threads.slice(0, 5).filter((t) => t.well > 0.8).length, c = B.model.chest;
   return ok(lying === 'heal' && B.sick === 0 && mended >= 1 && Number.isFinite(c.x + c.y + c.z) && J.elder.heal[i] !== sick && !hits(log).length && !run.elites.alive.includes(e), say({ lying, move: B.move, sick: B.sick, mended, wells: B.model.threads.map((t) => t.well), heal: [sick, J.elder.heal[i]] }));
 });
