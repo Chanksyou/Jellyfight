@@ -1,11 +1,12 @@
 import { juice } from '../juice.js';
+import { LOOK } from '../look.js';
 import { sfx } from '../sfx.js';
-import { G, near, ok, phone, record, setupFight, step, story, stub } from './kit.js';
+import { fresh, G, near, ok, phone, record, setupFight, step, story, stub } from './kit.js';
 
 const setup = () => { setupFight({ bubbles: false, lash: false }); step(120); };
 
 story('pickups/xp-gold-palette', {
-  about: 'Both XP sizes and their collection flash use gold; Health crumbs keep their peach color.',
+  about: 'In the apartment both XP sizes and their collection flash use gold; Health crumbs keep their peach color.',
   setup,
   play() {
     const { xpDrops, run, fx } = G(), flashes = [];
@@ -118,5 +119,37 @@ story('pickups/xp-is-a-spinning-crystal', {
     step(30);
     const turned = small.m.rotation.y !== turn0;
     return ok(kinds.join() === 'LatheGeometry,LatheGeometry,ExtrudeGeometry' && width > 0.014 && height > width && turned, { kinds, width, height, turned });
+  },
+});
+
+// in the new world XP is the corruption's colour, and no two lands' are alike
+for (const land of ['jungle', 'mire', 'shore', 'coast']) story(`${land}/xp-is-the-corruptions-colour`, {
+  about: 'XP here, small and big, its glow and its collection flash are the colour of this land\'s corruption; ripe XP keeps its own amber.',
+  [land]: true,
+  setup() { fresh({ bubbles: false, lash: false, elites: false }); },
+  play() {
+    const { xpDrops } = G(), want = LOOK.color(`${land}-corrupt`, '').slice(1);
+    xpDrops.clear(); xpDrops.drop(near(0.3, 0, 0), 1, 6); step(1);
+    const c = xpDrops.shine.points.geometry.attributes.color, glow = xpDrops.bigMat.emissive.clone().setRGB(c.getX(0), c.getY(0), c.getZ(0)).getHexString();
+    const is = [...xpDrops.list.flatMap((d) => [d.m.material.color, d.m.material.emissive]).map((x) => x.getHexString()), glow], ripe = xpDrops.ripeMat.emissive.getHexString();
+    return ok(want && is.length === 5 && is.every((x) => x === want) && ripe !== want, { want, is, ripe });
+  },
+});
+
+story('pickups/xp-glints', {
+  about: 'Every waiting XP crystal carries a glow and a glint, all in one draw: the glints flare in turn, never all at once, and with Reduce effects they hold steady. Nothing is drawn once the XP is gone.',
+  setup,
+  play() {
+    const { xpDrops } = G(), { points } = xpDrops.shine, how = points.geometry.attributes.how;
+    const watch = (calm) => {
+      stub(juice, 'calm', calm);
+      xpDrops.clear(); for (let i = 0; i < 12; i++) xpDrops.drop(near(0.5, 0, 0), 1);
+      const seen = [];
+      step(120, () => { seen.push(xpDrops.list.map((_, i) => how.getY(i))); });
+      return { count: points.geometry.drawRange.count, most: Math.max(...seen.flat()), least: Math.min(...seen.flat()), allAtOnce: seen.some((s) => s.every((v) => v > 0.9)) };
+    };
+    const full = watch(false), calm = watch(true), shown = points.visible;
+    xpDrops.clear();
+    return ok(full.count === 12 && full.most > 0.95 && full.least < 0.5 && !full.allAtOnce && calm.most === calm.least && calm.least > 0 && shown && !points.visible, { full, calm, shown, after: points.visible });
   },
 });

@@ -580,6 +580,7 @@ The bosses only go *doomed* on their own (`dying` in `src/vacuum.js` / `src/clog
 | `src/native-kit.js` | Parts both of those share: wings, feelers, legs on their gait. |
 | `src/traversal.js` | Vent launch pads, climbing, and per-stage apartment setup (doors, see-through curtain, walls). Objects are looked up by name, e.g. `Shower curtain`. |
 | `src/pickups.js` | XP drops and the treasure's golden chest. |
+| `src/xp-shine.js` | The glow, cut-glass faces and glint on XP. |
 | `tools/usdcraft-import.py`, `tools/prop-import.mjs`, `tools/props-src/` | Extracts a USDCraft OpenUSD asset (`.usdc`/`.usda`) with its physics and surface metadata (`usdcraft-import.py`) and turns downloaded or extracted models into a prop source (cut to a triangle budget, smooth normals, baked shading, colours or one small texture); `content/props.kdl` names it with `file=` and `node tools/props.mjs` bakes it into `assets/props.glb`. |
 | `src/first-run.js` | A player's first run: who's new (saved in the browser) and the first-run rules the run asks about (a first run is Normal; the Health hint on the first hit; the minimap comes with the first Treasure). |
 | `src/ui.js`, `src/hud.js`, `src/fx.js` | Menus, HUD and minimap, damage numbers and poofs. |
