@@ -3,13 +3,13 @@
 // grove. The great roots come over its lip out of the thicket, wander down along it, fork, cross and go into the ground, with hair
 // roots hanging off them; one lies along its foot, so the line is plain; where the river comes in and goes out they hang close as bars.
 // A thread of the Weave runs in them: touch the wall and a light runs off both ways, down in the cracks of their bark (jungle.js).
-// Drawing: a mesh for each half of a side. Near the jelly every ring of a root is drawn, further off one in three, and no hair roots (`near`).
+// Drawing: a mesh a side. Near the jelly every ring of a root is drawn, further off one in three, and no hair roots (`near`).
 import * as THREE from 'three';
 import { LOOK } from './look.js';
 import { HALF, PLAY, smooth } from './jungle-land.js';
 import { SHARED, closeUp, lit } from './jungle-shader.js';
 
-const TAU = Math.PI * 2, STEP = 0.045, SPAN = 0.45, HALVES = 9;   // m between a great root's rings; a stretch drawn finely or not (m), and how many of them to a half of a side
+const TAU = Math.PI * 2, STEP = 0.045, SPANS = 18;   // m between a great root's rings; how many stretches a side has, each drawn finely or not
 export const WALL = 0.5;                 // how tall it stands over the ground at its foot (m)
 
 // The roots, a list for each side: points { x, y, z, r } from where it starts to where it ends, how many sides it has, and a number of its own
@@ -67,8 +67,8 @@ export function rimRoots(land, random, noise) {
       }
     }
     // and where the river runs through, close together, to its bed
-    for (let l = -PLAY + 0.1; l < PLAY - 0.05; l += R(0.05, 0.075)) {
-      if (land.shore(...put(l, -0.02)) >= 0.04) continue;
+    for (let l = -PLAY + 0.1; l < PLAY - 0.05; l += R(0.05, 0.075)) {   // (and thinning out up its banks)
+      if (land.shore(...put(l, -0.02)) >= 0.04 + 0.2 * random()) continue;
       const lean = R(-0.04, 0.04), y0 = foot(l + lean) - 0.02, y1 = base(l) + WALL + 0.05, r = R(0.011, 0.024), turn = R(0, 6);
       add(Array.from({ length: 13 }, (_, i) => { const u = i / 12, [x, z] = put(l + lean * u * u + 0.016 * Math.sin(u * 7 + turn), 0.01 - r + 0.012 * Math.sin(u * 5 + turn * 2)); return { x, z, y: y1 + (y0 - y1) * u, r: r * (1.15 - 0.45 * u + 0.2 * Math.sin(u * 13 + turn) + 0.9 * smooth(0.8, 1, u)) }; }), 6);
     }
@@ -149,16 +149,16 @@ export class Rim {
   constructor(root, uniforms, land, random, noise) {
     const c = (n, d) => ({ value: lit(n, d) });
     const skin = new THREE.ShaderMaterial({ name: 'the wall\'s roots', vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: { ...uniforms, uDetail: { value: closeUp() }, uSap: { value: LOOK.num('jungle-rim-sap', 1) }, uBarkA: c('jungle-bark-a', '#2b211c'), uBarkB: c('jungle-bark-b', '#8a7058'), uMossA: c('jungle-moss-a', '#2b3a2c'), uMossB: c('jungle-moss-b', '#667654') } });
-    this.meshes = rimRoots(land, random, noise).flatMap((side) => this.build(side, land)).map(({ g, spans }) => {
+    this.meshes = rimRoots(land, random, noise).map((side) => this.build(side, land)).map(({ g, spans }) => {
       const m = new THREE.Mesh(g, skin); m.name = skin.name; m.userData.structural = false; m.userData.noCollide = m.userData.noCameraFade = true; m.userData.spans = spans; root.add(m);
       return m;
     });
     this.near({ x: 0, z: 0 }, 1);
   }
 
-  // a side's roots, as two meshes: corners, and for each stretch of the wall its triangles drawn finely and not
+  // a side's roots, as one mesh: corners, and for each stretch of the wall its triangles drawn finely and not
   build(side, land) {
-    const halves = [0, 1].map(() => ({ at: [], nor: [], skin: [], deep: [], spans: Array.from({ length: HALVES }, () => ({ fine: [], far: [], x: 0, z: 0 })) }));
+    const places = [], nor = [], skin = [], deep = [], spans = Array.from({ length: SPANS }, () => ({ fine: [], far: [], x: 0, z: 0 }));
     const [sx, sz] = side[0].side, along = (p) => (sx ? p.z : p.x), out = new THREE.Vector3(sx, 0, sz), T = new THREE.Vector3(), N = new THREE.Vector3(), B = new THREE.Vector3(), q = new THREE.Vector3();
     // every root's points by where they lie along the wall, to find what lies over what
     const bin = (v) => Math.round((v + HALF) / 0.08), bins = Array.from({ length: bin(HALF) + 2 }, () => []);
@@ -175,7 +175,7 @@ export class Rim {
           grid.push([P[i].x + F.x * c + B.x * d, P[i].y + F.y * c + B.y * d, P[i].z + F.z * c + B.z * d]);
         }
       }
-      const half = along(P[n >> 1]) > 0 ? 1 : 0, H = halves[half], from = H.at.length / 3, facing = [];
+      const from = places.length / 3, facing = [];
       for (let i = 0; i < n; i++) for (let j = 0; j <= sides; j++) {
         const J = j % sides, g = (a, b) => grid[Math.max(0, Math.min(n - 1, a)) * sides + (b + sides) % sides], at = g(i, J), a = g(i - 1, J), b = g(i + 1, J), l = g(i, J - 1), r = g(i, J + 1);
         T.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); q.set(r[0] - l[0], r[1] - l[1], r[2] - l[2]); q.cross(T).normalize();
@@ -185,7 +185,7 @@ export class Rim {
         const here = bin(sx ? at[2] : at[0]); let shut = 0;
         if (sides > 3) for (let e = here - 1; e <= here + 1; e++) for (const p of bins[e] || []) if (p.k !== k) { const x = p.x - at[0], y = p.y - at[1], z = p.z - at[2], d = Math.hypot(x, y, z); if (d < p.r + 0.05 && (x * q.x + y * q.y + z * q.z) > 0) shut = Math.max(shut, 1 - Math.max(0, d - p.r) / 0.05); }
         open *= 1 - 0.7 * shut;
-        H.at.push(...at); H.nor.push(q.x, q.y, q.z); H.skin.push(S[i], j / sides, repeats, own); H.deep.push(open, P[i].r);
+        places.push(...at); nor.push(q.x, q.y, q.z); skin.push(S[i], j / sides, repeats, own); deep.push(open, P[i].r);
       }
       const quad = (list, i, j, e, f) => {   // (what faces the rock is never seen)
         const a = i * ring + j, b = i * ring + j + f, c = (i + e) * ring + j, d = c + f;
@@ -193,19 +193,17 @@ export class Rim {
         list.push(from + a, from + b, from + c, from + c, from + b, from + d);
       };
       for (let i = 0; i < n - 1; i++) {
-        const span = H.spans[Math.max(0, Math.min(HALVES - 1, Math.floor((along(P[i]) + HALF - half * HALF) / HALF * HALVES)))];
+        const span = spans[Math.max(0, Math.min(SPANS - 1, Math.floor((along(P[i]) / HALF + 1) / 2 * SPANS)))];
         for (let j = 0; j < sides; j++) quad(span.fine, i, j, 1, 1);
         if (sides > 3 && i % 3 === 0) for (let j = 0; j < sides; j += 2) quad(span.far, i, j, Math.min(3, n - 1 - i), 2);
       }
     });
-    return halves.map(({ at, nor, skin, deep, spans }, half) => {
-      const g = new THREE.BufferGeometry(), f = (a, n) => new THREE.Float32BufferAttribute(a, n);
-      g.setAttribute('position', f(at, 3)); g.setAttribute('normal', f(nor, 3)); g.setAttribute('aSkin', f(skin, 4)); g.setAttribute('aDeep', f(deep, 2));
-      g.setIndex(new THREE.BufferAttribute(new Uint16Array(spans.reduce((s, p) => s + Math.max(p.fine.length, p.far.length), 0)), 1).setUsage(THREE.DynamicDrawUsage));
-      spans.forEach((p, i) => { const l = (i + 0.5) / HALVES * HALF - (half ? 0 : HALF); p.x = sx ? sx * PLAY : l; p.z = sz ? sz * PLAY : l; p.fine = Uint16Array.from(p.fine); p.far = Uint16Array.from(p.far); });
-      g.computeBoundingSphere();
-      return { g, spans };
-    });
+    const g = new THREE.BufferGeometry(), f = (a, n) => new THREE.Float32BufferAttribute(a, n);
+    g.setAttribute('position', f(places, 3)); g.setAttribute('normal', f(nor, 3)); g.setAttribute('aSkin', f(skin, 4)); g.setAttribute('aDeep', f(deep, 2));
+    g.setIndex(new THREE.BufferAttribute(new Uint16Array(spans.reduce((s, p) => s + Math.max(p.fine.length, p.far.length), 0)), 1).setUsage(THREE.DynamicDrawUsage));
+    spans.forEach((p, i) => { const l = ((i + 0.5) / SPANS * 2 - 1) * HALF; p.x = sx ? sx * PLAY : l; p.z = sz ? sz * PLAY : l; p.fine = Uint16Array.from(p.fine); p.far = Uint16Array.from(p.far); });
+    g.computeBoundingSphere();
+    return { g, spans };
   }
 
   // draws finely what lies within `reach` of the jelly (P); its triangles are put together again only when that changes
