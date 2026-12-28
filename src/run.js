@@ -1723,7 +1723,7 @@ export class Run {
     return amount;
   }
 
-  // how many times its number a hit does here (`kind`: what lands it). The act's `power`; its bugs' and its Boss's own where it has one (`bugPower`: the new world's acts; `bossPower`: its last two)
+  // how many times its number a hit does here (`kind`: what lands it). The act's `power`; its bugs' and its Boss's own where it has one (`bugPower`: the new world's acts; `bossPower`: 1 there, so a Boss's `dmg` in bosses.kdl is the Health it takes)
   hitPower(kind) { return (TYPES[kind] && this.stage.bugPower) || (kind === 'boss' && this.stage.bossPower) || this.stage.power || 1; }
 
   tally(map, key, n) { if (n > 1e-9) map[key] = (map[key] || 0) + n; }

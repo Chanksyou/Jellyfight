@@ -1,7 +1,7 @@
 // Salt that has grown on something living, in the Stillclaw's fight (stillclaw.js) and nowhere else:
 //   on its swarm   each bug climbs in with a shell of it. The first hit breaks the shell and does nothing else (enemies.js `guards`)
 //   on the jelly   it grows while the jelly stands still between the claws (the Offer): up from the feet, whole after `whole` s. It slows the jelly, and the next hit of the
-//                  Stillclaw's does `more`, and breaks it. A jump or a dash shakes it off
+//                  Stillclaw's does `more` (up to `most`), and breaks it. A jump or a dash shakes it off
 // One draw for all of it: the slabs its walls are made of (stillclaw-salt.js), small.
 import * as THREE from 'three';
 import { bus, PLAYER } from './events.js';
@@ -38,8 +38,8 @@ export class Crust {
     if (!this.t) return; const { fx, dust } = this.fight.salt ? { fx: this.fight.fx, dust: this.fight.salt.dust } : {}, P = this.fight.P; _p.set(P.x, P.y + 0.055, P.z);
     fx.burst(_p, dust, this.whole ? 14 : 4, 0.004, hit ? 0.6 : 0.35, P.y); if (this.whole) { sfx.stillCrustOff(); if (hit) juice.feel('impact'); } this.t = 0; this.whole = this.creaked = false;
   }
-  // a hit of the Stillclaw's lands on the jelly: how many times as hard, and that is the end of the salt
-  worse() { if (!this.whole) return 1; this.off(true); return 1 + this.S.more; }
+  // a hit of the Stillclaw's lands on the jelly: what it does with the salt on it, never over `most`, and that is the end of the salt
+  worse(dmg) { if (!this.whole) return dmg; this.off(true); return max(dmg, min(this.S.most, dmg * (1 + this.S.more))); }
   update(dt, P) {
     const m = this.mesh; let n = 0; const face = this.fight.player.facing || 0, s = sin(face), c = cos(face);
     for (let i = this.bugs.length - 1; i >= 0; i--) {

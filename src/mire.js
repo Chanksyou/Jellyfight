@@ -266,7 +266,7 @@ class Mire {
     } };
     fill(random, 16, 0.9); fill(rng(99), 40, 0.6);   // (more between them, on dice of their own: a Treasure must find a few near you in any corner, stages.js WILD_REACH)
     return {
-      id, duration, clock, music, track, treasures, toughness, power, bugPower: STAGE2.power, bugs, xpMult, eliteHp,   // as long as the apartment's act 2, and paced as it is
+      id, duration, clock, music, track, treasures, toughness, power, bugPower: STAGE2.power, bossPower: 1, bugs, xpMult, eliteHp,   // as long as the apartment's act 2, and paced as it is
       signs: ['Mist thick', 'Mist stirring', 'Mist thinning', 'Mist lifting', 'Mist in shreds', 'Mist gone up'],   // how far the night has gone, in place of the hour (run.js)
       name: 'The Acidic Bog', subtitle: 'A test world', rooms: ['Mire'], parts: [],
       test: true,                          // not the apartment's: only a real run through the new world is saved and scored here, a visit is a dev run (run.js wildRun)

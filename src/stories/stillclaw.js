@@ -84,11 +84,12 @@ scStory('walks-over-you', 'Walk Over puts its feet down one at a time where the 
   return ok(feet.size === SK().over.steps && stumps === SK().over.steps / 2 && !hits(log).length && soft > 1.2, { feet: feet.size, stumps, under: hits(log).length, soft });
 });
 
-scStory('the-offer', 'The Offer marks the whole floor but a circle between its claws. In the circle the floor does nothing and its face takes more from a hit; a jelly that stands still there grows salt, is slowed, and the claws hurt it more; a jump shakes the salt off, and one that leaves before they shut is not hurt at all.', () => {
+scStory('the-offer', 'The Offer marks the whole floor but a circle between its claws. In the circle the floor does nothing and its face takes more from a hit; a jelly that stands still there grows salt, is slowed, and the claws hurt it more, but no salted hit does over the most one may; a jump shakes the salt off, and one that leaves before they shut is not hurt at all.', () => {
   const S = SK(), { player } = G(), P = player.position, go = (each) => { const B = startStill('offer'), log = record('damage_taken'), o = { soft: 1, slow: 0 }; tp(0, B.y0 + 0.01, 0); holdJelly(); through(B, 60 * 9, () => { o.soft = max(o.soft, B.soft); o.slow = max(o.slow, B.crust.whole ? G().run.slowK : 0); each?.(B, o); }); o.hits = hits(log).map((h) => r3(h.amount)); return o; };
   const stays = go(), out = go((B) => { if (B.st > S.offer.windup + 0.6) P.z = 0.5; }), shaken = go((B, o) => { if (B.crust.whole && !o.up) { o.up = 1; player.grounded = false; player.velocity.y = 1; } else if (o.up === 1) { o.up = 2; o.left = B.crust.t; player.grounded = true; player.velocity.y = 0; } });
   const B = startStill('offer', { d: 0.6 }), log = record('damage_taken'); tp(0.7, B.y0 + 0.01, 0.5); holdJelly(); through(B); const outside = hits(log).length;
-  return ok(stays.hits.length === 1 && stays.hits[0] === S.offer.shutDmg * (1 + S.crust.more) && stays.soft > 1.4 && stays.slow >= S.crust.slower && !out.hits.length && shaken.left === 0 && shaken.hits.length === 1 && outside === 1, { stays, out, shaken, outside });
+  const C = startStill('offer'), top = record('damage_taken'); step(1); C.crust.whole = true; C.crust.t = S.crust.whole; C.struck(S.leap.dmg, P.clone(), 0, 'leap'); const most = hits(top)[0]?.amount;
+  return ok(stays.hits.length === 1 && stays.hits[0] === S.offer.shutDmg * (1 + S.crust.more) && stays.soft > 1.4 && stays.slow >= S.crust.slower && !out.hits.length && shaken.left === 0 && shaken.hits.length === 1 && outside === 1 && most === S.crust.most && S.leap.dmg * (1 + S.crust.more) > most, { stays, out, shaken, outside, most });
 });
 
 scStory('throws-everything-once', 'At a tenth of its Health, once, it tears up five pieces and throws them one after another, then lies spent. No one blow can end it before that.', () => {

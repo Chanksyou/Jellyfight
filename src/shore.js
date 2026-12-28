@@ -253,7 +253,7 @@ class Shore {
     } };
     fill(random, 16, 0.9); fill(rng(99), 40, 0.6);   // (more between them, on dice of their own: a Treasure must find a few near you in any corner, stages.js WILD_REACH)
     return {
-      id, duration, clock, music, track, treasures, toughness, power, bugPower: STAGE3.power, bossPower: STAGE3.power, bugs, xpMult, eliteHp,   // as long as the apartment's act 3, and paced as it is
+      id, duration, clock, music, track, treasures, toughness, power, bugPower: STAGE3.power, bossPower: 1, bugs, xpMult, eliteHp,   // as long as the apartment's act 3, and paced as it is
       signs: ['Stars bright', 'Stars turning', 'Stars fading', 'Few stars left', 'Last stars', 'First light'],   // how far the night has gone, in place of the hour (run.js)
       name: 'The Salt Flats', subtitle: 'A test world', rooms: ['Shore'], parts: [],
       tick: (run, dt) => { if (run.t < this.ran) this.sleep(); this.ran = run.t; this.uniforms.uPales.value = PALES * run.night; this.rise.tick(run); for (const p of this.parts) p.tick?.(run, dt); },   // (a new night: it is all asleep again)
