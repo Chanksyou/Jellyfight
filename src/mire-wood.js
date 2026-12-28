@@ -1,14 +1,15 @@
-// The Sourmere's dead wood: the drowned roots that hold its bank (bankRoots), and its snags, trees the water took long ago, still standing.
+// The Sourmere's dead wood: its snags, trees the water took long ago, still standing. (The drowned roots that hold its bank: jungle-rim.js.)
 // They mark the edge of the bog, and a few stand out in its pools.
 //
 // No two are alike. There are four builds (WAYS), each with its own range of height, thickness, lean and twist: a tall spire, a fork whose stems wind
 // round each other, one bowed right over the water, and a broad hollow stump. All have roots like stilts, and most a few crooked arms, drawn with the
-// ground's bark and hung with beardlichen (mire-plants.js, which grows on them where `beards` says). Their picture in the black water is their
+// roots' bark (jungle-wood.js) and hung with beardlichen (mire-plants.js, which grows on them where `beards` says). Their picture in the black water is their
 // own shape again, upside down, put where the water is.
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { PLAY, smooth } from './jungle-land.js';
-import { SHARED, landMaterial } from './jungle-shader.js';
+import { PLAY } from './jungle-land.js';
+import { SHARED } from './jungle-shader.js';
+import { rootSkin } from './jungle-rim.js';
 import { ASIDE, MIRE, SOAK } from './mire-water.js';
 import { SKY } from './mire-horizon.js';
 
@@ -64,9 +65,9 @@ const CLEAR_HER = clear('1.0 - aside(vAt)');   // (in her fight, what stands bef
 export class Snags {
   // likenesses: other tall things the water should show ([{ x, y, z, size }]: Gulpers)
   constructor(root, uniforms, snags, likenesses, solids, random) {
-    const quarters = [[], [], [], []], all = [], material = landMaterial(uniforms, { ...SOAK, head: SOAK.head + ASIDE, last: CLEAR_HER + SOAK.last }); this.beards = [];
+    const quarters = [[], [], [], []], all = [], material = rootSkin(uniforms, 'snags', { ...SOAK, head: SOAK.head + ASIDE, last: CLEAR_HER + SOAK.last }); this.beards = [];
     for (const s of snags) {
-      const parts = this.tree(s, random);
+      const parts = this.tree(s, random); parts.forEach((g, i) => worn(g, s.x * 7 + i * 1.7));
       quarters[(s.x > 0) + 2 * (s.z > 0)].push(...parts); all.push(...parts.filter((g) => g.big));   // (the water shows no twigs)
       const m = new THREE.Mesh(new THREE.CylinderGeometry(s.thick * 0.75, s.thick * 1.25, s.way === 'bowed' ? 0.2 : 0.6, 9), solids[0].material); m.name = 'a snag'; m.position.set(s.x, s.y + (s.way === 'bowed' ? 0.09 : 0.29), s.z); m.userData.noCollide = m.userData.noCameraFade = true; root.add(m); solids.push(m);
     }
@@ -168,34 +169,18 @@ export class Snags {
   }
 }
 
-// What holds the bank at the bog's edge together, a list of tubes for each side: long drowned roots lying in it one over another, the thickest
-// along its foot so the line where the way ends is plain, and short ones feeling their way down out of it into the water
-export function bankRoots(land, random, noise) {
-  return [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([sx, sz]) => {
-    const put = (l, o) => (sx ? [sx * (PLAY + o), l] : [l, sz * (PLAY + o)]), key = sx * 7 + sz * 13, reach = PLAY + 0.2, lay = (l, o) => { const [x, z] = put(Math.max(-reach, Math.min(reach, l)), o); return land.at(x, z); }, out = [];
-    for (let q = 0; q < 5; q++) {
-      const own = random() * 40, r = [0.05, 0.036, 0.027, 0.034, 0.02][q], o = [-0.005, 0.05, 0.08, 0.14, 0.1][q], roam = [0.012, 0.06, 0.09, 0.07, 0.12][q];
-      out.push(Array.from({ length: 31 }, (_, i) => {
-        const l = -reach + 2 * reach * i / 30, off = o + roam * noise(l / 0.62 + own, key) * 1.6, R = r * (1 + 0.9 * noise(l / 0.7 + own, key + 9)), [x, z] = put(l, off);
-        // (it lies in the bank, and goes under it and comes up again)
-        let y = -9; for (let d = -0.16; d <= 0.17; d += 0.04) y = Math.max(y, lay(l + d, off) - Math.abs(d) * 0.5);
-        return { x, z, y: Math.max(y, 0) + R * 0.15 - (q ? 0.055 * smooth(0.05, 0.4, noise(l / 0.45 + own, key + 5)) : 0), r: R };
-      }));
-    }
-    for (let l = -PLAY + 0.15; l < PLAY - 0.1; l += 0.16 + random() * 0.6) {
-      const lean = (random() < 0.5 ? -1 : 1) * (0.1 + 0.45 * random()), long = 0.1 + 0.24 * random() ** 2, r = 0.007 + 0.014 * random() ** 2;
-      out.push(Array.from({ length: 6 }, (_, i) => { const u = i / 5, a = l + lean * u * u + 0.03 * Math.sin(u * 6 + l * 9), o = 0.14 - (0.14 + long) * u, [x, z] = put(a, o); return { x, z, y: lay(a, o) + r * (0.9 - 1.5 * u * u) + 0.02 * Math.sin(u * 3.1), r: r * (1.25 - u) }; }));
-    }
-    return out;
-  });
-}
-
 // a tube along points { x, y, z, r }, as the land's shader wants it (jungle.js has its own)
 export function tube(path, nu = 22, nv = 7, is = 1) {
   const curve = new THREE.CatmullRomCurve3(path.map((p) => new THREE.Vector3(p.x, p.y, p.z))), g = new THREE.TubeGeometry(curve, nu, 1, nv), P = g.attributes.position, last = path.length - 1;
   for (let i = 0; i <= nu; i++) { const c = curve.getPointAt(i / nu), s = i / nu * last, q = path[Math.min(last - 1, Math.floor(s))], n = path[Math.min(last, Math.floor(s) + 1)], r = q.r + (n.r - q.r) * (s % 1); for (let j = 0; j <= nv; j++) { const k = i * (nv + 1) + j; P.setXYZ(k, c.x + (P.getX(k) - c.x) * r, c.y + (P.getY(k) - c.y) * r, c.z + (P.getZ(k) - c.z) * r); } }
   // (`rough`: the same with fewer sides, for the water)
   return Object.assign(bark(g, is, curve.getLength(), 0.12 * Math.max(1, Math.round(TAU * Math.max(...path.map((p) => p.r)) / 0.12))), { rough: () => tube(path, Math.ceil(nu * 0.6), Math.max(3, Math.ceil(nv / 2)), is) });
+}
+// what the roots' skin asks of it (jungle-rim.js VERTEX): where on the bark each corner is, `own` a number for this piece; it all lies open to the light
+function worn(g, own) {
+  const B = g.attributes.aBark, n = B.count, skin = new Float32Array(n * 4), deep = new Float32Array(n * 2);
+  for (let i = 0; i < n; i++) { skin.set([B.getY(i), B.getZ(i) / 0.12, 1, own], i * 4); deep.set([1, g.big ? 0.02 : 0.006], i * 2); }
+  g.setAttribute('aSkin', new THREE.BufferAttribute(skin, 4)); g.setAttribute('aDeep', new THREE.BufferAttribute(deep, 2));
 }
 // is: 0 stone, 1 bark · long, round: how far its uvs run along it and round it (m)
 export function bark(g, is, long = 0, round = 0) {

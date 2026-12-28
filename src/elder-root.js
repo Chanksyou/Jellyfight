@@ -10,7 +10,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LOOK } from './look.js';
 import { BEAT, FAST, tube } from './jungle-elder.js';
 import { HALF, rng, smooth } from './jungle-land.js';
-import { SHARED, lit } from './jungle-shader.js';
+import { SHARED, closeUp, lit } from './jungle-shader.js';
+import { WOOD } from './jungle-wood.js';
 
 const TAU = Math.PI * 2, START = 0.28;   // (START: how much of it is lit before any Elite is beaten)
 const LONG_AGO = 99;
@@ -64,19 +65,19 @@ export class ElderRoot {
     }
     const R = new ElderRoot(uniforms, long, bright, from);
     const m = R.mesh = new THREE.Mesh(mergeGeometries(P), new THREE.ShaderMaterial({
-      name: 'the Elderbell\'s root', uniforms: Object.assign(uniforms, { uElderSkin: { value: lit('elder-root-skin', '#5e5347') }, uElderLight: { value: lit('elder-root', '#8fe6d6') } }),
+      name: 'the Elderbell\'s root', uniforms: { ...Object.assign(uniforms, { uElderLight: { value: lit('elder-root', '#8fe6d6') } }), uDetail: { value: closeUp() }, uElderDark: { value: lit('elder-root-dark', '#2b211c') }, uElderSkin: { value: lit('elder-root-skin', '#8f8370') }, uCrust: { value: lit('jungle-rim-lichen', '#7c897c') } },
       vertexShader: `#include <common>\n#include <logdepthbuf_pars_vertex>\n${SHARED}attribute vec3 aWay; attribute vec2 aOwn; varying vec3 vAt, vN, vWay; varying vec2 vOwn; uniform float uHer;
         void main() { vAt = position; if (uHer > 0.0) vAt.y -= 0.2 * smoothstep(1.44 * uHer + 0.12, 1.44 * uHer - 0.06, length(position.xz)); vN = normal; vWay = aWay; vOwn = aOwn; vec4 mvPosition = viewMatrix * vec4(vAt, 1.0); gl_Position = projectionMatrix * mvPosition;\n#include <logdepthbuf_vertex>\n}`,
-      fragmentShader: `#include <common>\n#include <logdepthbuf_pars_fragment>\n${SHARED}${sky}${ROOT}varying vec3 vAt, vN, vWay; varying vec2 vOwn; uniform vec3 uElderSkin, uElderLight;
+      fragmentShader: `#include <common>\n#include <logdepthbuf_pars_fragment>\n${SHARED}${WOOD}${sky}${ROOT}varying vec3 vAt, vN, vWay; varying vec2 vOwn; uniform vec3 uElderDark, uElderSkin, uElderLight, uCrust;
         void main() {
         #include <logdepthbuf_fragment>
         vec3 eye = cameraPosition - vAt, j = uJ + vec3(0.0, 0.07, 0.0) - vAt; float far = length(eye), s = vWay.x, around = vWay.z * ${(1 / TAU).toFixed(5)}, d2 = dot(j, j);
-        float worn = texture2D(uNoise, vec2(s * 1.9 + around * 0.3, vOwn.x)).g; vec3 fibre = texture2D(uNoise, vec2(around * 2.0, s * 0.8 + vOwn.x)).rgb, n = normalize(vN); vec4 w = texture2D(uWeave, onMap(vAt.xz));
-        vec3 col = uElderSkin * (0.6 + 1.6 * fibre.g * fibre.b + 0.25 * n.y) * (0.35 + 1.3 * worn);
+        vec3 n0 = normalize(vN); vec4 w = texture2D(uWeave, onMap(vAt.xz));
+        Wood W = woodAt(vAt, n0, vec4(s, around, 2.0, vOwn.x), vOwn.y * 1.6, 1.0, far, uElderDark, uElderSkin, uElderDark, uElderSkin, uCrust); vec3 n = W.n, col = W.col * (0.7 + 0.7 * W.high);
         col *= mix(uUnder, uSky, n.y * 0.5 + 0.5) * uNight + uMoon * canopy(vAt.xz) * max(0.0, dot(n, uMoonDir)) + uJellyColor * uJellyLight * 1.2 / (d2 + uJellySoft.x) * max(0.0, dot(j * inversesqrt(d2 + 1e-6), n));
-        // the light is inside it, and shows where its bark parts along a few veins
-        float vein = smoothstep(0.2, 0.0, abs(texture2D(uNoise, vec2(around, s * 0.6 + vOwn.x)).r - 0.5)), rim = 1.0 - max(0.0, dot(n, eye / far));
-        col += uElderLight * uEmit * elderAt(s) * smoothstep(0.1, 0.55, worn) * (0.05 + 0.95 * vein * vein * vein + 0.12 * rim * rim) * (1.0 - 0.85 * smoothstep(0.05, 0.4, w.b));
+        // the light is inside it, and shows down in its cracks along a few veins
+        float rim = 1.0 - max(0.0, dot(n0, eye / far));
+        col += uElderLight * uEmit * elderAt(s) * (1.5 * W.sap + 0.03 + 0.08 * rim * rim) * (1.0 - 0.85 * smoothstep(0.05, 0.4, w.b));
         col = mix(col, mistLit(vec3(0.0)), mistAt(vAt, 0.0, texture2D(uGlowMap, onMap(vAt.xz)).a) * 0.8);
         gl_FragColor = vec4(mix(col, hazeOf(-eye), hazeAt(far)), 1.0);
         #include <tonemapping_fragment>
