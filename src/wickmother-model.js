@@ -163,7 +163,7 @@ export class WickmotherModel {
     this.glowSick = new THREE.Color(LOOK.color('wickmother-flame', '#ff7a14')); this.glowWell = new THREE.Color(LOOK.color('wickmother-flame-well', '#63cdb9')); this.glow = this.glowSick.clone();
     this.holder = new THREE.Group(); this.holder.name = 'wickmother';
     this.build();
-    this.flames = new Flames(this.holder, world.uniforms, 72); this.flames.mesh.name = 'wickmother flames';
+    this.flames = new Flames(this.holder, world.uniforms, 160); this.flames.mesh.name = 'wickmother flames';
     this.uCold = this.flames.mesh.material.uniforms.uCold.value; this.uTip = this.flames.mesh.material.uniforms.uTip.value;
     this.chest = V(); this.headAt = V(); this.mouth = V(); this.snout = V(); this.tailTip = V(); this.backAt = V(); this.lick = V();   // where those are in the world (lick: where her tongue goes)
     this.hip = { x: 0, z: 0, yaw: 0 };                                  // her hips, from her spot (her hind feet stand by them)

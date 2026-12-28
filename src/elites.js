@@ -151,7 +151,7 @@
 //   wrackhound  the Wrackhound on the Paleshore's high ground with a mirror on it (wrackhound.js), a brain the same way: its
 //               reflection runs each lane before it does, and every third run it slips: the opening.
 //   gloamwing   the Gloamwing on the wider of the Sourmere's other two (gloamwing.js), a brain the same way: it circles you, then
-//               dives; it claps if you're close in front. A dive that misses leaves it on the ground: the opening.
+//               dives; close in front, it flies its star and you keep to its shade. A dive that misses leaves it on the ground: the opening.
 //   wickmother  the Wickmother on the last of the Sourmere's high grounds (wickmother.js), a brain the same way: it picks by
 //               where you are, and every third is its vigil.
 //   saltwright  the Saltwright on the Paleshore's high ground of dry plates (saltwright.js), a brain the same way: it jabs close, lifts
@@ -209,7 +209,7 @@ export const ATTACKS = {
   veilcrane: ['steps', 'reach', 'turn', 'leap'], lampback: ['slam', 'lob', 'tail', 'roll'], loomwalker: ['spear', 'snap', 'pluck', 'drop'],
   shellwarden: ['reach', 'shell', 'cloak'],
   broodkeeper: ['sip', 'whistle', 'drift', 'swing', 'curl', 'lash'],
-  barrowback: ['snap', 'heave', 'spit', 'lure'], wrackhound: ['forerun', 'bites', 'shake'], gloamwing: ['circle', 'dive', 'clap'], wickmother: ['wick', 'breath', 'toss', 'vigil'],
+  barrowback: ['snap', 'heave', 'spit', 'lure'], wrackhound: ['forerun', 'bites', 'shake'], gloamwing: ['circle', 'dive', 'shade'], wickmother: ['wick', 'breath', 'squares', 'vigil'],
   saltwright: ['jabs', 'lift', 'twice'],
   // the Morrowstrand's
   nightmantle: ['furrow', 'fold', 'breach', 'undertow', 'nightfall', 'lash', 'daybreak'],
