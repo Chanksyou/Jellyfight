@@ -4,7 +4,7 @@ import { CONTENT } from '../content.js';
 import { juice } from '../juice.js';
 import { LOOK } from '../look.js';
 import { Vector3 } from 'three';
-import { EVERY_ATTACK, G, checkAttack, holdJelly, ok, record, startStill, step, stillFight, stillHold, story, tp } from './kit.js';
+import { EVERY_ATTACK, G, checkAttack, holdJelly, ok, record, startStill, step, stillFight, stillHold, story, stub, tp } from './kit.js';
 
 const SK = () => CONTENT.bosses.stillclaw.skills, r3 = (v) => +v.toFixed(3), { sin, cos, hypot, abs, max, min, atan2, PI } = Math;
 const hits = (log, what) => log.filter((d) => d.targetId === PLAYER && d.source === 'boss' && (!what || d.from === 'stillclaw-' + what));
@@ -34,7 +34,7 @@ scStory('hits-where-it-marks', 'Wherever the jelly stands, what comes down on it
   for (const [name, places] of Object.entries({ set: [0.6, 1.2], set3: [0.7, 1.1], flick: [0.6, 1.1], sidle: [0.5, 1.25], sidle3: [0.9], growl: [0.6, 1.0], gate: [0.6, 1.1], over: [0.1, 0.6, 1.0], leap: [0.5, 1.1], offer: [0.1, 0.6, 1.1], throwing: [0.7, 1.2] })) {
     const last = name.at(-1) === '3', what = last ? name.slice(0, -1) : name, r = out[name] = { hits: 0, unmarked: 0, spared: 0, early: 0 };
     for (const d of places) for (const a of [0.3, -1.4]) {
-      const B = startStill(what, { d: 0.6, a, ...(last && { part: 3 }) }), log = record('damage_taken'), wave = () => B.waves.all.some((w) => abs(hypot(P.x - w.x, P.z - w.z) - w.r) < R + 0.08); B.at.x = B.at.z = 0; const P = stillHold(B, d, a).position; if (name === 'growl') wall(B, P.x + 0.05, P.z + 0.16); let was = [], due = 0, struck = -9, waved = false; const R = G().player.cfg.radius;
+      const B = startStill(what, { d: 0.6, a, ...(last && { part: 3, extra: 2 }) }), log = record('damage_taken'), wave = () => B.waves.all.some((w) => abs(hypot(P.x - w.x, P.z - w.z) - w.r) < R + 0.08); B.at.x = B.at.z = 0; const P = stillHold(B, d, a).position; if (name === 'growl') wall(B, P.x + 0.05, P.z + 0.16); let was = [], due = 0, struck = -9, waved = false; const R = G().player.cfg.radius;
       step(60 * 12, () => {
         const { x, z } = P, n = hits(log).length, now = B.warn.map((w) => ({ w, k: w.floor.material.progress, on: marked(w, x, z, R + 0.03), deep: marked(w, x, z, -0.02) }));
         if (n) { r.hits += n; if (waved || wave()) { struck = B.t; } else if (!was.some((q) => q.on)) r.unmarked++; else if (what !== 'sidle' && what !== 'flick' && max(...was.filter((q) => q.on).map((q) => q.k)) < 0.78) r.early++; struck = B.t; due = 0; }
@@ -68,10 +68,10 @@ scStory('flick-shoots-a-wall', 'Flick turns a standing piece to point at the jel
   return ok(quick && went > 0.4 && edge < 1.36 && turned < 0.25 && q.on && !behind, { went: r3(went), edge: r3(edge), turned: r3(turned), stands: q.on, behind: !!behind });
 });
 
-scStory('trips-on-its-own-walls', 'Sidle runs across the pan and through every wall on its way. If it broke one it lies on its back for over 2 s and takes more from a hit; with nothing to break it is only out of breath. It runs over the bugs of its own swarm, too.', () => {
+scStory('trips-on-its-own-walls', 'Sidle runs across the pan and through every wall on its way. If it broke one it lies on its back for a second and a half and more, and takes more from a hit; with nothing to break it is only out of breath. It runs over the bugs of its own swarm, too.', () => {
   const run = (walls) => { const B = startStill('sidle', { d: 0.8 }), { enemies } = G(), P = G().player.position; let open = 0, tipped = 0, soft = 1, far = 0; const a = atan2(P.x - B.at.x, P.z - B.at.z); if (walls) wall(B, B.at.x + sin(a) * 0.45, B.at.z + cos(a) * 0.45); const e = enemies.spawn('roach', P.clone().set(B.at.x + sin(a) * 0.6, B.y0 + 0.01, B.at.z + cos(a) * 0.6)); e.stunT = 9;
     through(B, 60 * 9, () => { far = max(far, hypot(B.at.x, B.at.z)); if (B.open) { open += 1 / 60; soft = max(soft, B.soft); } tipped = max(tipped, B.model.want.tipped || 0); }); return { open: r3(open), tipped: r3(tipped), soft, far: r3(far), left: B.salt.standing.length, bug: e.dead }; };
-  const broke = run(true), none = run(false); return ok(broke.open > 2 && broke.tipped > 0.9 && broke.soft > 1.2 && !broke.left && broke.bug && none.open < 1.1 && !none.tipped && none.far < 0.95 && none.far > 0.6, { broke, none });
+  const broke = run(true), none = run(false); return ok(broke.open > 1.7 && broke.tipped > 0.9 && broke.soft > 1.2 && !broke.left && broke.bug && none.open < 1.1 && !none.tipped && none.far < 0.95 && none.far > 0.6, { broke, none });
 });
 
 scStory('growl-bursts-them-all', 'Growl marks every standing piece, cracks it, and bursts it: none is left standing.', () => {
@@ -110,10 +110,11 @@ scStory('a-worm-out-of-its-swarm-comes-warm', 'A mantis of its swarm dies and th
   batcher.sync(); GAME.compile(); const more = programs().filter((p) => !built.has(p)).length; return ok(worm && out < 300 && !more, { worm: !!worm, out, more });
 });
 
-scStory('never-the-same-twice', 'It never does the same thing twice running, uses all it has in each part, never bursts the salt the Offer has just shut round the jelly, and runs sooner when the floor is full of walls.', () => {
-  const B = stillFight(), P = G().player.position, seen = [new Set(), new Set(), new Set()]; let twice = 0, unfair = 0, full = 0; B.at.x = B.at.z = 0; stillHold(B, 0.9);
-  for (const part of [1, 2, 3]) { B.part = part; for (let i = 0; i < 480; i++) { B.salt.clear(); for (let k = 0; k < i % 6; k++) wall(B, B.at.x + sin(k * 1.1 + 1) * 0.6, B.at.z + cos(k * 1.1 + 1) * 0.6); const last = B.lately[0], w = B.pick(P); seen[part - 1].add(w); if (w === last) twice++; if (w === 'growl' && last === 'offer') unfair++; if (i % 6 === 5 && last !== 'sidle' && w === 'sidle') full++; } }
-  const n = seen.map((s) => [...s].sort().join(' ')); return ok(!twice && !unfair && seen[0].size === 4 && seen[1].size === 7 && seen[2].size === 8 && full > 75, { n, twice, unfair, full });
+scStory('never-the-same-twice', 'It never does the same thing twice running, uses all it has in each part, never bursts the salt the Offer has just shut round the jelly, and is likelier to run when the floor is full of walls: over twice as likely as when it is bare.', () => {
+  const B = stillFight(), P = G().player.position, seen = [new Set(), new Set(), new Set()]; const run = { bare: [], full: [] }; let twice = 0, unfair = 0; B.at.x = B.at.z = 0; stillHold(B, 0.9);
+  for (const part of [1, 2, 3]) { B.part = part; for (let i = 0; i < 480; i++) { B.salt.clear(); for (let k = 0; k < i % 6; k++) wall(B, B.at.x + sin(k * 1.1 + 1) * 0.6, B.at.z + cos(k * 1.1 + 1) * 0.6); const last = B.lately[0], C = B.chances(P); if (last !== 'sidle' && i % 6 % 5 === 0) run[i % 6 ? 'full' : 'bare'].push(C.sidle / Object.values(C).reduce((a, v) => a + v, 0)); const w = B.pick(P); seen[part - 1].add(w); if (w === last) twice++; if (w === 'growl' && last === 'offer') unfair++; } }
+  // (its chances themselves, not how the dice fell)
+  const n = seen.map((s) => [...s].sort().join(' ')), [bare, full] = [run.bare, run.full].map((l) => l.reduce((a, v) => a + v, 0) / l.length); return ok(!twice && !unfair && seen[0].size === 4 && seen[1].size === 7 && seen[2].size === 8 && full > 2 * bare, { n, twice, unfair, bare: r3(bare), full: r3(full) });
 });
 
 scStory('never-pins-the-jelly', 'A jelly caught between its body and a wall is let go: the wall gives way within half a second.', () => {
@@ -132,18 +133,18 @@ const walks = (B, dt, until, most = 14) => {
   out.hits = hits(log).map((h) => h.from.slice(10)); return out;
 };
 scStory('can-be-walked-out-of', 'A jelly that stands in the middle of every mark till it stops following, and then only walks, gets out of each blow of each attack, in every part of the fight, at 24, 30 and 60 frames a second (of a Bad Night\'s seven thrown pieces, one may catch it). A wave it hops.', () => {
-  const out = {}, bad = [];
-  for (const [name, part, night = ''] of [['set', 1], ['set', 2], ['set', 3], ['sidle', 1], ['sidle', 3], ['growl', 2], ['gate', 2], ['leap', 2], ['leap', 3], ['over', 2], ['throwing', 3], ['throwing', 3, ' on a Bad Night']]) for (const fps of [24, 30, 60]) { const B = startStill(name, { d: 0.95, a: 0.2, part, night }), r = out[name + part + night + '/' + fps] = walks(B, 1 / fps, () => B.state !== name); if (r.hits.length > (night ? 1 : 0) || !r.marks) bad.push(name + part + night + '/' + fps); }
+  const out = {}, bad = [];      // (as many blows as it ever strikes)
+  for (const [name, part, night = ''] of [['set', 1], ['set', 2], ['set', 3], ['sidle', 1], ['sidle', 3], ['growl', 3], ['gate', 3], ['flick', 3], ['leap', 2], ['leap', 3], ['over', 2], ['throwing', 3], ['throwing', 3, ' on a Bad Night']]) for (const fps of [24, 30, 60]) { const B = startStill(name, { d: 0.95, a: 0.2, part, night, extra: 2 }), r = out[name + part + night + '/' + fps] = walks(B, 1 / fps, () => B.state !== name); if (r.hits.length > (night ? 1 : 0) || !r.marks) bad.push(name + part + night + '/' + fps); }
   return ok(!bad.length, { bad, ...out });
 });
 
-scStory('strikes-on', 'Set Down is one blow in the first part, two in the second (the small claw after the big one) and three in the third, the last with both claws at once, wide; the Sidle comes back at most once in the second part, once or twice in the third. Every blow has a Warning of its own for 0.85 s or more, and after a run of them it is stuck, or tired, for longer than after one.', () => {
-  const run = (name, part) => { const B = startStill(name, { part }), log = [], seen = new Map(); let end = 0; stillHold(B, 0.95); const P = G().player.position, end_ = () => B.state !== name; let ran = 0; step(60 * 14, () => { if (name === 'sidle' && B.A.gone > 0.9 * B.A.run && ran !== B.A.lane) { ran = B.A.lane; P.x = -B.at.x * 0.8; P.z = -B.at.z * 0.8; } for (const w of B.warn) if (!seen.has(w)) seen.set(w, B.t); for (const [w, at] of seen) if (at && !B.warn.includes(w)) { log.push({ secs: r3(B.t - at), wide: w.width }); seen.set(w, 0); end = B.t; } return end_(); }); return { n: log.length, least: min(...log.map((l) => l.secs)), wide: max(...log.map((l) => l.wide)), after: r3(B.t - end) }; };
-  const set = [1, 2, 3].map((p) => run('set', p)), S = SK().set, two = new Set(), three = new Set(); let least = 9; for (let i = 0; i < 6; i++) { const b = run('sidle', 2), c = run('sidle', 3); two.add(b.n); three.add(c.n); least = min(least, b.least, c.least); } const once = run('sidle', 1);
-  return ok(set.map((s) => s.n).join() === '1,2,3' && set[0].wide === S.width && set[2].wide === S.wide && min(...set.map((s) => s.least), least) >= 0.85 && set[1].after > set[0].after && set[2].after > set[1].after && once.n === 1 && [...two].every((n) => n <= 2) && [...three].every((n) => n === 2 || n === 3), { set, once, two: [...two], three: [...three], least });
+scStory('strikes-on', 'Set Down is one blow or two in the first part, two in the second (the small claw after the big one) and three in the third, the last with both claws at once, wide; the Sidle comes back at most once in the first and second part, once or twice in the third. Every blow has a Warning of its own for 0.8 s or more, and after a run of them it is stuck, or tired, for longer than after one.', () => {
+  const run = (name, part, extra) => { const B = startStill(name, { part, extra }), log = [], seen = new Map(); let end = 0; stillHold(B, 0.95); const P = G().player.position, end_ = () => B.state !== name; let ran = 0; step(60 * 14, () => { if (name === 'sidle' && B.A.gone > 0.9 * B.A.run && ran !== B.A.lane) { ran = B.A.lane; P.x = -B.at.x * 0.8; P.z = -B.at.z * 0.8; } for (const w of B.warn) if (!seen.has(w)) seen.set(w, B.t); for (const [w, at] of seen) if (at && !B.warn.includes(w)) { log.push({ secs: r3(B.t - at), wide: w.width }); seen.set(w, 0); end = B.t; } return end_(); }); return { n: log.length, least: min(...log.map((l) => l.secs)), wide: max(...log.map((l) => l.wide)), after: r3(B.t - end) }; };
+  const set = [1, 2, 3].map((p) => run('set', p)), once = run('sidle', 1); const more = [run('set', 1, 2).n, run('sidle', 1, 2).n, run('sidle', 2, 2).n], S = SK().set, two = new Set(), three = new Set(); let least = 9; for (let i = 0; i < 6; i++) { const b = run('sidle', 2, 0.25), c = run('sidle', 3, 0.25); two.add(b.n); three.add(c.n); least = min(least, b.least, c.least); }
+  return ok(set.map((s) => s.n).join() === '1,2,3' && set[0].wide === S.width && set[2].wide === S.wide && min(...set.map((s) => s.least), least) >= 0.8 && set[1].after > set[0].after && set[2].after > set[1].after && once.n === 1 && more.join() === '2,2,2' && [...two].every((n) => n <= 2) && [...three].every((n) => n === 2 || n === 3), { set, once, more, two: [...two], three: [...three], least });
 });
 
-scStory('drops-in', 'Drop In: it sinks, dead still, and is up out of the picture, where nothing hurts it; its shadow and the Warning come after the jelly, tighten and stop, and it lands there, on the very frame the mark is full, at 24, 30 and 60 frames a second. Just inside the mark it hits, just outside it does not; the salt under it bursts; the wave that runs out from under it hits a jelly on the floor and not one in the air; and it is stuck for a second and a half and more.', () => {
+scStory('drops-in', 'Drop In: it sinks, dead still, and is up out of the picture, where nothing hurts it; its shadow and the Warning come after the jelly, tighten and stop, and it lands there, on the very frame the mark is full, at 24, 30 and 60 frames a second. Just inside the mark it hits, just outside it does not; the salt under it bursts; the wave that runs out from under it hits a jelly on the floor and not one in the air; and it is stuck for a second and more.', () => {
   const out = {}, bad = [], S = SK().leap, { GAME, player } = G(), P = player.position, R = player.cfg.radius;
   for (const fps of [24, 30, 60]) for (const [who, by, up] of [['in', -0.02, 0], ['out', 0.02, 0], ['air', 0.02, 0.12]]) {
     const B = startStill('leap', { d: 0.9 }), log = record('damage_taken'), y = B.y0, under = []; let high = 0, still = 0, open = 0, at = null, w = null, full = 0, shadow = 0, hurt = 0, first = 0, put = false, ring = 0, land = 0;
@@ -153,7 +154,27 @@ scStory('drops-in', 'Drop In: it sinks, dead still, and is up out of the picture
       if (!n && w && !land) { land = B.st; first = hits(log).length; } if (land && B.st > land + 0.1 && !ring) { ring = 1; if (under[0].on) bad.push('salt'); }
     }
     const r = out[who + fps] = { high: r3(high), still: r3(still), open: r3(open), full: r3(full), shadow: r3(shadow), hurt, first, all: hits(log).length };
-    if (!(high > 2 && still > 0.3 && open > 1.45 && full > 0.95 && shadow < 1e-6 && !hurt && first === (who === 'in' ? 1 : 0) && r.all === (who === 'air' ? 0 : 1))) bad.push(who + fps);
+    if (!(high > 2 && still > 0.3 && open > 1.2 && full > 0.95 && shadow < 1e-6 && !hurt && first === (who === 'in' ? 1 : 0) && r.all === (who === 'air' ? 0 : 1))) bad.push(who + fps);
+  }
+  return ok(!bad.length, { bad, ...out });
+});
+
+scStory('drops-in-again', 'Now and then in the second part, and mostly in the third, it goes straight up again from where it landed and comes down a second time: each time under a Warning of its own that stands still for over a second, and it is open only after the last.', () => {
+  const S = SK().leap, out = {}, bad = [];
+  for (const part of [2, 3]) { const B = startStill('leap', { d: 0.9, part, extra: 2 }), log = [], seen = new Map(); let open = 0; through(B, 60 * 14, () => { for (const w of B.warn) { const o = seen.get(w) || { x: 9, z: 9 }; if (hypot(w.x - o.x, w.z - o.z) > 1e-4) { o.x = w.x; o.z = w.z; o.at = B.t; } seen.set(w, o); } for (const [w, o] of seen) if (o.at && !B.warn.includes(w)) { log.push(r3(B.t - o.at)); o.at = 0; } if (B.open && log.length) open = open || log.length; });
+    out[part] = { log, open }; if (!(log.length === 2 && min(...log) > 1 && open === 2)) bad.push(part); }
+  const B = startStill('leap', { d: 0.9, part: 3 }); let lands = 0; const real = B.model.land; stub(B.model, 'land', function (...a) { lands++; return real.apply(this, a); }); through(B); return ok(!bad.length && lands === 1 && S.again >= S.after, { bad, ...out, lands });
+});
+
+scStory('keeps-at-it', 'It hardly lets up: with a jelly swimming round it, it strikes at least 25 times a minute in the first part and 22 in each of the others (where a blow takes longer, and the dice pick more), counting nothing that the jellies on its back do, and it is never longer than 3.3 s, its openings and all, without a Warning of its own.', () => {
+  const out = {}, bad = [];
+  for (const part of [1, 2, 3]) {
+    const B = stillFight({ part }), P = G().player.position, was = new Map(); tp(0, B.y0 + 0.01, 0.8); holdJelly(); B.goOn(); let blows = 0, last = -9, quiet = 0, longest = 0, secs = 90;
+    for (let i = 0; i < secs * 30; i++) {
+      const a = i * 0.42 / 0.8 / 30; P.x = sin(a) * 0.8; P.z = cos(a) * 0.8; G().GAME.step(1 / 30); let hit = false; for (const [w, k] of was) if (!B.signs.includes(w)) { hit ||= k > 0.9; was.delete(w); } for (const w of B.signs) was.set(w, w.floor.material.progress); if (hit && B.t - last > 0.2) { last = B.t; blows++; }
+      quiet = B.signs.length ? 0 : quiet + 1 / 30; longest = max(longest, quiet);
+    }
+    const r = out[part] = { aMinute: r3(blows / secs * 60), longest: r3(longest) }; if (r.aMinute < [25, 22, 22][part - 1] || longest > 3.3) bad.push(part);
   }
   return ok(!bad.length, { bad, ...out });
 });
@@ -164,8 +185,8 @@ scStory('bursts-and-freezes', 'Between its attacks it stands dead still, then ru
     const B = stillFight({ part }), log = record('damage_taken'), P = tp(sin(a) * d, B.y0 + 0.01, cos(a) * d) || holdJelly().position, carry = B.carry; let shove = 0, top = 0, marks = 0, feints = 0, bursts = 0, still = 0, near = 9, on = false, quick = false, x = B.at.x, z = B.at.z, n = 0; B.worn.wait = 1e9; B.worn.stop();
     B.carry = function (...q) { const p = carry.apply(this, q); shove = max(shove, p.length()); return p; }; B.pick = () => 'rest'; B.go('rest'); step(60 * 2); shove = 0; x = B.at.x; z = B.at.z;
     step(60 * 25, () => { const v = hypot(B.at.x - x, B.at.z - z) * 60; x = B.at.x; z = B.at.z; top = max(top, v); n++; if (v < 0.02) still++; const go = v > 1; if (go && !quick) bursts++; quick = go; const f = B.A.beats?.[0]?.[0] === 'feint'; if (f && !on) feints++; on = f; marks += B.warn.length; near = min(near, hypot(B.at.x - P.x, B.at.z - P.z)); return false; });
-    // (it is more restless in its last part: still 18 to 28% of the time over 24 rolls, 29 to 49% before)
-    const r = out[part] = { shove: r3(shove), top: r3(top), bursts, feints, still: r3(still / n), near: r3(near), marks, hits: hits(log).length }; if (!(shove === 0 && top > 1.5 && top < 4 && bursts > 5 && feints > 0 && still / n > [0.25, 0.25, 0.13][part - 1] && !marks && !r.hits)) bad.push(part);
+    // (it is more restless in its last part: still 15 to 20% of the time over a few rolls, 27 to 36% before)
+    const r = out[part] = { shove: r3(shove), top: r3(top), bursts, feints, still: r3(still / n), near: r3(near), marks, hits: hits(log).length }; if (!(shove === 0 && top > 2.5 && top < 5.5 && bursts > 5 && feints > 0 && still / n > [0.2, 0.2, 0.1][part - 1] && !marks && !r.hits)) bad.push(part);
   }
   return ok(!bad.length, { bad, ...out });
 });

@@ -1047,8 +1047,9 @@ export function stillFight({ hurt = false, part = 1, ...more } = {}) {
 }
 // the jelly held `d` m in front of it (`a`: rad round from straight ahead), and one of its attacks begun
 export function stillHold(B, d, a = 0) { const w = B.model.face + a, x = B.at.x + Math.sin(w) * d, z = B.at.z + Math.cos(w) * d; tp(x, B.y0 + 0.01, z); return holdJelly(); }
-export function startStill(name, { d = 0.6, a = 0, part = name === 'offer' || name === 'throwing' ? 3 : name === 'gate' || name === 'over' || name === 'leap' ? 2 : 1, salt = name === 'flick' ? 1 : name === 'growl' ? 3 : 0, night = '', ...more } = {}) {      // (`night`: with its Bad Night's numbers)
+export function startStill(name, { d = 0.6, a = 0, part = name === 'offer' || name === 'throwing' ? 3 : name === 'gate' || name === 'over' || name === 'leap' ? 2 : 1, salt = name === 'flick' ? 1 : name === 'growl' ? 3 : 0, night = '', extra = 0, ...more } = {}) {      // (`night`: with its Bad Night's numbers. `extra`: how often it strikes once more than it always does: 0 never, 2 always)
   const B = stillFight({ part, ...more }), f = B.model.face; if (night) B.def = withBadNight(B.def); B.worn.lit = false; B.worn.stop(); stillHold(B, d, a); B.salt.clear();      // (its own attack alone: what it wears keeps still)
+  { const S = B.def.skills; stub(S.set, 'twice', extra); stub(S.sidle, 'more', extra); stub(S.leap, 'hops', extra); }
   for (let i = 0; i < salt; i++) { const w = f + 0.9 + i * 1.7, x = B.at.x + Math.sin(w) * 0.62, z = B.at.z + Math.cos(w) * 0.62; B.salt.put([{ x: x - 0.12, z }, { x, z: z + 0.03 }, { x: x + 0.12, z }]); }
   if (salt) step(30); B.go(name); return B;
 }
