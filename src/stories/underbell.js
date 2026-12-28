@@ -164,12 +164,13 @@ ubStory('whole-fight-at-any-frame-rate', 'Played from the first breath to the la
 });
 
 ubStory('presses-the-jelly', 'She keeps coming: over the first breaths of each part, the times she lies open among them, she strikes at the jelly at least so many times a minute, a wave or a pale jelly once each way and a cloud of seeds once; and in the first two parts what goes out on a breath is over with it.', () => {
-  const least = { 1: 29.5, 2: 84, 3: 84 }, out = {}, S = SK();
+  // the first part is counted over more breaths: its attacks differ most in blows, and nine of them left it to the dice
+  const least = { 1: 31.5, 2: 84, 3: 84 }, out = {}, S = SK();
   for (const part of [1, 2, 3]) {
     const B = underFight({ part }), { mark, wave, recall, go } = B, call = B.kept.call; let blows = 0, breaths = 0, left = 0; underHold(B, [0.62, 0.9, 0.5][part - 1], 0.4); B.heldOnce = false;
     B.mark = function (shape, x, z, o) { if (o.r !== S.toll.from) blows++; return mark.call(this, shape, x, z, o); }; B.wave = function (...a) { blows += 2; return wave.apply(this, a); }; B.recall = function (...a) { blows++; return recall.apply(this, a); }; B.kept.call = function (n, k) { blows += 2 * n; return call.call(this, n, k); };
     B.go = function (s) { if (s !== 'limp') breaths++; if (part < 3) left += this.seeds.length + this.waves.filter((w) => w.on).length; return go.call(this, s); };
-    B.goOn(); const n = step(60 * 90, () => breaths > 9); out[part] = { blows: r3(blows / (n / 3600)), secs: r3(n / 60), left };
+    B.goOn(); const n = step(60 * 150, () => breaths > (part === 1 ? 20 : 9)); out[part] = { blows: r3(blows / (n / 3600)), secs: r3(n / 60), left };
   }
   return ok([1, 2, 3].every((p) => out[p].blows >= least[p] && !out[p].left), out);
 });
