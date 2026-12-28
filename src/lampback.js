@@ -160,6 +160,7 @@ export class Lampback {
     this.sick += ((e.angry ? 0.9 : this.met ? 0.7 : 0.8) - this.sick) * (1 - Math.exp(-3 * dt));
     this.fly(dt);
     this.walk(dt, free); this.draw(dt, toward);
+    this.model.leaves.visible = this.model.lights.visible = awake || this.far < 3.6;   // (asleep across the map, nothing of them shows: 17,000 triangles)
   }
   // which attack, by where you are (elites.js asks, then calls begin): every third a roll; behind it the tail; close in a slam; else a lob
   pick() {

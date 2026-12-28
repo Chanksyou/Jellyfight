@@ -37,9 +37,10 @@ import { AFTERBLOOM, Meadow, PLANTS, REGIONS, RICH, RICH_PLANTS, grow, livingMes
 import { Animals } from './jungle-animals.js';
 import { Floor } from './jungle-floor.js';
 import { Beams } from './jungle-beams.js';
-import { upload } from './batch.js';
+import { HIDDEN, upload } from './batch.js';
 import { Crawl } from './bug-crawl.js';
 import { Company } from './jungle-company.js';
+import { Afar, parted, plotOf } from './jungle-afar.js';
 import { Leaving } from './jungle-leaving.js';
 import { Hollow, Grab, GRAB_SECS, RAD } from './jungle-hollow.js';
 import { Tanglecrown } from './tanglecrown.js';
@@ -47,10 +48,11 @@ import { Birth, LAND } from './jungle-birth.js';
 import { layRelics } from './rival-relics.js';
 import { corruption, hills } from './vfx.js';
 
-const TAU = Math.PI * 2, TILE = 22;      // squares a side of one piece of ground (N / TILE pieces each way)
+const TAU = Math.PI * 2, TILE = 44;      // squares a side of one piece of ground (N / TILE pieces each way: the plots of jungle-afar.js)
 const TRAILS = 20, HEARTS = 6, STONES = 30, POOLS = 14, BLOOMS = 40, PUFFS = 320, SPORES = 700;
 const WANES = LOOK.num('jungle-moon-wanes', 0.35);   // how much of its moonlight has gone by the end of the night
-const ROOM = 168000;   // triangles for the plants and the floor's litter together (4,000 went to the roots at the edge)
+const ROOM = 168000;   // triangles for the plants and the floor's litter together, at the most (4,000 went to the roots at the edge)
+const PICTURE = 312000;   // and for the whole picture: where the rest of it takes more (a corner, an Elite, the whole map in view), the plants get what is left
 const EMBER = new THREE.Vector3(), UNSEEN = new THREE.MeshBasicMaterial({ visible: false });
 
 export function buildJungle(scene, seed) {
@@ -68,7 +70,7 @@ export function buildJungle(scene, seed) {
   // --- what stands in the way: Heartroots and stones. One that would shut part of the map off is left out
   const solid = new Uint8Array(N * N);
   const block = (list) => { for (const [x, z, r] of list) { const n = Math.ceil(r / CELL) + 1, ci = Math.round((x + HALF) / CELL), cj = Math.round((z + HALF) / CELL); for (let j = cj - n; j <= cj + n; j++) for (let i = ci - n; i <= ci + n; i++) if (i >= 0 && j >= 0 && i < N && j < N && Math.hypot((i + 0.5) * CELL - HALF - x, (j + 0.5) * CELL - HALF - z) < r) solid[j * N + i] = 1; } };
-  const parts = [];
+  const parts = [];   // [x, z, shape(coarse)] each: coarse for where it is far off (jungle-afar.js)
   const place = (prints, build) => {
     const was = solid.slice();
     block(prints);
@@ -81,9 +83,9 @@ export function buildJungle(scene, seed) {
   const hearts = spread(HEARTS, 1.7, (x, z) => slope(x, z, 0.12) < 0.45 && shore(x, z) > 0.35 && open(x, z, 0.5, 1.3) && Math.max(Math.abs(x), Math.abs(z)) < PLAY - 0.45).filter((h) => {
     h.r = 0.095 + random() * 0.03;
     const roots = Array.from({ length: 6 }, (_, i) => rootPath(h, i / 6 * TAU + random() * 0.6, 0.32 + random() * 0.3));
-    return place([[h.x, h.z, h.r + 0.05], ...roots.flatMap((p) => p.slice(0, 4).map((q) => [q.x, q.z, q.r + 0.035]))], () => [bulb(h), ...roots.map((p) => tube(p))]);
+    return place([[h.x, h.z, h.r + 0.05], ...roots.flatMap((p) => p.slice(0, 4).map((q) => [q.x, q.z, q.r + 0.035]))], () => [[h.x, h.z, bulb(h)], ...roots.map((p) => [h.x, h.z, (coarse) => (coarse ? tube(p, 7, 3) : tube(p))])]);
   });
-  const stones = spread(STONES, 0.5, (x, z) => slope(x, z, 0.08) < 1.3 && open(x, z, 0.24, 1.05) && hearts.every((h) => Math.hypot(h.x - x, h.z - z) > 0.45)).filter((s) => { s.r = 0.035 + random() ** 2 * 0.1; return place([[s.x, s.z, s.r + 0.035]], () => [stone(s)]); });
+  const stones = spread(STONES, 0.5, (x, z) => slope(x, z, 0.08) < 1.3 && open(x, z, 0.24, 1.05) && hearts.every((h) => Math.hypot(h.x - x, h.z - z) > 0.45)).filter((s) => { s.r = 0.035 + random() ** 2 * 0.1; return place([[s.x, s.z, s.r + 0.035]], () => [[s.x, s.z, stone(s)]]); });
 
   function rootPath(h, a, len) {
     const out = []; let { x, z } = h;
@@ -98,14 +100,19 @@ export function buildJungle(scene, seed) {
   // a Heartroot: a knotted bulb, narrow-waisted, split into lobes
   function bulb({ x, z, r }) {
     const twist = random() * TAU, tall = 0.17 + random() * 0.07;
-    const g = new THREE.LatheGeometry(Array.from({ length: 12 }, (_, i) => { const u = i / 11; return new THREE.Vector2(Math.max(0.0005, r * (1.35 - 0.75 * smooth(0, 0.28, u) + 0.42 * Math.sin(Math.PI * smooth(0.2, 1, u))) * (u < 1 ? 1 : 0.01) * (1 - 0.35 * smooth(0.8, 1, u))), tall * u); }), 30), P = g.attributes.position;
-    for (let k = 0; k < P.count; k++) { const a = Math.atan2(P.getZ(k), P.getX(k)), h = P.getY(k) / tall, m = 1 + (0.1 + 0.1 * h) * Math.sin(a * 5 + twist + h * 2.6); P.setXYZ(k, x + P.getX(k) * m, at(x, z) - 0.03 + P.getY(k), z + P.getZ(k) * m); }
-    return bark(g, 1, tall * 1.3, 0.12 * Math.round(TAU * r * 1.1 / 0.12), true);
+    return (coarse) => {
+      const n = coarse ? 7 : 11, g = new THREE.LatheGeometry(Array.from({ length: n + 1 }, (_, i) => { const u = i / n; return new THREE.Vector2(Math.max(0.0005, r * (1.35 - 0.75 * smooth(0, 0.28, u) + 0.42 * Math.sin(Math.PI * smooth(0.2, 1, u))) * (u < 1 ? 1 : 0.01) * (1 - 0.35 * smooth(0.8, 1, u))), tall * u); }), coarse ? 12 : 30), P = g.attributes.position;
+      for (let k = 0; k < P.count; k++) { const a = Math.atan2(P.getZ(k), P.getX(k)), h = P.getY(k) / tall, m = 1 + (0.1 + 0.1 * h) * Math.sin(a * 5 + twist + h * 2.6); P.setXYZ(k, x + P.getX(k) * m, at(x, z) - 0.03 + P.getY(k), z + P.getZ(k) * m); }
+      return bark(g, 1, tall * 1.3, 0.12 * Math.round(TAU * r * 1.1 / 0.12), true);
+    };
   }
   function stone({ x, z, r }) {
-    const g = new THREE.IcosahedronGeometry(1, r < 0.06 ? 2 : 3), P = g.attributes.position, n = noise(rng((random() * 1e9) | 0)), flat = 0.55 + random() * 0.35, long = 0.9 + random() * 0.5, a = random() * TAU, y = at(x, z);
-    for (let k = 0; k < P.count; k++) { const X = P.getX(k), Y = P.getY(k), Z = P.getZ(k), m = r * (1 + 0.55 * n(X * 1.3 + Y, Z * 1.3 - Y * 0.7)), u = X * long; P.setXYZ(k, x + (u * Math.cos(a) - Z * Math.sin(a)) * m, y - r * 0.12 + Y * m * flat, z + (u * Math.sin(a) + Z * Math.cos(a)) * m); }
-    return bark(g, 0);
+    const n = noise(rng((random() * 1e9) | 0)), flat = 0.55 + random() * 0.35, long = 0.9 + random() * 0.5, a = random() * TAU, y = at(x, z);
+    return (coarse) => {
+      const g = new THREE.IcosahedronGeometry(1, coarse ? 1 : r < 0.06 ? 2 : 3), P = g.attributes.position;
+      for (let k = 0; k < P.count; k++) { const X = P.getX(k), Y = P.getY(k), Z = P.getZ(k), m = r * (1 + 0.55 * n(X * 1.3 + Y, Z * 1.3 - Y * 0.7)), u = X * long; P.setXYZ(k, x + (u * Math.cos(a) - Z * Math.sin(a)) * m, y - r * 0.12 + Y * m * flat, z + (u * Math.sin(a) + Z * Math.cos(a)) * m); }
+      return bark(g, 0);
+    };
   }
   // long, round: how far its uvs run along it and round it (m; round it a whole number of the bark picture's repeats, 0.12). standing: it grows up its v
   function bark(g, is, long = 0, round = 0, standing = false) {
@@ -285,7 +292,7 @@ export function buildJungle(scene, seed) {
 
   // --- the ground, in tiles: drawn, stood on, and kept in front of by the camera
   const landMat = landMaterial(uniforms), H = (i, j) => land.H[Math.max(0, Math.min(N - 1, j)) * N + Math.max(0, Math.min(N - 1, i))];
-  const sunk = [], shell = (g, name) => { const m = new THREE.Mesh(g, landMat); m.name = name; m.userData.structural = true; root.add(m); return m; };
+  const sunk = [], plots = Array.from({ length: 16 }, () => []), shell = (g, name) => { const m = new THREE.Mesh(g, landMat); m.name = name; m.userData.structural = true; root.add(m); return m; };
   for (let b = 0; b < N / TILE; b++) for (let a = 0; a < N / TILE; a++) {
     const w = Math.min(TILE, N - 1 - a * TILE), d = Math.min(TILE, N - 1 - b * TILE), pos = [], nor = [], ix = [], under = [], v = new THREE.Vector3();
     for (let j = 0; j <= d; j++) for (let i = 0; i <= w; i++) {
@@ -296,15 +303,16 @@ export function buildJungle(scene, seed) {
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('aBark', new THREE.BufferAttribute(new Float32Array(pos.length / 3), 1)); g.setIndex(ix);
-    shell(g, 'jungle ground').userData.crawl = true;   // (a bug crawls over it: bug-crawl.js)
+    const m = shell(g, 'jungle ground'); m.userData.crawl = true; plots[a + 4 * b].push(m);   // (a bug crawls over it: bug-crawl.js)
     if (under.length) { const b = g.clone(); b.setIndex(under); const m = shell(b, 'the ground under the banks'); m.material = UNSEEN; m.userData.crawl = m.userData.noCollide = true; sunk.push(m); }   // (stood on, and the finer strip drawn in its place: jungle-bank.js)
   }
   // the Tanglecrown's Hollow, off the map till its fight (jungle-hollow.js); the ground, its floor included
   const hollow = new Hollow(land, rng(seed + 21), uniforms, root), ground = (x, z) => (hollow.has(x, z) ? hollow.at(x, z) : at(x, z));
   root.add(hollow.group);
-  const over = parts.length ? [shell(mergeGeometries(parts), 'Heartroots and stones')] : [], crawl = new Crawl(ground, over, HALF);
+  const over = parts.length ? [shell(mergeGeometries(parts.map(([, , shape]) => shape())), 'Heartroots and stones')] : [], crawl = new Crawl(ground, over, HALF);
   for (const m of over) m.userData.crawl = true;
-  const bits = Array.from({ length: 16 }, () => []), tile = (v) => Math.max(0, Math.min(3, Math.floor((v / PLAY + 1) * 2))), put = (g, x, z) => bits[tile(x) + 4 * tile(z)].push(g);   // (a mesh a sixteenth of the map, so what's behind you or far off isn't drawn)
+  for (const m of over) m.layers.set(HIDDEN);   // (stood on whole; drawn in plots, with the litter)
+  const bits = [], put = (g) => bits.push(g);
   litter(trails, random, seed, (x, z, r) => {
     const g = (r < 0.006 ? new THREE.OctahedronGeometry(r) : new THREE.IcosahedronGeometry(r, 0)).scale(1 + random() * 0.5, 0.6 + random() * 0.3, 1).rotateY(random() * TAU);
     put(bark(g.translate(x, at(x, z) + r * 0.15, z), 0), x, z);
@@ -313,7 +321,9 @@ export function buildJungle(scene, seed) {
   const lump = (x, y, z, r, fine, tone) => { const g = r < 0.0065 ? new THREE.OctahedronGeometry(r) : new THREE.IcosahedronGeometry(r, fine), P = g.attributes.position; for (let k = 0; k < P.count; k++) { const m = 1 + 0.22 * Math.sin(P.getX(k) / r * 2.3 + x * 90) * Math.cos(P.getZ(k) / r * 1.9 + z * 70); P.setXYZ(k, P.getX(k) * m * 1.2, P.getY(k) * 0.68, P.getZ(k) * m); } const s = bark(g.rotateY(x * 99).translate(x, y, z), 0), own = s.attributes.aBark; for (let k = 0; k < own.count; k++) own.setY(k, tone); put(s, x, z); };
   const homes = banks.scatter(rng(seed + 14), lump, (path) => put(tube(path, 5, 3, 0.9), path[0].x, path[0].z), (x, z) => !blocked(x, z, 0.04) && slope(x, z) < 0.6 && !worn[square(x, z)] && open(x, z, 0.2, 0));
   for (const h of homes) put(chimney(h, random), h.x, h.z);
-  for (const some of bits) if (some.length) { const m = shell(mergeGeometries(some), 'what lies along the trails'); m.userData.structural = false; m.userData.noCollide = m.userData.noCameraFade = true; }
+  const upright = (coarse) => { const lists = plots.map(() => []); for (const [x, z, shape] of parts) lists[plotOf(x, z)].push(shape(coarse)); return lists; }, near = upright(false);
+  parted(mergeGeometries(bits)).map((g, i) => (g || near[i].length ? mergeGeometries([...(g ? [g] : []), ...near[i]]) : null)).forEach((g, i) => { if (!g) return; const m = shell(g, 'what lies along the trails'); m.userData.structural = false; m.userData.noCollide = m.userData.noCameraFade = true; plots[i].push(m); });   // (a mesh a sixteenth of the map, so what's behind you or far off isn't drawn)
+  const afar = new Afar(root, H, landMat, plots, upright(true));
   const rim = new Rim(root, uniforms, land, rng(seed + 10), noise(rng(seed + 11)));   // the roots grown over the wall at the jungle's edge
   // and what holds the jelly in there: flat walls no one sees, on the face of it (colliders only: main.js adds `solids` to the collision world)
   const solids = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, z]) => {
@@ -342,7 +352,7 @@ export function buildJungle(scene, seed) {
   const moon = new THREE.DirectionalLight(LOOK.color('jungle-actor-moon', '#dbe8f2'), LOOK.num('jungle-actor-key', 1.6));
   moon.position.copy(uniforms.uMoonDir.value); root.add(sky, moon);
 
-  return new Jungle({ relics, scene, root, seed, land, weave, random, uniforms, wind, spots, wild, hearts, stones, pools, threads, trails, solid, solids, crawl, hollow, ground, here, share, taken, elder, ripples, start, floor, banks, homes, rim });
+  return new Jungle({ relics, scene, root, seed, land, weave, random, uniforms, wind, spots, wild, hearts, stones, pools, threads, trails, solid, solids, crawl, hollow, ground, here, share, taken, elder, ripples, start, floor, banks, homes, rim, afar });
 }
 
 class Jungle {
@@ -377,7 +387,7 @@ class Jungle {
     this.stage = this.makeStage(); this.stage.leaving = new Leaving(this); this.opening = new Birth(this);
     this.plan = [['Jungle', [[-PLAY, -PLAY], [PLAY, -PLAY], [PLAY, PLAY], [-PLAY, PLAY]]]];
     this.sick = this.stage.elites.map(() => false);
-    this.t = 0; this.last = new THREE.Vector3(...this.stage.start); this.stepped = 0; this.slow = 0; this.drip = 0; this.touch = 0; this.touched = 0; this.air = false; this.top = 0; this.size = new THREE.Vector2();
+    this.t = 0; this.last = new THREE.Vector3(...this.stage.start); this.stepped = 0; this.slow = 0; this.drip = 0; this.touch = 0; this.drawn = this.rest = 0; this.touched = 0; this.air = false; this.top = 0; this.size = new THREE.Vector2();
     bus.on('enemy_killed', ({ pos, silent }) => { if (pos && !silent) this.feed(pos.x, pos.z); });
     bus.on('land', ({ pos, drop }) => { this.ripples.push(pos.x, pos.z, 0.045, Math.min(1.4, 0.6 + drop * 4)); weave.pulse(pos.x, pos.z, Math.min(1.1, 0.55 + drop * 2)); weave.spot(weave.press, pos.x, pos.z, 0.14, 1); });
     // an Elite falls: its root is free, and the great pulse that lets go runs home along it
@@ -516,8 +526,8 @@ class Jungle {
     }
   }
 
-  // Once a frame, after the camera has moved. bugs: the enemies' list; elites: those of this run still standing; color: the jelly's glow; glow: fx.glow
-  update(dt, { player, bugs, elites, camera, color, low, high = false, slow = false, renderer, glow }) {
+  // Once a frame, after the camera has moved. bugs: the enemies' list; elites: those of this run still standing; color: the jelly's glow; glow: fx.glow; drawn: the triangles of the last frame
+  update(dt, { player, bugs, elites, camera, color, low, high = false, slow = false, renderer, glow, drawn = 0 }) {
     const W = this.weave, P = player.position, U = this.uniforms, R = this.ripples;
     this.t += dt; if (dt > 0) this.grab?.update();
     U.uT.value = this.t; this.wind.set(this.t); U.uJ.value.copy(P); wake(U, P, dt); U.uJellyColor.value.copy(color);
@@ -527,7 +537,7 @@ class Jungle {
     }
     renderer.getDrawingBufferSize(this.size); this.scale.value = this.animals.scale.value = this.size.y;
     this.rain.update(dt, P, low, this);
-    this.rim.near(P, high ? 1.8 : 0.8);
+    this.rim.near(P, high ? 1.8 : 0.8); this.afar.update(camera.position);
     if (dt > 0) {
       // the jelly presses down what it swims over, and every few steps sets off a pulse
       const step = Math.hypot(P.x - this.last.x, P.z - this.last.z);
@@ -570,7 +580,8 @@ class Jungle {
     this.yaw = Math.atan2(camera.matrixWorld.elements[8], camera.matrixWorld.elements[10]);
     if (high && slow && this.t > 5) this.spare = true;   // (a computer that can't keep up goes without them from then on)
     this.meadow.enrich(high && !this.spare);
-    const room = this.meadow.rich ? RICH.room : ROOM;
+    if (drawn !== this.drawn) { this.drawn = drawn; this.rest = Math.max(0, drawn - (this.meadow.triangles || 0) - this.floor.triangles); }   // (all but the plants, as the last frame was drawn)
+    const room = this.meadow.rich ? RICH.room : Math.min(ROOM, PICTURE - this.rest);
     this.meadow.update(camera, dt, low ? 0.45 : 1, room);
     this.floor.update(this.meadow.jumped ? 9 : dt, P, camera, room - this.meadow.triangles);
     this.beams.update(dt, P, camera, low);

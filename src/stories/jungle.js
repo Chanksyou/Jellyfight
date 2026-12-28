@@ -614,7 +614,7 @@ story('jungle/a-pulse-runs-along-the-threads', {
 story('jungle/lacewings-feed-the-lanterns', {
   about: 'Nectar let go by the Puffcaps is carried off by Lacewings to a Lantern, which opens when it has had enough and lets its Glimmers out.',
   jungle: true,
-  setup() { fresh({ bubbles: false }); stand(0, 0); },
+  setup() { fresh({ bubbles: false }); const l = jungle().lanterns.slice().sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0]; stand(l.x + 0.3, l.z); },   // (by one: from the middle, none may be near enough for them)
   play() {
     const J = jungle(), A = J.animals, W = J.weave, was = { sips: A.sips, fed: A.fed, opened: J.opened };
     step(60 * 30, (i) => { if (i % 90 === 0) for (const l of A.byName.lacewing.list) W.spot(W.nectar, l.x, l.z, 0.15, 0.5); return J.opened > was.opened && A.fed > was.fed && A.sips > was.sips; });   // (one may come in carrying already)
@@ -750,6 +750,47 @@ story('jungle/a-phone-can-draw-it', {
     }
     const more = APT.renderer.info.programs.length - built;
     return ok(seen.every(([d, t, n]) => d <= 120 && t < 330000 && n > 400) && more === 0 && pours, { seen, more, pours });
+  },
+});
+
+story('jungle/a-phone-can-draw-the-corners', {
+  about: "Right in the jungle's corners, where all of the map is in view, and beside them, looking all the way round in the rain with an Elite near: the picture stays under 140 draws and 330,000 triangles, because the plants take only what the rest of it leaves.",
+  jungle: true,
+  setup() { fresh(); },
+  play() {
+    const { gfx } = G(), J = jungle(), e = PLAY - 0.12, seen = []; let draws = 0;
+    for (const [x, z] of [[e, e], [-e, e], [e, -e], [-e, -e], [2.5, e], [e, 2.5], [2.5, 2.5], [-2.5, 2.5]]) {
+      fresh(); let most = 0;
+      for (let k = 0; k < 8; k++) {
+        tp(x, J.land.at(x, z) + 0.01, z, k * Math.PI / 4); step(k ? 4 : 20);
+        J.rain.start(); J.rain.way.z = J.rain.along(x, z) + 9; J.rain.way.w = J.rain.way.z - 18;
+        for (let q = 0; q < 6; q++) { step(8); gfx.render(); }   // (the plants give way as they learn what the rest took)
+        most = Math.max(most, gfx.frameInfo.triangles); draws = Math.max(draws, gfx.frameInfo.calls);
+      }
+      seen.push([+x.toFixed(1), +z.toFixed(1), most]);
+    }
+    return ok(draws <= 140 && seen.every(([, , t]) => t < 330000), { draws, seen });
+  },
+});
+
+story('jungle/the-far-ground-is-drawn-simply', {
+  about: 'A plot of ground two metres from the camera is drawn as one mesh with well under half of the triangles, and without its litter, and is as solid as ever; the ones round the jelly never are, none is ever drawn twice or left out, and the simple one lies on the same land, with every Heartroot and stone on it.',
+  jungle: true,
+  setup() { fresh({ bubbles: false }); },
+  play() {
+    const { APT } = G(), J = jungle(), { plots } = J.afar, seen = []; let wrong = 0, off = 0, open = 0;
+    for (const [x, z] of [[PLAY - 0.12, PLAY - 0.12], [0, 0], [-1, 2]]) {
+      tp(x, J.land.at(x, z) + 0.01, z, Math.PI / 4); step(3); const C = APT.camera.position;
+      for (const p of plots) { const d = Math.hypot(Math.max(0, Math.abs(p.x - C.x) - 1.1), Math.max(0, Math.abs(p.z - C.z) - 1.1)); if (p.far.visible === p.near.some((m) => m.layers.mask === 1) || (d < 1.8 && p.far.visible) || (d > 2.01 && !p.far.visible)) wrong++; }
+      seen.push(plots.filter((p) => p.far.visible).length);
+      for (let a = -3.4; a < 3.5; a += 0.4) for (let b = -3.4; b < 3.5; b += 0.4) if (!G().world.groundBelow(V(a, J.land.at(a, b) + 0.2, b), 0.6)) open++;
+    }
+    for (const { far } of plots) { const P = far.geometry.attributes.position; for (let i = 0; i < 22 * 22 * 6; i++) off = Math.max(off, Math.abs(P.getY(i) - J.land.at(P.getX(i), P.getZ(i)))); }
+    // every Heartroot and stone is there from afar too, nearly as wide and tall as up close
+    const box = (meshes, s) => { const b = new THREE.Box3(), v = V(0, 0, 0), r = s.r * 1.6; for (const m of meshes) { const P = m.geometry.attributes.position, from = m.name === 'the ground far off' ? 22 * 22 * 6 + 88 * 6 : 0; for (let i = from; i < P.count; i++) { v.fromBufferAttribute(P, i); if (Math.abs(v.x - s.x) < r && Math.abs(v.z - s.z) < r) b.expandByPoint(v); } } return b.getSize(V(0, 0, 0)); };
+    const whole = J.root.children.filter((m) => m.name === 'Heartroots and stones'), least = Math.min(...[...J.hearts, ...J.stones].map((s) => { const a = box(whole, s), b = box(plots.map((p) => p.far), s); return Math.min(b.x / a.x, b.y / a.y, b.z / a.z); }));
+    const count = (m) => (m.geometry.index || m.geometry.attributes.position).count / 3, fine = plots.reduce((n, p) => n + p.near.filter((m) => m.name === 'jungle ground').reduce((a, m) => a + count(m), 0), 0), simple = plots.reduce((n, p) => n + count(p.far), 0);
+    return ok(!wrong && !open && least > 0.8 && seen[0] >= 12 && off < 0.001 && simple < fine * 0.4, { wrong, open, least, seen, off, fine, simple });
   },
 });
 
@@ -1345,7 +1386,7 @@ story('jungle/night-has-pools-of-light', {
   },
   play() {
     const { APT } = G(), J = jungle(), R = APT.renderer, n = 160, wide = 5.2, [x0, z0] = this.spot, y0 = J.land.at(x0, z0);
-    const T = new THREE.WebGLRenderTarget(n, n, { type: THREE.FloatType }), scene = new THREE.Scene(), ground = J.root.children.filter((o) => ['jungle ground', 'what lies along the trails'].includes(o.name)), haze = J.uniforms.uHazeK.value;
+    const T = new THREE.WebGLRenderTarget(n, n, { type: THREE.FloatType }), scene = new THREE.Scene(), ground = J.root.children.filter((o) => ['jungle ground', 'the ground far off', 'what lies along the trails'].includes(o.name)), haze = J.uniforms.uHazeK.value;
     const eye = new THREE.OrthographicCamera(-wide / 2, wide / 2, wide / 2, -wide / 2, 0.01, 4); eye.position.set(x0, y0 + 0.6, z0); eye.up.set(0, 0, -1); eye.lookAt(x0, y0, z0); eye.updateMatrixWorld();
     const px = new Float32Array(n * n * 4);
     scene.add(...ground); J.uniforms.uHazeK.value = 0;   // (the light on the ground, not the far haze)

@@ -101,7 +101,7 @@ export function pod(S, [x, y, z], { r, tall, nu = 5, sides = 7, tinted = 1, glow
   S.sheet(nu, sides, (u, v, k) => { const a = v * TAU, R = r(u, k); return [x + Math.cos(a) * R, y + (hang ? -1 : 1) * tall(k) * u, z + Math.sin(a) * R]; }, (u) => [bend, tinted, glow(u)], (u, v) => [Math.abs(v * 12 % 2 - 1), u]);
 }
 
-const LEAST = 0.7;   // where too much grows for a phone, the plants begin this much nearer at the most: none may grow up beside the jelly
+const LEAST = 0.55;   // where too much grows for a phone, the plants begin this much nearer at the most: none may grow up beside the jelly
 const WEDGE = 2.1;   // a clover's lobe is cut out of one triangle, this many times as wide at its end as the lobe
 export const ring = (S, n, random, f, wobble = 0.5) => { for (let i = 0; i < n; i++) { S.leaf = i + 1; f(i / n * TAU + (random() - 0.5) * wobble, i); } S.leaf = 0; };
 
@@ -520,7 +520,7 @@ export class Meadow {
     this.drawn = 0; this.triangles = 0;
     for (const K of this.kinds) {
       if (K.extra && !this.rich) continue;
-      const s = K.sorted, low = K.kind.tall < 0.06, cover = low ? share : 1, less = low ? Math.max(0.755, reach) : reach, start = K.kind.far[0] * less, end = K.kind.far[1] * less;   // (the lowest begin nearest as it is: they stand full grown a metre round the jelly)
+      const s = K.sorted, low = K.kind.tall < 0.06, cover = low ? share : 1, less = low ? Math.max(0.66, reach) : reach, start = K.kind.far[0] * less, end = K.kind.far[1] * less;   // (the lowest begin nearest as it is: they stand full grown a metre round the jelly)
       K.far.set(start, end);
       let n = 0;
       for (let i = 0; i < seen.length; i += 3) {
@@ -588,8 +588,8 @@ export function grow(random, here, at, taken, crowd, kinds = PLANTS) {
 }
 
 // Where the most grows (the thicket in a corner, behind a high ground), every kind gives up some of its plants, so that a fight there costs a phone no
-// more than one elsewhere. most: triangles a patch may hold, with the patches round it; worked out here, so nothing is seen to go
-export function thin(spots, most = 6000) {
+// more than one elsewhere. most: triangles a patch may hold, with the patches round it; corner: and in the map's corners, from where all of it is in view; worked out here, so nothing is seen to go
+export function thin(spots, most = 6000, corner = 5650) {
   const load = new Float32Array(PATCHES * PATCHES), keep = load.slice(), patch = (s, i) => Math.floor((s[i + 2] + HALF) / PATCH) * PATCHES + Math.floor((s[i] + HALF) / PATCH);
   for (const [name, s] of Object.entries(spots)) {
     const S = new Shape(); PLANTS[name].shape(S, rng(1)); const triangles = S.index.length / 3;
@@ -598,7 +598,8 @@ export function thin(spots, most = 6000) {
   for (let p = 0; p < load.length; p++) {
     let sum = 0, n = 0;
     for (let z = Math.max(0, ((p / PATCHES) | 0) - 2); z < Math.min(PATCHES, ((p / PATCHES) | 0) + 3); z++) for (let x = Math.max(0, p % PATCHES - 2); x < Math.min(PATCHES, p % PATCHES + 3); x++, n++) sum += load[z * PATCHES + x];
-    keep[p] = Math.min(1, most * n / sum);
+    const far = (q) => Math.abs((q + 0.5) * PATCH - HALF) > 1.6;
+    keep[p] = Math.min(1, (far(p % PATCHES) && far((p / PATCHES) | 0) ? corner : most) * n / sum);
   }
   for (const [name, s] of Object.entries(spots)) { let i = 0; spots[name] = s.filter((_, q) => { if (q % 8 === 0) i++; return i * 0.618034 % 1 < keep[patch(s, q - q % 8)]; }); }
   return spots;
