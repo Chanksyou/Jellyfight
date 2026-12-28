@@ -1660,7 +1660,7 @@ export class Elites {
   fill(x, z) {
     const S = this.solid; S.clear();
     for (const list of [this.list, this.decor]) for (const e of list) {
-      const b = e.brain; if (!b || b.hidden || list === this.list && e.done) continue;      // (a healed one is in both)
+      const b = e.brain; if (!b || b.hidden || b.soft || list === this.list && e.done) continue;      // (a healed one is in both; `soft`: nothing of it is solid just now, nor burns)
       const c = b.model.chest; if (Math.abs(c.x - x) > 1 || Math.abs(c.z - z) > 1) continue;
       S.cut(e); b.model.solid(S);
     }

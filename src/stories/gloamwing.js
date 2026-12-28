@@ -75,14 +75,14 @@ function shade(opts, go = () => {}) {
     if (B.t > B.when.w && B.t < B.when.end) { out.fast = Math.max(out.fast, Math.hypot(B.x - x, B.z - z) * 60); const S = SK().shade, k = Math.round((B.t - B.when.w) / B.Q / S.leg); if (!out.pts[k] && Math.abs((B.t - B.when.w) / B.Q - k * S.leg) < 0.2) out.pts[k] = [B.x - B.cx, B.z - B.cz]; }
     x = B.x; z = B.z; go(B);
   }, 1200) / 60;
-  out.took = hits(log).map((d) => d.amount); out.left = shownWarnings().floor.length + shownWarnings().volume.length; return out;
+  out.took = hits(log).map((d) => d.amount); out.touched = log.filter((d) => d.touch).length; out.left = shownWarnings().floor.length + shownWarnings().volume.length; return out;
 }
 
-gwStory('burns-all-but-its-shade', "Close in front, it flies its star over its ground and its dust burns on the beat of the song everywhere but in the white circle under it. Stand out in the open and it burns you, on the beat, a few times and not every beat; at the top of a jump just the same. Stand in its shade and nothing does.", () => {
+gwStory('burns-all-but-its-shade', "Close in front, it flies its star over its ground and its dust burns on the beat of the song everywhere but in the white circle under it. Stand out in the open and it burns you, on the beat, a few times and not every beat; at the top of a jump just the same. Stand in its shade and nothing does, its own body coming down or going up over you included.", () => {
   const S = SK().shade, far = (up) => shade({ at: [0, 0.35] }, (B) => { put(B.e, B.cx * 2 - B.x, B.cz * 2 - B.z); const P = G().player.position; if (Math.hypot(B.px - B.x, B.pz - B.z) < S.radius + 0.05) put(B.e, B.x + S.radius + 0.1, B.z); P.y += up; });
   const open = far(0), jump = far(0.2), under = shade({ at: [0, 0.35] }, (B) => put(B.e, B.x, B.z)), still = shade({ at: [0, 0.35] });
   const most = Math.ceil(S.points * S.leg / S.again);
-  return ok(open.took.length === most && open.took.every((d) => d === S.dmg) && jump.took.length === most && !under.took.length && still.took.length >= 1 && still.took.length <= most && [open, jump, still].every((o) => o.burns.every((b) => b < 0.05) && !o.left), say({ open, jump: jump.took, under: under.took, still: still.took }));
+  return ok(open.took.length === most && open.took.every((d) => d === S.dmg) && jump.took.length === most && !under.took.length && !under.touched && still.took.length >= 1 && still.took.length <= most && [open, jump, still].every((o) => o.burns.every((b) => b < 0.05) && !o.left), say({ open, jump: jump.took, under: under.took, touched: under.touched, still: still.took }));
 });
 
 gwStory('a-late-jelly-keeps-to-its-shade', "Its shade is wide, slower than a new jelly swims, and waits at every point, its body turned to the way it goes next before it goes. A jelly that sees everything 0.35 s late and never does more than 0.42 m/s is never burnt, from close by, from further off or from the brink of its ground, whichever way round it flies.", () => {
@@ -98,7 +98,7 @@ gwStory('a-late-jelly-keeps-to-its-shade', "Its shade is wide, slower than a new
       if (to !== n) { to = n; turned = null; const p = { ...B.point(S, n) }, q = B.point(S, n + 1); to = n; me.way = Math.atan2(q.x - p.x, q.z - p.z); }
       const off = Math.abs(Math.atan2(Math.sin(B.yaw - me.way), Math.cos(B.yaw - me.way))); if (off < 0.5 && turned === null) { turned = b; hint = Math.min(hint, (n * S.leg + S.hang - b) * B.Q); }
     });
-    out.push({ at: at.join(), angry, hits: r.took.length, fast: r.fast, most, hint, pts: r.pts });
+    out.push({ at: at.join(), angry, hits: r.took.length + r.touched, fast: r.fast, most, hint, pts: r.pts });
   }
   const way = (o) => Math.sign(o.pts[0][0] * o.pts[1][1] - o.pts[0][1] * o.pts[1][0]);
   return ok(out.every((o) => o.pts.length > 5 && !o.hits && o.most <= 0.4201 && o.fast < 0.36 && o.hint > 0.25) && out.every((o) => way(o) === (o.angry ? -1 : 1) * way(out[0])), say(out.map(({ pts, ...o }) => ({ ...o, way: pts.length && way({ pts }) }))));

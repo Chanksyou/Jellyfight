@@ -77,7 +77,7 @@ export class Gloamwing {
   reset() {
     Object.assign(this.base, FLY); const P = this.model.perches[0];
     this.x = P.x; this.z = P.z; this.yaw = this.face; this.vx = this.vz = 0; this.turning = this.bank = 0; this.phase = 0; this.flapped = 0;
-    this.met = this.healed = false; this.gaze = 0; this.voice = 9; this.sick = 0.85; this.line = -1; this.clock = 0; this.hurtAt = -9; this.count = 0; this.force = null; this.did = null; this.flow = false; this.side = 1;
+    this.met = this.healed = false; this.gaze = 0; this.voice = 9; this.sick = 0.85; this.line = -1; this.clock = this.softTill = 0; this.hurtAt = -9; this.count = 0; this.force = null; this.did = null; this.flow = false; this.side = 1;
     this.jig = this.jigV = 0; this.owed = this.skip = 0; this.fray = 0; this.rage = 0; this.aim = this.dome = this.pall = this.lee = null;
     this.clearPrints(); this.life.reset(); this.perch(0);
     Object.assign(this.model.pose, REST, { x: this.x, z: this.z, y: P.y + 0.03, yaw: this.yaw, flap: 1.32, legs: 1, grip: 1, pitch: 0.5 }); this.model.t = 0; this.model.reset();
@@ -156,6 +156,8 @@ export class Gloamwing {
     if (this.caught) this.play('tumble', e.cool, tumbled(e.cool), 0.05); else this.play('daze', e.cool, dazed(e.cool), 0.05);
     e.cool += S.dive.rest;
   }
+  // you are meant to be under it in its shade, so it can come up from there, and back down, without its body catching you
+  get soft() { return this.clock < this.softTill; }
   cancel() { this.clearPrints(); this.dome = this.pall = this.lee = null; this.flow = false; this.vx = this.vz = 0; this.hover(); }   // you left its ground (its Warnings are gone with e.tele)
 
   // everything falls asleep (elites.js lull): it folds up on its reeds if it is on them; else it sinks out of the air to lie flat on the moss
@@ -314,6 +316,7 @@ export class Gloamwing {
   point(S, i) { const a = this.a0 + (this.e.angry ? -1 : 1) * i * 2 * TAU / S.points; _pt.x = this.cx + sin(a) * S.star; _pt.z = this.cz + cos(a) * S.star; return _pt; }
   where(S, b, to) { const { i, u } = this.leg(S, b), { x, z } = this.point(S, i), p = this.point(S, i + 1); to.x = mix(x, p.x, u); to.z = mix(z, p.z, u); return to; }
   shade(S) {
+    this.softTill = this.clock + 0.8;
     const t = this.t, dt = this.dt, { w, end } = this.when, b = (t - w) / this.Q, O = this.owner, fl = O.fx, R = S.radius;
     // over to the first point; then round the star, turning toward the next leg `lean` beats before it sets off along it
     if (t < w) { this.where(S, 0, _c); const k = smooth(0, 0.85, t / w); this.moveTo(mix(this.x0, _c.x, k), mix(this.z0, _c.z, k), dt); }
@@ -356,7 +359,7 @@ export class Gloamwing {
   flare(S) { const n = this.owner.fx.low() ? 44 : 80, b = (this.t - this.when.w) / this.Q; for (let i = 0; i < n; i++) if (this.open(S, b, 0.5)) { const at = this.spot(_d.x, _d.z, _b), h = S.height * (i / n) ** 1.3; at.y += h + 0.01; this.owner.fx.glow.emit(at, _hot.copy(this.color), 0.075 + 0.045 * Math.random(), 0.014, 0.32, 1, _w.set(0, 0.3, 0), 0); } }
 
   // ---- beaten: it isn't broken, it's well
-  beaten() { this.clearPrints(); this.healed = true; this.dome = this.pall = this.lee = null; this.vx = this.vz = 0; this.play('heal', HEAL.secs, HEAL.keys, 0.2); }
+  beaten() { this.softTill = 0; this.clearPrints(); this.healed = true; this.dome = this.pall = this.lee = null; this.vx = this.vz = 0; this.play('heal', HEAL.secs, HEAL.keys, 0.2); }
   // for the rest of the run (elites.js decor): it lives on its high ground (gloamwing-life.js)
   after(dt, P, quiet) {
     const you = this.sense(dt, P, quiet), yaw0 = this.yaw; this.jelly ||= { height: 0.1 };

@@ -31,12 +31,12 @@ crStory('every-attack-warns', "Each of its attacks shows a floor shape with a vo
   return ok(!bad.length, { bad, ...out });
 });
 
-// its Waltz steps danced by a free jelly that stays where it is and presses jump `lead` s before each bar's first ring is due, held for `hold` s (null: never)
+// (a hop that touches its body counts as hit) its Waltz steps danced by a free jelly that stays where it is and presses jump `lead` s before each bar's first ring is due, held for `hold` s (null: never)
 function waltz(at, lead, hold, angry = false) {
   const e = startCrane('steps', { at, angry, hold: false }), B = e.brain, log = record('damage_taken'), own = B.stamp, late = []; step(200, () => B.move === 'steps'); const x = B.px, z = B.pz;
   B.stamp = function (...a) { late.push(offBeat()); return own.apply(this, a); };
   const hop = lead === null ? () => {} : hopper(B.marks.filter((m) => !m.pair).map((m) => m.at + B.Q - lead), hold);
-  whole(e, () => { if (B.move === 'steps') hop(B.t); }); B.stamp = own; G().input.keys = new Set(); return { hits: hits(log).length, moved: Math.hypot(B.px - x, B.pz - z), stamps: late.length, late: Math.max(...late) };
+  whole(e, () => { if (B.move === 'steps') hop(B.t); }); B.stamp = own; G().input.keys = new Set(); return { hits: hits(log).length + (lead === null ? 0 : log.filter((d) => d.touch).length), moved: Math.hypot(B.px - x, B.pz - z), stamps: late.length, late: Math.max(...late) };
 }
 crStory('waltz-steps-are-jumped-and-stood-still', "Waltz steps: every bar a ring runs out of the first stamp, and both feet land either side of you two beats later. Stand still and each ring catches you, the feet never do. Hop each ring, a tap or a long jump, and nothing does. Every foot lands on a beat of the song, and standing between them it never shoulders you aside.", () => {
   const S = SK().steps, out = {}, stood = [waltz([0, 0.34], null), waltz([0.2, 0.34], null)]; let moved = 0; out.stood = stood;
