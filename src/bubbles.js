@@ -37,6 +37,7 @@ import { LOOK } from './look.js';
 import { juice } from './juice.js';
 import { bus } from './events.js';
 import { batcher } from './batch.js';
+import { drape, shell } from './ground-look.js';
 import { FRIENDLY } from './vfx.js';
 import { bubbleShare, BASE_STATS, knockFor } from './stats.js';
 import { elementParams, newMods, ELEMENT_BASE } from './words.js';
@@ -171,9 +172,9 @@ export class Bubbles {
     this.gilded = [];                  // gild (Midas Touch): { e, t, b } bugs turned to gold, bursting when t runs out
     this.next = null;                  // next-attack (Disco Bomb): the next main attack is bigger
     this.mods = null;                  // the mods update last ran with (splash reads them)
+    this.puddleGeo = shell();
     this.acidMat = new AcidMaterial();   // each puddle a copy (its own uniforms, the same program: no shader to build in a fight)
-    this.puddleGeo = new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2);
-    this.onBlow = null;       // () => void, e.g. the bell's squeeze
+        this.onBlow = null;       // () => void, e.g. the bell's squeeze
     this.windCharge = null;
     this.friendly = FRIENDLY();
     // the Summoner Jelly's Signal (ELEMENT_BASE.signal): the one bug its shot tagged, { e, t, more, pulse }; turrets.js shoots it first
@@ -1283,7 +1284,7 @@ export class Bubbles {
       p.t -= dt;
       // it splats in (overshooting, then settling), then for its last 0.6 s shrinks, darkens and dries up
       const age = p.life - p.t, U = p.m.material.uniforms, spread = age < 0.25 ? Math.sin(Math.min(1, age / 0.18) * Math.PI / 2) * (1 + 0.15 * Math.sin(Math.min(1, age / 0.25) * Math.PI)) : 1;
-      p.m.scale.setScalar(p.r * Math.max(0.05, spread));
+      p.m.scale.set(p.r * Math.max(0.05, spread), p.r, p.r * Math.max(0.05, spread));   // (its heights stay: it lies on the ground)
       U.uTime.value += dt;
       U.uDry.value = Math.max(0, 1 - p.t / 0.6);
       U.uFade.value = Math.min(1, age * 8, p.t * 2.5);
@@ -1682,14 +1683,14 @@ export class Bubbles {
     // Acid: leave a puddle that eats at anything standing in it
     if (b.elems.has('acid') && this.puddles.length < (b.ep?.puddles ?? 6)) {
       const h = this.world.castAll(p.clone(), new THREE.Vector3(0, -1, 0), 0.4);
-      const m = this.puddlePool.pop() || new THREE.Mesh(this.puddleGeo, this.acidMat.clone());   // pooled: a puddle's mesh and uniforms are reused
+      const m = this.puddlePool.pop() || new THREE.Mesh(this.puddleGeo.clone(), this.acidMat.clone());   // pooled: a puddle's mesh and uniforms are reused
       m.material.uniforms.uTime.value = 0;
       m.material.uniforms.uSeed.value = Math.random() * 100;
-      m.position.copy(h ? h.point : p).setY((h ? h.point.y : p.y) + 0.0015);
-      m.rotation.y = Math.random() * 6.3;
+      m.position.copy(h ? h.point : p);
       m.renderOrder = 2;
       this.scene.add(m);
       const life = b.ep?.puddleTime ?? 3.5, r = 0.05 * (b.r / RADIUS) * (b.ep?.puddleSize ?? 1);
+      drape(m, this.world, r);
       this.puddles.push(Object.assign(m.userData.puddleState ||= {}, { m, t: life, life, r, dmg: b.pw * ELEMENT.puddle * (b.ep?.puddleDmg ?? 1), tick: 0.25 }));
       this.looks.puddleSplat(m.position, r);
       this.fx.puff(p, LOOK.color('acid-spot', '#1ce58a'), b.r * 2.5, 0.3);

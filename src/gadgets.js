@@ -12,6 +12,7 @@ import { batcher } from './batch.js';
 import { knockFor } from './stats.js';
 import { HouseGadgets } from './house-gadgets.js';
 import { glowPool } from './treasure-glow.js';
+import { drape } from './ground-look.js';
 import { TreasureProps } from './treasure-props.js';
 import { TreasureBursts } from './treasure-bursts.js';
 import { TreasureCompanions } from './treasure-companions.js';
@@ -226,7 +227,7 @@ export class Gadgets {
     // Glow Stick: a living green glow on the floor around you (its rim the sting's real reach), and the
     // stick itself circling the bell, brighter the more it's charged
     this.stickColor = new THREE.Color(LOOK.color('treasure-glowStick', '#6aff8a'));
-    this.aura = glowPool('glow', this.stickColor);
+    this.aura = glowPool('glow', this.stickColor, 'follows');
     this.group.add(this.aura);
     this.auraPulse = 1;
     // the stick: a glowing tube (the kit's unlit glow, so it shines) with a brighter core, and lit dark plastic caps
@@ -296,14 +297,14 @@ export class Gadgets {
       const dome = new THREE.Mesh(new THREE.SphereGeometry(0.012, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 0.006, 0), this.lampDome);
       dome.userData.color = lampC.clone(); g.add(dome); g.userData.dome = dome;
       }
-      const pool = glowPool('lamp', lampC);
+      const pool = glowPool('lamp', lampC, 'laid');
       pool.position.y = 0.002; pool.visible = true;   // a soft pool, its faint edge where bugs stop
       g.add(pool); g.userData.pool = pool;
       g.visible = false; this.group.add(g);
       return g;
     });
     // Damp Sponge: a soft mint-aqua healing pool on the floor under you while standing still
-    this.healZone = glowPool('lamp', LOOK.color('treasure-dampSponge', '#6effc8'));
+    this.healZone = glowPool('lamp', LOOK.color('treasure-dampSponge', '#6effc8'), 'laid');
     this.group.add(this.healZone);
     this.healZoneAlpha = 0;
     // the sponge itself, beside your base while the zone heals (squishing as it lets go of water), and the Houseplant's sprout
@@ -402,7 +403,7 @@ export class Gadgets {
     if (this.lamps.length >= Math.min(N.most, this.lampPool.length)) this.lamps.shift().g.visible = false;
     const g = this.lampPool.find((x) => !x.visible);
     g.position.set(at.x, this.enemies.floorBelow(at, at.y, 3, 0.01), at.z);   // plugged in on whatever is below, even from a jump
-    g.userData.pool.scale.setScalar(0.001);   // it opens to N.radius (tickLights)
+    drape(g.userData.pool, this.world, N.radius, this.enemies.crawl ? 5 : undefined); g.userData.pool.material.uniforms.uGrow.value = 0.001;   // it opens to N.radius (tickLights)
     g.visible = true;
     this.lamps.push({ g, r: N.radius, age: 0, mote: 0 });
     sfx.gadgetLamp();
@@ -446,7 +447,7 @@ export class Gadgets {
       const p = L.g.position, u = Math.min(1, L.age / 0.4);   // it fades up as it's plugged in, then breathes
       L.breathe = (0.06 + 0.015 * (quiet ? 1 : 1 + Math.sin(L.age * 2))) * u;
       L.reach = L.r * u;   // it opens from the lamp outward, pushing the bugs inside to its edge (at full size at once they'd jump there)
-      L.g.userData.pool.scale.setScalar(quiet ? L.r : Math.max(0.001, L.reach));
+      L.g.userData.pool.material.uniforms.uGrow.value = quiet ? 1 : Math.max(0.001, u);
       if (Math.hypot(feet.x - p.x, feet.z - p.z) <= L.r && Math.abs(feet.y - p.y) < 0.15) this.lit = true;
       // the dome flickers on as it's plugged in (steady when quiet)
       const flick = quiet || L.age > 0.35 || (L.age * 20 | 0) % 3 !== 1;
@@ -838,8 +839,8 @@ export class Gadgets {
     const H = M.stillHeal;
     const healActive = !!(H && (ctx.stillT || 0) >= H.wait);
     if (healActive) {
-      this.healZone.position.set(feet.x, feet.y + 0.004, feet.z);
-      this.healZone.scale.set(H.radius, 1, H.radius);
+      const Z = this.healZone;
+      if (!Z.visible || Z.scale.x !== H.radius || Math.hypot(feet.x - Z.position.x, feet.z - Z.position.z) > 0.005) { Z.position.copy(feet); drape(Z, this.world, H.radius, E.crawl ? 5 : undefined); }   // (you stand still in it: laid once)
       this.healZoneAlpha = Math.min(1, this.healZoneAlpha + dt * 5);
       ctx.heal?.(ctx.maxHealth * H.share * dt);
       if (!this.looks.quiet) this.healZone.material.uniforms.uTime.value += dt * 0.4;

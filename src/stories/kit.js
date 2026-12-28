@@ -1252,3 +1252,16 @@ export function stripLine(f) {
   return out;
 }
 export const phone = (name, s) => story('phone/' + name, { phone: true, ...s });
+
+// a pool laid on the ground (ground-look.js drape): the furthest any of its points is from what is under it (m), how high it reaches from its lowest point to its highest,
+// and the shortest and the longest of its spokes, in its radius
+export function poolGap(m) {
+  const P = m.geometry.attributes.position, v = V(0, 0, 0), n = 41, rim = P.count - n, W = G().run.world; let gap = 0, lo = Infinity, hi = -Infinity, least = 1, most = 0;
+  m.updateWorldMatrix(true, false);
+  for (let i = 0; i < P.count; i++) {
+    v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); lo = Math.min(lo, v.y); hi = Math.max(hi, v.y);
+    const h = W.castAll(v.clone().setY(v.y + 0.02), V(0, -1, 0), 0.1); gap = Math.max(gap, h ? Math.abs(v.y - h.point.y) : 1);
+    if (i >= rim) { const d = Math.hypot(P.getX(i), P.getZ(i)); least = Math.min(least, d); most = Math.max(most, d); }
+  }
+  return { gap: +gap.toFixed(4), rise: +(hi - lo).toFixed(3), least: +least.toFixed(2), most: +most.toFixed(2) };
+}

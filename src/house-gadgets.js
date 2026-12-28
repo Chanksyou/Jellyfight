@@ -9,6 +9,7 @@ import { LOOK } from './look.js';
 import { sfx } from './sfx.js';
 import { juice } from './juice.js';
 import { glowPool } from './treasure-glow.js';
+import { drape, poolAt } from './ground-look.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bodyMesh, elderGaze, geyserPod, rimeBloom, snapjaw } from './wild-bodies.js';
 
@@ -86,7 +87,7 @@ export class HouseGadgets {
     }
     this.bombGeo = g.wild ? geyserPod() : new THREE.LatheGeometry(bombPts, 16);
     this.bombPool = Array.from({ length: 3 }, () => {
-      const m = g.wild ? bodyMesh(this.bombGeo, g.looks) : new THREE.Mesh(this.bombGeo, this.bombMat), disc = glowPool('fizz', pink);
+      const m = g.wild ? bodyMesh(this.bombGeo, g.looks) : new THREE.Mesh(this.bombGeo, this.bombMat), disc = glowPool('fizz', pink, 'laid');
       m.visible = disc.visible = false; group.add(m, disc);
       return { m, disc };
     });
@@ -95,7 +96,7 @@ export class HouseGadgets {
     this.cubeMat = new THREE.MeshStandardMaterial({ color: 0xeaf8ff, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.82 });
     const cubeGeo = g.wild ? rimeBloom() : new RoundedBoxGeometry(0.014, 0.014, 0.014, 2, 0.0022).translate(0, 0.007, 0);
     this.puddlePool = Array.from({ length: 4 }, () => {
-      const disc = glowPool('wet', wet);
+      const disc = glowPool('wet', wet, 'laid');
       const cube = g.wild ? bodyMesh(cubeGeo, g.looks) : new THREE.Mesh(cubeGeo, this.cubeMat);
       disc.visible = cube.visible = false; group.add(disc, cube);
       return { disc, cube };
@@ -108,7 +109,7 @@ export class HouseGadgets {
     this.ball.visible = false; group.add(this.ball);
     this.cone = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 1, 1, 20, 1, true).translate(0, -0.5, 0),
       new THREE.MeshBasicMaterial({ color: disco, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.AdditiveBlending }));
-    this.spotPool = glowPool('spot', disco);
+    this.spotPool = glowPool('spot', disco, 'follows');
     this.cone.visible = this.spotPool.visible = false; group.add(this.cone, this.spotPool);
     this.disco = new THREE.Color(disco); this.pink = new THREE.Color(pink); this.wet = new THREE.Color(wet); this.sw = new THREE.Color(sw);
     this.reset();
@@ -157,7 +158,7 @@ export class HouseGadgets {
       if (!slot) return;
       const to = new THREE.Vector3(best.pos.x, E.floorBelow(best.pos, best.pos.y + 0.05), best.pos.z);
       slot.m.position.copy(center); slot.m.visible = true;
-      slot.disc.position.copy(to).setY(to.y + 0.002); slot.disc.scale.setScalar(ef.radius); slot.disc.visible = false;
+      slot.disc.position.copy(to); slot.disc.visible = false;
       this.bombs.push({ ...slot, from: center.clone(), to, t: 0, ef, power: ctx.power, fizzing: false });
       sfx.bombLob(); ctx.pulse?.(0.2);
     } else if (ef.kind === 'puddle') {
@@ -165,7 +166,7 @@ export class HouseGadgets {
       const slot = this.puddlePool.find((p) => !p.disc.visible && !p.cube.visible);
       // the cube drops from where you are (a jump) to the floor or furniture top below, then melts there
       const land = E.floorBelow(feet, feet.y, 3, 0.01);
-      slot.disc.position.copy(feet).setY(land + 0.0015); slot.disc.scale.setScalar(0.001); slot.disc.visible = false;
+      slot.disc.position.copy(feet).setY(land); slot.disc.visible = false;
       slot.cube.position.copy(feet).setY(Math.max(feet.y, land)); slot.cube.scale.setScalar(1); slot.cube.rotation.y = Math.random() * Math.PI; slot.cube.visible = true;
       slot.disc.material.uniforms.uRipple.value.z = -1;
       this.puddles.push({ ...slot, r: ef.radius, t: 0, last: ef.last, skid: ef.skid, dmg: ef.dmg * ctx.power, slipped: new Set(), land, vy: 0 });
@@ -206,7 +207,7 @@ export class HouseGadgets {
         b.m.position.lerpVectors(b.from, b.to, u).y += Math.sin(u * Math.PI) * 0.06 + (1 - u) * 0 + 0.007;
         continue;
       }
-      if (!b.fizzing) { b.fizzing = true; b.m.position.copy(b.to).setY(b.to.y + 0.007); b.disc.visible = true; sfx.bombFizz(); }
+      if (!b.fizzing) { b.fizzing = true; b.m.position.copy(b.to).setY(b.to.y + 0.007); drape(b.disc, g.world, b.ef.radius); b.disc.visible = true; sfx.bombFizz(); }
       const k = Math.min(1, (b.t - FLIGHT) / b.ef.fuse), u = b.disc.material.uniforms;
       u.uCharge.value = k; u.uOpacity.value = 0.6 + 0.4 * k; if (!quiet) u.uTime.value += dt;
       b.m.scale.setScalar(quiet ? 1 : 1 - 0.4 * k + 0.08 * Math.sin(b.t * 40));
@@ -233,29 +234,28 @@ export class HouseGadgets {
       if (p.cube.position.y > p.land + 1e-4) {   // still falling: no puddle yet
         p.vy -= LOOK.num('gadget-brick-gravity', 6) * dt; p.cube.position.y = Math.max(p.land, p.cube.position.y + p.vy * dt);
         if (p.cube.position.y > p.land) continue;
-        p.disc.visible = true;
-      } else if (!p.disc.visible) p.disc.visible = true;
+      }
+      if (!p.disc.visible) { drape(p.disc, g.world, p.r); p.disc.visible = true; }
       p.t += dt;
       const grow = Math.min(1, p.t / 0.4), fade = Math.min(1, (p.last - p.t) / 0.6);
-      p.disc.scale.setScalar(p.r * (0.3 + 0.7 * grow));
       const u = p.disc.material.uniforms, rip = u.uRipple.value;
       if (!quiet) u.uTime.value += dt;
       if (rip.z >= 0) rip.z = rip.z + dt > 0.6 ? -1 : rip.z + dt;
       if (p.cube.visible && grow >= 1 && !fx.low()) fx.ice.shatter(_a.copy(p.cube.position).setY(p.cube.position.y + 0.004), quiet ? 3 : 6, 0.003, 0.25, p.cube.position.y);   // the last of the cube cracks apart
       p.cube.visible = grow < 1; p.cube.scale.set(1 - grow * 0.8, 1 - grow, 1 - grow * 0.8);
-      p.disc.scale.multiplyScalar(Math.max(0.001, fade));
-      const at = p.disc.position;
-      if (Math.hypot(feet.x - at.x, feet.z - at.z) <= p.r && Math.abs(feet.y - at.y) < 0.05) this.wetNow = true;
-      for (const e of g.near(at, p.r, { proxies: false })) {
-        if (e.T?.fly || p.slipped.has(e) || Math.abs(e.pos.y - at.y) > 0.05) continue;
+      u.uGrow.value = (0.3 + 0.7 * grow) * Math.max(0.001, fade);
+      const at = p.disc.position, on = (q, wide = 0) => { const k = 1 - Math.min(1, wide / (Math.hypot(q.x - at.x, q.z - at.z) || 1)), y = poolAt(p.disc, at.x + (q.x - at.x) * k, at.z + (q.z - at.z) * k); return y !== null && Math.abs(q.y - y) < 0.05; };   // on the ice as it lies: up a slope with it, not over the edge it stops at
+      if (on(feet)) this.wetNow = true;
+      for (const e of g.near(at, p.r * 1.8, { proxies: false })) {   // (that far off up a slope of its steepest)
+        if (e.T?.fly || p.slipped.has(e) || !on(e.pos, e.r)) continue;
         p.slipped.add(e);
         const dir = _a.set(e.vel?.x || 0, 0, e.vel?.z || 0);
         if (dir.lengthSq() < 1e-8) dir.copy(e.pos).sub(at).setY(0);
         bus.emit('knockback', { targetId: e.id, dir: dir.normalize(), force: 0.03 });
         if (p.dmg > 0) bus.emit('damage_taken', { targetId: e.id, amount: p.dmg, color: '#bfe8ff', source: 'puddle', feedback: { dot: true } });
         bus.emit('status_applied', { targetId: e.id, status: 'stun', duration: p.skid });
-        this.looks.streak(_b.copy(e.pos).setY(at.y + 0.002), _a.copy(e.pos).addScaledVector(dir, 0.03).setY(at.y + 0.002), this.wet, 0.002, 0.3);
-        const sc = p.disc.scale.x || 1; p.disc.material.uniforms.uRipple.value.set((e.pos.x - at.x) / sc, (e.pos.z - at.z) / sc, 0);   // a ripple where it skids
+        this.looks.streak(_b.copy(e.pos).setY(e.pos.y + 0.002), _a.copy(e.pos).addScaledVector(dir, 0.03).setY(e.pos.y + 0.002), this.wet, 0.002, 0.3);
+        rip.set((e.pos.x - at.x) / p.r, (e.pos.z - at.z) / p.r, 0);   // a ripple where it skids
         sfx.skid();
       }
       if (p.t >= p.last) { p.disc.visible = p.cube.visible = false; p.done = true; }

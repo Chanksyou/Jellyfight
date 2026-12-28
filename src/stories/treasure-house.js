@@ -2,7 +2,7 @@
 // the Fly Swatter, Bath Bomb geyser, Ice Cube puddle, Disco Ball spotlight, the Whale's spout on
 // landing and the Night-Light's safe glow. Shared helpers are in ./kit.js.
 import { bus } from '../events.js';
-import { G, dmgBy, give, near, ok, record, roachAt, setupFight, spawn, spy, step, story } from './kit.js';
+import { G, V, dmgBy, give, near, ok, poolGap, record, roachAt, setupFight, spawn, spy, step, story, tp } from './kit.js';
 
 story('treasures/swatter', {
   about: 'swatter (Fly Swatter, every 6 s): the swatter slaps the nearest flying bug (a mosquito, though a roach is nearer) for 3x Attack damage and Stuns it 1 s; with no flyer close it swats the nearest bug for 2x. The swatter shows before the hit lands.',
@@ -166,6 +166,19 @@ story('treasures/puddle-drops-to-the-floor', {
     for (let i = 0; i < 60; i++) H.update(1 / 60, c);
     const landed = Math.abs(p.disc.position.y - c.floor) < 0.01 && p.disc.visible;
     return ok(midair && landed, { midair, landed, discY: +(p.disc.position.y - c.floor).toFixed(4) });
+  },
+});
+
+story('treasures/puddle-stops-at-the-edge', {
+  about: 'An Ice Cube puddle on a furniture top ends at its edge: no part of it hangs in the air, and a roach on the floor below does not skid on it.',
+  setup() { setupFight({ bubbles: false, lash: false }); give('iceCube'); },
+  play() {
+    const { run, player } = G(), H = run.gadgets.house, { x: x0, y: y0, z: z0 } = player.position; tp(2.28, 0.611, 4.56, 0); step(5);   // the media console's end
+    const c = airborne(), st = record('status_applied'); c.feet.y = player.position.y; H.fire(fire('puddle'), c); step(40);
+    const p = H.puddles[0], out = poolGap(p.disc), below = run.world.castAll(V(2.44, 0.5, 4.56), V(0, -1, 0), 1);
+    const bug = spawn('roach', V(2.44, below?.point.y ?? 0, 4.56), { hp: 9999, still: true }); step(20);
+    const skids = st.filter((s) => s.targetId === bug.id && s.status === 'stun').length; tp(x0, y0, z0, 0);
+    return ok(player && p.land > 0.5 && out.gap < 0.006 && out.least < 0.8 && out.most > 0.98 && !skids, { land: p.land, ...out, skids });
   },
 });
 

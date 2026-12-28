@@ -4,8 +4,12 @@
 // octaves of drifting noise bands, a rim line at the area's real reach, a flash when it stings
 // (uPulse 0..1, -1 off), one ripple (uRipple: x, z in the disc's own units, its age; age < 0 off), and
 // uCharge (how charged it is). uTime is the caller's own clock: it stops still when looks are quiet.
+// uGrow opens and shuts it inside its own shape, which stays where it was laid. One that is left somewhere is laid on the ground
+// there (ground-look.js drape); one that goes along with you or a bug (uFollow 1) follows the open hills in the shader.
 // Premultiplied over-blending: kinds that add light leave alpha near 0, the ice patch covers the floor.
 import * as THREE from 'three';
+import { shell } from './ground-look.js';
+import { hills } from './vfx.js';
 
 export const GLOW_KIND = { glow: 0, lamp: 1, wet: 2, spot: 3, fizz: 4, soft: 5 };
 const DISC = new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2);
@@ -14,14 +18,28 @@ const base = new THREE.ShaderMaterial({
   uniforms: {
     uColor: { value: new THREE.Color() }, uOpacity: { value: 1 }, uTime: { value: 0 }, uKind: { value: 0 },
     uPulse: { value: -1 }, uCharge: { value: 0 }, uRipple: { value: new THREE.Vector3(0, 0, -1) },
+    uGrow: { value: 1 }, uFollow: { value: 0 },
   },
   vertexShader: /* glsl */`
     #include <common>
     #include <logdepthbuf_pars_vertex>
+    uniform float uGrow, uFollow;
     varying vec2 vP;
+    #ifdef HILLS
+    uniform sampler2D uHills; uniform vec2 uHillsMap;
+    float hill(vec2 p) { return texture2D(uHills, p * uHillsMap.x + uHillsMap.y).r; }
+    #endif
     void main() {
-      vP = position.xz;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      vP = position.xz / uGrow;
+      vec4 at = modelViewMatrix * vec4(position, 1.0);
+      #ifdef HILLS
+      if (uFollow > 0.5) {   // on the land (not on a root, nor in a jump) it lies on the slope
+        vec4 w = modelMatrix * vec4(position, 1.0); vec3 c = modelMatrix[3].xyz;
+        w.y = mix(hill(w.xz) + 0.003, w.y, smoothstep(0.02, 0.06, abs(c.y - hill(c.xz)))); at = viewMatrix * w;
+      }
+      at.xyz *= 0.995;   // a little nearer the eye, on the same pixel: its flat pieces don't sink into a bump
+      #endif
+      gl_Position = projectionMatrix * at;
       #include <logdepthbuf_vertex>
     }`,
   fragmentShader: /* glsl */`
@@ -36,6 +54,7 @@ const base = new THREE.ShaderMaterial({
     void main() {
       #include <logdepthbuf_fragment>
       float r = length(vP);
+      if (r > 1.0) discard;
       float fall = 1.0 - smoothstep(0.0, 1.0, r);
       vec3 col = uColor; float a, cover = 0.0;
       if (uKind >= 4.5) {           // soft: light spilled on the floor (floor-light.js): nothing at the edge, no ring, never a shape
@@ -89,12 +108,16 @@ base.extensions = { derivatives: true };
 
 // A floor pool of this kind, 1 m across (scale it to the area's radius), hidden. It draws itself, not
 // through the batcher (userData.ownDraw): each pool has its own uniforms. Every clone shares the one program.
-export function glowPool(kind, color) {
+// lies: 'laid' (it will be draped where it is left) or 'follows' (it goes along with something); else it is flat
+export function glowPool(kind, color, lies) {
   const mat = base.clone();
   mat.isTreasureGlow = true;
   mat.uniforms.uKind.value = GLOW_KIND[kind];
   mat.uniforms.uColor.value.set(color);
-  const m = new THREE.Mesh(DISC, mat);
+  if (hills.map) { mat.defines.HILLS = 1; mat.uniforms.uHills = { value: hills.map }; mat.uniforms.uHillsMap = { value: new THREE.Vector2(hills.scale, hills.offset) }; }
+  if (lies === 'follows') mat.uniforms.uFollow.value = 1;
+  const m = new THREE.Mesh(lies === 'laid' || (lies && hills.map) ? shell() : DISC, mat);
+  if (lies === 'follows' && hills.map) m.frustumCulled = false;   // (its points are moved in the shader)
   m.visible = false; m.userData.ownDraw = true;
   return m;
 }

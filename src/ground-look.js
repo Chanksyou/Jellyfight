@@ -5,12 +5,15 @@
 //   ground(scene, name, make)       that kind's patches: lay(at, r, yaw) -> mesh, lift(mesh), tick(dt). One instanced draw a kind (batch.js), and one of
 //                                   each kind for the page (`make` builds its material the first time): a new one for every fight would never be let go.
 //                                   Forget a mesh once it's lifted, since it is laid again; tick a kind once a frame; lay one in the warm-up, or its shader stalls a phone
+//   shell() + drape(mesh, world, r) a pool the jelly's own Treasures leave (ice, a glow, acid): the mesh's points are laid on whatever is under
+//                                   them once, as it lands: the hills, a root, a stone, a rug. It ends at a table's edge or a cliff
 //
 // Each patch: userData.color (its tint), .opacity (its fade), .extra (0..1, its heat, or whatever `look` makes of it).
 import * as THREE from 'three';
 import { batcher } from './batch.js';
 import { juice } from './juice.js';
 import { hills } from './vfx.js';
+import { hitSpot } from './collision.js';
 
 // look      GLSL: `vec4 look(vec2 p, vec2 q, float into, float heat, float t)`, the colour (linear) and how solid it is, at p. p: the patch, inside the unit circle;
 //           q: p, moved so that no two patches are alike; into: how far inside its edge; heat: `extra`; t: seconds, still with Reduce effects.
@@ -113,6 +116,63 @@ export function groundMaterial({ look, reach, pars = '', uniforms = {}, ragged =
   m.userData.perInstance = m.userData.extra = true;
   m.userData.renderOrder = order;   // it covers what is under it, so it's drawn before everything see-through over it: a bug's shadow (-1), bubbles
   return m;
+}
+
+const SPOKES = 40, RINGS = 8;
+// a round of points 1 m in radius, for `drape` (or for a shader that lays them on the hills)
+export const shell = () => new THREE.RingGeometry(0, 1, SPOKES, RINGS).rotateX(-Math.PI / 2);
+
+const LIFT = 0.0015, CLIMB = 0.025, STEP = 0.012, STEEP = 1.8;   // m: the most it runs up or down between two points, and in one place (a rug's edge, not a book's); more than STEP, and it lies on nothing steeper than `steep`
+const DOWN = new THREE.Vector3(0, -1, 0), _o = new THREE.Vector3(), HIT = hitSpot(), D = new Float64Array(RINGS + 1), Y = new Float64Array(RINGS + 1);   // (a spoke's points: how far out, how high)
+// Lay `mesh` (a `shell`, upright, its middle on the ground, in the scene or a group that isn't turned) on what is under it, `r` m out, and size it to r. Each spoke is
+// followed out from the middle: over a slope, a bump, a low step; where the ground drops away or rises too steeply the rest of that spoke stays there, so nothing hangs in the air
+// (steep: the most rise over run it lies on. A light falls on any slope; ice doesn't stand on a wall)
+export function drape(mesh, world, r, steep = STEEP) {
+  const g = mesh.geometry, attr = g.attributes.position, P = attr.array, row = SPOKES + 1, span = r / RINGS, most = Math.max(CLIMB, span * steep);
+  const { x, y: top, z } = mesh.getWorldPosition(_o), up = most + 0.005;
+  let dx = 0, dz = 0;
+  const under = (d, y) => world.cast(_o.set(x + dx * d, y + up, z + dz * d), DOWN, 2 * up, null, false, HIT)?.point.y ?? null;   // the ground d m out, from where it was at y
+  const mid = under(0, top) ?? top;
+  D[0] = 0; Y[0] = mid;
+  for (let i = 0; i < SPOKES; i++) {
+    const a = i / SPOKES * Math.PI * 2; dx = Math.cos(a); dz = -Math.sin(a);
+    let j = 1;
+    for (; j <= RINGS; j++) {
+      const from = D[j - 1], y = Y[j - 1], to = j * span, h = under(to, y);
+      if (h === null || Math.abs(h - y) > STEP) {   // steep here: a slope, or a step? Close in on where it changes most
+        let lo = from, yl = y, hi = to, yh = h;
+        for (let k = 0; k < 4; k++) {
+          const m = (lo + hi) / 2, ym = under(m, yl);
+          if (ym !== null && (yh === null || Math.abs(ym - yl) <= Math.abs(yh - ym))) { lo = m; yl = ym; } else { hi = m; yh = ym; }
+        }
+        if (h === null || Math.abs(h - y) > most || yh === null || Math.abs(yh - yl) > steep * (hi - lo)) {   // it ends here, or a little before: where the ground starts to bend away (a table's rounded edge)
+          const b = Math.max(0, j - 2), lean = b ? (Y[b] - Y[b - 1]) / (D[b] - D[b - 1]) : 0; let on = D[b], yo = Y[b], off = lo;
+          for (let k = 0; k < 5; k++) {
+            const m = k ? (on + off) / 2 : lo, ym = under(m, yo), far = m - D[b];
+            if (ym !== null && Math.abs(ym - Y[b] - lean * far) < 0.002 + 0.05 * far) { on = m; yo = ym; if (!k) break; } else off = m;
+          }
+          for (let q = b + 1; q <= RINGS; q++) if (q >= j || D[q] > on) { D[q] = on; Y[q] = yo; }
+          break;
+        }
+      }
+      D[j] = to; Y[j] = h;
+    }
+    for (j = 0; j <= RINGS; j++) { const k = (j * row + i) * 3; P[k] = dx * D[j] / r; P[k + 1] = (Y[j] - mid) / r; P[k + 2] = dz * D[j] / r; }
+  }
+  for (let j = 0; j <= RINGS; j++) { const k = j * row * 3; P.copyWithin(k + SPOKES * 3, k, k + 3); }   // the last spoke is the first
+  mesh.position.y += mid - top + LIFT; mesh.scale.setScalar(r);
+  attr.needsUpdate = true; g.computeBoundingSphere();
+}
+// the height of a draped pool at (x, z), or null where it doesn't reach
+export function poolAt(mesh, x, z) {
+  const P = mesh.geometry.attributes.position.array, row = SPOKES + 1, r = mesh.scale.x, c = mesh.position, dx = (x - c.x) / r, dz = (z - c.z) / r, d = Math.hypot(dx, dz);
+  const i = (Math.round(Math.atan2(-dz, dx) / (Math.PI * 2) * SPOKES) + SPOKES) % SPOKES;
+  for (let j = 1, was = 0; j <= RINGS; j++) {
+    const k = (j * row + i) * 3, at = Math.hypot(P[k], P[k + 2]);
+    if (d <= at + 1e-6) { const y = P[k - row * 3 + 1]; return c.y + r * (y + (P[k + 1] - y) * (at > was ? (d - was) / (at - was) : 0)); }
+    was = at;
+  }
+  return null;
 }
 
 const KINDS = {};
