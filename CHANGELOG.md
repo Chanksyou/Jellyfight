@@ -2,6 +2,10 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1307 a small Fire rate bonus (+6 to 50%) made a Lightning Jelly Stun Elites and the Boss less than none did, because every other arc landed in the 0.35 s rest after a Stun and was lost. A Stun that lands in the rest now waits for its end, so they are stopped 22 to 23% of the time at any Fire rate.
+
+v1306 makes every Attack upgrade and jelly type card say who it reaches, as Treasures already do: "enemies" where it hits Elites and the Boss too, "Not Elites or the Boss." where it leaves them out. Only the words change. Tape Measure never reeled in Elites and now says so, and Static Skin no longer says it can't Stun Elites and the Boss (it does, for 0.1 s). The story `vocabulary/cards-say-who-they-reach` now checks these cards too.
+
 v1305 makes the new world's four Bosses faster and fiercer, the Stillclaw and the Farbell most. The Stillclaw strikes 21 to 51% more often: a second claw and a returning Sidle already in its first part, a Drop In that can go straight up again, and quicker runs and bursts. The Farbell strikes 28 to 54% more often, strings its attacks together in all three stages, circles you while its arms work, and is quicker from the first moment of its last stage. The Tanglecrown and the Underbell strike about 15% more often. Damage per hit, Health and stun are unchanged, and every blow still has its Warning.
 
 v1304 the Farbell no longer fights on with an empty Health bar. At 0 Health it stops attacking for good and falls over, and the little jelly inside it drops out and lies glowing on the sand: go up to it and hit it, and the fight is won. Its Health bar says so, and in the Swallow it says to swim up to its heart; reaching the heart brings it down at once.
