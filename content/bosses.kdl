@@ -343,7 +343,9 @@ boss "stillclaw" name="The Stillclaw" icon="🦀" hp=11700 contact=0 test=#true 
 }
 
 // The Farbell: the Boss of the Morrowstrand (?coast=1; src/farbell.js). Every number is a first guess. `windup` is how long its ribs fill before it does it, `rest` how long it is spent after
-boss "farbell" name="The Farbell" icon="🔔" hp=52500 contact=0 test=#true tip="It does what you do. Look down: the wet sand shows you where it is." proof="coast/farbell-meets-you-over-the-light" {
+boss "farbell" name="The Farbell" icon="🔔" hp=47000 contact=0 test=#true tip="It does what you do. Look down: the wet sand shows you where it is." proof="coast/farbell-meets-you-over-the-light" {
+    // each part has a Health bar of its own: the first three hold this much of all its Health. The rest is the last one's, inside it: a like piece of that for each of `hits`, however hard a hit is
+    bars    one=0.27 two=0.32 three=0.32 hits=11
     // it stands `start` s before the first attack. Between two attacks it is across the Well from the jelly for `one`, `two` or `three` s (by part), as far out as the jelly but `near`..`far` m, `speed` m/s at most. While its arms do the work (Volley, Grasp) it goes round the jelly, `stalks` m/s, and backs off from one nearer than `keeps` m.
     // In the last part it winds up `quicker` times as long (half of that sooner in the second)
     rest    start=0.7 one=0.65 two=0.45 three=0.95 near=0.6 far=1.6 speed=1.1 stalks=0.8 keeps=0.7 quicker=0.85
@@ -358,12 +360,11 @@ boss "farbell" name="The Farbell" icon="🔔" hp=52500 contact=0 test=#true tip=
     throws  bites=3 apart=0.6 bite=1 chill=1.4 slow=0.35
     // its likeness in the wet sand is this many times its size. In the first two parts it stands `big` times as big as it is at the end, as the heart of the sea and among the pale ones
     look    size=8 big=3
-    // the eye: in the duel and among the others, under the bell (when it rears, `rears` m higher), and in the Swallow (as camera.js `fight`)
+    // the eye: in the duel and among the others, under the bell (when it rears, `rears` m higher), and inside it (as camera.js `fight`)
     duel    distance=1.1 pitch=0.42 ahead=0.5 rise=0.08 wide=6
     under   distance=1.5 pitch=0.13 ahead=1.0 up=0.45 rears=0.42 rise=0.7 wide=13
-    // (`up`: it looks this much higher, m, at the heart over the jelly; `level`: as the jelly comes up to the heart it lifts this much, rad, and looks level)
     seaward distance=1.15 pitch=0.14 ahead=0.7 up=0.1 rise=0.3 wide=8
-    swim    distance=0.8 pitch=0.05 ahead=0.4 up=0.4 rise=0.12 wide=6 level=0.34
+    swim    distance=1.05 pitch=0.42 ahead=0.4 up=0.06 rise=0.1 wide=8
     // jump within `near` m of the Well's middle and it jumps too: they meet after `leaps` s, and it lies Stunned for `stun` s; not `again` for so long
     meet    near=0.34 leaps=0.32 stun=2.0 again=9
     // Volley: an arm `wide` m to each side of the jelly throws a Shot, then it throws `fan` itself, `apart` rad between two of them; `gap` s from throw to throw, `speed` m/s, `size` m round, as far as `reach` m
@@ -378,16 +379,16 @@ boss "farbell" name="The Farbell" icon="🔔" hp=52500 contact=0 test=#true tip=
     lash    windup=0.7 next=0.58 swings=0.2 count=3 more=4 reach=0.95 half=1.2 steps=1.05 wash=0.04 dmg=12 lastDmg=13 knock=1.2 rest=0.42
     // Grasp: `count` arms (`more` in the second part) `apart` s apart, each in a circle `radius` m round `lead` s ahead of where the jelly is going, shut `windup` s after it shows. The last stands there for `stays` s more
     grasp   windup=0.85 count=4 more=5 apart=0.36 lead=0.28 radius=0.16 long=0.62 stays=6 wash=0.05 dmg=12 knock=1.2 rest=0.5
-    // the others stand up `at` this much of its Health. No more than `most` stand with the jelly at once
-    call    at=0.65 time=3.4 most=3
+    // the first bar is empty: the others stand up. No more than `most` stand with the jelly at once
+    call    time=3.4 most=3
     // Rank: `forms` s to line up, then the Warning; the line walks at `speed` m/s, hits `deep` m before it, and is dragged by arms `behind` m behind it
     rank    forms=1.0 windup=1.15 speed=1.15 deep=0.05 behind=0.14 height=0.3 gather=1.05 wash=0.025 dmg=13 knock=1.4
     // Among them: `most` of them in a circle `ring` m round, going round at `round` rad/s, for `time` s at most; from `first` s on, every `every` s, `count` of them throw. One of them has `hp` of its Health
     among   first=1.0 time=11 most=9 ring=1.15 round=0.24 every=1.05 count=2 windup=0.72 speed=2.0 size=0.024 reach=4 dmg=10 knock=0.5 hp=0.03 stun=2.0
     // and when a wrong one is struck, an arm beside it swipes at the jelly, as the Lash does; not `again` for so long
     swipe   windup=0.7 again=2.0 swings=0.19 reach=0.85 half=0.85 wash=0.04 dmg=12 knock=1.1
-    // its reflection stands up `at` this much of its Health
-    stands  at=0.3 time=4.8
+    // the second is empty: its reflection stands up
+    stands  time=4.8
     // its fury: it does all this `from` sooner as the last part begins, and `quicker` sooner by the end of its Health. Twice on the way it howls, for `howls` s, and does nothing else
     wild    from=0.1 quicker=0.31 howls=1.4
     // Toll: one ring from the Well (`edge` m) over the whole flat, then `falls` circles, `apart` s apart, the first `then` s after it; its arms strike them `strikes` s after they show
@@ -398,14 +399,13 @@ boss "farbell" name="The Farbell" icon="🔔" hp=52500 contact=0 test=#true tip=
     undertow windup=0.89 secs=2.8 pull=0.32 radius=0.32 beat=0.48 dmg=6 knock=0.8 rest=0.55
     // the Long Wave: `falls` s to come down, over all but `safe` rad to each side of the dark wall. It winds up `windup` s, or as long as the jelly needs to walk there, and `sees` s more to see where. Then the wash; the sea is up again and the next may come `ebbs` s after it is down
     longwave windup=1.8 sees=0.88 ebbs=1.6 falls=0.55 safe=0.6 wash=0.05 dmg=15 knock=1.6 ringSpeed=1.3 ringHeight=0.055 ringDmg=10 ringKnock=0.6 rest=0.4
-    // the Swallow, from `at` this much of its Health, and again after `again` more attacks if it was missed: `secs` s of light, its heart `high` m up, reached within `touch` m; the jelly sinks at `sinks` m/s. Missed, it costs `dmg`
-    // In there: its walls come in to `shut` m. The heart is `big` times itself; it hears the jelly within `hears` m, or a third of the way through, and takes `turns` s to turn round.
+    // the third is empty: the bell comes down over everything, in `windup` s, and the last part is fought in there
+    swallow windup=2.1
+    // In there: the small one hangs in the middle, `high` m up and `big` times itself. It can be hit from `touch` m, and as long as the jelly is no more than `slack` m further off than that. Each hit throws the jelly back to the wall, in `throws` s and `lifts` m/s up, and only from there on can it be hit again
+    // The walls come in to `shut` m with every hit.
     // Hands reach out of the walls: the first after `first` s, then one every `every` s, `hurried` s by the end, `most` at once. One is `seen` for so long, stops following `lock` s before, goes through
     // its lane (`width` m wide, `tall` m above and below, `past` m beyond the jelly) in `strikes` s and `holds` there
-    swallow at=0.07 windup=2.1 secs=11 high=0.95 touch=0.36 sinks=0.2 dmg=16 knock=1.8 again=3 rest=1.1 shut=1.4 big=1.7 hears=0.75 turns=1.5 first=1.0 every=1.75 hurried=0.95 most=3 seen=1.15 lock=0.42 strikes=0.15 holds=0.35 width=0.15 tall=0.16 past=0.3 handDmg=11 handKnock=0.9
-    // at 0 Health, or its heart struck in there, it does nothing more: in `falls` s the bell goes over and the small one drops out `out` m from the Well and at least `off` m from the jelly, `big` times itself, and lies there glowing (`glow` more light, a heartbeat every `beat` s)
-    // till the jelly is within `near` m and hits it. And the eye on that
-    bare    falls=1.7 out=0.72 off=0.85 big=1.8 near=0.5 glow=1.2 beat=1.1 distance=1.25 pitch=0.3 ahead=0.4 up=0.08 rise=0.2 wide=8
+    inside  high=0.16 touch=0.5 slack=0.15 big=1.7 throws=0.55 lifts=0.5 shut=1.65 first=1.0 every=1.75 hurried=0.95 most=3 seen=1.15 lock=0.42 strikes=0.15 holds=0.35 width=0.15 tall=0.16 past=0.3 dmg=11 knock=0.9
     // how it ends: it `looks` at the jelly till then, `walks` m/s after the others, and the sea is `back` from then on
     ends    sun=2.8 loose=4.4 hears=6.6 beat=2.6 leaves=9.4 drift=0.62 back=4.2 home=12 time=15
     // then the jelly's own way out to sea: `take` s with the push held (whoever does not push is carried, and is out by about `idle` s), to `out` m past the land's edge; the leap at the end of it, `leap` s, `high` m up and `far` m on

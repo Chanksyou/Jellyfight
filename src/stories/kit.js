@@ -1075,19 +1075,20 @@ export function startStill(name, { d = 0.6, a = 0, part = name === 'offer' || na
 }
 // the Morrowstrand's Broodkeeper (src/coast.js; checked by coast/broodkeeper-every-attack-warns)
 Object.assign(EVERY_ATTACK.coast ||= {}, { broodkeeper: Object.fromEntries(ELITE_ATTACKS.broodkeeper.map((name) => [name, { is: 'volume', start: () => startBrood(name) }])) });
-// The Farbell's fight (the Morrowstrand's Boss), the night's end played through to it, and on to its second or third part; then it waits for the story to pick (B.goOn() lets it choose again)
+// The Farbell's fight (the Morrowstrand's Boss), the night's end played through to it, and on to its second, third or last part; then it waits for the story to pick (B.goOn() lets it choose again; the last part, inside it, goes on by itself)
 export function bellFight({ hurt = false, part = 1, ...more } = {}) {
   fresh({ bubbles: false, lash: false, elites: false, hurt, ...more }); const { run } = G(); run.t = run.duration - 0.001; step(60 * 14, () => run.phase === 'boss' && run.boss);
   const B = run.boss; B.wait = (dt) => { if (B.part < 3) B.grounded(dt); }; const next = B.next; B.next = () => B.go('wait'); step(60 * 9, () => B.state === 'wait');
   for (const [n, way] of [[2, 'call'], [3, 'stands']]) if (part >= n) { B.go(way); step(60 * 12, () => B.part === n && B.state === 'wait'); }
+  if (part > 3) { B.go('swallow'); step(60 * 4, () => B.inside_); }
   B.goOn = () => { delete B.next; if (B.next !== next) B.next = next; B.next(); };
   return B;
 }
-// its end: it goes over (from inside it too), the jelly goes up to the small one and hits it
+// its end: inside it, the last hit
 export function beatBell(B) {
-  if (B.inside_) B.outcome('struck'); else if (B.state !== 'bared') B.go('bared'); const { at } = B, P = G().player.position; step(60 * 4, () => B.st > B.skill('bare').falls); const r = Math.hypot(at.x, at.z) || 1; tp(at.x + at.x / r * 0.3, B.y0 + 0.01, at.z + at.z / r * 0.3); step(1); B.damage(1); return P;
+  if (!B.inside_) { B.go('swallow'); step(60 * 4, () => B.inside_); } const P = G().player.position; step(60 * 2, () => B.open_); B.hp = B.left(3) * B.maxHp / B.skill('bars').hits; tp(0, B.y0 + 0.01, 0.3); step(1); B.damage(1); return P;
 }
-const BELL_PART = { rank: 2, among: 2, toll: 3, drowned: 3, undertow: 3, longwave: 3, swallow: 3 };
+const BELL_PART = { rank: 2, among: 2, toll: 3, drowned: 3, undertow: 3, longwave: 3, swallow: 3, inside: 4 };
 // the jelly held at (x, z), and one of its attacks begun, itself `d` m the other way from the middle (parts 1 and 2)
 export function startBell(name, { x = 0, z = 0.9, d = 0.7, part = BELL_PART[name] || 1, B = bellFight({ part }) } = {}) {      // (`B`: the same fight again, not a new one)
   B.waves.clear(); B.callOff(); B.arms.clear(); B.last = {}; if (part < 3) { const r = Math.hypot(x, z) || 1; B.at.set(-x / r * d, B.y0, -z / r * d); B.model.face = Math.atan2(x - B.at.x, z - B.at.z); } tp(x, B.y0 + 0.01, z); holdJelly(); B.go(name); return B;

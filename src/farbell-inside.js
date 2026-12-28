@@ -10,6 +10,9 @@
 import * as THREE from 'three';
 import { SHARED, lit } from './jungle-shader.js';
 import { hostile, laneHits } from './vfx.js';
+import { ARENA } from './farbell-tide.js';
+import { LOOK } from './look.js';
+import { juice } from './juice.js';
 
 const { sin, cos, hypot, max, min, exp, atan2, abs, PI } = Math, TAU = PI * 2, clamp = (x) => max(0, min(1, x)), smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a + (b - a) * k, turn = (a) => atan2(sin(a), cos(a)), f = (x) => x.toFixed(4);
 const V = () => new THREE.Vector3(), _a = V(), _b = V();
@@ -17,35 +20,44 @@ const HANDS = 4, WIDE = 2.75, HIGH = 2.9, LOW = 1.95;      // how many hands the
 const REST = 0.5, COIL = 0.68;                             // of the way to the jelly: how far a hand is out of the wall as it feels about; and how much of that is left when it has drawn back to strike
 
 export const INSIDE = {
-  // one frame of it: `on` s in, S its numbers
-  throat(dt, P, on, S) {
-    const A = this.A, I = this.inner, J = this.player, M = this.model, W = M.want, gone = clamp(on / S.secs), core = this.core;
+  // one frame of it. `gone`: how much of its last bar is, 0..1
+  inside(dt, P) {
+    const S = this.skill('inside'), A = this.A, I = this.inner, J = this.player, M = this.model, W = M.want, core = this.core, on = this.st, G = this.to3; Object.assign(G, { x: 1.12, wide: 2.5, hem: 1, low: 0, burn: 0 }); if (this.was === 0) { A.gone = 0; this.open_ = false; }
+    const gone = A.gone += (1 - this.bar - A.gone) * (1 - exp(-3 * dt));
     // its heart beats quicker and quicker, and every beat goes through all of it: twice, the second softer
     A.since = (A.since ?? 9) + dt; if ((A.beat = (A.beat ?? 0) - dt) <= 0) { A.beat += mix(1.2, 0.5, gone); A.since = 0; this.say('heart', core, gone); } if ((A.hum = (A.hum ?? 0) - dt) <= 0) { A.hum = 5; this.say('inside'); }
     const thump = (t) => (t < 0 ? 0 : smooth(0, 0.07, t) * exp(-max(0, t - 0.07) * 7)); I.pulse = min(1, thump(A.since) + 0.6 * thump(A.since - 0.2)); I.go(this, 1, gone);
-    core.set(0.4 * sin(this.t * 0.35), this.y0 + S.high + 0.05 * sin(this.t * 0.8), 0.4 * cos(this.t * 0.35));
-    // the jelly swims: every jump is a stroke, and it sinks. The walls push it in before them
-    if (J.velocity) { J.velocity.y = max(J.velocity.y, -S.sinks); J.airJumps = max(J.airJumps, 1); const top = this.y0 + I.high * 0.68; if (P.y > top) { P.y = max(top, P.y - 1.2 * dt); J.velocity.y = min(0, J.velocity.y); } }
-    const d = hypot(P.x, P.z), most = I.near - I.deep - 0.1; if (d > most) { const to = max(most, d - 1.2 * dt); P.x *= to / d; P.z *= to / d; }
+    core.set(0, this.y0 + S.high + 0.02 * sin(this.t * 1.6), 0);
 
-    // the first soldier. It hears the jelly come, or it only takes a while
-    const near = P.distanceTo(core), away = atan2(core.x - P.x, core.z - P.z); if (!A.heard && (near < S.hears || gone > 0.34)) { A.heard = on || dt; this.say('growl', core); }
-    const k = A.heard ? clamp((on - A.heard) / S.turns) : 0, round = smooth(0.12, 1, k); if (A.face === undefined || !A.heard) A.face = away; else A.face += turn(away - A.face) * (1 - exp(-mix(1, 5, round) * dt));
-    M.at.set(core.x, core.y - 0.06, core.z); M.air = true; M.face = A.face + PI * round * (A.way ||= sin(this.t * 7) > 0 ? 1 : -1) + 0.05 * sin(this.t * 0.6) * (1 - round); M.likeness.show = 0; W.big = S.big;
-    W.gather = 1 - smooth(0.3, 0.9, k); W.low = 0.9 * (1 - smooth(0.5, 1, k)); W.lean = mix(0.75, 0.12, smooth(0.45, 1, k)); W.lids = smooth(0.62, 0.9, k); W.spread = smooth(0.9, 1, k) * (0.45 + 0.25 * I.pulse); W.look = k > 0.5 ? P : null; if (this.now(this.skill('swallow').windup + (A.heard || 1e3) + S.turns * 0.8)) { this.say('rage', core); this.shake('sees', 0.25); }
-    M.ribs = mix(0.18 + 0.25 * I.pulse, 0.45 + 0.55 * I.pulse, round);
+    // it throws the jelly back as far as the wall, first as it takes its place in the middle and then at every hit; and from there it is open again
+    const d = hypot(P.x, P.z), edge = min(ARENA, I.near - I.deep) - 0.1; if (this.was === 0) this.throwsBack(P);
+    if (this.thrown) { const T = this.thrown, k = clamp((T.t += dt) / S.throws), r = mix(T.from, edge, 1 - (1 - k) ** 2); P.x = T.x * r; P.z = T.z * r; if (k >= 1) { this.thrown = null; this.open_ = true; } }
+    else if (d > edge) { const to = max(edge, d - 1.2 * dt); P.x *= to / d; P.z *= to / d; }      // (and the walls push it in before them)
+    A.near = P.distanceTo(core) < S.touch + (A.near ? S.slack : 0);
 
-    // the drowned hang along the walls, and one after another look round; when it does, all of them have
+    // the first soldier: curled up and dark while nothing can hurt it, spread out and glowing while something can
+    const shut = this.open_ ? 0 : 1, c = A.curl = (A.curl ?? 1) + (shut - (A.curl ?? 1)) * (1 - exp(-9 * dt)); M.at.set(core.x, core.y - 0.06, core.z); M.air = true; M.face += turn(atan2(P.x - core.x, P.z - core.z) - M.face) * (1 - exp(-6 * dt)); M.likeness.show = 0; W.big = S.big;
+    W.gather = c; W.low = 0.9 * c; W.lids = 1 - 0.8 * c; W.spread = (1 - c) * (0.45 + 0.25 * I.pulse); W.look = P; M.ribs = (1 - c) * (0.5 + 0.5 * I.pulse); M.shines = 1 + 1.2 * (1 - c) * (0.6 + 0.4 * I.pulse);
+
+    // the drowned hang along the walls and look on
     for (const s of this.selves.list) {
-      s.round += dt * 0.05; const aside = abs(turn(s.round - atan2(P.x - core.x, P.z - core.z))), out = min(s.off, 1) * (I.near - I.deep - 0.02), looks = round > 0.5 || gone * 1.6 > 0.25 + s.i / 14; s.show += ((aside > 1.05 ? 1 : 0) - s.show) * (1 - exp(-3 * dt));      // (none between the jelly and the lens)
-      s.at.set(sin(s.round) * out, this.y0 + s.up * I.high / HIGH + 0.05 * sin(this.t * 0.7 + s.i), cos(s.round) * out); s.face += turn((looks ? atan2(P.x - s.at.x, P.z - s.at.z) : s.round + 0.5 * sin(this.t * 0.4 + s.i)) - s.face) * (1 - exp(-(looks ? 2.2 : 1) * dt)); s.lean = looks ? 0.15 : 0.45;
+      s.round += dt * 0.05; const aside = abs(turn(s.round - atan2(P.x - core.x, P.z - core.z))), out = min(s.off, 1) * (I.near - I.deep - 0.02); s.show += ((aside > 1.05 ? 1 : 0) - s.show) * (1 - exp(-3 * dt));      // (none between the jelly and the lens)
+      s.at.set(sin(s.round) * out, this.y0 + s.up * I.high / HIGH + 0.05 * sin(this.t * 0.7 + s.i), cos(s.round) * out); s.face += turn(atan2(P.x - s.at.x, P.z - s.at.z) - s.face) * (1 - exp(-2.2 * dt)); s.lean = 0.15;
     }
     this.reaching(dt, P, on, gone, S);
   },
+  // is it open, and the jelly near enough for a hit to count?
+  reached() { return !!this.open_ && !!this.A.near; },
+  // one hit, however hard: a piece of its last bar is gone, and the jelly is thrown back. The last one is the end of it
+  hits() {
+    const n = this.def.skills.bars.hits, more = Math.round(this.bar * n) - 1; this.hp = this.left(3) * this.maxHp * more / n; this.model.flash = 1; this.fx.impact(_a.copy(this.core), LOOK.color('farbell-ivory', '#fff1d6'), 0.12, 30); juice.feel('impact-big'); if (more <= 0) { this.go('ends'); return; }
+    this.say('hurt', this.core); this.throwsBack(this.P);
+  },
+  throwsBack(P) { const d = hypot(P.x, P.z), a = d > 0.02 ? atan2(P.x, P.z) : this.model.face, S = this.skill('inside'), J = this.player; this.open_ = false; this.thrown = { x: sin(a), z: cos(a), from: d, t: 0 }; J.flight = null; if (J.velocity) { J.velocity.set(0, S.lifts, 0); J.grounded = false; } this.say('spit', this.core); this.shake('swallow', 0.4); this.coast.ripples?.push(0, 0, 0.09, 1.4); },
   // the hands: who reaches when, and what each does with its time
   reaching(dt, P, on, gone, S) {
     const A = this.A, I = this.inner, core = this.core; A.next ??= S.first; let busy = 0; for (const h of I.hands) if (h.on) busy++;
-    if (on > A.next && busy < min(S.most, 1 + (gone > 0.3) + (gone > 0.65)) && on < S.secs - S.seen) {
+    if (on > A.next && busy < min(S.most, 1 + (gone > 0.3) + (gone > 0.65)) && !this.thrown) {
       // out of the wall before the jelly, to one side or the other of the heart; and not twice from the same side
       const h = I.hands.find((q) => !q.on); A.left = -(A.left || 1); Object.assign(h, { on: true, t: 0, hit: false, a: atan2(core.x - P.x, core.z - P.z) + A.left * mix(0.45, 1.25, Math.random()), up: P.y - this.y0 + 0.1 * (Math.random() - 0.5), own: Math.random(), seen: S.seen * mix(1, 0.86, gone) }); h.to.copy(P); h.to.y += 0.045; A.next = on + mix(S.every, S.hurried, gone); h.w = this.sign('strip', 0, 0, { width: S.width, len: 1, height: S.tall }); this.say('break', I.root(this, h, h.from));
     }
@@ -58,7 +70,7 @@ export const INSIDE = {
       h.grip = t < T ? mix(0.35 + 0.2 * sin(t * 9 + h.own * 20) * smooth(0.1, 0.4, t), 0.04, coil) : mix(0.1, 1, smooth(T + S.strikes * 0.7, T + S.strikes + 0.09, t)) - 0.25 * back; h.swell = smooth(0, 0.35 * T, t) * (1 - smooth(out - 0.3, out, t)); h.hot = t < T ? 0.25 + 0.75 * (t / T) ** 2 : 1 - smooth(end, end + 0.4, t); h.thread = t < T ? smooth(0.15 * T, T - S.lock, t) * (1 + 0.5 * coil) : 0; h.shiver = coil * (1 - go) + (t > T ? 0.35 * (1 - back) : 0);
       if (was < T && t >= T) { h.w = this.unsign(h.w); this.say('swing', h.from); this.shake('hand', 0.2); }
       // it has them the moment its fingers come by
-      if (t >= T && was < T + S.strikes && !h.hit) { const c = min(flat + 1, h.reach + 0.1), v = _a.set(dx / flat, 0, dz / flat), y = h.from.y + (h.to.y - h.from.y) * clamp(((P.x - h.from.x) * v.x + (P.z - h.from.z) * v.z) / flat); if (abs(P.y + 0.045 - y) < S.tall && laneHits(_b.copy(h.from).setY(P.y), v, c, S.width, 1, P, this.body)) { h.hit = true; if (this.struck(S.handDmg, _b.copy(P).addScaledVector(v, 0.2), S.handKnock, 'hand', 0, 0.3)) this.say('slam', P); } }
+      if (t >= T && was < T + S.strikes && !h.hit) { const c = min(flat + 1, h.reach + 0.1), v = _a.set(dx / flat, 0, dz / flat), y = h.from.y + (h.to.y - h.from.y) * clamp(((P.x - h.from.x) * v.x + (P.z - h.from.z) * v.z) / flat); if (abs(P.y + 0.045 - y) < S.tall && laneHits(_b.copy(h.from).setY(P.y), v, c, S.width, 1, P, this.body)) { h.hit = true; if (this.struck(S.dmg, _b.copy(P).addScaledVector(v, 0.2), S.knock, 'hand', 0, 0.3)) this.say('slam', P); } }
       if (t > out) { h.on = false; h.swell = 0; }
     }
     I.pose();
@@ -76,7 +88,7 @@ export class Inner {
   }
   // k: how much of it there is; dim: how far its light has gone, and it with it (what it was, once the jelly is out: it goes as it was)
   go(fight, k, dim) {
-    if (fight.inside_ || k >= 1) this.dim = dim; const S = fight.skill('swallow'), U = this.uniforms, d = this.dim; this.near = mix(WIDE, S.shut, d) - 0.07 * this.pulse * (0.3 + d); this.high = mix(HIGH, LOW, d); this.deep = mix(0.12, 0.2, d);
+    if (fight.inside_ || k >= 1) this.dim = dim; const S = fight.skill('inside'), U = this.uniforms, d = this.dim; this.near = mix(WIDE, S.shut, d) - 0.07 * this.pulse * (0.3 + d); this.high = mix(HIGH, LOW, d); this.deep = mix(0.12, 0.2, d);
     this.mesh.visible = k > 0.001; this.reach.visible = k > 0.001 && (!fight.inside_ || this.hands.some(on)); U.uMid.value.set(0, fight.y0, 0); U.uCore.value.copy(fight.core); U.uHow.value.set(k, d, this.pulse, 0); U.uRoom.value.set(this.near, this.high, this.deep); if (k <= 0) { this.dim = this.pulse = 0; this.still(); }
   }
   // where a hand comes out of the wall

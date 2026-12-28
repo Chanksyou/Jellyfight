@@ -28,8 +28,17 @@ export const ATTACKS = {
   // one blow of a great arm at (x, z): `T` s of Warning, then it lands. more: S (its numbers: dmg, knock…), what, yaw, long, and what its kind asks for
   strike(kind, x, z, more) { const q = { kind, x, z, t: 0, was: 0, yaw: 0, w: null, arm: null, hits: false, ...more }; if (kind !== 'hand') q.arm = this.arm(x, z, q.long); this.strikes.push(q); return q; },
   busy() { const by = this.chain > 0 ? 0.35 : 0; return this.strikes.some((q) => q.t < q.T + (q.swing || 0) - by); },      // (one more of a string begins as the last blow of this one is about to land)
+  // `n` wedges round the middle with as much room between two of them, the first at `yaw`: `S.windup` s to see them, then all of them at once, and `lands(q)`. A step to the side, not a hop (`S.height`)
+  spokes(n, yaw, S, what, lands) { const half = PI / n * S.fills; this.fans.push({ t: 0, S, what, lands, yaw, w: Array.from({ length: n }, (_, i) => this.mark('wedge', 0, 0, { r: S.reach ?? ARENA, half, height: S.height, yaw: yaw + i / n * TAU, wash: S.wash })) }); return this.fans.at(-1); },
+  fansOn(dt, P) {
+    for (const q of this.fans) {
+      q.t += dt; for (const w of q.w) w.set(q.t / q.S.windup); if (q.t < q.S.windup) continue; const r = hypot(P.x, P.z), w = P.y - this.y0 < q.S.height && q.w.find((o) => within(o, P.x, P.z, this.body.radius * 0.4));
+      if (w) this.struck(q.S.dmg, _a.set(sin(w.yaw) * r, this.y0, cos(w.yaw) * r), q.S.knock, q.what); q.lands?.(q); q.w = q.w.map((o) => this.unmark(o)); q.over = true;
+    }
+    if (this.fans.some((q) => q.over)) this.fans = this.fans.filter((q) => !q.over);
+  },
   passes(q, t) { return q.t >= t && q.was < t; },
-  callOff() { for (const q of this.strikes) { q.w = this.unmark(q.w); q.arm?.sink(); for (const a of q.arms || []) a?.sink(); } this.strikes.length = 0; for (const p of this.arms.pools) if (p.bow) p.on = false; for (const a of this.arms.all) if (a.on && !a.going) a.sink(); },
+  callOff() { for (const q of this.fans) for (const w of q.w) this.unmark(w); this.fans.length = 0; for (const q of this.strikes) { q.w = this.unmark(q.w); q.arm?.sink(); for (const a of q.arms || []) a?.sink(); } this.strikes.length = 0; for (const p of this.arms.pools) if (p.bow) p.on = false; for (const a of this.arms.all) if (a.on && !a.going) a.sink(); },
   // it comes through the floor: the water it stood under flies up
   through(a, big = 1) { a.breaks(); this.say('break', a.at, min(1, 0.7 * big)); this.shake('break', 0.12 * big); this.coast.ripples?.push(a.at.x, a.at.z, 0.09, 1.3 * big); this.coast.weave?.pulse(a.at.x, a.at.z, 0.5 * big); this.arms.splash(_c.copy(a.at).setY(this.y0 + 0.03), few(Math.round(26 * big)), 0.006, 0.75); },
   letGo(a) { if (!a?.on || a.going) return; a.sink(); this.say('sinks', a.at, 0.5); this.coast.ripples?.push(a.at.x, a.at.z, 0.06, 0.8); },
@@ -98,10 +107,10 @@ export const ATTACKS = {
   },
   // A string of attacks is made up as the first of it is picked, and a breath under the floor says so
   plan(what) {
-    const S = this.skill('pairs'), f = this.fury(), [first, more, most] = [[S.one, S.again, 2], [S.two, S.more, S.most], [S.last + (S.wild - S.last) * f, f, 2]][this.part - 1]; this.chain = 0; if (FOLLOWS[what]) while (this.chain < most && Math.random() < (this.chain ? more : first)) this.chain++;
+    const S = this.skill('pairs'), f = this.fury(), [first, more, most] = [[S.one, S.again, 2], [S.two, S.more, S.most], [S.last + (S.wild - S.last) * f, f, 2]][min(3, this.part) - 1]; this.chain = 0; if (FOLLOWS[what]) while (this.chain < most && Math.random() < (this.chain ? more : first)) this.chain++;
     if (this.chain) this.say('rage', this.at, 1);
   },
-  follow() { const n = this.chain > 0 && !this.due && !this.owed() && FOLLOWS[this.state]; if (!n) return null; this.chain--; return this.note(n); },
+  follow() { const n = this.chain > 0 && !this.owed() && FOLLOWS[this.state]; if (!n) return null; this.chain--; return this.note(n); },
   // how long it stands open after an attack: hardly, while there is more of the string to come
   pause(S) { return S.rest * this.haste() * (this.chain > 0 ? this.skill('pairs').link : 1); },
 
@@ -181,7 +190,7 @@ export const ATTACKS = {
   // ---------------------------------------------------------------- the others choose
   // The pale ones on the sea floor stand up, one after another all the way round. Those it used up or broke before stand with it, those the jelly left whole with the jelly; without any record none has chosen yet
   call(dt, P) {
-    const S = this.skill('call'), M = this.model, t = this.st, W = M.want; if (this.was === 0) { this.say('change'); this.shots.forEach((s) => this.fx.free(s.m)); this.shots.length = 0; } this.grounded(dt); this.reach(dt, -P.x * 0.6, -P.z * 0.6, 0.5); this.square(dt, P, 4);
+    const S = this.skill('call'), M = this.model, t = this.st, W = M.want; if (this.was === 0) { this.begins(1); this.say('change'); this.shots.forEach((s) => this.fx.free(s.m)); this.shots.length = 0; } this.grounded(dt); this.reach(dt, -P.x * 0.6, -P.z * 0.6, 0.5); this.square(dt, P, 4);
     W.low = smooth(0, 0.3, t) * smooth(S.time * 0.55, S.time * 0.4, t); W.stun = 0.4 * W.low; W.lids = 1 - 0.8 * W.low; W.look = t < S.time * 0.45 ? null : P; M.ribs = 0.35 * smooth(S.time * 0.5, S.time, t); if (this.now(0.5)) this.say('selves');
     this.selves.list.forEach((s, i) => { const at = 0.5 + 0.09 * i; if (t < at || s.out) return; s.show = clamp((t - at) * 3); s.down = smooth(at + 0.1, at + 1.0, t); if (this.now(at)) this.coast.ripples?.push(s.at.x, s.at.z, 0.05, 0.7); if (this.now(S.time * 0.7 + 0.05 * i) && s.was) this.sideWith(s, s.was === 'whole' ? 1 : -1); });
     if (this.now(S.time * 0.45)) { this.shake('call', 0.3); this.say('stands'); } if (t > S.time) { this.part = 2; this.say('roar', this.at, 1); this.next(); }

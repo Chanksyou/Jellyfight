@@ -16,24 +16,24 @@ export const REST3 = { x: 1, low: 0, torn: 0, wide: 0, hem: 0, burn: 0.6, hot: 0
 // what the day makes of the coast's light (look.css)
 const DAY = { uAirLow: ['farbell-day-low', '#93c2dc'], uAirHigh: ['farbell-day-high', '#2c70b4'], uAirShade: ['farbell-day-far', '#7fb2d2'], uRose: ['farbell-day-rose', '#f2ab92'], uApricot: ['farbell-day-gold', '#ffcf90'], uBelt: ['farbell-day-belt', '#9dc0da'], uSky: ['farbell-day-sky', '#9dbfda'], uUnder: ['farbell-day-under', '#6f6e6a'], uMoon: ['farbell-day-light', '#ffdcae'] };
 const POSES = ['bow', 'roll', 'gape', 'rear', 'lx', 'lz'], LONG = 1.5;      // LONG: m, one of its arms from the hip to the foot
-// what the Swallow can come to: the one place that knows (one that sinks without a strike, or one that stays beside the heart without one, would go in here)
-const OUTCOMES = { struck: 'bared', missed: 'spit' };
 
 export { Inner };
 export const LAST = {
   ...INSIDE, ...HOME,
   // ---------------------------------------------------------------- its body
-  // its fury, 0..1: how much of this last part's Health is gone. All it does is that much quicker and wilder, and it comes apart
-  fury() { const S = this.def.skills; return this.part < 3 ? 0 : clamp(1 - (this.hp / this.maxHp - S.swallow.at) / (S.stands.at * 0.93 - S.swallow.at)); },
+  // part `n` is over, whatever is left of its bar
+  begins(n) { this.hp = min(this.hp, this.left(n) * this.maxHp); },
+  // its fury, 0..1: how much of the bar is gone since it stood up. All it does is that much quicker and wilder, and it comes apart
+  fury() { return this.part < 3 ? 0 : this.part > 3 ? 1 : 1 - this.bar; },
   haste() { const S = this.skill('wild'); return this.part < 3 ? 1 : 1 - S.from - (S.quicker - S.from) * this.fury(); },
   // it howls twice on the way: is one of them due?
   owed() { const f = this.fury(), n = (f > 0.35) + (f > 0.72); return this.part > 2 && n > (this.howls || 0) && n; },
   bell(dt) {
-    const B = this.S3, G = this.to3, U = this.sea.uniforms, M = this.model, bared = this.state === 'bared' && !!this.A.toward, P = bared ? this.A.toward : this.P, ease = (n, rate) => { B[n] += (G[n] - B[n]) * (1 - exp(-rate * dt)); }, fury = this.fury(), calm = juice.calm, t = this.t; this.sea.update(dt); if (!this.legs) this.sets();
+    const B = this.S3, G = this.to3, U = this.sea.uniforms, M = this.model, P = this.P, ease = (n, rate) => { B[n] += (G[n] - B[n]) * (1 - exp(-rate * dt)); }, fury = this.fury(), calm = juice.calm, t = this.t; this.sea.update(dt); if (!this.legs) this.sets();
     // hit hard: it is knocked back, squints, and pales
     if (this.hp < (this.wasHp ?? this.hp) - 7 && !this.dead) { B.vbow -= 0.7; B.vroll += 1.2 * (sin(t * 37) > 0 ? 1 : -1); B.hurt = 1; } this.wasHp = this.hp; B.hurt *= exp(-6 * dt);
     // it is never still: its weight goes from one side to the other, and its head with it
-    const d = hypot(P.x, P.z) || 1, fx = P.x / d, fz = P.z / d, sway = calm || bared ? 0 : (0.085 + 0.06 * fury) * sin(t * (0.95 + 0.7 * fury)) + 0.03 * sin(t * 2.3 + 1), shudder = calm || bared ? 0 : 0.035 * fury * sin(t * 31) * max(0, sin(t * 1.7)), upright = 1 - min(1, B.wide);
+    const d = hypot(P.x, P.z) || 1, fx = P.x / d, fz = P.z / d, sway = calm ? 0 : (0.085 + 0.06 * fury) * sin(t * (0.95 + 0.7 * fury)) + 0.03 * sin(t * 2.3 + 1), shudder = calm ? 0 : 0.035 * fury * sin(t * 31) * max(0, sin(t * 1.7)), upright = 1 - min(1, B.wide);
     const lean = G.lean * min(1.25, max(0.2, d - 0.25)) * upright, down = atan2(1.05 * B.x - 0.05, max(0.3, d - hypot(B.lx, B.lz))) * 0.82; const W = this.want_ ||= {}; W.bow = (G.bow ?? min(0.86, max(0.2, down))) * upright; W.roll = (G.roll + sway * 1.3 + shudder) * upright; W.gape = G.gape; W.rear = G.rear; W.lx = fx * lean - fz * sway * upright; W.lz = fz * lean + fx * sway * upright;
     for (let n = ceil(dt / 0.012), h = dt / n; n > 0; n--) {
       B.v += ((G.x - B.x) * 40 - B.v * 6.5) * h; B.x = max(0, B.x + B.v * h);
@@ -49,7 +49,7 @@ export const LAST = {
     if ((B.darts -= dt) <= 0) { B.darts = 0.25 + Math.random() * (1.3 - 0.7 * fury); const off = Math.random() < 0.6 ? 0 : 0.35; B.dx = (Math.random() - 0.5) * off; B.dy = (Math.random() - 0.4) * off; B.dz = (Math.random() - 0.5) * off; } this.gaze ||= P.clone(); this.gaze.lerp(_h.set(P.x + B.dx, P.y + 0.05 + B.dy, P.z + B.dz), 1 - exp(-28 * dt)); U.uGaze.value.copy(this.gaze);
     if ((B.blinks -= dt) <= -0.26) B.blinks = 2.2 + 3 * Math.random(); const blink = (at) => 1 - max(0, 1 - abs(B.blinks + at) / 0.07), wide = clamp((B.burn - 0.5) * 0.9); U.uLids.value.set((0.46 + 0.12 * sin(t * 0.7) - 0.4 * B.hurt) * (0.2 + 0.8 * blink(0.19)), min(1.05, (0.62 + 0.4 * wide - 0.5 * B.hurt) * (0.05 + 0.95 * blink(0.08))), clamp(0.25 * wide + 0.6 * fury + 0.12 * sin(t * 3.1)), B.hurt);
     this.walks(dt, P, fury);
-    if (this.part > 2 && !this.inside_ && this.state !== 'ends' && !bared) { const h = this.heart(_a); M.at.set(h.x, h.y - 0.06, h.z); M.air = true; M.likeness.show = 0; M.want.spread = 0.3 + 0.2 * sin(this.t * 1.3); M.face += turn(atan2(P.x - h.x, P.z - h.z) - M.face) * (1 - exp(-3 * dt)); }
+    if (this.part > 2 && !this.inside_ && this.state !== 'ends') { const h = this.heart(_a); M.at.set(h.x, h.y - 0.06, h.z); M.air = true; M.likeness.show = 0; M.want.spread = 0.3 + 0.2 * sin(this.t * 1.3); M.face += turn(atan2(P.x - h.x, P.z - h.z) - M.face) * (1 - exp(-3 * dt)); }
     if (this.fallen) this.raining(dt);
   },
   // its nine arms, as they stand at first; and its body, at rest
@@ -82,7 +82,7 @@ export const LAST = {
   heart(out) { return this.inside_ ? out.copy(this.core) : this.sea.heart(out); },
   // Between attacks it hangs over the jelly, breathing. Twice as it loses it throws its head back and howls
   hover() {
-    const f = this.fury(), n = this.owed(), G = this.to3; G.burn = 0.6 + 0.15 * sin(this.t * 2.1) + 0.3 * f; G.gape = 0.34 + 0.14 * sin(this.t * 1.6) + 0.25 * f; if (n && !this.due && !this.dead) { this.howls = n; this.go('howl'); }
+    const f = this.fury(), n = this.owed(), G = this.to3; G.burn = 0.6 + 0.15 * sin(this.t * 2.1) + 0.3 * f; G.gape = 0.34 + 0.14 * sin(this.t * 1.6) + 0.25 * f; if (n && !this.dead) { this.howls = n; this.go('howl'); }
   },
   howl(dt, P) {
     const S = this.skill('wild'), G = this.to3, t = this.st, k = t / S.howls; if (this.was === 0) this.say('roar', this.at, S.howls); G.burn = 1.1; Object.assign(G, k < 0.22 ? { x: 1.08, bow: -0.1, gape: 0, lean: 0, rear: 0.8, w: 8 } : k < 0.8 ? { x: 1.0, bow: 0.95, gape: 1.1, lean: 0.45, rear: 0.7, w: 13, roll: 0.09 * sin(t * 21) } : { x: 0.95, lean: 0.42, gape: 0.7, w: 14 }); G.hot = k > 0.22 ? 0.5 : 0;
@@ -95,7 +95,7 @@ export const LAST = {
   // It gives way, and lets everything in: the pale ones run to the Well and down it, it goes after them, and the sea climbs out
   stands(dt, P) {
     const S = this.skill('stands'), T = S.time, t = this.st, M = this.model, W = M.want, G = this.to3; G.x = 0;
-    if (this.was === 0) { this.legs = null; this.howls = 0; this.kept = this.mine.slice(); this.shots.forEach((s) => this.fx.free(s.m)); this.shots.length = 0; this.say('change'); this.fallen = []; this.S3.x = this.S3.v = 0; this.selves.list.forEach((s) => { if (!s.out) s.go = { x: 0, z: 0, v: 0.9 + 0.5 * Math.random() }; }); }
+    if (this.was === 0) { this.begins(2); this.legs = null; this.howls = 0; this.kept = this.mine.slice(); this.shots.forEach((s) => this.fx.free(s.m)); this.shots.length = 0; this.say('change'); this.fallen = []; this.S3.x = this.S3.v = 0; this.selves.list.forEach((s) => { if (!s.out) s.go = { x: 0, z: 0, v: 0.9 + 0.5 * Math.random() }; }); }
     for (const s of this.selves.list) if (s.go && !s.out) { const d = hypot(s.at.x, s.at.z); if (d < 0.3) { s.at.y = this.y0 - 0.3 * smooth(0.3, 0.08, d); s.show = min(s.show, smooth(0.04, 0.26, d)); if (d < 0.1) s.go = null; } }
     const down = T * 0.32; this.tide.mirror.uDraw.value = 1.2 * smooth(0, 0.6, t) * smooth(T, T * 0.7, t);
     if (t < down) { this.grounded(dt); this.reach(dt, 0, 0, 1.1); W.stun = 0.5 * smooth(0, 0.3, t) * smooth(down, down * 0.6, t); M.ribs = smooth(down * 0.4, down, t); W.low = 0.6 * M.ribs; this.square(dt, P, 5); }
@@ -163,57 +163,29 @@ export const LAST = {
     if (on > S.falls + S.ebbs + this.pause(S)) this.next();
   },
 
-  // ---------------------------------------------------------------- the last opening
-  // The bell comes down over everything. In there it is clear green water: jump, and go on jumping, up to its heart, before the light goes
+  // ---------------------------------------------------------------- the last part
+  // The third bar is empty. It lets go of everything, rears, and comes down over the whole flat with the jelly under it: from then on the fight is in there (farbell-inside.js)
   swallow(dt, P) {
-    const S = this.skill('swallow'), A = this.A, G = this.to3, T = S.windup, t = this.st, on = t - T, J = this.player;
-    if (this.was === 0) { this.say('swallow', this.at, T); A.w = this.sign('ring', 0, 0, { r: ARENA + 0.06, inner: (ARENA + 0.06) * 0.9, height: 0.4 }); for (const q of this.fallen) this.unmark(q.w); this.fallen.length = 0; }
-    if (on < 0) { const k = t / T; A.w.set(k); G.x = 1.12 + 0.1 * smooth(0, 0.3, k); G.wide = 2.5 * smooth(0.5, 0.86, k); G.hem = smooth(0.56, 1, k); G.burn = 1.35; G.hot = k; Object.assign(G, k < 0.36 ? { lean: 0.02, bow: 0.3 - 0.25 * smooth(0, 0.22, k), rear: smooth(0, 0.25, k), gape: smooth(0.04, 0.24, k), w: 8 } : { x: 1.0, lean: 0.55, bow: 1.0, gape: 1.05, w: 11 }); if (this.now(T * 0.42)) { this.stamp(); this.say('jaws', this.at); } if (k > 0.75) this.inner.go(this, smooth(0.75, 1, k), 0); return; }
-    if (this.now(T) || !this.inside_) {
-      this.inside_ = true; this.unsign(A.w); this.shake('swallow', 0.4); this.sea.show(false); this.tide.mirror.uWell.value = 0; this.selves.list.forEach((s, i) => { Object.assign(s, { out: false, down: 1, hot: 0, low: 0, go: null, lean: 0.3, side: (this.kept || []).includes(s) ? 1 : 0 }); s.round = i / 14 * PI * 2; s.up = 0.25 + 1.0 * ((i * 0.618) % 1); s.off = 0.7 + 0.7 * ((i * 0.382) % 1); });
-    }
-    G.x = 1.12; G.wide = 2.5; G.hem = 1; G.low = 0; G.burn = 0; this.throat(dt, P, on, S); if (on > S.secs) this.outcome('missed');
+    const S = this.skill('swallow'), A = this.A, G = this.to3, T = S.windup, t = this.st, k = t / T;
+    if (this.was === 0) { this.begins(3); this.callOff(); this.calms(); this.say('swallow', this.at, T); A.w = this.sign('ring', 0, 0, { r: ARENA + 0.06, inner: (ARENA + 0.06) * 0.9, height: 0.4 }); }
+    if (t < T) { A.w.set(k); G.x = 1.12 + 0.1 * smooth(0, 0.3, k); G.wide = 2.5 * smooth(0.5, 0.86, k); G.hem = smooth(0.56, 1, k); G.burn = 1.35; G.hot = k; Object.assign(G, k < 0.36 ? { lean: 0.02, bow: 0.3 - 0.25 * smooth(0, 0.22, k), rear: smooth(0, 0.25, k), gape: smooth(0.04, 0.24, k), w: 8 } : { x: 1.0, lean: 0.55, bow: 1.0, gape: 1.05, w: 11 }); if (this.now(T * 0.42)) { this.stamp(); this.say('jaws', this.at); } if (k > 0.75) this.inner.go(this, smooth(0.75, 1, k), 0); return; }
+    this.shake('swallow', 0.4); this.sea.show(false); this.tide.mirror.uWell.value = 0; this.selves.list.forEach((s, i) => { Object.assign(s, { out: false, down: 1, hot: 0, low: 0, go: null, lean: 0.3, side: (this.kept || []).includes(s) ? 1 : 0 }); s.round = i / 14 * PI * 2; s.up = 0.25 + 1.0 * ((i * 0.618) % 1); s.off = 0.7 + 0.7 * ((i * 0.382) % 1); });
+    this.inside_ = true; this.part = 4; this.go('inside');
   },
-  // how the Swallow came out (OUTCOMES): everything after it asks here
-  outcome(how) { if (this.state !== 'swallow') return; this.ended = how; this.go(OUTCOMES[how]); },
-  // out of the water again, for good or not
-  let_out() { this.inside_ = false; this.model.want.big = 1; this.inner.still(); this.tide.mirror.uWell.value = 1; },
-  spit(dt, P) {
-    const S = this.skill('swallow'), G = this.to3, t = this.st; if (this.was === 0) { this.let_out(); this.say('spit'); this.sea.show(true); this.last.swallow = -9; this.struck(S.dmg, _a.set(0, this.y0, 0), S.knock, 'swallow', 0.25); this.shake('swallow', 0.5); this.S3.v = -1; }
-    this.inner.go(this, 1 - smooth(0, 0.6, t), 0); for (const s of this.selves.list) s.show = max(0, 1 - t * 2); G.wide = 0; G.hem = 0; Object.assign(G, t < 0.7 ? { bow: -0.15, gape: 1, lean: 0, w: 9 } : {}); if (t > S.rest) { this.inner.go(this, 0, 0); this.next(); }
-  },
-
-  // At 0 Health, or when its heart is struck in the Swallow: it does nothing more. The bell goes over backward, away from the jelly, and lies there; the small one drops out of it onto the
-  // sand between them, and lies there glowing with each beat of its heart till the jelly has come up to it and hits it. However long that takes
-  bared(dt, P) {
-    const S = this.skill('bare'), M = this.model, W = M.want, G = this.to3, A = this.A, t = this.st, k = clamp(t / S.falls);
-    if (this.was === 0) {
-      this.hp = 0; this.calms(); A.from = this.heart(_a).clone(); A.from.y -= 0.06; A.inside = this.inside_; A.beat = S.falls; if (A.inside) { this.let_out(); this.sea.show(true); }
-      // (it lands on the jelly's side of the Well, but `off` m from it at least: there is a way to go)
-      let a = atan2(P.x, P.z); for (let i = 0; i < 31 && hypot(sin(a) * S.out - P.x, cos(a) * S.out - P.z) < S.off; i++) a += 0.1; A.falls = new THREE.Vector3(sin(a) * S.out, this.y0, cos(a) * S.out); A.toward = A.falls.clone().multiplyScalar(2).setY(this.y0); this.gaze = null;
-      this.say('roar', this.at, S.falls); this.fx.impact(A.from, LOOK.color('farbell-ivory', '#fff1d6'), 0.14, 30); juice.feel('launched'); this.shake('howl', 0.55);
-    }
-    Object.assign(G, k < 0.3 ? { x: 1.1, bow: 0.2, gape: 1, lean: 0.1, rear: 0.5, burn: 1.2, w: 9 } : { x: 0.34, bow: -1.15, gape: 0.4, lean: -0.9, burn: 0, w: 6 }); this.inner.go(this, A.inside ? 1 - smooth(0.1, 1, t) : 0, 0); if (A.inside && this.player.velocity) this.player.velocity.y = max(this.player.velocity.y, -0.5);
-    if (this.now(S.falls * 0.8)) { this.thud(-A.falls.x, -A.falls.z, 1.8); this.shake('toll', 0.6); this.heave(1, -4); } for (const s of this.selves.list) s.show = max(0, s.show - 2 * dt);
-    const f = clamp((t - S.falls * 0.25) / (S.falls * 0.55)); M.at.lerpVectors(A.from, A.falls, f).y = A.from.y + (this.y0 - A.from.y) * f * f + 0.2 * sin(PI * f) * (1 - f); M.air = f < 1; if (this.now(S.falls * 0.8)) { this.thud(M.at.x, M.at.z, 0.8); this.say('stun', M.at); }
-    W.rage = 0; W.big = S.big; W.stun = 0.6 * smooth(0.6, 1, f); W.low = 0.8 * f; W.lids = 0.5; M.likeness.show = 0; M.face += turn(atan2(P.x - M.at.x, P.z - M.at.z) - M.face) * (1 - exp(-4 * dt));
-    if (t > A.beat) { A.beat += S.beat; A.lit = t; this.say('heart', M.at, 0.3); this.coast.ripples?.push(M.at.x, M.at.z, 0.05, 0.6); } const on = f * (0.55 + 0.45 * exp(-3 * (t - (A.lit ?? 0)))); M.shines = 1 + S.glow * on;
-    this.fx.glow.hold(_a.copy(M.at).setY(M.at.y + 0.08), A.light ||= new THREE.Color(LOOK.color('farbell-ivory', '#fff1d6')), 0.9 * on, 0.6 * on); if (Math.random() < 14 * dt * f) { const a = Math.random() * 6.3; this.fx.glow.emit(_a.set(M.at.x + 0.09 * cos(a), M.at.y + 0.02, M.at.z + 0.09 * sin(a)), A.light, 0.02, 0.005, 1.1, 0.8, _b.set(0, 0.25, 0)); }
-  },
-  // is the jelly near enough to the small one, lying there, for its hit to count?
-  reached() { return this.st > this.skill('bare').falls && this.P.distanceTo(this.at) < this.skill('bare').near; },
+  // out of the water again
+  let_out() { this.inside_ = this.open_ = false; this.thrown = null; this.model.want.big = 1; this.inner.still(); this.tide.mirror.uWell.value = 1; this.sea.show(true); },
 
   // It ends small, and quiet. The water lets go of what it held: they come up out of the Well and go out over the sea, away from the land. From the land the Elderbell calls, slow;
   // the first soldier looks back once, and goes after them, the last of all. And the sun, which it had kept down all this while, comes up
   // Then it is the jelly's turn (farbell-home.js `sails`), from `S.time` s on: the sea is home, the day is whole and the flat is open to the dawn side
   ends(dt, P) {
     const S = this.skill('ends'), M = this.model, W = M.want, G = this.to3, t = this.st, J = this.player, A = this.A, { toDawn } = this.tide, sea = atan2(toDawn.x, toDawn.z); if (this.was === 0) {
-      this.hp = 0; this.dead = true; this.calms(); M.shines = 1; this.fx.impact(_a.copy(M.at).setY(M.at.y + 0.06), LOOK.color('farbell-ivory', '#fff1d6'), 0.2, 40); juice.feel('launched'); this.say('end'); this.S3.torn = 1;
+      this.hp = 0; this.dead = true; this.calms(); M.shines = 1; A.inside = this.inside_; if (A.inside) this.let_out(); this.fx.impact(_a.copy(M.at).setY(M.at.y + 0.06), LOOK.color('farbell-ivory', '#fff1d6'), 0.2, 40); juice.feel('launched'); this.say('end'); this.S3.torn = 1;
       // (where it goes: between the jelly and the dawn, beside the Well)
       const f = A.falls = new THREE.Vector3(P.x + toDawn.x * 0.5, 0, P.z + toDawn.z * 0.5), l = hypot(f.x, f.z) || 1, r = min(ARENA - 0.5, max(0.42, l)); f.x *= r / l; f.z *= r / l; A.from = M.at.clone();
       this.selves.list.forEach((s, i) => { Object.assign(s, { to: 1, out: false, down: 1, hot: 0, low: 0, go: null, fly: 0 }); s.turnsAt = S.loose + 0.35 * i; });
     }
-    Object.assign(G, { x: 0, torn: 1, burn: 0, hot: 0, lean: 0 });
+    Object.assign(G, { x: 0, torn: 1, burn: 0, hot: 0, lean: 0 }); if (A.inside) this.inner.go(this, 1 - smooth(0.1, 1.2, t), 0);      // (its walls go first, and the day is behind them)
     if (t >= S.time) { this.sea.frees(t - S.loose + 0.01); this.tide.back(1); this.daybreak(1); this.sails(dt, P); return; }
     // it drifts up and over, its own size again; looks at the jelly; hears the land, looks back at it; and is gone after the others
     const down = smooth(0.2, 2.2, t), going = smooth(S.leaves, S.leaves + 0.9, t), up = max(0, t - S.leaves - 0.5), back = t > S.hears && t < S.hears + 1.7;
