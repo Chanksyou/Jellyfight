@@ -10,10 +10,11 @@
 //   bugsOut      bugs that came out during the night, counted at spawn: waves, Nests, split-off children and
 //                Elite summons all count; the boss fight's summons don't (on either side)
 //   bugsCleared  of those, the ones the jelly cleared (the same night-only rule)
-//   damageTaken  Health the act's hits would have taken with no Shield, until the boss falls (each damage-over-time
+//   damageTaken  Health the act's hits took (after Shield), until the boss falls (each damage-over-time
 //                tick counts; a Treasure's own Health drain, Bloody Fangs, is a price you chose and doesn't)
 //   bossSeconds  how long the boss fight took
-//   act          which act (1-4; read by Clean play, default 1)
+//   act          which act (1-4; read by Clean play and Boss pace, default 1)
+//   world        world id ('apartment' or 'light'; default 'apartment')
 // The board's season: rows are kept per season (worker/index.js `board`), and the game sends this with every
 // run-log act and score post. Ending a season is bumping this number, only when the owner asks.
 export const SEASON = 1;
@@ -29,12 +30,20 @@ export const SCORE = {
   bossBeaten: 5000,     // <Boss> beaten
   elite: 500,           // Elites beaten: each, up to `elites` an act
   elites: 3,
-  bugs: 1000,           // Bugs cleared: all of it for every bug that came out
-  clean: 2000,          // Clean play (a cleared act only): all of it with no damage taken,
-  cleanGone: [100, 250, 300, 350],   //   none at this much damage taken, in acts 1 to 4 (later acts hit harder)
-  pace: 1000,           // Boss pace (a cleared act only): all of it at `paceFull` s or less (acts 1 to 4: the Encore holds
+  bugs: 1250,           // Bugs cleared: all of it for every bug that came out
+  clean: 1500,          // Clean play (a cleared act only): all of it with no Health lost (after Shield),
+  cleanGone: [100, 250, 300, 350],   //   none at this much Health lost, in acts 1 to 4 (later acts hit harder)
+  pace: 1250,           // Boss pace (a cleared act only): all of it at `paceFull` s or less (acts 1 to 4: the Encore holds
   paceFull: [60, 60, 60, 75],   //   its Health at each stage's set-piece), none at `paceNone` s
   paceNone: 180,
+  // Per-world curve overrides (Again, Little Light has longer, harder-hitting Boss fights than the apartment)
+  worlds: {
+    light: {
+      cleanGone: [150, 350, 500, 650],
+      paceFull: [50, 65, 85, 110],
+      paceNone: [160, 190, 240, 280],
+    },
+  },
   acts: 4,
 };
 
@@ -43,14 +52,18 @@ const share = (v) => Math.max(0, Math.min(1, +v || 0));
 // The act's parts as [key, points]; keys: night, bossDamage, bossBeaten, elites, bugs, clean, pace
 export function actParts(f) {
   const S = SCORE, won = !!f.won, out = Math.max(0, f.bugsOut || 0);
+  const act = Math.max(0, Math.min(S.acts, f.act || 1) - 1);
+  const W = S.worlds[f.world] || S;
+  const cleanGone = W.cleanGone[act], paceFull = W.paceFull[act];
+  const paceNone = Array.isArray(W.paceNone) ? W.paceNone[act] : W.paceNone;
   return [
     ['night', S.night * share(f.nightShare)],
     ['bossDamage', S.bossDamage * (won ? 1 : share(f.bossShare))],
     ['bossBeaten', won ? S.bossBeaten : 0],
     ['elites', S.elite * Math.max(0, Math.min(S.elites, Math.floor(f.elites || 0)))],
     ['bugs', out ? S.bugs * share((f.bugsCleared || 0) / out) : 0],
-    ['clean', won ? S.clean * share(1 - Math.max(0, f.damageTaken || 0) / S.cleanGone[Math.max(0, Math.min(S.acts, f.act || 1) - 1)]) : 0],
-    ['pace', won ? S.pace * share((S.paceNone - (f.bossSeconds ?? S.paceNone)) / (S.paceNone - S.paceFull[Math.max(0, Math.min(S.acts, f.act || 1) - 1)])) : 0],
+    ['clean', won ? S.clean * share(1 - Math.max(0, f.damageTaken || 0) / cleanGone) : 0],
+    ['pace', won ? S.pace * share((paceNone - (f.bossSeconds ?? paceNone)) / (paceNone - paceFull)) : 0],
   ].map(([k, v]) => [k, Math.round(v)]);
 }
 

@@ -483,7 +483,7 @@ export class Run {
     this.featKills = 0;               // of those, already added to the lifetime totals (cosmetics.js)
     this.elitesBeaten = 0;            // high-ground elites beaten (score)
     this.bugsOut = 0; this.bugsCleared = 0; this.outIds = new Set();   // this act's night bugs, and the ones cleared (score)
-    this.taken = 0;                   // Health this act's hits would have taken with no Shield (score: Clean play)
+    this.taken = 0;                   // Health lost (after Shield) until the boss falls (score: Clean play)
     this.bossTime = null;             // how long this act's boss fight took (score: Boss pace)
     this.bossStartT = null;
     this.bossWon = false;
@@ -1584,11 +1584,11 @@ export class Run {
     if (this.polypT > 0 || this.duel?.roam) return;      // rebirth: nothing hurts a polyp (not even puddles and suction); nor anything in free roam
     if (this.phase === 'dead') return;
     this.hurtAt = this.t;   // while "unhurt" (Hand Cream) waits UNHURT s from here: a hit or damage over time, as the Shield does
-    if (amount > 0 && !this.bossWon) this.taken += amount;   // before the Shield takes its share, until the boss falls (score: Clean play)
     const asked = amount;
     amount = this.shield.absorb(amount, silent);
     this.tally(this.prevented, 'shield', asked - amount);
     if (amount <= 0) return;
+    if (!this.bossWon) this.taken += amount;   // Health lost (after Shield), until the boss falls (score: Clean play)
     if (this.devGod) amount = Math.max(0, Math.min(amount, this.health - 1));   // dev test kit: can't die (hits still land, for treasures that react to them)
     const wasSafe = this.health >= this.S.health * 0.3;
     this.health -= amount;
@@ -3056,7 +3056,7 @@ export class Run {
   scoreFacts() {
     const B = this.boss, round = (n, k = 100) => Math.round(n * k) / k;
     return {
-      act: this.act, nightShare: round(Math.min(1, this.t / STAGES[this.stage.id - 1].duration)),   // the act's night (in act 4's arena, the room's)
+      act: this.act, ...(this.wild ? { world: 'light' } : {}), nightShare: round(Math.min(1, this.t / STAGES[this.stage.id - 1].duration)),   // the act's night (in act 4's arena, the room's)
       bossShare: round(B ? 1 - Math.max(0, B.hp) / B.maxHp : 0), won: this.bossWon, elites: this.elitesBeaten,
       bugsOut: this.bugsOut, bugsCleared: this.bugsCleared, damageTaken: round(this.taken, 10), bossSeconds: this.bossTime == null ? null : round(this.bossTime, 10),
     };
@@ -3070,7 +3070,7 @@ export class Run {
   scoreHint(parts) {
     if (!parts.some(([k, v]) => v && (k === 'Clean play' || k === 'Boss pace'))) return '';
     try { if (localStorage.getItem(SCORE_HINT_KEY)) return ''; localStorage.setItem(SCORE_HINT_KEY, '1'); } catch {}
-    return 'Clean play: the less Health you lose (Shield hits count too), the more it pays. Boss pace: beat the Boss within 60 s for all of it.';
+    return 'Clean play: the less Health you lose, the more it pays. Boss pace: the faster you beat the Boss, the more it pays.';
   }
 
   score() { return this.scoreParts().reduce((n, [, v]) => n + v, 0); }
@@ -3248,7 +3248,7 @@ export class Run {
       score: this.score(), time: Math.round(this.t), level: this.level, kills: this.kills, body: this.playerBody?.() || '',
       treasures: [...this.owned].map((id) => [id, this.owned.count(id)]), evolutions: [...this.evolved],
       lost: Object.fromEntries(Object.entries(this.lost).map(([k, v]) => [k, round(v)])),
-      details: { season: SEASON, ...(this.wild ? { world: 'light' } : {}), from: fromTag(), easy: this.easy, jelly: this.jelly, ...(this.depth ? { depth: this.depth, pressures: { ...this.pressures } } : {}), upgrades: [...this.upgrades], elitesBeaten: this.elitesBeaten, score: (({ won, elites, act, ...f }) => f)(this.scoreFacts()), elites: [...this.eliteLog], treasuresObtained: this.treasuresObtained,
+      details: { season: SEASON, ...(this.wild ? { world: 'light' } : {}), from: fromTag(), easy: this.easy, jelly: this.jelly, ...(this.depth ? { depth: this.depth, pressures: { ...this.pressures } } : {}), upgrades: [...this.upgrades], elitesBeaten: this.elitesBeaten, score: (({ won, elites, act, world, ...f }) => f)(this.scoreFacts()), elites: [...this.eliteLog], treasuresObtained: this.treasuresObtained,
         pickups: [...this.pickupLog], ...(this.firstRun.log.length ? { stops: this.firstRun.log.map((x) => [x.id, x.seconds, +x.skip]) } : {}), offers: this.offerLog.map((o) => [...o]), cards: this.cardLog.map((c) => [...c]), dealt: Object.fromEntries(Object.entries(this.dealt).map(([k, v]) => [k, round(v)])), healed: tens(this.healed), overheal: tens(this.overheal), prevented: tens(this.prevented), shieldRefilled: round(this.shieldRefilled), bossDoor: this.bossDoor, ...(this.act === 1 ? { thumbs: this.thumbs?.details } : {}), killedBy: outcome === 'died' ? this.killedBy : null, perf: field?.perf, settings: field?.settings },
       bossLeft: B && !this.bossWon ? Math.round((100 * Math.max(0, B.hp)) / B.maxHp) : null,
       device: typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches ? 'phone' : 'desktop',

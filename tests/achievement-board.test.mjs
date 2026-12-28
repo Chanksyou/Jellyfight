@@ -39,28 +39,31 @@ const request = async (path, body) => {
 };
 // a score backed by a logged run: acts finished with those scores (the Worker checks them: checkRun) and, in each
 // act's details, score facts that add up to what the act earned (the Worker scores the run itself: src/score.js)
-function factsFor(points, won, time = 300, act = 1) {
-  const gone = SCORE.cleanGone[act - 1];
+function factsFor(points, won, time = 300, act = 1, world = 'apartment') {
+  const W = SCORE.worlds[world] || SCORE;
+  const gone = W.cleanGone[act - 1], full = W.paceFull[act - 1];
+  const none = Array.isArray(W.paceNone) ? W.paceNone[act - 1] : W.paceNone;
   // (a fight time whose Boss pace is a round 10 points, so the other parts' steps can make up the rest)
-  let secs = Math.max(10, Math.min(180, time));
-  const pace = (t) => Math.round(SCORE.pace * Math.max(0, Math.min(1, (SCORE.paceNone - t) / (SCORE.paceNone - SCORE.paceFull[act - 1]))));
+  let secs = Math.max(10, Math.min(none, time));
+  const pace = (t) => Math.round(SCORE.pace * Math.max(0, Math.min(1, (none - t) / (none - full))));
   while (secs > 10 && pace(secs) % 10) secs--;
-  const f = won ? { act, nightShare: 0, bossShare: 1, bugsOut: 100, bugsCleared: 0, damageTaken: gone, bossSeconds: secs }
-    : { act, nightShare: 0, bossShare: 0, bugsOut: 100, bugsCleared: 0, damageTaken: 0, bossSeconds: null };
+  const f = won ? { act, world, nightShare: 0, bossShare: 1, bugsOut: 125, bugsCleared: 0, damageTaken: gone, bossSeconds: secs }
+    : { act, world, nightShare: 0, bossShare: 0, bugsOut: 125, bugsCleared: 0, damageTaken: 0, bossSeconds: null };
   let r = points - actScore({ ...f, won, elites: 0 }), elites = Math.max(0, Math.min(3, Math.floor(r / 500)));
   r -= elites * 500;
   const night = Math.max(0, Math.min(2000, Math.floor(r / 20) * 20)); f.nightShare = night / 2000; r -= night;
-  if (won) { const c = Math.max(0, Math.min(2000, Math.floor(r / 20) * 20)); f.damageTaken = gone - c * gone / 2000; r -= c; }
+  if (won) { const c = Math.max(0, Math.min(SCORE.clean, Math.floor(r / 30) * 30)); f.damageTaken = gone - c * gone / SCORE.clean; r -= c; }
   else { const b = Math.max(0, Math.min(3000, Math.floor(r / 30) * 30)); f.bossShare = b / 3000; r -= b; }
-  f.bugsCleared = r / 10; delete f.act;
-  if (actScore({ ...f, act, won, elites }) !== points || !Number.isInteger(f.bugsCleared) || f.bugsCleared > 100) throw new Error(`no act earns ${points}${won ? ' cleared' : ''}`);
+  f.bugsCleared = r / 10; delete f.act; delete f.world;
+  if (actScore({ ...f, act, world, won, elites }) !== points || !Number.isInteger(f.bugsCleared) || f.bugsCleared > 125) throw new Error(`no act earns ${points}${won ? ' cleared' : ''}`);
   return { facts: f, elites };
 }
 const logAct = (id, run, act, outcome, extra = {}) => {
   const before = sqlite.prepare('SELECT score FROM run_summaries WHERE player_id = ? AND run_id = ? AND act = ?').get(id, run, act - 1)?.score ?? 0;
   const time = extra.time ?? 300, score = extra.score ?? 0;
-  const made = extra.facts ? { facts: extra.facts, elites: 0 } : factsFor(score - before, outcome === 'next-act' || outcome === 'won', time, act);
-  const details = JSON.stringify({ season: SEASON, elitesBeaten: made.elites, ...(extra.details ? JSON.parse(extra.details) : {}), score: made.facts });
+  const parsed = extra.details ? JSON.parse(extra.details) : {};
+  const made = extra.facts ? { facts: extra.facts, elites: 0 } : factsFor(score - before, outcome === 'next-act' || outcome === 'won', time, act, parsed.world || 'apartment');
+  const details = JSON.stringify({ season: SEASON, elitesBeaten: made.elites, ...parsed, score: made.facts });
   sqlite.prepare(`INSERT OR REPLACE INTO run_summaries
   (player_id, run_id, act, at, updated_at, revision, finalized, outcome, score, time, level, treasures, details, boss_left)
   VALUES (?, ?, ?, 1, 1, 1, ?, ?, ?, ?, ?, ?, ?, ?)`).run(id, run, act, outcome === 'in-progress' ? 0 : 1, outcome,
@@ -472,7 +475,7 @@ test('a jelly type run with up to 4 Attack upgrades (one at the start, one per b
 
 // One logged act as checkRun reads it: `points` this act earned (facts made by factsFor), changed by `facts` / `details`
 const act = (n, outcome, score, points, { facts = {}, details = {}, time = 300 } = {}) => {
-  const made = factsFor(points, outcome === 'next-act' || outcome === 'won', time, n);
+  const made = factsFor(points, outcome === 'next-act' || outcome === 'won', time, n, details.world || 'apartment');
   return { act: n, outcome, finalized: 1, score, time, level: 10, treasures: '[]', boss_left: null,
     details: JSON.stringify({ season: SEASON, elitesBeaten: made.elites, ...details, score: { ...made.facts, ...facts } }) };
 };
@@ -735,3 +738,15 @@ test('a full run through the new world passes every check at its acts\' own shor
   assert.equal((await play('run-coast', [190], 4)).data.why, 'unverified');       // act 4 by itself
   assert.equal((await play('run-quick', [270, 200, 270, 190])).data.why, 'unverified');
 });
+
+test('checkRun scores Again, Little Light runs with its own Clean play and Boss pace curves', () => {
+  const f = { nightShare: 1, bossShare: 1, bugsOut: 100, bugsCleared: 100, damageTaken: 100, bossSeconds: 100 };
+  const lightScore = actScore({ ...f, act: 1, world: 'light', won: true, elites: 0 });
+  const aptScore = actScore({ ...f, act: 1, world: 'apartment', won: true, elites: 0 });
+  assert.notEqual(lightScore, aptScore);
+  const row = (score) => ({ act: 1, outcome: 'won', finalized: 1, score, time: 360, level: 10, treasures: '[]', boss_left: null,
+    details: JSON.stringify({ season: SEASON, world: 'light', elitesBeaten: 0, score: f }) });
+  assert.equal(checkRun([row(lightScore)], lightScore), null);
+  assert.equal(checkRun([row(aptScore)], aptScore), 'unverified');
+});
+
