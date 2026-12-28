@@ -1088,14 +1088,14 @@ export function bellFight({ hurt = false, part = 1, ...more } = {}) {
 export function beatBell(B) {
   if (!B.inside_) { B.go('swallow'); step(60 * 4, () => B.inside_); } const P = G().player.position; step(60 * 2, () => B.open_); B.hp = B.left(3) * B.maxHp / B.skill('bars').hits; tp(0, B.y0 + 0.01, 0.3); step(1); B.damage(1); return P;
 }
-const BELL_PART = { rank: 2, among: 2, toll: 3, drowned: 3, undertow: 3, longwave: 3, swallow: 3, inside: 4 };
+const BELL_PART = { rush: 2, rank: 2, among: 2, toll: 3, drowned: 3, undertow: 3, longwave: 3, swallow: 3, inside: 4 };
 // the jelly held at (x, z), and one of its attacks begun, itself `d` m the other way from the middle (parts 1 and 2)
 export function startBell(name, { x = 0, z = 0.9, d = 0.7, part = BELL_PART[name] || 1, B = bellFight({ part }) } = {}) {      // (`B`: the same fight again, not a new one)
   B.waves.clear(); B.callOff(); B.arms.clear(); B.last = {}; if (part < 3) { const r = Math.hypot(x, z) || 1; B.at.set(-x / r * d, B.y0, -z / r * d); B.model.face = Math.atan2(x - B.at.x, z - B.at.z); } tp(x, B.y0 + 0.01, z); holdJelly(); B.go(name); return B;
 }
 Object.assign(EVERY_ATTACK.coast ||= {}, {
   // the Boss, the Farbell (farbell.js; checked by coast/farbell-every-attack-warns). What it throws is Shots, by itself and from the crowd
-  farbell: Object.fromEntries(['volley', 'skip', 'drop', 'lash', 'grasp', 'rank', 'among', 'toll', 'drowned', 'undertow', 'longwave', 'swallow'].map((name) => [name, { is: name === 'volley' || name === 'among' ? 'shot' : 'volume', start: () => startBell(name) }])),
+  farbell: Object.fromEntries(['volley', 'skip', 'drop', 'lash', 'grasp', 'rush', 'rank', 'among', 'toll', 'drowned', 'undertow', 'longwave', 'swallow'].map((name) => [name, { is: name === 'volley' || name === 'among' ? 'shot' : 'volume', start: () => startBell(name) }])),
 });
 // the test jungle's own Elites (src/jungle.js; checked by veilcrane/every-attack-warns and lampback/every-attack-warns)
 EVERY_ATTACK.jungle = { veilcrane: Object.fromEntries(ELITE_ATTACKS.veilcrane.map((name) => [name, { is: 'volume', start: () => startCrane(name) }])),
