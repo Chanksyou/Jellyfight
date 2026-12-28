@@ -2234,7 +2234,7 @@ export const TREASURE_WORDS = {
       if (!key) throw new Error(`bounty: stat must be one of ${Object.keys(STAT_NAMES).join(', ')}, not "${name}"`);
       return (m) => {
         const pays = m.bounty?.pays || [];   // one per copy, each with its own total (Run.growTotal)
-        m.bounty = { every: p.every, far: p.far, stat: key, pays: [...pays, { amount, cap: p.cap ?? Infinity, key: `bounty#${pays.length}` }] };
+        m.bounty = { every: p.every, far: p.far, stat: key, pays: [...pays, { amount, cap: p.cap ?? Infinity, key: pays.length ? `bounty#${pays.length}` : 'bounty' }] };
       };
     } },
   ghosts: { doc: '`chance` that a bug you clear rises as a glowing ghost for `time` s: it flies (`speed` m/s) at the nearest bug, slams it for `dmg` times your power, bounces off and goes again after `rest` s. At most `most` at once. Copies add their chances.', props: { chance: 0.1, time: 8, dmg: 0.6, speed: 0.5, rest: 0.5, most: 5 }, make: (_, p) => (m) => { m.ghosts = { ...p, chance: (m.ghosts?.chance || 0) + p.chance }; } },

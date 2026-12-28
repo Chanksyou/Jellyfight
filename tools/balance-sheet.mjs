@@ -839,7 +839,7 @@ function sheetB4() {
     curves.push([t.name, per, t]);
     if (unp) continue;
     const T = turn(node), full = per[0], late = per[2], want = PICK[t.rarity];
-    if (T && full > 2 * want) flags.push({ text: `${t.name}, ${a(rarityName(t.rarity))}, grows to ${r(full)} points at the Encore door if taken in act 1 (one copy), over twice its ${want} budget, and nothing caps it.`,
+    if (T && full > 2 * want) flags.push({ text: `${t.name}, ${a(rarityName(t.rarity))}, grows to ${r(full)} points at the Encore door if taken in act 1 (one copy), over twice its ${want} budget.`,
       knob: { at: `content/treasures.kdl:${T.line}`, ...scaled(T, 1.5 * want, full) } });
     else if (late < 0.25 * want && full >= 0.5 * want) flags.push({ text: `${t.name}, ${a(rarityName(t.rarity))}, is worth ${r(full)} points taken in act 1 but ${r(late)} taken in act 3 (budget ${want}): late in a run it is a wasted pick.`,
       knob: { at: kdl('content/treasures.kdl', 'treasure', id), change: 'no number: let it start at a higher level, or gain faster the later it is taken', does: 'a late pick still pays something (a new word, grow-on-kills catch-up)' } });
