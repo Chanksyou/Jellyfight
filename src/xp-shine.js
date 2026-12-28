@@ -9,14 +9,20 @@ const CAP = 220;   // as many as the floor holds (pickups.js)
 const _size = new THREE.Vector2();
 
 // A lit material whose flat faces flash white as they turn to the eye. The rest of each face stays in its own colour: lit up whole it goes pale
-export function cutGlass(mat) {
+// core: how white the middle of the crystal is, its colour kept as an outline (0 = its own colour all through). A uniform, so every crystal is one program
+export function cutGlass(mat, core = 0) {
+  mat.userData.core = core;
   const k = LOOK.num('xp-facet-glint', 2).toFixed(3);
   mat.onBeforeCompile = (sh) => {
-    sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', /* glsl */`#include <emissivemap_fragment>
+    sh.uniforms.uCore = { value: core };
+    sh.vertexShader = 'varying vec3 vRound;\n' + sh.vertexShader.replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\nvRound = transformedNormal;');   // (its normal as if it were round: the outline keeps to the rim as the flat faces turn)
+    sh.fragmentShader = 'uniform float uCore; varying vec3 vRound;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', /* glsl */`#include <emissivemap_fragment>
       diffuseColor.rgb *= 0.45;   // (deep glass: the room's light on top of its own washed the colour out)
       { vec3 eye = normalize(vViewPosition); float face = max(0.0, dot(normal, eye));
         float flash = pow(max(0.0, dot(normal, normalize(eye + vec3(-0.5, 0.75, 0.3)))), 30.0) + 0.6 * pow(max(0.0, dot(normal, normalize(eye + vec3(0.8, 0.1, 0.2)))), 40.0);
-        totalEmissiveRadiance = totalEmissiveRadiance * (0.25 + 1.0 * face * face * face) + mix(emissive, vec3(1.0), 0.8) * flash * ${k}; }`);
+        float white = uCore * smoothstep(0.45, 0.75, dot(normalize(vRound), eye));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.6), white);
+        totalEmissiveRadiance = mix(totalEmissiveRadiance * (0.25 + 1.0 * face * face * face), vec3(0.65 + 0.35 * face), white) + mix(emissive, vec3(1.0), 0.8) * flash * ${k}; }`);
   };
   mat.customProgramCacheKey = () => 'cutGlass' + k;
   return mat;

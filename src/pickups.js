@@ -149,6 +149,7 @@ export class XpDrops {
     const gem = (r) => hexCrystalGeo(r * LOOK.num('xp-gem-scale', 1.25), LOOK.num('xp-gem-height', 1.35));
     // in the new world XP is the corruption's own colour there (each land's: --jungle-corrupt and its like); in the apartment, gold
     const own = (part, gold) => (corruption.on ? LOOK.color('jungle-corrupt', '#ff1a0c') : LOOK.color(part, gold));
+    const core = corruption.on ? LOOK.num('xp-core', 0.9) : 0;   // and a white core inside that colour, so it isn't taken for a corrupted bug's glow (never ripe XP: it stays amber)
     const dust = look === 'left-dust', meat = look === 'left-meatball';
     this.wobble = dust;   // the dust bunny rocks gently while it waits
     const wild = wildBody() && (dust || meat);   // the new world: a spore drift, a pale grub
@@ -161,10 +162,10 @@ export class XpDrops {
       ? new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, emissive: LOOK.color(look, '#8a4a2c'), emissiveIntensity: 0.15, roughness: 0.35 })
       : look
       ? new THREE.MeshStandardMaterial({ color: LOOK.color(look, '#ffb47a'), emissive: LOOK.color(look, '#ffb47a'), emissiveIntensity: 0.35, roughness: 0.5 })
-      : cutGlass(new THREE.MeshStandardMaterial({ color: own('xp-color', '#ffd25a'), emissive: own('xp-glow', '#e8a21b'), emissiveIntensity: LOOK.num('xp-bright', 0.9), roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.95, flatShading: true }));
+      : cutGlass(new THREE.MeshStandardMaterial({ color: own('xp-color', '#ffd25a'), emissive: own('xp-glow', '#e8a21b'), emissiveIntensity: LOOK.num('xp-bright', 0.9), roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.95, flatShading: true }), core);
     // a big drop (worth BIG): about twice as wide and brighter, so a 5-XP drop reads as one thing
     this.bigGeo = gem(this.r * 1.9);
-    this.bigMat = cutGlass(new THREE.MeshStandardMaterial({ color: own('xp-big-color', '#ffe27a'), emissive: own('xp-big-glow', '#ffc43a'), emissiveIntensity: LOOK.num('xp-big-bright', 1.05), roughness: 0.03, metalness: 0.1, transparent: true, opacity: 0.95, flatShading: true }));
+    this.bigMat = cutGlass(new THREE.MeshStandardMaterial({ color: own('xp-big-color', '#ffe27a'), emissive: own('xp-big-glow', '#ffc43a'), emissiveIntensity: LOOK.num('xp-big-bright', 1.05), roughness: 0.03, metalness: 0.1, transparent: true, opacity: 0.95, flatShading: true }), core);
     // ripe XP (ripen-xp, Cheese Wedge): the big drop's material in a riper gold, made here with the rest (the same shader, so no stall when one ripens)
     this.ripeMat = cutGlass(new THREE.MeshStandardMaterial({ color: LOOK.color('xp-ripe-color', '#ffb347'), emissive: LOOK.color('xp-ripe-glow', '#ff6a00'), emissiveIntensity: 1.25, roughness: 0.03, metalness: 0.1, transparent: true, opacity: 0.95, flatShading: true }));
     this.ripeGot = 0;   // XP from ripe drops picked up on the last update

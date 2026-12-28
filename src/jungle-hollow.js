@@ -20,6 +20,7 @@ import { LOOK } from './look.js';
 import { SHARED, closeUp, lit } from './jungle-shader.js';
 import { PLANTS, livingMesh } from './jungle-plants.js';
 import { rng, HALF } from './jungle-land.js';
+import { WOOD, fused, repeats } from './jungle-wood.js';
 
 const TAU = Math.PI * 2, { sin, cos, exp, hypot, PI, max, min, abs, sqrt } = Math;
 export const RAD = 1.7;            // m, the floor's radius inside the roots
@@ -30,19 +31,22 @@ export const FLOOR_ROOTS = 3;      // the Elderbell's roots across the floor (sa
 export const ROOT_R = 0.034;              // their radius (half buried: they stand ~1.5 cm proud)
 const _p = new THREE.Vector3(), _n = new THREE.Vector3(), _b = new THREE.Vector3();
 
-// one root: a tube along a curve through `pts`, r0 thick at its foot and r1 at its end, knotted. aOwn: what it is (0 a wall, 1 a wall with sap in it, 2 the taproot, 3 a root across the floor, 4 one of those that grab the jelly), and m along it
+// one root: a tube along a curve through `pts`, r0 thick at its foot and r1 at its end, many fibres grown together (`lump`: how much they show). aOwn: what it is (0 a wall, 1 a wall with sap in it, 2 the taproot, 3 a root across the floor, 4 one of those that grab the jelly), m along it, how often its bark's fibres repeat round it, a number of its own; uv: how far round it (0..1), how thick it is (m)
 function root(pts, r0, r1, sides = 7, kind = 0, lump = 0.14) {
-  const curve = new THREE.CatmullRomCurve3(pts), long = curve.getLength(), n = max(6, Math.round(long / 0.085)), F = curve.computeFrenetFrames(n), at = [], nor = [], uv = [], own = [], ix = [], seed = pts[0].x * 31 + pts[0].z * 17;
+  const curve = new THREE.CatmullRomCurve3(pts), long = curve.getLength(), n = max(6, Math.round(long / 0.085)), F = curve.computeFrenetFrames(n), at = [], nor = [], uv = [], own = [], ix = [], seed = pts[0].x * 31 + pts[0].z * 17, often = repeats((r0 + r1) / 2);
   for (let i = 0; i <= n; i++) {
     const u = i / n; curve.getPointAt(u, _p); const s = u * long;
     for (let j = 0; j <= sides; j++) {
-      const w = j / sides * TAU, r = (r0 + (r1 - r0) * u) * (1 + lump * (sin(seed + s * 9 + 2 * sin(w)) * 0.6 + sin(w * 3 + s * 5 + seed) * 0.5));
-      _n.copy(F.normals[i]).multiplyScalar(cos(w)).addScaledVector(F.binormals[i], sin(w)); at.push(_p.x + _n.x * r, _p.y + _n.y * r, _p.z + _n.z * r); nor.push(_n.x, _n.y, _n.z); uv.push(j / sides * max(1, Math.round((r0 + r1) * 0.5 * TAU / 0.12)), s); own.push(kind, s);
+      const w = j / sides * TAU, thick = r0 + (r1 - r0) * u, r = thick * fused(w, s, seed, lump * 6);
+      _n.copy(F.normals[i]).multiplyScalar(cos(w)).addScaledVector(F.binormals[i], sin(w)); at.push(_p.x + _n.x * r, _p.y + _n.y * r, _p.z + _n.z * r); nor.push(_n.x, _n.y, _n.z); uv.push(j / sides, thick); own.push(kind, s, often, abs(seed) % 40);
       if (i < n && j < sides) { const k = i * (sides + 1) + j; ix.push(k, k + 1, k + sides + 1, k + 1, k + sides + 2, k + sides + 1); }
     }
   }
   const g = new THREE.BufferGeometry(), f = (a, q) => new THREE.Float32BufferAttribute(a, q);
-  g.setAttribute('position', f(at, 3)); g.setAttribute('normal', f(nor, 3)); g.setAttribute('uv', f(uv, 2)); g.setAttribute('aOwn', f(own, 2)); g.setIndex(ix); return g;
+  g.setAttribute('position', f(at, 3)); g.setAttribute('normal', f(nor, 3)); g.setAttribute('uv', f(uv, 2)); g.setAttribute('aOwn', f(own, 4)); g.setIndex(ix);
+  g.computeVertexNormals(); const N = g.attributes.normal;   // (and the same either side of its seam)
+  for (let i = 0; i <= n; i++) { const a = i * (sides + 1), b = a + sides; _n.set(N.getX(a) + N.getX(b), N.getY(a) + N.getY(b), N.getZ(a) + N.getZ(b)).normalize(); N.setXYZ(a, _n.x, _n.y, _n.z); N.setXYZ(b, _n.x, _n.y, _n.z); }
+  return g;
 }
 const flat = (r, g, b, a) => { const t = new THREE.DataTexture(new Float32Array([r, g, b, a]), 1, 1, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; };
 
@@ -59,7 +63,7 @@ export class Hollow {
     this.group = new THREE.Group(); this.group.name = 'the Hollow'; this.group.visible = false;
     const c = (n, d) => ({ value: lit(n, d) });
     this.uniforms = { ...uniforms, uDetail: { value: closeUp() }, uFloor: { value: this.y }, uC: { value: this.center }, uRootGlow: c('hollow-taproot', '#5fd9c6'), uSapGlow: c('hollow-sap', '#ff3a12'), uDeep: c('hollow-deep', '#3f8f8c'),
-      uLoam: c('hollow-loam', '#4a3a2c'), uMossA: c('hollow-moss-a', '#2c4030'), uMossB: c('hollow-moss-b', '#7d9058'), uBark: c('hollow-bark', '#8a7660'), uBarkDark: c('hollow-bark-dark', '#2b241c'),
+      uLoam: c('hollow-loam', '#4a3a2c'), uMossA: c('hollow-moss-a', '#2c4030'), uMossB: c('hollow-moss-b', '#7d9058'), uBark: c('hollow-bark', '#8a7660'), uBarkDark: c('hollow-bark-dark', '#2b241c'), uCrust: c('jungle-rim-lichen', '#7c897c'),
       uHaze: c('hollow-haze', '#17343a'), uHazeK: { value: LOOK.num('hollow-haze-thick', 0.22) }, uFlood: { value: new THREE.Vector4(0, 0, 0, 0) }, uWall: { value: 1 },
       uR01: { value: new THREE.Vector4(sin(this.roots[0]), cos(this.roots[0]), sin(this.roots[1]), cos(this.roots[1])) }, uR2: { value: new THREE.Vector2(sin(this.roots[2]), cos(this.roots[2])) } };
     this.build(rng(((random() * 1e9) | 0) + 3));
@@ -88,11 +92,11 @@ export class Hollow {
     // the floor, running out under the walls into the haze
     put(new THREE.RingGeometry(0.02, RAD + BEYOND, 96, 10).rotateX(-PI / 2).translate(C.x, C.y + 0.0005, C.z), 'hollow floor', { vertexShader: PLAIN_V, fragmentShader: FLOOR_F });
     // the cage: old trunks of the fig, thinner roots winding about them, and what binds them across
-    const walls = [];
+    const walls = [], old = [];
     for (let i = 0; i < 15; i++) {   // (the old ones, standing a little back)
       const a0 = (i + (R() - 0.5) * 0.5) / 15 * TAU, lean = (R() - 0.5) * 0.35, r = 0.075 + R() * 0.06, pts = [];
       for (let k = 0; k <= 8; k++) { const u = k / 8, close = max(0, (u - 0.65) / 0.35); pts.push(ring(a0 + lean * u + 0.04 * sin(u * 6 + i * 1.7), -0.06 + u * TALL, RAD + 0.20 + 0.05 * sin(u * 7 + i) - close * close * 0.75 + (k ? 0 : 0.03))); }
-      walls.push(root(pts, r * 1.25, r * 0.5, 10, R() < 0.35 ? 1 : 0, 0.2));
+      walls.push(root(pts, r * 1.25, r * 0.5, 10, R() < 0.35 ? 1 : 0, 0.2)); old.push((y, u = (y + 0.06) / TALL) => a0 + lean * u + 0.04 * sin(u * 6 + i * 1.7));   // (where it stands at y m)
       for (let q = 0; q < 2; q++) {   // one or two wound about it
         const turn = (q ? 1 : -1) * (3 + R() * 2), ph = R() * TAU, wind = pts.map((p, k) => { const u = k / 8, w = ph + turn * u, a = Math.atan2(p.x - C.x, p.z - C.z), o = r * 1.25; return V(p.x + (cos(a) * cos(w) + sin(a) * sin(w)) * o, p.y, p.z + (-sin(a) * cos(w) + cos(a) * sin(w)) * o); });
         walls.push(root(wind, 0.026 + R() * 0.018, 0.012, 6, R() < 0.3 ? 1 : 0));
@@ -106,7 +110,8 @@ export class Hollow {
     }
     for (let i = 0; i < 20; i++) {
       const a0 = R() * TAU, y0 = 0.25 + R() * 1.6, span = 0.4 + R() * 0.6, s = R() < 0.5 ? 1 : -1, pts = [];
-      for (let k = 0; k <= 6; k++) { const u = k / 6; pts.push(ring(a0 + span * u, y0 + s * u * 0.4 - 0.10 * sin(u * PI), RAD + 0.10 - 0.04 * sin(u * PI))); }
+      const from = Math.floor(a0 / TAU * 15), to = from + max(1, Math.round(span / TAU * 15)), at = (k, y) => old[k % 15](y) + (k > 14 ? TAU : 0), A = at(from, y0), Z = at(to, y0 + s * 0.4) - A;   // (from one of the old ones to another, its ends grown into them)
+      for (let k = 0; k <= 6; k++) { const u = k / 6; const y = y0 + s * u * 0.4 - 0.10 * sin(u * PI), close = max(0, ((y + 0.06) / TALL - 0.65) / 0.35); pts.push(ring(A + Z * u + 0.03 * sin(u * 9 + i), y, RAD + 0.22 - 0.18 * sin(u * PI) - close * close * 0.75)); }
       walls.push(root(pts, 0.018 + R() * 0.012, 0.010, 5, R() < 0.2 ? 1 : 0));
     }
     for (let i = 0; i < 46; i++) {   // hanging from the dark, feeling for the ground
@@ -239,7 +244,8 @@ const COMMON_F = /* glsl */`
 ${SHARED}
 #include <common>
 #include <logdepthbuf_pars_fragment>
-uniform vec3 uC, uRootGlow, uSapGlow, uDeep, uLoam, uMossA, uMossB, uBark, uBarkDark; uniform float uFloor, uWall; uniform vec4 uFlood; uniform highp sampler2DArray uDetail; uniform vec4 uR01; uniform vec2 uR2;   // which way its three floor roots run
+uniform vec3 uC, uRootGlow, uSapGlow, uDeep, uLoam, uMossA, uMossB, uBark, uBarkDark; uniform float uFloor, uWall; uniform vec4 uFlood, uR01; uniform vec2 uR2;   // which way its three floor roots run
+${WOOD}
 vec4 detail(float layer, vec2 p) { vec4 t = texture(uDetail, vec3(p, layer)); t.xy = t.xy * 2.0 - 1.0; return t; }
 // the pool of moonlight under the hole, broken by leaves far overhead
 float pool(vec3 p) { float d = distance(p.xz, uC.xz); return smoothstep(${(RAD + 0.35).toFixed(2)}, 0.15, d) * (0.35 + 0.9 * smoothstep(0.38, 0.62, texture2D(uNoise, p.xz * 0.32 + vec2(sin(uT * 0.21), cos(uT * 0.17)) * 0.012).r)); }
@@ -312,30 +318,24 @@ ${END}`;
 const BARK_V = /* glsl */`
 #include <common>
 #include <logdepthbuf_pars_vertex>
-attribute vec2 aOwn; varying vec3 vAt, vN; varying vec2 vOwn, vSkin;
+attribute vec4 aOwn; varying vec3 vAt, vN; varying vec4 vOwn; varying vec2 vSkin;
 void main() { vAt = position; vN = normal; vOwn = aOwn; vSkin = uv; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
   #include <logdepthbuf_vertex>
 }`;
 const BARK_F = /* glsl */`
 ${COMMON_F}
-varying vec3 vAt, vN; varying vec2 vOwn, vSkin;
+uniform vec3 uCrust; varying vec3 vAt, vN; varying vec4 vOwn; varying vec2 vSkin;
 void main() {
   #include <logdepthbuf_fragment>
   float kind = vOwn.x; if (kind < 2.5) clear(vAt);
-  vec3 n = normalize(vN), eye = cameraPosition - vAt; float far = length(eye); vec3 v = eye / far;
-  vec2 skin = vec2(vSkin.y * 7.0, vSkin.x), broad = texture2D(uNoise, vec2(vSkin.x * 0.31, vOwn.y * 0.6) + vAt.xz * 0.05).rg; skin.y += (broad.x - 0.5) * 0.3;
-  vec4 bark = detail(3.0, skin);
-  vec3 dx = dFdx(vAt), dy = dFdy(vAt), px = cross(dy, n), py = cross(n, dx); vec2 gx = dFdx(skin), gy = dFdy(skin); vec3 T = px * gx.x + py * gy.x, B = px * gx.y + py * gy.y;
-  n = normalize(n + (T * bark.x + B * bark.y) * inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-20)) * 1.5);
-  vec3 col = mix(uBarkDark, uBark, 0.25 + 0.75 * bark.b) * (0.5 + 0.9 * bark.b) * (0.7 + 0.6 * broad.y);
-  // moss on what faces up
-  float mossy = smoothstep(0.25, 0.75, n.y * 0.7 + (broad.x - 0.4) * 1.3 + 0.35 * (bark.a - 0.5)) * (kind > 1.5 ? 0.35 : 0.85); vec4 m = detail(0.0, vAt.xz * 7.5 + vAt.y * vec2(5.0, 3.0));
-  col = mix(col, mix(uMossA, uMossB, broad.y) * (0.3 + 1.4 * m.b), mossy);
+  vec3 eye = cameraPosition - vAt; float far = length(eye); vec3 v = eye / far;
+  Wood W = woodAt(vAt, normalize(vN), vec4(vOwn.y, vSkin.x, vOwn.z, vOwn.w), vSkin.y, kind > 1.5 ? 0.3 : 1.0, far, uBarkDark, uBark, uMossA, uMossB, uCrust);
+  vec3 n = W.n, col = W.col * (0.7 + 0.7 * W.high);
   float h = vAt.y - uFloor, low = kind > 2.5 ? 0.75 : mix(0.35, 1.0, smoothstep(-0.02, 0.16, h)) * smoothstep(3.0, 1.0, h);
   col *= hollowLight(vAt, n) * low;
   // the glow behind it runs round its edge
   float rim = pow(1.0 - max(0.0, dot(normalize(vN), v)), 3.0); vec2 out_ = normalize(vAt.xz - uC.xz + 1e-4); col += uDeep * rim * 0.50 * max(0.0, dot(-v.xz, out_)) * low * (kind < 1.5 ? 1.0 : 0.3);
-  float vein = smoothstep(0.045, 0.0, abs(texture2D(uNoise, vec2(vSkin.x * 0.16, vOwn.y * 0.26) + 0.3).r - 0.5)), crack = smoothstep(0.45, 0.15, bark.a);
+  float vein = smoothstep(0.045, 0.0, abs(texture2D(uNoise, vec2(vSkin.x + 0.06 * (W.high - 0.5), vOwn.y * 0.26 + vOwn.w)).r - 0.5)), crack = W.split;
   if (kind > 0.5 && kind < 1.5) col += uSapGlow * vein * (0.25 + 0.75 * crack) * 0.55 * (0.55 + 0.45 * sin(uT * 2.0 - vOwn.y * 3.0)) * uWall;     // a wall root with its sap in it
   if (kind > 1.5 && kind < 2.5) { float up = 0.55 + 0.45 * sin(uT * 1.05 - vOwn.y * 3.0); col += uRootGlow * ((vein * 0.85 + crack * 0.16) * up + 0.02 + rim * 0.12); }     // the Elderbell's taproot, its light rising in its veins
   if (kind > 3.5) col += uSapGlow * vein * (0.35 + 0.65 * crack) * 0.8;   // one that grabs the jelly
@@ -391,10 +391,10 @@ export class Grab {
   constructor(parent, hollow) {
     const n = ROPES * (RN + 1) * (RS + 1), ix = [], own = [], uv = [], f = (k) => new THREE.BufferAttribute(new Float32Array(n * k), k).setUsage(THREE.DynamicDrawUsage), g = this.geo = new THREE.BufferGeometry();
     for (let r = 0; r < ROPES; r++) for (let i = 0; i <= RN; i++) for (let j = 0; j <= RS; j++) {
-      const k = r * (RN + 1) * (RS + 1) + i * (RS + 1) + j; own.push(4, i / RN * REACH); uv.push(j / RS, i / RN * REACH + r * 0.37);
+      const k = r * (RN + 1) * (RS + 1) + i * (RS + 1) + j; own.push(4, i / RN * REACH, 1, r * 0.37); uv.push(j / RS, 0.018 * (1 - i / RN) ** 0.9 + 0.0022);
       if (i < RN && j < RS) ix.push(k, k + 1, k + RS + 1, k + 1, k + RS + 2, k + RS + 1);
     }
-    g.setAttribute('position', f(3)); g.setAttribute('normal', f(3)); g.setAttribute('aOwn', new THREE.Float32BufferAttribute(own, 2)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix);
+    g.setAttribute('position', f(3)); g.setAttribute('normal', f(3)); g.setAttribute('aOwn', new THREE.Float32BufferAttribute(own, 4)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix);
     this.at = new THREE.Vector3(); const U = this.uniforms = { ...hollow.uniforms, uC: { value: this.at }, uFloor: { value: 0 }, uRootGlow: { value: hollow.uniforms.uSapGlow.value.clone().multiplyScalar(0.30) }, uHaze: { value: lit('haze-color-jungle', '#1a272c') } };
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: U, vertexShader: BARK_V, fragmentShader: BARK_F, side: THREE.DoubleSide }));
     this.mesh.name = 'grabbing roots'; this.mesh.frustumCulled = false; this.mesh.userData.noCollide = this.mesh.userData.noCameraFade = true; this.mesh.visible = false; parent.add(this.mesh);

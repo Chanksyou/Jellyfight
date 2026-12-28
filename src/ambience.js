@@ -595,6 +595,7 @@ export class Ambience {
     this.next = [];          // when each one-shot of this act is next due (audio time)
     this.fired = [];         // the log of one-shots played (stories)
     this.stirred = {};       // when each one-shot was last played by a gust (audio time)
+    this.playing = [];       // the one-shots still plugged in: { tail, end } (audio time)
   }
 
   // brown noise (each sample drifts from the last): warm, with no ticks, 4 s so it never reads as a loop
@@ -680,6 +681,9 @@ export class Ambience {
     let tail = g;
     if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = e.moves ? 0 : pan; g.connect(p); tail = p; }
     tail.connect(this.bus);
+    // What is over is unplugged. Chrome goes on working out every node that has mixed two things, silent or not, for as long as it is plugged in:
+    // left so, a Boss fight's hundreds of sounds pile up until the sound skips
+    const t = c.currentTime; this.playing = this.playing.filter((p) => p.end > t || p.tail.disconnect()); this.playing.push({ tail, end: t + (e.long ?? 10) + 2 });
     this.noise ||= this.makeNoise();
     e.play(c, g, c.currentTime + 0.02, this.noise, pan, state);
     if (e === FRIDGE_KICK && BEDS[this.act]?.includes(FRIDGE)) {
