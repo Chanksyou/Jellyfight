@@ -465,14 +465,14 @@ story('treasures/ring-slow', {
   },
 });
 story('treasures/reflect', {
-  about: 'reflect (Hand Mirror): the first hit bounces back at the bug that dealt it for 8x your power, you take none of it and can\'t be hurt for 1 s; another hit within 8 s lands as usual.',
+  about: 'reflect (Hand Mirror): the first hit bounces back, the frame after, at the bug that dealt it for 8x your power, you take none of it and can\'t be hurt for 1 s; another hit within 8 s lands as usual.',
   setup() { setupFight({ hurt: true, bubbles: false, lash: false }); give('handMirror'); roachAt(0.1, 0); },
   play() {
     const { run, enemies } = G(), e = enemies.list[0], log = record('damage_taken');
     run.health = 20;
     bus.emit('damage_taken', { targetId: PLAYER, amount: 3, source: 'story', from: e.id });
-    const back = dmgBy(log, 'reflect'), h1 = run.health, inv = run.iFrames;
-    step(70);                                                   // past the 1 s, well inside the 8 s
+    const h1 = run.health, inv = run.iFrames; step(1); const back = dmgBy(log, 'reflect');   // (it goes back the frame after)
+    step(69);                                                   // past the 1 s, well inside the 8 s
     bus.emit('damage_taken', { targetId: PLAYER, amount: 3, source: 'story', from: e.id });
     const p = run.stage.power || 1, h2 = run.health;
     return ok(back.length === 1 && back[0].targetId === e.id && back[0].amount === run.power * run.mods.reflect.dmg && h1 === 20 && inv === 1 && Math.abs(h2 - (20 - 3 * p)) < 1e-6 && dmgBy(log, 'reflect').length === 1,

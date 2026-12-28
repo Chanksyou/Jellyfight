@@ -528,6 +528,7 @@ export class Run {
     this.player.avatar?.root.scale.setScalar(drawScale());
     this.squeakCd = []; this.hurtCd = {}; this.ink = null;
     this.mirrorUntil = 0;
+    this.answer = null;               // reflect: what goes back next frame (hit)
     this.reflectAt = 0;               // when a reflect treasure is ready again (seconds into the night)
     this.saved = false;               // the run's one death-save is spent
     this.grown = {}; this.growCount = {}; this.growTotal = {}; this.buffs = {};
@@ -907,6 +908,7 @@ export class Run {
     this.wake.draw();
     this.iFrames = Math.max(0, this.iFrames - dt); this.grace = Math.max(0, this.grace - dt); this.safeT = Math.max(0, this.safeT - dt);
     this.levelSafeT = Math.max(0, this.levelSafeT - dt);
+    if (this.answer) { const back = this.answer; this.answer = null; back(); }   // reflect (Hand Mirror)
     this.slowT = Math.max(0, this.slowT - dt);
     this.slowHardT = Math.max(0, this.slowHardT - dt);
     this.dashT = Math.max(0, (this.dashT || 0) - dt);
@@ -1452,16 +1454,20 @@ export class Run {
       this.gadgets.mirrorState(at,false,true);this.gadgets.mirrorBurst(at,P,R.burst);
       sfx.gadgetMirror(true);this.player.avatar?.pulse(.3);
       this.fx.number(at.clone().setY(at.y + 0.04), 'REFLECT', '#cfe8ff', 22);
-      const e = this.hitter(from);
-      if (e) { this.gadgets.looks.streak(at,this.enemies.center(e),this.gadgets.looks.silver,.0025,.22);this.fx.impact(this.enemies.center(e), this.friendly, 0.025, 10); bus.emit('damage_taken', { targetId: e.id, amount: Math.max(amount, power * R.dmg), color: '#cfe8ff', source: 'reflect' }); }
-      // the shockwave: everything close is hit and thrown back (the attacker already took its bounce)
-      if (R.burst) for (const n of this.gadgets.near(at, R.burst)) {
-        if (n === e) continue;
-        if (R.burstDmg) bus.emit('damage_taken', { targetId: n.id, amount: power * R.burstDmg, color: '#cfe8ff', source: 'reflect' });
-        if (R.push) bus.emit('knockback', { targetId: n.id, dir: n.pos.clone().sub(P).setY(0).normalize(), force: R.push });
-        this.gadgets.looks.streak(at,this.enemies.center(n),this.gadgets.looks.silver,.0012,.16);
-      }
-      if (e && R.push) bus.emit('knockback', { targetId: e.id, dir: e.pos.clone().sub(P).setY(0).normalize(), force: R.push });
+      const by = this.hitter(from);
+      // next frame, not now: killing a Boss, or pushing it into its next part, from inside its own attack pulls that attack's lists from under it
+      this.answer = () => {
+        const e = by && !by.dead && !by.proxy?.immune ? by : null;
+        if (e) { this.gadgets.looks.streak(at,this.enemies.center(e),this.gadgets.looks.silver,.0025,.22);this.fx.impact(this.enemies.center(e), this.friendly, 0.025, 10); bus.emit('damage_taken', { targetId: e.id, amount: Math.max(amount, power * R.dmg), color: '#cfe8ff', source: 'reflect' }); }
+        // the shockwave: everything close is hit and thrown back (the attacker already took its bounce)
+        if (R.burst) for (const n of this.gadgets.near(at, R.burst)) {
+          if (n === e) continue;
+          if (R.burstDmg) bus.emit('damage_taken', { targetId: n.id, amount: power * R.burstDmg, color: '#cfe8ff', source: 'reflect' });
+          if (R.push) bus.emit('knockback', { targetId: n.id, dir: n.pos.clone().sub(P).setY(0).normalize(), force: R.push });
+          this.gadgets.looks.streak(at,this.enemies.center(n),this.gadgets.looks.silver,.0012,.16);
+        }
+        if (e && R.push) bus.emit('knockback', { targetId: e.id, dir: e.pos.clone().sub(P).setY(0).normalize(), force: R.push });
+      };
       return;
     }
     amount = this.stage.soften?.(this, amount) ?? amount;   // what the place has grown on the jelly takes some of it (kept for the Stillclaw's salt)
@@ -2206,7 +2212,7 @@ export class Run {
         done('all');
         const left = [];
         for (const t of shown) { if (!this.takeable(t)) { left.push(t.name); continue; } this.pickedOffer(t.id); this.gain(t); this.twin(t); }
-        this.hud.toast(left.length ? `Jackpot! Took ${shown.length - left.length} Treasures. ${left.join(' and ')} can't go with them.` : `Jackpot! Took all ${shown.length} Treasures!`, 2400);
+        this.hud.toast(left.length ? `Jackpot! Took ${shown.length - left.length} Treasure${shown.length - left.length > 1 ? 's' : ''}. ${left.join(' and ')} can't go with them.` : `Jackpot! Took all ${shown.length} Treasures!`, 2400);
         then();
         return;
       }

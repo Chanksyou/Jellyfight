@@ -42,9 +42,9 @@ story('types/boss-gives-legendary-then-upgrade', {
       run.metamorph();
       return { picks, ended, reveals, evolved: [...run.evolved], upgrades: [...run.upgrades], phase: run.phase };
     };
-    // the whole pool, for Normal with a Shield bar (Pot Lid needs one)
+    // the whole pool, for Normal with a Shield bar (Pot Lid needs one) and a Treasure with a cooldown (Pocket Watch needs one)
     fresh({ types: 'normal' });
-    G().run.stats.shield = 5;
+    G().run.stats.shield = 5; G().run.owned.add('rubberDuck');
     const pool = legendaryPool(), want = [...OLD_LEGENDARIES, ...EVOLUTION_IDS()];
     const whole = want.length >= 16 && pool.size === want.length && want.every((id) => pool.has(id));
     // a Fire run: one Legendary pick, then the upgrade pick
