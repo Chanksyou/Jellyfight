@@ -67,7 +67,8 @@ export class IceLooks {
       map: frostTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
     }), FLOWERS);
     this.flowers.name = 'Frost flowers'; this.flowers.frustumCulled = false; this.flowers.userData.noCollide = true; this.flowers.renderOrder = 2;
-    this.blooms = Array.from({ length: FLOWERS }, () => ({ p: new THREE.Vector3(), r: 0, t: 0, life: 0, turn: 0 }));
+    this.blooms = Array.from({ length: FLOWERS }, () => ({ p: new THREE.Vector3(), r: 0, t: 0, life: 0, turn: new THREE.Quaternion() }));
+    this.crawl = null;   // open hills: a frost flower lies on their slope (main.js: bug-crawl.js)
     this.frost = new THREE.Color(LOOK.color('ice-frost', '#9fe4ff'));
     for (let i = 0; i < SHARDS; i++) { this.shards.setMatrixAt(i, _m.makeScale(0, 0, 0)); this.shards.setColorAt(i, _c.set(0xffffff)); }
     for (let i = 0; i < FLOWERS; i++) { this.flowers.setMatrixAt(i, _m.makeScale(0, 0, 0)); this.flowers.setColorAt(i, _c.set(0)); }
@@ -92,7 +93,8 @@ export class IceLooks {
   // a frost flower `r` m across on the floor at pos, spreading fast and fading over `life` s
   bloom(pos, r, life = 1.6) {
     const f = this.blooms[this.nextFlower]; this.nextFlower = (this.nextFlower + 1) % FLOWERS;
-    f.p.copy(pos); f.p.y += 0.0015; f.r = r; f.t = 0; f.life = life; f.turn = Math.random() * Math.PI;
+    f.p.copy(pos); f.p.y += 0.0015; f.r = r; f.t = 0; f.life = life; f.turn.setFromEuler(_e.set(0, Math.random() * Math.PI, 0));
+    const C = this.crawl; if (C && Math.abs(pos.y - C.at(pos.x, pos.z)) < 0.03) f.turn.premultiply(C.flat(pos.x, pos.z, r));
     this.busy = true;
   }
 
@@ -118,7 +120,7 @@ export class IceLooks {
       if (f.t >= f.life) { f.life = 0; this.flowers.setMatrixAt(i, _m.makeScale(0, 0, 0)); return; }
       anyF = true;
       const k = f.t / f.life, grow = 1 - (1 - Math.min(1, f.t / 0.18)) ** 3;   // spreads in a blink, then fades
-      this.flowers.setMatrixAt(i, _m.compose(f.p, _q.setFromEuler(_e.set(0, f.turn, 0)), _s.setScalar(f.r * grow)));
+      this.flowers.setMatrixAt(i, _m.compose(f.p, f.turn, _s.setScalar(f.r * grow)));
       this.flowers.setColorAt(i, _c.copy(this.frost).multiplyScalar(1.4 * (1 - k) ** 1.5));
     });
     this.shards.visible = anyS;

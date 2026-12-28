@@ -3,7 +3,7 @@
 import { fallsOf } from '../jungle-falls.js';
 import { Banks } from '../jungle-bank.js';
 import * as THREE from 'three';
-import { G, V, asPlayer, cameraOnHills, fresh, ok, record, sim, restore, spawn, startCrane, startLamp, startLoom, step, story, stub, tp, toWorld } from './kit.js';
+import { G, V, asPlayer, cameraOnHills, fresh, give, ok, poolGap, record, sim, restore, spawn, startCrane, startLamp, startLoom, step, story, stub, tp, toWorld, withElement } from './kit.js';
 import { PLAYER, bus } from '../events.js';
 import { stageBugs } from '../run.js';
 import { LOOK } from '../look.js';
@@ -680,6 +680,38 @@ story('jungle/warnings-lie-on-the-slope', {
     let off = 0;
     for (const [x, z] of [[0.025, 0.025], [1.525, -2.025], [-2.525, 1.025], [2.025, 2.525]]) off = Math.max(off, Math.abs(at(x, z) - J.land.at(x, z)));
     return ok(m.defines.HILLS && off < 0.003, { off });
+  },
+});
+
+story('jungle/pools-lie-on-the-slope', {
+  about: 'What the jelly\'s Treasures and attacks leave on a hillside lies on it, nowhere in the air or under the ground: the Rime Bloom\'s frost pool, a Ward Glow\'s light, a Geyser Pod\'s reach, an acid puddle, a healing pool, the glows that go along with you or a bug, a splash, a frost flower. A bug far up the slope skids on the ice there, and is kept out of the Ward Glow\'s light.',
+  jungle: true,
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); give('iceCube', 'bathBomb', 'nightLight', 'glowStick', 'discoBall', 'dampSponge'); },
+  play() {
+    const { run, enemies, player, fx } = G(), C = enemies.crawl, land = C.land, H = run.gadgets.house, st = record('status_applied'), S = { most: 0 };
+    for (let x = -2.4; x < 2.4; x += 0.1) for (let z = -2.4; z < 2.4; z += 0.1) {   // the steepest hillside with nothing on it that isn't a cliff
+      let lean = 0, over = 0, up = null, top = 0; const y = land(x, z);
+      for (let k = 0; k < 16; k++) for (const r of [0.08, 0.16, 0.24]) { const u = x + Math.cos(k * 0.3927) * r, w = z + Math.sin(k * 0.3927) * r, h = land(u, w) - y; lean = Math.max(lean, Math.abs(h) / r); over = Math.max(over, C.rise(u, w)); if (r === 0.16 && h > top) { top = h; up = [u, w]; } }
+      if (y > 0.02 && lean < 0.7 && over < 0.002 && top > S.most) Object.assign(S, { most: top, x, z, y, up });
+    }
+    tp(S.x, S.y + 0.002, S.z, 0); step(5);
+    const at = player.position.clone(), ctx = { feet: at, center: at.clone(), facing: 0, power: 1, mods: run.mods }, ef = (kind) => run.mods.timed.flatMap((t) => t.effects).find((e) => e.kind === kind), out = {};
+    H.fire(ef('puddle'), ctx); step(40); out.ice = poolGap(H.puddles[0].disc);
+    const bug = spawn('roach', V(S.up[0], land(...S.up), S.up[1]), { hp: 9999, still: true }); step(5);
+    const skid = st.some((s) => s.targetId === bug.id && s.status === 'stun'), above = +(bug.pos.y - at.y).toFixed(3);
+    H.fire(ef('geyser'), ctx); step(60, () => H.bombs[0]?.disc.visible); out.geyser = poolGap(H.bombs[0].disc);
+    run.gadgets.plugIn(at, { radius: 0.4, most: 3 }); out.lamp = poolGap(run.gadgets.lamps.at(-1).g.userData.pool);
+    const g = run.gadgets; for (let i = 0; i < 40; i++) g.tickLights(1 / 60, run.mods, at);
+    bug.pos.set(S.up[0], land(...S.up), S.up[1]); step(20); const kept = Math.hypot(bug.pos.x - at.x, bug.pos.z - at.z) > 0.35;
+    bug.pos.set(S.up[0], land(...S.up), S.up[1]); g.t.spotlight = 0; g.update(1 / 60, { ...ctx, stillT: 99, moving: true, maxHealth: 100 });
+    out.sponge = poolGap(g.healZone); out.aura = poolGap(g.aura); out.spot = H.spot && poolGap(H.spotPool);
+    fx.ice.bloom(at, 0.05); const flower = V(0, 1, 0).applyQuaternion(fx.ice.blooms.find((f) => f.life).turn).y;
+    withElement('acid'); run.bubbles.elementVolley('acid', run.mods.element.acid, at.clone().add(V(0, 0.06, 0)), run.S, run.mods);
+    for (let i = 0; i < 90 && !run.bubbles.puddles.length; i++) { run.bubbles.fly(1 / 60, run.S, run.mods); run.bubbles.effects(1 / 60, run.S); }
+    for (let i = 0; i < 30; i++) run.bubbles.effects(1 / 60, run.S);
+    out.acid = run.bubbles.puddles[0] && poolGap(run.bubbles.puddles[0].m);
+    fx.splat(at.clone().setY(land(at.x, at.z)), null, 0.05); const m = fx.splats.find((s) => s.alive && s.r === 0.05).m, leans = V(0, 1, 0).applyQuaternion(m.quaternion).y;
+    return ok(S.most > 0.08 && Object.values(out).every((o) => o?.gap < 0.006) && out.ice.rise > 0.15 && out.ice.most > 0.98 && skid && above > 0.05 && leans < 0.95 && flower < 0.95 && kept, { S, ...out, skid, kept, above, leans, flower });
   },
 });
 
@@ -1481,16 +1513,17 @@ for (const world of Object.keys(BUILD)) story(`${world}/treasures-turn-up-within
   },
 });
 
-// ... and its bugs are that act's: the same kinds, Health, nests and hits. What else hurts there (Elites, the Boss, the ground) keeps its own
+// ... and its bugs are that act's: the same kinds, Health, nests and hits. The last two Bosses hit as that act's does too; what else hurts there (Elites, the ground, the first two Bosses) keeps its own
 for (const [world, A] of [['jungle', STAGE1], ['mire', STAGE2], ['shore', STAGE3], ['coast', STAGE4]]) story(`${world}/bugs-are-act-${A.id}s`, {
-  about: `The bugs that come out at night are the apartment's act ${A.id}'s, with the Health they have there, as many Wasp nests, and hits that do what they do there; a Boss's hit does not change with them.`,
+  about: `The bugs that come out at night are the apartment's act ${A.id}'s, with the Health they have there, as many Wasp nests, and hits that do what they do there. The Boss's do too in the last two; an Elite's hit does not change with them.`,
   [world]: true,
   setup() { fresh({ bubbles: false, lash: false, elites: false }); },
   play() {
     restore();   // (fresh() has every hit do 1 x its number: here they do what they do in play)
     const { run } = G(), S = run.stage, night = (T) => stageBugs({ ...T, boss: null }).sort(), kinds = night(S), hits = [], same = ['toughness', 'bugs', 'xpMult'].filter((k) => (S[k] ?? 1) !== (A[k] ?? 1)); stub(run, 'hit', (n) => hits.push(+n.toFixed(3)));
     const e = spawn(kinds[0], V(...S.start).add(V(0, 0.3, 0)));
-    for (const by of [{ source: kinds[0], from: e.id }, { source: 'missile', unit: kinds[0] }, { source: 'boss' }]) bus.emit('damage_taken', { targetId: PLAYER, amount: 10, ...by });
-    return ok(kinds.join() === night(A).join() && !same.length && S.nests?.count === A.nests?.count && S.nests?.from === A.nests?.from && hits.join() === [10 * A.power, 10 * A.power, 10 * (world === 'coast' ? 1 : STAGE1.power)].join(), { kinds, differs: same, hits, bugs: A.power, others: S.power });
+    for (const by of [{ source: kinds[0], from: e.id }, { source: 'missile', unit: kinds[0] }, { source: 'boss' }, { source: S.elites[0].kind }]) bus.emit('damage_taken', { targetId: PLAYER, amount: 10, ...by });
+    const others = world === 'coast' ? 1 : STAGE1.power, boss = A.id > 2 ? A.power : others;
+    return ok(kinds.join() === night(A).join() && !same.length && S.nests?.count === A.nests?.count && S.nests?.from === A.nests?.from && hits.join() === [10 * A.power, 10 * A.power, 10 * boss, 10 * others].join(), { kinds, differs: same, hits, bugs: A.power, boss, others });
   },
 });

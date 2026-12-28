@@ -2,6 +2,10 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1324 makes the new world's last two Bosses hit harder: the Stillclaw's hits do 2.5 times what they did, and the Farbell's 2 times. Elites, bugs and the ground there are unchanged.
+
+v1323 makes the body of every corrupted Elite in the new world hurt to touch: 2 Health in the jungle, 3 in the bog, 4 on the salt shore and 5 on the coast, at once and then once a second for as long as you stay on it. It pushes you off with a spark in the Elite's own colour. When its attack lands within 0.4 s of a touch, you take the attack's damage and not both. Springing off one with the Pogo Stick is not a touch. Once healed, an Elite is harmless. The apartment's Elites, the Bosses and everything you walk on are as they were.
+
 v1322 makes all twelve Elites of the new world solid, before, during and after their fight: the jelly slides along their bodies instead of swimming through them, and slides off if it comes down on top of one. A charge, a roll or a dive still passes over the jelly as it did, and so does the Moon Jelly's dash through them. Wings, plumes, leaves and thin tail ends still give way, and there is room to swim under the Loomwalker and under one that is flying. Their damage and the timing of their attacks are unchanged. What a beaten one leaves lands beside its body, on the jelly's side.
 
 v1321 gives XP in the new world a bright white core inside its outline of the land's corruption color, so it is never taken for the glow round a corrupted bug. Ripe XP stays amber and the apartment's XP stays gold.

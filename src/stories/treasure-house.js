@@ -2,7 +2,7 @@
 // the Fly Swatter, Bath Bomb geyser, Ice Cube puddle, Disco Ball spotlight, the Whale's spout on
 // landing and the Night-Light's safe glow. Shared helpers are in ./kit.js.
 import { bus } from '../events.js';
-import { G, dmgBy, give, near, ok, record, roachAt, setupFight, spawn, spy, step, story } from './kit.js';
+import { G, V, dmgBy, give, near, ok, poolGap, record, roachAt, setupFight, spawn, spy, step, story, tp, withElement } from './kit.js';
 
 story('treasures/swatter', {
   about: 'swatter (Fly Swatter, every 6 s): the swatter slaps the nearest flying bug (a mosquito, though a roach is nearer) for 3x Attack damage and Stuns it 1 s; with no flyer close it swats the nearest bug for 2x. The swatter shows before the hit lands.',
@@ -166,6 +166,39 @@ story('treasures/puddle-drops-to-the-floor', {
     for (let i = 0; i < 60; i++) H.update(1 / 60, c);
     const landed = Math.abs(p.disc.position.y - c.floor) < 0.01 && p.disc.visible;
     return ok(midair && landed, { midair, landed, discY: +(p.disc.position.y - c.floor).toFixed(4) });
+  },
+});
+
+story('treasures/puddle-stops-at-the-edge', {
+  about: 'An Ice Cube puddle on a furniture top ends at its edge: no part of it hangs in the air, and a roach on the floor below does not skid on it.',
+  setup() { setupFight({ bubbles: false, lash: false }); give('iceCube'); },
+  play() {
+    const { run, player } = G(), H = run.gadgets.house, { x: x0, y: y0, z: z0 } = player.position; tp(2.28, 0.611, 4.56, 0); step(5);   // the media console's end
+    const c = airborne(), st = record('status_applied'); c.feet.y = player.position.y; H.fire(fire('puddle'), c); step(40);
+    const p = H.puddles[0], out = poolGap(p.disc), below = run.world.castAll(V(2.44, 0.5, 4.56), V(0, -1, 0), 1);
+    const bug = spawn('roach', V(2.44, below?.point.y ?? 0, 4.56), { hp: 9999, still: true }); step(20);
+    const skids = st.filter((s) => s.targetId === bug.id && s.status === 'stun').length; tp(x0, y0, z0, 0);
+    return ok(player && p.land > 0.5 && out.gap < 0.006 && out.least < 0.8 && out.most > 0.98 && !skids, { land: p.land, ...out, skids });
+  },
+});
+
+story('treasures/glows-stay-on-the-floor', {
+  about: 'A Glow Stick\'s glow ends at a table\'s edge and stays on the floor when you jump; a Disco Ball\'s spot lies on the floor under a flying bug; an acid bubble that pops high up leaves its puddle on the floor.',
+  setup() { setupFight({ bubbles: false, lash: false }); give('glowStick', 'discoBall'); },
+  play() {
+    const { run, player } = G(), g = run.gadgets, H = g.house, { x: x0, y: y0, z: z0 } = player.position, c = { ...airborne(), moving: true };
+    const jump = (g.update(1 / 60, c), g.aura.position.y - c.floor), full = (() => { for (let i = 0; i < 200; i++) g.update(1 / 60, c); return g.aura.scale.x * g.aura.material.uniforms.uGrow.value; })();
+    const fly = spawn('mosquito', V(x0 + 0.1, y0 + 0.3, z0), { hp: 9999, still: true }); fly.pos.y = y0 + 0.3; g.t.spotlight = 0; g.update(1 / 60, c);
+    const spot = { on: H.spot?.e === fly, y: H.spotPool.position.y - y0, ...poolGap(H.spotPool) };
+    withElement('acid'); const B = run.bubbles; B.elementVolley('acid', run.mods.element.acid, V(x0, y0 + 0.2, z0), run.S, run.mods);
+    const b = B.list.find((q) => q.elems.has('acid')); b.m.position.set(x0, y0 + 0.7, z0); B.pop(b, fly, run.S, run.mods);
+    const acid = B.puddles[0] && { y: B.puddles[0].m.position.y - y0, ...poolGap(B.puddles[0].m) };
+    let lays = 0; const P = g.aura.geometry.attributes.position, w = { ...c, feet: V(x0, y0, z0) };   // 24 cm of swimming: it is laid again only now and then
+    for (let i = 0; i < 60; i++) { const was = P.version; w.feet.x += 0.004; g.update(1 / 60, w); lays += P.version - was; }
+    tp(2.28, 0.611, 4.56, 0); step(5); const e = { ...airborne(), moving: true }; e.feet.y = player.position.y; g.update(1 / 60, e);
+    const edge = poolGap(g.aura);
+    tp(x0, y0, z0, 0);
+    return ok(Math.abs(jump) < 0.01 && Math.abs(full - 0.22) < 0.002 && spot.on && Math.abs(spot.y) < 0.01 && spot.gap < 0.006 && acid && Math.abs(acid.y) < 0.01 && acid.gap < 0.006 && edge.gap < 0.006 && edge.least < 0.8 && lays > 1 && lays < 8, { jump, full, spot, acid, edge, lays });
   },
 });
 
