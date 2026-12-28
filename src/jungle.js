@@ -39,6 +39,7 @@ import { Floor } from './jungle-floor.js';
 import { Beams } from './jungle-beams.js';
 import { upload } from './batch.js';
 import { Crawl } from './bug-crawl.js';
+import { Company } from './jungle-company.js';
 import { Leaving } from './jungle-leaving.js';
 import { Hollow, Grab, GRAB_SECS, RAD } from './jungle-hollow.js';
 import { Tanglecrown } from './tanglecrown.js';
@@ -216,9 +217,11 @@ export function buildJungle(scene, seed) {
       likes(name) { w ||= share(x, z); let sum = 0; for (let q = 0; q < 4; q++) sum += w[q] * (regions[q].likes[name] ?? regions[q].rest); return sum; },
       thick: Math.min(1, Math.max(0, (0.46 + 0.95 * nThick(x / 0.95, z / 0.95)) * (0.35 + 0.65 * start))), wet: smooth(0, 0.12, low + 0.1 * nWet(x, z)), low, slope: slope(x, z), thread: weave.read(weave.thread, x, z), trail: Math.max(weave.read(trail, x, z), 1 - start), worn: weave.read(bare, x, z), heart: nearest(hearts, x, z), pool: Math.min(shore(x, z), nearest(pools, x, z)), get bar() { const e = land.river.edge(x, z); return e && e.p.run ? (1 - smooth(0.35, 0.6, e.cut)) * smooth(-0.045, -0.02, e.off) * smooth(0.06, 0.03, e.off) : 0; }, get edge() { return edge(x, z); } };
   };
-  const crowded = new Float32Array(SIZE * SIZE), crowd = { near: (x, z) => weave.read(crowded, x, z), add: (x, z, r) => weave.spot(crowded, x, z, r, 0.9) };
-  for (const b of [...hearts, ...stones]) crowd.add(b.x, b.z, b.r + 0.16);
-  const spots = thin(grow(random, here, (x, z) => banks.height(x, z), taken, crowd)), wild = (kinds) => grow(rng(seed + 21), here, (x, z) => banks.height(x, z), (x, z, r) => taken(x, z, r) || relics.near(x, z, 0.05 + r), crowd, kinds);
+  const crowded = new Float32Array(SIZE * SIZE), crowd = { near: (x, z) => weave.read(crowded, x, z), add(x, z, r, name) { weave.spot(crowded, x, z, r, 0.9); company.add(x, z, name); } };
+  const company = new Company(here, seed, weave, bare);   // (who stands with whom)
+  for (const b of hearts) crowd.add(b.x, b.z, b.r + 0.16, 'heart');
+  for (const b of stones) crowd.add(b.x, b.z, b.r + 0.16, 'rock');
+  const spots = thin(grow(random, here, (x, z) => banks.height(x, z), taken, crowd, company.settle(PLANTS, crowd))), wild = (kinds) => grow(rng(seed + 21), here, (x, z) => banks.height(x, z), (x, z, r) => taken(x, z, r) || relics.near(x, z, 0.05 + r), crowd, company.settle(kinds, crowd));
 
   // --- the light and shade the plants throw on the ground, painted once
   const uniforms = jungleUniforms(weave), wind = new Wind(uniforms.uNoise.value);

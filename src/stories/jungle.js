@@ -20,6 +20,7 @@ import { STAGE3 } from '../stage3.js';
 import { STAGE4 } from '../stage4.js';
 import { SHARED, wake } from '../jungle-shader.js';
 import { PLANTS, RICH, RICH_PLANTS } from '../jungle-plants.js';
+import { COMPANY } from '../jungle-company.js';
 import { along } from '../jungle-trails.js';
 import { BEDS, ONCE } from '../ambience.js';
 import { CORRUPT_LOOKS } from '../enemies.js';
@@ -752,6 +753,29 @@ story('jungle/no-one-plant-covers-the-ground', {
     const was = [J.brimmed, A.sips, A.slept]; step(60 * 40, () => J.brimmed > was[0] + 2 && A.sips > was[1] && A.slept > was[2] + 60);
     const [brimmed, sips, slept] = [J.brimmed - was[0], A.sips - was[1], A.slept - was[2]];
     return ok(seen.every(([kinds, most]) => kinds >= 10 && most < 0.5) && brimmed > 2 && sips > 0 && slept > 60, { seen, brimmed, sips, slept });
+  },
+});
+
+story('jungle/plants-keep-company', {
+  about: 'Plants stand as they do in a real forest, not mixed evenly: nearly half of a plant\'s neighbours in its layer are its own kind, several times what chance would give; dewcups keep to water, moss to stone, Hushbells to Lantern boughs; the biggest stand among their own; and nothing tall hangs over a trail.',
+  jungle: true,
+  setup() { fresh({ bubbles: false }); },
+  play() {
+    const J = jungle(), at = (name) => { const s = J.spots[name], out = []; for (let i = 0; i < s.length; i += 8) if (Math.max(Math.abs(s[i]), Math.abs(s[i + 2])) < PLAY) out.push({ name, x: s[i], z: s[i + 2], size: s[i + 3] }); return out; };
+    const mean = (list, f) => list.reduce((sum, p) => sum + f(p), 0) / list.length, near = (list, r) => (p) => +list.some((q) => q !== p && Math.hypot(q.x - p.x, q.z - p.z) < r), seen = {};
+    for (const layer of ['middle', 'cover']) {
+      const all = Object.keys(COMPANY).filter((n) => COMPANY[n].layer === layer && J.spots[n]).flatMap(at), R = layer === 'cover' ? 0.1 : 0.16, cells = new Map(), key = (x, z) => Math.floor(x / R) * 1000 + Math.floor(z / R);
+      for (const p of all) { const k = key(p.x, p.z); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(p); }
+      for (const p of all) { let own = 0, n = 0; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const q of cells.get(key(p.x + a * R, p.z + b * R)) || []) if (q !== p && Math.hypot(q.x - p.x, q.z - p.z) < R) { n++; own += q.name === p.name; } p.own = n ? own / n : 0; }
+      const count = {}; for (const p of all) count[p.name] = (count[p.name] || 0) + 1;
+      const big = (p) => (p.size - PLANTS[p.name].size[0]) / (PLANTS[p.name].size[1] - PLANTS[p.name].size[0]), home = all.filter((p) => p.own > 0.7), away = all.filter((p) => p.own < 0.2);
+      seen[layer] = { own: mean(all, (p) => p.own), chance: Object.values(count).reduce((sum, n) => sum + (n / all.length) ** 2, 0), older: mean(home, big) - mean(away, big) };
+    }
+    const cover = ['tripling', 'moongrass', 'fingerfan'].flatMap(at), wet = (p) => +(J.here(p.x, p.z).pool < 0.25), stone = near([...J.stones, ...J.hearts], 0.35), lit = near(at('lantern'), 0.4);
+    seen.water = mean(at('dewcup'), wet) / mean(cover, wet); seen.stone = mean(at('mosscushion'), stone) / mean(cover, stone); seen.lantern = mean(at('hushbell'), lit) / mean(cover, lit);
+    seen.over = ['skyfrond', 'sailleaf', 'lantern'].flatMap(at).filter((p) => [0, 1, 2, 3].some((q) => J.here(p.x + 0.1 * Math.cos(q * Math.PI / 2), p.z + 0.1 * Math.sin(q * Math.PI / 2)).worn > 0.7)).length;
+    const { middle: M, cover: C } = seen;
+    return ok(M.own > 0.4 && M.own > M.chance * 3 && C.own > 0.4 && C.own > C.chance * 1.7 && M.older > 0.1 && C.older > 0.1 && seen.water > 1.5 && seen.stone > 1.2 && seen.lantern > 1.5 && seen.over === 0, seen);
   },
 });
 

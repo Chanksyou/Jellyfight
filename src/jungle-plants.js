@@ -107,6 +107,7 @@ export const ring = (S, n, random, f, wobble = 0.5) => { for (let i = 0; i < n; 
 
 // --- the plants ----------------------------------------------------------------------
 // many: how many grow · size: [least, most] · where: how much it likes a spot, 0..1 (S: thick, wet, slope, `edge` 1 where a tall plant hides nothing, thread, `trail` 1 on the open ways along the main threads, the distance to the nearest Heartroot and pool)
+// ripe(x, z, r): how big it is there, 0..1 of its size (r: by chance alone) ·
 // wades: grows at the water's edge, and in it (S.bar: 1 on the river's gravel, by the water) ·
 // hang: grows on the lip of a drop, this far back from its face (m), facing out · middles: those of its clumps, if they are known already ([x, z] each)
 // tall: its height (m), over which it bows out of the jelly's way · far: how far off they begin to thin out, and how far off the last is gone (m; each shrinks away at a distance of its own) ·
@@ -561,7 +562,7 @@ export function grow(random, here, at, taken, crowd, kinds = PLANTS) {
       if (Math.abs(x) > HALF - 0.05 || Math.abs(z) > HALF - 0.05) continue;
       const S = here(x, z), rim = Math.max(Math.abs(x), Math.abs(z)) > PLAY + 0.05;   // (the rim is all thicket)
       if (random() > (clumps ? 1 : rim && !k.hang ? Math.max(0.35 * S.likes(k.like ?? name), likes(S, x, z)) : likes(S, x, z)) * (1 - S.worn)) continue;
-      const scale = mix(k.size[0], k.size[1], random());
+      const size = random(), scale = mix(k.size[0], k.size[1], k.ripe ? k.ripe(x, z, size) : size);
       if (big(k) && !rim) {   // room for its leaves: it stands out from a wall, not in it
         const out = k.tall * scale * 1.1, y = at(x, z) + 0.4 * out; let a = 0, b = 0;
         for (let q = 0; q < 8; q++) { const c = Math.cos(q * TAU / 8), s = Math.sin(q * TAU / 8), over = Math.min(0.1, Math.max(0, at(x + c * out, z + s * out) - y)); a -= c * over; b -= s * over; }
@@ -573,7 +574,7 @@ export function grow(random, here, at, taken, crowd, kinds = PLANTS) {
         if (Math.hypot(x, z) < 0.4 || tallOnes.some((q) => (q[0] - x) ** 2 + (q[1] - z) ** 2 < (k.gap + q[2]) ** 2 * 0.3)) continue;
         tallOnes.push([x, z, k.gap]);
       }
-      if (big(k)) crowd.add(x, z, 0.12 + k.gap * 1.6);
+      if (big(k)) crowd.add(x, z, 0.12 + k.gap * 1.6, name);
       const lean = k.tilt ?? 0.18, lies = big(k) || k.hang ? 0 : k.lies ?? 0.75;   // (how far it leans with the slope: what covers the ground, nearly all the way)
       const sx = Math.max(-4, Math.min(4, (at(x - 0.03, z) - at(x + 0.03, z)) / 0.06)) * lies, sz = Math.max(-4, Math.min(4, (at(x, z - 0.03) - at(x, z + 0.03)) / 0.06)) * lies;
       let yaw = random() * TAU;
