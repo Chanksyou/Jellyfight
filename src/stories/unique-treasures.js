@@ -3,6 +3,8 @@
 // ripen-xp (Cheese Wedge), wall-spring (Doorstop), attack-scale (Metronome, Sewing Machine), heal-on-treasure (Get Well Card).
 import { bus } from '../events.js';
 import { sfx } from '../sfx.js';
+import { juice } from '../juice.js';
+import { LOOK } from '../look.js';
 import { CONTENT, compileTreasures } from '../content.js';
 import { parse } from '../kdl.js';
 import { G, V, give, hitJelly, near, ok, record, roachAt, setupFight, spy, step, story, stub, tp, withElement } from './kit.js';
@@ -112,6 +114,27 @@ story('treasures/ripen-xp', {
   },
 });
 
+story('treasures/ripen-xp-pulse', {
+  about: 'The moment XP ripens (Cheese Wedge) it swells once and settles at its ripe size, with one glow that fades; under Reduce effects only a dimmer glow, no swell. A drop flying to you when it ripens is no different.',
+  setup() { setupFight({ bubbles: false, lash: false }); },
+  play() {
+    const see = (calm) => {
+      setupFight({ bubbles: false, lash: false });
+      const { run } = G(), X = run.xpDrops, R = X.ripeMat.emissive, glows = [], real = run.fx.glow.emit;
+      stub(juice, 'calm', calm);
+      give('cheeseWedge'); step(2);
+      X.clear(); X.drop(near(0.5, 0.4), 5); const d = X.list[0]; d.t = 44.5; d.vel.set(0, 0, 0);
+      stub(run.fx.glow, 'emit', function (p, c, s0, s1, life, a, ...rest) { if (c === R) glows.push(a); return real.call(this, p, c, s0, s1, life, a, ...rest); });
+      step(60, () => d.ripe);
+      let peak = 0, end = 0;
+      step(60, (i) => { const s = d.m.scale.x; peak = Math.max(peak, s); if (i > 32) end = Math.max(end, s); });
+      return { ripe: d.ripe, peak: +peak.toFixed(2), end: +end.toFixed(2), glows };
+    };
+    const full = see(false), calm = see(true), settled = LOOK.num('xp-ripe-scale', 1.28) * 1.09;   // (its usual bob is 8%)
+    return ok(full.ripe && calm.ripe && full.peak > settled * 1.2 && full.end <= settled && calm.peak <= settled && full.glows.length === 1 && calm.glows.length === 1 && calm.glows[0] < full.glows[0], { full, calm, settled });
+  },
+});
+
 // the jelly 8 cm from the nearest wall or furniture round the fight's start, the camera facing it; the way to it
 function facingWall() {
   const { world, tpc } = G(), o = V(3.2, 0.06, 3.0);
@@ -157,7 +180,7 @@ story('treasures/wall-spring', {
 });
 
 story('treasures/attack-scale', {
-  about: 'attack-scale (Metronome, Sewing Machine): Metronome halves Fire rate, makes Attack size 1.5x and a bubble 2.5x the damage (Treasures that go off on a hit keep your Attack damage); Sewing Machine doubles Fire rate and makes a tentacle sting or a Fire shot 0.45x; both together: Fire rate as before, 1.125x damage; all 1 or rate 0 is a mistake.',
+  about: 'attack-scale (Metronome, Sewing Machine): Metronome halves Fire rate, makes Attack size 1.5x and a bubble 2.5x the damage (Treasures that go off on a hit keep your Attack damage); Sewing Machine doubles Fire rate and makes a tentacle sting or a Fire shot 0.5x; both together: Fire rate as before, 1.25x damage; all 1 or rate 0 is a mistake.',
   setup() { setupFight({ types: 'normal', bubbles: false, lash: false }); roachAt(0, -0.15); step(2); },
   play() {
     const { run, player } = G(), B = run.bubbles, shots = [];
@@ -175,14 +198,14 @@ story('treasures/attack-scale', {
     const both = { ...run.mods.attackScale, rate: run.S.fireRate / s0.rate, fire: fire() / s0.fire };
     const r = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, +v.toFixed(4)]));
     const near1 = (a, b) => Math.abs(a - b) < 1e-3;
-    // Sewing Machine alone on the Tentacle jelly: twice the lashes a second, each sting 0.45x
+    // Sewing Machine alone on the Tentacle jelly: twice the lashes a second, each sting 0.5x
     setupFight({ types: 'tentacle', bubbles: false, lash: false }); step(2);
     const t0 = { ...run.tentacleStats };
     give('sewingMachine'); step(1);
     const t1 = run.tentacleStats, tent = { speed: t1.tentacleSpeed / t0.tentacleSpeed, dmg: t1.tentacleDamage / t0.tentacleDamage };
     return ok(near1(m.rate, 0.5) && near1(m.size, 1.5) && near1(m.dmg, 1) && near1(m.bubble, 2.5)
-      && near1(both.rate, 1) && near1(both.dmg, 1.125) && near1(both.size, 1.5) && near1(both.fire, 1.125)
-      && near1(tent.speed, 2) && near1(tent.dmg, 0.45)
+      && near1(both.rate, 1) && near1(both.dmg, 1.25) && near1(both.size, 1.5) && near1(both.fire, 1.25)
+      && near1(tent.speed, 2) && near1(tent.dmg, 0.5)
       && !!mistake('attack-scale') && !!mistake('attack-scale rate=0'), { m: r(m), both: r(both), tent: r(tent) });
   },
 });

@@ -35,6 +35,7 @@ Each jelly type's attack (`content/jellies.kdl`, `src/bubbles.js` `ELEMENT`):
 
 - one bug: Attack damage x `hit` x Fire rate, plus Fire's Burn (Attack damage x 4.5 x 0.17 a second, lit while hits come faster than its 3 s) and Poison's stacks (all 5 while hits come faster than its 5 s, since each hit restarts them; each 20% of Attack damage a second).
 - a clump of 5 adds, on the other four: Lightning's 3 arcs, Glitter's splash, the Poison burst's stacks, Wind's pierce, one sting per extra tentacle.
+- `attack-scale` (Metronome, Sewing Machine) multiplies Burn, Poison and Frostbite by its Fire rate x its damage, so they follow damage a second; Glitter's splash and Lightning's arcs follow the hit.
 - a Boss counts as one bug.
 
 **The rule for a new damage bonus:** say which line it joins before picking its number.

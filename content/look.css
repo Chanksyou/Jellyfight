@@ -397,7 +397,7 @@
   --treasure-laserPointer-gap: 0.16; /* Laser Pointer: s the glint stays (a 4-point star of two crossed lines) */
   --treasure-redEnvelope: #d81f3f;   /* Red Envelope: the envelope that flies from a beaten Elite into the jelly */
   --treasure-redEnvelope-flap: #9e1430;   /* its folded flap */
-  --treasure-redEnvelope-gold: #ffd45a;   /* its seal, the trail and the "+4 🍀" as it lands */
+  --treasure-redEnvelope-gold: #ffd45a;   /* its seal, the trail and the "+8 🍀" as it lands */
   --treasure-envelope-size: 0.034;   /* its height, m (about the jelly's bell) */
   --treasure-envelope-rise: 0.09;    /* how far it pops up over the Elite, m */
   --treasure-envelope-pop: 0.35;     /* s it flutters there */
@@ -607,6 +607,9 @@
   --xp-ripe-color: #ffb347;        /* ripe XP (Cheese Wedge, ripen-xp): a deep amber, riper than a big drop */
   --xp-ripe-glow: #ff6a00;
   --xp-ripe-scale: 1.28;          /* a ripe drop grows this much */
+  --xp-ripe-pulse: 0.6;           /* the moment it ripens it swells this much more (0.6 = 60%), then settles */
+  --xp-ripe-pulse-time: 0.5;      /* s that swell and its glow take */
+  --xp-ripe-pulse-glow: 0.1;      /* m: how wide the glow is (Reduce effects: a dimmer glow and no swell) */
   --treasure-feather: #e6f7ff;     /* Feather (fall-slow): the pale motes that drift up past you as you fall */
   --feather-mote-every: 0.08;      /* s between them */
   --treasure-doorstop: #6be7ff;    /* Doorstop (wall-spring): the flash and streaks where you spring off a wall */
@@ -1755,6 +1758,7 @@
   --elite-glow: 0.2;
   --elite-rim: 0.6;
   --boss-stun: 0.1;            /* a stun or pin on an Elite or Boss holds it only this long (s) */
+  --boss-stun-gap: 0.35;       /* after that stun ends, no stun or pin holds it again for this long (s) */
   --boss-chill: 0.1;           /* a Chill or slow on an Elite or Boss slows it by at most this share */
   --boss-glow: 0.15;
   --boss-rim: 0.6;
