@@ -1,0 +1,44 @@
+name: Stillclaw reel render
+on:
+  push:
+    branches: [codex/stillclaw-reel]
+permissions:
+  contents: read
+concurrency:
+  group: stillclaw-reel
+  cancel-in-progress: true
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Install capture dependencies
+        run: |
+          npm ci --prefix tests
+          npx --prefix tests playwright install --with-deps chromium
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: Capture the real boss scenes
+        run: node tools/clips.mjs stillclaw --no-music --out=.wrangler/stillclaw/clips
+      - name: Edit and validate the vertical reel
+        run: node tools/trailer.mjs stillclaw --cut=tools/stillclaw-cut.json
+      - name: Save the reel and review evidence
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: stillclaw-reel
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14
+          path: |
+            .wrangler/stillclaw/cut/*.mp4
+            .wrangler/stillclaw/cut/*.jpg
+            .wrangler/stillclaw/cut/*.txt
+            .wrangler/stillclaw/clips/*.mp4
+            .wrangler/stillclaw/clips/*-strip.jpg
+            .wrangler/stillclaw/clips/*.check.txt
+            tools/stillclaw-reel.md
