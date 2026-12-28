@@ -11,7 +11,7 @@ import { HALF, PLAY, noise, rng, smooth } from './jungle-land.js';
 import { SIZE } from './jungle-weave.js';
 
 const SQUARE = 2 * HALF / SIZE;
-const HOLD = 11;      // how firmly a colony holds its ground: more, and its edge is sharper and it lets fewer strays in
+const HOLD = { tall: 6, middle: 11, cover: 11 };      // how firmly a colony holds its ground: more, and its edge is sharper and it lets fewer strays in
 const MORE = 1.1;     // (standing close, some find no room: this many more are tried, so as much grows as before)
 const dry = (S) => smooth(0.03, -0.05, S.low), damp = (S) => Math.max(smooth(0.0, 0.07, S.low), S.shore), rock = (S) => Math.max(S.edge, S.by('rock'));
 
@@ -27,7 +27,7 @@ export const COMPANY = {
   veilfern:   { layer: 'middle', part: 1.2, foot: 0.9, wide: 0.75, home: (S) => 0.5 + rock(S) + damp(S) + 3 * S.by('skyfrond') },              // young ferns round the old ones, in the shade under a bank
   umbraleaf:  { layer: 'middle', part: 0.8, foot: 1.2, wide: 0.8, home: (S) => 0.5 + 2 * S.by('heart') + 3 * S.by('sailleaf') + 0.6 * rock(S) },
   emberwhorl: { layer: 'middle', part: 0.8, foot: 1.1, wide: 0.7, home: (S) => 0.3 + 2.5 * dry(S) + smooth(0.3, 0.8, S.slope) },                // rosettes on the open rises
-  puffcap:    { layer: 'middle', part: 0.6, foot: 1.8, wide: 0.6, home: (S) => 0.3 + 2 * S.thread + 3 * S.by('heart') + 1.5 * S.by('rock') },   // on the threads and on old wood
+  puffcap:    { layer: 'middle', part: 0.7, foot: 1.4, wide: 0.6, home: (S) => 0.3 + 2 * S.thread + 3 * S.by('heart') + 1.5 * S.by('rock') },   // on the threads and on old wood
   coilhead:   { layer: 'middle', part: 0.5, foot: 1.2, wide: 0.6, home: (S) => 0.4 + 1.5 * S.thread + 2 * S.by('skyfrond') },
   hushbell:   { layer: 'middle', part: 0.5, foot: 0.5, wide: 0.6, home: (S) => 0.2 + 8 * S.by('lantern') + S.thread },                          // under the lantern boughs
   beadreed:   { layer: 'middle', part: 0.8, foot: 0.45, wide: 0.7, home: (S) => 0.1 + 6 * S.shore + 0.8 * damp(S) },                              // reeds, along the water
@@ -36,7 +36,7 @@ export const COMPANY = {
   // The ground cover: one lawn runs into the next
   tripling:   { layer: 'cover', part: 1.9, foot: 0.8, wide: 0.9, home: () => 1 },
   moongrass:  { layer: 'cover', part: 1.0, foot: 0.7, wide: 0.9, home: (S) => 0.4 + 2 * dry(S) },
-  mosscushion:{ layer: 'cover', part: 0.9, foot: 1.3, wide: 0.7, home: (S) => 0.5 + 2.5 * rock(S) + 2 * S.by('heart') + 0.8 * damp(S) },
+  mosscushion:{ layer: 'cover', part: 0.9, foot: 1.3, wide: 0.7, home: (S) => 0.3 + 4 * rock(S) + 3 * S.by('heart') + 0.8 * damp(S) },
   fingerfan:  { layer: 'cover', part: 0.6, foot: 1.15, wide: 0.7, home: (S) => 0.4 + 1.5 * smooth(0.5, 0.8, S.thick) + 2 * Math.max(S.by('skyfrond'), S.by('sailleaf')) },
   dewcup:     { layer: 'cover', part: 0.6, foot: 1.2, wide: 0.7, home: (S) => 0.2 + 5 * S.shore + damp(S) },
 };
@@ -68,7 +68,7 @@ export class Company {
     const own = this.layers[layer], out = own.map(() => new Float32Array(SIZE * SIZE)), a = new Float32Array(own.length);
     this.spots.forEach((S, i) => {
       let sum = 0;
-      own.forEach((n, k) => { const name = this.names[n], c = COMPANY[name]; sum += a[k] = c.part * c.home(S) * (name === 'calm' ? 1 : S.likes(name)) * Math.exp(HOLD * this.wave[n][i]); });
+      own.forEach((n, k) => { const name = this.names[n], c = COMPANY[name]; sum += a[k] = c.part * c.home(S) * (name === 'calm' ? 1 : S.likes(name)) * Math.exp(HOLD[layer] * this.wave[n][i]); });
       own.forEach((_, k) => { out[k][i] = a[k] / sum; });
     });
     return Object.fromEntries(own.map((n, k) => [this.names[n], out[k]]));
@@ -89,7 +89,7 @@ export class Company {
       }
       for (const name of own) { const w = who(name), { foot } = COMPANY[w]; out[name] = out[name].map((v, i) => { const n = v > 0 ? share[w][i] * room[i] : 0; had += n; return n / foot; }); }
       for (const v of room) has += v;
-      for (const name of own) { let sum = 0; out[name] = Float64Array.from(out[name], (v) => sum += v * MORE * has / (had || 1)); }   // (summed up as it goes, to pick a square by)
+      for (const name of own) { const by = kinds[name].like ? kinds[name].many / (out[name].reduce((sum, v) => sum + v, 0) || 1) : MORE * has / (had || 1); let sum = 0; out[name] = Float64Array.from(out[name], (v) => sum += v * by); }   // (what High adds keeps its own number; summed up as it goes, to pick a square by)
       return { share, out };
     };
     const tall = ([name]) => COMPANY[who(name)]?.layer === 'tall';   // (they go in first: the rest gather round them)
@@ -98,11 +98,12 @@ export class Company {
       if (!c) return [name, k];
       const laid = () => done[c.layer] ||= lay(c.layer);
       return [name, Object.defineProperty({ ...k, clump: k.clump ?? SQUARE * 0.8,
+        shuns: c.layer === 'tall' ? (x, z) => (spots[weave.square(x, z)]?.way ?? 0) > 0.7 : undefined,
         ripe: (x, z, r) => { const i = weave.square(x, z); return i < 0 ? r : 0.5 * r + 0.6 * smooth(0.1, 0.95, laid().share[w][i]) * (1 - 0.4 * spots[i].trail) - 0.05; },
       }, 'middles', { get() {
         const sum = laid().out[name], all = sum[sum.length - 1], jog = () => (random() - 0.5) * SQUARE;
-        this.many = Math.round(all);
-        return Array.from({ length: k.clump ? Math.ceil(all / 9) : this.many }, () => {
+        this.many = Math.round(all);   // (the tall ones need room round them, so each has more places to try)
+        return Array.from({ length: k.clump ? Math.ceil(all / 9) : this.many * (c.layer === 'tall' ? 7 : 1) }, () => {
           const v = random() * all; let a = 0, b = sum.length - 1;
           while (a < b) { const m = (a + b) >> 1; if (sum[m] < v) a = m + 1; else b = m; }
           return [company.x(a) + jog(), company.z(a) + jog()];

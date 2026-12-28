@@ -757,7 +757,7 @@ story('jungle/no-one-plant-covers-the-ground', {
 });
 
 story('jungle/plants-keep-company', {
-  about: 'Plants stand as they do in a real forest, not mixed evenly: nearly half of a plant\'s neighbours in its layer are its own kind, several times what chance would give; dewcups keep to water, moss to stone, Hushbells to Lantern boughs; the biggest stand among their own; and nothing tall hangs over a trail.',
+  about: 'Plants stand as they do in a real forest, not mixed evenly: nearly half of a plant\'s neighbours in its layer are its own kind, several times what chance would give; dewcups keep to water, moss to stone, Hushbells to Lantern boughs; the biggest stand among their own; nothing tall hangs over a trail; and as much grows as if each kind stood by itself.',
   jungle: true,
   setup() { fresh({ bubbles: false }); },
   play() {
@@ -774,8 +774,9 @@ story('jungle/plants-keep-company', {
     const cover = ['tripling', 'moongrass', 'fingerfan'].flatMap(at), wet = (p) => +(J.here(p.x, p.z).pool < 0.25), stone = near([...J.stones, ...J.hearts], 0.35), lit = near(at('lantern'), 0.4);
     seen.water = mean(at('dewcup'), wet) / mean(cover, wet); seen.stone = mean(at('mosscushion'), stone) / mean(cover, stone); seen.lantern = mean(at('hushbell'), lit) / mean(cover, lit);
     seen.over = ['skyfrond', 'sailleaf', 'lantern'].flatMap(at).filter((p) => [0, 1, 2, 3].some((q) => J.here(p.x + 0.1 * Math.cos(q * Math.PI / 2), p.z + 0.1 * Math.sin(q * Math.PI / 2)).worn > 0.7)).length;
-    const { middle: M, cover: C } = seen;
-    return ok(M.own > 0.4 && M.own > M.chance * 3 && C.own > 0.4 && C.own > C.chance * 1.7 && M.older > 0.1 && C.older > 0.1 && seen.water > 1.5 && seen.stone > 1.2 && seen.lantern > 1.5 && seen.over === 0, seen);
+    seen.many = Object.fromEntries(['tall', 'middle', 'cover'].map((layer) => [layer, Object.keys(COMPANY).reduce((sum, n) => sum + (COMPANY[n].layer === layer && J.spots[n] ? J.spots[n].length / 8 : 0), 0)]));
+    const { middle: M, cover: C, many: N } = seen;
+    return ok(M.own > 0.4 && M.own > M.chance * 3 && C.own > 0.4 && C.own > C.chance * 1.7 && M.older > 0.1 && C.older > 0.1 && seen.water > 1.5 && seen.stone > 1.2 && seen.lantern > 1.5 && seen.over === 0 && N.tall > 200 && N.middle > 4200 && N.cover > 17000, seen);
   },
 });
 

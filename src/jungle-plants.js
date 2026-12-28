@@ -107,7 +107,7 @@ export const ring = (S, n, random, f, wobble = 0.5) => { for (let i = 0; i < n; 
 
 // --- the plants ----------------------------------------------------------------------
 // many: how many grow · size: [least, most] · where: how much it likes a spot, 0..1 (S: thick, wet, slope, `edge` 1 where a tall plant hides nothing, thread, `trail` 1 on the open ways along the main threads, the distance to the nearest Heartroot and pool)
-// ripe(x, z, r): how big it is there, 0..1 of its size (r: by chance alone) ·
+// ripe(x, z, r): how big it is there, 0..1 of its size (r: by chance alone) · shuns(x, z): true where it may not stand ·
 // wades: grows at the water's edge, and in it (S.bar: 1 on the river's gravel, by the water) ·
 // hang: grows on the lip of a drop, this far back from its face (m), facing out · middles: those of its clumps, if they are known already ([x, z] each)
 // tall: its height (m), over which it bows out of the jelly's way · far: how far off they begin to thin out, and how far off the last is gone (m; each shrinks away at a distance of its own) ·
@@ -569,6 +569,7 @@ export function grow(random, here, at, taken, crowd, kinds = PLANTS) {
         const l = Math.hypot(a, b); if (l > 0.005) { x += a / l * out * 0.7; z += b / l * out * 0.7; }
         if (Math.abs(at(x + 0.03, z) - at(x - 0.03, z)) + Math.abs(at(x, z + 0.03) - at(x, z - 0.03)) > 0.07) continue;
       }
+      if (k.shuns?.(x, z)) continue;
       if (!k.wades && taken(x, z, (k.gap || 0.01) * 0.5)) continue;
       if (k.gap > 0.1) {   // the big ones keep their distance from each other, and from where the jelly starts
         if (Math.hypot(x, z) < 0.4 || tallOnes.some((q) => (q[0] - x) ** 2 + (q[1] - z) ** 2 < (k.gap + q[2]) ** 2 * 0.3)) continue;
