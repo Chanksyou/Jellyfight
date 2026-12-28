@@ -31,7 +31,7 @@ import { Veilcrane } from './veilcrane.js';
 import { Lampback } from './lampback.js';
 import { Loomwalker } from './loomwalker.js';
 import { Elder, FOOT, THICK, stepOut } from './jungle-elder.js';
-import { rimLine, rimRoots } from './jungle-rim.js';
+import { Rim, rimLine } from './jungle-rim.js';
 import { buildGrove } from './jungle-grove.js';
 import { AFTERBLOOM, Meadow, PLANTS, REGIONS, RICH, RICH_PLANTS, grow, livingMesh, thin } from './jungle-plants.js';
 import { Animals } from './jungle-animals.js';
@@ -49,7 +49,7 @@ import { corruption, hills } from './vfx.js';
 const TAU = Math.PI * 2, TILE = 22;      // squares a side of one piece of ground (N / TILE pieces each way)
 const TRAILS = 20, HEARTS = 6, STONES = 30, POOLS = 14, BLOOMS = 40, PUFFS = 320, SPORES = 700;
 const WANES = LOOK.num('jungle-moon-wanes', 0.35);   // how much of its moonlight has gone by the end of the night
-const ROOM = 172000;   // triangles for the plants and the floor's litter together
+const ROOM = 168000;   // triangles for the plants and the floor's litter together (4,000 went to the roots at the edge)
 const EMBER = new THREE.Vector3(), UNSEEN = new THREE.MeshBasicMaterial({ visible: false });
 
 export function buildJungle(scene, seed) {
@@ -311,8 +311,7 @@ export function buildJungle(scene, seed) {
   const homes = banks.scatter(rng(seed + 14), lump, (path) => put(tube(path, 5, 3, 0.9), path[0].x, path[0].z), (x, z) => !blocked(x, z, 0.04) && slope(x, z) < 0.6 && !worn[square(x, z)] && open(x, z, 0.2, 0));
   for (const h of homes) put(chimney(h, random), h.x, h.z);
   for (const some of bits) if (some.length) { const m = shell(mergeGeometries(some), 'what lies along the trails'); m.userData.structural = false; m.userData.noCollide = m.userData.noCameraFade = true; }
-  // the roots grown over the wall at the jungle's edge, a mesh a side
-  for (const side of rimRoots(land, rng(seed + 10), noise(rng(seed + 11)))) { const m = shell(mergeGeometries(side.map((path) => path.length > 9 ? tube(path, 32, 5) : tube(path, 6, 4))), 'the wall\'s roots'); m.userData.structural = false; m.userData.noCollide = m.userData.noCameraFade = true; }
+  const rim = new Rim(root, uniforms, land, rng(seed + 10), noise(rng(seed + 11)));   // the roots grown over the wall at the jungle's edge
   // and what holds the jelly in there: flat walls no one sees, on the face of it (colliders only: main.js adds `solids` to the collision world)
   const solids = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, z]) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(x ? 0.2 : 2 * PLAY + 0.4, 6, z ? 0.2 : 2 * PLAY + 0.4), new THREE.MeshBasicMaterial({ visible: false }));
@@ -340,7 +339,7 @@ export function buildJungle(scene, seed) {
   const moon = new THREE.DirectionalLight(LOOK.color('jungle-actor-moon', '#dbe8f2'), LOOK.num('jungle-actor-key', 1.6));
   moon.position.copy(uniforms.uMoonDir.value); root.add(sky, moon);
 
-  return new Jungle({ relics, scene, root, seed, land, weave, random, uniforms, wind, spots, wild, hearts, stones, pools, threads, trails, solid, solids, crawl, hollow, ground, here, share, taken, elder, ripples, start, floor, banks, homes });
+  return new Jungle({ relics, scene, root, seed, land, weave, random, uniforms, wind, spots, wild, hearts, stones, pools, threads, trails, solid, solids, crawl, hollow, ground, here, share, taken, elder, ripples, start, floor, banks, homes, rim });
 }
 
 class Jungle {
@@ -525,6 +524,7 @@ class Jungle {
     }
     renderer.getDrawingBufferSize(this.size); this.scale.value = this.animals.scale.value = this.size.y;
     this.rain.update(dt, P, low, this);
+    this.rim.near(P, high ? 1.8 : 0.8);
     if (dt > 0) {
       // the jelly presses down what it swims over, and every few steps sets off a pulse
       const step = Math.hypot(P.x - this.last.x, P.z - this.last.z);

@@ -1147,6 +1147,7 @@
   --jungle-mist: 0.62;           --jungle-mist-color: #6d8791;   /* the mist lying in the hollows */
   --jungle-mist-wade: 0.5 0.38;  /* the opening the jelly draws in it: how wide (m), and how much of a wisp is left in the middle (0 to 1) */
   --jungle-moss-a: #2b3a2c;      --jungle-moss-b: #667654;       /* moss, dark to light */
+  --jungle-rim-sap: 1;                   /* the light down in the cracks of the roots round the jungle's edge (0 none) */
   --jungle-soil-a: #2a221e;      --jungle-soil-b: #786454;       /* the banks' bare soil */
   --jungle-bark-a: #2b211c;      --jungle-bark-b: #8a7058;       /* the Heartroots */
   --jungle-detail-size: 0.1;    --jungle-detail-tone: 0.95;     --jungle-detail-relief: 1.6;   --jungle-detail-deep: 0.007;   --jungle-detail-far: 1.1;   /* the ground, rock and bark close up: how big a picture lies on it (m), how strong its light and dark and its bumps are (0 none), how deep it looks (m), and how far off it is gone (m) */
