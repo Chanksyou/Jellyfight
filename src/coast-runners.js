@@ -149,7 +149,7 @@ export class Runners {
         let near = 9, who = null; for (const b of f.birds) { const d = Math.abs(J.y - b.y) < 0.5 ? Math.hypot(b.x - J.x, b.z - J.z) : 9; if (d < near) { near = d; who = b; } } f.near = near; f.bug = null; let w = WARY;
         for (const e of bugs) if (!e.dead && !e.proxy && Math.abs(e.pos.y - f.birds[0].y) < 0.6) for (const b of f.birds) { const d = Math.hypot(b.x - e.pos.x, b.z - e.pos.z); if (d < w) { w = d; f.bug = e; } }
         if (near < NEAR) this.lift(f, J, who); else if (f.bug && w < BUG) this.lift(f, f.bug.pos); else if (long.y > 0 && this.until(f.beach) < 3.6 && this.until(f.beach) > -5) this.lift(f, { x: f.beach.x + f.beach.sea.x, z: f.beach.z + f.beach.sea.z });
-        else { f.t -= dt; if (f.t < 0) { f.mode = f.mode === 'rest' ? 'feed' : 'rest'; f.t = f.mode === 'rest' ? (22 + 18 * this.random()) / (1 + dawn) : (34 + 26 * this.random()) * (1 + 0.6 * dawn); for (const b of f.birds) { b.t = 0.3 + 2.6 * b.own; } } if (f.mode === 'feed') this.drift(f, dt); }
+        else { f.t -= dt; if (f.t < 0) { f.mode = f.mode === 'rest' ? 'feed' : 'rest'; f.t = f.mode === 'rest' ? (22 + 18 * this.random()) / (1 + dawn) : (34 + 26 * this.random()) * (1 + 0.6 * dawn); for (const b of f.birds) if (b.mode !== 'land') b.t = 0.3 + 2.6 * b.own; } if (f.mode === 'feed') this.drift(f, dt); }
       }
       for (const b of f.birds) { this.live(b, f, dt, J); this.settle(b, dt); }
     }
