@@ -401,6 +401,13 @@ export class ShellwardenModel {
   // a point of hers, in her own frame, as far round on her neck as it goes (as the shader's `neck`)
   bent(p, k) { p.y -= NECK[0]; p.applyQuaternion(k < 1 ? _n.identity().slerp(this.neck, k) : this.neck); p.y += NECK[0]; return p; }
 
+  // what of it is solid (elite-solid.js): her head, her mantle, and the thick of each arm where it leaves her. Further out her arms are what she strikes with, and the gaps between them are the way out
+  solid(S) {
+    const at = (x, y, z, r) => { this.spot(x, y, z, _p); S.at(_p.x, _p.y, _p.z, r); }, C = this.chain, B = this.bagAt;
+    at(0, 0.03, 0.015, 0.058); at(0, 0.08, 0.025, 0.052); S.cut(); at(0, 0.07, -0.01, 0.052); S.at(B.x, B.y, B.z, 0.07);
+    for (let a = 0; a < ARMS; a++) { S.cut(); for (const n of [0, 4]) { const k = (a * NODES + n) * 4; S.at(C[k], C[k + 1], C[k + 2], thick(n / (NODES - 1))); } }
+  }
+
   // Draw `pose`, `chain` and `under`, dt later than the last time
   update(dt) {
     this.t += dt;

@@ -6,7 +6,7 @@ import { CONTENT } from '../content.js';
 import { sfx, unlock as unlockAudio, loadPack, cueLog, freeVoices } from '../sfx.js';
 import { rng } from '../jungle-land.js';
 import { TRACKS } from '../song-track.js';
-import { EVERY_ATTACK, G, V, checkAttack, fresh, holdJelly, hopper, jumps, offBeat, ok, record, shownWarnings, spare, startWarden, step, story, tp, warden, wardenSpot } from './kit.js';
+import { EVERY_ATTACK, G, V, checkAttack, fresh, holdJelly, hopper, jumps, offBeat, ok, record, shownWarnings, spare, startWarden, step, story, stub, tp, warden, wardenSpot } from './kit.js';
 
 const SK = () => CONTENT.elites.shellwarden.skills, { sin, cos, hypot, abs, max, min, PI } = Math;
 const hits = (log) => log.filter((d) => d.source === 'shellwarden' && d.targetId === PLAYER).map((d) => d.amount);
@@ -165,7 +165,7 @@ swStory('same-on-a-slow-phone', 'At 24, 30 and 60 frames a second each attack ta
   const out = {}, bad = [];
   for (const [name, at] of [['reach', [0, 0.4]], ['long', [0, 0.4]], ['shell', [0, 0.5]], ['rope', [0, 0.42]]]) {
     const rows = [24, 30, 60].map((fps) => {
-      const e = startWarden(name, { at }), B = e.brain, log = record('damage_taken'); let far = 0; e.cool = 0;
+      const e = startWarden(name, { at }), B = e.brain, log = record('damage_taken'); let far = 0; e.cool = 0; stub(G().run.elites, 'bump', () => {});      // (it is her we time: the jelly stays put, wherever she comes by)
       const n = whole(e, () => { B.arms.tip(0, T); far = max(far, T.distanceTo(e.base)); if (!Number.isFinite(T.x)) far = 99; }, fps * 12, fps);
       for (let i = 0; i < fps * 0.7; i++) G().GAME.step(1 / fps);
       return { hits: hits(log).join(), secs: n / fps, x: B.x, z: B.z, far };

@@ -43,7 +43,7 @@ bbStory('every-attack-warns', "Each of its attacks shows a floor shape with a vo
 bbStory('picks-by-where-you-stand', 'Close in front it snaps; on it or beside it it heaves; further off it spits; and every third attack is its lure, wherever you are.', () => {
   const e = startBarrow(null), B = e.brain, out = [];
   for (const [d, a] of [[0.28, 0], [0.2, Math.PI / 2], [0.25, Math.PI], [0.8, 0], [0.8, 1.2]]) { around(e, d, a); step(1); B.count = 0; out.push(B.pick()); }
-  around(e, 0.28); step(1); B.count = 2; out.push(B.pick());
+  around(e, 0.28, -0.2); step(1); B.count = 2; out.push(B.pick());
   return ok(out.join() === 'snap,heave,heave,spit,spit,lure', { out });
 });
 
@@ -97,7 +97,7 @@ bbStory('its-jaws-stay-in-the-mud', 'While its jaws are stuck after the lure, it
   const out = [];
   for (const at of [[0.3, 0], [0, -0.3]]) {
     const B = startBarrow('lure', { at }).brain; for (let i = 0; i < 600 && B.move !== 'stuck'; i++) step(1);
-    let up = 0, n = 0; for (; n < 400 && B.move === 'stuck'; n++) { step(1); if (n >= 30) up = Math.max(up, B.model.lift); }
+    let up = 0, n = 0; for (; n < 400 && B.move === 'stuck'; n++) { step(1); if (n >= 30 && B.move === 'stuck') up = Math.max(up, B.model.lift); }
     out.push({ n, up });
   }
   return ok(out.every((o) => o.n > 60 && o.up < 0.01), say(out));

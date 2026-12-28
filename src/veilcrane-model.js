@@ -355,6 +355,15 @@ export class VeilcraneModel {
   }
   world(p, to) { return to.copy(p).multiplyScalar(this.size).add(this.home); }
 
+  // what of it is solid (elite-solid.js): its trunk, its neck and head, its legs, and what is between its legs, so there is no way under it there. Its plumes and threads give way
+  solid(S) {
+    const d = this.data, at = (row, i, r) => { const k = (row * W + i * 3) * 4; S.at(d[k], d[k + 1], d[k + 2], r * this.size); };
+    at(ROW.body, 2, 0.026); at(ROW.body, 8, 0.042); at(ROW.body, 14, 0.042); at(ROW.body, 19, 0.028); S.cut();
+    for (let i = 0; i < N; i += 4) at(ROW.neck, i, 0.015); S.cut(); at(ROW.head, 0, 0.018); at(ROW.head, 10, 0.014);
+    for (const row of [ROW.legs, ROW.legs + 1]) { S.cut(); for (let i = 0; i < N; i += 5) at(row, i, 0.009); }
+    { const a = (ROW.legs * W + (N - 1) * 3) * 4, b = a + W * 4; S.cut(); at(ROW.body, 9, 0.04); S.at((d[a] + d[b]) / 2, (d[a + 1] + d[b + 1]) / 2 + 0.02, (d[a + 2] + d[b + 2]) / 2, 0.03 * this.size); }
+  }
+
   // Draw `this.pose` (and `this.feet`), dt later than the last one. Everything below only reads them.
   update(dt) {
     this.t += dt;

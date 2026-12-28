@@ -436,6 +436,14 @@ export class WrackhoundModel {
     mul(frame(paw.at[0] - shank.at[0], paw.at[1] - shank.at[1], paw.at[2] - shank.at[2], cos(turned), 0, -sin(turned), _f), L.r3, shank.R);
   }
 
+  // what of it is solid (elite-solid.js): its trunk and head, its legs, and the low space between them, so there is no way under its belly. Its reflections are not
+  solid(S) {
+    const { J, at, B, legs } = this, on = (b, x, y, z, r) => { const p = B.pivot[b]; spin(J[b].R, x - p[0], y - p[1], z - p[2], J[b].at, _q); S.at(_q[0], _q[1], _q[2], r); }, bone = (b, r) => { const q = J[b].at; S.at(q[0], q[1], q[2], r); };
+    on(at.pelvis, 0, 0.17, -0.12, 0.045); on(at.loin, 0, 0.17, -0.03, 0.05); on(at.chest, 0, 0.175, 0.075, 0.056); bone(at.nape, 0.036); S.at(this.headAt.x, this.headAt.y, this.headAt.z, 0.034); S.at(this.mouth.x, this.mouth.y, this.mouth.z, 0.018);
+    for (const L of legs) { S.cut(); bone(L.b, 0.026); bone(L.b + 1, 0.017); bone(L.b + 2, 0.012); bone(L.b + 3, 0.013); }
+    const f = J[legs[0].b + 1].at, g = J[legs[1].b + 1].at, h = J[legs[2].b + 1].at, k = J[legs[3].b + 1].at; S.cut(); S.at((f[0] + g[0]) / 2, (f[1] + g[1]) / 2, (f[2] + g[2]) / 2, 0.034); S.at((h[0] + k[0]) / 2, (h[1] + k[1]) / 2, (h[2] + k[2]) / 2, 0.034);
+  }
+
   // Draw `this.pose`, `this.feet` and `this.ghosts`, dt later than the last one. Everything below only reads them.
   update(dt) {
     this.t += dt;

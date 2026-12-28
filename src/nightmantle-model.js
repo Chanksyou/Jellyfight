@@ -197,6 +197,13 @@ export class NightmantleModel {
   // where star `i` is
   star(i, to) { const [x, z] = BIG[i], s = abs(x) / HALF * STEPS, j = min(STEPS - 1, floor(s)), W = this.uniforms.uWing.value, o = x > 0 ? 0 : (STEPS + 1) * 2; _q.copy(W[o + j]).lerp(W[o + j + 1], s - j); return this.world(Math.sign(x) * _q.x, _q.y + 0.012, z, to); }
 
+  // what of it is solid (elite-solid.js): the thick of it, its head, and its tail where that leaves it. Its wings give way
+  solid(S) {
+    const at = (x, z, r) => { this.world(x, 0, z, _q); S.at(_q.x, _q.y, _q.z, r); };
+    for (const x of [0, 0.045, -0.045]) { S.cut(); at(x, -0.1, 0.022); at(x, 0.03, 0.03); this.onHead(x, 0, 0.115, _q); S.at(_q.x, _q.y, _q.z, 0.028); }
+    const T = this.uniforms.uTail.value; S.cut(); S.at(this.root.x, this.root.y, this.root.z, 0.018); S.at(T[4].x, T[4].y, T[4].z, 0.012);
+  }
+
   update(dt) {
     const o = this.pose, U = this.uniforms; if (dt > 0) { this.t += dt; this.head = (this.head + 1) % HIST; const p = this.past[this.head]; p.t = this.t; for (const q of TRAIL) p[q] = o[q]; }
     frame(o, _A); _A.at.x += this.home.x; _A.at.y += this.floor; _A.at.z += this.home.z; U.uBody.value.makeBasis(_A.R, _A.U, _A.F).setPosition(_A.at);

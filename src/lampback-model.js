@@ -239,6 +239,12 @@ export class LampbackModel {
     return to;
   }
   // the head's frame: a point f ahead, u up, r aside of its base
+  // what of it is solid (elite-solid.js): its body (or the ball it curls into), head and tail, all but the tail's thin end
+  solid(S) {
+    const at = (t, i, r) => { this.world(t.P[i], _p); S.at(_p.x, _p.y, _p.z, r); };
+    at(this.tail, 18, 0.013); at(this.tail, 10, 0.022); at(this.tail, 2, 0.032); S.cut();
+    at(this.body, 1, 0.036); at(this.body, 7, 0.05); at(this.body, 13, 0.053); at(this.body, 19, 0.048); at(this.body, 25, 0.03); at(this.skull, 8, 0.024); at(this.skull, 15, 0.013);
+  }
   hp(f, u, r, to) { return to.copy(_base).addScaledVector(_hF, f).addScaledVector(_hU, u).addScaledVector(_hR, r); }
 
   // Draw `this.pose` and `this.feet`, dt later than the last one. Everything below only reads them.
