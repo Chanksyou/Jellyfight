@@ -129,7 +129,7 @@ ubStory('kept-swim-your-way', 'The ones she kept swim the very way the jelly has
   return ok(on.shown > 0 && on.first - on.shown > S.warn * 60 * 0.6 && on.hits >= 1 && on.off < 0.06 && gone.hits === 0, { on, gone });
 });
 
-ubStory('holds-her-breath', 'At 10% of her Health nothing moves for three seconds: no water, no wave, her lamps going out one by one, and she cannot be hurt. Then all of it comes in at once. By a living root there is a gap in the seeds. After it she lies open.', () => {
+ubStory('holds-her-breath', 'At 10% of her Health nothing moves for more than two seconds: no water, no wave, her lamps going out one by one, and she cannot be hurt. Then all of it comes in at once. By a living root there is a gap in the seeds. After it she lies open.', () => {
   const B = underFight({ part: 3 }), S = SK().held, M = B.model, log = record('damage_taken'); underHold(B, 0.12, 0.4); B.hp = B.maxHp * 0.12; B.damage(B.maxHp);
   const out = { state: B.state, hp: r3(B.hp / B.maxHp), immune: B.immune }; let flow = 0; step(Math.round((S.hush - 0.4) * 60), () => { flow = B.st > 0.8 ? max(flow, abs(B.flow)) : 0; }); out.flow = r3(flow); out.dark = M.arms.filter((A) => A.light < 0.25).length; out.quiet = hits(log).length;
   const on = M.roots[3].point(11, at_()), a = Math.atan2(on.z, on.x); out.seeds = B.seeds.length; out.gap = r3(min(...B.seeds.map((s) => abs(Math.atan2(sin(s.a - a), cos(s.a - a)))))); let pull = 0; step(60 * 4, () => { pull = min(pull, B.flow * B.gust); return B.state !== 'hold'; }); out.pull = r3(pull); out.hits = hits(log, 'held').length; out.after = B.state; step(5); out.open = B.open; step(60 * 3, () => B.state === 'wait'); out.once = B.heldOnce; const hp = B.hp; B.damage(20); out.hurts = hp - B.hp;
@@ -161,6 +161,17 @@ ubStory('whole-fight-at-any-frame-rate', 'Played from the first breath to the la
     step(60 * 6, () => run.phase !== 'boss');
   }
   return ok(!bad.length, { bad: bad.length, ...out });
+});
+
+ubStory('presses-the-jelly', 'She keeps coming: over the first breaths of each part, the times she lies open among them, she strikes at the jelly at least so many times a minute, a wave or a pale jelly once each way and a cloud of seeds once; and in the first two parts what goes out on a breath is over with it.', () => {
+  const least = { 1: 29.5, 2: 84, 3: 84 }, out = {}, S = SK();
+  for (const part of [1, 2, 3]) {
+    const B = underFight({ part }), { mark, wave, recall, go } = B, call = B.kept.call; let blows = 0, breaths = 0, left = 0; underHold(B, [0.62, 0.9, 0.5][part - 1], 0.4); B.heldOnce = false;
+    B.mark = function (shape, x, z, o) { if (o.r !== S.toll.from) blows++; return mark.call(this, shape, x, z, o); }; B.wave = function (...a) { blows += 2; return wave.apply(this, a); }; B.recall = function (...a) { blows++; return recall.apply(this, a); }; B.kept.call = function (n, k) { blows += 2 * n; return call.call(this, n, k); };
+    B.go = function (s) { if (s !== 'limp') breaths++; if (part < 3) left += this.seeds.length + this.waves.filter((w) => w.on).length; return go.call(this, s); };
+    B.goOn(); const n = step(60 * 90, () => breaths > 9); out[part] = { blows: r3(blows / (n / 3600)), secs: r3(n / 60), left };
+  }
+  return ok([1, 2, 3].every((p) => out[p].blows >= least[p] && !out[p].left), out);
 });
 
 ubStory('starts-an-attack-once', 'However uneven the frames, each attack and change of hers starts once: with a second frame longer than the first she makes the same marks and sounds as with even ones.', () => {
