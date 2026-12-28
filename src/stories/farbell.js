@@ -25,10 +25,16 @@ const walker = (B, react = 0.25) => {
   const { player, input, tpc } = G(), P = player.position, seen = new Map(), R = 0.031; let way = null; delete player.update;
   return () => {
     for (const w of B.warn) if (!seen.has(w)) seen.set(w, B.t); const all = B.warn.filter((w) => B.t - seen.get(w) >= react), on = (x, z) => all.some((w) => marked(w, x, z, R + 0.015)); input.keys = new Set(); if (!on(P.x, P.z)) { way = null; return; }
-    let least = 9, to = null; for (let j = way === null ? 0 : -1; j < 48; j++) { const a = j < 0 ? way : j / 24 * PI; let d = 0.03; for (; d < least; d += 0.03) { const x = P.x + sin(a) * d, z = P.z + cos(a) * d, r = hypot(x, z); if (r > ARENA - R || (B.part > 2 && r < 0.24)) d = 9; else if (!on(x, z)) break; } if (d < least) { least = j < 0 ? d - 0.12 : d; to = a; } }
+    let least = 9, to = null; for (let j = way === null ? 0 : -1; j < 48; j++) { const a = j < 0 ? way : j / 24 * PI; let d = 0.03; for (; d < least; d += 0.03) { const t = d / player.cfg.walkSpeed, R0 = hypot(P.x, P.z) || 1, x = P.x + sin(a) * d - P.x / R0 * B.pull * t, z = P.z + cos(a) * d - P.z / R0 * B.pull * t, r = hypot(x, z); if (r > ARENA - R || (B.part > 2 && r < 0.24)) d = 9; else if (!on(x, z)) break; } if (d < least) { least = j < 0 ? d - 0.12 : d; to = a; } }
     if ((way = to) !== null) { tpc.yaw = way + PI; input.keys = new Set(['KeyW']); }
   };
 };
+// the same jelly, but it hops too: each ring as it comes by, and the next one as the Warning for it, or its arms going up, say it will; and it swims against what draws it in when nothing else is on its mind
+const dancer = (B, react = 0.25) => {
+  const { player, input, tpc } = G(), P = player.position, walk = walker(B, react); return () => { walk(); const d = hypot(P.x, P.z); if (B.pull > 0.05 && !input.keys.size && d < 1.2) { tpc.yaw = atan2(P.x, P.z) + PI; input.keys = new Set(['KeyW']); } const due = B.waves.all.filter((w) => d > w.r && abs(turn(atan2(P.x, P.z) - w.yaw)) < w.half + 0.1).map((w) => (d - w.r) / w.speed), S = SK()[B.state], says = B.state === 'toll' && B.A.w ? B.A.at.find((x) => x > B.st) : B.state === 'march' && B.st > B.A.last && B.A.ends > B.st ? B.A.ends : B.state === 'longwave' ? B.A.at.find((x) => x > B.st && x < B.st + 0.42) : 0; if (says) due.push(says - B.st + max(0, d - 0.25) / S.ringSpeed); input.jumpQueued = player.grounded && due.some((s) => s < 0.45); };
+};
+// how it comes through `name` from `n` places all the way round, `ds` m from the middle, with `bar` of the last bar of the bell left: how often anything hits it at all
+const danced = (B, name, bar, ds = [0.6, 1.1, 1.6], n = 5) => { const out = { runs: 0, hits: 0, by: {} }, log = record('damage_taken'); for (const d of ds) for (let i = 0; i < n; i++) { const a = 0.3 + i / n * 2 * PI; B.hp = B.maxHp * barAt(B, 3, bar); B.howls = 2; B.marched = 1; startBell(name, { B, x: sin(a) * d, z: cos(a) * d }); log.length = 0; const go = dancer(B); through(B, 60 * 16, go); step(60, () => { go(); return !B.fallen.length && !B.waves.all.length; }); out.runs++; const got = hits(log); out.hits += got.length > 0; for (const h of got) out.by[h.from] = (out.by[h.from] || 0) + 1; } const { input } = G(); input.keys = new Set(); input.jumpQueued = false; return out; };
 // what hits it on the way out (not the rings: those are hopped), from `n` places all the way round, `ds` m from the middle
 const caught = (B, name, ds, n = 8, react) => { const out = { runs: 0, hit: [] }, log = record('damage_taken'); for (const d of ds) for (let i = 0; i < n; i++) { const a = 0.2 + i / n * 2 * PI; for (const s of B.selves.list) s.to = s.side = 0; startBell(name, { B, x: sin(a) * d, z: cos(a) * d, d: 0.6 }); log.length = 0; through(B, 60 * 12, walker(B, react)); out.runs++; if (hits(log).some((h) => !h.from.endsWith('-ring'))) out.hit.push([d, i].join(':')); } G().input.keys = new Set(); return out; };
 
@@ -76,7 +82,7 @@ fbStory('every-attack-warns', 'Each of its attacks shows a floor shape with a vo
   return ok(!bad.length, { bad, ...out });
 });
 
-for (const [part, name, all] of [[1, 'duel', { skip: [0.4, 1.0], drop: [0.5, 1.2], lash: [0.3, 0.55, 0.85], grasp: [0.5, 1.2] }], [2, 'crowd', { rush: [0.5, 1.2], rank: [0.6, 1.2] }], [3, 'bell', { toll: [0.3, 0.9], drowned: [0.8, 1.4], undertow: [0.25, 0.9], longwave: [0.5, 1.2] }]]) fbStory(name + '-hits-where-it-marks', 'Wherever the jelly stands, what hits it was marked there first, and full; a ring that passes over the floor is the one thing that needs no mark. And in the middle of a full mark it is always hit.', () => {
+for (const [part, name, all] of [[1, 'duel', { skip: [0.4, 1.0], drop: [0.5, 1.2], lash: [0.3, 0.55, 0.85], grasp: [0.5, 1.2] }], [2, 'crowd', { rush: [0.5, 1.2], rank: [0.6, 1.2] }], [3, 'bell', { toll: [0.3, 0.9], march: [0.6, 1.2], drowned: [0.8, 1.4], undertow: [0.25, 0.9], longwave: [0.5, 1.2] }]]) fbStory(name + '-hits-where-it-marks', 'Wherever the jelly stands, what hits it was marked there first, and full; a ring that passes over the floor is the one thing that needs no mark. And in the middle of a full mark it is always hit.', () => {
   const out = {}, bad = [], R = 0.03, B = bellFight({ part }), log = record('damage_taken');
   for (const [name, places] of Object.entries(all)) {
     const r = out[name] = { hits: 0, unmarked: 0, early: 0, spared: 0 };
@@ -118,10 +124,10 @@ fbStory('stalks-you-while-its-arms-work', 'While its arms do the work, in the Vo
   return ok(out.volley.ok && out.grasp.ok, out);
 });
 
-fbStory('keeps-coming', 'It gives no peace: over 40 seconds of its own choosing, with the jelly on the move, at least so many blows a minute come down in the duel, among the pale ones, as the bell first stands and as it is nearly beaten, where most is asked of it.', () => {      // (as the bell first stands the dice weigh most: a Long Wave is one blow, a Toll seven)
-  const out = {}, least = { duel: 56, crowd: 75, bell: 45, wild: 80 }; for (const [name, part, bar] of [['duel', 1, 0.5], ['crowd', 2, 0.5], ['bell', 3, 0.97], ['wild', 3, 0.03]]) {
-    const B = bellFight({ part }), P = at(B, 0, 0.9), log = record('coast_sound'), { strike, shoot, fall, hurls } = B, beats = new Set(); let n = 0, shot = -1, a = 0; G().player.update = () => {}; B.howls = 2;
-    B.strike = function (kind, x, z, more) { if (!['hand', 'fling'].includes(kind) && !more.mate) n++; return strike.call(this, kind, x, z, more); }; B.shoot = function (...q) { if (this.t !== shot) n++; shot = this.t; return shoot.apply(this, q); }; B.fall = function (...q) { n++; return fall.apply(this, q); }; B.hurls = function (q, ...more) { n++; beats.add(q); return hurls.call(this, q, ...more); };
+fbStory('keeps-coming', 'It gives no peace: over 40 seconds of its own choosing, with the jelly on the move, at least so many blows a minute come down in the duel, among the pale ones, as the bell first stands and as it is nearly beaten, where most is asked of it.', () => {      // (as the bell first stands the dice weigh most: a Long Wave is three blows, a Toll nine)
+  const out = {}, least = { duel: 56, crowd: 75, bell: 50, wild: 80 }; for (const [name, part, bar] of [['duel', 1, 0.5], ['crowd', 2, 0.5], ['bell', 3, 0.97], ['wild', 3, 0.03]]) {
+    const B = bellFight({ part }), P = at(B, 0, 0.9), log = record('coast_sound'), { strike, shoot, fall, spokes, hurls } = B, beats = new Set(); let n = 0, shot = -1, a = 0; G().player.update = () => {}; B.howls = 2;
+    B.strike = function (kind, x, z, more) { if (!['hand', 'fling'].includes(kind) && !more.mate) n++; return strike.call(this, kind, x, z, more); }; B.shoot = function (...q) { if (this.t !== shot) n++; shot = this.t; return shoot.apply(this, q); }; B.fall = function (...q) { n++; return fall.apply(this, q); }; B.spokes = function (...q) { n++; return spokes.apply(this, q); }; const { send } = B.waves; B.waves.send = function (...q) { if (B.state === 'longwave' && q[2] === B.A.yaw) n++; return send.apply(this, q); }; B.hurls = function (q, ...more) { n++; beats.add(q); return hurls.call(this, q, ...more); };
     B.goOn(); step(60 * 40, () => { B.hp = B.maxHp * barAt(B, part, bar); if (B.state === 'among' && B.A.mixed && B.st > 6) B.damage(1); a += 0.42 / 0.9 / 60; P.set(sin(a) * 0.9, B.y0, cos(a) * 0.9); }); n += log.filter((e) => ['toll', 'wave', 'march', 'jaws'].includes(e.kind.slice(8)) || (e.kind === 'farbell-leap') || (e.kind === 'farbell-drop' && e.size === 1)).length - [...beats].filter((q) => q.said).length; delete G().player.update; out[name] = n * 1.5;
   }
   return ok(Object.entries(least).every(([k, v]) => out[k] >= v), out);
@@ -262,14 +268,14 @@ fbStory('reflection-stands-up', 'When its second bar is empty the pale ones run 
   return ok(abs(out.standing - 1) < 0.1 && out.seen && out.heart > 0.7 && out.near < 0.9 && out.plain === 1 && out.low < 0.45 && out.onHeart === 1.5, out);
 });
 
-fbStory('undertow-pulls', 'The film runs to the Well and takes the jelly along; under the bell it crushes. A jelly that swims round it stays out.', () => {
+fbStory('undertow-pulls', 'The film runs to the Well and takes the jelly along; under the bell it crushes, and arms come down where the jelly is going. One that swims round it, and out of each circle as it shows, stays out.', () => {
   const B = startBell('undertow', { z: 1.2 }), log = record('damage_taken'), { player, input, tpc } = G(), P = player.position; delete player.update; input.keys = new Set(); const from = hypot(P.x, P.z); let crushed = 0; through(B, 60 * 8, () => { crushed = hits(log).length; }); const out = { from: r3(from), to: r3(hypot(P.x, P.z)), crushed };
-  const C = startBell('undertow', { z: 1.2 }), log2 = record('damage_taken'); delete player.update; let least = 9; through(C, 60 * 8, () => { tpc.yaw = atan2(P.x, P.z) + PI / 2; input.keys = new Set(['KeyW']); least = min(least, hypot(P.x, P.z)); }); input.keys = new Set(); out.round = r3(least); out.hitRound = hits(log2).length; return ok(out.to < out.from - 0.4 && out.round > 0.4 && !out.hitRound, out);
+  const C = startBell('undertow', { z: 1.2 }), log2 = record('damage_taken'); delete player.update; let least = 9; const go = dancer(C); through(C, 60 * 8, () => { go(); if (!input.keys.size) { tpc.yaw = atan2(P.x, P.z) + PI / 2; input.keys = new Set(['KeyW']); } least = min(least, hypot(P.x, P.z)); }); input.keys = new Set(); out.round = r3(least); out.hitRound = hits(log2).length; return ok(out.to < out.from - 0.4 && out.round > 0.4 && !out.hitRound, out);
 });
 
-fbStory('long-wave-leaves-one-side', 'The walls come down over everything but the side that stays dark; there the jelly is dry, and has only the wash to hop.', () => {
+fbStory('long-wave-leaves-one-side', 'The walls come down over everything but the side that stays dark; there the jelly is dry, and has only the wash to hop, two rings of it.', () => {
   const run = (off, up = 0) => { const B = startBell('longwave'), log = record('damage_taken'); step(3); const y = B.A.yaw + off; at(B, sin(y) * 1.2, cos(y) * 1.2, up); holdJelly(); through(B); return hits(log).map((d) => d.from.slice(8)); }, out = { dark: run(0), hopped: run(0, 0.1), side: run(1.6), behind: run(PI) };
-  return ok(out.dark.join() === 'longwave-ring' && !out.hopped.length && out.side[0] === 'longwave' && out.behind[0] === 'longwave', out);
+  return ok(out.dark.join() === 'longwave-ring,longwave-ring' && !out.hopped.length && out.side[0] === 'longwave' && out.behind[0] === 'longwave', out);
 });
 
 fbStory('long-wave-can-be-reached', 'The side that stays dark is never the one the jelly stands before, and there is time to get there: it sees it after 0.25 s and walks, round the middle where it must, from anywhere on the flat, as the last part begins and near its end.', () => {
@@ -338,19 +344,51 @@ fbStory('inside-can-be-danced', 'A player who sees a mark 0.25 s after it shows,
 
 fbStory('its-face-is-over-you', 'Standing, it bends its head down over the jelly: through every one of its attacks both its eyes are in the picture nearly all the time, and so is the jelly.', () => {
   const out = {}, B = bellFight({ part: 3 }), { tpc, player } = G(), v = B.at.clone(), seen = () => { v.project(tpc.camera); return abs(v.x) < 1 && abs(v.y) < 1 && v.z < 1; }, bad = [];
-  for (const name of ['toll', 'drowned', 'undertow', 'longwave']) { startBell(name, { B, z: 1.1 }); tpc.yaw = 0; let n = 0, eyes = 0, jelly = 0, bend = 0; through(B, 60 * 9, () => { if (B.st < 0.6) return; n++; tpc.camera.updateMatrixWorld(true); const f = B.sea.uniforms.uFace.value; eyes += [-0.43, 0.43].every((a) => { B.sea.placed(0.6 * cos(f + a), 1.0, 0.6 * sin(f + a), v); return seen(); }); v.copy(player.position); jelly += seen(); bend += B.S3.bow; }); out[name] = { eyes: r3(eyes / n), jelly: r3(jelly / n), bend: r3(bend / n) }; if (eyes < n * 0.85 || jelly < n * 0.97 || bend < n * 0.2) bad.push(name); }
+  for (const name of ['toll', 'march', 'drowned', 'undertow', 'longwave']) { startBell(name, { B, z: 1.1 }); tpc.yaw = 0; let n = 0, eyes = 0, jelly = 0, bend = 0; through(B, 60 * 9, () => { if (B.st < 0.6) return; n++; tpc.camera.updateMatrixWorld(true); const f = B.sea.uniforms.uFace.value; eyes += [-0.43, 0.43].every((a) => { B.sea.placed(0.6 * cos(f + a), 1.0, 0.6 * sin(f + a), v); return seen(); }); v.copy(player.position); jelly += seen(); bend += B.S3.bow; }); out[name] = { eyes: r3(eyes / n), jelly: r3(jelly / n), bend: r3(bend / n) }; if (eyes < n * 0.85 || jelly < n * 0.97 || bend < n * 0.2) bad.push(name); }
   return ok(!bad.length, { bad, ...out });
 });
 
 fbStory('its-arms-strike-the-circles', 'After the Toll the circles on the floor are where its own great arms come down: when one hits, the end of an arm is in it.', () => {
-  const B = startBell('toll', { z: 1.1 }), T = SK().toll, off = [], known = new Set(); let all = 0; through(B, 60 * 12, () => { for (const q of B.fallen) known.add(q); for (const q of known) if (q.t >= T.strikes) { known.delete(q); all++; if (q.arm) { const f = B.sea.feet[q.arm.i]; off.push(r3(hypot(f.x - q.x, f.z - q.z, f.y))); } } });
+  const B = startBell('toll', { z: 1.1 }), T = SK().toll, off = [], known = new Set(); let all = 0; const each = () => { for (const q of B.fallen) known.add(q); for (const q of known) if (q.t >= q.S.windup) { known.delete(q); all++; if (q.arm) { const f = B.sea.feet[q.arm.i]; off.push(r3(hypot(f.x - q.x, f.z - q.z, f.y))); } } }; through(B, 60 * 12, each); step(60, each);
   return ok(all >= T.falls && off.length >= T.falls * 0.6 && max(...off) < T.radius, { all, struck: off.length, off });
 });
 
-fbStory('wilder-as-it-loses', 'It is quicker from the moment it stands, and the less Health it has left, the sooner its blows come; twice on the way down it throws its head up and howls, and never a third time.', () => {
-  const toll = (bar) => { const B = bellFight({ part: 3 }); B.hp = B.maxHp * barAt(B, 3, bar); startBell('toll', { B, z: 1.1 }); let t = 0; step(60 * 6, () => { t = B.st; return B.tolls > 0; }); return [r3(t), r3(B.fury()), B]; }, [slow, calm] = toll(0.97), [quick, wild, B] = toll(0.03), out = { slow, calm, quick, wild };
-  const S = SK(), plain = S.toll.windup * S.rest.quicker, counts = []; B.howls = 0; B.hp = B.maxHp * barAt(B, 3, 0.8); holdJelly(); B.goOn(); for (const f of [0.2, 0.5, 0.85]) { const left = B.maxHp * barAt(B, 3, 1 - f); let was = null, n = 0; step(60 * 14, () => { B.hp = left; if (B.state !== was && B.state === 'howl') n++; was = B.state; return false; }); counts.push(n); } out.howls = counts;
-  return ok(calm < 0.05 && wild > 0.8 && slow < plain * 0.93 && quick < slow * 0.88 && counts.join() === '0,1,1', out);
+fbStory('wilder-as-it-loses', 'The less of its bar is left, the more it does in the same bar of the song: one more ring in the Toll and four more circles after it, more stamps in the March, with water falling between them and a ring at the end of it, but never the first time it does that, no breath between the lights it drops, an arm on every beat of the Undertow, one more ring after the Long Wave. Twice on the way down it throws its head up and howls, and never a third time.', () => {
+  const B = bellFight({ part: 3 }), out = {}, count = (name, bar, seen = 1) => { B.hp = B.maxHp * barAt(B, 3, bar); B.howls = 2; B.marched = seen; const { fall, wave, spokes, waves } = B, send = waves.send, n = { falls: 0, fans: 0, rings: 0 }; B.fall = function (...q) { n.falls++; return fall.apply(this, q); }; B.spokes = function (...q) { n.fans++; return spokes.apply(this, q); }; waves.send = function (...q) { n.rings++; return send.apply(this, q); }; startBell(name, { B, z: 1.1 }); let t = 0; const { Q } = B.onBeat(); step(60 * 20, () => { t = B.state === name ? B.st : t; return B.state !== name; }); delete B.fall; delete B.spokes; delete waves.send; step(90); return [n.falls, n.fans, n.rings / (name === 'longwave' ? 3 : 8), r3(t / Q)]; };
+  for (const name of ['toll', 'march', 'drowned', 'undertow', 'longwave']) out[name] = [count(name, 0.97), count(name, 0.5), count(name, 0.03)]; out.new = count('march', 0.03, 0);
+  const counts = []; B.howls = 0; B.hp = B.maxHp * barAt(B, 3, 0.8); holdJelly(); B.goOn(); for (const f of [0.2, 0.5, 0.85]) { const left = B.maxHp * barAt(B, 3, 1 - f); let was = null, n = 0; step(60 * 14, () => { B.hp = left; if (B.state !== was && B.state === 'howl') n++; was = B.state; return false; }); counts.push(n); } out.howls = counts;
+  const S = SK(), is = (name, i) => out[name].map((r) => r[i]).join(); return ok(is('toll', 2) === '3,3,4' && is('toll', 0) === '6,10,10' && is('march', 1) === [0, 1, 2].map((n) => S.march.stamps + n * S.march.more).join() && is('march', 2) === '0,1,1' && out.new[1] === S.march.stamps && !out.new[2] && is('drowned', 0) === '9,9,9' && out.drowned[2][3] < out.drowned[0][3] - 0.8 && out.undertow[2][0] > out.undertow[0][0] && is('longwave', 2) === '2,3,3' && counts.join() === '0,1,1', out);
+});
+
+fbStory('keeps-the-beat', 'All it does as the great bell is on the song\'s beat: every ring, every stamp, every arm that comes down and every bite of the Undertow lands on a beat or half way between two, to within a twentieth of a second, as its bar begins and as it ends. And between them its feet come down on the beat.', () => {
+  const B = bellFight({ part: 3 }), heard = record('coast_sound'), out = {}, kinds = ['toll', 'slam', 'jaws', 'wave', 'lands']; let fine = true, feet = [];
+  for (const bar of [0.97, 0.03]) for (const name of ['toll', 'march', 'drowned', 'undertow', 'longwave']) {
+    B.hp = B.maxHp * barAt(B, 3, bar); B.howls = 2; B.marched = 1; startBell(name, { B, z: 1.1 }); heard.length = 0; const off = [], Q = B.onBeat().Q, late = () => { const b = B.enemies.beat * 2; return abs(b - Math.round(b)) / 2 * Q; }; step(60 * 18, () => { for (const h of heard) { const k = h.kind.slice(8); if (kinds.includes(k)) off.push(late()); } heard.length = 0; return B.state !== name; }); step(60 * 2, () => { for (const h of heard) if (h.kind.slice(8) === 'slam' || h.kind.slice(8) === 'lands') off.push(late()); heard.length = 0; });
+    out[name + (bar > 0.5 ? '' : '-late')] = [off.length, r3(max(...off))]; fine &&= off.length > 0 && max(...off) < 0.05;
+  }
+  B.go('wait'); at(B, 0, 1.1); let a = 0; const P = G().player.position; heard.length = 0; step(60 * 12, () => { a += 0.006; P.set(sin(a) * 1.1, B.y0, cos(a) * 1.1); const b = B.enemies.beat, Q = B.onBeat().Q; for (const h of heard) if (h.kind === 'farbell-foot') feet.push(abs(b - Math.round(b)) * Q); heard.length = 0; }); out.feet = [feet.length, r3(max(...feet))];
+  return ok(fine && feet.length > 4 && max(...feet) < 0.06, out);
+});
+
+fbStory('march-is-danced', 'Nine wedges round it, then the nine between them, two beats apart: they leave no place where a jelly could stand still, wherever that is, and none can be hopped over. The next nine show faint before the last have landed. One that steps to the side in time, seeing each only when it shows, is never hit.', () => {
+  const B = bellFight({ part: 3 }), log = record('damage_taken'), out = { stood: [], hopped: 0 }, S = SK().march; let least = 9; B.marched = 0;
+  for (let i = 0; i < 12; i++) { startBell('march', { B, x: 0, z: 0.5 + i * 0.1 }); B.howls = 2; const P = G().player.position, a = i / 12 * 2 * PI / 9; step(2); P.set(sin(a) * (0.5 + i * 0.1), B.y0, cos(a) * (0.5 + i * 0.1)); log.length = 0; through(B, 60 * 12); out.stood.push(hits(log, 'march').length); least = min(least, out.stood.at(-1)); }
+  startBell('march', { B, z: 1.1 }); at(B, 0, 1.1, 0.19); holdJelly(); log.length = 0; let one = null, most = 0; through(B, 60 * 12, () => { most = max(most, B.fans.length); if (B.fans.length > 1) one = B.fans.at(-1).w[0].floor.material.opacity; }); out.hopped = hits(log, 'march').length; out.faint = one; out.sets = most; out.calm = danced(B, 'march', 0.97); out.late = danced(B, 'march', 0.03);
+  return ok(least >= 1 && out.hopped >= 1 && one < 0.5 && most === 2 && !out.calm.hits && !out.late.hits && S.dmg <= 14, out);
+});
+
+fbStory('the-bell-can-be-danced-with', 'As hard as it gets, all of it has a way through: a jelly at its own plain speed, which sees each Warning a quarter of a second late, takes the shortest way out and hops each ring, comes through the Toll, the Undertow and the Long Wave untouched from anywhere on the flat, as its bar begins and as it ends.', () => {
+  const B = bellFight({ part: 3 }), out = {}; let hit = 0; for (const name of ['toll', 'undertow', 'longwave']) for (const bar of [0.97, 0.03]) { const r = out[name + (bar > 0.5 ? '' : '-late')] = danced(B, name, bar, [0.6, 1.5], 5); hit += r.hits; } return ok(!hit, out);
+});
+
+fbStory('bell-costs-on-a-phone', 'At its wildest every attack of the great bell stays under 160 draws and 330,000 triangles; the nine wedges of a stamp are one draw.', () => {
+  const B = bellFight({ part: 3 }), { GAME } = window, out = {}; let calls = 0, tris = 0, fans = 0; for (const name of ['toll', 'march', 'drowned', 'undertow', 'longwave']) { B.hp = B.maxHp * barAt(B, 3, 0.03); B.howls = 2; B.marched = 1; startBell(name, { B, z: 1.1 }); let c = 0; through(B, 60 * 16, () => { if (name === 'march') fans = max(fans, new Set(B.warn.map((w) => w.floor)).size); if (Math.floor(B.st * 60) % 20 === 0) { GAME.render(); c = max(c, G().gfx.frameInfo.calls); tris = max(tris, G().gfx.frameInfo.triangles); } }); out[name] = c; calls = max(calls, c); } return ok(calls > 40 && calls < 160 && tris < 330000 && fans <= 4, { ...out, tris, fans });
+});
+
+fbStory('toll-is-hop-hop-hop', 'The Toll sends out a ring on the beat, one two beats after it and one three beats after that. A jelly that stands is hit by each; one that jumps at the first and again as it lands clears the two that are close, and has a breath before the third.', () => {
+  const B = startBell('toll', { z: 1.1 }), log = record('damage_taken'), heard = record('coast_sound'), Q = B.onBeat().Q, on = []; through(B, 60 * 12, () => { for (const h of heard) if (h.kind === 'farbell-toll') on.push(B.st); heard.length = 0; }); const gaps = on.slice(1).map((t, i) => r3((t - on[i]) / Q)), stood = hits(log, 'toll-ring').length;
+  const C = startBell('toll', { z: 1.1 }), log2 = record('damage_taken'), { player, input } = G(); delete player.update; let jumps = 0, was = false; through(C, 60 * 12, () => { const next = C.A.at?.find((x) => x + 0.63 > C.st); input.jumpQueued = player.grounded && next !== undefined && next + 0.63 - C.st < 0.5; if (was && !player.grounded && C.st < C.A.last + 1) jumps++; was = player.grounded; }); input.jumpQueued = false;
+  const rings = hits(log2, 'toll-ring').length; return ok(on.length === 3 && abs(gaps[0] - 2) < 0.1 && abs(gaps[1] - 3) < 0.1 && stood === 3 && !rings && jumps === 3, { gaps, stood, rings, jumps });
 });
 
 fbStory('stands-alike-at-any-frame-rate', 'It rears, comes down and settles the same way at 24, 30 and 60 frames a second.', () => {
@@ -398,7 +436,7 @@ fbStory('swim-out-costs-on-a-phone', 'All the way out the picture stays under 16
 
 fbStory('never-twice-running', 'It never does the same twice running, and in a long fight every one of its attacks comes up in its own part.', () => {
   const B = bellFight(), P = at(B, 0, 0.9), got = {}, out = { twice: 0 }; for (const part of [1, 2, 3]) { B.part = part; let last = null; for (let i = 0; i < 300; i++) { const w = B.pick(P); if (w === last) out.twice++; (got[part] ||= {})[w] = (got[part][w] || 0) + 1; last = w; } } B.part = 1;
-  const want = { 1: 'volley skip drop lash grasp', 2: 'volley skip drop lash grasp rush rank among', 3: 'toll drowned undertow longwave' }; out.missing = Object.entries(want).flatMap(([p, all]) => all.split(' ').filter((n) => !got[p][n])); return ok(!out.twice && !out.missing.length, { ...out, got });
+  const want = { 1: 'volley skip drop lash grasp', 2: 'volley skip drop lash grasp rush rank among', 3: 'toll march drowned undertow longwave' }; out.missing = Object.entries(want).flatMap(([p, all]) => all.split(' ').filter((n) => !got[p][n])); return ok(!out.twice && !out.missing.length, { ...out, got });
 });
 
 fbStory('a-ring-throws-you-outward', 'Whichever side of the flat the jelly stands on, the ring the bell sends out throws it away from the middle.', () => {
