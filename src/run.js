@@ -975,7 +975,7 @@ export class Run {
         g.mods = this.mods; g.feet = P.position; g.center = origin; g.facing = P.facing; g.power = this.power; g.radius = this.cfg.radius; g.moving = P.fullSpeed;
         g.stillT = this.stillT; g.maxHealth = s.health;
         g.mirrorReady = this.t >= this.reflectAt; g.mirrorActive = this.t < this.mirrorUntil && this.iFrames > 0; g.levelSafeT = this.levelSafeT;
-        g.beat = this.beat; g.steaming = this.lowHealthWhile();
+        g.growTotal = this.growTotal; g.beat = this.beat; g.steaming = this.lowHealthWhile();
         this.gadgets.update(dt, g);
       }
       if (this.phase === 'explore') {
@@ -1791,9 +1791,13 @@ export class Run {
     const B = this.mods.bounty;
     if (B && targetId != null && targetId === this.gadgets.bountyId) {
       this.gadgets.bountyPaid(c);
-      this.grown[B.stat] = (this.grown[B.stat] || 0) + B.amount;
-      this.growTotal.bounty = (this.growTotal.bounty || 0) + B.amount;   // what the pause menu shows (treasure-bag.js)
-      this.fx.number(c.clone().setY(c.y + r * 3), `+${B.amount}`, '#ffd23a', 18, { stat: B.stat });
+      let paid = 0;
+      for (const b of B.pays) {   // growTotal: what each copy has given, and what the pause menu shows (treasure-bag.js)
+        const had = this.growTotal[b.key] || 0, step = Math.max(0, Math.min(b.amount, b.cap - had));
+        this.growTotal[b.key] = had + step; paid += step;
+      }
+      this.grown[B.stat] = (this.grown[B.stat] || 0) + paid;
+      if (paid) this.fx.number(c.clone().setY(c.y + r * 3), `+${paid}`, '#ffd23a', 18, { stat: B.stat });
     }
     // ghosts (Glow-in-the-Dark Star): now and then a cleared bug rises again on your side
     const Gh = this.mods.ghosts;
@@ -1859,7 +1863,7 @@ export class Run {
   // `cap` in all); elite=#true ones count only Elite kills. at: where the kill fell; eliteOnly: a high-ground
   // Elite (eliteDefeated), which plain grow-on-kills never counted
   grow(at, elite, eliteOnly = false) {
-    let flown = null;   // look= gains, added up per look so copies fly as one (Red Envelope x3: one envelope, +12)
+    let flown = null;   // look= gains, added up per look so copies fly as one (Red Envelope x3: one envelope, +24)
     for (const g of this.mods.growth) {
       if (g.elite ? !elite : eliteOnly) continue;
       if (g.cap != null && (this.growTotal[g.key] || 0) >= g.cap) continue;
