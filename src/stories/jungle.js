@@ -8,8 +8,9 @@ import { PLAYER, bus } from '../events.js';
 import { stageBugs } from '../run.js';
 import { LOOK } from '../look.js';
 import { readExperiments } from '../experiments.js';
-import { FOOTING, HALF, cliffs, cut, lost, makeLand, PLAY } from '../jungle-land.js';
+import { FOOTING, HALF, cliffs, cut, lost, makeLand, noise, rng, PLAY } from '../jungle-land.js';
 import { SAVE_KEY, keepRun, keptRun } from '../stages.js';
+import { rimRoots } from '../jungle-rim.js';
 import { buildJungle } from '../jungle.js';
 import { buildMire } from '../mire.js';
 import { buildShore } from '../shore.js';
@@ -999,7 +1000,22 @@ story('jungle/the-edge-is-a-wall', {
     const spot = [0, 0.4, 0.8, 1.2, 1.6, 2, -0.4, -0.8, -1.2, -1.6].find((z) => !J.taken(P - 0.1, z, 0.15) && J.land.slope(P - 0.1, z) < 0.5);
     stand(P - 0.25, spot); step(30); const was = J.touched, before = glow(P + 0.04, spot + 0.5) + glow(P + 0.04, spot - 0.5);
     tp(P - 0.07, J.land.at(P - 0.07, spot) + 0.01, spot, 0); let after = 0; for (let i = 0; i < 60; i++) { step(1); after = Math.max(after, Math.min(glow(P + 0.04, spot + 0.4), glow(P + 0.04, spot - 0.4))); }
-    return ok(maps.every((m) => m > 0.3) && roots.length === 4 && J.touched > was && after > 0.15, { maps, roots: roots.length, spot, before, after });
+    return ok(maps.every((m) => m > 0.3) && roots.length === 8 && J.touched > was && after > 0.15, { maps, roots: roots.length, spot, before, after });
+  },
+});
+
+story('jungle/the-edge-roots-grow', {
+  about: "The roots over the edge come down off its lip into the ground, fork, and never reach far in over the ground you play on; near the jelly they are drawn finely, further off with under a third of the triangles, and nothing is put together again while it stays put.",
+  jungle: true,
+  setup() { fresh({ bubbles: false }); },
+  play() {
+    const J = jungle(), sides = rimRoots(J.land, rng(5), noise(rng(6))), all = sides.flat(), great = all.filter((r) => r.sides === 10), forks = all.filter((r) => r.sides === 6);
+    const inward = Math.max(...all.flatMap((r) => r.P.map((p) => PLAY - Math.max(Math.abs(p.x), Math.abs(p.z)) + p.r))), sound = all.every((r) => r.P.every((p) => Number.isFinite(p.x + p.y + p.z) && p.r > 0));
+    const landed = great.filter((r) => { const a = r.P[0], b = r.P[r.P.length - 1]; return a.y - b.y > 0.25 && (b.y < J.land.at(b.x, b.z) + 0.03 || Math.min(Math.abs(b.x), Math.abs(b.z)) > PLAY - 0.1); }).length / great.length;   // (or it went on into the next side's rock)
+    const drawn = () => J.rim.meshes.reduce((n, m) => n + m.geometry.drawRange.count / 3, 0), one = J.rim.meshes.find((m) => m.userData.spans.some((s) => s.x > 3 && s.z > 0));
+    J.rim.near({ x: 0, z: 0 }, 0.9); const far = drawn(); J.rim.near({ x: PLAY - 0.2, z: 1 }, 0.9); const near = drawn(), was = one.geometry.index.version; J.rim.near({ x: PLAY - 0.19, z: 1 }, 0.9);
+    const whole = J.rim.meshes.reduce((n, m) => n + m.userData.spans.reduce((k, s) => k + s.fine.length / 3, 0), 0);
+    return ok(sound && great.length > 24 && forks.length > great.length && landed > 0.8 && inward < 0.17 && far < whole / 3 && near > far + 2000 && one.geometry.index.version === was, { sound, great: great.length, forks: forks.length, landed, inward, far, near, whole });
   },
 });
 
