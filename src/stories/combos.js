@@ -364,10 +364,10 @@ story('combos/burn-poison-and-frostbite-follow-damage-a-second', {
 });
 
 story('combos/fast-stuns-never-lock-an-elite', {
-  about: 'Lightning arcs stop the Kettle for 0.1 s, then it has 0.35 s in which nothing Stuns it (--boss-stun-gap): Lightning with Sewing Machine and +100% Fire rate stops it under a quarter of the time, however fast the arcs land; a plain Lightning Jelly stops it about as much as with no rest (a fifth of the time).',
+  about: 'Lightning arcs stop the Kettle for 0.1 s, then it has 0.35 s in which nothing Stuns it (--boss-stun-gap): Lightning with Sewing Machine and +100% Fire rate stops it under a quarter of the time, however fast the arcs land; a plain Lightning Jelly stops it about as much as with no rest (a fifth of the time), at 30 frames a second too.',
   setup() { setupFight(); },
   play() {
-    const held = (fast) => {
+    const held = (fast, fps = 60) => {
       fresh({ types: 'lightning', lash: false });
       const { run, enemies } = G(), k = theKettle(), c = k.position, a = Math.atan2(4.5 - c.x, 3.45 - c.z), d = k.r + 0.14;
       tp(c.x + Math.sin(a) * d, 0.96, c.z + Math.cos(a) * d, 0);
@@ -375,11 +375,11 @@ story('combos/fast-stuns-never-lock-an-elite', {
       k.hp = k.maxHp = 1e8; step(2); holdJelly();
       const e = roachAt(-Math.sin(a) * 0.07, -Math.cos(a) * 0.07, { still: true, hp: 1e8 }), at = e.pos.clone(), log = record('status_applied');   // the shot hits the roach, an arc the Kettle
       let n = 0;
-      step(60 * 20, () => { e.pos.copy(at); if (enemies.timeScale(k) === 0) n++; });
-      return { share: +(n / 1200).toFixed(3), stuns: log.filter((s) => s.targetId === k.entry.id && s.status === 'stun').length / 20 };
+      for (let i = 0; i < fps * 20; i++) { G().GAME.step(1 / fps); e.pos.copy(at); if (enemies.timeScale(k) === 0) n++; }
+      return { share: +(n / fps / 20).toFixed(3), stuns: log.filter((s) => s.targetId === k.entry.id && s.status === 'stun').length / 20 };
     };
-    const plain = held(false), fast = held(true);
-    return ok(plain.stuns > 1.8 && plain.share > 0.15 && plain.share < 0.23 && fast.stuns > 7 && fast.share > 0.15 && fast.share < 0.23, { plain, fast });
+    const plain = held(false), slow = held(false, 30), fast = held(true);
+    return ok(plain.stuns > 1.8 && plain.share > 0.15 && plain.share < 0.23 && slow.share > 0.18 && slow.share < 0.25 && fast.stuns > 7 && fast.share > 0.15 && fast.share < 0.25, { plain, slow, fast });
   },
 });
 

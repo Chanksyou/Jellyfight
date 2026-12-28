@@ -416,8 +416,8 @@ export class Enemies {
       if (status === 'spot') { e.spotUntil = (this.now ?? 0) + duration; e.spotMore = more ?? 1; return; }   // in the spotlight (Disco Ball): Elites and the boss too
       if (e.proxy) {   // Elites and bosses: a stun or pin is only a mini-stun, a chill or slow only a light one; freeze, trap and mark pass them by
         if (e.proxy.beatBound) return;   // (the Encore and the song-beat Elites keep the song's time: nothing here moves it)
-        if (status === 'stun' || status === 'pin') {   // then a rest, counted from when the stun ends, in which it can't be stunned again (0.01: less than a frame left is over, or a Lightning Jelly's steady beat, 0.455 s, would lose every other one)
-          if (!(e.stunRest > 0.01)) { e.stunT = LOOK.num('boss-stun', 0.1); e.stunRest = e.stunT + LOOK.num('boss-stun-gap', 0.35); }
+        if (status === 'stun' || status === 'pin') {   // then a rest, counted from when the stun ends, in which it can't be stunned again (0.02 left is over: a Lightning Jelly's steady beat, 0.455 s, can come 0.017 s early at 30 frames a second, and would lose every other one)
+          if (!(e.stunRest > 0.02)) { e.stunT = LOOK.num('boss-stun', 0.1); e.stunRest = e.stunT + LOOK.num('boss-stun-gap', 0.35); }
         }
         else if (status === 'slow' || status === 'chill' || status === 'wade') {
           e.slowT = Math.max(e.slowT || 0, duration);
