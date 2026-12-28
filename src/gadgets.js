@@ -12,7 +12,7 @@ import { batcher } from './batch.js';
 import { knockFor } from './stats.js';
 import { HouseGadgets } from './house-gadgets.js';
 import { glowPool } from './treasure-glow.js';
-import { drape } from './ground-look.js';
+import { drape, follow, onPool } from './ground-look.js';
 import { TreasureProps } from './treasure-props.js';
 import { TreasureBursts } from './treasure-bursts.js';
 import { TreasureCompanions } from './treasure-companions.js';
@@ -227,7 +227,7 @@ export class Gadgets {
     // Glow Stick: a living green glow on the floor around you (its rim the sting's real reach), and the
     // stick itself circling the bell, brighter the more it's charged
     this.stickColor = new THREE.Color(LOOK.color('treasure-glowStick', '#6aff8a'));
-    this.aura = glowPool('glow', this.stickColor, 'follows');
+    this.aura = glowPool('glow', this.stickColor, true);
     this.group.add(this.aura);
     this.auraPulse = 1;
     // the stick: a glowing tube (the kit's unlit glow, so it shines) with a brighter core, and lit dark plastic caps
@@ -297,14 +297,14 @@ export class Gadgets {
       const dome = new THREE.Mesh(new THREE.SphereGeometry(0.012, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 0.006, 0), this.lampDome);
       dome.userData.color = lampC.clone(); g.add(dome); g.userData.dome = dome;
       }
-      const pool = glowPool('lamp', lampC, 'laid');
+      const pool = glowPool('lamp', lampC, true);
       pool.position.y = 0.002; pool.visible = true;   // a soft pool, its faint edge where bugs stop
       g.add(pool); g.userData.pool = pool;
       g.visible = false; this.group.add(g);
       return g;
     });
     // Damp Sponge: a soft mint-aqua healing pool on the floor under you while standing still
-    this.healZone = glowPool('lamp', LOOK.color('treasure-dampSponge', '#6effc8'), 'laid');
+    this.healZone = glowPool('lamp', LOOK.color('treasure-dampSponge', '#6effc8'), true);
     this.group.add(this.healZone);
     this.healZoneAlpha = 0;
     // the sponge itself, beside your base while the zone heals (squishing as it lets go of water), and the Houseplant's sprout
@@ -448,7 +448,7 @@ export class Gadgets {
       L.breathe = (0.06 + 0.015 * (quiet ? 1 : 1 + Math.sin(L.age * 2))) * u;
       L.reach = L.r * u;   // it opens from the lamp outward, pushing the bugs inside to its edge (at full size at once they'd jump there)
       L.g.userData.pool.material.uniforms.uGrow.value = quiet ? 1 : Math.max(0.001, u);
-      if (Math.hypot(feet.x - p.x, feet.z - p.z) <= L.r && Math.abs(feet.y - p.y) < 0.15) this.lit = true;
+      if (Math.hypot(feet.x - p.x, feet.z - p.z) <= L.r && (Math.abs(feet.y - p.y) < 0.15 || onPool(L.g.userData.pool, feet, 0, 0.15))) this.lit = true;
       // the dome flickers on as it's plugged in (steady when quiet)
       const flick = quiet || L.age > 0.35 || (L.age * 20 | 0) % 3 !== 1;
       L.g.userData.dome.userData.color.copy(this.domeColor).multiplyScalar(flick ? 1 : 0.3);
@@ -463,7 +463,7 @@ export class Gadgets {
     for (const L of this.lamps) L.g.userData.pool.material.uniforms.uOpacity.value = L.breathe * (this.lit ? 1.8 : 1) * LOOK.num('treasure-lamp-glow', 2);   // the pool brightens while you're inside
     // safe=#true: ordinary bugs stop at the glow's edge (enemies.js keepOut)
     const K = this.enemies.keepOut; K.length = 0;
-    if (M.nightLight?.safe) for (const L of this.lamps) K.push({ x: L.g.position.x, y: L.g.position.y, z: L.g.position.z, r: L.reach });
+    if (M.nightLight?.safe) for (const L of this.lamps) K.push({ x: L.g.position.x, y: L.g.position.y, z: L.g.position.z, r: L.reach, pool: L.g.userData.pool });
   }
 
   // bounty: now and then an ordinary bug far from you gets a gold target (run.js onKill pays it out)
@@ -806,10 +806,10 @@ export class Gadgets {
       // it charges while you swim flat out and fades while you don't: from `min` m still to `radius` after `grow` s
       const k = this.auraCharge = A.grow ? Math.min(1, Math.max(0, (this.auraCharge || 0) + (ctx.moving ? dt : -dt) / A.grow)) : 1;
       const r = (A.min ?? A.radius) + (A.radius - (A.min ?? A.radius)) * k;
-      this.aura.position.copy(feet).setY(feet.y + 0.002);
-      this.aura.scale.setScalar(r);
+      const floor = E.floorBelow(feet, feet.y, 3, 0.01);
+      follow(this.aura, this.world, feet, r, floor);   // on the ground under you, in a jump too: fainter the higher you are, for it reaches no further than r
       const u = this.aura.material.uniforms, quiet = this.looks.quiet;
-      u.uCharge.value = k; u.uOpacity.value = LOOK.num('treasure-aura-glow', 0.55) * (0.6 + 0.4 * k);
+      u.uCharge.value = k; u.uOpacity.value = LOOK.num('treasure-aura-glow', 0.55) * (0.6 + 0.4 * k) * Math.max(0.3, 1 - Math.max(0, feet.y - floor) / r);
       if (!quiet) u.uTime.value += dt * (0.25 + 1.1 * k);   // its bands quicken as it charges
       this.auraPulse += dt;
       if (this.every('aura', dt, A.tick)) {

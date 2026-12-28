@@ -174,7 +174,7 @@ export class Bubbles {
     this.mods = null;                  // the mods update last ran with (splash reads them)
     this.puddleGeo = shell();
     this.acidMat = new AcidMaterial();   // each puddle a copy (its own uniforms, the same program: no shader to build in a fight)
-        this.onBlow = null;       // () => void, e.g. the bell's squeeze
+    this.onBlow = null;       // () => void, e.g. the bell's squeeze
     this.windCharge = null;
     this.friendly = FRIENDLY();
     // the Summoner Jelly's Signal (ELEMENT_BASE.signal): the one bug its shot tagged, { e, t, more, pulse }; turrets.js shoots it first
@@ -1682,7 +1682,7 @@ export class Bubbles {
     if (!b.procced) { this.procs(b, mods); b.procced = true; }   // once a shot: a piercing one's went off at its first hit, a returning one (Rebound) pops on every bug it hits
     // Acid: leave a puddle that eats at anything standing in it
     if (b.elems.has('acid') && this.puddles.length < (b.ep?.puddles ?? 6)) {
-      const h = this.world.castAll(p.clone(), new THREE.Vector3(0, -1, 0), 0.4);
+      const h = this.world.castAll(p.clone(), new THREE.Vector3(0, -1, 0), 3);   // (from a high flier it drips to the floor)
       const m = this.puddlePool.pop() || new THREE.Mesh(this.puddleGeo.clone(), this.acidMat.clone());   // pooled: a puddle's mesh and uniforms are reused
       m.material.uniforms.uTime.value = 0;
       m.material.uniforms.uSeed.value = Math.random() * 100;

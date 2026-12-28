@@ -4,6 +4,7 @@ function ready(...ids){setupFight({hurt:true,bubbles:false,lash:false});give(...
 function ctx(){const {run,player}=G();return {mods:run.mods,feet:player.position,center:player.position.clone().setY(player.position.y+.045),power:run.power,pulse:k=>player.avatar.pulse(k)};}
 function ef(kind){return G().run.mods.timed.flatMap(t=>t.effects).find(e=>e.kind===kind);}
 const active=(L,k)=>L.pools[k].filter(p=>p.alive);
+const reach=m=>m.scale.x*m.material.uniforms.uGrow.value;   // a glow's radius, on the wider shape it is laid on
 for(const [id,key,n]of [['goldRing','golden',10],['reedStick','giant',6]])story('treasure-feel-twelve/'+key+'-volley-rule',{
  setup(){ready(id);roachAt(.15,0);},
  play(){const {run}=G(),B=run.bubbles,L=run.gadgets.looks,c=ctx();for(let i=0;i<n;i++)B.volley(c.center,run.S,run.mods);const special=B.list.filter(b=>key==='golden'?b.golden:b.big),value=key==='golden'?special[0]?.golden===1:special[0]?.speed===B.list[0].speed*.6;return ok(special.length===1&&value&&!active(L,'arc').length,{special:special.length,value});},
@@ -28,12 +29,12 @@ story('treasures/aura-grows-while-moving',{
  about:'Glow Stick charges while you swim flat out: 8 cm still, 22 cm after 3 s of full speed, back to 8 cm 3 s after you stop.',
  setup(){ready('glowStick');},
  play(){const {run}=G(),g=run.gadgets,go=(moving,s)=>{for(let i=0;i<s*60;i++)g.update(1/60,{...ctx(),moving});};
-   go(false,.1);const still=g.aura.scale.x;go(true,3.1);const full=g.aura.scale.x;go(false,3.1);const back=g.aura.scale.x;
+   go(false,.1);const still=reach(g.aura);go(true,3.1);const full=reach(g.aura);go(false,3.1);const back=reach(g.aura);
    return ok(Math.abs(full-.22)<1e-3&&Math.abs(back-.08)<1e-3&&full>still,{still,full,back});},
 });
 story('treasure-feel-twelve/aura-keeps-tick-damage-radius',{
  setup(){ready('glowStick');roachAt(.05,0);roachAt(.4,0);},
- play(){const {run}=G(),g=run.gadgets,log=record('damage_taken');g.t.aura=0;g.update(1/60,ctx());const hits=log.filter(d=>d.source==='aura');return ok(hits.length===1&&Math.abs(hits[0].amount-run.power*.3*.08/.22)<1e-9&&g.aura.visible&&g.aura.material.isTreasureGlow&&Math.abs(g.aura.scale.x-.08)<.001&&!active(g.looks,'arc').length,{hits:hits.length,radius:g.aura.scale.x});},
+ play(){const {run}=G(),g=run.gadgets,log=record('damage_taken');g.t.aura=0;g.update(1/60,ctx());const hits=log.filter(d=>d.source==='aura');return ok(hits.length===1&&Math.abs(hits[0].amount-run.power*.3*.08/.22)<1e-9&&g.aura.visible&&g.aura.material.isTreasureGlow&&Math.abs(reach(g.aura)-.08)<.001&&!active(g.looks,'arc').length,{hits:hits.length,radius:reach(g.aura)});},
 });
 story('treasure-feel-twelve/static-only-actual-proc-target',{
  setup(){ready('staticBalloon');roachAt(.08,0);roachAt(.16,0);},

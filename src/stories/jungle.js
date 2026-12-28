@@ -684,9 +684,9 @@ story('jungle/warnings-lie-on-the-slope', {
 });
 
 story('jungle/pools-lie-on-the-slope', {
-  about: 'What the jelly\'s Treasures and attacks leave on a hillside lies on it, nowhere in the air or under the ground: the Rime Bloom\'s frost pool, a Ward Glow\'s light, a Geyser Pod\'s reach, an acid puddle, a splash. A bug far up the slope skids on the ice there.',
+  about: 'What the jelly\'s Treasures and attacks leave on a hillside lies on it, nowhere in the air or under the ground: the Rime Bloom\'s frost pool, a Ward Glow\'s light, a Geyser Pod\'s reach, an acid puddle, a healing pool, the glows that go along with you or a bug, a splash, a frost flower. A bug far up the slope skids on the ice there, and is kept out of the Ward Glow\'s light.',
   jungle: true,
-  setup() { fresh({ elites: false, bubbles: false, lash: false }); give('iceCube', 'bathBomb'); },
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); give('iceCube', 'bathBomb', 'nightLight', 'glowStick', 'discoBall', 'dampSponge'); },
   play() {
     const { run, enemies, player, fx } = G(), C = enemies.crawl, land = C.land, H = run.gadgets.house, st = record('status_applied'), S = { most: 0 };
     for (let x = -2.4; x < 2.4; x += 0.1) for (let z = -2.4; z < 2.4; z += 0.1) {   // the steepest hillside with nothing on it that isn't a cliff
@@ -701,12 +701,17 @@ story('jungle/pools-lie-on-the-slope', {
     const skid = st.some((s) => s.targetId === bug.id && s.status === 'stun'), above = +(bug.pos.y - at.y).toFixed(3);
     H.fire(ef('geyser'), ctx); step(60, () => H.bombs[0]?.disc.visible); out.geyser = poolGap(H.bombs[0].disc);
     run.gadgets.plugIn(at, { radius: 0.4, most: 3 }); out.lamp = poolGap(run.gadgets.lamps.at(-1).g.userData.pool);
+    const g = run.gadgets; for (let i = 0; i < 40; i++) g.tickLights(1 / 60, run.mods, at);
+    bug.pos.set(S.up[0], land(...S.up), S.up[1]); step(20); const kept = Math.hypot(bug.pos.x - at.x, bug.pos.z - at.z) > 0.35;
+    bug.pos.set(S.up[0], land(...S.up), S.up[1]); g.t.spotlight = 0; g.update(1 / 60, { ...ctx, stillT: 99, moving: true, maxHealth: 100 });
+    out.sponge = poolGap(g.healZone); out.aura = poolGap(g.aura); out.spot = H.spot && poolGap(H.spotPool);
+    fx.ice.bloom(at, 0.05); const flower = V(0, 1, 0).applyQuaternion(fx.ice.blooms.find((f) => f.life).turn).y;
     withElement('acid'); run.bubbles.elementVolley('acid', run.mods.element.acid, at.clone().add(V(0, 0.06, 0)), run.S, run.mods);
     for (let i = 0; i < 90 && !run.bubbles.puddles.length; i++) { run.bubbles.fly(1 / 60, run.S, run.mods); run.bubbles.effects(1 / 60, run.S); }
     for (let i = 0; i < 30; i++) run.bubbles.effects(1 / 60, run.S);
     out.acid = run.bubbles.puddles[0] && poolGap(run.bubbles.puddles[0].m);
     fx.splat(at.clone().setY(land(at.x, at.z)), null, 0.05); const m = fx.splats.find((s) => s.alive && s.r === 0.05).m, leans = V(0, 1, 0).applyQuaternion(m.quaternion).y;
-    return ok(S.most > 0.08 && Object.values(out).every((o) => o?.gap < 0.012) && out.ice.rise > 0.15 && out.ice.most > 0.98 && skid && above > 0.05 && leans < 0.95, { S, ...out, skid, above, leans });
+    return ok(S.most > 0.08 && Object.values(out).every((o) => o?.gap < 0.006) && out.ice.rise > 0.15 && out.ice.most > 0.98 && skid && above > 0.05 && leans < 0.95 && flower < 0.95 && kept, { S, ...out, skid, kept, above, leans, flower });
   },
 });
 

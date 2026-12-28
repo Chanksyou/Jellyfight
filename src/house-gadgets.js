@@ -9,7 +9,7 @@ import { LOOK } from './look.js';
 import { sfx } from './sfx.js';
 import { juice } from './juice.js';
 import { glowPool } from './treasure-glow.js';
-import { drape, poolAt } from './ground-look.js';
+import { drape, follow, onPool } from './ground-look.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bodyMesh, elderGaze, geyserPod, rimeBloom, snapjaw } from './wild-bodies.js';
 
@@ -87,7 +87,7 @@ export class HouseGadgets {
     }
     this.bombGeo = g.wild ? geyserPod() : new THREE.LatheGeometry(bombPts, 16);
     this.bombPool = Array.from({ length: 3 }, () => {
-      const m = g.wild ? bodyMesh(this.bombGeo, g.looks) : new THREE.Mesh(this.bombGeo, this.bombMat), disc = glowPool('fizz', pink, 'laid');
+      const m = g.wild ? bodyMesh(this.bombGeo, g.looks) : new THREE.Mesh(this.bombGeo, this.bombMat), disc = glowPool('fizz', pink, true);
       m.visible = disc.visible = false; group.add(m, disc);
       return { m, disc };
     });
@@ -96,7 +96,7 @@ export class HouseGadgets {
     this.cubeMat = new THREE.MeshStandardMaterial({ color: 0xeaf8ff, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.82 });
     const cubeGeo = g.wild ? rimeBloom() : new RoundedBoxGeometry(0.014, 0.014, 0.014, 2, 0.0022).translate(0, 0.007, 0);
     this.puddlePool = Array.from({ length: 4 }, () => {
-      const disc = glowPool('wet', wet, 'laid');
+      const disc = glowPool('wet', wet, true);
       const cube = g.wild ? bodyMesh(cubeGeo, g.looks) : new THREE.Mesh(cubeGeo, this.cubeMat);
       disc.visible = cube.visible = false; group.add(disc, cube);
       return { disc, cube };
@@ -109,7 +109,7 @@ export class HouseGadgets {
     this.ball.visible = false; group.add(this.ball);
     this.cone = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 1, 1, 20, 1, true).translate(0, -0.5, 0),
       new THREE.MeshBasicMaterial({ color: disco, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.AdditiveBlending }));
-    this.spotPool = glowPool('spot', disco, 'follows');
+    this.spotPool = glowPool('spot', disco, true);
     this.cone.visible = this.spotPool.visible = false; group.add(this.cone, this.spotPool);
     this.disco = new THREE.Color(disco); this.pink = new THREE.Color(pink); this.wet = new THREE.Color(wet); this.sw = new THREE.Color(sw);
     this.reset();
@@ -244,10 +244,10 @@ export class HouseGadgets {
       if (p.cube.visible && grow >= 1 && !fx.low()) fx.ice.shatter(_a.copy(p.cube.position).setY(p.cube.position.y + 0.004), quiet ? 3 : 6, 0.003, 0.25, p.cube.position.y);   // the last of the cube cracks apart
       p.cube.visible = grow < 1; p.cube.scale.set(1 - grow * 0.8, 1 - grow, 1 - grow * 0.8);
       u.uGrow.value = (0.3 + 0.7 * grow) * Math.max(0.001, fade);
-      const at = p.disc.position, on = (q, wide = 0) => { const k = 1 - Math.min(1, wide / (Math.hypot(q.x - at.x, q.z - at.z) || 1)), y = poolAt(p.disc, at.x + (q.x - at.x) * k, at.z + (q.z - at.z) * k); return y !== null && Math.abs(q.y - y) < 0.05; };   // on the ice as it lies: up a slope with it, not over the edge it stops at
-      if (on(feet)) this.wetNow = true;
+      const at = p.disc.position;
+      if (onPool(p.disc, feet)) this.wetNow = true;
       for (const e of g.near(at, p.r * 1.8, { proxies: false })) {   // (that far off up a slope of its steepest)
-        if (e.T?.fly || p.slipped.has(e) || !on(e.pos, e.r)) continue;
+        if (e.T?.fly || p.slipped.has(e) || !onPool(p.disc, e.pos, e.r)) continue;
         p.slipped.add(e);
         const dir = _a.set(e.vel?.x || 0, 0, e.vel?.z || 0);
         if (dir.lengthSq() < 1e-8) dir.copy(e.pos).sub(at).setY(0);
@@ -255,7 +255,7 @@ export class HouseGadgets {
         if (p.dmg > 0) bus.emit('damage_taken', { targetId: e.id, amount: p.dmg, color: '#bfe8ff', source: 'puddle', feedback: { dot: true } });
         bus.emit('status_applied', { targetId: e.id, status: 'stun', duration: p.skid });
         this.looks.streak(_b.copy(e.pos).setY(e.pos.y + 0.002), _a.copy(e.pos).addScaledVector(dir, 0.03).setY(e.pos.y + 0.002), this.wet, 0.002, 0.3);
-        rip.set((e.pos.x - at.x) / p.r, (e.pos.z - at.z) / p.r, 0);   // a ripple where it skids
+        rip.set((e.pos.x - at.x) / (p.r * u.uGrow.value), (e.pos.z - at.z) / (p.r * u.uGrow.value), 0);   // a ripple where it skids
         sfx.skid();
       }
       if (p.t >= p.last) { p.disc.visible = p.cube.visible = false; p.done = true; }
@@ -287,12 +287,12 @@ export class HouseGadgets {
     if (P) { P.t -= dt; if (P.t <= 0 || P.e.dead) this.spot = null; }
     this.cone.visible = this.spotPool.visible = !!this.spot;
     if (this.spot) {
-      const e = this.spot.e, c = E.center(e, _a), floor = e.proxy ? c.y - (e.r || 0.05) : e.pos.y;
+      const e = this.spot.e, c = E.center(e, _a), floor = E.floorBelow(c, e.proxy ? c.y - (e.r || 0.05) : e.pos.y, 3, 0);   // (under a flying bug too)
       const top = this.ball.position, h = Math.max(0.01, top.y - floor), wide = Math.max(0.012, (e.r || 0.03) * 1.2);
       this.cone.position.copy(top);
       this.cone.quaternion.setFromUnitVectors(UP, _b.set(top.x - c.x, h, top.z - c.z).normalize());
       this.cone.scale.set(wide, _b.set(top.x - c.x, h, top.z - c.z).length(), wide);
-      this.spotPool.position.set(c.x, floor + 0.003, c.z); this.spotPool.scale.setScalar(wide);
+      follow(this.spotPool, g.world, c, wide, floor);
       const u = this.spotPool.material.uniforms;
       u.uOpacity.value = 0.8 + (quiet ? 0 : 0.2 * Math.sin(this.g.clock * 9)); if (!quiet) u.uTime.value += dt;
       if (!quiet && Math.random() < dt * 8) this.looks.echo(_b.set(c.x, floor + 0.004, c.z), wide * 0.8);

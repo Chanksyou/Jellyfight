@@ -7,6 +7,7 @@
 //                                   Forget a mesh once it's lifted, since it is laid again; tick a kind once a frame; lay one in the warm-up, or its shader stalls a phone
 //   shell() + drape(mesh, world, r) a pool the jelly's own Treasures leave (ice, a glow, acid): the mesh's points are laid on whatever is under
 //                                   them once, as it lands: the hills, a root, a stone, a rug. It ends at a table's edge or a cliff
+//   follow(mesh, world, at, r, y)   the same for one that goes along with you or a bug (treasure-glow.js): laid a little wider than it is, and again as `at` nears the end of that
 //
 // Each patch: userData.color (its tint), .opacity (its fade), .extra (0..1, its heat, or whatever `look` makes of it).
 import * as THREE from 'three';
@@ -165,7 +166,7 @@ export function drape(mesh, world, r, steep = STEEP) {
 }
 // the height of a draped pool at (x, z), or null where it doesn't reach
 export function poolAt(mesh, x, z) {
-  const P = mesh.geometry.attributes.position.array, row = SPOKES + 1, r = mesh.scale.x, c = mesh.position, dx = (x - c.x) / r, dz = (z - c.z) / r, d = Math.hypot(dx, dz);
+  const P = mesh.geometry.attributes.position.array, row = SPOKES + 1, r = mesh.scale.x, c = mesh.getWorldPosition(_o), dx = (x - c.x) / r, dz = (z - c.z) / r, d = Math.hypot(dx, dz);
   const i = (Math.round(Math.atan2(-dz, dx) / (Math.PI * 2) * SPOKES) + SPOKES) % SPOKES;
   for (let j = 1, was = 0; j <= RINGS; j++) {
     const k = (j * row + i) * 3, at = Math.hypot(P[k], P[k + 2]);
@@ -173,6 +174,19 @@ export function poolAt(mesh, x, z) {
     was = at;
   }
   return null;
+}
+
+// does q (feet; `wide`: its radius) stand on a draped pool as it lies: up a slope with it, not over the edge it stops at? tall: how far above or below it still counts, m
+export function onPool(mesh, q, wide = 0, tall = 0.05) {
+  const c = mesh.getWorldPosition(_o), k = 1 - Math.min(1, wide / (Math.hypot(q.x - c.x, q.z - c.z) || 1)), y = poolAt(mesh, c.x + (q.x - c.x) * k, c.z + (q.z - c.z) * k);
+  return y !== null && Math.abs(q.y - y) < tall;
+}
+const SPARE = 0.06;   // m wider than it is: how far it goes before it's laid again
+// Keep a glow pool of radius r under `at`, on the ground there (y: its height). The laid mesh stays put and the round glow moves over it (uAt), so nearly every frame costs nothing
+export function follow(mesh, world, at, r, y) {
+  const c = mesh.position, u = mesh.material.uniforms, wide = mesh.scale.x, far = Math.hypot(at.x - c.x, at.z - c.z), on = poolAt(mesh, at.x, at.z);
+  if (far + r > wide || wide > r + 3 * SPARE || ((far > 0.02 || Math.abs(y - c.y) > 0.01) && (on === null || Math.abs(on - y) > 0.01))) { c.set(at.x, y, at.z); drape(mesh, world, r + SPARE); }
+  u.uGrow.value = r / mesh.scale.x; u.uAt.value.set(at.x - c.x, at.z - c.z).divideScalar(mesh.scale.x);
 }
 
 const KINDS = {};
