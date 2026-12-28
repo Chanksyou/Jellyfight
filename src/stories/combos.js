@@ -455,7 +455,7 @@ story('combos/splash-and-arcs-carry-hit-treasures', {
 });
 
 story('combos/near-and-far-measure-to-the-edge', {
-  about: 'Reading Glasses (within 14 cm) and Toy Telescope (over 30 cm) measure to an enemy\'s edge, as Range does: standing beside the Vacuum, 17 cm from middle to edge, counts as near, and it is far only once its edge is.',
+  about: 'Reading Glasses (within 14 cm) and Toy Telescope (over 20 cm) measure to an enemy\'s edge, as Range does: standing beside the Vacuum, 17 cm from middle to edge, counts as near, and it is far only once its edge is.',
   setup() { setupFight(); },
   play() {
     const took = (id, edge, r = 0.17) => {
@@ -467,7 +467,7 @@ story('combos/near-and-far-measure-to-the-edge', {
       bus.emit('damage_taken', { targetId: e.id, amount: 10, source: 'bubble' });
       return +big.took.toFixed(4);
     };
-    const near = [took('readingGlasses', 0.05), took('readingGlasses', 0.13), took('readingGlasses', 0.15), took('readingGlasses', -0.05)], far = [took('telescope', 0.2), took('telescope', 0.32)];
+    const near = [took('readingGlasses', 0.05), took('readingGlasses', 0.13), took('readingGlasses', 0.15), took('readingGlasses', -0.05)], far = [took('telescope', 0.18), took('telescope', 0.22)];
     return ok(near.join() === '13,13,10,13' && far.join() === '10,14', { near, far });
   },
 });

@@ -1318,8 +1318,38 @@ story('treasures/bounty', {
     bus.emit('damage_taken', { targetId: marked.id, amount: 999, source: 'story' });
     const after = run.S.bubbleDamage;
     const row = bagRows(run).find((r) => r.id === 'choreList'), shown = row?.lines.map((l) => l.text).join('|');
-    return ok(shown === 'So far: +0.25 Attack damage' && !!marked && marked.pos.distanceTo(G().player.position) > 0.4 && afterOther === dmg0 && Math.abs(after - dmg0 - 0.25) < 1e-9 && gadgets.bountyId === null && marks,
+    return ok(shown === '+0.25 / +5 Attack damage' && !!marked && marked.pos.distanceTo(G().player.position) > 0.4 && afterOther === dmg0 && Math.abs(after - dmg0 - 0.25) < 1e-9 && gadgets.bountyId === null && marks,
       { marks, marked: !!marked, dmg0, afterOther, after, shown });
+  },
+});
+story('treasures/bounty-stops-at-its-cap', {
+  about: 'bounty cap=5 (Chore List): a copy stops paying at +5 Attack damage, and then no bug is marked; a second copy pays its own +5 only, so two give +10 in all.',
+  setup() { setupFight({ lash: false, bubbles: false }); give('choreList'); },
+  play() {
+    const { run } = G(), g = run.gadgets, dmg0 = run.S.bubbleDamage, grew = () => +(run.S.bubbleDamage - dmg0).toFixed(6);
+    // a marked bug dies `n` times over; `last`: what the last one paid
+    const pay = (n) => { let last; for (let i = 0; i < n; i++) { const was = grew(); g.bountyId = 'marked'; run.onKill({ targetId: 'marked', pos: near(0.3, 0, 0.02), r: 0.02, xp: 0, elite: false }); last = +(grew() - was).toFixed(6); } return last; };
+    const marks = () => { g.bountyBug = g.bountyId = null; g.t.bounty = 0.01; step(2); return !!g.bountyBug; };
+    roachAt(0, -0.6, { still: true });
+    pay(19); const nearly = grew(), marksYet = marks();
+    pay(1); const full = grew(), marksFull = marks(), over = pay(1);
+    const line = bagRows(run).find((r) => r.id === 'choreList').lines[0].text;
+    give('choreList'); step(1);
+    const marksAgain = marks(), second = pay(1);
+    pay(40);
+    return ok(nearly === 4.75 && marksYet && full === 5 && !marksFull && over === 0 && line === '+5 / +5 Attack damage (max)' && marksAgain && second === 0.25 && grew() === 10,
+      { nearly, marksYet, full, marksFull, over, line, marksAgain, second, both: grew() });
+  },
+});
+story('treasures/spare-change-stops-at-its-cap', {
+  about: 'per most=15 (Spare Change): +3 Luck per Treasure opened, up to +45 a copy, and the pause menu shows the capped number with no next step.',
+  setup() { setupFight({ lash: false, bubbles: false }); G().run.chestsOpened = 0; give('spareChange'); },
+  play() {
+    const { run } = G(), at = (n) => { run.chestsOpened = n; return run.S.luck; }, luck0 = at(0);
+    const got = [14, 15, 40].map((n) => at(n) - luck0), lines = bagRows(run).find((r) => r.id === 'spareChange').lines.map((l) => l.text);
+    give('spareChange');
+    const two = at(40) - luck0;
+    return ok(got.join() === '42,45,45' && two === 90 && lines.length === 1 && lines[0].startsWith('Now: +45 Luck') && lines[0].endsWith('(max)'), { got, two, lines });
   },
 });
 story('treasures/ghosts', {
@@ -1496,7 +1526,7 @@ story('treasures/regen-mult', {
   },
 });
 story('treasures/espresso-cup-and-lucky-seven', {
-  about: 'Espresso Cup (stack-buff "crit" with extra-stacks) caps at +45% Fire rate (3 stacks) at 1 copy and +75% (5 stacks) at 2 copies; Lucky Seven raises all 6 stats.',
+  about: 'Espresso Cup (stack-buff "crit" with extra-stacks) caps at +45% Fire rate (3 stacks) at 1 copy and +75% (5 stacks) at 2 copies; Lucky Seven (an Epic, one of a kind) raises all 6 stats.',
   setup() { setupFight({ lash: false, bubbles: false }); },
   play() {
     const { run } = G(), base = run.stats.fireRate, rate = () => run.S.fireRate / base;
@@ -1516,7 +1546,7 @@ story('treasures/espresso-cup-and-lucky-seven', {
       && Math.abs(after.moveSpeed - before.moveSpeed * 1.07) < 1e-6
       && Math.abs(after.dodge - 6) < 1e-6
       && Math.abs(after.range - before.range * 1.07) < 1e-6
-      && Math.abs(after.crit - 0.07) < 1e-6;
+      && Math.abs(after.crit - 0.07) < 1e-6 && r2.stackCap(CONTENT.treasures.find((t) => t.id === 'luckySeven')) === 1;
     return ok(Math.abs(oneCopy - 1.45) < 1e-6 && Math.abs(twoCopies - 1.75) < 1e-6 && sevenOk, { oneCopy, twoCopies, before, after });
   },
 });
@@ -1577,12 +1607,12 @@ story('treasures/bleed-on-hit', {
   },
 });
 story('treasures/far-damage', {
-  about: 'far-damage (Toy Telescope): hits on enemies more than 30 cm away deal +40% damage per copy, up to 3 copies; closer ones take normal damage.',
+  about: 'far-damage (Toy Telescope): hits on enemies more than 20 cm away deal +40% damage per copy, up to 3 copies; closer ones take normal damage.',
   setup() {
     setupFight({ lash: false, bubbles: false });
     give('telescope');
-    spawn('mantis', near(0.22, 0), { still: true });
-    spawn('mantis', near(0.40, 0), { still: true });
+    spawn('mantis', near(0.12, 0), { still: true });
+    spawn('mantis', near(0.30, 0), { still: true });
   },
   play() {
     step(1);
