@@ -148,6 +148,19 @@ story('land-links/the-jelly-leaves-the-shore-after-the-crab', {
   },
 });
 
+// how far (degrees) the camera's turn from one frame to the next ever differs from the turn before it
+const jerk = (way, hz) => {
+  const { GAME, APT } = G(), f = V(0, 0, 0), T = leave(way); let was = null, turn = null, most = 0, n = 0;
+  while (!T.over && n++ < hz * 10) { GAME.step(1 / hz); if (T.over) break; APT.camera.getWorldDirection(f); const yaw = Math.atan2(f.x, f.z), go = was === null ? null : Math.atan2(Math.sin(yaw - was), Math.cos(yaw - was)); if (turn !== null) most = Math.max(most, Math.abs(go - turn)); was = yaw; turn = go; }
+  return r2(most * 180 / Math.PI);
+};
+for (const [key, name] of [['jungle', 'the jungle'], ['mire', 'the bog'], ['shore', 'the shore']]) story(`land-links/the-camera-turns-smoothly-out-of-${key}`, {
+  about: `On the way out of ${name} the camera's turn never changes by more than a quarter of a degree from one frame to the next, on a 60 Hz screen or a 144 Hz one: it follows the bends without jerks.`,
+  [key]: true,
+  setup() { fresh({ elites: false }); },
+  play() { const way = land().stage.leaving, at60 = jerk(way, 60), at144 = jerk(way, 144); return ok(at60 < 0.25 && at144 < 0.25, { at60, at144 }); },
+});
+
 story('land-links/the-jelly-leaves-any-bog-and-any-shore', {
   about: 'Eight other bogs and eight other shores: the way out of each is there, without a jump in it, and never under the ground. The tide never hangs in the air: nowhere more than 13 cm over the salt under it.',
   mire: true,
