@@ -266,7 +266,7 @@ class Coast {
     return {
       id, duration, clock, music, track, treasures, bugs, xpMult,   // as long as the apartment's act 4 night, and paced as it is
       toughness, eliteHp,                  // Health as in the apartment's act 4
-      power: 1, bugPower: STAGE4.power,   // (what a bug's hit is multiplied by: act 4's)
+      power: 1, bugPower: STAGE4.power, bossPower: STAGE4.power,   // (what a bug's and the Boss's hit is multiplied by: act 4's)
       signs: ['High tide', 'Tide turning', 'Tide going out', 'Tide far out', 'Low tide', 'The sea gone out'],   // how far the night has gone, in place of the hour (run.js)
       name: 'The Morrow Sands', subtitle: 'A test world', rooms: ['Coast'], parts: [],
       tick: (run, dt) => { if (run.t < this.ran) this.sleep(); this.ran = run.t; for (const p of this.parts) p.tick?.(run, dt); },   // (a new night: it is all as it was)

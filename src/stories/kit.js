@@ -91,7 +91,7 @@ export function fresh({ waves = false, treasures = false, hurt = false, levels =
   G().APT.jungle?.holdBack?.(!weather);   // (and the coast's hazards: coast.js)
   localStorage.removeItem(TAUGHT_KEY);
   if (run.stage.id === 1) stub(run.stage, 'power', 1);   // stories check exact damage: act 1 takes 80% (stage1.js power), proved by act1/hits-take-80-percent
-  if (run.stage.bugPower) stub(run.stage, 'bugPower', 1);   // (and the new world's bugs hit as their act's do, proved by */bugs-are-act-Ns)
+  for (const k of ['bugPower', 'bossPower']) if (run.stage[k]) stub(run.stage, k, 1);   // (and the new world's bugs and Bosses hit as their act's do, proved by */bugs-are-act-Ns)
   run.firstRun = new FirstRun(firstRun);   // a player's first run, or (by default) any other run
   run.firstRun.skipped = firstRun && !stops;   // (its stop cards stay out of the way of stories about other things)
   G().touch.setTurnHint(firstRun);         // the camera-turn hint (touch.js) as a new player sees it, else gone

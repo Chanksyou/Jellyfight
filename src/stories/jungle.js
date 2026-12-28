@@ -1481,16 +1481,17 @@ for (const world of Object.keys(BUILD)) story(`${world}/treasures-turn-up-within
   },
 });
 
-// ... and its bugs are that act's: the same kinds, Health, nests and hits. What else hurts there (Elites, the Boss, the ground) keeps its own
+// ... and its bugs are that act's: the same kinds, Health, nests and hits. The last two Bosses hit as that act's does too; what else hurts there (Elites, the ground, the first two Bosses) keeps its own
 for (const [world, A] of [['jungle', STAGE1], ['mire', STAGE2], ['shore', STAGE3], ['coast', STAGE4]]) story(`${world}/bugs-are-act-${A.id}s`, {
-  about: `The bugs that come out at night are the apartment's act ${A.id}'s, with the Health they have there, as many Wasp nests, and hits that do what they do there; a Boss's hit does not change with them.`,
+  about: `The bugs that come out at night are the apartment's act ${A.id}'s, with the Health they have there, as many Wasp nests, and hits that do what they do there. The Boss's do too in the last two; an Elite's hit does not change with them.`,
   [world]: true,
   setup() { fresh({ bubbles: false, lash: false, elites: false }); },
   play() {
     restore();   // (fresh() has every hit do 1 x its number: here they do what they do in play)
     const { run } = G(), S = run.stage, night = (T) => stageBugs({ ...T, boss: null }).sort(), kinds = night(S), hits = [], same = ['toughness', 'bugs', 'xpMult'].filter((k) => (S[k] ?? 1) !== (A[k] ?? 1)); stub(run, 'hit', (n) => hits.push(+n.toFixed(3)));
     const e = spawn(kinds[0], V(...S.start).add(V(0, 0.3, 0)));
-    for (const by of [{ source: kinds[0], from: e.id }, { source: 'missile', unit: kinds[0] }, { source: 'boss' }]) bus.emit('damage_taken', { targetId: PLAYER, amount: 10, ...by });
-    return ok(kinds.join() === night(A).join() && !same.length && S.nests?.count === A.nests?.count && S.nests?.from === A.nests?.from && hits.join() === [10 * A.power, 10 * A.power, 10 * (world === 'coast' ? 1 : STAGE1.power)].join(), { kinds, differs: same, hits, bugs: A.power, others: S.power });
+    for (const by of [{ source: kinds[0], from: e.id }, { source: 'missile', unit: kinds[0] }, { source: 'boss' }, { source: S.elites[0].kind }]) bus.emit('damage_taken', { targetId: PLAYER, amount: 10, ...by });
+    const others = world === 'coast' ? 1 : STAGE1.power, boss = A.id > 2 ? A.power : others;
+    return ok(kinds.join() === night(A).join() && !same.length && S.nests?.count === A.nests?.count && S.nests?.from === A.nests?.from && hits.join() === [10 * A.power, 10 * A.power, 10 * boss, 10 * others].join(), { kinds, differs: same, hits, bugs: A.power, boss, others });
   },
 });
