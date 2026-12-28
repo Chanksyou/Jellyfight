@@ -9,7 +9,8 @@ import { Hatchlings } from '../coast-hatchlings.js';
 
 const HIDDEN = 0.9, DEPTH = 0.006;      // how far down its hole a crab is out of sight; and how deep nothing on foot may ever stand (m)
 const walkers = () => coast().parts.find((p) => p.crabs), r3 = (v) => +v.toFixed(3), far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const start = () => { const M = coast(); fresh({ bubbles: false, lash: false, elites: false }); stand(M.stage.start[0], M.stage.start[2]); walkers().sleep(); return walkers(); };
+// (the sea starts its night over too: where the waves are must not hang on which stories were played before)
+const start = () => { const M = coast(); fresh({ bubbles: false, lash: false, elites: false }); M.t = 0; M.swell.uniforms.uLong.value.set(-1e3, 0); M.swell.set(0, -1e3, 0); stand(M.stage.start[0], M.stage.start[2]); walkers().sleep(); return walkers(); };
 // `secs` go by on the beach alone, the jelly standing where it is; `each(t)` every frame
 const pass = (secs, each) => { const M = coast(), w = walkers(), { player, APT } = G(), L = M.swell.uniforms.uLong.value; for (let i = 0; i < secs * 60; i++) { M.t += 1 / 60; if (L.y > 0) L.x += 1 / 60; M.swell.set(M.t, L.x, L.y); w.update(1 / 60, { player, bugs: [], camera: APT.camera }); if (each?.(i / 60)) return i / 60; } return secs; };
 const birdsOf = (w) => w.runners.flocks.flatMap((f) => f.birds), onFoot = (b) => b.mode !== 'fly' && b.mode !== 'land';
