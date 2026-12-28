@@ -19,7 +19,7 @@ Each rule ends with its [source](../../../docs/taste/shared.md#where-each-rule-c
 **Effects**
 1. Real recordings with weight: "more realistic and just "better"" (Dec 22). Synthesized sound is the fallback, not the goal. `[owner]`
 2. Never harsh or piercing, above all when many play at once: "too high pitched and annoying to hear it right now especially when there are so many" (Oct 28). Judge it with a full crowd. `[owner]`
-3. Effects sit under the music. The owner has asked for them to come down three times (Oct 30, Dec 18, Dec 22). Add impact with body and timing, not volume. `[owner; how to add impact: reading]`
+3. Effects sit under the music. The owner has asked for them to come down three times (Oct 30, Dec 18, Dec 22). Asked about lifting danger sounds over the mix, they said "let's keep effects from not being too loud" (Dec 28): keep them all down. Add impact with body and timing, not volume. `[owner; danger sounds and how to add impact: reading]`
 4. A rare moment, such as a Treasure, gets a sound that stands out, and it may grow more urgent. `[owner, Dec 15]`
 5. An Elite's or Boss's sounds come from its own body and material. The jelly is wet, soft and round; enemies are dry and hard. They never share a recording. `[reading; wet and dry: repo]`
 6. Any pop, crackle, warble or skip is a bug. Test the loudest moment with a full crowd. `[owner, Nov 19]`

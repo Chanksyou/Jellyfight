@@ -18,7 +18,7 @@ Each rule ends with its [source](../../../docs/taste/shared.md#where-each-rule-c
 **What the eye finds first**
 1. Enemies, then dangers, then pickups, then the world. "the map looks beautiful, but there's a lot going on in the map that's alive and moving" (Dec 24). Subdue the scenery; don't delete it. `[owner; the order: reading]`
 2. Wildlife is small and calm enough that nobody takes it for an enemy. `[owner, Dec 25]`
-3. A small thing that matters is big and bright enough to spot at play distance. `[owner, Dec 28]`
+3. A small thing that matters is big and bright enough to spot at play distance. XP has a white core, outlined in its act's corruption colour. `[owner, Dec 28]`
 
 **A living place**
 4. Every land is "a cohesive ecosystem that tells a story about how things work harmoniously with each other" (Dec 24). Empty is a failure: "There's no movement. There's nothing in the air." (Dec 26). `[owner]`

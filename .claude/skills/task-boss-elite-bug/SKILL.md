@@ -22,36 +22,38 @@ A change the owner asks for on an existing enemy needs no concept: build it. `[r
 Each rule ends with its [source](../../../docs/taste/shared.md#where-each-rule-comes-from): `owner`, `reading` (ours), `note` or `repo`.
 
 **Threat**
-1. Fights feel dangerous. "those two moves are not enough for it to be like a boss fight" (Dec 24); "a lot more threatening and scary and immersive" (Dec 25). The usual cure is more moves, faster and chained, with shorter rests, not more damage per hit. `[owner; the cure: reading]`
+1. Fights feel dangerous. "those two moves are not enough for it to be like a boss fight" (Dec 24); "a lot more threatening and scary and immersive" (Dec 25). The usual cure is more moves and strings of them, not more damage per hit and not less time to react. `[owner; the cure: reading]`
 2. Each act is fiercer than the last. The last act's must be "very fierce and menacing and hard and intense" (Dec 26). `[owner]`
 3. No safe spots. If the player can stand somewhere and win, give the enemy more reach. Never block the player's damage. `[owner, Dec 17 and 25; never block damage: note]`
 4. Bugs hunt: they go round things, climb, cut the player off and don't wait their turn. `[owner, Nov 25]`
+5. Fights breathe. "we do need to have moments where the fights breathe, and then there's like new moves or attacks [...] that are hard to dodge by themselves, but the breathing part of it will let the players prepare for it" (Dec 28). So a lull comes before a hard move, and the first time a move appears it comes alone. `[owner; so: reading]`
+6. About 1 second to react, from the moment an attack's Warning shows to the moment it hits (Dec 28). In a string the first blow gets the full second; the ones after it keep one steady beat the player can learn. Existing attacks under a second are not an example to copy. `[owner; strings: reading]`
 
 **A new idea each time**
-5. No attack that another enemy already has: "Every bug is unique and offers a different challenge." (Nov 17). The attack comes from what the creature is. Exception: a new land's ordinary bugs keep the attack and numbers of the apartment bug they replace, in a new body. `[owner; the exception: Dec 26]`
-6. A fight changes as it goes, so it doesn't feel "samey during the entire duration" (Dec 11), and never plays the same move twice running. `[owner; no repeat twice running: reading]`
+7. No attack that another enemy already has: "Every bug is unique and offers a different challenge." (Nov 17). The attack comes from what the creature is. Exception: a new land's ordinary bugs keep the attack and numbers of the apartment bug they replace, in a new body. `[owner; the exception: Dec 26]`
+8. A fight changes as it goes, so it doesn't feel "samey during the entire duration" (Dec 11), and rarely plays the same move twice running once the player has seen it. `[owner; repeats: reading]`
 
 **Body and movement**
-7. Every attack has a wind-up, a strike and a recoil, with expression in the body. "a little stiff" is the note the owner gives most often. A creature with legs turns by stepping round, never by rotating on the spot. `[owner, Dec 24 and 25]`
-8. Nothing passes through the ground, scenery or its own body. Feet stay planted while it walks. `[owner, Dec 24 and 26; planted feet: reading]`
-9. Textured skin, a real face, limbs that grow out of the body. Refused: "a long neck with just a sphere", a leg "like a cylinder that pokes into the sphere" (Dec 24). `[owner]`
-10. Bosses look big on a phone. `[owner, Dec 27]`
-11. Corruption is glowing streaks over the creature's own colours, in its land's colour: jungle red, bog violet, salt flats magenta. (The last land's is pearl, an agent's choice the owner hasn't spoken on.) See [before and after](../../../docs/taste/pictures/corruption-before-after.jpg): the right side is approved, "This is much better." (Dec 25). `[owner]`
+9. Every attack has a wind-up, a strike and a recoil, with expression in the body. "a little stiff" is the note the owner gives most often. A creature with legs turns by stepping round, never by rotating on the spot. `[owner, Dec 24 and 25]`
+10. Nothing passes through the ground, scenery or its own body. Feet stay planted while it walks. `[owner, Dec 24 and 26; planted feet: reading]`
+11. Textured skin, a real face, limbs that grow out of the body. Refused: "a long neck with just a sphere", a leg "like a cylinder that pokes into the sphere" (Dec 24). `[owner]`
+12. Bosses look big on a phone. `[owner, Dec 27]`
+13. Corruption is glowing streaks over the creature's own colours, in its land's colour: jungle red, bog violet, salt flats magenta. (The last land's is pearl, an agent's choice the owner hasn't spoken on.) See [before and after](../../../docs/taste/pictures/corruption-before-after.jpg): the right side is approved, "This is much better." (Dec 25). `[owner]`
 
 **Warnings and hazards**
-12. A Warning is one flat shape on the ground: a thin outline and an almost clear inside. It matches where the body really hits. `[owner, Dec 24 and 27]`
-13. Floor rings mark only a danger or the real reach of an area hit. `[owner, Nov 11; the exact rule: note]`
-14. What stays behind and hurts looks like the dangerous substance it is. "it just looks like a green circle" (Dec 26) is the failure. `[owner]`
+14. A Warning is one flat shape on the ground: a thin outline and an almost clear inside. It matches where the body really hits. `[owner, Dec 24 and 27]`
+15. Floor rings mark only a danger or the real reach of an area hit. `[owner, Nov 11; the exact rule: note]`
+16. What stays behind and hurts looks like the dangerous substance it is. "it just looks like a green circle" (Dec 26) is the failure. `[owner]`
 
 **The end**
-15. At 0 Health it stops attacking, falls, and the end is quick and plain. `[owner, Dec 28]`
-16. A beaten new-world Elite heals and lives in its land, never looping one habit on one spot. `[owner, Dec 24]`
-17. The Boss arrives when the act's clock runs out, whatever was killed. `[owner, Dec 24]`
+17. At 0 Health it stops attacking, and beating it pays off: "we definitely need to have payoff and release of tension from the boss fights" (Dec 28). It falls in its own way, the fight's noise lets go, and the reward gets its moment. `[owner; how: reading]`
+18. A beaten new-world Elite heals and lives in its land, never looping one habit on one spot. `[owner, Dec 24]`
+19. The Boss arrives when the act's clock runs out, whatever was killed. `[owner, Dec 24]`
 
 ## Scorecard
 | # | Judged on | Evidence |
 |---|---|---|
-| 1 | Dangerous: a player who stands still is hit within seconds, and there are no long gaps | Attacks a minute against the previous act's; a story like `tanglecrown/presses-the-jelly` |
+| 1 | Dangerous, and it breathes: a player who stands still is hit within seconds, and a lull comes before each hard move | Attacks a minute against the previous act's; a story like `tanglecrown/presses-the-jelly` |
 | 2 | Its attacks are not in the game already | The rows it was compared with in `src/stories/attack-audit.js` (`vocabulary/every-attack-is-audited`) |
 | 3 | Wind-up, strike and recoil can be seen in every attack | A clip of each attack at play distance |
 | 4 | Nothing clips, floats or slides | Clip, and a story like `tanglecrown/never-goes-through-itself` |
@@ -60,10 +62,12 @@ Each rule ends with its [source](../../../docs/taste/shared.md#where-each-rule-c
 | 7 | No safe spot | A story that it reaches a jelly that stays far off or up high |
 | 8 | Found at a glance on a phone, in a crowd | Phone picture from the play camera |
 | 9 | Cheap enough for a phone | `elites/phone-draw-budget` or its own draw story |
-| 10 | It belongs to its land and has its own sound (a Boss: its own music) | One line on the story it tells; the sound list |
+| 10 | About 1 s from Warning to hit | A table: each attack, Warning to hit, and from when it stops following the player to the hit, calm and angry |
+| 11 | Beating it pays off (a Boss) | A clip from the last hit to the reward |
+| 12 | It belongs to its land and has its own sound (a Boss: its own music) | One line on the story it tells; the sound list |
 
 ## Review
-A fresh agent watches the clips and scores the ten rows without reading your scores first. Rows 3, 4 and 5 are where past work failed: compare them frame by frame with the Barrowback.
+A fresh agent watches the clips and scores the twelve rows without reading your scores first. Rows 3, 4 and 5 are where past work failed: compare them frame by frame with the Barrowback.
 Use `.claude/skills/jelly-combat-review/SKILL.md` for the fight itself.
 
 ## Done
