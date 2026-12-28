@@ -175,7 +175,7 @@ export class Stillclaw {
   }
   chances(P) {
     const n = this.salt.standing.length, d = hypot(P.x - this.at.x, P.z - this.at.z), run = this.runway(P), C = {};
-    C.set = (n > 4 ? 0.3 : 1) * (d > 1.4 ? 0.5 : 1) * (this.part > 2 ? 1.8 : 1); C.flick = this.flickable(P) ? (d > 1.05 ? 1.5 : 0.8) : 0; C.sidle = run < 0.55 ? 0 : n > 4 ? 6 : (0.4 + 0.3 * n) * (this.since.sidle > 4 ? 3 : 1); C.growl = n > 2 ? 0.4 + 0.2 * n : 0;
+    C.set = (n > 4 ? 0.3 : 1) * (d > 1.4 ? 0.5 : 1) * (this.part > 1 ? 1.8 : 1); C.flick = this.flickable(P) ? (d > 1.05 ? 1.5 : 0.8) : 0; C.sidle = run < 0.55 ? 0 : n > 4 ? 6 : (0.4 + 0.3 * n) * (this.since.sidle > 4 ? 3 : 1); C.growl = n > 2 ? 0.4 + 0.2 * n : 0;
     if (this.part > 1) { C.gate = (n > 4 ? 0.3 : 1) * (d < 1.25 ? 1.1 : 0.4); C.over = run < 0.35 ? 0 : 1; C.leap = [0, 0.9, 1][this.part - 1] * (this.since.leap > 3 ? 2 : 1); }
     if (this.part > 2) C.offer = this.since.offer === undefined ? 4 : this.since.offer > 3 ? 1 : 0;
     const [a, b] = this.lately; if (a) C[a] = 0; if (b) C[b] *= 0.5; if (AFTER[a]) C[AFTER[a]] = 0; return C;

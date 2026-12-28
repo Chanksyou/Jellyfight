@@ -289,7 +289,7 @@ boss "stillclaw" name="The Stillclaw" icon="🦀" hp=11700 contact=0 test=#true 
     // Set Down: it comes after the jelly at `comes` m/s, and a claw comes down (`falls` s) along a lane `width` m wide, `reach` m long, and is stuck there `stay` s; a wall stands on it from `from` m out. In the second part, and `twice` of the time in the first, the small claw follows
     // `next` s after (stuck `stay2`); in the third both at once `wideNext` s after that, `wide` m, following till `wideLock` s before (stuck `stay3`), and
     // a wave runs out from where they land, `after` s later, as Drop In's does
-    set     windup=0.94 lock=0.54 comes=0.5 falls=0.15 width=0.26 reach=1.3 from=0.66 height=0.3 stay=0.4 twice=0.5 next=0.82 stay2=0.85 wide=0.5 wideLock=0.8 wideNext=1.05 stay3=1.25 after=0.35 dmg=8 knock=1.2
+    set     windup=0.94 lock=0.54 comes=0.5 falls=0.15 width=0.26 reach=1.3 from=0.66 height=0.3 stay=0.4 twice=0.5 next=0.83 stay2=0.85 wide=0.5 wideLock=0.8 wideNext=1.05 stay3=1.25 after=0.35 dmg=8 knock=1.2
     // Flick: the small claw shoots a standing piece at least `least` m from the jelly down a lane, `speed` m/s; `rest` s after it stops
     flick   windup=0.9 lock=0.4 falls=0.12 width=0.16 height=0.24 least=0.3 speed=3.6 dmg=6 knock=1.0 rest=0.2
     // Sidle: it rocks `back` m back and runs across the pan at `speed` m/s along a lane `width` m wide. It may turn and come back: `more` of the time in the first part, twice as often in the second, and in the third once for sure and as often once more, wound up `again` s each time.
@@ -319,7 +319,7 @@ boss "stillclaw" name="The Stillclaw" icon="🦀" hp=11700 contact=0 test=#true 
     swarm   first=0.75 second=0.45 third=0.2 roach=5 mantis=3 tough=98
     // The jellies it wears: three of the six below, dealt anew each fight, lit from the second part on. Each has `hp` of its Health; one of them starts its attack `every` s
     // (the first after `first`; `faster` of that in the third part; `fewer` times as long for each one broken)
-    worn    hp=0.07 every=1.6 first=0.6 faster=0.95 fewer=1.2
+    worn    hp=0.07 every=1.7 first=0.6 faster=0.95 fewer=1.2
     // Wind: a gust `time` s long over a fan `half` rad to each side, that shoves at `speed` m/s; none of it gets past standing salt
     wind    windup=1.9 half=0.62 time=1.5 speed=0.75 dmg=3 knock=0.3
     // Lightning: from piece to piece of the salt, `most` of them, along lanes `width` m wide, for `on` s; with fewer than two standing, from the crab (or the one) through the jelly

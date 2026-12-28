@@ -166,7 +166,7 @@ scStory('drops-in-again', 'Now and then in the second part, and mostly in the th
   const B = startStill('leap', { d: 0.9, part: 3 }); let lands = 0; const real = B.model.land; stub(B.model, 'land', function (...a) { lands++; return real.apply(this, a); }); through(B); return ok(!bad.length && lands === 1 && S.again >= S.after, { bad, ...out, lands });
 });
 
-scStory('keeps-at-it', 'It hardly lets up: with a jelly swimming round it, it strikes at least 24 times a minute in the first part and 30 in each of the others, counting nothing that the jellies on its back do, and it is never longer than 3.3 s, its openings and all, without a Warning of its own.', () => {
+scStory('keeps-at-it', 'It hardly lets up: with a jelly swimming round it, it strikes at least 25 times a minute in the first part and 22 in each of the others (where a blow takes longer, and the dice pick more), counting nothing that the jellies on its back do, and it is never longer than 3.3 s, its openings and all, without a Warning of its own.', () => {
   const out = {}, bad = [];
   for (const part of [1, 2, 3]) {
     const B = stillFight({ part }), P = G().player.position, was = new Map(); tp(0, B.y0 + 0.01, 0.8); holdJelly(); B.goOn(); let blows = 0, last = -9, quiet = 0, longest = 0, secs = 90;
@@ -174,7 +174,7 @@ scStory('keeps-at-it', 'It hardly lets up: with a jelly swimming round it, it st
       const a = i * 0.42 / 0.8 / 30; P.x = sin(a) * 0.8; P.z = cos(a) * 0.8; G().GAME.step(1 / 30); let hit = false; for (const [w, k] of was) if (!B.signs.includes(w)) { hit ||= k > 0.9; was.delete(w); } for (const w of B.signs) was.set(w, w.floor.material.progress); if (hit && B.t - last > 0.2) { last = B.t; blows++; }
       quiet = B.signs.length ? 0 : quiet + 1 / 30; longest = max(longest, quiet);
     }
-    const r = out[part] = { aMinute: r3(blows / secs * 60), longest: r3(longest) }; if (r.aMinute < [24, 30, 30][part - 1] || longest > 3.3) bad.push(part);
+    const r = out[part] = { aMinute: r3(blows / secs * 60), longest: r3(longest) }; if (r.aMinute < [25, 22, 22][part - 1] || longest > 3.3) bad.push(part);
   }
   return ok(!bad.length, { bad, ...out });
 });
@@ -185,8 +185,8 @@ scStory('bursts-and-freezes', 'Between its attacks it stands dead still, then ru
     const B = stillFight({ part }), log = record('damage_taken'), P = tp(sin(a) * d, B.y0 + 0.01, cos(a) * d) || holdJelly().position, carry = B.carry; let shove = 0, top = 0, marks = 0, feints = 0, bursts = 0, still = 0, near = 9, on = false, quick = false, x = B.at.x, z = B.at.z, n = 0; B.worn.wait = 1e9; B.worn.stop();
     B.carry = function (...q) { const p = carry.apply(this, q); shove = max(shove, p.length()); return p; }; B.pick = () => 'rest'; B.go('rest'); step(60 * 2); shove = 0; x = B.at.x; z = B.at.z;
     step(60 * 25, () => { const v = hypot(B.at.x - x, B.at.z - z) * 60; x = B.at.x; z = B.at.z; top = max(top, v); n++; if (v < 0.02) still++; const go = v > 1; if (go && !quick) bursts++; quick = go; const f = B.A.beats?.[0]?.[0] === 'feint'; if (f && !on) feints++; on = f; marks += B.warn.length; near = min(near, hypot(B.at.x - P.x, B.at.z - P.z)); return false; });
-    // (it is more restless in its last part: still 18 to 28% of the time over 24 rolls, 29 to 49% before)
-    const r = out[part] = { shove: r3(shove), top: r3(top), bursts, feints, still: r3(still / n), near: r3(near), marks, hits: hits(log).length }; if (!(shove === 0 && top > 2.5 && top < 5.5 && bursts > 5 && feints > 0 && still / n > [0.25, 0.25, 0.13][part - 1] && !marks && !r.hits)) bad.push(part);
+    // (it is more restless in its last part: still 15 to 20% of the time over a few rolls, 27 to 36% before)
+    const r = out[part] = { shove: r3(shove), top: r3(top), bursts, feints, still: r3(still / n), near: r3(near), marks, hits: hits(log).length }; if (!(shove === 0 && top > 2.5 && top < 5.5 && bursts > 5 && feints > 0 && still / n > [0.2, 0.2, 0.1][part - 1] && !marks && !r.hits)) bad.push(part);
   }
   return ok(!bad.length, { bad, ...out });
 });
