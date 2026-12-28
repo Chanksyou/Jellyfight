@@ -2402,8 +2402,8 @@ export class Run {
   }
 
   // needs-stat: a treasure offered only once that stat is above 0 (shield treasures need a Shield bar)
-  hasStat(t) { return (!t.needsStat || this.S[t.needsStat] > 0) && (!t.needsCrit || !!(this.mods.hits.bubbles.crit || this.mods.hits.tentacles.crit || this.mods.hits.splash.crit))
-    && (!t.needsCooldown || cooldownWaits(compileMods(this.owned)).some((s) => s > 1)); }   // needs-crit: some attack of yours can Crit; needs-cooldown: a Treasure of yours has a wait to shorten (1 s or less is an inner limit no card names)
+  hasStat(t) { return (!t.needsStat || this.S[t.needsStat] > 0)
+    && (!t.needsCooldown || cooldownWaits(compileMods(this.owned)).some((s) => s > 1)); }   // needs-cooldown: a Treasure of yours has a wait to shorten (1 s or less is an inner limit no card names)
   // not-for: a treasure that does nothing for the jelly type's attack isn't offered (Range for tentacles).
   // and no retired=#true Treasure (the old tentacle ones, now Tentacle Attack upgrades)
   forAttack(t) { return !(t.notFor?.includes(this.attack.kind) || t.retired); }

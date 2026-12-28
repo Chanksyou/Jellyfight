@@ -157,9 +157,9 @@ story('treasure-feel-more/milestone-burst-and-chime',{
   setup(){setupFight({bubbles:false,lash:false});give('bandage');},
   play(){const {run,player,fx}=G(),kill=()=>bus.emit('enemy_killed',{type:'roach',pos:near(0.05,0,0.02),floor:G().player.position.y,r:0.02,xp:1});
     const glows=spy(fx.glow,'emit'),pulses=spy(player.avatar,'pulse'),chimes=spy(sfxOf0,'xp');
-    const max0=run.S.health;for(let i=0;i<29;i++)kill();const before=pulses.filter(a=>a[0]===0.22).length;
+    const max0=run.S.health;for(let i=0;i<17;i++)kill();const before=pulses.filter(a=>a[0]===0.22).length;
     kill();const milestone=pulses.filter(a=>a[0]===0.22).length,burst=glows.filter(a=>a[4]===0.3&&a[5]===0.9).length,chime=chimes.some(a=>a[0]===3&&a[1]===false);
-    stub(fx,'low',()=>true);glows.length=0;for(let i=0;i<30;i++)kill();const lowBurst=glows.filter(a=>a[4]===0.3).length;
+    stub(fx,'low',()=>true);glows.length=0;for(let i=0;i<18;i++)kill();const lowBurst=glows.filter(a=>a[4]===0.3).length;
     return ok(before===0&&milestone===1&&burst===1&&chime&&lowBurst===0&&run.S.health>=max0+2,{before,milestone,burst,chime,lowBurst,health:run.S.health});},
 });
 story('treasure-feel-more/metronome-recoil-and-sewing-sparks',{
