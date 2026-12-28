@@ -71,7 +71,7 @@ The text states what the code does: never change a number to fit a sentence, and
 11. **Cut filler.** No flavour lead-ins ("Glass cannon:", "Slippery:"), no "this run" (everything lasts the run), no "from everything", "nonstop", "continuously", and no inner limits that rarely matter ("up to 5 times a second").
     The look and the sound carry the flavour.
 12. **Levels repeat the same sentence.** Level 2 and 3 reuse level 1's wording and change only numbers, so the card's "Next level" reads like a diff.
-13. **A jelly type's card** is one sentence on what its attack does, in the words above, then what it starts with: `Starts with the Jelly Mould Treasure.`
+13. **A jelly type's card** is one or two sentences on what its attack does, in the words above, then what it starts with: `Starts with the Jelly Mould Treasure.`
 
 ## Examples
 
