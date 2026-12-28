@@ -197,8 +197,8 @@ export class LoomwalkerModel {
       const m = this.lines = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true })); m.name = 'loomwalker threads'; m.frustumCulled = false; m.userData.noCollide = m.userData.noCameraFade = true; m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; this.holder.add(m); }
     // where they swing to: two sheets for each, BL points up, side by side over the ground it sweeps
     { const g = new THREE.BufferGeometry(), n = THREADS * 2 * NTP * BL, ix = []; for (let p = 0; p < THREADS * 2; p++) for (let i = 0; i < NTP - 1; i++) for (let j = 0; j < BL - 1; j++) { const k = (p * NTP + i) * BL + j; ix.push(k, k + 1, k + BL, k + 1, k + BL + 1, k + BL); }
-      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage)); g.setIndex(ix); g.setDrawRange(0, 0);
-      const m = this.blurs = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false })); m.name = 'loomwalker blurs'; m.frustumCulled = false; m.renderOrder = 5; m.userData.noCollide = m.userData.noCameraFade = true; m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; this.holder.add(m); }
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage)); g.setIndex(ix);
+      const m = this.blurs = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.AdditiveBlending, toneMapped: false })); m.name = 'loomwalker blurs'; m.frustumCulled = false; m.renderOrder = 5; m.userData.noCollide = m.userData.noCameraFade = true; m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; m.visible = false; this.holder.add(m); }
     this.layThreads();
     this.chest = V(); this.headAt = V(); this.mouth = V(); this.rear = V(); this.tips = LEGS.map(V);   // where those are in the world (its fight aims with them)
     this.reset();
@@ -449,6 +449,6 @@ export class LoomwalkerModel {
     });
     // (a thread that isn't swinging is black: nothing of it shows)
     if (n) { this.threads.forEach((T, p) => { if (T.blur <= 0.001) col.fill(0, p * 2 * NTP * BL * 3, (p + 1) * 2 * NTP * BL * 3); }); g.attributes.position.needsUpdate = g.attributes.color.needsUpdate = true; }
-    g.setDrawRange(0, n ? Infinity : 0);
+    this.blurs.visible = n > 0;
   }
 }

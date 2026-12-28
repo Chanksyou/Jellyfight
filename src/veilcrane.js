@@ -275,7 +275,7 @@ export class Veilcrane {
   }
   stamp(x, z, foot, S, caught) {
     const at = this.spot(x, z), O = this.owner;
-    sfx.craneStep(1); juice.feel('impact'); this.quake(x, z, 1); this.foul(x, z, S.radius * 1.3); this.dust(x, z, 7);
+    sfx.craneStep(1); juice.feel('impact'); this.quake(x, z, 1); this.foul(x, z, S.radius * 1.3); this.dust(x, z, 3);   // (each crumb is a draw, and these come every beat)
     O.fx.impact(at.clone().setY(at.y + 0.01), this.color, 0.018, 5);
     if (!caught && floorShapeHits('circle', at, S.radius, S.height, this.P, this.jelly)) { caught = true; this.struck(S.dmg, at, S.knock); }
     // its print stays, sour, and dries out as it dies
@@ -286,7 +286,7 @@ export class Veilcrane {
   ring(m, S) { const [x, z] = m.feet[0]; for (let i = 0; i < 4; i++) this.rings.send(this.home.x + x, this.home.z + z, i * PI / 2, PI / 4, 0.03, S.ring, m.run, S.ringHeight); }
   ringing(dt, S) {
     this.rung = max(0, (this.rung || 0) - dt);
-    this.rings.update(dt, this.P, this.jelly, (w) => { if (this.rung > 0) return; this.rung = 0.3; this.struck(S.dmg, _s.set(w.x, this.P.y, w.z), S.knock); }, (w, x, z) => { if (Math.random() < 0.5) this.dust(x - this.home.x, z - this.home.z, 1, 0.003, 0.25); });
+    this.rings.update(dt, this.P, this.jelly, (w) => { if (this.rung > 0) return; this.rung = 0.3; this.struck(S.dmg, _s.set(w.x, this.P.y, w.z), S.knock); }, (w, x, z) => { if (Math.random() < 0.15) this.dust(x - this.home.x, z - this.home.z, 1, 0.003, 0.25); });
   }
   // the footprints: stand in one and it stings
   sour(dt, S, body) {

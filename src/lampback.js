@@ -304,7 +304,6 @@ export class Lampback {
         h.x = x; h.z = z; const bud = this.model.plants.find((p) => !p.on), r = S.radius;
         if (bud) Object.assign(bud, { on: true, sick: true, x: this.home.x + x, z: this.home.z + z, yaw: h.a + this.made, k: 0 });
         M.push({ at, from: t, x, z, bud, w: this.warn('disc', x, z, this.owner.flat, this.tele('circle'), _s.set(r, r, r), _c.set(r, S.height, r)) });
-        this.dust(x, z, 2, 0.003, 0.25);
       }
       if (this.made % 2 === 0) { const i = this.drum++ % 2; this.wants(i, _a); this.step(i, _a.x, _a.z, 0.13, 0.03); sfx.lampStep(0.9); this.quake(_a.x, _a.z, 0.5); sfx.lampLob(); }
       this.made++;
@@ -313,8 +312,8 @@ export class Lampback {
       const k = clamp((t - m.from) / (m.at - m.from), 0, 1); this.fill(m.w, k); if (m.bud) m.bud.k = 0.25 + 1.5 * k * k + 0.08 * sin(t * 30) * k;
       if (t < m.at - 1e-7) continue;
       m.done = true; this.drop(m.w); if (m.bud) m.bud.on = m.bud.sick = false;
-      const at = this.spot(m.x, m.z), O = this.owner; sfx.lampBud(); juice.feel('impact'); this.quake(m.x, m.z, 0.8); this.foul(m.x, m.z, S.radius * 1.2); this.dust(m.x, m.z, 4);
-      O.fx.impact(_c.copy(at).setY(at.y + 0.03), this.color, 0.028, 10); O.fx.splat(at, LOOK.color('lampback-sour', '#5a2a12'), S.radius * 0.6, 'splash');
+      const at = this.spot(m.x, m.z), O = this.owner; sfx.lampBud(); juice.feel('impact'); this.quake(m.x, m.z, 0.8); this.foul(m.x, m.z, S.radius * 1.2); this.dust(m.x, m.z, 2);   // (each crumb is a draw, and a bud goes every half beat)
+      O.fx.impact(_c.copy(at).setY(at.y + 0.03), this.color, 0.028, 10);
       for (let i = 0; i < 5; i++) { const a = i * 2.4 + m.x * 40; this.streak(this.spot(m.x + sin(a) * 0.04, m.z + cos(a) * 0.04, _c, 0.02), sin(a) * 0.12, cos(a) * 0.12, 0.016, 0.75); }
       if (this.sting <= 0 && floorShapeHits('circle', at, S.radius, S.height, this.P, this.jelly)) { this.sting = S.gap * Q; this.struck(S.dmg, at, S.knock); }
     }

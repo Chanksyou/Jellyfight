@@ -457,7 +457,7 @@ export class Loomwalker {
     const on = this.under();
     for (const q of U.w) {
       this.unwarn(q.w); if (q.i < 0) continue; const T = M.threads[q.i]; T.hot = 1; T.blur = 1; T.high = S.height; T.ring = 0.05; T.ringT = 0;
-      for (let i = 1; i < 6; i++) { const u = i / 6, x = mix(T.ax, T.bx, u), z = mix(T.az, T.bz, u); this.streak(this.spot(x, z, _c, 0.03), 0, 1.6, 0, 0.016); if (i % 2) this.dust(x, z, 2, 0.003, 0.5); }
+      for (let i = 1; i < 6; i++) { const u = i / 6, x = mix(T.ax, T.bx, u), z = mix(T.az, T.bz, u); this.streak(this.spot(x, z, _c, 0.03), 0, 1.6, 0, 0.016); if (i % 2) this.dust(x, z, 1, 0.003, 0.5); }
       if (q.i === on && this.P.y < this.spot(this.px, this.pz, _a).y + S.height) { const c = this.across(on, this.px, this.pz); this.struck(S.dmg, this.spot(mix(T.ax, T.bx, c.s), mix(T.az, T.bz, c.s)), S.knock); }
     }
     this.round++; return false;
