@@ -4,13 +4,16 @@
 //
 // The jelly is moved, never the Elite, and always by the jelly's own way of moving, so a wall or the edge of the map holds it:
 //   - what it swam or was thrown into an Elite this frame is taken back, all of it: it slides along the skin
-//   - what an Elite moved onto the jelly is only eased out, at EASE: a slow one shoulders it aside, a charge goes through as it always did
+//   - what an Elite moved onto the jelly is only eased out, at EASE: a slow one shoulders it aside, a charge goes through as it always did.
+//     One that turns stays on it longer than a charge does, faster than EASE: so the longer it is in, the faster it comes out (HURRY, up to MOST_EASE)
 //   - on top of one it can't stay: it is held up, and slides off to one side
 //   - shut in between an Elite and a wall for STUCK seconds, it is let through until it's clear
 // Which one the jelly is touching this frame, and where, is `touched` and `where`: a corrupted one hurts (`bump` in elites.js).
 import { Vector3 } from 'three';
 
 const EASE = 0.6;       // m/s
+const HURRY = 0.1;      // s: how long shut in until it would be eased out twice as fast
+const MOST_EASE = 0.9;  // m/s: and never faster than this: slower than the slowest roll (the Lampback's, 0.95), or that carries it along
 const STUCK = 0.4;      // s
 const DEEP = 0.015;     // m: further in than this counts as shut in
 const SLIDE = 0.25;     // s: how long it goes on sliding off once it has touched the top of one
@@ -64,20 +67,23 @@ export class Solid {
     if (into) { this.where.set(P.x - out.x * r, P.y + tall * 0.5 - out.y * r, P.z - out.z * r); }
     if (!into) { this.stuck = 0; this.through = false; }
     if (into && !this.through || slide.t) {
-      let x = P.x, y = P.y, z = P.z;
+      let x = P.x, y = P.y, z = P.z, fx = 0, fz = 0;      // f: the way out of the last piece
       for (let pass = 0; pass < 6 && out.d > 1e-5; pass++) {
         const side = hypot(out.x, out.z);
         if (out.y > STEEP) {                                           // on top of it
           if (!slide.t) this.aside(player, side);
           slide.t = SLIDE; y += out.d / out.y;
         } else if (out.y < -STEEP && !player.grounded) { y -= out.d / -out.y; if (player.velocity.y > 0) player.velocity.y = 0; }      // its head against the belly
-        else if (side > 1e-3) { const k = out.d / max(0.5, side) / side; x += out.x * k; z += out.z * k; }
+        else if (side > 1e-3) {
+          const d = out.d / max(0.5, side), nx = out.x / side, nz = out.z / side, back = min(0, nx * fx + nz * fz), k = d / max(0.1, 1 - back * back);      // (back into the last piece, in the crook of a leg: out along that one instead, or it goes to and fro between the two)
+          x += (nx - fx * back) * k; z += (nz - fz * back) * k; fx = nx; fz = nz;
+        }
         else { this.aside(player, side); x += slide.x * out.d; z += slide.z * out.d; }
         this.deepest(x, y, z, r, tall, step);
       }
       if (slide.t) { const back = max(0, -(mx * slide.x + mz * slide.z)) + EASE * dt; x += slide.x * back; z += slide.z * back; }
-      let wx = x - P.x, wz = z - P.z; const l = hypot(wx, wz);
-      if (l > 1e-6) { const k = min(1, (max(0, -(mx * wx + mz * wz) / l) + EASE * dt) / l); player.moveHorizontal(wx * k, wz * k); }
+      let wx = x - P.x, wz = z - P.z; const l = hypot(wx, wz), ease = min(MOST_EASE, EASE * (1 + this.stuck / HURRY)) * dt;
+      if (l > 1e-6) { const k = min(1, (max(0, -(mx * wx + mz * wz) / l) + ease) / l); player.moveHorizontal(wx * k, wz * k); }
       const up = y - P.y; if (up > 0) { P.y += min(up, max(0, -my) + EASE * dt); if (player.velocity.y < 0) player.velocity.y = 0; } else if (up < 0) P.y += max(up, -max(0, my));
       this.stuck = this.deepest(P.x, P.y, P.z, r, tall, step) && out.d > DEEP ? this.stuck + dt : 0; this.through = this.stuck > STUCK;
       player.syncMesh();

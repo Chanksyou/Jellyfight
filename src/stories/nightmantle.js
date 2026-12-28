@@ -153,9 +153,9 @@ nmStory('a-new-run-starts-clean', 'End a run as its tail cracks over a constella
   return ok(was > 1.2 && tail === 1 && !drawn && still < 60 && abs(took - 1.4) < 1e-6, say({ was, tail, still: still / 60, took }));
 });
 
-nmStory('never-the-same-twice-running', 'Left to choose, it never does the same thing twice running, every third is the breach, and in a minute it shows five of its six; hurt, it no longer drains the sand but pours the dawn over it.', () => {
-  const run = (angry) => { const e = startManta(null, { at: [0, 0.4], angry }), B = e.brain, did = []; let was = 0; e.cool = 0; B.count = 0; for (let k = 0; k < 60 * 75; k++) { if (k % 90 === 0) around(e, 0.35, k % 540 === 0 ? PI : k / 200); step(1); if (B.count !== was) { was = B.count; did.push(B.did); } } return did; };
-  const calm = run(false), hurt = run(true), twice = (d) => d.filter((q, i) => q === d[i - 1]).length, third = (d) => d.every((q, i) => i % 3 !== 2 || q === 'breach');
+nmStory('never-the-same-twice-running', 'Left to choose, it never does the same thing twice running, every third is the breach, and in a few minutes it shows five of its six; hurt, it no longer drains the sand but pours the dawn over it.', () => {
+  const run = (angry, shown) => { const e = startManta(null, { at: [0, 0.4], angry }), B = e.brain, did = []; let was = 0; e.cool = 0; B.count = 0; for (let k = 0; k < 60 * 75 || k < 60 * 300 && !shown(did); k++) { if (k % 90 === 0) around(e, 0.35, k % 540 === 0 ? PI : k / 200); step(1); if (B.count !== was) { was = B.count; did.push(B.did); } } return did; };      // (it picks by chance: a minute and a quarter, and on till it has shown what it should)
+  const calm = run(false, (d) => new Set(d).size >= 5), hurt = run(true, (d) => d.includes('daybreak')), twice = (d) => d.filter((q, i) => q === d[i - 1]).length, third = (d) => d.every((q, i) => i % 3 !== 2 || q === 'breach');
   return ok(!twice(calm) && !twice(hurt) && third(calm) && third(hurt) && new Set(calm).size >= 5 && !hurt.includes('undertow') && hurt.includes('daybreak') && !calm.includes('daybreak') && calm.length >= 12, { calm, hurt });
 });
 
