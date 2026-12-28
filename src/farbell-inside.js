@@ -20,7 +20,7 @@ import { ARENA } from './farbell-tide.js';
 import { LOOK } from './look.js';
 import { juice } from './juice.js';
 
-const { sin, cos, hypot, max, min, exp, atan2, abs, PI } = Math, TAU = PI * 2, clamp = (x) => max(0, min(1, x)), smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a + (b - a) * k, turn = (a) => atan2(sin(a), cos(a)), f = (x) => x.toFixed(4);
+const { sin, cos, hypot, max, min, exp, atan2, abs, sqrt, PI } = Math, TAU = PI * 2, clamp = (x) => max(0, min(1, x)), smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a + (b - a) * k, turn = (a) => atan2(sin(a), cos(a)), f = (x) => x.toFixed(4);
 const V = () => new THREE.Vector3(), _a = V(), _b = V();
 // What it does in a round of eight beats, once so many of its hits are gone (`after`): what, and the beat it lands on. A new thing is by itself the first time
 const ROUNDS = [
@@ -74,7 +74,7 @@ export const INSIDE = {
   rounds(P, S) {
     const A = this.A, t = this.st, n = this.def.skills.bars.hits; if (this.was === 0) { const { Q, first } = this.onBeat(); Object.assign(A, { Q, from: t + first(1.6), todo: [], fan: 0, side: 1 }); } const Q = A.Q;
     if (t >= A.from - 3 * Q) {
-      const lost = n - Math.round(this.bar * n), k = max(ROUNDS.findLastIndex((r) => lost >= r.after && !r.once), ROUNDS.findIndex((r, i) => r.once && lost >= r.after && !A['did' + i] && lost < 7)), R = ROUNDS[k]; for (const [what, beat] of R.of) A.todo.push({ what, land: A.from + beat * Q, at: A.from + beat * Q - TELL[what] * Q }); A.from += 8 * Q; if (R.once && !A['did' + k]) A['did' + k] = true;
+      const lost = n - Math.round(this.bar * n), R = (!A.shown && ROUNDS.find((r) => r.once && lost >= r.after)) || ROUNDS.findLast((r) => lost >= r.after && !r.once); for (const [what, beat] of R.of) A.todo.push({ what, land: A.from + beat * Q, at: A.from + beat * Q - TELL[what] * Q }); A.from += 8 * Q; A.shown ||= R.once;
     }
     for (const q of A.todo) if (t >= q.at) { q.on = true; this['in_' + q.what](P, q.land - t, S); } if (A.todo.some((q) => q.on)) A.todo = A.todo.filter((q) => !q.on);
     for (const q of A.rings || []) { const k = 1 - (q.land - t) / q.T; q.w.set(k); if (k < 1) continue; q.w = this.unsign(q.w); const R = this.skill('pulse'); this.wave(0, 0, R.radius * 0.6, ARENA + 0.2, R, 'pulse'); this.say('toll', this.core); this.shake('pulse', 0.22); this.coast.ripples?.push(0, 0, 0.09, 1.4); } if (A.rings) A.rings = A.rings.filter((q) => q.w);
@@ -89,9 +89,9 @@ export const INSIDE = {
     const S = this.skill('pounds'), I = this.inner, far = min(ARENA, I.near - I.deep), n = S.count, yaw = this.A.fan; this.spokes(n, yaw, { ...S, windup: T, reach: far }, 'pounds', () => { this.shake('pounds', 0.4); juice.feel('impact-big'); });
     for (let i = 0; i < n; i++) { const a = yaw + i / n * TAU; this.strike('pound', sin(a) * S.from, cos(a) * S.from, { T, S, yaw: a, reach: far - S.from - 0.05, long: far - S.from }); }
   },
-  // one of them: up, back, held; and down along the middle of its mark (which is `spokes`', and does the hitting)
+  // one of them (its arm is taken only a little into it: those of the blow before may still be down): up, back, held; and down along the middle of its mark (which is `spokes`', and does the hitting)
   pound(q) {
-    const { arm: a, T } = q, t = q.t, up = T * 0.4; if (!a) { q.over = t > T; return; } if (t < up) { a.swell = a.heat = smooth(0, up, t); return; } a.heat = t < T ? smooth(up, T, t) : max(0, 1 - 3 * (t - T)); if (this.passes(q, up)) this.through(a, 0.6);
+    const { T } = q, t = q.t, up = T * 0.4, a = q.arm ||= t > T * 0.3 ? this.arm(q.x, q.z, q.long) : null; if (!a) return; if (t < up) { a.swell = a.heat = smooth(0, up, t); return; } a.heat = t < T ? smooth(up, T, t) : max(0, 1 - 3 * (t - T)); if (this.passes(q, up)) this.through(a, 0.6);
     if (t < T - 0.15) { a.quick = 22; a.stir = 0.12; a.pose(q.yaw, PI / 2 - 0.15, PI / 2 + 0.5, PI / 2 - 0.5, 0.3); return; } a.quick = 44; a.stir = 0.01; a.hook = 0.3; a.pose(q.yaw, 0.32, -0.12, -0.14);
     if (this.passes(q, T)) { const x = q.x + sin(q.yaw) * q.reach * 0.7, z = q.z + cos(q.yaw) * q.reach * 0.7; this.say('slam', { x, z }, 0.8); this.arms.pool(x, z, 0.08, null, 1); this.coast.ripples?.push(x, z, 0.08, 1.2); this.arms.splash(_b.set(x, this.y0 + 0.02, z), juice.calm ? 3 : 9, 0.006, 0.7); } if (t > T + 0.3) { this.letGo(a); q.over = true; }
   },
@@ -135,7 +135,7 @@ export class Inner {
   // k: how much of it there is; dim: how far its light has gone, and it with it (what it was, once the jelly is out: it goes as it was)
   go(fight, k, dim) {
     if (fight.inside_ || k >= 1) this.dim = dim; const S = fight.skill('inside'), U = this.uniforms, d = this.dim; this.near = mix(WIDE, S.shut, d) - 0.07 * this.pulse * (0.3 + d); this.high = mix(HIGH, LOW, d); this.deep = mix(0.12, 0.2, d);
-    this.mesh.visible = k > 0.001; this.reach.visible = k > 0.001 && (!fight.inside_ || this.hands.some(on)); this.line.visible = k > 0.001 && (!fight.inside_ || !!fight.open_); this.line.position.set(0, fight.y0 + 0.01, 0); this.line.scale.setScalar(S.touch); this.line.material.opacity = fight.inside_ ? (fight.A.near ? 0.9 : 0.45) + 0.1 * this.pulse : 0; U.uMid.value.set(0, fight.y0, 0); U.uCore.value.copy(fight.core); U.uHow.value.set(k, d, this.pulse, 0); U.uRoom.value.set(this.near, this.high, this.deep); if (k <= 0) { this.dim = this.pulse = 0; this.still(); }
+    this.mesh.visible = k > 0.001; this.reach.visible = k > 0.001 && (!fight.inside_ || this.hands.some(on)); this.line.visible = k > 0.001 && (!fight.inside_ || !!fight.open_); this.line.position.set(0, fight.y0 + 0.01, 0); this.line.scale.setScalar(sqrt(S.touch ** 2 - S.high ** 2)); this.line.material.opacity = fight.inside_ ? (fight.A.near ? 0.9 : 0.45) + 0.1 * this.pulse : 0; U.uMid.value.set(0, fight.y0, 0); U.uCore.value.copy(fight.core); U.uHow.value.set(k, d, this.pulse, 0); U.uRoom.value.set(this.near, this.high, this.deep); if (k <= 0) { this.dim = this.pulse = 0; this.still(); }
   }
   // where a hand comes out of the wall
   root(fight, h, out) { const y = max(0.14, min(this.high * 0.72, h.up)), r = this.near * (1 - (y / this.high) ** 2.6) ** 0.4; return out.set(sin(h.a) * r, fight.y0 + y, cos(h.a) * r); }

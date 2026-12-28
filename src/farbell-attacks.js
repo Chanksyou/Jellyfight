@@ -28,7 +28,7 @@ export const ATTACKS = {
   // an arm for (x, z): one that is not out, or whichever can best be spared
   arm(x, z, long) { return this.arms.take(x, z, long) || (this.arms.all.reduce((b, a) => { const w = (q) => (q.going ? q.out : q.idle ? 1 + q.out : 9); return w(a) < w(b) ? a : b; }).hide(), this.arms.take(x, z, long)); },
   // one blow of a great arm at (x, z): `T` s of Warning, then it lands. more: S (its numbers: dmg, knock…), what, yaw, long, and what its kind asks for
-  strike(kind, x, z, more) { const q = { kind, x, z, t: 0, was: 0, yaw: 0, w: null, arm: null, hits: false, ...more }; if (kind !== 'hand') q.arm = this.arm(x, z, q.long); this.strikes.push(q); return q; },
+  strike(kind, x, z, more) { const q = { kind, x, z, t: 0, was: 0, yaw: 0, w: null, arm: null, hits: false, ...more }; if (kind !== 'hand' && kind !== 'pound') q.arm = this.arm(x, z, q.long); this.strikes.push(q); return q; },
   busy() { const by = this.chain > 0 ? 0.35 : 0; return this.strikes.some((q) => q.t < q.T + (q.swing || 0) - by); },      // (one more of a string begins as the last blow of this one is about to land)
   // `n` wedges round the middle with as much room between two of them, the first at `yaw`: `S.windup` s to see them, then all of them at once, and `lands(q)`. A step to the side, not a hop (`S.height`). All of them are one draw: the first is a Warning whose floor shape is all `n`, the rest say where they lie
   spokes(n, yaw, S, what, lands) {

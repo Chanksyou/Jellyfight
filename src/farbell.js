@@ -216,14 +216,13 @@ export class Farbell {
   scatter() { for (const s of this.selves.list) { s.go = null; s.shoots = 0; s.wrong = 0; } }
 
   // ---------------------------------------------------------------- where things are
-  // the flat's edge, and in the last part the column: solid to the jelly. And what drags at it
+  // the flat's edge, and in the third part the column: solid to the jelly. And what drags at it
   carry(player) {
     const P = player.position, R = player.cfg.radius, d = hypot(P.x, P.z) || 1e-4, out = d - (ARENA - R); _push.set(0, 0, 0); if (out > 0 && !this.home) { P.x -= P.x / d * out; P.z -= P.z / d * out; }
     if (this.part > 2 && !this.inside_ && !this.dead) { const by = 0.2 + R - d; if (by > 0) { _push.x += P.x / d * by * 20; _push.z += P.z / d * by * 20; } }
     if (this.pull) { _push.x -= P.x / d * this.pull; _push.z -= P.z / d * this.pull; } const l = _push.length(); if (l > 1.6) _push.multiplyScalar(1.6 / l); return _push;
   }
-  within(d) { return this.P.distanceTo(this.heart(_c)) < d; }
-  // what the jelly's attacks aim at: the soldier, its bell and its legs (what rolls or lies on the floor under it hits it too); in the last part whatever of the standing sea is nearest, its heart when that hangs low
+  // what the jelly's attacks aim at: the soldier, its bell and its legs (what rolls or lies on the floor under it hits it too); in the third part whatever of the standing sea is nearest, its heart when that hangs low
   nearest(P) {
     if (this.dead) { this.pos.set(0, -50, 0); return; } if (this.part < 3) { const { p, r } = this.model.points[0]; this.r = r || 0.055; if (r) this.pos.copy(p).y = min(p.y, this.at.y + r * 1.1); else this.pos.copy(this.at).setY(this.at.y + 0.06); return; }
     let best = 1e9; const put = (x, y, z, r, heart) => { const d = hypot(x - P.x, (y - P.y - 0.04) * 0.7, z - P.z) - r; if (d < best) { best = d; this.pos.set(x, y, z); this.r = r; this.onHeart = heart; } };

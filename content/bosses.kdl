@@ -347,10 +347,10 @@ boss "farbell" name="The Farbell" icon="🔔" hp=42000 contact=0 test=#true tip=
     // each part has a Health bar of its own: the first three hold this much of all its Health. The rest is the last one's, inside it: a like piece of that for each of `hits`, however hard a hit is
     bars    one=0.27 two=0.32 three=0.32 hits=11
     // it stands `start` s before the first attack. Between two attacks it is across the Well from the jelly for `one`, `two` or `three` s (by part), as far out as the jelly but `near`..`far` m, `speed` m/s at most. While its arms do the work (Volley, Grasp) it goes round the jelly, `stalks` m/s, and backs off from one nearer than `keeps` m.
-    // In the last part it winds up `quicker` times as long (half of that sooner in the second)
+    // In the third part it winds up `quicker` times as long (half of that sooner in the second)
     rest    start=0.7 one=0.65 two=0.3 three=0.47 near=0.6 far=1.6 speed=1.1 stalks=0.8 keeps=0.7 quicker=0.85
     // how often an attack is followed by the one that belongs to it with no rest between, in the first part and the second; and `again`, `more`: how often one more comes after that, in the first and in the second (`most` more at most).
-    // In the last part: `last` as it begins, `wild` as it ends. Before the next of a string it stands for only `link` of the attack's own `rest`: the whole of it comes after the last one
+    // In the third part: `last` as it begins, `wild` as it ends. Before the next of a string it stands for only `link` of the attack's own `rest`: the whole of it comes after the last one
     pairs   one=0.85 again=0.5 two=0.95 more=0.6 most=3 last=0.55 wild=0.85 link=0.4
     // its great arms: `watch` of them stand at the edge between strikes (`crowd` in the second part), about `tall` m; and at least `growl` s between two growls under the floor
     arms    watch=2 crowd=3 tall=1.25 growl=7

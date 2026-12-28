@@ -1,4 +1,4 @@
-// The Farbell's last part (farbell.js): the sea it held back goes down the Well and climbs out again as a bell of standing water (farbell-sea.js), and the small one is its heart.
+// The Farbell's third part, and its end (farbell.js): the sea it held back goes down the Well and climbs out again as a bell of standing water (farbell-sea.js), and the small one is its heart.
 // Then how it ends. What the bell does with itself is `to3` (where each of its poses is going, set anew every frame) and `S3` (where it is: on a spring, so that it sinks and rises like something heavy).
 import * as THREE from 'three';
 import { blastHits } from './vfx.js';
@@ -8,7 +8,7 @@ import { juice } from './juice.js';
 import { INSIDE, Inner } from './farbell-inside.js';
 import { HOME } from './farbell-home.js';
 
-const { sin, cos, hypot, max, min, exp, atan2, acos, abs, ceil, sqrt, PI } = Math, clamp = (x) => max(0, min(1, x)), smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
+const { floor, sin, cos, hypot, max, min, exp, atan2, acos, abs, ceil, sqrt, PI } = Math, clamp = (x) => max(0, min(1, x)), smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 const V = () => new THREE.Vector3(), _a = V(), _b = V(), _h = V(), turn = (a) => atan2(sin(a), cos(a));
 // x: how far it stands up; low: its heart hangs under the hem; torn; wide, hem: over the whole flat, and down on it; burn: its eye; hot: its arms, the Tell of what it does; lean: m out over the jelly;
 // bow: rad its head is bent down (null: till its face is on the jelly); roll: tipped to a side; gape: its mouth; rear: its two front arms off the ground; stance: how wide it stands; w: how fast it goes to all that (a wind-up is slow, a blow is not)
@@ -146,7 +146,8 @@ export const LAST = {
     const { Q, T } = A, at = (i) => T + i * 2 * Q;
     for (let i = 0; i < A.n; i++) {
       const from = i ? at(i) - 2.5 * Q : 0; if (i && this.now(at(i - 1))) A.fan?.w[0].fade(1); if (i ? this.now(from) : this.was === 0) A.fan = this.spokes(9, A.yaw + (i % 2) * PI / 9, { ...S, windup: at(i) - from }, 'march', () => this.stamps()); if (i && this.now(from)) A.fan.w[0].fade(S.faint);
-      if (A.falls && this.now(at(i) - Q)) { const a = A.yaw + 2 * PI * Math.random(), r = 0.5 + 1.2 * Math.random(); this.fall(sin(a) * r, cos(a) * r, A.S, 'march'); }
+      if (A.falls && this.now(at(i) - Q)) { const a = A.yaw + (floor(Math.random() * 9) * 2 + i % 2) * PI / 9, r = 0.7 + Math.random();      // (on a wedge that lands now, so that of the two ways to step after it one is always free)
+        this.fall(sin(a) * r, cos(a) * r, A.S, 'march'); }
       if (i ? this.now(at(i - 1)) : this.was === 0) this.raises(A.yaw + (i % 2) * PI / 9, S.out, i ? 2 * Q : T);
     }
     if (A.ends > A.last && this.now(A.ends)) { this.say('toll', this.at); this.stamp(); this.heave(1.2, -6); this.wave(0, 0, 0.25, ARENA + 0.25, S, 'march'); this.thud(0, 0, 1.4); }
@@ -199,7 +200,7 @@ export const LAST = {
     if (t > A.ends + this.pause(S)) this.next();
   },
 
-  // ---------------------------------------------------------------- the last part
+  // ---------------------------------------------------------------- the third part
   // The third bar is empty. It lets go of everything, rears, and comes down over the whole flat with the jelly under it: from then on the fight is in there (farbell-inside.js)
   swallow(dt, P) {
     const S = this.skill('swallow'), A = this.A, G = this.to3, T = S.windup, t = this.st, k = t / T;
