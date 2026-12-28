@@ -569,6 +569,25 @@ story('sound/ambience-one-shots-sit-in-the-room', {
   },
 });
 
+story('sound/what-is-over-is-unplugged', {
+  about: 'Two minutes of the Farbell\'s fight, five sounds a second, never leave more than a few seconds\' worth of them plugged in: what is over is taken out, or Chrome goes on working at it and the sound skips. And nothing is taken out early: every small sound and one-shot is told to stop before that.',
+  setup() { setupFight(); },
+  async play() {
+    const { Ambience, ONCE } = await import('../ambience.js'), { SOUNDS, outlet, sound } = await import('../shore-sound.js'), { SOUNDS: COAST } = await import('../coast-sound.js'), { FARBELL } = await import('../farbell-sound.js');
+    const oc = new OfflineAudioContext(2, 16000, 16000), A = outlet(oc, oc.destination), names = Object.keys(FARBELL).filter((k) => FARBELL[k].long <= 2 || !FARBELL[k].long), here = { x: 0, z: 0 }; let t = 0, on = 0, most = 0, end = 0, asked = 0;
+    Object.defineProperty(oc, 'currentTime', { get: () => t });
+    const { connect, disconnect } = AudioNode.prototype, { stop } = AudioScheduledSourceNode.prototype;
+    stub(AudioNode.prototype, 'connect', function (to, ...a) { if (to === A.bus) on++; return connect.call(this, to, ...a); });
+    stub(AudioNode.prototype, 'disconnect', function (...a) { on--; return disconnect.apply(this, a); });
+    stub(AudioScheduledSourceNode.prototype, 'stop', function (at = 0) { end = Math.max(end, at); return stop.call(this, at); });
+    for (let i = 0; i < 600; i++) { t = i * 0.2; if (sound(A, names[i % names.length], here, 0.8, null, 1, 0, FARBELL)) asked++; most = Math.max(most, on); }
+    const early = [], B = new Ambience(oc, oc.destination), check = (name, play) => { for (let i = 0; i < 6; i++) { t += 20; end = 0; if (play() && end > B.playing.concat(A.playing).reduce((m, p) => Math.max(m, p.end), 0)) early.push(name); } };
+    for (const from of [SOUNDS, COAST]) for (const k in from) for (const hard of [0, 1]) check(k, () => sound(A, k, here, hard, null, 1, 0.5, from));
+    for (const act in ONCE) for (const e of ONCE[act]) check(e.name, () => B.once(e, null, 1, { hears: {} }));
+    return ok(asked > 500 && most <= 25 && !early.length, { asked, most, early });
+  },
+});
+
 story('sound/vent-gust-and-hum', {
   about: 'A vent ride\'s gust is heard; the vent hiss is one looped voice, heard while it is called every frame near a vent and silent half a second after the calls stop (a pause); far from every vent it makes no voice at all.',
   setup() { setupFight(); },

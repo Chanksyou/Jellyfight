@@ -602,6 +602,7 @@
   --xp-spin: 2.2;                 /* how fast a waiting crystal turns (radians per second) */
   --xp-bright: 0.9;  --xp-big-bright: 1.05;   /* how brightly a small and a big crystal glow in their colour. Much more and the colour goes pale */
   --xp-facet-glint: 2;            /* how white a crystal's faces flash as they turn to the light */
+  --xp-core: 0.9;                 /* the new world: how white the middle of a crystal is, inside its outline of the corruption's colour (0 = that colour all through) */
   --xp-halo: 0.6;                 /* the steady glow round each crystal (0 none) */
   --xp-shine-size: 0.07;          /* m across: that glow and the four-point glint in it (a big one 1.5x) */
   --xp-shine-least: 0.035;        /* the smallest it is ever drawn, as a share of the picture's height, so far XP still shows */
@@ -1155,6 +1156,7 @@
   --jungle-mist-wade: 0.5 0.38;  /* the opening the jelly draws in it: how wide (m), and how much of a wisp is left in the middle (0 to 1) */
   --jungle-moss-a: #2b3a2c;      --jungle-moss-b: #667654;       /* moss, dark to light */
   --jungle-rim-sap: 1;                   /* the light down in the cracks of the roots round the jungle's edge (0 none) */
+  --jungle-rim-lichen: #7c897c;          /* the pale crusts on every root's bark (jungle-wood.js) */
   --jungle-soil-a: #2a221e;      --jungle-soil-b: #786454;       /* the banks' bare soil */
   --jungle-bark-a: #2b211c;      --jungle-bark-b: #8a7058;       /* the Heartroots */
   --jungle-detail-size: 0.1;    --jungle-detail-tone: 0.95;     --jungle-detail-relief: 1.6;   --jungle-detail-deep: 0.007;   --jungle-detail-far: 1.1;   /* the ground, rock and bark close up: how big a picture lies on it (m), how strong its light and dark and its bumps are (0 none), how deep it looks (m), and how far off it is gone (m) */
@@ -1166,7 +1168,7 @@
   --leaving-dark: #02070a;       --jungle-leaving-secs: 3.6 1.5;  --jungle-leaving-far: 1.7;  --jungle-leaving-eye: 0.46 0.27;   /* the way out of a land after its Boss (leaving.js, jungle-leaving.js): the dark round it; s on the river, s over the fall; m of river; the camera behind and over the jelly */
   --mire-leaving-secs: 3.8 1.7;  --mire-leaving-far: 1.9;     --mire-leaving-eye: 0.5 0.26;   --mire-leaving-over: 0.1;   /* out of the bog (mire-leaving.js), the same: s along the root, s over the bank; m of root; the camera; m clear of the bank's woven roots */
   --shore-leaving-secs: 3.9 1.6; --shore-leaving-far: 1.15;   --shore-leaving-eye: 0.55 0.18;  --shore-leaving-tide: 0.085 0.055;   /* off the shore (shore-leaving.js), the same; and the tide: m it stands in the corner, how much lower a metre further in */
-  --elder-root: #8fe6d6;         --elder-root-skin: #5e5347;   /* its root in the lands after the jungle (elder-root.js): its light, its skin */
+  --elder-root: #8fe6d6;         --elder-root-dark: #2b211c;    --elder-root-skin: #8f8370;   /* its root in the lands after the jungle (elder-root.js): its light, its bark, dark to light */
   --elder-root-mire: 0.8;        --elder-root-shore: 0.6;      --elder-root-coast: 0.5;   /* how bright it is in each: weaker the further it is from home */
   --relic-tanglecrown: #3a271d #94704f #ff3a22;   --relic-underbell: #3a2c3c #a08a9c #a63cff;   /* the rival relics (rival-relics.js), by whose they are: dark, pale, and the last of its ruler's claim */
   --relic-stillclaw: #8d8f90 #e9e6df #e8409c;     --relic-farbell: #1d2226 #d8cbb8 #ffe9c8;
@@ -1298,6 +1300,7 @@
   --mire-moss-a: #37382c;        --mire-moss-b: #96937a;        /* ash-grey moss, dark to light */
   --mire-soil-a: #17110e;        --mire-soil-b: #5a4634;        /* peat */
   --mire-bark-a: #2b2621;        --mire-bark-b: #9a907e;        /* drowned wood, bleached */
+  --mire-rim-sap: 0.5;           --mire-rim-lichen: #a3a596;    --mire-rim-grain: 0.5;   /* the light down in the cracks of the bank's roots and the dead trees (0 none); the lichen on every root; how short the plates of their bark are (1 as in the jungle) */
   --mire-litter-a: #46331f;      --mire-litter-b: #b48a4c;      --mire-litter-cup: #a08468;
   --mire-river-shoal: #4a9288;   --mire-river-deep: #0a2428;    --mire-river-foam: #cddcd0;
   --mire-water-tea: #5a3a1c;     --mire-water-black: #070d0d;   /* the water: brown over the shallows, black under them */

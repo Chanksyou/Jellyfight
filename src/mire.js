@@ -24,7 +24,7 @@ import { jungleUniforms, landMaterial, lit, wake } from './jungle-shader.js';
 import { litter, tread } from './jungle-trails.js';
 import { River } from './jungle-river.js';
 import { Ripples, waterUniforms } from './jungle-water.js';
-import { rimLine } from './jungle-rim.js';
+import { Rim, rimLine, rootSkin } from './jungle-rim.js';
 import { Meadow, grow } from './jungle-plants.js';
 import { Floor } from './jungle-floor.js';
 import { Crawl } from './bug-crawl.js';
@@ -36,7 +36,7 @@ import { ElderRoot, brightIn } from './elder-root.js';
 import { layRelics } from './rival-relics.js';
 import { MireLeaving } from './mire-leaving.js';
 import { JUNGLE_CAST, MIRE_PLANTS, MIRE_REGIONS } from './mire-plants.js';
-import { Snags, bankRoots, bark, placeSnags, tube } from './mire-wood.js';
+import { Snags, bark, placeSnags, tube } from './mire-wood.js';
 import { placeHazards } from './mire-beds.js';
 import { Hazards } from './mire-hazards.js';
 import { Underbell } from './mire-underbell.js';
@@ -50,7 +50,7 @@ import { Wickmother } from './wickmother.js';
 import { Spray } from './spray.js';
 
 const LIFTS = LOOK.num('mire-mist-lifts', 0.45);     // how much of its mist has gone by the end of the night
-const TAU = Math.PI * 2, TILE = 22;
+const TAU = Math.PI * 2, TILE = 22, BANK = 'the bank\'s roots';
 const SPORES = 520, PUFFS = 380, ROOM = 116000;   // (ROOM: triangles for the plants and what lies on the ground)
 const EMBER = new THREE.Vector3();
 // slot i of a buffer has changed: sent with the one before it where they lie side by side
@@ -188,7 +188,7 @@ export function buildMire(scene, seed) {
   litter(trails, random, seed, (x, z, r) => put(bark((r < 0.006 ? new THREE.OctahedronGeometry(r) : new THREE.IcosahedronGeometry(r, 0)).scale(1 + random() * 0.5, 0.6 + random() * 0.3, 1).rotateY(random() * TAU).translate(x, at(x, z) + r * 0.15, z), 0), x, z),
     (path) => put(tube(path.map(([x, z, r, u]) => ({ x, z, r, y: at(x, z) + r * (0.35 - 1.6 * u * u) })), 8, 4, 0.9), path[3][0], path[3][1]));
   for (const some of bits) if (some.length) dress(mergeGeometries(some), 'what lies along the causeways');
-  for (const side of bankRoots(land, rng(seed + 10), noise(rng(seed + 11)))) dress(mergeGeometries(side.map((path) => tube(path, path.length > 9 ? 40 : 7, path.length > 9 ? 6 : 4))), 'the bank\'s roots');
+  const rim = new Rim(root, uniforms, land, rng(seed + 10), noise(rng(seed + 11)), { name: BANK, skin: rootSkin(uniforms, BANK, SOAK), fall: 0.5, shape: { wall: 0.3, stilts: 22, sunk: 3 } });   // what holds the bank together
   // what holds the jelly in: flat walls no one sees, at the foot of the bank
   const solids = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, z]) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(x ? 0.2 : 2 * PLAY + 0.4, 6, z ? 0.2 : 2 * PLAY + 0.4), new THREE.MeshBasicMaterial({ visible: false }));
@@ -212,7 +212,7 @@ export function buildMire(scene, seed) {
   // the Elderbell's own root, beside the Underbell's great one (which lies the other way off the middle of the causeway: mire-underbell.js `runs`)
   const elder = ElderRoot.lay(root, uniforms, { at, way: deepRoot, seed, thick: 0.012, off: -0.13 * land.side, stop: 0.72, dive: 0.68, bright: brightIn('mire', 0.8), sky: HAZE });
 
-  return new Mire({ elder, relics, scene, root, seed, land, weave, random, uniforms, wind, spots, threads, trails, solids, here, share, regions, ripples, start, floor, ways, beds, snags, crawl: new Crawl(at, [], HALF) });
+  return new Mire({ rim, elder, relics, scene, root, seed, land, weave, random, uniforms, wind, spots, threads, trails, solids, here, share, regions, ripples, start, floor, ways, beds, snags, crawl: new Crawl(at, [], HALF) });
 }
 
 // what the bog asks of a plant besides the jungle's shader: a tall one right against the camera isn't there; the roots of a kind that
@@ -320,11 +320,11 @@ class Mire {
   aside(x, z) { const yaw = this.yaw || 0; return (x * Math.cos(yaw) - z * Math.sin(yaw)) / Math.max(Math.hypot(x, z), 0.5); }
 
   // Once a frame, after the camera has moved (the jungle's `update`, and called as it is: main.js)
-  update(dt, { player, bugs, camera, color, low, renderer, glow }) {
+  update(dt, { player, bugs, camera, color, low, high = false, renderer, glow }) {
     const W = this.weave, P = player.position, U = this.uniforms, R = this.ripples;
     this.t += dt;
     U.uT.value = this.t; this.wind.set(this.t); this.sigh.update(this.t, dt); U.uJ.value.copy(P); wake(U, P, dt); U.uJellyColor.value.copy(color);
-    renderer.getDrawingBufferSize(this.size); this.scale.value = this.size.y;
+    renderer.getDrawingBufferSize(this.size); this.scale.value = this.size.y; this.rim.near(P, high ? 1.8 : 0.9);
     if (dt > 0) {
       const step = Math.hypot(P.x - this.last.x, P.z - this.last.z), near = P.y - this.land.at(P.x, P.z) < 0.03;
       if (step > 0.6) { this.last.copy(P); this.reset(P); }   // put somewhere else (a new run)

@@ -124,15 +124,15 @@ story('pickups/xp-is-a-spinning-crystal', {
 
 // in the new world XP is the corruption's colour, and no two lands' are alike
 for (const land of ['jungle', 'mire', 'shore', 'coast']) story(`${land}/xp-is-the-corruptions-colour`, {
-  about: 'XP here, small and big, its glow and its collection flash are the colour of this land\'s corruption; ripe XP keeps its own amber.',
+  about: 'XP here, small and big, its glow and its collection flash are the colour of this land\'s corruption, round a white core; ripe XP keeps its own amber, with no white core.',
   [land]: true,
   setup() { fresh({ bubbles: false, lash: false, elites: false }); },
   play() {
     const { xpDrops } = G(), want = LOOK.color(`${land}-corrupt`, '').slice(1);
     xpDrops.clear(); xpDrops.drop(near(0.3, 0, 0), 1, 6); step(1);
     const c = xpDrops.shine.points.geometry.attributes.color, glow = xpDrops.bigMat.emissive.clone().setRGB(c.getX(0), c.getY(0), c.getZ(0)).getHexString();
-    const is = [...xpDrops.list.flatMap((d) => [d.m.material.color, d.m.material.emissive]).map((x) => x.getHexString()), glow], ripe = xpDrops.ripeMat.emissive.getHexString();
-    return ok(want && is.length === 5 && is.every((x) => x === want) && ripe !== want, { want, is, ripe });
+    const is = [...xpDrops.list.flatMap((d) => [d.m.material.color, d.m.material.emissive]).map((x) => x.getHexString()), glow], ripe = xpDrops.ripeMat.emissive.getHexString(), cores = [xpDrops.mat, xpDrops.bigMat, xpDrops.ripeMat].map((m) => m.userData.core);
+    return ok(want && is.length === 5 && is.every((x) => x === want) && ripe !== want && cores[0] > 0.5 && cores[1] > 0.5 && !cores[2], { want, is, ripe, cores });
   },
 });
 

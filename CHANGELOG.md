@@ -2,6 +2,10 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1320 gives every root of the new world the same bark, with plates, cracks, lichen, moss and sap (`src/jungle-wood.js`): the Acidic Bog's bank, whose straight logs are now roots that wander, fork and stand in the water, its dead trees, the Underbell's roots along the causeways, the great roots round the Tanglecrown's Hollow (the ones between them now grow from one to the next, where they ended in mid-air), and the Elderbell's root in the jungle, the bog and the Morrow Sands. Each land keeps its own colours. Nothing solid has moved.
+
+v1319 stops the sound breaking up late in the Farbell's fight. Every sound that had finished was still being worked out in Chrome, so a long fight grew heavier until the sound skipped. A sound that is over is now unplugged, which also covers the small sounds of the shore and the coast and every act's room sounds.
+
 v1318 makes XP easy to find. In the new world it takes the color of each land's corruption (red in the Living Jungle, violet in the Acidic Bog, magenta in the Salt Flats, pearl in the Morrow Sands); in the apartment it stays gold. Everywhere, each crystal glows, its faces flash like cut glass as it turns, and a four-point glint flares on it now and then. Far XP never shrinks to a speck. With Reduce effects the glint holds steady. Ripe XP stays amber. What XP is worth and how it is picked up are unchanged.
 
 v1317 stops a coast crab that can't get to its hole from jumping into it in one frame: it goes down into the sand where it stands, and is moved to its hole only once nothing of it shows.
