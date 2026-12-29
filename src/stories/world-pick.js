@@ -146,7 +146,7 @@ story('wild/the-jungle-leads-on-to-the-bog', {
 });
 
 story('wild/a-run-is-picked-up-and-ends', {
-  about: 'A new world run is kept as it is played and comes back where it stood, on the same land. Dying ends it: nothing is kept, the apartment\'s kept run is untouched, the end screen shows its score and its Pearls, and Try again goes back to the title, on the apartment\'s page.',
+  about: 'A new world run is kept as it is played and comes back where it stood, on the same land. Dying ends it: nothing is kept, the apartment\'s kept run is untouched, the summary shows the score, Run details shows Pearls, and Main menu goes back to the title, on the apartment\'s page.',
   jungle: true,
   setup() { fresh(); },
   play: () => wildRun(async (run, went) => {
@@ -156,8 +156,23 @@ story('wild/a-run-is-picked-up-and-ends', {
     const back = run.t === 120 && run.level === 9 && run.health === 20 && run.owned.has('goldRing') && run.startPicked && run.wildRun;
     run.die(); const open = await until(() => run.ui.open && button(run, /Try again/)), says = run.ui.modal.innerText;
     const gone = !keptWild() && keptRun()?.act === 2;
-    button(run, /Try again/).click(); const home = went.pop(), to = state();
-    return ok(kept && back && open && gone && /Score/.test(says) && /Pearls/.test(says) && !/Dev run/.test(says) && home === '' && !to.world && !to.then && !to.carry, { kept, back, open, gone, says: says.slice(0, 200), home, to });
+    button(run, /Run details/).click();
+    const details = run.ui.modal.innerText;
+    button(run, /^Back$/).click();
+    button(run, /Main menu/).click(); const home = went.pop(), to = state();
+    return ok(kept && back && open && gone && /Score/.test(says) && /Pearls/.test(details) && !/Dev run/.test(details) && home === '' && !to.world && !to.then && !to.carry, { kept, back, open, gone, says: says.slice(0, 200), details: details.slice(0, 200), home, to });
+  }),
+});
+
+story('wild/retry-after-last-pulse', {
+  about: 'Try again starts fresh in the jungle after the pearl reforms. The finished run is not carried over.',
+  jungle: true,
+  setup() { fresh(); },
+  play: () => wildRun(async (run, went) => {
+    run.die(); key('Space');
+    button(run, /Try again/).click();
+    const opened = await until(() => went.length), to = state();
+    return ok(opened && went.length === 1 && /^\?jungle=/.test(went[0]) && to.world === 'jungle' && to.then?.fresh && to.then.continue && !to.carry, { went, to });
   }),
 });
 
