@@ -362,7 +362,7 @@ uniform vec3 uSandB; varying vec3 vAt, vN, vOn; varying vec4 vRock, vLit;
 void main() {
   ${CLEAR}
   #include <logdepthbuf_fragment>
-  vec3 eye = cameraPosition - vAt, n0 = normalize(vN), n = n0, w = facesOf(n0), col; float far = length(eye), px = max(length(dFdx(vOn)), length(dFdy(vOn))), h = vAt.y, open_ = vRock.z, gloss = 0.12, film = 0.0; vec3 v = eye / far;
+  vec3 eye = cameraPosition - vAt, n0 = normalize(vN), n = n0, w = facesOf(n0), col; float far = length(eye), px = max(length(dFdx(vOn)), length(dFdy(vOn))), h = vAt.y, open_ = vRock.z, gloss = 0.12, film = 0.0; vec3 v = eye / far; gritFrom(vOn, far);
   vec4 b = texture2D(uNoise, vAt.xz * 2.3 + vAt.y), c = texture2D(uNoise, vAt.xz * 9.7 + vAt.y * 3.0), tide = swellAt(vAt.xz);
   if (vRock.x < 0.5) {
     float worn = max(vLit.z, smoothstep(0.86, 1.0, abs(vRock.w)) * 0.8); col = basaltAt(vOn, n, w, vRock.y, 1.0, worn, px); gloss = 0.32 + 0.2 * vRock.y;

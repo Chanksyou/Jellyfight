@@ -17,6 +17,7 @@ import { CELL, HALF, N, noise, rng, smooth } from './jungle-land.js';
 import { SHARED, lit } from './jungle-shader.js';
 import { GRID, platesNear } from './shore-land.js';
 import { RIPPLE } from './jungle-water.js';
+import { GRIT, gritUniforms } from './jungle-textures.js';
 import { SKY } from './shore-horizon.js';
 
 const WIDE = 0.064, FINE = 0.024, SMALL = 0.075;   // m: the furthest from a great crack and from a small one that is told apart; how far apart the small plates lie
@@ -115,6 +116,7 @@ export function shadePicture(land, moon, q, n) {
 export function saltUniforms(land, stain) {
   const c = (n, d) => ({ value: lit(n, d) }), glass = land.tops.find((t) => t.make === 'mirror');
   return {
+    ...gritUniforms('shore'),
     uSalt: { value: saltPicture(land) }, uKind: { value: kindPicture(land, stain) }, uThirds: { value: thirdPicture(land) }, uTint: { value: tintPicture(land) }, uAwake: { value: new THREE.Vector3() }, uSwell: { value: new THREE.Vector2() }, uGust: { value: new THREE.Vector4(1, 0, 0, 0) }, uSwellLit: { value: lit('shore-tide', '#dcecff').multiplyScalar(LOOK.num('shore-tide-light', 2.6)) }, uMirror: { value: new THREE.Vector3(glass.x, glass.z, MIRROR) },
     uTrees: { value: null },   // (what stands and can fall draws its own shadow: shore-trees.js)
     uSaltA: c('shore-salt-a', '#3b4658'), uSaltB: c('shore-salt-b', '#8794a8'), uSaltC: c('shore-salt-dust', '#6d6a6c'), uCrack: c('shore-crack', '#10141f'), uPeat: c('shore-peat', '#17130f'), uMossy: c('shore-moss', '#4a5138'), uEarth: c('shore-root-earth', '#4b4438'), uGrown: { value: new THREE.Vector2(...LOOK.nums('shore-root-ground', [0.7, 1])) },
@@ -177,6 +179,7 @@ ${SHARED}
 ${SKY}
 ${SALT}
 ${RIPPLE}
+${GRIT}
 uniform sampler2D uPaint;         // r: the trails' light, g: shade, b: what is rooted there (shore-plants.js rootMarks)
 uniform sampler2D uTrees;         // r: the dead trees' shadows
 uniform vec3 uSaltA, uSaltB, uSaltC, uCrack, uPeat, uMossy, uRoot, uEarth;
@@ -194,7 +197,7 @@ float dice(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.545
 void main() {
   #include <logdepthbuf_fragment>
   vec2 p = vAt.xz, m = onMap(p); vec3 eye = cameraPosition - vAt, n0 = normalize(vN);
-  float far = length(eye), px = max(length(dFdx(vAt)), length(dFdy(vAt)));
+  float far = length(eye), px = max(length(dFdx(vAt)), length(dFdy(vAt))); gritFrom(vAt, far);
   vec4 w = texture2D(uWeave, m), ground = texture2D(uGlowMap, m), paint = texture2D(uPaint, m), kind = texture2D(uKind, m);
   vec4 a = texture2D(uNoise, p * 0.43 + 0.3), b = texture2D(uNoise, p * 1.9), c = texture2D(uNoise, p * 8.3);
   // (up a face the pictures are laid on from the side: from above they would be drawn out into threads)
@@ -260,6 +263,7 @@ void main() {
     col = mix(col, uPeat * (0.6 + 1.5 * c.g), peat * 0.93); col = mix(col, uMossy * (0.3 + 1.7 * c.b * c.b + 0.4 * b.g), moss);
     bump *= 1.0 - peat;
   }
+  { vec3 w3 = pow(abs(n0), vec3(4.0)); gritOn(0.0, vAt, w3 / (w3.x + w3.y + w3.z), (1.0 - 0.8 * line) * (1.0 - 0.8 * stain) * (1.0 - 0.7 * grown) * (1.0 - 0.5 * loose), col, n); }      // (its crust: photo scans)
   // --- the light on it
   float tree = texture2D(uTrees, m).r, dark = max(paint.g, tree), jag = 0.5 + 0.5 * dot(n, uMoonDir); vec3 L = mix(uUnder, uSky, n.y * 0.5 + 0.5) * uNight * (1.0 - 0.35 * dark) + uMoon * max(0.0, dot(n, uMoonDir)) * (1.0 - 0.9 * dark);
   vec3 j = uJ + vec3(0.0, 0.07, 0.0) - vAt; float dj = dot(j, j), glow = uJellyLight * 1.25 / (dj + uJellySoft.x);

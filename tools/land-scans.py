@@ -1,16 +1,18 @@
-"""Makes the jungle's scanned close-up surfaces (assets/textures/land-scans.webp, read by loadScans in src/jungle-textures.js).
+"""Makes the new world's scanned close-up surfaces (assets/textures/*-scans.webp, read by src/jungle-textures.js).
 
-Three CC0 photo scans, each turned into what the ground's shader reads: how light it is and how high it stands. The
-colour is left out, because the world's own (--jungle-soil-a and the rest) is laid on in the shader. One grey picture,
-a row a surface (soil, rock, bark), light on the left and height on the right, each 320 px and repeating. The moss
+CC0 photo scans, a picture a land: `land` for the jungle and the bog (soil, rock, bark), `shore` for the salt shore
+(salt), `coast` for the coast (sand, black rock, sandstone). Each scan is turned into what the ground's shader reads: how light it is and how high it stands. The
+colour is left out, because the world's own (--jungle-soil-a and the rest) is laid on in the shader. Grey pictures,
+a row a surface, light on the left and height on the right, each 320 px and repeating. The moss
 stays drawn: scans of real moss are taken from too far off, and looked like noise this close (tried Dec 2026).
 
     pip install pillow numpy
-    python3 tools/land-scans.py
+    python3 tools/land-scans.py [land|shore|coast]
 
 The sources come from a CC0 mirror of ambientCG on GitHub. Credit each one in README's Credits.
 """
 import io
+import sys
 import urllib.request
 from pathlib import Path
 
@@ -21,11 +23,17 @@ MIRROR = 'https://raw.githubusercontent.com/zuujis-cc0/ambientcg-materials-'
 N = 320
 # crop: (x, y, side) of the 2K scan to keep; None is all of it. fine: how much of the photo's light goes into the height (a scan's
 # height is too soft for its smallest crumbs). turn: bark's fibres run along x in the game. tone, slope: how strong (surface)
-SCANS = [
+SCANS = {'land': [
     dict(name='soil', src='gravel/main/Gravel015', crop=(900, 900, 700), fine=0.5, tone=42, slope=14),
     dict(name='rock', src='rock/main/Rock023', crop=None, fine=0.35, tone=27, slope=32),
     dict(name='bark', src='bark/main/Bark001', crop=(20, 500, 860), fine=0.3, turn=True, tone=44, slope=42),
-]
+], 'shore': [
+    dict(name='salt', src='rock-2/main/Rock045', crop=(200, 900, 800), fine=0.5, tone=26, slope=17),
+], 'coast': [
+    dict(name='sand', src='ground-2/main/Ground026', crop=(300, 300, 900), fine=0.75, tone=20, slope=11),
+    dict(name='black rock', src='rock/main/Rock016', crop=(760, 760, 760), fine=0.55, tone=36, slope=30),
+    dict(name='sandstone', src='rock/main/Rock004', crop=(500, 500, 700), fine=0.6, tone=34, slope=30),
+]}
 
 
 def fetch(src, kind):
@@ -77,7 +85,8 @@ def surface(t):
     return light / (2 - light), high   # (pack() holds highlights back: undone here)
 
 
-sheet = np.concatenate([np.concatenate(surface(t), 1) for t in SCANS])
-out = Path(__file__).resolve().parent.parent / 'assets' / 'textures' / 'land-scans.webp'
-Image.fromarray((sheet * 255 + 0.5).astype('uint8')).convert('RGB').save(out, quality=72, method=6)
-print(out.name, out.stat().st_size, 'bytes')
+for land in sys.argv[1:] or SCANS:
+    sheet = np.concatenate([np.concatenate(surface(t), 1) for t in SCANS[land]])
+    out = Path(__file__).resolve().parent.parent / 'assets' / 'textures' / f'{land}-scans.webp'
+    Image.fromarray((sheet * 255 + 0.5).astype('uint8')).convert('RGB').save(out, quality=72, method=6)
+    print(out.name, out.stat().st_size, 'bytes')

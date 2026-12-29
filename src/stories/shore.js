@@ -1,6 +1,6 @@
 // Stories: the Paleshore itself (src/shore.js, its land, salt, brine and the river's coming), played on shore number 7. Its parts have files of their own (./shore-*.js). Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 import * as THREE from 'three';
-import { G, V, cameraOnHills, fresh, ok, record, sim, spawn, step, story, tp } from './kit.js';
+import { G, V, cameraOnHills, fresh, ok, record, sim, spawn, step, story, tp, scannedGround } from './kit.js';
 import { PLAYER } from '../events.js';
 import { CONTENT } from '../content.js';
 import { LOOK } from '../look.js';
@@ -173,6 +173,7 @@ story('shore/the-scenery-sits-back-from-a-fight', {
     return ok(dial.size === 1 && elites.length === 3 && dangers.length === 3 && [...elites, ...dangers].every(([, has]) => has === 0) && seen.every((s) => s.less > 0.08 && s.of > 30 && s.bug < s.land / 2), { set, seen, elites, dangers });
   },
 });
+story('shore/its-ground-is-photo-scanned', scannedGround('shore', 'shore salt', 1));
 story('shore/a-phone-can-draw-it', {
   about: 'From four places, one of them a high ground with the whole shore in view, looking in and looking out, asleep and awake, the shore and what its Elites keep on the ground stay under 160 draws and 400,000 triangles, and nothing is built while it plays, not even as the rivers come down.',
   shore: true,

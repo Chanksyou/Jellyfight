@@ -11,6 +11,7 @@ import { LOOK } from './look.js';
 import { CELL, HALF, N, PLAY, noise, rng, smooth } from './jungle-land.js';
 import { SHARED, lit } from './jungle-shader.js';
 import { RIPPLE } from './jungle-water.js';
+import { GRIT, gritUniforms } from './jungle-textures.js';
 import { PERIOD, SWELL } from './coast-swell.js';
 import { SKY } from './coast-horizon.js';
 
@@ -31,6 +32,7 @@ export function rockPicture(land) {
 export function sandUniforms(land) {
   const c = (n, d) => ({ value: lit(n, d) });
   return {
+    ...gritUniforms('coast'),
     uRock: { value: rockPicture(land) }, uSandA: c('coast-sand-low', '#6d6762'), uSandB: c('coast-sand', '#a89d8e'), uSandC: c('coast-sand-dune', '#b5a792'), uBlack: c('coast-basalt', '#3a3f4a'), uBlackWorn: c('coast-basalt-worn', '#7a8394'), uStone: c('coast-stone', '#7d6459'), uStoneB: c('coast-stone-pale', '#a9947f'), uSaltA: c('coast-salt', '#8f99ac'), uSaltB: c('coast-salt-pale', '#b4bccb'), uTrail: c('coast-trail', '#63cdb9'), uFireLow: c('coast-sea-fire', '#3f8fe8'), uFoamLow: c('coast-sea-foam', '#d6dde6'),
     uSinks: { value: Array.from({ length: SINKS }, (_, i) => { const q = land.sinks[i]; return q ? new THREE.Vector4(q.x, q.z, q.r, i * 0.37) : new THREE.Vector4(99, 99, 1, 0); }) }, uSinkRim: { value: Array.from({ length: SINKS }, (_, i) => new THREE.Vector2(land.sinks[i]?.a1 ?? 0, land.sinks[i]?.a2 ?? 0)) }, uSwirl: { value: 0 },      // where sand gives way: (x, z, how wide, a number of its own), how its rim runs (coast-land.js `edge`), and how far it has turned (s: coast-sinks.js)
     uSinkLook: { value: new THREE.Vector3(...LOOK.nums('coast-sink-look', [1, 1, 1])) },
@@ -41,6 +43,7 @@ export function sandUniforms(land) {
 // What the three rocks look like close up: for the ground, and for what stands on it (coast-rocks.js, which also makes uBeds, uPits and uDrawn). Each takes where in the rock a point lies (m),
 // which way it faces there (`w`: shared out over three walls to be looked at from, facesOf), and how much of it one pixel covers; gives its colour, and leans `n` by its grain
 export const ROCK = /* glsl */`
+${GRIT}
 uniform sampler2D uBeds, uPits; uniform vec3 uBlack, uBlackWorn, uStone, uStoneB, uSaltA, uSaltB;    // uBeds: for every height, how pale the bed there is, how hard, how far to the next, how red. uPits: holes, how their sides lean, how deep they are
 float dice(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 vec3 facesOf(vec3 n) { vec3 w = pow(abs(n), vec3(4.0)); return w / (w.x + w.y + w.z); }
@@ -53,7 +56,7 @@ vec3 basaltAt(vec3 p, inout vec3 n, vec3 w, float own, float column, float worn,
   col = mix(col, uBlackWorn * (0.5 + 0.9 * b.g), clamp(worn * smoothstep(0.34, 0.62, c.g * 0.55 + b.g * 0.3 + a.g * 0.2), 0.0, 1.0));      // (rubbed pale along its edges, chip by chip)
   n.y += sheer * (smoothstep(0.8, 1.0, k) - smoothstep(0.2, 0.0, k)) * 0.55 * smoothstep(0.012, 0.004, px); col *= 1.0 - 0.65 * sheer * smoothstep(0.035 + px * 6.0, 0.0, near);
   col = mix(col, uSaltA * 0.42, 0.4 * smoothstep(0.5, 0.66, a.a * 0.6 + b.g * 0.25 + c.g * 0.15) * smoothstep(0.3, 0.9, n.y));      // (what the spray has left on it as it dried)
-  n = normalize(n + (b.gbr - 0.5) * 0.4 + (c.gbr - 0.5) * 0.55 * fine); return col;
+  n = normalize(n + (b.gbr - 0.5) * 0.4 + (c.gbr - 0.5) * 0.55 * fine); gritOn(1.0, p, w, 1.0, col, n); return col;
 }
 // Sandstone: beds one on another, level right through it, and the holes the wind has eaten in the soft ones. eat: how much more of those there are here; cave: how deep in one this is
 vec3 stoneAt(vec3 p, inout vec3 n, vec3 w, float eat, float px, out float cave) {
@@ -67,7 +70,7 @@ vec3 stoneAt(vec3 p, inout vec3 n, vec3 w, float eat, float px, out float cave) 
   float big = smoothstep(0.53, 0.65, a.g * 0.5 + b.r * 0.3 + 0.28 * (1.0 - bed.g) + eat) * sheer, small = smoothstep(0.5, 0.64, a.a * 0.5 + b.a * 0.3 + 0.3 * (1.0 - bed.g) + eat * 0.6) * sheer * smoothstep(0.009, 0.004, px); cave = max(h.b * big, s.b * small * 0.7);
   vec3 along = mix(vec3(1.0, 0.0, 0.0), vec3(0.0, 0.0, 1.0), side); vec2 lean = (h.rg - 0.5) * big * 3.2 + (s.rg - 0.5) * small * 2.4;
   vec4 pan = texture2D(uPits, p.xz * 1.3 + 0.2); float flat_ = smoothstep(0.8, 0.95, up) * smoothstep(0.56, 0.7, a.a * 0.7 + b.r * 0.3); cave = max(cave, pan.b * flat_ * 0.35); n += vec3(pan.r - 0.5, 0.0, pan.g - 0.5) * flat_ * 0.8;
-  n = normalize(n + along * lean.x + vec3(0.0, lean.y + 0.5 * sheer * (smoothstep(0.012, 0.0, bed.b * 0.03) * (bed.g - 0.4)), 0.0) + (b.gbr - 0.5) * 0.3 + (c.gbr - 0.5) * 0.5 * fine);
+  n = normalize(n + along * lean.x + vec3(0.0, lean.y + 0.5 * sheer * (smoothstep(0.012, 0.0, bed.b * 0.03) * (bed.g - 0.4)), 0.0) + (b.gbr - 0.5) * 0.3 + (c.gbr - 0.5) * 0.5 * fine); gritOn(2.0, p, w, 1.0 - 0.7 * cave, col, n);
   return col;
 }
 vec3 bleached(vec3 stone, float much) { return mix(stone, uSaltA * (0.35 + 1.3 * dot(stone, vec3(0.4)) / dot(uStoneB, vec3(0.4))), 0.6 * smoothstep(0.0, 0.7, much)); }      // (where the salt has got into it)
@@ -119,7 +122,7 @@ vec3 swirlAt(vec2 p, float px, out vec2 lean) {
 float ridge(float u, float sharp) { float x = fract(u); return smoothstep(0.0, sharp, x) * smoothstep(1.0, sharp, x); }
 void main() {
   #include <logdepthbuf_fragment>
-  vec2 p = vAt.xz, m = onMap(p); vec3 eye = cameraPosition - vAt, n0 = normalize(vN); float far = length(eye), px = max(length(dFdx(vAt)), length(dFdy(vAt)));
+  vec2 p = vAt.xz, m = onMap(p); vec3 eye = cameraPosition - vAt, n0 = normalize(vN); float far = length(eye), px = max(length(dFdx(vAt)), length(dFdy(vAt))); gritFrom(vAt, far);
   vec4 w = texture2D(uWeave, m), ground = texture2D(uGlowMap, m), paint = texture2D(uPaint, m), rock = texture2D(uRock, m), tide = swellAt(p);
   vec4 a = texture2D(uNoise, p * 0.43 + 0.3), b = texture2D(uNoise, p * 1.9), c = texture2D(uNoise, p * 8.3), g = texture2D(uNoise, p * 27.0);
   float ragged = 0.7 * (b.g - 0.5) + 0.35 * (c.g - 0.5), black = smoothstep(0.42, 0.58, rock.r + 0.5 * ragged), stone = max(smoothstep(0.42, 0.58, rock.g + 0.5 * ragged), smoothstep(0.7, 0.58, n0.y + 0.2 * ragged) * smoothstep(0.05, 0.1, vAt.y) * smoothstep(0.01, 0.04, rock.g)) * (1.0 - black),      // (by the Comb, what stands steeper than sand can lie is stone)
@@ -194,6 +197,7 @@ void main() {
   }
   if (stone > 0.01) { vec3 tn = n0, warm = bleached(stoneAt(vAt, tn, w3, 0.0, px, hole), rock.b); warm = mix(warm, uSandB * (0.75 + 0.5 * b.g), 0.6 * level * smoothstep(0.4, 0.68, a.a * 0.7 + b.a * 0.2 + c.g * 0.1)); hole *= stone; col = mix(col, warm, stone) * (1.0 - 0.6 * hole); rn = mix(rn, tn, stone); }
   vec3 n = normalize(mix(rn, n0 - vec3(bump.x, 0.0, bump.y) * (1.0 - 0.75 * full), sand));
+  gritOn(0.0, vAt, w3, sand * (1.0 - 0.6 * full), col, n);      // (its grains and crumbs: photo scans)
   // --- the light: the sky's, and what comes low from the side of the dawn
   float dark = paint.g; vec3 v = eye / far; col *= mix(1.0, mix(1.0, 0.46, wet), uSandLook.y * (1.0 - 0.4 * black)); col = mix(col, col * 1.55, pressed * wet * 0.8);
   vec3 L = mix(uUnder, uSky, n.y * 0.5 + 0.5) * uNight * (1.0 - 0.38 * dark) + uMoon * max(0.0, dot(n, uMoonDir) * 0.86 + 0.06) * (1.0 - 0.88 * dark) * (1.0 + 0.35 * uDawn);
