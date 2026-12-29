@@ -33,9 +33,10 @@ for (const at of ['jungle', 'mire', 'shore', 'coast']) {
     const out = {}, { run } = G(), hurt = record('player_hurt'); let fine = true, t = 0; run.S.dodge = 0;
     for (const e of [...run.elites.list]) {
       const at = [], calm = () => { e.cool = 1e9; run.health = 1e6; t++; while (at.length < hurt.length) at.push(t); };
-      put(e, 0, 0.45); step(70, calm); hurt.length = at.length = 0; run.touchAt.clear(); step(60, calm); const beside = hurt.length;
+      const near = (i) => { if (i % 6 === 0) put(e, 0, 0.6); calm(); };      // (kept beside it, clear of its head: the Holdfast walks about, and into you)
+      step(70, near); hurt.length = at.length = 0; run.touchAt.clear(); step(60, near); const beside = hurt.length;
       hurt.length = at.length = 0; put(e, 0, 0.36); const G0 = () => { const m = middle(e), P = G().player.position; return atan2(m.x - P.x, m.z - P.z); };
-      G().input.keys = new Set(['KeyW']); step(270, () => { G().tpc.yaw = G0() + PI; calm(); }); G().input.keys = new Set();
+      G().input.keys = new Set(['KeyW']); step(540, (i) => { G().tpc.yaw = G0() + PI; calm(); return i >= 270 && hurt.length > 2; }); G().input.keys = new Set();
       if (hurt.length < 2) { step(70, calm); const m = middle(e); tp(m.x, m.y, m.z); G().player.position.y = m.y; step(4, calm); }      // (one that is up in the air: up at it)
       const hits = hurt.map((h) => h.amount), gaps = at.slice(1).map((f, i) => f - at[i]);
       for (let q = 0; q < 4 && !e.dead; q++) { put(e, q * PI / 2, 0.4); step(120, () => { e.cool = 1e9; e.damage(1e6); return e.dead; }); } step(2); noChests(); step(60 * 9, calm); hurt.length = at.length = 0; run.touchAt.clear(); rush(e); const healed = hurt.length;
