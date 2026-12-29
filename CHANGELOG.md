@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1339 makes Again, Little Light the default on "Where will you wake?": its card is selected as the screen opens, carries a New tag and "The latest world. Start here.", and comes first on a touch screen (left, or on top on a tablet held upright). A mouse left resting where Play was no longer selects the apartment.
+
 v1338 bakes directional terrain and prop shadows into the Living Jungle and Acidic Bog, separates direct moonlight from cool skylight on terrain, lets foliage receive baked terrain shadows, angles creature shadows to match each land's light (keeping the jelly's landing cue centered), and adds ground-seam contact darkening on roots, snags, and Heartroots.
 
 v1337 keeps Mossbacks from stretching their legs down Jungle cliffs.

@@ -1,9 +1,9 @@
 // The last 5 versions in one short sentence each, newest first, for the title screen's version (main.js `.ver-log`).
 // The build bot rewrites this file (tools/number-build.mjs) from each note's `Short:` line (changes/README.md).
 export const VERSIONS = [
+  ["v1339", "Again, Little Light is tagged New and picked first for you."],
   ["v1338", "Ground shadows and contact shading in the new world."],
   ["v1337", "Jungle turtles turn back at steep drops."],
   ["v1336", "Your jelly leaves one last light on the water."],
-  ["v1335", "The Loomwalker's Tune lights a web and leaves two sections dark."],
-  ["v1334", "Salt, sand and rock look real up close in the new world's lands."]
+  ["v1335", "The Loomwalker's Tune lights a web and leaves two sections dark."]
 ];
