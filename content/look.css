@@ -1283,6 +1283,7 @@
   --loomwalker-shell: #7a5236;   --loomwalker-saddle: #20161a;  --loomwalker-pale: #b59a74;    --loomwalker-joint: #cdb48a;
   --loomwalker-sick: #ff2a10;    --loomwalker-eye: #8ff8e6;     --loomwalker-eye-sick: #c0200f; --loomwalker-flash: 0.16;
   --loomwalker-thread: #8ff8e6;  --loomwalker-thread-sick: #a8241c;
+  --loomwalker-silk: 0.05 0.42 0.6; --loomwalker-silk-gap: 0.05; --loomwalker-silk-run: 1.7; --loomwalker-silk-dew: #ffb3a8;   /* its Tune's lit ground (loomwalker-silk.js): how strong the light between the strands, the strands and the edge beside safe ground are; how far apart the strands are (m); how fast the light runs out (m/s); the dew on them */
   --loomwalker-litter: #2c4a3a, #4a3a2c, #5a6b3a; --loomwalker-dust: #55604e; --loomwalker-scar: #221a14; --loomwalker-bits: #3a2e2a, #ff4d6d;   /* what flies up where it strikes, the marks it leaves, what comes off when it catches you */
   /* the Shellwarden's own colours (shellwarden-model.js): the dark clouds in her skin, the skin itself, the tops of her warts, her underside; the same (-well) once she is healed; suckers, eyes; what she turns to hide against the salt; and how bright her outline is */
   --shellwarden-dark: #37202e;        --shellwarden-skin: #74403c;       --shellwarden-wart: #b59d91;       --shellwarden-under: #9d7b7e;  --shellwarden-sucker: #d0a8a4;

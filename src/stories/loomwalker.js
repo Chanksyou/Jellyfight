@@ -91,13 +91,13 @@ lwStory('its-body-stays-with-it-on-a-slow-phone', "At 24, 30, 50 and 56.7 frames
   return ok(!bad.length, { bad, ...out });
 });
 
-// from where it is, walk to the nearest ground that is the silent thread's own, `late` s after each Tune's last note, `up`: jumping all the while
+// from where it is, walk to the nearest ground that is a silent thread's own, `late` s after each Tune's last note, `up`: jumping all the while
 function listen(e, { late = 0.35, go = true, up = 0, fast = 0.42 } = {}) {
-  const B = e.brain, S = SK().tune, M = B.model, P = G().player.position, r = { silent: [], late: 0, warn: 9, far: 0 }, el = G().run.elites; let k = -1, to = null, heard = 0;
-  const safe = (x, z, s) => { let near = 9; for (let i = 0; i < 5; i++) if (i !== s) near = Math.min(near, M.off(i, x, z)); return near - M.off(s, x, z); };
+  const B = e.brain, S = SK().tune, M = B.model, P = G().player.position, r = { silent: [], by: [], late: 0, warn: 9, far: 0 }, el = G().run.elites; let k = -1, to = null, heard = 0;
+  const safe = (x, z, s) => { const near = (quiet) => Math.min(...M.threads.map((_, i) => (s.includes(i) === quiet ? M.off(i, x, z) : 9))); return near(false) - near(true); };
   whole(e, () => {
     const U = B.move === 'tune' && B.tunes[B.round]; let x = P.x - B.home.x, z = P.z - B.home.z;
-    if (U && B.round !== k && U.silent >= 0) { k = B.round; to = null; r.silent.push(U.silent); heard = U.at + 4 * U.gap + late; const b = el.beat + (U.hit - B.t) * el.bpm / 60; r.late = Math.max(r.late, Math.abs(b - Math.round(b))); }
+    if (U && B.round !== k && U.silent) { k = B.round; to = null; r.silent.push(U.silent); r.by.push(M.threads.map((_, i) => M.off(i, x, z)).reduce((a, d, i, all) => (d < all[a] ? i : a), 0)); heard = U.at + 4 * U.gap + late; const b = el.beat + (U.hit - B.t) * el.bpm / 60; r.late = Math.max(r.late, Math.abs(b - Math.round(b))); }
     if (U) for (const q of U.w) r.warn = Math.min(r.warn, U.hit - q.from);
     if (go && U && B.t > heard) {
       if (!to) { let d = 9; for (let i = -40; i <= 40; i++) for (let j = -40; j <= 40; j++) { const a = i / 40 * 0.62, b = j / 40 * 0.62, h = Math.hypot(a - x, b - z); if (h < d && Math.hypot(a, b) < 0.62 && safe(a, b, U.silent) > 0.05) { d = h; to = [a, b]; } } r.far = Math.max(r.far, d); }
@@ -107,13 +107,21 @@ function listen(e, { late = 0.35, go = true, up = 0, fast = 0.42 } = {}) {
   }, 1500);
   return r;
 }
-lwStory('tune-leaves-one-thread-silent', "Tune: it taps four of its five crossing threads, a note each, and leaves one out. On the beat those four swing over all the ground nearest them, up past any jump. Stand still and one gets you, jump and it still does; hear the rest in the tune, walk to the silent thread at a new jelly's speed a third of a second late, and nothing touches you.", () => {
+lwStory('tune-leaves-two-threads-silent', "Tune: it taps three of its five crossing threads, a note each, and leaves two out, never side by side, never the one you are by and never the same two twice running. On the beat those three swing over all the ground nearest them, up past any jump. Stand still and one gets you, jump and it still does; see which ground stays dark, walk to it at a new jelly's speed a third of a second late, and nothing touches you.", () => {
   const S = SK().tune, out = {};
   for (const [name, at, how, angry] of [['stood', [0, 0.35], { go: false }], ['jumped', [0, 0.35], { go: false, up: 0.2 }], ['heard', [0, 0.35], {}], ['side', [0.3, 0.1], {}], ['back', [-0.1, -0.4], {}], ['angry', [0, 0.35], {}, true]]) {
     const e = startLoom('tune', { at, angry }), log = record('damage_taken'), r = listen(e, how); out[name] = { hits: hits(log).length, ...r, hot: e.brain.model.threads.filter((T) => T.blur > 0.99).length };
   }
   const walked = [out.heard, out.side, out.back, out.angry];
-  return ok(out.stood.hits >= 1 && out.jumped.hits >= 1 && walked.every((r) => !r.hits && r.late < 0.04 && r.warn > 1) && out.heard.silent.length === S.tunes && out.angry.silent.length === S.angryTunes && walked.every((r) => r.silent.every((s, i) => s !== r.silent[i - 1])) && !shownWarnings().floor.length, say(out));
+  return ok(out.stood.hits >= 1 && out.jumped.hits >= 1 && walked.every((r) => !r.hits && r.late < 0.04 && r.warn > 1) && out.heard.silent.length === S.tunes && out.angry.silent.length === S.angryTunes && walked.every((r) => r.silent.every(([a, b], i) => [2, 3].includes(Math.abs(a - b)) && a !== r.by[i] && b !== r.by[i] && `${[a, b]}` !== `${r.silent[i - 1]}`)) && !shownWarnings().floor.length, say(out));
+});
+
+lwStory('tune-lights-a-web', "The ground of each thread it taps lights up as a web in its own colour, light running out from the tap; the ground of the two it leaves out isn't marked at all, and the lit ground has its bright edge just where dark ground is beside it. None of it builds a shader in play.", () => {
+  const { GAME, APT } = G(), e = startLoom('tune', { at: [0, 0.4] }), B = e.brain, M = B.model; GAME.render(); const built = APT.renderer.info.programs.length; step(200, () => B.move === 'tune' && B.tunes[0].silent);
+  const U = B.tunes[0], run = []; step(400, () => { if (U.w.length === 1) run.push(U.w[0].w[0].material.uniforms.uAge.value); return B.t > U.at + 4 * U.gap + 0.4; }); GAME.render();
+  const floor = shownWarnings().floor, own = floor.every((m) => m.material.uniforms.uTap && m.material.uniforms.uColor.value.equals(B.color)), lit = U.w.map((q) => q.i), edges = lit.map((i) => { const a = B.plots[i].attributes.aSilk; let wrong = 0, on = 0; for (const side of [0, 1]) M.threads[i].beside[side].forEach((o, q) => { const v = a.getX(q * 5 + (side ? 0 : 4)); on += v; if (v !== +(o < 0 || U.silent.includes(o))) wrong++; }); return [on, wrong]; });
+  step(400, () => B.round === 1); GAME.render(); const swung = M.blurs.visible, now = APT.renderer.info.programs.length;
+  return ok(floor.length === 3 && own && lit.length === 3 && !lit.some((i) => U.silent.includes(i)) && edges.every(([on, wrong]) => on > 0 && !wrong) && run.length > 5 && run[run.length - 1] > run[0] && swung && now === built, say({ floor: floor.length, own, lit, silent: U.silent, edges, swung, built, now }));
 });
 
 lwStory('tune-stays-on-the-song-through-a-hit-stop', "A kill holds the fight for a moment but not the song. An attack that keeps the song's time hurries a little afterwards, and its next blow is on the beat again.", () => {
