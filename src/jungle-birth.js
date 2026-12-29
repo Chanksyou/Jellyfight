@@ -1,5 +1,5 @@
-// How a run in the jungle opens: the camera hovers in over the land (Flight, src/act-opening.js), and the Elderbell makes its soldier. The jelly hangs lit in one of the four lobes of its heart, the bell
-// beats and lets it go, it drifts down, and play starts where it lands, under the bell in the widest gap between the three roots.
+// How a run in the jungle opens: the camera hovers in over the land (Flight, src/act-opening.js), and the Elderbell makes its soldier. The jelly hangs in one of the four lobes of its heart, a ball of light yet (`Ball`), the bell
+// beats and lets it go, it drifts down, the light fading into the jelly on the way, and play starts where it lands, under the bell in the widest gap between the three roots.
 //
 // main.js holds the run while it is `on` (no clock, no bugs, no attacks) and draws it from `frame`: the flight, then a low view up at the heart that
 // flows into wherever the play camera already is, so there is no cut. The opening pick comes once it is down.
@@ -7,11 +7,13 @@
 import * as THREE from 'three';
 import { bus } from './events.js';
 import { smooth } from './jungle-land.js';
+import { lit } from './jungle-shader.js';
 import { BASE, BEAT } from './jungle-elder.js';
 import { Flight, hurried } from './act-opening.js';
 
 const FLY = 1.7, WAIT = 0.9, FALL = 3.6;       // s of flight before it is close to the heart, s more curled up in there (the flight's end), s to come down
 export const LAND = 0.2;                       // m from the middle that it comes down
+const FADE = [0.1, 0.95];                      // over how much of the way down its ball of light fades into the jelly
 const LOBES = 4, FIRST = 0.4, OUT = 0.1;       // the heart's lobes: the first one's angle, and how far out they hang (jungle-elder.js `bell`)
 
 export class Birth {
@@ -27,7 +29,7 @@ export class Birth {
     // the way there: in from the trees on that side, which no road and no high ground is on
     const put = (r, w, up) => { const [x, z] = at(r, w); return new THREE.Vector3(x, land.at(x, z) + up, z); };
     this.flight = new Flight(stage.hills, [0.9, -0.9, 0.4, -0.4, 1.5, -1.5].map((s) => ({ from: put(2.9, s, 0.42), by: put(1.5, -s * 0.5, 0.36), gaze: new THREE.Vector3(0, elder.y + 0.45, 0) })));
-    this.pace = hurried(this);
+    this.ball = new Ball(root); this.pace = hurried(this);
   }
 
   begin(player, calm, world) {
@@ -47,6 +49,7 @@ export class Birth {
     player.syncMesh();
     player.avatar?.update(dt, { speed: 0.05, walkSpeed: player.cfg.walkSpeed, grounded: false, vy: player.velocity.y, swim: player.swim, vel: player.velocity });
     this.look.set(P.x, P.y + H, P.z);
+    this.ball.put(P, H, 1 - smooth(...FADE, u), dt, this.calm);
     return u;
   }
 
@@ -67,7 +70,7 @@ export class Birth {
     this.weave.pulse(this.end.x, this.end.z, 1.2);         // the ground takes it in: a ring of light runs out from where it stands
   }
 
-  finish() { this.on = false; this.elder.cradle(this.egg, 0); }
+  finish() { this.on = this.ball.mesh.visible = false; this.elder.cradle(this.egg, 0); }
 
   // after the play camera has moved: this frame's view, which has flowed into the play camera's by the time the jelly is down
   frame(camera) {
@@ -81,5 +84,51 @@ export class Birth {
     }
     this.elder.uniforms.uShow.value = 1 - smooth(0.35, 0.85, e);
     return camera.position.distanceTo(this.look);
+  }
+}
+
+// The jelly as it is made: a ball of light, white at its heart, breathing, with soft rays that turn round it. It covers the jelly until it fades (`lit`)
+// from its edge inward, and the jelly is there within. One card that faces the view, drawn only while a run opens
+class Ball {
+  constructor(root) {
+    const g = new THREE.PlaneGeometry(2, 2);
+    this.lit = { value: 0 }; this.t = { value: 0 }; this.size = { value: 0.1 };
+    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
+      name: 'ball of light', transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+      uniforms: { uLit: this.lit, uTime: this.t, uSize: this.size, uGlow: { value: lit('birth-ball', '#8ff5e2') }, uCore: { value: lit('birth-ball-core', '#ffffff') } },
+      vertexShader: /* glsl */`
+        #include <common>
+        #include <logdepthbuf_pars_vertex>
+        uniform float uSize; varying vec2 vP;
+        void main() {
+          vP = position.xy * 3.2; vec4 mv = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); mv.xyz *= 1.0 - min(0.5, uSize / length(mv.xyz)); mv.xy += vP * uSize;   // (just before the jelly, all of it)
+          gl_Position = projectionMatrix * mv;
+          #include <logdepthbuf_vertex>
+        }`,
+      fragmentShader: /* glsl */`
+        #include <common>
+        #include <logdepthbuf_pars_fragment>
+        uniform float uLit, uTime; uniform vec3 uGlow, uCore; varying vec2 vP;
+        void main() {
+          #include <logdepthbuf_fragment>
+          float d = length(vP), a = atan(vP.y, vP.x), out_ = smoothstep(3.2, 1.2, d);
+          // the ball: its edge draws in and thins as it goes, so what is inside comes through it
+          float ball = smoothstep(1.0, 0.45, d) * smoothstep(0.0, 0.9, uLit), heart = exp(-d * d * 5.0);
+          float rays = 0.5 + 0.28 * sin(a * 5.0 + uTime * 0.5) + 0.22 * sin(a * 8.0 - uTime * 0.7 + 1.3);
+          float halo = (0.3 * exp(-d * 1.8) + 0.42 * rays * rays * exp(-d * 1.0)) * out_ * uLit * uLit;
+          vec3 c = mix(uGlow * 0.65, uCore, smoothstep(0.1, 0.8, heart)) * ball + uGlow * halo;
+          gl_FragColor = vec4(c, ball);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+    }));
+    this.mesh.name = 'ball of light'; this.mesh.renderOrder = 12; this.mesh.frustumCulled = this.mesh.visible = false; this.mesh.userData.noCollide = this.mesh.userData.noCameraFade = true;
+    root.add(this.mesh);
+  }
+  // k: how much of it there is (1 all, 0 none)
+  put(P, height, k, dt, calm) {
+    this.mesh.visible = k > 0.002; this.lit.value = k; this.t.value += dt;
+    this.mesh.position.set(P.x, P.y + height * 0.72, P.z);
+    this.size.value = height * (0.85 + 0.15 * k) * (1 + (calm ? 0 : 0.04 * Math.sin(this.t.value * 2.6)));
   }
 }
