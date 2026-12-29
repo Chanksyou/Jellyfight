@@ -1542,7 +1542,7 @@ for (const [world, A, night] of [['jungle', STAGE1, 260], ['mire', STAGE2, 260],
   setup() { fresh({ bubbles: false, lash: false, elites: false, treasures: true }); },
   play() {
     const { run } = G(), S = run.stage, same = ['duration', 'clock', 'bugs', 'xpMult'].filter((k) => JSON.stringify(S[k]) !== JSON.stringify(A[k]));
-    const timed = JSON.stringify(S.treasures) === JSON.stringify({ at: A.treasures.at, stay: 33, extra: 27, within: 3.6 }), waits = [30, night - 27].map((t) => {
+    const timed = JSON.stringify(S.treasures) === JSON.stringify({ at: A.treasures.at, stay: 33, extra: 27, beyond: 1.8, within: 5.4 }), waits = [30, night - 27].map((t) => {
       run.roomTreasures.forEach((c) => c.hide()); run.t = t; run.treasureTimesLeft = [t]; run.scheduleTreasures(); return run.roomTreasures.find((c) => c.active)?.stay;
     });
     // a Wind-Up Key's extra one is gone when the next is due, so that one comes on time
@@ -1553,28 +1553,29 @@ for (const [world, A, night] of [['jungle', STAGE1, 260], ['mire', STAGE2, 260],
   },
 });
 
-// a Treasure is never across the map: from the middle, the sides and the corners it turns up within 3.6 m on foot, and not on top of you
+// a Treasure is a trip, never on top of you and never right across the map: from the middle, the sides and the corners it turns up 1.8 to 5.4 m away
 const BUILD = { jungle: buildJungle, mire: buildMire, shore: buildShore, coast: buildCoast };
 for (const world of Object.keys(BUILD)) story(`${world}/treasures-turn-up-within-reach`, {
-  about: 'From the middle, each side and each corner, a new Treasure is 0.5 to 3.6 m from the jelly (about half the map), measured on foot, with at least three places to choose from and never the last one again; two more maps, from other seeds, have as many.',
+  about: 'From the middle, each side and each corner, a new Treasure is a quarter to three quarters of the map from the jelly (1.8 m or more in a straight line, 5.4 m or less on foot), about half the map on average, with at least three places to choose from and never the last one again; two more maps, from other seeds, have as many.',
   [world]: true,
   setup() { fresh({ bubbles: false, lash: false, elites: false }); },
   play() {
-    const { run, player, enemies, APT } = G(), at = [-3.3, 0, 3.3].flatMap((x) => [-3.3, 0, 3.3].map((z) => [x, z])), bad = [], few = {}, twice = []; let far = 0, least = 9;
+    const { run, player, enemies, APT } = G(), at = [-3.3, 0, 3.3].flatMap((x) => [-3.3, 0, 3.3].map((z) => [x, z])), bad = [], few = {}, twice = []; let far = 0, least = 9, sum = 0, n = 0;
     for (const [x, z] of at) {
       tp(x, APT.jungle.land.at(x, z) + 0.01, z, 0); for (let i = 0; i < 400; i++) enemies.nav.update(1 / 30, player.position);   // (the floor map, flooded from here)
       run.lastTreasureSpot = null; run.recentTreasureSpots = []; const seen = new Set();
       for (let i = 0; i < 60; i++) {
         const s = run.nextTreasureSpot(); if (s === run.lastTreasureSpot) twice.push([x, z]); const P = player.position, line = Math.hypot(s.at[0] - P.x, s.at[2] - P.z), walk = enemies.nav.distAt(s.at[0], s.y, s.at[2], 0.069), d = walk < Infinity ? Math.max(line, walk) : line;
-        if (d > 3.6 || line < 0.5) bad.push([x, z, +d.toFixed(2)]);
+        sum += d; n++; if (d > 5.4 || line < 1.8) bad.push([x, z, +d.toFixed(2)]);
         far = Math.max(far, d); least = Math.min(least, line); seen.add(s); if (i % 2) { run.lastTreasureSpot = s; run.recentTreasureSpots = [s.label]; }
       }
       if (seen.size < 3) few[`7: ${x}, ${z}`] = seen.size;
     }
     stub(bus, 'on', () => () => {}); const kept = [{ ...hills }, { ...corruption }];   // (built out of sight, as in shore-plants.js)
-    for (const seed of [3, 12]) { const { spots } = BUILD[world](new THREE.Scene(), seed).stage; for (const [x, z] of at) { const n = spots.filter((s) => { const d = Math.hypot(s.at[0] - x, s.at[2] - z); return d > 0.5 && d < 3.6; }).length; if (n < 3) few[`${seed}: ${x}, ${z}`] = n; } }
+    for (const seed of [3, 12]) { const { spots } = BUILD[world](new THREE.Scene(), seed).stage; for (const [x, z] of at) { const n = spots.filter((s) => { const d = Math.hypot(s.at[0] - x, s.at[2] - z); return d > 1.8 && d < 5.4; }).length; if (n < 3) few[`${seed}: ${x}, ${z}`] = n; } }
     Object.assign(hills, kept[0]); Object.assign(corruption, kept[1]);
-    return ok(!bad.length && !twice.length && !Object.keys(few).length, { bad: bad.slice(0, 5), twice: twice.slice(0, 5), few, far: +far.toFixed(2), least: +least.toFixed(2), spots: run.spots.length });
+    const mean = +(sum / n).toFixed(2);
+    return ok(!bad.length && !twice.length && !Object.keys(few).length && mean > 3 && mean < 4.2, { mean, bad: bad.slice(0, 5), twice: twice.slice(0, 5), few, far: +far.toFixed(2), least: +least.toFixed(2), spots: run.spots.length });
   },
 });
 
