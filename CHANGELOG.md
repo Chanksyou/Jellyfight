@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1333 gives the jungle's soil, rock and bark photo-scanned surfaces (CC0, ambientCG) in place of ones drawn in code, clearest on the big roots' bark up close. The moss stays drawn and the colours stay the world's own. `?scans=0` shows the old ones.
+
 v1332 gives Again, Little Light amber pods that bend on contact and bloom into spinning orbs. Your jelly springs back without losing speed. Level-ups roll in cool blue rows, with the same Luck, matches and rerolls as before.
 
 v1331 gives the Farbell four Health bars, one for each part of its fight: when one is empty the next part begins with a full one. The pale ones' part and the great bell's are harder and keep the song's time. The last part is fought inside it, at the floor: its heart hangs in the middle, each hit throws you back to the wall and it closes up till you are there, and the eleventh hit ends it, while rings, great arms, hands and drops come down on the beat, more of them with every hit. The swim up to its heart, and the walk up to it at 0 Health, are gone.
