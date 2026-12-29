@@ -325,6 +325,38 @@ story('jungle/the-river-has-real-banks', {
   },
 });
 
+story('jungle/mossback-at-a-drop', {
+  about: "A Mossback turns away from a drop even with level ground beyond it. A foot over the brink cannot pull the shell down the wall.",
+  jungle: true,
+  setup() { fresh({ bubbles: false }); },
+  play() {
+    const A = Object.create(jungle().animals);
+    A.land = { at: (x, z) => z > 0 && z < 0.12 ? -0.25 : 0 };
+    const a = { ...A.byName.mossback.list[0], walk: new Float32Array(16), feet: null, stands: false,
+      x: 0, y: 0, z: -0.06, tx: 0, tz: 0.2, yaw: 0, size: 1, pose: 1, wait: 10, go: 0.022, turn: 0, shut: 0 };
+    A.weave = { read: () => 0 };
+    let nearest = -1;
+    for (let i = 0; i < 300; i++) {
+      A.mossback(a, 1 / 60, { x: 1, z: 1 });
+      nearest = Math.max(nearest, a.z);
+    }
+    const turn = Math.abs(a.yaw);
+    a.z = -0.005; a.yaw = 0; a.stands = false; a.pose = 1;
+    A.tread(a, 1 / 60);
+    const reach = Math.max(...[1, 5, 9, 13].map(i => Math.abs(a.walk[i])));
+    const y = a.y;
+    // A diagonal hillside is still walkable. Leave each planted foot on the ground.
+    A.land.at = (x, z) => 0.46 * (x + z);
+    Object.assign(a, { z: 0, tz: 0.2, tx: 0, yaw: 0, turn: 0, go: 0.022, wait: 10, stands: false });
+    let gap = 0;
+    for (let i = 0; i < 300; i++) {
+      A.mossback(a, 1 / 60, { x: 1, z: 1 });
+      for (const f of a.feet) if (!f.up) gap = Math.max(gap, Math.abs(f.y - A.land.at(f.x, f.z)));
+    }
+    return ok(nearest < -0.025 && turn > 1 && reach < 0.04 && Math.abs(y) < 0.01 && gap < 0.0005 && a.z > 0.08, { nearest, turn, reach, y, gap, z: a.z });
+  },
+});
+
 story('jungle/small-walkers-plant-their-feet', {
   about: "A Mossback walks a foot at a time: at least three are down, a foot that is down stays on its spot of ground while the body goes over it, and its feet come out past the shell, where they are seen from above. It lies to the slope, turns slowly, and draws its legs in when it shuts. A Siltling's six legs step in threes, as fast as it runs.",
   jungle: true,

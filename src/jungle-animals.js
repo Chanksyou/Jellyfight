@@ -27,6 +27,7 @@ const wing = (S, side, len, wide, back) => S.sheet(3, 2, (u, v, k) => {
 
 // a Mossback's feet where they rest (x, z; m), in the order it lifts them: hind, fore, then the other side. One full round takes it ROUND m,
 // and each foot is in the air for LIFTED of it, so three or four are always down
+const REACH = 0.035;   // m of rise or fall across a stride at full size, including a turn on a slope
 export const FEET = [[0.0225, -0.0205], [0.0225, 0.0215], [-0.0225, -0.0205], [-0.0225, 0.0215]], ROUND = 0.017, LIFTED = 0.21;
 const KINDS = {
   lacewing: {
@@ -122,7 +123,8 @@ export class Animals {
     for (let i = 0; i < 12; i++) {
       const b = this.random() * TAU, d = near + Math.sqrt(this.random()) * (FAR - 0.2 - near);
       a.x = x + Math.cos(b) * d; a.z = z + Math.sin(b) * d;
-      if (Math.abs(a.x) < PLAY && Math.abs(a.z) < PLAY && this.open(a.x, a.z)) break;
+      if (Math.abs(a.x) < PLAY && Math.abs(a.z) < PLAY && this.open(a.x, a.z) &&
+          (a.name !== 'mossback' || this.land.slope(a.x, a.z, 0.04 * a.size) < 0.8)) break;
     }
     a.x = Math.max(-PLAY, Math.min(PLAY, a.x)); a.z = Math.max(-PLAY, Math.min(PLAY, a.z));
     a.y = this.land.at(a.x, a.z) + (a.name === 'lacewing' ? 0.1 : 0);
@@ -219,10 +221,19 @@ export class Animals {
       let best = -1;
       for (let i = 0; i < 5; i++) { const b = this.random() * TAU, r = 0.12 + this.random() * 0.3, x = a.x + Math.cos(b) * r, z = a.z + Math.sin(b) * r, s = W.read(W.glow, x, z) * 2 + W.read(W.thread, x, z) * 0.4 + this.random() * 0.4; if (s > best && Math.abs(x) < PLAY && Math.abs(z) < PLAY && this.open(x, z) && this.land.slope(x, z) < 0.8) { best = s; a.tx = x; a.tz = z; } }
     }
+    // Check both sides of the next stride. A clear grazing spot can lie across a sheer bank.
+    const floor = this.land.at(a.x, a.z), s = Math.sin(a.yaw), c = Math.cos(a.yaw);
+    const front = 0.044 * a.size, side = 0.023 * a.size;
+    const blocked = Math.abs(this.land.at(a.x + front * s + side * c, a.z + front * c - side * s) - floor) > REACH * a.size ||
+      Math.abs(this.land.at(a.x + front * s - side * c, a.z + front * c + side * s) - floor) > REACH * a.size;
+    if (blocked && (a.tx - a.x) * s + (a.tz - a.z) * c >= 0) {
+      a.tx = a.x - 0.12 * s; a.tz = a.z - 0.12 * c; a.wait = 5;
+    }
     // it turns slowly, on its feet, and gets going once it is all the way out
     const dx = a.tx - a.x, dz = a.tz - a.z, off = Math.atan2(dx, dz) - a.yaw, turn = Math.atan2(Math.sin(off), Math.cos(off)), on = Math.hypot(dx, dz) > 0.01 ? smooth(0.7, 0.95, a.pose) : 0, ease = 1 - Math.exp(-6 * dt);
     a.go += (0.022 * on * Math.max(0.2, Math.cos(turn)) - a.go) * ease;
     a.turn += (Math.max(-0.8, Math.min(0.8, turn * 2)) * on - a.turn) * ease;
+    if (blocked) a.go = 0;
     const v = a.go * (1 + 0.3 * Math.sin(a.tread * TAU * 4));   // (it heaves itself along, a little with each step)
     a.yaw += a.turn * dt; a.x += Math.sin(a.yaw) * v * dt; a.z += Math.cos(a.yaw) * v * dt;
     this.tread(a, dt);
@@ -244,9 +255,16 @@ export class Animals {
       f.x = mix(f.fx, a.x + X * c + Z * s, new_ ? 1 : e); f.z = mix(f.fz, a.z - X * s + Z * c, new_ ? 1 : e); f.y = this.land.at(f.x, f.z);
       f.lift = 0.0055 * a.size * Math.sin(Math.PI * k); if (k === 1) { f.up = false; f.lift = 0; }
     }
+    // A planted foot can still overhang on a pivot. Tuck it under the shell before fitting the body to the feet.
+    const floor = this.land.at(a.x, a.z);
+    const reach = REACH * a.size;
+    for (const f of feet) if (Math.abs(f.y - floor) > reach) {
+      f.x = mix(a.x, f.x, 0.45); f.z = mix(a.z, f.z, 0.45); f.y = floor;
+    }
     const [hl, fl, hr, fr] = feet, steps = Math.min(1, a.go / 0.022 + Math.abs(a.turn)), side = Math.sin(a.tread * TAU), k = new_ ? 1 : 1 - Math.exp(-12 * dt);
-    const y = Math.max((hl.y + fl.y + hr.y + fr.y) / 4, this.land.at(a.x, a.z)) + 0.0007 * steps * Math.sin(a.tread * TAU * 4);
+    const y = Math.max((hl.y + fl.y + hr.y + fr.y) / 4, floor) + 0.0007 * steps * Math.sin(a.tread * TAU * 4);
     a.y += (y - a.y) * k;
+    if (Math.abs(a.y - floor) > reach) a.y = floor;
     w[3] += (Math.atan2(fl.y + fr.y - hl.y - hr.y, 0.084 * a.size) - w[3]) * k;
     w[7] += (Math.atan2(hl.y + fl.y - hr.y - fr.y, 0.09 * a.size) + 0.07 * steps * side - w[7]) * k;   // (over onto the side that stands)
     w[11] = (0.5 * a.turn - 0.13 * steps * side + 0.35 * (1 - steps) * Math.sin(this.t * 0.7 + a.seed * 40)) * a.pose;   // it looks where it turns, and about when it stands
