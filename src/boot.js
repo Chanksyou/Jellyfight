@@ -5,7 +5,7 @@ import { visit } from './visit.js';
 import { fromTag } from './source.js';
 import * as THREE from 'three';
 import { patchLegacyFalloff, scaleLightsOnRender } from './legacy-lighting.js';
-import { loadApartment, roomEnvironment } from './apartment.js';
+import { loadApartment } from './apartment.js';
 import { loadBakedAO } from './baked-ao.js';
 import { loadBakedLight } from './baked-light.js';
 import { loadSkylineAtlas } from './skyline.js';
@@ -198,7 +198,8 @@ try {
     EXPERIMENTS.scans !== 0 && (await import('./jungle-textures.js')).loadScans(coast ? 'coast' : shore ? 'shore' : 'land')]);   // (photo scans of its ground)
   const build=coast ? (await import('./coast.js')).buildCoast : shore ? (await import('./shore.js')).buildShore : mire ? (await import('./mire.js')).buildMire : (await import('./jungle.js')).buildJungle, grown=seed === 1 ? 2 + Math.floor(Math.random() * 1e6) : seed, jungle=build(scene, grown);
   useStage(jungle.stage);
-  scene.environment = roomEnvironment(renderer, 1);
+  const { landLight } = await import('./land-light.js');
+  scene.environment = landLight(renderer, jungle.uniforms, !shore && !coast);
   window.APT = { root: jungle.root, plan: jungle.plan, jungle, seed: grown, doors: {}, scene, renderer, camera, lights: { rescan() {} }, load: async () => [] };
   await loadContent(undefined, worldOf(EXPERIMENTS), jungle.place);
   await jungle.bugs?.();   // its own bodies for them, once the bugs are read

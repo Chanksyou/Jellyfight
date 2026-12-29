@@ -43,7 +43,7 @@ story('acts/the-jungle-is-off-unless-asked', {
   setup() { fresh(); },
   play() {
     const off = readExperiments('').jungle, on = readExperiments('?jungle=1').jungle, odd = readExperiments('?jungle=x').jungle;
-    return ok(off === null && on === 1 && odd === null && !jungle() && !G().run.stage.test && !corruption.on, { off, on, odd });
+    return ok(off === null && on === 1 && odd === null && !jungle() && !G().run.stage.test && !corruption.on && !corruption.light, { off, on, odd });
   },
 });
 
@@ -540,6 +540,24 @@ story('jungle/a-leafcutter-throws-a-leaf', {
     const uv = sheet.attributes.uv, k = Math.floor(uv.getX(4) * kinds), edge = (y) => { let at = 0; while (at < 13 && (at + 1) / 14 < y) at++; const q = y * 14 - at, side = (a) => ((uv.getX(at * 9 + a) * (1 - q) + uv.getX((at + 1) * 9 + a) * q) * kinds - k); return [side(0), side(8)]; };
     const span = sheets[k].length, within = sheets[k].every(([a, b], y) => { const [l, r] = edge((y + 0.5) / span); return a < 0 || (a / span > l - 0.005 && (b + 1) / span < r + 0.005); }), ends = Math.max(...[0.02, 0.98].map((y) => edge(y)[1] - edge(y)[0]));
     return ok(hit === 2 && Math.abs(speed - 0.8) < 0.01 && Math.abs(aimed - 0.7) < 0.01 && held && tilt < 0.05 && turned > 2 && stuck && gone && eaten && within && ends < 0.4, { within, ends, hit, speed, aimed, held, tilt, turned, stuck, gone, leaves });
+  },
+});
+
+story('jungle/bugs-share-the-lands-light', {
+  about: 'Batched shells reflect the sky and read the same live shade, ground glow, mist and canopy clock as the forest.',
+  jungle: true,
+  setup() { fresh({ bubbles: false, lash: false }); stand(0, 0.9); },
+  play() {
+    const { enemies, batcher, GAME, APT } = G(), J = jungle();
+    enemies.spawn('roach', V(0.15, J.land.at(0.15, 0.8) + 0.01, 0.8), 1000);
+    step(3); GAME.render();
+    const bodies = batcher.all.filter((g) => g.n && g.mat.userData.standOut);
+    const lit = bodies.filter((g) => {
+      const u = APT.renderer.properties.get(g.mat).uniforms;
+      return u?.uLandLight && ['uLand', 'uPaint', 'uGlowMap', 'uMistK', 'uT'].every((k) => u[k] === J.uniforms[k]);
+    });
+    const sky = APT.scene.environment;
+    return ok(sky.name === 'Land sky' && sky.mapping === THREE.CubeUVReflectionMapping && lit.length > 0, { sky: sky.name, bodies: bodies.length, lit: lit.length });
   },
 });
 

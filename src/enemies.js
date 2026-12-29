@@ -142,6 +142,7 @@ export function standOut(target, { base = 0.28, rim = 0.75, tint = true, sheen =
         }
         ${corrupt ? `
         ${corruptLook(LOOK.num('jungle-corrupt-grit', 0))}` : ''}`);
+      corruption.light?.(sh);
       if (!corrupt) return;
       Object.assign(sh.uniforms, { uCorruptT: corruption.uT, uCorrupt: { value: new THREE.Color(LOOK.color('jungle-corrupt', '#ff1a0c')) }, uCorruptEdge: { value: new THREE.Color(LOOK.color('jungle-corrupt-edge', '#ff1a0c')) }, uCorruptK: { value: new THREE.Vector4(LOOK.num('jungle-corrupt-streaks', 1.7), LOOK.num('jungle-corrupt-rim', 0.8), LOOK.num('jungle-corrupt-body', 0.85), LOOK.num('jungle-corrupt-wide', 0.04)) } });
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCorrupt; varying float vLook;').replace('#include <begin_vertex>', `#include <begin_vertex>

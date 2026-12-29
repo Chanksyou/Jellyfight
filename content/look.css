@@ -1187,6 +1187,8 @@
   --jungle-river-caustics: 1;  /* the net of light the waves bend on to the bed of the river and the pools (0 none) */
   --jungle-actor-sky: #b9d3da;   --jungle-actor-under: #4a4a42; --jungle-actor-fill: 1.5;   /* the same sky and moon for the jelly and the bugs */
   --jungle-actor-moon: #dbe8f2;  --jungle-actor-key: 1.6;
+  --actor-land-light: 0.48 1.2 0.28;  /* how much shade reaches a creature, light bounced from the ground, mist at its feet */
+  --mire-actor-rim: #dcdcc0;     /* the bog's low moon on wet shells */
   /* the Veilcrane (veilcrane-model.js): down on its breast and throat, its back, the darkest tips; its veil from root to tip; its heart; and the sickness in it */
   --veilcrane-down: #cfd8d0;     --veilcrane-back: #3f7d86;     --veilcrane-dark: #2a3a52;
   --veilcrane-plume-root: #4b8a92; --veilcrane-plume: #b589c2;  --veilcrane-plume-tip: #cfe8e4;
