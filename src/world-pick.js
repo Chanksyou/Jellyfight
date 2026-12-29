@@ -77,7 +77,7 @@ const CSS = `
 #world-pick .wp-card:not(.on) .wp-play, #world-pick .wp-card.on .wp-go { display: none; }
 #world-pick .wp-go { position: absolute; top: 24%; left: 50%; margin: -32px; width: 64px; height: 64px; pointer-events: none; }
 #world-pick .wp-apartment .wp-go .ui-icon { transform: rotate(180deg); }
-#world-pick .wp-apartment.on i { animation: wp-hop .5s var(--ui-ease-float) both; animation-delay: calc(var(--i) * 22ms); }
+#world-pick .wp-apartment.on i { animation: wp-drop .55s var(--ui-ease-arrive) both, wp-hop .5s var(--ui-ease-float); animation-delay: calc(120ms + var(--i) * 26ms), calc(var(--i) * 22ms); }   /* (wp-drop stays listed, or it would play again as the card is left) */
 #world-pick .wp-apartment:focus-visible .wp-art { outline: 3px solid var(--ui-mint); outline-offset: 3px; }
 #world-pick .wp-wild:focus-visible .wp-art { outline: 3px solid var(--ui-mint); outline-offset: 3px; }
 #world-pick .wp-veil { position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0; }
