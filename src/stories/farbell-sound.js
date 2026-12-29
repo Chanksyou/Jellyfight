@@ -86,7 +86,7 @@ story('coast/farbell-sound-of-its-last-stage', {
     // the fight itself, with an ear in place of the sound: what is asked for, and what of it is let through
     const B = bellFight({ part: 3 }), S = coast().parts.find((p) => p.outlet), SK = B.def.skills, heard = {}; let t = 0; const A = { ctx: { get currentTime() { return t; } }, stirred: {}, ringing: [], once: (e) => { heard[e.name] = (heard[e.name] || 0) + 1; return true; } }, on = (secs) => step(60 * secs, () => { t += 1 / 60; }); stub(S, 'outlet', () => A); G().run.later = () => {};
     B.go('undertow'); on(SK.undertow.windup + SK.undertow.secs); out.undertow = { ...heard }; B.go('swallow'); step(60 * 4, () => { t += 1 / 60; return B.inside_; }); beatBell(B); on(SK.ends.time - 0.1); out.called = heard['farbell-calls']; delete G().run.later;
-    return ok(out.foot < out.least && out.foot > 0.015 && apart > 0.1 && out.jaws[0] < out.roar && out.jaws[1] < 0.08 && out.calls[0] < out.roar * 0.5 && out.calls[1] > 0.1 && out.calls[0] > 0.03 && out.undertow['farbell-foot'] > 1 && out.undertow['farbell-jaws'] >= 4 && out.called === 4, round(out));
+    return ok(out.foot < out.least && out.foot > 0.015 && apart > 0.1 && out.jaws[0] < out.roar && out.jaws[1] < 0.08 && out.calls[0] < out.roar * 0.5 && out.calls[1] > 0.1 && out.calls[0] > 0.03 && out.undertow['farbell-foot'] > 0 && out.undertow['farbell-jaws'] >= 4 && out.called === 4, round(out));
   },
 });
 

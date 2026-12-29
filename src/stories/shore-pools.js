@@ -85,7 +85,7 @@ story('shore/what-sits-on-the-lips-minds-the-jelly', {
   play() {
     // (from out on the pan, where none of them minds it, and back there. It waits for those the story before it has shut)
     const Q = part(), { rimlings } = Q.life, skips = Q.life.skips.filter((q) => !q.out), s = skips[0], p = place(), to = 1 - 1.75 / Math.hypot(p.x, p.z);
-    stand(p.x * to, p.z * to); step(60 * 8); const P = G().player, open = rimlings.filter((r) => r.k > 0.9).length;
+    stand(p.x * to, p.z * to); step(60 * 8); const P = G().player; let open = 0; step(60 * 8, () => (open = rimlings.filter((r) => r.k > 0.9).length) === rimlings.length);      // (a skipper that lands by one shuts it for a moment)
     walk(s.home.x, s.home.z, 160); step(40); const off = r3(Math.hypot(s.x - P.position.x, s.z - P.position.z));
     bus.emit('land', { pos: P.position, drop: 0.2 }); step(20); const near = rimlings.filter((r) => Math.hypot(r.x - P.position.x, r.z - P.position.z) < 0.85), shut = near.filter((r) => r.k < 0.1).length;
     walk(p.x * to, p.z * to, 160); const up = new Set(); for (let i = 0; i < 52 && (i < 12 || skips.some((q) => q.seat !== q.home)); i++) { step(60); for (const r of near) if (r.k > 0.9) up.add(r); } const home = skips.filter((q) => q.seat === q.home).length, again = up.size;
