@@ -56,7 +56,8 @@ The VS Code "Live Server" extension also works.
 
 ## Working with Claude Code, Antigravity and Codex
 
-Every agent follows `CLAUDE.md`; Antigravity and Codex discover it through `AGENTS.md`, and shared skills through `.agents/skills/`.
+Every agent, from any company, starts at `AGENTS.md`: it sends each kind of task to a playbook with the owner's requirements, a scorecard and how it's reviewed.
+The owner's taste is in `docs/taste/`, the shared rules are in `CLAUDE.md`, and tools other than Claude Code find the skills through `.agents/skills/`.
 Branches start with `claude/` for Claude Code, `ag/` for Antigravity and `codex/` for Codex.
 Start a task on a feature branch, implement and check the change, then ask the other agent to review it.
 Commit and push the branch, open a pull request, and merge only when
