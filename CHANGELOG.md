@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1344 the jungle's river moves like water: it runs quick in the narrows and on the outside of a bend, curls back in eddies where the banks open and beside a waterfall, parts round stones, and carries its foam off downstream in strings that come apart. The bog's stream and the coast's creek flow the same way.
+
 v1343 adds a soft sky sheen to wet ground and bark, a broken glint along river and bog banks, mineral deposits on salt plates and darker grains where waves recede.
 
 v1342 puts each timed Treasure in Again, Little Light between a quarter and three quarters of the map from you (1.8 to 5.4 m; it was 0.5 to 3.6 m), so going for one is a real choice between the Treasure and the fight. You still have 33 s. A first run's first Treasure still appears right by you, and the apartment is as it was.
