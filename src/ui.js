@@ -127,7 +127,39 @@ const CSS = `
   .jf-modal:has(> :is(.wild-pod,.wild-level)) { grid-template-columns: min(36vw,650px) minmax(0,1fr); padding-inline: max(0px, (100vw - 1760px)/2); }
   .jf-modal:has(> :is(.wild-pod,.wild-level))::before { height: min(100%,36vw,650px); }
   .jf-modal > div.wild-pod:has(.jf-pick) { max-width: 1110px; }
-  .jf-modal > div.wild-level:has(.jf-pick) { max-width: min(860px,56vw); }
+  /* The roll and the choices occupy the same tracks. Luck gives way to Reroll below them. */
+  .jf-modal > div.wild-level:is(.jf-spin,:has(.jf-pick)) {
+    --row-height: clamp(104px, 12vh, 134px); --row-gap: clamp(6px,1.2vmin,14px);
+    width: calc(100% - 2 * var(--ui-space-5)); max-width: min(860px,56vw);
+  }
+  .jf-modal .wild-level .jf-pick .ui-card { min-height: var(--row-height); }
+  .jf-modal .wild-level .jf-btn-in { min-height: 62px; align-items: center; margin-top: 0; }
+  .jf-modal .wild-level :is(.ui-pop,.ui-enter,.jf-btn-in), .jf-modal .wild-level.ui-enter { animation-name: ui-fade-in; }
+  .jf-modal .wild-level.ui-leave { animation-name: ui-fade-out; }
+  .jf-modal .jf-spin.wild-level { display: block; justify-items: stretch; }
+  .jf-modal .jf-spin.wild-level .sp-sign { padding: 0; }
+  .jf-modal .jf-spin.wild-level .sp-sign p, .jf-modal .wild-level .sub {
+    margin: var(--ui-space-2) 0 12px; font: italic clamp(17px,1.2vw,22px)/1.2 Georgia,serif;
+  }
+  .jf-modal .jf-spin.wild-level .sp-cab { width: 100%; flex-direction: column-reverse; gap: 0; padding: 12px 0 0; }
+  .jf-modal .jf-spin.wild-level .sp-reels { align-self: stretch; gap: var(--row-gap); padding: 18px clamp(20px,2vw,38px); }
+  .jf-modal .jf-spin.wild-level .sp-reel { width: 100%; height: var(--row-height); flex: none; }
+  .jf-modal .jf-spin.wild-level .sp-strip { top: calc(-1 * var(--row-height)); }
+  .jf-modal .jf-spin.wild-level .sp-cell { height: var(--row-height); padding: 0; }
+  .jf-modal .jf-spin.wild-level .sp-cell > div {
+    background: linear-gradient(100deg,#123639cc,#07191acc); border: 1px solid #4e96955c; border-left: 2px solid var(--c);
+    border-radius: 4px; padding: 0 22px; column-gap: 14px; transform: none; box-shadow: none;
+  }
+  .jf-modal .jf-spin.wild-level .sp-cell .ic { width: 68px; text-align: center; font-size: 54px; }
+  .jf-modal .jf-spin.wild-level .sp-cell .nm { font: 400 clamp(20px,1.55vw,30px)/1.1 Georgia,serif; color: #fff1d4; }
+  .jf-modal .jf-spin.wild-level .sp-cell.win > div { transition: none; transform: none; }
+  .jf-modal .jf-spin.wild-level .sp-luck { flex: none; flex-direction: row; align-items: center; gap: 18px; min-height: 40px; }
+  .jf-modal .jf-spin.wild-level .sp-luck .num { font-size: 18px; }
+  .jf-modal .jf-spin.wild-level .sp-odds { grid-auto-flow: column; gap: 12px; margin: 0; }
+  .jf-modal .jf-spin.wild-level .sp-foot { height: 22px; min-height: 0; }
+  .jf-modal .jf-spin.wild-level .sp-luck .bar { display: none; }
+  .jf-modal .jf-spin.wild-level .sp-luck .sp-odd { justify-content: center; }
+  .jf-modal > div.wild-level h2 { font: 400 clamp(22px,4.3vmin,44px)/1.12 Georgia,serif; color: var(--accent); }
   .jf-modal :is(.wild-level,.wild-pod) .jf-pick { padding: 18px clamp(20px,2vw,38px); }
   .jf-modal :is(.wild-level,.wild-pod) .ui-card-name { font-size: clamp(20px,1.55vw,30px); }
   .jf-modal :is(.wild-level,.wild-pod) .sub { margin-bottom: 12px; font-size: clamp(17px,1.2vw,22px); }
@@ -639,7 +671,8 @@ export class UI {
             badges: focus ? '<span class="jf-focus-tag">Focus x2</span>' : '', cls: focus ? ' jf-focus' : '' });
         }).join('')}${cat && cards.length < 3 ? `<div class="jf-cat-slot${walk ? ' walk' : ''}${wildBody() ? ' moth' : ''}" aria-hidden="true"><span>${art('treasures', 'blackCat', '')}</span><i>${wildBody() ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 8Q5 1 1 5Q2 13 9 13Q4 15 6 20Q10 21 12 15Q14 21 18 20Q20 15 15 13Q22 13 23 5Q19 1 12 8Z"/></svg>' : '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="4" cy="10" r="2.5"/><circle cx="9" cy="5" r="2.5"/><circle cx="15" cy="5" r="2.5"/><circle cx="20" cy="10" r="2.5"/><path d="M5 18Q12 3 19 18Q20 23 12 20Q4 23 5 18Z"/></svg>'}</i></div>` : ''}</div>
         <div class="btns jf-btn-in"><button class="ui-btn" data-act="reroll" ${rerolls > 0 ? '' : 'disabled'}>${icon('reroll')} Reroll (${rerolls}) <span class="jf-key">[R]</span></button></div></div>`;
-      if (fromRects) flipFromRects([...this.modal.querySelectorAll('.jf-pick .ui-card')], fromRects, at);
+      const fixedRows = wildBody() && matchMedia('(min-height: 521px) and (orientation: landscape)').matches;
+      if (fromRects && !fixedRows) flipFromRects([...this.modal.querySelectorAll('.jf-pick .ui-card')], fromRects, at);
       this.dealSound(at, cards.map((c) => c.rarity?.name));
       if (walk) setTimeout(() => { if (gen === this._gen) sfx.catMeow(); }, tok('--ui-mid', 240) + 950);   // as it stops in the middle
       walk = false;
