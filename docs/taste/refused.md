@@ -19,6 +19,7 @@ A date means the owner said it in their own message; `[note]` means only a proje
 ## Looks
 - 3D hexagon shells over Warnings: "a little too busy and distracting" (Dec 24).
 - Thick outlines and solid fills on Warnings (Dec 27).
+- A safe spot that glows white in the Loomwalker's Tune (Dec 28): leave its safe ground dark.
 - A colour flash to announce an attack: "No don't do the flash" (Nov 19).
 - An all-over glow or tint for corruption (Dec 25).
 - A circle of cleared mist round the jelly (Dec 24, twice).

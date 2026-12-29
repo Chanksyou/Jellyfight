@@ -44,11 +44,13 @@ Each rule ends with its [source](../../../docs/taste/shared.md#where-each-rule-c
 14. A Warning is one flat shape on the ground: a thin outline and an almost clear inside. It matches where the body really hits. `[owner, Dec 24 and 27]`
 15. Floor rings mark only a danger or the real reach of an area hit. `[owner, Nov 11; the exact rule: note]`
 16. What stays behind and hurts looks like the dangerous substance it is. "it just looks like a green circle" (Dec 26) is the failure. `[owner]`
+17. In a pattern with safe ground, leave that ground unlit and light only the danger. "one of the things glow white - i rather we leave 2 sections not glowing instead" (Dec 28, on the Loomwalker's Tune). `[owner; for other patterns: reading]`
+18. How a Warning lights up should be beautiful and come from the creature: "the way it lights up should be more aesthetic" (Dec 28). The Tune's ground lights as a spider's web, spreading from each tap (`src/loomwalker-silk.js`). `[owner; the web: ours, not yet approved]`
 
 **The end**
-17. At 0 Health it stops attacking, and beating it pays off: "we definitely need to have payoff and release of tension from the boss fights" (Dec 28). It falls in its own way, the fight's noise lets go, and the reward gets its moment. `[owner; how: reading]`
-18. A beaten new-world Elite heals and lives in its land, never looping one habit on one spot. `[owner, Dec 24]`
-19. The Boss arrives when the act's clock runs out, whatever was killed. `[owner, Dec 24]`
+19. At 0 Health it stops attacking, and beating it pays off: "we definitely need to have payoff and release of tension from the boss fights" (Dec 28). It falls in its own way, the fight's noise lets go, and the reward gets its moment. `[owner; how: reading]`
+20. A beaten new-world Elite heals and lives in its land, never looping one habit on one spot. `[owner, Dec 24]`
+21. The Boss arrives when the act's clock runs out, whatever was killed. `[owner, Dec 24]`
 
 ## Scorecard
 | # | Judged on | Evidence |

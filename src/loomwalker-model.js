@@ -239,6 +239,8 @@ export class LoomwalkerModel {
       this.threads.forEach((O, i) => { if (O === T) return; const c = (x - O.ax) * O.dz - (z - O.az) * O.dx, g = s * (T.dz * O.dz + T.dx * O.dx) * Math.sign(c); const d = abs(c) / (1 - g); if (d < w) { w = d; by = i; } });
       T.wide[side][q] = w; T.beside[side][q] = by;
     }
+    // the same with its corners rounded off, for the strings it is drawn as when it swings
+    for (const T of this.threads) T.sway = T.wide.map((W) => { let a = Array.from(W); for (let k = 0; k < 12; k++) a = a.map((v, q) => (a[max(0, q - 1)] + 2 * v + a[min(NTP - 1, q + 1)]) / 4); return a; });
   }
   // how far (x, z) from its spot is from the line thread i lies on, and how far along it (m)
   off(i, x, z) { const T = this.threads[i]; return abs((x - T.ax) * T.dz - (z - T.az) * T.dx); }
@@ -453,7 +455,7 @@ export class LoomwalkerModel {
       T.blur = max(0, T.blur - dt * 1.8); if (!(T.blur > 0.001)) return;
       for (const side of [0, 1]) {
         for (let q = 0; q < NTP; q++) {
-          const u = q / (NTP - 1), l = u * T.long, w = T.wide[side][q] * (side ? -1 : 1) * (0.55 + 0.42 * cos(T.ringT * 46 + side * 1.6)), x = T.ax + T.dx * l + T.dz * w, z = T.az + T.dz * l - T.dx * w, y = this.home.y + this.ground(x, z), ends = min(1, 6 * u, 6 * (1 - u)), bow = max(0, sin(PI * u)) ** 0.4;
+          const u = q / (NTP - 1), l = u * T.long, w = T.sway[side][q] * (side ? -1 : 1) * (0.55 + 0.42 * cos(T.ringT * 46 + side * 1.6)), x = T.ax + T.dx * l + T.dz * w, z = T.az + T.dz * l - T.dx * w, y = this.home.y + this.ground(x, z), ends = min(1, 6 * u, 6 * (1 - u)), bow = max(0, sin(PI * u)) ** 0.4;
           for (let j = 0; j < BL; j++) {
             const v = j / (BL - 1), k = ((p * 2 + side) * NTP + q) * BL + j, f = T.blur * ends * (1 - v) ** 0.8 * 1.1;
             pos[k * 3] = this.home.x + x; pos[k * 3 + 1] = y + v * T.high * bow; pos[k * 3 + 2] = this.home.z + z; col[k * 3] = hot.r * f; col[k * 3 + 1] = hot.g * f; col[k * 3 + 2] = hot.b * f;
