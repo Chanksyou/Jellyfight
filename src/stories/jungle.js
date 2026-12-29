@@ -1,6 +1,7 @@
 // Stories: the test jungle (src/jungle.js), played on jungle number 7. Shared helpers are in ./kit.js; src/stories.js imports this file in order.
 
 import { fallsOf } from '../jungle-falls.js';
+import { currentOf } from '../jungle-current.js';
 import { Banks } from '../jungle-bank.js';
 import * as THREE from 'three';
 import { G, V, asPlayer, cameraOnHills, fresh, give, ok, poolGap, record, sim, restore, spawn, startCrane, startLamp, startLoom, step, story, stub, tp, toWorld, withElement } from './kit.js';
@@ -302,6 +303,23 @@ story('jungle/a-river-runs-through-it', {
       return { up, fall: +fall.toFixed(2), long: +R[R.length - 1].s.toFixed(1), walls: wall(R[0]) && wall(R[R.length - 1]), deep: +Math.max(...deep).toFixed(3), dry: deep.filter((d) => d < 0.008).length / deep.length };
     });
     return ok(maps.every((m) => m.up <= 0 && m.fall > 0.18 && m.long > 6 && m.walls && m.deep > 0.07 && m.dry < 0.06), { maps });
+  },
+});
+
+story('jungle/the-river-flows-round-its-edges', {
+  about: 'On every map the river\'s water goes the way its bed makes it: none runs through a bank, it is quicker in the narrows than in the pools and on the outside of a bend than on the inside, it curls back beside the foot of a fall, it parts round a stone and is slack behind it, and the foam of a fall thins as it drifts off.',
+  jungle: true,
+  setup() { fresh(); },
+  play() {
+    const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length, maps = Array.from({ length: 6 }, (_, n) => {
+      const L = n ? makeLand(500 + n) : jungle().land, R = L.river, falls = fallsOf(R), half = R.map((p) => p.half), at = (C, i, off) => C.at(i, off), C = currentOf(R, { wide: half.map((h) => h + 0.05), half, falls });
+      const level = R.map((p, i) => i).filter((i) => i > 12 && i < R.length - 12 && falls.every((f) => i < f.i - 8 || i > f.e + 22) && R[i].fall < 0.2), wide = level.slice().sort((a, b) => half[a] - half[b]), few = Math.ceil(level.length / 5), mid = (i) => Math.max(...[-0.4, 0, 0.4].map((u) => at(C, i, u * half[i]).along));
+      const ashore = level.filter((_, k) => k % 6 === 0).flatMap((i) => [-0.9, -0.5, 0, 0.5, 0.9].map((u) => { let r = i, off = u * half[i], out = 0; for (let t = 0; t < 60 && r > 1 && r < R.length - 2; t++) { const q = at(C, r, off); r += q.along * 0.05 / 0.035; off += q.aside * 0.05; out = Math.max(out, Math.abs(off) - half[Math.round(Math.max(0, Math.min(R.length - 1, r)))]); } return out; })).filter((o) => o > 0.03).length, bends = level.filter((i) => Math.abs(C.row(i).turn) > 0.25), out = bends.map((i) => { const d = -Math.sign(C.row(i).turn) * 0.6 * half[i]; return at(C, i, d).along - at(C, i, -d).along; });
+      const f = falls.slice().sort((a, b) => b.pool - a.pool)[0], below = (m) => Math.min(R.length - 1, f.e + Math.round(m / 0.035)), back = Math.min(...[0.1, 0.15, 0.2, 0.25].flatMap((m) => [-0.8, 0.8].map((u) => at(C, below(m), u * half[below(m)]).along)));
+      const k = wide[wide.length >> 1], S = currentOf(R, { wide: half.map((h) => h + 0.05), half, falls, stones: [{ s: R[k].s, off: 0, r: 0.04 }] });
+      return { ashore, narrow: mean(wide.slice(0, few).map(mid)), pool: mean(wide.slice(-few).map(mid)), bends: out.length, bend: out.length ? mean(out) : 0, back, foam: [at(C, below(0.1), 0).foam, at(C, below(0.9), 0).foam], free: at(C, k, 0).along, stone: at(S, k, 0).along, lee: at(S, k + 3, 0).along, beside: at(S, k, 0.055).along / at(C, k, 0.055).along };
+    });
+    return ok(jungle().root.getObjectByName('jungle river').material.uniforms.uCurrent.value.image.data.some((v) => v) && maps.every((m) => m.ashore === 0 && m.narrow > m.pool * 1.15 && (!m.bends || m.bend > 0.02) && maps.some((q) => q.bends) && m.back < -0.02 && m.foam[0] > 0.6 && m.foam[1] < m.foam[0] * 0.75 && m.stone < m.free * 0.3 && m.lee < m.free * 0.6 && m.beside > 1.1), { maps: maps.map((m) => JSON.stringify(m, (_, v) => (typeof v === 'number' ? +v.toFixed(3) : v))) });
   },
 });
 
