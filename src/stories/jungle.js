@@ -373,10 +373,11 @@ story('jungle/small-walkers-plant-their-feet', {
 story('jungle/siltlings-carry-the-rivers-gifts-home', {
   about: "Siltlings live in mud chimneys on the river's gravel. One climbs out of its hole, picks over the water's edge for a while, and carries what it washed in home, which sends a pulse through the roots there. The jelly passing by only makes it stop and rear up; touching it sends it running home. It is never seen to appear or vanish: it comes out of the hole and goes down it.",
   jungle: true,
-  setup() { fresh({ bubbles: false }); },
+  setup() { fresh({ bubbles: false, elites: false }); },
   play() {
-    const J = jungle(), A = J.animals, W = J.weave, herd = A.byName.siltling, a = herd.list.find((s) => W.read(W.fear, s.home.x, s.home.z) < 0.05) || herd.list[0], H = a.home, does = new Set(); let off = 0, wet = 9, glow = 0, out = 0, longest = 0, jump = 0, popped = 0, reared = 0;
-    const calm = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, z]) => [H.x + x * 0.4, H.z + z * 0.4]).find(([x, z]) => Math.max(Math.abs(x), Math.abs(z)) < 3.3);
+    const J = jungle(), A = J.animals, W = J.weave, herd = A.byName.siltling, a = herd.list[0], H = a.home, does = new Set(); let off = 0, wet = 9, glow = 0, out = 0, longest = 0, jump = 0, popped = 0, reared = 0;
+    W.clear(); a.hide = 0;
+    const calm = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, z]) => [H.x + x * 0.4, H.z + z * 0.4]).filter(([x, z]) => Math.max(Math.abs(x), Math.abs(z)) < 3.3).sort((p, q) => J.land.slope(...p) - J.land.slope(...q))[0];
     tp(calm[0], J.land.at(...calm) + 0.01, calm[1]); step(5);
     let was = null;
     const watch = () => {
@@ -388,9 +389,9 @@ story('jungle/siltlings-carry-the-rivers-gifts-home', {
     const hauls = A.hauls; a.wait = 0;
     step(60 * 60, () => { watch(); off = Math.max(off, Math.hypot(a.x - H.x, a.z - H.z)); wet = Math.min(wet, J.land.shore(a.x, a.z)); glow = Math.max(glow, A.hauls > hauls ? W.read(W.glow, H.x, H.z) : 0); return A.hauls > hauls && glow > 0.2 && a.does === 'in'; });
     const hauled = A.hauls - hauls, trip = longest / 60;
-    a.wait = 0; step(60 * 20, () => { watch(); return a.does === 'pick'; });
+    tp(calm[0], J.land.at(...calm) + 0.01, calm[1]); a.wait = 0; a.hide = 0; step(60 * 20, () => { watch(); return a.does === 'pick'; });
     // the jelly beside it, then on it
-    const n = [a.x - H.x, a.z - H.z], l = Math.hypot(...n), x = a.x + n[0] / l * 0.17, z = a.z + n[1] / l * 0.17;
+    const n = [a.x - H.x, a.z - H.z], l = Math.hypot(...n) || 1, x = a.x + n[0] / l * 0.17, z = a.z + n[1] / l * 0.17;
     W.clear(); a.hide = 0; tp(x, J.land.at(x, z) + 0.01, z); a.bold = 0; step(60, () => { watch(); reared = Math.max(reared, a.nose); }); const stays = a.does !== 'in' && a.does !== 'home' && a.hide <= 0;
     tp(a.x + n[0] / l * 0.05, J.land.at(a.x, a.z) + 0.01, a.z + n[1] / l * 0.05); step(60 * 4, () => { watch(); return a.does === 'in'; });
     return ok(herd.list.length >= 4 && hauled >= 1 && trip > 6 && off > 0.05 && wet < 0.06 && glow > 0.2 && jump < 0.008 && popped < 0.0195 && ['up', 'out', 'pick', 'home', 'down'].every((d) => does.has(d)) && reared > 0.3 && stays && a.does === 'in',
