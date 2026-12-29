@@ -181,7 +181,7 @@ void main() {
   col = mix(col, uSandC * (0.86 + 0.3 * b.g + 0.24 * crest), 0.75 * loose * (1.0 - wet)); float gloss = 0.0;
   // (dark grains gather in the troughs, and shell dust lies in drifts)
   // Heavy grains left at the limit of the wash, visible between waves.
-  float wrack = (1.0 - smoothstep(0.003, 0.019, abs(h - tide.g + 0.018 * (b.g - 0.5))));
+  float wrack = (1.0 - smoothstep(0.006, 0.031, abs(h - tide.g + 0.018 * (b.g - 0.5))));
   wrack *= sand * level * smoothstep(0.005, 0.028, tide.g) * (1.0 - full) * (1.0 - gives);
   col *= 1.0 - uSurface.z * wrack * smoothstep(0.24, 0.66, c.g * 0.7 + g.b * 0.3);
   col *= 1.0 - 0.3 * smoothstep(0.55, 0.75, c.a * 0.5 + g.g * 0.5) * smoothstep(0.1, -0.4, crest) * fine; col = mix(col, uFoamLow * 0.42, 0.35 * smoothstep(0.66, 0.78, g.b * 0.55 + b.a * 0.45) * smoothstep(0.02, 0.09, h) * (1.0 - loose) * fine * sand);
@@ -203,7 +203,7 @@ void main() {
   vec3 n = normalize(mix(rn, n0 - vec3(bump.x, 0.0, bump.y) * (1.0 - 0.75 * full), sand));
   gritOn(0.0, vAt, w3, sand * (1.0 - 0.6 * full), col, n);      // (its grains and crumbs: photo scans)
   // --- the light: the sky's, and what comes low from the side of the dawn
-  float dark = paint.g; vec3 v = eye / far; col *= mix(1.0, mix(1.0, 0.46, wet), uSandLook.y * (1.0 - 0.4 * black)); col = mix(col, col * 1.55, pressed * wet * 0.8);
+  float dark = paint.g; vec3 v = eye / far; col *= mix(1.0, mix(1.0, 0.31, wet), uSandLook.y * (1.0 - 0.4 * black)); col = mix(col, col * 1.55, pressed * wet * 0.8);
   vec3 L = mix(uUnder, uSky, n.y * 0.5 + 0.5) * uNight * (1.0 - 0.38 * dark) + uMoon * max(0.0, dot(n, uMoonDir) * 0.86 + 0.06) * (1.0 - 0.88 * dark) * (1.0 + 0.35 * uDawn);
   vec3 j = uJ + vec3(0.0, 0.07, 0.0) - vAt; float dj = dot(j, j), glow = uJellyLight * 1.25 / (dj + uJellySoft.x); L += uJellyColor * glow * mix(uJellySoft.y, 1.0, max(0.0, dot(j / sqrt(dj + 1e-6), n))); L += ground.rgb * 2.2 * uEmit;
   col *= L;
@@ -215,8 +215,8 @@ void main() {
   float film = full * smoothstep(0.9, 0.985, n0.y) * uSandLook.w, sheen = max(film, max(0.22 * wet * sand, gloss * 0.35));
   if (sheen > 0.01) {
     // Standing water stays smooth. Between waves, scattered shell grit breaks the reflection.
-    sheen *= 1.0 - uSurface.x * (1.0 - film) * sand * smoothstep(0.35, 0.7, 0.6 * c.a + 0.4 * g.b);
-    vec3 wave = rippleAt(p); wave.xy += 1.1 * slope; vec3 nw = normalize(mix(n, vec3((b.g - 0.5) * 0.03 - wave.x * 0.3, 1.0, (b.a - 0.5) * 0.03 - wave.y * 0.3), film * 0.94)), r = reflect(-v, nw); r.y = abs(r.y); float glance = 0.045 + 0.5 * gives * film + 0.955 * pow(1.0 - clamp(dot(nw, v), 0.0, 1.0), 4.2 - 1.8 * gives);
+    sheen += uSurface.x * (1.0 - film) * wet * sand * (1.0 - smoothstep(0.35, 0.7, 0.6 * c.a + 0.4 * g.b));
+    vec3 wave = rippleAt(p); wave.xy += 1.1 * slope; vec3 nw = normalize(mix(n, vec3((b.g - 0.5) * 0.03 - wave.x * 0.3, 1.0, (b.a - 0.5) * 0.03 - wave.y * 0.3), film * 0.94)), r = reflect(-v, nw); r.y = abs(r.y); float glance = 0.18 + 0.5 * gives * film + 0.82 * pow(1.0 - clamp(dot(nw, v), 0.0, 1.0), 4.2 - 1.8 * gives);
     vec3 to = uJ + vec3(0.0, 0.05, 0.0) - vAt; float miss = length(to - r * max(0.0, dot(to, r))); col = mix(col, col * 0.55, film * 0.6) + skyAt(r) * glance * sheen * (1.0 - 0.5 * dark) + uJellyColor * (smoothstep(0.05, 0.012, miss) * 0.16 + exp(-miss * 24.0) * 0.1) * film;
   }
   // grains that catch the light, each only from where it faces
@@ -225,10 +225,10 @@ void main() {
   float sick = w.b * w.b, sparks = smoothstep(0.52, 0.72, g.g * 0.6 + c.b * 0.4), hem = 0.0, blue = 0.0;
   if (h < 0.09 && h > -0.004 && tide.a < 1.3 && tide.g > 0.004) {
     float t = (uSea - tide.r) / ${f(PERIOD)}, k = floor(t), x = t - k, y = h + 0.0045 * (b.g - 0.5) + 0.0022 * (c.g - 0.5), reached = -1.0;
-    for (int i = 0; i < 4; i++) { float age = x + float(i) - 0.4, up = tide.g * ownWave(k - float(i)); if (age < 0.0) continue; if (up < reached) continue; reached = up; float d = (y - up) / (0.0016 + 0.02 * (1.0 - n0.y) + 0.4 * px * 0.07), at = exp(-d * d) , low = smoothstep(up, up - 0.014, y); hem = max(hem, at * exp(-age * 1.3)); blue = max(blue, (at + 0.22 * low * step(y, up)) * exp(-age * 0.62)); }
+    for (int i = 0; i < 4; i++) { float age = x + float(i) - 0.4, up = tide.g * ownWave(k - float(i)); if (age < 0.0) continue; if (up < reached) continue; reached = up; float d = (y - up) / (0.0038 + 0.02 * (1.0 - n0.y) + 0.4 * px * 0.07), at = exp(-d * d) , low = smoothstep(up, up - 0.014, y); hem = max(hem, at * exp(-age * 0.85)); blue = max(blue, (at + 0.22 * low * step(y, up)) * exp(-age * 0.62)); }
   }
   { float quiet = 1.0 - 0.85 * hushAt(); hem *= quiet; blue *= quiet; }      // (none while the long wave draws the sea off)
-  hem *= sand * smoothstep(0.35, 0.6, c.r * 0.5 + g.b * 0.5); col = mix(col, uFoamLow * L * 0.8, hem * 0.6);
+  hem *= sand * smoothstep(0.35, 0.6, c.r * 0.5 + g.b * 0.5); col = mix(col, uFoamLow * L * 1.1, hem * 0.85);
   col += uFireLow * uEmit * (1.0 - 0.9 * smoothstep(0.05, 0.5, w.b)) * (blue * (0.05 + 0.75 * sparks) * 0.5 + wet * (w.r * 0.55 + w.a * 0.18) * (0.06 + 0.8 * sparks)) * (sand + 0.5 * black);
   // --- the trails: a soft light down in the sand, as if something had lately gone that way
   float way = paint.r * (0.72 + 0.4 * sin(a.g * 30.0 - uT * 0.7)); col += uTrail * uEmit * way * (0.05 + 0.5 * sparks * fine + 0.16 * smoothstep(0.1, -0.35, crest)) * (0.55 + 1.2 * w.r) * (1.0 - 0.85 * smoothstep(0.05, 0.4, w.b)); col += uPulse * uEmit * w.r * 0.03 * (1.0 - wet);

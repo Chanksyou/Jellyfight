@@ -256,9 +256,9 @@ void main() {
   }
   col = mix(col, uCrack, max(line, 0.55 * seam) * (1.0 - 0.75 * stain));
   // Broken crystals on the shoulders of the cracks. Keep the channel itself open.
-  float crust = (1.0 - smoothstep(0.002, 0.009, abs(d1 - 0.009))) * plates * (1.0 - line);
-  crust *= smoothstep(0.37, 0.64, c.g * 0.65 + b.a * 0.35) * (1.0 - grown) * (1.0 - stain);
-  col = mix(col, uSaltB * mix(vec3(1.0), mineral, 0.4) * (0.95 + 0.4 * c.b), crust * uSurface.z);
+  float crust = (1.0 - smoothstep(0.006, 0.025, abs(d1 - 0.015))) * plates * (1.0 - line);
+  crust *= smoothstep(0.32, 0.59, c.g * 0.65 + b.a * 0.35) * (1.0 - grown) * (1.0 - stain);
+  col = mix(col, uSaltB * mix(vec3(1.0), mineral, 0.4) * (1.05 + 0.95 * c.b), crust * uSurface.z);
   col *= 1.0 - 0.3 * smoothstep(0.012, 0.0, d1) * plates * (1.0 - line);
   // where the bog lies on it: moss, then black silt, and a bloom of white where that has dried out
   if (stain > 0.01) {
@@ -294,7 +294,7 @@ void main() {
   // crystals catch the moon and the jelly, each only from where it faces
   if (far < 1.3 && uGlint > 0.0) {
     vec2 at = floor(p * 480.0), in_ = fract(p * 480.0) - 0.5; float own = dice(at); in_ -= 0.5 * (vec2(own, dice(at + 31.0)) - 0.5); vec3 face = normalize(n + 1.1 * (vec3(own, dice(at + 7.0), dice(at + 19.0)) - 0.5));
-    float some = step(0.8, dice(at + 3.0)) * smoothstep(0.34, 0.08, length(in_)) * smoothstep(0.0013, 0.0005, px) * smoothstep(1.3, 0.7, far) * (1.0 - film) * (1.0 - stain) * (0.35 + raised + rims);
+    float some = step(0.8, dice(at + 3.0)) * smoothstep(0.45, 0.1, length(in_)) * smoothstep(0.002, 0.0007, px) * smoothstep(1.3, 0.7, far) * (1.0 - film) * (1.0 - stain) * (0.35 + raised + rims + crust);
     col += some * uGlint * (uMoon * (1.0 - dark) * pow(max(0.0, dot(face, normalize(v + uMoonDir))), 70.0) + uJellyColor * min(glow, 0.8) * pow(max(0.0, dot(face, normalize(v + normalize(j)))), 50.0));
   }
   // --- light in the cracks: a thread down the middle of each, and a little of it on the salt either side

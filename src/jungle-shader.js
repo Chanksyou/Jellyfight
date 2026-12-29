@@ -154,7 +154,7 @@ float mistAt(vec3 p, float above, float hollow) {
 // The broad sky between sharp highlights on wet soil, stone and wood.
 vec3 wetSky(vec3 n, vec3 view, float polish) {
   float grazing = 1.0 - clamp(dot(n, view), 0.0, 1.0);
-  return uSky * mix(uNight, 1.0, 0.25) * uSurface.x * polish * (0.035 + 0.65 * grazing * grazing * grazing);
+  return uSky * mix(uNight, 1.0, 0.25) * uSurface.x * polish * (0.105 + 0.82 * grazing * grazing);
 }
 vec3 mistLit(vec3 below) { return uMist * uMistLit.x + below * uMistLit.y; }
 float hazeAt(float d, float hush) { float k = d * uHazeK; return 1.0 - exp(-k * k) * (1.0 - hush * smoothstep(0.15, 0.7, d)); }
@@ -602,7 +602,7 @@ void main() {
   // damp earth shines under the moon, and close up under the jelly
   // Broad sky reflection between the point highlights. Rough moss scatters it,
   // rain polishes bark and stone. Puddles have their own canopy below.
-  float polish = clamp(max(wet, damp * worn) * (0.38 + 0.62 * bare) * (0.55 + 0.75 * tuft.g), 0.0, 1.0);
+  float polish = clamp(max(wet, damp * worn) * (0.38 + 0.62 * bare) * (0.12 + 1.65 * tuft.g), 0.0, 1.0);
   col += wetSky(n, eye / far, polish * (1.0 - puddle) * (1.0 - 0.65 * paint.g));
   col += moon * 0.1 * (damp * worn + wet) * pow(max(0.0, dot(n, normalize(uMoonDir + eye / far))), 20.0);
   if (puddle > 0.0) {   // (the canopy upside down in it, as in the river, shivering while it rains)

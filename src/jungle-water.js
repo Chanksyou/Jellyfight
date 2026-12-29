@@ -106,9 +106,9 @@ export const WATER = /* glsl */`${RIPPLE}
 // The bank cuts off the sky. A broken sliver of sky catches the curved
 // surface just outside it. Depth follows the actual shoreline, even on a bend.
 vec3 bankLight(vec3 waterColor, float depth, float grain, float facing) {
-  float edge = (1.0 - smoothstep(0.003, 0.022, depth)) * uSurface.y;
-  float bead = 1.0 - smoothstep(0.0008, 0.0038, abs(depth - 0.006));
-  return waterColor * (1.0 - 0.48 * edge) + uSky * edge * bead * smoothstep(0.3, 0.68, grain) * (0.065 + 0.32 * (1.0 - facing));
+  float edge = (1.0 - smoothstep(0.006, 0.036, depth)) * uSurface.y;
+  float bead = 1.0 - smoothstep(0.0015, 0.007, abs(depth - 0.009));
+  return waterColor * (1.0 - 0.48 * edge) + uSky * edge * bead * smoothstep(0.3, 0.68, grain) * (0.18 + 0.48 * (1.0 - facing));
 }
 uniform float uBent; uniform vec3 uShoal, uDeep, uFoam, uAlive;
 // deep: m of water; n: its surface; wave: the ripples there; a, b: the drifting noise; foam: 0..1; alive: how much light lives in it.
@@ -125,9 +125,9 @@ vec4 water(vec3 at, float deep, vec3 n, vec3 wave, vec4 a, vec4 b, float foam, f
   float bent = max(0.0, 1.0 - abs(texture2D(uNoise, bed * 2.1 + vec2(uT * 0.013, 0.0)).g - texture2D(uNoise, bed * 2.3 - vec2(0.0, uT * 0.017)).g) * 7.0);
   c += light * uShoal * bent * (bent + max(0.0, wave.z) * 2.0) * uBent * exp(-deep * 14.0) * smoothstep(0.004, 0.02, deep) * still;
   // the canopy upside down: gaps of sky between dark leaves, bent by every wave
-  float glance = 0.03 + 0.97 * pow(1.0 - max(0.0, dot(n, v)), 4.0);
+  float glance = 0.17 + 0.83 * pow(1.0 - max(0.0, dot(n, v)), 4.0);
   vec4 over = texture2D(uNoise, (at.xz + r.xz / max(0.3, r.y) * 0.9) * 0.42);
-  c += uSky * mix(uNight, 1.0, 0.3) * glance * (0.18 + 1.1 * smoothstep(0.42, 0.6, over.r * 0.75 + over.g * 0.25));
+  c += uSky * mix(uNight, 1.0, 0.3) * glance * (0.08 + 1.55 * smoothstep(0.43, 0.59, over.r * 0.75 + over.g * 0.25));
   // the jelly in it: where the eye's ray comes off the water and passes close by its body, stretched and broken by the waves
   vec3 to = uJ + vec3(0.0, 0.05, 0.0) - at;
   float off = length(to - r * max(0.0, dot(to, r)));

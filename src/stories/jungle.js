@@ -853,7 +853,7 @@ story('jungle/wet-ground-catches-the-sky', {
       const on = shot(); surface.set(0, 0, 0); const off = shot();
       let brighter = 0;
       for (let i = 2; i < on.pixels.length; i += 4) if (on.pixels[i] > off.pixels[i] + 3) brighter++;
-      return ok(brighter > w * h * 0.001 && on.calls === off.calls && on.triangles === off.triangles,
+      return ok(brighter > w * h * 0.01 && on.calls === off.calls && on.triangles === off.triangles,
         { brighter, pixels: w * h, draws: [on.calls, off.calls], triangles: [on.triangles, off.triangles] });
     } finally { surface.copy(saved); GRADE.grain = grain; }
   },
