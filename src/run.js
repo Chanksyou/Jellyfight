@@ -3043,11 +3043,13 @@ export class Run {
     this.health = 0;
     if (document.pointerLockElement) document.exitPointerLock();
     this.hud.setBoss(null);
-    this.driedOut.begin();   // the jelly starts drying out at the hit; the panel still opens at 700 ms
-    sfx.deathDry();
+    this.driedOut.begin();
+    if (!this.wild) sfx.deathDry();
     // the new world remembers it, and the Elderbell says its one line (deaths.js)
     const nth = this.wild && !this.dev ? remember({ place: pageWorld(), by: this.killedBy?.unit, jelly: this.jelly, look: this.playerLook?.() }).n : 1;
-    this.later(() => this.endRun(this.say.died, this.wild ? `<i class="jf-said">“${lineFor(nth)}”</i>` : this.say.diedSub, 'Try again'), 700);
+    const finish = () => this.endRun(this.say.died, this.wild ? `<i class="jf-said">“${lineFor(nth)}”</i>` : this.say.diedSub, 'Try again');
+    if (this.driedOut.pulse) this.driedOut.pulse.play(finish);
+    else this.later(finish, 700);
   }
 
   // ------------------------------------------------------------ score
@@ -3128,7 +3130,8 @@ export class Run {
     };
     const finds = this.newFinds.length ? [[`${icon('book')} New in your book`, `${this.newFinds.slice(0, 3).map(discovery).join(', ')}${this.newFinds.length > 3 ? ` <small>+${this.newFinds.length - 3} more</small>` : ''}`]] : [];
     // result: what came of a Submit (null until you submit); last: the newest one, for coming back from elsewhere
-    let last = null;
+    const pulse = dead && this.driedOut.pulse;
+    let last = null, details = false;
     const show = (result) => {
       this.endView = 'summary';
       last = result;
@@ -3161,7 +3164,23 @@ export class Run {
       // back to the title, whose Play picks a jelly and a world; after a death it is the big button (Enter still submits).
       // A new world's later act opened by its own address starts over there
       const tryAgain = { label: again, go: dead || !canPost, onClick: () => { if (this.wild > 1 && !this.carry) goToAct(1); else this.onMainMenu(); } };
-      if (dead) buttons.push(tryAgain);
+      if (pulse) {
+        const retry = { label: again, go: true, onClick: () => {
+          this.endView = 'retry';
+          pulse.retry(() => goToWorld('jungle', { continue: true, fresh: true }));
+        } };
+        if (!details) {
+          endStyles();
+          const more = { label: canPost ? 'Run details & submit' : 'Run details', onClick: () => { details = true; show(last); } };
+          this.ui.message(title, sub, [], [retry, more, { label: 'Main menu', onClick: () => this.onMainMenu() }], 'jf-end jf-end-dead jf-pulse');
+          dressEnd(this.ui.modal, this, { memorial: {
+            place: WORLDS[this.wild - 1]?.place || '', killer, shown, best: best && !deep,
+            record: !deep && B?.localBest?.score, pieces: pieces.map((p) => p.name),
+          } });
+          return;
+        }
+        buttons.push({ label: 'Back', onClick: (v) => { typed = v.player ?? typed; details = false; show(last); } });
+      } else if (dead) buttons.push(tryAgain);
       if (offerEasy) buttons.push({ label: 'Try Easy mode', onClick: () => { chooseEasy(true); tryAgain.onClick(); } });
       if (canPost) {
         buttons.push({ label: `${icon('share')} Submit score`, go: !dead, enter: true, onClick: (v) => {
@@ -3186,7 +3205,7 @@ export class Run {
       if (B?.web) buttons.push({ label: 'Jelly Run is still in beta! Tap to bloop us your thoughts', corner: true, onClick: () => this.showFeedback(() => show(last), entry) });
       endStyles();
       // a death's numbers wait for the jelly to finish drying out behind it (dried-out.js)
-      const settle = dead && this.driedOut.active && !this.driedOut.reduced ? Math.max(0, LOOK.num('death-dry-time', 0.8) - this.driedOut.t) * 1000 : 0;
+      const settle = dead && !pulse && this.driedOut.active && !this.driedOut.reduced ? Math.max(0, LOOK.num('death-dry-time', 0.8) - this.driedOut.t) * 1000 : 0;
       this.ui.message(title, result?.why === 'sending' ? 'Sending your score…' : sub, rows, buttons, dead ? 'jf-end jf-end-dead' : 'jf-end', hint, settle);
       dressEnd(this.ui.modal, this);   // time, Level and bugs; the Treasures taken
       const box = result?.why === 'taken' && this.ui.modal.querySelector('input[name="player"]');

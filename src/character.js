@@ -966,6 +966,7 @@ export function buildCharacter(look, heightMeters) {
     const g = new THREE.Group(), R = eyeR;
     g.position.set(x, 0, -R * 0.12);
     face.add(g);
+    g.userData.eyelid = true;   // the last blink, on the death scene copy only
     eyes.push(g);
     if (wildEye) { mesh(eyePiece(wildEye, R, x), wildEyeMat, g); return g; }
     if (look.eyes === 'joy' || (look.eyes === 'wink' && x > 0)) {
@@ -1126,6 +1127,7 @@ export function buildCharacter(look, heightMeters) {
   }
 
   if (look.eyes === 'oracle') eyeAt(0).position.y = eyeR * 1.74;
+  const mouthStart = face.children.length;
   const mouthY = (look.eyes === 'cyclops' ? -0.23 : -0.16) * k;
   if (['purr','smirk','grin','pout'].includes(look.mouth)) {
     const lip = new THREE.Shape(), lines = [lip];
@@ -1190,6 +1192,8 @@ export function buildCharacter(look, heightMeters) {
     mesh(new THREE.CircleGeometry(0.026, 16), M.mouth, face, 0, mouthY + 0.01, 0.004).scale.x = 0.8;
     mesh(new THREE.TorusGeometry(0.028, 0.008, 6, 18), M.tongue, face, 0, mouthY + 0.01, 0.005).scale.x = 0.8;
   }
+
+  for (const part of face.children.slice(mouthStart)) part.userData.lip = true;
 
   // Fit the entire expression inside the head, then wrap it onto the bell, including its pulse.
   face.updateWorldMatrix(true, true);

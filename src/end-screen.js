@@ -9,6 +9,46 @@ import { stagger } from './ui.js';
 import { bagRows } from './treasure-bag.js';
 
 const CSS = `
+.light-out .jf-modal:has(.jf-pulse) {
+  background: linear-gradient(90deg,transparent 0%,#02081818 28%,#030d20b8 54%,#040918eb);
+  padding-left: 40vw;
+}
+.light-out .jf-modal .jf-panel.jf-pulse {
+  max-width: 100%; width: min(96%,760px); background: none; border: 0; box-shadow: none;
+  padding: clamp(12px,3vh,40px) 10px; border-radius: 0; animation: ui-fade-in var(--ui-slow) var(--ui-ease-settle) both;
+}
+.light-out .jf-pulse .jf-end-body { display: block; margin: 0; padding: 0 4px; overflow-x: hidden; }
+.light-out .jf-pulse .ui-header { margin: 0; min-height: 0; }
+.light-out .jf-pulse .ui-header h2 { color: #f2faff; font: 400 clamp(30px,4vw,64px)/1.14 Georgia,serif; text-shadow: 0 0 32px #79dfff44; }
+.light-out .jf-pulse .jf-said { color: #b1cada; font: italic clamp(17px,1.5vw,24px)/1.4 Georgia,serif; }
+.light-out .jf-pulse .sub { margin: 8px 0 0; }
+.jf-place { color: #96e7e5; text-transform: uppercase; font-size: var(--ui-size-label); letter-spacing: .22em; margin: 0 0 1.1em; }
+.jf-cause { margin: clamp(12px,2.8vh,32px) auto; color: #b8c5d5; }
+.jf-cause b { font-weight: 500; color: #ffb9b5; }
+.jf-memory { display: grid; grid-template-columns: repeat(3,1fr); padding: clamp(12px,2.7vh,30px) 0; margin: auto;
+  border-block: 1px solid #96ddd338; max-width: 570px; font-size: var(--ui-size-label); letter-spacing: .1em; text-transform: uppercase; color: #a5c4d4; }
+.jf-memory > span + span { border-left: 1px solid #96ddd332; }
+.jf-memory b { display: block; font: 400 clamp(24px,2.7vw,44px)/1.2 Georgia,serif; margin-top: 5px; color: #e4ffff; letter-spacing: 0; }
+.jf-result { margin: clamp(12px,2.5vh,26px) auto; color: #abced5; }
+.jf-result b { color: #e4ffff; margin-left: 6px; }
+.light-out .jf-pulse .jf-tiles { justify-content: center; max-height: none; }
+.light-out .jf-pulse .btns { gap: 8px; margin-top: clamp(12px,2vh,24px); }
+.light-out .jf-pulse .ui-btn { background: #08192788; color: #cbdfed; border: 1px solid #95cbd350; border-radius: 5px; box-shadow: none; text-shadow: none; font: 500 max(15px,var(--ui-size-body))/1.2 var(--ui-font-text); padding-inline: clamp(10px,1.6vw,26px); }
+.light-out .jf-pulse .ui-btn::before { display:none; }
+.light-out .jf-pulse .ui-btn.go { color: #08242d; background: #a6eeea; border-color: #c4fcff; box-shadow: 0 0 26px #8eeaec22; }
+.light-out .jf-pulse .ui-btn:is(:focus-visible,.ui-aim) { outline: 2px solid white; outline-offset: 2px; }
+@media (hover:hover) { .light-out .jf-pulse .ui-btn:hover { border-color: white; box-shadow: 0 0 20px #92ddff40; } }
+@media (orientation:portrait) {
+  .light-out .jf-modal:has(.jf-pulse) { padding: 26vh 0 env(safe-area-inset-bottom); background: linear-gradient(transparent,#030919c7 39%,#030919fa); }
+  .light-out .jf-pulse .ui-header h2 { font-size: clamp(28px,8vw,52px); }
+}
+@media (max-height:520px) and (orientation:landscape) {
+  .light-out .jf-modal:has(.jf-pulse) { padding-left: 33vw; }
+  .light-out .jf-pulse :is(.jf-place,.sub,.jf-result,.jf-cause) { margin: 5px 0; }
+  .light-out .jf-pulse .jf-memory { padding: 6px 0; }
+  .light-out .jf-pulse .btns { margin-top: 6px; }
+  .light-out .jf-pulse .ui-btn { padding-inline: 9px; font-size: 14px; }
+}
 /* the panel's words and numbers scroll if they must; its buttons stay put under them */
 .jf-modal .jf-panel.jf-end { display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; }
 .jf-end-body { min-height: 0; overflow-y: auto; margin: -2px; padding: 2px; }
@@ -113,7 +153,7 @@ const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStar
 
 // What a run has to show for itself: its time, Level and bugs as chips, and, with `tiles`, a kit tile for each
 // evolution and Treasure it has (×N if taken again), put in the screen above its numbers
-export function dressEnd(modal, run, { tiles = true } = {}) {
+export function dressEnd(modal, run, { tiles = true, memorial = null } = {}) {
   const panel = modal.querySelector('.jf-panel');
   if (!panel) return;
   const div = (cls, html = '') => Object.assign(document.createElement('div'), { className: cls, innerHTML: html });
@@ -123,7 +163,16 @@ export function dressEnd(modal, run, { tiles = true } = {}) {
   // a death's chips go under the numbers, so the hint and the Treasures keep the left column's room
   const dead = panel.classList.contains('jf-end-dead'), right = div('jf-end-right');
   right.append(...panel.querySelectorAll(':scope > .jf-stats'));
-  (dead ? right : left).append(chips);
+  if (memorial) {
+    const { place, killer, shown, record, best, pieces } = memorial;
+    left.prepend(div('jf-place', esc(place)));
+    if (killer) left.append(div('jf-cause', esc(run.say.by) + ' <b>' + esc(killer) + '</b>'));
+    left.append(div('jf-memory', [['Survived', clock(run.t)], ['Level', run.level], ['Bugs', run.kills.toLocaleString()]]
+      .map(([label, value]) => '<span>' + label + '<b>' + value + '</b></span>').join('')));
+    const personal = best ? ' &nbsp; · &nbsp; New best!' : record ? ' &nbsp; · &nbsp; Best <b>' + record.toLocaleString() + '</b>' : '';
+    left.append(div('jf-result', 'Score <b>' + shown.toLocaleString() + '</b>' + personal));
+    if (pieces.length) left.append(div('jf-result', pieces.map(esc).join(' · ')));
+  } else (dead ? right : left).append(chips);
   // every evolution and Treasure taken, as the pause screen's shelf lists them (name, copies or Level, what it does)
   const list = tiles ? bagRows(run).map((x) => ({ ...x, n: x.evolution ? 1 : run.owned.count(x.id) })) : [];
   const s = stagger();   // the tiles arrive one after another, all within a third of a second

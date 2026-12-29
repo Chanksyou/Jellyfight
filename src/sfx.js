@@ -672,6 +672,20 @@ export const sfx = {
     tone('sine', 180, 60, 0.7, 0.1);
   },
   // the jelly drying out (run.die, as the hit lands): one soft sinking tone and a slow breath of air going out of it, under the 0.7 s before the panel
+  lightPulse(beat) {
+    if (!ready()) return;
+    if (beat === 0) {
+      makeRoom(.85);
+      tone('sine', 132, 36, .42, .19);
+      noise(510, .7, .55, .07, 'lowpass', .01, 90);
+    } else if (beat < 3) {
+      tone('sine', 96, 44, .24, beat === 1 ? .14 : .085);
+      tone('sine', 78, 39, .19, .055, .105);
+    } else {
+      tone('sine', 928, 924, 1.3, .036);
+      tone('sine', 1858, 1850, .8, .012);
+    }
+  },
   deathDry() {
     if (!ready()) return;
     makeRoom(0.6);
