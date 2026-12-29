@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1331 gives the Farbell four Health bars, one for each part of its fight: when one is empty the next part begins with a full one. The pale ones' part and the great bell's are harder and keep the song's time. The last part is fought inside it, at the floor: its heart hangs in the middle, each hit throws you back to the wall and it closes up till you are there, and the eleventh hit ends it, while rings, great arms, hands and drops come down on the beat, more of them with every hit. The swim up to its heart, and the walk up to it at 0 Health, are gone.
+
 v1330 Shield-soaked hits no longer reduce Clean play, Clean play / Boss pace / Bugs cleared are rebalanced (1,500 / 1,250 / 1,250), and Again, Little Light gets its own Clean play and Boss pace curves per act.
 
 v1329 makes the jelly fall quicker after the top of its jump: it still floats up as high and hangs for a beat, then drops to the floor sooner and lands harder.
