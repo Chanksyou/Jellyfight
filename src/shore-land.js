@@ -67,7 +67,7 @@ export function makeShore(seed, thin = true) {
   const tierOf = { mirror: tierRng() < 0.7 ? 'low' : 'mid', steps: tierRng() < 0.5 ? 'mid' : 'high', towers: 'mid' };
   tierOf.towers = tierOf.steps === 'high' ? (tierRng() < 0.5 ? 'low' : 'mid') : (tierRng() < 0.7 ? 'high' : 'low');
   if (new Set(Object.values(tierOf)).size < 2) tierOf.mirror = 'low';
-  const riseOf = { low: 0.17 + 0.07 * tierRng(), mid: 0.3 + 0.1 * tierRng(), high: 0.48 + 0.12 * tierRng() };
+  const riseOf = { low: 0.3 + 0.05 * tierRng(), mid: 0.38 + 0.06 * tierRng(), high: 0.48 + 0.08 * tierRng() };
   const tops = corners.filter((_, i) => i !== without).map(([sx, sz], i) => { const tier = tierOf[make[i]]; return { sx, sz, x: sx * 2.8, z: sz * 2.8, make: make[i], tier, y: PAN + riseOf[tier] + 0.04 * random(), wide: { steps: 1.6, towers: 1.7, mirror: 2 }[make[i]] + 0.16 * random(), run: { steps: 1.6, towers: 0.95, mirror: 1.2 }[make[i]], steps: { steps: 3, towers: 2, mirror: 3 }[make[i]], lean: { steps: 0.3, towers: 0.12, mirror: -0.05 }[make[i]], side: random() < 0.5 ? 1 : -1 }; });
   const plates = platesOf(rng(seed * 53 + 7)), places = placesOf(rng(seed * 71 + 3), home, tops);
   const dips = thin ? rng(seed * 97 + 3) : null;    // (their own numbers, so the rest of the land is as it would be without them)
@@ -169,6 +169,7 @@ function shape(random, routeRng, tops, home, plates, places, own) {
   const place = Object.fromEntries(places.map((p) => [p.kind, p])), tread = (f, dam = 0) => 0.016 * smooth(0.06, 0.15, f) * smooth(0.4, 0.22, f) - 0.026 * smooth(0.2, 0.42, f) * smooth(1, 0.88, f) + dam * smooth(0.1, 0.3, f);   // (a step, from its lip in: a rim, and a basin behind it)
   const each = (f) => { for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i; H[k] = f(H[k], mid(i), mid(j), k); } };
   const corners = [...tops, { ...home, x: home.sx * 2.8, z: home.sz * 2.8, home: true }];
+  const routePref = corners.map((t) => ({ a: t.home ? 0.2 : random(), b: random(), c: random() }));
 
   // the pan, which rises and falls; and across it a few lines where the plates have been pushed up one over another: a long slope one way, a sheer edge the other
   each((_, x, z) => {
@@ -333,17 +334,17 @@ function shape(random, routeRng, tops, home, plates, places, own) {
   const firm = new Uint8Array(N * N);
   roads.forEach((road, r) => {
     const t = corners[r], n = road.length, rawY = road.map((p) => H[cell(...p)]), y = road.map((p, i) => Math.max(PAN - 0.01, rawY[i])), rise = (i) => ROAD * Math.hypot(road[i][0] - road[i - 1][0], road[i][1] - road[i - 1][1]);
-    if (!t.home) y.fill(t.y, n - 6);
+    if (!t.home) y.fill(t.y, n - 9);
     for (let i = n - 2; i >= 0; i--) y[i] = Math.max(y[i], y[i + 1] - rise(i + 1));
-    for (let i = 1; i < n; i++) y[i] = Math.min(y[i], Math.max(y[i - 1] + rise(i), i > n - 6 && !t.home ? t.y : 0));
-    for (let k = 0; k < 4; k++) for (let i = 1; i < n - 5; i++) y[i] = (y[i - 1] + 2 * y[i] + y[i + 1]) / 4;
+    for (let i = 1; i < n; i++) y[i] = Math.min(y[i], Math.max(y[i - 1] + rise(i), i > n - 9 && !t.home ? t.y : 0));
+    for (let k = 0; k < 5; k++) for (let i = 1; i < n - 5; i++) y[i] = (y[i - 1] + 2 * y[i] + y[i + 1]) / 4;
     each((h, x, z, k) => {
       let near = 0.33 ** 2, to = 0, raw = 0, sum = 0;
       for (let i = 0; i < n; i++) { const d2 = (road[i][0] - x) ** 2 + (road[i][1] - z) ** 2; near = Math.min(near, d2); if (d2 < 0.18) { const w = Math.exp(-d2 * 160); to += y[i] * w; raw += rawY[i] * w; sum += w; } }
-      if (near >= 0.33 ** 2 || !sum) return h;
+      if (near >= 0.33 ** 2 || !sum || wet[k]) return h;
       const d = Math.sqrt(near), Y = to / sum, delta = Math.abs(Y - raw / sum);
       if (d < 0.11) { firm[k] = 1; terrace[k] *= 0.3; }
-      const tread = 1 - smooth(0.11, 0.2, d + (wet[k] ? 0.08 : 0));
+      const tread = 1 - smooth(0.11, 0.2, d + (wet[k] ? 0.12 : 0));
       const shoulder = (1 - smooth(0.11, 0.33, d + (wet[k] ? 0.12 : 0))) * smooth(0.01, 0.04, delta);
       return h + (Y - h) * Math.max(tread, shoulder);
     });
@@ -367,7 +368,7 @@ function shape(random, routeRng, tops, home, plates, places, own) {
 
   // what is shut off on foot is worn open where that takes little. (What is left is for jumping: nothing here is taller than one, the roads lead
   // up to every top, and bugs climb anything)
-  const keep = Uint8Array.from(firm, (v, k) => (v || stand[k] ? 1 : 0));   // (nor is a basin's rim, or a knoll)
+  const keep = Uint8Array.from(firm, (v, k) => (v || stand[k] || wet[k] ? 1 : 0));   // (nor is a basin's rim, a knoll, or a carved river bed)
   openUp(H, keep, Uint8Array.from(terrace, (v, k) => ((v > 0.36 || stand[k]) && !firm[k] ? 1 : 0)), 16);
   within(H, 0.09);
   // (what was worn to open the way may have come down into a bed)

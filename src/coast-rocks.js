@@ -148,7 +148,7 @@ export function buildRocks(ctx) {
   const T = tops.find((t) => t.make === 'columns'), dx = HEX * sqrt(3), dz = HEX * 1.5, grid = new Map(), spot = (x, z) => { const j = round((z - T.z) / dz); return [round((x - T.x) / dx - (j & 1) * 0.5), j]; }, find = (i, j) => grid.get(i * 1000 + j), standing = [], feet = [];
   for (const c of land.columns) {
     const o = over(c.x, c.z), [i, j] = spot(c.x, c.z), [wet, r] = toRiver(c.x, c.z), up = land.wall(c.x, c.z); let y = at(c.x, c.z);
-    if (o < 0.04 && (up > 0 ? o < 0 : true)) { if (land.rockAt[BLACK](c.x, c.z) < 0.6 || (abs(y - c.y) > 0.02 && land.slope(c.x, c.z) > 0.3 && toWay(c.x, c.z) < 0.22)) continue; }      // (where the ground has been cut to a slope its columns are broken off at it; not beside a trail)
+    if (o < 0.04 && (up > 0 ? o < 0 : true)) { if (land.rockAt[BLACK](c.x, c.z) < 0.6 || (toWay(c.x, c.z) < 0.22 && (land.slope(c.x, c.z) > 0.2 || abs(y - c.y) > 0.015))) continue; }      // (where the ground has been cut to a slope its columns are broken off at it; not beside a trail)
     else if (up > 0.5) y += wet < 0.05 ? 0 : 0.15 * (c.own - 0.35) + 0.05 * wild(c.x / 0.3, c.z / 0.3);                    // (up in the old cliff, no two the same)
     else { const down = 0.12 + 0.3 * wild(c.x / 0.4 + 7, c.z / 0.4) + 0.12 * c.own; y = o < down ? c.y - 0.14 * c.own * smooth(0, 0.2, o) : c.y * (0.75 - 1.5 * (o - down)) - 0.32 * c.own ** 2; if (y < -0.05 || (o > down && c.own > 0.93)) continue; }      // (out to sea they go down in stumps)
     let X = c.x, Z = c.z; if (r && r.y > 0.2 && wet < 0.03) {      // (none stands in the way of falling water: at the brink it is moved back)

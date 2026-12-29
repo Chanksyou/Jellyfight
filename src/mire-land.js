@@ -97,30 +97,22 @@ function shape(random, routeRng, tops, shelf, side) {
   tops[mi].tier = tops[mi].nat < 0.01 ? 'low' : tops[mi].nat > 0.08 && tops[hi].tier !== 'high' ? 'high' : routeRng() < 0.3 ? 'low' : 'mid';
   if (new Set(tops.map((t) => t.tier)).size < 2) tops[lo].tier = 'low';
   for (const t of tops) {
-    if (t.tier === 'low') t.y = 0.12 + 0.06 * routeRng();
-    else if (t.tier === 'mid') t.y = 0.24 + 0.1 * routeRng();
-    else t.y = 0.42 + 0.14 * routeRng();
+    if (t.tier === 'low') t.y = 0.16 + 0.06 * routeRng();
+    else if (t.tier === 'mid') t.y = 0.28 + 0.08 * routeRng();
+    else t.y = 0.44 + 0.12 * routeRng();
   }
 
-  // the Elite grounds (blending low/mid peat islands smoothly into the bog, keeping high formations dramatic) and the sheer Jungle shelf
+  // the Elite grounds (full corner footprint for combat room, blending low/mid edges gently into the bog, keeping high formations dramatic) and the sheer Jungle shelf
   for (const t of corners) {
     const jungle = t === shelf, flank = Math.atan2(-t.sz, -t.sx) + (routeRng() < 0.5 ? -0.75 : 0.75);
     each((h, x, z) => {
-      if (jungle || t.tier === 'high') {
-        const u = PLAY + 0.2 - x * t.sx, v = PLAY + 0.2 - z * t.sz, across = Math.cbrt(Math.max(0, u) ** 3 + Math.max(0, v) ** 3);
-        const d = across - t.wide + 0.6 * n3(x / 1.05 + 3, z / 1.05 + 9) * (jungle ? 0.5 : 1) + 0.14 * n3(x / 0.36, z / 0.36 + 5);
-        if (d > 0.9) return h;
-        const open = jungle ? 0 : smooth(0.45, 0.95, Math.cos(Math.atan2(z - t.z, x - t.x) - flank));
-        const wide = jungle ? 0.17 : 0.1 + 0.55 * smooth(-0.05, 0.2, n2(x / 1.4 + 81, z / 1.4 + 23)) + 0.35 * open;
-        const top = t.y + 0.035 * n4(x / 0.42 + 9, z / 0.42) + 0.006 * n3(x / 0.2, z / 0.2);
-        return top + (h - top) * smooth(-0.02, wide, d);
-      }
-      const r = Math.hypot(x - t.x, z - t.z);
-      if (r > 1.75) return h;
-      const top = t.y + 0.022 * n4(x / 0.42 + 9, z / 0.42) + 0.005 * n3(x / 0.2, z / 0.2);
-      const pad = Math.min(r - 0.72, r - 0.84 + 0.18 * n3(x / 0.7 + 3, z / 0.7 + 9) + 0.05 * n3(x / 0.3, z / 0.3 + 5));
-      if (pad <= 0) return top;
-      return top + (h - top) * smooth(0, 0.68, pad);
+      const u = PLAY + 0.2 - x * t.sx, v = PLAY + 0.2 - z * t.sz, across = Math.cbrt(Math.max(0, u) ** 3 + Math.max(0, v) ** 3);
+      const d = across - t.wide + 0.6 * n3(x / 1.05 + 3, z / 1.05 + 9) * (jungle ? 0.5 : 1) + 0.14 * n3(x / 0.36, z / 0.36 + 5);
+      if (d > 1.05) return h;
+      const open = jungle ? 0 : smooth(0.45, 0.95, Math.cos(Math.atan2(z - t.z, x - t.x) - flank));
+      const base = jungle ? 0.17 : (t.tier === 'high' ? 0.1 : 0.28) + 0.55 * smooth(-0.05, 0.2, n2(x / 1.4 + 81, z / 1.4 + 23)) + 0.35 * open;
+      const top = t.y + (t.tier === 'low' ? 0.02 : 0.035) * n4(x / 0.42 + 9, z / 0.42) + 0.006 * n3(x / 0.2, z / 0.2);
+      return top + (h - top) * smooth(-0.02, base, d);
     });
   }
 

@@ -30,15 +30,15 @@ export function makeCoast(seed) {
   // two ways across it: `m` in toward the old cliff, `b` along that from the Black Stair toward the way in
   const m = turned ? [hx, 0] : [0, hz], b = turned ? [0, hz] : [hx, 0], put = (u, v) => [m[0] * u + b[0] * v, m[1] * u + b[1] * v];
   const home = { sx: hx, sz: hz }, swap = random() < 0.5, make = ['columns', swap ? 'dune' : 'comb', swap ? 'comb' : 'dune'];
-  // varied ground heights: the Black Stair stays mid or high for its waterfall; dune and comb can be low hollows, mid shelves or high headlands (at least two tiers, at most one high)
+  // varied ground heights: Black Stair and Comb stay mid or high for the waterfall, walk-under arch, Holdfast and Broodkeeper; Dune spans low, mid and high (at least two tiers, at most one high)
   const routeRng = rng(seed * 73 + 9);
-  const tiers = make.map((k) => { const r = routeRng(); return k === 'columns' ? (r < 0.35 ? 'high' : 'mid') : r < 0.48 ? 'low' : r < 0.82 ? 'mid' : 'high'; });
+  const tiers = make.map((k) => { const r = routeRng(); return k === 'dune' ? (r < 0.6 ? 'low' : r < 0.85 ? 'mid' : 'high') : r < 0.35 ? 'high' : 'mid'; });
   let highs = tiers.map((t, i) => (t === 'high' ? i : -1)).filter((i) => i >= 0);
   while (highs.length > 1) { const drop = highs.splice(Math.floor(routeRng() * highs.length), 1)[0]; tiers[drop] = 'mid'; }
-  if (new Set(tiers).size < 2) tiers[1 + Math.floor(routeRng() * 2)] = tiers[0] === 'low' ? 'mid' : 'low';
-  const heightOf = (k, tier, u) => k === 'columns'
-    ? (tier === 'high' ? 0.58 + 0.1 * u : 0.42 + 0.08 * u)
-    : tier === 'low' ? 0.20 + 0.08 * u : tier === 'mid' ? 0.36 + 0.09 * u : 0.54 + 0.12 * u;
+  if (new Set(tiers).size < 2) tiers[make.indexOf('dune')] = 'low';
+  const heightOf = (k, tier, u) => k === 'dune'
+    ? (tier === 'low' ? 0.34 + 0.06 * u : tier === 'mid' ? 0.46 + 0.08 * u : 0.58 + 0.08 * u)
+    : tier === 'high' ? 0.60 + 0.08 * u : 0.50 + 0.06 * u;
   const tops = [[1, -1], [-1, 1], [-1, -1]].map(([u, v], i) => { const [sx, sz] = put(u, v), tier = tiers[i]; return { sx, sz, x: sx * 2.8, z: sz * 2.8, make: make[i], tier, y: heightOf(make[i], tier, random()), wide: { columns: 1.62, dune: 1.78, comb: 1.66 }[make[i]] + 0.16 * random() }; });
   const shelf = { ...home, x: hx * 2.8, z: hz * 2.8, y: 0.3, wide: 1.52, make: 'rise' };
   const turn = 0.3 + 0.4 * random(), [sx, sz] = put(-Math.cos(turn), -Math.sin(turn)), sun = { x: sx, z: sz };            // (which way the sun will come up, and the swell comes from: over the beach, a little toward the far corner)
@@ -106,7 +106,7 @@ function shape(random, { tops, shelf, m, b, put, sun }) {
   // --- the creeks: from each water in to the wet sand, winding. A creek is shallow enough to wade, and the tide runs in it
   const bend = (from, to, sway) => { const l = Math.hypot(to[0] - from[0], to[1] - from[1]), nx = -(to[1] - from[1]) / l, nz = (to[0] - from[0]) / l, p1 = random() * TAU; return Array.from({ length: 60 }, (_, i) => { const u = i / 59, o = sway * Math.sin(Math.PI * u) * Math.sin(p1 + u * 5.2); return [mix(from[0], to[0], u) + nx * o, mix(from[1], to[1], u) + nz * o]; }); };
   const inward = (p, r) => [p.x + Math.cos(p.a) * r, p.z + Math.sin(p.a) * r], middle = (p) => [-Math.cos(p.a) * 0.6, -Math.sin(p.a) * 0.6];
-  const guts = [[flats, -0.35], [kelp, 0.4], [quills, 0.4]].map(([p, r]) => ({ to: p.kind, half: 0.12 + 0.05 * random(), line: bend(inward(p, r), middle(p), 0.34) }));
+  const guts = [[flats, -0.15], [kelp, 0.4], [quills, 0.4]].map(([p, r]) => ({ to: p.kind, half: 0.12 + 0.05 * random(), line: bend(inward(p, r), middle(p), 0.34) }));
   const gutAt = (x, z) => { let best = 9; for (const g of guts) for (const [a, c] of g.line) best = Math.min(best, Math.hypot(a - x, c - z) - g.half); return best + 0.07 * n1(x / 0.6 + 21, z / 0.6); };
   each((h, x, z) => { const d = gutAt(x, z) + 0.05 * n3(x / 0.25, z / 0.25); if (d > 0.5 || Math.hypot(x, z) < 0.55) return h; const bed = -0.034 * smooth(0, -0.1, d) + 0.08 * Math.max(-0.1, d); return d < 0 ? Math.min(h, bed) : Math.min(h, mix(0.16 * d, Math.max(h, 0.01), smooth(0.04, 0.5, d))); });
 
@@ -139,12 +139,12 @@ function shape(random, { tops, shelf, m, b, put, sun }) {
     each((h, x, z, k) => {
       const d = out(x, z); if (d > 1.3) return h;
       if (kind === 'dune') {                         // one great dune: its crest along its inner edge, the face below that as steep as sand will lie, its flanks long
-        const face = smooth(-0.25, 0.3, ((x - t.x) * wind.x + (z - t.z) * wind.z) / 1.4 + 0.35), fall = d > 0 ? (t.tier === 'low' ? mix(0.22, 0.38, face) : mix(0.3, 0.62, face)) * d : 0, crest = (t.tier === 'low' ? 0.035 : 0.075) * Math.exp(-(((d + 0.05) / 0.16) ** 2)) * face, y = t.y + crest + 0.03 * n1(x / 0.9, z / 0.9) - 0.03 * smooth(-0.2, -1, d) - fall;
+        const face = smooth(-0.25, 0.3, ((x - t.x) * wind.x + (z - t.z) * wind.z) / 1.4 + 0.35), fall = d > 0 ? mix(0.3, 0.62, face) * d : 0, crest = 0.075 * Math.exp(-(((d + 0.05) / 0.16) ** 2)) * face, y = t.y + crest + 0.03 * n1(x / 0.9, z / 0.9) - 0.03 * smooth(-0.2, -1, d) - fall;
         rock[k * 4 + 3] = Math.max(rock[k * 4 + 3], smooth(1.1, 0.7, d)); return y > h ? y + (h - y) * smooth(0.06, 0, y - h) * 0.5 : d < 0 ? y : h;
       }
-      if (kind === 'comb') {                         // a head of sandstone, sheer on high ground and gentler where lower terraces meet the sand
-        const lean = smooth(-0.04, 0.14, n2(x / 1.4 + 81, z / 1.4 + 23)), drop = t.tier === 'high' ? 0.4 : 0.22, under = Math.min(h, t.y - drop), top = t.y + 0.018 * n4(x / 0.4, z / 0.4) + 0.006 * n3(x / 0.2, z / 0.2), side = under + (h - under) * smooth(0.3, 0.9, d);
-        rock[k * 4 + 1] = Math.max(rock[k * 4 + 1], smooth(0.34, 0.16, d), 0.2 * smooth(0.9, 0.6, d)); return top + (side - top) * smooth(0.0, (t.tier === 'high' ? 0.11 : 0.28) + 0.62 * lean, d);
+      if (kind === 'comb') {                         // a head of sandstone, sheer but where the wind has laid sand against it
+        const lean = smooth(-0.04, 0.14, n2(x / 1.4 + 81, z / 1.4 + 23)), under = Math.min(h, t.y - 0.4), top = t.y + 0.018 * n4(x / 0.4, z / 0.4) + 0.006 * n3(x / 0.2, z / 0.2), side = under + (h - under) * smooth(0.3, 0.9, d);
+        rock[k * 4 + 1] = Math.max(rock[k * 4 + 1], smooth(0.34, 0.16, d), 0.2 * smooth(0.9, 0.6, d)); return top + (side - top) * smooth(0.0, 0.11 + 0.62 * lean, d);
       }
       // the rise: smooth, blown against the old cliff, and down to a beach on the side of the sea
       const swell = 0.022 * n1(x / 0.8 + 40, z / 0.8) + 0.09 * smooth(0.5, 0.02, PLAY - uOf(x, z)) * (0.6 + 0.8 * n2(vOf(x, z) / 0.6, 3.1)), y = Math.min(t.y - 0.4 * Math.max(0, d) + 0.05 * smooth(0.12, 0, Math.abs(d)), Math.max(-0.12, 0.75 * (PLAY - vOf(x, z) - 0.16 - 0.14 * n1(uOf(x, z) / 0.6 + 12, 5.5)))) + swell * smooth(0.12, 0.45, PLAY - vOf(x, z));
@@ -204,7 +204,10 @@ function shape(random, { tops, shelf, m, b, put, sun }) {
       for (const prev of roads) for (let i = 10; i < prev.length; i += 3) { const d = Math.hypot(x - prev[i][0], z - prev[i][1]); if (d < 0.6) { e += 4 * (0.6 - d); break; } }
       return e;
     };
-    const road = routeGrid(H, [t.sx * 0.44, t.sz * 0.44], { x: t.x, z: t.z, r: 0.72, fallback: [t.sx * 2.3, t.sz * 2.3] }, extraOf, ROAD);
+    const goal = t.make === 'comb'
+      ? { x: t.sx * 2.45, z: t.sz * 2.45, r: 0.25, fallback: [t.sx * 2.3, t.sz * 2.3] }
+      : { x: t.x, z: t.z, r: 0.72, fallback: [t.sx * 2.3, t.sz * 2.3] };
+    const road = routeGrid(H, [t.sx * 0.44, t.sz * 0.44], goal, extraOf, ROAD);
     roads.push(road);
   }
   const toRoad = (x, z) => { let d = 81; for (const r of roads) for (let i = 0; i < r.length; i += 2) d = Math.min(d, (r[i][0] - x) ** 2 + (r[i][1] - z) ** 2); return Math.sqrt(d); };
@@ -217,13 +220,13 @@ function shape(random, { tops, shelf, m, b, put, sun }) {
     for (let i = n - 2; i >= 0; i--) y[i] = Math.max(y[i], y[i + 1] - rise(i + 1));
     y[0] = -FILM; for (let i = 1; i < n; i++) y[i] = Math.min(y[i], y[i - 1] + rise(i)); if (y[n - 1] < top - 0.02) { let all = 0, gone = 0; for (let i = 1; i < n; i++) all += rise(i); for (let i = 1; i < n; i++) { gone += rise(i); y[i] = Math.max(y[i], mix(-FILM, top, gone / all)); } }      // (a road too short for its hill is steeper all the way, and still starts on the flat)
     for (let k = 0; k < 5; k++) for (let i = 1; i < n - 5; i++) y[i] = (y[i - 1] + 2 * y[i] + y[i + 1]) / 4;
-    const maxW = r === 1 || r === 2 ? 0.44 : 0.38;
+    const maxW = r === 1 || r === 2 ? 0.46 : 0.38;
     each((h, x, z, k) => {
       let near = maxW ** 2, to_ = 0, sum = 0;
       for (let i = 0; i < n; i++) { const d2 = (road[i][0] - x) ** 2 + (road[i][1] - z) ** 2; near = Math.min(near, d2); if (d2 < 0.2) { const w = Math.exp(-d2 * 150); to_ += y[i] * w; sum += w; } }
       if (near >= maxW ** 2 || !sum) return h;
       const rad = Math.hypot(x, z); if (rad < FLAT - 0.22) return h;
-      const d = Math.sqrt(near), Y = to_ / sum, outer = mix(0.24, maxW, smooth(0.03, 0.14, Math.abs(Y - h)));
+      const d = Math.sqrt(near), Y = to_ / sum, nearRim = corners[r].out(x, z) < 0.35, outer = nearRim ? maxW : mix(0.24, maxW, smooth(0.03, 0.14, Math.abs(Y - h)));
       if (d >= outer || (h < 0 && d > 0.13 && gutAt(x, z) < 0.08)) return h;
       const on = (1 - smooth(0.13, outer, d + (wet[k] ? 0.1 : 0))) * smooth(FLAT - 0.22, FLAT - 0.04, rad); if (d < 0.13 && rad > FLAT - 0.12) firm[k] = 1;
       for (let c = 0; c < 3; c++) rock[k * 4 + c] *= 1 - 0.8 * on * smooth(corners[r].y - 0.02, corners[r].y - 0.12, Y);      // (sand lies on it)
