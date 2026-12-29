@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1341 generates terrain-informed Elite arena elevations (lowland clearings, midground shelves, and highland cliffs) and terrain-aware paths in the Living Jungle instead of three identical straight ramps.
+
 v1340 turns "Where will you wake?" into two scrolling cards: Again, Little Light is big, on the left and selected, with Play on it, and the apartment waits smaller on the right. A tap, swipe, the wheel or the arrow keys go to the other card, and only the big one starts a run. A mouse passing over a card no longer selects it.
 
 v1339 makes Again, Little Light the default on "Where will you wake?": its card is selected as the screen opens, carries a New tag and "The latest world. Start here.", and comes first on a touch screen (left, or on top on a tablet held upright). A mouse left resting where Play was no longer selects the apartment.
