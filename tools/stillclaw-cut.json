@@ -1,0 +1,89 @@
+{
+  "bpm": 110,
+  "clips": ".wrangler/stillclaw/clips",
+  "out": ".wrangler/stillclaw/cut",
+  "music": "assets/audio/music-stillclaw.mp3",
+  "musicOffset": 0.2,
+  "effectDb": -3,
+  "credit": "Music: Slack Water / Stillclaw boss track (Soundza); in-game sound effects.",
+  "outputs": {
+    "stillclaw": {
+      "size": [
+        1080,
+        1920
+      ],
+      "wide": false,
+      "bars": 10,
+      "musicBar": 1,
+      "maxrate": "8M",
+      "maxMB": 30,
+      "thumb": 1,
+      "shots": [
+        {
+          "bar": 1,
+          "bars": 1,
+          "scene": "stillclaw-hook",
+          "text": [
+            {
+              "t": "TINY JELLY. GIANT PROBLEM.",
+              "style": "lower",
+              "y": 0.21,
+              "fade": "out"
+            }
+          ]
+        },
+        {
+          "bar": 2,
+          "bars": 1.5,
+          "scene": "stillclaw-rise"
+        },
+        {
+          "bar": 3.5,
+          "bars": 2,
+          "scene": "stillclaw-charge"
+        },
+        {
+          "bar": 5.5,
+          "bars": 1.25,
+          "scene": "stillclaw-wake",
+          "text": [
+            {
+              "t": "IT REMEMBERS YOUR DEATHS",
+              "style": "lower",
+              "y": 0.65
+            }
+          ]
+        },
+        {
+          "bar": 6.75,
+          "bars": 1.5,
+          "scene": "stillclaw-chaos"
+        },
+        {
+          "bar": 8.25,
+          "bars": 1.75,
+          "scene": "stillclaw-drop"
+        },
+        {
+          "bar": 10,
+          "bars": 1,
+          "scene": "stillclaw-drop",
+          "in": 3.818181818,
+          "text": [
+            {
+              "t": "JELLY RUN",
+              "style": "title",
+              "beats": 4
+            },
+            {
+              "t": "Play free • jellyrun.org",
+              "style": "sub",
+              "y": 0.58,
+              "beats": 4
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

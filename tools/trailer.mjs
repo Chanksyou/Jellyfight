@@ -138,7 +138,7 @@ async function main() {
 
     // 2. the sound: the track from musicBar, the shots' effects under it, mixed as samples
     const need = Math.round((total / FPS) * RATE), mix = new Float32Array(need * 2);
-    const bar = (240 / bpm), track = pcm(['-ss', ((o.musicBar - 1) * bar).toFixed(6), '-t', secs.toFixed(6), '-i', music]);
+    const bar = (240 / bpm), fxGain = cut.effectDb === undefined ? BEAT_GAIN : 10 ** (cut.effectDb / 20), track = pcm(['-ss', ((o.musicBar - 1) * bar + (cut.musicOffset || 0)).toFixed(6), '-t', secs.toFixed(6), '-i', music]);
     mix.set(track.subarray(0, mix.length));
     lines.push([track.length >= mix.length - 2 * (RATE / FPS), `music long enough: ${(track.length / 2 / RATE).toFixed(2)} s of ${secs.toFixed(2)} s`]);
     let fx = 0;
@@ -148,11 +148,11 @@ async function main() {
       const [a, b] = frameSpan(s, bpm), len = (b - a) / FPS, e = pcm(['-ss', String(s.in || 0), '-t', len.toFixed(6), '-i', wav]), at = Math.round((a / FPS) * RATE) * 2, ramp = Math.round(RATE * 0.008);
       for (let j = 0; j < e.length && at + j < mix.length; j++) {
         const fr = j >> 1, g = Math.min(1, fr / ramp, (e.length / 2 - fr) / ramp);   // 8 ms in and out: no click at a cut
-        mix[at + j] += e[j] * BEAT_GAIN * g;
+        mix[at + j] += e[j] * fxGain * g;
       }
       fx++;
     }
-    lines.push([true, `effects from ${fx} of ${o.shots.length} shots, about 12 dB under the music`]);
+    lines.push([true, `effects from ${fx} of ${o.shots.length} shots, gain relative to source: ${cut.effectDb ?? -12} dB`]);
     const raw = path.join(work, 'mix.f32'); fs.writeFileSync(raw, Buffer.from(mix.buffer));
     const rawIn = ['-f', 'f32le', '-ar', String(RATE), '-ac', '2', '-i', raw];
     const m = spawnSync('ffmpeg', ['-hide_banner', ...rawIn, '-af', 'loudnorm=I=-14:TP=-1:LRA=11:print_format=json', '-f', 'null', '-'], { encoding: 'utf8' }).stderr;

@@ -44,7 +44,7 @@ try {
   // the list (from a plain act 1 page), then one page per clip on its own act
   const list = await openGame(env, { viewport: { width: 400, height: 400 } });
   const clips = (await list.page.evaluate(async () => Object.entries((await import('/tools/clips/all.js')).CLIPS)
-    .map(([name, c]) => ({ name, act: c.act, scene: c.scene, secs: c.secs, loop: c.loop !== false, still: c.still || 0, hud: !!c.hud, music: c.music !== false }))))
+    .map(([name, c]) => ({ name, act: c.act, scene: c.scene, query: c.query, secs: c.secs, loop: c.loop !== false, still: c.still || 0, hud: !!c.hud, music: c.music !== false }))))
     .filter((c) => c.name.includes(filter)).map((c) => (arg('secs') ? { ...c, secs: +arg('secs') } : c));
   await list.page.close();
   if (!clips.length) throw new Error(`no clip matches "${filter}"`);
@@ -54,7 +54,7 @@ try {
     fs.rmSync(frames, { recursive: true, force: true }); fs.mkdirSync(frames, { recursive: true });
     const t0 = Date.now();
     const { page, errors } = await openGame(env, {
-      viewport: wide ? { width: 960, height: 540 } : { width: 540, height: 960 }, deviceScaleFactor: draft ? 1 : 2,
+      viewport: wide ? { width: 960, height: 540 } : { width: 540, height: 960 }, deviceScaleFactor: draft ? 1 : 2, query: c.query || '',
       ...(c.act > 1 || c.scene ? { act: { act: c.act || 1, scene: c.scene } } : {}),
     });
     if (!c.hud) await page.addStyleTag({ content: 'body > :not(canvas) { visibility: hidden !important; }' });   // no HUD: room for text
