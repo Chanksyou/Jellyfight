@@ -88,7 +88,7 @@ export class LastPulse {
     if (this.ctx && (!this.calm || !this.painted || this.w !== w || this.h !== h)) {
       this.draw(w, h, unit, x * w, y * h, time, rise, gone, back, flash, pulse);
       this.w = w; this.h = h;
-      this.painted = this.ghosts.length === this.past.length && this.ghosts.every((im) => im.complete);
+      this.painted = this.ghosts.length === this.past.length && this.ghosts.every((g) => g.ready);
     }
     return { gone, flash, pulse };
   }
@@ -112,14 +112,38 @@ export class LastPulse {
     c.globalCompositeOperation = 'lighter';
     if (gone === 1 && this.ghosts.length < this.past.length) {
       const image = new Image(), past = this.past[this.ghosts.length];
-      try { if (past.look) image.src = this.run.jellyFace?.(past.look) || ''; } catch { /* a portrait is optional */ }
-      this.ghosts.push(image);
+      const ghost = { ready: false, portrait: null };
+      this.ghosts.push(ghost);
+      // Portraits include a square backdrop. Dissolve the edges and trailing arms into the water once.
+      image.onload = () => {
+        const tile = document.createElement('canvas');
+        tile.width = tile.height = 160;
+        const ink = tile.getContext('2d');
+        if (ink) {
+          ink.drawImage(image, 0, 0, 160, 160);
+          const mist = ink.createRadialGradient(80, 73, 18, 80, 73, 73);
+          mist.addColorStop(0, '#fff'); mist.addColorStop(1, 'transparent');
+          ink.globalCompositeOperation = 'destination-in';
+          ink.fillStyle = mist; ink.fillRect(0, 0, 160, 160);
+          ghost.portrait = tile;
+        }
+        ghost.ready = true;
+      };
+      image.onerror = () => { ghost.ready = true; };
+      try {
+        const src = past.look && this.run.jellyFace?.(past.look);
+        if (src) image.src = src; else ghost.ready = true;
+      } catch { ghost.ready = true; }
     }
-    this.ghosts.forEach((im, i) => {
-      if (!im.naturalWidth) return;
+    this.ghosts.forEach(({ portrait }, i) => {
+      if (!portrait) return;
       const size = u * (.115 + .034 * (i % 2));
       c.globalAlpha = gone * (this.count >= 10 ? .34 : .15);
-      c.drawImage(im, x + [-.24, .09, -.12, .23][i] * u, h * (.62 + .14 * (i % 2)) + Math.sin(time + i) * u * .01, size, size);
+      const ax = x + [-.29, .06, -.14, .2][i] * u, ay = h * [.68, .73, .58, .65][i] + Math.sin(time + i) * u * .01;
+      for (let k = 0; k < 20; k++) {
+        const wave = Math.sin(k * .57 + time * 1.3 + i) * size * .018;
+        c.drawImage(portrait, 0, k * 8, 160, 8, ax + wave, ay + k * size / 20, size, size / 20 + .35);
+      }
     });
     glow(x, py, .34 * u, '#a4eeff', .65 * flash + .19 * pulse + .19 * rise);
     if (this.count >= 2) glow(x - u*.136, h*.55, u*.024, '#8ad9ff', .63 * gone);
