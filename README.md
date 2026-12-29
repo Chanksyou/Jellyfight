@@ -186,7 +186,7 @@ That's act 1; act 2 is the hallway and the bathroom (below).
   Act 2 and the dev modes (1 on 1, fight the boss) are never a first run, and a dev run doesn't count as played.
   The stories `first-run/the-first-minute` and `phone/the-first-minute` play the whole sequence.
 - **Two worlds:** after the jelly pick (or at once, on a first run), "Where will you wake?" offers two games (`src/world-pick.js`): Escape the Apartment, and Again, Little Light, four acts through the Living Jungle, the Acidic Bog, the Salt Flats and the Morrow Sands.
-  Again, Little Light is the newest: it is tagged New, selected as the screen opens, and comes first on a phone.
+  Again, Little Light is the newest: it is tagged New and is the big card selected as the screen opens, and a tap, swipe, wheel or arrow key goes to the smaller one beside it.
   A run there counts as the apartment's does: score, Pearls, Achievements (all but those about the apartment's own Bosses, Elites and rooms), golden awards, jelly types and the Deep End.
   Dev tools, or one of its later acts opened by its own address, save nothing.
 - **Jelly types:** every run after a player's first starts on the pick screen: Normal, Fire, Lightning, Ice, Poison, Wind, Glitter or Tentacle (`content/jellies.kdl`, `src/jelly-types.js`).

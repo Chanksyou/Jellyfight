@@ -18,6 +18,8 @@ const over = () => document.getElementById('g-over'), sheet = () => over().query
 const until = async (f) => { for (let i = 0; i < 200 && !f(); i++) await new Promise((r) => setTimeout(r, 25)); return !!f(); };
 const key = (code) => dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true, cancelable: true }));
 const card = (id) => window.worlds.cards.find((c) => c.id === id).el;
+// a world taken as a player does: a click on the card waiting only goes to it, one on the big card takes it
+const take = (id) => { if (window.worlds.on !== id) card(id).click(); card(id).click(); };
 const state = () => JSON.parse(sessionStorage.getItem('jellyrun.act') || 'null');
 // from the title, Play and a jelly picked, as a returning player; f(again: the same once more, went: the addresses opened),
 // then everything is put back. The mouse lock (desktop) is answered at once
@@ -33,21 +35,26 @@ async function picked(f) {
 }
 
 story('menu/where-will-you-wake', {
-  about: 'The jelly pick leads to two cards, with Again, Little Light, the newest, tagged New and selected each time it opens. A mouse left resting on the other card leaves it selected; one that moves over it does, and Enter takes the card selected. The apartment starts the run here; Again, Little Light opens the jungle straight into play; Back goes to the jellies; the arrow keys move between the cards, and an Enter still held from the jelly pick takes neither.',
+  about: 'The jelly pick leads to two cards, with Again, Little Light, the newest, on the left, tagged New and selected each time it opens: the big one, with Play. The apartment waits, smaller, on its right: a mouse over it changes nothing, a click, a swipe or the wheel goes to it without starting, and a second click takes it. The apartment starts the run here; Again, Little Light opens the jungle straight into play; Back goes to the jellies; the arrow keys move between the cards, and an Enter still held from the jelly pick takes neither.',
   setup() { fresh(); },
   play: () => picked(async (again, went) => {
     const W = window.worlds, { picker } = G();
     const shown = W.isOpen, covered = W.cards.every((c) => { const r = c.el.getBoundingClientRect(); return r.width > 200 && r.height > 150 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1; });
     const wild = card('wild'), newest = W.on === 'wild' && document.activeElement === wild && wild.querySelector('.wp-new').textContent === 'New' && wild.querySelector('.wp-lead').textContent === 'The latest world. Start here.' && /New.*Start here/.test(wild.getAttribute('aria-label')) && !card('apartment').querySelector('.wp-new, .wp-lead');
-    const mouse = (type, movementX) => card('apartment').dispatchEvent(new PointerEvent(type, { pointerType: 'mouse', movementX, bubbles: true }));
-    mouse('pointerenter', 0); mouse('pointermove', 0); const rests = W.on; mouse('pointermove', 5); const moves = W.on === 'apartment' && document.activeElement === card('apartment');
+    const width = (id) => card(id).getBoundingClientRect().width, shows = (id) => !!card(id).querySelector('.wp-play').offsetWidth;
+    const big = card('wild').getBoundingClientRect().left < card('apartment').getBoundingClientRect().left && width('wild') > width('apartment') * 1.3 && shows('wild') && !shows('apartment');
+    const mouse = (type, clientX) => card('apartment').dispatchEvent(new PointerEvent(type, { pointerType: 'mouse', movementX: 5, clientX, clientY: 300, bubbles: true }));
+    mouse('pointerenter', 900); mouse('pointermove', 900); const hover = W.on;
+    card('apartment').click(); const goes = W.isOpen && !W.chosen && W.on === 'apartment' && document.activeElement === card('apartment') && width('apartment') > width('wild') * 1.3 && shows('apartment') && !shows('wild');
+    mouse('pointerdown', 500); mouse('pointerup', 700); card('apartment').click(); const drag = W.on === 'wild' && !W.chosen;
+    W.root.dispatchEvent(new WheelEvent('wheel', { deltaY: 60 })); const wheel = W.on; W.root.dispatchEvent(new WheelEvent('wheel', { deltaY: -60 }));
     key('ArrowRight'); const right = W.on; key('ArrowLeft'); const left = W.on;
     const held = new KeyboardEvent('keydown', { code: 'Enter', repeat: true, bubbles: true, cancelable: true }); card('apartment').dispatchEvent(held);
     key('Escape'); const back = !W.isOpen && picker.isOpen;
-    await again(); const anew = W.on; card('apartment').click(); const here = !W.isOpen && over().hidden && !went.length;
-    await again(); card('wild').click(); const then = state();
-    return ok(shown && covered && newest && rests === 'wild' && moves && anew === 'wild' && right === 'wild' && left === 'apartment' && held.defaultPrevented && back && here && /^\?jungle=\d+$/.test(went.join()) && then.world === 'jungle' && then.then?.continue && then.then.fresh && !then.carry,
-      { shown, covered, newest, rests, moves, anew, right, left, held: held.defaultPrevented, back, here, went, then });
+    await again(); const anew = W.on; take('apartment'); const here = !W.isOpen && over().hidden && !went.length;
+    await again(); take('wild'); const then = state();
+    return ok(shown && covered && newest && big && hover === 'wild' && goes && drag && wheel === 'apartment' && anew === 'wild' && right === 'apartment' && left === 'wild' && held.defaultPrevented && back && here && /^\?jungle=\d+$/.test(went.join()) && then.world === 'jungle' && then.then?.continue && then.then.fresh && !then.carry,
+      { shown, covered, newest, big, hover, goes, drag, wheel, anew, right, left, held: held.defaultPrevented, back, here, went, then });
   }),
 });
 
@@ -59,8 +66,8 @@ story('first-run/play-opens-the-two-worlds', {
     const open = async () => { W.close(); picker.close(); mainMenu.restore(); mainMenu.cancelLaunch(); mainMenu.show(); over().hidden = false; GAME.startRun(); const jellies = picker.isOpen; await toWorld(); return !jellies && !picker.isOpen && W.isOpen; };
     try {
       const shown = await open(), on = W.on; W.back.click(); const title = !W.isOpen && !picker.isOpen && mainMenu.home && !over().hidden;
-      const there = await open(); card('wild').click(); const to = went.pop(), then = state();
-      const twice = await open(); card('apartment').click(); const here = !W.isOpen && over().hidden && !went.length;
+      const there = await open(); take('wild'); const to = went.pop(), then = state();
+      const twice = await open(); take('apartment'); const here = !W.isOpen && over().hidden && !went.length;
       run.start(); const first = run.firstRun.active && run.jelly === 'normal' && /apartment/.test(run.say.start) && isNewPlayer();
       return ok(shown && on === 'wild' && title && there && /^\?jungle=\d+$/.test(to) && then.then?.fresh && twice && here && first, { shown, on, title, there, to, then, twice, here, first });
     } finally { back(); }
@@ -68,14 +75,17 @@ story('first-run/play-opens-the-two-worlds', {
 });
 
 phone('the-newest-world-comes-first', {
-  about: 'On a phone a tap takes a world card at once, so Again, Little Light comes first (left, or on top on a tablet held upright) as well as being selected; a tap on either still takes that one.',
+  about: 'On a phone too, Again, Little Light is the big card on the left. A tap on the apartment, or a swipe, goes to it without starting; a tap on the big card takes it. The second tap of a double tap on Play does nothing.',
   setup() { fresh(); },
   play: () => picked(async (again, went) => {
-    const W = window.worlds, a = card('wild').getBoundingClientRect(), b = card('apartment').getBoundingClientRect();
-    const first = W.on === 'wild' && W.cards[0].id === 'wild' && (innerWidth > innerHeight ? a.right <= b.left + 1 : a.bottom <= b.top + 1);
-    card('apartment').click(); const here = !W.isOpen && over().hidden && !went.length;
-    await again(); card('wild').click(); const there = /^\?jungle=\d+$/.test(went.join());
-    return ok(first && here && there, { first, on: W.on, here, there, went });
+    const W = window.worlds, box = (id) => card(id).getBoundingClientRect(), a = box('wild'), b = box('apartment');
+    const first = W.on === 'wild' && a.right <= b.left && a.width > b.width * 1.3 && b.right <= innerWidth;
+    W.openedAt = performance.now(); card('apartment').click(); const early = W.on; W.openedAt = -1e4;
+    const swipe = (from, to) => { const at = (type, clientX) => card('wild').dispatchEvent(new PointerEvent(type, { pointerType: 'touch', clientX, clientY: 200, bubbles: true })); at('pointerdown', from); at('pointerup', to); };
+    swipe(400, 250); const on = W.on; swipe(250, 400); const back = W.on; swipe(300, 310); const still = W.on, open = W.isOpen && !W.chosen;
+    W.root.dispatchEvent(new PointerEvent('pointerdown')); take('apartment'); const here = !W.isOpen && over().hidden && !went.length;
+    await again(); take('wild'); const there = /^\?jungle=\d+$/.test(went.join());
+    return ok(first && early === 'wild' && on === 'apartment' && back === 'wild' && still === 'wild' && open && here && there, { first, early, on, back, still, open, here, there, went });
   }),
 });
 
@@ -108,10 +118,10 @@ story('menu/each-world-keeps-its-own-run', {
     const W = window.worlds, { GAME } = G(), btn = over().querySelector('.resume'), press = (a) => sheet().querySelector(`[data-act="${a}"]`).click();
     keepRun(2, { level: 7, score: 900 }); await new Promise((r) => setTimeout(r, 5)); keepWild(77, { level: 9, score: 0 }, 'shore');
     await again(); GAME.showKept(); const last = btn.innerText, plain = sheet().hidden;
-    card('wild').click(); const wild = !sheet().hidden && /Your run in the Salt Flats/.test(sheet().innerText) && !went.length;
+    take('wild'); const wild = !sheet().hidden && /Your run in the Salt Flats/.test(sheet().innerText) && !went.length;
     press('fresh-keep'); const on = went.pop(), to = state();
-    await again(); card('wild').click(); press('fresh-go'); const anew = went.pop();
-    await again(); card('apartment').click(); const home = !sheet().hidden && /Your act 2 run/.test(sheet().innerText);
+    await again(); take('wild'); press('fresh-go'); const anew = went.pop();
+    await again(); take('apartment'); const home = !sheet().hidden && /Your act 2 run/.test(sheet().innerText);
     press('fresh-go'); const left = !keptRun() && keptWild()?.seed === 77 && over().hidden;
     return ok(/Continue in the Salt Flats/.test(last) && plain && wild && on === '?shore=77' && to.carry.level === 9 && /^\?jungle=/.test(anew) && home && left, { last, plain, wild, on, to, anew, home, left });
   }),
@@ -272,7 +282,7 @@ story('wild/start-fresh-is-a-new-run', {
   play: () => picked(async (again) => {
     const { run } = G(); run.carry = null; run.start(); run.startPicked = true; run.level = 9; run.t = 120; run.keepProgress();
     run.carry = keptWild().carry; run.resumed = false; run.start(); const old = run.level === 9 && run.t === 120;
-    await again(); card('wild').click(); const asked = !sheet().hidden; sheet().querySelector('[data-act="fresh-go"]').click();
+    await again(); take('wild'); const asked = !sheet().hidden; sheet().querySelector('[data-act="fresh-go"]').click();
     const out = { old, asked, level: run.level, t: run.t, kept: !!keptWild(), playing: over().hidden }; fresh();
     return ok(old && asked && out.level === 1 && out.t === 0 && !out.kept && out.playing, out);
   }),
@@ -283,7 +293,7 @@ story('mire/a-reload-after-the-run-is-over', {
   mire: true,
   setup() { fresh(); },
   play: () => picked(async (again, went) => {
-    const { GAME } = G(); card('wild').click(); const to = went.pop();
+    const { GAME } = G(); take('wild'); const to = went.pop();
     keepWild(77, { level: 9, score: 0 }, 'shore'); await again(); GAME.showKept(); const offers = !over().querySelector('.resume').hidden;
     return ok(/^\?jungle=\d+$/.test(to) && offers, { to, offers });
   }),

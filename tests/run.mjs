@@ -329,6 +329,9 @@ async function touchControls(e) {
   out.touchUi = await ev(() => document.body.classList.contains('touch'));
   await page.tap('#g-over .play');
   await page.waitForFunction(() => window.worlds?.isOpen && performance.now() - worlds.openedAt > 400, null, { timeout: 60000 });   // a first run picks its world (no jelly pick)
+  await page.tap('#world-pick .wp-apartment');   // goes to the apartment's card; the second tap takes it
+  await page.waitForFunction(() => worlds.on === 'apartment', null, { timeout: 60000 });
+  await page.waitForTimeout(400);
   await page.tap('#world-pick .wp-apartment');
   await page.waitForFunction(() => document.querySelector('#g-over').hidden || !document.querySelector('#world-pick:not([hidden])'), null, { timeout: 60000 });
   await ev(() => {
