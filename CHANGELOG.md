@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1343 adds a soft sky sheen to wet ground and bark, a broken glint along river and bog banks, mineral deposits on salt plates and darker grains where waves recede.
+
 v1342 puts each timed Treasure in Again, Little Light between a quarter and three quarters of the map from you (1.8 to 5.4 m; it was 0.5 to 3.6 m), so going for one is a real choice between the Treasure and the fight. You still have 33 s. A first run's first Treasure still appears right by you, and the apartment is as it was.
 
 v1341 generates terrain-informed Elite arena elevations (lowland clearings, midground shelves, and highland cliffs) and terrain-aware paths in the Living Jungle instead of three identical straight ramps.
