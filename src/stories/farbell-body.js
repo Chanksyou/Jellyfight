@@ -3,7 +3,7 @@ import { G, V, fresh, ok, step, story, tp } from './kit.js';
 import { Selves, Soldier } from '../farbell-model.js';
 
 const ARM = 10, bodyStory = (name, about, play, more = {}) => story('coast/farbell-' + name, {
-  about, coast: true, ...more, setup() { fresh({ waves: false, bubbles: false, lash: false, elites: false }); },
+  about, coast: true, body: play, ...more, setup() { fresh({ waves: false, bubbles: false, lash: false, elites: false }); },
   async play() { const M = G().APT.jungle, had = M.selves, S = new Soldier(M), L = new Selves(M); try { return await play(S, L, M); } finally { S.dispose(); L.dispose(); M.selves = had; } },
 });
 // it set down in the middle, and `secs` s of `act(t, dt)` played at `hz` steps a second; `each(dt)` after every one

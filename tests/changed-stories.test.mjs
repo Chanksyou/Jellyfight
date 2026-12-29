@@ -2,26 +2,25 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { changedLines, touched } from './changed-stories.mjs';
 
-const text = `import x from 'y';
-act2('one', {
-  play() { record('damage_taken'); },
+const text = `const kStory = (name, about, play) => story('act2/' + name, {
+  setup() { fresh(); }, play });
+for (const k of kinds) story((k ? 'phone/' : 'ui/') + k, {
+  about: 'x',
+  play() {
+    step(k);
+  },
 });
-for (const k of kinds) {
-  story(\`elites/\${k}-bites\`, {
-    play() {},
-  });
-}
-scStory('rises-' + name, 'about', () => {
+kStory('one', 'x', () => {
   step(1);
 });`;
-const all = ['act2/one', 'elites/ram-bites', 'elites/ram-bites-twice', 'shore/stillclaw-rises-slowly', 'shore/rises-slowly'];
-const at = (...lines) => touched([{ text, lines }], all);
+const loop = 'play() {\n    step(k);\n  }', stories = [{ name: 'phone/a', code: [loop] }, { name: 'ui/b', code: [loop] }, { name: 'act2/one', code: ['setup() { fresh(); }', '() => {\n  step(1);\n}'] }, { name: 'act2/two', code: ['setup() { fresh(); }', '() => {}'] }];
+const at = (...lines) => touched([{ text, lines }], stories);
 
-test('a changed line belongs to the story it is in, however its name is written', () => {
-  assert.deepEqual(at(3), ['act2/one']);   // (not the call with a string in it)
-  assert.deepEqual(at(7), ['elites/ram-bites']);
-  assert.deepEqual(at(11), ['shore/rises-slowly']);
-  assert.deepEqual(at(1), []);
+test('a changed line belongs to the stories whose code it is in, however their names are written', () => {
+  assert.deepEqual(at(6), ['phone/a', 'ui/b']);
+  assert.deepEqual(at(10), ['act2/one']);
+  assert.deepEqual(at(2), ['act2/one', 'act2/two']);   // (the setup they share)
+  assert.deepEqual(at(4), []);                        // (only its words)
 });
 
 test('changed lines are read from a diff: added, replaced and deleted', () => {

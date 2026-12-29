@@ -167,12 +167,12 @@ story('jungle/nothing-sticks-to-a-cliff', {
 });
 
 story('jungle/nothing-flickers-in-the-leaves', {
-  about: 'With no bugs about, the jelly at rest and the Glimmers, Lacewings, Skeins and spores hidden, nothing in the jungle flashes: away from the jelly, no speck of the picture jumps to near white from one of eight frames to the next (a Lantern swelling slowly may get there).',
+  about: 'With no bugs about, the jelly at rest and the Glimmers, Skeins, spores and small animals hidden (their eyes shine), nothing in the jungle flashes: away from the jelly, no speck of the picture jumps to near white from one of eight frames to the next (a Lantern swelling slowly may get there).',
   jungle: true, readback: true,
   setup() { fresh({ bubbles: false }); const J = jungle(), s = J.spots.tripling; let k = 0; while (Math.hypot(s[k], s[k + 2]) < 1.3 || Math.max(Math.abs(s[k]), Math.abs(s[k + 2])) > 2.6 || J.land.shore(s[k], s[k + 2]) < 1 || J.pools.some((q) => Math.hypot(q.x - s[k], q.z - s[k + 2]) < 1.2) || J.land.tops.some((q) => Math.hypot(q.x - s[k], q.z - s[k + 2]) < 2)) k += 8; stand(s[k], s[k + 2]); step(360); jungle().elder.beat = 0; step(190); J.weave.clear(); J.weave.pulse = () => {}; },   // (clear of the Elderbell, the Elites and open water, which are meant to shine, between two of its beats, and with no pulse running down a thread: a Lantern opening sends one)
   play() {
     const { gfx, batcher } = G(), gl = gfx.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4), flashes = [];
-    const lights = ['glimmers', 'jungle air', 'lacewing', 'skein'].map((n) => jungle().root.getObjectByName(n)), frames = [];
+    const lights = [...['glimmers', 'jungle air', 'skein'].map((n) => jungle().root.getObjectByName(n)), ...jungle().animals.herds.map((h) => h.mesh)], frames = [];
     try { for (let i = 0; i < 8; i++) {
       step(17); for (const l of lights) l.visible = false; batcher.sync(); gfx.render(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
       const seen = new Float32Array(Math.ceil(w / 4) * Math.ceil(h / 4)); let o = 0; frames.push(seen);

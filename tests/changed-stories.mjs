@@ -1,21 +1,11 @@
-// Which stories a change touches (tests/run.mjs --changed): a changed line belongs to the nearest story declared at or above it.
-//   touched(sources, all): sources is [{ text, lines }] (a story file's text and its changed line numbers, from 1), all every story's name
-const DECLARED = /^\s*(?:export )?\w+\((['"`])(.+?)\1(\s*\+)?/;
-
-export function touched(sources, all) {
+// Which stories a change touches (tests/run.mjs --changed): those whose own setup or play the changed lines are in, however their names are put together.
+//   touched(sources, stories): sources is [{ text, lines }] (a story file's text and its changed line numbers, from 1), stories [{ name, code: [the source of each of its functions] }]. A story whose play is
+//   wrapped by a helper hands the inner one over as `body`, or a change to it is not seen.
+export function touched(sources, stories) {
   const out = new Set();
   for (const { text, lines } of sources) {
-    const src = text.split('\n');
-    for (const at of lines) {
-      for (let i = Math.min(at, src.length) - 1; i >= 0; i--) {
-        const d = DECLARED.exec(src[i]);
-        if (!d) continue;
-        // a name can be built (`elites/${kind}-bites`, 'rises-' + name) or lack its page's prefix (act2('x') is act2/x)
-        const name = d[2].split(/\$\{.*?\}/).map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.+') + (d[3] ? '.+' : '');
-        const re = new RegExp(`(^|/)${name}$`), hit = all.filter((n) => re.test(n));
-        if (hit.length) { hit.forEach((n) => out.add(n)); break; }
-      }
-    }
+    const at = (from, to) => { const first = text.slice(0, from).split('\n').length, last = first + text.slice(from, to).split('\n').length - 1; return lines.some((n) => n >= first && n <= last); };
+    for (const { name, code } of stories) for (const c of code) for (let i = text.indexOf(c); c && i >= 0 && !out.has(name); i = text.indexOf(c, i + 1)) if (at(i, i + c.length)) out.add(name);
   }
   return [...out];
 }
