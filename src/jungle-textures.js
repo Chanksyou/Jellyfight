@@ -123,23 +123,25 @@ function pack(d, from, H, T, deep) {
   }
 }
 
-// ?scans=1: the soil, the rock and the bark from photo scans instead (assets/textures/land-scans.webp, made by tools/land-scans.py: a row each,
-// how light on the left, how high on the right), read before the jungle is grown. DEEP: how steep each is (land-scans.py prints it)
+// The jungle's soil, rock and bark are photo scans (assets/textures/land-scans.webp, made by tools/land-scans.py: a row each, how light on the
+// left, how high on the right), read before it is grown. The ones drawn above stand in if the file can't be had, with ?scans=0, and in the bog.
+// DEEP: how steep each is (land-scans.py prints it)
 const DEEP = [1.4, 4.91, 2.79];
 let scans = null;
 export async function loadScans() {
-  const { image } = await new THREE.TextureLoader().loadAsync(new URL('../assets/textures/land-scans.webp', import.meta.url).href), c = document.createElement('canvas');
-  c.width = 2 * n; c.height = 3 * n;
-  const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(image, 0, 0);
-  const d = x.getImageData(0, 0, 2 * n, 3 * n).data;
-  scans = DEEP.map((deep, q) => [(_, H, T) => { for (let k = 0; k < H.length; k++) { const o = ((q * n + (k / n | 0)) * 2 * n + k % n) * 4; T[k] = d[o] / 255; H[k] = d[o + 4 * n] / 255; } }, deep]);
+  try {
+    const { image } = await new THREE.TextureLoader().loadAsync(new URL('../assets/textures/land-scans.webp', import.meta.url).href), c = document.createElement('canvas');
+    c.width = 2 * n; c.height = 3 * n;
+    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(image, 0, 0);
+    const d = x.getImageData(0, 0, 2 * n, 3 * n).data;
+    scans = DEEP.map((deep, q) => [(_, H, T) => { for (let k = 0; k < H.length; k++) { const o = ((q * n + (k / n | 0)) * 2 * n + k % n) * 4; T[k] = d[o] / 255; H[k] = d[o + 4 * n] / 255; } }, deep]);
+  } catch (e) { console.warn('The scanned ground could not be read; the drawn one takes its place.', e); }
 }
-loadScans.forget = () => { scans = null; };   // (for stories)
 
-export function landDetail() {
+export function landDetail(real = scans) {
   const d = new Uint8Array(n * n * 16), H = new Float32Array(n * n), T = new Float32Array(n * n), random = rng(39);
   const share = { soft: hills(random, 5, 5), mid: hills(random, 24, 24), fine: hills(random, 128, 128) };
-  [[moss, 3.2], ...(scans || [[soil, 3], [rock, 3], [bark, 3.2]])].forEach(([make, deep], q) => { make(rng(40 + q), H, T, share); pack(d, q * n * n * 4, H, T, deep); });
+  [[moss, 3.2], ...(real || [[soil, 3], [rock, 3], [bark, 3.2]])].forEach(([make, deep], q) => { make(rng(40 + q), H, T, share); pack(d, q * n * n * 4, H, T, deep); });
   const t = new THREE.DataArrayTexture(d, n, n, 4);
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
   t.generateMipmaps = true; t.needsUpdate = true;
