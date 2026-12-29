@@ -9,13 +9,13 @@ const deep = () => { const { player, run } = G(), P = player.position, S = run.e
 // swim straight on along `a` for `n` frames; each() before every one
 const swim = (a, n, each = () => {}) => { const { input, tpc } = G(); input.keys = new Set(['KeyW']); step(n, (i) => { tpc.yaw = a + PI; each(i); }); input.keys = new Set(); };
 const put = (e, a, d) => { const m = middle(e), x = m.x - sin(a) * d, z = m.z - cos(a) * d; tp(x, land().at(x, z) + 0.01, z, a + PI); };
-// from eight sides, straight at its middle: how often the jelly went through its middle (in it, or with nothing of it solid: over its back is a slide off it), how deep it ever was, and for how many frames on end it was in it at all (one that turns quickly may sweep over it for a moment). While a rock holds it against the Elite (`held` frames) nothing counts: it is let through then (an-elite-never-shuts-the-jelly-in)
+// from eight sides, straight at its middle: how often the jelly went through its middle (in it, or with nothing of it solid, unless it isn't there: a healed Holdfast goes off for a swim; over its back is a slide off it), how deep it ever was, and for how many frames on end it was in it at all (one that turns quickly may sweep over it for a moment). While a rock holds it against the Elite (`held` frames) nothing counts: it is let through then (an-elite-never-shuts-the-jelly-in)
 function rush(e) {
   const { player } = G(), P = player.position, S = G().run.elites.solid, out = { through: 0, deep: 0, long: 0, held: 0 }, move = player.moveHorizontal; let held = false;
   player.moveHorizontal = (x, z, ...a) => { const { x: x0, z: z0 } = P; move.call(player, x, z, ...a); held ||= hypot(P.x - x0, P.z - z0) < 0.8 * hypot(x, z); };
   for (let q = 0; q < 8; q++) {
     const a = q / 8 * 2 * PI; put(e, a, 0.36); let was = -9, long = 0;
-    swim(a, 90, (i) => { e.cool = 1e9; const m = middle(e), on = (P.x - m.x) * sin(a) + (P.z - m.z) * cos(a), aside = Math.abs((P.x - m.x) * cos(a) - (P.z - m.z) * sin(a)); const d = deep(); if (!d) held = false; if (held) out.held++; if (!held && (was < 0 && on >= 0 && aside < 0.02 && (d > 0.015 || !S.whose.slice(0, S.n).includes(e)) || S.through)) out.through++; was = on; if (i > 30) out.deep = max(out.deep, d); long = d > 0.015 && !held ? long + 1 : 0; out.long = max(out.long, long); });
+    swim(a, 90, (i) => { e.cool = 1e9; const m = middle(e), on = (P.x - m.x) * sin(a) + (P.z - m.z) * cos(a), aside = Math.abs((P.x - m.x) * cos(a) - (P.z - m.z) * sin(a)); const d = deep(); if (!d) held = false; if (held) out.held++; if (!held && (was < 0 && on >= 0 && aside < 0.02 && (d > 0.015 || !e.brain.hidden && !S.whose.slice(0, S.n).includes(e)) || S.through)) out.through++; was = on; if (i > 30) out.deep = max(out.deep, d); long = d > 0.015 && !held ? long + 1 : 0; out.long = max(out.long, long); });
   }
   player.moveHorizontal = move; out.deep = r3(out.deep); return out;
 }
@@ -51,7 +51,7 @@ for (const at of ['jungle', 'mire', 'shore', 'coast']) {
     return ok(Object.values(out).every((n) => n < 90), { frames: out });
   } });
   story(`${at}/healed-elites-are-solid`, { about: 'An Elite you have healed is as solid as it was: swim at it on its rounds and you slide along it.', [at]: true, setup() { fresh({ bubbles: false, lash: false }); }, play() {
-    const out = {}; let fine = true; for (const e of [...G().run.elites.list]) { for (let q = 0; q < 4 && !e.dead; q++) { put(e, q * PI / 2, 0.4); step(120, () => { e.cool = 1e9; e.damage(1e6); return e.dead; }); } step(2); noChests(); step(60 * 9); const r = out[e.kind] = rush(e); r.healed = G().run.elites.decor.includes(e); fine &&= r.healed && r.long < 15 && (!r.through || UNDER.includes(e.kind)); }
+    const out = {}; let fine = true; for (const e of [...G().run.elites.list]) { for (let q = 0; q < 4 && !e.dead; q++) { put(e, q * PI / 2, 0.4); step(120, () => { e.cool = 1e9; e.damage(1e6); return e.dead; }); } step(2); noChests(); step(60 * 9); step(60 * 15, () => !e.brain.hidden); const r = out[e.kind] = rush(e); r.healed = G().run.elites.decor.includes(e); fine &&= r.healed && r.long < 15 && (!r.through || UNDER.includes(e.kind)); }
     return ok(fine, { out });
   } });
   story(`${at}/a-beaten-elites-treasure-can-be-reached`, { about: 'What a beaten Elite leaves lies beside its body, not in it, and not right at your feet, where it would open at once: swim at it and you have it within four seconds, while the Elite is still coming round. The second one of a Goodie Bag too.', [at]: true, setup() { fresh({ bubbles: false, lash: false }); }, play() {
