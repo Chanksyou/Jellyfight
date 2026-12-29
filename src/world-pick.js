@@ -1,6 +1,7 @@
 // "Where will you wake?": after the jelly pick (or at once, on a first run), the player picks which game to play it in. Two cards, each a window
 // into its own world: the apartment (the game as it has always been) and "Again, Little Light" (the jungle and the lands
-// after it, stages.js WORLDS). The pictures are world-pick-shader.js: a photograph and its depth for each, so nothing of
+// after it, stages.js WORLDS), the newest: it is the one selected as the screen opens, and on a phone, where a tap takes a
+// card at once, it also comes first. The pictures are world-pick-shader.js: a photograph and its depth for each, so nothing of
 // either world is loaded to show them; until a shader is built, or with the graphics chip gone, the photograph shows.
 //
 // This file and its pictures are loaded only as the jelly pick opens, or with a new player's title (main.js loadWorlds).
@@ -15,14 +16,15 @@ import { PLATES, VERTEX, FRAGMENT } from './world-pick-shader.js';
 export const WORDS = {
   title: 'Where will you wake?',
   apartment: { name: 'Escape the Apartment', line: 'Everything in here is bigger than you.' },
-  wild: { name: 'Again, Little Light', line: 'Something ancient is calling you.' },
+  wild: { name: 'Again, Little Light', tag: 'New', lead: 'The latest world. Start here.', line: 'Something ancient is calling you.' },
 };
-const IDS = ['apartment', 'wild'], DIR = './assets/ui/worlds/', SETTLE = 350;   // ms a tap is let go for as the screen opens: the second of a double tap on Play
+const NEWEST = 'wild', DIR = './assets/ui/worlds/', SETTLE = 350;   // ms a tap is let go for as the screen opens: the second of a double tap on Play
 
 const CSS = `
 #world-pick { position: fixed; inset: 0; z-index: 16; display: flex; flex-direction: column; overflow: hidden; overscroll-behavior: none; box-sizing: border-box; isolation: isolate; user-select: none; -webkit-user-select: none;
   padding: max(var(--ui-space-3), env(safe-area-inset-top, 0px)) max(var(--ui-space-4), env(safe-area-inset-right, 0px)) max(var(--ui-space-4), env(safe-area-inset-bottom, 0px)) max(var(--ui-space-4), env(safe-area-inset-left, 0px));
   background: linear-gradient(90deg, var(--worlds-warm) 0%, var(--worlds-between) 36%, var(--worlds-dark) 51%); color: var(--ui-ink); }
+#world-pick:has(.wp-wild:first-child) { background: linear-gradient(270deg, var(--worlds-warm) 0%, var(--worlds-between) 36%, var(--worlds-dark) 51%); }
 #world-pick[hidden] { display: none; }
 #world-pick header { position: relative; flex: none; display: grid; grid-template-columns: var(--ui-target) 1fr var(--ui-target); align-items: center; width: min(1480px, 100%); margin: 0 auto var(--ui-space-3); }
 #world-pick h2 { text-align: center; font-size: calc(var(--ui-size-title) * 1.15); text-shadow: 0 2px 18px #000a; }
@@ -53,8 +55,11 @@ const CSS = `
 #world-pick .wp-wild .wp-name { position: relative; font: italic 400 clamp(24px, 3.5vw, 54px)/1.05 var(--worlds-serif); letter-spacing: .025em; color: var(--worlds-pale); text-shadow: 0 0 1.1em #000; }
 #world-pick .wp-wild .wp-name::after { content: attr(data-name); position: absolute; inset: 0; color: transparent; text-shadow: 0 0 .5em var(--worlds-glow), 0 0 1.3em var(--worlds-glow); opacity: .2; animation: wp-beat 5.2s linear infinite; }
 #world-pick .wp-wild .wp-line { font: italic 400 clamp(14px, 1.4vw, 20px)/1.3 var(--worlds-serif); letter-spacing: .02em; color: var(--worlds-mist); }
+#world-pick .wp-wild .wp-art :is(img, canvas) { clip-path: inset(2px); }   /* (well under the dark round it, or its edge shows as a hairline while the card is scaled up) */
+#world-pick .wp-new { min-height: 24px; border-color: transparent; background: var(--worlds-glow); color: var(--worlds-dark); box-shadow: 0 0 14px -2px var(--worlds-glow); }
 #world-pick .wp-wild .wp-word { animation: wp-breath 1.5s ease-out both; animation-delay: calc(300ms + var(--i) * 340ms); }
 #world-pick .wp-wild .wp-line { animation: wp-breath 1.6s ease-out 1.5s both; }
+#world-pick .wp-wild .wp-lead { color: var(--worlds-pale); animation-delay: .3s; }
 @keyframes wp-breath { from { opacity: 0; transform: translateY(.18em); } }
 @keyframes wp-beat { 0% { opacity: .2; } 5% { opacity: 1; } 45%, 100% { opacity: .2; } }
 
@@ -69,7 +74,7 @@ const CSS = `
 #world-pick.chosen .wp-card { transition: none; }
 #world-pick.chosen .wp-words, #world-pick.chosen header { opacity: 0; transition: opacity var(--ui-mid) linear; }
 
-@media (max-aspect-ratio: 1/1) { #world-pick .wp-cards { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; } #world-pick .wp-name { font-size: clamp(26px, 6vw, 52px) !important; } }
+@media (max-aspect-ratio: 1/1) { #world-pick .wp-cards { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; } #world-pick:has(.wp-wild:first-child) { background: linear-gradient(0deg, var(--worlds-warm) 0%, var(--worlds-between) 36%, var(--worlds-dark) 51%); } #world-pick .wp-name { font-size: clamp(26px, 6vw, 52px) !important; } }
 @media (max-height: 520px) { #world-pick { padding-top: var(--ui-space-1); padding-bottom: var(--ui-space-3); } #world-pick header { margin-bottom: var(--ui-space-1); } #world-pick h2 { font-size: var(--ui-size-title); } }
 
 /* Reduce effects: fades only */
@@ -93,23 +98,24 @@ export class WorldPicker {
     let n = 0;
     const letters = (w) => [...w].map((l) => `<i style="--i:${n++}">${l}</i>`).join('');
     const words = (id) => WORDS[id].name.split(' ').map((w, i) => `<span class="wp-word" style="--i:${i}">${id === 'apartment' ? letters(w) : w}</span>`).join(' ');
+    const ids = matchMedia('(pointer: coarse)').matches ? ['wild', 'apartment'] : ['apartment', 'wild'];
     const root = this.root = document.createElement('div');
     root.id = 'world-pick'; root.hidden = true;
     root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', WORDS.title);
     root.innerHTML = `<style>${CSS}</style>
       <header><button type="button" class="ui-btn ui-btn--icon wp-back" aria-label="Back">${icon('back')}</button><h2 class="ui-title">${WORDS.title}</h2></header>
-      <div class="wp-cards">${IDS.map((id) => `<button type="button" class="wp-card wp-${id}" data-world="${id}" aria-label="${WORDS[id].name}. ${WORDS[id].line}">
+      <div class="wp-cards">${ids.map((id) => `<button type="button" class="wp-card wp-${id}" data-world="${id}" aria-label="${WORDS[id].name}. ${WORDS[id].tag ? `${WORDS[id].tag}. ${WORDS[id].lead} ` : ''}${WORDS[id].line}">
         <span class="wp-art"><img alt="" src="${DIR}${PLATES[id].color}"><canvas aria-hidden="true"></canvas></span>
-        <span class="wp-words" aria-hidden="true"><span class="wp-name" data-name="${WORDS[id].name}">${words(id)}</span><span class="wp-line">${WORDS[id].line}</span></span></button>`).join('')}</div>
+        <span class="wp-words" aria-hidden="true">${WORDS[id].tag ? `<span class="ui-chip wp-new">${WORDS[id].tag}</span>` : ''}<span class="wp-name" data-name="${WORDS[id].name}">${words(id)}</span>${WORDS[id].lead ? `<span class="wp-line wp-lead">${WORDS[id].lead}</span>` : ''}<span class="wp-line">${WORDS[id].line}</span></span></button>`).join('')}</div>
       <div class="wp-veil"></div>`;
     parent.appendChild(root);
     this.veil = root.querySelector('.wp-veil'); this.back = root.querySelector('.wp-back');
-    this.cards = IDS.map((id) => { const el = root.querySelector(`.wp-${id}`), canvas = el.querySelector('canvas'); return { id, el, canvas, ctx: canvas.getContext('2d', { alpha: false }), wake: 0.7, push: 0, mat: null, ready: false, drawn: false }; });
+    this.cards = ids.map((id) => { const el = root.querySelector(`.wp-${id}`), canvas = el.querySelector('canvas'); return { id, el, canvas, ctx: canvas.getContext('2d', { alpha: false }), wake: 0.7, push: 0, mat: null, ready: false, drawn: false }; });
     this.back.addEventListener('click', () => this.leave());
     for (const c of this.cards) {
       c.el.addEventListener('click', () => this.choose(c.id));
-      c.el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') this.mark(c.id); });
-      c.el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') this.mark(null); });
+      // only a mouse that really moves: one left resting where Play was must not take the newest world's place as the screen opens
+      c.el.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && (e.movementX || e.movementY) && this.on !== c.id) { this.mark(c.id); c.el.focus({ preventScroll: true }); } });
       c.el.addEventListener('focus', () => { if (c.el.matches(':focus-visible')) this.mark(c.id); });
     }
     root.addEventListener('pointermove', (e) => { this.aim.set(e.clientX / innerWidth - 0.5, 0.5 - e.clientY / innerHeight); });
@@ -149,8 +155,8 @@ export class WorldPicker {
     this.root.classList.remove('chosen'); this.root.classList.toggle('calm', !!this.calm());
     this.root.hidden = false;
     for (const c of this.cards) { c.wake = 0.7; c.push = 0; c.drawn = false; c.el.style.zIndex = ''; }
-    this.mark(null); this.preload(); this.measure();
-    if (matchMedia('(pointer: fine)').matches) this.cards[0].el.focus({ preventScroll: true });
+    this.on = NEWEST; this.mark(NEWEST); this.preload(); this.measure();   // (on already: no sound)
+    if (matchMedia('(pointer: fine)').matches) this.cards.find((c) => c.id === NEWEST).el.focus({ preventScroll: true });
     this.last = performance.now(); this.kick();
   }
 
@@ -164,7 +170,7 @@ export class WorldPicker {
 
   leave() { if (!this.isOpen || this.chosen) return; sfx.tap(); this.close(); this.onBack?.(); }
 
-  // the card the mouse or the keys are on (null: neither, both awake alike)
+  // the card selected: the newest world, until the mouse or the keys go to the other (null: one has been taken)
   mark(id) {
     if (this.chosen) return;
     if (id && id !== this.on) sfx.tap();
@@ -194,7 +200,7 @@ export class WorldPicker {
   onKey(e) {
     if (!this.isOpen) return;
     const arrow = /^Arrow(Left|Right|Up|Down)$/.test(e.code), press = ['Enter', 'NumpadEnter', 'Space'].includes(e.code);
-    if (arrow) { const i = this.cards.findIndex((c) => c.el === document.activeElement), fwd = /Right|Down/.test(e.code); this.cards[this.on || i >= 0 ? +fwd : 0].el.focus({ preventScroll: true }); this.mark(document.activeElement.dataset.world); }
+    if (arrow) { this.cards[+/Right|Down/.test(e.code)].el.focus({ preventScroll: true }); this.mark(document.activeElement.dataset.world); }
     else if (e.code === 'Escape') this.leave();
     else if (!press || !e.repeat) { if (press || e.code === 'Tab') e.stopPropagation(); return; }   // Enter still held from the jelly pick chooses nothing
     e.preventDefault(); e.stopPropagation();

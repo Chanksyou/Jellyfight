@@ -1,6 +1,6 @@
 // Stories: "Where will you wake?" (src/world-pick.js), the pick between the apartment and the new world after the jelly
 // pick, and a new world run going on through its acts (src/stages.js WORLDS, src/run.js wildRun).
-import { G, asNewPlayer, asPlayer, dismissStop, fresh, hintShown, near, ok, step, story, stub, toWorld } from './kit.js';
+import { G, asNewPlayer, asPlayer, dismissStop, fresh, hintShown, near, ok, phone, step, story, stub, toWorld } from './kit.js';
 import { bus } from '../events.js';
 import { FirstRun, STOPS, isNewPlayer } from '../first-run.js';
 import { SAVE_KEY, WILD_KEY, forgetRun, keepRun, keepWild, keptRun, keptWild, nav, peekAction } from '../stages.js';
@@ -17,6 +17,7 @@ import { actScore } from '../score.js';
 const over = () => document.getElementById('g-over'), sheet = () => over().querySelector('.menu-fresh');
 const until = async (f) => { for (let i = 0; i < 200 && !f(); i++) await new Promise((r) => setTimeout(r, 25)); return !!f(); };
 const key = (code) => dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true, cancelable: true }));
+const card = (id) => window.worlds.cards.find((c) => c.id === id).el;
 const state = () => JSON.parse(sessionStorage.getItem('jellyrun.act') || 'null');
 // from the title, Play and a jelly picked, as a returning player; f(again: the same once more, went: the addresses opened),
 // then everything is put back. The mouse lock (desktop) is answered at once
@@ -32,34 +33,49 @@ async function picked(f) {
 }
 
 story('menu/where-will-you-wake', {
-  about: 'The jelly pick leads to two cards. The apartment starts the run here; Again, Little Light opens the jungle straight into play; Back goes to the jellies; the arrow keys move between the cards, and an Enter still held from the jelly pick takes neither.',
+  about: 'The jelly pick leads to two cards, with Again, Little Light, the newest, tagged New and selected each time it opens. A mouse left resting on the other card leaves it selected; one that moves over it does, and Enter takes the card selected. The apartment starts the run here; Again, Little Light opens the jungle straight into play; Back goes to the jellies; the arrow keys move between the cards, and an Enter still held from the jelly pick takes neither.',
   setup() { fresh(); },
   play: () => picked(async (again, went) => {
     const W = window.worlds, { picker } = G();
     const shown = W.isOpen, covered = W.cards.every((c) => { const r = c.el.getBoundingClientRect(); return r.width > 200 && r.height > 150 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1; });
+    const wild = card('wild'), newest = W.on === 'wild' && document.activeElement === wild && wild.querySelector('.wp-new').textContent === 'New' && wild.querySelector('.wp-lead').textContent === 'The latest world. Start here.' && /New.*Start here/.test(wild.getAttribute('aria-label')) && !card('apartment').querySelector('.wp-new, .wp-lead');
+    const mouse = (type, movementX) => card('apartment').dispatchEvent(new PointerEvent(type, { pointerType: 'mouse', movementX, bubbles: true }));
+    mouse('pointerenter', 0); mouse('pointermove', 0); const rests = W.on; mouse('pointermove', 5); const moves = W.on === 'apartment' && document.activeElement === card('apartment');
     key('ArrowRight'); const right = W.on; key('ArrowLeft'); const left = W.on;
     const held = new KeyboardEvent('keydown', { code: 'Enter', repeat: true, bubbles: true, cancelable: true }); W.cards[0].el.dispatchEvent(held);
     key('Escape'); const back = !W.isOpen && picker.isOpen;
-    await again(); W.cards[0].el.click(); const here = !W.isOpen && over().hidden && !went.length;
+    await again(); const anew = W.on; W.cards[0].el.click(); const here = !W.isOpen && over().hidden && !went.length;
     await again(); W.cards[1].el.click(); const then = state();
-    return ok(shown && covered && right === 'wild' && left === 'apartment' && held.defaultPrevented && back && here && /^\?jungle=\d+$/.test(went.join()) && then.world === 'jungle' && then.then?.continue && then.then.fresh && !then.carry,
-      { shown, covered, right, left, held: held.defaultPrevented, back, here, went, then });
+    return ok(shown && covered && newest && rests === 'wild' && moves && anew === 'wild' && right === 'wild' && left === 'apartment' && held.defaultPrevented && back && here && /^\?jungle=\d+$/.test(went.join()) && then.world === 'jungle' && then.then?.continue && then.then.fresh && !then.carry,
+      { shown, covered, newest, rests, moves, anew, right, left, held: held.defaultPrevented, back, here, went, then });
   }),
 });
 
 story('first-run/play-opens-the-two-worlds', {
-  about: 'A brand-new player\'s first Play shows the two worlds, with no jelly pick: Back is the title, the apartment starts their first run here, and Again, Little Light opens the jungle straight into play. Neither choice makes them any less new.',
+  about: 'A brand-new player\'s first Play shows the two worlds, with no jelly pick and Again, Little Light selected: Back is the title, the apartment starts their first run here, and Again, Little Light opens the jungle straight into play. Neither choice makes them any less new.',
   setup() { fresh(); },
   play: () => picked(async (again, went) => {
     const W = window.worlds, { picker, mainMenu, run, GAME } = G(), back = asPlayer(false);
     const open = async () => { W.close(); picker.close(); mainMenu.restore(); mainMenu.cancelLaunch(); mainMenu.show(); over().hidden = false; GAME.startRun(); const jellies = picker.isOpen; await toWorld(); return !jellies && !picker.isOpen && W.isOpen; };
     try {
-      const shown = await open(); W.back.click(); const title = !W.isOpen && !picker.isOpen && mainMenu.home && !over().hidden;
+      const shown = await open(), on = W.on; W.back.click(); const title = !W.isOpen && !picker.isOpen && mainMenu.home && !over().hidden;
       const there = await open(); W.cards[1].el.click(); const to = went.pop(), then = state();
       const twice = await open(); W.cards[0].el.click(); const here = !W.isOpen && over().hidden && !went.length;
       run.start(); const first = run.firstRun.active && run.jelly === 'normal' && /apartment/.test(run.say.start) && isNewPlayer();
-      return ok(shown && title && there && /^\?jungle=\d+$/.test(to) && then.then?.fresh && twice && here && first, { shown, title, there, to, then, twice, here, first });
+      return ok(shown && on === 'wild' && title && there && /^\?jungle=\d+$/.test(to) && then.then?.fresh && twice && here && first, { shown, on, title, there, to, then, twice, here, first });
     } finally { back(); }
+  }),
+});
+
+phone('the-newest-world-comes-first', {
+  about: 'On a phone a tap takes a world card at once, so Again, Little Light comes first (left, or on top on a tablet held upright) as well as being selected; a tap on either still takes that one.',
+  setup() { fresh(); },
+  play: () => picked(async (again, went) => {
+    const W = window.worlds, a = card('wild').getBoundingClientRect(), b = card('apartment').getBoundingClientRect();
+    const first = W.on === 'wild' && W.cards[0].id === 'wild' && (innerWidth > innerHeight ? a.right <= b.left + 1 : a.bottom <= b.top + 1);
+    card('apartment').click(); const here = !W.isOpen && over().hidden && !went.length;
+    await again(); card('wild').click(); const there = /^\?jungle=\d+$/.test(went.join());
+    return ok(first && here && there, { first, on: W.on, here, there, went });
   }),
 });
 
