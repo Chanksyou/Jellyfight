@@ -152,9 +152,10 @@ export function buildMire(scene, seed) {
     const mud = document.createElement('canvas'), b0 = mud.getContext('2d'); mud.width = mud.height = N; const D = b0.createImageData(N, N);
     for (let k = 0; k < N * N; k++) { D.data[k * 4 + 2] = 235 * smooth(0.03, 0.004, land.H[k]); D.data[k * 4 + 3] = 255; }
     b0.putImageData(D, 0, 0); q.imageSmoothingEnabled = true; q.drawImage(mud, 0, 0, n, n);
-    const ml = Math.hypot(moonAt.x, moonAt.z) || 1, dx = moonAt.x / ml, dz = moonAt.z / ml, up = Math.max(0.35, moonAt.y / ml);
-    q.lineCap = 'round'; q.strokeStyle = '#005800';
-    for (const s of snags) { const len = Math.min(0.7, s.tall * 0.55) / up; q.lineWidth = Math.max(2, s.thick * 2.2 * m); q.beginPath(); q.moveTo(px(s.x), px(s.z)); q.lineTo(px(s.x - dx * len), px(s.z - dz * len)); q.stroke(); }
+    const ml = Math.hypot(moonAt.x, moonAt.z) || 1, dx = moonAt.x / ml, dz = moonAt.z / ml, up = Math.max(0.32, moonAt.y / ml);
+    q.save(); q.lineCap = 'round'; q.filter = 'blur(3px)'; q.strokeStyle = '#009800';
+    for (const s of snags) { const len = Math.min(0.85, s.tall * 0.65) / up; q.lineWidth = Math.max(3, s.thick * 2.5 * m); q.beginPath(); q.moveTo(px(s.x), px(s.z)); q.lineTo(px(s.x - dx * len), px(s.z - dz * len)); q.stroke(); }
+    q.restore();
     const blob = document.createElement('canvas'), b = blob.getContext('2d'); blob.width = blob.height = 32;
     const soft = (color) => { const g = b.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, color); g.addColorStop(1, '#000'); b.fillStyle = g; b.fillRect(0, 0, 32, 32); };
     const dab = (x, z, r) => q.drawImage(blob, px(x) - r * m, px(z) - r * m, r * m * 2, r * m * 2);

@@ -266,13 +266,14 @@ export function buildJungle(scene, seed) {
     c.width = c.height = n;
     shadePicture(land, uniforms.uMoonDir.value, q, n);
     q.globalCompositeOperation = 'lighter';
-    const md = uniforms.uMoonDir.value, ml = Math.hypot(md.x, md.z) || 1, dx = md.x / ml, dz = md.z / ml, up = Math.max(0.35, md.y / ml);
-    q.lineCap = 'round';
+    const md = uniforms.uMoonDir.value, ml = Math.hypot(md.x, md.z) || 1, dx = md.x / ml, dz = md.z / ml, up = Math.max(0.32, md.y / ml);
+    q.save(); q.lineCap = 'round'; q.filter = 'blur(3px)';
     const cast = (list, tall, width, color) => {
       q.strokeStyle = color;
-      for (const s of list) { const len = s.r * tall / up; q.lineWidth = Math.max(2, s.r * width * m); q.beginPath(); q.moveTo(px(s.x), px(s.z)); q.lineTo(px(s.x - dx * len), px(s.z - dz * len)); q.stroke(); }
+      for (const s of list) { const len = Math.min(0.65, s.r * tall / up); q.lineWidth = Math.max(3, s.r * width * m); q.beginPath(); q.moveTo(px(s.x), px(s.z)); q.lineTo(px(s.x - dx * len), px(s.z - dz * len)); q.stroke(); }
     };
-    cast(stones, 1.4, 1.5, '#005000'); cast(hearts, 2.4, 1.7, '#006800');
+    cast(stones, 1.5, 1.6, '#007800'); cast(hearts, 2.6, 1.85, '#00a000');
+    q.restore();
     const blob = document.createElement('canvas'), b = blob.getContext('2d'); blob.width = blob.height = 32;
     const soft = (color) => { const g = b.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, color); g.addColorStop(1, '#000'); b.fillStyle = g; b.fillRect(0, 0, 32, 32); };
     const dab = (x, z, r) => q.drawImage(blob, px(x) - r * m, px(z) - r * m, r * m * 2, r * m * 2);

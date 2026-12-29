@@ -280,8 +280,8 @@ void main() {
   vJ = uJ + vec3(0.0, 0.07, 0.0) - at;
   // a bug's corruption: it chars the plants it passes and lights them from below
   vBelow = (ground.rgb * 1.6 + uPulse * w.r * 1.7 + uNectar * w.g * 0.35) * exp(-max(0.0, up) * 7.0) * uEmit * char + uCorrupt * uBlight * w.b * w.b * 1.1 * exp(-max(0.0, up) * 16.0) * (uPosed > 0.5 ? 0.0 : 1.0);
-  float inShade = smoothstep(0.32, 0.88, texture2D(uPaint, onMap(aRoot.xz)).g);   // (above a lone plant's own foot dab, so only cliff/dune/prop shade darkens it)
-  vLit = vec4(shade * char * (1.0 - 0.22 * inShade), canopy(at.xz) * shade * char * (1.0 - 0.78 * inShade), (position.xz + position.y * vec2(0.37, 0.61)) * 0.3 / uTall + seed * 3.0);
+  float inShade = smoothstep(0.22, 0.78, texture2D(uPaint, onMap(aRoot.xz)).g);   // (above a lone plant's own foot dab, so only cliff/dune/prop shade darkens it)
+  vLit = vec4(shade * char * (1.0 - 0.42 * inShade), canopy(at.xz) * shade * char * (1.0 - 0.9 * inShade), (position.xz + position.y * vec2(0.37, 0.61)) * 0.3 / uTall + seed * 3.0);
   vSkin.z = aMat.y > 0.5 ? uSkin.x : uSkin.y;
   // (a cap or a cushion is wrapped from above, let out where its sides fall away; their normals point inward as they are wound)
   vSkin.xy = vSkin.z > 1.5 ? (position.xz - normalize(normal.xz + 1e-5) * (vSkin.z > 2.5 ? 0.006 * (1.0 - aUv.y) : 0.014 * aUv.y * aUv.y)) * (vSkin.z > 2.5 ? 75.0 : 26.0) + seed : aUv * vec2(1.0, vSkin.z > 0.5 ? 2.0 : 7.0 / 3.0);
@@ -572,12 +572,13 @@ void main() {
   float rained = wetAt(vAt.xz), puddle = rained * worn * (1.0 - vBark) * smoothstep(0.9, 0.97, normalize(vN).y) * smoothstep(0.55, 0.575, texture2D(uNoise, vAt.xz * 1.3 + 0.15).a * 0.7 + 0.3 * tuft.r + 0.1 * (g - 0.5));
   if (rained > 0.0) { soil *= 1.0 - 0.45 * rained; moss *= 1.0 - 0.25 * rained; wet = max(wet, rained * (0.35 + 0.4 * near)); }
   vec3 col = mix(moss, soil, bare) * (1.0 - vGrain.y * (1.0 - step(0.001, vBark)));   // (vGrain.y on the ground: how deep in a hollow it lies)
-  float foot = vBark > 0.5 ? smoothstep(0.04, -0.005, vAt.y - texture2D(uLand, onMap(vAt.xz)).r) : 0.0;
-  col = mix(col, moss * 0.72, foot * 0.45 * bare);
-  col *= (1.0 - 0.5 * lip) * (1.0 - 0.42 * foot);
+  float foot = vBark > 0.5 ? smoothstep(0.12, -0.005, vAt.y - texture2D(uLand, onMap(vAt.xz)).r) : 0.0;
+  col = mix(col, moss * 0.58, foot * 0.65 * bare);
+  col *= (1.0 - 0.5 * lip) * (1.0 - 0.65 * foot * foot);
   n = normalize(mix(n + bump, vec3(0.0, 1.0, 0.0), puddle));
   float dark = paint.g * (1.0 - vBark);
-  vec3 moon = uMoon * canopy(vAt.xz) * (1.0 - 0.85 * dark), L = mix(uUnder, uSky, n.y * 0.5 + 0.5) * uNight * (1.0 - 0.32 * dark) + moon * max(0.0, dot(n, uMoonDir));
+  vec3 skyShade = mix(vec3(1.0), vec3(0.76, 0.88, 1.06), dark * 0.55);
+  vec3 moon = uMoon * canopy(vAt.xz) * (1.0 - 0.95 * dark), L = mix(uUnder, uSky, n.y * 0.5 + 0.5) * uNight * (1.0 - 0.52 * dark) * skyShade + moon * max(0.0, dot(n, uMoonDir));
   vec3 j = uJ + vec3(0.0, 0.07, 0.0) - vAt;
   float d2 = dot(j, j);
   L += uJellyColor * uJellyLight * 1.25 / (d2 + uJellySoft.x) * mix(uJellySoft.y, 1.0, max(0.0, dot(j / sqrt(d2 + 1e-6), n)));   // (a glowing body, not a point: it reaches round onto the ground, as on the moss over it)
