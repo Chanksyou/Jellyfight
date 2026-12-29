@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1340 turns "Where will you wake?" into two scrolling cards: Again, Little Light is big, on the left and selected, with Play on it, and the apartment waits smaller on the right. A tap, swipe, the wheel or the arrow keys go to the other card, and only the big one starts a run. A mouse passing over a card no longer selects it.
+
 v1339 makes Again, Little Light the default on "Where will you wake?": its card is selected as the screen opens, carries a New tag and "The latest world. Start here.", and comes first on a touch screen (left, or on top on a tablet held upright). A mouse left resting where Play was no longer selects the apartment.
 
 v1338 bakes directional terrain and prop shadows into the Living Jungle and Acidic Bog, separates direct moonlight from cool skylight on terrain, lets foliage receive baked terrain shadows, angles creature shadows to match each land's light (keeping the jelly's landing cue centered), and adds ground-seam contact darkening on roots, snags, and Heartroots.
