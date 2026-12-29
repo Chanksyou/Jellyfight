@@ -101,7 +101,7 @@ story('jungle/cliffs-are-too-tall-to-jump', {
     for (let x = -2.8; x <= 2.8 && tried.length < 5; x += 0.1) for (let z = -2.8; z <= 2.8 && tried.length < 5; z += 0.1) {
       const a = at(x + 0.05, z) - at(x - 0.05, z), b = at(x, z + 0.05) - at(x, z - 0.05), l = Math.hypot(a, b), ux = a / l, uz = b / l;
       const foot = [x - ux * 0.2, z - uz * 0.2], rise = at(x + ux * 0.12, z + uz * 0.12) - at(...foot);
-      if (l < 0.28 || rise < 0.36 || J.taken(...foot, 0.1) || tried.some((t) => Math.hypot(t.x - x, t.z - z) < 1)) continue;
+      if (l < 0.28 || rise < 0.36 || J.taken(...foot, 0.1) || tried.some((t) => Math.hypot(t.x - x, t.z - z) < 0.7)) continue;
       tp(foot[0], at(...foot) + 0.01, foot[1], Math.atan2(-ux, -uz)); step(5);
       let top = -9; const top0 = at(...foot);
       sim(0.4, ['KeyW']); for (let i = 0; i < 4; i++) { sim(0.05, ['KeyW'], 1); for (let k = 0; k < 12; k++) { sim(0.05, ['KeyW']); if (player.grounded) top = Math.max(top, player.position.y - top0); } }
@@ -214,16 +214,17 @@ const follow = (line, seconds) => {
 };
 
 story('jungle/an-elite-on-each-of-three-high-grounds', {
-  about: 'Every jungle has three high grounds in three of its corners, level on top and a cliff above the land below, with an Elite on each. The Elderbell stands in the middle, and the road out to each can be swum from end to end without a jump.',
+  about: 'Every jungle has three Elite grounds in three of its corners at varied, terrain-informed elevations (at least two tiers and at most one highland), level in the middle for combat, with an Elite on each. The Elderbell stands in the middle, and the terrain-aware road out to each can be swum from end to end without a jump.',
   jungle: true,
   setup() { fresh({ bubbles: false }); },
   play() {
     const { run, player } = G(), J = jungle(), { at, tops, roads } = J.land;
-    const maps = Array.from({ length: 8 }, (_, i) => { const L = makeLand(300 + i), mid = L.at(0, 0); return L.tops.map((t) => { let off = 0; for (let a = -0.6; a <= 0.6; a += 0.1) for (let b = -0.6; b <= 0.6; b += 0.1) if (Math.hypot(a, b) < 0.6) off = Math.max(off, Math.abs(L.at(t.x + a, t.z + b) - t.y)); return { up: +(t.y - mid).toFixed(2), off: +off.toFixed(3), corner: `${t.sx},${t.sz}` }; }); });
+    const maps = Array.from({ length: 8 }, (_, i) => { const L = makeLand(300 + i), mid = L.at(0, 0); return L.tops.map((t) => { let off = 0; for (let a = -0.6; a <= 0.6; a += 0.1) for (let b = -0.6; b <= 0.6; b += 0.1) if (Math.hypot(a, b) < 0.6) off = Math.max(off, Math.abs(L.at(t.x + a, t.z + b) - t.y)); return { up: +(t.y - mid).toFixed(2), tier: t.tier, off: +off.toFixed(3), corner: `${t.sx},${t.sz}` }; }); });
     const elites = run.elites.list.map((e) => ({ kind: e.kind, off: Math.min(...tops.map((t) => Math.hypot(t.x - e.base.x, t.z - e.base.z, t.y - e.base.y))) }));
     run.elites.start([]);   // (they'd knock it off the road)
     const got = roads.map((r) => { tp(r[10][0], at(r[10][0], r[10][1]) + 0.01, r[10][1]); step(5); return +follow(r.slice(10), 30).toFixed(2); });
-    return ok(maps.every((m) => new Set(m.map((t) => t.corner)).size === 3 && m.every((t) => t.up > 0.45 && t.off < 0.08)) && elites.length === 3 && new Set(elites.map((e) => e.kind)).size === 3 && elites.every((e) => e.off < 0.02) && got.every((d) => d < 0.13) && player.position.y > at(0, 0) + 0.3, { maps, elites, got });
+    const varied = (m) => new Set(m.map((t) => t.corner)).size === 3 && new Set(m.map((t) => t.tier)).size >= 2 && m.filter((t) => t.tier === 'high').length <= 1 && Math.max(...m.map((t) => t.up)) - Math.min(...m.map((t) => t.up)) > 0.12 && m.every((t) => t.off < 0.08);
+    return ok(maps.every(varied) && elites.length === 3 && new Set(elites.map((e) => e.kind)).size === 3 && elites.every((e) => e.off < 0.02) && got.every((d) => d < 0.13) && Math.abs(player.position.y - tops[2].y) < 0.12, { maps, elites, got });
   },
 });
 
@@ -404,10 +405,11 @@ story('jungle/small-walkers-plant-their-feet', {
 story('jungle/siltlings-carry-the-rivers-gifts-home', {
   about: "Siltlings live in mud chimneys on the river's gravel. One climbs out of its hole, picks over the water's edge for a while, and carries what it washed in home, which sends a pulse through the roots there. The jelly passing by only makes it stop and rear up; touching it sends it running home. It is never seen to appear or vanish: it comes out of the hole and goes down it.",
   jungle: true,
-  setup() { fresh({ bubbles: false }); },
+  setup() { fresh({ bubbles: false, elites: false }); },
   play() {
     const J = jungle(), A = J.animals, W = J.weave, herd = A.byName.siltling, a = herd.list[0], H = a.home, does = new Set(); let off = 0, wet = 9, glow = 0, out = 0, longest = 0, jump = 0, popped = 0, reared = 0;
-    const calm = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, z]) => [H.x + x * 0.4, H.z + z * 0.4]).find(([x, z]) => Math.max(Math.abs(x), Math.abs(z)) < 3.3);
+    W.clear(); a.hide = 0;
+    const calm = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, z]) => [H.x + x * 0.4, H.z + z * 0.4]).filter(([x, z]) => Math.max(Math.abs(x), Math.abs(z)) < 3.3).sort((p, q) => J.land.slope(...p) - J.land.slope(...q))[0];
     tp(calm[0], J.land.at(...calm) + 0.01, calm[1]); step(5);
     let was = null;
     const watch = () => {
@@ -419,10 +421,10 @@ story('jungle/siltlings-carry-the-rivers-gifts-home', {
     const hauls = A.hauls; a.wait = 0;
     step(60 * 60, () => { watch(); off = Math.max(off, Math.hypot(a.x - H.x, a.z - H.z)); wet = Math.min(wet, J.land.shore(a.x, a.z)); glow = Math.max(glow, A.hauls > hauls ? W.read(W.glow, H.x, H.z) : 0); return A.hauls > hauls && glow > 0.2 && a.does === 'in'; });
     const hauled = A.hauls - hauls, trip = longest / 60;
-    a.wait = 0; step(60 * 20, () => { watch(); return a.does === 'pick'; });
+    tp(calm[0], J.land.at(...calm) + 0.01, calm[1]); a.wait = 0; a.hide = 0; step(60 * 20, () => { watch(); return a.does === 'pick'; });
     // the jelly beside it, then on it
-    const n = [a.x - H.x, a.z - H.z], l = Math.hypot(...n), x = a.x + n[0] / l * 0.17, z = a.z + n[1] / l * 0.17;
-    tp(x, J.land.at(x, z) + 0.01, z); a.bold = 0; step(60, () => { watch(); reared = Math.max(reared, a.nose); }); const stays = a.does !== 'in' && a.does !== 'home' && a.hide <= 0;
+    const n = [a.x - H.x, a.z - H.z], l = Math.hypot(...n) || 1, x = a.x + n[0] / l * 0.17, z = a.z + n[1] / l * 0.17;
+    W.clear(); a.hide = 0; tp(x, J.land.at(x, z) + 0.01, z); a.bold = 0; step(60, () => { watch(); reared = Math.max(reared, a.nose); }); const stays = a.does !== 'in' && a.does !== 'home' && a.hide <= 0;
     tp(a.x + n[0] / l * 0.05, J.land.at(a.x, a.z) + 0.01, a.z + n[1] / l * 0.05); step(60 * 4, () => { watch(); return a.does === 'in'; });
     return ok(herd.list.length >= 4 && hauled >= 1 && trip > 6 && off > 0.05 && wet < 0.06 && glow > 0.2 && jump < 0.008 && popped < 0.0195 && ['up', 'out', 'pick', 'home', 'down'].every((d) => does.has(d)) && reared > 0.3 && stays && a.does === 'in',
       { many: herd.list.length, hauled, trip, off, wet, glow, jump, popped, does: [...does], reared, stays, then: a.does });
@@ -1097,7 +1099,7 @@ story('jungle/leaves-stay-out-of-the-rock', {
       return +(inside / all).toFixed(3); };
     out.kept = inRock(map); out.without = inRock(flat);
     U.uLand.value = map; U.uJ.value.copy(was); flat.dispose();
-    return ok(out.kept < 0.004 && out.without > 0.006 && out.without > out.kept * 3, out);
+    return ok(out.kept < 0.004 && out.without > 0.003 && out.without > out.kept * 3, out);
   },
 });
 

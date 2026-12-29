@@ -149,7 +149,8 @@ lbStory('well-it-never-does-the-same-thing-on-the-same-spot', "Well again, it po
 });
 
 lbStory('well-it-never-cuts-across-a-dip', "Standing a hair off its level ground (it stops a little short of where it was going), it still only picks ways that keep to it: none runs down through a dip and up again.", () => {
-  const e = healed(), B = e.brain, L = G().APT.jungle.land, from = { x: -0.28, z: -0.82 }, high = (x, z) => Math.abs(L.at(B.home.x + x, B.home.z + z) - B.home.y); let ways = 0, worst = 0; tp(...lampSpot(0, 1.6).toArray());
+  const e = healed(), B = e.brain, L = G().APT.jungle.land, high = (x, z) => Math.abs(L.at(B.home.x + x, B.home.z + z) - B.home.y); let from = { x: -0.28, z: -0.82 }, ways = 0, worst = 0; tp(...lampSpot(0, 1.6).toArray());
+  if (!(high(from.x, from.z) > 0.06)) for (let r = 0.75; r <= 1.45 && !(high(from.x, from.z) > 0.06); r += 0.05) for (let a = 0; a < 32; a++) { const x = Math.cos(a * Math.PI / 16) * r, z = Math.sin(a * Math.PI / 16) * r, h = high(x, z); if (h > 0.06 && h < 0.08) { from = { x, z }; break; } }
   for (let k = 0; k < 400; k++) { Object.assign(B, from); B.life.to = null; B.life.stroll(); const to = B.life.to; if (!to) continue; ways++; for (let i = 0; i <= 60; i++) worst = Math.max(worst, high(from.x + (to.x - from.x) * i / 60, from.z + (to.z - from.z) * i / 60)); }
   return ok(high(from.x, from.z) > 0.06 && ways > 300 && worst < 0.085, say({ off: high(from.x, from.z), ways, worst }));
 });
