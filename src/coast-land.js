@@ -38,7 +38,7 @@ export function makeCoast(seed) {
   if (new Set(tiers).size < 2) tiers[make.indexOf('dune')] = 'low';
   const heightOf = (k, tier, u) => k === 'dune'
     ? (tier === 'low' ? 0.34 + 0.06 * u : tier === 'mid' ? 0.46 + 0.08 * u : 0.58 + 0.08 * u)
-    : tier === 'high' ? 0.60 + 0.08 * u : 0.50 + 0.06 * u;
+    : tier === 'high' ? 0.56 + 0.06 * u : 0.48 + 0.05 * u;
   const tops = [[1, -1], [-1, 1], [-1, -1]].map(([u, v], i) => { const [sx, sz] = put(u, v), tier = tiers[i]; return { sx, sz, x: sx * 2.8, z: sz * 2.8, make: make[i], tier, y: heightOf(make[i], tier, random()), wide: { columns: 1.62, dune: 1.78, comb: 1.66 }[make[i]] + 0.16 * random() }; });
   const shelf = { ...home, x: hx * 2.8, z: hz * 2.8, y: 0.3, wide: 1.52, make: 'rise' };
   const turn = 0.3 + 0.4 * random(), [sx, sz] = put(-Math.cos(turn), -Math.sin(turn)), sun = { x: sx, z: sz };            // (which way the sun will come up, and the swell comes from: over the beach, a little toward the far corner)

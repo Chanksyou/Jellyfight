@@ -11,7 +11,7 @@
 // Some pools have gone sour (`sours`): basins of their own, off the causeways and away from the start.
 //
 // It has jungle-land.js's shape ({ at, slope, tops, roads, river, shore, water... }) so the jungle's plants, floor and shaders work on it.
-import { CELL, FOOTING, HALF, N, PLAY, cut, lost, noise, rng, routeGrid, smooth } from './jungle-land.js';
+import { CELL, FOOTING, HALF, N, PLAY, cut, lost, noise, rng, smooth } from './jungle-land.js';
 
 export const BREATH = 7.5, SWELL = 0.0045;  // s for one of her breaths, and how far the water follows it (m)
 const SPREAD = 1.1;                         // s for the water to follow a metre further out
@@ -54,7 +54,7 @@ export function makeMire(seed) {
   const tops = corners.filter((_, i) => i !== without).map(([sx, sz]) => ({ sx, sz, x: sx * 2.8, z: sz * 2.8, y: 0.32 + 0.26 * random(), wide: 1.66 + 0.34 * random() }));
   const shelf = { ...home, x: home.sx * 2.8, z: home.sz * 2.8, y: SHELF, wide: 1.62 };
   let made;
-  for (let go = 0; go < 12; go++) { made = shape(random, rng(seed * 47 + 19 + go * 97), tops, shelf, side); if (made) break; }
+  for (let go = 0; go < 12; go++) { made = shape(random, tops, shelf, side); if (made) break; }
   const { H, roads, river, sours, hags, deepRoot } = made;
 
   const { at, slope, read } = surface(H);
@@ -70,10 +70,17 @@ export function makeMire(seed) {
   return { seed, H, at, slope, low, high, tops, shelf, home, side, roads, deepRoot, river, sours, hags, shore, water, sourMap, sour: read(sourMap) };
 }
 
-function shape(random, routeRng, tops, shelf, side) {
+function shape(random, tops, shelf, side) {
   const n1 = noise(random), n2 = noise(random), n3 = noise(random), n4 = noise(random), H = new Float32Array(N * N), corners = [...tops, shelf];
   const cell = (x, z) => Math.floor((z + HALF) / CELL) * N + Math.floor((x + HALF) / CELL);
   const each = (f) => { for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i; H[k] = f(H[k], mid(i), mid(j), k); } };
+
+  // the causeways: each wanders out from beside her and comes in over its corner's inner edge
+  const roads = corners.map((t) => {
+    const turn = (t === shelf ? 0.16 : 0.3 + 0.35 * random()) * (random() < 0.5 ? -1 : 1), curl = (random() - 0.5) * (t === shelf ? 0.2 : 0.5), from = 0.34 / Math.SQRT2, to = 2.35;
+    return Array.from({ length: 90 }, (_, k) => { const u = k / 89, l = from + (to - from) * u, off = turn * Math.sin(Math.PI * u) + curl * Math.sin(2 * Math.PI * u); return [t.sx * l - t.sz * off * 0.7, t.sz * l + t.sx * off * 0.7]; });
+  });
+  const toRoad = (x, z) => { let d = 81; for (const r of roads) for (let i = 0; i < r.length; i += 2) d = Math.min(d, (r[i][0] - x) ** 2 + (r[i][1] - z) ** 2); return Math.sqrt(d); };
 
   // rings of ridge and pool, dammed here and there, with the moss heaped up on what is dry, higher in some parts than in others
   each((_, x, z) => {
@@ -85,36 +92,14 @@ function shape(random, routeRng, tops, shelf, side) {
   // where she lies: a low bank of mud with a pool round it
   each((h, x, z) => { const d = Math.hypot(x, z) + 0.05 * n1(x / 0.4 + 60, z / 0.4); const own = 0.052 - 0.105 * smooth(0.48, 0.74, d) + 0.01 * n4(x / 0.2, z / 0.2); return own + (h - own) * smooth(0.82, 1.02, d); });
 
-  // terrain-informed Bog Elite elevations (dry peat island, raised bank, elevated peat formation; always safely above water)
-  for (const t of tops) {
-    let sum = 0, n = 0;
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const d = Math.hypot(mid(i) - t.x, mid(j) - t.z); if (d > 0.4 && d < 1.4) { sum += H[j * N + i]; n++; } }
-    t.nat = sum / (n || 1);
-  }
-  const order = [0, 1, 2].sort((a, b) => tops[a].nat - tops[b].nat), [lo, mi, hi] = order;
-  tops[hi].tier = tops[hi].nat > 0.07 || routeRng() < 0.72 ? 'high' : 'mid';
-  tops[lo].tier = tops[lo].nat < 0.04 || routeRng() < 0.72 ? 'low' : 'mid';
-  tops[mi].tier = tops[mi].nat < 0.01 ? 'low' : tops[mi].nat > 0.08 && tops[hi].tier !== 'high' ? 'high' : routeRng() < 0.3 ? 'low' : 'mid';
-  if (new Set(tops.map((t) => t.tier)).size < 2) tops[lo].tier = 'low';
-  for (const t of tops) {
-    if (t.tier === 'low') t.y = 0.16 + 0.06 * routeRng();
-    else if (t.tier === 'mid') t.y = 0.28 + 0.08 * routeRng();
-    else t.y = 0.44 + 0.12 * routeRng();
-  }
-
-  // the Elite grounds (full corner footprint for combat room, blending low/mid edges gently into the bog, keeping high formations dramatic) and the sheer Jungle shelf
-  for (const t of corners) {
-    const jungle = t === shelf, flank = Math.atan2(-t.sz, -t.sx) + (routeRng() < 0.5 ? -0.75 : 0.75);
-    each((h, x, z) => {
-      const u = PLAY + 0.2 - x * t.sx, v = PLAY + 0.2 - z * t.sz, across = Math.cbrt(Math.max(0, u) ** 3 + Math.max(0, v) ** 3);
-      const d = across - t.wide + 0.6 * n3(x / 1.05 + 3, z / 1.05 + 9) * (jungle ? 0.5 : 1) + 0.14 * n3(x / 0.36, z / 0.36 + 5);
-      if (d > 1.05) return h;
-      const open = jungle ? 0 : smooth(0.45, 0.95, Math.cos(Math.atan2(z - t.z, x - t.x) - flank));
-      const base = jungle ? 0.17 : (t.tier === 'high' ? 0.1 : 0.28) + 0.55 * smooth(-0.05, 0.2, n2(x / 1.4 + 81, z / 1.4 + 23)) + 0.35 * open;
-      const top = t.y + (t.tier === 'low' ? 0.02 : 0.035) * n4(x / 0.42 + 9, z / 0.42) + 0.006 * n3(x / 0.2, z / 0.2);
-      return top + (h - top) * smooth(-0.02, base, d);
-    });
-  }
+  // the high grounds: old peat that hasn't rotted down, its edge a dark face in some places and a slope in others; and the jungle's shelf, sheer all along
+  for (const t of corners) each((h, x, z) => {
+    const u = PLAY + 0.2 - x * t.sx, v = PLAY + 0.2 - z * t.sz, across = Math.cbrt(Math.max(0, u) ** 3 + Math.max(0, v) ** 3), jungle = t === shelf;
+    const d = across - t.wide + 0.6 * n3(x / 1.05 + 3, z / 1.05 + 9) * (jungle ? 0.5 : 1) + 0.14 * n3(x / 0.36, z / 0.36 + 5);
+    if (d > 0.9) return h;
+    const wide = jungle ? 0.17 : 0.1 + 0.6 * smooth(-0.05, 0.2, n2(x / 1.4 + 81, z / 1.4 + 23)), top = t.y + 0.035 * n4(x / 0.42 + 9, z / 0.42) + 0.006 * n3(x / 0.2, z / 0.2);
+    return top + (h - top) * smooth(-0.02, wide, d);
+  });
 
   // the river: over the rim, across the shelf, down its face into a pool of its own, and away between the ridges to her
   const across = (l, o) => [shelf.sx * l - shelf.sz * o * side, shelf.sz * l + shelf.sx * o * side];   // (l along the corner's diagonal on each axis, o off it)
@@ -134,6 +119,8 @@ function shape(random, routeRng, tops, shelf, side) {
   river.forEach((p, i) => { const rim = Math.max(Math.abs(p.x), Math.abs(p.z)) > PLAY + 0.03; p.y = i < over ? shelf.y - 0.004 - 0.0006 * i + (rim ? 0.3 : 0) : 0; });
   for (let i = 1; i < river.length - 1; i++) river[i].fall = Math.max(0, (river[i - 1].y - river[i + 1].y) / (2 * step));
   river.forEach((p, i) => { const past = p.s - river[over].s; if (i >= over) { const plunge = smooth(-0.02, 0.1, past) * smooth(0.62, 0.3, past); p.deep = 0.032 + 0.05 * plunge; p.half += 0.13 * plunge + 0.05 * smooth(0.4, 1, past); } });
+  // (clear of the great causeway, or it would cut through it)
+  if (river.some((p, i) => i > 8 && i < river.length - 14 && toRoad(p.x, p.z) < 0.3)) return null;
   const wet = new Uint8Array(N * N);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const x = mid(i), z = mid(j), k = j * N + i, dry = inPlay(i, j);
@@ -145,34 +132,6 @@ function shape(random, routeRng, tops, shelf, side) {
     else if (d < 0.3 && best.y > 0.1 && H[k] < best.y + 0.02) H[k] += (best.y + 0.02 - H[k]) * smooth(0.3, 0.08, d) * (dry ? smooth(best.y - 0.34, best.y - 0.06, H[k]) : 1);
     else if (d < 0.22 && best.y < 0.1 && H[k] < 0.3) H[k] = Math.min(H[k], 0.012 + 0.45 * d);      // (its banks run gently down to it)
   }
-
-  // terrain-aware causeways: follow natural dry peat ridges through the bog, keeping clear of the river and each other
-  const roads = [];
-  for (let who = 0; who < corners.length; who++) {
-    const t = corners[who], sx = t.sx * (0.34 / Math.SQRT2), sz = t.sz * (0.34 / Math.SQRT2), phase = routeRng() * 20;
-    roads.push(routeGrid(H, [sx, sz], { x: t.x, z: t.z, r: t === shelf ? 0.72 : 0.68, fallback: [t.sx * 2.35, t.sz * 2.35] }, (x, z, h) => {
-      let e = 1 + 0.6 * Math.max(0, 0.35 + n2(x / 1.3 + who * 17 + phase, z / 1.3 + who * 29));
-      if (Math.max(Math.abs(x), Math.abs(z)) > PLAY - 0.32) e += 25;
-      if (Math.hypot(x, z) < 0.45 && Math.hypot(x - sx, z - sz) > 0.26) e += 12;
-      // Strongly prefer existing dry peat ridges over open water
-      if (h < 0.01) e += 3.5 * smooth(0.02, -0.04, h);
-      let nearRiv = 9;
-      for (let m = 6; m < river.length - 10; m += 4) nearRiv = Math.min(nearRiv, Math.hypot(river[m].x - x, river[m].z - z));
-      if (nearRiv < 0.55) e += 28 * smooth(0.55, 0.28, nearRiv);
-      for (let o = 0; o < corners.length; o++) if (o !== who) {
-        const d = Math.hypot(x - corners[o].x, z - corners[o].z);
-        if (d < 1.25) e += 18 * smooth(1.25, 0.85, d);
-      }
-      for (const r of roads) {
-        let near = 9;
-        for (let m = 6; m < r.length; m += 4) near = Math.min(near, Math.hypot(r[m][0] - x, r[m][1] - z));
-        if (near < 0.6) e += 9 * smooth(0.6, 0.2, near);
-      }
-      return e;
-    }, ROAD));
-  }
-  const toRoad = (x, z) => { let d = 81; for (const r of roads) for (let i = 0; i < r.length; i += 2) d = Math.min(d, (r[i][0] - x) ** 2 + (r[i][1] - z) ** 2); return Math.sqrt(d); };
-  if (river.some((p, i) => i > 8 && i < river.length - 14 && toRoad(p.x, p.z) < 0.26)) return null;
 
   // the hags. Each has a way up (`up`), its other sides are sheer; some big ones have a second on their back, and here and there a causeway climbs over one
   const hags = [], wild = 0.8 + 0.5 * random(), ownRoad = roads[3], from = (line, x, z) => { let d = 81; for (let i = 0; i < line.length; i += 2) d = Math.min(d, (line[i][0] - x) ** 2 + (line[i][1] - z) ** 2); return Math.sqrt(d); };
@@ -210,25 +169,23 @@ function shape(random, routeRng, tops, shelf, side) {
     return e < 0 ? Math.min(basin, h < -0.02 ? h : basin) : h < 0.034 ? basin + (Math.max(h, 0.034) - basin) * smooth(0, 0.09, e) + (h - Math.max(h, 0.034)) * smooth(0.12, 0.3, e) : h > basin ? basin + (h - basin) * smooth(0, 0.2, e) : h;
   });
 
-  // the causeways: narrow dry peat bridges where water crosses, adaptive shoulder only where climbing
+  // the causeways again, through all that: never under DRY, climbing to their high grounds
   const firm = new Uint8Array(N * N);
   roads.forEach((road, r) => {
-    const top = corners[r].y, n = road.length, rawY = road.map((p) => H[cell(...p)]), y = road.map((p, i) => Math.max(DRY + 0.012 * n4(p[0] / 0.5, p[1] / 0.5 + 7), Math.min(top, rawY[i])));
-    y.fill(top, n - (corners[r] === shelf ? 14 : 6)); for (let i = 0; i < 6; i++) y[i] = 0.07 + 0.002 * i;
+    const top = corners[r].y, n = road.length, y = road.map((p) => Math.max(DRY + 0.012 * n4(p[0] / 0.5, p[1] / 0.5 + 7), Math.min(top, H[cell(...p)])));
+    y.fill(top, n - (corners[r] === shelf ? 14 : 9)); for (let i = 0; i < 6; i++) y[i] = 0.07 + 0.002 * i;
     const rise = (i) => ROAD * Math.hypot(road[i][0] - road[i - 1][0], road[i][1] - road[i - 1][1]);
     for (let i = n - 2; i >= 0; i--) y[i] = Math.max(y[i], y[i + 1] - rise(i + 1));
-    for (let i = 1; i < n; i++) y[i] = Math.min(Math.max(y[i], 0), Math.max(y[i - 1] + rise(i), i > n - 6 ? top : 0));
-    for (let k = 0; k < 4; k++) for (let i = 1; i < n - 5; i++) y[i] = (y[i - 1] + 2 * y[i] + y[i + 1]) / 4;
-    const W = corners[r] === shelf ? [0.15, 0.38] : [0.11, 0.32];
+    for (let i = 1; i < n; i++) y[i] = Math.min(Math.max(y[i], 0), Math.max(y[i - 1] + rise(i), i > n - 9 ? top : 0));
+    for (let k = 0; k < 5; k++) for (let i = 1; i < n - 5; i++) y[i] = (y[i - 1] + 2 * y[i] + y[i + 1]) / 4;
+    const W = corners[r] === shelf ? [0.15, 0.4] : [0.11, 0.33];
     each((h, x, z, k) => {
-      let near = W[1] ** 2, to = 0, raw = 0, sum = 0;
-      for (let i = 0; i < n; i++) { const d2 = (road[i][0] - x) ** 2 + (road[i][1] - z) ** 2; near = Math.min(near, d2); if (d2 < 0.18) { const w = Math.exp(-d2 * 160); to += y[i] * w; raw += rawY[i] * w; sum += w; } }
+      let near = W[1] ** 2, to = 0, sum = 0;
+      for (let i = 0; i < n; i++) { const d2 = (road[i][0] - x) ** 2 + (road[i][1] - z) ** 2; near = Math.min(near, d2); if (d2 < 0.18) { const w = Math.exp(-d2 * 160); to += y[i] * w; sum += w; } }
       if (near >= W[1] ** 2 || !sum) return h;
-      const d = Math.sqrt(near), Y = to / sum, delta = Math.abs(Y - raw / sum);
+      const d = Math.sqrt(near), Y = to / sum;
       if (d < W[0]) firm[k] = 1;
-      const tread = 1 - smooth(W[0], W[0] + 0.09, d + (wet[k] ? 0.08 : 0));
-      const shoulder = (1 - smooth(W[0], W[1], d + (wet[k] ? 0.1 : 0))) * smooth(0.01, 0.04, delta);
-      return h + (Y - h) * Math.max(tread, shoulder);
+      return h + (Y - h) * (1 - smooth(W[0], W[1], d + (wet[k] ? 0.1 : 0)));
     });
   });
 

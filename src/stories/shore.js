@@ -50,9 +50,9 @@ story('shore/every-shore-can-be-played', {
     const maps = Array.from({ length: 7 }, (_, i) => {
       const L = makeShore(300 + i), T = Object.fromEntries(L.tops.map((t) => [t.make, t])), m = T.mirror, lies = [];
       for (let x = -0.7; x <= 0.7; x += 0.07) for (let z = -0.7; z <= 0.7; z += 0.07) if (Math.hypot(x, z) < 0.7) lies.push(Math.abs(L.at(m.x + x, m.z + z) - m.y) < 0.02);
-      return { shut: shut(L.H) + shut(L.H, true), corners: new Set(L.tops.map((t) => `${t.x > 0}${t.z > 0}`)).size, tiers: new Set(L.tops.map((t) => t.tier)).size, high: L.tops.filter((t) => t.tier === 'high').length, makes: Object.keys(T).sort().join(), low: r3(Math.min(...L.tops.map((t) => L.at(t.x, t.z)))), flat: r3(lies.filter(Boolean).length / lies.length), pools: L.sinks.length, wet: L.W.filter((w) => w > -1).length };
+      return { shut: shut(L.H) + shut(L.H, true), corners: new Set(L.tops.map((t) => `${t.x > 0}${t.z > 0}`)).size, makes: Object.keys(T).sort().join(), low: r3(Math.min(...L.tops.map((t) => L.at(t.x, t.z)))), flat: r3(lies.filter(Boolean).length / lies.length), pools: L.sinks.length, wet: L.W.filter((w) => w > -1).length };
     });
-    return ok(maps.every((m) => m.shut === 0 && m.corners === 3 && m.tiers >= 2 && m.high <= 1 && m.makes === 'mirror,steps,towers' && m.low > 0.18 && m.flat > 0.95 && m.pools > 5) && new Set(maps.map((m) => m.wet)).size > 5, { maps });
+    return ok(maps.every((m) => m.shut === 0 && m.corners === 3 && m.makes === 'mirror,steps,towers' && m.low > 0.3 && m.flat > 0.95 && m.pools > 5) && new Set(maps.map((m) => m.wet)).size > 5, { maps });
   },
 });
 

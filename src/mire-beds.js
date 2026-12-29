@@ -23,7 +23,7 @@ export function placeHazards({ land, here, share, regions, start, random }) {
   const sour = (x, z) => { let d = 9; for (const p of sours) d = Math.min(d, rim(p, x, z)); return d; };
   const inside = (x, z, e) => Math.max(Math.abs(x), Math.abs(z)) < PLAY - e;
   const ok = (x, z, reach) => {
-    if (!inside(x, z, 0.16 + reach) || Math.hypot(x - start.x, z - start.z) < CLEAR + reach || Math.hypot(x, z) < HERS + reach || own('drowned', x, z) > 0.42 || tops.some((t) => Math.hypot(x - t.x, z - t.z) < 0.95 + reach)) return null;
+    if (!inside(x, z, 0.16 + reach) || Math.hypot(x - start.x, z - start.z) < CLEAR + reach || Math.hypot(x, z) < HERS + reach || own('drowned', x, z) > 0.42) return null;
     const S = here(x, z);
     return S.way < WAY + reach ? null : S;
   };
@@ -37,11 +37,11 @@ export function placeHazards({ land, here, share, regions, start, random }) {
 
   // Clasps and Dewhands: groups where they belong, and a few strays to have met before
   for (const kind of ['clasps', 'dewhands']) {
-    const K = KINDS[kind], fits = (x, z, r) => {
-      const S = ok(x, z, r), y = at(x, z);
+    const K = KINDS[kind], fits = (x, z) => {
+      const S = ok(x, z, K.reach), y = at(x, z);
       return S && y > K.y[0] && y < K.y[1] && S.slope < K.steep && (kind === 'clasps' ? sour(x, z) > 0.12 : sour(x, z) > 0.3);   // (sticky and sour never together: caught in one, you would burn in the other)
     };
-    const grow = (x, z) => { const size = big(K), r = K.reach * size; if (!fits(x, z, r) || all.some((p) => Math.hypot(p.x - x, p.z - z) < Math.max(p.r + r + 0.06, beds[kind].includes(p) ? K.apart : 0))) return false; put(kind, x, z, at(x, z), r, size); return true; };
+    const grow = (x, z) => { const size = big(K), r = K.reach * size; if (!fits(x, z) || all.some((p) => Math.hypot(p.x - x, p.z - z) < Math.max(p.r + r + 0.06, beds[kind].includes(p) ? K.apart : 0))) return false; put(kind, x, z, at(x, z), r, size); return true; };
     for (let g = 0, t = 0; g < K.groups && t < 900; t++) {
       const [cx, cz] = pick(); if (own(K.own, cx, cz) < 0.42 || !grow(cx, cz)) continue;
       const many = K.each[0] + Math.floor(random() * (K.each[1] - K.each[0] + 1)); g++;
