@@ -338,9 +338,9 @@ elite "lampback" name="The Lampback" icon="🌰" hp=300 aggro=1.25 angry=0.65 to
 //          each side, each aimed until lock= of its wait; the first after windup=
 //   pluck: you are on one of its five threads (within width=). It draws it up for windup= s; the whole thread becomes a
 //          wall width= wide, height= tall. Angry: then the thread you're on next
-//   tune:  further than near=, or one attack in five. It taps four of its five threads in turn, gap= beats of the song apart, and lifts its leg over the
-//          fifth: the silent one. The ground nearest each it taps fills; wait= beats after the last, those four swing right over it, height= tall (too
-//          high to jump). Stand nearest the silent thread. tunes= in a row (angry: angryTunes=), each after the first tapped quick= beats apart
+//   tune:  further than near=, or one attack in five. It taps three of its five threads in turn, gap= beats of the song apart, and lifts its leg over
+//          the other two: the silent ones. The ground nearest each it taps lights up as a web; wait= beats after the last, those three swing right over
+//          it, height= tall (too high to jump). Stand on ground that stayed dark. tunes= in a row (angry: angryTunes=), each after the first tapped quick= beats apart
 // rest= is the breath before the next
 elite "loomwalker" name="The Loomwalker" icon="🕷️" hp=300 aggro=1.25 angry=0.65 touch=2 test=#true tip="The Loomwalker's front legs stick in the ground after its Spear. Dodge the two circles, then hit it." proof="loomwalker/spear-legs-stick" {
     spear dmg=4 strikes=1 angryStrikes=3 windup=0.85 every=0.55 lock=0.7 radius=0.06 apart=0.06 reach=0.42 stuck=2.0 angryStuck=1.3 knock=0.8 rest=0.5

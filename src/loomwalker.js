@@ -9,8 +9,8 @@
 //   snap   close in front: it drops low and its palps and fangs snap at the ground before it, a wedge, snaps= times
 //   pluck  you are on one of its threads: it hooks it with a front leg, draws it up taut and lets go; the whole thread
 //          whips up into a ringing wall
-//   tune   further off, and now and then: it taps its threads one after another, a beat each, and leaves one out: that one is
-//          silent. Then all it tapped swing right over their ground, higher than you can jump. Be nearest the silent one
+//   tune   further off, and now and then: it taps its threads one after another, a beat each, and leaves two out: those are
+//          silent, and their ground stays dark. Then all it tapped swing right over theirs, higher than you can jump. Be on dark ground
 // Under angry= of its Health it frenzies: it bobs and rasps, spears angryStrikes= times in a row (stuck angryStuck= s),
 // snaps angrySnaps= times, plucks twice, and plays a Tune more. Beaten, it heals, and for the rest of the run lives as a
 // well harvestman does (src/loomwalker-life.js): strolls, grooms, taps about, mends and plucks its threads, rests.
@@ -21,12 +21,13 @@
 import * as THREE from 'three';
 import { LoomwalkerModel, REST, LEGS, FEELERS, WALKERS, THREADS } from './loomwalker-model.js';
 import { smooth } from './lampback-model.js';
-import { TeleMaterial, hostile, laneHits, blastHits, coneHits, safeSpot } from './vfx.js';
+import { TeleMaterial, hostile, laneHits, blastHits, coneHits } from './vfx.js';
 import { LOOK } from './look.js';
 import { juice } from './juice.js';
 import { sfx } from './sfx.js';
 import { Life } from './loomwalker-life.js';
 import { onBeat } from './on-beat.js';
+import { SilkMaterial } from './loomwalker-silk.js';
 
 const { sin, cos, hypot, atan2, abs, PI, max, min, sign, exp, floor } = Math;
 const clamp = THREE.MathUtils.clamp, mix = THREE.MathUtils.lerp, wrap = (a) => atan2(sin(a), cos(a));
@@ -81,6 +82,11 @@ export class Loomwalker {
     Object.assign(this.model.pose, this.base, { yaw: this.yaw }); this.model.t = 0; this.model.reset();
   }
   clearPrints() { for (const th of this.model.threads) { th.lift = 0; th.hot = 0; th.blur = 0; } }
+  // the web's shader and the swinging strings', built before play (elites.js warm)
+  warm(at) {
+    this.model.blurs.visible = !!at; this.warmed?.removeFromParent(); this.warmed = null; if (!at) return;
+    this.plots ||= this.model.threads.map((_, i) => this.model.plot(i)); this.silk ||= new SilkMaterial(this.color); this.warmed = new THREE.Mesh(this.plots[0], this.silk); this.warmed.position.copy(at); this.model.holder.add(this.warmed);
+  }
   dispose() { for (const g of this.plots || []) g.dispose(); this.model.dispose(); }
   meet(owner, e) { this.owner = owner; this.e = e; }
 
@@ -252,7 +258,6 @@ export class Loomwalker {
   // ---- the attacks' pieces
   get color() { return this.hue ||= hostile('loomwalker'); }
   tele(shape, half = 0.45) { const k = shape + half; return (this.teles ||= {})[k] ||= new TeleMaterial(this.color, shape, half); }
-  wash() { const had = this.teles?.plate0, m = this.tele('plate', 0); if (!had) m.uniforms.uPlain.value.z *= 0.55; return m; }   // (four of these fill most of the picture, so each is filled in half as strongly)
   warn(kind, x, z, geo, mat, size, volume, yaw = 0) {
     const O = this.owner, at = this.spot(x, z, _a, 0.003), f = O.mark(this.e, geo, mat, at, size, yaw), v = O.volume(this.color, kind, at, volume);
     v.rotation.y = yaw; this.e.tele.push(v);
@@ -400,15 +405,15 @@ export class Loomwalker {
   pluckStart2() { const T = this.model.threads[this.th], c = this.across(this.th, this.x, this.z); this.hookS = clamp(c.s, 0.15, 0.85); this.hookX = mix(T.ax, T.bx, this.hookS); this.hookZ = mix(T.az, T.bz, this.hookS); this.hand = sin(wrap(atan2(this.hookX - this.x, this.hookZ - this.z) - this.yaw)) > 0 ? 0 : 1; }
   nearestThread() { let best = 0, d = 9; for (let i = 0; i < THREADS; i++) { const q = this.across(i, this.px, this.pz).d; if (q < d) { d = q; best = i; } } return best; }
 
-  // Tune: it taps its threads in turn, one every `gap` beats, always round the same way, and at one of them it lifts its leg and
-  // doesn't: the rest in the tune. The ground nearest each it taps fills. Then it rears, and as it comes down all of those
-  // swing over their ground at once. Another tune follows, quicker, with another silent thread
+  // Tune: it taps its threads in turn, one every `gap` beats, always round the same way, and at two of them it lifts its leg and
+  // doesn't: the rests in the tune. The ground nearest each it taps lights up as a web (loomwalker-silk.js). Then it rears, and as it
+  // comes down all of those swing over their ground at once. Another tune follows, quicker, with other silent threads
   tuneStart(S) {
     const n = this.e.angry ? S.angryTunes : S.tunes, B = onBeat(this.owner), Q = B.Q; let at = B.first(0.45);
     const K = { y: [[0, HIGH], [0.3, 0.165]], pitch: [[0, 0], [0.3, 0.1]], ahead: [[0, 0]], abd: [[0, 0], [0.3, 0.3]], feel: [[0, 0.3], [0.3, 0.9, 'back']], palp: [[0, 0.2]], eye: [[0, 1.1], [0.3, 1.4]], chel: [[0, 0]], roll: [[0, 0]] };
     this.tunes = [];
     for (let k = 0; k < n; k++) {
-      const gap = (k ? S.quick : S.gap) * Q, hit = at + 4 * gap + S.wait * Q, up = hit - Q; this.tunes.push({ at, gap, hit, silent: -1, w: [], taps: [] });
+      const gap = (k ? S.quick : S.gap) * Q, hit = at + 4 * gap + S.wait * Q, up = hit - Q; this.tunes.push({ at, gap, hit, silent: null, w: [], taps: [] });
       for (let i = 0; i < THREADS; i++) { const h = at + i * gap; K.y.push([h - 0.1, 0.172], [h, 0.152, 'in'], [h + 0.09, 0.165]); K.roll.push([h, i % 2 ? 0.07 : -0.07], [h + 0.12, 0]); K.palp.push([h, 1, 'out'], [h + 0.12, 0.4]); }
       K.y.push([up - 0.1, 0.12], [hit - 0.13, 0.215, 'out'], [hit, 0.1, 'in'], [hit + 0.25, HIGH]); K.pitch.push([up - 0.1, -0.1], [hit - 0.13, 0.45, 'out'], [hit, -0.32, 'in'], [hit + 0.35, 0.05]); K.ahead.push([up - 0.1, 0], [hit - 0.13, -0.04], [hit, 0.05, 'in'], [hit + 0.35, 0]);
       K.abd.push([up, -0.3], [hit - 0.13, -0.5], [hit, 0.7, 'in'], [hit + 0.35, 0.3]); K.feel.push([up, 1.1], [hit, 0.2, 'in'], [hit + 0.35, 0.8]); K.eye.push([up, 1.5], [hit - 0.1, 1.9], [hit + 0.35, 1.3]); K.chel.push([up, 0], [hit - 0.13, 1], [hit, 0]); K.palp.push([hit - 0.13, 1.4], [hit, 2, 'in'], [hit + 0.35, 0.4]);
@@ -416,10 +421,12 @@ export class Loomwalker {
     }
     this.play('tune', at - Q + 0.7, K);
   }
-  // the thread to leave out: not the one you're by, and near enough to walk to from the last tap
-  quietOne(S) {
-    const M = this.model, reach = 0.42 * (S.wait * 60 / (this.owner.bpm || 120) - 0.5), far = [...Array(THREADS).keys()].map((i) => ({ i, d: M.off(i, this.px, this.pz) })), by = far.reduce((a, b) => (b.d < a.d ? b : a)).i, can = far.filter((q) => q.i !== by && q.d < reach && q.i !== this.wasSilent);
-    return this.wasSilent = (can.length ? can[floor(Math.random() * can.length)] : far.find((q) => q.i !== by)).i;
+  // the two threads to leave out: never two that come one after the other, nor the one you're by, nor the same two as last time, and
+  // one of them near enough to walk to from the last tap
+  quietOnes(S) {
+    const M = this.model, reach = 0.42 * (S.wait * 60 / (this.owner.bpm || 120) - 0.5), off = M.threads.map((_, i) => M.off(i, this.px, this.pz)), by = off.indexOf(min(...off));
+    const all = [[0, 2], [0, 3], [1, 3], [1, 4], [2, 4]].filter((p) => !p.includes(by)), near = all.filter((p) => p.some((i) => off[i] < reach)), can = near.length ? near : all, fresh = can.filter((p) => `${p}` !== this.wasSilent), from = fresh.length ? fresh : can;
+    const p = from[floor(Math.random() * from.length)]; this.wasSilent = `${p}`; return p;
   }
   // which leg taps thread i, and where: the nearest foot to it that hasn't tapped yet
   tapper(i, used) {
@@ -431,22 +438,20 @@ export class Loomwalker {
   under() { const M = this.model; let best = 0; for (let i = 1; i < THREADS; i++) if (M.off(i, this.px, this.pz) < M.off(best, this.px, this.pz)) best = i; const l = M.along(best, this.px, this.pz); return M.off(best, this.px, this.pz) < 0.3 && l > 0 && l < M.threads[best].long ? best : -1; }
   tune(S) {
     const t = this.t, M = this.model, k = this.round, U = this.tunes[k]; if (!U) return t >= this.secs;
-    if (U.silent < 0) U.silent = this.quietOne(S);
+    if (!U.silent) { U.silent = this.quietOnes(S); this.plots ||= M.threads.map((_, i) => M.plot(i)); this.plots.forEach((g, i) => M.edge(i, g, U.silent)); }
     for (let i = U.taps.length; i < THREADS && t >= U.at + i * U.gap - 0.2; i++) U.taps.push({ ...this.tapper(i, U.taps.slice(-3).map((q) => q.leg)), i, at: U.at + i * U.gap });
-    for (const q of U.taps) {                                          // the leg up, and down on it (over the silent one it stops short, and draws back)
-      if (q.over) continue; const mute = q.i === U.silent, u = (t - q.at + 0.2) / 0.2;
+    for (const q of U.taps) {                                          // the leg up, and down on it (over a silent one it stops short, and draws back)
+      if (q.over) continue; const mute = U.silent.includes(q.i), u = (t - q.at + 0.2) / 0.2;
       if (u < 1) this.hold(q.leg, q.x, q.z, 0.09 * sin(PI * min(1, u * 0.95 + 0.02)) + (mute ? 0.05 : 0), 26, 0.3);
       if (t >= q.at - 1e-7 && !q.rung) {
         q.rung = true; if (mute) continue;
         const T = M.threads[q.i]; T.hot = 1; T.hookS = q.u; T.ring = 0.035; T.ringT = 0; sfx.loomNote(q.i); this.bounce(1); this.streak(this.spot(q.x, q.z, _c, 0.01), 0, 0.5, 0, 0.012); this.quake(q.x, q.z, 0.35);
-        this.plots ||= M.threads.map((_, i) => M.plot(i)); U.w.push({ i: q.i, from: t, w: this.warn('dome', 0, 0, this.plots[q.i], this.wash(), _s.set(1, 1, 1), _c.set(0.3, S.height, 0.3)) });
+        const w = this.warn('dome', 0, 0, this.plots[q.i], this.silk ||= new SilkMaterial(this.color), _s.set(1, 1, 1), _c.set(0.3, S.height, 0.3)); w[0].material.uniforms.uTap.value.set(q.x, q.z); U.w.push({ i: q.i, from: t, w });
       }
       if (t > q.at + 0.1) { q.over = true; this.let(q.leg); }
     }
-    for (const q of U.w) if (q.i >= 0) { this.fill(q.w, (t - q.from) / (U.hit - q.from)); const T = M.threads[q.i]; T.hot = max(0.6, T.hot); }
-    if (this.now(U.at + 4 * U.gap + 0.25)) {                           // every one it tapped drawn taut, and the silent one's ground is white
-      sfx.loomClimb(U.hit - t); const O = this.owner; U.w.push({ i: -1, from: t, w: [O.mark(this.e, this.plots[U.silent], this.white ||= safeSpot('plate'), this.spot(0, 0, _s, 0.004), _c.set(1, 1, 1))] });
-    }
+    for (const q of U.w) { this.fill(q.w, (t - q.from) / (U.hit - q.from)); q.w[0].material.uniforms.uAge.value = t - q.from; const T = M.threads[q.i]; T.hot = max(0.6, T.hot); }
+    if (this.now(U.at + 4 * U.gap + 0.25)) sfx.loomClimb(U.hit - t);   // every one it tapped drawn taut
     if (this.now(U.hit - 0.2)) sfx.loomDrop();
     if (t > U.hit - 0.75 * 60 / (this.owner.bpm || 120)) {            // both front legs high, then down
       const d = smooth(U.hit - 0.13, U.hit, t), y = this.yaw; for (const q of [0, 1]) { const s = q ? 1 : -1; this.hold(q, this.x + sin(y) * 0.2 + cos(y) * s * 0.1, this.z + cos(y) * 0.2 - sin(y) * s * 0.1, 0.24 * (1 - d), d > 0 ? 60 : 10, 0.8 * (1 - d)); }
@@ -456,7 +461,7 @@ export class Loomwalker {
     sfx.loomTwang(); sfx.loomLand(); juice.feel('impact-big'); this.bounce(4); this.let(0); this.let(1); this.quake(this.x, this.z, 1.8);
     const on = this.under();
     for (const q of U.w) {
-      this.unwarn(q.w); if (q.i < 0) continue; const T = M.threads[q.i]; T.hot = 1; T.blur = 1; T.high = S.height; T.ring = 0.05; T.ringT = 0;
+      this.unwarn(q.w); const T = M.threads[q.i]; T.hot = 1; T.blur = 1; T.high = S.height; T.ring = 0.05; T.ringT = 0;
       for (let i = 1; i < 6; i++) { const u = i / 6, x = mix(T.ax, T.bx, u), z = mix(T.az, T.bz, u); this.streak(this.spot(x, z, _c, 0.03), 0, 1.6, 0, 0.016); if (i % 2) this.dust(x, z, 1, 0.003, 0.5); }
       if (q.i === on && this.P.y < this.spot(this.px, this.pz, _a).y + S.height) { const c = this.across(on, this.px, this.pz); this.struck(S.dmg, this.spot(mix(T.ax, T.bx, c.s), mix(T.az, T.bz, c.s)), S.knock); }
     }

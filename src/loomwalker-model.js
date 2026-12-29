@@ -189,7 +189,7 @@ export class LoomwalkerModel {
     const C = (n, d) => new THREE.Color(LOOK.color(n, d));
     this.colors = { eye: C('loomwalker-eye', '#8ff8e6'), eyeSick: C('loomwalker-eye-sick', '#c0200f'), well: C('loomwalker-thread', '#8ff8e6'), sickThread: C('loomwalker-thread-sick', '#a8241c'), hot: new THREE.Color(LOOK.color('hostile-loomwalker', '#ff4d6d')) };
     // the threads, each a thin tube coloured per point
-    this.threads = Array.from({ length: THREADS }, () => ({ on: false, ax: 0, az: 0, bx: 0, bz: 0, well: 0, hot: 0, hook: -1, hookS: 0.5, lift: 0, ring: 0, ringT: 0, blur: 0, high: 0, wide: [new Float32Array(NTP), new Float32Array(NTP)] }));
+    this.threads = Array.from({ length: THREADS }, () => ({ on: false, ax: 0, az: 0, bx: 0, bz: 0, well: 0, hot: 0, hook: -1, hookS: 0.5, lift: 0, ring: 0, ringT: 0, blur: 0, high: 0, wide: [new Float32Array(NTP), new Float32Array(NTP)], beside: [new Int8Array(NTP), new Int8Array(NTP)] }));
     { const g = new THREE.BufferGeometry(), n = THREADS * NTP * (TS + 1), tix = [];
       for (let p = 0; p < THREADS; p++) for (let i = 0; i < NTP - 1; i++) for (let j = 0; j < TS; j++) { const k = (p * NTP + i) * (TS + 1) + j; tix.push(k, k + 1, k + TS + 1, k + 1, k + TS + 2, k + TS + 1); }
       g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage)); g.setIndex(tix);
@@ -198,7 +198,16 @@ export class LoomwalkerModel {
     // where they swing to: two sheets for each, BL points up, side by side over the ground it sweeps
     { const g = new THREE.BufferGeometry(), n = THREADS * 2 * NTP * BL, ix = []; for (let p = 0; p < THREADS * 2; p++) for (let i = 0; i < NTP - 1; i++) for (let j = 0; j < BL - 1; j++) { const k = (p * NTP + i) * BL + j; ix.push(k, k + 1, k + BL, k + 1, k + BL + 1, k + BL); }
       g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage)); g.setIndex(ix);
-      const m = this.blurs = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.AdditiveBlending, toneMapped: false })); m.name = 'loomwalker blurs'; m.frustumCulled = false; m.renderOrder = 5; m.userData.noCollide = m.userData.noCameraFade = true; m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; m.visible = false; this.holder.add(m); }
+      g.setAttribute('aLine', new THREE.BufferAttribute(Float32Array.from({ length: n * 2 }, (_, k) => { const i = k >> 1; return k % 2 ? i % BL / (BL - 1) : floor(i / BL) % NTP / (NTP - 1) * 1.8 + floor(i / BL / NTP) * 2.3; }), 2));
+      const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.AdditiveBlending, toneMapped: false, fog: false });
+      // each sheet is a string caught many times over in one swing: fine lines, one over another, bowed from end to end, with next to nothing between them
+      mat.onBeforeCompile = (sh) => {
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aLine; varying vec2 vLine;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLine = aLine;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vLine;').replace('#include <color_fragment>', `#include <color_fragment>
+          float up = max(0.0, vLine.y), q = sqrt(up) * 9.0 + 0.3 * sin(vLine.x * 4.0) * up, px = max(1e-5, fwidth(q)), line = (1.0 - smoothstep(0.3, 1.5, abs(fract(q) - 0.5) / px)) * (1.0 - smoothstep(0.2, 0.5, px));
+          diffuseColor.rgb *= line * (0.55 + 0.45 * sin(vLine.x * 21.0 + q * 3.0)) + 0.02;`);
+      };
+      const m = this.blurs = new THREE.Mesh(g, mat); m.name = 'loomwalker blurs'; m.frustumCulled = false; m.renderOrder = 5; m.userData.noCollide = m.userData.noCameraFade = true; m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; m.visible = false; this.holder.add(m); }
     this.layThreads();
     this.chest = V(); this.headAt = V(); this.mouth = V(); this.rear = V(); this.tips = LEGS.map(V);   // where those are in the world (its fight aims with them)
     this.reset();
@@ -224,22 +233,30 @@ export class LoomwalkerModel {
       const a0 = end(-1), b0 = end(1);
       Object.assign(this.threads[i], { on: true, ax: ox - dx * a0, az: oz - dz * a0, bx: ox + dx * b0, bz: oz + dz * b0, dx, dz, long: a0 + b0 });
     }
-    // the ground nearer to each than to any other: how far that reaches from it, to each side, all along it (`off` measures the same)
+    // the ground nearer to each than to any other: how far that reaches from it, to each side, all along it (`off` measures the same), and which thread's is across that edge (-1: no thread's)
     for (const T of this.threads) for (const side of [0, 1]) for (let q = 0; q < NTP; q++) {
-      const s = side ? -1 : 1, l = q / (NTP - 1) * T.long, x = T.ax + T.dx * l, z = T.az + T.dz * l; let w = SWING;
-      for (const O of this.threads) if (O !== T) { const c = (x - O.ax) * O.dz - (z - O.az) * O.dx, g = s * (T.dz * O.dz + T.dx * O.dx) * Math.sign(c); w = Math.min(w, abs(c) / (1 - g)); }
-      T.wide[side][q] = w;
+      const s = side ? -1 : 1, l = q / (NTP - 1) * T.long, x = T.ax + T.dx * l, z = T.az + T.dz * l; let w = SWING, by = -1;
+      this.threads.forEach((O, i) => { if (O === T) return; const c = (x - O.ax) * O.dz - (z - O.az) * O.dx, g = s * (T.dz * O.dz + T.dx * O.dx) * Math.sign(c); const d = abs(c) / (1 - g); if (d < w) { w = d; by = i; } });
+      T.wide[side][q] = w; T.beside[side][q] = by;
     }
+    // the same with its corners rounded off, for the strings it is drawn as when it swings
+    for (const T of this.threads) T.sway = T.wide.map((W) => { let a = Array.from(W); for (let k = 0; k < 12; k++) a = a.map((v, q) => (a[max(0, q - 1)] + 2 * v + a[min(NTP - 1, q + 1)]) / 4); return a; });
   }
   // how far (x, z) from its spot is from the line thread i lies on, and how far along it (m)
   off(i, x, z) { const T = this.threads[i]; return abs((x - T.ax) * T.dz - (z - T.az) * T.dx); }
   along(i, x, z) { const T = this.threads[i]; return (x - T.ax) * T.dx + (z - T.az) * T.dz; }
-  // that ground as a Warning's shape (vfx.js TeleMaterial 'plate'): filling from the thread out, with an outline
+  // that ground as a Warning's shape (loomwalker-silk.js): filling from the thread out
   plot(i) {
-    const T = this.threads[i], pos = [], uv = [], ix = [], K = [-1, -0.5, 0, 0.5, 1], n = K.length;
-    for (let q = 0; q < NTP; q++) for (const k of K) { const l = q / (NTP - 1) * T.long, w = T.wide[k < 0 ? 1 : 0][q], a = abs(k); pos.push(T.ax + T.dx * l + T.dz * w * k, 0, T.az + T.dz * l - T.dx * w * k); uv.push(a, Math.min((1 - a) * w, l, T.long - l)); }
+    const T = this.threads[i], pos = [], uv = [], silk = [], ix = [], K = [-1, -0.5, 0, 0.5, 1], n = K.length;
+    for (let q = 0; q < NTP; q++) for (const k of K) { const l = q / (NTP - 1) * T.long, w = T.wide[k < 0 ? 1 : 0][q], a = abs(k); pos.push(T.ax + T.dx * l + T.dz * w * k, 0, T.az + T.dz * l - T.dx * w * k); uv.push(a, Math.min((1 - a) * w, l, T.long - l)); silk.push(1, (1 - a) * w, Math.min(l, T.long - l)); }
     for (let q = 0; q < NTP - 1; q++) for (let k = 0; k < n - 1; k++) { const a = q * n + k; ix.push(a, a + 1, a + n, a + 1, a + n + 1, a + n); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, q) => +(q % 3 === 1)), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); return g;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, q) => +(q % 3 === 1)), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aSilk', new THREE.Float32BufferAttribute(silk, 3)); g.setIndex(ix); return g;
+  }
+  // which parts of plot i's edge have safe ground across them, with the threads in `quiet` left out of the Tune
+  edge(i, plot, quiet) {
+    const T = this.threads[i], at = plot.attributes.aSilk, safe = (side, q) => +(T.beside[side][q] < 0 || quiet.includes(T.beside[side][q]));
+    for (let q = 0; q < NTP; q++) for (let k = 0; k < 5; k++) at.setX(q * 5 + k, k === 2 ? 0 : safe(k < 2 ? 1 : 0, q));
+    at.needsUpdate = true;
   }
   // the ground's height at (x, z) from its spot, as the body's points measure it (over the plane under it)
   ground(x, z) { return this.land.at(this.home.x + x, this.home.z + z) - this.home.y; }
@@ -431,17 +448,17 @@ export class LoomwalkerModel {
     this.lines.geometry.attributes.position.needsUpdate = this.lines.geometry.attributes.color.needsUpdate = true;
     this.blurOn(dt, t);
   }
-  // the threads that swing: each seen where it turns back, on both sides of its ground, as a tall sheet of its light, and between
+  // the threads that swing: each seen where it turns back, on both sides of its ground, as a tall sheet of fine lines
   blurOn(dt, t) {
     const g = this.blurs.geometry, pos = g.attributes.position.array, col = g.attributes.color.array, hot = this.colors.hot; let n = 0;
     this.threads.forEach((T, p) => {
       T.blur = max(0, T.blur - dt * 1.8); if (!(T.blur > 0.001)) return;
       for (const side of [0, 1]) {
         for (let q = 0; q < NTP; q++) {
-          const u = q / (NTP - 1), l = u * T.long, w = T.wide[side][q] * (side ? -1 : 1) * (0.55 + 0.42 * cos(T.ringT * 46 + side * 1.6)), x = T.ax + T.dx * l + T.dz * w, z = T.az + T.dz * l - T.dx * w, y = this.home.y + this.ground(x, z), ends = min(1, 6 * u, 6 * (1 - u));
+          const u = q / (NTP - 1), l = u * T.long, w = T.sway[side][q] * (side ? -1 : 1) * (0.55 + 0.42 * cos(T.ringT * 46 + side * 1.6)), x = T.ax + T.dx * l + T.dz * w, z = T.az + T.dz * l - T.dx * w, y = this.home.y + this.ground(x, z), ends = min(1, 6 * u, 6 * (1 - u)), bow = max(0, sin(PI * u)) ** 0.4;
           for (let j = 0; j < BL; j++) {
-            const v = j / (BL - 1), k = ((p * 2 + side) * NTP + q) * BL + j, f = T.blur * ends * ((1 - v) ** 1.2 * (0.6 + 0.4 * sin(l * 55 + v * 5 + T.ringT * 30)) + (j === 0 ? 0.6 : 0)) * 0.45;
-            pos[k * 3] = this.home.x + x; pos[k * 3 + 1] = y + v * T.high * (0.8 + 0.2 * sin(l * 17 + p)); pos[k * 3 + 2] = this.home.z + z; col[k * 3] = hot.r * f; col[k * 3 + 1] = hot.g * f; col[k * 3 + 2] = hot.b * f;
+            const v = j / (BL - 1), k = ((p * 2 + side) * NTP + q) * BL + j, f = T.blur * ends * (1 - v) ** 0.8 * 1.1;
+            pos[k * 3] = this.home.x + x; pos[k * 3 + 1] = y + v * T.high * bow; pos[k * 3 + 2] = this.home.z + z; col[k * 3] = hot.r * f; col[k * 3 + 1] = hot.g * f; col[k * 3 + 2] = hot.b * f;
           }
         }
       }

@@ -169,7 +169,8 @@ bkStory('his-tail-stays-out-of-the-ground', 'Whatever he does, his tail and his 
 bkStory('same-on-a-slow-phone', 'At 24, 30 and 60 frames a second each attack takes as long, hits as often and leaves him in the same place.', () => {
   const out = {}, bad = [];
   for (const name of ['sip', 'whistle', 'drift', 'swing', 'curl', 'eight']) {
-    const rows = [24, 30, 60].map((fps) => { const e = startBrood(null), B = e.brain, log = record('damage_taken'); if (name === 'curl') { put(e, B.x + sin(B.toward) * 0.2, B.z + cos(B.toward) * 0.2); step(1); } B.force = name; e.cool = 0; const n = whole(e, () => {}, fps * 12, fps); return { hits: hits(log).join(), secs: n / fps, x: B.x, z: B.z }; });
+    const rows = [24, 30, 60].map((fps) => { const e = startBrood(null), B = e.brain, log = record('damage_taken'); if (name === 'curl') { put(e, B.x + sin(B.toward) * 0.2, B.z + cos(B.toward) * 0.2); step(1); } B.force = name; e.cool = 0; const P = G().player.position, p = P.clone(), n = whole(e, name === 'eight' ? () => { P.x = p.x; P.z = p.z; } : () => {}, fps * 12, fps);      // (his eight knocks you from loop to loop: held where it was, or it is where you land that is counted)
+      return { hits: hits(log).join(), secs: n / fps, x: B.x, z: B.z }; });
     out[name] = rows; const [a, b, c] = rows; if (new Set(rows.map((r) => r.hits)).size > 1 || !a.hits || max(a.secs, b.secs, c.secs) - min(a.secs, b.secs, c.secs) > 0.12 || max(hypot(a.x - c.x, a.z - c.z), hypot(b.x - c.x, b.z - c.z)) > 0.12) bad.push(name);
   }
   return ok(!bad.length, say({ bad, ...out }));
@@ -224,11 +225,12 @@ bkStory('threatens-without-touching', 'Between attacks he does not wait: he circ
   return ok(!hits(log).length && seen.size >= 2 && gone > 1.2 && facing / n > 0.7, say({ seen: seen.size, gone, facing: facing / n }));
 });
 
-bkStory('moves-as-one-ribbon', 'No part of him is ever still, nothing of him jumps, and his tail does what his chest did a moment ago: when he turns, the turn is at his chest first, then half way down him, then at the tip.', () => {
-  const e = startBrood(null, { at: [0, 0.35] }), B = e.brain, M = B.model; e.cool = 0.4; let still = 0, frames = 0, jerk = 0, was = null; const last = V();
-  for (let i = 0; i < 60 * 25; i++) { step(1); const q = M.nodes[23].p; if (B.pose.hide > 0.3) { was = null; last.set(0, 0, 0); continue; } if (was) { const v = V().subVectors(q, was).multiplyScalar(60); frames++; still += v.length() < 0.004; if (last.lengthSq()) jerk = max(jerk, v.distanceTo(last)); last.copy(v); } was = q.clone(); }
+bkStory('moves-as-one-ribbon', 'No part of him is ever still, nothing of him jumps (in free air; where the ground bends his tail it may flick, though not far), and his tail does what his chest did a moment ago: when he turns, the turn is at his chest first, then half way down him, then at the tip.', () => {
+  const e = startBrood(null, { at: [0, 0.35] }), B = e.brain, M = B.model; e.cool = 0.4; let still = 0, frames = 0, jerk = 0, bent = 0, held = 0, free = 0, was = null; const last = V();      // bent: the same while his tail is bent along the ground, which stops it short
+ 
+  for (let i = 0; i < 60 * 25; i++) { step(1); held = M.fold.some((F, k) => k > 10 && k < 24 && abs(F.ox) + abs(F.oy) + abs(F.oz) > 1e-3) ? 2 : held - 1; const q = M.nodes[23].p; if (B.pose.hide > 0.3) { was = null; last.set(0, 0, 0); continue; } if (was) { const v = V().subVectors(q, was).multiplyScalar(60); frames++; still += v.length() < 0.004; if (last.lengthSq()) { const j = v.distanceTo(last); if (held > 0) bent = max(bent, j); else { free++; jerk = max(jerk, j); } } last.copy(v); } was = q.clone(); }
   // a bare turn of his chest, and when each part of him is half way through it
   const own = M.pose, o = { ...B.pose, swim: 0, yaw: 0, y: 0.6 }, half = [10, 17, 23].map(() => null); M.pose = o; M.trail.forEach((q) => { q.x = q.v = 0; }); for (let i = 0; i < 90; i++) M.update(1 / 60); const from = [10, 17, 23].map((k) => atan2(M.nodes[k].t.x, M.nodes[k].t.z)); const all = [];
   for (let i = 0; i < 90; i++) { o.yaw = min(1, i / 8); M.update(1 / 60); all.push([10, 17, 23].map((k, j) => wrap(atan2(M.nodes[k].t.x, M.nodes[k].t.z) - from[j]))); } half.forEach((_, j) => { half[j] = all.findIndex((q) => abs(q[j]) > 0.5) / 60; }); M.pose = own;
-  return ok(still / frames < 0.03 && jerk < 6 && half[0] < half[1] && half[1] < half[2] && half[2] - half[0] > 0.1, say({ still: still / frames, jerk, half }));
+  return ok(still / frames < 0.03 && free > 300 && jerk < 4.5 && bent < 10 && half[0] < half[1] && half[1] < half[2] && half[2] - half[0] > 0.1, say({ still: still / frames, jerk, bent, free, half }));
 });
