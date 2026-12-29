@@ -1223,44 +1223,35 @@ story('treasures/boss-levels', {
     return ok(run.mods.bossLevels === 2 && duck === 2 && whale === 3 && lemon === 1, { duck, whale, lemon });
   },
 });
-story('treasures/boss-levels-copy', {
-  about: 'boss-levels (Fish Food) with nothing left to level: one stackable Treasure you own gains one copy a Boss, however many Fish Foods, never Fish Food itself nor past the copy limit (5; 8 with Smuggler\'s Cut), with its rerolls and its change to max Health at once but none of a pick\'s bonuses (Smuggler\'s Cut, Twin Cherries, Get Well Card, challenges). The line naming it follows the "is beaten!" stamp, and the copy goes on to the next act.',
+story('treasures/free-levels-never-copy', {
+  about: 'Bell\'s Favour (boss-levels) and Trade only level up: with nothing left to level, a Boss kill and a Trade give no copy of a Treasure without levels, stackable or not, and Fish Food (needs-levels) is not offered. A real Boss kill says which went up after the "is beaten!" stamp, and the level goes on to the next act.',
   setup() { setupFight({ lash: false, bubbles: false }); },
   play() {
-    const T = (id) => TREASURES.find((t) => t.id === id), out = {};
-    const feed = (upgrades, ...ids) => {   // the Boss falls with these owned: which gained a copy
-      setupFight({ lash: false, bubbles: false });
-      const { run } = G(), counts = () => Object.fromEntries([...run.owned].map((id) => [id, run.owned.count(id)]));
-      run.upgrades.push(...upgrades); give(...ids); run.stats.luck = 200; run.health = run.S.health - 3;
-      const was = counts(), before = { max: run.S.health, health: run.health, rerolls: run.rerolls }, grown = JSON.stringify(run.grown), tallies = () => [run.challenges.treasures, run.treasuresObtained, run.chestsOpened].join(), had = tallies();
-      run.feedTreasures(run.mods.bossLevels);
-      const now = counts(), up = Object.keys(now).filter((id) => now[id] !== was[id]);
-      return { up: up.join(), by: up.reduce((n, id) => n + now[id] - was[id], 0), noBonus: JSON.stringify(run.grown) === grown && tallies() === had, max: run.S.health - before.max, healed: run.health - before.health, rerolls: run.rerolls - before.rerolls };
-    };
-    const two = ['fishFood', 'fishFood'], bonus = ['twinCherries', 'getWellCard'];
-    out.plain = feed([], ...two, 'feather', 'sock');
-    out.smuggler = feed(['smugglersCut'], 'fishFood', ...bonus, ...Array(5).fill('coin'));   // Fish Food too is under the cap of 8
-    out.full = feed([], ...bonus, 'fishFood', ...Array(T('coin').stack).fill('coin'));
-    out.rerolls = feed([], 'fishFood', 'cassetteTape');
-    out.fangs = feed([], 'fishFood', 'fangs');   // (-5 max Health: 3 under it, so Health comes down 2 with it)
-    // a real Boss kill: the stamp first, then the line, and the copy carried into the next act
+    const T = (id) => TREASURES.find((t) => t.id === id), out = {}, { run, hud } = G(), top = (id) => Array(T(id).levels.length).fill(id);
+    const counts = () => [...run.owned].map((id) => id + run.owned.count(id)).join();
+    out.bare = run.takeable(T('fishFood'));
+    give('fishFood', 'coin', 'feather', 'lemon', ...top('whale'));
+    const was = counts(); run.feedTreasures(run.mods.bossLevels); run.trade(2);
+    out.same = counts() === was; out.none = run.tradeable().length; out.full = run.takeable(T('fishFood'));
+    give('rubberDuck'); out.offered = run.takeable(T('fishFood'));
+    run.trade(2); out.traded = run.owned.count('rubberDuck');
+    // a real Boss kill: the stamp first, then the line, and the level carried into the next act
     setupFight({ lash: false, bubbles: false });
-    const { run, hud } = G(), said = [], waits = [], carry = run.carry;
-    give(...two, 'coin');
+    const said = [], waits = [], carry = run.carry;
+    give('fishFood', 'coin', 'rubberDuck');
     stub(run, 'dev', true); stub(hud, 'toast', (text) => said.push(text)); stub(run, 'later', (fn, ms) => waits.push([ms, fn]));
     stub(run, 'boss', { center: () => near(0.4, 0.4), dispose() {}, hp: 0, maxHp: 1 });
     run.onBossDead({ impact: false });
     const first = said.join('|');
     for (const [ms, fn] of waits) if (ms === 1200) fn();
-    const last = said.at(-1), copies = run.owned.count('coin');
+    const last = said.at(-1), duck = run.owned.count('rubberDuck'), coins = run.owned.count('coin');
     try {
       run.carry = JSON.parse(JSON.stringify(run.carryOver())); run.start();
-      out.kill = { first, last, copies, carried: run.owned.count('coin'), coins: run.mods.xpMult };
+      out.kill = { first, last, duck, coins, carried: run.owned.count('rubberDuck') };
     } finally { run.carry = carry; }
-    const one = (o, id) => o.up === id && o.by === 1 && o.noBonus, k = out.kill;
-    return ok(one(out.plain, 'sock') && one(out.smuggler, 'coin') && out.smuggler.healed === 0 && out.full.by === 0 && one(out.rerolls, 'cassetteTape') && out.rerolls.rerolls === 2
-      && one(out.fangs, 'fangs') && out.fangs.max === -5 && out.fangs.healed === -2
-      && /is beaten!$/.test(k.first) && k.last === `Fish Food: ${T('coin').name} gains a copy!` && k.copies === 2 && k.carried === 2 && k.coins > 1, out);
+    const k = out.kill;
+    return ok(!out.bare && out.same && out.none === 0 && !out.full && out.offered && out.traded === 2
+      && /is beaten!$/.test(k.first) && k.last === `Fish Food: ${T('rubberDuck').name} levels up!` && k.duck === 2 && k.coins === 1 && k.carried === 2, out);
   },
 });
 story('treasures/needs-next-act', {
@@ -1271,19 +1262,20 @@ story('treasures/needs-next-act', {
     const world = (n) => Object.defineProperty(run, 'wild', { value: n, configurable: true });   // (which of the new world's acts this is; 0 in the apartment)
     try {
       for (const [name, act, wild] of [['act 3', 3, 0], ['act 4', 4, 0], ['new world 3', 3, 3], ['new world 4', 4, 4]]) {
-        stub(run.stage, 'id', act); world(wild); run.owned.clear();
+        stub(run.stage, 'id', act); world(wild); run.owned.clear(); give('rubberDuck');   // (with a level to go: needs-levels)
+       
         const ids = new Set(), deal = (list) => list.forEach((t) => ids.add(t.id));
         stub(run, 'offer', (_t, _s, list) => deal(list));
         for (let i = 0; i < 400; i++) run.pickTreasure('', '', i % 2 ? 'elite' : 'room');
         const chest = IDS.filter((id) => ids.has(id)); ids.clear();
         run.dealTreasures('', '', 'room', undefined, false, 0, [...IDS, 'lemon']);
         const owed = IDS.filter((id) => ids.has(id)); ids.clear();
-        give('fishFood'); const trade = run.tradeable().filter((t) => IDS.includes(t.id)).map((t) => t.id);
+        give('fishFood'); const trade = run.tradeable().filter((t) => IDS.includes(t.id)).map((t) => t.id);   // (it has no levels: Trade never adds one)
         for (let i = 0; i < 20; i++) run.pickLegendary('', '');
         out[name] = { chest, owed, trade, boss: ids.size > 0 };
       }
     } finally { delete run.wild; }
-    const all = (o) => o.chest.length === 2 && o.owed.length === 2 && o.trade.join() === 'fishFood' && o.boss, none = (o) => !o.chest.length && !o.owed.length && !o.trade.length && o.boss;
+    const all = (o) => o.chest.length === 2 && o.owed.length === 2 && !o.trade.length && o.boss, none = (o) => !o.chest.length && !o.owed.length && !o.trade.length && o.boss;
     return ok(IDS.join() === 'fishFood,storeCoupon' && all(out['act 3']) && none(out['act 4']) && all(out['new world 3']) && none(out['new world 4']), out);
   },
 });
