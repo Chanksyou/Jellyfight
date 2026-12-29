@@ -115,6 +115,9 @@ varying vec4 vSkin;
 varying vec2 vDeep;
 uniform vec3 uBarkA, uBarkB, uMossA, uMossB, uCrust;
 uniform float uSap, uGrain;     // (uGrain: how short the plates of its bark are, along it)
+#define HAS_ULAND
+uniform highp sampler2D uLand;
+uniform sampler2D uPaint;
 ${SHARED}${WOOD}
 //head
 void main() {
@@ -124,10 +127,12 @@ void main() {
   vec3 n = W.n, col = W.col; vec4 tuft = W.tuft; float high = W.high, moss = W.moss;
   // the light on it, as on the ground (jungle-shader.js LAND)
   vec4 w = texture2D(uWeave, onMap(vAt.xz)), ground = texture2D(uGlowMap, onMap(vAt.xz));
-  vec3 moon = uMoon * canopy(vAt.xz), j = uJ + vec3(0.0, 0.07, 0.0) - vAt; float d2 = dot(j, j), rained = wetAt(vAt.xz), damp = max(rained, 0.6 * (1.0 - moss) * smoothstep(0.75, 0.35, open));
-  col *= 1.0 - 0.35 * damp;
+  float foot = smoothstep(0.045, -0.005, vAt.y - texture2D(uLand, onMap(vAt.xz)).r), dark = texture2D(uPaint, onMap(vAt.xz)).g;
+  col = mix(col, uMossA * 0.65, foot * 0.45 * (1.0 - moss));
+  vec3 moon = uMoon * canopy(vAt.xz) * (1.0 - 0.78 * dark), j = uJ + vec3(0.0, 0.07, 0.0) - vAt; float d2 = dot(j, j), rained = wetAt(vAt.xz), damp = max(rained, 0.6 * (1.0 - moss) * smoothstep(0.75, 0.35, open));
+  col *= (1.0 - 0.35 * damp) * (1.0 - 0.48 * foot);
   vec3 half_ = normalize(j * inversesqrt(d2 + 1e-6) + eye / far), light = uJellyColor * uJellyLight / (d2 + uJellySoft.x);
-  vec3 L = mix(uUnder, uSky, n.y * 0.5 + 0.5) * uNight + moon * max(0.0, dot(n, uMoonDir)) + light * 1.25 * mix(uJellySoft.y * 0.6, 1.0, max(0.0, dot(j / sqrt(d2 + 1e-6), n))) + ground.rgb * 2.2 * uEmit;
+  vec3 L = mix(uUnder, uSky, n.y * 0.5 + 0.5) * uNight * (1.0 - 0.25 * dark) + moon * max(0.0, dot(n, uMoonDir)) + light * 1.25 * mix(uJellySoft.y * 0.6, 1.0, max(0.0, dot(j / sqrt(d2 + 1e-6), n))) + ground.rgb * 2.2 * uEmit;
   col *= L * open * (0.7 + 0.7 * high);
   col += (light * 0.16 + moon * 0.1) * open * (0.25 + 0.75 * damp) * (1.0 - 0.8 * moss) * high * pow(max(0.0, dot(n, half_)), 22.0);
   //last

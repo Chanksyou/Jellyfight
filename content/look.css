@@ -1762,6 +1762,7 @@
   --shadow-sun-crisp: 0.8;     /* how much crisper a shadow in full sun is */
   --shadow-arena-key: -0.4 1 0.5;   /* the arena has no light grid: shadows fall away from its key light (act4-arena.js) */
   --shadow-arena-lean: 0.6;    /* and this much */
+  --shadow-wild-lean: 0.45;    /* New World lands: creature shadows lean away from each land's moon/dawn light */
   --shadow-candle-flicker: 0;  /* shadows waver with the candles' flicker (0: off) */
   --jelly-light-reach: 0.4;    /* meters */
   /* the bell's bend (src/bell-flex.js): the crown stays nearly still, the lower bell squeezes in */

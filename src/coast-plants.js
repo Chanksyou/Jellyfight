@@ -274,7 +274,6 @@ export function settled(spots, { land, swell, here, taken }) {
 
 // --- how they live ------------------------------------------------------------------------
 const LIFE = /* glsl */`
-uniform sampler2D uPaint;          // green: shade
 uniform vec4 uDusk, uLives;        // uDusk: what the dark before the dawn does to a colour (rgb), and how much of it; uLives: COAST_PLANTS' lives
 uniform vec3 uWaken;               // how bright they stand before the dawn, and after it, and how much further open
 uniform vec2 uWindWay; uniform float uDawn, uRest;
@@ -303,6 +302,7 @@ export function suitCoast(material, kind, name) {
   cut('p *= leaf > 1.5 && dice(seed + 0.11, leaf) < 0.2 ? 0.0 : 0.72 + 0.5 * bigger;', 'grown = leaf > 1.5 && dice(seed + 0.11, leaf) < 0.2 ? 0.0 : 0.72 + 0.5 * bigger; p *= grown;');
   cut('mix(0.13, 1.0, clamp(high', 'mix(0.42, 1.0, clamp(high');            // (out here no other leaves stand over their feet)
   cut('canopy(at.xz)', 'lowLight(at.xz)');
+  cut('1.0 - 0.78 * inShade', '1.0');   // (lowLight already shades Coast plants by uPaint.g)
   cut('float size = aRoot.w;', 'float size = aRoot.w * mix(1.0, smoothstep(0.16, 0.42, distance(aRoot.xyz + vec3(0.0, uTall * aRoot.w * 0.6, 0.0), cameraPosition)), step(0.06, uTall)) * smoothstep(0.22, 0.5, distance(aRoot.xyz, cameraPosition));');   // (one right against the camera isn't there)
   // the wind here has always come the one way; and under water there is none, but the swell
   cut('gust = wind(aRoot.xz)', 'gust = wind(aRoot.xz) * (1.0 - uLives.z)'); cut('b * (uWind.xy *', 'b * (uWindWay * (1.0 - uLives.z) *');

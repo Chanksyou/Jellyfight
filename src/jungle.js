@@ -43,6 +43,7 @@ import { Company } from './jungle-company.js';
 import { Afar, parted, plotOf } from './jungle-afar.js';
 import { Leaving } from './jungle-leaving.js';
 import { Hollow, Grab, GRAB_SECS, RAD } from './jungle-hollow.js';
+import { shadePicture } from './shore-salt.js';
 import { Tanglecrown } from './tanglecrown.js';
 import { Birth, LAND } from './jungle-birth.js';
 import { layRelics } from './rival-relics.js';
@@ -263,8 +264,15 @@ export function buildJungle(scene, seed) {
   function paint() {
     const n = 1024, c = document.createElement('canvas'), q = c.getContext('2d'), px = (v) => (v + HALF) / (2 * HALF) * n, m = n / (2 * HALF);
     c.width = c.height = n;
-    q.fillStyle = '#000'; q.fillRect(0, 0, n, n);
+    shadePicture(land, uniforms.uMoonDir.value, q, n);
     q.globalCompositeOperation = 'lighter';
+    const md = uniforms.uMoonDir.value, ml = Math.hypot(md.x, md.z) || 1, dx = md.x / ml, dz = md.z / ml, up = Math.max(0.35, md.y / ml);
+    q.lineCap = 'round';
+    const cast = (list, tall, width, color) => {
+      q.strokeStyle = color;
+      for (const s of list) { const len = s.r * tall / up; q.lineWidth = Math.max(2, s.r * width * m); q.beginPath(); q.moveTo(px(s.x), px(s.z)); q.lineTo(px(s.x - dx * len), px(s.z - dz * len)); q.stroke(); }
+    };
+    cast(stones, 1.4, 1.5, '#005000'); cast(hearts, 2.4, 1.7, '#006800');
     const blob = document.createElement('canvas'), b = blob.getContext('2d'); blob.width = blob.height = 32;
     const soft = (color) => { const g = b.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, color); g.addColorStop(1, '#000'); b.fillStyle = g; b.fillRect(0, 0, 32, 32); };
     const dab = (x, z, r) => q.drawImage(blob, px(x) - r * m, px(z) - r * m, r * m * 2, r * m * 2);

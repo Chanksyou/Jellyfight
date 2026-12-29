@@ -43,6 +43,7 @@ import { Underbell } from './mire-underbell.js';
 import { MireAnimals } from './mire-animals.js';
 import { Sigh, Vapour } from './mire-air.js';
 import { Hush } from './mire-hush.js';
+import { shadePicture } from './shore-salt.js';
 import { UnderbellModel } from './underbell-model.js';
 import { Barrowback } from './barrowback.js';
 import { Gloamwing } from './gloamwing.js';
@@ -145,15 +146,20 @@ export function buildMire(scene, seed) {
   function paint() {
     const n = 1024, c = document.createElement('canvas'), q = c.getContext('2d'), px = (v) => (v + HALF) / (2 * HALF) * n, m = n / (2 * HALF);
     c.width = c.height = n;
+    shadePicture(land, moonAt, q, n);
+    q.globalCompositeOperation = 'lighter';
     // the mud, from the height of the ground: a square a pixel, blown up soft
     const mud = document.createElement('canvas'), b0 = mud.getContext('2d'); mud.width = mud.height = N; const D = b0.createImageData(N, N);
     for (let k = 0; k < N * N; k++) { D.data[k * 4 + 2] = 235 * smooth(0.03, 0.004, land.H[k]); D.data[k * 4 + 3] = 255; }
     b0.putImageData(D, 0, 0); q.imageSmoothingEnabled = true; q.drawImage(mud, 0, 0, n, n);
-    q.globalCompositeOperation = 'lighter';
+    const ml = Math.hypot(moonAt.x, moonAt.z) || 1, dx = moonAt.x / ml, dz = moonAt.z / ml, up = Math.max(0.35, moonAt.y / ml);
+    q.lineCap = 'round'; q.strokeStyle = '#005800';
+    for (const s of snags) { const len = Math.min(0.7, s.tall * 0.55) / up; q.lineWidth = Math.max(2, s.thick * 2.2 * m); q.beginPath(); q.moveTo(px(s.x), px(s.z)); q.lineTo(px(s.x - dx * len), px(s.z - dz * len)); q.stroke(); }
     const blob = document.createElement('canvas'), b = blob.getContext('2d'); blob.width = blob.height = 32;
     const soft = (color) => { const g = b.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, color); g.addColorStop(1, '#000'); b.fillStyle = g; b.fillRect(0, 0, 32, 32); };
     const dab = (x, z, r) => q.drawImage(blob, px(x) - r * m, px(z) - r * m, r * m * 2, r * m * 2);
     soft('#007000');
+    for (const s of snags) dab(s.x, s.z, s.r * 1.4);
     for (const [name, kind] of Object.entries(MIRE_PLANTS)) if (kind.shade) { const s = spots[name]; for (let i = 0; i < s.length; i += 8) dab(s[i], s[i + 2], kind.shade * s[i + 3]); }
     relics.shade(q, px, m);
     soft('#0000ff');
