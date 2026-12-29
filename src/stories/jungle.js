@@ -21,6 +21,7 @@ import { STAGE3 } from '../stage3.js';
 import { STAGE4 } from '../stage4.js';
 import { FEET } from '../jungle-animals.js';
 import { SHARED, wake } from '../jungle-shader.js';
+import { landDetail, loadScans } from '../jungle-textures.js';
 import { PLANTS, RICH, RICH_PLANTS } from '../jungle-plants.js';
 import { COMPANY } from '../jungle-company.js';
 import { along } from '../jungle-trails.js';
@@ -767,6 +768,22 @@ story('jungle/play-leaves-a-kept-run-alone', {
       back(); picker.close();
       mainMenu.restore(); mainMenu.cancelLaunch(); mainMenu.home = false; over.classList.remove('menu-home'); over.hidden = true;
     }
+  },
+});
+
+story('jungle/scans-take-the-drawn-ground\'s-place', {
+  about: '?scans=1 puts photo scans of soil, rock and bark where the drawn ones were: the same size of texture, as light on the whole, their slopes about as steep, and the moss still the drawn one. Off unless asked.',
+  jungle: true,
+  setup() { fresh(); },
+  async play() {
+    const asked = [readExperiments('').scans, readExperiments('?jungle=1&scans=1').scans, readExperiments('?scans=2').scans];
+    const drawn = landDetail().image; await loadScans(); let scan; try { scan = landDetail().image; } finally { loadScans.forget(); }
+    const one = drawn.width * drawn.height * 4, seen = [0, 1, 2, 3].map((q) => {
+      let same = true, light = 0, a = 0, b = 0; for (let k = q * one; k < (q + 1) * one; k += 4) { if (drawn.data[k] !== scan.data[k]) same = false; light += scan.data[k + 2]; a += (drawn.data[k + 1] - 128) ** 2; b += (scan.data[k + 1] - 128) ** 2; }
+      return { same, light: Math.round(light * 4 / one), steep: +Math.sqrt(b / a).toFixed(2) };
+    });
+    const fits = scan.width === drawn.width && scan.data.length === drawn.data.length, good = seen[0].same && seen.slice(1).every((s) => !s.same && Math.abs(s.light - 127) < 8 && s.steep > 0.5 && s.steep < 2);
+    return ok(asked[0] === null && asked[1] === 1 && asked[2] === null && fits && good, { asked, fits, seen });
   },
 });
 

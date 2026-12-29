@@ -195,6 +195,7 @@ try {
   await loadLook();
   await loading.step(0.1, coast ? 'Coming down to the sea…' : shore ? 'Walking out over the salt…' : mire ? 'Following the river down…' : 'Growing the jungle…', 0.3, 3);
   if (coast) await (await import('./coast.js')).loadCoast(); else if (shore) await (await import('./shore.js')).loadShore();
+  else if (!mire && EXPERIMENTS.scans) await (await import('./jungle-textures.js')).loadScans();
   const build=coast ? (await import('./coast.js')).buildCoast : shore ? (await import('./shore.js')).buildShore : mire ? (await import('./mire.js')).buildMire : (await import('./jungle.js')).buildJungle, grown=seed === 1 ? 2 + Math.floor(Math.random() * 1e6) : seed, jungle=build(scene, grown);
   useStage(jungle.stage);
   scene.environment = roomEnvironment(renderer, 1);
