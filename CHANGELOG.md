@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1336 gives the new world a last pulse, a skippable farewell, echoes of earlier jellies and a quick way back into the jungle. Run details keeps the full results and score submission.
+
 v1335 changes the Loomwalker's Tune: it taps three of its five threads and leaves two silent, and the ground of those two simply stays dark, with no white glow. The ground of each thread it taps lights up as a spider's web, light running out from the tap along the thread and off to both sides, with dew where the strands cross. When the threads swing they show as bundles of fine strings in place of a pink haze. Its Damage, timing and height are as they were, but with two safe sections in place of one it is a little easier.
 
 v1334 gives the salt shore's crust and the coast's sand, black rock and sandstone photo-scanned surfaces (CC0, ambientCG) over what their shaders draw, and the bog the jungle's scanned soil, rock and bark. Colours stay the world's own; `?scans=0` shows the ground without them. If a scan takes over 5 seconds to come, loading goes on without it.
