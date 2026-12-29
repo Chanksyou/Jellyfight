@@ -574,7 +574,7 @@ function buildRoot({ root, land, uniforms, stain, seed, rooted }) {
     const p = line[Math.floor((i + 0.2 + 0.6 * random()) / 14 * line.length)], hand = i % 2 ? 1 : -1, far = R(0.14, 0.32), r = R(0.009, 0.014), a0 = Math.atan2(p.dz, p.dx) + hand * R(0.35, 0.8), bend = hand * R(-0.2, 0.9), T = strands[+(wave(p.s) < 0.5)]; let x = p.x - p.dz * T.off(p.s), z = p.z + p.dx * T.off(p.s);
     put(Array.from({ length: 9 }, (_, k) => { const u = k / 8, w = r * (1 - 0.86 * u); if (k) { const a = a0 + bend * u + 0.5 * Math.sin(i + k * 1.3); x += Math.cos(a) * far / 8; z += Math.sin(a) * far / 8; } return { x, z, y: at(x, z) + w * (0.35 - 1.5 * u * u), r: w, s: p.s }; }), 9, 5, 0);
   }
-  const elder = new ElderRoot(uniforms, long, brightIn('shore', 0.6));      // (the Elderbell's light in it, as in the other lands: elder-root.js)
+  const elder = new ElderRoot(uniforms, long, brightIn('shore', 0.6)); elder.line = line.map((p) => [p.x, p.z]);      // (the Elderbell's light in it, as in the other lands: elder-root.js)
   const g = S.geometry(), m = new THREE.Mesh(g, new THREE.ShaderMaterial({
     name: 'the deep root', uniforms: Object.assign(uniforms, { uElderLight: { value: lit('elder-root', '#8fe6d6') }, uRootA: { value: lit('shore-root-a', '#2a211c') }, uRootB: { value: lit('shore-root-b', '#8b8177') } }),
     vertexShader: `${HEAD}${SHARED}attribute vec4 aSkin, aLimb; varying vec3 vAt, vN; varying vec4 vSkin, vLimb; void main() { vAt = position; vN = normal; vSkin = aSkin; vLimb = aLimb; vec4 mvPosition = viewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;${TAIL}}`,

@@ -26,6 +26,7 @@ import { Ripples } from './jungle-water.js';
 import { rimLine } from './jungle-rim.js';
 import { Meadow } from './jungle-plants.js';
 import { layRelics } from './rival-relics.js';
+import { LIGHT_WAY, TreasureSeed } from './treasure-seed.js';
 import { Crawl } from './bug-crawl.js';
 import { corruption, hills } from './vfx.js';
 import { leans } from './mire-land.js';
@@ -224,6 +225,7 @@ class Shore {
     this.awake = uniforms.uAwake.value; this.waking = [false, false, false];
     this.spray = new Spray(root, this.uniforms);
     this.rise = new Rise(this);                  // how the Stillclaw stands up at the night's end, and its fight
+    this.sower = new TreasureSeed(this.root, this.uniforms, { ways: [this.parts.find((p) => p.elder).elder.line], dims: [this.uniforms.uPulse.value, this.uniforms.uElderLight.value], land: this.land, crawl: this.crawl, level: (x, z) => this.level(x, z), ripples: this.ripples, most: LIGHT_WAY });
     this.stage = this.makeStage(); this.stage.leaving = new ShoreLeaving(this); this.opening = new WalkIn(this);
     this.plan = [['Shore', [[-PLAY, -PLAY], [PLAY, -PLAY], [PLAY, PLAY], [-PLAY, PLAY]]]];
     this.last = new THREE.Vector3(...this.stage.start); this.stepped = 0; this.slow = 0; this.touch = 0; this.size = new THREE.Vector2();
@@ -267,6 +269,7 @@ class Shore {
       start: [start.x, at(start.x, start.z) + 0.002, start.z], face: Math.atan2(-start.x, -start.z),   // at the bog's edge, the whole shore before it
       boss: this.rise.block(),
       nests: { ...STAGE3.nests, spots: (wide, tall) => hung ||= trees.nestSpots(wide, tall) },   // act 3's Wasp nests, on the dead trees
+      sower: this.sower,                   // the light the Elderbell sends ahead of a scheduled Treasure (run.js scheduleTreasures)
       vents: [], climbs: [], walls: [], spots: this.relics.apart(spots), elites: this.elites(),
       exits: Array.from({ length: 26 }, () => { for (;;) { const x = (random() * 2 - 1) * (PLAY - 0.3), z = (random() * 2 - 1) * (PLAY - 0.3); if (shore(x, z) > 0.04 && slope(x, z) < 0.4 && Math.hypot(x, z) > 1 && !this.taken(x, z, 0.05)) return [x, z, shore(x, z) < 0.3 ? 'floor damp' : 'floor shade']; } }),
     };
@@ -341,7 +344,7 @@ class Shore {
       for (let i = 0; i < 3; i++) if (this.waking[i]) this.awake.setComponent(i, Math.min(1, this.awake.getComponent(i) + dt / COMING));
       const woke = (this.awake.x + this.awake.y + this.awake.z) / 3; U.uDawn.value += (woke * woke - U.uDawn.value) * Math.min(1, dt * 0.5);
       this.stirWater(dt, P, step / dt, bugs);
-      W.update(dt);
+      this.sower.update(dt, glow, W); W.update(dt);
     }
     this.yaw = Math.atan2(camera.matrixWorld.elements[8], camera.matrixWorld.elements[10]);
     this.meadow.update(camera, dt, low ? 0.45 : 1, ROOM);

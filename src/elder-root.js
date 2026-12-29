@@ -63,7 +63,7 @@ export class ElderRoot {
       const p = pts[Math.floor((q + random()) / many * (pts.length - 1))], o = bend(p.s), hand = q % 2 ? 1 : -1, far = thick * (5 + 9 * random()), a0 = Math.atan2(p.dz, p.dx) + hand * (0.5 + 0.6 * random()), turn = (random() - 0.5) * 1.6; let x = p.x - p.dz * o, z = p.z + p.dx * o;
       P.push(tube(Array.from({ length: 6 }, (_, i) => { if (i) { const a = a0 + turn * i / 5; x += Math.cos(a) * far / 5; z += Math.sin(a) * far / 5; } const r = thick * 0.36 * (1 - i / 5.5) * (1 - 0.4 * p.s / long); return { x, z, s: p.s + i * 0.02, r, y: Math.max(floor, at(x, z)) + r * (0.3 - 0.25 * i) }; }), 0, q * 1.7, 4));
     }
-    const R = new ElderRoot(uniforms, long, bright, from);
+    const R = new ElderRoot(uniforms, long, bright, from); R.line = strand(pts, thin, bend, 0).map((p) => [p.x, p.z]);   // (from the edge in: the way a Treasure's light comes, treasure-seed.js)
     const m = R.mesh = new THREE.Mesh(mergeGeometries(P), new THREE.ShaderMaterial({
       name: 'the Elderbell\'s root', uniforms: { ...Object.assign(uniforms, { uElderLight: { value: lit('elder-root', '#8fe6d6') } }), uDetail: { value: closeUp() }, uElderDark: { value: lit('elder-root-dark', '#2b211c') }, uElderSkin: { value: lit('elder-root-skin', '#8f8370') }, uCrust: { value: lit('jungle-rim-lichen', '#7c897c') } },
       vertexShader: `#include <common>\n#include <logdepthbuf_pars_vertex>\n${SHARED}attribute vec3 aWay; attribute vec2 aOwn; varying vec3 vAt, vN, vWay; varying vec2 vOwn; uniform float uHer;

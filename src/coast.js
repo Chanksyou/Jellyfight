@@ -35,6 +35,7 @@ import { sandMaterial, sandUniforms } from './coast-sand.js';
 import { SKY, buildSky, lightFrom, skyUniforms } from './coast-horizon.js';
 import { ElderRoot, brightIn } from './elder-root.js';
 import { layRelics } from './rival-relics.js';
+import { LIGHT_WAY, TreasureSeed } from './treasure-seed.js';
 import { Sea, seaUniforms } from './coast-sea.js';
 import { COAST_PLANTS, likesRim, placed, settled, suitCoast } from './coast-plants.js';
 import { buildRocks } from './coast-rocks.js';
@@ -231,6 +232,7 @@ class Coast {
     this.t = this.ran = 0;                       // s into the night
     this.freed = [0, 0, 0]; this.freeing = [false, false, false];       // how far each high ground's Elite has let go, 0..1
     this.parts.push(this.tide = new Tide(this));                        // (the last of them: how the night ends)
+    this.sower = new TreasureSeed(this.root, this.uniforms, { ways: [this.parts.find((p) => p instanceof ElderRoot).line], dims: [this.uniforms.uPulse.value, this.uniforms.uElderLight.value], land: this.land, crawl: this.crawl, level: (x, z) => this.level(x, z), ripples: this.ripples, most: LIGHT_WAY });
     this.stage = this.makeStage(); this.opening = new WalkIn(this);
     this.plan = [['Coast', [[-PLAY, -PLAY], [PLAY, -PLAY], [PLAY, PLAY], [-PLAY, PLAY]]]];
     this.last = new THREE.Vector3(...this.stage.start); this.stepped = 0; this.slow = 0; this.touch = 0;
@@ -280,6 +282,7 @@ class Coast {
       ground: at, hills: at,
       start: [start.x, at(start.x, start.z) + 0.002, start.z], face: Math.atan2(-start.x, -start.z),   // on a rise of sand under the old cliff, the whole strand before it and the dawn over that
       boss: this.tide.block(), hush: () => this.tide.hush,
+      sower: this.sower,                   // the light the Elderbell sends ahead of a scheduled Treasure (run.js scheduleTreasures)
       vents: [], climbs: [], walls: [], spots: this.relics.apart(spots), elites: this.elites(),
       exits: Array.from({ length: 26 }, () => { for (;;) { const x = (random() * 2 - 1) * (PLAY - 0.3), z = (random() * 2 - 1) * (PLAY - 0.3); if (at(x, z) > 0.05 && slope(x, z) < 0.4 && Math.hypot(x, z) > 1 && !this.taken(x, z, 0.05)) return [x, z, shore(x, z) < 0.3 ? 'floor damp' : 'floor shade']; } }),
     };
@@ -350,7 +353,7 @@ class Coast {
       }
       let light = 0; for (let i = 0; i < 3; i++) { if (this.freeing[i]) this.freed[i] = Math.min(1, this.freed[i] + dt / COMING); light += smooth(0, 1, this.freed[i]) / 3; } U.uDawn.value = light;
       this.stirWater(dt, P, step / dt, bugs);
-      W.update(dt);
+      this.sower.update(dt, glow, W); W.update(dt);
     }
     this.yaw = Math.atan2(camera.matrixWorld.elements[8], camera.matrixWorld.elements[10]);
     this.meadow.update(camera, dt, low ? 0.45 : 1, ROOM);

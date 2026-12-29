@@ -395,3 +395,22 @@ clip('seed-to-treasure', {
   },
   check() { const c = G().run.roomTreasures.find((t) => t.active || t.opening !== null); return ok(!!c, { treasure: !!c }); },
 });
+
+// ... and in the lands after: it comes in over the edge along the Elderbell's root, and on into the land (10 s each)
+for (const [world, along, on] of [['mire', 2.4, 2.4], ['shore', 2.2, 2.4], ['coast', 2.2, 2.4]]) clip(`seed-to-treasure-${world}`, {
+  query: `?${world}=7`, prerollMax: 17, loop: false, music: false, secs: 10,
+  about: `The ${world}: a ball of gold light comes in along the Elderbell's root, beats its way past the jelly, and a Treasure opens where it stops (10 s).`,
+  camera: () => behind(0.62, 0.95),
+  setup() {
+    fresh({ elites: false, treasures: true }); const { run, APT } = G(), J = APT.jungle, way = J.sower.roads[0], i = way.S.findIndex((s) => s > along), [x, z] = way.line[i], [a, b] = way.line[Math.max(0, i - 20)], l = Math.hypot(x - a, z - b), X = x + (z - b) / l * 0.3, Z = z - (x - a) / l * 0.3;
+    tp(X, J.land.at(X, Z) + 0.01, Z, 0); run.t = 50; run.treasureTimesLeft = [65]; G().tpc.yaw = Math.atan2(X - a, Z - b); this.sent = J.sower.sent; this.seen = false;
+    const to = [X + (x - a) / l * on, Z + (z - b) / l * on], off = (s) => Math.hypot(s.at[0] - to[0], s.at[2] - to[1]); run.sown = { spot: run.spots.reduce((p, q) => (off(q) < off(p) ? q : p)), at: 0 };
+  },
+  ready() { const S = G().APT.jungle.sower; return S.sent > this.sent && Math.hypot(S.head(this.head ||= V(0, 0, 0)).x - G().player.position.x, this.head.z - G().player.position.z) < 1; },
+  pilot(dt) {
+    const { run, player, APT } = G(), S = APT.jungle.sower, P = player.position, pod = run.roomTreasures.find((c) => c.active)?.pos, to = pod || (S.on ? S.head(this.head ||= V(0, 0, 0)) : null);
+    this.seen ||= !!pod; if (!to) return steer(0, 0, undefined, 0, dt);
+    const x = to.x - P.x, z = to.z - P.z, go = pod || (S.t * S.speed > along + 0.6) ? 1 : 0; steer(x * go, z * go, Math.atan2(-x, -z), 1.5, dt);
+  },
+  check() { return ok(this.seen, { treasure: this.seen }); },   // (the jelly may have it by now)
+});
