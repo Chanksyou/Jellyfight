@@ -12,7 +12,7 @@
 // The sea stands at height 0; `W` is how high still water stands over each square (the rock pools have heights of their own), below -1 where there is none.
 // How a wave comes in over all this is worked out once, too (coast-swell.js).
 // It has jungle-land.js's shape ({ at, slope, tops, roads, river, shore, water... }), so the jungle's plants, animals and Elites work on it.
-import { CELL, HALF, N, PLAY, noise, rng, smooth } from './jungle-land.js';
+import { CELL, HALF, N, PLAY, noise, rng, routeGrid, smooth } from './jungle-land.js';
 import { openUp, surface } from './mire-land.js';
 
 const TAU = Math.PI * 2, ROAD = 0.33;         // the steepest a road climbs
@@ -30,7 +30,18 @@ export function makeCoast(seed) {
   // two ways across it: `m` in toward the old cliff, `b` along that from the Black Stair toward the way in
   const m = turned ? [hx, 0] : [0, hz], b = turned ? [0, hz] : [hx, 0], put = (u, v) => [m[0] * u + b[0] * v, m[1] * u + b[1] * v];
   const home = { sx: hx, sz: hz }, swap = random() < 0.5, make = ['columns', swap ? 'dune' : 'comb', swap ? 'comb' : 'dune'];
-  const tops = [[1, -1], [-1, 1], [-1, -1]].map(([u, v], i) => { const [sx, sz] = put(u, v); return { sx, sz, x: sx * 2.8, z: sz * 2.8, make: make[i], y: { columns: 0.6, dune: 0.52, comb: 0.54 }[make[i]] + 0.1 * random(), wide: { columns: 1.62, dune: 1.78, comb: 1.66 }[make[i]] + 0.16 * random() }; });
+  // varied ground heights: Black Stair and Comb stay mid or high for the waterfall, walk-under arch, Holdfast and Broodkeeper; Dune spans low, mid and high (at least two tiers, at most one high)
+  const routeRng = rng(seed * 73 + 9);
+  const tiers = make.map((k) => { const r = routeRng(); return k === 'dune' ? (r < 0.6 ? 'low' : r < 0.85 ? 'mid' : 'high') : r < 0.35 ? 'high' : 'mid'; });
+  let highs = tiers.map((t, i) => (t === 'high' ? i : -1)).filter((i) => i >= 0);
+  while (highs.length > 1) { const drop = highs.splice(Math.floor(routeRng() * highs.length), 1)[0]; tiers[drop] = 'mid'; }
+  if (new Set(tiers).size < 2) tiers[make.indexOf('dune')] = 'low';
+  const heightOf = (k, tier, u) => k === 'dune'
+    ? (tier === 'low' ? 0.34 + 0.06 * u : tier === 'mid' ? 0.46 + 0.08 * u : 0.58 + 0.08 * u)
+    : k === 'columns'
+      ? (tier === 'high' ? 0.59 + 0.07 * u : 0.52 + 0.05 * u)
+      : tier === 'high' ? 0.60 + 0.08 * u : 0.50 + 0.06 * u;
+  const tops = [[1, -1], [-1, 1], [-1, -1]].map(([u, v], i) => { const [sx, sz] = put(u, v), tier = tiers[i]; return { sx, sz, x: sx * 2.8, z: sz * 2.8, make: make[i], tier, y: heightOf(make[i], tier, random()), wide: { columns: 1.62, dune: 1.78, comb: 1.66 }[make[i]] + 0.16 * random() }; });
   const shelf = { ...home, x: hx * 2.8, z: hz * 2.8, y: 0.3, wide: 1.52, make: 'rise' };
   const turn = 0.3 + 0.4 * random(), [sx, sz] = put(-Math.cos(turn), -Math.sin(turn)), sun = { x: sx, z: sz };            // (which way the sun will come up, and the swell comes from: over the beach, a little toward the far corner)
   let made, tries = 0;
@@ -45,13 +56,7 @@ function shape(random, { tops, shelf, m, b, put, sun }) {
   const rock = new Float32Array(N * N * 4);                // what a square is made of besides sand: black rock, sandstone, salt (only in the old cliff's face), and how loose its sand lies (dunes)
   const each = (f) => { for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i; H[k] = f(H[k], mid(i), mid(j), k); } };
   const uOf = (x, z) => x * m[0] + z * m[1], vOf = (x, z) => x * b[0] + z * b[1], way = (l) => Math.hypot(...l) || 1;
-
-  // the roads: each wanders out from the wet sand and in over its corner's inner edge
-  const roads = corners.map((t) => {
-    const bend = (0.16 + 0.24 * random()) * (random() < 0.5 ? -1 : 1), curl = (random() - 0.5) * 0.3, from = 0.44, to = 2.3;
-    return Array.from({ length: 90 }, (_, k) => { const u = k / 89, l = from + (to - from) * u, off = bend * Math.sin(Math.PI * u) + curl * Math.sin(TAU * u); return [t.sx * l - t.sz * off * 0.6, t.sz * l + t.sx * off * 0.6]; });
-  });
-  const toRoad = (x, z) => { let d = 81; for (const r of roads) for (let i = 0; i < r.length; i += 2) d = Math.min(d, (r[i][0] - x) ** 2 + (r[i][1] - z) ** 2); return Math.sqrt(d); };
+  const routePref = corners.map(() => ({ bias: (random() - 0.5) * 1.4, sign: random() < 0.5 ? -1 : 1, phase: random() * 20 }));
 
   // --- the places, in the middles of the sides (kelp and the reef always across from each other: the reef is the Black Stair's rock)
   const at_ = (u, v) => { const [x, z] = put(u, v); return { x, z, a: Math.atan2(-z, -x) }; }, off = () => 0.24 * (random() - 0.5);
@@ -73,7 +78,7 @@ function shape(random, { tops, shelf, m, b, put, sun }) {
   const wind = { x: -sun.x, z: -sun.z }, dunes = [], heap = (x, z, tall, wide) => dunes.push({ x, z, tall, wide, back: tall / (0.24 + 0.05 * random()), bow: 0.4 / wide, turn: Math.atan2(wind.z, wind.x) + (random() - 0.5) * 0.5 });
   for (let t = 0, many = 3 + Math.floor(2.4 * random()); t < 500 && dunes.length < many; t++) {
     const x = (random() * 2 - 1) * 2.9, z = (random() * 2 - 1) * 2.9, tall = 0.2 + 0.16 * random(), wide = tall * (2.7 + 0.8 * random());
-    if (inland(x, z) < 0.9 || Math.hypot(x, z) < 1.5 || toRoad(x, z) < wide * 0.55 + 0.12 || corners.some((c) => Math.hypot(c.x - x, c.z - z) < 1.75 + wide * 0.4) || places.some((p) => Math.hypot(p.x - x, p.z - z) < p.r + wide * 0.5) || dunes.some((d) => Math.hypot(d.x - x, d.z - z) < (d.wide + wide) * 0.9)) continue;
+    if (inland(x, z) < 0.9 || Math.hypot(x, z) < 1.5 || corners.some((c) => Math.hypot(c.x - x, c.z - z) < 1.75 + wide * 0.4) || places.some((p) => Math.hypot(p.x - x, p.z - z) < p.r + wide * 0.5) || dunes.some((d) => Math.hypot(d.x - x, d.z - z) < (d.wide + wide) * 0.9)) continue;
     heap(x, z, tall, wide);
   }
   for (const d of dunes) { const c = Math.cos(d.turn), s = Math.sin(d.turn); each((h, x, z, k) => {
@@ -103,12 +108,12 @@ function shape(random, { tops, shelf, m, b, put, sun }) {
   // --- the creeks: from each water in to the wet sand, winding. A creek is shallow enough to wade, and the tide runs in it
   const bend = (from, to, sway) => { const l = Math.hypot(to[0] - from[0], to[1] - from[1]), nx = -(to[1] - from[1]) / l, nz = (to[0] - from[0]) / l, p1 = random() * TAU; return Array.from({ length: 60 }, (_, i) => { const u = i / 59, o = sway * Math.sin(Math.PI * u) * Math.sin(p1 + u * 5.2); return [mix(from[0], to[0], u) + nx * o, mix(from[1], to[1], u) + nz * o]; }); };
   const inward = (p, r) => [p.x + Math.cos(p.a) * r, p.z + Math.sin(p.a) * r], middle = (p) => [-Math.cos(p.a) * 0.6, -Math.sin(p.a) * 0.6];
-  const guts = [[flats, 0.1], [kelp, 0.4], [quills, 0.4]].map(([p, r]) => ({ to: p.kind, half: 0.12 + 0.05 * random(), line: bend(inward(p, r), middle(p), 0.34) }));
+  const guts = [[flats, -0.15], [kelp, 0.4], [quills, 0.4]].map(([p, r]) => ({ to: p.kind, half: 0.12 + 0.05 * random(), line: bend(inward(p, r), middle(p), 0.34) }));
   const gutAt = (x, z) => { let best = 9; for (const g of guts) for (const [a, c] of g.line) best = Math.min(best, Math.hypot(a - x, c - z) - g.half); return best + 0.07 * n1(x / 0.6 + 21, z / 0.6); };
   each((h, x, z) => { const d = gutAt(x, z) + 0.05 * n3(x / 0.25, z / 0.25); if (d > 0.5 || Math.hypot(x, z) < 0.55) return h; const bed = -0.034 * smooth(0, -0.1, d) + 0.08 * Math.max(-0.1, d); return d < 0 ? Math.min(h, bed) : Math.min(h, mix(0.16 * d, Math.max(h, 0.01), smooth(0.04, 0.5, d))); });
 
   // --- the reef: a sill of black rock at the sea's edge, broken into blocks with clefts between them, and pools on it that the tide has left at heights of their own
-  const ledge = []; { const q = pools; for (let t = 0; t < 700 && ledge.length < 22; t++) { const a = random() * TAU, d = Math.sqrt(random()) * q.r * 1.02, r = 0.12 + 0.14 * random(), o = { x: q.x + Math.cos(a) * d, z: q.z + Math.sin(a) * d, r, y: 0.07 + 0.12 * random() * (1 - 0.4 * d / q.r), p1: random() * TAU, pool: null }; if (Math.max(Math.abs(o.x), Math.abs(o.z)) > PLAY - 0.03 || gutAt(o.x, o.z) < r + 0.1 || toRoad(o.x, o.z) < r + 0.3 || ledge.some((e) => Math.hypot(e.x - o.x, e.z - o.z) < (e.r + r) * 0.8)) continue; if (r > 0.17) o.pool = { x: o.x, z: o.z, r: r * 0.6, y: o.y - 0.006, deep: 0.035 + 0.02 * random() }; ledge.push(o); } }
+  const ledge = []; { const q = pools; for (let t = 0; t < 700 && ledge.length < 22; t++) { const a = random() * TAU, d = Math.sqrt(random()) * q.r * 1.02, r = 0.12 + 0.14 * random(), o = { x: q.x + Math.cos(a) * d, z: q.z + Math.sin(a) * d, r, y: 0.07 + 0.12 * random() * (1 - 0.4 * d / q.r), p1: random() * TAU, pool: null }; if (Math.max(Math.abs(o.x), Math.abs(o.z)) > PLAY - 0.03 || gutAt(o.x, o.z) < r + 0.1 || ledge.some((e) => Math.hypot(e.x - o.x, e.z - o.z) < (e.r + r) * 0.8)) continue; if (r > 0.17) o.pool = { x: o.x, z: o.z, r: r * 0.6, y: o.y - 0.006, deep: 0.035 + 0.02 * random() }; ledge.push(o); } }
   each((h, x, z, k) => {
     if (Math.hypot(x - pools.x, z - pools.z) > pools.r + 0.5) return h;
     const base = within(pools, x, z), sill = smooth(1.12, 0.75, base); let y = mix(h, Math.min(h, -0.02 + 0.03 * n2(x / 0.3, z / 0.3)), sill); rock[k * 4] = Math.max(rock[k * 4], smooth(1.2, 0.95, base));
@@ -180,21 +185,52 @@ function shape(random, { tops, shelf, m, b, put, sun }) {
   let down = Float32Array.from(H, (h, k) => (loose(k) ? Math.max(0, h - lies[k]) : 0)); for (let go = 0; go < 7; go++) { const was = down; down = was.slice(); for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { const k = j * N + i; if (!loose(k)) continue; let sum = 4 * was[k]; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (a || b) { const q = k + b * N + a; sum += (loose(q) ? was[q] : was[k]) * (a && b ? 1 : 2); } down[k] = sum / 16; } }      // (rock beside it says nothing of how far sand came down)
   for (let k = 0; k < N * N; k++) if (loose(k)) H[k] -= down[k] * smooth(-0.004, 0.03, H[k]); else if (Math.hypot(mid(k % N) - pools.x, mid((k / N) | 0) - pools.z) < pools.r + 0.5) H[k] = Math.min(H[k], Math.max(lies[k], 0.2 * smooth(0.3, 0.6, rock[k * 4])));   // (the reef keeps its ledges, but no hill stands on it)
 
-  // --- the roads, through all that: off the wet sand and up to their high grounds
+  // --- the roads: routed over dry sand around dunes, creeks, river and side places, then smoothed locally
+  const roads = [];
+  for (let r = 0; r < corners.length; r++) {
+    const t = corners[r], { bias, phase } = routePref[r];
+    const extraOf = (x, z, h) => {
+      const rad = Math.hypot(x, z);
+      let e = 1 + 0.5 * Math.max(0, 0.35 + n3(x / 1.8 + phase, z / 1.8 + r * 7) * 0.8 + bias * ((x * -t.sz + z * t.sx) / 3));
+      if (Math.max(Math.abs(x), Math.abs(z)) > PLAY - 0.32) e += 25;
+      if (rad > 0.55) {
+        const g = gutAt(x, z); if (g < 0.48) e += 45 * (0.48 - g);            // keep clear of tidal creeks so waves run cleanly up them
+      }
+      if (rad > 0.78) {
+        if (h < DRY) e += 12 + 40 * (DRY - h);                                // stay on dry sand above wave run-up
+        const inl = inland(x, z); if (inl < 1.25) e += 16 * (1.25 - inl);     // stay inland from the beach
+      }
+      for (const p of places) { const d = Math.hypot(x - p.x, z - p.z) - p.r; if (d < 0.48) e += 24 * (0.48 - d); }
+      for (let i = 0; i < river.length; i += 3) { const d = Math.hypot(x - river[i].x, z - river[i].z); if (d < 0.38) { e += 18 * (0.38 - d); break; } }
+      for (let j = 0; j < corners.length; j++) if (j !== r) { const d = Math.hypot(x - corners[j].x, z - corners[j].z); if (d < 1.5) e += 10 * (1.5 - d); }
+      for (const prev of roads) for (let i = 10; i < prev.length; i += 3) { const d = Math.hypot(x - prev[i][0], z - prev[i][1]); if (d < 0.6) { e += 4 * (0.6 - d); break; } }
+      return e;
+    };
+    const goal = t.make === 'comb'
+      ? { x: t.sx * 2.45, z: t.sz * 2.45, r: 0.25, fallback: [t.sx * 2.3, t.sz * 2.3] }
+      : { x: t.x, z: t.z, r: 0.72, fallback: [t.sx * 2.3, t.sz * 2.3] };
+    const road = routeGrid(H, [t.sx * 0.44, t.sz * 0.44], goal, extraOf, ROAD);
+    roads.push(road);
+  }
+  const toRoad = (x, z) => { let d = 81; for (const r of roads) for (let i = 0; i < r.length; i += 2) d = Math.min(d, (r[i][0] - x) ** 2 + (r[i][1] - z) ** 2); return Math.sqrt(d); };
+
   const firm = new Uint8Array(N * N);
   roads.forEach((road, r) => {
-    const top = corners[r].y, n = road.length, y = road.map((p, i) => Math.max(mix(-FILM, DRY + 0.012 * n4(p[0] / 0.5, p[1] / 0.5 + 7), smooth(FLAT - 0.1, 1.15, Math.hypot(...p))), Math.min(top, H[cell(...p)])));
+    const top = corners[r].y, n = road.length, y = road.map((p) => Math.max(mix(-FILM, DRY + 0.012 * n4(p[0] / 0.5, p[1] / 0.5 + 7), smooth(FLAT - 0.1, 1.15, Math.hypot(...p))), Math.min(top, H[cell(...p)])));
     y.fill(top, n - (r === 3 ? 13 : 9)); y[0] = -FILM;
     const rise = (i) => ROAD * Math.hypot(road[i][0] - road[i - 1][0], road[i][1] - road[i - 1][1]);
     for (let i = n - 2; i >= 0; i--) y[i] = Math.max(y[i], y[i + 1] - rise(i + 1));
     y[0] = -FILM; for (let i = 1; i < n; i++) y[i] = Math.min(y[i], y[i - 1] + rise(i)); if (y[n - 1] < top - 0.02) { let all = 0, gone = 0; for (let i = 1; i < n; i++) all += rise(i); for (let i = 1; i < n; i++) { gone += rise(i); y[i] = Math.max(y[i], mix(-FILM, top, gone / all)); } }      // (a road too short for its hill is steeper all the way, and still starts on the flat)
     for (let k = 0; k < 5; k++) for (let i = 1; i < n - 5; i++) y[i] = (y[i - 1] + 2 * y[i] + y[i + 1]) / 4;
-    const wide = [0.13, r === 1 || r === 2 ? 0.46 : 0.38];
+    const maxW = r === 1 || r === 2 ? 0.46 : 0.38;
     each((h, x, z, k) => {
-      let near = wide[1] ** 2, to_ = 0, sum = 0;
+      let near = maxW ** 2, to_ = 0, sum = 0;
       for (let i = 0; i < n; i++) { const d2 = (road[i][0] - x) ** 2 + (road[i][1] - z) ** 2; near = Math.min(near, d2); if (d2 < 0.2) { const w = Math.exp(-d2 * 150); to_ += y[i] * w; sum += w; } }
-      if (near >= wide[1] ** 2 || !sum || Math.hypot(x, z) < FLAT - 0.12) return h;
-      const d = Math.sqrt(near), Y = to_ / sum, on = 1 - smooth(wide[0], wide[1], d + (wet[k] ? 0.1 : 0)); if (d < wide[0]) firm[k] = 1;
+      if (near >= maxW ** 2 || !sum) return h;
+      const rad = Math.hypot(x, z); if (rad < FLAT - 0.22) return h;
+      const d = Math.sqrt(near), Y = to_ / sum, nearRim = corners[r].out(x, z) < 0.35, outer = nearRim ? maxW : mix(0.24, maxW, smooth(0.03, 0.14, Math.abs(Y - h)));
+      if (d >= outer || (h < 0 && d > 0.13 && gutAt(x, z) < 0.08)) return h;
+      const on = (1 - smooth(0.13, outer, d + (wet[k] ? 0.1 : 0))) * smooth(FLAT - 0.22, FLAT - 0.04, rad); if (d < 0.13 && rad > FLAT - 0.12) firm[k] = 1;
       for (let c = 0; c < 3; c++) rock[k * 4 + c] *= 1 - 0.8 * on * smooth(corners[r].y - 0.02, corners[r].y - 0.12, Y);      // (sand lies on it)
       return h + (Y - h) * on;
     });
@@ -224,7 +260,7 @@ function shape(random, { tops, shelf, m, b, put, sun }) {
     const o = Math.max(Math.abs(x), Math.abs(z)) - PLAY; if (o <= 0) return h;
     const from = was[cell(inside(x), inside(z))], up = wall(x, z), brink = Math.max(0.02, 0.2 + 0.34 * n1(x / 0.55 + 90, z / 0.55) + 0.16 * n3(x / 0.2, z / 0.2 + 30));      // (brink: how far out a high ground goes before it drops)
     const cliff = Math.max(0.05, from) + (0.46 + 0.2 * n3(x / 0.5 + 60, z / 0.5) + 0.12 * n1(x / 1.1 + 33, z / 1.1)) * smooth(0.06 * n2(x / 0.35, z / 0.35), 0.15, o) + 0.14 * smooth(0.14, 0.7, o);
-    let sea = mix(from, -0.13 + (LOW + 0.13) * smooth(0.1, 0.8, o) + 0.02 * n3(x / 0.3, z / 0.3), from > 0.25 ? smooth(brink, brink + 0.16, o) : smooth(-0.02, 0.3, o));
+    let sea = mix(from, -0.13 + (LOW + 0.13) * smooth(0.1, 0.8, o) + 0.02 * n3(x / 0.3, z / 0.3), mix(smooth(-0.02, 0.3, o), smooth(brink, brink + 0.16, o), smooth(0.14, 0.26, from)));
     if (up < 1) for (const t of teeth) { const d = Math.hypot(x - t.x, z - t.z) / t.r; if (d < 1.6) { const y = t.y - (t.y - LOW) * smooth(0.35, 1.6, d); if (y > sea) { sea = y; rock[k * 4] = Math.max(rock[k * 4], smooth(1.5, 1.1, d)); } } }
     if (wet[k] && h > 0.3) return h;
     if (up > 0) { const salty = smooth(1.9, 2.4, vOf(x, z)); rock[k * 4 + 2] = Math.max(rock[k * 4 + 2], up * salty); rock[k * 4 + 1] = Math.max(rock[k * 4 + 1], up * (1 - salty) * smooth(-2, -1.5, vOf(x, z))); rock[k * 4] = Math.max(rock[k * 4], up * smooth(-1.5, -2, vOf(x, z))); }
