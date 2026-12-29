@@ -1124,8 +1124,8 @@
   /* --- the test jungle (?jungle=1, src/jungle.js): it has no lamps, so the sky, the moon, the jelly and the Weave light it --- */
   --jungle-sky-light: #7c99a3;   /* what falls from the canopy's gaps, on everything facing up */
   --jungle-under-light: #36383d; /* and what comes back up from the ground */
-  --jungle-moon: #95a1aa;        /* the patches of moonlight that drift with the wind */
-  --jungle-moon-from: -0.5 0.8 -0.35;    /* where the moon stands */
+  --jungle-moon: #c6d8e4;        /* the patches of moonlight that drift with the wind */
+  --jungle-moon-from: -0.78 0.38 -0.5;   /* low raking moon so hills, Heartroots and stones carve real shadows */
   --jungle-jelly-light: 0.05;            /* how far the jelly lights the leaves and moss round it (0.011 before the night darkened) */
   --jungle-jelly-soft: 0.014 0.2;        /* how soft that light is right under the jelly (bigger: no burnt-out spot), and how far it reaches round onto flat ground (0 to 1) */
   --jungle-night: 0.3;                   /* how much of the sky's light reaches the floor: low, so the jelly and what glows make pools of light (1 = the old, even look) */
@@ -1762,6 +1762,7 @@
   --shadow-sun-crisp: 0.8;     /* how much crisper a shadow in full sun is */
   --shadow-arena-key: -0.4 1 0.5;   /* the arena has no light grid: shadows fall away from its key light (act4-arena.js) */
   --shadow-arena-lean: 0.6;    /* and this much */
+  --shadow-wild-lean: 0.75;    /* New World lands: creature shadows lean away from each land's moon/dawn light */
   --shadow-candle-flicker: 0;  /* shadows waver with the candles' flicker (0: off) */
   --jelly-light-reach: 0.4;    /* meters */
   /* the bell's bend (src/bell-flex.js): the crown stays nearly still, the lower bell squeezes in */

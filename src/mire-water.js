@@ -30,7 +30,7 @@ export const MIRE = /* glsl */`
 uniform sampler2D uWays; uniform vec3 uSour;
 uniform vec4 uFall;     // the Underbell drinks the bog (mire-hush.js): how far along (0..1), how clear it is (0..1), how hard it streams to her, and how far it has (m)
 uniform float uHer;     // m from the middle that is hers, bare of all that grew there (0: nothing is)
-#ifndef LIVING
+#if !defined(LIVING) && !defined(HAS_ULAND)
 uniform highp sampler2D uLand;     // (a plant's shader has it already)
 #endif
 // how far over its usual height the water stands, d metres from the Underbell
