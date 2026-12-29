@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1347 brings the Elderbell's ball of gold light to the Acidic Bog, the Salt Flats and the Morrow Sands: it comes in along her root there, beats its way past the jelly over ground and water, and the Treasure opens where it stops.
+
 v1346 redraws what is overhead in the jungle, first seen as a run opens: the trunks part into limbs, great boughs reach in over the land hung with leafy sprays, and hazy moonlight shows between the crowns, in place of one flat sheet of leaves. The jelly now begins as a shining ball of light in the Elderbell's heart, and the light fades into the jelly as it drifts down.
 
 v1345 sends a ball of gold light ahead of each timed Treasure in the Living Jungle: it leaves the Elderbell, goes slowly along her root and through the ground past you, beating as it goes, and becomes the Treasure's pod where it stops, right on time. The jungle's teal lights dim for a moment as it sets off, and its trail glows in the ground for about 6 s. Your time to reach it starts once the pod is up. A first run's first Treasure still appears right by you. Treasures in Again, Little Light now wait 22 s, as in the apartment (they waited 33 s).
