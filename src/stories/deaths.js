@@ -42,6 +42,33 @@ story('wild/a-death-is-remembered', {
   }),
 });
 
+story('wild/last-pulse', {
+  about: 'The first farewell lasts longer. Space or tap brings up the results once. Details and Back do not record another death, and a new run removes the light.',
+  jungle: true,
+  setup() { fresh({ elites: false }); },
+  play: () => anew(() => {
+    const { run } = G(), back = asPlayer(true), D = run.driedOut;
+    try {
+      run.start(); run.die();
+      const first = D.pulse;
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' }));
+      const ended = first.settled && !D.jelly.visible && !!run.ui.modal.querySelector('.jf-pulse');
+      const press = (word) => [...run.ui.modal.querySelectorAll('button')].find((b) => b.textContent.includes(word))?.click();
+      press('Run details');
+      const details = !!run.ui.modal.querySelector('.jf-stats');
+      press('Back');
+      const once = !!run.ui.modal.querySelector('.jf-pulse') && deaths().n === 1;
+      run.ui.close(); run.start(); run.die();
+      const next = D.pulse;
+      window.dispatchEvent(new MouseEvent('click'));
+      const quick = next.settled && (first.calm || next.duration < first.duration);
+      run.ui.close(); run.start();
+      const gone = !first.canvas.isConnected && !next.canvas.isConnected;
+      return ok(ended && details && once && quick && gone, { ended, details, once, quick, gone });
+    } finally { run.ui.close(); back(); run.start(); fresh(); }
+  }),
+});
+
 story('wild/a-light-goes-out-over-still-water', {
   about: 'Behind the new world\'s death screen is its own night: still water in the colours of the land the jelly died in, the Elderbell\'s light over it, and the jelly gone to ash; drawn by the shader the title already built. A new run takes it away.',
   jungle: true, readback: true,

@@ -953,7 +953,13 @@ export class UI {
       this.close();
       btn.onClick(vals);
     };
-    this.keyHandler = (e) => { if (e.code === 'Enter' && e.target?.tagName !== 'TEXTAREA') { const btn = buttons.find((b) => b.enter) || buttons.find((b) => b.go) || buttons[0], vals = this.values(); this.close(); btn.onClick(vals); } };
+    this.keyHandler = (e) => {
+      if (e.code !== 'Enter' || e.target?.tagName === 'TEXTAREA') return;
+      // Let Enter activate a focused result button, including Run details, instead of restarting.
+      if (e.target?.closest?.('.light-out .jf-end-dead button')) return;
+      const btn = buttons.find((b) => b.enter) || buttons.find((b) => b.go) || buttons[0], vals = this.values();
+      this.close(); btn.onClick(vals);
+    };
     if (!matchMedia('(pointer: coarse)').matches) this.modal.querySelector('input, textarea')?.focus({ preventScroll: true });   // not on phones: it would pop the keyboard up
   }
 
