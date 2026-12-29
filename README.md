@@ -109,6 +109,8 @@ Stories use a fixed default seed, reset independently for each story.
 Reproduce
 another set of rolls with `node tests/run.mjs --seed=42` (combine with a story
 filter for a focused replay).
+`node tests/run.mjs elites --seeds=10` plays each of those stories on ten seeds, in a shuffled order after the first, and tallies the ones that pass only by luck or by what played before them.
+`--changed` narrows a run to the stories this branch adds or edits, and `--minutes=N` stops it starting new plays after N minutes.
 Failures print the story seed and save a screenshot
 under `.wrangler/story-failures/`.
 The fast check also proves the random generator

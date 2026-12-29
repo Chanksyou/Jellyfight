@@ -169,7 +169,7 @@ story('jungle/nothing-sticks-to-a-cliff', {
 story('jungle/nothing-flickers-in-the-leaves', {
   about: 'With no bugs about, the jelly at rest and the Glimmers, Lacewings, Skeins and spores hidden, nothing in the jungle flashes: away from the jelly, no speck of the picture jumps to near white from one of eight frames to the next (a Lantern swelling slowly may get there).',
   jungle: true, readback: true,
-  setup() { fresh({ bubbles: false }); const J = jungle(), s = J.spots.tripling; let k = 0; while (Math.hypot(s[k], s[k + 2]) < 1.3 || Math.max(Math.abs(s[k]), Math.abs(s[k + 2])) > 2.6 || J.land.shore(s[k], s[k + 2]) < 1 || J.pools.some((q) => Math.hypot(q.x - s[k], q.z - s[k + 2]) < 1.2) || J.land.tops.some((q) => Math.hypot(q.x - s[k], q.z - s[k + 2]) < 2)) k += 8; stand(s[k], s[k + 2]); step(360); jungle().elder.beat = 0; step(190); },   // (clear of the Elderbell, the Elites and open water, which are meant to shine, and between two of its beats)
+  setup() { fresh({ bubbles: false }); const J = jungle(), s = J.spots.tripling; let k = 0; while (Math.hypot(s[k], s[k + 2]) < 1.3 || Math.max(Math.abs(s[k]), Math.abs(s[k + 2])) > 2.6 || J.land.shore(s[k], s[k + 2]) < 1 || J.pools.some((q) => Math.hypot(q.x - s[k], q.z - s[k + 2]) < 1.2) || J.land.tops.some((q) => Math.hypot(q.x - s[k], q.z - s[k + 2]) < 2)) k += 8; stand(s[k], s[k + 2]); step(360); jungle().elder.beat = 0; step(190); J.weave.clear(); J.weave.pulse = () => {}; },   // (clear of the Elderbell, the Elites and open water, which are meant to shine, between two of its beats, and with no pulse running down a thread: a Lantern opening sends one)
   play() {
     const { gfx, batcher } = G(), gl = gfx.renderer.getContext(), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(w * h * 4), flashes = [];
     const lights = ['glimmers', 'jungle air', 'lacewing', 'skein'].map((n) => jungle().root.getObjectByName(n)), frames = [];
@@ -182,7 +182,7 @@ story('jungle/nothing-flickers-in-the-leaves', {
         for (let b = 0; b < 4; b++) for (let a = 0; a < 4; a++) { const k = ((y + b) * w + x + a) * 4; sum += px[k] + px[k + 1] + px[k + 2]; }
         seen[o] = sum / 48;
       }
-    } } finally { for (const l of lights) l.visible = true; }
+    } } finally { for (const l of lights) l.visible = true; delete jungle().weave.pulse; }
     frames.forEach((f, i) => { const beside = frames[i ? i - 1 : 1]; let n = 0; f.forEach((v, k) => { if (v > 185 && beside[k] < 150) n++; }); flashes.push(n); });
     return ok(flashes.every((n) => n < 3), { flashes, w, h });
   },
@@ -631,17 +631,18 @@ story('jungle/bugs-stand-out', {
     enemies.clear();
     const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, hot = {}, shot = () => { gfx.render(); const px = new Uint8Array(w * h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; };
     for (const red of [false, true]) for (let i = 0; i < CORRUPT_LOOKS; i++) {
-      // three side by side in the same look, each with its own turn of it: one alone may have a streak lie round its far side
+      // three side by side in the same look, their turns of it spread evenly (as enemies.js packs them): one alone may have a streak lie round its far side, and three rolled ones may all
       const at = [-0.13, 0, 0.13].map((x) => V(x, J.land.at(x, 0.7) + 0.002, 0.7)), es = at.map((p) => { enemies.dealt = i; return enemies.spawn('roach', p, 1000); }), [e] = es;
+      es.forEach((o, j) => { const { tint } = o.model.value; tint.r = (Math.floor(tint.r * 256) + (i + [0.2, 0.5, 0.8][j]) / CORRUPT_LOOKS) / 256; });
       for (let k = 0; k < 30; k++) { es.forEach((o, j) => o.pos.copy(at[j])); if (red) J.weave.spot(J.weave.fear, 0, 0.7, 0.3, 0.9); GAME.step(1 / 60); }
       const show = (on) => { for (const o of es) o.root.visible = on; G().batcher.sync(); }; show(true); const a = shot(); show(false); const b = shot(); show(true);
       let body = 0, burns = 0; for (let k = 0; k < a.length; k += 4) if (Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]) > 60) { body++; if (a[k] > 150 && a[k] > b[k] + 60 && a[k] > a[k + 1] * 1.4) burns++; }
       (hot[red ? 'on red' : 'on green'] ||= [])[e.corrupt] = +(burns / Math.max(1, body)).toFixed(2); hot.least = Math.min(hot.least ?? 1e9, body);
       enemies.clear();
     }
-    // over 24 rolls the looks as Chan approved them gave 0.37 to 0.45 all told, the faintest one 0.24; with the streaks half as bright, 0.32 to 0.37
+    // over 12 rolls the looks as Chan approved them gave 0.41 to 0.42 all told, the faintest one 0.32; with the streaks half as bright, 0.34 to 0.35
     const all = [...hot['on red'], ...hot['on green']];
-    return ok(more > 1.2 && Object.values(sized).every(([r, hp, dmg]) => Math.abs(r - more) < 0.01 && hp === 1 && dmg === 1) && hot.least > 300 && all.every((v) => v > 0.2) && all.reduce((q, v) => q + v / all.length, 0) > 0.35, { more, sized, ...hot });
+    return ok(more > 1.2 && Object.values(sized).every(([r, hp, dmg]) => Math.abs(r - more) < 0.01 && hp === 1 && dmg === 1) && hot.least > 300 && all.every((v) => v > 0.2) && all.reduce((q, v) => q + v / all.length, 0) > 0.38, { more, sized, ...hot });
   },
 });
 
@@ -1140,7 +1141,7 @@ story('jungle/leaves-stay-out-of-the-rock', {
   setup() { fresh({ bubbles: false }); },
   play() {
     const J = jungle(), U = J.uniforms, was = U.uJ.value.clone(), map = U.uLand.value, { at } = J.land, out = {}, flat = new THREE.DataTexture(new Uint16Array(1), 1, 1, THREE.RedFormat, THREE.HalfFloatType);
-    flat.image.data[0] = THREE.DataUtils.toHalfFloat(-9); flat.needsUpdate = true;
+    flat.image.data[0] = THREE.DataUtils.toHalfFloat(-9); flat.needsUpdate = true; U.uT.value = 0; J.wind.set(0);   // (one moment of the wind, whatever played before)
     const inRock = (land) => { let inside = 0, all = 0; U.uLand.value = land;
       for (const name of ['sailleaf', 'umbraleaf', 'skyfrond']) { const s = J.spots[name], reach = PLANTS[name].tall * 1.6;
         const beside = Array.from({ length: s.length / 8 }, (_, i) => { const p = [...s.subarray(i * 8, i * 8 + 8)], wall = [0, 1, 2, 3, 4, 5, 6, 7].map((q) => [Math.cos(q * Math.PI / 4), Math.sin(q * Math.PI / 4)]).map(([a, b]) => [a, b, at(p[0] + a * 0.12, p[2] + b * 0.12) - p[1]]).sort((a, b) => b[2] - a[2])[0]; return { p, wall }; }).filter(({ p }) => Math.max(Math.abs(p[0]), Math.abs(p[2])) < 3.3).sort((a, b) => b.wall[2] * b.p[3] - a.wall[2] * a.p[3]);
@@ -1149,7 +1150,7 @@ story('jungle/leaves-stay-out-of-the-rock', {
         } }
       return +(inside / all).toFixed(3); };
     out.kept = inRock(map); out.without = inRock(flat);
-    U.uLand.value = map; U.uJ.value.copy(was); flat.dispose();
+    U.uLand.value = map; U.uJ.value.copy(was); U.uT.value = J.t; J.wind.set(J.t); flat.dispose();
     return ok(out.kept < 0.004 && out.without > 0.003 && out.without > out.kept * 3, out);
   },
 });
@@ -1177,6 +1178,7 @@ story('jungle/plants-bow-to-gusts', {
   setup() { fresh({ bubbles: false }); },
   play() {
     const J = jungle(), W = J.wind, U = J.uniforms, was = U.uJ.value.clone(), y = J.land.at(1.5, 1.5) + 0.3, half = PLANTS.moongrass.tall * 1.5, times = [];
+    U.uT.value = 0;   // (the grass flutters by the night's clock too: the same moment of it whatever played before)
     for (let t = 0; t < 400; t += 0.25) { W.set(t); times.push([W.at(1.5, 1.5), t]); }
     times.sort((p, q) => p[0] - q[0]);
     const [calm, gust] = [times[0], times[times.length - 1]];
@@ -1185,7 +1187,7 @@ story('jungle/plants-bow-to-gusts', {
     const middle = () => { let sum = 0; for (let i = 0; i < 6; i++) { const on = fromAbove('moongrass', [1.5, y, 1.5, 1, 1, 0, 0, (i + 0.5) / 6], half); sum += on.reduce((s, q) => s + q[0] * W.x + q[1] * W.z, 0) / on.length / 6; } return sum; };
     const bow = ([, t]) => { W.set(t); const blown = middle(); U.uWind.value.z = 0; const still = middle(); W.set(t); return (blown - still) / half; };
     const out = { gust: +bow(gust).toFixed(3), calm: +bow(calm).toFixed(3), at: [+gust[0].toFixed(2), +calm[0].toFixed(2)] };
-    W.set(J.t); U.uJ.value.copy(was);
+    W.set(J.t); U.uT.value = J.t; U.uJ.value.copy(was);
     return ok(gust[0] > 0.8 && calm[0] < 0.05 && out.gust > 0.05 && out.gust > out.calm * 3, out);
   },
 });

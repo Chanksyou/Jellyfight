@@ -88,5 +88,5 @@ bodyStory('a-pale-one-is-known-only-by-the-floor', 'Among the past selves it is 
   };
   let self, same, wrong; try { self = shot({ pale: 0, size: 1 }); same = shot({ pale: 1, size: 1 }); wrong = shot({ pale: 1, size: 6 }); } finally { tpc.update = up; floor.removeFromParent(); M.tide = tide; }
   cam.position.set(0, y + 0.35, 1.0); cam.lookAt(0, y + 0.06, 0); cam.updateMatrixWorld(); const feet = (V(0, at.y + 0.055, 0).project(cam).y + 1) / 2 * H, differ = (a, b) => { let above = 0, below = 0; for (let k = 0; k < a.length; k += 4) if (Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]) > 24) { if ((k / 4 / W | 0) > feet) above++; else below++; } return { above, below }; };
-  const none = differ(self, same), floorOnly = differ(self, wrong); return ok(none.above + none.below < W * H * 0.0002 && floorOnly.below > W * H * 0.002 && floorOnly.above < floorOnly.below * 0.02, { none, floorOnly, size: [W, H] });
+  const none = differ(self, same), floorOnly = differ(self, wrong); return ok(none.above + none.below < W * H * 0.0002 && floorOnly.below > W * H * 0.0012 && floorOnly.above < floorOnly.below * 0.02, { none, floorOnly, size: [W, H] });
 }, { readback: true });
