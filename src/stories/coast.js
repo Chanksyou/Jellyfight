@@ -34,15 +34,15 @@ story('coast/health-is-act-4s', {
 });
 
 story('coast/every-coast-can-be-played', {
-  about: 'Seven coasts from seven seeds: three high grounds in three corners, one of sand, one of black columns, one of old stone; every square can be got to and got away from with half a jump; a fifth to a third of it is under water; and no two are the same.',
+  about: 'Seven coasts from seven seeds: three Elite grounds in three corners of varied height (at least two tiers, at most one high), one of sand, one of black columns, one of old stone; every square can be got to and got away from with half a jump; a fifth to a third of it is under water; and no two are the same.',
   coast: true,
   setup() { fresh(); },
   play() {
     const maps = Array.from({ length: 7 }, (_, i) => {
       const L = makeCoast(300 + i), wet = L.W.reduce((n, w, k) => n + (w > -5 && w > L.H[k]), 0) / L.W.length;
-      return { shut: shut(L.H) + shut(L.H, true), corners: new Set(L.tops.map((t) => `${t.x > 0}${t.z > 0}`)).size, makes: L.tops.map((t) => t.make).sort().join(), low: r3(Math.min(...L.tops.map((t) => L.at(t.x, t.z)))), wet: r3(wet) };
+      return { shut: shut(L.H) + shut(L.H, true), corners: new Set(L.tops.map((t) => `${t.x > 0}${t.z > 0}`)).size, makes: L.tops.map((t) => t.make).sort().join(), low: r3(Math.min(...L.tops.map((t) => L.at(t.x, t.z)))), tiers: new Set(L.tops.map((t) => t.tier)).size, high: L.tops.filter((t) => t.tier === 'high').length, wet: r3(wet) };
     });
-    return ok(maps.every((m) => m.shut === 0 && m.corners === 3 && m.makes === 'columns,comb,dune' && m.low > 0.3 && m.wet > 0.15 && m.wet < 0.4) && new Set(maps.map((m) => `${m.low} ${m.wet}`)).size === 7, { maps });
+    return ok(maps.every((m) => m.shut === 0 && m.corners === 3 && m.makes === 'columns,comb,dune' && m.low > 0.16 && m.tiers >= 2 && m.high <= 1 && m.wet > 0.15 && m.wet < 0.4) && new Set(maps.map((m) => `${m.low} ${m.wet}`)).size === 7, { maps });
   },
 });
 
