@@ -1083,7 +1083,7 @@
   --grade-gain: #fffaf5;       /* the act's picture multiplied by this, after tone mapping */
   --grade-lift: #000000;       /* its darks lifted toward this */
   --grade-sat: 1.04;           /* colour saturation (1 = as it is) */
-  --grade-split: 0;            /* a split tone toward --grade-shadow / --grade-highlight (white: none), and --grade-grain film grain: 0 = none (the jungle has both) */
+  --grade-split: 0;            /* a split tone toward --grade-shadow / --grade-highlight (white: none), and --grade-grain film grain: 0 = none (the four lands have their own grades) */
   --grade-grain: 0;
   /* --- the ground mist (mist.js): a low uneven fog on the floors of acts 1 to 4, coloured by the baked light where it lies.
      Each --mist-* has an -act<n> mood like the haze; act 4's thickness and colour follow its dawn (--dawn-mist*). The Encore's arena has none. */
@@ -1158,6 +1158,7 @@
   --jungle-corrupt-ground: 0.45;   /* the red in the ground and plants round it (0 none) */
   --jungle-nectar: #d9a05e;      /* nectar: in the air, on the moss, in a Lacewing's body */
   --haze-jungle: 0.38;           --haze-color-jungle: #1a272c;   /* the far trees sink into this */
+  --jungle-moon-haze: #315263;   /* the open canopy facing the moon */
   --grade-split-jungle: 0.25;    --grade-shadow-jungle: #4f9fc0; --grade-highlight-jungle: #ffc08a;   /* a film's split tone: darks lean teal-blue, glows warm (0 = none; strong colours, the corruption and Warnings, keep their hue) */
   --grade-grain-jungle: 0.03;    /* fine moving film grain, of full white, to hide banding in the dark (0 = none; Medium and High) */
   --dof-far-jungle: 2.5;         --dof-far-ramp-jungle: 1.5;     --dof-far-blur-jungle: 0.8;   /* High (desktop): only what lies this many m past the jelly softens, fully this many m further, this much of the apartment's blur (sharp round every bug and Warning) */
@@ -1308,7 +1309,8 @@
   /* --- the Sourmere (?mire=1, src/mire.js), the bog after the jungle. A `--mire-…` value stands in for the `--jungle-…` one of the
      same name there (so any jungle value above can be given here too), and the rest are its own --- */
   --mire-sky-light: #8b9c98;     --mire-under-light: #35352f;    /* an open sky: more light from above, less from the ground */
-  --mire-night: 1;  --mire-mist-lit: 1 0;  --mire-jelly-light: 0.011;  --mire-jelly-soft: 0.01 0.25;  --mire-glow: 1;  --mire-leaf-through: 1;  --mire-leaf-wax: 1;  --grade-split-mire: 0;  --grade-grain-mire: 0;  --dof-far-mire: 2.5;  --dof-far-ramp-mire: 1.5;  --dof-far-blur-mire: 0.8;   /* the open bog keeps its even light: the jungle's dark night, lit mist and film grade are not for it */
+  --mire-night: 1;  --mire-mist-lit: 1 0;  --mire-jelly-light: 0.011;  --mire-jelly-soft: 0.01 0.25;  --mire-glow: 1;  --mire-leaf-through: 1;  --mire-leaf-wax: 1;  --grade-split-mire: 0.34;  --grade-grain-mire: 0.014;
+  --grade-shadow-mire: #569687;  --grade-highlight-mire: #ffca88;  --dof-far-mire: 2.5;  --dof-far-ramp-mire: 1.5;  --dof-far-blur-mire: 0.8;   /* the open bog keeps its even light */
   --mire-moss-pile-light: 1.5;   --mire-mist-wade: 0.24 0.74;   /* nothing round the jelly may show as a circle: its moss as light as the ground, and the mist only thinned where it wades */
   --mire-moon: #dcdcc0;          --mire-moon-up: 0.36;           /* the moon stands low, behind the Underbell as seen from the start; how high its light comes from (rise over run) */
   --mire-moon-hangs: 0.11;       /* and how high it is seen */
@@ -1375,7 +1377,8 @@
   /* --- the Paleshore (?shore=1, src/shore.js), the salt after the bog. As above: a `--shore-…` value stands in for the `--jungle-…` one of the
      same name there, and the rest are its own. Salt stays a night-time grey-blue: a white floor would swallow the jelly and every shot --- */
   --shore-sky-light: #8b95a8;    --shore-under-light: #353a46;   /* what falls from the open sky, and what comes back up off the salt */
-  --shore-night: 0.78;  --shore-mist-lit: 1 0;  --shore-jelly-light: 0.02;  --shore-jelly-soft: 0.012 0.3;  --shore-glow: 1;  --shore-leaf-through: 1;  --shore-leaf-wax: 1;  --grade-split-shore: 0;  --grade-grain-shore: 0;  --dof-far-shore: 2.5;  --dof-far-ramp-shore: 1.5;  --dof-far-blur-shore: 0.8;
+  --shore-night: 0.78;  --shore-mist-lit: 1 0;  --shore-jelly-light: 0.02;  --shore-jelly-soft: 0.012 0.3;  --shore-glow: 1;  --shore-leaf-through: 1;  --shore-leaf-wax: 1;  --grade-split-shore: 0.32;  --grade-grain-shore: 0.012;
+  --grade-shadow-shore: #6989ce;  --grade-highlight-shore: #94eeeb;  --dof-far-shore: 2.5;  --dof-far-ramp-shore: 1.5;  --dof-far-blur-shore: 0.8;
   --shore-moon: #e6e2d8;         --shore-moon-up: 0.42;          /* the moon's light on the ground, and how high it comes from (rise over run) */
   --shore-moon-hangs: 0.12;      --shore-moon-glow: #e6ebf2;     /* how high the moon is seen, and its face */
   --shore-air-low: #4a5d7a;      --shore-air-high: #121b36;      --shore-bog-air: #0f1a18;   /* the sky near the horizon, overhead, and over the bog it has come out of */
@@ -1452,7 +1455,8 @@
   /* --- the Morrowstrand (?coast=1, src/coast.js), sand and the open sea before sunrise. As above: a `--coast-…` value stands in for the `--jungle-…` one of the
      same name there, and the rest are its own. The sand stays a dusk grey: a bright beach would swallow the jelly and every shot --- */
   --coast-sky-light: #8492b8;    --coast-under-light: #3a3c4c;   /* what falls from the open sky, and what comes back up off the sand */
-  --coast-night: 0.8;  --coast-mist-lit: 1 0;  --coast-jelly-light: 0.02;  --coast-jelly-soft: 0.012 0.3;  --coast-glow: 1;  --coast-leaf-through: 1.4;  --coast-leaf-wax: 1;  --grade-split-coast: 0;  --grade-grain-coast: 0;  --dof-far-coast: 3;  --dof-far-ramp-coast: 2;  --dof-far-blur-coast: 0.7;
+  --coast-night: 0.8;  --coast-mist-lit: 1 0;  --coast-jelly-light: 0.02;  --coast-jelly-soft: 0.012 0.3;  --coast-glow: 1;  --coast-leaf-through: 1.4;  --coast-leaf-wax: 1;  --grade-split-coast: 0.38;  --grade-grain-coast: 0.014;
+  --grade-shadow-coast: #8379ba;  --grade-highlight-coast: #ffb67c;  --dof-far-coast: 3;  --dof-far-ramp-coast: 2;  --dof-far-blur-coast: 0.7;
   --coast-moon: #d8a898;         --coast-light-up: 0.34;         /* the light before the sun on the ground, and how high it comes from (rise over run) */
   --coast-air-low: #56668f;      --coast-air-high: #101838;      --coast-air-shade: #2d3b61;   /* the sky near the horizon, overhead, and in the earth's shadow across from the dawn */
   --coast-rose: #b0707f;         --coast-apricot: #e0a088;       --coast-belt: #80658a;        /* the dawn: over the light, in it, and the hem of the shadow across from it */

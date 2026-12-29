@@ -81,6 +81,40 @@ story('jungle/grade-is-its-own', {
   },
 });
 
+story('jungle/moonlit-haze-follows-the-view', {
+  about: 'Turning towards the moon brightens the air for the land and the bugs together. Turning back restores the same shade.',
+  jungle: true,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const J = jungle(), { uMoonDir, uHaze } = J.uniforms, fog = G().APT.scene.fog.color;
+    const eye = new THREE.PerspectiveCamera(), moon = uMoonDir.value, saved = uHaze.value.clone(), old = fog.clone();
+    const face = sign => {
+      eye.lookAt(sign * moon.x, -0.5, sign * moon.z); eye.updateMatrixWorld();
+      J.lightHaze(eye);
+      return { blue: uHaze.value.b, shared: fog.equals(uHaze.value) };
+    };
+    try {
+      const shade = face(-1), lit = face(1), back = face(-1);
+      return ok(lit.blue > shade.blue * 2 && shade.blue === back.blue && shade.shared && lit.shared && back.shared, { shade, lit, back });
+    } finally { uHaze.value.copy(saved); fog.copy(old); }
+  },
+});
+
+for (const land of ['mire', 'shore', 'coast']) story(land + '/grade-fits-the-land', {
+  about: 'The land draws its own colours and a fine grain on Medium, without turning on focus blur.',
+  [land]: true,
+  setup() { fresh({ elites: false }); },
+  async play() {
+    const { gfx } = G(), was = gfx.choice;
+    try {
+      gfx.setQuality('medium'); await gfx.ready;
+      const got = drawnGrade(), tint = part => new THREE.Color(LOOK.color('grade-' + part + '-' + land, '#ffffff'));
+      return ok(got.split > 0 && got.grain > 0 && got.grain <= 0.02 && got.moves && !got.dof &&
+        GRADE.shadow.equals(tint('shadow')) && GRADE.highlight.equals(tint('highlight')), got);
+    } finally { gfx.setQuality(was); await gfx.ready; }
+  },
+});
+
 story('jungle/every-hill-can-be-walked', {
   about: 'Twelve jungles from twelve seeds: each has real hills, and every open square of each can be reached on foot without a jump, over ground broad enough for a crowd of bugs and gentler than the steepest the jelly can climb.',
   jungle: true,
