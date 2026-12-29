@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1338 bakes directional terrain and prop shadows into the Living Jungle and Acidic Bog, separates direct moonlight from cool skylight on terrain, lets foliage receive baked terrain shadows, angles creature shadows to match each land's light (keeping the jelly's landing cue centered), and adds ground-seam contact darkening on roots, snags, and Heartroots.
+
 v1337 keeps Mossbacks from stretching their legs down Jungle cliffs.
 
 v1336 gives the new world a last pulse, a skippable farewell, echoes of earlier jellies and a quick way back into the jungle. Run details keeps the full results and score submission.
