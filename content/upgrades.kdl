@@ -203,7 +203,7 @@ upgrade "prism" jelly="glitter" name="Prism" icon="🔺" text="On a hit: 3 shots
 upgrade "rainbow" jelly="glitter" name="Rainbow" icon="🌈" text="Each Glitter bomb's splash Burns, Chills or Stuns enemies at random for 1.5 s." {
     random-status statuses="burning chilled stunned" time=1.5
 }
-upgrade "luckySparkle" jelly="glitter" name="Lucky Sparkle" icon="🍀" text="+15% Crit chance on splashes. Crits do 2x damage." {
+upgrade "luckySparkle" jelly="glitter" name="Lucky Sparkle" icon="🍀" text="+15% Crit chance on splashes." {
     crit by="splash" chance=0.15 mult=2
 }
 upgrade "confettiPop" jelly="glitter" name="Confetti Pop" icon="🎊" text="On a kill by a splash: it splashes again for 50% of the hit." {
