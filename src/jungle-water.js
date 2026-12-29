@@ -103,6 +103,13 @@ vec3 rippleAt(vec2 p) {
 }
 `;
 export const WATER = /* glsl */`${RIPPLE}
+// The bank cuts off the sky. A broken sliver of sky catches the curved
+// surface just outside it. Depth follows the actual shoreline, even on a bend.
+vec3 bankLight(vec3 waterColor, float depth, float grain, float facing) {
+  float edge = (1.0 - smoothstep(0.003, 0.022, depth)) * uSurface.y;
+  float bead = 1.0 - smoothstep(0.0008, 0.0038, abs(depth - 0.006));
+  return waterColor * (1.0 - 0.48 * edge) + uSky * edge * bead * smoothstep(0.3, 0.68, grain) * (0.065 + 0.32 * (1.0 - facing));
+}
 uniform float uBent; uniform vec3 uShoal, uDeep, uFoam, uAlive;
 // deep: m of water; n: its surface; wave: the ripples there; a, b: the drifting noise; foam: 0..1; alive: how much light lives in it.
 // Gives what it throws back, and how much of the bed it hides
@@ -129,6 +136,7 @@ vec4 water(vec3 at, float deep, vec3 n, vec3 wave, vec4 a, vec4 b, float foam, f
   float lean = dot(n, normalize(v + normalize(to))), moon = dot(n, normalize(v + uMoonDir));
   c *= 1.0 - 0.45 * smoothstep(0.0, 0.5, dot(wave.xy, normalize(at.xz - uJ.xz + 1e-4)));
   c += uJellyColor * pow(max(0.0, lean), 60.0) * min(1.0, length(wave.xy) * 4.0) * exp(-near * 3.5) * 0.5 + uMoon * pow(max(0.0, moon), 900.0) * (0.2 + canopy(at.xz)) * 0.9 * smoothstep(0.5, 0.62, b.b * 0.6 + a.b * 0.4);   // (broken up: a whole moon would be a white patch)
+  c = bankLight(c, deep, b.g, clamp(dot(n, v), 0.0, 1.0));
   c = mix(c, uFoam * (light * 0.85 + 0.03), foam * 0.8);
   // what lives in it glows when it is stirred, and goes out where a bug fouls it
   vec4 w = texture2D(uWeave, onMap(at.xz));

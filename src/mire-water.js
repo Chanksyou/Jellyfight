@@ -60,6 +60,10 @@ export const SOAK = {
     }
     vec4 way = waysAt(vAt.xz); float bad = sourAt(way.b + 0.08) * step(vAt.y, 0.25);
     col *= mix(vec3(1.0), vec3(0.42, 0.4, 0.4), damp2);
+    // Old high-water stain stays put as the tide falls. Keep the active acid edge bright.
+    float mark = vAt.y - full + 0.012 * (slick.r - 0.5) + 0.006 * (tuft.g - 0.5);
+    float residue = (1.0 - smoothstep(0.003, 0.017, abs(mark - 0.016))) * smoothstep(0.3, 0.68, slick.g);
+    col = mix(col, uMud * L * (0.9 + tuft.b), residue * uSurface.z * (1.0 - bad));
     col += moon * 0.16 * damp2 * pow(max(0.0, dot(normalize(n + vec3(0.0, 0.6, 0.0)), normalize(uMoonDir + eye / far))), 24.0);
     col += uSour * uEmit * bad * (0.55 * exp(-max(0.0, over) * 95.0) + 0.05 * exp(-max(0.0, over) * 22.0)) * (0.65 + 0.7 * texture2D(uNoise, vAt.xz * 1.9 + uT * 0.02).g);
   }`,
@@ -160,6 +164,7 @@ void main() {
   vec3 to = uJ + vec3(0.0, 0.05, 0.0) - vW; float miss = length(to - r * max(0.0, dot(to, r)));
   glass += uJellyColor * (smoothstep(0.05, 0.014, miss) * 0.4 + exp(-miss * 24.0) * 0.17) * (0.3 + glance);
   c = c * (1.0 - glance * 0.7) + glass;
+  c = bankLight(c, deep, fine + 0.5, facing);
   // glints on the waves
   float lean = dot(n, normalize(v + normalize(to))), up = min(1.0, length(wave.xy) * 4.0);
   c *= 1.0 - 0.4 * smoothstep(0.0, 0.5, dot(wave.xy, normalize(p - uJ.xz + 1e-4)));

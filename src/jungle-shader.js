@@ -109,6 +109,7 @@ export function jungleUniforms(weave) {
   return {
     uT: { value: 0 }, uJ: { value: new THREE.Vector3() }, uWake: { value: new THREE.Vector2(1e3, 1e3) }, uJellyColor: { value: new THREE.Color() }, uJellyLight: v('jungle-jelly-light', 0.05), uJellySoft: { value: new THREE.Vector2(...LOOK.nums('jungle-jelly-soft', [0.014, 0.2])) },
     uWeave: { value: weave.texture }, uLand: { value: null }, uGlowMap: { value: null }, uCast: { value: null }, uPaint: { value: null }, uBank: { value: null }, uNoise: { value: noisePicture() }, uSkins: { value: skinPicture() },
+    uSurface: { value: new THREE.Vector3(...LOOK.nums('jungle-surface', [0.68, 0.65, 0.45])) },
     uSky: c('jungle-sky-light', '#7c99a3'), uUnder: c('jungle-under-light', '#36383d'), uMoon: c('jungle-moon', '#95a1aa'), uMoonDir: { value: new THREE.Vector3(...LOOK.nums('jungle-moon-from', [-0.5, 0.8, -0.35])).normalize() },
     uPulse: c('jungle-pulse', '#63cdb9'), uNectar: c('jungle-nectar', '#d9a05e'), uCorrupt: c('jungle-corrupt', '#ff1a0c'), uCorruptEdge: c('jungle-corrupt-edge', '#ff1a0c'), uBlight: v('jungle-corrupt-ground', 0.45),
     uHaze: c('haze-color-jungle', '#1a272c'), uHazeK: v('haze-jungle', 0.38), uMist: c('jungle-mist-color', '#6d8791'), uMistK: v('jungle-mist', 0.62),
@@ -125,6 +126,7 @@ export function wake(U, P, dt) {
   if (d > 0.45) { const far = d > 2 ? 0 : 0.45 / d; W.set(P.x + (W.x - P.x) * far, P.z + (W.y - P.z) * far); }   // (beyond 2 m it was put there, not swum)
 }
 export const SHARED = /* glsl */`
+uniform vec3 uSurface;   // wet grain, bank contact, deposits
 uniform float uT, uHazeK, uMistK, uJellyLight, uEmit, uBlight, uNight, uHush;   // uNight: how much of the sky's light reaches the floor; uHush: how much of the haze lies over what is near, too (the Paleshore's and the Morrowstrand's scenery: shore.js, coast.js)
 uniform vec2 uJellySoft;     // the jelly's light: its size squared, so it never burns out right under it, and how far it reaches round onto the ground
 uniform vec3 uJ, uJellyColor, uSky, uUnder, uMoon, uMoonDir, uPulse, uNectar, uCorrupt, uCorruptEdge, uHaze, uMist;
@@ -148,6 +150,11 @@ float mistAt(vec3 p, float above, float hollow) {
   }
   float s = sighAt(p.xz);      // (a breath going by carries its own mist, over high ground too, and stands it up)
   return min(0.9, uMistK * (1.0 + 0.2 * wetAt(p.xz))) * max(hollow, 0.85 * s) * smoothstep(0.38, 0.68, drift + 0.14 * s) * exp(-above * (14.0 - 11.0 * s));   // (it thickens after rain)
+}
+// The broad sky between sharp highlights on wet soil, stone and wood.
+vec3 wetSky(vec3 n, vec3 view, float polish) {
+  float grazing = 1.0 - clamp(dot(n, view), 0.0, 1.0);
+  return uSky * mix(uNight, 1.0, 0.25) * uSurface.x * polish * (0.035 + 0.65 * grazing * grazing * grazing);
 }
 vec3 mistLit(vec3 below) { return uMist * uMistLit.x + below * uMistLit.y; }
 float hazeAt(float d, float hush) { float k = d * uHazeK; return 1.0 - exp(-k * k) * (1.0 - hush * smoothstep(0.15, 0.7, d)); }
@@ -540,6 +547,9 @@ void main() {
     vec4 grit = texture2D(uNoise, vAt.xz * 9.0);
     soil = mix(soil, mix(uSoilB * vec3(1.05, 1.02, 0.95), uSoilB * vec3(1.5, 1.5, 1.42), grit.g * grit.g * 1.5) * (0.6 + 0.5 * broad), bar * 0.85);
     soil = mix(soil, uMossA * vec3(1.1, 1.5, 0.8), 0.6 * beside * smoothstep(0.011, 0.004, abs(over - 0.004 - 0.008 * ragged)) * smoothstep(0.4, 0.6, tuft.a));
+    // Fine sediment left on the drier side of the moss line, broken up by gravel.
+    float silt = 1.0 - smoothstep(0.003, 0.014, abs(over - 0.021 + 0.018 * ragged));
+    soil = mix(soil, uSoilB * (0.85 + grit.b), uSurface.z * silt * bar * smoothstep(0.28, 0.68, grit.r));
   }
   float bare = clamp(steep * 1.15 + worn + bar * 1.4 + 0.5 * smoothstep(0.6, 0.75, texture2D(uNoise, q * 0.9 + 0.3).g), 0.0, 1.0);
   bare = mix(bare, 1.0 - smoothstep(0.55, 0.9, n.y + 0.5 * (broad - 0.5)), vBark);
@@ -590,6 +600,10 @@ void main() {
   thread *= 1.0 - vBark;
   float seam = smoothstep(0.92, 1.0, vBark) * smoothstep(0.1, 0.0, abs(texture2D(uNoise, vec2(atan(vN.x, vN.z) * 0.5, vAt.y * 1.1)).r - 0.5)) * 0.8 * smoothstep(0.9, 0.7, abs(normalize(vN).y));   // (not where a root lies flat: which way round it faces spins there, and the seams burst into a star)
   // damp earth shines under the moon, and close up under the jelly
+  // Broad sky reflection between the point highlights. Rough moss scatters it,
+  // rain polishes bark and stone. Puddles have their own canopy below.
+  float polish = clamp(max(wet, damp * worn) * (0.38 + 0.62 * bare) * (0.55 + 0.75 * tuft.g), 0.0, 1.0);
+  col += wetSky(n, eye / far, polish * (1.0 - puddle) * (1.0 - 0.65 * paint.g));
   col += moon * 0.1 * (damp * worn + wet) * pow(max(0.0, dot(n, normalize(uMoonDir + eye / far))), 20.0);
   if (puddle > 0.0) {   // (the canopy upside down in it, as in the river, shivering while it rains)
     vec3 r = reflect(-eye / far, n); float shiver = rainAt(vAt.xz) * 0.03 * sin(uT * 9.0 + 60.0 * texture2D(uNoise, vAt.xz * 3.1).b);

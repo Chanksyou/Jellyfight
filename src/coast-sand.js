@@ -180,6 +180,10 @@ void main() {
   vec3 col = mix(uSandA, uSandB, clamp(0.55 + 0.7 * (b.g - 0.5) + 0.5 * (a.g - 0.5) + 0.45 * crest + tone + 0.3 * (g.b - 0.5), 0.0, 1.0));
   col = mix(col, uSandC * (0.86 + 0.3 * b.g + 0.24 * crest), 0.75 * loose * (1.0 - wet)); float gloss = 0.0;
   // (dark grains gather in the troughs, and shell dust lies in drifts)
+  // Heavy grains left at the limit of the wash, visible between waves.
+  float wrack = (1.0 - smoothstep(0.003, 0.019, abs(h - tide.g + 0.018 * (b.g - 0.5))));
+  wrack *= sand * level * smoothstep(0.005, 0.028, tide.g) * (1.0 - full) * (1.0 - gives);
+  col *= 1.0 - uSurface.z * wrack * smoothstep(0.24, 0.66, c.g * 0.7 + g.b * 0.3);
   col *= 1.0 - 0.3 * smoothstep(0.55, 0.75, c.a * 0.5 + g.g * 0.5) * smoothstep(0.1, -0.4, crest) * fine; col = mix(col, uFoamLow * 0.42, 0.35 * smoothstep(0.66, 0.78, g.b * 0.55 + b.a * 0.45) * smoothstep(0.02, 0.09, h) * (1.0 - loose) * fine * sand);
   col *= mix(1.0, 0.6 + 0.8 * swirl.y, gives); col = mix(col, uSandC * 1.15, 0.8 * swirl.z * smoothstep(0.1, 0.45, swirl.x) * uSinkLook.z); col *= (1.0 - 0.62 * lip) * (1.0 - 0.6 * uSinkLook.y * gives * smoothstep(0.62, 0.05, swirl.x)) * (1.0 + 0.25 * smoothstep(1.0, 1.04, swirl.x) * smoothstep(1.16, 1.06, swirl.x) * sand);      // (grains that slide in, the shade under its lip, the dark it all goes down to, and its dry rim)
   #ifdef RUN      // (its rolling lip, fresh and pale, and the dark under that)
@@ -210,6 +214,8 @@ void main() {
   // --- what the wet of it holds of the sky, and the jelly in that
   float film = full * smoothstep(0.9, 0.985, n0.y) * uSandLook.w, sheen = max(film, max(0.22 * wet * sand, gloss * 0.35));
   if (sheen > 0.01) {
+    // Standing water stays smooth. Between waves, scattered shell grit breaks the reflection.
+    sheen *= 1.0 - uSurface.x * (1.0 - film) * sand * smoothstep(0.35, 0.7, 0.6 * c.a + 0.4 * g.b);
     vec3 wave = rippleAt(p); wave.xy += 1.1 * slope; vec3 nw = normalize(mix(n, vec3((b.g - 0.5) * 0.03 - wave.x * 0.3, 1.0, (b.a - 0.5) * 0.03 - wave.y * 0.3), film * 0.94)), r = reflect(-v, nw); r.y = abs(r.y); float glance = 0.045 + 0.5 * gives * film + 0.955 * pow(1.0 - clamp(dot(nw, v), 0.0, 1.0), 4.2 - 1.8 * gives);
     vec3 to = uJ + vec3(0.0, 0.05, 0.0) - vAt; float miss = length(to - r * max(0.0, dot(to, r))); col = mix(col, col * 0.55, film * 0.6) + skyAt(r) * glance * sheen * (1.0 - 0.5 * dark) + uJellyColor * (smoothstep(0.05, 0.012, miss) * 0.16 + exp(-miss * 24.0) * 0.1) * film;
   }

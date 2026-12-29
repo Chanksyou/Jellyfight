@@ -830,6 +830,35 @@ story('jungle/a-slow-network-does-not-hold-the-scans', {
   },
 });
 
+story('jungle/wet-ground-catches-the-sky', {
+  about: 'Wet grain and the river edge change a visible part of the picture in rain without another draw or another triangle.',
+  jungle: true, readback: true,
+  setup() {
+    fresh({ bubbles: false, lash: false, elites: false });
+    const J = jungle(), p = J.land.river[Math.floor(J.land.river.length * 0.4)];
+    stand(p.x, p.z + 0.1); step(55);
+    J.rain.start(); J.rain.way.z = J.rain.along(p.x, p.z) + 9; J.rain.way.w = J.rain.way.z - 18; step(12);
+  },
+  play() {
+    const { gfx, APT } = G(), gl = APT.renderer.getContext(), surface = jungle().uniforms.uSurface.value;
+    const saved = surface.clone(), { grain } = GRADE, w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
+    const shot = () => {
+      gfx.render();
+      const pixels = new Uint8Array(w * h * 4), { calls, triangles } = APT.renderer.info.render;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      return { pixels, calls, triangles };
+    };
+    try {
+      GRADE.grain = 0;
+      const on = shot(); surface.set(0, 0, 0); const off = shot();
+      let brighter = 0;
+      for (let i = 2; i < on.pixels.length; i += 4) if (on.pixels[i] > off.pixels[i] + 3) brighter++;
+      return ok(brighter > w * h * 0.001 && on.calls === off.calls && on.triangles === off.triangles,
+        { brighter, pixels: w * h, draws: [on.calls, off.calls], triangles: [on.triangles, off.triangles] });
+    } finally { surface.copy(saved); GRADE.grain = grain; }
+  },
+});
+
 story('jungle/a-phone-can-draw-it', {
   about: 'From the thickest places a jelly can stand, along the whole river too, the whole picture stays under 120 draws and 330,000 triangles with bugs about and a shower pouring down, and nothing is built while it plays.',
   jungle: true,

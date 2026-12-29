@@ -137,6 +137,7 @@ void main() {
   vec3 L = mix(uUnder, uSky, n.y * 0.5 + 0.5) * uNight * (1.0 - 0.48 * dark) * skyShade + moon * max(0.0, dot(n, uMoonDir)) + light * 1.25 * mix(uJellySoft.y * 0.6, 1.0, max(0.0, dot(j / sqrt(d2 + 1e-6), n))) + ground.rgb * 2.2 * uEmit;
   col *= L * open * (0.7 + 0.7 * high);
   col += (light * 0.16 + moon * 0.1) * open * (0.25 + 0.75 * damp) * (1.0 - 0.8 * moss) * high * pow(max(0.0, dot(n, half_)), 22.0);
+  col += wetSky(n, eye / far, damp * open * (1.0 - moss) * high);
   //last
   float sick = w.b * w.b;
   col = mix(col, col * vec3(0.34, 0.24, 0.24), min(1.0, w.b * 1.3));
