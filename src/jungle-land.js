@@ -75,45 +75,26 @@ function assignTiers(tops, level, H, random) {
   }
 }
 
-// Find a natural path on the half-res grid from the Elderbell's clearing to an Elite arena's edge,
-// preferring gentle slopes and valleys with low-frequency seeded cost variation, resampled to 90 points.
-function routeRoad(H, level, tops, who, chosen, nBias, random) {
+// Shared half-res terrain-aware pathfinder: routes from [sx, sz] to within goal.r of (goal.x, goal.z),
+// minimizing extraOf(x, z, h) + soft steepness penalty, then smooths and resamples evenly to 90 points.
+export function routeGrid(H, [sx, sz], goal, extraOf, maxGrade = ROAD) {
   const M = N / 2, step2 = 2 * CELL;
   const at2 = (v) => Math.max(1, Math.min(M - 2, Math.floor((v + HALF) / step2)));
   const mid2 = (i) => (i + 0.5) * step2 - HALF;
   const h2 = (i, j) => H[(j * 2) * N + i * 2];
-  const t = tops[who], sx = t.sx * 0.28, sz = t.sz * 0.28;
   const first = at2(sz) * M + at2(sx);
   const cost = new Float32Array(M * M).fill(Infinity), came = new Int32Array(M * M).fill(-1), done = new Uint8Array(M * M);
+  const extra = new Float32Array(M * M);
+  for (let j = 1; j < M - 1; j++) for (let i = 1; i < M - 1; i++) extra[j * M + i] = extraOf(mid2(i), mid2(j), h2(i, j));
   const todo = [[first]];
   cost[first] = 0;
-  const lowBias = t.tier === 'low' ? 0.8 : t.tier === 'mid' ? 0.35 : 0;
-  const phase = random() * 20;
-  const extra = new Float32Array(M * M);
-  for (let j = 1; j < M - 1; j++) for (let i = 1; i < M - 1; i++) {
-    const x = mid2(i), z = mid2(j);
-    let e = 1 + 0.65 * Math.max(0, 0.35 + nBias(x / 1.35 + who * 17 + phase, z / 1.35 + who * 29));
-    if (Math.max(Math.abs(x), Math.abs(z)) > PLAY - 0.32) e += 25;
-    if (Math.hypot(x, z) < 0.42 && Math.hypot(x - sx, z - sz) > 0.26) e += 12;
-    if (lowBias) e += lowBias * Math.max(0, h2(i, j) - level);
-    for (let o = 0; o < tops.length; o++) if (o !== who) {
-      const d = Math.hypot(x - tops[o].x, z - tops[o].z);
-      if (d < 1.25) e += 18 * smooth(1.25, 0.85, d);
-    }
-    for (const r of chosen) {
-      let near = 9;
-      for (let m = 6; m < r.length; m += 4) near = Math.min(near, Math.hypot(r[m][0] - x, r[m][1] - z));
-      if (near < 0.6) e += 9 * smooth(0.6, 0.2, near);
-    }
-    extra[j * M + i] = e;
-  }
   let reached = -1;
 
   for (let q = 0; q < todo.length && reached < 0; q++) for (const k of todo[q] || []) {
     if (done[k]) continue;
     done[k] = 1;
-    const i = k % M, j = (k / M) | 0, x0 = mid2(i), z0 = mid2(j);
-    if (Math.hypot(x0 - t.x, z0 - t.z) <= 0.68) { reached = k; break; }
+    const i = k % M, j = (k / M) | 0;
+    if (Math.hypot(mid2(i) - goal.x, mid2(j) - goal.z) <= goal.r) { reached = k; break; }
     for (const [a, b] of AROUND) {
       const I = i + a, J = j + b;
       if (I < 1 || J < 1 || I >= M - 1 || J >= M - 1) continue;
@@ -121,7 +102,7 @@ function routeRoad(H, level, tops, who, chosen, nBias, random) {
       if (done[cellIdx]) continue;
       const far = step2 * Math.hypot(a, b);
       const s = Math.abs(h2(I, J) - h2(i, j)) / far;
-      const steep = s <= 0.18 ? 2 * s * s : s <= ROAD ? 8 * s * s : 8 * s * s + 34 * (s - ROAD);
+      const steep = s <= 0.18 ? 2 * s * s : s <= maxGrade ? 8 * s * s : 8 * s * s + 34 * (s - maxGrade);
       const c = cost[k] + far * (extra[cellIdx] + steep);
       if (c < cost[cellIdx] - 1e-5) {
         cost[cellIdx] = c; came[cellIdx] = k;
@@ -135,7 +116,7 @@ function routeRoad(H, level, tops, who, chosen, nBias, random) {
     for (let k = reached; k >= 0; k = came[k]) raw.push([mid2(k % M), mid2((k / M) | 0)]);
     raw.reverse();
   } else {
-    raw = [[sx, sz], [t.sx * 2.35, t.sz * 2.35]];
+    raw = [[sx, sz], goal.fallback];
   }
   raw[0] = [sx, sz];
   for (let g = 0; g < 10; g++) raw = raw.map((p, i) => (i && i < raw.length - 1 ? [
@@ -143,7 +124,6 @@ function routeRoad(H, level, tops, who, chosen, nBias, random) {
     Math.max(-PLAY + 0.25, Math.min(PLAY - 0.25, (raw[i - 1][1] + 2 * p[1] + raw[i + 1][1]) / 4)),
   ] : p));
 
-  // Resample evenly by arc length to 90 points to preserve all downstream road consumers
   const S = [0];
   for (let i = 1; i < raw.length; i++) S.push(S[i - 1] + Math.hypot(raw[i][0] - raw[i - 1][0], raw[i][1] - raw[i - 1][1]));
   const total = S[S.length - 1] || 1;
@@ -152,6 +132,28 @@ function routeRoad(H, level, tops, who, chosen, nBias, random) {
     let i = 1; while (i < S.length - 1 && S[i] < target) i++;
     const seg = S[i] - S[i - 1] || 1, u = Math.max(0, Math.min(1, (target - S[i - 1]) / seg));
     return [raw[i - 1][0] + (raw[i][0] - raw[i - 1][0]) * u, raw[i - 1][1] + (raw[i][1] - raw[i - 1][1]) * u];
+  });
+}
+
+function routeRoad(H, level, tops, who, chosen, nBias, random) {
+  const t = tops[who], sx = t.sx * 0.28, sz = t.sz * 0.28;
+  const lowBias = t.tier === 'low' ? 0.8 : t.tier === 'mid' ? 0.35 : 0;
+  const phase = random() * 20;
+  return routeGrid(H, [sx, sz], { x: t.x, z: t.z, r: 0.68, fallback: [t.sx * 2.35, t.sz * 2.35] }, (x, z, h) => {
+    let e = 1 + 0.65 * Math.max(0, 0.35 + nBias(x / 1.35 + who * 17 + phase, z / 1.35 + who * 29));
+    if (Math.max(Math.abs(x), Math.abs(z)) > PLAY - 0.32) e += 25;
+    if (Math.hypot(x, z) < 0.42 && Math.hypot(x - sx, z - sz) > 0.26) e += 12;
+    if (lowBias) e += lowBias * Math.max(0, h - level);
+    for (let o = 0; o < tops.length; o++) if (o !== who) {
+      const d = Math.hypot(x - tops[o].x, z - tops[o].z);
+      if (d < 1.25) e += 18 * smooth(1.25, 0.85, d);
+    }
+    for (const r of chosen) {
+      let near = 9;
+      for (let m = 6; m < r.length; m += 4) near = Math.min(near, Math.hypot(r[m][0] - x, r[m][1] - z));
+      if (near < 0.6) e += 9 * smooth(0.6, 0.2, near);
+    }
+    return e;
   });
 }
 
