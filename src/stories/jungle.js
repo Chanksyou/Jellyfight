@@ -21,7 +21,7 @@ import { STAGE3 } from '../stage3.js';
 import { STAGE4 } from '../stage4.js';
 import { FEET } from '../jungle-animals.js';
 import { SHARED, closeUp, wake } from '../jungle-shader.js';
-import { landDetail } from '../jungle-textures.js';
+import { gritUniforms, landDetail, loadScans } from '../jungle-textures.js';
 import { PLANTS, RICH, RICH_PLANTS } from '../jungle-plants.js';
 import { COMPANY } from '../jungle-company.js';
 import { along } from '../jungle-trails.js';
@@ -784,6 +784,17 @@ story('jungle/scans-take-the-drawn-ground\'s-place', {
     });
     const fits = scan.width === drawn.width && scan.data.length === drawn.data.length, good = seen[0].same && seen.slice(1).every((s) => !s.same && Math.abs(s.light - 127) < 8 && s.steep > 0.5 && s.steep < 2);
     return ok(asked[0] === null && asked[1] === 0 && fits && good && worn.data.every((v, k) => v === scan.data[k]), { asked, fits, seen });
+  },
+});
+
+story('jungle/a-slow-network-does-not-hold-the-scans', {
+  about: 'When the scans of a land\'s ground take too long to come, loading goes on without them: the ground is as light as it was, and flat, and nothing breaks.',
+  jungle: true,
+  setup() { fresh(); },
+  async play() {
+    const wait = loadScans.wait, had = loadScans.has('shore'); loadScans.wait = 0; try { await loadScans('shore'); } finally { loadScans.wait = wait; }
+    const { data } = gritUniforms('shore').uGrit.value.image; let flat = true; for (let k = 0; k < data.length; k += 4) if (Math.abs(data[k] - 128) > 1 || Math.abs(data[k + 1] - 128) > 1 || Math.abs(data[k + 2] - 127) > 1) flat = false;
+    return ok(wait >= 1000 && wait <= 8000 && !had && !loadScans.has('shore') && flat, { wait, had, flat });
   },
 });
 

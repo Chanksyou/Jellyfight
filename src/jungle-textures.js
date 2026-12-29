@@ -1,6 +1,7 @@
 // The jungle's surfaces close up, made at load: four small pictures that repeat (one array texture: moss, soil, rock, bark), for the ground,
-// the stones and the Heartroots (jungle-shader.js LAND). Each holds the slope of its surface (r, g), how light it is (b) and how high (a).
+// the stones and the Heartroots of the jungle and the bog (jungle-shader.js LAND); and the salt shore's and the coast's, from photo scans (GRIT). Each holds the slope of its surface (r, g), how light it is (b) and how high (a).
 import * as THREE from 'three';
+import { LOOK } from './look.js';
 import { rng, smooth } from './jungle-land.js';
 
 const n = 320, wrap = (v) => ((v % n) + n) % n;
@@ -123,26 +124,52 @@ function pack(d, from, H, T, deep) {
   }
 }
 
-// The jungle's soil, rock and bark are photo scans (assets/textures/land-scans.webp, made by tools/land-scans.py: a row each, how light on the
-// left, how high on the right), read before it is grown. The ones drawn above stand in if the file can't be had, with ?scans=0, and in the bog.
-// DEEP: how steep each is (land-scans.py prints it)
-const DEEP = [1.4, 4.91, 2.79];
-let scans = null;
-export async function loadScans() {
-  try {
-    const { image } = await new THREE.TextureLoader().loadAsync(new URL('../assets/textures/land-scans.webp', import.meta.url).href), c = document.createElement('canvas');
-    c.width = 2 * n; c.height = 3 * n;
-    const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(image, 0, 0);
-    const d = x.getImageData(0, 0, 2 * n, 3 * n).data;
-    scans = DEEP.map((deep, q) => [(_, H, T) => { for (let k = 0; k < H.length; k++) { const o = ((q * n + (k / n | 0)) * 2 * n + k % n) * 4; T[k] = d[o] / 255; H[k] = d[o + 4 * n] / 255; } }, deep]);
-  } catch (e) { console.warn('The scanned ground could not be read; the drawn one takes its place.', e); }
+// Photo scans of real ground (assets/textures/*-scans.webp, made by tools/land-scans.py: a row each, how light on the left, how high on the right),
+// read before a land is grown: [how steep each is (land-scans.py prints it)]
+const SCANS = { land: [1.4, 4.91, 2.79], shore: [3.25], coast: [1.26, 7.53, 4.95] };      // (land: the soil, the rock and the bark of the jungle and the bog)
+const read = {};
+export async function loadScans(...lands) {
+  await Promise.all(lands.map(async (land) => {
+    try {
+      const deep = SCANS[land], { image } = await Promise.race([new THREE.TextureLoader().loadAsync(new URL(`../assets/textures/${land}-scans.webp`, import.meta.url).href), new Promise((_, no) => setTimeout(no, loadScans.wait, new Error('it took too long')))]), c = document.createElement('canvas');
+      c.width = 2 * n; c.height = deep.length * n;
+      const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(image, 0, 0);
+      const d = x.getImageData(0, 0, c.width, c.height).data;
+      read[land] = deep.map((much, q) => [(_, H, T) => { for (let k = 0; k < H.length; k++) { const o = ((q * n + (k / n | 0)) * 2 * n + k % n) * 4; T[k] = d[o] / 255; H[k] = d[o + 4 * n] / 255; } }, much]);
+    } catch (e) { console.warn(`The ${land}'s scanned ground could not be read; it goes without.`, e); }
+  }));
 }
 
-export function landDetail(real = scans) {
-  const d = new Uint8Array(n * n * 16), H = new Float32Array(n * n), T = new Float32Array(n * n), random = rng(39);
+loadScans.wait = 5000;                                // ms: a stalled network must not hold the loading screen
+loadScans.has = (land) => !!read[land];      // (for stories)
+
+// moss, soil, rock, bark: the moss is drawn, the rest scanned. The ones drawn above stand in if the scans aren't there (?scans=0, or the file can't be had)
+export const landDetail = (scans = read.land) => layers([[moss, 3.2], ...(scans || [[soil, 3], [rock, 3], [bark, 3.2]])]);
+// the scans of the salt shore (salt) or the coast (sand, black rock, sandstone), for GRIT; without them, nothing: as light as it was, and flat
+const plain = [(_, H, T) => { H.fill(0.5); T.fill(1 / 3); }, 1];
+export const gritUniforms = (land, scans = read[land]) => ({ uGrit: { value: layers(scans || SCANS[land].map(() => plain)) }, uGritLook: { value: new THREE.Vector4(...LOOK.nums(`${land}-grit`, [6, 0.9, 1, 1.3])) } });
+
+// Real ground close up, laid on a colour and a slope the shader has already worked out. gritFrom first, once, outside any branch: where the point lies in what it is
+// cut from (m), and how far off it is. Then gritOn: `w` shares it out over three walls to be looked at from, `much` how much of it there is. Needs SHARED
+export const GRIT = /* glsl */`
+uniform highp sampler2DArray uGrit; uniform vec4 uGritLook;      // its pictures: how many to a metre, how strong their light and dark and their slopes are, and how far off they are gone (m)
+vec3 gritX, gritY; float gritNear = 0.0;
+void gritFrom(vec3 p, float far) { gritX = dFdx(p) * uGritLook.x; gritY = dFdy(p) * uGritLook.x; gritNear = 1.0 - smoothstep(uGritLook.w * 0.6, uGritLook.w, far); }
+void gritOn(float layer, vec3 p, vec3 w, float much, inout vec3 col, inout vec3 n) {
+  much *= gritNear; if (much < 0.01) return;
+  vec3 at = (p + (texture2D(uNoise, p.xz * 0.7 + p.y * 0.3).rga - 0.5) * 0.07) * uGritLook.x, lean = vec3(0.0); w = max(w - 0.2, 0.0); w /= w.x + w.y + w.z; float light = 0.0; vec4 k;      // (pushed about a little, so the repeats don't line up)
+  if (w.y > 0.0) { k = textureGrad(uGrit, vec3(at.xz, layer), gritX.xz, gritY.xz); light += k.b * w.y; lean += w.y * vec3(k.x - 0.5, 0.0, k.y - 0.5); }
+  if (w.x > 0.0) { k = textureGrad(uGrit, vec3(at.zy, layer), gritX.zy, gritY.zy); light += k.b * w.x; lean += w.x * vec3(0.0, k.y - 0.5, k.x - 0.5); }
+  if (w.z > 0.0) { k = textureGrad(uGrit, vec3(at.xy + 0.37, layer), gritX.xy, gritY.xy); light += k.b * w.z; lean += w.z * vec3(k.x - 0.5, k.y - 0.5, 0.0); }
+  col *= max(0.0, 1.0 + (light * 2.0 - 1.0) * uGritLook.y * much); n = normalize(n + lean * 2.0 * uGritLook.z * much);
+}
+`;
+
+function layers(list) {
+  const d = new Uint8Array(n * n * 4 * list.length), H = new Float32Array(n * n), T = new Float32Array(n * n), random = rng(39);
   const share = { soft: hills(random, 5, 5), mid: hills(random, 24, 24), fine: hills(random, 128, 128) };
-  [[moss, 3.2], ...(real || [[soil, 3], [rock, 3], [bark, 3.2]])].forEach(([make, deep], q) => { make(rng(40 + q), H, T, share); pack(d, q * n * n * 4, H, T, deep); });
-  const t = new THREE.DataArrayTexture(d, n, n, 4);
+  list.forEach(([make, deep], q) => { make(rng(40 + q), H, T, share); pack(d, q * n * n * 4, H, T, deep); });
+  const t = new THREE.DataArrayTexture(d, n, n, list.length);
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
   t.generateMipmaps = true; t.needsUpdate = true;
   return t;
