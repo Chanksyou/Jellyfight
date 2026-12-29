@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1345 sends a ball of gold light ahead of each timed Treasure in the Living Jungle: it leaves the Elderbell, goes slowly along her root and through the ground past you, beating as it goes, and becomes the Treasure's pod where it stops, right on time. The jungle's teal lights dim for a moment as it sets off, and its trail glows in the ground for about 6 s. Your time to reach it starts once the pod is up. A first run's first Treasure still appears right by you. Treasures in Again, Little Light now wait 22 s, as in the apartment (they waited 33 s).
+
 v1344 the jungle's river moves like water: it runs quick in the narrows and on the outside of a bend, curls back in eddies where the banks open and beside a waterfall, parts round stones, and carries its foam off downstream in strings that come apart. The bog's stream and the coast's creek flow the same way.
 
 v1343 adds a soft sky sheen to wet ground and bark, a broken glint along river and bog banks, mineral deposits on salt plates and darker grains where waves recede.
