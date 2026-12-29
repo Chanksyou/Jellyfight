@@ -589,7 +589,7 @@ export function grow(random, here, at, taken, crowd, kinds = PLANTS) {
 
 // Where the most grows (the thicket in a corner, behind a high ground), every kind gives up some of its plants, so that a fight there costs a phone no
 // more than one elsewhere. most: triangles a patch may hold, with the patches round it; corner: and in the map's corners, from where all of it is in view; worked out here, so nothing is seen to go
-export function thin(spots, most = 6000, corner = 5650) {
+export function thin(spots, most = 6000, corner = 5500) {
   const load = new Float32Array(PATCHES * PATCHES), keep = load.slice(), patch = (s, i) => Math.floor((s[i + 2] + HALF) / PATCH) * PATCHES + Math.floor((s[i] + HALF) / PATCH);
   for (const [name, s] of Object.entries(spots)) {
     const S = new Shape(); PLANTS[name].shape(S, rng(1)); const triangles = S.index.length / 3;

@@ -167,7 +167,7 @@ export function buildJungle(scene, seed) {
   const hard = (x, z) => slope(x, z) > FOOTING || blocked(x, z, 0.06) || stones.some((s) => Math.hypot(s.x - x, s.z - z) < s.r + 0.05) ? Infinity : [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => slope(x + a * 0.035, z + b * 0.035) > 0.8) ? 6 : shore(x, z) < 0 ? 3 : 0;   // (and out of the river, but for a ford)
   const square = (x, z) => Math.floor((z + HALF) / CELL) * N + Math.floor((x + HALF) / CELL);
   const rough = Float32Array.from({ length: N * N }, (_, k) => hard((k % N + 0.5) * CELL - HALF, (((k / N) | 0) + 0.5) * CELL - HALF));
-  const worn = new Uint8Array(N * N), trails = roads.map((line) => ({ line, wide: 0.115, road: true })), ends = [...pools, ...hearts, ...stones].sort(() => random() - 0.5);
+  const worn = new Uint8Array(N * N), trails = roads.map((line) => ({ line, wide: 0.105, road: true })), ends = [...pools, ...hearts, ...stones].sort(() => random() - 0.5);
   const peaks = Array.from({ length: 60 }, () => { const x = (random() * 2 - 1) * (PLAY - 0.3), z = (random() * 2 - 1) * (PLAY - 0.3); return { x, z, y: at(x, z) }; }).filter((p) => slope(p.x, p.z) < 0.3).sort((a, b) => b.y - a.y);
   for (const r of roads) for (const [x, z] of r) worn[square(x, z)] = 1;
   for (let i = 0; i < TRAILS; i++) {
