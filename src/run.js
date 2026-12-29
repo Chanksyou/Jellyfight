@@ -89,7 +89,7 @@ const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = (Mat
 
 const TREASURE_LINE = 2.8;     // seconds a scheduled Treasure's line is up; covered with more than TREASURE_UNREAD unread, it comes back (treasureLineBack)
 const TREASURE_UNREAD = 1;
-const SOW_AHEAD = 14;         // s before a Treasure is due that its spot is chosen, where a light runs there first (sow): the longest way takes about this
+const SOW_AHEAD = 14;         // s before a Treasure is due that its spot is chosen, where a light runs there first (sow): a way longer than this goes a little faster
 const GIFT_LINE = 'A Treasure appeared right by you. Touch it!';
 
 // Standing this far (m) above the act's floor counts as high ground (a `while` treasure): furniture,
@@ -2603,14 +2603,13 @@ export class Run {
     if (!spot) return;
     // a Boss's arrival clears the room's chests: a late one (Wind-Up Key) counts down to that, not past it
     let stay = T.stay;
-    if (bonus && T.extra && this.treasureTimesLeft.length) stay = Math.min(stay, Math.max(10, Math.floor(this.treasureTimesLeft[0] - this.t)));   // ... and an extra one is gone when the next is due
     if (this.stage.boss && this.duration && !this.stage.openEnd && !this.stage.stageDoor) stay = Math.max(1, Math.min(stay, Math.floor(this.duration - this.t)));
     const chest = this.placeTreasure(spot, gift ? Infinity : stay, 0, sown);
     chest.gift = !!gift;
     chest.scheduledSlot = bonus ? null : this.scheduledTreasureSlots[at] ?? null;
     // more-treasures (Wind-Up Key): a scheduled one may bring another, a little after it goes
     if (!bonus && Math.random() < this.mods.moreTreasures) {
-      const next = this.t + (T.extra ?? T.stay + 5);
+      const next = this.t + T.stay + 5;
       this.bonusTreasureAt.add(next);
       this.treasureTimesLeft.push(next);
       this.treasureTimesLeft.sort((a, b) => a - b);

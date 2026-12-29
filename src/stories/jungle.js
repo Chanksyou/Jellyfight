@@ -1566,20 +1566,20 @@ story('jungle/its-noise-has-no-edge', {
 
 // each new act is as long as its apartment act, and fills up at its pace
 for (const [world, A, night] of [['jungle', STAGE1, 260], ['mire', STAGE2, 260], ['shore', STAGE3, 260], ['coast', STAGE4, 180]]) story(`${world}/timed-like-act-${A.id}`, {
-  about: `Its Boss comes after ${night} s, as in the apartment's act ${A.id} (there the stage door opens, in act 4), and not before; its clock, its Treasures' times, how many bugs come and the XP they drop are that act's too. A Treasure waits 33 s (half as long again as there), and one that turns up near the end only until the Boss comes; an extra one (Wind-Up Key) only until the next is due.`,
+  about: `Its Boss comes after ${night} s, as in the apartment's act ${A.id} (there the stage door opens, in act 4), and not before; its clock, its Treasures' times, how many bugs come and the XP they drop are that act's too. A Treasure waits 22 s, as there, and one that turns up near the end only until the Boss comes; an extra one (Wind-Up Key) comes and goes before the next is due.`,
   [world]: true,
   setup() { fresh({ bubbles: false, lash: false, elites: false, treasures: true }); },
   play() {
     const { run } = G(), S = run.stage, same = ['duration', 'clock', 'bugs', 'xpMult'].filter((k) => JSON.stringify(S[k]) !== JSON.stringify(A[k]));
-    const timed = JSON.stringify(S.treasures) === JSON.stringify({ at: A.treasures.at, stay: 33, extra: 27, beyond: 1.8, within: 5.4 }),
-      due = (t) => { for (run.t = t - 15; run.t < t; run.t += 0.05) run.scheduleTreasures(); run.t = t; run.scheduleTreasures(); return run.roomTreasures.find((c) => c.active)?.stay; }, waits = [30, night - 27].map((t) => {
+    const timed = JSON.stringify(S.treasures) === JSON.stringify({ at: A.treasures.at, stay: 22, beyond: 1.8, within: 5.4 }),
+      due = (t) => { for (run.t = t - 15; run.t < t; run.t += 0.05) run.scheduleTreasures(); run.t = t; run.scheduleTreasures(); return run.roomTreasures.find((c) => c.active)?.stay; }, waits = [30, night - 17].map((t) => {
       run.roomTreasures.forEach((c) => c.hide()); run.treasureTimesLeft = [t]; return due(t);
     });
-    // a Wind-Up Key's extra one is gone when the next is due, so that one comes on time
-    run.roomTreasures.forEach((c) => c.hide()); run.treasureTimesLeft = [48, 65]; run.bonusTreasureAt = new Set([48]); waits.push(due(48));
+    // a Wind-Up Key's extra one waits as long, and is gone when the next is due
+    run.roomTreasures.forEach((c) => c.hide()); run.treasureTimesLeft = [42, 75]; run.bonusTreasureAt = new Set([42]); waits.push(due(42));
     run.roomTreasures.forEach((c) => c.hide()); run.treasureTimesLeft = [];
     run.t = night - 1; step(30); const before = run.phase; step(60);
-    return ok(!same.length && timed && waits[0] === 33 && waits[1] === 27 && waits[2] === 17 && S.duration === night && before === 'explore' && run.phase === 'intro', { differs: same, treasures: S.treasures, waits, night: S.duration, before, after: run.phase });
+    return ok(!same.length && timed && waits[0] === 22 && waits[1] === 17 && waits[2] === 22 && S.duration === night && before === 'explore' && run.phase === 'intro', { differs: same, treasures: S.treasures, waits, night: S.duration, before, after: run.phase });
   },
 });
 
@@ -1611,7 +1611,7 @@ for (const world of Object.keys(BUILD)) story(`${world}/treasures-turn-up-within
 
 // in the jungle a light from the Elderbell runs ahead of each, and gets there as it is due
 story('jungle/a-light-leads-to-each-treasure', {
-  about: 'Before a scheduled Treasure one ball of gold light leaves the Elderbell and passes within half a metre of the jelly, on to where the pod opens as it ends, on time to the frame from every corner, at 0.5 to 0.6 m/s however far. The teal lights dim as it goes and come back. A first run\'s first Treasure, and one never reached before the Boss, send none or take it back.',
+  about: 'Before a scheduled Treasure one ball of gold light leaves the Elderbell and passes within half a metre of the jelly, on to where the pod opens as it ends, on time to the frame from every corner, at 0.5 to 0.65 m/s however far. The teal lights dim as it goes and come back. A first run\'s first Treasure, and one never reached before the Boss, send none or take it back.',
   jungle: true,
   setup() { fresh({ bubbles: false, lash: false, elites: false, treasures: true }); },
   play() {
@@ -1621,7 +1621,7 @@ story('jungle/a-light-leads-to-each-treasure', {
       let near = 9, from = null, pod = null, sent = S.sent;
       for (let i = 0; i < 940 && !pod; i++) { step(1); if (S.sent > sent && S.on) { S.head(head); from ??= [run.t, Math.hypot(head.x, head.z)]; near = Math.min(near, Math.hypot(head.x - player.position.x, head.z - player.position.z)); dim = Math.min(dim, J.uniforms.uPulse.value.g / teal.g); } pod = active(); }
       const late = pod ? run.t - 66 : 9, gap = pod ? Math.hypot(head.x - pod.pos.x, head.z - pod.pos.z) : 9, pace = S.long / S.secs; secs.push(+S.secs.toFixed(2));
-      if (!pod || !from || Math.abs(late) > 0.05 || gap > 0.06 || near > 0.5 || from[1] > 0.75 || pace < 0.5 || pace > 0.6) bad.push({ at: [x, z], late, gap, near, from, pace, long: S.long });
+      if (!pod || !from || Math.abs(late) > 0.05 || gap > 0.06 || near > 0.5 || from[1] > 0.75 || pace < 0.5 || pace > 0.65) bad.push({ at: [x, z], late, gap, near, from, pace, long: S.long });
     }
     const back = () => Math.abs(J.uniforms.uPulse.value.g - teal.g) < 1e-6; step(480); const over = !S.on && back();
     // the Boss comes while one is on its way: it is gone, and the teal is back
