@@ -578,7 +578,7 @@ void main() {
   n = normalize(mix(n + bump, vec3(0.0, 1.0, 0.0), puddle));
   float dark = paint.g * (1.0 - vBark);
   vec3 skyShade = mix(vec3(1.0), vec3(0.76, 0.88, 1.06), dark * 0.55);
-  vec3 moon = uMoon * canopy(vAt.xz) * (1.0 - 0.95 * dark), L = mix(uUnder, uSky, n.y * 0.5 + 0.5) * uNight * (1.0 - 0.52 * dark) * skyShade + moon * max(0.0, dot(n, uMoonDir));
+  vec3 moon = uMoon * canopy(vAt.xz) * (1.0 - 0.95 * dark), L = mix(uUnder, uSky, n.y * 0.5 + 0.5) * uNight * (1.0 - 0.30 * dark) * skyShade + moon * max(0.0, dot(n, uMoonDir));
   vec3 j = uJ + vec3(0.0, 0.07, 0.0) - vAt;
   float d2 = dot(j, j);
   L += uJellyColor * uJellyLight * 1.25 / (d2 + uJellySoft.x) * mix(uJellySoft.y, 1.0, max(0.0, dot(j / sqrt(d2 + 1e-6), n)));   // (a glowing body, not a point: it reaches round onto the ground, as on the moss over it)
