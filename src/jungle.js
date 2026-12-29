@@ -31,6 +31,7 @@ import { Veilcrane } from './veilcrane.js';
 import { Lampback } from './lampback.js';
 import { Loomwalker } from './loomwalker.js';
 import { Elder, FOOT, THICK, stepOut } from './jungle-elder.js';
+import { TreasureSeed } from './treasure-seed.js';
 import { Rim, rimLine } from './jungle-rim.js';
 import { buildGrove } from './jungle-grove.js';
 import { AFTERBLOOM, Meadow, PLANTS, REGIONS, RICH, RICH_PLANTS, grow, livingMesh, thin } from './jungle-plants.js';
@@ -393,6 +394,7 @@ class Jungle {
     this.bloom.mesh.name = 'afterbloom'; root.add(this.bloom.mesh);
     this.blooms = []; this.bloomed = 0;
 
+    this.sower = new TreasureSeed(root, uniforms, this.elder, land, this.crawl);
     this.stage = this.makeStage(); this.stage.leaving = new Leaving(this); this.opening = new Birth(this);
     this.plan = [['Jungle', [[-PLAY, -PLAY], [PLAY, -PLAY], [PLAY, PLAY], [-PLAY, PLAY]]]];
     this.sick = this.stage.elites.map(() => false);
@@ -432,6 +434,7 @@ class Jungle {
       downstream: (p, v) => this.land.downstream(p, v),   // unless it goes with the current
       bed: 'jungle',                       // its own sound (ambience.js), and what of it reaches the jelly:
       hears: (p) => this.hears(p),
+      sower: this.sower,                   // the light the Elderbell sends ahead of a scheduled Treasure (run.js scheduleTreasures)
       ground: this.ground,                 // the floor isn't flat: its height under a point (bug-nav.js, habitats.js), the Hollow's floor included
       hills: (x, z) => this.ground(x, z) + this.crawl.rise(x, z),   // what the camera looks over: that, and the Heartroots and stones on it (camera.js)
       start: [start.x, at(start.x, start.z) + 0.002, start.z], face: Math.atan2(-start.x, -start.z),   // looking across the clearing at the Elderbell and the three roads
@@ -584,7 +587,7 @@ class Jungle {
       this.patter(dt, P); this.stirWater(dt, P, step / dt, bugs);
       W.update(dt); this.water.update(dt, W);
       this.animals.update(dt, P, Math.min(1, step / dt / 0.42));
-      this.updateBlooms(dt);
+      this.updateBlooms(dt); this.sower.update(dt, glow, W);
     }
     this.yaw = Math.atan2(camera.matrixWorld.elements[8], camera.matrixWorld.elements[10]);
     if (high && slow && this.t > 5) this.spare = true;   // (a computer that can't keep up goes without them from then on)

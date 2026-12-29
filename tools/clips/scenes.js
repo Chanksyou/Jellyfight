@@ -376,3 +376,22 @@ roam('roam-livingroom', { act: 1, yaw: Math.PI / 4, pts: [[4.0, 3.7], [3.5, 3.1]
   about: 'Trailer: the empty living room at midnight, the jelly swimming and hopping across it toward the sofa (3.75 s).' });
 roam('roam-hall', { act: 2, yaw: 0, pts: [[2.75, 8.4], [2.75, 7.4], [2.7, 6.4], [2.7, 5.6]],
   about: 'Trailer: down the empty hallway, the jelly swimming and hopping toward the living room (3.75 s).' });
+
+// a land of the new world: its page is its own address (`query`)
+clip('seed-to-treasure', {
+  query: '?jungle=7', prerollMax: 17, loop: false, music: false, secs: 10,
+  about: 'The jungle: a ball of gold light leaves the Elderbell, beats its way down a root and past the jelly, and a Treasure opens where it ends (10 s).',
+  camera: () => behind(0.62, 0.95),
+  setup() {
+    fresh({ elites: false, treasures: true }); const { run, APT } = G(), J = APT.jungle;
+    tp(0.89, J.land.at(0.89, 0.12) + 0.01, 0.12, 0); run.t = 50; run.treasureTimesLeft = [65]; G().tpc.yaw = Math.atan2(0.89, 0.12) + 0.1;
+    run.sown = { spot: run.spots.reduce((a, b) => (Math.hypot(b.at[0] - 3, b.at[2] - 0.7) < Math.hypot(a.at[0] - 3, a.at[2] - 0.7) ? b : a)), at: 0 };   // (one of the land's own places, on the far side of the jelly from her) this.sent = J.sower.sent;
+  },
+  ready() { return G().APT.jungle.sower.sent > this.sent; },
+  pilot(dt) {   // the player sees it go by, turns after it and follows
+    const { run, player, APT } = G(), S = APT.jungle.sower, P = player.position, to = run.roomTreasures.find((c) => c.active)?.pos || (S.on ? S.head(this.head ||= V(0, 0, 0)) : null);
+    if (!to) return steer(0, 0, undefined, 0, dt);
+    const x = to.x - P.x, z = to.z - P.z, go = S.t > 3.6 ? 1 : 0; steer(x * go, z * go, Math.atan2(-x, -z), 1.5, dt);
+  },
+  check() { const c = G().run.roomTreasures.find((t) => t.active || t.opening !== null); return ok(!!c, { treasure: !!c }); },
+});

@@ -89,6 +89,7 @@ const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = (Mat
 
 const TREASURE_LINE = 2.8;     // seconds a scheduled Treasure's line is up; covered with more than TREASURE_UNREAD unread, it comes back (treasureLineBack)
 const TREASURE_UNREAD = 1;
+const SOW_AHEAD = 14;         // s before a Treasure is due that its spot is chosen, where a light runs there first (sow): a way longer than this goes a little faster
 const GIFT_LINE = 'A Treasure appeared right by you. Touch it!';
 
 // Standing this far (m) above the act's floor counts as high ground (a `while` treasure): furniture,
@@ -423,6 +424,7 @@ export class Run {
     this.treasureTimesLeft = [...(this.stage.treasures?.at || [])];   // seconds into the night each scheduled treasure appears
     this.bonusTreasureAt = new Set();                                  // which of those a Wind-Up Key added (they don't bring more)
     this.lastTreasureSpot = null;
+    this.unsow();
     this.recentTreasureSpots = [];   // the last few spots, so each one turns up somewhere new
     this.treasureLine = null;        // the last scheduled Treasure's line while it's unread: { chest, label, unread, covered } (treasureLineBack)
     this.xpDrops.clear();
@@ -2588,23 +2590,26 @@ export class Run {
   // stage.treasures.stay seconds; touch it in time for a treasure pick
   scheduleTreasures() {
     const T = this.stage.treasures;
-    if (!T || !this.treasureTimesLeft.length || this.t < this.treasureTimesLeft[0]) return;
+    if (!T || !this.treasureTimesLeft.length) return;
+    const sower = this.firstRun.giftGiven && this.stage.sower;   // (a first run's first Treasure is right by you: nothing leads to it)
+    if (this.t < this.treasureTimesLeft[0] - (sower ? SOW_AHEAD : 0) && !this.sown?.at) return;
     if (this.roomTreasures.some((t) => t.active && t.timed)) return;   // one scheduled at a time: the next waits
     if (this.firstRun.giftWaits(this.t)) return;   // a first run's first Treasure waits for a fresh stop or pick to settle (first-run.js)
+    if (sower && !this.sow(sower)) return;
     const at = this.treasureTimesLeft.shift(), bonus = this.bonusTreasureAt.delete(at);
     const gift = this.firstRun.takeGift() ? this.giftSpot() : null;   // a first run's first Treasure: right by you, waits (first-run.js)
-    const spot = gift || this.nextTreasureSpot();
+    const spot = gift || this.sown?.spot || this.nextTreasureSpot();
+    const sown = !!this.sown; this.sown = null;
     if (!spot) return;
     // a Boss's arrival clears the room's chests: a late one (Wind-Up Key) counts down to that, not past it
     let stay = T.stay;
-    if (bonus && T.extra && this.treasureTimesLeft.length) stay = Math.min(stay, Math.max(10, Math.floor(this.treasureTimesLeft[0] - this.t)));   // ... and an extra one is gone when the next is due
     if (this.stage.boss && this.duration && !this.stage.openEnd && !this.stage.stageDoor) stay = Math.max(1, Math.min(stay, Math.floor(this.duration - this.t)));
-    const chest = this.placeTreasure(spot, gift ? Infinity : stay);
+    const chest = this.placeTreasure(spot, gift ? Infinity : stay, 0, sown);
     chest.gift = !!gift;
     chest.scheduledSlot = bonus ? null : this.scheduledTreasureSlots[at] ?? null;
     // more-treasures (Wind-Up Key): a scheduled one may bring another, a little after it goes
     if (!bonus && Math.random() < this.mods.moreTreasures) {
-      const next = this.t + (T.extra ?? T.stay + 5);
+      const next = this.t + T.stay + 5;
       this.bonusTreasureAt.add(next);
       this.treasureTimesLeft.push(next);
       this.treasureTimesLeft.sort((a, b) => a - b);
@@ -2616,6 +2621,19 @@ export class Run {
     this.treasureLine = { chest, label: spot.label, unread: TREASURE_LINE, covered: false };
     if (!gift) this.stop('map', () => [{ sel: '#hud .map', round: true }], stay);   // a first run: the first Treasure to race for explains the minimap and the Elites on it
   }
+
+  // The light that goes ahead of a scheduled Treasure (a stage's `sower`: treasure-seed.js). Its spot is chosen a little early, the way
+  // to it measured, and the light sent just soon enough to get there as the Treasure is due (at once, if that has gone by). True once it is there
+  sow(sower) {
+    const S = this.sown ||= { spot: this.nextTreasureSpot(), at: 0 };
+    if (!S.spot || S.at) return !S.spot || this.t >= S.at;
+    const due = this.treasureTimesLeft[0], secs = sower.time(this.player.position, S.spot);
+    if (this.t < due - secs) return false;
+    S.at = Math.max(due, this.t + Math.min(secs * 0.9, 5));   // (a frame late is no matter; one pulled forward by a Wanted bug waits 5 s at most, so its light hurries)
+    sower.send(this.player.position, S.spot, S.at - this.t); sfx.seedRun(S.at - this.t);
+    return false;
+  }
+  unsow() { this.sown = null; this.stage?.sower?.clear(); }
 
   // The game stood still behind a menu, a pick, pause or the resume count (GameplaySystem): an unread line's
   // real-time toast ran out under it
@@ -2694,10 +2712,10 @@ export class Run {
     return first.clone();
   }
 
-  placeTreasure(at, stay, facing) {
+  placeTreasure(at, stay, facing, sown) {
     let t = this.roomTreasures.find((x) => !x.active);
     if (!t) this.roomTreasures.push(t = new RoomTreasure(this.scene, this.fx));
-    t.show(at, stay, facing);
+    t.show(at, stay, facing, sown);
     t.gift = false;
     t.scheduledSlot = null;   // pooled chests must never inherit an earlier scheduled reward
     this.firstRun.treasureAppeared();
@@ -2863,7 +2881,7 @@ export class Run {
       // what stands round the arena and would hide the fight (the Clog's shower curtain and door) goes faint
       this.tpc.keepFaint((B.seeThrough || []).flatMap((n) => meshesNamed(this.scene, n)), LOOK.num('boss-see-through', 0.15));
       if (!B.sleeps) this.elites.clear();   // (else they sleep on, out where they lie)
-      this.roomTreasures.forEach((t) => t.hide());
+      this.roomTreasures.forEach((t) => t.hide()); this.unsow();
       this.bossWalls.forEach((m) => { m.visible = true; if (m.userData.field) showForceField(m.userData.field, true, CONTENT.bosses[B.kind]?.skills.arrival?.barrier||0); });
       const p = here ? P.position : new THREE.Vector3(...B.playerStart);
       this.world.focus(p, 1);
