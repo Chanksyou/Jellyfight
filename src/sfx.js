@@ -1585,6 +1585,17 @@ export const sfx = {
   // a treasure chest, in two beats (pickups.js): it strains with a wooden creak while it
   // shakes, then the lid pops with a thump and a little jingle. kind 1 (an Elite's chest)
   // creaks for longer and rings higher; every jingle note is jittered so repeats differ
+  podTouch() {
+    if (!ready()) return;
+    tone('sine', 178, 61, 0.135, 0.22);
+    noise(610, 1.6, 0.075, 0.055, 'bandpass', 0, 230);
+  },
+  bloom(tier = 0) {
+    if (!ready()) return;
+    const f = 570 + 155 * tier;
+    tone('sine', f * 0.85, f, 0.19, 0.075);
+    tone('sine', f * 2.02, f * 2, 0.27, 0.025, 0.022);
+  },
   chestCreak(kind = 0) { if (!ready()) return; if (sample('chest-creak', { rate: kind ? 0.8 : 1 })) return; const d = kind ? 0.4 : 0.12; noise(320, 7, d, 0.045, 'bandpass', 0, 150); tone('sawtooth', 130, 65, d, 0.028); },
   // a scheduled Treasure turning up in the room (pickups.js show): a rising glassy shimmer, louder than the pings after it
   treasureAppear() { if (!ready() || !gap('treasureAppear', 300)) return; [0, 4, 7, 12, 16].forEach((s, i) => { const f = 880 * Math.pow(2, s / 12); tone('sine', f, f * 1.01, 0.5 - i * 0.03, 0.11, i * 0.07); }); tone('triangle', 440, 1320, 0.3, 0.07); noise(7000, 1, 0.35, 0.05, 'highpass', 0.05); },

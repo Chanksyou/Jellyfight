@@ -132,6 +132,13 @@ body.calm #hud .shield-bar.charging > i::after { animation: none; opacity: 0; }
 /* a boss's or an Elite's name and Health (hot, like everything hostile), under the clock */
 #hud .boss { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 116px); transform: translateX(-50%); width: min(460px, 70vw); text-align: center; }
 #hud .boss .bar { height: 14px; }
+/* a Boss with a bar for each of its parts: a mark for each, and a last bar cut in pieces, a hit each */
+#hud .boss .bars { display: flex; justify-content: center; gap: 7px; margin-top: 5px; }
+#hud .boss .bars:empty { display: none; }
+#hud .boss .bars i { width: 7px; height: 7px; transform: rotate(45deg); background: var(--ui-boss); box-shadow: 0 0 0 1px #0009; }
+#hud .boss .bars i.now { background: #fff; }
+#hud .boss .bars i.gone { background: none; box-shadow: 0 0 0 1px #fff6; }
+#hud .boss .bar.cells::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, #000c 0 2px, transparent 2px calc(100% / var(--cells))); background-position: -1px 0; }
 #hud .boss.shield .bar { --fill: var(--ui-epic); border-color: var(--ui-epic); }   /* shielded (the Vacuum's lanternflies): nothing gets through */
 #hud .boss.exposed .bar { --fill: var(--ui-gold); border-color: var(--ui-gold); }   /* exposed (the Encore bowing): hits do more */
 /* banked (the Encore's Health held at a stage's gate): the damage waiting to land, a gold run just left of the fill's end */
@@ -217,7 +224,7 @@ export class Hud {
   constructor(plan, doorways = []) {
     this.plan = plan; // [[name, [[x, z], ...]], ...] for the rooms in this stage
     this.doorways = doorways;   // [[x0, z0, x1, z1], ...]: where two of them meet through a wall (stage.doorways)
-    bus.on('boss_health', ({ name, hp, maxHp, shielded, shieldText, exposed, tag, banked }) => this.setBoss(name, hp / maxHp, shielded, shieldText, exposed, tag, (banked || 0) / maxHp));
+    bus.on('boss_health', ({ name, hp, maxHp, shielded, shieldText, exposed, tag, banked, bars, cells }) => { this.setBoss(name, hp / maxHp, shielded, shieldText, exposed, tag, (banked || 0) / maxHp); this.setBars(bars, cells); });
     bus.on('toast', ({ text, ms }) => this.toast(text, ms));   // a system's note (the Encore's)
     bus.on('title_card', ({ title, sub, ms, marquee }) => this.card(title, sub, ms, marquee));   // a fight's title card (the Encore's stages)
     bus.on('xp_collected', ({ amount }) => this.pulseXp(amount));
@@ -231,7 +238,7 @@ export class Hud {
         <div class="items"></div>
       </div>
       <div class="tc"><div class="clock"></div><div class="stage"></div><div class="easy-badge" hidden>Easy mode</div></div>
-      <div class="boss" hidden><div class="nm"></div><div class="bar ui-bar" data-kind="boss"><i></i><b></b></div></div>
+      <div class="boss" hidden><div class="nm"></div><div class="bar ui-bar" data-kind="boss"><i></i><b></b></div><div class="bars" aria-hidden="true"></div></div>
       <div class="elite" hidden><div class="nm"></div><div class="bar ui-bar" data-kind="boss"><i></i></div></div>
       <canvas class="map"></canvas>
       <div class="hint"></div><div class="toast ui-toast" role="status"></div><div class="card" role="status"><i></i><b></b><span></span></div><div class="hurt"></div><div class="veil"></div><div class="debug" hidden></div>
@@ -524,6 +531,12 @@ export class Hud {
     this.$('.boss i').style.transform = `scaleX(${Math.max(0, frac)})`;
     const bk = Math.min(Math.max(0, banked), Math.max(0, frac));
     this.$('.boss .bar > b').style.transform = `translateX(${(Math.max(0, frac) - bk) * 100}%) scaleX(${bk})`;
+  }
+
+  // a Boss with a Health bar for each of its parts: `bars` [which, of how many], a mark for each under the bar; `cells`: its bar in so many pieces, a hit each (0: whole)
+  setBars(bars, cells = 0) {
+    this.set('bossBars', '.boss .bars', () => (bars ? Array.from({ length: bars[1] }, (_, i) => `<i class="${i + 1 < bars[0] ? 'gone' : i + 1 === bars[0] ? 'now' : ''}"></i>`).join('') : ''));
+    const b = this.$('.boss .bar'); b.classList.toggle('cells', cells > 0); b.style.setProperty('--cells', cells || 1);
   }
 
   // the elite you're fighting (null: none)

@@ -44,6 +44,166 @@ export const dealDelays = (tiers, beat = 0) => {
 };
 
 const CSS = `
+/* New World rewards. Keep the illustration off the controls on landscape phones. */
+.jf-modal:has(> :is(.wild-pod,.wild-level)) {
+  background: radial-gradient(ellipse at 28% 30%, #123539, #030d10 62%);
+  grid-template-columns: min(31vw, 480px) minmax(0, 1fr);
+  overflow: hidden;
+  grid-template-rows: minmax(0, 1fr);
+}
+.jf-modal:has(> .wild-pod) {
+  background:
+    radial-gradient(ellipse 44% 62% at 22% 48%, #0b4149a8, transparent 96%),
+    radial-gradient(ellipse 55% 70% at 77% 34%, #30265b91, transparent 96%),
+    linear-gradient(155deg, #061622, #060d20 56%, #030916);
+}
+.jf-modal:has(> :is(.wild-pod,.wild-level))::before {
+  content: ''; width: 100%; height: 100%; min-height: 0;
+  background: url("./assets/ui/wild-bloom.webp") left 0 / 200% auto no-repeat;
+  mask-image: radial-gradient(ellipse 66% 69%, black 40%, transparent 78%);
+}
+.jf-modal:has(> .wild-pod)::before { background-position-x: right; }
+.jf-modal > :is(.wild-pod,.wild-level) { --accent: #9debe8; min-width: 0; max-height: 100%; overflow-x: hidden; overflow-y: auto; box-sizing: border-box; padding: 12px 0; }
+.jf-modal > .wild-pod { --accent: #dfdcff; }
+.jf-modal .wild-pod .jf-pick .ui-card-name { color: #e7f6ff; }
+.jf-modal > div.wild-level:has(.jf-pick) { max-width: 610px; }
+.jf-modal :is(.wild-level,.wild-pod) h2 { font: 400 clamp(22px, 4.3vmin, 44px)/1.12 Georgia,serif; color: var(--accent); }
+.jf-modal :is(.wild-level,.wild-pod) .sub { font-family: Georgia,serif; font-style: italic; color: #e1ece8; }
+.jf-modal :is(.wild-level,.wild-pod) .jf-pick { padding: 4px; gap: clamp(6px,1.2vmin,14px); }
+.jf-modal :is(.wild-level,.wild-pod) .ui-card {
+  background: radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--rarity) 14%,transparent),transparent 75%), linear-gradient(165deg,#10233bd9,#0a1026ed);
+  border: 1px solid color-mix(in srgb,var(--rarity) 42%,#6489bf44); border-image: none; border-radius: 56px 56px 6px 6px;
+  padding: 12px 8px; box-shadow: none; gap: 5px;
+}
+.jf-modal :is(.wild-level,.wild-pod) .ui-card:is(:focus-visible,.ui-aim,.jf-won) { border-color: var(--accent); box-shadow: inset 0 0 20px color-mix(in srgb,var(--accent) 20%,transparent); }
+@media (hover: hover) {
+  .jf-modal :is(.wild-level,.wild-pod) .ui-card:hover { border-color: var(--accent); }
+}
+.jf-modal :is(.wild-level,.wild-pod) .ui-card-name { font-family: Georgia, serif; font-weight: normal; line-height: 1.1; color: #fff1d4; overflow-wrap: anywhere; }
+.jf-modal :is(.wild-level,.wild-pod) .ui-btn::before { display: none; }
+.jf-modal :is(.wild-level,.wild-pod) .ui-btn { border: 1px solid color-mix(in srgb,var(--accent) 50%,transparent); border-image: none; background: #051514a8; color: var(--accent); border-radius: 6px; box-shadow: none; }
+.wild-level .jf-pick { flex-direction: column; }
+.jf-modal .wild-level .ui-card {
+  flex: auto; min-height: 0; display: grid; grid-template-columns: auto 1fr auto;
+  grid-template-areas: "icon rarity badge" "icon name dots" "icon body dots";
+  text-align: left; gap: 2px 14px; padding: 10px 16px; border-radius: 4px;
+  background: linear-gradient(100deg,#123639cc,#07191acc); border-color: #4e96955c; border-left: 2px solid var(--rarity);
+}
+.wild-level .ui-card-icon { grid-area: icon; }
+.wild-level .ui-card-name { grid-area: name; }
+.wild-level .ui-card-body { grid-area: body; }
+.wild-level .ui-card-rarity { grid-area: rarity; }
+.wild-level .jf-badges { grid-area: badge; min-height: 0; }
+.wild-level .jf-dots { grid-area: dots; padding: 0; margin: 0; }
+.wild-level .jf-dots i { transform: rotate(45deg); border-radius: 1px; }
+.wild-level .jf-cat-slot { flex: 0 0 34px; }
+.wild-level .jf-cat-slot span { font-size: 24px; bottom: 2px; }
+.wild-level .jf-cat-slot i { bottom: 5px; }
+.wild-pod .jf-badges { order: 1; min-height: 0; }
+.wild-pod .jf-badges:empty { display: none; }
+.jf-modal .jf-spin:is(.wild-pod,.wild-level) :is(.sp-sign,.sp-cab,.sp-luck) { border: 0; background: none; box-shadow: none; padding: 4px; }
+.jf-modal .jf-spin:is(.wild-pod,.wild-level) :is(.sp-lever,.sp-bulbs,.bub,.clover),
+.jf-modal .jf-spin:is(.wild-pod,.wild-level) .sp-reel::after { display: none; }
+.jf-modal .jf-spin:is(.wild-pod,.wild-level) .sp-reels { align-self: center; padding: 4px; }
+.jf-modal .jf-spin.wild-level .sp-payline { display: none; }
+.jf-modal .jf-spin.wild-level .sp-reel { height: var(--cell); background: transparent; }
+.jf-modal .jf-spin.wild-level .sp-strip { top: calc(-1 * var(--cell)); }
+.jf-modal .jf-spin:is(.wild-pod,.wild-level) .sp-cell > div { background: radial-gradient(ellipse, #254544aa,#09191b); border: 1px solid var(--c); }
+.jf-modal .jf-spin.wild-level { --cell: min(16vh,74px); }
+.jf-modal .jf-spin.wild-level:has(.sp-reel:nth-child(4)) { --cell: min(12vh,64px); }
+.jf-modal .jf-spin.wild-level .sp-reels { flex-direction: column; }
+.jf-modal .jf-spin.wild-level .sp-reel { width: min(38vw,300px); border-radius: 5px; }
+.jf-modal .jf-spin.wild-pod { --cell: min(10.5vw,19vh,140px); }
+.jf-modal .jf-spin.wild-pod .sp-reels { padding: 0 14px; }
+.jf-modal .jf-spin.wild-pod .sp-payline { box-sizing: border-box; background: #ffe6850a; }
+.jf-modal .jf-spin.wild-pod .sp-strip { top: 0; }
+.jf-modal .jf-spin.wild-pod .sp-cell { display: grid; justify-items: center; }
+.jf-modal .jf-spin.wild-pod .sp-cell > div { width: calc(var(--cell) - 6px); }
+.jf-modal .jf-spin.wild-pod .fast .sp-cell :is(div,.ic) { transform: none; opacity: .92; }
+.jf-modal .jf-spin.wild-pod .sp-cell:not(.win) > div { box-shadow: none; }
+.jf-modal .jf-spin.wild-pod .sp-reel::after { display: block; background: linear-gradient(#080f26ea,transparent 39% 61%,#080f26ea); }
+.jf-modal .jf-spin.wild-pod .sp-reel.landed .sp-cell.win .ic { opacity: 1; }
+@media (min-height: 521px) and (orientation: landscape) {
+  .jf-modal:has(> :is(.wild-pod,.wild-level)) { grid-template-columns: min(36vw,650px) minmax(0,1fr); padding-inline: max(0px, (100vw - 1760px)/2); }
+  .jf-modal:has(> :is(.wild-pod,.wild-level))::before { height: min(100%,36vw,650px); }
+  .jf-modal > div.wild-pod:has(.jf-pick) { max-width: 1110px; }
+  /* The roll and the choices occupy the same tracks. Luck gives way to Reroll below them. */
+  .jf-modal > div.wild-level:is(.jf-spin,:has(.jf-pick)) {
+    --row-height: clamp(104px, 12vh, 134px); --row-gap: clamp(6px,1.2vmin,14px);
+    width: calc(100% - 2 * var(--ui-space-5)); max-width: min(860px,56vw);
+  }
+  .jf-modal .wild-level .jf-pick .ui-card { min-height: var(--row-height); }
+  .jf-modal .wild-level .jf-btn-in { min-height: 62px; align-items: center; margin-top: 0; }
+  .jf-modal .wild-level :is(.ui-pop,.ui-enter,.jf-btn-in), .jf-modal .wild-level.ui-enter { animation-name: ui-fade-in; }
+  .jf-modal .wild-level.ui-leave { animation-name: ui-fade-out; }
+  .jf-modal .jf-spin.wild-level { display: block; justify-items: stretch; }
+  .jf-modal .jf-spin.wild-level .sp-sign { padding: 0; }
+  .jf-modal .jf-spin.wild-level .sp-sign p, .jf-modal .wild-level .sub {
+    margin: var(--ui-space-2) 0 12px; font: italic clamp(17px,1.2vw,22px)/1.2 Georgia,serif;
+  }
+  .jf-modal .jf-spin.wild-level .sp-cab { width: 100%; flex-direction: column-reverse; gap: 0; padding: 12px 0 0; }
+  .jf-modal .jf-spin.wild-level .sp-reels { align-self: stretch; gap: var(--row-gap); padding: 18px clamp(20px,2vw,38px); }
+  .jf-modal .jf-spin.wild-level .sp-reel { width: 100%; height: var(--row-height); flex: none; }
+  .jf-modal .jf-spin.wild-level .sp-strip { top: calc(-1 * var(--row-height)); }
+  .jf-modal .jf-spin.wild-level .sp-cell { height: var(--row-height); padding: 0; }
+  .jf-modal .jf-spin.wild-level .sp-cell > div {
+    background: linear-gradient(100deg,#123639cc,#07191acc); border: 1px solid #4e96955c; border-left: 2px solid var(--c);
+    border-radius: 4px; padding: 0 22px; column-gap: 14px; transform: none; box-shadow: none;
+  }
+  .jf-modal .jf-spin.wild-level .sp-cell .ic { width: 68px; text-align: center; font-size: 54px; }
+  .jf-modal .jf-spin.wild-level .sp-cell .nm { font: 400 clamp(20px,1.55vw,30px)/1.1 Georgia,serif; color: #fff1d4; }
+  .jf-modal .jf-spin.wild-level .sp-cell.win > div { transition: none; transform: none; }
+  .jf-modal .jf-spin.wild-level .sp-luck { flex: none; flex-direction: row; align-items: center; gap: 18px; min-height: 40px; }
+  .jf-modal .jf-spin.wild-level .sp-luck .num { font-size: 18px; }
+  .jf-modal .jf-spin.wild-level .sp-odds { grid-auto-flow: column; gap: 12px; margin: 0; }
+  .jf-modal .jf-spin.wild-level .sp-foot { height: 22px; min-height: 0; }
+  .jf-modal .jf-spin.wild-level .sp-luck .bar { display: none; }
+  .jf-modal .jf-spin.wild-level .sp-luck .sp-odd { justify-content: center; }
+  .jf-modal > div.wild-level h2 { font: 400 clamp(22px,4.3vmin,44px)/1.12 Georgia,serif; color: var(--accent); }
+  .jf-modal :is(.wild-level,.wild-pod) .jf-pick { padding: 18px clamp(20px,2vw,38px); }
+  .jf-modal :is(.wild-level,.wild-pod) .ui-card-name { font-size: clamp(20px,1.55vw,30px); }
+  .jf-modal :is(.wild-level,.wild-pod) .sub { margin-bottom: 12px; font-size: clamp(17px,1.2vw,22px); }
+  .jf-modal .wild-level .ui-card-icon { width: 68px; height: 68px; font-size: 54px; }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    body:not(.calm) .jf-modal .wild-level .ui-card:is(:hover,.ui-aim) { transform: translateY(-3px) scale(1.022); }
+  }
+  .jf-modal .wild-pod .ui-card { flex-basis: 330px; min-height: min(39vh,420px); padding: 24px 14px; gap: 9px; }
+  .jf-modal .wild-pod .ui-card-icon { width: 84px; height: 84px; font-size: 68px; }
+  .jf-modal .wild-level .ui-card { padding: clamp(12px,2vh,26px) 22px; }
+  .jf-modal :is(.wild-level,.wild-pod) .ui-card-body { font-size: max(var(--ui-size-body),17px); }
+}
+.jf-modal .jf-spin:is(.wild-level,.wild-pod) .sp-luck { align-self: center; gap: 14px; }
+.jf-modal .jf-spin.wild-pod .sp-luck { flex-basis: min(21vw,190px); }
+.jf-modal .jf-spin.wild-pod .sp-reel { width: calc(var(--cell) * 1.12); flex-shrink: 0; border-radius: var(--cell); background: #060d25b8; border-inline: 1px solid #97c4ff55; }
+.jf-modal .jf-spin.wild-pod .sp-cell > div { display: flex; justify-content: center; border-radius: 50%; background: radial-gradient(circle at 40% 30%,#92edff45,#21235377 60%,#849bff66); }
+.jf-modal .jf-spin.wild-pod .sp-cell .ic { font-size: calc(var(--cell) * .58); }
+.jf-modal .jf-spin.wild-pod .sp-cell :is(.nm,.r,.up) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.jf-modal .jf-spin.wild-pod .sp-reel.landed .sp-cell.win > div { box-shadow: inset 0 0 14px var(--c); }
+.jf-modal .jf-spin.wild-pod .rolling .ic { opacity: .55; }
+@keyframes podRise { from { transform: translateY(12%) scale(.85); opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.calm) .wild-pod .sp-reel { animation: podRise var(--ui-slow) var(--ui-ease-arrive) backwards; }
+}
+@media (max-height: 520px) {
+  .jf-modal:has(> :is(.wild-pod,.wild-level))::before { background-position-y: 0; mask-image: radial-gradient(ellipse 67% 62% at 50% 40%,black 38%,transparent 80%); }
+  .jf-modal .wild-level .jf-pick { padding-inline: 14px; }
+  .jf-modal .wild-level .ui-card { padding: 4px 10px; gap: 0 10px; }
+  .jf-modal .wild-pod .ui-card { padding: 8px 6px; gap: 3px; border-radius: 34px 34px 5px 5px; }
+  .jf-modal > div:is(.wild-level,.wild-pod):has(.jf-pick) { width: 97%; }
+  .jf-modal .wild-level .ui-card-body { line-height: 1.1; }
+}
+@media (orientation: portrait) {
+  .jf-modal:has(> :is(.wild-pod,.wild-level)) { grid-template-columns: 100%; grid-template-rows: min(27vh,340px) minmax(0,1fr); }
+  .jf-modal:has(> :is(.wild-pod,.wild-level))::before { width: min(100%,52vh); }
+  .jf-modal > div:is(.wild-level,.wild-pod):has(.jf-pick) { width: 98%; }
+  .jf-modal .wild-pod .jf-pick { flex-wrap: wrap; }
+  .jf-modal .wild-pod .ui-card { flex-basis: 30%; padding: 12px 6px; }
+  .jf-modal .wild-pod .jf-pick:has(> :nth-child(4)) .ui-card { flex-basis: 45%; }
+  .jf-modal .jf-spin:is(.wild-pod,.wild-level) .sp-cab { flex-direction: column-reverse; }
+  .jf-modal .jf-spin.wild-level .sp-reel { width: 75vw; }
+  .jf-modal .jf-spin.wild-pod { --cell: min(23vw,13vh,120px); }
+  .jf-modal .jf-spin:is(.wild-pod,.wild-level) .sp-luck { flex-basis: auto; }
+}
 .jf-modal { position: fixed; inset: 0; display: grid; place-items: center; box-sizing: border-box; background: var(--ui-scrim); z-index: 30;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   font-family: var(--ui-font-text); color: var(--ui-ink); text-align: center; animation: jfIn var(--ui-fast) var(--ui-ease-settle); }
@@ -121,11 +281,16 @@ const CSS = `
 /* the new world's Omen Moth flies across instead, its wings beating (the picture is narrower and wider again) */
 .jf-cat-slot.moth.walk span { animation-name: jfMothFly; }
 @keyframes jfMothFly {
-  0% { opacity: 1; transform: translate(-100%, -20px) scaleX(1); } 6% { transform: translate(-82%, -44px) scaleX(.45); } 12% { transform: translate(-64%, -30px) scaleX(1); }
-  18% { transform: translate(-46%, -58px) scaleX(.45); } 24% { transform: translate(-28%, -44px) scaleX(1); } 30% { transform: translate(-12%, -62px) scaleX(.45); }
-  38%, 58% { transform: translate(0, -48px) scaleX(1); } 48% { transform: translate(0, -52px) scaleX(.7); }   /* it hangs in the middle, facing you */
-  66% { transform: translate(18%, -66px) scaleX(.45); } 74% { transform: translate(38%, -50px) scaleX(1); } 82% { transform: translate(58%, -74px) scaleX(.45); }
-  90% { transform: translate(78%, -60px) scaleX(1); } 99% { opacity: 1; } 100% { opacity: 0; transform: translate(100%, -84px) scaleX(.45); }
+  0% { opacity: 0; transform: translate(-55%, 0); }
+  10% { opacity: 1; transform: translate(-40%, -4px) scaleX(.45); }
+  20% { transform: translate(-30%, -1px); }
+  30% { transform: translate(-16%, -4px) scaleX(.45); }
+  38%, 58% { transform: translate(0, -2px); }
+  48% { transform: translate(0, -4px) scaleX(.65); }
+  68% { transform: translate(14%, -4px) scaleX(.45); }
+  78% { transform: translate(28%, -1px); }
+  90% { opacity: 1; transform: translate(40%, -4px) scaleX(.45); }
+  100% { opacity: 0; transform: translate(55%, 0); }
 }
 body.calm .jf-cat-slot.walk span { animation: jfCatFade 1.6s ease var(--ui-mid) both; transform: none; }
 @media (prefers-reduced-motion: reduce) { .jf-cat-slot.walk span { animation: jfCatFade 1.6s ease var(--ui-mid) both; transform: none; } }
@@ -444,7 +609,7 @@ export class UI {
       // an award's reveal takes Enter, Space and Escape first: Continue
       if (this.awardEl && ['Enter', 'Space', 'Escape'].includes(e.code)) { e.preventDefault(); this.awardEl.querySelector('[data-next]').click(); return; }
       // the spin takes Space (lands the reels, then skips to the cards); number keys and R wait for the cards
-      if (!this.modal.hidden && this.spinning) { if (e.code === 'Space') { e.preventDefault(); this.spinning.tap(); } return; }
+      if (!this.modal.hidden && this.spinning) { if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) this.spinning.tap(); } return; }
       if (!this.modal.hidden && this.keyHandler) this.keyHandler(e);
     });
   }
@@ -497,7 +662,7 @@ export class UI {
     const focusTip = focusTipDue(Object.fromEntries(cards.map((c) => [c.stat, picks[c.stat] || 0])));   // once ever, kept through a reroll
     const render = (beat, fromRects = null) => {
       const at = dealDelays(cards.map((c) => c.rarity?.name), beat);
-      this.modal.innerHTML = `<div class="jf-level"><h2 class="ui-pop">Level ${level}!</h2><p class="sub">${focusTip ? FOCUS_TIP : spin?.hint ? 'Choose an upgrade. It lasts the whole run.' : 'Choose an upgrade.'}</p>
+      this.modal.innerHTML = `<div class="jf-level${wildBody() ? ' wild-level' : ''}"><h2 class="ui-pop">Level ${level}!</h2><p class="sub">${focusTip ? FOCUS_TIP : spin?.hint ? 'Choose an upgrade. It lasts the whole run.' : 'Choose an upgrade.'}</p>
         <div class="jf-cards jf-pick">${cards.map((c, i) => {
           const info = STAT_INFO[c.stat], n = picks[c.stat] || 0, focus = isFocus(n), shown = focus ? focused(c) : c;
           const [head, ...more] = cardText(shown).split(' · ');   // (the Attacks card's "· 20% less damage each" goes under its name)
@@ -506,7 +671,8 @@ export class UI {
             badges: focus ? '<span class="jf-focus-tag">Focus x2</span>' : '', cls: focus ? ' jf-focus' : '' });
         }).join('')}${cat && cards.length < 3 ? `<div class="jf-cat-slot${walk ? ' walk' : ''}${wildBody() ? ' moth' : ''}" aria-hidden="true"><span>${art('treasures', 'blackCat', '')}</span><i>${wildBody() ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 8Q5 1 1 5Q2 13 9 13Q4 15 6 20Q10 21 12 15Q14 21 18 20Q20 15 15 13Q22 13 23 5Q19 1 12 8Z"/></svg>' : '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="4" cy="10" r="2.5"/><circle cx="9" cy="5" r="2.5"/><circle cx="15" cy="5" r="2.5"/><circle cx="20" cy="10" r="2.5"/><path d="M5 18Q12 3 19 18Q20 23 12 20Q4 23 5 18Z"/></svg>'}</i></div>` : ''}</div>
         <div class="btns jf-btn-in"><button class="ui-btn" data-act="reroll" ${rerolls > 0 ? '' : 'disabled'}>${icon('reroll')} Reroll (${rerolls}) <span class="jf-key">[R]</span></button></div></div>`;
-      if (fromRects) flipFromRects([...this.modal.querySelectorAll('.jf-pick .ui-card')], fromRects, at);
+      const fixedRows = wildBody() && matchMedia('(min-height: 521px) and (orientation: landscape)').matches;
+      if (fromRects && !fixedRows) flipFromRects([...this.modal.querySelectorAll('.jf-pick .ui-card')], fromRects, at);
       this.dealSound(at, cards.map((c) => c.rarity?.name));
       if (walk) setTimeout(() => { if (gen === this._gen) sfx.catMeow(); }, tok('--ui-mid', 240) + 950);   // as it stops in the middle
       walk = false;
@@ -552,7 +718,7 @@ export class UI {
     this._arm = 0;
     const render = (fromRects = null) => {
       const at = dealDelays(choices.map((c) => c.tier?.name));
-      this.modal.innerHTML = `<div><h2 class="ui-pop">${title}</h2><p class="sub">${sub}</p>
+      this.modal.innerHTML = `<div${wildBody() && (spin?.kind === 'treasure' || choices.some((c) => !c.upgrade && !c.evolution)) ? ' class="wild-pod"' : ''}><h2 class="ui-pop">${title}</h2><p class="sub">${sub}</p>
         <div class="jf-cards jf-pick">${choices.map((c, i) => tierCard({ i, tier: c.tier, icon: rewardArt(c), frame: rewardFrame(c), name: esc(c.name), body: hi(c.text) + changeLines(c.changes), d: at[i],
           badges: `${c.fresh ? '<span class="jf-new">New!</span>' : ''}${c.delta ? `<span class="ui-card-count">${esc(c.delta)}</span>` : ''}` })).join('')}</div>${actions?.length ? `<div class="btns jf-pick-actions jf-btn-in">${actions.map((a) => `<button type="button" class="ui-btn" data-act="${a.id}" ${a.disabled ? 'disabled' : ''}>${esc(a.label)} <span class="jf-key">[${a.key}]</span></button>`).join('')}</div>` : ''}${onSkip ? `<p class="jf-skip jf-btn-in"><button type="button" class="ui-btn" data-skip>${esc(skipText || 'Skip')}</button></p>` : ''}</div>`;
       if (fromRects) flipFromRects([...this.modal.querySelectorAll('.jf-pick .ui-card')], fromRects, at);
@@ -594,7 +760,7 @@ export class UI {
   spin(o) {
     const done = (fromRects) => { this._spin = null; this._arm = 0.25; o.done(fromRects); };
     this._spinGen = this._gen;
-    try { this._spin = new Spin(this.modal, { calm: calm(), ...o, done }); } catch (e) { console.error(e); done(); }
+    try { this._spin = new Spin(this.modal, { wild: wildBody(), calm: calm(), ...o, done }); } catch (e) { console.error(e); done(); }
   }
 
   // A whoosh per card as it's dealt (`at`: when each is, ms), then a chord as big as the rarest card's rarity
