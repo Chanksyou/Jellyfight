@@ -25,7 +25,7 @@ A date means the owner said it in their own message; `[note]` means only a proje
 - A circle of cleared mist round the jelly (Dec 24, twice).
 - Heavy rain (Dec 24). Random lights with no source (Dec 23).
 - Glitter on XP. A glint, like a diamond, is right (Dec 28).
-- A travelling light drawn as a thin, fast line: "more like a bulging seed that's moving instead of just a laser rope", thicker and slower (Dec 29).
+- A travelling light drawn as a thin, fast line ("a laser rope") or as a solid object. Right: "a glowing sphere that's pulsating through the ground", slow, leaving a trail (Dec 29).
 - Anything ambient that is a baby animal `[note]`.
 
 ## Screens and words

@@ -600,12 +600,13 @@
   --pod-core: #ffbd38;
   --pod-bright: 1.65;
   --pod-halo: 0.118;
-  --seed-light: #ffd27a;         /* the light in the seed that runs from the Elderbell to a coming Treasure (treasure-seed.js): the pod's own honey gold, paler than any orange that warns of an attack */
-  --seed-speed: 0.9;             /* m/s: how fast it goes (the jungle's teal pulses: 1.5; the jelly 0.42) */
-  --seed-size: 0.062 0.034 0.03; /* m: half its length, height and width, at rest; it swells by a third */
-  --seed-bright: 1.5;            /* how bright the light in it is */
-  --seed-wake: 0.2;              /* and the glow it leaves in the ground */
-  --seed-wake-stay: 4;           /* s that glow takes to go out, from when it went by */
+  --seed-light: #ffd27a;         /* the ball of light that goes from the Elderbell to a coming Treasure (treasure-seed.js): the pod's own honey gold, paler than any orange that warns of an attack */
+  --seed-speed: 0.55;            /* m/s: how fast it goes (the jungle's teal pulses: 1.5; the jelly 0.42) */
+  --seed-size: 0.05;             /* m: how far it reaches round its middle; it swells by a quarter on each beat */
+  --seed-beat: 1.1;              /* beats a second */
+  --seed-bright: 0.95;           /* how bright it is */
+  --seed-wake: 0.5;              /* and the trail it leaves in the ground */
+  --seed-wake-stay: 6;           /* s that trail takes to go out, from when it went by */
   --seed-hush: 0.65;             /* how far the teal lights dim as it sets off (0 not at all) */
   --seed-pod-grow: 0.8;          /* s the pod takes to grow where the light ended */
   --wild-stops-levelup: 540ms 775ms 1010ms;

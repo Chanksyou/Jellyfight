@@ -89,7 +89,7 @@ const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = (Mat
 
 const TREASURE_LINE = 2.8;     // seconds a scheduled Treasure's line is up; covered with more than TREASURE_UNREAD unread, it comes back (treasureLineBack)
 const TREASURE_UNREAD = 1;
-const SOW_AHEAD = 11;         // s before a Treasure is due that its spot is chosen, where a light runs there first (sow): the longest way takes about this
+const SOW_AHEAD = 14;         // s before a Treasure is due that its spot is chosen, where a light runs there first (sow): the longest way takes about this
 const GIFT_LINE = 'A Treasure appeared right by you. Touch it!';
 
 // Standing this far (m) above the act's floor counts as high ground (a `while` treasure): furniture,
@@ -2630,7 +2630,7 @@ export class Run {
     if (!S.spot || S.at) return !S.spot || this.t >= S.at;
     const due = this.treasureTimesLeft[0], secs = sower.time(this.player.position, S.spot);
     if (this.t < due - secs) return false;
-    S.at = Math.max(due, this.t + secs * 0.9);   // (a frame late is no matter; pulled forward by a Wanted bug, it still has to get there)
+    S.at = Math.max(due, this.t + Math.min(secs * 0.9, 5));   // (a frame late is no matter; one pulled forward by a Wanted bug waits 5 s at most, so its light hurries)
     sower.send(this.player.position, S.spot, S.at - this.t); sfx.seedRun(S.at - this.t);
     return false;
   }

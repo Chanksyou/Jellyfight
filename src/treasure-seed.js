@@ -1,25 +1,26 @@
-// The Elderbell's gift of light in the jungle: before a scheduled Treasure turns up, one swollen seed full of gold light leaves the Elderbell, heaves along
-// one of its roots, breaks away under the moss past the jelly, and its pod opens where it stops.
+// The Elderbell's gift of light in the jungle: before a scheduled Treasure turns up, one ball of gold light leaves the Elderbell, goes slowly along
+// one of its roots, then through the ground past the jelly, beating like a heart, and its pod opens where it stops.
 //
 // run.js (scheduleTreasures) asks how long the way is (`time`) and counts back from when the Treasure is due, so the pod is never late for it.
-// It is apart from the teal pulses by its colour, by being one fat body that lurches along and pushes the leaves aside, and by a hush: they dim as it sets off.
+// It is apart from the teal pulses by its colour, by being one round thing with a beat of its own, and by a hush: they dim as it sets off.
 //
-// Two draws, only while it is about: its body, and the glow it leaves in the ground (a ribbon written once as it sets off). `--seed-*` in look.css
+// Two draws, only while it is about: the ball, and the trail it leaves in the ground (a ribbon written once as it sets off). `--seed-*` in look.css
 import * as THREE from 'three';
 import { LOOK } from './look.js';
 import { SHARED, lit } from './jungle-shader.js';
 import { stepOut } from './jungle-elder.js';
 import { smooth } from './jungle-land.js';
 
-const MOST = 320, STEP = 0.04, HALF_WIDE = 0.09;   // points along it, how far apart (m), and half how wide its glow lies
+const MOST = 320, STEP = 0.04, HALF_WIDE = 0.11;   // points along it, how far apart (m), and half how wide its trail's light lies
 const SICK = 1.9;                                   // m: the last of a root, which an Elite may have poisoned (jungle-elder.js)
-const _p = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _side = new THREE.Vector3(), _up = new THREE.Vector3(), _m = new THREE.Matrix4();
-const HEAVES = 1.7;                                 // how many times a second it heaves itself along
+const _p = new THREE.Vector3();
+// its beat: a quick swell and a slow sinking back (0..1), `x` in beats
+const beat = (x) => { const f = x - Math.floor(x); return smooth(0, 0.18, f) * (1 - smooth(0.18, 0.95, f)); };
 
 export class TreasureSeed {
   constructor(root, uniforms, elder, land, crawl) {
     this.land = land; this.crawl = crawl; this.dims = [uniforms.uPulse.value, elder.uniforms.uBell.value].map((now) => ({ now, own: now.clone() }));
-    this.speed = LOOK.num('seed-speed', 0.9); this.stay = LOOK.num('seed-wake-stay', 4); this.quiet = LOOK.num('seed-hush', 0.65);
+    this.speed = LOOK.num('seed-speed', 0.55); this.stay = LOOK.num('seed-wake-stay', 6); this.quiet = LOOK.num('seed-hush', 0.65);
     this.color = new THREE.Color(LOOK.color('seed-light', '#ffd27a'));
     // each root from its foot out, as far as it is always sound, and how far along it each point is
     this.roads = land.roads.map((road) => {
@@ -33,10 +34,10 @@ export class TreasureSeed {
     this.way = new THREE.BufferAttribute(new Float32Array(MOST * 6), 2).setUsage(THREE.DynamicDrawUsage);
     for (let i = 1; i < MOST; i++) for (let j = 1; j < 3; j++) { const k = i * 3 + j; ix.push(k, k - 3, k - 1, k - 1, k - 3, k - 4); }
     g.setAttribute('position', this.at); g.setAttribute('aWay', this.way); g.setIndex(ix);
-    this.size = LOOK.nums('seed-size', [0.062, 0.034, 0.03]);
-    this.uniforms = { ...uniforms, uSeed: { value: lit('seed-light', '#ffd27a') }, uHusk: { value: lit('pod-shell', '#875331') }, uRun: { value: new THREE.Vector3() }, uSeedLook: { value: new THREE.Vector2(LOOK.num('seed-bright', 1.5), LOOK.num('seed-wake', 0.3)) }, uSwell: { value: new THREE.Vector2() } };
+    this.size = LOOK.num('seed-size', 0.05); this.rate = LOOK.num('seed-beat', 1.1);
+    this.uniforms = { ...uniforms, uSeed: { value: lit('seed-light', '#ffd27a') }, uRun: { value: new THREE.Vector3() }, uGrown: { value: 0 }, uSeedLook: { value: new THREE.Vector2(LOOK.num('seed-bright', 1.5), LOOK.num('seed-wake', 0.5)) }, uBeat: { value: new THREE.Vector2(0, this.rate) } };
     const put = (g, m, name) => { const M = new THREE.Mesh(g, new THREE.ShaderMaterial({ name, uniforms: this.uniforms, ...m })); M.name = name; M.frustumCulled = false; M.userData.noCollide = M.userData.noCameraFade = true; M.visible = false; root.add(M); return M; };
-    // the glow it leaves in the ground: no line, only warmth soaked into the moss, most of it close behind
+    // its trail: warmth soaked into the ground, a brighter pool where each beat fell, all of it sinking away
     this.mesh = put(g, {
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, premultipliedAlpha: true, side: THREE.DoubleSide,
       vertexShader: `#include <common>
@@ -48,46 +49,39 @@ export class TreasureSeed {
         }`,
       fragmentShader: `#include <common>
         #include <logdepthbuf_pars_fragment>
-        varying vec2 vWay, vAt; varying float vAir; uniform vec3 uSeed, uRun; uniform vec2 uSeedLook;   // uRun: how far the seed has run (m), its speed, how long its glow stays (s)
+        varying vec2 vWay, vAt; varying float vAir; uniform vec3 uSeed, uRun; uniform float uGrown; uniform vec2 uSeedLook, uBeat;   // uBeat: the beat now (0..1), beats a second; uRun: how far the seed has run (m), its speed, how long its glow stays (s)
         ${SHARED}
         void main() {
         #include <logdepthbuf_fragment>
         float behind = uRun.x - vWay.x, off = vWay.y * vWay.y, moss = 0.6 + 0.8 * texture2D(uNoise, vAt * 0.9).g;
-        float wake = smoothstep(-0.03, 0.05, behind) * smoothstep(uRun.z, 0.0, behind / uRun.y) * exp(-off * 4.5) * (1.0 - off) * moss * (0.45 + 1.55 * exp(-behind * 5.0));
+        float pool = 0.5 + 0.5 * cos(6.2832 * (vWay.x / uRun.y * uBeat.y - 0.18)), core = exp(-off * mix(26.0, 7.0, pool));
+        float wake = smoothstep(-0.02, 0.05, behind) * smoothstep(uRun.z, 0.0, behind / uRun.y) * (1.0 - off) * core * moss * (0.35 + 0.65 * pool);
+        float halo = exp(-(behind * behind / (${(HALF_WIDE * HALF_WIDE).toFixed(4)}) + off) * 3.2) * (1.0 - off) * (0.7 + 1.3 * uBeat.x) * uGrown;   // (the ground lit round the ball, on its beat)
+        wake = (wake + halo) * smoothstep(0.0, 0.22, vWay.x);   // (it comes out of the root's shade, with no end to see)
         gl_FragColor = vec4(uSeed * wake * uSeedLook.y * vAir, 0.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         }`,
     }, 'treasure seed glow');
-    // the seed: a fat ribbed husk, pointed at both ends, half in the ground. A swelling goes through it from tail to nose as it heaves along,
-    // and the light inside shows between its ribs and through its skin where it is stretched
-    this.body = put(new THREE.SphereGeometry(1, 42, 26).rotateZ(-Math.PI / 2), {
+    // the ball: a hot heart in a soft glow with no edge, half in the ground, so what it goes under still shows its light
+    this.body = put(new THREE.SphereGeometry(1, 28, 18), {
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, premultipliedAlpha: true,
       vertexShader: `#include <common>
         #include <logdepthbuf_pars_vertex>
-        uniform vec2 uSwell; varying vec3 vAt, vN, vOn; varying float vAir, vBig;   // uSwell: how far through its heave it is (turns), how grown it is
+        varying vec3 vN, vEye; varying float vAir;
         ${SHARED}
-        float bulge(float x) { float at = fract(uSwell.x) * 2.8 - 1.4, d = x - at; return exp(-d * d * 7.0); }
-        vec3 shape(vec3 p) { float x = p.x, a = atan(p.z, p.y), big = bulge(x), r = pow(max(0.0, 1.0 - x * x), 0.18) * (1.0 - 0.16 * x) * (1.0 + 0.3 * big) * (0.93 + 0.09 * abs(cos(a * 3.5))); return vec3(x * (1.0 + 0.07 * cos(uSwell.x * 6.2832)), p.y * r, p.z * r); }
-        void main() {
-          vec3 p = normalize(position), t = normalize(cross(p, abs(p.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0))), b = cross(p, t);
-          vec3 q = shape(p), n = cross(shape(normalize(p + t * 0.03)) - q, shape(normalize(p + b * 0.03)) - q); if (dot(n, q) < 0.0) n = -n;
-          vOn = vec3(p.x, atan(p.z, p.y), 0.0); vBig = bulge(p.x);
-          vec4 at = modelMatrix * vec4(q, 1.0); vAt = at.xyz; vN = normalize(mat3(modelMatrix) * (n / vec3(dot(modelMatrix[0], modelMatrix[0]), dot(modelMatrix[1], modelMatrix[1]), dot(modelMatrix[2], modelMatrix[2]))));
-          vec4 mvPosition = viewMatrix * at; vAir = hazeAt(-mvPosition.z) * 0.5; gl_Position = projectionMatrix * mvPosition;
+        void main() { vec4 at = modelMatrix * vec4(position, 1.0); vN = position; vEye = cameraPosition - at.xyz; vec4 mvPosition = viewMatrix * at; vAir = 1.0 - hazeAt(-mvPosition.z) * 0.5; mvPosition.xyz *= 1.0 - 0.02 / length(mvPosition.xyz); gl_Position = projectionMatrix * mvPosition;
         #include <logdepthbuf_vertex>
         }`,
       fragmentShader: `#include <common>
         #include <logdepthbuf_pars_fragment>
-        varying vec3 vAt, vN, vOn; varying float vAir, vBig; uniform vec3 uSeed, uHusk; uniform vec2 uSeedLook;
+        varying vec3 vN, vEye; varying float vAir; uniform vec3 uSeed; uniform vec2 uSeedLook, uBeat;
         ${SHARED}
         void main() {
         #include <logdepthbuf_fragment>
-        vec3 n = normalize(vN), eye = normalize(cameraPosition - vAt), j = uJ + vec3(0.0, 0.07, 0.0) - vAt; float d2 = dot(j, j), face = max(0.0, dot(n, eye));
-        float grain = texture2D(uNoise, vec2(vOn.x * 0.55, vOn.y * 0.9)).g, seam = 1.0 - abs(cos(vOn.y * 3.5)), open = smoothstep(0.72 - 0.3 * vBig, 1.0, seam + 0.18 * (grain - 0.5));
-        vec3 L = mix(uUnder, uSky, n.y * 0.5 + 0.5) * uNight + uMoon * canopy(vAt.xz) * max(0.0, dot(n, uMoonDir)) + uJellyColor * uJellyLight * 1.2 / (d2 + uJellySoft.x) * max(0.0, dot(j / sqrt(d2 + 1e-6), n));
-        vec3 col = uHusk * (0.55 + 0.9 * grain) * (1.0 - 0.5 * open) * (L + 0.25);
-        col += uSeed * uSeedLook.x * (open * (0.75 + 1.1 * vBig) + (0.1 + 0.55 * vBig) * face * face * (0.5 + grain)) + mix(uSeed, vec3(1.0), 0.4) * uSeedLook.x * open * vBig * 0.5;
-        gl_FragColor = vec4(mix(col, uHaze, vAir), 1.0);
+        float face = max(0.0, dot(normalize(vN), normalize(vEye))), soft = face * face, heart = smoothstep(0.62 - 0.12 * uBeat.x, 1.0, face);
+        float drift = 0.75 + 0.5 * texture2D(uNoise, vN.xz * 0.35 + vN.y * 0.2 + uT * 0.05).g;
+        gl_FragColor = vec4((uSeed * soft * drift * (0.55 + 0.6 * uBeat.x) + mix(uSeed, vec3(1.0), 0.45) * heart * (0.7 + 0.9 * uBeat.x)) * uSeedLook.x * vAir, 0.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         }`,
@@ -131,7 +125,7 @@ export class TreasureSeed {
     });
     for (let g = 0; g < 3; g++) for (let k = 1; k < n - 1; k++) { const c = k * 3 + 1, o = this.at.getY(c); this.at.setY(c, Math.max(o, (this.at.getY(c - 3) + 2 * o + this.at.getY(c + 3)) / 4)); }   // (a slope up to a root, not a step)
     this.at.needsUpdate = this.way.needsUpdate = true; this.geo.setDrawRange(0, (n - 1) * 12);
-    this.n = n; this.long = s; this.t = 0; this.secs = secs; this.on = true; this.sent++; this.mesh.visible = this.body.visible = true; this.pose(0);
+    this.n = n; this.long = s; this.t = 0; this.secs = secs; this.on = true; this.sent++; this.mesh.visible = this.body.visible = true;
     this.uniforms.uRun.value.set(0, s / secs, this.stay);
   }
 
@@ -143,23 +137,17 @@ export class TreasureSeed {
     return out.fromBufferAttribute(at, (k - 1) * 3 + 1).lerp(_p.fromBufferAttribute(at, k * 3 + 1), u);
   }
 
-  // the seed lies along its way, leaning with the ground, half in it. `grown` 0..1
-  pose(grown) {
-    const x = this.uniforms.uRun.value.x, l = this.size[0]; this.head(_a, x - l * 0.7); this.head(_b, Math.max(x + l * 0.7, l * 0.1)); _p.subVectors(_b, _a); if (_p.lengthSq() < 1e-8) return;
-    _p.normalize(); _side.set(-_p.z, 0, _p.x).normalize(); _up.crossVectors(_side, _p); this.head(_a, x);
-    this.body.quaternion.setFromRotationMatrix(_m.makeBasis(_p, _up, _side)); this.body.position.copy(_a); this.body.position.y += this.size[1] * 0.55 * grown; this.body.scale.set(l, this.size[1], this.size[2]).multiplyScalar(Math.max(0.001, grown));
-  }
-
   // weave: the leaves lie down as it goes by
   update(dt, glow, weave) {
     if (!this.on) return;
-    this.t += dt; const run = this.uniforms.uRun.value; // it goes by heaves: a push and a slack, and comes to rest
-    run.x = Math.max(0, Math.min(this.long, this.t * run.y - 0.055 * Math.sin(this.t * HEAVES * Math.PI * 2) * smooth(0, 0.3, this.t) * smooth(this.secs, this.secs - 0.4, this.t))) + Math.max(0, this.t - this.secs) * run.y;
-    this.uniforms.uSwell.value.x = this.t * HEAVES;
+    this.t += dt; const run = this.uniforms.uRun.value, b = beat(this.t * this.rate); run.x = this.t * run.y; this.uniforms.uBeat.value.x = b;
     const hush = 1 - this.quiet * smooth(0, 0.4, this.t) * (1 - smooth(1.2, 2.2, this.t));
     for (const d of this.dims) d.now.copy(d.own).multiplyScalar(hush);
-    const grown = smooth(0, 0.45, this.t) * (1 - smooth(this.secs, this.secs + 0.35, this.t)); this.body.visible = grown > 0;   // (it swells out of the root, and is the pod's in the end)
-    if (grown > 0) { this.pose(grown); const at = this.head(HEAD); weave?.spot(weave.press, at.x, at.z, 0.11, 7 * dt); at.y += 0.02; glow?.hold(at, this.color, 0.17 * grown, 0.32); }   // (its light stands over the moss, so leaves never hide it whole)
+    const grown = this.uniforms.uGrown.value = smooth(0, 0.6, this.t) * (1 - smooth(this.secs, this.secs + 0.35, this.t)); this.body.visible = grown > 0;   // (it wells up out of the root, and is the pod's in the end)
+    if (grown > 0) {
+      const at = this.head(HEAD), size = this.size * grown * (0.8 + 0.45 * b); this.body.position.copy(at); this.body.scale.setScalar(size); weave?.spot(weave.press, at.x, at.z, 0.11, 5 * dt);
+      at.y += 0.02; glow?.hold(at, this.color, (0.13 + 0.09 * b) * grown, 0.3 + 0.35 * b);   // (its light stands over the moss, so leaves never hide it whole)
+    }
     if (this.t > this.secs + this.stay) this.clear();
   }
 
