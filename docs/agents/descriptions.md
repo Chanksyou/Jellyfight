@@ -37,11 +37,12 @@ The text states what the code does: never change a number to fit a sentence, and
    Not "attacks fire 15% faster" (that is `+15% Fire rate`) or "reach 30% less far" (`-30% Range`).
    Several stats: commas, then `and` before the last.
    A stat that scales reads `+N Stat per <thing>`, never "for each" or "Each <thing>: +N".
+   Crit damage reads as the bonus, `+50% Crit damage` (2.5x) or `+100% Crit damage` (3x), never the total. A card that doesn't raise it says nothing: "we don't need to tell the player anything if it's already at the base" (Dec 29). `[owner]`
    Health regen reads `+0.5 Health every 5 s`, the way the level-up card and the stats panel show it; a heal that is not the stat reads `+N Health a second`.
 3. **Damage has three forms, and one verb.**
    - Its own damage, from the Attack damage stat: `hits enemies within 12 cm for 2x Attack damage`. Always `Nx`, below 1 too (`0.5x Attack damage`); never a bare "2x damage", "hard", "stronger" or no number at all.
    - A copy or share of the hit that caused it: `for 60% of the hit`.
-   - A change to damage: on your side `+30% damage to enemies within 14 cm`, starting `Hits do` when Burn, Poison and other damage over time don't get it, `Crits do 2x damage`; on a bug you changed `Marked bugs take 30% more damage` (always `N% more`, never "takes 2x").
+   - A change to damage: on your side `+30% damage to enemies within 14 cm`, starting `Hits do` when Burn, Poison and other damage over time don't get it; on a bug you changed `Marked bugs take 30% more damage` (always `N% more`, never "takes 2x").
    The verb is `hits` and `do`: not "stings", "hurts", "burns", "cuts", "slams", "strikes" or "deals". `sting` belongs to the Tentacle jelly's lash, `Burns` (capital) only sets the Burn status, `zaps` only for lightning, and `Blasts` only for a Blast.
 4. **Where reads `within N cm`.** Never "nearby", "near", "around you" or "close". A wider or bigger level changes the number.
    A thing with a size on the floor reads `a 25 cm ice puddle`, `a 5 cm Poison cloud`.
@@ -67,7 +68,7 @@ The text states what the code does: never change a number to fit a sentence, and
     - XP comes as `XP droplets`, never "gems" or "drips".
     - `You can't be hurt for 1 s.` (hits and damage over time alike) · `You take 25% more damage.` · `You take 1 less damage a hit.`
     - Each jelly type's attack has one noun: bubble (Normal), Fire shot, Lightning shot and its arcs, Ice shard, Poison blob and its burst, Gust, Glitter bomb and its splash, Signal, lash and its sting (Tentacle). `attack` covers them all in a Treasure.
-    - Capitalise stats and statuses: Health, max Health, Health regen, Shield, Attack damage, Fire rate, Move speed, Jump height, Range, Attack size, Attacks, Dodge, Luck, Crit, Crit chance, Level, XP, Treasure, Elite, Boss, Stun, Burn, Chill, Frozen, Poison, Bleed, Mark, Trap, Signal, Gust, Blast, Shot, Warning.
+    - Capitalise stats and statuses: Health, max Health, Health regen, Shield, Attack damage, Fire rate, Move speed, Jump height, Range, Attack size, Attacks, Dodge, Luck, Crit, Crit chance, Crit damage, Level, XP, Treasure, Elite, Boss, Stun, Burn, Chill, Frozen, Poison, Bleed, Mark, Trap, Signal, Gust, Blast, Shot, Warning.
 11. **Cut filler.** No flavour lead-ins ("Glass cannon:", "Slippery:"), no "this run" (everything lasts the run), no "from everything", "nonstop", "continuously", and no inner limits that rarely matter ("up to 5 times a second").
     How two Treasures or upgrades work together stays off both cards, and so does an exception that rarely matters: a card must make sense in one read to someone who owns nothing else.
     The look and the sound carry the flavour.
@@ -82,7 +83,7 @@ The text states what the code does: never change a number to fit a sentence, and
 | Landing from a jump spouts water: +1.5 Health, at most once every 4 s. | On landing: +1.5 Health. 4 s cooldown. |
 | Glass cannon: +50% attack damage, but hits take 25% more health. | +50% Attack damage. You take 25% more damage. |
 | Every 10 enemies cleared, gain +0.25 Attack damage this run. | Every 10 kills: +0.25 Attack damage. |
-| 10% of hits: Crit for 2x damage. | +10% Crit chance. Crits do 2x damage. |
+| 10% of hits: Crit for 2x damage. | +10% Crit chance. |
 | On landing: a wider, stronger shockwave stings nearby bugs. | On landing: a shockwave hits bugs within 14 cm for 1.5x Attack damage. |
 | Every 5 s: zap the 3 nearest bugs for 2x damage. | Every 5 s: zaps the 3 nearest enemies for 2x Attack damage. |
 | When hit (8 s cooldown): ... | When hit: ... 8 s cooldown. |

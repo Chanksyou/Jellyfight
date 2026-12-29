@@ -18,6 +18,7 @@ export const BANNED = [
   [/\b(pushes|pushing|knocks?|throws? back|shoves? back|pins?|pinned|held|stuck)\b/, '"shoves", "Stuns"'],
   [/\(.*cooldown\)|\(up to \d+\)|\bup to \d+ times\b/, '"4 s cooldown." as its own sentence; a cap reads ", up to 5 at once."'],
   [/\bfor \d+(\.\d+)?x damage\b/, '"Nx Attack damage"'],
+  [/\bCrits? (do|does|for) \d/, '"+N% Crit damage", and nothing at the 2x base'],
   [/\b(lasts?|lasting)\b/i, '"for N s" straight after the thing it times'],
   [/\b(finish(es|ed)? off|clear(s|ed)?|falls)\b/i, '"kill", "dies"'],
   [/\bStand still\b|\b(After each|Each|Every) level-up\b/i, '"After 1 s standing still:", "On a level-up:"'],

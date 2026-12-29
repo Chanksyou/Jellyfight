@@ -1488,7 +1488,7 @@ story('treasures/run-log-healing', {
   },
 });
 story('treasures/crit-damage', {
-  about: 'crit-damage (Laser Pointer): offered with no other Crit source, it gives 10% Crit chance of its own, and Crits do 3x damage, not 2x; Nail Clipper\'s 12% adds to it.',
+  about: 'crit-damage (Laser Pointer): offered with no other Crit source, it gives 10% Crit chance of its own, and +100% Crit damage (3x, from the 2x base); Nail Clipper\'s 12% adds to it.',
   setup() { setupFight({ lash: false }); G().run.stats.bubbles = 1; roachAt(0, -0.12); },
   play() {
     const { run, enemies } = G(), e = enemies.list[0], home = e.pos.clone(), LP = CONTENT.treasures.find((t) => t.id === 'laserPointer');
