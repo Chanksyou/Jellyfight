@@ -1184,6 +1184,11 @@
   --relic-foot-jungle: #3d4a35;  --relic-foot-mire: #2a2420;   --relic-foot-shore: #cfcdc8;  --relic-foot-coast: #a08a78;   /* and what creeps up them, by the land they lie in */
   --relic-look: 1 1;             /* how bright their skin is; how bright what is left of the claim is (0 none) */
   --jungle-river-shoal: #4f9d96; --jungle-river-deep: #0c2a3f;   --jungle-river-foam: #cfe9e4;  --jungle-river-alive: #62f0e0;   /* the river: its shallows, its pools, its foam, and what glows in it when stirred */
+  /* Sky on wet grain, water against the bank, deposits left as it dries. */
+  --jungle-surface: 1.15 0.95 0.75;
+  --mire-surface: 0.95 0.9 0.88;
+  --shore-surface: 0.8 0 0.95;
+  --coast-surface: 0.85 0 0.7;
   --jungle-river-caustics: 1;  /* the net of light the waves bend on to the bed of the river and the pools (0 none) */
   --jungle-actor-sky: #b9d3da;   --jungle-actor-under: #4a4a42; --jungle-actor-fill: 1.5;   /* the same sky and moon for the jelly and the bugs */
   --jungle-actor-moon: #dbe8f2;  --jungle-actor-key: 1.6;
@@ -1382,7 +1387,7 @@
   --shore-crack: #12151e;        --shore-peat: #241d17;          --shore-moss: #5e6e5a;        /* down in a crack; and what the bog has left on it */
   --shore-crack-light: 1.5 0.55 0.5 2.3;   /* how bright a crack is under a pulse, where the jelly has just been, along a trail, and by a bug */
   --shore-pulse: #63cdb9;        --shore-trail: #63cdb9;         /* the light in the cracks, and in the trails to the high grounds */
-  --shore-film: 0.85;             --shore-glint: 0.5;             /* how much of a mirror the water standing on woken plates is; how much the crystals glint (0 none) */
+  --shore-film: 0.85;             --shore-glint: 1.25;             /* how much of a mirror the water standing on woken plates is; how much the crystals glint (0 none) */
   --shore-brine: #102244;        --shore-rim: #aab6c6;         /* the pools asleep, and the salt along their edge (awake each has the colour of what lies on its bed) */
   --shore-mineral-gold: #b59a62;  --shore-mineral-clay: #b9805e;  --shore-mineral-copper: #5c9c90;  --shore-mineral-violet: #8179a8;  --shore-mineral-bone: #b8ad9a;  --shore-mineral-moss: #7f8f5c;  --shore-mineral-deep: #5a78a0;  --shore-mineral: 1.7;   /* what is in the salt: only the hue counts, not how light it is; and how strong all of them are (0 none) */
   --shore-river-shoal: #457f88;  --shore-river-deep: #0a1c38;    --shore-river-foam: #9fb4ba;  --shore-river-alive: #62f0e0;  --shore-river-caustics: 0.3;   /* the last: how much its small quick things show (glints, flecks, drops, the light on its bed); the water stays quieter than the bugs */
@@ -1460,7 +1465,7 @@
   --coast-sand-look: 1 1 0.5 0.8;   /* how deep its ripples are, how dark it goes when it is wet, how much it glints, how much of the sky it holds */
   --coast-salt: #97a1b3;         /* the last of the salt: a few broken plates, and a crust on the end of the old cliff */
   --coast-sea-shoal: #4f8f96;    --coast-sea-deep: #0d2238;      --coast-sea-foam: #d0d8e2;    --coast-sea-fire: #3f8fe8;   /* the sea: over sand, over depth, its foam, and what lights up in it where it is torn */
-  --coast-sea-look: 9 0.9 0.7 1;    /* how fast it closes over the bed, how much foam, how much of that light, how rough it is */
+  --coast-sea-look: 9 1.35 0.7 1;    /* how fast it closes over the bed, how much foam, how much of that light, how rough it is */
   --coast-river-shoal: #4f8f96;  --coast-river-deep: #0d2238;    --coast-river-foam: #d0d8e2;  --coast-river-alive: #4fa8f0;  --coast-river-caustics: 0.4;
   --coast-pulse: #63cdb9;        --coast-trail: #63cdb9;         /* the light in the sand under the jelly's step, and in the trails to the high grounds */
   --coast-corrupt: #f0e2cc;      --coast-corrupt-edge: #fff4e2;  --coast-corrupt-streaks: 1;  --coast-corrupt-body: 0.5;  --coast-corrupt-size: 1;  --coast-corrupt-halo: 0.08;   /* the corruption here: mother-of-pearl, a pale ivory. The Warnings of this act's bugs are yellow, amber and green, so it is none of those */

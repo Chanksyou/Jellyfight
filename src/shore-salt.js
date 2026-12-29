@@ -255,6 +255,10 @@ void main() {
     col = mix(col, mix(vec3(1.0), mineral, 0.4) * mix(uEarth * (0.5 + 1.1 * c.g), uMossy * (0.45 + 1.3 * c.b * (0.6 + 0.8 * texture2D(uNoise, p * 31.0).g)), smoothstep(0.4, 0.62, 0.6 * b.a + 0.4 * c.r)), grown * on);
   }
   col = mix(col, uCrack, max(line, 0.55 * seam) * (1.0 - 0.75 * stain));
+  // Broken crystals on the shoulders of the cracks. Keep the channel itself open.
+  float crust = (1.0 - smoothstep(0.006, 0.025, abs(d1 - 0.015))) * plates * (1.0 - line);
+  crust *= smoothstep(0.32, 0.59, c.g * 0.65 + b.a * 0.35) * (1.0 - grown) * (1.0 - stain);
+  col = mix(col, uSaltB * mix(vec3(1.0), mineral, 0.4) * (1.05 + 0.95 * c.b), crust * uSurface.z);
   col *= 1.0 - 0.3 * smoothstep(0.012, 0.0, d1) * plates * (1.0 - line);
   // where the bog lies on it: moss, then black silt, and a bloom of white where that has dried out
   if (stain > 0.01) {
@@ -280,6 +284,7 @@ void main() {
   float film = awake * level * (1.0 - stain) * (1.0 - bed) * smoothstep(0.97, 0.995, n0.y) * smoothstep(0.012, 0.022, d1 + 0.012 * (b.g - 0.5)) * smoothstep(0.62, 0.5, s.a * 0.55 + a.g * 0.5 + 0.12 * (c.g - 0.5)) * (1.0 - smoothstep(0.3, 0.6, steps));
   float glass = level * smoothstep(0.985, 0.996, n0.y) * (1.0 - bed) * sheetAt(p);
   film = max(film * (1.0 - max(grown, 0.7 * flaked)), glass * (1.0 - 0.35 * line));
+  film *= 1.0 - uSurface.x * crust;
   vec3 v = eye / far;
   if (film > 0.01) {
     vec3 wave = rippleAt(p), nw = normalize(vec3((b.r - 0.5) * 0.03 + (texture2D(uNoise, p * 0.9 + uT * vec2(0.012, 0.007)).g - 0.5) * 0.03 - wave.x * 0.4, 1.0, (b.a - 0.5) * 0.03 - wave.y * 0.4)), r = reflect(-v, nw), even = reflect(-v, normalize(vec3(-wave.x * 0.3, 1.0, -wave.y * 0.3))); r.y = abs(r.y); even.y = abs(even.y);
@@ -289,7 +294,7 @@ void main() {
   // crystals catch the moon and the jelly, each only from where it faces
   if (far < 1.3 && uGlint > 0.0) {
     vec2 at = floor(p * 480.0), in_ = fract(p * 480.0) - 0.5; float own = dice(at); in_ -= 0.5 * (vec2(own, dice(at + 31.0)) - 0.5); vec3 face = normalize(n + 1.1 * (vec3(own, dice(at + 7.0), dice(at + 19.0)) - 0.5));
-    float some = step(0.8, dice(at + 3.0)) * smoothstep(0.34, 0.08, length(in_)) * smoothstep(0.0013, 0.0005, px) * smoothstep(1.3, 0.7, far) * (1.0 - film) * (1.0 - stain) * (0.35 + raised + rims);
+    float some = step(0.8, dice(at + 3.0)) * smoothstep(0.45, 0.1, length(in_)) * smoothstep(0.002, 0.0007, px) * smoothstep(1.3, 0.7, far) * (1.0 - film) * (1.0 - stain) * (0.35 + raised + rims + crust);
     col += some * uGlint * (uMoon * (1.0 - dark) * pow(max(0.0, dot(face, normalize(v + uMoonDir))), 70.0) + uJellyColor * min(glow, 0.8) * pow(max(0.0, dot(face, normalize(v + normalize(j)))), 50.0));
   }
   // --- light in the cracks: a thread down the middle of each, and a little of it on the salt either side
