@@ -6,6 +6,31 @@ import { G, V, fresh, give, near, ok, r3, step, story, stub, tp } from './kit.js
 // --- treasures in the room: golden chests, on a schedule (each somewhere else, for a limited
 // time) and where elites fall (for good)
 const waiting = (timed) => G().run.roomTreasures.filter((t) => t.active && (timed === undefined || t.timed === timed));
+story('treasures/wild-pod-contact', {
+  about: 'A pod yields once on contact, keeps the jelly moving, then opens even after leaving it. A reused Elite pod has no timer.',
+  jungle: true,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const { run, player } = G(), feet = player.position, velocity = player.velocity;
+    const p = run.placeTreasure(feet.clone().add(V(0.045, 0, 0)), 22);
+    let hits = 0;
+    const avatar = { land() { hits++; } }, start = feet.clone(), speed = velocity.clone();
+    const far = feet.clone().add(V(1, 0, 0));
+    p.update(0.4, 0, far, avatar);
+    const shut = p.petals.visible && !p.chest.visible && p.ring.visible && p.opening === null;
+    p.update(0.016, 1, feet, avatar);
+    p.update(0.07, 1.07, feet, avatar);
+    const yields = p.petals.position.x > 0 && feet.equals(start) && velocity.equals(speed);
+    p.update(0.21, 1.28, far, avatar);
+    const open = p.petals.morphTargetInfluences[0] === 1;
+    const taken = p.update(0.4, 1.68, far, avatar);
+    p.show(start);
+    const reset = !p.ring.visible && p.opening === null && !p.petals.position.lengthSq();
+    p.hide();
+    return ok(shut && yields && hits === 1 && open && taken === 'taken' && reset, { shut, yields, hits, open, taken, reset });
+  },
+});
+
 story('treasures/appear-on-schedule', {
   about: 'Treasures turn up in the room at 0:15, 1:15, 2:15 and 3:20 (four a night), each somewhere else, and fade after 22 s if nobody takes them.',
   setup() { fresh({ elites: false, treasures: true }); tp(3.2, 0.05, 3.0, 0); },
