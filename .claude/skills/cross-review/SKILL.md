@@ -32,6 +32,18 @@ Only changes Game checks can't judge get one: `src/`, `worker/`, `tests/`,
 3. The code it touches, as `.claude/skills/ponytail-review/SKILL.md` section 1
    says: callers, tests, and the `CLAUDE.md` row for each area.
 
+## Score the playbook
+
+`AGENTS.md` says which playbook the change falls under (the pull request should name it; if it doesn't, pick it yourself).
+Read what the owner requires there, then score its scorecard row by row, **before** reading the author's own scores:
+
+- Open the pictures and clips at the size a player sees them, and the approved examples beside them. Don't score from the description.
+- Each row is `pass`, `fail` or `can't tell`, with the evidence in a few words. Missing evidence is `can't tell`, never `pass`.
+- Any `fail` is "changes needed". So is `can't tell` on something the owner would see or hear, until the author adds the evidence or says why it can't be had.
+- Where your score differs from the author's, that row goes first in your findings.
+
+Put the rows in the comment as a short table, under the findings.
+
 ## Look for
 
 First the general review: follow `.claude/skills/ponytail-review/SKILL.md`

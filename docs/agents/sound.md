@@ -42,7 +42,7 @@ The synthesized sound always stays behind it, so a pack that is missing, slow or
 
 ## Auditioning (agents can't hear)
 
-Every new sound goes in front of the owner before it enters the game: an audition board with today's sound and up to 3 candidates, the recommended one picked.
+Which sounds wait for the owner's ear before they merge is in [the sound playbook](../../.claude/skills/task-sound-music/SKILL.md#choosing). For those, make an audition board with today's sound and up to 3 candidates, the recommended one picked.
 Soundza's `search_sounds` gives an `audition_url` (`soundza.com/listen?ids=a,b,c`) for candidates; after the pick, build the pack and point the owner at `sounds.html` to hear it in place.
 Check each take's energy above 400 Hz on `sounds.html` and say which candidates fail it.
 

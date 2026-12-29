@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1334 gives the salt shore's crust and the coast's sand, black rock and sandstone photo-scanned surfaces (CC0, ambientCG) over what their shaders draw, and the bog the jungle's scanned soil, rock and bark. Colours stay the world's own; `?scans=0` shows the ground without them. If a scan takes over 5 seconds to come, loading goes on without it.
+
 v1333 gives the jungle's soil, rock and bark photo-scanned surfaces (CC0, ambientCG) in place of ones drawn in code, clearest on the big roots' bark up close. The moss stays drawn and the colours stay the world's own. `?scans=0` shows the old ones.
 
 v1332 gives Again, Little Light amber pods that bend on contact and bloom into spinning orbs. Your jelly springs back without losing speed. Level-ups roll in cool blue rows, with the same Luck, matches and rerolls as before.

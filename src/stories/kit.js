@@ -1,5 +1,6 @@
 // The shared kit for the stories (src/stories/<area>.js): the helpers every area uses, STORIES and
 // the `story` / `act2` / `act3` / `phone` ways to add one. src/stories.js imports the areas in order.
+import { loadScans } from '../jungle-textures.js';
 import * as THREE from 'three';
 import { bus, PLAYER } from '../events.js';
 import { ENEMY_WORDS, elementParams } from '../words.js';
@@ -1286,3 +1287,14 @@ export function poolGap(m) {
   }
   return { gap: +gap.toFixed(4), rise: +(hi - lo).toFixed(3), least: +least.toFixed(2), most: +most.toFixed(2) };
 }
+// for a land whose ground wears photo scans (src/jungle-textures.js GRIT): they came down, the ground draws them, and each is as light as the next, with slopes of its own
+export const scannedGround = (land, material, many) => ({
+  about: `The ${land}'s ground wears ${many === 1 ? 'a photo scan' : `${many} photo scans`} close up, evened out so that from afar it is as light as it was.`,
+  [land]: true,
+  setup() { fresh({ bubbles: false }); },
+  play() {
+    let worn; G().APT.scene.traverse((o) => { for (const m of [o.material].flat()) if (m?.name === material) worn ||= m.uniforms.uGrit.value.image; });
+    const one = worn.width * worn.height * 4, seen = Array.from({ length: worn.depth }, (_, q) => { let light = 0, steep = 0; for (let k = q * one; k < (q + 1) * one; k += 4) { light += worn.data[k + 2]; steep += (worn.data[k] - 128) ** 2; } return { light: Math.round(light * 4 / one), steep: Math.round(Math.sqrt(steep * 4 / one)) }; });
+    return ok(loadScans.has(land) && worn.depth === many && seen.every((q) => Math.abs(q.light - 127) < 8 && q.steep > 5), { came: loadScans.has(land), seen });
+  },
+});
