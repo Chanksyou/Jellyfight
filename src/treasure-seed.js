@@ -1,5 +1,6 @@
-// The Elderbell's gift of light in the jungle: before a scheduled Treasure turns up, one ball of gold light leaves the Elderbell, goes slowly along
-// one of its roots, then through the ground past the jelly, beating like a heart, and its pod opens where it stops.
+// The Elderbell's gift of light in the new world: before a scheduled Treasure turns up, one ball of gold light sets off along one of its roots, then goes
+// through the ground past the jelly, beating like a heart, and its pod opens where it stops. In the jungle it leaves the Elderbell itself; in the lands after,
+// it comes in over the edge along the one root that reaches that far (elder-root.js). It is the same light in all four: gold in the ground means a Treasure.
 //
 // run.js (scheduleTreasures) asks how long the way is (`time`) and counts back from when the Treasure is due, so the pod is never late for it.
 // It is apart from the teal pulses by its colour, by being one round thing with a beat of its own, and by a hush: they dim as it sets off.
@@ -8,25 +9,25 @@
 import * as THREE from 'three';
 import { LOOK } from './look.js';
 import { SHARED, lit } from './jungle-shader.js';
-import { stepOut } from './jungle-elder.js';
 import { smooth } from './jungle-land.js';
 
 const MOST = 320, STEP = 0.04, HALF_WIDE = 0.11;   // points along it, how far apart (m), and half how wide its trail's light lies
-const SICK = 1.9;                                   // m: the last of a root, which an Elite may have poisoned (jungle-elder.js)
+export const LIGHT_WAY = 7;                            // m: the longest way it comes in the lands after the jungle, whose one root may be far from the jelly
 const _p = new THREE.Vector3();
 // its beat: a quick swell and a slow sinking back (0..1), `x` in beats
 const beat = (x) => { const f = x - Math.floor(x); return smooth(0, 0.18, f) * (1 - smooth(0.18, 0.95, f)); };
 
 export class TreasureSeed {
-  constructor(root, uniforms, elder, land, crawl) {
-    this.land = land; this.crawl = crawl; this.dims = [uniforms.uPulse.value, elder.uniforms.uBell.value].map((now) => ({ now, own: now.clone() }));
+  // ways: its roots, each [x, z] points from where the light sets out. dims: the colours that go quiet for it. crawl: how high what lies on the ground is (bug-crawl.js). level(x, z): where the
+  // water stands now. ripples: the land's. most: the longest way it is seen to come (m): from further off it wells up out of the ground on its way
+  constructor(root, uniforms, { ways, dims, land, crawl, level, ripples, most = Infinity }) {
+    Object.assign(this, { land, crawl, level, ripples, most }); this.dims = dims.map((now) => ({ now, own: now.clone() }));
     this.speed = LOOK.num('seed-speed', 0.55); this.stay = LOOK.num('seed-wake-stay', 6); this.quiet = LOOK.num('seed-hush', 0.65);
     this.color = new THREE.Color(LOOK.color('seed-light', '#ffd27a'));
-    // each root from its foot out, as far as it is always sound, and how far along it each point is
-    this.roads = land.roads.map((road) => {
-      const line = [stepOut(road), ...road.slice(road.indexOf(stepOut(road)) + 1)], S = [0];
+    this.roads = ways.map((line) => {   // (and how far along each point is)
+      const S = [0];
       for (let i = 1; i < line.length; i++) S.push(S[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
-      return { line, S, end: Math.max(1, S.findIndex((s) => s > S[S.length - 1] - SICK)) };
+      return { line, S };
     });
     this.by = [0, 0]; this.best = { road: this.roads[0], i: 0, long: 0 };
     const g = this.geo = new THREE.BufferGeometry(), ix = [];
@@ -94,11 +95,11 @@ export class TreasureSeed {
     const dx = spot.at[0] - P.x, dz = spot.at[2] - P.z, d = Math.hypot(dx, dz) || 1, by = this.by;
     by[0] = P.x + (dx * 0.25 - dz * 0.12) / d; by[1] = P.z + (dz * 0.25 + dx * 0.12) / d;
     let least = Infinity;
-    for (const road of this.roads) for (let i = 0; i < road.end; i++) {
+    for (const road of this.roads) for (let i = 0; i < road.line.length; i++) {
       const off = Math.hypot(road.line[i][0] - by[0], road.line[i][1] - by[1]), cost = road.S[i] * 0.7 + off;   // (rather along a root than off it)
       if (cost < least) { least = cost; this.best.road = road; this.best.i = i; this.best.long = road.S[i] + off; }
     }
-    return this.best.long + Math.hypot(spot.at[0] - by[0], spot.at[2] - by[1]);
+    return Math.min(this.most, this.best.long + Math.hypot(spot.at[0] - by[0], spot.at[2] - by[1]));
   }
   // how long it would take there from now (s), at its one speed
   time(P, spot) { return this.find(P, spot) / this.speed; }
@@ -108,15 +109,15 @@ export class TreasureSeed {
     this.find(P, spot);
     const { road, i } = this.best, corners = [...road.line.slice(0, i + 1), [...this.by], [spot.at[0], spot.at[2]]], S = [0];
     for (let k = 1; k < corners.length; k++) S.push(S[k - 1] + Math.hypot(corners[k][0] - corners[k - 1][0], corners[k][1] - corners[k - 1][1]));
-    const all = S[S.length - 1], n = Math.max(3, Math.min(MOST, Math.ceil(all / STEP) + 1)), pts = [];
-    for (let k = 0, c = 1; k < n; k++) { const s = all * k / (n - 1); while (c < S.length - 1 && S[c] < s) c++; const u = (s - S[c - 1]) / (S[c] - S[c - 1] || 1), a = corners[c - 1], b = corners[c]; pts.push([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]); }
+    const skip = Math.max(0, S[S.length - 1] - this.most), all = S[S.length - 1] - skip, n = Math.max(3, Math.min(MOST, Math.ceil(all / STEP) + 1)), pts = [];
+    for (let k = 0, c = 1; k < n; k++) { const s = skip + all * k / (n - 1); while (c < S.length - 1 && S[c] < s) c++; const u = (s - S[c - 1]) / (S[c] - S[c - 1] || 1), a = corners[c - 1], b = corners[c]; pts.push([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]); }
     // it rounds its corners, and off the root it feels its way like a rootlet, never dead straight
     for (let g = 0; g < 40; g++) for (let k = 1; k < n - 1; k++) for (const q of [0, 1]) pts[k][q] = (pts[k - 1][q] + 2 * pts[k][q] + pts[k + 1][q]) / 4;
-    const from = road.S[i], line = pts.map(([x, z], k) => {
+    const from = Math.max(0, road.S[i] - skip), line = pts.map(([x, z], k) => {
       const s = all * k / (n - 1), a = pts[Math.max(0, k - 1)], b = pts[Math.min(n - 1, k + 1)], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, w = (0.035 * Math.sin(s * 5.3 + all * 9) + 0.015 * Math.sin(s * 12.7)) * smooth(from, from + 0.4, s) * smooth(all, all - 0.4, s);
       return [x - (b[1] - a[1]) / d * w, z + (b[0] - a[0]) / d * w];
     });
-    const { land, crawl } = this, y = (x, z) => land.at(x, z) + Math.max(0, land.water(x, z), crawl.rise(x, z)) + 0.006;   // (over the roots and stones, not through them)
+    const { land, crawl } = this, over = (x, z) => { const r = crawl.rise(x, z); return r * smooth(0.17, 0.09, r); }, y = (x, z) => Math.max(land.at(x, z) + over(x, z), this.level(x, z)) + 0.006;   // (over roots and small stones, under what stands taller)
     let s = 0;
     line.forEach(([x, z], k) => {
       const a = line[Math.max(0, k - 1)], b = line[Math.min(n - 1, k + 1)], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
@@ -125,7 +126,7 @@ export class TreasureSeed {
     });
     for (let g = 0; g < 3; g++) for (let k = 1; k < n - 1; k++) { const c = k * 3 + 1, o = this.at.getY(c); this.at.setY(c, Math.max(o, (this.at.getY(c - 3) + 2 * o + this.at.getY(c + 3)) / 4)); }   // (a slope up to a root, not a step)
     this.at.needsUpdate = this.way.needsUpdate = true; this.geo.setDrawRange(0, (n - 1) * 12);
-    this.n = n; this.long = s; this.t = 0; this.secs = secs; this.on = true; this.sent++; this.mesh.visible = this.body.visible = true;
+    this.n = n; this.long = s; this.t = 0; this.secs = secs; this.on = true; this.beats = -1; this.sent++; this.mesh.visible = this.body.visible = true;
     this.uniforms.uRun.value.set(0, s / secs, this.stay);
   }
 
@@ -145,7 +146,9 @@ export class TreasureSeed {
     for (const d of this.dims) d.now.copy(d.own).multiplyScalar(hush);
     const grown = this.uniforms.uGrown.value = smooth(0, 0.6, this.t) * (1 - smooth(this.secs, this.secs + 0.35, this.t)); this.body.visible = grown > 0;   // (it wells up out of the root, and is the pod's in the end)
     if (grown > 0) {
-      const at = this.head(HEAD), size = this.size * grown * (0.8 + 0.45 * b); this.body.position.copy(at); this.body.scale.setScalar(size); weave?.spot(weave.press, at.x, at.z, 0.11, 5 * dt);
+      const n = Math.floor(this.t * this.rate);
+      const at = this.head(HEAD), size = this.size * grown * (0.8 + 0.45 * b); at.y = Math.max(at.y, this.level(at.x, at.z) + 0.006); this.body.position.copy(at); this.body.scale.setScalar(size); weave?.spot(weave.press, at.x, at.z, 0.11, 5 * dt);
+      if (n !== this.beats) { this.beats = n; this.ripples.push(at.x, at.z, 0.035, 0.6); }   // (each beat sends a ring out over water)
       at.y += 0.02; glow?.hold(at, this.color, (0.13 + 0.09 * b) * grown, 0.3 + 0.35 * b);   // (its light stands over the moss, so leaves never hide it whole)
     }
     if (this.t > this.secs + this.stay) this.clear();

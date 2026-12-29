@@ -34,6 +34,7 @@ import { ASIDE, MIRE, SOAK, SPILL, Sheet, mireUniforms } from './mire-water.js';
 import { HAZE, buildSky, moonOver, skyUniforms } from './mire-horizon.js';
 import { ElderRoot, brightIn } from './elder-root.js';
 import { layRelics } from './rival-relics.js';
+import { LIGHT_WAY, TreasureSeed } from './treasure-seed.js';
 import { MireLeaving } from './mire-leaving.js';
 import { JUNGLE_CAST, MIRE_PLANTS, MIRE_REGIONS } from './mire-plants.js';
 import { Snags, bark, placeSnags, tube } from './mire-wood.js';
@@ -245,6 +246,7 @@ class Mire {
     this.bell = new Underbell(this); this.hazards = new Hazards(this); this.animals = new MireAnimals(this);
     this.hush = new Hush(this);
     this.her = new UnderbellModel(this); root.add(this.her.holder); this.her.sleep();      // (the body she fights with, made here so its shaders are ready: underbell.js)
+    this.sower = new TreasureSeed(this.root, this.uniforms, { ways: [this.elder.line], dims: [this.uniforms.uPulse.value, this.uniforms.uElderLight.value], land: this.land, crawl: this.crawl, level: (x, z) => this.level(x, z), ripples: this.ripples, most: LIGHT_WAY });
     this.stage = this.makeStage(); this.stage.leaving = new MireLeaving(this); this.opening = new WalkIn(this);
     this.plan = [['Mire', [[-PLAY, -PLAY], [PLAY, -PLAY], [PLAY, PLAY], [-PLAY, PLAY]]]];
     this.last = new THREE.Vector3(...this.stage.start); this.stepped = 0; this.slow = 0; this.drip = 0; this.touch = 0; this.size = new THREE.Vector2();
@@ -286,6 +288,7 @@ class Mire {
       tick: (run, dt) => { if (run.t < this.ran) { this.elder.sleep(); this.stage.leaving.stop(); } this.ran = run.t; this.uniforms.uMistK.value = (this.mist ??= this.uniforms.uMistK.value) * (1 - LIFTS * run.night); this.hush.tick(run); this.hazards.tick(run, dt); }, shun: (x, z) => this.hazards.shun(x, z),   // what it does to whoever is in it, and where bugs won't go (run.js, bug-nav.js)
       start: [start.x, at(start.x, start.z) + 0.002, start.z], face: Math.atan2(-start.x, -start.z),   // on the shelf, the whole bog before it
       boss: this.hush.block(),
+      sower: this.sower,                   // the light the Elderbell sends ahead of a scheduled Treasure (run.js scheduleTreasures)
       vents: [], climbs: [], walls: [], spots: this.relics.apart(spots), elites: this.elites(),
       exits: Array.from({ length: 26 }, () => { for (;;) { const x = (random() * 2 - 1) * (PLAY - 0.3), z = (random() * 2 - 1) * (PLAY - 0.3); if (at(x, z) > 0.03 && slope(x, z) < 0.4 && Math.hypot(x, z) > 1) return [x, z, shore(x, z) < 0.3 ? 'floor damp' : 'floor shade']; } }),
     };
@@ -348,7 +351,7 @@ class Mire {
       this.stirWater(dt, P, step / dt, bugs);
       const ctx = this.ctx ||= {}; ctx.player = player; ctx.P = P; ctx.speed = step / dt; ctx.bugs = bugs; ctx.glow = glow; ctx.camera = camera; ctx.low = low;
       this.elder.update(dt); this.hush.update(glow); this.bell.update(dt, ctx); this.hazards.update(dt, ctx); this.animals.update(dt, ctx);
-      W.update(dt);
+      this.sower.update(dt, glow, W); W.update(dt);
     }
     this.yaw = Math.atan2(camera.matrixWorld.elements[8], camera.matrixWorld.elements[10]);
     this.meadow.update(camera, dt, low ? 0.45 : 1, ROOM);

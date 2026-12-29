@@ -57,6 +57,7 @@ const ROOM = 168000;   // triangles for the plants and the floor's litter togeth
 const PICTURE = 312000;   // and for the whole picture: where the rest of it takes more (a corner, an Elite, the whole map in view), the plants get what is left
 const EMBER = new THREE.Vector3(), UNSEEN = new THREE.MeshBasicMaterial({ visible: false });
 
+const SICK = 1.9;                                    // m: the last of a root, which an Elite may have poisoned (jungle-elder.js): no gold light goes there
 export function buildJungle(scene, seed) {
   const random = rng(seed * 7919 + 13), land = makeLand(seed), { at, slope, shore } = land, weave = new Weave();
   const root = new THREE.Group(); root.name = 'The living jungle'; scene.add(root);
@@ -394,7 +395,9 @@ class Jungle {
     this.bloom.mesh.name = 'afterbloom'; root.add(this.bloom.mesh);
     this.blooms = []; this.bloomed = 0;
 
-    this.sower = new TreasureSeed(root, uniforms, this.elder, land, this.crawl);
+    this.sower = new TreasureSeed(root, uniforms, {
+      ways: land.roads.map((road) => { const line = road.slice(road.indexOf(stepOut(road))), long = (i) => { let s = 0; for (let k = i + 1; k < line.length; k++) s += Math.hypot(line[k][0] - line[k - 1][0], line[k][1] - line[k - 1][1]); return s; }; return line.filter((_, i) => !i || long(i) > SICK); }),   // (each root from its foot out, as far as it is always sound)
+      dims: [uniforms.uPulse.value, this.elder.uniforms.uBell.value], land, crawl: this.crawl, level: (x, z) => land.at(x, z) + land.water(x, z), ripples: this.ripples });
     this.stage = this.makeStage(); this.stage.leaving = new Leaving(this); this.opening = new Birth(this);
     this.plan = [['Jungle', [[-PLAY, -PLAY], [PLAY, -PLAY], [PLAY, PLAY], [-PLAY, PLAY]]]];
     this.sick = this.stage.elites.map(() => false);
