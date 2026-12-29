@@ -193,6 +193,7 @@ export function compileTreasures(nodes, file = 'content/treasures.kdl') {
     out.push({
       needs: n.props.needs ?? null,   // offered only once you own this treasure (an element's upgrades: its base)
       needsStat: needsStat(n.props['needs-stat'], where, id),   // offered only once that stat is above 0 (shield treasures: you have a Shield bar)
+      needsLevels: !!n.props['needs-levels'],   // offered only while a Treasure you own can still level up (Fish Food; run.js takeable)
       needsCooldown: !!n.props['needs-cooldown'],   // offered only once a Treasure you own has a cooldown to shorten (Pocket Watch; run.js hasStat)
       lowHealth: !!n.props['low-health'],   // low-health=#true: works off low Health or spends it, so not offered once Pot Lid holds you at 1 of 1 (always full)
       notWith: String(n.props['not-with'] ?? '').split(/\s+/).filter(Boolean),   // not-with="id id": never offered while you own one of those treasures

@@ -2123,10 +2123,13 @@ export class Run {
   }
 
   // A Treasure the player could take now (unique ones not owned, stackable ones below stack=N)
-  takeable(t) { return this.owned.count(t.id) < this.stackCap(t) && (!t.needs || this.owned.has(t.needs)) && this.hasStat(t) && this.forAttack(t) && this.fitsHealth(t) && !t.notWith.some((id) => this.owned.has(id)) && !TREASURES.some((o) => o.notWith.includes(t.id) && this.owned.has(o.id)) && (!t.needsNextAct || !!this.nextAct); }   // not-with: never beside those Treasures, whichever of the two says so; needs-next-act: never in the last act
+  takeable(t) { return this.owned.count(t.id) < this.stackCap(t) && (!t.needs || this.owned.has(t.needs)) && this.hasStat(t) && this.forAttack(t) && this.fitsHealth(t) && !t.notWith.some((id) => this.owned.has(id)) && !TREASURES.some((o) => o.notWith.includes(t.id) && this.owned.has(o.id)) && (!t.needsNextAct || !!this.nextAct) && (!t.needsLevels || this.levelable().length > 0); }   // not-with: never beside those Treasures, whichever of the two says so; needs-next-act: never in the last act
   // heals= and low-health=: no use at 1 of 1 max Health (Pot Lid: always full); heals="regen": none once Health regen is 0 for good
   fitsHealth(t) { return !((t.heals || t.lowHealth) && this.mods.shield.fromHealth) && !(t.heals === 'regen' && this.regenGone()); }
   regenGone() { return this.mods.noRegen === true || (!!this.mods.noRegen && this.reborn); }   // no-regen (Immortal Jelly: once reborn)
+
+  // Treasures you own that can still go up a level: all that a level given for free may go to. One without levels is never given a copy
+  levelable() { return TREASURES.filter((t) => t.levels.length > 1 && this.owned.has(t.id) && this.owned.count(t.id) < t.stack); }
 
   // How many copies of `t` you can hold: its stack=, or stack-cap's (Smuggler's Cut) for a plain stackable one
   stackCap(t) { return t.levels.length === 1 && t.stack > 1 ? Math.max(t.stack, this.mods.stackCap) : t.stack; }
@@ -2198,7 +2201,7 @@ export class Run {
     if (RR) out.push(RR);
     if (T) {
       const can = this.tradeable().length > 0;
-      out.push({ id: 'trade', label: can ? `Trade: level up ${T.count}` : 'Trade (none owned)', key: 'T', disabled: !can, run: (done) => { done(-1); this.trade(T.count); then(); } });
+      out.push({ id: 'trade', label: can ? `Trade: level up ${T.count}` : 'Trade (none can level up)', key: 'T', disabled: !can, run: (done) => { done(-1); this.trade(T.count); then(); } });
     }
     if (Gm && Gm.takes > 0) out.push({ id: 'gamble', label: `Gamble: 1 in 2 for ${Math.min(Gm.takes, shown.length)}`, key: 'G', run: (done) => this.gamble(Gm, shown, then, done) });
     return out;
@@ -2212,11 +2215,11 @@ export class Run {
       run: () => { this.rerolls--; this.challenges.rerolls++; sfx.respin?.(); again(); } };
   }
 
-  // Treasures Trade can level up: ones you own that can take another copy or level (never a Legendary)
-  tradeable() { return TREASURES.filter((t) => this.owned.has(t.id) && t.rarity !== 'legendary' && this.takeable(t)); }
-  // spin-option "trade" (Pawn Shop): the offer is skipped and `n` random Treasures you own go up a level or a copy, levelled ones first
+  // Treasures Trade can level up: ones you own with a level to go (never a Legendary)
+  tradeable() { return this.levelable().filter((t) => t.rarity !== 'legendary' && this.takeable(t)); }
+  // spin-option "trade" (Pawn Shop): the offer is skipped and `n` random Treasures you own go up a level
   trade(n) {
-    const can = shuffle(this.tradeable()).sort((a, b) => (b.levels.length > 1) - (a.levels.length > 1)).slice(0, n);
+    const can = shuffle(this.tradeable()).slice(0, n);
     for (const t of can) this.gain(t);
     this.hud.toast(`Traded up: ${can.map((t) => t.name).join(', ')}.`, 2400, '', can);
   }
@@ -2967,16 +2970,13 @@ export class Run {
   // a new world's Boss's XP, once its ending is over
   bossXp() { if (this.stage.test && this.bossWon && this.boss) this.xpDrops.drop(this.boss.center(), 1, 30); this.sweepXp(); }
 
-  // boss-levels (Fish Food): `n` Treasures that still have levels to go, picked at random, each go up one. None to go: one stackable
-  // Treasure you own gains a copy (one a Boss, however many Fish Foods; never Fish Food's own). Says so after `wait` ms
+  // boss-levels (Fish Food): `n` Treasures that still have levels to go, picked at random, each go up one. Says so after `wait` ms
   feedTreasures(n, wait = 0) {
     if (!n) return;
-    let can = shuffle([...this.owned].map((id) => TREASURES.find((t) => t.id === id)).filter((t) => t && t.levels.length > 1 && this.owned.count(t.id) < t.stack)).slice(0, n);
-    const levels = can.length > 0;
-    if (!levels) can = shuffle(TREASURES.filter((t) => this.owned.has(t.id) && t.levels.length === 1 && t.id !== this.mods.owners.bossLevels && this.takeable(t))).slice(0, 1);
+    const can = shuffle(this.levelable()).slice(0, n);
     for (const t of can) this.addCopy(t);
     if (!can.length) return can;
-    const line = `${this.ownerName('bossLevels', 'Fish Food')}: ${levels ? `${can.map((t) => t.name).join(' and ')} level up!` : `${can[0].name} gains a copy!`}`, tell = () => this.hud.toast(line, 2600, '', can);
+    const line = `${this.ownerName('bossLevels', 'Fish Food')}: ${can.map((t) => t.name).join(' and ')} ${can.length > 1 ? 'level' : 'levels'} up!`, tell = () => this.hud.toast(line, 2600, '', can);
     if (wait) this.later(tell, wait); else tell();
     return can;
   }
