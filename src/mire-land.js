@@ -11,7 +11,7 @@
 // Some pools have gone sour (`sours`): basins of their own, off the causeways and away from the start.
 //
 // It has jungle-land.js's shape ({ at, slope, tops, roads, river, shore, water... }) so the jungle's plants, floor and shaders work on it.
-import { CELL, FOOTING, HALF, N, PLAY, cut, lost, noise, rng, smooth } from './jungle-land.js';
+import { CELL, FOOTING, HALF, N, PLAY, cut, lost, noise, rng, routeGrid, smooth } from './jungle-land.js';
 
 export const BREATH = 7.5, SWELL = 0.0045;  // s for one of her breaths, and how far the water follows it (m)
 const SPREAD = 1.1;                         // s for the water to follow a metre further out
@@ -49,12 +49,20 @@ export function surface(H) {
 }
 
 export function makeMire(seed) {
-  const random = rng(seed * 31 + 5), corners = [[1, 1], [1, -1], [-1, -1], [-1, 1]], without = Math.floor(random() * 4);
+  const random = rng(seed * 31 + 5), routeRng = rng(seed * 73 + 9), corners = [[1, 1], [1, -1], [-1, -1], [-1, 1]], without = Math.floor(random() * 4);
   const home = { sx: corners[without][0], sz: corners[without][1] }, side = random() < 0.5 ? 1 : -1;   // (side: which side of the great causeway the river comes down)
-  const tops = corners.filter((_, i) => i !== without).map(([sx, sz]) => ({ sx, sz, x: sx * 2.8, z: sz * 2.8, y: 0.32 + 0.26 * random(), wide: 1.66 + 0.34 * random() }));
+  // Varied Elite heights following each corner's rolled height rank: low dry peat island (0.19-0.24 m),
+  // mid raised bank (0.30-0.38 m), high peat mound (0.48-0.58 m), with >= 2 tiers and <= 1 high ground.
+  const raw = corners.filter((_, i) => i !== without).map(([sx, sz]) => ({ sx, sz, r: random(), wide: 1.66 + 0.34 * random() }));
+  const order = [0, 1, 2].sort((a, b) => raw[a].r - raw[b].r), tiers = [0, 0, 0];
+  tiers[order[0]] = 0;
+  tiers[order[1]] = routeRng() < 0.68 ? 1 : 0;
+  tiers[order[2]] = routeRng() < 0.72 ? 2 : 1;
+  const band = (tier) => (tier === 0 ? 0.19 + 0.05 * routeRng() : tier === 1 ? 0.30 + 0.08 * routeRng() : 0.48 + 0.10 * routeRng());
+  const tops = raw.map((c, i) => ({ sx: c.sx, sz: c.sz, x: c.sx * 2.8, z: c.sz * 2.8, y: band(tiers[i]), tier: tiers[i], wide: c.wide }));
   const shelf = { ...home, x: home.sx * 2.8, z: home.sz * 2.8, y: SHELF, wide: 1.62 };
   let made;
-  for (let go = 0; go < 12; go++) { made = shape(random, tops, shelf, side); if (made) break; }
+  for (let go = 0; go < 12; go++) { made = shape(random, tops, shelf, side, routeRng); if (made) break; }
   const { H, roads, river, sours, hags, deepRoot } = made;
 
   const { at, slope, read } = surface(H);
@@ -70,17 +78,17 @@ export function makeMire(seed) {
   return { seed, H, at, slope, low, high, tops, shelf, home, side, roads, deepRoot, river, sours, hags, shore, water, sourMap, sour: read(sourMap) };
 }
 
-function shape(random, tops, shelf, side) {
-  const n1 = noise(random), n2 = noise(random), n3 = noise(random), n4 = noise(random), H = new Float32Array(N * N), corners = [...tops, shelf];
+function shape(random, tops, shelf, side, routeRng) {
+  const n1 = noise(random), n2 = noise(random), n3 = noise(random), n4 = noise(random), routePref = noise(routeRng), H = new Float32Array(N * N), corners = [...tops, shelf];
   const cell = (x, z) => Math.floor((z + HALF) / CELL) * N + Math.floor((x + HALF) / CELL);
   const each = (f) => { for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i; H[k] = f(H[k], mid(i), mid(j), k); } };
+  const from = (line, x, z) => { let d = 81; for (let i = 0; i < line.length; i += 2) d = Math.min(d, (line[i][0] - x) ** 2 + (line[i][1] - z) ** 2); return Math.sqrt(d); };
 
-  // the causeways: each wanders out from beside her and comes in over its corner's inner edge
-  const roads = corners.map((t) => {
-    const turn = (t === shelf ? 0.16 : 0.3 + 0.35 * random()) * (random() < 0.5 ? -1 : 1), curl = (random() - 0.5) * (t === shelf ? 0.2 : 0.5), from = 0.34 / Math.SQRT2, to = 2.35;
-    return Array.from({ length: 90 }, (_, k) => { const u = k / 89, l = from + (to - from) * u, off = turn * Math.sin(Math.PI * u) + curl * Math.sin(2 * Math.PI * u); return [t.sx * l - t.sz * off * 0.7, t.sz * l + t.sx * off * 0.7]; });
-  });
-  const toRoad = (x, z) => { let d = 81; for (const r of roads) for (let i = 0; i < r.length; i += 2) d = Math.min(d, (r[i][0] - x) ** 2 + (r[i][1] - z) ** 2); return Math.sqrt(d); };
+  // the great causeway down from the jungle shelf is laid first (the river and jungle's edge arrange themselves beside it)
+  const ownRoad = (() => {
+    const turn = 0.16 * (random() < 0.5 ? -1 : 1), curl = (random() - 0.5) * 0.2, fromL = 0.34 / Math.SQRT2, to = 2.35;
+    return Array.from({ length: 90 }, (_, k) => { const u = k / 89, l = fromL + (to - fromL) * u, off = turn * Math.sin(Math.PI * u) + curl * Math.sin(2 * Math.PI * u); return [shelf.sx * l - shelf.sz * off * 0.7, shelf.sz * l + shelf.sx * off * 0.7]; });
+  })();
 
   // rings of ridge and pool, dammed here and there, with the moss heaped up on what is dry, higher in some parts than in others
   each((_, x, z) => {
@@ -92,7 +100,7 @@ function shape(random, tops, shelf, side) {
   // where she lies: a low bank of mud with a pool round it
   each((h, x, z) => { const d = Math.hypot(x, z) + 0.05 * n1(x / 0.4 + 60, z / 0.4); const own = 0.052 - 0.105 * smooth(0.48, 0.74, d) + 0.01 * n4(x / 0.2, z / 0.2); return own + (h - own) * smooth(0.82, 1.02, d); });
 
-  // the high grounds: old peat that hasn't rotted down, its edge a dark face in some places and a slope in others; and the jungle's shelf, sheer all along
+  // the corner grounds: old peat that hasn't rotted down, its edge a dark face in some places and a slope in others; and the jungle's shelf, sheer all along
   for (const t of corners) each((h, x, z) => {
     const u = PLAY + 0.2 - x * t.sx, v = PLAY + 0.2 - z * t.sz, across = Math.cbrt(Math.max(0, u) ** 3 + Math.max(0, v) ** 3), jungle = t === shelf;
     const d = across - t.wide + 0.6 * n3(x / 1.05 + 3, z / 1.05 + 9) * (jungle ? 0.5 : 1) + 0.14 * n3(x / 0.36, z / 0.36 + 5);
@@ -120,27 +128,26 @@ function shape(random, tops, shelf, side) {
   for (let i = 1; i < river.length - 1; i++) river[i].fall = Math.max(0, (river[i - 1].y - river[i + 1].y) / (2 * step));
   river.forEach((p, i) => { const past = p.s - river[over].s; if (i >= over) { const plunge = smooth(-0.02, 0.1, past) * smooth(0.62, 0.3, past); p.deep = 0.032 + 0.05 * plunge; p.half += 0.13 * plunge + 0.05 * smooth(0.4, 1, past); } });
   // (clear of the great causeway, or it would cut through it)
-  if (river.some((p, i) => i > 8 && i < river.length - 14 && toRoad(p.x, p.z) < 0.3)) return null;
-  const wet = new Uint8Array(N * N);
+  if (river.some((p, i) => i > 8 && i < river.length - 14 && from(ownRoad, p.x, p.z) < 0.3)) return null;
+  const wet = new Uint8Array(N * N), riverNear = new Uint8Array(N * N);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const x = mid(i), z = mid(j), k = j * N + i, dry = inPlay(i, j);
     let best = null, d2 = 0.5;
     for (const p of river) { if (dry && Math.max(Math.abs(p.x), Math.abs(p.z)) > PLAY + 0.03) continue; const q = (p.x - x) ** 2 + (p.z - z) ** 2; if (q < d2) { d2 = q; best = p; } }
     if (!best) continue;
     const r = Math.sqrt(d2), d = r - best.half;
+    if (d < 0.38) riverNear[k] = 1;
     if (d < 0) { H[k] = Math.min(best.y > 0.1 ? 9 : H[k], best.y + 0.004 - best.deep * smooth(1, 0.35, r / best.half)); wet[k] = 1; }
     else if (d < 0.3 && best.y > 0.1 && H[k] < best.y + 0.02) H[k] += (best.y + 0.02 - H[k]) * smooth(0.3, 0.08, d) * (dry ? smooth(best.y - 0.34, best.y - 0.06, H[k]) : 1);
     else if (d < 0.22 && best.y < 0.1 && H[k] < 0.3) H[k] = Math.min(H[k], 0.012 + 0.45 * d);      // (its banks run gently down to it)
   }
 
-  // the hags. Each has a way up (`up`), its other sides are sheer; some big ones have a second on their back, and here and there a causeway climbs over one
-  const hags = [], wild = 0.8 + 0.5 * random(), ownRoad = roads[3], from = (line, x, z) => { let d = 81; for (let i = 0; i < line.length; i += 2) d = Math.min(d, (line[i][0] - x) ** 2 + (line[i][1] - z) ** 2); return Math.sqrt(d); };
+  // the hags. Each has a way up (`up`), its other sides are sheer; some big ones have a second on their back
+  const hags = [], wild = 0.8 + 0.5 * random();
   const heap = (x, z, r, foot, tall, up) => hags.push({ x, z, r, y: foot + tall, up, ramp: tall * 2.5, a: [random() * TAU, random() * TAU, random() * TAU] });
-  let spare = random() < 0.6 ? 1 : 2;   // (how many may stand in a causeway's way)
   for (const [n, r0, r1, t0, t1] of [[1 + 2 * random(), 0.5, 0.72, 0.26, 0.38], [3 + 3 * random(), 0.3, 0.46, 0.15, 0.27], [4 + 5 * random(), 0.16, 0.26, 0.08, 0.16]]) for (let t = 0, k = 0; t < 400 && k < n; t++) {
-    const x = (random() * 2 - 1) * (PLAY - r0), z = (random() * 2 - 1) * (PLAY - r0), r = r0 + (r1 - r0) * random(), tall = (t0 + (t1 - t0) * random()) * wild, d = toRoad(x, z), up = random() * TAU;
-    if (Math.hypot(x, z) < 1.12 + r || from(ownRoad, x, z) < r + 0.34 || H[cell(x, z)] > 0.18 || river.some((p, i) => i % 3 === 0 && Math.hypot(p.x - x, p.z - z) < r + 0.36) || hags.some((g) => Math.hypot(g.x - x, g.z - z) < (g.r + r) * 0.9 + 0.12)) continue;
-    if (d < r + 0.2 && (r < 0.3 || d > r * 0.6 || --spare < 0)) continue;
+    const x = (random() * 2 - 1) * (PLAY - r0), z = (random() * 2 - 1) * (PLAY - r0), r = r0 + (r1 - r0) * random(), tall = (t0 + (t1 - t0) * random()) * wild, up = random() * TAU;
+    if (Math.hypot(x, z) < 1.12 + r || from(ownRoad, x, z) < r + 0.34 || tops.some((o) => Math.hypot(o.x - x, o.z - z) < 1.15 + r) || H[cell(x, z)] > 0.18 || river.some((p, i) => i % 3 === 0 && Math.hypot(p.x - x, p.z - z) < r + 0.36) || hags.some((g) => Math.hypot(g.x - x, g.z - z) < (g.r + r) * 0.9 + 0.12)) continue;
     k++; heap(x, z, r, 0.06, tall, up);
     if (r > 0.5 && random() < 0.65) heap(x - Math.cos(up) * r * 0.36, z - Math.sin(up) * r * 0.36, r * 0.42, 0.06 + tall, (0.1 + 0.08 * random()) * wild, up + (random() - 0.5) * 1.6);
   }
@@ -154,8 +161,29 @@ function shape(random, tops, shelf, side) {
   // (they stand where water would: so what is left between them lies lower, and it stays a bog)
   each((h) => (h < -0.02 || h > 0.08 ? h : -0.02 + 10 * (h + 0.02) ** 2));
 
+  // terrain-aware Elite causeways: follow natural dry ridges and weave around hags, river and other corners
+  const eliteRoads = [];
+  for (let ri = 0; ri < tops.length; ri++) {
+    const t = tops[ri], start = [t.sx * 0.34 / Math.SQRT2, t.sz * 0.34 / Math.SQRT2], prev = [ownRoad, ...eliteRoads];
+    const road = routeGrid(H, start, { x: t.x, z: t.z, r: 0.72, fallback: [t.sx * 2.35, t.sz * 2.35] }, (x, z, h) => {
+      let c = 1 + 0.55 * (routePref(x / 1.4 + ri * 11, z / 1.4 + ri * 7) + 1);
+      const d0 = Math.hypot(x, z), dt = Math.hypot(x - t.x, z - t.z);
+      if (h < 0.01) c += h < -0.01 ? 3.2 : 1.4;                                                     // prefer dry peat ridges over open water
+      if (h > 0.2 && dt > 1.15) c += 6;                                                             // weave round tall hags
+      if (riverNear[cell(x, z)]) c += 14;                                                           // stay clear of the river
+      if (d0 < 0.52 && Math.hypot(x - start[0], z - start[1]) > 0.22) c += 10;                      // keep off her bank past the start
+      if (Math.hypot(x - shelf.x, z - shelf.z) < 1.65) c += 14;                                     // keep off the jungle shelf
+      for (let oi = 0; oi < tops.length; oi++) if (oi !== ri && Math.hypot(x - tops[oi].x, z - tops[oi].z) < 1.25) c += 12;
+      if (d0 > 0.75) for (const r of prev) if (from(r, x, z) < 0.55) c += 7;                        // keep causeways distinct
+      return c;
+    }, ROAD);
+    eliteRoads.push(road);
+  }
+  const roads = [...eliteRoads, ownRoad];
+  const toRoad = (x, z) => { let d = 81; for (const r of roads) for (let i = 0; i < r.length; i += 2) d = Math.min(d, (r[i][0] - x) ** 2 + (r[i][1] - z) ** 2); return Math.sqrt(d); };
+
   // pools gone sour: basins between the ridges, each with a lip of its own round it
-  const sours = [], room = (x, z, r) => toRoad(x, z) > r + 0.24 && Math.hypot(x - shelf.x, z - shelf.z) > 1.8 + r && river.every((p, i) => i % 4 || Math.hypot(p.x - x, p.z - z) > r + 0.34) && Math.max(Math.abs(x), Math.abs(z)) < PLAY - r - 0.12 && Math.hypot(x, z) > 1.12 + r;
+  const sours = [], room = (x, z, r) => toRoad(x, z) > r + 0.24 && Math.hypot(x - shelf.x, z - shelf.z) > 1.8 + r && tops.every((t) => Math.hypot(x - t.x, z - t.z) > 1.15 + r) && river.every((p, i) => i % 4 || Math.hypot(p.x - x, p.z - z) > r + 0.34) && Math.max(Math.abs(x), Math.abs(z)) < PLAY - r - 0.12 && Math.hypot(x, z) > 1.12 + r;
   for (let t = 0; t < 900 && sours.length < 11; t++) {
     const x = (random() * 2 - 1) * (PLAY - 0.3), z = (random() * 2 - 1) * (PLAY - 0.3), r = 0.18 + 0.22 * random(), h = H[cell(x, z)];
     if (h > (t < 500 ? -0.012 : 0.03) || !room(x, z, r) || sours.some((p) => Math.hypot(p.x - x, p.z - z) < p.r + r + 0.3)) continue;
@@ -169,16 +197,16 @@ function shape(random, tops, shelf, side) {
     return e < 0 ? Math.min(basin, h < -0.02 ? h : basin) : h < 0.034 ? basin + (Math.max(h, 0.034) - basin) * smooth(0, 0.09, e) + (h - Math.max(h, 0.034)) * smooth(0.12, 0.3, e) : h > basin ? basin + (h - basin) * smooth(0, 0.2, e) : h;
   });
 
-  // the causeways again, through all that: never under DRY, climbing to their high grounds
+  // the causeways again, through all that: never under DRY, climbing to their grounds with minimal shoulders
   const firm = new Uint8Array(N * N);
   roads.forEach((road, r) => {
     const top = corners[r].y, n = road.length, y = road.map((p) => Math.max(DRY + 0.012 * n4(p[0] / 0.5, p[1] / 0.5 + 7), Math.min(top, H[cell(...p)])));
-    y.fill(top, n - (corners[r] === shelf ? 14 : 9)); for (let i = 0; i < 6; i++) y[i] = 0.07 + 0.002 * i;
+    y.fill(top, n - (corners[r] === shelf ? 14 : 7)); for (let i = 0; i < 6; i++) y[i] = 0.07 + 0.002 * i;
     const rise = (i) => ROAD * Math.hypot(road[i][0] - road[i - 1][0], road[i][1] - road[i - 1][1]);
     for (let i = n - 2; i >= 0; i--) y[i] = Math.max(y[i], y[i + 1] - rise(i + 1));
-    for (let i = 1; i < n; i++) y[i] = Math.min(Math.max(y[i], 0), Math.max(y[i - 1] + rise(i), i > n - 9 ? top : 0));
+    for (let i = 1; i < n; i++) y[i] = Math.min(Math.max(y[i], 0), Math.max(y[i - 1] + rise(i), i > n - 7 ? top : 0));
     for (let k = 0; k < 5; k++) for (let i = 1; i < n - 5; i++) y[i] = (y[i - 1] + 2 * y[i] + y[i + 1]) / 4;
-    const W = corners[r] === shelf ? [0.15, 0.4] : [0.11, 0.33];
+    const W = corners[r] === shelf ? [0.15, 0.4] : [0.1, 0.28];
     each((h, x, z, k) => {
       let near = W[1] ** 2, to = 0, sum = 0;
       for (let i = 0; i < n; i++) { const d2 = (road[i][0] - x) ** 2 + (road[i][1] - z) ** 2; near = Math.min(near, d2); if (d2 < 0.18) { const w = Math.exp(-d2 * 160); to += y[i] * w; sum += w; } }

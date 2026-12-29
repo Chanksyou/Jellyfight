@@ -70,13 +70,13 @@ bbStory('heave-comes-again-wider', 'It crashes down more than once in a row, eac
 });
 
 bbStory('spit-leads-you', "Every other gob is aimed at where you're going: stand still and they all hit, swim straight on and the led one does, change course as it locks and none does. Angry, it spits more.", () => {
-  const S = SK().spit, still = startBarrow('spit', { at: [0, 0.75] }), a = record('damage_taken'); let most = 0; whole(still, () => { most = Math.max(most, shownWarnings().floor.length); });
+  const S = SK().spit, still = startBarrow('spit', { at: [0, 0.6] }), a = record('damage_taken'); let most = 0; whole(still, () => { most = Math.max(most, shownWarnings().floor.length); });
   const stood = hits(a).length, swim = (turns) => {
     const { player, APT } = G(), P = player.position, e = startBarrow('spit', { at: [0.39, 0.46] }), b = record('damage_taken'), Q = e.brain; let way = 0.7, r = 0.6, off = false;   // (along the flat east of its ground, away from the drops)
     whole(e, () => { off ||= turns && Q.marks.some((m) => m.lead && Q.t >= m.lock); if (off) r = Math.max(0.2, r - 0.45 / 60); else way += 0.45 / 60 / r; P.x = Q.home.x + Math.sin(way) * r; P.z = Q.home.z + Math.cos(way) * r; P.y = APT.jungle.land.at(P.x, P.z) + 0.001; });
     return hits(b).length;
   };
-  const on = swim(false), turned = swim(true), g = startBarrow('spit', { at: [0, 0.75], angry: true }); let gobs = 0; whole(g, () => { gobs = Math.max(gobs, g.brain.marks.length); });
+  const on = swim(false), turned = swim(true), g = startBarrow('spit', { at: [0, 0.6], angry: true }); let gobs = 0; whole(g, () => { gobs = Math.max(gobs, g.brain.marks.length); });
   return ok(stood >= 2 && most >= 1 && on >= 1 && !turned && gobs === S.angrySpits, say({ stood, most, on, turned, gobs }));
 });
 
