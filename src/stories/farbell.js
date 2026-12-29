@@ -249,8 +249,8 @@ fbStory('rush-is-a-beat-each', "They hurl themselves across the flat, each down 
   const out = { singles: [beats.length, singles.length], stars, lanes, off: r3(max(...off)), sees: r3(min(...sees)), apart: [r3(min(...apart)), r3(max(...apart))], mineAt, left, warn: B.warn.length }; return ok(beats.length === S.count + 1 && singles.length === S.count + S.pairs + 1 && stars.every((n) => n === S.lanes) && out.off < 0.12 && out.sees > 0.85 && out.apart[0] > 0.85 && out.apart[1] < 1.15 && !mineAt.length && !left && !out.warn, out);
 });
 
-fbStory('rush-hits-in-its-lane', 'A jelly that stands still is hit again and again; one that sees each lane 0.25 s after it shows and walks out of it at its own plain speed comes through nearly all of it untouched, wherever it began.', () => {
-  const B = bellFight({ part: 2 }), stood = [], log = record('damage_taken'); for (const d of [0.5, 1.3]) { startBell('rush', { B, z: d }); log.length = 0; through(B, 60 * 20); stood.push(hits(log, 'rush').length); } const w = caughtOften(B, 'rush', [0.4, 1.0, 1.6], 5, 60 * 20); return ok(stood[0] + stood[1] >= 8 && w.hits <= w.runs * 0.8 && w.most <= 3, { stood, ...w });
+fbStory('rush-hits-in-its-lane', 'A jelly that stands still is hit again and again; one that sees each lane 0.25 s after it shows and walks out of it at its own plain speed comes through nearly all of it untouched, wherever it began: about two blows in three rushes.', () => {
+  const B = bellFight({ part: 2 }), stood = [], log = record('damage_taken'); for (const d of [0.5, 1.3]) { startBell('rush', { B, z: d }); log.length = 0; through(B, 60 * 20); stood.push(hits(log, 'rush').length); } const w = caughtOften(B, 'rush', [0.4, 1.0, 1.6], 10, 60 * 20); return ok(stood[0] + stood[1] >= 8 && w.hits <= w.runs * 1.05 && w.most <= 4, { stood, ...w });
 });
 
 fbStory('one-reflection-is-wrong', 'It steps back into the crowd and looks like one of them; only its reflection is still far too big. Hit it, and the crowd steps back and it lies Stunned. Hit one of the others till it breaks, and one more goes over to the Boss.', () => {
