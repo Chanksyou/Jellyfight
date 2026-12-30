@@ -39,6 +39,8 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2   # the pull request's merge and the main it merges into (--changed below)
       - uses: actions/setup-node@v6
         with:
           node-version: 22
@@ -53,6 +55,13 @@ jobs:
         run: |
           mkdir -p .wrangler
           node tests/check.mjs | tee .wrangler/ci-guards.log
+      # A story keeps one seed, so one that passes by luck only fails once some other change moves its rolls: the stories a pull
+      # request adds or edits play on ten seeds, shuffled. It shares the guards' runner, which has the time to spare.
+      - name: Play the changed stories on ten seeds
+        if: matrix.shard == 0 && github.event_name == 'pull_request'
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          node tests/run.mjs --changed=HEAD^1 --seeds=10 --jobs=1 --boots=1 --minutes=8 | tee .wrangler/ci-changed-stories.log
       - name: Run the balance smoke check
         if: matrix.shard == 11
         run: |

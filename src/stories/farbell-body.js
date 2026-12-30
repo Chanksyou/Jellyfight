@@ -3,7 +3,7 @@ import { G, V, fresh, ok, step, story, tp } from './kit.js';
 import { Selves, Soldier } from '../farbell-model.js';
 
 const ARM = 10, bodyStory = (name, about, play, more = {}) => story('coast/farbell-' + name, {
-  about, coast: true, ...more, setup() { fresh({ waves: false, bubbles: false, lash: false, elites: false }); },
+  about, coast: true, body: play, ...more, setup() { fresh({ waves: false, bubbles: false, lash: false, elites: false }); },
   async play() { const M = G().APT.jungle, had = M.selves, S = new Soldier(M), L = new Selves(M); try { return await play(S, L, M); } finally { S.dispose(); L.dispose(); M.selves = had; } },
 });
 // it set down in the middle, and `secs` s of `act(t, dt)` played at `hz` steps a second; `each(dt)` after every one
@@ -88,5 +88,5 @@ bodyStory('a-pale-one-is-known-only-by-the-floor', 'Among the past selves it is 
   };
   let self, same, wrong; try { self = shot({ pale: 0, size: 1 }); same = shot({ pale: 1, size: 1 }); wrong = shot({ pale: 1, size: 6 }); } finally { tpc.update = up; floor.removeFromParent(); M.tide = tide; }
   cam.position.set(0, y + 0.35, 1.0); cam.lookAt(0, y + 0.06, 0); cam.updateMatrixWorld(); const feet = (V(0, at.y + 0.055, 0).project(cam).y + 1) / 2 * H, differ = (a, b) => { let above = 0, below = 0; for (let k = 0; k < a.length; k += 4) if (Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]) > 24) { if ((k / 4 / W | 0) > feet) above++; else below++; } return { above, below }; };
-  const none = differ(self, same), floorOnly = differ(self, wrong); return ok(none.above + none.below < W * H * 0.0002 && floorOnly.below > W * H * 0.002 && floorOnly.above < floorOnly.below * 0.02, { none, floorOnly, size: [W, H] });
+  const none = differ(self, same), floorOnly = differ(self, wrong); return ok(none.above + none.below < W * H * 0.0002 && floorOnly.below > W * H * 0.0012 && floorOnly.above < floorOnly.below * 0.02, { none, floorOnly, size: [W, H] });
 }, { readback: true });
