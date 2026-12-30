@@ -2081,13 +2081,17 @@ export function buildCharacter(look, heightMeters) {
   const contractAt = (p, move) => kick > 0.05 ? Math.max(kick, squeeze(p)) : squeeze(p) * (0.45 + 0.55 * move);
   const gumAt = gum ? gum.position.clone() : null;
 
+  // put somewhere else (player.js spawn): none of the way it was going comes along
+  function settle() { for (const w of WEIGHT) w.x = w.v = 0; haveV = false; }
+  let long = 1, slim = 1;   // drawn out along its way, or bunched up; its size stays the same
+
   // s.rest (see restPose): the pose with every clock, spring and input at zero
   function update(dt, s) {
     if (s.rest) {
       t = phase = kick = impact = impactV = idleSwim = surge = 0;
       winceT = joyT = lowHp = heatK = 0;
-      for (const w of WEIGHT) w.x = w.v = 0;
-      recoilX.x = recoilX.v = recoilZ.x = recoilZ.v = 0; haveV = false;
+      settle();
+      recoilX.x = recoilX.v = recoilZ.x = recoilZ.v = 0;
       lean.position.x = lean.position.z = lean.rotation.y = 0;
       blinkIn = 1;   // eyes open
       spinners.forEach(([o, ax], i) => { o.rotation[ax] = baseSpin[i]; });
@@ -2116,7 +2120,7 @@ export function buildCharacter(look, heightMeters) {
       let faster = 0;
       if (s.vel) {
         root.getWorldQuaternion(q);
-        const now = Math.atan2(2 * (q.w * q.y + q.x * q.z), 1 - 2 * (q.x * q.x + q.y * q.y));
+        const now = Math.atan2(2 * (q.w * q.y - q.x * q.z), 1 - 2 * (q.y * q.y + q.z * q.z));   // (by its side: its front flips over in a somersault)
         q.invert();
         localVel.copy(s.vel).applyQuaternion(q);
         if (haveV) {
@@ -2182,7 +2186,7 @@ export function buildCharacter(look, heightMeters) {
     let sy = 1 + Math.sin(t * 2.4) * 0.02 * (1 - move);           // breathing
     sy += THREE.MathUtils.clamp(s.vy * 0.25, -0.12, 0.2);           // stretch in the air
     sy -= impact;
-    const long = 1 + soft1(pull.x, BODY.pullMax * (juice.calm ? 0.4 : 1)), slim = 1 / Math.sqrt(long);   // drawn out along its way, or bunched up; its size stays the same
+    long = 1 + soft1(pull.x, BODY.pullMax * (juice.calm ? 0.4 : 1)); slim = 1 / Math.sqrt(long);
     const sxz = 1 / Math.sqrt(Math.max(0.5, sy));
     squash.scale.set(sxz * slim, sy * slim, sxz * long);
     if (!bell) lean.rotation.x = move * 0.14 * (s.grounded ? 1 : 0.4);
@@ -2263,7 +2267,7 @@ export function buildCharacter(look, heightMeters) {
   function thrown(k) {
     impact = Math.max(impact, k); impactV = 0;
     const sy = 1 - impact, sxz = 1 / Math.sqrt(Math.max(0.5, sy));
-    squash.scale.set(sxz, sy, sxz);
+    squash.scale.set(sxz * slim, sy * slim, sxz * long);
   }
 
   // The rest pose: every animated value at its rest value (no stroke, breath, sway, lean, spring or
@@ -2319,5 +2323,5 @@ export function buildCharacter(look, heightMeters) {
     fringeFine.visible = on;
     if (on) { coarseWas = fringeCoarse.visible; fringeCoarse.visible = false; } else fringeCoarse.visible = coarseWas;
   };
-  return { root, lean, finer, update, restPose, land, takeoff, pulse, recoil, thrown, dry, wince, joy, mood, dispose, look, tentacles: rig, arms, squash, hatTop, bend: flex.value, sway, crownH };
+  return { root, lean, finer, update, restPose, settle, land, takeoff, pulse, recoil, thrown, dry, wince, joy, mood, dispose, look, tentacles: rig, arms, squash, hatTop, bend: flex.value, sway, crownH };
 }

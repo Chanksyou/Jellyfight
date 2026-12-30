@@ -74,7 +74,7 @@ function reverse(dt, body, calm = false) {
 }
 
 story('motion/turning-back-carries-its-weight', {
-  about: 'Swimming one way and then the other, the body goes on leaning the old way while it brakes, bunches up, and its rim swings on ahead of it; it comes round after the way it faces and a little past it, draws out as it speeds up again, and settles into the new way. Every species, the same at 30 and 60 frames a second, and about half as much or less with Reduce effects.',
+  about: 'Swimming one way and then the other, the body goes on leaning the old way while it brakes, bunches up, and its rim swings on ahead of it; it comes round after the way it faces and a little past it, draws out as it speeds up again, and settles into the new way. Every species, much alike at 30 and 60 frames a second, and about half as much or less with Reduce effects.',
   setup() {},
   play() {
     const bad = [], seen = {};
@@ -91,6 +91,29 @@ story('motion/turning-back-carries-its-weight', {
     }
     const calm = sum(reverse(1 / 60, 'nettle', true)), full = sum(reverse(1 / 60, 'nettle'));
     return ok(!bad.length && calm.swing < full.swing * 0.55 && calm.bunched < full.bunched * 0.55, { bad, calm, full, ...(bad.length ? seen : {}) });
+  },
+});
+
+story('motion/a-somersault-turns-nothing-else', {
+  about: 'Thrown head over heels at a steady speed, the body never swings round or tips on its own as it passes upside down; and put down somewhere else, it brings none of its lean or swing along.',
+  setup() {},
+  play() {
+    const c = buildCharacter({ body: 'nettle' }, 0.089), g = new THREE.Group(), vel = new THREE.Vector3(0.2, 0, 0.3), was = new THREE.Vector3();
+    g.add(c.root); g.rotation.order = 'YXZ'; g.rotation.y = 0.6;
+    const step = () => c.update(1 / 60, { speed: vel.length(), walkSpeed: WALK, grounded: false, vy: 0, swim: 0.5, vel });
+    for (let i = 0; i < 90; i++) step();   // settled into its swim
+    let most = 0;
+    for (let i = 1; i <= 36; i++) {
+      was.set(c.lean.rotation.x, c.lean.rotation.y, c.lean.rotation.z);
+      g.rotation.x = i / 36 * Math.PI * 2; step();
+      most = Math.max(most, Math.abs(c.lean.rotation.x - was.x), Math.abs(c.lean.rotation.y - was.y), Math.abs(c.lean.rotation.z - was.z));
+    }
+    vel.set(0, 0, -0.42); g.rotation.set(0, 0, 0); step(); step();
+    const swung = c.sway.length();
+    c.settle(); vel.set(0, 0, 0); step();
+    const kept = Math.max(c.sway.length(), Math.abs(c.lean.rotation.y), Math.abs(c.lean.rotation.z), Math.abs(c.lean.rotation.x));
+    c.dispose();
+    return ok(most < 0.1 && swung > 0.02 && kept < 0.02, { most, swung, kept });
   },
 });
 
