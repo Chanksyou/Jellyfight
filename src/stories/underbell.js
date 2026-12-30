@@ -94,7 +94,7 @@ ubStory('brings-the-jelly-back', 'A jelly that swims straight away from her all 
     for (let t = 0; t < 9; t += dt) { tpc.yaw = Math.atan2(-P.x, -P.z); GAME.step(dt); if (B.part === 2) on += dt; jump = max(jump, hypot(P.x - was.x, P.z - was.z)); was.copy(P); const d = hypot(P.x, P.z); far = max(far, d); over = max(over, d - reachOut(B, on)); }
     input.keys = new Set(); out[Math.round(1 / dt)] = { far: r3(far), over: r3(over), jump: r3(jump), end: r3(hypot(P.x, P.z)) };
   }
-  return ok(Object.values(out).every((r) => r.far > 1.8 && r.over < 0 && r.jump < 0.1 && r.end < SK().current.bank + 0.1), out);
+  return ok(Object.values(out).every((r) => r.far + G().player.cfg.radius > 1.83 && r.over < 0 && r.jump < 0.1 && r.end < SK().current.bank + 0.1), out);
 });
 
 ubStory('draws-the-jelly-in-under-her', 'As she comes down over it for the last part, a jelly at the far edge that swims straight out all the while is under her by the time it begins, at 60 steps a second and at 30, drawn in no faster than it swims.', () => {

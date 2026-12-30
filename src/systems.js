@@ -136,7 +136,7 @@ export class CameraSystem {
     const hat = key === 'top' || key === 'topColor', lower = key === 'tentacles' || key === 'arms';
     const distance = LOOK.num(narrow ? 'creator-camera-distance-narrow' : 'creator-camera-distance', narrow ? 0.42 : 0.22);
     const zoom = key === 'run' ? LOOK.num('creator-rear', 2.8) : face ? LOOK.num('creator-face', 0.55) : hat || lower ? LOOK.num('creator-detail', 0.78) : 1;
-    const d = distance * zoom * size, fy = this.playerHeight * (face ? 0.8 : hat ? 0.92 : lower ? 0.32 : 0.55) * size;
+    const d = distance * zoom * size * LOOK.num('jelly-scale', 1), fy = this.playerHeight * (face ? 0.8 : hat ? 0.92 : lower ? 0.32 : 0.55) * size;
     const yaw = this.player.facing + this.spin;
     this.camera.position.set(p.x + Math.sin(yaw) * d, p.y + fy + 0.02, p.z + Math.cos(yaw) * d);
     this.camera.lookAt(p.x, p.y + fy, p.z);
