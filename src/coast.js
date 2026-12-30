@@ -20,7 +20,7 @@ import { WalkIn } from './act-opening.js';
 import { CELL, HALF, N, PLAY, noise, rng, smooth } from './jungle-land.js';
 import { Weave, SIZE } from './jungle-weave.js';
 import { Wind } from './jungle-wind.js';
-import { jungleUniforms, wake as wakeMist } from './jungle-shader.js';
+import { jungleUniforms, lightOpenAir, wake as wakeMist } from './jungle-shader.js';
 import { Ripples, waterUniforms } from './jungle-water.js';
 import { River } from './jungle-river.js';
 import { rimLine } from './jungle-rim.js';
@@ -141,6 +141,7 @@ export function buildCoast(scene, seed) {
   hills.scale = 1 / (2 * HALF); hills.offset = 0.5;
   const from = lightFrom(land), uniforms = Object.assign(jungleUniforms(weave), sandUniforms(land), skyUniforms(land, rng(seed + 7)), { uLand: { value: hills.map }, uHush: { value: LOOK.num('coast-quiet', 0.12) } }), wind = new Wind(uniforms.uNoise.value, Math.atan2(land.wind.z, land.wind.x), 0);      // (it blows in off the sea, all night: the way its dunes lie)
   Object.assign(uniforms, wind.uniforms);
+  uniforms.uViewHaze = { value: uniforms.uHaze.value.clone() };
   uniforms.uMoonDir.value.copy(from);                  // (what the shared shaders call the moon is here the light before the sun)
   corruption.on = true; corruption.uT = uniforms.uT;   // (before any bug is built)
 
@@ -355,6 +356,7 @@ class Coast {
       this.stirWater(dt, P, step / dt, bugs);
       this.sower.update(dt, glow, W); W.update(dt);
     }
+    lightOpenAir(this, camera);
     this.yaw = Math.atan2(camera.matrixWorld.elements[8], camera.matrixWorld.elements[10]);
     this.meadow.update(camera, dt, low ? 0.45 : 1, ROOM);
     for (const p of this.parts) p.update?.(dt, view);

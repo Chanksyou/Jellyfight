@@ -280,7 +280,7 @@ void main() {
   }
   { vec3 w3 = pow(abs(n0), vec3(4.0)); gritOn(0.0, vAt, w3 / (w3.x + w3.y + w3.z), (1.0 - 0.8 * line) * (1.0 - 0.8 * stain) * (1.0 - 0.7 * grown) * (1.0 - 0.5 * loose), col, n); }      // (its crust: photo scans)
   // --- the light on it
-  float tree = texture2D(uTrees, m).r, dark = max(paint.g, tree), jag = 0.5 + 0.5 * dot(n, uMoonDir); vec3 L = mix(uUnder, uSky, n.y * 0.5 + 0.5) * uNight * (1.0 - 0.35 * dark) + uMoon * max(0.0, dot(n, uMoonDir)) * (1.0 - 0.9 * dark);
+  float tree = texture2D(uTrees, m, 1.6).r, dark = max(paint.g, tree), jag = 0.5 + 0.5 * dot(n, uMoonDir); vec3 L = mix(uUnder, uSky, n.y * 0.5 + 0.5) * uNight * (1.0 - 0.35 * dark) + uMoon * max(0.0, dot(n, uMoonDir)) * (1.0 - 0.9 * dark);
   vec3 j = uJ + vec3(0.0, 0.07, 0.0) - vAt; float dj = dot(j, j), glow = uJellyLight * 1.25 / (dj + uJellySoft.x);
   L += uJellyColor * glow * mix(uJellySoft.y, 1.0, max(0.0, dot(j / sqrt(dj + 1e-6), n)));
   L += ground.rgb * 2.2 * uEmit;

@@ -6,7 +6,7 @@
 // them it is (uOpen), so a flower opening, a leaf folding shut and a Puffcap swelling are one line of shader.
 import * as THREE from 'three';
 import { LOOK } from './look.js';
-import { HALF, noise, rng } from './jungle-land.js';
+import { HALF, noise, rng, smooth } from './jungle-land.js';
 import { landDetail } from './jungle-textures.js';
 import { WIND } from './jungle-wind.js';
 import { RAIN } from './jungle-rain.js';
@@ -457,7 +457,7 @@ export function livingMaterial(shared, { tint, pale = '#b9ab9a', glow = '#7fd8c4
   return new THREE.ShaderMaterial({
     name: posed ? 'jungle animal' : 'jungle plant', vertexShader: LIVING_VERTEX, fragmentShader: LIVING_FRAGMENT, side: THREE.DoubleSide,
     ...(cut && SOFT_EDGE), defines: { ...(cut && { CUT: CUTS[cut] }), ...((stands ?? tall >= 0.06) && !hang && !posed && { STANDS: 1 }), ...(walks && { WALKS: 1 }) },
-    uniforms: { ...shared, uTintA: c(tint[0]), uTintB: c(tint[1]), uPale: c(pale), uGlow: c(glow), uOpen: { value: new THREE.Vector4(...open) }, uVeins: { value: new THREE.Vector2(...veins) }, uBend: { value: bend }, uTall: { value: tall }, uFar: { value: new THREE.Vector2(1, 1) }, uSheen: { value: sheen }, uSkin: { value: new THREE.Vector2(...skin.map((k) => SKINS[k])) }, uPosed: { value: posed ? 1 : 0 }, uPairs: { value: pairs }, uPetals: { value: petals }, uMark: { value: new THREE.Vector4(spots, stripe, posed ? 0 : dew, Math.round(tall / 0.3 / 0.0065)) }, uSway: { value: new THREE.Vector4(...sway) }, uRing: { value: new THREE.Vector2(...ring) } },
+    uniforms: { ...shared, uHaze: shared.uViewHaze || shared.uHaze, uTintA: c(tint[0]), uTintB: c(tint[1]), uPale: c(pale), uGlow: c(glow), uOpen: { value: new THREE.Vector4(...open) }, uVeins: { value: new THREE.Vector2(...veins) }, uBend: { value: bend }, uTall: { value: tall }, uFar: { value: new THREE.Vector2(1, 1) }, uSheen: { value: sheen }, uSkin: { value: new THREE.Vector2(...skin.map((k) => SKINS[k])) }, uPosed: { value: posed ? 1 : 0 }, uPairs: { value: pairs }, uPetals: { value: petals }, uMark: { value: new THREE.Vector4(spots, stripe, posed ? 0 : dew, Math.round(tall / 0.3 / 0.0065)) }, uSway: { value: new THREE.Vector4(...sway) }, uRing: { value: new THREE.Vector2(...ring) } },
   });
 }
 
@@ -632,4 +632,36 @@ export function landMaterial(shared, also = { head: '', last: '' }) {
     uniforms: { ...shared, uDetail: { value: closeUp() }, uSink: { value: LOOK.num('jungle-detail-deep', 0.007) }, uClose: { value: new THREE.Vector4(1 / LOOK.num('jungle-detail-size', 0.1), LOOK.num('jungle-detail-tone', 0.95), LOOK.num('jungle-detail-relief', 1.6), LOOK.num('jungle-detail-far', 1.1)) },
       uMossA: c('jungle-moss-a', '#2b3a2c'), uMossB: c('jungle-moss-b', '#667654'), uSoilA: c('jungle-soil-a', '#2a221e'), uSoilB: c('jungle-soil-b', '#786454'), uBarkA: c('jungle-bark-a', '#2b211c'), uBarkB: c('jungle-bark-b', '#8a7058') },
   });
+}
+
+// Actors and leaves have one fog colour. Sample the centre of the horizon once per
+// frame, leaving uHaze alone for the land and water that evaluate hazeOf per ray.
+const facing = new THREE.Vector2(), tint = new THREE.Color();
+export function lightOpenAir({ uniforms: u, scene }, camera) {
+  const e = camera.matrixWorld.elements, air = u.uViewHaze.value;
+  facing.set(-e[8], -e[10]).divideScalar(Math.max(0.35, Math.hypot(e[8], e[10])));
+  if (u.uSunWay) {  // coast-horizon: the sun is still below the water
+    const k = 0.5 + 0.5 * facing.dot(u.uSunWay.value), dawn = 0.45 + 0.75 * u.uDawn.value;
+    air.lerpColors(u.uAirShade.value, u.uAirLow.value, smooth(0.1, 0.8, k));
+    air.add(tint.copy(u.uRose.value).multiplyScalar(0.3 * k ** 4 * dawn));
+    air.add(tint.copy(u.uApricot.value).multiplyScalar(0.42 * k ** 12 * dawn));
+  } else {
+    const moon = u.uMoonDir.value, m = (facing.x * moon.x + facing.y * moon.z) / Math.hypot(moon.x, moon.z);
+    const n = Math.max(0, m), home = Math.max(0, facing.dot(u.uHomeWay.value));
+    air.copy(u.uHaze.value);
+    if (u.uBogAir) {  // shore-horizon: looking back at the bog, or ahead to dawn
+      const k = (0.5 + 0.5 * facing.dot(u.uDawnWay.value)) ** 3;
+      const dawn = u.uDawn.value * (0.12 + 0.88 * k) + u.uHeld.value * k * k;
+      air.r *= (0.98 + 0.04 * m) * (1 + 0.05 * dawn);
+      air.g *= (0.99 + 0.06 * m) * (1 - 0.04 * dawn);
+      air.b *= (1.05 - 0.05 * m) * (1 - 0.3 * dawn);
+      air.lerp(u.uBogAir.value, 0.8 * home ** 5);
+      air.add(tint.copy(u.uMoonGlow.value).multiplyScalar(0.02 * n * n + 0.05 * n ** 14));
+      air.add(tint.copy(u.uDawnA.value).multiplyScalar(0.06 * dawn));
+    } else {  // mire-horizon: moonlight and the green glow behind us
+      air.add(tint.copy(u.uMoonGlow.value).multiplyScalar(0.028 * n * n + 0.075 * n ** 12));
+      air.add(tint.copy(u.uJungleGlow.value).multiplyScalar(0.045 * home ** 6));
+    }
+  }
+  scene.fog?.color.copy(air);
 }

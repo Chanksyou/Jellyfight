@@ -20,7 +20,7 @@ import { WalkIn } from './act-opening.js';
 import { CELL, HALF, N, PLAY, noise, rng, smooth } from './jungle-land.js';
 import { Weave, SIZE } from './jungle-weave.js';
 import { Wind } from './jungle-wind.js';
-import { jungleUniforms, landMaterial, lit, wake } from './jungle-shader.js';
+import { jungleUniforms, lightOpenAir, landMaterial, lit, wake } from './jungle-shader.js';
 import { litter, tread } from './jungle-trails.js';
 import { River } from './jungle-river.js';
 import { Ripples, waterUniforms } from './jungle-water.js';
@@ -72,6 +72,7 @@ export function buildMire(scene, seed) {
   hills.scale = 1 / (2 * HALF); hills.offset = 0.5;
   const moonAt = moonOver(land, rng(seed + 12)), uniforms = Object.assign(jungleUniforms(weave), mireUniforms(land, hills.map), skyUniforms(land, rng(seed + 7), moonAt)), wind = new Wind(uniforms.uNoise.value);
   Object.assign(uniforms, wind.uniforms);   // (the jungle's wind blows here too: jungle-wind.js)
+  uniforms.uViewHaze = { value: uniforms.uHaze.value.clone() };
   uniforms.uMoonDir.value.copy(moonAt);
   corruption.on = true; corruption.uT = uniforms.uT;   // (before any bug is built)
 
@@ -154,8 +155,16 @@ export function buildMire(scene, seed) {
     for (let k = 0; k < N * N; k++) { D.data[k * 4 + 2] = 235 * smooth(0.03, 0.004, land.H[k]); D.data[k * 4 + 3] = 255; }
     b0.putImageData(D, 0, 0); q.imageSmoothingEnabled = true; q.drawImage(mud, 0, 0, n, n);
     const ml = Math.hypot(moonAt.x, moonAt.z) || 1, dx = moonAt.x / ml, dz = moonAt.z / ml, up = Math.max(0.32, moonAt.y / ml);
-    q.save(); q.lineCap = 'round'; q.filter = 'blur(3px)'; q.strokeStyle = '#009800';
-    for (const s of snags) { const len = Math.min(0.85, s.tall * 0.65) / up; q.lineWidth = Math.max(3, s.thick * 2.5 * m); q.beginPath(); q.moveTo(px(s.x), px(s.z)); q.lineTo(px(s.x - dx * len), px(s.z - dz * len)); q.stroke(); }
+    // Fade the far end of each snag's shadow into the mud, even without canvas filters.
+    q.save(); q.lineCap = 'round'; q.filter = `blur(${0.032 * m}px)`;
+    for (const s of snags) {
+      const len = Math.min(0.85, s.tall * 0.65) / up, x = px(s.x), z = px(s.z);
+      const endX = px(s.x - dx * len), endZ = px(s.z - dz * len);
+      const shade = q.createLinearGradient(x, z, endX, endZ);
+      shade.addColorStop(0, '#009800'); shade.addColorStop(1, '#00980000');
+      q.strokeStyle = shade; q.lineWidth = Math.max(3, s.thick * 2.5 * m);
+      q.beginPath(); q.moveTo(x, z); q.lineTo(endX, endZ); q.stroke();
+    }
     q.restore();
     const blob = document.createElement('canvas'), b = blob.getContext('2d'); blob.width = blob.height = 32;
     const soft = (color) => { const g = b.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, color); g.addColorStop(1, '#000'); b.fillStyle = g; b.fillRect(0, 0, 32, 32); };
@@ -353,6 +362,7 @@ class Mire {
       this.elder.update(dt); this.hush.update(glow); this.bell.update(dt, ctx); this.hazards.update(dt, ctx); this.animals.update(dt, ctx);
       this.sower.update(dt, glow, W); W.update(dt);
     }
+    lightOpenAir(this, camera);
     this.yaw = Math.atan2(camera.matrixWorld.elements[8], camera.matrixWorld.elements[10]);
     this.meadow.update(camera, dt, low ? 0.45 : 1, ROOM);
     this.floor.update(dt, P, camera, ROOM - this.meadow.triangles);
