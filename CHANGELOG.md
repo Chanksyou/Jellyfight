@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1364 keeps the Salt Flats' Elite trails clear of its dry rivers, landmarks and heaved slabs, on lower ramps. The three Elite grounds now stand at different heights each run, from low terraces to, on most maps, one high escarpment. A map has about five waterfalls now, down from about seven, because the lower grounds leave the rivers less to fall from. The flock comes down on dry ground beside a pool, and lights in the cracks no longer leap when you hop on the spot.
+
 v1363 The vast shadow that glides over the Salt Flats had grown darker with the richer colors. It takes as much light as it used to.
 
 v1362 stops drawing plants and wall roots that are out of view in all four lands of the new world, and draws most of the Living Jungle's distant small plants as flat pictures on phones and on Medium. On Medium the room this frees lets more plants show in the distance when you look down from high ground.
