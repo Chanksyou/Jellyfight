@@ -353,7 +353,7 @@ story('payoff/death-screen-dried-jelly', {
 });
 
 story('payoff/act-complete-celebrates', {
-  about: 'An act complete is a celebration: a gold stamp beside the "Act N complete" heading, a kit tile for each Treasure taken (×N when taken again) with the time, Level and bugs as chips, the score parts counting up under "Score so far", and one gold button on to the next act.',
+  about: 'An act complete is a celebration: a gold stamp beside the "Act N complete" heading, a kit tile for each Treasure taken (with its level above 1) with the time, Level and bugs as chips, the score parts counting up under "Score so far", and one gold button on to the next act.',
   setup() { fresh({ elites: false }); },
   play() {
     const { run, menus } = G();
@@ -363,7 +363,7 @@ story('payoff/act-complete-celebrates', {
       run.actComplete({ id: 2, subtitle: 'the bathroom', clock: [120, 240] });
       const m = modal(), heading = m.querySelector('h2'), tiles = [...m.querySelectorAll('.jf-tiles .ui-tile')];
       const stamped = !!heading.querySelector('.jf-stamp svg') && /^Act 1 complete$/.test(heading.textContent.trim());
-      const taken = tiles.length === 2 && tiles.some((t) => /×2/.test(t.textContent)) && tiles.every((t) => t.getAttribute('aria-label'));
+      const taken = tiles.length === 2 && tiles.some((t) => t.querySelector('small')?.textContent === '2') && tiles.every((t) => t.getAttribute('aria-label'));
       const chips = [...m.querySelectorAll('.jf-chips .ui-chip')].map((c) => c.textContent.trim()).join('|');
       const parts = /Score so far/.test(m.innerText) && /Bugs cleared/.test(m.innerText) && m.querySelectorAll('.jf-stats .jf-count').length > 2;
       const buttons = [...m.querySelectorAll('.btns button')], one = buttons.length === 1 && buttons[0].classList.contains('ui-btn--primary') && /On to act 2/.test(buttons[0].textContent);
@@ -417,11 +417,11 @@ story('payoff/death-names-the-killer-damage-and-treasures', {
 });
 
 story('payoff/death-treasures-say-what-they-do', {
-  about: 'On the death screen each Treasure taken is a tile you can hover (a computer) or tap (a phone): the one picked is outlined and its name, copies or Level, and what it does show under the row, the same words as the pause screen; tapping one is not one of the screen\'s buttons, so the screen stays.',
+  about: 'On the death screen each Treasure taken is a tile you can hover (a computer) or tap (a phone): the one picked is outlined and its name, Level, and what it does show under the row, the same words as the pause screen; tapping one is not one of the screen\'s buttons, so the screen stays.',
   setup() { fresh({ elites: false }); },
   play() {
     const { run } = G();
-    const [a, b] = TREASURES.filter((t) => t.levels.length <= 1);
+    const a = TREASURES.find((t) => t.levels.length === 1 && !t.retired), b = TREASURES.find((t) => t.levels.length > 1 && !t.retired);
     run.owned.add(a.id); run.owned.add(b.id); run.owned.add(b.id);
     run.phase = 'dead'; run.driedOut.begin();
     run.endRun('You dried out', 'dead', 'Try again');
@@ -430,7 +430,7 @@ story('payoff/death-treasures-say-what-they-do', {
     tiles[0].dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
     const hover = !tip.hidden && tip.textContent.includes(a.name) && tip.textContent.includes(a.text) && tiles[0].getAttribute('aria-pressed') === 'true';
     tiles[1].click();
-    const tap = tip.textContent.includes(b.name) && tip.textContent.includes('×2') && tiles[0].getAttribute('aria-pressed') === 'false';
+    const tap = tip.textContent.includes(b.name) && tip.textContent.includes('Level 2') && tip.textContent.includes(b.levelText[1]) && tiles[1].querySelector('small')?.textContent === '2' && tiles[0].getAttribute('aria-pressed') === 'false';
     const stays = !m.hidden && /dried out/.test(m.querySelector('h2')?.textContent || '');
     run.ui.close(); run.start();
     return ok(tiles.length === 2 && hiddenFirst && hover && tap && stays, { tiles: tiles.length, hiddenFirst, hover, tap, stays, tip: tip?.textContent });

@@ -1,5 +1,5 @@
 // Stories: the Plunder Jelly's words (docs/jelly-types/types/plunder.md): its Treasure picks (Re-spin, Trade, Gamble,
-// Pair Up: run.js dealTreasures, ui.js choose actions) and its hoard (stack-cap, on-stack, on-treasure, on-treasure-stats,
+// Pair Up: run.js dealTreasures, ui.js choose actions) and its hoard (on-treasure-level, on-treasure, on-treasure-stats,
 // treasure-save, per of="epic-treasures"). Shared helpers are in ./kit.js.
 import { CONTENT, compileUpgrades } from '../content.js';
 import { parse } from '../kdl.js';
@@ -22,7 +22,7 @@ const modal = () => document.querySelector('.jf-modal');
 const button = (id) => modal().querySelector(`[data-act="${id}"]`);
 const cards = () => [...modal().querySelectorAll('.jf-pick .jf-card')];
 const titleNow = () => modal().querySelector('h2')?.textContent || '';
-const plain = (rarity, not = []) => TREASURES.filter((t) => t.rarity === rarity && t.levels.length === 1 && t.stack > 1 && !t.needs && !t.retired && !not.includes(t.id));
+const plain = (rarity, not = []) => TREASURES.filter((t) => t.rarity === rarity && !t.needs && !t.retired && !not.includes(t.id));
 const levelled = () => TREASURES.find((t) => t.levels.length > 1 && !t.needs && !t.retired);
 const total = () => [...G().run.owned].reduce((n, id) => n + G().run.owned.count(id), 0);
 const close = (a, b, d = 1e-6) => Math.abs(a - b) < d;
@@ -73,7 +73,7 @@ story('treasures/spin-match', {
 });
 
 story('treasures/spin-option', {
-  about: 'spin-option: Trade (count=2) skips the offer and levels up 2 Treasures you own, never adding a copy of one without levels, and with none to level it is disabled. Gamble (takes=2 speed=8): a win (a roll under 0.5) lets you pick 2 of the offered cards, one at a time; a loss takes none, costs no Health and gives +8% Move speed for the act. A second gamble word (takes=3 damage=15) merges: a win takes all 3 at once, a loss also gives +15% Attack damage. The act\'s stats are kept on a reload and are gone in a new act.',
+  about: 'spin-option: Trade (count=2) skips the offer and levels up 2 Treasures you own, never one with a single level, and with none to level it is disabled. Gamble (takes=2 speed=8): a win (a roll under 0.5) lets you pick 2 of the offered cards, one at a time; a loss takes none, costs no Health and gives +8% Move speed for the act. A second gamble word (takes=3 damage=15) merges: a win takes all 3 at once, a loss also gives +15% Attack damage. The act\'s stats are kept on a reload and are gone in a new act.',
   setup() { fresh({ elites: false }); },
   play() {
     const { run } = G(), out = {};
@@ -82,7 +82,7 @@ story('treasures/spin-option', {
     run.pickTreasure();
     out.none = button('trade')?.disabled && /none can level up/.test(button('trade').textContent);
     run.ui.close();
-    const [c] = plain('common'); give(c.id);
+    const c = TREASURES.find((t) => t.id === 'feather'); give(c.id);   // (one level: nothing to go up)
     run.pickTreasure();
     out.none &&= button('trade').disabled;
     run.ui.close();
@@ -128,10 +128,10 @@ story('treasures/spin-option', {
 });
 
 story('combos/twin-cherries-with-gamble', {
-  about: 'Twin Cherries on a won Gamble: each Treasure it takes rolls for the extra copy, picked one at a time or all at once; a one-of-a-kind one never does, a copy never rolls again, and at 0 Luck none come.',
+  about: 'Twin Cherries on a won Gamble: each Treasure it takes rolls for the extra level, picked one at a time or all at once; one with a single level never does, an extra level never rolls again, and at 0 Luck none come.',
   setup() { fresh({ elites: false }); },
   play() {
-    const { run } = G(), T = (id) => TREASURES.find((t) => t.id === id), IDS = ['nailClipper', 'goldRing', 'feather'], out = {};
+    const { run } = G(), T = (id) => TREASURES.find((t) => t.id === id), IDS = ['nailClipper', 'coin', 'feather'], out = {};
     stub(run, 'onResume', () => {});
     const win = (takes, luck) => {
       run.owned.clear(); give('twinCherries'); run.stats.luck = luck;
@@ -161,39 +161,18 @@ story('treasures/chest-rarity-mult', {
   },
 });
 
-story('treasures/stack-cap', {
-  about: 'stack-cap 8 (Smuggler\'s Cut): a stackable Treasure (stack=5) can be taken up to 8 copies, and its pick card says 1/8; a Treasure with levels and a Legendary keep their own caps.',
+story('treasures/on-treasure-level', {
+  about: 'on-treasure-level "bubble-damage" 8 percent=#true (Smuggler\'s Cut): a Treasure that levels up gives +8% Attack damage for the run, picked or given free by a Trade; taking a new one gives nothing. It is kept into the next act.',
   setup() { fresh({ elites: false }); },
   play() {
-    const { run } = G(), [t] = plain('common'), L = levelled(), leg = TREASURES.find((x) => x.rarity === 'legendary' && !x.needs && !x.retired);
-    for (let i = 0; i < 5; i++) give(t.id);
-    const before = run.takeable(t);
-    words('stack-cap 8');
-    const five = run.takeable(t);
-    for (let i = 0; i < 3; i++) give(t.id);
-    const eight = run.takeable(t);
-    let shown = null;
-    run.owned.clear();
-    stub(run, 'rollChest', () => [t]);
-    stub(run, 'offer', (x, s, list) => { shown = list; });
-    run.pickTreasure();
-    return ok(!before && five && !eight && run.stackCap(t) === 8 && run.stackCap(L) === L.stack && run.stackCap(leg) === 1 && shown?.[0]?.delta === '1/8',
-      { before, five, eight, levelled: run.stackCap(L), legendary: run.stackCap(leg), delta: shown?.[0]?.delta });
-  },
-});
-
-story('treasures/on-stack', {
-  about: 'on-stack "bubble-damage" 8 percent=#true (Smuggler\'s Cut): taking a second copy of a stackable Treasure gives +8% Attack damage for the run; the first copy and levelling up a Treasure with levels give nothing. It is kept into the next act.',
-  setup() { fresh({ elites: false }); },
-  play() {
-    const { run } = G(), [t] = plain('common'), L = levelled(), base = run.baseStats.bubbleDamage;
-    words('on-stack "bubble-damage" 8 percent=#true');
+    const { run } = G(), t = TREASURES.find((x) => x.id === 'rubberDuck'), base = run.baseStats.bubbleDamage;
+    words('on-treasure-level "bubble-damage" 8 percent=#true');
     const d0 = run.S.bubbleDamage;
     run.gain(t); const first = run.S.bubbleDamage - d0;
     run.gain(t); const second = run.S.bubbleDamage - d0;
-    run.gain(L); run.gain(L); const lv = run.S.bubbleDamage - d0;
+    run.trade(1); const traded = run.S.bubbleDamage - d0;
     run.ui.close();
-    return ok(close(first, 0) && close(second, base * 0.08) && close(lv, second) && close(run.carryOver().grown.bubbleDamage, base * 0.08), { first, second, lv });
+    return ok(close(first, 0) && close(second, base * 0.08) && close(traded, base * 0.16) && close(run.carryOver().grown.bubbleDamage, base * 0.16), { first, second, traded });
   },
 });
 
@@ -258,7 +237,7 @@ story('treasures/treasure-save', {
 });
 
 story('treasures/per-rarity-sources', {
-  about: 'per of="epic-treasures" and of="legendary-treasures" (All In): they count copies of Epic Treasures owned, and Legendary Treasures plus evolutions, live as they change: +6% Fire rate per Epic and +12% Attack damage per Legendary.',
+  about: 'per of="epic-treasures" and of="legendary-treasures" (All In): they count the levels of Epic Treasures owned, and Legendary Treasures plus evolutions, live as they change: +6% Fire rate per Epic and +12% Attack damage per Legendary.',
   setup() { fresh({ elites: false }); },
   play() {
     const { run } = G(), base = run.baseStats;
@@ -410,7 +389,7 @@ story('types/plunder-has-12-upgrades', {
     const M = run.mods;
     step(30);
     return ok(mine.join() === PLUNDER_POOL.join() && M.treasureRespin.count === 2 && M.spinMatch === 2 && M.spinOptions.trade?.count === 2 && M.spinOptions.gamble?.takes === 3
-      && M.rollDamage && M.broadside && M.wantedUp.vuln === 0.4 && M.stackCap === 8 && M.onTreasure.length === 1 && M.treasureSave && Number.isFinite(run.S.bubbleDamage),
+      && M.rollDamage && M.broadside && M.wantedUp.vuln === 0.4 && M.onTreasureLevel.length === 1 && M.onTreasure.length === 1 && M.treasureSave && Number.isFinite(run.S.bubbleDamage),
       { mine, respin: M.treasureRespin, options: M.spinOptions });
   },
 });

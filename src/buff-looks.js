@@ -40,7 +40,6 @@ export class BuffLooks {
     this.half = color('buff-slice-half', '#e8d9c0');
     this.fangs = color('buff-fangs', '#ff7aa8');
     this.juice = color('buff-juice', '#a8ff8a');
-    this.sock = color('buff-sock', '#d8ecff');
     this.flies = Array.from({ length: FLIES }, () => ({ t: -1, from: new THREE.Vector3(), col: this.heal.clone() }));
     this.wispT = this.windT = this.pulseT = 0;
     bus.on('enemy_sliced', ({ pos, r, color }) => this.slice(pos, r, color));
@@ -122,12 +121,6 @@ export class BuffLooks {
   bite(at) {
     this.sip(at, this.fangs);
     this.run.gadgets.looks.contact(at, this.fangs, LOOK.num('buff-bite-size', 0.012));
-  }
-
-  // Odd Sock: a pale streak along the floor behind a bug that slipped (`away` points off the jelly)
-  skid(e, away) {
-    _a.copy(e.pos); _b.copy(e.pos).addScaledVector(away, e.r * LOOK.num('buff-skid-length', 5));
-    this.run.gadgets.looks.streak(_a, _b, this.sock, LOOK.num('buff-skid-width', 0.004), LOOK.num('buff-skid-life', 0.5));
   }
 
   // Pizza Cutter: a bright slash across the bug, and two halves sliding apart in its colour (`color`; none: a pale crust)

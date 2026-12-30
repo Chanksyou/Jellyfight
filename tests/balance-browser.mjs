@@ -88,7 +88,7 @@ export function resolveBuild(tokens) {
     const [id, copies = '1', extra] = token.split('@'), count = Number(copies);
     const evolution = id.startsWith('evo:'), key = evolution ? id.slice(4) : id;
     const item = (evolution ? CONTENT.evolutions : CONTENT.treasures).find(t => t.id === key);
-    if (!item || extra || !Number.isInteger(count) || count < 1 || count > (evolution ? 1 : item.stack)) throw Error(`Invalid build entry: ${token}`);
+    if (!item || extra || !Number.isInteger(count) || count < 1 || count > item.levels.length) throw Error(`Invalid build entry: ${token}`);
     if (visiting.has(id)) throw Error(`Cyclic prerequisite: ${id}`);
     visiting.add(id);
     if (item.needs) add(item.needs);
@@ -128,7 +128,8 @@ export function items() {
   const out = [];
   for (const t of CONTENT.treasures) {
     out.push({ kind: 'treasure', id: t.id, name: t.name, copies: 1, needs: t.needs });
-    if (t.stack > 1) out.push({ kind: 'treasure', id: `${t.id}@${t.stack}`, name: `${t.name} ×${t.stack}`, copies: t.stack, needs: t.needs });
+    const n = t.levels.length;
+    if (n > 1) out.push({ kind: 'treasure', id: `${t.id}@${n}`, name: `${t.name} Lv ${n}`, copies: n, needs: t.needs });
   }
   for (const [stat, c] of Object.entries(CONTENT.levelups.cards)) {
     if (c.weight > 0) out.push({ kind: 'card', id: `card:${stat}`, stat, amount: c.amounts[2], name: `Epic ${stat}` });

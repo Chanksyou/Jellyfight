@@ -474,17 +474,17 @@ story('progression/fire-rate-scaling', {
     const pRun = G().run, p0 = pRun.baseStats.fireRate;
     applyCard(pRun.stats, { stat: 'fireRate', amount: 12 }, pRun.baseStats);
     const prismCard = close(pRun.S.fireRate, p0 * 1.12);
-    // Kitchen Timer (+2% every 12 kills) scales off Prism's own base rate
+    // Kitchen Timer (+4% every 12 kills) scales off Prism's own base rate
     give('stopwatch');
     for (let i = 0; i < 12; i++) bus.emit('enemy_killed', { type: 'roach', pos: near(0.05, 0, 0.02), floor: G().player.position.y, r: 0.02, xp: 0 });
-    const prismTimer = close(pRun.S.fireRate, p0 * 1.14);
+    const prismTimer = close(pRun.S.fireRate, p0 * 1.16);
     // Floor at 0.25x, linear at 2.5x, soft cap above 2.5x approaching 4x, attack-scale multiplies after
     pRun.stats.fireRate = -p0;
     const floored = close(pRun.S.fireRate, p0 * 0.25);
     pRun.stats.fireRate = p0 * 4;   // +300% raw -> 2.5 + 1.5*1.5/(1.5+1.5) = 3.25x
-    const soft = close(pRun.S.fireRate, p0 * fireRateMult(4.02));   // +2% from Kitchen Timer
+    const soft = close(pRun.S.fireRate, p0 * fireRateMult(4.04));   // +4% from Kitchen Timer
     give('sewingMachine');
-    const withScale = close(pRun.S.fireRate, p0 * fireRateMult(4.02) * 2);
+    const withScale = close(pRun.S.fireRate, p0 * fireRateMult(4.04) * 2);
     // Lightning (2.2/s) gets +12% of 2.2/s, not Normal's 1.76/s
     fresh({ types: 'lightning', elites: false, bubbles: false, lash: false });
     const lRun = G().run, l0 = lRun.baseStats.fireRate;
@@ -531,11 +531,11 @@ story('progression/dodge-diminishes', {
     const gains = picks.map((p) => p.gain), top = run.S.dodge;
     const shrinking = gains.every((g, i) => g > 0 && (i === 0 || g < gains[i - 1]));
     const reads = picks.every((p) => p.text === `+${p.gain}% Dodge`);
-    run.stats.dodge = 0; give('sock');   // 13% from the Odd Sock, which lifts the cap to 80: the first card gives 8.5 x 67/80 = 7.1
+    run.stats.dodge = 0; give('sock');   // 8% from the Odd Sock, which lifts the cap to 65: the first card gives 8.5 x 57/65 = 7.5
     const sock = pick();
     menus.close();
-    const atCap = rollCards(run.stats, 3, 0, 0, { ...run.S, dodge: run.S.dodgeCap }).length;   // treasures alone at the (Sock's 80) cap: no Dodge card at all
-    return ok(gains[0] === 8.5 && picks[0].text === '+8.5% Dodge' && shrinking && reads && top < 60 && sock.gain === 7.1 && atCap === 0, { gains, top: +top.toFixed(1), sock, atCap });
+    const atCap = rollCards(run.stats, 3, 0, 0, { ...run.S, dodge: run.S.dodgeCap }).length;   // treasures alone at the (Sock's 65) cap: no Dodge card at all
+    return ok(gains[0] === 8.5 && picks[0].text === '+8.5% Dodge' && shrinking && reads && top < 60 && sock.gain === 7.5 && atCap === 0, { gains, top: +top.toFixed(1), sock, atCap });
   },
 });
 story('progression/level-curve', {

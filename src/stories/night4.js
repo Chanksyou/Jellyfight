@@ -109,7 +109,7 @@ night4('through-the-stage-door-the-arena-loads-with-the-act-carried', {
       step(3);
       const s = JSON.parse(sessionStorage.getItem(STATE)), M = s?.carry?.mid, kept = keptRun();
       const carried = M && M.scene === 2 && M.health === 77 && M.kills === 41 && M.t >= 180 && !M.chests.length && !M.treasureTimesLeft.length
-        && M.now.level === 15 && M.now.owned.some(([id]) => id === 'goldRing') && s.carry.score === 24000;
+        && M.now.level === 15 && M.now.owned.some(([id]) => id === 'redEnvelope') && s.carry.score === 24000;
       return ok(reloads === 1 && s.act === 4 && s.scene === 2 && s.then?.continue && carried && run.phase === 'door' && !menus.open
         && kept?.act === 4 && kept.scene === 2 && kept.carry.mid.scene === 2 && stageOf(4, 2) === ENCORE,
       { reloads, act: s?.act, scene: s?.scene, then: s?.then, mid: M && { scene: M.scene, health: M.health, kills: M.kills, t: M.t, chests: M.chests.length }, phase: run.phase, pick: menus.open, kept: kept && { act: kept.act, scene: kept.scene } });

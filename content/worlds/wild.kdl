@@ -137,7 +137,6 @@ treasure "lemon" name="Bitter Thorn" icon="🥀"
 treasure "coin" name="Offering Bowl" icon="🥣"
 treasure "marble" name="Rolling Geode" icon="💎" {
     swap "a marble bowls" "a geode bowls"
-    swap "wall hits" "bounces"
 }
 treasure "sock" name="Mistleaf" icon="🍃"
 treasure "piggyBank" name="Hoard Nest" icon="🐿️"
@@ -155,7 +154,7 @@ treasure "telescope" name="Watcher's Eye" icon="👁️"
 // --- Rare
 treasure "bandage" name="Scar Bark" icon="🌲"
 treasure "bathBomb" name="Geyser Pod" icon="⛲" {
-    swap "a bath bomb" "a geyser pod"
+    swap "a bath bomb" "a geyser"
 }
 treasure "bobbyPin" name="Needle Spine" icon="🦔"
 treasure "bubbleWand" name="Back Siphon" icon="🐙"

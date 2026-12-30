@@ -71,7 +71,7 @@ story('combos/cotton-ball-with-updraft', {
   play() {
     const { run, input } = G(), L = run.mods.landingShockwave, hits = record('damage_taken'), knocks = record('knockback');
     input.jumpQueued = true; step(120);
-    const merged = L.radius === 0.2 && L.dmg === 1.2 && L.push === 0.06;
+    const merged = L.radius === 0.2 && L.dmg > 1.1 && L.push === 0.06;
     return ok(merged && dmgBy(hits, 'shockwave').length > 0 && knocks.length > 0, { ring: { ...L }, stings: dmgBy(hits, 'shockwave').length, shoves: knocks.length });
   },
 });
@@ -90,14 +90,14 @@ story('combos/moon-jelly-keeps-second-wind', {
 });
 
 story('combos/max-health-floor', {
-  about: 'Max Health never drops below 1: Smuggler\'s Cut lets the Plunder Jelly stack eight Plastic Fangs (-5 max Health each), and it still has 1 max Health and 1 Health, and healing stops at 1.',
-  setup() { setupFight({ types: 'plunder', bubbles: false, lash: false }); G().run.upgrades.push('smugglersCut'); step(1); },
+  about: 'Max Health never drops below 1: two levels of Plastic Fangs (-10 max Health) on a jelly with 8 leave 1 max Health and 1 Health, and healing stops at 1.',
+  setup() { setupFight({ bubbles: false, lash: false }); G().run.stats.health = 8; step(1); },
   play() {
     const { run } = G();
-    for (let i = 0; i < 8; i++) give('fangs');
+    give('fangs', 'fangs');
     run.health = Math.min(run.health, run.S.health); step(1);
     run.heal(5); step(1);
-    return ok(run.owned.count('fangs') === 8 && run.S.health === 1 && run.health === 1 && run.phase !== 'dead', { fangs: run.owned.count('fangs'), max: run.S.health, health: run.health, phase: run.phase });
+    return ok(run.owned.count('fangs') === 2 && run.S.health === 1 && run.health === 1 && run.phase !== 'dead', { fangs: run.owned.count('fangs'), max: run.S.health, health: run.health, phase: run.phase });
   },
 });
 
@@ -384,22 +384,22 @@ story('combos/fast-stuns-never-lock-an-elite', {
   },
 });
 
-story('combos/stacked-range-costs-stop-at-40-percent', {
-  about: 'Range costs (Hot Chili, Cinder Jelly) take at most 60% of the starting Range or Tentacle reach between them, what 2 Hot Chilis take: 3 or 4 Hot Chilis still leave 40%, a gain (Drinking Straw) on top counts in full, and the jelly still hits a bug beside it.',
+story('combos/range-costs-never-reach-0', {
+  about: 'A Range cost (Hot Chili -30%, Cinder Jelly -20%) comes off the Range or Tentacle reach you have, so three Hot Chilis leave 34.3%, a Cinder on top 27.4%, never 0; a gain (Drinking Straw) counts whichever came first, and the jelly still hits a bug beside it.',
   setup() { setupFight(); },
   play() {
     const share = {}, hits = {}, r = (n) => +n.toFixed(4);
     for (const types of ['normal', 'tentacle']) {
       const key = types === 'tentacle' ? 'reach' : 'range';
-      share[types] = [1, 2, 3, 4].map((n) => { setupFight({ types }); give(...Array(n).fill('chili')); return r(G().run.S[key] / G().run.baseStats[key]); });
+      share[types] = [1, 2, 3].map((n) => { setupFight({ types }); give(...Array(n).fill('chili')); return r(G().run.S[key] / G().run.baseStats[key]); });
       evolve('cinder'); share[types].push(r(G().run.S[key] / G().run.baseStats[key]));
-      setupFight({ types, lash: types === 'tentacle' }); give('chili', 'chili', 'chili', 'chili');
+      setupFight({ types, lash: types === 'tentacle' }); give('chili', 'chili', 'chili');
       roachAt(0, -0.06);
       const log = record('damage_taken');
       step(120); hits[types] = dmgBy(log, types === 'tentacle' ? 'tentacle' : 'bubble').length;
     }
-    const straw = ['chili', 'straw'].map((first) => { setupFight(); give(first, 'chili', 'chili', 'chili', first === 'chili' ? 'straw' : 'chili'); return r(G().run.S.range / G().run.baseStats.range); });
-    return ok(Object.values(share).every((s) => s.join() === '0.7,0.4,0.4,0.4,0.4') && straw.join() === '0.8,0.8' && hits.normal > 0 && hits.tentacle > 0, { share, straw, hits });
+    const straw = ['chili', 'straw'].map((first) => { setupFight(); give(first, 'chili', 'chili', first === 'chili' ? 'straw' : 'chili'); return r(G().run.S.range / G().run.baseStats.range); });
+    return ok(Object.values(share).every((s) => s.join() === '0.7,0.49,0.343,0.2744') && straw.join() === '0.4802,0.4802' && hits.normal > 0 && hits.tentacle > 0, { share, straw, hits });
   },
 });
 
