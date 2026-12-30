@@ -73,20 +73,24 @@ story('treasures/spin-match', {
 });
 
 story('treasures/spin-option', {
-  about: 'spin-option: Trade (count=2) skips the offer and levels up 2 Treasures you own, and with none to level it is disabled. Gamble (takes=2 speed=8): a win (a roll under 0.5) lets you pick 2 of the offered cards, one at a time; a loss takes none, costs no Health and gives +8% Move speed for the act. A second gamble word (takes=3 damage=15) merges: a win takes all 3 at once, a loss also gives +15% Attack damage. The act\'s stats are kept on a reload and are gone in a new act.',
+  about: 'spin-option: Trade (count=2) skips the offer and levels up 2 Treasures you own, never adding a copy of one without levels, and with none to level it is disabled. Gamble (takes=2 speed=8): a win (a roll under 0.5) lets you pick 2 of the offered cards, one at a time; a loss takes none, costs no Health and gives +8% Move speed for the act. A second gamble word (takes=3 damage=15) merges: a win takes all 3 at once, a loss also gives +15% Attack damage. The act\'s stats are kept on a reload and are gone in a new act.',
   setup() { fresh({ elites: false }); },
   play() {
     const { run } = G(), out = {};
-    // Trade: none owned, then 2 owned
+    // Trade: none owned, one without levels, then 2 to level
     words('spin-option "trade" count=2');
     run.pickTreasure();
-    out.none = button('trade')?.disabled && /none owned/.test(button('trade').textContent);
+    out.none = button('trade')?.disabled && /none can level up/.test(button('trade').textContent);
     run.ui.close();
-    const [a, b] = plain('common'); give(a.id, b.id);
+    const [c] = plain('common'); give(c.id);
+    run.pickTreasure();
+    out.none &&= button('trade').disabled;
+    run.ui.close();
+    const [a, b] = TREASURES.filter((t) => t.levels.length > 1 && t.rarity === 'common' && !t.needs && !t.retired); give(a.id, b.id);
     const before = total();
     run.pickTreasure();
     button('trade').click();
-    out.trade = total() === before + 2 && run.owned.count(a.id) === 2 && run.owned.count(b.id) === 2;
+    out.trade = total() === before + 2 && run.owned.count(a.id) === 2 && run.owned.count(b.id) === 2 && run.owned.count(c.id) === 1;
     run.ui.close();
     // Gamble won: two picks
     run.owned.clear();

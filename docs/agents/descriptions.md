@@ -35,9 +35,9 @@ The text states what the code does: never change a number to fit a sentence, and
    A sentence with no trigger is always on: `Bubbles curve toward the nearest enemy.`
 2. **Stat changes use the stat's own name (GLOSSARY.md), sign first.** `+40% Attack damage`, `+1 mid-air jump`, `+3 Luck per Treasure opened`.
    Not "attacks fire 15% faster" (that is `+15% Fire rate`) or "reach 30% less far" (`-30% Range`).
+   More damage on a Crit is a stat change too: `+50% Crit damage` makes the 2x every Crit starts with 2.5x, `+100% Crit damage` 3x. Never give the total ("Crits do 3x damage"), and leave the 2x off a card that doesn't change it.
    Several stats: commas, then `and` before the last.
    A stat that scales reads `+N Stat per <thing>`, never "for each" or "Each <thing>: +N".
-   Crit damage reads as the bonus, `+50% Crit damage` (2.5x) or `+100% Crit damage` (3x), never the total. A card that doesn't raise it says nothing: "we don't need to tell the player anything if it's already at the base" (Dec 29). `[owner]`
    Health regen reads `+0.5 Health every 5 s`, the way the level-up card and the stats panel show it; a heal that is not the stat reads `+N Health a second`.
 3. **Damage has three forms, and one verb.**
    - Its own damage, from the Attack damage stat: `hits enemies within 12 cm for 2x Attack damage`. Always `Nx`, below 1 too (`0.5x Attack damage`); never a bare "2x damage", "hard", "stronger" or no number at all.
@@ -68,7 +68,7 @@ The text states what the code does: never change a number to fit a sentence, and
     - XP comes as `XP droplets`, never "gems" or "drips".
     - `You can't be hurt for 1 s.` (hits and damage over time alike) · `You take 25% more damage.` · `You take 1 less damage a hit.`
     - Each jelly type's attack has one noun: bubble (Normal), Fire shot, Lightning shot and its arcs, Ice shard, Poison blob and its burst, Gust, Glitter bomb and its splash, Signal, lash and its sting (Tentacle). `attack` covers them all in a Treasure.
-    - Capitalise stats and statuses: Health, max Health, Health regen, Shield, Attack damage, Fire rate, Move speed, Jump height, Range, Attack size, Attacks, Dodge, Luck, Crit, Crit chance, Crit damage, Level, XP, Treasure, Elite, Boss, Stun, Burn, Chill, Frozen, Poison, Bleed, Mark, Trap, Signal, Gust, Blast, Shot, Warning.
+    - Capitalise stats and statuses: Health, max Health, Health regen, Shield, Attack damage, Fire rate, Move speed, Jump height, Range, Attack size, Attacks, Dodge, Luck, Crit, Crit chance, Level, XP, Treasure, Elite, Boss, Stun, Burn, Chill, Frozen, Poison, Bleed, Mark, Trap, Signal, Gust, Blast, Shot, Warning.
 11. **Cut filler.** No flavour lead-ins ("Glass cannon:", "Slippery:"), no "this run" (everything lasts the run), no "from everything", "nonstop", "continuously", and no inner limits that rarely matter ("up to 5 times a second").
     How two Treasures or upgrades work together stays off both cards, and so does an exception that rarely matters: a card must make sense in one read to someone who owns nothing else.
     The look and the sound carry the flavour.
@@ -84,6 +84,7 @@ The text states what the code does: never change a number to fit a sentence, and
 | Glass cannon: +50% attack damage, but hits take 25% more health. | +50% Attack damage. You take 25% more damage. |
 | Every 10 enemies cleared, gain +0.25 Attack damage this run. | Every 10 kills: +0.25 Attack damage. |
 | 10% of hits: Crit for 2x damage. | +10% Crit chance. |
+| +10% Crit chance. Crits do 3x damage, not 2x. | +10% Crit chance and +100% Crit damage. |
 | On landing: a wider, stronger shockwave stings nearby bugs. | On landing: a shockwave hits bugs within 14 cm for 1.5x Attack damage. |
 | Every 5 s: zap the 3 nearest bugs for 2x damage. | Every 5 s: zaps the 3 nearest enemies for 2x Attack damage. |
 | When hit (8 s cooldown): ... | When hit: ... 8 s cooldown. |

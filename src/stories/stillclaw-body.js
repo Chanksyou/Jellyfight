@@ -2,7 +2,7 @@
 import { G, fresh, ok, story } from './kit.js';
 import { SIZE } from '../stillclaw-model.js';
 
-const bodyStory = (name, about, play) => story('shore/stillclaw-body-' + name, { about, shore: true, setup() { fresh({ bubbles: false, elites: false }); }, play() { const M = globalThis.APT.jungle.rise.crab; try { return play(M); } finally { M.sleep(); } } });
+const bodyStory = (name, about, play) => story('shore/stillclaw-body-' + name, { about, shore: true, body: play, setup() { fresh({ bubbles: false, elites: false }); }, play() { const M = globalThis.APT.jungle.rise.crab; try { return play(M); } finally { M.sleep(); } } });
 // it set down in the middle, and `secs` s of `act(t, dt)` played at `hz` steps a second; `each(dt)` after every one
 function run(M, hz, secs, act, each = () => {}) {
   M.at.set(0, 0, 0); M.face = 0; M.t = 0; M.want.look = null; M.awake(); const dt = 1 / hz;

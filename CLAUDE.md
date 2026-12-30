@@ -139,11 +139,16 @@ stages `src/stage1.js` to `src/stage4.js`.
    cd tests && npm install && npx playwright install chromium   # once
    node tests/run.mjs            # everything
    node tests/run.mjs elites     # just stories whose name contains "elites"
+   node tests/run.mjs --changed --seeds=10   # the stories you added or edited, on ten seeds in shuffled orders
    # a story with `act: 2` (act2/... in src/stories/act2.js) plays in a second page opened on act 2;
    # one with `phone: true` (phone/...) in a page that looks like a phone
    ```
 
    A story that reads pixels back (`readPixels`, `changedPixels`) takes `readback: true` so `tests/run.mjs` plays it first: drawing is queued for the software GPU, and a read waits for every frame drawn before it (minutes, late in a page). The room's draw calls are skipped in every other story, at a quarter of the picture's pixel ratio (`--small=`; three.js still builds shaders and counts draws; `SKIP_DRAWS` in `tests/run.mjs`), because that queued drawing was most of a slow shard; one that reads the picture without the flag fails and says so. A story over 4 minutes (`--story-timeout=SECONDS`) is stopped, fails, and the rest play on a fresh page.
+
+   A story must pass on every roll and after any other story, or it turns main red later for someone else's change. `--seeds` finds the ones that don't,
+   and CI runs `--changed --seeds=10` on every pull request. Measure something steadier (more samples, a set moment of the land's clock) rather than widening a limit;
+   if you do move a limit, break the behaviour on purpose and see the story fail.
 
    `node tests/check.mjs` is the fast check (modules parse, guard stories pass); the pre-push hook
    (`.githooks/pre-push`) runs it on every push and refuses a push to `main` whose commit hasn't

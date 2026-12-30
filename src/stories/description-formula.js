@@ -18,7 +18,7 @@ export const BANNED = [
   [/\b(pushes|pushing|knocks?|throws? back|shoves? back|pins?|pinned|held|stuck)\b/, '"shoves", "Stuns"'],
   [/\(.*cooldown\)|\(up to \d+\)|\bup to \d+ times\b/, '"4 s cooldown." as its own sentence; a cap reads ", up to 5 at once."'],
   [/\bfor \d+(\.\d+)?x damage\b/, '"Nx Attack damage"'],
-  [/\bCrits? (do|does|for) \d/, '"+N% Crit damage", and nothing at the 2x base'],
+  [/\bCrits? (do|does|for) \d/, '"+100% Crit damage", and nothing at the base 2x'],
   [/\b(lasts?|lasting)\b/i, '"for N s" straight after the thing it times'],
   [/\b(finish(es|ed)? off|clear(s|ed)?|falls)\b/i, '"kill", "dies"'],
   [/\bStand still\b|\b(After each|Each|Every) level-up\b/i, '"After 1 s standing still:", "On a level-up:"'],
@@ -43,8 +43,8 @@ story('vocabulary/descriptions-follow-the-formula', {
   setup() {},
   play() {
     const texts = DESCRIPTION_SOURCES.flatMap((s) => s()), hits = formulaOffenders(texts);
-    const caught = formulaOffenders([['sample', 'Every 6 s: a bath bomb stings nearby enemies for 2x damage (4 s cooldown).'], ['verbless', 'Every 8 s: a little jelly for 8 s. It has 35 Health.']]).length;   // the check itself bites
-    return ok(texts.length > 100 && caught >= 5 && !hits.length, { texts: texts.length, caught, hits: hits.slice(0, 12) });
+    const caught = formulaOffenders([['sample', 'Every 6 s: a bath bomb stings nearby enemies for 2x damage (4 s cooldown).'], ['verbless', 'Every 8 s: a little jelly for 8 s. It has 35 Health.'], ['crit total', '+10% Crit chance. Crits do 3x damage, not 2x.']]).length;   // the check itself bites
+    return ok(texts.length > 100 && caught >= 6 && !hits.length, { texts: texts.length, caught, hits: hits.slice(0, 12) });
   },
 });
 

@@ -177,7 +177,7 @@ A bug held still by lightning or a Treasure. On an Elite or Boss it is a mini-st
 A hit that does 2x damage, rolled with the Crit chance stat (Nail Clipper, Juice Box, Espresso Cup, Pressed Clover...).
 
 **Crit damage**:
-What a Crit adds on top of the 2x every Crit starts at: +50% makes it 2.5x, +100% makes it 3x (Laser Pointer). A card shows only the bonus, never the 2x.
+What a bonus adds to a Crit's 2x: +50% Crit damage makes it 2.5x, +100% makes it 3x (Laser Pointer). Cards give the bonus only, never the 2x every Crit starts with.
 
 **Mark**:
 Sticky Note's status on a bug: a Marked bug takes more damage from everything for a few seconds. Elites and Bosses can't be Marked. Not the same as the Signal.
