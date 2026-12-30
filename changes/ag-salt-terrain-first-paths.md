@@ -1,3 +1,3 @@
-- Salt Flats: Elite trails now wind across the salt pan around carved river channels, landmarks and heaved slabs instead of cutting straight elevated ramps, with varied Elite terrace heights per run.
+Short: Salt Flats trails wind round rivers and rocks to varied Elite heights.
 
-Short: Varied Salt Flats Elite heights and terrain-aware trails.
+makes the Salt Flats' Elite trails wind across the pan round its dry rivers, landmarks and heaved slabs instead of cutting straight up on ramps. The three Elite grounds now stand at different heights each run, from a low terrace to one high escarpment.
