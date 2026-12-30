@@ -57,7 +57,7 @@ Hits are multiplied by the act's `power` before they land, so Defence is compare
 ```
 bugs out    = ∫ (rate + grow x t) x act bugs dt        (content/waves.kdl; the alive cap is ignored)
 XP on offer = Σ bugs x round(XP x act xpMult)        (+ act 3's wasp nests)
-level       = XP in all through xpToNext(L) = round(base x growth^(L-1))
+level       = XP in all through xpToNext(L) = the listed first level-ups, then x growth a level (content/levelups.kdl)
 ```
 
 This predicts the run log's end-of-act levels to within about half a level.
