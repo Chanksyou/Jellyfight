@@ -59,12 +59,12 @@ story('mire/its-bed-is-light-on-a-phone', {
   mire: true,
   setup() { fresh({ bubbles: false }); },
   play() {
-    let t = 0, on = 0, bus = null; const dear = new Set(), { setTargetAtTime } = AudioParam.prototype;
+    let t = 0, on = 0, bus = null, bed = 0; const dear = new Set(), { setTargetAtTime } = AudioParam.prototype;
     const none = { ...QUIET, water: 0, her: 0 }, everything = { ...QUIET, water: 1, rain: 1, sour: 1, gas: 1, wade: 1, her: 1, breath: 1, deep: 1, sigh: 1 };
-    stub(AudioParam.prototype, 'setTargetAtTime', function (...a) { if (this !== bus && this.automationRate !== 'k-rate') dear.add(a[0]); return setTargetAtTime.apply(this, a); });
+    stub(AudioParam.prototype, 'setTargetAtTime', function (...a) { if (this !== bus && this.automationRate !== 'k-rate') dear.add(bed); return setTargetAtTime.apply(this, a); });
     for (const P of [OscillatorNode.prototype, AudioBufferSourceNode.prototype]) for (const [k, n] of [['start', 1], ['stop', -1]]) { const f = P[k]; stub(P, k, function (...a) { on += n; return f.apply(this, a); }); }
     const sources = (act) => {
-      const c = new OfflineAudioContext(2, 128, RATE), A = new Ambience(c, c.destination); t = 0; on = 0; bus = A.bus.gain; A.once = () => false;
+      const c = new OfflineAudioContext(2, 128, RATE), A = new Ambience(c, c.destination); t = 0; on = 0; bed = act; bus = A.bus.gain; A.once = () => false;
       Object.defineProperty(c, 'currentTime', { get: () => t });
       const hear = (hears, secs) => { for (let i = 0; i < secs * 5; i++) { t += 0.2; A.update(0.2, { ...ROOM, act, hears }, HERE); } return on; };
       return [hear(none, 1), hear(everything, 1), hear(none, 5)];
