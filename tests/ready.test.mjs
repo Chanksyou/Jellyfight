@@ -14,6 +14,9 @@ test('a source file brings the story files named after it, new stories included'
   assert.deepEqual(near(['src/farbell-attacks.js'], stories, times).names.sort(), ['coast/farbell-is-heard', 'coast/farbell-new', 'coast/farbell-rings']);
   assert.deepEqual(near(['docs/a.md', 'content/look.css'], stories, times).names, []);
 });
+test('a file that builds its names from its own area still brings its stories', () => {
+  assert.deepEqual(near(['src/veilcrane.js'], { 'veilcrane.js': "story('veilcrane/' + name, {});" }, { 'veilcrane/slams': 5, 'coast/a-veilcrane': 5 }).names, ['veilcrane/slams']);
+});
 test('an edited story file comes first, with the stories a helper names for it', () => {
   const r = near(['src/farbell.js', 'src/stories/nightmantle.js'], stories, times, 10);
   assert.deepEqual(r.names.slice(0, 2).sort(), ['coast/nightmantle-dives', 'coast/nightmantle-well-it-greets-you']);

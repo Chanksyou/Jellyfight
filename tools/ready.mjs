@@ -7,7 +7,7 @@
 // 5. the stories nearest the changed files, up to BUDGET seconds of them. Game checks still plays every story.
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gate } from './review-gate.mjs';
 
@@ -25,8 +25,10 @@ export function near(changed, stories, times, budget = BUDGET) {
   const names = new Set(), left = new Set();
   let seconds = 0;
   for (const f of files) {
-    const own = Object.keys(times).filter((n) => n.split('/')[1]?.startsWith(`${path.basename(f, '.js')}-`));   // names a helper puts together
+    const base = path.basename(f, '.js');
     const quoted = [...stories[f].matchAll(/['"`]([a-z0-9-]+\/[a-z0-9-]+)['"`]/g)].map((m) => m[1]).filter((n) => n in times || stories[f].includes(`story('${n}'`));
+    // names a helper puts together: coast/farbell-… in farbell.js, or veilcrane/… in a veilcrane.js that spells out none
+    const own = Object.keys(times).filter((n) => n.split('/')[1]?.startsWith(`${base}-`) || (!quoted.length && n.startsWith(`${base}/`)));
     for (const n of new Set([...quoted, ...own])) {
       if (names.has(n)) continue;
       const s = times[n] ?? 0.45;
@@ -43,7 +45,7 @@ export const needsNote = (changed) => changed.some((f) => /^(src|content|assets)
 
 const run = (cmd, args) => spawnSync(cmd, args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
 
-function main() {
+async function main() {
   const plan = process.argv.includes('--plan'), started = Date.now(), problems = [];
   const git = (...a) => { const r = run('git', a); if (r.status) throw new Error(`git ${a.join(' ')}: ${r.stderr}`); return r.stdout.trim(); };
   git('fetch', '-q', 'origin', 'main');
@@ -74,19 +76,24 @@ function main() {
   console.log(`${changed.length} files changed. Nearest stories: ${pick.names.length} (about ${pick.seconds} s of play)${pick.left.length ? `, ${pick.left.length} more left to Game checks` : ''}`);
   if (plan) { console.log(pick.names.join(',')); process.exit(problems.length ? (console.log(problems.map((p) => `✗ ${p}`).join('\n')), 1) : 0); }
 
-  // the slow part only once the quick part is right
+  // the slow part only once the quick part is right, both halves side by side
   let log = '';
-  const play = (what, args) => {
-    const r = run(process.execPath, args), out = `${r.stdout}${r.stderr}`;
-    log += `\n=== ${what}\n${out}`;
-    if (r.status) { const lines = out.split('\n'); problems.push(`${what} failed\n${lines.flatMap((l, i) => (/^\s*(✗|✖|not ok)/.test(l) ? [l, lines[i + 1] || ''] : [])).slice(0, 24).join('\n').slice(0, 3000) || lines.slice(-8).join('\n')}`); }
-  };
-  if (!problems.length) play('tests/check.mjs', ['tests/check.mjs']);
-  if (!problems.length && pick.names.length) play('the nearest stories', ['tests/run.mjs', pick.names.join(','), '--no-mobile']);
+  const play = (what, args) => new Promise((done) => {
+    const p = spawn(process.execPath, args, { cwd: ROOT });
+    let out = '';
+    for (const pipe of [p.stdout, p.stderr]) pipe.setEncoding('utf8').on('data', (d) => { out += d; });
+    p.on('error', (e) => { out += e.stack; }).on('close', (code) => {
+      log += `\n=== ${what}\n${out}`;
+      const lines = out.split('\n'), bad = lines.flatMap((l, i) => (/^\s*(✗|✖|not ok)/.test(l) ? [l, lines[i + 1] || ''] : []));
+      if (code !== 0) problems.push(`${what} failed\n${(bad.length ? bad.slice(0, 24) : lines.slice(-8)).join('\n').slice(0, 3000)}`);
+      done();
+    });
+  });
+  if (!problems.length) await Promise.all([play('tests/check.mjs', ['tests/check.mjs']), pick.names.length && play('the nearest stories', ['tests/run.mjs', pick.names.join(','), '--no-mobile'])]);
   fs.mkdirSync(path.join(ROOT, '.wrangler'), { recursive: true });
   fs.writeFileSync(path.join(ROOT, '.wrangler/ready.log'), log);
   if (problems.length) { console.log(`${problems.map((p) => `✗ ${p}`).join('\n')}\nNot ready. Fix all of it, then run this again before you push.`); process.exit(1); }
   console.log(`Ready: ${git('rev-parse', '--short', 'HEAD')}, ${pick.names.length} nearest stories passed, ${g.review ? 'needs a cross-review' : 'no review needed'} (${Math.round((Date.now() - started) / 1000)} s). Paste this line in the pull request.`);
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] || '').href) main();
+if (import.meta.url === pathToFileURL(process.argv[1] || '').href) await main();
