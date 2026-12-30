@@ -179,7 +179,7 @@ story('sound/cue-log-says-which-cue-played-on-which-frame', {
 });
 
 story('sound/takes-line-up-by-their-peak-and-danger-keeps-two-voices', {
-  about: 'A recorded take asked to peak at a moment starts early by its measured peak, so its peak lands on it; ordinary sounds use at most 6 of the 8 recorded voices (a 7th takes over the oldest, so the newest is heard), and the last 2 are kept for hostile build-ups and hits on the jelly, which no ordinary sound takes over.',
+  about: 'A recorded take asked to peak at a moment starts early by its measured peak, so its peak lands on it; ordinary sounds use at most 8 of the 10 recorded voices (a 9th takes over the oldest, so the newest is heard), and the last 2 are kept for hostile build-ups and hits on the jelly, which no ordinary sound takes over.',
   setup() { setupFight(); },
   async play() {
     unlockAudio();
@@ -197,7 +197,7 @@ story('sound/takes-line-up-by-their-peak-and-danger-keeps-two-voices', {
     const all = sounding(), urgent = started.length - played;
     for (let i = 0; i < 3; i++) sample('lightning-chain');
     const after = sounding(), urgentKept = started.slice(played, played + urgent).every((t) => t.stop === null);
-    return ok(loaded && lands !== null && Math.abs(lands) < 0.002 && played === 11 && ordinary === 6 && urgent === 2 && all === 8 && after === 8 && urgentKept,
+    return ok(loaded && lands !== null && Math.abs(lands) < 0.002 && played === 11 && ordinary === 8 && urgent === 2 && all === 10 && after === 10 && urgentKept,
       { loaded, lands, played, ordinary, urgent, all, after, urgentKept });
   },
 });
@@ -282,10 +282,10 @@ story('sound/everyday-sounds-leave-voices-for-the-rarer-ones', {
     await wait(2000);   // every recorded voice from earlier stories has rung out
     const started = watchTakes(ctx);
     const every = { soft: true, max: 2 };
-    for (let i = 0; i < 3; i++) for (const role of ['bubble-pop', 'bubble-hit', 'kill']) sample(role, every);
+    for (let i = 0; i < 3; i++) for (const role of ['bubble-pop', 'bubble-hit', 'kill', 'crit']) sample(role, every);
     const swarm = started.filter((t) => t.stop === null).length, played = started.length;
     sample('lightning-chain');
-    return ok(loaded && played === 9 && swarm === 4 && started.length === 10 && started.at(-1).stop === null, { loaded, played, swarm, after: started.length });
+    return ok(loaded && played === 12 && swarm === 6 && started.length === 13 && started.at(-1).stop === null, { loaded, played, swarm, after: started.length });
   },
 });
 
@@ -323,7 +323,7 @@ story('sound/a-capped-hit-takes-over-its-oldest-voice', {
     const started = watchTakes(ctx), every = { soft: true, max: 2 };
     const said = [0, 1, 2].map(() => sample('bubble-hit', every));
     const [a, b, c] = started, fade = a?.stop !== null ? +(a.stop - c.when).toFixed(4) : null, newest = b?.stop === null && c?.stop === null;
-    for (let i = 0; i < 8; i++) sample('hurt', { urgent: true });
+    for (let i = 0; i < 10; i++) sample('hurt', { urgent: true });
     const urgent = started.slice(3).filter((t) => t.stop === null).length;
     for (let i = 0; i < 6; i++) sample('bubble-hit', every);
     const hurtKept = started.slice(3, 3 + urgent).every((t) => t.stop === null);
@@ -338,16 +338,16 @@ story('sound/steps-and-wingbeats-cut-nothing-off', {
   async play() {
     const S = await freshSfx();
     S.unlock();
-    const { ctx } = S.audio(), { sfx: X } = S, tentacle = () => { for (const r of ['tentacle-hit', 'tentacle-hit', 'tentacle-launch', 'tentacle-launch']) S.sample(r, { soft: true, max: 2 }); };
+    const { ctx } = S.audio(), { sfx: X } = S, tentacle = () => { for (const r of ['tentacle-hit', 'tentacle-hit', 'tentacle-launch', 'tentacle-launch', 'tentacle-kill', 'tentacle-kill']) S.sample(r, { soft: true, max: 2 }); };
     try {
-      const loaded = (await Promise.all(['elite-gloamwing', 'elite-wickmother', 'boss-tanglecrown', 'jelly-tentacle', 'world'].map((p) => S.loadPack(p)))).every(Boolean);
+      const loaded = (await Promise.all(['elite-gloamwing', 'elite-wickmother', 'elite-barrowback', 'boss-tanglecrown', 'jelly-tentacle', 'world'].map((p) => S.loadPack(p)))).every(Boolean);
       const run = async (...plays) => { S.freeVoices(); await wait(150); const at = started.length; for (const play of plays) { play(); clock += 1000; } return started.slice(at).map((t) => (t.stop === null ? 1 : 0)).join(''); };
       const started = watchTakes(ctx); let clock = performance.now();
       const flap = () => X.gloamFlap(), launch = () => S.sample('tentacle-launch', { soft: true, max: 2 }), hit = () => S.sample('tentacle-hit', { soft: true, max: 2 });
       performance.now = () => clock;   // (past every repeat gap)
-      const own = await run(flap, flap, flap), others = await run(tentacle, flap, () => X.wickStep(), () => X.swim()), hits = await run(launch, flap, flap, () => X.wickStep(), hit);   // (the launch is the oldest, and stays)
+      const own = await run(flap, flap, flap), others = await run(tentacle, flap, () => X.wickStep(), () => X.swim()), hits = await run(launch, flap, flap, () => X.wickStep(), () => X.swim(), () => X.barrowStep(), hit);   // (the launch is the oldest, and stays)
       const heard = {}; for (const cue of ['tanglePod', 'tangleHurt', 'gloamDust']) heard[cue] = await run(tentacle, () => X[cue]());
-      return ok(loaded && own === '11' && others === '1111' && hits === '10111' && Object.values(heard).every((h) => h === '01111'), { loaded, own, others, hits, ...heard });
+      return ok(loaded && own === '11' && others === '111111' && hits === '1011111' && Object.values(heard).every((h) => h === '0111111'), { loaded, own, others, hits, ...heard });
     } finally { delete performance.now; S.freeVoices(); await ctx.close(); }
   },
 });
@@ -1044,7 +1044,7 @@ story('sound/threats-and-world-play-native-takes', {
         if (frames > 2880000) missing.push({ act, frames });
       }
       S.freeVoices();
-      for (let i = 0; i < 8; i++) S.sample('boss-entrance', { urgent: true });
+      for (let i = 0; i < 10; i++) S.sample('boss-entrance', { urgent: true });
       let fallback = false;
       const oscillator = ctx.createOscillator.bind(ctx);
       stub(ctx, 'createOscillator', () => { fallback = true; return oscillator(); });

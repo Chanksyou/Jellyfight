@@ -15,7 +15,7 @@ let at = null;                   // previews (tools/music.mjs): a fixed time to 
 // (or if it fails) its synthesized sound plays. The run says what it wants at its start (wantPacks).
 const ROLES = {};                // role -> { vol, mode, takes: [{ buf, start, length, peak }], pack }
 const recent = {};               // role -> the takes it played last, newest first (takeOf)
-const VOICES = 8, URGENT = 2;    // recorded voices at once; the last 2 only for hostile build-ups and hits on the jelly
+const VOICES = 10, URGENT = 2;    // recorded voices at once; the last 2 only for hostile build-ups and hits on the jelly
 const sounding = new Set();     // the recorded voices playing now, oldest first: { src, g, role, tier, level } (tier: -1 yields, 0 soft, 1 ordinary, 2 urgent)
 export const EASE = 0.06;       // seconds a voice takes to fade when another takes its place: at 10 ms it was heard as a cut
 // A recording's own dice (which take, how much it varies) never use Math.random: a pack arrives at an unpredictable moment,
@@ -3672,9 +3672,9 @@ export const sfx = {
     swell('triangle', [196 * j, 262 * j, 392 * j], secs, 0.035, { peak: 0.9, out: wing.out }); swell('noise', [700 * j, 1300 * j, 2200 * j], secs, 0.022, { peak: 0.9, q: 1.4, out: wing.out });
   },
   // a patch of dust shaken off, sifting down
-  gloamDust() { if (!ready() || !gap('gloamDust', 120)) return; if (sample('gloam-dust', { soft: true, max: 2 })) return; const j = jitter(0.12); swell('noise', [5200 * j, 3800 * j], 0.3, 0.03, { peak: 0.2, q: 0.9 }); },
+  gloamDust() { if (!ready() || !gap('gloamDust', 120)) return; if (sample('gloam-dust', { soft: true, max: 3 })) return; const j = jitter(0.12); swell('noise', [5200 * j, 3800 * j], 0.3, 0.03, { peak: 0.2, q: 0.9 }); },
   // and bursting: a dry soft pop
-  gloamPuff() { if (!ready() || !gap('gloamPuff', 70)) return; if (sample('gloam-puff', { max: 3 })) return; const j = jitter(0.12); noise(1500 * j, 0.9, 0.11, 0.12, 'bandpass', 0, 600 * j); tone('sine', 210 * j, 90, 0.09, 0.09); },
+  gloamPuff() { if (!ready() || !gap('gloamPuff', 70)) return; if (sample('gloam-puff', { max: 5 })) return; const j = jitter(0.12); noise(1500 * j, 0.9, 0.11, 0.12, 'bandpass', 0, 600 * j); tone('sine', 210 * j, 90, 0.09, 0.09); },
   // climbing over you, its eyespots lighting: a rising shimmer that stops dead as its wings fold, w s later
   gloamRise(w = 1) {
     if (!ready() || !gap('gloamRise', 200)) return; const j = jitter(0.03), before = taken; if (sample('gloam-rise', { urgent: true, steady: true, secs: w })) return;
