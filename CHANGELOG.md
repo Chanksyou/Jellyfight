@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1375 gives the Morrow Sands (the new world's act 4) their own music, glass notes and slow strings over low toms, in place of the apartment's act 4 track, and the Farbell a bigger fight song: a full orchestra, war drums and bells that climb for a minute with a wordless choir near the top. Both keep the old tempo, so attacks on the beat land when they did.
+
 v1374 the glass crater's and the Well's long notes are wholly unplugged once out of hearing: each visit left 4 or 5 silent parts behind.
 
 v1373 makes the sound lighter for a phone, so that it should break up less: the music's reverb and echo are plugged in only while a song or a crash is heard in them, not all the time; out of doors, what can no longer be heard is unplugged, and slow swells are set by hand and not by an oscillator each. It is as loud as before in every land and room, from bass to treble (within 0.1 dB). Dev tools > Check > Diagnostics shows how often the sound dropped out (Chrome).
