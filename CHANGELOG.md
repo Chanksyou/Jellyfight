@@ -2,6 +2,8 @@
 
 Release notes for Jelly Run, newest first. For setup and gameplay, see the [README](README.md).
 
+v1377 lays real recordings over nineteen of the Underbell's sounds: wet cloth and mud under her arms, water after her drop, rubber drawn tight as an arm lifts, a real bell under water for the Toll, and air through something huge as she breathes. Her quieter attacks are 2 to 6 dB louder, so the music no longer hides them; her heaviest blows are as loud as before. Her lamps, the lost jellies and the Elderbell's heartbeat are as they were.
+
 v1376 lays real recordings over the attacks of nine Elites: the Holdfast, the Broodkeeper and the Nightmantle in the new world, and in the apartment the Alligator, the Bull, the Latticework Coffer, the Singing Bowl, the Mushroom Pillow and the Headphones. Their quieter attacks are louder, so they are heard over the music; the heaviest blows barely change. The Bull stamps with its own hooves now, and the Alligator hisses as it leaps.
 
 v1375 gives the Morrow Sands (the new world's act 4) their own music, glass notes and slow strings over low toms, in place of the apartment's act 4 track, and the Farbell a bigger fight song: a full orchestra, war drums and bells that climb for a minute with a wordless choir near the top. Both keep the old tempo, so attacks on the beat land when they did.

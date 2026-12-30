@@ -1,9 +1,9 @@
 // The last 5 versions in one short sentence each, newest first, for the title screen's version (main.js `.ver-log`).
 // The build bot rewrites this file (tools/number-build.mjs) from each note's `Short:` line (changes/README.md).
 export const VERSIONS = [
+  ["v1377", "The Underbell's arms, breath and bell sound real."],
   ["v1376", "Nine Elites' attacks sound real, and come through the music."],
   ["v1375", "The Morrow Sands have their own music, and the last Boss a choir."],
   ["v1374", "Behind-the-scenes sound tidying. Nothing changes in play."],
-  ["v1373", "Sound is much less work for phones, most of all in the new lands."],
-  ["v1372", "A Marked Boss's skull sits by its name, clear of your Treasures."]
+  ["v1373", "Sound is much less work for phones, most of all in the new lands."]
 ];
