@@ -14,6 +14,9 @@ import { LOOK } from './look.js';
 import { sfx } from './sfx.js';
 
 // ---- the beds -------------------------------------------------------------------------------
+// What glides over a tenth of a second or more is worked out 350 times a second and not 48,000: most of what a bed costs a phone, for the same sound
+const glides = (...params) => { for (const p of params) if (p) p.automationRate = 'k-rate'; };
+
 // A layer builds its nodes into `out` and returns { stop(at), gain? }. `n` is the shared noise.
 // air(): noise through a filter, its level breathing slowly (lfo: Hz, depth 0..1 of its level).
 const air = (type, freq, q, level, lfo = 0, depth = 0) => (c, out, n) => {
@@ -25,7 +28,7 @@ const air = (type, freq, q, level, lfo = 0, depth = 0) => (c, out, n) => {
   const stops = [src];
   if (lfo) {
     const o = c.createOscillator(), d = c.createGain();
-    o.frequency.value = lfo; d.gain.value = level * depth;
+    o.frequency.value = lfo; d.gain.value = level * depth; glides(g.gain);
     o.connect(d).connect(g.gain); stops.push(o); o.start();
   }
   src.start(0, Math.random() * (n.duration - 0.1));
@@ -41,7 +44,7 @@ const hum = (base, level, harmonics = [1, 2, 3], wobble = 0.05) => (c, out) => {
     o.connect(hg).connect(g); o.start(); stops.push(o);
   });
   const l = c.createOscillator(), d = c.createGain();   // the motor's load wandering a little
-  l.frequency.value = 0.11; d.gain.value = level * wobble; l.connect(d).connect(g.gain); l.start(); stops.push(l);
+  l.frequency.value = 0.11; d.gain.value = level * wobble; glides(g.gain); l.connect(d).connect(g.gain); l.start(); stops.push(l);
   return { stop: (at) => stops.forEach((s) => s.stop(at)), gain: g.gain, level };
 };
 
@@ -50,6 +53,7 @@ const hum = (base, level, harmonics = [1, 2, 3], wobble = 0.05) => (c, out) => {
 const placed = (make, x, z, reach, halfWidth = 0, behindDoor = null, drive = null) => (c, out, n) => {
   const gain = c.createGain(), pan = c.createStereoPanner?.(), filter = c.createBiquadFilter();
   filter.type = 'lowpass'; filter.Q.value = -3; filter.frequency.value = 8000;
+  glides(gain.gain, pan?.pan, filter.frequency);
   gain.connect(filter);
   if (pan) filter.connect(pan).connect(out);
   else filter.connect(out);
@@ -82,32 +86,41 @@ const RAIN = [windows(air('bandpass', 3200, 0.35, 0.03, 0.06, 0.3)), air('lowpas
 // how loud, from what it hears and the audio clock; side: where from, -1..1 (its second argument is the listener, whose rx, rz point to the right)
 const heard = (make, how, side = (h) => h.side) => (c, out, n) => {
   const gain = c.createGain(), pan = c.createStereoPanner?.();
-  gain.gain.value = 0;
+  gain.gain.value = 0; glides(gain.gain, pan?.pan);
   if (pan) gain.connect(pan).connect(out); else gain.connect(out);
   const layer = make(c, gain, n);
   layer.listen = (p, t, powered, hears) => { gain.gain.setTargetAtTime(hears ? how(hears, t) : 0, t, 0.35); pan?.pan.setTargetAtTime((hears ? side(hears, p) * 0.6 : 0) || 0, t, 0.3); };
   return layer;
 };
+// Out of doors most of it is out of hearing most of the time, so a layer is only there while it can be heard: built when `loud` first gives it something, put away 3 s after it last did
+const asNeeded = (make, loud) => (c, out, n) => {
+  let L = null, last = 0;
+  return {
+    stop: (at) => L?.stop(at),
+    listen(p, t, powered, h) { if (h && loud(h, t) > 0.001) { L ||= make(c, out, n); last = t; } else if (L && t > last + 3) { L.stop(t); L = null; } L?.listen(p, t, powered, h); },
+  };
+};
+const near = (make, how, side) => asNeeded(heard(make, how, side), how);
 // insects: two high notes trembling fast, swelling and sinking slowly
 const crickets = (pitch, shake, swell, level) => (c, out) => {
   const o = c.createOscillator(), am = c.createGain(), slow = c.createGain(), a = c.createOscillator(), b = c.createOscillator(), ad = c.createGain(), bd = c.createGain();
-  o.frequency.value = pitch; am.gain.value = 0.5; ad.gain.value = 0.5; a.frequency.value = shake; slow.gain.value = level * 0.55; bd.gain.value = level * 0.45; b.frequency.value = swell;
+  o.frequency.value = pitch; am.gain.value = 0.5; ad.gain.value = 0.5; a.frequency.value = shake; slow.gain.value = level * 0.55; bd.gain.value = level * 0.45; b.frequency.value = swell; glides(slow.gain);
   a.connect(ad).connect(am.gain); b.connect(bd).connect(slow.gain); o.connect(am).connect(slow).connect(out);
   for (const s of [o, a, b]) s.start();
   return { stop: (at) => [o, a, b].forEach((s) => s.stop(at)), gain: slow.gain, level };
 };
-const RIVER = [heard(air('lowpass', 700, 0.6, 0.16, 0.31, 0.2), (h) => h.water), heard(air('bandpass', 1500, 0.9, 0.12, 1.7, 0.35), (h) => h.water * h.water)];   // its body, and its chatter close by
+const RIVER = [near(air('lowpass', 700, 0.6, 0.16, 0.31, 0.2), (h) => h.water), near(air('bandpass', 1500, 0.9, 0.12, 1.7, 0.35), (h) => h.water * h.water)];   // its body, and its chatter close by
 const JUNGLE = [
   heard(air('lowpass', 520, 0.4, 0.06, 0.09, 0.5), (h) => 0.82 + 0.9 * h.gust, () => 0),   // wind in the canopy, swelling as a gust goes by (1 at its usual 0.2)
   ...RIVER,
-  heard(air('bandpass', 2600, 0.35, 0.05, 0.23, 0.2), (h) => h.rain, () => 0), heard(air('lowpass', 900, 0.5, 0.05, 0.11, 0.2), (h) => h.rain, () => 0),   // a shower: its patter on the leaves, and its body
-  heard(crickets(4180, 23, 0.13, 0.007), (h) => h.calm), heard(crickets(3370, 14, 0.071, 0.006), (h) => h.calm),
+  near(air('bandpass', 2600, 0.35, 0.05, 0.23, 0.2), (h) => h.rain, () => 0), near(air('lowpass', 900, 0.5, 0.05, 0.11, 0.2), (h) => h.rain, () => 0),   // a shower: its patter on the leaves, and its body
+  near(crickets(4180, 23, 0.13, 0.007), (h) => h.calm), near(crickets(3370, 14, 0.071, 0.006), (h) => h.calm),
 ];
 // The bog the jungle's river runs down into (mire.js): wide, still, wet and nearly empty, with something huge asleep in the middle of it.
 // Its `hears`: water, side, calm as the jungle's, and sour + sourSide + gas (the nearest Sourpool), wade, and her: her, herSide, breath, and deep + sigh (a deep breath, and its passing).
 //
 // toads far off: each trills in turns (every: s from one to the next; from: where in it they start) and rests between, over where (x, z) points
-const toads = (pitch, shake, level, every, from, x, z) => heard(crickets(pitch, shake, 0.11, level), (h, t) => h.calm * Math.sqrt(Math.max(0, Math.sin((t / every + from) * Math.PI * 2) - 0.2)), (h, p) => p.rx * x + p.rz * z);
+const toads = (pitch, shake, level, every, from, x, z) => near(crickets(pitch, shake, 0.11, level), (h, t) => h.calm * Math.sqrt(Math.max(0, Math.sin((t / every + from) * Math.PI * 2) - 0.2)), (h, p) => p.rx * x + p.rz * z);
 // The Underbell asleep: air drawn into her, thin, and let go, low and full, over a note more felt than heard (its octaves are for a phone's
 // speaker, which has nothing that low).
 const UNDERBELL = (c, out, n) => {
@@ -117,6 +130,7 @@ const UNDERBELL = (c, out, n) => {
   const filter = (type, f, q, into) => { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; b.connect(into); return b; };
   const wind = part(), lips = filter('bandpass', 230, 0.8, wind), body = part();
   const src = c.createBufferSource(); src.buffer = n; src.loop = true; src.connect(lips); src.start(0, 1.3); stops.push(src);
+  glides(wind.gain, lips.frequency, body.gain, pan?.pan);
   osc('sine', 44, 1, body); osc('sine', 88, 0.5, body); osc('sine', 176, 0.16, body);
   return {
     stop: (at) => stops.forEach((s) => s.stop(at)),
@@ -133,9 +147,9 @@ const UNDERBELL = (c, out, n) => {
 const MIRE = [
   air('bandpass', 170, 0.5, 0.06, 0.043, 0.5),                                                                // open air: lower and thinner than the canopy's, with the very bottom left to her
   ...RIVER,
-  heard(air('bandpass', 560, 1, 0.08, 0.83, 0.9), (h) => h.wade, () => -0.4), heard(air('bandpass', 840, 1, 0.09, 0.53, 0.9), (h) => h.wade, () => 0.4),   // water lapping round the jelly, one side and the other and never in time
-  heard(air('bandpass', 5600, 0.8, 0.12, 0.7, 0.2), (h) => Math.max(0, h.sour * 2 - 1) ** 2 * (0.4 + 0.6 * h.gas), (h) => h.sourSide),   // sour water fizzing, only from very near
-  heard(air('bandpass', 420, 0.5, 0.2, 0.21, 0.3), (h) => h.sigh * h.sigh, () => 0), heard(air('bandpass', 3400, 0.5, 0.035, 0.6, 0.5), (h) => h.sigh, () => 0),   // her deep breath going by: the push of it, and the reeds
+  near(air('bandpass', 560, 1, 0.08, 0.83, 0.9), (h) => h.wade, () => -0.4), near(air('bandpass', 840, 1, 0.09, 0.53, 0.9), (h) => h.wade, () => 0.4),   // water lapping round the jelly, one side and the other and never in time
+  near(air('bandpass', 5600, 0.8, 0.12, 0.7, 0.2), (h) => Math.max(0, h.sour * 2 - 1) ** 2 * (0.4 + 0.6 * h.gas), (h) => h.sourSide),   // sour water fizzing, only from very near
+  near(air('bandpass', 420, 0.5, 0.2, 0.21, 0.3), (h) => h.sigh * h.sigh, () => 0), near(air('bandpass', 3400, 0.5, 0.035, 0.6, 0.5), (h) => h.sigh, () => 0),   // her deep breath going by: the push of it, and the reeds
   toads(1390, 29, 0.012, 27, 0, -1, 0.2), toads(1455, 27, 0.008, 27, 0.03, -1, -0.1), toads(1120, 33, 0.012, 31, 0.5, 0.8, 0.6), toads(1620, 24, 0.008, 43, 0.3, 0.2, -1),
   UNDERBELL,
 ];
@@ -147,16 +161,6 @@ const MIRE = [
 // awake (this spot), woke (the whole shore), water + side (a river that has come), rush + rushSide (one on its way, where it has got to), held (the breath held before it).
 // And how far in the jelly is, each with its side: spring (one of those that never slept), and the four places: pools, reef, crystals, bones (its dunes)
 // And from its own sound (shore-sound.js `mood`): wide (1 with no bug about, less the closer they come: what is far draws in), hush (1 while something great goes over: all that is small holds still)
-//
-// Most of it is out of hearing most of the time, so a layer is only there while it can be heard: built when `loud` first gives it something, put away 3 s after it last did
-const asNeeded = (make, loud) => (c, out, n) => {
-  let L = null, last = 0;
-  return {
-    stop: (at) => L?.stop(at),
-    listen(p, t, powered, h) { if (h && loud(h, t) > 0.001) { L ||= make(c, out, n); last = t; } else if (L && t > last + 3) { L.stop(t); L = null; } L?.listen(p, t, powered, h); },
-  };
-};
-const near = (make, how, side) => asNeeded(heard(make, how, side), how);
 const still = (h) => 1 - 0.94 * h.held, wide = (h) => 0.55 + 0.45 * (h.wide ?? 1), small = (h) => 1 - (h.hush ?? 0), nth = (i) => { const v = Math.sin(i * 127.1 + 3.7) * 43758.5; return v - Math.floor(v); };
 // the bog's own toads, over one's shoulder. Each falls silent in its turn on the way out (leaves: with how much of the bog still round); talk: how little it rests
 const lastToads = (pitch, shake, level, from, leaves, talk) => near(crickets(pitch, shake, 0.11, level), (h, t) => h.calm * small(h) * still(h) * Math.min(1, Math.max(0, (h.bog - leaves) * 5)) * Math.sqrt(Math.min(1, Math.max(0, talk + Math.sin((t / 19 + from) * Math.PI * 2)))), (h) => h.bogSide);
@@ -166,7 +170,7 @@ const openAir = () => { if (AIR) return AIR; const R = 32000; AIR = new AudioBuf
 // one voice of it, and ways out of that: each a filter, a level and a side of its own (k-rate: what glides over half a second is worked out again 350 times a second and not 48,000, which is most of what all this costs)
 const stream = (c, out) => {
   const s = c.createBufferSource(); s.buffer = openAir(); s.loop = true; s.start(0, rnd() * 6);
-  return { stop: (at) => s.stop(at), way(type, hz, q) { const f = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner?.(); f.type = type; for (const k of [f.frequency, g.gain, p?.pan]) if (k) k.automationRate = 'k-rate'; f.frequency.value = hz; f.Q.value = q; g.gain.value = 0; s.connect(f).connect(g); if (p) g.connect(p).connect(out); else g.connect(out); return { f, g, p }; } };
+  return { stop: (at) => s.stop(at), way(type, hz, q) { const f = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner?.(); f.type = type; glides(f.frequency, g.gain, p?.pan); f.frequency.value = hz; f.Q.value = q; g.gain.value = 0; s.connect(f).connect(g); if (p) g.connect(p).connect(out); else g.connect(out); return { f, g, p }; } };
 };
 // the wind: the far one, that swells and dies; and over the ground the one that is seen (`gust`), a rush with the salt it carries hissing in it. Now and then as it swells it finds a note: hollow in
 // a dead tree, glassy in a salt tower, from where they stand. Where the river has been it is lower and softer
