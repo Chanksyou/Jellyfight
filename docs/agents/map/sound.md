@@ -67,6 +67,9 @@ the songs: `SONGS` in `src/music.js` (a stage's `music`, played while a bed load
 hooked up by `updateMusic` in `src/main.js`
 
 A bed file starts on a downbeat and is a whole number of bars.
+The new world's first three lands borrow the apartment's beds (`track` from `src/stage1.js` to `src/stage3.js`);
+the Morrow Sands have their own, `TRACKS['music-sands']` (`track` in `makeStage` of `src/coast.js`), story `sound/the-sands-explore-over-their-own-bed`;
+the Farbell's attacks and the Sands' bugs keep the song's time, so both of its songs stay at 128 BPM.
 Each Boss fight (Vacuum, Clog, Great White One) plays its own loop, `TRACKS['boss-…']` named by its stage file's `boss.track` (no drums on it, `kit: null`;
 'machinery' plays while it loads;
 fetched once the act's bed plays);

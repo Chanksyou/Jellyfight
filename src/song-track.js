@@ -32,6 +32,8 @@ export const TRACKS = {
   'music-underbell': { url: './assets/audio/music-underbell.mp3', bpm: 102, offset: 0.2, bars: 28, quiet: [], kit: null, volume: 0.6, root: null },
   'music-stillclaw': { url: './assets/audio/music-stillclaw.mp3', bpm: 110, offset: 0.2, bars: 24, quiet: [], kit: null, volume: 0.6, root: null },
   'music-farbell': { url: './assets/audio/music-farbell.mp3', bpm: 128, offset: 0.2, bars: 32, quiet: [], kit: null, volume: 0.6, root: null },
+  // the new world's act 4, the Morrow Sands: its own bed, padded like the Bosses' above; whole beats at the apartment's act 4 tempo, so its bugs keep their timing
+  'music-sands': { url: './assets/audio/music-sands.mp3', bpm: 128, offset: 0.2, bars: 12, quiet: [], kit: 'kit128', muffles: true, volume: 0.6, root: null },
   encore: { url: './assets/audio/encore-around-the-world.mp3', bpm: 128, offset: 0.052, bars: 159, start: 64, quiet: [75, 76, 77, 78, 79], drop: [32, 33, 34, 35, 36, 37, 38, 39], root: 40, muffles: true, seeks: { reboot: 75, last: 44 }, volume: 0.45 },
 };
 

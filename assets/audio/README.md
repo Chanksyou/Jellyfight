@@ -67,6 +67,7 @@ The beat grids were measured from the audio, so if the drums sound off the beat,
 # The new world's Boss music
 
 `music-tanglecrown.mp3`, `music-underbell.mp3`, `music-stillclaw.mp3` and `music-farbell.mp3` play under the four Boss fights of Again, Little Light (`TRACKS` in `src/song-track.js`).
-They were made with Soundza's music generator (AI-generated, free to use) and cut to loops of whole bars by measured tempo, not picked by ear.
+`music-sands.mp3` is the bed the Morrow Sands (its act 4) explore over, with the same kick and hats.
+They were made with Soundza's music generator (AI-generated, free to use) and cut to loops of whole bars by measured tempo; the owner picked `music-farbell.mp3` and `music-sands.mp3` by ear, the others not yet.
 Each file holds 0.2 s of the loop's end before it and 0.2 s of its start after it (`offset: 0.2`), so the loop has no gap in any browser.
-The WAV masters and the script that cuts them (`cut.py`) stay in the project's files (`boss-music/new-world/`).
+The WAV masters and the script that cuts them (`cut.py`) stay in the project's files (`boss-music/new-world/`; those two in `boss-music/act4-audition/`).
