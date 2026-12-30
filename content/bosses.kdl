@@ -230,7 +230,7 @@ boss "tanglecrown" name="The Tanglecrown" icon="🐍" hp=1400 contact=0 test=#tr
     }
     // Every blow of a row waits for the next beat or half beat of the fight's song (124 beats a minute), and every other one goes for where the jelly will be, not where it is
     // rears and shoots `reach` m down a lane `width` m wide; the last one's fangs stick for `stuck` s (`angryStuck`)
-    strike  windup=0.66 rawWindup=0.56 next=0.46 times=3 rawTimes=4 fury=1 lock=0.23 reach=1.0 width=0.14 height=0.18 dmg=5 stuck=1.4 angryStuck=1.0 knock=1.2
+    strike  windup=0.66 rawWindup=0.56 next=0.46 times=3 rawTimes=4 fury=1 lock=0.26 reach=1.0 width=0.14 height=0.18 dmg=5 stuck=1.4 angryStuck=1.0 knock=1.2
     // comes onto a ring `radius` m round the jelly at `speed` m/s, races round it, squeezes it to `shut` of its width for `squeeze` s; breathes in for `next` s (the ring slackens), squeezes again
     coil    windup=1.05 rawWindup=0.88 speed=2.3 radius=0.44 shut=0.62 squeeze=0.25 next=0.95 times=2 rawTimes=3 dmg=5 height=0.13 knock=0.3
     // Noose: circles the jelly on a ring `radius` m round at `speed` m/s (`slow` as it takes aim), its body a wall, and bites in across it, `gaps` beats from one bite to the next (`rawGaps`)
@@ -241,7 +241,7 @@ boss "tanglecrown" name="The Tanglecrown" icon="🐍" hp=1400 contact=0 test=#tr
     // its tail goes `half` rad to either side of the jelly in `time` s, low: jump it
     sweep   windup=0.74 rawWindup=0.62 next=0.85 times=1 rawTimes=2 half=1.15 time=0.32 height=0.13 dmg=5 knock=1.5
     // all of it down a lane across the Hollow at `speed` m/s into the wall; dazed for `stuck` s after the last
-    charge  windup=0.76 rawWindup=0.64 next=0.62 times=2 rawTimes=3 lock=0.3 speed=3.2 width=0.18 height=0.2 dmg=7 knock=1.8 stuck=1.25 angryStuck=0.95
+    charge  windup=0.76 rawWindup=0.64 next=0.62 times=2 rawTimes=3 lock=0.33 speed=3.2 width=0.18 height=0.2 dmg=7 knock=1.8 stuck=1.25 angryStuck=0.95
     // towers up and falls along a lane; `rings` shocks (`rawRings`, `apart` beats apart) roll out `ring` m at `ringSpeed` m/s, `ringHeight` m high: jump them
     slam    windup=0.86 rawWindup=0.68 lock=0.23 width=0.18 height=0.2 dmg=7 knock=1.5 rings=2 rawRings=3 apart=2.5 ring=1.9 ringSpeed=1.4 ringHeight=0.07 ringDmg=4 rest=0.66
     // spits `times` fans of `fan` Shots (`rawFan`), `gap` s apart, `spread` rad between two, each a ball `size` m round at `speed` m/s

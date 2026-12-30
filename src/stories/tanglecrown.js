@@ -193,8 +193,8 @@ export const KNOWS = (() => {
   const furthest = (P, enough, gap) => { let best = [0, 0], most = -1; for (let i = -1; i < 12; i++) { const x = i < 0 ? 0 : sin(i / 12 * 6.283) * 0.42, z = i < 0 ? 0 : cos(i / 12 * 6.283) * 0.42, d = Math.min(enough, gap(x, z)); if (d > most + 0.004) { most = d; best = [x, z]; } } swim(...best); };
   return {
     strike: off, charge: off, noose: off,
-    // (and between two falls, out from among the pods they shake loose)
-    fell: (B, P, S) => { off(B, P, S); if (!(B.lane && (B.sub === 1 || B.wind_ - B.st <= S.lock))) furthest(P, 0.14, (x, z) => (into(B, P, x, z) ? 0.2 : 1) * Math.min(9, ...B.pods.map((p) => { const t = Math.max(0, S.podDelay - p.t - 0.06); return hypot(P.x + x * t - p.at.x, P.z + z * t - p.at.z); }))); },
+    // (and between two falls, out from among the pods they shake loose, but not up against the wall)
+    fell: (B, P, S) => { off(B, P, S); if (!(B.lane && (B.sub === 1 || B.wind_ - B.st <= S.lock))) furthest(P, 0.14, (x, z) => (into(B, P, x, z) || hypot(P.x + x * 0.3 - B.C.x, P.z + z * 0.3 - B.C.z) > 1.5 ? 0.2 : 1) * Math.min(9, ...B.pods.map((p) => { const t = Math.max(0, S.podDelay - p.t - 0.06); return hypot(P.x + x * t - p.at.x, P.z + z * t - p.at.z); }))); },
     coil: (B, P, S) => { still(); if (B.sub === 1 && B.wind_ - B.st < 0.1 || B.sub === 3 && B.wind_ - B.st < 0.1) hop(); },
     sweep: (B, P, S) => { still(); if (B.sub === 0 && B.half && B.wind_ - B.st < 0.3) hop(); },
     slam: (B, P, S) => { if (B.sub < 2) off(B, P, S); else still(); if (B.sub === 0 && B.wind_ - B.st < 0.04 && hypot(P.x - B.lane.from.x - B.lane.dir.x * B.lane.len, P.z - B.lane.from.z - B.lane.dir.z * B.lane.len) < 0.4) hop(); for (const q of B.quakes) { const gap = hypot(P.x - q.at.x, P.z - q.at.z) - q.r; if (q.on && q.wait <= 0 && gap > 0 && gap / S.ringSpeed < 0.22) hop(); } },
@@ -211,6 +211,7 @@ tcStory('can-be-dodged', 'Every attack of its can be dodged by a jelly with +30%
     if (name === 'burrow' && !raw) continue; const r = out[name + (raw ? ' raw' : '')] = {};
     for (const how of ['knows', 'knows', 'knows', 'still', 'still', 'still']) {
       if (how === 'knows' ? r[how] === '' : r[how]) continue;   // (up to three goes at each: caught between its body and the taproot there is nowhere to go, and there a ring can come down beside a jelly that stands)
+      if (how in r) { tp(2 * B.C.x - P.x, B.floor + 0.05, 2 * B.C.z - P.z); step(60); }   // (another go starts from the other side of the Hollow, not the same corner again)
       B.shedDone = raw; startTangle(name, B, true); delete G().player.update; B.way_off = null; const log = record('damage_taken');
       through(B, 60 * 16, () => { if (how === 'knows') knows(B, P, B.skill(name)); else swim(0, 0); }); swim(0, 0); r[how] = hits(log).map((d) => d.from.slice(12)).join(' ');
     }
