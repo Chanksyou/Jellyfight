@@ -94,8 +94,8 @@ export function makeShore(seed, thin = true) {
   }
   const thirdAt = tops.map((_, i) => read(Float32Array.from({ length: N * N }, (_, k) => third[k * 3 + i]))), whenAt = read(when);
 
-  // what the springs keep awake, 0..1
-  const spring = Float32Array.from({ length: N * N }, (_, k) => { const x = mid(k % N), z = mid((k / N) | 0); let on = 0; for (const p of springs) on = Math.max(on, smooth(p.r + 0.06, p.r - 0.16, Math.hypot(p.x - x, p.z - z) + 0.24 * n(x / 0.42 + 3, z / 0.42) + 0.08 * n(x / 0.14, z / 0.14 + 7))); return on; });
+  // what the springs keep awake, 0..1 (never waking a dry riverbed before its river runs down it)
+  const spring = Float32Array.from({ length: N * N }, (_, k) => { if (bed[k]) return 0; const x = mid(k % N), z = mid((k / N) | 0); let on = 0; for (const p of springs) on = Math.max(on, smooth(p.r + 0.06, p.r - 0.16, Math.hypot(p.x - x, p.z - z) + 0.24 * n(x / 0.42 + 3, z / 0.42) + 0.08 * n(x / 0.14, z / 0.14 + 7))); return on; });
 
   let low = Infinity, high = -Infinity;
   for (const h of H) { low = Math.min(low, h); high = Math.max(high, h); }
@@ -175,7 +175,6 @@ function shape(random, tops, home, plates, places, own, routeRng) {
   const toLine = (line, x, z) => { let d = 81; for (let i = 0; i < line.length; i += 2) d = Math.min(d, (line[i][0] - x) ** 2 + (line[i][1] - z) ** 2); return Math.sqrt(d); };
 
   // the Elderbell's deep root home is laid first (salt slabs and channels arrange themselves beside it)
-  for (let i = 0; i < 9; i++) random();
   const ownRoad = (() => {
     const turn = 0.2 * (random() < 0.5 ? -1 : 1), curl = (random() - 0.5) * 0.4, from = 0.3 / Math.SQRT2, to = 2.35;
     return Array.from({ length: 90 }, (_, k) => { const u = k / 89, l = from + (to - from) * u, off = turn * Math.sin(Math.PI * u) + curl * Math.sin(2 * Math.PI * u); return [home.sx * l - home.sz * off * 0.7, home.sz * l + home.sx * off * 0.7]; });
@@ -275,14 +274,14 @@ function shape(random, tops, home, plates, places, own, routeRng) {
   const eliteRoads = [];
   for (let ri = 0; ri < tops.length; ri++) {
     const t = tops[ri], start = [t.sx * 0.3 / Math.SQRT2, t.sz * 0.3 / Math.SQRT2], prev = [ownRoad, ...eliteRoads];
-    const road = routeGrid(H, start, { x: t.x, z: t.z, r: 0.76, fallback: [t.sx * 2.35, t.sz * 2.35] }, (x, z, h) => {
+    const road = routeGrid(H, start, { x: t.x, z: t.z, r: t.make === 'mirror' ? 1.15 : 0.76, fallback: [t.sx * 2.35, t.sz * 2.35] }, (x, z, h) => {
       let c = 1 + 0.55 * (routePref(x / 1.4 + ri * 11, z / 1.4 + ri * 7) + 1);
       const d0 = Math.hypot(x, z), dt = Math.hypot(x - t.x, z - t.z);
       if (chanNear[cell(x, z)]) c += 16;                                                               // stay clear of carved river channels
       if (h > PAN + 0.16 && dt > 1.25) c += 4;                                                         // prefer flat pan over heaved salt slabs
       if (d0 < 0.72 && Math.hypot(x - start[0], z - start[1]) > 0.24) c += 10;                         // leave the hill cleanly past start
       if (Math.hypot(x - home.sx * 2.8, z - home.sz * 2.8) < 1.55) c += 14;                            // keep off the bog ledge
-      for (const p of places) if (Math.hypot(x - p.x, z - p.z) < p.r + 0.28) c += 14;                  // route around the four landmarks
+      for (const p of places) if (Math.hypot(x - p.x, z - p.z) < p.r + 0.65) c += 14;                  // route clear of the four landmarks and their sound beds
       for (let oi = 0; oi < tops.length; oi++) if (oi !== ri && Math.hypot(x - tops[oi].x, z - tops[oi].z) < 1.35) c += 12;
       if (d0 > 0.85) for (const r of prev) if (toLine(r, x, z) < 0.55) c += 7;                         // keep trails distinct
       return c;
