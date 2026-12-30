@@ -266,19 +266,19 @@ export const FARBELL = {
 const RECORDED = {
   'farbell-break': [0.35, ['bell-break', 1.6], ['bell-tail', 0.7, { at: 0.1, most: 60, side: 0.6 }]],
   'farbell-slam': [0.35, ['bell-slam', 1.3], ['bell-tail', 0.45, { at: 0.07, most: 50, side: 0.6 }]],
-  'farbell-swing': [0.35, ['bell-swing', 0.8]],
+  'farbell-swing': [0.35, ['bell-swing', 0.6, { at: 0.08 }]],
   'farbell-fall': [0.35, ['bell-fall', 1]],
-  'farbell-grasp': [0.35, ['bell-stretch', 1.2, { fill: [0.25, 2.5] }], ['bell-snap', 1, { end: [0.25, 2.5] }]],
+  'farbell-grasp': [0.35, ['bell-stretch', 1.5, { fill: [0.25, 2.5] }], ['bell-snap', 1.25, { end: [0.25, 2.5] }]],
   'farbell-sinks': [0.35, ['bell-sinks', 1]],
-  'farbell-surge': [0.45, ['bell-growl', 1.8, { fill: [0.4, 0.8] }]],
+  'farbell-surge': [0.45, ['bell-growl', 2.5, { fill: [0.4, 0.8] }]],
   'farbell-roar': [0.35, ['bell-roar', 1.85]],
-  'farbell-rage': [0.35, ['bell-rage', 1.3]],
+  'farbell-rage': [0.35, ['bell-rage', 0.8, { at: 0.03 }]],
   'farbell-growl': [0.45, ['bell-growl', 0.8, { at: 0.1 }]],
-  'farbell-jaws': [0.35, ['bell-jaws', 1.35], ['bell-tail', 0.25, { at: 0.06, most: 40, side: 0.5 }]],
+  'farbell-jaws': [0.35, ['bell-jaws', 1.1], ['bell-tail', 0.2, { at: 0.09, most: 40, side: 0.5 }]],
   'farbell-toll': [0.45, ['bell-toll', 0.85, { at: 0.09 }], ['bell-tail', 0.25, { at: 0.25, most: 90, side: 0.6 }]],
   'farbell-ribs': [0.35, ['bell-ribs', 1, { fill: [0.2, 3] }]],
   'farbell-shot': [0.35, ['bell-shot', 0.8]],
-  'farbell-wave': [0.35, ['bell-wave', 1]],
+  'farbell-wave': [0.35, ['bell-wave', 0.65]],
 };
 const FULL = new Set(['farbell-fall', 'farbell-grasp', 'farbell-surge', 'farbell-ribs']);      // (their `size` is seconds, not how hard)
 // one layer. No two times alike: how fast, how bright, and when; not only its pitch, which the ear hears through
