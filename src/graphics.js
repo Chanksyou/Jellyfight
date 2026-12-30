@@ -332,7 +332,7 @@ export function gradeContrast([reach, kept], mids) {
   const f = (x) => x.toFixed(4), chunk = THREE.ShaderChunk.tonemapping_pars_fragment;
   THREE.ShaderChunk.tonemapping_pars_fragment = chunk.replace(/(ACESOutputMat \* color;[\s\S]*?)return saturate\( color \);/, `$1color = saturate( color );
   float level = dot( color, vec3( 0.2126, 0.7152, 0.0722 ) );
-  return saturate( color * mix( ${f(mids)}, 1.0, level ) * ( level + ${f(reach * kept)} ) / ( level + ${f(reach)} ) );`);
+  return saturate( color * mix( ${f(mids)}, ${f((1 + reach) / (1 + reach * kept))}, level ) * ( level + ${f(reach * kept)} ) / ( level + ${f(reach)} ) );`);
 }
 export class BloomOutputPass extends Pass {
   constructor(bloom) {

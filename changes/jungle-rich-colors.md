@@ -1,3 +1,3 @@
-Short: The Living Jungle's colors are richer and its shade is deeper.
+Short: The Living Jungle looks real: rich colors, deep shade, scanned moss.
 
-gives the Living Jungle richer colours and deeper shade: near-white moonlight in place of blue, browner earth and bark, greener moss, stronger leaf colours, less light at the foot of what grows, and a contrast grade that every quality level draws (`--grade-darks-jungle`, `--grade-mids-jungle`). The other three lands look as they did.
+gives the Living Jungle richer colours and deeper shade: near-white moonlight in place of blue, browner earth and bark, greener moss, stronger leaf colours, less light at the foot of what grows, and a contrast grade that every quality level draws (`--grade-darks-jungle`, `--grade-mids-jungle`). Its moss lies the way it does on a real forest floor, in clumps with bare earth showing between them, the clover, ferns and other leaves have a real leaf's veins, the Puffcaps a dry, cracked cap and a barky stalk, and the Mossbacks a shell of ringed plates and a scaly hide, all from photo scans. The other three lands look as they did.
