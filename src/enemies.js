@@ -586,9 +586,9 @@ export class Enemies {
   }
 
   // the same skull over a marked Elite (it has no root of its own here: it stands in the room); a Boss's is beside its
-  // Health bar on the HUD, since one over a Boss is mostly off the top of the screen
+  // name on the HUD, since one over a Boss is mostly off the top of the screen
   markProxy(e) {
-    const on = !e.dead && e.markUntil > this.now;
+    const on = !e.dead && !(e.proxy.hp <= 0) && e.markUntil > this.now;   // (a beaten Boss can be doomed, not dead, until the cat gets it)
     if (e.boss) { if (on !== !!e.marked) bus.emit('boss_marked', { on: e.marked = on, face: this.skullFace ||= skullTexture().image.toDataURL() }); return; }
     if (!on) { if (e.note) { this.scene.remove(e.note); e.note = null; } return; }
     if (!e.note) { e.note = this.skull(Math.min(e.r * 1.7, LOOK.num('mark-elite-most', 0.06))); this.scene.add(e.note); }
