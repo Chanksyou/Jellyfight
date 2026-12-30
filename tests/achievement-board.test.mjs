@@ -2,7 +2,7 @@
 import test, { beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import worker, { checkRun, WAVES, top, seasonOf, PRESSURES } from '../worker/index.js';
+import worker, { checkRun, JELLIES, WAVES, top, seasonOf, PRESSURES } from '../worker/index.js';
 import { readFileSync } from 'node:fs';
 import { ACHIEVEMENTS } from '../src/achievements.js';
 import { SCORE, SEASON, actScore, depthBonus, MAX_SCORE, DEPTH_PAID_TO } from '../src/score.js';
@@ -66,7 +66,7 @@ const logAct = (id, run, act, outcome, extra = {}) => {
   const details = JSON.stringify({ season: SEASON, elitesBeaten: made.elites, ...parsed, score: made.facts });
   sqlite.prepare(`INSERT OR REPLACE INTO run_summaries
   (player_id, run_id, act, at, updated_at, revision, finalized, outcome, score, time, level, treasures, details, boss_left)
-  VALUES (?, ?, ?, 1, 1, 1, ?, ?, ?, ?, ?, ?, ?, ?)`).run(id, run, act, outcome === 'in-progress' ? 0 : 1, outcome,
+  VALUES (?, ?, ?, 1, 1e10, 1, ?, ?, ?, ?, ?, ?, ?, ?)`).run(id, run, act, outcome === 'in-progress' ? 0 : 1, outcome,
   score, time, extra.level ?? 10, JSON.stringify(extra.treasures ?? [['candle', 1]]), extra.raw ?? details, extra.bossLeft ?? null);
 };
 const postScore = (body) => { logAct(body.id, 'run-' + body.id, 1, 'died', { score: body.score }); return request('/api/scores', { run: 'run-' + body.id, season: SEASON, ...body }); };
@@ -476,7 +476,7 @@ test('a jelly type run with up to 4 Attack upgrades (one at the start, one per b
 // One logged act as checkRun reads it: `points` this act earned (facts made by factsFor), changed by `facts` / `details`
 const act = (n, outcome, score, points, { facts = {}, details = {}, time = 300 } = {}) => {
   const made = factsFor(points, outcome === 'next-act' || outcome === 'won', time, n, details.world || 'apartment');
-  return { act: n, outcome, finalized: 1, score, time, level: 10, treasures: '[]', boss_left: null,
+  return { act: n, at: 1, updated_at: 1e10, outcome, finalized: 1, score, time, level: 10, treasures: '[]', boss_left: null,
     details: JSON.stringify({ season: SEASON, elitesBeaten: made.elites, ...details, score: { ...made.facts, ...facts } }) };
 };
 
@@ -512,6 +512,46 @@ test('checkRun refuses score facts no real act can have', async () => {
   assert.equal(one('died', 7000, { facts: { damageTaken: null } }), 'unverified');
   assert.equal(one('died', 7000, { facts: { nightShare: 1.5 } }), 'unverified');
   assert.equal(one('died', 7000, { facts: { bossShare: null } }), 'unverified');
+});
+
+test('checkRun: a run lasts no longer than the server\'s own clock saw it, give or take the 40 s its first row may be held', () => {
+  const run = (seconds) => { const [a, b] = [act(1, 'next-act', 12000, 12000), act(2, 'died', 19000, 7000)];   // 600 s of play
+    return [{ ...a, at: 1000, updated_at: 1000 + seconds * 500 }, { ...b, at: 1000 + seconds * 500, updated_at: 1000 + seconds * 1000 }]; };
+  assert.equal(checkRun(run(5000), 19000), null);      // paused for a long while
+  assert.equal(checkRun(run(575), 19000), null);       // its first row came 25 s in
+  assert.equal(checkRun(run(550), 19000), 'unverified');
+  assert.equal(checkRun(run(300), 19000), 'unverified');   // each act fits the clock, the run does not
+  assert.equal(checkRun([act(1, 'died', 7000, 7000)].map(({ at, ...a }) => a), 7000), 'unverified');
+});
+
+test('checkRun: only a jelly type the game has, and never an Easy run', () => {
+  const one = (jelly, details) => checkRun([act(1, 'died', 7000, 7000, { details: { jelly, ...details } })], 7000, jelly);
+  for (const jelly of JELLIES) assert.equal(one(jelly), null, jelly);
+  assert.equal(one('banana'), 'unverified');
+  assert.equal(one('fire', { easy: true }), 'unverified');
+  assert.equal(one('fire', { settings: { easy: true } }), null);   // the Setting only: a run keeps the mode it began in
+  assert.deepEqual([...readFileSync(new URL('../content/jellies.kdl', import.meta.url), 'utf8').matchAll(/^jelly "(\w+)"/gm)].map((m) => m[1]), JELLIES);
+});
+
+test('a run that ended keeps its ending, a cleared act may still change, and an Easy run says so in the log', async () => {
+  let revision = 0;
+  const save = (act, outcome, more = {}) => { clearRates(); return request('/api/runs', { id: 'player-one', rows: [{ run: 'run-ending', act, outcome, revision: ++revision, time: 300 + revision, ...more }] }); };
+  const held = (act) => { const r = sqlite.prepare('SELECT outcome, time, details FROM run_summaries WHERE act = ?').get(act); return [r.outcome, r.time, JSON.parse(r.details || '{}').easy]; };
+  await save(1, 'next-act'); await save(1, 'next-act', { details: { easy: true } });
+  assert.deepEqual(held(1), ['next-act', 302, true]);
+  await save(1, 'ended', { details: { easy: false } });      // back to the menu from a cleared act
+  assert.deepEqual(held(1), ['ended', 303, undefined]);
+  await save(2, 'died'); await save(2, 'died');              // the same ending, told more fully
+  assert.deepEqual(held(2), ['died', 305, undefined]);
+  await save(2, 'next-act'); await save(2, 'won');
+  assert.deepEqual(held(2), ['died', 305, undefined]);
+});
+
+test('a board row\'s level, kills, time and body are the logged run\'s', async () => {
+  logAct('player-one', 'run-facts', 1, 'died', { score: 7000, level: 12, time: 321 });
+  sqlite.exec("UPDATE run_summaries SET kills = 88, body = 'moon'");
+  assert.equal((await request('/api/scores', { id: 'player-one', name: 'Jelly', run: 'run-facts', score: 7000, season: SEASON, level: 5, kills: 9, time: 1, body: 'box' })).data.posted, true);
+  assert.deepEqual({ ...sqlite.prepare('SELECT level, kills, time, body FROM board').get() }, { level: 12, kills: 88, time: 321, body: 'moon' });
 });
 
 test('the bugs-out ceiling uses the spawn rate in content/waves.kdl', () => {
@@ -744,7 +784,7 @@ test('checkRun scores Again, Little Light runs with its own Clean play and Boss 
   const lightScore = actScore({ ...f, act: 1, world: 'light', won: true, elites: 0 });
   const aptScore = actScore({ ...f, act: 1, world: 'apartment', won: true, elites: 0 });
   assert.notEqual(lightScore, aptScore);
-  const row = (score) => ({ act: 1, outcome: 'won', finalized: 1, score, time: 360, level: 10, treasures: '[]', boss_left: null,
+  const row = (score) => ({ act: 1, at: 1, updated_at: 1e10, outcome: 'won', finalized: 1, score, time: 360, level: 10, treasures: '[]', boss_left: null,
     details: JSON.stringify({ season: SEASON, world: 'light', elitesBeaten: 0, score: f }) });
   assert.equal(checkRun([row(lightScore)], lightScore), null);
   assert.equal(checkRun([row(aptScore)], aptScore), 'unverified');

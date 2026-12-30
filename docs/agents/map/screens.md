@@ -186,7 +186,8 @@ Covers: (Champions, All, a tab per jelly type, the Season chip, Submit score)
 the Worker's `board` table and `api/scores` in `worker/index.js`;
 the season and the worlds in `src/score.js` (`SEASON`, `WORLD_NAMES`)
 
-Rows are kept per season, player and jelly type, and the Worker checks each posted score against the run's logged acts.
+Rows are kept per season, player and jelly type, and the Worker checks each posted score against the run's logged acts (`checkRun`).
+A new jelly type goes in the Worker's `JELLIES` too (`tests/achievement-board.test.mjs` fails until it does).
 Both worlds share the board: the better run takes the row, and the row says which world it was made in (`world`, read from the run log's `details.world`;
 none is the apartment).
 Past seasons (a button on the board, `Run.showPast`) shows each finished season's Champions and top 3 of All, read-only.

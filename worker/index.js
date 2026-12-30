@@ -259,6 +259,11 @@ export const jellyOf = (v) => String(v ?? '').replace(/[^a-z]/g, '').slice(0, 16
 const MIN_ACT_TIME = 250;                // seconds: acts 1-3 hold the boss back for 260 s
 const MIN_NIGHT_4 = 170;                 // seconds: act 4's stage door opens after its 180 s night, so its arena is reached no sooner
 const MAX_COPIES = 5;                    // no treasure stacks past 5 (content/treasures.kdl)
+// content/jellies.kdl's jelly types (tests check these match)
+export const JELLIES = ['normal', 'fire', 'lightning', 'ice', 'poison', 'wind', 'glitter', 'summoner', 'prism', 'plunder', 'tentacle'];
+// A run can't have been played for longer than the server saw it last, from its first act's first row (`at`) to its last act's
+// newest (`updated_at`). The slack is for that first row, which the game holds back up to 30 s (src/run-log.js START_HOLD).
+const CLOCK_SLACK = 40;                  // seconds: the real runs of Nov 19 to Dec 30 2026 were at most 25 s over
 const MAX_UPGRADES = 4;                  // a jelly type's Attack upgrades: one at the start of a run (#360), then one after each of acts 1-3's bosses
 const MIN_BOSS_SECONDS = 10;             // no boss falls faster than this (generous: the quickest real fights take a minute)
 // content/waves.kdl `spawning rate … grow=…`: bugs a second from the waves (tests check these match). Bugs out in an
@@ -316,11 +321,14 @@ export function checkRun(acts, score, jelly = 'normal', season = SEASON, depth =
   if (!Number.isInteger(depth) || depth < 0 || !(depth ? paysAt(depth).some((k) => Math.round(last.score * k) === score) : last.score === score)) return 'unverified';
   // this season's run, logged from act 1, each act's facts believable, and its score is what they add up to
   if (season !== SEASON || acts[0].act !== 1 || acts.some((a) => !actFacts(a)) || runFacts(acts).score !== last.score) return 'unverified';
+  if (!((last.updated_at - acts[0].at) / 1000 + CLOCK_SLACK >= acts.reduce((n, a) => n + a.time, 0))) return 'unverified';
+  if (!JELLIES.includes(jellyOf(jelly))) return 'unverified';
   const { pressures: set, world } = detailsOf(acts[0]);
   if (!worldOf(world)) return 'unverified';
   for (const a of acts) {
     const d = detailsOf(a);
     if (d.world !== world) return 'unverified';   // one world the whole run
+    if (d.easy) return 'unverified';   // an Easy run's score is never posted (src/easy.js)
     if (jellyOf(d.jelly) !== jellyOf(jelly)) return 'unverified';   // one jelly type the whole run
     // the Deep End: the same Pressures every act, adding up to the Depth posted (a Depth 0 run logs none)
     if ((d.depth ?? 0) !== depth || !sameSet(d.pressures, set) || depthOfSet(d.pressures) !== depth) return 'unverified';
@@ -374,11 +382,11 @@ async function post(request, env) {
     if (r.key.startsWith('ip:') && now - r.at < PER_IP_MS) return json({ posted: false, why: 'slow' }, 429);
   }
   // the score must be the end of a run this player logged act by act, and that run must look playable
-  const acts = (await db.prepare('SELECT act, outcome, finalized, score, time, level, treasures, details, boss_left FROM run_summaries WHERE player_id = ? AND run_id = ? ORDER BY act')
+  const acts = (await db.prepare('SELECT act, at, updated_at, outcome, finalized, score, time, level, kills, body, treasures, details, boss_left FROM run_summaries WHERE player_id = ? AND run_id = ? ORDER BY act')
     .bind(b.id, b.run).all()).results;
   const check = checkRun(acts, score, b.jelly, b.season ?? null, depth);
   if (check) return json({ posted: false, why: check }, check === 'pending' ? 409 : 422);
-  const jelly = jellyOf(b.jelly), run = runFacts(acts);
+  const jelly = jellyOf(b.jelly), run = runFacts(acts), last = acts.at(-1);   // what the row says of the run comes from its log, not the post
   const was = await db.prepare(`SELECT score FROM world_board WHERE season = ? AND id = ? AND jelly = ?`).bind(SEASON, b.id, jelly).first();
   const stamp = db.prepare('INSERT INTO posts (key, at) VALUES (?, ?), (?, ?) ON CONFLICT(key) DO UPDATE SET at = excluded.at')
     .bind('id:' + b.id, now, 'ip:' + ip, now);
@@ -392,8 +400,8 @@ async function post(request, env) {
                   level = excluded.level, kills = excluded.kills, time = excluded.time, won = excluded.won, acts = excluded.acts, clean = excluded.clean,
                   build = excluded.build, at = excluded.at, ip = excluded.ip, world = excluded.world${depth ? ', depth = excluded.depth, pressures = excluded.pressures' : ''}
                 WHERE excluded.score > ${table}.score`)
-      .bind(SEASON, b.id, jelly, name, String(b.body || 'nettle').slice(0, 16), cleanLook(b.look), score, int(b.level, 1, 999),
-        int(b.kills, 0, 100000), int(b.time, 0, 100000), acts.at(-1).outcome === 'won' ? 1 : 0, run.acts, run.clean, String(b.build || '').slice(0, 12), now, ip, run.world,
+      .bind(SEASON, b.id, jelly, name, last.body || 'nettle', cleanLook(b.look), score, last.level,
+        last.kills, last.time, last.outcome === 'won' ? 1 : 0, run.acts, run.clean, String(b.build || '').slice(0, 12), now, ip, run.world,
         ...(depth ? [depth, JSON.stringify(detailsOf(acts[0]).pressures)] : [])),
     ...syncName(db, b.id, name),
     stamp,
@@ -710,6 +718,7 @@ const details = (d, outcome) => !d || typeof d !== 'object' || Array.isArray(d) 
   ...omitNull({ from: word(d.from) || null, thumbs: thumbsOf(d.thumbs) }),   // the link tag the player arrived by (src/source.js)
   ...omitNull({ season: d.season == null ? null : int(d.season, 0, 1e6) }),   // src/score.js SEASON; an older client sends none
   ...omitNull({ world: d.world == null ? null : word(d.world) }),   // src/score.js WORLD_NAMES; an apartment run sends none, so its row is as before (checkRun refuses one we don't know)
+  ...omitNull({ easy: d.easy === true || null }),   // an Easy run (checkRun refuses its score); any other run's row is as before
   ...omitNull(deepOf(d)),   // a Deep End run's Depth and Pressures; a Depth 0 run sends none, so its row is as before
   jelly: jellyOf(d.jelly), upgrades: wordList(d.upgrades), elitesBeaten: int(d.elitesBeaten, 0, 1000), elites: events(d.elites, 32),
   treasuresObtained: int(d.treasuresObtained, 0, 10000), pickups: events(d.pickups, 128, true),
@@ -731,7 +740,8 @@ async function postRun(request, env) {
 }
 
 // A bounded batch amortizes the existing two rate-limit writes over up to eight pending acts.
-// Checkpoints update one row; an acknowledged final result is never replaced by an unfinished one.
+// Checkpoints update one row; an acknowledged final result is never replaced by an unfinished one, and a run
+// that ended stays ended the way it did (a cleared act's row may still change: the run goes on from it).
 async function postSummaries(b, request, env) {
   if (!ID.test(b.id || '') || !Array.isArray(b.rows) || !b.rows.length || b.rows.length > 8 || b.rows.some(r =>
     !r || !ID.test(r.run || '') || !Number.isInteger(r.act) || r.act < 1 || r.act > 4
@@ -752,7 +762,8 @@ async function postSummaries(b, request, env) {
         body = excluded.body, treasures = excluded.treasures, evolutions = excluded.evolutions, health_lost = excluded.health_lost,
         boss_left = excluded.boss_left, device = excluded.device, details = COALESCE(excluded.details, run_summaries.details)
       WHERE excluded.finalized > run_summaries.finalized
-         OR (excluded.finalized = run_summaries.finalized AND excluded.revision > run_summaries.revision)`)
+         OR (excluded.finalized = run_summaries.finalized AND excluded.revision > run_summaries.revision
+           AND (run_summaries.finalized = 0 OR run_summaries.outcome IN (excluded.outcome, 'next-act')))`)
       .bind(b.id, r.run, r.act, now, now, r.revision, OUTCOMES.includes(r.outcome) ? 1 : 0, String(r.build || '').slice(0, 12),
         r.outcome, int(r.score, 0, MAX_SCORE), int(r.time, 0, 100000), int(r.level, 1, 999), int(r.kills, 0, 100000),
         word(r.body).slice(0, 16), pairs(r.treasures), words(r.evolutions), amounts(r.lost), r.bossLeft == null ? null : int(r.bossLeft, 0, 100),

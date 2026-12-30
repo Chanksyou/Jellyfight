@@ -11,7 +11,7 @@ Dev modes and story URLs do not collect new reports.
 - Hiding or leaving the page records `in-progress`, or the final outcome if already completed. Identical snapshots are skipped.
 - There are no recurring gameplay uploads and no movement or per-hit logs.
 - One row in `run_summaries` represents `(player_id, run_id, act)`. The same run ID follows the campaign across page reloads.
-- Revisions reject older snapshots; final outcomes cannot be replaced with unfinished checkpoints. `at` is the first receipt and `updated_at` the latest accepted receipt, both server timestamps.
+- Revisions reject older snapshots; final outcomes cannot be replaced with unfinished checkpoints, and a run that `died`, `won` or `ended` keeps that outcome. `at` is the first receipt and `updated_at` the latest accepted receipt, both server timestamps.
 - Failed requests retry with exponential backoff and jitter (up to about five minutes), including after reload. Up to eight reports share a request and one pair of existing rate-limit records. Reports use `fetch` with `keepalive`, below 48 KB per request.
 - The local queue retains up to 32 pending acts for seven days. When browser storage is blocked it works in memory only. Abrupt phone/browser termination can still lose progress since the last checkpoint. The game does not wait for uploads.
 - Historical `runs` rows are preserved; nothing writes that table any more (the Worker refuses the old one-act format). Do not combine those rows with new summaries without accounting for their different coverage and potential historical duplicates.
@@ -149,8 +149,10 @@ Read it in the D1 console: `SELECT at, build, device, json_extract(json, '$.mome
 
 Each act's `details` gains `score`: `bugsOut` (bugs that came out during the night, counted at spawn), `bugsCleared`, `damageTaken` (Health the act's hits would have taken before a Shield, until the Boss falls), `bossSeconds` (null without a boss fight), and the shares `nightShare` and `bossShare` (0 to 1).
 `details.season` is the season the act was played in.
+`details.easy` is true for a run played in Easy mode, whose score is refused (`details.settings.easy` is only the Settings pick).
 `details.world` is the world it was played in when that isn't the apartment (`light`: Again, Little Light; `src/score.js` `WORLD_NAMES`). Its acts are numbered 1 to 4 too, so split by it before comparing acts: `COALESCE(json_extract(details, '$.world'), 'apartment')`.
 The Elites and the outcome come from `elitesBeaten` and the row's outcome, so these fields and `src/score.js` are all a score needs; the Worker refuses a posted score that doesn't rebuild to the same number (`unverified`).
+It also refuses a run whose acts add up to more play time than passed between its first `at` and its last `updated_at` (`CLOCK_SLACK` in `worker/index.js`), so a run played offline and sent all at once can't be posted.
 Changing what a field means needs a new name, since older rows keep their old meaning.
 
 The `board` table in D1 holds one row per season, player and jelly type: the player's best run of that type, with `name`, `body` (the player's description), `look`, `score`, `level`, `kills`, `time`, `won`, `acts` (the act reached), `clean` (acts cleared without damage), `world` (null is the apartment), `build`, `at` (time received) and `ip` (the salted hash).
