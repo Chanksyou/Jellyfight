@@ -2,12 +2,13 @@
 //
 // Each shape is made once from code, in two poses (at rest, and open), as sheets bent through space (`sheet`).
 // `open` says what opens it (jungle-shader.js): [at rest, by a pulse's glow, by nectar, shut by fear].
-// Drawing: one draw per kind. Plants are sorted into patches of land, and only the patches in view are copied into
-// the kind's buffer (Meadow.update), so what a phone draws follows the view, not the size of the jungle.
+// Drawing: one draw per kind. Plants are sorted into patches of land, and only the plants in view, of the patches in view, are copied into
+// the kind's buffer (Meadow.update), so what a phone draws follows the view, not the size of the jungle. A way off they are flat pictures (jungle-pictures.js).
 import * as THREE from 'three';
 import { HALF, PLAY, rng, smooth } from './jungle-land.js';
 import { livingMaterial } from './jungle-shader.js';
 import { upload } from './batch.js';
+import { BAND, Pictures } from './jungle-pictures.js';
 
 const TAU = Math.PI * 2;
 
@@ -109,6 +110,7 @@ export const ring = (S, n, random, f, wobble = 0.5) => { for (let i = 0; i < n; 
 // many: how many grow · size: [least, most] · where: how much it likes a spot, 0..1 (S: thick, wet, slope, `edge` 1 where a tall plant hides nothing, thread, `trail` 1 on the open ways along the main threads, the distance to the nearest Heartroot and pool)
 // ripe(x, z, r): how big it is there, 0..1 of its size (r: by chance alone) · shuns(x, z): true where it may not stand ·
 // wades: grows at the water's edge, and in it (S.bar: 1 on the river's gravel, by the water) ·
+// whole: never a flat picture, however far off: what stands out, so its leaves would be seen to change places (jungle-pictures.js; nor is what hangs, for it is seen from below) ·
 // hang: grows on the lip of a drop, this far back from its face (m), facing out · middles: those of its clumps, if they are known already ([x, z] each)
 // tall: its height (m), over which it bows out of the jelly's way · far: how far off they begin to thin out, and how far off the last is gone (m; each shrinks away at a distance of its own) ·
 // cut: how its leaves are cut out of their sheets (jungle-shader.js CUTS; a fern's `pairs` of leaflets) · sway: how it answers the jelly beside it: [how far it bows, how much leaf by leaf (the near ones first), how far its leaves swing aside, how far it is pressed down] · ring: how it settles again [how fast it swings, how far] · petals: 1 where a leaf's petals stand in a star round its stalk: the shader deals each leaf two to four · shape(S, random)
@@ -130,21 +132,21 @@ export const PLANTS = {
   },
   // and their giants, in the thickets
   skyfrond: {
-    many: 220, size: [0.6, 1.05], tall: 0.26, far: [3.6, 4.4], shade: 0.13, gap: 0.14, solid: true, sway: [0.28, 0.8, 0.15, 0], ring: [2.2, 0.22],
+    whole: true, many: 220, size: [0.6, 1.05], tall: 0.26, far: [3.6, 4.4], shade: 0.13, gap: 0.14, solid: true, sway: [0.28, 0.8, 0.15, 0], ring: [2.2, 0.22],
     cut: 'fern', pairs: 17, tint: ['#3f6a68', '#4d7f74'], glow: '#68c9bd', open: [0, 0.8, 0, 0.5], veins: [0.9, 0.2], bend: 1.6,
     where: (S) => (1 - S.trail) * S.edge * (S.slope < 1.2 ? 1 : 0),
     shape: (S, r) => ring(S, 6, r, (yaw) => frond(S, { yaw, len: 0.29 + r() * 0.03, rise: [1.0, 1.25], droop: [0.66, 0.55], nu: 8, nv: 4 }), 0.4),
   },
   // Broad plum leaves held folded like hands; a pulse spreads them, and shows the light inside
   umbraleaf: {
-    many: 560, size: [0.35, 0.75], tall: 0.1, far: [3.0, 4.2], shade: 0.07, gap: 0.07, sway: [0.25, 0.6, 0.9, 0], ring: [3.4, 0.2],
+    whole: true, many: 560, size: [0.35, 0.75], tall: 0.1, far: [3.0, 4.2], shade: 0.07, gap: 0.07, sway: [0.25, 0.6, 0.9, 0], ring: [3.4, 0.2],
     cut: 'leaf', spots: 0.75, tint: ['#6d5670', '#58506b'], glow: '#c59ad0', open: [0.3, 1, 0.3, 0.8], veins: [1, 0.7], sheen: 0.9,
     where: (S) => (1 - S.trail) * (smooth(0.5, 0.75, S.thick) * smooth(1.6, 0.4, S.heart) + 0.7 * S.edge + 0.05) * (S.slope < 0.9 ? 1 : 0),
     shape: (S, r) => ring(S, 7, r, (yaw) => leaf(S, { yaw, len: 0.115 + r() * 0.035, wid: 0.027, rise: [1.15 + r() * 0.2, 0.7 + r() * 0.2], droop: [0.5, 0.45], fold: [1.5, 0.12], nu: 7, nv: 2, stem: 0.26, wave: 0.22 })),
   },
   // Great teal leaves that tip toward the light
   sailleaf: {
-    many: 130, size: [0.6, 1], tall: 0.19, far: [3.2, 4.4], shade: 0.11, gap: 0.15, solid: true, sway: [0.14, 0.7, 0.5, 0], ring: [1.8, 0.14],
+    whole: true, many: 130, size: [0.6, 1], tall: 0.19, far: [3.2, 4.4], shade: 0.11, gap: 0.15, solid: true, sway: [0.14, 0.7, 0.5, 0], ring: [1.8, 0.14],
     cut: 'leaf', dew: 0.35, tint: ['#2f5552', '#54705a'], glow: '#72cabd', open: [0.35, 0.8, 0, 0.7], veins: [0.9, 0.9], sheen: 1,
     where: (S) => (1 - S.trail) * S.edge * (S.slope < 1 ? 1 : 0),
     shape: (S, r) => ring(S, 6, r, (yaw) => leaf(S, { yaw, len: 0.22 + r() * 0.05, wid: 0.052, rise: [1.2, 0.85], droop: [0.6, 0.62], fold: [0.8, 0.15], nu: 12, nv: 4, stem: 0.3, wave: 0.2, teeth: 0.035 }), 0.4),
@@ -157,7 +159,7 @@ export const PLANTS = {
     shape: (S, r) => ring(S, 9, r, (yaw, i) => leaf(S, { yaw, len: 0.085 + 0.022 * (i % 3), wid: 0.01, rise: [1.1 + (i % 3) * 0.3, 0.65 + (i % 3) * 0.3], droop: [0.4, 0.5], fold: [1, 0.35], nu: 6, nv: 2, aside: 0.14, outline: (u) => (0.72 + 0.8 * u) * (1 - u ** 1.7) }), 0.2),
   },
   moongrass: {
-    many: 6400, size: [0.4, 1], tall: 0.045, far: [2.6, 3.6], shade: 0, tilt: 0.4, sway: [1.15, 0.35, 0, 0.05], ring: [10, 0.5],
+    whole: true, many: 6400, size: [0.4, 1], tall: 0.045, far: [2.6, 3.6], shade: 0, tilt: 0.4, sway: [1.15, 0.35, 0, 0.05], ring: [10, 0.5],
     tint: ['#5a6b45', '#7c8a5a'], glow: '#a4d68f', skin: ['blade', 'blade'], open: [0, 0.6, 0, 0.8], veins: [0.25, 0], sheen: 0.2,
     where: (S) => (0.35 + 0.65 * smooth(0.4, 0.65, S.thick)) * (1 - 0.6 * S.trail),
     shape: (S, r) => ring(S, 3, r, (yaw) => { const l = r(); leaf(S, { yaw, len: 0.028 + l * 0.036, wid: 0.0022, rise: [1.3 + r() * 1.1, 1.8 + r()], droop: [0.65 + 0.3 * l, 0.4 + 0.3 * l], fold: [0, 0], nu: 3, nv: 1, base: 0.0025, twist: 0.9, aside: 0.3, outline: (u) => (0.6 + 1.1 * u) * (1 - u ** 1.6) }); }, 0.9),
@@ -226,7 +228,7 @@ export const PLANTS = {
   },
   // Bandsedge: broad blades with a pale band, that hold the edges of the trails together
   bandsedge: {
-    many: 900, size: [0.45, 1.1], tall: 0.06, far: [2.7, 3.8], shade: 0.03, gap: 0.03, clump: 0.16, tilt: 0.3, sway: [0.8, 0.7, 0.15, 0], ring: [7.5, 0.4],
+    whole: true, many: 900, size: [0.45, 1.1], tall: 0.06, far: [2.7, 3.8], shade: 0.03, gap: 0.03, clump: 0.16, tilt: 0.3, sway: [0.8, 0.7, 0.15, 0], ring: [7.5, 0.4],
     stripe: 0.85, tint: ['#4d6f4e', '#6a7a44'], glow: '#c9e29a', open: [0.15, 0.7, 0, 0.5], veins: [0.45, 0.25], sheen: 0.7,
     where: (S) => (1 - 0.9 * S.worn) * (0.25 + 0.9 * smooth(0.05, 0.3, S.trail) * smooth(0.95, 0.5, S.trail)) * (S.slope < 1.1 ? 1 : 0.3),
     shape: (S, r) => ring(S, 4, r, (yaw, i) => leaf(S, { yaw, len: 0.06 + 0.012 * (i % 3) + r() * 0.014, wid: 0.0042, rise: [1.0 + (i % 3) * 0.35, 1.3 + (i % 3) * 0.3], droop: [0.7, 0.55], fold: [0.5, 0.3], nu: 5, nv: 2, twist: 0.35, aside: 0.22, base: 0.002, outline: (u) => (0.75 + 0.6 * u) * (1 - u ** 2.4) }), 0.5),
@@ -306,7 +308,7 @@ export const PLANTS = {
   // Rillrush, on the gravel the river laid down: thin stems with their feet in the water. They hold the bar together, and the
   // Siltlings live behind them (jungle-animals.js)
   rillrush: {
-    many: 560, size: [0.45, 1.05], tall: 0.08, far: [2.3, 3.4], shade: 0.015, wades: true, clump: 0.11, tilt: 0.12, sway: [0.6, 0.9, 0, 0], ring: [12, 0.3],
+    whole: true, many: 560, size: [0.45, 1.05], tall: 0.08, far: [2.3, 3.4], shade: 0.015, wades: true, clump: 0.11, tilt: 0.12, sway: [0.6, 0.9, 0, 0], ring: [12, 0.3],
     tint: ['#6f8a4c', '#4f7f6a'], pale: '#b98a55', glow: '#9fe8c0', skin: ['blade', 'blade'], open: [0, 0.8, 0, 0.6], veins: [0.35, 0.2], sheen: 0.7,
     where: (S) => 2.4 * S.bar,
     shape: (S, r) => ring(S, 5, r, (yaw, i) => {
@@ -317,7 +319,7 @@ export const PLANTS = {
   },
   // Puffcaps swell as a pulse arrives, then let go their nectar (jungle.js: each clump listens to the Weave)
   puffcap: {
-    many: 320, size: [0.45, 1.15], tall: 0.07, far: [3.0, 4.2], shade: 0.05, gap: 0.09, listens: true, light: ['#b46fa4', 0.2], sway: [0.16, 0.3, 0, 0.32], ring: [11, 0.22],
+    whole: true, many: 320, size: [0.45, 1.15], tall: 0.07, far: [3.0, 4.2], shade: 0.05, gap: 0.09, listens: true, light: ['#b46fa4', 0.2], sway: [0.16, 0.3, 0, 0.32], ring: [11, 0.22],
     tint: ['#6d5273', '#7d5a68'], pale: '#a8988f', glow: '#d79fce', skin: ['cap', 'blade'], scan: ['puff', 'stipe'], open: [0, 1.3, 0, 0.5], veins: [0.25, 1], bend: 0.2, sheen: 0.6,
     where: (S) => (0.08 + 0.92 * S.thread) * (1 - 0.93 * S.trail) * (S.slope < 1 ? 1 : 0.2),
     shape: (S, r) => {
@@ -339,7 +341,7 @@ export const PLANTS = {
   },
   // Lantern boughs: pods that brighten as they drink nectar, and open to let the Glimmers out (jungle.js)
   lantern: {
-    many: 120, size: [0.7, 1.1], tall: 0.2, far: [3.4, 4.4], shade: 0.04, gap: 0.2, listens: true, light: ['#c98a4e', 0.36], solid: true, sway: [0.15, 0.7, 0.2, 0], ring: [2.6, 0.25],
+    whole: true, many: 120, size: [0.7, 1.1], tall: 0.2, far: [3.4, 4.4], shade: 0.04, gap: 0.2, listens: true, light: ['#c98a4e', 0.36], solid: true, sway: [0.15, 0.7, 0.2, 0], ring: [2.6, 0.25],
     tint: ['#5c5f42', '#4c5a48'], pale: '#7d5b44', glow: '#e8a566', skin: ['blade', 'leaf'], open: [0, 0, 1.5, 0], veins: [0.1, -0.85], bend: 0.35,
     where: (S) => (1 - S.trail) * (0.12 * smooth(0.45, 0.6, S.thick) + S.edge) * (S.slope < 1 ? 1 : 0),
     shape: (S, r) => ring(S, 3, r, (yaw, i) => {
@@ -353,7 +355,7 @@ export const PLANTS = {
   },
   // Sipwells: throats that open where nectar lies thick, and shut on the dark
   sipwell: {
-    many: 260, size: [0.45, 0.85], tall: 0.11, far: [2.9, 4.1], shade: 0.04, gap: 0.09, clump: 0.25, sway: [0.38, 0.1, 0, 0], ring: [6.5, 0.2],
+    whole: true, many: 260, size: [0.45, 0.85], tall: 0.11, far: [2.9, 4.1], shade: 0.04, gap: 0.09, clump: 0.25, sway: [0.38, 0.1, 0, 0], ring: [6.5, 0.2],
     tint: ['#7b8a5c', '#9a6f62'], pale: '#c9917c', glow: '#f0a688', open: [0.15, 0.3, 1.4, 0.8], veins: [0.9, 0.6], bend: 0.4, sheen: 0.9,
     where: (S) => (1 - 0.9 * S.trail) * (0.2 + S.wet) * (S.slope < 0.8 ? 1 : 0),
     shape: (S, r) => ring(S, 3, r, (yaw, i) => {
@@ -425,7 +427,14 @@ export const RICH_PLANTS = {
 
 // --- drawing them --------------------------------------------------------------------
 const PATCH = 0.55, PATCHES = Math.ceil(2 * HALF / PATCH);
+const MOVED = 0.03;   // how far the camera may go (m), and turn (radians), before what it sees is looked over again
 const _ball = new THREE.Sphere(), _view = new THREE.Frustum(), _vp = new THREE.Matrix4();
+// whether a ball is in between the view's four sides: 0 not at all, 1 in part, 2 all of it
+function sides(x, y, z, r) {
+  let all = 2;
+  for (let i = 0; i < 4; i++) { const { normal: n, constant } = _view.planes[i], d = n.x * x + n.y * y + n.z * z + constant; if (d < -r) return 0; if (d < r) all = 1; }
+  return all;
+}
 
 // a kind's mesh: its shape, and room for `most` of it. Each is 8 numbers: where, how big, turned, leaning, its own
 export function livingMesh(kind, shared, most, random) {
@@ -448,11 +457,24 @@ function livingShape(kind, data, random, fine = false) {
 
 export class Meadow {
   // spots: per kind, the 8 numbers of each plant · more(): what a computer on High grows on top of them, { kinds, spots }
-  constructor(root, shared, spots, random, kinds = PLANTS, more = null) {
+  // flat: names of the kinds that are pictures a way off (jungle-pictures.js), once `pictured` is asked for them
+  constructor(root, shared, spots, random, kinds = PLANTS, more = null, flat = null) {
     Object.assign(this, { root, shared, more, kinds: [], key: '', reach: 1, rich: false });
     this.low = new Float32Array(PATCHES * PATCHES).fill(Infinity); this.high = new Float32Array(PATCHES * PATCHES).fill(-Infinity);
     for (const [name, kind] of Object.entries(kinds)) this.add(name, kind, spots[name], Math.floor(random() * 1e9));
     this.reckon();
+    const far = this.kinds.filter((K) => flat?.includes(K.name));
+    this.pictures = far.length ? new Pictures(root, shared, far, far.reduce((n, K) => n + K.sorted.length / 8, 0)) : null;
+  }
+
+  // Before each update, where kinds are pictures a way off: whether they are now (High on a computer keeps every plant's shape, and Low has no pictures of its own drawn),
+  // and how tall the screen is (pixels)
+  pictured(on, renderer, camera, tall) {
+    on &&= !this.rich;
+    if (on && !this.pictures.ready) { this.pictures.draw(renderer); this.key = ''; }
+    const sharp = Math.round(tall * camera.projectionMatrix.elements[5] / 40) * 40;
+    if (on === this.flat && sharp === this.sharp) return;
+    this.flat = on; this.sharp = sharp; this.key = ''; this.pictures.reckon(sharp);
   }
 
   add(name, kind, all, seed, extra = false) {
@@ -466,7 +488,9 @@ export class Meadow {
     const M = livingMesh(kind, this.shared, n, rng(seed));
     M.mesh.name = name;
     this.root.add(M.mesh);
-    this.kinds.push({ ...M, name, kind, sorted, seed, extra, from: count, far: M.mesh.material.uniforms.uFar.value, shapes: [M.mesh.geometry] });
+    // how far from its root any of it can be, for its size (what floats stands as tall as the water is deep: Infinity)
+    let wide = 0; for (const { array: a } of [M.mesh.geometry.attributes.position, M.mesh.geometry.attributes.aOpen]) for (let i = 0; i < a.length; i += 3) wide = Math.max(wide, Math.hypot(a[i], a[i + 1], a[i + 2]));
+    this.kinds.push({ ...M, name, kind, wide: kind.floats ? Infinity : wide * 1.5, sorted, seed, extra, from: count, far: M.mesh.material.uniforms.uFar.value, shapes: [M.mesh.geometry] });
   }
   // a ball round each patch's roots
   reckon() { this.middle = this.low.map((l, p) => (l + this.high[p]) / 2); this.round = this.low.map((l, p) => Math.hypot(PATCH * 0.71, (this.high[p] - l) / 2)); }
@@ -512,35 +536,47 @@ export class Meadow {
       _ball.radius = this.round[p] + 0.3;
       if (d > 4.4 * (this.rich ? RICH.far : 1) || !_view.intersectsSphere(_ball)) continue;
       _ball.radius = this.round[p] + 0.1;
-      seen.push(p, d, _view.intersectsSphere(_ball) ? 0 : 0.1);   // the last: only what stands taller than this could lean into view
-      key = (key * 31 + p * 7 + Math.floor(d * (d < 1.2 ? 25 : 10)) + seen[seen.length - 1] * 10) % 2147483647;
+      const lean = _view.intersectsSphere(_ball) ? 0 : 0.1;
+      seen.push(p, d, lean, sides(_ball.center.x, _ball.center.y, _ball.center.z, this.round[p] + 0.3) === 2);   // lean: only what stands taller than this could lean into view · the last: all of it is in view
+      key = (key * 31 + p * 7 + Math.floor(d * (d < 1.2 ? 25 : 10)) + lean * 10) % 2147483647;
     }
-    if (key === this.key) return;
-    this.key = key;
+    const from = this.eye ||= { at: new THREE.Vector3(1e9), way: new THREE.Quaternion() };
+    if (key === this.key && from.at.distanceTo(C) < MOVED && from.way.angleTo(camera.quaternion) < MOVED) return;
+    this.key = key; from.at.copy(C); from.way.copy(camera.quaternion);
+    const pics = this.flat ? this.pictures : null, flat = pics?.data.array;
+    let m = 0;
     this.drawn = 0; this.triangles = 0;
     for (const K of this.kinds) {
       if (K.extra && !this.rich) continue;
       const s = K.sorted, low = K.kind.tall < 0.06, cover = low ? share : 1, less = low ? Math.max(0.66, reach) : reach, start = K.kind.far[0] * less, end = K.kind.far[1] * less;   // (the lowest begin nearest as it is: they stand full grown a metre round the jelly)
       K.far.set(start, end);
       let n = 0;
-      for (let i = 0; i < seen.length; i += 3) {
+      const own = pics && K.picture;
+      for (let i = 0; i < seen.length; i += 4) {
         const last = Math.min(cover, (end - seen[i + 1] + 0.1) / (end - start));   // (0.1: until this is worked out again)
         if (last <= 0 || K.kind.tall < seen[i + 2]) continue;
         const a = K.from[seen[i]]; let b = K.from[seen[i] + 1];
         if (last < 1) { let to = b; b = a; while (b < to) { const mid = (b + to) >> 1; if (s[mid * 8 + 7] < last) b = mid + 1; else to = mid; } }
         if (b <= a) continue;
-        if (last >= 1) { K.data.array.set(s.subarray(a * 8, b * 8), n * 8); n += b - a; continue; }
-        // (where they thin out, one by one: those that are gone cost nothing)
+        const whole = seen[i + 3] || K.wide === Infinity;
+        if (last >= 1 && whole && !own) { K.data.array.set(s.subarray(a * 8, b * 8), n * 8); n += b - a; continue; }
+        // (one by one: those beside the view, and where they thin out those that are gone, cost nothing)
         const to = K.data.array;
         for (let q = a * 8; q < b * 8; q += 8) {
-          const x = s[q] - C.x, y = s[q + 1] - C.y, z = s[q + 2] - C.z, gone = end + (start - end) * s[q + 7] + 0.12;
-          if (x * x + y * y + z * z < gone * gone) { for (let m = 0; m < 8; m++) to[n * 8 + m] = s[q + m]; n++; }
+          const x = s[q] - C.x, y = s[q + 1] - C.y, z = s[q + 2] - C.z, d = Math.sqrt(x * x + y * y + z * z);
+          if (last < 1 && d >= end + (start - end) * s[q + 7] + 0.12) continue;
+          if (!whole && !sides(s[q], s[q + 1], s[q + 2], K.wide * s[q + 3] + 0.05 + MOVED * (1 + d))) continue;
+          const line = own ? pics.from(K, s[q + 7]) : Infinity;
+          if (d > line - 2 * MOVED) { for (let j = 0; j < 8; j++) flat[m * 8 + j] = s[q + j]; flat[m * 8 + 4] = K.picture.i; m++; if (d > line + BAND) continue; }
+          for (let j = 0; j < 8; j++) to[n * 8 + j] = s[q + j]; n++;
         }
       }
+      if (own) pics.table[K.picture.i * 3 + 1].setY(start).setZ(end);
       K.mesh.geometry.instanceCount = n; K.mesh.visible = n > 0;
       if (n) upload(K.data, n * 8);
       this.drawn += n; this.triangles += n * K.triangles;
     }
+    if (this.pictures) { const { mesh, data } = this.pictures; mesh.geometry.instanceCount = this.pictures.n = m; mesh.visible = m > 0; if (m) upload(data, m * 8); this.drawn += m; this.triangles += 2 * m; }
   }
 }
 

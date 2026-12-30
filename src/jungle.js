@@ -11,6 +11,7 @@
 // Bugs break the ring wherever they walk, and an Elite holds a whole high ground sick. Take them away and it mends itself.
 //
 //   ?jungle=1   a new jungle each load      ?jungle=7   always jungle number 7 (stories use this)
+import { weatherGround } from './ground-drift.js';
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LOOK } from './look.js';
@@ -297,6 +298,7 @@ export function buildJungle(scene, seed) {
     q.globalCompositeOperation = 'lighter';
     q.lineCap = q.lineJoin = 'round';
     for (const { line, wide, root } of threads) if (!root) for (const [w, color] of [[7, '#300000'], [3.4, '#500000'], [1.5, '#900000']]) { q.strokeStyle = color; q.lineWidth = w * wide; q.beginPath(); line.forEach(([x, z], i) => q[i ? 'lineTo' : 'moveTo'](px(x), px(z))); q.stroke(); }
+    weatherGround('jungle', land, seed, root, uniforms, q);
     const t = new THREE.CanvasTexture(c); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
     return t;
   }
@@ -374,7 +376,7 @@ class Jungle {
   constructor(parts) {
     Object.assign(this, parts);
     const { root, uniforms, spots, random, land, weave } = this, { at } = land;
-    this.meadow = new Meadow(root, uniforms, spots, rng(this.seed + 3), PLANTS, () => ({ kinds: RICH_PLANTS, spots: this.wild(RICH_PLANTS) }));
+    this.meadow = new Meadow(root, uniforms, spots, rng(this.seed + 3), PLANTS, () => ({ kinds: RICH_PLANTS, spots: this.wild(RICH_PLANTS) }), Object.keys(PLANTS).filter((name) => !PLANTS[name].hang && !PLANTS[name].whole));
     const each = (name, f) => { const s = spots[name]; for (let i = 0; i < s.length; i += 8) f({ x: s[i], y: s[i + 1], z: s[i + 2], size: s[i + 3], ready: 0, full: 0 }); };
 
     // Puffcaps answer a pulse with a breath of nectar
@@ -566,7 +568,7 @@ class Jungle {
     }
     renderer.getDrawingBufferSize(this.size); this.scale.value = this.animals.scale.value = this.size.y;
     this.rain.update(dt, P, low, this);
-    this.rim.near(P, high ? 1.8 : 0.8); this.afar.update(camera.position);
+    this.rim.near(P, high ? 1.8 : 0.8, camera); this.afar.update(camera.position);
     if (dt > 0) {
       // the jelly presses down what it swims over, and every few steps sets off a pulse
       const step = Math.hypot(P.x - this.last.x, P.z - this.last.z);
@@ -611,6 +613,7 @@ class Jungle {
     this.meadow.enrich(high && !this.spare);
     if (drawn !== this.drawn) { this.drawn = drawn; this.rest = Math.max(0, drawn - (this.meadow.triangles || 0) - this.floor.triangles); }   // (all but the plants, as the last frame was drawn)
     const room = this.meadow.rich ? RICH.room : Math.min(ROOM, PICTURE - this.rest);
+    this.meadow.pictured(!low, renderer, camera, this.size.y);
     this.meadow.update(camera, dt, low ? 0.45 : 1, room);
     this.floor.update(this.meadow.jumped ? 9 : dt, P, camera, room - this.meadow.triangles);
     this.beams.update(dt, P, camera, low);

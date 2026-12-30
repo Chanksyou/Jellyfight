@@ -99,6 +99,20 @@ story('shore/under-nothing-pops', {
   },
 });
 
+story('shore/under-lights-never-leap-while-you-hop', {
+  about: 'The jelly hopping on the spot drives the string of lights on with each landing. A light left behind goes out where it is and shows again once it has caught up: none moves more than 4 cm in a frame.',
+  shore: true,
+  setup,
+  play() {
+    const { motes: M } = part(), { input } = G(), view = shore().view, go = walker(), was = new Map(); let leaps = 0, worst = 0, shown = 0; step(60);
+    for (let i = 0; i < 3600; i++) {
+      if (i % 1200 < 400) go(); else { input.keys = new Set(); if (i % 30 === 0) input.jumpQueued = true; step(1); }
+      for (const f of M.all.slice(0, M.many)) { const o = was.get(f), sees = view.sees(f.x, f.y, f.z), d = o ? Math.hypot(f.x - o.x, f.z - o.z) : 0; if (o && o.i === i - 1 && sees && o.sees && f.show > 0.1 && o.show > 0.1) { shown++; worst = Math.max(worst, d); leaps += d > 0.04; } was.set(f, { x: f.x, z: f.z, show: f.show, i, sees }); }
+    }
+    return done(ok(!leaps && shown > 1000, { leaps, shown, worst: r3(worst) }));
+  },
+});
+
 story('shore/under-costs-little-and-keeps-off-the-pan', {
   about: 'All of it is one draw of at most 400 triangles, half as many on a phone set to Low. The lights go dark before the tide in the cracks, and nothing of it is drawn on the Stillclaw\'s pan.',
   shore: true,

@@ -28,11 +28,12 @@ the apartment's own way in, `phone/next-act-starts-full-screen`
 
 ## The living scene behind the new world's level-up and Treasure picks
 
-`src/wild-pick.js` (`WildPick`: `open`, `send`, `burst`, `leave`, `close`;
+`src/wild-pick.js` (`WildPick`: `open`, `send`, `burst`, `take`, `give`, `leave`, `close`, `covers`;
 `PICK_CSS`, the look of both picks);
 where things stand on them is the first block of `CSS` in `src/ui.js`.
-`src/spin-screen.js` calls `send` (a light for each reel, timed to its stop) and `burst` (as it lands);
-`src/ui.js` calls `open`, `leave` (in `outro`) and `close`.
+`src/spin-screen.js` calls `send` (a light for each reel, timed to its stop) and `burst` (as it lands), and `take` (as the reels leave);
+`src/ui.js` calls `open`, `give` (in `handOver`),
+`leave` (in `outro`) and `close`.
 `content/look.css` (`--wild-pick-*`;
 the lands' colours are the loading card's `--place-*`)
 
@@ -40,11 +41,19 @@ The land is the loading card's own three layers and life (`landScene` in `src/pl
 The scene stands behind the modal, so it lives on from the reels to the cards and through a reroll.
 Each land's growth in `assets/ui/pick/` (`<land>-strand` over the pods, `-root` down the rows, `-spray` in the corners, `-calyx` round each icon) is drawn by `tools/pick-art.py` (Blender's `bpy`;
 `--only=mire-spray`, `--draft`).
-`bell.webp` and `pod.webp` there are cut from one painting and have no tool.
+The first column holds the one who gives (`HERO`).
+On a level-up it is the Underbell seen from under her rim: `under-bell.webp` and `under-arms.webp`, photographs of the real model (`tools/pick-underbell.mjs`;
+take them again when her look changes).
+On a Treasure pick it is the pod: `pod-*.webp`, six parts cut out of the painting `pod.webp` (`tools/pick-pod.py`, which prints where each sits: `PARTS`).
+The player's own jelly is never drawn there: it can look like anything.
+The reels and the choices share their places (`--pick-*`, `--row`, `--icon` in `src/ui.js`), so change a size for both at once.
+`take` keeps where the title and each choice stood, and `give` glides the new ones from there.
+While the scene covers the screen (`covers`),
+`src/main.js` doesn't draw the game and times the reels at full rate.
 Growth stays off the titles, the cards' words and the odds.
 Only `transform` and `opacity` move.
 Reduce effects fades, and throws no light.
-Stories `spin/wild-scene`, `spin/wild-reveals`, `phone/pick-cards-fill-the-screen`
+Stories `spin/wild-scene`, `spin/wild-choices-in-place`, `spin/wild-reveals`, `phone/pick-cards-fill-the-screen`
 
 ## The pick of a world after the jelly pick, or on a new player's first Play
 
@@ -93,6 +102,27 @@ clips `seed-to-treasure` and `seed-to-treasure-mire`, `-shore`, `-coast` in `too
 
 It is counted back from when the Treasure is due, so its pod is on time.
 Stories `jungle/`, `mire/`, `shore/` and `coast/a-light-leads-to-each-treasure`
+
+## What gathers underfoot and the broken rock along the banks, in all four lands
+
+Covers: patches of fallen leaves and snapped reeds
+
+`src/ground-drift.js` (`weatherGround`, called last in each land's `paint()`);
+`stamp` draws one piece, and the patches go into the alpha of the land's paint, which `underfoot` in `src/jungle-shader.js` colours for each ground's shader: nothing else may use that alpha;
+only the Jungle and the Bog have painted pieces and `underfoot`, for on open sand and salt they read as stains (the paint is about 9 mm a dot);
+`ledge` builds one broken rock, all of them one mesh and one draw per land, with nothing to bump into;
+`bare` keeps them off the Morrowstrand's rocks, which are drawn apart from the ground;
+look.css `--jungle-flake`, `--mire-flake` (the pieces),
+`--jungle-ledge`, `--mire-ledge`, `--shore-ledge`, `--coast-ledge` (the rock).
+The Paleshore has under 3,000 triangles to spare in `shore/a-phone-can-draw-it`.
+Stories `jungle/`, `mire/`, `shore/` and `coast/drifts-and-ledges`
+
+## How plants part along the jelly's path, spring back, and bow to a gust, in all four lands
+
+`src/jungle-shader.js` (`LIVING_VERTEX`: `brushed` is the path from `uWake` to `uJ`, `bow` the lean and the tips' swing);
+how far each kind goes is `sway` and `ring` in its `PLANTS` entry.
+A story that moves `uJ` by hand sets `uWake` too, or it plays with the last story's wake.
+Stories `jungle/plants-part-along-the-wake`, `jungle/plants-bow-to-gusts`, `jungle/each-kind-sways-its-own-way`
 
 ## What links the new world's lands
 

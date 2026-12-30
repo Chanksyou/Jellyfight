@@ -4,7 +4,7 @@
 // roots hanging off them; one lies along its foot, so the line is plain; where the river comes in and goes out they hang close as bars.
 // A thread of the Weave runs in them: touch the wall and a light runs off both ways, down in the cracks of their bark (jungle.js).
 // The bog's bank is held by the same roots (mire.js), drowned and bleached: a lower wall, with more of them let down off it in stilts to stand in the water (`stilts`).
-// Drawing: a mesh a side. Near the jelly every ring of a root is drawn, further off one in three, and no hair roots (`near`).
+// Drawing: a mesh a side. Near the jelly every ring of a root is drawn, further off one in three, and no hair roots (`near`); the stretches that are out of view aren't drawn at all.
 import * as THREE from 'three';
 import { LOOK } from './look.js';
 import { HALF, PLAY, smooth } from './jungle-land.js';
@@ -12,6 +12,7 @@ import { SHARED, closeUp, lit } from './jungle-shader.js';
 import { WOOD, fused, repeats } from './jungle-wood.js';
 
 const TAU = Math.PI * 2, STEP = 0.045, SPANS = 18;   // m between a great root's rings; how many stretches a side has, each drawn finely or not
+const _view = new THREE.Frustum(), _vp = new THREE.Matrix4();
 export const WALL = 0.5;                 // how tall it stands over the ground at its foot (m)
 
 // The roots, a list for each side: points { x, y, z, r } from where it starts to where it ends, how many sides it has, and a number of its own.
@@ -209,18 +210,20 @@ export class Rim {
     const g = new THREE.BufferGeometry(), f = (a, n) => new THREE.Float32BufferAttribute(a, n);
     g.setAttribute('position', f(places, 3)); g.setAttribute('normal', f(nor, 3)); g.setAttribute('aSkin', f(skin, 4)); g.setAttribute('aDeep', f(deep, 2));
     g.setIndex(new THREE.BufferAttribute(new Uint16Array(spans.reduce((s, p) => s + Math.max(p.fine.length, p.far.length), 0)), 1).setUsage(THREE.DynamicDrawUsage));
-    spans.forEach((p, i) => { const l = ((i + 0.5) / SPANS * 2 - 1) * HALF; p.x = sx ? sx * PLAY : l; p.z = sz ? sz * PLAY : l; p.fine = Uint16Array.from(p.fine); p.far = Uint16Array.from(p.far); });
+    spans.forEach((p, i) => { const l = ((i + 0.5) / SPANS * 2 - 1) * HALF; p.x = sx ? sx * PLAY : l; p.z = sz ? sz * PLAY : l; p.fine = Uint16Array.from(p.fine); p.far = Uint16Array.from(p.far);
+      const box = new THREE.Box3(); for (const k of p.fine) box.expandByPoint(q.fromArray(places, k * 3)); for (const k of p.far) box.expandByPoint(q.fromArray(places, k * 3)); p.ball = box.getBoundingSphere(new THREE.Sphere()); p.ball.radius += 0.1; });   // (0.1: the view may go on a little before it is looked over again)
     g.computeBoundingSphere();
     return { g, spans };
   }
 
-  // draws finely what lies within `reach` of the jelly (P); its triangles are put together again only when that changes
-  near(P, reach) {
+  // draws finely what lies within `reach` of the jelly (P), and only what is in the camera's view (all of it with none); its triangles are put together again only when that changes
+  near(P, reach, camera = null) {
+    if (camera) { camera.updateMatrixWorld(); _view.setFromProjectionMatrix(_vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth); }
     for (const m of this.meshes) {
-      let key = 1; for (const p of m.userData.spans) key = key * 2 + (p.now = Math.hypot(p.x - P.x, p.z - P.z) < reach ? 1 : 0);
+      let key = 1; for (const p of m.userData.spans) key = key * 3 + (p.now = camera && !_view.intersectsSphere(p.ball) ? 0 : Math.hypot(p.x - P.x, p.z - P.z) < reach ? 2 : 1);   // (3 to the 18th: well within a whole number)
       if (key === m.userData.key) continue;
       m.userData.key = key; const ix = m.geometry.index; let k = 0;
-      for (const p of m.userData.spans) { const list = p.now ? p.fine : p.far; ix.array.set(list, k); k += list.length; }
+      for (const p of m.userData.spans) if (p.now) { const list = p.now > 1 ? p.fine : p.far; ix.array.set(list, k); k += list.length; }
       ix.needsUpdate = true; m.geometry.setDrawRange(0, k);
     }
   }

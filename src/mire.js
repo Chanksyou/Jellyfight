@@ -10,6 +10,7 @@
 // sends it back up the deep root to the jungle. Every few breaths she lets a deep one go, and the whole bog stirs as it rolls over it (mire-air.js).
 //
 //   ?mire=1   a new bog each load      ?mire=7   always bog number 7 (stories use this)
+import { weatherGround } from './ground-drift.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { LOOK } from './look.js';
@@ -181,6 +182,7 @@ export function buildMire(scene, seed) {
     soft('#0000d0'); for (const p of land.river) if (p.y > 0.1) dab(p.x, p.z, p.half * 1.35);
     q.globalCompositeOperation = 'lighter'; q.lineCap = q.lineJoin = 'round';
     for (const { line, wide, root: is } of threads) if (!is) for (const [w, color] of [[7, '#300000'], [3.4, '#500000'], [1.5, '#900000']]) { q.strokeStyle = color; q.lineWidth = w * wide; q.beginPath(); line.forEach(([x, z], i) => q[i ? 'lineTo' : 'moveTo'](px(x), px(z))); q.stroke(); }
+    weatherGround('mire', land, seed, root, uniforms, q);
     const t = new THREE.CanvasTexture(c); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
     return t;
   }
@@ -344,7 +346,7 @@ class Mire {
     const W = this.weave, P = player.position, U = this.uniforms, R = this.ripples;
     this.t += dt;
     U.uT.value = this.t; this.wind.set(this.t); this.sigh.update(this.t, dt); U.uJ.value.copy(P); wake(U, P, dt); U.uJellyColor.value.copy(color);
-    renderer.getDrawingBufferSize(this.size); this.scale.value = this.size.y; this.rim.near(P, high ? 1.8 : 0.9);
+    renderer.getDrawingBufferSize(this.size); this.scale.value = this.size.y; this.rim.near(P, high ? 1.8 : 0.9, camera);
     if (dt > 0) {
       const step = Math.hypot(P.x - this.last.x, P.z - this.last.z), near = P.y - this.land.at(P.x, P.z) < 0.03;
       if (step > 0.6) { this.last.copy(P); this.reset(P); }   // put somewhere else (a new run)

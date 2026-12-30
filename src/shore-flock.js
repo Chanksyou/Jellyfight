@@ -221,7 +221,9 @@ class Flock {
   }
   // each its own place on that ground. side: which end of it the front of the flock comes to
   settleAt(side) {
-    const { spot, open, random } = this; for (let i = 0; i < this.all; i++) { let x = spot.x, z = spot.z; for (let t = 0; t < 12; t++) { const k = 1 - t * 0.05, a = side * (this.a[i] * k + 0.1 * t * (random() - 0.5)) * PATCH[0], b = side * (this.b[i] * k + 0.16 * t * (random() - 0.5)) * PATCH[1]; x = spot.x + spot.ax * a - spot.az * b; z = spot.z + spot.az * a + spot.ax * b; if (open[square(x, z)]) break; } this.gx[i] = x; this.gz[i] = z; }
+    const { spot, open, random } = this; for (let i = 0; i < this.all; i++) { let x = spot.x, z = spot.z; for (let t = 0; t < 12; t++) { const k = 1 - t * 0.05, a = side * (this.a[i] * k + 0.1 * t * (random() - 0.5)) * PATCH[0], b = side * (this.b[i] * k + 0.16 * t * (random() - 0.5)) * PATCH[1]; x = spot.x + spot.ax * a - spot.az * b; z = spot.z + spot.az * a + spot.ax * b; if (open[square(x, z)]) break; }
+      for (let t = 0; t < 40 && !open[square(x, z)]; t++) { const a = (random() * 2 - 1) * PATCH[0], b = (random() * 2 - 1) * PATCH[1]; x = spot.x + spot.ax * a - spot.az * b; z = spot.z + spot.az * a + spot.ax * b; }      // (a pool lies there: anywhere dry among the rest)
+      this.gx[i] = x; this.gz[i] = z; }
   }
   // the leader is put down at (x, z), and its trail straight behind it
   lead(x, z, yaw, up = 0.14) { const G = this.G; G.x = x; G.z = z; G.yaw = yaw; G.turn = 0; G.up = up; G.far = TRAIL * STEP; for (let i = 0; i < TRAIL; i++) { const back = (TRAIL - 1 - i) * STEP; this.mark(i + 1, x - sin(yaw) * back, z - cos(yaw) * back, up, yaw); } this.mark(TRAIL + 1, x + sin(yaw) * STEP, z + cos(yaw) * STEP, up, yaw); }
@@ -344,7 +346,8 @@ class Flock {
         // a run goes through them from one side; whoever it comes to trots on a little way, into the wind or along it, stops and pecks
         this.run[i] -= dt; const over = (t - this.pass) * 0.42 - ((x[i] - this.spot.x) * cos(this.from) + (z[i] - this.spot.z) * sin(this.from)) - 0.3; if (over > 0 && over < 0.42 * dt * 1.5 && me < 0.8 && !run) { this.run[i] = 0.22 + 0.4 * ((me * 17.3 + t) % 1); this.way[i] = up + (((me * 7.7 + t * 0.3) % 1) - 0.5) * 1.5; }
         const trot = this.run[i] > 0 ? 0.075 + 0.04 * me : 0; ux += sin(this.way[i]) * trot; uz += cos(this.way[i]) * trot; const k = ease(12, dt); vx[i] += (ux - vx[i]) * k; vz[i] += (uz - vz[i]) * k; vy[i] = 0; let go = hypot(vx[i], vz[i]);
-        const X = x[i] + vx[i] * dt, Z = z[i] + vz[i] * dt; if (this.open[square(X, Z)] || !this.open[square(x[i], z[i])]) { x[i] = X; z[i] = Z; } else { vx[i] *= -0.4; vz[i] *= -0.4; this.run[i] = -0.2; go = 0; }
+        // (as x and z will hold it: rounded after the asking, one could end up over the edge of the square it asked about, in the water)
+        const X = Math.fround(x[i] + vx[i] * dt), Z = Math.fround(z[i] + vz[i] * dt); if (this.open[square(X, Z)] || !this.open[square(x[i], z[i])]) { x[i] = X; z[i] = Z; } else { vx[i] *= -0.4; vz[i] *= -0.4; this.run[i] = -0.2; go = 0; }
         const face = go > 0.022 ? atan2(vx[i], vz[i]) : up + (me - 0.5) * 1.1 + 0.25 * sin(t * 0.5 + me * 40); yaw[i] += clamp(wrap(face - yaw[i]) * 9, -9, 9) * dt; this.go[i] = go;
         this.peck[i] += dt * (0.8 + 0.5 * me); const c = this.peck[i] % 3, nod = go > 0.03 || c > 1.5 ? 0 : max(0, sin(c / 1.5 * PI * 3)); tip[i] += ((nod > 0.2 ? -0.62 : 0.06) - tip[i]) * ease(20, dt); roll[i] += (0 - roll[i]) * ease(10, dt);
         const g = land.at(x[i], z[i]); y[i] += (g - y[i]) * ease(40, dt); feet[i] = max(0, y[i] - g); shut[i] += (1 - shut[i]) * ease(9, dt); wide[i] += (0 - wide[i]) * ease(12, dt); continue;
@@ -358,10 +361,10 @@ class Flock {
         for (const q of close) { const h = Y - q.y, dx = X - q.x - q.lx * h, dz = Z - q.z - q.lz * h, d = hypot(dx, dz), r = q.r * (0.92 + 0.3 * me); if (d < r * 2.4) { const o = Math.cbrt(d * d * d + r * r * r) / (d + 1e-3); X += dx * (o - 1); Z += dz * (o - 1); } }
         const kk = 30 * (0.65 + 0.7 * me), c = 1.7 * sqrt(kk); ax = (X - x[i]) * kk + (sin(this.tyaw) * G.v - vx[i]) * c; az = (Z - z[i]) * kk + (cos(this.tyaw) * G.v - vz[i]) * c; ay = (Y - y[i]) * kk * 0.8 - vy[i] * c;
       } else {      // down to its own place: it glides in, holds up its wings, and drops the last of it
-        const dx = this.gx[i] - x[i], dz = this.gz[i] - z[i], d = hypot(dx, dz), v = min(0.5, 0.1 + d * 3), l = d + 1e-4; ax = (dx / l * v - vx[i]) * 9; az = (dz / l * v - vz[i]) * 9; ay = (g - 0.01 + min(0.16, max(0, d - 0.075) * 0.6) - y[i]) * 42 - vy[i] * 11;
-        if (d < 0.09 && y[i] - g < 0.007) { doing[i] = DOWN; this.run[i] = 0.12 + 0.2 * me; this.way[i] = yaw[i]; this.peck[i] = 1.5 + me; continue; }
+        const dx = this.gx[i] - x[i], dz = this.gz[i] - z[i], d = hypot(dx, dz), v = min(0.5, 0.1 + d * 3), l = d + 1e-4, dry = this.open[square(x[i], z[i])]; ax = (dx / l * v - vx[i]) * 9; az = (dz / l * v - vz[i]) * 9; ay = (g - 0.01 + min(0.16, max(0, d - 0.075) * 0.6) + (dry ? 0 : 0.03) - y[i]) * 42 - vy[i] * 11;
+        if (dry && d < 0.09 && y[i] - g < 0.007) { doing[i] = DOWN; this.run[i] = 0.12 + 0.2 * me; this.way[i] = yaw[i]; this.peck[i] = 1.5 + me; continue; }
       }
-      if (doing[i] === UP) { ax += px[i] * 5; ay += py[i] * 4; az += pz[i] * 5; }      // (what stands below holds up nobody who comes down)
+      if (doing[i] === UP) { ax += px[i] * 5; ay += py[i] * 4; az += pz[i] * 5; }      // (what stands below holds up nobody who comes down, but none touches down in a pool it has yet to cross)
       const tall = doing[i] === UP ? this.read(this.tall, x[i], z[i]) : 0; if (tall > 0.02) { const e = 0.06, u = this.read(this.tall, x[i] + e, z[i]) - this.read(this.tall, x[i] - e, z[i]), w = this.read(this.tall, x[i], z[i] + e) - this.read(this.tall, x[i], z[i] - e); ax -= u * 14; az -= w * 14; ay += tall * 5; }
       const l = hypot(ax, ay, az), most = 13; if (l > most) { ax *= most / l; ay *= most / l; az *= most / l; }
       // (someone comes right among them: they burst away from it, harder than they ever turn)
