@@ -84,6 +84,33 @@ story('jungle/grade-is-its-own', {
   },
 });
 
+story('jungle/moonlight-has-a-bearing', {
+  about: 'In one frame the air is cooler and brighter toward the moon, with a gradual transition across the view.',
+  jungle: true, readback: true,
+  setup() { fresh({ elites: false }); },
+  play() {
+    const R = G().APT.renderer, was = R.getRenderTarget(), target = new THREE.WebGLRenderTarget(5, 1);
+    const scene = new THREE.Scene(), plane = new THREE.PlaneGeometry(2, 2), pixels = new Uint8Array(20);
+    const mat = new THREE.ShaderMaterial({
+      uniforms: jungle().uniforms,
+      vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: `#include <common>
+        ${SHARED}
+        void main() {
+          float x = (gl_FragCoord.x - 2.5) * 0.5;
+          vec2 d = uForestWay * x + vec2(-uForestWay.y, uForestWay.x) * sqrt(max(0.0, 1.0 - x * x));
+          gl_FragColor = vec4(forestAir(vec3(d.x, 0.0, d.y)), 1.0);
+        }`,
+    });
+    scene.add(new THREE.Mesh(plane, mat));
+    try {
+      R.setRenderTarget(target); R.render(scene, new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)); R.readRenderTargetPixels(target, 0, 0, 5, 1, pixels);
+      const blue = [2, 6, 10, 14, 18].map(i => pixels[i]);
+      return ok(blue.every((n, i) => !i || n > blue[i - 1]) && blue[4] > blue[0] * 2, { blue });
+    } finally { R.setRenderTarget(was); target.dispose(); mat.dispose(); plane.dispose(); }
+  },
+});
+
 story('jungle/moonlit-haze-follows-the-view', {
   about: 'Turning towards the moon brightens the air for the land and the bugs together. Turning back restores the same shade.',
   jungle: true,
