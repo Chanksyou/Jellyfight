@@ -119,7 +119,7 @@ const VACUUM = {
 };
 clip('vacuum-charge', VACUUM);
 
-// --- the trailer's scenes (docs/agents/where-things-live.md, "The trailer"): real play filmed 16:9 with `--wide --no-music`,
+// --- the trailer's scenes (docs/agents/map/tools.md, "The trailer"): real play filmed 16:9 with `--wide --no-music`,
 // cut to bars of 128 BPM (1.875 s) by tools/trailer.mjs. Not loops, no HUD unless a scene asks, the jelly takes no hit.
 export const BAR = 1.875;
 // `look`: the jelly in a player's own customised look for this film (character.js OPTIONS), put back after the story

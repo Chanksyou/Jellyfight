@@ -7,7 +7,7 @@ description: Playbook for Jelly Run sound effects, music and voices, covering wh
 
 ## Read first
 - `docs/agents/sound.md`: how recordings get into the game, budgets and licences.
-- `docs/agents/where-things-live.md`: search it for "music", "track" and the sound's source. Music is `TRACKS` in `src/song-track.js`.
+- `docs/agents/map/`: search it for "music", "track" and the sound's source. Music is `TRACKS` in `src/song-track.js`.
 - `docs/taste/shared.md`, `docs/taste/refused.md`.
 
 ## You can't hear it

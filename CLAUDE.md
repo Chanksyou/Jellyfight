@@ -103,10 +103,10 @@ attacks, also follow [Designing the jelly's attacks](docs/agents/jelly-attack-de
 which applies the chain to identity, upgrades, readability, mobile performance, and
 verification across all player attack families.
 
-**The map is [Where each kind of change lives](docs/agents/where-things-live.md).** Search it
-for the area you're changing (vents, Treasures, the Encore, shadows, mist, sounds…) before editing:
-each row names the files, the `look.css` names, the tools to re-run and the stories that guard it.
-A new file or system gets its row there in the same pull request (`node tests/check.mjs` fails
+**The map is [Where each kind of change lives](docs/agents/where-things-live.md).** Search its
+area files in `docs/agents/map/` for what you're changing (vents, Treasures, the Encore, shadows, mist, sounds…) before editing:
+each section names the files, the `look.css` names, the tools to re-run and the stories that guard it.
+A new file or system gets its section there in the same pull request, one fact per line (`node tools/one-sentence.mjs` wraps it; `node tests/check.mjs` fails
 while a `src/*.js` file is named nowhere in `CLAUDE.md` or `docs/agents/`).
 
 The everyday homes: a bug's numbers or behaviour `content/enemies.kdl` (words in `src/words.js`);

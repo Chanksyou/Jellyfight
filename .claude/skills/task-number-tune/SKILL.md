@@ -7,7 +7,7 @@ description: Playbook for number-only changes in Jelly Run, covering tune lines 
 
 ## Read first
 - `CLAUDE.md` rules 2, 4 and 5.
-- `docs/agents/where-things-live.md` if you don't know which file holds the number.
+- `docs/agents/map/` if you don't know which file holds the number.
 
 ## What the owner requires
 Each rule ends with its [source](../../../docs/taste/shared.md#where-each-rule-comes-from): `owner`, `reading` (ours), `note` or `repo`.

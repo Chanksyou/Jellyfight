@@ -9,7 +9,7 @@ description: Playbook for Jelly Run screens and controls, covering menus, HUD, c
 - `docs/taste/shared.md`, `docs/taste/refused.md`.
 - `.claude/skills/motion-design/SKILL.md`, with the `--ui-*` timings in `content/look.css`.
 - `.claude/skills/task-player-words/SKILL.md` for every word on it.
-- `docs/agents/where-things-live.md`: search it for the screen. The shared pieces are in `src/ui-kit.css`.
+- `docs/agents/map/`: search it for the screen. The shared pieces are in `src/ui-kit.css`.
 - `docs/research/iphone-and-pixel8.md` for phone browsers.
 
 ## What the owner requires
