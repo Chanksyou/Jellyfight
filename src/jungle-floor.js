@@ -3,17 +3,19 @@
 // it takes the ground's own colours.
 //
 // It is only there round the jelly, in a round window that travels with it, and has shrunk to nothing by the window's edge. Two draws:
-//   the moss     the ground drawn again in LAYERS thin skins, each a little higher and full of more holes, so what is left is a pile of sprigs
+//   the moss     the ground drawn again in a few thin skins, each a little higher and full of more holes, so what is left is a pile of sprigs
 //   the things   each in a cell of a square that comes round again in front as it falls behind. What it is, how big, which way round is
 //                worked out from its cell's place in the world, so a spot holds the same things whenever the jelly comes back
 // The graphics card does all of it: nothing is uploaded in play but where the middle is.
 import * as THREE from 'three';
 import { LOOK } from './look.js';
 import { CELL, HALF, N, noise, rng, smooth } from './jungle-land.js';
+import { loadScans } from './jungle-textures.js';
 import { LIES, SHARED, SOFT_EDGE, closeUp, lit } from './jungle-shader.js';
 
 const TAU = Math.PI * 2, W = 512, HIGH = 320;   // the picture of the small things (px)
-const REACH = 12, LAYERS = 5;                   // the window's radius, in squares of the land; the moss's skins
+const REACH = 12;                   // the window's radius, in squares of the land
+const layers = () => (loadScans.has('jungle') ? 4 : 5);   // the moss's skins: one fewer where each also reads how the moss lies, so that a phone reads no more pictures than without
 const WIDE = 0.86;                             // how far off the leaves and lumps lie (m): they show from farther than the moss
 const SIDES = [40, 23, 11];                     // cells across the window for each kind of thing: cards (moss, seedlings, grit), fallen leaves, lumps
 const LEAST = 0.35;                             // where the plants stand thickest only this much of it is drawn: they hide the ground anyway
@@ -201,7 +203,11 @@ varying vec2 vAir;
 void main() {
   #include <logdepthbuf_fragment>
   // sprigs a few millimetres apart, in cushions; far off they blur into an even pile, so nothing glitters
-  vec2 sprig = texture2D(uSprigs, vPlace.xy * ${(1 / TILE).toFixed(3)} + 0.35 * vec2(1.0, -1.0) * vPlace.w * 0.12).rg; vec4 tuft = texture2D(uNoise, vPlace.xy * 2.7), lie = texture(uDetail, vec3(vLie.xy, 4.0));
+  vec2 sprig = texture2D(uSprigs, vPlace.xy * ${(1 / TILE).toFixed(3)} + 0.35 * vec2(1.0, -1.0) * vPlace.w * 0.12).rg; vec4 tuft = texture2D(uNoise, vPlace.xy * 2.7);
+  vec4 lie = vec4(0.0, 0.0, 0.5, 1.0);
+  #ifdef SCANNED
+    lie = texture(uDetail, vec3(vLie.xy, 4.0));
+  #endif
   float up = vPlace.z * left(texture2D(uPaint, onMap(vPlace.xy)), tuft) * (0.5 + 0.9 * smoothstep(0.3, 0.7, tuft.g)) * (1.0 - 0.8 * vLie.z * dipAt(lie.a)), stands = up * (0.15 + 1.35 * sprig.r) - 0.03;
   float a = clamp((stands - vPlace.w) / max(fwidth(stands), 1e-4) + 0.5, 0.0, 1.0);
   if (a < 0.4) discard;
@@ -333,6 +339,7 @@ void main() {
 
 // --- the shapes ---------------------------------------------------------------------------
 function mossShape() {
+  const LAYERS = layers();
   const at = [], ix = [], n = 2 * REACH + 1;
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { at.push(i - REACH, 0, j - REACH); const q = j * n + i; if (i < n - 1 && j < n - 1 && Math.hypot(i + 0.5 - REACH, j + 0.5 - REACH) < REACH) ix.push(q, q + n, q + 1, q + 1, q + n, q + n + 1); }
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setIndex(ix);
@@ -362,14 +369,14 @@ export class Floor {
       uMossA: c('jungle-moss-a', '#2b3a2c'), uMossB: c('jungle-moss-b', '#667654'), uSoilA: c('jungle-soil-a', '#2a221e'), uSoilB: c('jungle-soil-b', '#786454'),
       uLeafA: c('jungle-litter-a', '#4a3524'), uLeafB: c('jungle-litter-b', '#a5814c'), uCap: c('jungle-litter-cup', '#a87a55') };
     const mesh = (name, g, renderOrder, m) => { const o = new THREE.Mesh(g, new THREE.ShaderMaterial({ name: `jungle ${name}`, uniforms, ...m })); o.name = name; o.renderOrder = renderOrder; o.frustumCulled = false; o.userData.noCollide = o.userData.noCameraFade = true; root.add(o); return o; };
-    this.moss = mesh('moss', mossShape(), -2, { vertexShader: MOSS_VERTEX, fragmentShader: MOSS_FRAGMENT, ...SOFT_EDGE });   // (before the land, which then isn't coloured in under it)
+    this.moss = mesh('moss', mossShape(), -2, { vertexShader: MOSS_VERTEX, fragmentShader: MOSS_FRAGMENT, defines: loadScans.has('jungle') ? { SCANNED: 1 } : {}, ...SOFT_EDGE });   // (before the land, which then isn't coloured in under it)
     this.things = mesh('things on the ground', thingShape(rng(911)), -1, { vertexShader: THINGS_VERTEX, fragmentShader: THINGS_FRAGMENT, transparent: true, side: THREE.DoubleSide });   // (before the water and the Warnings)
     this.all = this.things.geometry.index.count; this.triangles = 0;
   }
   // Once a frame. P: the jelly; spare: how many triangles the plants have left to draw it with
   update(dt, P, camera, spare) {
     // the middle lies a little on the camera's side of the jelly
-    const x = camera.position.x - P.x, z = camera.position.z - P.z, l = Math.hypot(x, z), k = Math.min(0.2, l * 0.5) / (l + 1e-6), skins = this.moss.geometry.index.count / 3 * LAYERS;
+    const x = camera.position.x - P.x, z = camera.position.z - P.z, l = Math.hypot(x, z), k = Math.min(0.2, l * 0.5) / (l + 1e-6), skins = this.moss.geometry.index.count / 3 * this.moss.geometry.instanceCount;
     this.mid.set(P.x + x * k, P.z + z * k);
     const to = Math.min(1.05, Math.max(LEAST, (spare - skins) / (this.all / 3))), s = this.share;
     s.value += Math.max(-dt, Math.min(dt, to - s.value));

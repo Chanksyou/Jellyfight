@@ -51,7 +51,8 @@ const KINDS = {
     },
   },
   mossback: {
-    many: 18, walks: true, tint: ['#5d6f42', '#6f7a48'], pale: '#b8935c', glow: '#a9e08f', veins: [0.3, 0.1], sheen: 0.35, tall: 0.03, skin: ['leaf', 'cap'], scan: ['shell', 'hide'],
+    many: 18, walks: true, tint: ['#5d6f42', '#6f7a48'], pale: '#b8935c', glow: '#a9e08f', veins: [0.3, 0.1], sheen: 0.35, tall: 0.03, skin: ['leaf', 'cap'], scan: ['shell', 'hide'], scanTint: ['#b7a468', '#c2a66a'],   // (horn: the leaf's green under a plated shell is lost in the moss)
+   
     shape: (S, r) => {
       const scanned = loadScans.has('land');
       // a domed shell (low when shut), a garden growing on it, a head and four legs it draws in. The legs come out from under the shell, bent, to feet seen from above
