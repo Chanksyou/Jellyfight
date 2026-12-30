@@ -2,7 +2,7 @@
 import test, { beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import worker, { checkRun, JELLIES, WAVES, top, seasonOf, PRESSURES } from '../worker/index.js';
+import worker, { nameKey, checkRun, JELLIES, WAVES, top, seasonOf, PRESSURES } from '../worker/index.js';
 import { readFileSync } from 'node:fs';
 import { ACHIEVEMENTS } from '../src/achievements.js';
 import { SCORE, SEASON, actScore, depthBonus, MAX_SCORE, DEPTH_PAID_TO } from '../src/score.js';
@@ -70,7 +70,8 @@ const logAct = (id, run, act, outcome, extra = {}) => {
   score, time, extra.level ?? 10, JSON.stringify(extra.treasures ?? [['candle', 1]]), extra.raw ?? details, extra.bossLeft ?? null);
 };
 const postScore = (body) => { logAct(body.id, 'run-' + body.id, 1, 'died', { score: body.score }); return request('/api/scores', { run: 'run-' + body.id, season: SEASON, ...body }); };
-const submit = (id, achievements, name = id) => request('/api/achievements', { id, name, achievements });
+const played = (id) => logAct(id, 'run-played', 1, 'died');   // sharing achievements takes a finished act
+const submit = (id, achievements, name = id) => { played(id); return request('/api/achievements', { id, name, achievements }); };
 const clearRates = () => sqlite.exec('DELETE FROM posts');
 await request('/api/achievements');
 beforeEach(() => sqlite.exec('DELETE FROM player_names; DELETE FROM achievement_unlocks; DELETE FROM achievement_players; DELETE FROM posts; DELETE FROM scores; DELETE FROM feedback; DELETE FROM runs; DELETE FROM run_summaries; DELETE FROM perf_reports; DELETE FROM board; DELETE FROM deep_board'));
@@ -249,6 +250,7 @@ test('invalid achievement IDs, empty submissions, oversized lists and invalid pl
 
 test('achievement portraits persist a sanitized look without needing a score and survive older clients', async () => {
   const look = { body: 'moon', color: '#12abcd', top: 'crown', unknown: 'discard', name: 'x'.repeat(50) };
+  played('player-one');
   const send = extra => request('/api/achievements', { id: 'player-one', name: 'Portrait Jelly', achievements: ['perfect-boss'], ...extra });
   const first = await send({ look });
   const expected = { body: 'moon', color: '#12abcd', top: 'crown', name: 'x'.repeat(24) };
@@ -295,6 +297,7 @@ test('concurrent submissions preserve the union of different achievements', asyn
 });
 
 test('counts come from grants rather than a supplied count, and ties have stable ordering', async () => {
+  played('player-two');
   await request('/api/achievements', { id: 'player-two', achievements: ['perfect-boss'], count: 999 });
   await submit('player-one', ['perfect-boss']);
   sqlite.exec('UPDATE achievement_unlocks SET at = 1');
@@ -342,6 +345,42 @@ test('a player who leaves the name empty gets a free Guest name, and a named pla
   assert.equal((await postScore({ id: 'player-four', name: 'Guest', score: 600 })).data.posted, true);
   assert.equal(sqlite.prepare('SELECT name FROM board WHERE id = ?').get('player-four').name, 'Squid');
   assert.equal((await postScore({ id: 'player-five', name: 'guest 2', score: 300 })).data.why, 'taken');   // a numbered Guest is someone's own name
+});
+
+test('names that look the same are the same name, and nothing invisible is kept', async () => {
+  const same = (a, b) => assert.equal(nameKey(a), nameKey(b), `${a} / ${b}`), differ = (a, b) => assert.notEqual(nameKey(a), nameKey(b), `${a} / ${b}`);
+  same('Not Tim', 'N\u043et Tim'); same('Bill', 'B1Il'); same('JON', '\u0408\u039fN'); same('Sea\u200b Jelly', 'sea jelly'); same('\u202eJon', 'jon'); same('Jon\u3164', 'Jon'); same('Jon\u2800', 'Jon');
+  differ('Jeff', 'Jeff!'); differ('Not Tim', 'Not, Not Tim'); differ('Guest 1', 'Guest 11'); differ('\u0412\u043e\u0432\u0430', '\u0412\u0438\u0442\u044f'); differ('\u6d77', '\u6708');
+  assert.equal((await postScore({ id: 'player-one', name: 'Not Tim', score: 500 })).data.posted, true);
+  assert.equal((await postScore({ id: 'player-two', name: 'N\u043et\u200b Tim', score: 700 })).data.why, 'taken');
+  const family = '\u{1f468}\u200d\u{1f469}\u{1f3fd}\u200d\u{1f467} \u2764\ufe0f';                     // an emoji's own joiners stay
+  await postScore({ id: 'player-three', name: '\u202e' + family + '\u200b\u00ad', score: 400 });
+  assert.equal(sqlite.prepare('SELECT name FROM board WHERE id = ?').get('player-three').name, family);
+  await postScore({ id: 'player-four', name: '\u200b\u3164', score: 300 });                                 // nothing to see: no name
+  assert.equal(sqlite.prepare('SELECT name FROM board WHERE id = ?').get('player-four').name, 'Guest');
+});
+
+test('names claimed before lookalikes were told apart get their new key once, the earlier of two keeping the name', async () => {
+  sqlite.exec("DELETE FROM migrations WHERE name = 'name-keys-2'");
+  const add = sqlite.prepare('INSERT INTO player_names (id, name, name_key, at) VALUES (?, ?, ?, ?)');
+  add.run('player-late', 'B1ll', 'b1ll', 20); add.run('player-first', 'Bill', 'bill', 10); add.run('player-other', 'Guest 10', 'guest 10', 30);
+  const { default: cold } = await import('../worker/index.js?name-keys');
+  assert.equal((await cold.fetch(new Request('https://game.test/api/scores'), env)).status, 200);
+  const keys = () => Object.fromEntries(sqlite.prepare('SELECT id, name_key FROM player_names').all().map((r) => [r.id, r.name_key]));
+  assert.deepEqual(keys(), { 'player-late': 'b1ll', 'player-first': nameKey('Bill'), 'player-other': nameKey('Guest 10') });
+  assert.equal((await postScore({ id: 'player-new', name: 'guest 10', score: 300 })).data.why, 'taken');
+});
+
+test('achievements, and the name they claim, take a finished act that lasted a minute by the server\'s clock', async () => {
+  const share = () => { clearRates(); return request('/api/achievements', { id: 'player-one', name: 'Jelly', achievements: ['pack-rat'] }); };
+  assert.deepEqual([(await share()).status, (await share()).data.why], [422, 'unplayed']);
+  logAct('player-one', 'run-one', 1, 'in-progress');
+  assert.equal((await share()).data.why, 'unplayed');
+  logAct('player-one', 'run-one', 1, 'died'); sqlite.exec('UPDATE run_summaries SET updated_at = at + 5000');
+  assert.equal((await share()).data.why, 'unplayed');
+  assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM player_names').get().n, 0);
+  sqlite.exec('UPDATE run_summaries SET updated_at = at + 60000');
+  assert.equal((await share()).data.posted, true);
 });
 
 test('renaming preserves the run and achievement dates and frees the old name', async () => {
@@ -612,6 +651,9 @@ test('the dev password is checked against the secret, slowly, and never opens wi
   assert.equal(await unlock('nope', 'sea-secret'), false);
   assert.equal(await unlock(' sea-secret ', 'sea-secret'), true);
   assert.equal((await request('/api/dev', { pass: 'sea-secret' })).status, 429);
+  clearRates();
+  const many = await Promise.all(Array.from({ length: 8 }, () => request('/api/dev', { pass: 'nope' })));   // all at once: one goes through
+  assert.equal(many.filter((r) => r.status === 200).length, 1);
   delete env.DEV_PASSWORD;
 });
 

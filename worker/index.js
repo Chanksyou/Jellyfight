@@ -134,6 +134,7 @@ const setUp = (db) => (ready ||= (async () => {
   }
   await db.prepare(BOARD_VIEW).run();
   await migrateNames(db);
+  await migrateNameKeys(db);
   // rate-limit stamps older than a day (every wait is 30 s or less): the table stays small
   await db.prepare('DELETE FROM posts WHERE at < ?').bind(Date.now() - 86400000).run();
 })().catch((e) => { ready = null; throw e; }));
@@ -142,10 +143,16 @@ const json = (data, status = 200) => new Response(JSON.stringify(data), {
   status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
 });
 
-// a name as the board shows it: printable, trimmed, at most 20 characters
-const cleanName = (s) => String(s ?? '').normalize('NFKC').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20).trim() || 'Guest';
+// a name as the board shows it: printable, trimmed, at most 20 characters; nothing invisible, but for the joiners inside an emoji
+const cleanName = (s) => String(s ?? '').normalize('NFKC').replace(/[\u0000-\u001f\u007f<>]/g, '')
+  .replace(/(?![\u200d\ufe0f])\p{Default_Ignorable_Code_Point}/gu, '').replace(/(?<![\p{Extended_Pictographic}\p{Emoji_Modifier}]\ufe0f?)[\u200d\ufe0f]/gu, '')
+  .replace(/[\s\u2800]+/g, ' ').trim().slice(0, 20).trim() || 'Guest';
 
-const nameKey = name => cleanName(name).toLowerCase();
+// Two names that look the same are the same name: one key for letters drawn alike in either case
+// shortcut: the Cyrillic and Greek letters that pass for Latin ones, and 0 / 1 / I / l; add others if they turn up on the board
+const [FROM, TO] = ['авеѕіјкмнорстухүһԁԛԝӏ' + 'αβεζηικμνορτυχ' + 'ıɡɑ' + '01i|', 'abesijkmhopctyxyhdqwl' + 'abezhikmnoptyx' + 'iga' + 'olll'].map((s) => [...s]);
+const ALIKE = new Map(FROM.map((c, i) => [c, TO[i] === 'i' ? 'l' : TO[i]]));
+export const nameKey = name => [...cleanName(name).toLowerCase().replace(/\p{Default_Ignorable_Code_Point}/gu, '')].map((c) => ALIKE.get(c) ?? c).join('');
 const claimName = (db, id, name, at) => db.prepare(`INSERT INTO player_names (id, name, name_key, at) VALUES (?, ?, ?, ?)
   ON CONFLICT(id) DO UPDATE SET name = excluded.name, name_key = excluded.name_key,
     at = CASE WHEN player_names.name_key = excluded.name_key THEN player_names.at ELSE excluded.at END`)
@@ -159,7 +166,7 @@ async function nameFor(db, id, asked) {
   if (had) return had.name;
   const used = new Set((await db.prepare("SELECT name_key FROM player_names WHERE name_key LIKE 'guest%'").all()).results.map(r => r.name_key));
   let n = 1;
-  while (used.has(n === 1 ? 'guest' : 'guest ' + n)) n++;
+  while (used.has(nameKey(n === 1 ? 'Guest' : 'Guest ' + n))) n++;
   return n === 1 ? 'Guest' : 'Guest ' + n;
 }
 const nameConflict = e => /UNIQUE constraint failed: player_names.name_key/i.test(String(e));
@@ -194,6 +201,16 @@ async function migrateNames(db) {
   }
   updates.push(db.prepare("INSERT OR IGNORE INTO migrations (name) VALUES ('player-names')"));
   await db.batch(updates);
+}
+
+// The keys of names claimed before nameKey told lookalikes apart. Where two of those now share one, the later keeps its old key.
+async function migrateNameKeys(db) {
+  if (await db.prepare("SELECT name FROM migrations WHERE name = 'name-keys-2'").first()) return;
+  const rows = (await db.prepare('SELECT id, name, name_key FROM player_names ORDER BY at, id').all()).results;
+  await db.batch([
+    ...rows.filter((r) => nameKey(r.name) !== r.name_key).map((r) => db.prepare('UPDATE OR IGNORE player_names SET name_key = ? WHERE id = ? AND name = ?').bind(nameKey(r.name), r.id, r.name)),
+    db.prepare("INSERT OR IGNORE INTO migrations (name) VALUES ('name-keys-2')"),
+  ]);
 }
 
 // a look as the board carries it: only the descriptor's own keys (character.js
@@ -344,16 +361,18 @@ export function checkRun(acts, score, jelly = 'normal', season = SEASON, depth =
   return null;
 }
 
+const changes = (r) => r?.meta?.changes ?? r?.changes ?? 0;
+// A rate limit in one statement, so requests sent at the same moment can't all pass: true when `key` last passed `wait` ms ago or more
+const take = async (db, key, now, wait) => changes(await db.prepare('INSERT INTO posts (key, at) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET at = excluded.at WHERE posts.at <= ?')
+  .bind(key, now, now - wait).run()) > 0;
+
 // The dev tools' password lives in the Worker's DEV_PASSWORD secret, never in the game's files
 async function devUnlock(request, env) {
   let b;
   try { b = await request.json(); } catch { return json({ open: false }, 400); }
   const now = Date.now(), db = env.DB;
   const ip = await hashIp(request.headers.get('cf-connecting-ip') || 'unknown', env.IP_SALT || 'jelly-fight');
-  const key = 'dev:ip:' + ip;
-  const recent = await db.prepare('SELECT at FROM posts WHERE key = ?').bind(key).first();
-  if (recent && now - recent.at < DEV_TRY_MS) return json({ open: false, why: 'slow' }, 429);
-  await db.prepare('INSERT INTO posts (key, at) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET at = excluded.at').bind(key, now).run();
+  if (!await take(db, 'dev:ip:' + ip, now, DEV_TRY_MS)) return json({ open: false, why: 'slow' }, 429);
   const want = typeof env.DEV_PASSWORD === 'string' ? env.DEV_PASSWORD.trim() : '', pass = typeof b?.pass === 'string' ? b.pass.trim() : '';
   if (!want) return json({ open: false, why: 'unset' });   // the Worker can't see a DEV_PASSWORD: say so instead of "wrong"
   return json({ open: await same(pass, want) });
@@ -449,6 +468,8 @@ async function postAchievements(request, env) {
   const keys = ['achievements:id:' + b.id, 'achievements:ip:' + ip];
   const recent = await db.prepare('SELECT key, at FROM posts WHERE key IN (?, ?)').bind(...keys).all();
   if (recent.results.some(r => now - r.at < (r.key === keys[0] ? PER_ID_MS : PER_IP_MS))) return json({ posted: false, why: 'slow' }, 429);
+  // Achievements (and the name they claim) are for players: someone with a finished act in the run log that the server's own clock saw take a minute
+  if (!(await db.prepare('SELECT 1 FROM run_summaries WHERE player_id = ? AND finalized = 1 AND updated_at - at >= 60000 LIMIT 1').bind(b.id).first())) return json({ posted: false, why: 'unplayed' }, 422);
   const name = await nameFor(db, b.id, b.name);
   try { await db.batch([
     claimName(db, b.id, name, now),
@@ -487,8 +508,8 @@ async function postFeedback(request, env) {
 const PERF_IP_MS = 30000, PERF_MAX = 8192;
 // Cloud saves: a row per restore code (its hash), written only with the revision last read, so a
 // device that hasn't merged the newest backup can't replace it. Reads are limited per address (codes
-// hold 80 random bits; at one guess per address every 2 s none is found), writes per code.
-const CLOUD_READ_MS = 2000, CLOUD_WRITE_MS = 5000, CLOUD_KEYS = 300;
+// hold 80 random bits; at one guess per address every 2 s none is found), writes per code, and new codes per address.
+const CLOUD_READ_MS = 2000, CLOUD_WRITE_MS = 5000, CLOUD_NEW_MS = 60000, CLOUD_KEYS = 300;
 const slotOf = async (code) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('jelly-run-cloud:' + code)))]
   .map((b) => b.toString(16).padStart(2, '0')).join('');
 const cleanSave = (save) => {
@@ -498,7 +519,6 @@ const cleanSave = (save) => {
   const n = Object.keys(out).length;
   return n && n <= CLOUD_KEYS && JSON.stringify(out).length <= MAX_SAVE ? out : null;
 };
-const changes = (r) => r?.meta?.changes ?? r?.changes ?? 0;
 // The browser remembers its restore code in a cookie only the server reads, so a wipe of what scripts can write
 // (Safari deletes it after 7 days without a visit; a cookie the server sets is not capped) leaves a way back:
 // a read with no code ({ remembered: true }) answers from the cookie. The cookie never moves to a different code
@@ -545,6 +565,8 @@ async function cloud(request, env) {
   const key = 'cloud:slot:' + slot;
   const recent = await db.prepare('SELECT at FROM posts WHERE key = ?').bind(key).first();
   if (recent && now - recent.at < CLOUD_WRITE_MS) return json({ why: 'slow' }, 429);
+  // (a refused first backup goes with the page's next one)
+  if (rev === 0 && !await take(db, 'cloud:new:' + await hashIp(request.headers.get('cf-connecting-ip') || 'unknown', env.IP_SALT || 'jelly-fight'), now, CLOUD_NEW_MS)) return json({ why: 'slow' }, 429);
   const player = /^[a-z0-9-]{8,48}$/.test(save['jellyrun.player'] || '') ? save['jellyrun.player'] : null;
   const text = JSON.stringify(save);
   const wrote = await (rev === 0

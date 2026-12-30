@@ -61,6 +61,8 @@ the Settings rows and when it backs up in `src/main.js`;
 `POST api/cloud` and the `cloud_saves` table in `worker/index.js`
 
 No accounts: a random 16-character code (80 bits) is the key, and the Worker keeps only its SHA-256.
+An address can start one new backup a minute (`CLOUD_NEW_MS`);
+one refused goes with the page's next backup.
 Writes carry the revision last read, so a device that hasn't merged the newest backup gets 409 and merges it first.
 Merging never drops progress (lists join, counts keep the higher, the best run wins whole, Pearls keep the most earned less everything bought);
 plain choices take one side.
@@ -79,7 +81,7 @@ stories `ui/cloud-save`, `ui/cloud-save-survives-a-wipe`
 the rest by `awardAchievements` at a full four-boss win);
 the print for each is a `PRINTS` entry in `src/character.js`;
 the list screen is `ui.achievements`;
-the Worker accepts any id in `ACHIEVEMENTS`
+the Worker accepts any id in `ACHIEVEMENTS`, from a player whose run log holds a finished act of a minute or more (`unplayed` until then)
 
 A new Achievement is one entry plus one print (name, its id, a 32-unit path).
 Stories `achievements/exact-requirements`, `achievements/early-ones-are-earned-mid-run`, `achievements/section`
@@ -187,6 +189,7 @@ the Worker's `board` table and `api/scores` in `worker/index.js`;
 the season and the worlds in `src/score.js` (`SEASON`, `WORLD_NAMES`)
 
 Rows are kept per season, player and jelly type, and the Worker checks each posted score against the run's logged acts (`checkRun`).
+A name is taken when it looks like another player's: `nameKey` in `worker/index.js` folds lookalike letters and drops invisible ones.
 A new jelly type goes in the Worker's `JELLIES` too (`tests/achievement-board.test.mjs` fails until it does).
 Both worlds share the board: the better run takes the row, and the row says which world it was made in (`world`, read from the run log's `details.world`;
 none is the apartment).
