@@ -1016,13 +1016,13 @@ story('types/shared-attack-stats', {
     const keys = tiles.map((t) => t.k);
     return ok(keys.includes('bubbleDamage') && keys.includes('fireRate') && !keys.includes('reach')
       && range?.name === 'Range' && range.gain === '+60%' && range.value === '20.8 cm'
-      && Math.abs(start - 0.13) < 1e-6 && cost?.from === range.n && Math.abs(cost.to - 0.169) < 1e-6,
+      && Math.abs(start - 0.13) < 1e-6 && cost?.from === range.n && Math.abs(cost.to - 0.208 * 0.7) < 1e-6,
     { keys, range, start, changes });
   },
 });
 
 story('types/range-costs-cut-tentacle-reach', {
-  about: 'A Range cost bites the Tentacle jelly too: Hot Chili takes 30% off its Tentacle reach and Cinder Jelly 20%, as they take Range off a shot type.',
+  about: 'A Range cost bites the Tentacle jelly too: Hot Chili takes 30% off its Tentacle reach and Cinder Jelly 20% of what is left, as they take Range off a shot type.',
   setup() { fresh({ types: 'tentacle' }); },
   play() {
     const { run } = G(), base = run.tentacleStats.reach;
@@ -1032,7 +1032,7 @@ story('types/range-costs-cut-tentacle-reach', {
     const both = run.tentacleStats.reach;
     fresh();
     const near = (a, b) => Math.abs(a - b) < 1e-9;
-    return ok(near(chili, base * 0.7) && near(both, base * 0.5), { base, chili, both });
+    return ok(near(chili, base * 0.7) && near(both, base * 0.7 * 0.8), { base, chili, both });
   },
 });
 story('types/roller-skate-counts-from-your-start', {
@@ -1047,12 +1047,12 @@ story('types/roller-skate-counts-from-your-start', {
   },
 });
 story('types/crit-treasures-reach-glitter-bursts', {
-  about: 'by="all" covers a Glitter bomb\'s burst too: Nail Clipper gives the splash its 12% crit chance (Lucky Sparkle\'s 15% adds to it), as it does bubbles, shots and stings.',
+  about: 'by="all" covers a Glitter bomb\'s burst too: Nail Clipper gives the splash its 10% crit chance (Lucky Sparkle\'s 15% adds to it), as it does bubbles, shots and stings.',
   setup() {},
   play() {
     const m = compileMods(new Set(['nailClipper'])), both = compileMods(new Set(['nailClipper']), [], ['luckySparkle']);
     const H = m.hits, near = (a, b) => Math.abs(a - b) < 1e-9;
-    return ok(near(H.splash.crit?.chance, 0.12) && near(H.bubbles.crit?.chance, 0.12) && near(H.tentacles.crit?.chance, 0.12) && near(both.hits.splash.crit?.chance, 0.27), { splash: H.splash.crit, both: both.hits.splash.crit });
+    return ok(near(H.splash.crit?.chance, 0.1) && near(H.bubbles.crit?.chance, 0.1) && near(H.tentacles.crit?.chance, 0.1) && near(both.hits.splash.crit?.chance, 0.25), { splash: H.splash.crit, both: both.hits.splash.crit });
   },
 });
 

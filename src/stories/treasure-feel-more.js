@@ -106,7 +106,7 @@ story('treasure-feel-more/sponge-shows-squishes-and-drips',{
   about:'Damp Sponge: a sponge prop sits by your base only while the healing zone is open, squishing gently (still when calm), and mint droplets rise every 0.18 s (none on Low); the healing is unchanged.',
   setup(){ready('dampSponge');},
   play(){const {run,fx}=G(),g=run.gadgets,glows=spy(fx.glow,'emit');
-    step(30);const early=g.sponge.visible;
+    step(90);const early=g.sponge.visible;
     step(75);const shown=g.sponge.visible,s1=g.sponge.scale.y;step(8);const squish=Math.abs(g.sponge.scale.y-s1)>1e-5;
     const drops=glows.filter(a=>a[1]===g.healColor).length;
     stub(fx,'reducedMotion',{matches:true});step(2);const q1=g.sponge.scale.y;step(8);const calm=Math.abs(g.sponge.scale.y-q1)<1e-9;
@@ -129,7 +129,7 @@ story('treasure-feel-more/dustpan-and-meatball-meshes',{
   setup(){setupFight({bubbles:false,lash:false});give('dustpan','meatball');},
   play(){const {run,player,fx}=G(),real=Math.random,crumbVerts=run.crumbs.geo.attributes.position.count,dv=run.left.dust.geo.attributes.position.count,mv=run.left.meatball.geo.attributes.position.count;
     const shapes=dv!==crumbVerts&&mv!==crumbVerts&&dv!==mv&&!!run.left.meatball.geo.attributes.color;
-    Math.random=()=>.001;bus.emit('enemy_killed',{type:'roach',pos:near(.06,0,.02),floor:player.position.y,r:.02,xp:1});Math.random=real;
+    run.growCount[run.mods.leaves.find(L=>L.every).event]=9;Math.random=()=>.001;bus.emit('enemy_killed',{type:'roach',pos:near(.06,0,.02),floor:player.position.y,r:.02,xp:1});Math.random=real;
     const dust=run.left.dust.list[0],meat=run.left.meatball.list[0],glows=spy(fx.glow,'emit');
     step(60);const steam=glows.length;
     stub(fx,'low',()=>true);glows.length=0;step(60);const lowSteam=glows.length;

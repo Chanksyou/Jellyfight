@@ -120,14 +120,14 @@ story('types/upgrades-survive-reload', {
 });
 
 story('content/upgrades-load', {
-  about: 'content/upgrades.kdl gives Fire its 12 Attack upgrades, each one of a kind; an upgrade with a stack=, an unknown jelly or a needs= of another jelly is a mistake naming the file.',
+  about: 'content/upgrades.kdl gives Fire its 12 Attack upgrades, each one of a kind; an upgrade with levels=, an unknown jelly or a needs= of another jelly is a mistake naming the file.',
   setup() {},
   play() {
     const fireIds = CONTENT.upgrades.filter((u) => u.jelly === 'fire').map((u) => u.id);
-    const all = FIRE_POOL.every((id) => fireIds.includes(id)) && fireIds.length === 12 && CONTENT.upgrades.every((u) => u.stack === 1 && u.upgrade);
+    const all = FIRE_POOL.every((id) => fireIds.includes(id)) && fireIds.length === 12 && CONTENT.upgrades.every((u) => u.levels.length === 1 && u.upgrade);
     const tryIt = (src) => { try { compileUpgrades(parse(src, 'u.kdl'), CONTENT.jellies, 'u.kdl'); return null; } catch (e) { return e.message; } };
     const a = 'upgrade "a" jelly="fire" name="A" icon="x" text="x" {\n    stat luck 1\n}\n';
-    const bad = [tryIt('upgrade "b" jelly="laser" name="B" icon="x" text="x" {\n    stat luck 1\n}'), tryIt('upgrade "b" jelly="fire" name="B" icon="x" text="x" stack=2 {\n    stat luck 1\n}'),
+    const bad = [tryIt('upgrade "b" jelly="laser" name="B" icon="x" text="x" {\n    stat luck 1\n}'), tryIt('upgrade "b" jelly="fire" name="B" icon="x" text="+{1|2} x" levels=2 {\n    stat luck 1\n}'),
       tryIt(a + 'upgrade "b" jelly="ice" name="B" icon="x" text="x" needs="a" {\n    stat luck 1\n}')];
     return ok(all && bad.every((m) => m && /u\.kdl/.test(m)) && tryIt(a) === null, { fireIds, bad });
   },

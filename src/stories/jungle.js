@@ -851,9 +851,9 @@ story('jungle/warnings-lie-on-the-slope', {
 });
 
 story('jungle/pools-lie-on-the-slope', {
-  about: 'What the jelly\'s Treasures and attacks leave on a hillside lies on it, nowhere in the air or under the ground: the Rime Bloom\'s frost pool, a Ward Glow\'s light, a Geyser Pod\'s reach, an acid puddle, a healing pool, the glows that go along with you or a bug, a splash, a frost flower. A bug far up the slope skids on the ice there, and is kept out of the Ward Glow\'s light.',
+  about: 'What the jelly\'s Treasures and attacks leave on a hillside lies on it, nowhere in the air or under the ground: the Rime Bloom\'s frost pool, a Ward Glow\'s light, a Geyser Pod\'s reach, an acid puddle, a healing pool, the glows that go along with you or a bug, a splash, a frost flower. A bug far up the slope skids on the ice there (a level 2 Rime Bloom), and is kept out of the Ward Glow\'s light.',
   jungle: true,
-  setup() { fresh({ elites: false, bubbles: false, lash: false }); give('iceCube', 'bathBomb', 'nightLight', 'glowStick', 'discoBall', 'dampSponge'); },
+  setup() { fresh({ elites: false, bubbles: false, lash: false }); give('iceCube', 'iceCube', 'bathBomb', 'nightLight', 'glowStick', 'discoBall', 'dampSponge'); },
   play() {
     const { run, enemies, player, fx } = G(), C = enemies.crawl, land = C.land, H = run.gadgets.house, st = record('status_applied'), S = { most: 0 };
     for (let x = -2.4; x < 2.4; x += 0.1) for (let z = -2.4; z < 2.4; z += 0.1) {   // the steepest hillside with nothing on it that isn't a cliff

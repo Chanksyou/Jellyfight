@@ -5,7 +5,7 @@
 //   Pressed Clover (crit-per-luck): a small green leaf glow on each Crit while it is owned.
 //   Rabbit's Foot (lucky-save): the save itself: a short slow-down, a white-gold paw print flashing over the jelly,
 //     a gold ring at its feet and "Lucky!"; one heartbeat thump, then the bell. Reduce effects: no slow-down or ring.
-//   Twin Cherries (twin-copy): two cherries pop over the jelly with "×2 🍒" and a short win jingle.
+//   Twin Cherries (twin-copy): two cherries pop over the jelly with "+1" and a short win jingle.
 // Bodies are the kit's (GadgetLooks geometry + material: no draw or program of their own), built at load
 // through the prop registry so the warm-up shows them. Reduce effects: no flutter, a straight glide; Low:
 // no confetti or trail motes.
@@ -118,7 +118,7 @@ export class LuckLooks {
     const c = new THREE.Vector3(P.x, P.y + h * 1.45, P.z), rise = _b.set(0, this.looks.quiet ? 0 : h * 0.6, 0);
     for (const x of [-0.55, 0.55]) this.fx.glow.emit(c.clone().addScaledVector(right, x * s), this.cherry, s * 0.8, s * 0.35, 0.8, 1, rise);
     this.fx.glow.emit(c.clone().setY(c.y + s * 0.9), this.stem, s * 0.35, s * 0.15, 0.8, 0.9, rise);
-    this.fx.number(c.clone().setY(c.y + s * 1.6), '×2', LOOK.color('treasure-twinCherries', '#ff5c8a'), 20, { treasure: t.id });
+    this.fx.number(c.clone().setY(c.y + s * 1.6), '+1', LOOK.color('treasure-twinCherries', '#ff5c8a'), 20, { treasure: t.id });
     player.avatar?.pulse?.(0.35);
     sfx.twinCherries();
   }

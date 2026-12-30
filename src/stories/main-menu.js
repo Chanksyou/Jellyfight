@@ -575,7 +575,7 @@ story('menu/pause-summary', {
     const text = $('.pz-cards').textContent + ' Level ' + $('.pz-lv').textContent + ' ' + $('.pz-boss').textContent;
     const health = text.includes(`${run.health} / ${Math.ceil(run.S.health)}`) && +$('.pz-cards .ui-bar').style.getPropertyValue('--value') > 0.4;
     const facts = text.includes('Level 1') && /Boss in \d+:\d\d/.test(text);
-    const icons = $('.pz-shelf').querySelectorAll('.pz-t').length === 2 && $('.pz-shelf').textContent.includes('2');
+    const icons = $('.pz-shelf').querySelectorAll('.pz-t').length === 2 && $('.pz-shelf').querySelector('sub')?.textContent === '2';
     const leave = $('[data-act="main-menu"]');
     leave.click();
     const asks = left === 0 && /Tap again/.test(leave.textContent);

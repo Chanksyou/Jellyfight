@@ -62,7 +62,7 @@ _Avoid_: Bubble size
 How far the jelly's attacks fly before they stop.
 
 **Dodge**:
-The chance a hit on the jelly misses, up to 60%.
+The chance a hit on the jelly misses, up to 60%, or higher with a Treasure that raises maximum Dodge.
 
 **Attacks**:
 How many attacks the jelly fires side by side in each blow (the stat; the thing a run's attack does is its _attack_).
@@ -74,7 +74,7 @@ _Avoid_: Swim speed
 
 **Jump height**:
 How high the jelly jumps.
-_Avoid_: Bounce
+_Avoid_: Bounce height
 
 **Tentacle damage**:
 How hard each tentacle lash hits. ("Sting" was its old stat name; stinging is still fine as a verb.)
@@ -115,9 +115,9 @@ _Avoid_: Gift, golden gift, lost things, item, chest (the chest is just how a Tr
 **Rarity**:
 How special a Treasure is: Common, Rare, Epic or Legendary. Legendary Treasures change a rule of the game and are always one of a kind. Three of the same rarity on one Spin upgrades one of them a rarity, except three Epic level-up cards and Legendary Treasures, which stay as they are.
 
-**Stacking**:
-Taking the same Treasure again. A Treasure with levels goes up a level; one without adds its effect again, up to 5 copies, unless it changes a rule.
-_Avoid_: Duplicates
+**Treasure level**:
+How far a Treasure has grown. Taking it again raises its level, up to its top one (at most 5); one with a single level is never offered twice.
+_Avoid_: Duplicates, copies of a Treasure
 
 **Boss reward**:
 What beating a Boss gives: one Legendary pick of three from the Legendary Treasures, the evolutions included, then an Attack upgrade.

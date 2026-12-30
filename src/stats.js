@@ -246,7 +246,7 @@ export function threeOfAKindTreasures(offer, pool, rng = Math.random, need = 3) 
   return out;
 }
 
-// Treasures: things you keep, each with its own effects; unique ones once per run, stackable ones up to stack=N.
+// Treasures: things you keep, each with its own effects and levels; taking one again raises its level.
 // Treasures live in content/treasures.kdl (name, icon, text and effect words; src/words.js)
 export const TREASURES = CONTENT.treasures;
 

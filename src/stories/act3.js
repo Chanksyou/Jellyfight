@@ -19,7 +19,7 @@ act3('carries-the-run', {
   play() {
     const { run, player } = G();
     const inBedroom = run.stage.rooms.includes('Bedroom') && run.inStage(player.position.x, player.position.z);
-    return ok(run.stage.id === 3 && run.level === 10 && run.owned.has('goldRing') && run.owned.has('nailClipper') && run.evolved.length === 2 && run.score() >= 12000 && inBedroom,
+    return ok(run.stage.id === 3 && run.level === 10 && run.owned.has('redEnvelope') && run.owned.has('nailClipper') && run.evolved.length === 2 && run.score() >= 12000 && inBedroom,
       { act: run.stage.id, level: run.level, owned: [...run.owned], evolved: run.evolved, score: run.score(), at: r3(player.position) });
   },
 });
