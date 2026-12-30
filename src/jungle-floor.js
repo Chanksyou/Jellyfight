@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { LOOK } from './look.js';
 import { CELL, HALF, N, noise, rng, smooth } from './jungle-land.js';
-import { SHARED, SOFT_EDGE, lit } from './jungle-shader.js';
+import { LIES, SHARED, SOFT_EDGE, closeUp, lit } from './jungle-shader.js';
 
 const TAU = Math.PI * 2, W = 512, HIGH = 320;   // the picture of the small things (px)
 const REACH = 12, LAYERS = 5;                   // the window's radius, in squares of the land; the moss's skins
@@ -166,15 +166,16 @@ ${SHARED}
 #include <common>
 #include <logdepthbuf_pars_vertex>
 attribute float aLayer;
-${GROUND}
+${GROUND}${LIES}
 varying vec3 vCol, vGold, vMist;
+varying vec3 vLie;               // where in the picture of how moss lies, and how much of it there is
 varying vec4 vPlace;             // where (x, z), how high the moss stands here, how high this skin is
 varying vec2 vAir;
 void main() {
   vec2 p = (floor(uMid / ${CELL.toFixed(3)}) + position.xz + 0.5) * ${CELL.toFixed(3)};
   vec3 l = land(p + 1e-4), n = normalize(vec3(land(p - vec2(0.05, 1e-4)).x - land(p + vec2(0.05, 1e-4)).x, 0.1, land(p - vec2(1e-4, 0.05)).x - land(p + vec2(1e-4, 0.05)).x));
   vec4 w = texture2D(uWeave, onMap(p)), tuft = texture2D(uNoise, p * 2.7); float broad = texture2D(uNoise, p * 0.55).r;
-  vPlace = vec4(p, deep(p, n, w, broad), aLayer);
+  vPlace = vec4(p, deep(p, n, w, broad), aLayer); vLie = vec3(lieAt(p, broad, texture2D(uNoise, p * 0.37 + 0.6).a), lieHere(n.y));
   vec3 at = vec3(p.x, l.x, p.y) + n * uPile * aLayer;
   vec4 ground = texture2D(uGlowMap, onMap(p));
   vec3 L = lightAt(at, n, w, ground), sick = uCorrupt * uBlight * w.b * w.b * 0.05;
@@ -190,19 +191,21 @@ ${SHARED}
 #include <common>
 #include <logdepthbuf_pars_fragment>
 ${GROUND}
-uniform sampler2D uSprigs;
+uniform sampler2D uSprigs; uniform highp sampler2DArray uDetail;
+${LIES}
+varying vec3 vLie;
 varying vec3 vCol, vGold, vMist;
 varying vec4 vPlace;
 varying vec2 vAir;
 void main() {
   #include <logdepthbuf_fragment>
   // sprigs a few millimetres apart, in cushions; far off they blur into an even pile, so nothing glitters
-  vec2 sprig = texture2D(uSprigs, vPlace.xy * ${(1 / TILE).toFixed(3)} + 0.35 * vec2(1.0, -1.0) * vPlace.w * 0.12).rg; vec4 tuft = texture2D(uNoise, vPlace.xy * 2.7);
-  float up = vPlace.z * left(texture2D(uPaint, onMap(vPlace.xy)), tuft) * (0.5 + 0.9 * smoothstep(0.3, 0.7, tuft.g)), stands = up * (0.15 + 1.35 * sprig.r) - 0.03;
+  vec2 sprig = texture2D(uSprigs, vPlace.xy * ${(1 / TILE).toFixed(3)} + 0.35 * vec2(1.0, -1.0) * vPlace.w * 0.12).rg; vec4 tuft = texture2D(uNoise, vPlace.xy * 2.7), lie = texture(uDetail, vec3(vLie.xy, 1.0));
+  float up = vPlace.z * left(texture2D(uPaint, onMap(vPlace.xy)), tuft) * (0.5 + 0.9 * smoothstep(0.3, 0.7, tuft.g)) * (1.0 - 0.8 * vLie.z * dipAt(lie.a)), stands = up * (0.15 + 1.35 * sprig.r) - 0.03;
   float a = clamp((stands - vPlace.w) / max(fwidth(stands), 1e-4) + 0.5, 0.0, 1.0);
   if (a < 0.4) discard;
   float high = clamp(vPlace.w / max(up * 1.25, 0.05), 0.0, 1.0);   // dark down between the sprigs, light at their tips
-  vec3 col = mix(vCol, vGold, high * smoothstep(0.45, 0.65, sprig.g)) * (0.42 + 1.25 * high * high) * (0.78 + 0.5 * sprig.g) * uPileLight;
+  vec3 col = mix(vCol, vGold, high * smoothstep(0.45, 0.65, sprig.g)) * (0.42 + 1.25 * high * high) * (0.78 + 0.5 * sprig.g) * uPileLight * mix(vec3(1.0), lieTint(lie.b), vLie.z);
   col = mix(col, vMist, vAir.y);
   gl_FragColor = vec4(mix(col, uHaze, vAir.x), a);
   #include <tonemapping_fragment>
@@ -354,7 +357,7 @@ export class Floor {
   constructor(root, shared, { here, wet, land }) {
     const c = (n, d) => ({ value: lit(n, d) });
     this.mid = new THREE.Vector2(); this.share = { value: 1.05 };
-    const uniforms = { ...shared, uMid: { value: this.mid }, uShare: this.share, uPile: { value: LOOK.num('jungle-moss-pile', 0.006) }, uPileLight: { value: LOOK.num('jungle-moss-pile-light', 1) }, uLand: { value: land }, uBits: { value: picture() }, uSprigs: { value: sprigs() }, uSpots: { value: spots(here, wet) },
+    const uniforms = { ...shared, uMid: { value: this.mid }, uShare: this.share, uPile: { value: LOOK.num('jungle-moss-pile', 0.006) }, uPileLight: { value: LOOK.num('jungle-moss-pile-light', 1) }, uLand: { value: land }, uBits: { value: picture() }, uSprigs: { value: sprigs() }, uDetail: { value: closeUp() }, uSpots: { value: spots(here, wet) },
       uMossA: c('jungle-moss-a', '#2b3a2c'), uMossB: c('jungle-moss-b', '#667654'), uSoilA: c('jungle-soil-a', '#2a221e'), uSoilB: c('jungle-soil-b', '#786454'),
       uLeafA: c('jungle-litter-a', '#4a3524'), uLeafB: c('jungle-litter-b', '#a5814c'), uCap: c('jungle-litter-cup', '#a87a55') };
     const mesh = (name, g, renderOrder, m) => { const o = new THREE.Mesh(g, new THREE.ShaderMaterial({ name: `jungle ${name}`, uniforms, ...m })); o.name = name; o.renderOrder = renderOrder; o.frustumCulled = false; o.userData.noCollide = o.userData.noCameraFade = true; root.add(o); return o; };

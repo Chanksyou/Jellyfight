@@ -939,6 +939,30 @@ story('jungle/a-scanned-skin-costs-no-shape', {
   },
 });
 
+story('jungle/the-moss-lies-in-clumps', {
+  about: 'The jungle\'s moss lies in clumps with bare earth in the dips between them, read from the soil\'s photo scan: from the play camera it changes a good part of the picture, is as light on the whole as without it, and adds no draw and no triangle. The ground and the moss round the jelly read the same picture.',
+  jungle: true, readback: true,
+  setup() { fresh({ bubbles: false, lash: false, elites: false }); const J = jungle(), p = J.land.river[Math.floor(J.land.river.length * 0.4)]; stand(p.x, p.z + 0.35); step(55); },
+  play() {
+    const { gfx, APT } = G(), gl = APT.renderer.getContext(), J = jungle(), lies = J.uniforms.uLies.value, was = lies.x, { grain } = GRADE, w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
+    const moss = J.floor.moss.material.uniforms, one = moss.uLies.value === lies && moss.uDetail.value === closeUp();
+    const shot = () => {
+      gfx.render();
+      const pixels = new Uint8Array(w * h * 4), { calls, triangles } = APT.renderer.info.render;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      return { pixels, calls, triangles };
+    };
+    try {
+      GRADE.grain = 0;
+      const on = shot(); lies.x = 0; const off = shot();
+      let other = 0, a = 0, b = 0;
+      for (let i = 1; i < on.pixels.length; i += 4) { a += on.pixels[i]; b += off.pixels[i]; if (Math.abs(on.pixels[i] - off.pixels[i]) > 3) other++; }
+      const seen = +(other / (w * h)).toFixed(3), light = +(a / b).toFixed(3);
+      return ok(was === 1 && one && seen > 0.05 && light > 0.85 && light < 1.15 && on.calls === off.calls && on.triangles === off.triangles, { was, one, seen, light, draws: [on.calls, off.calls], triangles: [on.triangles, off.triangles] });
+    } finally { lies.x = was; GRADE.grain = grain; }
+  },
+});
+
 story('jungle/a-slow-network-does-not-hold-the-scans', {
   about: 'When the scans of a land\'s ground take too long to come, loading goes on without them: the ground is as light as it was, and flat, and nothing breaks.',
   jungle: true,

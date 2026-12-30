@@ -110,6 +110,7 @@ export function jungleUniforms(weave) {
   return {
     uT: { value: 0 }, uJ: { value: new THREE.Vector3() }, uWake: { value: new THREE.Vector2(1e3, 1e3) }, uJellyColor: { value: new THREE.Color() }, uJellyLight: v('jungle-jelly-light', 0.05), uJellySoft: { value: new THREE.Vector2(...LOOK.nums('jungle-jelly-soft', [0.014, 0.2])) },
     uWeave: { value: weave.texture }, uLand: { value: null }, uGlowMap: { value: null }, uCast: { value: null }, uPaint: { value: null }, uBank: { value: null }, uNoise: { value: noisePicture() }, uSkins: { value: skinPicture() },
+    uLies: { value: new THREE.Vector4(loadScans.has('land') ? LOOK.num('jungle-lie', 1) : 0, 1 / LOOK.num('jungle-lie-size', 0.5), LOOK.num('jungle-lie-dip', 0.45), LOOK.num('jungle-lie-relief', 0.8)) },
     uSurface: { value: new THREE.Vector3(...LOOK.nums('jungle-surface', [0.68, 0.65, 0.45])) },
     uSky: c('jungle-sky-light', '#7c99a3'), uUnder: c('jungle-under-light', '#36383d'), uMoon: c('jungle-moon', '#95a1aa'), uMoonDir: { value: new THREE.Vector3(...LOOK.nums('jungle-moon-from', [-0.5, 0.8, -0.35])).normalize() },
     uPulse: c('jungle-pulse', '#63cdb9'), uNectar: c('jungle-nectar', '#d9a05e'), uCorrupt: c('jungle-corrupt', '#ff1a0c'), uCorruptEdge: c('jungle-corrupt-edge', '#ff1a0c'), uBlight: v('jungle-corrupt-ground', 0.45),
@@ -135,6 +136,15 @@ vec3 forestAir(vec3 ray) {
   float glow = 0.5 + 0.5 * dot(ray.xz, uForestWay) * inversesqrt(max(span2, 1e-6));
   return mix(uForestShade, uForestLight, glow * glow);
 }
+`;
+// How moss lies on real ground: in clumps, thin over the dips between them, dry and gold on top. It is the soil's photo scan read large (jungle-textures.js, picture 1), by the
+// ground and by the pile of moss round the jelly alike, so that the one runs on into the other. Needs uDetail
+export const LIES = /* glsl */`
+uniform vec4 uLies;       // how much of it there is, repeats a metre, how high the dips reach, how strong its slopes are
+vec2 lieAt(vec2 p, float broad, float drift) { return (p + (vec2(broad, drift) - 0.5) * 0.12) * uLies.y; }   // (pushed about, so the repeats don't line up)
+float dipAt(float high) { return smoothstep(uLies.z + 0.12, uLies.z - 0.12, high); }
+vec3 lieTint(float light) { return (0.35 + 1.3 * light) * mix(vec3(0.8, 0.86, 0.9), vec3(1.25, 1.12, 0.75), light); }
+float lieHere(float up) { return uLies.x * smoothstep(0.68, 0.88, up); }      // (not down a bank: it would smear)
 `;
 export const SHARED = /* glsl */`
 ${FOREST_AIR}
@@ -511,6 +521,7 @@ uniform highp sampler2DArray uDetail;     // jungle-textures.js: slope, how ligh
 uniform float uSink;      // how deep it looks (m)
 uniform vec4 uClose;      // the detail: how big its pictures are (repeats a metre), how strong its tone and its slopes, and how far off it is gone (m)
 float rough(vec2 p) { vec4 a = texture2D(uNoise, p * 1.7), b = texture2D(uNoise, p * 7.1); return a.g * 0.45 + b.g * 0.35 + b.b * 0.2; }
+${LIES}
 vec3 stepX, stepY;        // how vAt changes from this pixel to the next (read in a branch, a picture can't tell for itself how small it is drawn)
 vec4 read(float layer, vec2 p, vec2 x, vec2 y) { vec4 t = textureGrad(uDetail, vec3(p, layer), x, y); t.xy = t.xy * 2.0 - 1.0; return t; }
 // a picture laid on whichever way the surface faces, and where it turns from one way to the next, both
@@ -540,14 +551,16 @@ void main() {
   vec4 tuft = texture2D(uNoise, q * 2.7); float pile = smoothstep(0.3, 0.7, tuft.b * 0.55 + tuft.g * 0.45);
   vec3 moss = mix(uMossA, uMossB, soft * soft * 1.3 + 0.55 * pile * (0.4 + broad)) * mix(vec3(1.0), vec3(0.78, 1.0, 1.14), broad) * mix(vec3(1.0), vec3(1.45, 1.12, 0.72), smoothstep(0.5, 0.75, drift)) * texture2D(uCast, onMap(vAt.xz)).rgb * 2.0;   // blue-green, green and gold in drifts
   vec3 soil = mix(uSoilA, uSoilB, soft * (0.6 + 0.8 * mix(texture2D(uNoise, side * mix(vec2(0.6, 5.0), vec2(1.3, 2.6), sheer)).r, 0.5, near)));
-  vec3 bark = mix(uBarkA, uBarkB, texture2D(uNoise, vGrain * vec2(1.1, 2.4)).g * 0.7 + soft * 0.5);
+  // (what only a root or a bank shows is only read there: most of the screen is neither)
+  vec3 bark = uBarkA; if (vBark > 0.0) bark = mix(uBarkA, uBarkB, textureGrad(uNoise, vGrain * vec2(1.1, 2.4), grainX * vec2(1.1, 2.4), grainY * vec2(1.1, 2.4)).g * 0.7 + soft * 0.5);
   // a cliff: broken into blocks, damp and dark low down, moss running down it from the lip
-  vec4 rock = texture2D(uNoise, side * vec2(1.5, 0.8));
+  vec4 rock = vec4(0.5); vec2 faceX = dFdx(side) * vec2(1.5, 0.8), faceY = dFdy(side) * vec2(1.5, 0.8), runs = vec2(vAt.x + vAt.z * 0.7, vAt.y * 0.3), runsX = dFdx(runs), runsY = dFdy(runs);
+  if (sheer > 0.0 || vGrain.x > 0.0) rock = textureGrad(uNoise, side * vec2(1.5, 0.8), faceX, faceY);
   vec3 bump = vec3(0.0), fine = vec3(0.0), under = vec3(0.0);
   float wet = 0.0;
   if (sheer * (1.0 - vBark) > 0.0) { vec4 block = faced(2.0, vAt, n, uClose.x * 0.2, bump, 0.8 * sheer, eye, 0.0); soil *= mix(1.0, 0.45 + 1.1 * block.b, sheer); }
   soil = mix(soil, soil * vec3(1.0, 1.15, 1.3) * (0.8 + 1.4 * rock.b), sheer);
-  steep *= 1.0 - 0.85 * sheer * smoothstep(0.5, 0.6, 0.55 * tuft.r + 0.3 * broad + 0.3 * texture2D(uNoise, vec2(vAt.x + vAt.z * 0.7 + 0.06 * rock.g, vAt.y * 0.3)).g + 0.35 * (g - 0.5) - 0.06);
+  if (sheer > 0.0) steep *= 1.0 - 0.85 * sheer * smoothstep(0.5, 0.6, 0.55 * tuft.r + 0.3 * broad + 0.3 * textureGrad(uNoise, runs + vec2(0.06 * rock.g, 0.0), runsX, runsY).g + 0.35 * (g - 0.5) - 0.06);
   // a worn trail: packed hard and dark down the middle, damp where it lies low, crumbling to loose pale soil at the sides, where the moss
   // hangs over the edge and creeps back in
   float tread = paint.b * (1.0 - vBark), creep = smoothstep(0.52, 0.66, tuft.a * 0.6 + tuft.g * 0.4);
@@ -572,7 +585,10 @@ void main() {
     float silt = 1.0 - smoothstep(0.003, 0.014, abs(over - 0.021 + 0.018 * ragged));
     soil = mix(soil, uSoilB * (0.85 + grit.b), uSurface.z * silt * bar * smoothstep(0.28, 0.68, grit.r));
   }
-  float bare = clamp(steep * 1.15 + worn + bar * 1.4 + 0.5 * smoothstep(0.6, 0.75, texture2D(uNoise, q * 0.9 + 0.3).g), 0.0, 1.0);
+  // how it lies (LIES): from higher up than the sprigs can be told apart, this is what shows
+  vec4 lie = vec4(0.0, 0.0, 0.5, 1.0); float lies = lieHere(n.y) * (1.0 - vBark) * (1.0 - smoothstep(uClose.w * 1.5, uClose.w * 3.0, far));
+  if (lies > 0.0) { lie = read(1.0, lieAt(vAt.xz, broad, drift), stepX.xz * uLies.y, stepY.xz * uLies.y); moss *= mix(vec3(1.0), lieTint(lie.b), lies); bump += vec3(lie.x, 0.0, lie.y) * lies * uLies.w; }
+  float bare = clamp(0.5 * lies * dipAt(lie.a) + steep * 1.15 + worn + bar * 1.4 + 0.5 * smoothstep(0.6, 0.75, texture2D(uNoise, q * 0.9 + 0.3).g), 0.0, 1.0);
   bare = mix(bare, 1.0 - smoothstep(0.55, 0.9, n.y + 0.5 * (broad - 0.5)), vBark);
   soil = mix(soil, bark, vBark);
   // close up: every sprig, crumb, crack and fibre; and the moss gives way to what is under it tuft by tuft
