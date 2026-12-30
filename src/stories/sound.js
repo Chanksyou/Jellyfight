@@ -538,11 +538,13 @@ const ROOM = { off: false, boss: false, intensity: 0, paused: false, dawn: 0 };
 async function renderBed(act, state = {}, secs = 5) {
   const { Ambience } = await import('../ambience.js'), R = 16000, oc = new OfflineAudioContext(1, R * secs, R);
   const A = new Ambience(oc, oc.destination);
-  A.update(0, { ...ROOM, act, ...state }, { x: 3, z: 3, rx: 1, rz: 0 });
+  const listen = () => A.update(0.1, { ...ROOM, act, ...state }, { x: 3, z: 3, rx: 1, rz: 0 });   // ten times a second, as in play: its slow swells are set then
+  A.once = () => false;   // the bed alone
+  listen(); for (let t = 0.1; t < secs; t += 0.1) oc.suspend(t).then(() => { listen(); oc.resume(); });
   const d = (await oc.startRendering()).getChannelData(0), from = R * 2;
-  let sum = 0, peak = 0, cross = 0, bad = 0;
-  for (let i = from; i < d.length; i++) { const a = d[i]; if (!Number.isFinite(a)) bad++; sum += a * a; peak = Math.max(peak, Math.abs(a)); if (i > from && (a >= 0) !== (d[i - 1] >= 0)) cross++; }
-  return { rms: Math.sqrt(sum / (d.length - from)), peak, zcr: cross / (d.length - from), bad, layers: A.layers.length };
+  let sum = 0, peak = 0, high = 0, bad = 0;
+  for (let i = from; i < d.length; i++) { const a = d[i]; if (!Number.isFinite(a)) bad++; sum += a * a; peak = Math.max(peak, Math.abs(a)); high += (a - 2 * d[i - 1] + d[i - 2]) ** 2; }
+  return { rms: Math.sqrt(sum / (d.length - from)), peak, high: Math.sqrt(high / sum), bad, layers: A.layers.length };
 }
 
 story('sound/ambience-turns-with-the-listener', {
@@ -571,8 +573,8 @@ story('sound/ambience-has-a-bed-per-act', {
     for (const act of [1, 2, 3, 4]) beds.push(await renderBed(act));
     const [a1, a2, a3, a4] = beds, same = BEDS[4].every((l) => BEDS[1].includes(l)) && BEDS[1].length === BEDS[4].length + 2;   // act 1 adds its rain
     const heard = beds.every((b) => b.rms > 0.002 && b.peak < 0.35 && !b.bad && b.layers > 0);
-    const apart = Math.abs(a2.zcr - a1.zcr) > 0.004 && Math.abs(a3.zcr - a1.zcr) > 0.002 && Math.abs(a3.zcr - a2.zcr) > 0.002;
-    return ok(heard && apart && same && Math.abs(a4.rms - a1.rms) < a1.rms * 0.35, { beds: beds.map((b) => ({ rms: +b.rms.toFixed(4), peak: +b.peak.toFixed(3), zcr: +b.zcr.toFixed(3), layers: b.layers })), same });
+    const apart = a2.high > a1.high * 1.5 && a3.high < a1.high * 0.5;   // how much of it is high up: 0.053, 0.024 and 0.005, each within 5% on any roll
+    return ok(heard && apart && same && Math.abs(a4.rms - a1.rms) < a1.rms * 0.35, { beds: beds.map((b) => ({ rms: +b.rms.toFixed(4), peak: +b.peak.toFixed(3), high: +b.high.toFixed(4), layers: b.layers })), same });
   },
 });
 
