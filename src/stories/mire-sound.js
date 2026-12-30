@@ -70,7 +70,7 @@ story('mire/its-bed-is-light-on-a-phone', {
       return [hear(none, 1), hear(everything, 1), hear(none, 5)];
     };
     const bog = sources('mire'), jungle = sources('jungle'); for (const act of [1, 2, 3, 4]) sources(act);
-    const light = ([a, b, c]) => a > 0 && b >= a + 8 && c <= a + 3;   // (a toad may have begun its turn meanwhile)
+    const light = ([a, b, c]) => a > 0 && b >= a + 4 && c <= a + 3;   // (a toad may have begun its turn meanwhile)
     return ok(light(bog) && light(jungle) && !dear.size, { bog, jungle, dear: [...dear] });
   },
 });

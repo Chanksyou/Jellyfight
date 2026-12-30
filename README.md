@@ -171,7 +171,7 @@ That's act 1; act 2 is the hallway and the bathroom (below).
   Top middle, the boss countdown ("Boss in 4:19"), with the night's clock and the boss's name small under it.
   The minimap sits bottom right (top right on phones).
   While an elite fights you, its name and health show under the clock (gold), and every elite has a big outlined health bar over it, green to red as it's worn down.
-  Marked enemies (Sticky Note, acid puddles: they take 50% more damage) show a little skull with red eyes over them.
+  Marked enemies (Sticky Note, acid puddles: they take 50% more damage) show a little skull with red eyes over them; a Boss has it beside its name.
 - **Treasures in the room:** five a run, at 0:15, 1:00, 1:45, 2:45 and 3:45, a treasure turns up somewhere else in the room as a small golden chest (glowing softly and twinkling, and on the minimap) and waits 22 s, its ring on the floor draining and blinking as time runs out.
   In Again, Little Light it turns up 1.8 to 5.4 m away.
   Reach it in time for a treasure pick; otherwise it fades away.

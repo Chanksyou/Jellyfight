@@ -126,9 +126,10 @@ export function enableDebug() {
   setInterval(() => {
     beats++;
     const r = window.APT?.renderer;
-    const since = Math.round(performance.now() - last);
+    const since = Math.round(performance.now() - last), sound = window.pacing?.skips();
     box.textContent = `${window.JF_BUILD || ''} | up ${Math.round(performance.now() / 1000)}s | alive ${beats} | ${frames * 2} fps | last frame ${since} ms ago | dpr ${r ? r.getPixelRatio().toFixed(2) : '-'}`
-      + ` | draws ${r ? r.info.render.calls : '-'} | depth ${r ? (r.capabilities.reversedDepthBuffer ? 'reversed' : r.capabilities.logarithmicDepthBuffer ? 'log' : 'normal') : '-'}`;
+      + ` | draws ${r ? r.info.render.calls : '-'} | depth ${r ? (r.capabilities.reversedDepthBuffer ? 'reversed' : r.capabilities.logarithmicDepthBuffer ? 'log' : 'normal') : '-'}`
+      + (sound?.skips >= 0 ? ` | sound skips ${sound.skips} (${sound.skipMs} ms)` : '');   // Chrome only: a run from Dev tools logs nothing, so read it here
     box.style.color = since > 1000 ? '#f99' : '#9f9';
     frames = 0;
   }, 500);

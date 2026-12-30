@@ -59,7 +59,7 @@ import { LOOK } from './look.js';
 import { AirLight } from './air-light.js';
 import { Clock, GameplaySystem, LayoutSystem, TouchSystem, AvatarSystem, InputSystem, CameraSystem, ShadowSystem, HudSystem, DebugSystem, RenderSystem } from './systems.js';
 
-const BUILD = 'v1371';   // shown in the corner of the main screen, so you can tell which version is running
+const BUILD = 'v1373';   // shown in the corner of the main screen, so you can tell which version is running
 window.JF_BUILD = BUILD;
 import { Lash } from './combat.js';
 import { XpDrops } from './pickups.js';
@@ -2081,7 +2081,7 @@ function pacingReadout() {
     + (lightSlots ? ` | lamps ${lightSlots.lit().length}/${lightSlots.lamps.length}` : '')
     + (last ? ` | last: ${last.why} ${last.scale}` : '');
 }
-window.pacing = { pacer, governor, lightSlots, field };
+window.pacing = { pacer, governor, lightSlots, field, skips };
 
 // The graphics chip resetting (iOS backgrounding, out of GPU memory): pause, rebuild, resume
 const gpu = recoverGpu({ renderer, scene, camera, gfx, prepare: () => { later.stop(); return prepareGraphics(nextTask); }, pause: () => { if (document.pointerLockElement) document.exitPointerLock(); pause(); } });
