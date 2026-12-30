@@ -41,7 +41,7 @@ Every change by every agent (Claude Code, Codex, Antigravity) takes these seven 
 | Lane | What | Effort | Before you build | Before it merges |
 |---|---|---|---|---|
 | **Tune** | Numbers in `content/`, `look.css`, a baked layout, docs (a number in `src/` is a Change) | low (docs agents read: medium) | Nothing | Green Game checks |
-| **Change** | Anything else that isn't below | medium; high on a Boss or Elite | Nothing | Scorecard, cross-review, green Game checks |
+| **Change** | Anything else that isn't below | medium; high on a Boss or Elite | Nothing | Scorecard, green Game checks, and from 100 lines of code a [cross-review](#cross-review) |
 | **Fix** | Something is broken | high | A story that fails because of it | The same |
 | **New** | A new act, Boss, Elite or system, or a redesigned screen | high for a Boss or Elite, else medium | A short concept and the owner's go | The same, and the owner's first look at a Boss, Elite or act |
 
@@ -51,13 +51,13 @@ Every change by every agent (Claude Code, Codex, Antigravity) takes these seven 
    *Gate: main isn't red (else [fix it first](#when-something-goes-wrong)), and no open pull request already does this work (else continue that one).*
 2. **Read** the playbook AGENTS.md names, the two taste files, then only the map sections a search for the request's words finds.
    Open longer guides at the part you are changing. *Gate: you can write the request, your reading of it and its lane in one line.*
-3. **Build** the smallest complete change, with its story and, for a game change, its `changes/` note. *Gate: the story passes, and fails without the change.
+3. **Build** in one thread; split work between parallel agents, each in its own worktree, only when the pieces are big and touch different files. Make the smallest complete change, with its story and, for a game change, its `changes/` note. *Gate: the story passes, and fails without the change.
    A Tune needs only what its playbook lists; docs, tools and `look.css` numbers need no story.*
 4. **Look** at it in real play, if players could see or hear it, and fill in the playbook's scorecard. Fix every fail now, all in one round. *Gate: no row fails; what you couldn't check says so.*
 5. **Check:** commit, then `node tools/ready.mjs`. It finds conflicts, a missing note, open pull requests on the same files, and
    plays the guards and the stories nearest your change, in a few minutes. *Gate: it prints `Ready`.*
 6. **Push once** and open the pull request with the template filled in, the `Ready` line included. Give the owner the link and the Preview link, so they can play it before it merges.
-   Wait for its events; don't poll. Read all the feedback, fix it in one round, run step 5 again, push once. *Gate: `Game checks` pass, and the lane's review.*
+   Start the cross-review now if it needs one, so it runs beside the checks. Wait for events; don't poll. Read all the feedback, fix it in one round, run step 5 again, push once. *Gate: `Game checks` pass, and the lane's review.*
 7. **Land it.** Whoever opened a pull request merges it: green and left open is unfinished work. If you must stop, write in the pull request what is
    left and who has it. *Gate: merged, and the owner told in a few lines: what changed in play and what wasn't checked.*
 
@@ -187,18 +187,15 @@ stages `src/stage1.js` to `src/stage4.js`.
 
 ### Cross-review
 
-The other agent reviews any pull request that changes code (`src/`, `worker/`, `tests/`,
-`tools/`, `.github/`, `index.html`, `vendor/`, new `content/*.kdl` entries) before it
-merges; docs, notes, `look.css` numbers and number-only content tunes merge on green Game
-checks alone. The "Review gate" check labels the pull request `review:claude` or
-`review:antigravity` from its branch prefix and passes once it carries `reviewed`. The
-reviewer follows [cross-review](.claude/skills/cross-review/SKILL.md), scores the result against its
-playbook's scorecard, and never pushes to
-the author's branch. A Claude author whose pull request has no review 2 hours after its
-label asks the coordinator for a fresh thread that didn't write the code to stand in.
-The gate's tiers are `tools/review-gate.mjs` (tested by `tests/review-gate.test.mjs`). It is
-advisory (a warning) until the owner sets the repository variable `REVIEW_GATE_REQUIRED` to
-`true` and adds "Review gate" to main's required checks; agents never change either.
+A fresh agent that didn't write the change reviews every pull request with 100 or more changed lines (added and
+removed) in code: `src/`, `worker/`, `tests/`, `tools/`, `.github/`, `index.html`, `vendor/`, new `content/*.kdl` entries.
+Everything else merges on green Game checks alone. The author starts it as soon as the pull request is open, so it runs beside the checks:
+in Claude Code a new subagent, never a fork, on Opus 5.6 at the lane's effort, given the pull request and
+[cross-review](.claude/skills/cross-review/SKILL.md) but not your conclusions. A tool that can't start one asks the owner for a Claude review.
+The reviewer scores the result against the playbook's scorecard and never pushes to the author's branch.
+The "Review gate" check labels the pull request `review:claude` and passes once it carries `reviewed`.
+Its tiers are `tools/review-gate.mjs` (tested by `tests/review-gate.test.mjs`). It blocks the merge once the owner has set
+the repository variable `REVIEW_GATE_REQUIRED` to `true` and added "Review gate" to main's required checks; agents never change either.
 
 ### Game toolkit
 
