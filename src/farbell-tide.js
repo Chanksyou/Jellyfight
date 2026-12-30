@@ -355,11 +355,11 @@ export class Tide {
 
   // one of the walls: how near (0: where it stands, 1: over the middle; a little more and it has gone by), how tall (times its height at rest), how dark
   wall(i, near, tall = 1, dark = 0) { this.u.uNear.value.setComponent(i, near); this.u.uTall.value.setComponent(i, tall); this.u.uDark.value.setComponent(i, dark); }
-  // a light gets up from among the others and walks in from the dawn, t s in (0..`walks`), to half a metre beyond the Well. Its likeness is there before it, and too big. True once it has come
+  // a light gets up from among the others and walks in from the dawn, t s in (0..`walks`), to half a metre beyond the Well. Its likeness is its own size: what it has become shows only when it is hurt (farbell.js `under`). True once it has come
   walkIn(t) {
     const S = this.soldier, { x, z } = this.toDawn, P = this.run?.player.position, go = smooth(0.7, 3.9, t), stop = P ? max(0.88, min(1.7, P.x * x + P.z * z + 1.15)) : 0.88, side = 0.16 * sin(go * 5) * (1 - go), X = mix(this.from.x, x * stop, go), Z = mix(this.from.z, z * stop, go); if (!S.holder.visible) S.awake(); S.stand?.();
     S.at.set(X - z * side, this.y, Z + x * side); S.face = P ? atan2(P.x - S.at.x, P.z - S.at.z) : atan2(-x, -z); S.air = 0; S.want.low = 1 - smooth(0, 0.8, t); S.want.lean = 0.25 * smooth(0.7, 1.2, t) * smooth(3.9, 3.3, t); S.want.dim = 1 - smooth(0, 0.7, t); S.want.look = P || null;
-    S.likeness.show = smooth(0.5, 1.6, t); S.likeness.size = mix(1, LOOK.num('farbell-likeness-first', 7), smooth(0.6, 2.4, t)); S.likeness.lead?.set(-x * 0.9 * sin(PI * go), -z * 0.9 * sin(PI * go)); return t >= this.walks;
+    S.likeness.show = smooth(0.5, 1.6, t); S.likeness.size = 1; return t >= this.walks;
   }
 
   // --- the end, 0..1: the sea comes home, quietly. The jelly stands where it is, on what is left of the film
