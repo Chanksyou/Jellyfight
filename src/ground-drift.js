@@ -1,7 +1,7 @@
 // Loose material follows the relief. The small pieces live in the unused alpha of
 // the land's paint, the larger broken shelves share one static, non-solid mesh.
 import * as THREE from 'three';
-import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { HALF, PLAY, rng } from './jungle-land.js';
 import { LOOK } from './look.js';
 import { lit, SHARED } from './jungle-shader.js';
@@ -36,27 +36,47 @@ export function weatherGround(place, land, seed, root, uniforms, q, bare = () =>
   mask.width = mask.height = n;
   const ink = mask.getContext('2d'), { at } = land;
   uniforms.uFlake = { value: lit(place + '-flake', '#b69264') };
-  const pos = [], tone = [];
-  function point(p) { pos.push(p[0], p[1], p[2]); tone.push(p[3]); }
+  const rocks = { pos: [], tone: [] }, shells = { pos: [], tone: [] }, pale = place === 'shore' || place === 'coast';
+  const pieces = rng(seed + 2631);
+  const point = (to, p) => { to.pos.push(p[0], p[1], p[2]); to.tone.push(p[3]); }, many = (of) => of.tone.length / 3;
+  // Low fan shells and split salt plates share the rock batch. Negative tone
+  // selects the lighter material. Bury the lip, leaving just the ridged crown.
+  function flake(x, z, a, r) {
+    const shell = place === 'coast', c = Math.cos(a), s = Math.sin(a);
+    // Small waterlogged shells sit lower and darker on the tidal flats.
+    const wet = shell && at(x, z) < 0.05;
+    if (wet) r *= 0.7;
+    function corner(u, w, lift, tint) {
+      const X = x + r * (u * c - w * s), Z = z + r * (u * s + w * c);
+      return [X, at(X, Z) + r * lift, Z, -tint * (wet ? 0.43 : 1)];
+    }
+    const top = corner(shell ? -0.64 : -0.18, 0, shell ? 0.27 : 0.2, 1.6);
+    const n = shell ? 8 : 5, edge = [];
+    for (let i = 0; i < n; i++) {
+      const b = i * turn / n, u = Math.cos(b);
+      edge.push(corner(u, Math.sin(b) * (shell ? 0.74 + u * 0.4 : 0.65), i % 2 ? -0.07 : 0.06, i % 2 ? 0.44 : 1.3));
+    }
+    for (let i = 0; i < n; i++) {
+      for (const p of [top, edge[(i + 1) % n], edge[i]]) point(shells, p);
+    }
+  }
   function ledge(x, z, a, r) {
     const c = Math.cos(a), s = Math.sin(a), y = at(x, z), v = 0.76 + 0.68 * random();
     // Follow the contour along the bank. Bury the skirt at each corner so
     // even a sloping bank cannot leave a daylight gap under a shard.
     const rim = [], foot = [], sides = 5 + Math.floor(random() * 3), h = Math.min(0.018, r * 0.34);
     for (let i = 0; i < sides; i++) {
-      const b = (i + 0.35 * random()) * turn / sides, u = r * Math.cos(b) * (0.62 + 0.56 * random()), w = r * Math.sin(b) * 0.59;
+      const b = (i + 0.35 * random()) * turn / sides, u = r * Math.cos(b) * (0.62 + 0.56 * random()), w = r * Math.sin(b) * 0.37;
       const X = x + u * c - w * s, Z = z + u * s + w * c, floor = at(X, Z);
-      rim.push([X, Math.min(floor + h * 1.25, y + h * (random() * 0.9 - 0.4)), Z, v * (0.55 + 0.62 * random())]);
-      const flare = 0.45 + 0.27 * Math.sin(3 * b);
+      rim.push([X, floor + h * (random() * 0.79 - 0.16), Z, v * (0.55 + 0.62 * random())]);
+      const flare = 0.31 + 0.23 * Math.sin(3 * b);
       const X0 = X + (X - x) * flare, Z0 = Z + (Z - z) * flare;
-      foot.push([X0, Math.min(floor, at(X0, Z0)) - r * 0.18, Z0, 0.22 * v]);
+      foot.push([X0, at(X0, Z0) - 0.004, Z0, 0.22 * v]);
     }
     const peak = [x, y + h, z, v * 1.28];
     for (let i = 0; i < sides; i++) {
       const j = (i + 1) % sides;
-      point(peak); point(rim[j]); point(rim[i]);
-      point(rim[i]); point(rim[j]); point(foot[i]);
-      point(foot[i]); point(rim[j]); point(foot[j]);
+      for (const p of [peak, rim[j], rim[i], rim[i], rim[j], foot[i], foot[i], rim[j], foot[j]]) point(rocks, p);
     }
   }
   for (let i = 0; i < 920; i++) {
@@ -64,7 +84,7 @@ export function weatherGround(place, land, seed, root, uniforms, q, bare = () =>
     const dx = at(x + 0.06, z) - at(x - 0.06, z), dz = at(x, z + 0.06) - at(x, z - 0.06);
     const slope = Math.hypot(dx, dz) / 0.12, a = Math.atan2(dx, -dz) + random() * 0.48 - 0.24;
     const c = Math.cos(a), s = Math.sin(a);
-    if (slope > 0.62 && pos.length / 9 < 3600) {
+    if (slope > 0.62 && many(rocks) < (pale ? 1710 : 3600)) {
       const size = (0.038 + 0.05 * random()) / Math.max(1, Math.min(1.9, slope * 1.1));
       for (let j = -1; j <= 1; j++) {
         const u = j * size * (0.85 + random() * 0.55), w = size * random() * 0.65;
@@ -72,22 +92,34 @@ export function weatherGround(place, land, seed, root, uniforms, q, bare = () =>
         if (!bare(X, Z)) ledge(X, Z, a + random() * 0.6 - 0.3, size * (j ? 0.35 + 0.52 * random() : 1));
       }
     }
+    if (pale && slope < 0.38 && many(shells) < 1830 && pieces() < 0.29) {
+      const n = 2 + Math.floor(pieces() * 3);
+      for (let j = 0; j < n; j++) {
+        const d = pieces() * 0.24 - 0.12;
+        const X = x + c * d, Z = z + s * d, yaw = pieces() * turn, r = 0.017 + 0.031 * pieces();
+        if (!bare(X, Z)) flake(X, Z, yaw, r);
+      }
+    }
     if (slope > 1.3) continue;
     const count = 3 + Math.floor(12 * random()), big = 0.65 + random() * 0.75;
     for (let j = 0; j < count; j++) {
       const u = (random() - random()) * 0.24, w = (random() - random()) * 0.11;
       const b = a + (random() - random()) * 2.8, X = x + c * u - s * w, Z = z + s * u + c * w;
-      const small = random() < 0.55, width = (small ? 0.019 + 0.037 * random() : 0.056 + 0.067 * random()) * scale * big;
+      const small = random() < 0.55, width = (pale && !small ? 1.25 : 1) * (small ? 0.019 + 0.037 * random() : 0.056 + 0.067 * random()) * scale * big;
       ink.setTransform(Math.cos(b), Math.sin(b), -Math.sin(b), Math.cos(b), (X + HALF) * scale, (Z + HALF) * scale);
       ink.globalAlpha = 0.72 + random() * 0.28;
       ink.drawImage(small ? chip : bits, -width / 2, -width / 2, width, width);
     }
   }
   q.save(); q.filter = 'none'; q.globalCompositeOperation = 'destination-out'; q.globalAlpha = 0.8; q.drawImage(mask, 0, 0); q.restore();
-  let g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('aTone', new THREE.Float32BufferAttribute(tone, 1));
-  g = mergeVertices(g); g.computeVertexNormals();   // (worn round: light runs over the corners, so no flat triangle shows)
+  const shape = ({ pos, tone }, worn) => {
+    let g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aTone', new THREE.Float32BufferAttribute(tone, 1));
+    if (worn) g = mergeVertices(g);
+    g.computeVertexNormals(); return worn ? g.toNonIndexed() : g;
+  };
+  // Rock is worn round: light runs over its corners, so no flat triangle shows. A shell keeps its ridges.
+  const g = mergeGeometries([shape(rocks, true), ...(pale ? [shape(shells, false)] : [])]);
   const mat = new THREE.ShaderMaterial({
     name: 'broken ledges', uniforms: { ...uniforms, uHaze: uniforms.uViewHaze || uniforms.uHaze, uStone: { value: lit(place + '-ledge', '#665e51') } },
     vertexShader: `#include <common>
@@ -101,7 +133,7 @@ export function weatherGround(place, land, seed, root, uniforms, q, bare = () =>
         vec3 j = uJ + vec3(0.0, 0.07, 0.0) - position;
         vec3 light = mix(uUnder, uSky, normal.y * 0.5 + 0.5) * uNight + uMoon * max(dot(normal, uMoonDir), 0.0) * (1.0 - shade);
         light += uJellyColor * uJellyLight / (dot(j, j) + uJellySoft.x) * (0.25 + 0.75 * max(dot(normal, normalize(j)), 0.0));
-        vLight = uStone * aTone * (light + 2.0 * uEmit * texture2D(uGlowMap, uv0).rgb);
+        vLight = (aTone < 0.0 ? uFlake : uStone) * abs(aTone) * (light + 2.0 * uEmit * texture2D(uGlowMap, uv0).rgb);
         vAt = position;
         vec4 mv = viewMatrix * vec4(position, 1.0);
         vFog = hazeAt(-mv.z);
@@ -115,7 +147,7 @@ export function weatherGround(place, land, seed, root, uniforms, q, bare = () =>
       void main() {
         #include <logdepthbuf_fragment>
         // Cross the grain on two planes so a steep face never stretches it into streaks.
-        vec4 grit = texture2D(uNoise, vAt.xz * 4.2 + vAt.y * vec2(2.3, 0.5));
+        vec4 grit = texture2D(uNoise, vAt.xz * 4.2 + vAt.y * vec2(3.1, -4.2));
         vec4 grain = texture2D(uNoise, vec2(vAt.x - vAt.z + vAt.y * 0.4, vAt.y + 0.28 * (vAt.x + vAt.z)) * 9.0);
         grit = mix(grit, grain, 0.45);
         float layer = fract(dot(vAt, vec3(1.8, 22.0, -2.3)) + grit.g * 0.85);

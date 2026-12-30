@@ -98,8 +98,8 @@ for (const land of ['jungle', 'mire', 'shore', 'coast']) story(land + '/drifts-a
       const y = p.getY(i) - M.land.at(p.getX(i), p.getZ(i));
       peak = Math.max(peak, y); if (y < 0) buried++;
     }
-    const fraction = 4 * covered / a.length, tris = ledge.geometry.index.count / 3;
-    return ok(fraction > 0.015 && fraction < 0.35 && tris > 0 && tris < 3700 && buried > p.count / 4 && peak < 0.055, { fraction, peak, buried, triangles: tris });
+    const fraction = 4 * covered / a.length;
+    return ok(fraction > 0.015 && fraction < 0.35 && p.count > 0 && p.count / 3 < 3700 && buried > p.count / 4 && peak < 0.055, { fraction, peak, buried, triangles: p.count / 3 });
   },
 });
 
