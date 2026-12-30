@@ -114,7 +114,7 @@ export function jungleUniforms(weave) {
     uPulse: c('jungle-pulse', '#63cdb9'), uNectar: c('jungle-nectar', '#d9a05e'), uCorrupt: c('jungle-corrupt', '#ff1a0c'), uCorruptEdge: c('jungle-corrupt-edge', '#ff1a0c'), uBlight: v('jungle-corrupt-ground', 0.45),
     uHaze: c('haze-color-jungle', '#1a272c'), uHazeK: v('haze-jungle', 0.38), uMist: c('jungle-mist-color', '#6d8791'), uMistK: v('jungle-mist', 0.62),
     uEmit: v('jungle-glow', 1.5), uRelief: v('jungle-leaf-relief', 1.05), uThrough: v('jungle-leaf-through', 2.2), uAge: v('jungle-leaf-age', 1), uWax: v('jungle-leaf-wax', 2), uTorn: v('jungle-leaf-torn', 1), uDew: v('jungle-leaf-dew', 1),
-    uNight: v('jungle-night', 0.3), uFoot: v('jungle-foot-shade', 0), uNod: v('jungle-rain-nod', 0.01), uRain: { value: new THREE.Vector4(1, 0, -1000, -1000) }, uMistLit: { value: new THREE.Vector2(...LOOK.nums('jungle-mist-lit', [0.4, 0.5])) }, uWade: { value: new THREE.Vector2(...LOOK.nums('jungle-mist-wade', [0.5, 0.38])) },
+    uNight: v('jungle-night', 0.3), uFootShade: v('jungle-foot-shade', 0), uNod: v('jungle-rain-nod', 0.01), uRain: { value: new THREE.Vector4(1, 0, -1000, -1000) }, uMistLit: { value: new THREE.Vector2(...LOOK.nums('jungle-mist-lit', [0.4, 0.5])) }, uWade: { value: new THREE.Vector2(...LOOK.nums('jungle-mist-wade', [0.5, 0.38])) },
   };
 }
 
@@ -508,7 +508,7 @@ uniform highp sampler2D uLand;
 uniform sampler2D uBank;      // the river (jungle-bank.js): how far to its water, how far its bank is cut away, how high it stands, whether it is near
 uniform sampler2D uPaint;     // r: the Weave's threads, g: shade under plants, b: bare soil
 uniform vec3 uMossA, uMossB, uSoilA, uSoilB, uBarkA, uBarkB;
-uniform float uFoot;      // how much of every light, the jelly's too, is gone at the foot of what grows here
+uniform float uFootShade; // how much of every light, the jelly's too, is gone at the foot of what grows here
 varying vec3 vAt, vN;
 varying float vBark;
 varying vec2 vGrain;
@@ -619,7 +619,7 @@ void main() {
   float d2 = dot(j, j);
   L += uJellyColor * uJellyLight * 1.25 / (d2 + uJellySoft.x) * mix(uJellySoft.y, 1.0, max(0.0, dot(j / sqrt(d2 + 1e-6), n)));   // (a glowing body, not a point: it reaches round onto the ground, as on the moss over it)
   L += ground.rgb * 2.2 * uEmit;
-  col *= L * (1.0 - uFoot * dark);
+  col *= L * (1.0 - uFootShade * dark);
   // the Weave: its threads light as a pulse runs along them, the moss about them warms with it, and nectar stains it
   vec2 fray = texture2D(uNoise, vAt.xz * 2.3).gb;       // a thread is many fine roots, not one band
   float thread = paint.r * (0.18 + 1.3 * smoothstep(0.07, 0.0, abs(fray.x - 0.5)) + 0.5 * smoothstep(0.55, 0.75, fray.y));
