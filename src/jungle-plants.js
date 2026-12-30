@@ -110,6 +110,7 @@ export const ring = (S, n, random, f, wobble = 0.5) => { for (let i = 0; i < n; 
 // many: how many grow · size: [least, most] · where: how much it likes a spot, 0..1 (S: thick, wet, slope, `edge` 1 where a tall plant hides nothing, thread, `trail` 1 on the open ways along the main threads, the distance to the nearest Heartroot and pool)
 // ripe(x, z, r): how big it is there, 0..1 of its size (r: by chance alone) · shuns(x, z): true where it may not stand ·
 // wades: grows at the water's edge, and in it (S.bar: 1 on the river's gravel, by the water) ·
+// whole: never a flat picture, however far off: what stands out, so its leaves would be seen to change places (jungle-pictures.js; nor is what hangs, for it is seen from below) ·
 // hang: grows on the lip of a drop, this far back from its face (m), facing out · middles: those of its clumps, if they are known already ([x, z] each)
 // tall: its height (m), over which it bows out of the jelly's way · far: how far off they begin to thin out, and how far off the last is gone (m; each shrinks away at a distance of its own) ·
 // cut: how its leaves are cut out of their sheets (jungle-shader.js CUTS; a fern's `pairs` of leaflets) · sway: how it answers the jelly beside it: [how far it bows, how much leaf by leaf (the near ones first), how far its leaves swing aside, how far it is pressed down] · ring: how it settles again [how fast it swings, how far] · petals: 1 where a leaf's petals stand in a star round its stalk: the shader deals each leaf two to four · shape(S, random)
@@ -131,21 +132,21 @@ export const PLANTS = {
   },
   // and their giants, in the thickets
   skyfrond: {
-    many: 220, size: [0.6, 1.05], tall: 0.26, far: [3.6, 4.4], shade: 0.13, gap: 0.14, solid: true, sway: [0.28, 0.8, 0.15, 0], ring: [2.2, 0.22],
+    whole: true, many: 220, size: [0.6, 1.05], tall: 0.26, far: [3.6, 4.4], shade: 0.13, gap: 0.14, solid: true, sway: [0.28, 0.8, 0.15, 0], ring: [2.2, 0.22],
     cut: 'fern', pairs: 17, tint: ['#3f6a68', '#4d7f74'], glow: '#68c9bd', open: [0, 0.8, 0, 0.5], veins: [0.9, 0.2], bend: 1.6,
     where: (S) => (1 - S.trail) * S.edge * (S.slope < 1.2 ? 1 : 0),
     shape: (S, r) => ring(S, 6, r, (yaw) => frond(S, { yaw, len: 0.29 + r() * 0.03, rise: [1.0, 1.25], droop: [0.66, 0.55], nu: 8, nv: 4 }), 0.4),
   },
   // Broad plum leaves held folded like hands; a pulse spreads them, and shows the light inside
   umbraleaf: {
-    many: 560, size: [0.35, 0.75], tall: 0.1, far: [3.0, 4.2], shade: 0.07, gap: 0.07, sway: [0.25, 0.6, 0.9, 0], ring: [3.4, 0.2],
+    whole: true, many: 560, size: [0.35, 0.75], tall: 0.1, far: [3.0, 4.2], shade: 0.07, gap: 0.07, sway: [0.25, 0.6, 0.9, 0], ring: [3.4, 0.2],
     cut: 'leaf', spots: 0.75, tint: ['#6d5670', '#58506b'], glow: '#c59ad0', open: [0.3, 1, 0.3, 0.8], veins: [1, 0.7], sheen: 0.9,
     where: (S) => (1 - S.trail) * (smooth(0.5, 0.75, S.thick) * smooth(1.6, 0.4, S.heart) + 0.7 * S.edge + 0.05) * (S.slope < 0.9 ? 1 : 0),
     shape: (S, r) => ring(S, 7, r, (yaw) => leaf(S, { yaw, len: 0.115 + r() * 0.035, wid: 0.027, rise: [1.15 + r() * 0.2, 0.7 + r() * 0.2], droop: [0.5, 0.45], fold: [1.5, 0.12], nu: 7, nv: 2, stem: 0.26, wave: 0.22 })),
   },
   // Great teal leaves that tip toward the light
   sailleaf: {
-    many: 130, size: [0.6, 1], tall: 0.19, far: [3.2, 4.4], shade: 0.11, gap: 0.15, solid: true, sway: [0.14, 0.7, 0.5, 0], ring: [1.8, 0.14],
+    whole: true, many: 130, size: [0.6, 1], tall: 0.19, far: [3.2, 4.4], shade: 0.11, gap: 0.15, solid: true, sway: [0.14, 0.7, 0.5, 0], ring: [1.8, 0.14],
     cut: 'leaf', dew: 0.35, tint: ['#2f5552', '#54705a'], glow: '#72cabd', open: [0.35, 0.8, 0, 0.7], veins: [0.9, 0.9], sheen: 1,
     where: (S) => (1 - S.trail) * S.edge * (S.slope < 1 ? 1 : 0),
     shape: (S, r) => ring(S, 6, r, (yaw) => leaf(S, { yaw, len: 0.22 + r() * 0.05, wid: 0.052, rise: [1.2, 0.85], droop: [0.6, 0.62], fold: [0.8, 0.15], nu: 12, nv: 4, stem: 0.3, wave: 0.2, teeth: 0.035 }), 0.4),
@@ -158,7 +159,7 @@ export const PLANTS = {
     shape: (S, r) => ring(S, 9, r, (yaw, i) => leaf(S, { yaw, len: 0.085 + 0.022 * (i % 3), wid: 0.01, rise: [1.1 + (i % 3) * 0.3, 0.65 + (i % 3) * 0.3], droop: [0.4, 0.5], fold: [1, 0.35], nu: 6, nv: 2, aside: 0.14, outline: (u) => (0.72 + 0.8 * u) * (1 - u ** 1.7) }), 0.2),
   },
   moongrass: {
-    many: 6400, size: [0.4, 1], tall: 0.045, far: [2.6, 3.6], shade: 0, tilt: 0.4, sway: [1.15, 0.35, 0, 0.05], ring: [10, 0.5],
+    whole: true, many: 6400, size: [0.4, 1], tall: 0.045, far: [2.6, 3.6], shade: 0, tilt: 0.4, sway: [1.15, 0.35, 0, 0.05], ring: [10, 0.5],
     tint: ['#5a6b45', '#7c8a5a'], glow: '#a4d68f', skin: ['blade', 'blade'], open: [0, 0.6, 0, 0.8], veins: [0.25, 0], sheen: 0.2,
     where: (S) => (0.35 + 0.65 * smooth(0.4, 0.65, S.thick)) * (1 - 0.6 * S.trail),
     shape: (S, r) => ring(S, 3, r, (yaw) => { const l = r(); leaf(S, { yaw, len: 0.028 + l * 0.036, wid: 0.0022, rise: [1.3 + r() * 1.1, 1.8 + r()], droop: [0.65 + 0.3 * l, 0.4 + 0.3 * l], fold: [0, 0], nu: 3, nv: 1, base: 0.0025, twist: 0.9, aside: 0.3, outline: (u) => (0.6 + 1.1 * u) * (1 - u ** 1.6) }); }, 0.9),
@@ -318,7 +319,7 @@ export const PLANTS = {
   },
   // Puffcaps swell as a pulse arrives, then let go their nectar (jungle.js: each clump listens to the Weave)
   puffcap: {
-    many: 320, size: [0.45, 1.15], tall: 0.07, far: [3.0, 4.2], shade: 0.05, gap: 0.09, listens: true, light: ['#b46fa4', 0.2], sway: [0.16, 0.3, 0, 0.32], ring: [11, 0.22],
+    whole: true, many: 320, size: [0.45, 1.15], tall: 0.07, far: [3.0, 4.2], shade: 0.05, gap: 0.09, listens: true, light: ['#b46fa4', 0.2], sway: [0.16, 0.3, 0, 0.32], ring: [11, 0.22],
     tint: ['#6d5273', '#7d5a68'], pale: '#a8988f', glow: '#d79fce', skin: ['cap', 'blade'], open: [0, 1.3, 0, 0.5], veins: [0.25, 1], bend: 0.2, sheen: 0.6,
     where: (S) => (0.08 + 0.92 * S.thread) * (1 - 0.93 * S.trail) * (S.slope < 1 ? 1 : 0.2),
     shape: (S, r) => {
@@ -340,7 +341,7 @@ export const PLANTS = {
   },
   // Lantern boughs: pods that brighten as they drink nectar, and open to let the Glimmers out (jungle.js)
   lantern: {
-    many: 120, size: [0.7, 1.1], tall: 0.2, far: [3.4, 4.4], shade: 0.04, gap: 0.2, listens: true, light: ['#c98a4e', 0.36], solid: true, sway: [0.15, 0.7, 0.2, 0], ring: [2.6, 0.25],
+    whole: true, many: 120, size: [0.7, 1.1], tall: 0.2, far: [3.4, 4.4], shade: 0.04, gap: 0.2, listens: true, light: ['#c98a4e', 0.36], solid: true, sway: [0.15, 0.7, 0.2, 0], ring: [2.6, 0.25],
     tint: ['#5c5f42', '#4c5a48'], pale: '#7d5b44', glow: '#e8a566', skin: ['blade', 'leaf'], open: [0, 0, 1.5, 0], veins: [0.1, -0.85], bend: 0.35,
     where: (S) => (1 - S.trail) * (0.12 * smooth(0.45, 0.6, S.thick) + S.edge) * (S.slope < 1 ? 1 : 0),
     shape: (S, r) => ring(S, 3, r, (yaw, i) => {
@@ -354,7 +355,7 @@ export const PLANTS = {
   },
   // Sipwells: throats that open where nectar lies thick, and shut on the dark
   sipwell: {
-    many: 260, size: [0.45, 0.85], tall: 0.11, far: [2.9, 4.1], shade: 0.04, gap: 0.09, clump: 0.25, sway: [0.38, 0.1, 0, 0], ring: [6.5, 0.2],
+    whole: true, many: 260, size: [0.45, 0.85], tall: 0.11, far: [2.9, 4.1], shade: 0.04, gap: 0.09, clump: 0.25, sway: [0.38, 0.1, 0, 0], ring: [6.5, 0.2],
     tint: ['#7b8a5c', '#9a6f62'], pale: '#c9917c', glow: '#f0a688', open: [0.15, 0.3, 1.4, 0.8], veins: [0.9, 0.6], bend: 0.4, sheen: 0.9,
     where: (S) => (1 - 0.9 * S.trail) * (0.2 + S.wet) * (S.slope < 0.8 ? 1 : 0),
     shape: (S, r) => ring(S, 3, r, (yaw, i) => {
@@ -570,7 +571,7 @@ export class Meadow {
           for (let j = 0; j < 8; j++) to[n * 8 + j] = s[q + j]; n++;
         }
       }
-      if (own) pics.table[K.picture.i * 2 + 1].setY(start).setZ(end);
+      if (own) pics.table[K.picture.i * 3 + 1].setY(start).setZ(end);
       K.mesh.geometry.instanceCount = n; K.mesh.visible = n > 0;
       if (n) upload(K.data, n * 8);
       this.drawn += n; this.triangles += n * K.triangles;

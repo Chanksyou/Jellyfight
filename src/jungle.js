@@ -374,7 +374,7 @@ class Jungle {
   constructor(parts) {
     Object.assign(this, parts);
     const { root, uniforms, spots, random, land, weave } = this, { at } = land;
-    this.meadow = new Meadow(root, uniforms, spots, rng(this.seed + 3), PLANTS, () => ({ kinds: RICH_PLANTS, spots: this.wild(RICH_PLANTS) }), Object.keys(PLANTS).filter((name) => !PLANTS[name].hang && name !== 'lantern'));   // (a Lantern opens, and what hangs off a lip is seen from below)
+    this.meadow = new Meadow(root, uniforms, spots, rng(this.seed + 3), PLANTS, () => ({ kinds: RICH_PLANTS, spots: this.wild(RICH_PLANTS) }), Object.keys(PLANTS).filter((name) => !PLANTS[name].hang && !PLANTS[name].whole));
     const each = (name, f) => { const s = spots[name]; for (let i = 0; i < s.length; i += 8) f({ x: s[i], y: s[i + 1], z: s[i + 2], size: s[i + 3], ready: 0, full: 0 }); };
 
     // Puffcaps answer a pulse with a breath of nectar
